@@ -57,30 +57,30 @@ subroutine b2o_read_message(handle, status)
     type(b2o_handle_t), intent(inout), target :: handle
     integer(kind=b2o_int), intent(out) :: status
 
-    type(b2o_context_t), pointer :: context
+    integer(kind=b2o_int) :: bytes
     real(kind=b2o_double) :: hook_handle
     character(len=128) :: message
     character(len=*), parameter :: hook_label = "b2o_read_message"
 
     if (lhook) call dr_hook(hook_label, 0, hook_handle)
 
-    context => handle%context
+    call pbsize(handle%unit, bytes)
 
-    status = B2O_SUCCESS
-    ! TODO: Use handle%buffer_capacity_in_bytes instead of JBYTE constant
-    call pbbufr(handle%unit, handle%buffer, jbyte, handle%buffer_size, status)
+    if (bytes > handle%buffer_capacity) then
+        deallocate(handle%buffer)
+        handle%buffer_capacity = 1.5 * bytes
+        allocate(handle%buffer(handle%buffer_capacity))
+    end if
+
+    call pbbufr(handle%unit, handle%buffer, handle%buffer_capacity, handle%buffer_size, status)
 
     select case (status)
     case ( 0) ; status = B2O_SUCCESS
     case (-1) ; status = B2O_END_OF_FILE
     case (-2) ; status = B2O_IO_ERROR
-    case (-3) ! TODO: Increase the size of buffer dynamically
-        call b2o_log(context, B2O_ERROR, &
-            & "The size of internal buffer is not sufficient for a product")
-        call b2o_exit(status)
     case default
         write (message, "(a,i0)") "Call to pbbufr() failed with error code ", status
-        call b2o_log(context, B2O_ERROR, message)
+        call b2o_log(handle%context, B2O_ERROR, message)
         call b2o_exit(status)
     end select
 
@@ -137,14 +137,14 @@ subroutine b2o_expand_message(handle, status)
     endif
 
     handle%kel = kelem
-    if (handle%suplementary_info(6) > 1) then
+    if (handle%suplementary_info(6) > 1) then ! number of subsets
         handle%kel = jwork / handle%suplementary_info(6)
         if (handle%kel > kelem) handle%kel = kelem
     endif
 
     write (message, "(a,i0,a,i0,a)") "Expanding message: ", handle%message_number, &
        & " (", handle%buffer_size, " bytes)"
-    call b2o_log(context, B2O_DEBUG, message)
+    ! call b2o_log(context, B2O_DEBUG, message)
 
     status = 0
     call bufrex(length, handle%buffer, handle%suplementary_info, handle%ksec0, &
@@ -252,7 +252,7 @@ subroutine b2o_unbox_subset(handle, status)
     else
         write (message, "(a,i0,'.',i0,a,i0,a,i0,a)") "Unboxing subset: ", handle%message_number, &
             & handle%subset_number, " (", handle%kbox, " elements, ", handle%kapp, " groups)"
-        call b2o_log(context, B2O_DEBUG, message)
+        ! call b2o_log(context, B2O_DEBUG, message)
     end if
 
     if (lhook) call dr_hook(hook_label, 1, hook_handle)

@@ -1,6 +1,15 @@
 #!/usr/bin/env python
 # if the above line does not work for you, try replacing it with:
 #!/usr/bin/python
+
+# Mike: I propose to to some clean-ups to this script if time permits
+# * assume it is only used with a joborder file as input
+# * assume this joborder controls both the actual processor
+#   and the reportgenerator stage
+# * assume it is only used for L2B and L2C,
+#   no longer for L2A or L1B?
+# Jos
+
 #  #[ documentation
 
 #  a little python report generation script
@@ -80,6 +89,14 @@
 #   28-Jan-2009 J. de Kloe   added explicit setting for dst flag in
 #                            DecodeStartStopDateTime to prevent trouble for
 #                            python 2.2 versions (as Finn has)
+#   26-Feb-2015 M. Rennie    Update based on ESRIN requests of AE-IPF-194
+#   05-Mar-2015 J. de Kloe   ensure all variables have default values,
+#                            even when running without joborder file and
+#                            fix mergen of the 2 temp files
+#   07-Jul-2015 M. Rennie    Same additional changes requested by AE-IPF-194
+#   08-Jul-2015 J. de Kloe   implement insertion of JobOrder as nodes
+#                            in stead of using a CDATA section
+#   14-Jul-2015 J. de Kloe   ensure python2.6 compatibility
 #
 # General remark:
 #         the "#  #[" and "#  #]" marks are used by the folding feature of the
@@ -156,9 +173,9 @@ class MyElement(minidom.Element):
 
         for a_name in a_names:
             # write the attributes
-            writer.write(" %s='" % a_name)
+            writer.write(" %s=\"" % a_name)
             minidom._write_data(writer, attrs[a_name].value)
-            writer.write("'")
+            writer.write("\"")
 
         if self.childNodes:
             if (self.childNodes[0].nodeType == minidom.Node.TEXT_NODE):
@@ -504,14 +521,71 @@ def CheckInputFile(File,txt):
                    "Please make sure this file exists and is readable\n"+\
                    "before calling the ReportGenerator.")
     #  #]
+def replace_node_instances(node):
+    #  #[
+    if node.nodeType == minidom.Node.TEXT_NODE:
+        new_node = MyText()
+        new_node.nodeValue = node.nodeValue
+    elif node.nodeType == minidom.Node.ELEMENT_NODE:
+        new_node = MyElement(node.tagName)
+        # print 'node: ',node.__dict__
+        for attr in node._attrs:
+            value = node.getAttribute(attr)
+            # print 'adding attribute: ', attr,':',value
+            new_node.setAttribute(attr, value)
+        new_node.localName  = node.localName
+
+        for childNode in node.childNodes:
+            newChild = replace_node_instances(childNode)
+            new_node.appendChild(newChild)
+    elif node.nodeType == minidom.Node.COMMENT_NODE:
+        new_node=node
+    else:
+        print 'unhandled node type',node.nodeType
+        sys.exit(1)
+        
+    return new_node
+    #  #]
+def remove_blank_nodes(node):
+    #  #[
+    #inspired on:
+    #http://stackoverflow.com/questions/3310614/remove-whitespaces-in-xml-string
+    nodesToRemove = []
+    nodeToBeStripped = False
+    for childNode in node.childNodes:
+        if childNode.nodeType == minidom.Node.TEXT_NODE:
+            # remove excess whitespace for all fields
+            childNode.nodeValue = childNode.nodeValue.strip()
+            # remove empty nodes if they contain just whitespace
+            if childNode.nodeValue.strip() == '':
+                nodesToRemove.append(childNode)
+        # only remove empty text nodes if not a leaf node
+        # (i.e. a child element exists)
+        if childNode.nodeType == minidom.Node.ELEMENT_NODE:
+            nodeToBeStripped = True
+
+    # remove flagged text nodes
+    if nodeToBeStripped:
+        for childNode in nodesToRemove:
+            node.removeChild(childNode)
+
+    # recurse if needed
+    for childNode in node.childNodes:
+        if childNode.nodeType == minidom.Node.ELEMENT_NODE:
+            remove_blank_nodes(childNode)
+    #  #]
 def ParseJobOrder(JobOrderFile):
     #  #[
     try:
-        xmldoc = minidom.parse(JobOrderFile).documentElement
+        #xmldoc = minidom.parse(JobOrderFile).documentElement
+        xmlcomment = minidom.parse(JobOrderFile).childNodes[0]
+        xmldoc = minidom.parse(JobOrderFile).childNodes[1]
     except:
         RaiseError("error while parsing JobOrderFile: "+JobOrderFile+"\n"+
                    "This file seems not to have proper xml formatting!")
-    return xmldoc
+    xmldoc = replace_node_instances(xmldoc)
+    remove_blank_nodes(xmldoc)
+    return xmlcomment, xmldoc
     #  #]
 def JobOrderExtractConfSettings(xmldoc,L2AorL2BorL2C):
     #  #[
@@ -552,9 +626,41 @@ def JobOrderExtract(xmldoc):
     ProductReportFileNameType = "[undefined]"
      
     ProcList = xmldoc.getElementsByTagName('Ipf_Proc')
+    Task_Names = []
+    Task_Versions = []
+    Input_Files = []
+    Output_Files = []
+
     for Proc in ProcList:
         TaskName = Proc.getElementsByTagName('Task_Name')[0].firstChild.data
         TaskVersion = Proc.getElementsByTagName('Task_Version')[0].firstChild.data
+
+        # info useful to L2B processing report.  This should not be entered if doing
+        # the L2C processing report, since there is no JobOrder for L2C processor
+        if (TaskName != 'IPF2_REP_GEN'):
+            Task_Names.append(TaskName)
+            Task_Versions.append(TaskVersion)
+
+            #extract the input file names
+            Inputs = Proc.getElementsByTagName('List_of_File_Names')
+        
+            for file_instance in Inputs:
+                input_file_val = file_instance.\
+                                 getElementsByTagName('File_Name')[0].\
+                                 firstChild.data
+
+                Input_Files.append(input_file_val)
+
+            #extract the output file names
+            Outputs = Proc.getElementsByTagName('Output')
+
+            for file_instance in Outputs:
+                output_file_val = file_instance.\
+                                 getElementsByTagName('File_Name')[0].\
+                                 firstChild.data
+
+                Output_Files.append(output_file_val)
+
 
         # extract the name of the ProductDir and ListDir 
         # and the LogFile, ProductReportFileName, ProductReportFileNameType
@@ -675,7 +781,8 @@ def JobOrderExtract(xmldoc):
     ListDir    = ProductDir
 
     return (ProductDir,ListDir,LogFile,
-            ProductReportFileType,ProductReportFileName,ProductReportFileNameType)
+            ProductReportFileType,ProductReportFileName,ProductReportFileNameType,
+            Task_Names,Task_Versions, Input_Files,Output_Files)
     #  #]
 def ExtractReportType(ProductListFileName):
     #  #[
@@ -874,24 +981,24 @@ def ConstructMessage(doc, DateTime,NodeName,ProcName,ProcVersion,ProcID,
     XmlDateTime.appendChild(doc.createTextNode(DateTime)) # fill it
         
     # create and fill the Node_Name element
-    XmlNodeName = doc.createElement("Node_Name")
-    Message.appendChild(XmlNodeName)
-    XmlNodeName.appendChild(doc.createTextNode(NodeName))
+    #XmlNodeName = doc.createElement("Node_Name")
+    #Message.appendChild(XmlNodeName)
+    #XmlNodeName.appendChild(doc.createTextNode(NodeName))
     
     # create and fill the Processor_Name element
-    XmlProcName = doc.createElement("Processor_Name")
-    Message.appendChild(XmlProcName)
-    XmlProcName.appendChild(doc.createTextNode(ProcName))
+    #XmlProcName = doc.createElement("Processor_Name")
+    #Message.appendChild(XmlProcName)
+    #XmlProcName.appendChild(doc.createTextNode(ProcName))
     
     # create and fill the Processor_Version element
-    XmlProcVersion = doc.createElement("Processor_Version")
-    Message.appendChild(XmlProcVersion)
-    XmlProcVersion.appendChild(doc.createTextNode(ProcVersion))
+    #XmlProcVersion = doc.createElement("Processor_Version")
+    #Message.appendChild(XmlProcVersion)
+    #XmlProcVersion.appendChild(doc.createTextNode(ProcVersion))
     
     # create and fill the PID element
-    XmlProcID = doc.createElement("PID")
-    Message.appendChild(XmlProcID)
-    XmlProcID.appendChild(doc.createTextNode(ProcID))
+    #XmlProcID = doc.createElement("PID")
+    #Message.appendChild(XmlProcID)
+    #XmlProcID.appendChild(doc.createTextNode(ProcID))
     
     # create and fill the Type element
     XmlMsgType = doc.createElement("Type")
@@ -928,7 +1035,17 @@ def WriteToXmlFile(node, file_object, indent="  "):
         # ignore the encoding settings, and just always use 'UTF-8'
         # because this encoding causes compatibility problems when
         # used with python 2.2
-        file_object.write(node.toprettyxml(indent,newl="\n"))
+
+        #file_object.write(node.toprettyxml(indent,newl="\n"))
+
+        # replaced by:
+        # borrowed from: http://stackoverflow.com/questions/749796/
+        #                pretty-printing-xml-in-python
+        #                (comment of Jul 29 '10 at 22:18 by nbolton)
+        # unly usefull for python2.6.x or older
+        uglyXml = node.toprettyxml(indent,newl="\n")
+        prettyXml = text_re.sub('>\g<1></', uglyXml)
+        file_object.write(prettyXml)
             
     # alternative without any indentations or newlines
     #file_object.write(node.toxml())
@@ -945,7 +1062,7 @@ def WriteToXmlFile(node, file_object, indent="  "):
 # and I'll keep a separate version number for this RepGen script for now
 # Note that the Task_Version in the JobOrder file should correspond to this
 # version number, otherwise a warning will be issued
-ScriptVersion = "00.35" # CheckVersionTag [please leave this tag here]
+ScriptVersion = "00.36" # CheckVersionTag [please leave this tag here]
 FileClass     = "TEST"  # only used in case the script is run without JobOrder
 L2AorL2BorL2C = "L2B"   # only used in case the script is run without JobOrder
 IFS_Mode      = False
@@ -965,7 +1082,8 @@ StopDateTime  = GetUndefinedDateTime()
 # Generic Interface Guidelines document, in which the format of the
 # product report is defined. This way it is generic, and can be used for
 # both L2A and L2B reports without customisation.
-nameSpace = "http://www.esa.int/schemas/ae/Product_Report_02.20"
+nameSpace = "http://www.esa.int/schemas/ae/Product_Report_"+L2AorL2BorL2C[1:]
+schema_version = "02.20" 
 
 # some JobOrder (JO) items that we need
 JO_ProcessorName      = "[undefined]" # <IPF_Conf><Processor_Name>
@@ -976,6 +1094,24 @@ JO_ProcStation        = "[undefined]" # <IPF_Conf><Processing_Station>
 
 # get the current gmt date-time value
 CurrentDateTime = GetCurrentDateTime()
+
+# regular expression used by WriteToXmlFile
+text_re = re.compile("""
+>               # end of the preceeding start-tag
+\n\s+           # a newline optionally followed by whitespace
+([^<>\s].*?)    # not <,> or whitespace, followed by text of at least 1
+                # character, possibly including newlines
+\n\s+           # a newline optionally followed by whitespace
+</              # start of the following end-tag
+""", re.DOTALL + re.VERBOSE)
+# re.DOTALL:
+# Makes the '.' special character match any character at all, including
+# a newline; without this flag, '.' will match anything except a newline.
+# re.VERBOSE
+# This flag allows you to write regular expressions that look nicer.
+# Whitespace within the pattern is ignored.
+#text_re = re.compile('>\n\s+([^<>\s].*?)\n\s+</', re.DOTALL)
+
 #  #]
 #  #[ define the regexp pattern to use for splitting and filtering
 
@@ -1047,7 +1183,7 @@ if (UseJobOrder):
     # do some sanity tests on the input file (existence, read permission etc.)
     CheckInputFile(JobOrderFile,"JobOrderFile")
     # parse the xml
-    xmldoc = ParseJobOrder(JobOrderFile)
+    xmlcomment, xmldoc = ParseJobOrder(JobOrderFile)
 
     # remark: the ProductReportFileName field in the Output block of the
     # report generator should actually contain the specification of the
@@ -1057,8 +1193,14 @@ if (UseJobOrder):
     # DummyProductReportFileName is not used at the moment
     (ProductDir,ListDir,LogFile,
      ProductReportFileType,DummyProductReportFileName,
-     ProductReportFileNameType) = JobOrderExtract(xmldoc)
+     ProductReportFileNameType,
+     Task_Names,Task_Versions,Input_Files,Output_Files) = JobOrderExtract(xmldoc)
 
+    #print "Task_Names", Task_Names
+    #print "Task_Versions", Task_Versions
+    #print "Input_Files", Input_Files
+    #print "Output_Files", Output_Files
+     
     # this one is constructed using the name of the JobOrder file,
     # even though it is given in the L2A JobOrder file
     # (it should be removed there I think, JK)
@@ -1115,21 +1257,19 @@ else:
     ListDir    = ProductDir
     ProductReportFileName = os.path.join(ProductDir,"DefaultProduct.REPORT")
     ProductListFileName = os.path.join(ListDir,"DefaultProduct.LIST")
+    ProductReportFileType = 'ALD_REP_L2B'
+    DummyProductReportFileName = 'DefaultProduct.REPORT'
+    ProductReportFileNameType = 'Physical'
+    Task_Names = []
+    Task_Versions = []
+    Input_Files = []
+    Output_Files = []
     #  #]
 
 #  #[ set ProductReportFileBaseName and ProductListFileName
 
 (PRpath,PRname) = os.path.split(ProductReportFileName)
 (ProductReportFileBaseName,PRextension) = os.path.splitext(PRname)
-
-print "Current settings for the ReportGenerator:"
-print "ProductDir                = ",ProductDir
-print "LogFile                   = ",LogFile
-print "ListDir                   = ",ListDir
-print "ProductListFileName       = ",ProductListFileName
-print "ProductReportFileName     = ",ProductReportFileName
-print "ProductReportFileBaseName = ",ProductReportFileBaseName
-print "L2AorL2BorL2C             = ",L2AorL2BorL2C
 
 # do some sanity tests on the input file (existence, read permission etc.)
 CheckInputFile(LogFile,"logfile")
@@ -1143,7 +1283,9 @@ else:
     
 EERoot = doc.createElement("Earth_Explorer_File")
 doc.appendChild(EERoot)
+EERoot.setAttribute("schemaversion",schema_version) 
 EERoot.setAttribute("xmlns",nameSpace)
+
 #  #]
 #  #[ add empty Earth Explorer Headers (FH and VH)
 EEheader = doc.createElement("Earth_Explorer_Header")
@@ -1185,12 +1327,15 @@ Fixedheader.appendChild(FHsource)
 ScriptPathAndName = sys.argv[0]
 (ScriptPath,ScriptName) = os.path.split(ScriptPathAndName)
 
-FHfileDescriptionValue   = L2AorL2BorL2C+" Product Report"
+if (UseJobOrder):
+    FHfileDescriptionValue   = JO_ProcessorName+" Processor Product Report"
+else:
+    FHfileDescriptionValue   = "L2B Processor Product Report"
 FHnotesValue             = "This product report was generated by the script: "+\
                            ScriptName+", version nr: "+ScriptVersion
 DefaultFHmission         = "Aeolus"
 FHfileClassValue         = FileClass
-FHfileName.appendChild(       doc.createTextNode(ProductReportFileBaseName))
+#FHfileName.appendChild(       doc.createTextNode(ProductReportFileBaseName))
 FHfileDescription.appendChild(doc.createTextNode(FHfileDescriptionValue))
 FHnotes.appendChild(          doc.createTextNode(FHnotesValue))
 FHmission.appendChild(        doc.createTextNode(DefaultFHmission))
@@ -1205,24 +1350,7 @@ ValidityStop  = doc.createElement("Validity_Stop")
 FHvalidityPeriod.appendChild(ValidityStart)
 FHvalidityPeriod.appendChild(ValidityStop)
 
-# fill the Validity_Period items with special values
-# that signal begin and end of mission
-# Note that this is only allowed in the FixedHeader and only
-# for the ValidityStart/Stop tags.
-# See Herberts mail of 9-mar-2007
-DefaultValidityStart = "UTC=0000-00-00T00:00:00"
-DefaultValidityStop  = "UTC=9999-99-99T99:99:99"
-
-StartYear = StartDateTime[0]
-if (StartYear == "[undefined]"):
-    ValidityStartString = DefaultValidityStart
-    ValidityStopString  = DefaultValidityStop
-else:
-    ValidityStartString = XmlEncodeDateTime(StartDateTime)
-    ValidityStopString  = XmlEncodeDateTime(StopDateTime)
-
-ValidityStart.appendChild(doc.createTextNode(ValidityStartString))
-ValidityStop.appendChild(doc.createTextNode(ValidityStopString))
+#fill the Validity date/time items later
 
 # fill the file version
 ProductReportFileVersion = "0001"
@@ -1244,7 +1372,7 @@ FHsource.appendChild(SourceCreationDate)
 SourceSystemValue  = JO_ProcStation
 TaskName = "IPF2_REP_GEN"
     
-SourceCreatorValue        = JO_ProcessorName+"/"+TaskName
+SourceCreatorValue        = JO_ProcessorName #+"/"+TaskName
 if (JO_Version=="[undefined]"):
     SourceCreatorVersionValue = ScriptVersion
 else:
@@ -1266,22 +1394,63 @@ DataBlock.appendChild(ReportRoot)
 #  #]
 #  #[ the actual work
 
-# fill the report filename in the output report
-reportFileName = doc.createElement("File_Name")
-text = doc.createTextNode(ProductReportFileBaseName)
-reportFileName.appendChild(text)
-ReportRoot.appendChild(reportFileName)
+
+# fill the Processor name in the output report
+reportProcessorName = doc.createElement("Processor_Name")
+if (UseJobOrder):
+    text = doc.createTextNode(JO_ProcessorName)
+else:
+    text = doc.createTextNode('DefaultProduct')
+reportProcessorName.appendChild(text)
+ReportRoot.appendChild(reportProcessorName)
+
+
+# fill the Processor version in the output report
+reportProcessorVersion = doc.createElement("Processor_Version")
+text = doc.createTextNode(JO_Version)
+reportProcessorVersion.appendChild(text)
+ReportRoot.appendChild(reportProcessorVersion)
+
+
+#create the list of IPF processors
+ListOfIPFprocs = doc.createElement("List_of_Ipf_Procs")
+#hard-code number of IPF processors for now (this is OK for L2B/C processors)
+ListOfIPFprocs.setAttribute("count","1")
+ReportRoot.appendChild(ListOfIPFprocs)
+
+Ipf_Proc = doc.createElement("Ipf_Proc")
+ListOfIPFprocs.appendChild(Ipf_Proc)
+
+#create the task name
+task_name = doc.createElement("Task_Name")
+
+if (len(Task_Names) >= 1):
+    text = doc.createTextNode(Task_Names[0])
+    task_name.appendChild(text)
+Ipf_Proc.appendChild(task_name)
+
+#create the task version
+task_version = doc.createElement("Task_Version")
+if (len(Task_Versions) >= 1):
+    text = doc.createTextNode(Task_Versions[0])
+    task_version.appendChild(text)
+Ipf_Proc.appendChild(task_version)
+
+#create the PID
+PID = doc.createElement("PID")
+#add the value later
+
+#create the Node name
+Node_name = doc.createElement("Node_Name")
+#add the value later
 
 # create the list of messages
-# the count attribute will only be set after we are done
-# with the next for loop
-ListOfMessages = doc.createElement("List_of_Messages")
-ReportRoot.appendChild(ListOfMessages)
-
-file_object_tmp1 = open(ProductReportFileName+".temp1", "w")
+file_temp_1=ProductDir+"report.temp1"
+file_object_tmp1 = open(file_temp_1, "w")
 
 n_ok     = 0
 n_not_ok = 0
+synthetic_exit_code = 'SUCCESS'  #default value if no exit code found
 for line in file(LogFile):
     #  #[ parse the log file and convert to xml
     if (IFS_Mode):
@@ -1298,14 +1467,32 @@ for line in file(LogFile):
     if (result):
         n_ok+=1
         #print "n_ok = ",n_ok
-        #print result.groups()
+        #print result.groups()        
         DateTime    = result.groups()[0]
+
+        if (n_ok == 1):
+            Msg_Start_Time = DateTime
         NodeName    = result.groups()[1]
         ProcName    = result.groups()[2]
         ProcVersion = result.groups()[3]
         ProcID      = result.groups()[4]
         MsgType     = result.groups()[5]
         LogText     = result.groups()[6]
+
+        #check if the LogText includes an exit code
+        if re.search('exit code',  LogText):
+            exit_code = int(LogText[-3:].replace(":",""))
+            # for converting the exit code to a synethic exit code
+            #0 = SUCCESS
+            #1-127 = WARNING
+            #128-255 = ERROR
+            
+            if (exit_code >= 128)and(exit_code <= 255):
+                synthetic_exit_code = 'ERROR'
+            elif (exit_code >= 1)and(exit_code <= 127):
+                synthetic_exit_code = 'WARNING'
+            elif (exit_code == 0):
+                synthetic_exit_code = 'SUCCESS'
 
         if (IFS_Mode):
             # another exception for IFS:
@@ -1337,34 +1524,159 @@ file_object_tmp1.close()
 print "parsed:    %i lines" % n_ok
 print "discarded: %i lines" % n_not_ok
 
+# same PID number expected for each message
+text = doc.createTextNode(ProcID)
+PID.appendChild(text)
+Ipf_Proc.appendChild(PID)
+
+# same Node name number expected for each message
+text = doc.createTextNode(NodeName)
+Node_name.appendChild(text)
+Ipf_Proc.appendChild(Node_name)
+
+# date/time of operation
+date_time_of_operation = doc.createElement("Date_Time_of_Operation")
+Ipf_Proc.appendChild(date_time_of_operation)
+
+# start date/time
+start_date_time = doc.createElement("Start")
+text = doc.createTextNode(Msg_Start_Time)
+start_date_time.appendChild(text)
+date_time_of_operation.appendChild(start_date_time)
+
+# stop date/time
+stop_date_time = doc.createElement("Stop")
+#store the last DateTime in from the messages
+text = doc.createTextNode(DateTime)
+stop_date_time.appendChild(text)
+date_time_of_operation.appendChild(stop_date_time)
+
+#Validity period should be the same as operation period
+# fill the Validity_Period items with special values
+# that signal begin and end of mission
+# Note that this is only allowed in the FixedHeader and only
+# for the ValidityStart/Stop tags.
+# See Herberts mail of 9-mar-2007
+DefaultValidityStart = "UTC=0000-00-00T00:00:00"
+DefaultValidityStop  = "UTC=9999-99-99T99:99:99"
+
+StartYear = StartDateTime[0]
+if (StartYear == "[undefined]"):
+    ValidityStartString = DefaultValidityStart
+    ValidityStopString  = DefaultValidityStop
+else:
+    ValidityStartString = 'UTC='+Msg_Start_Time[0:-7]
+    ValidityStopString  = 'UTC='+DateTime[0:-7]
+
+ValidityStart.appendChild(doc.createTextNode(ValidityStartString))
+ValidityStop.appendChild(doc.createTextNode(ValidityStopString))
+
+if (UseJobOrder):
+    #New way of filling FH file name, according to AE-IPF-194, 06/03/2015
+    ProductReportFileBaseName = "AE_TEST_ALD_REP_"+L2AorL2BorL2C[1:]+"_"+ \
+    Msg_Start_Time[0:-7].replace(":","")+"_"+DateTime[0:-7].replace(":","")+"_0001"
+    ProductReportFileBaseName = ProductReportFileBaseName.replace("-","")
+    #New product file name
+    # combine the constructed Product Report name with the ProductDir
+    ProductReportFileName = os.path.join(ProductDir,ProductReportFileBaseName+".EEF")
+
+#fill in the FH file name
+FHfileName.appendChild(       doc.createTextNode(ProductReportFileBaseName))
+
+# list of input file names
+list_of_input_file_names = doc.createElement("List_of_Input_File_Names")
+NrInputs ="%i" % len(Input_Files)
+list_of_input_file_names.setAttribute("count",NrInputs)
+Ipf_Proc.appendChild(list_of_input_file_names)
+
+for file_n in Input_Files:
+    file_name_xml = doc.createElement("File_Name")
+    text = doc.createTextNode(file_n)
+    file_name_xml.appendChild(text)
+    list_of_input_file_names.appendChild(file_name_xml)
+
+# list of output file names
+list_of_output_file_names = doc.createElement("List_of_Output_File_Names")
+NrOutputs ="%i" % len(Output_Files)
+list_of_output_file_names.setAttribute("count",NrOutputs)
+Ipf_Proc.appendChild(list_of_output_file_names)
+
+for file_n in Output_Files:
+    file_name_xml = doc.createElement("File_Name")
+    new = ProductReportFileBaseName.replace("REP","U_N")
+    text = doc.createTextNode(file_n + "/" + new)
+    file_name_xml.appendChild(text)
+    list_of_output_file_names.appendChild(file_name_xml)
+
+# count of inputs and outputs
+total_file_count = len(Input_Files) + len(Output_Files)
+
+#list of messages
+ListOfMessages = doc.createElement("List_of_Messages")
+Ipf_Proc.appendChild(ListOfMessages)
+
 # ok, the looping is now done, so we know the nr of logmsgs
 NrMsgs ="%i" % n_ok
 ListOfMessages.setAttribute("count",NrMsgs)
 
+# Synthetic exit code - this should be filled in properly at some point
+SyntheticExitCode = doc.createElement("Synthetic_Exit_Code")
+text = doc.createTextNode(synthetic_exit_code)
+SyntheticExitCode.appendChild(text)
+Ipf_Proc.appendChild(SyntheticExitCode)
+
+#Copy of the JobOrder
+DumpJobOrder = doc.createElement("Job_Order")
+Ipf_Proc.appendChild(DumpJobOrder)
+if (UseJobOrder):
+    StoreJobOrderFile = open(JobOrderFile,'r')
+    CommentNode, JobOrderNodes = ParseJobOrder(JobOrderFile)
+    DumpJobOrder.appendChild(CommentNode)
+    DumpJobOrder.appendChild(JobOrderNodes)
+else:
+    JobOrderDump="[no joborder available]"
+    DumpJobOrder.appendChild(doc.createCDATASection(JobOrderDump))
+
 # write the result to a temp file
-file_object_tmp2 = open(ProductReportFileName+".temp2", "w")
+file_temp_2 = ProductDir+"report.temp2"
+file_object_tmp2 = open(file_temp_2, "w")
 WriteToXmlFile(doc, file_object_tmp2)
 file_object_tmp2.close()
 
+print "Current settings for the ReportGenerator:"
+print "ProductDir                = ",ProductDir
+print "LogFile                   = ",LogFile
+print "ListDir                   = ",ListDir
+print "ProductListFileName       = ",ProductListFileName
+print "ProductReportFileName     = ",ProductReportFileName
+print "ProductReportFileBaseName = ",ProductReportFileBaseName
+print "L2AorL2BorL2C             = ",L2AorL2BorL2C
+
+
+# determine split point
+split_line = None
+for i, line in enumerate(file(file_temp_2)):
+    if "<List_of_Messages count=" in line:
+        split_line_nr = i
+        break
+
 # combine both temp files and write the results to the report file
 file_object = open(ProductReportFileName, "w")
-line_count=0
-for line in file(ProductReportFileName+".temp2"):
-    line_count=line_count+1
-    if (line_count <= 29):
+for line_count, line in enumerate(file(file_temp_2)):
+    if line_count <= split_line_nr:
         file_object.write(line)
-for line in file(ProductReportFileName+".temp1"):
-    file_object.write("        "+line)
-line_count=0
-for line in file(ProductReportFileName+".temp2"):
-    line_count=line_count+1
-    if (line_count > 29):
+
+for line in file(file_temp_1):
+    file_object.write("            "+line)
+
+for line_count, line in enumerate(file(file_temp_2)):
+    if line_count > split_line_nr:
         file_object.write(line)
 file_object.close()
 
 # remove the 2 temporary files
-os.remove(ProductReportFileName+".temp1")
-os.remove(ProductReportFileName+".temp2")
+os.remove(file_temp_1)
+os.remove(file_temp_2)
 
 # write the report file into the product list file (append it)
 file_object = open(ProductListFileName, "a")

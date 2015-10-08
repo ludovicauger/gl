@@ -63,6 +63,10 @@ MODULE AeolusConstants
   ! 20-Mar-2014 J. de Kloe  add new Taskname for L2B-to-BUFR converter
   ! 15-Apr-2014 J. de Kloe  move software to version 2.10
   ! 17-Jun-2014 J. de Kloe  new L1B IODD version 4.03
+  ! 06-Feb-2015 M. Rennie   Latest laser wavelength value
+  ! 19-Feb-2015 M. Rennie   move software to version 2.20
+  !                         and update IODD versions
+  ! 09-Mar-2015 J. de Kloe  update AuxClim IODD version
   !
   !---------------------------------------------------
   !  #]
@@ -86,7 +90,7 @@ MODULE AeolusConstants
   ! This version is used to fill the version field in the Fixed Header
   ! when writing ee_cfi formatted output files, like the L2B 
   ! or the Aux. Met. Data output files
-  character(len=*), parameter :: software_version  = "02.10"
+  character(len=*), parameter :: software_version  = "02.20"
   ! the next name is used/reported by the Logging module
   character(len=*), parameter :: software_ProcName = "L2BP"
 
@@ -101,15 +105,15 @@ MODULE AeolusConstants
   ! these are used to identify the fileformat of input files (L1B especially)
   ! and are used to construct the namespace strings, which we
   ! have to use in the root-tag of our xml output files         ! issue date
-  character(len=*), parameter :: iodd_version_L1B_N   = "04.03" ! 20140613
-  character(len=*), parameter :: iodd_version_L2B_N   = "02.10" ! 20140416
+  character(len=*), parameter :: iodd_version_L1B_N   = "04.04" ! 201503??
+  character(len=*), parameter :: iodd_version_L2B_N   = "02.20" ! 201503??
   character(len=*), parameter :: iodd_version_L2C_N   = iodd_version_L2B_N
-  character(len=*), parameter :: iodd_version_AuxMet  = "01.50"
-  character(len=*), parameter :: iodd_version_AuxRBC  = "02.00" ! 20120130
-  character(len=*), parameter :: iodd_version_AuxClim = "01.50"
+  character(len=*), parameter :: iodd_version_AuxMet  = "02.20"
+  character(len=*), parameter :: iodd_version_AuxRBC  = "02.30" ! 201503??
+  character(len=*), parameter :: iodd_version_AuxClim = "02.20" ! 201503??
   character(len=*), parameter :: iodd_version_L2A_N   = "02.05" ! 20120512
   character(len=*), parameter :: iodd_version_AuxCal  = iodd_version_L2A_N
-  character(len=*), parameter :: iodd_version_AuxPar  = "02.00"
+  character(len=*), parameter :: iodd_version_AuxPar  = "02.20"
 
   ! Strings for the Ref_Doc tag
   character(len=*), parameter :: Ref_Doc_Root_L1B  = "L1B IODD Iss. "
@@ -160,7 +164,7 @@ MODULE AeolusConstants
   
   ! some math and physics constants
   real(r8_), parameter :: pi=3.14159265358979323846264338328_r8_
-  real(r8_), parameter :: lambda=355e-9_r8_      ! Laser wavelength [m]
+  real(r8_), parameter :: lambda=354.8e-9_r8_      ! Laser wavelength [m]
   real(r8_)            :: kwvn=2._r8_*pi/lambda  ! Laser wavenumber [m^-1]
   real(r8_), parameter :: kb=1.3806503e-23_r8_   ! Boltzmann constant [J/K]
   real(r8_), parameter :: M=28.86e-3_r8_/6.022e23_r8_ 

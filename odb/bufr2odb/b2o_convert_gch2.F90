@@ -79,7 +79,6 @@ subset_loop: do while (b2o_next_subset(handle))
   hdr(iobs,i_statid) = transfer(statid,to_double)
   hdr(iobs,i_lat) = lat
   hdr(iobs,i_lon) = lon
-  hdr(iobs,i_stalt) = -nvind
   hdr(iobs,i_numlev) = n_levels
   hdr(iobs,i_sensor) = b2o_get_real(handle, 002019)
 
@@ -148,9 +147,9 @@ subset_loop: do while (b2o_next_subset(handle))
 
   end do level_loop
 
-  resat(iobs,idx_resat%l_retrsource) = b2o_get_real(handle, 001211)
-  resat(iobs,idx_resat%l_instrument_type) = b2o_get_real(handle, 002019)
-  resat(iobs,idx_resat%l_product_type) = b2o_get_real(handle, 002172)
+  resat(iobs,idx_resat%l_retrsource) = b2o_get_int(handle, 001211)
+  resat(iobs,idx_resat%l_instrument_type) = b2o_get_int(handle, 002019)
+  resat(iobs,idx_resat%l_product_type) = b2o_get_int(handle, 002172)
   resat(iobs,idx_resat%l_lat_fovcorner_1) = b2o_get_real(handle, 027001, rank=1)
   resat(iobs,idx_resat%l_lat_fovcorner_2) = b2o_get_real(handle, 027001, rank=2)
   resat(iobs,idx_resat%l_lat_fovcorner_3) = b2o_get_real(handle, 027001, rank=3)
@@ -163,18 +162,12 @@ subset_loop: do while (b2o_next_subset(handle))
   resat(iobs,idx_resat%l_fov) = b2o_get_real(handle, 005043)
   resat(iobs,idx_resat%l_cloud_cover) = b2o_get_real(handle, 020010)
   resat(iobs,idx_resat%l_cloud_top_press) = b2o_get_real(handle, 020016)
-  resat(iobs,idx_resat%l_quality_retrieval) = b2o_get_real(handle, 033054)
-  resat(iobs,idx_resat%l_number_layers) = b2o_get_real(handle, 010040)
-  resat(iobs,idx_resat%l_resat_ak) = -nvind
-  resat(iobs,idx_resat%l_snow_ice_indicator) = -nvind
-  resat(iobs,idx_resat%l_surface_type_indicator) = b2o_get_real(handle, 013040)
+  resat(iobs,idx_resat%l_quality_retrieval) = b2o_get_int(handle, 033054)
+  resat(iobs,idx_resat%l_number_layers) = b2o_get_int(handle, 010040)
+  resat(iobs,idx_resat%l_surface_type_indicator) = b2o_get_int(handle, 013040)
 
   sat(iobs,k_satid) = satid
   sat(iobs,k_satinst) = b2o_get_real(handle, 002019)
-  sat(iobs,k_solar_zenith) = -nvind
-  sat(iobs,k_solar_azimuth) = -nvind
-  sat(iobs,k_zenith) = -nvind
-  sat(iobs,k_azimuth) = -nvind
 
 end do subset_loop
 

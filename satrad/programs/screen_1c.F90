@@ -638,30 +638,30 @@ USE BUFR_MODULE, ONLY: RVIND, BUFR_VALID_DATA, BUFR_MISSING_DATA, BUFR_ROUND
           DO I=1,15
              IX=(IK-1)*KEL+43 +(I-1)*6
 
-! Apply AMSU-A antenna correction (AQUA, METOP)
-
-             IF((ISAT.EQ.784 .OR. ISAT.EQ.4) .AND. .NOT. LHAS_ANTCOR &
-                    &  .AND. BUFR_VALID_DATA(VALUES(IX))) THEN
-               CALL ANTENNA_CORRECT(ISAT,ISSI,I,IFOV,VALUES(IX),IERR)
-               IF (IERR .NE. 0) THEN
-                 PRINT *, 'failed to apply amsu-a antenna pattern correction', ISSI,I,VALUES(IX)
-                 STOP 1
-               ENDIF
-               VALUES((IK-1)*KEL+10) = antcor_version
-             ENDIF
-
              IF( BUFR_VALID_DATA(VALUES(IX)) )THEN
-              IF(VALUES(IX) .GT.350. ) print * ,' bad amsua rad sensor chan ',ISSI,I,VALUES(IX) 
-              IF(VALUES(IX) .LT. 85. ) print * ,' bad amsua rad sensor chan ',ISSI,I,VALUES(IX) 
-              IF(VALUES(IX) .GT.350. ) IOK=1
-              IF(VALUES(IX) .LT. 85. ) IOK=1 
+               IF(VALUES(IX) .LE. 380. .AND. VALUES(IX) .GE. 55.)THEN
+!               Apply AMSU-A antenna correction (AQUA, METOP)
+                 IF((ISAT.EQ.784 .OR. ISAT.EQ.4) .AND. .NOT. LHAS_ANTCOR) THEN
+                   CALL ANTENNA_CORRECT(ISAT,ISSI,I,IFOV,VALUES(IX),IERR)
+                   IF (IERR .NE. 0) THEN
+                     PRINT *, 'failed to apply amsu-a antenna pattern correction', ISSI,I,VALUES(IX)
+                     STOP 1
+                   ENDIF
+                   VALUES((IK-1)*KEL+10) = antcor_version
+                 ENDIF
+               ENDIF
+
+               IF(VALUES(IX) .GT.350. .OR. VALUES(IX) .LT. 85.)THEN
+                 print * ,' bad amsua rad sensor chan ',ISSI,I,VALUES(IX) 
+                 IOK=1
+               ENDIF
+
              ENDIF
-              IF( BUFR_MISSING_DATA(VALUES(IX)) .AND. I ==  1)IOK=1
-              IF( BUFR_MISSING_DATA(VALUES(IX)) .AND. I ==  2)IOK=1
-              IF( BUFR_MISSING_DATA(VALUES(IX)) .AND. I ==  3)IOK=1
-              IF( BUFR_MISSING_DATA(VALUES(IX)) .AND. I == 15)IOK=1
+             IF( BUFR_MISSING_DATA(VALUES(IX)) .AND. I ==  1)IOK=1
+             IF( BUFR_MISSING_DATA(VALUES(IX)) .AND. I ==  2)IOK=1
+             IF( BUFR_MISSING_DATA(VALUES(IX)) .AND. I ==  3)IOK=1
+             IF( BUFR_MISSING_DATA(VALUES(IX)) .AND. I == 15)IOK=1
           ENDDO
-          ! IF(IOK == 1)print * ,'amsua rej ',isat
 	  
         ENDIF
 

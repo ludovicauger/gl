@@ -1,4 +1,4 @@
-SUBROUTINE SUVERTDLR
+SUBROUTINE SUVERTDLR(YDDIMV)
 
 !**** *SUVERTDLR*  - Routine to initialize vertical coordinate
 
@@ -39,12 +39,13 @@ SUBROUTINE SUVERTDLR
 !     --------------
 !      K. Yessad (Apr 2012): re-use SUVERT
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! End Modifications
 !-------------------------------------------------------------------------------
 
+USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIMV  , ONLY : YRDIMV
 USE YOMVERT  , ONLY : YRVAB
 USE YOMSTADLR, ONLY : YRSTADLR
 
@@ -52,6 +53,7 @@ USE YOMSTADLR, ONLY : YRSTADLR
 
 IMPLICIT NONE
 
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 INTEGER(KIND=JPIM) :: JLEV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -61,7 +63,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUVERTDLR',0,ZHOOK_HANDLE)
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
+ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG)
 !     ------------------------------------------------------------------
 
 !*         1. RECOMPUTE VAH, VALH, VBH
@@ -72,7 +74,7 @@ ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 DO JLEV=1,NFLEVG
   YRVAB%VAH(JLEV)=YRVAB%VAH(JLEV)*YRSTADLR%STPRESIMH(JLEV)/YRSTADLR%STPREHYDH(JLEV)
   YRVAB%VALH(JLEV)=YRVAB%VAH(JLEV)/YRSTADLR%STPRESIMH(NFLEVG)
-  YRVAB%VBH(JLEV)=YRVAB%VBH(JLEV)*YRSTADLR%STPRESIMH(JLEV)*YRSTADLR%STPREHYDH(NFLEVG) &
+  YRVAB%VBH(JLEV)=YRVAB%VBH(JLEV)*YRSTADLR%STPRESIMH(JLEV)*YRSTADLR%STPREHYDH(NFLEVG)&
    & /(YRSTADLR%STPREHYDH(JLEV)*YRSTADLR%STPRESIMH(NFLEVG))
 ENDDO
 
@@ -81,7 +83,7 @@ ENDDO
 !*            2. RESET UP VERTICAL SYSTEM.
 !             ----------------------------
 
-CALL SUVERT
+CALL SUVERT(YDDIMV)
 
 !     ------------------------------------------------------------------
 

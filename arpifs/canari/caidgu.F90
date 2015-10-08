@@ -1,4 +1,4 @@
-SUBROUTINE CAIDGU
+SUBROUTINE CAIDGU(YDDIMV)
 !****-------------------------------------------------------------------
 !****   CAIDGU : Impression des moyennes, ecart-types et extrema
 !****   ------
@@ -30,11 +30,12 @@ SUBROUTINE CAIDGU
 !                 smallest pair (lat,lon) in order to ensure bit-reproductibility
 !    T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !    K. Yessad (July 2014): Rename some variables.
+!    O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !****-------------------------------------------------------------------
 
+USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-USE YOMDIMV  , ONLY : YRDIMV
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NTASKS_CANARI
 USE YOMMP0   , ONLY : MYPROC, NPROC
@@ -47,12 +48,13 @@ USE MPL_MODULE, ONLY : MPL_SEND, MPL_RECV
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 INTEGER(KIND=JPIM) :: IPOIN(JPNUMAX), IZPOIN(JPNUMAX)
-REAL(KIND=JPRB) ::    ZMOY1(YRDIMV%NFLEVG,JPNUMAX), ZMOY2(YRDIMV%NFLEVG,JPNUMAX)
-REAL(KIND=JPRB) ::    ZMIN(YRDIMV%NFLEVG,JPNUMAX), ZMAX(YRDIMV%NFLEVG,JPNUMAX)
-REAL(KIND=JPRB) ::    ZLACE(YRDIMV%NFLEVG,JPNUMAX,4), ZZLACE(YRDIMV%NFLEVG,JPNUMAX,4)
-REAL(KIND=JPRB) ::    ZZMOY1(YRDIMV%NFLEVG,JPNUMAX), ZZMOY2(YRDIMV%NFLEVG,JPNUMAX)
-REAL(KIND=JPRB) ::    ZZMIN(YRDIMV%NFLEVG,JPNUMAX), ZZMAX(YRDIMV%NFLEVG,JPNUMAX)
+REAL(KIND=JPRB) ::    ZMOY1(YDDIMV%NFLEVG,JPNUMAX), ZMOY2(YDDIMV%NFLEVG,JPNUMAX)
+REAL(KIND=JPRB) ::    ZMIN(YDDIMV%NFLEVG,JPNUMAX), ZMAX(YDDIMV%NFLEVG,JPNUMAX)
+REAL(KIND=JPRB) ::    ZLACE(YDDIMV%NFLEVG,JPNUMAX,4), ZZLACE(YDDIMV%NFLEVG,JPNUMAX,4)
+REAL(KIND=JPRB) ::    ZZMOY1(YDDIMV%NFLEVG,JPNUMAX), ZZMOY2(YDDIMV%NFLEVG,JPNUMAX)
+REAL(KIND=JPRB) ::    ZZMIN(YDDIMV%NFLEVG,JPNUMAX), ZZMAX(YDDIMV%NFLEVG,JPNUMAX)
 
 INTEGER(KIND=JPIM) :: IERR, ITAG1,ITAG2, ITAG3, ITAG4, ITAG5, ITAG6, IROC
 INTEGER(KIND=JPIM) :: JROC, JTASK, JZ, JNUM, ITAG7, ITAG8, ITAG9 
@@ -64,7 +66,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CAIDGU',0,ZHOOK_HANDLE)
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
+ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG)
 !-----------------------------------------------------------------------
 
 !**---------------------------------------------------------------------

@@ -48,7 +48,7 @@ subset_loop: do while(b2o_next_subset(handle))
   ! Remove hyphen from station ID
 
   hyphen = index(statid, '-')
-  if  (hyphen /= 0) then
+  if (hyphen /= 0) then
     statid(1:8) = statid(1:hyphen-1) // statid(hyphen+1:9)
   end if
 
@@ -85,8 +85,6 @@ subset_loop: do while(b2o_next_subset(handle))
 
   body(jobs,j_varno) = g_apdss
   body(jobs,j_vertco_type) = g_gpheight
-  body(jobs,j_vertco_type) = g_gpheight
-  body(jobs,j_press_rl) = -nvind
   body(jobs,j_obsvalue) = b2o_get_real(handle, 015031)
   conv_body(jobs,idx_conv_body%n_ppcode) = ppcode
 

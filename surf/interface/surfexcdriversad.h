@@ -2,7 +2,7 @@ INTERFACE
 SUBROUTINE SURFEXCDRIVERSAD  ( YDSURF, &
  &   KIDIA , KFDIA, KLON, KLEVS, KTILES, KSTEP &
  & , PTSTEP, PRVDIFTS &
- & , LDNOPERT, LDKPERTS, LDSURF2 &
+ & , LDNOPERT, LDKPERTS, LDSURF2, LDREGSF &
 ! input data, non-tiled - trajectory
  & , KTVL   , KTVH    , PCVL   , PCVH &
  & , PLAIL  , PLAIH   &
@@ -64,6 +64,7 @@ USE, INTRINSIC :: ISO_C_BINDING
 !  REVISION HISTORY:
 !    S. Boussetta/G.Balsamo May 2009 Add lai
 !    M. Janiskova           Apr 2012 Perturbation of top layer surface fields
+!    P. Lopez               Jun 2015 Added regularization of wet skin tile perturbation
 
 !  INTERFACE: 
 
@@ -91,6 +92,7 @@ USE, INTRINSIC :: ISO_C_BINDING
 !      LDNOPERT :    TRUE when no perturbations is required for surface arrays
 !      LDKPERTS :    TRUE when pertubations of exchange coefficients are used
 !      LDSURF2  :    TRUE when simplified surface scheme called
+!      LDREGSF  :    TRUE when regularization used
 
 !*      Reals with tile index (In): 
 !  Trajectory  Perturbation  Description                               Unit
@@ -195,6 +197,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRVDIFTS
 LOGICAL           ,INTENT(IN)    :: LDNOPERT
 LOGICAL           ,INTENT(IN)    :: LDKPERTS
 LOGICAL           ,INTENT(IN)    :: LDSURF2
+LOGICAL           ,INTENT(IN)    :: LDREGSF
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTVL(:) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTVH(:) 

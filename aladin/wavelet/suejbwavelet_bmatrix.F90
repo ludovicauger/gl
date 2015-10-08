@@ -1,4 +1,4 @@
-SUBROUTINE SUEJBWAVELET_BMATRIX
+SUBROUTINE SUEJBWAVELET_BMATRIX(YDDIMV)
 ! Purpose :
 ! ---------
 ! Setup routine for wavelet-Jb in ALADIN: read the B matrix 
@@ -24,10 +24,12 @@ SUBROUTINE SUEJBWAVELET_BMATRIX
 ! Modifications:
 ! --------------
 !   29-Sep-2008     Original
+!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 ! End Modifications
 !------------------------------------------------------------------
 
+USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN    ,ONLY : NULOUT
@@ -36,6 +38,7 @@ USE YOMLUN    ,ONLY : NULOUT
 
 IMPLICIT NONE
 
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !------------------------------------------------------------------
@@ -51,9 +54,9 @@ IF (LHOOK) CALL DR_HOOK('SUEJBWAVELET_BMATRIX',0,ZHOOK_HANDLE)
 WRITE (NULOUT,*) '---- SUEJBWAVELET_BMATRIX: reading B from input files'
 
 ! Read the input files
-CALL SUEJBWAV_READ_SIGMAB
-CALL SUEJBWAV_READ_EIGVAL
-CALL SUEJBWAV_READ_EIGVEC
+CALL SUEJBWAV_READ_SIGMAB(YDDIMV)
+CALL SUEJBWAV_READ_EIGVAL(YDDIMV)
+CALL SUEJBWAV_READ_EIGVEC(YDDIMV)
 
 WRITE (NULOUT,*) '---- SUEJBWAVELET_BMATRIX: finished '
 

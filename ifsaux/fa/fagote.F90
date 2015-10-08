@@ -236,7 +236,7 @@ CONTAINS
 #include "facom2.llmoer.h"
 #include "facom2.ixnvms.h"
 
-END SUBROUTINE
+END SUBROUTINE FAGOTE_MT64
 
 
 
@@ -265,7 +265,7 @@ CALL FAGOTE_MT64                                               &
 &           (FA, KREP, KNUMER, KNGRIB, KNARG1, KNARG2, KNARG3, &
 &            KNARG4, KNARG5)
 
-END SUBROUTINE
+END SUBROUTINE FAGOTE64
 
 SUBROUTINE FAGOTE                                          &
 &           (KREP, KNUMER, KNGRIB, KNARG1, KNARG2, KNARG3, &
@@ -291,7 +291,7 @@ CALL FAGOTE_MT                                                 &
 &           (FA, KREP, KNUMER, KNGRIB, KNARG1, KNARG2, KNARG3, &
 &            KNARG4, KNARG5)
 
-END SUBROUTINE
+END SUBROUTINE FAGOTE
 
 SUBROUTINE FAGOTE_MT                                           &
 &           (FA, KREP, KNUMER, KNGRIB, KNARG1, KNARG2, KNARG3, &
@@ -334,7 +334,7 @@ CALL FAGOTE_MT64                                               &
 
 KREP       = INT (      IREP, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE FAGOTE_MT
 
 !INTF KREP            OUT 
 !INTF KNUMER        IN    

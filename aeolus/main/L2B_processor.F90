@@ -122,7 +122,12 @@ program L2B_processor
   ! 14-Feb-2014  M. Rennie  Call Classify,Select_And_Weigh_*_Meas once
   ! 14-Apr-2014  J. de Kloe phase out standalone_version variable
   ! 13-Nov-2014  M. Rennie  put in proper AMD screening
-  !
+  ! 08-Jun-2015  J. de Kloe disable AUXRBC start/stop datetime check
+  !                         as required by AE-IPF-225.
+  ! 24-Jun-2015  J. de kloe add 2 explicit hardcoded prints to have at least
+  !                         some output in case the user uses loglevel ERROR.
+  ! 02-Jul-2015  J. de Kloe add datetime selection using Max_Analysis_Time_Diff
+  ! 
   !  #]
   !  #[ modules used
 
@@ -179,7 +184,9 @@ program L2B_processor
   USE Construct_Obs, only: Print_Constr_Obs_Mie, Print_Constr_Obs_Rayleigh
   USE EE_CFI_DataTypes, only:  FAdoxy, & ! IntAuc, IntAus, IntAl,
        GetIntAus, GetIntAuc, CheckWithinTimeRange, DateTimeType, &
-       missing_indicator_FAdoxy
+       missing_indicator_FAdoxy, get_time_difference, &
+       Convert_KVT_to_Num_DateTime, DateTime2String, &
+       maxlen_FAdoxy_full, SetFAdoFull_or_Missing
   USE BrcGrouping, only: meas_group_type, init_meas_grouping, &
        find_grouping_possibilities_Mie, find_grouping_possibilities_Ray, &
        !grouping_method_classic, grouping_method_advanced, &
@@ -228,7 +235,10 @@ program L2B_processor
   character(len=256) :: filename_AuxCal
   !logical            :: AuxClmFileUsed
   !logical            :: AuxCalFileUsed
-
+  real(FAdoxy) :: timediff_analysis_to_brc
+  TYPE(DateTimeType):: Num_Fcst_Initial_Time
+  character(len=maxlen_FAdoxy_full) :: str_value_FAdoxy
+  
   ! variables needed for grouping
   type(meas_group_type), pointer :: meas_group_Mie
   type(meas_group_type), pointer :: meas_group_Rayleigh
@@ -305,6 +315,7 @@ program L2B_processor
   ! NOTE: the matching call to stop_buffering_logmsgs()
   ! is done inside the aeolus_l2bp_setup() subroutine below
 
+  print *,"Starting L2B-Processor"
   call logmsg(log_progress,"Starting L2B-Processor")
 
   ! load global data (settings, RBC) into memory that remains
@@ -436,10 +447,7 @@ program L2B_processor
 
      ! copy over some L1B calibration data to the WorkingData structure
      ! note that the L1B file always contains just a single Cal_ADS
-     ! dataset. For practical reasons we have replicated this single DS
-     ! to each L1B BRC, so in the end it does not matter which one we
-     ! use here. Any valid BRC number will do. 
-     ! For simplicity, just take the first one.
+     ! dataset, so use a hardcoded DSR of 1 here.
      call Copy_L1B_Calib_to_WorkingData(L1B(1),&
                       L2BP_Settings%L2B_AuxPar,WorkingData,error_flag)
      call catch_error(error_flag,"Copy_L1B_Calib_to_WorkingData")
@@ -527,27 +535,27 @@ program L2B_processor
         END IF
         !  #]
 
-        !  #[ check the timerange used on the current RBC file
-        call CheckWithinTimeRange(L1B(iBRC)%Geoloc_ADS%start_of_obs_datetime, &
-                                  L2BP_Settings%RBCfile%start, &
-                                  L2BP_Settings%RBCfile%stop, &
-                                  IsWithinTimeRange, error_flag)
-        IF (error_flag .ne. no_error) THEN
-           call logmsg(log_error,"aborted L2BP_primary")
-           call program_abort(error_flag,"L2B_processor_primary")
-        END IF
-        
-        IF (.not. IsWithinTimeRange) THEN
-           ProcessBRC = .false.
-           call logmsg(log_progress,"Skipping L1B BRC nr.: "//&
-                       trim(adjustl(iBRC_txt))//&
-                       " because it is outside the timewindow"//&
-                       " requested on RBC file: "//&
-                       trim(L2BP_Settings%RBCfile%name))
-        END IF
+        !  #[ x check the timerange used on the current RBC file
+        !call CheckWithinTimeRange(L1B(iBRC)%Geoloc_ADS%start_of_obs_datetime, &
+        !                          L2BP_Settings%RBCfile%start, &
+        !                          L2BP_Settings%RBCfile%stop, &
+        !                          IsWithinTimeRange, error_flag)
+        !IF (error_flag .ne. no_error) THEN
+        !   call logmsg(log_error,"aborted L2BP_primary")
+        !   call program_abort(error_flag,"L2B_processor_primary")
+        !END IF
+        !
+        !IF (.not. IsWithinTimeRange) THEN
+        !   ProcessBRC = .false.
+        !   call logmsg(log_progress,"Skipping L1B BRC nr.: "//&
+        !               trim(adjustl(iBRC_txt))//&
+        !               " because it is outside the timewindow"//&
+        !               " requested on RBC file: "//&
+        !               trim(L2BP_Settings%RBCfile%name))
+        !END IF
         !  #]
 
-        !  #[ check the timerange used on the current AuxClm file
+        !  #[ x check the timerange used on the current AuxClm file
         !call CheckWithinTimeRange(L1B(iBRC)%Geoloc_ADS%start_of_obs_datetime, &
         !                          L2BP_Settings%AuxClmfile%start, &
         !                          L2BP_Settings%AuxClmfile%stop, &
@@ -567,7 +575,7 @@ program L2B_processor
         !END IF
         !  #]
 
-        !  #[ check the timerange used on the current AuxCal file
+        !  #[ x check the timerange used on the current AuxCal file
         !call CheckWithinTimeRange(L1B(iBRC)%Geoloc_ADS%start_of_obs_datetime, &
         !                          L2BP_Settings%AuxCalfile%start, &
         !                          L2BP_Settings%AuxCalfile%stop, &
@@ -590,6 +598,78 @@ program L2B_processor
         ! TODO:
         ! activate the timerange checks on the AuxClm, AuxCal
         ! input files as soon as we start using them.
+        
+        !  #[ analysis datetime check
+        ! if active, make sure we do not use AUX_MET data
+        ! with forecast datetime later than 12 hours after analysis time
+        ! Usually for the ECMWF model we have new forecasts every 12 hours
+        ! so AnalysisThreshold will be 12 hours
+
+        if (L2BP_Settings%L2B_AuxPar%Data%WVM_Params%&
+             AMD_Matchup_Params%Max_Analysis_Time_Diff .gt. 0) then
+           Num_Fcst_Initial_Time = &
+                Convert_KVT_to_Num_DateTime(AMD_Headers%SPH%Fcst_Initial_Time)
+           
+           ! get the time difference in seconds
+           timediff_analysis_to_brc = &
+                get_time_difference(Num_Fcst_Initial_Time,&
+                             L1B(iBRC)%Geoloc_ADS%start_of_obs_datetime)
+           
+           ! a sanity check
+           if (timediff_analysis_to_brc .lt. 0) then
+              ProcessBRC = .false.
+              call logmsg(log_info,'Skipping L1B BRC nr.: '//&
+                   trim(adjustl(iBRC_txt))//&
+                   " because it was sensed before the analysis time "//&
+                   "of the model run used for the current AUX_MET file. "//&
+                   "L1B("//trim(adjustl(iBRC_txt))//&
+                   ")%Geoloc_ADS%start_of_obs_datetime = "//&
+                   DateTime2String(L1B(iBRC)%Geoloc_ADS%start_of_obs_datetime,&
+                                   sep_date='-',sep_time=':')//&
+                   " AMD_Headers%SPH%Fcst_Initial_Time = "//&
+                   DateTime2String(Num_Fcst_Initial_Time,&
+                                   sep_date='-',sep_time=':'))
+
+              call SetFAdoFull_or_Missing(timediff_analysis_to_brc, &
+                                          str_value_FAdoxy, error_flag)
+              if (error_flag .ne. no_error) &
+                   call program_abort(error_flag,"main()")
+              
+              call logmsg(log_debug,"timediff_analysis_to_brc = "//&
+                   trim(adjustl(str_value_FAdoxy))//' [s]')
+
+              !AMD(0001)%Geoloc_ADS_off_nadir%DateTime
+              !AMD(0001)%Geoloc_ADS_nadir%DateTime
+           end if
+           
+           ! the actual analysis check
+           if ( timediff_analysis_to_brc .gt. &
+                L2BP_Settings%L2B_AuxPar%Data%WVM_Params%&
+                AMD_Matchup_Params%Max_Analysis_Time_Diff) then
+              ProcessBRC = .false.
+              call logmsg(log_info,"Skipping L1B BRC nr.: "//&
+                   trim(adjustl(iBRC_txt))//&
+                   " because the distance to the model analysis is "//&
+                   "too large for the current AUX_MET file. "//&
+                   "L1B("//trim(adjustl(iBRC_txt))//&
+                   ")%Geoloc_ADS%start_of_obs_datetime = "//&
+                   DateTime2String(L1B(iBRC)%Geoloc_ADS%start_of_obs_datetime,&
+                                   sep_date='-',sep_time=':')//&
+                   " AMD_Headers%SPH%Fcst_Initial_Time = "//&
+                   DateTime2String(Num_Fcst_Initial_Time,&
+                   sep_date='-',sep_time=':'))
+
+              call SetFAdoFull_or_Missing(timediff_analysis_to_brc, &
+                                          str_value_FAdoxy, error_flag)
+              if (error_flag .ne. no_error) &
+                   call program_abort(error_flag,"main()")
+
+              call logmsg(log_debug,"timediff_analysis_to_brc = "//&
+                   trim(adjustl(str_value_FAdoxy))//' [s]')
+
+           end if
+        end if
+        !  #]
         
         write(iBRC_txt,*,err=999) iBRC
         count_brcs: IF (ProcessBRC) THEN
@@ -768,8 +848,11 @@ program L2B_processor
         ! todo: remove this stop when code is fully implemented
         if (int(L2BP_Settings%L2B_AuxPar%Data%WVM_Params%&
              Optical_Properties_Params%PartExt_Method) .eq. &
-             PartExt_Method_Iterative) &
-             stop 1
+             PartExt_Method_Iterative) then
+           call logmsg(log_error,"PartExt_Method: PartExt_Method_Iterative "//&
+                "has not yet been implemented ...")
+           call program_abort(error_flag,"main()")
+        end if
         
         ! with the just derived extinction information a better vcog 
         ! determination can be done
@@ -1310,6 +1393,7 @@ program L2B_processor
        call logmsg(log_warn,"Warning at end of L2B_Processor: "//&
                trim(lun_message)//". This looks like a programming mistake...")
 
+  print *,"Finished L2B-Processor"
   call logmsg(log_progress,"Finished L2B-Processor")
 
   ! this one must be closed as last one, since it closes the optional

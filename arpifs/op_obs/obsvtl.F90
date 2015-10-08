@@ -1,4 +1,4 @@
-SUBROUTINE OBSVTL(YDSURF)
+SUBROUTINE OBSVTL(YDGEOMETRY,YDVARBC)
 !-----------------------------------------------------------------------
 !**** *OBSVTL* - VERTICAL PART OF THE OBSERVATION OPERATORS(t.l.).
 !**
@@ -26,9 +26,12 @@ SUBROUTINE OBSVTL(YDSURF)
 !      LF. Meunier   14-Apr-2014 During the H op. adj. test, don't use time correlated obs errors
 !      K. Yessad (July 2014): Move some variables.
 !      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+!      A. Geer      27-Jul-2015   VarBC is now an object passed by argument, for OOPS
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+
 !-----------------------------------------------------------------------
 
-USE SURFACE_FIELDS_MIX , ONLY : TSURF
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1    , ONLY : JPIM, JPRB
 USE YOMHOOK     , ONLY : LHOOK, DR_HOOK
 USE YOMDIMO     , ONLY : NACTIM, NOBTOT
@@ -41,12 +44,15 @@ USE YOMOBSET    , ONLY : NSETOT
 USE YOMVAR      , ONLY : NSIM4D, NDIAG, NSIM4DL
 USE TESTVAR_MIX , ONLY: LTESTADJH
 USE GOM_MOD     , ONLY : GOM, GOM_PRINT_RMS
+USE VARBC_CLASS, ONLY : CLASS_VARBC
 
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(TSURF), INTENT(INOUT) :: YDSURF
+TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
+TYPE(CLASS_VARBC), INTENT(INOUT) :: YDVARBC
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "comtc.intfb.h"
@@ -77,7 +83,7 @@ ENDIF
 !     THIS IS DONE BACKWARDS, BECAUSE IN THAT WAY TOVS WILL BE DONE FIRST
 !     AND THE RELATIVELY INEXPENSIVE SCAT WILL BE DONE LAST
 
-CALL TASKOBTL(YDSURF)
+CALL TASKOBTL(YDGEOMETRY,YDVARBC)
 
 CALL GSTATS(41,1)
 !*    ------------------------------------------------------------------

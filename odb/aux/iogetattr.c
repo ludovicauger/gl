@@ -85,7 +85,12 @@ IOgetattr(IOstuff *iostuff)
       }
      } // nproc > 0
      else { // nproc not set
-      env = STRDUP(p->aliasname); 
+      if (table_name_set) {
+        env = IOstrdup_fmt3(p->aliasname, table_name);
+      }
+      else {
+        env = STRDUP(p->aliasname);
+      } 
      }
 	  iostuff->leading_part = IOresolve_env(env);
 	  FREE(env);

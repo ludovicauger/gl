@@ -75,7 +75,7 @@ CONTAINS
 #include "facom2.llmoer.h"
 #include "facom2.ixnvms.h"
 
-END SUBROUTINE
+END SUBROUTINE FATALE_MT64
 
 
 
@@ -97,7 +97,7 @@ IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 CALL FATALE_MT64                     &
 &           (FA, KREP, KNUMER, LDERFA)
 
-END SUBROUTINE
+END SUBROUTINE FATALE64
 
 SUBROUTINE FATALE                &
 &           (KREP, KNUMER, LDERFA)
@@ -116,7 +116,7 @@ IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 CALL FATALE_MT                       &
 &           (FA, KREP, KNUMER, LDERFA)
 
-END SUBROUTINE
+END SUBROUTINE FATALE
 
 SUBROUTINE FATALE_MT                 &
 &           (FA, KREP, KNUMER, LDERFA)
@@ -140,7 +140,7 @@ CALL FATALE_MT64                     &
 
 KREP       = INT (      IREP, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE FATALE_MT
 
 !INTF KREP            OUT 
 !INTF KNUMER        IN    

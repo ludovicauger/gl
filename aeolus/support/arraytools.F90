@@ -24,6 +24,8 @@ MODULE ARRAYTOOLS
   !                         pass test107 in main as well
   ! 20-Nov-2014 M. Rennie   Give a warning message if matrix inversion
   !                         fails
+  ! 16-Feb-2015 M. Rennie   To allow consistent results between gfortran
+  !                         and pgf90, need to relax eps2
   !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -321,7 +323,7 @@ CONTAINS
     ! used in almost zero check on input matrix elements
     real(r8_), parameter :: eps1 = 1.e-99_r8_
     ! used inalmost zero check on m*m_inv result
-    real(r8_), parameter :: eps2 = 2.e-10_r8_
+    real(r8_), parameter :: eps2 = 1.e-5_r8_
 
     ! 1) assumes input matrix is square
     ! 2) assumes input matrix can be inverted

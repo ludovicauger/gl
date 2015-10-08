@@ -1,4 +1,4 @@
-SUBROUTINE SUFPSC2_DEP
+SUBROUTINE SUFPSC2_DEP(YDDIM)
 
 !**** *SUFPSC2_DEP*  - FULL-POS HORIZONTAL SCANNING
 
@@ -55,15 +55,16 @@ SUBROUTINE SUFPSC2_DEP
 !      of interpolation grid and output grid)
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      K. Yessad (July 2014): Move some variables.
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-----------------------------------------------------------------------------
 
+USE YOMDIM   , ONLY : TDIM
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMDIM   , ONLY : YRDIM
 USE YOMFPG   , ONLY : NFPRGPL_DEP,NFPRGPG_DEP  ,LFPOSBUF
-USE YOMFPSC2 , ONLY : NFPBLOCS_DEP,NFPROMA_DEP,NFPSTART_DEP,NFPEND_DEP, &
+USE YOMFPSC2 , ONLY : NFPBLOCS_DEP,NFPROMA_DEP,NFPSTART_DEP,NFPEND_DEP,&
  & NFPSORT_DEP,NFPBLOFF_DEP
 USE YOMMP0   , ONLY : NPRINTLEV, MYPROC   ,NPROC
 USE YOMTAG   , ONLY : MTAGPART
@@ -75,6 +76,7 @@ USE MPL_MODULE, ONLY : MPL_BROADCAST
 IMPLICIT NONE
 
 ! Rows lengths for each processor
+TYPE(TDIM) , INTENT(INOUT) :: YDDIM
 INTEGER(KIND=JPIM) :: ILENROWS(NPROC)
 ! Number of active/idle proc. for pp. work
 INTEGER(KIND=JPIM) :: IACTIVG(1), IIDLEG(1)
@@ -110,7 +112,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUFPSC2_DEP',0,ZHOOK_HANDLE)
-ASSOCIATE(NPROMA=>YRDIM%NPROMA)
+ASSOCIATE(NPROMA=>YDDIM%NPROMA)
 
 !     ------------------------------------------------------------------
 

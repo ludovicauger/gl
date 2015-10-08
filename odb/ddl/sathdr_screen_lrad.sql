@@ -20,4 +20,5 @@ CREATE VIEW sathdr_screen_lrad AS
     FROM index, hdr, sat, limb
    WHERE kset = $kset
      AND obstype = $limb AND codetype = $lrad
+ ORDERBY seqno
 ;

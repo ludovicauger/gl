@@ -60,7 +60,7 @@ KB2PAR     = INT (    IB2PAR, JPLIKB)
 KWORD      = INT (     IWORD, JPLIKB)
 KERR       = INT (      IERR, JPLIKB)
 
-END SUBROUTINE
+END SUBROUTINE FACODEGA
 
 !INTF PFDATA        IN    DIMS=*                                                       
 !INTF KLENF         IN                                                                 

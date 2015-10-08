@@ -350,7 +350,7 @@ CONTAINS
 
 #include "facom2.llmoer.h"
 
-END SUBROUTINE
+END SUBROUTINE FADECI_MT64
 
 
 
@@ -379,7 +379,7 @@ CALL FADECI_MT64                                            &
 &           (FA, KREP, KRANG, CDNOMA, KVALCO, KLONGA, KCHAMP, &
 &           LDCOSP)
 
-END SUBROUTINE
+END SUBROUTINE FADECI64
 
 SUBROUTINE FADECI                                       &
 &           (KREP, KRANG, CDNOMA, KVALCO, KLONGA, KCHAMP, &
@@ -404,7 +404,7 @@ CALL FADECI_MT                                              &
 &           (FA, KREP, KRANG, CDNOMA, KVALCO, KLONGA, KCHAMP, &
 &           LDCOSP)
 
-END SUBROUTINE
+END SUBROUTINE FADECI
 
 SUBROUTINE FADECI_MT                                        &
 &           (FA, KREP, KRANG, CDNOMA, KVALCO, KLONGA, KCHAMP, &
@@ -436,7 +436,7 @@ CALL FADECI_MT64                                            &
 
 KREP       = INT (      IREP, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE FADECI_MT
 
 !INTF KREP            OUT                                                              
 !INTF KRANG         IN                                                                 

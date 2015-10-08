@@ -57,6 +57,8 @@ INTEGER(KIND=JPIM) :: NAERMACC, NMCLAT, NMCLON, NMCLEV, NMCVAR
 INTEGER(KIND=JPIM) :: NSPMAPL(16), NSPMAPS(14)
 INTEGER(KIND=JPIM) :: KMODTS
 
+
+
 LOGICAL :: LERAD1H
 LOGICAL :: LEPO3RA
 LOGICAL :: LONEWSW
@@ -82,7 +84,9 @@ LOGICAL :: LAERADCLI
 LOGICAL :: LAERADJDU
 LOGICAL :: LAPPROXLWUPDATE
 LOGICAL :: LAPPROXSWUPDATE
+LOGICAL :: LMANNERSSWUPDATE
 LOGICAL :: LCENTREDTIMESZA
+LOGICAL :: LAVERAGESZA
 LOGICAL :: LECOMPGRID
 
 LOGICAL :: LCCNL
@@ -99,6 +103,7 @@ REAL(KIND=JPRB) :: RVOLCSPEC(3)
 REAL(KIND=JPRB) :: RNS, RSIGAIR
 
 REAL(KIND=JPRB) :: RAESHSS, RAESHDU, RAESHOM, RAESHBC, RAESHSU
+REAL(KIND=JPRB) :: LTRBKG
 
 REAL(KIND=JPRB),ALLOCATABLE:: CVDAESS(:)
 REAL(KIND=JPRB),ALLOCATABLE:: CVDAEDU(:)
@@ -118,6 +123,8 @@ TYPE(TERAD), POINTER :: YRERAD => NULL()
 !    R J Hogan 20 May  2014: Added LApproxLwUpdate
 !    R J Hogan 19 June 2014: Added LApproxSwUpdate
 !    R J Hogan 19 Nov  2014: Added LCentredTimeSZA
+!    R J Hogan 15 Apr  2015: Added LMannersSwUpdate
+!    R J Hogan 24 Apr  2015: Added LAverageSZA
 
 !  NAME     TYPE     PURPOSE
 !  ----  :  ----   : ---------------------------------------------------
@@ -251,14 +258,20 @@ TYPE(TERAD), POINTER :: YRERAD => NULL()
 !                             the surface upwelling longwave flux
 ! LApproxSwUpdate : LOGICAL : Update the shortwave upwelling flux
 !                             every gridpoint to account for the local
-!                             value of surface albedo, and every
-!                             timestep using Manners et al. (2009)
-!                             correction for solar zenith angle change
+!                             value of surface albedo
+! LMannersSwUpdate: LOGICAL : Update the shortwave flux every timestep
+!                             using Manners et al. (2009) correction
+!                             for solar zenith angle change
 ! LCentredTimeSZA : LOGICAL : Compute solar zenith angle in radiation
 !                             scheme half way between calls to
 !                             radiation scheme (rather than previous
 !                             behaviour, which is half way between
 !                             calls plus half a model timestep)
+! LAverageSZA     : LOGICAL : Compute an averaged solar zenith angle
+!                             across the time interval required
+!                             (either a model timestep or a radiation
+!                             timestep). Should be used with 
+!                             LCentredTimeSZA=TRUE.
 ! ------------------------------------------------------------------
 ! KMODTS : INTEGER   : switch for different radiative transfer schemes for UV 
 !                       = 0 Fouquart&Bonnel adapted by Morcrette and Arola
@@ -266,4 +279,6 @@ TYPE(TERAD), POINTER :: YRERAD => NULL()
 !                       = 2 pifm (zdunkowski et al., 1980)
 !                       = 3 discrete ordinates (liou, 1973)
 !     ------------------------------------------------------------------
+! LTRBKG : INTEGER tropospheric background OD@550nm for aerosol climatology.
+!                  default 0.03
 END MODULE YOERAD

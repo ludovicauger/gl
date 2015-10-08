@@ -22,8 +22,8 @@ USE PARKIND1, ONLY : JPIM, JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 USE YOMLUN  , ONLY : NULOUT, NULNAM
 USE YOMANCS , ONLY : RMDI 
-USE VARBC_PRED, ONLY: NPREDCS_GBRAD, NQCPARMS
-USE VARBC_TABLE, ONLY: CSTART_ZERO
+USE VARBC_PRED, ONLY: JPMXNPARAM
+USE VARBC_TABLE, ONLY: CSTART_ZERO, JPMXNQCPARMS
 
 USE YOMDB
 
@@ -36,7 +36,6 @@ PUBLIC LBC_GBRAD, LCOLDSTART_GBRAD
 PUBLIC VARBC_GBRAD_CONFIG, VARBC_GBRAD_GROUPS
 PUBLIC VARBC_GBRAD_VARBCIX, VARBC_GBRAD_PRED
 PUBLIC VARBC_GBRAD_MIN, VARBC_GBRAD_GROUPDESCR
-PUBLIC LBC_NEXRAD, LBC_OPERA
 
 INTERFACE VARBC_GBRAD_CONFIG
   MODULE PROCEDURE CONFIG
@@ -64,25 +63,21 @@ END INTERFACE VARBC_GBRAD_MIN
 
 CHARACTER(LEN=*), PARAMETER :: MODNAME = 'VarBC_GBRAD'
 
-INTEGER(KIND=JPIM), PARAMETER :: JPMXNP = SIZE(NPREDCS_GBRAD) ! max number of parameters per group
-INTEGER(KIND=JPIM), PARAMETER :: JPMXNQC = NQCPARMS ! max number of quality control parameters
-
 ! Table for settings by sensor/channel
 ! ------------------------------------
 TYPE TYPE_CONFIG
   CHARACTER(LEN=20)  :: NAME              ! name of radar rain composite
   INTEGER(KIND=JPIM) :: NPARAM            ! number of parameters
-  INTEGER(KIND=JPIM) :: NPREDCS(JPMXNP)   ! list of predictors
-  LOGICAL            :: LLCONST(JPMXNP)   ! flags for constant parameters
-  REAL(KIND=JPRB)    :: ZPARAMS(JPMXNP)   ! a priori parameter values
+  INTEGER(KIND=JPIM) :: NPREDCS(JPMXNPARAM)   ! list of predictors
+  LOGICAL            :: LLCONST(JPMXNPARAM)   ! flags for constant parameters
+  REAL(KIND=JPRB)    :: ZPARAMS(JPMXNPARAM)   ! a priori parameter values
   REAL(KIND=JPRB)    :: DFGDEP            ! histogram range, for estimating the mode
-  REAL(KIND=JPRB)    :: QCPARMS(JPMXNQC)  ! quality control parameters
+  REAL(KIND=JPRB)    :: QCPARMS(JPMXNQCPARMS)  ! quality control parameters
   INTEGER(KIND=JPIM) :: NCSTART           ! cold start option
   INTEGER(KIND=JPIM) :: NBGSTDV           ! eqv #obs for background constraint
   INTEGER(KIND=JPIM) :: NBUFRID           ! bufr type of given radar composite
   CHARACTER(LEN=8)   :: COMPOID           ! radar composite name
   LOGICAL            :: LRESET            ! flag to reset parameters
-  LOGICAL            :: LLMODE            ! flag for mode correction
 END TYPE TYPE_CONFIG
 
 !-----------------------------------------------------------------------
@@ -94,7 +89,6 @@ LOGICAL            :: LBC_NEXRAD, LBC_OPERA
 INTEGER(KIND=JPIM) :: NBG_NEXRAD, NBG_OPERA
 INTEGER(KIND=JPIM) :: NBG_NEXRAD_MIN, NBG_OPERA_MIN  ! Minimum eqv #obs for background constraint
 LOGICAL            :: LCONST             ! Keep all VarBC parameters fixed
-LOGICAL            :: LMODE              ! Correct pdf mode rather than mean
 INTEGER(KIND=JPIM) :: NHRESOL            ! resolution of 4D-Var trajectories
 INTEGER(KIND=JPIM) :: NCSTART_GBRAD     ! Global cold start configuration
 
@@ -104,7 +98,7 @@ NAMELIST /NAMVARBC_GBRAD/ YCONFIG, &
                       & LBC_NEXRAD, LBC_OPERA, &
                       & NBG_NEXRAD, NBG_OPERA, &
                       & NBG_NEXRAD_MIN, NBG_OPERA_MIN, &
-                      & LCONST, LMODE, NHRESOL ,&
+                      & LCONST, NHRESOL ,&
                       & NCSTART_GBRAD 
 !-----------------------------------------------------------------------
 
@@ -160,7 +154,6 @@ DO IS = 1, SIZE(YCONFIG,1)
   YCONFIG(IS)%DFGDEP     = 5.0_JPRB
   YCONFIG(IS)%QCPARMS    = (/999.0_JPRB,30.0_JPRB/)  ! quality control parameters
   YCONFIG(IS)%NBGSTDV    = 0
-  YCONFIG(IS)%LLMODE     = .FALSE. 
 ENDDO
 
 ! Default resolution used in 4D-Var trajectories (to be overwritten from namelist)
@@ -211,10 +204,6 @@ LCOLDSTART_GBRAD = .FALSE. ! If this is true, then force cold-start
 ! -----------------------
 LCONST = .FALSE.
 
-! Correct mode rather than mean:
-! -----------------------------
-LMODE = .FALSE.
-
 ! Cold start option:
 ! ------------------
 NCSTART_GBRAD = CSTART_ZERO
@@ -243,7 +232,6 @@ YCONFIG(IC)%NBGSTDV = MAX(NINT(REAL(NBG_OPERA,JPRB)*(REAL(NHRESOL,JPRB)/REAL(127
 
 DO IS = 1, SIZE(YCONFIG,1)
   YCONFIG(IS)%LLCONST(:) = LCONST  
-  YCONFIG(IS)%LLMODE     = LMODE  
   YCONFIG(IS)%NCSTART    = NCSTART_GBRAD 
 ENDDO
 
@@ -452,7 +440,7 @@ END SUBROUTINE FIND_GROUPS
 !-----------------------------------------------------------------------------
 
 SUBROUTINE GET_MIN ( CDKEY, KNPARAM, &
-                   & LDCONST, KBGSTDV, LDMODE, PDFGDEP )
+                   & LDCONST, KBGSTDV, PDFGDEP )
 
 !-----------------------------------------------------------------------
 !   get_min - Return parameters used in the minimisation for a particular 
@@ -472,7 +460,7 @@ SUBROUTINE GET_MIN ( CDKEY, KNPARAM, &
 CHARACTER(LEN=*)  , INTENT(IN)  :: CDKEY
 INTEGER(KIND=JPIM), INTENT(IN)  :: KNPARAM
 INTEGER(KIND=JPIM), INTENT(OUT) :: KBGSTDV
-LOGICAL           , INTENT(OUT) :: LDCONST(KNPARAM), LDMODE
+LOGICAL           , INTENT(OUT) :: LDCONST(KNPARAM)
 REAL(KIND=JPRB)   , INTENT(OUT) :: PDFGDEP
 
 INTEGER(KIND=JPIM) :: JS, IBUFRID
@@ -503,7 +491,6 @@ DO JS = 1, SIZE(YCONFIG)
   IF (YCONFIG(JS)%NBUFRID == IBUFRID .AND. YCONFIG(JS)%COMPOID == CLCOMPOID) THEN
     LDCONST(:) = YCONFIG(JS)%LLCONST(1:KNPARAM)
     KBGSTDV    = YCONFIG(JS)%NBGSTDV
-    LDMODE     = YCONFIG(JS)%LLMODE
     PDFGDEP    = YCONFIG(JS)%DFGDEP
     LLMATCH = .TRUE.
     EXIT
@@ -525,10 +512,10 @@ SUBROUTINE GET_PREDICTORS ( CDKEY, KNPARAM, &
 CHARACTER(LEN=*)  , INTENT(IN)  :: CDKEY
 INTEGER(KIND=JPIM), INTENT(OUT) :: KNPARAM, KCSTART
 LOGICAL           , INTENT(OUT) :: LDRESET
-INTEGER(KIND=JPIM), INTENT(OUT) :: KPREDCS(JPMXNP)
-REAL(KIND=JPRB)   , INTENT(OUT) :: PPARAMS(JPMXNP)
+INTEGER(KIND=JPIM), INTENT(OUT) :: KPREDCS(JPMXNPARAM)
+REAL(KIND=JPRB)   , INTENT(OUT) :: PPARAMS(JPMXNPARAM)
 REAL(KIND=JPRB)   , INTENT(OUT) :: PDFGDEP
-REAL(KIND=JPRB)   , INTENT(OUT) :: PQCPARMS(JPMXNQC)
+REAL(KIND=JPRB)   , INTENT(OUT) :: PQCPARMS(JPMXNQCPARMS)
 
 CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (get_predictors)'
 
@@ -552,7 +539,7 @@ DO JS = 1, SIZE(YCONFIG)
     KCSTART = YCONFIG(JS)%NCSTART
     LDRESET = YCONFIG(JS)%LRESET
     PDFGDEP = YCONFIG(JS)%DFGDEP
-    PQCPARMS(1:JPMXNQC)= YCONFIG(JS)%QCPARMS(1:JPMXNQC)
+    PQCPARMS(1:JPMXNQCPARMS)= YCONFIG(JS)%QCPARMS(1:JPMXNQCPARMS)
   ENDIF
 ENDDO
 

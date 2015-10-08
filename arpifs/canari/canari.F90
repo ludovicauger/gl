@@ -1,4 +1,4 @@
-SUBROUTINE CANARI(YDFIELDS,YDMTRAJ)
+SUBROUTINE CANARI(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
 !****-----------------------------------------------------------------------
 !****  CANARI : Controle de l'analyse par interpolation optimale
 !****           (called by CAN1).
@@ -38,22 +38,22 @@ SUBROUTINE CANARI(YDFIELDS,YDMTRAJ)
 !        T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !        K. Yessad (July 2014): Rename some variables.
 !        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+!        A. Geer      27-Jul-2015   VarBC is now an object passed by argument, for OOPS
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !---------------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE FIELDS_MOD , ONLY : FIELDS
 USE MTRAJ_MOD  , ONLY : MTRAJ
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE PARDIMO  , ONLY : JPNOTP
-USE YOMDIM   , ONLY : YRDIM
-USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDIMO  , ONLY : NOBTOTG
 USE YOMCMA   , ONLY : LECFIO
 USE YOMDB
 USE YOMCT0   , ONLY : NTASKS_CANARI   ,LCASIG   ,LOBS ,LINFLAT
 USE YOMLUN   , ONLY : NULOUT   ,NULASS   ,NULERR
 USE YOMMP0   , ONLY : MYPROC   ,NSTROUT
-USE YOMGEM   , ONLY : YRGEM
 USE YOMGSGEOM, ONLY : YRGSGEOM_NB
 USE YOMANCS  , ONLY : RDEGREES
 USE QANADA   , ONLY : NINSELG  ,NIASELG  ,RZDSELG   ,RZDOROG , RZDLSMG
@@ -73,13 +73,17 @@ USE YOMPHY   , ONLY : YRPHY
 USE GOM_MOD , ONLY : GOM, GOM_DESTROY
 USE QALORI   , ONLY : LMESCAN
 USE YOMSP    , ONLY : SPA3
+USE VARBC_CLASS, ONLY : CLASS_VARBC
 
 !---------------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT)   :: YDGEOMETRY
 TYPE(FIELDS), INTENT(INOUT)  :: YDFIELDS
 TYPE(MTRAJ), INTENT(INOUT)   :: YDMTRAJ
+TYPE(CLASS_VARBC), INTENT(INOUT) :: YDVARBC
+
 REAL(KIND=JPRB),ALLOCATABLE :: ZLON(:),ZLAT(:)
 
 REAL(KIND=JPRB) :: ZTLON, ZDLON
@@ -126,12 +130,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !---------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CANARI',0,ZHOOK_HANDLE)
-ASSOCIATE(YDGFL5=>YDMTRAJ%YRGFL5,YDGMV5=>YDMTRAJ%YRGMV5, &
- & YDGFL=>YDFIELDS%YRGFL,YDGMV=>YDFIELDS%YRGMV, YDSURF=>YDFIELDS%YRSURF, &
- & SP_CI=>YDSURF%SP_CI, YSP_CI=>YDSURF%YSP_CI, &
- & NFLEVG=>YRDIMV%NFLEVG, &
- & NPROMA=>YRDIM%NPROMA, &
- & NGPTOT=>YRGEM%NGPTOT, &
+ASSOCIATE(YDGFL5=>YDMTRAJ%YRGFL5,YDGMV5=>YDMTRAJ%YRGMV5, YDGFL=>YDFIELDS%YRGFL,YDGMV=>YDFIELDS%YRGMV, &
+ & YDSURF=>YDFIELDS%YRSURF, YDDIM=>YDGEOMETRY%YRDIM, &
+ & YDDIMV=>YDGEOMETRY%YRDIMV, YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+
+ASSOCIATE(SP_CI=>YDSURF%SP_CI, YSP_CI=>YDSURF%YSP_CI, &
+ & NFLEVG=>YDDIMV%NFLEVG, &
+ & NPROMA=>YDDIM%NPROMA, &
+ & NGPTOT=>YDGEM%NGPTOT, &
  & LSOLV=>YRPHY%LSOLV)
 !---------------------------------------------------------------------------
 !  - 1 -  Mise a jour de l'ebauche si mode incremental
@@ -142,17 +148,17 @@ LLPR = (MYPROC <= 1)
 IF ( LAEINC ) THEN
 
   CALL DATE_AND_TIME (CLDAT,CLTIM)
-  IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A27)') CLTIM(1:2),':',CLTIM(3:4), &
+  IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A27)') CLTIM(1:2),':',CLTIM(3:4),&
    & ':',CLTIM(5:6),'         Debut maj ebauche '
 
   IF (LINFLAT) THEN
-    CALL INFLATION_PERT(YDFIELDS%YRGFL,YDMTRAJ%YRGFL5,YDFIELDS%YRSURF)
+    CALL INFLATION_PERT(YDGEOMETRY,YDFIELDS%YRGFL,YDMTRAJ%YRGFL5,YDFIELDS%YRSURF)
   ELSE
-    CALL RDFPINC(YDFIELDS%YRGFL,YDMTRAJ%YRGFL5,YDFIELDS%YRSURF)
+    CALL RDFPINC(YDGEOMETRY,YDFIELDS%YRGFL,YDMTRAJ%YRGFL5,YDFIELDS%YRSURF)
   ENDIF
 
   CALL DATE_AND_TIME (CLDAT,CLTIM)
-  IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A17)') CLTIM(1:2),':', &
+  IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A17)') CLTIM(1:2),':',&
    & CLTIM(3:4),':',CLTIM(5:6),' Fin maj ebauche '
 
   CALL FLUSH(NULOUT)
@@ -163,15 +169,15 @@ ENDIF
 !         -------------------------------------------------
 
 CALL DATE_AND_TIME (CLDAT,CLTIM)
-IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A29)') CLTIM(1:2),':',CLTIM(3:4), &
+IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A29)') CLTIM(1:2),':',CLTIM(3:4),&
  & ':',CLTIM(5:6),'         Debut stat. ebauche '
 
 IREPO=0
 IREPN=0
-CALL CALIFE(IREPO,IREPN)
+CALL CALIFE(YDGEOMETRY,IREPO,IREPN)
 
 CALL DATE_AND_TIME (CLDAT,CLTIM)
-IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A19)') CLTIM(1:2),':', &
+IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A19)') CLTIM(1:2),':',&
  & CLTIM(3:4),':',CLTIM(5:6),' Fin stat. ebauche '
 
 CALL FLUSH(NULOUT)
@@ -182,17 +188,17 @@ CALL FLUSH(NULOUT)
 
 IF (LOBS) THEN
   CALL DATE_AND_TIME (CLDAT,CLTIM)
-  IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A33)') CLTIM(1:2),':',CLTIM(3:4), &
+  IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A33)') CLTIM(1:2),':',CLTIM(3:4),&
    & ':',CLTIM(5:6),'         Initialisations sur obs.'
 
   CALL CASINO
-  CALL CAMELO
+  CALL CAMELO(YDGEM)
   CALL GET_ENVIRONMENT_VARIABLE('ODB_CMA', CL_DBNAME)
   IF (CL_DBNAME == 'ECMA') CALL CAREDO
 
   CALL DATE_AND_TIME (CLDAT,CLTIM)
-  IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A29)') CLTIM(1:2),':', &
-   & CLTIM(3:4),':',CLTIM(5:6), &
+  IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A29)') CLTIM(1:2),':',&
+   & CLTIM(3:4),':',CLTIM(5:6),&
    & ' Fin initialisation sur obs. '
 ENDIF
 
@@ -208,19 +214,19 @@ CALL FLUSH(NULOUT)
 
 !  - 4.1 -  Initialisation des tableaux de calculs des statistiques imprimees
 
-CALL CA0DGU
+CALL CA0DGU(YDDIMV)
 
 !  - 4.2 -  Lecture increments pour lissage champs de surface
 
 IF ( LAEICS ) THEN
   CALL CAVEGI
-  CALL UPDTIM(YDFIELDS%YRSURF,0,0.0_JPRB,0.0_JPRB,.FALSE.)
-  IF ( LISSEW ) CALL CALINCW(YDSURF)
+  CALL UPDTIM(YDGEOMETRY,YDFIELDS%YRSURF,0,0.0_JPRB,0.0_JPRB,.FALSE.)
+  IF ( LISSEW ) CALL CALINCW(YDGEOMETRY,YDSURF)
 ENDIF
 
 !  - 4.3 -  Fabrication du champ de rappel climatologique de SST
 
-IF (RCLISST > 0.0_JPRB) CALL CACLSST(YDSURF)
+IF (RCLISST > 0.0_JPRB) CALL CACLSST(YDGEOMETRY,YDSURF)
 
 !  - 4.4 -  Mise a jour du masque d'analyse
 
@@ -242,7 +248,7 @@ IF (LANMASK) THEN
     DO JL = IST , IEND
       IOFF=IOFF+1
       ZTLON=(ZLON(IOFF)-ALONWB)*(ZLON(IOFF)-ALONEB)*ZDLON
-      IF (ZTLON > 0.0_JPRB .OR. ZLAT(IOFF) > ALATNB .OR. ZLAT(IOFF) < ALATSB) &
+      IF (ZTLON > 0.0_JPRB .OR. ZLAT(IOFF) > ALATNB .OR. ZLAT(IOFF) < ALATSB)&
        & SP_CI(JL,YSP_CI%YCI(3)%MP0,IBLK)=0.0_JPRB
     ENDDO
   ENDDO
@@ -257,7 +263,7 @@ ENDIF
 
 IF ( LAEOMF ) THEN
   CALL DATE_AND_TIME (CLDAT,CLTIM)
-  IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A32)') CLTIM(1:2),':',CLTIM(3:4), &
+  IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A32)') CLTIM(1:2),':',CLTIM(3:4),&
    & ':',CLTIM(5:6),'         1er calcul des residus '
 
   NRESECR = 1
@@ -268,14 +274,14 @@ IF ( LAEOMF ) THEN
 
   ! GOMs must be remade each time LCASIG is modified.
   CALL GOM_DESTROY(GOM)
-  CALL SUGOMS(YDFIELDS%YRSURF,GOM,.FALSE.)
+  CALL SUGOMS(YDGEOMETRY,YDFIELDS%YRSURF,GOM,.FALSE.)
 
-  CALL CADAVR(YDFIELDS,YDMTRAJ)
+  CALL CADAVR(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
 
   IF ( NAEINC == 1 ) CALL CAIFC1
 
   CALL DATE_AND_TIME (CLDAT,CLTIM)
-  IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A24)') CLTIM(1:2),':', &
+  IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A24)') CLTIM(1:2),':',&
    & CLTIM(3:4),':',CLTIM(5:6),' Fin 1er calcul residus '
 
   IF ( LAVORO ) THEN
@@ -289,8 +295,8 @@ ENDIF
 !  - 6 -  Allocation tableaux de travail pour checking et analyse.
 !         -------------------------------------------------------
 
-LLANA = LAEPDS .OR. LAEUVT .OR. LAEHUM .OR. LAET2M .OR. &
- & LAEH2M .OR. LAEV1M .OR. LAESNM .OR. LAESST .OR. &
+LLANA = LAEPDS .OR. LAEUVT .OR. LAEHUM .OR. LAET2M .OR.&
+ & LAEH2M .OR. LAEV1M .OR. LAESNM .OR. LAESST .OR.&
  & LAEICS .OR. LAECDS
 IF ( LLANA ) THEN
   IDLON = NPROMA
@@ -322,7 +328,7 @@ ENDIF
 
 IF ( LAECHK ) THEN
   CALL DATE_AND_TIME (CLDAT,CLTIM)
-  IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A32)') CLTIM(1:2),':',CLTIM(3:4), &
+  IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A32)') CLTIM(1:2),':',CLTIM(3:4),&
    & ':',CLTIM(5:6),'         Debut controle qualite '
 
   WRITE (NULOUT,602)
@@ -330,7 +336,7 @@ IF ( LAECHK ) THEN
   WRITE (NULOUT,603)
 
   CALL DATE_AND_TIME (CLDAT,CLTIM)
-  IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A22)') CLTIM(1:2),':', &
+  IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A22)') CLTIM(1:2),':',&
    & CLTIM(3:4),':',CLTIM(5:6),&
    & ' Fin controle qualite '
 
@@ -350,16 +356,16 @@ ENDIF
 
 CALL FLUSH(NULOUT)
 
-601 FORMAT(/,/,3X,'**********************************',/, &
- & 3X,'*   pas de controle de qualite   *',/, &
+601 FORMAT(/,/,3X,'**********************************',/,&
+ & 3X,'*   pas de controle de qualite   *',/,&
  & 3X,'**********************************')
 
-602 FORMAT(/,/,3X,'************************************',/, &
- & 3X,'*   debut du controle de qualite   *',/, &
+602 FORMAT(/,/,3X,'************************************',/,&
+ & 3X,'*   debut du controle de qualite   *',/,&
  & 3X,'************************************',/)
 
-603 FORMAT(/,3X,'**********************************',/, &
- & 3X,'*   fin du controle de qualite   *',/, &
+603 FORMAT(/,3X,'**********************************',/,&
+ & 3X,'*   fin du controle de qualite   *',/,&
  & 3X,'**********************************')
 
 !---------------------------------------------------------------------------
@@ -368,7 +374,7 @@ CALL FLUSH(NULOUT)
 
 IF ( LLANA ) THEN
   CALL DATE_AND_TIME (CLDAT,CLTIM)
-  IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A24)') CLTIM(1:2),':',CLTIM(3:4), &
+  IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A24)') CLTIM(1:2),':',CLTIM(3:4),&
    & ':',CLTIM(5:6),'         Debut analyses '
 
   WRITE (NULOUT,701)
@@ -382,15 +388,15 @@ IF ( LLANA ) THEN
 
   CALL CANACO(1)
 
-  CALL STEPO(YDFIELDS,YDMTRAJ,'0M1101AA0', SPA3)
+  CALL STEPO(YDGEOMETRY,YDFIELDS,YDMTRAJ,'0M1101AA0', SPA3,YDVARBC)
 
   WRITE(NULOUT,*) '     '
-  CALL CAIDGU
+  CALL CAIDGU(YDDIMV)
 
   CALL CANACO(2)
 
   CALL DATE_AND_TIME (CLDAT,CLTIM)
-  IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A18)') CLTIM(1:2),':', &
+  IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A18)') CLTIM(1:2),':',&
    & CLTIM(3:4),':',CLTIM(5:6),' Fin analyses ! '
 ! '
 ! '
@@ -423,30 +429,30 @@ IF (ALLOCATED(RZDSELG)) DEALLOCATE(RZDSELG)
 IF (ALLOCATED(RZDOROG)) DEALLOCATE(RZDOROG)
 IF (ALLOCATED(RZDLSMG)) DEALLOCATE(RZDLSMG)
 
-701 FORMAT(/,3X,'**********************',/, &
- & 3X,'*   debut analyses   *',/, &
+701 FORMAT(/,3X,'**********************',/,&
+ & 3X,'*   debut analyses   *',/,&
  & 3X,'**********************',/)
 
-702 FORMAT(/,3X,'********************',/, &
- & 3X,'*   fin analyses   *',/, &
+702 FORMAT(/,3X,'********************',/,&
+ & 3X,'*   fin analyses   *',/,&
  & 3X,'********************',/)
 
 !---------------------------------------------------------------------------
 !  - 8 -  Smoothing of SWI changing of Wp
 !         -------------------------------
 
-IF (L_SM_WP) CALL CASMSWI(YDFIELDS%YRSURF)
+IF (L_SM_WP) CALL CASMSWI(YDGEOMETRY,YDFIELDS%YRSURF)
 
 !---------------------------------------------------------------------------
 !  - 9 -  Ecriture du fichier analyse
 !         ---------------------------
 
 IF ( LAEWIO ) THEN
-  IF (LSOLV) CALL CARCLI(YDFIELDS%YRSURF)
+  IF (LSOLV) CALL CARCLI(YDGEOMETRY,YDFIELDS%YRSURF)
   CLCONF(1:9) = 'A00000000'
-  CALL STEPO(YDFIELDS,YDMTRAJ,CLCONF, SPA3)
+  CALL STEPO(YDGEOMETRY,YDFIELDS,YDMTRAJ,CLCONF, SPA3,YDVARBC)
 ELSE
-  CALL SPNORM(SPA3)
+  CALL SPNORM(YDGEOMETRY,SPA3)
 ENDIF
 
 !---------------------------------------------------------------------------
@@ -454,9 +460,9 @@ ENDIF
 !          ------------------------------------------
 
 IF ( LAESTA ) THEN
-  IF (IREPN /= 1) CALL CAOHIS(.TRUE.,IREPN)
+  IF (IREPN /= 1) CALL CAOHIS(YDGEOMETRY,.TRUE.,IREPN)
   WRITE(NULOUT,'(//,''REMPLISSAGE FICHIER STATISTIQUE ANALYSE'')')
-  CALL CALICE
+  CALL CALICE(YDGEOMETRY)
   IF (MYPROC <= NSTROUT) CALL FAIRME(IREP,NULASS,'KEEP')
 ENDIF
 
@@ -464,7 +470,7 @@ ENDIF
 !  - 11 -  Gestion des increments de lissage des champs de surface
 !          -------------------------------------------------------
 
-IF ( LAEICS .AND. LISSEW ) CALL CAEINCW(YDSURF)
+IF ( LAEICS .AND. LISSEW ) CALL CAEINCW(YDGEOMETRY,YDSURF)
 
 !---------------------------------------------------------------------------
 !  - 12 -  Second calcul des residus
@@ -472,7 +478,7 @@ IF ( LAEICS .AND. LISSEW ) CALL CAEINCW(YDSURF)
 
 IF ( LAEOMN ) THEN
   CALL DATE_AND_TIME (CLDAT,CLTIM)
-  IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A32)') CLTIM(1:2),':',CLTIM(3:4), &
+  IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A32)') CLTIM(1:2),':',CLTIM(3:4),&
    & ':',CLTIM(5:6),'         Debut residus analyses '
 
   NRESECR = 2
@@ -481,12 +487,12 @@ IF ( LAEOMN ) THEN
 
   ! GOMs must be remade each time LCASIG is modified.
   CALL GOM_DESTROY(GOM)
-  CALL SUGOMS(YDFIELDS%YRSURF,GOM,.FALSE.)
+  CALL SUGOMS(YDGEOMETRY,YDFIELDS%YRSURF,GOM,.FALSE.)
 
-  CALL CADAVR(YDFIELDS,YDMTRAJ)
+  CALL CADAVR(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
 
   CALL DATE_AND_TIME (CLDAT,CLTIM)
-  IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A22)') CLTIM(1:2),':', &
+  IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A22)') CLTIM(1:2),':',&
    & CLTIM(3:4),':',CLTIM(5:6),' Fin residus analyses '
 
   CALL FLUSH(NULOUT)
@@ -505,7 +511,7 @@ ENDIF
 !  - 14 -  Mise a jour finale des observations
 !          -----------------------------------
 
-IF ( LAERFO .AND. LECFIO ) CALL CARCFO
+IF ( LAERFO .AND. LECFIO ) CALL CARCFO(YDGEOMETRY)
 CALL FLUSH(NULOUT)
 
 !---------------------------------------------------------------------------
@@ -515,13 +521,14 @@ CALL FLUSH(NULOUT)
 IF (LAEICS_SX) THEN
   IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A30)') CLTIM(1:2),':',CLTIM(3:4), &
    & ':',CLTIM(5:6),'         Appel a SURFEX       '
-  CALL CANARI_SX_ICS(YDFIELDS%YRGFL,YDMTRAJ%YRGFL5,YDFIELDS%YRSURF)
+  CALL CANARI_SX_ICS(YDGEOMETRY,YDFIELDS%YRGFL,YDMTRAJ%YRGFL5,YDFIELDS%YRSURF)
   CALL FLUSH(NULOUT)
 ENDIF
 
 !---------------------------------------------------------------------------
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
+END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('CANARI',1,ZHOOK_HANDLE)
 

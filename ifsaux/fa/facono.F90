@@ -159,7 +159,7 @@ CONTAINS
 #include "facom2.llmoer.h"
 #include "facom2.ixnvms.h"
 
-END SUBROUTINE
+END SUBROUTINE FACONO_MT64
 
 ! Oct-2012 P. Marguinaud 64b LFI
 SUBROUTINE FACONO64                                        &
@@ -197,7 +197,7 @@ CALL FACONO_MT64                                               &
 &            LDCOSP, CDNOMA, KLNOMA, PVALCO, KLONGD,           &
 &            LDUNDF, PUNDF, YDGR1TAB)
 
-END SUBROUTINE
+END SUBROUTINE FACONO64
 
 SUBROUTINE FACONO                                          &
 &           (KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, PCHAMP, &
@@ -234,7 +234,7 @@ CALL FACONO_MT                                                 &
 &            LDCOSP, CDNOMA, KLNOMA, PVALCO, KLONGD,           &
 &            LDUNDF, PUNDF, YDGR1TAB)
 
-END SUBROUTINE
+END SUBROUTINE FACONO
 
 SUBROUTINE FACONO_MT                                           &
 &           (FA, KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, PCHAMP, &
@@ -282,7 +282,7 @@ KREP       = INT (      IREP, JPLIKM)
 KLNOMA     = INT (    ILNOMA, JPLIKM)
 KLONGD     = INT (    ILONGD, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE FACONO_MT
 
 !INTF KREP            OUT                               
 !INTF KNUMER        IN                                  

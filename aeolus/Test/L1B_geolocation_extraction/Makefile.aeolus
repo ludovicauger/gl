@@ -8,6 +8,7 @@
 #  10-Nov-2011 J. de Kloe  adapted to new L1B filenames               #
 #  15-Jan-2014 J. de Kloe  adapted to new L1B filenames               #
 #  25-Feb-2014 J. de Kloe  use symlinks to prevent fails for ifort    #
+#  10-Jun-2015 J. de Kloe  add -h option to testcase 1                #
 #                                                                     #
 #---------------------------------------------------------------------#
 
@@ -32,7 +33,7 @@ TESTOUTPUTFILE_3      = NWPmetaData
 TESTOUTPUTFILE_3_body = $(TESTOUTPUTFILE_3).body
 TESTOUTPUTFILE_3_hdr  = $(TESTOUTPUTFILE_3).hdr
 
-TESTOPTIONS_1 =
+TESTOPTIONS_1 = -h
 TESTOPTIONS_2 = $(DATAFILE)
 TESTOPTIONS_3 = $(DATAFILE) $(TESTOUTPUTFILE_3)
 

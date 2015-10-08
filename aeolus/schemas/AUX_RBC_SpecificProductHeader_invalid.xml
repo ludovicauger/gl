@@ -9,10 +9,13 @@
           which was taken from branch dat_CY33R2_Sep04, file:
           Test/RBC_file_handling/
           AE_TEST_AUX_RBC_L2_20010312T123456_20020312T123456_0001.HDR)
+    15-Dec-2010  J. de Kloe  added unit attributes
+    28-Nov-2012  J. de Kloe  update to fileformat v2.0
 
 ==========================================================================-->
 
-<Specific_Product_Header>
+<Specific_Product_Header xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
+      xsi:noNamespaceSchemaLocation="AUX_RBC_SpecificProductHeader.xsd">
       <Sph_Descriptor>RBC look-up table file</Sph_Descriptor>
       <Spare_1>
 </Spare_1>
@@ -51,6 +54,18 @@
           <Ds_Size unit="bytes">+0035579862</Ds_Size>
           <Num_Dsr>+0000000001</Num_Dsr>
           <Dsr_Size unit="bytes">+0035579862</Dsr_Size>
+          <Byte_Order>3210</Byte_Order>
+          <Spare_1>
+</Spare_1>
+        </Dsd>
+        <Dsd>
+          <Ds_Name>PAR_ADS</Ds_Name>
+          <Ds_Type>R</Ds_Type>
+          <Filename>RBC_AuxPar_file</Filename>
+          <Ds_Offset unit="bytes">+00000000000035582795</Ds_Offset>
+          <Ds_Size unit="bytes">+0000000000</Ds_Size>
+          <Num_Dsr>+0000000001</Num_Dsr>
+          <Dsr_Size unit="bytes">+0000000000</Dsr_Size>
           <Byte_Order>3210</Byte_Order>
           <Spare_1>
 </Spare_1>

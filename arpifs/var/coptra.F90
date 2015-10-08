@@ -42,7 +42,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT3   , ONLY : NSTEP
 USE YOMSP    , ONLY : SPA3
-USE YOMSPJB  , ONLY : SPA7
 USE YOMSPT7  , ONLY : SPA3T7   ,SPA2T7
 USE YOMVAR   , ONLY : LTRREF
 USE YOMLUN   , ONLY : NULOUT
@@ -75,9 +74,9 @@ IF(LTRREF)THEN
 !              -----------------------
 
   ELSEIF(CDCONF == 'B')THEN
-    CALL ABOR1('COPTRA: SPAnT7 never allocated')
-    SPA7%SP3D(:,:,:) = SPA3T7(:,:,:,NSTEP)
-    SPA7%SP2D(:,:) = SPA2T7(:,:,NSTEP)
+    CALL ABOR1('COPTRA: Broken code. SPAnT7 never allocated')
+!    SPA7%SP3D(:,:,:) = SPA3T7(:,:,:,NSTEP)
+!    SPA7%SP2D(:,:) = SPA2T7(:,:,NSTEP)
 
     WRITE(NULOUT,*)'COPTRA: conf=B, ltrref=T'
   ENDIF

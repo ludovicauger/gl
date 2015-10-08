@@ -1,4 +1,4 @@
-SUBROUTINE SUALDYN
+SUBROUTINE SUALDYN(YDDIMV)
 
 !**** *SUALDYN * - Routine to allocate space for dynamics
 
@@ -39,14 +39,15 @@ SUBROUTINE SUALDYN
 !      K. Yessad (Jan 2010): remove useless variables.
 !      M. Fisher   7-March-2012 Move SIBI out of Jb (to allow late Jb setup)
 !      K. Yessad (July 2014): some reorganisation in the set-up.
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
 USE YOMMP0   , ONLY : NPRINTLEV
 USE YOMCT0   , ONLY : LALLOPR  ,LNHDYN
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDYNA  , ONLY : LRFRIC
 USE YOMDYN   , ONLY : YRDYN
 USE YOMARG   , ONLY : UTSTEP
@@ -55,6 +56,7 @@ USE YOMARG   , ONLY : UTSTEP
 
 IMPLICIT NONE
 
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 INTEGER(KIND=JPIM) :: IU
 
 LOGICAL :: LLP
@@ -62,7 +64,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUALDYN',0,ZHOOK_HANDLE)
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
+ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG)
 !     ------------------------------------------------------------------
 
 !*       1.    ALLOCATE SPACE FOR ARRAYS.

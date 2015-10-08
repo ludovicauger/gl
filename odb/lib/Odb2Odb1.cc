@@ -233,7 +233,7 @@ void Odb2Odb1::create()
    PathName inputfile;
    std::stringstream out;
    out << np;
-   inputfile = prefixInputfile_  + "_" + out.str() + ".odb";  
+   inputfile = prefixInputfile_  + "." + out.str() + ".odb";  
    if (inputfile.exists()) {
      Log::info() << " Processing pools : " << np << " with file " << inputfile << endl;
      computeHdrCount(inputfile);

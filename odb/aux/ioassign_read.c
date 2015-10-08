@@ -152,7 +152,7 @@ IOassign_read(const char  *IOASSIGN,
   Ioassign *ioassign = NULL;
   Ioassign *ioassign_start = NULL;
   int pbcount = 0;
-
+  
   /* Open IOASSIGN datafile for input */
 
   FILE *fp = IOASSIGN ? fopen(IOASSIGN, "r") : NULL;

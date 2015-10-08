@@ -22,7 +22,7 @@ integer(kind=b2o_int) :: satid
 integer(kind=b2o_int) :: satinst
 integer(kind=b2o_int) :: variables
 integer(kind=b2o_int) :: iobs, jobs, k
-integer(kind=b2o_int) :: layers
+integer(kind=b2o_int) :: n_layers
 integer(kind=b2o_int) :: varno
 character(len=16) :: statid
 real(kind=b2o_double) :: press1, press2
@@ -53,9 +53,9 @@ case default
   call b2o_assert(.false.)
 end select
 
-layers = b2o_get_int(handle, 010040)
+n_layers = b2o_get_int(handle, 010040)
 
-call b2o_reserve(handle, variables * layers)
+call b2o_reserve(handle, variables * n_layers)
 
 hdr => b2o_use_table(handle, "hdr")
 sat => b2o_use_table(handle, "sat")
@@ -88,15 +88,14 @@ subset_loop: do while (b2o_next_subset(handle))
   hdr(iobs,i_statid) = transfer(statid,to_double)
   hdr(iobs,i_lat) = lat
   hdr(iobs,i_lon) = lon
-  hdr(iobs,i_stalt) = -nvind
-  hdr(iobs,i_numlev) = layers
+  hdr(iobs,i_numlev) = n_layers
   hdr(iobs,i_sensor) = satinst
 
   if (handle%subtype == 206) then
     hdr(iobs,i_instrument_type) = satinst
   end if
 
-  layer_loop: do k = 1, layers
+  layer_loop: do k = 1, n_layers
 
     press1 = b2o_get_real(handle, 007004, rank=2*(k-1)+1)
     press2 = b2o_get_real(handle, 007004, rank=2*(k-1)+2)
@@ -107,9 +106,8 @@ subset_loop: do while (b2o_next_subset(handle))
 
   end do layer_loop
 
-  resat(iobs,idx_resat%l_retrsource) = -nvind
-  resat(iobs,idx_resat%l_instrument_type) = b2o_get_real(handle, 002019)
-  resat(iobs,idx_resat%l_product_type) = b2o_get_real(handle, 002172)
+  resat(iobs,idx_resat%l_instrument_type) = b2o_get_int(handle, 002019)
+  resat(iobs,idx_resat%l_product_type) = b2o_get_int(handle, 002172)
 
   resat(iobs,idx_resat%l_lat_fovcorner_1) = b2o_get_real(handle, 027001, rank=1)
   resat(iobs,idx_resat%l_lat_fovcorner_2) = b2o_get_real(handle, 027001, rank=2)
@@ -124,17 +122,11 @@ subset_loop: do while (b2o_next_subset(handle))
   resat(iobs,idx_resat%l_fov) = b2o_get_real(handle, 005043)
   resat(iobs,idx_resat%l_cloud_cover) = b2o_get_real(handle, 020010)
   resat(iobs,idx_resat%l_cloud_top_press) = b2o_get_real(handle, 020016)
-  resat(iobs,idx_resat%l_quality_retrieval) = b2o_get_real(handle, 033003)
-  resat(iobs,idx_resat%l_number_layers) = layers
-  resat(iobs,idx_resat%l_snow_ice_indicator) = -nvind
-  resat(iobs,idx_resat%l_surface_type_indicator) = -nvind
+  resat(iobs,idx_resat%l_quality_retrieval) = b2o_get_int(handle, 033003)
+  resat(iobs,idx_resat%l_number_layers) = n_layers
 
   sat(iobs,k_satid) = satid
   sat(iobs,k_satinst) = satinst
-  sat(iobs,k_solar_zenith) = -nvind
-  sat(iobs,k_solar_azimuth) = -nvind
-  sat(iobs,k_zenith) = -nvind
-  sat(iobs,k_azimuth) = -nvind
 
 end do subset_loop
 

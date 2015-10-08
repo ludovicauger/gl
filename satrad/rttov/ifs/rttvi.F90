@@ -2,10 +2,10 @@
 !
 Subroutine RTTVI(                                                             &
      & knproc,kmyproc, kerr,                                                  &
-     & nrttovid, linterp, nlev, nmxchan,                                      &
+     & nrttovid, nlev, nmxchan,                                      &
      & satcoef, platform, satellite, instrument,                              &
      & numchans, ivch,                                                        &
-     & pifs_top, ntoplevels,                                                  &
+     & ntoplevels,                                                  &
      & preslev, laerosol, lcloud, ltelsem) 
   !
   !    This software was developed within the context of 
@@ -74,6 +74,7 @@ Subroutine RTTVI(                                                             &
   !        14/03/2014  A. Geer      - RTTOV-11 dangling pointers break rttov_distribute*
   !        26/01/2015  LF. Meunier  - Conditional switch for TELSEM emissivity atlas
   !        26/01/2015  LF. Meunier  - Break the loop on instruments in order to read coef files in parallel
+  !        14/05/2015  A. Geer      - Pre-OOPS cleaning: remove route that avoids RTTOV internal interpolation
   !
   ! Code Description:
   !   Language:          Fortran 90.
@@ -143,7 +144,6 @@ use rttov_options_default_mod
   ! Subroutine arguments
   ! scalar arguments with intent(in):
   Integer(Kind=jpim), Intent(in) :: nrttovid ! number of RTTOV ids  requested
-  Logical, Intent(in) :: linterp  ! T - RTTOV-internal interpolation used
   Integer(Kind=jpim), Intent(in) :: nlev   ! number of RTTOV levels catered for
   Integer(Kind=jpim), Intent(in) :: nmxchan  ! Maximum number of channels requested
   ! RTTOV id is defined by 3 numbers:
@@ -163,7 +163,6 @@ use rttov_options_default_mod
   Logical, Intent(in) :: laerosol(nrttovid)  ! Switch for aerosol 
   Logical, Intent(in) :: lcloud(nrttovid)    ! Switch for cloud
   Logical, Intent(in) :: ltelsem             ! Switch for TELSEM emissivity atlas
-  Real(Kind=jprb), Intent(in)    :: pifs_top ! Top pressure of IFS [Pa]
 
   ! Array  arguments with intent(inout):
   ! ............. for each RTTOVid
@@ -315,9 +314,8 @@ use rttov_options_default_mod
            Call rttov_distribute_coefs(ioproc(msat), coef(msat))
         Endif
      EndDo
-  Else
-     THROW(kerr(msat) /= 0)
   EndIf
+
 
   !
   !      Finalize the coefficients setup
@@ -353,18 +351,6 @@ use rttov_options_default_mod
 
      Endif
 
-     If( .Not. linterp .And. nlev /= coef(msat) % coef % nlevels ) Then
-        WRITE(NULERR, *) 'ERROR in RTTVI: Cannot handle RTTOV-coefficients'
-        WRITE(NULERR, *) ' with a level number other than ',nlev
-        WRITE(NULERR, *) ' if the IFS-interpolation is used.'
-        WRITE(NULERR, *) ' coef % nlevels =',coef(msat) % coef % nlevels
-        WRITE(NULERR, *) ' coef % id_platform',coef(msat) % coef % id_platform
-        WRITE(NULERR, *) ' coef % id_sat',coef(msat) % coef % id_sat
-        WRITE(NULERR, *) ' coef % id_inst',coef(msat) % coef % id_inst
-        kerr(msat) = -3
-        THROW(.true.)
-     Endif
-
      If( kmyproc == ioproc(msat))Then
        Write( errMessage, '( "Number of RTTOV levels: ",I3 )' )&
               & coef(msat) % coef % nlevels
@@ -374,20 +360,7 @@ use rttov_options_default_mod
        endif
      End If
 
-     ! If the internal RTTOV interpolation is used, the RT integration
-     ! is performed on IFS model levels. Work out here how many RTTOV levels are
-     ! above the IFS model top. The profile used inside RTTOV will be extended
-     ! in rttov_ec by this number of levels, with values taken from the RTTOV 
-     ! reference profile from the coefficient file. Currently deactivated
-     ! until the coefficient files include sensible values for the topmost
-     ! level.
-!     If( linterp )Then
-!       ntoplevels(msat) = &
-!        &  Count(coef(msat) % coef % ref_prfl_p < pifs_top/100._JPRB)
-!     Else
-       ntoplevels(msat) = 0
-!     End If
-
+     ntoplevels(msat) = 0
 
      ! Emissivity Atlas Init from TELSEM for any microwave sensor
      If ( ltelsem .and. coef(msat) % coef % id_sensor == sensor_id_mw &

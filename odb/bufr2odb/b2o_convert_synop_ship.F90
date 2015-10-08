@@ -20,7 +20,7 @@ real(kind=b2o_double) :: time_period
 integer(kind=b2o_int) :: iz
 integer(kind=b2o_int) :: ios
 integer(kind=b2o_int) :: date, time
-integer(kind=b2o_int) :: i_bias
+integer(kind=b2o_int) :: g_bias
 integer(kind=b2o_int) :: varno
 integer(kind=b2o_int) :: descriptor
 integer(kind=b2o_int) :: n_variables
@@ -44,7 +44,6 @@ case (180)
   d_dd = 011001
   d_ff = 011002
   d_tsts = 022043
-  has_bias = .false.
 case default
   n_variables = 25
   d_t2m = 012004
@@ -52,9 +51,7 @@ case default
   d_dd = 011011
   d_ff = 011012
   d_tsts = 022042
-  has_bias = .true.
 end select
-
 
 call b2o_reserve(handle, n_variables)
 
@@ -71,13 +68,7 @@ subset_loop: do while (b2o_next_subset(handle))
 
   iobs = iobs + 1
 
-! bias 
-! ----
-
-  i_bias = 0
-  if (has_bias) then
-    i_bias = b2o_find_group(handle, 225000, index=4, value=40)
-  end if
+  g_bias = b2o_find_group(handle, 225000, index=4, value=40, last=.true.)
 
   statid = ' '
   if (b2o_is_present(handle, 001011)) then
@@ -114,7 +105,7 @@ subset_loop: do while (b2o_next_subset(handle))
   hdr(iobs,i_lat) = lat
   hdr(iobs,i_lon) = lon
   hdr(iobs,i_numlev) = 1
-  hdr(iobs,i_stalt) = 0.d0
+  hdr(iobs,i_stalt) = 0_B2O_DOUBLE
 
   ! Some of the new BUFR SHIP reports come with incorrect bufrtype=0 (land
   ! surface) instead of buftype=1 (sea surface).
@@ -127,18 +118,15 @@ subset_loop: do while (b2o_next_subset(handle))
   conv(iobs,idx_conv%n_baroht) = b2o_get_real(handle, 007031)
   conv(iobs,idx_conv%n_station_type) = b2o_get_real(handle, 002001)
 
-  ! Ship speed and direction
+  ! Speed and direction of motion
 
-  call set_variable(handle, 001012, g_ds, ppcode=0)
-  call set_variable(handle, 001013, g_vs, ppcode=0)
+  call set_variable(handle, 001012, g_ds)
+  call set_variable(handle, 001013, g_vs)
 
-  ! Station level pressure
+  ! Station level pressure, MSL pressure and (reserved) geopotential
 
-  call set_variable(handle, 010004, g_ps, ppcode=1, bias=has_bias)
-
-  ! MSL pressure and (reserved) geopotential
-
-  call set_variable(handle, 010051, g_ps, press=0.0_B2O_DOUBLE, ppcode=0, bias=has_bias)
+  call set_variable(handle, 010004, g_ps, ppcode=1, bias=.true.)
+  call set_variable(handle, 010051, g_ps, ppcode=0, bias=.true.)
   call set_variable(handle, 0, g_z)
 
   ! Pressure tendency (3 hours)
@@ -211,23 +199,19 @@ if (lhook) call dr_hook('b2o_convert_synop_ship',1,zhook_handle)
 
 contains
 
-subroutine set_variable(handle, descriptor, varno, obsvalue, vertco, press, ppcode, bias, offset)
+subroutine set_variable(handle, descriptor, varno, obsvalue, ppcode, bias, offset)
 
     implicit none
     type(b2o_handle_t), intent(inout) :: handle
     integer(kind=b2o_int), intent(in) :: descriptor
     integer(kind=b2o_int), intent(in) :: varno
     real(kind=b2o_double), intent(in), optional :: obsvalue
-    integer(kind=b2o_int), intent(in), optional :: vertco
-    real(kind=b2o_double), intent(in), optional :: press
     integer(kind=b2o_int), intent(in), optional :: ppcode
     integer(kind=b2o_int), intent(in), optional :: offset
     logical,  intent(in), optional :: bias
-    integer(kind=b2o_int) :: vertco_
     integer(kind=b2o_int) :: ppcode_
     integer(kind=b2o_int) :: offset_
     integer(kind=b2o_int) :: rdbflag
-    real(kind=b2o_double) :: press_
     real(kind=b2o_double) :: obsvalue_
     real(kind=b2o_double) :: hook_handle
 
@@ -238,13 +222,9 @@ subroutine set_variable(handle, descriptor, varno, obsvalue, vertco, press, ppco
     ppcode_ = 0
     offset_ = 0
     rdbflag = 0
-    press_ = 0.0_b2o_double
     obsvalue_ = -nvind
-    vertco_ = g_gpheight
 
-    if (present(press)) press_ = press
     if (present(ppcode)) ppcode_ = ppcode
-    if (present(vertco)) vertco_ = vertco
 
     if (present(obsvalue)) then
         obsvalue_ = obsvalue
@@ -255,20 +235,17 @@ subroutine set_variable(handle, descriptor, varno, obsvalue, vertco, press, ppco
     end if
 
     body(jobs,j_varno) = varno
-    body(jobs,j_vertco_type) = vertco_
-    body(jobs,j_press) = press_
+    body(jobs,j_vertco_type) = g_gpheight
+    body(jobs,j_press) = 0_B2O_DOUBLE
     body(jobs,j_rdbflag) = rdbflag
-    body(jobs,j_press_rl) = -nvind
     body(jobs,j_obsvalue) = obsvalue_
     conv_body(jobs,idx_conv_body%n_ppcode) = ppcode_
 
     ! Bias correction
 
     if (present(bias)) then
-        if (bias .and. i_bias /= 0) then
-            body(jobs,j_biascorr) = b2o_get_real(handle, descriptor, group=i_bias)
-        else
-            body(jobs,j_biascorr) = -nvind
+        if (bias) then
+            body(jobs,j_biascorr) = b2o_get_real(handle, descriptor, group=g_bias)
         end if
     end if
 

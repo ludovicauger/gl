@@ -1,4 +1,4 @@
-SUBROUTINE CSTA(YDGFL,YDGFL5,YDSURF)
+SUBROUTINE CSTA(YDGEOMETRY,YDGFL,YDGFL5,YDSURF)
 
 !**** *CSTA*  - START OF THE MODEL
 
@@ -41,8 +41,10 @@ SUBROUTINE CSTA(YDGFL,YDGFL5,YDSURF)
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !      K. Yessad (July 2014): Move some variables.
 !      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE YOMGFL   , ONLY : TGFL
 USE YOMGFL5  , ONLY : TGFL5
@@ -56,6 +58,7 @@ USE YOMLUN   , ONLY : NULOUT
 !      -----------------------------------------------------------
 
 IMPLICIT NONE
+TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
 TYPE(TGFL) , INTENT(INOUT) :: YDGFL
 TYPE(TGFL5), INTENT(INOUT) :: YDGFL5
 TYPE(TSURF), INTENT(INOUT) :: YDSURF
@@ -72,7 +75,7 @@ IF (LHOOK) CALL DR_HOOK('CSTA',0,ZHOOK_HANDLE)
 !      -----------------------------------------------------------
 
 IF (NCONF/100==0.OR.NCONF/100==2.OR.NCONF==302) THEN
-  CALL SUINIF(YDGFL,YDGFL5,YDSURF,0,SPA3,LDRDGRIDSP=LARPEGEF_RDGP_INIT)
+  CALL SUINIF(YDGEOMETRY,YDGFL,YDGFL5,YDSURF,0,SPA3,LDRDGRIDSP=LARPEGEF_RDGP_INIT)
   IF (NPRINTLEV >=2) THEN
     WRITE(NULOUT,*) ' CSTA: SUINIF(0) called '
     CALL FLUSH(NULOUT)

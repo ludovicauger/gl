@@ -580,7 +580,7 @@ CONTAINS
 
 #include "facom2.llmoer.h"
 
-END SUBROUTINE
+END SUBROUTINE FACSIM_MT64
 
 
 
@@ -605,7 +605,7 @@ IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 CALL FACSIM_MT64                                            &
 &           (FA, KREP, KRANG, PCHAME, PCHAMS, KPULAS, KSTRON)
 
-END SUBROUTINE
+END SUBROUTINE FACSIM64
 
 SUBROUTINE FACSIM                                       &
 &           (KREP, KRANG, PCHAME, PCHAMS, KPULAS, KSTRON)
@@ -627,7 +627,7 @@ IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 CALL FACSIM_MT                                              &
 &           (FA, KREP, KRANG, PCHAME, PCHAMS, KPULAS, KSTRON)
 
-END SUBROUTINE
+END SUBROUTINE FACSIM
 
 SUBROUTINE FACSIM_MT                                        &
 &           (FA, KREP, KRANG, PCHAME, PCHAMS, KPULAS, KSTRON)
@@ -658,7 +658,7 @@ CALL FACSIM_MT64                                            &
 KREP       = INT (      IREP, JPLIKM)
 KPULAS     = INT (    IPULAS, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE FACSIM_MT
 
 !INTF KREP            OUT                               
 !INTF KRANG         IN                                  

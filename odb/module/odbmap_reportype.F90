@@ -122,7 +122,7 @@ subroutine find_obstype_codetype(bufrtype, subtype, obstype, codetype, lallsky)
 
     ! Exit with error if no matches, or if more than one match
     if (n_matches == 0) then
-        write(0, "(2(a,i0),a,l1)") 'Error: No obstype/codetype mapping for buftype=', &
+        write(0, "(2(a,i0),a,l1)") 'Error: No obstype/codetype mapping for bufrtype=', &
             & bufrtype, ", subtype=", subtype, ", all-sky=", lallsky
         call abor1("find_obstype_codetype")
     end if 
@@ -353,7 +353,7 @@ subroutine find_reportype(groupid, satid, bufrtype,subtype,obstype,&
         end if
 
         write(0, "(a,10(a,i0))") trim(reason), " reportype=", reportype, &
-            & ", groupid=", groupid, ", burtype=", bufrtype, ", subtype=", subtype, &
+            & ", groupid=", groupid, ", bufrtype=", bufrtype, ", subtype=", subtype, &
             & ", obstype=", obstype, ", codetype=", codetype, ", sensor=", sensor, &
             & ", satinst=", satinst, ", satid=", satid, ", accumulation_length=", &
             & accumulation_length
@@ -379,8 +379,8 @@ function count_lines_in_file(file_handle) result(n_lines)
     n_lines = 0
     LineCount: do 
         read(file_handle,*, iostat = RetCode)
-        n_lines = n_lines + 1
         if (RetCode < 0) exit
+        n_lines = n_lines + 1
     end do LineCount
 
     rewind(file_handle)
@@ -418,7 +418,7 @@ subroutine load_report_type_mappings_from_config(config_filename)
     default_value = CodeMappings%mdi
 
     file_handle = 10
-    open(unit=file_handle,file=config_filename,status='old',action='read')
+    open(unit=file_handle,file=config_filename,status='old',action='read',iostat=RetCode)
     if (RetCode /= 0)then
       write(0,*) 'Error opening ODB reportype mapping config file : filename, retcode ',trim(config_filename),RetCode
       call abor1("Error opening ODB reportype mapping config file")

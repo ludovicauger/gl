@@ -1,11 +1,12 @@
-SUBROUTINE SUCHET
+SUBROUTINE SUCHET(YDDIMV)
+!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
+USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMMP0    ,ONLY : NPROC
 USE YOMCHET   ,ONLY : MAXPHVAR ,GCHET ,GCHETN
-USE YOMDIMV   ,ONLY : YRDIMV
 USE YOMLUN    ,ONLY : NULNAM, NULOUT, NULUSR3, NULUSR4, NULUSR5
 
 IMPLICIT NONE
@@ -45,6 +46,7 @@ IMPLICIT NONE
 
 !     Local variables
 
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 INTEGER(KIND=JPIM) :: I, J
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 LOGICAL :: LLCHET
@@ -55,7 +57,7 @@ LOGICAL :: LLCHET
 #include "namchet.nam.h"
 !--------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUCHET',0,ZHOOK_HANDLE)
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
+ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG)
 
 !--------------------------------------------------------
 !    1.  Default values for the NAMCHET variables

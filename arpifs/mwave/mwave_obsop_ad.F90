@@ -1,4 +1,5 @@
-SUBROUTINE MWAVE_OBSOP_AD (KOBS, KLEV, KMAXCHANNELS, &   ! in: dimensions
+SUBROUTINE MWAVE_OBSOP_AD (ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, & 
+                         & KOBS, KLEV, KMAXCHANNELS, &   ! in: dimensions
       &  kbl, &                                          ! in: gp block         
       &  yd_mwave_phys_fw, yd_mwave_phys_ad, yd_mwave_rad, & ! in/out: 2d/3d fields, FW/AD
       &  ldmwave_adtest)
@@ -28,6 +29,7 @@ SUBROUTINE MWAVE_OBSOP_AD (KOBS, KLEV, KMAXCHANNELS, &   ! in: dimensions
 !     20-Nov-2012     A. Geer   Bugfix: ignore adjoint when status is not OK
 !     13-Dec-2012     A. Geer   Use mass mixing ratio; remove snow rescaling
 !     10-Feb-2014     A. Geer   Optional M. Kazumori azimuth scheme
+!     28-Jul-2015    Alan Geer  Pre-OOPS cleaning: VarBC moved to hopad 
 
 !**** MODULES      
 
@@ -42,14 +44,14 @@ USE YOMMWAVE,   ONLY: MWAVE_PHYS_TYPE, MWAVE_RAD_TYPE, MWAVE_ID, &
 USE PARMWAVE,   ONLY: RMISSING_ANGLE, IMWAVE_CFRAC, RMOSTLY_OCEAN, RMOSTLY_LAND
 USE YOMCST  ,   ONLY: RG
 USE YOMANCS,    ONLY: RMDI
-USE YOMVAR,     ONLY: LVARBC, LREPRO4DVAR
-USE VARBC_EVAL, ONLY: VARBC_BIASAD
-USE VARBC_PRED, ONLY: JPMXNPRED, VARBC_PRED_RAD
+USE YOMVAR,     ONLY: LREPRO4DVAR
+USE ODB_INTERFACE, ONLY: AVIEW
 USE YOMCOCTP,   ONLY: NSSMI
 
 IMPLICIT NONE
           
 !* Common variables
+TYPE(AVIEW), INTENT(INOUT)             :: ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU 
 INTEGER (KIND=JPIM), INTENT    (IN)    :: KOBS, KLEV, KMAXCHANNELS
 INTEGER (KIND=JPIM), INTENT    (IN)    :: KBL
 
@@ -82,16 +84,10 @@ REAL    (KIND=JPRB), DIMENSION (KOBS)        :: ZPHYS_TSFC_AD
 REAL    (KIND=JPRB), DIMENSION (KOBS,KMAXCHANNELS) :: ZRAD_TB_FW
 REAL    (KIND=JPRB), DIMENSION (KOBS,KMAXCHANNELS) :: ZRAD_TB_AD
 REAL    (KIND=JPRB), DIMENSION (KOBS,KMAXCHANNELS) :: ZRAD_EE_FW
-REAL    (KIND=JPRB), DIMENSION (KOBS,KMAXCHANNELS) :: ZRAD_BIAS_AD
 
 REAL    (KIND=JPRB), DIMENSION (KOBS)              :: ZCFRAC_FW, ZCFRAC_AD
 
-! Varbc stuff
-INTEGER (KIND=JPIM), DIMENSION (KOBS)              :: ICOUNT
-REAL    (KIND=JPRB), DIMENSION (KOBS)              :: ZNV, ZSOLZENANG, ZSOLHOUR
-REAL    (KIND=JPRB), DIMENSION (KOBS)              :: ZLAT,ZLON
-INTEGER (KIND=JPIM), DIMENSION (KOBS,KMAXCHANNELS) :: IXVARBC
-REAL    (KIND=JPRB), DIMENSION (0:JPMXNPRED,KOBS)  :: ZXPRED
+REAL    (KIND=JPRB), DIMENSION (KOBS)              :: ZNV
 INTEGER (KIND=JPIM)                                :: ISCANPOS(1)
 REAL    (KIND=JPRB)                                :: ZZEANG(1), ZNVANG(1)
 
@@ -153,7 +149,8 @@ DO I = 1, KOBS
 
   !* Get zenith (if not already known) and nadir viewing angles
   ISCANPOS = YD_MWAVE_RAD (I) % SCANPOS
-  CALL HSATANG( 1, 1, 0, MWAVE_ID(JSAT) % SATSERIES, NSSMI, &
+  CALL HSATANG(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, & 
+             &  1, 1, 0, MWAVE_ID(JSAT) % SATSERIES, NSSMI, &
     & MWAVE_ID(JSAT) % SATGRP, ZNVANG, ZZEANG, ISCANPOS)
   IF ( YD_MWAVE_RAD (I) % ZENITH == RMISSING_ANGLE ) THEN 
     YD_MWAVE_RAD (I) % ZENITH = ZZEANG(1) ! Not in ODB for SSM/I, SSMIS, AMSR-E
@@ -161,58 +158,6 @@ DO I = 1, KOBS
   YD_MWAVE_RAD (I) % NVANG = ZNVANG(1)
 
 ENDDO
-
-! Perform VarBC bias correction
-IF (LVARBC .AND. .NOT. LLTESTAD) THEN
-
-  ! Fill arrays for varbc
-  DO I = 1, KOBS
-
-    ICOUNT(I)            = INCHAN
-    IXVARBC(I,1:INCHAN)  = YD_MWAVE_RAD (I) % VARBC_IX (1:INCHAN)
-    ZNV(I)               = YD_MWAVE_RAD (I) % NVANG
-    ZSOLZENANG(I)        = RMDI ! not needed for all-sky yet
-    ZSOLHOUR(I)          = MOD( YD_MWAVE_RAD (I) % OBTIME / 10000 &
-                       & + MOD( YD_MWAVE_RAD (I) % OBTIME / 100, 100) / 60.0_JPRB &
-                       & + YD_MWAVE_RAD (I) % LON / 15.0_JPRB + 24.0_JPRB, 24.0_JPRB) 
-    ZLAT(I)              = YD_MWAVE_RAD (I) % LAT
-    ZLON(I)              = YD_MWAVE_RAD (I) % LON
-    IF (ZLON(I) < 0.0_JPRB) ZLON(I) = ZLON(I) + 360.0_JPRB 
-    ZPHYS_P_FW(I,1:KLEV) = YD_MWAVE_PHYS_FW (I) % P (1:KLEV) ! ugly to copy but F90 leaves no choice?
-    ZPHYS_Z_FW(I,1:KLEV) = YD_MWAVE_PHYS_FW (I) % Z (1:KLEV)
-    ZPHYS_Q_FW(I,1:KLEV) = YD_MWAVE_PHYS_FW (I) % Q (1:KLEV)
-    ZPHYS_LSM(I)         = YD_MWAVE_PHYS_FW (I) % LSM
-    ZPHYS_SIM(I)         = YD_MWAVE_PHYS_FW (I) % SIM
-    ZPHYS_TSFC_FW(I)     = YD_MWAVE_PHYS_FW (I) % TSK
-    ZPHYS_U10_FW(I)      = YD_MWAVE_PHYS_FW (I) % U10
-    ZPHYS_V10_FW(I)      = YD_MWAVE_PHYS_FW (I) % V10
-
-    DO ICH = 1,INCHAN
-      IF ( MWAVE_OK(YD_MWAVE_RAD (I) % SCREEN(ICH)) ) THEN 
-        ZRAD_BIAS_AD(I,ICH) = YD_MWAVE_RAD (I) % AD (ICH)
-      ELSE
-        ZRAD_BIAS_AD(I,ICH) = 0.0_JPRB 
-      ENDIF
-    ENDDO
-
-  ENDDO
-
-  ! VarBC predictor computations  
-  ZXPRED(:,:)=RMDI
-  CALL VARBC_PRED_RAD (KOBS, KOBS, &
-   & ZPHYS_P_FW, ZPHYS_Z_FW, ZPHYS_Q_FW, ZPHYS_LSM, &
-   & ZPHYS_SIM, ZPHYS_TSFC_FW, ZPHYS_U10_FW, ZPHYS_V10_FW, &
-   & ZNV, ZSOLZENANG, ZSOLHOUR, &
-   & KLEV, JPMXNPRED, ZXPRED, LDSTATS=.FALSE.)
-
-  ! VarBC bias computation 
-  CALL VARBC_BIASAD ( KBL, IXVARBC(:,1:MAXVAL(ICOUNT)), MAXVAL(ICOUNT), ICOUNT, KOBS, KOBS, &
-   & JPMXNPRED, ZXPRED, ZLAT, ZLON, ZRAD_BIAS_AD(:,1:MAXVAL(ICOUNT)))
-  ZRAD_BIAS_AD(:,1:MAXVAL(ICOUNT)) = 0.0_JPRB
-
-ELSE
-  ZRAD_BIAS_AD(:,:) = 0.0_JPRB
-ENDIF
 
 INPROC = 0
 INRT   = 0

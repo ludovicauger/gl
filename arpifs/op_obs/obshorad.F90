@@ -1,4 +1,4 @@
-   SUBROUTINE OBSHORAD(YDSL,KPROMB,YDGOM,KTS)
+   SUBROUTINE OBSHORAD(YDGEOMETRY,YDSL,KPROMB,YDGOM,KTS)
 
 !     *OBSHORAD* - Horizontal interpolation of the model variables
 !                  from grid points to observation points (adjoint part)
@@ -39,14 +39,15 @@
 !     J.Hague      28-May-2012 New GOMs
 !     A. Mary      23-Jul-2012 Moved u,v conversion in geographical axes to HOPAD,PREINTUVAD
 !     A.Geer       13-Nov-2012 GOMS more private: new access methods
+!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !    -------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIMV  , ONLY : YRDIMV
 USE YOMCT0   , ONLY : LELAM    
 USE YOMCST   , ONLY : RPI
-USE GOM_MOD  , ONLY : TYPE_GOM, GOM_MAKE_POST_INTERP, GOM_FINISH_POST_INTERP, &
+USE GOM_MOD  , ONLY : TYPE_GOM, GOM_MAKE_POST_INTERP, GOM_FINISH_POST_INTERP,&
   & GOM_MESSAGE_PASSING_AD, GOM_SENDOBS_DETAILS_AD
 USE EINT_MOD , ONLY : SL_STRUCT
 USE YOMTAG   , ONLY : MTAGGOMMPAD
@@ -55,6 +56,7 @@ USE YOMTAG   , ONLY : MTAGGOMMPAD
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT)       :: YDGEOMETRY
 TYPE(SL_STRUCT),   INTENT(INOUT) :: YDSL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMB 
 TYPE(TYPE_GOM)    ,INTENT(INOUT) :: YDGOM
@@ -78,7 +80,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !    --------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('OBSHORAD',0,ZHOOK_HANDLE)
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG)
 !    --------------------------------------------------------------------
 
 !*       1. PRESET.
@@ -129,7 +132,7 @@ CALL GSTATS(44,3)
 !*      2.1   Interpolation
 
 IF(KPROMB > 0) THEN
-  CALL SLINTAD(KPROMB,KTS,YDSL,ZLAT,ZLON,YDGOM)  
+  CALL SLINTAD(YDGEOMETRY,KPROMB,KTS,YDSL,ZLAT,ZLON,YDGOM)  
 ENDIF
 
 CALL GOM_FINISH_POST_INTERP(YDGOM)
@@ -138,6 +141,7 @@ CALL GSTATS(44,1)
 
 !    -------------------------------------------------------------------
 
+END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('OBSHORAD',1,ZHOOK_HANDLE)
 END SUBROUTINE OBSHORAD

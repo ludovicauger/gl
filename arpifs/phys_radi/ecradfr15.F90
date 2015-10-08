@@ -1,5 +1,5 @@
 !OPTIONS XOPT(NOEVAL)
-SUBROUTINE ECRADFR15
+SUBROUTINE ECRADFR15(YDDIM)
 
 !**** *ECRADFR15*   - MODIFY FREQUENCY OF FULL-RADIATION COMPUTATIONS
 !****                 FROZEN VERSION (CYCLE 15) OF ECRADFR
@@ -41,12 +41,13 @@ SUBROUTINE ECRADFR15
 !     --------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K. Yessad (July 2014): Move some variables.
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMDIM   , ONLY : TDIM
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : YRDIM
 USE YOMCT3   , ONLY : NSTEP
 USE YOMRAD15 , ONLY : NRADFR15 ,NRADNFR15,NRADSFR15,LERAD6H15
 USE YOMRIP   , ONLY : YRRIP
@@ -55,6 +56,7 @@ USE YOMRIP   , ONLY : YRRIP
 
 IMPLICIT NONE
 
+TYPE(TDIM) , INTENT(INOUT) :: YDDIM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      ----------------------------------------------------------------
@@ -63,7 +65,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      ----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ECRADFR15',0,ZHOOK_HANDLE)
-ASSOCIATE(NSMAX=>YRDIM%NSMAX, &
+ASSOCIATE(NSMAX=>YDDIM%NSMAX, &
  & TSTEP=>YRRIP%TSTEP)
 !      ----------------------------------------------------------------
 

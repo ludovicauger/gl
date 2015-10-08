@@ -6,23 +6,14 @@ SUBROUTINE CNT3_WAIT (KCNT3)
 !      subsequent allocation of the spectral structure by alloc_spec
 !      K. Yessad (July 2014): Move some variables.
 !      R. El Khatib : 06-Mar-2015 script name for pp server in namelist
+!      R. El Khatib  03-Jul-2015 Move setup to cprep3.F90
 ! ---------------------------------------------------------------
 
 USE PARKIND1, ONLY : JPRB, JPIM
 USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 USE YOMCT0, ONLY : CSCRIPT_PPSERVER
-USE YOMMP0, ONLY : MYPROC, NPRTRV
-USE YOMSP, ONLY : SPA3
-USE YOMDIM   , ONLY : YRDIM
-USE YOMDIMF  , ONLY : YRDIMF
-USE YOMGRIB  , ONLY : NGRBSP3, NGRBSP2
-USE YOMFPC, ONLY : NFPCLI
-USE MPL_BROADCAST_MOD, ONLY : MPL_BROADCAST
-USE MPL_BARRIER_MOD, ONLY : MPL_BARRIER
-USE YOMRIP0, ONLY : NINDAT, NSSSSS
-USE YOMARG, ONLY : NUDATE, NUSSSS
-USE SUPPDATE_MOD, ONLY : IDATEF_CFNISH, IDATEF_CFNPL
-USE SPECTRAL_FIELDS_MOD
+USE YOMMP0, ONLY : MYPROC
+USE MPL_MODULE, ONLY : MPL_BROADCAST, MPL_BARRIER
 
 ! ---------------------------------------------------------------
 
@@ -31,14 +22,10 @@ IMPLICIT NONE
 INTEGER (KIND=JPIM), INTENT (INOUT) :: KCNT3
 
 ! ---------------------------------------------------------------
-#include "suarg.intfb.h"
-#include "sufprfpbuf_clim.intfb.h"
 #include "abor1.intfb.h"
 
 LOGICAL :: LLEXIST
-INTEGER(KIND=JPIM) :: ISURF(NPRTRV)
 INTEGER (KIND=JPIM) :: IRET
-INTEGER(KIND=JPIM) :: IGRIB(YRDIMF%NS3D+YRDIMF%NS2D)
 
 REAL (KIND=JPRB) :: ZHOOK_HANDLE
 

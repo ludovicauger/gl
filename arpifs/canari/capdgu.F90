@@ -1,13 +1,14 @@
-SUBROUTINE CAPDGU( KX, KY, KZ, KXD, KYD, KZD, KXF, KYF, KZF,&
+SUBROUTINE CAPDGU(YDGEM, KX, KY, KZ, KXD, KYD, KZD, KXF, KYF, KZF,&
  & KOUT, CDVAR, PC, LD )
 !****----------------------------------------------------------------
 !****   CAPDGU : Calcul et  impression des  moyenne, ecart-type  et
+!O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !****   ------   extrema d'un champ
 !****----------------------------------------------------------------
 
+USE YOMGEM   , ONLY : TGEM
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMGEM   , ONLY : YRGEM
 USE YOMGSGEOM, ONLY : YRGSGEOM_NB
 USE YOMANCS  , ONLY : RDEGREES
 
@@ -57,6 +58,7 @@ USE YOMANCS  , ONLY : RDEGREES
 
 IMPLICIT NONE
 
+TYPE(TGEM) , INTENT(INOUT) :: YDGEM
 INTEGER(KIND=JPIM),INTENT(IN)    :: KX
 INTEGER(KIND=JPIM),INTENT(IN)    :: KY
 INTEGER(KIND=JPIM),INTENT(IN)    :: KZ
@@ -83,7 +85,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !--------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CAPDGU',0,ZHOOK_HANDLE)
-ASSOCIATE(NLOEN=>YRGEM%NLOEN, NSTAGP=>YRGEM%NSTAGP)
+ASSOCIATE(NLOEN=>YDGEM%NLOEN, NSTAGP=>YDGEM%NSTAGP)
 !--------------------------------------------------------------------
 
 !**---------------------------------------------------------------------

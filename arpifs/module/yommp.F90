@@ -169,7 +169,7 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: NDIM0G(:)
 
 END TYPE TMP
 
-TYPE(TMP), POINTER :: YRMP => NULL()
+!!TYPE(TMP), POINTER :: YRMP => NULL() !! now obsolete
 
 ! ----------------------------------------------------------------------
 

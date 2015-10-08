@@ -226,7 +226,7 @@ CONTAINS
 
 #include "facom2.llmoer.h"
 
-END SUBROUTINE
+END SUBROUTINE FAIPAG_MT64
 
 ! Oct-2012 P. Marguinaud 64b LFI
 SUBROUTINE FAIPAG64                                        &
@@ -253,7 +253,7 @@ CALL FAIPAG_MT64                                               &
 &           (FA, KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, KNIPAR, &
 &            YDGR1TAB)
 
-END SUBROUTINE
+END SUBROUTINE FAIPAG64
 
 SUBROUTINE FAIPAG                                          &
 &           (KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, KNIPAR, &
@@ -278,7 +278,7 @@ IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 CALL FAIPAG_MT                                              &
 &           (FA, KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, KNIPAR, YDGR1TAB)
 
-END SUBROUTINE
+END SUBROUTINE FAIPAG
 
 SUBROUTINE FAIPAG_MT                                           &
 &           (FA, KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, KNIPAR, &
@@ -311,7 +311,7 @@ CALL FAIPAG_MT64                                            &
 KREP       = INT (      IREP, JPLIKM)
 KNIPAR     = INT (    INIPAR, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE FAIPAG_MT
 
 !INTF KREP            OUT                               
 !INTF KNUMER        IN                                  

@@ -1,4 +1,4 @@
-SUBROUTINE SULAP
+SUBROUTINE SULAP(YDDIM)
 
 !**** *SULAP * - Routine to initialize the Laplace space working common
 
@@ -43,13 +43,14 @@ SUBROUTINE SULAP
 !      R. El Khatib 27-Sep-2013 Cleaning for LAM
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      K. Yessad (July 2014): Move some variables.
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMDIM   , ONLY : TDIM
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LALLOPR, LELAM
 USE YOMCST   , ONLY : RA
-USE YOMDIM   , ONLY : YRDIM
 USE YOMLAP   , ONLY : YRLAP
 USE YOMMP0   , ONLY : NPRINTLEV, LOUTPUT, NPRTRW, MYSETW
 USE YOMLUN   , ONLY : NULOUT
@@ -58,6 +59,7 @@ USE YOMLUN   , ONLY : NULOUT
 
 IMPLICIT NONE
 
+TYPE(TDIM) , INTENT(INOUT) :: YDDIM
 INTEGER(KIND=JPIM), PARAMETER :: JPKS=KIND(YRLAP%RLAPDI)
 INTEGER(KIND=JPIM), PARAMETER :: JPKD=KIND(1.0_JPRB)
 
@@ -76,9 +78,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SULAP',0,ZHOOK_HANDLE)
-ASSOCIATE(NCMAX=>YRDIM%NCMAX, NRESOL=>YRDIM%NRESOL, NSMAX=>YRDIM%NSMAX, &
- & NSPEC=>YRDIM%NSPEC, NSPEC2=>YRDIM%NSPEC2, NUMCP=>YRDIM%NUMCP, &
- & NUMP=>YRDIM%NUMP)
+ASSOCIATE(NCMAX=>YDDIM%NCMAX, NRESOL=>YDDIM%NRESOL, NSMAX=>YDDIM%NSMAX, &
+ & NSPEC=>YDDIM%NSPEC, NSPEC2=>YDDIM%NSPEC2, NUMCP=>YDDIM%NUMCP, &
+ & NUMP=>YDDIM%NUMP)
 
 !     ------------------------------------------------------------------
 

@@ -10,6 +10,8 @@ PROGRAM TestLogging ! main program
   !                            from the errorhandler module
   !    02-Feb-2011  J. de Kloe added a test for program_abort with the
   !                            error_flag set to request_program_to_stop
+  !    26-Feb-2015  J. de Kloe test printing the exit code in a logmsg call
+  !
   !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -63,8 +65,8 @@ PROGRAM TestLogging ! main program
      print *,"while others have exit status 1 (which I would have expected)"
   END IF
 
-  !call program_abort(error_allocate,'TestLogging')
-  call program_abort(request_program_to_stop,'TestLogging')
+  call program_abort(error_allocate,'TestLogging')
+  !call program_abort(request_program_to_stop,'TestLogging')
  
   call Close_Logging()
 

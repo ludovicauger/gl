@@ -5,11 +5,13 @@
     A file designed to test the schema for the generic FixedHeader
 
     Modifications:
-    J. de Kloe  27-Apr-2007 initial version
+      J. de Kloe  27-Apr-2007 initial version
+      J. de Kloe  23-Jan-2008 added xmlns attribute in root tag
+
 ==========================================================================-->
 
-<Fixed_Header xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance' 
-              xsi:noNamespaceSchemaLocation='FixedHeader.xsd'>
+<Fixed_Header xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
+      xsi:noNamespaceSchemaLocation="FixedHeader.xsd">
   <File_Name>AE_TEST_ALD_U_N_2B_20071002T000001_20071002T000002_0001</File_Name>
   <File_Description>Level 2B Product</File_Description>
   <Notes>Room for some

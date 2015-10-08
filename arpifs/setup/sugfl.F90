@@ -1,4 +1,4 @@
-SUBROUTINE SUGFL
+SUBROUTINE SUGFL(YDDIMV)
 
 !**** *SUGFL*  - Initialize definition of unified_treatment grid_point fields
 
@@ -64,8 +64,10 @@ SUBROUTINE SUGFL
 !        JJMorcrette  20090217 PP of aerosol and UV processor outputs
 !        Y. Bouteloup 2009-10-15 add Total cloud water and ice (YIRAD and YLRAD)
 !        K. YESSAD (Nov 2011) gather all GFL set-up
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 
@@ -73,6 +75,7 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 
 IMPLICIT NONE
 
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-------------------------------------------------------------------------
@@ -92,7 +95,7 @@ CALL SUGFL1
 CALL SUGFL2
 
 ! former content of SUDYN_SETGFLATTR
-CALL SUGFL3
+CALL SUGFL3(YDDIMV)
 
 !-------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUGFL',1,ZHOOK_HANDLE)

@@ -26,4 +26,5 @@ CREATE VIEW satbody_allsky AS
    WHERE (($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot))
      AND kset = $kset
      AND obstype = $allsky AND codetype = $ssmi
+ ORDERBY seqno
 ;

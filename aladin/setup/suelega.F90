@@ -1,4 +1,4 @@
-SUBROUTINE SUELEGA
+SUBROUTINE SUELEGA(YDDIM)
 
 !**** *SUELEGA * - fill YRCSGLEG for LAM models
 
@@ -38,25 +38,27 @@ SUBROUTINE SUELEGA
 !        Original: july 2011
 
 !     Modifications.
+!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     --------------
 !     ------------------------------------------------------------------
 
+USE YOMDIM   , ONLY : TDIM
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : YRDIM
 USE YOMLEG   , ONLY : YRCSGLEG
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TDIM) , INTENT(INOUT) :: YDDIM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------ 
 
 IF (LHOOK) CALL DR_HOOK('SUELEGA',0,ZHOOK_HANDLE)
 
-ASSOCIATE(NDGENG=>YRDIM%NDGENG, NDGLG=>YRDIM%NDGLG, NDGSAG=>YRDIM%NDGSAG)
+ASSOCIATE(NDGENG=>YDDIM%NDGENG, NDGLG=>YDDIM%NDGLG, NDGSAG=>YDDIM%NDGSAG)
 
 !     ------------------------------------------------------------------ 
 

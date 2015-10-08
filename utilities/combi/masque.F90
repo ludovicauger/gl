@@ -196,4 +196,4 @@ IMPLICIT NONE
 105   format(i3)
 
 
-      END
+      END SUBROUTINE MASQUE

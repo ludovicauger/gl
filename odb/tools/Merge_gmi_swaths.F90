@@ -189,7 +189,7 @@ program merge_gmi_swaths
     do ipool = 1,npools
         rc = ODB_getsize(h, '@body', nrows_this_pool, ncols, poolno=ipool)
         rc = ODB_remove(h, '@body', poolno=ipool)
-        allocate(new_data(nrows_this_pool,ncols))
+        allocate(new_data(nrows_this_pool,0:ncols))
         new_data = body(irow_this_pool_start:irow_this_pool_start+nrows_this_pool-1,:)
         rc = ODB_put(h, '@body',new_data, nrows_this_pool, ncols, poolno=ipool)
         irow_this_pool_start = irow_this_pool_start + nrows_this_pool

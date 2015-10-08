@@ -1,4 +1,4 @@
-SUBROUTINE SUFPOPH
+SUBROUTINE SUFPOPH(YDGEM)
 
 !**** *SUFPOPH*  - INITIALIZE POST-PROCESSING FILE-HANDLING PARAMETERS
 
@@ -49,8 +49,10 @@ SUBROUTINE SUFPOPH
 !      R. El Khatib : 05-Sep-2012 New E-zone management
 !      R. El Khatib 27-Sep-2013 Boyd window in frame
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928 + remove sunmen
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMGEM   , ONLY : TGEM
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -67,11 +69,11 @@ USE YOMFPG   , ONLY : NFPMAX   ,NFPRGRI  ,FPVALH   ,FPVBH    ,&
 USE YOMFPOP  , ONLY : CFPFN    ,CFPCA
 USE YOMCST   , ONLY : RPI
 USE YOMVERT  , ONLY : YRVAB
-USE YOMGEM   , ONLY : YRGEM
 USE YOMFPTRANS, ONLY : NFPRESOL
 
 IMPLICIT NONE
 
+TYPE(TGEM) , INTENT(INOUT) :: YDGEM
 REAL(KIND=JPRB) :: ZVALH(0:NFPLEV)
 
 INTEGER(KIND=JPIM) :: ILENPR, ISTRON, ITRONC, J, JDOM, JLEV, IDOM
@@ -95,7 +97,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "trans_inq.h"
 
 IF (LHOOK) CALL DR_HOOK('SUFPOPH',0,ZHOOK_HANDLE)
-ASSOCIATE(NMENG=>YRGEM%NMENG)
+ASSOCIATE(NMENG=>YDGEM%NMENG)
 
 !*       0. SET LINEAR/QUADRATIC GRID FOR GLOBAL OUTPUTS
 !           --------------------------------------------

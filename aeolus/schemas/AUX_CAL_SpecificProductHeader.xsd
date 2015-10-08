@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- edited with emacs by J. de Kloe, KNMI -->
+<!--=========================================================================
+    A schema to define the structure of the RBC SpecificProductHeader
+
+    This file defines the following datatype:
+    -Specific_Product_Header
+
+    And for local use only it defines:
+    -DsdListType
+
+    Modifications:
+      J. de Kloe  09-Mar-2015 initial version 
+                        (edited copy of AUX_CAL_SpecificProductHeader.xsd)
+
+==========================================================================-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" 
+           elementFormDefault="qualified" attributeFormDefault="unqualified">
+
+  <!-- include the schema definition for the standard Earth Explorer types -->
+  <xs:include schemaLocation="EE_DataTypes.xsd"/>
+
+  <!-- include the schema definition for the DataSetDescriptor -->
+  <xs:include schemaLocation="DataSetDescriptor.xsd"/>
+
+  <xs:complexType name="DsdListType">
+    <xs:sequence>
+      <xs:element name="Dsd" type="DsdType" minOccurs="8" maxOccurs="8"/>
+    </xs:sequence>
+    <xs:attribute name="count" use="required">
+      <xs:simpleType>
+	<xs:restriction base="xs:string">
+          <xs:pattern value="8"/>
+	</xs:restriction>
+      </xs:simpleType>
+      </xs:attribute>
+  </xs:complexType>
+  
+  <xs:element name="Specific_Product_Header">
+    <xs:complexType>
+      <xs:sequence>
+	<xs:element name="Sph_Descriptor"          type="String"   />	
+	<xs:element name="Spare_1"                 type="Spare"    />
+	<xs:element name="Ref_CAL_Suite"           type="String"   />	
+        <xs:element name="Num_P"                   type="IntAus"   />
+        <xs:element name="Num_T"                   type="IntAus"   />
+        <xs:element name="Num_Fd"                  type="IntAus"   />
+        <xs:element name="Num_Fp"                  type="IntAus"   />
+	<xs:element name="Spare_2"                 type="Spare"    />
+        <xs:element name="P_Min"                   type="IntAus"   />
+        <xs:element name="P_Max"                   type="IntAus"   />
+        <xs:element name="T_Min"                   type="IntAus"   />
+        <xs:element name="T_Max"                   type="IntAus"   />
+        <xs:element name="Fd_Min"                  type="IntAl"    />
+        <xs:element name="Fd_Max"                  type="IntAl"    />
+	<xs:element name="Spare_3"                 type="Spare"    />
+	<xs:element name="List_of_Dsds"         type="DsdListType" />
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+
+</xs:schema>

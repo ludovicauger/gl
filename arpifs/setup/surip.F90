@@ -1,4 +1,4 @@
-SUBROUTINE SURIP
+SUBROUTINE SURIP(YDDIM)
 
 !**** *SURIP * - Routine to initialize the module YOMRIP.
 
@@ -43,8 +43,10 @@ SUBROUTINE SURIP
 !        Y. Bouteloup (Feb 2011) : Add RCODECF  ,RSIDECF  ,RCOVSRF  ,RSIVSRF
 !      K. Yessad (July 2014): Model-independent variables moved in YOMRIP0/SURIP0, encapsulation.
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMDIM   , ONLY : TDIM
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMARG   , ONLY : NUSTOP, UTSTEP
@@ -58,6 +60,7 @@ USE YOMTRAJ  , ONLY : TSTEP_TRAJ
 
 IMPLICIT NONE
 
+TYPE(TDIM) , INTENT(INOUT) :: YDDIM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -96,7 +99,7 @@ NSTOP => YRRIP%NSTOP
 !              -------------------
 
 ! Timesteps
-CALL SUDEFO_TSTEP
+CALL SUDEFO_TSTEP(YDDIM)
 TSTEP_TRAJ=-1._JPRB  ! TSTEP can still be modified
 
 ! First timestep

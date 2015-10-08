@@ -1,4 +1,4 @@
-SUBROUTINE TRANSDIRH(YDGFL,YDGMV,CDCONF, YDSP)
+SUBROUTINE TRANSDIRH(YDGEOMETRY,YDGFL,YDGMV,CDCONF, YDSP)
 
 !**** *TRANSDIRH * - Direct transforms
 
@@ -30,8 +30,10 @@ SUBROUTINE TRANSDIRH(YDGFL,YDGMV,CDCONF, YDSP)
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !        R. El Khatib 18-Jul-2012 Fullpos move away
 !        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE YOMGFL   , ONLY : TGFL
 USE YOMGMV   , ONLY : TGMV
 USE PARKIND1  ,ONLY : JPRB
@@ -40,6 +42,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE SPECTRAL_FIELDS_MOD
 
 IMPLICIT NONE
+TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
 TYPE(TGFL) , INTENT(INOUT) :: YDGFL
 TYPE(TGMV) , INTENT(INOUT) :: YDGMV
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
@@ -52,7 +55,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('TRANSDIRH',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
-CALL TRANSDIR_MDL(YDGFL,YDGMV,CDCONF, YDSP)
+CALL TRANSDIR_MDL(YDGEOMETRY,YDGFL,YDGMV,CDCONF, YDSP)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('TRANSDIRH',1,ZHOOK_HANDLE)

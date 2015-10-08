@@ -401,7 +401,7 @@ CONTAINS
 
 #include "facom2.llmoer.h"
 
-END SUBROUTINE
+END SUBROUTINE FAINIG_MT64
 
 
 
@@ -439,7 +439,7 @@ CALL FAINIG_MT64                                              &
 &            KLCHAM, KSEC1, KSEC2, PSEC2, KSEC3, PSEC3, KSEC4,&
 &            YDGR1TAB)
 
-END SUBROUTINE
+END SUBROUTINE FAINIG64
 
 SUBROUTINE FAINIG                                             &
 &           (KREP, KRANG, CDPREF, KNIVAU, CDSUFF, LDCOSP,     &
@@ -474,7 +474,7 @@ CALL FAINIG_MT                                                &
 &            KLCHAM, KSEC1, KSEC2, PSEC2, KSEC3, PSEC3, KSEC4,&
 &            YDGR1TAB)
 
-END SUBROUTINE
+END SUBROUTINE FAINIG
 
 SUBROUTINE FAINIG_MT                                          &
 &           (FA, KREP, KRANG, CDPREF, KNIVAU, CDSUFF, LDCOSP, &
@@ -525,7 +525,7 @@ KSEC2      = INT (     ISEC2, JPLIKM)
 KSEC3      = INT (     ISEC3, JPLIKM)
 KSEC4      = INT (     ISEC4, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE FAINIG_MT
 
 !INTF KREP            OUT                               
 !INTF KRANG         IN                                  

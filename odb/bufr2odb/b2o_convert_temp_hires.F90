@@ -1,3 +1,5 @@
+#include <b2o_debug.h>
+
 subroutine b2o_convert_temp_hires(handle, status)
 
 use b2o_internal
@@ -22,13 +24,22 @@ real(kind=b2o_double) :: height_error_tolerance
 
 integer(kind=b2o_int) :: statid_aux, ios
 integer(kind=b2o_int) :: date, time
-integer(kind=b2o_int) :: last
-integer(kind=b2o_int) :: variables
-integer(kind=b2o_int) :: iobs, jobs, k
-integer(kind=b2o_int) :: levels
+integer(kind=b2o_int) :: n_entries
+integer(kind=b2o_int) :: n_variables
+integer(kind=b2o_int) :: iobs, jobs, k, n, i, f
+integer(kind=b2o_int) :: n_levels, n_distinct_levels
 integer(kind=b2o_int) :: level_flags
 integer(kind=b2o_int) :: report_event1
-character(len=16) :: statid
+integer(kind=b2o_int), parameter :: n_max_levels = 5000
+integer(kind=b2o_int), parameter :: keep_flags(5) = (/25, 26, 28, 30, 31/)
+integer(kind=b2o_int) :: present_flags(5)
+
+character(len=16) :: statid, s_levels, s_distinct_levels
+
+logical, allocatable :: distinct_mask(:), keep_mask(:)
+real(kind=b2o_double), allocatable :: values(:)
+
+type(b2o_table_t), pointer :: body_table, conv_body_table, errstat_table
 
 real(kind=b2o_double) :: ZHOOK_HANDLE
 
@@ -39,23 +50,24 @@ if (lhook) call dr_hook('b2o_convert_temp_hires',0,zhook_handle)
 position_error_tolerance = handle%options%position_error_tolerance
 height_error_tolerance = handle%options%height_error_tolerance
 
-variables = 9  
-levels = b2o_get_int(handle, 031002)
+n_variables = 9  
+n_levels = b2o_get_int(handle, 031002)
+n_entries = n_variables * n_levels
 
-if (levels <= 0 .or. levels == ODB_MISSING_INT) then
+if (n_levels <= 0 .or. n_levels == ODB_MISSING_INT) then
   call b2o_log(handle, B2O_WARNING, "Invalid number of levels")
   status = B2O_SKIP_MESSAGE
   if (lhook) call dr_hook("b2o_convert_temp_hires", 1, zhook_handle)
   return
 end if
 
-call b2o_reserve(handle, variables * levels)
+call b2o_reserve(handle, n_entries)
 
 hdr => b2o_use_table(handle, "hdr")
 conv => b2o_use_table(handle, "conv")
-conv_body => b2o_use_table(handle, "conv_body")
-body => b2o_use_table(handle, "body")
-errstat => b2o_use_table(handle, "errstat")
+conv_body => b2o_use_table(handle, "conv_body", conv_body_table)
+body => b2o_use_table(handle, "body", body_table)
+errstat => b2o_use_table(handle, "errstat", errstat_table)
 
 iobs = 0
 jobs = 0
@@ -122,7 +134,7 @@ subset_loop: do while (b2o_next_subset(handle))
 
   stalt  = b2o_get_real(handle, 007007)
   stalt2 = b2o_get_real(handle, 007001)
-  
+
   if (stalt == ODB_MISSING_REAL) then
     stalt = stalt2
     call b2o_log(handle, B2O_DEBUG, "Station altitude missing: using rank=2 value")
@@ -141,16 +153,23 @@ subset_loop: do while (b2o_next_subset(handle))
   hdr(iobs,i_lat) = lat
   hdr(iobs,i_lon) = lon
   hdr(iobs,i_stalt) = stalt
-  hdr(iobs,i_numlev) = levels
+  hdr(iobs,i_numlev) = n_levels
   hdr(iobs,i_report_event1) = report_event1
 
-  conv(iobs,idx_conv%n_anemoht) = -nvind 
   conv(iobs,idx_conv%n_sonde_type) = b2o_get_real(handle, 002011)
-  conv(iobs,idx_conv%n_baroht) = -nvind
 
-  level_loop: do k = 1, levels
+  allocate(keep_mask(n_levels)) ! used to mark significant pressure levels
+  keep_mask(:) = .false.
+
+  level_loop: do k = 1, n_levels
 
     level_flags = b2o_get_sounding_level(handle, rank=k)
+
+    do f = 1, size(keep_flags)
+      call b2o_get_bits(level_flags, present_flags(f), keep_flags(f), 1)
+    end do
+
+    keep_mask(k) = any(present_flags > 0)
 
     ! Wind direction, speed and u/v components
 
@@ -172,6 +191,82 @@ subset_loop: do while (b2o_next_subset(handle))
 
   end do level_loop
 
+  ! Select distinct levels taking midpoint
+
+  allocate(values(n_levels))
+  allocate(distinct_mask(n_levels))
+
+  values(1:n_levels) = body(1:n_entries:n_variables,j_press)
+  distinct_mask(1:n_levels) = .false. ! used to mark distinct levels
+
+  k = 0
+  do while (k < n_levels)
+
+    n = 0
+    do while (k < n_levels)
+      k = k + 1
+      n = n + 1
+      if (values(min(k+1,n_levels)) /= values(k)) exit
+    end do
+
+    if (any(keep_mask(k-n+1:k))) then
+      do i = (k-n+1), k
+        if (keep_mask(i)) distinct_mask(i) = .true.
+      end do
+    else
+      distinct_mask(k-(n/2)) = .true.
+    end if
+
+  end do
+
+  if (.not.all(distinct_mask)) then
+
+    ! Compact distinct levels
+
+    n_distinct_levels = 0
+
+    n = 1
+    do k = 1, n_levels
+      jobs = (k-1) * n_variables + 1
+      if (distinct_mask(k)) then
+        n_distinct_levels = n_distinct_levels + 1
+        body(n:n+n_variables-1,:) = body(jobs:jobs+n_variables-1,:)
+        conv_body(n:n+n_variables-1,:) = conv_body(jobs:jobs+n_variables-1,:)
+        n = n + n_variables
+      end if
+    end do
+
+    write(s_levels, "(i0)") n_levels
+    write(s_distinct_levels, "(i0)") n_distinct_levels
+    call b2o_log(handle, B2O_DEBUG, "Found " // trim(s_distinct_levels) // &
+       & " distinct levels out of " // trim(s_levels))
+
+    hdr(iobs,i_numlev) = n_distinct_levels
+    n_entries = n_distinct_levels * n_variables
+
+    ! Override the actual number of entries in this message
+
+    handle%entries = n_entries
+    handle%total_entries = handle%subsets * handle%entries
+
+    ! Shrink sizes of all body-like tables to match the number of distinct levels
+
+    call b2o_table_resize(body_table, n_entries, .false.)
+    call b2o_table_resize(conv_body_table, n_entries, .false.)
+    call b2o_table_resize(errstat_table, n_entries, .false.)
+
+  end if
+
+  deallocate(values)
+  deallocate(distinct_mask)
+  deallocate(keep_mask)
+
+  if (hdr(iobs,i_numlev) > n_max_levels) then
+    call b2o_log(handle, B2O_WARNING, "Number of levels exceeded the allowed limit")
+    status = B2O_SKIP_MESSAGE
+    exit subset_loop
+  end if
+
 end do subset_loop
 
 if (lhook) call dr_hook('b2o_convert_temp_hires',1,zhook_handle)
@@ -184,7 +279,6 @@ subroutine convert(handle, descriptor, varno)
     type(b2o_handle_t), intent(in) :: handle
     integer(kind=b2o_int), intent(in) :: descriptor
     integer(kind=b2o_int), intent(in) :: varno
-    integer(kind=b2o_int) :: rdbflag
     real(kind=b2o_double) :: press
     real(kind=b2o_double) :: obsvalue
     real(kind=b2o_double) :: hook_handle
@@ -193,7 +287,6 @@ subroutine convert(handle, descriptor, varno)
 
     jobs = jobs + 1
 
-    rdbflag = 0
     obsvalue = ODB_MISSING_REAL
 
     if (b2o_is_present(handle, 007004, rank=k)) then
@@ -216,8 +309,6 @@ subroutine convert(handle, descriptor, varno)
     end if
 
     body(jobs,j_varno) = varno
-    body(jobs,j_rdbflag) = rdbflag
-    body(jobs,j_press_rl) = ODB_MISSING_REAL
     body(jobs,j_obsvalue) = obsvalue
     conv_body(jobs,idx_conv_body%n_level) = level_flags ! from outer scope
 

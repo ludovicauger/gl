@@ -691,7 +691,7 @@ CONTAINS
 #include "facom2.llmoer.h"
 #include "facom2.ixnvms.h"
 
-END SUBROUTINE
+END SUBROUTINE FAITOU_MT64
 
 
 
@@ -723,7 +723,7 @@ CALL FAITOU_MT64                                             &
 &           (FA, KREP, KNUMER, LDNOMM, CDNOMF, CDSTTU, LDERFA, &
 &           LDIMST, KNIMES, KNBARP, KNBARI, CDNOMC)
 
-END SUBROUTINE
+END SUBROUTINE FAITOU64
 
 SUBROUTINE FAITOU                                        &
 &           (KREP, KNUMER, LDNOMM, CDNOMF, CDSTTU, LDERFA, &
@@ -752,7 +752,7 @@ CALL FAITOU_MT                                                 &
 &           (FA, KREP, KNUMER, LDNOMM, CDNOMF, CDSTTU, LDERFA, &
 &            LDIMST, KNIMES, KNBARP, KNBARI, CDNOMC)
 
-END SUBROUTINE
+END SUBROUTINE FAITOU
 
 SUBROUTINE FAITOU_MT                                           &
 &           (FA, KREP, KNUMER, LDNOMM, CDNOMF, CDSTTU, LDERFA, &
@@ -796,7 +796,7 @@ IF (KNUMER == 0) THEN
   KNUMER = INT (    INUMER, JPLIKM)
 ENDIF
 
-END SUBROUTINE
+END SUBROUTINE FAITOU_MT
 
 !INTF KREP            OUT 
 !INTF KNUMER        IN    

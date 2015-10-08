@@ -1,13 +1,13 @@
-SUBROUTINE CLOUD_ESTIMATE( &
-&    K__SENSOR,     &
-&    K__NCHANS,     &
-&    K__CHANID,     &
-&    K__LEVELS,     &
-&    P__MODELBTS,   &
-&    P__OBSBTS,     &
-&    P__RADCLDLEV,  &
-&    P__PRESF,      &
-&    P__PTOP,       &
+SUBROUTINE CLOUD_ESTIMATE(&
+&    YDDIMV, K__SENSOR,&
+&    K__NCHANS,&
+&    K__CHANID,&
+&    K__LEVELS,&
+&    P__MODELBTS,&
+&    P__OBSBTS,&
+&    P__RADCLDLEV,&
+&    P__PRESF,&
+&    P__PTOP,&
 &    P__NE)
 
 !*** *CLOUD_ESTIMATE* - Cloud parameter estimation for HIRS/AIRS/IASI 
@@ -38,21 +38,23 @@ SUBROUTINE CLOUD_ESTIMATE( &
 !    22/11/11 C Lupu : Add cloud parameter estimate for MET-9
 !    12/02/13 R Eresmaa : Account for missing channels
 !    19/11/14  C. Lupu Updates to sensors and platform lists from rttov_consts
+!    O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 !*   ------------------------------------------------------------------
 
+USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE RTTOV_CONST, ONLY : INST_ID_HIRS, INST_ID_AIRS, &
+USE RTTOV_CONST, ONLY : INST_ID_HIRS, INST_ID_AIRS,&
  & INST_ID_IASI, INST_ID_IRAS, INST_ID_SEVIRI, INST_ID_CRIS
 USE YOMDIMO  , ONLY : NMXTCHU
-USE YOMDIMV  , ONLY : YRDIMV
 USE YOMANCS  , ONLY : RMDI 
 !USE YOMLUN   , ONLY : NULERR   
 
 IMPLICIT NONE
 
 !* 0.1 Global arrays
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 INTEGER(KIND=JPIM),INTENT(IN)    :: K__NCHANS ! no. of channels 
 INTEGER(KIND=JPIM),INTENT(IN)    :: K__SENSOR ! sensor
 INTEGER(KIND=JPIM),INTENT(IN)    :: K__CHANID(K__NCHANS)  ! Channel IDs
@@ -60,7 +62,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: K__LEVELS  ! number of levels corresponding 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P__MODELBTS(K__NCHANS)! Model clear 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P__OBSBTS(K__NCHANS)  ! Observed radiances
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P__RADCLDLEV(K__NCHANS,K__LEVELS)  ! overcast rad at each level
-REAL(KIND=JPRB)   ,INTENT(IN)    :: P__PRESF(YRDIMV%NFLEVG)  ! pressures of model levelsl
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P__PRESF(YDDIMV%NFLEVG)  ! pressures of model levelsl
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: P__PTOP  ! cloud top pressure                     
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: P__NE    ! cloud effective amount                 
 
@@ -78,7 +80,7 @@ REAL(KIND=JPRB), ALLOCATABLE, DIMENSION(:)  :: Z_SUMDELTA1,Z_SUMDELTA2
 LOGICAL, DIMENSION(5) :: LL_CHANS_FOUND
 
 IF (LHOOK) CALL DR_HOOK('CLOUD_ESTIMATE',0,ZHOOK_HANDLE)
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
+ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG)
 
 
 !*    1.2  Initialize

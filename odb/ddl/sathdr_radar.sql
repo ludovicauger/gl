@@ -20,4 +20,5 @@ CREATE VIEW sathdr_radar AS
   WHERE	 obstype = $radar
     AND  (($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot))
     AND kset = $kset
+ ORDERBY seqno
 ;

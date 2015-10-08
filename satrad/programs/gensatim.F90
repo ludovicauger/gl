@@ -128,7 +128,6 @@ REAL(KIND=JPRB)                                    :: zws, zea, zlnsp, z2q
 REAL(KIND=JPRB), ALLOCATABLE, DIMENSION(:)         :: aam, bbm
 REAL(KIND=JPRB)                                    :: vaprs, t
 REAL(KIND=JPRB), ALLOCATABLE , DIMENSION(:,:)      :: zap, zaph
-REAL(KIND=JPRB)                                    :: pifs_top
 
 !RTTOV variables
 REAL(KIND=JPRB), ALLOCATABLE     :: zangl(:),zangs(:),zangsa(:),zanga(:)
@@ -542,13 +541,12 @@ END DO
 !
 inproc=1
 imyproc=1
-pifs_top = 0.5*(aam(1)+aam(2))
 laerosol = .false.
 ltelsem = .false.
 CALL rttvi(inproc,imyproc,ierr,                         &
-  nrttovid,linterp,nlev,SimChan,                        &
+  nrttovid,nlev,SimChan,                        &
   satcoef,platform,satellite,instrument,numchans,       &
-  ivch, pifs_top,jtoplevels,                             &
+  ivch,jtoplevels,                             &
   zxpres, laerosol, lcloud, ltelsem)
 
 

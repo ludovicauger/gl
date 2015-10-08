@@ -39,4 +39,5 @@ CREATE VIEW robhdr_screen AS
          snow_depth    UPDATED,            
   FROM   index, hdr, sat, modsurf
   WHERE	 kset = $kset
+ ORDERBY seqno
 ;

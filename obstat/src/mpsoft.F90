@@ -71,6 +71,19 @@ if (nproc == 1) return
             allocate(statgridG(maxstats))
           endif
           allocate(statgridG(j)%StatG(ntslot,nlevs,nscans,nbparams,nbflags))
+          do idim1=1, ntslot
+           do idim2=1, nlevs
+            do idim3=1, nscans
+             do idim4=1, nbparams
+              do idim5=1, nbflags
+                allocate( &
+           &     statgridG(j)%StatG(idim1,idim2,idim3,idim4,idim5)%stat2D(nbgrlat,nbgrlon))
+                 statgridG(j)%StatG(idim1,idim2,idim3,idim4,idim5)%stat2D(:,:)=0.
+              enddo
+             enddo
+            enddo
+           enddo
+          enddo
         endif
         allocate(stat1DG(nbgrlat,nbgrlon))
         allocate(mask_undef(nbgrlat,nbgrlon))
@@ -79,14 +92,7 @@ if (nproc == 1) return
           do idim3=1, nscans
            do idim4=1, nbparams
             do idim5=1, nbflags
-               if (.not.sta(j)%lhres) then
-                 allocate( &
-           &     statgridG(j)%StatG(idim1,idim2,idim3,idim4,idim5)%stat2D(nbgrlat,nbgrlon))
-                 statgridG(j)%StatG(idim1,idim2,idim3,idim4,idim5)%stat2D(:,:)=0.
-                 stat1DG(:,:)=0.
-               else
-                 stat1DG(:,:)=statgridG(j)%StatG(idim1,idim2,idim3,idim4,idim5)%stat2D(:,:)
-               endif
+               stat1DG(:,:)=statgridG(j)%StatG(idim1,idim2,idim3,idim4,idim5)%stat2D(:,:)
                mask_undef=.false.
                where (stat1DG==badvalue) 
                  stat1DG=0.
@@ -99,6 +105,7 @@ if (nproc == 1) return
                if (myproc==1) then
                  statgridG(j)%StatG(idim1,idim2,idim3,idim4,idim5)%stat2D(:,:)=&
                      real(stat1DG(:,:),kind=kind(statgridG(j)%StatG(1,1,1,1,1)%stat2D))
+                 sta(j)%lhres=.true.
                endif
             enddo
            enddo
@@ -122,6 +129,21 @@ if (nproc == 1) return
             allocate(statgridH(maxstats))
           endif
           allocate(statgridH(j)%StatH(ntslot,nlevs,nscans,nbparams,nbflags,nsurfs)) 
+          do idim1=1, ntslot
+           do idim2=1, nlevs
+            do idim3=1, nscans
+             do idim4=1, nbparams
+              do idim5=1, nbflags
+               do idim6=1, nsurfs
+                 allocate(&
+        &        statgridH(j)%StatH(idim1,idim2,idim3,idim4,idim5,idim6)%stat2D(nbgrlat,nbgrlon))
+                 statgridH(j)%StatH(idim1,idim2,idim3,idim4,idim5,idim6)%stat2D(:,:)=0.
+               enddo
+              enddo
+             enddo
+            enddo
+           enddo
+          enddo
         endif
 
         do idim1=1, ntslot
@@ -130,14 +152,7 @@ if (nproc == 1) return
            do idim4=1, nbparams
             do idim5=1, nbflags
              do idim6=1, nsurfs
-               if (.not.sta(j)%lres) then
-                 allocate(&
-        &        statgridH(j)%StatH(idim1,idim2,idim3,idim4,idim5,idim6)%stat2D(nbgrlat,nbgrlon))
-                 statgridH(j)%StatH(idim1,idim2,idim3,idim4,idim5,idim6)%stat2D(:,:)=0.
-                 stat2DG(:,:)=0.
-               else
-                 stat2DG(:,:)=statgridH(j)%StatH(idim1,idim2,idim3,idim4,idim5,idim6)%stat2D(:,:)
-               endif
+               stat2DG(:,:)=statgridH(j)%StatH(idim1,idim2,idim3,idim4,idim5,idim6)%stat2D(:,:)
                mask_undef=.false.
                where (stat2DG==badvalue) 
                  stat2DG=0.
@@ -150,6 +165,7 @@ if (nproc == 1) return
                if (myproc == 1) then
                  statgridH(j)%StatH(idim1,idim2,idim3,idim4,idim5,idim6)%stat2D(:,:)=&
                    real(stat2DG(:,:),kind=kind(statgridH(j)%StatH(1,1,1,1,1,1)%stat2D))
+                 sta(j)%lres=.true.
                endif
              enddo
             enddo
@@ -171,19 +187,25 @@ if (nproc == 1) return
             allocate(statgridSOL(maxstats))
           endif
           allocate(statgridSOL(j)%StatH(24,nlevs,nscans,nbparams,nbflags,1))
+          do idim1=1, 24
+           do idim2=1, nlevs
+            do idim3=1, nscans
+             do idim4=1, nbparams
+              do idim5=1, nbflags
+                allocate(statgridSOL(j)%StatH(idim1,idim2,idim3,idim4,idim5,1)%stat2D(1,1))
+                statgridSOL(j)%StatH(idim1,idim2,idim3,idim4,idim5,1)%stat2D(1,1)=0.
+              enddo
+             enddo
+            enddo
+           enddo
+          enddo
         endif
         do idim1=1, 24
          do idim2=1, nlevs
           do idim3=1, nscans
            do idim4=1, nbparams
             do idim5=1, nbflags
-              if (.not.sta(j)%lsol) then
-                allocate(statgridSOL(j)%StatH(idim1,idim2,idim3,idim4,idim5,1)%stat2D(1,1))
-                statgridSOL(j)%StatH(idim1,idim2,idim3,idim4,idim5,1)%stat2D(1,1)=0.
-                stat3DG(:,:)=0.
-              else
-                stat3DG(:,:)=statgridSOL(j)%StatH(idim1,idim2,idim3,idim4,idim5,1)%stat2D(:,:)
-              endif
+              stat3DG(:,:)=statgridSOL(j)%StatH(idim1,idim2,idim3,idim4,idim5,1)%stat2D(:,:)
               mask_undef=.false.
               where (stat3DG==badvalue) 
                  stat3DG=0.
@@ -196,6 +218,7 @@ if (nproc == 1) return
               if (myproc==1) then
                 statgridSOL(j)%StatH(idim1,idim2,idim3,idim4,idim5,1)%stat2D(:,:)=&
                    real(stat3DG(:,:),kind=kind(statgridSOL(j)%StatH(1,1,1,1,1,1)%stat2D))
+                sta(j)%lsol=.true.
               endif
             enddo
            enddo
@@ -216,20 +239,26 @@ if (nproc == 1) return
             allocate(statgridFV(maxstats))
           endif
           allocate(statgridFV(j)%StatFV(ntslot,nlevs,nbparams,nbflags,nscans))
+          do idim1=1, ntslot
+           do idim2=1, nlevs
+            do idim3=1, nbparams
+             do idim4=1, nbflags
+              do idim5=1, nscans
+                allocate(&
+       &        statgridFV(j)%StatFV(idim1,idim2,idim3,idim4,idim5)%stat2D(nbgrlat,nbgrlon))
+                statgridFV(j)%StatFV(idim1,idim2,idim3,idim4,idim5)%stat2D(:,:)=0.
+              enddo
+             enddo
+            enddo
+           enddo
+          enddo
         endif
         do idim1=1, ntslot
          do idim2=1, nlevs
           do idim3=1, nbparams
            do idim4=1, nbflags
             do idim5=1, nscans
-              if (.not.sta(j)%lfov) then
-                allocate(&
-       &        statgridFV(j)%StatFV(idim1,idim2,idim3,idim4,idim5)%stat2D(nbgrlat,nbgrlon))
-                statgridFV(j)%StatFV(idim1,idim2,idim3,idim4,idim5)%stat2D(:,:)=0.
-                stat4DG(:,:)=0.
-              else
-                stat4DG(:,:)=statgridFV(j)%StatFV(idim1,idim2,idim3,idim4,idim5)%stat2D(:,:)
-              endif
+              stat4DG(:,:)=statgridFV(j)%StatFV(idim1,idim2,idim3,idim4,idim5)%stat2D(:,:)
               mask_undef=.false.
               where (stat4DG==badvalue) 
                 stat4DG=0.
@@ -242,6 +271,7 @@ if (nproc == 1) return
               if (myproc==1) then
                 statgridFV(j)%StatFV(idim1,idim2,idim3,idim4,idim5)%stat2D(:,:)=&
                    real(stat4DG(:,:),kind=kind(statgridFV(j)%StatFV(1,1,1,1,1)%stat2D))
+                sta(j)%lfov=.true.
               endif
             enddo
            enddo
@@ -265,6 +295,20 @@ if (nproc == 1) return
             allocate(statgridloc(maxstats))
           endif
           allocate(statgridloc(j)%StatH(ntslot,nlevs,nscans,nbparams,nbflags,nsurfs))
+          do idim1=1, ntslot
+           do idim2=1, nlevs
+            do idim3=1, nscans
+             do idim4=1, nbparams
+              do idim5=1, nbflags
+               do idim6=1, nsurfs
+                 allocate(statgridloc(j)%StatH(idim1,idim2,idim3,idim4,idim5,idim6)%stat2D(nbgrlat,nbgrlon))
+                 statgridloc(j)%StatH(idim1,idim2,idim3,idim4,idim5,idim6)%stat2D(:,:)=0.
+               enddo
+              enddo
+             enddo
+            enddo
+           enddo
+          enddo
         endif
 
         do idim1=1, ntslot
@@ -273,13 +317,7 @@ if (nproc == 1) return
            do idim4=1, nbparams
             do idim5=1, nbflags
              do idim6=1, nsurfs
-               if (.not.sta(j)%lloc) then
-                 allocate(statgridloc(j)%StatH(idim1,idim2,idim3,idim4,idim5,idim6)%stat2D(nbgrlat,nbgrlon))
-                 statgridloc(j)%StatH(idim1,idim2,idim3,idim4,idim5,idim6)%stat2D(:,:)=0.
-                 stat2DG(:,:)=0.
-               else
-                 stat2DG(:,:)=statgridloc(j)%StatH(idim1,idim2,idim3,idim4,idim5,idim6)%stat2D(:,:)
-               endif
+               stat2DG(:,:)=statgridloc(j)%StatH(idim1,idim2,idim3,idim4,idim5,idim6)%stat2D(:,:)
                mask_undef=.false.
                where (stat2DG==badvalue)
                  stat2DG=0.
@@ -292,6 +330,7 @@ if (nproc == 1) return
                if (myproc == 1) then
                  statgridloc(j)%StatH(idim1,idim2,idim3,idim4,idim5,idim6)%stat2D(:,:)=&
                    real(stat2DG(:,:),kind=kind(statgridloc(j)%StatH(1,1,1,1,1,1)%stat2D))
+                 sta(j)%lloc=.true.
                endif
              enddo
             enddo
@@ -302,7 +341,28 @@ if (nproc == 1) return
         deallocate(stat2DG,mask_undef)
       endif
 
-      if ( sta(j)%scatwrite == 'y' .and.  sta(j)%lscat) then
+
+      if (sta(j)%scatwrite == 'y' .and. .not.sta(j)%lscat) then
+        if (.not.allocated(statscat))  then
+          allocate(statscat(maxstats))
+          nullify(statscat(j)%ScatG)
+        endif
+        allocate(statscat(j)%ScatG(sta(j)%nbscatareas,nlevs,sta(j)%nbscateritems))
+        allocate(sta(j)%lscatitem(nlevs,sta(j)%nbscateritems))
+        do idim1=1, sta(j)%nbscatareas
+         do idim2=1, sta(j)%nbscateritems
+          do idim3=1, nlevs
+           nullify(statscat(j)%ScatG(idim1,idim2,idim3)%scat4D)
+           nullify(statscat(j)%ScatG(idim1,idim2,idim3)%zbinx)
+           nullify(statscat(j)%ScatG(idim1,idim2,idim3)%zbiny) 
+          enddo
+         enddo
+        enddo
+        call iniscat(j)
+      endif
+
+      if (sta(j)%scatwrite == 'y' .and. sta(j)%lscat) then
+
         allocate(pmaxx(nbflags))
         allocate(pmaxy(nbflags))
         allocate(pminx(nbflags))
@@ -355,6 +415,7 @@ if (nproc == 1) return
               statscat(j)%ScatG(idim1,idim3,idim2)%zsumxy2(:)=psumxy2(:)
               statscat(j)%ScatG(idim1,idim3,idim2)%scat4D(:,:,:)= &
                  &  real(stat3D(:,:,:),kind(statscat(j)%ScatG(1,1,1)%scat4D))
+              sta(j)%lscat=.true.
             endif
             deallocate(stat3D)
            endif

@@ -196,9 +196,9 @@ ELSE
   KNUM = 0
 ENDIF
 
-END FUNCTION 
+END FUNCTION LNUM
 
-END SUBROUTINE
+END SUBROUTINE FAQUIN_MT64
 
 
 
@@ -226,7 +226,7 @@ CALL FAQUIN_MT64                                               &
 &           (FA, KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, CDNOMA, &
 &            KLNOMA)
 
-END SUBROUTINE
+END SUBROUTINE FAQUIN64
 
 SUBROUTINE FAQUIN                                          &
 &           (KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, CDNOMA, &
@@ -251,7 +251,7 @@ CALL FAQUIN_MT                                                 &
 &           (FA, KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, CDNOMA, &
 &            KLNOMA)
 
-END SUBROUTINE
+END SUBROUTINE FAQUIN
 
 SUBROUTINE FAQUIN_MT                                           &
 &           (FA, KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, CDNOMA, &
@@ -285,7 +285,7 @@ CALL FAQUIN_MT64                                               &
 KREP       = INT (      IREP, JPLIKM)
 KNIVAU     = INT (    INIVAU, JPLIKB)
 
-END SUBROUTINE
+END SUBROUTINE FAQUIN_MT
 
 !INTF KREP            OUT 
 !INTF KNUMER        IN    

@@ -37,9 +37,11 @@ program L2C_processor
   !                            whether L2B ob was used in data assimilation
   !  13-May-2014 J. de Kloe    use  Ref_Doc_L2BC from aeolusconstants.F90
   !  03-Oct-2014 M. Rennie     Ensure that final_error is OK for IntAus
+  !  04-Nov-2014 J. de Kloe    adapt to new baseline field in mph
   !  06-Nov-2014 M. Rennie     Put logging to WARNING level
   !  13-Nov-2014 M. Rennie     Default log mode for Dummy, some tidying
   !  25-Nov-2014 M. Rennie     Fill in SPH properly for L2C
+  !  05-mar-2015 J. de Kloe    add a missing catch_error call
   !
   !  #]
   !  #[ Modules used
@@ -59,7 +61,7 @@ program L2C_processor
   !USE L2BC_Sph, only: AsciiWrite_L2BC_SPH
   USE DataSetDescriptor, only: get_nr_of_dataset_records
   USE FixedHeader, only: file_type_L2C_N, Fill_FH_items, Print_FH
-  USE MainProductHeader, only: Fill_MPH_items, Print_MPH
+  USE MainProductHeader, only: Fill_MPH_items, Print_MPH, maxlen_Baseline
   USE ReadL2BCdata, only: InitReadL2BCfileModule, ReadL2BCfile
   USE WriteL2BCdata, only: InitWriteL2BCfileModule, WriteL2BCfile
   USE StringTools, only: Split_path_and_filename
@@ -80,8 +82,8 @@ program L2C_processor
   USE AeolusConstants, only: software_version, Ref_Doc_L2BC, &
                              Mie_Channel, Rayleigh_Channel ! N_range_gates, 
   USE Numerics, only: r8_
-  USE L2B_parameters, only: Obs_Type_undefined, Obs_Type_cloudy_returns, &
-                            Obs_Type_clear_returns
+  USE L2B_parameters, only: Obs_Type_cloudy_returns, Obs_Type_clear_returns
+                          ! not used: Obs_Type_undefined, 
 
   ! ODB-2 wrapper module
   USE odb2_module, only: ODB2_type,ODB2_read_setup, ODB2_read_row, &
@@ -127,6 +129,7 @@ program L2C_processor
   character(len=256) :: exe_path
   character(len=256) :: arg0
   logical            :: dummy_mode
+  character(len=maxlen_Baseline) :: Baseline
 
   !-----------------------
   ! ODB-2 declarations
@@ -142,7 +145,8 @@ program L2C_processor
 
   !  #[ initialisations
   error_flag = no_error
-
+  baseline = '0001'
+  
   ! init the datastructure
   ! note: allocation is done inside ReadL2BCfile
   ! so no need to call Allocate_L2BC_BRC_DataStructure here
@@ -385,6 +389,7 @@ program L2C_processor
        !ref_doc           = L2BC_Headers%MPH%Ref_Doc, &
        proc_center       = L2BC_Headers%MPH%Proc_Center, &
        software_version  = software_version, &
+       baseline          = baseline, &
        product_err       = SwitchProductError, &
        tot_size          = 0_IntAd,& ! filled by WriteL2BCfile below
        sph_size          = 0_IntAl,& ! filled by WriteL2BCfile below
@@ -747,6 +752,7 @@ program L2C_processor
        Num_Invalid_Cloud_Winds_L2C_Mie = Num_Invalid_Cloud_Winds_L2C_Mie, &
        Num_Invalid_Cloud_Winds_L2C_Ray = Num_Invalid_Cloud_Winds_L2C_Ray, &
        error_flag = error_flag)
+  call catch_error(error_flag, "Fill_L2C_SPH_items")
 
   !  #[ writing L2C product file
   call logmsg(log_progress,"Writing L2C product file")

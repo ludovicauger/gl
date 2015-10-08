@@ -282,7 +282,7 @@ ELSE
   ELSEIF(KGRIBCD == NGRBMX2T3.OR.KGRIBCD == NGRBMN2T3.OR.KGRIBCD == NGRB10FG3 &
  &   .OR.KGRIBCD == NGRBMXTPR3.OR.KGRIBCD == NGRBMNTPR3) THEN
 !       these parameters apply to the last 3 hours
-    IF (MOD(ISEC,3600) /= 0) CALL ABOR1('GRIB_CODE_MESSAGE : 3 hour min/max only on whole hours ')
+    IF (MOD(ISEC,3600) /= 0) CALL ABOR1('GRIB_SET_TIME : 3 hour min/max only on whole hours ')
     ISECSTART  = MAX(ISEC-3*3600,ISEC0)
     CALL IGRIB_SET_VALUE(KGRIB_HANDLE,'stepUnits','s')
     CALL IGRIB_SET_VALUE(KGRIB_HANDLE,'stepType','max')
@@ -291,7 +291,7 @@ ELSE
   ELSEIF(KGRIBCD == NGRBMX2T6.OR.KGRIBCD == NGRBMN2T6.OR.KGRIBCD == NGRB10FG6 &
  &   .OR.KGRIBCD == NGRBMXTPR6.OR.KGRIBCD == NGRBMNTPR6) THEN
 !       these parameters apply to the last 6 hours
-    IF (MOD(ISEC,3600) /= 0) CALL ABOR1('GRIB_CODE_MESSAGE : 6 hour min/max only on whole hours ')
+    IF (MOD(ISEC,3600) /= 0) CALL ABOR1('GRIB_SET_TIME : 6 hour min/max only on whole hours ')
     ISECSTART  = MAX(ISEC-6*3600,ISEC0)
     CALL IGRIB_SET_VALUE(KGRIB_HANDLE,'stepUnits','s')
     CALL IGRIB_SET_VALUE(KGRIB_HANDLE,'stepType','max')

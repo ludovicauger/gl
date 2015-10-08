@@ -36,8 +36,8 @@ include ../library_definition
 # include the dependency to the needed modules 
 # in the compiler options using the MY* variables
 # needed to create ODB-2 files, ECMWF local settings, make sure up-to-date
-ODBFLAGS1  = -I/usr/local/lib/metaps/lib/odalib/current/include
-ODBFLAGS2  = -L/usr/local/lib/metaps/lib/odalib/current/lib -lEc -lOdb -lOdb_fortran
+ODBFLAGS1  = ${ODB_FORTRAN_INCLUDE}
+ODBFLAGS2  = ${ODB_FORTRAN_LIB}
 
 MYF90FLAGS  = $(ODBFLAGS1) \
               $(ODBFLAGS2) \

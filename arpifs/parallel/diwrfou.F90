@@ -1,4 +1,4 @@
-SUBROUTINE DIWRFOU(KNMAX,KDGLL,KDGLG,KDGLMX,KNUMF,KIND,&
+SUBROUTINE DIWRFOU(YDGEOMETRY,KNMAX,KDGLL,KDGLG,KDGLMX,KNUMF,KIND,&
  & KMTAGDISTFO,KNUM,KIOPROC,KDIM,PFO)  
 
 !**** *DIWRFOU*  - SEND OR RECEIVE FOURIER SPACE DATA (OUTPUT)
@@ -58,20 +58,21 @@ SUBROUTINE DIWRFOU(KNMAX,KDGLL,KDGLG,KDGLMX,KNUMF,KIND,&
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !      K. Yessad (July 2014): Move some variables.
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE YOMMP0   , ONLY : NPRINTLEV, MYPROC, NPRCIDS, NGPSET2PE, N_REGIONS, N_REGIONS_NS
-USE YOMMP    , ONLY : YRMP
-USE YOMDIM   , ONLY : YRDIM
 USE MPL_MODULE
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT)    :: YDGEOMETRY
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDIM 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNMAX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGLL 
@@ -106,8 +107,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('DIWRFOU',0,ZHOOK_HANDLE)
-ASSOCIATE(NDGUNG=>YRDIM%NDGUNG, NDGUXG=>YRDIM%NDGUXG, &
- & NFRSTLAT=>YRMP%NFRSTLAT, NLSTLAT=>YRMP%NLSTLAT)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(NDGUNG=>YDDIM%NDGUNG, NDGUXG=>YDDIM%NDGUXG, &
+ & NFRSTLAT=>YDMP%NFRSTLAT, NLSTLAT=>YDMP%NLSTLAT)
 !     ------------------------------------------------------------------
 
 ! ------------------------------------------------------------------
@@ -186,6 +188,7 @@ ENDIF
 
 ! ------------------------------------------------------------------
 
+END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('DIWRFOU',1,ZHOOK_HANDLE)
 END SUBROUTINE DIWRFOU

@@ -344,6 +344,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDB
 USE YOMCMDDR, ONLY : NCD1OT,  NCD1OD, NCD1TSL_NUMSLOTS
+USE VARNO_MODULE, ONLY : VARNO
 USE YOMCOCTP, ONLY : NSATOB, NSATEM, NGTHR1, NGTHR2, NGTHRB, NRADAR
 
 implicit none
@@ -416,7 +417,7 @@ ch_sat(281)='quiksat'
 ! definition des parametres
 ch_var(1)='geopotentiel'                                     ! (3)
 ch_var(2)='temperature'                                      ! (8)
-ch_var(3)='vent zonal' ; ch_var(4)='vent meridien'           ! nvnumb(1) et (2)
+ch_var(3)='vent zonal' ; ch_var(4)='vent meridien'           ! varno%u et (2)
 ch_var(7)='hum specifique'                                   ! (63)
 ch_var(11)='tempe. surf.'                                    ! (12)
 ch_var(29)='humidite rel.'                                   ! (5)

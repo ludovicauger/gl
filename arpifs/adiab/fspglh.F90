@@ -1,4 +1,4 @@
-SUBROUTINE FSPGLH(KM,KMLOC,KSL,KDGL,KFIELDS,PFIELD,&
+SUBROUTINE FSPGLH(YDMP,KM,KMLOC,KSL,KDGL,KFIELDS,PFIELD,&
  & KPTRVOR,KPTRDIV,KPTRU,KPTRV,KPTRSC,KPTRNSD,KFLDUV,KFLDSC,KFLDNSD,&
  & KFLDPTRUV,KFLDPTRSC)  
 
@@ -52,14 +52,15 @@ SUBROUTINE FSPGLH(KM,KMLOC,KSL,KDGL,KFIELDS,PFIELD,&
 !        P. Bechtold 26-Oct-2008  non-oro GWD (LEGWWMS)
 !        G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TCSGLEG
 !        K. Yessad (July 2014): Move some variables.
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMMP    , ONLY : TMP
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : LSLAG
 USE YOMDYNA  , ONLY : LRFRIC
 USE YOMLEG   , ONLY : YRCSGLEG
-USE YOMMP    , ONLY : YRMP
 USE YOMDYN   , ONLY : YRDYN
 USE YOEPHY   , ONLY : YREPHY
 USE YOMRIP   , ONLY : YRRIP
@@ -68,22 +69,23 @@ USE YOMRIP   , ONLY : YRRIP
 
 IMPLICIT NONE
 
+TYPE(TMP)  , INTENT(INOUT) :: YDMP
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGL 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELDS 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDUV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDSC 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KM 
-INTEGER(KIND=JPIM)               :: KMLOC ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSL 
 REAL(KIND=JPRB)   ,TARGET,INTENT(INOUT) :: PFIELD(2*KFIELDS,0:KDGL+1) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPTRU 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDPTRUV(KFLDUV) 
+INTEGER(KIND=JPIM)               :: KMLOC ! Argument NOT used
 INTEGER(KIND=JPIM)               :: KPTRVOR ! Argument NOT used
 INTEGER(KIND=JPIM)               :: KPTRDIV ! Argument NOT used 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPTRU 
 INTEGER(KIND=JPIM)               :: KPTRV   ! Argument NOT used
 INTEGER(KIND=JPIM)               :: KPTRSC  ! Argument NOT used
 INTEGER(KIND=JPIM)               :: KPTRNSD ! Argument NOT used
 INTEGER(KIND=JPIM)               :: KFLDNSD ! Argument NOT used
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDPTRUV(KFLDUV) 
 INTEGER(KIND=JPIM)               :: KFLDPTRSC(KFLDSC) ! Argument NOT used
 
 !     ------------------------------------------------------------------
@@ -97,7 +99,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('FSPGLH',0,ZHOOK_HANDLE)
 ASSOCIATE(RKRF=>YRDYN%RKRF, &
  & LEGWWMS=>YREPHY%LEGWWMS, &
- & MYLEVS=>YRMP%MYLEVS, &
+ & MYLEVS=>YDMP%MYLEVS, &
  & TSTEP=>YRRIP%TSTEP)
 
 !     ------------------------------------------------------------------

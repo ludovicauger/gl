@@ -37,6 +37,10 @@ module WriteRBCdata
   !   27-Nov-2012 J. de Kloe  remove no longer needed init_KVT_module routine
   !   27-Feb-2014 J. de Kloe  adapt to changes in buffering module
   !   04-Mar-2014 J. de Kloe  move to buffering file IO for binary files
+  !   02-Dec-2014 J. de Kloe  split schema namespace and version
+  !                           as required by AE-IPF-191
+  !   23-Feb-2015 M. Rennie   set workaround_no_baseline to false
+  !   05-Mar-2015 J. de Kloe  bug fix in error_flag handling
   !
   !  #]
   !  #[ Modules used:
@@ -54,7 +58,7 @@ module WriteRBCdata
                                Write_MPH_to_KVT, Fill_MPH_items, &
                                GetByteSize_MPH_KVT, &
                                maxlen_Product, maxlen_Ref_Doc, &
-                               maxlen_Software_Ver
+                               maxlen_Software_Ver, maxlen_Baseline
   USE RBC_SPH, only: Copy_RBC_SPH_to_xml_tree, Write_RBC_SPH_to_KVT, &
                      maxlen_SPH_Descriptor, maxlen_Ref_RBC_Suite, &
                      Fill_RBC_SPH_items, Init_RBC_SPH, &
@@ -69,7 +73,7 @@ module WriteRBCdata
   USE XML_module, only: xml_node_type, &
        Init_XML, xml_tree_print, xml_tree_write, create_xml_tree, &
        xml_tree_create_header, delete_xml_tree, ee_h_name, &
-       xml_tree_set_namespace, uri_ns_header
+       xml_tree_set_namespace, uri_ns_header, xml_tree_set_schema_version
 
   USE KVT_module, only: max_str_len
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module , &
@@ -140,7 +144,8 @@ contains
     character(len=256) :: filename_dbl
     character(len=256) :: path
     character(len=256) :: xml_namespace_RBC
-
+    character(len=256) :: schemaversion
+    
     ! general xml items
     TYPE(xml_node_type), pointer :: xml_tree
 
@@ -202,8 +207,12 @@ contains
     !uri_ns_header       ! defined in xml_module
     !file_type_AuxRBC    ! defined in FixedHeader
     !iodd_version_AuxRBC ! defined in AeolusConstants
-    xml_namespace_RBC = trim(uri_ns_header)//trim(file_type_AuxRBC)//&
-                        "_"//trim(iodd_version_AuxRBC)
+    xml_namespace_RBC = trim(uri_ns_header)//trim(file_type_AuxRBC)
+    schemaversion = iodd_version_AuxRBC
+    
+    ! add the namespace schemaversion attribute/tag
+    call xml_tree_set_schema_version(xml_tree, schemaversion, error_flag)
+    IF (error_flag .ne. no_error) return
 
     ! define which xml namespace should be used
     call xml_tree_set_namespace(xml_tree,xml_namespace_RBC,error_flag)
@@ -261,6 +270,7 @@ contains
     !integer           :: nr_of_zero_bytes
     integer(i8_)      :: pos_start, pos_end
     integer           :: nbytes_written, nbytes_expected
+    integer           :: error_flag2
     
     error_flag = no_error
 
@@ -272,7 +282,8 @@ contains
 
     ! 2. write RBC MPH
     call logmsg(log_debug,'WriteRBCtoBinaryFile: writing MPH')
-    call Write_MPH_to_KVT(RBC%MPH,fileunit,error_flag)
+    call Write_MPH_to_KVT(RBC%MPH,fileunit,error_flag, &
+                          workaround_no_baseline=.false.)
     IF (error_flag .ne. no_error) goto 999 ! abort writing the file
 
     ! 3. write RBC SPH
@@ -327,7 +338,12 @@ contains
     return
 
 999 print *,"ABORTING subroutine WriteRBCtoBinaryFile"
-    call CloseDirectBinaryFile(fileunit, error_flag)
+
+    ! note that we already have an error here that should be reported!
+    ! calling CloseDirectBinaryFile may actually yield no_error
+    ! and thus mask the error to be reported. Therefore a different
+    ! error_flag variable is used in this next call.
+    call CloseDirectBinaryFile(fileunit, error_flag2)
     return
 
   end subroutine WriteRBCtoBinaryFile
@@ -402,6 +418,7 @@ contains
     character(len=maxlen_Product)      :: product
     character(len=maxlen_Ref_Doc)      :: ref_doc
     character(len=maxlen_Software_Ver) :: software_version
+    character(len=maxlen_Baseline)     :: baseline
     integer(IntAd) :: tot_size
     integer(IntAl) :: sph_size, num_DSD, num_data_sets
     
@@ -469,7 +486,8 @@ contains
     !proc_center      = defined in the calling program
     software_version = software_version_L2BP
     !product_err      = defined in the calling program
-
+    baseline         = '0001'
+    
     ! these are constants for the RBC filetype
     ! see L2B IODD V1.0, sec. 5.2
     tot_size      = GetByteSize_RBC_DataStruct_KVT(RBC) ! = 33774184
@@ -478,7 +496,7 @@ contains
     num_data_sets = 1_IntAl
     
     call Fill_MPH_items(RBC%MPH, product, proc_stage, ref_doc, proc_center, &
-                        software_version, product_err, tot_size, &
+                        software_version, baseline, product_err, tot_size, &
                         sph_size, num_dsd, num_data_sets, &
                         validity_start_datetime, validity_stop_datetime, &
                         error_flag)

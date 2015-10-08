@@ -1,7 +1,7 @@
 #ifdef RS6K
 @PROCESS NOCHECK
 #endif
-SUBROUTINE SLEXTPOL(YDSL, &
+SUBROUTINE SLEXTPOL(YDDIM,YDSL, &
  & KFLDSLB,KFIXFLD,KTYP,PARSLB,PB1A,KMASK2)
 
 !****-------------------------------------------------------------------
@@ -66,13 +66,14 @@ SUBROUTINE SLEXTPOL(YDSL, &
 !      G. Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !      G. Mozdzynski (Aug 2011): support higher order interpolation
 !      G. Mozdzynski (May 2012): further cleaning
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMDIM   , ONLY : TDIM
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN_IFSAUX, ONLY : NULOUT
 ! arp/ifs dependencies to be solved later.
-USE YOMDIM   , ONLY : YRDIM
 USE YOMMP0   , ONLY : LSLDEBUG
 USE EINT_MOD , ONLY : SL_STRUCT
 
@@ -80,13 +81,14 @@ USE EINT_MOD , ONLY : SL_STRUCT
 
 IMPLICIT NONE
 
+TYPE(TDIM) , INTENT(INOUT) :: YDDIM
 TYPE(SL_STRUCT),   INTENT(INOUT) :: YDSL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDSLB 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFIXFLD(2)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTYP
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PARSLB(KFLDSLB) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1A(YDSL%NASLB1,KFLDSLB,1) 
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(OUT) :: KMASK2(YDSL%NASLB1+YRDIM%NSTENCILWIDE*2)
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(OUT) :: KMASK2(YDSL%NASLB1+YDDIM%NSTENCILWIDE*2)
 
 !     ------------------------------------------------------------------
 
@@ -105,7 +107,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SLEXTPOL',0,ZHOOK_HANDLE)
-ASSOCIATE(NSTENCILWIDE=>YRDIM%NSTENCILWIDE)
+ASSOCIATE(NSTENCILWIDE=>YDDIM%NSTENCILWIDE)
 !     ------------------------------------------------------------------
 
 ! KTYP=1: equivalent of the old SLEXTPOL

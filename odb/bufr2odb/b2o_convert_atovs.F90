@@ -21,8 +21,8 @@ integer(kind=b2o_int) :: satid
 integer(kind=b2o_int) :: date, time
 integer(kind=b2o_int) :: satinst
 integer(kind=b2o_int) :: iobs, jobs, k
-integer(kind=b2o_int) :: channels
-integer(kind=b2o_int) :: number_of_body_entries
+integer(kind=b2o_int) :: n_channels
+integer(kind=b2o_int) :: n_entries
 character(len=128) :: message
 character(len=16) :: statid
 
@@ -41,31 +41,29 @@ if (lhook) call dr_hook('b2o_convert_atovs',0,zhook_handle)
 satinst = b2o_get_int(handle, 002048) 
 
 select case (satinst)
-case (0)    ; channels=20 ! HIRS
-case (1)    ; channels=4  ! MSU
-case (2)    ; channels=3  ! SSU
-case (3)    ; channels=15 ! AMSU-A
-case (4,11) ; channels=5  ! AMSU-B/MHS
-case (5)    ; channels=5  ! AVHRR
-case (6)    ; channels=7  ! SSMI/BT
-case (7,8)  ; channels=8  ! VTPR
+case (0)    ; n_channels=20 ! HIRS
+case (1)    ; n_channels=4  ! MSU
+case (2)    ; n_channels=3  ! SSU
+case (3)    ; n_channels=15 ! AMSU-A
+case (4,11) ; n_channels=5  ! AMSU-B/MHS
+case (5)    ; n_channels=5  ! AVHRR
+case (6)    ; n_channels=7  ! SSMI/BT
+case (7,8)  ; n_channels=8  ! VTPR
 case default
-  write(message, "(a,i2.2)") "Unexpected satellite sensor: ", satinst
+  write(message, "(a,i0)") "Unexpected satellite sensor: ", satinst
   call b2o_log(handle, B2O_ERROR, message)
-  status = B2O_SKIP_MESSAGE
-  if (lhook) call dr_hook('b2o_convert_atovs',1,zhook_handle)
-  return
+  call b2o_exit(B2O_VALUE_ERROR)
 end select
 
 lallsky = handle%allsky
 if (lallsky .and. satinst == 3) then
   ! All-sky performance saving - ignore all but 6 AMSU-A channels
-  number_of_body_entries = 8
+  n_entries = 8
 else
-  number_of_body_entries = channels
+  n_entries = n_channels
 end if
 
-call b2o_reserve(handle, number_of_body_entries)
+call b2o_reserve(handle, n_entries)
 
 hdr => b2o_use_table(handle, "hdr")
 sat => b2o_use_table(handle, "sat")
@@ -104,14 +102,14 @@ subset_loop: do while (b2o_next_subset(handle))
   hdr(iobs,i_lat) = lat
   hdr(iobs,i_lon) = lon
   hdr(iobs,i_stalt) = b2o_get_real(handle, 007001)
-  hdr(iobs,i_numlev) = number_of_body_entries
+  hdr(iobs,i_numlev) = n_entries
 
   hdr(iobs,i_sensor) = satinst
   if (satinst == 11) then
     hdr(iobs,i_sensor) = 15 ! MHS RTTOV ID
   end if
 
-  channel_loop: do k = 1, channels
+  channel_loop: do k = 1, n_channels
 
     if (b2o_is_missing(handle, 002150, rank=k)) then
       exit channel_loop
@@ -128,7 +126,6 @@ subset_loop: do while (b2o_next_subset(handle))
 
       body(jobs,j_varno) = g_rawbt
       body(jobs,j_vertco_type) = g_tovs_cha
-      body(jobs,j_press_rl) = -nvind
       body(jobs,j_obsvalue) = b2o_get_real(handle, 012063, rank=k)
       if (satinst == 3 .or. (satinst == 11 .and. lallsky)) then ! AMSU-A or MHS in allsky
         body(jobs,j_press) = k
@@ -146,7 +143,6 @@ subset_loop: do while (b2o_next_subset(handle))
 
       body(jobs,j_varno) = g_rawbt
       body(jobs,j_vertco_type) = g_tovs_cha
-      body(jobs,j_press_rl) = -nvind
       if (b2o_is_present(handle, 014045, rank=k)) then
         body(jobs,j_obsvalue) = b2o_get_real(handle, 014045, rank=k)
       else ! HIRS radiance in channel 20
@@ -160,7 +156,6 @@ subset_loop: do while (b2o_next_subset(handle))
 
     else
       call b2o_log(handle, B2O_ERROR, "Brightness temperature or radiance not found")
-      if (lhook) call dr_hook('b2o_convert_atovs',1,zhook_handle)
       call b2o_exit(2)
     end if
 
@@ -191,10 +186,9 @@ subset_loop: do while (b2o_next_subset(handle))
     sat(iobs,k_solar_azimuth) = b2o_get_real(handle, 005022)
   end if
 
-  rad(iobs,idx_rad%r_scanline) = b2o_get_real(handle, 005041)
-  rad(iobs,idx_rad%r_scanpos) = b2o_get_real(handle, 005043)
-  rad(iobs,idx_rad%r_orbit) = b2o_get_real(handle, 005040)
-  rad(iobs,idx_rad%r_typesurf) = nvind
+  rad(iobs,idx_rad%r_scanline) = b2o_get_int(handle, 005041)
+  rad(iobs,idx_rad%r_scanpos) = b2o_get_int(handle, 005043)
+  rad(iobs,idx_rad%r_orbit) = b2o_get_int(handle, 005040)
 
 end do subset_loop
 

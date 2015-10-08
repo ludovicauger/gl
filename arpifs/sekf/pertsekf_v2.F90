@@ -1,4 +1,4 @@
-SUBROUTINE PERTSEKF_V2(YDSURF)
+SUBROUTINE PERTSEKF_V2(YDGEOMETRY,YDSURF)
 
 !**** *PERTSEKF*  - extracts soil moisture fields from working file
 
@@ -39,19 +39,20 @@ SUBROUTINE PERTSEKF_V2(YDSURF)
 !                     currently not implemented)
 !         2009-02-10 - P de Rosnay - coding standard
 !         O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+!         O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1 , ONLY      : JPIM, JPRB
 USE YOMHOOK  , ONLY      : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY      : NULOUT
-USE YOMDIM   , ONLY      : YRDIM
-USE YOMGEM   , ONLY      : YRGEM
 USE YOMSEKF  , ONLY      : N_SEKF_PT, VSM_PERT_INC, PERT_CHESS
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
 TYPE(TSURF), INTENT(INOUT) :: YDSURF
 REAL(KIND=JPRB)     ::  ZSM_PERT_INC
 REAL(KIND=JPRB)     ::  ZHOOK_HANDLE
@@ -65,8 +66,9 @@ INTEGER(KIND=JPIM)  ::  IZSIGN
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('PERTSEKF_V2',0,ZHOOK_HANDLE)
-ASSOCIATE(NPROMA=>YRDIM%NPROMA, &
- & NGPTOT=>YRGEM%NGPTOT, &
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(NPROMA=>YDDIM%NPROMA, &
+ & NGPTOT=>YDGEM%NGPTOT, &
  & SP_SB=>YDSURF%SP_SB, YSP_SB=>YDSURF%YSP_SB)
 
 IF (N_SEKF_PT==0) THEN
@@ -123,6 +125,7 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('PERTSEKF_V2',1,ZHOOK_HANDLE)
 END SUBROUTINE PERTSEKF_V2

@@ -4,7 +4,7 @@
 #                                                      #
 #    Written by:  Jos de Kloe/David Tan                #
 #    created:     28-Jul-2005                          #
-#    last change: 18-Apr-2007                          #
+#    last change: 07-Nov-2014                          #
 #------------------------------------------------------#
 
 # implemented tests:
@@ -108,18 +108,12 @@ $(DATAFILE1):
 # dummy code, to enable skipping the tests
 #--------------------------------------------------------------------
 dummy:
-	@echo "TEST 1 SKIPPED in directory ${PWD}"
-	@echo "TEST 1 SKIPPED in directory ${PWD}" >> ${RESULTFILE}
-	@echo "TEST 2 SKIPPED in directory ${PWD}"
-	@echo "TEST 2 SKIPPED in directory ${PWD}" >> ${RESULTFILE}
-	@echo "TEST 3 SKIPPED in directory ${PWD}"
-	@echo "TEST 3 SKIPPED in directory ${PWD}" >> ${RESULTFILE}
-	@echo "TEST 4 SKIPPED in directory ${PWD}"
-	@echo "TEST 4 SKIPPED in directory ${PWD}" >> ${RESULTFILE}
-	@echo "TEST 5 SKIPPED in directory ${PWD}"
-	@echo "TEST 5 SKIPPED in directory ${PWD}" >> ${RESULTFILE}
-	@echo "TEST 6 SKIPPED in directory ${PWD}"
-	@echo "TEST 6 SKIPPED in directory ${PWD}" >> ${RESULTFILE}
+	@../skip_test 1
+	@../skip_test 2
+	@../skip_test 3
+	@../skip_test 4
+	@../skip_test 5
+	@../skip_test 6
 	@touch dummy
 
 #--------------------------------------------------------------------

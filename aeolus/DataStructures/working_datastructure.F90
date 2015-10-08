@@ -87,6 +87,7 @@ module Working_DataStructure
   !  10-Apr-2014 M. Rennie  Include Ray int ref SNR values in workingdata
   !  29-Apr-2014 J. de Kloe rename IncAngle to IncAngle_bottom/vcog/top
   !  13-Nov-2014 M. Rennie  Increased list of possible AMD errors
+  !  13-May-2015 M. Rennie  Include radiometric gains
   !
   !  #]
   !  #[ modules used
@@ -181,6 +182,10 @@ module Working_DataStructure
      real(FAdoxy) :: Ref_Pulse_Mean_Sensitivity
      real(FAdoxy) :: Meas_Mean_Sensitivity
 
+     ! Radiometric gain factors copied from L1B CAL ADS
+     real(FAdoxy) :: Mie_Radiometric_Gain
+     real(FAdoxy) :: Ray_Radiometric_Gain
+     
      ! actual Mie Core parameters used
      TYPE(Mie_Core_Pars_Type) :: Mie_Core_Pars_To_Use
      !  #]

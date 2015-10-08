@@ -1,4 +1,4 @@
-SUBROUTINE SUELAP
+SUBROUTINE SUELAP(YDDIM)
 
 !**** *SUELAP * - Routine to initialize the Laplace space working common
 !                           for ALADIN
@@ -43,12 +43,13 @@ SUBROUTINE SUELAP
 !      I. Santos, I. Martinez : Mar 2010 Elliptic truncation settings, NSE0L
 !      A. Mary (Mar 2013) : New structure YRLEP, allocs and full inits
 !      B. Bochenek 15-04-2013 - Phasing cy40, coherence with modified modules
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMDIM   , ONLY : TDIM
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : YRDIM
 USE YOMCT0   , ONLY : NCONF
 USE YEMGEO   , ONLY : YREGEO
 USE YOMLAP   , ONLY : YRLAP 
@@ -61,6 +62,7 @@ USE YEMDIM   , ONLY : YREDIM
 
 IMPLICIT NONE
 
+TYPE(TDIM) , INTENT(INOUT) :: YDDIM
 INTEGER(KIND=JPIM) :: I, IC, ICONF, IM, JJ, JM, JMLOC, JN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -76,9 +78,9 @@ IF (LHOOK) CALL DR_HOOK('SUELAP',0,ZHOOK_HANDLE)
 
 ASSOCIATE( &
  & NISNAX=>YREDIM%NISNAX, NISMAX=>YREDIM%NISMAX, NSECPLG=>YREDIM%NSECPLG, &
- & NSMAX=>YRDIM%NSMAX, NMSMAX=>YRDIM%NMSMAX, NUMP=>YRDIM%NUMP, &
- & NSPEC2=>YRDIM%NSPEC2, NSPEC2G=>YRDIM%NSPEC2G, &
- & EXWN=>YREGEO%EXWN, EYWN=>YREGEO%EYWN, NRESOL=>YRDIM%NRESOL)
+ & NSMAX=>YDDIM%NSMAX, NMSMAX=>YDDIM%NMSMAX, NUMP=>YDDIM%NUMP, &
+ & NSPEC2=>YDDIM%NSPEC2, NSPEC2G=>YDDIM%NSPEC2G, &
+ & EXWN=>YREGEO%EXWN, EYWN=>YREGEO%EYWN, NRESOL=>YDDIM%NRESOL)
 !     ------------------------------------------------------------------
 
 !*       0.    Allocate space for Laplace arrays.

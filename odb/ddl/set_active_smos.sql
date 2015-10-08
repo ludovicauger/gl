@@ -13,6 +13,6 @@ CREATE VIEW set_active_smos AS
          datum_status  UPDATED,
          distribtype   UPDATED,
     FROM hdr, smos, body, 
-    where nobs_averaged > 0
+    where nobs_averaged IS NOT NULL AND nobs_averaged > 0
 ;
 

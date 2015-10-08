@@ -1,4 +1,4 @@
-SUBROUTINE MAXGPFV(PFLD,PMAX)
+SUBROUTINE MAXGPFV(YDGEOMETRY,PFLD,PMAX)
 
 !**** *MAXGPFV*  - COMPUTE MAXIMUM VALUE OF A GRIDPOINT FIELD
 
@@ -51,8 +51,10 @@ SUBROUTINE MAXGPFV(PFLD,PMAX)
 !      R. El Khatib : 23-Apr-2010 use diwgrid_mod instead of diwgrid
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      R. El Khatib : 02-Mar-2015 Rewrite
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
@@ -62,6 +64,7 @@ USE MPL_MODULE, ONLY : MPL_BROADCAST
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT)       :: YDGEOMETRY
 REAL(KIND=JPRB) ,INTENT(IN)  :: PFLD(:,:) 
 REAL(KIND=JPRB) ,INTENT(OUT) :: PMAX 
 

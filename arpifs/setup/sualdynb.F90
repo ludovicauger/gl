@@ -1,4 +1,4 @@
-SUBROUTINE SUALDYNB
+SUBROUTINE SUALDYNB(YDGEOMETRY)
 
 !**** *SUALDYNB* - Routine to allocate space for dynamics.
 
@@ -41,25 +41,25 @@ SUBROUTINE SUALDYNB
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   F. Vana 13-Jan-2009 : Recognized special case LSLHD_STATIC
 !   K. Yessad (July 2014): Move some variables.
+!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMMP0   , ONLY : NPRINTLEV
 USE YOMCT0   , ONLY : LNHDYN, LALLOPR
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : YRDIM
-USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDIMF  , ONLY : YRDIMF
 USE YOMDYNA  , ONLY : LSLHD_STATIC, LSLHD_W, LSLHD_SVD, LNHX, LNH_PDVD
 USE YOMDYN   , ONLY : YRDYN
 USE YOM_YGFL , ONLY : YGFL
-USE YOMGEM   , ONLY : YRGEM
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
 INTEGER(KIND=JPIM) :: IU,IVTHS,IL
 
 LOGICAL :: LLP
@@ -68,10 +68,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUALDYNB',0,ZHOOK_HANDLE)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
 ASSOCIATE(NF3D=>YRDIMF%NF3D, &
- & NSPEC=>YRDIM%NSPEC, NSMAX=>YRDIM%NSMAX, &
- & NFLEVL=>YRDIMV%NFLEVL, NFLEVG=>YRDIMV%NFLEVG, &
- & NGPTOT=>YRGEM%NGPTOT, &
+ & NSPEC=>YDDIM%NSPEC, NSMAX=>YDDIM%NSMAX, &
+ & NFLEVL=>YDDIMV%NFLEVL, NFLEVG=>YDDIMV%NFLEVG, &
+ & NGPTOT=>YDGEM%NGPTOT, &
  & LSIDG=>YRDYN%LSIDG, LSTRHD=>YRDYN%LSTRHD)
 
 !     ------------------------------------------------------------------
@@ -154,6 +155,7 @@ IF (YRDYN%LSETTLSVF) ALLOCATE(YRDYN%RSETTLF(NFLEVG))
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUALDYNB',1,ZHOOK_HANDLE)
 END SUBROUTINE SUALDYNB

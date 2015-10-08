@@ -1,4 +1,4 @@
-SUBROUTINE GPNORM_GFL(YDGFL,LDPRINT_TL)
+SUBROUTINE GPNORM_GFL(YDGEOMETRY,YDGFL,LDPRINT_TL)
 
 !**** *GPNORM_GFL*  - ROUTINE FOR CALCULATING GRID POINT NORM OF
 !                     GFL VARIABLES
@@ -32,21 +32,21 @@ SUBROUTINE GPNORM_GFL(YDGFL,LDPRINT_TL)
 !     A.Bogatchev: 12 Jun 2009 , call to egpnorm_trans
 !     T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     -----------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE YOMGFL   , ONLY : TGFL
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMMP0   , ONLY : NPROC, MYPROC
-USE YOMDIM   , ONLY : YRDIM
-USE YOMDIMV  , ONLY : YRDIMV
-USE YOMGEM   , ONLY : YRGEM
 USE YOMCT0   , ONLY : NSPPR, LELAM
 USE YOMLUN   , ONLY : NULOUT
 USE YOM_YGFL , ONLY : YGFL
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
 TYPE(TGFL) , INTENT(INOUT) :: YDGFL
 LOGICAL,OPTIONAL,INTENT(IN) :: LDPRINT_TL
 REAL(KIND=JPRB),ALLOCATABLE :: ZGP(:,:,:)
@@ -68,10 +68,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     -----------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GPNORM_GFL',0,ZHOOK_HANDLE)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
 ASSOCIATE(NUMFLDS=>YGFL%NUMFLDS, YCOMP=>YGFL%YCOMP, &
- & NGPBLKS=>YRDIM%NGPBLKS, NPROMA=>YRDIM%NPROMA, NRESOL=>YRDIM%NRESOL, &
- & NFLEVG=>YRDIMV%NFLEVG, &
- & NGPTOT=>YRGEM%NGPTOT, &
+ & NGPBLKS=>YDDIM%NGPBLKS, NPROMA=>YDDIM%NPROMA, NRESOL=>YDDIM%NRESOL, &
+ & NFLEVG=>YDDIMV%NFLEVG, &
+ & NGPTOT=>YDGEM%NGPTOT, &
  & GFL=>YDGFL%GFL)
 
 LLNOT_TL_AD=.NOT.PRESENT(LDPRINT_TL)
@@ -98,7 +99,7 @@ IF( LLEVELS )THEN
 !$OMP END PARALLEL DO
       CALL GSTATS(1223,1)
 
-      CALL GPNORM1(ZGP,NFLEVG,LLEVELS,YCOMP(JGFL)%CNAME)
+      CALL GPNORM1(YDGEOMETRY,ZGP,NFLEVG,LLEVELS,YCOMP(JGFL)%CNAME)
 
       DEALLOCATE(ZGP)
     ENDIF
@@ -109,10 +110,10 @@ ELSE
   IFLD=0
   DO JGFL=1,NUMFLDS
     IF(YCOMP(JGFL)%LGP)THEN
-      IF(LLNOT_TL_AD &
+      IF(LLNOT_TL_AD&
                               & .OR.(YCOMP(JGFL)%CNAME==' LIQUID WATER'.OR.&
-                              &      YCOMP(JGFL)%CNAME==' ICE WATER'.OR.&
-                              &      YCOMP(JGFL)%CNAME==' CLOUD FRACTION'.OR.&
+                              & YCOMP(JGFL)%CNAME==' ICE WATER'.OR.&
+                              & YCOMP(JGFL)%CNAME==' CLOUD FRACTION'.OR.&
                               &      YCOMP(JGFL)%CNAME==' HUMIDITY')) THEN
         IFLD=IFLD+1
       ENDIF
@@ -131,10 +132,10 @@ ELSE
   IFLD=0
   DO JGFL=1,NUMFLDS
     IF(YCOMP(JGFL)%LGP)THEN
-      IF(LLNOT_TL_AD &
+      IF(LLNOT_TL_AD&
                               & .OR.(YCOMP(JGFL)%CNAME==' LIQUID WATER'.OR.&
-                              &      YCOMP(JGFL)%CNAME==' ICE WATER'.OR.&
-                              &      YCOMP(JGFL)%CNAME==' CLOUD FRACTION'.OR.&
+                              & YCOMP(JGFL)%CNAME==' ICE WATER'.OR.&
+                              & YCOMP(JGFL)%CNAME==' CLOUD FRACTION'.OR.&
                               &      YCOMP(JGFL)%CNAME==' HUMIDITY')) THEN
         IFLD=IFLD+1
 
@@ -179,10 +180,10 @@ ELSE
     IFLD=0
     DO JGFL=1,NUMFLDS
       IF(YCOMP(JGFL)%LGP)THEN
-        IF(LLNOT_TL_AD &
+        IF(LLNOT_TL_AD&
                                 & .OR.(YCOMP(JGFL)%CNAME==' LIQUID WATER'.OR.&
-                                &      YCOMP(JGFL)%CNAME==' ICE WATER'.OR.&
-                                &      YCOMP(JGFL)%CNAME==' CLOUD FRACTION'.OR.&
+                                & YCOMP(JGFL)%CNAME==' ICE WATER'.OR.&
+                                & YCOMP(JGFL)%CNAME==' CLOUD FRACTION'.OR.&
                                 &      YCOMP(JGFL)%CNAME==' HUMIDITY')) THEN
 
           IFLD=IFLD+1
@@ -202,6 +203,7 @@ ELSE
 ENDIF
 !     -----------------------------------------------------------------
 
+END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('GPNORM_GFL',1,ZHOOK_HANDLE)
 END SUBROUTINE GPNORM_GFL

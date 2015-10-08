@@ -5,17 +5,11 @@ subroutine b2o_convert_message(handle, status)
     implicit none
     type(b2o_handle_t), intent(inout), target :: handle
     integer(kind=b2o_int), intent(out) :: status
-    type(b2o_context_t), pointer :: context
-    type(b2o_table_t),  pointer :: table
-    integer(kind=b2o_int) :: rows, columns
-    real(kind=b2o_double), dimension(:,:), pointer :: data
     character(len=64) :: message
     real(kind=b2o_double) :: hook_handle
     character(len=*), parameter :: hook_label = "b2o_convert_message"
 
     if (lhook) call dr_hook(hook_label, 0, hook_handle)
-
-    context => handle%context
 
     ! Initialize state in case we prematurely exited from subset loop.
 
@@ -35,31 +29,9 @@ subroutine b2o_convert_message(handle, status)
 
     if (status == B2O_UNSUPPORTED_SUBTYPE) then
         write (message, "(a,i0)") "Unsupported subtype: ", handle%subtype
-        call b2o_log(context, B2O_ERROR, message)
-        if (lhook) call dr_hook(hook_label, 1, hook_handle)
+        call b2o_log(handle%context, B2O_ERROR, message)
         call b2o_exit(status)
     end if
-
-    table => handle%tables
-
-    do while (associated(table).and.(status == B2O_SUCCESS))
-
-        if (.not.table%is_used) then
-            table => table%next
-            cycle
-        end if
-
-        data => table%data
-        rows = table%rows
-        columns = table%columns
-
-        where (abs(data(1:rows, 1:columns)-BUFR_MISSING_REAL)/BUFR_MISSING_REAL < 1.d-03)
-            data(1:rows, 1:columns) = ODB_MISSING_REAL
-        end where
-
-        table => table%next
-
-    end do
 
     handle%is_prepared = .false.
 
@@ -74,6 +46,9 @@ subroutine b2o_convert_proc(handle, status)
     implicit none
     type(b2o_handle_t), intent(inout) :: handle
     integer(kind=b2o_int), intent(inout) :: status
+#ifdef WMONUMB
+    integer(kind=b2o_int) :: bufrtype, subtype1, subtype2
+#endif
     real(kind=b2o_double) :: hook_handle
     character(len=*), parameter :: hook_label = "b2o_convert_proc"
 
@@ -81,7 +56,55 @@ subroutine b2o_convert_proc(handle, status)
 
     status = B2O_SUCCESS
 
+#ifdef WMONUMB ! or pseudo
+    bufrtype = handle%ksec1(6)
+    subtype1 = handle%subtype
+    subtype2 = handle%ksec1(17)
+    if (bufrtype == 4 .and. subtype1 == 255) handle%subtype=146 ! Wigos-AMDAR code (at least at DMI)
+    if (bufrtype == 4 .and. subtype1 == 4)   handle%subtype=149
+    if (bufrtype == 0 .and. subtype1 == 0)   handle%subtype=170
+    if (bufrtype == 0 .and. subtype1 == 1)   handle%subtype=170
+    if (bufrtype == 0 .and. subtype1 == 2)   handle%subtype=170
+    if (bufrtype == 0 .and. (subtype1 == 150 .or. subtype1 == 151)) then ! erroneous French SYNOPs
+        handle%subtype=170
+    endif
+    if (bufrtype == 0 .and. (subtype1 == 242)) then ! erroneous French SYNOPs
+        handle%subtype=170
+    endif
+    if (bufrtype == 0 .and. (subtype1 == 180 .or. subtype1 == 181)) then ! erroneous French SYNOPs
+        handle%subtype=170
+    endif
+    if (bufrtype == 0 .and. subtype1 == 255 .and. subtype2 >= 0 .and. subtype2 <= 2) then 
+        handle%subtype=170
+    endif
+    if (bufrtype == 1 .and. subtype1 == 0)   handle%subtype=11
+    if (bufrtype == 1 .and. subtype1 == 255 .and. subtype2 == 0) handle%subtype=11
+    if (bufrtype == 1 .and. subtype1 == 25)  handle%subtype=21
+    if (bufrtype == 31 .and. subtype1 == 3)  handle%subtype=21
+    if (bufrtype == 1 .and. subtype1 == 255)   handle%subtype=21 ! bathy - not to be used
+    if (bufrtype == 2 .and. subtype1 == 255) then
+      if (subtype2 == 1)  handle%subtype=112  ! BUFR land pilot
+      if (subtype2 == 2)  handle%subtype=113  ! BUFR ship pilot
+      if (subtype2 == 4)  handle%subtype=109
+      if (subtype2 == 5)  handle%subtype=111
+      if (subtype2 == 6)  handle%subtype=111
+    endif
+    if (bufrtype == 2 .and. subtype1 == 0) then
+      if (subtype2 == 1) handle%subtype=112 ! BUFR land pilot
+      if (subtype2 == 2) handle%subtype=113 ! BUFR ship pilot
+      if (subtype2 == 4) handle%subtype=109 !may be problematic if TAC-BUFR ?
+      if (subtype2 == 5) handle%subtype=111 ! TEMP SHIP
+    endif
+    if (bufrtype == 2 .and. subtype1 == 1)  handle%subtype=112 ! BUFR land pilot
+    if (bufrtype == 2 .and. subtype1 == 2)  handle%subtype=113 ! BUFR hip pilot
+    if (bufrtype == 2 .and. subtype1 == 4)  handle%subtype=109 !may be problematic if TAC-BUFR ?
+    if (bufrtype == 2 .and. subtype1 == 5)  handle%subtype=111 ! TEMP SHIP
+    if (bufrtype == 2 .and. subtype1 == 6)  handle%subtype=111 ! MOBILE TEMP
+    if (bufrtype == 5 .and. subtype1 == 10)  handle%subtype=87 ! Meteosat-10 AMV 
+    if (bufrtype == 21.and. subtype1 == 61)  handle%subtype=201! NPP ATMS (preprocessed by AAPP)
+#endif
     select case (handle%subtype)
+    case (0,2)     ; call b2o_convert_synop_land(handle, status)
     case (1,3)     ; call b2o_convert_synop_land(handle, status)
     case (9,11,13,19,21:23)
                      call b2o_convert_synop_ship(handle, status)
@@ -135,10 +158,11 @@ subroutine b2o_convert_proc(handle, status)
     case (209)     ; call b2o_convert_gch2(handle, status)
     case (212)     ; call b2o_convert_meris(handle, status)
     case (215)     ; call b2o_convert_gch3(handle, status)
+    case (219)     ; call b2o_convert_viirs_aot(handle, status)
     case (224)     ; call b2o_convert_gmi(handle, status)
     case (228)     ; call b2o_convert_gch4(handle, status)
     case (229)     ; call b2o_convert_gch5(handle, status)
-    case (240)     ; call b2o_convert_iasi(handle, status)
+    case (222,240) ; call b2o_convert_iasi(handle, status)
     case (250)     ; call b2o_convert_radio_lat_long(handle, status)
     case default   ; status = B2O_UNSUPPORTED_SUBTYPE
     end select 

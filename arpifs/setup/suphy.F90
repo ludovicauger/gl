@@ -1,4 +1,4 @@
-SUBROUTINE SUPHY(KULOUT)
+SUBROUTINE SUPHY(YDGEOMETRY,KULOUT)
 
 !**** *SUPHY*   - Calls physic specific set-up routines
 
@@ -42,8 +42,10 @@ SUBROUTINE SUPHY(KULOUT)
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      B.Sass        01-June-2006 (call setup for HIRLAM physics)
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LR2D
@@ -51,6 +53,7 @@ USE YOMDYNCORE,ONLY : LAQUA, LDYNCORE
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT)    :: YDGEOMETRY
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -70,13 +73,13 @@ IF (LHOOK) CALL DR_HOOK('SUPHY',0,ZHOOK_HANDLE)
 !*       1.1   Meteo-France Physics
 !              --------------------
 
-CALL SUPHMF(KULOUT)
+CALL SUPHMF(YDGEOMETRY,KULOUT)
 
 !*       1.2   ECMWF Physics
 !              -------------
 
 IF (.NOT.LR2D.AND..NOT.(LDYNCORE.AND..NOT.LAQUA)) THEN
-  CALL SUPHEC(KULOUT)
+  CALL SUPHEC(YDGEOMETRY,KULOUT)
 ENDIF
 
 !     ------------------------------------------------------------------

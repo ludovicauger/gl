@@ -1,5 +1,6 @@
-SUBROUTINE MWAVE_OBSOP (KOBS, KLEV, KMAXCHANNELS, &  ! in    : dimensions       
-                      & yd_mwave_phys_fw, yd_mwave_rad)  ! in/out: 2d/3d fields, FW/TL
+SUBROUTINE MWAVE_OBSOP (ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, & 
+                      & KOBS, KLEV, KMAXCHANNELS, &  ! in    : dimensions       
+                      & yd_mwave_phys_fw, yd_mwave_rad, YDGP5, YDVARBC)  ! in/out: 2d/3d fields, FW/TL
 
 !**** Observation operator for 
 !     4D-Var in clouds/precipitation for microwave radiances 
@@ -41,6 +42,7 @@ SUBROUTINE MWAVE_OBSOP (KOBS, KLEV, KMAXCHANNELS, &  ! in    : dimensions
 !     01-Feb-2013    F. Baordo obs over land passive + store rttov emis out
 !     10-Feb-2014    Alan Geer  Optional M. Kazumori azimuth scheme
 !     01-Nov-2012    Alan Geer  Compute weighting function peak for EnKF localisation
+!     28-Jul-2015    Alan Geer  Pre-OOPS cleaning: main VarBC work moved to hop
 
 !**** MODULES      
 
@@ -58,16 +60,21 @@ USE YOMCST  ,   ONLY: RG
 USE YOMCT0  ,   ONLY: LIFSTRAJ
 USE YOMANCS,    ONLY: RMDI
 USE YOMVAR,     ONLY: LVARBC, LREPRO4DVAR
-USE VARBC_EVAL, ONLY: VARBC_BIAS, VARBC_HIST
-USE VARBC_PRED, ONLY: JPMXNPRED, VARBC_PRED_RAD, VARBC_ACCUM_STATS
 USE YOMCOCTP,   ONLY: NSSMI
+USE VARBC_PRED, ONLY: TYPE_VARBC_PRED
+USE VARBC_CLASS, ONLY : CLASS_VARBC
+USE ODB_INTERFACE, ONLY: AVIEW
+USE GOM_PLUS, ONLY: TYPE_GOM_PLUS
 
 IMPLICIT NONE
           
 !* Common variables
+TYPE(AVIEW), INTENT(INOUT)             :: ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU 
 INTEGER (KIND=JPIM), INTENT    (IN)    :: KOBS, KLEV, KMAXCHANNELS
 TYPE (MWAVE_PHYS_TYPE), INTENT (INOUT) :: YD_MWAVE_PHYS_FW (KOBS)
 TYPE (MWAVE_RAD_TYPE) , INTENT (INOUT) :: YD_MWAVE_RAD     (KOBS)
+TYPE(TYPE_GOM_PLUS), INTENT(IN) :: YDGP5 
+TYPE(CLASS_VARBC), INTENT(IN) :: YDVARBC 
 
 !* OTHER
 INTEGER (KIND=JPIM) :: IPROF, INPROC, INRT, I, INCHAN, ICH, JSAT, JDUPLICATE, IRT
@@ -93,12 +100,14 @@ REAL    (KIND=JPRB), DIMENSION (KOBS)              :: ZCFRAC_FW
 
 ! Varbc stuff
 INTEGER (KIND=JPIM), DIMENSION (KOBS)              :: ICOUNT
-REAL    (KIND=JPRB), DIMENSION (KOBS)              :: ZNV, ZSOLZENANG, ZSOLHOUR
+REAL    (KIND=JPRB), DIMENSION (KOBS)              :: ZNV, ZLON, ZLAT
+INTEGER (KIND=JPIM), DIMENSION (KOBS)              :: IOBTIME, IOBDATE
 INTEGER (KIND=JPIM), DIMENSION (KOBS,KMAXCHANNELS) :: IXVARBC
-REAL    (KIND=JPRB), DIMENSION (KOBS,KMAXCHANNELS) :: ZOMF
-REAL    (KIND=JPRB), DIMENSION (0:JPMXNPRED,KOBS)  :: ZXPRED
+REAL    (KIND=JPRB), DIMENSION (0:YDVARBC%MXNPRED,KOBS)  :: ZXPRED
+REAL    (KIND=JPRB), POINTER :: ZBODYPRED(:,:,:)=>NULL()
 INTEGER (KIND=JPIM)                                :: ISCANPOS(1)
 REAL    (KIND=JPRB)                                :: ZZEANG(1), ZNVANG(1)
+TYPE(TYPE_VARBC_PRED) :: YEXTRA_PRED
 
 LOGICAL :: LLPROCESS
 LOGICAL :: LLRTSIM
@@ -168,7 +177,8 @@ DO I = 1, KOBS
       
   !* Get zenith (if not already known) and nadir viewing angles
   ISCANPOS = YD_MWAVE_RAD (I) % SCANPOS
-  CALL HSATANG( 1, 1, 0, MWAVE_ID(JSAT) % SATSERIES, NSSMI, &
+  CALL HSATANG(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, & 
+             &  1, 1, 0, MWAVE_ID(JSAT) % SATSERIES, NSSMI, &
     & MWAVE_ID(JSAT) % SATGRP, ZNVANG, ZZEANG, ISCANPOS)
   IF ( YD_MWAVE_RAD (I) % ZENITH == RMISSING_ANGLE ) THEN 
     YD_MWAVE_RAD (I) % ZENITH = ZZEANG(1) ! Not in ODB for SSM/I, SSMIS, AMSR-E
@@ -343,57 +353,30 @@ IF (INRT > 0) THEN
 
 ENDIF
    
-! Perform VarBC bias correction
+! Preview the VarBC bias correction
 IF (LVARBC .AND. LIFSTRAJ) THEN
 
+  CALL YEXTRA_PRED%SETUP(YDGP5%NDLEN,(/YEXTRA_PRED%NVANG/))
+
   ZXPRED(:,:) = RMDI
-  ZOMF(:,:) = RMDI
   IXVARBC(:,:)=0.0_JPRB
 
   ! Fill arrays for varbc
   DO I = 1, KOBS
-
     ICOUNT(I)            = INCHAN
     IXVARBC(I,1:INCHAN)  = YD_MWAVE_RAD (I) % VARBC_IX (1:INCHAN)
-    ZNV(I)               = YD_MWAVE_RAD (I) % NVANG
-    ZSOLZENANG(I)        = RMDI ! not needed for all-sky yet
-    ZSOLHOUR(I)          = MOD( YD_MWAVE_RAD (I) % OBTIME / 10000 &
-                       & + MOD( YD_MWAVE_RAD (I) % OBTIME / 100, 100) / 60.0_JPRB &
-                       & + YD_MWAVE_RAD (I) % LON / 15.0_JPRB + 24.0_JPRB, 24.0_JPRB) 
-    ZPHYS_P_FW(I,1:KLEV) = YD_MWAVE_PHYS_FW (I) % P (1:KLEV) ! ugly to copy but F90 leaves no choice?
-    ZPHYS_Z_FW(I,1:KLEV) = YD_MWAVE_PHYS_FW (I) % Z (1:KLEV)
-    ZPHYS_Q_FW(I,1:KLEV) = YD_MWAVE_PHYS_FW (I) % Q (1:KLEV)
-    ZPHYS_LSM(I)         = YD_MWAVE_PHYS_FW (I) % LSM
-    ZPHYS_SIM(I)         = YD_MWAVE_PHYS_FW (I) % SIM
-    ZPHYS_TSFC_FW(I)     = YD_MWAVE_PHYS_FW (I) % TSK
-    ZPHYS_U10_FW(I)      = YD_MWAVE_PHYS_FW (I) % U10
-    ZPHYS_V10_FW(I)      = YD_MWAVE_PHYS_FW (I) % V10
-
-    DO ICH = 1, INCHAN
-      IF (.NOT. MWAVE_SERIOUS(YD_MWAVE_RAD (I) % SCREEN (ICH)) ) THEN
-        ! departure before bias correction for VarBC histogram
-        ZOMF(I,ICH) = YD_MWAVE_RAD (I) % OBS (ICH) - YD_MWAVE_RAD (I) % FW (ICH)
-      ENDIF
-    ENDDO
-
+    YEXTRA_PRED%VALUE(I,1) = YD_MWAVE_RAD (I) % NVANG
+    ZLON(I)    = YD_MWAVE_RAD (I) % LON
+    ZLAT(I)    = YD_MWAVE_RAD (I) % LAT
+    IOBTIME(I) = YD_MWAVE_RAD (I) % OBTIME 
+    IOBDATE(I) = YD_MWAVE_RAD (I) % OBDATE 
   ENDDO
 
-  ! VarBC predictor computations  
-  CALL VARBC_PRED_RAD (KOBS, KOBS, &
-   & ZPHYS_P_FW, ZPHYS_Z_FW, ZPHYS_Q_FW, ZPHYS_LSM, &
-   & ZPHYS_SIM, ZPHYS_TSFC_FW, ZPHYS_U10_FW, ZPHYS_V10_FW, &
-   & ZNV, ZSOLZENANG, ZSOLHOUR, &
-   & KLEV, JPMXNPRED, ZXPRED, LDSTATS=.TRUE.)
+  CALL YDVARBC%PREDICTORS(YDGP5, IOBDATE, IOBTIME, ZLAT, ZLON, ZXPRED, YEXTRA_PRED, LD_MWAVE=.TRUE.)
 
-  CALL VARBC_ACCUM_STATS ( ZXPRED, IXVARBC(:,1:MAXVAL(ICOUNT)), JPMXNPRED, KOBS, MAXVAL(ICOUNT) )
-  
   ! VarBC bias computation 
-  CALL VARBC_BIAS (IXVARBC(:,1:MAXVAL(ICOUNT)), MAXVAL(ICOUNT), ICOUNT, KOBS, KOBS, &
-   & JPMXNPRED, ZXPRED, ZRAD_BIAS(:,1:MAXVAL(ICOUNT)))
-
-  ! Acumulate FG departure histograms
-  CALL VARBC_HIST (IXVARBC(:,1:MAXVAL(ICOUNT)), MAXVAL(ICOUNT), ICOUNT, KOBS, KOBS, &
-   & ZOMF(:,1:MAXVAL(ICOUNT)))
+  CALL YDVARBC%BIAS (IXVARBC(:,1:MAXVAL(ICOUNT)), MAXVAL(ICOUNT), ICOUNT, KOBS, &
+   & ZXPRED, ZRAD_BIAS(:,1:MAXVAL(ICOUNT)), ZBODYPRED)
 
 ELSE
   ZRAD_BIAS(:,:) = RMDI

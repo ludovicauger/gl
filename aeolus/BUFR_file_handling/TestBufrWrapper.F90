@@ -15,6 +15,7 @@ program TestBufrWrapper
   !                        replication
   ! 02-Nov-2012 J. de Kloe remove unused use imports
   ! 01-Apr-2014 J. de Kloe add call to preload subroutine
+  ! 11-Jun-2015 J. de Kloe adapt to some renamed descriptors
   !
   !  #]
   !  #[ modules used
@@ -22,7 +23,7 @@ program TestBufrWrapper
                                   ADM_height_bin_altitude, &
                                   ADM_D_wind_result, &
                                   ADM_bin_quality_flag, &
-                                  ADM_los_velocity, &
+                                  ADM_hlos_velocity, &
                                   ADM_product_name, &
                                   Delayed_Descr_Repl_Factor, &
                                   get_replication_code
@@ -248,7 +249,7 @@ program TestBufrWrapper
        call program_abort(error_flag,"AddBufrDescriptor")
   ! ADM_D_wind_result will be expanded into 2 items:
   !    =>ADM_bin_quality_flag
-  !    =>ADM_los_velocity
+  !    =>ADM_hlos_velocity
 
   ! add a delayed replication code for the next 1 descriptor
   call AddBufrDescriptor(BufrMsg,int(get_replication_code(1,0)),error_flag) ! 101000
@@ -320,9 +321,9 @@ program TestBufrWrapper
      print *,"quality flag  =",val
      print *,"ENDREALACC"
   
-     val   = 1._r8_*isubset   ! los velocity
+     val   = 1._r8_*isubset   ! hlos velocity
      call fill_one_element(BufrMsg, val, &
-                           ADM_los_velocity, "los velocity", error_flag)
+                           ADM_hlos_velocity, "hlos velocity", error_flag)
      if (error_flag .ne. no_error) &
           call program_abort(error_flag,"fill_one_element")
 

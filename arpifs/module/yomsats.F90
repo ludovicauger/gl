@@ -45,6 +45,7 @@ SAVE
 !   definitions revision cleaner and more logical?
 ! H Lawrence (Feb 2015) Add index for AMSU-A instruments to SATGRP_TABLE, 
 !                       for clearsky observation error definition
+! A Geer (July 2015) Pre-OOPS cleaning
 
 !   COMMENTS:
 !   --------
@@ -131,6 +132,7 @@ INTEGER(KIND=JPIM), PARAMETER :: NSENSOR_MERIS    =174
 INTEGER(KIND=JPIM), PARAMETER :: NSENSOR_MOPITT   =090
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_SCIAMACHY=175
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_GOSAT    =516
+INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_OCO2     =432
 
 ! Define channel numbering offsets, by sensor.
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_CHANOFFL(0:NINST-1)= &

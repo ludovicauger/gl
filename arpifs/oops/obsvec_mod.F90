@@ -32,6 +32,7 @@ PUBLIC :: TYPE_OBSVEC, &
         & INVERT, &
         & RANDOM, &
         & MEANVAL, &
+        & RMS, &
         & PRINTINFO, &
         & NOBS
 
@@ -81,7 +82,7 @@ IF (II>0) WRITE(0,*)CDINFO,' ',II,' suspiciously large values.'
 !if (ii>0) CALL ABOR1('OBSVEC_MOD:'//CDINFO//': values too large')
 
 IF (LHOOK) CALL DR_HOOK('OBSVEC_MOD:CHECK1',1,ZHOOK_HANDLE)
-END SUBROUTINE
+END SUBROUTINE CHECK1
 
 ! ------------------------------------------------------------------------------
 
@@ -110,7 +111,7 @@ IF (SELF%ISIZE/=OTHER%ISIZE) CALL ABOR1('OBSVEC_MOD:'//CDINFO//': size error')
 !ENDDO
 
 IF (LHOOK) CALL DR_HOOK('OBSVEC_MOD:CHECK2',1,ZHOOK_HANDLE)
-END SUBROUTINE
+END SUBROUTINE CHECK2
 
 ! ------------------------------------------------------------------------------
 
@@ -719,13 +720,42 @@ DO JOBS=1,SELF%ISIZE
     ZSUM(2) = ZSUM(2) + 1.0_JPRB
   ENDIF
 ENDDO
-!CALL MPL_ALLREDUCE(zsum,'SUM',CDSTRING='OBSVEC_MOD:MEANVAL:')
+CALL MPL_ALLREDUCE(zsum,'SUM',CDSTRING='OBSVEC_MOD:MEANVAL:')
 
 IF (ZSUM(2)<1.0_JPRB) CALL ABOR1('OBSVEC_MOD:MEANVAL: no values')
 MEANVAL=ZSUM(1)/ZSUM(2)
 
 IF (LHOOK) CALL DR_HOOK('OBSVEC_MOD:MEANVAL',1,ZHOOK_HANDLE)
 END FUNCTION MEANVAL
+
+! ------------------------------------------------------------------------------
+
+FUNCTION RMS(SELF)
+IMPLICIT NONE
+TYPE(TYPE_OBSVEC), INTENT(IN) :: SELF
+REAL(KIND=JPRB) :: RMS
+REAL(KIND=JPRB) :: ZSUM(2)
+INTEGER(KIND=JPIM) :: JOBS
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+
+IF (LHOOK) CALL DR_HOOK('OBSVEC_MOD:RMS',0,ZHOOK_HANDLE)
+
+ZSUM(:)=0.0_JPRB
+DO JOBS=1,SELF%ISIZE
+  IF (SELF%VAL(JOBS) /= RMDI) THEN
+    ZSUM(1) = ZSUM(1) + SELF%VAL(JOBS)*SELF%VAL(JOBS)
+    ZSUM(2) = ZSUM(2) + 1.0_JPRB
+  ENDIF
+ENDDO
+CALL MPL_ALLREDUCE(zsum,'SUM',CDSTRING='OBSVEC_MOD:RMS:')
+
+IF (ZSUM(2)<1.0_JPRB) CALL ABOR1('OBSVEC_MOD:RMS: no values')
+RMS=SQRT(ZSUM(1)/ZSUM(2))
+
+IF (LHOOK) CALL DR_HOOK('OBSVEC_MOD:RMS',1,ZHOOK_HANDLE)
+END FUNCTION RMS
 
 ! ------------------------------------------------------------------------------
 

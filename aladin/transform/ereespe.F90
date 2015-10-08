@@ -1,4 +1,4 @@
-SUBROUTINE EREESPE(KFLSUR,KFIELD,PSPEC,PREEL)
+SUBROUTINE EREESPE(YDGEOMETRY,KFLSUR,KFIELD,PSPEC,PREEL)
 
 !**** *EREESPE* -Direct transform to Spherical harmonics
 
@@ -42,23 +42,24 @@ SUBROUTINE EREESPE(KFLSUR,KFIELD,PSPEC,PREEL)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      A.Bogatchev  14-04-2013 MYSETV => YOMMP0
 !      B. Bochenek (Apr 2015): Phasing: update
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : YRDIM 
-USE YOMGEM   , ONLY : YRGEM
 USE YOMMP0   , ONLY : MYSETV, NPRTRV
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT)    :: YDGEOMETRY
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLSUR 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELD 
-REAL(KIND=JPRB),INTENT(OUT)      :: PSPEC(KFLSUR,YRDIM%NSPEC2)
-REAL(KIND=JPRB),INTENT(IN)       :: PREEL(YRGEM%NGPTOT,KFIELD,1)
+REAL(KIND=JPRB),INTENT(OUT)      :: PSPEC(KFLSUR,YDGEOMETRY%YRDIM%NSPEC2)
+REAL(KIND=JPRB),INTENT(IN)       :: PREEL(YDGEOMETRY%YRGEM%NGPTOT,KFIELD,1)
 
 !     ------------------------------------------------------------------
 
@@ -75,7 +76,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('EREESPE',0,ZHOOK_HANDLE)
 
-ASSOCIATE( NSPEC2=>YRDIM%NSPEC2,NRESOL=>YRDIM%NRESOL, NGPTOT=>YRGEM%NGPTOT )
+ASSOCIATE(NSPEC2=>YDGEOMETRY%YRDIM%NSPEC2,NRESOL=>YDGEOMETRY%YRDIM%NRESOL, NGPTOT=>YDGEOMETRY%YRGEM%NGPTOT )
 !     ------------------------------------------------------------------
 
 !  Initialisation

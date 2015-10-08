@@ -73,7 +73,6 @@ subset_loop: do while (b2o_next_subset(handle))
   hdr(iobs,i_lat) = lat
   hdr(iobs,i_lon) = lon
   hdr(iobs,i_numlev) = 1
-  conv(iobs,idx_conv%n_flight_phase) = ODB_MISSING_INT
 
   if (b2o_which_present(handle, (/008004, 008009/), d_flight_phase)) then
     conv(iobs,idx_conv%n_flight_phase) = b2o_get_int(handle, d_flight_phase)
@@ -82,9 +81,9 @@ subset_loop: do while (b2o_next_subset(handle))
   end if
 
   if (handle%subtype == 148) then 
-      ! In TAMDAR data we have both 007002 (altitude) and 007010 (flight level)
+      ! In TAMDAR data we have both 007002 (flight level) and 007010 (GPS altitude)
       ! descriptors. We use flight level for vertival coordinate.
-      d_level = 007010
+      d_level = 007002
   else if (.not.b2o_which_present(handle, (/007002, 007004, 010004, 007010/), d_level)) then
       call b2o_log(handle, B2O_WARNING, "Flight level or pressure not found")
       status = B2O_SKIP_MESSAGE
@@ -213,8 +212,8 @@ subroutine convert_tamdar(handle, descriptor, varno, rdbflag)
         call b2o_set_bits(rdbflag, quality, 12, 2)
 
     else if (varno == g_z) then ! Convert GPS height to geopotential
-        if (.not.b2o_is_missing(handle, 007002)) then
-            height = b2o_get_real(handle, 007002)
+        if (.not.b2o_is_missing(handle, 007010)) then
+            height = b2o_get_real(handle, 007010)
             obsvalue = b2o_compute_geopotential(height, hdr(iobs,i_lat))
         end if
     end if
@@ -263,7 +262,6 @@ subroutine update_body(varno, obsvalue, rdbflag)
     body(jobs,j_vertco_type) = level_type
     body(jobs,j_press) = level
     body(jobs,j_rdbflag) = rdbflag
-    body(jobs,j_press_rl) = ODB_MISSING_REAL
     body(jobs,j_obsvalue) = obsvalue
 
 end subroutine

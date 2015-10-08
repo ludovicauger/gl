@@ -161,9 +161,7 @@ subset_loop: do while (b2o_next_subset(handle))
   hdr(iobs,i_stalt) = stalt
   hdr(iobs,i_report_event1) = report_event1
 
-  conv(iobs,idx_conv%n_anemoht) = -nvind 
   conv(iobs,idx_conv%n_sonde_type) = b2o_get_real(handle, 002011)
-  conv(iobs,idx_conv%n_baroht) = -nvind
 
   level_loop: do k = 1, levels
 
@@ -256,7 +254,6 @@ subroutine convert(handle, descriptor, varno, scale_factor)
     body(jobs,j_rdbflag) = rdbflag
     body(jobs,j_vertco_type) = vertco_type ! from outer scope
     body(jobs,j_press) = vertco ! from outer scope
-    body(jobs,j_press_rl) = ODB_MISSING_REAL
     body(jobs,j_obsvalue) = obsvalue
     conv_body(jobs,idx_conv_body%n_level) = level_flags ! from outer scope
 

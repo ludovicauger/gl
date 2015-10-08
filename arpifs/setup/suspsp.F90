@@ -1,4 +1,4 @@
-SUBROUTINE SUSPSP(PSPSP)
+SUBROUTINE SUSPSP(YDGEOMETRY,PSPSP)
 
 !**** *SUSPSP*  - Setup spectral surface pressure
 
@@ -40,22 +40,23 @@ SUBROUTINE SUSPSP(PSPSP)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        E. Bazile 29-08-2011: threshold value for pressure.
 !        T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ----------------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : YRDIM
 USE YOMCT0   , ONLY : LELAM
 USE YOMMP0   , ONLY : NPROC, MYPROC
-USE YOMMP    , ONLY : YRMP
 USE MPL_MODULE, ONLY : MPL_BROADCAST
 
 !     ----------------------------------------------------------------------------
 
 IMPLICIT NONE
 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSP(YRDIM%NSPEC2) 
+TYPE(GEOMETRY), INTENT(INOUT)    :: YDGEOMETRY
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSP(YDGEOMETRY%YRDIM%NSPEC2) 
 
 !     ----------------------------------------------------------------------------
 
@@ -72,8 +73,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUSPSP',0,ZHOOK_HANDLE)
-ASSOCIATE(NSPEC2=>YRDIM%NSPEC2, &
- & NBSETSP=>YRMP%NBSETSP)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(NSPEC2=>YDDIM%NSPEC2, &
+ & NBSETSP=>YDMP%NBSETSP)
 !     ----------------------------------------------------------------------------
 
 !*  1. Broadcast mean value of surface pressure
@@ -85,7 +87,7 @@ IF (MYPROC == IPRSPW0) THEN
   ZSPW0(1)=PSPSP(1)
 ENDIF
 IF (NPROC > 1) THEN
-  CALL MPL_BROADCAST(ZSPW0,KROOT=IPRSPW0,KTAG=1, &
+  CALL MPL_BROADCAST(ZSPW0,KROOT=IPRSPW0,KTAG=1,&
    & CDSTRING='SUSPSP')
 ENDIF
 
@@ -94,13 +96,14 @@ ENDIF
 IF (ZSPW0(1) > 5.E+4_JPRB) THEN
   WRITE(NULOUT,*) ' *** SUSPSP PS ----> LN(PS) ***'
   IF (LELAM) THEN
-    CALL ESP2LNSP(PSPSP)
+    CALL ESP2LNSP(YDGEOMETRY,PSPSP)
   ELSE
-    CALL SP2LNSP(PSPSP)
+    CALL SP2LNSP(YDGEOMETRY,PSPSP)
   ENDIF
 ENDIF
 
 !     ----------------------------------------------------------------------------
+END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUSPSP',1,ZHOOK_HANDLE)
 END SUBROUTINE SUSPSP

@@ -40,6 +40,9 @@
 #   28-Nov-2012 J. de Kloe  add special rules for AuxMet/AuxClim IODD versions
 #   02-Apr-2014 J. de Kloe  add checks for L2B_EE2BUFR converter tool
 #   14-May-2014 J. de Kloe  add checks for Software_Ver in the AuxPar files
+#   26-Feb-2015 J. de Kloe  remove check for aux_cfg file
+#   09-Mar-2015 J. de Kloe  adapt to new namespace versioning scheme
+#   09-Jul-2015 J. de Kloe  add reading the Processor_Configuration file
 #
 #  #]
 #  #[ imported modules
@@ -80,6 +83,7 @@ TestFile4 = "support/aeolusconstants.F90"
 TestFile5 = "Scripts/L2B_ReportGenerator.py"
 TestFile6 = "Scripts/install_binary_datapack.sc"
 TestFile7 = "Scripts/install_installtest.sc"
+TestFile8 = "ThinLayer/Processor_Configuration.xml"
 #  #]
 #  #[ helper functions
 def RemoveXmlNsTag(XmlText):
@@ -203,6 +207,7 @@ def MyXpathEvaluate(Xpath,ParsedFile):
     return CurrentNodes
     #  #]
 #  #]
+
 #  #[ check version numbers in file 1 (TaskTable)
 File = os.path.join(RootDir,TestFile1)
 print "testing file: "+File
@@ -223,12 +228,6 @@ Xpath = "/Task_Table/Version"
 #nodes = xpath.Evaluate(Xpath,ParsedFile)
 nodes = MyXpathEvaluate(Xpath,ParsedFile)
 Version_Processor_AE_L1B_L2B_WIND_TT = nodes[0].firstChild.nodeValue
-
-# the version of the Cfg file is probably not very important(?)
-Xpath = "/Task_Table/Private_Config/List_of_Cfg_Files/Cfg_File/Version"
-#nodes = xpath.Evaluate(Xpath,ParsedFile)
-nodes = MyXpathEvaluate(Xpath,ParsedFile)
-Version_Cfg_File = nodes[0].firstChild.nodeValue
 
 # this is the version of the L2B_processor executable
 # it should match the one mentioned in the fortran code
@@ -284,8 +283,6 @@ Version_Task_IPF2_REP_GEN_TTF = dirname.split('V')[1]
 print "TaskTable results:"
 print "Version_Processor_AE_L1B_L2B_WIND_TT  = ["+\
       Version_Processor_AE_L1B_L2B_WIND_TT+"]"
-print "Version_Cfg_File                      = ["+\
-      Version_Cfg_File+"]"
 
 print "Version_Task_IPF2B_L1B_L2B_TT         = ["+\
       Version_Task_IPF2B_L1B_L2B_TT+"]"
@@ -485,6 +482,93 @@ for line in open(File).readlines():
 print "install_installtest.sc, L2B release version = ["+\
       Version_InstallTest+"]"
 #  #]
+#  #[ check version numbers in file 8 (Processor_Configuration)
+File = os.path.join(RootDir,TestFile8)
+print "testing file: "+File
+ParsedFile = minidom.parse(StringIO(open(File).read()))
+
+Xpath = "/Processor_Configuration/Software_Version"
+#nodes = xpath.Evaluate(Xpath,ParsedFile)
+nodes = MyXpathEvaluate(Xpath,ParsedFile)
+Version_Processor_ProcConf = nodes[0].firstChild.nodeValue
+
+Xpath = "/Processor_Configuration/Level_2B_Task_Name"
+#nodes = xpath.Evaluate(Xpath,ParsedFile)
+nodes = MyXpathEvaluate(Xpath,ParsedFile)
+Level_2B_Task_Name_ProcConf = nodes[0].firstChild.nodeValue
+
+Xpath = "/Processor_Configuration/Reference_Document_L2B_EE"
+#nodes = xpath.Evaluate(Xpath,ParsedFile)
+nodes = MyXpathEvaluate(Xpath,ParsedFile)
+Ref_Doc_L2B_EE_ProcConf = nodes[0].firstChild.nodeValue
+
+Xpath = "/Processor_Configuration/Reference_Document_L2B_BUFR"
+#nodes = xpath.Evaluate(Xpath,ParsedFile)
+nodes = MyXpathEvaluate(Xpath,ParsedFile)
+Ref_Doc_L2B_BUFR_ProcConf = nodes[0].firstChild.nodeValue
+
+Xpath = "/Processor_Configuration/Namespace_Version_ALD_U_N_1B"
+#nodes = xpath.Evaluate(Xpath,ParsedFile)
+nodes = MyXpathEvaluate(Xpath,ParsedFile)
+Namespace_Version_ALD_U_N_1B_ProcConf = nodes[0].firstChild.nodeValue
+
+Xpath = "/Processor_Configuration/Namespace_Version_AUX_MET_12"
+#nodes = xpath.Evaluate(Xpath,ParsedFile)
+nodes = MyXpathEvaluate(Xpath,ParsedFile)
+Namespace_Version_AUX_MET_12_ProcConf = nodes[0].firstChild.nodeValue
+
+Xpath = "/Processor_Configuration/Namespace_Version_AUX_RBC_L2"
+#nodes = xpath.Evaluate(Xpath,ParsedFile)
+nodes = MyXpathEvaluate(Xpath,ParsedFile)
+Namespace_Version_AUX_RBC_L2_ProcConf = nodes[0].firstChild.nodeValue
+
+Xpath = "/Processor_Configuration/Namespace_Version_AUX_CLM_L2"
+#nodes = xpath.Evaluate(Xpath,ParsedFile)
+nodes = MyXpathEvaluate(Xpath,ParsedFile)
+Namespace_Version_AUX_CLM_L2_ProcConf = nodes[0].firstChild.nodeValue
+
+Xpath = "/Processor_Configuration/Namespace_Version_AUX_CAL_L2"
+#nodes = xpath.Evaluate(Xpath,ParsedFile)
+nodes = MyXpathEvaluate(Xpath,ParsedFile)
+Namespace_Version_AUX_CAL_L2_ProcConf = nodes[0].firstChild.nodeValue
+
+Xpath = "/Processor_Configuration/Namespace_Version_AUX_PAR_2B"
+#nodes = xpath.Evaluate(Xpath,ParsedFile)
+nodes = MyXpathEvaluate(Xpath,ParsedFile)
+Namespace_Version_AUX_PAR_2B_ProcConf = nodes[0].firstChild.nodeValue
+
+Xpath = "/Processor_Configuration/Namespace_Version_L2B"
+#nodes = xpath.Evaluate(Xpath,ParsedFile)
+nodes = MyXpathEvaluate(Xpath,ParsedFile)
+Namespace_Version_L2B_ProcConf = nodes[0].firstChild.nodeValue
+
+print "Processor_Configuration file results:"
+print "Version_Processor_ProcConf = ["+\
+      Version_Processor_ProcConf+"]"
+print "Level_2B_Task_Name_ProcConf = ["+\
+      Level_2B_Task_Name_ProcConf+"]"
+print "Ref_Doc_L2B_EE_ProcConf = ["+\
+      Ref_Doc_L2B_EE_ProcConf+"]"
+print "Ref_Doc_L2B_BUFR_ProcConf = ["+\
+      Ref_Doc_L2B_BUFR_ProcConf+"]"
+print "Namespace_Version_ALD_U_N_1B_ProcConf = ["+\
+      Namespace_Version_ALD_U_N_1B_ProcConf+"]"
+print "Namespace_Version_AUX_MET_12_ProcConf = ["+\
+      Namespace_Version_AUX_MET_12_ProcConf+"]"
+print "Namespace_Version_AUX_RBC_L2_ProcConf = ["+\
+      Namespace_Version_AUX_RBC_L2_ProcConf+"]"
+print "Namespace_Version_AUX_CLM_L2_ProcConf = ["+\
+      Namespace_Version_AUX_CLM_L2_ProcConf+"]"
+print "Namespace_Version_AUX_CAL_L2_ProcConf = ["+\
+      Namespace_Version_AUX_CAL_L2_ProcConf+"]"
+print "Namespace_Version_AUX_PAR_2B_ProcConf = ["+\
+      Namespace_Version_AUX_PAR_2B_ProcConf+"]"
+print "Namespace_Version_L2B_ProcConf = ["+\
+      Namespace_Version_L2B_ProcConf+"]"
+#print " = ["+\
+#      +"]"
+#  #]
+
 #  #[ cross-checking the results
 ProblemsFound = False
 
@@ -575,6 +659,24 @@ if (Version_InstallTest != Version_Task_IPF2B_L1B_L2B_F90):
     print "While the install_installtest.sc file uses: ["+\
           Version_InstallTest+"]"
     ProblemsFound = True
+
+if (float(Version_InstallTest) != float(Version_Processor_ProcConf)):
+    print "ERROR in CheckVersionNumbers.py:"
+    print "version numbering for Processor_Configuration is inconsistent!"
+    print "The Processor_Configuration uses:           ["+\
+          Version_Processor_ProcConf+"]"
+    print "While the install_installtest.sc file uses: ["+\
+          Version_InstallTest+"]"
+    ProblemsFound = True
+
+# how to check these?
+#if (Namespace_Version_ALD_U_N_1B_ProcConf != ...
+#if (Namespace_Version_AUX_MET_12_ProcConf != ...
+#if (Namespace_Version_AUX_RBC_L2_ProcConf != ...
+#if (Namespace_Version_AUX_CLM_L2_ProcConf != ...
+#if (Namespace_Version_AUX_CAL_L2_ProcConf != ...
+#if (Namespace_Version_AUX_PAR_2B_ProcConf != ...
+#if (Namespace_Version_L2B_ProcConf != ...
 
 #  #]
 #  #[ check version numbers in all JobOrders in the L2BP
@@ -734,79 +836,120 @@ def ExtractNameSpace(SchemaFile):
     #  #[
     NS=None
     for line in file(SchemaFile):
+        # assume we have lines containing:
+        #     targetNamespace="http://www.esa.int/schemas/ae/AUX_CLM_L2"
+        #     version="02.20"
         if (line.find("targetNamespace=") >= 0):
-           # ok, we have a line like:
-           #  targetNamespace="http://www.esa.int/schemas/ae/AUX_CLM_L2_01.40"
-           # so split it to get the name space
+            # split it to get the name space
            parts = line.split('"')
            NS = parts[1]
-    return NS
+        if (line.find("version=") >= 0):
+            # split it to get the name space version
+           parts = line.split('"')
+           NSV = parts[1]
+    return NS, NSV
     #  #]
 
 print "Checking: "+AuxClm_SchemaFile
-NS = ExtractNameSpace(os.path.join(RootDir,
-                                   os.path.join("schemas",AuxClm_SchemaFile)))
-Expected_NS = "http://www.esa.int/schemas/ae/AUX_CLM_L2_"+Version_IODD_AuxClim
+NS, NSV = ExtractNameSpace(os.path.join(RootDir,
+                                        os.path.join("schemas",AuxClm_SchemaFile)))
+Expected_NS = "http://www.esa.int/schemas/ae/AUX_CLM_L2"
+Expected_NSV = Version_IODD_AuxClim
 if (NS != Expected_NS):
     print "ERROR: schema file: "+AuxClm_SchemaFile
     print "has namespace: "+NS
     print "however, the expected namespace based on the current software"
     print "is: "+Expected_NS
     ProblemsFound = True
+if (NSV != Expected_NSV):
+    print "ERROR: schema file: "+AuxClm_SchemaFile
+    print "has namespace version: "+NSV
+    print "however, the expected version is: "+Expected_NSV
+    ProblemsFound = True
 
 print "Checking: "+AuxMet_SchemaFile
-NS = ExtractNameSpace(os.path.join(RootDir,
-                                   os.path.join("schemas",AuxMet_SchemaFile)))
-Expected_NS = "http://www.esa.int/schemas/ae/AUX_MET_12_"+Version_IODD_AuxMet
+NS, NSV = ExtractNameSpace(os.path.join(RootDir,
+                                        os.path.join("schemas",AuxMet_SchemaFile)))
+Expected_NS = "http://www.esa.int/schemas/ae/AUX_MET_12"
+Expected_NSV = Version_IODD_AuxMet
 if (NS != Expected_NS):
     print "ERROR: schema file: "+AuxMet_SchemaFile
     print "has namespace: "+NS
     print "however, the expected namespace based on the current software"
     print "is: "+Expected_NS
     ProblemsFound = True
+if (NSV != Expected_NSV):
+    print "ERROR: schema file: "+AuxMet_SchemaFile
+    print "has namespace version: "+NSV
+    print "however, the expected version is: "+Expected_NSV
+    ProblemsFound = True
 
 print "Checking: "+L2BAuxPar_SchemaFile
-NS = ExtractNameSpace(os.path.join(RootDir,
-                                   os.path.join("schemas",L2BAuxPar_SchemaFile)))
-Expected_NS = "http://www.esa.int/schemas/ae/AUX_PAR_2B_"+Version_IODD_AuxPar
+NS, NSV = ExtractNameSpace(os.path.join(RootDir,
+                                        os.path.join("schemas",L2BAuxPar_SchemaFile)))
+Expected_NS = "http://www.esa.int/schemas/ae/AUX_PAR_2B"
+Expected_NSV = Version_IODD_AuxPar
 if (NS != Expected_NS):
     print "ERROR: schema file: "+L2BAuxPar_SchemaFile
     print "has namespace: "+NS
     print "however, the expected namespace based on the current L2BC IODD"
     print "is: "+Expected_NS
     ProblemsFound = True
+if (NSV != Expected_NSV):
+    print "ERROR: schema file: "+L2BAuxPar_SchemaFile
+    print "has namespace version: "+NSV
+    print "however, the expected version is: "+Expected_NSV
+    ProblemsFound = True
 
 print "Checking: "+L2B_HDR_SchemaFile
-NS = ExtractNameSpace(os.path.join(RootDir,
-                                   os.path.join("schemas",L2B_HDR_SchemaFile)))
-Expected_NS = "http://www.esa.int/schemas/ae/ALD_U_N_2B_"+Version_IODD_L2BC
+NS, NSV = ExtractNameSpace(os.path.join(RootDir,
+                                        os.path.join("schemas",L2B_HDR_SchemaFile)))
+Expected_NS = "http://www.esa.int/schemas/ae/ALD_U_N_2B"
+Expected_NSV = Version_IODD_L2BC
 if (NS != Expected_NS):
     print "ERROR: schema file: "+L2B_HDR_SchemaFile
     print "has namespace: "+NS
     print "however, the expected namespace based on the current L2BC IODD"
     print "is: "+Expected_NS
     ProblemsFound = True
+if (NSV != Expected_NSV):
+    print "ERROR: schema file: "+L2B_HDR_SchemaFile
+    print "has namespace version: "+NSV
+    print "however, the expected version is: "+Expected_NSV
+    ProblemsFound = True
 
 print "Checking: "+L2C_HDR_SchemaFile
-NS = ExtractNameSpace(os.path.join(RootDir,
-                                   os.path.join("schemas",L2C_HDR_SchemaFile)))
-Expected_NS = "http://www.esa.int/schemas/ae/ALD_U_N_2C_"+Version_IODD_L2BC
+NS, NSV = ExtractNameSpace(os.path.join(RootDir,
+                                        os.path.join("schemas",L2C_HDR_SchemaFile)))
+Expected_NS = "http://www.esa.int/schemas/ae/ALD_U_N_2C"
+Expected_NSV = Version_IODD_L2BC
 if (NS != Expected_NS):
     print "ERROR: schema file: "+L2C_HDR_SchemaFile
     print "has namespace: "+NS
     print "however, the expected namespace based on the current L2BC IODD"
     print "is: "+Expected_NS
     ProblemsFound = True
+if (NSV != Expected_NSV):
+    print "ERROR: schema file: "+L2C_HDR_SchemaFile
+    print "has namespace version: "+NSV
+    print "however, the expected version is: "+Expected_NSV
+    ProblemsFound = True
 
 print "Checking: "+AuxRBC_SchemaFile
-NS = ExtractNameSpace(os.path.join(RootDir,
-                                   os.path.join("schemas",AuxRBC_SchemaFile)))
-Expected_NS = "http://www.esa.int/schemas/ae/AUX_RBC_L2_"+Version_IODD_RBC
+NS, NSV = ExtractNameSpace(os.path.join(RootDir,
+                                        os.path.join("schemas",AuxRBC_SchemaFile)))
+Expected_NS = "http://www.esa.int/schemas/ae/AUX_RBC_L2"
+Expected_NSV = Version_IODD_RBC
 if (NS != Expected_NS):
     print "ERROR: schema file: "+AuxRBC_SchemaFile
     print "has namespace: "+NS
     print "however, the expected namespace based on the current RBC IODD"
     print "is: "+Expected_NS
+    ProblemsFound = True
+if (NSV != Expected_NSV):
+    print "ERROR: schema file: "+AuxRBC_SchemaFile
+    print "has namespace version: "+NSV
+    print "however, the expected version is: "+Expected_NSV
     ProblemsFound = True
 
 # this version number is nowhere available in our source code
@@ -814,14 +957,20 @@ if (NS != Expected_NS):
 Version_ICD_ProdRep = "02.20"
 
 print "Checking: "+ProdRep_SchemaFile
-NS = ExtractNameSpace(os.path.join(RootDir,
-                                   os.path.join("schemas",ProdRep_SchemaFile)))
-Expected_NS = "http://www.esa.int/schemas/ae/Product_Report_"+Version_ICD_ProdRep
+NS, NSV = ExtractNameSpace(os.path.join(RootDir,
+                                        os.path.join("schemas",ProdRep_SchemaFile)))
+Expected_NS = "http://www.esa.int/schemas/ae/Product_Report"
+Expected_NSV = Version_ICD_ProdRep
 if (NS != Expected_NS):
     print "ERROR: schema file: "+ProdRep_SchemaFile
     print "has namespace: "+NS
     print "however, the expected namespace based on the current PDS-IPF ICD"
     print "is: "+Expected_NS
+    ProblemsFound = True
+if (NSV != Expected_NSV):
+    print "ERROR: schema file: "+ProdRep_SchemaFile
+    print "has namespace version: "+NSV
+    print "however, the expected version is: "+Expected_NSV
     ProblemsFound = True
 
 #  #]

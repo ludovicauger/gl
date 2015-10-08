@@ -163,7 +163,7 @@ CONTAINS
 #include "facom2.llmoer.h"
 #include "facom2.ixnvms.h"
 
-END SUBROUTINE
+END SUBROUTINE FADOCO_MT64
 
 ! Oct-2012 P. Marguinaud 64b LFI
 SUBROUTINE FADOCO64                                        &
@@ -201,7 +201,7 @@ CALL FADOCO_MT64                                               &
 &            CDNOMA, KLNOMA, KVALCO, KLONGD, PCHAMP,           &
 &            LDUNDF, PUNDF, YDGR1TAB)
 
-END SUBROUTINE
+END SUBROUTINE FADOCO64
 
 SUBROUTINE FADOCO                                          &
 &           (KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, LDCOSP, &
@@ -238,7 +238,7 @@ CALL FADOCO_MT                                                 &
 &            CDNOMA, KLNOMA, KVALCO, KLONGD, PCHAMP,           &
 &            LDUNDF, PUNDF, YDGR1TAB)
 
-END SUBROUTINE
+END SUBROUTINE FADOCO
 
 SUBROUTINE FADOCO_MT                                           &
 &           (FA, KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, LDCOSP, &
@@ -287,7 +287,7 @@ KREP       = INT (      IREP, JPLIKM)
 KLNOMA     = INT (    ILNOMA, JPLIKM)
 
 
-END SUBROUTINE
+END SUBROUTINE FADOCO_MT
 
 !INTF KREP            OUT                                                              
 !INTF KNUMER        IN                                                                 

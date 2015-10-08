@@ -1,4 +1,4 @@
-SUBROUTINE SUEDIM(KSEFRE,KSPECG)
+SUBROUTINE SUEDIM(YDDIM,KSEFRE,KSPECG)
 
 !**** *SUEDIM * - Setting up of the dimensioning of the Aladin model
 
@@ -47,13 +47,14 @@ SUBROUTINE SUEDIM(KSEFRE,KSPECG)
 !      A. Bogatchev 11-04-2013 phasing cy40, coherence with modified modules
 !                              and renamed namekists and functions
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMDIM   , ONLY : TDIM
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YEMDIM   , ONLY : YREDIM
-USE YOMDIM   , ONLY : YRDIM
 USE YOMCT0   , ONLY : LALLOPR
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR
 USE YOMARG   , ONLY : NULIM    ,NSUPERSEDE
@@ -62,6 +63,7 @@ USE YOMARG   , ONLY : NULIM    ,NSUPERSEDE
 
 IMPLICIT NONE
 
+TYPE(TDIM) , INTENT(INOUT) :: YDDIM
 INTEGER(KIND=JPIM), INTENT(OUT) :: KSEFRE
 INTEGER(KIND=JPIM), INTENT(OUT) :: KSPECG
 
@@ -81,8 +83,8 @@ CHARACTER(LEN=35) :: CLFMT='(1X,''ARRAY '',A10,'' ALLOCATED '',8I8)'
 IF (LHOOK) CALL DR_HOOK('SUEDIM',0,ZHOOK_HANDLE)
 
 ASSOCIATE( &
- & NSMAX=>YRDIM%NSMAX, NDGLG=>YRDIM%NDGLG, NMSMAX=>YRDIM%NMSMAX, &
- & NDLON=>YRDIM%NDLON, &
+ & NSMAX=>YDDIM%NSMAX, NDGLG=>YDDIM%NDGLG, NMSMAX=>YDDIM%NMSMAX, &
+ & NDLON=>YDDIM%NDLON, &
  & NSECPLG=>YREDIM%NSECPLG, &
  & NEDOM=>YREDIM%NEDOM, &
  & LBIPINCI=>YREDIM%LBIPINCI )

@@ -5,7 +5,7 @@
 #                                                       #
 #    Written by:  Jos de Kloe/David Tan/Paul Poli       #
 #    created:     24-Apr-2006                           #
-#    last change: 22-Sep-2011                           #
+#    last change: 11-Mar-2015                           #
 #-------------------------------------------------------#
 
 # implemented tests:
@@ -24,7 +24,7 @@ TESTINGDIR  = ../../L2B_AuxPar_file_handling/
 EXECUTABLE1 = Test_Read_L2B_AuxPar_file
 
 DATADIR   = ../../ThinLayer/
-DATAFILE1 = AE_TEST_AUX_PAR_2B_20050331T000000_20111231T000000_0000.EEF
+DATAFILE1 = AE_TEST_AUX_PAR_2B_20050101T000000_99991231T235959_0000.EEF
 
 TESTOUTPUT1         = testoutput1.$(EXECUTABLE1)
 EXPECTEDTESTOUTPUT1 = $(TESTOUTPUT1).expected
@@ -37,8 +37,10 @@ all: $(TEST1)
 # compare the new testresult with the expected testresult
 #--------------------------------------------------------------------
 $(TEST1): $(TESTOUTPUT1)
-	@../compare_result_reals $(TESTOUTPUT1) \
-            $(EXPECTEDTESTOUTPUT1) 1; touch $(TEST1)
+	@../simplify_logging_lines $(TESTOUTPUT1) $(TESTOUTPUT1).tmp
+	@../simplify_logging_lines $(EXPECTEDTESTOUTPUT1) $(EXPECTEDTESTOUTPUT1).tmp
+	@../compare_result_reals $(TESTOUTPUT1).tmp \
+            $(EXPECTEDTESTOUTPUT1).tmp 1; touch $(TEST1)
 
 #--------------------------------------------------------------------
 # execute the executables to be tested

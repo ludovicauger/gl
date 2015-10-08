@@ -1,4 +1,4 @@
-SUBROUTINE SUCOS
+SUBROUTINE SUCOS(YDMP)
 
 !**** *SUCOS*   - Routine to initialize cost functions
 
@@ -28,8 +28,10 @@ SUBROUTINE SUCOS
 !      V. Guidard and C. Fischer 05-11-03: introduction of LEJK
 !      Y.Tremolet    29-May-2008 Print Jo table by bins
 !      A. Geer       22-Nov-2010 Event summary table 
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMMP    , ONLY : TMP
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : NCONF    ,LSIMOB
@@ -40,6 +42,7 @@ USE YOMJQ    , ONLY : FJQCOST
 USE YEMJK   , ONLY : LEJK
 
 IMPLICIT NONE
+TYPE(TMP)  , INTENT(INOUT) :: YDMP
 INTEGER(KIND=JPIM) :: JOTP,JCTP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -76,7 +79,7 @@ ENDIF
 
 !*       4.    SETUP OF SPECTRAL OBS J
 IF(LSIMOB.OR.LEJK)THEN
-  CALL SUJR
+  CALL SUJR(YDMP)
 ENDIF
 
 !*       5.    SETUP OF JQ

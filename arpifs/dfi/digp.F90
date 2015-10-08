@@ -1,4 +1,4 @@
-SUBROUTINE DIGP(YDGFL,KDIR,KGPP,PGFLGP)
+SUBROUTINE DIGP(YDGEOMETRY,YDGFL,KDIR,KGPP,PGFLGP)
 
 !**** *DIGP*  - Save upper air grid point field
 
@@ -38,24 +38,24 @@ SUBROUTINE DIGP(YDGFL,KDIR,KGPP,PGFLGP)
 !     --------------
 !        Original : 01-April-2006 Y. Bouteloup
 !        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !------------------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE YOMGFL   , ONLY : TGFL
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : YRDIM
-USE YOMDIMV  , ONLY : YRDIMV
-USE YOMGEM   , ONLY : YRGEM
 USE YOM_YGFL , ONLY : YGFL
 
 !------------------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
 TYPE(TGFL) , INTENT(INOUT) :: YDGFL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGPP
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDIR
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGFLGP(YRGEM%NGPTOT,KGPP)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGFLGP(YDGEOMETRY%YRGEM%NGPTOT,KGPP)
 !------------------------------------------------------------------------------
 INTEGER(KIND=JPIM) :: JGFL, IGFL, JLEV, IOFF, JKGLO, IBL, IST, IEND, JROF
 
@@ -67,10 +67,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('DIGP',0,ZHOOK_HANDLE)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
 ASSOCIATE(NUMFLDS=>YGFL%NUMFLDS, YCOMP=>YGFL%YCOMP, YQ=>YGFL%YQ, &
- & NPROMA=>YRDIM%NPROMA, &
- & NFLEVG=>YRDIMV%NFLEVG, &
- & NGPTOT=>YRGEM%NGPTOT, &
+ & NPROMA=>YDDIM%NPROMA, &
+ & NFLEVG=>YDDIMV%NFLEVG, &
+ & NGPTOT=>YDGEM%NGPTOT, &
  & GFL=>YDGFL%GFL)
 !------------------------------------------------------------------------------
 
@@ -125,6 +126,7 @@ ENDIF
 
 !------------------------------------------------------------------------------
 
+END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('DIGP',1,ZHOOK_HANDLE)
 END SUBROUTINE DIGP

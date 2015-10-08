@@ -1,4 +1,4 @@
-SUBROUTINE DEALFPOS
+SUBROUTINE DEALFPOS(YDMP)
 
 !**** *DEALFPOS* - Deallocate the working arrays for Full-POS computation.
 
@@ -47,39 +47,41 @@ SUBROUTINE DEALFPOS
 !      R. El Khatib 31-Aug-2012 new E-zone management
 !      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
 !      R. El Khatib 17-Jul-2013 FABEC post-processing
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMMP    , ONLY : TMP
 USE PARKIND1 , ONLY : JPRB
 USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
-USE YOMFPG   , ONLY : RFPLA    ,RFPLA_DEP,RFPLO    ,RFPLO_DEP,RFPGM    , &
+USE YOMFPG   , ONLY : RFPLA    ,RFPLA_DEP,RFPLO    ,RFPLO_DEP,RFPGM    ,&
  & RFPNORX  ,RFPNORY  ,NFPNUMD_DEP,RFPGMS_DEP, NUMPROCFP, NUMPROCFP_DEP  ,RFPMASK
-USE YOM4FPOS , ONLY : NCPHYFP  ,NAPHYFP  ,NIPHYFP  ,NOFPP    ,NOFPH    , &
- & NOFPS    ,NOFPPV   ,NOFPTH   ,NCPFP    ,NCHFP    ,NCTFP    , &
- & NCVFP    ,NCSFP    ,NAFPP    ,NAFPH    ,NAFPT    ,NAFPV    , &
- & NAFPS    ,NIPFP    ,NIHFP    ,NITFP    ,NIVFP    ,NISFP    , &
- & NPFP     ,NHFP     ,NTFP     ,NVFP     ,NSFP     ,NOFP2A   , &
- & NC2FP    ,NI2FP    ,NOFPI    ,NCIFP    ,NAFPI    ,NIIFP    , &
+USE YOM4FPOS , ONLY : NCPHYFP  ,NAPHYFP  ,NIPHYFP  ,NOFPP    ,NOFPH    ,&
+ & NOFPS    ,NOFPPV   ,NOFPTH   ,NCPFP    ,NCHFP    ,NCTFP    ,&
+ & NCVFP    ,NCSFP    ,NAFPP    ,NAFPH    ,NAFPT    ,NAFPV    ,&
+ & NAFPS    ,NIPFP    ,NIHFP    ,NITFP    ,NIVFP    ,NISFP    ,&
+ & NPFP     ,NHFP     ,NTFP     ,NVFP     ,NSFP     ,NOFP2A   ,&
+ & NC2FP    ,NI2FP    ,NOFPI    ,NCIFP    ,NAFPI    ,NIIFP    ,&
  & NIFP     ,NOFPF    ,NCFFP    ,NAFPF    ,NIFFP    ,NFFP
 USE YOMRFPB  , ONLY : RFPBUF
 USE YOMVPOS  , ONLY : XFPLEV   ,NFPTRDYN
 USE YOMFPF   , ONLY : RFPFIL   ,RFPMAT   ,LFPFIL   ,RFPEXPC
-USE YOMFPSC2 , ONLY : NFPSTART ,NFPEND   ,NFPSORT  ,NFPBLOFF , &
+USE YOMFPSC2 , ONLY : NFPSTART ,NFPEND   ,NFPSORT  ,NFPBLOFF ,&
  & NFPSTART_DEP,NFPEND_DEP,NFPSORT_DEP,NFPBLOFF_DEP
 USE YOMFPGIND, ONLY : NFPRGPNUM,NFPRGPIND,NFPRGPNUM_DEP,NFPRGPIND_DEP ,&
  & NFP2SEND ,NFP2RECV ,NFPSOURCE ,NFPTARGET
 USE YEMFPG   , ONLY : NFPLOC
 USE PTRFPB2  , ONLY : MFPVT0
 USE YOMRFPDS , ONLY : MFPVSO
-USE YOMWFPB  , ONLY : YRMWFPB  ,DEALLO_TMWFPB      , &
+USE YOMWFPB  , ONLY : YRMWFPB  ,DEALLO_TMWFPB      ,&
  & WSTD04   ,WSTD12  ,MWIC     ,MWIC_DEP
 USE EINT_MOD , ONLY : YRFP, DEALLO_SL_STRUCT
 USE YOMFPTRANS,ONLY : NFPRESOL,NFPSPOFF
-USE YOMMP    , ONLY : YRMP
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TMP)  , INTENT(INOUT) :: YDMP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------

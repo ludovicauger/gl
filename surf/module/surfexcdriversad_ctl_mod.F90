@@ -3,7 +3,7 @@ CONTAINS
 SUBROUTINE SURFEXCDRIVERSAD_CTL( &
  &   KIDIA, KFDIA, KLON, KLEVS, KTILES, KSTEP &
  & , PTSTEP, PRVDIFTS &
- & , LDNOPERT, LDKPERTS, LDSURF2 &
+ & , LDNOPERT, LDKPERTS, LDSURF2, LDREGSF &
 ! input data, non-tiled
  & , KTVL, KTVH, PCVL, PCVH &
  & , PLAIL, PLAIH &
@@ -87,6 +87,8 @@ USE VEVAPSAD_MOD
 !    S. Boussetta/G.Balsamo May 2009 Add lai
 !    M. Janiskova  May 2012->2013 Modified computation of snow evaporation
 !                             Perturbation of top layer surface fields
+!    P. Lopez      June 2015  Added regularization of wet skin tile
+!                             perturbation in low wind situations.
 
 !  INTERFACE: 
 
@@ -113,6 +115,7 @@ USE VEVAPSAD_MOD
 !      LDNOPERT :    TRUE when no perturbations is required for surface arrays
 !      LDKPERTS :    TRUE when pertubations of exchange coefficients are used
 !      LDSURF2  :    TRUE when simplified surface scheme called
+!      LDREGSF  :    TRUE when regularization used
 
 !*      Reals with tile index (In): 
 !  Trajectory  Perturbation  Description                               Unit
@@ -216,6 +219,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRVDIFTS
 LOGICAL           ,INTENT(IN)    :: LDNOPERT
 LOGICAL           ,INTENT(IN)    :: LDKPERTS
 LOGICAL           ,INTENT(IN)    :: LDSURF2
+LOGICAL           ,INTENT(IN)    :: LDREGSF
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTVL(:) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTVH(:) 
@@ -800,6 +804,14 @@ IF (LDNOPERT) THEN
     PCFQTI(KIDIA:KFDIA,JTILE)=0.0_JPRB
   ENDDO
 ELSE
+
+  IF (LDREGSF) THEN
+    ! Regularization of wet skin tile perturbation in low wind situations. 
+    DO JL=KIDIA,KFDIA
+      IF (SQRT(PUMLEV5(JL)**2 + PVMLEV5(JL)**2) < 1.5_JPRB) PCFQTI(JL,3)=0.0_JPRB
+    ENDDO
+  ENDIF
+
   DO JTILE=1,KTILES
     CALL VEXCSSAD(KIDIA,KFDIA,KLON,PTSTEP,PRVDIFTS,&
      & LDKPERTS, &

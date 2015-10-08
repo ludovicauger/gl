@@ -1,4 +1,4 @@
-SUBROUTINE SUALSPA1(YDSP)
+SUBROUTINE SUALSPA1(YDDIM,YDSP)
 
 !**** *SUALSPA1 * - Routine to allocate space for arrays where
 !                   the local number of spectral coefficents needs to be known
@@ -38,13 +38,14 @@ SUBROUTINE SUALSPA1(YDSP)
 !        K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !        J.Hague   (Aug 2013): YDSP added
 !        K. Yessad (July 2014): Move some variables.
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMDIM   , ONLY : TDIM
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMMP0   , ONLY : NPRINTLEV
 USE YOMCT0   , ONLY : LALLOPR
-USE YOMDIM   , ONLY : YRDIM
 USE YOMDIMF  , ONLY : YRDIMF
 USE YOMLUN   , ONLY : NULOUT
 USE YOMGRIB  , ONLY : NGRBLNSP, NGRBZ, NGRBSP2
@@ -54,7 +55,8 @@ USE SPECTRAL_FIELDS_MOD
 
 IMPLICIT NONE
 
-TYPE(SPECTRAL_FIELD), INTENT(INOUT)  :: YDSP
+TYPE(TDIM) , INTENT(INOUT) :: YDDIM
+TYPE(SPECTRAL_FIELD), TARGET, INTENT(INOUT)  :: YDSP
 
 INTEGER(KIND=JPIM) :: IU
 LOGICAL :: LLP
@@ -62,14 +64,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUALSPA1',0,ZHOOK_HANDLE)
-ASSOCIATE(NSPEC2=>YRDIM%NSPEC2, &
+ASSOCIATE(NSPEC2=>YDDIM%NSPEC2, &
  & NFC2D=>YRDIMF%NFC2D, NFD2D=>YRDIMF%NFD2D, NS2D=>YRDIMF%NS2D)
 !     ------------------------------------------------------------------
 
 LLP = NPRINTLEV >= 1.OR. LALLOPR
 IU = NULOUT
 
-IF (.NOT.ASSOCIATED(YDSP%SP2D)) THEN
+IF (.NOT.ALLOCATED(YDSP%SP2D)) THEN
   ALLOCATE(YDSP%SP2D(NSPEC2,NS2D))
   IF(LLP)WRITE(IU,9) 'SPA2     ',SIZE(YDSP%SP2D),SHAPE(YDSP%SP2D)
   YDSP%SP2D(1:NSPEC2,1:NS2D)=0.0_JPRB

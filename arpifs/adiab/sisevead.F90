@@ -1,4 +1,4 @@
-SUBROUTINE SISEVEAD(KLEV,KLON,PV1,PV2,KNLON)
+SUBROUTINE SISEVEAD(YDDIMV,KLEV,KLON,PV1,PV2,KNLON)
 
 !**** *SISEVEAD* - SEcond VErtical derivative operator in Semi - Implicit
 
@@ -48,27 +48,29 @@ SUBROUTINE SISEVEAD(KLEV,KLON,PV1,PV2,KNLON)
 !        Original : November 1998
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K. Yessad (Sep 2008): update comments + cleanings.
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDYN   , ONLY : YRDYN
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNLON 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PV1(1+(YRDIMV%NFLEVG-1)*KLEV+(KNLON-1)*KLON) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PV2(1+(YRDIMV%NFLEVG-1)*KLEV+(KNLON-1)*KLON) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PV1(1+(YDDIMV%NFLEVG-1)*KLEV+(KNLON-1)*KLON) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PV2(1+(YDDIMV%NFLEVG-1)*KLEV+(KNLON-1)*KLON) 
 
 !     ------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZA (YRDIMV%NFLEVG), ZC(YRDIMV%NFLEVG)
-REAL(KIND=JPRB) :: ZPRF(YRDIMV%NFLEVG)
+REAL(KIND=JPRB) :: ZA (YDDIMV%NFLEVG), ZC(YDDIMV%NFLEVG)
+REAL(KIND=JPRB) :: ZPRF(YDDIMV%NFLEVG)
 
 INTEGER(KIND=JPIM) :: IBOT1, IBOT2, ILEV1, ILEV2, ILEV3, ITOP1, ITOP2, JLEV, JLON
 
@@ -78,7 +80,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SISEVEAD',0,ZHOOK_HANDLE)
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG, &
  & SIDELP=>YRDYN%SIDELP, SILNPR=>YRDYN%SILNPR)
 
 !     ------------------------------------------------------------------

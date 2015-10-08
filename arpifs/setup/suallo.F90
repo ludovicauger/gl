@@ -1,7 +1,7 @@
 #ifdef VPP
 !OCL SCALAR
 #endif
-SUBROUTINE SUALLO
+SUBROUTINE SUALLO(YDGEOMETRY)
 
 !**** *SUALLO * - Routine to allocate space for global variables
 
@@ -51,15 +51,15 @@ SUBROUTINE SUALLO
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !      K. Yessad (July): call to SUALDYN moved in SUDYN.
 !      JJMorcrette 20130805 MACC-derived aerosol climatology
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMMP0   , ONLY : NPRINTLEV
 USE YOMCT0   , ONLY : LECMWF, LALLOPR
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : YRDIM
-USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDPHY  , ONLY : YRDPHY
 USE YOMTOPH  , ONLY : YRTOPH
 USE YOMPHY   , ONLY : YRPHY
@@ -76,6 +76,7 @@ USE OML_MOD  , ONLY : OML_INIT_LOCK
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
 INTEGER(KIND=JPIM) :: IU
 
 LOGICAL ::  LLP
@@ -84,9 +85,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUALLO',0,ZHOOK_HANDLE)
-ASSOCIATE(NDGENG=>YRDIM%NDGENG, NDGSAG=>YRDIM%NDGSAG, &
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(NDGENG=>YDDIM%NDGENG, NDGSAG=>YDDIM%NDGSAG, &
  & NVCLIS=>YRDPHY%NVCLIS, NTOZ2D=>YRDPHY%NTOZ2D, &
- & NFLEVG=>YRDIMV%NFLEVG, &
+ & NFLEVG=>YDDIMV%NFLEVG, &
  & LRRMES=>YRPHY%LRRMES, LAGPHY=>YREPHY%LAGPHY)
 
 !     ------------------------------------------------------------------
@@ -174,6 +176,7 @@ CALL OML_INIT_LOCK()
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUALLO',1,ZHOOK_HANDLE)
 END SUBROUTINE SUALLO

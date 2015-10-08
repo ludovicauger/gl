@@ -1,4 +1,4 @@
-SUBROUTINE ECOPTRA(CDCONF)
+SUBROUTINE ECOPTRA(YDDIMV,CDCONF)
 
 !**** *ECOPTRA*  - copies the trajectory of the model
 !                     the mean for ALADIN
@@ -44,13 +44,14 @@ SUBROUTINE ECOPTRA(CDCONF)
 !      A. Bogatchev : 13-04-11 phasing cy40, coherence with mofifed modules
 !                              and renamed namelists and functions
 !      B. Bochenek (Apr 2015): Phasing: move some variables.
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
    
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDIMV  , ONLY : YRDIMV
 USE YOMRIP   , ONLY : YRRIP
 USE YOMSP    , ONLY : SPA3
 USE YOMSPJB  , ONLY : SPA7
@@ -61,6 +62,7 @@ USE YOMVAR   , ONLY : LTRREF
 
 IMPLICIT NONE
 
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 
 !     ------------------------------------------------------------------
@@ -75,7 +77,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ECOPTRA',0,ZHOOK_HANDLE)
 ASSOCIATE( &
- & NFLEVG=>YRDIMV%NFLEVG, NSTART=>YRRIP%NSTART)
+ & NFLEVG=>YDDIMV%NFLEVG, NSTART=>YRRIP%NSTART)
 !     ------------------------------------------------------------------
 
 IF(NSTEP==-999) THEN

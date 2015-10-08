@@ -1,4 +1,4 @@
-SUBROUTINE CA0DGU
+SUBROUTINE CA0DGU(YDDIMV)
 !****------------------------------------------------------------------------
 !****  DK CA0DGU : INITIALISATION DES PARAMETRES STATISTIQUES D'EDITION
 !****     ------
@@ -10,12 +10,13 @@ SUBROUTINE CA0DGU
 
 ! R. El Khatib 09-Aug-2011 Prevent from unitialized variables in RPLACE
 ! K. Yessad (July 2014): Rename some variables.
+! O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !****------------------------------------------------------------------------
 
+USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIMV  , ONLY : YRDIMV
 USE YOMCT0   , ONLY : NTASKS_CANARI
 USE QAPDGU   , ONLY : JPNUMAX  ,NBPOINT  ,RMOY1    ,RMOY2    ,&
  & RMIN     ,RMAX     ,RPLACE   ,NBNIV  
@@ -24,12 +25,13 @@ USE QAPDGU   , ONLY : JPNUMAX  ,NBPOINT  ,RMOY1    ,RMOY2    ,&
 
 IMPLICIT NONE
 
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 INTEGER(KIND=JPIM) :: JIP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CA0DGU',0,ZHOOK_HANDLE)
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
+ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG)
 !----------------------------------------------------------------------------
 
 !**--------------------------------------------------------------------------

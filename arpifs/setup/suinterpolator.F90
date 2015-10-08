@@ -1,4 +1,4 @@
-SUBROUTINE SUINTERPOLATOR
+SUBROUTINE SUINTERPOLATOR(YDGEOMETRY)
 
 !**** *SUVERT*  - Routine to initialize vertical interpolator
 
@@ -36,12 +36,12 @@ SUBROUTINE SUINTERPOLATOR
 !     --------------
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      K. Yessad (July 2014): Move some variables.
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-------------------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : YRDIM
-USE YOMDIMV  , ONLY : YRDIMV
 USE YOMCT0   , ONLY : LRPLANE
 USE YOMMP0   , ONLY : NPRINTLEV, LOUTPUT
 
@@ -49,6 +49,7 @@ USE YOMMP0   , ONLY : NPRINTLEV, LOUTPUT
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
 LOGICAL :: LLVERBOSE,LLEQMER
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -60,8 +61,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUINTERPOLATOR',0,ZHOOK_HANDLE)
-ASSOCIATE(NDGENH=>YRDIM%NDGENH, NDGSAH=>YRDIM%NDGSAH, NDGSUR=>YRDIM%NDGSUR, &
- & NFLEVG=>YRDIMV%NFLEVG)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(NDGENH=>YDDIM%NDGENH, NDGSAH=>YDDIM%NDGSAH, NDGSUR=>YDDIM%NDGSUR, &
+ & NFLEVG=>YDDIMV%NFLEVG)
 !     ------------------------------------------------------------------
 !     ------------------------------------------------------------------
 
@@ -70,21 +72,22 @@ ASSOCIATE(NDGENH=>YRDIM%NDGENH, NDGSAH=>YRDIM%NDGSAH, NDGSUR=>YRDIM%NDGSUR, &
 
 IF (NFLEVG > 1) THEN
   ! * externalisable part of interpolator: computes RVSPTRI, RVSPC, RFVV.
-  CALL SUVSPLIP
+  CALL SUVSPLIP(YDGEOMETRY%YRDIMV)
 
   ! * externalisable part of interpolator: attributes of YRVSLETA.
   LLVERBOSE=LOUTPUT.AND.NPRINTLEV >= 1
-  CALL SUVSLETA(LLVERBOSE)
+  CALL SUVSLETA(YDGEOMETRY%YRDIMV,LLVERBOSE)
 ENDIF
 
 ! * externalisable part of interpolator: intermediate quantities for meridian cubic interpolations.
 IF (LRPLANE .OR. (NDGSUR>=2 .AND. .NOT.LRPLANE)) THEN
   LLEQMER=LRPLANE
-  CALL SUHSLMER(NDGSAH,NDGENH,LLEQMER)
+  CALL SUHSLMER(YDGEOMETRY,NDGSAH,NDGENH,LLEQMER)
 ENDIF
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUINTERPOLATOR',1,ZHOOK_HANDLE)
 END SUBROUTINE SUINTERPOLATOR

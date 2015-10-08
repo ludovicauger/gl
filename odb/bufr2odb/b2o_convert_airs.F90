@@ -95,7 +95,6 @@ subset_loop: do while (b2o_next_subset(handle))
     body(jobs,j_varno) = g_rawbt
     body(jobs,j_vertco_type) = g_tovs_cha
     body(jobs,j_press) = b2o_get_real(handle, 005042, rank=k)
-    body(jobs,j_press_rl) = -nvind
     body(jobs,j_obsvalue) = b2o_get_real(handle, 012163, rank=k)
 
     ! Set rejected if QC flag non-zero
@@ -121,11 +120,9 @@ subset_loop: do while (b2o_next_subset(handle))
     sat(iobs,k_solar_azimuth) = b2o_get_real(handle, 005022)
   end if
 
-  rad(iobs,idx_rad%r_scanline) = b2o_get_real(handle, 005041)
-  rad(iobs,idx_rad%r_scanpos) = b2o_get_real(handle, 005043)
-  rad(iobs,idx_rad%r_orbit) = nvind
-  rad(iobs,idx_rad%r_typesurf) = nvind
-  rad(iobs,idx_rad%r_cldcover) = b2o_get_real(handle, 020010)
+  rad(iobs,idx_rad%r_scanline) = b2o_get_int(handle, 005041)
+  rad(iobs,idx_rad%r_scanpos) = b2o_get_int(handle, 005043)
+  rad(iobs,idx_rad%r_cldcover) = b2o_get_int(handle, 020010)
 
 end do subset_loop
 

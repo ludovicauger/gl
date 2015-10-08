@@ -1,4 +1,4 @@
-SUBROUTINE SPREORD(KFLEV,PSPFILE,PSPBUF,LD_FILE_TO_MODEL)
+SUBROUTINE SPREORD(YDDIM,KFLEV,PSPFILE,PSPBUF,LD_FILE_TO_MODEL)
 
 !**** *SPREORD*  - Reorder spectral data from old to new (grib-like) ordering
 !                  or the reverse.
@@ -45,19 +45,21 @@ SUBROUTINE SPREORD(KFLEV,PSPFILE,PSPBUF,LD_FILE_TO_MODEL)
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      R. El Khatib : 30-Mar-2010 : Optimisation (reverse arrays ordering)
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMDIM   , ONLY : TDIM
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : YRDIM
 USE YOMCT0   , ONLY : LELAM
 
 IMPLICIT NONE
 
+TYPE(TDIM) , INTENT(INOUT) :: YDDIM
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPFILE(KFLEV,YRDIM%NSEFRE) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPBUF(KFLEV,YRDIM%NSPEC2G) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPFILE(KFLEV,YDDIM%NSEFRE) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPBUF(KFLEV,YDDIM%NSPEC2G) 
 LOGICAL           ,INTENT(IN)    :: LD_FILE_TO_MODEL 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -66,13 +68,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SPREORD',0,ZHOOK_HANDLE)
-ASSOCIATE(NSEFRE=>YRDIM%NSEFRE, NSPEC2G=>YRDIM%NSPEC2G)
+ASSOCIATE(NSEFRE=>YDDIM%NSEFRE, NSPEC2G=>YDDIM%NSPEC2G)
 !     ------------------------------------------------------------------
 
 IF (LELAM) THEN
-  CALL ESPAREORD(KFLEV,PSPFILE,PSPBUF,LD_FILE_TO_MODEL)
+  CALL ESPAREORD(YDDIM,KFLEV,PSPFILE,PSPBUF,LD_FILE_TO_MODEL)
 ELSE
-  CALL SPAREORD(KFLEV,PSPFILE,PSPBUF,LD_FILE_TO_MODEL)
+  CALL SPAREORD(YDDIM,KFLEV,PSPFILE,PSPBUF,LD_FILE_TO_MODEL)
 ENDIF
 
 !     ------------------------------------------------------------------

@@ -20,11 +20,14 @@
                               which is used in the L2B_SPH
       J. de Kloe  23-Sep-2011 added BRC_Grouping_Params
       J. de Kloe  28-Nov-2012 Increase xmlns and ref_doc to 02.00
+      M. Rennie   19-Feb-2015 Increase xmlns and ref_doc to 02.20
+      J. de Kloe  06-Mar-2015 add schema versioning
 
 ==========================================================================-->
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" 
-           xmlns:l2bauxpar="http://www.esa.int/schemas/ae/AUX_PAR_2B_02.00"
-           targetNamespace="http://www.esa.int/schemas/ae/AUX_PAR_2B_02.00"
+           xmlns:l2bauxpar="http://www.esa.int/schemas/ae/AUX_PAR_2B"
+           targetNamespace="http://www.esa.int/schemas/ae/AUX_PAR_2B"
+	   version="02.20"
            elementFormDefault="qualified" attributeFormDefault="unqualified">
 
 <!-- include the schema definition for the standard Earth Explorer types -->
@@ -45,6 +48,13 @@
       <xs:element ref="l2bauxpar:Earth_Explorer_Header"/>
       <xs:element ref="l2bauxpar:Data_Block"/>
     </xs:sequence>
+    <xs:attribute name="schemaversion" use="required">
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:pattern value="[0-9]{2}.[0-9]{2}"/>
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:attribute>
   </xs:complexType>
 </xs:element> <!-- "Earth_Explorer_File" -->
 
@@ -245,7 +255,7 @@
 
 <xs:simpleType name="ScatRatio_type">
   <xs:restriction base="xs:string">
-    <xs:pattern value="Scat_Ratio_from_L1B|Scat_Ratio_from_L1B_refined|Scat_Ratio_from_MieRayl|Scat_Ratio_from_RaylOnly|Scat_Ratio_One_If_No_Mie|Scat_Ratio_Dont_Use"/>
+    <xs:pattern value="Scat_Ratio_from_L1B_refined|Scat_Ratio_from_L1B|Scat_Ratio_from_MieRayl|Scat_Ratio_from_RaylOnly|Scat_Ratio_One_If_No_Mie|Scat_Ratio_Dont_Use"/>
     <xs:whiteSpace value="collapse"/>
   </xs:restriction>
 </xs:simpleType>

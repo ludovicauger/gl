@@ -9,10 +9,12 @@
           which was taken from branch dat_CY33R2_Sep04, file:
           Test/AuxClim_file_handling/
           AE_TEST_AUX_CLM_L2_20010312T123456_20110312T123456_0001.HDR)
+      J. de Kloe  15-Dec-2010 added unit attributes
 
 ==========================================================================-->
 
-<Specific_Product_Header>
+<Specific_Product_Header xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
+      xsi:noNamespaceSchemaLocation="AUX_CLM_SpecificProductHeader.xsd">
       <Sph_Descriptor>AuxClim look-up table file</Sph_Descriptor>
       <Spare_1>
 </Spare_1>

@@ -20,7 +20,8 @@ NAMELIST/NAEPHY/&
  &,     NPHYINT &
  &,     LEMWAVE, LECLIPQT0, LECLIPCLDT0, LDUCTDIA &
  &,     LEGBRAD, NPRACCL, LERAINGG, LESMOS &
- &,     RNORTHML,RSOUTHML,REASTML,RWESTML,INVML
+ &,     RNORTHML,RSOUTHML,REASTML,RWESTML,INVML &
+ &,     RCIMIN
 !     -----------------------------------------------------------------
 
 

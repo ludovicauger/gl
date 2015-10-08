@@ -27,6 +27,7 @@ PROGRAM TEST_CORRECTION
   !     14-Nov-2012 J. de Kloe remove unused use imports
   !     27-Feb-2014 J. de Kloe adapt to changes in DirectBinary module
   !     10-Apr-2014 M. Rennie  df/dR_int_ref included
+  !     06-Feb-2015 M. Rennie  Test with freq_to_wind_fac
   !
   !  #]
   !  #[ modules used
@@ -47,6 +48,7 @@ PROGRAM TEST_CORRECTION
                               IncrementDateTime, SetDateTime, &
                               PrintDateTime
   USE WriteRBCdata, only: Fill_RBC_Headers
+  USE AeolusConstants, only: lambda
   !  #]
   !  #[ variables
   implicit none
@@ -62,7 +64,7 @@ PROGRAM TEST_CORRECTION
                                               Na_F,Nb_F
   ! variables needed to test the subroutine correction
   real(r8_), allocatable, dimension(:)     :: RR_RefPulse,corr0_RefPulse
-  real(r8_), allocatable, dimension(:)     :: Pmod,Tmod,RRmes,rho,&
+  real(r8_), allocatable, dimension(:)     :: Pmod,Tmod,RRmes,rho,freq_to_wind_fac,&
                                               corr0,corr0dR,corr0dR_RefPulse,corr0dT,&
                                               corr0dP,corr0drho
   integer            :: i,n
@@ -157,7 +159,7 @@ PROGRAM TEST_CORRECTION
 
   n=3
   allocate(RR_RefPulse(n),&
-           Pmod(n),Tmod(n),RRmes(n),rho(n),&
+           Pmod(n),Tmod(n),RRmes(n),rho(n),freq_to_wind_fac(n),&
            corr0_RefPulse(n),&
            corr0(n),corr0dR(n),corr0dR_RefPulse(n),corr0dT(n),&
            corr0dP(n),corr0drho(n),STAT=AllocStatus)
@@ -169,6 +171,8 @@ PROGRAM TEST_CORRECTION
   Tmod=(/200._r8_,250._r8_,300._r8_/)
   RRmes=(/-0.3_r8_,0._r8_,0.4_r8_/)
   rho=(/10._r8_,10._r8_,10._r8_/)
+  freq_to_wind_fac(:)=-0.5_r8_*lambda
+
   print *,'Test_correction: ',n,' points in input for function correction'
   print *,"REALACC(6)"
   print *,' Pmod Tmod   RRmes  rho    RR_RefPulse'
@@ -319,14 +323,14 @@ PROGRAM TEST_CORRECTION
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"Fill_RBC_Headers()")
 
-  
+ 
   ! call the subroutine correction
   call correction &
   (RBC,&
 !  nfreq,nP,nT,nfr,nRR,nfd,freq,TA,TB,Pgrid,Tgrid,freqtmp,RR0,fd,spec,Fcalib, &
    n, &
    RR_RefPulse, &
-   Pmod,Tmod,RRmes,rho, &
+   Pmod,Tmod,RRmes,rho, freq_to_wind_fac,&
    corr0_RefPulse, &
    corr0,corr0dR,corr0dR_RefPulse,corr0dT,corr0dP,corr0drho,error_flag)
   if (error_flag .ne. no_error) &

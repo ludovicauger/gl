@@ -1,5 +1,5 @@
 <?xml version="1.0"?>
-<Earth_Explorer_Header xmlns="http://www.esa.int/schemas/ae/AUX_MET_12_01.50">
+<Earth_Explorer_Header xmlns="http://www.esa.int/schemas/ae/AUX_MET_12" schemaversion="02.20">
   <Fixed_Header>
     <File_Name>AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001</File_Name>
     <File_Description>Aux Met Data Product</File_Description>
@@ -31,8 +31,7 @@ additional remarks</Notes>
       <Proc_Center>LOCAL</Proc_Center>
       <Proc_Time>UTC=2008-09-12T07:31:57.755000</Proc_Time>
       <Software_Ver>01.33</Software_Ver>
-      <Spare_2>
-</Spare_2>
+      <Baseline>0001</Baseline>
       <Sensing_Start>UTC=2004-12-01T00:00:00.000000</Sensing_Start>
       <Sensing_Stop>UTC=2004-12-01T00:29:59.999000</Sensing_Stop>
       <Spare_3>

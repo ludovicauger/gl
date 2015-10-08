@@ -68,7 +68,6 @@ subset_loop: do while(b2o_next_subset(handle))
   body(jobs,j_varno) = g_ps
   body(jobs,j_vertco_type) = g_gpheight
   body(jobs,j_press) = 0.0_b2o_double            ! sea surface
-  body(jobs,j_press_rl) = -nvind
   body(jobs,j_obsvalue) = b2o_get_real(handle, 010051)
 
   ! Geopotential (reserved)
@@ -78,8 +77,6 @@ subset_loop: do while(b2o_next_subset(handle))
   body(jobs,j_varno) = g_z
   body(jobs,j_vertco_type) = g_gpheight
   body(jobs,j_press) = 0.0_b2o_double            ! sea surface
-  body(jobs,j_press_rl) = -nvind
-  body(jobs,j_obsvalue) = -nvind
 
   ! Virtual temperature
 

@@ -13,6 +13,7 @@ USE yomvar, only : NUPTRA
 USE YOMCT0, ONLY : LECMWF
 USE OML_MOD, ONLY : OML_MAX_THREADS, OML_MY_THREAD
 USE odb_module, ONLY : ODB_poolinfo
+USE ENKF_MIX, only   : LENKF
 
 implicit none
 #include "opendb.h"
@@ -154,14 +155,14 @@ if (LLmkcmarpl) then
   icodetype = NGTHRB
   ipoolno = 1
   CALL GETDB('MATCHUP_SENSORLIST', 0, iret, info, 0, ZINFO, 0, &
-   & MDIDB, -1, ipoolno, iobstype, icodetype, MDIDB) 
+   & MDIDB, -1, -1, iobstype, icodetype, MDIDB) 
 
   if (iret > 0) then
     itsl_sensor_len = iret
     allocate(itsl_sensor(itsl_sensor_len, 2))
     do jj=1,itsl_sensor_len
-      itsl_sensor(jj, jploc_tsl)    = ROBSU(jj, MDB_TSLOT_AT_POOLMASK)
-      itsl_sensor(jj, jploc_sensor) = ROBSU(jj, MDB_SENSOR_AT_POOLMASK)
+      itsl_sensor(jj, jploc_tsl)    = ROBSU(jj, MDB_TSLOT_AT_INDEX)
+      itsl_sensor(jj, jploc_sensor) = ROBSU(jj, MDBSSIA)
     enddo
   endif
 
@@ -524,8 +525,66 @@ ALLSKY_BODY_LOOP: do jt=jt1,jt2
 
  it = itsaved
 
-!*AF endif ! if (.not.LDsink) then ...
+!== HPRIOR-contributions
+ IF(LENKF) THEN
+ HPRIOR_LOOP: do jt=jt1,jt2
+  itslot = jt
+  if (ODBMP_myproc == 1) then
+    CALL cODB_datetime(aDate, aTime)
+    write(0,'(1x,i8.8,1x,i6.6,a,i5,a,i5)') &
+    & aDate, aTime, ' : Processing MATCHUP_HPRIOR, timeslot#',jt,' of ',jt2
+  endif
 
+ !== Grab my PE's CCMA (all pools that belong to me) to ROBSU
+
+  CALL setactivedb(dbCCMA)
+
+  iret = 0
+  info(1) = iprocid_offset
+  info(2) = npools_ecma
+  CALL GETDB('MATCHUP_HPRIOR', 0, iret, info, 2, ZINFO, 0, &
+   & MDIDB, itslot, -1, MDIDB, MDIDB, MDIDB) 
+
+  CACTIVERETR = ' '
+  LACTIVERETR = .FALSE.
+
+!!$  if (jt == jt2) then
+!!$    cdname = '@hprior'
+!!$    CALL swapoutdb(cdname, -1, .FALSE.)
+!!$  endif
+
+  if (iret == 0 .and. associated(ROBSU)) then
+    deallocate(ROBSU)
+    nullify(ROBSU)
+  endif
+
+  if (iret == 0) cycle HPRIOR_LOOP
+
+ !== Grab my PE's ECMA (all pools that belong to me) to ROHPRIOR
+
+  CALL setactivedb(dbECMA)
+
+  iret = 0
+  info(1) = iprocid_offset
+  info(2) = npools_ecma
+  CALL GETDB('MATCHUP_HPRIOR', 0, iret, info, 2, ZINFO, 0, &
+   & MDIDB, itslot, -1, MDIDB, MDIDB, MDIDB) 
+
+  if (iret == 0) then
+    CACTIVERETR = 'MATCHUP_HPRIOR'
+    LACTIVERETR = .TRUE.
+  endif
+  CALL matchup_hprior()
+  if (associated(ROBSU)) then
+    deallocate(ROBSU)
+    nullify(ROBSU)
+  endif
+  iret = 0
+  CALL PUTDB('MATCHUP_HPRIOR', 0, iret, info, 0, ZINFO, 0)
+
+ enddo HPRIOR_LOOP
+!*AF endif ! if (.not.LDsink) then ...
+ENDIF
 !== The update-dependent skin temperatures
 
 if (LDsink) then
@@ -1033,6 +1092,7 @@ enddo
 IF (LHOOK) CALL DR_HOOK('MATCHUP_BODY',1,ZHOOK_HANDLE)
 END SUBROUTINE matchup_body
 
+
 SUBROUTINE matchup_update()
 implicit none
 INTEGER(KIND=JPIM) :: seqno_Ccma(NROWS_ROBSU,3)
@@ -1099,6 +1159,73 @@ do jcol=1,NCOLS_ROBODY
 enddo
 IF (LHOOK) CALL DR_HOOK('MATCHUP_UPDATE',1,ZHOOK_HANDLE)
 END SUBROUTINE matchup_update
+
+SUBROUTINE matchup_hprior()
+implicit none
+INTEGER(KIND=JPIM) :: seqno_Ccma(NROWS_ROBSU,3)
+INTEGER(KIND=JPIM) :: seqno_Ecma(NROWS_ROBODY,4)
+INTEGER(KIND=JPIM) :: jCcma, jEcma, mkeys(2), icount, jrow, jcol
+REAL(KIND=JPRB) :: ZHOOK_HANDLE, Z
+
+IF (LHOOK) CALL DR_HOOK('MATCHUP_HPRIOR',0,ZHOOK_HANDLE)
+mkeys(1) = 1
+mkeys(2) = 2
+
+do jCcma=1,NROWS_ROBSU
+  seqno_Ccma(jCcma,1) = ROBSU(jCcma, MDBONM)
+  seqno_Ccma(jCcma,2) = ROBSU(jCcma, MDBESQN)
+  seqno_Ccma(jCcma,3) = jCcma
+enddo
+
+CALL keysort(iret, seqno_Ccma, size(seqno_Ccma,dim=1), &
+ & multikey=mkeys(1:2)) 
+
+do jEcma=1,NROWS_ROBODY
+  seqno_Ecma(jEcma,1) = ROBODY(jEcma, MDBONM)
+  seqno_Ecma(jEcma,2) = ROBODY(jEcma, MDBESQN)
+  seqno_Ecma(jEcma,3) = jEcma
+  seqno_Ecma(jEcma,4) = 0
+enddo
+
+CALL keysort(iret, seqno_Ecma, size(seqno_Ecma,dim=1), &
+ & multikey=mkeys(1:2)) 
+
+jEcma = 0
+do jCcma=1,NROWS_ROBSU
+  INNER: do while (jEcma < NROWS_ROBODY)
+    jEcma = jEcma + 1
+    if (seqno_Ccma(jCcma,1) == seqno_Ecma(jEcma,1) .AND. &
+       & seqno_Ccma(jCcma,2) == seqno_Ecma(jEcma,2)) then 
+      seqno_Ecma(jEcma,4) = seqno_Ccma(jCcma,3)
+      exit INNER
+    endif
+  enddo INNER
+enddo
+
+icount = count(seqno_Ecma(:,4) > 0)
+!if (icount /= NROWS_ROBSU) then
+!  write(0,*) ODBMP_myproc,' : MATCHUP_HPRIOR : jup, jt, icount, NROWS_ROBSU, NROWS_ROBODY=',&
+!        &                                      jup, jt, icount, NROWS_ROBSU, NROWS_ROBODY
+!  CALL abortdb('MATCHUPDB(matchup_hprior)', &
+!   & 'The CCMA-row cannot be matched up with ECMA-row', &
+!   & NROWS_ROBSU - icount) 
+!endif
+
+do jcol=1,NCOLS_ROBODY
+  if (jcol == MDBONM)  cycle
+  if (jcol == MDBESQN) cycle
+!OCL NOVREC
+  do jrow=1,NROWS_ROBODY
+    jEcma = seqno_Ecma(jrow,3)
+    jCcma = seqno_Ecma(jrow,4)
+    if (jCcma > 0) then
+      z = ROBSU(jCcma,jcol)
+      if (abs(z) /= ZMDI) ROBODY(jEcma,jcol) = z
+    endif
+  enddo
+enddo
+IF (LHOOK) CALL DR_HOOK('MATCHUP_HPRIOR',1,ZHOOK_HANDLE)
+END SUBROUTINE matchup_hprior
 
 SUBROUTINE matchup_sat()
 implicit none

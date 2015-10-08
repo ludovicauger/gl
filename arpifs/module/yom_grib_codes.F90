@@ -348,8 +348,8 @@ SAVE
 ! NGRBAEODVFA - 213 optical depth volc.fly ash  2D
 ! NGRBAEODVSU - 214 optical depth volc.sulphate 2D
  
-! NGRBFASGPPCOEF - 212101 Gross Primary Production flux adjustment factor
-! NGRBFASRECCOEF - 212102 Ecosystem respiration flux adjustment factor
+! NGRBFASGPPCOEF - 228078 Gross Primary Production flux adjustment factor
+! NGRBFASRECCOEF - 228079 Ecosystem respiration flux adjustment factor
 
 ! ERA40 DIAGNOSTIC FIELDS
 ! NGRBMINERA    - 162100  Minimum identifier for ERA40 diagnostic fields
@@ -757,8 +757,8 @@ INTEGER(KIND=JPIM), PARAMETER :: NGRBCO2FIRE = 210080
 INTEGER(KIND=JPIM), PARAMETER :: NGRBCH4F    = 210070
 INTEGER(KIND=JPIM), PARAMETER :: NGRBCH4FIRE = 210082
 !---------------------------------------------------
-INTEGER(KIND=JPIM), PARAMETER :: NGRBFASGPPCOEF = 212101 
-INTEGER(KIND=JPIM), PARAMETER :: NGRBFASRECCOEF = 212102
+INTEGER(KIND=JPIM), PARAMETER :: NGRBFASGPPCOEF = 228078 
+INTEGER(KIND=JPIM), PARAMETER :: NGRBFASRECCOEF = 228079
 !---------------------------------------------------
 
 INTEGER(KIND=JPIM), PARAMETER :: NGRBNOXLOG = 210121    ! use NO2 for C-IFS

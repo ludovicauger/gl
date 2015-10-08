@@ -80,23 +80,19 @@ hdrname( 6)='report_rdbflag'
 hdrname( 7)='lat'
 hdrname( 8)='lon'
 hdrname( 9)='numlev'
-hdrname(10)='linkoffset(sat)'
-hdrname(11)='linkoffset(body)'
-hdrname(12)='linkoffset(conv)'
-hdrname(13)='linkoffset(errstat)'
-hdrname(14)='seqno'
-hdrname(15)='subsetno'
-hdrname(16)='retrtype'
-hdrname(17)='source'
-hdrname(18)='distribtype'
-hdrname(19)='groupid'
-hdrname(20)='reportype'
-hdrname(21)='obstype'
-hdrname(22)='codetype'
-hdrname(23)='sensor'
-hdrname(24)='stalt'
-hdrname(25)='instrument_type'
-hdrname(26)='report_event1'
+hdrname(10)='seqno'
+hdrname(11)='subsetno'
+hdrname(12)='retrtype'
+hdrname(13)='source'
+hdrname(14)='distribtype'
+hdrname(15)='groupid'
+hdrname(16)='reportype'
+hdrname(17)='obstype'
+hdrname(18)='codetype'
+hdrname(19)='sensor'
+hdrname(20)='stalt'
+hdrname(21)='instrument_type'
+hdrname(22)='report_event1'
 
 call b2o_varindex(handle, h, '@hdr',hdrname(1:hdrlen), hdridx(1:hdrlen))
 
@@ -109,23 +105,19 @@ i_rdbflag       = hdridx(6)
 i_lat           = hdridx(7)
 i_lon           = hdridx(8)
 i_numlev        = hdridx(9)
-i_sat           = hdridx(10)
-i_body          = hdridx(11)
-i_conv          = hdridx(12)
-i_errstat       = hdridx(13)
-i_seqno         = hdridx(14)
-i_subsetno      = hdridx(15)
-i_retrtype      = hdridx(16)
-i_source        = hdridx(17)
-i_distribtype   = hdridx(18)
-i_groupid       = hdridx(19)
-i_reportype     = hdridx(20)
-i_obstype       = hdridx(21)
-i_codetype      = hdridx(22)
-i_sensor        = hdridx(23)
-i_stalt         = hdridx(24)
-i_instrument_type = hdridx(25)
-i_report_event1 = hdridx(26)
+i_seqno         = hdridx(10)
+i_subsetno      = hdridx(11)
+i_retrtype      = hdridx(12)
+i_source        = hdridx(13)
+i_distribtype   = hdridx(14)
+i_groupid       = hdridx(15)
+i_reportype     = hdridx(16)
+i_obstype       = hdridx(17)
+i_codetype      = hdridx(18)
+i_sensor        = hdridx(19)
+i_stalt         = hdridx(20)
+i_instrument_type = hdridx(21)
+i_report_event1 = hdridx(22)
 
 !-- Get ODBtable components indices for body
 
@@ -184,41 +176,27 @@ m_obs_ak_error    = errstatidx( 6)
 
 satname=' '
 satname(1)='satellite_identifier'
-satname(2)='linkoffset(resat)'
-satname(3)='linkoffset(satob)'
-satname(4)='linkoffset(scatt)'
-satname(5)='linkoffset(ssmi)'
-satname(6)='linkoffset(smos)'
-satname(7)='linkoffset(radiance)'
-satname(8)='linkoffset(gnssro)'
-satname(9)='gen_centre'
-satname(10)='gen_subcentre'
-satname(11)='datastream'
-satname(12)='solar_zenith'
-satname(13)='solar_azimuth'
-satname(14)='zenith'
-satname(15)='azimuth'
-satname(16)='satellite_instrument'
+satname(2)='gen_centre'
+satname(3)='gen_subcentre'
+satname(4)='datastream'
+satname(5)='solar_zenith'
+satname(6)='solar_azimuth'
+satname(7)='zenith'
+satname(8)='azimuth'
+satname(9)='satellite_instrument'
 
 
 call b2o_varindex(handle, h, '@sat', satname(1:satlen), satidx(1:satlen))
 
 k_satid         = satidx(1)
-k_resat          = satidx(2)
-k_satob         = satidx(3)
-k_scatt         = satidx(4)
-k_ssmi          = satidx(5)
-k_smos          = satidx(6)
-k_rad           = satidx(7)
-k_gnssro        = satidx(8)
-k_gen_centre    = satidx(9)
-k_gen_subcentre = satidx(10)
-k_datastream    = satidx(11)
-k_solar_zenith  = satidx(12)
-k_solar_azimuth = satidx(13)
-k_zenith        = satidx(14)
-k_azimuth       = satidx(15)
-k_satinst       = satidx(16)
+k_gen_centre    = satidx(2)
+k_gen_subcentre = satidx(3)
+k_datastream    = satidx(4)
+k_solar_zenith  = satidx(5)
+k_solar_azimuth = satidx(6)
+k_zenith        = satidx(7)
+k_azimuth       = satidx(8)
+k_satinst       = satidx(9)
 
 
 !-- Get ODBtable components for conv
@@ -230,7 +208,6 @@ convname( 3)='station_type'
 convname( 4)='sonde_type'
 convname( 5)='baroht'
 convname( 6)='flight_dp_o_dt'
-convname( 7)='linkoffset(conv_body)'
 
 call b2o_varindex(handle, h, '@conv', convname(1:convlen), convidx(1:convlen))
 
@@ -240,7 +217,6 @@ idx_conv%n_station_type           = convidx( 3)
 idx_conv%n_sonde_type             = convidx( 4)
 idx_conv%n_baroht                 = convidx( 5)
 idx_conv%n_flight_dp_o_dt         = convidx( 6)
-idx_conv%n_conv_body              = convidx( 7)
 
 !-- Get ODBtable components for conv_body
 
@@ -264,13 +240,11 @@ radname( 3)='scanpos'
 radname( 4)='typesurf'
 radname( 5)='cldcover'
 radname( 6)='corr_version'
-radname( 7)='linkoffset(radiance_body)'
-radname( 8)='linkoffset(collocated_imager_information)'
-radname( 9)='asr_pclear'
-radname(10)='asr_pcloudy'
-radname(11)='asr_pcloudy_low'
-radname(12)='asr_pcloudy_middle'
-radname(13)='asr_pcloudy_high'
+radname( 7)='asr_pclear'
+radname( 8)='asr_pcloudy'
+radname( 9)='asr_pcloudy_low'
+radname(10)='asr_pcloudy_middle'
+radname(11)='asr_pcloudy_high'
 
 call b2o_varindex(handle, h, '@radiance', radname(1:radlen), radidx(1:radlen))
 
@@ -280,13 +254,11 @@ idx_rad%r_scanpos                      = radidx( 3)
 idx_rad%r_typesurf                     = radidx( 4)
 idx_rad%r_cldcover                     = radidx( 5)
 idx_rad%r_corr_version                 = radidx( 6)
-idx_rad%r_rad_body                     = radidx( 7)
-idx_rad%r_collocated_imager_info       = radidx( 8)
-idx_rad%r_asr_pclear                   = radidx( 9)
-idx_rad%r_asr_pcloudy                  = radidx(10)
-idx_rad%r_asr_pcloudy_low              = radidx(11)
-idx_rad%r_asr_pcloudy_middle           = radidx(12)
-idx_rad%r_asr_pcloudy_high             = radidx(13)
+idx_rad%r_asr_pclear                   = radidx( 7)
+idx_rad%r_asr_pcloudy                  = radidx( 8)
+idx_rad%r_asr_pcloudy_low              = radidx( 9)
+idx_rad%r_asr_pcloudy_middle           = radidx(10)
+idx_rad%r_asr_pcloudy_high             = radidx(11)
 
 !-- Get ODBtable components for radiance_body
 radbodyname=' '
@@ -420,16 +392,14 @@ scattname=' '
 scattname( 1)='cellno'
 scattname( 2)='nretr_amb'
 scattname( 3)='prodflag'
-scattname( 4)='linkoffset(scatt_body)'
-scattname( 5)='wvc_qf'
+scattname( 4)='wvc_qf'
 
 call b2o_varindex(handle, h, '@scatt', scattname(1:scattlen), scattidx(1:scattlen))
 
 idx_scatt%l_cellno     = scattidx( 1)
 idx_scatt%l_nretr_amb  = scattidx( 2)
 idx_scatt%l_prodflag   = scattidx( 3)
-idx_scatt%l_scatt_body = scattidx( 4)
-idx_scatt%l_wvc_qf     = scattidx( 5)
+idx_scatt%l_wvc_qf     = scattidx( 4)
 
 !-- Get ODBtable components for scatt_body
 
@@ -485,12 +455,11 @@ resatname(13)='cloud_cover'
 resatname(14)='cloud_top_press'
 resatname(15)='quality_retrieval'
 resatname(16)='number_layers'
-resatname(17)='linkoffset(resat_averaging_kernel)'
-resatname(18)='snow_ice_indicator'
-resatname(19)='surface_type_indicator'
-resatname(20)='methane_correction'
-resatname(21)='surface_height'
-resatname(22)='retrsource'
+resatname(17)='snow_ice_indicator'
+resatname(18)='surface_type_indicator'
+resatname(19)='methane_correction'
+resatname(20)='surface_height'
+resatname(21)='retrsource'
 
 call b2o_varindex(handle, h, '@resat', resatname(1:resatlen), resatidx(1:resatlen))
 
@@ -510,12 +479,11 @@ idx_resat%l_cloud_cover            = resatidx( 13)
 idx_resat%l_cloud_top_press        = resatidx( 14)
 idx_resat%l_quality_retrieval      = resatidx( 15)
 idx_resat%l_number_layers          = resatidx( 16)
-idx_resat%l_resat_ak               = resatidx( 17)
-idx_resat%l_snow_ice_indicator     = resatidx( 18)
-idx_resat%l_surface_type_indicator = resatidx( 19)
-idx_resat%l_methane_correction     = resatidx( 20)
-idx_resat%l_surface_height         = resatidx( 21)
-idx_resat%l_retrsource             = resatidx( 22)
+idx_resat%l_snow_ice_indicator     = resatidx( 17)
+idx_resat%l_surface_type_indicator = resatidx( 18)
+idx_resat%l_methane_correction     = resatidx( 19)
+idx_resat%l_surface_height         = resatidx( 20)
+idx_resat%l_retrsource             = resatidx( 21)
 
 !-- Get ODBtable components for resat_ak
 

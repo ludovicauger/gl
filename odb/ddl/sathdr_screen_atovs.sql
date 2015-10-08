@@ -58,4 +58,5 @@ CREATE VIEW sathdr_screen_atovs AS
    WHERE kset = $kset
      AND obstype = $satem 
      AND codetype = $atovs
+ ORDERBY seqno
 ;

@@ -1,17 +1,17 @@
-SUBROUTINE ONEDVAR_SIMUL &
- & (KSAT, K1D_X, K1D_Y, K1D_Z, K_MAX, KNUMB, KSTGLO, &
- &  PXN                , &
- &  P1D_X_FG           , &
- &  P1D_X_XT           , &
- &  P1D_B_EVEC         , &
- &  P1D_B_EVAL         , &
- &  P1D_X_SIGB         , &
- &  P1D_Y              , &     
- &  P1D_R_INV          , &
- &  K_ITER             , &
- &  PXJ_O              , &
- &  PXJ_B              , &
- &  PDJ                , &
+SUBROUTINE ONEDVAR_SIMUL&
+ & (YDDIMV,KSAT, K1D_X, K1D_Y, K1D_Z, K_MAX, KNUMB, KSTGLO,&
+ & PXN                ,&
+ & P1D_X_FG           ,&
+ & P1D_X_XT           ,&
+ & P1D_B_EVEC         ,&
+ & P1D_B_EVAL         ,&
+ & P1D_X_SIGB         ,&
+ & P1D_Y              ,&
+ & P1D_R_INV          ,&
+ & K_ITER             ,&
+ & PXJ_O              ,&
+ & PXJ_B              ,&
+ & PDJ                ,&
  &  KFAIL)
     
 !**** Interface between M1QN3 minimizer and observation operator for 
@@ -38,17 +38,19 @@ SUBROUTINE ONEDVAR_SIMUL &
 !**** MODULES      
 
 !* KIND     
+!O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1,   ONLY: JPIM, JPRB
 USE YOMHOOK,    ONLY: LHOOK, DR_HOOK
-USE YOMDIMV,    ONLY: YRDIMV
 USE PARONEDVAR, ONLY: RT_MIN, RT_MAX, RQ_MIN, RQ_MAX
-USE YOMONEDVAR, ONLY: IFAIL_MINIM_INC, IFAIL_MINIM_WIND, IFAIL_MINIM_T, &
+USE YOMONEDVAR, ONLY: IFAIL_MINIM_INC, IFAIL_MINIM_WIND, IFAIL_MINIM_T,&
  & IFAIL_MINIM_Q
 
 IMPLICIT NONE
     
 !**** VARIABLES
 !* IN/OUTPUT
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 INTEGER (KIND=JPIM), INTENT (   IN)                          :: KSAT, K1D_X, K1D_Y, K1D_Z, K_MAX, K_ITER
 INTEGER (KIND=JPIM), INTENT (   IN)                          :: KNUMB, KSTGLO
 REAL    (KIND=JPRB), INTENT (   IN), DIMENSION (K1D_X,K1D_X) :: P1D_B_EVEC
@@ -79,7 +81,7 @@ CHARACTER(LEN=1) :: CLD_CONF
 #include "abor1.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('ONEDVAR_SIMUL',0,ZHOOK_HANDLE)
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
+ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG)
 
 IF (K_ITER > K_MAX) CALL ABOR1 ('ONEDVAR_SIMUL: Too many iterations')
 
@@ -160,7 +162,7 @@ ENDIF
 Z1D_X_XT (INUMB,:) = P1D_X_XT (:)
 Z1D_X    (INUMB,:) = ZX (:)
 
-CALL ONEDVAR_OBSOP (KSAT, KNUMB, K1D_X, K1D_Y, K1D_Z, Z1D_X, Z1D_X_XT, Z1D_Y)
+CALL ONEDVAR_OBSOP(YDDIMV,KSAT, KNUMB, K1D_X, K1D_Y, K1D_Z, Z1D_X, Z1D_X_XT, Z1D_Y)
 
 ZY (:) = Z1D_Y (INUMB,:)
 
@@ -179,7 +181,7 @@ Z1D_X_XT (INUMB,:) = P1D_X_XT (:)
 Z1D_X    (INUMB,:) = ZX       (:)
 Z1D_DJ_O (INUMB,:) = ZDJ_O    (:)
 
-CALL ONEDVAR_OBSOP_GR (KSAT, KNUMB, K1D_X, K1D_Y, K1D_Z, &
+CALL ONEDVAR_OBSOP_GR(YDDIMV,KSAT, KNUMB, K1D_X, K1D_Y, K1D_Z,&
                       &  Z1D_X, Z1D_X_XT, Z1D_Y, Z1D_DJ_O, Z1D_DJ_OX)
 
 ZY     (:) = Z1D_Y     (INUMB,:)

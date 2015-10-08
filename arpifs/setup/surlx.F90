@@ -1,4 +1,4 @@
-SUBROUTINE SURLX(KULOUT)
+SUBROUTINE SURLX(YDDIMV,KULOUT)
 
 !**** *SURLX* * - ROUTINE TO INITIALIZE COEFS FOR RELAXATION
 
@@ -34,14 +34,15 @@ SUBROUTINE SURLX(KULOUT)
 !     --------------
 !      K. Yessad (July 2014): Move some variables.
 !      J Flemming (Jan 2014) Relaxation for ozone
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-----------------------------------------------------------------------
 
+USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULNAM
 USE YOMRIP   , ONLY : YRRIP
-USE YOMDIMV  , ONLY : YRDIMV
 USE YOMRLX   , ONLY : LRLXG   ,NRLXAN   ,&
  & NFRLXG   ,NFRLXU   ,NPRLX3D   ,NPRLX2D   ,&
  & LRLXVO   ,LRLXDI   ,LRLXTE,LRLXQ   ,LRLXLP   ,&
@@ -56,6 +57,7 @@ USE YOMCST   , ONLY : RPI
 
 IMPLICIT NONE
 
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
 
 !      ----------------------------------------------------------------
@@ -74,7 +76,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !      ----------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SURLX',0,ZHOOK_HANDLE)
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG, &
  & NSTOP=>YRRIP%NSTOP, TSTEP=>YRRIP%TSTEP)
 
 !      ----------------------------------------------------------------
@@ -132,6 +134,8 @@ ALATRLX1=90._JPRB
 ALATRLX2=-90._JPRB
 ALATRLX1=0._JPRB
 ALATRLX2=360._JPRB
+ALONRLX1=0._JPRB
+ALONRLX2=360._JPRB
 
 AXRLX=-0.5_JPRB
 AYRLX=-0.5_JPRB

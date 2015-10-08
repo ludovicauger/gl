@@ -10,15 +10,17 @@ program TestAMD_Met_MDS
   !  12-May-2006 D. Tan     Null use of ParKind1 module
   !  16-Jan-2008 J. de Kloe phase out integer kind i_
   !  17-Jan-2008 J. de Kloe removed a last few 64bit incompatibilities
-  !  16-Feb-2012 J. de kloe simplify Get_ByteSize* functions
+  !  16-Feb-2012 J. de Kloe simplify Get_ByteSize* functions
+  !  03-Jun-2015 J. de Kloe adapt to changes in print routines
+  !  10-Jun-2015 J. de Kloe remove unallocated test
   !
   !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE AMD_Met_MDS, only: AMD_Met_MDS_type, Init_AMD_Met_MDS, &
-                              Print_AMD_Met_MDS, Delete_AMD_Met_MDS,&
-                              GetByteSize_Met_Layer, &
-                              GetByteSize_AMD_Met_MDS
+                         Print_AMD_Met_MDS, Delete_AMD_Met_MDS,&
+                         GetByteSize_AMD_Met_Layer, &
+                         GetByteSize_AMD_Met_MDS
 !  USE EE_CFI_Datatypes, only: IntAs, IntAl, IntAus
   USE ErrorHandler, only: no_error  
   !  #]
@@ -31,23 +33,7 @@ program TestAMD_Met_MDS
   !  #[ program code
   nullify(test_AMD_Met_MDS)
 
-  print *,"first try, before allocating this MDS"
-  print *,"(this should trigger an error...)"
-  call Init_AMD_Met_MDS(test_AMD_Met_MDS, 0, error_flag)
-  if (error_flag .ne. no_error) then
-     print *,"error reported by Init_AMD_Met_MDS():"
-     print *,"error_flag = ",error_flag
-  endif
-
-  call print_AMD_Met_MDS(test_AMD_Met_MDS, error_flag)
-  if (error_flag .ne. no_error) then
-     print *,"error reported by Print_AMD_Met_MDS():"
-     print *,"error_flag = ",error_flag
-  endif
-
   allocate(test_AMD_Met_MDS)
-
-  print *,"next try, after allocating this MDS"
 
   call Init_AMD_Met_MDS(test_AMD_Met_MDS, 60, error_flag)
 !                             91, error_flag)
@@ -56,8 +42,8 @@ program TestAMD_Met_MDS
      print *,"error_flag = ",error_flag
   endif
 
-  call print_AMD_Met_MDS(test_AMD_Met_MDS, error_flag, &
-                              PrintAll=.false.)
+  call print_AMD_Met_MDS(test_AMD_Met_MDS, &
+       prefix="test_AMD_Met_MDS", PrintAll=.false.,error_flag=error_flag)
   if (error_flag .ne. no_error) then
      print *,"error reported by Print_AMD_Met_MDS():"
      print *,"error_flag = ",error_flag
@@ -65,7 +51,7 @@ program TestAMD_Met_MDS
 
   print *,"reporting size:"
 
-  c_bytesize = GetByteSize_Met_Layer()
+  c_bytesize = GetByteSize_AMD_Met_Layer()
   print *,"c_bytesize for AMD_Met_Layer = ",c_bytesize
 
   c_bytesize = GetByteSize_AMD_Met_MDS(test_AMD_Met_MDS)

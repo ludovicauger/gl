@@ -44,6 +44,8 @@ program L1B_ee2bufr
   !   02-Nov-2012 J. de Kloe remove unused use imports
   !   27-Feb-2014 J. de Kloe adapt to changes in DirectBinary module
   !   31-Mar-2014 J. de Kloe add error check
+  !   09-Jun-2015 J. de Kloe adapt to changed missing_datetime handling
+  !   06-Jul-2015 J. de Kloe update to changed L1B reader
   !
   !  #]
   !  #[ Modules used
@@ -79,7 +81,8 @@ program L1B_ee2bufr
   USE ErrorHandler, only: no_error, error_cmdline_options, &
                           error_reading_file
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
-  USE Logging, only: Init_Logging, program_abort
+  USE Logging, only: Init_Logging, program_abort, &
+       CheckIfFatalErrorOccurred,GetFatalError
   USE Numerics, only: r8_ ! i4_, 
 
   ! Modules used for testing
@@ -115,7 +118,7 @@ program L1B_ee2bufr
                         nsubset,    isubset, &
                         nbufr_msgs, ibufrmsg, ios
   integer(IntAl)     :: nobservation, requested_nobservation
-  logical            :: Allow_Old_L1B_FileFormats
+  logical            :: ReadCal, ReadMieCorePars
   !  #]
   !---------------------------------
   !  #[ init
@@ -133,7 +136,6 @@ program L1B_ee2bufr
 
   FakeYear = 0
   requested_nobservation    = -1
-  Allow_Old_L1B_FileFormats = .false.
 
   ! 1.1 L1B read access
   call InitReadL1BfileModule(error_flag=error_flag)
@@ -167,13 +169,23 @@ program L1B_ee2bufr
      case("-FakeDateTime")
         ! read a datetime from the commandline and store in FakeDateTime
         print *,"Using fake Datetime: "//trim(arg_value)
-        FakeDateTime = Convert_XML_to_Num_DateTime("UTC="//trim(arg_value))
+        FakeDateTime = Convert_XML_to_Num_DateTime(&
+             "UTC="//trim(arg_value),'commandline arg: FakeDateTime')
+        if (CheckIfFatalErrorOccurred()) then
+           error_flag = GetFatalError()
+           call program_abort(error_flag,"Convert_XML_to_Num_DateTime()")
+        end if
      case("-FakeDate")
         ! read a datetime from the commandline and store in FakeDate
         ! fill the time part with zeros, since that part is not used
         print *,"Using fake Datetime: "//trim(arg_value)
         FakeDate = Convert_XML_to_Num_DateTime(&
-             "UTC="//trim(arg_value)//"T00:00:00.000000")
+             "UTC="//trim(arg_value)//"T00:00:00.000000",&
+             'commandline arg: FakeDate')
+        if (CheckIfFatalErrorOccurred()) then
+           error_flag = GetFatalError()
+           call program_abort(error_flag,"Convert_XML_to_Num_DateTime()")
+        end if
      case("-FakeYear")
         ! read a year from the commandline and store in FakeYear
         print *,"Using fake DateYear: "//trim(arg_value)
@@ -184,10 +196,6 @@ program L1B_ee2bufr
            call PrintUsage
            call program_abort(error_cmdline_options,"L1B_ee2bufr")
         end if
-     case("-AllowOldL1Bfiles")
-        Allow_Old_L1B_FileFormats  = .true.
-        print *,"Activating compatibility code to allow older L1B file"
-        print *,"formats (older than L1B v5.01, or IODD v3.06)"
      case default
         print *,"ERROR: invalid commandline argument: "
         print *,"ERROR: trim(arg_name)  = ["//trim(arg_name)//"]"
@@ -243,8 +251,7 @@ program L1B_ee2bufr
   ! Call ReadL1Bfile and only specify to ReadHeaders, no binary DSR.
   ! The optional flags for the binary datasets are false by default.
   ! So no need to update this call when more binary datasets are added.
-  call ReadL1Bfile(L1B_Headers, filename, error_flag, ReadHeaders = .true.,&
-                   Allow_Old_L1B_FileFormats=Allow_Old_L1B_FileFormats)
+  call ReadL1Bfile(L1B_Headers, filename, error_flag, ReadHeaders = .true.)
   IF (error_flag .ne. no_error) &
      call program_abort(error_flag,"ReadL1Bfile")  
 
@@ -282,6 +289,8 @@ program L1B_ee2bufr
   end if
 
   nbufr_msgs = ceiling(real(nobservation,r8_)/NMAX_OBS_SUBSET)
+  ReadMieCorePars=.true.
+  ReadCal=.true.
 
   bufrmsgloop: do ibufrmsg = 1,nbufr_msgs
      ! build obs message
@@ -306,6 +315,11 @@ program L1B_ee2bufr
         !  #[
         iobservation = (ibufrmsg-1)*NMAX_OBS_SUBSET+isubset
 
+        if (iobservation .ne. 1) then
+           ReadMieCorePars=.false.
+           ReadCal=.false.
+        end if
+        
         ! init before each read
         call Init_L1B_BRC_DataStructure(L1B)
         ! allocation is done inside ReadL1Bfile now, so an explicit
@@ -315,8 +329,11 @@ program L1B_ee2bufr
         ! The optional flags for the binary datasets are automatically updated.
         ! So no need to update this call when more binary datasets are added.
         call ReadL1Bfile(L1B_Headers, filename, error_flag, L1B, &
-             Which_DSR = iobservation, ReadAll = .true.,&
-             Allow_Old_L1B_FileFormats=Allow_Old_L1B_FileFormats)
+             Which_DSR = iobservation,&
+             ReadGeoloc = .true., ReadPCD = .true., &
+             ReadGWD = .true., ReadMeas = .true., &
+             ReadMieCorePars = ReadMieCorePars, ReadCal = ReadCal, &
+             ReadUS = .true., ReadWV = .true.)
         IF (error_flag .ne. no_error) &
              call program_abort(error_flag,"ReadL1Bfile")
      

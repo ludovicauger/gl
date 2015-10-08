@@ -1,4 +1,4 @@
-SUBROUTINE IO_SERV_INIT (YDIOS)
+SUBROUTINE IO_SERV_INIT(YDIOS,LDNEMOIO,KNEMOCOMM)
 
 !**** *IO_SERV_INIT*  - Open io_serv
 
@@ -10,15 +10,15 @@ SUBROUTINE IO_SERV_INIT (YDIOS)
 !      Modifications :
 !      P.Marguinaud : 11-Sep-2012 : Cleaning
 !      P.Marguinaud : 10-Oct-2014 : More namelist parameters
-
+!      O.Marsden    : 01-Sep-2015 : changes to IO_SERV_SUIOSCTMPL
 
 USE MPL_INIT_MOD, ONLY : MPL_INIT
 USE MPL_MODULE,   ONLY : LMPLUSERCOMM, MPLUSERCOMM
 USE MPL_MPIF,     ONLY : MPI_COMM_WORLD
 USE PARDIM,       ONLY : JPNULNAM
-USE YOMIO_SERV,   ONLY : IO_SERV,                        &
-                       & NIO_SERV_SEND_NON_BLOCKING_STD, &
-                       & NIO_SERV_PROCESS_FRST,          &
+USE YOMIO_SERV,   ONLY : IO_SERV,&
+                       & NIO_SERV_SEND_NON_BLOCKING_STD,&
+                       & NIO_SERV_PROCESS_FRST,&
                        & NIO_SERV_PROCESS_LAST
 USE PARKIND1, ONLY : JPRB, JPIM
 USE YOMHOOK,  ONLY : LHOOK, DR_HOOK
@@ -26,7 +26,8 @@ USE YOMHOOK,  ONLY : LHOOK, DR_HOOK
 IMPLICIT NONE
 
 TYPE(IO_SERV), INTENT (INOUT) :: YDIOS
-
+LOGICAL, INTENT (IN) :: LDNEMOIO
+INTEGER(KIND=JPIM), INTENT (INOUT) :: KNEMOCOMM
 
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
@@ -61,20 +62,20 @@ CHARACTER(LEN=256) :: CIFDIR
 CHARACTER(LEN=256) :: COFDIR
 CHARACTER(LEN=256) :: COXMLDIR
 LOGICAL            :: LIO_SERV_UVSIF
-NAMELIST / NAMIO_SERV / NPROC_IO,             &
-                      & NIO_SERV_METHOD,      &
-                      & NIO_SERV_BUF_MAXSIZE, &
-                      & LMSG_FLUSH_CLIENT,    &
-                      & LMSG_FLUSH_SERVER,    &
-                      & LFLDDESC_UNIQ,        &
-                      & LFLDDESC_CHECK,       &
-                      & NMSG_LEVEL_CLIENT,    &
-                      & NMSG_LEVEL_SERVER,    &
-                      & NPROCESS_LEVEL,       &
-                      & PIOPROCR_MDL,         &
-                      & CIFDIR,               & 
-                      & COFDIR,               &
-                      & COXMLDIR,             &
+NAMELIST / NAMIO_SERV / NPROC_IO,&
+                      & NIO_SERV_METHOD,&
+                      & NIO_SERV_BUF_MAXSIZE,&
+                      & LMSG_FLUSH_CLIENT,&
+                      & LMSG_FLUSH_SERVER,&
+                      & LFLDDESC_UNIQ,&
+                      & LFLDDESC_CHECK,&
+                      & NMSG_LEVEL_CLIENT,&
+                      & NMSG_LEVEL_SERVER,&
+                      & NPROCESS_LEVEL,&
+                      & PIOPROCR_MDL,&
+                      & CIFDIR,&
+                      & COFDIR,&
+                      & COXMLDIR,&
                       & LIO_SERV_UVSIF
 
 REAL (KIND=JPRB) :: ZHOOK_HANDLE
@@ -100,10 +101,10 @@ YDIOS%NPROC_WR = 1
 ! Open fort.4
 #if defined(_CRAYFTN)
 ! compiler bug workaround
-OPEN (JPNULNAM, FORM = 'FORMATTED', ACTION = 'READ', &
+OPEN (JPNULNAM, FORM = 'FORMATTED', ACTION = 'READ',&
      & STATUS = 'UNKNOWN', IOSTAT = IOST)
 #else
-OPEN (JPNULNAM, FORM = 'FORMATTED', ACTION = 'READ', &
+OPEN (JPNULNAM, FORM = 'FORMATTED', ACTION = 'READ',&
      & STATUS = 'OLD', IOSTAT = IOST)
 #endif
 IF (IOST /= 0) CALL ABOR1 ("IO_SERV_INIT: CANNOT OPEN NAMELIST")
@@ -168,15 +169,15 @@ ELSEIF (IER == 0) THEN
 
   IF (IER /= 0) CALL ABOR1 ('IO_SERV_INIT: ERROR WHILE READING NAMELIST')
 
-  IF ((NIO_SERV_METHOD /= 1) .AND. &
-    & (NIO_SERV_METHOD /= 2))      &
+  IF ((NIO_SERV_METHOD /= 1) .AND.&
+    & (NIO_SERV_METHOD /= 2))&
     & CALL ABOR1 ('IO_SERV_INIT: UNKNOWN NIO_SERV_METHOD')
 
-  IF ((NPROCESS_LEVEL < NIO_SERV_PROCESS_FRST) .OR. &
-    & (NPROCESS_LEVEL > NIO_SERV_PROCESS_LAST))     &
+  IF ((NPROCESS_LEVEL < NIO_SERV_PROCESS_FRST) .OR.&
+    & (NPROCESS_LEVEL > NIO_SERV_PROCESS_LAST))&
     & CALL ABOR1 ('IO_SERV_INIT: UNKNOWN NPROCESS_LEVEL')
 
-  IF (PIOPROCR_MDL > 1._JPRB) &
+  IF (PIOPROCR_MDL > 1._JPRB)&
     & CALL ABOR1 ('IO_SERV_INIT: PIOPROCR_MDL SHOULD BE <= 1.')
 
 ! Write back
@@ -209,10 +210,13 @@ CLOSE (JPNULNAM)
 YDIOS%LIO_SERV = .FALSE.
 LLMPI = (YDIOS%NPROC_IO + YDIOS%NPROC_WR) > 0
 
-ICOMM_WORLD = MPI_COMM_WORLD
+IF (LMPLUSERCOMM) THEN
+  ICOMM_WORLD = MPLUSERCOMM
+ELSE
+  ICOMM_WORLD = MPI_COMM_WORLD
+ENDIF
 
-
-IF (YDIOS%NPROC_IO /= 0) THEN
+IF ((YDIOS%NPROC_IO /= 0).AND.(.NOT.LDNEMOIO)) THEN
 
   IF (LLMPI) THEN
 
@@ -281,7 +285,7 @@ IF (YDIOS%NPROC_IO /= 0) THEN
   IF (YDIOS%NMSG_LEVEL >= 2) YDIOS%LINFO = .TRUE.
   IF (YDIOS%NMSG_LEVEL >= 3) YDIOS%LDBUG = .TRUE.
 
-  IF (LLMPI) THEN
+  IF (LLMPI.AND.(.NOT.LDNEMOIO)) THEN
 
 ! create a new default communicator for the model #1 + IO tasks
     CALL CCOMM ((/ 1, YDIOS%MYPROCS_IO /), ICOMM_WORLD, YDIOS%NCOMM_W1IO)
@@ -318,16 +322,25 @@ IF (YDIOS%NPROC_IO /= 0) THEN
 
   ENDIF
 
-
   CALL IO_SERV_HDR_GROK_SIZE 
 
+ENDIF
+
+! Construct a communicator for NEMO (or other models) containing
+! all tasks not IFS IO servers.
+
+IF (YDIOS%NPROC_IO /= 0) THEN
+   CALL NEMOCOMM(YDIOS%LIO_SERV,KNEMOCOMM)
+ELSE
+   KNEMOCOMM=MPI_COMM_WORLD
 ENDIF
 
 IF (YDIOS%LIO_SERV) THEN
 
 ! Receive model parameters; the model call this very same routine when the setup 
 ! is finished (end of su0yomb)
-  CALL IO_SERV_SUIOSCTMPL (YDIOS)
+! we call IO_SERV_SUIOSCTMPL without optional geometry argument, since IO_SERV_INIT is called from MASTER
+  CALL IO_SERV_SUIOSCTMPL(YDIOS = YDIOS) 
 
 ENDIF
 
@@ -370,5 +383,30 @@ IF (IER /= 0) CALL ABOR1 ('IO_SERV_INIT: MPI_GROUP_FREE FAILED')
 IF (LHOOK) CALL DR_HOOK ('IO_SERV_INIT:CCOMM',1,ZHOOK_HANDLE)
 
 END SUBROUTINE CCOMM
+
+SUBROUTINE NEMOCOMM( LDIFSIO, KNEMOCOMM )
+
+! Construct a communicator for NEMO (or other models) containing
+! all tasks not IFS IO servers.
+
+LOGICAL, INTENT (IN) :: LDIFSIO
+INTEGER(KIND=JPIM), INTENT (INOUT) :: KNEMOCOMM
+INTEGER(KIND=JPIM) :: ICOMM_WORLD, IRANKW, IER, ICOLOR, INUM
+
+ICOMM_WORLD=MPI_COMM_WORLD
+CALL MPI_COMM_RANK (ICOMM_WORLD, IRANKW, IER)
+IF (IER /= 0) CALL ABOR1 ('IO_SERV_INIT: MPI_COMM_RANK FAILED')
+
+IF (LDIFSIO) THEN
+  ICOLOR=2
+  INUM=0
+ELSE
+  ICOLOR=1
+  INUM=IRANKW
+ENDIF
+CALL MPI_COMM_SPLIT( ICOMM_WORLD, ICOLOR, INUM, KNEMOCOMM, IER )
+IF (IER /= 0) CALL ABOR1 ('IO_SERV_INIT: MPI_COMM_SPLIT FAILED')
+      
+END SUBROUTINE NEMOCOMM
 
 END SUBROUTINE IO_SERV_INIT

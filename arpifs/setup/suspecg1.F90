@@ -1,4 +1,4 @@
-SUBROUTINE SUSPECG1(PSPVOR,PSPDIV,PSPT,PSPGFL,&
+SUBROUTINE SUSPECG1(YDGEOMETRY,PSPVOR,PSPDIV,PSPT,PSPGFL,&
  & PSPSP,PSPOR,LDINOR,LDSPOR)  
 
 !**** *SUSPECG1*  - Initialize the spectral fields using artificial data
@@ -38,23 +38,22 @@ SUBROUTINE SUSPECG1(PSPVOR,PSPDIV,PSPT,PSPGFL,&
 !      R. El Khatib : 03 Jul-2013 Limit truncation to 1000 for Vor,Div, Ps, for
 !                     the safety of the spectral fit of Ps + ,Bugfix B-level distribution
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : YRDIM
-USE YOMDIMV  , ONLY : YRDIMV
-USE YOMGEM   , ONLY : YRGEM
 USE YOMLAP   , ONLY : YRLAP
 USE YOMCST   , ONLY : ROMEGA, RA
 USE YOMSTA   , ONLY : YRSTA
-USE YOMMP    , ONLY : YRMP
 USE YOM_YGFL , ONLY : YGFL
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT)    :: YDGEOMETRY
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPVOR(:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPDIV(:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPT(:,:) 
@@ -66,7 +65,7 @@ LOGICAL           ,INTENT(OUT)   :: LDSPOR
 
 !     ------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZREEL(YRGEM%NGPTOT)
+REAL(KIND=JPRB) :: ZREEL(YDGEOMETRY%YRGEM%NGPTOT)
 
 INTEGER(KIND=JPIM) :: IM, IMHW, IN, INST, ISP, J, JLEV,&
  & JMLOC, JN, ISMAX 
@@ -81,12 +80,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUSPECG1',0,ZHOOK_HANDLE)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
 ASSOCIATE(NUMSPFLDS=>YGFL%NUMSPFLDS, YQ=>YGFL%YQ, &
- & NSMAX=>YRDIM%NSMAX, NSPEC2=>YRDIM%NSPEC2, NUMP=>YRDIM%NUMP, &
- & NFLEVG=>YRDIMV%NFLEVG, NFLEVL=>YRDIMV%NFLEVL, &
- & NGPTOT=>YRGEM%NGPTOT, &
+ & NSMAX=>YDDIM%NSMAX, NSPEC2=>YDDIM%NSPEC2, NUMP=>YDDIM%NUMP, &
+ & NFLEVG=>YDDIMV%NFLEVG, NFLEVL=>YDDIMV%NFLEVL, &
+ & NGPTOT=>YDGEM%NGPTOT, &
  & MYMS=>YRLAP%MYMS, NASM0=>YRLAP%NASM0, &
- & MYLEVS=>YRMP%MYLEVS, NPSP=>YRMP%NPSP, &
+ & MYLEVS=>YDMP%MYLEVS, NPSP=>YDMP%NPSP, &
  & STTEM=>YRSTA%STTEM)
 !     ------------------------------------------------------------------
 
@@ -170,11 +170,11 @@ IF (NPSP == 1) THEN
 ! CONVERT TO LN(PS)
 
   ZREEL(:)=0.0_JPRB
-  CALL SPEREE(1,1,PSPSP,ZREEL)
+  CALL SPEREE(YDGEOMETRY,1,1,PSPSP,ZREEL)
   DO J=1,NGPTOT
     ZREEL(J)=LOG(ZREEL(J))
   ENDDO
-  CALL REESPE(1,1,PSPSP,ZREEL)
+  CALL REESPE(YDGEOMETRY,1,1,PSPSP,ZREEL)
 
 
 ELSE
@@ -245,6 +245,7 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUSPECG1',1,ZHOOK_HANDLE)
 END SUBROUTINE SUSPECG1

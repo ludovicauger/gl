@@ -14,32 +14,33 @@
 !        A. Geer       23-Oct-2006  Check M1QN3 failure codes, info to ODB
 !     ------------------------------------------------------------------
 
-SUBROUTINE ONEDVAR_RAINTB_RCV( KSTART, KEND, KCOPROC, KT, &
- &      KID_DV     , &   ! out: q/c indicator                         
- &      kit_dv     , &   ! out: no. of iterations  
- &      kis_dv     , &   ! out: no. of simulations 
- &      pepsg      , &   ! out: ratio of gradient norms = convergence test 
- &      kim_dv     , &   ! out: M1QN3 minimisation failure code (0 = OK)   
- &      pu_10m_an  , &   ! out: 2-d 10m u wind, AN
- &      pv_10m_an  , &   ! out: 2-d 10m v wind, AN  
- &      prst_fg    , &   ! out: 2-d strat. precip. @ sfc, FG
- &      prco_fg    , &   ! out: 2-d conv.  precip. @ sfc, FG
- &      prst_an    , &   ! out: 2-d strat. precip. @ sfc, AN
- &      prco_an    , &   ! out: 2-d conv.  precip. @ sfc, AN
- &      ptcwv_fg   , &   ! out: 2-d total column water vapor, FG
- &      ptcwv_an   , &   ! out: 2-d total column water vapor, AN
- &      ptcwv_fg_er, &   ! out: 2-d total column water vapor error
- &      ptcwv_an_er, &   ! out: 2-d total column water vapor error
- &      pco        , &   ! out: 2-d cost function ratio, Jo_1/Jo_n 
- &      ptb_fg     , &   ! out: 3-d radiance, FG
- &      ptb_an     , &   ! out: 3-d radiance, AN
- &      ptb_er     , &   ! out: 3-d radiance, OBS-Err.
- &      ptb_bi     , &   ! out: 3-d radiance, Bias 
- &      ptb_fg_3d  , &   ! out: 3-d radiance, FG from 3D model clouds not 1D 
- &      p1ddiag     )    ! out: cloud and rain diagnostics
+SUBROUTINE ONEDVAR_RAINTB_RCV(YDDIM, KSTART, KEND, KCOPROC, KT, &
+ &      KID_DV     ,&! out: q/c indicator                         
+ &      KIT_DV     ,&! out: no. of iterations  
+ &      KIS_DV     ,&! out: no. of simulations 
+ &      PEPSG      ,&! out: ratio of gradient norms = convergence test 
+ &      KIM_DV     ,&! out: M1QN3 minimisation failure code (0 = OK)   
+ &      PU_10M_AN  ,&! out: 2-d 10m u wind, AN
+ &      PV_10M_AN  ,&! out: 2-d 10m v wind, AN  
+ &      PRST_FG    ,&! out: 2-d strat. precip. @ sfc, FG
+ &      PRCO_FG    ,&! out: 2-d conv.  precip. @ sfc, FG
+ &      PRST_AN    ,&! out: 2-d strat. precip. @ sfc, AN
+ &      PRCO_AN    ,&! out: 2-d conv.  precip. @ sfc, AN
+ &      PTCWV_FG   ,&! out: 2-d total column water vapor, FG
+ &      PTCWV_AN   ,&! out: 2-d total column water vapor, AN
+ &      PTCWV_FG_ER,&! out: 2-d total column water vapor error
+ &      PTCWV_AN_ER,&! out: 2-d total column water vapor error
+ &      PCO        ,&! out: 2-d cost function ratio, Jo_1/Jo_n 
+ &      PTB_FG     ,&! out: 3-d radiance, FG
+ &      PTB_AN     ,&! out: 3-d radiance, AN
+ &      PTB_ER     ,&! out: 3-d radiance, OBS-Err.
+ &      PTB_BI     ,&! out: 3-d radiance, Bias 
+ &      PTB_FG_3D  ,&! out: 3-d radiance, FG from 3D model clouds not 1D 
+ &      P1DDIAG     )    ! out: cloud and rain diagnostics)
+!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
  
+USE YOMDIM   , ONLY : TDIM
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMDIM    ,ONLY : YRDIM
 USE PARONEDVAR, ONLY: NMAX_CHANNELS
 USE YOM_PTR_SSMI,ONLY : MFLDS_1DDIAG
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -47,41 +48,42 @@ USE MPL_MODULE,ONLY : MPL_RECV
 
 IMPLICIT NONE
 
+TYPE(TDIM) , INTENT(INOUT) :: YDDIM
 INTEGER (KIND=JPIM), INTENT (IN) :: KSTART, KEND, KCOPROC, KT
-INTEGER (KIND=JPIM), INTENT (INOUT), DIMENSION (YRDIM%NPROMA)   :: KID_DV
-INTEGER (KIND=JPIM), INTENT (  OUT), DIMENSION (YRDIM%NPROMA)   :: KIT_DV, KIS_DV, KIM_DV
-REAL (KIND=JPRB), INTENT (  OUT), DIMENSION (YRDIM%NPROMA)   :: PEPSG
+INTEGER (KIND=JPIM), INTENT (INOUT), DIMENSION (YDDIM%NPROMA)   :: KID_DV
+INTEGER (KIND=JPIM), INTENT (  OUT), DIMENSION (YDDIM%NPROMA)   :: KIT_DV, KIS_DV, KIM_DV
+REAL (KIND=JPRB), INTENT (  OUT), DIMENSION (YDDIM%NPROMA)   :: PEPSG
 
-REAL (KIND=JPRB), INTENT (OUT), DIMENSION (YRDIM%NPROMA) :: &
-    & PU_10M_AN  , &    ! out: 2-d 10m u wind, AN
-    & pv_10m_an  , &    ! out: 2-d 10m v wind, AN  
-    & ptcwv_fg   , &    ! out: 2-d TCWV, FG
-    & ptcwv_an   , &    ! out: 2-d TCWV, AN
-    & ptcwv_fg_er, &    ! out: 2-d TCWV, FG-Error
-    & ptcwv_an_er, &    ! out: 2-d TCWV, FG-Error
-    & prst_fg    , &    ! out: 2-d strat. precip. @ sfc, FG
-    & prco_fg    , &    ! out: 2-d conv.  precip. @ sfc, FG
-    & prst_an    , &    ! out: 2-d strat. precip. @ sfc, AN
-    & prco_an    , &    ! out: 2-d conv.  precip. @ sfc, AN
-    & pco               ! out: 2-d cost function ratio, Jo_1/Jo_n 
+REAL (KIND=JPRB), INTENT (OUT), DIMENSION (YDDIM%NPROMA) ::&
+    & PU_10M_AN  ,&! out: 2-d 10m u wind, AN
+    & PV_10M_AN  ,&! out: 2-d 10m v wind, AN  
+    & PTCWV_FG   ,&! out: 2-d TCWV, FG
+    & PTCWV_AN   ,&! out: 2-d TCWV, AN
+    & PTCWV_FG_ER,&! out: 2-d TCWV, FG-Error
+    & PTCWV_AN_ER,&! out: 2-d TCWV, FG-Error
+    & PRST_FG    ,&! out: 2-d strat. precip. @ sfc, FG
+    & PRCO_FG    ,&! out: 2-d conv.  precip. @ sfc, FG
+    & PRST_AN    ,&! out: 2-d strat. precip. @ sfc, AN
+    & PRCO_AN    ,&! out: 2-d conv.  precip. @ sfc, AN
+    & PCO               ! out: 2-d cost function ratio, Jo_1/Jo_n 
 
-REAL (KIND=JPRB), INTENT (OUT), DIMENSION (YRDIM%NPROMA,NMAX_CHANNELS) :: &
-    & PTB_FG     , &    ! out: 3-d TB, FG
-    & ptb_an     , &    ! out: 3-d TB, AN
-    & ptb_er     , &    ! out: 3-d TB, Error
-    & ptb_bi     , &    ! out: 3-d TB, Bias
-    & ptb_fg_3d         ! out: 3-d TB, FG from 3D model clouds not 1D 
+REAL (KIND=JPRB), INTENT (OUT), DIMENSION (YDDIM%NPROMA,NMAX_CHANNELS) ::&
+    & PTB_FG     ,&! out: 3-d TB, FG
+    & PTB_AN     ,&! out: 3-d TB, AN
+    & PTB_ER     ,&! out: 3-d TB, Error
+    & PTB_BI     ,&! out: 3-d TB, Bias
+    & PTB_FG_3D         ! out: 3-d TB, FG from 3D model clouds not 1D 
 
-REAL (KIND=JPRB), INTENT (OUT), DIMENSION (YRDIM%NPROMA,MFLDS_1DDIAG) :: P1DDIAG
+REAL (KIND=JPRB), INTENT (OUT), DIMENSION (YDDIM%NPROMA,MFLDS_1DDIAG) :: P1DDIAG
 
 INTEGER(KIND=JPIM) :: ISTJ, IEND, ILEN, IOFF, ICH
-REAL(KIND=JPRB)    :: ZRBF(3+11*YRDIM%NPROMA+5*YRDIM%NPROMA*NMAX_CHANNELS), ZNBF(YRDIM%NPROMA), &
-    &  ZDIAG(YRDIM%NPROMA,MFLDS_1DDIAG)
-INTEGER(KIND=JPIM) :: IRBF(4*YRDIM%NPROMA)
+REAL(KIND=JPRB)    :: ZRBF(3+11*YDDIM%NPROMA+5*YDDIM%NPROMA*NMAX_CHANNELS), ZNBF(YDDIM%NPROMA),&
+    &  ZDIAG(YDDIM%NPROMA,MFLDS_1DDIAG)
+INTEGER(KIND=JPIM) :: IRBF(4*YDDIM%NPROMA)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('ONEDVAR_RAINTB_RCV',0,ZHOOK_HANDLE)
-ASSOCIATE(NPROMA=>YRDIM%NPROMA)
+ASSOCIATE(NPROMA=>YDDIM%NPROMA)
     ISTJ=KSTART
     IEND=KEND
     ILEN =IEND-ISTJ

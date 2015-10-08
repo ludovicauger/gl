@@ -15,6 +15,7 @@
 MODULE LOCATIONS_MOD
 
 USE PARKIND1, ONLY : JPIM
+USE YOMLOCS,  ONLY : TLOCS
 
 IMPLICIT NONE
 PRIVATE
@@ -24,7 +25,9 @@ PUBLIC :: LOCATIONS, LOCATIONS_DELETE, LOCATIONS_NOBS
 ! ------------------------------------------------------------------------------
 
 TYPE :: LOCATIONS
-  INTEGER :: NNN
+INTEGER(KIND=JPIM), ALLOCATABLE :: NSTAPROFS(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: NTSLTPROF(:)
+TYPE(TLOCS),        ALLOCATABLE :: YLOCS(:) 
 END TYPE LOCATIONS
 
 ! ------------------------------------------------------------------------------
@@ -34,7 +37,6 @@ CONTAINS
 SUBROUTINE LOCATIONS_DELETE(SELF)
 IMPLICIT NONE
 TYPE(LOCATIONS), INTENT(INOUT) :: SELF
-SELF%NNN = 0
 END SUBROUTINE LOCATIONS_DELETE
 
 ! ------------------------------------------------------------------------------
@@ -43,7 +45,13 @@ SUBROUTINE LOCATIONS_NOBS(SELF, KOBS)
 IMPLICIT NONE
 TYPE(LOCATIONS), INTENT(IN) :: SELF
 INTEGER(KIND=JPIM), INTENT(OUT) :: KOBS
-KOBS=1
+
+IF (ALLOCATED(SELF%YLOCS)) THEN
+  KOBS = SIZE(SELF%YLOCS)
+ELSE
+  KOBS = 0
+ENDIF
+
 END SUBROUTINE LOCATIONS_NOBS
 
 ! ------------------------------------------------------------------------------

@@ -95,7 +95,7 @@ SUBROUTINE rttov_calcemis_mw_tl( &
   TYPE(profile_Type         ), INTENT(IN)   , TARGET :: profiles_tl(size(profiles))
   TYPE(transmission_Type_aux), INTENT(IN)            :: transmission_aux_tl
   REAL(KIND=jprb)            , INTENT(INOUT)         :: emissivity_tl  (size(chanprof))
-  REAL(KIND=jprb)            , INTENT(OUT)           :: reflectivity_tl(size(chanprof))
+  REAL(KIND=jprb)            , INTENT(INOUT)         :: reflectivity_tl(size(chanprof))
 !INTF_END
 
 #include "rttov_fastem5_tl.intfb.h"

@@ -60,7 +60,6 @@ subset_loop: do while (b2o_next_subset(handle))
   hdr(iobs,i_statid) = transfer(statid,to_double)
   hdr(iobs,i_lat) = lat
   hdr(iobs,i_lon) = lon
-  hdr(iobs,i_stalt) = -nvind
   hdr(iobs,i_numlev) = t_levels + pwc_levels
 
   ! start = 20
@@ -94,7 +93,6 @@ subset_loop: do while (b2o_next_subset(handle))
     body(jobs,j_vertco_type) = g_pressure
     body(jobs,j_press) = b2o_get_real(handle, 007004, rank=m+1)
     body(jobs,j_press_rl) = b2o_get_real(handle, 007004, rank=m)
-    body(jobs,j_obsvalue) = -nvind
     body(jobs,j_rdbflag) = 0
 
   end do level_loop

@@ -16,6 +16,7 @@ MODULE YOMTRAJ
 !        K.Yessad  : 27-Jun-2007 Add missing comments
 !        F. Vana  28-Nov-2013 : Redesigned trajectory handling
 !        M. Janiskova  03-May-2012: fields for surface scheme
+!        M/ Fisher 9 July 2015: Moved BCKG into YOMSPJB and made TRAJEC and BCKG the same type.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPRM
@@ -174,7 +175,7 @@ END TYPE TRAJ_MAIN_TYPE
 
 ! Super-trajectory structure
 TYPE TRAJ_TYPE
-  TYPE (SPECTRAL_FIELD)       , POINTER :: SPEC
+  TYPE (SPECTRAL_FIELD)       , POINTER :: SPEC(:)
   TYPE (TRAJ_SRFC_TYPE)       , POINTER :: SRFC(:)
   TYPE (TRAJ_CST_TYPE)        , POINTER :: CST(:)
   TYPE (TRAJ_SLAG_TYPE)       , POINTER :: SLAG(:)
@@ -186,19 +187,15 @@ TYPE TRAJ_TYPE
 END TYPE TRAJ_TYPE
 
 !-----------------------------------------------------------------------
-! * These arrays contain the actual trajectory
-!   TRAJ_[X] buffers for trajectory, BCKG_[X] buffers for background.
-!   [X] = SPEC for spectral data, SRFC for surface data, CST for constants,
+! * TRAJ%<x> contains the actual trajectory
+!   where <x> = SPEC for spectral data, SRFC for surface data, CST for constants,
 !    SLAG for semi-Lagrangian data, PHYS for physics data, ZERO (cf. PHYS
 !    but for some particuliar instants), GMV for GMV variables, GMVS for GMVS
 !    variables, GFL for GFL variables.
 !   TRAJ_SPEC_TMP0 is a copy of TRAJ_SPEC at the initial instant.
 
 
-TYPE (SPECTRAL_FIELD)       , POINTER :: BCKG_SPEC(:) 
 TYPE (SPECTRAL_FIELD)                 :: TRAJ_SPEC_TMP0
-
-TYPE (TRAJ_MAIN_TYPE)       , POINTER :: BCKG(:)
 
 ! Main model trajectory (containing all the other structures)
 TYPE (TRAJ_TYPE)            , POINTER :: TRAJEC(:)

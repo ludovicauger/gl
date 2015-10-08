@@ -52,7 +52,7 @@ ENDIF
 
 IF (LHOOK) CALL DR_HOOK('FAPRST_MT',1,ZHOOK_HANDLE)
 
-END SUBROUTINE
+END SUBROUTINE FAPRST_MT64
 
 ! Oct-2012 P. Marguinaud 64b LFI
 SUBROUTINE FAPRST64                                        &
@@ -75,7 +75,7 @@ IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 CALL FAPRST_MT64                                               &
 &           (FA, KREP, KNUMER, KNUMOD, KHCTPI, CDOPER, LDPRGR)
 
-END SUBROUTINE
+END SUBROUTINE FAPRST64
 
 SUBROUTINE FAPRST                                          &
 &           (KREP, KNUMER, KNUMOD, KHCTPI, CDOPER, LDPRGR)
@@ -97,7 +97,7 @@ IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 CALL FAPRST_MT                                                 &
 &           (FA, KREP, KNUMER, KNUMOD, KHCTPI, CDOPER, LDPRGR)
 
-END SUBROUTINE
+END SUBROUTINE FAPRST
 
 SUBROUTINE FAPRST_MT                                           &
 &           (FA, KREP, KNUMER, KNUMOD, KHCTPI, CDOPER, LDPRGR)
@@ -128,7 +128,7 @@ CALL FAPRST_MT64                                               &
 
 KREP       = INT (      IREP, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE FAPRST_MT
 
 !INTF KREP            OUT                                                              
 !INTF KNUMER        IN                                                                 

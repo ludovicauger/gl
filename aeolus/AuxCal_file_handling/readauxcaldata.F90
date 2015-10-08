@@ -12,6 +12,11 @@ module ReadAuxCaldata
   ! 27-Nov-2012 J. de Kloe  remove no longer needed init_KVT_module routine
   ! 27-Feb-2014 J. de Kloe  adapt to changes in DirectBinary module
   ! 04-Mar-2014 J. de Kloe  move to buffering file IO for binary files
+  ! 19-Nov-2014 J. de Kloe  introduce WarnOnly switch as workaround
+  ! 02-Dec-2014 J. de Kloe  split schema namespace and version
+  !                         as required by AE-IPF-191
+  ! 05-Mar-2015 J. de Kloe  bug fix in error_flag handling
+  ! 08-Jul-2015 J. de Kloe  add cross_check_fh_mph_datetimes
   !
   !  #]
   !  #[ Modules used:
@@ -20,6 +25,7 @@ module ReadAuxCaldata
                          file_type_AuxCal
   USE MainProductHeader, only: Init_MPH, Get_MPH_from_xml_tree, Print_MPH, &
                                Read_MPH_from_KVT
+  USE cross_check_fh_mph, only: cross_check_fh_mph_datetimes
   USE AuxCal_SPH, only: Init_AuxCal_SPH, Get_AuxCal_SPH_from_xml_tree, &
                         Print_AuxCal_SPH, Read_AuxCal_SPH_from_KVT, &
                         GetByteSize_AuxCal_SPH_KVT
@@ -30,7 +36,8 @@ module ReadAuxCaldata
                               GetIntAd, GetIntAl
   USE XML_module, only: xml_node_type, Init_XML, xml_load_file, &
                         xml_tree_print, delete_xml_tree, ee_h_name,&
-                        xml_tree_get_namespace, uri_ns_header
+                        xml_tree_get_namespace, uri_ns_header, &
+                        xml_tree_get_schema_version
   USE KVT_module, only: max_str_len
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module, BigEndian , &
                             OpenDirectBinaryFile,CloseDirectBinaryFile, &
@@ -127,7 +134,9 @@ contains
     character(len=256)           :: path
     character(len=256)           :: xml_namespace_AuxCal
     character(len=256)           :: xml_namespace_uri
-
+    character(len=256)           :: schemaversion
+    character(len=256)           :: exp_schemaversion
+    
     ! init
     error_flag = no_error
 
@@ -140,26 +149,51 @@ contains
     IF (error_flag .ne. no_error) return
 
     ! define which xml namespace should be present
-    !example: xmlns="http://www.esa.int/schemas/ae/ALD_U_N_2B_01.01"
+    !example: xmlns="http://www.esa.int/schemas/ae/ALD_U_N_2B"
+    !         schemaversion="01.01"
     !uri_ns_header    ! defined in xml_module
     !file_type_L2B_N  ! defined in FixedHeader
     !iodd_version_L2B ! defined in AeolusConstants
-    xml_namespace_AuxCal = trim(uri_ns_header)//trim(file_type_AuxCal)//&
-                           "_"//trim(iodd_version_AuxCal)
-
-    ! check whether this namespace is really present in the input file
+    xml_namespace_AuxCal = trim(uri_ns_header)//trim(file_type_AuxCal)
+    exp_schemaversion = iodd_version_AuxCal
+    
+    ! retrieve the namespace attribute
     call xml_tree_get_namespace(xml_tree,xml_namespace_uri,error_flag)
-    IF (error_flag .ne. no_error) return
+    if (error_flag .ne. no_error) then
+       call logmsg(log_error,"ERROR in ReadAuxCalfile_HDR: "//&
+                   "could not find xmlns attribute in the root tag "//&
+                   "of file: "//trim(filename_hdr))
+       return
+    end if
 
+    ! check whether this namespace is what we expect
     if (trim(xml_namespace_AuxCal) .ne. trim(xml_namespace_uri)) then
-       call logmsg(log_warn,"WARNING in ReadAuxCalfile_HDR: "//&
+       call logmsg(log_error,"ERROR in ReadAuxCalfile_HDR: "//&
                    "expected an xmlns attribute with content: "//&
                    trim(xml_namespace_AuxCal)//", but found an "//&
                    "xmlns attribute with content: "//&
-                   trim(xml_namespace_uri)//". This input file may "//&
-                   "not be compatible with the current software!")
+                   trim(xml_namespace_uri)//". This input file is "//&
+                   "not compatible with the current software!")
        error_flag = error_reading_file
        return
+    end if
+
+    ! retrieve the schemaversion attribute
+    call xml_tree_get_schema_version(xml_tree, schemaversion, error_flag)
+    if (error_flag .ne. no_error) then
+       call logmsg(log_error,"ERROR in ReadAuxCalfile_HDR: "//&
+                   "could not find schemaversion attribute in the root tag "//&
+                   "of file: "//trim(filename_hdr))
+       return
+    end if
+
+    if (trim(schemaversion) .ne. trim(exp_schemaversion)) then
+       call logmsg(log_warn,"WARNING in ReadAuxCalfile_HDR: "//&
+                   "expected a schemaversion attribute with content: "//&
+                   trim(exp_schemaversion)//", but found a "//&
+                   "schemaversion attribute with content: "//&
+                   trim(schemaversion)//". This input file may "//&
+                   "not be compatible with the current software!")
     end if
 
     call logmsg(log_debug,"ReadAuxCalfile_HDR: the xml file was "//&
@@ -191,7 +225,7 @@ contains
     !------------------------------
     ! copying the FH XML elements
     !------------------------------
-    call logmsg(log_info,"copying items to the FH datastructure")
+    print *,"copying items to the FH datastructure"
     path = "/"//ee_h_name
     call Get_FH_from_xml_tree(xml_tree, path, AuxCal%FH, error_flag)
     IF (error_flag .ne. no_error) return
@@ -199,14 +233,18 @@ contains
     !------------------------------
     ! copying the MPH XML elements
     !------------------------------
-    call logmsg(log_info,"copying items to the MPH datastructure")
+    print *,"copying items to the MPH datastructure"
     call Get_MPH_from_xml_tree(xml_tree, path, AuxCal%MPH, error_flag)
     IF (error_flag .ne. no_error) return
 
+    call cross_check_fh_mph_datetimes(AuxCal%FH, AuxCal%MPH, &
+                                      filename_hdr, error_flag)
+    IF (error_flag .ne. no_error) return
+    
     !------------------------------
     ! copying the SPH XML elements (with DSD's)
     !------------------------------
-    call logmsg(log_info,"copying items to the SPH datastructure")
+    print *,"copying items to the SPH datastructure"
     call Get_AuxCal_SPH_from_xml_tree(xml_tree, path, AuxCal%SPH, error_flag)
     IF (error_flag .ne. no_error) return
 
@@ -249,10 +287,10 @@ contains
     integer,            intent(out)    :: error_flag
 
     ! local variables
-    integer         :: AllocStatus
+    integer         :: AllocStatus, error_flag2
     !integer         :: fileunit
     TYPE(DirectBinaryIO_fileunit_type) :: fileunit
-    integer(IntAus) :: Num_P, Num_T, Num_fd, Num_FP
+    integer(IntAus) :: Num_P, Num_T, Num_Fd, Num_Fp
     integer(IntAd)  :: pos_start, pos_end
     integer         :: nbytes_read, nbytes_expected
     integer(IntAd)  :: expected_tot_size, reported_tot_size
@@ -314,7 +352,7 @@ contains
        IF (error_flag .ne. no_error) goto 999
     ELSE
        call Read_AuxCal_SPH_from_KVT(AuxCal%SPH, fileunit, error_flag,&
-                                     Compare=.true.)
+                                     Compare=.true.,WarnOnly=.true.)
        IF (error_flag .ne. no_error) goto 999
     END IF
 
@@ -339,13 +377,13 @@ contains
     IF (error_flag .ne. no_error) goto 999
     call GetIntAus(AuxCal%SPH%Num_T, Num_T, error_flag)
     IF (error_flag .ne. no_error) goto 999
-    call GetIntAus(AuxCal%SPH%Num_fd, Num_fd, error_flag)
+    call GetIntAus(AuxCal%SPH%Num_Fd, Num_Fd, error_flag)
     IF (error_flag .ne. no_error) goto 999
-    call GetIntAus(AuxCal%SPH%Num_FP,Num_FP,error_flag)
+    call GetIntAus(AuxCal%SPH%Num_Fp,Num_Fp,error_flag)
     IF (error_flag .ne. no_error) goto 999
 
     ! allocate the needed datatructure using the sizes from  the SPH
-    call Init_CAL_DS(AuxCal%CAL_DS,Num_P, Num_T, Num_fd, Num_FP, error_flag)
+    call Init_CAL_DS(AuxCal%CAL_DS,Num_P, Num_T, Num_Fd, Num_Fp, error_flag)
     IF (error_flag .ne. no_error) goto 999
     
     call GetFilePointer(fileunit,pos_start,error_flag)
@@ -417,7 +455,12 @@ contains
     return
 
 999 call logmsg(log_error,"ABORTING subroutine ReadAuxCalfile_DBL")
-    call CloseDirectBinaryFile(fileunit, error_flag)
+
+    ! note that we already have an error here that should be reported!
+    ! calling CloseDirectBinaryFile may actually yield no_error
+    ! and thus mask the error to be reported. Therefore a different
+    ! error_flag variable is used in this next call.
+    call CloseDirectBinaryFile(fileunit, error_flag2)
     return
 
   end subroutine ReadAuxCalfile_DBL

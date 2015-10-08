@@ -1,4 +1,4 @@
-SUBROUTINE SUVERT2
+SUBROUTINE SUVERT2(YDDIMV)
 
 !**** *SUVERT2*  - Routine to initialize vertical coordinate
 !                  Simplified version of SUVERT for 2D models and more generally
@@ -37,12 +37,13 @@ SUBROUTINE SUVERT2
 !     Modifications.
 !     --------------
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! End Modifications
 !-------------------------------------------------------------------------------
 
+USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
-USE YOMDIMV  , ONLY : YRDIMV
 USE YOMVERT  , ONLY : YRVAB, YRVETA   
 USE YOMVV1   , ONLY : DVALH, DVBH
 
@@ -50,6 +51,7 @@ USE YOMVV1   , ONLY : DVALH, DVBH
 
 IMPLICIT NONE
 
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -58,7 +60,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUVERT2',0,ZHOOK_HANDLE)
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, NIOLEVG=>YRDIMV%NIOLEVG)
+ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG, NIOLEVG=>YDDIMV%NIOLEVG)
 !     ------------------------------------------------------------------
 
 IF (NIOLEVG /= 1 .OR. NFLEVG /= 1) THEN

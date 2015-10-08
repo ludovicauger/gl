@@ -157,16 +157,17 @@ else
 endif
 end subroutine dataqc_hirs
 
-subroutine dataqc_amsu(jd,sensor,iobs_qi)  
+subroutine dataqc_amsu(js,jd,ibin,sensor)
 
 ! Cloud detection for AMSU-A, AMSU-B and MHS
 
-integer, intent(in) :: jd, sensor
-integer, intent(inout) :: iobs_qi(:,:)
+integer, intent(in) :: js, jd, sensor, ibin
 
 integer :: ich    ,&
    kch_window
-integer :: ipre, ichsel, ichma  
+integer :: ipre, ipre0, ichsel
+
+integer :: maxchan
 
 real :: zlat, zlon, zlat1, zlon1
 
@@ -182,36 +183,39 @@ zlon=rfbk(jd,irlon)
 if ( sensor .eq. 3) then
   kch_window=3
   zlimit=3.
+  maxchan=15
 elseif (sensor .eq. 4 .or. sensor .eq. 15) then
   kch_window=2
   zlimit=5.
+  maxchan=5
 elseif (sensor .eq. 40) then
   kch_window=1
   zlimit=2.2
+  maxchan=5
 elseif (sensor .eq. 41) then
   kch_window=1
   zlimit=5.
 endif
+
+ipre0=int(rfbk(jd,idpre))
+
 lfov=.true.
-  ich=0  
-  ichsel=-1  
-  loopposcheck: do 
-    zlat1=rfbk(jd+ich,irlat)
-    zlon1=rfbk(jd+ich,irlon)
-    ipre=int(rfbk(jd+ich,idpre))  
-    if ( zlat1 .ne. zlat .or. zlon1 .ne. zlon ) then   ! changement d'obs 
-     if (ichsel == -1) lfov=.false. 
-     ichma=ich-1  
-     exit loopposcheck  
-    endif
-    if (ipre == kch_window) ichsel=ich  
-    ich=ich+1  
-    if (jd+ich >= ubound(rfbk,1))  exit loopposcheck  
-  enddo loopposcheck
+ich=1-ipre0
+ichsel=-999
+loopposcheck: do       ! loop to locate the corresponding window channel`
+  zlat1=rfbk(jd+ich,irlat)
+  zlon1=rfbk(jd+ich,irlon)
+  if ( zlat1 .ne. zlat .or. zlon1 .ne. zlon ) exit loopposcheck
+  ipre=int(rfbk(jd+ich,idpre))
+  if (ipre == kch_window) ichsel=ich
+  ich=ich+1
+  if (ich+ipre0 >= maxchan)  exit loopposcheck
+enddo loopposcheck
+if (ichsel == -999) lfov=.false.
 
 if (.not.lfov) then
-  iobs_qi(:,:)=0   !this fov will not be considered in the data selection
-  if (iverb > 0) write(*,*)  "amsua jd=",jd,"canal 3 not in selection" ; call flush(6)
+  sta(js)%iobs_qi(ibin,:)=0   !this fov will not be considered in the data selection
+  if (iverb > 2) write(*,*)  "amsua jd=",jd,"canal 3 not in selection" ; call flush(6)
 else
 !-------------------------------------------------------------------------------
 ! 1. Cloud detection (simple cloud check based on a window channel FG departure)
@@ -219,15 +223,12 @@ else
 ! get bias corrected departures
   pbt_fg = rfbk(jd+ichsel,ifgdp)
 
-  if (abs(pbt_fg) .lt. zlimit) then
-    iobs_qi(:,1)=1  ! clair pour tous
-  else
-    if (sensor .eq. 3) then
-      do ich= 0, ichma 
-        ipre=int(rfbk(jd+ich,idpre))  
-        if ((ipre >= 9).and.(ipre <=14)) iobs_qi(ich,1)=1  
-      enddo
-    endif
+  call flush(6)
+  ! clear status
+  if (sensor .eq. 3 .and. (ipre0 >= 9).and.(ipre0 <=14)) then
+    sta(js)%iobs_qi(ibin,1)=1
+  elseif (abs(pbt_fg) .lt. zlimit) then
+    sta(js)%iobs_qi(ibin,1)=1
   endif
 endif
 
@@ -409,42 +410,54 @@ subroutine dataqc_mwimg(sensor,jd,lundef,lactive,lpassive,lrejected,lbklisted,io
 integer, intent(in) :: sensor, jd
 logical, intent(in) :: lundef,lactive,lpassive,lrejected,lbklisted
 integer, intent(inout) :: iobs_qi(:)
-integer :: icld_fg, icld_obs,icldflg
-logical :: lcld, lused
+real    :: zobp37, zfgp37, zsm, zlimit
+logical :: lused, lpass
+
+   if (iobp37/=nindef .and. ifgp37/=nindef) then
 
 !     Usage status
-      lused=.false. 
-      if (.not.lundef .and. .not.lpassive .and. (lactive.and..not.lrejected)) lused=.true.
+     lused=.false.
+     lpass=.false.
+     if (.not.lundef .and. .not.lpassive .and. (lactive.and..not.lrejected)) lused=.true.
+     if (.not.lundef .and. (lactive.and.lpassive)) lpass=.true.
 
-      icldflg=mfbk(jd,itbcloud)
-!     Obs cloud status
-      lcld=btest(icldflg,0)
-      icld_obs=0
-      if (lcld) icld_obs=1
+     zobp37=rfbk(jd,iobp37)
+     zfgp37=rfbk(jd,ifgp37)
+     zsm=rfbk(jd,imodlsm)
 
-!     FG cloud status
-      lcld=btest(icldflg,1)
-      icld_fg=0
-      if (lcld) icld_fg=1
+     if (zsm .le. 0.5) then
+       if (sensor==15) then        !MHS
+         zlimit=3.
+       elseif (sensor==63) then     !AMSR2
+         zlimit=0.06
+       elseif (sensor==10) then    !SSMIS
+         zlimit=0.07
+       elseif (sensor==71) then     !GMI
+         zlimit=0.05
+       elseif (sensor==3) then     !AMSUA
+         zlimit=0.06
+       endif
+     else
+       if (sensor==15) then        !MHS
+         zlimit=0.0
+       elseif (sensor==63) then     !AMSR2
+         zlimit=-999.    !Not applicable
+       elseif (sensor==10) then    !SSMIS
+         zlimit=-3.
+       elseif (sensor==71) then     !GMI
+         zlimit=-999.    !Not applicable
+       elseif (sensor==3) then     !AMSUA
+         zlimit=-999.    !Not applicable
+       endif
+     endif
 
-      if ( icld_fg == 0 .and. icld_obs == 0 ) then
-        iobs_qi(1)=1
-      else
-        iobs_qi(4)=1
-      endif
 
-!     Cloud status for used data
-      if (lused) then
-        if ( icld_fg == 0 .and. icld_obs == 0 ) then
-          iobs_qi(2)=1
-        elseif (icld_fg == 0 .and. icld_obs == 1) then
-          iobs_qi(5)=1
-        elseif (icld_fg == 1 .and. icld_obs == 0 ) then
-          iobs_qi(6)=1
-        else
-          iobs_qi(3)=1
-        endif
-      endif
+     if (abs(zobp37)/=abs(rindef) .and. abs(zfgp37)/=abs(rindef) .and. zobp37 .lt. zlimit .and. zfgp37 .lt. zlimit) then
+       iobs_qi(1)=1
+       if (lused)  iobs_qi(2)=1
+       if (lpass)  iobs_qi(3)=1
+     endif
+   endif
 end subroutine dataqc_mwimg
 
 subroutine dataqc_o3(jd,nbchan,iobs_qi)

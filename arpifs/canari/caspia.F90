@@ -100,6 +100,7 @@ USE QAVARA   , ONLY : NVXINV
 USE QAKEKI   , ONLY : NCQFCO   ,NCQFIN
 USE QANADA   , ONLY : NINSELG  ,NIASELG  ,RZDSELG  ,RZDOROG  , RZDLSMG
 USE YOMMP0   , ONLY : LOPT_SCALAR
+USE VARNO_MODULE, ONLY : VARNO
 USE QALORI   , ONLY : LMESCAN
 
 !--------------------------------------------------------------------
@@ -207,7 +208,7 @@ DO JH = 1 , KH
             ICODY = ROBODY(IADW,MDBVNM)
             IF (LDFLAJ(ICODY)) THEN
 !             Compute the pressure
-              IF ( ICODY == NVNUMB(4) ) THEN
+              IF ( ICODY == VARNO%DZ ) THEN
 !               cas des epaisseurs
                 ZPRES1(JWAG,JOB) = (ROBODY(IADW,MDBRBPIO)+ROBODY(IADW,MDBPRL))*0.5_JPRB
               ELSE
@@ -253,7 +254,7 @@ DO JH = 1 , KH
 !                a la couche (zphaut,zpbas)
           IADW  = MLNKH2B(IADO(JOB))+JWAG-1
           ICODY = ROBODY(IADW,MDBVNM)
-          IF ( ICODY == NVNUMB(4) ) THEN
+          IF ( ICODY == VARNO%DZ ) THEN
 !         cas des epaisseurs
             ZPRES1(JWAG,JOB) = (ROBODY(IADW,MDBRBPIO)+ROBODY(IADW,MDBPRL))*0.5_JPRB
           ELSE

@@ -1,4 +1,4 @@
-SUBROUTINE READOBA
+SUBROUTINE READOBA(YDGEOMETRY)
 
 !*    ROUTINE TO READ AND EXTRACT OBSERVATIONS FROM OBS. (CMA) ARRAY
 !     FILE
@@ -28,8 +28,10 @@ SUBROUTINE READOBA
 !        P.Marguinaud  07/11/12 : Fix uninitialized variable
 !        T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !        K. Yessad (July 2014): Move some variables.
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1  ,ONLY : JPIM, JPRB
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 USE YOMCOCTP
@@ -49,6 +51,7 @@ USE YOMGRIB  , ONLY : NENSFNB
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
 REAL(KIND=JPRB) :: ZDDRS (NLENCD1+NLENCD2)
 INTEGER(KIND=JPIM) :: INFO(2)
 LOGICAL :: LLP, LLSCREEN
@@ -109,7 +112,7 @@ IF (CL_DBNAME /= ' ') THEN
   CALL GET_ENVIRONMENT_VARIABLE('ODB_CMA_MODE', CL_DBMODE)
   IF (CL_DBMODE == ' ') CL_DBMODE = 'OLD' ! Could be 'READONLY', too; for testing etc. purposes
 
-  IF (ANY(LMKCMARPL) .AND. LRPLSWAPOUT .AND. &
+  IF (ANY(LMKCMARPL) .AND. LRPLSWAPOUT .AND.&
      & (CL_DBMODE == 'READONLY' .OR. CL_DBMODE == 'readonly')) THEN  
     LRPLSWAPOUT = .FALSE.
   ENDIF
@@ -119,8 +122,8 @@ IF (CL_DBNAME /= ' ') THEN
   CALL OPENDB(TRIM(CL_DBNAME), TRIM(CL_DBMODE), INFO, SIZE(INFO))
   CALL GSTATS(1791,1)
   IF (MYPROC == 1) THEN
-    WRITE(NULERR,*) 'READOBA: Opened ODB-database="'//trim(CL_dbname)//&
-     & ' with mode="'//trim(CL_dbmode)//'" : npools & $NMXUPD are ',INFO(1:2),&
+    WRITE(NULERR,*) 'READOBA: Opened ODB-database="'//TRIM(CL_DBNAME)//&
+     & ' with mode="'//TRIM(CL_DBMODE)//'" : npools & $NMXUPD are ',INFO(1:2),&
      & ' LECFIO=',LECFIO  
   ENDIF
 
@@ -129,23 +132,23 @@ IF (CL_DBNAME /= ' ') THEN
   IF (LECMWF .AND. .NOT. LLSCREEN .AND. CL_DBNAME == 'CCMA' .OR. LMONITOR_OBSTATFC) THEN
     !-- Reserved no. of updates from MXUP_TRAJ or rely on $NMXUPD in database layout
     CALL GSTATS(1778,0)
-    CALL GRID_NEAREST(.FALSE.) !LDtransform = .FALSE. 
+    CALL GRID_NEAREST(YDGEOMETRY,.FALSE.) !LDtransform = .FALSE. 
     CALL GSTATS(1778,1)
     LLSAVE    = .TRUE.
     LLSWAPOUT = .FALSE. ! to avoid I/O-burst
     IRET=0
 !*AF BEGIN CHANGES 13/04/2010
     CALL GSTATS(1791,0)
-    CALL GETDB('TIME_INFO',0,iret,info,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
+    CALL GETDB('TIME_INFO',0,IRET,INFO,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
     INANDAT = INT(ROBDDR(1, MDB_ANDATE_AT_DESC))  ! because andate@desc is the same for all rows
     INANTIM = INT(ROBDDR(1, MDB_ANTIME_AT_DESC))
     I_DATE=INT(ROBDDR(1, MDB_INIDATE_AT_DESC))
     I_TIME=INT(ROBDDR(1, MDB_INITIME_AT_DESC))
     ITSLOTS=INT(ROBDDR(1,MDB_NUMTSL_AT_DESC))
-    CALL PUTDB('TIME_INFO',0,iret,info,0,ZINFO,0)
+    CALL PUTDB('TIME_INFO',0,IRET,INFO,0,ZINFO,0)
     CALL GSTATS(1791,1)
     IRET=0
-    CALL GETDB('TIME_INFO',1,iret,info,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
+    CALL GETDB('TIME_INFO',1,IRET,INFO,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
     IF (IRET > 0) THEN
       CALL REF_TIME(INANDAT,INANTIM,IREF0)
       CALL REF_TIME(I_DATE,I_TIME,IREF)
@@ -156,17 +159,17 @@ IF (CL_DBNAME /= ' ') THEN
       CALL REF_TIME(I_DATE,I_TIME,IREF)
       IRIGHT_MARGIN = IREF - IREF0
       CALL GSTATS(1791,0)
-      CALL PUTDB('TIME_INFO',1,iret,info,0,ZINFO,0)
+      CALL PUTDB('TIME_INFO',1,IRET,INFO,0,ZINFO,0)
       CALL GSTATS(1791,1)
     ENDIF
   
    IF (.NOT. LMONITOR_OBSTATFC) THEN
      IMXUPD = -1
       CALL GSTATS(1774,0)
-      CALL DISTRIBUTE_ODB(NULOUT, CL_DBNAME, &
-         & LLSAVE, LLSWAPOUT, &
-         & INANDAT, INANTIM, IMXUPD, &
-         & ILEFT_MARGIN, IRIGHT_MARGIN, &
+      CALL DISTRIBUTE_ODB(NULOUT, CL_DBNAME,&
+         & LLSAVE, LLSWAPOUT,&
+         & INANDAT, INANTIM, IMXUPD,&
+         & ILEFT_MARGIN, IRIGHT_MARGIN,&
          & ITSLOTS)
       CALL GSTATS(1774,1)
     ENDIF
@@ -235,16 +238,16 @@ IF (CL_DBNAME /= ' ') THEN
       ELSE  ! meteo-france lecture directe sur la base
         IRET=0
         CALL GSTATS(1791,0)
-        CALL GETDB('TIME_INFO',0,iret,info,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
+        CALL GETDB('TIME_INFO',0,IRET,INFO,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
         INANDAT = INT(ROBDDR(1, MDB_ANDATE_AT_DESC))  ! because andate@desc is the same for all rows
         INANTIM = INT(ROBDDR(1, MDB_ANTIME_AT_DESC))
         I_DATE=INT(ROBDDR(1, MDB_INIDATE_AT_DESC))
         I_TIME=INT(ROBDDR(1, MDB_INITIME_AT_DESC))
         ITSLOTS= INT(ROBDDR(1,MDB_NUMTSL_AT_DESC))
-        CALL PUTDB('TIME_INFO',0,iret,info,0,ZINFO,0)
+        CALL PUTDB('TIME_INFO',0,IRET,INFO,0,ZINFO,0)
         CALL GSTATS(1791,1)
         IRET=0
-        CALL GETDB('TIME_INFO',1,iret,info,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
+        CALL GETDB('TIME_INFO',1,IRET,INFO,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
         IF (IRET > 0) THEN
           IF (ILEFT_MARGIN == 0) THEN
             CALL REF_TIME(INANDAT,INANTIM,IREF0)
@@ -258,7 +261,7 @@ IF (CL_DBNAME /= ' ') THEN
           ENDIF
         ENDIF
         CALL GSTATS(1791,0)
-        CALL PUTDB('TIME_INFO',1,iret,info,0,ZINFO,0)
+        CALL PUTDB('TIME_INFO',1,IRET,INFO,0,ZINFO,0)
         CALL GSTATS(1791,1)
       ENDIF
 
@@ -270,13 +273,13 @@ IF (CL_DBNAME /= ' ') THEN
 
       !-- Run incore MERGEODB on already opened ECMA-database
       !   (compare with ../var/writeoba.F90 for CCMA direct creation procedure)
-      CALL SHUFFLE_ODB(NULOUT, 'ECMA', 'ECMA', &
-       & LLSAVE, LLSWAPOUT, &
-       & inandat, inantim, imxupd, &
-       & ileft_margin, iright_margin, &
-       & itslots, &
-       & inproca, inprocb, &
-       & idummy, LLdummy, LLdummy, .TRUE.) !*AF last argument is true because run in IFS (to call grid_nearest) 
+      CALL SHUFFLE_ODB(YDGEOMETRY,NULOUT, 'ECMA', 'ECMA',&
+       & LLSAVE, LLSWAPOUT,&
+       & INANDAT, INANTIM, IMXUPD,&
+       & ILEFT_MARGIN, IRIGHT_MARGIN,&
+       & ITSLOTS,&
+       & INPROCA, INPROCB,&
+       & IDUMMY, LLDUMMY, LLDUMMY, .TRUE.) !*AF last argument is true because run in IFS (to call grid_nearest) 
 
     ENDIF ! if (ienv == 1) then ...
   ENDIF  
@@ -296,7 +299,7 @@ ELSE
   ZDDRS(NCD1NUP) = 0
 ENDIF
 
-CALL GETDB('EXP_INFO', 1, IRET, INFO, 0, ZINFO, 0, &
+CALL GETDB('EXP_INFO', 1, IRET, INFO, 0, ZINFO, 0,&
          & -1, -1, -1, -1, -1, -1)  
 
 IF (IRET > 0) THEN
@@ -312,7 +315,7 @@ IF (IRET > 0) THEN
   CALL PUTDB('EXP_INFO', 1, IRET, INFO, 0, ZINFO, 0)
 ENDIF
 
-CALL GETDB('STAT_OBS', 1, IRET, INFO, 0, ZINFO, 0, &
+CALL GETDB('STAT_OBS', 1, IRET, INFO, 0, ZINFO, 0,&
          & -1, -1, -1, -1, -1, -1)  
 
 IF (IRET > 0) THEN

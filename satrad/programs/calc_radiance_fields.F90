@@ -29,18 +29,19 @@ Program calc_radiance_fields
 ! -------------
 ! 15/Feb/2013     Streamlining with calibration of ES fields
 ! 19/11/2014   C. Lupu  Updates to sensors and platform lists from rttov_consts &error check
+!  6/8/2015    E. Holm  Limit input o3 and q profiles to a minimum
 !------------------------------------------------------------------
 
 Use grib_api
 
 Use parkind1, Only : jpim, jprb
 Use rttov_const,  Only : inst_name, platform_name
-Use sats_mix, Only : lrttov_interpol
 Use yomancs,  Only : rmdi
 USE yomlun,   Only : nulnam
 Use yomhook,  Only : lhook, dr_hook
 Use rttov_const, Only: sensor_id_mw, sensor_id_po,&
- &                     surftype_land, surftype_sea, surftype_seaice,  ERRORSTATUS_SUCCESS 
+ &                     surftype_land, surftype_sea, surftype_seaice,  ERRORSTATUS_SUCCESS,&
+ &                     qmin, o3min
 Use mod_cparam, Only: coef
 Use eda_rad_aux, Only: maxchans, rad_request
 USE YOMANA  , ONLY : NANDAT 
@@ -386,6 +387,7 @@ Do lev = 1,nmodlev ! loop on level
   Call grib_index_select(idx,'level',modlevel(lev))
   Call grib_new_from_index(idx,igrib)
   Call grib_get(igrib,'values',q(:,lev))
+  q(1:numberOfProfiles,lev) = Max( q(1:numberOfProfiles,lev), qmin)
 End do
 
 ! Ozone - select o3=203
@@ -397,6 +399,7 @@ Do lev = 1,nmodlev ! loop on level
   Call grib_index_select(idx,'level',modlevel(lev))
   Call grib_new_from_index(idx,igrib)
   Call grib_get(igrib,'values',o3(:,lev))
+  o3(1:numberOfProfiles,lev) = Max( o3(1:numberOfProfiles,lev), o3min)
 End do
 
 Deallocate(modlevel)
@@ -417,11 +420,11 @@ req(1:ninst)%ntotchan = 0  ! Read coefs for all channels and return number
                            ! of channels
 
 Call rttvi(nproc,myproc,ierr,                                          &
- & ninst,lrttov_interpol,nrtlev,maxchans,                              &
+ & ninst,nrtlev,maxchans,                              &
  & req(1:ninst)%rtidx,                                                 &
  & req(1:ninst)%platformid,req(1:ninst)%satno,req(1:ninst)%sensor,     &
  & req(1:ninst)%ntotchan, valchans,                                    &
- & pf(1,1),req(1:ninst)%ntoplevs,                                      &
+ & req(1:ninst)%ntoplevs,                                      &
  & zlevs,req(1:ninst)%laerosol,req(1:ninst)%lcloud, ltelsem)
 
 If(Any(ierr /= 0))Then
@@ -558,7 +561,7 @@ Do iinst = 1, ninst
   zorog = 0.0_JPRB      ! Only needed if refraction considered
 
   ec_opts%lcloud  = req(iinst)%lcloud
-  ec_opts%linterp = lrttov_interpol
+  ec_opts%linterp = .true.
   ec_opts%ltracer = ltracer
 !$OMP PARALLEL PRIVATE(ierr,tbtot,tbclr,radtot,radclr,radcld,tausfc, & 
 !$OMP& radcldlev,tau,varout,emissivity,ipack,idone,nprof,iprof,igprof, &

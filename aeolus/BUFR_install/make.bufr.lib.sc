@@ -29,6 +29,7 @@
 #                         and patch  synop2bufr.f to fix octal constants      #
 # 16-Apr-2014 J. de Kloe  assure files are writable before overwriting them   #
 # 22-Apr-2014 J. de Kloe  add check to ensure path contains no spaces         #
+# 03-Nov-2014 J. de Kloe  add 2 echo statements                               #
 #                                                                             #
 #-----------------------------------------------------------------------------#
 
@@ -307,9 +308,12 @@ if test ! -z "${ARCH}" ; then
   # warnings and errors in this makesystem to pollute our own
   # build logfile
   
+  echo "Starting compilaton of ECMWF BUFR library"
+
   (make ARCH=$ARCH CNAME=$CNAME LIB=$LIB A64=$A64 R64=$R64 \
          >> $LOGSTDOUT) >> $LOGSTDERR 2>&1
 
+  echo "Compilaton of ECMWF BUFR library finished"
 
 fi
 

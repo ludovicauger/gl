@@ -29,6 +29,7 @@ module RayleighBrillouinProcessing
   ! 31-Jan-2013 M. Rennie  Add upper/lower RR thresholds
   ! 27-Feb-2014 J. de Kloe adapt to changes in DirectBinary module
   ! 10-Apr-2014 M. Rennie  Pass df/dR_int_ref for error calculation
+  ! 06-Feb-2015 M. Rennie  Use frequency to wind factor
   !
   !  #]
   !  #[ modules used
@@ -73,6 +74,7 @@ contains
   subroutine Rayl_Brill_Proc_Single(RBC, &
                                     RR_RefPulse_in,&
                                     Pmod_in,Tmod_in,RRmes_in,rho_in,&
+                                    freq_to_wind_fac_in, &
                                     corr0_RefPulse_out,&
                                     corr0_out,corr0dR_out,&
                                     corr0dR_RefPulse_out,corr0dT_out,&
@@ -85,6 +87,7 @@ contains
     TYPE(RBC_DataType), intent(inout) :: RBC ! input/output
     real(r8_), intent(in)  :: RR_RefPulse_in                      ! input
     real(r8_), intent(in)  :: Pmod_in,Tmod_in,RRmes_in,rho_in     ! input
+    real(r8_), intent(in)  :: freq_to_wind_fac_in                 ! input
     real(r8_), intent(out) :: corr0_RefPulse_out                  ! output
     real(r8_), intent(out) :: corr0_out, corr0dR_out, corr0dT_out ! output
     real(r8_), intent(out) :: corr0dR_RefPulse_out                ! output
@@ -95,6 +98,7 @@ contains
     integer :: AllocStatus
     real(r8_), dimension(:), pointer :: RR_RefPulse             ! input
     real(r8_), dimension(:), pointer :: Pmod,Tmod,RRmes,rho     ! input
+    real(r8_), dimension(:), pointer :: freq_to_wind_fac        ! input
     real(r8_), dimension(:), pointer :: corr0_RefPulse          ! output
     real(r8_), dimension(:), pointer :: corr0, corr0dR, corr0dR_RefPulse, corr0dT ! output
     real(r8_), dimension(:), pointer :: corr0dP,corr0drho       ! output
@@ -108,14 +112,14 @@ contains
     ! JK. 18-10-2007
 
     nullify(RR_RefPulse)
-    nullify(Pmod,Tmod,RRmes,rho)
+    nullify(Pmod,Tmod,RRmes,rho,freq_to_wind_fac)
     nullify(corr0_RefPulse)
     nullify(corr0, corr0dR, corr0dR_RefPulse, corr0dT)
     nullify(corr0dP,corr0drho)
 
     ! Setup the datastructures to be able to call the Rayl_Brill_Proc()
     ! subroutine defined below
-    allocate(Pmod(1), Tmod(1), RRmes(1), rho(1), &
+    allocate(Pmod(1), Tmod(1), RRmes(1), rho(1),freq_to_wind_fac(1), &
              RR_RefPulse(1), corr0_RefPulse(1), &
              corr0(1), corr0dR(1), corr0dR_RefPulse(1),corr0dT(1), &
              corr0dP(1), corr0drho(1),STAT=AllocStatus)
@@ -130,10 +134,11 @@ contains
     Tmod(1)        = Tmod_in
     RRmes(1)       = RRmes_in
     rho(1)         = rho_in
+    freq_to_wind_fac(1)= freq_to_wind_fac_in
 
     ! call the multiple measurement version
     call Rayl_Brill_Proc(RBC, RR_RefPulse, &
-                         Pmod,Tmod,RRmes,rho, &
+                         Pmod,Tmod,RRmes,rho, freq_to_wind_fac, &
                          corr0_RefPulse, &
                          corr0,corr0dR,corr0dR_RefPulse, &
                          corr0dT,corr0dP,corr0drho,error_flag)
@@ -149,7 +154,7 @@ contains
 
     ! clean up the used memory
     deallocate(RR_RefPulse, &
-               Pmod, Tmod, RRmes, rho, &
+               Pmod, Tmod, RRmes, rho, freq_to_wind_fac, &
                corr0_RefPulse, &
                corr0, corr0dR, corr0dR_RefPulse, &
                corr0dT, corr0dP, corr0drho)
@@ -157,7 +162,7 @@ contains
   end subroutine Rayl_Brill_Proc_Single
   !  #]
   subroutine Rayl_Brill_Proc(RBC,RR_RefPulse, &
-                             Pmod,Tmod,RRmes,rho, &
+                             Pmod,Tmod,RRmes,rho, freq_to_wind_fac, &
                              corr0_RefPulse, &
                              corr0,corr0dR,corr0dR_RefPulse, &
                              corr0dT,corr0dP,corr0drho,error_flag)
@@ -166,6 +171,7 @@ contains
     TYPE(RBC_DataType), intent(inout) :: RBC           ! input/output
     real(r8_), dimension(:), pointer :: RR_RefPulse             ! input
     real(r8_), dimension(:), pointer :: Pmod,Tmod,RRmes,rho     ! input
+    real(r8_), dimension(:), pointer :: freq_to_wind_fac        ! input
     real(r8_), dimension(:), pointer :: corr0_RefPulse          ! output
     real(r8_), dimension(:), pointer :: corr0, corr0dR, corr0dT ! output
     real(r8_), dimension(:), pointer :: corr0dR_RefPulse        ! output
@@ -184,6 +190,7 @@ contains
     if (n_RayleighBrillouin .ne. size(RR_RefPulse)) error_flag = error_programming
     if (n_RayleighBrillouin .ne. size(RRmes)) error_flag = error_programming
     if (n_RayleighBrillouin .ne. size(rho)) error_flag = error_programming
+    if (n_RayleighBrillouin .ne. size(freq_to_wind_fac)) error_flag = error_programming
     if (n_RayleighBrillouin .ne. size(corr0_RefPulse)) error_flag = error_programming
     if (n_RayleighBrillouin .ne. size(corr0)) error_flag = error_programming
     if (n_RayleighBrillouin .ne. size(corr0dR)) error_flag = error_programming
@@ -219,7 +226,7 @@ contains
     call correction(RBC, &
                     n_RayleighBrillouin,&
                     RR_RefPulse, &
-                    Pmod,Tmod,RRmes,rho,&
+                    Pmod,Tmod,RRmes,rho,freq_to_wind_fac,&
                     corr0_RefPulse, &
                     corr0, &
                     corr0dR, corr0dR_RefPulse,corr0dT,&
@@ -247,11 +254,12 @@ contains
          call program_abort(error_flag,"InitReadRBCfileModule")
 
     ! read all datablocks
-    call logmsg(log_progress,"Load_Rayl_Brill_Tables: Attempting to read RBC_DS from file"//&
-                             trim(filename))
+    call logmsg(log_progress,"Load_Rayl_Brill_Tables: Attempting to "//&
+         "read RBC_DS from file: "//trim(filename))
 
     call ReadRBCfile(RBC, filename, error_flag)
-    IF (error_flag .ne. no_error) call program_abort(error_flag,"ReadRBCfile")
+    IF (error_flag .ne. no_error) return
+
     call logmsg(log_progress,"Load_Rayl_Brill_Tables: Read RBC_DS")
 
   end subroutine Load_Rayl_Brill_Tables

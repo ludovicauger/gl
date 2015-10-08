@@ -22,8 +22,8 @@ USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
 USE YOMLUN    , ONLY : NULOUT, NULNAM
 USE YOMANCS   , ONLY : RMDI, NMDI
 USE YOMMKODB  , ONLY : NTBMAR, NTFMAR
-USE VARBC_PRED, ONLY : NPREDCS_SFCOBS, NQCPARMS
-USE VARBC_TABLE, ONLY: CSTART_ZERO
+USE VARBC_PRED, ONLY : JPMXNPARAM
+USE VARBC_TABLE, ONLY: CSTART_ZERO, JPMXNQCPARMS
 USE YOMDB
 
 IMPLICIT NONE
@@ -31,7 +31,7 @@ IMPLICIT NONE
 SAVE
 
 PRIVATE
-PUBLIC LBC_SFCOBS, LBC_SFCOBS_PS, LBC_SFCOBS_APD, LCOLDSTART_SFCOBS
+PUBLIC LBC_SFCOBS, LCOLDSTART_SFCOBS
 PUBLIC VARBC_SFCOBS_CONFIG, VARBC_SFCOBS_GROUPS
 PUBLIC VARBC_SFCOBS_VARBCIX, VARBC_SFCOBS_PRED
 PUBLIC VARBC_SFCOBS_MIN, VARBC_SFCOBS_GROUPDESCR
@@ -69,25 +69,21 @@ CHARACTER(LEN=*), PARAMETER :: MODNAME = 'VarBC_SFCOBS'
 ! -------------------------------------------------------
 INTEGER(KIND=JPIM), PARAMETER :: LEN_STATID = 8   ! length of station id string in ODB
 
-INTEGER(KIND=JPIM), PARAMETER :: JPMXNP = SIZE(NPREDCS_SFCOBS) ! max number of parameters per group
-INTEGER(KIND=JPIM), PARAMETER :: JPMXNQC = NQCPARMS ! max number of quality control parameters
-
 ! Table for settings, by varno only
 ! ---------------------------------
 TYPE TYPE_CONFIG
   CHARACTER(LEN=20)  :: NAME              ! configuration name
   INTEGER(KIND=JPIM) :: NVARNO            ! variable number
   INTEGER(KIND=JPIM) :: NPARAM            ! number of parameters
-  INTEGER(KIND=JPIM) :: NPREDCS(JPMXNP)   ! list of predictors
-  LOGICAL            :: LLCONST(JPMXNP)   ! flags for constant parameters
-  REAL(KIND=JPRB)    :: ZPARAMS(JPMXNP)   ! a priori parameter values
+  INTEGER(KIND=JPIM) :: NPREDCS(JPMXNPARAM)   ! list of predictors
+  LOGICAL            :: LLCONST(JPMXNPARAM)   ! flags for constant parameters
+  REAL(KIND=JPRB)    :: ZPARAMS(JPMXNPARAM)   ! a priori parameter values
   REAL(KIND=JPRB)    :: DFGDEP            ! histogram range, for estimating the mode
-  REAL(KIND=JPRB)    :: QCPARMS(JPMXNQC)  ! quality control parameters
+  REAL(KIND=JPRB)    :: QCPARMS(JPMXNQCPARMS)  ! quality control parameters
   INTEGER(KIND=JPIM) :: NCSTART           ! cold start option
   INTEGER(KIND=JPIM) :: NBGSTDV_NDAYS     ! minimum #days for bkg constraint
   INTEGER(KIND=JPIM) :: NBGSTDV_MIN       ! minimum eqv #obs for bkg constraint
   LOGICAL            :: LRESET            ! flag to reset parameters
-  LOGICAL            :: LLMODE            ! flag for mode correction
 END TYPE TYPE_CONFIG
 
 !-----------------------------------------------------------------------
@@ -97,8 +93,7 @@ TYPE(TYPE_CONFIG)  :: YCONFIG(1:2)        ! PS and APD
 LOGICAL            :: LBC_SFCOBS, &
                     & LBC_SFCOBS_PS,        LBC_SFCOBS_APD, &
                     & LCOLDSTART_SFCOBS, &
-                    & LCONST_PS,            LCONST_APD, &
-                    & LMODE_PS,             LMODE_APD
+                    & LCONST_PS,            LCONST_APD
 INTEGER(KIND=JPIM) :: NBG_SFCOBS_MIN_PS,    NBG_SFCOBS_MIN_APD, &
                     & NBG_SFCOBS_NDAYS_PS,  NBG_SFCOBS_NDAYS_APD
 
@@ -106,7 +101,6 @@ NAMELIST /NAMVARBC_SFCOBS/ YCONFIG, &
                     & LBC_SFCOBS_PS,        LBC_SFCOBS_APD, &
                     & LCOLDSTART_SFCOBS, &
                     & LCONST_PS,            LCONST_APD, &
-                    & LMODE_PS,             LMODE_APD, &
                     & NBG_SFCOBS_MIN_PS,    NBG_SFCOBS_MIN_APD, &
                     & NBG_SFCOBS_NDAYS_PS,  NBG_SFCOBS_NDAYS_APD
 !-----------------------------------------------------------------------
@@ -157,7 +151,7 @@ IC = IC + 1
 YCONFIG(IC)%NAME          = 'PS'
 YCONFIG(IC)%NVARNO        = 110
 YCONFIG(IC)%NPARAM        = 1
-YCONFIG(IC)%NPREDCS(:)    = NPREDCS_SFCOBS   ! available predictors for surface observations
+YCONFIG(IC)%NPREDCS(1:1)  = (/0/)   ! available predictors for surface observations
 YCONFIG(IC)%ZPARAMS(:)    = RMDI         ! a priori parameter estimates
 YCONFIG(IC)%DFGDEP        = 3000._JPRB   ! histogram range +/- 15 hPa
 YCONFIG(IC)%QCPARMS       = (/99999.0_JPRB,3000.0_JPRB/)  ! quality control parameters
@@ -189,11 +183,6 @@ LBC_SFCOBS_APD = .FALSE. ! If this is false then no variational bias correction 
 LCONST_PS  = .FALSE.
 LCONST_APD = .FALSE.
 
-! Correct mode rather than mean:
-! -----------------------------
-LMODE_PS  = .FALSE.
-LMODE_APD = .FALSE.
-
 ! Equivalent number of obs for doing half the work
 ! ------------------------------------------------
 NBG_SFCOBS_MIN_PS  = 6
@@ -216,13 +205,11 @@ IF (.NOT. (LBC_SFCOBS_PS))  YCONFIG(IC)%NPARAM = 0
 YCONFIG(IC)%NBGSTDV_NDAYS = NBG_SFCOBS_NDAYS_PS
 YCONFIG(IC)%NBGSTDV_MIN   = NBG_SFCOBS_MIN_PS
 YCONFIG(IC)%LLCONST(:)    = LCONST_PS
-YCONFIG(IC)%LLMODE        = LMODE_PS
 IC = IC + 1
 IF (.NOT. (LBC_SFCOBS_APD)) YCONFIG(IC)%NPARAM = 0
 YCONFIG(IC)%NBGSTDV_NDAYS = NBG_SFCOBS_NDAYS_APD
 YCONFIG(IC)%NBGSTDV_MIN   = NBG_SFCOBS_MIN_APD
 YCONFIG(IC)%LLCONST(:)    = LCONST_APD
-YCONFIG(IC)%LLMODE        = LMODE_APD
 
 ! Override settings for individual predictors: (yconfig)
 ! ---------------------------------------------------
@@ -469,10 +456,10 @@ SUBROUTINE GET_PREDICTORS (CDKEY, KNPARAM, &
 CHARACTER(LEN=*)  , INTENT(IN)  :: CDKEY
 INTEGER(KIND=JPIM), INTENT(OUT) :: KNPARAM, KCSTART
 LOGICAL           , INTENT(OUT) :: LDRESET
-INTEGER(KIND=JPIM), INTENT(OUT) :: KPREDCS(JPMXNP)
-REAL(KIND=JPRB)   , INTENT(OUT) :: PPARAMS(JPMXNP)
+INTEGER(KIND=JPIM), INTENT(OUT) :: KPREDCS(JPMXNPARAM)
+REAL(KIND=JPRB)   , INTENT(OUT) :: PPARAMS(JPMXNPARAM)
 REAL(KIND=JPRB)   , INTENT(OUT) :: PDFGDEP
-REAL(KIND=JPRB)   , INTENT(OUT) :: PQCPARMS(JPMXNQC)
+REAL(KIND=JPRB)   , INTENT(OUT) :: PQCPARMS(JPMXNQCPARMS)
 
 CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (get_predictors)'
 
@@ -496,7 +483,7 @@ DO JS = 1, SIZE(YCONFIG)
     KCSTART            = YCONFIG(JS)%NCSTART
     LDRESET            = YCONFIG(JS)%LRESET
     PDFGDEP            = YCONFIG(JS)%DFGDEP
-    PQCPARMS(1:JPMXNQC)= YCONFIG(JS)%QCPARMS(1:JPMXNQC)
+    PQCPARMS(1:JPMXNQCPARMS)= YCONFIG(JS)%QCPARMS(1:JPMXNQCPARMS)
     LLMATCH            = .TRUE.
     EXIT   
   ENDIF

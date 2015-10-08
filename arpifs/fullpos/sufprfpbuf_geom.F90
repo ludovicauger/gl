@@ -48,11 +48,14 @@ SUBROUTINE SUFPRFPBUF_GEOM
 !      R. El Khatib 31-Aug-2012 new E-zone management
 !      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
 !      R. El Khatib 01-Aug-2013 Optimization
+!      R. El Khatib 06-07-2015 Fetch allocation of rfpbuf from _clim to
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+USE YOMLUN   , ONLY : NULOUT
+USE YOMFPC   , ONLY : LALLOFP
 USE YOMFPG   , ONLY : RFPGM    ,RFPNORX  ,RFPNORY ,RFPMASK   
 USE YOMFPSC2 , ONLY : NFPBLOCS ,NFPROMA  ,NFPSTART ,NFPEND   ,NFPSORT
 USE YOMRFPDS , ONLY : NFPVSO   ,NRFPOS   ,MFPGMO   ,MFPGNXO  ,&
@@ -73,6 +76,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUFPRFPBUF_GEOM',0,ZHOOK_HANDLE)
+
+ALLOCATE(RFPBUF(NFPROMA,0:NRFPOS,NFPBLOCS))
+IF (LALLOFP) THEN
+  WRITE(NULOUT,9990) 'RFPBUF    ',SIZE(RFPBUF  ),SHAPE(RFPBUF  )
+ENDIF
 
 !*       1. FILL OUTPUT GEOMETRY
 !           --------------------
@@ -128,6 +136,7 @@ IF (ALLOCATED(RFPNORX)) DEALLOCATE(RFPNORX)
 IF (ALLOCATED(RFPNORY)) DEALLOCATE(RFPNORY)
 IF (ALLOCATED(RFPMASK)) DEALLOCATE(RFPMASK)
 ! ---------------------------------------------------------------------
+9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
 IF (LHOOK) CALL DR_HOOK('SUFPRFPBUF_GEOM',1,ZHOOK_HANDLE)
 END SUBROUTINE SUFPRFPBUF_GEOM

@@ -26,7 +26,6 @@ real(kind=b2o_double) :: lat, lon
 integer(kind=b2o_int), PARAMETER :: MaxChans = 1305
 integer(kind=b2o_int), PARAMETER :: NumIMAGERChans = 6
 integer(kind=b2o_int), PARAMETER :: NumIMAGERClusters = 7
-!integer(kind=b2o_int) :: number_of_radiances
 
 real(kind=b2o_double), parameter :: eps=1.0E-6_JPRB
 
@@ -179,7 +178,6 @@ subset_loop: do while (b2o_next_subset(handle))
   else if (b2o_is_present(handle, 007002)) then
     hdr(iobs,i_stalt) = b2o_get_real(handle, 007002)
   else
-    hdr(iobs,i_stalt) = nvind
   end if
 
 ! CRIS does not have scaled radiances
@@ -214,8 +212,6 @@ subset_loop: do while (b2o_next_subset(handle))
     body(jobs,j_varno) = g_rawbt ! changed to BT as we are converting
     body(jobs,j_vertco_type) = g_cha_number
     body(jobs,j_press) = b2o_get_real(handle, 005042, rank=k)
-    body(jobs,j_press_rl) = -nvind
-    body(jobs,j_obsvalue) = -nvind
 
     if (channel /= ODB_MISSING_INT) then
        if (.not.b2o_is_missing(handle, 014044, rank=k)) then
@@ -322,6 +318,10 @@ if (found_imager) then
               imager_mean(5,imax_cluster)
       end if
 
+      where (abs(collocated_imager_info(iobs,:) - rvind) / rvind < 1.d-03)
+        collocated_imager_info(iobs,:) = -nvind
+      end where
+
    END IF
 
 end if
@@ -333,11 +333,8 @@ end if
   sat(iobs,k_solar_zenith) = b2o_get_real(handle, 007025)
   sat(iobs,k_solar_azimuth) = b2o_get_real(handle, 005022)
 
-  rad(iobs,idx_rad%r_scanline) = b2o_get_real(handle, 005041)
-  rad(iobs,idx_rad%r_scanpos) = 9*(b2o_get_real(handle, 005045)-1) + b2o_get_real(handle, 005043)
-  rad(iobs,idx_rad%r_orbit) = nvind
-  rad(iobs,idx_rad%r_typesurf) = nvind
-  rad(iobs,idx_rad%r_cldcover) = -nvind
+  rad(iobs,idx_rad%r_scanline) = b2o_get_int(handle, 005041)
+  rad(iobs,idx_rad%r_scanpos) = 9*(b2o_get_int(handle, 005045)-1) + b2o_get_real(handle, 005043)
 
 end do subset_loop
 

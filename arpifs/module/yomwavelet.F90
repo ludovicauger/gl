@@ -28,6 +28,7 @@ MODULE YOMWAVELET
 !                        new ensemble background forecasts. Relative weight of the two is controlled by ALPHA_HYBRID_JB
 !         ALPHA_HYBRID_JB: Relative weight of new ensemble perturbations to input wavelet B in the
 !                         computation of a new B [0.,1.]
+!         L_TAPER_ALPHA_HYBRID_JB: Reduce relative weight gradually towards zero between 1hPa and 0.2hPa
 !         LONLINEWEIGHTED_HYBRID_JB: - Change weight (=ALPHA) with number of samples/matrix per state (=N),
 !                                        ALPHA0 = ALPHA_HYBRID_JB
 !                                        ALPHA  = N*ALPHA0/((1-ALPHA0)+N*ALPHA0)
@@ -133,6 +134,7 @@ TYPE TYPE_WAVELETJB_CONFIG
   LOGICAL              :: LJBWAVELET
   LOGICAL              :: LJBWSTATS
   LOGICAL              :: LHYBRID_JB
+  LOGICAL              :: L_TAPER_ALPHA_HYBRID_JB
   LOGICAL              :: LONLINEWEIGHTED_HYBRID_JB
   LOGICAL              :: LJBWFDMEM
   LOGICAL              :: L_CALCULATE_JBW_INV

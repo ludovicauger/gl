@@ -66,6 +66,7 @@ module FixedHeader
   !   16-May-2011 J. de Kloe add optional AbsOrbitNumber parameter in 
   !                          Fill_FH_items subroutine
   !   22-Jun-2011 J. de Kloe added subroutine Change_File_Type
+  !   08-Jul-2015 J. de Kloe added Convert_FH_XML_to_Num_DateTime
   !
   !  #] 
   !  #[ Modules used
@@ -76,14 +77,17 @@ module FixedHeader
 
   ! support modules
   USE ErrorHandler, only: no_error, error_allocate, error_programming, &
-                          error_reading_file, error_writing_file
+       error_reading_file, error_writing_file, error_xml
   USE EE_CFI_Datatypes, only: DateTimeType, & !PrintDateTime, &
-                              InitDateTime, IncrementDateTime, &
-                              TestDateTime, missing_DateTime_KVT, &
-                              DateTime2String, GetCurrentDateTime, &
-                              DateTime_StartOfMission_XML, &
-                              Get_Time_from_DateTime, &
-                              DateTime_EndOfMission_XML, get_time_difference
+       InitDateTime, IncrementDateTime, &
+       TestDateTime, missing_DateTime_KVT, missing_DateTime_FH_XML, &
+       DateTime2String, GetCurrentDateTime, &
+       Get_Time_from_DateTime, get_time_difference, &
+       DateTime_StartOfMission_FH_XML, &
+       DateTime_EndOfMission_FH_XML, &
+       Set_Date_in_DateTime, Set_Time_in_DateTime
+  USE DateTimeMod, only: date_type, time_type, end_of_mission, &
+       init_date, init_time
   USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
   USE Numerics, only: r8_
   USE LunManager, only: fileunit_stdout
@@ -196,19 +200,11 @@ module FixedHeader
   ! if needed.
   !
   ! (see TN2.1, sectie 4.3, table 6.)
-  integer, parameter :: maxlen_validity_start   = 23
-  integer, parameter :: maxlen_validity_stop    = 23
-    ! (see TN2.1, sectie 4.3, table 7.)
-! WARNING: according to TN2.1, section 4.3, p.13, table 6
-! max. length of the system string should be 12 characters
-! However, the first L1B testfile that we recieved had a
-! systemstring of 19 characters: "AE_RAW_L1B_WIND_CAL"
-! so this parameter has been adapted to allow reading this file
-!  integer, parameter :: maxlen_system           = 12
-  ! Poli: Upgrade to L1B IODD 06-09-2005, in line with TN2.1 v1.3
+  integer, parameter :: maxlen_DateTime_FH_XML  = 23
+  integer, parameter :: maxlen_validity_start   = maxlen_DateTime_FH_XML
+  integer, parameter :: maxlen_validity_stop    = maxlen_DateTime_FH_XML
+  ! (see TN2.1, sectie 4.3, table 7.)
   integer, parameter :: maxlen_system           = 19
-! changed from 12 to 40 after discussing with David and Christoph
-! J. de Kloe, 06-Dec-2007.
   integer, parameter :: maxlen_creator          = 40
   integer, parameter :: maxlen_creator_version  = 12 
   integer, parameter :: maxlen_creation_date    = 23
@@ -217,11 +213,8 @@ module FixedHeader
      !  #[
      character(len=maxlen_validity_start) :: Validity_Start
      character(len=maxlen_validity_stop)  :: Validity_Stop
-     ! note: 2 special values may occur here:
-     ! 'UTC=0000-00-00T00:00:00' to indicate start of mission in Validity_Start
-     ! and
-     ! 'UTC=9999-99-99T99:99:99' to indicate end of mission in Validity_Stop
-     ! (see L1B IODD section 3.3.1 for example)
+     ! note: a special value may occur here:
+     ! 'UTC=9999-12-31T23:59:59' to indicate end of mission in Validity_Stop
   END TYPE FH_Validity_Period_type
      !  #]
 
@@ -371,9 +364,9 @@ contains
     txt = FH%Validity_Period%Validity_Start
     IF (trim(txt) .eq. trim(missing_DateTime_KVT)) THEN
        txt = "[missing]"
-    ELSE IF (trim(txt) .eq. trim(DateTime_StartOfMission_XML)) THEN
+    ELSE IF (trim(txt) .eq. trim(DateTime_StartOfMission_FH_XML)) THEN
        txt = "[Start-of-Mission]"
-    ELSE IF (trim(txt) .eq. trim(DateTime_EndOfMission_XML)) THEN
+    ELSE IF (trim(txt) .eq. trim(DateTime_EndOfMission_FH_XML)) THEN
        txt = "[End-of-Mission]" ! this is not allowed and should never occur!
        ! todo: issue a warning or error here?
     ELSE 
@@ -385,10 +378,10 @@ contains
     txt = FH%Validity_Period%Validity_Stop
     IF (trim(txt) .eq. trim(missing_DateTime_KVT)) THEN
        txt = "[missing]"
-    ELSE IF (trim(txt) .eq. trim(DateTime_StartOfMission_XML)) THEN
+    ELSE IF (trim(txt) .eq. trim(DateTime_StartOfMission_FH_XML)) THEN
        txt = "[Start-of-Mission]" ! this is not allowed and should never occur!
        ! todo: issue a warning or error here?
-    ELSE IF (trim(txt) .eq. trim(DateTime_EndOfMission_XML)) THEN
+    ELSE IF (trim(txt) .eq. trim(DateTime_EndOfMission_FH_XML)) THEN
        txt = "[End-of-Mission]"
     ELSE 
        IF (len_trim(txt).eq.0) txt = "[empty]"
@@ -894,6 +887,158 @@ contains
     FH%File_name(9:18) = new_file_type
 
   end subroutine Change_File_Type
+    !  #]
+  function Convert_FH_XML_to_Num_DateTime(DateTime_FH_XML, tagname) &
+         result(DateTime)
+    !  #[
+    character(len=maxlen_DateTime_FH_XML), intent(in) :: DateTime_FH_XML
+    character(len=*),                      intent(in) :: tagname
+    TYPE(DateTimeType)                                :: DateTime ! result
+
+    ! local variables
+    integer          :: ios
+    TYPE(date_type)  :: date ! as defined in DateTimeMod
+    TYPE(time_type)  :: time ! as defined in DateTimeMod
+    logical          :: CorrectFormat
+    character(len=4) :: Year
+    character(len=2) :: Month_XML
+    character(len=2) :: Day
+    character(len=2) :: Hour
+    character(len=2) :: Minute
+    character(len=2) :: Seconds_XML
+
+    ! example XML DateTime: UTC=2007-10-02T00:00:01
+    !                       12345678901234567890123
+
+    ! init
+    call InitDateTime(DateTime)
+    call init_date(date)
+    call init_time(time)
+
+    ! return when datetime is missing
+    if (trim(DateTime_FH_XML) .eq. trim(missing_DateTime_FH_XML)) return
+
+    ! allow start-of-mission (all zeros) exception
+    if (trim(DateTime_FH_XML) .eq. trim(DateTime_StartOfMission_FH_XML)) return
+    
+    ! allow empty DateTime fields (which need no conversion!)
+    ! this will happen a lot during development of the L2BP
+    !IF (len_trim(DateTime_XML) .eq. 0) return
+
+    Year        = DateTime_FH_XML(5:8)
+    Month_XML   = DateTime_FH_XML(10:11)
+    Day         = DateTime_FH_XML(13:14)
+    Hour        = DateTime_FH_XML(16:17)
+    Minute      = DateTime_FH_XML(19:20)
+    Seconds_XML = DateTime_FH_XML(22:23)
+
+    CorrectFormat = .true.
+
+    ! check the string length
+    if (len_trim(DateTime_FH_XML) .ne. maxlen_DateTime_FH_XML) then
+       CorrectFormat = .false.
+       goto 111
+    end if
+
+    ! check "UTC=", '-' and 'T' and ':'
+    IF (DateTime_FH_XML(1:4)   .ne. "UTC=") CorrectFormat = .false.
+    IF (DateTime_FH_XML(9:9)   .ne. '-'   ) CorrectFormat = .false.
+    IF (DateTime_FH_XML(12:12) .ne. '-'   ) CorrectFormat = .false.
+    IF (DateTime_FH_XML(15:15) .ne. 'T'   ) CorrectFormat = .false.
+    IF (DateTime_FH_XML(18:18) .ne. ':'   ) CorrectFormat = .false.
+    IF (DateTime_FH_XML(21:21) .ne. ':'   ) CorrectFormat = .false.
+
+    ! check if the numbers are really numbers
+    IF (verify(Year,       "0123456789") .ne. 0) CorrectFormat = .false.
+    IF (verify(Month_XML,  "0123456789") .ne. 0) CorrectFormat = .false.
+    IF (verify(Day,        "0123456789") .ne. 0) CorrectFormat = .false.
+    IF (verify(Hour,       "0123456789") .ne. 0) CorrectFormat = .false.
+    IF (verify(Minute,     "0123456789") .ne. 0) CorrectFormat = .false.
+    IF (verify(Seconds_XML,"0123456789.") .ne. 0) CorrectFormat = .false.
+
+    read(Day,        "(i2)",iostat=ios) date%day
+    IF (ios .ne. 0) goto 999
+    read(Month_XML,  "(i2)",iostat=ios) date%month
+    IF (ios .ne. 0) goto 999
+    read(Year,       "(i4)",iostat=ios) date%year
+    IF (ios .ne. 0) goto 999
+    read(Hour,       "(i2)",iostat=ios) time%hour
+    IF (ios .ne. 0) goto 999
+    read(Minute,     "(i2)",iostat=ios) time%minute
+    IF (ios .ne. 0) goto 999
+    read(Seconds_XML,*,iostat=ios) time%second
+    IF (ios .ne. 0) goto 999
+
+    goto 111
+
+    ! catch errors in the read() conversion statement
+999 continue
+    CorrectFormat = .false.
+
+111 continue
+
+    ! Verify numerical values
+
+    ! ensure end-of-mission code 31-12-9999 is accepted
+    ! so only do sanity checks if we are not at end-of-mission
+    if (.not. end_of_mission(date)) then
+       if ( (date%day .lt. 1 ) .or. &
+            (date%day .gt. 31)    ) then
+          call logmsg(log_error,"Error in Convert_FH_XML_to_Num_DateTime: "//&
+               "Invalid day number detected: "//trim(Day))
+          CorrectFormat = .false.
+       end if
+       if ( (date%month .lt. 1 ) .or. &
+            (date%month .gt. 12)    ) then
+          call logmsg(log_error,"Error in Convert_FH_XML_to_Num_DateTime: "//&
+               "Invalid month number detected: "//trim(Month_XML))
+          CorrectFormat = .false.
+       end if
+       if ( (date%year .lt. 1900 ) .or. &
+            (date%year .gt. 2100)    ) then
+          call logmsg(log_error,"Error in Convert_FH_XML_to_Num_DateTime: "//&
+               "Unsupported year number detected: "//trim(Year))
+          CorrectFormat = .false.
+       end if
+    end if
+
+    if ( (time%hour .lt. 0 ) .or. &
+         (time%hour .gt. 23)    ) then
+       call logmsg(log_error,"Error in Convert_FH_XML_to_Num_DateTime: "//&
+            "Invalid hour value detected: "//trim(Hour))
+       CorrectFormat = .false.
+    end if
+    if ( (time%minute .lt. 0 ) .or. &
+         (time%minute .gt. 59)    ) then
+       call logmsg(log_error,"Error in Convert_FH_XML_to_Num_DateTime: "//&
+            "Invalid minute value detected: "//trim(Minute))
+       CorrectFormat = .false.
+    end if
+    ! allow the second count to reach 61 to allow for leap seconds
+    if ( (time%second .lt. 0) .or. &
+         (time%second .gt. 61)    ) then
+       call logmsg(log_error,"Error in Convert_FH_XML_to_Num_DateTime: "//&
+            "Invalid second value detected: "//trim(Seconds_XML))
+       CorrectFormat = .false.
+    end if
+
+    IF (.not. CorrectFormat) THEN
+       call logmsg(log_error,"ERROR in Convert_FH_XML_to_Num_DateTime(): "//&
+            "Could not interpret FH XML DateTime string, since it does "//&
+            "not conform to the definition: "//&
+            "<UTC=YYYY-MM-DDTHH:MM:SS>. "//&
+            "DateTime_FH_XML = ["//trim(DateTime_FH_XML)//"] "//&
+            "The problem occurred in xml tag: "//trim(tagname),&
+            SignalFatalError=.true.,&
+            FatalError=error_xml)
+       ! leave the DateTime value missing
+       return
+    END IF
+
+    call Set_Date_in_DateTime(DateTime,date)
+    call Set_Time_in_DateTime(DateTime,time)
+
+  end function Convert_FH_XML_to_Num_DateTime
     !  #]
   !---------------------------------
   ! private routine for this module

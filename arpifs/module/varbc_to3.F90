@@ -28,8 +28,8 @@ USE PARKIND1  , ONLY : JPIM, JPRB
 USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
 USE YOMLUN    , ONLY : NULOUT, NULNAM
 USE YOMSATS   , ONLY : SATREO3GRP_TABLE, NSATREO3GRP
-USE VARBC_PRED, ONLY : NPREDCS_TO3, NQCPARMS
-USE VARBC_TABLE,ONLY : CSTART_MODE
+USE VARBC_PRED, ONLY : JPMXNPARAM
+USE VARBC_TABLE,ONLY : CSTART_MODE, JPMXNQCPARMS
 USE YOMDB
 
 IMPLICIT NONE
@@ -81,17 +81,14 @@ INTEGER(KIND=JPIM), PARAMETER :: JPMXNS = 100   ! max number of sat/sensor/varno
 TYPE(TYPE_SENSORS) :: YSENSORS(1:JPMXNS)
 
 INTEGER(KIND=JPIM), PARAMETER :: JPMXNL = 67    ! max number of layers per instrument
-INTEGER(KIND=JPIM), PARAMETER :: JPMXNP = SIZE(NPREDCS_TO3) ! max number of parameters per group
+
 
 INTEGER(KIND=JPIM), PARAMETER :: JCONFIG_OPER = 15  ! max number of retrievals in operations 
                                                     ! (i.e. distinct combination sat/sens/varno)
 INTEGER(KIND=JPIM), PARAMETER :: JCONFIG_MACC = 29  ! max number of retrievals in MACC
                                                     ! (i.e. distinct combination sat/sens/varno)
-
 ! jconfig = max number of retrievals in Ops and MACC (distinct combination sat/sens/varno)
 INTEGER(KIND=JPIM), PARAMETER :: JCONFIG = JCONFIG_OPER + JCONFIG_MACC 
-
-INTEGER(KIND=JPIM), PARAMETER :: JPMXNQC = NQCPARMS ! max number of quality control parameters
 
 ! Table for settings by instrument
 ! --------------------------------
@@ -104,15 +101,14 @@ TYPE TYPE_CONFIG
   REAL(KIND=JPRB)    :: PRESS_TOP(JPMXNL) ! layer top edge
   REAL(KIND=JPRB)    :: PRESS_BOTTOM(JPMXNL) ! layer bottom edge
   INTEGER(KIND=JPIM) :: NPARAM            ! number of parameters
-  INTEGER(KIND=JPIM) :: NPREDCS(JPMXNP)   ! list of predictors
-  LOGICAL            :: LLCONST(JPMXNP)   ! flags for constant parameters
-  REAL(KIND=JPRB)    :: ZPARAMS(JPMXNP)   ! a priori parameter values
+  INTEGER(KIND=JPIM) :: NPREDCS(JPMXNPARAM)   ! list of predictors
+  LOGICAL            :: LLCONST(JPMXNPARAM)   ! flags for constant parameters
+  REAL(KIND=JPRB)    :: ZPARAMS(JPMXNPARAM)   ! a priori parameter values
   REAL(KIND=JPRB)    :: DFGDEP(JPMXNL)    ! histogram range, for estimating the mode
-  REAL(KIND=JPRB)    :: QCPARMS(JPMXNQC)  ! quality control parameters
+  REAL(KIND=JPRB)    :: QCPARMS(JPMXNQCPARMS)  ! quality control parameters
   INTEGER(KIND=JPIM) :: NCSTART           ! cold start option
   INTEGER(KIND=JPIM) :: NBGSTDV           ! eqv #obs for background constraint
   LOGICAL            :: LRESET            ! flag to reset parameters
-  LOGICAL            :: LLMODE            ! flag for mode correction
 END TYPE TYPE_CONFIG
 
 !-----------------------------------------------------------------------
@@ -157,7 +153,6 @@ LOGICAL            :: LBC_LBS_CALIPSO
 INTEGER(KIND=JPIM) :: NBG_LBS_CALIPSO
 
 LOGICAL            :: LCONST             ! Keep all VarBC parameters fixed
-LOGICAL            :: LMODE              ! Correct pdf mode rather than mean
 INTEGER(KIND=JPIM) :: NCSTART_TO3        ! Global cold start configuration
 ! GHG
 LOGICAL            :: LBC_CH4_SCIAMACHY, LBC_CH4_TANSO, &
@@ -172,7 +167,7 @@ NAMELIST /NAMVARBC_TO3/ YCONFIG, &
                       & LBC_MIPAS, LBC_SEVIRI, LBC_OMI, LBC_MLS, LBC_GOME2, LBC_WV_MIPAS, LBC_G2O3P, &
                       & NBG_TOMS, NBG_SBUV, NBG_GOME, NBG_SCIAMACHY, NBG_GOMOS, NBG_OMPS,&
                       & NBG_MIPAS, NBG_SEVIRI, NBG_OMI, NBG_MLS, NBG_GOME2, NBG_G2O3P,  &
-                      & LCONST, LMODE, NCSTART_TO3, &
+                      & LCONST, NCSTART_TO3, &
                       & LBC_GO3_TOMS, LBC_GO3_SBUV, LBC_GO3_GOME, &
                       & LBC_GO3_SCIAMACHY, LBC_GO3_GOMOS, LBC_GO3_MIPAS, &
                       & LBC_GO3_SEVIRI, LBC_GO3_OMI, LBC_GO3_MLS, &
@@ -264,7 +259,6 @@ DO IS = 1, SIZE(YCONFIG_OPER,1)
   YCONFIG_OPER(IS)%LLCONST(:)   = .FALSE.      ! keep this parameter fixed
   YCONFIG_OPER(IS)%QCPARMS      = (/999.0_JPRB,30.0_JPRB/) ! quality control parameters
   YCONFIG_OPER(IS)%NBGSTDV      = 0            ! background error std dev parameter
-  YCONFIG_OPER(IS)%LLMODE       = .FALSE.      ! correct mode of pdf, rather than mean
 ENDDO
 
 DO IS = 1, SIZE(YCONFIG_MACC,1)
@@ -275,7 +269,6 @@ DO IS = 1, SIZE(YCONFIG_MACC,1)
   YCONFIG_MACC(IS)%LLCONST(:)   = .FALSE.      ! keep this parameter fixed
   YCONFIG_MACC(IS)%QCPARMS      = (/999.0_JPRB,30.0_JPRB/) ! quality control parameters
   YCONFIG_MACC(IS)%NBGSTDV      = 0            ! background error std dev parameter
-  YCONFIG_MACC(IS)%LLMODE       = .FALSE.      ! correct mode of pdf, rather than mean
 ENDDO
 
 ! List of sensors for operational ozone
@@ -976,10 +969,6 @@ LCOLDSTART_TO3 = .FALSE. ! If this is true, then force cold-start
 ! -----------------------
 LCONST = .FALSE.
 
-! Correct mode rather than mean:
-! -----------------------------
-LMODE = .FALSE.
-
 ! Cold start option:
 ! ------------------
 NCSTART_TO3 = CSTART_MODE
@@ -1105,7 +1094,6 @@ YCONFIG(JCONFIG_OPER+1:JCONFIG) = YCONFIG_MACC(1:JCONFIG_MACC)
 
 DO IS = 1, SIZE(YCONFIG,1)
   YCONFIG(IS)%LLCONST(:) = LCONST
-  YCONFIG(IS)%LLMODE     = LMODE
   YCONFIG(IS)%NCSTART    = NCSTART_TO3
 ENDDO
 
@@ -1425,10 +1413,10 @@ SUBROUTINE GET_PREDICTORS (CDKEY, KNPARAM, &
 CHARACTER(LEN=*)  , INTENT(IN)  :: CDKEY
 INTEGER(KIND=JPIM), INTENT(OUT) :: KNPARAM, KCSTART
 LOGICAL           , INTENT(OUT) :: LDRESET
-INTEGER(KIND=JPIM), INTENT(OUT) :: KPREDCS(JPMXNP)
-REAL(KIND=JPRB)   , INTENT(OUT) :: PPARAMS(JPMXNP)
+INTEGER(KIND=JPIM), INTENT(OUT) :: KPREDCS(JPMXNPARAM)
+REAL(KIND=JPRB)   , INTENT(OUT) :: PPARAMS(JPMXNPARAM)
 REAL(KIND=JPRB)   , INTENT(OUT) :: PDFGDEP
-REAL(KIND=JPRB)   , INTENT(OUT) :: PQCPARMS(JPMXNQC)
+REAL(KIND=JPRB)   , INTENT(OUT) :: PQCPARMS(JPMXNQCPARMS)
 
 CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (get_predictors)'
 
@@ -1449,7 +1437,7 @@ IF (IERR==0) THEN
       KPREDCS(1:KNPARAM) = YCONFIG(JS)%NPREDCS(1:KNPARAM)
       PPARAMS(1:KNPARAM) = YCONFIG(JS)%ZPARAMS(1:KNPARAM) 
       KCSTART           = YCONFIG(JS)%NCSTART
-      PQCPARMS(1:JPMXNQC)= YCONFIG(JS)%QCPARMS(1:JPMXNQC)
+      PQCPARMS(1:JPMXNQCPARMS)= YCONFIG(JS)%QCPARMS(1:JPMXNQCPARMS)
       LDRESET           = YCONFIG(JS)%LRESET
       DO JL = 1, YCONFIG(JS)%NLAYERS 
         IF (JL==ILAYER) THEN
@@ -1559,9 +1547,9 @@ DO JG = 1, KNG
 ! Cycle if the top and bottom pressures of a layer are negative in ODB.
           IF (ROBODY(JLEV,MDBPRL) < 0. .OR. ROBODY(JLEV,MDBPPP) < 0.) CYCLE
 
-          III=MINLOC(ABS(ROBODY(JLEV,MDBPPP)-YCONFIG(IINST)%PRESS_TOP(:)))
+          III=MINLOC(ABS(ROBODY(JLEV,MDBPPP)-YCONFIG(IINST)%PRESS_TOP(1:YCONFIG(IINST)%NLAYERS)))
           IMINLOC_PTOP(1:YCONFIG(IINST)%NLAYERS)= III(1)
-          III=MINLOC(ABS(ROBODY(JLEV,MDBPRL)-YCONFIG(IINST)%PRESS_BOTTOM(:)))
+          III=MINLOC(ABS(ROBODY(JLEV,MDBPRL)-YCONFIG(IINST)%PRESS_BOTTOM(1:YCONFIG(IINST)%NLAYERS)))
           IMINLOC_PBOT(1:YCONFIG(IINST)%NLAYERS)= III(1)
           IMINLOC=MIN(IMINLOC_PTOP(1),IMINLOC_PBOT(1))
 
@@ -1591,11 +1579,11 @@ DO JG = 1, KNG
 !         iminloc_pbot(1:yconfig(iinst)%nlayers)= &
 !             &  minloc(abs(ROBODY(jlev,MDBPRL)-yconfig(iinst)%press_bottom(:)))
 
-          III=MINLOC(ABS(ROBODY(JLEV,MDBPPP)-YCONFIG(IINST)%PRESS_TOP(:)))
+          III=MINLOC(ABS(ROBODY(JLEV,MDBPPP)-YCONFIG(IINST)%PRESS_TOP(1:YCONFIG(IINST)%NLAYERS)))
 
           IMINLOC_PTOP(1:YCONFIG(IINST)%NLAYERS)= III(1)
 
-          III=MINLOC(ABS(ROBODY(JLEV,MDBPRL)-YCONFIG(IINST)%PRESS_BOTTOM(:)))
+          III=MINLOC(ABS(ROBODY(JLEV,MDBPRL)-YCONFIG(IINST)%PRESS_BOTTOM(1:YCONFIG(IINST)%NLAYERS)))
 
           IMINLOC_PBOT(1:YCONFIG(IINST)%NLAYERS)= III(1)
 

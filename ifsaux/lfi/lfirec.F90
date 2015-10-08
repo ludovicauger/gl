@@ -91,7 +91,7 @@ CONTAINS
 #include "lficom2.ixm.h"
 #include "lficom2.llmoer.h"
 
-END SUBROUTINE
+END SUBROUTINE LFIREC_FORT
 
 
 
@@ -113,7 +113,7 @@ IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 CALL LFIREC_FORT                     &
 &           (LFI, KRGPIF, KRANG, KREC)
 
-END SUBROUTINE
+END SUBROUTINE LFIREC64
 
 SUBROUTINE LFIREC               &
 &           (KRGPIF, KRANG, KREC)
@@ -132,7 +132,7 @@ IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 CALL LFIREC_MT                       &
 &           (LFI, KRGPIF, KRANG, KREC)
 
-END SUBROUTINE
+END SUBROUTINE LFIREC
 
 SUBROUTINE LFIREC_MT                 &
 &           (LFI, KRGPIF, KRANG, KREC)
@@ -158,7 +158,7 @@ CALL LFIREC_FORT                     &
 
 KREC       = INT (      IREC, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE LFIREC_MT
 
 !INTF KRGPIF        IN    
 !INTF KRANG         IN    

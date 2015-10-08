@@ -1,5 +1,5 @@
 !OPTIONS XOPT(HSFUN)
-SUBROUTINE SUPHLI
+SUBROUTINE SUPHLI(YDDIMV)
 
 !     ------------------------------------------------------------------
 
@@ -41,8 +41,10 @@ SUBROUTINE SUPHLI
 !                      01-May-2008 frequency of calling linearized LW
 !        H.Hersbach    04-Dec-2009 trigger LEPPCFLS on LVDFTRAJ
 !        T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !----------------------------------------------------------------------
 
+USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOETHF   , ONLY : RTWAT, RTICE
@@ -51,7 +53,6 @@ USE YOERAD   , ONLY : YRERAD
 USE YOMLUN   , ONLY : NULNAM
 USE YOEPHY   , ONLY : YREPHY
 USE YOMSTA   , ONLY : YRSTA
-USE YOMDIMV  , ONLY : YRDIMV
 USE YOPHNC   , ONLY : YRPHNC
 USE YOELWRAD , ONLY : YRELWRAD
 USE YOMOBS   , ONLY : LVDFTRAJ
@@ -59,6 +60,7 @@ USE YOMOBS   , ONLY : LVDFTRAJ
 IMPLICIT NONE
 
 
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 INTEGER(KIND=JPIM) :: JLEV
 LOGICAL :: LLEVLWC
 
@@ -76,7 +78,7 @@ LOGICAL, POINTER :: LPHYLIN, LTLEVOL
 !                 ------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUPHLI',0,ZHOOK_HANDLE)
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG, &
  & NLEVLWC=>YRELWRAD%NLEVLWC, &
  & LEPPCFLS=>YREPHLI%LEPPCFLS, LRAISANEN=>YREPHLI%LRAISANEN, &
  & RLPAL1=>YREPHLI%RLPAL1, RLPAL2=>YREPHLI%RLPAL2, RLPBB=>YREPHLI%RLPBB, &

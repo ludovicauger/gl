@@ -594,7 +594,7 @@ CONTAINS
 
 #include "facom2.llmoer.h"
 
-END SUBROUTINE
+END SUBROUTINE FACODX_MT64
 
 !INTF KREP            OUT                                                              
 !INTF KRANG         IN                                                                 

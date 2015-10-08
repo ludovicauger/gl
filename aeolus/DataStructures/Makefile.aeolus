@@ -19,6 +19,7 @@
 # 01-Mar-2012 J. de Kloe  add l2b_grouping_ads module               #
 # 08-Mar-2012 J. de Kloe  rename l2b_brc_pcd_ads to l2b_brc_pcd_ads #
 # 26-Mar-2012 J. de Kloe  add some dependencies to working datastr. #
+# 08-Jul-2015 J. de Kloe  added cross_check_fh_mph.F90              #
 #                                                                   #
 #-------------------------------------------------------------------#
 
@@ -217,7 +218,7 @@ OBJECTS44   = $(DEP_OBJECTS) $(OBJECTS_XML) \
               l2b_wind_profiles_mds.o l2b_parameters.o
 OBJECTS45   = $(DEP_OBJECTS) $(OBJECTS_XML) l2b_grouping_ads.o
 
-OBJECTS_MISC= virtual_das.o
+OBJECTS_MISC= virtual_das.o cross_check_fh_mph.o
 
 # make the executable programs when make is used without options
 all: $(EXECUTABLE1)  $(EXECUTABLE2)  $(EXECUTABLE3)  $(EXECUTABLE4)  \
@@ -827,6 +828,9 @@ l2b_wind_profiles_mds.o: l2b_wind_profiles_mds.F90 l2b_parameters.o \
 
 l2b_grouping_ads.o: l2b_grouping_ads.F90 \
            $(DEP_OBJECTS) $(OBJECTS_XML)
+
+cross_check_fh_mph.o: cross_check_fh_mph.F90 fixedheader.o mainproductheader.o \
+           $(DEP_OBJECTS)
 
 $(OBJECTS_SUPPORT):
 	cd $(DEP_SUPPORT); $(MAKE) -f Makefile.aeolus

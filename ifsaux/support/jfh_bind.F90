@@ -2,7 +2,7 @@
 #ifndef RS6K
  WRITE(0,*) "JFH_BIND compiled without -DRS6K so not binding"
  RETURN
- END
+ END SUBROUTINE JFH_BIND
 #else
 !     PURPOSE.
 !     --------
@@ -162,5 +162,5 @@
 !$OMP END PARALLEL
  WRITE(0,*) "CPUs = ",(ITA(I),I=1,NT)
  DEALLOCATE(ITA,MAP,JCPU,ID0,ID1)
- END
+ END SUBROUTINE JFH_BIND
 #endif

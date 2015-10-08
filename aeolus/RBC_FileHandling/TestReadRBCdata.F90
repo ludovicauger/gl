@@ -11,6 +11,7 @@ program TestReadRBCdata
   !     06-Jul-2011 J. de Kloe   phase out verbosity module
   !     27-Nov-2013 M. Rennie    Include debugging output option
   !     15-Jan-2014 J. de Kloe   remove some illegal return statements
+  !     27-Feb-2015 J. de Kloe   add an error check
   !
   !  #]
   !  #[ Modules used
@@ -83,7 +84,8 @@ program TestReadRBCdata
   ! read all datablocks
   call ReadRBCfile(RBC, filename, error_flag)
   !call ReadRBCfile(RBC, filename, error_flag, Only_DBL=.true.)
-  
+  IF (error_flag .ne. no_error) call program_abort(error_flag,"ReadRBCfile")
+
   IF (debug) THEN
 
     str_IntAs = RBC%SPH%Num_P

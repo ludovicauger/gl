@@ -1,4 +1,4 @@
-SUBROUTINE CHKOBTIM(LDSLOT,KACTIM)
+SUBROUTINE CHKOBTIM(YDGEOMETRY,LDSLOT,KACTIM)
 
 !**** *CHKOBTIM* - Controls if an observation time slot is available.
 !                  (3D/4D VAR)
@@ -40,8 +40,10 @@ SUBROUTINE CHKOBTIM(LDSLOT,KACTIM)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      G. Desroziers 04-06-18 LDSLOT actually INTENT(INOUT)
 !      K. Yessad (July 2014): Move some variables.
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -57,6 +59,7 @@ USE YOMLUN   , ONLY : NULOUT
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT)       :: YDGEOMETRY
 LOGICAL           ,INTENT(INOUT) :: LDSLOT 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KACTIM 
 
@@ -73,6 +76,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CHKOBTIM',0,ZHOOK_HANDLE)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
 ASSOCIATE(TSTEP=>YRRIP%TSTEP)
 !     ------------------------------------------------------------------
 
@@ -92,12 +96,12 @@ IF(LOBS)THEN
     YECVAR%NTSLOTNOE = KACTIM
     KACTIM    = KACTIM + 1
     IF (NITER4D == 0 ) THEN
-      WRITE(UNIT=NULOUT,FMT='('' CHKOBTIM;'','' TIME SLOT NO. : '',I3 &
-       & ,'' TO BE USED WITH TIME STEP (NSTEP) : '',I3 &
+      WRITE(UNIT=NULOUT,FMT='('' CHKOBTIM;'','' TIME SLOT NO. : '',I3&
+       & ,'' TO BE USED WITH TIME STEP (NSTEP) : '',I3&
        & ,'' ; MODEL TIME (SINCE START) : '',F6.0)')&
        & YECVAR%NTSLOTNO,NSTEP,ZSTATI  
     ENDIF
-    CALL OBSPREP(YECVAR%NTSLOTNO)
+    CALL OBSPREP(YDGEOMETRY,YECVAR%NTSLOTNO)
     IF(NOBTOTG > 0) THEN
       LDSLOT=.TRUE.
     ENDIF
@@ -106,6 +110,7 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('CHKOBTIM',1,ZHOOK_HANDLE)
 END SUBROUTINE CHKOBTIM

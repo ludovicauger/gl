@@ -16,6 +16,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDB
 USE FCQODB_MODULE
+USE VARNO_MODULE, ONLY : VARNO
 USE YOMVNMB, ONLY   : NVNUMB
 implicit none
 #include "getdb.h"
@@ -96,11 +97,11 @@ boucle_data : do jdata=1,6
       else 
         iflg = ROBODY(jw,MDBFLG)
         icln = 1 ; icql = 1 ; icu  = 0
-        if (ivnm == NVNUMB(7)) then   ! HU 2m
+        if (ivnm == VARNO%RH2M) then   ! HU 2m
           idecod = NCUH2M
-        ELSEIF ( ivnm == NVNUMB(10) ) then   ! T 2m
+        ELSEIF ( ivnm == VARNO%T2M ) then   ! T 2m
           idecod = NCUT2M
-        ELSEIF ( ivnm == NVNUMB(12) ) then   ! Ts
+        ELSEIF ( ivnm == VARNO%TS ) then   ! Ts
           idecod = NCUSST
         else
           idecod = 0
@@ -127,7 +128,7 @@ boucle_data : do jdata=1,6
       endif
   
 ! varno=88 - ip=16   ip /= 20  -> ilela(16) ==0 dans tous les cas
-      if ((ivnm == NVNUMB(34)).and.(ilela(16) == 0)) then  ! if (ivnm == NVNUMB(34)) 
+      if ((ivnm == VARNO%RR).and.(ilela(16) == 0)) then  ! if (ivnm == VARNO%RR) 
         icq(15)   = nint(ROBODY(jw,MDBPRL)) / 3600
         ilela(15) = 0
       endif

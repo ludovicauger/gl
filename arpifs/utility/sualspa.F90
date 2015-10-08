@@ -1,4 +1,4 @@
-SUBROUTINE SUALSPA
+SUBROUTINE SUALSPA(YDGEOMETRY)
 
 !**** *SUALSPA * - Routine to allocate space for SPA3
 
@@ -43,14 +43,14 @@ SUBROUTINE SUALSPA
 !       structure allocated with alloc_spec, making the structure fully
 !       compatible with spectral_fields_mod tools. Default is .TRUE. if not present.
 !      K. Yessad (July 2014): Move some variables.
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LALLOPR
 USE YOMMP0   , ONLY : NPRINTLEV
-USE YOMDIM   , ONLY : YRDIM
-USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDIMF  , ONLY : YRDIMF
 USE YOMSP    , ONLY : SPVOR_FLT, SPDIV_FLT, SPUB_FLT, SPVB_FLT
 USE YOMLUN   , ONLY : NULOUT
@@ -60,13 +60,15 @@ USE DEALLOCATE_IF_ASSOCIATED_MOD, ONLY : DEALLOCATE_IF_ASSOCIATED
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
+TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUALSPA',0,ZHOOK_HANDLE)
-ASSOCIATE( NSPEC2=>YRDIM%NSPEC2, &
- & NFLSUR=>YRDIMV%NFLSUR, NFLEVL=>YRDIMV%NFLEVL)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(NSPEC2=>YDDIM%NSPEC2, &
+ & NFLSUR=>YDDIMV%NFLSUR, NFLEVL=>YDDIMV%NFLEVL)
 
 
 !     ------------------------------------------------------------------
@@ -92,6 +94,7 @@ ENDIF
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUALSPA',1,ZHOOK_HANDLE)
 

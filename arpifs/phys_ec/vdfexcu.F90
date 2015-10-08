@@ -216,7 +216,7 @@ ZDRADFLX(:) = 0.0_JPRB
         IF ( PZCLDBASE(JL) < PGEOH(JL,JK+1)*ZRG .AND. JK < KLEV-1 ) THEN 
           ZDRADFLX(JL) = ZDRADFLX(JL) - PHRSW(JL,JK+2)   * (PGEOH(JL,JK+1)-PGEOH(JL,JK+2))*ZRG
         ENDIF
-        ZDRADFLX(JL) = MAX( ZDRADFLX(JL)/RPLDARE, 0.0_JPRB )    !safety against rad. heating cases
+        ZDRADFLX(JL) = MAX( ZDRADFLX(JL)/(RPLRG*RPLDARE), 0.0_JPRB )    !safety against rad. heating cases
       ENDIF
 !   ENDIF
   ENDDO

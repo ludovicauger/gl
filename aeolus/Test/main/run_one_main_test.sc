@@ -148,7 +148,7 @@ set EXP_L2C_OUTFILE_TXT = ${L2C_OUTPUTFILE_TXT}.${TESTNAME}.expected
 # adapt the Joborder template to create a valid L2B
 # JobOrder file with correctly filled filenames and start/stop times
 
-# these are the 7 values used (for now) to define the JobOrder
+# these are the 10 values used (for now) to define the JobOrder
 set VAL_STDOUT_LOG_LEVEL = ${STDOUT_LOG_LEVEL}
 set VAL_STDERR_LOG_LEVEL = NOOP
 #  Warning: NOOP is a non-standard level to prevent duplicate log messages

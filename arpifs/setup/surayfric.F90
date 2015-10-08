@@ -1,5 +1,5 @@
 !OCL NOEVAL
-SUBROUTINE SURAYFRIC
+SUBROUTINE SURAYFRIC(YDDIMV)
 
 !     ------------------------------------------------------------------
 !**** *SURAYFRIC*   - Initialize Rayleigh friction
@@ -41,11 +41,12 @@ SUBROUTINE SURAYFRIC
 !     --------------
 !      K. Yessad (Nov 2011): use RRFTAU.
 !      K. Yessad (July 2014): Move some variables.
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIMV  , ONLY : YRDIMV
 USE YOMVERT  , ONLY : YRVAB
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDYNA  , ONLY : LRFRIC
@@ -55,15 +56,16 @@ USE YOMDYN   , ONLY : YRDYN
 
 IMPLICIT NONE
 
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 INTEGER(KIND=JPIM) :: JLEV
-REAL(KIND=JPRB) :: ZPRESH(0:YRDIMV%NFLEVG)
+REAL(KIND=JPRB) :: ZPRESH(0:YDDIMV%NFLEVG)
 REAL(KIND=JPRB) :: ZPRS, ZRFH, ZRFHH, ZRFP0, ZRFPLM, ZRFTAU, ZRFZ1
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SURAYFRIC',0,ZHOOK_HANDLE)
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG, &
  & NMAXLEVRF=>YRDYN%NMAXLEVRF, RKRF=>YRDYN%RKRF, RRFPLM=>YRDYN%RRFPLM, &
  & RRFTAU=>YRDYN%RRFTAU, RRFZ1=>YRDYN%RRFZ1)
 

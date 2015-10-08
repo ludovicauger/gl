@@ -1,4 +1,4 @@
-SUBROUTINE SULEGA
+SUBROUTINE SULEGA(YDDIM)
 
 !**** *SULEGA * - initialize the Legendre polynomials
 
@@ -40,18 +40,20 @@ SUBROUTINE SULEGA
 !      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TCSGLEG
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMDIM   , ONLY : TDIM
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCST   , ONLY : RPI, RA
-USE YOMDIM   , ONLY : YRDIM
 USE YOMLEG   , ONLY : YRCSGLEG
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TDIM) , INTENT(INOUT) :: YDDIM
 INTEGER(KIND=JPIM) :: JGL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -59,8 +61,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------ 
 IF (LHOOK) CALL DR_HOOK('SULEGA',0,ZHOOK_HANDLE)
-ASSOCIATE(NDGENG=>YRDIM%NDGENG, NDGLG=>YRDIM%NDGLG, NDGSAG=>YRDIM%NDGSAG, &
- & NDGSUR=>YRDIM%NDGSUR, NRESOL=>YRDIM%NRESOL)
+ASSOCIATE(NDGENG=>YDDIM%NDGENG, NDGLG=>YDDIM%NDGLG, NDGSAG=>YDDIM%NDGSAG, &
+ & NDGSUR=>YDDIM%NDGSUR, NRESOL=>YDDIM%NRESOL)
 !     ------------------------------------------------------------------ 
 
 !*       1.    Allocate space (moved from SUALLO)

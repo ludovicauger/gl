@@ -227,7 +227,7 @@ CALL FAIPAR_MT64                                     &
 &                CLNSPR,CLACTI(1:ILNOMC),.FALSE.)
 !
 IF (LHOOK) CALL DR_HOOK('FACIES_MT',1,ZHOOK_HANDLE)
-END SUBROUTINE
+END SUBROUTINE FACIES_MT64
 
 
 
@@ -267,7 +267,7 @@ CALL FACIES_MT64                                               &
 &           KTRONC, KNLATI, KNXLON, KNLOPA, KNOZPA, PSINLA,      &
 &           KNIVER, PREFER, PAHYBR, PBHYBR, LDGARD)
 
-END SUBROUTINE
+END SUBROUTINE FACIES64
 
 SUBROUTINE FACIES                                          &
 &           (CDNOMC, KTYPTR, PSLAPO, PCLOPO, PSLOPO, PCODIL, &
@@ -304,7 +304,7 @@ CALL FACIES_MT                                                 &
 &           KTRONC, KNLATI, KNXLON, KNLOPA, KNOZPA, PSINLA,      &
 &           KNIVER, PREFER, PAHYBR, PBHYBR, LDGARD)
 
-END SUBROUTINE
+END SUBROUTINE FACIES
 
 SUBROUTINE FACIES_MT                                           &
 &           (FA, CDNOMC, KTYPTR, PSLAPO, PCLOPO, PSLOPO, PCODIL, &
@@ -380,7 +380,7 @@ KNLATI     = INT (    INLATI, JPLIKM)
 KNXLON     = INT (    INXLON, JPLIKM)
 KNIVER     = INT (    INIVER, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE FACIES_MT
 
 !INTF CDNOMC        IN                                  
 !INTF KTYPTR          OUT                               

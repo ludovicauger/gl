@@ -105,7 +105,6 @@ subset_loop: do while (b2o_next_subset(handle))
   body(jobs,j_varno) = g_binary_snow_cover
   body(jobs,j_vertco_type) = g_gpheight
   body(jobs,j_press) = 0.0_b2o_double ! sea surface
-  body(jobs,j_press_rl) = -nvind
   body(jobs,j_obsvalue) = b2o_get_real(handle, 020065)/100.0_b2o_double   ! binary snow cover
 
 ! Add snow depth variable (to be used in the surface analysis (when  binary snow cover is 0 only)
@@ -116,7 +115,6 @@ subset_loop: do while (b2o_next_subset(handle))
   body(jobs,j_vertco_type) = g_gpheight
   body(jobs,j_rdbflag) = 0
   body(jobs,j_press) = 0.0_b2o_double ! sea surface
-  body(jobs,j_press_rl) = -nvind
   if (b2o_get_real(handle, 020065) .eq. 0.0_b2o_double) then ! if no snow then snow_depth is 0.0 else we do not know (set to missing)
     body(jobs,j_obsvalue) = 0.0_b2o_double
   else

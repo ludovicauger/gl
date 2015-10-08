@@ -96,7 +96,7 @@ KNUTIL = FLOOR( 0.5_8 + PA*(10._8**KDEC)*(2._8**(-KE)), &
 ! KNUTIL = FLOOR( ZHALF + PA*(ZTEN**KDEC)*(ZTWO**(-KE)) )
 !
 IF (LHOOK) CALL DR_HOOK('FACTEC_MT',1,ZHOOK_HANDLE)
-END SUBROUTINE
+END SUBROUTINE FACTEC_MT64
 
 
 
@@ -121,7 +121,7 @@ IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 CALL FACTEC_MT64                                  &
 &           (FA, KREP, PA, KNBIT, KDEC, KE, KNUTIL)
 
-END SUBROUTINE
+END SUBROUTINE FACTEC64
 
 SUBROUTINE FACTEC                             &
 &           (KREP, PA, KNBIT, KDEC, KE, KNUTIL)
@@ -143,7 +143,7 @@ IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 CALL FACTEC_MT                                    &
 &           (FA, KREP, PA, KNBIT, KDEC, KE, KNUTIL)
 
-END SUBROUTINE
+END SUBROUTINE FACTEC
 
 SUBROUTINE FACTEC_MT                              &
 &           (FA, KREP, PA, KNBIT, KDEC, KE, KNUTIL)
@@ -176,7 +176,7 @@ KREP       = INT (      IREP, JPLIKM)
 KE         = INT (        IE, JPLIKM)
 KNUTIL     = INT (    INUTIL, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE FACTEC_MT
 
 !INTF KREP            OUT 
 !INTF PA            IN    

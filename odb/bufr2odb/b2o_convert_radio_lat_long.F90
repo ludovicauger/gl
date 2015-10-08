@@ -94,6 +94,7 @@ subset_loop: do while (b2o_next_subset(handle))
 
   entry_number=0
 
+  ! Calculate first batch mid-point
   next_batch_mid_point = (1 + n_in_batch) / 2
 
   level_loop: do k=1,n_levels_1
@@ -109,10 +110,8 @@ subset_loop: do while (b2o_next_subset(handle))
       hdr(iobs,i_statid) = transfer(statid,to_double)
       hdr(iobs,i_lat) = lat
       hdr(iobs,i_lon) = lon
-      hdr(iobs,i_stalt) = -nvind   ! b2o_get_real(handle, 007001)
       hdr(iobs,i_numlev) = n_levels
       hdr(iobs,i_seqno) = i
-      hdr(iobs,i_sensor) = nvind
       hdr(iobs,i_retrtype) = b2o_get_int(handle, 033039)
 
       if (handle%ksec3(3) > 1) then
@@ -145,7 +144,6 @@ subset_loop: do while (b2o_next_subset(handle))
     body(jobs,j_varno) = g_bend_angle
     body(jobs,j_vertco_type) = g_imp_param
     body(jobs,j_press) = b2o_get_real(handle, 007040, rank=k)
-    body(jobs,j_press_rl) = -nvind
     body(jobs,j_obsvalue) = b2o_get_real(handle, 015037, rank=k)
     body(jobs,j_entryno) = entry_number
 
@@ -158,9 +156,11 @@ subset_loop: do while (b2o_next_subset(handle))
       gnssro(iobs,idx_gnssro%g_radcurv) = b2o_get_int(handle, 010035, rank=1)
       gnssro(iobs,idx_gnssro%g_undulation) = b2o_get_int(handle, 010036, rank=1)
 
-      ! Calculate next batch mid-point (MIN required for final batch in cases where final batch is smaller than half batch size)
-      next_batch_mid_point = MIN(next_batch_mid_point + n_in_batch, n_levels_1) 
+    endif
 
+    ! Calculate next batch mid-point (MIN required for final batch in cases where final batch is smaller than half batch size)
+    if (mod(k,n_in_batch) == 0) then
+      next_batch_mid_point = MIN(next_batch_mid_point + n_in_batch, n_levels_1) 
     endif
 
   end do level_loop

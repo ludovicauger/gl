@@ -1,4 +1,4 @@
-SUBROUTINE ALLOCATE_EMPTY_TRAJECTORY
+SUBROUTINE ALLOCATE_EMPTY_TRAJECTORY(YDDIM)
 
 !    Purpose:
 !    --------
@@ -11,25 +11,27 @@ SUBROUTINE ALLOCATE_EMPTY_TRAJECTORY
 !    Modifications:
 !    --------------
 !      K. Yessad (July 2014): Move some variables.
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! ----------------------------------------------------------------------------
 
+USE YOMDIM  , ONLY : TDIM
 USE PARKIND1, ONLY : JPIM, JPRB
 USE YOMHOOK,  ONLY : LHOOK, DR_HOOK
 
 USE YOMRIP,   ONLY : YRRIP
 USE YOMTRAJ,  ONLY : TRAJEC, MSTEPTRAJW, MSTEPTRAJR
-USE YOMDIM,   ONLY : YRDIM
 
 ! ----------------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TDIM) , INTENT(INOUT) :: YDDIM
 INTEGER(KIND=JPIM) :: JT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! ----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ALLOCATE_EMPTY_TRAJECTORY',0,ZHOOK_HANDLE)
-ASSOCIATE(NGPBLKS=>YRDIM%NGPBLKS, &
+ASSOCIATE(NGPBLKS=>YDDIM%NGPBLKS, &
  & NSTART=>YRRIP%NSTART, NSTOP=>YRRIP%NSTOP)
 ! ----------------------------------------------------------------------------
 

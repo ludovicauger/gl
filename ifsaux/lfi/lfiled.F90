@@ -605,7 +605,7 @@ CONTAINS
 #include "lficom2.ixt.h"
 #include "lficom2.llmoer.h"
 
-END SUBROUTINE
+END SUBROUTINE LFILED_FORT
 
 
 
@@ -632,7 +632,7 @@ CALL LFILED_FORT                                          &
 &           (LFI, KREP, KRANG, KTAB, KLONG, KRGPIM, KPOSEX, &
 &           KRETIN)
 
-END SUBROUTINE
+END SUBROUTINE LFILED64
 
 SUBROUTINE LFILED                                            &
 &           (KREP, KRANG, KTAB, KLONG, KRGPIM, KPOSEX, KRETIN)
@@ -656,7 +656,7 @@ CALL LFILED_MT                                            &
 &           (LFI, KREP, KRANG, KTAB, KLONG, KRGPIM, KPOSEX, &
 &           KRETIN)
 
-END SUBROUTINE
+END SUBROUTINE LFILED
 
 SUBROUTINE LFILED_MT                                      &
 &           (LFI, KREP, KRANG, KTAB, KLONG, KRGPIM, KPOSEX, &
@@ -694,7 +694,7 @@ CALL LFILED_FORT                                          &
 KREP       = INT (      IREP, JPLIKM)
 KRETIN     = INT (    IRETIN, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE LFILED_MT
 
 !INTF KREP            OUT                                                              
 !INTF KRANG         IN                                                                 

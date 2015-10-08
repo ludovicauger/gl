@@ -68,6 +68,9 @@ MODULE Logging
   ! 26-Jun-2012 M. Rennie  added return_log_level subroutine
   ! 07-Dec-2012 J. de Kloe added more fine grained error messages in logmsg()
   ! 25-Feb-2014 J. de Kloe add some exceptions in the additional error check
+  ! 26-Feb-2015 J. de Kloe report exit code of the program in a log message
+  !                        during program_abort, before stopping the program
+  ! 24-Jun-2015 J. de Kloe add an extra exception in logmsg()
   !
   !---------------------------------------------------
   !  #]
@@ -76,7 +79,7 @@ MODULE Logging
   USE ErrorHandler, only: no_error, error_programming, error_opening_file, &
                           get_error_text, abort_with_given_code, &
                           request_program_to_stop, do_abort_on_error, &
-                          error_allocate
+                          error_allocate, request_exit_code
   USE StringTools, only: space,contains_spaces,contains_crnl, &
                          to_lowercase,string2chararray,chararray2string
   USE LunManager, only: stdout, stderr, get_lun, free_lun
@@ -443,6 +446,10 @@ contains
        if (exc_pos .gt. 0) exception_found = .true.
        exc_pos = index(tmp_txt,"errorquantray")
        if (exc_pos .gt. 0) exception_found = .true.
+       ! 'Stdout log level set to: ERROR' is logged in case a user only
+       ! wants to see error messages in the log.
+       exc_pos = index(tmp_txt,"log level set to")
+       if (exc_pos .gt. 0) exception_found = .true.
 
        if ((pos .gt. 0) .and. (.not. exception_found))then
           msg_text_copy = trim(msg_text_copy)//" ADDITIONAL ERROR: "//&
@@ -692,10 +699,18 @@ contains
 
     ! local variable
     character(len=512) :: error_text
-
+    character(len=50)  :: code_text
+    integer :: code
+    
     error_text = get_error_text(error_flag,subroutine_name)
     call logmsg(log_error,trim(error_text))
 
+    code = request_exit_code(error_flag)
+    write(code_text,*,err=999) code
+
+    call logmsg(log_error,"program will stop now with exit code: "//&
+         trim(adjustl(code_text)))
+    
     IF (error_flag .eq. request_program_to_stop) THEN
        ! properly close this logging module
        ! and flush any messages that might be buffered
@@ -715,6 +730,13 @@ contains
        return
     END IF
 
+    return
+
+999 call logmsg(log_error,"ERROR inside program_abort: could not convert "//&
+         "the exit code reported by the program to a text string. "//&
+         "This is a programming error.")
+    call abort_with_given_code(error_flag)
+    
   end subroutine program_abort
   !  #]
   subroutine catch_error(error_flag,subroutine_name)

@@ -1,4 +1,4 @@
-SUBROUTINE SU_SUBSPACE
+SUBROUTINE SU_SUBSPACE(YDGEOMETRY)
 
 !**** *SU_SUBSPACE* - reads vectors in YV_SUBSPACE
 
@@ -45,8 +45,10 @@ SUBROUTINE SU_SUBSPACE
 !        Original       : 04-05-07
 !        M.Hamrud      01-May-2006 Generalized IO scheme
 !        M.Fisher 15-Feb-2013 SCALP_STRUCT
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -58,6 +60,7 @@ USE CONTROL_VECTORS
 IMPLICIT NONE
 
 
+TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
 TYPE(CONTROL_VECTOR) :: YL_ZVEC
 TYPE(TYPE_IOSTREAM)  :: YL_IOSTR_SUBSP
 
@@ -80,7 +83,7 @@ IOMASTER=1
 CALL SETUP_IOSTREAM(YL_IOSTR_SUBSP,'CIO','sv_subspace',CDMODE='r',KIOMASTER=IOMASTER,LDNOHELP=.TRUE.)
 
 DO J=1, N_DIM_SUBSPACE
-  CALL RDTLLCZ(YL_IOSTR_SUBSP,YL_ZVEC)
+  CALL RDTLLCZ(YDGEOMETRY,YL_IOSTR_SUBSP,YL_ZVEC)
   !
   ! from IFS-variables to pseudo-variables 
   !   the initial time metric is the Euclidean metric.

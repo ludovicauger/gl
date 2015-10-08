@@ -60,7 +60,6 @@ subset_loop: do while (b2o_next_subset(handle))
   hdr(iobs,i_statid) = transfer(statid,to_double)
   hdr(iobs,i_lat) = lat
   hdr(iobs,i_lon) = lon
-  hdr(iobs,i_stalt) = -nvind
   hdr(iobs,i_numlev) = channels
   hdr(iobs,i_sensor) = 30 ! RTTOV id for windsat
 
@@ -71,27 +70,23 @@ subset_loop: do while (b2o_next_subset(handle))
     body(jobs,j_varno) = g_rawbt
     body(jobs,j_vertco_type) = g_tovs_cha
     body(jobs,j_press) = b2o_get_real(handle, 005042, rank=k)
-    body(jobs,j_press_rl) = -nvind
     body(jobs,j_obsvalue) = b2o_get_real(handle, 012201, rank=k) ! brightness temperature
 
   end do channel_loop
 
   sat(iobs,k_satid) = satid
   sat(iobs,k_satinst) = b2o_get_real(handle, 002019) ! Windsat polarimetric microwave radiometer (953)
-  sat(iobs,k_zenith) = -nvind
   ! Convert satellite azimuth view angle to satellite azimuth angle
   sat(iobs,k_azimuth) = b2o_get_real(handle, 025207)
   sat(iobs,k_azimuth) = sat(iobs,k_azimuth) + 180.d0
   if (sat(iobs,k_azimuth) >= 360.d0) then
      sat(iobs,k_azimuth) = b2o_get_real(handle, 025207) - 180.d0
   end if
-  sat(iobs,k_solar_zenith) = -nvind
-  sat(iobs,k_solar_azimuth) = -nvind
 
-  rad(iobs,idx_rad%r_orbit) = b2o_get_real(handle, 005040)
-  rad(iobs,idx_rad%r_scanline) = b2o_get_real(handle, 005041)
-  rad(iobs,idx_rad%r_scanpos) = b2o_get_real(handle, 005043)
-  rad(iobs,idx_rad%r_typesurf) = b2o_get_real(handle, 020253)
+  rad(iobs,idx_rad%r_orbit) = b2o_get_int(handle, 005040)
+  rad(iobs,idx_rad%r_scanline) = b2o_get_int(handle, 005041)
+  rad(iobs,idx_rad%r_scanpos) = b2o_get_int(handle, 005043)
+  rad(iobs,idx_rad%r_typesurf) = b2o_get_int(handle, 020253)
 
 end do subset_loop
 

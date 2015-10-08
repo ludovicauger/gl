@@ -15,6 +15,7 @@
 #                           added a touch for the resultfile         #
 #    07-Dec-2012 J. de Kloe add compatibility to older 'head'        #
 #                           as is used on the MF NEC machine.        #
+#    27-Jun-2014 J. de Kloe add a simple progress indicator          #
 #                                                                    #
 #--------------------------------------------------------------------#
 
@@ -62,6 +63,7 @@ endif
 # this script is called from within the subdirectories in
 # this directory, so to get the output here, the "../" is needed
 set resultfile = ../testresults.accumulated
+set progress = `../report_progress.sc`
 
 # make sure the resultfile exists, even if this is the first test performed
 # this is needed in case the user has set the noclobber variable, 
@@ -69,16 +71,17 @@ set resultfile = ../testresults.accumulated
 touch $resultfile
 
 set difffile   = ../diffresult.txt
+set countfile  = ../testcount.current
 
 if (!(-e $1)) then
   echo "==>TEST $3 FAILED, file $1 does not exist" >> $resultfile
-  echo "==>TEST $3 FAILED, file $1 does not exist"
+  echo "${progress} ==>TEST $3 FAILED, file $1 does not exist"
   exit
 endif
 
 if (!(-e $2)) then
   echo "==>TEST $3 FAILED, file $2 does not exist" >> $resultfile
-  echo "==>TEST $3 FAILED, file $2 does not exist"
+  echo "${progress} ==>TEST $3 FAILED, file $2 does not exist"
   exit
 endif
 
@@ -100,7 +103,7 @@ od -t x1 -A n ../compare_result_hexdump >& /dev/null
 if ( $status != 0 ) then
   echo "==>TEST $3 FAILED, the od command does not exist" >> $resultfile
   echo "==>make sure it is installed and in your path" >> $resultfile
-  echo "==>TEST $3 FAILED, the od command does not exist"
+  echo "${progress} ==>TEST $3 FAILED, the od command does not exist"
   echo "==>make sure it is installed and in your path"
   exit
 endif
@@ -133,12 +136,12 @@ diff $1.hexdump $2.hexdump  > $difffile
 set diffsize   = `wc -c $difffile | tr -d ' ' | cut -b 1 `
 
 if ( "$diffsize" != "0" ) then
-  echo "TEST $3 FAILED in directory "$PWD
-  echo "TEST $3 FAILED in directory "$PWD >> $resultfile
+  echo "${progress} ==>TEST $3 FAILED in directory "$PWD
+  echo "==>TEST $3 FAILED in directory "$PWD >> $resultfile
   echo "==>File: $1.hexdump is not equal to file: $2.hexdump"
   echo "==>File: $1.hexdump is not equal to file: $2.hexdump" >> $resultfile
   exit
 endif
 
-echo "TEST $3 passed in directory $PWD"
+echo "${progress} TEST $3 passed in directory $PWD"
 echo "TEST $3 passed in directory $PWD" >> $resultfile

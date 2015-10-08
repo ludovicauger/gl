@@ -1,4 +1,4 @@
-SUBROUTINE SUALMDH
+SUBROUTINE SUALMDH(YDGEM)
 !****
 !     ------------------------------------------------------------------
 
@@ -42,8 +42,10 @@ SUBROUTINE SUALMDH
 !        D.Salmond & M.Hortal : 22-Nov-2005 Mods for coarser/finer physics
 !        T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !        K. Yessad (July 2014): Move some variables.
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMGEM   , ONLY : TGEM
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -53,7 +55,6 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMLDDH  , ONLY : YRLDDH
 USE YOMMDDH  , ONLY : YRMDDH
 USE YOMPADDH , ONLY : YRPADDH
-USE YOMGEM   , ONLY : YRGEM
 USE YOM_PHYS_GRID , ONLY : PHYS_GRID
 USE YOMCOAPHY  , ONLY  : YRCOAPHY
 
@@ -61,6 +62,7 @@ USE YOMCOAPHY  , ONLY  : YRCOAPHY
 
 IMPLICIT NONE
 
+TYPE(TGEM) , INTENT(INOUT) :: YDGEM
 INTEGER(KIND=JPIM) :: IU, IGPTOT
 
 LOGICAL :: LLP
@@ -72,7 +74,7 @@ ASSOCIATE(LHDDOP=>YRLDDH%LHDDOP, LHDZON=>YRLDDH%LHDZON, LSDDH=>YRLDDH%LSDDH, &
  & NDHBPX=>YRMDDH%NDHBPX, NDHDDX=>YRMDDH%NDHDDX, NDHKD=>YRMDDH%NDHKD, &
  & NDHNOM=>YRMDDH%NDHNOM, NDHNPU=>YRMDDH%NDHNPU, &
  & NPHYINT=>YRCOAPHY%NPHYINT, &
- & NGPTOT=>YRGEM%NGPTOT)
+ & NGPTOT=>YDGEM%NGPTOT)
 !     ------------------------------------------------------------------
 
 LLP = NPRINTLEV >= 1.OR. LALLOPR

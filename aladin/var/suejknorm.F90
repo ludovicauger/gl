@@ -1,4 +1,4 @@
-SUBROUTINE SUEJKNORM
+SUBROUTINE SUEJKNORM(YDDIMV)
 
 !**** *SUEJKNORM* - Input covariances for the large scale 
 !                   constraint Jk for Aladin
@@ -30,12 +30,13 @@ SUBROUTINE SUEJKNORM
 !       Original :    01-Apr-2004
 !       K. Yessad (Jan 2010): remove useless variables.
 !       B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
+!       O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !    ------------------------------------------------------------------
 
+USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIMV  , ONLY : YRDIMV
 USE YOMLUN   , ONLY : NULOUT   ,RESERVE_LUN, FREE_LUN
 USE YOMMP0   , ONLY : NPROC    ,MYPROC
 
@@ -46,17 +47,18 @@ USE YEMJK    , ONLY : FJKNORM2 ,FJKNORM3,NSMAXJK
 IMPLICIT NONE
 
 !  file-specific data
-REAL(KIND=JPRB) :: ZPDAT(YRDIMV%NFLEVG+1)
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
+REAL(KIND=JPRB) :: ZPDAT(YDDIMV%NFLEVG+1)
 REAL(KIND=JPRB),ALLOCATABLE :: ZFCOVTPS(:,:,:) , ZFCOVQ(:,:,:),&
  & ZFCOVP  (:,:,:) , ZFCOVD(:,:,:)  
-REAL(KIND=JPRB) :: ZDUM(YRDIMV%NFLEVG,YRDIMV%NFLEVG,0:NSMAXJK)
+REAL(KIND=JPRB) :: ZDUM(YDDIMV%NFLEVG,YDDIMV%NFLEVG,0:NSMAXJK)
 
 !  GSA file-specific data
 CHARACTER :: CLID*10,CLCOM*70
 
-INTEGER(KIND=JPIM) :: ICHKWD, IDATE, IDIM1, IDIM2, ILENDEF, &
- & INBMAT, INBSET, IORIG, IPAR1, IPAR2, ISETDIST, &
- & ITIME, ITRUNC, ITYPDI1, ITYPDI2, ITYPMAT, &
+INTEGER(KIND=JPIM) :: ICHKWD, IDATE, IDIM1, IDIM2, ILENDEF,&
+ & INBMAT, INBSET, IORIG, IPAR1, IPAR2, ISETDIST,&
+ & ITIME, ITRUNC, ITYPDI1, ITYPDI2, ITYPMAT,&
  & IWEIGHT, JJ, JK, JN, IOMASTER, IULTMP
 
 REAL(KIND=JPRB) :: ZDUMMY
@@ -70,7 +72,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !    -----------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUEJKNORM',0,ZHOOK_HANDLE)
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, NFLEVL=>YRDIMV%NFLEVL)
+ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG, NFLEVL=>YDDIMV%NFLEVL)
 !    -----------------------------------------------------------------
 
 !  1. Read raw data

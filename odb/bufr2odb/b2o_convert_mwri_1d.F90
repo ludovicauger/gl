@@ -80,7 +80,6 @@ subset_loop: do while (b2o_next_subset(handle))
   hdr(iobs,i_statid) = transfer(statid,to_double)
   hdr(iobs,i_lat) = lat
   hdr(iobs,i_lon) = lon
-  hdr(iobs,i_stalt) = -nvind
   hdr(iobs,i_numlev) = channels
 
   select case (satinst)
@@ -97,22 +96,16 @@ subset_loop: do while (b2o_next_subset(handle))
     body(jobs,j_varno) = g_rawbt
     body(jobs,j_vertco_type) = g_tovs_cha
     body(jobs,j_press) = b2o_get_real(handle, 005042, rank=k)
-    body(jobs,j_press_rl) = -nvind
     body(jobs,j_obsvalue) = b2o_get_real(handle, 012063, rank=k)
 
   end do channel_loop
 
   sat(iobs,k_satid) = satid
-  sat(iobs,k_satinst) = nvind
-  sat(iobs,k_zenith) = -nvind ! b2o_get_real(handle, 007024)
-  sat(iobs,k_azimuth) = -nvind  
-  sat(iobs,k_solar_zenith) = -nvind  
-  sat(iobs,k_solar_azimuth) = -nvind  
 
-  rad(iobs,idx_rad%r_scanline) = b2o_get_real(handle, 005041)
-  rad(iobs,idx_rad%r_scanpos) = b2o_get_real(handle, 005043)
-  rad(iobs,idx_rad%r_orbit) = 10 ! b2o_get_real(handle, 005040)
-  rad(iobs,idx_rad%r_typesurf) = b2o_get_real(handle, 007001)
+  rad(iobs,idx_rad%r_scanline) = b2o_get_int(handle, 005041)
+  rad(iobs,idx_rad%r_scanpos) = b2o_get_int(handle, 005043)
+  rad(iobs,idx_rad%r_orbit) = 10 ! b2o_get_int(handle, 005040)
+  rad(iobs,idx_rad%r_typesurf) = b2o_get_int(handle, 007001)
 
 end do subset_loop
 

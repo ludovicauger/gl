@@ -167,6 +167,7 @@ zt(:)%pres = 9999.
 
 loopdata : do jd=1,nbdata
 
+
   if (iverb>2) print*,'updsoft: loopdata index=',jd
   lwildcarded=.false.
   ! Get codetype (needed for some decisions making)
@@ -2296,7 +2297,7 @@ loopdata : do jd=1,nbdata
               if (.not.lextraflags) WRITE(*,*)  "This request flag is not defined:", sta(js)%flagsel(if)
             else                                       ! Basic data selection criteria
               select case (ityp)
-               case (210,215)
+               case (210)
                  select case (IGsensor)
                  case (0)
                   if (iflag_typ /= 4) then 
@@ -2333,13 +2334,6 @@ loopdata : do jd=1,nbdata
                     if (.not.btest(mfbk(jd,idevt),31-8) .and. &
                        .not.btest(mfbk(jd,idevt),31-6)) sta(js)%iobs_qi(ibin,1)=1 
                                                               !cloud status is a when datum_event1.contam_cld_flag@body=1
-                 case (6,9,10,17) ! microwave imagers
-                   if (iflag_typ /= 4) then
-                     WRITE(*,*)  "The flag ", sta(js)%flagsel(if), " is not compatible with these data (compatible range is 40-49)"
-                     call abor1('Error updsoft: Use of a non compatible flag')
-                   endif
-                   sta(js)%iobs_qi(ibin,1:nextraflags)=0
-                   call dataqc_mwimg(IGsensor,jd,lundef,lactive,lpassive,lrejected,lbklisted,sta(js)%iobs_qi(ibin,:))
                  case (50,51,52,53,54,55,56,171,172,250,251,252,253,254,255,256,257,258,259)  ! CSR
                    if (iflag_typ /= 3) then
                      WRITE(*,*)  "The flag ", sta(js)%flagsel(if), " is not compatible with these data (compatible range is 30-39)"
@@ -2357,6 +2351,13 @@ loopdata : do jd=1,nbdata
                      endif
                    endif
                  end select
+               case (215)
+                if (iflag_typ /= 4) then
+                  WRITE(*,*)  "The flag ", sta(js)%flagsel(if), " is not compatible with these data (compatible range is 40-49)"
+                  call abor1('Error updsoft: Use of a non compatible flag')
+                endif
+                sta(js)%iobs_qi(ibin,1:nextraflags)=0
+                call dataqc_mwimg(IGsensor,jd,lundef,lactive,lpassive,lrejected,lbklisted,sta(js)%iobs_qi(ibin,:))
                case (88,89,90)    ! AMVs
                  sta(js)%iobs_qi(ibin,1:nextraflags)=0
                  if (iflag_typ /= 2) then

@@ -1,4 +1,4 @@
-SUBROUTINE INIRP
+SUBROUTINE INIRP(YDDIM)
 
 !**** *INIRP*
 
@@ -28,12 +28,13 @@ SUBROUTINE INIRP
 !      D. Giard  04-01-07 ARPEGE-ALADIN consistency
 !      D. Giard  04-01-08 merge with EINIRP
 !      D. Giard  05-04-04 semi-envelope removed
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMDIM   , ONLY : TDIM
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LELAM
-USE YOMDIM   , ONLY : YRDIM
 USE YOMLAP   , ONLY : YRLAP
 USE YEMLAP   , ONLY : YRLEP
 USE YOMCLA   , ONLY : NLISSP   ,FLISA    ,FLISB
@@ -41,6 +42,7 @@ USE PTRSPOR  , ONLY : XPDL
 
 IMPLICIT NONE
 
+TYPE(TDIM) , INTENT(INOUT) :: YDDIM
 INTEGER(KIND=JPIM) :: I, J, JM, JN
 
 REAL(KIND=JPRB) :: ZKR, ZPDL
@@ -50,7 +52,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 
 IF (LHOOK) CALL DR_HOOK('INIRP',0,ZHOOK_HANDLE)
-ASSOCIATE(NMSMAX=>YRDIM%NMSMAX, NSMAX=>YRDIM%NSMAX, &
+ASSOCIATE(NMSMAX=>YDDIM%NMSMAX, NSMAX=>YDDIM%NSMAX, &
  & NASN0=>YRLAP%NASN0)
 
 !     ------------------------------------------------------------------

@@ -58,6 +58,7 @@ module L1B_SPH
   ! 27-Nov-2012  J. de Kloe   remove no longer needed init_KVT_module routine
   ! 06-Mar-2014  J. de Kloe   move to buffering file IO for binary files
   ! 08-Apr-2014  J. de Kloe   adapt to L1B v6.03 file format
+  ! 20-Feb-2015  M. Rennie    adapt to L1B v6.04 file format
   !
   !  #] 
   !  #[ Modules used
@@ -133,6 +134,15 @@ module L1B_SPH
   character(len=maxlen_DS_Name) ,parameter :: L1B_DS_Name_Geoid_Model=&
                                               "Geoid_Model"
 
+  !  These reference DSD are introduced in L1B v6.04
+  character(len=maxlen_DS_Name) ,parameter :: L1B_DS_Name_HBE=&
+                                              "Harmonic_Bias_Estimation"
+  character(len=maxlen_DS_Name) ,parameter :: L1B_DS_Name_RDB=&
+                                              "Range_Dependent_Bias"
+  character(len=maxlen_DS_Name) ,parameter :: L1B_DS_Name_DCMZ=&
+                                              "Dark_Current_Memory_Zone"
+  
+
   ! Types (Annotation/Measurement) of attached datasets in L1B products
   character(len=maxlen_DS_Type) ,parameter :: L1B_DS_Type_Geolocation_ADS     = "A"
   character(len=maxlen_DS_Type) ,parameter :: L1B_DS_Type_Prod_Conf_Data_ADS  = "A"
@@ -151,13 +161,16 @@ module L1B_SPH
   character(len=maxlen_DS_Type) ,parameter :: L1B_DS_Type_Orbit_Scenario_File = "R"
   character(len=maxlen_DS_Type) ,parameter :: L1B_DS_Type_DEM                 = "R"
   character(len=maxlen_DS_Type) ,parameter :: L1B_DS_Type_Geoid_Model         = "R"
+  character(len=maxlen_DS_Type) ,parameter :: L1B_DS_Type_HBE                 = "R"
+  character(len=maxlen_DS_Type) ,parameter :: L1B_DS_Type_RDB                 = "R"
+  character(len=maxlen_DS_Type) ,parameter :: L1B_DS_Type_DCMZ                = "R"
 
   integer,          parameter :: maxlen_SPH_Descriptor = 28
   ! these next 2 seem to be FAdo76
   integer,          parameter :: maxlen_Sat_Track = 15
   integer,          parameter :: maxlen_Base_Laser_Frequency = 15
-  character(len=2), parameter :: Num_DSD_string_L1B = "17"
-  integer,          parameter :: Num_DSD_L1B = 17
+  character(len=2), parameter :: Num_DSD_string_L1B = "20"
+  integer,          parameter :: Num_DSD_L1B = 20
   integer,          parameter :: Num_DS_L1B = 8 ! used by the l1b writer
 
   TYPE L1B_SPH_type ! see section 6.2 of the L1B_iodd_2.1
@@ -222,6 +235,10 @@ module L1B_SPH
      TYPE(DSD_type), pointer :: Orbit_Scenario_File_DSD
      TYPE(DSD_type), pointer :: Digital_Elevation_Model_DSD ! added in v1.06
      TYPE(DSD_type), pointer :: Geoid_Model_DSD
+     TYPE(DSD_type), pointer :: HBE_DSD ! added in v6.04
+     TYPE(DSD_type), pointer :: RDB_DSD ! added in v6.04
+     TYPE(DSD_type), pointer :: DCMZ_DSD ! added in v6.04
+
      !
   END TYPE L1B_SPH_type
     !  #]
@@ -376,7 +393,7 @@ contains
 
     ! Spare 5
 
-    ! the list of 14 DSD's
+    ! the list of 20 DSD's
     nullify(L1B_SPH%Geolocation_DSD)
     nullify(L1B_SPH%Product_Conf_Data_DSD)
     nullify(L1B_SPH%Ground_Wind_Detection_DSD)
@@ -394,6 +411,9 @@ contains
     nullify(L1B_SPH%Orbit_Scenario_File_DSD)
     nullify(L1B_SPH%Digital_Elevation_Model_DSD)
     nullify(L1B_SPH%Geoid_Model_DSD)
+    nullify(L1B_SPH%HBE_DSD)
+    nullify(L1B_SPH%RDB_DSD)
+    nullify(L1B_SPH%DCMZ_DSD)
     
     return
 
@@ -669,6 +689,18 @@ contains
          trim(prefix)//"%Geoid_Model_DSD",error_flag)
     IF (error_flag .ne. no_error) return
 
+    call AsciiWrite_DSD(L1B_SPH%HBE_DSD,fileunit,&
+         trim(prefix)//"%HBE_DSD",error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call AsciiWrite_DSD(L1B_SPH%RDB_DSD,fileunit,&
+         trim(prefix)//"%RDB_DSD",error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call AsciiWrite_DSD(L1B_SPH%DCMZ_DSD,fileunit,&
+         trim(prefix)//"%DCMZ_DSD",error_flag)
+    IF (error_flag .ne. no_error) return
+
     return
 
 999 call logmsg(log_error,"error writing to ascii output file")
@@ -765,6 +797,21 @@ contains
     IF (associated(L1B_SPH%Geoid_Model_DSD)) THEN
        deallocate(L1B_SPH%Geoid_Model_DSD)
        nullify(L1B_SPH%Geoid_Model_DSD)
+    END IF
+
+    IF (associated(L1B_SPH%HBE_DSD)) THEN
+       deallocate(L1B_SPH%HBE_DSD)
+       nullify(L1B_SPH%HBE_DSD)
+    END IF
+
+    IF (associated(L1B_SPH%RDB_DSD)) THEN
+       deallocate(L1B_SPH%RDB_DSD)
+       nullify(L1B_SPH%RDB_DSD)
+    END IF
+
+    IF (associated(L1B_SPH%DCMZ_DSD)) THEN
+       deallocate(L1B_SPH%DCMZ_DSD)
+       nullify(L1B_SPH%DCMZ_DSD)
     END IF
 
   end subroutine Delete_L1B_SPH
@@ -1263,6 +1310,21 @@ contains
                             which_DSD, error_flag)
     IF (error_flag .ne. no_error) return
 
+    which_DSD = which_DSD + 1
+    call Add_DSD_to_xml_SPH(xml_tree, path_in,L1B_SPH%HBE_DSD, &
+                            which_DSD, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    which_DSD = which_DSD + 1
+    call Add_DSD_to_xml_SPH(xml_tree, path_in,L1B_SPH%RDB_DSD, &
+                            which_DSD, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    which_DSD = which_DSD + 1
+    call Add_DSD_to_xml_SPH(xml_tree, path_in,L1B_SPH%DCMZ_DSD, &
+                            which_DSD, error_flag)
+    IF (error_flag .ne. no_error) return
+
     return
 
   end subroutine Copy_L1B_SPH_to_xml_tree
@@ -1580,7 +1642,7 @@ contains
     ! Spare_5: no need to read this one
 
     ! check the count arribute for the List_of_Dsds tag
-    expected_dsd_count = "17"
+    expected_dsd_count = "20"
     path = trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//"/List_of_Dsds"
 
     call xml_tree_read_string_attribute(xml_tree,path,"count",attr_value,&
@@ -1950,6 +2012,69 @@ contains
                                L1B_SPH%Geoid_Model_DSD,which_DSD,&
                                L1B_DS_Name_Geoid_Model, &
                                L1B_DS_Type_Geoid_Model, &
+                               error_flag)
+    IF (error_flag .ne. no_error) return
+    !  #]
+    !  #[ DSD 18 HBE_DSD
+    which_DSD = which_DSD + 1
+    IF (.not.associated(L1B_SPH%HBE_DSD)) THEN
+       allocate(L1B_SPH%HBE_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          error_flag = error_allocate
+          return
+       END IF
+
+       call Init_DSD(L1B_SPH%HBE_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
+
+    ! get the DSD from the xml_tree structure
+    call Get_DSD_from_xml_tree(xml_tree,path_in,&
+                               L1B_SPH%HBE_DSD,which_DSD,&
+                               L1B_DS_Name_HBE, &
+                               L1B_DS_Type_HBE, &
+                               error_flag)
+    IF (error_flag .ne. no_error) return
+    !  #]
+    !  #[ DSD 19 RDB_DSD
+    which_DSD = which_DSD + 1
+    IF (.not.associated(L1B_SPH%RDB_DSD)) THEN
+       allocate(L1B_SPH%RDB_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          error_flag = error_allocate
+          return
+       END IF
+  
+       call Init_DSD(L1B_SPH%RDB_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
+    
+    ! get the DSD from the xml_tree structure
+    call Get_DSD_from_xml_tree(xml_tree,path_in,&
+                               L1B_SPH%RDB_DSD,which_DSD,&
+                               L1B_DS_Name_RDB, &
+                               L1B_DS_Type_RDB, &
+                               error_flag)
+    IF (error_flag .ne. no_error) return
+    !  #]
+    !  #[ DSD 20 DCMZ_DSD
+    which_DSD = which_DSD + 1
+    IF (.not.associated(L1B_SPH%DCMZ_DSD)) THEN
+       allocate(L1B_SPH%DCMZ_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          error_flag = error_allocate
+          return 
+       END IF
+  
+       call Init_DSD(L1B_SPH%DCMZ_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
+    
+    ! get the DSD from the xml_tree structure
+    call Get_DSD_from_xml_tree(xml_tree,path_in,&   
+                               L1B_SPH%DCMZ_DSD,which_DSD,&
+                               L1B_DS_Name_DCMZ, &
+                               L1B_DS_Type_DCMZ, &
                                error_flag)
     IF (error_flag .ne. no_error) return
     !  #]
@@ -2433,6 +2558,18 @@ contains
     
     ! Write Geoid_Model_DSD
     call Write_DSD_to_KVT(L1B_SPH%Geoid_Model_DSD,fileunit,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+
+    ! Write HBE_DSD
+    call Write_DSD_to_KVT(L1B_SPH%HBE_DSD,fileunit,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+
+    ! Write RDB_DSD
+    call Write_DSD_to_KVT(L1B_SPH%RDB_DSD,fileunit,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+
+    ! Write DCMZ_DSD
+    call Write_DSD_to_KVT(L1B_SPH%DCMZ_DSD,fileunit,error_flag)
     IF (error_flag .ne. no_error) goto 998
     
     ! save end position
@@ -3510,7 +3647,86 @@ contains
        IF (error_flag .ne. no_error) goto 998
     END IF
     !  #]       
-    
+    !  #[ DSD 18 HBE
+    which_DSD = which_DSD + 1
+    IF (.not. associated(SPH%HBE_DSD)) THEN
+       allocate(SPH%HBE_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          call logmsg(log_error,"Allocation failure in "//&
+               "subroutine Read_L1B_SPH_KVT")
+          error_flag = error_allocate
+          return
+       END IF
+       call Init_DSD(SPH%HBE_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+
+       ! Read the HBE_DSD without comparing
+       call Read_DSD_from_KVT(SPH%HBE_DSD, fileunit, &
+            L1B_DS_Name_HBE, L1B_DS_Type_HBE, &
+            error_flag)
+       IF (error_flag .ne. no_error) goto 998
+    ELSE
+       ! Read the Sat_Characterisation_DSD and compare if needed
+       call Read_DSD_from_KVT(SPH%HBE_DSD,fileunit,&
+            L1B_DS_Name_HBE, L1B_DS_Type_HBE, &
+            error_flag,Compare=.true.)
+       IF (error_flag .ne. no_error) goto 998
+    END IF
+    !  #]   
+    !  #[ DSD 19 RDB
+    which_DSD = which_DSD + 1
+    IF (.not. associated(SPH%RDB_DSD)) THEN
+       allocate(SPH%RDB_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          call logmsg(log_error,"Allocation failure in "//&
+               "subroutine Read_L1B_SPH_KVT")
+          error_flag = error_allocate
+          return
+       END IF
+       call Init_DSD(SPH%RDB_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+         
+       ! Read the RDB_DSD without comparing
+       call Read_DSD_from_KVT(SPH%RDB_DSD, fileunit, &
+            L1B_DS_Name_RDB, L1B_DS_Type_RDB, &
+            error_flag)
+       IF (error_flag .ne. no_error) goto 998
+    ELSE 
+       ! Read the Sat_Characterisation_DSD and compare if needed
+       call Read_DSD_from_KVT(SPH%RDB_DSD,fileunit,&
+            L1B_DS_Name_RDB, L1B_DS_Type_RDB, &
+            error_flag,Compare=.true.)
+       IF (error_flag .ne. no_error) goto 998
+    END IF
+    !  #] 
+    !  #[ DSD 20 DCMZ
+    which_DSD = which_DSD + 1
+    IF (.not. associated(SPH%DCMZ_DSD)) THEN
+       allocate(SPH%DCMZ_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          call logmsg(log_error,"Allocation failure in "//&
+               "subroutine Read_L1B_SPH_KVT")
+          error_flag = error_allocate
+          return
+       END IF
+       call Init_DSD(SPH%DCMZ_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+
+       ! Read the DCMZ_DSD without comparing
+       call Read_DSD_from_KVT(SPH%DCMZ_DSD, fileunit, &
+            L1B_DS_Name_DCMZ, L1B_DS_Type_DCMZ, &
+            error_flag)
+       IF (error_flag .ne. no_error) goto 998
+    ELSE
+       ! Read the Sat_Characterisation_DSD and compare if needed
+       call Read_DSD_from_KVT(SPH%DCMZ_DSD,fileunit,&
+            L1B_DS_Name_DCMZ, L1B_DS_Type_DCMZ, &
+            error_flag,Compare=.true.)
+       IF (error_flag .ne. no_error) goto 998
+    END IF
+    !  #] 
+ 
+
     !  #[ check if the DS's are in the expected order
     order_as_expected = .true.
     IF ( get_start_of_ds(SPH%Geolocation_DSD) .gt. &
@@ -3556,6 +3772,10 @@ contains
     !     Orbit_Scenario_File_DSD
     !     Digital_Elevation_Model_DSD
     !     Geoid_Model_DSD
+    !     HBE
+    !     RDB
+    !     DCMZ
+
     
     IF (order_as_expected) THEN
        call logmsg(log_debug,"DSD order is OK")
@@ -3672,6 +3892,9 @@ contains
     !     Orbit_Scenario_File_DSD
     !     Digital_Elevation_Model_DSD
     !     Geoid_Model_DSD
+    !     HBE
+    !     RDB
+    !     DCMZ
 
     IF (distance_check_ok) THEN
        call logmsg(log_debug,"DS distance check OK")
@@ -3839,7 +4062,7 @@ contains
 
     KVT_bytesize = KVT_bytesize + &
          100+1+& ! spare_5
-         Num_DSD_L1B*GetByteSize_DSD_KVT() ! the 17 L1B DSD's
+         Num_DSD_L1B*GetByteSize_DSD_KVT() ! the 20 L1B DSD's
 
   end function GetByteSize_L1B_SPH_KVT
     !  #]

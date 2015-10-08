@@ -62,9 +62,9 @@ ENDDO
 
 999 CONTINUE
 
-END SUBROUTINE 
+END SUBROUTINE FAGRTR_MT64_V1
 
-END SUBROUTINE
+END SUBROUTINE FAGRTR_MT64
 
 ! Oct-2012 P. Marguinaud 64b LFI
 SUBROUTINE FAGRTR64                    &
@@ -83,7 +83,7 @@ IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 CALL FAGRTR_MT64                           &
 &           (FA, KREP, KUNIT)
 
-END SUBROUTINE
+END SUBROUTINE FAGRTR64
 
 SUBROUTINE FAGRTR                      &
 &           (KREP, KUNIT)
@@ -101,7 +101,7 @@ IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 CALL FAGRTR_MT                             &
 &           (FA, KREP, KUNIT)
 
-END SUBROUTINE
+END SUBROUTINE FAGRTR
 
 SUBROUTINE FAGRTR_MT                       &
 &           (FA, KREP, KUNIT)
@@ -124,7 +124,7 @@ CALL FAGRTR_MT64                           &
 
 KREP       = INT (      IREP, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE FAGRTR_MT
 
 !INTF KREP            OUT
 !INTF KUNIT         IN                                                                 

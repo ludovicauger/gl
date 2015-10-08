@@ -1,4 +1,4 @@
-SUBROUTINE SQRTQ(YDSPERR)
+SUBROUTINE SQRTQ(YDGEOMETRY,YDSPERR)
 
 !     Purpose:
 !     --------
@@ -13,14 +13,17 @@ SUBROUTINE SQRTQ(YDSPERR)
 !     --------------
 !        Original 06-Oct-2003
 !        Y.Tremolet    23-Jul-2004 Change interface
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1, ONLY: JPIM, JPRB
 USE YOMHOOK , ONLY: LHOOK, DR_HOOK
 USE YOMJQ   , ONLY: LJQHCOR, LJQVCOR, ERRMODMN, ERRVCOR
 USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_FIELD
 
 IMPLICIT NONE
+TYPE(GEOMETRY), INTENT(INOUT)       :: YDGEOMETRY
 TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: YDSPERR
 
 INTEGER(KIND=JPIM) :: JF,JS,JL
@@ -53,7 +56,7 @@ ENDDO
 IF (LJQHCOR) CALL JQHCOR(YDSPERR)
 
 ! Multiply by vertical correlations
-IF (LJQVCOR) CALL JQVCOR(YDSPERR, ERRVCOR)
+IF (LJQVCOR) CALL JQVCOR(YDGEOMETRY,YDSPERR, ERRVCOR)
 
 ! Restrict vertical extent of model error
 DO JF=1,YDSPERR%NS2D

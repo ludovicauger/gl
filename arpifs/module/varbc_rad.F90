@@ -47,8 +47,8 @@ USE RTTOV_CONST, ONLY : INST_ID_HIRS, INST_ID_MSU, INST_ID_SSU, &
                    & INST_ID_IASI, INST_ID_CRIS, INST_ID_WINDSAT, INST_ID_ATMS,  &
                    & INST_ID_SAPHIR, INST_ID_MWTS2, INST_ID_GMI, &
                    & INST_ID_AHI, NINST
-USE VARBC_PRED, ONLY: NPREDCS_RAD, NQCPARMS
-USE VARBC_TABLE, ONLY: CSTART_ZERO, CSTART_MODE
+USE VARBC_PRED, ONLY: JPMXNPARAM
+USE VARBC_TABLE, ONLY: CSTART_ZERO, CSTART_MODE, JPMXNQCPARMS 
 
 USE YOMDB
 
@@ -61,10 +61,6 @@ PUBLIC LBC_RAD, LCOLDSTART_RAD
 PUBLIC VARBC_RAD_CONFIG, VARBC_RAD_GROUPS
 PUBLIC VARBC_RAD_VARBCIX, VARBC_RAD_PRED
 PUBLIC VARBC_RAD_MIN, VARBC_RAD_GROUPDESCR
-PUBLIC LBC_AMSUA, LBC_AMSUB, LBC_MHS, LBC_SSMI, LBC_HIRS
-PUBLIC LBC_IRAS, LBC_MWTS, LBC_MWHS, LBC_MWRI
-PUBLIC LBC_ATMS, LBC_MWTS2, LBC_SAPHIR, LBC_GMI, &
-     & LBC_AHI
 
 PUBLIC NCLD_AIRS
 PUBLIC TYPE_CONFIG, YCONFIG
@@ -105,22 +101,18 @@ END TYPE TYPE_SENSORS
 INTEGER(KIND=JPIM), PARAMETER :: JPMXNS = 1000   ! max number of sat/sensor combinations
 TYPE(TYPE_SENSORS) :: YSENSORS(1:JPMXNS)
 
-INTEGER(KIND=JPIM), PARAMETER :: JPMXNP = SIZE(NPREDCS_RAD) ! max number of parameters per group
-INTEGER(KIND=JPIM), PARAMETER :: JPMXNQC = NQCPARMS ! max number of quality control parameters
-
 ! Table for settings by sensor/channel
 ! ------------------------------------
 TYPE :: TYPE_CONFIG
   INTEGER(KIND=JPIM) :: NPARAM            ! number of parameters
-  INTEGER(KIND=JPIM) :: NPREDCS(JPMXNP)   ! list of predictors
-  LOGICAL            :: LLCONST(JPMXNP)   ! flags for constant parameters
-  REAL(KIND=JPRB)    :: ZPARAMS(JPMXNP)   ! a priori parameter values
+  INTEGER(KIND=JPIM) :: NPREDCS(JPMXNPARAM)   ! list of predictors
+  LOGICAL            :: LLCONST(JPMXNPARAM)   ! flags for constant parameters
+  REAL(KIND=JPRB)    :: ZPARAMS(JPMXNPARAM)   ! a priori parameter values
   REAL(KIND=JPRB)    :: DFGDEP            ! histogram range, for estimating the mode
-  REAL(KIND=JPRB)    :: QCPARMS(JPMXNQC)  ! quality control parameters
+  REAL(KIND=JPRB)    :: QCPARMS(JPMXNQCPARMS)  ! quality control parameters
   INTEGER(KIND=JPIM) :: NCSTART           ! cold start option
   INTEGER(KIND=JPIM) :: NBGSTDV           ! eqv #obs for background constraint
   LOGICAL            :: LRESET            ! flag to reset parameters
-  LOGICAL            :: LLMODE            ! flag for mode correction
   LOGICAL            :: LLINCR            ! flag for incremental solution
   LOGICAL            :: LLMASKRS          ! flag for radiosonde masking
   LOGICAL            :: LLMASKCLD         ! flag for AIRS VISNIR cloud-cover masking
@@ -146,7 +138,6 @@ INTEGER(KIND=JPIM) :: NBG_HIRS,  NBG_MSU,      NBG_SSU,   NBG_AMSUA, NBG_AMSUB, 
                     & NBG_MWTS2, NBG_SAPHIR,NBG_AMSR2, NBG_GMI, &
                     & NBG_AHI
 LOGICAL            :: LCONST             ! Keep all VarBC parameters fixed
-LOGICAL            :: LMODE              ! Correct pdf mode rather than mean
 LOGICAL            :: LINCR              ! Incremental solution for VarBC parameters
                                          ! (i.e in 2nd and later minimisation we start
                                          ! from the latest estimates of the bias
@@ -172,7 +163,7 @@ NAMELIST /NAMVARBC_RAD/ YCONFIG, &
                 & NBG_SEVIRI,   NBG_MTSATIM, NBG_VISSR, NBG_MHS,   NBG_SSMIS, &
                 & NBG_AMSRE, NBG_TMI,      NBG_MSG_HR, NBG_WINDSAT, NBG_ATMS,&
                 & NBG_SAPHIR, NBG_AMSR2, NBG_GMI, NBG_AHI, &
-                & LCONST, LMODE, LINCR, LMASKRS, LCLD_AIRS, NCLD_AIRS, NCSTART_RAD
+                & LCONST, LINCR, LMASKRS, LCLD_AIRS, NCLD_AIRS, NCSTART_RAD
 !-----------------------------------------------------------------------
 
 #include "getdb.h"
@@ -228,7 +219,6 @@ DO IS = 0, NINST-1
     YCONFIG(IS,IC)%QCPARMS    = (/999.0_JPRB,30.0_JPRB/)  ! quality control parameters
     YCONFIG(IS,IC)%NBGSTDV    = 0
     YCONFIG(IS,IC)%LRESET     = .FALSE.
-    YCONFIG(IS,IC)%LLMODE     = .FALSE. 
     YCONFIG(IS,IC)%LLINCR     = .FALSE. 
     YCONFIG(IS,IC)%LLMASKRS   = .FALSE. 
     YCONFIG(IS,IC)%LLMASKCLD  = .FALSE.
@@ -469,14 +459,14 @@ YCONFIG(INST_ID_MTSATIM, 1)%NPREDCS(1:1) = (/0/)
 YCONFIG(INST_ID_MTSATIM, 3)%NPARAM = 4
 YCONFIG(INST_ID_MTSATIM, 3)%NPREDCS(1:4) = (/0,1,2,4/)
 
-DO ic = 2, 10
-  SELECT case (ic)
-  case (2:4)
-    yconfig(INST_ID_AHI, ic)%nparam = 4
-    yconfig(INST_ID_AHI, ic)%npredcs(1:4) = (/0,1,2,4/)
-  case (7:10)
-    yconfig(INST_ID_AHI, ic)%nparam = 1
-    yconfig(INST_ID_AHI, ic)%npredcs(1:1) = (/0/)
+DO IC = 2, 10
+  SELECT CASE (IC)
+  CASE (2:4)
+    YCONFIG(INST_ID_AHI, IC)%NPARAM = 4
+    YCONFIG(INST_ID_AHI, IC)%NPREDCS(1:4) = (/0,1,2,4/)
+  CASE (7:10)
+    YCONFIG(INST_ID_AHI, IC)%NPARAM = 1
+    YCONFIG(INST_ID_AHI, IC)%NPREDCS(1:1) = (/0/)
   END SELECT
 ENDDO
 
@@ -509,7 +499,7 @@ IF (M__NUMIASICHANS > 0) THEN
     DO I = 1, SIZE(IASICHAN)
       IC = IASICHAN(I)
       SELECT CASE (IC)
-      CASE (380:1180,1820:2200)
+      CASE (380:1400,1700:2400)
         YCONFIG(INST_ID_IASI, IC)%NPARAM = 4
         YCONFIG(INST_ID_IASI, IC)%NPREDCS(1:4) = (/0,8,9,10/)
       CASE DEFAULT
@@ -600,16 +590,16 @@ ELSE
     SELECT CASE (IC)
     CASE (1,4,9:11)
       YCONFIG(INST_ID_SSMIS, IC)%NPARAM = 8
-      YCONFIG(INST_ID_SSMIS, IC)%NPREDCS(1:8) = (/0,1,2,8,9,10,11,30/)
+      YCONFIG(INST_ID_SSMIS, IC)%NPREDCS(1:8) = (/0,1,2,8,9,10,11,36/)
     CASE (3,5:7,19:24)
       YCONFIG(INST_ID_SSMIS, IC)%NPARAM = 10
-      YCONFIG(INST_ID_SSMIS, IC)%NPREDCS(1:10) = (/0,1,2,5,6,8,9,10,11,30/)
+      YCONFIG(INST_ID_SSMIS, IC)%NPREDCS(1:10) = (/0,1,2,5,6,8,9,10,11,36/)
     CASE (2,8)
       YCONFIG(INST_ID_SSMIS, IC)%NPARAM = 2
       YCONFIG(INST_ID_SSMIS, IC)%NPREDCS(1:2) = (/0,15/)
     CASE (12:18)
       YCONFIG(INST_ID_SSMIS, IC)%NPARAM = 9
-      YCONFIG(INST_ID_SSMIS, IC)%NPREDCS(1:9) = (/0,3,4,7,8,9,10,11,30/)
+      YCONFIG(INST_ID_SSMIS, IC)%NPREDCS(1:9) = (/0,3,4,7,8,9,10,11,36/)
     END SELECT
   ENDDO
 ENDIF
@@ -679,7 +669,7 @@ DO IC = 1, 6
 ENDDO
 
 
-DO ic = 1, 13 
+DO IC = 1, 13 
   YCONFIG(INST_ID_GMI, IC)%NPARAM = 8
   YCONFIG(INST_ID_GMI, IC)%NPREDCS(1:8) = (/0,1,2,5,6,8,9,10/)
 ENDDO
@@ -758,10 +748,6 @@ NBG_AHI      = 5000
 ! All parameters constant:
 ! -----------------------
 LCONST = .FALSE.
-
-! Correct mode rather than mean:
-! -----------------------------
-LMODE = .FALSE.
 
 ! Incremental solution for VarBC parameters:
 ! -----------------------------------------
@@ -852,8 +838,7 @@ YCONFIG(INST_ID_AHI     ,:)%NBGSTDV = NBG_AHI
 
 DO IS = 0, NINST-1
   DO IC = 1, JPMXTOCH
-    YCONFIG(IS,IC)%LLCONST(:) = LCONST
-    YCONFIG(IS,IC)%LLMODE     = LMODE     
+    YCONFIG(IS,IC)%LLCONST(:) = LCONST 
     YCONFIG(IS,IC)%LLINCR     = LINCR
     YCONFIG(IS,IC)%LLMASKRS   = LMASKRS   
     YCONFIG(IS,IC)%LLMASKCLD  = LCLD_AIRS
@@ -1039,8 +1024,7 @@ END SUBROUTINE FIND_GROUPS
 !-----------------------------------------------------------------------------
 
 SUBROUTINE GET_MIN ( CDKEY, KNPARAM, &
-                   & LDCONST, KBGSTDV, LDMASKRS, LDMODE, LDINCR, &
-                   & PDFGDEP, LDMASKLD )
+                   & LDCONST, KBGSTDV, LDMASKRS, LDINCR, PDFGDEP, LDMASKLD )
 
 !-----------------------------------------------------------------------
 !   get_min - Return parameters used in the minimisation for a particular 
@@ -1058,8 +1042,7 @@ SUBROUTINE GET_MIN ( CDKEY, KNPARAM, &
 CHARACTER(LEN=*)  , INTENT(IN)  :: CDKEY
 INTEGER(KIND=JPIM), INTENT(IN)  :: KNPARAM
 INTEGER(KIND=JPIM), INTENT(OUT) :: KBGSTDV
-LOGICAL           , INTENT(OUT) :: LDCONST(KNPARAM), LDMASKRS, LDMODE, LDINCR, &
-                                 & LDMASKLD
+LOGICAL           , INTENT(OUT) :: LDCONST(KNPARAM), LDMASKRS, LDINCR, LDMASKLD
 REAL(KIND=JPRB)   , INTENT(OUT) :: PDFGDEP
 
 INTEGER(KIND=JPIM) :: IBUFRID, ISENSOR, ICHANNL
@@ -1081,7 +1064,6 @@ ENDIF
 
 LDCONST(:) = YCONFIG(ISENSOR,ICHANNL)%LLCONST(1:KNPARAM)
 KBGSTDV    = YCONFIG(ISENSOR,ICHANNL)%NBGSTDV
-LDMODE     = YCONFIG(ISENSOR,ICHANNL)%LLMODE
 LDINCR     = YCONFIG(ISENSOR,ICHANNL)%LLINCR
 PDFGDEP    = YCONFIG(ISENSOR,ICHANNL)%DFGDEP
 LDMASKRS   = YCONFIG(ISENSOR,ICHANNL)%LLMASKRS
@@ -1148,17 +1130,17 @@ END SUBROUTINE FIND_SENSORS
 !-----------------------------------------------------------------------------
 
 SUBROUTINE GET_PREDICTORS ( CDKEY, KNPARAM, &
-                          & KPREDCS, PPARAMS, LDRESET, LDMODE, KCSTART, PDFGDEP, PQCPARMS)
+                          & KPREDCS, PPARAMS, LDRESET, KCSTART, PDFGDEP, PQCPARMS)
 
 ! Return list of predictors, a-priori parameter values, ..
  
 CHARACTER(LEN=*)  , INTENT(IN)  :: CDKEY
 INTEGER(KIND=JPIM), INTENT(OUT) :: KNPARAM, KCSTART
-LOGICAL           , INTENT(OUT) :: LDRESET, LDMODE
-INTEGER(KIND=JPIM), INTENT(OUT) :: KPREDCS(JPMXNP)
-REAL(KIND=JPRB)   , INTENT(OUT) :: PPARAMS(JPMXNP)
+LOGICAL           , INTENT(OUT) :: LDRESET
+INTEGER(KIND=JPIM), INTENT(OUT) :: KPREDCS(JPMXNPARAM)
+REAL(KIND=JPRB)   , INTENT(OUT) :: PPARAMS(JPMXNPARAM)
 REAL(KIND=JPRB)   , INTENT(OUT) :: PDFGDEP
-REAL(KIND=JPRB)   , INTENT(OUT) :: PQCPARMS(JPMXNQC)
+REAL(KIND=JPRB)   , INTENT(OUT) :: PQCPARMS(JPMXNQCPARMS)
 
 CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (get_predictors)'
 
@@ -1179,9 +1161,8 @@ IF ( (ISENSOR>=0 .AND. ISENSOR<=NINST-1) .AND. &
   ENDIF 
   KCSTART = YCONFIG(ISENSOR,ICHANNL)%NCSTART
   LDRESET = YCONFIG(ISENSOR,ICHANNL)%LRESET
-  LDMODE  = YCONFIG(ISENSOR,ICHANNL)%LLMODE
   PDFGDEP = YCONFIG(ISENSOR,ICHANNL)%DFGDEP
-  PQCPARMS(1:JPMXNQC)= YCONFIG(ISENSOR,ICHANNL)%QCPARMS(1:JPMXNQC)
+  PQCPARMS(1:JPMXNQCPARMS)= YCONFIG(ISENSOR,ICHANNL)%QCPARMS(1:JPMXNQCPARMS)
 
 ELSE
 

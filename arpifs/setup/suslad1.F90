@@ -1,4 +1,4 @@
-SUBROUTINE SUSLAD1
+SUBROUTINE SUSLAD1(YDGEOMETRY)
 
 !**** *SUSLAD1*  Initialise data structures for SL adjoint
 
@@ -31,16 +31,16 @@ SUBROUTINE SUSLAD1
 !        G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !        T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !        K. Yessad (July 2014): Move some variables.
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : YRDIM
 USE YOMCT0   , ONLY : LALLOPR
 USE YOMMP0   , ONLY : NPROC, NPRINTLEV
-USE YOMGEM   , ONLY : YRGEM
 USE YOMSLREP , ONLY : YRSLREP
 USE EINT_MOD , ONLY : YRAD, YRSL
 
@@ -48,6 +48,7 @@ USE EINT_MOD , ONLY : YRAD, YRSL
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
 INTEGER(KIND=JPIM) :: JSL, JAD, JOFF, IOFF, ILAT, IU
 
 LOGICAL :: LLERROR, LLFOUND, LLP, LLDEBUG
@@ -56,9 +57,9 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: IADCORE(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: IADLAT(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: ISLBUF(:,:)
 
-INTEGER(KIND=JPIM) :: IMAP(YRDIM%NDLON)
+INTEGER(KIND=JPIM) :: IMAP(YDGEOMETRY%YRDIM%NDLON)
 
-LOGICAL :: LLUSED(YRDIM%NDLON)
+LOGICAL :: LLUSED(YDGEOMETRY%YRDIM%NDLON)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -67,8 +68,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !    -------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUSLAD1',0,ZHOOK_HANDLE)
-ASSOCIATE(NDLON=>YRDIM%NDLON, &
- & NGPTOT=>YRGEM%NGPTOT, NLOENG=>YRGEM%NLOENG, &
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(NDLON=>YDDIM%NDLON, &
+ & NGPTOT=>YDGEM%NGPTOT, NLOENG=>YDGEM%NLOENG, &
  & NGPTOTAD=>YRSLREP%NGPTOTAD)
 !     ------------------------------------------------------------------
 
@@ -202,6 +204,7 @@ ENDIF
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 !    -------------------------------------------------------------------
 
+END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUSLAD1',1,ZHOOK_HANDLE)
 END SUBROUTINE SUSLAD1

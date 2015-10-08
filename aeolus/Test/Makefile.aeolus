@@ -29,6 +29,7 @@
 #    21-Mar-2012 J. de Kloe  move run_feedback_agent.py to Scripts     #
 #    23-Jun-2014 J. de Kloe  enable the 3 tests in L2C_construction    #
 #    25-Jun-2014 J. de Kloe  start using $(MAKE)                       #
+#    27-Jun-2014 J. de Kloe  add a simple progress indicator           #
 #                                                                      #
 #----------------------------------------------------------------------#
 
@@ -60,6 +61,8 @@ SUBDIRS1 = `ls -F -1 | egrep "./" | grep -v Scripts | grep -v support | grep -v 
 SUBDIRS2 = Scripts support Tools $(SUBDIRS1) main Match_AMD L2B_WindResultExtraction
 
 all:    ../Tools/testfile_longlines2.txt
+	\rm -f testcount.current
+	echo 0 > testcount.current
 	@-../Scripts/build_echo.sc "Testing L2BP software, version: "$(L2BP_VERSION)
 	@-for name in $(SUBDIRS2); do\
         ( ../Scripts/build_echo.sc "Testing in $$name ";\
@@ -88,6 +91,7 @@ all:    ../Tools/testfile_longlines2.txt
 # some code to clean up 
 #--------------------------------------------------------------------
 clean: 
+	\rm -f testcount.current
 	@-for name in $(SUBDIRS2); do\
         ( ../Scripts/build_echo.sc "Clean in $$name "; \
           cd $$name ; $(MAKE) -k -f $(MAKEFILE_NAME) clean ; ); \

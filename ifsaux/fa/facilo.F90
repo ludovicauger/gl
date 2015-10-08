@@ -148,7 +148,7 @@ CONTAINS
 #include "facom2.llmoer.h"
 #include "facom2.ixnvms.h"
 
-END SUBROUTINE
+END SUBROUTINE FACILO_MT64
 
 ! Oct-2012 P. Marguinaud 64b LFI
 SUBROUTINE FACILO64                                        &
@@ -180,7 +180,7 @@ CALL FACILO_MT64                                               &
 &           (FA, KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, PCHAMP, &
 &           LDCOSP, LDUNDF, PUNDF, YDGR1TAB)
 
-END SUBROUTINE
+END SUBROUTINE FACILO64
 
 SUBROUTINE FACILO                                          &
 &           (KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, PCHAMP, &
@@ -211,7 +211,7 @@ CALL FACILO_MT                                                 &
 &           (FA, KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, PCHAMP, &
 &            LDCOSP, LDUNDF, PUNDF, YDGR1TAB)
 
-END SUBROUTINE
+END SUBROUTINE FACILO
 
 SUBROUTINE FACILO_MT                                           &
 &           (FA, KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, PCHAMP, &
@@ -249,7 +249,7 @@ CALL FACILO_MT64                                               &
 
 KREP       = INT (      IREP, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE FACILO_MT
 
 !INTF KREP            OUT                                                              
 !INTF KNUMER        IN                                                                 

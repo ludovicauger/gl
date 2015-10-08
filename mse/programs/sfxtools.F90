@@ -1,4 +1,4 @@
-PROGRAM SFXTOOLS
+PROGRAM SFXTOOLS(YDGEOMETRY)
 
 !**** *SFXTOOLS*  - SURFEX conversion tools and other utilities
 
@@ -6,11 +6,14 @@ PROGRAM SFXTOOLS
 !     ------- 
 !      Philippe Marguinaud *METEO FRANCE*
 !      Original : 11-09-2012
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1, ONLY : JPIM, JPRB
 USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(IN)   :: YDGEOMETRY
 INTEGER(KIND=JPIM) :: IARGUMENTS=0 ! Number of arguments in command line
 INTEGER(KIND=JPIM) :: IARGC
 CHARACTER(LEN=16)  :: CLNAME=' '  ! argument program name
@@ -35,15 +38,15 @@ ELSE
     CASE ('--help','HELP')
       CALL USAGE
     CASE ('sfxfilter','SFXFILTER')
-      CALL SFXFILTER
+      CALL SFXFILTER(YDGEOMETRY)
     CASE ('sfxfa2lfi','SFXFA2LFI')
-      CALL SFXFA2LFI
+      CALL SFXFA2LFI(YDGEOMETRY)
     CASE ('sfxlfi2fa','SFXLFI2FA')
-      CALL SFXLFI2FA
+      CALL SFXLFI2FA(YDGEOMETRY)
     CASE ('sfxconv','SFXCONV')
-      CALL SFXCONV
+      CALL SFXCONV(YDGEOMETRY)
     CASE ('sfxlist','SFXLIST')
-      CALL SFXLIST
+      CALL SFXLIST(YDGEOMETRY)
     CASE DEFAULT
       PRINT *, 'Unknown program '//TRIM(CLNAME)
       CALL USAGE

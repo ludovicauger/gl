@@ -12,6 +12,8 @@ program TestAMD_Geoloc_ADS
   !  16-Jan-2008 J. de Kloe phase out integer kind i_
   !  16-Feb-2012 J. de kloe simplify Get_ByteSize* functions
   !  02-Nov-2012 J. de Kloe remove unused use imports
+  !  03-Jun-2015 J. de Kloe adapt to changes in print and init routines
+  !  10-Jun-2015 J. de Kloe remove unallocated test
   !
   !  #]
   !  #[ modules used
@@ -31,32 +33,12 @@ program TestAMD_Geoloc_ADS
   !  #[ program code
   nullify(test_AMD_Geoloc_ADS)
 
-  print *,"first try, before allocating this ADS"
-  print *,"(this should trigger an error...)"
-  call Init_AMD_Geoloc_ADS(test_AMD_Geoloc_ADS, error_flag)
-  if (error_flag .ne. no_error) then
-     print *,"error reported by Init_AMD_Geoloc_ADS():"
-     print *,"error_flag = ",error_flag
-  endif
-
-  call print_AMD_Geoloc_ADS(test_AMD_Geoloc_ADS, error_flag)
-  if (error_flag .ne. no_error) then
-     print *,"error reported by Print_AMD_Geoloc_ADS():"
-     print *,"error_flag = ",error_flag
-  endif
-
   allocate(test_AMD_Geoloc_ADS)
 
-  print *,"next try, after allocating this ADS"
+  call Init_AMD_Geoloc_ADS(test_AMD_Geoloc_ADS)
 
-  call Init_AMD_Geoloc_ADS(test_AMD_Geoloc_ADS, &
-                           error_flag)
-  if (error_flag .ne. no_error) then
-     print *,"error reported by Init_AMD_Mie_Geoloc_ADS():"
-     print *,"error_flag = ",error_flag
-  endif
-
-  call print_AMD_Geoloc_ADS(test_AMD_Geoloc_ADS, error_flag)
+  call print_AMD_Geoloc_ADS(test_AMD_Geoloc_ADS, &
+       prefix="test_AMD_Geoloc_ADS", error_flag=error_flag)
   if (error_flag .ne. no_error) then
      print *,"error reported by Print_AMD_Geoloc_ADS():"
      print *,"error_flag = ",error_flag

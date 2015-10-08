@@ -18,16 +18,11 @@ USE YOMCT0,     ONLY : LELAM
 USE YOMCT3,     ONLY : NSTEP
 USE YOMLUN,     ONLY : NULNAM, NULOUT
 USE YOMMP0,     ONLY : MYPROC, NPROC, NPRINTLEV
+USE YOMNUD,     ONLY : LNUDG
 USE YOMRIP0,    ONLY : NINDAT, NSSSSS
 USE YOMINI,     ONLY : LDFI
-USE YOMARPHY,   ONLY : YRARPHY
 USE YOMOBS,     ONLY : LVDFTRAJ
 USE YOMARG,     ONLY : CUNMEXP=>CNMEXP
-USE YEMDIM,     ONLY : YREDIM
-USE YEMDYN,     ONLY : YREDYN
-USE YEMGEO,     ONLY : YREGEO
-USE YEMGSL,     ONLY : YREGSL
-USE YEMMP,      ONLY : YREMP
 USE YOMVAR,     ONLY : LVARBC
 USE MPL_MODULE, ONLY : MPL_NPROC, MPL_MYRANK
 
@@ -36,7 +31,6 @@ IMPLICIT NONE
 CHARACTER (LEN=4), INTENT(IN) :: CDEXPV
 
 CHARACTER (LEN=35) ::  CLINE
-LOGICAL :: LLOOPS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "suarg.intfb.h"
@@ -51,7 +45,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sumpini.intfb.h"
 #include "sumpini_prt.intfb.h"
 #include "sumsc.intfb.h"
-#include "sunud.intfb.h"
+#include "suoph0.intfb.h"
 #include "surip0.intfb.h"
 #include "sutrans0.intfb.h"
 #include "suvar.intfb.h"
@@ -62,19 +56,11 @@ LHOOK=.TRUE.
 IF (LHOOK) CALL DR_HOOK('IFS_INIT',0,ZHOOK_HANDLE)
 
 CLINE='----------------------------------'
-LLOOPS=.TRUE.
 
 CUNMEXP = CDEXPV
 
 NPROC=MPL_NPROC()
 MYPROC = MPL_MYRANK()
-
-! This should move to model_mod.F90 !!!
-ALLOCATE(YREDIM)
-ALLOCATE(YREDYN)
-ALLOCATE(YREGEO)
-ALLOCATE(YREGSL)
-ALLOCATE(YREMP)
 
 !*    Determine if message passing or shared memory version is used
 CALL SUMPINI
@@ -104,9 +90,6 @@ CALL SUCT0(NULOUT)
 ! YOMCT3
 NSTEP      = 0
 
-! YOMARPHY
-YRARPHY%LMSE = .FALSE.
-
 ! YOMOBS
 LVDFTRAJ = .FALSE.
 
@@ -135,22 +118,27 @@ CALL SUFA
 WRITE(NULOUT,*) '------ Set up rwrk path names -------',CLINE
 CALL SUVWRK(NULOUT)
 
-!*    Initialize nudging
-WRITE(NULOUT,*) '------ Set up nudging ',CLINE
-CALL SUNUD(NULOUT)
+!*    DISABLED: Initialize nudging
+LNUDG = .FALSE.
+!WRITE(NULOUT,*) '------ Set up nudging ',CLINE
+!CALL SUNUD(NULOUT)
 
 !*    Initialize model time
 WRITE(NULOUT,*) '------ Set up model time (YOMRIP0) --',CLINE
 CALL SURIP0(NULOUT)
 
 !*    DISABLED: Initialize control of DFI
-LDFI       = .FALSE.
+LDFI = .FALSE.
 !WRITE(NULOUT,*) '------ Set up DFI initialization ',CLINE
 !CALL SUDFI
 
 !*    Initialize constants
 WRITE(NULOUT,*) '------ Set up constants -------------',CLINE
 CALL SUCST(NULOUT,NINDAT,NSSSSS,NPRINTLEV)
+
+!*    Initialize file handling
+WRITE(NULOUT,*) '---- Set up files : names, FA --',CLINE
+CALL SUOPH0
 
 !*    Initialize transform package
 WRITE(NULOUT,*) '------ Initialize transform package --',CLINE

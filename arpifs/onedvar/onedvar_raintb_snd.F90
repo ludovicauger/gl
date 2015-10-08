@@ -1,82 +1,85 @@
-SUBROUTINE ONEDVAR_RAINTB_SND( KSTART, KEND, KASSIM_MODE, KCOPROC, KT, &
- &      PT         , &   ! in:  3-d temperature
- &      pq         , &   ! in:  3-d spec. humidity
- &      pten_t     , &   ! in:  3-d temperature tendency 
- &      pten_q     , &   ! in:  3-d spec. humidity tendency         
- &      prain      , &   ! in:  3-d liquid precipitation
- &      psnow      , &   ! in:  3-d solid precipitation       
- &      pclfr      , &   ! in:  3-d cloud fraction    
- &      pcllw      , &   ! in:  3-d cloud liquid water content   
- &      pcliw      , &   ! in:  3-d cloud ice water content              
- &      pt_2m      , &   ! in:  2-d temperature @ 2m
- &      pq_2m      , &   ! in:  2-d spec. humidity @ 2m
- &      ptd_2m     , &   ! in:  2-d dew-point temperature @ 2m
- &      pu_star    , &   ! in:  2-d wind stress, u
- &      pv_star    , &   ! in:  2-d wind stress, v                             
- &      pu_10m     , &   ! in:  2-d wind speed, u @ 10m
- &      pv_10m     , &   ! in:  2-d wind speed, v @ 10m
- &      psh_sfc    , &   ! in:  2-d sensible heat flux @ sfc
- &      plh_sfc    , &   ! in:  2-d latent heat flux @ sfc
- &      psea_ice   , &   ! in:  2-d sea-ice matrix
- &      pland_sea  , &   ! in:  2-d land-sea matrix
- &      p_sfc      , &   ! in:  2-d pressure @ sfc
- &      pt_sfc     , &   ! in:  2-d skin temperature @ sfc   
+SUBROUTINE ONEDVAR_RAINTB_SND(YDGEOMETRY, KSTART, KEND, KASSIM_MODE, KCOPROC, KT, &
+ &      PT         ,&! in:  3-d temperature
+ &      PQ         ,&! in:  3-d spec. humidity
+ &      PTEN_T     ,&! in:  3-d temperature tendency 
+ &      PTEN_Q     ,&! in:  3-d spec. humidity tendency         
+ &      PRAIN      ,&! in:  3-d liquid precipitation
+ &      PSNOW      ,&! in:  3-d solid precipitation       
+ &      PCLFR      ,&! in:  3-d cloud fraction    
+ &      PCLLW      ,&! in:  3-d cloud liquid water content   
+ &      PCLIW      ,&! in:  3-d cloud ice water content              
+ &      PT_2M      ,&! in:  2-d temperature @ 2m
+ &      PQ_2M      ,&! in:  2-d spec. humidity @ 2m
+ &      PTD_2M     ,&! in:  2-d dew-point temperature @ 2m
+ &      PU_STAR    ,&! in:  2-d wind stress, u
+ &      PV_STAR    ,&! in:  2-d wind stress, v                             
+ &      PU_10M     ,&! in:  2-d wind speed, u @ 10m
+ &      PV_10M     ,&! in:  2-d wind speed, v @ 10m
+ &      PSH_SFC    ,&! in:  2-d sensible heat flux @ sfc
+ &      PLH_SFC    ,&! in:  2-d latent heat flux @ sfc
+ &      PSEA_ICE   ,&! in:  2-d sea-ice matrix
+ &      PLAND_SEA  ,&! in:  2-d land-sea matrix
+ &      P_SFC      ,&! in:  2-d pressure @ sfc
+ &      PT_SFC     ,&! in:  2-d skin temperature @ sfc   
 ! Observations:
- &      ptb_obs    , &   ! in:  3-d radiance      
- &      pslat_obs  , &   ! in:  2-d sin latitude
- &      pclon_obs  , &   ! in:  2-d cos longitude
- &      pslon_obs  , &   ! in:  2-d sin longitude
- &      ksat_obs   , &   ! in:  2-d satellite ID 
- &      kfov_obs  , &    ! in:  2-d IFOV number  
- &      pzen_obs     )   ! in:  2-d zenith angle
+ &      PTB_OBS    ,&! in:  3-d radiance      
+ &      PSLAT_OBS  ,&! in:  2-d sin latitude
+ &      PCLON_OBS  ,&! in:  2-d cos longitude
+ &      PSLON_OBS  ,&! in:  2-d sin longitude
+ &      KSAT_OBS   ,&! in:  2-d satellite ID 
+ &      KFOV_OBS  ,&! in:  2-d IFOV number  
+ &      PZEN_OBS     )   ! in:  2-d zenith angle)
+!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1  , ONLY : JPIM, JPRB
-USE YOMDIM    , ONLY : YRDIM
-USE YOMDIMV   , ONLY : YRDIMV
 USE PARONEDVAR, ONLY : NMAX_CHANNELS
 USE MPL_MODULE, ONLY : MPL_SEND, JP_BLOCKING_STANDARD
 USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT)    :: YDGEOMETRY
 INTEGER (KIND=JPIM), INTENT (IN) :: KSTART, KEND, KASSIM_MODE, KCOPROC, KT
-REAL (KIND=JPRB), INTENT (IN), DIMENSION (YRDIM%NPROMA,YRDIMV%NFLEVG) ::    PT      , &
-                                                            &  PQ      , &
-                                                            &  PTEN_T  , &
-                                                            &  PTEN_Q  , &
-                                                            &  PRAIN   , &
-                                                            &  PSNOW   , &
-                                                            &  PCLFR   , &
-                                                            &  PCLLW   , &
+REAL (KIND=JPRB), INTENT (IN), DIMENSION (YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG) ::    PT      ,&
+                                                            &  PQ      ,&
+                                                            &  PTEN_T  ,&
+                                                            &  PTEN_Q  ,&
+                                                            &  PRAIN   ,&
+                                                            &  PSNOW   ,&
+                                                            &  PCLFR   ,&
+                                                            &  PCLLW   ,&
                                                             &  PCLIW
-REAL (KIND=JPRB), INTENT (IN), DIMENSION (YRDIM%NPROMA)       ::    PT_2M    , &
-                                                            & PQ_2M    , &
-                                                            & PTD_2M   , &
-                                                            & PU_STAR  , &
-                                                            & PV_STAR  , &
-                                                            & PU_10M   , &
-                                                            & PV_10M   , &
-                                                            & PSH_SFC  , &
-                                                            & PLH_SFC  , &
-                                                            & PSEA_ICE , &
-                                                            & PLAND_SEA, &
-                                                            & P_SFC    , &
+REAL (KIND=JPRB), INTENT (IN), DIMENSION (YDGEOMETRY%YRDIM%NPROMA)       ::    PT_2M    ,&
+                                                            & PQ_2M    ,&
+                                                            & PTD_2M   ,&
+                                                            & PU_STAR  ,&
+                                                            & PV_STAR  ,&
+                                                            & PU_10M   ,&
+                                                            & PV_10M   ,&
+                                                            & PSH_SFC  ,&
+                                                            & PLH_SFC  ,&
+                                                            & PSEA_ICE ,&
+                                                            & PLAND_SEA,&
+                                                            & P_SFC    ,&
                                                             & PT_SFC
-REAL (KIND=JPRB), INTENT (IN), DIMENSION (YRDIM%NPROMA,NMAX_CHANNELS) :: PTB_OBS
-REAL (KIND=JPRB), INTENT (IN), DIMENSION (YRDIM%NPROMA)       ::    PSLAT_OBS , &
-                                                            & PSLON_OBS , & 
-                                                            & PCLON_OBS , & 
+REAL (KIND=JPRB), INTENT (IN), DIMENSION (YDGEOMETRY%YRDIM%NPROMA,NMAX_CHANNELS) :: PTB_OBS
+REAL (KIND=JPRB), INTENT (IN), DIMENSION (YDGEOMETRY%YRDIM%NPROMA)       ::    PSLAT_OBS ,&
+                                                            & PSLON_OBS ,&
+                                                            & PCLON_OBS ,&
                                                             & PZEN_OBS 
 
-INTEGER (KIND=JPIM), INTENT (IN), DIMENSION (YRDIM%NPROMA) :: KSAT_OBS, KFOV_OBS
+INTEGER (KIND=JPIM), INTENT (IN), DIMENSION (YDGEOMETRY%YRDIM%NPROMA) :: KSAT_OBS, KFOV_OBS
 
 INTEGER (KIND=JPIM) :: ISTJ, IEND, ILEN, ILEV, IOFF, ICH
-REAL(KIND=JPRB)     :: ZSBF(4+9*YRDIM%NPROMA*YRDIMV%NFLEVG+19*YRDIM%NPROMA+YRDIM%NPROMA*NMAX_CHANNELS)
+REAL(KIND=JPRB)     :: ZSBF(4+9*YDGEOMETRY%YRDIM%NPROMA*YDGEOMETRY%YRDIMV%NFLEVG+19*YDGEOMETRY%YRDIM%NPROMA+ &
+ & YDGEOMETRY%YRDIM%NPROMA*NMAX_CHANNELS)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('ONEDVAR_RAINTB_SND',0,ZHOOK_HANDLE)
-ASSOCIATE(NPROMA=>YRDIM%NPROMA, &
- & NFLEVG=>YRDIMV%NFLEVG)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(NPROMA=>YDDIM%NPROMA, &
+ & NFLEVG=>YDDIMV%NFLEVG)
     ISTJ=KSTART
     IEND=KEND
     ILEN =IEND-ISTJ
@@ -166,6 +169,7 @@ ASSOCIATE(NPROMA=>YRDIM%NPROMA, &
     CALL MPL_SEND(ZSBF,KTAG=KT,KDEST=KCOPROC,&
       &KMP_TYPE=JP_BLOCKING_STANDARD,CDSTRING='ONEDVAR_RAINTB_SND:')
       
+END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ONEDVAR_RAINTB_SND',1,ZHOOK_HANDLE)
 END SUBROUTINE ONEDVAR_RAINTB_SND

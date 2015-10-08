@@ -1,5 +1,5 @@
 !OPTIONS XOPT(NOEVAL)
-SUBROUTINE SUPHY2(KULOUT)
+SUBROUTINE SUPHY2(YDDIMV,KULOUT)
 
 !**** *SUPHY2*   - Initialize common YOMPHY2 physics controlling
 !                  constants
@@ -48,20 +48,22 @@ SUBROUTINE SUPHY2(KULOUT)
 !      S. Riette    : 2009-03-25 HTKERAF is added
 !      E. Bazile    : 2009-07-20 LRAFTKE is added
 !      K. Yessad (Jan 2010): remove useless variables.
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMLUN   , ONLY : NULNAM
 USE YOMCT0   , ONLY : LECMWF
 USE YOMVERT  , ONLY : YRVAB
-USE YOMDIMV  , ONLY : YRDIMV
 USE YOMPHY2  , ONLY : YRPHY2
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
 
 !     ------------------------------------------------------------------
@@ -96,7 +98,7 @@ IF (LHOOK) CALL DR_HOOK('SUPHY2',0,ZHOOK_HANDLE)
 ASSOCIATE(TSPHY=>YRPHY2%TSPHY, NTSML=>YRPHY2%NTSML, NTSHM=>YRPHY2%NTSHM, &
  & HVCLS=>YRPHY2%HVCLS, HWMOLOW=>YRPHY2%HWMOLOW, HTCLS=>YRPHY2%HTCLS, &
  & HWMOHIGH=>YRPHY2%HWMOHIGH, &
- & NFLEVG=>YRDIMV%NFLEVG)
+ & NFLEVG=>YDDIMV%NFLEVG)
 
 LRAFTKE => YRPHY2%LRAFTKE
 HCLP => YRPHY2%HCLP

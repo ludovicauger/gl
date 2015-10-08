@@ -1,4 +1,4 @@
-SUBROUTINE SUTRANS()
+SUBROUTINE SUTRANS(YDGEOMETRY)
 
 !**** *SUTRANS * - Resolution dependent Initialization of the transform package
 
@@ -37,13 +37,13 @@ SUBROUTINE SUTRANS()
 !        R. El Khatib  24-Jul-2012 Improved support for mixed multi-resolution
 !        T.Wilhelmsson 16-Aug-2013 Move resolution independent setup to SUTRANS0
 !        G.Mozdzynski  3-Feb-2015  Move setup of FLT from SUTRANS0
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT, NULNAM
-USE YOMDIM   , ONLY : YRDIM
-USE YOMGEM   , ONLY : YRGEM
 USE YOMMP0   , ONLY : LSPLIT
 USE YOMTRANS , ONLY : LUSEFLT, LUSERPNM, LKEEPRPNM, LFFT992, &
                     & LALLOPERM, LFFTW
@@ -54,6 +54,7 @@ IMPLICIT NONE
 
 !      -----------------------------------------------------------------
 
+TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      -----------------------------------------------------------------
@@ -66,8 +67,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      -----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUTRANS',0,ZHOOK_HANDLE)
-ASSOCIATE(NDGLG=>YRDIM%NDGLG, NRESOL=>YRDIM%NRESOL, NSMAX=>YRDIM%NSMAX, &
- & NLOENG=>YRGEM%NLOENG)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(NDGLG=>YDDIM%NDGLG, NRESOL=>YDDIM%NRESOL, NSMAX=>YDDIM%NSMAX, &
+ & NLOENG=>YDGEM%NLOENG)
 
 LUSEFLT = NSMAX > 1280
 LUSERPNM = .NOT.LUSEFLT
@@ -95,6 +97,7 @@ CALL SETUP_TRANS(KSMAX=NSMAX,KDGL=NDGLG,KLOEN=NLOENG(1:NDGLG),&
 
 !      -----------------------------------------------------------------
 
+END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUTRANS',1,ZHOOK_HANDLE)
 END SUBROUTINE SUTRANS

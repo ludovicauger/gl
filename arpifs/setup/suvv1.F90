@@ -1,4 +1,4 @@
-SUBROUTINE SUVV1
+SUBROUTINE SUVV1(YDDIMV)
 
 !**** *SUVV1*  - Routine to initialize the vertical coordinate
 
@@ -36,14 +36,15 @@ SUBROUTINE SUVV1
 !     --------------
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! End Modifications
 !-------------------------------------------------------------------------------
 
+USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE PARDIM   , ONLY : JPMXLE
 USE YOMARG   , ONLY : NSUPERSEDE, UVALH, UVBH
-USE YOMDIMV  , ONLY : YRDIMV
 USE YOMLUN   , ONLY : NULOUT, NULNAM, NULERR
 USE YOMCT0   , ONLY : LECMWF, LNHDYN
 USE YOMVERT  , ONLY : YRVAB, YRVETA, YRVFE
@@ -55,7 +56,8 @@ USE YOMDYNCORE, ONLY: LDYNCORE, LVERTINI
 
 IMPLICIT NONE
 
-REAL(KIND=JPRB) :: ZVALH(0:YRDIMV%NIOLEVG), ZVBH(0:YRDIMV%NIOLEVG)
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
+REAL(KIND=JPRB) :: ZVALH(0:YDDIMV%NIOLEVG), ZVBH(0:YDDIMV%NIOLEVG)
 INTEGER(KIND=JPIM), PARAMETER :: JPKS=KIND(ZVALH)
 
 INTEGER(KIND=JPIM) :: I, JLEV
@@ -75,7 +77,7 @@ NAMELIST /NAMVV0/ LLFORCE_READ
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUVV1',0,ZHOOK_HANDLE)
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, NIOLEVG=>YRDIMV%NIOLEVG)
+ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG, NIOLEVG=>YDDIMV%NIOLEVG)
 !     ------------------------------------------------------------------
 
 !*       1.    ALLOCATE SPACE FOR ARRAYS.

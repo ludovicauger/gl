@@ -36,6 +36,7 @@ program TestReadL1Bdata
   !  02-Nov-2012 J. de Kloe   remove unused use imports
   !  15-Jan-2014 J. de Kloe   small bugfix in commandline handling
   !  27-Feb-2014 J. de Kloe   adapt to changes in DirectBinary module
+  !  25-Jun-2015 J. de Kloe   bugfix in handling of CAL and MieCorePars DSRs
   !
   !  #]
   !  #[ Modules used
@@ -463,6 +464,10 @@ program TestReadL1Bdata
 
      ! read all datablocks
      print *,"Reading L1B file, BRC = ",iBRC
+     if (iBRC .gt. 1) then
+        UseMieCorePars = .false.
+        UseCal = .false.
+     end if
      call ReadL1Bfile(L1B_Headers, trim(path_and_filename), error_flag, &
                       L1B             = L1B,            &
                       Which_DSR       = iBRC,           &
@@ -495,7 +500,7 @@ program TestReadL1Bdata
                    error_flag       = error_flag)
                    
         IF (error_flag .ne. no_error) &
-             call program_abort(error_flag,"AsciiWrite_L2BC_BRC_DataStruct")
+             call program_abort(error_flag,"AsciiWrite_L1B_BRC_DataStruct")
      END IF
 
 

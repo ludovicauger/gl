@@ -334,7 +334,7 @@ CONTAINS
 #include "lficom2.ixnims.h"
 #include "lficom2.llmoer.h"
 
-END SUBROUTINE
+END SUBROUTINE LFIPXA_FORT
 
 
 
@@ -359,7 +359,7 @@ IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 CALL LFIPXA_MT64                                               &
 &           (LFI, KREP, KNUMER, CDNOMA, CDSTRU, CDSUIV, KLSUIV)
 
-END SUBROUTINE
+END SUBROUTINE LFIPXA64
 
 SUBROUTINE LFIPXA                                        &
 &           (KREP, KNUMER, CDNOMA, CDSTRU, CDSUIV, KLSUIV)
@@ -381,7 +381,7 @@ IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 CALL LFIPXA_MT                                                &
 &           (LFI, KREP, KNUMER, CDNOMA, CDSTRU, CDSUIV, KLSUIV)
 
-END SUBROUTINE
+END SUBROUTINE LFIPXA
 
 SUBROUTINE LFIPXA_MT                                          &
 &           (LFI, KREP, KNUMER, CDNOMA, CDSTRU, CDSUIV, KLSUIV)
@@ -410,7 +410,7 @@ CALL LFIPXA_MT64                                               &
 KREP       = INT (      IREP, JPLIKM)
 KLSUIV     = INT (    ILSUIV, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE LFIPXA_MT
 
 !INTF KREP            OUT 
 !INTF KNUMER        IN    

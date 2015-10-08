@@ -1,5 +1,5 @@
 !OPTIONS XOPT(NOEVAL)
-SUBROUTINE SUTOPH(KULOUT)
+SUBROUTINE SUTOPH(YDDIMV,KULOUT)
 
 !**** *SUTOPH*   - Initialize common YOMTOPH top parameterization
 
@@ -47,11 +47,12 @@ SUBROUTINE SUTOPH(KULOUT)
 !      E. Bazile and I. Beau 2011-01-18 : NTRELAX (T,Q,U) for 1D model MUSC
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !      Y. Bouteloup 2013-11-04 : New formulation of the drag meso for Qv
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-USE YOMDIMV  , ONLY : YRDIMV
 USE YOMLUN   , ONLY : NULNAM
 USE YOMCT0   , ONLY : LECMWF
 USE YOMSTA   , ONLY : YRSTA
@@ -63,6 +64,7 @@ USE YOEPHY   , ONLY : YREPHY
 
 IMPLICIT NONE
 
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
 
 !     ------------------------------------------------------------------
@@ -125,7 +127,7 @@ PMESQF(PAP,PAPX) = MAX( (PAPX-PAP)/MAX(PAPX,1.E-10_JPRB),0.0_JPRB )
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUTOPH',0,ZHOOK_HANDLE)
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
+ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG, &
  & NTRELAXQ=>YRTOPH%NTRELAXQ, NTRADI=>YRTOPH%NTRADI, &
  & NTRELAXT=>YRTOPH%NTRELAXT, NTRELAXU=>YRTOPH%NTRELAXU, &
  & NTPLUI=>YRTOPH%NTPLUI, NTCVIM=>YRTOPH%NTCVIM, NTNEBU=>YRTOPH%NTNEBU, &

@@ -33,6 +33,7 @@ module TentiSpectrum
   ! 08-Apr-2014  J. de Kloe   update cmplx handling to Fortran90 standard
   ! 10-Apr-2014  M. Rennie    Pass df/dR_int_ref for error calculation
   ! 11-Dec-2014  M. Rennie    Print some output if scientif_debug
+  ! 06-Feb-2015  M .Rennie    Use frequency to wind factor
   !
   !  #]
   !  #[ modules used
@@ -50,7 +51,7 @@ module TentiSpectrum
   USE RBC_DataStructure, only: RBC_DataType
   USE EE_CFI_Datatypes, only: GetIntAs, maxlen_IntAs, IntAs, FAdoxy
 
-  USE Numerics, only: i4_, r8_, missing_indicator_real_r8
+  USE Numerics, only: i4_, r8_, missing_indicator_real_r8, missing_real
   USE AeolusConstants, only: M,kb,lambda,pi,c
   USE RBC_Table_Dimensions, only: df
   USE Arraytools, only: farray1,fsign,fcumprod_c,fdiff_r,almost_zero
@@ -62,7 +63,8 @@ module TentiSpectrum
                              error_reading_file, error_writing_file, &
                              error_allocate
   USE L2B_proc_settings, only: scientific_debug
-    
+  USE Logging, only: logmsg, log_error
+
   !  #]
   !  #[ variables, parameters
   implicit none
@@ -77,7 +79,7 @@ contains
        !nfreq,nP,nT,nfr,nRR,nfd,freq,TA,TB,Pgrid,Tgrid,freqtmp,RR0,fd,spec,Fcalib, &
        n,&
        RR_RefPulse,&
-       Pmod,Tmod,RRmes,rho,&
+       Pmod,Tmod,RRmes,rho, freq_to_wind_fac,&
        wind_RefPulse,&
        wind,alpha_R,alpha_R_RefPulse,alpha_T,alpha_P,alpha_rho,error_flag)
     !  #[
@@ -104,6 +106,8 @@ contains
     !                                   (the error is displayed if this flag is
     !                                   true)
     !        28-Sep-2009 David Tan      Reference pulse processing
+    !        06-Feb-2015 Mike Rennie    Pass frequency to wind conversion factor
+    !                                   via arguments
     ! Units:
     !     All pressures    in hPa
     !     All temperatures in K
@@ -124,7 +128,7 @@ contains
     
     integer,                 intent(in) :: n
     real(r8_), dimension(n), intent(in) :: RR_RefPulse
-    real(r8_), dimension(n), intent(in) :: Pmod,Tmod,RRmes,rho
+    real(r8_), dimension(n), intent(in) :: Pmod,Tmod,RRmes,rho,freq_to_wind_fac
     real(r8_), dimension(n), intent(out):: wind_RefPulse
     real(r8_), dimension(n), intent(out):: wind,alpha_R,alpha_T,alpha_P,alpha_rho
     real(r8_), dimension(n), intent(out):: alpha_R_RefPulse
@@ -140,6 +144,7 @@ contains
                                             fRAY1,TAtemp1,TBtemp1, &
                                             dRdrho2,dRdf2, &
                                             fRAY2,natemp2,nbtemp2, tmp_rho
+    real(r8_)                            :: lambda_L1B
     real(r8_), dimension(:), allocatable :: Mie,NaRAY1,NbRAY1,RRRAY1,&
                                             tab1,NaRAY2,NbRAY2,RRRAY2,&
                                             tab2,fmod,dfdrho2,fmodele,&
@@ -194,8 +199,16 @@ contains
     ! never used 
     !allocate(v0(n),stat=AllocStatus)
     !v0=sqrt(2._r8_*kb*Tmod/M)
-    
-    fwhmm=c*0.020e-12_r8_/(lambda*lambda)
+
+    ! Check the frequency to wind factor is OK
+    IF (missing_real(freq_to_wind_fac(1))) THEN
+      call logmsg(log_error,"The frequency to wind factor is a missing value.")
+    ENDIF
+
+    ! laser wavelength is provided in L1B input
+    ! better to use this rather than Aeolus constants value
+    lambda_L1B = -2.0_r8_*freq_to_wind_fac(1) 
+    fwhmm=c*0.020e-12_r8_/(lambda_L1B*lambda_L1B)
     ctemie=fwhmm/(2._r8_*sqrt(log(2._r8_)))
 
     ! process entry
@@ -518,14 +531,13 @@ contains
     fmodele=fmod+(1._r8_-rho)*dfdrho2
     
     !% Computation of wind velocity. 
-    
-    wind_RefPulse=-f_RefPulse*lambda/2._r8_
-    wind=-fmodele*lambda/2._r8_
-    alpha_R=-alpha_R*lambda/2._r8_
-    alpha_R_RefPulse=-alpha_R_RefPulse*lambda/2._r8_
-    alpha_T=-alpha_T*lambda/2._r8_
-    alpha_P=-alpha_P*lambda/2._r8_
-    alpha_rho=-alpha_rho*lambda/2._r8_
+    wind_RefPulse = f_RefPulse*freq_to_wind_fac
+    wind = fmodele*freq_to_wind_fac
+    alpha_R = alpha_R*freq_to_wind_fac
+    alpha_R_RefPulse = alpha_R_RefPulse*freq_to_wind_fac
+    alpha_T = alpha_T*freq_to_wind_fac
+    alpha_P = alpha_P*freq_to_wind_fac
+    alpha_rho = alpha_rho*freq_to_wind_fac
    
     IF (scientific_debug) THEN
       print *, 'fmodele',fmodele
@@ -542,7 +554,7 @@ contains
     !% Display the estimated wind velocity and the error of the operationnal
     !% correction scheme. This part will be removed in operationnal running.
    
-    if (flag_apply_baseline_algo) error=-(fmodele-fMRB)*lambda/2._r8_
+    if (flag_apply_baseline_algo) error=-(fmodele-fMRB)*lambda_L1B/2._r8_
     
     ! REMARK: the differences between the numbers found by executables
     !         compiled by different compilers can be substantial.

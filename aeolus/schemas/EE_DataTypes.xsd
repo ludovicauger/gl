@@ -26,6 +26,10 @@
       J. de Kloe  25-May-2011 added IntAl_DegN, IntAl_DegE and FAdoxy_degrees
       J. de Kloe  21-Nov-2012 adapt to changed behaviour of newer xmllint and
                               use () to indicate pattern for an empty string
+      J. de Kloe  06-Mar-2015 add a missing value for the DateTime type
+                              to be used in the MPH for missing 
+                              Sensing_Start/Stop entries in AUX_PAR files
+
 ==========================================================================-->
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" 
 	   elementFormDefault="qualified" attributeFormDefault="unqualified">
@@ -36,7 +40,7 @@
     <!-- note that the '|[]' at the end of the regular expression
 	 allows an empty string as well for this field -->
     <xs:restriction base="xs:string">
-      <xs:pattern value="UTC=[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}.[0-9]{6}|()"/>
+      <xs:pattern value="UTC=[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}.[0-9]{6}|UTC=0000-00-00T00:00:00|()"/>
     </xs:restriction>
   </xs:simpleType>
 

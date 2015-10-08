@@ -12,6 +12,11 @@ module WriteAuxCaldata
   !   27-Nov-2012 J. de Kloe  remove no longer needed init_KVT_module routine
   !   27-Feb-2014 J. de Kloe  adapt to changes in DirectBinary module
   !   04-Mar-2014 J. de Kloe  move to buffering file IO for binary files
+  !   04-Nov-2014 J. de Kloe  adapt to new baseline field in mph
+  !   19-Nov-2014 J. de Kloe  update to CAL IODD v2.5, dd. 6-Oct-2014 
+  !   02-Dec-2014 J. de Kloe  split schema namespace and version as
+  !                           required by AE-IPF-191
+  !   05-Mar-2015 J. de Kloe  bug fix in error_flag handling
   !
   !  #]
   !  #[ Modules used:
@@ -28,15 +33,19 @@ module WriteAuxCaldata
                                Write_MPH_to_KVT, Fill_MPH_items, &
                                GetByteSize_MPH_KVT, &
                                maxlen_Product, maxlen_Ref_Doc, &
-                               maxlen_Software_Ver
+                               maxlen_Software_Ver, maxlen_Baseline
   USE AuxCal_SPH, only: Copy_AuxCal_SPH_to_xml_tree, Write_AuxCal_SPH_to_KVT, &
                      maxlen_SPH_Descriptor, maxlen_Ref_CAL_Suite, &
                      Fill_AuxCal_SPH_items, Init_AuxCal_SPH, &
                      GetByteSize_AuxCal_SPH_KVT,&
                      AUXCAL_DS_Name_CAL_ADS, AUXCAL_DS_Type_CAL_ADS, &
+                     AUXCAL_DS_Name_PAR_ADS, AUXCAL_DS_Type_PAR_ADS, &
                      AUXCAL_DS_Name_CSR_ADS, AUXCAL_DS_Type_CSR_ADS, &
-                     AUXCAL_DS_Name_Met_ADS, AUXCAL_DS_Type_Met_ADS, &
-                     AUXCAL_DS_Name_IRC_ADS, AUXCAL_DS_Type_IRC_ADS
+                     AUXCAL_DS_Name_ISR_ADS, AUXCAL_DS_Type_ISR_ADS, &
+                     AUXCAL_DS_Name_RRC_ADS, AUXCAL_DS_Type_RRC_ADS, &
+                     AUXCAL_DS_Name_MRC_ADS, AUXCAL_DS_Type_MRC_ADS, &
+                     AUXCAL_DS_Name_MT1_ADS, AUXCAL_DS_Type_MT1_ADS, &
+                     AUXCAL_DS_Name_MT2_ADS, AUXCAL_DS_Type_MT2_ADS
   USE DataSetDescriptor, only: Init_DSD, Print_DSD, DSD_type, &
        Fill_DSD_items,  maxlen_DS_Name, maxlen_DS_Type, &
        maxlen_DSD_Filename => maxlen_Filename
@@ -44,7 +53,7 @@ module WriteAuxCaldata
   USE XML_module, only: xml_node_type, &
        Init_XML, xml_tree_print, xml_tree_write, create_xml_tree, &
        xml_tree_create_header, delete_xml_tree, ee_h_name, &
-       xml_tree_set_namespace, uri_ns_header
+       xml_tree_set_namespace, uri_ns_header, xml_tree_set_schema_version
 
   USE KVT_module, only: max_str_len
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module , &
@@ -60,7 +69,7 @@ module WriteAuxCaldata
   USE LunManager, only: get_lun, free_lun
   USE Compiler_Features, only: newline
   USE EE_CFI_Datatypes, only: IntAd, IntAul, IntAl, IntAs, IntAus, FAdoxy, &
-                              FAdoxy_to_IntAul, FAdoxy_to_IntAus
+                              FAdoxy_to_IntAl, FAdoxy_to_IntAus
 
   USE EE_CFI_Datatypes, only: DateTimeType,Construct_KVT_DateTime, &
                               SetDateTime, PrintDateTime
@@ -115,7 +124,8 @@ contains
     character(len=256) :: filename_dbl
     character(len=256) :: path
     character(len=256) :: xml_namespace_AuxCal
-
+    character(len=256) :: schemaversion
+    
     ! general xml items
     TYPE(xml_node_type), pointer :: xml_tree
 
@@ -177,8 +187,12 @@ contains
     !uri_ns_header       ! defined in xml_module
     !file_type_AuxCal    ! defined in FixedHeader
     !iodd_version_AuxCal ! defined in AeolusConstants
-    xml_namespace_AuxCal = trim(uri_ns_header)//trim(file_type_AuxCal)//&
-                           "_"//trim(iodd_version_AuxCal)
+    xml_namespace_AuxCal = trim(uri_ns_header)//trim(file_type_AuxCal)
+    schemaversion = iodd_version_AuxCal
+    
+    ! add the namespace schemaversion attribute/tag
+    call xml_tree_set_schema_version(xml_tree, schemaversion, error_flag)
+    IF (error_flag .ne. no_error) return
 
     ! define which xml namespace should be used
     call xml_tree_set_namespace(xml_tree,xml_namespace_AuxCal,error_flag)
@@ -233,6 +247,7 @@ contains
     ! local variables
     !integer           :: AllocStatus
     !integer           :: fileunit
+    integer           :: error_flag2
     TYPE(DirectBinaryIO_fileunit_type) :: fileunit
     !integer           :: nr_of_zero_bytes
     integer(i8_)      :: pos_start, pos_end
@@ -303,7 +318,12 @@ contains
     return
 
 999 call logmsg(log_error,"ABORTING subroutine WriteAuxCaltoBinaryFile")
-    call CloseDirectBinaryFile(fileunit, error_flag)
+
+    ! note that we already have an error here that should be reported!
+    ! calling CloseDirectBinaryFile may actually yield no_error
+    ! and thus mask the error to be reported. Therefore a different
+    ! error_flag variable is used in this next call.
+    call CloseDirectBinaryFile(fileunit, error_flag2)
     return
 
   end subroutine WriteAuxCaltoBinaryFile
@@ -314,8 +334,8 @@ contains
        validity_start_datetime, validity_stop_datetime, & ! FH inputs
        file_version, system, &                            ! FH inputs
        proc_stage, proc_center, product_err, &            ! MPH inputs
-       Num_P, Num_T, Num_fd, Num_FP, &                    ! SPH inputs
-       P_min, P_max, T_min, T_max, fd_min, fd_max, &      ! SPH inputs
+       Num_P, Num_T, Num_Fd, Num_Fp, &                    ! SPH inputs
+       P_Min, P_Max, T_Min, T_Max, Fd_Min, Fd_Max, &      ! SPH inputs
        error_flag) ! result
     !  #[
 
@@ -334,14 +354,14 @@ contains
     ! inputs needed to fill the SPH
     integer(IntAus),    intent(in)   :: Num_P
     integer(IntAus),    intent(in)   :: Num_T
-    integer(IntAus),    intent(in)   :: Num_fd
-    integer(IntAus),    intent(in)   :: Num_FP
-    real(r8_),          intent(in)   :: P_min  ! in [Pa]
-    real(r8_),          intent(in)   :: P_max  ! in [Pa]
-    real(r8_),          intent(in)   :: T_min  ! in [10-2K]
-    real(r8_),          intent(in)   :: T_max  ! in [10-2K]
-    real(FAdoxy),       intent(in)   :: fd_min ! in [MHz]
-    real(FAdoxy),       intent(in)   :: fd_max ! in [MHz]
+    integer(IntAus),    intent(in)   :: Num_Fd
+    integer(IntAus),    intent(in)   :: Num_Fp
+    real(r8_),          intent(in)   :: P_Min  ! in [Pa]
+    real(r8_),          intent(in)   :: P_Max  ! in [Pa]
+    real(r8_),          intent(in)   :: T_Min  ! in [10-2K]
+    real(r8_),          intent(in)   :: T_Max  ! in [10-2K]
+    real(r8_),          intent(in)   :: Fd_Min ! in [MHz]
+    real(r8_),          intent(in)   :: Fd_Max ! in [MHz]
 
     ! success or fail ?
     integer,            intent(out)  :: error_flag
@@ -360,16 +380,19 @@ contains
     character(len=maxlen_Product)      :: product
     character(len=maxlen_Ref_Doc)      :: ref_doc
     character(len=maxlen_Software_Ver) :: software_version
+    character(len=maxlen_Baseline)     :: Baseline
     integer(IntAd) :: tot_size
     integer(IntAl) :: sph_size, num_DSD, num_data_sets
     
     ! used to fill the SPH
     character(len=maxlen_SPH_Descriptor) :: SPH_Descriptor
     character(len=maxlen_Ref_CAL_Suite)  :: Ref_CAL_Suite
-    integer(IntAul) :: iP_min ! in [Pa]
-    integer(IntAul) :: iP_max ! in [Pa]
-    integer(IntAus) :: iT_min ! in [10^-2 K]
-    integer(IntAus) :: iT_max ! in [10^-2 K]
+    integer(IntAus) :: iP_Min ! in [Pa]
+    integer(IntAus) :: iP_Max ! in [Pa]
+    integer(IntAus) :: iT_Min ! in [10^-2 K]
+    integer(IntAus) :: iT_Max ! in [10^-2 K]
+    integer(IntAl)  :: iFd_Min ! in [10^6 Hz]
+    integer(IntAl)  :: iFd_Max ! in [10^6 Hz]
     
     ! used to fill the DSD
     character(len=maxlen_DS_Name)       :: DS_Name
@@ -427,7 +450,8 @@ contains
     !proc_center      = defined in the calling program
     software_version = software_version_L2BP
     !product_err      = defined in the calling program
-
+    baseline         = '0001'
+    
     ! these are constants for the AuxCal filetype
     tot_size      = GetByteSize_AuxCal_DataStr_KVT(AuxCal)
     sph_size      = GetByteSize_AuxCal_SPH_KVT()
@@ -435,7 +459,7 @@ contains
     num_data_sets = 1_IntAl
     
     call Fill_MPH_items(AuxCal%MPH, product, proc_stage, ref_doc, proc_center, &
-                        software_version, product_err, tot_size, &
+                        software_version, baseline, product_err, tot_size, &
                         sph_size, num_dsd, num_data_sets, &
                         validity_start_datetime, validity_stop_datetime, &
                         error_flag)
@@ -456,19 +480,22 @@ contains
     
     SPH_Descriptor = "AuxCal look-up table file"
     Ref_CAL_Suite  = "Test AuxCal suite"
-    iP_min         = FAdoxy_to_IntAul(P_min) ! in [Pa]
-    iP_max         = FAdoxy_to_IntAul(P_max) ! in [Pa]
-    iT_min         = FAdoxy_to_IntAus(T_min,scale=100._r8_) ! in [10^-2 K]
-    iT_max         = FAdoxy_to_IntAus(T_max,scale=100._r8_) ! in [10^-2 K]
-    
+    iP_Min         = FAdoxy_to_IntAus(P_Min) ! in [Pa]
+    iP_Max         = FAdoxy_to_IntAus(P_Max) ! in [Pa]
+    iT_Min         = FAdoxy_to_IntAus(T_Min,scale=100._r8_) ! in [10^-2 K]
+    iT_Max         = FAdoxy_to_IntAus(T_Max,scale=100._r8_) ! in [10^-2 K]
+    iFd_Min        = FAdoxy_to_IntAl(Fd_Min,scale=1.e-6_r8_) ! in [10^6 Hz]
+    iFd_Max        = FAdoxy_to_IntAl(Fd_Max,scale=1.e-6_r8_) ! in [10^6 Hz]
     call Fill_AuxCal_SPH_items(AuxCal%SPH, error_flag, &
-         SPH_Descriptor, Ref_CAL_Suite, Num_P, Num_T, Num_fd, Num_FP, &
-         iP_min, iP_max, iT_min, iT_max, fd_min, fd_max)
+         SPH_Descriptor, Ref_CAL_Suite, Num_P, Num_T, Num_Fd, Num_Fp, &
+         iP_Min, iP_Max, iT_Min, iT_Max, iFd_Min, iFd_Max)
     IF (error_flag .ne. no_error) return
     
     print *,'Handle_AuxCal_Headers: Filled SPH'
-    
-    !*** set the CAL Data Set Descriptor ***
+
+    ! define the DSD's
+
+    !  #[ *** set the CAL Data Set Descriptor ***
     allocate(AuxCal%SPH%CAL_ADS_DSD,STAT=AllocStatus)
     IF (AllocStatus .ne. 0) THEN
        print *,"Allocation problem in Fill_AuxCal_Headers"
@@ -489,8 +516,29 @@ contains
     
     call Fill_DSD_items(AuxCal%SPH%CAL_ADS_DSD, &
          DS_Name, DS_Type, DS_Offset, Num_Dsr, Dsr_Size, error_flag)
+    !  #]
+    !  #[ *** set the PAR Data Set Descriptor ***
+    allocate(AuxCal%SPH%PAR_ADS_DSD,STAT=AllocStatus)
+    IF (AllocStatus .ne. 0) THEN
+       print *,"Allocation problem in Fill_AuxCal_Headers"
+       error_flag = error_allocate
+       return
+    END IF
     
-    !*** set the CSR Data Set Descriptor ***
+    call Init_DSD(AuxCal%SPH%PAR_ADS_DSD, error_flag)
+    IF (error_flag .ne. no_error) return
+    
+    DS_Name    = AUXCAL_DS_Name_PAR_ADS
+    DS_Type    = AUXCAL_DS_Type_PAR_ADS
+    Filename(:) = 'PAR_file'
+    Ds_Offset  = Ds_Offset + Dsr_Size
+    Num_Dsr    = 1_IntAl
+    Dsr_Size   = 0
+    
+    call Fill_DSD_items(AuxCal%SPH%PAR_ADS_DSD, &
+         DS_Name, DS_Type, DS_Offset, Num_Dsr, Dsr_Size, error_flag, Filename)
+    !  #]
+    !  #[ *** set the CSR Data Set Descriptor ***
     allocate(AuxCal%SPH%CSR_ADS_DSD,STAT=AllocStatus)
     IF (AllocStatus .ne. 0) THEN
        print *,"Allocation problem in Fill_AuxCal_Headers"
@@ -510,49 +558,113 @@ contains
     
     call Fill_DSD_items(AuxCal%SPH%CSR_ADS_DSD, &
          DS_Name, DS_Type, DS_Offset, Num_Dsr, Dsr_Size, error_flag, Filename)
-    
-    !*** set the Met Data Set Descriptor ***
-    allocate(AuxCal%SPH%Met_ADS_DSD,STAT=AllocStatus)
+    !  #]
+    !  #[ *** set the ISR Data Set Descriptor ***
+    allocate(AuxCal%SPH%ISR_ADS_DSD,STAT=AllocStatus)
     IF (AllocStatus .ne. 0) THEN
        print *,"Allocation problem in Fill_AuxCal_Headers"
        error_flag = error_allocate
        return
     END IF
     
-    call Init_DSD(AuxCal%SPH%Met_ADS_DSD, error_flag)
+    call Init_DSD(AuxCal%SPH%ISR_ADS_DSD, error_flag)
     IF (error_flag .ne. no_error) return
     
-    DS_Name    = AUXCAL_DS_Name_MET_ADS
-    DS_Type    = AUXCAL_DS_Type_MET_ADS
-    Filename(:) = 'Met_file'
+    DS_Name    = AUXCAL_DS_Name_ISR_ADS
+    DS_Type    = AUXCAL_DS_Type_ISR_ADS
+    Filename(:) = 'ISR_file'
     Ds_Offset  = Ds_Offset + Dsr_Size
     Num_Dsr    = 1_IntAl
     Dsr_Size   = 0
     
-    call Fill_DSD_items(AuxCal%SPH%Met_ADS_DSD, &
+    call Fill_DSD_items(AuxCal%SPH%ISR_ADS_DSD, &
          DS_Name, DS_Type, DS_Offset, Num_Dsr, Dsr_Size, error_flag, Filename)
-    
-    !*** set the IRC Data Set Descriptor ***
-    allocate(AuxCal%SPH%IRC_ADS_DSD,STAT=AllocStatus)
+    !  #]
+    !  #[ *** set the RRC Data Set Descriptor ***
+    allocate(AuxCal%SPH%RRC_ADS_DSD,STAT=AllocStatus)
     IF (AllocStatus .ne. 0) THEN
        print *,"Allocation problem in Fill_AuxCal_Headers"
        error_flag = error_allocate
        return
     END IF
     
-    call Init_DSD(AuxCal%SPH%IRC_ADS_DSD, error_flag)
+    call Init_DSD(AuxCal%SPH%RRC_ADS_DSD, error_flag)
     IF (error_flag .ne. no_error) return
     
-    DS_Name    = AUXCAL_DS_Name_IRC_ADS
-    DS_Type    = AUXCAL_DS_Type_IRC_ADS
-    Filename(:) = 'IRC_file'
+    DS_Name    = AUXCAL_DS_Name_RRC_ADS
+    DS_Type    = AUXCAL_DS_Type_RRC_ADS
+    Filename(:) = 'RRC_file'
     Ds_Offset  = Ds_Offset + Dsr_Size
     Num_Dsr    = 1_IntAl
     Dsr_Size   = 0
     
-    call Fill_DSD_items(AuxCal%SPH%IRC_ADS_DSD, &
+    call Fill_DSD_items(AuxCal%SPH%RRC_ADS_DSD, &
          DS_Name, DS_Type, DS_Offset, Num_Dsr, Dsr_Size, error_flag, Filename)
+    !  #]
+    !  #[ *** set the MRC Data Set Descriptor ***
+    allocate(AuxCal%SPH%MRC_ADS_DSD,STAT=AllocStatus)
+    IF (AllocStatus .ne. 0) THEN
+       print *,"Allocation problem in Fill_AuxCal_Headers"
+       error_flag = error_allocate
+       return
+    END IF
     
+    call Init_DSD(AuxCal%SPH%MRC_ADS_DSD, error_flag)
+    IF (error_flag .ne. no_error) return
+    
+    DS_Name    = AUXCAL_DS_Name_MRC_ADS
+    DS_Type    = AUXCAL_DS_Type_MRC_ADS
+    Filename(:) = 'MRC_file'
+    Ds_Offset  = Ds_Offset + Dsr_Size
+    Num_Dsr    = 1_IntAl
+    Dsr_Size   = 0
+    
+    call Fill_DSD_items(AuxCal%SPH%MRC_ADS_DSD, &
+         DS_Name, DS_Type, DS_Offset, Num_Dsr, Dsr_Size, error_flag, Filename)
+    !  #]
+    !  #[ *** set the MT1 Data Set Descriptor ***
+    allocate(AuxCal%SPH%MT1_ADS_DSD,STAT=AllocStatus)
+    IF (AllocStatus .ne. 0) THEN
+       print *,"Allocation problem in Fill_AuxCal_Headers"
+       error_flag = error_allocate
+       return
+    END IF
+    
+    call Init_DSD(AuxCal%SPH%MT1_ADS_DSD, error_flag)
+    IF (error_flag .ne. no_error) return
+    
+    DS_Name    = AUXCAL_DS_Name_MT1_ADS
+    DS_Type    = AUXCAL_DS_Type_MT1_ADS
+    Filename(:) = 'MT1_file'
+    Ds_Offset  = Ds_Offset + Dsr_Size
+    Num_Dsr    = 1_IntAl
+    Dsr_Size   = 0
+    
+    call Fill_DSD_items(AuxCal%SPH%MT1_ADS_DSD, &
+         DS_Name, DS_Type, DS_Offset, Num_Dsr, Dsr_Size, error_flag, Filename)
+    !  #]
+    !  #[ *** set the MT2 Data Set Descriptor ***
+    allocate(AuxCal%SPH%MT2_ADS_DSD,STAT=AllocStatus)
+    IF (AllocStatus .ne. 0) THEN
+       print *,"Allocation problem in Fill_AuxCal_Headers"
+       error_flag = error_allocate
+       return
+    END IF
+    
+    call Init_DSD(AuxCal%SPH%MT2_ADS_DSD, error_flag)
+    IF (error_flag .ne. no_error) return
+    
+    DS_Name    = AUXCAL_DS_Name_MT2_ADS
+    DS_Type    = AUXCAL_DS_Type_MT2_ADS
+    Filename(:) = 'MT2_file'
+    Ds_Offset  = Ds_Offset + Dsr_Size
+    Num_Dsr    = 1_IntAl
+    Dsr_Size   = 0
+    
+    call Fill_DSD_items(AuxCal%SPH%MT2_ADS_DSD, &
+         DS_Name, DS_Type, DS_Offset, Num_Dsr, Dsr_Size, error_flag, Filename)
+    !  #]
+
     print *,'Handle_AuxCal_Headers: Filled DSD'
     
   end subroutine Fill_AuxCal_Headers

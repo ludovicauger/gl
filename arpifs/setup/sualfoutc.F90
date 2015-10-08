@@ -1,4 +1,4 @@
-SUBROUTINE SUALFOUTC
+SUBROUTINE SUALFOUTC(YDGEOMETRY)
 
 !**** *SUALFOUTC - Allocations of arrays used for transmission coefficients.
 
@@ -37,22 +37,22 @@ SUBROUTINE SUALFOUTC
 !        K.Yessad (Feb 2010): use array RFORADTC
 !        T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !        K. Yessad (July 2014): Move some variables.
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LALLOPR
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : YRDIM
-USE YOMDIMV  , ONLY : YRDIMV
 USE MODULE_RADTC_MIX, ONLY : YM_RADTC, RFORADTC, RFOAC
 USE YOMMP0   , ONLY : NPRINTLEV, MY_REGION_NS
-USE YOMMP    , ONLY : YRMP
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
 INTEGER(KIND=JPIM) :: IFLEVG, INDGLL, IU
 LOGICAL :: LLP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -63,9 +63,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUALFOUTC',0,ZHOOK_HANDLE)
-ASSOCIATE(NTCMAX=>YRDIM%NTCMAX, &
- & NFLEVG=>YRDIMV%NFLEVG, &
- & NFRSTLAT=>YRMP%NFRSTLAT, NLSTLAT=>YRMP%NLSTLAT)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(NTCMAX=>YDDIM%NTCMAX, &
+ & NFLEVG=>YDDIMV%NFLEVG, &
+ & NFRSTLAT=>YDMP%NFRSTLAT, NLSTLAT=>YDMP%NLSTLAT)
 !     ------------------------------------------------------------------
 
 !*  1. ALLOCATIONS.
@@ -103,6 +104,7 @@ ENDIF
 
 ! ------------------------------------------------------------------
 
+END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUALFOUTC',1,ZHOOK_HANDLE)
 END SUBROUTINE SUALFOUTC

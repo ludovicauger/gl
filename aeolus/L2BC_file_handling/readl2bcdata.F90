@@ -56,6 +56,10 @@ module ReadL2BCdata
   !   27-Nov-2012 J. de Kloe  remove no longer needed init_KVT_module routine
   !   27-Feb-2014 J. de Kloe  adapt to changes in DirectBinary module
   !   03-Mar-2014 J. de Kloe  move to buffering file IO for binary files
+  !   02-Dec-2014 J. de Kloe  split schema namespace and version
+  !                           as required by AE-IPF-191
+  !   05-Mar-2015 J. de Kloe  bug fix in error_flag handling
+  !   08-Jul-2015 J. de Kloe  add cross_check_fh_mph_datetimes
   !
   !  #]
   !  #[ Modules used:
@@ -65,6 +69,7 @@ module ReadL2BCdata
                          file_type_L2B_N, file_type_L2C_N
   USE MainProductHeader, only: Print_MPH, &
                                Get_MPH_from_xml_tree, Read_MPH_from_KVT
+  USE cross_check_fh_mph, only: cross_check_fh_mph_datetimes
   USE DataSetDescriptor, only: verify_dataset_nbytes, seek_dataset ! Print_DSD
   USE L2BC_DataStructure, only: L2BC_HDR_DataType, L2BC_BRC_DataType
   USE L2BC_SPH, only: Init_L2BC_SPH, Get_L2BC_SPH_from_xml_tree, &
@@ -108,7 +113,8 @@ module ReadL2BCdata
 
   USE XML_module, only: xml_node_type, Init_XML, xml_load_file, &
                         xml_tree_print, delete_xml_tree, ee_h_name, &
-                        uri_ns_header, xml_tree_get_namespace
+                        uri_ns_header, xml_tree_get_namespace, &
+                        xml_tree_get_schema_version
 
   USE KVT_module, only: max_str_len
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module, BigEndian, &
@@ -292,6 +298,8 @@ contains
     character(len=3)             :: L2BC_string
     character(len=256)           :: xml_namespace_L2BC
     character(len=256)           :: xml_namespace_uri
+    character(len=256)           :: schemaversion
+    character(len=256)           :: exp_schemaversion
 
     ! init
     error_flag = no_error
@@ -317,14 +325,14 @@ contains
     !file_type_L2B_N  ! defined in FixedHeader
     !iodd_version_L2B ! defined in AeolusConstants
     IF (L2C_flag) THEN
-       xml_namespace_L2BC = trim(uri_ns_header)//trim(file_type_L2C_N)//&
-                            "_"//trim(iodd_version_L2C_N)
+       xml_namespace_L2BC = trim(uri_ns_header)//trim(file_type_L2C_N)
+       exp_schemaversion = iodd_version_L2C_N
     ELSE
-       xml_namespace_L2BC = trim(uri_ns_header)//trim(file_type_L2B_N)//&
-                            "_"//trim(iodd_version_L2B_N)
+       xml_namespace_L2BC = trim(uri_ns_header)//trim(file_type_L2B_N)
+       exp_schemaversion = iodd_version_L2B_N
     END IF
 
-    ! check whether this namespace is really present in the input file
+    ! retrieve the namespace attribute
     xml_namespace_uri(:) = ' '
     call xml_tree_get_namespace(xml_tree,xml_namespace_uri,error_flag)
     if (error_flag .ne. no_error) then
@@ -336,12 +344,33 @@ contains
 
     ! check whether this namespace is what we expect
     if (trim(xml_namespace_L2BC) .ne. trim(xml_namespace_uri)) then
-       call logmsg(log_warn,"WARNING in ReadL2BCfile_HDR: "//&
+       error_flag = error_reading_file
+       call logmsg(log_error,"ERROR in ReadL2BCfile_HDR: "//&
             "expected an xmlns attribute with content: "//&
             trim(xml_namespace_L2BC)//", but found an "//&
             "xmlns attribute with content: "//&
-            trim(xml_namespace_uri)//". This input file may "//&
-            "not be compatible with the current software!")
+            trim(xml_namespace_uri)//". This input file is "//&
+            "not compatible with the current software!")
+       return
+    end if
+
+    ! retrieve the schemaversion attribute
+    call xml_tree_get_schema_version(xml_tree, schemaversion, error_flag)
+    if (error_flag .ne. no_error) then
+       call logmsg(log_error,"ERROR in ReadL2BCfile_HDR: "//&
+                   "could not find schemaversion attribute in the root tag "//&
+                   "of file: "//trim(filename_hdr))
+       return
+    end if
+
+    ! check whether the schemaversion is what we expect
+    if (trim(schemaversion) .ne. trim(exp_schemaversion)) then
+       call logmsg(log_warn,"WARNING in ReadL2BCfile_HDR: "//&
+                   "expected a schemaversion attribute with content: "//&
+                   trim(exp_schemaversion)//", but found a "//&
+                   "schemaversion attribute with content: "//&
+                   trim(schemaversion)//". This input file may "//&
+                   "not be compatible with the current software!")
     end if
 
     call logmsg(log_debug,"ReadL2BCfile_HDR: the xml file was "//&
@@ -377,6 +406,11 @@ contains
     call Get_MPH_from_xml_tree(xml_tree, path, L2BC_Headers%MPH, error_flag)
     IF (error_flag .ne. no_error) return
 
+    call cross_check_fh_mph_datetimes(L2BC_Headers%FH, L2BC_Headers%MPH, &
+                                      filename_hdr, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    
     !------------------------------
     ! copying the SPH XML elements (with DSD's)
     !------------------------------
@@ -451,7 +485,7 @@ contains
     ! local variables
     integer :: AllocStatus, i
     TYPE(DirectBinaryIO_fileunit_type) :: fileunit
-    integer :: nbytes_expected
+    integer :: nbytes_expected, error_flag2
     integer :: NumMeasurements, NumMieGroups, NumRayleighGroups
     integer :: NumMieWindResults, NumRayleighWindResults
     integer :: NumMieProfiles, NumRayleighProfiles, NumAMDprofiles
@@ -1867,7 +1901,12 @@ contains
     return
 
 999 call logmsg(log_error,"ABORTING subroutine ReadL2BCfile_DBL")
-    call CloseDirectBinaryFile(fileunit, error_flag)
+
+    ! note that we already have an error here that should be reported!
+    ! calling CloseDirectBinaryFile may actually yield no_error
+    ! and thus mask the error to be reported. Therefore a different
+    ! error_flag variable is used in this next call.
+    call CloseDirectBinaryFile(fileunit, error_flag2)
     return
 
   end subroutine ReadL2BCfile_DBL

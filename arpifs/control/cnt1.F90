@@ -1,4 +1,4 @@
-SUBROUTINE CNT1(YDFIELDS,YDMTRAJ)
+SUBROUTINE CNT1(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
 
 !**** *CNT1*  - Controls integration job at level 1.
 
@@ -53,8 +53,11 @@ SUBROUTINE CNT1(YDFIELDS,YDMTRAJ)
 !      R. El Khatib: 09-08-28  Disable call to  deallocate subroutines  when NFPCT0>0  
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+!      A. Geer      27-Jul-2015   VarBC is now an object, for OOPS
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE FIELDS_MOD , ONLY : FIELDS
 USE MTRAJ_MOD  , ONLY : MTRAJ
 USE PARKIND1  ,ONLY : JPRB
@@ -63,12 +66,15 @@ USE YOMCT0   , ONLY : LOBS, LOBSC1, LSCREEN, L_SCREEN_CALL
 USE YOMVAR   , ONLY : LVARBC, LJCDFI
 USE YOMSCC,    ONLY : LPERTURB
 USE YOMLUN,    ONLY : NULOUT
-USE VARBC_SETUP, ONLY : VARBC_SETUP_TRAJ, VARBC_STATS, VARBC_PRINT, VARBC_SAVE
+USE VARBC_CLASS, ONLY : CLASS_VARBC
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT)   :: YDGEOMETRY
 TYPE(FIELDS), INTENT(INOUT)  :: YDFIELDS
 TYPE(MTRAJ), INTENT(INOUT)   :: YDMTRAJ
+TYPE(CLASS_VARBC), INTENT(INOUT) :: YDVARBC
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "cnt2.intfb.h"
@@ -90,19 +96,19 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !              ------------------
 
 IF (LHOOK) CALL DR_HOOK('CNT1',0,ZHOOK_HANDLE)
-CALL SU1YOM(YDFIELDS,YDMTRAJ)
+CALL SU1YOM(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
 !      -----------------------------------------------------------------
 !*       2.    set up observations (LOBSC1)
 !              ----------------------------
 
 IF (LOBSC1 .AND. LOBS) THEN
-  CALL SUOBS
-  CALL SUOBSB(YDFIELDS,YDMTRAJ)
+  CALL SUOBS(YDGEOMETRY)
+  CALL SUOBSB(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
 ENDIF
 
 IF (LJCDFI) THEN
-  CALL SUPREPJCDFI(NULOUT)
-  CALL SUALLDFI(NULOUT)
+  CALL SUPREPJCDFI(YDGEOMETRY,NULOUT)
+  CALL SUALLDFI(YDGEOMETRY,NULOUT)
 ENDIF
 
 !      -----------------------------------------------------------------
@@ -110,7 +116,7 @@ ENDIF
 !              ---------------------
 
 IF(LOBSC1 .AND. LVARBC) THEN
-  CALL VARBC_SETUP_TRAJ
+  CALL YDVARBC%SETUP_TRAJ
 ENDIF
 
 !      -----------------------------------------------------------------
@@ -118,7 +124,7 @@ ENDIF
 !*       3.    Call level 2 control routine.
 !              -----------------------------
 
-CALL CNT2(YDFIELDS,YDMTRAJ)
+CALL CNT2(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
 CALL DEALXMO(YDFIELDS%YRGFL,YDFIELDS%YRGMV)
 
 ! Free as much memory as possible
@@ -131,7 +137,7 @@ ENDIF
 !              ----------------------------
 
 IF (LOBSC1 .AND. LPERTURB) THEN
-  CALL PERTOBS
+  CALL PERTOBS(YDGEOMETRY)
 ENDIF
 
 !      -----------------------------------------------------------------
@@ -141,7 +147,7 @@ ENDIF
 
 IF (LSCREEN.AND.L_SCREEN_CALL) THEN
   CALL GSTATS(45,0)
-  CALL SCREEN
+  CALL SCREEN(YDGEOMETRY%YRDIMV)
   CALL GSTATS(45,1)
 ENDIF
 
@@ -150,12 +156,7 @@ ENDIF
 !*       5.    Save VarBC information for cycling
 !              ----------------------------------
 
-IF (LOBS .AND. LVARBC) THEN
-!  IF (LSCREEN) CALL VARBC_MODE_HISTOGRAM()
-  CALL VARBC_STATS()
-  CALL VARBC_SAVE()
-  CALL VARBC_PRINT(1)
-ENDIF
+IF (LOBS .AND. LVARBC) CALL YDVARBC%FINALISE_TRAJ
 
 !      -----------------------------------------------------------------
 
@@ -164,10 +165,10 @@ ENDIF
 
 IF(LSCREEN.OR.LOBSC1) CALL GSTATS(46,0)
 
-IF (LJCDFI) CALL EVJCDFI(NULOUT,.TRUE.)
+IF (LJCDFI) CALL EVJCDFI(YDGEOMETRY,NULOUT,.TRUE.)
 
 IF (LOBSC1) THEN
-  CALL SACMAC1 
+  CALL SACMAC1(YDGEOMETRY,YDVARBC%AFJPCOST) 
 ENDIF
 IF(LSCREEN.OR.LOBSC1) CALL GSTATS(46,1)
 

@@ -26,6 +26,7 @@ program Test_Rayl_Br_Proc
   !     27-Feb-2014  J. de Kloe   adapt to changes in DirectBinary module
   !     08-Feb-2014  J. de Kloe   remove an unused variable
   !     10-Apr-2014  M. Rennie    df/dR_int_ref included
+  !     06-Feb-2015  M. Rennie    add freq_to_wind_fac
   !
   !  #]
   !  #[ modules used
@@ -37,6 +38,7 @@ program Test_Rayl_Br_Proc
   USE Numerics,      only: r8_ ! ,missing_indicator_real_r8
   USE ErrorHandler,  only: no_error
   USE Logging, only: program_abort
+  USE AeolusConstants, only: lambda
   !  #]
   !  #[ variables
   implicit none
@@ -44,7 +46,7 @@ program Test_Rayl_Br_Proc
   ! variables needed to test the subroutine correction
   integer                          :: i,n
   real(r8_), dimension(:), pointer :: RR_RefPulse,corr0_RefPulse
-  real(r8_), dimension(:), pointer :: Pmod,Tmod,RRmes,rho,&
+  real(r8_), dimension(:), pointer :: Pmod,Tmod,RRmes,rho,freq_to_wind_fac,&
                                       corr0,corr0dR,corr0dR_RefPulse,corr0dT,&
                                       corr0dP,corr0drho
   integer                          :: error_flag
@@ -53,19 +55,21 @@ program Test_Rayl_Br_Proc
   !  #[ program code
   ! init 
   nullify(RR_RefPulse,corr0_RefPulse)
-  nullify(Pmod,Tmod,RRmes,rho,corr0,corr0dR,corr0dR_RefPulse,corr0dT,corr0dP,corr0drho)
+  nullify(Pmod,Tmod,RRmes,rho,freq_to_wind_fac,corr0,corr0dR,corr0dR_RefPulse,corr0dT,corr0dP,corr0drho)
   nullify(RBC%RBC_DS)
 
   ! setup input profiles
   n=3
   allocate(RR_RefPulse(n),corr0_RefPulse(n))
-  allocate(Pmod(n),Tmod(n),RRmes(n),rho(n))
+  allocate(Pmod(n),Tmod(n),RRmes(n),rho(n),freq_to_wind_fac(n))
   allocate(corr0(n),corr0dR(n),corr0dR_RefPulse(n),corr0dT(n),corr0dP(n),corr0drho(n))
   RR_RefPulse=(/-0.2_r8_,0._r8_,0.3_r8_/)
   Pmod=(/10._r8_,510._r8_,1010._r8_/)
   Tmod=(/200._r8_,250._r8_,300._r8_/)
   RRmes=(/-0.3_r8_,0._r8_,0.4_r8_/)
   rho=(/10._r8_,10._r8_,10._r8_/)
+  freq_to_wind_fac(:)=-0.5_r8_*lambda
+
   print *,'Test_correction: ',n,' points in input for function correction'
   print *,' Pmod Tmod   RRmes  rho    RR_RefPulse'
   print *,"REALACC(6)"
@@ -80,7 +84,7 @@ program Test_Rayl_Br_Proc
   error_flag = no_error
   call Rayl_Brill_Proc(RBC,&
                        RR_RefPulse,&
-                       Pmod,Tmod,RRmes,rho,&
+                       Pmod,Tmod,RRmes,rho,freq_to_wind_fac,&
                        corr0_RefPulse,&
                        corr0,corr0dR,corr0dR_RefPulse,&
                        corr0dT,corr0dP,corr0drho,error_flag)
@@ -99,7 +103,7 @@ program Test_Rayl_Br_Proc
 
   ! free up memory
   deallocate(RR_RefPulse,corr0_RefPulse)
-  deallocate(Pmod,Tmod,RRmes,rho,corr0,corr0dR,corr0dR_RefPulse,corr0dT,corr0dP,corr0drho)
+  deallocate(Pmod,Tmod,RRmes,rho,freq_to_wind_fac,corr0,corr0dR,corr0dR_RefPulse,corr0dT,corr0dP,corr0drho)
   call Unload_Rayl_Brill_Tables(RBC)
   !  #]
 end program Test_Rayl_Br_Proc

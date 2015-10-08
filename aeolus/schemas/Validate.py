@@ -10,6 +10,8 @@
 #                            tags than the root tag of the document
 #   24-Jul-2007 J. de Kloe   added a workaround to allow validating xml
 #                            using schema references added by ee_cfi v3.6
+#   06-Mar-2015 J. de Kloe   add schema version checking
+#
 #  #]
 #  #[ imported modules
 import os, sys, string
@@ -23,7 +25,7 @@ try:
     from minixsv import pyxsval, \
                         XSI_NAMESPACE, XSD_NAMESPACE, \
                         XMLNS_NAMESPACE, XML_NAMESPACE, EMPTY_NAMESPACE
-    
+    from minixsv import XsvalError
 except:
     print "Error: this script needs the module: minixsv"
     print "Please install this module and try again"
@@ -186,7 +188,7 @@ def ValidateXmlNode(Node,verbosity=0):
             
     return Validates
     #  #]
-def ValidateFile(InputFile,XsdDir="./",verbosity=0):    
+def ValidateFile(InputFile,XsdDir="./",verbosity=0,SchemaFile=None):    
     #  #[ check all xsd files in the current directory
     XsdFileList = GetXsdFiles(XsdDir)
     if (verbosity > 0):
@@ -200,9 +202,9 @@ def ValidateFile(InputFile,XsdDir="./",verbosity=0):
     file,extension = os.path.splitext(InputFile)
     XmlInput = False
     XsdInput = False
-    if ( (extension.upper() == ".XML") or
-         (extension.upper() == ".HDR") or
-         (extension.upper() == ".EEF")   ):
+    if ( (".XML" in InputFile.upper()) or
+         (".HDR" in InputFile.upper()) or
+         (".EEF" in InputFile.upper())   ):
         if (verbosity > 0):
             print "input file is xml"
         XmlInput = True
@@ -231,6 +233,7 @@ def ValidateFile(InputFile,XsdDir="./",verbosity=0):
         #  #[
         root = inputTreeWrapper.getRootNode()
         xsdFile = ""
+        schemaversion = ""
         if (verbosity > 0):
             print "rootname:  ["+root.getLocalName()+"]"
         for attrName, attrValue in  root.getAttributeDict().items():
@@ -258,6 +261,13 @@ def ValidateFile(InputFile,XsdDir="./",verbosity=0):
                         if (verbosity > 0):
                             print "Xsd file found !!!! : ",TmpXsdFile
                         xsdFile = TmpXsdFile
+            if attrName ==  (EMPTY_NAMESPACE,"schemaversion"):
+                if (verbosity > 0):
+                    print "test: schemaversion",attrValue
+                schemaversion = attrValue
+            if SchemaFile:
+                print 'manual override for schemafile...'
+                xsdFile = SchemaFile
                 
         if (xsdFile == ""):
             # no schema defined in root tag
@@ -308,6 +318,32 @@ def ValidateFile(InputFile,XsdDir="./",verbosity=0):
             validator.validateXmlInput(XmlFile, inputTreeWrapper,
                                        xsdFile, validateSchema)
 
+            # note: the standard validation tools in minixsv and xmllint just
+            #       ignore the schemaversion attribute in the root tag
+            #       so we have to do the verification ourselves.
+            XsdTreeWrapper = validator.parse(xsdFile)
+            xsd_root = XsdTreeWrapper.getRootNode()
+            if (verbosity > 0):
+                print "xsd rootname:  ["+xsd_root.getLocalName()+"]"
+            xsd_schemaversion = ""
+            
+            for attrName, attrValue in  xsd_root.getAttributeDict().items():
+                if (verbosity > 0):
+                    print "==>attrName[0]: ["+str(attrName[0])+"]"
+                    print "==>attrName[1]: ["+str(attrName[1])+"]"
+                    print "==>attrValue:   ["+attrValue+"]"
+                if attrName ==  (EMPTY_NAMESPACE,"version"):
+                    if (verbosity > 0):
+                        print "test: version",attrValue
+                    xsd_schemaversion = attrValue
+
+            if schemaversion != xsd_schemaversion:
+                print 'ERROR: xml file used schemaversion: '+schemaversion
+                print '       but xsd file uses: '+xsd_schemaversion
+                print 'These 2 versions should match!'
+                print 'problem detected for file:'+XmlFile
+                print 'and schema file: '+xsdFile
+                raise XsvalError
         #  #]
             
     if (XsdInput):
@@ -341,14 +377,22 @@ def ValidateXmlString(InputXmlString,SchemaFile,verbosity=0):
 if __name__ == "__main__":
     # this just runs ValidateFile defined above on the file specified
     # on the commandline
-    if ( len(sys.argv) != 2):
+    if ( len(sys.argv) < 2):
         print "ERROR: no input file specified, nothing to do..."
         print " "
         print "Usage:"
         print "ValidateFile <file.xml>"
-        os._exit(1)
+        print "   or:"
+        print "ValidateFile <file.xml> <schema.xsd>"
+        raise XsvalError
+
     InputFile = sys.argv[1]
-    ValidateFile(InputFile,verbosity=1)
+    try:
+        SchemaFile = sys.argv[2]
+    except:
+        SchemaFile = None
+
+    ValidateFile(InputFile,verbosity=1, SchemaFile=SchemaFile)
 
     # a short debug standalone test
     #SchemaFile = "Test_EE_DataTypes.xsd"

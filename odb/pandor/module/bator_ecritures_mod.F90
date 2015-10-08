@@ -25,6 +25,7 @@ USE BATOR_INIT_MOD
 USE BATOR_UTIL_MOD
 USE BATOR_SAISIES_MOD
 USE BATOR_POOL_BALANCE_MOD
+USE VARNO_MODULE, ONLY : VARNO
 USE RANDOM_NUMBERS_MIX
 
 IMPLICIT NONE
@@ -929,7 +930,7 @@ SUBROUTINE bator_ecrbody(kpool)
 
 ! - 4.1.a - Saisie d'un vent (conversion de DD et FF en u et v)
 !---------------------------------------------------------------
-      IF ((iovnm == NVNUMB(1)).OR.(iovnm == NVNUMB(56).AND.iotp /= NSCATT)) THEN
+      IF ((iovnm == VARNO%U).OR.(iovnm == VARNO%U10M.AND.iotp /= NSCATT)) THEN
         iwagon = iwagon + 1    ! dedoublement du wagon
 !*AF is it in conv_body???        ROBODY(iwagon,MDBVCO:MDBTELID)  = ROBODY(iwagon-1,MDBVCO:MDBTELID)
 !*DP*  dedoublement du wagon   sans VARBC ??? a vérifier
@@ -956,11 +957,11 @@ SUBROUTINE bator_ecrbody(kpool)
 
 ! - 4.1.b - Saisie des composantes u et v des PROFILER
 !----------------------------------------------------
-      ELSEIF (iovnm == NVNUMB(2)) THEN
+      ELSEIF (iovnm == VARNO%V) THEN
         iwagon = iwagon + 1    ! dedoublement du wagon
-        ROBODY(iwagon-1,MDBVNM) = NVNUMB(1)    ! wagon 1
+        ROBODY(iwagon-1,MDBVNM) = VARNO%U    ! wagon 1
         ROBODY(iwagon-1,MDBVAR) = ZWAGON(iw0+jw,NCIVAR)
-        ROBODY(iwagon,MDBVNM) = NVNUMB(2)      ! wagon 2
+        ROBODY(iwagon,MDBVNM) = VARNO%V      ! wagon 2
         ROBODY(iwagon,MDBVCO)  = ROBODY(iwagon-1,MDBVCO)
         ROBODY(iwagon,MDBRDFL) = ROBODY(iwagon-1,MDBRDFL)
         ROBODY(iwagon,MDBFLG)  = ROBODY(iwagon-1,MDBFLG)
@@ -978,13 +979,13 @@ SUBROUTINE bator_ecrbody(kpool)
 
 ! - 4.1.c - Saisie des vents scatt et calcul ddff
 !--------------------------------------------------------
-      ELSEIF ((iovnm == NVNUMB(62)).OR.(iovnm == NVNUMB(61)).OR. &
-         & (iovnm == NVNUMB(48)).OR.(iovnm == NVNUMB(49))    .OR. &
-         & (iovnm == NVNUMB(56)).OR.(iovnm == NVNUMB(57))) THEN
+      ELSEIF ((iovnm == VARNO%SCATFF).OR.(iovnm == VARNO%SCATDD).OR. &
+         & (iovnm == VARNO%DD).OR.(iovnm == VARNO%FF)    .OR. &
+         & (iovnm == VARNO%U10M).OR.(iovnm == VARNO%V10M)) THEN
         ROBODY(iwagon,MDBVAR) = ZWAGON(iw0+jw,NCIVAR)
         ZDATAWAG(iwagon,3) = ZWAGON(iw0+jw,NCIPPP) ! MDBSCRES - invresid@scatt_body
         ZDATAWAG(iwagon,4)  = ZWAGON(iw0+jw,3)      ! MDB_LIKELIHOOD_AT_SCATT_BODY - likelihood@scatt_body
-        IF (iovnm == NVNUMB(61).OR.ROBODY(iwagon,MDBVNM) == NVNUMB(57)) THEN
+        IF (iovnm == VARNO%SCATDD.OR.ROBODY(iwagon,MDBVNM) == VARNO%V10M) THEN
 !*DP*  inutile  IF (ROBODY(iwagon-1,MDBVAR)/=RABSO.AND.ROBODY(iwagon,MDBVAR)/=RABSO) &
 !*DP*            & CALL DDFF(ROBODY(iwagon-1,MDBVAR),ROBODY(iwagon,MDBVAR),zdd,zff)
 !*DP*  supprime          ROBODY(iwagon-1,MDB_AUX_AT_BODY(1)) = zff
@@ -993,7 +994,7 @@ SUBROUTINE bator_ecrbody(kpool)
 
 ! - 4.1.d - Saisie des sigma0s scatt !ERS/ASCAT only
 !--------------------------------------------------------
-      ELSEIF (iovnm == NVNUMB(53)) THEN
+      ELSEIF (iovnm == VARNO%SCATSS) THEN
         ROBODY(iwagon,MDBVAR)   = ZWAGON(iw0+jw,NCIVAR) ! backscatter value (dB) (in LMKCMARPL(IFS) db-->watt)
         ZDATAWAG(iwagon,5) = ZWAGON(iw0+jw, 6)  ! MDB_MPC_AT_SCATT_BODY - mpc
         ZDATAWAG(iwagon,6) = ZWAGON(iw0+jw, 7)  ! MDBSCBAA - azimuth (deg) (in LMKCMARPL(IFS) deg-->rad)
@@ -1005,7 +1006,7 @@ SUBROUTINE bator_ecrbody(kpool)
 
 ! - 4.1.e - Saisie des parties Normalized Soil Moisture / Soil Moisture !ASCAT only
 !---------------------------------------------------------
-      ELSEIF (iovnm == NVNUMB(89).OR.iovnm == NVNUMB(90)) THEN
+      ELSEIF (iovnm == VARNO%NSOILM.OR.iovnm == VARNO%SOILM) THEN
         ROBODY(iwagon,MDBVAR) = ZWAGON(iw0+jw,NCIVAR) ! soil moisture
         ZDATAWAG(iwagon,12)   = ZWAGON(iw0+jw,13)     ! MDBSCSMS - soilmoist_sd@scatt_body
         ZDATAWAG(iwagon,13)   = ZWAGON(iw0+jw,14)     ! MDBSCSMC - soilmoist_cf@scatt_body
@@ -1015,23 +1016,23 @@ SUBROUTINE bator_ecrbody(kpool)
 
 ! - 4.1.f - Saisie horizontal line-of-sight wind component !doppler wind lidar (aeolus)
 !--------------------------------------------------------------------------------------
-      ELSEIF (iovnm == NVNUMB(77)) THEN
+      ELSEIF (iovnm == VARNO%LOS) THEN
         ROBODY(iwagon,MDBPPP) = ZWAGON(iw0+jw,NCIPPP) !2 press@body
         ROBODY(iwagon,MDBVAR) = ZWAGON(iw0+jw,NCIVAR) !4 obsvalue
         ZDATAWAG(iwagon,3)    = ZWAGON(iw0+jw,NCIPRL) !3 rlos_error - obs_error@errstat
 
 ! - 4.2 - Saisie d'une humidite (passage de pourcents a l'intervalle 0,1)
 !----------------------------------------------------
-      ELSEIF ((iovnm == NVNUMB(5)).OR.(iovnm == NVNUMB(7)).OR.  &
-        & (iovnm == NVNUMB(58))) THEN
+      ELSEIF ((iovnm == VARNO%RH).OR.(iovnm == VARNO%RH2M).OR.  &
+        & (iovnm == VARNO%RHLAY)) THEN
 
-        IF ((iotp == NSYNOP).AND.(iovnm == NVNUMB(7))) THEN
+        IF ((iotp == NSYNOP).AND.(iovnm == VARNO%RH2M)) THEN
           iwagon2 = iwagon-jw-1
           ZT4HU=-999.
           boucle_wagon_body2 : DO jw2=1,inlv   ! on cherche la temperature
             iwagon2 = iwagon2 + 1
             iovnm2 = INT(ZWAGON(iw0+jw2,NCIVNM))
-            IF (iovnm2 == NVNUMB(10)) ZT4HU=ZWAGON(iw0+jw2,NCIVAR)
+            IF (iovnm2 == VARNO%T2M) ZT4HU=ZWAGON(iw0+jw2,NCIVAR)
           ENDDO boucle_wagon_body2
           IF ((ZT4HU > 0.).AND.(ZT4HU < 400.)) THEN
             ZWAGON(iw0+jw,NCIVAR) = ZWAGON(iw0+jw,NCIVAR)*EWL(ZT4HU)/EWS(ZT4HU)
@@ -1039,7 +1040,7 @@ SUBROUTINE bator_ecrbody(kpool)
         ENDIF
 
         ROBODY(iwagon,MDBVAR) = ZWAGON(iw0+jw,NCIVAR) * 0.01_JPRB
-        IF ((iovnm == NVNUMB(5)).AND.(iotp == NRADAR)) THEN
+        IF ((iovnm == VARNO%RH).AND.(iotp == NRADAR)) THEN
           ROBODY(iwagon,MDBPRL) = RABSO
           ROBODY(iwagon,MDBPPP) = ZWAGON(iw0+jw,NCIPRL)
 !*DP*  voir avec EW l'utilisation   création colonne dans radar_body ?
@@ -1056,20 +1057,20 @@ SUBROUTINE bator_ecrbody(kpool)
 
 ! - 4.3 - Saisie d'une humidite specifique
 !----------------------------------------------------
-      ELSEIF (iovnm == NVNUMB(63)) THEN
+      ELSEIF (iovnm == VARNO%Q) THEN
         ROBODY(iwagon,MDBVAR) = ZWAGON(iw0+jw,NCIVAR)
         ZDATAWAG(iwagon,3) = ZWAGON(iw0+jw,NCIPRL)
 
 ! - 4.4 - Saisie de temperature de brillance
 !----------------------------------------------------
-      ELSEIF (iovnm == NVNUMB(50)) THEN
+      ELSEIF (iovnm == VARNO%RAWBT) THEN
         ROBODY(iwagon,MDBVAR) = ZWAGON(iw0+jw,NCIVAR)
 !x      ROBODY(iwagon,MDBRBVC) = 3
 
 ! - 4.5 - Saisie de temperature virtuelle (conversion en epaisseur)
 !----------------------------------------------------
-      ELSEIF (iovnm == NVNUMB(67)) THEN
-        ROBODY(iwagon,MDBVNM) = NVNUMB(4)
+      ELSEIF (iovnm == VARNO%VT) THEN
+        ROBODY(iwagon,MDBVNM) = VARNO%DZ
         ROBODY(iwagon,MDBPRL) = ZWAGON(iw0+jw,NCIPRL)
         ROBODY(iwagon,MDBVAR) = RCOEF * ZWAGON(iw0+jw,NCIVAR) * &
           & LOG10(ROBODY(iwagon,MDBPRL)/ROBODY(iwagon,MDBPPP)) * RG
@@ -1077,29 +1078,29 @@ SUBROUTINE bator_ecrbody(kpool)
 ! - 4.6 - Saisie des precipitations (passage de mm en kg/m2/s)
 !  (duree stockee dans NCMPRL)
 !----------------------------------------------------
-      ELSEIF (iovnm == NVNUMB(34)) THEN
+      ELSEIF (iovnm == VARNO%RR) THEN
         ROBODY(iwagon,MDBPRL) = ZWAGON(iw0+jw,NCIPRL)
         ROBODY(iwagon,MDBVAR) = ZWAGON(iw0+jw,NCIVAR) / ROBODY(iwagon,MDBPRL)
 
 ! - 4.7 - Saisie de la neige (passage de  m en kg.m-2 avec d = 100 kg.m-3)
 !----------------------------------------------------
-      ELSEIF (iovnm == NVNUMB(46)) THEN
+      ELSEIF (iovnm == VARNO%SFALL) THEN
         IF (ZWAGON(iw0+jw,NCIPRL) /= RABSO)  &
           & ROBODY(iwagon,MDBPRL) = ZWAGON(iw0+jw,NCIPRL)
         ROBODY(iwagon,MDBVAR) = ZWAGON(iw0+jw,NCIVAR) * 100._JPRB
 
 ! - 4.8 - Saisie VAR + PRL
 !----------------------------------------------------
-      ELSEIF (iovnm == NVNUMB(4)) THEN  ! epaisseur de couche (pour les SATEM)
+      ELSEIF (iovnm == VARNO%DZ) THEN  ! epaisseur de couche (pour les SATEM)
         ROBODY(iwagon,MDBVAR) = ZWAGON(iw0+jw,NCIVAR)
         ROBODY(iwagon,MDBPRL) = ZWAGON(iw0+jw,NCIPRL)
-      ELSEIF (iovnm == NVNUMB(6)) THEN  ! contenus en eau precipitable
+      ELSEIF (iovnm == VARNO%PWC) THEN  ! contenus en eau precipitable
         ROBODY(iwagon,MDBVAR) = ZWAGON(iw0+jw,NCIVAR)
         ROBODY(iwagon,MDBPRL) = ZWAGON(iw0+jw,NCIPRL)
 
 ! - 4.9 - Saisie radar
 !----------------------------------------------------
-      ELSEIF (iovnm == NVNUMB(74) .OR. iovnm == NVNUMB(93)) THEN
+      ELSEIF (iovnm == VARNO%REFL .OR. iovnm == VARNO%DOPP) THEN
         ROBODY(iwagon,MDBVAR) = ZWAGON(iw0+jw,NCIVAR)
         ROBODY(iwagon,MDBPRL) = ZWAGON(iw0+jw,NCIPRL)
         ROBODY(iwagon,MDBPPP) = RABSO
@@ -1116,20 +1117,20 @@ SUBROUTINE bator_ecrbody(kpool)
 
 ! - 4.10 - Saisie VAR
 !----------------------------------------------------
-      ELSEIF (iovnm == NVNUMB(3)) THEN    ! geopotentiel
+      ELSEIF (iovnm == VARNO%Z) THEN    ! geopotentiel
         ROBODY(iwagon,MDBVAR) = ZWAGON(iw0+jw,NCIVAR)
-      ELSEIF ((iovnm == NVNUMB(8)).OR.(iovnm == NVNUMB(9)).OR.   &! temperature
-        & (iovnm == NVNUMB(10)).OR.(iovnm == NVNUMB(11)).OR.    &
-        & (iovnm == NVNUMB(12))) THEN
+      ELSEIF ((iovnm == VARNO%T).OR.(iovnm == VARNO%TD).OR.   &! temperature
+        & (iovnm == VARNO%T2M).OR.(iovnm == VARNO%TD2M).OR.    &
+        & (iovnm == VARNO%TS)) THEN
         ROBODY(iwagon,MDBVAR) = ZWAGON(iw0+jw,NCIVAR)
-      ELSEIF (iovnm == NVNUMB(45)) THEN  ! nebulosites
+      ELSEIF (iovnm == VARNO%N) THEN  ! nebulosites
         ROBODY(iwagon,MDBVAR) = ZWAGON(iw0+jw,NCIVAR)
-      ELSEIF (iovnm == NVNUMB(68)) THEN  ! ozone
+      ELSEIF (iovnm == VARNO%O3LAY) THEN  ! ozone
         ROBODY(iwagon,MDBVAR) = ZWAGON(iw0+jw,NCIVAR)
 
 ! - 4.11 - ground-based GPS
 !----------------------------------------------------
-      ELSEIF (iovnm == NVNUMB(75)) THEN ! ground-based GPS
+      ELSEIF (iovnm == VARNO%APDSS) THEN ! ground-based GPS
         ROBODY(iwagon,MDBVAR) = ZWAGON(iw0+jw,NCIVAR) ! ZTD observation
         ROBODY(iwagon,MDBASO) = ZWAGON(iw0+jw,NCIPPP) ! integration time
         IF (ZWAGON(iw0+jw,NCIPRL) .GE. 1.E-6_JPRB .AND. &
@@ -1142,7 +1143,7 @@ SUBROUTINE bator_ecrbody(kpool)
 
 ! - 4.12 - gps radio occultation
 !----------------------------------------------------
-      ELSEIF (iovnm == NVNUMB(76)) THEN ! gpsro
+      ELSEIF (iovnm == VARNO%BEND_ANGLE) THEN ! gpsro
         ROBODY(iwagon,MDBPPP) = ZWAGON(iw0+jw,NCIPPP) !2 impact parameter
         ROBODY(iwagon,MDBPRL) = ZWAGON(iw0+jw,NCIPRL) !3 height above geoid
         ROBODY(iwagon,MDBVAR) = ZWAGON(iw0+jw,NCIVAR) !4 observation (bending angle)
@@ -1158,8 +1159,8 @@ SUBROUTINE bator_ecrbody(kpool)
 !     Perturbation Hu2m (7), T2m (10), SST (12) pour les SYNOP et les DRIBU
       IF (LPERTOBS) THEN
         IF ( (iotp == NSYNOP .OR.  iotp == NDRIBU) &
-      & .AND.(iovnm == NVNUMB(7) .OR. iovnm == NVNUMB(10) &
-      &  .OR. iovnm == NVNUMB(12)) ) THEN
+      & .AND.(iovnm == VARNO%RH2M .OR. iovnm == VARNO%T2M &
+      &  .OR. iovnm == VARNO%TS) ) THEN
           ROBODY(iwagon,MDBVAR) = ROBODY(iwagon,MDBVAR) + &
       &                           ECTERO(iotp,1,iovnm,1)*ZRAND(iwagon)
         ENDIF
@@ -1229,12 +1230,12 @@ SUBROUTINE bator_ecrbody(kpool)
             iidnv = KBITEC(iidnv,ibnst,9)     ! NPSTLBP
             SATBODY(iwagon,MDB_LEVEL_AT_CONV_BODY) = iidnv   ! LEVEL_t:level@body   MDBTELID=MDBPILID
           ENDIF
-!*DP*          IF ((iovnm == NVNUMB(1)).OR.(iovnm == NVNUMB(56).AND.iotp /= NSCATT)) THEN
-          IF ((iovnm == NVNUMB(1)).OR.(iovnm == NVNUMB(56))) THEN
+!*DP*          IF ((iovnm == VARNO%U).OR.(iovnm == VARNO%U10M.AND.iotp /= NSCATT)) THEN
+          IF ((iovnm == VARNO%U).OR.(iovnm == VARNO%U10M)) THEN
             iwagon = iwagon + 1    ! dedoublement du wagon
             SATBODY(iwagon,MDB_PPCODE_AT_CONV_BODY) = SATBODY(iwagon-1,MDB_PPCODE_AT_CONV_BODY)
             SATBODY(iwagon,MDB_LEVEL_AT_CONV_BODY) = SATBODY(iwagon-1,MDB_LEVEL_AT_CONV_BODY)
-          ELSEIF (iovnm == NVNUMB(2)) THEN  ! Saisie des composantes u et v des PROFILER
+          ELSEIF (iovnm == VARNO%V) THEN  ! Saisie des composantes u et v des PROFILER
             iwagon = iwagon + 1    ! dedoublement du wagon
             SATBODY(iwagon,MDB_LEVEL_AT_CONV_BODY) = SATBODY(iwagon-1,MDB_LEVEL_AT_CONV_BODY)
           ENDIF
@@ -1268,10 +1269,10 @@ SUBROUTINE bator_ecrbody(kpool)
       IF (iotp == NSCATT) THEN
         DO jw=1,inlv
           iwagon = iwagon+1
-!x  if ((ZDATAWAG(jw0+jw,1) == NVNUMB(61)).or.(ZDATAWAG(jw0+jw,1) == NVNUMB(62))) then
+!x  if ((ZDATAWAG(jw0+jw,1) == VARNO%SCATDD).or.(ZDATAWAG(jw0+jw,1) == VARNO%SCATFF)) then
           SATBODY(iwagon,MDBSCRES)  = ZDATAWAG(jw0+jw,3)   ! invresid@scatt_body
           SATBODY(iwagon,MDB_LIKELIHOOD_AT_SCATT_BODY) = ZDATAWAG(jw0+jw,4) ! likelihood@scatt_body
-!x        elseif (ZDATAWAG(jw0+jw,1) == NVNUMB(53)) then
+!x        elseif (ZDATAWAG(jw0+jw,1) == VARNO%SCATSS) then
           SATBODY(iwagon,MDB_MPC_AT_SCATT_BODY) = ZDATAWAG(jw0+jw,5)  ! mpc@scatt_body
           SATBODY(iwagon,MDBSCBAA)  = ZDATAWAG(jw0+jw,6)   ! azimuth@scatt_body
           SATBODY(iwagon,MDBSCBIA)  = ZDATAWAG(jw0+jw,7)   ! incidence@scatt_body
@@ -1279,7 +1280,7 @@ SUBROUTINE bator_ecrbody(kpool)
           SATBODY(iwagon,MDBSCKPQ)  = ZDATAWAG(jw0+jw,9)   ! kp_qf@scatt_body
           SATBODY(iwagon,MDBSCS0Q)  = ZDATAWAG(jw0+jw,10)   ! sigma0_qf@scatt_body
           SATBODY(iwagon,MDBSCLFR)  = ZDATAWAG(jw0+jw,11)  ! land_fraction@scatt_body
-!x        elseif (ZDATAWAG(jw0+jw,1) == NVNUMB(89)) then
+!x        elseif (ZDATAWAG(jw0+jw,1) == VARNO%NSOILM) then
           SATBODY(iwagon,MDBSCSMS)  = ZDATAWAG(jw0+jw,12)  ! soilmoist_sd@scatt_body
           SATBODY(iwagon,MDBSCSMC)  = ZDATAWAG(jw0+jw,13)  ! soilmoist_cf@scatt_body
           SATBODY(iwagon,MDBSCSMP)  = ZDATAWAG(jw0+jw,14)  ! soilmoist_pf@scatt_body
@@ -1512,7 +1513,7 @@ SUBROUTINE bator_ecrerrstat(kpool)
 ! saisie de l'ecart-type d'erreur d'obs. final
 !......................................................................
       ROBODY(iwagon,MDBFOE) = ROBODY(iwagon,MDBOER) ! valeur par defaut
-      IF (iovnm == NVNUMB(63)) THEN    ! humidite relative  synop/temp
+      IF (iovnm == VARNO%Q) THEN    ! humidite relative  synop/temp
         ROBODY(iwagon,MDBOER) = ZDATAWAG(iwagon,3)   ! pk9real:obs_error@errstat
         ROBODY(iwagon,MDBFOE) = ZDATAWAG(iwagon,3)   ! pk9real:final_obs_error@errstat
 ! Modification sigmao par le coefficient SIGMAO_COEF
@@ -1521,7 +1522,7 @@ SUBROUTINE bator_ecrerrstat(kpool)
         CYCLE boucle_wagon
       ENDIF
 ! GROUND-BASED GPS
-      IF (iovnm == NVNUMB(75)) THEN
+      IF (iovnm == VARNO%APDSS) THEN
         ROBODY(iwagon,MDBOER) = ZDATAWAG(iwagon,3)
 ! Modification sigmao par le coefficient SIGMAO_COEF
         ROBODY(iwagon,MDBOER) = ROBODY(iwagon,MDBOER) * SIGMAO_COEF(iotp)
@@ -1531,7 +1532,7 @@ SUBROUTINE bator_ecrerrstat(kpool)
 ! NSCATT
       IF (iotp == NSCATT) THEN
         ! sigmao only for (u/v) onwards cy37t1/38t1
-        IF (.NOT.ANY(iovnm==(/NVNUMB(62),NVNUMB(61)/))) CYCLE boucle_wagon
+        IF (.NOT.ANY(iovnm==(/VARNO%SCATFF,VARNO%SCATDD/))) CYCLE boucle_wagon
         ROBODY(iwagon,MDBOER) = ECTERO(NSCATT,MSQBYCTP(icodmes),iovnm,1) !default obs error value
         IF (inumsat==JPHHY2A) ROBODY(iwagon,MDBOER) =  ECTERO(NSCATT,MSQBYCTP(icodmes),iovnm,2)
         IF (inumsat==JPRISS) ROBODY(iwagon,MDBOER) =  ECTERO(NSCATT,MSQBYCTP(icodmes),iovnm,3)
@@ -1586,11 +1587,11 @@ SUBROUTINE bator_ecrerrstat(kpool)
                 & (LOG(zpress)-zlogp(inivo+1))*ECTERO(iotp,istp,iovnm,inivo))
         ENDIF
 ! DOPPLER WIND
-      ELSEIF ((iotp == NRADAR).AND.(iovnm == NVNUMB(93))) THEN
+      ELSEIF ((iotp == NRADAR).AND.(iovnm == VARNO%DOPP)) THEN
         ROBODY(iwagon,MDBOER) = (2._JPRB/3._JPRB)*& 
 &        (2._JPRB/250000._JPRB*ZDATAWAG(iwagon,4) + 1._JPRB)
 ! RADAR RETRIEVAL RELATIVE HUMIDITY
-      ELSEIF ((iotp == NRADAR).AND.(iovnm == NVNUMB(5))) THEN
+      ELSEIF ((iotp == NRADAR).AND.(iovnm == VARNO%RH)) THEN
 !      ROBODY(iwagon,MDBOER) = 0.2_JPRB
         ROBODY(iwagon,MDBOER) = 0.25_JPRB*ZDATAWAG(iwagon,4)/160000._JPRB + 0.15_JPRB
 ! autres cas

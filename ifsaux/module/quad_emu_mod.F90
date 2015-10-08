@@ -166,7 +166,7 @@ END MODULE QUAD_EMU_MOD
       R16(1:N) = I4(1:N)
       CALL R16VCPQV(R16,AHI,ALO,N)
 
-      END
+      END SUBROUTINE I4VCPQV
 
       SUBROUTINE R16VCPQV(R16,AHI,ALO,N)
       USE PARKIND1  ,ONLY : JPIM, JPIB, JPRB
@@ -210,7 +210,7 @@ END MODULE QUAD_EMU_MOD
         ENDIF
       ENDDO
 #endif
-      END
+      END SUBROUTINE R16VCPQV
 
       SUBROUTINE QVCPR16V(AHI,ALO,R16,N)
       USE PARKIND1  ,ONLY : JPIM, JPIB, JPRB
@@ -251,7 +251,7 @@ END MODULE QUAD_EMU_MOD
          R16(2,I)=(A1-ZHI)+ZLO
       ENDDO
 #endif
-      END
+      END SUBROUTINE QVCPR16V
 ! New routines ------------------------------------------------
 
       SUBROUTINE R16SCPQV(R16,AHI,ALO,N)
@@ -277,7 +277,7 @@ END MODULE QUAD_EMU_MOD
         ALO(I)=R16(2)-AA
       ENDDO
 
-      END
+      END SUBROUTINE R16SCPQV
 
       SUBROUTINE QVMULQV(AHI,ALO,CHI,CLO,ACHI,ACLO,N)
 ! ... multiplication of Quadruple emulation pair
@@ -323,7 +323,7 @@ END MODULE QUAD_EMU_MOD
         ACLO(I) = (ZHI - ACHI(I)) + ZZ
       ENDDO
 
-      END
+      END SUBROUTINE QVMULQV
       SUBROUTINE QVDIVQV(AHI,ALO,CHI,CLO,ACHI,ACLO,N)
 ! ... division of Quadruple emulation pair 
       USE PARKIND1  ,ONLY : JPIM, JPIB, JPRB
@@ -370,7 +370,7 @@ END MODULE QUAD_EMU_MOD
         ACLO(I) = (Z - ACHI(I)) + ZZ
       ENDDO
 
-      END
+      END SUBROUTINE QVDIVQV
       SUBROUTINE QVADDQV(AHI,ALO,CHI,CLO,ACHI,ACLO,N)
 ! ... addition of Quadruple emulation pair
       USE PARKIND1  ,ONLY : JPIM, JPIB, JPRB
@@ -396,7 +396,7 @@ END MODULE QUAD_EMU_MOD
         ACLO(I) = (Z - ACHI(I)) + ZZ
       ENDDO
 
-      END
+      END SUBROUTINE QVADDQV
       SUBROUTINE QVSUBQV(AHI,ALO,CHI,CLO,ACHI,ACLO,N)
 ! ... subtraction of Quadruple emulation pair
       USE PARKIND1  ,ONLY : JPIM, JPIB, JPRB
@@ -422,7 +422,7 @@ END MODULE QUAD_EMU_MOD
         ACLO(I) = (Z - ACHI(I)) + ZZ
       ENDDO
 
-      END
+      END SUBROUTINE QVSUBQV
       SUBROUTINE DVMULDV(A,C,ACHI,ACLO,N)
 ! ... multiplication of double precision to Quadruple emulation pair
       USE PARKIND1  ,ONLY : JPIM, JPIB, JPRB
@@ -457,7 +457,7 @@ END MODULE QUAD_EMU_MOD
         ACLO(I) = (((A1 * C1 - ACHI(I)) + A1 * C2) + C1 * A2) + C2 * A2
       ENDDO
 
-      END
+      END SUBROUTINE DVMULDV
       SUBROUTINE ISMULQV(IS,QHI,QLO,QIHI,QILO,N)
 ! ... integer scale of Quadruple emulation pair
       USE PARKIND1  ,ONLY : JPIM, JPIB, JPRB
@@ -485,7 +485,7 @@ END MODULE QUAD_EMU_MOD
         QILO(I) = (ZHI - QIHI(I)) + ZZ
       ENDDO
 
-      END
+      END SUBROUTINE ISMULQV
       SUBROUTINE QVDIVIS(AHI,ALO,IS,AIHI,AILO,N)
 ! ... integer division of Quadruple emulation pair
       USE PARKIND1  ,ONLY : JPIM, JPIB, JPRB
@@ -533,7 +533,7 @@ END MODULE QUAD_EMU_MOD
         AILO(I) = (Z - AIHI(I)) + ZZ
       ENDDO
 
-      END
+      END SUBROUTINE QVDIVIS
 
       SUBROUTINE QVSQRT(AHI,ALO,BHI,BLO,N)
       USE PARKIND1  ,ONLY : JPIM, JPIB, JPRB
@@ -580,7 +580,7 @@ END MODULE QUAD_EMU_MOD
         BLO(I) = (TT - BHI(I)) + RES
       ENDDO
 
-      END
+      END SUBROUTINE QVSQRT
 #else
 MODULE QUAD_EMU_MOD
 END MODULE QUAD_EMU_MOD

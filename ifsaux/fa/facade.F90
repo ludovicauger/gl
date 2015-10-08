@@ -195,7 +195,7 @@ CONTAINS
 
 #include "facom2.llmoer.h"
 
-END SUBROUTINE
+END SUBROUTINE FACADE_MT64
 
 
 
@@ -235,7 +235,7 @@ CALL FACADE_MT64                                               &
 &           KTRONC, KNLATI, KNXLON, KNLOPA, KNOZPA, PSINLA,      &
 &           KNIVER, PREFER, PAHYBR, PBHYBR, LDGARD)
 
-END SUBROUTINE
+END SUBROUTINE FACADE64
 
 SUBROUTINE FACADE                                          &
 &           (CDNOMC, KTYPTR, PSLAPO, PCLOPO, PSLOPO, PCODIL, &
@@ -272,7 +272,7 @@ CALL FACADE_MT                                                 &
 &           KTRONC, KNLATI, KNXLON, KNLOPA, KNOZPA, PSINLA,      &
 &           KNIVER, PREFER, PAHYBR, PBHYBR, LDGARD)
 
-END SUBROUTINE
+END SUBROUTINE FACADE
 
 SUBROUTINE FACADE_MT                                           &
 &           (FA, CDNOMC, KTYPTR, PSLAPO, PCLOPO, PSLOPO, PCODIL, &
@@ -338,7 +338,7 @@ CALL FACADE_MT64                                               &
 &           INIVER, PREFER, PAHYBR, PBHYBR, LDGARD)
 
 
-END SUBROUTINE
+END SUBROUTINE FACADE_MT
 
 !INTF CDNOMC        IN                                  
 !INTF KTYPTR        IN                                  

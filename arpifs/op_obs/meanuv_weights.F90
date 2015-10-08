@@ -1,4 +1,4 @@
-SUBROUTINE MEANUV_WEIGHTS(KDLEN,KLEN,KDCOUNT,KLEV,CD_COBS_OPER,PTAU,PVPOBS,&
+SUBROUTINE MEANUV_WEIGHTS(KDLEN,KDCOUNT,KLEV,CD_COBS_OPER,PTAU,PVPOBS,&
  & PPRESF5,PSIGMA,PW5)  
 
 !**** *MEANUV_WEIGHTS*   Calculate weights for SATOB/AMV obs operator
@@ -18,7 +18,6 @@ SUBROUTINE MEANUV_WEIGHTS(KDLEN,KLEN,KDCOUNT,KLEV,CD_COBS_OPER,PTAU,PVPOBS,&
 !     ---------
 !     *CALL* *MEANUV_WEIGHTS
 !     WHERE KDLEN  = First dimension: Max number of members in set
-!           KLEN   = Actual number of members
 !           KDCOUNT = Second dimension (Data per observations)
 !           KLEV   = Number of pressure levels
 !           COBS_OPER= Method used for weight calculation
@@ -66,8 +65,7 @@ USE YOMLUN   , ONLY : NULERR
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN ! 1st dimension, Max number of members in set
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN ! 1st dimension, number of obs
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN ! Number of obs
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDCOUNT ! Data per observations
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV ! Number of pressure levels
 CHARACTER(LEN=*)  ,INTENT(IN)    :: CD_COBS_OPER ! Method used for weight calculation
@@ -106,7 +104,7 @@ SELECT CASE (TRIM(CD_COBS_OPER))
 !           ============================================
 
 CASE ('Gauss average')
-  DO JOBS=1, KLEN
+  DO JOBS=1, KDLEN
       ! Adjust sigma (for lower levels)
     ZSIGMA = MAX(MIN(PSIGMA,(PPRESF5(JOBS,KLEV)-PVPOBS(JOBS,1))/ZMXNSIGMA), &
      & 1000._JPRB)  
@@ -143,7 +141,7 @@ CASE ('Boxcar average')
   ! Uses a boxcar weighting function that is a constant between 
   ! ZPAMVTOP and ZPAMVBOT, and zero elsewhere.
 
-  DO JOBS=1, KLEN
+  DO JOBS=1, KDLEN
 
     ZPAMVTOP = PVPOBS(JOBS,1)
     ZPAMVBOT = PVPOBS(JOBS,1) + PSIGMA
@@ -215,7 +213,7 @@ END SELECT
 
 IF(ANY(PW5 < 0.0_JPRB))THEN
   WRITE(NULERR,*) 'MEANUV_WEIGHTS: Negative weight:'
-  DO JOBS = 1,KLEN
+  DO JOBS = 1,KDLEN
     IF(ANY(PW5(JOBS,:) < 0.0_JPRB))THEN
       WRITE(NULERR,*) JOBS
       WRITE(NULERR,*) 'weights',PW5(JOBS,:)

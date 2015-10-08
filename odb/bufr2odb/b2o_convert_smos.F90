@@ -64,7 +64,6 @@ subset_loop: do while (b2o_next_subset(handle))
   hdr(iobs,i_statid) = transfer(statid,to_double)
   hdr(iobs,i_lat) = lat
   hdr(iobs,i_lon) = lon
-  hdr(iobs,i_stalt) = nvind
   hdr(iobs,i_numlev) = levels
   hdr(iobs,i_sensor) = 18
 
@@ -75,15 +74,11 @@ subset_loop: do while (b2o_next_subset(handle))
   body(jobs,j_varno) = g_bt_real
   body(jobs,j_vertco_type) = g_gpheight
   body(jobs,j_press) = b2o_get_real(handle, 007012)
-  body(jobs,j_press_rl) = -nvind
   body(jobs,j_obsvalue) = b2o_get_real(handle, 012080)
        
   sat(iobs,k_satid) = satid
   sat(iobs,k_satinst) = b2o_get_int(handle, 002019)
-  sat(iobs,k_zenith) = -nvind
   sat(iobs,k_azimuth) = b2o_get_real(handle, 025082) ! azimuth angle
-  sat(iobs,k_solar_zenith) = -nvind
-  sat(iobs,k_solar_azimuth) = -nvind
 
   smos(iobs,idx_smos%l_snapshot_id)      = b2o_get_real(handle, 001144) ! snapshot indentifier
   smos(iobs,idx_smos%l_grid_point_id)    = b2o_get_real(handle, 001124) ! grid point identifier

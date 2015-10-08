@@ -9,11 +9,12 @@
           which was taken from branch dat_CY33R2_Sep04, file:
           Test/AMD_file_handling/
           AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001.HDR.test1)
+     J. de Kloe  15-Dec-2010 added unit attributes
 
 ==========================================================================-->
 
 <Specific_Product_Header xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
-      xsi:noNamespaceSchemaLocation="AMD_SpecificProductHeader.xsd">
+      xsi:noNamespaceSchemaLocation="AUX_MET_SpecificProductHeader.xsd">
 
       <Sph_Descriptor>AEOLUS_AMD_SPECIFIC_HEADER</Sph_Descriptor>
       <Spare_1>

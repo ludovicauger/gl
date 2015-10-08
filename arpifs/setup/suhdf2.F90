@@ -3,7 +3,7 @@
 #endif
 !OPTION! -O nochg
 !OCL  NOUNROLL,NOPREEX,NOEVAL
-SUBROUTINE SUHDF2
+SUBROUTINE SUHDF2(YDDIM)
 
 !**** *SUHDF2*   - Initialize horizontal diffusion for 2D models (shallow-water, vorticity models)
 
@@ -39,13 +39,14 @@ SUBROUTINE SUHDF2
 !      Original : Jan 2012
 
 !     Modifications.
+!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     --------------
 !     ------------------------------------------------------------------
 
+USE YOMDIM   , ONLY : TDIM
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : YRDIM
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDYN   , ONLY : YRDYN
 
@@ -53,6 +54,7 @@ USE YOMDYN   , ONLY : YRDYN
 
 IMPLICIT NONE
 
+TYPE(TDIM) , INTENT(INOUT) :: YDDIM
 INTEGER(KIND=JPIM) :: JN
 LOGICAL :: LLGRID
 REAL(KIND=JPRB) :: ZEFOLD, ZEFOLV
@@ -79,7 +81,7 @@ PDISPVOR(KN,KMAX,PEXPDH)=( MAX ( 0.0_JPRB ,&
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUHDF2',0,ZHOOK_HANDLE)
-ASSOCIATE(NDLON=>YRDIM%NDLON, NSMAX=>YRDIM%NSMAX, &
+ASSOCIATE(NDLON=>YDDIM%NDLON, NSMAX=>YDDIM%NSMAX, &
  & FRANDH=>YRDYN%FRANDH, HDIRDIV=>YRDYN%HDIRDIV, HDIRSP=>YRDYN%HDIRSP, &
  & HDIRVOR=>YRDYN%HDIRVOR, LRDISPE_EC=>YRDYN%LRDISPE_EC, RDIDIV=>YRDYN%RDIDIV, &
  & RDISP=>YRDYN%RDISP, RDIVOR=>YRDYN%RDIVOR, REXPDH=>YRDYN%REXPDH)

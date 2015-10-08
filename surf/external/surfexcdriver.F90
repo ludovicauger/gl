@@ -13,7 +13,7 @@ SUBROUTINE SURFEXCDRIVER    (YDSURF, CDCONF &
  & , PSST, PTSKM1M, PCHAR, PSSRFL, PSLRFL, PEMIS, PTICE, PTSNOW &
  & , PHLICE,PTLICE,PTLWML & 
  & , PTHKICE,PSNTICE &
- & , PWLMX, PUCURR, PVCURR &
+ & , PWLMX, PUCURR, PVCURR, PI10FGCV &
 ! input data, soil
  & , PTSAM1M, PWSAM1M, KSOTY &
 ! input data, tiled
@@ -157,6 +157,7 @@ USE SURFEXCDRIVER_CTL_MOD
 !      PWLMX    :    Maximum interception layer capacity              kg/m**2
 !      PUCURR   :    u component of ocean surface current             m/s
 !      PVCURR   :    v component of ocean surface current             m/s
+!      PI10FGCV :    gust velocity from deep convection               m/s
 
 !    Reals with tile index (In/Out):
 !      PUSTRTI  :    SURFACE U-STRESS                                 N/m2 
@@ -298,6 +299,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSNOW(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWLMX(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUCURR(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCURR(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PI10FGCV(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSAM1M(:,:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWSAM1M(:,:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFRTI(:,:) 
@@ -824,7 +826,7 @@ CALL SURFEXCDRIVER_CTL(CDCONF &
  & , PSST, PTSKM1M, PCHAR, PSSRFL, PSLRFL, PEMIS, PTICE, PTSNOW &
  & , PHLICE,PTLICE,PTLWML &   
  & , PTHKICE,PSNTICE &
- & , PWLMX, PUCURR, PVCURR &
+ & , PWLMX, PUCURR, PVCURR, PI10FGCV  &
  & , PTSAM1M, PWSAM1M, KSOTY &
  & , PFRTI, PALBTI &
  & , PUSTRTI, PVSTRTI, PAHFSTI, PEVAPTI, PTSKTI &

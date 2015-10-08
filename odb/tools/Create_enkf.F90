@@ -15,15 +15,22 @@ PROGRAM create_enkf
   character(len=64)            :: tblname
   character(len=20)            :: clenv, ch
   character(len=64)            :: colname(4)
+  character(len=4)             :: cdbname
   integer(kind=JPIM)           :: colidx(4), idx_len_body, idx_offset_body
 
   CALL MPL_init(LDINFO=.FALSE.)
 
   nproc  = MPL_NPROC()
   myproc = MPL_MYRANK()
-
+  
   npools = 0 ! Gets true value from ODB_open()
-  h = ODB_open('CCMA','OLD', npools)
+  cdbname = 'CCMA'
+  CALL getenv('dbname', clenv)
+  if (clenv /= ' ') then
+    cdbname =  clenv(1:4) 
+  end if
+  write(0,*) 'DATA BASE NAME ',cdbname
+  h = ODB_open(CDBNAME,'OLD', npools)
 
   mdi = abs(ODB_getval(h, '$mdi'))
   nmxenkf = ODB_getval(h, '$nmxenkf')
@@ -93,8 +100,8 @@ PROGRAM create_enkf
 
         rc = ODB_getsize(h,tblname,nrows,ncols,poolno=jp)
         rc = ODB_remove(h, tblname, poolno=jp)
-        write(0,*) 'table - ', trim(tblname)   
-        write(0,*) 'nrows = ', nrows_body, ' ncols = ', ncols
+!       write(0,*) 'table - ', trim(tblname)   
+!       write(0,*) 'nrows = ', nrows_body, ' ncols = ', ncols
 
         allocate(enkf(nrows_body,0:ncols))
         enkf(:, 1:ncols) = mdi

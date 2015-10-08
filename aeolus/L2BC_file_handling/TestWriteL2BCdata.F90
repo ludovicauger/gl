@@ -58,6 +58,7 @@ program TestWriteL2BCdata
   !   19-Apr-2012 J. de Kloe  add proper L2C_flag handling
   !   02-Nov-2012 J. de Kloe  remove unused use imports
   !   27-Feb-2014 J. de Kloe  adapt to changes in DirectBinary module
+  !   04-Nov-2014 J. de Kloe  adapt to new baseline field in mph
   !
   !  #]
   !  #[ Modules used
@@ -82,7 +83,7 @@ program TestWriteL2BCdata
                           maxlen_creator_version, maxlen_notes, &
                           maxlen_file_class, maxlen_file_description, &
                           maxlen_file_version
-  USE MainProductHeader, only: maxlen_Software_Ver
+  USE MainProductHeader, only: maxlen_Software_Ver, maxlen_Baseline
   USE WriteL2BCdata, only: InitWriteL2BCfileModule, WriteL2BCfile
 
   !USE Compiler_Features, only: newline
@@ -119,6 +120,7 @@ program TestWriteL2BCdata
   character(len=maxlen_notes)           :: Notes      ! maxlen=32
   character(len=maxlen_file_class)      :: File_Class ! maxlen=4
   character(len=maxlen_Software_Ver)    :: software_version_mph ! maxlen=14
+  character(len=maxlen_Baseline)        :: Baseline ! maxlen=4
 
   ! used to fill Mie_MDS, Rayleigh_MDS
   integer :: Num_BRC, NumMieWindResults, NumRayleighWindResults
@@ -187,6 +189,7 @@ program TestWriteL2BCdata
   !*** initialisations ***
   ! Initialize the L2BC_string
   L2BC_string=set_L2BC_string(L2C_flag)
+  baseline         = '0001'
 
   ! Initialize the WriteL2BCdata module 
   error_flag = no_error
@@ -317,7 +320,7 @@ program TestWriteL2BCdata
   ! fill the L2B MPH
   call Fill_Remaining_L2BC_MPH_Items(L2BC_Headers%MPH, L2BC_Headers%FH,&
                   System, Ref_Doc_L2BC, software_version_mph, &
-                  DateTimeStart, DateTimeStop, &
+                  Baseline, DateTimeStart, DateTimeStop, &
                   error_flag, L2C_flag=L2C_flag)
   call catch_error(error_flag,"Fill_Remaining_L2BC_MPH_Items")
   

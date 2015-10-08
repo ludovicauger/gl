@@ -1,7 +1,7 @@
-SUBROUTINE CONGRAD (YDFIELDS,YDMTRAJ,YD_PX,YD_PGRAD,YD_PLANC1,PREDUC,PKAPPA,KMAXIT,KMAXEVECS,&
-                  & KMINIT,PGOLUBU_INV,PGOLUBL_INV,PGOLUBU_LOG,PGOLUBL_LOG, &
-                  & YDCGLWK,PWORK, PZF, &
-                  & LDEVECS,LDSOLVE, LD_LGOLUB,LD_INFO_CONVERGENCE,PRITZMAX)  
+SUBROUTINE CONGRAD(YDGEOMETRY,YDFIELDS,YDMTRAJ,YD_PX,YD_PGRAD,YD_PLANC1,PREDUC,PKAPPA,KMAXIT,KMAXEVECS,&
+                  & KMINIT,PGOLUBU_INV,PGOLUBL_INV,PGOLUBU_LOG,PGOLUBL_LOG,&
+                  & YDCGLWK,PWORK, PZF,&
+                  & LDEVECS,LDSOLVE, LD_LGOLUB,LD_INFO_CONVERGENCE,PRITZMAX,YDVARBC)  
 
 !-----------------------------------------------------------------------
 !   CONGRAD - Lanczos algorithm linear equation and eigenvalue solver
@@ -87,8 +87,12 @@ SUBROUTINE CONGRAD (YDFIELDS,YDMTRAJ,YD_PX,YD_PGRAD,YD_PLANC1,PREDUC,PKAPPA,KMAX
 !    C.Loo       21-Apr-2010 Quadratic cost function printed every iteration
 !    M.Fisher 15-Feb-2013 SCALP_STRUCT
 !    O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+!    A. Geer       27 Jul 2015 More OOPS cleaning: VARBC by argument
+!    O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+
 !-----------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE FIELDS_MOD , ONLY : FIELDS
 USE MTRAJ_MOD  , ONLY : MTRAJ
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -99,12 +103,13 @@ USE YOMVAR   , ONLY : LMPCGL, L_CHECK_GRADIENT, RTOL_CHECK_GRADIENT, LVARBC
 USE YOMLUN   , ONLY : NULOUT
 USE YOMLCZ   , ONLY : XMIN_RITZ
 USE YOMMSC   , ONLY : N_DEFAULT_REAL_KIND, N_DOUBLE_KIND
-USE VARBC_SETUP, ONLY : YVARBC, NOBGROUP    
-USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR, ALLOCATE_CTLVEC, DEALLOCATE_CTLVEC, &
+USE VARBC_CLASS,ONLY: CLASS_VARBC   
+USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR, ALLOCATE_CTLVEC, DEALLOCATE_CTLVEC,&
  & DOT_PRODUCT,  ASSIGNMENT(=)
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT)         :: YDGEOMETRY
 TYPE(FIELDS), INTENT(INOUT)        :: YDFIELDS
 TYPE(MTRAJ), INTENT(INOUT)         :: YDMTRAJ
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_PX 
@@ -129,6 +134,8 @@ LOGICAL           ,INTENT(IN)    :: LD_INFO_CONVERGENCE
 !REAL(KIND=JPRB), INTENT(OUT) :: pwork(kmaxit+1,4)
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YDCGLWK(:)
 REAL(KIND=JPRB), INTENT(OUT) :: PWORK(:,:)
+TYPE(CLASS_VARBC), INTENT(INOUT) :: YDVARBC
+
 REAL(KIND=JPRB) :: ZBETA(2:KMAXIT+1),ZDELTA(KMAXIT),ZV(KMAXIT+1,KMAXIT+1),&
  & ZBNDS(KMAXIT),ZRITZ(KMAXIT+1),ZWORK(KMAXIT+1,4),ZTHETA(KMAXIT),&
  & ZQG0(KMAXIT+1),ZDUMMY, ZSSTWRK(2*KMAXIT)  
@@ -139,11 +146,11 @@ TYPE(CONTROL_VECTOR) ::YL_ZX0,YL_ZX1,YL_ZGRAD0,YL_ZW,YL_ZLANC1
 
 LOGICAL :: LL_INV_OK, LL_LOG_OK
 
-INTEGER(KIND=JPIM) :: I, IDUM, INDIC, ING, INGOOD, IDPROB, ITER, ITHETA1, J, JM, IMAXEVECS, &
+INTEGER(KIND=JPIM) :: I, IDUM, INDIC, ING, INGOOD, IDPROB, ITER, ITHETA1, J, JM, IMAXEVECS,&
                     & JI, ISTART, JJ
 INTEGER(KIND=JPIM) :: IBEG, IEND, INCOUNT, INPARAM
 
-REAL(KIND=JPRB) ::   ZBNDLM, ZETA, ZGNORM, ZNORM2L1, ZREQRD, ZTHETA1,  ZA, &
+REAL(KIND=JPRB) ::   ZBNDLM, ZETA, ZGNORM, ZNORM2L1, ZREQRD, ZTHETA1,  ZA,&
  & ZL_INV, ZU_INV, ZL_LOG, ZU_LOG, ZDFI, ZDFI_OLD, ZF0
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -203,28 +210,18 @@ IF ((.NOT. LECMWF) .AND. (NCONF == 601) .AND. (ZGNORM == 0.0_JPRB)) THEN
 ENDIF
 
 IF (LDSOLVE) THEN
-  WRITE (NULOUT,'('' GREPMIN: Starting point : Estimated gradient norm='',1X,E22.16,1X,Z17)') &
+  WRITE (NULOUT,'('' GREPMIN: Starting point : Estimated gradient norm='',1X,E22.16,1X,Z17)')&
    & ZGNORM, ZGNORM  
 
 IF (PRESENT(PZF)) THEN
-  WRITE (NULOUT,'('' GREPMIN: Starting point : Estimated quadratic cost ='',1X,E22.16,        1X,Z17)') &
+  WRITE (NULOUT,'('' GREPMIN: Starting point : Estimated quadratic cost ='',1X,E22.16,        1X,Z17)')&
    & PZF, PZF
   ZF0=PZF
 ENDIF
 
 ENDIF
 
-IF (LVARBC) THEN
-  ! store initial gradient w/r to the varbc bias parameters, for diagnostics
-  IBEG = 1
-  DO I = 1, NOBGROUP
-    INCOUNT = YVARBC(I)%NCOUNT
-    INPARAM = YVARBC(I)%NPARAM
-    IEND = IBEG + INPARAM - 1
-    IF (INCOUNT/=0) YVARBC(I)%AGRAD0(1:INPARAM) = YD_PGRAD%PARAMS(IBEG:IEND)
-    IBEG = IEND + 1
-  ENDDO
-ENDIF
+IF (LVARBC) CALL YDVARBC%GRADSTATS(YD_PGRAD%PARAMS,LDINITIAL=.TRUE.)
 
 IF (LMPCGL) CALL PRECOND(YD_PGRAD,-2)
 IF (LMPCGL) CALL PRECOND(YL_ZLANC1,-2)
@@ -233,7 +230,7 @@ YDCGLWK(1)%DATA = -YL_ZLANC1%DATA
 ZNORM2L1 = DOT_PRODUCT(YDCGLWK(1),YDCGLWK(1))
 YDCGLWK(1)%DATA = YDCGLWK(1)%DATA / SQRT(ZNORM2L1)
 
-WRITE (NULOUT,'('' GREPMIN: Starting point : scalar product znorm2l1='',1X,E22.16)') &
+WRITE (NULOUT,'('' GREPMIN: Starting point : scalar product znorm2l1='',1X,E22.16)')&
    & ZNORM2L1
 
 !--- save initial control vector and gradient
@@ -278,7 +275,7 @@ LANCZOS_LOOP : DO
     CALL GSTATS(1233,1)
     IDUM = -999
     INDIC = 4
-    CALL SIM4D(YDFIELDS,YDMTRAJ,INDIC,IDUM,YL_ZW,ZDUMMY,YD_PGRAD,ITER)
+    CALL SIM4D(YDGEOMETRY,YDFIELDS,YDMTRAJ,INDIC,IDUM,YL_ZW,ZDUMMY,YD_PGRAD,ITER,YDVARBC)
     CALL GSTATS(1233,0)
 !   YD_PGRAD%data = 0.5_JPRB * YD_PGRAD%data * SCALP_STRUCT%YSCALPSQRT%data
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JJ)
@@ -288,7 +285,7 @@ LANCZOS_LOOP : DO
 !$OMP END PARALLEL DO
     CALL GSTATS(1233,1)
   ELSE
-    CALL OPK(YDFIELDS,YDMTRAJ,YL_ZW,YD_PGRAD)
+    CALL OPK(YDGEOMETRY,YDFIELDS,YDMTRAJ,YL_ZW,YD_PGRAD,YDVARBC)
   ENDIF
 
   IF (LMPCGL) CALL PRECOND(YD_PGRAD,-2)
@@ -326,7 +323,7 @@ LANCZOS_LOOP : DO
   ELSE
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JJ)
     DO JJ=1,YD_PGRAD%NSIZEL
-      YD_PGRAD%DATA(JJ) = (YD_PGRAD%DATA(JJ) - ZDELTA(ITER) * YDCGLWK(ITER)%DATA(JJ)) &
+      YD_PGRAD%DATA(JJ) = (YD_PGRAD%DATA(JJ) - ZDELTA(ITER) * YDCGLWK(ITER)%DATA(JJ))&
                          & - ZBETA(ITER)  * YDCGLWK(ITER-1)%DATA(JJ)
     ENDDO
 !$OMP END PARALLEL DO
@@ -350,17 +347,7 @@ LANCZOS_LOOP : DO
     CALL GSTATS(1233,1)
   ENDDO
 
-  IF (LVARBC) THEN
-!   store gradient w/r to the VarBC bias parameters, for diagnostics
-    IBEG = 1
-    DO I = 1, NOBGROUP
-      INCOUNT = YVARBC(I)%NCOUNT
-      INPARAM = YVARBC(I)%NPARAM
-      IEND = IBEG + INPARAM - 1
-      IF (INCOUNT/=0) YVARBC(I)%AGRAD(1:INPARAM) = YD_PGRAD%PARAMS(IBEG:IEND)
-      IBEG = IEND + 1
-    ENDDO
-  ENDIF
+  IF (LVARBC) CALL YDVARBC%GRADSTATS(YD_PGRAD%PARAMS,LDINITIAL=.FALSE.)
 
   ZBETA(ITER+1) = SQRT(DOT_PRODUCT(YD_PGRAD,YD_PGRAD))
 
@@ -419,9 +406,9 @@ LANCZOS_LOOP : DO
       DO J=ISTART,ITER-1,2
 !$OMP DO SCHEDULE(STATIC)
         DO JI=1,YL_ZW%NSIZEL
-          YD_PX%DATA(JI) = YD_PX%DATA(JI) + YDCGLWK(J  )%DATA(JI) * ZWORK(J  ,3) &
+          YD_PX%DATA(JI) = YD_PX%DATA(JI) + YDCGLWK(J  )%DATA(JI) * ZWORK(J  ,3)&
                                         & + YDCGLWK(J+1)%DATA(JI) * ZWORK(J+1,3)
-          YL_ZW%DATA(JI) = YL_ZW%DATA(JI) + YDCGLWK(J  )%DATA(JI)*ZQG0(J  ) &
+          YL_ZW%DATA(JI) = YL_ZW%DATA(JI) + YDCGLWK(J  )%DATA(JI)*ZQG0(J  )&
                                         & + YDCGLWK(J+1)%DATA(JI)*ZQG0(J+1)
         ENDDO
 !$OMP END DO NOWAIT
@@ -438,8 +425,8 @@ LANCZOS_LOOP : DO
       ENDIF
 
       PREDUC = SQRT(DOT_PRODUCT(YL_ZW,YL_ZW))
-      WRITE (NULOUT, &
-     & '('' GREPMIN: Iteration '',I4,'' : Estimated gradient norm='',1X,E22.16,1X,Z17)') &
+      WRITE (NULOUT,&
+     & '('' GREPMIN: Iteration '',I4,'' : Estimated gradient norm='',1X,E22.16,1X,Z17)')&
      & ITER, PREDUC, PREDUC  
 
       IF (L_CHECK_GRADIENT) THEN
@@ -453,7 +440,7 @@ LANCZOS_LOOP : DO
         CALL GSTATS(1233,1)
         IDUM = -999
         INDIC = 4
-        CALL SIM4D(YDFIELDS,YDMTRAJ,INDIC,IDUM,YD_PX,ZDUMMY,YD_PGRAD,ITER)
+        CALL SIM4D(YDGEOMETRY,YDFIELDS,YDMTRAJ,INDIC,IDUM,YD_PX,ZDUMMY,YD_PGRAD,ITER,YDVARBC)
         CALL GSTATS(1233,0)
 !       YD_PGRAD%data = YL_ZW%data - 0.5_JPRB * YD_PGRAD%data * SCALP_STRUCT%YSCALPSQRT%data
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JJ)
@@ -467,7 +454,7 @@ LANCZOS_LOOP : DO
         WRITE (NULOUT,*) 'Relative accuracy of gradient is : ',ZTOL
 
         IF (ZTOL>RTOL_CHECK_GRADIENT) THEN
-          CALL WRITE_CTLVEC_GRIB ('gradient_error',YD_PGRAD)
+          CALL WRITE_CTLVEC_GRIB(YDGEOMETRY,'gradient_error',YD_PGRAD)
           CALL ABOR1 ('Gradient Error Exceeds Tolerance')
         ENDIF
       ENDIF
@@ -502,7 +489,7 @@ LANCZOS_LOOP : DO
       DO J=ISTART,ITER-1,2
 !$OMP DO SCHEDULE(STATIC)
         DO JI=1,YD_PX%NSIZEL
-          YD_PX%DATA(JI)    = YD_PX%DATA(JI) + YDCGLWK(J  )%DATA(JI) * ZWORK(J  ,3) &
+          YD_PX%DATA(JI)    = YD_PX%DATA(JI) + YDCGLWK(J  )%DATA(JI) * ZWORK(J  ,3)&
                                            & + YDCGLWK(J+1)%DATA(JI) * ZWORK(J+1,3)
         ENDDO
 !$OMP END DO NOWAIT
@@ -515,12 +502,12 @@ LANCZOS_LOOP : DO
       ZDFI = 0.5*DOT_PRODUCT(YD_PX,YD_PX)
       PREDUC = (ZDFI - ZDFI_OLD)/ZDFI
 
-      WRITE (NULOUT, &
-     & '('' GREPMIN: Iter '',I4,'' Control vector norm**2='',1X,E22.16,1X,Z17)') &
+      WRITE (NULOUT,&
+     & '('' GREPMIN: Iter '',I4,'' Control vector norm**2='',1X,E22.16,1X,Z17)')&
      & ITER, ZDFI, ZDFI
 
-      WRITE (NULOUT, &
-     & '('' GREPMIN: Iter '',I4,'' Relative info increase='',1X,E22.16)') &
+      WRITE (NULOUT,&
+     & '('' GREPMIN: Iter '',I4,'' Relative info increase='',1X,E22.16)')&
      & ITER, PREDUC
     ENDIF
   ELSE
@@ -530,8 +517,8 @@ LANCZOS_LOOP : DO
 IF (PRESENT(PZF)) THEN
   YL_ZX1%DATA = YD_PX%DATA - YL_ZX0%DATA
   PZF         = ZF0 + 0.5_JPRB*DOT_PRODUCT(YL_ZX1,YL_ZGRAD0)
-  WRITE (NULOUT, &
-     & '('' GREPMIN: Iteration '',I4,'' : Estimated quadratic cost='',1X,        E22.16        ,1X,Z17)') &
+  WRITE (NULOUT,&
+     & '('' GREPMIN: Iteration '',I4,'' : Estimated quadratic cost='',1X,        E22.16        ,1X,Z17)')&
      & ITER, PZF, PZF
 ENDIF
 
@@ -616,7 +603,7 @@ ENDIF
   WRITE (NULOUT,*) 'congrad: End of iteration: ',ITER
   WRITE (NULOUT,'(/)')
 
-  IF (ITER >= KMAXIT .OR. (PREDUC <= ZREQRD .AND. ITER >= KMINIT)) &
+  IF (ITER >= KMAXIT .OR. (PREDUC <= ZREQRD .AND. ITER >= KMINIT))&
     & EXIT LANCZOS_LOOP
 
 !--- count how many eigenpairs have converged to PKAPPA precision and have eigenvalue > xmin_ritz (which is 1 by default)
@@ -747,18 +734,18 @@ IF (LD_LGOLUB) THEN
 !--- Failure to converge may indicate that za is too large. za must be
 !--- less than the smallest eigenvalue.
 
-  LL_INV_OK = (ZL_INV      < PGOLUBL_INV .AND. &
-   & PGOLUBL_INV < PGOLUBU_INV .AND. &
+  LL_INV_OK = (ZL_INV      < PGOLUBL_INV .AND.&
+   & PGOLUBL_INV < PGOLUBU_INV .AND.&
    & PGOLUBU_INV < ZU_INV              ) .OR. (&
-   & ZL_INV      > PGOLUBL_INV .AND. &
-   & PGOLUBL_INV > PGOLUBU_INV .AND. &
+   & ZL_INV      > PGOLUBL_INV .AND.&
+   & PGOLUBL_INV > PGOLUBU_INV .AND.&
    & PGOLUBU_INV > ZU_INV              )  
 
-  LL_LOG_OK = (ZL_LOG      < PGOLUBL_LOG .AND. &
-   & PGOLUBL_LOG < PGOLUBU_LOG .AND. &
+  LL_LOG_OK = (ZL_LOG      < PGOLUBL_LOG .AND.&
+   & PGOLUBL_LOG < PGOLUBU_LOG .AND.&
    & PGOLUBU_LOG < ZU_LOG              ) .OR. (&
-   & ZL_LOG      > PGOLUBL_LOG .AND. &
-   & PGOLUBL_LOG > PGOLUBU_LOG .AND. &
+   & ZL_LOG      > PGOLUBL_LOG .AND.&
+   & PGOLUBL_LOG > PGOLUBU_LOG .AND.&
    & PGOLUBU_LOG > ZU_LOG              )  
 
   IF (.NOT.(LL_INV_OK .AND. LL_LOG_OK)) THEN
@@ -827,9 +814,9 @@ CALL GSTATS(1231,0)
   DO J=ISTART,ITER-1,2
 !$OMP DO SCHEDULE(STATIC)
     DO JI=1,YD_PX%NSIZEL
-      YD_PX%DATA(JI)    = YD_PX%DATA(JI) + YDCGLWK(J  )%DATA(JI) * ZWORK(J  ,3) &
+      YD_PX%DATA(JI)    = YD_PX%DATA(JI) + YDCGLWK(J  )%DATA(JI) * ZWORK(J  ,3)&
                                        & + YDCGLWK(J+1)%DATA(JI) * ZWORK(J+1,3)
-      YD_PGRAD%DATA(JI) = YD_PGRAD%DATA(JI) + YDCGLWK(J  )%DATA(JI)*ZQG0(J  ) &
+      YD_PGRAD%DATA(JI) = YD_PGRAD%DATA(JI) + YDCGLWK(J  )%DATA(JI)*ZQG0(J  )&
                                           & + YDCGLWK(J+1)%DATA(JI)*ZQG0(J+1)
     ENDDO
 !$OMP END DO NOWAIT

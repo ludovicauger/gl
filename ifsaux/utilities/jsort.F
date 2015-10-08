@@ -40,7 +40,7 @@
         INDEX(I)=IXX(IX(I))
       ENDDO
       RETURN
-      END
+      END SUBROUTINE JDSORT
 
 
       SUBROUTINE JISORT(N, ISTRIDE, IPTR, C, INDEX)
@@ -77,10 +77,10 @@
         INDEX(I)=IXX(IX(I))
       ENDDO
       RETURN
-      END
+      END SUBROUTINE JISORT
 #else
 !-- other machines --
       SUBROUTINE JSORT_DUMMY()
-      END
+      END SUBROUTINE JSORT_DUMMY
 #endif
 
