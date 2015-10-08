@@ -710,7 +710,7 @@ DO SL=1,KI                  !loop over grid points
     (XSLOPE_DIR(SL,1)<1000.).AND.(XSHA_DIR(SL,1)<XUNDEF).AND.(XSHB_DIR(SL,1)<XUNDEF))THEN
     DO SI=1,KSW                !loop over spectral bands
 
-      IF ((PDIR_SWL(SL,SI) >= 0.) .AND. (PSCA_SWL(SL,SI) >= 0.) .AND. &
+      IF ((PDIR_SWL(SL,SI) >= 0.1) .AND. (PSCA_SWL(SL,SI) >= 0.) .AND. &
         (PDIR_SWL(SL,SI) < 2000.) .AND. (PSCA_SWL(SL,SI) < 2000.))THEN
  !only if there is radiation (no default)
 
