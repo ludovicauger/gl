@@ -297,7 +297,7 @@
                 KSEC1(1)=128
                 KSEC1(6)=8
                 KSEC1(7)=20
-                KSEC1(8)=27315
+                KSEC1(8)=27415
                 KFCC=16
           ELSEIF(CDSUFF.EQ.'TOT.WAT.VAPO') THEN
 !    contenu integre en vapeur d'eau  instantane  kg/m**2 Vapeur
@@ -1258,11 +1258,6 @@
           ELSEIF(CDSUFF.EQ.'SIM_REFLEC')THEN
 !           bBz reflectivite  
                KSEC1(6)=31
-               KSEC1(1)=159
-               KFCC=16
-          ELSEIF(CDSUFF.EQ.'SIM_REFLEC.MAX')THEN
-!           bBz reflectivite
-               KSEC1(6)=217
                KSEC1(1)=159
                KFCC=16
           ELSEIF(CDSUFF.EQ.'CLOUD_WATE'.OR.CDSUFF.EQ.'RAD_LIQUID')THEN

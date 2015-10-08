@@ -28,6 +28,7 @@ PROGRAM MERGE_VARBC
 !   V. Guidard  2012/08/20  Remove usage of yomvarbc (obsolete)
 !   T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !   K. Yessad (July 2014): Move some variables.
+!   V. Guidard  2015/10/07  ouput now has same date as 2nd input
 !-----------------------------------------------------------------------
 
 USE PARKIND1, ONLY : JPRB, JPIM
@@ -48,6 +49,7 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: ILOOP1, ILOOP2, IGROUPID, INBADDGRP, INBADDPARAM
 INTEGER(KIND=JPIM) :: INOBGROUP2
+INTEGER(KIND=JPIM) :: IDATEINFO(2)
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 TYPE(TYPE_VARBC), ALLOCATABLE :: YLVARBC2(:)
 
@@ -76,7 +78,7 @@ CALL SUANCT
 
 ! Read VARBC.cycle2
 WRITE(NULERR,'(/,a)') 'READ VARBC.cycle2'
-CALL VARBC_SETUP_TRAJ("VARBC.cycle2")
+CALL VARBC_SETUP_TRAJ("VARBC.cycle2",IDATEINFO)
 WRITE(NULERR,'(/,a)') 'ALLOCATE(YLVARBC2)'
 ALLOCATE(YLVARBC2(SIZE(YVARBC)))
 WRITE(NULERR,'(/,a)') 'varbc_copy_table'
@@ -110,8 +112,8 @@ NOBPARAM=NOBPARAM+INBADDPARAM
 
 ! Various initialisations
 CNMEXP(1:4)='MRGE'
-NANDAT=19790709
-NANTIM=224500
+NANDAT=IDATEINFO(1)
+NANTIM=IDATEINFO(2)
 ! Write merged output file
 CALL VARBC_SAVE("VARBC.cycle_out")
 
