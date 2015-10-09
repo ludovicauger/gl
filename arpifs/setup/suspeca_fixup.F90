@@ -70,7 +70,7 @@ ENDDO
 ! unless KFILE=3 (file contains increments)
 IF (KFILE /= 3) THEN
   IF (I3DINI == 0) THEN
-    CALL SUSPSP(PSPSP)
+    CALL SUSPSP(YDGEOMETRY,PSPSP)
   ENDIF
 ENDIF
 
