@@ -1,4 +1,4 @@
-       program hires_topog_gather_tiles_convert2
+       program hires_topog_gather_tiles_convert
 !=======================================================================
 !  Program to read unpacked GMTED2010 (lon,lat,elevation)
 !  data written in simple ascii files and write out in
@@ -65,7 +65,7 @@
        if(count .ne. 4)then
           write(*,*)'Program needs 4 arguments: north south east west,
      +  whole degrees'
-          stop
+          call abort
        endif
 
        call getarg(1,arg)
@@ -200,7 +200,7 @@
              else
                 write(*,*) "File ",fname_asc_curr
      +               ," not available, stop this run"
-                stop
+                call abort
              endif
 
 !  So we have box_elev(:,:,ibox_x) filled.
@@ -238,7 +238,7 @@
 
 !    Header file for Harmonie:
 
-       open(unit=23,file="hires_neur_hm.hdr",form='formatted',
+       open(unit=23,file="gmted2010.hdr",form='formatted',
      &      status='new',IOSTAT=ios)
 
        if(ios .eq. 0) then
@@ -258,8 +258,8 @@
           write(23,FMT='(A)') "cols: "//adjustl(trim(caux))
           write(23,FMT='(A)') "recordtype: integer 16 bits"
        else
-          write(*,*) "Problem opening hires_neur_hm.hdr; must quit!"
-          stop
+          write(*,*) "Problem opening gmted2010.hdr; must quit!"
+          call abort
        endif
        close(23)
 
@@ -275,7 +275,7 @@
           enddo
        enddo
 !
-       open(unit=24,file="hires_neur_hm.dir",form="unformatted",
+       open(unit=24,file="gmted2010.dir",form="unformatted",
      &      access="direct",recl=npts_ns_f*npts_ew_f*2,
      &      status="new",err=999)
 
@@ -297,7 +297,9 @@
 !
        stop 'Normal end'
 
- 999   stop 'Problem opening hires_neur_hm.dir file.  Quitting.'
+ 999   continue 
+       write(*,*)'Problem opening gmted2010.dir file.  Quitting.'
+       call abort
 
        end
 
