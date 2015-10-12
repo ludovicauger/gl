@@ -1,3 +1,0 @@
-SUBROUTINE IO_SERV_SEND 
-! Obsolete; to be removed
-END SUBROUTINE IO_SERV_SEND 

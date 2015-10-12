@@ -1,3 +1,0 @@
-PROGRAM PREPSURF_AROME
-! Obsolete; to be removed
-END PROGRAM

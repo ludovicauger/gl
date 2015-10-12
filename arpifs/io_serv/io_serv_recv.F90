@@ -1,3 +1,0 @@
-SUBROUTINE IO_SERV_RECV 
-! Obsolete; to be removed
-END SUBROUTINE IO_SERV_RECV

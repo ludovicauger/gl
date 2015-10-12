@@ -1,3 +1,0 @@
-SUBROUTINE FP2SX1FA
-! Obsolete; to be removed
-END SUBROUTINE FP2SX1FA

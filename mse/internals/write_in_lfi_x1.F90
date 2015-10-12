@@ -1,3 +1,0 @@
-SUBROUTINE WRITE_IN_LFI_X1
-! Obsolete; to be removed
-END SUBROUTINE

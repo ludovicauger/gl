@@ -1,3 +1,0 @@
-SUBROUTINE DIWRGRID_SURF_EXT2
-! Obsolete; to be removed
-END SUBROUTINE

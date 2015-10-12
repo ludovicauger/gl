@@ -1,3 +1,0 @@
-SUBROUTINE READ_IN_LFI_X2
-! Obsolete; to be removed
-END SUBROUTINE
