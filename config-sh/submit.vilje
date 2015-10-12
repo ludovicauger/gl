@@ -220,7 +220,7 @@ if ( $is_cooper ) {
 
 $job_list{'Makeup'}{'ZNPROC'}    = 'export NPROC=1';
 $job_list{'Makeup'}{'NODES'}     = $submit_type.' -l select=1:ncpus='.$ncpus.':mpiprocs='.$tasks.':mem='.$mem_node;
-$job_list{'Makeup'}{'WALLTIME'}  = $submit_type.' -l walltime=03:00:00';
+$job_list{'Makeup'}{'WALLTIME'}  = $submit_type.' -l walltime=05:00:00';
 
 # Forecast
 $job_list{'Forecast'}{'NODES'}    = $submit_type.' -l select='.$nodes.':ncpus='.$ncpus.':mpiprocs='.$tasks_fc.':ompthreads='.$ompth_fc.':mem='.$mem_node;
@@ -249,7 +249,7 @@ $job_list{'Listen'}{'ZNPROC_IO'}   = 'export NPROC_IO='.$nproc_io;
 $job_list{'Listen'}{'ZMPPGL'} = 'export MPPGL="mpiexec_mpt -np 1"';
 
 $job_list{'Build_rootpack'}{'ZNPROC'}    = 'export GMK_THREADS=16';
-$job_list{'Build_rootpack'}{'WALLTIME'}  = $submit_type.' -l walltime=03:00:00';
+$job_list{'Build_rootpack'}{'WALLTIME'}  = $submit_type.' -l walltime=05:00:00';
 
 # CANARI
 $job_list{'Canari'}{'WALLTIME'} = $submit_type.' -l walltime=00:20:00';

@@ -128,7 +128,7 @@ fi
 # NETCDF
 export NETCDF_INC="-I$NETCDF_PREFIX/include"                 # NETCDF root dir
 ###export NETCDF_LIB="-L$NETCDF_PREFIX/lib -lnetcdf -lnetcdff"  # Netcdf libraries
-export NETCDF_LIB="$NETCDF_ROOT/lib/libnetcdf.a $NETCDF_ROOT/lib/libpnetcdf.a $NETCDF_ROOT/lib/libnetcdff.a $NETCDF_ROOT/lib/libnetcdf.a -lcurl"
+export NETCDF_LIB="$NETCDF_ROOT/lib/libnetcdf.a $NETCDF_ROOT/lib/libpnetcdf.a $NETCDF_ROOT/lib/libnetcdff.a $NETCDF_ROOT/lib/libnetcdf.a $NETCDF_ROOT/lib/libpnetcdf.a -lcurl"
 
 # HDF5
 export HDF5_DIR=/home/sw/sdev/Modules/hdf5/hdf5-1.8.14
@@ -160,3 +160,8 @@ export EC_PROFILE_HEAP=0
 
 # To work around cavodk problem
 export ODB_LDA_METHOD=1
+
+# MARS
+# Installed under both cooper/forecast.
+export PATH=~cooper/mars/bin/:$PATH
+export PYTHONPATH=~cooper/mars/lib:$PYTHONPATH
