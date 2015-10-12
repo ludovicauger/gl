@@ -1307,6 +1307,9 @@
  NAMFPC=>{
   'FPRHMAX' => '1.0,',
  },
+ NEMFPEZO=>{
+  'RCO_EZO'=> '80.0,',
+ },
 );
 
 # E927 nh
