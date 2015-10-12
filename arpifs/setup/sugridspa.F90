@@ -1,4 +1,0 @@
-SUBROUTINE SUGRIDSPA
-! Obsolete; to be removed
-
-END SUBROUTINE SUGRIDSPA

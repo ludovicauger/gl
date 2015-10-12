@@ -1,3 +1,0 @@
-SUBROUTINE SPREORDX
-! Obsolete; to be removed
-END SUBROUTINE SPREORDX
