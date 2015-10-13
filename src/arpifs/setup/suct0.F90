@@ -38,6 +38,11 @@ SUBROUTINE SUCT0(KULOUT)
 
 ! Modifications
 ! -------------
+!   D.Salmond (15-10-01) FULLIMP mods
+!   R. El Khatib  : 01-03-19 N3DINI+LFPART2 for tests
+!   Modified 01-07-06 by K. YESSAD: lvercor=.true. for SL3TL.
+!   Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!   R. El Khatib 02-01-21 default value for LSLAG
 !   Modified 03-01-03 by J. HAGUE: added MASS VF Option (N_VMASS)
 !   J. Vivoda 03-2002 PC schemes for NH dynamics (LPC_XXXX keys)
 !   Modified 02-09-06 by C. Moussy( via jma): LTENC,LALLTC,RTENC
@@ -76,9 +81,8 @@ SUBROUTINE SUCT0(KULOUT)
 !   R. El Khatib : 26-Jul-2012 Do not overwrite NFPOS if (LFPART2)
 !   P. Marguinaud: 11-Sep-2012 More namelist parameters
 !   P. Marguinaud: 15-May-2013 Remove LARPEGEF_WRGP_HIST
-!   P. Marguinaud: 10-Oct-2013 Initialize namelist parameters NHISTSMIN, NSFXHISTSMIN, NPOSTSMIN
-!   T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
-!   K. Yessad (Oct 2013): NESCV for vertical displacement.
+!   P. Marguinaud: 10-Oct-2013 Initialize namelist parameters NHISTSMIN,
+!   NSFXHISTSMIN, NPOSTSMIN
 ! End Modifications
 !      ----------------------------------------------------------------
 
@@ -95,7 +99,7 @@ USE YOMCT0   , ONLY : JPNPST   ,NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   , &
  &                    NCYCLE   ,NSTART   ,NSTOP    ,NQUAD    ,N2DINI   , &
  &                    NSPPR    ,NFRPOS   ,NFRISP   ,NFRHIS   ,N3DINI   , &
  &                    NFRGDI   ,NFRSDI   ,NCNTVAR  ,NFRDHFG  ,NFRDHFZ  , &
- &                    NFRDHFD  ,NFRDHP   ,NFRCO    ,NPRINTLEV, &
+ &                    NFRDHFD  ,NFRDHP   ,NFRCO    ,NPRGPEW  ,NPRINTLEV, &
  &                    NFRMASSCON,N6BINS  ,LNF      ,LFDBOP   ,LGRBOP   , &
  &                    LARPEGEF ,LSMSSIG  ,CMETER   ,CEVENT   ,LSLAG    ,LTWOTL   , &
  &                    LARPEGEF_TRAJHR    ,LARPEGEF_TRAJBG,LVFE_REGETA  , &
@@ -108,21 +112,23 @@ USE YOMCT0   , ONLY : JPNPST   ,NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   , &
  &                    LINFLF1  ,LRFRIC   ,LALLOPR  ,LNOBGON  ,LREFGEN  , &
  &                    LCASIG   ,LRUBC    ,LRETCFOU ,LWRTCFOU ,           &
  &                    LRFOUTCNORM        ,LRGPTCNORM         ,LVERCOR  , &
- &                    LIFSTRAJ ,LIFSMIN  ,LPC_FULL ,LPC_NESC , &
- &                    LAROME   ,LPC_CHEAP,LPC_NESCT,LPC_NESCV,LECFPOS  , &
+ &                    NPROC    ,LIFSTRAJ ,LIFSMIN  ,LPC_FULL ,LPC_NESC , &
+ &                    LAROME   ,LPC_CHEAP,LPC_NESCT,LECFPOS  , &
  &                    NINTERPTRAJ, NINTERPINCR     ,LSCREEN_OPENMP,&
  &                    NFRCORM  ,LSFORC   ,LSFORCS  ,LSCMEC   ,LSPBSBAL , &
  &                    NSFXHISTS,NFRSFXHIS, &
  &                    LARPEGEF_RDGP_INIT,LARPEGEF_RDGP_TRAJHR,LARPEGEF_RDGP_TRAJBG,&
  &                    LCALLSFX,LSFXLSM,LR3D,LR2D,LRSHW,LRVEQ,LIOLEVG,LECMWF,&
  &                    LWRSPECA_GP,LSUSPECA_GP,LWRSPECA_GP_UV,LSUSPECA_GP_UV,&
- &                    NHISTSMIN, NSFXHISTSMIN, NPOSTSMIN,&
- &                    NUNDEFLD, LCOUPLO4
+ &                    NHISTSMIN, NSFXHISTSMIN, NPOSTSMIN
 USE YOMDYN   , ONLY : TSTEP
 USE YOMFPC   , ONLY : CFPFMT   ,LFPNHPD  ,LFPNHVD
+USE YOMGSTATS, ONLY : LSYNCSTATS         ,LSTATS   ,LSTATS_OMP         , &
+ &                    LSTATS_COMMS       ,LTRACE_STATS       ,           &
+ &                    LDETAILED_STATS    ,LXML_STATS
 USE YOMIOPNH , ONLY : LTRAJNH
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   
-USE YOMMP0   , ONLY : NPROC, NPRGPEW
+USE YOMMP0   , ONLY : MP_TYPE  ,MBX_SIZE
 USE YOMOPH   , ONLY : CFPATH
 USE YOMPLDSW , ONLY : LOPT_SCALAR,LOPT_RS6K
 USE YOMSLPHY , ONLY : LSLPHY
@@ -164,7 +170,6 @@ LSLAG=.TRUE.
 LPC_FULL=.FALSE.
 LPC_CHEAP=.FALSE.
 LPC_NESCT=.FALSE.
-LPC_NESCV=.FALSE.
 LPC_NESC=.FALSE.
 
 !     Forcing
@@ -231,9 +236,6 @@ ELSE
 ENDIF
 !     Advection scheme
 IF(NUSLAG >= 0) LSLAG=(NUSLAG==3)
-
-!     Ocean coupling
-LCOUPLO4=.FALSE.
 
 !     Other variables may depend of the previous ones and the command line arg.
 
@@ -589,9 +591,6 @@ ENDIF
 
 NFRCORM=0
 
-! Set default for index to be used for unused/undefined fields
-NUNDEFLD=-99999999
-
 !      ----------------------------------------------------------------
 !*       2.    Modifies default values.
 !              -----------------------
@@ -850,15 +849,11 @@ WRITE(UNIT=KULOUT,FMT='('' NFRDHFG = '',I6,'' NFRDHFZ = '',I6,&
  & NFRDHFG,NFRDHFZ,NFRDHFD,NFRDHP,N6BINS  
 WRITE(UNIT=KULOUT,FMT='('' NFRCO = '',I6)') NFRCO
 WRITE(UNIT=KULOUT,FMT='('' NFRCORM = '',I6)') NFRCORM
-WRITE(UNIT=KULOUT,FMT='('' NUNDEFLD = '',I6)') NUNDEFLD
 
 WRITE(KULOUT,*) ' NPOSTS =  ',NPOSTS(0),(NPOSTS(J),J=1,ABS(NPOSTS(0)))
-WRITE(KULOUT,*) ' NPOSTSMIN =  ',(NPOSTSMIN(J),J=0,JPNPST)
 WRITE(KULOUT,*) ' NPISPS =  ',NPISPS(0),(NPISPS(J),J=1,ABS(NPISPS(0)))
 WRITE(KULOUT,*) ' NHISTS =  ',NHISTS(0),(NHISTS(J),J=1,ABS(NHISTS(0)))
-WRITE(KULOUT,*) ' NHISTSMIN =  ',(NHISTSMIN(J),J=0,JPNPST)
 WRITE(KULOUT,*) ' NSFXHISTS = ',NSFXHISTS(0),(NSFXHISTS(J),J=1,ABS(NSFXHISTS(0)))
-WRITE(KULOUT,*) ' NSFXHISTSMIN =  ',(NSFXHISTSMIN(J),J=0,JPNPST)
 WRITE(KULOUT,*) ' NGDITS =  ',NGDITS(0),(NGDITS(J),J=1,ABS(NGDITS(0)))
 WRITE(KULOUT,*) ' NSDITS =  ',NSDITS(0),(NSDITS(J),J=1,ABS(NSDITS(0)))
 WRITE(KULOUT,*) ' NDHPTS =  ',NDHPTS(0),(NDHPTS(J),J=1,ABS(NDHPTS(0)))
@@ -925,20 +920,23 @@ WRITE(UNIT=KULOUT,FMT='(A,L2)') ' LRGPTCNORM(2) = ',LRGPTCNORM(2)
 WRITE(UNIT=KULOUT,FMT='(A,L2)') ' LRGPTCNORM(3) = ',LRGPTCNORM(3)
 WRITE(UNIT=KULOUT,FMT='(A,L2)') ' LVERCOR = ',LVERCOR
 
-! Ocean coupling:
-WRITE(UNIT=KULOUT,FMT='(A,L2)') ' LCOUPLO4 = ',LCOUPLO4
-
 ! PC output
+
 WRITE(UNIT=KULOUT,FMT='(A,L2)') ' LPC_FULL = ',LPC_FULL
 WRITE(UNIT=KULOUT,FMT='(A,L2)') ' LPC_CHEAP = ',LPC_CHEAP
 WRITE(UNIT=KULOUT,FMT='(A,L2)') ' LPC_NESCT = ',LPC_NESCT
-WRITE(UNIT=KULOUT,FMT='(A,L2)') ' LPC_NESCV = ',LPC_NESCV
 WRITE(UNIT=KULOUT,FMT='(A,L2)') ' LPC_NESC = ',LPC_NESC
-
-! YOMPLDSW printings
 WRITE(UNIT=KULOUT,FMT='(A,L2,A,L2)')&
  & ' LOPT_SCALAR = ',LOPT_SCALAR,' LOPT_RS6K = ',LOPT_RS6K  
-
+WRITE(NULOUT,*)'PRINTOUT of SETUPS DONE BEFORE OUTPUT UNIT DEFINED'
+WRITE(NULOUT,'(A,I10,A,I10)')&
+ & ' MP_TYPE= ',MP_TYPE,' MBX_SIZE= ',MBX_SIZE  
+!     ------------------------------------------------------------------
+!  GSTATS  printing
+WRITE(NULOUT,'(''LSTATS,LSYNCSTATS,LDETAILED_STATS,LXML_STATS '')')
+WRITE(NULOUT,'(4(1X,L4))') LSTATS,LSYNCSTATS,LDETAILED_STATS,LXML_STATS
+WRITE(NULOUT,'(''LSTATS_COMMS,LSTATS_OMP,LTRACE_STATS '')')
+WRITE(NULOUT,'(3(1X,L4))') LSTATS_COMMS,LSTATS_OMP,LTRACE_STATS
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUCT0',1,ZHOOK_HANDLE)
 END SUBROUTINE SUCT0

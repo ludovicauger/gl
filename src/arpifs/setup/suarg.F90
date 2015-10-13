@@ -51,7 +51,6 @@ SUBROUTINE SUARG
 !      R. El Khatib 22-Mar-2012 Fix uninitialized variables
 !      R. El Khatib 30-Mar-2012 fanmsg to re-direct FA software verbosity towards nulout
 !      R. El Khatib 13-Aug-2013 NUCMAX=NSMAX
-!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -67,10 +66,10 @@ USE YOMARG   , ONLY :  NULOEN   ,NUMEN    ,NULIM    ,NCONF    ,NSTOP    ,&
  & NUECMWF=>NECMWF  ,LUSLAG=>LSLAG   ,NUSLAG=>NSLAG    ,CUNMEXP=>CNMEXP ,&
  & LUELAM=>LELAM    ,UTSTEP=>TSTEP
 USE YOMLUN   , ONLY : NULOUT   ,NINISH   ,NPPPSH   ,NULNAM
-USE YOMCT0   , ONLY : LARPEGEF ,NSTEPINI ,LFPART2
+USE YOMCT0   , ONLY : LARPEGEF ,NPROC    ,NSTEPINI ,LFPART2
 USE YOMOPH   , ONLY : CFNPL
 USE YOMFPC   , ONLY : CFPFMT
-USE YOMMP0   , ONLY : NPROC, MYPROC
+USE YOMMP0   , ONLY : MYPROC   
 USE YOMFPCT0 , ONLY : NFPCT0
 USE IOSTREAM_MIX , ONLY : INI_IOSTREAM, SETUP_IOSTREAM, SETUP_IOREQUEST,  &
  & CLOSE_IOSTREAM, TYPE_IOSTREAM , TYPE_IOREQUEST, IO_INQUIRE, &
@@ -78,7 +77,9 @@ USE IOSTREAM_MIX , ONLY : INI_IOSTREAM, SETUP_IOSTREAM, SETUP_IOREQUEST,  &
 USE MPL_MODULE, ONLY : MPL_ALLGATHERV
 USE grib_api, ONLY : grib_open_file, grib_new_from_file, grib_get ,&
  &  grib_close_file
-USE FA_MOD   , ONLY : JD_YEA, JD_MON, JD_DAY, JD_SEM, JD_SET
+USE FA_MOD   , ONLY : &
+                      & JD_YEA, JD_MON, JD_DAY, &  
+                      & JD_SEM, JD_SET
 
 !     ------------------------------------------------------------------
 

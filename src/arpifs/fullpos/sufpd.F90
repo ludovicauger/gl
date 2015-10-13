@@ -58,7 +58,6 @@ SUBROUTINE SUFPD
 !      R. El Khatib : 01-Mar-2012 LFPSPEC => NFPOS
 !      R. El Khatib : 27-Jul-2012 More prints
 !      R. El Khatib : 05-Sep-2012 Cleanings
-!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      R. El Khatib 27-Sep-2013 Boyd periodization in Fullpos-2
 !     ------------------------------------------------------------------
 
@@ -66,7 +65,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR
-USE YOMDIM   , ONLY : YRDIM
+USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NDGUXG   ,NDLUXG   ,NDGUNG   ,NDLUNG
 USE YOMFPC   , ONLY : CFPFMT   ,CFPDOM   ,NFPDOM   ,LTRACEFP, NFPBOYD  ,&
  & LAGGED_BIPER, LRAW_BIPER
 USE YOMFPD   , ONLY : NLAT     ,NLON     ,RLATC    ,RLONC    ,RDELX    ,RDELY    ,&
@@ -75,9 +74,12 @@ USE YOMFPD   , ONLY : NLAT     ,NLON     ,RLATC    ,RLONC    ,RDELX    ,RDELY   
  & NFPBWX, NFPBLX, NFPBUX, NFPBEX,&
  & NFPBWY, NFPBLY, NFPBUY, NFPBEY, RFPBSCAL,&
  & NFPNOEXTZG, NFPNOEXTZL
-USE YEMGEO   , ONLY : EDELX    ,EDELY    ,ELONC    ,ELATC    ,ELON0    ,ELAT0    ,LMRT
+USE YEMGEO   , ONLY : EDELX    ,EDELY    ,&
+ & ELONC    ,ELATC    ,ELON0    ,ELAT0    ,RCORI_ACAD ,&
+ & LMRT     ,LMAP , RLAT_ACAD, RLON_ACAD
 USE YOMCT0   , ONLY : LFPART2  ,LELAM  ,LRPLANE ,NFPOS
 USE YOMCST   , ONLY : RPI      ,RA
+USE YOMARG   , ONLY : NSUPERSEDE,UGEMU
 
 !     ------------------------------------------------------------------
 
@@ -103,10 +105,9 @@ LOGICAL                       :: LLMRT
 #include "posnam.intfb.h"
 
 #include "namfpd.nam.h"
+#include "nemgeo.nam.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NDGLG=>YRDIM%NDGLG, NDLUXG=>YRDIM%NDLUXG, NDGUNG=>YRDIM%NDGUNG, &
- & NDGUXG=>YRDIM%NDGUXG, NDLUNG=>YRDIM%NDLUNG, NDLON=>YRDIM%NDLON)
 IF (LHOOK) CALL DR_HOOK('SUFPD',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -132,6 +133,21 @@ IF (.NOT.LELAM.AND.(CFPFMT == 'GAUSS'.OR.CFPFMT == 'MODEL')) THEN
 ELSEIF (LELAM.AND.(CFPFMT == 'LELAM'.OR.CFPFMT == 'MODEL')) THEN
   ! * Arrival grid = LELAM grid
   !   (RDELX,RDELY) is given in metres.
+  !   Read namelist or use value computed in suarg, waiting for a cleanup
+  CALL POSNAM(NULNAM,'NEMGEO')
+  READ(NULNAM,NEMGEO)
+  IF (NSUPERSEDE==1.OR.LFPART2) THEN
+    ELATC=MOD(UGEMU(6)*ZRD2DG,360._JPRB)
+    ELONC=MOD(UGEMU(5)*ZRD2DG,360._JPRB)
+    IF (UGEMU(2) < 0.0_JPRB) THEN
+      EDELX=MOD(UGEMU(7)*ZRD2DG,360._JPRB)
+      EDELY=MOD(UGEMU(8)*ZRD2DG,360._JPRB)
+    ELSE
+      EDELX=UGEMU(7)
+      EDELY=UGEMU(8)
+    ENDIF
+  ENDIF
+  !     Default values as the LAM model
   NFPLUX=NDLUXG
   NFPGUX=NDGUXG
   IF (CFPFMT == 'MODEL'.OR.NFPOS > 1) THEN
@@ -405,16 +421,35 @@ ELSE
         NLON(J)=NDLUXG
         NLAT(J)=NDGUXG
         ! Find largest LALON domain included
-        ZLON0 = ELON0*ZDG2RD
-        ZLAT0 = ELAT0*ZDG2RD
-        ZLONC = ELONC*ZDG2RD
-        ZLATC = ELATC*ZDG2RD
-        ZDELX = EDELX
-        ZDELY = EDELY
-        LLMRT = LMRT
+        IF (NSUPERSEDE==1.OR.LFPART2) THEN
+          ZLON0=UGEMU(3)
+          ZLAT0=UGEMU(4)
+          ZLONC=UGEMU(5)
+          ZLATC=UGEMU(6)
+          ZDELX=UGEMU(7)
+          ZDELY=UGEMU(8)
+          LLMRT = (INT(UGEMU(1)) == -2)
+        ELSE
+          ELONC = 10._JPRB
+          ELATC = 60._JPRB
+          ELON0 = 10._JPRB
+          ELAT0 = 60._JPRB
+          EDELX = 10000._JPRB
+          EDELY = 10000._JPRB
+          LMRT  = .FALSE.
+          CALL POSNAM(NULNAM,'NEMGEO')
+          READ(NULNAM,NEMGEO)
+          ZLON0 = ELON0*ZDG2RD
+          ZLAT0 = ELAT0*ZDG2RD
+          ZLONC = ELONC*ZDG2RD
+          ZLATC = ELATC*ZDG2RD
+          ZDELX = EDELX
+          ZDELY = EDELY
+          LLMRT = LMRT
+        ENDIF
         IF (.NOT.LRPLANE) THEN
           ELON0 = 0._JPRB  ! forcing init at 0 (latlon), may be wrong values
-          ELAT0 = 0._JPRB  ! when reading them in NEMGEO in SUEGEM_NAML
+          ELAT0 = 0._JPRB  ! when reading them in NEMGEO few lines above 
           RLONC(J)=ZLONC
           RLATC(J)=ZLATC
           RDELX(J)=ZDELX*ZRD2DG
@@ -731,5 +766,4 @@ IF (IERR > 0) CALL ABOR1('SUFPD: ABOR1 CALLED')
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUFPD',1,ZHOOK_HANDLE)
-END ASSOCIATE
 END SUBROUTINE SUFPD

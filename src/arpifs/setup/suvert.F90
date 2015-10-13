@@ -2,7 +2,7 @@
 ! compiler bug on RS6000
 @PROCESS NOOPTIMIZE
 #endif
-SUBROUTINE SUVERT
+SUBROUTINE SUVERT(LDDO)
 
 !**** *SUVERT*  - Routine to initialize vertical coordinate
 
@@ -16,6 +16,8 @@ SUBROUTINE SUVERT
 !     *CALL* SUVERT
 !        Explicit arguments :
 !        --------------------
+!        LDDO : allows to activate or desactivate some parts of this routine.
+!               (parts under LDDO are not done in the call to SUVERT done under SUVERTDLR).
 
 !        Implicit arguments :
 !        --------------------
@@ -38,6 +40,9 @@ SUBROUTINE SUVERT
 
 !     Modifications.
 !     --------------
+!      Modified 08-2002 C. Smith : use "w" as prognostic variable in the
+!       semi-lag advection of vertical divergence in the NH model.
+!       => new arrays VCUICOH and NVAUTH.
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      Modified : 04-11-15 by K. YESSAD: add printings for VAF and VBF.
 !      15-Feb-2005 K. Yessad  add variable TOPPRES.
@@ -49,39 +54,47 @@ SUBROUTINE SUVERT
 !      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TVAB, TVETA, TVSLETA
 !      R. El Khatib 10-Aug-2011 NIOLEVG management
 !      K. Yessad (Mar 2012): code reorganisation
+!      K. Yessad (Apr 2012): optimise calculation of NRLEVX.
 !      K. Yessad (Jun 2012): externalisable SUVSLETA to compute YRVSLETA.
 !      R. El Khatib 26-Jul-2012 part 1 moved in SUVV1
 !      P. Smolikova and J. Vivoda (Oct 2013): new options for VFE-NH
-!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 ! End Modifications
 !-------------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIMV  , ONLY : YRDIMV
+USE YOMDIMV  , ONLY : NFLEVG, NRLEVX, NIOLEVG
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NPRINTLEV, LREGETA, LVFE_REGETA
-USE YOMMP0   , ONLY : LOUTPUT
-USE YOMVERT  , ONLY : YRVAB, YRVETA, YRVFE
+USE YOMCT0   , ONLY : NPRINTLEV, LSLAG, LREGETA, LVFE_REGETA, LOUTPUT, LNHDYN
+USE YOMVERT  , ONLY : YRVAB, YRVETA
+USE YOMVERTFE, ONLY : RINTE, RINTBF11
+USE YOMVV1   , ONLY : DVALH, DVBH
 USE YOMCVER  , ONLY : LVERTFE, LVFE_CENTRI, LVFE_VDA, RVFE_CENTRI, LVFE_INTB
+USE YOMDYNA  , ONLY : LVSPLIP, LGWADV
+USE IOSTREAM_MIX , ONLY : INI_IOSTREAM
 
 !-------------------------------------------------------------------------------
 
 IMPLICIT NONE
+LOGICAL,INTENT(IN) :: LDDO
 
 !-------------------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZVALH(0:YRDIMV%NIOLEVG), ZVBH(0:YRDIMV%NIOLEVG)
-REAL(KIND=JPRB) :: ZVBF(YRDIMV%NFLEVG+1)
-REAL(KIND=JPRB) :: ZZD(0:YRDIMV%NFLEVG),ZP1,ZP2,ZPOWER_CENTRI
-REAL(KIND=JPRB) :: ZIN(0:YRDIMV%NFLEVG+1)
+REAL(KIND=JPRB) :: ZVALH(0:NIOLEVG), ZVBH(0:NIOLEVG)
+REAL(KIND=JPRB) :: ZVBF(NFLEVG+1)
+REAL(KIND=JPRB) :: ZZD(0:NFLEVG),ZP1,ZP2,ZPOWER_CENTRI
+REAL(KIND=JPRB) :: ZIN(0:NFLEVG+1)
 REAL(KIND=JPRB), ALLOCATABLE :: ZKNOT(:)
 
 INTEGER(KIND=JPIM) :: IORDER, ILEVEL, J, ID
 
+INTEGER(KIND=JPIM), PARAMETER :: JPKS=KIND(ZVALH)
+
 INTEGER(KIND=JPIM) :: IREF, JLEV, JIT
 
-REAL(KIND=JPRB) :: ZFAC
+REAL(KIND=JPRB) :: ZDVETAH, ZFAC  
+LOGICAL :: LLNEED_VSPLIP,LLNEED_VCUICO,LLNEED_VCUICOH,LLNEED_NVAUTF,LLNEED_NVAUTH
+LOGICAL :: LLNEED(5),LLVERBOSE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -89,10 +102,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "suvertfe.intfb.h"
 #include "suvfe_knot.intfb.h"
+#include "suvsleta.intfb.h"
+#include "suvsplip.intfb.h"
 #include "verint.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NIOLEVG=>YRDIMV%NIOLEVG, NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('SUVERT',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -377,6 +391,70 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
+!*            4. SET UP VERTICAL SYSTEM: YRVSLETA.
+!             ------------------------------------
+
+! values of these keys must be updated according to the current use of vertical interpolations.
+LLNEED_VSPLIP=LSLAG.AND.LVSPLIP            ! spline vertical interpolations
+LLNEED_VCUICO=LSLAG                        ! cubic interpolations for full level quantities
+LLNEED_VCUICOH=LSLAG.AND.LNHDYN.AND.LGWADV ! cubic interpolations for half level quantities
+LLNEED_NVAUTF=LSLAG                        ! any vertical interpolation for full level quantities
+LLNEED_NVAUTH=LSLAG.AND.LNHDYN.AND.LGWADV  ! any vertical interpolation for half level quantities
+
+IF (NFLEVG > 1) THEN
+
+  ! * compute optimal value of NRLEVX; set to (2 / min(delta eta)) + 1
+  IF (LLNEED_NVAUTF .OR. LLNEED_NVAUTH) THEN
+    ZDVETAH=1._JPRB
+    DO JLEV=1,NFLEVG
+      ZDVETAH=MIN(ZDVETAH,YRVETA%VETAH(JLEV)-YRVETA%VETAH(JLEV-1))
+    ENDDO
+    NRLEVX=NINT(2.0_JPRB/ZDVETAH + 0.5_JPRB)+1
+  ELSE
+    NRLEVX=1
+  ENDIF
+  WRITE(NULOUT,*) ''
+  WRITE(NULOUT,*) ' NRLEVX=',NRLEVX
+
+  ! * externalisable part of interpolator: computes RVSPTRI, RVSPC, RFVV.
+  IF (LLNEED_VSPLIP) THEN 
+    CALL SUVSPLIP
+  ENDIF
+
+  ! * externalisable part of interpolator: attributes of YRVSLETA.
+  LLNEED(1)=LLNEED_VCUICO
+  LLNEED(2)=LLNEED_VCUICOH
+  LLNEED(3)=LLNEED_NVAUTF
+  LLNEED(4)=LLNEED_NVAUTH
+  LLNEED(5)=LLNEED_VSPLIP
+  LLVERBOSE=LOUTPUT.AND.NPRINTLEV >= 1
+  CALL SUVSLETA(LLNEED,LLVERBOSE)
+
+ELSE
+
+  NRLEVX=1
+
+ENDIF ! NFLEVG
+
+!     ------------------------------------------------------------------
+
+!*            5. ADDITIONAL ACTIONS.
+!             ----------------------
+
+IF (LDDO) THEN
+  IF (NIOLEVG == NFLEVG) THEN
+    CALL INI_IOSTREAM(PVAH=YRVAB%VAH(:),PVBH=YRVAB%VBH(:))
+  ELSE
+    ! This case is general ; but the case above is kept for safety
+    DO JLEV=0,NIOLEVG
+      ZVALH(JLEV)=REAL(DVALH(JLEV),JPKS)/YRVAB%VP00
+      ZVBH (JLEV)=REAL(DVBH(JLEV),JPKS)
+    ENDDO
+    CALL INI_IOSTREAM(KFLEVG=NIOLEVG,PVAH=ZVALH,PVBH=ZVBH)
+  ENDIF
+ENDIF ! LDDO
+
+!     ------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('SUVERT',1,ZHOOK_HANDLE)
-END ASSOCIATE
 END SUBROUTINE SUVERT

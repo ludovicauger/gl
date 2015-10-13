@@ -43,7 +43,7 @@ SUBROUTINE SUELEGA
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : YRDIM
+USE YOMDIM   , ONLY : NDGLG
 USE YOMLEG   , ONLY : YRCSGLEG
 
 !     ------------------------------------------------------------------
@@ -53,24 +53,8 @@ IMPLICIT NONE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------ 
-ASSOCIATE(NDGENG=>YRDIM%NDGENG, NDGLG=>YRDIM%NDGLG, NDGSAG=>YRDIM%NDGSAG)
-
 IF (LHOOK) CALL DR_HOOK('SUELEGA',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------ 
-
-! ky: allocated if LELAM=T too to avoid problems but they should not be used under LELAM=T. 
-!     RMU and RSQM2 appear in SLCSET dummy arg interface, but are used under SLCSET for LELAM=F only.
-!     RLATIG is used in SUGRIB for LELAM=T too.
-ALLOCATE(YRCSGLEG)
-ALLOCATE(YRCSGLEG%RW    (NDGLG))
-ALLOCATE(YRCSGLEG%RMU   (NDGSAG:NDGENG))
-ALLOCATE(YRCSGLEG%R1MU2 (NDGSAG:NDGENG))
-ALLOCATE(YRCSGLEG%R1MUI (NDGSAG:NDGENG))
-ALLOCATE(YRCSGLEG%R1MUA (NDGSAG:NDGENG))
-ALLOCATE(YRCSGLEG%RSQM2 (NDGSAG:NDGENG))
-ALLOCATE(YRCSGLEG%R1QM2 (NDGSAG:NDGENG))
-ALLOCATE(YRCSGLEG%RACTHE(NDGSAG:NDGENG))
-ALLOCATE(YRCSGLEG%RLATIG(NDGSAG:NDGENG))
 
 YRCSGLEG%RW(:)=1.0_JPRB/REAL(NDGLG,JPRB) ! from suecuv.F90
 YRCSGLEG%RMU(:)=0.0_JPRB                 ! from suegeo2.F90
@@ -85,5 +69,4 @@ YRCSGLEG%RLATIG(:)=0.0_JPRB              ! from suegeo2.F90
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUELEGA',1,ZHOOK_HANDLE)
-END ASSOCIATE
 END SUBROUTINE SUELEGA

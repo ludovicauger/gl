@@ -41,16 +41,15 @@ SUBROUTINE SULAP
 !      K. Yessad 15-May-2006: memory optimisations for stretched geometry
 !      0. Spaniel 15-Nov-2007: cleaning
 !      R. El Khatib 27-Sep-2013 Cleaning for LAM
-!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : NPRINTLEV, LALLOPR, LELAM
+USE YOMCT0   , ONLY : NPRINTLEV, LOUTPUT, LALLOPR, LELAM, NPRTRW     
 USE YOMCST   , ONLY : RA
-USE YOMDIM   , ONLY : YRDIM
+USE YOMDIM   , ONLY : NSMAX, NCMAX, NUMP, NSPEC, NSPEC2, NUMCP
 USE YOMLAP   , ONLY : YRLAP
-USE YOMMP0   , ONLY : LOUTPUT, NPRTRW, MYSETW
+USE YOMMP0   , ONLY : MYSETW
 USE YOMLUN   , ONLY : NULOUT
 
 !     ------------------------------------------------------------------
@@ -74,8 +73,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-ASSOCIATE(NSMAX=>YRDIM%NSMAX, NSPEC2=>YRDIM%NSPEC2, NUMCP=>YRDIM%NUMCP, &
- & NCMAX=>YRDIM%NCMAX, NUMP=>YRDIM%NUMP, NSPEC=>YRDIM%NSPEC)
 IF (LHOOK) CALL DR_HOOK('SULAP',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
@@ -86,7 +83,6 @@ IF (LHOOK) CALL DR_HOOK('SULAP',0,ZHOOK_HANDLE)
 IU = NULOUT
 LLP = NPRINTLEV >= 1.OR. LALLOPR
 
-ALLOCATE(YRLAP)
 ALLOCATE(YRLAP%MYMS(NUMCP))
 IF(LLP)WRITE(IU,9) 'YRLAP%MYMS     ',SIZE(YRLAP%MYMS     ),SHAPE(YRLAP%MYMS     )
 ALLOCATE(YRLAP%RLAPDI(-1:NSMAX+2))
@@ -105,7 +101,8 @@ ALLOCATE(YRLAP%NVALUE (NSPEC2))
 IF(LLP)WRITE(IU,9) 'YRLAP%NVALUE   ',SIZE(YRLAP%NVALUE   ),SHAPE(YRLAP%NVALUE   )
 
 IF (LELAM) THEN
-  ! nasm0 is not used in LAM models
+! nasm0 is not used in aladin
+  YRLAP%NASM0(:)=HUGE(1_JPIM)
 ELSE
   CALL TRANS_INQ(KASM0=YRLAP%NASM0)
 ENDIF
@@ -220,5 +217,4 @@ ENDIF
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SULAP',1,ZHOOK_HANDLE)
-END ASSOCIATE
 END SUBROUTINE SULAP

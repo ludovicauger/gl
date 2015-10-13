@@ -48,12 +48,12 @@ SUBROUTINE SUELAP
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : YRDIM
-USE YOMCT0   , ONLY : NCONF    ,NPRINTLEV
+USE YOMDIM   , ONLY : NMSMAX   ,NSMAX    ,NUMP     ,NSPEC2   ,NSPEC2G
+USE YOMCT0   , ONLY : LOUTPUT  ,NCONF    ,NPRINTLEV
 USE YEMGEO   , ONLY : EXWN     ,EYWN
 USE YOMLAP   , ONLY : YRLAP 
+!USE YOMLAP   , ONLY : SE0L
 USE YEMLAP   , ONLY : YRLEP
-USE YOMMP0   , ONLY : LOUTPUT
 USE YOMLUN   , ONLY : NULOUT
 USE YEMDIM   , ONLY : NISNAX   ,NISMAX  ,NSECPLG
 
@@ -71,16 +71,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
-ASSOCIATE(NSMAX=>YRDIM%NSMAX, NMSMAX=>YRDIM%NMSMAX, NUMP=>YRDIM%NUMP, &
- & NSPEC2=>YRDIM%NSPEC2, NSPEC2G=>YRDIM%NSPEC2G)
-
 IF (LHOOK) CALL DR_HOOK('SUELAP',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*       0.    Allocate space for Laplace arrays.
 !              ----------------------------------
 
-ALLOCATE(YRLEP)
 ALLOCATE(YRLEP%NCPL2M  (0:NMSMAX))
 WRITE(NULOUT,9990) 'YRLEP%NCPL2M   ',SIZE(YRLEP%NCPL2M  ),SHAPE(YRLEP%NCPL2M  )
 ALLOCATE(YRLEP%NCPL4M  (0:NMSMAX))
@@ -282,5 +278,4 @@ ENDIF
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUELAP',1,ZHOOK_HANDLE)
-END ASSOCIATE
 END SUBROUTINE SUELAP
