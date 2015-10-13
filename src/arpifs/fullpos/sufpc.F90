@@ -113,8 +113,7 @@ USE YOMPHY   , ONLY : LMPHYS   ,LNEIGE   ,LHMTO    ,LOZONE   ,LSOLV
 USE YOEPHY   , ONLY : LEPHYS
 USE YOMCST   , ONLY : RG
 USE YOMCT0   , ONLY : LECMWF   ,CNPPATH  ,CFDIRLST ,LELAM    ,NFPOS
-USE YOMARG   , ONLY : NUFLEV
-USE YOMDIMV  , ONLY : NFLEVG
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMFPCT0 , ONLY : NFPCT0
 USE YOMFA    , ONLY : NVGRIB
 USE YOM_YGFL , ONLY : YO3
@@ -145,6 +144,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 #include "namfpc.nam.h"
 !     ------------------------------------------------------------------
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('SUFPC',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -749,7 +749,7 @@ NFP3F=(J-1)*MIN(1,NFP3DFF)
 
 !    first value flagged -99 means: generate all model levels
 IF (NRFP3S(1) == -99 ) THEN
-  DO J=1,NUFLEV
+  DO J=1,NFLEVG ! NFLEVG or NIOLEVG there?
     NRFP3S(J) = J
   ENDDO
 ENDIF
@@ -1203,8 +1203,8 @@ ENDIF
 
 WRITE (NULOUT,*) 'NFPBOYD = ',NFPBOYD
 
-
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUFPC',1,ZHOOK_HANDLE)
+END ASSOCIATE
 END SUBROUTINE SUFPC

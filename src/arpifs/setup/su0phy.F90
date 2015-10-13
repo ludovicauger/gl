@@ -41,20 +41,6 @@ SUBROUTINE SU0PHY(KULOUT)
 
 !     Modifications.
 !     --------------
-!      Modified by F. Bouyssel  : 2001-03-03 LRRMESSP
-!      Modified by J.M. Piriou  : 2001-11-27 LSRCONT
-!      Modified by J.M. Piriou  : 2002-11-15 LNEBNXR
-!      Modified by F. Bouyssel  : 2002-06-25 LCVPPLIS and LRRGUST
-!      R. El Khatib : 2001-08-07 Pruning options
-!      P. Marquet  : 02-02-14 YOMPHY
-!      P. Marquet  : 02-06-18 LBCCOND (Becht/Chab ACCOND)
-!      P. Marquet  : 02-08-30 LCVRAV3    (old ACCVIMP_V3)
-!      J.M. Piriou  : 2002-01-10 set default values to operational ones.
-!      Modified by A.Beljaars   : 2002-11-12 LECURR (Ocean current)
-!      Modified by Y. Bouteloup : 2002-03-05 LO3ABC
-!      Modified 08-2002 C. Smith : use "w" as prognostic variable in the
-!       semi-lag advection of vertical divergence in the NH model.
-!      Modified by F. Bouyssel  : 2002-12-18 Cleaning of LCVPPLIS
 !      Modified by E. Bazile      : 2003-02-13 LFPCOR
 !      Modified by E. Bazile      : 2003-02-18 LNOIAS
 !      Modified by M. Janiskova : 2003-05 set-up for ECMWF stat.cloud scheme
@@ -135,6 +121,9 @@ SUBROUTINE SU0PHY(KULOUT)
 !      2013-11, J. Masek: Introduction of ACRANEB2 scheme.
 !      Y. Bouteloup 28-11-2013 LEFB for EFB parameterization
 !      Y. Bouteloup (January 2014) : change initialization of LEDKFI from .TRUE. to .FALSE.
+!      K. Yessad (July 2013): move YOMRCOEF setup in SU0PHY (formerly in SUDIM2).
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      JJMorcrette 20130709 AEROU17
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -224,7 +213,8 @@ USE YOMSIMPHL, ONLY : LSIMPH   ,LTRAJPS   ,LTRAJPST ,  LPROCLDTL, &
  & TADJ, LCONSENTH,LAPPROXCONV, LMELTTL,LMELTNL,LTRAJRAIN,LTRAJCOND,&
  & LNEBCVPPKF, DELTAH, LCOLLECTL, LEVAPTL, RMINEVP, LSMOOTHEVP,&
  & RMODULQCPROG, LIGELREPRO
-USE YOMRCOEF , ONLY : LRCOEF    ,LTLADDIA ,LGLOBRAD
+USE YOMRCOEF , ONLY : LRCOEF, NG3SR, NGMTR, NLATWR, NLATRD, NPCKFSR, NPCKFTHR, &
+ & NEXPBSR, NEXPBTHR, LTLADDIA ,LGLOBRAD
 USE YOMIOP   , ONLY : NPCKFT95 ,NEXPBT95
 USE YOMDYNA  , ONLY : LGWADV   ,L3DTURB
 USE YOMDYNCORE, ONLY: LAQUA, LHELDSUAREZ
@@ -942,7 +932,7 @@ IF(LEGWWMS) NNOGW=2
 NUVP=0
 IF(LUVPOUT) NUVP=2
 NAEROUT=0
-IF(LAEROUT) NAEROUT=9
+IF(LAEROUT) NAEROUT=17
 
 IF(LR2D) THEN
   LREASUR=.FALSE.
@@ -1165,7 +1155,27 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-!*       4.    Print final values.
+!*       4.    Compute some YOMRCOEF dimensions.
+!              ---------------------------------
+
+IF (LRCOEF) THEN
+  NG3SR=17
+  NGMTR=1
+ELSE
+  NG3SR=0
+  NGMTR=0
+ENDIF
+
+NLATWR=0
+NLATRD=0
+NPCKFSR=1
+NPCKFTHR=1
+NEXPBSR=6
+NEXPBTHR=6
+
+!     ------------------------------------------------------------------
+
+!*       5.    Print final values.
 !              -------------------
 
 WRITE(UNIT=KULOUT,FMT='('' COMMON YOMPHY '')')
@@ -1515,6 +1525,9 @@ IF (LGPCMT .AND. .NOT.LNCVPGY) THEN
   WRITE(NULOUT,'("SU0PHY: IF LGPCMT=T, LNCVPGY MUST BE T")')
   CALL ABOR1('SU0PHY: IF LGPCMT=T, LNCVPGY MUST BE T')
 ENDIF
+
+WRITE(KULOUT,'('' YOMRCOEF DIMENSIONS '')')
+WRITE(UNIT=KULOUT,FMT='('' NG3SR = '',I6,'' NGMTR = '',I6)') NG3SR,NGMTR
 
 !     ------------------------------------------------------------------
 

@@ -1,26 +1,5 @@
 SUBROUTINE SUFA
 
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NSCRTCH  ,NINISH   ,NPPPSH
-USE YOMCT0   , ONLY : LARPEGEF ,NCONF    ,LAROME   ,LECMWF
-USE YOMFA    , ONLY : NVGRIB,   NBITPG   ,NBITCS   ,NSTRON   ,NPULAP   , &
- & YFAOROG  ,YFASP    ,YFAPSI   ,YFAKHI   ,YFAUGEO  ,YFAVGEO  , &
- & YFAT     ,YFAPD    ,YFAVD    ,YFAQ     ,YFAL     ,YFALCONV ,YFAICONV , &
- & YFARCONV ,YFASCONV ,YFAI     ,NVERBOSE , &
- & YFAO3    ,YFACLF   ,YFAS     ,YFAR     ,YFAG     ,YFAH     ,YFATKE   , &
- & YFAEFB1  ,YFAEFB2  ,YFAEFB3,&
- & YFACPF   ,YFASPF   ,YFAFSP1  ,YFAFSP2  ,YFAFSP3  ,YFAFSP4  , &
- & YFAFSP5  ,YFASRC   ,YFASDSAT ,YFACVV   ,YFACVGQ  ,YFAQVA   , &
- & YFAUOM   ,YFAUAL   ,YFADOM   ,YFADAL   ,YFAUEN   ,YFAUNEBH , &
- & YFARKTH  ,YFARKTQV ,YFARKTQC ,YFALRAD  ,YFAIRAD  ,YFATTE   , &
- & YFAMXL   ,YFASHTUR  ,YFAFQTUR, YFAFSTUR
-USE YOMARG   , ONLY : NSUPERSEDE,CUNMEXP=>CNMEXP
-USE YOMFPCT0 , ONLY : NFPCT0
-USE YOMOPH   , ONLY : CFNPL
-USE TYPE_FADS, ONLY : YSUFAD
-
-
 !**** *SUFA*  - Initialize characteristics for GRIB packing
 !               in FA files (to do before FA files opening)
 !               Sous-programme de definition de quelques caracteristiques
@@ -72,6 +51,28 @@ USE TYPE_FADS, ONLY : YSUFAD
 !           and MAC scheme (coded by L. Gerard 09-Mar-2005)
 !      Y. Bouteloup  : 01-05-2009 Add Total (radiative) cloud water and ice
 !      R. El Khatib 30-Mar-2012 fanmsg
+!     ------------------------------------------------------------------
+
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NSCRTCH  ,NINISH   ,NPPPSH
+USE YOMCT0   , ONLY : LARPEGEF ,NCONF    ,LAROME   ,LECMWF   ,CNMEXP
+USE YOMFA    , ONLY : NVGRIB,   NBITPG   ,NBITCS   ,NSTRON   ,NPULAP   , &
+ & YFAOROG  ,YFASP    ,YFAPSI   ,YFAKHI   ,YFAUGEO  ,YFAVGEO  , &
+ & YFAT     ,YFAPD    ,YFAVD    ,YFAQ     ,YFAL     ,YFALCONV ,YFAICONV , &
+ & YFARCONV ,YFASCONV ,YFAI     ,NVERBOSE , &
+ & YFAO3    ,YFACLF   ,YFAS     ,YFAR     ,YFAG     ,YFAH     ,YFATKE   , &
+ & YFAEFB1  ,YFAEFB2  ,YFAEFB3,&
+ & YFACPF   ,YFASPF   ,YFAFSP1  ,YFAFSP2  ,YFAFSP3  ,YFAFSP4  , &
+ & YFAFSP5  ,YFASRC   ,YFASDSAT ,YFACVV   ,YFACVGQ  ,YFAQVA   , &
+ & YFAUOM   ,YFAUAL   ,YFADOM   ,YFADAL   ,YFAUEN   ,YFAUNEBH , &
+ & YFARKTH  ,YFARKTQV ,YFARKTQC ,YFALRAD  ,YFAIRAD  ,YFATTE   , &
+ & YFAMXL   ,YFASCC2  ,YFAGCCA
+USE YOMARG   , ONLY : NSUPERSEDE
+USE YOMFPCT0 , ONLY : NFPCT0
+USE YOMOPH   , ONLY : CFNPL
+USE TYPE_FADS, ONLY : YSUFAD
+
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -278,7 +279,7 @@ IF (LARPEGEF) THEN
 ! create a new file environement
   IF (NCONF /= 901 .AND. (NSUPERSEDE==1.OR.NFPCT0==0)) THEN
     IF (NFPCT0 /= 0) THEN
-      CLFNISH='ICMSH'//CUNMEXP//'INIT'
+      CLFNISH='ICMSH'//CNMEXP//'INIT'
       IUNTIN=NINISH
     ELSE
       CLFNISH=CFNPL

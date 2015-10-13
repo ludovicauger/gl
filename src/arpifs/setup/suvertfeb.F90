@@ -65,8 +65,9 @@ SUBROUTINE SUVERTFEB( &
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMCT0   , ONLY : LOUTPUT, NPRINTLEV
-USE YOMDIMV  , ONLY : NFLEVG
+USE YOMCT0   , ONLY : NPRINTLEV
+USE YOMMP0   , ONLY : LOUTPUT
+USE YOMDIMV  , ONLY : YRDIMV
 USE YOMCVER  , ONLY : LVFE_VDA, LVFE_APPROX
 USE YOMVERT  , ONLY : YRVETA
 USE YOMLUN   , ONLY : NULOUT
@@ -148,6 +149,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suvfe_knot.intfb.h"
 
 !     ------------------------------------------------------------------
+ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
 IF (LHOOK) CALL DR_HOOK('SUVERTFEB',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
@@ -430,6 +432,7 @@ IF (ALLOCATED(ZTM_W)) DEALLOCATE(ZTM_W)
 IF (ALLOCATED(ZWORK)) DEALLOCATE(ZWORK)
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUVERTFEB',1,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 END SUBROUTINE SUVERTFEB
