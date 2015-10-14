@@ -55,7 +55,7 @@ c Input and output parameters
      x           td_t(nlev_t_max,n_dim_t),
      x           dd_t(nlev_t_max,n_dim_t),
      x           ff_t(nlev_t_max,n_dim_t)
-      integer(kind=jpim) ierror
+      integer(kind=jpim) ierror,ie_id,ie_synop_time,ie_temp_time
 
 c-------------------------------------------------------------------------------
 
@@ -129,6 +129,10 @@ c Initialize constants etc.
       cdate = year * 10000 + month * 100 + day
       ctime = hour * 10000
 
+      ie_id=0
+      ie_synop_time=0
+      ie_temp_time=0
+
 c-------------------------------------------------------------------------------
 
 c Open the BUFR file
@@ -174,6 +178,16 @@ c Read BUFR record, return if end of file or reading error
             endif
 
             WRITE(6,*)'n_s,n_t',n_s_found,n_t_found
+
+            if ( ie_id .gt. 0 ) 
+     x      write(6,*)'Stations skipped due to wrong id:',ie_id
+            if ( ie_synop_time .gt. 0 ) 
+     x      write(6,*)'Stations skipped due to wrong synop time:',
+     x      ie_synop_time
+            if ( ie_temp_time .gt. 0 ) 
+     x      write(6,*)'Stations skipped due to wrong temp time:',
+     x      ie_temp_time
+
             return
 
          else if( ierr .ne. 0 ) then
@@ -225,6 +239,13 @@ c Create expanded descriptors list
 c-------------------------------------------------------------------------------
 
 c Check station-number and reporting time
+            if( any(values(1:2) .ge. 1.e+38_jprb)) then
+              write(6,*)'Cannot decode station id, skip this station',
+     x                   values(1:2)
+
+              ie_id=ie_id+1 
+              cycle read_loop
+            endif
 
             i_bl = nint(values(1))
             i_nr = nint(values(2))
@@ -235,6 +256,13 @@ c Check station-number and reporting time
 
             if ( lsynop ) then
 
+             if( any(values(4:8) .ge. 1.e+38_jprb)) then
+              write(6,*)'Cannot decode synop time, skip this station',
+     x                   values(4:8)
+              ie_synop_time = ie_synop_time + 1
+              cycle read_loop
+             endif
+
             odate = nint(values(4))*10000+
      x              nint(values(5))*100  +
      x              nint(values(6))
@@ -242,6 +270,13 @@ c Check station-number and reporting time
      x              nint(values(8))*100
 
             elseif ( ltemp ) then
+
+             if( any(values(5:9) .ge. 1.e+38_jprb)) then
+              write(6,*)'Cannot decode temp time, skip this station',
+     x                   values(5:9)
+              ie_temp_time = ie_temp_time + 1
+              cycle read_loop
+             endif
 
             odate = nint(values(5))*10000+
      x              nint(values(6))*100  +
