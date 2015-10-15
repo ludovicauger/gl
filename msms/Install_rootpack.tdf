@@ -49,6 +49,6 @@ include build.inc
    task Wrapup
       trigger ( CollectLogs == complete && InitRun == complete )
 
-enddsuite
+endsuite
 
 </PRE>
