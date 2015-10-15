@@ -13,7 +13,7 @@ SUBROUTINE openlfi(klun,infile)
  USE griblist
  USE fa_and_grib
  USE cadre, ONLY : lfi_version, set_lfi_xundef,xundef
- USE namelist_control, ONLY : outkey, &
+ USE namelist_control, ONLY : outkey,lpgdfile, &
                               printlev,nobits_default,maxkey
 
  IMPLICIT NONE
@@ -108,6 +108,10 @@ SUBROUTINE openlfi(klun,infile)
 
    SELECT CASE (TRIM(cname))
 
+   CASE('DIM_NATURE')
+     ! This is PGD file so we do not rotate any winds
+     lpgdfile = .TRUE.
+     CALL store_conf(cname,com,ilen,ii,zz)
    CASE('RPK')
      rpk = TRANSFER(zz(ii),1.0_jprb)
      IF ( rpk == 0.0_jprb ) THEN

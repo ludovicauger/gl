@@ -1,5 +1,11 @@
 MODULE fa_and_grib
 
+ ! 
+ ! Handle translations between FA/LFI and GRIB
+ !
+ ! Ulf Andrae, SMHI, over many years
+ ! 
+
  USE glkind, ONLY: jpim,jprb
  USE typez, ONLY : trans,gribkey,clen,full_name_len,nctrans
  USE namelist_control, ONLY : user_trans,maxekey

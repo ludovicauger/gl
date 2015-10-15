@@ -16,7 +16,8 @@ SUBROUTINE fl(infile,klun,framework)
  USE spectral, ONLY : do_spectral,setup_spectral,spg,nspec,&
                       espareord
  USE fa_and_grib
- USE namelist_control, ONLY : rmisval,skipsurfex,fstart
+ USE namelist_control, ONLY : rmisval,skipsurfex,fstart, &
+                              lpgdfile
 
  IMPLICIT NONE 
 
@@ -126,6 +127,9 @@ SUBROUTINE fl(infile,klun,framework)
        ENDDO
        DEALLOCATE(iwork)
        nfound = nfound + 1
+
+       lpgdfile = ANY(sfxname == 'DIM_NATURE' )
+
     CASE('SFX._FBUF_TYPE')
        ALLOCATE(sfxtype(n))
        ALLOCATE(iwork(n*2))
@@ -148,6 +152,7 @@ SUBROUTINE fl(infile,klun,framework)
     IF ( nfound == 4 ) EXIT
 
   ENDDO CHECK_LOOP
+
 
   !
   ! Determine the surfex version and set 
@@ -224,6 +229,10 @@ SUBROUTINE fl(infile,klun,framework)
      IF ( lgribinfo ) WRITE(6,*)'Skip:',cname,' ',cdum
      CALL lficas(iret,klun,cname,ilen,ipos,.TRUE.) 
      CYCLE SCAN_FILE
+   ENDIF
+
+   IF ( TRIM(cname) == 'S1D_FRAC_NATURE' ) THEN
+    lpgdfile = .TRUE.
    ENDIF
 
    ii = ii + 1
