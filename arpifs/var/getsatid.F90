@@ -237,7 +237,7 @@ DO JS = 1, NPLATFORMS
 
        ISERIES = PLATFORM_ID_MTSAT
 
-    CASE ('HIMAWARI')
+    CASE ('himawari')
        ISATIDS( 1,1:2) = (/ 173, 8/)
 
        ISERIES = PLATFORM_ID_HIMAWARI

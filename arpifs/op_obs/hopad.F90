@@ -2531,25 +2531,6 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
         ENDDO
       ENDDO
 
-
-
-    ! Do not compute AD for passive APD data
-    ICOUNTA(:) = 0
-    DO JNLV=1,IMXCOUNT
-      DO JOBS=1,ILEN
-        IF (JNLV>ICOUNT(JOBS)) CYCLE
-        IBDY=IPNLV(JOBS,JNLV)
-        IBODY = MLNKH2B(JOBS)+(IBDY-1)
-        ! Get datum_status.passive
-        IDSTA = IBITS(INT(ROBODY(IBODY,MDBDSTA)), NCMDPABP, NCMDPAOC)
-        IF ( IDSTA /= 1 ) THEN
-          ICOUNTA(JOBS) = ICOUNTA(JOBS) + 1
-          ZVPOBS(JOBS,ICOUNTA(JOBS))  = ZVPOBS(JOBS,JNLV)
-          ZXPP(JOBS,ICOUNTA(JOBS),1)  = ZXPP(JOBS,JNLV,1)
-        ENDIF
-      ENDDO
-    ENDDO
-
     ZVPOBS5(:,:)=0.0_JPRB
     CALL GPSZEN_DELAYAD(KDLEN,ILEN,IMXCOUNT,ICOUNTA,&
                        & ZPRESH,ZGEOPH,ZTF,ZQF,ZOROGOB,ZVPOBS5,&

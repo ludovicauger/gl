@@ -2225,7 +2225,6 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
       ZXPP(JOBS,:,1) = UNPACK(ZXPP(JOBS,1:ICOUNTA(JOBS),1), &
        & MASK=LLACTIVE(JOBS,:), FIELD=0.0_JPRB)
     ENDDO
-    DEALLOCATE(ZVPOBSA,ZVPOBS5A)
 
     !*          4.5.9.1 Variational bias correction for GPS APD/ZTD
 

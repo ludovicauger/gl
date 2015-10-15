@@ -87,7 +87,7 @@ ENDIF
 
 LLBAFERROR = CTYPE == 'ef' .OR. CTYPE == 'ea'
 IF(CTYPE == 'eb') CALL ABOR1('GRIB_CODE_MESSAGE : Unknown type -  eb ')
-IF(LLBAFERROR) CALL ABOR1('GRIB_CODE_MESSAGE : type ef and ea no longer supported ')
+!IF(LLBAFERROR) CALL ABOR1('GRIB_CODE_MESSAGE : type ef and ea no longer supported ')
 
 !*        1.1    ECMWF LOCAL GRIB
 
