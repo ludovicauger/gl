@@ -95,6 +95,31 @@
 # PREP                                                    #
 ###########################################################
 
+%sice_prep=(
+ NAM_SEAFLUXn=>{
+    LHANDLE_SIC            =>'.TRUE.,',
+    LSIC_FROM_FILE         =>'.TRUE.,',
+    CSEA_ICE               =>'"SICE",',
+    NICE_LAYER             =>'4,',
+ },
+ NAM_PREP_SEAFLUX=>{
+    CFILE_SIC           =>'"CFILE_SIC",',
+    CTYPE_SIC           =>'"GRIB  "',
+ },
+ NAM_SIMPLE_ICE=>{
+    XICE_THICKNESS      =>'.75,',
+    LICE_HAS_SNOW       =>'.FALSE.,',
+    CICE_SNOW           =>'"S-D",',
+    NICE_SNOW_NLAYERS   =>'4,',
+    XICE_SNOW_HEIGHT    =>'.3,',
+    LSIC_DRIVEN_THICKNESS=>'.FALSE.',
+    XSIC_DRIVEN_MAX_THICKNESS=>'1.',
+ },
+ NAM_PREP_SIMPLE_ICE=>{
+    LINIT_FROM_SST => '.TRUE.,',
+ },
+);
+
 %isba_prep=(
  NAM_PREP_ISBA=>{
    LISBA_CANOPY  => '.TRUE.,',
@@ -148,11 +173,37 @@
  NAM_PREP_SEAFLUX=>{
    LSEA_SBL     => '.FALSE.,',
  },
+ NAM_SEAFLUXn=>{
+    CSEA_ICE               =>'"NONE",',
+    LHANDLE_SIC            =>'.FALSE.,',
+ },
 );
 
 ###########################################################
 # FORECAST                                                #
 ###########################################################
+
+%sice_forecast=(
+ NAM_SEAFLUXn=>{
+    LHANDLE_SIC            =>'.TRUE.,',
+    LSIC_FROM_FILE         =>'.TRUE.,',
+    CSEA_ICE               =>'"SICE",',
+    NICE_LAYER             =>'4,',
+ },
+ NAM_SIMPLE_ICE=>{
+    XICE_THICKNESS            => '.75,',
+    LICE_HAS_SNOW             => '.FALSE.,',
+    CICE_SNOW                 => '"S-D",',
+    NICE_SNOW_NLAYERS         => '4,',
+    XICE_SNOW_HEIGHT          => '.3,',
+    LSIC_DRIVEN_THICKNESS     => '.FALSE.',
+    XSIC_DRIVEN_MAX_THICKNESS => '1.',
+ },
+ NAM_DIAG_SURFn=>{
+   LCOEF             => '.TRUE.,',
+   LSURF_VARS        => '.TRUE.,',
+ },
+);
 
 %isba_forecast=(
  NAM_ISBAn=>{
@@ -197,6 +248,8 @@
   LPWG      => '.FALSE.,',
   LPRECIP   => '.FALSE.,',
   LPWEBB    => '.FALSE.,',
+  CSEA_ICE    =>'"NONE",',
+  LHANDLE_SIC =>'.FALSE.,',
  },
  NAM_ISBAn=>{
   LCANOPY_DRAG => '.TRUE.,',
@@ -214,9 +267,38 @@
 ######################################################################################
 #     ASSIMILATION SETTINGS                                                          #
 ######################################################################################
+%sice_assim=(
+ NAM_SEAFLUXn=>{
+    LHANDLE_SIC            =>'.TRUE.,',
+    LSIC_FROM_FILE         =>'.TRUE.,',
+    CSEA_ICE               =>'"SICE",',
+    NICE_LAYER             =>'4,',
+ },
+ NAM_SIMPLE_ICE=>{
+   LICE_HAS_SNOW       =>'.FALSE.,',
+   XICE_THICKNESS      =>'.75,',
+   CICE_SNOW           =>'"S-D",',
+   NICE_SNOW_NLAYERS   =>'4,',
+   XICE_SNOW_HEIGHT    =>'.3,',
+   LSIC_DRIVEN_THICKNESS      =>'.FALSE.',
+   XSIC_DRIVEN_MAX_THICKNESS  =>'1.',
+ 
+},
+ NAM_PREP_SEAFLUX=>{
+    CFILE_SIC          => 'CFILE_SIC,',
+    CTYPE_SIC          => '"GRIB  "',
+    LSEA_SBL           => '.FALSE.',
+ },
+ NAM_PREP_SIMPLE_ICE=>{
+    LINIT_FROM_SST             =>'.TRUE.,',
+    LPREP_ONLY_NEW_ICE         =>'.TRUE.,',
+    LEXTRAPOLATE_FROM_FORECAST =>'.TRUE.,',
+    CFORECAST_GRIB             =>'CFORECAST_GRIB',
+ },
+);
 
 %assim_surfex=(
-  NAM_NACVEG=>{
+ NAM_NACVEG=>{
    NECHGU      => ''.$ENV{FCINT}.',',
    RCLIMCA     => '0.,',
    RCLISST     => '0.05,',

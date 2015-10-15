@@ -217,7 +217,7 @@ for NAMELIST in $NAMELISTS ; do
     ;;
 
   sfx_forecast|sfx_dfi)
-    NAMELIST_CONFIG="-n surfex_namelists.pm isba_forecast forecast ${PHYSICS}_forecast ${EXTRA_SFX_OPTIONS} ${SFX_OUTPUT_OPTIONS}"
+    NAMELIST_CONFIG="-n surfex_namelists.pm isba_forecast forecast ${PHYSICS}_forecast ${SURFEX_SEA_ICE}_forecast ${EXTRA_SFX_OPTIONS} ${SFX_OUTPUT_OPTIONS}"
     ;;
 
   sfx_pgd)
@@ -225,15 +225,15 @@ for NAMELIST in $NAMELISTS ; do
     ;;
 
   sfx_prep)
-    NAMELIST_CONFIG="-n surfex_namelists.pm isba_prep $PREP_SFX ${PHYSICS}_prep"
+    NAMELIST_CONFIG="-n surfex_namelists.pm isba_prep $PREP_SFX ${PHYSICS}_prep ${SURFEX_SEA_ICE}_prep"
     ;;
 
   sfx_oi_main)
-    NAMELIST_CONFIG="-n surfex_namelists.pm assim_surfex oi_main"
+    NAMELIST_CONFIG="-n surfex_namelists.pm assim_surfex oi_main ${SURFEX_SEA_ICE}_assim"
     ;;
 
   sfx_ekf_main)
-    NAMELIST_CONFIG="-n surfex_namelists.pm isba isba_$CISBAL isba_forecast forecast assim_surfex ekf_main"
+    NAMELIST_CONFIG="-n surfex_namelists.pm isba isba_$CISBAL isba_forecast forecast assim_surfex ekf_main ${SURFEX_SEA_ICE}_assim"
     ;;
 
   *)

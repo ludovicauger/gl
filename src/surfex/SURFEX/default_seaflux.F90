@@ -2,7 +2,8 @@
       SUBROUTINE DEFAULT_SEAFLUX(PTSTEP,POUT_TSTEP,HSEA_ALB,HSEA_FLUX, &
                                    OPWG, OPRECIP, OPWEBB, KGRVWAVES,     &
                                    OPROGSST, KTIME_COUPLING,             &
-                                   PICHCE, HINTERPOL_SST       )  
+                                   PICHCE, HINTERPOL_SST, HSEA_ICE, KICE_LAYER, &
+                                   XSIC_MAX, XSIC_MIN, OMISSING_ICE_VARIABLES )  
 !     ########################################################################
 !
 !!****  *DEFAULT_SEAFLUX* - routine to set default values for the configuration for SEAFLUX scheme
@@ -62,6 +63,11 @@ LOGICAL,           INTENT(OUT) :: OPROGSST      !two-way coupling
 INTEGER,           INTENT(OUT) :: KTIME_COUPLING!coupling frequency
 REAL,              INTENT(OUT) :: PICHCE        !CE coef calculation for ECUME
  CHARACTER(LEN=6),  INTENT(OUT) :: HINTERPOL_SST ! Quadratic interpolation of monthly SST
+CHARACTER(LEN=6),  INTENT(OUT) :: HSEA_ICE      ! type of sea ice scheme
+INTEGER,           INTENT(OUT) :: KICE_LAYER    ! number of sea ice layers
+REAL,              INTENT(OUT) :: XSIC_MAX
+REAL,              INTENT(OUT) :: XSIC_MIN
+LOGICAL,           INTENT(OUT) :: OMISSING_ICE_VARIABLES
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*       0.2   Declarations of local variables
@@ -88,6 +94,15 @@ KTIME_COUPLING = 300
 PICHCE = 0.0
 !
 HINTERPOL_SST = "NONE"
+!
+HSEA_ICE   = "NONE"
+KICE_LAYER = 4
+
+XSIC_MAX = 1.
+XSIC_MIN = 0.
+
+OMISSING_ICE_VARIABLES = .FALSE.
+!
 IF (LHOOK) CALL DR_HOOK('DEFAULT_SEAFLUX',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------

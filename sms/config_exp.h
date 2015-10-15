@@ -97,6 +97,8 @@ LUNBC=yes                               # Apply upper nested boundary condition
 # Highlighted physics switches
 CISBA="3-L"                             # Type of ISBA scheme in SURFEX. Options: "3-L" and "2-L"
 CROUGH="NONE"                           # SSO scheme used in SURFEX "NONE"|"'Z01D'"|"'BE04'"
+SURFEX_SEA_ICE="none"                   # Treatment of sea ice in surfex (none|sice)
+
 # Highlighted physics switches
 MASS_FLUX_SCHEME=edmfm                  # Version of EDMF scheme (edkf|edmfm)
                                         # Only applicable if PHYSICS=arome
@@ -332,7 +334,7 @@ export ARCHIVE_ROOT EXTRARCH BINDIR LL LLMAIN_FREQ WRK CLIMDIR MODEL
 export BDLIB BDDIR BDINT BDSTRATEGY NBDMAX MARS_EXPVER HOST_MODEL
 export GRID_TYPE
 export TFLAG POSTP RCR_POSTP CONVERTFA ARCHIVE_FORMAT MAKEGRIB_LISTENERS GRIB_TIME_UNIT
-export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM LSMIXBC CISBA INCV INCO CROUGH TOPO_SOURCE
+export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM LSMIXBC CISBA INCV INCO CROUGH SURFEX_SEA_ICE TOPO_SOURCE
 export VERITIMES OBSEXTR FLDEXTR FLDEXTR_TASKS VFLDEXP VOBSDIR 
 export SURFEX_OUTPUT_FORMAT SURFEX_INPUT_FORMAT SURFEX_LSELECT SURFEX_DUMP_STATE_STEPS
 export BUILD CREATE_CLIMATE VERIFY REVISION BRANCH OPTION PROGRAM OTHER_PROGRAMS BUILD_ROOTPACK VERSION

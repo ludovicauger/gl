@@ -57,36 +57,35 @@ IMPLICIT NONE
 !* 0.1. Declaration of arguments
 !       ------------------------
 !
- CHARACTER(LEN=*),  INTENT(IN)   :: HGRIB     ! Grib file name
-INTEGER,          INTENT(IN)    :: KLUOUT    ! logical unit of output listing
- CHARACTER(LEN=6), INTENT(OUT)   :: HINMODEL  ! Grib originating model
- CHARACTER(LEN=10), INTENT(OUT)  :: HGRIDTYPE ! Grid type
-TYPE (DATE_TIME)                :: TPTIME_GRIB    ! current date and time
-
+CHARACTER(LEN=*),  INTENT(IN )       :: HGRIB       ! Grib file name
+INTEGER,           INTENT(IN )       :: KLUOUT      ! logical unit of output listing
+CHARACTER(LEN=6),  INTENT(OUT)       :: HINMODEL    ! Grib originating model
+CHARACTER(LEN=10), INTENT(OUT)       :: HGRIDTYPE   ! Grid type
+TYPE (DATE_TIME)                     :: TPTIME_GRIB ! current date and time
 !
 !* 0.2 Declaration of local variables
 !      ------------------------------
 ! General purpose variables
-INTEGER(KIND=kindOfInt)                            :: IRET          ! Return code from subroutines
+INTEGER(KIND=kindOfInt)              :: IRET        ! Return code from subroutines
 !
 ! Variable involved in the task of reading the grib file
-INTEGER(KIND=kindOfInt)                            :: IMISSING
-INTEGER(KIND=kindOfInt)                            :: IUNIT
-INTEGER(KIND=kindOfInt)                            :: IGRIB
-INTEGER                            :: ICENTER       ! number of center
- CHARACTER(LEN=20)                  :: HGRID         ! type of grid
-INTEGER                            :: ISCAN, JSCAN
-INTEGER                            :: ILENX ! nb points in X
-INTEGER                            :: ILENY ! nb points in Y
-INTEGER                            :: ITIME
-INTEGER                            :: IUNITTIME,IP1
+INTEGER(KIND=kindOfInt)              :: IMISSING
+INTEGER(KIND=kindOfInt)              :: IUNIT
+INTEGER(KIND=kindOfInt)              :: IGRIB
+INTEGER                              :: ICENTER     ! number of center
+CHARACTER(LEN=20)                    :: HGRID       ! type of grid
+INTEGER                              :: ISCAN, JSCAN
+INTEGER                              :: ILENX       ! nb points in X
+INTEGER                              :: ILENY       ! nb points in Y
+INTEGER                              :: ITIME
+INTEGER                              :: IUNITTIME,IP1
 !
 ! Grib Grid definition variables
-INTEGER                            :: JLOOP1        ! Dummy counter
+INTEGER                              :: JLOOP1      ! Dummy counter
 !JUAN
-INTEGER(KIND=kindOfInt), DIMENSION(:), ALLOCATABLE :: ININLO_GRIB
+INTEGER(KIND=kindOfInt), ALLOCATABLE :: ININLO_GRIB(:)
 !JUAN
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRB)                      :: ZHOOK_HANDLE
 !
 !---------------------------------------------------------------------------------------
 !
@@ -119,6 +118,12 @@ END IF
  CALL GRIB_GET(IGRIB,'typeOfGrid',HGRID,IRET)
 IF (IRET /= 0) THEN
   CALL ABOR1_SFX('PREP_GRIB_GRID: Error in reading type of grid')
+END IF
+
+WRITE(*,*) ICENTER, HGRID
+IF(ICENTER == 233 .OR. ICENTER == 251) THEN 
+  WRITE(*,*) 'Dirty switch center from unknown ', ICENTER, ' to 96...'
+  ICENTER = 96
 END IF
 !
 SELECT CASE (ICENTER)
@@ -177,7 +182,6 @@ SELECT CASE (ICENTER)
 
   CASE DEFAULT
     CALL ABOR1_SFX('PREP_GRIB_GRID: GRIB FILE FORMAT NOT SUPPORTED')
-
 END SELECT
 
 !---------------------------------------------------------------------------------------
@@ -234,16 +238,16 @@ END SELECT
 !* 4.  Updates grid information
 !---------------------------------------------------------------------------------------
 !
-XX    = XUNDEF
-XY    = XUNDEF
-XILA1 = XUNDEF
-XILO1 = XUNDEF
-XILA2 = XUNDEF
-XILO2 = XUNDEF
+XX       = XUNDEF
+XY       = XUNDEF
+XILA1    = XUNDEF
+XILO1    = XUNDEF
+XILA2    = XUNDEF
+XILO2    = XUNDEF
 LROTPOLE = .FALSE.
-XCOEF = XUNDEF
-XLAP  = XUNDEF
-XLOP  = XUNDEF
+XCOEF    = XUNDEF
+XLAP     = XUNDEF
+XLOP     = XUNDEF
    
 SELECT CASE (HGRIDTYPE)
 

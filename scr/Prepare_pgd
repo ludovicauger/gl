@@ -36,10 +36,10 @@ esac
 # Check if the climate file exist #
 ###################################
 
-CLARCH=$HM_EXP/climate
+CLARCH=$HM_EXP/$( basename $LCLIMDIR )
 [ ${ENSMBR--1} -ge 0 ] && CLARCH=$CLARCH/mbr$ENSMBR
  
-if [[ -s ${CLIMDIR}/${CPGDFILE}.$TYPE ]]
+if [[ -s ${LCLIMDIR}/${CPGDFILE}.$TYPE ]]
 then
  echo "Surfex climate file found... exit Prepare_pgd"
  trap - 0

@@ -41,7 +41,7 @@ USE MODD_DIAG_SEAFLUX_n, ONLY : N2M, LSURF_BUDGET, LCOEF, LSURF_BUDGETC, LSURF_V
                                   XSWD, XSWU, XSWBD, XSWBU, XLWD, XLWU, XFMU, XFMV,   &
                                   XRNC, XHC, XLEC, XGFLUXC, XSWDC, XSWUC, XLWDC,      &
                                   XLWUC, XFMUC, XFMVC, XT2M_MIN, XT2M_MAX, XLEIC,     &
-                                  XDIAG_SST, XHU2M_MIN, XHU2M_MAX, XWIND10M, XWIND10M_MAX  
+                                  XTS, XHU2M_MIN, XHU2M_MAX, XWIND10M, XWIND10M_MAX  
 !
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -134,7 +134,7 @@ IF (LSURF_BUDGETC) THEN
   PFMVC     = XFMVC
 END IF
 !
-IF (N2M>=1 .OR. LSURF_BUDGET .OR. LSURF_BUDGETC) PTS = XDIAG_SST
+IF (N2M>=1 .OR. LSURF_BUDGET .OR. LSURF_BUDGETC) PTS = XTS
 !
 IF (N2M>=1) THEN
   PRI      = XRI

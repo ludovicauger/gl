@@ -45,7 +45,7 @@ SUBROUTINE any2any(infile,outfile)
                               gplat,gplon,linterp_field,                &
                               lphys_area,printlev,lpp_2d,               &
                               ldemand_inside,lresample,                 &
-                              rmisval,lcheck_misval
+                              rmisval,lcheck_misval,lpgdfile
 
  USE output_control, ONLY : setup_output
 
@@ -492,7 +492,7 @@ SUBROUTINE any2any(infile,outfile)
  ! Find corresponding u and v and rotate them 
  !
 
- IF (rot_diff .AND. keep_rotate ) THEN
+ IF (rot_diff .AND. keep_rotate .AND. .NOT. lpgdfile) THEN
 
     
     !

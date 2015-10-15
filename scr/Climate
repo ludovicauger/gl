@@ -32,7 +32,7 @@ LNMSMAX=${5?"Give NMSMAX in config_exp.h before running Climate"}
 
 [ -s $LCLIMDIR ] || $MKDIR $LCLIMDIR || exit
 
-CLARCH=$HM_EXP/climate
+CLARCH=$HM_EXP/$( basename $LCLIMDIR )
 [ ${ENSMBR--1} -ge 0 ] && CLARCH=$CLARCH/mbr$ENSMBR
 
 ##########################################

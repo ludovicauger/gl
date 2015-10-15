@@ -28,44 +28,64 @@ SUBROUTINE ASSIM_SEA_n(YPROGRAM,KI,PTS_IN,PSST_IN,PSIC_IN,PITM,HTEST)
 USE MODD_ASSIM,          ONLY : NPRINTLEV,LAESST,LEXTRAP_SEA
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODD_SURF_ATM_n,     ONLY : CSEA,NR_SEA,XZS,XNATURE
-USE MODD_SEAFLUX_n,      ONLY : XSST
+USE MODD_SEAFLUX_n,      ONLY : XSST, XICE, LHANDLE_SIC, LSIC_FROM_FILE
 USE MODD_SURF_ATM_GRID_n,ONLY : XLAT, XLON
 USE MODN_IO_OFFLINE,     ONLY : CPGDFILE,CPREPFILE
 USE YOMHOOK,             ONLY : LHOOK,DR_HOOK
 USE PARKIND1,            ONLY : JPRB
 
+USE MODD_PREP_SEAFLUX,   ONLY : CFILE_SIC,CTYPE_SIC
+USE MODN_PREP_SURF_ATM,  ONLY : CFILE, CFILETYPE, CFILEPGD, CFILEPGDTYPE
+
+USE MODD_SEAFLUX_GRID_n, ONLY : CGRID_SEA     => CGRID,     &
+                                XGRID_PAR_SEA => XGRID_PAR, &
+                                XLAT_SEA      => XLAT,      &
+                                XLON_SEA      => XLON
+
+USE MODI_GET_LUOUT
+USE MODI_PREP_OUTPUT_GRID
+USE MODI_CLEAN_PREP_OUTPUT_GRID
+
 USE MODI_ABOR1_SFX
 USE MODI_OI_HOR_EXTRAPOL_SURF
+USE MODI_READ_NAM_PREP_SEAFLUX_n
 !
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
 !
-CHARACTER(LEN=6),   INTENT(IN) :: YPROGRAM  ! program calling surf. schemes
-INTEGER,            INTENT(IN) :: KI
-REAL,DIMENSION(KI), INTENT(IN) :: PTS_IN
-REAL,DIMENSION(KI), INTENT(IN) :: PSST_IN
-REAL,DIMENSION(KI), INTENT(IN) :: PSIC_IN
-REAL,DIMENSION(KI), INTENT(IN) :: PITM
-CHARACTER(LEN=2),   INTENT(IN) :: HTEST ! must be equal to 'OK'
+CHARACTER(LEN=6),                    INTENT(IN) :: YPROGRAM  ! program calling surf. schemes
+INTEGER,                             INTENT(IN) :: KI
+REAL,               DIMENSION( KI ), INTENT(IN) :: PTS_IN
+REAL,               DIMENSION( KI ), INTENT(IN) :: PSST_IN
+REAL,               DIMENSION( KI ), INTENT(IN) :: PSIC_IN
+REAL,               DIMENSION( KI ), INTENT(IN) :: PITM
+CHARACTER(LEN=2),                    INTENT(IN) :: HTEST ! must be equal to 'OK'
 !
 !*      0.2    declarations of local variables
 !
 !-------------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB)             :: ZHOOK_HANDLE
-INTEGER                     :: IRESP,I
-REAL                        :: ZFMAX,ZFMIN,ZFMEAN
-REAL, DIMENSION (KI)        :: ZT2INC
-REAL, DIMENSION (KI)        :: ZTCLS
-REAL, DIMENSION (KI)        :: ZSST
-REAL, DIMENSION (KI)        :: PSST
-REAL, DIMENSION (KI)        :: PTS
-REAL, DIMENSION (KI)        :: ZSSTINC
-REAL,ALLOCATABLE,DIMENSION(:)    :: PLON
-REAL,ALLOCATABLE,DIMENSION(:)    :: PLAT
-REAL,ALLOCATABLE,DIMENSION(:)    :: ZALT
-LOGICAL,ALLOCATABLE,DIMENSION(:) :: OINTERP_SST
+REAL(KIND=JPRB)                                 :: ZHOOK_HANDLE
+INTEGER                                         :: IRESP,I
+REAL                                            :: ZFMAX,  &
+                                                   ZFMIN,  &
+                                                   ZFMEAN
+REAL,               DIMENSION( KI )             :: ZT2INC, &
+                                                   ZTCLS,  &
+                                                   ZSST,   &
+                                                   PSST,   &
+                                                   PTS,    &
+                                                   ZSSTINC
+REAL,   ALLOCATABLE,DIMENSION( : )              :: PLON,   &
+                                                   PLAT,   &
+                                                   ZALT
+LOGICAL,ALLOCATABLE,DIMENSION( : )              :: OINTERP_SST
+
+CHARACTER( LEN = 28 ), SAVE      :: YPGDFILE     = '                            '
+CHARACTER( LEN = 6  ), SAVE      :: YPGDFILETYPE = '      '
+
+INTEGER                          :: ILUOUT
 
 IF (LHOOK) CALL DR_HOOK('ASSIM_SEA_N',0,ZHOOK_HANDLE)
 
@@ -114,8 +134,8 @@ ELSE
     ENDIF
   END DO
   !
-  ZFMIN = MINVAL(ZSST)
-  ZFMAX = MAXVAL(ZSST)
+  ZFMIN  = MINVAL(ZSST)
+  ZFMAX  = MAXVAL(ZSST)
   ZFMEAN = SUM(ZSST)/FLOAT(KI)
   WRITE(*,*) '  SST analysis from CANARI '
   WRITE(*,'("  ZSST            - min, mean, max: ",3E13.4)') ZFMIN, ZFMEAN, ZFMAX
@@ -154,10 +174,10 @@ IF ( LEXTRAP_SEA ) THEN
     ENDDO
   ENDIF
 
-  DEALLOCATE(OINTERP_SST)
-  DEALLOCATE(PLON)
-  DEALLOCATE(PLAT)
-  DEALLOCATE(ZALT)
+  DEALLOCATE( OINTERP_SST )
+  DEALLOCATE( PLON        )
+  DEALLOCATE( PLAT        )
+  DEALLOCATE( ZALT        )
 ENDIF
 
 ! Sum the increments
@@ -168,8 +188,28 @@ WRITE(*,*) 'Mean SST increments over SEA   ',SUM(ZSSTINC)/KI
 ! Setting modified variables
 XSST=PSST
 
+IF( LHANDLE_SIC .AND. LSIC_FROM_FILE ) THEN
+    WRITE(*,*) 'UPDATE SIC FIELDS...'
+    CFILE        = ''
+    CFILETYPE    = ''
+    CFILEPGD     = ''
+    CFILEPGDTYPE = ''
+    CALL READ_NAM_PREP_SEAFLUX_n( YPROGRAM )
+
+    CALL GET_LUOUT(YPROGRAM,ILUOUT)
+    CALL PREP_OUTPUT_GRID(ILUOUT,CGRID_SEA,XGRID_PAR_SEA,XLAT_SEA,XLON_SEA)
+
+    CALL PREP_HOR_SEAFLUX_FIELD( YPROGRAM,'SIC    ',CFILE_SIC,CTYPE_SIC,YPGDFILE,YPGDFILETYPE)
+
+    CALL CLEAN_PREP_OUTPUT_GRID
+END IF
+!FIXME: Hack for updating ice surface temperature from SST
+WRITE(*,*) 'RePREP for SEA ICE scheme.'
+CALL XICE%PREP( YPROGRAM, '', '', '', '' )
+
 IF (LHOOK) CALL DR_HOOK('ASSIM_SEA_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 !
 END SUBROUTINE ASSIM_SEA_n
+

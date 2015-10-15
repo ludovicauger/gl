@@ -1410,6 +1410,86 @@ i = i + 1
 trans_tab( i ) = trans('ACPRG           ',' ',' ',1,001,201,t%level,hag,4,'Acc. Graupel precipitation','')
 
 !
+!  Sea ice
+!
+
+ t%level = 720
+
+i = i + 1
+trans_tab( i ) = trans('SIC             ',' ',' ',1,001,011,t%level,hag,0,'Sea ice fraction',frac)
+i = i + 1
+trans_tab( i ) = trans('ASNOW_ICE       ',' ',' ',1,001,190,t%level,hag,0,'Albedo of snow on sea ice',frac)
+
+i = i + 1
+trans_tab( i ) = trans('TSNOW_ICE_01    ',' ',' ',1,001,011,t%level+1,hag,0,'Snow on sea ice temperature in layer 1',temp)
+i = i + 1
+trans_tab( i ) = trans('TSNOW_ICE_02    ',' ',' ',1,001,011,t%level+2,hag,0,'Snow on sea ice temperature in layer 2',temp)
+i = i + 1
+trans_tab( i ) = trans('TSNOW_ICE_03    ',' ',' ',1,001,011,t%level+3,hag,0,'Snow on sea ice temperature in layer 3',temp)
+i = i + 1
+trans_tab( i ) = trans('TSNOW_ICE_04    ',' ',' ',1,001,011,t%level+4,hag,0,'Snow on sea ice temperature in layer 4',temp)
+
+i = i + 1
+trans_tab( i ) = trans('WSNOW_ICE_01    ',' ',' ',1,001,013,t%level+1,hag,0,'Snow on sea ice water equivalent in layer 1','')
+i = i + 1
+trans_tab( i ) = trans('WSNOW_ICE_02    ',' ',' ',1,001,013,t%level+2,hag,0,'Snow on sea ice water equivalent in layer 2','')
+i = i + 1
+trans_tab( i ) = trans('WSNOW_ICE_03    ',' ',' ',1,001,013,t%level+3,hag,0,'Snow on sea ice water equivalent in layer 3','')
+i = i + 1
+trans_tab( i ) = trans('WSNOW_ICE_04    ',' ',' ',1,001,013,t%level+4,hag,0,'Snow on sea ice water equivalent in layer 4','')
+
+i = i + 1
+trans_tab( i ) = trans('DSNOW_ICE_01    ',' ',' ',1,001,014,t%level+1,hag,0,'Snow on sea ice depth in layer 1','m')
+i = i + 1
+trans_tab( i ) = trans('DSNOW_ICE_02    ',' ',' ',1,001,014,t%level+2,hag,0,'Snow on sea ice depth in layer 2','m')
+i = i + 1
+trans_tab( i ) = trans('DSNOW_ICE_03    ',' ',' ',1,001,014,t%level+3,hag,0,'Snow on sea ice depth in layer 3','m')
+i = i + 1
+trans_tab( i ) = trans('DSNOW_ICE_04    ',' ',' ',1,001,014,t%level+4,hag,0,'Snow on sea ice depth in layer 4','m')
+
+i = i + 1
+trans_tab( i ) = trans('HSNOW_ICE_01    ',' ',' ',1,001,015,t%level+1,hag,0,'Snow on sea ice heat content in layer 1','')
+i = i + 1
+trans_tab( i ) = trans('HSNOW_ICE_02    ',' ',' ',1,001,015,t%level+2,hag,0,'Snow on sea ice heat content in layer 2','')
+i = i + 1
+trans_tab( i ) = trans('HSNOW_ICE_03    ',' ',' ',1,001,015,t%level+3,hag,0,'Snow on sea ice heat content in layer 3','')
+i = i + 1
+trans_tab( i ) = trans('HSNOW_ICE_04    ',' ',' ',1,001,015,t%level+4,hag,0,'Snow on sea ice heat content in layer 4','')
+
+i = i + 1
+trans_tab( i ) = trans('RSNOW_ICE_01    ',' ',' ',1,001,191,t%level+1,hag,0,'Snow on sea ice density in layer 1','')
+i = i + 1
+trans_tab( i ) = trans('RSNOW_ICE_02    ',' ',' ',1,001,191,t%level+2,hag,0,'Snow on sea ice density in layer 2','')
+i = i + 1
+trans_tab( i ) = trans('RSNOW_ICE_03    ',' ',' ',1,001,191,t%level+3,hag,0,'Snow on sea ice density in layer 3','')
+i = i + 1
+trans_tab( i ) = trans('RSNOW_ICE_04    ',' ',' ',1,001,191,t%level+4,hag,0,'Snow on sea ice density in layer 4','')
+
+
+ t%level = 730
+
+i = i + 1
+trans_tab( i ) = trans('TICE_01         ',' ',' ',1,001,011,t%level+1,hag,0,'Sea ice temperature in layer 1',temp)
+i = i + 1
+trans_tab( i ) = trans('TICE_02         ',' ',' ',1,001,011,t%level+2,hag,0,'Sea ice temperature in layer 2',temp)
+i = i + 1
+trans_tab( i ) = trans('TICE_03         ',' ',' ',1,001,011,t%level+3,hag,0,'Sea ice temperature in layer 3',temp)
+i = i + 1
+trans_tab( i ) = trans('TICE_04         ',' ',' ',1,001,011,t%level+4,hag,0,'Sea ice temperature in layer 4',temp)
+i = i + 1
+trans_tab( i ) = trans('TICE_05         ',' ',' ',1,001,011,t%level+5,hag,0,'Sea ice temperature in layer 5',temp)
+i = i + 1
+trans_tab( i ) = trans('TICE_06         ',' ',' ',1,001,011,t%level+6,hag,0,'Sea ice temperature in layer 6',temp)
+i = i + 1
+trans_tab( i ) = trans('TICE_07         ',' ',' ',1,001,011,t%level+7,hag,0,'Sea ice temperature in layer 7',temp)
+i = i + 1
+trans_tab( i ) = trans('TICE_08         ',' ',' ',1,001,011,t%level+8,hag,0,'Sea ice temperature in layer 8',temp)
+i = i + 1
+trans_tab( i ) = trans('TICE_09         ',' ',' ',1,001,011,t%level+9,hag,0,'Sea ice temperature in layer 9',temp)
+i = i + 1
+trans_tab( i ) = trans('TICE_10         ',' ',' ',1,001,011,t%level+10,hag,0,'Sea ice temperature in layer 10',temp)
+
+!
 !  Sea
 !
 
@@ -2124,6 +2204,93 @@ i = i + 1
 trans_tab( i ) = trans('DRAIN             ',' ',' ',1,001,129,t%level+1,hag,0,'Drainage - exceedence of field capacity','')
 i = i + 1
 trans_tab( i ) = trans('SNOMLT            ',' ',' ',1,001,099,t%level,hag,0,'Snow melt','')
+
+!
+! Surface boundary multi layer fields
+!
+
+t%level = 820
+
+i = i + 1
+trans_tab( i ) = trans('ISBA_CAN_Z01      ',' ',' ',1,001,014,t%level+1,hag,0,'Pressure in ISBA canopy layer 1','m')
+i = i + 1 
+trans_tab( i ) = trans('ISBA_CAN_Z02      ',' ',' ',1,001,014,t%level+2,hag,0,'Pressure in ISBA canopy layer 2','m')
+i = i + 1
+trans_tab( i ) = trans('ISBA_CAN_Z03      ',' ',' ',1,001,014,t%level+3,hag,0,'Pressure in ISBA canopy layer 3','m')
+i = i + 1
+trans_tab( i ) = trans('ISBA_CAN_Z04      ',' ',' ',1,001,014,t%level+4,hag,0,'Pressure in ISBA canopy layer 4','m')
+i = i + 1
+trans_tab( i ) = trans('ISBA_CAN_Z05      ',' ',' ',1,001,014,t%level+5,hag,0,'Pressure in ISBA canopy layer 5','m')
+i = i + 1
+trans_tab( i ) = trans('ISBA_CAN_Z06      ',' ',' ',1,001,014,t%level+6,hag,0,'Pressure in ISBA canopy layer 6','m')
+
+i = i + 1
+trans_tab( i ) = trans('ISBA_CAN_T01      ',' ',' ',1,001,011,t%level+1,hag,0,'Temperature in ISBA canopy layer 1',temp)
+i = i + 1
+trans_tab( i ) = trans('ISBA_CAN_T02      ',' ',' ',1,001,011,t%level+2,hag,0,'Temperature in ISBA canopy layer 2',temp)
+i = i + 1
+trans_tab( i ) = trans('ISBA_CAN_T03      ',' ',' ',1,001,011,t%level+3,hag,0,'Temperature in ISBA canopy layer 3',temp)
+i = i + 1
+trans_tab( i ) = trans('ISBA_CAN_T04      ',' ',' ',1,001,011,t%level+4,hag,0,'Temperature in ISBA canopy layer 4',temp)
+i = i + 1
+trans_tab( i ) = trans('ISBA_CAN_T05      ',' ',' ',1,001,011,t%level+5,hag,0,'Temprature in ISBA canopy layer 5',temp)
+i = i + 1
+trans_tab( i ) = trans('ISBA_CAN_T06      ',' ',' ',1,001,011,t%level+6,hag,0,'Temperature in ISBA canopy layer 6',temp)
+
+i = i + 1
+trans_tab( i ) = trans('ISBA_CAN_U01      ',' ',' ',1,001,033,t%level+1,hag,0,'Wind speed in ISBA canopy layer 1','m_s')
+i = i + 1
+trans_tab( i ) = trans('ISBA_CAN_U02      ',' ',' ',1,001,033,t%level+2,hag,0,'Wind speed in ISBA canopy layer 2','m_s')
+i = i + 1
+trans_tab( i ) = trans('ISBA_CAN_U03      ',' ',' ',1,001,033,t%level+3,hag,0,'Wind speed in ISBA canopy layer 3','m_s')
+i = i + 1
+trans_tab( i ) = trans('ISBA_CAN_U04      ',' ',' ',1,001,033,t%level+4,hag,0,'Wind speed in ISBA canopy layer 4','m_s')
+i = i + 1
+trans_tab( i ) = trans('ISBA_CAN_U05      ',' ',' ',1,001,033,t%level+5,hag,0,'Wind speed in ISBA canopy layer 5','m_s')
+i = i + 1 
+trans_tab( i ) = trans('ISBA_CAN_U06      ',' ',' ',1,001,033,t%level+6,hag,0,'Wind speed in ISBA canopy layer 6','m_s')
+
+i = i + 1
+trans_tab( i ) = trans('ISBA_CAN_Q01      ',' ',' ',1,001,051,t%level+1,hag,0,'Specific humidity in ISBA canopy layer 1','')
+i = i + 1
+trans_tab( i ) = trans('ISBA_CAN_Q02      ',' ',' ',1,001,051,t%level+2,hag,0,'Specific humidity in ISBA canopy layer 2','')
+i = i + 1
+trans_tab( i ) = trans('ISBA_CAN_Q03      ',' ',' ',1,001,051,t%level+3,hag,0,'Specific humidity in ISBA canopy layer 3','')
+i = i + 1
+trans_tab( i ) = trans('ISBA_CAN_Q04      ',' ',' ',1,001,051,t%level+4,hag,0,'Specific humidity in ISBA canopy layer 4','')
+i = i + 1
+trans_tab( i ) = trans('ISBA_CAN_Q05      ',' ',' ',1,001,051,t%level+5,hag,0,'Specific humidity in ISBA canopy layer 5','')
+i = i + 1
+trans_tab( i ) = trans('ISBA_CAN_Q06      ',' ',' ',1,001,051,t%level+6,hag,0,'Specific humidity in ISBA canopy layer 6','')
+
+i = i + 1
+trans_tab( i ) = trans('ISBA_CAN_E01      ',' ',' ',1,001,200,t%level+1,hag,0,'TKE in ISBA canopy layer 1','')
+i = i + 1
+trans_tab( i ) = trans('ISBA_CAN_E02      ',' ',' ',1,001,200,t%level+2,hag,0,'TKE in ISBA canopy layer 2','')
+i = i + 1
+trans_tab( i ) = trans('ISBA_CAN_E03      ',' ',' ',1,001,200,t%level+3,hag,0,'TKE in ISBA canopy layer 3','')
+i = i + 1
+trans_tab( i ) = trans('ISBA_CAN_E04      ',' ',' ',1,001,200,t%level+4,hag,0,'TKE in ISBA canopy layer 4','')
+i = i + 1
+trans_tab( i ) = trans('ISBA_CAN_E05      ',' ',' ',1,001,200,t%level+5,hag,0,'TKE in ISBA canopy layer 5','')
+i = i + 1
+trans_tab( i ) = trans('ISBA_CAN_E06      ',' ',' ',1,001,200,t%level+6,hag,0,'TKE in ISBA canopy layer 6','')
+
+
+i = i + 1
+trans_tab( i ) = trans('ISBA_CAN_P01      ',' ',' ',1,001,001,t%level+1,hag,0,'Pressure in ISBA canopy layer 1','Pa')
+i = i + 1
+trans_tab( i ) = trans('ISBA_CAN_P02      ',' ',' ',1,001,001,t%level+2,hag,0,'Pressure in ISBA canopy layer 2','Pa')
+i = i + 1
+trans_tab( i ) = trans('ISBA_CAN_P03      ',' ',' ',1,001,001,t%level+3,hag,0,'Pressure in ISBA canopy layer 3','Pa')
+i = i + 1
+trans_tab( i ) = trans('ISBA_CAN_P04      ',' ',' ',1,001,001,t%level+4,hag,0,'Pressure in ISBA canopy layer 4','Pa')
+i = i + 1
+trans_tab( i ) = trans('ISBA_CAN_P05      ',' ',' ',1,001,001,t%level+5,hag,0,'Pressure in ISBA canopy layer 5','Pa')
+i = i + 1
+trans_tab( i ) = trans('ISBA_CAN_P06      ',' ',' ',1,001,001,t%level+6,hag,0,'Pressure in ISBA canopy layer 6','Pa')
+
+
 
 ! Extra yet unknown SURFEX variables
 i = i + 1

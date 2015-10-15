@@ -74,7 +74,7 @@ IF ( SIZE(PSST) /= SIZE(XSST) ) THEN
   STOP
 ELSE
   XSST    (:)=PSST    (:)
-  XTICE   (:)=PTICE   (:)
+  XTICE   (:,1)=PTICE   (:)
   XDIR_ALB(:)=PDIR_ALB(:)
   XSCA_ALB(:)=PSCA_ALB(:)
   XICE_ALB(:)=PICE_ALB(:)

@@ -1,5 +1,11 @@
 MODULE fa_and_grib
 
+ !
+ ! Handle translations between FA and GRIB
+ !
+ ! Ulf Andrae, SMHI over many years
+ !
+
  USE glkind, ONLY: jpim,jprb
  USE grib_api
  USE typez, ONLY : trans,grib_api_key,clen,full_name_len,nctrans

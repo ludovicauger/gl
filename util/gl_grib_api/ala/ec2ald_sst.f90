@@ -240,9 +240,7 @@ SUBROUTINE ec2ald_sst(infile,outfile)
     FMEAN = SUM(fullfld(1:ingeo%nlon,1:ingeo%nlat,j))/  &
           FLOAT(ingeo%nlon*ingeo%nlat)
     WRITE(6,*)'Before interpolate, j =', j 
-    WRITE(6,*)'       FMIN  =', FMIN 
-    WRITE(6,*)'       FMAX  =', FMAX 
-    WRITE(6,*)'       FMEAN =', FMEAN 
+    WRITE(6,*)' FMIN =', FMIN, ' FMEAN =', FMEAN, ' FMAX =', FMAX
 
     IF (printlev > 1 ) CALL print_grib_api_key('Interpolate:',readkey(j))
     allfld(:,:,j) = missing_data 
@@ -256,9 +254,7 @@ SUBROUTINE ec2ald_sst(infile,outfile)
     FMEAN = SUM(allfld(1:intpgeo%nlon,1:intpgeo%nlat,j))/  &
           FLOAT(intpgeo%nlon*intpgeo%nlat)
     WRITE(6,*)'After interpolate, j =', j 
-    WRITE(6,*)'       FMIN  =', FMIN 
-    WRITE(6,*)'       FMAX  =', FMAX 
-    WRITE(6,*)'       FMEAN =', FMEAN 
+    WRITE(6,*)' FMIN =', FMIN, ' FMEAN =', FMEAN, ' FMAX =', FMAX
 
  ENDDO
 
@@ -277,15 +273,12 @@ SUBROUTINE ec2ald_sst(infile,outfile)
  FMAX = MAXVAL(allfld(1:intpgeo%nlon,1:intpgeo%nlat,ksst))
  FMEAN = SUM(allfld(1:intpgeo%nlon,1:intpgeo%nlat,ksst))/  &
                     FLOAT(intpgeo%nlon*intpgeo%nlat)
- WRITE(6,*)'After repl. with 271. over ice, ksst =', ksst
  WRITE(6,*)'After repl. with Ts over ice, ksst =', ksst
- WRITE(6,*)'       FMIN  =', FMIN
- WRITE(6,*)'       FMAX  =', FMAX
- WRITE(6,*)'       FMEAN =', FMEAN
+ WRITE(6,*)' FMIN =', FMIN, ' FMEAN =', FMEAN, ' FMAX =', FMAX
 
  ! Fill SST field along coast
- WRITE(6,*) 'Call fill_missing to fill data gaps'
- mr = 50 
+ WRITE(6,*) 'Call fill_missing to fill data gaps, mr<0 ==> fill all gaps'
+ mr = -5
  WRITE(6,*) 'Max radius to search for valid data points: mr =', mr        
  ! Mask 1 tells you where you have your missing data
  ! Mask 2 tells which data you can use when searching
@@ -297,17 +290,35 @@ SUBROUTINE ec2ald_sst(infile,outfile)
                    mask1,mask1,allfld(1:intpgeo%nlon,1:intpgeo%nlat,ksst),   &
                    rdum,.FALSE.,1.0_jprb,.FALSE.,0)
 
- DEALLOCATE(mask1)
- DEALLOCATE(rdum)
-
  FMIN = MINVAL(allfld(1:intpgeo%nlon,1:intpgeo%nlat,ksst))
  FMAX = MAXVAL(allfld(1:intpgeo%nlon,1:intpgeo%nlat,ksst))
  FMEAN = SUM(allfld(1:intpgeo%nlon,1:intpgeo%nlat,ksst))/  &
                     FLOAT(intpgeo%nlon*intpgeo%nlat)
  WRITE(6,*)'After fill_missing, ksst =', ksst
- WRITE(6,*)'       FMIN  =', FMIN 
- WRITE(6,*)'       FMAX  =', FMAX 
- WRITE(6,*)'       FMEAN =', FMEAN 
+ WRITE(6,*)' FMIN =', FMIN, ' FMEAN =', FMEAN, ' FMAX =', FMAX
+
+! Fill SIC field along coast
+ WRITE(6,*) 'Call fill_missing to fill data gaps, mr<0 ==> fill all gaps'
+ mr = -5
+ WRITE(6,*) 'Max radius to search for valid data points: mr =', mr
+ ! Mask 1 tells you where you have your missing data
+ ! Mask 2 tells which data you can use when searching
+ mask1 = ( ABS(allfld(1:intpgeo%nlon,1:intpgeo%nlat,kice)-missing_data)>1. )
+
+ CALL fill_missing(intpgeo%nlon,intpgeo%nlat,mr,                             &
+                   mask1,mask1,allfld(1:intpgeo%nlon,1:intpgeo%nlat,kice),   &
+                   rdum,.FALSE.,1.0_jprb,.FALSE.,0)
+
+ DEALLOCATE(mask1)
+ DEALLOCATE(rdum)
+
+
+ FMIN = MINVAL(allfld(1:intpgeo%nlon,1:intpgeo%nlat,kice))
+ FMAX = MAXVAL(allfld(1:intpgeo%nlon,1:intpgeo%nlat,kice))
+ FMEAN = SUM(allfld(1:intpgeo%nlon,1:intpgeo%nlat,kice))/  &
+                    FLOAT(intpgeo%nlon*intpgeo%nlat)
+ WRITE(6,*)'After fill_missing, kice =', kice
+ WRITE(6,*)' FMIN =', FMIN, ' FMEAN =', FMEAN, ' FMAX =', FMAX
 
  ! 
  ! Biperiodize the interpolated gridpoint data (because it is not done in output_2_fa ) ?

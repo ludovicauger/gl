@@ -23,6 +23,7 @@ SUBROUTINE PREP_SEAFLUX(HPROGRAM,HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE)
 !!      Original    01/2004
 !!      S. Riette   06/2009 PREP_SEAFLUX_SBL has no more argument
 !!      Modified    07/2012, P. Le Moigne : CMO1D phasing
+!!      Y. Batrak   04/2014 Initial support for ice PREP
 !!------------------------------------------------------------------
 !
 !
@@ -37,7 +38,7 @@ USE MODD_READ_NAMELIST,  ONLY : LNAM_READ
 USE MODD_SEAFLUX_n,      ONLY : XZ0, XSST, LSBL, XZ0H, &
                                   LINTERPOL_SST,         &
                                   CINTERPOL_SST,         &
-                                  XSST_MTH  
+                                  XSST_MTH, CSEA_ICE, XICE, XSIC, LHANDLE_SIC, LSIC_FROM_FILE
 USE MODD_PREP,           ONLY : XZS_LS
 USE MODD_SURF_ATM,       ONLY : LVERTSHIFT
 USE MODD_OCEAN_n,        ONLY : LMERCATOR, LCURRENT
@@ -50,6 +51,9 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
 !
 USE MODI_CLEAN_PREP_OUTPUT_GRID
+
+USE SIMPLE_ICE
+USE DEFAULT_ICE
 !
 IMPLICIT NONE
 !
@@ -60,14 +64,15 @@ IMPLICIT NONE
  CHARACTER(LEN=6),   INTENT(IN)  :: HATMFILETYPE! type of the Atmospheric file
  CHARACTER(LEN=28),  INTENT(IN)  :: HPGDFILE    ! name of the Atmospheric file
  CHARACTER(LEN=6),   INTENT(IN)  :: HPGDFILETYPE! type of the Atmospheric file
+
 !
 !*      0.2    declarations of local variables
 !
-INTEGER :: JMTH,INMTH
-INTEGER :: ILUOUT
-LOGICAL :: GFOUND         ! Return code when searching namelist
-INTEGER :: ILUNAM         ! logical unit of namelist file
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+INTEGER                         :: JMTH,INMTH
+INTEGER                         :: ILUOUT
+LOGICAL                         :: GFOUND         ! Return code when searching namelist
+INTEGER                         :: ILUNAM         ! logical unit of namelist file
+REAL(KIND=JPRB)                 :: ZHOOK_HANDLE
 
 !-------------------------------------------------------------------------------------
 !
@@ -78,12 +83,15 @@ IF (LHOOK) CALL DR_HOOK('PREP_SEAFLUX',0,ZHOOK_HANDLE)
  CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
  CALL PREP_OUTPUT_GRID(ILUOUT,CGRID,XGRID_PAR,XLAT,XLON)
+
+write(*,*) csea_ice
+write(*,*) HPROGRAM,HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE
 !
 !-------------------------------------------------------------------------------------
 !
 !*      1.     Read namelist
 !
-LSBL = LSEA_SBL
+LSBL      = LSEA_SBL
 LMERCATOR = LOCEAN_MERCATOR
 LCURRENT  = LOCEAN_CURRENT
 ! Relaxation-forcing parameters
@@ -108,6 +116,11 @@ LDIAPYCNAL = LDIAPYC
 !*      2.1    Temperature
 !
  CALL PREP_HOR_SEAFLUX_FIELD(HPROGRAM,'SST    ',HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE)
+
+IF (LHANDLE_SIC.AND.LSIC_FROM_FILE) THEN
+  CALL PREP_HOR_SEAFLUX_FIELD(HPROGRAM,'SIC    ',CFILE_SIC,CTYPE_SIC,HPGDFILE,HPGDFILETYPE)
+END IF
+
 !
 !
 !*      2.2    Roughness
@@ -117,8 +130,24 @@ XZ0 = 0.001
 !
 ALLOCATE(XZ0H(SIZE(XSST)))
 XZ0H = XZ0
+
+
+
+!-------------------------------------------------------------------------------
+! Ice PREP
+SELECT CASE( CSEA_ICE )
+  CASE( 'SICE' )
+    ALLOCATE( TSIMPLE_ICE  :: XICE )
+  CASE DEFAULT
+    ALLOCATE( TDEFAULT_ICE :: XICE )
+END SELECT
+
+CALL XICE%PREP( HPROGRAM, HATMFILE, HATMFILETYPE, HPGDFILE, HPGDFILETYPE )
+CALL XICE%GET_MODEL_FIELDS( XICE%MF ) 
+!-------------------------------------------------------------------------------
+
 !
-!
+
 !-------------------------------------------------------------------------------------
  CALL CLEAN_PREP_OUTPUT_GRID
 !-------------------------------------------------------------------------------------

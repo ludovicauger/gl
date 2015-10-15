@@ -92,7 +92,6 @@ MODULE namelist_control
  LOGICAL :: lskip_surface                  ! Skip surface fields in ECMWF boundary interpolation
  LOGICAL :: ldemand_all_levels             ! Allow missing top levels in ECMWF input file 
 
-
  LOGICAL :: change_keys   = .FALSE.
  LOGICAL :: qgropen
 
@@ -103,6 +102,9 @@ MODULE namelist_control
 
  LOGICAL :: skipsurfex                     ! Skip conversion of the surfex
                                            ! fields in a combined FA file
+ LOGICAL :: lpgdfile = .FALSE.             ! This is a PGD file so do not rotate anything that 
+                                           ! looks like a wind field
+                                           ! This is due to dirty SURFEX grib1 conventions
 
  CHARACTER(LEN=50) :: climate_file = 'climate_aladin'     ! Name of climate file when creating LBC
  CHARACTER(LEN=20) :: input_format  = 'GRIB'              ! Format of input file
@@ -244,6 +246,7 @@ MODULE namelist_control
   lmisval       = .FALSE.
   clear_mem_buf = .FALSE.
   skipsurfex    = .FALSE.
+  lpgdfile      = .FALSE.
 
   ! SAL settings
   rmisval   = -99999._jprb

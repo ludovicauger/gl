@@ -36,9 +36,12 @@
 !              ------------
 !
 USE MODD_SEAFLUX_n,      ONLY : XSST, XZ0, LINTERPOL_SST, &
-                                  XPERTFLUX, LPERTFLUX, &
-                                  CINTERPOL_SST, XSST_MTH, TTIME  
+                                CINTERPOL_SST, XSST_MTH, &
+                                TTIME, XSIC, LHANDLE_SIC, LSIC_FROM_FILE, &
+                                LMISSING_ICE_VARIABLES, XPERTFLUX, &
+                                LPERTFLUX
 USE MODD_OCEAN_n,        ONLY : LMERCATOR
+USE MODD_CSTS,           ONLY : XTT
 !
 USE MODI_READ_SURF
 USE MODI_INTERPOL_SST_MTH
@@ -82,7 +85,8 @@ YRECFM='SIZE_SEA'
 !
 !* water temperature
 !
-ALLOCATE(XSST(ILU))
+ALLOCATE(XSST        (ILU))
+ALLOCATE(XSIC        (ILU))
 !
 IF(LINTERPOL_SST)THEN
 !
@@ -108,6 +112,24 @@ ELSE
   CALL READ_SURF(HPROGRAM,YRECFM,XSST(:),IRESP)
 !
 ENDIF
+
+IF( LHANDLE_SIC ) THEN
+    WHERE( XSST(:) > XTT - 1 )
+        XSIC = 0.
+    ELSEWHERE
+        XSIC = (XTT - 1.0 - XSST)/0.6
+    END WHERE
+    WHERE( XSIC > 1. ) XSIC = 1.
+END IF
+
+IF (LHANDLE_SIC.AND.LSIC_FROM_FILE) THEN
+  IF(.NOT. LMISSING_ICE_VARIABLES) THEN
+    YRECFM='SIC'
+    CALL READ_SURF(HPROGRAM,YRECFM,XSIC(:),IRESP)
+  ELSE
+    XSIC(:) = 0.0
+  ENDIF
+END IF
 !
 !* stochastic flux perturbation pattern
 !

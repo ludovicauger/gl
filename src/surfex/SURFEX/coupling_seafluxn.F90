@@ -37,21 +37,73 @@ SUBROUTINE COUPLING_SEAFLUX_n(HPROGRAM, HCOUPLING,                              
 !!      Modified    01/2010 : B. Decharme Add XTTS
 !!      Modified    09/2012 : B. Decharme New wind implicitation
 !!      Modified    10/2012 : P. Le Moigne CMO1D update
+!!      Modified    04/2014 : Y. Batrak Provide atmospheric radiation to ecume scheme,
+!!                  06/2014             introduced ice fraction
 !!---------------------------------------------------------------------
 !
-USE MODD_CSTS,       ONLY : XRD, XCPD, XP00, XLVTT, XTT, XTTS, XDAY
-USE MODD_SURF_PAR,   ONLY : XUNDEF
-USE MODD_SURF_ATM,   ONLY : LCPL_ESM, CIMPLICIT_WIND
-!
-USE MODD_DATA_SEAFLUX_n,  ONLY : LSST_DATA
-USE MODD_SEAFLUX_n,  ONLY : XSST, XPERTFLUX, XTICE, XZ0, XDIR_ALB, XSCA_ALB, XEMIS, TTIME, &
-                              CSEA_ALB, CSEA_FLUX, XUMER, XVMER, LINTERPOL_SST, &
-                              XICHCE, LPRECIP, LPWEBB , LPWG
+USE MODD_CSTS,              ONLY :  &
+    XRD,                            &
+    XCPD,                           &
+    XP00,                           &
+    XLVTT,                          &
+    XTTS,                           &
+    XDAY,                           &
+    XTTSI,                          &
+    XTT
+USE MODD_SURF_PAR,          ONLY :  &
+    XUNDEF
+USE MODD_SURF_ATM,          ONLY :  &
+    LCPL_ESM,                       &
+    CIMPLICIT_WIND
+USE MODD_DATA_SEAFLUX_n,    ONLY :  &
+    LSST_DATA
+USE MODD_SEAFLUX_n,         ONLY :  &
+    XSST,                           &
+    XPERTFLUX,                      &
+    XTICE,                          &
+    XZ0,                            &
+    XDIR_ALB,                       &
+    XSCA_ALB,                       &
+    XEMIS,                          &
+    TTIME,                          &
+    CSEA_ALB,                       &
+    CSEA_FLUX,                      &
+    XUMER,                          &
+    XVMER,                          &
+    LINTERPOL_SST,                  &
+    CSEA_ICE,                       &
+    NICE_LAYER,                     &
+    XICE,                           &
+    LHANDLE_SIC,                    &
+    XSIC,                           &
+    LSIC_FROM_FILE,                 &
+    XSIC_MAX,                       &
+    XSIC_MIN,                       &
+    XICHCE,                         &
+    LPRECIP,                        &
+    LPWEBB,                         &
+    LPWG
 
-USE MODD_OCEAN_n, ONLY : LMERCATOR                            
-USE MODD_CH_SEAFLUX_n, ONLY : CSV, CCH_DRY_DEP, XDEP, NBEQ, NSV_CHSBEG, NSV_CHSEND,&
-                                NSV_DSTBEG, NSV_DSTEND, NAEREQ, NDSTEQ, NSLTEQ, &
-                                NSV_AERBEG, NSV_AEREND, NSV_SLTBEG, NSV_SLTEND  
+USE MODD_OCEAN_n,           ONLY :  &
+    LMERCATOR                            
+USE MODD_CH_SEAFLUX_n,      ONLY :  &
+    CSV,                            &
+    CCH_DRY_DEP,                    &
+    XDEP,                           &
+    NBEQ,                           &
+    NSV_CHSBEG,                     &
+    NSV_CHSEND,                     &
+    NSV_DSTBEG,                     &
+    NSV_DSTEND,                     &
+    NAEREQ,                         &
+    NDSTEQ,                         &
+    NSLTEQ,                         &
+    NSV_AERBEG,                     &
+    NSV_AEREND,                     &
+    NSV_SLTBEG,                     &
+    NSV_SLTEND  
+USE MODN_SEAFLUX_n,         ONLY :  &
+    LNEW_AVG_DRAG
 !
 USE MODI_WATER_FLUX
 USE MODI_MR98
@@ -83,8 +135,10 @@ USE PARKIND1  ,ONLY : JPRB
 USE MODI_ABOR1_SFX
 !
 USE MODI_COUPLING_ICEFLUX_n
+USE MODI_COUPLING_SEA_ICE
 !
 USE MODI_COUPLING_SLT_n
+USE MODI_AVG_DRAG
 !
 IMPLICIT NONE
 !
@@ -192,7 +246,31 @@ INTEGER                          :: ISIZE_ICE    ! and of sea ice
 INTEGER                          :: ISWB       ! number of shortwave spectral bands
 INTEGER                          :: JSWB       ! loop counter on shortwave spectral bands
 INTEGER                          :: ISLT       ! number of sea salt variable
-!
+REAL, DIMENSION(KI)              :: ZALBEDO, ZSURF_TMP
+REAL, DIMENSION(KI)      :: &
+    ZQSAT_ICE,              &   ! Humidity at saturation over sea ice.
+    ZZ0_ICE,                &   ! Roughness length for momentum over sea ice.
+    ZUSTAR_ICE,             &   ! Friction velocity over sea ice.
+    ZCD_ICE,                &   ! Drag coefficient over sea ice.
+    ZCDN_ICE,               &   ! Neutral drag coefficient over sea ice.
+    ZCH_ICE,                &   ! Heat transfer coefficient over sea ice.
+    ZRI_ICE,                &   ! Richardson number over sea ice.
+    ZRESA_ICE,              &   ! Aerodynamical resistance over sea ice.
+    ZZ0H_ICE,               &   ! Roughness length for heat over sea ice.
+    
+    ZSFU,                   &   ! Zonal momentum flux.
+    ZSFV,                   &   ! Meredianal momentum flux.
+    ZSFTH,                  &   ! Heat flux.
+    ZSFTQ,                  &   ! Water vapour flux.
+    
+    ZSFU_ICE,               &   ! Zonal momentum flux over sea ice.
+    ZSFV_ICE,               &   ! Meredianal momentum flux over sea ice.
+    
+    ZZ0W,                   &
+    ZCD_AVG,                &
+    ZCDN_AVG,               &
+    ZTOTAL_SW,              &
+    ZWIND_REF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------------
 ! Preliminaries:
@@ -244,6 +322,7 @@ ELSE
 ENDIF
 !
 ZWIND(:) = SQRT(ZU(:)**2+ZV(:)**2)
+ZWIND_REF(:) = ZWIND
 !
 PSFTS(:,:) = 0.
 !
@@ -268,9 +347,38 @@ TTIME%TIME = TTIME%TIME + PTSTEP
 ! Fluxes over water according to Charnock formulae
 !--------------------------------------------------------------------------------------
 !
-ZMASK(:) = XSST(:) - XTTS
-ISIZE_WATER = COUNT(ZMASK(:)>=0.)
-ISIZE_ICE = SIZE(XSST) - ISIZE_WATER
+IF( LHANDLE_SIC ) THEN
+    IF( .NOT. LSIC_FROM_FILE ) THEN
+        WHERE( XSST(:) > XTT - 1 )
+            ZMASK = 0.
+        ELSEWHERE
+            ZMASK = (XTT - 1.0 - XSST)/0.6
+        END WHERE
+        WHERE( ZMASK > 1. ) ZMASK = 1.
+
+        ISIZE_WATER = COUNT( ZMASK(:) < 1. )
+        ISIZE_ICE   = COUNT( ZMASK(:) > 0. )
+        
+        XSIC = ZMASK
+    ELSE
+        !XTICE(:,1) = XSST(:)
+        WHERE( XSIC > XSIC_MAX ) XSIC = 1.0
+        WHERE( XSIC < 1.E-6 ) XSIC = XSIC_MIN
+
+        IF(index(CSEA_ICE,'NONE')==0) &
+            WHERE( XSST(:) < XTTSI ) XSST = XTTSI
+        ISIZE_WATER = COUNT( XSIC(:) < 1. )
+        ISIZE_ICE   = COUNT( XSIC(:) > 0. )
+
+        ZMASK = XSIC
+    END IF  
+    CALL XICE%REM( .NOT. XSIC > 0 )  
+ELSE
+    ZMASK(:) = XSST(:) - XTTS
+    ISIZE_WATER = COUNT(ZMASK(:)>=0.)
+    ISIZE_ICE = SIZE(XSST) - ISIZE_WATER
+    CALL XICE%REM( ZMASK >= 0. )
+END IF
 !
 SELECT CASE (CSEA_FLUX)
   CASE ('DIRECT')
@@ -279,7 +387,7 @@ SELECT CASE (CSEA_FLUX)
                       PSNOW, XTTS,                                    &
                       ZWIND, PZREF, PUREF,                            &
                       PPS, ZQSAT,                                     &
-                      PSFTH, PSFTQ, ZUSTAR,                           &
+                      ZSFTH, ZSFTQ, ZUSTAR,                           &
                       ZCD, ZCDN, ZCH, ZRI, ZRESA_SEA, ZZ0H            )  
   CASE ('ITERAT')
     CALL MR98      (XZ0,                                              &
@@ -287,26 +395,29 @@ SELECT CASE (CSEA_FLUX)
                       XTTS,                                           &
                       ZWIND, PZREF, PUREF,                            &
                       PPS, ZQSAT,                                     &
-                      PSFTH, PSFTQ, ZUSTAR,                           &
+                      ZSFTH, ZSFTQ, ZUSTAR,                           &
                       ZCD, ZCDN, ZCH, ZRI, ZRESA_SEA, ZZ0H            )  
 
   CASE ('ECUME ')
-    CALL ECUME_SEAFLUX(XZ0, ZMASK, ISIZE_WATER, ISIZE_ICE,            &
+    ZTOTAL_SW = SUM(PDIR_SW,2)+SUM(PSCA_SW,2)
+    CALL ECUME_SEAFLUX(PTSTEP, XZ0, ZMASK, ISIZE_WATER, ISIZE_ICE,    &
                       PTA, ZEXNA ,PRHOA, XSST, ZEXNS, ZQA, PRAIN,     &
                       PSNOW,                                          &
                       ZWIND, PZREF, PUREF,                            &
                       PPS, XICHCE, LPRECIP, LPWEBB, LPWG, ZQSAT,      &
-                      PSFTH, PSFTQ, ZUSTAR,                           &
+                      ZSFTH, ZSFTQ, ZUSTAR,                           &
                       ZCD, ZCDN, ZCH, ZCE, ZRI, ZRESA_SEA, ZZ0H,      &
-                      XPERTFLUX                                       )  
-
+                      NICE_LAYER,XTICE, ZTOTAL_SW, PLW,               &
+                      PPEW_A_COEF, PPEW_B_COEF, PPET_A_COEF, PPEQ_A_COEF, &
+                      PPET_B_COEF, PPEQ_B_COEF, &
+                      XPERTFLUX                                       )
   CASE ('COARE3')
     CALL COARE30_SEAFLUX(XZ0, ZMASK, ISIZE_WATER, ISIZE_ICE,            &
                       PTA, ZEXNA ,PRHOA, XSST, ZEXNS, ZQA, PRAIN,       &
                       PSNOW,                                            &
                       ZWIND, PZREF, PUREF,                              &
                       PPS, ZQSAT,                                       &
-                      PSFTH, PSFTQ, ZUSTAR,                             &
+                      ZSFTH, ZSFTQ, ZUSTAR,                             &
                       ZCD, ZCDN, ZCH, ZCE, ZRI, ZRESA_SEA, ZZ0H       )  
 END SELECT
 !                
@@ -327,19 +438,14 @@ ELSE
 !                   
   ZWIND(:) = PRHOA(:)*PPEW_A_COEF(:)*ZUSTAR2(:) + PPEW_B_COEF(:)
   ZWIND(:) = MAX(ZWIND(:),0.)
-!
+
   WHERE(PPEW_A_COEF(:)/= 0.)
         ZUSTAR2(:) = MAX( ( ZWIND(:) - PPEW_B_COEF(:) ) / (PRHOA(:)*PPEW_A_COEF(:)), 0.)
   ENDWHERE
 !              
 ENDIF
-!
-PSFU = 0.
-PSFV = 0.
-WHERE (ZWIND(:)>0.)
-  PSFU(:) = - PRHOA(:) * ZUSTAR2(:) * ZU(:) / ZWIND(:)
-  PSFV(:) = - PRHOA(:) * ZUSTAR2(:) * ZV(:) / ZWIND(:)
-END WHERE
+
+CALL SEA_MOMENTUM_FLUXES(ZCD, ZWIND_REF, ZSFU, ZSFV)
 !
 ! CO2 flux
 !
@@ -371,10 +477,22 @@ ZTRAD  = XSST
 !(intermediate step before explicit sea and ice fluxes comutation)
 !-------------------------------------------------------------------------------------
 !
-IF(LCPL_ESM)THEN
+IF(LCPL_ESM .AND. .NOT. LHANDLE_SIC)THEN
   CALL COUPLING_ICEFLUX_n(KI, PTA, ZEXNA, PRHOA, XTICE, ZEXNS, &
                             ZQA, PRAIN, PSNOW, ZWIND, PZREF, PUREF,    &
                             PPS, XSST, XTTS, ZSFTH_ICE, ZSFTQ_ICE      )  
+ELSE IF(LHANDLE_SIC .AND. .NOT. LCPL_ESM) THEN
+  CALL COUPLING_SEA_ICE(PTSTEP, KI, XSIC, PTA, ZEXNA, PRHOA, XTICE, ZEXNS, &
+                            ZQA, PRAIN, PSNOW, ZWIND, PZREF, PUREF,    &
+                            PPS, XSST, XTTS, ZSFTH_ICE, ZSFTQ_ICE,     &
+                            NICE_LAYER, sum(PDIR_SW,2)+sum(PSCA_SW,2), PLW, &
+                            ZQSAT_ICE, ZZ0_ICE, ZUSTAR_ICE, ZCD_ICE, ZCDN_ICE, ZCH_ICE, ZRI_ICE, ZRESA_ICE, ZZ0H_ICE,   &
+                            PPEW_A_COEF ,PPEW_B_COEF ,PPET_A_COEF ,PPEQ_A_COEF ,PPET_B_COEF ,PPEQ_B_COEF   ) 
+  CALL SEA_MOMENTUM_FLUXES(ZCD_ICE, ZWIND_REF, ZSFU_ICE, ZSFV_ICE) 
+  ZTRAD =  (((1 - XSIC(:))* XSST (:)**4 + XSIC(:) * XTICE(:,1)**4)) ** 0.25
+  CALL COMPLEMENT_EACH_OTHER_FLUX
+ELSE
+    ! ABORT
 ENDIF
 !
 !-------------------------------------------------------------------------------------
@@ -475,11 +593,36 @@ ENDIF
 ! Inline diagnostics at time t
 !-------------------------------------------------------------------------------
 !
- CALL DIAG_INLINE_SEAFLUX_n(PTSTEP, PTA, XSST, ZQA, PPA, PPS, PRHOA, PU, PV, PZREF,&
-                             PUREF,ZCD, ZCDN, ZCH, ZCE, ZRI, ZHU, XZ0, ZZ0H, ZQSAT, &
-                             PSFTH, PSFTQ, PSFU, PSFV, PDIR_SW, PSCA_SW, PLW,       &
-                             ZDIR_ALB, ZSCA_ALB, ZEMIS, ZTRAD, PRAIN, PSNOW,        &
-                             XTICE, ZSFTH_ICE, ZSFTQ_ICE                            )  
+IF (LHANDLE_SIC) THEN
+   PSFTH  (:) = ZSFTH (:) * ( 1 - XSIC (:)) + ZSFTH_ICE(:) * XSIC(:)
+   PSFTQ  (:) = ZSFTQ (:) * ( 1 - XSIC (:)) + ZSFTQ_ICE(:) * XSIC(:)
+   PSFU   (:) = ZSFU  (:) * ( 1 - XSIC (:)) +  ZSFU_ICE(:) * XSIC(:)
+   PSFV   (:) = ZSFV  (:) * ( 1 - XSIC (:)) +  ZSFV_ICE(:) * XSIC(:)
+   
+   IF (LNEW_AVG_DRAG) THEN
+       CALL AVG_DRAG( XZ0, ZCD, ZCDN, ZCD_ICE, ZCDN_ICE, XSIC, ZCD_AVG, ZCDN_AVG )
+       CALL SEA_MOMENTUM_FLUXES( ZCD_AVG, ZWIND_REF, PSFU, PSFV) 
+   ENDIF
+ELSE
+   PSFTH  (:) = ZSFTH (:) 
+   PSFTQ  (:) = ZSFTQ (:) 
+   PSFU   (:) = ZSFU  (:) 
+   PSFV   (:) = ZSFV  (:) 
+ENDIF
+
+CALL XICE%SURF_ALB        ( ZALBEDO   )
+CALL XICE%SURF_TEMPERATURE( ZSURF_TMP )
+
+CALL DIAG_INLINE_SEAFLUX_n(                                    &
+        PTSTEP, PTA, XSST, ZQA, PPA, PPS, PRHOA, PU,           &
+        PV, PZREF, PUREF, ZCD, ZCDN, ZCH, ZCE, ZRI, ZHU,       &
+        XZ0, ZZ0H, ZQSAT, ZSFTH, ZSFTQ, ZSFU, ZSFV,            &
+        PDIR_SW, PSCA_SW, PLW, ZDIR_ALB, ZSCA_ALB, ZALBEDO,    &
+        ZEMIS, ZTRAD, PRAIN, PSNOW,                            &
+        XSIC, LHANDLE_SIC, ZSURF_TMP,                          &
+        ZCD_ICE, ZCDN_ICE, ZCH_ICE, ZCH_ICE, ZRI_ICE,          &
+        ZZ0_ICE, ZZ0H_ICE, ZQSAT_ICE, ZSFTH_ICE, ZSFTQ_ICE,    &
+        ZSFU_ICE, ZSFV_ICE)
 !
 !-------------------------------------------------------------------------------
 !Radiative properties at time t+1 (see by the atmosphere) in order to close
@@ -492,8 +635,116 @@ ENDIF
 !
  CALL UPDATE_RAD_SEAWAT(CSEA_ALB,XSST,PZENITH2,XTTS,XEMIS,XDIR_ALB, &
                          XSCA_ALB,PDIR_ALB,PSCA_ALB,PEMIS,PTRAD      )  
+IF(LHANDLE_SIC) THEN
+    DO JSWB = 1, KSW
+        PDIR_ALB(:,JSWB) = ( 1. - XSIC(:) )*PDIR_ALB(:,JSWB) + XSIC(:)*ZALBEDO(:)
+        PSCA_ALB(:,JSWB) = ( 1. - XSIC(:) )*PSCA_ALB(:,JSWB) + XSIC(:)*ZALBEDO(:)
+    END DO
+    PTRAD =  (((1 - XSIC(:))* XSST (:)**4 + XSIC(:) * ZSURF_TMP(:)**4)) ** 0.25
+ELSE
+    DO JSWB = 1, KSW
+        WHERE (ZSURF_TMP /= XUNDEF)
+            PDIR_ALB(:,JSWB) = ZALBEDO
+            PSCA_ALB(:,JSWB) = ZALBEDO
+        END  WHERE
+    END DO
+    WHERE (ZSURF_TMP /= XUNDEF) PTRAD    = ZSURF_TMP
+END IF
 !
 !=======================================================================================
 !
 IF (LHOOK) CALL DR_HOOK('COUPLING_SEAFLUX_N',1,ZHOOK_HANDLE)
+CONTAINS
+
+SUBROUTINE SEA_MOMENTUM_FLUXES(PCD, PWIND, PSFU, PSFV)
+!
+IMPLICIT NONE
+REAL, DIMENSION(KI), INTENT(IN)  :: PCD       ! Drag coefficient (on open sea or seaice)
+REAL, DIMENSION(KI), INTENT(IN)  :: PWIND     ! Wind speed
+REAL, DIMENSION(KI), INTENT(OUT) :: PSFU      ! zonal momentum flux                   (Pa)
+REAL, DIMENSION(KI), INTENT(OUT) :: PSFV      ! meridian momentum flux                (Pa)
+!
+REAL, DIMENSION(KI) :: ZUSTAR2     ! Friction velocity (m/s)
+REAL, DIMENSION(KI) :: ZWORK, ZWIND      ! Work array
+!
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!
+IF (LHOOK) CALL DR_HOOK('COUPLING_SEAFLUX_N: SEA_MOMENTUM_FLUXES',0,ZHOOK_HANDLE)
+!
+ZWORK (:) = XUNDEF
+ZUSTAR(:) = XUNDEF
+
+IF(CIMPLICIT_WIND=='OLD')THEN
+! old implicitation (m2/s2)
+  ZUSTAR2(:) = (PCD(:)*ZWIND(:)*PPEW_B_COEF(:)) /            &
+               (1.0-PRHOA(:)*PCD(:)*PWIND(:)*PPEW_A_COEF(:))
+ELSE
+! new implicitation (m2/s2)
+  ZUSTAR2(:) = (PCD(:)*PWIND(:)*(2.*PPEW_B_COEF(:)-PWIND(:))) /&
+               (1.0-2.0*PRHOA(:)*PCD(:)*PWIND(:)*PPEW_A_COEF(:))
+  !                   
+  ZWIND(:) = PRHOA(:)*PPEW_A_COEF(:)*ZUSTAR2(:) + PPEW_B_COEF(:)
+  ZWIND(:) = MAX(ZWIND(:),0.)
+  !
+  WHERE(PPEW_A_COEF(:)/= 0.)
+      ZUSTAR2(:) = MAX( ( ZWIND(:) - PPEW_B_COEF(:) ) / (PRHOA(:)*PPEW_A_COEF(:)), 0.)
+  ENDWHERE
+  !              
+ENDIF
+
+
+WHERE( PCD /= XUNDEF )
+    PSFU = 0.
+    PSFV = 0.
+    WHERE (ZWIND(:)>0.)
+        PSFU(:) = - PRHOA(:) * ZUSTAR2(:) * ZU(:) / ZWIND(:)
+        PSFV(:) = - PRHOA(:) * ZUSTAR2(:) * ZV(:) / ZWIND(:)
+    END WHERE
+END WHERE
+IF (LHOOK) CALL DR_HOOK('COUPLING_SEAFLUX_N: SEA_MOMENTUM_FLUXES',1,ZHOOK_HANDLE)
+END SUBROUTINE SEA_MOMENTUM_FLUXES
+
+SUBROUTINE COMPLEMENT_EACH_OTHER_FLUX
+!
+! Provide dummy fluxes on places with no open-sea or no sea-ice 
+! Allows a smooth computing of CLS parameters in all cases while avoiding 
+! having to pack arrays (in routines PARAM_CLS and CLS_TQ)
+!
+IMPLICIT NONE
+!
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!
+IF (LHOOK) CALL DR_HOOK('COUPLING_SEAFLUX_N: COMPLEMENT_EACH_OTHER_FLUX',0,ZHOOK_HANDLE)
+!
+  WHERE (XSIC(:) == 1.)
+     ZSFTH      = ZSFTH_ICE 
+     ZSFTQ      = ZSFTQ_ICE 
+     ZSFU       = ZSFU_ICE
+     ZSFV       = ZSFV_ICE
+     ZQSAT      = ZQSAT_ICE
+     ZCD        = ZCD_ICE
+     ZCDN       = ZCDN_ICE
+     ZCH        = ZCH_ICE
+     !ZCE=ZCE_ICE
+     ZRI        = ZRI_ICE 
+     ZZ0H       = ZZ0H_ICE
+  END WHERE
+  WHERE (XSIC(:) == 0.)
+     ZSFTH_ICE  = ZSFTH 
+     ZSFTQ_ICE  = ZSFTQ 
+     ZSFU_ICE   = ZSFU
+     ZSFV_ICE   = ZSFV
+     ZQSAT_ICE  = ZQSAT
+     ZCD_ICE    = ZCD
+     ZCDN_ICE   = ZCDN
+     ZCH_ICE    = ZCH
+     !ZCE_ICE=ZCE
+     ZRI_ICE    =ZRI 
+     ZZ0H_ICE   =ZZ0H
+     ZZ0_ICE    =XZ0
+  END WHERE
+!
+IF (LHOOK) CALL DR_HOOK('COUPLING_SEAFLUX_N: COMPLEMENT_EACH_OTHER_FLUX',1,ZHOOK_HANDLE)
+!
+END SUBROUTINE COMPLEMENT_EACH_OTHER_FLUX
 END SUBROUTINE COUPLING_SEAFLUX_n
