@@ -12,9 +12,7 @@ CREATE VIEW hretr_canari_robody AS
   SELECT seqno,
          varno,
          vertco_type@body,
-#ifdef CANARI
          mf_log_p UPDATED,
-#endif
          vertco_reference_1 UPDATED,
          pers_error,
          repres_error,

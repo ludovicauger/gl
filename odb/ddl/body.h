@@ -41,11 +41,9 @@ CREATE TABLE body AS (
   jacobian_hpeakl       pk9real, // used for ENKF; to move to radiance_body and gnssro_body
 
 
-#ifdef CANARI
   mf_vertco_type        pk1int,                      // vertical coordinate type
   mf_log_p              pk9real,                     // pressure used in CANARI (Log P)
   mf_stddev             pk9real,                     // obs. std dev at bottom layer
-#endif //* CANARI *//
 
 // for resat data only
   nlayer                pk1int,                      // layer number used in resat varbc  

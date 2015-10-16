@@ -14,9 +14,7 @@ CREATE VIEW camelo_robody AS
          vertco_reference_1,
          vertco_reference_2,
          obsvalue,
-#ifdef CANARI
          mf_log_p,
-#endif
          final_obs_error,
          obs_error,
          repres_error,

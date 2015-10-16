@@ -14,15 +14,11 @@ CREATE VIEW hop_canari_robody AS
          vertco_reference_1,
          vertco_reference_2,
          obsvalue,
-#ifdef CANARI
          mf_log_p UPDATED,
-#endif
          final_obs_error,
          an_depar UPDATED,
          fg_depar UPDATED,
-#ifdef CANARI
          mf_stddev UPDATED,
-#endif
          fg_error UPDATED
   FROM   index, hdr, body, errstat
   WHERE  kset = $kset
