@@ -71,6 +71,7 @@ INTEGER(KIND=JPIM), INTENT(IN)  :: KM,KFC,KLED2
 REAL(KIND=JPRB) ,   INTENT(INOUT)  :: PFFT(:,:)
 
 INTEGER(KIND=JPIM) :: IRLEN, ICLEN, IOFF, ITYPE
+LOGICAL :: LL_ALL=.FALSE. ! T=do kfields ffts in one batch, F=do kfields ffts one at a time
 !     ------------------------------------------------------------------
 
 !*       1.       PERFORM FOURIER TRANFORM.
@@ -85,7 +86,7 @@ IF (KFC>0) THEN
 #ifdef WITH_FFTW
   ELSEIF( TW%LFFTW )THEN
     IOFF=1
-    CALL EXEC_EFFTW(ITYPE,IRLEN,ICLEN,IOFF,KFC,PFFT)
+    CALL EXEC_EFFTW(ITYPE,IRLEN,ICLEN,IOFF,KFC,LL_ALL,PFFT)
 #endif
   ELSE
     CALL ABORT_TRANS('ELEDIR_MOD:ELEDIR: NO FFT PACKAGE SELECTED')
