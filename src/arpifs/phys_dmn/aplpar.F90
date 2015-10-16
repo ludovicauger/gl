@@ -3501,6 +3501,10 @@ IF(LMPHYS) THEN
       ENDIF
     ENDDO
 
+  ENDIF
+
+  IF (LRAY.OR.LRAYFM.OR.LRAYFM15 ) THEN
+
     ! Direct normal irradiance with securities 
     DO JLON = KIDIA, KFDIA 
        PFRSDNI(JLON)=PFRSOPS(JLON) 
