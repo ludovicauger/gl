@@ -598,11 +598,11 @@ MODULE SIMPLE_ICE
             Z_NEW_DZ,       &
             Z_NEW_DIFF
 
-        Z_NEW_THK = XICE_THICKNESS
-
         REAL( KIND = JPRB ) :: ZHOOK_HANDLE
         
         IF( LHOOK ) CALL DR_HOOK( 'SIMPLE_ICE:REGRID', 0, ZHOOK_HANDLE )
+
+        Z_NEW_THK = XICE_THICKNESS
 
         IF (.NOT. LHANDLE_SIC) THEN
             LSIC_DRIVEN_THICKNESS = .FALSE.
