@@ -45,6 +45,7 @@ if [ $NAMELIST == ALL ] ; then
  femars \
  sfx_forecast sfx_dfi \
  sfx_pgd \
+ prolog_prep \
  sfx_prep \
  sfx_oi_main \
  sfx_ekf_main"
@@ -222,6 +223,10 @@ for NAMELIST in $NAMELISTS ; do
 
   sfx_pgd)
     NAMELIST_CONFIG="-n surfex_namelists.pm isba_$CISBAL isba_pgd pgd ${PHYSICS}_pgd"
+    ;;
+
+  prolog_prep)
+    NAMELIST_CONFIG="-n surfex_namelists.pm isba_prep offline_prep ${PHYSICS}_prep"
     ;;
 
   sfx_prep)

@@ -1,16 +1,4 @@
 #!/bin/bash
-
-. header.sh
-. functions.ksh
-
-cd $WRK
-WDIR=`hostname`$$
-Workdir $WDIR
-
-trap "Trapbody $WDIR ; exit 1" 0
-
-d_SCREENING=$WRK/$WDIR
-
 #-----------------------------------------------------------------------
 # Run screening (configuration 002 of ARPEGE/IFS model):
 # quality control of observation.
@@ -36,10 +24,17 @@ d_SCREENING=$WRK/$WDIR
 #    The quality control information will be put into the
 #    input ODB.
 #-----------------------------------------------------------
-#   Globals: d_GUESS,d_ASSIM,n_date,hh,
-#            d_BCORR, NBPROC
-#-----------------------------------------------------------
 
+. header.sh
+. functions.ksh
+
+cd $WRK
+WDIR=`hostname`$$
+Workdir $WDIR
+
+trap "Trapbody $WDIR ; exit 1" 0
+
+d_SCREENING=$WRK/$WDIR
 
 #. Start
 . include.ass
@@ -61,35 +56,10 @@ typeset d_DB
 #-- enter the working dir
 cd ${d_SCREENING}  || exit 1
 
-#--- fetching the guess
-ln -sf $WRK/first_guess ICMSHMIN1INIT
-
-ln -sf ICMSHMIN1INIT ICMSHMIN1IMIN
-ln -sf ICMSHMIN1INIT ICMRFMIN10000
-ln -sf ICMSHMIN1INIT ELSCFMIN1ALBC000
-ln -sf ICMSHMIN1INIT ELSCFMIN1ALBC
-
-[[ -s ./ICMSHMIN1INIT ]] || { echo "Sorry, no first-guess!" ; exit 1 ; }
-
 #--- fetching consts
 ln -sf $HM_LIB/const/rrtm_const/MCICA MCICA
 ln -sf $HM_LIB/const/rrtm_const/RADSRTM RADSRTM
 
-
-# Bias corrections
-if [ $LVARBC = "T" ]; then
-
-  BEG_DIFF=`mandtg $DTG - $DTGBEG`
-  if [ "$VARBC_COLD_START" == "yes" -a $BEG_DIFF -gt 30 -o "$VARBC_COLD_START" == "no" ]; then
-
-    if [ ! -s $WRK/VARBC.cycle ]; then
-      echo "You don t have VARBC table from the earlier run please check the content of your WORKDIR "
-      exit 1
-    fi
-    cp $WRK/VARBC.cycle  ./VARBC.cycle
-  fi 
-
-fi
 
 ln -s ${HM_LIB}/const/bias_corr/correl.dat  correl.dat
 ln -s ${HM_LIB}/const/bias_corr/sigmab.dat  sigmab.dat
@@ -107,6 +77,20 @@ done
 ln -s ${HM_SAT_CONST}/* .
 ln -sf ./rtcoef_metop_2_iasi_${IASI_RT_COEF}.dat ./rtcoef_metop_2_iasi.dat
 
+# Bias corrections
+if [ $LVARBC = "T" ]; then
+
+  BEG_DIFF=`mandtg $DTG - $DTGBEG`
+  if [ "$VARBC_COLD_START" == "yes" -a $BEG_DIFF -gt 30 -o "$VARBC_COLD_START" == "no" ]; then
+
+    if [ ! -s $WRK/VARBC.cycle ]; then
+      echo "You don t have VARBC table from the earlier run please check the content of your WORKDIR "
+      exit 1
+    fi
+    cp $WRK/VARBC.cycle  ./VARBC.cycle
+  fi 
+
+fi
 
 #--- Prepare for the merge inline
 InitDir $d_DB $d_DBVAR || exit 1
@@ -142,7 +126,7 @@ if [ "$PERTATMO" != "ECMAOFF" ]; then
   echo "liste is $liste"
   $HM_LIB/scr/merge_ioassign -d ${d_DBVAR} ${liste} || \
     { echo "MERGE_IOASSIGN failed" ; exit 1 ; } 
-
+  cd -
 fi
 
 export ODB_SRCPATH_ECMA=${d_DBVAR}/ECMA
@@ -167,6 +151,7 @@ if [ $ODB_CCMA_CREATE_DIRECT -eq 1 ];then
   fi
   create_ioassign -l "CCMA" -b 8m -n ${NPROC}
   grep ECMA ${d_DBVAR}/ECMA/IOASSIGN >> ${IOASSIGN} || true
+  cd -
 else
   export IOASSIGN=${d_DBVAR}/ECMA/IOASSIGN
 fi
@@ -217,6 +202,16 @@ sed -e "s/NBPROC/${NPROC}/g"   \
     -e "s/NAEMEMBER=NAEMEMBER/NAEMEMBER=$ENSMBR/g" \
     $NAMELIST > fort.4 || { echo "Sorry, no namelist!" ; exit 1 ; }
 
+#--- fetching the guess
+ln -sf $WRK/first_guess ICMSHMIN1INIT
+
+ln -sf ICMSHMIN1INIT ICMSHMIN1IMIN
+ln -sf ICMSHMIN1INIT ICMRFMIN10000
+ln -sf ICMSHMIN1INIT ELSCFMIN1ALBC000
+ln -sf ICMSHMIN1INIT ELSCFMIN1ALBC
+
+[[ -s ./ICMSHMIN1INIT ]] || { echo "Sorry, no first-guess!" ; exit 1 ; }
+
 Cat_logs fort.4
 
 #--- running the master
@@ -229,7 +224,7 @@ Cat_logs NODE.001_01
 if [ $LVARBC = "T" ]; then
   cp ./VARBC.cycle $WRK/VARBC.cycle
 fi
-     
+
 # Normal exit
 cd $WRK
 rm -fr $WDIR

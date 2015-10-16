@@ -209,7 +209,6 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  unless ( exists $host_defs{$host}{'DTGEND'} )        { $host_defs{$host}{'DTGEND'}        = $dtgend ; } ;
  unless ( exists $host_defs{$host}{'DOMAIN'} )        { $host_defs{$host}{'DOMAIN'}        = $NESTED_1WAY ; } ;
  unless ( exists $host_defs{$host}{'VLEV'} )          { $host_defs{$host}{'VLEV'}          = $VLEV ; } ;
- unless ( exists $host_defs{$host}{'DOMAIN'} )        { $host_defs{$host}{'DOMAIN'}        = $NESTED_1WAY ; } ;
  unless ( exists $host_defs{$host}{'CLIMDIR'} )       { $host_defs{$host}{'CLIMDIR'}       = $CLIMDIR ; } ;
  unless ( exists $host_defs{$host}{'DECOMPOSITION'} ) { $host_defs{$host}{'DECOMPOSITION'} = $DECOMPOSITION ; } ;
 
@@ -226,9 +225,21 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  ###########################################################################################################################
  # AROME deviations                                                                                                        #
  ###########################################################################################################################
- $test_defs{'AROME_CLIMSIM'}{'DTG'}     = '2012053100',
- $test_defs{'AROME_CLIMSIM'}{'DTGEND'}  = '2012060200',
+ $test_defs{'AROME_CLIMSIM'}{'DTG'}     = '2012053100';
+ $test_defs{'AROME_CLIMSIM'}{'DTGEND'}  = '2012060200';
 
+ # AROME 4DVAR
+ $test_defs{'AROME_4DVAR'}{'config'}         = 'AROME_3DVAR' ;
+ $test_defs{'AROME_4DVAR'}{'ANAATMO'}        = '4DVAR' ;
+ $test_defs{'AROME_4DVAR'}{'DOMAIN'}         = 'TEST_11_4DVAR' ;
+ $test_defs{'AROME_4DVAR'}{'ANASURF_MODE'}   = 'after' ;
+ $test_defs{'AROME_4DVAR'}{'JB_INTERPOL'}    = 'yes' ;
+ $test_defs{'AROME_4DVAR'}{'SURFEX_LSELECT'} = 'no' ;
+ $test_defs{'AROME_4DVAR'}{'OBSMONITOR'}     = 'plotlog' ;
+ $test_defs{'AROME_4DVAR'}{'HWRITUPTIMES'}   = '"00-06:1"' ;
+ $test_defs{'AROME_4DVAR'}{'SWRITUPTIMES'}   = '"00-06:1"' ;
+
+ # AROME MUSC
  $test_defs{'AROME_MUSC'}{'config'}     = 'AROME';
  $test_defs{'AROME_MUSC'}{'ANAATMO'}    = 'none' ;
  $test_defs{'AROME_MUSC'}{'ANASURF'}    = 'none' ;
@@ -244,6 +255,7 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'AROME_MUSC'}{'SURFEX_OUTPUT_FORMAT'} = 'lfi' ;
  $test_defs{'AROME_MUSC'}{'SURFEX_LSELECT'} = 'no' ;
 
+ # HarmonEPS
  $test_defs{'HarmonEPS'}{'config'}     = 'AROME' ;
  $test_defs{'HarmonEPS'}{'description'}= 'Basic HARMONIE EPS forecast' ;
  $test_defs{'HarmonEPS'}{'ENSMSEL'}    = '0-3' ;
@@ -719,6 +731,7 @@ sub submission_host_defs{
   # Default size
   $mod_size="BIG";
   if ( $sub_domain eq "TEST_11"  || $sub_domain eq "TEST_8"      || 
+       $sub_domain eq "TEST_11_4DVAR" || 
        $sub_domain eq "TEST_2.5" || $sub_domain eq "TEST_11_BIG" || 
        $sub_domain eq "IRELAND150" || $sub_domain eq "MUSC" ) {
     $mod_size="SMALL";

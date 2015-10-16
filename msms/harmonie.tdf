@@ -102,6 +102,10 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
                   complete [ &Env('SURFACE','@EEE@') ne 'surfex' ]
                   task Prepare_pgd_lfi
                   task Prepare_pgd_fa
+ifeq($ENV{ANAATMO},4DVAR)
+            task Prepare_pgd_lfi_Lowres
+            task Prepare_pgd_fa_Lowres
+endif
                endfamily # PGD
                task Climate
                   trigger ( PGD == complete )
@@ -109,6 +113,7 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
                   complete [ $ENV{HOST_MODEL} eq 'hir' or $ENV{HOST_MODEL} eq 'ifs' or $ENV{COMPCENTRE} ne 'ECMWF' ]
     if( &Env('ANAATMO','@EEE@') eq '4DVAR' )
                task ClimateLowres
+               trigger ( PGD == complete )
     endif
     if( '@EEE@' ne '-1' )
             endfamily
@@ -261,8 +266,9 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
             trigger ( StartData == complete )
 # This Addsurf should use surfex values instead of climate values!!!!
             task Addsurf
-            complete [ ( $ENV{SURFACE} ne "surfex" and &Env('ANAATMO','@EEE@') ne 'blending' ) or ( &Env('ANASURF','@EEE@') eq 'none' and &Env('ANAATMO','@EEE@') eq 'none' ) ]
+               complete [ ( $ENV{SURFACE} ne "surfex" and &Env('ANAATMO','@EEE@') ne 'blending' and &Env('ANAATMO','@EEE@') ne '4DVAR' ) or ( &Env('ANASURF','@EEE@') eq 'none' and &Env('ANAATMO','@EEE@') eq 'none' ) ]
             family AnSFC
+               complete [ &Env('ANASURF_MODE','@EEE@') eq 'after' ]
                trigger ( Addsurf == complete )
                include AnSFC.inc
             endfamily # AnSFC
@@ -290,13 +296,15 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
                endif
     elsif( &Env('ANAATMO','@EEE@') eq '4DVAR' )
                task 4DVprolog
-                  trigger ( Fetch_assim_data == complete )
+               task 4DVprolog_surfex
                task 4DVscreen
-                  trigger ( 4DVprolog == complete )
+                  trigger ( Fetch_assim_data == complete )
       loop(N,1,$ENV{NOUTERLOOP})
 	       family 4DVloop@N@
         if( @N@ == 1 )
-                  trigger ( 4DVscreen == complete )
+                  trigger ( 4DVscreen == complete and \
+                            4DVprolog == complete and \
+                            4DVprolog_surfex == complete )
         else
                   trigger ( 4DVloop@N-1@ == complete )
         endif
@@ -305,12 +313,10 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
                   task 4DVminim
                   task fpl2h_fg
                      trigger ( 4DVminim == complete )
-                  task blend_an
-                     trigger ( fpl2h_fg == complete )
                   task fpl2h_an
-                     trigger ( blend_an == complete )
+                     trigger ( 4DVminim == complete )
                   task 4DVtraj
-                     trigger ( fpl2h_an == complete )
+                     trigger ( fpl2h_an == complete and fpl2h_fg == complete )
                endfamily
       endloop
     elsif( &Env('ANAATMO','@EEE@') eq 'blending' )

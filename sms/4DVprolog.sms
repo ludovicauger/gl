@@ -7,7 +7,6 @@
 
 ## Interpolate first guess to loop 1 resolution with Fullpos
 
-
 case $GRID_TYPE in
  "LINEAR" )
    fact=2
@@ -40,14 +39,22 @@ NLON=$(( $nlon / $res ))
 NLAT=$(( $nlat / $res ))
 NDLUXG=$(( $NLON - $EZONE ))
 NDGUXG=$(( $NLAT - $EZONE ))
-NSMAX_LINE=$(( ($NLAT - 2) / $fact ))
-NMSMAX_LINE=$(( ($NLON - 2) / $fact ))
+NSMAX=$(( ($NLAT - 2) / $fact ))
+NMSMAX=$(( ($NLON - 2) / $fact ))
 
-LLL=$( perl -e "printf('%%4.4i', $FCINT/2)" )
+LLL=$( perl -e "printf('%%4.4i', $FCINT -1)" )
 INFILE=$WRK/first_guess
+OUTFILE_E927=$WRK/4DV_PROLOG_TMP
 OUTFILE=$WRK/ELSCF${CNMEXP}_${res}x+$LLL
 
-E927 -h -$LLL -i $INFILE -o $OUTFILE -v BOUNDARIES || exit
+# Run fullpos
+E927 -h -$LLL -i $INFILE -o $OUTFILE_E927 -v BOUNDARIES || exit
+
+# Add climate fields if required
+#if [ $PHSYICS == "arome" ] ; then
+  export MPPEXEC=''
+  Addsurf -i $OUTFILE_E927 -o $OUTFILE -c $CLIMDIR/m$MM || exit
+#fi
 
 %include <end.h>
 

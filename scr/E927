@@ -1,6 +1,8 @@
 #!/bin/bash
 . header.sh
 
+set -x
+
 cd $WRK
 WDIR=`hostname`$$
 Workdir $WDIR

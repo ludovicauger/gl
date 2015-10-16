@@ -1,15 +1,4 @@
 #!/bin/bash
-
-. header.sh
-. functions.ksh
-. include.ass
-
-cd $WRK
-WDIR=`hostname`$$
-Workdir $WDIR
-
-trap "Trapbody $WDIR ; exit 1" 0
-
 # Trajectory run IFS conf c002
 
 # Infiles: 
@@ -24,6 +13,19 @@ trap "Trapbody $WDIR ; exit 1" 0
 #   # Analysis at the center of ass time window
 #     ICMSHTRAJ+0000 
 ##########################################################
+
+set -x 
+
+. header.sh
+. functions.ksh
+. include.ass
+
+cd $WRK
+WDIR=`hostname`$$
+Workdir $WDIR
+
+trap "Trapbody $WDIR ; exit 1" 0
+
 # ODB settings
 #---------------------------------------------------
 # Shuffle will operate from ANALYSISTIME - $SHUFFLE_LMARGIN
@@ -53,21 +55,18 @@ export IOASSIGN=$WRK/odb_ccma/CCMA/IOASSIGN
 loop=${1?"Loop number not given as input"}
 res=$( echo $ILRES | cut -d, -f$loop )
 
-# Fetching hr fg, lr fg, lr an, and LBC
+# Fetching hr fg, lr fg, lr an
+ln -sf  $WRK/first_guess ICMSHTRAJINIT
+ln -sf  $ARCHIVE/an_begwin ICMSHTRAJANIN
+ln -sf  $WRK/ELSCFHARM_${res}x_hr+0002 ICMSHTRAJFGIN
 
-cp $WRK/first_guess ICMSHTRAJINIT
-cp $ARCHIVE/an_begwin ICMSHTRAJANIN
-cp $WRK/ELSCFHARM_${res}x_hr+0003 ICMSHTRAJFGIN
-cp $WRK/first_guess ELSCFTRAJALBC000
-
-BDF=$( grep "000|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
-cp ${BDF} ELSCFTRAJALBC001
-
-# Step BDINT hours
-LLL=$( perl -e "printf('%3.3i', $FCINT/2)" )
-BDF=$( grep "${LLL}|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
-cp ${BDF} ELSCFTRAJALBC002
-
+# Boundaries
+LLL=$( perl -e "printf('%3.3i', $FCINT - 1)" )
+BDF1=$( grep "000|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
+BDF2=$( grep "${LLL}|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
+ln -sf $WRK/first_guess ELSCFTRAJALBC000
+ln -sf ${BDF1}          ELSCFTRAJALBC001
+ln -sf ${BDF2}          ELSCFTRAJALBC002
 
 #--- fetching consts
 cp ${HM_LIB}/const/bias_corr/rszcoef_fmt .
@@ -82,7 +81,7 @@ for tabfile in table1 table2 table3; do
    cp ${HM_LIB}/const/bias_corr/$tabfile .
 done
 
-IUPTRA=$(( $loop - 1 ))
+
 
 #--- Get the VarBC coeffs
 
@@ -95,46 +94,141 @@ if [ $LVARBC = "T" ]; then
 
 fi
 
-# Settings for hourly based and minute (time-step) based output 
-if [ $TFLAG = "min" ] ; then
-  LLINC=".FALSE."
-else
-  LLINC=".TRUE."
+IUPTRA=$(( $loop - 1 ))
+
+# Forecast settings shared between Forecast and 4DV[screen|minim|traj]
+. forecast_model_settings.sh
+
+
+
+# Input data for MSG cloud initialization
+export LMSGINIT=.FALSE. 
+if [ "$USE_MSG" = yes ] ; then
+  MSGFILE=$MSG_PATH/MSGcloud$DTG
+  if [ -e $MSGFILE ] ; then
+   LMSGINIT=.TRUE.
+   ln -sf $MSGFILE ICMSHHARMANIN
+  else
+   LMSGINIT=.FALSE.
+  fi
 fi
+
+N1SFXHIS=0
+if [ "$SURFACE" == surfex ] ; then
+  N1SFXHIS=1
+ 
+ # Surfex output format
+  if [ "$SURFEX_OUTPUT_FORMAT" == lfi ] ; then
+    LFMWRIT=.TRUE.
+    LFMREAD=.TRUE.
+    LFAPGD=.FALSE.
+  else
+    # Note that we read and write an LFI file
+     LFMWRIT=.TRUE.
+     LFMREAD=.FALSE.
+     LFAPGD=.TRUE.
+  fi
+fi
+
 
 #--- prepare namelist
 NAMELIST=$WRK/$WDIR/namelist_traj4d
 Get_namelist traj4d $NAMELIST
-sed -e "s/NBPROC/${NPROC}/g"   \
-    -e "s/NPROCX/${NPROCX}/g"  \
-    -e "s/NPROCY/${NPROCY}/g"  \
-    -e "s/NREDNMC/${REDNMC}/"  \
+
+sed \
+    -e "s/NCONF=NCONF/NCONF=002/g" \
+    -e "s/CNMEXP=CNMEXP/CNMEXP=\"TRAJ\"/g" \
+    -e "s/CUSTOP=CUSTOP/CUSTOP=\"h1\"/g" \
+    -e "s/TSTEP=TSTEP/TSTEP=$TSTEP/g" \
+    -e "s/LSLAG=LSLAG/LSLAG=.TRUE./g" \
+    -e "s/LLINC/$LLINC/" \
+    -e "s/N1SFXHIS=N1SFXHIS/N1SFXHIS=$N1SFXHIS/" \
+    -e "s/ZNEN1/$ZNEN1/g" \
+    -e "s/ZNEN2/$ZNEN2/g" \
+    -e "s/ZNEK0/$ZNEK0/g" \
+    -e "s/ZNEK1/$ZNEK1/g" \
+    -e "s/ZNRADFR/$ZNRADFR/g" \
+    -e "s/NBPROC/$NPROC/g"   \
+    -e "s/NPROCX/$NPROCX/g"  \
+    -e "s/NPROCY/$NPROCY/g"  \
+    -e "s/=LFMWRIT/=$LFMWRIT/g" \
+    -e "s/=LFMREAD/=$LFMREAD/g" \
+    -e "s/=LFAPGD/=$LFAPGD/g" \
+    -e "s/=LGRADSP/=$lgradsp/g" \
+    -e "s/=LUNBC/=$lunbc/g" \
+    -e "s/ICLOUDFRACTI/0/g" \
+    -e "s/LCLOUDFRACTI/.TRUE./g" \
+    -e "s/ITKE/-1/g" \
+    -e "s/NREDNMC/${REDNMC}/" \
     -e "s/NBZONVAR_EW=NBZONVAR_EW/NBZONVAR_EW=$NBZONVAR_EW/g" \
     -e "s/NBUPTRA/${IUPTRA}/g" \
-    -e "s/LLINC/$LLINC/" \
     -e "s/LVARBC=LVARBC/LVARBC=$LVARBC/g" \
    $NAMELIST > fort.4 || \
    { echo "Sorry, no namelist!" ; exit 1 ; }
 
-$MPPEXEC $BINDIR/$MODEL -maladin -vmeteo -eTRAJ -c002 -asli -t$TSTEP -fh6
+#
+# Setup SURFEX files if applicable
+#
+if [ "$SURFACE" = surfex ] ; then
+  # Copy namelist
+  Get_namelist sfx_forecast $WRK/$WDIR/EXSEG1.nam
 
-        Cat_logs NODE.001_01
+  # Copy the surfex file
+  if [ "$SURFEX_OUTPUT_FORMAT" = lfi ] ; then
+    ln -sf $WRK/fc_start_sfx  TEST.lfi
+    ln -sf "$CLIMDIR"/PGD.lfi .
+  else
+    # Note that we convert to lfi first!
+    ln -sf "$CLIMDIR"/Const.Clim.sfx Const.Clim.sfx
+    ln -sf "$WRK"/fc_start_sfx ICMSHTRAJINIT.sfx
+    ls -l ICMSHTRAJINIT.sfx 
+    ls -l "$WRK"/fc_start_sfx
+  fi
 
-# Store data
-cp ICMSHTRAJ+0003 $WRK/ICMSHTRAJ+0003
-ln -sf $WRK/ICMSHTRAJ+0003 $WRK/an
+  ln -sf "$HM_CLDATA"/PGD/*.bin .
+
+fi
+
+# Link RRTM files
+ln -sf "$HM_LIB"/const/rrtm_const/* .
+
+Cat_logs fort.4 EXSEG1.nam
+
+$MPPEXEC $BINDIR/$MODEL || exit 1
+
+Cat_logs NODE.001_01
+
+[[ -s drhook.prof.1 ]] && { tar cvf "${TASK}"_prof.tar drhook.prof.* ; mv "${TASK}"_prof.tar "$ARCHIVE" ; }
 
 #--- Save the VarBC coeffs
-cp ./VARBC.cycle $WRK/
+if [ $LVARBC = "T" ]; then
+ cp ./VARBC.cycle $WRK/
+fi
 
-# Update forecast input file
-ln -sf $WRK/ICMSHTRAJ+0003 $WRK/fc_start
+# Store data and update fg and fc_start links
+# SURFEX
+if [ "$SURFEX_OUTPUT_FORMAT" = lfi ] ; then
+  FILE=AROMOUT_.0001.lfi
+else
+  # Note that we write have written an LFI file
+  FILE=ICMSHTRAJ+0001.sfx
+  MM_MAIN=$(mandtg -month "$DTG")
+  ln -s "$CLIMDIR"/m"$MM_MAIN" m"$MM_MAIN"
+  conv sfxlfi2fa $FILE AROMOUT_.0001.lfi m"$MM_MAIN"
+fi
+mv $FILE $WRK/.
+ln -sf $WRK/$FILE $WRK/first_guess_sfx
+ln -sf $WRK/$FILE $WRK/fc_start_sfx
 
+# Upper air
+FILE=ICMSHTRAJ+0001
+cp $FILE $ARCHIVE/an
+mv $FILE $WRK/.
+ln -sf $WRK/$FILE $WRK/first_guess
+ln -sf $WRK/$FILE $WRK/fc_start
 
 # Normal exit
-
 cd $WRK
-
 rm -fr $WDIR
 trap - 0
 exit

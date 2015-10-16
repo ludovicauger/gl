@@ -1,5 +1,5 @@
 # Include for surface analysis (before or after upper air assimilation)
-               complete [ &Env('ANASURF','@EEE@') eq 'none' or $ENV{ANASURF_MODE} eq 'after' ]
+               complete [ &Env('ANASURF','@EEE@') eq 'none' ]
     if( &Env('ANASURF','@EEE@') eq 'CANARI_EKF_SURFEX' )
                family AnSFC_prep
                   complete [ &Env('ANASURF','@EEE@') ne 'CANARI_OI_MAIN' and &Env('ANASURF','@EEE@') ne 'CANARI_EKF_SURFEX' ]
@@ -25,7 +25,11 @@
     if( $ENV{HOST_MODEL} eq "ifs" and $ENV{SST} eq 'BOUNDARY' )
                task Interpol_ec_sst
     endif
+    if( &Env('ANAATMO','@EEE@') eq '4DVAR' )
+               task Addsurfcan
+    else
                task Canari
+    endif
     if( &Env('ANASURF','@EEE@') eq 'CANARI_EKF_SURFEX' )
      if( $ENV{HOST_MODEL} eq "ifs" and $ENV{SST} eq 'BOUNDARY' )
                  trigger ( Interpol_ec_sst == complete and \
@@ -37,6 +41,10 @@
      if( $ENV{HOST_MODEL} eq "ifs" and $ENV{SST} eq 'BOUNDARY' )
                  trigger ( Interpol_ec_sst == complete )
      endif
+    endif
+    if( &Env('ANAATMO','@EEE@') eq '4DVAR' )
+               task Canari
+                 trigger ( Addsurfcan == complete )
     endif
     
     # Offline assimilation

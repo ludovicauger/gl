@@ -16,11 +16,10 @@ while [ $loop -le $NOUTERLOOP ]; do
   GSIZE=$(( $gsize * $res ))
   EZONE=$(( ($ezone + 1)/$res - 1 ))
 
-  Climate $clim $nlon $nlat 0 0 $LNOEXTZ || exit
+  Climate $clim $nlon $nlat 0 0 || exit
 
   loop=$(( $loop + 1 ))
 done
-
 
 %include <end.h>
 

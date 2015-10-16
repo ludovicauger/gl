@@ -127,6 +127,16 @@ sub Harmonie_domains{
       'LAT0'   => '59.2',                              
       'GSIZE'  => '11000.',                            
    },
+   'TEST_11_4DVAR'=>{
+      'TSTEP'  => '300',
+      'NLON'   => '60',                                
+      'NLAT'   => '60',                                
+      'LONC'   => '14.0',                              
+      'LATC'   => '59.2',                              
+      'LON0'   => '-10.0',                             
+      'LAT0'   => '59.2',                              
+      'GSIZE'  => '11000.',                            
+   },
    'TEST_1'=>{
       'TSTEP'  => '30',                                
       'NLON'   => '50',                                

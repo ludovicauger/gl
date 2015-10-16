@@ -14,9 +14,14 @@ trap "Trapbody $WDIR ; exit 1" 0
 loop=${1?"Loop number not given as input"}
 res=$( echo "$ILRES" | cut -d, -f"$loop" )
 
-cp "$WRK"/ELSCFHARM_"${res}"x+0003 FILE1
-cp "$WRK"/MXMINI999_"${res}"x+0000 FILE2
-cp "$WRK"/MXMINI999_"${res}"x+0000 FILE3
+#cp "$WRK"/ELSCFHARM_"${res}"x+0003 FILE1
+#cp "$WRK"/MXMINI999_"${res}"x+0000 FILE2
+#cp "$WRK"/MXMINI999_"${res}"x+0000 FILE3
+
+cp $WRK/MXMINI999_${res}x+0000 FILE1
+cp $WRK/ELSCFHARM_${res}x+0002 FILE2
+cp $WRK/MXMINI999_${res}x+0000 FILE3
+
 
 if [ "$PHYSICS" == "alaro" ]; then
   # Fields to blend for alaro physics

@@ -158,7 +158,7 @@ $scrnodes = int( ($scrnproc-1) / $scrtasks) + 1;
   'MAIL'      => $submit_type.' -m n',
   'ZAAALOG'   => 'umask 022; exec 1>'.$jobout.' 2>&1',
   'ZMPPEXEC'  => 'export MPPEXEC="mpiexec_mpt -np 1"',
-  'ZMPPEXEC_ALT' => 'export MPPEXEC_ALT="mpiexec_mpt -np 1"',
+  'ZMPPEXEC_CONV' => 'export MPPEXEC_CONV="mpiexec_mpt -np 1"',
   'ZMPPGL'    => 'export MPPGL=""' ,
   'ZNPROC'    => 'export NPROC=1'  ,
   'ZNPROCX'   => 'export NPROCX=1' ,

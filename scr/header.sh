@@ -38,6 +38,8 @@ function conv {
   FA=$2
   LFI=$3
 
+  MPPEXEC_CONV=${MPPEXEC_CONV:-$MPPEXEC}
+
   case $CONV_MODE in
     "sfxlfi2fa")
       if [ "$#" -ne "4" ]; then
@@ -47,7 +49,7 @@ function conv {
         [ -f $FA ] && rm $FA
         FA_PARENT=$4
         # Create empty FA file first
-        $MPPEXEC_ALT $BINDIR/lfitools faempty $FA_PARENT $FA
+        $MPPEXEC_CONV $BINDIR/lfitools faempty $FA_PARENT $FA
       fi
     ;;
     "sfxfa2lfi")
@@ -59,7 +61,7 @@ function conv {
     ;;
   esac
 
-  $MPPEXEC_ALT $BINDIR/SFXTOOLS $CONV_MODE --sfx-fa--file $FA --sfx-lfi-file $LFI
+  $MPPEXEC_CONV $BINDIR/SFXTOOLS $CONV_MODE --sfx-fa--file $FA --sfx-lfi-file $LFI
 
   # Diagnostics
   #$BINDIR/lfitools lfidiff --lfi-file-1 $FA --lfi-file-2 $LFI

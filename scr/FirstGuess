@@ -44,6 +44,7 @@ if [ $SIMULATION_TYPE = nwp ] && [ $ANAATMO = 3DVAR -o $ANAATMO = 4DVAR -o $ANAS
    fi
    if [ $ANAATMO = 4DVAR ] ; then
       LLL=$( perl -e "printf('%4.4i', $ZFCINT/2)" )
+      LLL=$( perl -e "printf('%4.4i', $ZFCINT -1 )" )
       LLLDFI=$( perl -e "printf('%4.4i', $ZFCINT)" )
    else
       LLL=$( perl -e "printf('%4.4i', $ZFCINT)" )

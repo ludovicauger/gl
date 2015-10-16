@@ -137,7 +137,7 @@ $par_job{'ZMKL1'}           = 'export MKL_CBWR=SSE4_1';
 # Scalar jobs
 @scalar_list = ('default','Build_rootpack','Listen4Postpp','Listen4Makegrib',
 	            'Climate','Prepare_pgd_fa','Prepare_pgd_lfi','Bator','Addsurf',
-                'Fldextr',
+                'Fldextr','4DVprolog_surfex',
 	            'OI_main','gl_bd','Makeup_configure','Prep_ini_surfex');
 
 # Parallell jobs
@@ -224,20 +224,32 @@ $job_list{'Canari'}{'ZNPROCX'}         = 'export NPROCX=1';
 $job_list{'Canari'}{'ZNPROCY'}         = 'export NPROCY='.$npools_canari ;
 $job_list{'Canari'}{'ZNPOOLS'}         = 'export NPOOLS='.$npools_canari ;
 
-# Variational jobs 
-for $task ( 'Screening','Minim' ) {
- $job_list{$task}{'NODES'}        = $submit_type.'  -N '.$nnode_min;
- $job_list{$task}{'ZNPOOLS'}      = 'export NPOOLS='.$npools ;
- $job_list{$task}{'ZNPROC'}       = 'export NPROC='.$npools;
- $job_list{$task}{'ZNPROCX'}      = 'export NPROCX=1';
- $job_list{$task}{'ZNPROCY'}      = 'export NPROCY='.$npools ;
-}
+# Variational jobs are 1D
+#
+for $task ( 'Screening','Minim','4DVscreen','4DVminim','4DVtraj') {
+  $job_list{$task}{'NODES'}        = $submit_type.'  -N '.$nnode_min;
+  $job_list{$task}{'ZNPOOLS'}      = 'export NPOOLS='.$npools ;
+  $job_list{$task}{'ZNPROC'}       = 'export NPROC='.$npools;
+  $job_list{$task}{'ZNPROCX'}      = 'export NPROCX=1';
+  $job_list{$task}{'ZNPROCY'}      = 'export NPROCY='.$npools ;
+} 
+
+$job_list{'4DVtraj'}{'ZMPPEXEC_CONV'}      = 'export MPPEXEC_CONV="mpprun -n 1"' ;
+
+for $task ( '4DVprolog','fpl2h_fg','fpl2h_an' ) {
+  $job_list{$task}{'NODES'}           = $submit_type.'  -N 1';
+  $job_list{$task}{'TASKS_PER_NODES'} = $submit_type.' --ntasks-per-node=16',
+  $job_list{$task}{'WALLTIME'}        = $submit_type.'  -t 00:50:00',
+  $job_list{$task}{'ZNPROC'}          = 'export NPROC=16' ;
+  $job_list{$task}{'ZNPROCX'}         = 'export NPROCX=1' ;
+  $job_list{$task}{'ZNPROCY'}         = 'export NPROCY=16' ;
+} 
 
 # Addsurf
 $job_list{'Addsurf'}{'ZMPPEXEC'}          = '' ;
 
 # OpenMP
-for $task ( 'OI_main','gl_bd','Fldextr' ) {
+for $task ( 'OI_main','gl_bd','Fldextr','4DVprolog_surfex' ) {
  $job_list{$task}{'ZOMP_NUM_THREADS'}  = 'export OMP_NUM_THREADS='.$ompth_1nod;
  $job_list{$task}{'ZKMP_STACKSIZE'}    = 'export KMP_STACKSIZE=128m';
 }

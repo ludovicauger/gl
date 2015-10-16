@@ -80,17 +80,23 @@ cd ${d_CANARI}
 
 # First guess for CANARI is from 4DVtraj if 4DVAR and ANASURF_MODE is not before 
 if [ "$ANAATMO" == "4DVAR" -a "$ANASURF_MODE_SMS" == "AnSFC2" ]; then
-  ln -sf $WRK/ICMSHTRAJ+0003 ICMSHANALINIT
-  ln -sf $WRK/ICMSHTRAJ+0003 ELSCFANALALBC000
+  ln -sf $WRK/first_guess ICMSHANALINIT
+  ln -sf $WRK/first_guess ELSCFANALALBC000
+  NREQIN=0
+  LREQOUT=.FALSE.
 elif [ "$ANAATMO" == "3DVAR" -a "$ANASURF_MODE_SMS" == "AnSFC2" ]; then
   # If AnSFC is done after 3D-Var
   ln -sf  $WRK/fc_start ICMSHANALINIT
   ln -sf ICMSHANALINIT ELSCFANALALBC000
+  NREQIN=1
+  LREQOUT=.TRUE.
 else
   # Normal AnSFC before AnUA
   INT_BDFILE=$( grep "000|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
   ln -sf  $WRK/first_guess ICMSHANALINIT
   ln -sf $INT_BDFILE ELSCFANALALBC000
+  NREQIN=1
+  LREQOUT=.TRUE.
 fi
 
 if [ ! -f ./ICMSHANALINIT ] ; then
@@ -247,6 +253,8 @@ sed -e "s/NBPROC/${NPROC}/g" \
     -e "s/CUSTOP=CUSTOP/CUSTOP=\"t0\"/g" \
     -e "s/TSTEP=TSTEP/TSTEP=$TSTEP/g" \
     -e "s/LSLAG=LSLAG/LSLAG=.TRUE./g" \
+    -e "s/=NREQIN/=$NREQIN/g" \
+    -e "s/=LREQOUT/=$LREQOUT/g" \
     $NAMELIST > fort.4 || \
         { echo "No NAMELIST file to run CANARI!" ; exit 1 ; }
 
@@ -443,7 +451,7 @@ if [ "$ANASURF_INLINE" == "yes" -a "$ANASURF" != "CANARI" ]; then
     ln -sf $ARCHIVE/ICMSHANAL+0000.sfx $WRK/first_guess_sfx
     ln -sf $ARCHIVE/ICMSHANAL+0000.sfx $WRK/fc_start_sfx
   else
-    mv PREP.lfi $ARCHIVE/PREP.lfi # store LFI file
+    mv AROMOUT_.0000.lfi $ARCHIVE/PREP.lfi # store LFI file
     # Update the pointer to the first guess / fc start
     ln -sf $ARCHIVE/PREP.lfi $WRK/first_guess_sfx
     ln -sf $ARCHIVE/PREP.lfi $WRK/fc_start_sfx

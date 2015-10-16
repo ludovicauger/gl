@@ -19,7 +19,7 @@ Workdir $WDIR
 trap "Trapbody $WDIR ; exit 1" 0
 
 
-# Get CLIMDIR NLON NLAT from input
+# Get CLIMDIR NLON NLAT NSMAX NMSMAX as arguments
 LCLIMDIR=${1?"Give CLIMDIR in config_exp.h before running Climate"}
 LNLON=${2?"Give NLON in config_exp.h before running Climate"}
 LNLAT=${3?"Give NLAT in config_exp.h before running Climate"}
@@ -161,20 +161,38 @@ fi
 
 ###############################################
 ###############################################
-
 # Determine use of smoothing or not
 case $GRID_TYPE in
      "LINEAR" )
        LSPSMORO=.TRUE.
+       TRUNC=2
    ;;
-     "QUADRATIC"|"CUBIC" )
+     "QUADRATIC" )
        LSPSMORO=.FALSE.
+       TRUNC=3
+   ;;
+     "CUBIC" )
+       LSPSMORO=.FALSE.
+       TRUNC=4
    ;;
    *)
      echo "Wrong grid type"$GRID_TYPE
      exit 1
    ;;
 esac
+
+# Redefining the spectral truncation and C+I zone
+# if not given by user
+if [ $LNMSMAX -eq 0 ] ; then
+  TMPVAR=`expr $LNLON - 2`
+  LNMSMAX=`expr ${TMPVAR} / $TRUNC `
+fi
+
+if [ $LNSMAX -eq 0 ] ; then
+  TMPVAR=`expr $LNLAT - 2`
+  LNSMAX=`expr ${TMPVAR} / $TRUNC `
+fi 
+
 
 # C+I
 echo 'NNOEXTZX='$NNOEXTZX

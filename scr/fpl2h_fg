@@ -17,7 +17,8 @@ res=$( echo $ILRES | cut -d, -f$loop )
 
 BDCLIM=${CLIMDIR}_${res}x
 
-LLL=$( perl -e "printf('%4.4i', $FCINT/2)" )
+LLL=$( perl -e "printf('%4.4i', $FCINT - 1)" )
+
 INFILE=$WRK/ELSCF${CNMEXP}_${res}x+$LLL
 OUTFILE=$WRK/ELSCF${CNMEXP}_${res}x_hr+$LLL
 

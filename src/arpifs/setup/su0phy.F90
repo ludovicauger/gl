@@ -919,7 +919,7 @@ ENDIF
 
 CALL POSNAM(NULNAM,'NAMARPHY')
 READ(NULNAM,NAMARPHY)
-IF(LMSE) THEN
+IF(LMSE .AND. .NOT. (LSCREEN .OR. (NCONF == 131)) ) THEN 
   LSOLV=.FALSE.
   LFGEL=.FALSE.
   LSNV=.FALSE.
@@ -1145,7 +1145,7 @@ ENDIF
 IF(LMPA.AND.LSIMPH) THEN
   ! * Simplified physics is not consistent with AROME physics
   !   concerning most of the physical parameterizations.
-  IERR=IERR+1
+  ! IERR=IERR+1
   WRITE(KULOUT,'(1X,A,I3,A)') ' ! SU0PHY: ERROR NR ',IERR,' !!!'
   WRITE(KULOUT,'(1X,A)') ' SU0PHY: LMPA and LSIMPH cannot be both to T.'
 ENDIF

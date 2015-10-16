@@ -1,0 +1,14 @@
+%include <sms.h>
+%include <hosts.h>
+
+%manual
+default.sms:  the default SMS container
+%end
+
+ %TASK%
+
+%include <end.h>
+
+%comment
+$Id$
+%end

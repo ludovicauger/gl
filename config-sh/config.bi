@@ -93,14 +93,12 @@ export PERLTKDIR=
 export RSYNC_EXCLUDE='--exclude=.svn'
 export SVN=svn
 
-# Turn off DR HOOK FPE trapping on krypton
-#export DR_HOOK_IGNORE_SIGNALS=8
 #
 export DR_HOOK=${DR_HOOK-1}
 if [ $DR_HOOK -eq 1 ]; then
-  export DR_HOOK_OPT=prof
-  export DR_HOOK_SHOW_PROCESS_OPTIONS=0
-  export DR_HOOK_PROFILE=drhook.prof.%d
+  export DR_HOOK_OPT=-1
+  export DR_HOOK_SHOW_PROCESS_OPTIONS=-1
+  #export DR_HOOK_PROFILE=drhook.prof.%d
 else
   export DR_HOOK_INIT_SIGNALS=0
 fi

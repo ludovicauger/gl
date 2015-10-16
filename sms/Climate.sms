@@ -5,7 +5,7 @@
 Climate.sms:  the SMS container to create the model climate file
 %end
 
-Climate $CLIMDIR $NLON $NLAT $NSMAX $NMSMAX $LNOEXTZ
+Climate $CLIMDIR $NLON $NLAT $NSMAX $NMSMAX
 
 %include <end.h>
 

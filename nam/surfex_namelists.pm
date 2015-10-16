@@ -57,10 +57,10 @@
  NAM_CONF_PROJ_GRID=>{
    XLATCEN       => $ENV{LATC},
    XLONCEN       => $ENV{LONC},
-   NIMAX         => NIMAX,
-   NJMAX         => NJMAX,
-   XDX           => $ENV{GSIZE}, 
-   XDY           => $ENV{GSIZE},
+   NIMAX         => 'BNIMAX,',
+   NJMAX         => 'BNJMAX,',
+   XDX           => 'BXDX,', 
+   XDY           => 'BXDY,',
  },
  NAM_COVER=> {
    YCOVER        => 'YCOVER,',

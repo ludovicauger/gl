@@ -143,7 +143,7 @@ MSG_PATH=$SCRATCH/CLOUDS/               # Location of input MSG FA file, expecte
 # **** 4DVAR ****
 NOUTERLOOP=1                            # 4DVAR outer loops, need to be 1 at present
 ILRES=2,2                               # Resolution (in parts of full) of outer loops
-TSTEP4D=600,600                         # Timestep length (seconds) of outer loops TL+AD
+TSTEP4D=360,360                         # Timestep length (seconds) of outer loops TL+AD
 TL_TEST=yes                             # Only active for playfile tlad_tests
 AD_TEST=yes                             # Only active for playfile tlad_tests
 

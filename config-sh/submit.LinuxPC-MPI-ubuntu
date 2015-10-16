@@ -33,7 +33,7 @@ sub get_job
      'ZNPROCY'       => 'export NPROCY=1' ,
      'ZNPOOLS'       => 'export NPOOLS=1' ,
      'ZMPPEXEC'      => 'export MPPEXEC="mpirun -np 1"',
-     'ZMPPEXEC_ALT'  => 'export MPPEXEC_ALT=""',
+     'ZMPPEXEC_CONV' => 'export MPPEXEC_CONV=""',
      'ZMPPGL'        => 'export MPPGL=""' ,
    );
 

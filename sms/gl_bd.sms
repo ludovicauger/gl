@@ -18,7 +18,7 @@ gl_bd.sms:  boundary intepolation with gl
  #
  # Create boundary files at low resolution for 4DVAR if needed
  #
- if [ "$ANAATMO" = 4DVAR -a $MLL -le 3 -a $DTG -ne $DTGBEG ] ; then
+ if [ "$ANAATMO" = 4DVAR -a $MLL -le $FCINT -a $DTG -ne $DTGBEG ] ; then
 
    OUTFILE=$( grep "${N}|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
 

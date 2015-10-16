@@ -1,17 +1,4 @@
 #!/bin/bash
-
-. header.sh
-. functions.ksh
-. include.ass
-
-cd $WRK
-WDIR=`hostname`$$
-Workdir $WDIR
-
-trap "Trapbody $WDIR ; exit 1" 0
-
-d_MINIM=$WRK/$WDIR
-
 #-----------------------------------------------------------------------
 # Upper air analysis - 4DVAR (configuration 131 of ALADIN model)
 #-----------------------------------------------------------------------
@@ -38,13 +25,21 @@ d_MINIM=$WRK/$WDIR
 #   #--The minimization (update) information will be put into the 
 #      input (CCMA) ODB.
 #-----------------------------------------------------------
-#   Globals: d_STATFILES,d_CST,d_ASSIM,NBPROC,d_CCMA
-#-----------------------------------------------------------
 
+. header.sh
+. functions.ksh
+
+cd $WRK
+WDIR=`hostname`$$
+Workdir $WDIR
+
+trap "Trapbody $WDIR ; exit 1" 0
+
+d_MINIM=$WRK/$WDIR
 
 loop=${1?"Loop number not given as input"}
 res=$( echo $ILRES | cut -d, -f$loop )
-TSTEP_4D=$( echo $TSTEP4D | cut -d, -f$loop )
+export TSTEP_4D=$( echo $TSTEP4D | cut -d, -f$loop )
 
 #-- Get Environmental variables
 . include.ass
@@ -59,9 +54,10 @@ cd ${d_MINIM}
 #--- background error stat
 ln -sf ${HM_LIB}/const/jb_data/$f_JBCV  stabal96.cv
 ln -sf ${HM_LIB}/const/jb_data/$f_JBBAL stabal96.bal
+
 #--- fetching consts
-cp ${HM_LIB}/const/bias_corr/rszcoef_fmt .
-cp ${HM_LIB}/const/bias_corr/cstlim_noaa.dat .
+ln -sf ${HM_LIB}/const/rrtm_const/* .
+cp -fp ${HM_LIB}/const/bias_corr/* .
 
 #--- RTTOV coeffs
 ln -s ${HM_SAT_CONST}/* .
@@ -69,13 +65,14 @@ ln -sf ./rtcoef_metop_2_iasi_${IASI_RT_COEF}.dat ./rtcoef_metop_2_iasi.dat
 
 #--- RADIOSONDE BIAS CORRECTION
 for tabfile in table1 table2 table3; do
-   cp ${HM_LIB}/const/bias_corr/$tabfile .
+  cp -fp ${HM_LIB}/const/bias_corr/$tabfile .
 done
 
+#--- VARBC files
 if [ $LVARBC = "T" ]; then
 
-   [[ -s $WRK/VARBC.cycle ]] || \
-    { echo "You don t have VARBC table from the earlier run \
+  [[ -s $WRK/VARBC.cycle ]] || \
+  { echo "You don t have VARBC table from the earlier run \
     please check the content of your WORKDIR " ; exit 1 ; }
     cp $WRK/VARBC.cycle  ./VARBC.cycle
 
@@ -98,51 +95,6 @@ if [ $ODB_VERBOSE_OUT -eq 1 ]; then
    export DR_HOOK=1
 fi
 
-# Fetching fg and lateral boundaries
-
-LLL=$( perl -e "printf('%4.4i', $FCINT/2)" )
-cp $WRK/ELSCF${CNMEXP}_${res}x+$LLL ICMRFMINI0000
-cp $WRK/ELSCF${CNMEXP}_${res}x+$LLL ICMSHMINIINIT
-cp $WRK/ELSCF${CNMEXP}_${res}x+$LLL ICMSHMINIIMIN
-cp $WRK/ELSCF${CNMEXP}_${res}x+$LLL ELSCFMINIALBC000
-
-BDF=$( grep "000|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
-cp ${BDF}_${res}x ELSCFMINIALBC001
-
-# Step BDINT hours
-LLL=$( perl -e "printf('%3.3i', $FCINT/2)" )
-BDF=$( grep "${LLL}|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
-cp ${BDF}_${res}x ELSCFMINIALBC002
-
-IUPTRA=$(( $loop - 1 ))
-
-# Settings for hourly based and minute (time-step) based output 
-if [ $TFLAG = "min" ] ; then
-  LLINC=".FALSE."
-else
-  LLINC=".TRUE."
-fi
-
-NAMELIST=$WRK/$WDIR/namelist_minim4d
-Get_namelist minim4d $NAMELIST
-#--- prepare namelist
-sed -e "s/NBPROC/${NPROC}/g"   \
-    -e "s/NPROCX/${NPROCX}/g"  \
-    -e "s/NPROCY/${NPROCY}/g"  \
-    -e "s/NREDNMC/${REDNMC}/"  \
-    -e "s/LVARBC=LVARBC/LVARBC=$LVARBC/g"  \
-    -e "s/NBZONVAR_EW=NBZONVAR_EW/NBZONVAR_EW=$NBZONVAR_EW/g" \
-    -e "s/NBUPTRA/${IUPTRA}/g" \
-    -e "s/LLINC/$LLINC/" \
-    $NAMELIST > fort.4 || \
-    { echo "Sorry, no namelist!" ; exit 1 ; }
-
-if [ $loop -gt 1 ]; then
-   cp ../traj00+0000000_$IUPTRA traj00+0000000
-fi
-
-
-
 export TO_ODB_ECMWF=0
 export ODB_CMA=CCMA
 export TO_ODB_SWAPOUT=0
@@ -157,9 +109,143 @@ export ODB_ECMA_CREATE_POOLMASK=1
 export ODB_CCMA_CREATE_POOLMASK=1
 export ODB_CCMA_CREATE_DIRECT=1
 
-$MPPEXEC $BINDIR/$MODEL -vmeteo -maladin -eMINI -c131 -asli -t$TSTEP_4D -fh6
+IUPTRA=$(( $loop - 1 ))
+
+# Forecast settings shared between Forecast and 4DV[screen|minim|traj]
+. forecast_model_settings.sh
+
+# Generating the NHISTS=WRITELIST and NSHISTS=WRITESLIST arrays needed 
+# in namelists
+
+NRAZTSLIST=$( perl -S Output_freq.pl NRAZTS )
+WRITELIST=0
+WRITESLIST=0
+NFPOS=0
+NPOSTS=0
+N1SFXHIS=0
+
+# Input data for MSG cloud initialization                                     
+export LMSGINIT=.FALSE. 
+if [ "$USE_MSG" = yes ] ; then
+  MSGFILE=$MSG_PATH/MSGcloud$DTG
+  if [ -e $MSGFILE ] ; then
+   export LMSGINIT=.TRUE.
+   ln -sf $MSGFILE ICMSHHARMANIN
+  else
+   export LMSGINIT=.FALSE.
+  fi
+fi
+
+if [ "$SURFACE" == surfex ] ; then
+
+  # Surfex output format
+  if [ "$SURFEX_OUTPUT_FORMAT" == lfi ] ; then
+    LFMWRIT=.TRUE.
+    LFMREAD=.TRUE.
+    LFAPGD=.FALSE.
+  else
+    LFMWRIT=.FALSE.
+    LFMREAD=.FALSE.
+    LFAPGD=.TRUE.
+  fi
+fi
+
+NAMELIST=$WRK/$WDIR/namelist_minim4d
+Get_namelist minim4d $NAMELIST
+
+#--- prepare namelist
+sed \
+    -e "s/NCONF=NCONF/NCONF=131/g" \
+    -e "s/CNMEXP=CNMEXP/CNMEXP=\"MINI\"/g" \
+    -e "s/CUSTOP=CUSTOP/CUSTOP=\"h2\"/g" \
+    -e "s/TSTEP=TSTEP/TSTEP=$TSTEP_4D/g" \
+    -e "s/LSLAG=LSLAG/LSLAG=.TRUE./g" \
+    -e "s/WRITESLIST/$WRITESLIST/" \
+    -e "s/NBPROC/${NPROC}/g"   \
+    -e "s/NPROCX/${NPROCX}/g"  \
+    -e "s/NPROCY/${NPROCY}/g"  \
+    -e "s/NREDNMC/${REDNMC}/"  \
+    -e "s/NBZONVAR_EW=NBZONVAR_EW/NBZONVAR_EW=$NBZONVAR_EW/g" \
+    -e "s/LVARBC=LVARBC/LVARBC=$LVARBC/"  \
+    -e "s/NBUPTRA/${IUPTRA}/g" \
+    -e "s/LLINC/$LLINC/" \
+    -e "s/ZNRADFR/$ZNRADFR/g" \
+    -e "s/ZNEN1/$ZNEN1/g" \
+    -e "s/ZNEN2/$ZNEN2/g" \
+    -e "s/ZNEK0/$ZNEK0/g" \
+    -e "s/ZNEK1/$ZNEK1/g" \
+    -e "s/NBZONVAR_EW=NBZONVAR_EW/NBZONVAR_EW=$NBZONVAR_EW/g" \
+    -e "s/NPOSTS=NPOSTS/NPOSTS=$NPOSTS/g" \
+    -e "s/NFPOS=NFPOS/NFPOS=$NFPOS/g" \
+    -e "s/NRAZTSLIST/$NRAZTSLIST/g" \
+    -e "s/N1SFXHIS=N1SFXHIS/N1SFXHIS=1000/g" \
+    -e "s/=LFMWRIT/=$LFMWRIT/g" \
+    -e "s/=LFMREAD/=$LFMREAD/g" \
+    -e "s/=LFAPGD/=$LFAPGD/g" \
+    -e "s/=LGRADSP/=$lgradsp/g" \
+    -e "s/=LUNBC/=$lunbc/g" \
+    -e "s/ICLOUDFRACTI/0/g" \
+    -e "s/LCLOUDFRACTI/.FALSE./g" \
+    -e "s/ITKE/-1/g" \
+    -e "s/LSPBDC=.FALSE./LSPBDC=${lspbdc}/g" \
+    -e "s/LMSGINIT=.FALSE./LMSGINIT=${LMSGINIT}/g" \
+    -e "s/LPERTURB=LPERTURB/LPERTURB=$LPERTURB/g" \
+    -e "s/NAEMEMBER=NAEMEMBER/NAEMEMBER=$ENSMBR/g" \
+    $NAMELIST > fort.4 || \
+    { echo "Sorry, no namelist!" ; exit 1 ; }
+
+# Get first guess and lateral boundaries
+
+LLL=$( perl -e "printf('%4.4i', $FCINT -1)" )
+cp $WRK/ELSCF${CNMEXP}_${res}x+$LLL ICMRFMINI0000
+cp $WRK/ELSCF${CNMEXP}_${res}x+$LLL ICMSHMINIINIT
+cp $WRK/ELSCF${CNMEXP}_${res}x+$LLL ICMSHMINIIMIN
+cp $WRK/ELSCF${CNMEXP}_${res}x+$LLL ELSCFMINIALBC000
+
+II=1
+FF=0
+while [ $FF -le 1 ] ; do
+   FFF=`perl -e "printf('%3.3i', '$FF')"`
+   III=`perl -e "printf('%3.3i', '$II')"`
+   FILE=$( grep "${FFF}|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
+   ln -sf ${FILE}_${res}x ELSCFMINIALBC$III
+   FF=$( expr $FF + 1 )
+   II=$( expr $II + 1 )
+done
+
+#
+# Setup SURFEX files if applicable
+#
+if [ "$SURFACE" = surfex ] ; then
+  # Copy namelist
+  Get_namelist sfx_forecast $WRK/$WDIR/EXSEG1.nam
+
+  # Copy the surfex file
+  if [ "$SURFEX_OUTPUT_FORMAT" = lfi ] ; then
+    LLL3=$( perl -e "printf('%3.3i', $LLL)" )
+    ln -sf $WRK/AROMOUT_${res}x.${LLL3}.lfi TEST.lfi
+    ln -sf $CLIMDIR/../climate_2x/PGD.lfi   .
+  else
+    ln -sf $CLIMDIR/../climate_2x/Const.Clim.sfx  Const.Clim.sfx
+    ln -sf $WRK/ELSCF${CNMEXP}_${res}x+${LLL}.sfx ICMSHMINIINIT.sfx
+  fi
+
+  ln -sf $HM_CLDATA/PGD/*.bin .
+
+fi
+
+
+if [ $loop -gt 1 ]; then
+   cp ../traj00+0000000_$IUPTRA traj00+0000000
+fi
+
+Cat_logs fort.4 EXSEG1.nam
+
+$MPPEXEC $BINDIR/$MODEL || exit 
 
 Cat_logs NODE.001_01
+
+[[ -s drhook.prof.1 ]] && { tar cvf ${TASK}_prof.tar drhook.prof.* ; mv ${TASK}_prof.tar $ARCHIVE ; }
 
 if [ ! -f MXMINI999+0000 ]; then
    echo "Aladin-4dvar didn't produce analysis file!"
@@ -167,8 +253,8 @@ if [ ! -f MXMINI999+0000 ]; then
 fi 
 
 if [ $LVARBC = "T" ]; then
-   #--- save VARBC tables
-   cp -f VARBC.cycle $ARCHIVE/.
+  #--- save VARBC tables
+  cp -f VARBC.cycle $ARCHIVE/.
 fi
 
 cp MXMINI999+0000 ../MXMINI999_${res}x+0000
@@ -176,7 +262,7 @@ cp MXMINI999+0000 $ARCHIVE/an_lowres_$loop
 cp traj00+0000000 ../traj00+0000000_$loop
 
 # Normal exit
-cd ..
+cd $WRK
 rm -fr $WDIR
 trap - 0
 exit

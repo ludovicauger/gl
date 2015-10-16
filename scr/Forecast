@@ -1,5 +1,4 @@
 #!/bin/bash
-
 #
 # This is the main script for running the forecast model
 #
@@ -76,12 +75,6 @@ echo ' TSTEP='$TSTEP
 # Boundary file interval
 LBDINT=$(( BDINT * 3600 ))
 
-# Settings for hourly based and minute (time-step) based output 
-if [ "$TFLAG" = min ] ; then
-  LLINC=".FALSE."
-else
-  LLINC=".TRUE."
-fi
 
 # Generating the NHISTS=WRITELIST and NSHISTS=WRITESLIST arrays needed 
 # in namelists
@@ -103,6 +96,18 @@ if [ "$IO_SERVER" == no ]; then
       IIII=$( perl -e "printf('%4.4i', '$FF')" )
       ln -sf "$ARCHIVE"/PF"${CNMEXP}${DOMAIN}"+"$IIII" PF"${CNMEXP}${DOMAIN}"+"$IIII"
     done
+  fi
+fi
+
+# Input data for MSG cloud initialization
+export LMSGINIT=.FALSE. 
+if [ "$USE_MSG" = yes ] ; then
+  MSGFILE=$MSG_PATH/MSGcloud$DTG
+  if [ -e $MSGFILE ] ; then
+   LMSGINIT=.TRUE.
+   ln -sf $MSGFILE ICMSHHARMANIN
+  else
+   LMSGINIT=.FALSE.
   fi
 fi
 
@@ -166,38 +171,8 @@ if [ "$SURFACE" == surfex ] ; then
   fi
 fi
 
-# Frequency of AROME radiation call in time steps (15 min)
-ZNRADFR=$(( 900 / TSTEP ))
-
-# Domain dependent settings for transition zones in AROME spectral nudging
-# horizontally it is approximately 50 and 100 km in wavelength
-# vertically a height correspnding to around 50 and 100 hpa
-
-gs=$( echo "$GSIZE" | cut -f 1 -d . )
-ZNEK0=$( expr \( "$NLON" \* "$gs" \) / 100000  || echo "" )
-ZNEK1=$( expr \( "$NLON" \* "$gs" \) / 50000 || echo "" )
-
-if [ "$VLEV" = MF_60 ]; then
-  ZNEN1=6
-  ZNEN2=9
-else
-  ZNEN1=3
-  ZNEN2=6
-fi
-
-# vorticity dealiasing
-if [ "${LGRADSP-no}" = yes ]; then
-  lgradsp=.TRUE.
-else
-  lgradsp=.FALSE.
-fi
-
-# upper boundary condition
-if [ "${LUNBC-no}" = yes ]; then
-  lunbc=.TRUE.
-else
-  lunbc=.FALSE.
-fi
+# Forecast settings shared between Forecast and 4DV[screen|minim|traj]
+. forecast_model_settings.sh
 
 # selective namelists
 NFPOS=0
@@ -207,25 +182,6 @@ if [ "$POSTP" = inline ]; then
   NPOSTS=$( perl -S Output_freq.pl NPOSTS )
 fi
 
-if [ "$LSPBDC"  = yes ]; then
-  NNOEXTZX=0
-  NNOEXTZY=0
-  lspbdc=.TRUE.
-else
-  lspbdc=.FALSE.
-fi
-
-# Input data for MSG cloud initialization
-export LMSGINIT=.FALSE.
-if [ "$USE_MSG" = yes ] ; then
-  MSGFILE=$MSG_PATH/MSGcloud$DTG
-  if [ -e $MSGFILE ] ; then
-   LMSGINIT=.TRUE.
-   ln -sf $MSGFILE ICMSHHARMANIN
-  else
-   LMSGINIT=.FALSE.
-  fi
-fi
 
 if [ "$DTG" != $DTGBEG -a "${INITTKE-yes}" = yes ]; then
    ITKE="1"
@@ -287,7 +243,8 @@ sed -e "s/BDINT/$LBDINT/" \
     -e "s/GRID_TYPE_LCQ=.FALSE./GRID_TYPE_LCQ=$GRID_TYPE_LCQ/g" \
     "$NAMELIST" > fort.4
 
-if [ "$POSTP" == inline ]; then       # selective namelists
+# Setup inline fullpos ( amendment to fort.4 )
+if [ "$POSTP" == inline ]; then  
   Setup_inline_postp
 fi
 
@@ -321,8 +278,8 @@ if [ "$SURFACE" = surfex ] ; then
 
   # Copy the surfex file
   if [ "$SURFEX_OUTPUT_FORMAT" = lfi ] ; then
-    cp "$WRK"/fc_start_sfx TEST.lfi
-    cp "$CLIMDIR"/PGD.lfi .
+    ln -sf $WRK/fc_start_sfx  TEST.lfi
+    ln -sf "$CLIMDIR"/PGD.lfi .
   else
     ln -sf "$CLIMDIR"/Const.Clim.sfx Const.Clim.sfx
     ln -sf "$WRK"/fc_start_sfx ICMSH"${CNMEXP}"INIT.sfx
@@ -378,7 +335,6 @@ if [ "$SURFACE" = surfex ] ; then
   Cat_logs EXSEG1.nam
 fi
 
-export DR_HOOK=1
 $MPPEXEC $BINDIR/$MODEL || exit
 
 Cat_logs NODE.* OUTPUT_LISTING

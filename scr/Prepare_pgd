@@ -31,6 +31,11 @@ case $1 in
  ;; 
 esac
 
+# Get Prepare_pgd parameters from input                                                                    
+LNDLUXG=${2?"Give NDLUXG in config_exp.h before running Prepare_pgd"}
+LNDGUXG=${3?"Give NDGUXG in config_exp.h before running Prepare_pgd"}
+LGSIZE=${4?"Give GSIZE in config_exp.h before running Prepare_pgd"}
+LCLIMDIR=${5?"Give CLIMDIR in config_exp.h before running Prepare_pgd"}
 
 ###################################
 # Check if the climate file exist #
@@ -38,22 +43,21 @@ esac
 
 CLARCH=$HM_EXP/$( basename $LCLIMDIR )
 [ ${ENSMBR--1} -ge 0 ] && CLARCH=$CLARCH/mbr$ENSMBR
- 
 if [[ -s ${LCLIMDIR}/${CPGDFILE}.$TYPE ]]
 then
  echo "Surfex climate file found... exit Prepare_pgd"
  trap - 0
  exit
 else
- if [[ ! -s $CLIMDIR ]] ; then
-   $MKDIR $CLIMDIR || { 
-     sleep 1 ; [[ -s $CLIMDIR ]] || $MKDIR $CLIMDIR || exit
+ if [[ ! -s $LCLIMDIR ]] ; then
+   $MKDIR $LCLIMDIR || { 
+     sleep 1 ; [[ -s $LCLIMDIR ]] || $MKDIR $LCLIMDIR || exit
    }
  fi
  if [ "$TYPE" == "lfi" ]; then
-    Access_lpfs -from $CLARCH/Const.Clim.sfx $CLIMDIR/Const.Clim.sfx || echo "Const.Clim.sfx not found in archive"
+    Access_lpfs -from $CLARCH/Const.Clim.sfx $LCLIMDIR/Const.Clim.sfx || echo "Const.Clim.sfx not found in archive"
  fi
- Access_lpfs -from $CLARCH/${CPGDFILE}.$TYPE $CLIMDIR/${CPGDFILE}.$TYPE && \
+ Access_lpfs -from $CLARCH/${CPGDFILE}.$TYPE $LCLIMDIR/${CPGDFILE}.$TYPE && \
  { echo "Surfex climate file found... exit Prepare_pgd" ; trap - 0 ; exit ; }
 
  echo "No climate file found, let's create it" ;
@@ -150,6 +154,10 @@ sed -e "s/CSURF_FILETYPE=CSURF_FILETYPE/CSURF_FILETYPE=\"$CSURF_FILETYPE\"/" \
     -e "s/YCOVER=YCOVER/YCOVER=\"$YCOVER\"/" \
     -e "s/YSAND=YSAND/YSAND=\"$YSAND\"/" \
     -e "s/YCLAY=YCLAY/YCLAY=\"$YCLAY\"/" \
+    -e "s/BNIMAX/$LNDLUXG/g" \
+    -e "s/BNJMAX/$LNDGUXG/g" \
+    -e "s/BXDX/$LGSIZE/g" \
+    -e "s/BXDY/$LGSIZE/g" \
     -e "s/YZS=YTOPO/YZS=\"$YTOPO\"/" \
     -e "s/=NIMAX/=$NIMAX/g" \
     -e "s/=NJMAX/=$NJMAX/g" \
@@ -171,12 +179,13 @@ Cat_logs LISTING_PGD.txt
 [[ -s drhook.prof.%d ]] && { tar cvf ${TASK}_prof.tar drhook.prof.* ; mv ${TASK}_prof.tar $ARCHIVE ; }
 
 # Archive
-if [ "$HM_EXP" ] ; then 
- Access_lpfs -mkdir $CLARCH
- Access_lpfs -to ${CPGDFILE}.$TYPE $CLARCH/${CPGDFILE}.$TYPE || exit
+if [ "$HM_EXP" ] ; then
+CC=$(  basename $LCLIMDIR ) 
+ Access_lpfs -mkdir ${HM_EXP}/$CC
+ Access_lpfs -to ${CPGDFILE}.$TYPE ${HM_EXP}/$CC/${CPGDFILE}.$TYPE || exit
 fi
 
-mv ${CPGDFILE}.$TYPE ${CLIMDIR}/. 
+mv ${CPGDFILE}.$TYPE ${LCLIMDIR}/. 
 
 # Normal exit
 

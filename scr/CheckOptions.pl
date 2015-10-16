@@ -202,8 +202,8 @@ if ( $SIMULATION_TYPE eq 'nwp' ) {
  }
 
  if ( $ANAATMO eq '4DVAR' ) {
-   if ( $FCINT != 6 ) {
-      $error .= " 4D-Var only works for 6-hourly assimilation cycle (FCINT=6) at the moment\n";
+   if ( $FCINT < 1 ) {
+       $error .= " 4D-Var only works for FCINT>=1 at the moment\n";
    }
  }
 

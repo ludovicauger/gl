@@ -453,22 +453,39 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
     if [ "$ANAATMO" = 4DVAR ]; then
       export BATOR_NBSLOT=6
       dat=${YMD}${HH}
-      echo "$(mandtg "${dat}" + -3)0000"  > ficdate
-      echo "$(mandtg "${dat}" + -3)3000" >> ficdate
-      echo "$(mandtg "${dat}" + -2)3000" >> ficdate
-      echo "$(mandtg "${dat}" + -1)3000" >> ficdate
-      echo "$(mandtg "${dat}" +  0)3000" >> ficdate
-      echo "$(mandtg "${dat}" +  1)3000" >> ficdate
-      echo "$(mandtg "${dat}" +  2)3000" >> ficdate
-      if [ "$FCINT" -eq "03" ] ; then
-        echo "$(mandtg "${dat}" + -2)3000"  > ficdate
-        echo "$(mandtg "${dat}" + -1)0000" >> ficdate
+      case $FCINT in
+       06|6)
+        echo "$(mandtg "${dat}" + -3)0000"  > ficdate
+        echo "$(mandtg "${dat}" + -3)3000" >> ficdate
+        echo "$(mandtg "${dat}" + -2)3000" >> ficdate
         echo "$(mandtg "${dat}" + -1)3000" >> ficdate
-        echo "$(mandtg "${dat}" + -0)0000" >> ficdate
         echo "$(mandtg "${dat}" +  0)3000" >> ficdate
-        echo "$(mandtg "${dat}" +  1)0000" >> ficdate
         echo "$(mandtg "${dat}" +  1)3000" >> ficdate
-      fi
+        echo "$(mandtg "${dat}" +  2)3000" >> ficdate
+        ;;
+       03|3)
+        echo "$(mandtg "${dat}" + -1)0000"  > ficdate
+        echo "$(mandtg "${dat}" + -1)2000" >> ficdate
+        echo "$(mandtg "${dat}" + -1)4000" >> ficdate
+        echo "$(mandtg "${dat}" + -0)0000" >> ficdate
+        echo "$(mandtg "${dat}" +  0)2000" >> ficdate
+        echo "$(mandtg "${dat}" +  0)4000" >> ficdate
+        echo "$(mandtg "${dat}" +  1)0000" >> ficdate
+        ;;
+       01|1)
+        echo "$(mandtg "${dat}" + -1)2500"  > ficdate
+        echo "$(mandtg "${dat}" + -1)4000" >> ficdate
+        echo "$(mandtg "${dat}" + -1)5000" >> ficdate
+        echo "$(mandtg "${dat}" + -0)0000" >> ficdate
+        echo "$(mandtg "${dat}" +  0)1000" >> ficdate
+        echo "$(mandtg "${dat}" +  1)2000" >> ficdate
+        echo "$(mandtg "${dat}" +  1)3500" >> ficdate
+        ;;
+       *)
+        echo "No handling for $FCINT in 4DVAR"
+        exit 1
+        ;;
+      esac
     fi
 
     #--- get Namelist
