@@ -118,6 +118,7 @@ USE MODI_DSLT_DEP
 USE MODI_SST_UPDATE
 USE MODI_INTERPOL_SST_MTH
 USE MODI_UPDATE_RAD_SEAWAT
+USE MODI_ABOR1_SFX
 !
 USE MODE_DSLT_SURF
 USE MODD_DST_SURF
@@ -270,7 +271,8 @@ REAL, DIMENSION(KI)      :: &
     ZCD_AVG,                &
     ZCDN_AVG,               &
     ZTOTAL_SW,              &
-    ZWIND_REF
+    ZWIND_REF,              &
+    ZZERO
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------------
 ! Preliminaries:
@@ -490,10 +492,16 @@ ELSE IF(LHANDLE_SIC .AND. .NOT. LCPL_ESM) THEN
                             PPEW_A_COEF ,PPEW_B_COEF ,PPET_A_COEF ,PPEQ_A_COEF ,PPET_B_COEF ,PPEQ_B_COEF   ) 
   CALL SEA_MOMENTUM_FLUXES(ZCD_ICE, ZWIND_REF, ZSFU_ICE, ZSFV_ICE) 
   ZTRAD =  (((1 - XSIC(:))* XSST (:)**4 + XSIC(:) * XTICE(:,1)**4)) ** 0.25
-  CALL COMPLEMENT_EACH_OTHER_FLUX
-ELSE
-    ! ABORT
+  CALL COMPLEMENT_EACH_OTHER_FLUX(XSIC)
+ELSE IF(LHANDLE_SIC .AND. LCPL_ESM) THEN
+    CALL ABOR1_SFX( 'INCOMPATIBLE OPTIONS: LCPL_ESM .AND. LHANDLE_SIC' )
 ENDIF
+
+IF(.NOT. LHANDLE_SIC) THEN
+    ZZERO = 0.
+
+    CALL COMPLEMENT_EACH_OTHER_FLUX(ZZERO)
+END IF
 !
 !-------------------------------------------------------------------------------------
 ! Scalar fluxes:
@@ -704,19 +712,20 @@ END WHERE
 IF (LHOOK) CALL DR_HOOK('COUPLING_SEAFLUX_N: SEA_MOMENTUM_FLUXES',1,ZHOOK_HANDLE)
 END SUBROUTINE SEA_MOMENTUM_FLUXES
 
-SUBROUTINE COMPLEMENT_EACH_OTHER_FLUX
+SUBROUTINE COMPLEMENT_EACH_OTHER_FLUX(PSIC)
 !
 ! Provide dummy fluxes on places with no open-sea or no sea-ice 
 ! Allows a smooth computing of CLS parameters in all cases while avoiding 
 ! having to pack arrays (in routines PARAM_CLS and CLS_TQ)
 !
 IMPLICIT NONE
+REAL, INTENT(IN) :: PSIC(:)
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 IF (LHOOK) CALL DR_HOOK('COUPLING_SEAFLUX_N: COMPLEMENT_EACH_OTHER_FLUX',0,ZHOOK_HANDLE)
 !
-  WHERE (XSIC(:) == 1.)
+  WHERE (PSIC(:) == 1.)
      ZSFTH      = ZSFTH_ICE 
      ZSFTQ      = ZSFTQ_ICE 
      ZSFU       = ZSFU_ICE
@@ -729,7 +738,7 @@ IF (LHOOK) CALL DR_HOOK('COUPLING_SEAFLUX_N: COMPLEMENT_EACH_OTHER_FLUX',0,ZHOOK
      ZRI        = ZRI_ICE 
      ZZ0H       = ZZ0H_ICE
   END WHERE
-  WHERE (XSIC(:) == 0.)
+  WHERE (PSIC(:) == 0.)
      ZSFTH_ICE  = ZSFTH 
      ZSFTQ_ICE  = ZSFTQ 
      ZSFU_ICE   = ZSFU
