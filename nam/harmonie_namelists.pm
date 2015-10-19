@@ -568,6 +568,7 @@
   'CMF_UPDRAFT' => '\'DUAL\'',
   'CMF_CLOUD'   => '\'STAT\'',
   'LMIXUV'      => '.TRUE.',
+  'LLCRIT'      => '.FALSE.',
   'LOLSMC' => '.TRUE.,',
   'LOTOWNC' => '.TRUE.,',
   'LOSEDIC' => '.TRUE.',

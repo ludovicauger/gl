@@ -65,6 +65,8 @@ CHARACTER (LEN=4)  :: CMF_CLOUD  ! type of cloud scheme associated with MF Schem
                                      ! 'NONE', 'DIRE' or 'STAT'
 LOGICAL            :: LMIXUV    ! True if mixing of momentum
 
+LOGICAL            :: LLCRIT    ! True if temperature dependent 
+                                ! critical condensation in EDMFm 
 
 ! Tuning variables for MF scheme 
 
