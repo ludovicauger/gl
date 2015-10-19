@@ -55,7 +55,6 @@ SUBROUTINE output_2_grib(inkey,     &
  ENDIF
 
  IF (printlev > 0 ) WRITE(6,*)'Writing to:',TRIM(outfile)
- WRITE(6,*)'WRITING TO', TRIM(outfile)
 
  !
  ! Loop over all fields and write the selected ones

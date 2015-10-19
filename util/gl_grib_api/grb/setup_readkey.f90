@@ -95,7 +95,8 @@ SUBROUTINE setup_readkey(gid,nreadkey,npppkey,do_plev)
        IF ( use_key ) THEN
           j = j + 1
           nobits=readkey(j)%nbit
-          readkey(j) = glist(gid)%key(i)
+          readkey(j)     = glist(gid)%key(i)
+          readkey(j)%pos = j
           IF ( nobits /= -1 ) readkey(j)%nbit = nobits
           IF (printlev > 1 ) CALL print_grib_api_key('Found:',readkey(j))
        ENDIF
