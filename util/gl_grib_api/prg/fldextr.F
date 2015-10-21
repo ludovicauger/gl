@@ -952,7 +952,8 @@ c     T2M_corr=10+(400-500)*(-0.0065)=10+0.6=10.6
          do_temp = .false.
       ENDIF
 
-      IF ( do_temp ) then
+      IF ( do_temp .AND. 
+     x     (found_any_plev .OR. found_any_mlev )) then
 c
 c-------------------------------------------------------------------------------
 c
@@ -980,7 +981,7 @@ c        c
             ENDIF
          ENDDO
       
-      ELSE
+      ELSEIF ( found_any_mlev ) THEN
 
         call precal(modgeo%nlon,modgeo%nlat,
      x              modgeo%nlev,toplev,
@@ -991,6 +992,12 @@ c        c
      x              afull,bfull,ahalf,bhalf,
      x              pres_t(1:nlev_t),
      x              fip,ttp,tdp,rhp,uup,vvp,qqp)
+
+      ELSE
+
+        write(6,*)
+     x  'No model or pressure levels found, TEMP not considered'
+        do_temp = .FALSE.
 
       ENDIF
 c
