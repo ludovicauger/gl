@@ -326,7 +326,7 @@ c     Calculate relative humidities
 c
       if (lonlywater) then
          do j=1,n_s
-            if( tt_s(j) .gt. 0._jprb .and. td_s(j) .gt. 0._jprb ) then
+            if( tt_s(j) .gt. 100._jprb .and. td_s(j) .gt. 100._jprb ) then
 
                 rh_s(j) = 100._jprb*esat_water(td_s(j))/
      x                              esat_water(tt_s(j))
@@ -339,7 +339,7 @@ c
 
               rh_s(j)=MIN(100._jprb,rh_s(j))
 
-              if( ps_s(j) .gt. 0._jprb .and. td_s(j) .gt. 0._jprb) 
+              if( ps_s(j) .gt. 0._jprb .and. td_s(j) .gt. 100._jprb) 
      x            qq_s(j) = 0.622_jprb * 
      x            esat_water(td_s(j))/(ps_s(j)*100._jprb)
 
@@ -348,8 +348,8 @@ c
 c
          do j=1,n_t
             do jlev=1,nlev_t
-               if( tt_t(jlev,j) .gt. 0._jprb .and. 
-     x             td_t(jlev,j) .gt. 0._jprb            ) then
+               if( tt_t(jlev,j) .gt. 100._jprb .and. 
+     x             td_t(jlev,j) .gt. 100._jprb            ) then
                    rh_t(jlev,j) = 100._jprb*esat_water(td_t(jlev,j))/
      x                                      esat_water(tt_t(jlev,j))
                  if ( rh_t(jlev,j) .gt. rhlim ) then
@@ -360,7 +360,7 @@ c
 
                  rh_t(jlev,j)=MIN(100._jprb,rh_t(jlev,j))
 
-                 if( td_t(jlev,j) .gt. 0._jprb) 
+                 if( td_t(jlev,j) .gt. 100._jprb) 
      x             qq_t(jlev,j) = 0.622_jprb * 
      x                            esat_water(td_t(jlev,j)) /
      x                            (pres_t(jlev)*100._jprb)
@@ -369,7 +369,7 @@ c
          end do
       else
          do j=1,n_s
-            if( tt_s(j) .gt. 0._jprb .and. td_s(j) .gt. 0._jprb ) then
+            if( tt_s(j) .gt. 100._jprb .and. td_s(j) .gt. 100._jprb ) then
                 rh_s(j) = 100._jprb*esat(td_s(j))/
      x                              esat(tt_s(j))
 
@@ -381,7 +381,7 @@ c
 
               rh_s(j)=MIN(100._jprb,rh_s(j))
 
-              if( ps_s(j) .gt. 0._jprb .and. td_s(j) .gt. 0._jprb) 
+              if( ps_s(j) .gt. 0._jprb .and. td_s(j) .gt. 100._jprb) 
      x            qq_s(j) = 0.622_jprb * 
      x            esat(td_s(j))/(ps_s(j)*100._jprb)
 
@@ -390,8 +390,8 @@ c
 c
          do j=1,n_t
             do jlev=1,nlev_t
-               if( tt_t(jlev,j) .gt. 0._jprb .and. 
-     x             td_t(jlev,j) .gt. 0._jprb            ) then
+               if( tt_t(jlev,j) .gt. 100._jprb .and. 
+     x             td_t(jlev,j) .gt. 100._jprb            ) then
                    rh_t(jlev,j) = 100._jprb*esat(td_t(jlev,j))/
      x                                 esat(tt_t(jlev,j))
                  if ( rh_t(jlev,j) .gt. rhlim ) then
@@ -402,7 +402,7 @@ c
 
                  rh_t(jlev,j)=MIN(100._jprb,rh_t(jlev,j))
 
-                 if( td_t(jlev,j) .gt. 0._jprb) 
+                 if( td_t(jlev,j) .gt. 100._jprb) 
      x             qq_t(jlev,j) = 0.622_jprb * 
      x                            esat(td_t(jlev,j)) /
      x                            (pres_t(jlev)*100._jprb)
