@@ -38,7 +38,7 @@ function conv {
   FA=$2
   LFI=$3
 
-  MPPEXEC_CONV=${MPPEXEC_CONV:-$MPPEXEC}
+  MPPEXEC_CONV=${MPPEXEC_CONV-$MPPEXEC}
 
   case $CONV_MODE in
     "sfxlfi2fa")
