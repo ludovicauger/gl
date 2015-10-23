@@ -14,7 +14,7 @@ INTERFACE
                       PSFSVM,PSFSVP,                                &
                       PSVM,                                         &
                       PTKEM,PLM,PPSI_SV,                            &
-                      PRSVS,PWSV                                    )
+                      PRSVS,PWSV,MFMOIST                            )
 !
 INTEGER,                INTENT(IN)   :: KKA           !near ground array index  
 INTEGER,                INTENT(IN)   :: KKU           !uppest atmosphere array index
@@ -38,6 +38,8 @@ REAL, DIMENSION(:,:),   INTENT(IN)   ::  PDIRCOSZW    ! Director Cosinus of the
                                                       ! normal to the ground surface
 !
 REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PRHODJ       ! dry density * grid volum
+REAL, DIMENSION(:,:,:), INTENT(IN)   ::  MFMOIST      ! moist mass flux dual scheme
+
 !
 REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PSFSVM       ! t - deltat 
 !

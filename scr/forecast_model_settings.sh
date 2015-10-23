@@ -45,3 +45,9 @@ if [ "$LSPBDC"  = yes ]; then
 else
   lspbdc=.FALSE.
 fi
+
+
+export LHARATU=.FALSE.
+if [ "$HARATU"  = yes ]; then
+  LHARATU=.TRUE.
+fi

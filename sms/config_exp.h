@@ -98,12 +98,11 @@ LUNBC=yes                               # Apply upper nested boundary condition
 CISBA="3-L"                             # Type of ISBA scheme in SURFEX. Options: "3-L" and "2-L"
 CROUGH="NONE"                           # SSO scheme used in SURFEX "NONE"|"'Z01D'"|"'BE04'"
 SURFEX_SEA_ICE="none"                   # Treatment of sea ice in surfex (none|sice)
-
-# Highlighted physics switches
 MASS_FLUX_SCHEME=edmfm                  # Version of EDMF scheme (edkf|edmfm)
                                         # Only applicable if PHYSICS=arome
                                         # edkf is the AROME-MF version
                                         # edmfm is the KNMI implementation of Eddy Diffusivity Mass Flux scheme for Meso-scale
+HARATU="no"                             # Switch for HARATU turbulence scheme (no|yes)
 ALARO_VERSION=0                         # Alaro version (1|0)
 
 # **** Assimilation ****
@@ -348,7 +347,7 @@ export MAKEODB2
 export NOUTERLOOP ILRES TSTEP4D
 export OBDIR RADARDIR OBSMONITOR
 export DYNAMICS PHYSICS SURFACE DFI TAUS TSPAN LGRADSP LSPBDC LUNBC
-export CNMEXP RUNNING_MODE MASS_FLUX_SCHEME
+export CNMEXP RUNNING_MODE MASS_FLUX_SCHEME HARATU
 export INT_BDFILE INT_SINI_FILE
 export TL_TEST AD_TEST
 export ECOCLIMAP_VERSION SOIL_TEXTURE_VERSION

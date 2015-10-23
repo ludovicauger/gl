@@ -10,7 +10,9 @@ SUBROUTINE VDFHGHTNHL (KIDIA   , KFDIA   , KLON    , KLEV   , KDRAFT, PTMST, KST
                    &  PRICUI  , &
                    & PFPLVL  , PFPLVN  , &
                    & PBIR    , LDNODECP, LDRUNDRY, KPBLTYPE, &
-                   & KGFL_EZDIAG, PEZDIAG )
+                   & KGFL_EZDIAG, PEZDIAG, ZLENGTH_M, &
+                   & ZLENGTH_H,  PTKE)
+                   
                      
 !     ------------------------------------------------------------------
 
@@ -23,6 +25,8 @@ SUBROUTINE VDFHGHTNHL (KIDIA   , KFDIA   , KLON    , KLEV   , KDRAFT, PTMST, KST
 !     Wim de Rooy/Geert Lenderink  13/06/2008 and 21/09/2010 Updates to combine TKE turbulence
 !                                              with dual updraft EDMF. Lateral mixing according
 !                                              to de Rooy & Siebesma MWR 2008 and QJRMS 2010
+!     Wim de Rooy                  July /2015  Implementation LHARATU in Harmonie 
+
 
 
 
@@ -92,7 +96,12 @@ SUBROUTINE VDFHGHTNHL (KIDIA   , KFDIA   , KLON    , KLEV   , KDRAFT, PTMST, KST
 !     *PMFLX*        PBL MASS FLUX                                M/S
 !     *PZPLCL*       HEIGHT OF LIFTING CONDENSATION LEVEL OF UPDRAFT          M
 !     *PZPTOP*       HEIGHT OF LEVEL OF ZERO KINETIC ENERGY (W=0) OF UPDRAFT  M
-
+!cstep/GL
+!     *PBUOY_COR*    STABILITY CORRECTION PARAMETER TO BE USED FOR TKE SCHEME
+!  
+!     *PWU*          VERTICAL VELOCITY OF SECOND UPDRAFT
+!cstep/GL
+!
 !     OUTPUT PARAMETERS (INTEGER):
 
 !     *KPLCL*         FIRST HALF LEVEL ABOVE REAL HEIGHT OF UPRAFT LCL
@@ -113,16 +122,23 @@ SUBROUTINE VDFHGHTNHL (KIDIA   , KFDIA   , KLON    , KLEV   , KDRAFT, PTMST, KST
 
 !     ------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
 USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RETV     ,RLVTT    ,&
                     & RLSTT    ,RATM     ,RTT      ,RLMLT
+
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
                     & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,&
                     & R5ALSCP  ,RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,&
                     & RTICECU  ,RTWAT_RTICE_R      ,RTWAT_RTICECU_R
+
+
 USE YOEVDF   , ONLY : RKAP    
 USE YOECUMF  , ONLY : RTAUMEL
+USE YOMPARAR , ONLY : LHARATU
+
 
 IMPLICIT NONE
 
@@ -166,11 +182,28 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFPLVL(KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFPLVN(KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBIR(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRICUI(KLON)
+! variables RACMO turbulence scheme
+REAL(KIND=JPRB)   ,INTENT(OUT) :: ZLENGTH_M(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(OUT) :: ZLENGTH_H(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTKE(KLON,KLEV)
+
 LOGICAL           ,INTENT(IN)    :: LDNODECP(KLON) 
 !ldrundry not used now
 LOGICAL           ,INTENT(IN)    :: LDRUNDRY(KLON) 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KPBLTYPE(KLON) 
+REAL(KIND=JPRB)    :: ZENCASC(KLON,0:KLEV)
 
+! --- variables associated with Lgeert
+REAL(KIND=JPRB)    ::  PBUOY_COR (KLON,0:KLEV)  
+REAL(KIND=JPRB)    :: ZQCUH(KLON,0:KLEV,KDRAFT)
+REAL(KIND=JPRB)    :: ZWU2H(KLON,0:KLEV,KDRAFT)
+
+REAL(KIND=JPRB)    ::  PWU       (KLON,0:KLEV)
+REAL(KIND=JPRB)    :: ZQSVAR(KLON,KLEV) 
+REAL(KIND=JPRB)    :: ZALFAW(KLON,KLEV) 
+REAL(KIND=JPRB)    :: ZDQSDTEMP(KLON,KLEV) 
+REAL(KIND=JPRB)    :: ZFACW,ZFACI,ZESDP,ZCOR
+!cstep/GL ---------------------------------------------
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGFL_EZDIAG
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEZDIAG(KLON,KLEV,KGFL_EZDIAG) 
@@ -184,7 +217,7 @@ REAL(KIND=JPRB) ::    ZUSTAR (KLON)      , ZWSTAR(KLON)       , ZKHVFL(KLON)    
                     & ZSLGENH(KLON,0:KLEV),ZQLENH(KLON,0:KLEV), ZQIENH(KLON,0:KLEV), &
                     & ZQTENH(KLON,0:KLEV), ZUENH(KLON,0:KLEV) , ZVENH(KLON,0:KLEV) , &
                     & ZTVEN(KLON,KLEV),    ZQTM1 (KLON,KLEV)  , &
-                    & ZSLGM1(KLON,KLEV)  , &
+                    & ZSLGM1(KLON,KLEV)  ,&
                     & ZTENH(KLON,0:KLEV) , ZRHOH (KLON,0:KLEV), ZTHVEN(KLON,KLEV)
     
 REAL(KIND=JPRB) ::    ZSTAR(KLON), ZCHICRIT(KLON,0:KLEV),ZMEANCHICRIT(KLON)   , &
@@ -197,9 +230,10 @@ REAL(KIND=JPRB) ::    ZSTAR(KLON), ZCHICRIT(KLON,0:KLEV),ZMEANCHICRIT(KLON)   , 
                     & ZDQSDTU(KLON,0:KLEV),ZGAMMA(KLON,0:KLEV),ZDUMFUNC(KLON,0:KLEV), &
                     & ZPRES_0, ZKAPPA,ZQSATU(KLON,0:KLEV)
 
+
 !--- updraft parameters ---
-REAL(KIND=JPRB) ::    ZWU2H (KLON,0:KLEV,KDRAFT), ZWUH, &
-                    & ZQCUH (KLON,0:KLEV,KDRAFT), ZQUH  (KLON,0:KLEV,KDRAFT), &
+REAL(KIND=JPRB) ::    ZWUH,DZH, &
+                    & ZQUH  (KLON,0:KLEV,KDRAFT), &
     & ZTUH  (KLON,0:KLEV,KDRAFT), ZEPS  (KLON,0:KLEV,KDRAFT), &
     & ZDETR (KLON,0:KLEV,KDRAFT), ZFRAC (KLON,0:KLEV,KDRAFT), &
     & ZBUOF (KLON,KLEV,KDRAFT)  , &
@@ -210,12 +244,14 @@ REAL(KIND=JPRB) ::    ZQSATM, ZSATDEF, &
                     & ZUPGENL(KLON,KLEV,KDRAFT), ZUPGENN(KLON,KLEV,KDRAFT), &
                     & ZDZRHO, ZPFLXTOT, ZPEVAPUP, ZFAC, ZUPMELT
 
-REAL(KIND=JPRB) ::    ZFRACB(KLON,KDRAFT), ZMFLXB(KLON,KDRAFT)
+REAL(KIND=JPRB) ::    ZFRACB(KLON,KDRAFT), ZMFLXB(KLON,KDRAFT), ZTVEXCSURF(KLON,KDRAFT)
+
       
 REAL(KIND=JPRB) ::    ZFRACMAX , ZFACMAXEXC , ZFRACTEST , ZFACTESTEXC , &
                     & ZFACEXC(KLON,KDRAFT), ZDUMFRAC, ZDUMR
 
 LOGICAL ::            LLDONE(KLON,KDRAFT)
+
 
 INTEGER(KIND=JPIM) :: IS, JK, JL, JD
 
@@ -249,6 +285,7 @@ REAL(KIND=JPRB) ::    ZHOOK_HANDLE
 #include "vdfparcelhl.intfb.h"
 #include "vdfstcucrithl.intfb.h"
 #include "vdfpdftablehl.intfb.h"
+#include "vdfexcuhl.intfb.h"
 #include "fcttre.func.h"
 
 
@@ -317,7 +354,7 @@ DO JD=1,KDRAFT
     ZFACEXC(JL,JD) = 0._JPRB 
     ZFACEXC(JL,JD) = 0._JPRB 
     ZMFLXB(JL,JD)  = 0._JPRB 
-    IZI(JL,JD)     = 0
+    ZTVEXCSURF(JL,JD) = 0._JPRB
   ENDDO
 ENDDO
 
@@ -347,6 +384,7 @@ DO JD=1,KDRAFT
       ZUPFLXL(JL,JK,JD) = 0.0_JPRB
       ZUPFLXN(JL,JK,JD) = 0.0_JPRB
       ZVARQ(JL,JK)       = 0.0_JPRB
+      ZENCASC(JL,JK) =0.0_JPRB
     ENDDO
   ENDDO
 ENDDO
@@ -671,16 +709,18 @@ ENDDO
     
         CASE(1)
           !Dry convective PBL
-  ZFRACB(JL,3) = 0._JPRB
-           ZFRACB(JL,2) = ZFRACMAX - ZFRACB(JL,3) 
+	  ZFRACB(JL,3) = 0._JPRB
+          ZFRACB(JL,2) = ZFRACMAX - ZFRACB(JL,3) 
+!          ZFRACB(JL,2) = ZFRACB(JL,2)*(1.-EXP(-ZZI(JL)/400._JPRB)) 
         CASE(2)
           !Stratocumulus
   ZFRACB(JL,3) = 0.1_JPRB 
           ZFRACB(JL,2) = ZFRACMAX - ZFRACB(JL,3) 
         CASE(3)
           !Shallow cumulus            
-       ZFRACB(JL,3)  = 0.03_JPRB
-         ZFRACB(JL,2) = ZFRACMAX - ZFRACB(JL,3)
+ 	  ZFRACB(JL,3)  = 0.03_JPRB
+          ZFRACB(JL,2) = ZFRACMAX - ZFRACB(JL,3) 
+!          ZFRACB(JL,2) = ZFRACB(JL,2)*(1.-EXP(-ZZI(JL)/400._JPRB) ) 
 
         CASE(4)
           !Deep cumulus
@@ -751,6 +791,10 @@ END SELECT
 
         ZTEXC            = MAX(ZTEXC, 0.0_JPRB)
         ZQEXC            = MAX(ZQEXC, 0.0_JPRB)
+	
+	  ! cgl thv excess surface ; used to correct buoyancy flux
+	ZTVEXCSURF(JL,JD) = ZTEXC + RETV*(ZQEXC*PTM1(JL,KLEV-1) + ZQTENH(JL,KLEV-1)*ZTEXC)
+	
         PQTUH(JL,KLEV-1,JD) = ZQTENH(JL,KLEV-1) + ZQEXC
         ZQCUH(JL,KLEV-1,JD) = ZQLENH(JL,KLEV-1) + ZQIENH(JL,KLEV-1)
         ZQUH (JL,KLEV-1,JD) = PQTUH(JL,KLEV-1,JD)  - ZQCUH(JL,KLEV-1,JD)
@@ -791,7 +835,7 @@ END SELECT
     IF ( KPBLTYPE(JL)==2 .OR. KPBLTYPE(JL)==3) THEN
 
       IF (  PZPLCL(JL,3) < 0._JPRB .OR. KPLCL(JL,3)<KPTOP(JL,3) .or. KPLCL(JL,3)==0  .or. KPTOP(JL,3)==0 ) THEN
-        KPBLTYPE(JL) = 1.
+        KPBLTYPE(JL) = 1
         ZFRACB(JL,2) = ZFRACMAX 
 ZFRACB(JL,3) = 0._JPRB
 KPLCL(JL,3) = 0
@@ -1145,7 +1189,73 @@ ENDIF
   PFRACB = ZFRACB
 
 
-  !---------------- some output ------------------------
+! ----------------------------------------------------
+!
+!       9. OUTPUT TO BE USED IN VDFEXCU now called from this routine
+!          to calculate length scale according to Geert Lenderink
+!   if LHARATU=true 
+!   Call vdfexcuhl to calculate length scales and TKE for use in Harmonie 
+
+IF (LHARATU) THEN
+
+    PBUOY_COR (:,:) = 0.0_JPRB
+    PWU       (:,:) = 0.0_JPRB
+    DO JL=KIDIA,KFDIA
+    
+     DO JK=1,KLEV-1
+       PWU (JL,JK) = (MAX( ZWU2H(JL,JK,2),0._JPRB ))**0.5_JPRB
+       IF (ZWSTAR(JL)*PZPTOP(JL,2).GT.0._JPRB) THEN
+         ! PBUOY_COR (JL,JK) =  ZFRAC(JL,JK,2)* ZWU2H(JL,JK,2)**(1._JPRB/2._JPRB) / ZWSTAR(JL) / PZPTOP(JL,2) 
+	   PBUOY_COR (JL,JK) = ZTVEXCSURF(JL,2)*PWU(JL,JK)/ ZWSTAR(JL) / PZPTOP(JL,2) * RG / PTM1(JL,KLEV)
+       ENDIF
+    ENDDO
+   ENDDO
+
+  DO JK=1,KLEV
+    DO JL=KIDIA,KFDIA
+      ! ZQSVAR(JL,JK) = FOEEWM(PTM1(JL,JK))/PAPM1(JL,JK)
+      ! CGL fix to avoid unrealistic values in stratosphere
+      ZQSVAR(JL,JK) = FOEEWM(PTM1(JL,JK))/MAX(PAPM1(JL,JK),5000._JPRB)
+      ZQSVAR(JL,JK) = MIN(0.5_JPRB,ZQSVAR(JL,JK))
+      ZQSVAR(JL,JK) = ZQSVAR(JL,JK)/(1.0_JPRB-RETV*ZQSVAR(JL,JK))
+      
+      !          dqsat/dT correction factor (1+L/cp*dqsat/dT) & alfa
+
+      ZALFAW(JL,JK)=FOEALFA(PTM1(JL,JK))
+      ZFACW=R5LES/((PTM1(JL,JK)-R4LES)**2)
+      ZFACI=R5IES/((PTM1(JL,JK)-R4IES)**2)
+      ZFAC=ZALFAW(JL,JK)*ZFACW+(1.0_JPRB-ZALFAW(JL,JK))*ZFACI
+      ! ZESDP=FOEEWM(PTM1(JL,JK))/PAPM1(JL,JK)
+      ! CGL fix to avoid unrealistic values in stratosphere
+      ZESDP=FOEEWM(PTM1(JL,JK))/MAX(PAPM1(JL,JK),5000._JPRB)
+      ZCOR=1.0_JPRB/(1.0_JPRB-RETV*ZESDP)
+      ZDQSDTEMP(JL,JK)=ZFAC*ZCOR*ZQSVAR(JL,JK)  !dqsat/dT
+!      write (913,'(i5,10f14.5)') jk, ZFAC,  ZCOR, ZDQSDTEMP(JL,JK),  ZDQSDTEMP(JL,JK)/ZQSVAR(JL,JK)
+    ENDDO
+  ENDDO    
+
+!
+!   if LHARATU=true 
+!   Call vdfexcuhl to calculate length scales and TKE for use in Harmonie 
+!   
+!
+!*           EXCHANGE COEFFICIENTS ABOVE THE SURFACE LAYER
+
+CALL VDFEXCUHL(KIDIA  , KFDIA  , KLON   , KLEV   , PTMST  , &
+            &PUM1   , PVM1   , PTM1   , PQM1   , PLM1   , PIM1   , &
+            &ZSLGM1  , ZQTM1  ,  &
+            &PKMFL  , PKHFL  , PKQFL  ,  &
+            &PAPHM1 , PAPM1  , PGEOM1 , PGEOH, &
+            &ZZI  ,  KPBLTYPE , KDRAFT , &
+            &ZQSVAR , ZDQSDTEMP , &
+!
+            &PBUOY_COR, ZENCASC , PWU , &
+!
+! OUTPUT
+            &PTKE   , PMFLX, &
+            &ZLENGTH_M, ZLENGTH_H  ) 
+
+ENDIF ! LHARATU
 
 IF (LHOOK) CALL DR_HOOK('VDFHGHTNHL',1,ZHOOK_HANDLE)
 

@@ -12,6 +12,7 @@
                          PETHETA, PEMOIST                      )
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+      USE YOMPARAR, ONLY : LHARATU
 !     ###########################################################
 !
 !
@@ -110,6 +111,7 @@
 !!                                              change of YCOMMENT
 !!                     2012-02 Y. Seity,  add possibility to run with reversed 
 !!                                               vertical levels
+!!      Modifications: July 2015    (Wim de Rooy) LHARATU (Racmo turbulence) switch
 !! --------------------------------------------------------------------------
 !       
 !*      0. DECLARATIONS
@@ -208,6 +210,19 @@ REAL    :: ZMINVAL
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('PRANDTL',0,ZHOOK_HANDLE)
+
+IF (LHARATU) THEN
+PREDTH1(:,:,:)=0.
+PREDR1(:,:,:)=0.
+PRED2TH3(:,:,:)=0.
+PRED2R3(:,:,:)=0.
+PRED2THR3(:,:,:)=0.
+PREDS1(:,:,:,:)=0.
+PRED2THS3(:,:,:,:)=0.
+PRED2RS3(:,:,:,:)=0.
+PBLL_O_E(:,:,:)=0.
+ENDIF
+!
 IKB = KKA+JPVEXT_TURB*KKL
 IKE = KKU-JPVEXT_TURB*KKL 
 ILENG=SIZE(PTHLM,1)*SIZE(PTHLM,2)*SIZE(PTHLM,3)
@@ -219,6 +234,7 @@ PETHETA(:,:,KKA) = 2.*PETHETA(:,:,IKB) - PETHETA(:,:,IKB+KKL)
 PEMOIST(:,:,KKA) = 2.*PEMOIST(:,:,IKB) - PEMOIST(:,:,IKB+KKL)
 !
 !---------------------------------------------------------------------------
+IF (.NOT. LHARATU) THEN
 !
 !          1.3 1D Redelsperger numbers
 !
@@ -479,6 +495,7 @@ IF ( OTURB_DIAG .AND. OCLOSE_OUT ) THEN
 END IF
 !
 !---------------------------------------------------------------------------
+ENDIF ! (Done only if LHARATU is FALSE)
 !
 IF (LHOOK) CALL DR_HOOK('PRANDTL',1,ZHOOK_HANDLE)
 END SUBROUTINE PRANDTL

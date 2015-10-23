@@ -130,6 +130,8 @@ INTEGER(KIND=JPIM) :: NDTCHEM
 LOGICAL :: LAROBU_ENABLE
 !* for turbulence scheme
 REAL(KIND=JPRB) :: XLINI ! minimum bl89 mixing length
+LOGICAL :: LHARATU !  if true RACMO turbulence is used
+                   !  (yet only to be used in combination with EDMFm convection (DUAL))
 !* Subgrid precipitation scheme
 CHARACTER (LEN=4) :: CSUBG_AUCV_RC ! type of rc->rr autoconversion scheme
 CHARACTER(LEN=80) :: CSUBG_RC_RR_ACCR ! type of rc rc autoconversion

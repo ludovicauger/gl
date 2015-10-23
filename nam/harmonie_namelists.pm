@@ -580,6 +580,7 @@
   'RADGR' => '0.5',
   'VSIGQSAT' => '0.02,',
   'LOCND2'   => '.TRUE.',
+  'LHARATU' => $ENV{LHARATU},
  },
  NAMPHY=>{
   'LAERODES' => '.TRUE.,',
