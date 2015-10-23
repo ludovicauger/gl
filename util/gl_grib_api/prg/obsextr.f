@@ -326,7 +326,8 @@ c     Calculate relative humidities
 c
       if (lonlywater) then
          do j=1,n_s
-            if( tt_s(j) .gt. 100._jprb .and. td_s(j) .gt. 100._jprb ) then
+            if( tt_s(j) .gt. 100._jprb .and. 
+     x          td_s(j) .gt. 100._jprb ) then
 
                 rh_s(j) = 100._jprb*esat_water(td_s(j))/
      x                              esat_water(tt_s(j))
@@ -369,7 +370,8 @@ c
          end do
       else
          do j=1,n_s
-            if( tt_s(j) .gt. 100._jprb .and. td_s(j) .gt. 100._jprb ) then
+            if( tt_s(j) .gt. 100._jprb .and. 
+     x          td_s(j) .gt. 100._jprb ) then
                 rh_s(j) = 100._jprb*esat(td_s(j))/
      x                              esat(tt_s(j))
 
