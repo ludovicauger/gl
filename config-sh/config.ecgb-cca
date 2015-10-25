@@ -49,7 +49,7 @@ export HARMONIE_CONFIG
 
 EXP=${EXP?"Give 'experiment' identifier EXP before running this script"}
 
-export SCHEDULER=${SCHEDULER-MSMS}
+export SCHEDULER=${SCHEDULER-ECFLOW}
 
 export MAKEUP=${MAKEUP-yes}                    # Use makeup build?
 if [[ $HOST0 =~ ecgb ]] && [[ $SMSHOST =~ ecgb ]] ; then

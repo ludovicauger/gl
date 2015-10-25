@@ -9,9 +9,8 @@ $MKDIR $HM_LIB/ecf
 # Define the substitution rules
 cat > sed.rules << EOF
 s:#!/bin/sh::g
-s:sms.h:head.h:g
-s:ecf.h.:head.h:g
-s:end.h:tail.h:g
+s:sms\.h:head\.h:g
+s:end\.h:tail\.h:g
 s:smskill:ecf_kill:g
 s:smssubmit:ecf_submit:g
 s:smsstatus:ecf_status:g
@@ -58,7 +57,7 @@ s:_prod:_prod_ecf:g
 s:smshostfile:ecf_hostfile:g
 s:sms_hosts:ecf_hosts:g
 s:\bSMS\b:ECFLOW:g
-s:\bdefault.sms\b:default.ecf:g
+s:\bdefault\.sms\b:default\.ecf:g
 EOF
 
 # Treat all files
