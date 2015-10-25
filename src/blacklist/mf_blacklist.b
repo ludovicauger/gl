@@ -711,7 +711,7 @@ if (OBSTYP = satem) then
         if (STATID = "     222") and (PRESS in (7))               then fail(CONSTANT); endif;
         if (STATID = "     223") and (PRESS in (8))               then fail(CONSTANT); endif;
         if (STATID = "     004") and (PRESS in (7,8))             then fail(CONSTANT); endif;
-        if (STATID = "     223") and (PRESS in (8))               then fail(CONSTANT); endif;
+        if (STATID = "     223") and (PRESS in (7,8))             then fail(CONSTANT); endif;
 
 
         if FOV in (1,2,3,28,29,30) then fail(CONSTANT); endif;
