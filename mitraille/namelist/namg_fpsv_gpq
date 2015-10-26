@@ -309,7 +309,6 @@
  &NAMRLX
  /
  &NAMSATS
-   LRTTOV_INTERPOL=.FALSE.,
  /
  &NAMSCC
  /
