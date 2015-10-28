@@ -759,7 +759,7 @@ if [[ ! -f $inclpath ]] ; then
     INCLPACK="$INCLPACK$(echo "@@@$INCLPACK" | perl -pe 's/-I/###/g')"
     INCLPACK=$(echo "$INCLPACK" | perl -pe 's/[@][@][@]/ /; s/[#][#][#]/-'"$modincl"'/g')
   fi
-     VPATH="\$(MPIDIR_INCL) \$(ROOT)/.intfb$(echo "$ALLACC" | sed 's|[@]| \$\(ROOT\)|g') $(eval echo "$extincdirs" 2>/dev/null | sed 's|-I||g')"
+  VPATH="\$(VPATH_INCL) \$(MPIDIR_INCL) \$(ROOT)/.intfb$(echo "$ALLACC" | sed 's|[@]| \$\(ROOT\)|g') $(eval echo "$extincdirs" 2>/dev/null | sed 's|-I||g')"
 
   cat /dev/null > $inclpath
   echo "incldirs=$INCLDIRS" >> $inclpath
