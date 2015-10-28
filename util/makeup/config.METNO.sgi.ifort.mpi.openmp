@@ -44,7 +44,7 @@ LD_LANG02 = -lmkl_intel_lp64
 LD_LANG03 = -lmkl_sequential
 LD_LANG04 = -lmkl_core
 # MPI:
-LD_MPI01 =  -lmpi
+LD_MPI01 = -L$(MPI_ROOT)/lib -lmpi
 
 SYSLIBS= $(LD_SYS01) \
          $(LD_LANG01) $(LD_LANG02) $(LD_LANG03) $(LD_LANG04) $(LD_MPI01) \
@@ -52,18 +52,22 @@ SYSLIBS= $(LD_SYS01) \
          $(NETCDF_LIB) $(HDF5_LIB) \
          $(SQLITE_LIB)
 
-INCLDIRS=$(GRIB_API_INCLUDE) $(NETCDF_INC) $(HDF5_INC) $(SQLITE_INC)
+MPIDIR=$(MPI_ROOT)
+MPIDIR_INCL=$(MPI_ROOT)/include
+NCINC=$(NETCDF_ROOT)/include
+
+INCLDIRS=$(GRIB_API_INCLUDE) $(NETCDF_INCLUDE) $(HDF5_INCLUDE) $(SQLITE_INC)
+VPATH_INCL=$(MPIDIR_INCL) $(NCINC)
 
 RANLIB=ls -l
 
 PRESEARCH=-Wl,--start-group
 POSTSEARCH=-Wl,--end-group
 
-MPIDIR=/usr
 
 YACCLEX_LIBS=-lm
 
-LDCC=icc -O2 -DLINUX  -w -lifcore -lifport -lmpi
+LDCC=icc -O2 -DLINUX  -w -lifcore -lifport $(LD_MPI01)
 
 NPES=8
 

@@ -6,11 +6,20 @@
 # Identify and describe your system
 
 export COMPCENTRE=METNO		                 # computer centre
+
+#### CHANGE THIS VARIABLE DEPENDING ON RUNNING METCOOP OR NOT ####
+PRIUSER="forecast"
+
 export SCRATCH
+ATMOS=""
 if [ "$USER" == "cooper" -o "$USER" == "forecast" ]; then
   SCRATCH=${HOME}/work/harmonie
+  PROD=/prod/$USER
+  [ "$USER" == "forecast" ] && ATMOS="atmos"
 else
   SCRATCH=/work/$USER/harmonie
+  PROD=/prod/$PRIUSER
+  [ "$PRIUSER" == "forecast" ] && ATMOS="atmos"
 fi
 [ -d ${SCRATCH}/tmp ] || mkdir -p ${SCRATCH}/tmp
 
@@ -18,11 +27,12 @@ fi
 . /usr/share/modules/init/sh
 module load intelcomp/15.0.1
 module load mpt/2.10
+module load grib/1.13.0
+module load openjpeg/2.1.0
 module load netcdf/4.3.2
 module load hdf5/1.8.14
 
-export MARS_LSM_PATH=/prod/cooper/lib/emos_00381/land_sea_mask/
-export ECACCESS_HOME=/prod/cooper/lib/
+export MARS_LSM_PATH=$PROD/lib/emos_00381/land_sea_mask/
 
 # Define hosts and the location of this file on each host
 # lvfs: large volatile file system, should be fast
@@ -33,7 +43,7 @@ export SMSHOST=${SMSHOST-$HOST0}	# default is to run on HOST0
 # HARMONIE system
 
 export HARMONIE_CONFIG=vilje
-export HM_CLDATA=/prod/cooper/harmonie/clim_data/40h1/  # climate data directory
+export HM_CLDATA=$PROD/$ATMOS/harmonie/clim_data/40h1/  # climate data directory
 export HM_CLDATA_MODE=a+rx                                        # mode of the that directory
 
 # Experiment identifier and directories
@@ -43,8 +53,7 @@ export HM_DATA=$SCRATCH/$EXP
 export HM_LIB=$HM_DATA/lib		# directory for scripts, compiled objects, executables
 export HM_EXP=$HM_DATA/$EXP		# experiment archive directory in LPFS
 export HM_CMODS=	                # user modifications to all experiments, in FPFS
-###export HM_SAT_CONST=$HM_LIB/const/sat_const
-export HM_SAT_CONST=/prod/cooper/input/sat_const/cy38h1.2
+export HM_SAT_CONST=$PROD/$ATMOS/input/sat_const/cy38h1.2
 
 # Disk cleaning levels. See SaniDisk.pl for the options and settings
 export CLEANING_LEVEL=slow
@@ -59,7 +68,7 @@ else
 fi
 
 # Add HARMONIE to the path
-export PATH=:/prod/cooper/bin:$HM_LIB/$HARMONIE_CONFIG/bin:$HM_LIB/scr:$HM_LIB/msms:$HM_DATA/bin:$HM_LIB:$ODB_SCRPATH:$PATH
+export PATH=:$PROD/bin:$HM_LIB/bin:$HM_LIB/scr:$HM_LIB/msms:$HM_DATA/bin:$HM_LIB:$ODB_SCRPATH:$PATH
 
 
 # For the main linux platform
@@ -76,12 +85,12 @@ export CDP=${CDP-$HM_LIB/msms/sms_cdp}
 export PERL_TK=perl                                                        # Perl with Tk
 export JOBOUTDIR=$HM_DATA                                                  # directory of job stdout/stderr files
 export PERLTKDIR=                                                          # the directory of the Perl-Tk toolkit if not in perl
-export PERL5LIB=/prod/cooper/lib/perl5/site_perl/5.10.0/                 # Extra libraries for e.g. perl http-daemon
+export PERL5LIB=$PROD/lib/perl5/site_perl/5.10.0/                 # Extra libraries for e.g. perl http-daemon
 
 # GMKPACK
 
 export GMKROOT=$HM_LIB/util/gmkpack
-export ROOTPACK=/prod/cooper/harmonie/rootpack
+export ROOTPACK=$PROD/$ATMOS/harmonie/rootpack
 export HOMEPACK=$HM_DATA
 export HOMEBIN=$HM_DATA/bin
 export GMKFILE=INTEL.$HARMONIE_CONFIG
@@ -102,22 +111,22 @@ export MAKEUP=yes
 
 # Derived environment variables depending on build options
 if [ "$MAKEUP" = "yes" ]; then
-  export AUXLIBS=$HM_LIB/vilje/util/auxlibs/                                           # Where makeup compiles AUXLIBS
+  export MAKEUP_BUILD_DIR=$HM_LIB
+  export AUXLIBS=$MAKEUP_BUILD_DIR/util/auxlibs/                                       # Where makeup compiles AUXLIBS
   #export PRECOMPILED="not_used"
   #export MAKE_OWN_PRECOMPILED=no
   # Set MAKE_OWN_PRECOMPILED=yes if you want to make your own pre-compiled binaries.
   # These will be placed in $PRECOMPILED. If $PRECOMPILED already exists, HARMONIE will be 
   # built on top of PRECOMPILED's compiled binaries.
-  export GRIB_API=/prod/cooper/opt/grib_api-1.13_intel15                              # directory for grib_api libraries
+  export GRIB_API=/sw/sdev/Modules/grib/grib-1.13.0/
   export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_405/bufrtables/                       # directory with BUFR tables
   export BUFRTAB_DIR=$HM_LIB/util/auxlibs/bufr_405/bufrtables/                       # directory with BUFR
   export LOCAL_DEFINITION_TEMPLATES=$HM_LIB/util/auxlibs/gribex_000350/gribtemplates/  # Grib tables
   export ECMWF_LOCAL_TABLE_PATH=$HM_LIB/util/auxlibs/gribex_000350/gribtables/         # Grib definitions
   export HDF_LIB="libhdf.a"                                                            # HDF library
 else
-  ## BAD forecast dependency, but we always use MAKEUP=yes
-  export AUXLIBS=/prod/forecast/lib/auxlibs/v1.5/INTEL_FC12.0.5/lib        # Pre-installed auxlibs
-  export GRIB_API=/prod/forecast/lib/grib_api/1.9.9_fc12.0.5/              # directory for grib_api libraries
+  export AUXLIBS=$PROD/lib/auxlibs/v2.6/FC15.0.1/lib                       # Pre-installed auxlibs
+  export GRIB_API=/sw/sdev/Modules/grib/grib-1.13.0/                       # directory for grib_api libraries
   export BUFR_TABLES=$AUXLIBS/bufrtables/                                  # directory with BUFR tables
   export BUFRTAB_DIR=$AUXLIBS/bufrtables/                                  # directory with BUFR
   export LOCAL_DEFINITION_TEMPLATES=$AUXLIBS/gribtemplates/                # Grib tables
@@ -126,24 +135,18 @@ else
 fi
 
 # NETCDF
-export NETCDF_INC="-I$NETCDF_PREFIX/include"                 # NETCDF root dir
-###export NETCDF_LIB="-L$NETCDF_PREFIX/lib -lnetcdf -lnetcdff"  # Netcdf libraries
+export NETCDF_INCLUDE="-I$NETCDF_ROOT/include"                  # NETCDF root dir
 export NETCDF_LIB="$NETCDF_ROOT/lib/libnetcdf.a $NETCDF_ROOT/lib/libpnetcdf.a $NETCDF_ROOT/lib/libnetcdff.a $NETCDF_ROOT/lib/libnetcdf.a $NETCDF_ROOT/lib/libpnetcdf.a -lcurl"
 
 # HDF5
 export HDF5_DIR=/home/sw/sdev/Modules/hdf5/hdf5-1.8.14
-export HDF5_INC="-I/$HDF5_DIR/include"
-###export HDF5_LIB="-L/$HDF5_DIR/lib -lhdf5_fortran -lhdf5"
+export HDF5_INCLUDE="-I/$HDF5_DIR/include"
 export HDF5_LIB="$HDF5_DIR/lib/libhdf5_fortran.a $HDF5_DIR/lib/libhdf5.a $HDF5_DIR/lib/libhdf5_fortran.a $HDF5_DIR/lib/libhdf5_hl.a $HDF5_DIR/lib/libhdf5hl_fortran.a"
 
 # GRIB API
+export GRIB_API=/sw/sdev/Modules/grib/grib-1.13.0/
 export GRIB_API_INCLUDE="-I$GRIB_API/include"
-###export GRIB_API_LIB="-L$GRIB_API/lib -lgrib_api_f90 -lgrib_api"
-OPJLIB=/prod/cooper/opt/openjpeg-1.5_intel15/lib
-export GRIB_API_LIB="$GRIB_API/lib/libgrib_api_f90.a $GRIB_API/lib/libgrib_api.a $GRIB_API/lib/libgrib_api_f90.a $OPJLIB/libopenjpeg.a"
-
-# Add to library path
-###export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:$HDF5_DIR/lib:$GRIB_API/lib
+export GRIB_API_LIB="$GRIB_API/lib/libgrib_api_f90.a $GRIB_API/lib/libgrib_api.a $GRIB_API/lib/libgrib_api_f90.a /sw/sdev/Modules/jasper/jasper-1.900.1/lib/libjasper.a"
 
 # MAX PIDS for LISTENERS, etc.
 export LISTENER_MAXPIDS=2
@@ -162,6 +165,5 @@ export EC_PROFILE_HEAP=0
 export ODB_LDA_METHOD=1
 
 # MARS
-# Installed under both cooper/forecast.
-export PATH=~cooper/mars/bin/:$PATH
-export PYTHONPATH=~cooper/mars/lib:$PYTHONPATH
+export PATH=$PROD/mars/bin/:$PATH
+export PYTHONPATH=$PROD/mars/lib:$PYTHONPATH

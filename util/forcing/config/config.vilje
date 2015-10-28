@@ -12,7 +12,7 @@ PREFIX=-Wl,--start-group
 SUFFIX=-Wl,--end-group
 
 # Netcdf
-NCINC=$(NETCDF_INC)
+NCINC=$(NETCDF_INCLUDE)
 NCLIB=$(NETCDF_LIB) $(HDF5_LIB)
 
 # SURFEX libraries
@@ -29,7 +29,7 @@ else
   SFXINCDIR1=$(HM_DATA)/gmkpack_build/src/local/
   SFXINCDIR2=$(HM_DATA)/gmkpack_build/src/main/
   SFXINC=-I$(SFXINCDIR1)/surfex/SURFEX -I$(SFXINCDIR2)/surfex/SURFEX -I$(SFXINCDIR1)/.intfb/surfex/ -I$(SFXINCDIR2)/.intfb/surfex/ -I$(SFXINCDIR1)/ifsaux/module -I$(SFXINCDIR2)/ifsaux/module
-  SFXLIBS=-L$(HM_DATA)/gmkpack_build/lib -lsurfex.main -lmse.main -lifsaux.main -letrans.main -ltrans.main -larpifs.main -lbiper.main -lalgor.main -L$(AUXLIBS) -lgribex
+  SFXLIBS=-L$(HM_DATA)/gmkpack_build/lib -lsurfex.main -lmse.main -lifsaux.main -letrans.main -ltrans.main -larpifs.main -lbiper.main -lalgor.main -L$(AUXLIBS) -lgribex -lmpi
 endif
 
 #/project/hirald/auxlibs/lib/librgb.a
