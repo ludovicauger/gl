@@ -163,6 +163,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "namlcz.nam.h" 
 #include "einv_trans.h" 
 #include "edir_trans.h" 
+#include "posnam.intfb.h"
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('RDFPINC',0,ZHOOK_HANDLE)
