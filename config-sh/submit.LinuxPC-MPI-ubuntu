@@ -64,6 +64,9 @@ sub get_job
 
    $job_list{'Screening'}{'ZNPROCX'} = 'export NPROCX=1' ;
    $job_list{'Screening'}{'ZNPROCY'} = 'export NPROCY='.$nproc ;
+
+   $job_list{'Canari'}{'ZNPROCX'} = 'export NPROCX=1' ;
+   $job_list{'Canari'}{'ZNPROCY'} = 'export NPROCY='.$nproc ;
   
    $job_list{'Minim'}{'ZNPROCX'} = 'export NPROCX=1' ;
    $job_list{'Minim'}{'ZNPROCY'} = 'export NPROCY='.$nproc ;
