@@ -12,16 +12,16 @@ CCFLAGS := -O0 -g  $(MACHINECPP)
 
 # Fortran
 FC := ifort
-MYFCFLAGS := -O2 -traceback -g -pc 64 -noauto -convert big_endian -assume byterecl -fpic -fpe0 -fp-model strict -ftz  -DLITTLE_ENDIAN 
+MYFCFLAGS := -openmp -openmp-threadprivate compat -O2 -traceback -g -pc 64 -noauto -convert big_endian -assume byterecl -fpic -fpe0 -fp-model strict -ftz  -DLITTLE_ENDIAN 
 
 
 # Modules
 MODNAME = $(shell echo $(*F) | tr "[:upper:]" "[:lower:]")
 MODEXT := mod
-
+ 
 # Link
 LD          := $(FC)
-LDFLAGS     := -g -traceback -nothreads -fp-stack-check 
+LDFLAGS     := -openmp -openmp-threadprivate compat -g -traceback -nothreads -fp-stack-check 
 
 # AR
 AR      := ar

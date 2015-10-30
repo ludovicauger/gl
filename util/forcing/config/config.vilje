@@ -18,8 +18,8 @@ NCLIB=$(NETCDF_LIB) $(HDF5_LIB)
 # SURFEX libraries
 ifeq "$(strip $(MAKEUP))" "yes"
   F90FLAGS=-g -r8 -traceback -openmp -openmp-threadprivate compat -O3 -ip -no-prec-div -xSSE4.2 -mp1 -align all -fno-alias -cpp -w -convert big_endian -assume byterecl -ftz -fpe0
-  SFXINC=-I$(HM_LIB)/$(ARCH)/src/.modpath/
-  SFXLIBS=-L$(HM_LIB)/$(ARCH)/src/ -lutilgl -lgribex -lifsaux -lsurfex -lmse -letrans -ltrans -larpifs -lbiper -lalgor -lmpi
+  SFXINC=-I$(HM_LIB)/src/.modpath/
+  SFXLIBS=-L$(HM_LIB)/src/ -lutilgl -lgribex -lifsaux -lsurfex -lmse -letrans -ltrans -larpifs -lbiper -lalgor -lmpi
 else
   # GMKPACK builds GL separately
   F90FLAGS=-g -r8 -traceback -openmp -openmp-threadprivate compat -O2 -ip -no-prec-div -xSSE4.2 -fp-model precise -fp-speculation=safe -align all -fno-alias -cpp -w -convert big_endian -assume byterecl -ftz -fpe0
