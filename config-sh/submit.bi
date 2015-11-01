@@ -7,7 +7,7 @@ use POSIX ;
 $job = pop @tmp ;
 
 ############################
-# Start of use definitions #
+# Start of user definitions #
 ############################
 
 # Define submission type
@@ -23,7 +23,7 @@ $TARGETNODE  = $SMSHOST;
 $ompthreads=1;
 ##Forecast
 $ompth_fc = 4;
-# use hyper-threading iff omp_threads > 1
+# use hyper-threading if omp_threads > 1
 $tpn_fc = ( $ompth_fc == 1 ? 16 : int(32/$ompth_fc) );
 
 ##Screening and minimization
@@ -131,8 +131,9 @@ $par_job{'ZMKL1'}           = 'export MKL_CBWR=SSE4_1';
 #
 
 @backg_list = ('FirstGuess','Listen','Prepare_cycle','Boundary_strategy',
-	      'Fetch_assim_data','Archive_odb','Archive_mars','CollectLogs','Tar_vfld',
-	      'Field_monitor','SaniDisk','LogProgress','Wrapup') ;
+               'Create_exp',
+	           'Fetch_assim_data','Archive_odb','Archive_mars','CollectLogs','Tar_vfld',
+	           'Field_monitor','SaniDisk','LogProgress','Wrapup') ;
 
 # Scalar jobs
 @scalar_list = ('default','Build_rootpack','Listen4Postpp','Listen4Makegrib',
@@ -165,7 +166,7 @@ if ($ompth_fc > 2) {
 }
 if ($ompth_fc > 1) {
   ## turn on hyper-threading
-  $job_list{'Forecast'}{'ZNTPC'} = $submit_type.' --ntasks-per-core=2';
+  $job_list{'Forecast'}{'NTPC'} = $submit_type.' --ntasks-per-core=2';
 }
 
 $job_list{'Listen'}{'ZNPROC_IO'}   = 'export NPROC_IO='.$nproc_io;
