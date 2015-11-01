@@ -62,7 +62,7 @@ $ll="";
 @valid_arguments = ("TEST", "NHISTS", "NSHISTS", "NPOSTS",
                     "VERILIST", "POSTLIST", "OUTLIST","SFXLIST",
                     "PP", "VL", "MG", "PP_TS", "VL_TS", "MG_TS",
-                    "MIN_VERI_DIFF");
+                    "TDF_VERILIST","MIN_VERI_DIFF");
 
 if ( @ARGV > 0 ) { 
   $type  = $ARGV[0];
@@ -102,7 +102,7 @@ if ( @lackenv ) {
 }
 
 die("MOD(TSTEP,3600) is not zero\n") if ( 3600 % $ENV{TSTEP} != 0 );
-die("TSTEP=$TSTEP is negative\n") if ( $ENV{TSTEP} <= 0 );
+die("TSTEP=$ENV{TSTEP} is negative\n") if ( $ENV{TSTEP} <= 0 );
 
 # Settings for hourly based and minute (time-step) based output
 if ( $ENV{TFLAG} eq "min" ) {
