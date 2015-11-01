@@ -16,7 +16,7 @@
 #   -H    : The same as -h mpa:mse:surfex, but in one go i.e. simpler to supply
 #   -L LIBDISK : Location for executables & libraries (default: LIBDISK = src-dir)
 #   -M MPIDIR  : Provide root MPI-dir under which lib/libmpi* and include/mpif.h normally recide 
-#                (default : MPIDIR = <from config-file> or /usr  or $MPICH_DIR if that's defined)
+#                (default : MPIDIR = <from config-file> or /usr or $MPI_ROOT if that's defined)
 #                You can also point to mpif.h dir location by setting env var MPIDIR_INCL in advance
 #   -G    : Configure util/gl -stuff, too (by default not built nor included in the project list) 
 #   -s    : Speed option : skip module mapping & include path regeneration if you think it is alright from previous configures
@@ -70,7 +70,7 @@ gen_intfb=0
 hook=""
 LIBDISK=${LIBDISK:=notdef}
 # MPI root dir 
-MPIDIR=${MPICH_DIR:-notdef}
+MPIDIR=${MPI_ROOT:-notdef}
 utilgl=0
 speed=0
 xn=""

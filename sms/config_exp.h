@@ -73,7 +73,7 @@ VLEV=65                                 # Vertical level definition.
                                         # BOUNDARIES = same number of levs as on boundary file.
                                         # See the other choices from scr/Vertical_levels.pl
 LL=${LL-06}                             # Forecast length   [h]
-LLMAIN_FREQ=6                           # Frequency for longer forecasts with LLMAIN forecast lenght
+LLMAIN_FREQ=6                           # Frequency for longer forecasts with LLMAIN forecast length
                                         # Only active if LLMAIN is set
 
 # **** High level forecast options ****

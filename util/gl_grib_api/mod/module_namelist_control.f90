@@ -108,6 +108,7 @@ MODULE namelist_control
  LOGICAL :: lpert                          ! Prepare and add perturbation
 
  REAL(KIND=jprb)  :: slafk = 1.0           ! Weights for SLAF perturbations
+ REAL(KIND=jprb)  :: pert_smooth = 0.0     ! Smoothing factor for SLAF perturbations
 
  LOGICAL :: change_keys   = .FALSE.
  LOGICAL :: qgropen
@@ -160,7 +161,7 @@ MODULE namelist_control
            luse_any_sfc_time,                      &
            lskip_surface,                          &
            ldemand_all_levels,                     &
-           lpert,slafk,                            &
+           lpert,slafk,pert_smooth,                &
            lresample,                              &
            lnhdyn,lqgp,                            &
            afull,bfull,ahalf,bhalf,                &

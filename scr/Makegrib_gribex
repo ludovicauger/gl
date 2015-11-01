@@ -163,28 +163,7 @@ fi
 
 
 # Namelist for post-processed files
-cat > namelist_makegrib${MG}_pf << EOF
-&naminterp
- outkey%yy=$YY,
- outkey%mm=$MM,
- outkey%dd=$DD,
- outkey%hh=$HH,
- outkey%mn=00,
- outkey%ff=$FF,
- time_unit=$time_unit
- pppkey(1:2)%ppp =  61,184,
- pppkey(1:2)%ttt = 105,105,
- pppkey(1:2)%lll =   0,  0,
- pppkey(1:2)%tri =   4,  4,
- fstart(15) = $fstart,
- fstart(16) = $fstart,
- fstart(162) = $fstart,
- fstart(163) = $fstart,
-/
-EOF
-
-# Namelist for EPS post-processed files
-cat > namelist_makegrib${MG}_eps << EOF
+cat > namelist_makegrib${MG}_fp << EOF
 &naminterp
  outkey%yy=$YY,
  outkey%mm=$MM,
@@ -271,17 +250,11 @@ elif [ $GTYPE = "his" ] ; then
   G=fc${DTG}+${FG}grib             # Atmospheric GRIB file
   rcr_gl $ARCHIVE/$A $ARCHIVE/${G} || exit 
 
-# Inline-fullpos file
-#elif [ $GTYPE = "fp" ] ; then
-#  A=PF${CNMEXP}${DOMAIN}+$FFFF     # Atmospheric file
-#  G=fc${DTG}+${FG}grib_fp          # Atmospheric GRIB file
-#  $MPPGL $BINDIR/gl -p $ARCHIVE/$A -o $ARCHIVE/$G -s -n namelist_makegrib${MG}_pf || exit
-
-# Inline EPS-fullpos file
+# Inline fullpos file
 elif [ $GTYPE = "fp" ] ; then
   A=PF${CNMEXP}${DOMAIN}+$FFFF     # Atmospheric file
-  G=fc${DTG}+${FG}grib_eps          # Atmospheric GRIB file
-  $MPPGL $BINDIR/gl -p $ARCHIVE/$A -o $ARCHIVE/$G -s -n namelist_makegrib${MG}_eps || exit
+  G=fc${DTG}+${FG}grib_fp           # Atmospheric GRIB file
+  $MPPGL $BINDIR/gl -p $ARCHIVE/$A -o $ARCHIVE/$G -s -n namelist_makegrib${MG}_fp || exit
 
 
 # Historic SURFEX files
@@ -304,7 +277,7 @@ else
   regfile="$WRK/registry_postpp_makegrib"
   A=PF${CNMEXP}000+${FFFF}${GTYPE} # Atmospheric file
   G=fc${DTG}+${FG}grib_${GTYPE}    # Atmospheric GRIB file
-  $MPPGL $BINDIR/gl -p $ARCHIVE/$A -o $ARCHIVE/$G -s -n namelist_makegrib${MG}_pf || exit
+  $MPPGL $BINDIR/gl -p $ARCHIVE/$A -o $ARCHIVE/$G -s -n namelist_makegrib${MG}_fp || exit
 fi
 rm -f namelist_makegrib${MG}
 

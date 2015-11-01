@@ -346,11 +346,13 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
 
     if ( '@EEE@' ne '-1' )
          family Perturbations
+	    trigger ( Analysis == complete )
             task PertAna
       if ( $ENV{ENSINIPERT} eq 'bnd' )
-               complete ( &Env('ENSCTL','@EEE@') == @EEE@ )
-               trigger ( ../../Mbr&Env('ENSCTL','@EEE@')/Analysis == complete and \
-                         ../Analysis == complete )
+               complete [ "&Env('ENSCTL','@EEE@')" eq "@EEE@" and &Env('SLAFLAG','@EEE@') == 0 ]
+        if ( &Env('ENSCTL','@EEE@') ne '@EEE@' )
+               trigger ( ../../Mbr&Env('ENSCTL','@EEE@')/Perturbations == complete )
+        endif
       else
                complete 1
       endif

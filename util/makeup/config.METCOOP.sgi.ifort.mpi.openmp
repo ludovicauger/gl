@@ -34,7 +34,7 @@ LD_LANG02 = -lmkl_intel_lp64
 LD_LANG03 = -lmkl_sequential
 LD_LANG04 = -lmkl_core
 # MPI:
-LD_MPI01 =  -lmpi
+LD_MPI01 = -L$(MPI_ROOT)/lib -lmpi
 
 SYSLIBS= $(LD_SYS01) \
          $(LD_LANG01) $(LD_LANG02) $(LD_LANG03) $(LD_LANG04) $(LD_MPI01) \
@@ -48,11 +48,11 @@ RANLIB=ls -l
 PRESEARCH=-Wl,--start-group
 POSTSEARCH=-Wl,--end-group
 
-MPIDIR=/usr
+MPIDIR=$(MPI_ROOT)
 
 YACCLEX_LIBS=-lm
 
-LDCC=icc -O2 -DLINUX  -w -lifcore -lifport -lmpi
+LDCC=icc -O2 -DLINUX  -w -lifcore -lifport $(LD_MPI01)
 
 NPES=8
 
@@ -75,8 +75,9 @@ ifeq ($(PROJ),rgb)
 AUTODBL := $(subst -r8,-r8 -i4,$(AUTODBL))
 endif
 
-ifeq ($(PROJ),arp)
+##ifeq ($(PROJ),arp)
 mpobseq_pack.o: FCFLAGS := $(subst -O3,-O0,$(FCFLAGS))
 mpobseqtl_pack.o: FCFLAGS := $(subst -O3,-O0,$(FCFLAGS))
 mpobseqad_unpck.o: FCFLAGS := $(subst -O3,-O0,$(FCFLAGS))
-endif
+suescal.o: FCFLAGS := $(subst -O3,-O0,$(FCFLAGS))
+##endif

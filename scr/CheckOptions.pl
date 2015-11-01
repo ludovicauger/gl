@@ -35,6 +35,7 @@ foreach $var ( qw/ HM_LIB
                    TESTBED_LIST
                    HWRITUPTIMES SWRITUPTIMES
                    SURFEX_OUTPUT_FORMAT SURFEX_LSELECT
+                   SURFEX_DUMP_STATE_STEPS
                    / ) {
    if ( exists $ENV{$var} ) {
       $$var=$ENV{$var};
@@ -269,11 +270,13 @@ if ( $SIMULATION_TYPE eq 'nwp' ) {
   # Check SWRITUPTIMES if necessary
   if ( $SURFACE eq 'surfex' ) {
     my $found = 0;
-    for my $ll ( split(':',&gen_list($SWRITUPTIMES)) ) {
-      if ( $ll == $fac ) { $found = 1; last; }
-    }
-    if ( not $found ) {
-      $error .= " FCINT=$fac not found in SWRITUPTIMES, surfex first guess will be missing at $dtgcont !\n";
+    if ( $SURFEX_LSELECT eq "no" ) {
+     for my $ll ( split(':',&gen_list($SWRITUPTIMES)) ) {
+       if ( $ll == $fac ) { $found = 1; last; }
+     }
+     if ( not $found ) {
+       $error .= " FCINT=$fac not found in SWRITUPTIMES, surfex first guess will be missing at $dtgcont !\n";
+     }
     }
   }
  }

@@ -1953,7 +1953,7 @@ sub PrepDef{
 			   && ! /^\s*(els)?if\b/ && ! /^\s*complete\s*\[/ ;
       if ( $do_replace ) {
          while (s/\$ENV\{(\w+)\}/$ENV{$1}/) {
-            die "FATAL ERROR, $inp line $LNr: $1 not in the environment; stopped" unless defined $ENV{$1};
+            die "FATAL ERROR, $inp line $LNr: $1 not in the environment; stopped" unless exists $ENV{$1};
          }
       }
 
@@ -1993,11 +1993,11 @@ sub PrepDef{
          $count[$inloop] = $1; # identifiy the nested loop
          $count = $count[$inloop];
          # reestablish nested loop command line
-         $istart[$inloop][$count] = $2;
-         $istop[$inloop][$count] = $3;
-         $istep[$inloop][$count] = $4;
+         $istart[$inloop][$count] = eval $2; die "Bad nested loop start: $@\n" if($@);
+         $istop[$inloop][$count] = eval $3; die "Bad nested loop stop: $@\n" if($@);
+         $istep[$inloop][$count] = eval $4; die "Bad nested loop step: $@\n" if($@);
          # variable substitution in nested loop command
-         for $loop (1 .. $inloop - 1) {
+         for my $loop (1 .. $inloop - 1) {
             $istart[$inloop][$count] =~ s/\@$index[$loop][$count[$loop]]\@/$ff[$loop][0]/g;
             $istop[$inloop][$count] =~ s/\@$index[$loop][$count[$loop]]\@/$ff[$loop][0]/g;
             $istep[$inloop][$count] =~ s/\@$index[$loop][$count[$loop]]\@/$ff[$loop][0]/g;
@@ -2051,12 +2051,12 @@ sub PrepDef{
       }
       if ( $inloop ) {
          # do variable substitution down to current nesting level
-         for $loop (1 .. $inloop) {
+         for my $loop (1 .. $inloop) {
             s/\@$index[$loop][$count[$loop]]\@/$ff[$loop][0]/g;
             # substitute any pointer to a former index of the loop
 	    while ( /\@$index[$loop][$count[$loop]]-(\d+)\@/ ) {
 	       my $i = $1;
-	       $_ = $` . $ff[$loop][$i] . $';
+	       $_ = $` . $ff[$loop][$i] . $';   #'
 	       if ( $activeblock && $i && $ii[$loop] - $i < 0 ) {
 		  die "FATAL ERROR, loop index in line $LNr (\@$index[$loop][$count[$loop]]-$1\@) points outside the loop range\n";
 	       } 
@@ -2095,9 +2095,9 @@ sub PrepDef{
                }
             }
          }
-         if ( ! $activeblock && /^#line (\d+) loop/ && $DEBUG > 0) {
+         if ( ! $activeblock && /^\#line (\d+) loop/ && $DEBUG > 0) {
             # print indication for inactive loops for the sake of completeness
-            s/#line (\d+) loop/#line $1 inactive loop/;
+            s/\#line (\d+) loop/\#line $1 inactive loop/;
             $pbuf = $_;
             next LINE;
          }
@@ -2108,7 +2108,7 @@ sub PrepDef{
          while ( /\&[\w_]+\([^\)]+\)/ ) {
             my $result = eval $&;
 	    die "FATAL ERROR, $inp line $LNr: $@\n" if ($@);
-	    $_ = $` . $result . $';
+	    $_ = $` . $result . $';   #'
          }
       }
 

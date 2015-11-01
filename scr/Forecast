@@ -79,6 +79,8 @@ LBDINT=$(( BDINT * 3600 ))
 # Generating the NHISTS=WRITELIST and NSHISTS=WRITESLIST arrays needed 
 # in namelists
 
+perl -S Output_freq.pl TEST || exit 1
+
 NRAZTSLIST=$( perl -S Output_freq.pl NRAZTS )
 HWRITELIST=$( perl -S Output_freq.pl NHISTS )
 SWRITELIST=$( perl -S Output_freq.pl NSHISTS )

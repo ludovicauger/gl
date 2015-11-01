@@ -1,0 +1,704 @@
+PROGRAM ADDPERT
+
+! Purpose :
+! -------
+!   ADDPERT - program for adding the (scaled) difference between two
+!             files to a third (ALADIN/AROME) file
+!             with some sanity checks on the final fields
+
+! Interface :
+! ---------
+!   MAIN PROGRAM ADDPERT
+
+! Externals :
+! ---------
+!   ABOR1
+!   ECHIEN
+!   ELLIPS
+!   FACILE
+!   FADIES
+!   FAGOTE
+!   FAIENC
+!   FAIRME
+!   FAITOU
+!   FALIMU
+!   FANDAR
+!   FANION
+!   FAVORI
+!   POSNAM
+!   UPDCAL
+!   SETUP_TRANS0
+!   ESETUP_TRANS
+!   EINV_TRANS
+!   EDIR_TRANS
+
+! Method :
+! ------
+!   The program computes:
+!      file4 = file1 + Kmult*(file2 - file3)
+!   Before running this program copy file1 onto file4!
+
+! Reference :
+! ---------
+
+! Author :
+! ------
+!   23.09.2015 Ole Vignes (from a copy of BLEND)
+
+! Modifications :
+! -------------
+! 
+! End Modifications
+!-----------------------------------------------------------------------------
+
+USE PARKIND1   , ONLY : JPIM     ,JPRB
+USE YOMHOOK    , ONLY : LHOOK    ,DR_HOOK
+USE YOMCST     , ONLY : RPI      ,RA
+USE YOMCST_IFSAUX, ONLY: XRPI    , XRA
+!-----------------------------------------------------------------------------
+
+IMPLICIT NONE
+
+INTEGER(KIND=JPIM),PARAMETER :: JPFILES   =  4  ! number of FA files to read
+INTEGER(KIND=JPIM),PARAMETER :: JPLENFRAME= 16  ! length of a FA file frame
+INTEGER(KIND=JPIM),PARAMETER :: JPLENFNAME=256  ! max. length of a FA filename
+INTEGER(KIND=JPIM),PARAMETER :: JPULOUT   =  6  ! output logical unit number
+INTEGER(KIND=JPIM),PARAMETER :: JPULNAM   =  4  ! namelist logical unit number
+
+INTEGER(KIND=JPIM),PARAMETER :: JPXGEO    = 18  ! FA software parameters
+INTEGER(KIND=JPIM),PARAMETER :: JPXPAH    =  8  ! FA software parameters 
+INTEGER(KIND=JPIM),PARAMETER :: JPLENDATE = 11  ! FA software parameters
+
+INTEGER(KIND=JPIM),PARAMETER :: JPX_YLFA  =  5  ! dimension of YLFA structure
+
+INTEGER(KIND=JPIM) :: IYEAR,IMONTH,IDAY,IHOUR,IMIN,INC
+INTEGER(KIND=JPIM) :: IREP,INGRIB,INBITS,INBPDG,INBCSP
+INTEGER(KIND=JPIM) :: ISTRON,IPUILA,IDMOPL
+INTEGER(KIND=JPIM) :: IMAX,IINF
+INTEGER(KIND=JPIM) :: INLATI,INXLON,INIVER,ITRONC,ITYPTR
+INTEGER(KIND=JPIM) :: IUL(JPFILES)
+INTEGER(KIND=JPIM) :: IDATEF(JPLENDATE,JPFILES)
+INTEGER(KIND=JPIM) :: INLOPA(JPXPAH)
+INTEGER(KIND=JPIM) :: IMAXLEV,IMAXTRUNC,IMAXGL,IMAXLON,IGPTOTG,ISPEC2G
+INTEGER(KIND=JPIM) :: ISMAX,IMSMAX
+INTEGER(KIND=JPIM) :: J,JF
+
+INTEGER(KIND=JPIM) :: ILMO(12)
+
+INTEGER(KIND=JPIM), ALLOCATABLE :: IISMAX(:),IISNAX(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: ILOEN(:),IDIM0GG(:)
+
+REAL(KIND=JPRB) :: ZREF,ZSCAL,ZEPS
+REAL(KIND=JPRB) :: ZSINLA(JPXGEO)
+REAL(KIND=JPRB) :: Z_MULT
+
+REAL(KIND=JPRB),ALLOCATABLE :: ZVALH(:),ZVBH(:)
+REAL(KIND=JPRB),ALLOCATABLE :: ZGP1(:),ZGP2(:),ZGP3(:),ZGP4(:)
+REAL(KIND=JPRB),ALLOCATABLE :: ZSPEC1(:),ZSPEC2(:),ZSPEC3(:),ZSPEC4(:)
+
+LOGICAL :: LLMAP
+LOGICAL :: L_NH,L_LOPEZ,L_AROME,L_TKE,L_NOCHKDAT,L_CLOUD_FRACTI
+
+CHARACTER(LEN=        16) :: CLVT(JPFILES)
+CHARACTER(LEN=JPLENFRAME) :: CLFRAME(JPFILES)
+CHARACTER(LEN=JPLENFNAME) :: CLFNAME(JPFILES),CLF
+
+TYPE FA_FIELD  
+  CHARACTER(LEN= 4) :: CLPREF  
+  CHARACTER(LEN=12) :: CLSUFF
+END TYPE FA_FIELD
+
+TYPE(FA_FIELD) :: YLFA(JPX_YLFA)
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+NAMELIST/NAMPERT/ CLFNAME,Z_MULT, &
+ & L_NH,L_LOPEZ,L_AROME,L_TKE,L_NOCHKDAT,L_CLOUD_FRACTI
+
+!-----------------------------------------------------------------------------
+#include "echien.h"
+#include "abor1.intfb.h"
+#include "updcal.intfb.h"
+#include "posnam.intfb.h"
+#include "setup_trans0.h"
+#include "esetup_trans.h"
+#include "edir_trans.h"
+#include "einv_trans.h"
+
+!-----------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('ADDPERT',0,ZHOOK_HANDLE)
+!-----------------------------------------------------------------------------
+
+!        0.  Defaults and namelist initialization
+!            ------------------------------------
+
+DO JF=1,JPFILES
+  IUL(JF)=10+JF
+  WRITE(CLFRAME(JF),'(''CADRE_LECTURE'',I3.3)') JF
+ENDDO
+
+ZSCAL=100._JPRB
+ZEPS =1.E-06_JPRB
+
+! get xrd limits
+CALL FALIMU(IMAXLEV,IMAXTRUNC,IMAXGL,IMAXLON)
+
+! get global packing defaults:
+!   IPUILA - starting value for searching optimal Laplacian power
+!   IDMOPL - search depth (in both directions)
+CALL FAVORI(INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL)
+
+!!CALL SUCST() ! Still needed for at least RPI and RA.
+! However these variables are used only to check the files frames 
+! with a threshold => instead of getting into trouble calling SUCST,
+! RPI, RA and RDAY are hard-coded. Later a low-level module should 
+! setup and initialize these variables.
+RPI=2.0_JPRB*ASIN(1.0_JPRB)
+RA =6371229._JPRB
+XRPI=RPI ! for echien
+XRA=RA ! for echien 
+
+! set default values
+DO JF=1,JPFILES
+  CLFNAME(JF)=''
+ENDDO
+Z_MULT    = 1._JPRB
+L_NH      = .FALSE.
+L_LOPEZ   = .FALSE.
+L_AROME   = .FALSE.
+L_TKE     = .FALSE.
+L_CLOUD_FRACTI = .FALSE.
+L_NOCHKDAT= .FALSE.
+
+! read namelist (file names, sign, groups of fields to be blended)
+CALL POSNAM(JPULNAM,'NAMPERT')
+READ(JPULNAM,NAMPERT)
+
+WRITE(JPULOUT,*) 'Z_MULT =',Z_MULT
+WRITE(JPULOUT,*) 'L_NH   =',L_NH
+WRITE(JPULOUT,*) 'L_LOPEZ=',L_LOPEZ
+WRITE(JPULOUT,*) 'L_AROME=',L_AROME
+WRITE(JPULOUT,*) 'L_TKE  =',L_TKE
+WRITE(JPULOUT,*) 'L_CLOUD_FRACTI  =',L_CLOUD_FRACTI
+
+! check namelist settings
+IF (L_LOPEZ.AND.L_AROME) THEN
+  WRITE(JPULOUT,*) 'L_LOPEZ AND L_AROME CANNOT BE USED SIMULTANEOUSLY!'
+  CALL ABOR1('ADDPERT: WRONG NAMELIST')
+ENDIF
+IF (L_NOCHKDAT) THEN
+  WRITE(JPULOUT,*) &
+   & 'L_NOCHKDAT=.TRUE., DIFFERENCES OF DATES BETWEEN FILES WILL BE SHOWN'
+  WRITE(JPULOUT,*) &
+   & 'BUT WON''T CAUSE A FATAL ERROR.'
+ENDIF
+
+!-----------------------------------------------------------------------------
+
+!*       1.  Opening the Arpege/Aladin files - various checks
+!            ------------------------------------------------
+
+INIVER=IMAXLEV
+ALLOCATE(ZVALH(0:IMAXLEV),ZVBH(0:IMAXLEV))
+
+DO JF=1,JPFILES
+
+  ! open file
+  CLF =CLFNAME(JF)
+  IMAX=1
+  CALL FAITOU(IREP,IUL(JF),.TRUE.,CLF,'OLD',.FALSE.,.FALSE.,0,IMAX,&
+   & IMAX,CLFRAME(JF))
+  IF (IREP /= 0) THEN
+    WRITE(JPULOUT,*) &
+     & 'PROBLEM WITH OPENING ',TRIM(CLF),', ERROR CODE:',IREP
+    CALL ABOR1('ADDPERT: PROBLEM OPENING A FILE')
+  ENDIF
+
+  ! read forecast start time and range
+  CALL FADIES(IREP,IUL(JF),IDATEF(1,JF))
+  IF (IREP /= 0) THEN
+    WRITE(JPULOUT,*) &
+     & 'CANNOT READ DATE FROM FILE ',TRIM(CLF),', ERROR CODE:',IREP
+    CALL ABOR1('ADDPERT: PROBLEM READING DATE')
+  ENDIF
+
+  ! convert them to validity time
+  IYEAR =IDATEF(1,JF)
+  IMONTH=IDATEF(2,JF)
+  IDAY  =IDATEF(3,JF)
+  IHOUR =MOD(IDATEF(4,JF)+IDATEF(7,JF),24)
+  IMIN  =IDATEF(5,JF)
+  INC   =(IDATEF(4,JF)+IDATEF(7,JF))/24
+  IF (INC /= 0) THEN
+    CALL UPDCAL(IDATEF(3,JF),IDATEF(2,JF),IDATEF(1,JF), &
+     & INC,IDAY,IMONTH,IYEAR,ILMO,JPULOUT)
+    IDATEF(1,JF)=IYEAR
+    IDATEF(2,JF)=IMONTH
+    IDATEF(3,JF)=IDAY
+  ENDIF
+  IDATEF(4,JF)=IHOUR
+  IDATEF(7,JF)=0
+  WRITE(CLVT(JF),'(I4.4,''-'',I2.2,''-'',I2.2,1X,I2.2,'':'',I2.2)') &
+   & IYEAR,IMONTH,IDAY,IHOUR,IMIN
+
+  ! check framework
+  IF (JF == 1) THEN
+    ! get dimensioning from 1st opened file
+    IINF=1
+  ELSE
+    ! check dimensioning against 1st opened file
+    IINF=0
+  ENDIF
+  CALL ECHIEN(CLFRAME(JF),ITYPTR,LLMAP,ITRONC,INLATI,INXLON,INLOPA,&
+   & ZSINLA,INIVER,ZREF,ZVALH,ZVBH,IINF,ZEPS,JPULOUT)
+ENDDO
+
+WRITE(JPULOUT,*) 'VALIDITY TIMES:'
+DO JF=1,JPFILES
+  WRITE(JPULOUT,*) CLVT(JF),' (FILE=',TRIM(CLFNAME(JF)),')'
+ENDDO
+
+DO JF=2,JPFILES
+  IF ( CLVT(1) /= CLVT(JF) ) THEN
+    IF (L_NOCHKDAT) THEN
+      WRITE(JPULOUT,*) 'VALIDITY TIMES ARE NOT THE SAME.'
+      WRITE(JPULOUT,*) 'HOPE YOU KNOW WHAT YOU ARE DOING!'
+      EXIT
+    ELSE
+      CALL ABOR1('ADDPERT: DATES DO NOT MATCH')
+    ENDIF
+  ENDIF
+ENDDO
+
+!-----------------------------------------------------------------------------
+
+!*       2.  Date correction & allocations
+!            -----------------------------
+
+! for final summation convert forecast start time and range
+! to validity time (as in analysis)
+IDATEF( 8,JPFILES)=0
+IDATEF( 9,JPFILES)=1
+IDATEF(10,JPFILES)=0
+IDATEF(11,JPFILES)=0
+WRITE(JPULOUT,*) 'CORRECTED IDATEF: ',IDATEF(:,JPFILES)
+CALL FANDAR(IREP,IUL(JPFILES),IDATEF(1,JPFILES))
+IF (IREP /= 0) THEN
+   CLF=CLFNAME(JPFILES)
+   WRITE(JPULOUT,*) &
+        & 'CANNOT CORRECT DATE IN FILE ',TRIM(CLF),', ERROR CODE:',IREP
+   CALL ABOR1('ADDPERT: PROBLEM WRITING DATE')
+ENDIF
+
+ISMAX =ITRONC
+IMSMAX=ITYPTR
+ALLOCATE(IISMAX(0:ISMAX),IISNAX(0:IMSMAX))
+ALLOCATE(IDIM0GG(0:IMSMAX))
+CALL ELLIPS(ISMAX,IMSMAX,IISNAX,IISMAX)
+ISPEC2G=0
+DO J=0,IMSMAX
+  IDIM0GG(J)=ISPEC2G+1
+  ISPEC2G=ISPEC2G+4*(IISNAX(J)+1)
+ENDDO
+ALLOCATE(ZSPEC1(ISPEC2G),ZSPEC2(ISPEC2G),ZSPEC3(ISPEC2G),ZSPEC4(ISPEC2G))
+
+IGPTOTG=INLATI*INXLON
+ALLOCATE(ZGP1(IGPTOTG),ZGP2(IGPTOTG),ZGP3(IGPTOTG),ZGP4(IGPTOTG))
+
+! set up spectral <-> gridpoint transforms
+ALLOCATE(ILOEN(INLATI))
+ILOEN(:) = INXLON
+CALL SETUP_TRANS0(LDMPOFF=.TRUE.)
+CALL ESETUP_TRANS(KMSMAX=IMSMAX,KSMAX=ISMAX,KDGUX=INLATI,KDGL=INLATI, &
+     KLOEN=ILOEN,PEXWN=1.0_JPRB,PEYWN=1.0_JPRB)
+
+!-----------------------------------------------------------------------------
+
+!*       3.  Read/write fields and combine them
+!            ----------------------------------
+
+YLFA(1)%CLPREF='SURF'
+YLFA(1)%CLSUFF='PRESSION'
+
+YLFA(2)%CLPREF='S'
+YLFA(2)%CLSUFF='WIND.U.PHYS'
+
+YLFA(3)%CLPREF='S'
+YLFA(3)%CLSUFF='WIND.V.PHYS'
+
+YLFA(4)%CLPREF='S'
+YLFA(4)%CLSUFF='TEMPERATURE'
+
+YLFA(5)%CLPREF='S'
+YLFA(5)%CLSUFF='HUMI.SPECIFI'
+
+CALL PERT_FIELD(5)
+
+IF (L_NH) THEN
+
+  YLFA(1)%CLPREF='S'
+  YLFA(1)%CLSUFF='PRESS.DEPART'
+
+  YLFA(2)%CLPREF='S'
+  YLFA(2)%CLSUFF='VERTIC.DIVER'
+
+  CALL PERT_FIELD(2)
+
+ENDIF
+
+IF (L_LOPEZ) THEN
+
+  YLFA(1)%CLPREF='S'
+  YLFA(1)%CLSUFF='LIQUID_WATER'
+
+  YLFA(2)%CLPREF='S'
+  YLFA(2)%CLSUFF='SOLID_WATER'
+
+  YLFA(3)%CLPREF='S'
+  YLFA(3)%CLSUFF='RAIN'
+
+  YLFA(4)%CLPREF='S'
+  YLFA(4)%CLSUFF='SNOW'
+
+  CALL PERT_FIELD(4)
+
+ENDIF
+
+IF (L_AROME) THEN
+
+  YLFA(1)%CLPREF='S'
+  YLFA(1)%CLSUFF='LIQUID_WATER'
+
+  YLFA(2)%CLPREF='S'
+  YLFA(2)%CLSUFF='SOLID_WATER'
+
+  YLFA(3)%CLPREF='S'
+  YLFA(3)%CLSUFF='RAIN'
+
+  YLFA(4)%CLPREF='S'
+  YLFA(4)%CLSUFF='SNOW'
+
+  YLFA(5)%CLPREF='S'
+  YLFA(5)%CLSUFF='GRAUPEL'
+
+  CALL PERT_FIELD(5)
+
+ENDIF
+
+IF (L_TKE) THEN
+
+  YLFA(1)%CLPREF='S'
+  YLFA(1)%CLSUFF='TKE'
+
+  CALL PERT_FIELD(1)
+
+ENDIF
+
+IF (L_CLOUD_FRACTI) THEN
+
+  YLFA(1)%CLPREF='S'
+  YLFA(1)%CLSUFF='CLOUD_FRACTI'
+
+  CALL PERT_FIELD(1)
+
+ENDIF
+
+!-----------------------------------------------------------------------------
+
+!*       4.  Close all files / Deallocate
+!            ----------------------------
+
+DO JF=1,JPFILES
+  CALL FAIRME(IREP,IUL(JF),'KEEP')
+ENDDO
+
+DEALLOCATE(IISMAX,IISNAX)
+DEALLOCATE(ZVALH,ZVBH)
+DEALLOCATE(ILOEN,IDIM0GG)
+DEALLOCATE(ZGP1,ZGP2,ZGP3,ZGP4)
+DEALLOCATE(ZSPEC1,ZSPEC2,ZSPEC3,ZSPEC4)
+
+!-----------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('ADDPERT',1,ZHOOK_HANDLE)
+!-----------------------------------------------------------------------------
+
+CONTAINS
+
+! Private subroutines/functions
+! -----------------------------
+
+SUBROUTINE PERT_FIELD(KFLD)
+
+INTEGER(KIND=JPIM), INTENT(IN) :: KFLD
+
+INTEGER(KIND=JPIM) :: ILEV,IPUILB
+INTEGER(KIND=JPIM) :: JFLD,JLEV
+
+LOGICAL :: LLEXIS,LLCOSP,LLISPS,LLIST,LLISQ
+
+REAL(KIND=JPRB),ALLOCATABLE :: ZPS(:),ZTF(:)
+REAL(KIND=JPRB),ALLOCATABLE :: ZGPBUF(:,:,:),ZSPBUF(:,:)
+REAL(KIND=JPRB),PARAMETER :: PSREF = 1.0E5_JPRB
+REAL(KIND=JPRB),PARAMETER :: PTOP = 9.0E3_JPRB
+REAL(KIND=JPRB),PARAMETER :: QLIM = 1.0E-6_JPRB
+REAL(KIND=JPRB),PARAMETER :: RHMIN = 0.05_JPRB
+REAL(KIND=JPRB),PARAMETER :: RHMAX = 1.15_JPRB
+REAL(KIND=JPRB) :: ZQSAT,ZAF,ZBF,ZESW
+
+! Constants from mpa/micro
+REAL(KIND=JPRB), PARAMETER :: XBOLTZ    = 1.380658E-23
+REAL(KIND=JPRB), PARAMETER :: XAVOGADRO = 6.0221367E+23
+REAL(KIND=JPRB), PARAMETER :: XMD       = 28.9644E-3
+REAL(KIND=JPRB), PARAMETER :: XMV       = 18.0153E-3
+REAL(KIND=JPRB), PARAMETER :: XRD       = XAVOGADRO * XBOLTZ / XMD
+REAL(KIND=JPRB), PARAMETER :: XRV       = XAVOGADRO * XBOLTZ / XMV
+REAL(KIND=JPRB), PARAMETER :: XEPSILO   = XRD/XRV
+REAL(KIND=JPRB), PARAMETER :: XCPV      = 4.* XRV
+REAL(KIND=JPRB), PARAMETER :: XCL       = 4.218E+3
+REAL(KIND=JPRB), PARAMETER :: XTT       = 273.16
+REAL(KIND=JPRB), PARAMETER :: XLVTT     = 2.5008E+6
+REAL(KIND=JPRB), PARAMETER :: XESTT     = 611.14
+REAL(KIND=JPRB), PARAMETER :: XGAMW     = (XCL - XCPV) / XRV
+REAL(KIND=JPRB), PARAMETER :: XBETAW    = (XLVTT/XRV) + (XGAMW * XTT)
+REAL(KIND=JPRB), PARAMETER :: XALPW     = LOG(XESTT) + (XBETAW /XTT) + (XGAMW *LOG(XTT))
+
+CHARACTER(LEN=16) :: CLRECN
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!-----------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('ADDPERT:PERT_FIELD',0,ZHOOK_HANDLE)
+!-----------------------------------------------------------------------------
+
+LOOP_LEVELS: DO JLEV=1,INIVER
+  LOOP_FIELDS: DO JFLD=1,KFLD
+
+    LLISPS=.FALSE.
+    LLIST=.FALSE.
+    LLISQ=.FALSE.
+    IF (YLFA(JFLD)%CLPREF=='S') THEN
+      ILEV=JLEV
+      LLIST=(YLFA(JFLD)%CLSUFF=='TEMPERATURE')
+      LLISQ=(YLFA(JFLD)%CLSUFF=='HUMI.SPECIFI')
+    ELSE
+      IF(JLEV>1) CYCLE
+      ILEV=0
+    ENDIF
+
+    ! determine record name
+    IF (ILEV == 0) THEN
+      WRITE(CLRECN,'(2A)') &
+       & TRIM(YLFA(JFLD)%CLPREF),TRIM(YLFA(JFLD)%CLSUFF)
+      IF(TRIM(CLRECN)=='SURFPRESSION') THEN
+        LLISPS=.TRUE.
+        ! This assumes ps before T before q in YLFA
+	WRITE(JPULOUT,*)'ALLOCATING FIELDS FOR HUMIDITY CONTROL'
+        ALLOCATE(ZPS(IGPTOTG))
+        ALLOCATE(ZTF(IGPTOTG))
+        ALLOCATE(ZGPBUF(IGPTOTG,1,1))
+        ALLOCATE(ZSPBUF(1,ISPEC2G))
+      ENDIF
+    ELSE
+      WRITE(CLRECN,'(A,I3.3,A)') 'S',ILEV,TRIM(YLFA(JFLD)%CLSUFF)
+    ENDIF
+    WRITE(JPULOUT,*) 'PERTURBING FIELD: ',TRIM(CLRECN)
+
+    ! determine target data type (spectral/gridpoint) and packing
+    CALL FANION(IREP,IUL(JPFILES),YLFA(JFLD)%CLPREF,ILEV,YLFA(JFLD)%CLSUFF, &
+     & LLEXIS,LLCOSP,INGRIB,INBITS,ISTRON,IPUILB)
+    CLF=CLFNAME(JPFILES)
+    IF (IREP /= 0) THEN
+      WRITE(JPULOUT,*) 'CANNOT READ ',TRIM(CLRECN),' INFO FROM ', &
+       & TRIM(CLF),', ERROR CODE:',IREP
+      CALL ABOR1('ADDPERT: PROBLEM READING A FILE')
+    ELSEIF (.NOT.LLEXIS) THEN
+      WRITE(JPULOUT,*) 'CANNOT READ ',TRIM(CLRECN),' INFO FROM ', &
+       & TRIM(CLF),', RECORD IS MISSING!'
+      CALL ABOR1('ADDPERT: MISSING RECORD')
+    ENDIF
+
+    ! initialize fields to zero
+    IF (LLCOSP) THEN
+      DO J=1,ISPEC2G
+        ZSPEC1(J)=0._JPRB
+        ZSPEC2(J)=0._JPRB
+        ZSPEC3(J)=0._JPRB
+        ZSPEC4(J)=0._JPRB
+      ENDDO
+    ELSE
+      DO J=1,IGPTOTG
+        ZGP1(J)=0._JPRB
+        ZGP2(J)=0._JPRB
+        ZGP3(J)=0._JPRB
+        ZGP4(J)=0._JPRB
+      ENDDO
+    ENDIF
+
+    ! read 1st field
+    IF (LLCOSP) THEN
+       CALL FACILE(IREP,IUL(1),YLFA(JFLD)%CLPREF,ILEV,YLFA(JFLD)%CLSUFF, &
+            & ZSPEC1,LLCOSP)
+    ELSE
+       CALL FACILE(IREP,IUL(1),YLFA(JFLD)%CLPREF,ILEV,YLFA(JFLD)%CLSUFF, &
+            & ZGP1,LLCOSP)
+    ENDIF
+    IF (IREP /= 0) THEN
+       CLF=CLFNAME(1)
+       WRITE(JPULOUT,*) 'CANNOT READ ',TRIM(CLRECN),' FROM ', &
+            & TRIM(CLF),', ERROR CODE:',IREP
+       CALL ABOR1('ADDPERT: PROBLEM READING A FILE')
+    ENDIF
+
+    ! read 2nd field
+    IF (LLCOSP) THEN
+      CALL FACILE(IREP,IUL(2),YLFA(JFLD)%CLPREF,ILEV,YLFA(JFLD)%CLSUFF, &
+       & ZSPEC2,LLCOSP)
+    ELSE
+      CALL FACILE(IREP,IUL(2),YLFA(JFLD)%CLPREF,ILEV,YLFA(JFLD)%CLSUFF, &
+       & ZGP2,LLCOSP)
+    ENDIF
+    IF (IREP /= 0) THEN
+      CLF=CLFNAME(2)
+      WRITE(JPULOUT,*) 'CANNOT READ ',TRIM(CLRECN),' FROM ', &
+       & TRIM(CLF),', ERROR CODE:',IREP
+      CALL ABOR1('ADDPERT: PROBLEM READING A FILE')
+    ENDIF
+
+    ! read 3rd field
+    IF (LLCOSP) THEN
+      CALL FACILE(IREP,IUL(3),YLFA(JFLD)%CLPREF,ILEV,YLFA(JFLD)%CLSUFF, &
+       & ZSPEC3,LLCOSP)
+    ELSE
+      CALL FACILE(IREP,IUL(3),YLFA(JFLD)%CLPREF,ILEV,YLFA(JFLD)%CLSUFF, &
+       & ZGP3,LLCOSP)
+    ENDIF
+    IF (IREP /= 0) THEN
+      CLF=CLFNAME(3)
+      WRITE(JPULOUT,*) 'CANNOT READ ',TRIM(CLRECN),' FROM ', &
+       & TRIM(CLF),', ERROR CODE:',IREP
+      CALL ABOR1('ADDPERT: PROBLEM READING A FILE')
+    ENDIF
+
+    ! compute and add perturbations
+    IF (LLCOSP) THEN
+      DO J=1,ISPEC2G
+        ZSPEC4(J)=ZSPEC1(J)+Z_MULT*(ZSPEC2(J)-ZSPEC3(J))
+      ENDDO
+    ELSE
+      DO J=1,IGPTOTG
+        ZGP4(J)=ZGP1(J)+Z_MULT*(ZGP2(J)-ZGP3(J))
+      ENDDO
+    ENDIF
+
+    ! sanity checks
+    IF (LLISPS) THEN
+       IF (LLCOSP) THEN
+          CALL SP_REORD(1,ZSPEC4,ZSPBUF,.TRUE.)
+          CALL EINV_TRANS(PSPSCALAR=ZSPBUF,PGP=ZGPBUF)
+          ZPS(:) = ZGPBUF(:,1,1)
+       ELSE
+          ZPS(:) = ZGP4(:)
+       ENDIF
+       IF (MAXVAL(ZPS) < 100._JPRB) ZPS(:) = EXP(ZPS(:))
+    ENDIF
+    IF (LLIST) THEN
+       IF (LLCOSP) THEN
+          CALL SP_REORD(1,ZSPEC4,ZSPBUF,.TRUE.)
+          CALL EINV_TRANS(PSPSCALAR=ZSPBUF,PGP=ZGPBUF)
+          ZTF(:) = ZGPBUF(:,1,1)
+       ELSE
+          ZTF(:) = ZGP4(:)
+       ENDIF
+    ENDIF
+    IF (LLISQ) THEN
+       IF (LLCOSP) THEN
+          CALL SP_REORD(1,ZSPEC4,ZSPBUF,.TRUE.)
+          CALL EINV_TRANS(PSPSCALAR=ZSPBUF,PGP=ZGPBUF)
+          ZGP4(:) = ZGPBUF(:,1,1)
+       ENDIF
+       ! avoid negative Q
+       ZGP4(:) = MAX(QLIM,ZGP4(:))
+       ZAF = 0.5_JPRB*(ZVALH(ILEV-1) + ZVALH(ILEV))
+       ZBF = 0.5_JPRB*(ZVBH(ILEV-1) + ZVBH(ILEV))
+       IF (ZAF + ZBF*PSREF > PTOP ) THEN
+          ! sanity check on RH
+          DO J=1,IGPTOTG
+             ZESW = EXP( XALPW - XBETAW/ZTF(J) - XGAMW*LOG(ZTF(J)) )
+             ZQSAT = XEPSILO*ZESW/(ZAF+ZBF*ZPS(J))
+             ZGP4(J) = MAX(RHMIN*ZQSAT,MIN(ZGP4(J),RHMAX*ZQSAT))
+          ENDDO
+       ENDIF
+       IF (LLCOSP) THEN
+          ZGPBUF(:,1,1) = ZGP4(:)
+          CALL EDIR_TRANS(PGP=ZGPBUF,PSPSCALAR=ZSPBUF)
+          CALL SP_REORD(1,ZSPEC4,ZSPBUF,.FALSE.)
+       ENDIF
+    ENDIF
+
+    ! transfer packing info
+    CALL FAGOTE(IREP,IUL(4),INGRIB,INBITS,INBITS,ISTRON,IPUILA,IDMOPL)
+
+    ! (re)write output record
+    IF (LLCOSP) THEN
+      CALL FAIENC(IREP,IUL(4),YLFA(JFLD)%CLPREF,ILEV,YLFA(JFLD)%CLSUFF, &
+       & ZSPEC4,LLCOSP)
+    ELSE
+      CALL FAIENC(IREP,IUL(4),YLFA(JFLD)%CLPREF,ILEV,YLFA(JFLD)%CLSUFF, &
+       & ZGP4,LLCOSP)
+    ENDIF
+    IF (IREP /= 0) THEN
+      CLF=CLFNAME(4)
+      WRITE(JPULOUT,*) 'CANNOT WRITE ',TRIM(CLRECN),' TO ', &
+       & TRIM(CLF),', ERROR CODE:',IREP
+      CALL ABOR1('ADDPERT: PROBLEM WRITING A FILE')
+    ENDIF
+
+  ENDDO LOOP_FIELDS
+ENDDO LOOP_LEVELS
+
+IF(ALLOCATED(ZPS)) DEALLOCATE(ZPS)
+IF(ALLOCATED(ZTF)) DEALLOCATE(ZTF)
+IF(ALLOCATED(ZGPBUF)) DEALLOCATE(ZGPBUF)
+IF(ALLOCATED(ZSPBUF)) DEALLOCATE(ZSPBUF)
+
+!-----------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('ADDPERT:PERT_FIELD',1,ZHOOK_HANDLE)
+!-----------------------------------------------------------------------------
+
+END SUBROUTINE PERT_FIELD
+
+SUBROUTINE SP_REORD(KFLEV,SPF,SPM,LDFILE2MOD)
+
+  INTEGER(KIND=JPIM), INTENT(IN) :: KFLEV
+  REAL(KIND=JPRB), INTENT(INOUT) :: SPF(ISPEC2G)
+  REAL(KIND=JPRB), INTENT(INOUT) :: SPM(KFLEV,ISPEC2G)
+  LOGICAL, INTENT(IN) :: LDFILE2MOD
+
+  INTEGER(KIND=JPIM) :: II,JM,JN,ISP,JLEV
+
+  II=0
+  IF (LDFILE2MOD) THEN
+     DO JN=0,ISMAX
+        DO JM=0,IISMAX(JN)
+           ISP=IDIM0GG(JM)+4*JN
+           II=II+4
+           DO JLEV=1,KFLEV
+              SPM(JLEV,ISP:ISP+3)=SPF(II-3:II)
+           ENDDO
+        ENDDO
+ENDDO
+  ELSE
+     DO JN=0,ISMAX 
+        DO JM=0,IISMAX(JN)
+           ISP=IDIM0GG(JM)+4*JN
+           II=II+4
+           DO JLEV=1,KFLEV
+              SPF(II-3:II)=SPM(JLEV,ISP:ISP+3)
+           ENDDO
+        ENDDO
+     ENDDO
+  ENDIF
+
+END SUBROUTINE SP_REORD
+
+END PROGRAM ADDPERT

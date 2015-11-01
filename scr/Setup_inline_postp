@@ -30,28 +30,29 @@ ln -sf select_p0 xxt00000000
 
 PPLIST=$( perl -S Output_freq.pl POSTLIST )
 
-for I in $PPLIST; do
-
- case $TFLAG in 
+case $TFLAG in 
   h)
    # The same output stream for all output timesteps
    ln -sf select_p1 xxtddddhhmm
   ;;
   min)
 
-   # Two output streams with different output at full hours and 
-   # one at non full hours
+   for I in $PPLIST; do
+     # Two output streams with different output at full hours and 
+     # one at non full hours
    
-   i=$(( $TSTEP*$I/60 ))
-   mm=`perl -e "printf('%2.2i', '$i' % 60)"`
-   h=`perl -e "printf('%6.6i', '$i' / 60)"`
-   hh=`perl -e "printf('%2.2i', '$h' % 24)"`
-   dd=`perl -e "printf('%4.4i', '$h' / 24)"`
-   if [ $mm = 00 ] ; then
-     ln -sf select_p1 xxt${dd}${hh}${mm}
-   elif [ ! $mm = 00 ] ; then
-     ln -sf select_p2 xxt${dd}${hh}${mm}
-    fi
+     i=$(( $TSTEP*$I/60 ))
+     mm=`perl -e "printf('%2.2i', '$i' % 60)"`
+     h=`perl -e "printf('%6.6i', '$i' / 60)"`
+     hh=`perl -e "printf('%2.2i', '$h' % 24)"`
+     dd=`perl -e "printf('%4.4i', '$h' / 24)"`
+     if [ $mm = 00 ] ; then
+       ln -sf select_p1 xxt${dd}${hh}${mm}
+     elif [ ! $mm = 00 ] ; then
+       ln -sf select_p2 xxt${dd}${hh}${mm}
+      fi
+
+  done
 
   ;;
   *)
@@ -59,8 +60,7 @@ for I in $PPLIST; do
   exit 1
   ;;
 
- esac
-done
+esac
 
 # Make a list of the choices
 ls -1 xxt* > dirlst

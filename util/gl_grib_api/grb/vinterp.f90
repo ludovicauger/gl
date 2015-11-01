@@ -11,7 +11,7 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey, &
 
  USE glkind, ONLY: jpim,jprb
  USE typez, ONLY : grib_api_key,geometry
- USE namelist_control, ONLY : mlevkey,printlev,nplev,plev
+ USE namelist_control, ONLY : mlevkey,printlev,nplev,plev,lpert
  USE grib_api_list,    ONLY : soft_check_key,soft_check_key_name
  USE konstants,        ONLY : refpres
 
@@ -67,7 +67,7 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey, &
          fi500(intpgeo%nlon,intpgeo%nlat),STAT=ierr)
 
  IF ( ierr /= 0 ) THEN
-    WRITE(6,*)'Could no allocate enough memory in vinterp'
+    WRITE(6,*)'Could not allocate enough memory in vinterp'
     CALL abort
  ENDIF
 
@@ -184,6 +184,15 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey, &
  !
 
  CALL tabdef
+
+ !
+ ! In case of perturbed fields, make a special check on specific humidity
+ !
+ IF (lpert) THEN
+    WRITE(6,*)'Control of specific humidity perturbations'
+    CALL limit_rh(intpgeo%nlon,intpgeo%nlat,nlevin, &
+         inafull,inbfull,psin,tin,qin)
+ ENDIF
 
  WRITE(6,*)'Interpolate between:',nlevin,'and',intpgeo%nlev,'levels'
 

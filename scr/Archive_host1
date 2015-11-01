@@ -113,7 +113,9 @@ if [ $THIS_ARCH == "main" ] ; then
  if [ "${ARSTRATEGY-medium}" != minimum ]; then
  
    FCFILES=`ls ICMSH${CNMEXP}*+* 1>/dev/null 2>/dev/null && ls -1 ICMSH${CNMEXP}*+*`
-   PFFILES=`ls PF${CNMEXP}*+* 1>/dev/null 2>/dev/null && ls -1 PF${CNMEXP}*+*` || true
+   if [ $CONVERTFA = "no" -o "${ARSTRATEGY-medium}" = maximum ] ; then
+     PFFILES=`ls PF${CNMEXP}*+* 1>/dev/null 2>/dev/null && ls -1 PF${CNMEXP}*+*` || true
+   fi
    SFXFILES=`ls AROMOUT_.* 1>/dev/null 2>/dev/null && ls -1 AROMOUT_.*` || true
    SFXFILESF=`ls ICMSHFULL+*.sfx 1>/dev/null 2>/dev/null && ls -1 ICMSHFULL+*.sfx`
    FCFILES="$FCFILES $PFFILES $SFXFILES $SFXFILESF"
@@ -149,12 +151,12 @@ elif [ $THIS_ARCH == "converted" ] ; then
      Access_lpfs -to $F $EARK/$F
    done
 
-# Archive whatever netcdf files found in the archive directory
-if [ "${ARSTRATEGY-medium}" != minimum ]; then
-   for F in $( find . -name "*.nc*" ) ; do
-     Access_lpfs -to $F $EARK/$F
-   done
-fi
+  # Archive whatever netcdf files found in the archive directory
+  if [ "${ARSTRATEGY-medium}" != minimum ]; then
+    for F in $( find . -name "*.nc*" ) ; do
+      Access_lpfs -to $F $EARK/$F
+    done
+  fi
 
   # Archive DDH files found in the archive directory
   if [ "${ARSTRATEGY-medium}" = maximum ]; then
@@ -165,6 +167,11 @@ fi
 
   fi
 
+ elif [ "${ARSTRATEGY-medium}" = medium -a ${ENSMBR--1} -ge 0 ]; then
+   # For an EPS run we archive the grib files but not the FA files
+   for F in $( find . -name "*grib*" ) ; do
+     Access_lpfs -to $F $EARK/$F
+   done
  fi
 
 elif [ $THIS_ARCH == "postp" ] ; then

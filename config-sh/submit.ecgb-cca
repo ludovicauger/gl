@@ -220,6 +220,7 @@ $par_job{'ZZOMP'}         = 'export OMP_NUM_THREADS=1' ;
                           'FetchOBS',
                           'Interpol_ec_sst','Blend','Fldextr',
                           'Makegrib_an',
+                          'PertAna',
                           'Pertobs_ecma','Pertobs_ccma',
                           'EKF_SURFEX_ref','EKF_SURFEX_perturbed',
                           'Build_rootpack','Femars',

@@ -16,6 +16,7 @@ require($ENV{HM_LIB}.'/scr/utils.pm');
 #
 # Usage:
 #
+# Output_freq.pl TEST         = Check that all environment variables are set correctly
 # Output_freq.pl NHISTS       = builds namelist variable NHISTS
 # Output_freq.pl NSHISTS      = builds namelist variable NSHISTS
 # Output_freq.pl NPOSTS       = builds namelist variable NPOSTS
@@ -53,41 +54,55 @@ require($ENV{HM_LIB}.'/scr/utils.pm');
 # These list are processed for the user given options
 #
 # Return empty string if too few or many arguments
-die("\n") if (( @ARGV == 0 ) || ( @ARGV > 2 ) );
+die("Error in number of arguments \n") if (( @ARGV == 0 ) || ( @ARGV > 2 ) );
 
 $type="";
 $time="";
 $ll="";
+@valid_arguments = ("TEST", "NHISTS", "NSHISTS", "NPOSTS",
+                    "VERILIST", "POSTLIST", "OUTLIST","SFXLIST",
+                    "PP", "VL", "MG", "PP_TS", "VL_TS", "MG_TS",
+                    "MIN_VERI_DIFF");
+
 if ( @ARGV > 0 ) { 
   $type  = $ARGV[0];
   # Return empty string if invalid option
-  die("\n") unless ( ($type eq "NHISTS"   ) || ($type eq "NSHISTS"      ) || ($type eq "NPOSTS"      ) || 
-                     ($type eq "VERILIST" ) || ($type eq "TDF_VERILIST" ) || ($type eq "OUTLIST"     ) ||
-                     ($type eq "POSTLIST" ) || ($type eq "TDF_OUTLIST"  ) || ($type eq "TDF_POSTLIST") || 
-                     ($type eq "SFXLIST"  ) || ($type eq "PP"           ) || ($type eq "MG"          ) || 
-                     ($type eq "PP_TS"    ) || ($type eq "MG_TS"        ) || ($type eq "VL"          ) ||
-                     ($type eq "NRAZTS"   ) || ($type eq "VL_TS"        ) || ($type eq "MIN_VERI_DIFF"));
+
+  unless ( grep /\b$type\b/, @valid_arguments ) {
+   die("$type is not a valid argument\n Use any of:@valid_arguments\n") ;
+  }   
+
 }
 
 if ( ($type eq "TDF_OUTLIST" ) || ($type eq "TDF_POSTLIST" ) || ($type eq "TDF_VERILIST" ) ) {
   if ( @ARGV > 1 ) { $ll = $ARGV[1] ; } else { die "\n" ; } ;
 } else {
-   die("\n") unless ( $ENV{LL} );
+   die("Missing LL\n") unless ( $ENV{LL} );
    $ll = $ENV{LL} ;
    if ( @ARGV > 1 ) { $time = $ARGV[1]; }
 } ;
 
 # Check that necessary variables exist in environment
-die("\n") unless ( $ENV{TFLAG} );
-die("\n") unless ( $ENV{TSTEP});
-die("\n") unless ( $ENV{SIMULATION_TYPE});
-die("\n") unless ( $ENV{HWRITUPTIMES});
-die("\n") unless ( $ENV{SWRITUPTIMES});
-die("\n") unless ( $ENV{PWRITUPTIMES});
-die("\n") unless ( $ENV{VERITIMES});
-die("\n") unless ( $ENV{VERIFY});
-die("\n") if ( 3600 % $ENV{TSTEP} != 0 );
-die("\n") if ( $ENV{TSTEP} <= 0 );
+foreach $var ( qw/ TFLAG TSTEP LL
+                   SIMULATION_TYPE
+                   HWRITUPTIMES SWRITUPTIMES PWRITUPTIMES
+                   VERITIMES VERIFY FREQ_RESET
+                   / ) {
+   if ( exists $ENV{$var} ) {
+      $$var=$ENV{$var};
+   } else {
+      push @lackenv, $var;
+   }
+}
+
+if ( @lackenv ) {
+   print "The following environment variables are needed but missing:\n\t";
+   print join("\n\t", @lackenv);
+   die "\n$0 failed\n";
+}
+
+die("MOD(TSTEP,3600) is not zero\n") if ( 3600 % $ENV{TSTEP} != 0 );
+die("TSTEP=$TSTEP is negative\n") if ( $ENV{TSTEP} <= 0 );
 
 # Settings for hourly based and minute (time-step) based output
 if ( $ENV{TFLAG} eq "min" ) {

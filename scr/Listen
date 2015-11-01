@@ -416,9 +416,6 @@ while [ $listenhour -gt 0 ] ; do
          # Create a full FA File
          if [ "$IO_SERVER" = yes ] ; then
            if [ "$TYPE" = his -o "$TYPE" = fp -o "$TYPE" = sfx -a "$SURFEX_OUTPUT_FORMAT" = fa ] ; then
-##           Next lines commented out since not fully implemented in reference
-##	     echo "'FAcat $FILEINS $FILEOUT' delegated to sub-listener(s) at `date`"
-##	     echo "FAcat $FILEINS $FILEOUT" >> $WRK/listener.txt
              FAcat "$FILEINS" "$FILEOUT" || exit 1 
              [[ $FILEINSF == "" ]] || { FAcat "$FILEINSF" "$FILEOUTF" || exit 1 ; }
            fi
