@@ -27,7 +27,7 @@ foreach $var ( qw/ HM_LIB
                    FCINT BDINT 
                    HOST_MODEL HOST_SURFEX
                    NOUTERLOOP ILRES DOMAIN
-                   TFLAG 
+                   TFLAG SCHEDULER
                    f_JBCV f_JBBAL
                    VERIFY OBSEXTR VOBSDIR
                    COMPCENTRE VLEV LSMIXBC
@@ -281,7 +281,13 @@ if ( $SIMULATION_TYPE eq 'nwp' ) {
   }
  }
 
-} # End check SIMULATION_TYPE
+} else {
+
+ if ( $SCHEDULER ne MSMS ) {
+   $error .= " SIMULATION_TYPE=$SIMULATION_TYPE does not yet work with SCHEDULER=$SCHEDULER \n";
+ }
+
+}# End check SIMULATION_TYPE
 
 #
 # Check verification options
