@@ -159,7 +159,7 @@ unless ( defined $jobout ) {
 #
 my $job_list = &get_job($SMSNAME);
 if ( ref($job_list) eq 'HASH' ) {
-  my %is_special = map {$_=>1} ('SUBMIT','HOST','SMSHOST','KILL','CLIENT','VIEW','EOJ');
+  my %is_special = map {$_=>1} ('SUBMIT','HOST','SMSHOST','KILL','CLIENT','VIEW','EOJ','TRAILER');
   $submit_commands = '';
   for my $role ( sort keys %{ $job_list } ) {
     unless ( exists $is_special{$role} ) {
@@ -173,6 +173,7 @@ if ( ref($job_list) eq 'HASH' ) {
   $view_cmd = $job_list->{'VIEW'};
   $client = $job_list->{'CLIENT'};
   $eoj = $job_list->{'EOJ'};
+  $trailer = $job_list->{'TRAILER'};
 } else {
   ## Old style return_job, should be cleaned away
   ($submit_commands,$submit,$host,$SMSHOST,$kill_cmd,$client) = &get_job($SMSNAME) ;
@@ -319,7 +320,7 @@ done
 EOH
       } else {		# non-LoadLeveler: wait for the background jobs
          $lines .= <<EOH;
-wait
+###wait
 EOH
 }
 
@@ -328,9 +329,9 @@ EOH
 smscomplete
 trap - 0
 EOH
-      if ($trailer) {
-	 $lines .= "$trailer\n";
-      }
+   }
+   if ($trailer) {
+     $lines .= "$trailer\n";
    }
    return $lines;
 }

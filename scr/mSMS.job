@@ -25,7 +25,6 @@ fi
 . $ENV_SYSTEM
 
 
-
 if [ $SCHEDULER == "ECFLOW" ] ; then
 
  ## Start server and determine ECF_HOST and ECF_PORT
@@ -61,7 +60,11 @@ if [ $SCHEDULER == "ECFLOW" ] ; then
  
  echo 'connect:true' > $HOME/.ecflowrc/$username.options 
  grep $username $HOME/.ecflowrc/servers || echo $username $ECF_NODE $ECF_PORT > $HOME/.ecflowrc/servers
- 
+
+ ## Start log server (should be externalized to Env_submit for ecgate-cca)
+
+ joboutdirh1=$(echo $JOBOUTDIR | sed 's/\/hpc//')
+ ssh $ECF_LOGHOST start_logserver -d $joboutdirh1 -m $JOBOUTDIR:$joboutdirh1 -l $joboutdirh1/logsvr.log
  
  ## Start ecflowview if not already running
  export DISPLAY

@@ -54,7 +54,6 @@ $backg_cca_job{'ZPERM'} =~ s/(hpc|c2a)\///g ;
 
 
 %serial_cca_job = (
-
 'HOST'             => '1',
 'SMSHOST'          => $ENV{HOST1},
 'NAME'      	   => $submit_type.'-N '.substr($job,0,15),
@@ -79,7 +78,12 @@ $backg_cca_job{'ZPERM'} =~ s/(hpc|c2a)\///g ;
 'ZMPPGL'           => 'export MPPGL="aprun -q -n 1"' ,
 'ZEMPTY'           => ''
 );
-
+if ( $ENV{SCHEDULER} eq 'ECFLOW' ) {
+  delete $serial_cca_job{'VIEW'};
+  $jobout_running = $jobout_host1.'.running';
+  $serial_cca_job{'ZVIEW'} = 'ln -sf /nfs/moms/$HOST/var/spool/PBS/spool/$PBS_JOBID.OU '.$jobout_running;
+  $serial_cca_job{'TRAILER'} = "[ -L $jobout_running ] && rm -f $jobout_running"; #should be in trap handler
+}
 
 #
 # Create a aprun driven serial list
