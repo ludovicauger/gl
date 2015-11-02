@@ -65,7 +65,7 @@ SIMULATION_TYPE=nwp                     # Type of simulation (nwp|climate)
 
 # **** Model geometry ****
 DOMAIN=DKCOEXP                          # See definitions in scr/Harmonie_domains.pm
-TOPO_SOURCE=gtopo30                     # Input source for orography. Available are (gtopo30|gmted2010)
+TOPO_SOURCE=gmted2010                   # Input source for orography. Available are (gtopo30|gmted2010)
                                         # For usage of gmted2010 check the documentation first
 GRID_TYPE=LINEAR                        # Type of grid (LINEAR|QUADRATIC|CUBIC)
 VLEV=65                                 # Vertical level definition.

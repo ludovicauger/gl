@@ -437,7 +437,7 @@ sub Harmonie_domains{
       'GSIZE'  => '2500.',
    },
    'DKCOEXP'=>{
-      'TSTEP'  => '60',
+      'TSTEP'  => '75',
 #      'TSTEP_LINEAR'  => '60',
 #      'TSTEP_QUADRATIC'  => '90',
 #      'TSTEP_CUBIC'  => '120',
