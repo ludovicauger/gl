@@ -31,15 +31,8 @@ eee=$( perl -e 'printf("%03d",shift)' $ensctl )
 FILE2=$( grep "000|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
 FILE3=$( grep "000|" $WRK/../mbr$eee/bdstrategy | awk '{print substr($2,1)}' )
 
-if [ "$FILE2" = "$FILE3" ]; then
-    #This must mean that this is a "control" with SLAFLAG > 0
-    echo "Creating an unperturbed boundary file"
-    LBCn_one 0
-    FILE3=${FILE2}_nopert
-fi
-
 [ -s $FILE2 ] || { echo "FILE2=$FILE2 not found, abort!"; exit 1; }
-cp $FILE2 FILE2
+ln -sf $FILE2 FILE2
 [ -s $FILE3 ] || { echo "FILE3=$FILE3 not found, abort!"; exit 1; }
 ln -sf $FILE3 FILE3
 
