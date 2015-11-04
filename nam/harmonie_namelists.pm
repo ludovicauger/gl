@@ -416,10 +416,10 @@
   'NLWLIQOPT' => '0,',
   'NSWICEOPT' => '1,',
   'NLWICEOPT' => '1,',
-  'NRADIP' => '2,',
+  'NRADIP' => '3,',
   'NRADLP' => '2,',
-  'RSWINHF' => '0.7,',
-  'RLWINHF' => '0.7,',
+  'RSWINHF' => '1.0,',
+  'RLWINHF' => '1.0,',
  },
  NAMAFN=>{
   'TFP_U%CLNAME' => '\'WIND.U.PHYS\',',
