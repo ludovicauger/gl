@@ -12,19 +12,13 @@ NAMELIST /ARGLIST/ CLIM_FA, NSYNOP_BUFR, CLMSK_HDF5, CLTTP_HDF5, CLDINFO_FA
 !
 ! Author: Toon Moene, KNMI, 2015.
 !
-! Read the namelist, to get the file names (or for BUFR, the unit number.
+! Read the namelist, to get the file names (or for BUFR, the unit number).
 !
 READ(11, NML=ARGLIST)
 !
 ! Read the first guess FA file to get grid definition.
 !
 CALL READCLIM(CLIM_FA, ZGRIDLATC, ZGRIDLONC, ZGRIDLAT0, ZGRIDLON0, ZGRIDLAT, ZGRIDLON, NGRIDSIZE)
-!
-! Read BUFR synop data for cloud base height.
-!
-ALLOCATE(ZCBH(NGRIDSIZE))
-ZCBH = 50000.  ! MISSING DATA (50 km is a "safe" value).
-CALL READSYNOP(NSYNOP_BUFR, ZCBH, ZGRIDLAT, ZGRIDLON, NGRIDSIZE)
 !
 ! Read the HDF5 file with the cloud mask.
 !
@@ -37,6 +31,12 @@ CALL READCLMSK(CLMSK_HDF5, ZMSK, ZGRIDLAT, ZGRIDLON, NGRIDSIZE)
 ALLOCATE(ZCTT(NGRIDSIZE))
 ZCTT = 333. ! TEMPERATURE HIGHER THAN ANY MODEL LEVEL.
 CALL READCLTTP(CLTTP_HDF5, ZCTT, ZGRIDLAT, ZGRIDLON, NGRIDSIZE)
+!
+! Read BUFR synop data for cloud base height.
+!
+ALLOCATE(ZCBH(NGRIDSIZE))
+ZCBH = 50000.  ! MISSING DATA (50 km is a "safe" value).
+CALL READSYNOP(NSYNOP_BUFR, ZCBH, ZMSK, ZCTT, ZGRIDLAT, ZGRIDLON, NGRIDSIZE)
 !
 ! Write the FA file with the three fields:
 !   Cloud Base Height.
