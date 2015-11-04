@@ -1,7 +1,7 @@
 # Config file for Linux + gfortran
 #
 #
- LIBS= $(AUXLIBS)/libbufrR64.a
+ LIBS= $(AUXLIBS)/libbufr.a
 #
 # Compiler (F90)
  COMPILER90 = gfortran

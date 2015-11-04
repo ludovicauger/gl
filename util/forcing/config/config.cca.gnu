@@ -27,7 +27,7 @@ else
   # GMKPACK builds GL separately
   DUSE_GL=-DUSE_GL
   GLINC=-I$(HM_LIB)/util/gl/$(ARCH)/mod
-  GLLIBS=$(HM_LIB)/util/gl/$(ARCH)/lib/mod.a $(HM_LIB)/util/gl/$(ARCH)/lib/grb.a $(HM_LIB)/util/gl/$(ARCH)/lib/ala.a $(HM_LIB)/util/gl/$(ARCH)/lib/netcdf.a $(HM_LIB)/util/gl/$(ARCH)/lib/xtr.a
+  GLLIBS=$(HM_LIB)/util/gl/$(ARCH)/lib/mod.a $(HM_LIB)/util/gl/$(ARCH)/lib/grb.a $(HM_LIB)/util/gl/$(ARCH)/lib/ala.a $(HM_LIB)/util/gl/$(ARCH)/lib/xtr.a
   SFXINCDIR1=$(HOMEPACK)/gmkpack_build/src/local/
   SFXINCDIR2=$(HOMEPACK)/gmkpack_build/src/main/
   SFXINC=-I$(SFXINCDIR1)/surfex/SURFEX -I$(SFXINCDIR2)/surfex/SURFEX -I$(SFXINCDIR1)/.intfb/surfex/ -I$(SFXINCDIR2)/.intfb/surfex/ -I$(SFXINCDIR1)/ifsaux/module -I$(SFXINCDIR2)/ifsaux/module

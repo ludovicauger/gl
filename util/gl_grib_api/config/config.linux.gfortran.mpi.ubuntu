@@ -64,7 +64,7 @@ FAPATH ?= $(ROOTPACK)/$(REVISION)_$(BRANCH).$(VERSION).$(LIBFRT).$(OPTION)
 FAINC_PATH ?= $(FAPATH)
 FALIB_PATH ?= $(FAPATH)/lib
 # EMOSLIB
-EMOSLIB := -L$(AUXLIBS) -lgribexR64 -lbufrR64 -lmpidummyR64
+EMOSLIB := -L$(AUXLIBS) -lgribex -lbufrR64 -lmpidummy
 
 FAMOD   :=                      -I$(FAINC_PATH)/src/local/etrans/module \
                                 -I$(FAINC_PATH)/src/local/arpifs/module \
