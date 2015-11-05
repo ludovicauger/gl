@@ -32,9 +32,9 @@ FILE2=$( grep "000|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
 FILE3=$( grep "000|" $WRK/../mbr$eee/bdstrategy | awk '{print substr($2,1)}' )
 
 [ -s $FILE2 ] || { echo "FILE2=$FILE2 not found, abort!"; exit 1; }
-ln -sf $FILE2 FILE2
+cp $FILE2 FILE2
 [ -s $FILE3 ] || { echo "FILE3=$FILE3 not found, abort!"; exit 1; }
-ln -sf $FILE3 FILE3
+cp $FILE3 FILE3
 
 ## If we have performed analysis ourselves, we don't want to loose it
 if [ "$ANAATMO" != "none" -o "$PERTATMO" != "none" ]; then
