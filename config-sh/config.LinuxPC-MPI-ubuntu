@@ -37,15 +37,15 @@ else
   export LOCAL_DEFINITION_TEMPLATES=$AUXLIBS/gribtemplates/  # Grib tables
   export ECMWF_LOCAL_TABLE_PATH=$AUXLIBS/gribtables/         # Grib definitions
 
-# GMKPACK, normally only the location of the ROOTPACK should be changed
-export ROOTPACK=$HM_DATA/../rootpack
-export GMKROOT=$HM_LIB/util/gmkpack
+  # GMKPACK, normally only the location of the ROOTPACK should be changed
+  export ROOTPACK=$HM_DATA/../rootpack
+  export GMKROOT=$HM_LIB/util/gmkpack
   export HOMEPACK=$HM_DATA
   export HOMEBIN=$HM_DATA/bin
   export GMKFILE=GFORTRAN.LINUX-MPI-UBUNTU
-export GMKTMP=/tmp
+  export GMKTMP=/tmp
   export PATH=.:$PATH:$GMKROOT/util
-export LIBFRT=GFORTRAN`gfortran --version | head -1 | sed -e 's/[^0-9 ]//g' | awk '{if ($2=="") print $1""; else print $1"-"$2}'`
+  export LIBFRT=GFORTRAN`gfortran --version | head -1 | sed -e 's/[^0-9 ]//g' | awk '{if ($2=="") print $1""; else print $1"-"$2}'`
 fi
 
 # GRIB API

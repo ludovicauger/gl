@@ -27,10 +27,10 @@ fi
 . /usr/share/modules/init/sh
 module load intelcomp/15.0.1
 module load mpt/2.10
-module load grib/1.13.0
-module load openjpeg/2.1.0
+module load grib/1.13.0                # Compiled with jasper. No module avaialble for jasper
 module load netcdf/4.3.2
 module load hdf5/1.8.14
+module load gdal/2.0.1
 
 export MARS_LSM_PATH=$PROD/lib/emos_00381/land_sea_mask/
 
@@ -44,7 +44,8 @@ export SMSHOST=${SMSHOST-$HOST0}	# default is to run on HOST0
 
 export HARMONIE_CONFIG=vilje
 export HM_CLDATA=$PROD/$ATMOS/harmonie/clim_data/40h1/  # climate data directory
-export HM_CLDATA_MODE=a+rx                                        # mode of the that directory
+export GMTED2010_INPUT_PATH=$HM_CLDATA/GMTED            # Input data for GMTED topography
+export HM_CLDATA_MODE=a+rx                              # mode of the that directory
 
 # Experiment identifier and directories
 
@@ -82,10 +83,10 @@ export CPP="cpp -w" # Fewer warnings from Makeup_configure
 export FULLSMS=no
 export SMSMETER=${SMSMETER-$HM_LIB/msms/smsmeter}
 export CDP=${CDP-$HM_LIB/msms/sms_cdp}
-export PERL_TK=perl                                                        # Perl with Tk
-export JOBOUTDIR=$HM_DATA                                                  # directory of job stdout/stderr files
-export PERLTKDIR=                                                          # the directory of the Perl-Tk toolkit if not in perl
-export PERL5LIB=$PROD/lib/perl5/site_perl/5.10.0/                 # Extra libraries for e.g. perl http-daemon
+export PERL_TK=perl                                  # Perl with Tk
+export JOBOUTDIR=$HM_DATA                            # directory of job stdout/stderr files
+export PERLTKDIR=                                    # the directory of the Perl-Tk toolkit if not in perl
+export PERL5LIB=$PROD/lib/perl5/site_perl/5.10.0/    # Extra libraries for e.g. perl http-daemon
 
 # GMKPACK
 
@@ -111,39 +112,35 @@ export MAKEUP=yes
 
 # Derived environment variables depending on build options
 if [ "$MAKEUP" = "yes" ]; then
-  export MAKEUP_BUILD_DIR=$HM_LIB
-  export AUXLIBS=$MAKEUP_BUILD_DIR/util/auxlibs/                                       # Where makeup compiles AUXLIBS
+  export MAKEUP_BUILD_DIR=$HM_LIB                  # Build together with source code
+  export AUXLIBS=$MAKEUP_BUILD_DIR/util/auxlibs/   # Where makeup compiles AUXLIBS
   #export PRECOMPILED="not_used"
   #export MAKE_OWN_PRECOMPILED=no
   # Set MAKE_OWN_PRECOMPILED=yes if you want to make your own pre-compiled binaries.
   # These will be placed in $PRECOMPILED. If $PRECOMPILED already exists, HARMONIE will be 
   # built on top of PRECOMPILED's compiled binaries.
-  export GRIB_API=/sw/sdev/Modules/grib/grib-1.13.0/
-  export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_405/bufrtables/                       # directory with BUFR tables
-  export BUFRTAB_DIR=$HM_LIB/util/auxlibs/bufr_405/bufrtables/                       # directory with BUFR
+  export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_405/bufrtables/                         # Directory with BUFR tables
+  export BUFRTAB_DIR=$HM_LIB/util/auxlibs/bufr_405/bufrtables/                         # Directory with BUFR
   export LOCAL_DEFINITION_TEMPLATES=$HM_LIB/util/auxlibs/gribex_000350/gribtemplates/  # Grib tables
   export ECMWF_LOCAL_TABLE_PATH=$HM_LIB/util/auxlibs/gribex_000350/gribtables/         # Grib definitions
-  export HDF_LIB="libhdf.a"                                                            # HDF library
 else
   export AUXLIBS=$PROD/lib/auxlibs/v2.6/FC15.0.1/lib                       # Pre-installed auxlibs
-  export GRIB_API=/sw/sdev/Modules/grib/grib-1.13.0/                       # directory for grib_api libraries
-  export BUFR_TABLES=$AUXLIBS/bufrtables/                                  # directory with BUFR tables
-  export BUFRTAB_DIR=$AUXLIBS/bufrtables/                                  # directory with BUFR
+  export BUFR_TABLES=$AUXLIBS/bufrtables/                                  # Directory with BUFR tables
+  export BUFRTAB_DIR=$AUXLIBS/bufrtables/                                  # Directory with BUFR
   export LOCAL_DEFINITION_TEMPLATES=$AUXLIBS/gribtemplates/                # Grib tables
   export ECMWF_LOCAL_TABLE_PATH=$AUXLIBS/gribtables/                       # Grib definitions
-  export HDF_LIB="libhdf.a"                                                # HDF library
 fi
 
 # NETCDF
 export NETCDF_INCLUDE="-I$NETCDF_ROOT/include"                  # NETCDF root dir
 export NETCDF_LIB="$NETCDF_ROOT/lib/libnetcdf.a $NETCDF_ROOT/lib/libpnetcdf.a $NETCDF_ROOT/lib/libnetcdff.a $NETCDF_ROOT/lib/libnetcdf.a $NETCDF_ROOT/lib/libpnetcdf.a -lcurl"
 
-# HDF5
+# HDF5 (Keep consistency with loaded module!)
 export HDF5_DIR=/home/sw/sdev/Modules/hdf5/hdf5-1.8.14
 export HDF5_INCLUDE="-I/$HDF5_DIR/include"
 export HDF5_LIB="$HDF5_DIR/lib/libhdf5_fortran.a $HDF5_DIR/lib/libhdf5.a $HDF5_DIR/lib/libhdf5_fortran.a $HDF5_DIR/lib/libhdf5_hl.a $HDF5_DIR/lib/libhdf5hl_fortran.a"
 
-# GRIB API
+# GRIB API (Keep consistency with loaded module!)
 export GRIB_API=/sw/sdev/Modules/grib/grib-1.13.0/
 export GRIB_API_INCLUDE="-I$GRIB_API/include"
 export GRIB_API_LIB="$GRIB_API/lib/libgrib_api_f90.a $GRIB_API/lib/libgrib_api.a $GRIB_API/lib/libgrib_api_f90.a /sw/sdev/Modules/jasper/jasper-1.900.1/lib/libjasper.a"
@@ -155,8 +152,8 @@ export LISTENER_MAXPIDS=2
 export DR_HOOK=${DR_HOOK-0}
 export DR_HOOK_INIT_SIGNALS=${DR_HOOK_INIT_SIGNALS-0}
 export DR_HOOK_SHOW_PROCESS_OPTIONS=0
-###export DR_HOOK_OPT=prof
-###export DR_HOOK_PROFILE=drhook.prof.%d
+#export DR_HOOK_OPT=prof                  # Turn on profiling
+#export DR_HOOK_PROFILE=drhook.prof.%d
 
 # Reduce amount of useless zeros at end
 export EC_PROFILE_HEAP=0
