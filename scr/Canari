@@ -223,7 +223,7 @@ else
   LFAPGD=.TRUE.
 fi
 
-if [ "$DTG" != $DTGBEG -a "${INITCLOUDFRACTI-yes}" = yes -a $PHYICS = "arome" ]; then
+if [ "$DTG" != $DTGBEG -a "${INITCLOUDFRACTI-yes}" = yes -a $PHYSICS = "arome" ]; then
    ICLOUDFRACTI="1"
    LCLOUDFRACTI=".TRUE."
 else
