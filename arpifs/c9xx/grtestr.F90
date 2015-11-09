@@ -1,4 +1,4 @@
-SUBROUTINE GRTESTR(SIMUL,SCAPR,KDIM,PX,PF,PG,PDXINI,KNBMAX)
+SUBROUTINE GRTESTR(YDGEOMETRY,SIMUL,SCAPR,KDIM,PX,PF,PG,PDXINI,KNBMAX)
 
 !***   *GRTESTR* - Test of the cost-function and its gradient
 
@@ -53,11 +53,13 @@ SUBROUTINE GRTESTR(SIMUL,SCAPR,KDIM,PX,PF,PG,PDXINI,KNBMAX)
 
 !     Modifications :
 !     ---------------
-!  02-08-06 Y.Tremolet : Use control_vectors.
-!  03-10-01 M.Hamrud   : CY28 Cleaning
-!  05-03-24 F. Taillefer : GRTEST --> GRTESTR (old version of GRTEST (cy15))
+!  02-08-06 Y.Tremolet  : Use control_vectors.
+!  03-10-01 M.Hamrud    : CY28 Cleaning
+!  05-03-24 F.Taillefer : GRTEST --> GRTESTR (old version of GRTEST (cy15))
+!  15-10-23 F.Taillefer : add geometry by argument
 !-----------------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1  , ONLY : JPIM     ,JPRB
 USE YOMHOOK   , ONLY : LHOOK,   DR_HOOK
 
@@ -65,6 +67,8 @@ IMPLICIT NONE
 
 !       Interface
 EXTERNAL SIMUL,SCAPR
+
+TYPE(GEOMETRY), INTENT(INOUT)    :: YDGEOMETRY
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDXINI,PX(KDIM),PF,PG(KDIM)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNBMAX,KDIM
 
@@ -87,6 +91,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !            ---------------
 
 IF (LHOOK) CALL DR_HOOK('GRTESTR',0,ZHOOK_HANDLE)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM)
 
 !       printing output unit number
 IOUT=6
@@ -104,7 +109,7 @@ ZH(:)=-PG(:)
 !          1.2 Set function f value and derivative at origin
 
 ZF0=PF
-CALL SCAPR(KDIM,PG,ZH,ZDF0)
+CALL SCAPR(YDDIM,KDIM,PG,ZH,ZDF0)
 WRITE(IOUT,*) 'GRTESTR F(0)=',ZF0,' DF(0)=',ZDF0
 IF(ZDF0 > 0.0_JPRB)WRITE(IOUT,*) 'GRTESTR Warning, DF should be negative'
 IF(ABS(ZDF0) < SQRT(EPSILON(ZDF0)))THEN
@@ -124,9 +129,9 @@ TSTLOOP : DO
 
   ZY(:)=PX(:)+ZA*ZH(:)
   WRITE(IOUT,*) '   calling simulator...'
-  CALL SIMUL(4,KDIM,ZY,ZFY,ZGY,ITEST+1)
+  CALL SIMUL(YDGEOMETRY,4,KDIM,ZY,ZFY,ZGY,ITEST+1)
   ZFA=ZFY
-  CALL SCAPR(KDIM,ZGY,ZH,ZDFA)
+  CALL SCAPR(YDDIM,KDIM,ZGY,ZH,ZDFA)
   WRITE(IOUT,*) '   results from simulator with ALPHA=',ZA,' :'
   WRITE(IOUT,*) 'GRTESTR F(a)=',ZFA,' DF(a)=',ZDFA
   ZABUF(ITEST)=ZA
@@ -380,5 +385,6 @@ ENDIF
 
 WRITE(IOUT,*) 'GRTESTR Goodbye.'
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('GRTESTR',1,ZHOOK_HANDLE)
 END SUBROUTINE GRTESTR
