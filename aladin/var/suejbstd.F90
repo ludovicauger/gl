@@ -91,7 +91,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
-#include "suecges.intfb.h"
 
 #include "fkstar.func.h"
 
@@ -295,7 +294,6 @@ IF (NPROC>1) THEN
   CALL MPL_BARRIER(CDSTRING='SUEJBSTD:')
   CALL GSTATS(721,1)
 ENDIF
-IF(NCONF==801.AND. .NOT.LBACKG) CALL SUECGES(YDGEOMETRY,YDFIELDS,YDMTRAJ)
 
 !     ------------------------------------------------------------------
 END ASSOCIATE
