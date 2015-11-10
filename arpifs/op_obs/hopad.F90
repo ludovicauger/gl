@@ -1264,27 +1264,6 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
 
     !*          4.5.5e Call radiative transfer model, RTTOV5-Adjoint
 
-    ! Do not compute TL/AD of the radiative transfer for passive data 
-    ICOUNTA(:) = 0                                                   
-    DO JNLV=1,IMXCOUNT                                               
-      DO JOBS=1,KDLEN                                                 
-        IF (JNLV>ICOUNT(JOBS)) CYCLE                                 
-        IBDY=IPNLV(JOBS,JNLV)                                        
-        IBODY = ROBODY%MLNKH2B(JOBS)+(IBDY-1)                               
-        ! Get status of data                                         
-        IDSTA = IBITS(INT(ROBODY%DATA(IBODY,ROBODY%DATUM_STATUS_AT_BODY)), NCMDPABP, NCMDPAOC)
-        IF ( IDSTA /= 1 ) THEN
-          ICOUNTA(JOBS) = ICOUNTA(JOBS) + 1                          
-          ! Overwrite arrays for non-passive channels only           
-          ZVPOBS(JOBS,ICOUNTA(JOBS)) = ZVPOBS(JOBS,JNLV)             
-          ZXPP(JOBS,ICOUNTA(JOBS),1) = ZXPP(JOBS,JNLV,1)             
-          ZEM(JOBS,ICOUNTA(JOBS))    = ZEM(JOBS,JNLV)                
-          ZEM5(JOBS,ICOUNTA(JOBS))   = ZEM5(JOBS,JNLV)               
-        ENDIF
-      ENDDO                                                          
-    ENDDO                                                            
-    !------------------------------------------------------------------
-
     IF (((ISENSOR == INST_ID_AIRS).AND.LCO2_DIAG_AIRS).OR.((&
        & ISENSOR == INST_ID_IASI).AND.LCO2_DIAG_IASI)) THEN 
         ZCTOP5(:)=500.0_JPRB
