@@ -1,4 +1,4 @@
 !    ------------------------------------------------------------------
-NAMELIST/NAMARG/LELAM,NCONF,LECMWF,CNMEXP,LSLAG,UTSTEP,CUSTOP,NSUPERSEDE
+NAMELIST/NAMARG/LELAM,NCONF,LECMWF,CNMEXP,LSLAG,TSTEP,UTSTEP,CUSTOP,NSUPERSEDE
 !     ------------------------------------------------------------------
 

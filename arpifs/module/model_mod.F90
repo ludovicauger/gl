@@ -542,6 +542,7 @@ CHARACTER(LEN=*),       INTENT(IN)    :: CDNAM
 INTEGER(KIND=JPIM) :: IOS
 CHARACTER (LEN=35) :: CLINE = '----------------------------------'
 LOGICAL :: LLOPENED
+REAL(KIND=JPRB) :: TSTEP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
