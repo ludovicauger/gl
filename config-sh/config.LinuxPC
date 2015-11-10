@@ -41,6 +41,7 @@ export L_GATHERV_WRGP=.FALSE.
 
 # Climate data location
 export HM_CLDATA=$HOME/climdata
+export GMTED2010_INPUT_PATH=$HM_CLDATA/GMTED  # Input data for GMTED topography
 
 #####################################################
 ## Customization and special settings 

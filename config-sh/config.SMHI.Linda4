@@ -40,7 +40,7 @@ export L_GATHERV_WRGP=.FALSE.
 
 # Climate data location
 export HM_CLDATA=~/harmonie/data/climate/40h1
-
+export GMTED2010_INPUT_PATH=$HM_CLDATA/GMTED            # Input data for GMTED topography
 
 export DR_HOOK=1
 export DR_HOOK_OPT=prof

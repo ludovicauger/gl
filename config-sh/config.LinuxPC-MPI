@@ -52,6 +52,7 @@ export LIBFRT=GFORTRAN`gfortran --version | head -1 | sed -e 's/[^0-9 ]//g' | aw
 
 # Climate data location
 export HM_CLDATA=$HOME/climdata/38h1.1
+export GMTED2010_INPUT_PATH=$HM_CLDATA/GMTED            # Input data for GMTED topography
 export HM_SAT_CONST=$HOME/sat_const
 
 # Perl and location of Perl-Tk toolkit

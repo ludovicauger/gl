@@ -37,6 +37,7 @@ SMSHOST=${SMSHOST-$HOST0}	# default is to run on HOST0
 
 export HM_CLDATA
 HM_CLDATA="/lustre/apps/hirlam2/Harmonie/harmonie_climate"	# climate data directory
+export GMTED2010_INPUT_PATH=$HM_CLDATA/GMTED            # Input data for GMTED topography
 
 # 2.3 Experiment identifier and directories
 

@@ -45,6 +45,7 @@ export LIBFRT=INTEL$(ifort -V 2>&1 | cut -s -d '_' -f 4 | sed 's/\./_/g')
 
 # Climate data location
 export HM_CLDATA=/nobackup/prod1/sm_uandr/HARMONIE/clim_database/
+export GMTED2010_INPUT_PATH=$HM_CLDATA/GMTED            # Input data for GMTED topography
 
 # Perl and location of Perl-Tk toolkit
 export PERL_TK=perl

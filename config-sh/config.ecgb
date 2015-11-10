@@ -38,6 +38,7 @@ HM_ARC=`perl -e '$_="'$HOME'"; s~^/.*/~/~; print $_, "/harmonie"'`
 
 export HM_CLDATA HM_SAT_CONST
 HM_CLDATA=/project/hirlam/harmonie/climate/40h1         # Climate data directory
+export GMTED2010_INPUT_PATH=$HM_CLDATA/GMTED            # Input data for GMTED topography
 HM_SAT_CONST=/project/hirlam/harmonie/sat_const/cy38h1  # Satellite const directory
 
 

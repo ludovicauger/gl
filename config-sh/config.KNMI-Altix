@@ -45,6 +45,7 @@ HM_REF_FS=$SCRATCH			# location of climate files directories
 HL_SDOC=				# directory with (support) information
 HL_DOC=https://hirlam.org/UG/HM_Documentation # HIRLAM documentation
 HM_CLDATA=$HOME/climdata		# climate data directory
+export GMTED2010_INPUT_PATH=$HM_CLDATA/GMTED   # Input data for GMTED topography
 HM_CLDATA_MODE=a+rx			# mode of the that directory
 
 ##HL_HTML=$hm_home/hirlam-doc	# directory for html documentation

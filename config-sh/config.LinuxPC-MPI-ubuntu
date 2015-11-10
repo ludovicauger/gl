@@ -56,7 +56,7 @@ export GRIB_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$HM_LIB/util/gr
 
 # Climate data location
 export HM_CLDATA=$HOME/climdata/40h1
-export GMTED2010_INPUT_PATH=$HM_CLDATA/GMTED
+export GMTED2010_INPUT_PATH=$HM_CLDATA/GMTED            # Input data for GMTED topography
 export HM_SAT_CONST=$HOME/const/sat_const
 
 # Perl and location of Perl-Tk toolkit

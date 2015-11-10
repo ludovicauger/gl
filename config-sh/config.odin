@@ -46,6 +46,7 @@ HL_SDOC=				# directory with (support) information
 HL_DOC=https://hirlam.org/UG/HM_Documentation # HARMONIE documentation
 HM_CLDATA_MODE=a+rx			# mode of the that directory
 HM_CLDATA=/home/xiaohua/clim_database
+export GMTED2010_INPUT_PATH=$HM_CLDATA/GMTED            # Input data for GMTED topography
 HL_OPRDAT=/oprdata/hiropr/hirlam/database/tmp/  # location of conventional data
 HL_SATDAT=/oprdata/hiropr/SATdata/              # location of satellite data
 export HL_OPRDAT HL_SATDAT

@@ -3,55 +3,102 @@
 #
 # Prepare GMTED2010 data to be used as input for PGD
 #
-# Export GMTED2010_INPUT_PATH and GMTED_XYZ_PATH outside control
-# the location of your *.tif and *.xyz files
-#
 
 LOCKFILE=$HM_DATA/lock.gmted2010
-trap "rm -f $LOCKFILE" 0
+
+error_exit() {
+    echo `date +"%Y-%m-%dT%H:%M:%SZ"` ERROR: $1 
+    rm -f $LOCKFILE
+    exit 1
+}
+
+trap "error_exit" INT TERM
 
 lockfile.sh $LOCKFILE
 
-GMTED2010_INPUT_PATH=${GMTED2010_INPUT_PATH-/project/hirlam/harmonie/climate/GMTED2010}
-GMTED2010_XYZ_PATH=${GMTED2010_XYZ_PATH-$CLIMDIR}
+tiflist=$(ls $GMTED2010_INPUT_PATH/*.tif | wc -l)
+[ $tiflist -gt 0 ] || error_exit "No geotiff files in $GMTED2010_INPUT_PATH"
 
-$MKDIR $CLIMDIR
+GDALROOT=$(which gdal_merge.py | sed 's/\/bin.*$//g')
+[ $? -eq 0 ] || error_exit "GDAL scripts missing"
 
-# Convert from tif files
-
-DOIT=0
-ls $GMTED2010_XYZ_PATH/*.xyz && DOIT=1
-
-if [ $DOIT -eq 0 ] ; then
-
-  for F in $( ls -1 $GMTED2010_INPUT_PATH/*.tif ) ; do
-    FF=$( basename $F .tif | sed "s/20101117_//" ).xyz
-    gdal_translate -of XYZ $F $GMTED2010_XYZ_PATH/$FF
-  done
-fi
-
-ln -sf $GMTED2010_XYZ_PATH/*xyz .
+$MKDIR $CLIMDIR || error_exit "Unable to create $CLIMDIR"
 
 # Find extension of the domain
 $BINDIR/domain_prop_grib_api -MAX_EXTR \
 -NLON $NLON -NLAT $NLAT \
 -LATC $LATC -LONC $LONC \
 -LAT0 $LAT0 -LON0 $LON0 \
--GSIZE $GSIZE 2>/dev/null 1>foo
+-GSIZE $GSIZE 2>/dev/null | awk '{print int($1)}' > foo || error_exit "Program domain_prop_grib_api failed"
 
  EAST=$( tail -1 foo | head -1 | sed 's/ //g' )
 NORTH=$( tail -2 foo | head -1 | sed 's/ //g' )
  WEST=$( tail -3 foo | head -1 | sed 's/ //g' )
 SOUTH=$( tail -4 foo | head -1 | sed 's/ //g' )
 
-# Convert input files to PGD readable format
-#cp $HM_LIB/scr/hires_topog_gather_tiles_convert.f .
-#gfortran -O2 -fbacktrace -fconvert=big-endian -Wall -pedantic-errors -pedantic -finit-integer=-666  -finit-real=nan hires_topog_gather_tiles_convert.f 
+# Find the latitudes
+GMTED2010_INPUT_LATS=""
+for LAT in $(seq 70 -20 0); do 
+  [ $NORTH -gt $LAT ] && GMTED2010_INPUT_LATS="${GMTED2010_INPUT_LATS}${LAT}N "
+  if [ $SOUTH -gt $LAT ]; then
+    HDR_SOUTH=$LAT
+    break
+  fi
+done
+HDR_NORTH=$(echo $GMTED2010_INPUT_LATS | sed 's/N//g' | awk '{print $1+20}')
+ 
+# Find the longitudes
+GMTED2010_INPUT_LONS=""
+HDR_WEST=999
+for LON in $(seq -60 30 90); do 
+  if [ $WEST -lt $LON ]; then
+    GMTEDLON=$(echo $LON | awk '{lon=$1-30; if ($1 <= 0) {printf "%03dW\n",-1*lon} else {printf "%03dE\n",lon}}')     
+    GMTED2010_INPUT_LONS="${GMTED2010_INPUT_LONS}${GMTEDLON} " 
+    [ $HDR_WEST -eq 999 ] && HDR_WEST=$(echo $LON | awk '{print $1-30}')
+  fi
+  if [ $EAST -lt $LON ]; then 
+    HDR_EAST=$LON
+    break
+  fi
+done
 
-$BINDIR/hires_topog_gather_tiles_convert $NORTH $SOUTH $EAST $WEST || exit 1
-mv gmted2010.hdr gmted2010.dir $CLIMDIR/.
+# Create the input filelist
+GMTED2010_INPUT_FILES=""
+for LAT in $GMTED2010_INPUT_LATS; do
+  for LON in $GMTED2010_INPUT_LONS; do
+    GMTEDFILE=${GMTED2010_INPUT_PATH}/${LAT}${LON}*mea075.tif
+    GMTED2010_INPUT_FILES="$GMTED2010_INPUT_FILES $GMTEDFILE "
+  done
+done
 
+# Merge the GMTED2010 tiles into one geotif
+LD_LIBRARY_PATH=${GDALROOT}/lib PYTHONPATH=${GDALROOT}/lib64/python2.6/site-packages gdal_merge.py -o $CLIMDIR/gmted_mea075.tif $GMTED2010_INPUT_FILES || error_exit "Script gdal_merge.py failed"
+
+# Find the size of the new geotif
+gdalinfo $CLIMDIR/gmted_mea075.tif | grep "^Size" | grep -o [0-9].* | sed 's/,//g' > foo || error_exit "Program gdalinfo failed"
+HDR_ROWS=$(cat foo | awk '{print $2+1}')
+HDR_COLS=$(cat foo | awk '{print $1+1}')
+
+# Convert the GMTED2010 geotif -> binary format
+LD_LIBRARY_PATH=${GDALROOT}/lib PYTHONPATH=${GDALROOT}/lib64/python2.6/site-packages tif2bin.py $CLIMDIR/gmted_mea075.tif $CLIMDIR/gmted2010.dir
+
+[ -s $CLIMDIR/gmted2010.dir ] || error_exit "Unable to convert tif to bin"
+
+# Create the header file
+cat > ${CLIMDIR}/gmted2010.hdr << EOF
+nodata: -9999
+north: ${HDR_NORTH}.
+south: ${HDR_SOUTH}.
+west: ${HDR_WEST}.
+east: ${HDR_EAST}.
+rows: ${HDR_ROWS}
+cols: ${HDR_COLS}
+recordtype: integer 16 bytes
+EOF
+
+[ -s $CLIMDIR/gmted2010.hdr ] || error_exit "Unable to write header file"
+
+rm -f $CLIMDIR/gmted_mea075.tif
 rm -f $LOCKFILE
 
-trap - 0
-exit
+exit 0

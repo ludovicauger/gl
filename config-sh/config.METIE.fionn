@@ -51,6 +51,7 @@ export HM_CLDATA HM_CLDATA_MODE
 HARMONIE_CONFIG=METIE.fionn 		# GNU-make (FFLAGS, etc)
 HM_REF_FS=$SCRATCH			# location of climate files directories
 HM_CLDATA=$TEMP/data/harmonie_climate	# climate data directory
+export GMTED2010_INPUT_PATH=$HM_CLDATA/GMTED            # Input data for GMTED topography
 HM_CLDATA_MODE=a+rx			# mode of the that directory
 
 # 2.3 Experiment identifier and directories

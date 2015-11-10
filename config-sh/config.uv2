@@ -81,6 +81,7 @@ export DR_HOOK_IGNORE_SIGNALS=8
 
 # Climate data location
 export HM_CLDATA=/mkap30/home/shthm/hm_clim/38h1
+export GMTED2010_INPUT_PATH=$HM_CLDATA/GMTED            # Input data for GMTED topography
 export HM_SAT_CONST=/mkap30/home/shthm/hm_clim/sat_const
 
 # Perl and location of Perl-Tk toolkit

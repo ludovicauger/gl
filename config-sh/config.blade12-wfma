@@ -37,7 +37,7 @@ SMSHOST=${SMSHOST-$HOST0}	# default is to run on HOST0
 
 export HM_CLDATA
 HM_CLDATA=/mnt/blade12/scratch/roger/HARMONIE/climate/37h1
-
+export GMTED2010_INPUT_PATH=$HM_CLDATA/GMTED            # Input data for GMTED topography
 
 # 2.3 Experiment identifier and directories
 

@@ -49,6 +49,7 @@ export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:${HM_LIB}/util/grib_api/fortran/.libs:${
 
 # Climate data location
 export HM_CLDATA=/home/ewhelan/harmonie_climate/38h1.1
+export GMTED2010_INPUT_PATH=$HM_CLDATA/GMTED            # Input data for GMTED topography
 export HM_SAT_CONST=/home/ewhelan/harmonie_sat_const
 
 
