@@ -411,7 +411,7 @@ MODULE RTTOV_CONST
   REAL(KIND=JPRB), PARAMETER :: CLWMAX = 1.0_JPRB         ! kg/kg
   REAL(KIND=JPRB), PARAMETER :: CLWMIN = 0.0_JPRB         ! kg/kg
   ! Surface Pressure
-  REAL(KIND=JPRB), PARAMETER :: PMAX   = 1100.0_JPRB      ! surface pressure hPa
+  REAL(KIND=JPRB), PARAMETER :: PMAX   = 1200.0_JPRB      ! surface pressure hPa
   REAL(KIND=JPRB), PARAMETER :: PMIN   = 400.0_JPRB       ! hPa
   ! Surface Wind
   REAL(KIND=JPRB), PARAMETER :: WMAX   =  100.0_JPRB      ! surface wind speed (m/s)
