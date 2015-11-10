@@ -2373,7 +2373,7 @@ ENDIF
 !                 ------------------------------------------
 
 IF( .NOT.LECMWF .AND. ( ISENSOR == INST_ID_ATMS .OR. &
-                      & INST_ID_SSMIS ) ) THEN
+                      & ISENSOR == INST_ID_SSMIS ) ) THEN
   CALL SAT_AVG_STDEV_FILTER(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU,&
                           & JOBS,ISENSOR)
 ENDIF
