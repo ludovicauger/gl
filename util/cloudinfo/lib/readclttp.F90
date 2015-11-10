@@ -1,21 +1,84 @@
 SUBROUTINE READCLTTP(CLTTP_HDF5, PCTT, PGRIDLAT, PGRIDLON, NGRIDSIZE)
+!
+! Determine cloud top temperature from MSG cloud top data
+!
+!    Algorithm:      Sibbo van der Veen, KNMI
+!    Implementation: Toon Moene, KNMI, 2015
+!
+! Use HDF5 Module
+!
+USE HDF5
+!
+IMPLICIT NONE
+!
+! Arguments
+!
 CHARACTER*(*), INTENT(IN) :: CLTTP_HDF5
 REAL, DIMENSION(:), INTENT(OUT) :: PCTT
 REAL, DIMENSION(:), INTENT(IN)  :: PGRIDLAT, PGRIDLON
 INTEGER, INTENT(IN) :: NGRIDSIZE
 !
+! Local constants
+!
+CHARACTER*(*), PARAMETER :: DSET_NAME = "/image5/image_data"
+!
+! Local variables
+!
+INTEGER :: IERROR
+INTEGER(HID_T) :: FILE_ID, DSET_ID
+INTEGER, DIMENSION(:,:), ALLOCATABLE :: PIXEL_DATA
+INTEGER(HSIZE_T), DIMENSION(2) :: PIXEL_DIMS, MAXDIMS
+!
+! Initialize the Fortran HDF5 interface
+!
+CALL H5OPEN_F(IERROR)
+IF (IERROR < 0) CALL ABORT
+!
 ! Open HDF5 file with MSG cloud top temperatures
 !
-! Read size of pixel array
+CALL H5FOPEN_F(CLTTP_HDF5, H5F_ACC_RDONLY_F, FILE_ID, IERROR)
+IF (IERROR < 0) CALL ABORT
 !
-! Allocate local array with that size
+! Open the dataset in the file
+!
+CALL H5DOPEN_F(FILE_ID, DSET_NAME, DSET_ID, IERROR)
+IF (IERROR < 0) CALL ABORT
+!
+! Read the dimensions of the pixel array
+!
+CALL H5SGET_SIMPLE_EXTENT_DIMS_F(DSET_ID, PIXEL_DIMS, MAXDIMS, IERROR)
+IF (IERROR < 0) CALL ABORT
+PRINT*,'PIXEL ARRAY, 1ST DIMENSION:',PIXEL_DIMS(1) &
+      ,' 2ND DIMENSION:',PIXEL_DIMS(2)
+!
+! Allocate a local array with those dimensions
+!
+ALLOCATE(PIXEL_DATA(PIXEL_DIMS(1), PIXEL_DIMS(2)))
 !
 ! Read pixel array
 !
+CALL H5DREAD_F(DSET_ID, H5T_NATIVE_INTEGER_2, PIXEL_DATA, PIXEL_DIMS, IERROR)
+IF (IERROR < 0) CALL ABORT
+PRINT*,'FIRST 10 VALUES OF PIXEL ARRAY:',PIXEL_DATA(:10,1)
+PRINT*,'LAST 10 VALUES OF PIXEL ARRAY:',PIXEL_DATA(PIXEL_DIMS(1),PIXEL_DIMS(2)-10:)
+!
+! Close the dataset
+!
+CALL H5DCLOSE_F(DSET_ID, IERROR)
+IF (IERROR < 0) CALL ABORT
+!
 ! Close HDF5 file
 !
-! For each grid point:
-!   1. Determine nearest pixel
-!   2. Copy cloud top temperature of that pixel into PCTT
+CALL H5FCLOSE_F(FILE_ID, IERROR)
+IF (IERROR < 0) CALL ABORT
+!
+! Close the Fortran HDF5 interface
+!
+CALL H5CLOSE_F(IERROR)
+IF (IERROR < 0) CALL ABORT
+!
+! For each pixel:
+!   1. Determine nearest grid point
+!   2. Copy cloud top temperature of that pixel into PCTT at that point
 !
 END SUBROUTINE READCLTTP

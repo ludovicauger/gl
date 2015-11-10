@@ -17,7 +17,7 @@ INTEGER, INTENT(IN) :: NGRIDSIZE
 !
 INTEGER NEAREST
 REAL    WEIGHT(NGRIDSIZE), SUM_OF_WEIGHTS(NGRIDSIZE)
-REAL    ZCLDH
+REAL    ZCLDH, ZHGT
 !
 INTEGER   JP3
 INTEGER   JP4
@@ -127,11 +127,12 @@ DO J = 1, ISUP(6)
    MA=1
    DO I = 1, ISUP(5)
       K = I + NELEM*(J-1)
-      IF (ITDEXP(I).EQ.1001) WMOID=NINT(VALUES(K))*1000
-      IF (ITDEXP(I).EQ.1002) WMOID=WMOID+NINT(VALUES(K))
-      IF (ITDEXP(I).EQ.4004) IH=NINT(VALUES(K))
-      IF (ITDEXP(I).EQ.5001) ZLAT=VALUES(K)
-      IF (ITDEXP(I).EQ.6001) ZLON=VALUES(K)
+      IF (ITDEXP(I).EQ.1001) WMOID=NINT(VALUES(K))*1000   ! Station
+      IF (ITDEXP(I).EQ.1002) WMOID=WMOID+NINT(VALUES(K))  !  Identification
+      IF (ITDEXP(I).EQ.4004) IH=NINT(VALUES(K))           ! Hour of observation
+      IF (ITDEXP(I).EQ.7030) ZHGT=VALUES(K)               ! Height of station
+      IF (ITDEXP(I).EQ.5001) ZLAT=VALUES(K)               ! Latitude of station
+      IF (ITDEXP(I).EQ.6001) ZLON=VALUES(K)               ! Longitude of station
       IF (ITDEXP(I).EQ.20013) THEN
          CLDHEIGHT(MH)=VALUES(K)
          MH=MH+1
@@ -157,6 +158,10 @@ IF (CLDHEIGHT(2) > 0.1) THEN
    ENDIF
 ENDIF
 !
+! Add station height to cloud base height
+!
+ZCLDH = ZCLDH + ZHGT
+!
 ! Weigh almost all SYNOP observations of cloud base, but with a 1/distance**6 weight.
 !
 WHERE (ABS(ZLAT - PGRIDLAT) < 100. .AND. ABS(ZLON - PGRIDLON) < 100.)
@@ -171,8 +176,8 @@ NEAREST = MINLOC((PGRIDLAT - ZLAT)**2 + (PGRIDLON - ZLON)**2, DIM=1)
 !
 ! Print some statistics.
 !
-PRINT*,'STATION: ',WMOID,' LAT:',ZLAT,' LON:',ZLON,' CLOUD BASE HEIGHT:',ZCLDH &
-      ,' MSG MASK:',PMSK(NEAREST),' MSG CTT:',PCTT(NEAREST)
+PRINT*,'STATION: ',WMOID,' LAT:',ZLAT,' LON:',ZLON,' STATION HEIGHT:',ZHGT &
+      ,' CLOUD BASE HEIGHT:',ZCLDH,' MSG MASK:',PMSK(NEAREST),' MSG CTT:',PCTT(NEAREST)
 !
 ! Read next BUFR message
 !
