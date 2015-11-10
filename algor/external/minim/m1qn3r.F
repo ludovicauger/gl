@@ -1,6 +1,9 @@
-      SUBROUTINE M1QN3R (SIMULR,PROSCAR,CTONBR,CTCABR,N,X,F,G,DXMIN,DF1,&
+      SUBROUTINE M1QN3R (YDGEOMETRY,                                    &
+     &                   SIMULR,PROSCAR,CTONBR,CTCABR,N,X,F,G,DXMIN,DF1,&
      &                   EPSG,IMPRES,IO,MODE,NITER,NSIM,IZ,RZ,NRZ)
 !AUTOPROMOTE
+
+      USE GEOMETRY_MOD , ONLY : GEOMETRY
       USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !----
@@ -59,11 +62,11 @@
 !     plus recents.
 !
 !----
-!
 !         arguments
 !
       IMPLICIT NONE
 
+      TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
       INTEGER(KIND=JPIM) :: N
       INTEGER(KIND=JPIM) :: IMPRES
       INTEGER(KIND=JPIM) :: IO
@@ -93,6 +96,8 @@
 !
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('M1QN3R',0,ZHOOK_HANDLE)
+      ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM)
+
       IF (IMPRES.GE.1)                                                  &
      &    WRITE (IO,900) N,DXMIN,DF1,EPSG,NITER,NSIM,IMPRES
 900   FORMAT (/" M1QN3 (Version 2.0b, December 1993): entry point"/     &
@@ -214,7 +219,8 @@
 !
 !---- call the optimization code
 !
-      CALL M1QN3AR (SIMULR,PROSCAR,CTONBR,CTCABR,N,X,F,G,DXMIN,DF1,EPSG,&
+      CALL M1QN3AR (YDGEOMETRY,                                         &
+     &              SIMULR,PROSCAR,CTONBR,CTCABR,N,X,F,G,DXMIN,DF1,EPSG,&
      &              IMPRES,IO,MODE,NITER,NSIM,INMEMO,IZ(3),IZ(4),IZ(5), &
      &              RZ(ID),RZ(IGG),RZ(IDIAG),RZ(IAUX),RZ(IALPHA),       &
      &              RZ(IYBAR),RZ(ISBAR))
@@ -227,16 +233,17 @@
      &        /5X,"number of iterations: ",I4                           &
      &        /5X,"number of simulations: ",I6                          &
      &        /5X,"realized relative precision on g: ",E9.2)
-      CALL PROSCAR (N,X,X,PS)
+      CALL PROSCAR (YDDIM,N,X,X,PS)
       R1=SQRT(PS)
-      CALL PROSCAR (N,G,G,PS)
+      CALL PROSCAR (YDDIM,N,G,G,PS)
       R2=SQRT(PS)
       IF (IMPRES.GE.1) WRITE (IO,906) R1,F,R2
 906   FORMAT (5X,"norm of x = ",E15.8                                   &
      &       /5X,"f         = ",E15.8                                   &
      &       /5X,"norm of g = ",E15.8)
+
+      END ASSOCIATE
       IF (LHOOK) CALL DR_HOOK('M1QN3R',1,ZHOOK_HANDLE)
       ENDSUBROUTINE M1QN3R
 !
 !-----------------------------------------------------------------------
-!

@@ -1,6 +1,8 @@
-      SUBROUTINE DDR (PROSCAR,CTONBR,CTCABR,N,SSCALE,NM,DEPL,AUX,JMIN,  &
+      SUBROUTINE DDR (YDDIM,PROSCAR,CTONBR,CTCABR,N,SSCALE,NM,DEPL,AUX,JMIN,  &
      &                JMAX,PRECOS,DIAG,ALPHA,YBAR,SBAR)
 !AUTOPROMOTE
+
+      USE YOMDIM  , ONLY : TDIM
       USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !----
@@ -28,6 +30,7 @@
 !
 !         arguments
 !
+      TYPE(TDIM) , INTENT(INOUT) :: YDDIM
       LOGICAL :: SSCALE
       INTEGER(KIND=JPIM) :: N
       INTEGER(KIND=JPIM) :: NM
@@ -58,7 +61,7 @@
       DO 100 J=JFIN,JMIN,-1
           JP=J
           IF (JP.GT.NM) JP=JP-NM
-          CALL PROSCAR (N,DEPL,SBAR(1,JP),PS)
+          CALL PROSCAR (YDDIM,N,DEPL,SBAR(1,JP),PS)
           R=PS
           ALPHA(JP)=R
           DO 20 I=1,N
@@ -85,7 +88,7 @@
       DO 200 J=JMIN,JFIN
           JP=J
           IF (JP.GT.NM) JP=JP-NM
-          CALL PROSCAR (N,DEPL,YBAR(1,JP),PS)
+          CALL PROSCAR (YDDIM,N,DEPL,YBAR(1,JP),PS)
           R=ALPHA(JP)-PS
           DO 120 I=1,N
               DEPL(I)=DEPL(I)+R*SBAR(I,JP)
