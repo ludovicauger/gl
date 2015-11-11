@@ -76,18 +76,6 @@ LL=${LL-06}                             # Forecast length   [h]
 LLMAIN_FREQ=6                           # Frequency for longer forecasts with LLMAIN forecast length
                                         # Only active if LLMAIN is set
 
-# **** Climate files **** 
-CREATE_CLIMATE=${CREATE_CLIMATE-yes}    # Run climate generation (yes|no)
-CLIMDIR=$HM_DATA/climate                # Climate files directory 
-BDCLIM=$HM_DATA/${BDLIB}/climate        # Boundary climate files (ald2ald,ald2aro)
-                                        # This should point to intermediate aladin  
-                                        # climate file in case of hir2aro,ifs2aro processes.
-
-# Physiography input for SURFEX
-ECOCLIMAP_VERSION=2.2                   # Version of ECOCLIMAP for surfex (1,2)
-                                        # Available versions are 1.1-1.5,2.0-2.2
-SOIL_TEXTURE_VERSION=FAO                # Soil texture input data FAO|HWSD_v2
-
 # **** High level forecast options ****
 NAMELIST_BASE="harmonie"                # Input for namelist generation (harmonie|alaro1)
                                         #   harmonie : The default HARMONIE namelist base nam/harmonie_namelists.pm
@@ -231,6 +219,18 @@ PERTSURF="no"                           # yes     : perturb also the surface obs
 										# no      : no perturbation for surface observations.
 
 FESTAT=no                               # Extract differences and do Jb calculations (no|yes)
+
+# **** Climate files **** 
+CREATE_CLIMATE=${CREATE_CLIMATE-yes}    # Run climate generation (yes|no)
+CLIMDIR=$HM_DATA/climate                # Climate files directory 
+BDCLIM=$HM_DATA/${BDLIB}/climate        # Boundary climate files (ald2ald,ald2aro)
+                                        # This should point to intermediate aladin  
+                                        # climate file in case of hir2aro,ifs2aro processes.
+
+# Physiography input for SURFEX
+ECOCLIMAP_VERSION=2.2                   # Version of ECOCLIMAP for surfex (1,2)
+                                        # Available versions are 1.1-1.5,2.0-2.2
+SOIL_TEXTURE_VERSION=FAO                # Soil texture input data FAO|HWSD_v2
 
 # **** Archiving settings ****
 TFLAG="h"                               # Time flag for model output. (h|min)
