@@ -70,6 +70,7 @@ if [[ $HOST0 =~ ecgb ]] && [[ $SMSHOST =~ ecgb ]] ; then
   module load perl/5.16.3-01
   module load ecflow/4.0.6
   module load subversion/1.8.9
+  module load gdal/1.11.1
 
   HM_DATA=$lvfshost0/hm_home/$EXP	# HM_DATA on main HARMONIE host
   HM_LIB=$HM_DATA/lib
@@ -169,6 +170,11 @@ export SMSFLAGDIRH1		# directory of mSMS semaphore files
 SMSFLAGDIRH1=`echo $HOME | sed "s/home/perm/"`/HARMONIE/$EXP
 
 export COLLECTLOG_SLEEP=10
+
+# GDAL Python library
+
+export LD_LIBRARY_PATH=/usr/local/apps/gdal/1.11.1/lib:$LD_LIBRARY_PATH
+export PYTHONPATH=/usr/local/apps/gdal/1.11.1/lib64/python2.6/site-packages:$PYTHONPATH
 
 # 6.6 GRIB API
 

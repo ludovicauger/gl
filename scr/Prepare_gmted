@@ -19,9 +19,6 @@ lockfile.sh $LOCKFILE
 tiflist=$(ls $GMTED2010_INPUT_PATH/*.tif | wc -l)
 [ $tiflist -gt 0 ] || error_exit "No geotiff files in $GMTED2010_INPUT_PATH"
 
-GDALROOT=$(which gdal_merge.py | sed 's/\/bin.*$//g')
-[ $? -eq 0 ] || error_exit "GDAL scripts missing"
-
 $MKDIR $CLIMDIR || error_exit "Unable to create $CLIMDIR"
 
 # Find extension of the domain
@@ -72,15 +69,15 @@ for LAT in $GMTED2010_INPUT_LATS; do
 done
 
 # Merge the GMTED2010 tiles into one geotif
-LD_LIBRARY_PATH=${GDALROOT}/lib PYTHONPATH=${GDALROOT}/lib64/python2.6/site-packages gdal_merge.py -o $CLIMDIR/gmted_mea075.tif $GMTED2010_INPUT_FILES || error_exit "Script gdal_merge.py failed"
+gdal_merge.py -o $CLIMDIR/gmted_mea075.tif $GMTED2010_INPUT_FILES || error_exit "Script gdal_merge.py failed"
 
 # Find the size of the new geotif
 gdalinfo $CLIMDIR/gmted_mea075.tif | grep "^Size" | grep -o [0-9].* | sed 's/,//g' > foo || error_exit "Program gdalinfo failed"
-HDR_ROWS=$(cat foo | awk '{print $2+1}')
-HDR_COLS=$(cat foo | awk '{print $1+1}')
+HDR_ROWS=$(cat foo | awk '{print $2}')
+HDR_COLS=$(cat foo | awk '{print $1}')
 
 # Convert the GMTED2010 geotif -> binary format
-LD_LIBRARY_PATH=${GDALROOT}/lib PYTHONPATH=${GDALROOT}/lib64/python2.6/site-packages tif2bin.py $CLIMDIR/gmted_mea075.tif $CLIMDIR/gmted2010.dir
+tif2bin.py $CLIMDIR/gmted_mea075.tif $CLIMDIR/gmted2010.dir
 
 [ -s $CLIMDIR/gmted2010.dir ] || error_exit "Unable to convert tif to bin"
 

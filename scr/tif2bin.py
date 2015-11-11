@@ -1,6 +1,11 @@
 #!/usr/bin/env python
 import sys
-import gdal
+try:
+    import gdal
+except Exception:
+    print "No GDAL available"
+    sys.exit(1)
+
 infile=sys.argv[1]
 outfile=sys.argv[2]
 ds = gdal.Open(infile)
