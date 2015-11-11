@@ -1,4 +1,4 @@
-SUBROUTINE READCLMSK(CLMSK_HDF5, PMSK, PGRIDLAT, PGRIDLON, NGRIDSIZE)
+SUBROUTINE READCLMSK(CLMSK_HDF5, PMSK, PGRIDLAT, PGRIDLON, PDELX, PDELY, KGRIDSIZE)
 !
 ! Determine cloud cover from MSG cloud mask data
 !
@@ -14,9 +14,10 @@ IMPLICIT NONE
 ! Arguments
 !
 CHARACTER*(*), INTENT(IN) :: CLMSK_HDF5
-REAL, DIMENSION(:), INTENT(OUT) :: PMSK
-REAL, DIMENSION(:), INTENT(IN)  :: PGRIDLAT, PGRIDLON
-INTEGER, INTENT(IN) :: NGRIDSIZE
+REAL, DIMENSION(KGRIDSIZE), INTENT(OUT) :: PMSK
+REAL, DIMENSION(KGRIDSIZE), INTENT(IN)  :: PGRIDLAT, PGRIDLON
+REAL, INTENT(IN)    :: PDELX, PDELY
+INTEGER, INTENT(IN) :: KGRIDSIZE
 !
 ! Local constants
 !
@@ -24,10 +25,15 @@ CHARACTER*(*), PARAMETER :: DSET_NAME = "/CMa"
 !
 ! Local variables
 !
-INTEGER :: IERROR
+INTEGER :: IERROR, NEAREST, JX, JY
 INTEGER(HID_T) :: FILE_ID, DSET_ID
-INTEGER, DIMENSION(:,:), ALLOCATABLE :: PIXEL_DATA
-INTEGER(HSIZE_T), DIMENSION(2) :: PIXEL_DIMS, MAXDIMS
+INTEGER, DIMENSION(:,:), ALLOCATABLE :: NPIXEL_DATA
+INTEGER(HSIZE_T), DIMENSION(2) :: NPIXEL_DIMS, MAXDIMS
+REAL :: ZLAT, ZLON
+!
+PRINT*
+PRINT*, 'READ THE MSG CLOUD MASK'
+PRINT*
 !
 ! Initialize the Fortran HDF5 interface
 !
@@ -46,22 +52,28 @@ IF (IERROR < 0) CALL ABORT
 !
 ! Read the dimensions of the pixel array
 !
-CALL H5SGET_SIMPLE_EXTENT_DIMS_F(DSET_ID, PIXEL_DIMS, MAXDIMS, IERROR)
+CALL H5SGET_SIMPLE_EXTENT_DIMS_F(DSET_ID, NPIXEL_DIMS, MAXDIMS, IERROR)
 IF (IERROR < 0) CALL ABORT
-PRINT*,'PIXEL ARRAY, 1ST DIMENSION:',PIXEL_DIMS(1) &
-      ,' 2ND DIMENSION:',PIXEL_DIMS(2)
+PRINT*,'PIXEL ARRAY, 1ST DIMENSION:',NPIXEL_DIMS(1) &
+      ,' 2ND DIMENSION:',NPIXEL_DIMS(2)
 !
 ! Allocate a local array with those dimensions
 !
-ALLOCATE(PIXEL_DATA(PIXEL_DIMS(1), PIXEL_DIMS(2)))
+ALLOCATE(NPIXEL_DATA(NPIXEL_DIMS(1), NPIXEL_DIMS(2)))
 !
 ! Read pixel array (should type be H5T_NATIVE_CHARACTER, combined with
 ! ICHAR, to treat unsigned correctly ?)
 !
-CALL H5DREAD_F(DSET_ID, H5T_NATIVE_INTEGER_1, PIXEL_DATA, PIXEL_DIMS, IERROR)
+CALL H5DREAD_F(DSET_ID, H5T_NATIVE_INTEGER_1, NPIXEL_DATA, NPIXEL_DIMS, IERROR)
 IF (IERROR < 0) CALL ABORT
-PRINT*,'FIRST 10 VALUES OF PIXEL ARRAY:',PIXEL_DATA(:10,1)
-PRINT*,'LAST 10 VALUES OF PIXEL ARRAY:',PIXEL_DATA(PIXEL_DIMS(1),PIXEL_DIMS(2)-10:)
+!
+! This is actually an array of unsigned bytes, so ensure that the range of
+! numbers -128 ... -1 is converted to 128 ... 255
+!
+WHERE(NPIXEL_DATA < 0) NPIXEL_DATA = NPIXEL_DATA + 256
+!
+PRINT*,'FIRST 10 VALUES OF PIXEL ARRAY:',NPIXEL_DATA(:10,1)
+PRINT*,'LAST 10 VALUES OF PIXEL ARRAY:',NPIXEL_DATA(NPIXEL_DIMS(1),NPIXEL_DIMS(2)-9:)
 !
 ! Close the dataset
 !
@@ -83,5 +95,34 @@ IF (IERROR < 0) CALL ABORT
 !   2. Compute average cloud cover based on a 5 (lon) x 3 (lat)
 !      array of pixels around that pixel.
 !   3. Store result in PMSK at the grid point
+!
+DO JX = 3, NPIXEL_DIMS(1) - 2
+   DO JY = 2, NPIXEL_DIMS(2) - 1
+!
+! Determine latitude / longitude position of this pixel
+!
+      CALL CONVPD(1, JX, JY, ZLON, ZLAT, IERROR)
+      IF (IERROR /= 0) THEN
+         WRITE(0,*) 'CONVPD ERROR:', IERROR
+         CALL ABORT
+      ENDIF
+!
+! Determine if pixel position is inside model grid
+!
+      NEAREST = MINLOC((PGRIDLAT - ZLAT)**2 + (PGRIDLON - ZLON)**2, DIM=1)
+!
+! If the nearest grid point is more than half a grid cell away,
+! this indicates the geolocation of the pixel is outside of the model grid.
+! In that case we continue with the next pixel.
+!
+      IF ((PGRIDLAT(NEAREST) - ZLAT)**2 + (PGRIDLON(NEAREST) - ZLON)**2 &
+        > 1.1 * (PDELX**2 + PDELY**2) / 4.) CYCLE
+!
+! Set the cloud cover.
+!
+      PMSK(NEAREST) = SUM(NPIXEL_DATA(JX-2:JX+2,JY-1:JY+1))/15) / 100.
+!
+   ENDDO
+ENDDO
 !
 END SUBROUTINE READCLMSK
