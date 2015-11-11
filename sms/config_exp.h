@@ -112,7 +112,6 @@ ANASURF=CANARI_OI_MAIN                  # Surface analysis (CANARI|CANARI_OI_MAI
                                         # CANARI_OI_MAIN    : CANARI + SURFEX OI
                                         # CANARI_EKF_SURFEX : CANARI + SURFEX EKF ( experimental )
                                         # none              : No surface assimilation
-ANASURF_INLINE="yes"                     # Calls SODA interface from inside CANARI if set to yes (experimental)
 ANASURF_MODE="before"                   # When ANASURF should be done
                                         # before            : Before ANAATMO
                                         # after             : After ANAATMO
@@ -342,7 +341,7 @@ export ANASURF_MODE EXT_BDDIR EXT_BDFILE EXT_ACCESS JB_INTERPOL SINGLEOBS
 export FIELDMONITOR MAPBIN
 
 export DR_HOOK_NOT_MPI=""
-export ANAATMO ANASURF ANASURF_INLINE VLEV VER_SDATE ARCHIVE_ECMWF FLDEXTR SST
+export ANAATMO ANASURF VLEV VER_SDATE ARCHIVE_ECMWF FLDEXTR SST
 export MAKEODB2
 export NOUTERLOOP ILRES TSTEP4D
 export OBDIR RADARDIR OBSMONITOR

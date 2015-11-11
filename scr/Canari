@@ -205,7 +205,7 @@ lsmixbc=.FALSE.
 [ "$LSMIXBC" = yes ] && lsmixbc=.TRUE.
 
 # Activate call to SODA from CANARI
-if [ "$ANASURF_INLINE" == "yes" -a "$ANASURF" != "CANARI" ]; then
+if [ "$ANASURF" != "CANARI" ]; then
   LAEICS_SX=.TRUE.
 else
   LAEICS_SX=.FALSE.
@@ -260,7 +260,7 @@ sed -e "s/NBPROC/${NPROC}/g" \
 
 Cat_logs fort.4
 
-if [ "$ANASURF_INLINE" == "yes" -a "$ANASURF" != "CANARI" ]; then
+if [ "$ANASURF" != "CANARI" ]; then
 
   log="OUTPUT_LISTING.txt"
 
@@ -427,7 +427,7 @@ else
   ls -l $WRK/first_guess
 fi
 
-if [ "$ANASURF_INLINE" == "yes" -a "$ANASURF" != "CANARI" ]; then
+if [ "$ANASURF" != "CANARI" ]; then
   if [ "$ANASURF" == "CANARI_EKF_SURFEX" ]; then
     # Store data in $WRK directory 
     mv ANAL_INCR*  $WRK/.

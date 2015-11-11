@@ -47,18 +47,3 @@
                  trigger ( Addsurfcan == complete )
     endif
     
-    # Offline assimilation
-    if( &Env('ANASURF_INLINE','@EEE@') eq 'no'  )
-      if( &Env('ANASURF','@EEE@') eq 'CANARI_OI_MAIN' )
-                  task Soda_oi_main
-                    trigger ( Canari == complete )
-      endif
-      if( &Env('ANASURF','@EEE@') eq 'CANARI_EKF_SURFEX' )
-                  task EKF_SURFEX
-                    trigger ( ./AnSFC_prep/OFFLINE_SURFEX_forcing == complete and \
-                                      ./AnSFC_prep/EKF_SURFEX_ref == complete and \
-                            ./AnSFC_prep/EKF_SURFEX_perturbations == complete and \
-                                                           Canari == complete )
-      endif
-    endif
-

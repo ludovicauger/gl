@@ -5,7 +5,7 @@
 # - CPU time from the forecast
 # - Observation usage from the minimzation
 # - Cost functions from the minimzation
-# - Surface increments from SODA/OI_MAIN
+# - Surface increments from SODA_OI_MAIN
 #
 # The input is assumed to be HM_Date_YYYYMMDDHH.html files since the 
 # date is parsed from the file name.
@@ -30,19 +30,12 @@ print "Scan $infile\n\n";
 $outfile="$date.dat" ;
 
 # Check what we need to parse and exit if nothing is to be done.
-$oi_main_cnt=0;
+$soda_oi_main_cnt=0;
 $runminim_cnt=0;
 $forecast_cnt=0;
 $lnhdyn=0;
 
-print "ANASURF_INLINE:$ENV{ANASURF_INLINE} \n";
-
-if ( $ENV{ANASURF_INLINE} eq "no" ) {
- $soda_string="Soda_oi_main" ;
-}else {
- $soda_string="Canari" ;
-}
-
+$soda_string="Soda_oi_main" ;
 print "soda_string:$soda_string \n";
 
 my $step  ;
@@ -51,11 +44,11 @@ open FILE, "< $infile" or die "Could not open $infile \n";
 SEARCH : while ( <FILE> ) {
 
   if ( $_ =~/NAME=(.*)$soda_string\.((\d){1,})/ ) {
-   if ( $2 > $oi_main_cnt ) {
+   if ( $2 > $soda_oi_main_cnt ) {
     print "Start scan surfass from $soda_string.$2 \n";
     &scan_surfass ;
     print "Complete scan surfass \n\n";
-    $oi_main_cnt = $2 ;
+    $soda_oi_main_cnt = $2 ;
    }
   } ;
 

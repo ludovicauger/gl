@@ -430,12 +430,10 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'ALARO_OLD'}{'config'}  = 'ALARO' ;
  $test_defs{'ALARO_OLD'}{'SURFACE'} = 'old_surface';
  $test_defs{'ALARO_OLD'}{'ANASURF'} = 'CANARI';
- $test_defs{'ALARO_OLD'}{'ANASURF_INLINE'} = 'no';
 
  $test_defs{'ALARO_3DVAR_OLD'}{'config'}  = 'ALARO_3DVAR' ;
  $test_defs{'ALARO_3DVAR_OLD'}{'SURFACE'} = 'old_surface';
  $test_defs{'ALARO_3DVAR_OLD'}{'ANASURF'} = 'CANARI';
- $test_defs{'ALARO_3DVAR_OLD'}{'ANASURF_INLINE'} = 'no';
 
  $test_defs{'ALARO1_3DVAR_OLD'}{'config'}  = 'ALARO_3DVAR' ;
  $test_defs{'ALARO1_3DVAR_OLD'}{'SURFACE'} = 'old_surface';
