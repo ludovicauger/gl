@@ -1,4 +1,4 @@
-SUBROUTINE READSYNOP(KSYNOP_BUFR, PCBH, PMSK, PCTT, PGRIDLAT, PGRIDLON, &
+SUBROUTINE READSYNOP(KSYNOP_BUFR, PCBH, PCOV, PCTT, PGRIDLAT, PGRIDLON, &
                      PDELX, PDELY, KGRIDSIZE)
 IMPLICIT  NONE
 !
@@ -7,7 +7,7 @@ IMPLICIT  NONE
 INTEGER, INTENT(IN) :: KSYNOP_BUFR
 REAL, INTENT(IN)    :: PDELX, PDELY
 REAL, DIMENSION(KGRIDSIZE), INTENT(OUT) :: PCBH
-REAL, DIMENSION(KGRIDSIZE), INTENT(IN)  :: PMSK, PCTT, PGRIDLAT, PGRIDLON
+REAL, DIMENSION(KGRIDSIZE), INTENT(IN)  :: PCOV, PCTT, PGRIDLAT, PGRIDLON
 INTEGER, INTENT(IN) :: KGRIDSIZE
 !
 ! Determine Cloud Base Height from SYNOP BUFR messages for HARMONIE grid
@@ -49,7 +49,7 @@ CHARACTER CUNITS(JP6)*24 ! Array returned with units of parameters
 REAL      VALUES(JP5)    ! Array returned with real values
 CHARACTER CVALS(JP5)*80  ! Array returned with character values
 !
-INTEGER   IREC, I, J, K, NELEM, ILEN, IERR
+INTEGER   IREC, I, J, K, NELEM, ILEN, IERR, NSYNOPS
 INTEGER   MA,MH
 
 !     BUFR message variables
@@ -72,6 +72,7 @@ PRINT*
 !     Initialise weights
 !
 SUM_OF_WEIGHTS = 0.
+NSYNOPS = 0
 !
 !     Loop over all records (BUFR messages) in the file.
 !
@@ -182,14 +183,19 @@ NEAREST = MINLOC((PGRIDLAT - ZLAT)**2 + (PGRIDLON - ZLON)**2, DIM=1)
 !
 ! If SYNOP location is within model grid, print some statistics.
 !
-IF ((PGRIDLAT(NEAREST) - ZLAT)**2 + (PGRIDLON - ZLON)**2 < (PDELX**2 + PDELY**2) / 4.) &
+IF ((PGRIDLAT(NEAREST) - ZLAT)**2 + (PGRIDLON(NEAREST) - ZLON)**2 &
+   <= (PDELX**2 + PDELY**2) / 4.)                                 &
    PRINT*,'STATION: ',WMOID,' LAT:',ZLAT,' LON:',ZLON,' STATION HEIGHT:',ZHGT &
-         ,' CLOUD BASE HEIGHT:',ZCLDH,' MSG MASK:',PMSK(NEAREST),' MSG CTT:',PCTT(NEAREST)
+         ,' CLOUD BASE HEIGHT:',ZCLDH,' MSG MASK:',PCOV(NEAREST),' MSG CTT:',PCTT(NEAREST)
+!
+NSYNOPS = NSYNOPS + 1
 !
 ! Read next BUFR message
 !
 ENDDO
 !
 ! All BUFR messages are read
+!
+PRINT*, NSYNOPS, ' SYNOPS PROCESSED'
 !
 END SUBROUTINE READSYNOP

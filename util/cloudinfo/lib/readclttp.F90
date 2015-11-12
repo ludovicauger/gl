@@ -25,7 +25,7 @@ CHARACTER*(*), PARAMETER :: DSET_NAME = "/image5/image_data"
 !
 ! Local variables
 !
-INTEGER :: IERROR, NEAREST, JX, JY
+INTEGER :: IERROR, NEAREST, JX, JY, NPIXELS
 INTEGER(HID_T) :: FILE_ID, DSET_ID
 INTEGER, DIMENSION(:,:), ALLOCATABLE :: NPIXEL_DATA
 INTEGER(HSIZE_T), DIMENSION(2) :: NPIXEL_DIMS, MAXDIMS
@@ -88,6 +88,8 @@ IF (IERROR < 0) CALL ABORT
 !   2. Interpolate cloud top temperature of a 5x3 pixel rectangle average
 !      into PCTT at that point
 !
+NPIXELS = 0
+!
 DO JX = 3, NPIXEL_DIMS(1) - 2
    DO JY = 2, NPIXEL_DIMS(2) - 1
 !
@@ -115,7 +117,11 @@ DO JX = 3, NPIXEL_DIMS(1) - 2
 !
       PCTT(NEAREST) = MAX(SUM(NPIXEL_DATA(JX-2:JX+2,JY-1:JY+1))/15, 19320) / 100.
 !
+      NPIXELS = NPIXELS + 1
+!
    ENDDO
 ENDDO
+!
+PRINT*, NPIXELS, ' PIXELS PROCESSED'
 !
 END SUBROUTINE READCLTTP

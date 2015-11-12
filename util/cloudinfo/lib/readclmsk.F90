@@ -1,4 +1,4 @@
-SUBROUTINE READCLMSK(CLMSK_HDF5, PMSK, PGRIDLAT, PGRIDLON, PDELX, PDELY, KGRIDSIZE)
+SUBROUTINE READCLMSK(CLMSK_HDF5, PCOV, PGRIDLAT, PGRIDLON, PDELX, PDELY, KGRIDSIZE)
 !
 ! Determine cloud cover from MSG cloud mask data
 !
@@ -14,7 +14,7 @@ IMPLICIT NONE
 ! Arguments
 !
 CHARACTER*(*), INTENT(IN) :: CLMSK_HDF5
-REAL, DIMENSION(KGRIDSIZE), INTENT(OUT) :: PMSK
+REAL, DIMENSION(KGRIDSIZE), INTENT(OUT) :: PCOV
 REAL, DIMENSION(KGRIDSIZE), INTENT(IN)  :: PGRIDLAT, PGRIDLON
 REAL, INTENT(IN)    :: PDELX, PDELY
 INTEGER, INTENT(IN) :: KGRIDSIZE
@@ -25,7 +25,7 @@ CHARACTER*(*), PARAMETER :: DSET_NAME = "/CMa"
 !
 ! Local variables
 !
-INTEGER :: IERROR, NEAREST, JX, JY
+INTEGER :: IERROR, NEAREST, JX, JY, NPIXELS
 INTEGER(HID_T) :: FILE_ID, DSET_ID
 INTEGER, DIMENSION(:,:), ALLOCATABLE :: NPIXEL_DATA
 INTEGER(HSIZE_T), DIMENSION(2) :: NPIXEL_DIMS, MAXDIMS
@@ -94,7 +94,9 @@ IF (IERROR < 0) CALL ABORT
 !   1. Determine the grid point corresponding to the pixel
 !   2. Compute average cloud cover based on a 5 (lon) x 3 (lat)
 !      array of pixels around that pixel.
-!   3. Store result in PMSK at the grid point
+!   3. Store result in PCOV at the grid point
+!
+NPIXELS = 0
 !
 DO JX = 3, NPIXEL_DIMS(1) - 2
    DO JY = 2, NPIXEL_DIMS(2) - 1
@@ -120,9 +122,13 @@ DO JX = 3, NPIXEL_DIMS(1) - 2
 !
 ! Set the cloud cover.
 !
-      PMSK(NEAREST) = SUM(NPIXEL_DATA(JX-2:JX+2,JY-1:JY+1))/15) / 100.
+      PCOV(NEAREST) = SUM(NPIXEL_DATA(JX-2:JX+2,JY-1:JY+1)) / 15.
+!
+      NPIXELS = NPIXELS + 1
 !
    ENDDO
 ENDDO
+!
+PRINT*, NPIXELS, ' PIXELS PROCESSED'
 !
 END SUBROUTINE READCLMSK
