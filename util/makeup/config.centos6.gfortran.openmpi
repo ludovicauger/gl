@@ -11,7 +11,7 @@ BYTESWAPIO=-fconvert=big-endian
 MOD=mod
 NPES=2
 
-FOPT=-O0 -fbacktrace -fno-second-underscore -Wall -pedantic-errors -pedantic -finit-integer=-666 -finit-real=nan -finit-logical=false
+FOPT=-O0 -fbacktrace -fno-second-underscore -Wall -pedantic -finit-integer=-666 -finit-real=nan -finit-logical=false
 
 COPT=-O0 -rdynamic
 
