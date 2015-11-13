@@ -1269,6 +1269,7 @@ ENDIF
 
 ! Computation of constants for TOUCANS scheme (Alaro physics)
 
+ITTYPE=0
 IF(LCOEFKTKE) THEN
   IF     (TRIM(CGTURS) == 'RMC') THEN
     ITTYPE=1
