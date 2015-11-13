@@ -144,7 +144,7 @@
 
     ENDDO
 
-    IF ( .NOT. found_ANY_mlev .AND. .NOT. found_ANY_plev ) THEN
+    IF ( .NOT. found_any_mlev .AND. .NOT. found_any_plev ) THEN
 
      key%levtype = 'Pressure'
      DO ilev=1,nlev_t
@@ -191,14 +191,14 @@
           fpoint = fldwrk(1:nx,1:ny)
           CALL print_grib_api_key('Found',key)
        ENDIF
-       found_ANY_plev = ( found_ANY_plev .OR. ( key%pos /= -1 ) )
+       found_any_plev = ( found_any_plev .OR. ( key%pos /= -1 ) )
 
       ENDDO
      ENDDO
 
     ENDIF
 
-    IF ( .NOT. found_ANY_plev .and. .NOT. found_ANY_mlev) THEN
+    IF ( .NOT. found_any_plev .and. .NOT. found_any_mlev) THEN
 
      ! Read model level fields
 
@@ -231,12 +231,13 @@
          CALL aread(fid,geo%nlon,geo%nlat,key,fldwrk)
          IF ( key%pos == -1 ) THEN
           WRITE(6,*)'No model level data found in getfa'
-          found_ANY_mlev = .FALSE.
+          found_any_mlev = .FALSE.
           EXIT LEV_LOOP
          ENDIF
 
          fpoint = fldwrk(1:nx,1:ny)
          CALL print_grib_api_key('Found:',key)
+         found_any_mlev = .TRUE.
 
        ENDDO
       ENDDO LEV_LOOP
