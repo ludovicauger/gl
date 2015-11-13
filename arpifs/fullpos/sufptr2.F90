@@ -59,6 +59,8 @@ SUBROUTINE SUFPTR2
 !      R. El Khatib 17-Jul-2013 FABEC post-processing
 !      R. El Khatib 01-Sep-2014 Generalize option LFPCLSTOGMV
 !      T. Aspelien : 09-Sep-2013 Make LSM visible for SURFEX 
+!      R. El Khatib 07-Apr-2015 Bugfix to allow the computation of CAPE under
+!      certain specific condtions (no climatology, no interpolation).
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -75,7 +77,7 @@ USE YOMAFN   , ONLY : GFP_ACOT ,GFP_DPAT ,GFP_SFIS ,GFP_LSM  ,GFP_SDOG , &
  & GFP_INCTX,GFP_INCTN,GFP_INCHX,GFP_INCHN,GFP_PHYDS,GFP_O3A  , &
  & GFP_O3B  ,GFP_O3C  ,GFP_ASEA ,GFP_ALAN ,GFP_ASOO ,GFP_ADES , &
  & GFP_DST  ,GFP_ARG  ,GFP_SAB  ,GFP_D2   ,GFP_DSW  ,GFP_FDSW , &
- & GFP_SST  ,GFP_LAN  ,&
+ & GFP_SST  ,GFP_LAN  ,GFP_IVEG ,GFP_VEG  ,&
  & TFP_SP   ,TFP_LNSP ,TFP_WWS  ,TFP_UCLS , &
  & TFP_VCLS ,TFP_TCLS ,TFP_QCLS ,TFP_RCLS ,TFP_FCLS ,TFP_TX   , &
  & TFP_TN   ,TFP_CAPE ,TFP_CIEN ,TFP_UGST ,TFP_VGST ,TFP_FGST , &
@@ -83,7 +85,7 @@ USE YOMAFN   , ONLY : GFP_ACOT ,GFP_DPAT ,GFP_SFIS ,GFP_LSM  ,GFP_SDOG , &
  & TFP_VJET ,TFP_PJET ,TFP_TCAO ,TFP_PCAO ,TFP_HTPW1
 USE YOMFPC   , ONLY : CFPPHY   ,NFPPHY   ,CFPXFU   ,NFPXFU   ,CFP2DF   , &
  & NFP2DF   ,NFP3H    ,NFP3S    ,LTRACEFP ,NFPCLI   ,NFPMASK ,NFP3F    , &
- & NFPLAKE  ,NFPSURFEX,LFPCAPEX ,LFPCLSTOGMV
+ & NFPLAKE  ,NFPSURFEX,LFPCAPEX ,LFPCLSTOGMV       ,NFPINPHY
 USE YOMFPG   , ONLY : LFPOSHOR ,LFPEZO   ,LHPOS
 USE PTRFPB2  , ONLY : NFPVT0   ,MFPVT0   ,MAFPTR   ,NFP2SX1  ,MFP2SX1  ,CFP2SX1
 USE YOMPHY   , ONLY : YRPHY
@@ -417,13 +419,23 @@ IF (LMPHYS.OR.YREPHY%LEPHYS) THEN
     ENDIF
   ENDDO
 
-! Other preparatory fields for Surfex :
-  IF (LLFPSX1) THEN
+! Preparatory fields CAPE under certain conditions (no interpolations) :
+  IF (LLCAPE.AND.NFPINPHY==0.AND.NFPCLI==0) THEN
+    CALL SET_NEXT(GFP_IVEG%ICOD)
+    CALL SET_NEXT(GFP_VEG%ICOD)
+  ENDIF
+
+! Other preparatory fields for Surfex or CAPE under certain conditions (no interpolations) :
+  IF (LLFPSX1.OR.(LLCAPE.AND.NFPINPHY==0.AND.NFPCLI==0)) THEN
     CALL SET_NEXT(GFP_LSM%ICOD,'LSM')
-    CALL SET_NEXT(GFP_DST%ICOD,'TG2')
     CALL SET_NEXT(GFP_ARG%ICOD,'CLAY')
     CALL SET_NEXT(GFP_SAB%ICOD,'SAND')
     CALL SET_NEXT(GFP_D2%ICOD,'D2')
+  ENDIF
+
+! Other preparatory fields for Surfex :
+  IF (LLFPSX1) THEN
+    CALL SET_NEXT(GFP_DST%ICOD,'TG2')
     CALL SET_NEXT(GFP_DSW%ICOD,'WG2')
     CALL SET_NEXT(GFP_FDSW%ICOD,'WGI2')
   ENDIF

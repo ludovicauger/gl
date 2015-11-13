@@ -256,9 +256,9 @@ SUBROUTINE Get_Variable_Att(ncid,variable,typef)
     CASE(NF90_BYTE)
       Variable%missing = NF90_FILL_BYTE
       print *, "missing byte = ",NF90_FILL_BYTE
-    CASE(NF90_CHAR)
-      Variable%missing = NF90_FILL_CHAR
-      print *, "missing char = ",NF90_FILL_CHAR
+!    CASE(NF90_CHAR)
+!      Variable%missing = NF90_FILL_CHAR
+!      print *, "missing char = ",NF90_FILL_CHAR
     CASE(NF90_SHORT)
       Variable%missing = NF90_FILL_SHORT
       print *, "missing shor = ",NF90_FILL_SHORT
@@ -352,7 +352,7 @@ SUBROUTINE Seviri(kobs,kw,ncid,netconfig,iterr)
         ENDIF
       ENDIF
       CALL Get_Variable_Att(ncid,TVar(i),typef)
-      IF (ALLOCATED(Tvar(i)%values)) THEN
+      IF (ASSOCIATED(Tvar(i)%values)) THEN
         WHERE (TVar(i)%values(:,:) /= TVar(i)%missing) TVar(i)%values(:,:) = TVar(i)%values(:,:)*TVar(i)%scale+TVar(i)%offset
         WHERE (Tvar(i)%values(:,:) == TVar(i)%missing) TVar(i)%values(:,:) = rabsi
       ENDIF
@@ -503,7 +503,7 @@ SUBROUTINE Seviri(kobs,kw,ncid,netconfig,iterr)
     NULLIFY(channels(i)%p)
   ENDDO
   DO i=1,size(TVar)
-    IF (ALLOCATED(TVar(i)%values)) DEALLOCATE(TVar(i)%values)
+    IF (ASSOCIATED(TVar(i)%values)) DEALLOCATE(TVar(i)%values)
   ENDDO
   iret = nf90_close(ncid)
 
