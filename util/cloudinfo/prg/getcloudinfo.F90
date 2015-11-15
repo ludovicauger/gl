@@ -23,7 +23,7 @@ PRINT*
 !
 READ(11, NML=ARGLIST)
 !
-! Read the first guess FA file to get grid definition.
+! Read a climate FA file to get grid definition.
 !
 CALL READCLIM(CLIM_FA, ZDELX, ZDELY, ZWEST, ZSOUTH, NLON, NLAT, &
               ZPROJLON, ZPROJLAT, ZPROJLAT2)

@@ -25,11 +25,10 @@ CHARACTER*(*), PARAMETER :: DSET_NAME = "/CMa"
 !
 ! Local variables
 !
-INTEGER :: IERROR, NEAREST, JX, JY, NPIXELS
+INTEGER :: IERROR, IPIXEL, ILINE, NGRIDPOINTS
 INTEGER(HID_T) :: FILE_ID, DSET_ID
 INTEGER, DIMENSION(:,:), ALLOCATABLE :: NPIXEL_DATA
 INTEGER(HSIZE_T), DIMENSION(2) :: NPIXEL_DIMS, MAXDIMS
-REAL :: ZLAT, ZLON
 !
 PRINT*
 PRINT*, 'READ THE MSG CLOUD MASK'
@@ -90,45 +89,36 @@ IF (IERROR < 0) CALL ABORT
 CALL H5CLOSE_F(IERROR)
 IF (IERROR < 0) CALL ABORT
 !
-! For each pixel:
-!   1. Determine the grid point corresponding to the pixel
+! For each grid point:
+!   1. Determine the pixel corresponding to the centre of the grid cell
 !   2. Compute average cloud cover based on a 5 (lon) x 3 (lat)
 !      array of pixels around that pixel.
 !   3. Store result in PCOV at the grid point
 !
-NPIXELS = 0
+NGRIDPOINTS = 0
 !
-DO JX = 3, NPIXEL_DIMS(1) - 2
-   DO JY = 2, NPIXEL_DIMS(2) - 1
+DO JGRID = 1, KGRIDSIZE
 !
-! Determine latitude / longitude position of this pixel
+! Determine pixel position / line number of this lat/lon pair
+! Go to next grid point if no pixel found
 !
-      CALL CONVPD(1, JX, JY, ZLON, ZLAT, IERROR)
-      IF (IERROR /= 0) THEN
-         WRITE(0,*) 'CONVPD ERROR:', IERROR
-         CALL ABORT
-      ENDIF
+   CALL CONVPD(-1, IPIXEL, ILINE, PGRIDLON(JGRID), PGRIDLAT(JGRID), IERROR)
+   IF (IERROR /= 0) CYCLE
 !
-! Determine if pixel position is inside model grid
+! The pixel position must be two positions from left and right side,
+! one position from top or bottem line
 !
-      NEAREST = MINLOC((PGRIDLAT - ZLAT)**2 + (PGRIDLON - ZLON)**2, DIM=1)
-!
-! If the nearest grid point is more than half a grid cell away,
-! this indicates the geolocation of the pixel is outside of the model grid.
-! In that case we continue with the next pixel.
-!
-      IF ((PGRIDLAT(NEAREST) - ZLAT)**2 + (PGRIDLON(NEAREST) - ZLON)**2 &
-        > 1.1 * (PDELX**2 + PDELY**2) / 4.) CYCLE
+   IF (IPIXEL < 3 .OR. IPIXEL > NPIXEL_DIMS(1) - 2) CYCLE
+   IF (ILINE  < 2 .OR. ILINE  > NPIXEL_DIMS(2) - 1) CYCLE
 !
 ! Set the cloud cover.
 !
-      PCOV(NEAREST) = SUM(NPIXEL_DATA(JX-2:JX+2,JY-1:JY+1)) / 15.
+   PCOV(JGRID) = SUM(NPIXEL_DATA(IPIXEL-2:IPIXEL+2,ILINE-1:ILINE+1)) / 15.
 !
-      NPIXELS = NPIXELS + 1
+   NGRIDPOINTS = NGRIDPOINTS + 1
 !
-   ENDDO
 ENDDO
 !
-PRINT*, NPIXELS, ' PIXELS PROCESSED'
+PRINT*, NGRIDPOINTS, ' GRID POINTS COVERED,', NGRIDPOINTS * 100. / KGRIDSIZE, ' %'
 !
 END SUBROUTINE READCLMSK
