@@ -1,0 +1,31 @@
+ARCH=vilje
+
+
+# CPP
+MACHINECPP :=
+CPP        := /lib/cpp -E -traditional
+
+# C
+CC      := icc -O0 -fp-model precise -fno-alias -ip -g -w -traceback
+CCFLAGS := $(MACHINECPP) 
+FOPT=
+
+# Fortran
+FC := ifort -g -traceback
+MYFCFLAGS := -O0 -assume byterecl -fp-model precise -fno-alias -ip -g -w -traceback
+
+# Modules
+MODNAME = $(shell echo $(*F) | tr "[:upper:]" "[:lower:]")
+MODEXT := mod
+
+# Link
+LD          := $(FC)
+LDFLAGS     :=
+
+# AR
+AR      := ar
+ARFLAGS := rv
+MV      := mv
+RM      := rm -f
+MKDIR   := mkdir
+RMDIR   := rmdir

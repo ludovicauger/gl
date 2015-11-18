@@ -1,0 +1,86 @@
+# File: config.METIE.redhat7.intel
+#
+# Redhat 7 server with Intel compiler
+#
+#
+
+NPES=8
+
+BYTESWAPIO=-convert big_endian
+
+MOD=mod
+
+#FOPT=-O0 -fbacktrace -fno-second-underscore -Wall -pedantic-errors -pedantic -finit-integer=-666 -finit-real=nan -finit-logical=false
+FOPT=-O0 -assume byterecl -fp-model precise -fno-alias -ip -g -w -traceback
+
+COPT=-O0 -fp-model precise -fno-alias -ip -g -w -traceback
+
+CDEFS=-DLINUX -DINTEL -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DNO_CURSES
+FDEFS=-DLINUX -DINTEL -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DNO_CURSES -DLFI=lfi -DFA=fa -DARO=aro -DOL=ol -DASC=asc -DTXT=txt -DUSE_HDF5 -DODB_MONITOR -DGRIB_API_1
+
+CC=icc -g 
+CCFLAGS=$(COPT) $(CDEFS)
+
+FC=ifort -g
+FCFLAGS=$(FOPT) $(FDEFS) $(BYTESWAPIO)
+
+FCFREE=-free
+FCFIXED=-nofree
+AUTODBL=-r8
+AUTODBLSFX=$(AUTODBL)
+
+LD=mpiifort
+LDFLAGS=
+
+LD_SYS01 = -lpthread
+
+# INTEL Math Kernel Library
+LD_LANG01 = -lmkl_lapack95_lp64
+LD_LANG02 = -lmkl_intel_lp64
+LD_LANG03 = -lmkl_sequential
+LD_LANG04 = -lmkl_core
+
+# NETCDF
+NETCDFINC=-I/opt/metapp/netcdf/4.1.3/intel/15.0.2/include
+NETCDFLIB=-L/opt/metapp/netcdf/4.1.3/intel/15.0.2/lib -lnetcdff -lnetcdf
+
+# HDF5
+HDF5INC=-I/opt/metapp/hdf5/1.8.16/intel/15.0.2/include
+HDF5LIB=-L/opt/metapp/hdf5/1.8.16/intel/15.0.2/lib -lhdf5_fortran -lhdf5
+
+# SQLITE3
+SQLITELIB := -L$(ROOT)/../util/sqlite3/flibs/ -lfsqlite -L$(ROOT)/../util/sqlite3/sqlite-autoconf-3080002/lib -lsqlite3
+SQLITEINC := -I$(ROOT)/../util/sqlite3/flibs/
+
+INCLDIRS=$(NETCDFINC) $(HDF5INC) $(SQLITEINC)
+
+# External modules ( grib_api,netcdf), here we use the internal grib_api
+EXTMODS=netcdf,hdf5,sqlite
+
+SYSLIBS= $(LD_SYS01) \
+         $(LD_LANG01) $(LD_LANG02) $(LD_LANG03) $(LD_LANG04) \
+         $(NETCDFLIB) \
+         $(HDF5LIB) \
+         $(SQLITELIB)
+
+RANLIB=ranlib
+
+PRESEARCH=-Wl,--start-group
+POSTSEARCH=-Wl,--end-group
+
+YACCLEX_LIBS=-lm
+
+LDCC=gcc -O0 -DLINUX
+
+# util/auxlibs/{rgb, gribex, bufr}
+
+RGB_FCFLAGS=$(AUTODBL) $(BYTESWAPIO)
+RGB_CCFLAGS=
+
+GRIBEX_FCFLAGS=-DREAL_BIGGER_THAN_INTEGER $(AUTODBL) $(BYTESWAPIO) -DUSE_NO_POINTERS -DPOINTER_64 -DINTEGER_IS_INT -Dlinux -DLITTLE_ENDIAN -DTABLE_PATH=\"emos\"
+GRIBEX_CCFLAGS=-DPOINTER_64 -DINTEGER_IS_INT -DLITTLE_ENDIAN -DTABLE_PATH=\"emos\" -Dlinux -DFOPEN64
+
+BUFR_FCFLAGS=-DREAL_BIGGER_THAN_INTEGER $(AUTODBL) $(BYTESWAPIO) -DUSE_NO_POINTERS -DPOINTER_64 -DINTEGER_IS_INT -Dlinux -DLITTLE_ENDIAN -DTABLE_PATH=\"emos\"
+BUFR_CCFLAGS=-DPOINTER_64 -DINTEGER_IS_INT -DLITTLE_ENDIAN -DTABLE_PATH=\"emos\" -Dlinux -DFOPEN64
+
+AUXSOURCES=sources.linux
