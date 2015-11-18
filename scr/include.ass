@@ -213,7 +213,7 @@ elif [ "$DOMAIN" == "TEST_2.5" ]; then
    f_JBCV=stabfiltn_MetCoOpHires1_20060920_168.cv
    f_JBBAL=stabfiltn_MetCoOpHires1_20060920_168.bal
  elif [ "$DOMAIN" = METCOOP25B ]; then
-   JBDIR=${JBDIR-"ec:/sbt/harmonie/Const/MetCoOpHires2"}
+   JBDIR=${JBDIR-"ec:/hirlam/harmonie_jbdata"}
    f_JBCV=stabfiltn_MetCoOpHires2_128.cv
    f_JBBAL=stabfiltn_MetCoOpHires2_128.bal
  elif [ "$DOMAIN" = HarmEPS_1 ]; then
