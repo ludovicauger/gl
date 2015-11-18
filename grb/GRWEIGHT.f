@@ -1,39 +1,39 @@
-c Library:grdy $RCSfile: GRWEIGHT.f,v $, $Revision: 1.1 $
-c checked in by $Author: GerardCats $ at $Date: 2002/03/11 07:56:34 $
-c $State: Exp $, $Locker:  $
-c $Log: GRWEIGHT.f,v $
-c Revision 1.1  2002/03/11 07:56:34  GerardCats
-c (HIRLAM version 5.1.4)
-c From grdy
-c
-c Revision 1.1  2002/01/14 08:09:41  ERodriguez
-c (HIRLAM version 5.1.3)
-c Initial version
-c
-C<A NAME="header">
+! Library:grdy $RCSfile: GRWEIGHT.f,v $, $Revision: 1.1 $
+! checked in by $Author: GerardCats $ at $Date: 2002/03/11 07:56:34 $
+! $State: Exp $, $Locker:  $
+! $Log: GRWEIGHT.f,v $
+! Revision 1.1  2002/03/11 07:56:34  GerardCats
+! (HIRLAM version 5.1.4)
+! From grdy
+!
+! Revision 1.1  2002/01/14 08:09:41  ERodriguez
+! (HIRLAM version 5.1.3)
+! Initial version
+!
+!<A NAME="header">
 
-      subroutine grweight (nx,ny,ntyp,if1,if2,if3,
-     +                     if4,if5,varave,fini,fout,fraci,wfrsum)
-c
-c computes a gridaverage field from values in specified subareas
-cc input:
-c if1,if2,if3,if4 if5 = 0 or 1 gives what subareas to be averaged
-cc varave - value use glkind, only: jpim,jprb
-cc varave - value used as output if averaged subareas are zero
-cc fini - field to be averaged; fraci - subarea fractions
-cc output:
-cc fout - averaged field
-cc work area: wfrsum
+      subroutine grweight (nx,ny,ntyp,if1,if2,if3,                      &
+     &                     if4,if5,varave,fini,fout,fraci,wfrsum)
+!
+! computes a gridaverage field from values in specified subareas
+!c input:
+! if1,if2,if3,if4 if5 = 0 or 1 gives what subareas to be averaged
+!c varave - value use glkind, only: jpim,jprb
+!c varave - value used as output if averaged subareas are zero
+!c fini - field to be averaged; fraci - subarea fractions
+!c output:
+!c fout - averaged field
+!c work area: wfrsum
 
       use glkind, only: jpim,jprb
       implicit none
       integer(kind=jpim) nx,ny,ntyp,if1,if2,if3,if4,if5,il,im,it
-      real(kind=jprb) fini(nx,ny,ntyp),fraci(nx,ny,ntyp),
-     +     fout(nx,ny),wfrsum(nx,ny),varave
+      real(kind=jprb) fini(nx,ny,ntyp),fraci(nx,ny,ntyp),               &
+     &     fout(nx,ny),wfrsum(nx,ny),varave
       integer(kind=jpim) mtyp
       parameter (mtyp=5)
       integer(kind=jpim) if(mtyp)
-c
+!
       if(ntyp .ne. 5)then
          write(0,'(a)')'error ntyp .ne. 5 in grweight'
          call abort
@@ -51,12 +51,12 @@ c
       wfrsum(il,im)=0._jprb
       enddo
       enddo
-c
+!
       do it=1,ntyp
       do il=1,nx
       do im=1,ny
-      fout(il,im)=fout(il,im)+float(if(it))*fraci(il,im,it)*
-     $            fini(il,im,it)
+      fout(il,im)=fout(il,im)+float(if(it))*fraci(il,im,it)*            &
+     &            fini(il,im,it)
       wfrsum(il,im)=wfrsum(il,im)+float(if(it))*fraci(il,im,it)
       enddo
       enddo
@@ -71,6 +71,6 @@ c
       endif
       enddo
       enddo
-c
+!
       return
       end

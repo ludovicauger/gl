@@ -1,6 +1,6 @@
-C  HF 3/8 2004.
-C  Calculation of geopotential on model (full) levels
-C  (copied from JUJ's comfis3d.f)
+!  HF 3/8 2004.
+!  Calculation of geopotential on model (full) levels
+!  (copied from JUJ's comfis3d.f)
 
       subroutine geopot3d(nhor,nlev,ph,pf,t,q,fis,phi)
 
@@ -11,21 +11,21 @@ C  (copied from JUJ's comfis3d.f)
 
       integer(kind=jpim) :: nhor,nlev,jk,i
 
-      real(kind=jprb)
-     $     fis(nhor),
-     $     pf(nhor,nlev),
-     $     ph(nhor,nlev+1),
-     $     t(nhor,nlev),
-     $     q(nhor,nlev),
-     $     phi(nhor,nlev)
+      real(kind=jprb)                                                   &
+     &     fis(nhor),                                                   &
+     &     pf(nhor,nlev),                                               &
+     &     ph(nhor,nlev+1),                                             &
+     &     t(nhor,nlev),                                                &
+     &     q(nhor,nlev),                                                &
+     &     phi(nhor,nlev)
 
       real(kind=jprb) :: zepsm1,tlapse,tv
 
       zepsm1 = 1._jprb/epsilo - 1._jprb
       tlapse = 0.0065_jprb
 
-c*    calculate 2 levels for vertical interpolation
-c*    and store them in phi:
+!*    calculate 2 levels for vertical interpolation
+!*    and store them in phi:
 
       jk=nlev
       do i=1,nhor
@@ -34,10 +34,10 @@ c*    and store them in phi:
       enddo
       do jk=nlev-1,1,-1
          do i=1,nhor
-            tv=(1._jprb+zepsm1*q(i,jk))*t(i,jk)
-     $           +(1._jprb+zepsm1*q(i,jk+1))*t(i,jk+1)
-            phi(i,jk)=phi(i,jk+1)
-     $           +log( pf(i,jk+1)/pf(i,jk) )*rair*tv*0.5_jprb
+            tv=(1._jprb+zepsm1*q(i,jk))*t(i,jk)                         &
+     &           +(1._jprb+zepsm1*q(i,jk+1))*t(i,jk+1)
+            phi(i,jk)=phi(i,jk+1)                                       &
+     &           +log( pf(i,jk+1)/pf(i,jk) )*rair*tv*0.5_jprb
          enddo
       enddo
 

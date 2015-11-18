@@ -1,57 +1,57 @@
       SUBROUTINE QTOTD(Q,TD,PS,AFULL,BFULL,NLON,NLAT,NLEV)
-C
+!
       USE glkind, ONLY: jpim,jprb
       USE namelist_control , ONLY : rmisval
       IMPLICIT NONE
-C
-C-------------------------------------------------------------------
-C
+!
+!-------------------------------------------------------------------
+!
       INTEGER(KIND=jpim) NLON,NLAT,NLEV
-      REAL(KIND=jprb) Q(NLON*NLAT,NLEV),TD(NLON*NLAT,NLEV),
-     X     PS(NLON*NLAT)
+      REAL(KIND=jprb) Q(NLON*NLAT,NLEV),TD(NLON*NLAT,NLEV),             &
+     &     PS(NLON*NLAT)
       REAL(KIND=jprb) AFULL(NLEV), BFULL(NLEV)
-C
-C-----------------------------------------------------------------
-c
+!
+!-----------------------------------------------------------------
+!
       real(kind=jprb) xndegr
       integer(kind=jpim) nstart,nstop
-c
+!
       parameter (xndegr=100._jprb,nstart=1316,nstop=37316)
-c
+!
       real(kind=jprb) estab,destab,estab_water
-c
-      common/comtab/estab(nstart:nstop),destab(nstart:nstop),
-     x              estab_water(nstart:nstop)
-c
-c--------------------------------------------------------------------
-C
-C*  SATURATION WATER VAPOUR LOOK-UP-TABLE
-C
-C   FUNCTION TO COMPUTE DEW POINT TEMPERATURE (BOLTON'S FORMULA)
-C
-C  !! WARNING: EVERYTHING IN MKS UNITS !!
-C
+!
+      common/comtab/estab(nstart:nstop),destab(nstart:nstop),           &
+     &              estab_water(nstart:nstop)
+!
+!--------------------------------------------------------------------
+!
+!*  SATURATION WATER VAPOUR LOOK-UP-TABLE
+!
+!   FUNCTION TO COMPUTE DEW POINT TEMPERATURE (BOLTON'S FORMULA)
+!
+!  !! WARNING: EVERYTHING IN MKS UNITS !!
+!
       real(kind=jprb) q2e,ptarg, qtarg, earg, es2t
- 
-      Q2E(PTARG,QTARG)=
-     x PTARG*QTARG/(0.622_jprb+QTARG*(1._jprb-0.622_jprb))
- 
-      ES2T(EARG)=
-     x 273.16_jprb+243.5_jprb*
-     x LOG((MAX(EARG,1.E-10_jprb)/100._jprb)/6.112_jprb)
-     x /(17.67_jprb-LOG((MAX(EARG,1.E-10_jprb)/100._jprb)/6.112_jprb))
- 
-c
-C
-C-----------------------------------------------------------------
-C
-C     LOCAL VARIABLES
-C
+
+      Q2E(PTARG,QTARG)=                                                 &
+     & PTARG*QTARG/(0.622_jprb+QTARG*(1._jprb-0.622_jprb))
+
+      ES2T(EARG)=                                                       &
+     & 273.16_jprb+243.5_jprb*                                          &
+     & LOG((MAX(EARG,1.E-10_jprb)/100._jprb)/6.112_jprb)                &
+     & /(17.67_jprb-LOG((MAX(EARG,1.E-10_jprb)/100._jprb)/6.112_jprb))
+
+!
+!
+!-----------------------------------------------------------------
+!
+!     LOCAL VARIABLES
+!
       INTEGER(KIND=jpim) NHOR,i,j
       REAL(KIND=jprb) EPSILO,ZEPSI,tdpre
-C
-C-----------------------------------------------------------------
-C
+!
+!-----------------------------------------------------------------
+!
       NHOR  = NLON*NLAT
       EPSILO = 0.622_jprb
       ZEPSI = EPSILO
@@ -70,7 +70,7 @@ C
       ENDDO
       ENDDO
 
-C-------------------------------------------------------------------
-C
+!-------------------------------------------------------------------
+!
       RETURN
       END

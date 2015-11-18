@@ -1,70 +1,70 @@
-      subroutine verobs(luse_list,year,month,day,hour,
-     x                  synop_win,temp_win,
-     x                  n_dim_s,n_s,stnr_s,
-     x                  nn_s,dd_s,ff_s,tt_s,td_s,pp_s,ps_s,
-     x                  rr_s,vis_s,
-     $                  tx_s,tm_s,gw_s,gm_s,
-     $                  wx_s,
-     $                  lat_s,lon_s,height_s,
-     x                  n_dim_t,n_t,nlev_t_max,nlev_t,
-     x                  stnr_t,lat_t,lon_t,height_t,
-     x                  pres_t,fi_t,tt_t,td_t,dd_t,ff_t,
-     x                  ierror)
- 
+      subroutine verobs(luse_list,year,month,day,hour,                  &
+     &                  synop_win,temp_win,                             &
+     &                  n_dim_s,n_s,stnr_s,                             &
+     &                  nn_s,dd_s,ff_s,tt_s,td_s,pp_s,ps_s,             &
+     &                  rr_s,vis_s,                                     &
+     &                  tx_s,tm_s,gw_s,gm_s,                            &
+     &                  wx_s,                                           &
+     &                  lat_s,lon_s,height_s,                           &
+     &                  n_dim_t,n_t,nlev_t_max,nlev_t,                  &
+     &                  stnr_t,lat_t,lon_t,height_t,                    &
+     &                  pres_t,fi_t,tt_t,td_t,dd_t,ff_t,                &
+     &                  ierror)
+
       use glkind, only: jpim,jprb
       implicit none
 
-c Input and output parameters
+! Input and output parameters
 
-      logical luse_list 
+      logical luse_list
       integer(kind=jpim) year,month,day,hour,synop_win,temp_win
-      integer(kind=jpim)    n_dim_s,
-     x               n_s,
-     x               n_s_found,
-     x        stnr_s(n_dim_s)
-      real(kind=jprb)      nn_s(n_dim_s),
-     x          dd_s(n_dim_s),
-     x          ff_s(n_dim_s),
-     x          tt_s(n_dim_s),
-     x          td_s(n_dim_s),
-     x          pp_s(n_dim_s),
-     x          ps_s(n_dim_s),
-     x          rr_s(5,n_dim_s),
-     x         vis_s(n_dim_s),
-     x         lat_s(n_dim_s),
-     x         lon_s(n_dim_s),
-     $         tx_s(n_dim_s),
-     $         tm_s(n_dim_s),
-     $         gw_s(n_dim_s),
-     $         gm_s(n_dim_s),
-     $         wx_s(n_dim_s),
-     x      height_s(n_dim_s)
-      integer(kind=jpim)    n_dim_t,
-     x               n_t,
-     x               n_t_found,
-     x        nlev_t_max,
-     x            nlev_t,
-     x        stnr_t(n_dim_t)
-      real(kind=jprb)     pres_t(nlev_t_max),
-     x         lat_t(n_dim_t),
-     x         lon_t(n_dim_t),
-     x      height_t(n_dim_t)
+      integer(kind=jpim)    n_dim_s,                                    &
+     &               n_s,                                               &
+     &               n_s_found,                                         &
+     &        stnr_s(n_dim_s)
+      real(kind=jprb)      nn_s(n_dim_s),                               &
+     &          dd_s(n_dim_s),                                          &
+     &          ff_s(n_dim_s),                                          &
+     &          tt_s(n_dim_s),                                          &
+     &          td_s(n_dim_s),                                          &
+     &          pp_s(n_dim_s),                                          &
+     &          ps_s(n_dim_s),                                          &
+     &          rr_s(5,n_dim_s),                                        &
+     &         vis_s(n_dim_s),                                          &
+     &         lat_s(n_dim_s),                                          &
+     &         lon_s(n_dim_s),                                          &
+     &         tx_s(n_dim_s),                                           &
+     &         tm_s(n_dim_s),                                           &
+     &         gw_s(n_dim_s),                                           &
+     &         gm_s(n_dim_s),                                           &
+     &         wx_s(n_dim_s),                                           &
+     &      height_s(n_dim_s)
+      integer(kind=jpim)    n_dim_t,                                    &
+     &               n_t,                                               &
+     &               n_t_found,                                         &
+     &        nlev_t_max,                                               &
+     &            nlev_t,                                               &
+     &        stnr_t(n_dim_t)
+      real(kind=jprb)     pres_t(nlev_t_max),                           &
+     &         lat_t(n_dim_t),                                          &
+     &         lon_t(n_dim_t),                                          &
+     &      height_t(n_dim_t)
 
-      real(kind=jprb)       fi_t(nlev_t_max,n_dim_t),
-     x           tt_t(nlev_t_max,n_dim_t),
-     x           td_t(nlev_t_max,n_dim_t),
-     x           dd_t(nlev_t_max,n_dim_t),
-     x           ff_t(nlev_t_max,n_dim_t)
+      real(kind=jprb)       fi_t(nlev_t_max,n_dim_t),                   &
+     &           tt_t(nlev_t_max,n_dim_t),                              &
+     &           td_t(nlev_t_max,n_dim_t),                              &
+     &           dd_t(nlev_t_max,n_dim_t),                              &
+     &           ff_t(nlev_t_max,n_dim_t)
       integer(kind=jpim) ierror
 
-c-------------------------------------------------------------------------------
+!-------------------------------------------------------------------------------
 
-c Local declarations
+! Local declarations
 
       integer(kind=jpim) stnr
 
-      real(kind=jprb) Ntotal,DD,FF,TT,TD,PP,PS,RR(5),FI,VIS,PRES,
-     $     TMIN,TMAX,GWIND1,GWIND2,XWIND2
+      real(kind=jprb) Ntotal,DD,FF,TT,TD,PP,PS,RR(5),FI,VIS,PRES,       &
+     &     TMIN,TMAX,GWIND1,GWIND2,XWIND2
 
       character*16 filnam
 
@@ -78,9 +78,9 @@ c Local declarations
 
       integer(kind=jpim) jsup,jsec0,jsec1,jsec2,jsec3,jsec4
       parameter (jsup=9,jsec0=3,jsec1=40,jsec2=4096,jsec3=4,jsec4=2)
-      integer(kind=jpim)  ksup(jsup),ksec0(jsec0),ksec1(jsec1),
-     x                    ksec2(jsec2),
-     x                    ksec3(jsec3),ksec4(jsec4)
+      integer(kind=jpim)  ksup(jsup),ksec0(jsec0),ksec1(jsec1),         &
+     &                    ksec2(jsec2),                                 &
+     &                    ksec3(jsec3),ksec4(jsec4)
       integer(kind=jpim) kelem
       parameter (kelem=80000)
       character*24 cunits(kelem)
@@ -94,14 +94,14 @@ c Local declarations
       parameter (jpelem=20000)
       integer(kind=jpim) ntdlst(jpelem),ntdlen,ntdexp(jpelem),ntdexl
 
-      integer(kind=jpim) i_bl,i_nr,stn_s_ind(1000000),
-     x                   stn_t_ind(1000000)
+      integer(kind=jpim) i_bl,i_nr,stn_s_ind(1000000),                  &
+     &                   stn_t_ind(1000000)
 
       integer(kind=jpim) j,jj,j_stn,j_l,ierr,jlev,nlev_obs
 
-      integer(kind=jpim) difftime_s(n_dim_s),
-     x        difftime,difftime_t(n_dim_s),
-     x        odate,otime,cdate,ctime
+      integer(kind=jpim) difftime_s(n_dim_s),                           &
+     &        difftime,difftime_t(n_dim_s),                             &
+     &        odate,otime,cdate,ctime
 
 
       real(kind=jprb) zeps,gravit
@@ -111,15 +111,15 @@ c Local declarations
 
       integer(kind=jpim) difdtg
 
-c-------------------------------------------------------------------------------
+!-------------------------------------------------------------------------------
 
-c Initialize constants etc.
+! Initialize constants etc.
 
-c#ifdef PREC32
-c     idimc = 4*idim
-c#else
+!#ifdef PREC32
+!     idimc = 4*idim
+!#else
       idimc = 8*idim
-c#endif
+!#endif
 
       zeps   = 0.001_jprb
       gravit = 9.80665_jprb
@@ -133,9 +133,9 @@ c#endif
       cdate = year * 10000 + month * 100 + day
       ctime = hour * 10000
 
-c-------------------------------------------------------------------------------
+!-------------------------------------------------------------------------------
 
-c Open the BUFR file
+! Open the BUFR file
 
       write(filnam,'(''ob'',i4,3i2.2)')year,month,day,hour
       mode = 'r'
@@ -152,15 +152,15 @@ c Open the BUFR file
       end if
 
 
-c-------------------------------------------------------------------------------
+!-------------------------------------------------------------------------------
 
-c Start Loop over all BUFR file records
+! Start Loop over all BUFR file records
 
-      read_loop : do 
+      read_loop : do
 
-c-------------------------------------------------------------------------------
+!-------------------------------------------------------------------------------
 
-c Read BUFR record, return if end of file or reading error
+! Read BUFR record, return if end of file or reading error
 
          call pbbufr(ipoint,ibuf,idimc,ilen,ierr)
          if( ierr .eq. -1 ) then
@@ -186,9 +186,9 @@ c Read BUFR record, return if end of file or reading error
             return
          end if
 
-c-------------------------------------------------------------------------------
+!-------------------------------------------------------------------------------
 
-c Decode BUFR section 0-2 and check observation type
+! Decode BUFR section 0-2 and check observation type
 
          call bus012(ilen,ibuf,ksup,ksec0,ksec1,ksec2,ierr)
 
@@ -205,20 +205,20 @@ c Decode BUFR section 0-2 and check observation type
             cycle read_loop
          end if
 
-c-------------------------------------------------------------------------------
+!-------------------------------------------------------------------------------
 
-c Decode complete BUFR report
+! Decode complete BUFR report
 
-            call bufrex(ilen,ibuf,ksup,ksec0,ksec1,ksec2,ksec3,ksec4,
-     x                  kelem,cnames,cunits,kvals,values,cvals,ierr)
+            call bufrex(ilen,ibuf,ksup,ksec0,ksec1,ksec2,ksec3,ksec4,   &
+     &                  kelem,cnames,cunits,kvals,values,cvals,ierr)
             if( ierr .ne. 0 ) then
                write(6,*)' Error in bufrex ierr=',ierr
                cycle read_loop
             end if
 
-c-------------------------------------------------------------------------------
+!-------------------------------------------------------------------------------
 
-c Create expanded descriptors list
+! Create expanded descriptors list
 
             call busel(ntdlen,ntdlst,ntdexl,ntdexp,ierr)
             if( ierr .ne. 0 ) then
@@ -226,9 +226,9 @@ c Create expanded descriptors list
                cycle read_loop
             end if
 
-c-------------------------------------------------------------------------------
+!-------------------------------------------------------------------------------
 
-c Check station-number and reporting time
+! Check station-number and reporting time
 
             i_bl = nint(values(1))
             i_nr = nint(values(2))
@@ -239,33 +239,33 @@ c Check station-number and reporting time
 
             if ( lsynop ) then
 
-            odate = nint(values(4))*10000+
-     x              nint(values(5))*100  +
-     x              nint(values(6))
-            otime = nint(values(7))*10000+
-     x              nint(values(8))*100
+            odate = nint(values(4))*10000+                              &
+     &              nint(values(5))*100  +                              &
+     &              nint(values(6))
+            otime = nint(values(7))*10000+                              &
+     &              nint(values(8))*100
 
             elseif ( ltemp ) then
 
-            odate = nint(values(5))*10000+
-     x              nint(values(6))*100  +
-     x              nint(values(7))
-            otime = nint(values(8))*10000+
-     x              nint(values(9))*100
+            odate = nint(values(5))*10000+                              &
+     &              nint(values(6))*100  +                              &
+     &              nint(values(7))
+            otime = nint(values(8))*10000+                              &
+     &              nint(values(9))*100
 
             endif
 
             difftime =difdtg(odate,otime,cdate,ctime)
-                   
+
             skipthis = .true.
             j_stn = 0
 
-c Create a list of stations found in file
-c           if (ltemp ) write(6,*)'TEMP  ',
-c    x                  stnr,odate,otime,difftime
-c           if (lsynop) write(6,*)'SYNOP ',
-c    x                  stnr,values(09),values(10),values(11),difftime
- 
+! Create a list of stations found in file
+!           if (ltemp ) write(6,*)'TEMP  ',                               &
+!     &                  stnr,odate,otime,difftime
+!           if (lsynop) write(6,*)'SYNOP ',                               &
+!     &                  stnr,values(09),values(10),values(11),difftime
+
          if( lsynop .AND. ABS(difftime) < synop_win ) then
 
             jj=stn_s_ind(stnr)
@@ -330,7 +330,7 @@ c    x                  stnr,values(09),values(10),values(11),difftime
                write(6,*)'TIME:',values(7:8)
                write(6,*)'LAT,LON:',values(9:10)
                write(6,*)'HEIGHT',values(11)
-         
+
          end if
 
          if ( skipthis ) cycle read_loop
@@ -344,11 +344,11 @@ c    x                  stnr,values(09),values(10),values(11),difftime
                write(6,*)'HEIGHT',values(11)
          endif
 
-c-------------------------------------------------------------------------------
+!-------------------------------------------------------------------------------
          if ( lsynop .AND. values(11) > 1.0e+6_jprb ) cycle read_loop
-c-------------------------------------------------------------------------------
+!-------------------------------------------------------------------------------
 
-c Extract reported values from SYNOP report
+! Extract reported values from SYNOP report
 
       if( lsynop ) then
 
@@ -427,8 +427,8 @@ c Extract reported values from SYNOP report
                      rr(3) = values(j)
                  end if
 
-                 if( ntdexp(j) .eq. 13022 .and.
-     x               mod(hour,12) .eq. 6 ) then
+                 if( ntdexp(j) .eq. 13022 .and.                         &
+     &               mod(hour,12) .eq. 6 ) then
                      found_any = .true.
                      rr(4) = values(j)
                  end if
@@ -438,35 +438,35 @@ c Extract reported values from SYNOP report
                      rr(5) = values(j)
                  end if
 
-c Maximum temperature latest 12 hours
+! Maximum temperature latest 12 hours
 
                  if( ntdexp(j) .eq. 12014 ) then
                      found_any = .true.
                      TMAX = values(j)
                  end if
 
-c Minimum temperature latest 12 hours
+! Minimum temperature latest 12 hours
 
                  if( ntdexp(j) .eq. 12015 ) then
                      found_any = .true.
                      TMIN = values(j)
                  end if
 
-c highest wind gust speed during the latest 10 minutes
+! highest wind gust speed during the latest 10 minutes
 
                  if( ntdexp(j) .eq. 11233 ) then
                      found_any = .true.
                      GWIND1 = values(j)
                  end if
 
-C maximum wind gust speed
+! maximum wind gust speed
 
                  if( ntdexp(j) .eq. 11041 ) then
                      found_any = .true.
                      GWIND2 = values(j)
                  end if
 
-C maximum 10 meter mean wind speed
+! maximum 10 meter mean wind speed
 
                  if( ntdexp(j) .eq. 11230 ) then
                      found_any = .true.
@@ -482,9 +482,9 @@ C maximum 10 meter mean wind speed
              i_bl = nint(values(1))
              i_nr = nint(values(2))
                stnr_s(j_stn) = 1000*i_bl + i_nr
-                lat_s(j_stn) = values(9) 
-                lon_s(j_stn) = values(10) 
-             height_s(j_stn) = values(11) 
+                lat_s(j_stn) = values(9)
+                lon_s(j_stn) = values(10)
+             height_s(j_stn) = values(11)
 
             if ( .false. ) then
                write(6,*)'SECOND WMO:',stnr_s(j_stn)
@@ -518,17 +518,17 @@ C maximum 10 meter mean wind speed
             if( GWIND1 .ne. -99)gw_s(j_stn)  = GWIND1
             if( GWIND2 .ne. -99)gm_s (j_stn) = GWIND2
             if( XWIND2 .ne. -99)wx_s (j_stn) = XWIND2
- 
+
             if ( .not. is_an_update ) then
                n_s_found = n_s_found + 1
             endif
 
         endif
-       
+
       endif
 
-c-------------------------------------2-----------------------------------------
-c Extract reported values from TEMP report
+!-------------------------------------2-----------------------------------------
+! Extract reported values from TEMP report
 
          if( ltemp ) then
             n_t_found = n_t_found + 1
@@ -536,27 +536,27 @@ c Extract reported values from TEMP report
             i_nr = nint(values(2))
               stnr_t(j_stn) = 1000*i_bl + i_nr
 
-            if ( values(10) .ge. -90 .and. values(10) .le. 90 ) then  
-               lat_t(j_stn) = values(10) 
+            if ( values(10) .ge. -90 .and. values(10) .le. 90 ) then
+               lat_t(j_stn) = values(10)
             else
-               lat_t(j_stn) = -99._jprb 
+               lat_t(j_stn) = -99._jprb
             endif
 
-            if ( values(11) .ge. -180 .and. values(10) .le. 180 ) then  
-               lon_t(j_stn) = values(11) 
+            if ( values(11) .ge. -180 .and. values(10) .le. 180 ) then
+               lon_t(j_stn) = values(11)
             else
-               lon_t(j_stn) = -99._jprb 
+               lon_t(j_stn) = -99._jprb
             endif
 
-            if ( values(12) .ge. -200 .and. 
-     x           values(12) .le. 9000 ) then  
-              height_t(j_stn) = values(12) 
+            if ( values(12) .ge. -200 .and.                             &
+     &           values(12) .le. 9000 ) then
+              height_t(j_stn) = values(12)
             else
-              height_t(j_stn) = -99._jprb 
+              height_t(j_stn) = -99._jprb
             endif
 
                nlev_obs = values(20)
-               
+
                do jlev=1,nlev_obs
                   pres = -99
                   fi   = -99
@@ -574,13 +574,13 @@ c Extract reported values from TEMP report
                   end do
                   do j=1,nlev_t
                      if( abs(pres_t(j)-pres).lt.zeps ) then
-                        if( fi .lt. 1.e+38_jprb .and. 
-     x                      abs(fi+99) .gt. 0.1_jprb ) 
-     x                          fi_t(j,j_stn) = fi/gravit
-c                       Remove stations with erroneous 1000hPa height
-                        if( abs(pres_t(j)-1000._jprb).lt.zeps .and.
-     x                  fi_t(j,j_stn) .gt. 300._jprb )
-     x                  fi_t(j,j_stn) = -99._jprb
+                        if( fi .lt. 1.e+38_jprb .and.                   &
+     &                      abs(fi+99) .gt. 0.1_jprb )                  &
+     &                          fi_t(j,j_stn) = fi/gravit
+!                       Remove stations with erroneous 1000hPa height
+                        if( abs(pres_t(j)-1000._jprb).lt.zeps .and.     &
+     &                  fi_t(j,j_stn) .gt. 300._jprb )                  &
+     &                  fi_t(j,j_stn) = -99._jprb
                         if( tt .lt. 1.e+38_jprb ) tt_t(j,j_stn) = tt
                         if( td .lt. 1.e+38_jprb ) td_t(j,j_stn) = td
                         if( dd .lt. 1.e+38_jprb ) dd_t(j,j_stn) = dd
@@ -595,15 +595,15 @@ c                       Remove stations with erroneous 1000hPa height
 
          end if
 
-c-------------------------------------------------------------------------------
+!-------------------------------------------------------------------------------
 
-c End loop over BUFR records
+! End loop over BUFR records
 
       end do read_loop
 
-c-------------------------------------------------------------------------------
+!-------------------------------------------------------------------------------
 
-c Wrong termination
+! Wrong termination
 
       write(6,*)' stupid programmer of subroutine verobs!!!!!!!!!!!!'
 
