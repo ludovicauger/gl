@@ -816,7 +816,7 @@ LIBSFULL=""
 mkdir -p .programs/programs 2>/dev/null || :
 $FIND $($FIND . -name 'programs' -type d -print | fgrep -v .programs) \
    \( -name '*.F' -o -name '*.F90' -o -name '*.f90' \) \
-   -type f -o -type l | $xargs_plain -n1 --replace=XX ln -fs ../.XX .programs/programs/ 2>/dev/null || : 
+   -type f -o -type l | $xargs_plain -n1 -I XX ln -fs ../.XX .programs/programs/ 2>/dev/null || : 
 
 # Create soft links for main programs in unexpected locations
 ln -fs ../../utilities/addsurf/proajout.F       .programs/programs/addsurf.F     2>/dev/null || :
