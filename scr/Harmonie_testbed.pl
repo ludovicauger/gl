@@ -152,13 +152,6 @@ my $DECOMPOSITION = '2D';
    'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
   },
 
-  'armoin' => {
-   'BDDIR'      => '/users/library/data/harmonie_testbed/$BDLIB',
-   'OBDIR'      => '/users/library/data/harmonie_testbed/observations',
-   'JBDIR'      => '/users/library/data/harmonie_testbed/jb_data',
-   'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
-  },
-
   'fionn' => {
    'BDDIR'      => '/ichec/work/hirlam/ewhelan/data/harmonie_testbed/$BDLIB',
    'OBDIR'      => '/ichec/work/hirlam/ewhelan/data/harmonie_testbed/observations',
@@ -809,48 +802,25 @@ sub submission_host_defs{
        'SMALL' => {
          '1D' => {
            'nprocx' =>  '1',
-           'nprocy' =>  '8',
-           'nproc_io' =>  '1',
+           'nprocy' =>  '4',
+           'nproc_io' =>  '2',
          },
          '2D' => {
            'nprocx' =>  '2',
-           'nprocy' =>  '4',
-           'nproc_io' =>  '1',
+           'nprocy' =>  '2',
+           'nproc_io' =>  '2',
          },
        },
        'BIG' => {
          '1D' => {
            'nprocx' =>  '1',
            'nprocy' =>  '24',
+           'nproc_io' =>  '4',
          },
          '2D' => {
            'nprocx' =>  '4',
            'nprocy' =>  '6',
-         },
-       },
-    },
-    'armoin' => {
-       # Set PEs depending on domain
-       'SMALL' => {
-         '1D' => {
-           'nprocx' =>  '1',
-           'nprocy' =>  '4',
-           'nproc_io' =>  '2',
-         },
-         '2D' => {
-           'nprocx' =>  '2',
-           'nprocy' =>  '2',
-           'nproc_io' =>  '2',
-         },
-       },
-       'BIG' => {
-         '1D' => {
-           'nprocx' =>  '1',
-           'nprocy' =>  '4',
-         },
-         '2D' => {
-           'nprocx' =>  '2',
-           'nprocy' =>  '2',
+           'nproc_io' =>  '4',
          },
        },
     },
