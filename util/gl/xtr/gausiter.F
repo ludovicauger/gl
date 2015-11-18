@@ -1,15 +1,15 @@
-c Library:LibName $RCSfile$, $Revision: 4604 $
-c checked in by $Author: towil $ at $Date: 2006-07-20 16:52:54 +0200 (Thu, 20 Jul 2006) $
-c $State$, $Locker$
-c $Log$
-c Revision 1.1  2005/10/25 19:15:24  cats
-c Henrik Feddersen: Horizontal reduction of pressure to mean sea level. See Newsletter 46. Thanks to Carl Fortelius.
-c
+! Library:LibName $RCSfile$, $Revision: 4604 $
+! checked in by $Author: towil $ at $Date: 2006-07-20 16:52:54 +0200 (Thu, 20 Jul 2006) $
+! $State$, $Locker$
+! $Log$
+! Revision 1.1  2005/10/25 19:15:24  cats
+! Henrik Feddersen: Horizontal reduction of pressure to mean sea level. See Newsletter 46. Thanks to Carl Fortelius.
+!
 
-C<A NAME="header">
-C  HF 3/8 2004.
-C  Gauss-Seidel iteration at boundaries (1d) and in the interior
-C  of the domain (2d).
+!<A NAME="header">
+!  HF 3/8 2004.
+!  Gauss-Seidel iteration at boundaries (1d) and in the interior
+!  of the domain (2d).
 
       subroutine gausiter1d(nlon,nlat,del_f,f)
 
@@ -18,9 +18,9 @@ C  of the domain (2d).
 
       integer(kind=jpim) nlon,nlat
 
-      real(kind=jprb)
-     $     del_f(nlon*nlat),
-     $     f(nlon*nlat)
+      real(kind=jprb)                                                   &
+     &     del_f(nlon*nlat),                                            &
+     &     f(nlon*nlat)
 
       integer(kind=jpim) i,nhor
 
@@ -48,9 +48,9 @@ C  of the domain (2d).
       implicit none
 
       integer(kind=jpim) nlon,nlat
-      real(kind=jprb)
-     $     del_f(nlon*nlat),
-     $     f(nlon*nlat)
+      real(kind=jprb)                                                   &
+     &     del_f(nlon*nlat),                                            &
+     &     f(nlon*nlat)
 
       integer(kind=jpim) nhor,i,j,k
       nhor=nlon*nlat

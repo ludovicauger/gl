@@ -1,41 +1,41 @@
-      SUBROUTINE GETGRBEC(LUNARC,NLEV,NX,NY,FIS,PS,T,Q,u,v,ts,
-     x                  t2m,td2m,rh2m,u10m,v10m,accprl,accprc,
-     x                  gust,gus6,sn,pmslp,ntotal,mask,land_limit,
-     X                  AFULL,BFULL,AHALF,BHALF,
-     X                  fip,tp,qp,rhp,up,vp,               
-     X                  pres_t,nlev_t,err_ind,
-     X                  found_any_plev,found_any_mlev )         
-C
+      SUBROUTINE GETGRBEC(LUNARC,NLEV,NX,NY,FIS,PS,T,Q,u,v,ts,          &
+     &                  t2m,td2m,rh2m,u10m,v10m,accprl,accprc,          &
+     &                  gust,gus6,sn,pmslp,ntotal,mask,land_limit,      &
+     &                  AFULL,BFULL,AHALF,BHALF,                        &
+     &                  fip,tp,qp,rhp,up,vp,                            &
+     &                  pres_t,nlev_t,err_ind,                          &
+     &                  found_any_plev,found_any_mlev )
+!
 
       USE glkind, ONLY: jpim,jprb
       USE typez
       USE GRIBLIST
 
       IMPLICIT NONE
-C
-C-------------------------------------------------------------------
-C
-C    0.1  INPUT AND OUTPUT PARAMETERS
-C
+!
+!-------------------------------------------------------------------
+!
+!    0.1  INPUT AND OUTPUT PARAMETERS
+!
       INTEGER(KIND=jpim) ntyp
       PARAMETER(ntyp=5)
       INTEGER(KIND=jpim) NLEV,NX,NY,nlev_t
-      REAL(KIND=jprb) FIS(NX*NY),         PS(NX*NY),
-     X       T(NX*NY,NLEV),     Q(NX*NY,NLEV),
-     X       u(NX*NY,NLEV),     v(NX*NY,NLEV),
-     X     fip(NX*NY,nlev_t),  tp(NX*NY,nlev_t),
-     X      qp(NX*NY,nlev_t), rhp(NX*NY,nlev_t),
-     X      up(NX*NY,nlev_t),  vp(NX*NY,nlev_t),
-     X  pres_t(nlev_t),
-     x      ts(nx*ny),
-     x     t2m(nx,ny),  td2m(nx,ny),  rh2m(nx,ny),
-     x    u10m(nx*ny),       v10m(nx*ny),
-     x  accprl(nx*ny),     accprc(nx*ny),
-     x      sn(nx*ny),     gust(nx*ny),    gus6(nx*ny),
-     x      pmslp(nx*ny),     ntotal(nx*ny),fmask(nx*ny)
-      REAL(KIND=jprb)    AFULL(NLEV),BFULL(NLEV),
-     x        AHALF(nlev+1),BHALF(nlev+1),land_limit,
-     x        err_ind
+      REAL(KIND=jprb) FIS(NX*NY),         PS(NX*NY),                    &
+     &       T(NX*NY,NLEV),     Q(NX*NY,NLEV),                          &
+     &       u(NX*NY,NLEV),     v(NX*NY,NLEV),                          &
+     &     fip(NX*NY,nlev_t),  tp(NX*NY,nlev_t),                        &
+     &      qp(NX*NY,nlev_t), rhp(NX*NY,nlev_t),                        &
+     &      up(NX*NY,nlev_t),  vp(NX*NY,nlev_t),                        &
+     &  pres_t(nlev_t),                                                 &
+     &      ts(nx*ny),                                                  &
+     &     t2m(nx,ny),  td2m(nx,ny),  rh2m(nx,ny),                      &
+     &    u10m(nx*ny),       v10m(nx*ny),                               &
+     &  accprl(nx*ny),     accprc(nx*ny),                               &
+     &      sn(nx*ny),     gust(nx*ny),    gus6(nx*ny),                 &
+     &      pmslp(nx*ny),     ntotal(nx*ny),fmask(nx*ny)
+      REAL(KIND=jprb)    AFULL(NLEV),BFULL(NLEV),                       &
+     &        AHALF(nlev+1),BHALF(nlev+1),land_limit,                   &
+     &        err_ind
       INTEGER(KIND=jpim) LUNARC
 
       INTEGER(KIND=jpim) ifclength,ii,jj
@@ -45,18 +45,18 @@ C
 
       TYPE(gribkey)  :: key
 
-C-----------------------------------------------------------------------
+!-----------------------------------------------------------------------
 
-C    0.3  LOCAL DECLARATIONS
-C
+!    0.3  LOCAL DECLARATIONS
+!
       INTEGER(KIND=jpim) IERR,ILEV,lenm1,lenm6,keyf0
       REAL(KIND=jprb)    ZT2C, ZTD2C, ENUM, EDEN
 
-C
-C-----------------------------------------------------------------------
-C
-C*    4.0   OPEN THE FIELD DATA BASE FILE
-C
+!
+!-----------------------------------------------------------------------
+!
+!*    4.0   OPEN THE FIELD DATA BASE FILE
+!
 
 !     LGRIBPRINT= .FALSE.
 !     CALL GROPEN(LUNARC,'fort.10')
@@ -67,13 +67,13 @@ C
       !print *,' lenm1 and lenm6;: ',lenm1,lenm6
 
 
-c
-c First try to read pressure level data if not already get
-c
+!
+! First try to read pressure level data if not already get
+!
 
       found_any_plev = .FALSE.
 
-      IF ( .not. found_any_mlev ) THEN  
+      IF ( .not. found_any_mlev ) THEN
 
         key%ttt = 100
         DO 400 ilev=1,nlev_t
@@ -105,10 +105,10 @@ c
 
           key%ppp = 157
           CALL gread(LUNARC,NX,NY,key,rhp(:,ilev))
-          IF ( key%pos == -1 ) THEN 
+          IF ( key%pos == -1 ) THEN
             rhp(:,ilev) = err_ind
           ELSE
-            rhp(:,ilev) = rhp(:,ilev)/100._jprb 
+            rhp(:,ilev) = rhp(:,ilev)/100._jprb
           ENDIF
           found_any_plev = ( found_any_plev .OR. ( key%pos /= -1 ) )
 
@@ -145,96 +145,96 @@ c
 
 
 
-C
-C-----------------------------------------------------------------------
-C
-C*     5.0   READ MODEL LEVEL DATA AND SURFACE DATA
-C
-C*             5.1  READ FIS
-C
+!
+!-----------------------------------------------------------------------
+!
+!*     5.0   READ MODEL LEVEL DATA AND SURFACE DATA
+!
+!*             5.1  READ FIS
+!
       key%TTT = 109
       key%ppp = 129
       key%lll = 001
 
-C for forecast time, grbfile contains topo height at analysis time
+! for forecast time, grbfile contains topo height at analysis time
       ifclength=key%FF
       key%FF=0
       CALL GREAD(LUNARC,NX,NY,KEY,FIS)
       key%FF=ifclength
 
-C
-C
-C*             5.2  READ PS
-C
+!
+!
+!*             5.2  READ PS
+!
       key%TTT = 109
       key%ppp = 152
       key%lll = 001
       CALL GREAD(LUNARC,NX,NY,KEY,PS)
       IF (MAXVAL(PS) < 100._jprb ) PS = EXP(PS)
-C
-C
-C*              5.3  READ MODEL LEVEL FIELDS
-C
+!
+!
+!*              5.3  READ MODEL LEVEL FIELDS
+!
       IF ( .NOT. found_any_plev .and. .NOT. found_any_mlev) THEN
 
         KEY%TTT = 109
         DO 500 ILEV=1,NLEV
            KEY%LLL = ILEV
-C
-C
-C*                5.3.3  TEMPERATURE
-C
+!
+!
+!*                5.3.3  TEMPERATURE
+!
            key%ppp = 130
            CALL GREAD(LUNARC,NX,NY,KEY,T(:,ILEV))
-           IF ( key%pos == -1 ) T(:,ilev) = err_ind 
+           IF ( key%pos == -1 ) T(:,ilev) = err_ind
            found_any_mlev = ( found_any_mlev .OR. ( key%pos /= -1 ) )
-C
-C
-C*                5.3.4  HUMIDITY
-C
+!
+!
+!*                5.3.4  HUMIDITY
+!
            key%ppp = 133
            CALL GREAD(LUNARC,NX,NY,KEY,Q(:,ILEV))
-           IF ( key%pos == -1 ) Q(:,ilev) = err_ind 
+           IF ( key%pos == -1 ) Q(:,ilev) = err_ind
            found_any_mlev = ( found_any_mlev .OR. ( key%pos /= -1 ) )
-C
-C
-C*                5.3.3  U COMPONENT
-C
+!
+!
+!*                5.3.3  U COMPONENT
+!
            key%ppp = 131
            CALL GREAD(LUNARC,NX,NY,KEY,U(:,ILEV))
-           IF ( key%pos == -1 ) U(:,ilev) = err_ind 
+           IF ( key%pos == -1 ) U(:,ilev) = err_ind
            found_any_mlev = ( found_any_mlev .OR. ( key%pos /= -1 ) )
-C
-C
-C*                5.3.4  V COMPONENT
-C
+!
+!
+!*                5.3.4  V COMPONENT
+!
            key%ppp = 132
            CALL GREAD(LUNARC,NX,NY,KEY,V(:,ILEV))
-           IF ( key%pos == -1 ) V(:,ilev) = err_ind 
+           IF ( key%pos == -1 ) V(:,ilev) = err_ind
            found_any_mlev = ( found_any_mlev .OR. ( key%pos /= -1 ) )
-C
+!
 
   500   CONTINUE
 
       ENDIF
 
-C
-C*             5.4  2 metre temperature
-C
+!
+!*             5.4  2 metre temperature
+!
       key%TTT = 001
       key%ppp = 167
       key%lll = 000
       CALL GREAD(LUNARC,NX,NY,KEY,T2M)
-C
-C
-C*             5.5  2 metre relative humidity
-C
+!
+!
+!*             5.5  2 metre relative humidity
+!
       key%TTT = 001
       key%ppp = 168
       key%lll = 000
       CALL GREAD(LUNARC,NX,NY,KEY,TD2M)
 
-C Convert dewpoint to relative humidity (0 to 1)
+! Convert dewpoint to relative humidity (0 to 1)
 
       DO II=1,NX
         DO JJ=1,NY
@@ -250,34 +250,34 @@ C Convert dewpoint to relative humidity (0 to 1)
         END DO
       END DO
 
-C
-C*             5.6  10 metre u wind component
-C
+!
+!*             5.6  10 metre u wind component
+!
       key%TTT = 001
       key%ppp = 165
       key%lll = 000
       CALL GREAD(LUNARC,NX,NY,KEY,U10M)
-C
-C
-C*             5.7  10 metre v wind component
-C
+!
+!
+!*             5.7  10 metre v wind component
+!
       key%TTT = 001
       key%ppp = 166
       key%lll = 000
       CALL GREAD(LUNARC,NX,NY,KEY,V10M)
-C
-C
-C*             5.8  total precipitation
-C
+!
+!
+!*             5.8  total precipitation
+!
       key%TTT = 001
       key%ppp = 228
       key%lll = 000
       CALL GREAD(LUNARC,NX,NY,KEY,ACCPRL)
 
       IF ( key%pos == -1 ) then
-C
-C        Try instead large scale precipitation
-C
+!
+!        Try instead large scale precipitation
+!
          key%TTT = 001
          key%ppp = 142
          key%lll = 000
@@ -287,9 +287,9 @@ C
            ACCPRC = err_ind
          ELSE
 
-C
-C*             5.9  convective precipitation
-C
+!
+!*             5.9  convective precipitation
+!
           key%TTT = 001
           key%ppp = 143
           key%lll = 000
@@ -304,23 +304,23 @@ C
       ELSE
         ACCPRC=0._JPRB
       ENDIF
-C
-C
-C*             5.10  surface temperature
-C
+!
+!
+!*             5.10  surface temperature
+!
       key%TTT = 001
       key%ppp = 235
       key%lll = 000
       CALL GREAD(LUNARC,NX,NY,KEY,TS)
 
-C*             5.11  MSLP
-C
+!*             5.11  MSLP
+!
       key%TTT = 001
       key%ppp = 151
       key%lll = 000
       CALL GREAD(LUNARC,NX,NY,KEY,PMSLP)
 
-C     Wind gust, last 10 min
+!     Wind gust, last 10 min
 
       key%TTT = 001
       key%ppp =  49
@@ -331,7 +331,7 @@ C     Wind gust, last 10 min
       CALL GREAD(LUNARC,NX,NY,KEY,gust)
       key%f0  =  keyf0
 
-C     Wind gust, last 6 hour
+!     Wind gust, last 6 hour
 
       key%TTT = 001
       key%ppp = 123
@@ -342,25 +342,25 @@ C     Wind gust, last 6 hour
       !key%f0  = keyf0
       key%tri = 0
 
-C     Snow
+!     Snow
 
       key%TTT = 001
       key%ppp = 141
       key%lll = 000
       CALL GREAD(LUNARC,NX,NY,KEY,SN)
 
-C     Total cloud cover
+!     Total cloud cover
 
       key%TTT = 001
       key%ppp = 164
       key%lll = 000
       CALL GREAD(LUNARC,NX,NY,KEY,NTOTAL)
 
-C     READ LSM
+!     READ LSM
       key%TTT = 001
       key%ppp = 172
       key%lll = 000
-C LSM only at analysis time
+! LSM only at analysis time
       ifclength=key%ff
       key%ff  = 0
       CALL GREAD(LUNARC,NX,NY,KEY,fmask)
@@ -376,33 +376,33 @@ C LSM only at analysis time
 
 
 
-C
-C
-C-----------------------------------------------------------------------
-C
-C*      6.0 CLOSE THE FIELD DATA BASE FILE
-C
+!
+!
+!-----------------------------------------------------------------------
+!
+!*      6.0 CLOSE THE FIELD DATA BASE FILE
+!
       CALL PBCLOSE(LUNARC,IERR)
-C
-C-----------------------------------------------------------------------
-C
-C*      7.0 EXTRACT DDR INFORMATION
-C
-C
+!
+!-----------------------------------------------------------------------
+!
+!*      7.0 EXTRACT DDR INFORMATION
+!
+!
       AFULL = glist%afull
       BFULL = glist%bfull
 
       ahalf(nlev+1) = 0.0_jprb
       bhalf(nlev+1) = 1.0_jprb
-c
+!
       do ilev=nlev,1,-1
          ahalf(ilev) = 2.0_jprb*afull(ilev) - ahalf(ilev+1)
          bhalf(ilev) = 2.0_jprb*bfull(ilev) - bhalf(ilev+1)
       end do
 
-c
-C-----------------------------------------------------------------------
-C
+!
+!-----------------------------------------------------------------------
+!
 
       RETURN
       END

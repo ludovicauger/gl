@@ -2,55 +2,55 @@
 
       USE glkind, ONLY: jpim,jprb
       USE konstants
-C
+!
       IMPLICIT NONE
 
-C
-C-------------------------------------------------------------------
-C
+!
+!-------------------------------------------------------------------
+!
       integer(kind=jpim) nlon,nlat
-c
-      real(kind=jprb)   t(nlon*nlat),
-     x       q(nlon*nlat),
-     x      rh(nlon*nlat),p
-C
-C-----------------------------------------------------------------
-C
+!
+      real(kind=jprb)   t(nlon*nlat),                                   &
+     &       q(nlon*nlat),                                              &
+     &      rh(nlon*nlat),p
+!
+!-----------------------------------------------------------------
+!
       real(kind=jprb) xndegr
       integer(kind=jpim) nstart,nstop
-c
+!
       parameter (xndegr=100._jprb,nstart=1316,nstop=37316)
-c
+!
       real(kind=jprb) estab,destab,estab_water
-c
-      common/comtab/estab(nstart:nstop),destab(nstart:nstop),
-     x              estab_water(nstart:nstop)
-c
-C--------------------------------------------------------------------
-C
-c
+!
+      common/comtab/estab(nstart:nstop),destab(nstart:nstop),           &
+     &              estab_water(nstart:nstop)
+!
+!--------------------------------------------------------------------
+!
+!
       real(kind=jprb) esat,esat_water,desdt,tt
-c
+!
       esat(tt)=estab(nint(xndegr*tt))
       esat_water(tt)=estab_water(nint(xndegr*tt))
       desdt(tt)=destab(nint(xndegr*tt))
-C
-C-----------------------------------------------------------------
-C
+!
+!-----------------------------------------------------------------
+!
       integer(kind=jpim) nhor,khor
       real(kind=jprb) zepsm1,zes
-c
-c-----------------------------------------------------------------
-c
+!
+!-----------------------------------------------------------------
+!
       nhor   = nlon*nlat
       zepsm1 = 1._jprb/epsilo - 1._jprb
-c
+!
       do khor=1,nhor
          zes = esat_water( t(khor) )
          q(khor) = epsilo * rh(khor) * zes / ( p * 100._jprb )
       end do
-C
-C-------------------------------------------------------------------
-C
+!
+!-------------------------------------------------------------------
+!
       RETURN
       END

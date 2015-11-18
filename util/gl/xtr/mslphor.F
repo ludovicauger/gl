@@ -1,6 +1,6 @@
-C  HF 3/8 2004.
-C  Calculation of mean sea level pressure using horizontal inter-
-C  polation; a simplification of the code in fiscoflt.f.
+!  HF 3/8 2004.
+!  Calculation of mean sea level pressure using horizontal inter-
+!  polation; a simplification of the code in fiscoflt.f.
 
       subroutine mslphor(nlon,nlat,nlev,fis,pf,ph,t,q,pmsl)
 
@@ -8,33 +8,33 @@ C  polation; a simplification of the code in fiscoflt.f.
       implicit none
 
       integer(kind=jpim) nlon,nlat,nlev
-      real(kind=jprb)
-     $     fis(nlon*nlat),
-     $     pf(nlon*nlat,nlev),
-     $     ph(nlon*nlat,nlev+1),
-     $     t(nlon*nlat,nlev),
-     $     q(nlon*nlat,nlev),
-     $     pmsl(nlon*nlat)
+      real(kind=jprb)                                                   &
+     &     fis(nlon*nlat),                                              &
+     &     pf(nlon*nlat,nlev),                                          &
+     &     ph(nlon*nlat,nlev+1),                                        &
+     &     t(nlon*nlat,nlev),                                           &
+     &     q(nlon*nlat,nlev),                                           &
+     &     pmsl(nlon*nlat)
 
 
       integer(kind=jpim) nhor,i,j
-      real(kind=jprb)
-     $     phi(nlon*nlat,nlev),
-     $     reflev,
-     $     del_pf(nlon*nlat)
+      real(kind=jprb)                                                   &
+     &     phi(nlon*nlat,nlev),                                         &
+     &     reflev,                                                      &
+     &     del_pf(nlon*nlat)
 
       nhor=nlon*nlat
       reflev=0._jprb
 
-c  Geopotential on model (full) levels:
+!  Geopotential on model (full) levels:
 
       call geopot3d(nlon*nlat,nlev,ph,pf,t,q,fis,phi)
 
-c  Nabla^2 of pf at constant geopotential corresponding to nlev-3:
+!  Nabla^2 of pf at constant geopotential corresponding to nlev-3:
 
       call nabla2hlev(nlon,nlat,nlev,reflev,phi,pf,del_pf)
 
-c  Gauss-Seidel iterations to obtain a modified pmsl:
+!  Gauss-Seidel iterations to obtain a modified pmsl:
 
       do j=1,30
          call gausiter1d(nlon,nlat,del_pf,pmsl)
@@ -44,7 +44,7 @@ c  Gauss-Seidel iterations to obtain a modified pmsl:
          call gausiter2d(nlon,nlat,del_pf,pmsl)
       enddo
 
-c  Set boundary values:
+!  Set boundary values:
 
       do i=1,nlon
          pmsl(i)=1.5_jprb*pmsl(i+nlon)-0.5_jprb*pmsl(i+2*nlon)
