@@ -1,4 +1,4 @@
-      SUBROUTINE EXT_GEOWIND(KNBMESS,KNBMECR,CDTYPM,
+      SUBROUTINE EXT_GEOWIND(KNBMESS,KNBMECR,CDTYPM,                    &
      &                       KNBWAG,PLATN,PLATS,PLONO,PLONE,KPLEIN)
 !-----------------------------------------------------------------------
       IMPLICIT LOGICAL(L)
@@ -43,12 +43,12 @@
 !=========================================================
       INTEGER      NUM(KNBMESS),IYYYY,IMM,IDD,IHH,IPP,ISS
       INTEGER      errStatus
-      REAL         RLAT(KNBMESS),RLON(KNBMESS),RALT(KNBMESS),
-     S             RWDIR(KNBMESS),RSPEED(KNBMESS),RPHASE(KNBMESS),
-     S             RCONFP(KNBMESS),RAUTOP(KNBMESS),RNOMIP(KNBMESS),
-     S             RINST(KNBMESS)
-      INTEGER      ITID(KNBMESS),IPROD(KNBMESS),IMETINV(KNBMESS),
-     S             ISUBT(KNBMESS)
+      REAL         RLAT(KNBMESS),RLON(KNBMESS),RALT(KNBMESS),           &
+     &             RWDIR(KNBMESS),RSPEED(KNBMESS),RPHASE(KNBMESS),      &
+     &             RCONFP(KNBMESS),RAUTOP(KNBMESS),RNOMIP(KNBMESS),     &
+     &             RINST(KNBMESS)
+      INTEGER      ITID(KNBMESS),IPROD(KNBMESS),IMETINV(KNBMESS),       &
+     &             ISUBT(KNBMESS)
 
 !=========================================================
 
@@ -162,10 +162,10 @@
 
       I_NB_MESS = 0
       DO IO=1,KNBMESS
-         READ(31,161,end=999) ITID(IO),IPROD(IO),IMETINV(IO),ISUBT(IO),
-     1                  IYYYY,IMM,IDD,IHH,IPP,ISS,
-     1                  RLAT(IO),RLON(IO),RALT(IO),RWDIR(IO),RSPEED(IO),
-     1                  RCONFP(IO),RAUTOP(IO),RNOMIP(IO),RINST(IO) 
+         READ(31,161,end=999) ITID(IO),IPROD(IO),IMETINV(IO),ISUBT(IO), &
+     &                  IYYYY,IMM,IDD,IHH,IPP,ISS,                      &
+     &                  RLAT(IO),RLON(IO),RALT(IO),RWDIR(IO),RSPEED(IO),&
+     &                  RCONFP(IO),RAUTOP(IO),RNOMIP(IO),RINST(IO)
          I_NB_MESS = I_NB_MESS + 1
       END DO
  999  CONTINUE
@@ -176,7 +176,7 @@
 
       IF ( errStatus.NE.0 ) THEN
         PRINT 101,CDTYPM,errStatus
- 101    FORMAT(/,' Probleme lors de l''extraction des ',A10,
+ 101    FORMAT(/,' Probleme lors de l''extraction des ',A10,            &
      &         ' I_CODE_RETOUR_EXT = ',I2,/)
         RETURN
       ENDIF
@@ -227,10 +227,10 @@
 !
 !  type de message                       ELW     HRV     HWW     WVW    MVW
 !                            ----------------------------------------------
-!  sous type message           6                  2       3 
+!  sous type message           6                  2       3
 !                             87        1-2-3                     5
 !                             10          1       2       3       5
-!                              0         1-2                             7  
+!                              0         1-2                             7
 !
 !  type traite par satellite
 !
@@ -253,9 +253,9 @@
 !  comptage (ITYPMES) :
 !    IR --> 1   VIS --> 2   CLVW --> 3   CSVW --> 4   MVW --> 5
 
-!        IF ( Z_DONNEES(21,JO).EQ.RABSI .OR. Z_DONNEES(22,JO).EQ.RABSI
+!        IF ( Z_DONNEES(21,JO).EQ.RABSI .OR. Z_DONNEES(22,JO).EQ.RABSI   &
 !     &       .OR. Z_DONNEES(110,JO).EQ.RABSI ) CYCLE OBS_BCLE
-!        IF ( LCUTOFF .AND. 
+!        IF ( LCUTOFF .AND.                                              &
 !     &       CL_DONNEES(1,JO)(1:14).GT.CDATFIN(4) ) CYCLE OBS_BCLE
 
 !  on ne selectionne que sur le canal (ou methode de calcul)
@@ -384,20 +384,20 @@
 
         IMETMES = IMETINV(JO)   !NINT(Z_DONNEES(21,JO))
         ISTPMES = ISUBT(JO)     !NINT(Z_DONNEES(110,JO))
-        CALL OULAN_CAROBS_new(IOTP,CDTYPM,ICODPROD,IMETMES,ISTPMES,ZLAT,
+        CALL OULAN_CAROBS_new(IOTP,CDTYPM,ICODPROD,IMETMES,ISTPMES,ZLAT,&
      &                    IOCH)
 
-        IDAT = IYYYY * 10000  +
-     &         IMM * 100    +
+        IDAT = IYYYY * 10000  +                                         &
+     &         IMM * 100    +                                           &
      &         IDD
-        IETM = IHH * 10000  +
+        IETM = IHH * 10000  +                                           &
      &         IPP * 100
 
 
-        IRFL = ICQALT*10000 + ICQETM*1000 + ICQDAT*100 + ICQLON*10 +
+        IRFL = ICQALT*10000 + ICQETM*1000 + ICQDAT*100 + ICQLON*10 +    &
      &         ICQLAT
 
-!        IF ( Z_DONNEES(10,JO).NE.RABSI )
+!        IF ( Z_DONNEES(10,JO).NE.RABSI )                                &
 !     &     ISTD = INT(Z_DONNEES(10,JO)+REPSILON)
          ISTD = 0
 
@@ -407,11 +407,11 @@
 ! et instrument utilise pour le traitement des donnees (dans IFLG)
 
         IVNM(1) = NVNUMB(59)
-        IF ( RCONFP(JO).NE.0. ) ZPOB(1) = RCONFP(JO)  
+        IF ( RCONFP(JO).NE.0. ) ZPOB(1) = RCONFP(JO)
         IF ( RAUTOP(JO).NE.0. ) ZPRL(1) = RAUTOP(JO)
         IF ( RAUTOP(JO).NE.0. ) ZVAR(1) = RAUTOP(JO)
         ! IF ( RINST(JO).NE.RABSI ) IFLG(1) = RINST(JO)
-	IF ( IMETINV(JO).NE.NABSO ) IFLG(1) = IMETINV(JO)
+        IF ( IMETINV(JO).NE.NABSO ) IFLG(1) = IMETINV(JO)
 
 ! code qualité, flag et valeur du seuil pour controles sans ebauche
 
@@ -454,13 +454,13 @@
 !  Copie de l'observation sur le fichier d'obs.
 
         IF ( INBP.GT.1 ) THEN
-          WRITE (NULOBI,*) IRLN,IOTP,IOCH,CLLAT,CLLON,CLINDIC,
-     &                     IDAT,IETM,ZALT,INLV,IRFL,ISTD,
-     &                     (IVNM(J),ZPOB(J),ZPRL(J),ZVAR(J),
+          WRITE (NULOBI,*) IRLN,IOTP,IOCH,CLLAT,CLLON,CLINDIC,          &
+     &                     IDAT,IETM,ZALT,INLV,IRFL,ISTD,               &
+     &                     (IVNM(J),ZPOB(J),ZPRL(J),ZVAR(J),            &
      &                     IFLG(J),J=1,INBP)
           KNBMECR = KNBMECR + 1
           KNBWAG  = KNBWAG + 1
-          IF ( L_GEOPOINTS ) 
+          IF ( L_GEOPOINTS )                                            &
      &      WRITE (NULGEO,'(F11.5,F11.5,I5)') ZLON,ZLAT,IINDIC
         ENDIF
 
@@ -503,38 +503,38 @@
           ELSE
             CLIDSB = ' autre      '
           ENDIF
-          IF ( INBMSB(J).GT.0 )
+          IF ( INBMSB(J).GT.0 )                                         &
      &      WRITE (NULOUT,302) CLIDSB,CLNOSAT(J),INBMSB(J)
         ENDDO
         WRITE (NULOUT,303)
       ENDIF
       DO J=1,10
-        IF ( INBSATOUT(J).GT.0 )
+        IF ( INBSATOUT(J).GT.0 )                                        &
      &    WRITE (CLNBSATOUT(J),'(I6)') INBSATOUT(J)
       ENDDO
       IF ( I_NB_SAT_OUT.GT.0 ) WRITE (NULOUT,304) CLSATOUT,CLNBSATOUT
       WRITE (NULOUT,305)
       DO J=1,10
-        IF ( I_NB_MTYP(J,1)+I_NB_MTYP(J,2)+
-     &       I_NB_MTYP(J,3)+I_NB_MTYP(J,4).GT.0 )
-     &    WRITE (NULOUT,306) CLNOSAT(J),I_NB_MTYP(J,1),I_NB_MTYP(J,2),
+        IF ( I_NB_MTYP(J,1)+I_NB_MTYP(J,2)+                             &
+     &       I_NB_MTYP(J,3)+I_NB_MTYP(J,4).GT.0 )                       &
+     &    WRITE (NULOUT,306) CLNOSAT(J),I_NB_MTYP(J,1),I_NB_MTYP(J,2),  &
      &          I_NB_MTYP(J,3),I_NB_MTYP(J,4),I_NB_MTYP(J,5)
       ENDDO
 
- 301  FORMAT(/,4X,' Extraction des messages GEOWIND ',/,5X,31('-'),//,
-     &       ' nombre de satellites demandes  : ',I2,/,
-     &       ' numeros des satellites         : ',A40,/,
+ 301  FORMAT(/,4X,' Extraction des messages GEOWIND ',/,5X,31('-'),//,  &
+     &       ' nombre de satellites demandes  : ',I2,/,                 &
+     &       ' numeros des satellites         : ',A40,/,                &
      &       ' nombre de messages demandes    : ',I6,/)
  302  FORMAT(2X,A12,2X,A3,3X,I7)
  303  FORMAT(/)
- 304  FORMAT(/,' Satellites extraits, non retenus : ',10(3X,A3,2X),/,
+ 304  FORMAT(/,' Satellites extraits, non retenus : ',10(3X,A3,2X),/,   &
      &       36X,10(A6,2X))
- 305  FORMAT(' Infra-Red cloud motion winds                      IR ',/,
-     &       ' VISible cloud motion winds                       VIS ',/,
-     &       ' CLoudy water Vapor Winds                        CLVW ',/,
-     &       ' Clear Sky wator Vapor Winds                     CSVW ',/,
-     &       ' Mixed (cloud and clear) sky wator Vapor Winds    MVW ',
-     &       //,' satellites ',9X,'IR',5X,'VIS',5X,'CLVW',5X,'CSVW',5X,
+ 305  FORMAT(' Infra-Red cloud motion winds                      IR ',/,&
+     &       ' VISible cloud motion winds                       VIS ',/,&
+     &       ' CLoudy water Vapor Winds                        CLVW ',/,&
+     &       ' Clear Sky wator Vapor Winds                     CSVW ',/,&
+     &       ' Mixed (cloud and clear) sky wator Vapor Winds    MVW ',  &
+     &       //,' satellites ',9X,'IR',5X,'VIS',5X,'CLVW',5X,'CSVW',5X, &
      &       'MVW',/)
  306  FORMAT(5X,A3,8X,5I8)
 

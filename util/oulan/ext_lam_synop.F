@@ -1,5 +1,5 @@
-      SUBROUTINE EXT_LAM_SYNOP(KNBMESS,KNBMECR,CDTYPM,KNBWAG,KAUSTRA,
-     S           PLATN,PLATS,PLONO,PLONE,KPLEIN,input)
+      SUBROUTINE EXT_LAM_SYNOP(KNBMESS,KNBMECR,CDTYPM,KNBWAG,KAUSTRA,   &
+     &           PLATN,PLATS,PLONO,PLONE,KPLEIN,input)
 !-----------------------------------------------------------------------
       IMPLICIT LOGICAL(L)
 
@@ -39,11 +39,11 @@
 !==================================================
         character(len=*) input
         PARAMETER ( NSTA = 50000    )
-	REAL ZLATA(KNBMESS),ZLONA(KNBMESS),
-     /     ZALTA(KNBMESS),ZPMERA(KNBMESS),ZPSTAA(KNBMESS),ZT2M(KNBMESS),
-     /     ZDEW2M(KNBMESS),ZDIR(KNBMESS),ZWSP(KNBMESS),ZNEB(KNBMESS),
-     /     ZPRE(KNBMESS),ZSNOW(KNBMESS)
-     
+        REAL ZLATA(KNBMESS),ZLONA(KNBMESS),                             &
+     &     ZALTA(KNBMESS),ZPMERA(KNBMESS),ZPSTAA(KNBMESS),ZT2M(KNBMESS),&
+     &     ZDEW2M(KNBMESS),ZDIR(KNBMESS),ZWSP(KNBMESS),ZNEB(KNBMESS),   &
+     &     ZPRE(KNBMESS),ZSNOW(KNBMESS)
+
         INTEGER ITYPSTAA(KNBMESS),INDIC(KNBMESS),IGEO(KNBMESS)
         INTEGER     idate(KNBMESS,6),jj
         CHARACTER*5 CINDIC(KNBMESS),CTEMP
@@ -55,12 +55,12 @@
 #include "oulan_yomfthermo.h"
 #include "oulan_yombitu.h"
 
-      EW(T) = EXP( 60.22274788372                                    -
-     S             27.60156807553*AMAX1(0.,SIGN(1.,273.16-T))        -
-     S             ( 6822.400210096 -
-     S               526.9788711908*AMAX1(0.,SIGN(1.,273.16-T)) )/T  -
-     S             ALOG(T)*( 5.139266694451 -
-     S               4.576133536908*AMAX1(0.,SIGN(1.,273.16-T)) )      )
+      EW(T) = EXP( 60.22274788372                                    -  &
+     &             27.60156807553*AMAX1(0.,SIGN(1.,273.16-T))        -  &
+     &             ( 6822.400210096 -                                   &
+     &               526.9788711908*AMAX1(0.,SIGN(1.,273.16-T)) )/T  -  &
+     &             ALOG(T)*( 5.139266694451 -                           &
+     &               4.576133536908*AMAX1(0.,SIGN(1.,273.16-T)) )      )
 
       KNBMECR = 0
       KPLEIN  = 0
@@ -119,12 +119,12 @@
 
         WRITE(CLDATE,'(I8.8,I2.2)') NDATE,NRESO
 
-          CALL EXT_SYNOP_BUFR(KNBMESS,ZLATA,ZLONA,CINDIC,ITYPSTAA,
-     /       IGEO,ZALTA,ZPMERA,ZPSTAA,ZT2M,ZDEW2M,ZDIR,ZWSP,ZNEB,
-     /       ZPRE,ZSNOW,I_NB_MESS,idate,
-     /       LNEWWMOBUFR,
-     /       input,I_CODE_RETOUR_EXT,CLDATE,
-     /       PLATN,PLATS,PLONO,PLONE)
+          CALL EXT_SYNOP_BUFR(KNBMESS,ZLATA,ZLONA,CINDIC,ITYPSTAA,      &
+     &       IGEO,ZALTA,ZPMERA,ZPSTAA,ZT2M,ZDEW2M,ZDIR,ZWSP,ZNEB,       &
+     &       ZPRE,ZSNOW,I_NB_MESS,idate,                                &
+     &       LNEWWMOBUFR,                                               &
+     &       input,I_CODE_RETOUR_EXT,CLDATE,                            &
+     &       PLATN,PLATS,PLONO,PLONE)
 
 !        if (input(1:4).eq.'ship')then
 !          OPEN(871,file='ship.txt')
@@ -136,10 +136,10 @@
 !          WRITE(871,*) trim(input),' ',I_NB_MESS
 !          DO JO=1,I_NB_MESS
 !           WRITE(871,*) '***************'
-!           WRITE(871,*) ZLATA(JO),ZLONA(JO),CINDIC(JO),
-!     /       ITYPSTAA(JO),IGEO(JO),ZALTA(JO),ZPMERA(JO),
-!     /       ZPSTAA(JO),ZT2M(JO),ZDEW2M(JO),ZDIR(JO),ZWSP(JO),ZNEB(JO),
-!     /       ZPRE(JO)
+!           WRITE(871,*) ZLATA(JO),ZLONA(JO),CINDIC(JO),                 &
+!     &       ITYPSTAA(JO),IGEO(JO),ZALTA(JO),ZPMERA(JO),                &
+!     &       ZPSTAA(JO),ZT2M(JO),ZDEW2M(JO),ZDIR(JO),ZWSP(JO),ZNEB(JO), &
+!     &       ZPRE(JO)
 !          ENDDO
 
 !          CLOSE(871)
@@ -150,13 +150,13 @@
       PRINT *,' '
       PRINT *,' Fin de l''extraction '
       PRINT *,' '
-      
+
       write(*,*) 'Nombre total d observation extraites = ',I_NB_MESS
 
-      IF ( I_CODE_RETOUR_EXT.NE.0 .AND.
+      IF ( I_CODE_RETOUR_EXT.NE.0 .AND.                                 &
      &     I_CODE_RETOUR_EXT.NE.1       ) THEN
         PRINT 101,CDTYPM,I_CODE_RETOUR_EXT
- 101    FORMAT(/,' Probleme lors de l''extraction des ',A10,
+ 101    FORMAT(/,' Probleme lors de l''extraction des ',A10,            &
      &         ' I_CODE_RETOUR_EXT = ',I8,/)
         RETURN
       ENDIF
@@ -172,7 +172,7 @@
 !      READ(CLDATE,'(4X,I2)') MONTH
 !      READ(CLDATE,'(6X,I2)') DAY
 !      READ(CLDATE,'(8X,I2)') HOUR
-!      ANMINS = 
+!      ANMINS =
 
       DO JO=1,I_NB_MESS
         IRLN    = NABSO
@@ -208,7 +208,7 @@
         IOTP = NSYNOP
         ZLAT = ZLATA(JO)             !Z_DONNEES(18,JO)
         ZLON = ZLONA(JO)             !Z_DONNEES(19,JO)
-!        IF ( I_CQ_BDM(18,JO).EQ.2 .OR. I_CQ_BDM(19,JO).EQ.2 )
+!        IF ( I_CQ_BDM(18,JO).EQ.2 .OR. I_CQ_BDM(19,JO).EQ.2 )           &
 !     &    CYCLE OBS_BCLE
         IF (ZLAT.EQ.999999..OR.ZLON.EQ.999999.) GOTO 100
 !     &   ) GOTO 100 !CYCLE OBS_BCLE
@@ -219,20 +219,20 @@
 
         IF (ITYPSTAA(JO).NE.999999) ITYPSTA = ITYPSTAA(JO)
 
-        CALL OULAN_CAROBS(IOTP,CDTYPM,ITYPSTA,IZERO,IZERO,IZERO,
+        CALL OULAN_CAROBS(IOTP,CDTYPM,ITYPSTA,IZERO,IZERO,IZERO,        &
      &                    IZERO,IZERO,IZERO,ZLAT,IOCH)
         IITY = MOD( IOCH , 1000 )
         WRITE (CLLAT(2:11),'(F10.5)') ZLAT
         WRITE (CLLON(2:11),'(F10.5)') ZLON
-        IDAT = IDATE(JO,1)* 10000  +   !NINT( Z_DONNEES(14,JO) ) * 10000  +
-     &         IDATE(JO,2)* 100    +   !NINT( Z_DONNEES(15,JO) ) * 100    +
+        IDAT = IDATE(JO,1)* 10000  +                                    &!NINT( Z_DONNEES(14,JO) ) * 10000  +
+     &         IDATE(JO,2)* 100    +                                    &!NINT( Z_DONNEES(15,JO) ) * 100    +
      &         IDATE(JO,3)             !NINT( Z_DONNEES(16,JO) )
-        IETM = IDATE(JO,4)* 10000  +   !NINT( Z_DONNEES(17,JO) ) * 10000  +
-     &         IDATE(JO,5)* 100    +   !NINT( Z_DONNEES(18,JO) ) * 100
+        IETM = IDATE(JO,4)* 10000  +                                    &!NINT( Z_DONNEES(17,JO) ) * 10000  +
+     &         IDATE(JO,5)* 100    +                                    &!NINT( Z_DONNEES(18,JO) ) * 100
      &         IDATE(JO,6)
 
 !        IF ( Z_DONNEES(3,JO).EQ.RABSI ) THEN
-!          IINDIC = NINT( Z_DONNEES(1,JO) ) * 1000  +
+!          IINDIC = NINT( Z_DONNEES(1,JO) ) * 1000  +                    &
 !     &             NINT( Z_DONNEES(2,JO) )
           CLINDIC(3:7)=CINDIC(JO)     !IINDIC
 !        ELSE
@@ -253,19 +253,19 @@
 !        IF ( I_CQ_BDM(18,JO).NE.NABSI ) ICQLAT = INCQ(I_CQ_BDM(18,JO))
 !        IF ( I_CQ_BDM(19,JO).NE.NABSI ) ICQLON = INCQ(I_CQ_BDM(19,JO))
 !        IF ( I_CQ_BDM(20,JO).NE.NABSI ) ICQALT = INCQ(I_CQ_BDM(20,JO))
-!        IF ( I_CQ_BDM(13,JO).NE.NABSI .AND. I_CQ_BDM(14,JO).NE.NABSI
-!     &       .AND. I_CQ_BDM(15,JO).NE.NABSI )
-!     &    ICQDAT = MAX0( INCQ(I_CQ_BDM(13,JO)) ,
-!     &             MAX0( INCQ(I_CQ_BDM(14,JO)) ,
+!        IF ( I_CQ_BDM(13,JO).NE.NABSI .AND. I_CQ_BDM(14,JO).NE.NABSI    &
+!     &       .AND. I_CQ_BDM(15,JO).NE.NABSI )                           &
+!     &    ICQDAT = MAX0( INCQ(I_CQ_BDM(13,JO)) ,                        &
+!     &             MAX0( INCQ(I_CQ_BDM(14,JO)) ,                        &
 !     &                   INCQ(I_CQ_BDM(15,JO)) ) )
-!        IF ( I_CQ_BDM(16,JO).NE.NABSI .AND. I_CQ_BDM(17,JO).NE.NABSI )
+!        IF ( I_CQ_BDM(16,JO).NE.NABSI .AND. I_CQ_BDM(17,JO).NE.NABSI )  &
 !     &    ICQETM = MAX0(INCQ(I_CQ_BDM(16,JO)),INCQ(I_CQ_BDM(17,JO)))
 
-        IRFL = ICQALT*10000 + ICQETM*1000 + ICQDAT*100 + ICQLON*10 +
+        IRFL = ICQALT*10000 + ICQETM*1000 + ICQDAT*100 + ICQLON*10 +    &
      &         ICQLAT
         IRFL =1111
 
-!        IF ( Z_DONNEES(7,JO).NE.RABSI )
+!        IF ( Z_DONNEES(7,JO).NE.RABSI )                                 &
 !     &    ISTD = INT(Z_DONNEES(7,JO)+REPSILON)
 
         ZPSTA = RABSO
@@ -276,7 +276,7 @@
 
          IF ( ZPMERA(JO).NE.999999.) ZPMER = ZPMERA(JO)   !Z_DONNEES(24,JO)
 
-!        IF ( Z_DONNEES(21,JO).NE.RABSI .AND.
+!        IF ( Z_DONNEES(21,JO).NE.RABSI .AND.                            &
 !     &       I_CQ_BDM(21,JO).NE.2             ) THEN
 
         IF (ZPSTAA(JO).NE.999999.) THEN
@@ -329,8 +329,8 @@
 
 !  geopotentiel
 
-        IF ( ( ZPMER.NE.RABSO.AND.ZALT.NE.999999..AND.ZALT.LT.ZALTSY )
-     &  .OR. ( (IITY.EQ.NSHSCD.OR.IITY.EQ.NATSHS).AND.ZPMER.NE.RABSO )
+        IF ( ( ZPMER.NE.RABSO.AND.ZALT.NE.999999..AND.ZALT.LT.ZALTSY )  &
+     &  .OR. ( (IITY.EQ.NSHSCD.OR.IITY.EQ.NATSHS).AND.ZPMER.NE.RABSO )  &
      &    ) THEN
           INBP = INBP + 1
           IVNM(INBP) = NVNUMB(3)
@@ -355,10 +355,10 @@
 !          IFLG(INBP) = KBITEC(IFLG(INBP),ICQPA, 3)
 !          IFLG(INBP) = KBITEC(IFLG(INBP),ICQUN,12)
 !          IFLG(INBP) = 2064
-!        ELSE IF ( ZALT.NE.RABSO .AND. I_CQ_BDM(20,JO).NE.2 .AND.
-!     &            Z_DONNEES(22,JO).NE.RABSI .AND.
-!     &            Z_DONNEES(23,JO).NE.RABSI .AND.
-!     &            I_CQ_BDM(22,JO).NE.2      .AND.
+!        ELSE IF ( ZALT.NE.RABSO .AND. I_CQ_BDM(20,JO).NE.2 .AND.        &
+!     &            Z_DONNEES(22,JO).NE.RABSI .AND.                       &
+!     &            Z_DONNEES(23,JO).NE.RABSI .AND.                       &
+!     &            I_CQ_BDM(22,JO).NE.2      .AND.                       &
 !     &            I_CQ_BDM(23,JO).NE.2             ) THEN
 !          INBP = INBP + 1
 !          IVNM(INBP) = NVNUMB(3)
@@ -377,7 +377,7 @@
 
 !  temperature a 2m
 
-        IF ( ZT2M(JO).NE.999999. AND. (ZPSTA .NE. 999999. 
+        IF ( ZT2M(JO).NE.999999 .AND. (ZPSTA .NE. 999999.               &
      &  .OR. ZPMER .NE. 999999.)) THEN
           INBP = INBP + 1
           IVNM(INBP) = NVNUMB(10)
@@ -401,13 +401,13 @@
         ZT  = RABSI
         ZTD = RABSI
 
-!        IF ( Z_DONNEES(29,JO).NE.RABSI .AND.
-!     &       Z_DONNEES(30,JO).NE.RABSI .AND.
-!     &       I_CQ_BDM(29,JO).NE.2      .AND.
-!     &       I_CQ_BDM(30,JO).NE.2      .AND.
+!        IF ( Z_DONNEES(29,JO).NE.RABSI .AND.                            &
+!     &       Z_DONNEES(30,JO).NE.RABSI .AND.                            &
+!     &       I_CQ_BDM(29,JO).NE.2      .AND.                            &
+!     &       I_CQ_BDM(30,JO).NE.2      .AND.                            &
 !     &           Z_DONNEES(30,JO).LE.Z_DONNEES(29,JO) ) THEN
-         IF ( ZT2M(JO).NE.999999..AND.ZDEW2M(JO).NE.999999. 
-     &        .AND. (ZPSTA .NE. 999999.
+         IF ( ZT2M(JO).NE.999999..AND.ZDEW2M(JO).NE.999999.             &
+     &        .AND. (ZPSTA .NE. 999999.                                 &
      &  .OR. ZPMER .NE. 999999.)) THEN
           ZT   = ZT2M(JO)  + 273.16           !Z_DONNEES(29,JO)
           ZTD  = ZDEW2M(JO)+ 273.16           !Z_DONNEES(30,JO)
@@ -427,7 +427,7 @@
 !          IFLG(INBP) = KBITEC(IFLG(INBP),ICQPA, 3)
 !          IFLG(INBP) = KBITEC(IFLG(INBP),ICQUN,12)
            IFLG(INBP) = 2048
-           IF ( LRH2Q .AND. ZPSTA.NE.RABSO .AND. 
+           IF ( LRH2Q .AND. ZPSTA.NE.RABSO .AND.                        &
      &          ZPSTA .NE. 999999. ) THEN
             ZDELTA = MAX( 0. , SIGN(1.,RTT-ZT) )
             ZES    = FOEW(ZT,ZDELTA)
@@ -450,14 +450,14 @@
 
 !  direction et force du vent
 
-!        IF ( Z_DONNEES(27,JO).NE.RABSI .AND.
-!     &       Z_DONNEES(28,JO).NE.RABSI .AND.
-!     &       Z_DONNEES(27,JO).NE.400.  .AND.
-!     &       I_CQ_BDM(27,JO).NE.2      .AND.
+!        IF ( Z_DONNEES(27,JO).NE.RABSI .AND.                            &
+!     &       Z_DONNEES(28,JO).NE.RABSI .AND.                            &
+!     &       Z_DONNEES(27,JO).NE.400.  .AND.                            &
+!     &       I_CQ_BDM(27,JO).NE.2      .AND.                            &
 !     &       I_CQ_BDM(28,JO).NE.2             ) THEN
-         IF ( ZDIR(JO).NE.999999..AND.ZWSP(JO).NE.999999.
-     &        .AND.    (ZPSTA .NE. 999999.
-     &  .OR. ZPMER .NE. 999999.)) THEN 
+         IF ( ZDIR(JO).NE.999999..AND.ZWSP(JO).NE.999999.               &
+     &        .AND.    (ZPSTA .NE. 999999.                              &
+     &  .OR. ZPMER .NE. 999999.)) THEN
           INBP = INBP + 1
           IVNM(INBP) = NVNUMB(56)
           ZPOB(INBP) = ZPSTA
@@ -474,11 +474,11 @@
 
 !  nebulosite totale
 
-!        IF ( Z_DONNEES(36,JO).NE.RABSI .AND.
+!        IF ( Z_DONNEES(36,JO).NE.RABSI .AND.                            &
 !     &       I_CQ_BDM(36,JO).NE.2             ) THEN
 
-         IF ( ZNEB(JO).NE.999999..AND.ZNEB(JO).LE.100.
-     &      AND.ZNEB(JO).GE.0. .AND.    (ZPSTA .NE. 999999.
+         IF ( ZNEB(JO).NE.999999..AND.ZNEB(JO).LE.100                   &
+     &      .AND.ZNEB(JO).GE.0. .AND.    (ZPSTA .NE. 999999.            &
      &  .OR. ZPMER .NE. 999999.)) THEN
 
           INBP = INBP + 1
@@ -496,7 +496,7 @@
 
 !  temperature de surface de la mer
 
-!        IF ( Z_DONNEES(52,JO).NE.RABSI .AND.
+!        IF ( Z_DONNEES(52,JO).NE.RABSI .AND.                            &
 !     &       I_CQ_BDM(52,JO).NE.2             ) THEN
 !          INBP = INBP + 1
 !          IVNM(INBP) = NVNUMB(12)
@@ -535,7 +535,7 @@
 
         ITTTT = 6
         IF ( ITTTT.NE.6 ) THEN
-        IF ( Z_DONNEES(48,JO).NE.RABSI .AND.
+        IF ( Z_DONNEES(48,JO).NE.RABSI .AND.                            &
      &       I_CQ_BDM(48,JO).NE.2             ) THEN
           INBP = INBP + 1
           IVNM(INBP) = NVNUMB(34)
@@ -548,7 +548,7 @@
           IFLG(INBP) = KBITEC(IFLG(INBP),ICQCV, 1)
           IFLG(INBP) = KBITEC(IFLG(INBP),ICQPA, 3)
           IFLG(INBP) = KBITEC(IFLG(INBP),ICQUN,12)
-        ELSE IF ( Z_DONNEES(47,JO).NE.RABSI .AND.
+        ELSE IF ( Z_DONNEES(47,JO).NE.RABSI .AND.                       &
      &            I_CQ_BDM(47,JO).NE.2             ) THEN
           INBP = INBP + 1
           IVNM(INBP) = NVNUMB(34)
@@ -561,7 +561,7 @@
           IFLG(INBP) = KBITEC(IFLG(INBP),ICQCV, 1)
           IFLG(INBP) = KBITEC(IFLG(INBP),ICQPA, 3)
           IFLG(INBP) = KBITEC(IFLG(INBP),ICQUN,12)
-        ELSE IF ( Z_DONNEES(49,JO).NE.RABSI .AND.
+        ELSE IF ( Z_DONNEES(49,JO).NE.RABSI .AND.                       &
      &            I_CQ_BDM(49,JO).NE.2             ) THEN
           INBP = INBP + 1
           IVNM(INBP) = NVNUMB(34)
@@ -574,7 +574,7 @@
           IFLG(INBP) = KBITEC(IFLG(INBP),ICQCV, 1)
           IFLG(INBP) = KBITEC(IFLG(INBP),ICQPA, 3)
           IFLG(INBP) = KBITEC(IFLG(INBP),ICQUN,12)
-        ELSE IF ( Z_DONNEES(50,JO).NE.RABSI .AND.
+        ELSE IF ( Z_DONNEES(50,JO).NE.RABSI .AND.                       &
      &            I_CQ_BDM(50,JO).NE.2             ) THEN
           INBP = INBP + 1
           IVNM(INBP) = NVNUMB(34)
@@ -587,9 +587,9 @@
           IFLG(INBP) = KBITEC(IFLG(INBP),ICQCV, 1)
           IFLG(INBP) = KBITEC(IFLG(INBP),ICQPA, 3)
           IFLG(INBP) = KBITEC(IFLG(INBP),ICQUN,12)
-        ELSE IF ( Z_DONNEES(42,JO).NE.RABSI .AND.
-     &            I_CQ_BDM(42,JO).NE.2      .AND.
-     &            Z_DONNEES(43,JO).NE.RABSI .AND.
+        ELSE IF ( Z_DONNEES(42,JO).NE.RABSI .AND.                       &
+     &            I_CQ_BDM(42,JO).NE.2      .AND.                       &
+     &            Z_DONNEES(43,JO).NE.RABSI .AND.                       &
      &            I_CQ_BDM(43,JO).NE.2            ) THEN
           INBP = INBP + 1
           IVNM(INBP) = NVNUMB(34)
@@ -602,9 +602,9 @@
           IFLG(INBP) = KBITEC(IFLG(INBP),ICQCV, 1)
           IFLG(INBP) = KBITEC(IFLG(INBP),ICQPA, 3)
           IFLG(INBP) = KBITEC(IFLG(INBP),ICQUN,12)
-        ELSE IF ( Z_DONNEES(44,JO).NE.RABSI .AND.
-     &            I_CQ_BDM(44,JO).NE.2      .AND.
-     &            Z_DONNEES(45,JO).NE.RABSI .AND.
+        ELSE IF ( Z_DONNEES(44,JO).NE.RABSI .AND.                       &
+     &            I_CQ_BDM(44,JO).NE.2      .AND.                       &
+     &            Z_DONNEES(45,JO).NE.RABSI .AND.                       &
      &            I_CQ_BDM(45,JO).NE.2            ) THEN
           INBP = INBP + 1
           IVNM(INBP) = NVNUMB(34)
@@ -617,7 +617,7 @@
           IFLG(INBP) = KBITEC(IFLG(INBP),ICQCV, 1)
           IFLG(INBP) = KBITEC(IFLG(INBP),ICQPA, 3)
           IFLG(INBP) = KBITEC(IFLG(INBP),ICQUN,12)
-        ELSE IF ( Z_DONNEES(46,JO).NE.RABSI .AND.
+        ELSE IF ( Z_DONNEES(46,JO).NE.RABSI .AND.                       &
      &            I_CQ_BDM(46,JO).NE.2            ) THEN
           INBP = INBP + 1
           IVNM(INBP) = NVNUMB(34)
@@ -631,7 +631,7 @@
           IFLG(INBP) = KBITEC(IFLG(INBP),ICQPA, 3)
           IFLG(INBP) = KBITEC(IFLG(INBP),ICQUN,12)
         ENDIF
-        
+
         END IF
 
         INLV = INBP
@@ -643,8 +643,8 @@
           WRITE (NULOBI,*) IRLN,IOTP,IOCH,CLLAT,CLLON,CLINDIC
           WRITE (NULOBI,*) IDAT,IETM,ZALT,INLV,IRFL,ISTD
           DO J=1,INBP
-	    WRITE (NULOBI,*) IVNM(J),ZPOB(J),ZPRL(J),ZVAR(J),IFLG(J)
- 	  END DO
+            WRITE (NULOBI,*) IVNM(J),ZPOB(J),ZPRL(J),ZVAR(J),IFLG(J)
+          END DO
           KNBMECR = KNBMECR + 1
           KNBWAG  = KNBWAG + INBP
         ENDIF

@@ -87,13 +87,13 @@
 !
       integer*4 amb1c_hd(array_size_ab1c)
       equivalence(amb1c_hd(1),amb1c_h_site)
-      common /amb1chd/ amb1c_h_site, amb1c_h_cfill1, amb1c_h_1bsite,
-     & amb1c_h_cfill2, amb1c_h_versnb, amb1c_h_versyr, amb1c_h_versdy,
-     & amb1c_h_hdrcnt, amb1c_h_satid, amb1c_h_instrument, amb1c_h_satht,
-     & amb1c_h_period, amb1c_h_startorbit, amb1c_h_startdatayr,
-     & amb1c_h_startdatady, amb1c_h_startdatatime, amb1c_h_endorbit,
-     & amb1c_h_enddatayr, amb1c_h_enddatady, amb1c_h_enddatatime,
-     & amb1c_h_scnlin, amb1c_h_misscnlin, amb1c_h_vnantennacorr,
+      common /amb1chd/ amb1c_h_site, amb1c_h_cfill1, amb1c_h_1bsite,    &
+     & amb1c_h_cfill2, amb1c_h_versnb, amb1c_h_versyr, amb1c_h_versdy,  &
+     & amb1c_h_hdrcnt, amb1c_h_satid, amb1c_h_instrument, amb1c_h_satht,&
+     & amb1c_h_period, amb1c_h_startorbit, amb1c_h_startdatayr,         &
+     & amb1c_h_startdatady, amb1c_h_startdatatime, amb1c_h_endorbit,    &
+     & amb1c_h_enddatayr, amb1c_h_enddatady, amb1c_h_enddatatime,       &
+     & amb1c_h_scnlin, amb1c_h_misscnlin, amb1c_h_vnantennacorr,        &
      & amb1c_h_spare, amb1c_h_tempradcnv, amb1c_h_filler
 !
 !##############################################################################
@@ -173,7 +173,7 @@
 !                 (all bits off implies a good calibration)
 !                      bit 31-6: spare
 !                      bit 5:    No good blackbody counts for scan line
-!                      bit 4:    No good space view counts for scan line 
+!                      bit 4:    No good space view counts for scan line
 !                      bit 3:    No good PRTs for this line
 !                      bit 2:    Some bad blackbody view counts for this line
 !                      bit 1:    Some bad space view counts for this line
@@ -204,7 +204,7 @@
 !                  bit 29-6: spare   <zero fill>
 !                  bit 5-1: bit n set to 1 if brightness temperature in
 !                            channel n is physically unreasonable or has
-!                            not been calculated due to calibration  
+!                            not been calculated due to calibration
 !                            problems.
 !                  bit 0:    set if all channels missing
 
@@ -212,9 +212,9 @@
 
       integer*4 amb1c_dt(array_size_ab1c)
       equivalence(amb1c_dt(1),amb1c_scnlin)
-      common /amb1cdt/ amb1c_scnlin, amb1c_scnlinyr, amb1c_scnlindy,
-     & amb1c_scnlintime, amb1c_qualind, amb1c_scanqual, 
-     & amb1c_chanqual, amb1c_instrtemp, amb1c_spare1, amb1c_latlon,
-     & amb1c_angles, amb1c_scalti, amb1c_spare2, amb1c_btemps,
+      common /amb1cdt/ amb1c_scnlin, amb1c_scnlinyr, amb1c_scnlindy,    &
+     & amb1c_scnlintime, amb1c_qualind, amb1c_scanqual,                 &
+     & amb1c_chanqual, amb1c_instrtemp, amb1c_spare1, amb1c_latlon,     &
+     & amb1c_angles, amb1c_scalti, amb1c_spare2, amb1c_btemps,          &
      & amb1c_dataqual, amb1c_filler
 !-

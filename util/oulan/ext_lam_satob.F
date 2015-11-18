@@ -1,4 +1,4 @@
-      SUBROUTINE EXT_SATOB(KNBMESS,KNBMECR,CDTYPM,KNBWAG,
+      SUBROUTINE EXT_SATOB(KNBMESS,KNBMECR,CDTYPM,KNBWAG,               &
      &                     PLATN,PLATS,PLONO,PLONE,KPLEIN)
 !-----------------------------------------------------------------------
       IMPLICIT LOGICAL(L)
@@ -40,8 +40,8 @@
 !=========================================================
       INTEGER      NUM(KNBMESS),IYYYY,IMM,IDD,IHH,IPP,ISS
       INTEGER      errStatus
-      REAL         RLAT(KNBMESS),RLON(KNBMESS),RALT(KNBMESS),
-     S             RWDIR(KNBMESS),RSPEED(KNBMESS),RPHASE(KNBMESS)
+      REAL         RLAT(KNBMESS),RLON(KNBMESS),RALT(KNBMESS),           &
+     &             RWDIR(KNBMESS),RSPEED(KNBMESS),RPHASE(KNBMESS)
       INTEGER      ITID(KNBMESS),IPROD(KNBMESS),IMETINV(KNBMESS)
 
 !=========================================================
@@ -134,9 +134,9 @@
 
       I_NB_MESS = 0
       DO IO=1,KNBMESS
-         READ(31,161,end=999) ITID(IO),IPROD(IO),IMETINV(IO),IYYYY,IMM,
-     1                  IDD,IHH,IPP,ISS,
-     1                  RLAT(IO),RLON(IO),RALT(IO),RWDIR(IO),RSPEED(IO)
+         READ(31,161,end=999) ITID(IO),IPROD(IO),IMETINV(IO),IYYYY,IMM, &
+     &                  IDD,IHH,IPP,ISS,                                &
+     &                  RLAT(IO),RLON(IO),RALT(IO),RWDIR(IO),RSPEED(IO)
          I_NB_MESS = I_NB_MESS + 1
       END DO
  999  CONTINUE
@@ -146,8 +146,8 @@
 
       IF (  errStatus.ne.0   ) THEN
         PRINT 101,CDTYPM,errStatus
- 101    FORMAT(/,' Probleme lors de l''extraction des ',A10,
-     S         ' I_CODE_RETOUR_EXT = ',I2,/)
+ 101    FORMAT(/,' Probleme lors de l''extraction des ',A10,            &
+     &         ' I_CODE_RETOUR_EXT = ',I2,/)
         RETURN
       ENDIF
 
@@ -267,28 +267,28 @@
           CYCLE OBS_BCLE
         ENDIF
 
-        CALL OULAN_CAROBS(IOTP,CDTYPM,IZERO,IZERO,IZERO,IZERO,
+        CALL OULAN_CAROBS(IOTP,CDTYPM,IZERO,IZERO,IZERO,IZERO,          &
      &                    IZERO,IZERO,IMETMES,ZLAT,IOCH)
 
-        IDAT = IYYYY * 10000  +
-     &         IMM * 100    +
+        IDAT = IYYYY * 10000  +                                         &
+     &         IMM * 100    +                                           &
      &         IDD
-        IETM = IHH * 10000  +
+        IETM = IHH * 10000  +                                           &
      &         IPP * 100
-          
+
 !        IF ( I_CQ_BDM(14,JO).NE.NABSI ) ICQLAT = INCQ(I_CQ_BDM(14,JO))
 !        IF ( I_CQ_BDM(15,JO).NE.NABSI ) ICQLON = INCQ(I_CQ_BDM(15,JO))
-!        IF ( I_CQ_BDM( 9,JO).NE.NABSI .AND. I_CQ_BDM(10,JO).NE.NABSI
-!     &       .AND. I_CQ_BDM(11,JO).NE.NABSI )
-!     &    ICQDAT = MAX0( INCQ(I_CQ_BDM( 9,JO)) ,
-!     &                   MAX0( INCQ(I_CQ_BDM(10,JO)) ,
+!        IF ( I_CQ_BDM( 9,JO).NE.NABSI .AND. I_CQ_BDM(10,JO).NE.NABSI    &
+!     &       .AND. I_CQ_BDM(11,JO).NE.NABSI )                           &
+!     &    ICQDAT = MAX0( INCQ(I_CQ_BDM( 9,JO)) ,                        &
+!     &                   MAX0( INCQ(I_CQ_BDM(10,JO)) ,                  &
 !     &                         INCQ(I_CQ_BDM(11,JO)) ) )
-!        IF ( I_CQ_BDM(12,JO).NE.NABSI .AND. I_CQ_BDM(13,JO).NE.NABSI )
+!        IF ( I_CQ_BDM(12,JO).NE.NABSI .AND. I_CQ_BDM(13,JO).NE.NABSI )  &
 !     &     ICQETM = MAX0(INCQ(I_CQ_BDM(12,JO)),INCQ(I_CQ_BDM(13,JO)))
-        IRFL = ICQALT*10000 + ICQETM*1000 + ICQDAT*100 + ICQLON*10 +
+        IRFL = ICQALT*10000 + ICQETM*1000 + ICQDAT*100 + ICQLON*10 +    &
      &         ICQLAT
 
-!        IF ( Z_DONNEES(7,JO).NE.RABSI )
+!        IF ( Z_DONNEES(7,JO).NE.RABSI )                                 &
 !     &     ISTD = INT(Z_DONNEES(7,JO)+REPSILON)
 !
 !        IF ( Z_DONNEES(3,JO).NE.RABSI ) THEN
@@ -318,10 +318,10 @@
 
 !  direction et force du vent
 
-!        IF ( Z_DONNEES(18,JO).NE.RABSI .AND.
-!     &       Z_DONNEES(19,JO).NE.RABSI .AND.
-!     &       Z_DONNEES(18,JO).NE.400.  .AND.
-!     &       I_CQ_BDM(18,JO).NE.2      .AND.
+!        IF ( Z_DONNEES(18,JO).NE.RABSI .AND.                            &
+!     &       Z_DONNEES(19,JO).NE.RABSI .AND.                            &
+!     &       Z_DONNEES(18,JO).NE.400.  .AND.                            &
+!     &       I_CQ_BDM(18,JO).NE.2      .AND.                            &
 !     &       I_CQ_BDM(19,JO).NE.2            ) THEN
           INBP = INBP + 1
           IVNM(INBP) = NVNUMB(1)
@@ -340,9 +340,9 @@
 !  Copie de l'observation sur le fichier d'obs.
 
         IF ( INBP.GT.0 ) THEN
-          WRITE (NULOBI,*) IRLN,IOTP,IOCH,CLLAT,CLLON,CLINDIC,
-     &                     IDAT,IETM,ZALT,INLV,IRFL,ISTD,
-     &                     (IVNM(J),ZPOB(J),ZPRL(J),ZVAR(J),
+          WRITE (NULOBI,*) IRLN,IOTP,IOCH,CLLAT,CLLON,CLINDIC,          &
+     &                     IDAT,IETM,ZALT,INLV,IRFL,ISTD,               &
+     &                     (IVNM(J),ZPOB(J),ZPRL(J),ZVAR(J),            &
      &                     IFLG(J),J=1,INBP)
           KNBMECR = KNBMECR + 1
           KNBWAG  = KNBWAG + 1
@@ -384,13 +384,13 @@
           ELSE
             CLIDSB = ' autre      '
           ENDIF
-          IF ( INBMSB(J).GT.0 )
+          IF ( INBMSB(J).GT.0 )                                         &
      &      WRITE (NULOUT,302) CLIDSB,CLNOSAT(J),INBMSB(J)
         ENDDO
         WRITE (NULOUT,303)
       ENDIF
       DO J=1,1 !0
-        IF ( INBSATOUT(J).GT.0 )
+        IF ( INBSATOUT(J).GT.0 )                                        &
      &    WRITE (CLNBSATOUT(J),'(I6)') INBSATOUT(J)
       ENDDO
       IF ( I_NB_SAT_OUT.GT.0 ) WRITE (NULOUT,304) CLSATOUT,CLNBSATOUT
@@ -398,7 +398,7 @@
  301  FORMAT(/,4X,' Extraction des messages SATOB ',/,5X,29('-'),/)
  302  FORMAT(2X,A12,2X,A3,5X,I5)
  303  FORMAT(//)
- 304  FORMAT(/,' Satellites extraits, non retenus : ',10(3X,A3,2X),/,
+ 304  FORMAT(/,' Satellites extraits, non retenus : ',10(3X,A3,2X),/,   &
      &       36X,10(A6,2X))
 
 !-----------------------------------------------------------------------

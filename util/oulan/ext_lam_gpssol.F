@@ -1,4 +1,4 @@
-      SUBROUTINE EXT_LAM_GPSSOL(KNBMESS,KNBMECR,CDTYPM,KNBWAG,
+      SUBROUTINE EXT_LAM_GPSSOL(KNBMESS,KNBMECR,CDTYPM,KNBWAG,          &
      &                    PLATN,PLATS,PLONO,PLONE,KPLEIN)
 !-----------------------------------------------------------------------
 !  Modifications :
@@ -44,7 +44,7 @@
 
       CHARACTER*10 CLDATE
       CHARACTER*5 CLINPUT
-      
+
 ! ----------------------------------------------------------------------
 !      lignes de codes commentees pour etude de sortie OBSOUL formattee
 
@@ -59,7 +59,7 @@
 
 !      toto1="(I4,1X,I2,1X,I9,1X,F9.5,1X,F10.5,1X,A12,1X,I8,1X,I6,1X"
 !      toto1 = trim(adjustl(toto1)) // ",ES11.5,1X,I5,1X,I5,1X,I6,1X,"
-!      fin1 = "(I5,'(I3,1X,3(ES12.5,1X),I10)')"                       
+!      fin1 = "(I5,'(I3,1X,3(ES12.5,1X),I10)')"
 ! ----------------------------------------------------------------------
 
       CL_NULL      = 'NULL'//CHAR(0)
@@ -145,8 +145,8 @@
       IF ( LCUTOFF) THEN
          CL_LAST_ARRIVED = 'N'
          CL_WHERE(330:349)  = ' AND DATE_INSERT < '''
-	 CL_WHERE(350:363)= CDATFIN(3)
-	 CL_WHERE(364:366) = ''' '
+         CL_WHERE(350:363)= CDATFIN(3)
+         CL_WHERE(364:366) = ''' '
       ENDIF
 
 !-----------------------------------------------------------------------
@@ -160,22 +160,22 @@
 
       IF (.FALSE.) THEN !--- Extraction du BDM
 
-!      CALL RDLLTDOMCLAUSE(
-!     &  CL_TYPE_MESS    , CL_VERS_MESS    , CL_MIN_DATE  , CL_MAX_DATE ,
-!     &  CL_AUTORISATION , CL_LAST_ARRIVED , I_PAS_DE_TPS , CL_NULL     ,
-!     &  I_NB_PARAM      , Z_DONNEES       , CL_DONNEES   , CL_NULL     , 
-!     &  I_TYPE_SORTIE   , I_NB_MESS       , DL_MIN_LAT   , DL_MAX_LAT  ,
-!     &  DL_MIN_LON      , DL_MAX_LON      , CL_NULL      , I_NBRE_STAT ,
-!     &  CL_FROM         , CL_WHERE        , CL_ORDER     , CL_BASE     ,
+!      CALL RDLLTDOMCLAUSE(                                              &
+!     &  CL_TYPE_MESS    , CL_VERS_MESS    , CL_MIN_DATE  , CL_MAX_DATE ,&
+!     &  CL_AUTORISATION , CL_LAST_ARRIVED , I_PAS_DE_TPS , CL_NULL     ,&
+!     &  I_NB_PARAM      , Z_DONNEES       , CL_DONNEES   , CL_NULL     ,&
+!     &  I_TYPE_SORTIE   , I_NB_MESS       , DL_MIN_LAT   , DL_MAX_LAT  ,&
+!     &  DL_MIN_LON      , DL_MAX_LON      , CL_NULL      , I_NBRE_STAT ,&
+!     &  CL_FROM         , CL_WHERE        , CL_ORDER     , CL_BASE     ,&
 !     &  I_CODE_RETOUR_EXT )
 
-!      CALL RDLLTDOMAINDECOD( CL_TYPE_MESS, CL_VERS_MESS, CL_MIN_DATE ,
-!     &                       CL_MAX_DATE , CL_AUTORISATION ,
-!     &                       CL_LAST_ARRIVED , I_PAS_DE_TPS ,
-!     &                       CL_NULL , I_NB_PARAM , Z_DONNEES ,
-!     &                       CL_DONNEES , CL_NULL , I_TYPE_SORTIE ,
-!     &                       I_NB_MESS , DL_MIN_LAT , DL_MAX_LAT ,
-!     &                       DL_MIN_LON , DL_MAX_LON , CL_NULL ,
+!      CALL RDLLTDOMAINDECOD( CL_TYPE_MESS, CL_VERS_MESS, CL_MIN_DATE ,  &
+!     &                       CL_MAX_DATE , CL_AUTORISATION ,            &
+!     &                       CL_LAST_ARRIVED , I_PAS_DE_TPS ,           &
+!     &                       CL_NULL , I_NB_PARAM , Z_DONNEES ,         &
+!     &                       CL_DONNEES , CL_NULL , I_TYPE_SORTIE ,     &
+!     &                       I_NB_MESS , DL_MIN_LAT , DL_MAX_LAT ,      &
+!     &                       DL_MIN_LON , DL_MAX_LON , CL_NULL ,        &
 !     &                       I_NBRE_STAT , I_CODE_RETOUR_EXT )
 
       ELSE              !--- Extraction du BUFR
@@ -183,8 +183,8 @@
        WRITE(CLDATE,'(I8.8,I2.2)') NDATE,NRESO
        CLINPUT='gpsso'
 
-       CALL EXT_GPSSOL_BUFR(KNBMESS,Z_DONNEES,CL_DONNEES,I_NB_MESS,
-     &       CLINPUT,I_CODE_RETOUR_EXT,CLDATE,
+       CALL EXT_GPSSOL_BUFR(KNBMESS,Z_DONNEES,CL_DONNEES,I_NB_MESS,     &
+     &       CLINPUT,I_CODE_RETOUR_EXT,CLDATE,                          &
      &       PLATN,PLATS,PLONO,PLONE)
 
 
@@ -196,10 +196,10 @@
 
       write(*,*) 'Nombre total d observation extraites = ',I_NB_MESS
 
-      IF ( I_CODE_RETOUR_EXT.NE.0 .AND.
+      IF ( I_CODE_RETOUR_EXT.NE.0 .AND.                                 &
      &     I_CODE_RETOUR_EXT.NE.1       ) THEN
         PRINT 101,CDTYPM,I_CODE_RETOUR_EXT
- 101    FORMAT(/,' Probleme lors de l''extraction des ',A10,
+ 101    FORMAT(/,' Probleme lors de l''extraction des ',A10,            &
      &         ' I_CODE_RETOUR_EXT = ',I2,/)
         RETURN
       ENDIF
@@ -213,7 +213,7 @@
 !  -----------
 
       OBS_BCLE: DO JO=1,I_NB_MESS
-!        IF ( LCUTOFF .AND. 
+!        IF ( LCUTOFF .AND.                                              &
 !     &       CL_DONNEES(2,JO)(1:14).GT.CDATFIN(4) ) CYCLE OBS_BCLE
         IRLN    = NABSO
         IOTP    = NABSO
@@ -247,25 +247,25 @@
 
 !   rejet de l'observation si coordonnees erronees
 
-	IF (Z_DONNEES(12,JO).LT.-90. .OR. Z_DONNEES(12,JO).GT.90. .OR.
-     &	   Z_DONNEES(13,JO).LT.-180. .OR. Z_DONNEES(13,JO).GT.180.) THEN
+        IF (Z_DONNEES(12,JO).LT.-90. .OR. Z_DONNEES(12,JO).GT.90. .OR.  &
+     &     Z_DONNEES(13,JO).LT.-180. .OR. Z_DONNEES(13,JO).GT.180.) THEN
            CYCLE OBS_BCLE
-	ELSE
+        ELSE
            ZLAT = Z_DONNEES(12,JO)
            ZLON = Z_DONNEES(13,JO)
            WRITE (CLLAT(2:11),'(F10.5)') ZLAT
            WRITE (CLLON(2:11),'(F10.5)') ZLON
-	ENDIF
+        ENDIF
 
 !   rejet de l'observation si altitude erronee
 
         IF ( Z_DONNEES(14,JO).EQ.RABSI ) THEN
-	   CYCLE OBS_BCLE
-	ELSE
-	   ZALT = Z_DONNEES(14,JO)
-	ENDIF
-	
-	
+           CYCLE OBS_BCLE
+        ELSE
+           ZALT = Z_DONNEES(14,JO)
+        ENDIF
+
+
         IOCH    = 0
         ITYPSTA = 3
 
@@ -273,8 +273,8 @@
            CYCLE OBS_BCLE
         ENDIF
 
-        IF (NINT(Z_DONNEES(16,JO)).LT.5 .OR.
-     &	    NINT(Z_DONNEES(16,JO)).GT.60) THEN
+        IF (NINT(Z_DONNEES(16,JO)).LT.5 .OR.                            &
+     &      NINT(Z_DONNEES(16,JO)).GT.60) THEN
            CYCLE OBS_BCLE
         ENDIF
 
@@ -282,19 +282,19 @@
            CYCLE OBS_BCLE
         ENDIF
 
-        CALL OULAN_CAROBS(IOTP,CDTYPM,ITYPSTA,I_BLACK,IZERO,IZERO,
+        CALL OULAN_CAROBS(IOTP,CDTYPM,ITYPSTA,I_BLACK,IZERO,IZERO,      &
      &                    IZERO,IZERO,IZERO,ZLAT,IOCH)
 
-        IF (Z_DONNEES(7,JO).EQ.RABSI .OR. Z_DONNEES(8,JO).EQ.RABSI .OR.
-     &     Z_DONNEES(9,JO).EQ.RABSI .OR. Z_DONNEES(10,JO).EQ.RABSI .OR.
+        IF (Z_DONNEES(7,JO).EQ.RABSI .OR. Z_DONNEES(8,JO).EQ.RABSI .OR. &
+     &     Z_DONNEES(9,JO).EQ.RABSI .OR. Z_DONNEES(10,JO).EQ.RABSI .OR. &
      &     Z_DONNEES(11,JO).EQ.RABSI) THEN
            CYCLE OBS_BCLE
         ENDIF
-     
-        IDAT = NINT( Z_DONNEES( 7,JO) ) * 10000  +
-     &         NINT( Z_DONNEES( 8,JO) ) * 100    +
+
+        IDAT = NINT( Z_DONNEES( 7,JO) ) * 10000  +                      &
+     &         NINT( Z_DONNEES( 8,JO) ) * 100    +                      &
      &         NINT( Z_DONNEES( 9,JO) )
-        IETM = NINT( Z_DONNEES(10,JO) ) * 10000  +
+        IETM = NINT( Z_DONNEES(10,JO) ) * 10000  +                      &
      &         NINT( Z_DONNEES(11,JO) ) * 100
 
         IF ( Z_DONNEES(1,JO).NE.RABSI ) THEN
@@ -306,12 +306,12 @@
           IPOSTIR = INDEX(CL_DONNEES(1,JO),"-")
           IF (.TRUE.) THEN
             CLINDIC(3:2+IPOSTIR-1)=CL_DONNEES(1,JO)(1:IPOSTIR-1)
-            CLINDIC(2+IPOSTIR:IPOSTIR+5)=CL_DONNEES(1,JO)
+            CLINDIC(2+IPOSTIR:IPOSTIR+5)=CL_DONNEES(1,JO)               &
      &                                   (IPOSTIR+1:IPOSTIR+4)
           ELSEIF (.FALSE.) THEN
             CLINDIC(3:10) = CL_DONNEES(INOCL,JO)(1:8)
-            write (NULOUT,*) "indic. ",CL_DONNEES(INOCL,JO)(1:ILNCL),
-     &                       " incorrect."  
+            write (NULOUT,*) "indic. ",CL_DONNEES(INOCL,JO)(1:ILNCL),   &
+     &                       " incorrect."
           ELSE
             CLINDIC(3:10) = CL_DONNEES(1,JO)(1:8)
           ENDIF
@@ -320,15 +320,15 @@
 !         ELSE
 !           CLINDIC(3:2+ILNCL) = CL_DONNEES(INOCL,JO)(1:ILNCL)
 !         ENDIF
-	ELSE
-	  CYCLE OBS_BCLE
+        ELSE
+          CYCLE OBS_BCLE
         ENDIF
 
 
-        IRFL = ICQALT*10000 + ICQETM*1000 + ICQDAT*100 + ICQLON*10 +
+        IRFL = ICQALT*10000 + ICQETM*1000 + ICQDAT*100 + ICQLON*10 +    &
      &         ICQLAT
 
-        IF ( Z_DONNEES(5,JO).NE.RABSI )
+        IF ( Z_DONNEES(5,JO).NE.RABSI )                                 &
      &    ISTD = INT(Z_DONNEES(5,JO)+REPSILON)
 
 !  Saisie des wagons
@@ -352,10 +352,10 @@
 !      lignes de codes commentees pour etude de sortie OBSOUL formattee
 
 !        write(toto,fmt=fin1) INLV
-!	totof = trim(adjustl(toto1))//trim(adjustl(toto))//")"
+!        totof = trim(adjustl(toto1))//trim(adjustl(toto))//")"
 
-!        WRITE (NULOBI,totof) IRLN,IOTP,IOCH,ZLAT,ZLON,CLINDIC,
-!     &                   IDAT,IETM,ZALT,INLV,IRFL,ISTD,
+!        WRITE (NULOBI,totof) IRLN,IOTP,IOCH,ZLAT,ZLON,CLINDIC,          &
+!     &                   IDAT,IETM,ZALT,INLV,IRFL,ISTD,                 &
 !     &                   IVNM,ZPOB,ZPRL,ZVAR,IFLG
 ! ----------------------------------------------------------------------
 
@@ -365,7 +365,7 @@
 
         KNBMECR = KNBMECR + 1
         KNBWAG  = KNBWAG + 1
- 
+
         IF ( L_GEOPOINTS ) THEN
           ITPM = MOD( IOCH , 1000 )
           WRITE (NULGEO,'(F11.5,F11.5,I5)') ZLON,ZLAT,ITPM

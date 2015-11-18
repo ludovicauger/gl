@@ -1,14 +1,14 @@
-	SUBROUTINE EXT_AMSUB_AAPP(SATID,IDATE,IS,NLINE,IVNMA,ZPOBA,ZPRLA,
+      SUBROUTINE EXT_AMSUB_AAPP(SATID,IDATE,IS,NLINE,IVNMA,ZPOBA,ZPRLA, &
      &           ZVARA,ZLATA,ZLONA,tovs,errStatus)  !,MINLAT,MAXLAT,MINLON,MAXLON
 
 
-	
+
 !/* AMSU-B level 1C header/data common blocks */
-#include "amb1c.h"  
+#include "amb1c.h"
 
        External ConvDay
 
-!	
+!
 
       INTEGER Year                ! year, e.g. 1995
       INTEGER YrDay               ! day of the year (1-366)
@@ -24,8 +24,8 @@
       PARAMETER ( JP_NBX_PAR = 20 , MAXSCL = 4000 )
       PARAMETER ( RABSO = 1.70000E+38 , NABSI = 999999 )
       INTEGER   IVNMA(MAXSCL,iBNFOVS,JP_NBX_PAR)
-      REAL      ZPOBA(MAXSCL,iBNFOVS,JP_NBX_PAR),ZPRLA(MAXSCL,
-     &          iBNFOVS,JP_NBX_PAR),
+      REAL      ZPOBA(MAXSCL,iBNFOVS,JP_NBX_PAR),ZPRLA(MAXSCL,          &
+     &          iBNFOVS,JP_NBX_PAR),                                    &
      &          ZVARA(MAXSCL,iBNFOVS,JP_NBX_PAR)
       REAL      ZLATA(MAXSCL,iBNFOVS),ZLONA(MAXSCL,iBNFOVS)
       INTEGER   iob,IOBTOT
@@ -38,7 +38,7 @@
 
       integer errStatus
 
-       OPEN ( UNIT=22,FILE=tovs, STATUS="OLD", FORM="UNFORMATTED",
+       OPEN ( UNIT=22,FILE=tovs, STATUS="OLD", FORM="UNFORMATTED",      &
      &    ACCESS="DIRECT", RECL=1152*4, IOSTAT=errStatus)
 
 
@@ -49,15 +49,15 @@
       write(*,*) '!!!! READING 1C AMSU-B DATA !!!!!!!!!!!!!!!'
       read(22,rec=1) amb1c_hd
 
-!       write(123,*) amb1c_h_site, amb1c_h_cfill1, amb1c_h_1bsite,
-!     & amb1c_h_cfill2, amb1c_h_versnb, amb1c_h_versyr, amb1c_h_versdy,
-!     & amb1c_h_hdrcnt, amb1c_h_satid, amb1c_h_instrument, amb1c_h_satht,
-!     & amb1c_h_period, amb1c_h_startorbit, amb1c_h_startdatayr,
-!     & amb1c_h_startdatady, amb1c_h_startdatatime, amb1c_h_endorbit,
-!     & amb1c_h_enddatayr, amb1c_h_enddatady, amb1c_h_enddatatime,
-!     & amb1c_h_scnlin, amb1c_h_misscnlin, amb1c_h_vnantennacorr,
+!       write(123,*) amb1c_h_site, amb1c_h_cfill1, amb1c_h_1bsite,       &
+!     & amb1c_h_cfill2, amb1c_h_versnb, amb1c_h_versyr, amb1c_h_versdy,  &
+!     & amb1c_h_hdrcnt, amb1c_h_satid, amb1c_h_instrument, amb1c_h_satht,&
+!     & amb1c_h_period, amb1c_h_startorbit, amb1c_h_startdatayr,         &
+!     & amb1c_h_startdatady, amb1c_h_startdatatime, amb1c_h_endorbit,    &
+!     & amb1c_h_enddatayr, amb1c_h_enddatady, amb1c_h_enddatatime,       &
+!     & amb1c_h_scnlin, amb1c_h_misscnlin, amb1c_h_vnantennacorr,        &
 !     & amb1c_h_spare, amb1c_h_tempradcnv, amb1c_h_filler
-                   
+
 !       write(*,*) 'rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr'
 
        nline = amb1c_h_scnlin - amb1c_h_misscnlin
@@ -124,11 +124,11 @@
          RETURN
       end if
 !      write(29,*) SATID
-!       write(123,*) amb1c_scnlin, amb1c_scnlinyr, amb1c_scnlindy,
-!     & amb1c_scnlintime, amb1c_qualind, amb1c_scanqual,
-!     & amb1c_chanqual, amb1c_instrtemp1, amb1c_instrtemp2,
-!     & amb1c_spare1, amb1c_latlon, amb1c_angles,
-!     & amb1c_scalti, amb1c_spare2,' BTTTT', amb1c_btemps !, amb1c_dataqual,
+!       write(123,*) amb1c_scnlin, amb1c_scnlinyr, amb1c_scnlindy,       &
+!     & amb1c_scnlintime, amb1c_qualind, amb1c_scanqual,                 &
+!     & amb1c_chanqual, amb1c_instrtemp1, amb1c_instrtemp2,              &
+!     & amb1c_spare1, amb1c_latlon, amb1c_angles,                        &
+!     & amb1c_scalti, amb1c_spare2,' BTTTT', amb1c_btemps                &!, amb1c_dataqual,
 !     & amb1c_filler
          ifova=1
          do ifov = 1 , iBNFOVS , 3
@@ -157,10 +157,10 @@
              ZPOBA(il+IS,ifova,3+ich) = FLOAT(ich)                   ! Channel number
              ZPRLA(il+IS,ifova,3+ich) = RABSO
              if(amb1c_btemps(ich,ifov).ne.-999999)  then
-               ZVARA(il+IS,ifova,3+ich) =
+               ZVARA(il+IS,ifova,3+ich) =                               &
      &         FLOAT(amb1c_btemps(ich,ifov))/100. ! value of the Tb
              else
-               ZVARA(il+IS,ifova,3+ich) = 
+               ZVARA(il+IS,ifova,3+ich) =                               &
      &        -FLOAT(amb1c_btemps(ich,ifov))
              end if
            end do

@@ -1,5 +1,5 @@
-      SUBROUTINE OULAN_CAROBS_new(KTYPO,CDTYPM,
-     &                        KVAL1,KVAL2,KVAL3,ZVAL,
+      SUBROUTINE OULAN_CAROBS_new(KTYPO,CDTYPM,                         &
+     &                        KVAL1,KVAL2,KVAL3,ZVAL,                   &
      &                        KNCMOCH)
 !-----------------------------------------------------------------------
 !  SP OULAN_CAROBS : initialisation du descripteur du message (NCMOCH)
@@ -135,7 +135,7 @@
 !         ----------------------
 
 !----------------------------------------------------------------
-         IF ( KTYPO.EQ.NSYNOP .OR. KTYPO.EQ.NDRIBU .OR.
+         IF ( KTYPO.EQ.NSYNOP .OR. KTYPO.EQ.NDRIBU .OR.                 &
      &        KTYPO.EQ.NTEMP  .OR. KTYPO.EQ.NPILOT      ) THEN
 !----------------------------------------------------------------
 
@@ -152,7 +152,7 @@
 
 !  KVAL1 :  0  systeme de navigation par inertie
 !           1  OMEGA
-!           7  donnèe manquante
+!           7  donnee manquante
 
 !  KVAL2 :  3  niveau de vol, observation de routine
 !           4  niveau de vol, observation de maximum de vent
@@ -163,8 +163,8 @@
             KNCMOCH = KNCMOCH + KVAL1*1000 + KVAL2*10000
 
 !----------------------------------------------------------------
-         ELSE IF ( CDTYPM.EQ.'SATOB     ' .OR.
-     &             CDTYPM.EQ.'SATGEO    ' .OR.
+         ELSE IF ( CDTYPM.EQ.'SATOB     ' .OR.                          &
+     &             CDTYPM.EQ.'SATGEO    ' .OR.                          &
      &             CDTYPM.EQ.'GEOWIND   '      ) THEN
 !----------------------------------------------------------------
 
@@ -191,23 +191,23 @@
 
             IF ( CDTYPM.NE.'GEOWIND   ' ) KVAL3 = 0
 
-            KNCMOCH = KNCMOCH + KVAL1*1000
-     &                        + KVAL2*1000000
+            KNCMOCH = KNCMOCH + KVAL1*1000                              &
+     &                        + KVAL2*1000000                           &
      &                        + KVAL3*10000000
 
 !----------------------------------------------------------------
-         ELSE IF ( CDTYPM.EQ.'SATEM     ' .OR.
-     &             CDTYPM.EQ.'TOVS120   ' .OR.
+         ELSE IF ( CDTYPM.EQ.'SATEM     ' .OR.                          &
+     &             CDTYPM.EQ.'TOVS120   ' .OR.                          &
      &             CDTYPM.EQ.'ATOVS     '      ) THEN
 !----------------------------------------------------------------
 
-            KNCMOCH = KNCMOCH + KVAL1*1000
-     &                        + KVAL2*10000
+            KNCMOCH = KNCMOCH + KVAL1*1000                              &
+     &                        + KVAL2*10000                             &
      &                        + KVAL3*100000
 
 !----------------------------------------------------------------
-         ELSE IF ( CDTYPM.EQ.'TOVSAMSUA ' .OR.
-     &             CDTYPM.EQ.'TOVSAMSUB ' .OR.
+         ELSE IF ( CDTYPM.EQ.'TOVSAMSUA ' .OR.                          &
+     &             CDTYPM.EQ.'TOVSAMSUB ' .OR.                          &
      &             CDTYPM.EQ.'TOVSHIRS  '      ) THEN
 !----------------------------------------------------------------
 

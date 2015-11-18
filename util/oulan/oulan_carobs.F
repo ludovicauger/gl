@@ -1,5 +1,5 @@
-      SUBROUTINE OULAN_CAROBS(KTYPO,CDTYPM,KTYPSTA,KSYSNAV,KPHVOL,
-     &                        KSATSB,KTYPINS,KNUACOUV,KMETINV,PLAT,
+      SUBROUTINE OULAN_CAROBS(KTYPO,CDTYPM,KTYPSTA,KSYSNAV,KPHVOL,      &
+     &                        KSATSB,KTYPINS,KNUACOUV,KMETINV,PLAT,     &
      &                        KNCMOCH)
 !-----------------------------------------------------------------------
 !  SP OULAN_CAROBS : initialisation du descripteur du message (NCMOCH)
@@ -141,7 +141,7 @@
 !  - 2 -  Initialisation du type d'instrument
 !         -----------------------------------
 
-         IF ( KTYPO.EQ.NSYNOP .OR. KTYPO.EQ.NDRIBU .OR.
+         IF ( KTYPO.EQ.NSYNOP .OR. KTYPO.EQ.NDRIBU .OR.                 &
      &        KTYPO.EQ.NTEMP  .OR. KTYPO.EQ.NPILOT      ) THEN
             KNCMOCH = KNCMOCH + KTYPSTA*1000
          ELSE IF ( KTYPO.EQ.NAIREP ) THEN

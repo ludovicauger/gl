@@ -134,7 +134,7 @@
           NDATE = IANNEE*10000 + IMOIS*100 + IJOUR
           NRESO = IHEURE
         ELSE
-          WRITE (NULOUT,*) ' Probleme DMT_GET_DU_F ',
+          WRITE (NULOUT,*) ' Probleme DMT_GET_DU_F ',                   &
      &                     '  status = ',I_STATUS
           CALL OULAN_ERREUR(CLABORT)
         ENDIF
@@ -148,7 +148,7 @@
       IHHMNM2 = NDIFFM2
       IHHMNP2 = NDIFFP2
 
-      CALL OULAN_FOUR(IANNEE,IMOIS,IJOUR,IHEURE,IHHMNM1,IHHMNP1,
+      CALL OULAN_FOUR(IANNEE,IMOIS,IJOUR,IHEURE,IHHMNM1,IHHMNP1,        &
      &                IHHMNM2,IHHMNP2,CDATDEB,CDATFIN)
 
 !  Preparation des impressions
@@ -207,7 +207,7 @@
       IF ( LTOVSHIRS   ) CLTYPO(26) = '.T.'
       IF ( LTOVSMSU    ) CLTYPO(27) = '.T.'
       IF ( LTOVSAMSUA  ) CLTYPO(28) = '.T.'
-      IF ( LTOVSAMSUB  ) CLTYPO(29) = '.T.'   
+      IF ( LTOVSAMSUB  ) CLTYPO(29) = '.T.'
       IF ( LCYCLONE    ) CLTYPO(30) = '.T.'
       IF ( LERS1UWI    ) CLTYPO(31) = '.T.'
 
@@ -346,7 +346,7 @@
       IF ( LPROFILER   ) WRITE (CLNBOB(21),'(I6)') NBPROFILER
       IF ( LSATEM      ) WRITE (CLNBOB(22),'(I6)') NBSATEM
       IF ( LTOVS120    ) WRITE (CLNBOB(23),'(I6)') NBTOVS120
-      IF ( LATOVS      ) WRITE (CLNBOB(24),'(I6)') NBATOVS   
+      IF ( LATOVS      ) WRITE (CLNBOB(24),'(I6)') NBATOVS
       IF ( LSSMI       ) WRITE (CLNBOB(25),'(I6)') NBSSMI
       IF ( LTOVSHIRS   ) WRITE (CLNBOB(26),'(I6)') NBTOVSHIRS
       IF ( LTOVSMSU    ) WRITE (CLNBOB(27),'(I6)') NBTOVSMSU
@@ -361,10 +361,10 @@
 !  -----------
 
       IF ( LFTSYSUP ) THEN
-        WRITE (NULOUT,401) CLADAT,CLERESO,CDATDEB(1),CDATFIN(1),
+        WRITE (NULOUT,401) CLADAT,CLERESO,CDATDEB(1),CDATFIN(1),        &
      &                     CDATDEB(2),CDATFIN(2),CDATDEB(3),CDATFIN(3)
       ELSE
-        WRITE (NULOUT,406) CLADAT,CLERESO,CDATDEB(1),CDATFIN(1),
+        WRITE (NULOUT,406) CLADAT,CLERESO,CDATDEB(1),CDATFIN(1),        &
      &                     CDATDEB(2),CDATFIN(2)
       ENDIF
       WRITE (NULOUT,402)
@@ -382,41 +382,41 @@
 !  Formats
 !  -------
 
- 401  FORMAT(//,'     C O N S T I T U T I O N    D E S    F I C H I E ',
-     &       'R S    D '' O B S E R V A T I O N S ',//,25X,' P O U R  ',
-     &       '  A R P E G E   -   O U L A N ',///,'  Analysis date',13X,
-     &       ': ',A20,/,'  Analysis time ',12X,': ',A10,/,'  Extractio',
-     &       'n windows         : ',A14,' - ',A14,/,30X,A14,' - ',A14,/,
+ 401  FORMAT(//,'     C O N S T I T U T I O N    D E S    F I C H I E ',&
+     &       'R S    D '' O B S E R V A T I O N S ',//,25X,' P O U R  ',&
+     &       '  A R P E G E   -   O U L A N ',///,'  Analysis date',13X,&
+     &       ': ',A20,/,'  Analysis time ',12X,': ',A10,/,'  Extractio',&
+     &       'n windows         : ',A14,' - ',A14,/,30X,A14,' - ',A14,/,&
      &       30X,A14,' - ',A14,/)
  402  FORMAT(/,'     Messages to be extracted')
- 403  FORMAT(/'  SYNOP      : ',A6,'   SHIP        : ',A6,'   SYNOR ',
-     &  '     : ',A6,/,'  AIREP      : ',A6,'   AMDAR       : ',A6,
-     &  '   ACAR       : ',A6,/,'  SATOB      : ',A6,'   SATGEO     ',
-     &  ' : ',A6,'  GEOWIND    : ',A6/,'  BUOY       : ',A6,
-     &'   BATHY       : ',A6,'   T',
-     &  'ESAC      : ',A6,/,'  TEMP       : ',A6,'   TEMPSHIP    : ',
-     &  A6,'   TEMPDROP   : ',A6,'   TEMPMOBIL  : ',A6,/,'  PILOT   ',
-     &  '   : ',A6,'   PILOTSHIP   : ',A6,'   PILOTMOBIL : ',A6,/,
-     &  '  EUROPROFIL : ',A6,'   PROFILER    : ',A6,/,'  SATEM      :',
-     &  ' ',A6,'   TOVS120     : ',A6,'   ATOVS      : ',A6,'   SSMI',
-     &  '       : ',A6,/,'  TOVSHIRS   : ',A6,'   TOVSMSU     : ',A6,
+ 403  FORMAT(/'  SYNOP      : ',A6,'   SHIP        : ',A6,'   SYNOR ',  &
+     &  '     : ',A6,/,'  AIREP      : ',A6,'   AMDAR       : ',A6,     &
+     &  '   ACAR       : ',A6,/,'  SATOB      : ',A6,'   SATGEO     ',  &
+     &  ' : ',A6,'  GEOWIND    : ',A6/,'  BUOY       : ',A6,            &
+     &'   BATHY       : ',A6,'   T',                                    &
+     &  'ESAC      : ',A6,/,'  TEMP       : ',A6,'   TEMPSHIP    : ',   &
+     &  A6,'   TEMPDROP   : ',A6,'   TEMPMOBIL  : ',A6,/,'  PILOT   ',  &
+     &  '   : ',A6,'   PILOTSHIP   : ',A6,'   PILOTMOBIL : ',A6,/,      &
+     &  '  EUROPROFIL : ',A6,'   PROFILER    : ',A6,/,'  SATEM      :', &
+     &  ' ',A6,'   TOVS120     : ',A6,'   ATOVS      : ',A6,'   SSMI',  &
+     &  '       : ',A6,/,'  TOVSHIRS   : ',A6,'   TOVSMSU     : ',A6,   &
      &  '   TOVSAMSUA  : ',A6,'   TOVSAMSUB  : ',A6,/,'  CYCLONE    : ',A6,/,
      &  '  ERS1UWI    : ',A6,/)
- 404  FORMAT('     Geographical research areas      ',//,
+ 404  FORMAT('     Geographical research areas      ',//,               &
      &       A90,//,A90,/,A90,/,A90,/,A90,/)
  405  FORMAT(/,'      Maximum number of messages extracted  ')
- 406  FORMAT(//,'     C O N S T I T U T I O N    D E S    F I C H I E ',
-     &       'R S    D '' O B S E R V A T I O N S ',//,25X,' P O U R  ',
-     &       '  A R P E G E   -   O U L A N ',///,'  Analysis date',13X,
-     &       ': ',A20,/,'  Analyis time  ',12X,': ',A10,/,'  Extractio',
+ 406  FORMAT(//,'     C O N S T I T U T I O N    D E S    F I C H I E ',&
+     &       'R S    D '' O B S E R V A T I O N S ',//,25X,' P O U R  ',&
+     &       '  A R P E G E   -   O U L A N ',///,'  Analysis date',13X,&
+     &       ': ',A20,/,'  Analyis time  ',12X,': ',A10,/,'  Extractio',&
      &       'n windows        : ',A14,' - ',A14,/,30X,A14,' - ',A14,/)
  407  FORMAT(/,' Error reading the NAMELIST NADIRS ',/)
  408  FORMAT(/,' Finished reading NAMELIST without NAMELIST NADIRS',/)
  409  FORMAT(/,' Error reading the NAMELIST NANBOB ',/)
  410  FORMAT(/,' Finished reading NAMELIST without NAMELIST NANBOB',/)
- 411  FORMAT(/,' LRH2Q     = ',A3,/,' LFTSYSUP  = ',A3,//,' NINIT '
+ 411  FORMAT(/,' LRH2Q     = ',A3,/,' LFTSYSUP  = ',A3,//,' NINIT '     &
      &       ,'    = ',I2,//,' LSSMIECH  = ',A3,/,' NSSMISAUT = ',I2,/)
- 412  FORMAT(/,' L_TOVS_NESDIS    = ',A3,/,' L_TOVS_LANNION   = ',A3,/,
+ 412  FORMAT(/,' L_TOVS_NESDIS    = ',A3,/,' L_TOVS_LANNION   = ',A3,/, &
      &         ' L_ATOVS_NESDIS   = ',A3,/,' L_ATOVS_LANNION  = ',A3,/)
  413  FORMAT(/,' LNEWWMOBUFR      = ',A3,/)
 !-----------------------------------------------------------------------

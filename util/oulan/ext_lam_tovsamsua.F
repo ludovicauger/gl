@@ -1,4 +1,4 @@
-      SUBROUTINE EXT_LAM_TOVSAMSUA(KNBMESS,KNBMECR,CDTYPM,KNBWAG,
+      SUBROUTINE EXT_LAM_TOVSAMSUA(KNBMESS,KNBMECR,CDTYPM,KNBWAG,       &
      &                         PLATN,PLATS,PLONO,PLONE,KPLEIN)
 !-----------------------------------------------------------------------
 
@@ -39,17 +39,17 @@
       PARAMETER ( MAXSCL = 2000 , iANFOVS = 30 )
       INTEGER       idate(6),SATID(MAXSCL)
       INTEGER   IVNMA(MAXSCL,iANFOVS,JP_NBX_PAR)
-      REAL      ZPOBA(MAXSCL,iANFOVS,JP_NBX_PAR),
-     &          ZPRLA(MAXSCL,iANFOVS,JP_NBX_PAR),
+      REAL      ZPOBA(MAXSCL,iANFOVS,JP_NBX_PAR),                       &
+     &          ZPRLA(MAXSCL,iANFOVS,JP_NBX_PAR),                       &
      &          ZVARA(MAXSCL,iANFOVS,JP_NBX_PAR)
       REAL      ZLATA(MAXSCL,iANFOVS),ZLONA(MAXSCL,iANFOVS)
       LOGICAL lamsua!(20)
       INTEGER   I_NB_MESS1(20),IT
       INTEGER   IS
       CHARACTER*7 amsua(20)
-      data amsua /'amsua01','amsua02','amsua03','amsua04','amsua05',
-     &          'amsua06','amsua07','amsua08','amsua09','amsua10',
-     &          'amsua11','amsua12','amsua13','amsua14','amsua15',
+      data amsua /'amsua01','amsua02','amsua03','amsua04','amsua05',    &
+     &          'amsua06','amsua07','amsua08','amsua09','amsua10',      &
+     &          'amsua11','amsua12','amsua13','amsua14','amsua15',      &
      &          'amsua16','amsua17','amsua18','amsua19','amsua20'/
 
 !===================================================================
@@ -144,7 +144,7 @@
 
         IS=0
         !if( 1.eq.-1) then
-        do IT=1,20 
+        do IT=1,20
         INQUIRE(FILE=amsua(IT),EXIST=lamsua) !(IT))
         WRITE(NULOUT,*) ' lamsua(',IT,') =',lamsua!(IT)
         WRITE(*,*) ' lamsua(',IT,') =',lamsua!(IT)
@@ -152,22 +152,22 @@
         I_NB_MESS1(IT) = 0
         if (lamsua) then
            CALL  EXT_AMSUA_AAPP(SATID,IDATE,IS,I_NB_MESS1(IT),IVNMA,ZPOBA,ZPRLA,
-     &           ZVARA,ZLATA,ZLONA,amsua(IT),I_CODE_RETOUR_EXT) 
+     &           ZVARA,ZLATA,ZLONA,amsua(IT),I_CODE_RETOUR_EXT)
            IS = IS+I_NB_MESS1(IT)
            PRINT *,'I_NB_MESS1(',IT,') = ', I_NB_MESS1(IT),IS
         endif
-       end do 
+       end do
       I_NB_MESS = IS
       PRINT *,' '
       PRINT *,' Fin de l extraction '
       PRINT *,' '
       PRINT *,' I_NB_MESS =  ',i_nb_mess
 
-         IF ( I_CODE_RETOUR_EXT.NE.0 .AND.
-     S        I_CODE_RETOUR_EXT.NE.1       ) THEN
+         IF ( I_CODE_RETOUR_EXT.NE.0 .AND.                              &
+     &        I_CODE_RETOUR_EXT.NE.1       ) THEN
             PRINT 101,CDTYPM,I_CODE_RETOUR_EXT
- 101        FORMAT(/,' Probleme lors de l''extraction des ',A10,
-     S             ' I_CODE_RETOUR_EXT = ',I2,/)
+ 101        FORMAT(/,' Probleme lors de l''extraction des ',A10,        &
+     &             ' I_CODE_RETOUR_EXT = ',I2,/)
             RETURN
          ENDIF
 
@@ -221,22 +221,22 @@
           IOTP = NSATEM
           ZLAT = ZLATA(JOP,JO) !Z_DONNEES(JOD+27,JOP)
           ZLON = ZLONA(JOP,JO) !Z_DONNEES(JOD+28,JOP)
-!          IF ( I_CQ_BDM(JOD+27,JOP).EQ.2 .OR.
+!          IF ( I_CQ_BDM(JOD+27,JOP).EQ.2 .OR.                           &
 !     &         I_CQ_BDM(JOD+28,JOP).EQ.2 ) CYCLE BOUCLE_MESSAGE
           WRITE (CLLAT(2:11),'(F10.5)') ZLAT
           WRITE (CLLON(2:11),'(F10.5)') ZLON
 
-          CALL OULAN_CAROBS(IOTP,CDTYPM,IZERO,IZERO,IZERO,IZERO,
+          CALL OULAN_CAROBS(IOTP,CDTYPM,IZERO,IZERO,IZERO,IZERO,        &
      &                      IZERO,IZERO,IZERO,ZLAT,IOCH)
 
-          IDAT = IDATE(1)* 10000  +   !NINT( Z_DONNEES(JOD+21,JOP) ) * 10000  +
-     &           IDATE(2)* 100    +   !NINT( Z_DONNEES(JOD+22,JOP) ) * 100    +
+          IDAT = IDATE(1)* 10000  +                                     &!NINT( Z_DONNEES(JOD+21,JOP) ) * 10000  +
+     &           IDATE(2)* 100    +                                     &!NINT( Z_DONNEES(JOD+22,JOP) ) * 100    +
      &           IDATE(3)             !NINT( Z_DONNEES(JOD+23,JOP) )
-          IETM = IDATE(4)* 10000  +   !NINT( Z_DONNEES(JOD+24,JOP) ) * 10000  +
-     &           IDATE(5)* 100    +   !NINT( Z_DONNEES(JOD+25,JOP) ) * 100    +
+          IETM = IDATE(4)* 10000  +                                     &!NINT( Z_DONNEES(JOD+24,JOP) ) * 10000  +
+     &           IDATE(5)* 100    +                                     &!NINT( Z_DONNEES(JOD+25,JOP) ) * 100    +
      &           IDATE(6)             !NINT( Z_DONNEES(JOD+26,JOP) )
 
-          IF ( SATID(JOP) .NE. RABSI .AND. SATID(JOP) .NE. 208  ) THEN 
+          IF ( SATID(JOP) .NE. RABSI .AND. SATID(JOP) .NE. 208  ) THEN
                                       !Z_DONNEES(JOD+12,JOP).NE.RABSI ) THEN
             IINDIC = SATID(JOP)
             WRITE (CLINDIC(8:10),'(I3.3)') IINDIC
@@ -253,7 +253,7 @@
            GOTO 100 !CYCLE BOUCLE_MESSAGE
           ENDIF
 
-           IRFL = ICQALT*10000 + ICQETM*1000 + ICQDAT*100 + ICQLON*10 +
+           IRFL = ICQALT*10000 + ICQETM*1000 + ICQDAT*100 + ICQLON*10 + &
      &           ICQLAT
 
            ISTD = 0.                !INT(Z_DONNEES(JOD+10,JOP)+REPSILON)
@@ -264,29 +264,29 @@
 ! info 1  NCMSSIA, NCMSCLA, NCMFOVA
           RABSIM = (-1)*RABSI
           IVNM(1) = NVNUMB(59)
-          IF ( ZPOBA(JOP,JO,1).NE.RABSIM ) ! Z_DONNEES(JOD+13,JOP).NE.RABSI )
-     &      ZPOB(1) = ZPOBA(JOP,JO,1)      ! Z_DONNEES(JOD+13,JOP)  
-          IF ( ZPRLA(JOP,JO,1).NE.RABSIM ) ! Z_DONNEES(JOD+16,JOP).NE.RABSI )
+          IF ( ZPOBA(JOP,JO,1).NE.RABSIM )                              &! Z_DONNEES(JOD+13,JOP).NE.RABSI )
+     &      ZPOB(1) = ZPOBA(JOP,JO,1)      ! Z_DONNEES(JOD+13,JOP)
+          IF ( ZPRLA(JOP,JO,1).NE.RABSIM )                              &! Z_DONNEES(JOD+16,JOP).NE.RABSI )
      &      ZPRL(1) = ZPRLA(JOP,JO,1)      ! Z_DONNEES(JOD+16,JOP)
-          IF ( ZVARA(JOP,JO,1).NE.RABSIM ) ! Z_DONNEES(JOD+17,JOP).NE.RABSI )
+          IF ( ZVARA(JOP,JO,1).NE.RABSIM )                              &! Z_DONNEES(JOD+17,JOP).NE.RABSI )
      &      ZVAR(1) = ZVARA(JOP,JO,1)      ! Z_DONNEES(JOD+17,JOP)
 
 ! info 2  NCMSTHA, NCMSAZA, NCMSABA
 
           IVNM(2) = NVNUMB(59)
-          IF ( ZPOBA(JOP,JO,2).NE.RABSIM )  !Z_DONNEES(JOD+29,JOP).NE.RABSI )
+          IF ( ZPOBA(JOP,JO,2).NE.RABSIM )                              &!Z_DONNEES(JOD+29,JOP).NE.RABSI )
      &      ZPOB(2) = ZPOBA(JOP,JO,2)       !Z_DONNEES(JOD+29,JOP)
-          IF ( ZPRLA(JOP,JO,2).NE.RABSIM )  !Z_DONNEES(JOD+30,JOP).NE.RABSI )
+          IF ( ZPRLA(JOP,JO,2).NE.RABSIM )                              &!Z_DONNEES(JOD+30,JOP).NE.RABSI )
      &      ZPRL(2) = ZPRLA(JOP,JO,2)       !Z_DONNEES(JOD+30,JOP)
-          IF ( ZVARA(JOP,JO,2).NE.RABSIM )  !Z_DONNEES(JOD+31,JOP).NE.RABSI )
+          IF ( ZVARA(JOP,JO,2).NE.RABSIM )                              &!Z_DONNEES(JOD+31,JOP).NE.RABSI )
      &      ZVAR(2) = ZVARA(JOP,JO,2)       !Z_DONNEES(JOD+31,JOP)
 
 ! info 3  NCMSOZA, NCMSOBA
 
           IVNM(3) = NVNUMB(59)
-          IF ( ZPOBA(JOP,JO,3).NE.RABSIM )  !Z_DONNEES(JOD+32,JOP).NE.RABSI )
+          IF ( ZPOBA(JOP,JO,3).NE.RABSIM )                              &!Z_DONNEES(JOD+32,JOP).NE.RABSI )
      &      ZPOB(3) = ZPOBA(JOP,JO,3)       !Z_DONNEES(JOD+32,JOP)
-          IF ( ZPRLA(JOP,JO,3).NE.RABSIM )  !Z_DONNEES(JOD+33,JOP).NE.RABSI )
+          IF ( ZPRLA(JOP,JO,3).NE.RABSIM )                              &!Z_DONNEES(JOD+33,JOP).NE.RABSI )
      &      ZPRL(3) = ZPRLA(JOP,JO,3)      !Z_DONNEES(JOD+33,JOP)
 
           INBP = 3
@@ -307,14 +307,14 @@
             ID = JOD+42 + (JTB-1)*6
             INBP = INBP + 1
             IF ( ZVARA(JOP,JO,INBP) .NE. 999999. ) THEN
-	      INBP1 = INBP1 + 1
+              INBP1 = INBP1 + 1
               IVNM(INBP1) = NVNUMB(50)
 !             ZPOB(INBP1) = ZPOBA(JOP,JO,INBP)    !Z_DONNEES(ID+1,JOP)
               ZPOB(INBP1) = FLOAT(JTB)
               ZPRL(INBP1) = RABSO
               ZVAR(INBP1) = ZVARA(JOP,JO,INBP)   !Z_DONNEES(ID+6,JOP)
               ICQPA      = 3
-!              IF ( I_CQ_BDM(ID+6,JOP).NE.NABSI )
+!              IF ( I_CQ_BDM(ID+6,JOP).NE.NABSI )                        &
 !     &          ICQPA = I_CQ_BDM(ID+6,JOP)
               IFLG(INBP1) = 0
               IFLG(INBP1) = KBITEC(IFLG(INBP1),ICQCV,1)
@@ -331,9 +331,9 @@
           IF ( INBP-1.GT.3 ) THEN
             INBRETOT       = INBRETOT + 1
             INBSAT(ILENVE) = INBSAT(ILENVE) + 1
-            WRITE (NULOBI,*) IRLN,IOTP,IOCH,CLLAT,CLLON,CLINDIC,
-     &                       IDAT,IETM,ZALT,INLV,IRFL,ISTD,
-     &                       (IVNM(J),ZPOB(J),ZPRL(J),ZVAR(J),
+            WRITE (NULOBI,*) IRLN,IOTP,IOCH,CLLAT,CLLON,CLINDIC,        &
+     &                       IDAT,IETM,ZALT,INLV,IRFL,ISTD,             &
+     &                       (IVNM(J),ZPOB(J),ZPRL(J),ZVAR(J),          &
      &                       IFLG(J),J=1,INBP1)
             KNBMECR = KNBMECR + 1
             KNBWAG  = KNBWAG + 1
@@ -341,7 +341,7 @@
 
  100  ENDDO !BOUCLE_MESSAGE
 
-      ENDDO 
+      ENDDO
 
       IF ( KNBMECR.EQ.I_NB_MESS_DEM ) KPLEIN = KNBMECR
 
@@ -353,14 +353,13 @@
       ENDDO
       WRITE (NULOUT,303)
 
- 301  FORMAT(/,'     Extraction des donnees TOVSAMSUA',/,5X,32('-'),//,
-     &  ' Nombre messages extraits   : ',I8,/,' Nombre messages rete',
+ 301  FORMAT(/,'     Extraction des donnees TOVSAMSUA',/,5X,32('-'),//, &
+     &  ' Nombre messages extraits   : ',I8,/,' Nombre messages rete',  &
      &  'nus    : ',I8,/)
  302  FORMAT(' Satellite :  ',I3,6X,I6,' messages')
  303  FORMAT(/)
-      
+
       !end if
 
       RETURN
       END
-      

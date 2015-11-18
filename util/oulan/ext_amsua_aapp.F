@@ -1,13 +1,13 @@
-	SUBROUTINE EXT_AMSUA_AAPP(SATID,IDATE,IS,NLINE,IVNMA,ZPOBA,ZPRLA,
+      SUBROUTINE EXT_AMSUA_AAPP(SATID,IDATE,IS,NLINE,IVNMA,ZPOBA,ZPRLA, &
      &           ZVARA,ZLATA,ZLONA,tovs,errStatus)  !,MINLAT,MAXLAT,MINLON,MAXLON
 
-	
+
 !/* AMSU-A level 1C header/data common blocks */
-#include "ama1c.h"  
+#include "ama1c.h"
 
        External ConvDay
 
-!	
+!
 
       INTEGER Year                ! year, e.g. 1995
       INTEGER YrDay               ! day of the year (1-366)
@@ -23,8 +23,8 @@
       PARAMETER ( JP_NBX_PAR = 20 , MAXSCL = 2000 )
       PARAMETER ( RABSO = 1.70000E+38 , NABSI = 999999 )
       INTEGER   IVNMA(MAXSCL,iANFOVS,JP_NBX_PAR)
-      REAL      ZPOBA(MAXSCL,iANFOVS,JP_NBX_PAR),ZPRLA(MAXSCL,
-     &          iANFOVS,JP_NBX_PAR),
+      REAL      ZPOBA(MAXSCL,iANFOVS,JP_NBX_PAR),ZPRLA(MAXSCL,          &
+     &          iANFOVS,JP_NBX_PAR),                                    &
      &          ZVARA(MAXSCL,iANFOVS,JP_NBX_PAR)
       REAL      ZLATA(MAXSCL,iANFOVS),ZLONA(MAXSCL,iANFOVS)
       INTEGER   iob,IOBTOT
@@ -37,7 +37,7 @@
 
       integer errStatus
 
-       OPEN ( UNIT=12,FILE=tovs, STATUS="OLD", FORM="UNFORMATTED",
+       OPEN ( UNIT=12,FILE=tovs, STATUS="OLD", FORM="UNFORMATTED",      &
      &    ACCESS="DIRECT", RECL=3072, IOSTAT=errStatus)
 
 
@@ -48,13 +48,13 @@
       write(*,*) '!!!! READING 1C AMSU-A DATA !!!!!!!!!!!!!!!'
       read(12,rec=1) ama1c_hd
 
-!       write(123,*) ama1c_h_site, ama1c_h_cfill1, ama1c_h_1bsite,
-!     & ama1c_h_cfill2, ama1c_h_versnb, ama1c_h_versyr, ama1c_h_versdy,
-!     & ama1c_h_hdrcnt, ama1c_h_satid, ama1c_h_instrument, ama1c_h_satht,
-!     & ama1c_h_period, ama1c_h_startorbit, ama1c_h_startdatayr,
-!     & ama1c_h_startdatady, ama1c_h_startdatatime, ama1c_h_endorbit,
-!     & ama1c_h_enddatayr, ama1c_h_enddatady, ama1c_h_enddatatime,
-!     & ama1c_h_scnlin, ama1c_h_misscnlin, ama1c_h_vnantennacorr,
+!       write(123,*) ama1c_h_site, ama1c_h_cfill1, ama1c_h_1bsite,       &
+!     & ama1c_h_cfill2, ama1c_h_versnb, ama1c_h_versyr, ama1c_h_versdy,  &
+!     & ama1c_h_hdrcnt, ama1c_h_satid, ama1c_h_instrument, ama1c_h_satht,&
+!     & ama1c_h_period, ama1c_h_startorbit, ama1c_h_startdatayr,         &
+!     & ama1c_h_startdatady, ama1c_h_startdatatime, ama1c_h_endorbit,    &
+!     & ama1c_h_enddatayr, ama1c_h_enddatady, ama1c_h_enddatatime,       &
+!     & ama1c_h_scnlin, ama1c_h_misscnlin, ama1c_h_vnantennacorr,        &
 !     & ama1c_h_spare, ama1c_h_tempradcnv, ama1c_h_filler
 !       write(*,*) 'rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr'
 
@@ -118,10 +118,10 @@
       end if
 !      write(29,*) SATID
        if (SATID(iline+IS) .eq. 208) then
-       write(123,*) ama1c_scnlin, ama1c_scnlinyr, ama1c_scnlindy,
-     & ama1c_scnlintime, ama1c_qualind, ama1c_scanqual,
-     & ama1c_chanqual, ama1c_instrtemp1, ama1c_instrtemp2,
-     & ama1c_spare1, ama1c_latlon, ama1c_angles,
+       write(123,*) ama1c_scnlin, ama1c_scnlinyr, ama1c_scnlindy,       &
+     & ama1c_scnlintime, ama1c_qualind, ama1c_scanqual,                 &
+     & ama1c_chanqual, ama1c_instrtemp1, ama1c_instrtemp2,              &
+     & ama1c_spare1, ama1c_latlon, ama1c_angles,                        &
      & ama1c_scalti, ama1c_spare2,' BTTTT', ama1c_btemps, ama1c_dataqual,
      & ama1c_filler
        end if
@@ -152,10 +152,10 @@
              ZPOBA(iline+IS,ifov,3+ich) = FLOAT(ich)                   ! Channel number
              ZPRLA(iline+IS,ifov,3+ich) = RABSO
              if(ama1c_btemps(ich,ifov).ne.-999999)  then
-               ZVARA(iline+IS,ifov,3+ich) = 
+               ZVARA(iline+IS,ifov,3+ich) =                             &
      &         FLOAT(ama1c_btemps(ich,ifov))/100. ! value of the Tb
              else
-               ZVARA(iline+IS,ifov,3+ich) = 
+               ZVARA(iline+IS,ifov,3+ich) =                             &
      &        -FLOAT(ama1c_btemps(ich,ifov))
              end if
              !!!!!!!!!!!
@@ -197,13 +197,13 @@
 !
       SUBROUTINE ConvDay (Year, YrDay, Month, Day )
       IMPLICIT NONE
-c-----------------------------------------
-c identification variable for "what"
+!-----------------------------------------
+! identification variable for "what"
       character*62 sccsid
-c
-      data sccsid
+!
+      data sccsid                                                       &
      &/'@(#) convday.F version 1.1 on 3/24/98'/
-c
+!
 !
 ! Description:
 !   Convert day of year to month/day

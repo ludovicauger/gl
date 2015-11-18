@@ -1,6 +1,6 @@
-      SUBROUTINE EXT_LAM_AIREP(KNBMESS,KNBMECR,CDTYPM,KNBWAG,
-     S                     PLATN,PLATS,PLONO,PLONE,KPLEIN,input)
-C-----------------------------------------------------------------------
+      SUBROUTINE EXT_LAM_AIREP(KNBMESS,KNBMECR,CDTYPM,KNBWAG,           &
+     &                     PLATN,PLATS,PLONO,PLONE,KPLEIN,input)
+!-----------------------------------------------------------------------
 
 #include "oulan_pardimo.h"
 #include "oulan_yomtomv.h"
@@ -32,7 +32,7 @@ C-----------------------------------------------------------------------
       CHARACTER  CLINDIC          * 12
       INTEGER    IVNM(JP_NBX_PAR),IFLG(JP_NBX_PAR),INCQ(0:3)
       REAL       ZPOB(JP_NBX_PAR),ZPRL(JP_NBX_PAR),ZVAR(JP_NBX_PAR)
-C=========================================================
+!=========================================================
       character*5  input
       character*10 CLDATE
       INTEGER      NUM(KNBMESS),IDATE(KNBMESS,6)
@@ -40,19 +40,19 @@ C=========================================================
       INTEGER      IPHASE(KNBMESS),ISYST(KNBMESS)
       INTEGER      errStatus
       CHARACTER*6  TID(KNBMESS)
-      REAL         RLAT(KNBMESS),RLON(KNBMESS),RALT(KNBMESS),
-     S             RTEMP(KNBMESS),
-     S             RWDIR(KNBMESS),RSPEED(KNBMESS)
-C=========================================================
+      REAL         RLAT(KNBMESS),RLON(KNBMESS),RALT(KNBMESS),           &
+     &             RTEMP(KNBMESS),                                      &
+     &             RWDIR(KNBMESS),RSPEED(KNBMESS)
+!=========================================================
 
 #include "oulan_yombitu.h"
 
-      EW(T) = EXP( 60.22274788372                                    -
-     S             27.60156807553*AMAX1(0.,SIGN(1.,273.16-T))        -
-     S             ( 6822.400210096 -
-     S               526.9788711908*AMAX1(0.,SIGN(1.,273.16-T)) )/T  -
-     S             ALOG(T)*( 5.139266694451 -
-     S               4.576133536908*AMAX1(0.,SIGN(1.,273.16-T)) )      )
+      EW(T) = EXP( 60.22274788372                                    -  &
+     &             27.60156807553*AMAX1(0.,SIGN(1.,273.16-T))        -  &
+     &             ( 6822.400210096 -                                   &
+     &               526.9788711908*AMAX1(0.,SIGN(1.,273.16-T)) )/T  -  &
+     &             ALOG(T)*( 5.139266694451 -                           &
+     &               4.576133536908*AMAX1(0.,SIGN(1.,273.16-T)) )      )
 
       KNBMECR = 0
       KPLEIN  = 0
@@ -110,7 +110,7 @@ C=========================================================
       PRINT *,' Extraction des ',CDTYPM
       PRINT *,' '
 
-     
+
 !161   FORMAT(I6,3x,A6,3x,I8,I4,7(1x,F10.2))
 !      OPEN(30,file='amdar_ascii.dat',STATUS='OLD',IOSTAT=errStatus)
 !      if(errStatus.ne.0) then
@@ -124,12 +124,12 @@ C=========================================================
 !      end if
 !      I_NB_MESS = 0
 !      DO IO=1,KNBMESS
-!       READ(30,161,END=999) NUM(IO),TID(IO),IDO1(IO),IDO2(IO),RLAT(IO),
-!     &              RLON(IO),IPHASE(IO),RALT(IO),   
-!     &              RTEMP(IO),RWDIR(IO),RSPEED(IO)  
+!       READ(30,161,END=999) NUM(IO),TID(IO),IDO1(IO),IDO2(IO),RLAT(IO), &
+!     &              RLON(IO),IPHASE(IO),RALT(IO),                       &
+!     &              RTEMP(IO),RWDIR(IO),RSPEED(IO)
 !       I_NB_MESS = I_NB_MESS + 1
-!       write(*,*) NUM(IO),TID(IO),IDO1(IO),IDO2(IO),RLAT(IO),RLON(IO),
-!     &             IPHASE(IO),RALT(IO),
+!       write(*,*) NUM(IO),TID(IO),IDO1(IO),IDO2(IO),RLAT(IO),RLON(IO),  &
+!     &             IPHASE(IO),RALT(IO),                                 &
 !     &              RTEMP(IO),RWDIR(IO),RSPEED(IO)
 !
 !      END DO
@@ -137,9 +137,9 @@ C=========================================================
 
       WRITE(CLDATE,'(I8.8,I2.2)') NDATE,NRESO
 
-      CALL EXT_AIREP_BUFR(KNBMESS,RLAT,RLON,TID,IPHASE,ISYST,
-     &               RTEMP,RWDIR,RSPEED,RALT,I_NB_MESS,IDATE,
-     &               INPUT,I_CODE_RETOUR_EXT,CLDATE, 
+      CALL EXT_AIREP_BUFR(KNBMESS,RLAT,RLON,TID,IPHASE,ISYST,           &
+     &               RTEMP,RWDIR,RSPEED,RALT,I_NB_MESS,IDATE,           &
+     &               INPUT,I_CODE_RETOUR_EXT,CLDATE,                    &
      &               PLATN,PLATS,PLONO,PLONE)
 
 
@@ -150,7 +150,7 @@ C=========================================================
          IF ( I_CODE_RETOUR_EXT.NE.0 ) THEN
 
             PRINT 101,CDTYPM,I_CODE_RETOUR_EXT
- 101        FORMAT(/,' Probleme lors de l''extraction des ',A10,
+ 101        FORMAT(/,' Probleme lors de l''extraction des ',A10,        &
      &             ' I_CODE_RETOUR_EXT = ',I2,/)
             RETURN
          ENDIF
@@ -167,7 +167,7 @@ C=========================================================
 
       DO JO=1,I_NB_MESS
 
-         IF ( RALT(JO).EQ.RABSI .OR. 
+         IF ( RALT(JO).EQ.RABSI .OR.                                    &
      &        RALT(JO) .EQ. 0                 ) CYCLE
         IRLN    = NABSO
         IOTP    = NABSO
@@ -180,9 +180,9 @@ C=========================================================
         INLV    = NABSO
         IRFL    = 11111
         ISTD    = 0
-        CLINDIC = " '        ' " 
-        CLLAT   = '            ' 
-        CLLON   = '            ' 
+        CLINDIC = " '        ' "
+        CLLAT   = '            '
+        CLLON   = '            '
         ICQLAT  = 1
         ICQLON  = 1
         ICQDAT  = 1
@@ -207,7 +207,7 @@ C=========================================================
         IOCH    = 0
         IZERO   = 0
         IPHVOL  = 7
-        
+
  !        IF( IPHASE(JO) .EQ. 1) THEN
  !           IPHVOL  = 5
  !       ELSEIF( IPHASE(JO) .EQ. 2) THEN
@@ -216,31 +216,31 @@ C=========================================================
  !          IPHVOL  = 3
  !       END IF
 
-         IF ( IPHASE(JO) .GE. 3 .AND. IPHASE(JO) .LE. 7)
+         IF ( IPHASE(JO) .GE. 3 .AND. IPHASE(JO) .LE. 7)                &
      &        IPHVOL  = IPHASE(JO)
 
-        IF ( input .eq. 'airep' .or. input .eq. 'amdar' .or.
+        IF ( input .eq. 'airep' .or. input .eq. 'amdar' .or.            &
      &       input .eq. 'eamda') then
-           ISYSNAV = 7 
+           ISYSNAV = 7
            IPOCV   = 13   ! AIREP/AMDAR : METERS
-         IF ( ISYST(JO) .EQ. 0 .OR. 
-     &        ISYST(JO) .EQ. 1 .OR. 
-     &        ISYST(JO) .EQ. 7)
-     &        ISYSNAV = ISYST(JO) 
+         IF ( ISYST(JO) .EQ. 0 .OR.                                     &
+     &        ISYST(JO) .EQ. 1 .OR.                                     &
+     &        ISYST(JO) .EQ. 7)                                         &
+     &        ISYSNAV = ISYST(JO)
         ELSE IF ( input .eq. 'acars' )  then
            ISYSNAV = 15
            IPOCV   = 12   ! ACARS: PASCAL
-         IF ( ISYST(JO) .GE. 0 .AND. ISYST(JO) .LE. 15 )
+         IF ( ISYST(JO) .GE. 0 .AND. ISYST(JO) .LE. 15 )                &
      &        ISYSNAV = ISYST(JO)
         ELSE
            ISYSNAV = 7
-           IPOCV   = 13 
-           WRITE(*,*) '        WARNING     ' 
+           IPOCV   = 13
+           WRITE(*,*) '        WARNING     '
            WRITE(*,*) 'INPUT FILE UNKNOWN!!!!!!!'
         END IF
 
 
-        CALL OULAN_CAROBS(IOTP,CDTYPM,IZERO,ISYSNAV,IPHVOL,IZERO,
+        CALL OULAN_CAROBS(IOTP,CDTYPM,IZERO,ISYSNAV,IPHVOL,IZERO,       &
      &                    IZERO,IZERO,IZERO,ZLAT,IOCH)
 
 !        IDAT = IDO1(JO)
@@ -248,12 +248,12 @@ C=========================================================
 
          IDAT = IDATE(JO,1)*10000 + IDATE(JO,2)*100  + IDATE(JO,3)
          IETM = IDATE(JO,4)*10000 + IDATE(JO,5)*100  + IDATE(JO,6)
-         
-         CLINDIC(3:8) = TID(JO)  
 
-        ZALT = RALT(JO)          
+         CLINDIC(3:8) = TID(JO)
 
-        IRFL = ICQALT*10000 + ICQETM*1000 + ICQDAT*100 + ICQLON*10 +
+        ZALT = RALT(JO)
+
+        IRFL = ICQALT*10000 + ICQETM*1000 + ICQDAT*100 + ICQLON*10 +    &
      &         ICQLAT
 
 
@@ -266,9 +266,9 @@ C=========================================================
 !     bit    12     coordonnee verticale en Pascals
 !     bit    13     coordonnee verticale en metres
 
-        ZPRESS = RALT(JO)      
+        ZPRESS = RALT(JO)
         ICQCV  = 3
-                        
+
         INBP   = 0
 
 !  temperature
@@ -290,10 +290,10 @@ C=========================================================
         ZT  = RABSI
         ZTD = RABSI
 
-!        IF ( Z_DONNEES(17,JO).NE.RABSI .AND.
-!     &       Z_DONNEES(18,JO).NE.RABSI .AND.
-!     &       I_CQ_BDM(17,JO).NE.2       .AND.
-!     &       I_CQ_BDM(18,JO).NE.2       .AND.
+!        IF ( Z_DONNEES(17,JO).NE.RABSI .AND.                            &
+!     &       Z_DONNEES(18,JO).NE.RABSI .AND.                            &
+!     &       I_CQ_BDM(17,JO).NE.2       .AND.                           &
+!     &       I_CQ_BDM(18,JO).NE.2       .AND.                           &
 !     &       Z_DONNEES(18,JO).LE.Z_DONNEES(17,JO) ) THEN
 !          ZT   = Z_DONNEES(17,JO)
 !          ZTD  = Z_DONNEES(18,JO)
@@ -316,8 +316,8 @@ C=========================================================
           INBP = INBP + 1
           IVNM(INBP) = NVNUMB(1)
           ZPOB(INBP) = ZPRESS
-          ZPRL(INBP) = RSPEED(JO) 
-          ZVAR(INBP) = RWDIR(JO) 
+          ZPRL(INBP) = RSPEED(JO)
+          ZVAR(INBP) = RWDIR(JO)
           ICQPA      = 3
           IFLG(INBP) = 0
           IFLG(INBP) = KBITEC(IFLG(INBP),ICQCV, 1)
