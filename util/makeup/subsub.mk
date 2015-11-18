@@ -191,6 +191,8 @@ endif
 # These main programs do not have KIND declarations
 driver_off_omp.o:   FCFLAGS += $(AUTODBLSFX)
 ncpost.o:           FCFLAGS += $(AUTODBLSFX)
+pgd.o:              FCFLAGS += $(AUTODBLSFX)
+prep.o:             FCFLAGS += $(AUTODBLSFX)
 offline.o:          FCFLAGS += $(AUTODBLSFX)
 soda.o:             FCFLAGS += $(AUTODBLSFX)
 soda_makeup.o:      FCFLAGS += $(AUTODBLSFX)
