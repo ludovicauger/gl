@@ -1,61 +1,61 @@
-      subroutine amplitude_common(nx,ny,pmod,pobs,cmod,cobs,amp,summod,
+      subroutine amplitude_common(nx,ny,pmod,pobs,cmod,cobs,amp,summod, &
      &     sumobs,threshmod,threshobs,thresh_scale,rvalue,A,B,C,D)
-      
-c     -------------------------------------------------------------------
-c     computation of the A (=amplitude) from the SAL: idea from H.Wernli,
-c     co-workers are M.Paulat and C.Frei
-c     
-c     Author: M.Paulat                                Date: December 2005
-c     
-c     UPDATE August 2008 (Matthias Zimmer)
-c 
-c     Determination of Contour Threshold with the 95 Percentile instead of 
-c     the maximum precipitation value. 
-c     new variable: rvalue (given in namelist, 95 percentile default)     
-c     -------------------------------------------------------------------
-      
+
+!     -------------------------------------------------------------------
+!     computation of the A (=amplitude) from the SAL: idea from H.Wernli,
+!     co-workers are M.Paulat and C.Frei
+!
+!     Author: M.Paulat                                Date: December 2005
+!
+!     UPDATE August 2008 (Matthias Zimmer)
+!
+!     Determination of Contour Threshold with the 95 Percentile instead of
+!     the maximum precipitation value.
+!     new variable: rvalue (given in namelist, 95 percentile default)
+!     -------------------------------------------------------------------
+
       use glkind, only: jpim,jprb
       implicit none
-      
+
       integer(kind=jpim) i,j
       integer(kind=jpim) nx,ny,cmod,cobs,iobs,imod,nmod,nobs
       real(kind=jprb) pmod(nx,ny),pobs(nx,ny)
       real(kind=jprb) summod,sumobs,sobs(nx*ny),smod(nx*ny)
-      real(kind=jprb) amp,model,beob  
+      real(kind=jprb) amp,model,beob
       real(kind=jprb) threshmod,threshobs,thresh_scale
       integer(kind=jpim) A,B,C,D
       real(kind=jprb) rvalue
-      
+
       summod=0._jprb
       sumobs=0._jprb
       threshmod=0._jprb
       threshobs=0._jprb
       iobs      = 0
       imod      = 0
-      
+
       do i=1, nx
          do j=1, ny
             if (pmod(i,j) .gt. 0._jprb) then
                summod=summod+pmod(i,j)
-            endif   
+            endif
             if (pobs(i,j) .gt. 0._jprb) then
                sumobs=sumobs+pobs(i,j)
-            endif   
-            if (pmod(i,j) .ge. 0.1_jprb)then 
+            endif
+            if (pmod(i,j) .ge. 0.1_jprb)then
                imod=imod+1
                smod(imod)=pmod(i,j)
             endif
-             if (pobs(i,j) .ge. 0.1_jprb)then 
+             if (pobs(i,j) .ge. 0.1_jprb)then
                 iobs=iobs+1
                 sobs(iobs)=pobs(i,j)
             endif
          enddo
-      enddo        
+      enddo
 
-c     Fixed (thresh_scale<=0) or changing (thresh_scale>0) threshold
-      if (thresh_scale .gt. 0 ) then 
+!     Fixed (thresh_scale<=0) or changing (thresh_scale>0) threshold
+      if (thresh_scale .gt. 0 ) then
 
-c       model
+!       model
         if (imod .gt. 0) then
            call sort(imod,smod(1:imod))
            nmod = nint(rvalue*imod)
@@ -65,7 +65,7 @@ c       model
            summod=0._jprb
         endif
 
-c       observation
+!       observation
         if (iobs .gt. 0) then
            call sort(iobs,sobs(1:iobs))
            nobs = nint(rvalue*iobs)
@@ -77,7 +77,7 @@ c       observation
 
       else
 
-c       model
+!       model
         if (maxval(pmod) .ge. 0.1_jprb) then
            threshmod=abs(thresh_scale)
         else
@@ -85,7 +85,7 @@ c       model
            summod=0._jprb
         endif
 
-c       observation
+!       observation
         if (maxval(pobs) .ge. 0.1_jprb) then
            threshobs=abs(thresh_scale)
         else
@@ -95,7 +95,7 @@ c       observation
 
       endif
 
-C     calculation of the amount per gp within a chosen area (catchment)
+!     calculation of the amount per gp within a chosen area (catchment)
       if (cmod .eq. 0 .or. cobs .eq. 0) then
          amp=-9.999_jprb
          if (cmod .eq. 0) then
@@ -104,7 +104,7 @@ C     calculation of the amount per gp within a chosen area (catchment)
          if (cobs .eq. 0) then
             sumobs=-999._jprb
          endif
-      else          
+      else
          model=summod/real(cmod)
          beob=sumobs/real(cobs)
          if (model .ne. 0._jprb .and. beob .ne. 0._jprb) then
@@ -122,13 +122,13 @@ C     calculation of the amount per gp within a chosen area (catchment)
             amp=0._jprb
          endif
       endif
-      
+
       return
       end
 
-c     -------------------------------------------------------------------
+!     -------------------------------------------------------------------
       SUBROUTINE sort(n,arr)
-c     -------------------------------------------------------------------
+!     -------------------------------------------------------------------
       use glkind, only: jpim,jprb
       implicit none
 
@@ -207,5 +207,5 @@ c     -------------------------------------------------------------------
          endif
       endif
       goto 1
-      
+
       END

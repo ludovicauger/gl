@@ -1,158 +1,158 @@
-c Library:util $RCSfile: TURNWI.f,v $, $Revision: 1.1 $
-c checked in by $Author: GCats $ at $Date: 1996/09/06 14:36:57 $
-c $State: Stable $, $Locker:  $
-c $Log: TURNWI.f,v $
-c Revision 1.1  1996/09/06 14:36:57  GCats
-c Created from util.apl, HIRLAM version 2.5.6, by Gerard Cats
-c
-C<A NAME="header">
-      SUBROUTINE TURNWI(PUARG,PVARG,PURES,PVRES,PA,PB,PC,PD,
-     +                  PXREG,PYREG,PXROT,PYROT,KXDIM,KYDIM,KX,KY,
-     +                  PXCEN,PYCEN,KCALL)
-C
+! Library:util $RCSfile: TURNWI.f,v $, $Revision: 1.1 $
+! checked in by $Author: GCats $ at $Date: 1996/09/06 14:36:57 $
+! $State: Stable $, $Locker:  $
+! $Log: TURNWI.f,v $
+! Revision 1.1  1996/09/06 14:36:57  GCats
+! Created from util.apl, HIRLAM version 2.5.6, by Gerard Cats
+!
+!<A NAME="header">
+      SUBROUTINE TURNWI(PUARG,PVARG,PURES,PVRES,PA,PB,PC,PD,            &
+     &                  PXREG,PYREG,PXROT,PYROT,KXDIM,KYDIM,KX,KY,      &
+     &                  PXCEN,PYCEN,KCALL)
+!
       USE glkind, ONLY: jpim,jprb
       USE konstants, ONLY : pi, zrad => radi
       IMPLICIT NONE
-C
-C-----------------------------------------------------------------------
-C
-C*    TURN HORIZONTAL VELOCITY COMPONENTS BETWEEN REGULAR AND
-C*    ROTATED SPHERICAL COORDINATES.
-C
-C*    PUARG(KXDIM,KYDIM) : INPUT U COMPONENTS
-C*    PVARG(KXDIM,KYDIM) : INPUT V COMPONENTS
-C*    PURES(KXDIM,KYDIM) : OUTPUT U COMPONENTS
-C*    PVRES(KXDIM,KYDIM) : OUTPUT V COMPONENTS
-C*    PA(KXDIM,KYDIM)    : TRANSFORMATION COEFFICIENTS
-C*    PB(KXDIM,KYDIM)    :    -"-
-C*    PC(KXDIM,KYDIM)    :    -"-
-C*    PD(KXDIM,KYDIM)    :    -"-
-C*    PXREG(KXDIM,KYDIM) : REGULAR LONGITUDES
-C*    PYREG(KXDIM,KYDIM) : REGULAR LATITUDES
-C*    PXROT(KXDIM,KYDIM) : ROTATED LONGITUDES
-C*    PYROT(KXDIM,KYDIM) : ROTATED LATITUDES
-C*    KXDIM              : DIMENSION IN THE X (LONGITUDE) DIRECTION
-C*    KYDIM              : DIMENSION IN THE Y (LATITUDE) DIRECTION
-C*    KX                 : NUMBER OF GRIDPOINTS IN THE X DIRECTION
-C*    KY                 : NUMBER OF GRIDPOINTS IN THE Y DIRECTION
-C*    PXCEN              : REGULAR LONGITUDE OF THE SOUTH POLE OF THE
-C*                         TRANSFORMED GRID
-C*    PYCEN              : REGULAR LATITUDE OF THE SOUTH POLE OF THE
-C*                         TRANSFORMED GRID
-C*    KCALL=-2 OR 2      : PREPARATION OF COEFFICIENTS.
-C*    KCALL=-1 OR 1      : MULTIPLICATION AFTER PREPARATIONS.
-C*
-C*    KCALL < 0          : FIND WIND COMPONENTS IN REGULAR COORDINATES
-C*                         FROM WIND COMPONENTS IN ROTATED COORDINATES
-C*    KCALL > 0          : FIND WIND COMPONENTS IN ROTATED COORDINATES
-C*                         FROM WIND COMPONENTS IN REGULAR COORDINATES
-C*    NOTE THAT ALL COORDINATES ARE GIVEN IN DEGREES N AND DEGREES E.
-C*       (NEGATIVE VALUES FOR S AND W)
-C
-C*    J.E. HAUGEN   HIRLAM   JUNE -92
-C
-C-----------------------------------------------------------------------
-C
+!
+!-----------------------------------------------------------------------
+!
+!*    TURN HORIZONTAL VELOCITY COMPONENTS BETWEEN REGULAR AND
+!*    ROTATED SPHERICAL COORDINATES.
+!
+!*    PUARG(KXDIM,KYDIM) : INPUT U COMPONENTS
+!*    PVARG(KXDIM,KYDIM) : INPUT V COMPONENTS
+!*    PURES(KXDIM,KYDIM) : OUTPUT U COMPONENTS
+!*    PVRES(KXDIM,KYDIM) : OUTPUT V COMPONENTS
+!*    PA(KXDIM,KYDIM)    : TRANSFORMATION COEFFICIENTS
+!*    PB(KXDIM,KYDIM)    :    -"-
+!*    PC(KXDIM,KYDIM)    :    -"-
+!*    PD(KXDIM,KYDIM)    :    -"-
+!*    PXREG(KXDIM,KYDIM) : REGULAR LONGITUDES
+!*    PYREG(KXDIM,KYDIM) : REGULAR LATITUDES
+!*    PXROT(KXDIM,KYDIM) : ROTATED LONGITUDES
+!*    PYROT(KXDIM,KYDIM) : ROTATED LATITUDES
+!*    KXDIM              : DIMENSION IN THE X (LONGITUDE) DIRECTION
+!*    KYDIM              : DIMENSION IN THE Y (LATITUDE) DIRECTION
+!*    KX                 : NUMBER OF GRIDPOINTS IN THE X DIRECTION
+!*    KY                 : NUMBER OF GRIDPOINTS IN THE Y DIRECTION
+!*    PXCEN              : REGULAR LONGITUDE OF THE SOUTH POLE OF THE
+!*                         TRANSFORMED GRID
+!*    PYCEN              : REGULAR LATITUDE OF THE SOUTH POLE OF THE
+!*                         TRANSFORMED GRID
+!*    KCALL=-2 OR 2      : PREPARATION OF COEFFICIENTS.
+!*    KCALL=-1 OR 1      : MULTIPLICATION AFTER PREPARATIONS.
+!*
+!*    KCALL < 0          : FIND WIND COMPONENTS IN REGULAR COORDINATES
+!*                         FROM WIND COMPONENTS IN ROTATED COORDINATES
+!*    KCALL > 0          : FIND WIND COMPONENTS IN ROTATED COORDINATES
+!*                         FROM WIND COMPONENTS IN REGULAR COORDINATES
+!*    NOTE THAT ALL COORDINATES ARE GIVEN IN DEGREES N AND DEGREES E.
+!*       (NEGATIVE VALUES FOR S AND W)
+!
+!*    J.E. HAUGEN   HIRLAM   JUNE -92
+!
+!-----------------------------------------------------------------------
+!
       INTEGER(KIND=jpim) KXDIM,KYDIM,KX,KY,KCALL
-      REAL(KIND=jprb) PUARG(KXDIM,KYDIM),PVARG(KXDIM,KYDIM),
-     +     PURES(KXDIM,KYDIM),PVRES(KXDIM,KYDIM),
-     +        PA(KXDIM,KYDIM),   PB(KXDIM,KYDIM),
-     +        PC(KXDIM,KYDIM),   PD(KXDIM,KYDIM),
-     +     PXREG(KXDIM,KYDIM),PYREG(KXDIM,KYDIM),
-     +     PXROT(KXDIM,KYDIM),PYROT(KXDIM,KYDIM)
+      REAL(KIND=jprb) PUARG(KXDIM,KYDIM),PVARG(KXDIM,KYDIM),            &
+     &     PURES(KXDIM,KYDIM),PVRES(KXDIM,KYDIM),                       &
+     &        PA(KXDIM,KYDIM),   PB(KXDIM,KYDIM),                       &
+     &        PC(KXDIM,KYDIM),   PD(KXDIM,KYDIM),                       &
+     &     PXREG(KXDIM,KYDIM),PYREG(KXDIM,KYDIM),                       &
+     &     PXROT(KXDIM,KYDIM),PYROT(KXDIM,KYDIM)
       REAL(KIND=jprb) PXCEN,PYCEN
-C
-C-----------------------------------------------------------------------
-C
+!
+!-----------------------------------------------------------------------
+!
       INTEGER(KIND=jpim) JY,JX
-      REAL(KIND=jprb) ZSYC,ZCYC,ZSXREG,ZCXREG,ZSYREG,ZCYREG,
-     X     ZXMXC,ZSXMXC,ZCXMXC,ZSXROT,ZCXROT,ZSYROT,ZCYROT
-C
-C-----------------------------------------------------------------------
-C
+      REAL(KIND=jprb) ZSYC,ZCYC,ZSXREG,ZCXREG,ZSYREG,ZCYREG,            &
+     &     ZXMXC,ZSXMXC,ZCXMXC,ZSXROT,ZCXROT,ZSYROT,ZCYROT
+!
+!-----------------------------------------------------------------------
+!
       IF (KCALL .EQ. 1 .OR. KCALL .EQ. -1) THEN
-C
-C*    MULTIPLICATION BETWEEN REGULAR AND ROTATED SPHERICAL GRID
-C
+!
+!*    MULTIPLICATION BETWEEN REGULAR AND ROTATED SPHERICAL GRID
+!
       DO JY = 1,KY
       DO JX = 1,KX
-C
+!
       PURES(JX,JY) = PA(JX,JY)*PUARG(JX,JY) + PB(JX,JY)*PVARG(JX,JY)
       PVRES(JX,JY) = PC(JX,JY)*PUARG(JX,JY) + PD(JX,JY)*PVARG(JX,JY)
-C
+!
       ENDDO
       ENDDO
-C
+!
       ELSEIF (KCALL .EQ. 2) THEN
-C<A NAME="n10">
-C*    PRECALCULATE MATRIXES FROM REGULAR TO ROTATED GRID
-C
+!<A NAME="n10">
+!*    PRECALCULATE MATRIXES FROM REGULAR TO ROTATED GRID
+!
       ZSYC = SIN(ZRAD*(PYCEN+90._jprb))
       ZCYC = COS(ZRAD*(PYCEN+90._jprb))
-C
+!
       DO JY = 1,KY
       DO JX = 1,KX
-C
+!
       ZSXREG = SIN(ZRAD*PXREG(JX,JY))
       ZCXREG = COS(ZRAD*PXREG(JX,JY))
       ZSYREG = SIN(ZRAD*PYREG(JX,JY))
       ZCYREG = COS(ZRAD*PYREG(JX,JY))
-C
+!
       ZXMXC  = ZRAD*(PXREG(JX,JY) - PXCEN)
       ZSXMXC = SIN(ZXMXC)
       ZCXMXC = COS(ZXMXC)
-C
+!
       ZSXROT = SIN(ZRAD*PXROT(JX,JY))
       ZCXROT = COS(ZRAD*PXROT(JX,JY))
       ZSYROT = SIN(ZRAD*PYROT(JX,JY))
       ZCYROT = COS(ZRAD*PYROT(JX,JY))
-C
+!
       PA(JX,JY) = ZCYC*ZSXMXC*ZSXROT + ZCXMXC*ZCXROT
-      PB(JX,JY) = ZCYC*ZCXMXC*ZSYREG*ZSXROT - ZSYC*ZCYREG*ZSXROT -
-     +            ZSXMXC*ZSYREG*ZCXROT
+      PB(JX,JY) = ZCYC*ZCXMXC*ZSYREG*ZSXROT - ZSYC*ZCYREG*ZSXROT -      &
+     &            ZSXMXC*ZSYREG*ZCXROT
       PC(JX,JY) = ZSYC*ZSXMXC/ZCYROT
       PD(JX,JY) = (ZSYC*ZCXMXC*ZSYREG + ZCYC*ZCYREG)/ZCYROT
-C
+!
       ENDDO
       ENDDO
-C
+!
       ELSEIF (KCALL .EQ. -2) THEN
-C<A NAME="n20">
-C*    PRECALCULATE MATRIXES FROM ROTATED TO REGULAR GRID
-C
+!<A NAME="n20">
+!*    PRECALCULATE MATRIXES FROM ROTATED TO REGULAR GRID
+!
       ZSYC = SIN(ZRAD*(PYCEN+90._jprb))
       ZCYC = COS(ZRAD*(PYCEN+90._jprb))
-C
+!
       DO JY = 1,KY
       DO JX = 1,KX
-C
+!
       ZSXREG = SIN(ZRAD*PXREG(JX,JY))
       ZCXREG = COS(ZRAD*PXREG(JX,JY))
       ZSYREG = SIN(ZRAD*PYREG(JX,JY))
       ZCYREG = COS(ZRAD*PYREG(JX,JY))
-C
+!
       ZXMXC  = ZRAD*(PXREG(JX,JY) - PXCEN)
       ZSXMXC = SIN(ZXMXC)
       ZCXMXC = COS(ZXMXC)
-C
+!
       ZSXROT = SIN(ZRAD*PXROT(JX,JY))
       ZCXROT = COS(ZRAD*PXROT(JX,JY))
       ZSYROT = SIN(ZRAD*PYROT(JX,JY))
       ZCYROT = COS(ZRAD*PYROT(JX,JY))
-C
+!
       PA(JX,JY) = ZCXMXC*ZCXROT + ZCYC*ZSXMXC*ZSXROT
-      PB(JX,JY) = ZCYC*ZSXMXC*ZCXROT*ZSYROT + ZSYC*ZSXMXC*ZCYROT -
-     +            ZCXMXC*ZSXROT*ZSYROT
+      PB(JX,JY) = ZCYC*ZSXMXC*ZCXROT*ZSYROT + ZSYC*ZSXMXC*ZCYROT -      &
+     &            ZCXMXC*ZSXROT*ZSYROT
       PC(JX,JY) =-ZSYC*ZSXROT/ZCYREG
       PD(JX,JY) = (ZCYC*ZCYROT - ZSYC*ZCXROT*ZSYROT)/ZCYREG
-C
+!
       ENDDO
       ENDDO
-C
+!
       ELSE
       WRITE(6,'(1X,''INVALID KCALL IN TURNWI'')')
       STOP
       ENDIF
-C
+!
       RETURN
       END

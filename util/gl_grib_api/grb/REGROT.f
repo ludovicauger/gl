@@ -1,65 +1,65 @@
-c Library:util $RCSfile: REGROT.f,v $, $Revision: 1.1 $
-c checked in by $Author: GCats $ at $Date: 1996/09/06 14:36:57 $
-c $State: Stable $, $Locker:  $
-c $Log: REGROT.f,v $
-c Revision 1.1  1996/09/06 14:36:57  GCats
-c Created from util.apl, HIRLAM version 2.5.6, by Gerard Cats
-c
-C<A NAME="header">
-      SUBROUTINE REGROT(PXREG,PYREG,PXROT,PYROT,KXDIM,KYDIM,KX,KY,
-     +                  PXCEN,PYCEN,KCALL)
-C
+! Library:util $RCSfile: REGROT.f,v $, $Revision: 1.1 $
+! checked in by $Author: GCats $ at $Date: 1996/09/06 14:36:57 $
+! $State: Stable $, $Locker:  $
+! $Log: REGROT.f,v $
+! Revision 1.1  1996/09/06 14:36:57  GCats
+! Created from util.apl, HIRLAM version 2.5.6, by Gerard Cats
+!
+!<A NAME="header">
+      SUBROUTINE REGROT(PXREG,PYREG,PXROT,PYROT,KXDIM,KYDIM,KX,KY,      &
+     &                  PXCEN,PYCEN,KCALL)
+!
       USE glkind, ONLY: jpim,jprb
       IMPLICIT NONE
-C
-C-----------------------------------------------------------------------
-C
-C*    CONVERSION BETWEEN REGULAR AND ROTATED SPHERICAL COORDINATES.
-C*
-C*    PXREG     LONGITUDES OF THE REGULAR COORDINATES
-C*    PYREG     LATITUDES OF THE REGULAR COORDINATES
-C*    PXROT     LONGITUDES OF THE ROTATED COORDINATES
-C*    PYROT     LATITUDES OF THE ROTATED COORDINATES
-C*              ALL COORDINATES GIVEN IN DEGREES N (NEGATIVE FOR S)
-C*              AND DEGREES E (NEGATIVE VALUES FOR W)
-C*    KXDIM     DIMENSION OF THE GRIDPOINT FIELDS IN THE X-DIRECTION
-C*    KYDIM     DIMENSION OF THE GRIDPOINT FIELDS IN THE Y-DIRECTION
-C*    KX        NUMBER OF GRIDPOINT IN THE X-DIRECTION
-C*    KY        NUMBER OF GRIDPOINTS IN THE Y-DIRECTION
-C*    PXCEN     REGULAR LONGITUDE OF THE SOUTH POLE OF THE ROTATED GRID
-C*    PYCEN     REGULAR LATITUDE OF THE SOUTH POLE OF THE ROTATED GRID
-C*
-C*    KCALL=-1: FIND REGULAR AS FUNCTIONS OF ROTATED COORDINATES.
-C*    KCALL= 1: FIND ROTATED AS FUNCTIONS OF REGULAR COORDINATES.
-C*
-C*    J.E. HAUGEN   HIRLAM   JUNE -92
-C
-C-----------------------------------------------------------------------
-C
+!
+!-----------------------------------------------------------------------
+!
+!*    CONVERSION BETWEEN REGULAR AND ROTATED SPHERICAL COORDINATES.
+!*
+!*    PXREG     LONGITUDES OF THE REGULAR COORDINATES
+!*    PYREG     LATITUDES OF THE REGULAR COORDINATES
+!*    PXROT     LONGITUDES OF THE ROTATED COORDINATES
+!*    PYROT     LATITUDES OF THE ROTATED COORDINATES
+!*              ALL COORDINATES GIVEN IN DEGREES N (NEGATIVE FOR S)
+!*              AND DEGREES E (NEGATIVE VALUES FOR W)
+!*    KXDIM     DIMENSION OF THE GRIDPOINT FIELDS IN THE X-DIRECTION
+!*    KYDIM     DIMENSION OF THE GRIDPOINT FIELDS IN THE Y-DIRECTION
+!*    KX        NUMBER OF GRIDPOINT IN THE X-DIRECTION
+!*    KY        NUMBER OF GRIDPOINTS IN THE Y-DIRECTION
+!*    PXCEN     REGULAR LONGITUDE OF THE SOUTH POLE OF THE ROTATED GRID
+!*    PYCEN     REGULAR LATITUDE OF THE SOUTH POLE OF THE ROTATED GRID
+!*
+!*    KCALL=-1: FIND REGULAR AS FUNCTIONS OF ROTATED COORDINATES.
+!*    KCALL= 1: FIND ROTATED AS FUNCTIONS OF REGULAR COORDINATES.
+!*
+!*    J.E. HAUGEN   HIRLAM   JUNE -92
+!
+!-----------------------------------------------------------------------
+!
       INTEGER(KIND=jpim) KXDIM,KYDIM,KX,KY,KCALL
-      REAL(KIND=jprb) PXREG(KXDIM,KYDIM),PYREG(KXDIM,KYDIM),
-     +     PXROT(KXDIM,KYDIM),PYROT(KXDIM,KYDIM),
-     +     PXCEN,PYCEN
-C
-C-----------------------------------------------------------------------
-C
-      REAL(KIND=jprb) PI,ZRAD,ZSYCEN,ZCYCEN,ZXMXC,ZSXMXC,ZCXMXC,ZSYREG,
-     X     ZCYREG,ZSYROT,ZCYROT,ZCXROT,ZSXROT,ZRADI
+      REAL(KIND=jprb) PXREG(KXDIM,KYDIM),PYREG(KXDIM,KYDIM),            &
+     &     PXROT(KXDIM,KYDIM),PYROT(KXDIM,KYDIM),                       &
+     &     PXCEN,PYCEN
+!
+!-----------------------------------------------------------------------
+!
+      REAL(KIND=jprb) PI,ZRAD,ZSYCEN,ZCYCEN,ZXMXC,ZSXMXC,ZCXMXC,ZSYREG, &
+     &     ZCYREG,ZSYROT,ZCYROT,ZCXROT,ZSXROT,ZRADI
       INTEGER(KIND=jpim) JY,JX
-C
-C-----------------------------------------------------------------------
-C
+!
+!-----------------------------------------------------------------------
+!
       PI = 4._jprb*ATAN(1._jprb)
       ZRAD = PI/180._jprb
       ZRADI = 1._jprb/ZRAD
       ZSYCEN = SIN(ZRAD*(PYCEN+90._jprb))
       ZCYCEN = COS(ZRAD*(PYCEN+90._jprb))
-C
+!
       IF (KCALL .EQ. 1) THEN
-C
+!
       DO JY = 1,KY
       DO JX = 1,KX
-C
+!
       ZXMXC  = ZRAD*(PXREG(JX,JY) - PXCEN)
       ZSXMXC = SIN(ZXMXC)
       ZCXMXC = COS(ZXMXC)
@@ -68,28 +68,28 @@ C
       ZSYROT = ZCYCEN*ZSYREG - ZSYCEN*ZCYREG*ZCXMXC
       ZSYROT = MAX(ZSYROT,-1.0_jprb)
       ZSYROT = MIN(ZSYROT,+1.0_jprb)
-C
+!
       PYROT(JX,JY) = ASIN(ZSYROT)*ZRADI
-C
+!
       ZCYROT = COS(PYROT(JX,JY)*ZRAD)
-      ZCXROT = (ZCYCEN*ZCYREG*ZCXMXC +
-     +          ZSYCEN*ZSYREG)/ZCYROT
+      ZCXROT = (ZCYCEN*ZCYREG*ZCXMXC +                                  &
+     &          ZSYCEN*ZSYREG)/ZCYROT
       ZCXROT = MAX(ZCXROT,-1.0_jprb)
       ZCXROT = MIN(ZCXROT,+1.0_jprb)
       ZSXROT = ZCYREG*ZSXMXC/ZCYROT
-C
+!
       PXROT(JX,JY) = ACOS(ZCXROT)*ZRADI
-C
+!
       IF (ZSXROT .LT. 0.0_jprb) PXROT(JX,JY) = -PXROT(JX,JY)
-C
+!
       ENDDO
       ENDDO
-C
+!
       ELSEIF (KCALL .EQ. -1) THEN
-C
+!
       DO JY = 1,KY
       DO JX = 1,KX
-C
+!
       ZSXROT = SIN(ZRAD*PXROT(JX,JY))
       ZCXROT = COS(ZRAD*PXROT(JX,JY))
       ZSYROT = SIN(ZRAD*PYROT(JX,JY))
@@ -97,27 +97,27 @@ C
       ZSYREG = ZCYCEN*ZSYROT + ZSYCEN*ZCYROT*ZCXROT
       ZSYREG = MAX(ZSYREG,-1.0_jprb)
       ZSYREG = MIN(ZSYREG,+1.0_jprb)
-C
+!
       PYREG(JX,JY) = ASIN(ZSYREG)*ZRADI
-C
+!
       ZCYREG = COS(PYREG(JX,JY)*ZRAD)
-      ZCXMXC = (ZCYCEN*ZCYROT*ZCXROT -
-     +          ZSYCEN*ZSYROT)/ZCYREG
+      ZCXMXC = (ZCYCEN*ZCYROT*ZCXROT -                                  &
+     &          ZSYCEN*ZSYROT)/ZCYREG
       ZCXMXC = MAX(ZCXMXC,-1.0_jprb)
       ZCXMXC = MIN(ZCXMXC,+1.0_jprb)
       ZSXMXC = ZCYROT*ZSXROT/ZCYREG
       ZXMXC  = ACOS(ZCXMXC)*ZRADI
       IF (ZSXMXC .LT. 0.0_jprb) ZXMXC = -ZXMXC
-C
+!
       PXREG(JX,JY) = ZXMXC + PXCEN
-C
+!
       ENDDO
       ENDDO
-C
+!
       ELSE
       WRITE(6,'(1X,''INVALID KCALL IN REGROT'')')
       STOP
       ENDIF
-C
+!
       RETURN
       END

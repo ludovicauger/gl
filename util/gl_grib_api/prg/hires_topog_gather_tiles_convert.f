@@ -5,12 +5,12 @@
 !  format expected by PGD; i.e., in 2 files, first a
 !  "header" file.hdr file, then a "data" or file.dir file.
 !  GMTED2010-data comes in 30x20 degrees lon/lat tif-files that
-!  are first converted to ascii with program gdal_translate. 
+!  are first converted to ascii with program gdal_translate.
 !
 !  Method is to open one box at a time, starting at NW,
-!  working eastwards then southwards. 
+!  working eastwards then southwards.
 !  From each box, extract elevation points and put all points in
-!  a final big array that contains all points of the chosen area. 
+!  a final big array that contains all points of the chosen area.
 !  Write first the header file and then the data file.
 !  The program takes four arguments; the north, south, east and
 !  west boundaries of the files to be read.
@@ -27,8 +27,8 @@
        integer, parameter :: box_xdim=14399, box_ydim=9599
        integer, parameter :: gran_lons=30, gran_lats=20 ! number of lats and lons (deg) in each box
 
-       real*8, parameter  :: deltax=0.002083333333333,
-     +                       deltay=0.002083333333333
+       real*8, parameter  :: deltax=0.002083333333333,                  &
+     &                       deltay=0.002083333333333
 
        real*8                 ::  lon_in, lat_in
        integer*4              ::  npts_ns, npts_ew, npts_ns_f, npts_ew_f
@@ -63,8 +63,8 @@
        count = iargc()
 
        if(count .ne. 4)then
-          write(*,*)'Program needs 4 arguments: north south east west,
-     +  whole degrees'
+          write(*,*)'Program needs 4 arguments: north south east west, '&
+     &  ,'whole degrees'
           call abort
        endif
 
@@ -86,8 +86,8 @@
 
        box_x = (east_in - west_in)/float(gran_lons)
 
-       if(mod(west_in,30.) .ne. 0 .or. mod(box_x,1.) .ne. 0 .or.
-     +    box_x .lt. 1.)then
+       if(mod(west_in,30.) .ne. 0 .or. mod(box_x,1.) .ne. 0 .or.        &
+     &    box_x .lt. 1.)then
 
           do while(mod(west_in,30.) .ne. 0)
 
@@ -109,8 +109,8 @@
 
        box_y = (north_in - south_in)/float(gran_lats)
 
-       if(mod((south_in+10.),20.) .ne. 0 .or. mod(box_y,1.) .ne. 0 .or.
-     +    box_y .lt. 1.)then
+       if(mod((south_in+10.),20.) .ne. 0 .or. mod(box_y,1.) .ne. 0 .or. &
+     &    box_y .lt. 1.)then
 
           do while(mod((south_in+10.),20.) .ne. 0)
 
@@ -145,7 +145,7 @@
        write(*,*)'npts_ns: ',npts_ns
        write(*,*)'npts_ew_f: ',npts_ew_f
        write(*,*)'npts_ns_f: ',npts_ns_f
-  
+
        allocate (elevation(npts_ew))
        allocate (elev_hm(npts_ew,npts_ns))
        allocate (box_elev(gran_xdim,gran_ydim,nbox_x))
@@ -164,18 +164,18 @@
 
              latbox_id = north - ibox_y*gran_lats ! actual lat. in ascii filename
              lonbox_id = west + (ibox_x-1)*gran_lons ! actual lon. in ascii filename
-          
+
              if(lonbox_id .lt. 0) then ! Handle lon. being west or east of 0
                 lonbox_id = -lonbox_id
                 charid = 'W'
              else
                 charid = 'E'
              endif
-             write(*,*)'lat, lon box ids are:',
-     +            latbox_id,charid,lonbox_id
+             write(*,*)'lat, lon box ids are:',                         &
+     &            latbox_id,charid,lonbox_id
 
 !  Fill in variable bits of ascii data file-name:
-             
+
              write(fname_asc_curr(1:2),'(i2.2)') latbox_id
              write(fname_asc_curr(7:7),'(a1)') charid
              write(fname_asc_curr(4:6),'(i3.3)') lonbox_id
@@ -183,10 +183,10 @@
              inquire(FILE=fname_asc_curr,EXIST=file_exists)
 
              if(file_exists) then
-                open(22,file=fname_asc_curr,form='formatted',
-     +               status='old')
-                write(*,*) "File ",fname_asc_curr,
-     +               " opened for reading..."
+                open(22,file=fname_asc_curr,form='formatted',           &
+     &               status='old')
+                write(*,*) "File ",fname_asc_curr,                      &
+     &               " opened for reading..."
 
 !  Internal loop over lon, lat within each granule box:
 
@@ -198,8 +198,8 @@
                 close(22)
 
              else
-                write(*,*) "File ",fname_asc_curr
-     +               ," not available, stop this run"
+                write(*,*) "File ",fname_asc_curr                       &
+     &               ," not available, stop this run"
                 call abort
              endif
 
@@ -216,9 +216,9 @@
           endif
 
           do j = 1,jlim
-             
+
              jy = jy + 1
-             
+
              do k = 1,nbox_x
 
                 do i = 1,box_xdim
@@ -238,7 +238,7 @@
 
 !    Header file for Harmonie:
 
-       open(unit=23,file="gmted2010.hdr",form='formatted',
+       open(unit=23,file="gmted2010.hdr",form='formatted',              &
      &      status='new',IOSTAT=ios)
 
        if(ios .eq. 0) then
@@ -275,8 +275,8 @@
           enddo
        enddo
 !
-       open(unit=24,file="gmted2010.dir",form="unformatted",
-     &      access="direct",recl=npts_ns_f*npts_ew_f*2,
+       open(unit=24,file="gmted2010.dir",form="unformatted",            &
+     &      access="direct",recl=npts_ns_f*npts_ew_f*2,                 &
      &      status="new",err=999)
 
        iw = 1 + int(float(west_f - west)/deltax) + 1
@@ -297,7 +297,7 @@
 !
        stop 'Normal end'
 
- 999   continue 
+ 999   continue
        write(*,*)'Problem opening gmted2010.dir file.  Quitting.'
        call abort
 

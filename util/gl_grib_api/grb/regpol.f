@@ -1,58 +1,58 @@
-      subroutine regpol(lfindll,lon,lat,x,y,nx,ny,
-     x                  dsm,lato,lono,latm,lonm)
+      subroutine regpol(lfindll,lon,lat,x,y,nx,ny,                      &
+     &                  dsm,lato,lono,latm,lonm)
 
-C     Calculate gridpoint index or lat/lon in polarstereographic
-C     projections.
+!     Calculate gridpoint index or lat/lon in polarstereographic
+!     projections.
 
-C     lfindll     : flag for finding lat/lon
-C     lon,lat     : Lon/Lat for gridpoint
-C                   Input if lfindll=FALSE else output
-C     lonm,latm   : Projection lon and lat
-C     lono,lato   : Lon/Lat of origo (usally lower left)
-C     x,y         : Gridpoint index 
-C                   Input if lfindll=TRUE else output
-C     dsm         : Model resolution in meters
-C
-C     Ulf Andrae, SMHI, 2001
-C
+!     lfindll     : flag for finding lat/lon
+!     lon,lat     : Lon/Lat for gridpoint
+!                   Input if lfindll=FALSE else output
+!     lonm,latm   : Projection lon and lat
+!     lono,lato   : Lon/Lat of origo (usally lower left)
+!     x,y         : Gridpoint index
+!                   Input if lfindll=TRUE else output
+!     dsm         : Model resolution in meters
+!
+!     Ulf Andrae, SMHI, 2001
+!
 
-C     Modules
+!     Modules
 
       use glkind, only: jpim,jprb
       use konstants, only : rearth,radi
 
       implicit none
 
-C     Input
+!     Input
 
       integer(kind=jpim), intent(in   ) ::  nx,ny
 
-      real(kind=jprb),    intent(in   ) :: lonm ,latm ,
-     +                       lono,lato,dsm
-      real(kind=jprb),    intent(inout) :: lon(nx,ny),lat(nx,ny),
-     +                            x(nx,ny),  y(nx,ny)
+      real(kind=jprb),    intent(in   ) :: lonm ,latm ,                 &
+     &                       lono,lato,dsm
+      real(kind=jprb),    intent(inout) :: lon(nx,ny),lat(nx,ny),       &
+     &                            x(nx,ny),  y(nx,ny)
 
       logical lfindll,lindex
 
-C     Local
+!     Local
 
       integer(kind=jpim) i,j
 
-      real(kind=jprb) sinlat1,
-     +     sinlatm1,
-     +     sinlato1,
-     +     sinlswlm,coslswlm,
-     +     sinllm  ,cosllm,
-     +     coslat  ,coslato,
-     +     xmij,ymij,
-     +     xpolm,ypolm,
-     +     dxp,dyp,wrk,
-     +     r2,
-     +     c_angle
+      real(kind=jprb) sinlat1,                                          &
+     &     sinlatm1,                                                    &
+     &     sinlato1,                                                    &
+     &     sinlswlm,coslswlm,                                           &
+     &     sinllm  ,cosllm,                                             &
+     &     coslat  ,coslato,                                            &
+     &     xmij,ymij,                                                   &
+     &     xpolm,ypolm,                                                 &
+     &     dxp,dyp,wrk,                                                 &
+     &     r2,                                                          &
+     &     c_angle
 
-C ------------------------------------------
+! ------------------------------------------
 
-C     Preparations
+!     Preparations
       lindex = .true.
 
       sinlatm1 = sin(latm*radi) + 1._jprb
@@ -62,17 +62,17 @@ C     Preparations
       coslswlm = cos(lono*radi-lonm*radi)
 
 
-C     Find coordinates of Pole
+!     Find coordinates of Pole
 
       wrk   = - rearth * sinlatm1 * coslato / sinlato1
       xpolm =  wrk * sinlswlm
       ypolm = -wrk * coslswlm
 
-C     Coordinates of any gridpoint
+!     Coordinates of any gridpoint
 
       if (lfindll) then
 
-C        Find lat,lon as function of gridpoint
+!        Find lat,lon as function of gridpoint
 
        do j=1,ny
        do i=1,nx
@@ -91,20 +91,20 @@ C        Find lat,lon as function of gridpoint
          c_angle = dyp/sqrt(r2)
          c_angle = MAX(c_angle,-1.0_jprb)
          c_angle = MIN(c_angle,1.0_jprb)
- 
+
          if ( dxp > 0 ) then
             lon(i,j) = lonm + acos(c_angle)/radi
-         else 
+         else
             lon(i,j) = lonm - acos(c_angle)/radi
          endif
          lat(i,j) = asin((1._jprb-wrk)/(1._jprb+wrk)) / radi
 
        enddo
        enddo
-      
+
       else
 
-C        Find gridpoint as function of lat,lon
+!        Find gridpoint as function of lat,lon
 
        do j=1,ny
        do i=1,nx
@@ -123,8 +123,8 @@ C        Find gridpoint as function of lat,lon
             x(i,j) = xmij / dsm + 1._jprb
             y(i,j) = ymij / dsm + 1._jprb
          else
-            x(i,j) = xmij 
-            y(i,j) = ymij 
+            x(i,j) = xmij
+            y(i,j) = ymij
          endif
 
        enddo
@@ -132,5 +132,5 @@ C        Find gridpoint as function of lat,lon
 
       endif ! lfindll
 
-      return 
+      return
       end

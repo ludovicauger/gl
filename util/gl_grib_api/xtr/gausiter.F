@@ -1,7 +1,7 @@
-C  HF 3/8 2004.
-c  Henrik Feddersen: Horizontal reduction of pressure to mean sea level. See Newsletter 46. Thanks to Carl Fortelius.
-C  Gauss-Seidel iteration at boundaries (1d) and in the interior
-C  of the domain (2d).
+!  HF 3/8 2004.
+!  Henrik Feddersen: Horizontal reduction of pressure to mean sea level. See Newsletter 46. Thanks to Carl Fortelius.
+!  Gauss-Seidel iteration at boundaries (1d) and in the interior
+!  of the domain (2d).
 
       subroutine gausiter1d(nlon,nlat,del_f,f)
 
@@ -10,9 +10,9 @@ C  of the domain (2d).
 
       integer(kind=jpim) nlon,nlat
 
-      real(kind=jprb)
-     $     del_f(nlon*nlat),
-     $     f(nlon*nlat)
+      real(kind=jprb)                                                   &
+     &     del_f(nlon*nlat),                                            &
+     &     f(nlon*nlat)
 
       integer(kind=jpim) i,nhor
 
@@ -40,9 +40,9 @@ C  of the domain (2d).
       implicit none
 
       integer(kind=jpim) nlon,nlat
-      real(kind=jprb)
-     $     del_f(nlon*nlat),
-     $     f(nlon*nlat)
+      real(kind=jprb)                                                   &
+     &     del_f(nlon*nlat),                                            &
+     &     f(nlon*nlat)
 
       integer(kind=jpim) nhor,i,j,k
       nhor=nlon*nlat
