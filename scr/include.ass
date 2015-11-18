@@ -443,7 +443,7 @@ export LVARBC_GNSS=T            # Switch for GNSS varbc
 #---------------------------------------------------
 export LVARBC="F"        # T|F
 [ $AMSUA_OBS -eq 1 -o $AMSUB_OBS -eq 1 \
-  -o $IASI_OBS -eq 1 \
+  -o $IASI_OBS -eq 1 -o $SEVIRI_OBS -eq 1 \
   -o \( $GNSS_OBS -eq 1 -a $LVARBC_GNSS = T \) ] && LVARBC="T"
 
 
