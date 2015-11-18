@@ -400,7 +400,7 @@
      &  '  EUROPROFIL : ',A6,'   PROFILER    : ',A6,/,'  SATEM      :', &
      &  ' ',A6,'   TOVS120     : ',A6,'   ATOVS      : ',A6,'   SSMI',  &
      &  '       : ',A6,/,'  TOVSHIRS   : ',A6,'   TOVSMSU     : ',A6,   &
-     &  '   TOVSAMSUA  : ',A6,'   TOVSAMSUB  : ',A6,/,'  CYCLONE    : ',A6,/,
+     &  '   TOVSAMSUA  : ',A6,'   TOVSAMSUB  : ',A6,/,'  CYCLONE    : ',A6,/,&
      &  '  ERS1UWI    : ',A6,/)
  404  FORMAT('     Geographical research areas      ',//,               &
      &       A90,//,A90,/,A90,/,A90,/,A90,/)

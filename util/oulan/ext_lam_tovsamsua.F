@@ -151,7 +151,7 @@
         WRITE(NULOUT,*) ' amsua(',IT,') =',amsua(IT)
         I_NB_MESS1(IT) = 0
         if (lamsua) then
-           CALL  EXT_AMSUA_AAPP(SATID,IDATE,IS,I_NB_MESS1(IT),IVNMA,ZPOBA,ZPRLA,
+           CALL  EXT_AMSUA_AAPP(SATID,IDATE,IS,I_NB_MESS1(IT),IVNMA,ZPOBA,ZPRLA,&
      &           ZVARA,ZLATA,ZLONA,amsua(IT),I_CODE_RETOUR_EXT)
            IS = IS+I_NB_MESS1(IT)
            PRINT *,'I_NB_MESS1(',IT,') = ', I_NB_MESS1(IT),IS

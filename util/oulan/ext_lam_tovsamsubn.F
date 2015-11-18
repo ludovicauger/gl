@@ -159,7 +159,7 @@
         WRITE(NULOUT,*) ' amsub(',IT,') =',amsub(IT)
         I_NB_MESS1(IT) = 0
         if (lamsub) then
-           CALL  EXT_AMSUB_AAPP(SATID,IDATE,IS,I_NB_MESS1(IT),IVNMA,ZPOBA,ZPRLA,
+           CALL  EXT_AMSUB_AAPP(SATID,IDATE,IS,I_NB_MESS1(IT),IVNMA,ZPOBA,ZPRLA,&
      &           ZVARA,ZLATA,ZLONA,amsub(IT),I_CODE_RETOUR_EXT)
            IS = IS+I_NB_MESS1(IT)
            PRINT *,'I_NB_MESS1(',IT,') = ', I_NB_MESS1(IT),IS
@@ -173,7 +173,7 @@
         WRITE(NULOUT,*) ' mhs00(',IT,') =',mhs00(IT)
         I_NB_MESS1(IT) = 0
         if (lmhs00) then
-           CALL  EXT_AMSUB_AAPP(SATID,IDATE,IS,I_NB_MESS1(IT),IVNMA,ZPOBA,ZPRLA,
+           CALL  EXT_AMSUB_AAPP(SATID,IDATE,IS,I_NB_MESS1(IT),IVNMA,ZPOBA,ZPRLA,&
      &           ZVARA,ZLATA,ZLONA,mhs00(IT),I_CODE_RETOUR_EXT)
            IS = IS+I_NB_MESS1(IT)
            PRINT *,'I_NB_MESS1(',IT,') = ', I_NB_MESS1(IT),IS

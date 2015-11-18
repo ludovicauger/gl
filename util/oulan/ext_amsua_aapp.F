@@ -122,7 +122,7 @@
      & ama1c_scnlintime, ama1c_qualind, ama1c_scanqual,                 &
      & ama1c_chanqual, ama1c_instrtemp1, ama1c_instrtemp2,              &
      & ama1c_spare1, ama1c_latlon, ama1c_angles,                        &
-     & ama1c_scalti, ama1c_spare2,' BTTTT', ama1c_btemps, ama1c_dataqual,
+     & ama1c_scalti, ama1c_spare2,' BTTTT', ama1c_btemps, ama1c_dataqual,&
      & ama1c_filler
        end if
 

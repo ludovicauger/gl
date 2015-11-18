@@ -169,17 +169,17 @@
       WRITE(*,*) 'lhirs1 lhirs2 lhirs3 = ', lhirs1,lhirs2,lhirs3
 
        if(lhirs1) then
-            CALL  EXT_HIRS_AAPP(SATID,IDATE,IS,I_NB_MESS1,IVNMA,ZPOBA,ZPRLA,
+            CALL  EXT_HIRS_AAPP(SATID,IDATE,IS,I_NB_MESS1,IVNMA,ZPOBA,ZPRLA,&
      &           ZVARA,ZLATA,ZLONA,'hirs1',I_CODE_RETOUR_EXT)
        end if
 
        if(lhirs2) then
-            CALL  EXT_HIRS_AAPP(SATID,IDATE,I_NB_MESS1,I_NB_MESS2,IVNMA,ZPOBA,ZPRLA,
+            CALL  EXT_HIRS_AAPP(SATID,IDATE,I_NB_MESS1,I_NB_MESS2,IVNMA,ZPOBA,ZPRLA,&
      &           ZVARA,ZLATA,ZLONA,'hirs2',I_CODE_RETOUR_EXT)
        end if
 
        if(lhirs3) then
-            CALL  EXT_HIRS_AAPP(SATID,IDATE,I_NB_MESS2,I_NB_MESS3,IVNMA,ZPOBA,ZPRLA,
+            CALL  EXT_HIRS_AAPP(SATID,IDATE,I_NB_MESS2,I_NB_MESS3,IVNMA,ZPOBA,ZPRLA,&
      &           ZVARA,ZLATA,ZLONA,'hirs3',I_CODE_RETOUR_EXT)
        end if
 
