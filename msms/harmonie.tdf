@@ -286,7 +286,7 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
                   trigger ( Fetch_assim_data == complete )
                task Pertobs_ccma
                   trigger ( Screening == complete )
-                  complete [ $ENV{PERTATMO} ne 'CCMA' ]
+                  complete [ &Env('PERTATMO','@EEE@') ne 'CCMA' ]
                task Minim
                   trigger ( Screening == complete and \
                             Pertobs_ccma == complete )
