@@ -352,7 +352,7 @@ SUBROUTINE Seviri(kobs,kw,ncid,netconfig,iterr)
         ENDIF
       ENDIF
       CALL Get_Variable_Att(ncid,TVar(i),typef)
-      IF (ALLOCATED(Tvar(i)%values)) THEN
+      IF (ASSOCIATED(Tvar(i)%values)) THEN
         WHERE (TVar(i)%values(:,:) /= TVar(i)%missing) TVar(i)%values(:,:) = TVar(i)%values(:,:)*TVar(i)%scale+TVar(i)%offset
         WHERE (Tvar(i)%values(:,:) == TVar(i)%missing) TVar(i)%values(:,:) = rabsi
       ENDIF
@@ -503,7 +503,7 @@ SUBROUTINE Seviri(kobs,kw,ncid,netconfig,iterr)
     NULLIFY(channels(i)%p)
   ENDDO
   DO i=1,size(TVar)
-    IF (ALLOCATED(TVar(i)%values)) DEALLOCATE(TVar(i)%values)
+    IF (ASSOCIATED(TVar(i)%values)) DEALLOCATE(TVar(i)%values)
   ENDDO
   iret = nf90_close(ncid)
 
