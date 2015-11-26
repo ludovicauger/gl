@@ -285,12 +285,27 @@ EOD
 
       mSMS_env=./.mSMS_env_sh
       if [ -s $mSMS_env ]; then
-	 echo "Sourcing environment of mSMS"
+	 echo "Sourcing environment of $SCHEDULER"
          . $mSMS_env  1>/dev/null 2>&1
       fi
-
-      set -f; nohup ${PERL_TK-perl} -S mXCdp.pl $* 1>mXCdp$$.log 2>&1 &
-      echo "mXCdp.pl started in the background, output in $HM_DATA/mXCdp$$.log"
+      if [ "$SCHEDULER" == "ECFLOW" ]; then
+          ## Recover original HARMONIE system environment
+	  if [ ! -s "$ENV_SYSTEM" ]; then
+	      echo "FATAL ERROR: HARMONIE system environment file '$ENV_SYSTEM' not found!"
+	      exit 1
+	  fi
+	  . $ENV_SYSTEM 1>/dev/null 2>&1
+	  ps -u $USER | grep -q ecflowview
+	  if [ $? -ne 0 ]; then
+	      set -f; nohup ecflowview 1>../ecflowview.log 2>&1 &
+	      echo "ecflowview started in the background, output in $HM_DATA/../ecflowview.log";
+	  else
+	      echo "ecflowview seems to be running already ... ?"
+	  fi
+      else
+	  set -f; nohup ${PERL_TK-perl} -S mXCdp.pl $* 1>mXCdp$$.log 2>&1 &
+	  echo "mXCdp.pl started in the background, output in $HM_DATA/mXCdp$$.log"
+      fi
       ;;
    *)
       echo $*
