@@ -1,5 +1,3 @@
-# $Id: mSMS.pl 7211 2009-09-30 11:17:30Z ovignes $
-#
 # mini SMS.  Gerard Cats.  May/June 2000.     -*- perl -*-
 
 use FileHandle;
@@ -433,7 +431,8 @@ sub Gcondition{
       $var = $&;
       if ( ! $VAR_T{$var} ) { ErrMsg(3, "undefined variable $var"); return undef;}
       if ($VAR_T{$var} eq D ) {
-         s!($var)\s*([+-])\s*(\d*)!newdate($1,$2$3)!g;}
+         s!($var)\s*([+-])\s*(\d*)!newdate($1,$2$3)!g;
+      }
    }
 # add to lists of triggers and completes (for debugging purposes)
    my @vars = ( m/(\/[\/\w:]+)/g );
@@ -719,6 +718,17 @@ sub InitCKP{
             }
          } else {
              $VAR_V{$var} = $val;
+	     if ($type eq C or $type eq E) {
+		($rvar,$rstart,$rend,$rint) = split(' ',$REPEAT{$var});
+		my @a = split(',',$rint);
+		for(my $i=0;$i<$rend;$i++) {
+		   if ( ($type eq C and $a[$i] eq $val) or
+			($type eq E and $a[$i] == $val) ) {
+		      $VAR_index{$var} = $i;
+		      last;
+		   }
+		}
+	     }
          }
 # consistency: if the previous run was interrupted somewhere
 # in Srepeat, complete the missing part of Srepeat
@@ -1346,26 +1356,42 @@ sub Lrepeat{
 # synopsis: Lrepeat($Line)
 # author: Gerard Cats, 5 June 2000
    my $Line=shift(@_);
-   local ($type, $rvar, $rstart, $rend, $rint);
+   local ($type, $rvar, $rstart, $rend, $rint, $rtxt);
    $_=$Line;
    if ( $REPEAT{$path} ) {ErrMsg(3,"Line $.: more than 1 repeat for node $path");return}
-   if ( ! /^(date|integer)\s+(\w+)\s+([-+]?\d+)\s+([-+]?\d+)(\s+[-+]?\d)*/ )
-       {ErrMsg(3,"Line $.: repeat line not understood: repeat $_"); return; }
+   if ( /^(date|integer)\s+(\w+)\s+([-+]?\d+)\s+([-+]?\d+)(\s+[-+]?\d+)?/ ) {
 # extract 4 or 5 words
-   ($type,$rvar,$rstart,$rend,$rint)=split;
+      ($type,$rvar,$rstart,$rend,$rint)=split;
+   } elsif ( /^(string|enumerated)\s+(\w+)\s+([\w\s]+)/ ) {
+      ($type,$rvar,$rtxt)=($1,$2,$3);
+      my @rlist = split(' ',$rtxt);
+      $rstart = $rlist[0];
+      $rend = scalar(@rlist);
+      $rint = join(',',@rlist);
+   } else {
+      ErrMsg(3,"Line $.: repeat line not understood: repeat $_");
+      return;
+   }
 # check if variable name is still free
    if ($VAR_T{"$path:$rvar"} ) {
       ErrMsg(3,"Line $.: variable $path:$rvar already in use");
       return;
    }
    $VAR_V{"$path:$rvar"} = $rstart;
-   if ( $type eq "date" )    {
+   if ( $type eq "date" ) {
       $VAR_T{"$path:$rvar"}="D";
       if ("$rstart-$rend" !~ /^\d{8}-\d{8}$/)
         {ErrMsg(3,"Line $.: illegal start or end date: repeat $_"); return; }
+   } elsif ( $type eq "integer" ) {
+      $VAR_T{"$path:$rvar"}="I";
+   } elsif ( $type eq "string" ) {
+      $VAR_T{"$path:$rvar"}="C";  # S already in use
+      $VAR_index{"$path:$rvar"}=0;  # first element
+   } elsif ( $type eq "enumerated" ) {
+      $VAR_T{"$path:$rvar"}="E";
+      $VAR_index{"$path:$rvar"}=0;
    }
-   if ( $type eq "integer" ) { $VAR_T{"$path:$rvar"}="I";}
-   if ( ! $rint ) {$rint = 1; }
+   if ( ! $rint ) { $rint = 1; }
 # fill repeat array
    $REPEAT{$path}="$rvar $rstart $rend $rint";
    Lvarcount( $path, ":$rvar" );
@@ -1447,6 +1473,8 @@ sub MSMS{
    local (%SUBNODES)=();        # subnodes for a node
    local (%VAR_V);              # values of the variables found in the definition file
    local (%VAR_T);              # types of the variables found in the definition file
+   local (%VAR_state);          # state of variables, 0 = not suspended, 1 = suspended
+   local (%VAR_index);          # used only by repeat string|enumerated
    local (%SKIP);               # tasks to be skipped
    local (%KILL_CMD)=();        # kill command for the job, possibly given to smsinit()
    local (%VIEW_CMD)=();        # command to view log of active task, possibly given to smsinit()
@@ -2677,7 +2705,7 @@ sub Srepeat{
 #                                          do not checkpoint if > 0
 # author: Gerard Cats, 13 June 2000
    my $Path = shift(@_);
-   my $NoAdv  = shift(@_) || 0;
+   my $NoAdv = shift(@_) || 0;
    my ($repeat,$rvar,$rstart,$rend,$rint);
    my ($var);
    $repeat = $REPEAT{$Path};
@@ -2687,36 +2715,53 @@ sub Srepeat{
       if ( $NoAdv or $VAR_V{$Path} == $STSGNF{"complete"} ) {
 # avoid advancing (notably: if this is a recovery from CKPFILE)
          if ( $NoAdv > 0 ) {
-            $VAR_state{$var} = 0;
+            $VAR_state{$var} = 0;  ##??
          } elsif ( $NoAdv == 0 ) {
             if ( $VAR_T{$var} eq D ) {  # increment date
               if ( $rint < 0 ) { 
- 	           # Make sure we only pass the month 
- 	           $VAR_V{$var} = substr $VAR_V{$var},0,-2; 
- 	           $VAR_V{$var} = $VAR_V{$var}."01"; 
- 	           $VAR_V{$var} = newdate($VAR_V{$var}, 31); 
- 	           $VAR_V{$var} = substr $VAR_V{$var},0,-2; 
- 	           $VAR_V{$var} = $VAR_V{$var}."01"; 
- 	          } else { 
- 	           $VAR_V{$var} = newdate($VAR_V{$var}, $rint); 
- 	          }  
-            } else {
-	           $VAR_V{$var} = $VAR_V{$var} + ($rint);
- 	        }  
+		 # Make sure we only pass the month 
+		 $VAR_V{$var} = substr $VAR_V{$var},0,-2; 
+		 $VAR_V{$var} = $VAR_V{$var}."01"; 
+		 $VAR_V{$var} = newdate($VAR_V{$var}, 31); 
+		 $VAR_V{$var} = substr $VAR_V{$var},0,-2; 
+		 $VAR_V{$var} = $VAR_V{$var}."01"; 
+	      } else { 
+		 $VAR_V{$var} = newdate($VAR_V{$var}, $rint); 
+	      }
+            } elsif ( $VAR_T{$var} eq I ) {  # increment integer
+	       $VAR_V{$var} = $VAR_V{$var} + ($rint);
+	    } else {  # increment string or enum
+	       my @a = split(',',$rint);
+	       my $ix = $VAR_index{$var};
+	       $VAR_index{$var}++;
+	       $VAR_V{$var} = $a[($ix+1)%$rend];
+	    }
 # checkpointing: record the advanced value
             print CKPFILE "$var $VAR_V{$var} %rep%\n"; $CKPlines++;
             $TouchCKPtim = $nowtime;
          }
          print LOGFILE "# LOG:$curlog repeat:$var to $VAR_V{$var}\n";
 
-         if ( $VAR_V{$var} <= $rend ) {  # re-q all subnodes
-            SubnodesStC($Path,"queued", $NoAdv);
-         } else {                        # this loop is complete
-            $VAR_V{$var} = $rstart;      # reset counter
-            SnodeStC( $Path, "complete", $NoAdv );
-         }
+	 if ( $VAR_T{$var} eq C or $VAR_T{$var} eq E ) {
+	    # type string/enum needs special handling
+	    if ( $VAR_index{$var} < $rend ) {  # re-q all subnodes
+	       SubnodesStC($Path,"queued", $NoAdv);
+	    } else {                           # this loop is complete
+	       SnodeStC( $Path, "complete", $NoAdv );
+	    }
+	 } else {  # date or integer
+	    if ( $VAR_V{$var} <= $rend ) {  # re-q all subnodes
+	       SubnodesStC($Path,"queued", $NoAdv);
+	    } else {                        # this loop is complete
+	       $VAR_V{$var} = $rstart;      # reset counter
+	       SnodeStC( $Path, "complete", $NoAdv );
+	    }
+	 }
          if ($DEBUG > 4 ) {
             print DBFILE "Srepeat: new counter value $var=$VAR_V{$var}\n";
+	    if ( $VAR_T{$var} eq C or $VAR_T{$var} eq E ) {
+	       print DBFILE "Srepeat: new index value $var=$VAR_index{$var}\n";
+	    }
          }
       }
       if ( $NoAdv < 0 ) { # record new value (notably: if changed by the GUI)

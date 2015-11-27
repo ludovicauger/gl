@@ -476,7 +476,7 @@ EOD
       foreach my $array ('STSGNF','VarNumber','VarParent','MyCOMPLETE') {
 	 $content .= Data::Dumper->Dump([\@{$array}],["*$array"]) . "\n";
       }
-      foreach my $hash ('STSGNF','VarNumber','VAR_V','VAR_T','VAR_state','REPEAT',
+      foreach my $hash ('STSGNF','VarNumber','VAR_V','VAR_T','VAR_state','VAR_index','REPEAT',
 			'TIME','DATE','DAY','TRIGGER','COMPLETE','SUBNODES',
 			'METERS','DEF','ECM','R_ECM','MaxFailed') {
 	 $content .= Data::Dumper->Dump([\%{$hash}],["*$hash"]) . "\n";

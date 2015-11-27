@@ -2097,7 +2097,7 @@ sub Xrepeat {
       $rvar = "$path:$rvar";
       if ($VAR_T{$rvar} eq 'D' ) {
          $text .= sprintf ": %8.8i", $VAR_V{$rvar};
-      } elsif ( 0 <= $VAR_V{$rvar} && $VAR_V{$rvar} < 10) {
+      } elsif ($VAR_T{$rvar} eq 'I' && 0 <= $VAR_V{$rvar} && $VAR_V{$rvar} < 10) {
          $text .= ": 0$VAR_V{$rvar}";
       } else {
          $text .= ": $VAR_V{$rvar}";
@@ -2441,7 +2441,7 @@ sub Xpopup1 {
                             -menu => $xmpopStC);
 
 # modify `repeat' variables
-      if ( exists($REPEAT{$p}) ) {
+      if ( exists($REPEAT{$p}) && $VAR_T{$p} ne 'C' && $VAR_T{$p} ne 'E' ) {
          my ($rvar,@values) = split(' ',$REPEAT{$p});
          my @names = ( "start value", "stop value", "increment");
          my $var = "$p:$rvar";
@@ -3585,6 +3585,7 @@ sub Init {
    %VAR_T = ();
    %VAR_V = ();
    %VAR_state = ();
+   %VAR_index = ();
    %REPEAT = ();
 
 # keywords for STatus SiGNiFicance
@@ -3767,23 +3768,39 @@ sub Lrepeat{
    local ($type, $rvar, $rstart, $rend, $rint);
    $_=$Line;
    if ( $REPEAT{$path} ) {ErrMsg(3,"Line $.: more than 1 repeat for node $path");return}
-   if ( ! /^(date|integer)\s+(\w+)\s+([-+]?[0-9]+)\s+([-+]?[0-9]+)(\s+[-+]?[0-9])*/ )
-       {ErrMsg(3,"Line $.: repeat line not understood: repeat $_"); return; }
+   if ( /^(date|integer)\s+(\w+)\s+([-+]?\d+)\s+([-+]?\d+)(\s+[-+]?\d+)?/ ) {
 # extract 4 or 5 words
-   ($type,$rvar,$rstart,$rend,$rint)=split;
+      ($type,$rvar,$rstart,$rend,$rint)=split;
+   } elsif ( /^(string|enumerated)\s+(\w+)\s+([\w\s]+)/ ) {
+      ($type,$rvar,$rtxt)=($1,$2,$3);
+      my @rlist = split(' ',$rtxt);
+      $rstart = $rlist[0];
+      $rend = scalar(@rlist);
+      $rint = join(',',@rlist);
+   } else {
+      ErrMsg(3,"Line $.: repeat line not understood: repeat $_");
+      return;
+   }
 # check if variable name is still free
    if ($VAR_T{"$path:$rvar"} ) {
       ErrMsg(3,"Line $.: variable $path:$rvar already in use");
       return;
    }
    $VAR_V{"$path:$rvar"} = $rstart;
-   if ( $type eq "date" )    {
+   if ( $type eq "date" ) {
       $VAR_T{"$path:$rvar"}="D";
-      if ("$rstart-$rend" !~ /^[0-9]{8}-[0-9]{8}$/)
+      if ("$rstart-$rend" !~ /^\d{8}-\d{8}$/)
         {ErrMsg(3,"Line $.: illegal start or end date: repeat $_"); return; }
+   } elsif ( $type eq "integer" ) {
+      $VAR_T{"$path:$rvar"}="I";
+   } elsif ( $type eq "string" ) {
+      $VAR_T{"$path:$rvar"}="C";  # S already in use
+      $VAR_index{"$path:$rvar"}=0;  # first element
+   } elsif ( $type eq "enumerated" ) {
+      $VAR_T{"$path:$rvar"}="E";
+      $VAR_index{"$path:$rvar"}=0;
    }
-   if ( $type eq "integer" ) { $VAR_T{"$path:$rvar"}="I";}
-   if ( ! $rint ) {$rint = 1; }
+   if ( ! $rint ) { $rint = 1; }
 # fill repeat array
    $REPEAT{$path}="$rvar $rstart $rend $rint";
    Lvarcount( $path, ":$rvar" );
@@ -4075,13 +4092,27 @@ sub Srepeat{
          } elsif ( $NoAdv == 0 ) {
             if ( $VAR_T{$var} eq 'D' ) {  # increment date
                $VAR_V{$var} = newdate($VAR_V{$var}, $rint);
-            } else {
+            } elsif ( $VAR_T{$var} eq I ) {  # increment integer
                $VAR_V{$var} = $VAR_V{$var} + ($rint);
+	    } else {  # increment string or enum
+	       my @a = split(',',$rint);
+	       my $ix = $VAR_index{$var};
+	       $VAR_index{$var}++;
+	       $VAR_V{$var} = $a[($ix+1)%$rend];
             }
          }
-         if ( $VAR_V{$var} > $rend ) {   # this loop is complete
-            $VAR_V{$var} = $rstart;      # reset counter
-         }
+	 if ( $VAR_T{$var} eq C or $VAR_T{$var} eq E ) {
+	    # type string/enum needs special handling
+	    if ( $VAR_index{$var} >= $rend ) {
+	       my @a = split(',',$rint);
+	       $VAR_index{$var} = 0;
+	       $VAR_V{$var} = $a[0];
+	    }
+	 } else {
+	    if ( $VAR_V{$var} > $rend ) {   # this loop is complete
+	       $VAR_V{$var} = $rstart;      # reset counter
+	    }
+	 }
          if ($DEBUG > 4 ) {
             print DBFILE "Srepeat: new counter value $var=$VAR_V{$var}\n";
          }
