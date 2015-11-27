@@ -14,8 +14,6 @@ edit HH "0"		             # hour not yet set, assume 0
 edit Env_system $ENV{ENV_SYSTEM}     # default
 edit TARGETNODE %SMSHOST%            # default is to compile native
 edit HM_REV $ENV{HM_REV}	     # effectively define HARMONIE version
-edit R_HOST ""		             # remote host (for file copies etc)
-edit SRC_DIR ""		             # directory on remote host (for file copies etc)
 edit PP ""		             # for progress.log and progressPP.log
 edit ENSMBR -1                       # ensemble member, -1 for deterministic mode
 edit SMSTRIES 1
