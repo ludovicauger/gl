@@ -162,10 +162,6 @@ if ( $ANAATMO eq none && $DFI eq idfi ) {
   $error .= " IDFI is not meaningful with ANAATMO=none \n";
 }
 
-if ( $PHYSICS eq AROME && $DFI ne none ) {
-  $error .= " DFI does not work properly yet together with PHYSICS=AROME \n";
-};
-
 # Reject JB_ENS_MEMBER
    if ( exists $ENV{'JB_ENS_MEMBER'} ) {
   $error .= " JB_ENS_MEMBER is now changed into ENS_MEMBER. Correct and resubmit\n";

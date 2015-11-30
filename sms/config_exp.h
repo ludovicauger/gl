@@ -89,7 +89,7 @@ SURFACE="surfex"                        # Surface flag (old_surface|surfex)
 DFI="none"                              # Digital filter initialization (idfi|fdfi|none)
                                         # idfi : Incremental dfi
                                         # fdfi : Full dfi
-                                        # none : No initialization (AROME case)
+                                        # none : No initialization (AROME default case)
 LSPBDC=no                               # Spectral boundary contions option off(no) | on(yes)
 LGRADSP=yes                             # Apply Wedi/Hortal vorticity dealiasing
 LUNBC=yes                               # Apply upper nested boundary condition

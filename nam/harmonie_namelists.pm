@@ -364,7 +364,7 @@
   'LNEBPAR' => '.FALSE.,',
  },
  NAMCT0=>{
-  'LSPRT'     =>'.FALSE.',
+  'LSPRT'     =>'.TRUE.',
  },
  NAMDDH=>{
   'LHDDOP' => '.FALSE.,',
@@ -375,7 +375,6 @@
   'TAUS' => 'TAUS,',
   'TAUC' => 'TAUC,',
   'RTDFI' => 'RTDFI,',
-  'LDIVONLY' => 'LDIVONLY,',
   'NSTDFI' => 'NSTDFI,',
  },
  NAMINI=>{

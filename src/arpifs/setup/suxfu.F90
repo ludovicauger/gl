@@ -587,7 +587,7 @@ ENDIF
 
 NTYPXFU=IP
 NFDXFU=IADD-1
-LXFU=(NFDXFU > 0)
+LXFU=LXFU.AND.(NFDXFU > 0)
 
 !      -----------------------------------------------------------
 

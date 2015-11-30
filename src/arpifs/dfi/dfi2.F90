@@ -12,7 +12,7 @@ SUBROUTINE DFI2(KDFITYP,LDIAB,LDCOR,KSTDFI,PSTEP,KSTDFIA,PSTEPA,LDIFH)
 
 !        Explicit arguments :
 !        --------------------
-!        KDFITYP: 1..6 option for DFI type
+!        KDFITYP: 1..7 option for DFI type
 !        LDIAB  : controls if filter is diabatic
 !        LDCOR  : controls if correction is necessary in case of diabatic filter
 !        KSTDFI : number of diab. integration steps in one direction
@@ -65,11 +65,12 @@ USE YOMCST   , ONLY : RDAY
 USE YOMDIM   , ONLY : NSPEC2
 USE YOMDIMV  , ONLY : NFLEVL, NFLSUR, NFLEVG
 USE YOMDIMF  , ONLY : NFD2D, NS3D
-USE YOMCT0   , ONLY : NSTOP, LELAM, LOBSC1, LSPRT
+USE YOMCT0   , ONLY : NSTOP, LELAM, LOBSC1, LSPRT, LNHDYN
 USE YOMCT2   , ONLY : NSTAR2, NSTOP2
 USE YOMDYN   , ONLY : TSTEP
+USE YOMDYNA  , ONLY : LNHX
 USE YOMRIP   , ONLY : NINDAT, NSSSSS
-USE YOMSP    , ONLY : SPA3, SPA2, SPOR, SPD2D, SPA1
+USE YOMSP    , ONLY : SPA3, SPA2, SPOR, SPD2D, SPA1, SPSPD, SPSVD, SPNHX
 USE YOMPHY   , ONLY : LMPHYS, LREASUR
 USE YOEPHY   , ONLY : LEPHYS
 USE YOMINI   , ONLY : LBIAS, LINCR, LSCRINI
@@ -316,13 +317,13 @@ IF ((LDCOR.AND.LDIAB) .OR. (LBIAS.AND.IDFI == 999)) THEN
    & ZCSPA3,ZCSPD2D,ZCSPA1)  
 ELSEIF (LBIAS) THEN
   CALL SUSPEC(SPA3,SPA2,ZSPA1,KFILE=8)
-     IF (LSPRT) THEN
-        IF (LELAM) THEN
-           CALL ESPECRT(0)
-        ELSE
-           CALL SPECRT(0)
-        ENDIF
+  IF (LSPRT) THEN
+     IF (LELAM) THEN
+        CALL ESPECRT(0)
+     ELSE
+        CALL SPECRT(0)
      ENDIF
+  ENDIF
   IF (LELAM) THEN
      DO JL=1,NFLEVL
         SPA1(JL,1)=ZSPUB(JL)
@@ -335,18 +336,24 @@ ELSEIF (LBIAS) THEN
   ENDIF
 ELSEIF (LINCR) THEN
    CALL SUSPEC(SPA3,SPA2,ZSPA1,KFILE=3)
-      IF (LSPRT) THEN
-         IF (LELAM) THEN
-            CALL ESPECRT(0)
-         ELSE
-            CALL SPECRT(0)
-         ENDIF
+   IF (LSPRT) THEN
+      IF (LELAM) THEN
+         CALL ESPECRT(0)
+      ELSE
+         CALL SPECRT(0)
       ENDIF
+   ENDIF
    IF (LELAM) THEN
       DO JL=1,NFLEVL
          SPA1(JL,1)=ZSPUB(JL)
          SPA1(JL,2)=ZSPVB(JL)
       ENDDO
+   ENDIF
+   IF (LNHDYN) THEN
+!     cannot trust NH increments from file, reset their bias to zero
+      SPSPD(:,:) = 0._JPRB
+      SPSVD(:,:) = 0._JPRB
+      IF(LNHX) SPNHX(:,:) = 0._JPRB
    ENDIF
    CALL CORSP(SPA3,SPD2D,SPA1,ZDSPA3,ZDSPD2D,ZDSPA1)
    IF (YQ%LGP) THEN
