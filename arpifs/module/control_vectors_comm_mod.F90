@@ -1210,7 +1210,7 @@ INTEGER(KIND=JPIM), INTENT(IN) :: KLENS(NPROC),KDISPS(NPROC)
 REAL(KIND=JPRB), INTENT(IN)  :: PCV(KCV)
 REAL(KIND=JPRB), INTENT(OUT) :: PBUF(KBUF)
 
-TYPE(SPECTRAL_FIELD) :: YLSP
+TYPE(SPECTRAL_FIELD) :: YLSP(NPROC)
 INTEGER(KIND=JPIM) :: JP,JA,JB,IA,IB,II,JF,JFOFF,JM,IM,ILEN,JSOFF,JN,IL,JL,&
                     & JJ,IFOFF,JSCALE, JROF, ICEND, IBL, INFLDS, IGP,&
                     & IGPTOT, IAAAARRRRGH, IOFF, IGL2, IGL1, ILAST, JLON,&
@@ -1233,6 +1233,18 @@ IF (YDCV%LTOVSCV) THEN
   ENDDO
 ENDIF
 
+! Allocate one spectral field per thread for parallelisation manually,
+! as openMP does not support private derived types with allocatables.
+IF (((YDCV%LINITCV .AND. (.NOT. YDCV%LWAVELETJB)) 
+    .OR.
+    (YDCV%NMODERR>0)) THEN
+      DO JP=1,NPROC
+      CALL INQ_SPEC(YLSP(JP),YDCV%STRUCT%NFLEVL,YDCV%STRUCT%NFLEVG,&
+        & YDCV%STRUCT%NUMP,YDCV%STRUCT%MYMS,YDCV%NSMAX,YDCV%NMSMAX,&
+        & YDCV%STRUCT%NALLMS,YDCV%STRUCT%NPTRMS,YDCV%STRUCT%NUMLL,&
+        & YDCV%STRUCT%NPTRLL,YDCV%STRUCT%NPSURF,YDCV%NS3D,YDCV%NS2D)
+    ENDDO
+ENDIF
 !$OMP PARALLEL DO SCHEDULE(DYNAMIC,1)&
 !$OMP& PRIVATE(JP,II,JFOFF,IA,IB,JA,JB,INFLDS,JSCALE,ISCALE,IGPTOT,ZGPLOC,JF,&
 !$OMP& IGLOFF,IGL1,IGL2,IOFF,ILAST,JJ,ILEN,ILOFF,JGL,JLON,IAAAARRRRGH,IGP,JKGLO,&
@@ -1309,82 +1321,76 @@ DO JP=1,NPROC
       ENDDO
 
     ELSE
-      CALL INQ_SPEC(YLSP,YDCV%STRUCT%NFLEVL,YDCV%STRUCT%NFLEVG,&
-        & YDCV%STRUCT%NUMP,YDCV%STRUCT%MYMS,YDCV%NSMAX,YDCV%NMSMAX,&
-        & YDCV%STRUCT%NALLMS,YDCV%STRUCT%NPTRMS,YDCV%STRUCT%NUMLL,&
-        & YDCV%STRUCT%NPTRLL,YDCV%STRUCT%NPSURF,YDCV%NS3D,YDCV%NS2D)
-
       IF (.NOT.LELAM) THEN
-        DO JF=1,YLSP%NS2L(JB)
-          DO JM=1,YLSP%NUMPP(JA)
-            IM=YLSP%MS_PROC(JM,JA)
-            ILEN=2*(YLSP%NSMAX-IM+1)
-            JSOFF=JFOFF+YLSP%NASM0G(IM)-1
+        DO JF=1,YLSP(JP)%NS2L(JB)
+          DO JM=1,YLSP(JP)%NUMPP(JA)
+            IM=YLSP(JP)%MS_PROC(JM,JA)
+            ILEN=2*(YLSP(JP)%NSMAX-IM+1)
+            JSOFF=JFOFF+YLSP(JP)%NASM0G(IM)-1
             DO JN=1,ILEN
               II=II+1
               PBUF(II)=PCV(JSOFF+JN)
             ENDDO
           ENDDO
-          JFOFF=JFOFF+YLSP%NSPEC2G
+          JFOFF=JFOFF+YLSP(JP)%NSPEC2G
         ENDDO
       ELSE
-        DO JF=1,YLSP%NS2L(JB)
-          DO JM=1,YLSP%NUMPP(JA)
-            IM=YLSP%MS_PROC(JM,JA)
-            ILEN=YLSP%NCPL4M(IM)
-            JSOFF=JFOFF+YLSP%NESM0G(IM)-1
+        DO JF=1,YLSP(JP)%NS2L(JB)
+          DO JM=1,YLSP(JP)%NUMPP(JA)
+            IM=YLSP(JP)%MS_PROC(JM,JA)
+            ILEN=YLSP(JP)%NCPL4M(IM)
+            JSOFF=JFOFF+YLSP(JP)%NESM0G(IM)-1
             DO JN=1,ILEN
               II=II+1
               PBUF(II)=PCV(JSOFF+JN)
             ENDDO
           ENDDO
-          JFOFF=JFOFF+YLSP%NSPEC2G
+          JFOFF=JFOFF+YLSP(JP)%NSPEC2G
         ENDDO
       ENDIF
-      JFOFF=YLSP%NSPEC2G*YLSP%NS2G
+      JFOFF=YLSP(JP)%NSPEC2G*YLSP(JP)%NS2G
       IF (.NOT.LELAM) THEN
-        DO JF=1,YLSP%NS3D
-          DO JM=1,YLSP%NUMPP(JA)
-            IM=YLSP%MS_PROC(JM,JA)
-            ILEN=2*(YLSP%NSMAX-IM+1)
-            JSOFF=JFOFF+(YLSP%NASM0G(IM)-1)*YLSP%NFLEVG
+        DO JF=1,YLSP(JP)%NS3D
+          DO JM=1,YLSP(JP)%NUMPP(JA)
+            IM=YLSP(JP)%MS_PROC(JM,JA)
+            ILEN=2*(YLSP(JP)%NSMAX-IM+1)
+            JSOFF=JFOFF+(YLSP(JP)%NASM0G(IM)-1)*YLSP(JP)%NFLEVG
             DO JN=1,ILEN
-              DO JL=1,YLSP%NUMLL(JB)
-                IL=YLSP%NPTRLL(JB)+JL-1
+              DO JL=1,YLSP(JP)%NUMLL(JB)
+                IL=YLSP(JP)%NPTRLL(JB)+JL-1
                 II=II+1
                 PBUF(II)=PCV(JSOFF+IL)
               ENDDO
-              JSOFF=JSOFF+YLSP%NFLEVG
+              JSOFF=JSOFF+YLSP(JP)%NFLEVG
             ENDDO
           ENDDO
-          JFOFF=JFOFF+YLSP%NSPEC2G*YLSP%NFLEVG
+          JFOFF=JFOFF+YLSP(JP)%NSPEC2G*YLSP(JP)%NFLEVG
         ENDDO
       ELSE
-        DO JF=1,YLSP%NS3D
-          DO JM=1,YLSP%NUMPP(JA)
-            IM=YLSP%MS_PROC(JM,JA)
-            ILEN=YLSP%NCPL4M(IM)
-            JSOFF=JFOFF+(YLSP%NESM0G(IM)-1)*YLSP%NFLEVG
+        DO JF=1,YLSP(JP)%NS3D
+          DO JM=1,YLSP(JP)%NUMPP(JA)
+            IM=YLSP(JP)%MS_PROC(JM,JA)
+            ILEN=YLSP(JP)%NCPL4M(IM)
+            JSOFF=JFOFF+(YLSP(JP)%NESM0G(IM)-1)*YLSP(JP)%NFLEVG
             DO JN=1,ILEN
-              DO JL=1,YLSP%NUMLL(JB)
-                IL=YLSP%NPTRLL(JB)+JL-1
+              DO JL=1,YLSP(JP)%NUMLL(JB)
+                IL=YLSP(JP)%NPTRLL(JB)+JL-1
                 II=II+1
                 PBUF(II)=PCV(JSOFF+IL)
               ENDDO
-              JSOFF=JSOFF+YLSP%NFLEVG
+              JSOFF=JSOFF+YLSP(JP)%NFLEVG
             ENDDO
           ENDDO
-          JFOFF=JFOFF+YLSP%NSPEC2G*YLSP%NFLEVG
+          JFOFF=JFOFF+YLSP(JP)%NSPEC2G*YLSP(JP)%NFLEVG
         ENDDO
       ENDIF
-      CALL DEALLOCATE_SPEC(YLSP)
     ENDIF
   ENDIF
 
 ! Pack model error if needed
 ! --------------------------
   IF (YDCV%NMODERR>0) THEN
-    CALL INQ_SPEC(YLSP,YDCV%STRUCT%NFLEVL,YDCV%STRUCT%NFLEVG,&
+    CALL INQ_SPEC(YLSP(JP),YDCV%STRUCT%NFLEVL,YDCV%STRUCT%NFLEVG,&
         & YDCV%STRUCT%NUMP,YDCV%STRUCT%MYMS,YDCV%NSMAX,YDCV%NMSMAX,&
         & YDCV%STRUCT%NALLMS,YDCV%STRUCT%NPTRMS,YDCV%STRUCT%NUMLL,&
         & YDCV%STRUCT%NPTRLL,YDCV%STRUCT%NPSURF,YDCV%NS3D,YDCV%NS2D)
@@ -1392,68 +1398,67 @@ DO JP=1,NPROC
     DO JCOMP=1,YDCV%NMODERR
       IFOFF=JFOFF
       IF (.NOT.LELAM) THEN
-        DO JF=1,YLSP%NS2L(JB)
-          DO JM=1,YLSP%NUMPP(JA)
-            IM=YLSP%MS_PROC(JM,JA)
-            ILEN=2*(YLSP%NSMAX-IM+1)
-            JSOFF=IFOFF+YLSP%NASM0G(IM)-1
+        DO JF=1,YLSP(JP)%NS2L(JB)
+          DO JM=1,YLSP(JP)%NUMPP(JA)
+            IM=YLSP(JP)%MS_PROC(JM,JA)
+            ILEN=2*(YLSP(JP)%NSMAX-IM+1)
+            JSOFF=IFOFF+YLSP(JP)%NASM0G(IM)-1
             DO JN=1,ILEN
               II=II+1
               PBUF(II)=PCV(JSOFF+JN)
             ENDDO
           ENDDO
-          IFOFF=IFOFF+YLSP%NSPEC2G
+          IFOFF=IFOFF+YLSP(JP)%NSPEC2G
         ENDDO
-        JFOFF=JFOFF+YLSP%NSPEC2G*YLSP%NS2G
-        DO JF=1,YLSP%NS3D
-          DO JM=1,YLSP%NUMPP(JA)
-            IM=YLSP%MS_PROC(JM,JA)
-            ILEN=2*(YLSP%NSMAX-IM+1)
-            JSOFF=JFOFF+(YLSP%NASM0G(IM)-1)*YLSP%NFLEVG
+        JFOFF=JFOFF+YLSP(JP)%NSPEC2G*YLSP(JP)%NS2G
+        DO JF=1,YLSP(JP)%NS3D
+          DO JM=1,YLSP(JP)%NUMPP(JA)
+            IM=YLSP(JP)%MS_PROC(JM,JA)
+            ILEN=2*(YLSP(JP)%NSMAX-IM+1)
+            JSOFF=JFOFF+(YLSP(JP)%NASM0G(IM)-1)*YLSP(JP)%NFLEVG
             DO JN=1,ILEN
-              DO JL=1,YLSP%NUMLL(JB)
-                IL=YLSP%NPTRLL(JB)+JL-1
+              DO JL=1,YLSP(JP)%NUMLL(JB)
+                IL=YLSP(JP)%NPTRLL(JB)+JL-1
                 II=II+1
                 PBUF(II)=PCV(JSOFF+IL)
               ENDDO
-              JSOFF=JSOFF+YLSP%NFLEVG
+              JSOFF=JSOFF+YLSP(JP)%NFLEVG
             ENDDO
           ENDDO
-          JFOFF=JFOFF+YLSP%NSPEC2G*YLSP%NFLEVG
+          JFOFF=JFOFF+YLSP(JP)%NSPEC2G*YLSP(JP)%NFLEVG
         ENDDO
       ELSE
-        DO JF=1,YLSP%NS2L(JB)
-          DO JM=1,YLSP%NUMPP(JA)
-            IM=YLSP%MS_PROC(JM,JA)
-            ILEN=YLSP%NCPL4M(IM)
-            JSOFF=IFOFF+YLSP%NESM0G(IM)-1
+        DO JF=1,YLSP(JP)%NS2L(JB)
+          DO JM=1,YLSP(JP)%NUMPP(JA)
+            IM=YLSP(JP)%MS_PROC(JM,JA)
+            ILEN=YLSP(JP)%NCPL4M(IM)
+            JSOFF=IFOFF+YLSP(JP)%NESM0G(IM)-1
             DO JN=1,ILEN
               II=II+1
               PBUF(II)=PCV(JSOFF+JN)
             ENDDO
           ENDDO
-          IFOFF=IFOFF+YLSP%NSPEC2G
+          IFOFF=IFOFF+YLSP(JP)%NSPEC2G
         ENDDO
-        JFOFF=JFOFF+YLSP%NSPEC2G*YLSP%NS2G
-        DO JF=1,YLSP%NS3D
-          DO JM=1,YLSP%NUMPP(JA)
-            IM=YLSP%MS_PROC(JM,JA)
-            ILEN=YLSP%NCPL4M(IM)
-            JSOFF=JFOFF+(YLSP%NESM0G(IM)-1)*YLSP%NFLEVG
+        JFOFF=JFOFF+YLSP(JP)%NSPEC2G*YLSP(JP)%NS2G
+        DO JF=1,YLSP(JP)%NS3D
+          DO JM=1,YLSP(JP)%NUMPP(JA)
+            IM=YLSP(JP)%MS_PROC(JM,JA)
+            ILEN=YLSP(JP)%NCPL4M(IM)
+            JSOFF=JFOFF+(YLSP(JP)%NESM0G(IM)-1)*YLSP(JP)%NFLEVG
             DO JN=1,ILEN
-              DO JL=1,YLSP%NUMLL(JB)
-                IL=YLSP%NPTRLL(JB)+JL-1
+              DO JL=1,YLSP(JP)%NUMLL(JB)
+                IL=YLSP(JP)%NPTRLL(JB)+JL-1
                 II=II+1
                 PBUF(II)=PCV(JSOFF+IL)
               ENDDO
-              JSOFF=JSOFF+YLSP%NFLEVG
+              JSOFF=JSOFF+YLSP(JP)%NFLEVG
             ENDDO
           ENDDO
-          JFOFF=JFOFF+YLSP%NSPEC2G*YLSP%NFLEVG
+          JFOFF=JFOFF+YLSP(JP)%NSPEC2G*YLSP(JP)%NFLEVG
         ENDDO
       ENDIF
     ENDDO
-    CALL DEALLOCATE_SPEC(YLSP)
   ENDIF
 
 ! Pack TOVS variable if needed
@@ -1511,6 +1516,14 @@ DO JP=1,NPROC
 ENDDO
 !$OMP END PARALLEL DO
 
+IF (((YDCV%LINITCV .AND. (.NOT. YDCV%LWAVELETJB)) 
+    .OR.
+    (YDCV%NMODERR>0)) THEN
+  DO JP=1,NPROC
+    CALL DEALLOCATE_SPEC(YLSP(JP))
+  ENDDO
+ENDIF
+
 IF (YDCV%LTOVSCV) THEN
   DEALLOCATE(IVATOVINDXINV)
 ENDIF
@@ -1535,7 +1548,7 @@ INTEGER(KIND=JPIM), INTENT(IN) :: KLENR(NPROC),KDISPR(NPROC)
 REAL(KIND=JPRB), INTENT(IN)  :: PBUF(KBUF)
 REAL(KIND=JPRB), INTENT(OUT) :: PCV(KCV)
 
-TYPE(SPECTRAL_FIELD) :: YLSP
+TYPE(SPECTRAL_FIELD) :: YLSP(NPROC)
 INTEGER(KIND=JPIM) :: JP,JA,JB,IA,IB,II,JF,JFOFF,JM,IM,ILEN,JSOFF,JN,IL,JL,&
                     & JJ,IFOFF,JSCALE, JROF, ICEND, IBL, INFLDS, IGP,&
                     & IGPTOT, IAAAARRRRGH, IOFF, IGL2, IGL1, ILAST, JLON,&
@@ -1558,6 +1571,18 @@ IF (YDCV%LTOVSCV) THEN
   ENDDO
 ENDIF
 
+! Allocate one spectral field per thread for parallelisation manually,
+! as openMP does not support private derived types with allocatables.
+IF (((YDCV%LINITCV .AND. (.NOT. YDCV%LWAVELETJB)) 
+    .OR.
+    (YDCV%NMODERR>0)) THEN
+      DO JP=1,NPROC
+      CALL INQ_SPEC(YLSP(JP),YDCV%STRUCT%NFLEVL,YDCV%STRUCT%NFLEVG,&
+        & YDCV%STRUCT%NUMP,YDCV%STRUCT%MYMS,YDCV%NSMAX,YDCV%NMSMAX,&
+        & YDCV%STRUCT%NALLMS,YDCV%STRUCT%NPTRMS,YDCV%STRUCT%NUMLL,&
+        & YDCV%STRUCT%NPTRLL,YDCV%STRUCT%NPSURF,YDCV%NS3D,YDCV%NS2D)
+    ENDDO
+ENDIF
 ! Unpack initial condition (but not if wavelet Jb)
 ! ------------------------------------------------
 !$OMP PARALLEL DO SCHEDULE(DYNAMIC,1)&
@@ -1631,82 +1656,76 @@ DO JP=1,NPROC
       ENDDO
 
     ELSE
-      CALL INQ_SPEC(YLSP,YDCV%STRUCT%NFLEVL,YDCV%STRUCT%NFLEVG,&
-        & YDCV%STRUCT%NUMP,YDCV%STRUCT%MYMS,YDCV%NSMAX,YDCV%NMSMAX,&
-        & YDCV%STRUCT%NALLMS,YDCV%STRUCT%NPTRMS,YDCV%STRUCT%NUMLL,&
-        & YDCV%STRUCT%NPTRLL,YDCV%STRUCT%NPSURF,YDCV%NS3D,YDCV%NS2D)
-
       IF (.NOT.LELAM) THEN
-        DO JF=1,YLSP%NS2L(JB)
-          DO JM=1,YLSP%NUMPP(JA)
-            IM=YLSP%MS_PROC(JM,JA)
-            ILEN=2*(YLSP%NSMAX-IM+1)
-            JSOFF=JFOFF+YLSP%NASM0G(IM)-1
+        DO JF=1,YLSP(JP)%NS2L(JB)
+          DO JM=1,YLSP(JP)%NUMPP(JA)
+            IM=YLSP(JP)%MS_PROC(JM,JA)
+            ILEN=2*(YLSP(JP)%NSMAX-IM+1)
+            JSOFF=JFOFF+YLSP(JP)%NASM0G(IM)-1
             DO JN=1,ILEN
               II=II+1
               PCV(JSOFF+JN)=PBUF(II)
             ENDDO
           ENDDO
-          JFOFF=JFOFF+YLSP%NSPEC2G
+          JFOFF=JFOFF+YLSP(JP)%NSPEC2G
         ENDDO
       ELSE
-        DO JF=1,YLSP%NS2L(JB)
-          DO JM=1,YLSP%NUMPP(JA)
-            IM=YLSP%MS_PROC(JM,JA)
-            ILEN=YLSP%NCPL4M(IM)
-            JSOFF=JFOFF+YLSP%NESM0G(IM)-1
+        DO JF=1,YLSP(JP)%NS2L(JB)
+          DO JM=1,YLSP(JP)%NUMPP(JA)
+            IM=YLSP(JP)%MS_PROC(JM,JA)
+            ILEN=YLSP(JP)%NCPL4M(IM)
+            JSOFF=JFOFF+YLSP(JP)%NESM0G(IM)-1
             DO JN=1,ILEN
               II=II+1
               PCV(JSOFF+JN)=PBUF(II)
             ENDDO
           ENDDO
-          JFOFF=JFOFF+YLSP%NSPEC2G
+          JFOFF=JFOFF+YLSP(JP)%NSPEC2G
         ENDDO
       ENDIF
-      JFOFF=YLSP%NSPEC2G*YLSP%NS2G
+      JFOFF=YLSP(JP)%NSPEC2G*YLSP(JP)%NS2G
       IF (.NOT.LELAM) THEN
-        DO JF=1,YLSP%NS3D
-          DO JM=1,YLSP%NUMPP(JA)
-            IM=YLSP%MS_PROC(JM,JA)
-            ILEN=2*(YLSP%NSMAX-IM+1)
-            JSOFF=JFOFF+(YLSP%NASM0G(IM)-1)*YLSP%NFLEVG
+        DO JF=1,YLSP(JP)%NS3D
+          DO JM=1,YLSP(JP)%NUMPP(JA)
+            IM=YLSP(JP)%MS_PROC(JM,JA)
+            ILEN=2*(YLSP(JP)%NSMAX-IM+1)
+            JSOFF=JFOFF+(YLSP(JP)%NASM0G(IM)-1)*YLSP(JP)%NFLEVG
             DO JN=1,ILEN
-              DO JL=1,YLSP%NUMLL(JB)
-                IL=YLSP%NPTRLL(JB)+JL-1
+              DO JL=1,YLSP(JP)%NUMLL(JB)
+                IL=YLSP(JP)%NPTRLL(JB)+JL-1
                 II=II+1
                 PCV(JSOFF+IL)=PBUF(II)
               ENDDO
-              JSOFF=JSOFF+YLSP%NFLEVG
+              JSOFF=JSOFF+YLSP(JP)%NFLEVG
             ENDDO
           ENDDO
-          JFOFF=JFOFF+YLSP%NSPEC2G*YLSP%NFLEVG
+          JFOFF=JFOFF+YLSP(JP)%NSPEC2G*YLSP(JP)%NFLEVG
         ENDDO
       ELSE
-        DO JF=1,YLSP%NS3D
-          DO JM=1,YLSP%NUMPP(JA)
-            IM=YLSP%MS_PROC(JM,JA)
-            ILEN=YLSP%NCPL4M(IM)
-            JSOFF=JFOFF+(YLSP%NESM0G(IM)-1)*YLSP%NFLEVG
+        DO JF=1,YLSP(JP)%NS3D
+          DO JM=1,YLSP(JP)%NUMPP(JA)
+            IM=YLSP(JP)%MS_PROC(JM,JA)
+            ILEN=YLSP(JP)%NCPL4M(IM)
+            JSOFF=JFOFF+(YLSP(JP)%NESM0G(IM)-1)*YLSP(JP)%NFLEVG
             DO JN=1,ILEN
-              DO JL=1,YLSP%NUMLL(JB)
-                IL=YLSP%NPTRLL(JB)+JL-1
+              DO JL=1,YLSP(JP)%NUMLL(JB)
+                IL=YLSP(JP)%NPTRLL(JB)+JL-1
                 II=II+1
                 PCV(JSOFF+IL)=PBUF(II)
               ENDDO
-              JSOFF=JSOFF+YLSP%NFLEVG
+              JSOFF=JSOFF+YLSP(JP)%NFLEVG
             ENDDO
           ENDDO
-          JFOFF=JFOFF+YLSP%NSPEC2G*YLSP%NFLEVG
+          JFOFF=JFOFF+YLSP(JP)%NSPEC2G*YLSP(JP)%NFLEVG
         ENDDO
       ENDIF
-      CALL DEALLOCATE_SPEC(YLSP)
     ENDIF
   ENDIF
 
 ! Unpack model error if needed
 ! ----------------------------
   IF (YDCV%NMODERR>0) THEN
-    CALL INQ_SPEC(YLSP,YDCV%STRUCT%NFLEVL,YDCV%STRUCT%NFLEVG,&
+    CALL INQ_SPEC(YLSP(JP),YDCV%STRUCT%NFLEVL,YDCV%STRUCT%NFLEVG,&
         & YDCV%STRUCT%NUMP,YDCV%STRUCT%MYMS,YDCV%NSMAX,YDCV%NMSMAX,&
         & YDCV%STRUCT%NALLMS,YDCV%STRUCT%NPTRMS,YDCV%STRUCT%NUMLL,&
         & YDCV%STRUCT%NPTRLL,YDCV%STRUCT%NPSURF,YDCV%NS3D,YDCV%NS2D)
@@ -1714,68 +1733,68 @@ DO JP=1,NPROC
     DO JCOMP=1,YDCV%NMODERR
       IFOFF=JFOFF
       IF (.NOT.LELAM) THEN
-        DO JF=1,YLSP%NS2L(JB)
-          DO JM=1,YLSP%NUMPP(JA)
-            IM=YLSP%MS_PROC(JM,JA)
-            ILEN=2*(YLSP%NSMAX-IM+1)
-            JSOFF=IFOFF+YLSP%NASM0G(IM)-1
+        DO JF=1,YLSP(JP)%NS2L(JB)
+          DO JM=1,YLSP(JP)%NUMPP(JA)
+            IM=YLSP(JP)%MS_PROC(JM,JA)
+            ILEN=2*(YLSP(JP)%NSMAX-IM+1)
+            JSOFF=IFOFF+YLSP(JP)%NASM0G(IM)-1
             DO JN=1,ILEN
               II=II+1
               PCV(JSOFF+JN)=PBUF(II)
             ENDDO
           ENDDO
-          IFOFF=IFOFF+YLSP%NSPEC2G
+          IFOFF=IFOFF+YLSP(JP)%NSPEC2G
         ENDDO
-        JFOFF=JFOFF+YLSP%NSPEC2G*YLSP%NS2G
-        DO JF=1,YLSP%NS3D
-          DO JM=1,YLSP%NUMPP(JA)
-            IM=YLSP%MS_PROC(JM,JA)
-            ILEN=2*(YLSP%NSMAX-IM+1)
-            JSOFF=JFOFF+(YLSP%NASM0G(IM)-1)*YLSP%NFLEVG
+        JFOFF=JFOFF+YLSP(JP)%NSPEC2G*YLSP(JP)%NS2G
+        DO JF=1,YLSP(JP)%NS3D
+          DO JM=1,YLSP(JP)%NUMPP(JA)
+            IM=YLSP(JP)%MS_PROC(JM,JA)
+            ILEN=2*(YLSP(JP)%NSMAX-IM+1)
+            JSOFF=JFOFF+(YLSP(JP)%NASM0G(IM)-1)*YLSP(JP)%NFLEVG
             DO JN=1,ILEN
-              DO JL=1,YLSP%NUMLL(JB)
-                IL=YLSP%NPTRLL(JB)+JL-1
+              DO JL=1,YLSP(JP)%NUMLL(JB)
+                IL=YLSP(JP)%NPTRLL(JB)+JL-1
                 II=II+1
                 PCV(JSOFF+IL)=PBUF(II)
               ENDDO
-              JSOFF=JSOFF+YLSP%NFLEVG
+              JSOFF=JSOFF+YLSP(JP)%NFLEVG
             ENDDO
           ENDDO
-          JFOFF=JFOFF+YLSP%NSPEC2G*YLSP%NFLEVG
+          JFOFF=JFOFF+YLSP(JP)%NSPEC2G*YLSP(JP)%NFLEVG
         ENDDO
       ELSE
-        DO JF=1,YLSP%NS2L(JB)
-          DO JM=1,YLSP%NUMPP(JA)
-            IM=YLSP%MS_PROC(JM,JA)
-            ILEN=YLSP%NCPL4M(IM)
-            JSOFF=IFOFF+YLSP%NESM0G(IM)-1
+        DO JF=1,YLSP(JP)%NS2L(JB)
+          DO JM=1,YLSP(JP)%NUMPP(JA)
+            IM=YLSP(JP)%MS_PROC(JM,JA)
+            ILEN=YLSP(JP)%NCPL4M(IM)
+            JSOFF=IFOFF+YLSP(JP)%NESM0G(IM)-1
             DO JN=1,ILEN
               II=II+1
               PCV(JSOFF+JN)=PBUF(II)
             ENDDO
           ENDDO
-          IFOFF=IFOFF+YLSP%NSPEC2G
+          IFOFF=IFOFF+YLSP(JP)%NSPEC2G
         ENDDO
-        JFOFF=JFOFF+YLSP%NSPEC2G*YLSP%NS2G
-        DO JF=1,YLSP%NS3D
-          DO JM=1,YLSP%NUMPP(JA)
-            IM=YLSP%MS_PROC(JM,JA)
-            ILEN=YLSP%NCPL4M(IM)
-            JSOFF=JFOFF+(YLSP%NESM0G(IM)-1)*YLSP%NFLEVG
+        JFOFF=JFOFF+YLSP(JP)%NSPEC2G*YLSP(JP)%NS2G
+        DO JF=1,YLSP(JP)%NS3D
+          DO JM=1,YLSP(JP)%NUMPP(JA)
+            IM=YLSP(JP)%MS_PROC(JM,JA)
+            ILEN=YLSP(JP)%NCPL4M(IM)
+            JSOFF=JFOFF+(YLSP(JP)%NESM0G(IM)-1)*YLSP(JP)%NFLEVG
             DO JN=1,ILEN
-              DO JL=1,YLSP%NUMLL(JB)
-                IL=YLSP%NPTRLL(JB)+JL-1
+              DO JL=1,YLSP(JP)%NUMLL(JB)
+                IL=YLSP(JP)%NPTRLL(JB)+JL-1
                 II=II+1
                 PCV(JSOFF+IL)=PBUF(II)
               ENDDO
-              JSOFF=JSOFF+YLSP%NFLEVG
+              JSOFF=JSOFF+YLSP(JP)%NFLEVG
             ENDDO
           ENDDO
-          JFOFF=JFOFF+YLSP%NSPEC2G*YLSP%NFLEVG
+          JFOFF=JFOFF+YLSP(JP)%NSPEC2G*YLSP(JP)%NFLEVG
         ENDDO
       ENDIF
     ENDDO
-    CALL DEALLOCATE_SPEC(YLSP)
+    CALL DEALLOCATE_SPEC(YLSP(JP))
   ENDIF
 
 ! Unpack TOVS variable if needed
@@ -1832,6 +1851,14 @@ DO JP=1,NPROC
 
 ENDDO
 !$OMP END PARALLEL DO
+
+IF (((YDCV%LINITCV .AND. (.NOT. YDCV%LWAVELETJB)) 
+    .OR.
+    (YDCV%NMODERR>0)) THEN
+  DO JP=1,NPROC
+    CALL DEALLOCATE_SPEC(YLSP(JP))
+  ENDDO
+ENDIF
 
 IF (YDCV%LTOVSCV) THEN
   DEALLOCATE(IVATOVINDXINV)
