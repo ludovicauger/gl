@@ -1235,8 +1235,8 @@ ENDIF
 
 ! Allocate one spectral field per thread for parallelisation manually,
 ! as openMP does not support private derived types with allocatables.
-IF (((YDCV%LINITCV .AND. (.NOT. YDCV%LWAVELETJB)) 
-    .OR.
+IF (((YDCV%LINITCV .AND. (.NOT. YDCV%LWAVELETJB)) &
+    .OR. &
     (YDCV%NMODERR>0)) THEN
       DO JP=1,NPROC
       CALL INQ_SPEC(YLSP(JP),YDCV%STRUCT%NFLEVL,YDCV%STRUCT%NFLEVG,&
@@ -1852,8 +1852,8 @@ DO JP=1,NPROC
 ENDDO
 !$OMP END PARALLEL DO
 
-IF (((YDCV%LINITCV .AND. (.NOT. YDCV%LWAVELETJB)) 
-    .OR.
+IF (((YDCV%LINITCV .AND. (.NOT. YDCV%LWAVELETJB)) &
+    .OR. &
     (YDCV%NMODERR>0)) THEN
   DO JP=1,NPROC
     CALL DEALLOCATE_SPEC(YLSP(JP))
