@@ -31,9 +31,9 @@ if [[ $# -eq 1 ]] ; then
 
 #-- NetCDF & HDF5 (must unload first -- otherwise next time load will fail
             eval $($module_cmd unload netcdf/4.3.0)
-            eval $($module_cmd unload cray-hdf5/1.8.11)
+            eval $($module_cmd unload cray-hdf5/1.8.13)
             eval $($module_cmd load netcdf/4.3.0)
-            eval $($module_cmd load cray-hdf5/1.8.11)
+            eval $($module_cmd load cray-hdf5/1.8.13)
             eval $($module_cmd unload grib_api)
             eval $($module_cmd load grib_api)
             eval $($module_cmd unload emos)
