@@ -1233,8 +1233,6 @@ IF (YDCV%LTOVSCV) THEN
   ENDDO
 ENDIF
 
-! Allocate one spectral field per thread for parallelisation manually,
-! as openMP does not support private derived types with allocatables.
 IF ((YDCV%LINITCV .AND. (.NOT. YDCV%LWAVELETJB)) &
   & .OR. &
   & (YDCV%NMODERR>0)) THEN
@@ -1562,8 +1560,6 @@ IF (YDCV%LTOVSCV) THEN
   ENDDO
 ENDIF
 
-! Allocate one spectral field per thread for parallelisation manually,
-! as openMP does not support private derived types with allocatables.
 IF ((YDCV%LINITCV .AND. (.NOT. YDCV%LWAVELETJB)) &
   & .OR. &
   & (YDCV%NMODERR>0)) THEN
