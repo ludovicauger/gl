@@ -270,7 +270,7 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
             task Addsurf
                complete [ ( $ENV{SURFACE} ne "surfex" and &Env('ANAATMO','@EEE@') ne 'blending' and &Env('ANAATMO','@EEE@') ne '4DVAR' ) or ( &Env('ANASURF','@EEE@') eq 'none' and &Env('ANAATMO','@EEE@') eq 'none' ) ]
             family AnSFC
-               complete [ &Env('ANASURF_MODE','@EEE@') eq 'after' ]
+               complete [ &Env('ANASURF_MODE','@EEE@') eq 'after' or  &Env('ANASURF','@EEE@') eq 'none' ]
                trigger ( Addsurf == complete )
                include AnSFC.inc
             endfamily # AnSFC
@@ -332,6 +332,7 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
             endfamily # AnUA
     if( $ENV{ANASURF_MODE} eq "after" or $ENV{ANASURF_MODE} eq "both" )
             family AnSFC2
+               complete [ &Env('ANASURF','@EEE@') eq 'none' ]
                trigger ( AnUA == complete )
                include AnSFC.inc
             endfamily # AnSFC2

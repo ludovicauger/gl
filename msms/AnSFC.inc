@@ -1,5 +1,4 @@
 # Include for surface analysis (before or after upper air assimilation)
-               complete [ &Env('ANASURF','@EEE@') eq 'none' ]
     if( &Env('ANASURF','@EEE@') eq 'CANARI_EKF_SURFEX' )
                family AnSFC_prep
                   complete [ &Env('ANASURF','@EEE@') ne 'CANARI_OI_MAIN' and &Env('ANASURF','@EEE@') ne 'CANARI_EKF_SURFEX' ]
