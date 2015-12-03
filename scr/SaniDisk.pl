@@ -36,6 +36,9 @@
 
 use strict;
 use File::Path;
+use List::Util qw(max);
+
+require($ENV{HM_LIB}.'/msms/harmonie.pm');
 
 ########## SETTINGS ################
 my $keep_cycle=0; 
@@ -92,6 +95,13 @@ if ( $CLEANING_LEVEL eq "default" ) {
  $keep_bd=12;
  $keep_ob=24*2;
  $keep_log=24*7;
+
+ my @elist = split(':',$ENV{ENSMSELX});
+ my @m = (0) ;
+ foreach my $e (@elist) {
+   @m = (@m,&Env('SLAFLAG',$e));
+ }
+ $keep_bd += max(@m);
 
 } elsif ( $CLEANING_LEVEL eq "slow" ) {
 
