@@ -62,6 +62,8 @@ USE YEMGEO   , ONLY : YREGEO
 USE YOMSP_PTRS, ONLY : MSPTR_SP
 USE YOMRIP   , ONLY : YRRIP
 USE VARBC_CLASS, ONLY : CLASS_VARBC
+USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), ALLOCATE_SPEC, &
+                              & DEALLOCATE_SPEC, SPECTRAL_FIELD
 
 !     ----------------------------------------------------------------------
 
@@ -72,6 +74,7 @@ TYPE(GEOMETRY), INTENT(INOUT)   :: YDGEOMETRY
 TYPE(FIELDS), INTENT(INOUT)  :: YDFIELDS
 TYPE(MTRAJ), INTENT(INOUT)   :: YDMTRAJ
 TYPE(CLASS_VARBC), INTENT(INOUT) :: YDVARBC
+TYPE(SPECTRAL_FIELD):: ZSPA7
 INTEGER(KIND=JPIM) :: IECLS, IEFLS, IFIC, ISTEP, JFIC, IDD01
 INTEGER(KIND=JPIM) :: IM, IN, ISP, IPAR, JLEV, INMAX, IKLS, IKHR, IKSTAR
 REAL(KIND=JPRB) :: ZWVER, ZWHOR, ZWWRK, ZWTOT
@@ -81,13 +84,12 @@ LOGICAL :: LLCOPY_3_TO_7, LLFIRST, LLREAD_INITIAL_DATA, LLMIXPS
 REAL(KIND=JPRB),ALLOCATABLE :: ZSPA3BC(:,:,:),ZSPA2BC(:,:),ZSPA1BC(:,:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+
 !     ----------------------------------------------------------------------
 
 #include "dfi.intfb.h"
 #include "sueinif.intfb.h"
 #include "elswa3.intfb.h"
-#include "sp3to7.intfb.h"
-#include "sp7to3.intfb.h"
 #include "upspec.intfb.h"
 
 !     ----------------------------------------------------------------------
@@ -109,7 +111,8 @@ ENDIF
 
 LLCOPY_3_TO_7=.FALSE.
 IF ((NCONF == 501).AND.(.NOT.LEREADINI)) THEN
-  CALL SP3TO7
+  CALL ALLOCATE_SPEC(ZSPA7,SPA3)
+  ZSPA7 = SPA3
   LLCOPY_3_TO_7=.TRUE.
 ENDIF
 
@@ -267,7 +270,8 @@ IF (LDFI) CALL DFI(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
 !    -----------------------------------------------------------
 
 IF ((NCONF == 501).AND.LLCOPY_3_TO_7) THEN
-  CALL SP7TO3
+  SPA3 = ZSPA7
+  CALL DEALLOCATE_SPEC(ZSPA7)
 ENDIF
 
 END ASSOCIATE
