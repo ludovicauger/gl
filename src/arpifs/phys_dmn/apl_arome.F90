@@ -943,12 +943,9 @@ PDIAGH=0._JPRB
 !  from PTKEM
 IF (LHARATU) THEN
  DO JLON = KIDIA, KFDIA
-  do jlev=1, klev
+  DO JLEV=1, KLEV
    PTKEEDMF(JLON,JLEV)=PTKEM(JLON,JLEV)
-   if (PTKEM(JLON,JLEV) .gt. 3300._JPRB) then
-    CALL ABOR1('TKE > 3300  ')
-   endif
-  enddo
+  ENDDO
  ENDDO
 ENDIF
 
