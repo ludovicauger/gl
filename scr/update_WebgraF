@@ -6,7 +6,6 @@
 
 . header.sh
 
-set -x 
 export OBSMON_SCR=$HM_LIB/util/monitor/scr
 if [ "$EXP" == "" -o "$WRK" == "" -o "$HM_LIB" == "" -o "$DTGBEG" == "" -o "$DTGEND" == "" -o "$OBSMON_SCR" == "" ]; then
   echo "The following environment variables are needed:"

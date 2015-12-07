@@ -3,8 +3,6 @@
 # Convert FA/lfi files to GRIB
 #
 
-set -x 
-
 . header.sh
 
 cd $WRK

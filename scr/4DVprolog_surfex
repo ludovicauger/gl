@@ -1,7 +1,5 @@
 #!/bin/bash
 
-set -x 
-
 #
 # Change geometry for a SURFEX input file for 4DVAR purposes
 #

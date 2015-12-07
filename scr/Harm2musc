@@ -1,5 +1,4 @@
 #!/bin/bash
-set -x
 #
 # A script (template) to extract atmospheric and surface input for MUSC
 # from HARMONIE AROME files by using gl 

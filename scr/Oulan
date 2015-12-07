@@ -26,7 +26,6 @@ trap "Trapbody $WDIR ; exit 1" 0
 
 #----- COPYING/PREPARING OBSERVATIONS FILES
 
-###set -x
 if [ $OFORMAT = "OPLACE" ]; then
 		
   set +e

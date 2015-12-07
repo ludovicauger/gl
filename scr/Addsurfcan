@@ -1,7 +1,5 @@
 #!/bin/sh
 
-set -x 
-
 . header.sh
 
 cd $WRK

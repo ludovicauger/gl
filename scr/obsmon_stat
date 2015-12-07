@@ -79,7 +79,6 @@ else
     exit 1
   fi
 
-  set -x
   # Set the path to the OBSMON scripts
   export OBSMON_SCR=$HM_LIB/util/monitor/scr/
 

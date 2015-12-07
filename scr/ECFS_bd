@@ -1,7 +1,5 @@
 #!/bin/bash
 
-set -xv
-
 LOCKFILE=$WRK/lock.ecfsload
 trap "rm -f $LOCKFILE" 0
 

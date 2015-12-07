@@ -13,7 +13,6 @@ Workdir $WDIR
 
 trap "Trapbody $WDIR " 0
 
-set -x
 function conv {
   if [ "$#" -ne "3" -a "$#" -ne "4" ]; then
     echo "USAGE: $0 CONV_MODE FA-file LFI-file [FA-file to create from]"

@@ -18,8 +18,6 @@ Workdir $WDIR
 
 trap "Trapbody $WDIR ; exit 1" 0
 
-set -x 
-
 # Temporary radar directory
 $MKDIR $WRK/radardata
 
