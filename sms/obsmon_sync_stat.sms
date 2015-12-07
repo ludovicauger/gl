@@ -9,10 +9,9 @@ Sync observations between HOST1 and HOST0
 [[ -s $EXTRARCH ]] || $MKDIR $EXTRARCH
 cd $EXTRARCH || exit
 
-DATADIR=$EXTRARCH
 if [ $COMPCENTRE = ECMWF ] ; then
    # Copy data from HOST1 to HOST0
-   ${RSYNC-rsync} -vau $HOST1:$HM_DATA1/archive/extract $HM_DATA0/archive/
+   ${RSYNC-rsync} --exclude=vfld* --exclude=vobs* -vau $HOST1:$EXTRARCH/ $EXTRARCH/
 fi
 
 %include <end.h>

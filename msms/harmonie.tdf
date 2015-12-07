@@ -486,7 +486,6 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
                  trigger ( obsmon_statistics == complete )
         if( $ENV{HOST1} )
                task obsmon_sync_stat
-                 edit SMSTRIES 2
                  trigger ( obsmon_link_stat == complete )
         endif
     endif
