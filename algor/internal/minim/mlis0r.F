@@ -1,6 +1,9 @@
-      SUBROUTINE MLIS0R (N,SIMULR,PROSCAR,XN,FN,FPN,T,TMIN,TMAX,D,G,    &
+      SUBROUTINE MLIS0R (YDGEOMETRY,                                    &
+     &                   N,SIMULR,PROSCAR,XN,FN,FPN,T,TMIN,TMAX,D,G,    &
      &                   AMD,AMF,IMP,IO,LOGIC,NAP,NAPMAX,X,NITER)
 !AUTOPROMOTE
+
+      USE GEOMETRY_MOD , ONLY : GEOMETRY
       USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! ----
@@ -29,6 +32,7 @@
 !
       IMPLICIT NONE
 !
+      TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
       EXTERNAL :: SIMULR,PROSCAR
       INTEGER(KIND=JPIM) :: N
       INTEGER(KIND=JPIM) :: IMP
@@ -71,6 +75,7 @@
  1007 FORMAT (/4X,7H MLIS0R,10X,"tmin forced to tmax")
  1008 FORMAT (/4X,7H MLIS0R,10X,"inconsistent call")
       IF (LHOOK) CALL DR_HOOK('MLIS0R',0,ZHOOK_HANDLE)
+      ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM)
       IF (N.GT.0 .AND. FPN.LT.0. .AND. T.GT.0.                          &
      & .AND. TMAX.GT.0.0_JPRB .AND. AMF.GT.0.0_JPRB                     &
      & .AND. AMD.GT.AMF .AND. AMD.LT.1.0_JPRB) GO TO 5
@@ -89,7 +94,7 @@
       TA=0.0_JPRB
       FA=FN
       FPA=FPN
-      CALL PROSCAR (N,D,D,PS)
+      CALL PROSCAR (YDDIM,N,D,D,PS)
       D2=PS
 !
 !               elimination d'un t initial ridiculement petit
@@ -131,7 +136,7 @@
 !
 !     --- appel simulateur
 !
-      CALL SIMULR(INDIC,N,X,F,G,NITER)
+      CALL SIMULR(YDGEOMETRY,INDIC,N,X,F,G,NITER)
       IF(INDIC.EQ.0) THEN
 !
 !         --- arret demande par l'utilisateur
@@ -157,7 +162,7 @@
 !
 !     --- les tests elementaires sont faits, on y va
 !
-      CALL PROSCAR (N,D,G,PS)
+      CALL PROSCAR (YDDIM,N,D,G,PS)
       FP=PS
 !
 !     --- premier test de Wolfe
@@ -277,6 +282,7 @@
   960 X(I)=XN(I)+T*D(I)
       GO TO 100
   999 CONTINUE
+      END ASSOCIATE
       IF (LHOOK) CALL DR_HOOK('MLIS0R',1,ZHOOK_HANDLE)
       RETURN
       ENDSUBROUTINE MLIS0R
