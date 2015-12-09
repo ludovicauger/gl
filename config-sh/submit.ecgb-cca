@@ -182,6 +182,7 @@ $par_job{'ZNPROCY'}       = 'export NPROCY='.$nprocy;
 $par_job{'ZNPOOLS'}       = 'export NPOOLS='.$npools;
 $par_job{'ZMPPEXEC'}      = 'export MPPEXEC="aprun -n '.$nproc_fc.'"' ;
 $par_job{'ZZOMP'}         = 'export OMP_NUM_THREADS=1' ;
+$par_job{'ZMPPGL'}        = 'export MPPGL="aprun -q -n 1"' ;
 #
 # Build list of jobs 
 #
@@ -353,6 +354,7 @@ for $task ( 'Prep_ini_surfex','4DVprolog_surfex'){
  $job_list{$task}{'THREADS_PER_TASK'} = $submit_type.'-l EC_threads_per_task='.$ompthr_pis;
  $job_list{$task}{'ZOMP_NUM_THREADS'} = 'export OMP_NUM_THREADS='.$ompthr_pis;
  $job_list{$task}{'ZOMP_STACKSIZE'}   = 'export OMP_STACKSIZE=128m';
+ $job_list{$task}{'CLASS'}            = $submit_type.'-q nf';
 }
 
 # gl_bd,Fldextr runs with OpenMP
@@ -421,7 +423,6 @@ $job_list{$task}{'ZNPROCX'}       = 'export NPROCX=1' ;
 $job_list{$task}{'ZNPROCY'}       = 'export NPROCY='.$npools_canari ;
 $job_list{$task}{'ZMPPEXEC'}      = 'export MPPEXEC="aprun -n '.$npools_canari.'"' ;
 $job_list{$task}{'ZNPOOLS'}       = 'export NPOOLS='.$npools_canari ;
-$job_list{$task}{'ZMPPGL'}        = 'export MPPGL="aprun -q -n 1"' ;
 
 
 ###########################
