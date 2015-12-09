@@ -85,29 +85,31 @@ IF (LHOOK) CALL DR_HOOK('READ_IASICHANS',0,ZHOOK_HANDLE)
         CLOSE(INIU1)
      ENDIF
      ! Open channel mask file 
-     INIU1=NULUSR4
-     WRITE(NULOUT,*)'READING iasichans_allskymask namelist file:'
-     OPEN(INIU1,STATUS='OLD',FORM='FORMATTED',FILE='iasichannels_allskymask',IOSTAT=IOS)
-     IF (IOS == 0) THEN
-        READ(INIU1,NML=CHANNELS2LOAD,IOSTAT=IOS)
-        IF (IOS == 0) THEN
-           WRITE(NULOUT,*)'iasichannels all-sky mask READ OK'
-           IF (I__NUMBER_OF_CHANNELS /= I__CHANS_PACK(0)) THEN
-              WRITE(NULOUT,*)'ERROR number of channels in all-sky mask namelist file differs from that in iasichans namelist file'
-              KERR = 1
-           ENDIF 
-           I__CHANS_PACK_MASK(1:M__MAXIASICHANS) = I__CHANNELS
-        ELSE
+     IF(LECMWF) THEN
+       INIU1=NULUSR4
+       WRITE(NULOUT,*)'READING iasichans_allskymask namelist file:'
+       OPEN(INIU1,STATUS='OLD',FORM='FORMATTED',FILE='iasichannels_allskymask',IOSTAT=IOS)
+       IF (IOS == 0) THEN
+          READ(INIU1,NML=CHANNELS2LOAD,IOSTAT=IOS)
+          IF (IOS == 0) THEN
+             WRITE(NULOUT,*)'iasichannels all-sky mask READ OK'
+             IF (I__NUMBER_OF_CHANNELS /= I__CHANS_PACK(0)) THEN
+                WRITE(NULOUT,*)'ERROR number of channels in all-sky mask namelist file differs from that in iasichans namelist file'
+                KERR = 1
+             ENDIF 
+             I__CHANS_PACK_MASK(1:M__MAXIASICHANS) = I__CHANNELS
+          ELSE
            ! file needed at the moment. Alternatively, when this file is not found, L__Chans_Pack could be set 
            ! according to all-sky flag for all channels (SM)
-           WRITE(NULOUT,*)'ERROR reading iasichans all-sky mask namelist file'
-           KERR = 1
-        ENDIF
-        CLOSE(INIU1)
-     ELSE
-        WRITE(NULOUT,*)'ERROR opening iasichans all-sky mask namelist file'
-        KERR = 1
-     ENDIF
+             WRITE(NULOUT,*)'ERROR reading iasichans all-sky mask namelist file'
+             KERR = 1
+          ENDIF
+          CLOSE(INIU1)
+       ELSE
+          WRITE(NULOUT,*)'ERROR opening iasichans all-sky mask namelist file'
+          KERR = 1
+       ENDIF
+    ENDIF
   ENDIF
   IF(NPROC > 1 .AND. LECMWF) THEN
      ITAG=5555

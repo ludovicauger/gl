@@ -119,10 +119,10 @@
           ENDIF
           D%DATA = -G%DATA
           IF (INMEMO) THEN
-              CALL DD (PROSCA,CTONB,CTCAB,N,SSCALE,M,D,AUX,JMIN,JMAX,   &
+              CALL DD (CTONB,CTCAB,N,SSCALE,M,D,AUX,JMIN,JMAX,          &
      &                 PRECOS,DIAG,ALPHA,YBAR,SBAR)
           ELSE
-              CALL DDS (PROSCA,CTONB,CTCAB,N,SSCALE,M,D,AUX,JMIN,JMAX,  &
+              CALL DDS (CTONB,CTCAB,N,SSCALE,M,D,AUX,JMIN,JMAX,         &
      &                  PRECOS,DIAG,ALPHA,YBAR(1),SBAR(1))
           ENDIF
       ENDIF
@@ -414,10 +414,10 @@
       ELSE
           D%DATA = -G%DATA
           IF (INMEMO) THEN
-              CALL DD (PROSCA,CTONB,CTCAB,N,SSCALE,M,D,AUX,JMIN,JMAX,   &
+              CALL DD (CTONB,CTCAB,N,SSCALE,M,D,AUX,JMIN,JMAX,          &
      &                 PRECOS,DIAG,ALPHA,YBAR,SBAR)
           ELSE
-              CALL DDS (PROSCA,CTONB,CTCAB,N,SSCALE,M,D,AUX,JMIN,JMAX,  &
+              CALL DDS (CTONB,CTCAB,N,SSCALE,M,D,AUX,JMIN,JMAX,         &
      &                  PRECOS,DIAG,ALPHA,YBAR(1),SBAR(1))
           ENDIF
       ENDIF
