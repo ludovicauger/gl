@@ -199,13 +199,6 @@ else
 fi
 set -e
 
-# Surfex output format if surfex is used
-if [ $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
-  suffix="lfi"
-else
-  suffix="fa"
-fi
-
 regfile=${REGFILE:-"$WRK/registry_makegrib"}
 # Analysis files
 if [ $GTYPE = "ana" ] ; then
@@ -218,7 +211,7 @@ if [ $GTYPE = "ana" ] ; then
         else
           rcr_gl $ARCHIVE/ICMSHANAL+0000 $ARCHIVE/sa${DTG}+${FG}grib || exit
           if [ "$ANASURF" != "CANARI" ]; then
-            $MPPGL $BINDIR/gl -p $ARCHIVE/PREP.$suffix -o $ARCHIVE/sa${DTG}+${FG}grib_sfx -s -n namelist_makegrib${MG}_sfx || exit
+            $MPPGL $BINDIR/gl -p $ARCHIVE/PREP.$SURFEX_OUTPUT_FORMAT -o $ARCHIVE/sa${DTG}+${FG}grib_sfx -s -n namelist_makegrib${MG}_sfx || exit
           fi
         fi
       fi

@@ -41,6 +41,7 @@ if [[ $# -eq 1 ]] ; then
             eval $($module_cmd unload perl)
             eval $($module_cmd load perl/5.18.1)
             eval $($module_cmd load python/2.7.5-01)
+            eval $($module_cmd load cray-snplauncher)
             $module_cmd -l list
             if [[ $newenv = intel ]] ; then
                 if [[ ${LD_LIBRARY_PATH:+1} ]] ; then

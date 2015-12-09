@@ -73,10 +73,10 @@ $backg_cca_job{'ZPERM'} =~ s/(hpc|c2a)\///g ;
 'ZNPROC'           => 'export NPROC=1' ,
 'ZNPROCX'          => 'export NPROCX=1' ,
 'ZNPROCY'          => 'export NPROCY=1' ,
-'ZMPPEXEC'         => 'export MPPEXEC="aprun -n 1"' ,
-'ZMPPEXEC_CONV'    => 'export MPPEXEC_CONV="aprun -n 1"' ,
-'ZMPPGL'           => 'export MPPGL="aprun -q -n 1"' ,
-'ZEMPTY'           => ''
+'ZMPPEXEC'         => 'export MPPEXEC="mpiexec -n 1"' ,
+'ZMPPEXEC_CONV'    => 'export MPPEXEC_CONV="mpiexec -n 1"' ,
+'ZMPPGL'           => 'export MPPGL="mpiexec -n 1"' ,
+'ZZEMPTY'           => ''
 );
 if ( $ENV{SCHEDULER} eq 'ECFLOW' ) {
   delete $serial_cca_job{'VIEW'};
@@ -90,7 +90,7 @@ if ( $ENV{SCHEDULER} eq 'ECFLOW' ) {
 #
 
 %serial_cca_aprun_job = %serial_cca_job ;
-$serial_cca_aprun_job{'CLASS'} = $submit_type.'-q np' ;
+$serial_cca_aprun_job{'ZSNPLAUNCH'} = 'module load cray-snplauncher' ;
 
 #
 # Define the default serial batch job for ecgate
@@ -208,13 +208,13 @@ $par_job{'ZZOMP'}         = 'export OMP_NUM_THREADS=1' ;
                        'Wrapup','SaniDisk','obsmon_sync_stat');
 
 # Bacjground jobs on cca
-@backg_cca_list= ('Boundary_strategy','Prepare_cycle');
+@backg_cca_list= ('Boundary_strategy','Prepare_cycle',
+                  'Makeup_configure');
 
 # Serial batch jobs on cca
 @serial_cca_list = ('default','Soda_oi_main','Testbed_comp');
 
 @serial_cca_aprun_list = ('Listen','Listen4Makegrib',
-                          'Makeup_configure','Makeup',
                           'odb2ascii','Addsurf','gl_bd',
                           'Prep_ini_surfex','4DVprolog_surfex',
                           'Climate','ClimateLowres',
@@ -222,7 +222,7 @@ $par_job{'ZZOMP'}         = 'export OMP_NUM_THREADS=1' ;
                           'Prepare_pgd_fa','Prepare_pgd_lfi',
                           'Prepare_pgd_fa_Lowres','Prepare_pgd_lfi_Lowres',
                           'FetchOBS',
-                          'Interpol_ec_sst','Blend','Fldextr',
+                          'Interpol_ec_sst','Blend',
                           'Makegrib_an',
                           'PertAna',
                           'Pertobs_ecma','Pertobs_ccma',
@@ -234,6 +234,7 @@ $par_job{'ZZOMP'}         = 'export OMP_NUM_THREADS=1' ;
 
 # Parallel batch jobs on cca
 @par_list = ('Dfi','Forecast','Listen4Postpp','e927_bd',
+             'Makeup',
              'Screening','Minim','Canari','Festat',
 	         '4DVprolog','4DVtraj','4DVminim','4DVscreen',
              'fph2l','fpl2h_fg','fpl2h_an');
@@ -354,14 +355,18 @@ for $task ( 'Prep_ini_surfex','4DVprolog_surfex'){
  $job_list{$task}{'ZOMP_STACKSIZE'}   = 'export OMP_STACKSIZE=128m';
 }
 
-# gl_bd
-$job_list{'gl_bd'}{'RESOURCES'}        = $submit_type.'-l EC_memory_per_task='. int(20000/$ompthr_gl) .'MB' ;
-$job_list{'gl_bd'}{'ENV'}              = $submit_type.'-v OMP_NUM_THREADS='.$ompthr_gl;
-$job_list{'gl_bd'}{'TASK_PER_NODE'}    = $submit_type.'-l EC_tasks_per_node=1' ;
-$job_list{'gl_bd'}{'TOTAL_TASKS'}      = $submit_type.'-l EC_total_tasks=1' ;
-$job_list{'gl_bd'}{'THREADS_PER_TASK'} = $submit_type.'-l EC_threads_per_task='.$ompthr_gl;
-$job_list{'gl_bd'}{'ZOMP_NUM_THREADS'} = 'export OMP_NUM_THREADS='.$ompthr_gl;
-$job_list{'gl_bd'}{'ZOMP_STACKSIZE'}   = 'export OMP_STACKSIZE=128m';
+# gl_bd,Fldextr runs with OpenMP
+for $task ( 'gl_bd','Fldextr') {
+  $job_list{$task}{'CLASS'}            = $submit_type.'-q nf';
+  $job_list{$task}{'RESOURCES'}        = $submit_type.'-l EC_memory_per_task='. int(20000/$ompthr_gl) .'MB' ;
+  $job_list{$task}{'ENV'}              = $submit_type.'-v OMP_NUM_THREADS='.$ompthr_gl;
+  $job_list{$task}{'TASK_PER_NODE'}    = $submit_type.'-l EC_tasks_per_node=1' ;
+  $job_list{$task}{'TOTAL_TASKS'}      = $submit_type.'-l EC_total_tasks=1' ;
+  $job_list{$task}{'THREADS_PER_TASK'} = $submit_type.'-l EC_threads_per_task='.$ompthr_gl;
+  $job_list{$task}{'ZOMP_NUM_THREADS'} = 'export OMP_NUM_THREADS='.$ompthr_gl;
+  $job_list{$task}{'ZOMP_STACKSIZE'}   = 'export OMP_STACKSIZE=128m';
+}
+
 
 # PGD
 for $task ( 'Prepare_pgd_lfi','Prepare_pgd_fa', 
@@ -402,9 +407,10 @@ for $task ( '4DVprolog','fpl2h_fg','fpl2h_an' ) {
 }
 
 # Set NPOOLS correctly
-$job_list{'FirstGuess'}{'ZNPOOLS'}  = 'export NPOOLS='.$npools ;
-$job_list{'Bator'}{'ZNPOOLS'}   = 'export NPOOLS='.$npools ;
+$job_list{'FirstGuess'}{'ZNPOOLS'}     = 'export NPOOLS='.$npools ;
+$job_list{'Bator'}{'ZNPOOLS'}          = 'export NPOOLS='.$npools ;
 $job_list{'Bator'}{'ZNPOOLS_CANARI'}   = 'export NPOOLS_CANARI='.$npools_canari ;
+$job_list{'Bator'}{'RESOURCES'}        = $submit_type.'-l EC_memory_per_task=16000MB' ;
 
 $task = 'Canari' ;
 $job_list{$task}{'TASK_PER_NODE'} = $submit_type.'-l EC_tasks_per_node='.$npools_canari ;
@@ -415,9 +421,8 @@ $job_list{$task}{'ZNPROCX'}       = 'export NPROCX=1' ;
 $job_list{$task}{'ZNPROCY'}       = 'export NPROCY='.$npools_canari ;
 $job_list{$task}{'ZMPPEXEC'}      = 'export MPPEXEC="aprun -n '.$npools_canari.'"' ;
 $job_list{$task}{'ZNPOOLS'}       = 'export NPOOLS='.$npools_canari ;
+$job_list{$task}{'ZMPPGL'}        = 'export MPPGL="aprun -q -n 1"' ;
 
-# Set Memory correctly
-$job_list{'Bator'}{'RESOURCES'} = $submit_type.'-l EC_memory_per_task=16000MB' ;
 
 ###########################
 # End of user definitions #
