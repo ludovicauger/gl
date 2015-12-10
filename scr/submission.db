@@ -72,10 +72,11 @@ if ( $dtg eq $ENV{DTGBEG} and
   $complete = 1 if ($SMSNAME =~ m~Analysis/Addsurf~);
   $complete = 1 if ($SMSNAME =~ m~PostAnalysis~);
   $complete = 1 if ($SMSNAME =~ m~/odb2ascii~);
+  $complete = 1 if ($SMSNAME =~ m~Perturbations/RunBgpert~);
+  $complete = 1 if ($SMSNAME =~ m~Perturbations/BlendBgpert~);
   $complete = 1 if ($SMSNAME =~ m~/plotstat~);
   $complete = 1 if ($SMSNAME =~ m~MakeCycleInput/Hour/Cycle/Observations~);
   $complete = 1 if ($SMSNAME =~ m~Obsmonitor~);
-
 
   # No dfi the first cycle if SURFEX and ASSIMILATION
   if ( &Env('ANASURF',$ensmbr) eq 'CANARI_OI_MAIN' or &Env('ANASURF',$ensmbr) eq 'CANARI_EKF_SURFEX' ) {

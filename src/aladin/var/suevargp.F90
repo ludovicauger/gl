@@ -60,36 +60,27 @@ SUBROUTINE SUEVARGP
 !        03-01-21 : C. Fischer : lcorcosu related stuff - enil1, enil2,
 !                   enilhbal1, enilhbal2, lcorcosu_*, lstream
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      T. Montmerle (May 2011) : oopsimization
-!      B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
-!                               and renamed namelist function
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NDGENL   ,NDGLG    ,&
- & NDGSAG   ,NDGENG   ,NDLON    ,NDLSUR   ,NDGUXG   ,NDLUXG  
+USE YOMDIM   , ONLY : NDGLG    ,&
+ & NDGSAG   ,NDLON    ,NDGUXG   ,NDLUXG  
 USE YOMGEM   , ONLY : NGPTOT   
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMCST   , ONLY : RPI
-USE YOMMP    , ONLY : NSTA     ,NONL     ,MYLATS   ,NPTRFLOFF  
-USE YOMMP0   , ONLY : MYSETB   
 USE YEMVARGP , ONLY : GVARGP   ,EVAREPSILON,LEVARGP  ,&
  & EXPVAR   ,NBZONVAR_EW,NBZONVAR_NS, ENIL1, ENIL2   ,&
  & LCORCOSU_AUTO,LCORCOSU_STAT,LCORCOSU_HBAL, ENILHBAL1,&
- & ENILHBAL2, LSTREAM  
+ & ENILHBAL2, LSTREAM, LPERTRELAX 
 USE YOMJG    , ONLY : JB_STRUCT ! LCORCOSU
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM) :: IENDLAT, IENDLON, IGLG,&
- & IROF, ISTLAT, ISTLON, JGL, JLON, IRESP  
+INTEGER(KIND=JPIM) ::  IRESP 
 
-REAL(KIND=JPRB) :: ZVARGP(0:NDLSUR,NDGSAG:NDGENG)
-REAL(KIND=JPRB) :: ZYY,ZXX,ZVARGPY,ZVARGPX
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -97,6 +88,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "nemvar.nam.h"
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
+#include "ebndgp.intfb.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUEVARGP',0,ZHOOK_HANDLE)
@@ -116,13 +108,12 @@ GVARGP(:)=0.0_JPRB
 !     2. READ NAMELIST AND CHECK CONSISTENCY
 !     --------------------------------------
 
-ISTLAT=1
-IENDLAT=NDGENL
 
 NBZONVAR_EW=0
 EXPVAR=0.0_JPRB
 EVAREPSILON=1.0_JPRB
 LEVARGP=.FALSE.
+LPERTRELAX=.FALSE.
 
 ENIL1=0.0_JPRB
 ENIL2=0.0_JPRB
@@ -165,11 +156,11 @@ IF (IRESP /= 0) THEN
 ENDIF
 
 IF ((.NOT.JB_STRUCT%CONFIG%LCORCOSU).AND. &
-    &  (LCORCOSU_AUTO.OR.LCORCOSU_STAT.OR.LCORCOSU_HBAL)) THEN
+   & (LCORCOSU_AUTO.OR.LCORCOSU_STAT.OR.LCORCOSU_HBAL)) THEN
   WRITE(NULOUT,*) 'LCORCOSU switched off but one sub-key is active'
   IRESP=2
-ELSEIF (JB_STRUCT%CONFIG%LCORCOSU.AND. &
-    &  .NOT.(LCORCOSU_AUTO.OR.LCORCOSU_STAT.OR.LCORCOSU_HBAL)) THEN
+ELSEIF (JB_STRUCT%CONFIG%LCORCOSU & 
+  &   .AND..NOT.(LCORCOSU_AUTO.OR.LCORCOSU_STAT.OR.LCORCOSU_HBAL)) THEN
   WRITE(NULOUT,*) 'LCORCOSU switched on but none of the sub-keys is active'
   IRESP=2
 ENDIF
@@ -179,52 +170,10 @@ ENDIF
 
 !     3. COMPUTE ZVARGP PROJECTION ARRAY: 0 IN THE INTERIOR AND 1 OUTSIDE
 !        THE RIM ZONE DEFINED BY NBZONVAR_EW AND _NS
-!     ----------------------------------------------
-
-ZVARGP(:,:)=1.0_JPRB
-IF(LEVARGP)THEN
-  DO JGL=NDGSAG,NDGENG
-    ZYY=-999._JPRB
-    IF((1<=JGL).AND.(JGL<=NBZONVAR_NS))THEN
-      ZYY=REAL(NBZONVAR_NS+1-JGL,JPRB)/REAL(NBZONVAR_NS,JPRB)
-    ELSEIF((NBZONVAR_NS<JGL).AND.(JGL<NDGUXG-NBZONVAR_NS+1))THEN
-      ZYY=0.0_JPRB
-    ELSEIF((NDGUXG-NBZONVAR_NS+1<=JGL).AND.(JGL<=NDGUXG))THEN
-      ZYY=REAL(JGL-NDGUXG+NBZONVAR_NS,JPRB)/REAL(NBZONVAR_NS,JPRB)
-    ENDIF
-    DO JLON=0,NDLSUR
-      ZXX=-999._JPRB
-      IF((1<=JLON).AND.(JLON<=NBZONVAR_EW))THEN
-        ZXX=REAL(NBZONVAR_EW+1-JLON,JPRB)/REAL(NBZONVAR_EW,JPRB)
-      ELSEIF((NBZONVAR_EW<JLON).AND.(JLON<NDLUXG-NBZONVAR_EW+1))THEN
-        ZXX=0.0_JPRB
-      ELSEIF((NDLUXG-NBZONVAR_EW+1<=JLON).AND.(JLON<=NDLUXG))THEN
-        ZXX=REAL(JLON-NDLUXG+NBZONVAR_EW,JPRB)/REAL(NBZONVAR_EW,JPRB)
-      ENDIF
-
-      IF((ZXX/=-999._JPRB).AND.(ZYY/=-999._JPRB))THEN
-        ZVARGPX=(SIN(ZXX*RPI/2.0_JPRB))**EXPVAR
-        ZVARGPY=(SIN(ZYY*RPI/2.0_JPRB))**EXPVAR
-        ZVARGP(JLON,JGL)=MAX(ZVARGPX,ZVARGPY)
-      ENDIF
-    ENDDO
-  ENDDO
-ENDIF
-
-!     3. STORE GLOBAL DM GLOBAL VALUES OF ZVARGP INTO DM-LOCAL GVARGP
-!     ---------------------------------------------------------------
-
-IROF=1
-DO JGL =ISTLAT,IENDLAT
-  IGLG=MYLATS(JGL)
-  ISTLON=NSTA(NPTRFLOFF+JGL,MYSETB)
-  IENDLON=NSTA(NPTRFLOFF+JGL,MYSETB)+NONL(NPTRFLOFF+JGL,MYSETB)-1
-
-  DO JLON=ISTLON,IENDLON
-    GVARGP(IROF)=ZVARGP(JLON,IGLG)*(1.0_JPRB-EVAREPSILON)
-    IROF=IROF+1
-  ENDDO
-ENDDO
+!     ---------------------------------------------
+CALL EBNDGP(GVARGP,LEVARGP,NGPTOT,         &
+                 & NBZONVAR_EW,NBZONVAR_NS,&
+                 & EXPVAR,EVAREPSILON)
 
 !     ------------------------------------------------------------------
 

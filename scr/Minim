@@ -123,6 +123,11 @@ fi
          export DR_HOOK=1
     fi
 
+    LBGPERT=.FALSE.
+    NBGVECS=0
+    LPERTRELAX=.FALSE.
+    DELTA=0.
+
 	#--- namelist
         NAMELIST=$WRK/$WDIR/namelist
         Get_namelist minimization $NAMELIST
@@ -139,6 +144,10 @@ fi
         -e "s/CUSTOP=CUSTOP/CUSTOP=\"t0\"/g" \
         -e "s/TSTEP=TSTEP/TSTEP=$TSTEP/g" \
         -e "s/LSLAG=LSLAG/LSLAG=.TRUE./g" \
+        -e "s/LBGPERT=LBGPERT/LBGPERT=$LBGPERT/"  \
+        -e "s/NBGVECS=NBGVECS/NBGVECS=$NBGVECS/"  \
+        -e "s/DELTA=DELTA/DELTA=$DELTA/"  \
+        -e "s/LPERTRELAX=LPERTRELAX/LPERTRELAX=$LPERTRELAX/"  \
 	    $NAMELIST > fort.4 || \
         { echo "Sorry, no namelist!" ; exit 1 ; }
 

@@ -5,6 +5,8 @@
 
 @exclude = ( 'LOGNAME','USER','TMPDIR','SCRATCHDIR','TRUESCRATCHDIR',
 	     'HISTFILE','TRUE_TMPDIR','DISPLAY','X11COOKIE','PS1','PWD',
+         'BASH_FUNC__ecfs_cmd_internal',
+         'BASH_FUNC_module','BASH_FUNC_ecd','BASH_FUNC_eumask', 
 	     'SHELL','SHLVL','HOST','HOSTNAME','HOSTPROMPT' );
 
 $out = shift or die "Usage: $0 outputfile\n";

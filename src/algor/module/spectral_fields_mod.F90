@@ -525,7 +525,7 @@ DO jm=1,spec%NUMP
   CALL gaussian_distribution (ztmp,yl_random_stream(jm))
 
   DO jf=1,spec%ns2d
-    ioff=spec%ns3d*spec%nflevg+jf-1
+    ioff=(jf-1)*len
     spec%sp2d(js+1:js+len,jf)=ztmp(ioff+1:ioff+len)
   ENDDO
 
@@ -546,7 +546,9 @@ DO jm=1,spec%NUMP
     DO jf=1,spec%ns3d
       DO jl=1,spec%nflevl
         il=MYLEVS(jl)
-        spec%sp3d(jl,js+1:js+len,jf)=ztmp(js+1+len*(il+spec%nflevg*(jf-1)):js+len+len*(il+spec%nflevg*(jf-1)))
+        spec%sp3d(jl,js+1:js+len,jf)=&
+         &  ztmp(1+len*(il-1+spec%nflevg*(jf-1)+spec%ns2d):&
+         &  len+len*(il-1+spec%nflevg*(jf-1)+ spec%ns2d))
       ENDDO
     ENDDO
   ENDIF
@@ -555,8 +557,11 @@ ENDDO
 !OMP END PARALLEL DO
 
 DEALLOCATE(yl_random_stream)
-
+if (LELAM)  then
+kseed=kseed+(1+spec%nmsmax)
+else
 kseed=kseed+(1+spec%nsmax)
+endif
 
 IF (LELAM) THEN
 

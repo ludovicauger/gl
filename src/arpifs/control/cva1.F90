@@ -38,13 +38,13 @@ SUBROUTINE CVA1
 !      F. Bouyssel : 30-10-06 - changed set-up of MF simplified physics for GWD
 !      Y.Tremolet  : 17-Feb-2009 - Call SUVAZX inside SU1YOM
 !      K. Yessad (Sep 2008): prune enhanced diffusion (lfrein).
-!        O.Riviere (Feb 2011) settings of RHCRIT1/2 for simp. phys
+!        .Riviere (Feb 2011) settings of RHCRIT1/2 for simp. phys
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIMV  , ONLY : NFLEVG
-USE YOMVAR   , ONLY : LAVCGL, L3DFGAT, LFCOBS
+USE YOMVAR   , ONLY : LAVCGL, L3DFGAT, LFCOBS, LBGPERT
 USE YOMCT0   , ONLY : NCONF, NSTOP, LOBS, LOBSREF, LECMWF
 USE YOMCT1   , ONLY : N1POS    ,LRFILAF
 USE YOMLUN   , ONLY : NULOUT
@@ -82,6 +82,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suobs.intfb.h"
 #include "suswn.intfb.h"
 #include "cfcsens2obs.intfb.h"
+#include "bgpert.intfb.h"
+
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CVA1',0,ZHOOK_HANDLE)
@@ -240,6 +242,8 @@ IF (LAVCGL) THEN
   CALL FORECAST_ERROR
 ELSEIF (LFCOBS) THEN
   CALL CFCSENS2OBS
+ELSEIF (LBGPERT) THEN
+  CALL BGPERT
 ELSE
   CALL CVA2
 ENDIF

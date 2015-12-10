@@ -237,7 +237,7 @@ if ( $SIMULATION_TYPE eq 'nwp' ) {
  # Check assimilation combinations options together with EPS options
  #
 
- if ( $ANAATMO eq 'none' and $ANASURF ne 'none' ) {
+if ( $ANAATMO eq 'none' and $ANASURF ne 'none' and $ENSINIPERT ne 'randb' ) {
   if ( $ENSMSEL eq '' ) {
     $error .= " ANAATMO=$ANAATMO and ANASURF=$ANASURF is not a healthy combination\n";
   } elsif ( $ENSINIPERT  !~ /bnd/ ) {

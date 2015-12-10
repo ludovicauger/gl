@@ -208,6 +208,8 @@ SAVE
 ! LSPINT     : .T. = the low resolution fg and analyses will be directly read into
 !                    the high resolution run and padded with zeros (ECMWF only)
 ! DATE_TIME_WINDOW_END  integer date and time of 4dvar window end
+! LBGPERT  : .T. = RANDBG perturbations
+! DELTA : scaling factor of the size of random perturbations
 INTEGER(KIND=JPIM), PARAMETER :: JPNRFT=40
 INTEGER(KIND=JPIM) :: NREFTS(0:JPNRFT)
 INTEGER(KIND=JPIM) :: NANATS(0:JPNRFT)
@@ -260,7 +262,8 @@ REAL(KIND=JPRB) :: FILTERFACTOR
 REAL(KIND=JPRB) :: FILTEREXPO
 REAL(KIND=JPRB) :: FILTERRESOL
 REAL(KIND=JPRB) :: CTOPBGE     
-REAL(KIND=JPRB) :: CAMTBGE     
+REAL(KIND=JPRB) :: CAMTBGE 
+REAL(KIND=JPRB) :: DELTA    
 LOGICAL :: LFCOBS
 LOGICAL :: LFCOBSTEST
 LOGICAL :: LTEST
@@ -333,6 +336,7 @@ LOGICAL :: LJBIMPACT = .false.
 LOGICAL :: LJCIMPACT = .false.
 LOGICAL :: LMONITOR_OBSTATFC = .false.
 LOGICAL :: LENDA = .false.
+LOGICAL :: LBGPERT = .false. 
 LOGICAL :: LODB_UPD_END_TRAJ = .TRUE.
 INTEGER(KIND=JPIM) :: NUPTRA_RANGE = 0
 INTEGER(KIND=JPIM) :: N_INFO_CONTENT_METHOD

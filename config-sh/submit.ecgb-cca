@@ -229,14 +229,14 @@ $par_job{'ZMPPGL'}        = 'export MPPGL="aprun -q -n 1"' ;
                           'Pertobs_ecma','Pertobs_ccma',
                           'EKF_SURFEX_ref','EKF_SURFEX_perturbed',
                           'Build_rootpack','Femars',
-                          'Blend_surf',
+                          'Blend_surf','BlendBgpert',
                           'Oulan','Bator','AccuFldver',
                           'Harm2musc','Forecast_musc') ;
 
 # Parallel batch jobs on cca
 @par_list = ('Dfi','Forecast','Listen4Postpp','e927_bd',
              'Makeup',
-             'Screening','Minim','Canari','Festat',
+             'Screening','Minim','Canari','Festat','RunBgpert',
 	         '4DVprolog','4DVtraj','4DVminim','4DVscreen',
              'fph2l','fpl2h_fg','fpl2h_an');
 
@@ -279,6 +279,17 @@ for $task ('Minim','Screening','4DVtraj','4DVscreen'){
  $job_list{$task}{'ZNPROCY'}       = 'export NPROCY='.$nproc_high ;
  $job_list{$task}{'ZNPROC'}        = 'export NPROC='.$nproc_high ;
 }
+
+$job_list{'RunBgpert'}{'TASK_PER_NODE'} = $submit_type.'-l EC_tasks_per_node='.$tasks_high ;
+$job_list{'RunBgpert'}{'TOTAL_TASKS'}   = $submit_type.'-l EC_total_tasks='.$nproc_high ;
+$job_list{'RunBgpert'}{'RESOURCES'}     = $submit_type.'-l EC_memory_per_task='.$memory_high.'MB' ;
+$job_list{'RunBgpert'}{'ZNPROCX'}       = 'export NPROCX=1';
+$job_list{'RunBgpert'}{'ZNPROCY'}       = 'export NPROCY='.$nproc_high ;
+$job_list{'RunBgpert'}{'ZNPROC'}        = 'export NPROC='.$nproc_high ;
+$job_list{'RunBgpert'}{'ZMPPEXEC'}      = 'export MPPEXEC="aprun -n '.$nproc_high.'"' ;
+$job_list{'RunBgpert'}{'ZMTM'}          = 'export MPI_TYPE_MAX=250000' ;
+$job_list{'RunBgpert'}{'ZZOMP'}         = 'export OMP_NUM_THREADS=1' ;
+$job_list{'RunBgpert'}{'ZENSSIZE'}      = 'export ENSSIZE='.$ENV{ENSSIZE} ;
 
 $job_list{'4DVminim'}{'TASK_PER_NODE'} = $submit_type.'-l EC_tasks_per_node='.$tasks_high4 ;
 $job_list{'4DVminim'}{'TOTAL_TASKS'}   = $submit_type.'-l EC_total_tasks='.$nproc4 ;

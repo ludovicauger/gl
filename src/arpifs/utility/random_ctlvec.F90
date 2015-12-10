@@ -1,4 +1,5 @@
-SUBROUTINE RANDOM_CTLVEC(YDCV,LDINIT,LDMERR,LDTOVS,LDLAM,LDPARA,LDTS,KSEED)
+SUBROUTINE RANDOM_CTLVEC(YDCV,LDINIT,LDMERR,LDTOVS,LDLAM,LDPARA,LDTS,&
+  & KSEED,DELTA)
 
 !     Purpose.
 !     --------
@@ -40,6 +41,7 @@ SUBROUTINE RANDOM_CTLVEC(YDCV,LDINIT,LDMERR,LDTOVS,LDLAM,LDPARA,LDTS,KSEED)
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMLUN   , ONLY : NULOUT 
 USE YOMMP0   , ONLY : MYPROC
 USE YOMMP    , ONLY : MYLEVS, MY_REGION_NS, MY_REGION_EW
 USE YOMDIM   , ONLY : NPROMA, NSMAX
@@ -49,6 +51,7 @@ USE YOMSATS  , ONLY : NVATOVOFF,NVATOVLEN,NVATOVLENG
 USE YOMDIMO  , ONLY : NOBNTV, NOBNTVG
 USE YOMJG    , ONLY : JB_STRUCT
 USE YOMMODERR, ONLY : NGRBMERRCTL
+
 USE RANDOM_NUMBERS_MIX
 USE CONTROL_VECTORS
 USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_FIELD, &
@@ -64,6 +67,13 @@ LOGICAL, INTENT(IN) :: LDLAM
 LOGICAL, INTENT(IN) :: LDPARA 
 LOGICAL, INTENT(IN) :: LDTS 
 INTEGER (KIND=JPIM),  INTENT(INOUT) :: KSEED
+
+REAL(KIND=JPRB), OPTIONAL, INTENT(IN) :: DELTA
+REAL(KIND=JPRB) :: ZDELTA
+REAL(KIND=JPRB), ALLOCATABLE :: NULL_FIELD_3D(:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: NULL_FIELD_2D(:)
+
+INTEGER(KIND=JPIM) :: kspec2, kflevl,js
 
 TYPE(randomNumberStream) :: YL_RANDOM_STREAM
 TYPE(randomNumberStream), ALLOCATABLE :: YL_RANSTREAM_OMP(:)
@@ -86,6 +96,12 @@ IF (LHOOK) CALL DR_HOOK('RANDOM_CTLVEC',0,ZHOOK_HANDLE)
 
 !--- Generate random numbers for model error, tovscv, etc.
 
+zdelta = 1.
+IF (PRESENT(DELTA)) zdelta=DELTA
+
+write(NULOUT,*) 'debug:random_cntvec:delta', delta
+call flush(NULOUT)
+
 IF (YDCV%nmoderr>0) THEN
   IF (LDMERR) THEN
     CALL allocate_spec(ylsp,ydcv%nserr,ydcv%nmsmax, &
@@ -101,7 +117,7 @@ IF (YDCV%nmoderr>0) THEN
     CALL deallocate_spec(ylsp)
     IF (ii/=SIZE(YDCV%MODERR)) CALL ABOR1('RANDOM_CTLVEC: Error model error')
   ELSE
-    YDCV%moderr(:) = 0.0_JPRB
+   YDCV%moderr(:) = 0.0_JPRB
     KSEED=KSEED+NSMAX
   ENDIF
 ENDIF
@@ -184,8 +200,24 @@ IF (YDCV%linitcv) THEN
     IF (.not.ydcv%lwaveletjb) THEN
       CALL allocate_spec(ylsp,ydcv%nsmax,ydcv%nmsmax,ydcv%ns3d,ydcv%ns2d,ydcv%ns1d,CVA_DATA%NGRBVAR)
       CALL random_spectral_field (ylsp,KSEED)
+      kspec2=ylsp%NSPEC2
+      kflevl=ylsp%NFLEVL
+      ALLOCATE(NULL_FIELD_3D(kflevl,kspec2))
+      ALLOCATE(NULL_FIELD_2D(kspec2))
+      do js = 1, kspec2
+        NULL_FIELD_2D(js) = 0.0_JPRB 
+       do jl = 1, kflevl
+        NULL_FIELD_3D(jl,js) = 0.0_JPRB
+       enddo
+      enddo
+      ylsp%div(:,:)=NULL_FIELD_3D
+      ylsp%tem(:,:)=NULL_FIELD_3D
+      ylsp%hum(:,:)=NULL_FIELD_3D
+      ylsp%spr(:)=NULL_FIELD_2D
+       
       CALL SPEC_IMZERO(ylsp)
       ydcv%initcv%data(:)=ylsp
+      ydcv%initcv%data(:)= ydcv%initcv%data(:)*zdelta
       CALL deallocate_spec(ylsp)
     ELSE
       DO jscale=1,ydcv%nscales
