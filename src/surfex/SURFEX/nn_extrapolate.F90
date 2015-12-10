@@ -20,11 +20,18 @@ MODULE NN_EXTRAPOLATE
         INTEGER(KIND=KIND(0.0D0)) :: IDX
     END TYPE
 
+    TYPE :: T_SINCOS
+        REAL :: SIN
+        REAL :: COS
+        REAL :: VAL
+    END TYPE T_SINCOS
+
     TYPE :: KD_NODE
         LOGICAL                :: G_IS_X_SECTION
         REAL                   :: Z_X_VAL,          &
                                   Z_Y_VAL,          &
                                   Z_F_VAL
+        TYPE(T_SINCOS) :: LON, LAT
 
         TYPE(KD_NODE), POINTER :: LEFT   => NULL(), &
                                   RIGHT  => NULL(), &
@@ -32,8 +39,21 @@ MODULE NN_EXTRAPOLATE
     END TYPE
 
   CONTAINS
+    FUNCTION SINCOS(P_X) RESULT(RES)
+      IMPLICIT NONE
+        REAL, INTENT(IN) :: P_X
+        TYPE(T_SINCOS) :: RES
+
+        INTEGER, PARAMETER :: DBL = SELECTED_REAL_KIND(15,307)
+        REAL, PARAMETER :: XPI = 2.0_DBL*ASIN(1.0_DBL)
+
+        RES%SIN = SIN(P_X*XPI/180._DBL)
+        RES%COS = COS(P_X*XPI/180._DBL)
+        RES%VAL = P_X
+    END FUNCTION SINCOS
+
+
     SUBROUTINE NEAREST_NEIGHBOUR_EXTRAPOLATE( P_FLD, P_LONS, P_LATS, O_MASK, O_EXT_MASK )
-      USE MODD_CSTS, ONLY: XPI
       IMPLICIT NONE
         REAL,    INTENT( IN OUT )                         :: &
             P_FLD(:) !< Field which should be filled
@@ -49,7 +69,7 @@ MODULE NN_EXTRAPOLATE
         INTEGER, ALLOCATABLE   :: I_MASK(:), I_EXT_MASK(:)
 
         INTEGER :: JI, JI_MASK, JI_EXT_MASK
-        REAL    :: Z_LAT
+        REAL    :: Z_LAT, Z_LON
 
         REAL( KIND = JPRB ) :: ZHOOK_HANDLE
     
@@ -88,7 +108,8 @@ MODULE NN_EXTRAPOLATE
 
         DO JI = 1, JI_EXT_MASK - 1
             Z_LAT = P_LATS(I_EXT_MASK(JI))
-            CALL NEAREST_NEIGHBOUR( TZ_ROOT, P_LONS(I_EXT_MASK(JI)), Z_LAT, TZ_LEAF, COS(Z_LAT*XPI/180.)**2 )
+            Z_LON = P_LONS(I_EXT_MASK(JI))
+            CALL NEAREST_NEIGHBOUR( TZ_ROOT, SINCOS(Z_LON), SINCOS(Z_LAT), TZ_LEAF )
             P_FLD(I_EXT_MASK(JI)) = TZ_LEAF%Z_F_VAL
         END DO
         DEALLOCATE(I_MASK,I_EXT_MASK)
@@ -97,14 +118,14 @@ MODULE NN_EXTRAPOLATE
         IF( LHOOK ) CALL DR_HOOK( 'NEAREST_NEIGHBOUR_EXTRAPOLATE', 1, ZHOOK_HANDLE )
     END SUBROUTINE NEAREST_NEIGHBOUR_EXTRAPOLATE
 
-    RECURSIVE SUBROUTINE NEAREST_NEIGHBOUR( TP_TREE, P_LON, P_LAT, TP_NN_LEAF, Z_MLAT )
+    RECURSIVE SUBROUTINE NEAREST_NEIGHBOUR( TP_TREE, P_LON, P_LAT, TP_NN_LEAF )
       IMPLICIT NONE
         TYPE(KD_NODE), POINTER, INTENT(IN) :: TP_TREE
-        REAL,                   INTENT(IN) :: P_LON, P_LAT
+        TYPE(T_SINCOS),         INTENT(IN) :: P_LON, P_LAT
         TYPE(KD_NODE), POINTER             :: TP_NN_LEAF
 
         TYPE(KD_NODE), POINTER :: TZ_N_LEAF, TZ_CURRENT, TZ_PARENT
-        REAL    :: Z_DIST, Z_CURR_BEST, Z_MLAT
+        REAL    :: Z_DIST, Z_CURR_BEST
         LOGICAL :: G_CROSS
 
         REAL( KIND = JPRB ) :: ZHOOK_HANDLE
@@ -114,10 +135,10 @@ MODULE NN_EXTRAPOLATE
         IF(.NOT. ASSOCIATED(TP_TREE)) THEN
             TP_NN_LEAF => NULL()
         ELSE
-            ! For first guess we use leaf, which contains given point
-            CALL FIND_NEAR_LEAF( TP_TREE, P_LON, P_LAT, TZ_N_LEAF )
+            ! For first guess we use leaf, which contains givent point
+            CALL FIND_NEAR_LEAF( TP_TREE, P_LON%VAL, P_LAT%VAL, TZ_N_LEAF )
 
-            Z_CURR_BEST = Z_MLAT*(TZ_N_LEAF%Z_X_VAL - P_LON)**2 + (TZ_N_LEAF%Z_Y_VAL - P_LAT)**2
+            Z_CURR_BEST = DISTANCE( P_LON, P_LAT, TZ_N_LEAF%LON, TZ_N_LEAF%LAT )
 
             TZ_CURRENT => TZ_N_LEAF !%PARENT
             TP_NN_LEAF => TZ_N_LEAF
@@ -146,7 +167,7 @@ MODULE NN_EXTRAPOLATE
             ! radius equals to the distance between given point and current nearest
             ! neighbout best estimate. If we do, nearest point may be in another leaf.
             DO WHILE( ASSOCIATED(TZ_CURRENT) )
-                Z_DIST = Z_MLAT*(TZ_CURRENT%Z_X_VAL - P_LON)**2 + (TZ_CURRENT%Z_Y_VAL - P_LAT)**2
+                Z_DIST = DISTANCE( P_LON, P_LAT, TZ_CURRENT%LON, TZ_CURRENT%LAT )
                 IF( Z_DIST < Z_CURR_BEST ) THEN
                     Z_CURR_BEST = Z_DIST
                     TP_NN_LEAF => TZ_CURRENT
@@ -154,9 +175,9 @@ MODULE NN_EXTRAPOLATE
 
                 ! Check intersection betweent best estimate circle and splitting axis.
                 IF( TZ_CURRENT%G_IS_X_SECTION ) THEN
-                    G_CROSS = Z_MLAT*(TZ_CURRENT%Z_X_VAL - P_LON)**2 < Z_CURR_BEST
+                    G_CROSS = DISTANCE( P_LON, P_LAT, TZ_CURRENT%LON, P_LAT) < Z_CURR_BEST
                 ELSE
-                    G_CROSS =        (TZ_CURRENT%Z_Y_VAL - P_LAT)**2 < Z_CURR_BEST
+                    G_CROSS = DISTANCE( P_LON, P_LAT, P_LON, TZ_CURRENT%LAT) < Z_CURR_BEST
                 END IF
 
                 IF(G_CROSS) THEN
@@ -175,7 +196,7 @@ MODULE NN_EXTRAPOLATE
                             TZ_PARENT => TZ_CURRENT%RIGHT%PARENT
                             NULLIFY(TZ_CURRENT%RIGHT%PARENT)
 
-                            CALL NEAREST_NEIGHBOUR( TZ_CURRENT%RIGHT, P_LON, P_LAT, TZ_N_LEAF, Z_MLAT )
+                            CALL NEAREST_NEIGHBOUR( TZ_CURRENT%RIGHT, P_LON, P_LAT, TZ_N_LEAF )
 
                             ! Now we can restore pointer to the parent of the
                             ! right branch.
@@ -187,14 +208,14 @@ MODULE NN_EXTRAPOLATE
                             TZ_PARENT => TZ_CURRENT%LEFT%PARENT
                             NULLIFY(TZ_CURRENT%LEFT%PARENT)
 
-                            CALL NEAREST_NEIGHBOUR( TZ_CURRENT%LEFT,  P_LON, P_LAT, TZ_N_LEAF, Z_MLAT )
+                            CALL NEAREST_NEIGHBOUR( TZ_CURRENT%LEFT,  P_LON, P_LAT, TZ_N_LEAF )
 
                             TZ_CURRENT%LEFT%PARENT => TZ_PARENT
                         END IF
                     END IF
 
                     IF(ASSOCIATED(TZ_N_LEAF)) THEN
-                        Z_DIST = Z_MLAT*(TZ_N_LEAF%Z_X_VAL - P_LON)**2 + (TZ_N_LEAF%Z_Y_VAL - P_LAT)**2
+                        Z_DIST = DISTANCE( P_LON, P_LAT, TZ_N_LEAF%LON, TZ_N_LEAF%LAT)
                         IF( Z_DIST < Z_CURR_BEST ) THEN
                             Z_CURR_BEST = Z_DIST
                             TP_NN_LEAF => TZ_N_LEAF
@@ -205,8 +226,24 @@ MODULE NN_EXTRAPOLATE
                 TZ_CURRENT => TZ_CURRENT%PARENT
             END DO
         END IF
+      CONTAINS
+        FUNCTION DISTANCE( P_LON1, P_LAT1, P_LON2, P_LAT2 ) RESULT( DST )
+          IMPLICIT NONE
+            TYPE(T_SINCOS), INTENT( IN ) :: P_LON1, P_LAT1
+            TYPE(T_SINCOS), INTENT( IN ) :: P_LON2, P_LAT2
+            REAL :: DST
 
-        IF( LHOOK ) CALL DR_HOOK( 'NEAREST_NEIGHBOUR', 1, ZHOOK_HANDLE )
+            REAL :: Z_RATIO
+
+            Z_RATIO = P_LAT1%SIN*P_LAT2%SIN + P_LAT1%COS*P_LAT2%COS*(P_LON1%COS*P_LON2%COS + P_LON1%SIN*P_LON2%SIN)
+
+            IF(Z_RATIO > 1) THEN
+                DST = 0.
+            ELSE
+                DST = ACOS(Z_RATIO)*6.378137E+6
+                !DST = 1. - Z_RATIO
+            END IF
+        END FUNCTION DISTANCE
     END SUBROUTINE NEAREST_NEIGHBOUR
 
     ! Find leaf of the tree, where given point lays, through recursive traversal.
@@ -317,6 +354,8 @@ MODULE NN_EXTRAPOLATE
                                 TP_TREE%RIGHT )
         END IF
 
+        TP_TREE%LON = SINCOS(TP_TREE%Z_X_VAL)
+        TP_TREE%LAT = SINCOS(TP_TREE%Z_Y_VAL)
         IF( LHOOK ) CALL DR_HOOK( 'BUILD_KD_TREE', 1, ZHOOK_HANDLE )
     END SUBROUTINE BUILD_KD_TREE
 
