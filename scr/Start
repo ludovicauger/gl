@@ -91,7 +91,6 @@ rm -f $SETENV
 cat << EOD >> $SETENV
 #  set shell flags
 ##. Trace
-set -k
 EOD
 
 if [ "$CLEAN" != false ]

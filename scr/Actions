@@ -1,6 +1,5 @@
 #!/bin/bash
 trap 'exit 159' 0
-set -k
 joblist=$HOME/.harmoniejobs
 Start=${Start-Start}
 
