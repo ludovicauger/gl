@@ -1109,7 +1109,7 @@
   'LXTTCLS' => '.TRUE.,',
   'LXXGST' => '.TRUE.,',
   'NXGSTPERIOD' => '3600,',
-  'LGUSTBYPOS => '.TRUE.,',
+  'LGUSTBYPOS' => '.TRUE.,',
   'NFRRAZ' => '1,',
   'NRAZTS' => 'NRAZTSLIST',
  },
