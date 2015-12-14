@@ -1,6 +1,5 @@
 #!/bin/bash
 trap 'exit 159' 0
-joblist=$HOME/.harmoniejobs
 Start=${Start-Start}
 
 timestamp=
@@ -14,25 +13,9 @@ fi
 say ()   { echo "$timestamp Harmonie:" $* ; }
 abort () { echo "$timestamp Harmonie:" $* ; exit ; }
 
-#  Computer dependent quantities
-#           quit:         QUIT signal to qdel
-#           qstat_reqid:  position of request_id in 'qstat -a' output
-
-if [ "$OS" = CONVEX ]
-then
-   quit=QUIT
-   qstat_reqid=3
-elif [ "$OS" = FUJITSU ]
-then
-   quit=3
-   qstat_reqid=3
-else
-   quit=3
-   qstat_reqid=1
-fi
 
 # =====================================export variables
-export DTG DTGBEG DTGEND LL FGAT OBSCUT PLAYFILE CHILDEXP
+export DTG DTGBEG DTGEND LL PLAYFILE
 
 case ${1?"no action specified"} in
    start|Start|resume|continue|install|Install|testbed|obsmon|obsmonprod|mitraillette)
@@ -77,10 +60,8 @@ case ${1?"no action specified"} in
             PLAYFILE=${PLAYFILE-obsmon}
 
             if [ $1 = obsmon ]; then
-              [ $EXP = ref ] && DTG=${DTG-1995070300}   # default date/time (yymmddhh)
               DTG=${DTG?"Give date/time group DTG in environment before Harmonie obsmon"} # yymmddhh
               [ `expr $DTG : '.*'` -lt 10 ] && { echo wrong DTG: $DTG '- no century?'; exit; }
-              [ $EXP = ref ] && DTGEND=${DTGEND-1995070306} # default end date/time
             else
               [ -r $HM_WD/progress.log ] || abort '"continue"' needs but cannot read $HM_WD/progress.log.
               . $HM_WD/progress.log
@@ -93,96 +74,11 @@ case ${1?"no action specified"} in
               exit
             fi
          else
-            [ $EXP = ref ] && DTG=${DTG-1995070300}   # default date/time (yymmddhh)
             DTG=${DTG?"Give date/time group DTG in environment before Harmonie start"} # yymmddhh
             [ `expr $DTG : '.*'` -lt 10 ] && { echo wrong DTG: $DTG '- no century?'; exit; }
-            [ $EXP = ref ] && DTGEND=${DTGEND-1995070306} # default end date/time
          fi
 
          $Start resume=$resume || exit
-      fi
-      ;;
-   stop)
-      njobs=`awk 'END{print NR}' $joblist 2>/dev/null || echo 0`
-      if [ "$2" ]
-      then
-	 j=$2
-      elif [ $njobs -gt 1 ]
-      then
-         say multiple HARMONIE jobs are listed'!'
-	 {
-           for jobid
-	   in `awk '{print $1}' $joblist`
-	   do
-              qstat -a|\
-	      {
-	         grep $jobid ||\
-	         say $jobid has no running image. Suspected rogue process.
-              }
-           done
-         } |\
-         awk '{print " job " NR ": " $0}'
-         echo Type number of the job you want to abort' (0 if none)>>' \\c
-         read j
-         if [ $j -eq 0 ]
-         then
-            exit
-         fi
-      else
-         j=1
-      fi
-      if [ $njobs -eq 0 ]
-      then
-         say no running jobs
-      elif [ $j -gt $njobs ]
-      then
-	 abort job number $j exceeds number of running jobs $njobs
-      else
-         jobid=`tail +$j $joblist|awk '{print $1;exit}'`
-         if qstat -a|grep $jobid
-         then
-	    qsub_reqid=`qstat -a | awk "/$jobid/"'{print $'$qstat_reqid'}'`
-            qdel -$quit $qsub_reqid || abort QUIT signal not acknowledged
-         else
-            say suspected rogue process listed. trying to recover...
-            environ=`grep $jobid $joblist|awk '{print $2}'|head -1`
-            if [ -r $environ ]
-            then
-	       SETENV=$environ
-               . $environ
-            {
-	       Wrapup failed Run cycle Main &&\
-               {
-	          grep -v $jobid $joblist >$joblist$$
-	          mv $joblist$$ $joblist
-               }
-            } || abort recover failed
-            else
-	       abort $jobid, environment $environ not found. recover failed.
-            fi
-         fi
-      fi
-      ;;
-   info)
-      njobs=`awk 'END{print NR}' $joblist 2>/dev/null || echo 0`
-      if [ $njobs -eq 0 ]
-      then
-         say no running jobs
-      else
-         say running HARMONIE jobs':'
-         {
-	   for jobid
-	   in `awk '{print $1}' $joblist`
-	   do
-              qstat -a|\
-	      {
-	         grep $jobid ||\
-	         say $jobid has no running image. Suspected rogue process.
-              }
-           done
-         } |\
-	 awk '{print " job " NR ": " $0}'
-
       fi
       ;;
    ps)
@@ -252,20 +148,6 @@ case ${1?"no action specified"} in
                      abort no progress for a non-started experiment.
                   fi;;
       esac
-      ;;
-   cm)
-      cat << EOD
-      Action cm has been disabled. Instead, use 'Harmonie co dir1/file1 dir2/file2 ....'.
-      Provide your user name and a short description in a separate file, e.g. 'Gerard Cats: disable action cm'
-      See also the release notes for HARMONIE version 6.4.1.
-EOD
-      exit 1
-      ;;
-   verify|Verify)
-      shift; Verify
-      ;;
-   [Pp]ar[Ee]xp)
-      shift; ParExp $*
       ;;
    [Pp]rint[Vv]ar)
       shift

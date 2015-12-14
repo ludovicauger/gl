@@ -9,12 +9,8 @@ gl_bd.sms:  boundary intepolation with gl
  LBCN=%LBCN%
  MLL=`echo $SMSPARENT | awk '{print substr($1,4,7)}'`
  MLL=$(( $LBCN + $MLL * $BDINT ))
-   N=`perl -e "printf('%%3.3i', '$MLL')"`
+ N=`perl -e "printf('%%3.3i', '$MLL')"`
 
- if [ $SIMULATION_TYPE = "climate" ] ; then
-   LL=$( Update_LL )
- fi
- 
  #
  # Create boundary files at low resolution for 4DVAR if needed
  #

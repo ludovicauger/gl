@@ -49,16 +49,18 @@ EOI
 
 $complete = 0 ;
 
-# Get the ensmember
+# Get the ensmember, and its dtgbeg
+my $dtgbeg = $ENV{DTGBEG};
 if ( defined $ENSMBR and $ENSMBR >= 0 ) {
-  $ensmbr =  $ENSMBR ;
+  $ensmbr = $ENSMBR;
+  $dtgbeg = &Env('DTGBEG',$ensmbr);
 } else {
   $ensmbr = -1;
 }
 
 # No assimilation during first cycle
 my $dtg = sprintf("%08d%02d",$YMD,$HH);
-if ( $dtg eq $ENV{DTGBEG} and
+if ( $dtg eq $dtgbeg and
      (&Env('ANAATMO',$ensmbr) eq '3DVAR' or
       &Env('ANAATMO',$ensmbr) eq '4DVAR' or
       &Env('ANASURF',$ensmbr) eq 'CANARI' or
@@ -92,22 +94,12 @@ if ( $dtg eq $ENV{DTGBEG} and
 # note that still LL may be overwritten by a command-line argument
 if ( $ENV{SIMULATION_TYPE} eq 'climate' ) {
   if ( $dtg > 0 ) {
-    $LL= `export DTG=$dtg ; Update_LL 2>&1`;
-    chomp $LL ;
+    $LL=`export DTG=$dtg ; Update_LL 2>&1`;
   }
 } else {
-  if ( $ENV{LLMAIN} ) {
-    # Run longer forecasts at LLMAIN_FREQ frequency if LLMAIN is set
-    $llshort = sprintf("%02d", &Env('FCINT',$ensmbr));
-    if ( $HH % $ENV{LLMAIN_FREQ} ) { 
-      $LL = $llshort; 
-    } else { 
-      $LL = &Env('LLMAIN',$ensmbr); 
-    }
-  } else {
-    $LL=&Env('LL',$ensmbr);
-  }
+  $LL = qx( HH2LL.pl $HH $ensmbr );
 }
+chomp $LL;
 
 # Set boundary jobs that have nothing to do complete immediately,
 # without invoking background or batch jobs
@@ -125,14 +117,20 @@ if ( $SMSNAME =~ m|Boundaries/(.*)/?LBC(\d+)/| ) {
   $complete = 1 if ($mll > $cll);
 }
 
-#Set member tasks complete if their FCINT allows
-if ( $SMSNAME =~ m|\/Mbr(\d){3}\/| ) {
-  $complete =1 if ( ( $HH + 24 - $ENV{BeginHour}) % &Env('FCINT',$ensmbr) )
+#Set member tasks complete if HH is not in their HH_LIST list
+if ( not $complete and $SMSNAME =~ m|/Mbr\d{3}/| ) {
+  $complete = 1;
+  my @cycles = &expand_list(&Env('HH_LIST',$ensmbr),"%d");
+  for (my $i=0; $i<=$#cycles; $i++) {
+    if ( $HH == $cycles[$i] ) {
+      $complete = 0;
+      last;
+    }
+  }
 }
 
 if ( $complete ) {
   print STDERR "$SMSNAME was set complete by submission.db\n";
-##   exit;
   goto THE_END;
 }
 
@@ -204,20 +202,19 @@ if ( $host == 0 ) {
 } else {
    @joboutdir=split('/', $jobout_host1);
    $#joboutdir -= 1;	# last element in path is the filename, not a directory
-   $j_h = join('/',@joboutdir);  
+   $j_h = join('/',@joboutdir);
    print STDERR "ssh $smshost 'mkdir -p $j_h'\n";        
    system ("ssh $smshost 'mkdir -p $j_h'");        
 }
 
 # Env_system and PseudoEnvironment for this host
 $Env_system = ${"HM_LIB$host"} . "/Env_system";
-$SETENV = ${"HM_LIB$host"} . "/config-sh/PseudoEnvironment";
 
 # Create headers
 
 $headers = &Headers ( $SMSNAME,$submit_commands,$kill_cmd,$view_cmd,$client,$eoj );
 
-# Handle different forecast lengths, $LL is computed above 
+# Handle different forecast lengths, $LL is computed above
 $headers.= "LL=$LL\n" if ($LL ne '');
 
 # create trailers
@@ -225,7 +222,6 @@ $headers.= "LL=$LL\n" if ($LL ne '');
 $trailers = &Trailers( $SMSNAME,$trailer );
 
  THE_END:
-1;	# to succeed do file
 
 # ------------------------------------------------------------------------------
 sub Headers{
@@ -364,4 +360,4 @@ sub build_list {
   }
 }
 
-1;
+1;	# to succeed do file

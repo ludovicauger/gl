@@ -10,11 +10,6 @@ default.sms:  the default SMS container
  MLL=`echo $SMSPARENT | awk '{print substr($1,4,7)}'`
  MLL=$(( $LBCN + $MLL * $BDINT ))
  
-
- if [ $SIMULATION_TYPE = "climate" ] ; then
-   LL=$( Update_LL )
- fi
-
  # Only run if this is a used forecast length
  BDLLMAX=$(( ((( $LL - 1 ) / $BDINT) +1 ) * $BDINT ))
  if [ $MLL -le $BDLLMAX ] ; then

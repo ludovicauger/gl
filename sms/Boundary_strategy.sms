@@ -6,9 +6,6 @@ default.sms:  the default SMS container
 %end
 
 %nopp
- if [ $SIMULATION_TYPE == "climate" ] ; then
-   LL=$( Update_LL )
- fi
 
  Boundary_strategy.pl > $ARCHIVE/bdstrategy || exit
 
@@ -19,16 +16,6 @@ default.sms:  the default SMS container
  if [ $SLAFLAG -gt 0 ] ; then
 
    # Create the boundary strategy for the SLAF case
-   # Determine the right LL from LLMAIN
-   HH=$( mandtg -hour $DTG )
-   if [ ! -z "$LLMAIN" ] ; then
-     if [ $(( 10#$HH % $LLMAIN_FREQ )) -eq 0 ] ; then
-       LL=$LLMAIN
-     else
-       LL=$FCINT
-     fi
-     unset LLMAIN
-   fi
 
    DTG=$( mandtg $DTG + -$SLAFLAG )
    LL=$(( $LL + $SLAFLAG ))

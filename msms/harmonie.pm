@@ -21,13 +21,13 @@
 %env = (
    'ANAATMO'  => { 0 => '3DVAR', 1 => '3DVAR' },
    'HWRITUPTIMES' => { 0 => '00-21:3,24-60:6', 1 => '00-21:3,24-60:6' },
+   'HH_LIST' => { 0 => '00-18:6', 1 => '00-18:6' },
    'LSMIXBC'  => { 0 => 'yes', 1 => 'yes' },
    'ANASURF'  => { 0 => 'CANARI_OI_MAIN', 1 => 'CANARI_OI_MAIN' },
-   'FCINT'    => { 0 => 6,       1 => 6 },
    'ENSBDMBR' => [ 0, 0, 1..20 ],
    'PHYSICS'  => [ 'arome','alaro','alaro','arome' ],
    'ENSCTL'   => [ '000',  '001',  '001',  '000' ],
-   'TSTEP'    => [ '60',  '80',  '80',  '60' ],
+   'TSTEP'    => [ '75',  '80',  '80',  '75' ],
 # START Example of SLAF setup
 #   'ENSBDMBR' => [ 0 ],
 #   'PHYSICS'  => ['arome'],
@@ -37,7 +37,7 @@
 #   'SLAFK'    => ['0.0','1.75','-1.75','1.50','-1.50','1.25','-1.25','1.0','-1.0'],
 # END Example of SLAF setup
 
-### Normally NO NEED to change the variables below
+### Normally NO NEED to change the settings below
    'ARCHIVE' => '${ARCHIVE}/mbr@EEE@/',
    'EXTRARCH' => '${EXTRARCH}/${OBSMON_EXP}/mbr@EEE@/',
    'CLIMDIR' => '$CLIMDIR/mbr@EEE@',
@@ -50,32 +50,55 @@
 		       return '$BDDIR/mbr'.sprintf('%03d',&Env('ENSBDMBR',$mbr));
 		    }
                   },
-   'FirstHour' => sub { my $mbr = shift;
-			return $ENV{StartHour} % &Env('FCINT',$mbr);
-                      }
+   'FCINT' => sub { my $mbr = shift;
+		    my @cycles = &expand_list(&Env('HH_LIST',$mbr),"%d");
+		    return $cycles[0] + 24 - $cycles[-1];
+                  },
+   'DTGBEG' => sub { my $mbr = shift;
+		     my $dtgbeg = $ENV{DTGBEG};
+		     my $hhbeg = substr($dtgbeg,8,2);
+		     my @cycles = &expand_list(&Env('HH_LIST',$mbr),"%d");
+		     return $dtgbeg unless(@cycles);
+		     push(@cycles,$cycles[0]+24);
+		     for (my $i=0; $i<=$#cycles; $i++) {
+			my $hh = $cycles[$i];
+			if ($hh == $hhbeg) {
+			   return $dtgbeg;
+			} elsif ( $hh > $hhbeg ) {
+			   if ( $hh < 24 ) {
+			      return substr($dtgbeg,0,8) . sprintf "%02d", $hh;
+			   } else {
+			      my $diff = $hh - $hhbeg;
+			      chomp(my $dtg=qx(mandtg $dtgbeg + $diff));
+			      return $dtg;
+			   }
+			}
+		     }
+                   }
     );
 
 
 ## ============================================================================
-## No need to change the subroutine below unless you know what you are doing
+## No need to change the subroutines below unless you know what you are doing
 
 sub Env {
 # Usage: Env('var','mbr'[,'test'])
 # If 'mbr' is a number or 'min' or 'max', then 'test' is ignored (should be empty).
 # If 'mbr' is 'any' or 'all', 'test' should be a string.
 
-   my $var = shift;
-   my $mbr = shift;
-   my $test = shift;
+   my ($var,$mbr,$test) = @_;
    die "Nonexistent environment variable '$var' in &Env\n"
       unless (exists $ENV{$var});
    die "Illegal second argument in &Env('$var','$mbr')\n"
-       unless ($mbr =~ /^([+-]?\d+|all|any|min|max)$/);
+       unless ($mbr =~ /^([+-]?\d+|all|any|min|max|union)$/);
+   return $ENV{$var} if ($mbr == -1);
    my $dbg = ($DEBUG > 2);
 
    my %inires = ( 'all'=>1, 'min'=>2147483647, 'max'=>-2147483647 );
    my $result = ( exists $inires{$mbr} ? $inires{$mbr} : 0 );
+   my %union = ();
    my @elist = split(':',$ENV{ENSMSELX});
+   return $ENV{$var} unless (@elist);
    for (my $i=0; $i<=$#elist; $i++) {
       my $eee = $elist[$i];
       my $e = sprintf("%d",$eee);
@@ -93,14 +116,15 @@ sub Env {
 	    $val = $env{$var}[$aix];
 	 } elsif ( ref($env{$var}) eq 'CODE' ) {
 	    my $cref = $env{$var};
-	    $val = &{$cref}($mbr,$test,@_);
+	    $val = $cref->($mbr,$test,@_);
 	 } else {
 	    $val = $env{$var};
 	    $val =~ s|\@EEE\@|$eee|g;
 	    $val =~ s|/mbr\-1||g;
 	 }
       } else {
-	 return $val unless ($mbr eq 'any' or $mbr eq 'all');
+	 return $val unless ($mbr eq 'any' or $mbr eq 'all'
+			     or $mbr eq 'union');
       }
       if ($mbr eq 'any') {
 	 $result |= ($val eq $test);
@@ -110,11 +134,46 @@ sub Env {
 	 $result = $val if ($val < $result);
       } elsif ($mbr eq 'max') {
 	 $result = $val if ($val > $result);
+      } elsif ($mbr eq 'union') {
+	 for ( &expand_list($val,"%d") ) { $union{$_} = 1; }
       } elsif ($mbr == $e) {
 	 print DEBUG "Env($var,$mbr) -> $val\n" if $dbg;
 	 return $val;
       }
    }
+   if ( $mbr eq 'union' ) {
+      $result = join(' ', sort { $a <=> $b } keys %union);
+   }
    print DEBUG "Env($var,$mbr,$test) -> $result\n" if $dbg;
    return $result;
 }
+
+sub expand_list {
+   my $value = shift;
+   my $format = shift || "%03d";
+   my $sep = shift || ':';
+   # remove duplicates, and convert to numerically sorted array
+   my %items = ();
+   for my $item ( split(',',$value) ) {
+      if ( $item =~ /^(\d+)\-(\d+)$/ ) {
+	 for my $mbr ( $1 .. $2 ) { $items{$mbr} = 1; }
+      } elsif ( $item =~ /^(\d+)\-(\d+)\:(\d+)$/ ) {
+         for (my $mbr=$1; $mbr<=$2; $mbr+=$3) { $items{$mbr} = 1; }
+      } elsif ( $item =~ /^(\d+)$/ ) {
+         $items{$1} = 1;
+      } else {
+         die "$0: '$value' is in error: bad syntax: '$item'\n";
+      }
+   }
+   my @list = ();
+   for my $item ( sort { $a <=> $b } keys %items ) {
+      push @list, sprintf($format,$item);
+   }
+   if ( @list ) {
+      return wantarray ? @list : join($sep,@list);
+   } else {
+      return '';
+   }
+}
+
+1;

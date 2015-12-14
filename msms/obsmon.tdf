@@ -47,7 +47,7 @@ suite $ENV{EXP}
       trigger ( Build == complete )
       repeat date YMD $ENV{StartDatePP} $ENV{EndDate}
       family Hour
-         repeat integer HH $ENV{FirstHour} 23 &Env('FCINT','min') # but skip head and tail:
+         repeat enumerated HH &Env('HH_LIST','union')
          complete ( ( ( ../Postprocessing:YMD <= $ENV{StartDatePP} ) and \
                                     ( Hour:HH <  $ENV{StartHourPP} ) ) or \
                     ( ( ../Postprocessing:YMD >= $ENV{EndDate}     ) and \

@@ -72,9 +72,11 @@ VLEV=65                                 # Vertical level definition.
                                         # HIRLAM_60, MF_60,HIRLAM_40, or
                                         # BOUNDARIES = same number of levs as on boundary file.
                                         # See the other choices from scr/Vertical_levels.pl
-LL=${LL-06}                             # Forecast length   [h]
-LLMAIN_FREQ=6                           # Frequency for longer forecasts with LLMAIN forecast length
-                                        # Only active if LLMAIN is set
+
+# **** Cycles to run, and their forecast length ****
+HH_LIST="00-21:3"                        # Which cycles to run, replaces FCINT
+LL_LIST="12,3"                            # Forecast lengths for the cycles [h], replaces LL, LLMAIN
+                                        # The LL_LIST list is wrapped around if necessary, to fit HH_LIST
 
 # **** High level forecast options ****
 NAMELIST_BASE="harmonie"                # Input for namelist generation (harmonie|alaro1)
@@ -127,8 +129,6 @@ SST=BOUNDARY                            # Which SST fields to be used in surface
 LSMIXBC=no                              # Spectral mixing of LBC0 file before assimilation
 [ "$ANAATMO" = 3DVAR ] && LSMIXBC=yes
 JB_INTERPOL=no                          # Interpolation of structure functions from a pre-defined domain to your domain
-
-FCINT=03                                # Assimilation cycle interval [h]
 
 # **** Observations ****
 OBDIR=$HM_DATA/observations             # Observation file directory
@@ -295,7 +295,7 @@ VOBSDIR=$EXTRARCH                       # Local directory of pre-extracted vobs 
 FLDEXTR=yes                             # Extract model data for verification from model files (yes|no)
 FLDEXTR_TASKS=1                         # Number of parallel tasks for field extraction
 VFLDEXP=$EXP
-VER_SDATE=$DTGBEG                       # Start verification date in format ($DTGBEG|YYYYMMDDHH)  
+VER_SDATE=$DTGBEG                       # Start verification date in format ($DTGBEG|YYYYMMDDHH)
                                         # applicable if VERIFY=yes
                                         # applicable if VERIFY=yes
 
@@ -328,7 +328,7 @@ MAPBIN=MAPBIN=$HM_DATA/lib/util/mapbin
 MAIL_ON_ABORT=                          # you@work,you@home
 
 # Exporting variables for the system
-export ARCHIVE_ROOT EXTRARCH BINDIR LL LLMAIN_FREQ WRK CLIMDIR MODEL
+export ARCHIVE_ROOT EXTRARCH BINDIR HH_LIST LL_LIST WRK CLIMDIR MODEL
 export BDLIB BDDIR BDINT BDSTRATEGY NBDMAX MARS_EXPVER HOST_MODEL
 export GRID_TYPE
 export TFLAG POSTP RCR_POSTP CONVERTFA ARCHIVE_FORMAT MAKEGRIB_LISTENERS GRIB_TIME_UNIT

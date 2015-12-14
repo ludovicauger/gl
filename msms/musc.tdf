@@ -54,7 +54,7 @@ endif
       trigger ( MakeCycleInput:YMD lt ( Postprocessing:YMD + 3 ))
 
       family Hour
-         repeat integer HH $ENV{FirstHour} 23 $ENV{FCINT} # but skip head and tail:
+         repeat enumerated HH &Env('HH_LIST','union')
          trigger ( ../InitRun == complete && ../Build == complete )
          complete ( ( ( ../MakeCycleInput:YMD le $ENV{StartDate} ) and \
                                     ( Hour:HH lt $ENV{StartHour} ) ) or \
@@ -84,7 +84,7 @@ endif
       trigger ( Build == complete )
 
       family Hour
-         repeat integer HH $ENV{FirstHour} 23 $ENV{FCINT} # but skip head and tail:
+         repeat enumerated HH &Env('HH_LIST','union')
          complete ( ( ( ../Date:YMD le $ENV{StartDate} ) and \
                           ( Hour:HH lt $ENV{StartHour} ) ) or \
                     ( ( ../Date:YMD ge $ENV{EndDate}   ) and \
@@ -115,7 +115,7 @@ endif
       trigger ( Build == complete )
       repeat date YMD $ENV{StartDatePP} $ENV{EndDate}
       family Hour
-         repeat integer HH $ENV{FirstHour} 23 $ENV{FCINT} # but skip head and tail:
+         repeat enumerated HH &Env('HH_LIST','union')
          complete ( ( ( ../Postprocessing:YMD le $ENV{StartDatePP} ) and \
                                     ( Hour:HH lt $ENV{StartHourPP} ) ) or \
                     ( ( ../Postprocessing:YMD ge $ENV{EndDate}     ) and \

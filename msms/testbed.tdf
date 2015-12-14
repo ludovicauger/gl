@@ -50,6 +50,7 @@ endif
 
    family Testbed
       repeat integer CASE 1 $ENV{TESTBED_CASES} 1
+      complete [ $ENV{COMPLETE_FAMILY} =~ /:Testbed:/ ]
       trigger ( Build == complete and InitRun == complete )
 
       family Test_case

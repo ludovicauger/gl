@@ -42,7 +42,7 @@ if ( $config eq "undefined" ) {
 
 my $dtg       = 2008093018;
 my $dtgend    = 2008100100;
-my $ll        =06;
+my $ll        = 6;
 
 #
 # Find host
@@ -51,8 +51,6 @@ my $ll        =06;
 my $host;
 $host=`hostname` or $host="default";
 chomp $host; 
-# Login nodes on njord are f02n07l & f05n07l
-if ( ($host eq "f02n07l") || ($host eq "f05n07l") ) { $host="njord"; }
 # Login nodes on fionn are ....
 if ( $host =~ /fionn/ ) { $host="fionn"; }
 # Met Éireann PCs
@@ -64,8 +62,6 @@ if ( $host =~ /rcampc/ ) { $host="realin"; }
 if ( $host =~ /ecga/ ) { $host="ecgate"; }
 # Force ecgbNN hostname to ecgb
 if ( $host =~ /ecgb/ ) { $host="ecgb"; }
-# Force svcs1 and svcs2 hostname to ve
-if ( $host =~ /svcs/ ) { $host="ve"; }
 # Force service1 and service2 hostname to vilje
 if ( $host =~ /service/ ) { $host="vilje"; }
 
@@ -90,10 +86,10 @@ my $DECOMPOSITION = '2D';
 # These will be added to any chosen configuration
 #
 
- my %host_defs = (
+my %host_defs = (
 
   'default' => {
-   'LL'             => $ll,
+   'LL_LIST'          => $ll,
    'BINDIR'         => '$HM_DATA/../'.$EXP.'/bin',
    'BUILD'          => 'no',
    'BUILD_ROOTPACK' => 'no',
@@ -185,6 +181,13 @@ my $DECOMPOSITION = '2D';
    'JBDIR'      => '/disk1/testbed_data/38h1/jbdata',
    'SMSTASKMAX'=> '2',
   },
+  'pc4161' => {
+   'BDDIR'      => '/disk1/HM_const/testbed_data/38h1/$BDLIB/',
+   'OBDIR'      => '/disk1/HM_const/testbed_data/38h1/observations/',
+   'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
+   'JBDIR'      => '/disk1/HM_const/testbed_data/38h1/jbdata',
+   'SMSTASKMAX' => '2',
+  },
  );
 
 unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
@@ -254,8 +257,8 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'HarmonEPS'}{'ENSMSEL'}    = '0-3' ;
  $test_defs{'HarmonEPS'}{'ENSINIPERT'} = 'bnd' ;
  $test_defs{'HarmonEPS'}{'DFI'}        = 'none' ;
- $test_defs{'HarmonEPS'}{'LL'}         = '12' ;
- $test_defs{'HarmonEPS'}{'FCINT'}      = '12' ;
+ $test_defs{'HarmonEPS'}{'LL_LIST'}      = '12' ;
+ $test_defs{'HarmonEPS'}{'HH_LIST'}     = '0,12' ;
  $test_defs{'HarmonEPS'}{'OBSMONITOR'} = 'no' ;
  $test_defs{'HarmonEPS'}{'SWRITUPTIMES'} = '"06,12"' ;
  $test_defs{'HarmonEPS'}{'HWRITUPTIMES'} = '"06,12"' ;
@@ -275,8 +278,8 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'AROME_EPS_COMP'}{'config'}     = 'AROME_3DVAR' ;
  $test_defs{'AROME_EPS_COMP'}{'description'}= 'AROME EPS control comparison' ;
  $test_defs{'AROME_EPS_COMP'}{'DFI'}        = 'none' ;
- $test_defs{'AROME_EPS_COMP'}{'LL'}         = '06' ;
- $test_defs{'AROME_EPS_COMP'}{'FCINT'}      = '06' ;
+ $test_defs{'AROME_EPS_COMP'}{'LL_LIST'}      = '6' ;
+ $test_defs{'AROME_EPS_COMP'}{'HH_LIST'}     = '0-18:6' ;
  $test_defs{'AROME_EPS_COMP'}{'HOST_MODEL'} = 'ifs' ;
  $test_defs{'AROME_EPS_COMP'}{'BDSTRATEGY'} = 'eps_ec' ;
  $test_defs{'AROME_EPS_COMP'}{'SWRITUPTIMES'} = '"06,12"' ;
@@ -292,8 +295,8 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'ALARO_EPS_COMP'}{'config'}     = 'ALARO_3DVAR' ;
  $test_defs{'ALARO_EPS_COMP'}{'description'}= 'ALARO EPS control comparison' ;
  $test_defs{'ALARO_EPS_COMP'}{'DFI'}        = 'none' ;
- $test_defs{'ALARO_EPS_COMP'}{'LL'}         = '06' ;
- $test_defs{'ALARO_EPS_COMP'}{'FCINT'}      = '06' ;
+ $test_defs{'ALARO_EPS_COMP'}{'LL_LIST'}      = '6' ;
+ $test_defs{'ALARO_EPS_COMP'}{'HH_LIST'}     = '0-18:6' ;
  $test_defs{'ALARO_EPS_COMP'}{'HOST_MODEL'} = 'ifs' ;
  $test_defs{'ALARO_EPS_COMP'}{'BDSTRATEGY'} = 'eps_ec' ;
  $test_defs{'ALARO_EPS_COMP'}{'SWRITUPTIMES'} = '"06,12"' ;
@@ -695,7 +698,7 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  }
  $starter .= "DTG=$test_defs{$config}{'DTG'} DTGEND=$test_defs{$config}{'DTGEND'} ";
  $starter .= "PLAYFILE=$test_defs{$config}{'PLAYFILE'} "; 
- $starter .= "AUTOEXIT=1 SCHEDULER=$ENV{SCHEDULER} " ;
+ $starter .= "AUTOEXIT=1 SCHEDULER=$ENV{SCHEDULER} CLEAN=true " ;
  # Set SMSTASKMAX if wanted
  if ( defined($test_defs{$config}{'USE_SMSTASKMAX'}) ){
    if ( $test_defs{$config}{'USE_SMSTASKMAX'} > 0 ) {

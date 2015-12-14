@@ -83,42 +83,43 @@ perform () {
 
 #================ analyse command line into env HM_CLA and var $command
 
-      while [ $# -gt 0 ]
-      do
-         if echo $1 |grep '=' >/dev/null
-         then
-            if echo $1 | grep '^DTG=' >/dev/null; then 	# skip DTG
-               : nothing
-            else
-               HM_CLA="$HM_CLA $1"
-            fi
-	    perform $1
-         else
-	    command=$command' '$1
-         fi
-         shift
-      done
+while [ $# -gt 0 ]; do
+    cla=$1
+    if echo $cla | grep '=' >/dev/null ; then
+        if echo $cla | grep '^DTG=' >/dev/null; then 	# skip DTG
+            : nothing
+	elif echo $cla | grep '^LL=' >/dev/null; then     # LL -> LL_CLA
+	    cla=$( echo $cla | sed 's/LL=/LL_CLA=/' )
+	    HM_CLA="$HM_CLA $cla"
+        else
+            HM_CLA="$HM_CLA $cla"
+        fi
+	perform $cla
+    else
+	command=$command' '$cla
+    fi
+    shift
+done
 
 #============================================ experiment name and HM_WD
 HM_HOME=${HM_HOME-$( dirname `pwd` )}
-if [ ! "$EXP" ]
-then
-      timestamp EXP not set, trying to derive it from cwd
-      cwd=`pwd`
-      EXP=`basename $cwd`
-      if [ $HM_HOME/$EXP = $cwd ]; then
-         timestamp I think EXP is $EXP
-         if echo $EXP | grep '\.' >/dev/null
-         then
-           timestamp ERROR: Your experiment name $EXP contains . which is not allowed
-           exit 1
-         fi
-         export EXP
-      else
-         timestamp "EXP not set, and cwd not of the form 'HM_HOME/exp'"
-         timestamp "cwd='`pwd`'; HM_HOME='$HM_HOME'; Harmonie failed"
-         exit 1
-      fi
+if [ ! "$EXP" ]; then
+    timestamp EXP not set, trying to derive it from cwd
+    cwd=`pwd`
+    EXP=`basename $cwd`
+    if [ $HM_HOME/$EXP = $cwd ]; then
+        timestamp I think EXP is $EXP
+        if echo $EXP | grep '\.' >/dev/null
+        then
+            timestamp ERROR: Your experiment name $EXP contains . which is not allowed
+            exit 1
+        fi
+        export EXP
+    else
+        timestamp "EXP not set, and cwd not of the form 'HM_HOME/exp'"
+        timestamp "cwd='`pwd`'; HM_HOME='$HM_HOME'; Harmonie failed"
+        exit 1
+    fi
 fi
 [ -d "$HM_HOME" ] || { timestamp "HM_HOME ($HM_HOME) is not a directory"; exit 1; }
 HM_WD=$HM_HOME/$EXP

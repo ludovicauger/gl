@@ -7,28 +7,15 @@
 # 3. Call MARS to retrieve/stage the missing files.
 #
 
-# Modify LL in case of climate simulation
-if [ $SIMULATION_TYPE == "climate" ] ; then
-  LL=$( Update_LL )
-fi
-
 function slaf_strat () {
 
  # Generate list for the SLAF boundary files
  SSDTG=$DTG
  SSLL=$LL
 
- # Determine the right LL from LLMAIN
+ # Determine the right LL from HH
  HH=$( mandtg -hour $SSDTG )
- if [ ! -z "$LLMAIN" ] ; then
-  if [ $(( $HH % $LLMAIN_FREQ )) -eq 0 ] ; then
-    LL=$LLMAIN
-  else
-    LL=$FCINT
-  fi
-  SSLLMAIN=$LLMAIN
-  unset LLMAIN
- fi
+ LL=$( HH2LL.pl $HH )
 
  DTG=$( mandtg $DTG + -$SLAFLAG )
  LL=$(( $LL + $SLAFLAG ))
@@ -39,10 +26,6 @@ function slaf_strat () {
  DTG=$SSDTG
  LL=$SSLL
  unset LLSHIFT
- if [ ! -z $SSLLMAIN ] ; then
-  export LLMAIN=$SSLLMAIN
-  unset SSLLMAIN
- fi
 
 }
 

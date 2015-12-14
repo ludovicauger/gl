@@ -74,7 +74,7 @@ endif
       endfamily # MARS
 
       family Hour
-         repeat integer HH &Env('FirstHour','min') 23 &Env('FCINT','min') # but skip head and tail:
+         repeat enumerated HH &Env('HH_LIST','union')
          trigger ( ../Build == complete )
          complete ( ( ( ../MakeCycleInput:YMD <= $ENV{StartDate} ) and \
                                     ( Hour:HH <  $ENV{StartHour} ) ) or \
@@ -218,7 +218,7 @@ endloop # ENSMBR
       trigger ( Build == complete )
 
       family Hour
-         repeat integer HH &Env('FirstHour','min') 23 &Env('FCINT','min') # but skip head and tail:
+         repeat enumerated HH &Env('HH_LIST','union')
          complete ( ( ( ../Date:YMD <= $ENV{StartDate} ) and \
                           ( Hour:HH <  $ENV{StartHour} ) ) or \
                     ( ( ../Date:YMD >= $ENV{EndDate}   ) and \
@@ -350,13 +350,14 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
     if ( '@EEE@' ne '-1' )
          family Perturbations
            trigger ( Analysis == complete )
-        if ( $ENV{ENSINIPERT} eq 'randb' )
+         if ( $ENV{ENSINIPERT} eq 'randb' )
           if ( &Env('ENSCTL','@EEE@') == @EEE@ )
              task RunBgpert
               trigger ( ../../Mbr&Env('ENSCTL','@EEE@')/Analysis == complete )
              task BlendBgpert
               trigger ( RunBgpert == complete )
-          elsif ( $ENV{ENSINIPERT} eq 'bnd' )
+          endif
+         elsif ( $ENV{ENSINIPERT} eq 'bnd' )
             task PertAna
           if ( $ENV{ENSINIPERT} eq 'bnd' )
                complete [ &Env('ENSCTL','@EEE@') eq '@EEE@' and &Env('SLAFLAG','@EEE@') == 0 ]
@@ -368,7 +369,7 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
           else
                complete 1
           endif
-        endif
+         endif
          endfamily # Perturbations
     endif
 
@@ -447,7 +448,7 @@ endif
       trigger ( Build == complete )
       repeat date YMD $ENV{StartDatePP} $ENV{EndDate}
       family Hour
-         repeat integer HH &Env('FirstHour','min') 23 &Env('FCINT','min') # but skip head and tail:
+         repeat enumerated HH &Env('HH_LIST','union')
          complete ( ( ( ../Postprocessing:YMD <= $ENV{StartDatePP} ) and \
                                     ( Hour:HH <  $ENV{StartHourPP} ) ) or \
                     ( ( ../Postprocessing:YMD >= $ENV{EndDate}     ) and \

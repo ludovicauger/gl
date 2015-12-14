@@ -31,38 +31,37 @@
 USER=${USER-`logname`}
 EXP=${EXP?"Give experiment code before running Start"} # Experiment code
 
-if [ $EXP = ref ]; then
-   DTG=${DTG-1995070300}   # default date/time (yyyymmddhh)
-   DTGEND=${DTGEND-1995070306}
-   [ $DTGEND -lt $DTG ] && DTGEND=$DTG
-   LL=${LL-06}
-fi
-
 DTG=${DTG?"Give date/time group DTG before running Start"} # yyyymmddhh
 
 cd $HM_WD
 
 # Source the configuration
 . sms/config_exp.h
-. include.ass
-
-# Find longest forecast and boundary file lengths
-# mSMS needs this for the PLAYFILE
-export LLMAX=0
-if [ $SIMULATION_TYPE = "climate" ] ; then
-  LLMAX=$(( 31 * 24 ))
-else
-  if [ "$LL" ] ;then
-    LLMAX=$LL
-  fi
-  if [ "$LLMAIN" ] ; then
-    [[ $LLMAIN -gt $LLMAX ]] && LLMAX=$LLMAIN
-  fi
-fi
+. scr/include.ass
 
 # Check options and create additional updated config file
 perl -S CheckOptions.pl || exit
 . $HM_LIB/sms/config_updated.h
+
+# Compute derived EPS quantities, needed in harmonie.tdf
+export ENSSIZE ENSMFIRST ENSMLAST
+ENSSIZE=`perl -S Ens_util.pl ENSSIZE`
+ENSMFIRST=`perl -S Ens_util.pl ENSMFIRST`
+ENSMLAST=`perl -S Ens_util.pl ENSMLAST`
+ENSCTL=`perl -S Ens_util.pl ENSCTL $ENSCTL`
+
+# Find longest forecast and boundary file lengths
+# mSMS needs this for the PLAYFILE
+export LLMAX=0
+if [ "$SIMULATION_TYPE" = "climate" ] ; then
+  LLMAX=$(( 31 * 24 ))
+else
+  if [ ${LL_CLA-0} -gt 0 ]; then
+    LLMAX=$LL_CLA
+  else
+    LLMAX=$(perl -S Ens_util.pl LLMAX)
+  fi
+fi
 
 export BDLLMAX=0
 bdllmax=$(( $LLMAX + $BDINT - 1 ))
@@ -83,22 +82,11 @@ export BDSTEP=$(( $BDINT * $NBDMAX ))
 
 #===== preparatory actions
 
-$MKDIR $HM_LIB/config-sh
-SETENV=$HM_LIB/config-sh/PseudoEnvironment
-export SETENV
-rm -f $SETENV
-
-cat << EOD >> $SETENV
-#  set shell flags
-##. Trace
-EOD
-
 if [ "$CLEAN" != false ]
 then
 #  create progress log files
    cat << EOD > $HM_WD/progress.log
 DTG=$DTG export DTG
-LATEST=$FFG export LATEST
 DTGBEG=$DTG
 EOD
 fi  # end if-test on CLEAN
@@ -115,7 +103,7 @@ fi  # end if-test on CLEAN
   HM_CLA="`perl -ne 'unless ( m~\bDTG=~ ) { s/export .*$//; print }' $HM_WD/progress.log` $HM_CLA"
 }
 
-# SMS runs in HM_DATA
+# SMS/ecFlow runs in HM_DATA
 cd $HM_DATA
 
 # Check that another mSMS scheduler is not already running for this EXP
@@ -139,25 +127,14 @@ fi
 . $HM_WD/progress.log
 					export DTGBEG
 DTGEND=${DTGEND-$DTG}			export DTGEND
-BeginHour=`mandtg -hour $DTGBEG`        export BeginHour
 StartDate=`mandtg -date $DTG`		export StartDate
 StartHour=`mandtg -hour $DTG`		export StartHour
 EndDate=`mandtg -date $DTGEND`		export EndDate
 EndHour=`mandtg -hour $DTGEND`		export EndHour
-FCINT=$FCINT				export FCINT
 . $HM_WD/progressPP.log
 StartDatePP=`mandtg -date $DTGPP`	export StartDatePP
 StartHourPP=`mandtg -hour $DTGPP`	export StartHourPP
 					export LL
-FirstHour=$(( 10#$StartHour % $FCINT )) export FirstHour
-
-# Compute derived EPS quantities, needed in harmonie.tdf
-export ENSSIZE ENSMFIRST ENSMLAST
-ENSSIZE=`perl -S Ens_util.pl ENSSIZE`
-ENSMFIRST=`perl -S Ens_util.pl ENSMFIRST`
-ENSMLAST=`perl -S Ens_util.pl ENSMLAST`
-ENSCTL=`perl -S Ens_util.pl ENSCTL $ENSCTL`
-
 # Make sure the PLAYFILE is defined and a part of the environment regardless if it is set as CLA
 [ "$PLAYFILE" ] || 
 if [ $SIMULATION_TYPE = "climate" ] ; then

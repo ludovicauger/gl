@@ -48,6 +48,7 @@ sub get_bdoffset {
 sub gen_list {
 
    my $value = shift ;
+   my $format = shift || "%03d";
    # sort, remove duplicates, and convert to 3-digit colon separated list
    my %Mbrs = ();
    for my $item ( split(',',$value) ) {
@@ -67,14 +68,14 @@ sub gen_list {
    }
    my @list = ();
    for my $item ( sort { $a <=> $b } keys %Mbrs ) {
-      push @list, sprintf("%03d",$item);
+      push @list, sprintf($format,$item);
    }
    if ( @list ) {
-      return join(':',@list);
+      return wantarray ? @list : join(':',@list);
    } else {
       return '';
    }
 } ;
 ###################################################################
 
-1; 
+1;

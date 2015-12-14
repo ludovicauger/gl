@@ -251,7 +251,7 @@ OFORMAT="BUFR"
 # Shuffle will operate from ANALYSISTIME - $SHUFFLE_LMARGIN
 # and ANALYSISTIME + $SHUFFLE_RMARGIN (in minutes)
 
-
+FCINT=${FCINT-1}
 if [ $ANAATMO = 4DVAR ]; then
  # These settings are preliminary
  SHUFFLE_LMARGIN=$(( - 60 ))

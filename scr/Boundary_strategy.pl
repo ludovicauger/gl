@@ -109,14 +109,7 @@ $rules{'aro'} = $rules{'ald'} ;
 
 $dtg        = $ENV{DTG} or die "DTG not set, unable to continue \n";;
 $hh         = $dtg % 100 ;
-
-if ( $ENV{LLMAIN} ) { 
-   # Account for shorter forecasts at 06/18 if LLMAIN is set 
-   $llshort = sprintf("%02d", $ENV{FCINT}); 
-   if ( $hh % $ENV{LLMAIN_FREQ} ) { $ll = $llshort; } else { $ll = $ENV{LLMAIN}; } 
-} else { 
-  $ll=$ENV{LL} ; 
-} ; 
+$ll         = $ENV{LL} ; 
 
 if ( $ENV{LLSHIFT} ) { 
   $llshift = $ENV{LLSHIFT};

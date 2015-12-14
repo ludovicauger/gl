@@ -36,7 +36,7 @@ cd $HM_LIB/util/monitor/scr || exit
 
 SDATE=$( mandtg -date $VER_SDATE )
 EDATE=$( mandtg -date $DTG       )
-VERLIST=$( perl -S Output_freq.pl TDF_VERILIST ${LLMAIN-$LL} ) || exit
+VERLIST=$( perl -S Output_freq.pl TDF_VERILIST $LL ) || exit
 MIN_VERI_DIFF=$( perl -S Output_freq.pl MIN_VERI_DIFF ) || exit
 
 # Set WebgraF environment variables

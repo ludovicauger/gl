@@ -96,12 +96,8 @@ if ( $CLEANING_LEVEL eq "default" ) {
  $keep_ob=24*2;
  $keep_log=24*7;
 
- my @elist = split(':',$ENV{ENSMSELX});
- my @m = (0) ;
- foreach my $e (@elist) {
-   @m = (@m,&Env('SLAFLAG',$e));
- }
- $keep_bd += max(@m);
+ # Make sure we do not remove boundaries required for SLAF
+ $keep_bd += &Env('SLAFLAG','max');
 
 } elsif ( $CLEANING_LEVEL eq "slow" ) {
 

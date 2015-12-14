@@ -24,7 +24,7 @@ foreach $var ( qw/ HM_LIB
                    DOMAIN ARCHIVE_ROOT
                    PHYSICS DYNAMICS SURFACE DFI
                    ANAATMO ANASURF
-                   FCINT BDINT 
+                   FCINT BDINT
                    HOST_MODEL HOST_SURFEX
                    NOUTERLOOP ILRES DOMAIN
                    TFLAG SCHEDULER
@@ -36,6 +36,7 @@ foreach $var ( qw/ HM_LIB
                    HWRITUPTIMES SWRITUPTIMES
                    SURFEX_OUTPUT_FORMAT SURFEX_LSELECT
                    SURFEX_DUMP_STATE_STEPS
+                   HH_LIST LL_LIST
                    / ) {
    if ( exists $ENV{$var} ) {
       $$var=$ENV{$var};
@@ -76,6 +77,28 @@ if ( not $dry ) {
 # 3.  check options
 # -----------------
 
+# Check validity/consistency of HH_LIST and LL_LIST
+my @cycles = &gen_list($HH_LIST,"%d");
+my @fclen = split(',',$LL_LIST);   #TODO: improve
+if ( scalar(@cycles) % scalar(@fclen) != 0 ) {
+   $error .= "The HH_LIST and LL_LIST lists have incompatible lengths!\n"
+       . "   HH_LIST has length: ".scalar(@cycles)."\n"
+       . "   LL_LIST  has length: ".scalar(@fclen)."\n\n";
+}
+if ( scalar(@cycles) > 1 ) {
+   $FCINT = $cycles[0] + 24 - $cycles[-1];
+   for (my $i=1; $i<=$#cycles; $i++) {
+      my $fcint = $cycles[$i] - $cycles[$i-1];
+      if ($fcint != $FCINT) {
+	 $error .= "The HH_LIST array does not give a fixed forecast interval FCINT!\n"
+	     . "   This is currently not allowed.\n\n";
+	 last;
+      }
+   }
+} else {
+   $FCINT = 24;
+}
+$ENV{FCINT} = $FCINT;
 
 #
 # Define physics options
@@ -107,12 +130,12 @@ if ( not $dry ) {
 #
 # Check IFS LBCs
 #
-$dtg    = $ENV{DTGBEG} or $dtg = $ENV{DTG} ;
+$dtg = $ENV{DTGBEG} or $dtg = $ENV{DTG} ;
 $playfile = $ENV{PLAYFILE} or $playfile="harmonie";
 if ( ($BDINT lt 3) && ($HOST_MODEL eq "ifs")  && ($dtg lt 2011111512) &&
 ($playfile eq "harmonie")) {
   $error .= "ERROR: BDINT must >= 3 to use $HOST_MODEL LBCs before 2011111512\n       Please change value of BDINT in sms/config_exp.h\n\n";
-  };
+};
 
 #
 # Check PHYSICS
@@ -378,12 +401,15 @@ if ( not $dry and $ensmbr < 0 ) {
   #
   # Update the sms/config_update.h file
   #
-  print CU "\n\n# Domain definitions for domain ".$DOMAIN."\n";
+  print CU "\n# Domain definitions for domain ".$DOMAIN."\n";
   for my $var ( sort keys %domain_props ) {
     print CU "export $var=".$domain_props{$var}."\n";
   }
 
-  print CU "\n\n# Other definitions for domain ".$DOMAIN."\n";
+  print CU "\n# Other definitions for domain ".$DOMAIN."\n";
+
+  # Default forecast interval
+  print CU "export FCINT=$FCINT\n";
 
   # Archive path
   print CU 'export ARCHIVE=$ARCHIVE_ROOT/$YY/$MM/$DD/$HH/'."\n";
@@ -396,18 +422,24 @@ if ( not $dry and $ensmbr < 0 ) {
 
   # Expand and set EPS variables
   $ENSMSELX = `Ens_util.pl ENSMSEL $ENSMSEL` ;
- 
   print CU "export ENSMSELX=$ENSMSELX\n";
 
+  # Insert computation of forecast length
+  if ( $ENV{SIMULATION_TYPE} eq "climate" ) {
+     print CU 'LL=$( Update_LL )'."\n";
+  } else {
+     print CU 'LL=$( HH2LL.pl $HH $ENSMBR )'."\n";
+  }
+  print CU "export LL\n";
+
   #
-  # Manipulate LL if we are within the warmup period
+  # Overwrite LL if we are within the warmup period
   #
   $warmup = $ENV{WARMUP_PERIOD} or $warmup = 0 ; 
   $dtg    = $ENV{DTGBEG} or $dtg = $ENV{DTG} ;
-  if ( $warmup gt 0 ) {
-    $warmup = $warmup * 24 ;
-    $dew    = `mandtg $dtg + $warmup`; chop $dew ;
-    print CU "if [ \$DTG -lt $dew ] ; then\n";   
+  if ( $warmup > 0 ) {
+    chomp($dew = qx(mandtg $dtg + 24*$warmup));
+    print CU "if [ \$DTG -lt $dew ]; then\n";   
     print CU "   LL=\$FCINT\n";
     print CU "fi\n";
   }

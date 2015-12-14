@@ -9,7 +9,6 @@ hosts.h: how to define hosts, operating system, compile system, etc.
 # make the system known to this run
 Env_system=%Env_system%		export Env_system
 . $Env_system
-SETENV=$HM_LIB/config-sh/PseudoEnvironment	export SETENV
 
 #======================================================= cwd
 cd $HM_DATA
