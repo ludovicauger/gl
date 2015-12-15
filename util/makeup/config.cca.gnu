@@ -50,18 +50,20 @@ SYSLIBS += -L$(NETCDF_DIR)/lib -lnetcdff -lnetcdf
 SYSLIBS += -L$(HDF5_DIR)/lib -lhdf5
 SYSLIBS += -lhugetlbfs
 
-BUILD_BINUTILS=yes
-BINUTILS_ROOT=$(INSTALL_DIR)/gnu
+BUILD_BINUTILS=no
+BINUTILS_ROOT=/project/hirlam/harmonie/auxlibs/binutils/gnu
 SYSLIBS += -L$(BINUTILS_ROOT)/bfd -lbfd
 SYSLIBS += -L$(BINUTILS_ROOT)/libiberty -liberty
 SYSLIBS += -lz
 
 #sqlite3
 SYSLIBS+= -L$(ROOT)/../util/sqlite3/flibs/ -lfsqlite \
-          -L$(ROOT)/../util/sqlite3/sqlite-autoconf-3080002/lib -lsqlite3 \
-          -Wl,-rpath=$(ROOT)/../util/sqlite3/sqlite-autoconf-3080002/lib
+          -L/project/hirlam/harmonie/auxlibs/sqlite-autoconf-3080002/lib/ -lsqlite3 \
+          -Wl,-rpath=/hirlam/harmonie/auxlibs/sqlite-autoconf-3080002/lib/
 
 SQLITE_INC := -I$(ROOT)/../util/sqlite3/flibs/
+BINSQLITE3=/usr/bin/sqlite3
+BUILD_SQLITE3 = no
 
 RANLIB=ls -l
 

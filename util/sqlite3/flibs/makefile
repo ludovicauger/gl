@@ -2,7 +2,7 @@ ARCH=linux.gfortran.mpi
 #
 include ../config/config.$(ARCH)
 
-sqlinc = ../sqlite-autoconf-3080002/include/
+sqlinc = ../src/sqlite-autoconf-3080002/
 
 LIBRARIES	=	libfsqlite.a \
 

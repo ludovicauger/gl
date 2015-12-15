@@ -7,7 +7,7 @@
 if ( $ENV{MAKEUP} eq 'yes' )
       task Makeup_sync
       task Makeup_configure
-         trigger ( Makeup_sync == complete ) 
+         trigger ( Makeup_sync == complete and Utilities/Make_sqlite3 == complete ) 
       task Makeup
          trigger ( Makeup_configure == complete and Utilities/Make_sqlite3 == complete )
       family Utilities

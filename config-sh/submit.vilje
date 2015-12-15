@@ -268,6 +268,7 @@ $job_list{'Listen'}{'ZMPPGL'} = 'export MPPGL="mpiexec_mpt -np 1"';
 
 $job_list{'Build_rootpack'}{'ZNPROC'}    = 'export GMK_THREADS=16';
 $job_list{'Build_rootpack'}{'WALLTIME'}  = $submit_type.' -l walltime=05:00:00';
+$job_list{'Make_sqlite3'}{'ZSQLITE3_CONF_ARG'} = 'export SQLITE3_CONF_ARG="CC=icc"';
 
 # CANARI
 $job_list{'Canari'}{'WALLTIME'} = $submit_type.' -l walltime=00:20:00';
