@@ -223,6 +223,8 @@ $trailers = &Trailers( $SMSNAME,$trailer );
 
  THE_END:
 
+1;
+
 # ------------------------------------------------------------------------------
 sub Headers{
 # Headers: template for headers

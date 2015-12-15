@@ -30,9 +30,15 @@ HDFLIBS     := $(HDF5_DIR)/lib/libhdf5_fortran.a $(HDF5_DIR)/lib/libhdf5.a $(HDF
 
 # SQLITE3
 FDEFS +=  -DODB_MONITOR
-SQLITE_LIB := $(ROOT)/../util/sqlite3/flibs/libfsqlite.a \
-              /home/harmonie/auxlibs/sqlite3/sqlite-autoconf-3080002/lib/libsqlite3.a 
+SQLITE_LIB := -L$(ROOT)/../util/sqlite3/flibs/ -lfsqlite \
+              -L/home/harmonie/auxlibs/sqlite3/sqlite-autoconf-3080002/lib/ -lsqlite3 \
+              -Wl,-rpath=/home/harmonie/auxlibs/sqlite3/sqlite-autoconf-3080002/lib/
+
 SQLITE_INC := -I$(ROOT)/../util/sqlite3/flibs/
+
+BINSQLITE3=/home/harmonie/auxlibs/sqlite3/sqlite-autoconf-3080002/bin/sqlite3
+BUILD_SQLITE3 = no
+
 
 LD=ifort -O3 -g -traceback -openmp -openmp-threadprivate compat -fpe0 -ftz -fp-model precise -Nmpi
 LDFLAGS=-pc 64
