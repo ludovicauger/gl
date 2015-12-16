@@ -58,8 +58,7 @@ SYSLIBS += -lz
 
 #sqlite3
 SYSLIBS+= -L$(ROOT)/../util/sqlite3/flibs/ -lfsqlite \
-          -L/project/hirlam/harmonie/auxlibs/sqlite-autoconf-3080002/lib/ -lsqlite3 \
-          -Wl,-rpath=/hirlam/harmonie/auxlibs/sqlite-autoconf-3080002/lib/
+          /project/hirlam/harmonie/auxlibs/sqlite-autoconf-3080002/lib/libsqlite3.a
 
 SQLITE_INC := -I$(ROOT)/../util/sqlite3/flibs/
 BINSQLITE3=/usr/bin/sqlite3
