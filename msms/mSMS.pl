@@ -2259,7 +2259,7 @@ sub PrepDef{
          next LINE;
       }
       if ( /^\s*endif/ ) {
-         print OUT "#line $LNr endif ($iflevel)\n" if $DEBUIG > 0 ;
+         print OUT "#line $LNr endif ($iflevel)\n" if $DEBUG > 0 ;
          $activeblock[$iflevel] = 0;
          $iflevel--;
          next LINE;
@@ -2747,6 +2747,7 @@ sub Srepeat{
 	    if ( $VAR_index{$var} < $rend ) {  # re-q all subnodes
 	       SubnodesStC($Path,"queued", $NoAdv);
 	    } else {                           # this loop is complete
+	       $VAR_index{$var} = 0;           # reset counter
 	       SnodeStC( $Path, "complete", $NoAdv );
 	    }
 	 } else {  # date or integer
