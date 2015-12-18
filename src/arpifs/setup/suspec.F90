@@ -236,13 +236,11 @@ IF(LECMWF) THEN
 ELSE
   IF(LLINOR) THEN
     WRITE(NULOUT,'(" OROGRAPHY INITIALISED FROM SPECTRAL INPUT")')
-    WRITE(NULOUT,*) 'debug:suspec:suorog', MSPTR_OR
     CALL SUOROG(PSPA2(:,MSPTR_OR))
   ENDIF
 ENDIF
 
 !     ------------------------------------------------------------------
-WRITE(NULOUT,*) 'debug:suspec:finish'
 CALL GSTATS(19,1)
 
 IF (LHOOK) CALL DR_HOOK('SUSPEC',1,ZHOOK_HANDLE)

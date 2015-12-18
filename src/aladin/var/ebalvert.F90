@@ -179,22 +179,13 @@ DO JSP=1,NSPEC2V
     ZHUM4(I) = ZVARPS(I,1)*ZSPSPG(JSP) 
     ZHUM(I) = ZHUM1(I) + ZHUM2(I) + ZHUM3(I) + ZHUM4(I)
   ENDDO
-  write(NULOUT,*) 'debug:ebalvert:dim', NFLEVG, JSP, NSPEC2V
-  write(NULOUT,*) 'debug:ebalvert:ZHUM1', ZHUM1
-  write(NULOUT,*) 'debug:ebalvert:ZHUM2', ZHUM2
-  write(NULOUT,*) 'debug:ebalvert:ZHUM3', ZHUM3
-  write(NULOUT,*) 'debug:ebalvert:ZHUM4', ZHUM4
-  write(NULOUT,*) 'debug:ebalvert:ZHUM', ZHUM
   
   ZHUM(1:NFLEVG)=MATMUL(ZHUMMAT,ZIH(1:3*NFLEVG+1))
-  write(NULOUT,*) 'debug:ebalvert:ZHUM0', ZHUM
-  write(NULOUT,*) 'debug:ebalvert:ZGFL', (ZSGFLG(I,JSP,IRANKQ), I=1,NFLEVG)
 
 
   ZSGFLG(1:NFLEVG,JSP,IRANKQ) = ZSGFLG(1:NFLEVG,JSP,IRANKQ)+ZHUM(1:NFLEVG)
 !   ZSGFLG(1:NFLEVG,JSP,IRANKQ) = ZSGFLG(1:NFLEVG,JSP,IRANKQ)
 
-!  write(NULOUT,*) 'debug:ebalvert:total', (ZSGFLG(I,JSP,IRANKQ), I=1,NFLEVG) 
 
 !  2.2  T,ps
 

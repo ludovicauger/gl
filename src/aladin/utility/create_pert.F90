@@ -134,16 +134,12 @@ DO JFIELD=1,JB_STRUCT%CONFIG%N_SPJB_VARS
         ENDDO
 ! enddo 2
      NOFF=0
-     WRITE(NULOUT,*) 'debug:create_pert:output_LNPS:ENDLAT',&
-         & NDGENL
       
      DO JGL = 1,NDGENL
       
       IGLG=MYLATS(JGL)
       AOFF = max(A_OUT-NSTA(NPTRFLOFF+JGL,MYSETB),0)
       BLEN=  min(A_OUT+20-NSTA(NPTRFLOFF+JGL,MYSETB),20)
-        WRITE(NULOUT,*) 'debug:create_pert:output_LNPS:MYLON',&
-         & IGLG, NSTA(NPTRFLOFF+JGL,MYSETB), AOFF, BLEN, NOFF 
 
        
       DO II1=1,BLEN
@@ -151,11 +147,7 @@ DO JFIELD=1,JB_STRUCT%CONFIG%N_SPJB_VARS
       IBLK_OUT= (IROF_OUT-1)/NPROMA + 1
       JK_OUT = IROF_OUT - NPROMA*(IBLK_OUT-1)
       DGNSTGP(JGL,20-BLEN+II1) =  exp(ZLNPSGP(JK_OUT,IBLK_OUT))
-        WRITE(NULOUT,*) 'debug:create_pert:output_LNPS:IROF_OUT',&
-           & II1, IROF_OUT, IBLK_OUT, JK_OUT, DGNSTGP(JGL,20-BLEN+II1) 
       ENDDO
-       WRITE(NULOUT, *) 'debug:create_pert:output_LNPS:VAL_OUT',&
-        IGLG, AOFF, BLEN, DGNSTGP 
       NOFF=NOFF + NONL(NPTRFLOFF+JGL,MYSETB)
      ENDDO
       ELSE
@@ -214,24 +206,18 @@ DO JFIELD=1,JB_STRUCT%CONFIG%N_SPJB_VARS
          ENDDO
 ! enddo 3
         NOFF=0
-     WRITE(NULOUT,*) 'debug:create_pert:output_ZHUMGP:ENDLAT',&
-         & NDGENL
 
      DO JGL = 1,NDGENL
 
       IGLG=MYLATS(JGL)
       AOFF = max(A_OUT-NSTA(NPTRFLOFF+JGL,MYSETB),0)
       BLEN=  min(A_OUT+20-NSTA(NPTRFLOFF+JGL,MYSETB),20)
-        WRITE(NULOUT,*) 'debug:create_pert:output_HUM:MYLON',&
-         & IGLG, NSTA(NPTRFLOFF+JGL,MYSETB), AOFF, BLEN, NOFF
 
       DO II1=1,BLEN
       IROF_OUT = NOFF+ AOFF + II1
       IBLK_OUT= (IROF_OUT-1)/NPROMA + 1
       JK_OUT = IROF_OUT - NPROMA*(IBLK_OUT-1)
       DGNSTGP(JGL,20-BLEN+II1) =  ZHUMGP(JK_OUT,JLEV,IBLK_OUT) 
-        WRITE(NULOUT,*) 'debug:create_pert:output_HUM:IROF_OUT',&
-           & II1, IROF_OUT, IBLK_OUT, JK_OUT, DGNSTGP(JGL,20-BLEN+II1)
       ENDDO
       NOFF=NOFF + NONL(NPTRFLOFF+JGL,MYSETB)
      ENDDO
@@ -292,11 +278,6 @@ ELSE
 ENDIF   
 ! endif 1
 
-write(NULOUT,*) 'debug:create_pert:LPERTRELAX', LPERTRELAX
-
-! endif 1
- 
-
 
 ! do 1
   DO JKGLO=1,NGPTOT,NPROMA
@@ -338,9 +319,6 @@ IF (LPERTRELAX) THEN
  ALLOCATE(ZSPA1(NFLSUR,2))
  LLVOR=.FALSE.
  LLDIV=.FALSE.
-
- write(NULOUT,*) 'debug:create_pert:SUSPEC', FILE_INDEX_SP, &
-& LARPEGEF_RDGP_INIT, LLINOR 
 
  CALL SUSPEC(ZSPA3,ZSPA2,ZSPA1,KFILE=FILE_INDEX_SP,& 
      & LDRDGRIDSP=LARPEGEF_RDGP_INIT,LDINOR=LLINOR)

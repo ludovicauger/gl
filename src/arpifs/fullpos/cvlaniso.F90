@@ -65,7 +65,6 @@ SUBROUTINE CVLANISO(KST,KEND,KPROMA,LDCONV,LDGAMA,LDALFA,PGAMA,&
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-USE YOMLUN , ONLY : NULOUT
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -105,8 +104,6 @@ IF (LDCONV) THEN
 !           -----------
 
   DO JI=KST,KEND
-! WRITE(NULOUT,*) ' CLVANISO, JI=',JI,' PSDO=',PSDO(JI),' KST=',KST&
-!  &' KEND=',KEND
     ZSDO2(JI)=PSDO(JI)**2
   ENDDO
   LLU=LDGAMA

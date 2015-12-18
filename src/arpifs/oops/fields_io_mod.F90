@@ -120,6 +120,7 @@ INTEGER(KIND=JPIM) :: IVSETSC(1)
 INTEGER(KIND=JPIM) :: IST,IOFF,IDIM3
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "sualspa.intfb.h"
 #include "sualspa1.intfb.h"
 #include "dealspa.intfb.h"
 #include "wrmlppg.intfb.h"

@@ -99,9 +99,6 @@ IF (LHOOK) CALL DR_HOOK('RANDOM_CTLVEC',0,ZHOOK_HANDLE)
 zdelta = 1.
 IF (PRESENT(DELTA)) zdelta=DELTA
 
-write(NULOUT,*) 'debug:random_cntvec:delta', delta
-call flush(NULOUT)
-
 IF (YDCV%nmoderr>0) THEN
   IF (LDMERR) THEN
     CALL allocate_spec(ylsp,ydcv%nserr,ydcv%nmsmax, &

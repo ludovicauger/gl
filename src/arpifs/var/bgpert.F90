@@ -86,32 +86,24 @@ CALL EBNDGP(GVARGP_PERT,LPERTRELAX,NGPTOT,         &
     IF (LELAM) THEN
     CALL CREATE_PERT
 
-   do I1 = 1, NDGENL
-     do j1 = 1,20
+     do I1 = 1, NDGENL
+      do j1 = 1,20
        VALOUT_1(I1,J1,jmember) = DGNSTGP(I1,J1)
        VALMEAN_1(I1,J1) = VALMEAN_1(I1,J1) + VALOUT_1(I1,J1,jmember)
-     enddo
-    enddo 
-    CALL READ_PERT
-    do I1 = 1, NDGENL
-     do j1 = 1,20
+      enddo
+     enddo 
+     CALL READ_PERT
+     do I1 = 1, NDGENL
+      do j1 = 1,20
        VALOUT_2(I1,J1,jmember) = DGNSTGP(I1,J1)
        VALMEAN_2(I1,J1) = VALMEAN_2(I1,J1) + VALOUT_2(I1,J1,jmember)
+      enddo
      enddo
-    enddo
 
-
-    write(NULOUT,*) 'debug:bgpert:norms MEMBER ', jmember
-
-    CALL SPNORM(0)
-    CALL GPNORM_GFL
-
-    write(NULOUT,*) 'debug:bgpert:norms_out'
-    call flush(NULOUT)
-
+     CALL SPNORM(0)
+     CALL GPNORM_GFL
 
     ENDIF
-    WRITE(NULOUT,*) 'debug:bgpert:WRITE PERT', LTWANA, NSIM4D
     call STEPO("A00000000") 
     CALL INITIALIZE_RANDOM_NUMBERS(ISEED,yd_random_stream_scan2mtl)
     ISEED = ISEED +1
@@ -119,24 +111,16 @@ CALL EBNDGP(GVARGP_PERT,LPERTRELAX,NGPTOT,         &
 
 ENDDO
 
-  do I1 = 1, NDGENL
-     do j1 = 1,20
-       VALMEAN_1(I1,J1) = VALMEAN_1(I1,J1)/float(NBGVECS)
-       VALMEAN_2(I1,J1) = VALMEAN_2(I1,J1)/float(NBGVECS)
-       do jmember = 1, NBGVECS
+do I1 = 1, NDGENL
+  do j1 = 1,20
+     VALMEAN_1(I1,J1) = VALMEAN_1(I1,J1)/float(NBGVECS)
+     VALMEAN_2(I1,J1) = VALMEAN_2(I1,J1)/float(NBGVECS)
+     do jmember = 1, NBGVECS
         VALPERT_1(I1,J1,jmember) = VALOUT_1(I1,J1,jmember)-VALMEAN_1(I1,J1) 
         VALPERT_2(I1,J1,jmember) = VALOUT_2(I1,J1,jmember)-VALMEAN_2(I1,J1)
- 
-       enddo 
-     enddo
-    enddo
-
- do jmember = 1, NBGVECS
-  write(NULOUT,*) 'debug:bgpert:perturbations:LNPS:VALPERT_1', jmember, &
-     & VALPERT_1(:,:,jmember)
-  write(NULOUT,*) 'debug:bgpert:perturbations:LNPS:VALPERT_1', jmember, &
-     & VALPERT_2(:,:,jmember)
- enddo
+     enddo 
+  enddo
+enddo
 
  
 JB_STRUCT%JB_DATA%LSUBBG=LLSUBBG
