@@ -2033,7 +2033,6 @@ IF (LRAY.AND.NRAY == 2.AND.LRADFLEX) THEN
     ZZSFSWDIR(JLON,1)=ZFRSOPS(JLON)    !           direct surface sw flux
     ZZSFSWDIF(JLON,1)=ZFRSODS(JLON)    ! downward diffuse surface sw flux
     PFRSODS(JLON)=ZFRSODS(JLON)+ZFRSOPS(JLON)  ! downward surface sw flux
-    PFRTHDS(JLON)=ZFRTHDS(JLON)                ! downward surface lw flux
   ENDDO
 
   IF (LFLEXDIA) THEN
