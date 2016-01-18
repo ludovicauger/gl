@@ -438,7 +438,8 @@ if ( not $dry and $ensmbr < 0 ) {
   $warmup = $ENV{WARMUP_PERIOD} or $warmup = 0 ; 
   $dtg    = $ENV{DTGBEG} or $dtg = $ENV{DTG} ;
   if ( $warmup > 0 ) {
-    chomp($dew = qx(mandtg $dtg + 24*$warmup));
+    $warmup *= 24;
+    chomp($dew = qx(mandtg $dtg + $warmup));
     print CU "if [ \$DTG -lt $dew ]; then\n";   
     print CU "   LL=\$FCINT\n";
     print CU "fi\n";
