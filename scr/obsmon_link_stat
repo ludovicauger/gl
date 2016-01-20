@@ -59,53 +59,12 @@ for base in $bases; do
     [ -f $EXTRARCH/$OBSMON_EXP/$basedir/$DTG/${base}.db ] && rm $EXTRARCH/$OBSMON_EXP/$basedir/$DTG/${base}.db
     $BINDIR/sqlite3 -vfs unix-none $EXTRARCH/$OBSMON_EXP/$basedir/$DTG/${base}.db ".read ${base}.sql"
 
-    ##########################################
-    #                                        #
-    # Time period for accumulated statistics #
-    #                                        #
-    ##########################################
-
-    # Enable this to keep only the TIME_PERIOD last hours in your SQLite tables
-    # Useful for long (operational) experiments
-    #TIME_PERIOD=720
-    if [ "$TIME_PERIOD" != "" ]; then
-      FIRST_DTG=`mandtg $DTG + -$TIME_PERIOD`
-    else
-      FIRST_DTG=$DTGBEG
-    fi
-
-    # Make sure we have a directory for accumulated statistics
-    [ -d $EXTRARCH/$OBSMON_EXP/$basedir/ts ] || mkdir $EXTRARCH/$OBSMON_EXP/$basedir/ts
-
-    # Check if we already have a data base
-    # If statistics is found, it must be checked for too old data or if cycle already exists
-    make_index=0
-    if [ -f $EXTRARCH/$OBSMON_EXP/$basedir/ts/$base.db ]; then
-      echo "An existing data base was found."
-      echo "Will remove records older than $FIRST_DTG and already existing records for this cycle (DTG=${DTG})"
-
-      date
-      # Delete records
-      time $BINDIR/sqlite3 -vfs unix-none $EXTRARCH/$OBSMON_EXP/$basedir/ts/${base}.db "DELETE FROM obsmon WHERE DTG <= $FIRST_DTG OR DTG == $DTG"
-      time $BINDIR/sqlite3 -vfs unix-none $EXTRARCH/$OBSMON_EXP/$basedir/ts/${base}.db "DELETE FROM usage WHERE DTG <= $FIRST_DTG OR DTG == $DTG"
-      date
-      time $BINDIR/sqlite3 -vfs unix-none $EXTRARCH/$OBSMON_EXP/$basedir/ts/${base}.db "pragma temp_store=1; pragma temp_store_directory=\"$WDIR\";VACUUM;"
-    else
-      echo "No existing accumulated statistics found. Will create it from scratch."
-      make_index=1
-    fi
-
-    # Accumulate statistics created from this run
-    touch $EXTRARCH/$OBSMON_EXP/$basedir/ts/${base}.db
-    time $BINDIR/sqlite3 -vfs unix-none $EXTRARCH/$OBSMON_EXP/$basedir/ts/${base}.db ".read ${base}.sql"
-
-    # Create index on DTG to improve usability A LOT
-    if [ "$make_index" -eq "1" ]; then
-      time $BINDIR/sqlite3 -vfs unix-none $db "pragma temp_store=1; pragma temp_store_directory=\"$WDIR\"; create index test_index on usage(DTG);"
-    fi
+    # Create index on data base
+    time $BINDIR/sqlite3 -vfs unix-none $db "pragma temp_store=1; pragma temp_store_directory=\"$WDIR\"; create index obsmon_index on usage(DTG,obnumber,obname);"
 
     # Now we can remove the sql file
     [ -f ${base}.sql ] && rm ${base}.sql
+
   else
     echo "No database exists for $basedir / $base for $DTG"
   fi
