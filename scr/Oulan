@@ -55,7 +55,7 @@ elif [ $OFORMAT = "BUFR" ]; then
 
   if [ ! -s $BUFRFILE ] ; then
 
-    [ "$COMPCENTRE" == ECMWF -o "$COMPCENTRE" == METNO ] || { echo "Could not find $BUFRFILE" ; exit ; }
+    [ "$COMPCENTRE" == ECMWF -o "$COMPCENTRE" == METNO -o "$COMPCENTRE" == METIE ] || { echo "Could not find $BUFRFILE" ; exit ; }
     #--- Get BUFR file from MARS
 
     # Get the domain to extract and an extended domain for

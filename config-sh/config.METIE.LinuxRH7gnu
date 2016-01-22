@@ -5,7 +5,7 @@
 
 # Define computer centre. 
 # COMPCENTRE=ECMWF is used in the scripts for special ECMWF solutions where required
-export COMPCENTRE=LOCAL
+export COMPCENTRE=METIE
 
 # Location of working data, fast and large system
 # Experiment identifier and directories
@@ -27,11 +27,17 @@ export MAKEUP_BUILD_GRIB_API_FLAG=-A # Use system library
 # Configuration identifier for makeup and gl_grib_api config files
 export HARMONIE_CONFIG=redhat7.gfortran.openmpi
 
+#Set up module environment for sh
+. /usr/share/Modules/init/sh
+
 #Remove any module already loaded by the user
 module purge
 
 # Load OpenMPI module
 module load mpi/openmpi-x86_64
+# Load modules to enable mars
+module load ecaccess/gnu/3.3.0
+module load mars/gnu/20110523
 
 # Check modules
 module list
