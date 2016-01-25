@@ -81,7 +81,7 @@
     & NPIL,NPILAND,NPISHIP,NPILANDB,NPISHIPB,NBUOY,NBUOYB,NDRIBU,&
     & NSHIP,NSA,NSS,NAS,NSSR,NSR,NSAR,NSB,&
     & NOCEAN,NOTHER,NUOTHER,NAIR,NAMD,NEAMD,NACAR,NAIRCRAFT,&
-    & NCODAR,NAIRC,&
+    & NCODAR,NAIRC,NSOILTEMP,&
     & NUSP,NEUROP,NSATOB,NSATO2,NSATO3,NSATO4,NSATO5,NSATO6,NSATO7,&
     & NATOVS,NAMSUA,NAMSUB,NATOTHER,NMHS,NIASI,NGPSSOL,NASCAT,NQSCAT,&
     & NCRIS,NATMS,NGPSRO
@@ -109,7 +109,6 @@
       NSYNLANDB=0 
       NSYNLANDB2=0 
       NSYNLANDBR6=0 
-      NSYNLANDB1H=0 
 
       NTEM=0 
       NTELAND=0 
@@ -138,8 +137,10 @@
       NSB=0 
 
       NOTHER=0
+      NSYNLANDB1H=0 
       NMETAR=0 
       NOCEAN=0
+      NSOILTEMP=0
       NUSP=0
       NUOTHER=0
 
@@ -370,6 +371,15 @@
          ELSE
            NSUBTYPE=KSEC1(7)
          ENDIF
+! EW:
+! WMO CATEGORY 0 (SURFACE DATA - LAND) BUFR CAN HAVE 
+! KSEC1(17) = 0/1/2 (KSEC1(7) IS SET TO 0 FOR GTS)
+! RAW GTS BUFR REPORTS -- SET TO SUBTYPE 170
+         IF((NTYPE.EQ.0.AND.KSEC1(7).EQ.0).AND.&
+     &     (KSEC1(17).EQ.0.OR.&
+     &      KSEC1(17).EQ.1.OR.&
+     &      KSEC1(17).EQ.2)) NSUBTYPE=170
+
          NDATTYPE=(NTYPE*1000)+NSUBTYPE
 
 !--- HERE THE INFORMATION ABOUT OBS SUBTYPE IS COLLECTED
@@ -438,6 +448,12 @@
             SKIPTHISMES=.TRUE.
            END IF
 
+           CASE(7)   !--- SOIL TEMPERATURES (ECMWF)
+           
+            NOTHER = NOTHER + 1
+            NSOILTEMP=NSOILTEMP+1
+            SKIPTHISMES=.TRUE.
+
            CASE(170)   !--- BUFR LAND SYNOP (ECMWF)
            
             NSYNLANDB=NSYNLANDB+1
@@ -459,8 +475,8 @@
            CASE(178)   !--- BUFR LAND SYNOP 1 HOURLY (ECMWF)
            
             NSYNLANDB1H=NSYNLANDB1H+1
-            NSYN=NSYN+1
-            KTYPE=1
+            NOTHER = NOTHER + 1
+            SKIPTHISMES=.TRUE.
 
 
            CASE(2091)   !--- PILOT LAND
@@ -942,7 +958,6 @@
       WRITE(*,*) '      SYNOP LAND BUFR         :',  NSYNLANDB
       WRITE(*,*) '      SYNOP LAND BUFR 2       :',  NSYNLANDB2
       WRITE(*,*) '      SYNOP LAND BUFR RA VI   :',  NSYNLANDBR6
-      WRITE(*,*) '      SYNOP LAND BUFR HOURLY  :',  NSYNLANDB1H
   IF (LSHIP.AND.NSOPT.EQ.1) THEN
       WRITE(*,*) '      SYNOP SHIP ABBREVIATED  :',  NSA
       WRITE(*,*) '      SYNOP SHIP              :',  NSS
@@ -1075,6 +1090,8 @@
       WRITE(*,*) '----- '
       WRITE(*,*) ' '
       WRITE(*,*) 'OTHER TYPES:', NOTHER, 'reports not extracted:'
+      WRITE(*,*) '      SYNOP LAND BUFR HOURLY  :',  NSYNLANDB1H
+      WRITE(*,*) '      SOIL TEMPERATURE        :',  NSOILTEMP
       WRITE(*,*) '      METAR                   :',  NMETAR
       WRITE(*,*) '      BUFR BUOY???            :',  NBUOYB
       WRITE(*,*) '      US PROFILER             :',  NUSP

@@ -120,7 +120,7 @@ elif [ $OFORMAT = "BUFR" ]; then
     fi
 
     if [ $SYNOP_OBS -eq 1 ];then
-      OBSLIST="$OBSLIST/LSD"
+      OBSLIST="$OBSLIST/S/SA"
     fi
 
     if [ $TEMP_OBS -eq 1 ];then
