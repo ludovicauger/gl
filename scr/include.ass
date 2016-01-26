@@ -376,9 +376,9 @@ export NBZONVAR_EW
 #---------------------------------------------------
 # LIST OBSERVATIONS TO USE (0: NO; 1: YES)
 #---------------------------------------------------
-export SYNOP_OBS=1             # All synop
+export SYNOP_OBS=1             # All SYNOP including SHIP
 export AIRCRAFT_OBS=1          # AMDAR, AIREP, ACARS
-export BUOY_OBS=1              # Buoy
+export BUOY_OBS=1              # BUOY
 export AMV_OBS=0               # Satob geowind
 export TEMP_OBS=1              # TEMP, TEMPSHIP
 export PILOT_OBS=1             # Pilot, Europrofiler

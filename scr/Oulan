@@ -100,7 +100,7 @@ elif [ $OFORMAT = "BUFR" ]; then
     OBSLIST_SAT=""
 
     if [ $BUOY_OBS -eq 1 ];then
-      OBSLIST="$OBSLIST/SSD"
+      OBSLIST="$OBSLIST/DSU"
     fi
 
     if [ $AIRCRAFT_OBS -eq 1 ];then
@@ -120,7 +120,7 @@ elif [ $OFORMAT = "BUFR" ]; then
     fi
 
     if [ $SYNOP_OBS -eq 1 ];then
-      OBSLIST="$OBSLIST/S/SA"
+      OBSLIST="$OBSLIST/S/SA/SAB/SS/SAS/SH"
     fi
 
     if [ $TEMP_OBS -eq 1 ];then
