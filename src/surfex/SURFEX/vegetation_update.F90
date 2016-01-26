@@ -169,8 +169,9 @@ LDUPDATED=.FALSE.
     LDUPDATED=.TRUE.
 !* time varying parameters
     IF (OECOCLIMAP .OR. HSFTYPE=='NAT') THEN
-!* new year ? --> recomputes data LAI and derivated parameters (usefull in case of ecoclimap2)
-      CALL UPDATE_DATA_COVER(TTIME%TDATE%YEAR)  
+!* new year ? --> recomputes data LAI and derivated parameters (useful in case of ecoclimap2)
+!$OMP CRITICAL
+      CALL UPDATE_DATA_COVER(TTIME%TDATE%YEAR)
       IF (HSFTYPE=='NAT') CALL INIT_ISBA_MIXPAR(HISBA,IDECADE,IDECADE2,PCOVER,OCOVER,HPHOTO,HSFTYPE)
       CALL CONVERT_PATCH_ISBA(HISBA,IDECADE,IDECADE2,PCOVER,OCOVER,&
                            HPHOTO,OAGRIP,.FALSE.,HSFTYPE, PVEG=PVEG, &
@@ -189,6 +190,7 @@ LDUPDATED=.FALSE.
                            PCNA_NITRO=PCNA_NITRO,                &
                            TPSEED=TPSEED, TPREAP=TPREAP,         &
                            PWATSUP=PWATSUP,PIRRIG=PIRRIG     ) 
+!$OMP END CRITICAL
       IF (HSFTYPE=='GRD'.OR.HSFTYPE=='GNR') THEN
         WHERE (XGARDEN(:)==0.)
           PVEG       (:,1) = 0.
