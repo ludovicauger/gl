@@ -261,7 +261,8 @@ REAL(KIND=JPRB) ::  ZC_0    , &    ! = 3.75 ,              C_0, EQ. (4)
          & ZHH       (KLON,KLEV)   , & ! HALF LEVEL HEIGHT
          & ZRI2      (KLON,KLEV)   , & ! 
 !CGeert
-         & ZCLOUDTKE  (KLON,KLEV)
+         & ZCLOUDTKE  (KLON,KLEV)  , &
+         & ZSTRESFAC (KLON) 
 
 REAL(KIND=JPRB) ::  ZMIXUPH   (KLON,KLEV) , ZMIXDWH   (KLON,KLEV) , ZMIXUPM   (KLON,KLEV) , & 
              & ZMIXDWM   (KLON,KLEV) , ZMIXQUADM (KLON,KLEV) , ZMIXQUADH (KLON,KLEV), &
@@ -274,7 +275,7 @@ REAL(KIND=JPRB) ::      ZTPFAC2 , ZQDP     , ZDISC    , ZFAC    , ZTPFAC3  , &
              & ZZB 
 
 REAL(KIND=JPRB) ::      ZPRANDT , PI2      , ZALPHA_C , ZALPHA_N, RHO      , &
-             & DZ      , ZRI_FUL  , XAR      , X       , ZB       , DZM , &
+             & DZ      , ZRI_FUL  , XAR      , X       , ZB       , DZM , X2, &
              & DZH     , DZM_INT  , DZH_INT  , ZAVE 
 REAL(KIND=JPRB) ::      ZLENGTHRH,ZLENGTHRM, ZZ2GEO   , ZMIX    , &
              & ZC_H     , & ! FACTOR Ch in Eq. (B1)
@@ -287,7 +288,7 @@ REAL(KIND=JPRB) ::      ZLENGTHRH,ZLENGTHRM, ZZ2GEO   , ZMIX    , &
 REAL(KIND=JPRB) ::     ZDQDVAR
 	     
 
-REAL(KIND=JPRB) ::      FAC_TWO_COEF
+REAL(KIND=JPRB) ::      FAC_TWO_COEF, ZHFAC, ZIFAC, ZTMP
 REAL(KIND=JPRB) ::      ZTHM1                 !POTENTIAL TEMPERATURE 
 REAL(KIND=JPRB) ::      ZVIRT                 !WATER PART OF VIRTUAL (POTENTIAL) TEMPERATURE
 REAL(KIND=JPRB) ::      ZPRES_0               !REFERENCE PRESSURE FOR EXNER FUNCTION
@@ -296,6 +297,8 @@ REAL(KIND=JPRB) ::      ZALFA_TM, ZALFA_QM  , ZALFA_TD, ZALFA_QD , ZALFA_T , ZAL
 
 LOGICAL ::         LLRICU
 LOGICAL ::         EN_CASC
+
+LOGICAL ::         LWINDADJ
 REAL(KIND=JPRB) :: ZREPUST,  ZCFHNEW
 REAL(KIND=JPRB) :: ZWECUTOP(KLON)
 
@@ -306,6 +309,9 @@ CALL SURF_INQ(PREPUST=ZREPUST)
 !     ------------------------------------------------------------------
 !*       1.     INITIALIZE CONSTANTS
 !               ---------- ----------
+
+LWINDADJ = .TRUE.
+! LWINDADJ = .FALSE.
 
 ZRG       = 1.0_JPRB/RG
 
@@ -329,6 +335,11 @@ ILEVM1  = KLEV - 1
 ZC_0    = 3.75_JPRB
 ZC_D    = 1.0_JPRB/(ZC_0**2)
 ZC_N    = 1.0_JPRB/(ZC_0**0.5_JPRB)
+
+IF (LWINDADJ) THEN
+  ZC_N    = 1.2_JPRB*ZC_N
+ENDIF
+
 ZWSTF   = 0.2_JPRB
 ZTKEMIN = 1e-3_JPRB
 
@@ -342,6 +353,10 @@ ZB       = 4._JPRB                             !factor b, Eq. (10)
 !ZC_H     = 0.20_JPRB                    !c_h, Eq. (B.1)
 ZC_H     = 0.15_JPRB                    !c_h, Eq. (B.1)
 ZC_M_MAX = 2._JPRB                     !limiter for c_m
+
+IF (LWINDADJ) THEN
+  ZC_M_MAX = 3._JPRB 
+ENDIF
 
 ZL_INF   = 75._JPRB                    != l_infinity, Eq. (B.3) 
 ZL_INF   = 100._JPRB                    != l_infinity, Eq. (B.3) 
@@ -455,7 +470,12 @@ ENDDO
 
 !    write (188,*)  
 !    write (188,*)   
-    
+
+! CGL 20151217
+! this determines the stress dependent modification of length scales   
+DO JL = KIDIA , KFDIA
+  ZSTRESFAC(JL) = (1.0_JPRB -EXP(-(ZUST (JL)/1.0_JPRB)**4.0_JPRB ) ) 
+ENDDO 
   
 DO JK = KLEV - 1 , 1 , -1
   DO JL = KIDIA , KFDIA
@@ -502,7 +522,16 @@ DO JK = KLEV - 1 , 1 , -1
      ! CGL added some shear to ZRI2 formulation !    
       !cstep    write (6,*) 'cstep',JL,JK,ZSHEAR(JL,JK), ZWU(JL,JK)
     ZRI2   (JL,JK) = ZBUOY2 (JL,JK) / ( ZSHEAR(JL,JK)**2 + (ZWU(JL,JK)/RLAM)**4 )**0.5_JPRB
-    
+
+    IF (LWINDADJ) THEN
+!     do a simple contribution of TKE to windshear to compute RI number
+      Z2GEOMF = (PGEOM1 (JL,JK)-PGEOH(JL,KLEV)) + (PGEOM1 (JL,JK+1) - PGEOH(JL,KLEV))
+      ZHEIGHT = Z2GEOMF / (RG * 2.0_JPRB)
+      ZMIX2   = ZL_INF / (1.0_JPRB + ZL_INF / ( ZC_N * RKAP * ZHEIGHT))
+      ZRI2   (JL,JK) = ZBUOY2 (JL,JK) / &
+     &    ( ZSHEAR(JL,JK)**2 + (ZWU(JL,JK)/RLAM)**4 + ZSTRESFAC(JL)*PTKE(JL,JK)**2/ZMIX2**4)**0.5_JPRB
+ 
+    ENDIF
 
   ENDDO
 ENDDO  
@@ -568,17 +597,26 @@ DO JK = 2, KLEV-1            ! VERTICAL LOOP TOP, DOWN
     DZ = (PAPHM1(JL,JK+1) - PAPHM1(JL,JK))/(RG*RHO)
                    
     ZRI_FUL = 0.5_JPRB *(ZRI2(JL,JK) + ZRI2(JL,JK-1)) 
+
     X = XAR * ZRI_FUL
+    X2 = X
+    IF (LWINDADJ) THEN
+      X2 = XAR * (ZRI_FUL - 0.3_JPRB*ZSTRESFAC(JL) )
+    ENDIF
 
     DZM_INT = ( ZALPHA_C * ZPRANDT - ZALPHA_N ) / PI2 * DZ
     DZH_INT = ( ZALPHA_C - ZALPHA_N ) / PI2 * DZ
 
     IF (X.GT.0._JPRB) THEN
-      DZM = ZALPHA_N*DZ - DZM_INT * X
       DZH = ZALPHA_N*DZ - DZH_INT * X 
     ELSE
-      DZM = ZALPHA_N*DZ - DZM_INT * ATAN(X) 
       DZH = ZALPHA_N*DZ - DZH_INT * ATAN(X) 
+    ENDIF
+
+    IF (X2.GT.0._JPRB) THEN
+      DZM = ZALPHA_N*DZ - DZM_INT * X2
+    ELSE
+      DZM = ZALPHA_N*DZ - DZM_INT * ATAN(X2) 
     ENDIF
 
     ZMIXDWH(JL,JK) =  ZMIXDWH (JL,JK - 1)  +  DZH             
@@ -619,6 +657,25 @@ DO JK = 1, KLEV-1
     ZC_M  = ZC_H * MAX(1.0_JPRB,MIN(1.0_JPRB +ZRI2(JL,JK),ZC_M_MAX))
     ZHEIGHT = Z2GEOMF / (RG * 2.0_JPRB) 
 
+    IF (LWINDADJ) THEN
+
+     ! some adjustment to increase momentum mixing in strong wind conditions
+     ! prandtl nr 1 -> 2
+     ! enhanced mxixing (max. fact. ZIFAC) as decreasing function of height, height = poormans monin obhukov length ZTMP
+     ! do only for strong wind conditions, with hight u* ( 1- exp(-(u*/1.0)^4)
+     
+     ZC_M  = ZC_H * MAX(1.0_JPRB,MIN(1.0_JPRB +2.0_JPRB*ZRI2(JL,JK),ZC_M_MAX))    
+     ZDU2 (JL)  = MAX (REPDU2 , ( PUM1 (JL,KLEV-1) - PUM1 (JL,KLEV) )**2 + &
+                       &        ( PVM1 (JL,KLEV-1) - PVM1 (JL,KLEV) )**2 )
+     ZTMP = ZUST(JL)/MAX(ABS(ZBUOY(JL,KLEV-1)),0.00001_JPRB)*ZDU2(JL)**0.5/& 
+                       &       ((PGEOM1 (JL,KLEV-1) - PGEOM1 (JL,KLEV))/RG)   
+     ZTMP = MIN(MAX(ZTMP,1._JPRB),1000._JPRB)   
+     ZHFAC = EXP(-ZHEIGHT/ZTMP)
+     ZC_M  = ZC_M * ( 1.0_JPRB + 2.0_JPRB*ZSTRESFAC(JL)*ZHFAC )
+    ENDIF
+
+    ZHEIGHT = Z2GEOMF / (RG * 2.0_JPRB) 
+
 ! limited to half the neutral value
     ZMIX2   = ZL_INF / (1.0_JPRB + ZL_INF / (0.5_JPRB * ZC_N *RKAP * ZHEIGHT))
 
@@ -643,6 +700,13 @@ DO JK = 1, KLEV-1
         
     ZLENGTH_M (JL,JK) = ZMIXM / ZMIXCM
     ZLENGTH_H (JL,JK) = ZMIXH / ZMIXCH
+
+!  IF ( JL .EQ. 1  .AND.  JK .GT. 35 ) THEN 
+!    write (186,*) ZHEIGHT, ZLENGTH_M (JL,JK), ZLENGTH_H (JL,JK), ZMIX2, ZC_H * ZTKESQ/SQRT( MAX(ZNBRUNT,1E-5) ), &
+!   &    ZC_M * ZTKESQ/SQRT( MAX(ZNBRUNT,1E-5)), ZTKESQ, ZNBRUNT, ZMIXM, ZMIXCM, ZMIXDWM(JL,JK), ZRI2(JL,JK), ZMIXQUADM(JL,JK), &
+!   &    (PUM1(JL,JK+1)**2 + PVM1(JL,JK+1)**2)**0.5, ZC_M, ZUST (JL), ZIFAC*ZHFAC, "V10 cleanup version test" 
+!  ENDIF
+
 
   ENDDO 
 ENDDO
