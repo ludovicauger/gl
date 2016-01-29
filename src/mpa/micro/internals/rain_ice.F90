@@ -157,6 +157,7 @@
 !*       0.    DECLARATIONS
 !              ------------
 !
+USE YOMPARAR, ONLY : LGRSN
 USE MODD_PARAMETERS
 USE MODD_CST
 USE MODD_CONF
@@ -2510,7 +2511,11 @@ IMPLICIT NONE
 !
 !*       3.4.6  compute the deposition on r_g: RVDEPG
 !
-!
+! 
+  ZZW2(:) = 0.0
+  IF(LGRSN) ZZW2(:) = MAX(0., MIN(1., (1.0E-7 - ZRGS(:))/1.0E-7))* &
+       &	MAX(0.,MIN(1.,ZSSI(:)/0.15))
+
   WHERE ( ZRGT(:)>0.0 )
     ZLBDAG(:)  = XLBG*( ZRHODREF(:)*MAX( ZRGT(:),XRTMIN(6) ) )**XLBEXG
   END WHERE
@@ -2521,7 +2526,10 @@ IMPLICIT NONE
     ZZW(:) =         MIN( ZRVS(:),ZZW(:)      )*(0.5+SIGN(0.5,ZZW(:))) &
                    - MIN( ZRGS(:),ABS(ZZW(:)) )*(0.5-SIGN(0.5,ZZW(:)))
     ZZW(:)  = ZZW(:)*ZREDGR
-    ZRGS(:) = ZRGS(:) + ZZW(:)
+!    ZRGS(:) = ZRGS(:) + ZZW(:)
+    ZRSS(:) = (ZZW(:) + ZRGS(:))* ZZW2(:) + ZRSS(:)     
+    ZRGS(:) = (ZZW(:) + ZRGS(:))*(1. - ZZW2(:))
+
     ZRVS(:) = ZRVS(:) - ZZW(:)
     ZTHS(:) = ZTHS(:) + ZZW(:)*ZLSFACT(:)
   END WHERE
@@ -2553,15 +2561,28 @@ IMPLICIT NONE
 !
 !*       4.2    compute the autoconversion of r_c for r_r production: RCAUTR
 !
+    REAL :: ZINHOMFACT  
     REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    
     IF (LHOOK) CALL DR_HOOK('RAIN_ICE:RAIN_ICE_WARM',0,ZHOOK_HANDLE)
+    ZINHOMFACT=10.
 
-    WHERE( ZRCS(:)>0.0 .AND. ZHLC_HCF(:).GT.0.0 )
-      ZZW(:) = XTIMAUTC*MAX( ZHLC_HRC(:)/ZHLC_HCF(:)  - XCRIAUTC/ZRHODREF(:),0.0)
-      ZZW(:) = MIN( ZRCS(:),ZHLC_HCF(:)*ZZW(:))
-      ZRCS(:) = ZRCS(:) - ZZW(:)
-      ZRRS(:) = ZRRS(:) + ZZW(:)
-    END WHERE
+    IF(OCND2)THEN
+       WHERE( ZRCT(:) >  1.0E-8) ! Closely following Kogan autoconversion
+          ZZW(:) = 1350.0*ZINHOMFACT* ZCONCM(:)**(-1.79) * ZRCT(:)**2.47
+          ZZW(:) = MIN( ZRCS(:),ZZW(:))
+          ZRCS(:) = ZRCS(:) - ZZW(:)
+          ZRRS(:) = ZRRS(:) + ZZW(:)
+       END WHERE
+    ELSE
+       WHERE( ZRCS(:)>0.0 .AND. ZHLC_HCF(:).GT.0.0 )
+          ZZW(:) = XTIMAUTC*MAX( ZHLC_HRC(:)/ZHLC_HCF(:)  - XCRIAUTC/ZRHODREF(:),0.0)
+          ZZW(:) = MIN( ZRCS(:),ZHLC_HCF(:)*ZZW(:))
+          ZRCS(:) = ZRCS(:) - ZZW(:)
+          ZRRS(:) = ZRRS(:) + ZZW(:)
+       END WHERE
+    ENDIF
+
 !
       IF (LBUDGET_RC) CALL BUDGET (                                               &
                        UNPACK(ZRCS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),    &
@@ -2581,7 +2602,6 @@ IMPLICIT NONE
         ZRCS(:) = ZRCS(:) - ZZW(:)
         ZRRS(:) = ZRRS(:) + ZZW(:)
       END WHERE
-
     ELSEIF (HSUBG_RC_RR_ACCR=='PRFR') THEN
       !Cloud water is concentrated over its fraction with possibly to parts with high and low content as set for autoconversion
       !Rain is concnetrated over its fraction
