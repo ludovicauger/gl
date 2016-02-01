@@ -311,6 +311,8 @@ END DO
             LEAMDAR  = .TRUE.
          ELSE IF( KSEC1(6).EQ.4 .AND. KSEC1(7) .EQ. 145) THEN
             LACAR   = .TRUE.
+         ELSE IF( KSEC1(6).EQ.4 .AND. KSEC1(7) .EQ. 004) THEN
+            LACAR   = .TRUE.
          END IF
 
          IF (.NOT.LAIREP .AND. NCONFIG .EQ. 1) THEN

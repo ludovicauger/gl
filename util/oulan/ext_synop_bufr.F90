@@ -12,21 +12,21 @@ SUBROUTINE EXT_SYNOP_BUFR(N_DIM_S,LAT_S,LON_S,CSTNR_S,ITYPE_S,&
 !
 !     Called by: EXT_LAM_SYNOP
 !
-!     Externals: 
+!     Externals:
 !
-!        PBOPEN
-!        PBBUFR
-!        PBCLOSE
-!        BUS012
-!         BUFREX
-!         BUSEL
-!         BUPRS0
-!         BUPRS1
-!         BUPRS3
-!         BUPRT
+!       PBOPEN
+!       PBBUFR
+!       PBCLOSE
+!       BUS012
+!       BUFREX
+!       BUSEL
+!       BUPRS0
+!       BUPRS1
+!       BUPRS3
+!       BUPRT
 !
 !      Environment:
-!             
+!
 !
 !      Author: Andrea Storto, Jan 2007
 !
@@ -53,12 +53,12 @@ SUBROUTINE EXT_SYNOP_BUFR(N_DIM_S,LAT_S,LON_S,CSTNR_S,ITYPE_S,&
       &       TT_S(N_DIM_S),TD_S(N_DIM_S),PP_S(N_DIM_S),&
       &       PS_S(N_DIM_S),RR_S(N_DIM_S),LAT_S(N_DIM_S),&
       &       LON_S(N_DIM_S),HEIGHT_S(N_DIM_S),SN_S(N_DIM_S)
-      CHARACTER(len=5) :: CSTNR_S(N_DIM_S),CSTNR
+      CHARACTER(LEN=5) :: CSTNR_S(N_DIM_S),CSTNR
 
       LOGICAL :: LNEWWMOBUFR
 
       INTEGER :: IERROR, ITOTNUM
-      CHARACTER(len=*) :: CSYNOP_BUFR
+      CHARACTER(LEN=*) :: CSYNOP_BUFR
 
 
 !-----------------------------------------------------------------------
@@ -66,6 +66,7 @@ SUBROUTINE EXT_SYNOP_BUFR(N_DIM_S,LAT_S,LON_S,CSTNR_S,ITYPE_S,&
 ! LOCAL DECLARATIONS
 
       INTEGER :: YEAR,MONTH,DAY,HOUR
+      INTEGER :: AYEAR,AMONTH,ADAY,AHOUR,AMIN
       CHARACTER(len=10) :: CLDATE
 
       INTEGER :: STNR,NBSYNOP,N_MESS,NBSHIP,NSUBMESS(255),NOK(255)
@@ -91,8 +92,7 @@ SUBROUTINE EXT_SYNOP_BUFR(N_DIM_S,LAT_S,LON_S,CSTNR_S,ITYPE_S,&
 !--- BUFR VALUES ARE 8-BITS REAL
       REAL*8 :: VALUES(KVALS)
       REAL*8 :: NTOTAL,DD,FF,TT,TD,PP,PS,RR,FI,PRES,NTYPE,SN
-!--- 
-     
+!---
       CHARACTER(len=64) :: CNAMES(KELEM)
 
       INTEGER :: IQCFIS
@@ -113,10 +113,8 @@ SUBROUTINE EXT_SYNOP_BUFR(N_DIM_S,LAT_S,LON_S,CSTNR_S,ITYPE_S,&
       LOGICAL :: LSYNOP,LTEMP,FOUND_ANY,LBUFRVERBOSE,LSHIP
 
       REAL :: ZALAT,ZALON,ZHEIGHT
-
-      INTEGER :: AYEAR,AMONTH,ADAY,AHOUR,AMIN
  
-      INTEGER :: NULOUT
+      INTEGER :: NULOUT, NULVERBOSE
       LOGICAL :: LIERR,LDEBUG
  
       REAL :: ZVERR
@@ -125,10 +123,9 @@ SUBROUTINE EXT_SYNOP_BUFR(N_DIM_S,LAT_S,LON_S,CSTNR_S,ITYPE_S,&
 
       REAL :: ZALTLIMIT
 
-      INTEGER :: NULVERBOSE
-      CHARACTER(LEN=5) :: clatlon
       LOGICAL :: LDOMAINCHECK
       REAL :: ZLATS,ZLATN, ZLONW, ZLONE
+      CHARACTER(len=5) :: CLATLON
 
       INTEGER :: NREC
       CHARACTER(len=6) :: YARG1,YARG2
@@ -147,19 +144,17 @@ SUBROUTINE EXT_SYNOP_BUFR(N_DIM_S,LAT_S,LON_S,CSTNR_S,ITYPE_S,&
       NBSYNOP = 0
       NBSHIP = 0
       N_MESS  = 0
-      
       NSUBMESS = 0
       NOK=0
       NSKIPPED(:)=0
      
       ZALTLIMIT=10000.0 
-    
 
       ZVERR=999999.0
       IVERR=INT(ZVERR)
 
       CALL GETENV('LBUFRDEBUGSYNOP',YARG1)
-      LDEBUG = ( YARG1  == '1' )
+      LDEBUG = ( YARG1 == '1' )
 
       CALL GETENV('DEBUGMESS',YARG2)
       NREC=36
@@ -193,7 +188,7 @@ SUBROUTINE EXT_SYNOP_BUFR(N_DIM_S,LAT_S,LON_S,CSTNR_S,ITYPE_S,&
       READ(CLDATE,'(4X,I2)') MONTH
       READ(CLDATE,'(6X,I2)') DAY
       READ(CLDATE,'(8X,I2)') HOUR
-      
+
       WRITE(NULOUT,*) 'READING SYNOP BUFR FILE FOR DATE:'
       WRITE(NULOUT,'(X,A,I4,A,I2.2,A,I2.2,A,I2.2)') &
     & 'YEAR: ', YEAR, ' - MONTH: ',&
@@ -218,7 +213,7 @@ SUBROUTINE EXT_SYNOP_BUFR(N_DIM_S,LAT_S,LON_S,CSTNR_S,ITYPE_S,&
       INQUIRE(file=CSYNOP_BUFR,EXIST=LIERR)
       IF (.NOT.LIERR) THEN
         WRITE(NULOUT,'(3A)') 'BUFR INPUT', CSYNOP_BUFR, 'NOT FOUND'
-        STOP 'BUFR INPUT FILE NOT FOUND' 
+        STOP 'BUFR INPUT FILE NOT FOUND'
       END IF
 
       IF (  trim(CSYNOP_BUFR) .eq. 'synop') then
@@ -252,23 +247,23 @@ SUBROUTINE EXT_SYNOP_BUFR(N_DIM_S,LAT_S,LON_S,CSTNR_S,ITYPE_S,&
 
         CALL PBBUFR(IPOINT,IBUF,IDIMC,ILEN,IERR)
         IF( IERR.EQ.-1 ) THEN
-           CALL PBCLOSE(IPOINT,IERR)
-           IF( IERR.NE.0 ) THEN
-              WRITE(NULOUT,*)' ERROR IN PBCLOSE IERR=',IERR
-              STOP 'PBCLOSE ERROR'
-           END IF
-           ITOTNUM = J_STN
-           CALL SYNOP_REPORT(N_MESS,NBSYNOP,NBSHIP,ITOTNUM,NSKIPPED,&
+          CALL PBCLOSE(IPOINT,IERR)
+          IF( IERR.NE.0 ) THEN
+            WRITE(NULOUT,*)' ERROR IN PBCLOSE IERR=',IERR
+            STOP 'PBCLOSE ERROR'
+          END IF
+          ITOTNUM = J_STN
+          CALL SYNOP_REPORT(N_MESS,NBSYNOP,NBSHIP,ITOTNUM,NSKIPPED,&
          & NSUBMESS,NOK,NULOUT,CSYNOP_BUFR,NCONFIG,LNEWWMOBUFR)
-           RETURN
+          RETURN
         ELSE IF( IERR.NE.0 ) THEN
-           WRITE(NULOUT,*)' ERROR IN PBBUFR IERR=',IERR
-           IERROR = -1
-           RETURN
+          WRITE(NULOUT,*)' ERROR IN PBBUFR IERR=',IERR
+          IERROR = -1
+          RETURN
         END IF
         N_MESS=N_MESS + 1
-! PRINT VERBOSE OUTPUT FOR MESSAGE $DEBUGMESS 
-        LBUFRVERBOSE = (N_MESS.EQ.NREC .AND. LDEBUG )  
+! PRINT VERBOSE OUTPUT FOR MESSAGE $DEBUGMESS
+        LBUFRVERBOSE = (N_MESS.EQ.NREC .AND. LDEBUG )
 
 !--------------------------------------------------------------------------
 
@@ -278,10 +273,10 @@ SUBROUTINE EXT_SYNOP_BUFR(N_DIM_S,LAT_S,LON_S,CSTNR_S,ITYPE_S,&
 
         SKIPTHIS = .FALSE.
         IF( IERR.NE.0 ) THEN
-          WRITE(NULOUT,*)' ERROR IN BUS012 IERR=',IERR
+          WRITE(NULOUT,*)' ERROR IN BUS0123 IERR=',IERR
           SKIPTHIS = .TRUE.
           NSKIPPED(1) = NSKIPPED(1) + 1
-        ELSE IF( KSEC1(6).EQ.0 ) THEN ! BUFR TYPE => SYNOP
+        ELSE IF( KSEC1(6).EQ.0 ) THEN ! BUFR TYPE => SURFACE DATA - LAND
           IF( LNEWWMOBUFR ) THEN
 !ECMWF:
 !KSEC1(17)= 0 && KSEC1(7)=170 =>   BUFR LAND SYNOP
@@ -289,9 +284,9 @@ SUBROUTINE EXT_SYNOP_BUFR(N_DIM_S,LAT_S,LON_S,CSTNR_S,ITYPE_S,&
 !KSEC1(17)= 0 && KSEC1(7)=176 =>   BUFR LAND SYNOP WMO Region 6
 !KSEC1(17)= 0 && KSEC1(7)=178 =>   BUFR LAND SYNOP 1 HOURLY 
 !WMO:
-!KSEC1(17)= 0 && KSEC1(17)= 0 =>   GTS BUFR SYNOP AT 01,02,04,05,...
-!KSEC1(17)= 1 && KSEC1(17)= 0 =>   GTS BUFR SYNOP AT 03,09,15,21
-!KSEC1(17)= 2 && KSEC1(17)= 0 =>   GTS BUFR SYNOP AT 00,06,12,18
+!KSEC1(17)= 0 && KSEC1(7)=  0 =>   GTS BUFR SYNOP AT 01,02,04,05,...
+!KSEC1(17)= 1 && KSEC1(7)=  0 =>   GTS BUFR SYNOP AT 03,09,15,21
+!KSEC1(17)= 2 && KSEC1(7)=  0 =>   GTS BUFR SYNOP AT 00,06,12,18
             IF ( (KSEC1(7).EQ.170.AND.KSEC1(17).EQ.0) .OR.&
      &           (KSEC1(7).EQ.172.AND.KSEC1(17).EQ.0) .OR.&
      &           (KSEC1(7).EQ.176.AND.KSEC1(17).EQ.0) .OR.&
@@ -355,7 +350,7 @@ SUBROUTINE EXT_SYNOP_BUFR(N_DIM_S,LAT_S,LON_S,CSTNR_S,ITYPE_S,&
             IF( .NOT.SKIPTHIS ) NSUBMESS(KSEC1(7)+1)= NSUBMESS(KSEC1(7)+1)+1
           ENDIF
         ELSE
-          IF((KSEC1(7).LT.0.OR.KSEC1(7).EQ.255).AND.KSEC1(17).GT.0)THEN
+          IF((KSEC1(7).EQ.0.OR.KSEC1(7).EQ.255).AND.KSEC1(17).GT.0)THEN
             IF( .NOT.SKIPTHIS ) NSUBMESS(KSEC1(17)+1)= NSUBMESS(KSEC1(17)+1)+1
           ELSE
             IF( .NOT.SKIPTHIS ) NSUBMESS(KSEC1(7)+1)= NSUBMESS(KSEC1(7)+1)+1
@@ -381,7 +376,6 @@ SUBROUTINE EXT_SYNOP_BUFR(N_DIM_S,LAT_S,LON_S,CSTNR_S,ITYPE_S,&
 !-------------------------------------------------------------------------
 
 ! VERBOSE_OUTPUT
- 
         IF (LVERBOSE) THEN
           WRITE(NULVERBOSE,'(A,I4,A,I1,A,5I4,A,2F7.2)')'WMO:',&
           & 1000*nint(VALUES(1))+nint(VALUES(2)),&
@@ -421,7 +415,7 @@ SUBROUTINE EXT_SYNOP_BUFR(N_DIM_S,LAT_S,LON_S,CSTNR_S,ITYPE_S,&
 
 !--------------------------------------------------------------------------
 
-        IF( .NOT.SKIPTHIS ) THEN
+        IF(.NOT.SKIPTHIS) THEN
 ! LOOP THROUGH BUFR SUBSETS, KSEC3(3)
           DO ISUB=1,KSEC3(3)
 ! CREATE EXPANDED DESCRIPTORS LIST FOR THIS SUBSET
@@ -434,7 +428,7 @@ SUBROUTINE EXT_SYNOP_BUFR(N_DIM_S,LAT_S,LON_S,CSTNR_S,ITYPE_S,&
               NSKIPPED(4) = NSKIPPED(4) + 1
             ENDIF
             IELE=1
-            IF (.NOT.SKIPTHIS) THEN
+            IF(.NOT.SKIPTHIS) THEN
 ! RE-INITIALIZE META-VARIABLES FOR EACH SUBSET
               I_BL=IVERR
               I_NR=IVERR
@@ -533,7 +527,7 @@ SUBROUTINE EXT_SYNOP_BUFR(N_DIM_S,LAT_S,LON_S,CSTNR_S,ITYPE_S,&
                 J=IELE+(ISUB-1)*KEL
 ! CHECK IF SYNOP REPORT FROM BUFR FEEDBACK 3DVAR FILE
                 IF( NTDEXP(IELE).EQ.235000 .AND.&
-     &              NTDEXP(J+1).EQ.001031       ) THEN
+     &              NTDEXP(IELE+1).EQ.001031       ) THEN
                   SKIPTHIS=.TRUE.
                   NSKIPPED(7) = NSKIPPED(7) + 1
                 END IF
@@ -624,14 +618,14 @@ SUBROUTINE EXT_SYNOP_BUFR(N_DIM_S,LAT_S,LON_S,CSTNR_S,ITYPE_S,&
               IF ( FOUND_ANY ) THEN
                 J_STN=J_STN+1
                 IF(LNEWWMOBUFR) THEN
- ! GTS BUFR - USE INTERNATIONAL SUB-CATEGORY
+! GTS BUFR - USE INTERNATIONAL SUB-CATEGORY
                   IF(KSEC1(17).LT.3.AND.(KSEC1(7).LT.3.OR.KSEC1(7).EQ.255))THEN
                     NOK(KSEC1(17)+1)=NOK(KSEC1(17)+1)+1
                   ELSE
                     NOK(KSEC1(7)+1)=NOK(KSEC1(7)+1)+1
                   ENDIF
                 ELSE
-                  IF((KSEC1(7).LT.0.OR.KSEC1(7).EQ.255).AND.KSEC1(17).GT.0)THEN
+                  IF((KSEC1(7).EQ.0.OR.KSEC1(7).EQ.255).AND.KSEC1(17).GT.0)THEN
                     NOK(KSEC1(17)+1)=NOK(KSEC1(17)+1)+1
                   ELSE
                     NOK(KSEC1(7)+1)=NOK(KSEC1(7)+1)+1
@@ -679,20 +673,23 @@ SUBROUTINE EXT_SYNOP_BUFR(N_DIM_S,LAT_S,LON_S,CSTNR_S,ITYPE_S,&
                 HEIGHT_S(J_STN)=ZHEIGHT
               ELSE
                 NSKIPPED(9)=NSKIPPED(9)+1
+                IF (NCONFIG.eq.1) THEN
+                  STNR_S = 1000*I_BL + I_NR
+                  WRITE(CSTNR,'(I5.5)') STNR_S
+                END IF
                 WRITE(NULOUT,*) '****************WARNING***************'
                 WRITE(NULOUT,*) 'NO VALID DATA FOR MESG:', N_MESS, ISUB
                 IF (NCONFIG.EQ.1) THEN
                   WRITE(NULOUT,*) '               STATION:', &
-                  & 1000*NINT(VALUES(1))+NINT(VALUES(2))
+                  & CSTNR
                 ELSE IF (NCONFIG.EQ.2) THEN
-                  WRITE(NULOUT,*) '              PLATFORM:', CVALS(1)
+                  WRITE(NULOUT,*) '              PLATFORM:', CSTNR
                 END IF
               END IF ! IF (FOUND_ANY)
-            END IF  ! IF (NOTSKIPTHIS)
-          END DO  ! END LOOP OVER BUFR SUBSETS
+            END IF ! IF (NOTSKIPTHIS)
+          END DO ! END LOOP OVER BUFR SUBSETS
 !--------------------------------------------------------------------------
-
-          END IF  ! IF (NOTSKIPTHIS)
+          END IF ! IF (NOTSKIPTHIS)
 ! END LOOP OVER BUFR RECORDS
 
          IF (J_STN.EQ.N_DIM_S) THEN
@@ -722,7 +719,6 @@ SUBROUTINE EXT_SYNOP_BUFR(N_DIM_S,LAT_S,LON_S,CSTNR_S,ITYPE_S,&
       LOGICAL LNEWWMOBUFR
 
       INTEGER :: SKIPTOT,II
-
 
       SKIPTOT=0
       DO II=1,10
