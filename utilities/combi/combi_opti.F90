@@ -92,7 +92,7 @@
 !  ------------------------------------------------------------------
 !
 USE PARKIND1, ONLY : JPIM, JPRB
-USE YOMRIP,   ONLY : NINDAT, NSSSSS
+USE YOMRIP0,   ONLY : NINDAT, NSSSSS
 USE YOMLUN,   ONLY : NULOUT, NULERR
 USE YOMHOOK,  ONLY : LHOOK, DR_HOOK
 USE RANDOM_NUMBERS_MIX
