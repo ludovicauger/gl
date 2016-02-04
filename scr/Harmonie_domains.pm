@@ -690,7 +690,7 @@ sub Harmonie_domains{
      LINEAR => {
       trunc => 2 ,
      },
-     QUADTRATIC => {
+     QUADRATIC => {
       trunc => 3 ,
      },
      CUBIC => {
