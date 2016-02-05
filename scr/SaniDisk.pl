@@ -36,6 +36,7 @@
 
 use strict;
 use File::Path;
+use File::Find;
 use List::Util qw(max);
 
 require($ENV{HM_LIB}.'/msms/harmonie.pm');
@@ -185,7 +186,7 @@ if ($keep_ob >= 0){
 }
 
 ##################################################################################
-# FIELD EXTRACTS 
+# FIELD EXTRACTS
 ###################################################################################
 if ($keep_extr >= 0 ){
   print "Checking field extracts....\n";

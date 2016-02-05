@@ -196,7 +196,7 @@ elif [ $OFORMAT = "BUFR" ]; then
     echo " Oulan: OBSOUL.gnss created "
     #2.2)White List YES                                                             
 
-    ln -sf ${HM_LIB}/nam/list.gpssol.11 list_gpssol
+    ln -sf ${HM_LIB}/nam/list.gpssol list_gpssol
 
 cat > fort.4 <<EOF
 &namgpssol

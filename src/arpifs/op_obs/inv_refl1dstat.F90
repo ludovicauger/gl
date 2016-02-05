@@ -68,7 +68,7 @@ DO JLEN=1,KLEN ! loop over obs columns
 !         IF  (PREFL2D(JLEN,JCOUNT,1,1) == 0._JPRB) THEN ! no pseudo-observation if 
 !!!!!!!!! comparaison prefl2D and mdbvar = threshold
 !        IF (PREFL2D(JLEN,JCOUNT,1,1) <= ROBODY(IBODY,MDBVAR)) THEN ! no pseudo...
-         IF (PREFL2D(JLEN,JCOUNT,1,1) <= ROBODY(IBODY,MDBVAR)) THEN ! no pseudo...
+         IF (PREFL2D(JLEN,JCOUNT,1,1) <= 0) THEN ! no pseudo...  ! Ridal: Changed the lower limit of simulated refl. 
 !            rain neither in observation nor model
 !            ROBODY(IBODY,MDBVAR) = 0._JPRB
             ICOMT=ICOMT+1
@@ -99,7 +99,7 @@ ZDIFF=0._JPRB
 
       IF (ZREHU(JLEN,JCOUNT) == RMDI) CYCLE
       IF ( (ROBODY(IBODY,MDBPRL) < 3600._JPRB) .AND. &
-  &         (  ROBODY(IBODY,MDBVAR) < 15._JPRB).AND.  &
+  &         (  ROBODY(IBODY,MDBVAR) < 0._JPRB).AND.  &
   &         (SATBODY(IBODY,MDB_FLGDYN_AT_RADAR_BODY) > 0) ) THEN
 !  &         ( ROBODY(IBODY,MDBVAR) > 0._JPRB) )THEN
               ZREHU(JLEN,JCOUNT) = RMDI
@@ -115,7 +115,7 @@ ZDIFF=0._JPRB
   &        .OR. SATHDR(JLEN,MDB_IDENT_AT_RADAR_STATION) == 7745 &
   &        .OR. SATHDR(JLEN,MDB_IDENT_AT_RADAR_STATION) == 7671 &
   &        .OR. SATHDR(JLEN,MDB_IDENT_AT_RADAR_STATION) == 7774 ) &
-  &        .AND. (ROBODY(IBODY,MDBVAR) < 8._JPRB) &
+  &        .AND. (ROBODY(IBODY,MDBVAR) < 0._JPRB) &
   &        .AND. (SATBODY(IBODY,MDB_FLGDYN_AT_RADAR_BODY) > 0) ) THEN
                ZREHU(JLEN,JCOUNT) = RMDI
                ROBODY(IBODY+1,MDBVAR) = RMDI
@@ -183,7 +183,8 @@ ZDIFF=0._JPRB
                      IF (ROBODY(IIBODY,MDBVAR)/=RMDI .AND. PREFL2D(JLEN,JJCOUNT,1,JPROF)/=RMDI) THEN
                      ICOMT = ICOMT + 1
                      IF (SATBODY(IIBODY,MDB_FLGDYN_AT_RADAR_BODY) == 0 &
-&                   .AND. PREFL2D(JLEN,JJCOUNT,1,JPROF) < ROBODY(IIBODY,MDBVAR)) THEN
+!&                   .AND. PREFL2D(JLEN,JJCOUNT,1,JPROF) < ROBODY(IIBODY,MDBVAR)) THEN
+&                   .AND. PREFL2D(JLEN,JJCOUNT,1,JPROF) < 0) THEN             ! Ridal: Changed the lower limit
                         PREFL2D(JLEN,JJCOUNT,1,JPROF) = ROBODY(IIBODY,MDBVAR) ! comparison to threshold...
 ! ... because we don't have information below
                      ENDIF

@@ -230,7 +230,7 @@ MODULE typez
     geo%gridtype   = '#'
     geo%center     = 233
     geo%subcenter  = 255
-    geo%process    = 38
+    geo%process    = 40
 
     geo%scani_pos  = -1
     geo%scanj_pos  = -1

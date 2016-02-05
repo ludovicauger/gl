@@ -605,7 +605,7 @@ sub Harmonie_domains{
       'GSIZE'  => '2500.',  
    },
    'METCOOP25B'=>{
-      'TSTEP'  => '60',  
+      'TSTEP'  => '75',  
       'NLON'   => '750', 
       'NLAT'   => '960', 
       'LONC'   => '15.0',

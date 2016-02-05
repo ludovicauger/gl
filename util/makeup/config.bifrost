@@ -29,19 +29,21 @@ HDFINCLUDES := -I$(HDF5_DIR)/include
 HDFLIBS     := $(HDF5_DIR)/lib/libhdf5_fortran.a $(HDF5_DIR)/lib/libhdf5.a $(HDF5_DIR)/lib/libhdf5_fortran.a -L/usr/lib64 -lz
 
 # SQLITE3
-FDEFS +=  -DODB_MONITOR
+ifneq (,$(findstring obstat,$(OBSMONITOR)))
+FDEFS += -DODB_MONITOR
 SQLITE_LIB := -L$(ROOT)/../util/sqlite3/flibs/ -lfsqlite \
               -L/home/harmonie/auxlibs/sqlite3/sqlite-autoconf-3080002/lib/ -lsqlite3 \
               -Wl,-rpath=/home/harmonie/auxlibs/sqlite3/sqlite-autoconf-3080002/lib/
 
 SQLITE_INC := -I$(ROOT)/../util/sqlite3/flibs/
+endif
 
 BINSQLITE3=/home/harmonie/auxlibs/sqlite3/sqlite-autoconf-3080002/bin/sqlite3
 BUILD_SQLITE3 = no
 
 
 LD=ifort -O3 -g -traceback -openmp -openmp-threadprivate compat -fpe0 -ftz -fp-model precise -Nmpi
-LDFLAGS=-pc 64
+LDFLAGS=-pc 64 -openmp
 
 # System-dependent libraries - ALWAYS LOADED - (absolute filename or short name) :
 LD_SYS01 = -lpthread

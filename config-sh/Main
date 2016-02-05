@@ -212,7 +212,7 @@ SCHEDULER=`echo $SCHEDULER | tr '[a-z]' '[A-Z]'`
 
   if [ $SCHEDULER == "ECFLOW" ] ; then
     if [ -d "$HM_WD/ecf" ]; then
-     rsync -a $RSYNC_EXCLUDE $HM_WD/ecf/ ecf || exit
+      ${RSYNC-rsync} -a $RSYNC_EXCLUDE $HM_WD/ecf/ ecf || exit
     fi
     # Create ecf copies of the sms containers
     $HM_LIB/scr/Create_ecf_container

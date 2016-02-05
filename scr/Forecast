@@ -52,6 +52,7 @@ GRID_TYPE_LCQ=".FALSE." # Switch  to enable quadratic grid computations
 
 case $GRID_TYPE in
   "LINEAR" )
+  [ $DTG -eq $DTGBEG ] && NFOST=6
 ;;
   "QUADRATIC" )
   NFOST=6

@@ -499,7 +499,6 @@ if (OBSTYP = satem) then
         endif;
 
         if (STATID in ("     003")) then fail(EXPERIMENTAL); endif;
-!       if (STATID in ("     223")) then fail(EXPERIMENTAL); endif;
 
     endif;     ! SENSOR amsub/mhs
 
@@ -716,12 +715,12 @@ if (OBSTYP = satem) then
 
         if FOV in (1,2,3,28,29,30) then fail(CONSTANT); endif;
 
-        if PRESS in (1,2,3,4,5,11,12,13,14,15) then fail(CONSTANT); endif;
+        if PRESS in (1,2,3,4,5,10,11,12,13,14,15) then fail(CONSTANT); endif;
 
         ! Blacklist channels depending on the model level top 
         ! Model top below arometop_thld
         if (MODTOP > arometop_thld) then
-          if (PRESS in (9,10,11,12,13)) then fail(CONSTANT); endif;
+          if (PRESS in (10,11,12,13)) then fail(CONSTANT); endif;
         endif;
 
         if (RLSMASK >= 0.5) then    ! terre
@@ -729,7 +728,7 @@ if (OBSTYP = satem) then
             if (MODORO > 1500) and (PRESS = 6) then fail(CONSTANT); endif;
         else ! ocean and coasts
             if (RLSMASK >= 0.01) and PRESS in (5,6) then fail(CONSTANT); endif;
-        endif; 
+        endif;
  
     endif;   ! SENSOR = AMSUA
 
@@ -1077,26 +1076,29 @@ if (OBSTYP = radar)  then
        if (statid ='   07629') and (elevation < 2.6) then  fail(CONSTANT); endif;
        if (statid ='   07572') then  fail(CONSTANT); endif;
 
-       if (statid ='   02606') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   02666') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   02588') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   02570') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   02600') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   02451') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   02430') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   02334') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   02200') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   02262') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   02032') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   02092') and (elevation < 1) then  fail(CONSTANT); endif;
+       if (statid ='   02606') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   02666') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   02588') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   02570') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   02600') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   02451') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   02430') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   02334') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   02200') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   02262') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   02032') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   02092') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
 
-       if (statid ='   01018') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   01104') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   01206') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   01247') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   01405') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   01438') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   01498') and (elevation < 1) then  fail(CONSTANT); endif;
+       if (statid ='   01018') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   01042') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   01079') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   01104') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   01136') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   01206') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   01247') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   01405') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   01438') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   01498') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
     endif;
 
  ! remove humitity from radar
@@ -1114,26 +1116,29 @@ if (OBSTYP = radar)  then
        if (statid ='   07629') and (elevation < 2.6) then  fail(CONSTANT); endif;
        if (statid ='   07572') then  fail(CONSTANT); endif;
 
-       if (statid ='   02606') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   02666') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   02588') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   02570') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   02600') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   02451') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   02430') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   02334') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   02200') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   02262') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   02032') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   02092') and (elevation < 1) then  fail(CONSTANT); endif;
+       if (statid ='   02606') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   02666') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   02588') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   02570') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   02600') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   02451') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   02430') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   02334') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   02200') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   02262') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   02032') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   02092') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
 
-       if (statid ='   01018') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   01104') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   01206') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   01247') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   01405') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   01438') and (elevation < 1) then  fail(CONSTANT); endif;
-       if (statid ='   01498') and (elevation < 1) then  fail(CONSTANT); endif;
+       if (statid ='   01018') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   01042') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   01079') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   01104') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   01136') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   01206') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   01247') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   01405') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   01438') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+       if (statid ='   01498') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
     endif;
 
  ! remove bad stations for doppler wind
@@ -1152,28 +1157,31 @@ if (OBSTYP = radar)  then
 !      if (statid ='   07471') then fail(CONSTANT); endif;
 !      if (statid ='   07572') then  fail(CONSTANT); endif;
 
-      if (statid ='   02606') and (elevation < 1) then  fail(CONSTANT); endif;
-      if (statid ='   02666') and (elevation < 1) then  fail(CONSTANT); endif;
-      if (statid ='   02588') and (elevation < 1) then  fail(CONSTANT); endif;
-      if (statid ='   02570') and (elevation < 1) then  fail(CONSTANT); endif;
-      if (statid ='   02600') and (elevation < 1) then  fail(CONSTANT); endif;
-      if (statid ='   02451') and (elevation < 1) then  fail(CONSTANT); endif;
-      if (statid ='   02430') and (elevation < 1) then  fail(CONSTANT); endif;
-      if (statid ='   02334') and (elevation < 1) then  fail(CONSTANT); endif;
-      if (statid ='   02200') and (elevation < 1) then  fail(CONSTANT); endif;
-      if (statid ='   02262') and (elevation < 1) then  fail(CONSTANT); endif;
-      if (statid ='   02032') and (elevation < 1) then  fail(CONSTANT); endif;
-      if (statid ='   02092') and (elevation < 1) then  fail(CONSTANT); endif;
+      if (statid ='   02606') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+      if (statid ='   02666') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+      if (statid ='   02588') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+      if (statid ='   02570') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+      if (statid ='   02600') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+      if (statid ='   02451') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+      if (statid ='   02430') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+      if (statid ='   02334') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+      if (statid ='   02200') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+      if (statid ='   02262') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+      if (statid ='   02032') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+      if (statid ='   02092') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
 
-      if (statid ='   01018') and (elevation < 1) then  fail(CONSTANT); endif;
-      if (statid ='   01042') and (elevation < 1) then  fail(CONSTANT); endif;
-      if (statid ='   01104') and (elevation < 1) then  fail(CONSTANT); endif;
-      if (statid ='   01206') and (elevation < 1) then  fail(CONSTANT); endif;
-      if (statid ='   01247') and (elevation < 1) then  fail(CONSTANT); endif;
-      if (statid ='   01405') and (elevation < 1) then  fail(CONSTANT); endif;
-      if (statid ='   01438') and (elevation < 1) then  fail(CONSTANT); endif;
-      if (statid ='   01498') and (elevation < 1) then  fail(CONSTANT); endif;
-    endif;
+      if (statid ='   01018') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+      if (statid ='   01042') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+      if (statid ='   01079') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+      if (statid ='   01104') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+      if (statid ='   01136') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+      if (statid ='   01206') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+      if (statid ='   01247') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+      if (statid ='   01405') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+      if (statid ='   01438') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+      if (statid ='   01498') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
+
+      endif;
 
 !  if ( NANDAT = 20071207 and NANTIM = 210000  )  then
 !   if ( VARIAB = rad_wind ) then

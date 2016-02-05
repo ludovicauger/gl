@@ -71,12 +71,12 @@ SUBROUTINE  bator_lhdf5_radar(filename,kobs,kw,kfic)
   INTEGER(KIND=jpim)                :: nbin, inlv
   INTEGER(KIND=jpim)                :: iretalloc
   REAL(KIND=jprb)                   :: sensitivity, radconstant
-  REAL(KIND=jprb)                   :: vlat0, vlon0, vt_dbz, vf_dbz, vt_vr, vf_vr, zlat, zlon, rae, zdoppler
+  REAL(KIND=jprb)                   :: vlat0, vlon0, zlat, zlon, rae, zdoppler
   REAL(KIND=jprb)                   :: zalt, zelev, stahgt
   REAL(KIND=jprb)                   :: zhook_handle
   REAL(KIND=jprb), DIMENSION(:,:),ALLOCATABLE :: ztent, ztwag
   REAL(KIND=jprb), DIMENSION(:),  ALLOCATABLE :: zazim, zdist
-  INTEGER(KIND=jpim)                :: noelev
+  INTEGER(KIND=jpim)                :: noelev, vt_dbz, vt_vr, vf_dbz, vf_vr
   REAL(KIND=jprb)                   :: dist, cosDist
   REAL(KIND=jprb)                   :: reflmaxdist, radvmaxdist, maxrefl, radvmaxelev
   REAL(KIND=jprb)                   :: alpha_dbz, beta_dbz, alpha_vr, beta_vr
@@ -411,8 +411,8 @@ do noelev=1,nb_elev
 
    ! Initialize the buffer arrays in case the in files only 
    ! contains one parameter
-   bufferarray_dbz = RABSO
-   bufferarray_vr  = RABSO
+   bufferarray_dbz = -1
+   bufferarray_vr  = -1
    bufferarray_qc  = 1
 
    ! Read the quantity specific parameters and data
@@ -627,58 +627,59 @@ do noelev=1,nb_elev
          iw=3 * ((noelev-1) + nb_elev * (iobs-1)) + 1
 
          if ((sqrt(zdist(iobs)) <= reflmaxdist) .and. &
-              &   (vt_dbz /= RABSO) .and.             &
-              &   (vt_dbz /= nodata_dbz) .and.        &
-              &   ((vf_dbz < 1.).or.(vf_dbz > 6.)))then
+              &   (vt_dbz /= -1) .and.             &
+              &   (float(vt_dbz) /= nodata_dbz) .and.        &
+              &   ((vf_dbz == 0).or.(vf_dbz == 8)))then
             inlv=inlv+1
-            ztwag(iw,4) = vt_dbz*alpha_dbz + beta_dbz
-         endif
-         ztwag(iw,8) = vf_dbz
+            ztwag(iw,4) = float(vt_dbz)*alpha_dbz + beta_dbz
+!         endif
+           ztwag(iw,8) = float(vf_dbz)
          ztwag(iw,1) = 192
          ztwag(iw,2) = zelev                                ! elevation du point
          ztwag(iw,3) = zalt - RA + stahgt                   ! Pixel height
          ztwag(iw,12)= elevation_time
+	 endif
 
 ! Add a relative humidity wagon for each reflectivity obs
          iw=3 * ((noelev-1) + nb_elev * (iobs-1)) + 2
 
          if ((sqrt(zdist(iobs)) <= reflmaxdist) .and. &
-              &   (vt_dbz /= RABSO) .and.             &
-              &   (vt_dbz /= nodata_dbz) .and.        &
-              &   ((vf_dbz < 1.).or.(vf_dbz > 6.)))then
+              &   (vt_dbz /= -1) .and.             &
+              &   (float(vt_dbz) /= nodata_dbz) .and.        &
+              &   ((vf_dbz == 0).or.(vf_dbz == 8)))then
             ztwag(iw,4) = 0.
             inlv = inlv + 1
-         endif
+!         endif
          ztwag(iw,1) = 29
          ztwag(iw,2) = zelev                             ! elevation du point
          ztwag(iw,3) = 100000
-         ztwag(iw,8) = vf_dbz
+         ztwag(iw,8) = float(vf_dbz)
          ztwag(iw,12)= elevation_time
+	 endif
 
 ! Radial wind
          iw = 3 * ((noelev-1) + nb_elev * (iobs-1)) + 3
 
          IF (nint(zdoppler) == 1 .and.                    &
-              &  (vt_vr /= RABSO) .and.                   &
-!              &  (vt_vr /= nodata_vr) .and.               &
-!              &  (vt_vr /= undetect_vr) .and.             &
-              &  (vt_vr > 1) .and.               &
-              &  (vt_vr < 254) .and.             &
-!              &  ((vf_vr < 1.) .or. (vf_vr > 6.)) .and.     &
-!              &  (vf_vr > 6.) .and.     &
+              &  (vt_vr /= -1) .and.                      &
+              &  (float(vt_vr) /= nodata_vr) .and.               &
+              &  (float(vt_vr) /= undetect_vr) .and.             &
+              &  (vf_dbz == 8) .and.     &
               &  (sqrt(zdist(iobs)) <= radvmaxdist) .and. &
               &  (zelev <= radvmaxelev)) THEN
 
-            ztwag(iw,4) = -(vt_vr*alpha_vr + beta_vr) 
+
+            ztwag(iw,4) = -(float(vt_vr)*alpha_vr + beta_vr) 
 !           write(batout,*) 'ztwag(iw,4)= ',ztwag(iw,4), vt_vr, alpha_vr, beta_vr
 !             if(iobs == 50) write(batout,*) 'WINDOBS : ',vt,vt*windgain + windoffset
             inlv=inlv+1
-         ENDIF
-         ztwag(iw,8) = vf_vr
+!         ENDIF
+           ztwag(iw,8) = float(vf_vr)
          ztwag(iw,1) = 195
          ztwag(iw,2) = zelev                                ! elevation du point
          ztwag(iw,3) = zalt - RA + stahgt                   ! Pixel height
          ztwag(iw,12)= elevation_time
+	 endif 
 
          ztent(iobs,NCINLV)=ztent(iobs,NCINLV)+inlv
 

@@ -205,8 +205,8 @@ ENSCTL=                                 # Which member is my control member? Nee
 ENSBDMBR=                               # Which host member is used for my boundaries? Use harmonie.pm to set.
 ENSMFAIL=0                              # Failure tolerance for all members.
 ENSMDAFAIL=0                            # Failure tolerance for members doing own DA. Not implemented.
-SLAFK=1.0
-SLAFLAG=0
+SLAFK=1.0                               # best set in harmonie.pm
+SLAFLAG=0                               # --- " ---
 
 # *** This part is for EDA with observations perturbation
 PERTATMO=none   		    			# ECMAIN  : In-line observation perturbation using the default IFS way.
@@ -322,7 +322,7 @@ OBSMONITOR=obstat:plotlog               # Create Observation statistics plots
 #      In  this version You must check out manually contrib/mapbin to the 
 #      directory referred as MAPBIN 
 FIELDMONITOR=no
-MAPBIN=MAPBIN=$HM_DATA/lib/util/mapbin
+MAPBIN=$HM_DATA/lib/util/mapbin
 
 # Recipient(s) to send mail to when a task aborts
 MAIL_ON_ABORT=                          # you@work,you@home

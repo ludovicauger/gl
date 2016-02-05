@@ -2,22 +2,22 @@
 # $Id: Submit.pl 4885 2007-01-24 19:13:26Z xiaohua $
 # Analyse the arguments
 while ( $#ARGV >=0 )  {
-   $_ = $ARGV[0];
-   if ( s/^-// ) {
-    if    ( /^o/	) { 
+  $_ = $ARGV[0];
+  if ( s/^-// ) {
+    if    ( /^o/	) {
       ( $jobout = $ARGV[1], shift ) if defined $ARGV[1] ;
       #die "$0: Bad jobout file: '$jobout'\n" unless ($jobout);
       my($pre,$tryno) = ($jobout =~ /^(.+)\.(\d+)$/);
       if ($tryno) {
         for $oldout (<$pre.*>) {
-         my($n) = ($oldout =~ /\.(\d+)$/);
-	     ## Try numbers greater or equal this one must be old, remove those log files
-	     if ($n >= $tryno) {
-	      print "Removing old output file '$oldout'\n";
-	      unlink $oldout;
-	     }
+	  my($n) = ($oldout =~ /\.(\d+)$/);
+	  ## Try numbers greater or equal this one must be old, remove those log files
+	  if ($n >= $tryno) {
+	    print "Removing old output file '$oldout'\n";
+	    unlink $oldout;
+	  }
         }
-       }
+      }
     }
        
     if    ( /^y/	) { ( $YMD = $ARGV[1], shift ) if defined $ARGV[1] }
@@ -26,11 +26,11 @@ while ( $#ARGV >=0 )  {
     if    ( /^d/	) { ( $HM_DATA = $ARGV[1], shift ) if defined $ARGV[1] }
     if    ( /^s/	) { ( $HOST = $ARGV[1], shift ) if defined $ARGV[1] }
     if    ( /^p/	) { ( $PORT = $ARGV[1], shift ) if defined $ARGV[1] }
-   } else {
-      die $usage if $jobfile;
-      $jobfile = $_;
-   }
-   shift;
+  } else {
+    die $usage if $jobfile;
+    $jobfile = $_;
+  }
+  shift;
 }
 die $usage unless ( $jobfile && -s $jobfile );
 

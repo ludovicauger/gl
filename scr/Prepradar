@@ -18,8 +18,9 @@ Workdir $WDIR
 
 trap "Trapbody $WDIR ; exit 1" 0
 
-# Temporary radar directory
+[[ -d $WRK/radardata ]] && rm -rf $WRK/radardata
 $MKDIR $WRK/radardata
+RADARTMP=$WRK/radartmp
 
 # Extract time information
 DATE=$( mandtg -date $DTG )
@@ -41,13 +42,12 @@ for FORMAT in OPHDF5 ; do
 ##for COUNTRY in DK SE FI NO PL DE BE FR NL EE; do
 
       # Run the prepare script for thinning/superobbing and elevation separation check
-      $MKDIR $WRK/radartmp	  
-      python $HM_LIB/scr/prepopera.py -d ${DATE}${HH} -i $RADARDIR -o $WRK/radartmp
-      RADARDIR=$WRK/radartmp
+      $MKDIR $RADARTMP
+      python $HM_LIB/scr/prepopera.py -d ${DATE}${HH} -i $RADARDIR -o $RADARTMP
       cd $WRK
 
       # Copy the thinned files to the workdirectory
-      for COUNTRY in FI NO SE ; do
+      for COUNTRY in FI DK NO SE ; do
         case $COUNTRY in
           BE)
             HDFID=(bejab bewid bezav)
@@ -70,8 +70,8 @@ for FORMAT in OPHDF5 ; do
             WMOID=(08479 08262 08179 08007 08072 60028 08228 08475 08364 08308 08019 08386 08081 08289 08162)
           ;;
           FI)
-            HDFID=(fianj fiika fikor fikuo filuo fiuta fivan fivim)
-            WMOID=(02945 02942 02933 02918 02840 02870 02975 02925)
+            HDFID=(fianj fiika fikor fikuo filuo fiuta fivan fivim fikes fipet)
+            WMOID=(02945 02942 02933 02918 02840 02870 02975 02925 02995 02775)
           ;;
           FR)
             HDFID=(frabb frale frave frbla frbol frbor frbou frcae frche frcol frgre frlep frmcl frmom frmtc frnan frniz fropo frpla frtou frtra frtre frtro)
@@ -94,8 +94,8 @@ for FORMAT in OPHDF5 ; do
             WMOID=(06260 06234)
           ;;
           NO)
-            HDFID=(nober nobml nohas nohgb nohur norsa norst nosta)
-            WMOID=(01079 01405 01042 01438 01498 01247 01104 01206)
+            HDFID=(nober nobml nohas nohgb nohur norsa norst nosta noand nosmn)
+            WMOID=(01079 01405 01042 01438 01498 01247 01104 01206 01018 01136)
           ;;
           PL)
             HDFID=(plbrz plgda plleg plpas plpoz plram plrze plswi)
@@ -107,7 +107,7 @@ for FORMAT in OPHDF5 ; do
           ;;
           SE)
             HDFID=(searl sease sehud sekir sekkr selek selul seosu seovi sevar sevil)
-            WMOID=(02451 02488 02334 02032 02666 02430 02092 02200 02262 02600 02570)
+            WMOID=(02451 02588 02334 02032 02666 02430 02092 02200 02262 02600 02570)
           ;;
           SI)
             HDFID=(silis)
@@ -121,13 +121,11 @@ for FORMAT in OPHDF5 ; do
         INCRAD=0
         NUMRAD=${#HDFID[@]}
 
-        while [ ${INCRAD} -lt ${NUMRAD} ]
-        do
-          if [ -f $RADARDIR/r${HDFID[${INCRAD}]}_qcvol_${DATE}T${HH}00Z.h5 ]
-          then
-            cp $RADARDIR/r${HDFID[${INCRAD}]}_qcvol_${DATE}T${HH}00Z.h5 $WRK/radardata/${WMOID[${INCRAD}]}_zh.h5
+        while [ ${INCRAD} -lt ${NUMRAD} ] ; do
+          if [ -f $RADARTMP/rr${HDFID[${INCRAD}]}_qcvol_${DATE}T${HH}00Z.h5 ] ; then
+            cp $RADARTMP/rr${HDFID[${INCRAD}]}_qcvol_${DATE}T${HH}00Z.h5 $WRK/radardata/${WMOID[${INCRAD}]}_zh.h5
           fi
-          INCRAD=`expr ${INCRAD} + 1`
+          INCRAD=$(( INCRAD + 1 ))
         done
       done
    ;;

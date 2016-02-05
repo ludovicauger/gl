@@ -10,7 +10,7 @@ require($ENV{HM_LIB}.'/msms/harmonie.pm');
 # Strategies defined are:
 #
 # available    : Search for available files in BDDIR, try to keep forecast consistency
-#                This is ment to be used operationally
+#                This is meant to be used operationally
 # same_forecast: Use all boundaries from the same forecast, start from analysis
 # enda         : Same as same_forecast but for ECMWF ENDA data 
 #                06 and 18 UTC: same cycle

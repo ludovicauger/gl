@@ -276,7 +276,7 @@ while [ $listenhour -gt 0 ] ; do
 
         FC_STEP4=$(perl -e "printf('%4.4i', '$FC_STEP_LOOP')")
         echo "Process $TYPE for step $FC_STEP4"
-        if [ $SURFEX_LSELECT = "yes" ] ; then 
+        if [ "$SURFEX_LSELECT" = yes ] ; then 
           FCDUMP=-1
           for F in $SURFEX_DUMP_STEP $LLDUMP ; do
             [[ 10#$F -eq 10#$FC_STEP4 ]] && FCDUMP=$FC_STEP4
@@ -324,7 +324,7 @@ while [ $listenhour -gt 0 ] ; do
                 done
                 FILEOUT=$ARCHIVE/ICMSH${CNMEXP}+$FC_STEP4.sfx
 
-                if [ $SURFEX_LSELECT = "yes" -a $FCDUMP -eq $FC_STEP4 ] ; then 
+                if [ "$SURFEX_LSELECT" = yes -a $FCDUMP -eq $FC_STEP4 ] ; then 
                  FILEINSF="$WRK/forecast/ICMSHFULL+$FC_STEP4"
                  IO_PROC=1
                  while [ "$IO_PROC" -le "$NPROC_IO" ]; do
@@ -339,7 +339,7 @@ while [ $listenhour -gt 0 ] ; do
               else
                 FILEINS=$ARCHIVE/ICMSH${CNMEXP}+$FC_STEP4.sfx
                 FILEOUT=$FILEINS
-                if [ $SURFEX_LSELECT = "yes" -a $FC_STEP4 -eq $FCDUMP ] ; then 
+                if [ "$SURFEX_LSELECT" = yes -a $FC_STEP4 -eq $FCDUMP ] ; then 
                     FILEINSF=$ARCHIVE/ICMSHFULL+$FC_STEP4.sfx
                     FILEOUTF=$FILEINSF
                 fi

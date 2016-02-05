@@ -82,8 +82,7 @@ export BDSTEP=$(( $BDINT * $NBDMAX ))
 
 #===== preparatory actions
 
-if [ "$CLEAN" != false ]
-then
+if [ "$CLEAN" != false ]; then
 #  create progress log files
    cat << EOD > $HM_WD/progress.log
 DTG=$DTG export DTG

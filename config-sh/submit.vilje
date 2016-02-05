@@ -73,12 +73,12 @@ $mem_node="30000MB";
 ####################
 if ( $is_production ) {
   if ( $is_control ) {
-    $nprocx=16;
-    $nprocy=28;
-  }else{
-    $nprocx=16;
-    $nprocy=55;
-  }
+  $nprocx=16;
+  $nprocy=55;
+} else {
+  $nprocx=16;
+  $nprocy=28;
+}
 } else {
   if ( $is_control ) {
     $nprocx=8;
@@ -100,9 +100,9 @@ $nodes = int( ($nproc_fc-1) / $tasks_fc) + 1 ;
 
 # Number of ODB pools
 if (($ENV{DOMAIN} ne "TEST_11") and ($ENV{DOMAIN} ne "TEST_11_BIG") and ( $ENV{DOMAIN} ne "TEST_8" ) and ($ENV{DOMAIN} ne "TEST_2.5") and ($ENV{DOMAIN} ne "TEST_1")) {
-  $npools_can=128;
-  $npools_min=128;
-}else{
+  $npools_can = 128;
+  $npools_min = 128;
+} else {
   $npools_can=2;
   $npools_min=2;
 }

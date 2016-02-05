@@ -9,7 +9,7 @@ use strict;
 ## Configuration
 my $patience = 14400;
 my $sleeptime = 5;
-my $retry_failed_tasks = 0;   ## no retry
+my $retry_failed_tasks = 0;   # times to retry
 my $maxwait = 180;   # max wait for io-server files ready
 my $min_mtime_age = 15;   # files must be last modified these many secs ago
 my $maxpids = $ENV{LISTENER_MAXPIDS} || 1;   # set elsewhere
