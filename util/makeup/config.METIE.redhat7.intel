@@ -11,9 +11,9 @@ BYTESWAPIO=-convert big_endian
 MOD=mod
 
 #FOPT=-O0 -fbacktrace -fno-second-underscore -Wall -pedantic-errors -pedantic -finit-integer=-666 -finit-real=nan -finit-logical=false
-FOPT=-O0 -assume byterecl -fp-model precise -fno-alias -ip -g -w -traceback
+FOPT=-O2 -assume byterecl -fp-model precise -fno-alias -ip -g -w -traceback
 
-COPT=-O0 -fp-model precise -fno-alias -ip -g -w -traceback
+COPT=-O2 -fp-model precise -fno-alias -ip -g -w -traceback
 
 CDEFS=-DLINUX -DINTEL -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DNO_CURSES
 FDEFS=-DLINUX -DINTEL -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DNO_CURSES -DLFI=lfi -DFA=fa -DARO=aro -DOL=ol -DASC=asc -DTXT=txt -DUSE_HDF5 -DODB_MONITOR -DGRIB_API_1
@@ -70,7 +70,7 @@ POSTSEARCH=-Wl,--end-group
 
 YACCLEX_LIBS=-lm
 
-LDCC=gcc -O0 -DLINUX
+LDCC=gcc -O2 -DLINUX
 
 # util/auxlibs/{rgb, gribex, bufr}
 
