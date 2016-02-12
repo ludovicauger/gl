@@ -181,7 +181,7 @@ SUBROUTINE EXT_BUOY_BUFR(LAT_S,LON_S,STNR_S,ITYPE_S,&
     & MONTH, ' - DAY: ',DAY, ' - HOUR: ',HOUR
 
       IF ( (YEAR.EQ.0).OR.(MONTH.EQ.0).OR.(DAY.EQ.0) ) THEN
-         STOP 'SYNOPTIC_DATE not valid'
+        STOP 'SYNOPTIC_DATE not valid'
       END IF
 
       DO IJK=1,N_DIM_S
@@ -214,9 +214,6 @@ SUBROUTINE EXT_BUOY_BUFR(LAT_S,LON_S,STNR_S,ITYPE_S,&
 ! START LOOP OVER ALL BUFR FILE RECORDS
       LREADNEXT = .TRUE.
       DO WHILE ( LREADNEXT )
-
-!------------------------------------------------------------------------
-
 ! READ BUFR RECORD, RETURN IF END OF FILE OR READING ERROR
 
         LBUOY = .FALSE.
@@ -239,7 +236,7 @@ SUBROUTINE EXT_BUOY_BUFR(LAT_S,LON_S,STNR_S,ITYPE_S,&
         END IF
         N_MESS=N_MESS + 1
 ! PRINT VERBOSE OUTPUT FOR MESSAGE $DEBUGMESS
-        LBUFRVERBOSE = (N_MESS.EQ.NREC .AND. LDEBUG )
+        LBUFRVERBOSE = (N_MESS.EQ.NREC.AND.LDEBUG)
 
 !--------------------------------------------------------------------------
 
@@ -395,7 +392,7 @@ SUBROUTINE EXT_BUOY_BUFR(LAT_S,LON_S,STNR_S,ITYPE_S,&
                   IF( NTDEXP(IELE).EQ.4002) AMONTH=NINT(VALUES(J))
                   IF( NTDEXP(IELE).EQ.4003) ADAY=NINT(VALUES(J))
                   IF( NTDEXP(IELE).EQ.4004) AHOUR=NINT(VALUES(J))
-                  IF( NTDEXP(IELE).EQ.4005) AMIN =NINT(VALUES(J))
+                  IF( NTDEXP(IELE).EQ.4005) AMIN=NINT(VALUES(J))
 ! LOOK FOR COARSE ACCURACY COORDINATES
                   IF( NTDEXP(IELE).EQ.5002) ZALAT=VALUES(J)
                   IF( NTDEXP(IELE).EQ.6002) ZALON=VALUES(J)
