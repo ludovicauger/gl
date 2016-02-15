@@ -38,7 +38,6 @@ SUBROUTINE RDTLLCZ(YDGEOMETRY,YD_IOSTREAM,YD_PCV)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      M.Hamrud      01-May-2006 Generalized IO scheme
 !      M.Fisher 15-Feb-2013 CVA_DATA
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

@@ -1122,13 +1122,16 @@ PRIVATE void WriteQuery(FILE *fp, const char *s)
 {
   if (fp && s) {
     char quote = 0;
+    Boolean comment = 0;
     while (*s) {
       char ch = *s++;
       if (isspace(ch) || isprint(ch)) {
 	ODB_fprintf(fp, "%c", ch);
+        if (!comment && (ch == '/' || ch == '-') && ch == *s) comment = 1;
+        else if (comment && ch == '\n') comment = 0;
 	if (quote && quote == ch) quote = 0;
 	else if (!quote) {
-	  if (ch == ';') ODB_fprintf(fp,"\n");
+	  if (!comment && ch == ';') ODB_fprintf(fp,"\n");
 	  else if (ch == '\'' || ch == '"') quote = ch;
 	}
       }

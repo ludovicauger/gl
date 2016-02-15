@@ -45,7 +45,6 @@ SUBROUTINE SUPHMPA(YDGEOMETRY,KULOUT)
 !        S.Riette: 24 Aug 2011 add call to AROINI_NEB
 !        Y.Seity: 9 Feb 2014 : add autoconversion setup (*CRIAUT*)
 !        Y.Seity: 12 Nov  2014 : add test on NGFL_EZDIAG
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -58,8 +57,7 @@ USE YOMPARAR, ONLY : YRPARAR
 USE YOMARPHY, ONLY : YRARPHY
 USE YOMPHY, ONLY : YRPHY
 USE YOMLDDH   , ONLY : YRLDDH
-USE YOMCT0 ,ONLY : LTWOTL
-USE YEMGEO, ONLY : YREGEO
+USE YOMCT0 ,ONLY : LTWOTL, LELAM
 USE YOM_YGFL , ONLY : YGFL
 
 !     ------------------------------------------------------------------
@@ -92,6 +90,7 @@ CHARACTER (LEN=4)   :: CLCLOUD    ! Kind of microphysical scheme
 CHARACTER (LEN=4)   :: CLMET_ADV_SCHEME ! type of advection scheme for meteorological scalar variables
 CHARACTER (LEN=4)   :: CLSV_ADV_SCHEME  ! type of advection scheme for tracer scalar variables
 
+LOGICAL :: LLNOTMAP
 !     ------------------------------------------------------------------
 
 #include "sucvmnh.intfb.h"
@@ -124,14 +123,18 @@ ASSOCIATE(XDETR_LUP=>YRPARAR%XDETR_LUP, XCMF=>YRPARAR%XCMF, &
  & LMICRO=>YRARPHY%LMICRO, LTURB=>YRARPHY%LTURB, &
  & NPROMA=>YDDIM%NPROMA, &
  & LEDKF=>YRPHY%LEDKF, LCVPPKF=>YRPHY%LCVPPKF, &
- & LMAP=>YREGEO%LMAP, &
  & NFLEVG=>YDDIMV%NFLEVG, &
  & LSDDH=>YRLDDH%LSDDH, TSTEP=>YRRIP%TSTEP)
 !     ------------------------------------------------------------------
 !     ------------------------------------------------------------------
 !       1. Initialisation of MesoNH constantes
 
-CALL AROINI_CSTMNH (KULOUT,LTWOTL,.NOT.LMAP)
+IF (LELAM) THEN
+  LLNOTMAP=.NOT.YDGEOMETRY%YREGEO%LMAP
+ELSE
+  LLNOTMAP=.TRUE.
+ENDIF
+CALL AROINI_CSTMNH (KULOUT,LTWOTL,LLNOTMAP)
 
 !       2. Initialisation for microphysics scheme
 

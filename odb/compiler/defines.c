@@ -60,6 +60,7 @@ ODB_get_define(const char *s)
   if (s) {
     char *ws;
     char *x = STRDUP(s);
+    char *tmp = x;
     ws = strchr(x,'\n');
     if (ws) *ws = '\0';
     /* if (verbose) fprintf(stderr,"ODB_get_define(\"%s\");\n",x); */
@@ -83,8 +84,24 @@ ODB_get_define(const char *s)
       for (p = first; p; p = p->next) {
 	if (strequ(p->s,x)) {
 	  /* if (verbose) fprintf(stderr,"\t==> value for '%s' = %g\n",p->s,p->value); */
+          FREE(tmp);
 	  return p->value;
 	}
+      }
+    }
+    FREE(tmp);
+  }
+  return 0;
+}
+
+Boolean
+ODB_has_define(const char *s)
+{
+  if (s) {
+    Defines_t *p;
+    for (p = first; p; p = p->next) {
+      if (strequ(p->s,s)) {
+        return 1;
       }
     }
   }

@@ -50,8 +50,6 @@ CONTAINS
 !-----------------------------------------------------------------------
 
 SUBROUTINE ALLOCATE_TRAJ_PHYS(YDGEOMETRY,YDSURF)
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
@@ -388,8 +386,6 @@ END SUBROUTINE ALLOCATE_TRAJ_PHYS
 !-----------------------------------------------------------------------
 
 SUBROUTINE DEALLOCATE_TRAJ_PHYS(YDDIM,YDSURF)
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 TYPE(TDIM) , INTENT(INOUT) :: YDDIM
 TYPE(TSURF), INTENT(INOUT) :: YDSURF

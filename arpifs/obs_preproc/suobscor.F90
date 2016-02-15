@@ -26,8 +26,6 @@ SUBROUTINE SUOBSCOR(YDGEOMETRY,YDFIELDS,YDMTRAJ)
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      K. Yessad (July 2014): Move some variables.
 !      C. Lupu (Nov 2014) Updates to sensors and platform lists from rttov_consts
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-----------------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -36,7 +34,6 @@ USE MTRAJ_MOD  , ONLY : MTRAJ
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE PARCMA   , ONLY : JP_NUMEV
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMVNMB  , ONLY : NVNUMB
 USE YOMLUN   , ONLY : NULERR, NULOUT, RESERVE_LUN, FREE_LUN
 USE YOMVAR   , ONLY : NUPTRA
 USE YOMCOSJO , ONLY : NBCORBLK , OBSCOR_EIGVAL,  OBSCOR_TRUN, OBSCOR_SCALPR,&
@@ -323,7 +320,7 @@ IF (NUPTRA == 0) THEN
 !   3. Preparations
 !      ------------
 !   Obs correlation model on a special grid resolution
-  CALL SUOBSCOR_RESOL(NSMAX_OBSCOR)
+  CALL SUOBSCOR_RESOL(YDGEOMETRY%YRLAP, NSMAX_OBSCOR)
   Z_TSLOT_LEN = REAL(NSTOP-NSTART,JPRB)*TSTEP/REAL(NACTIM-1,JPRB)
   ALLOCATE(OBSCOR_EIGVAL(JP_NUMEV,NBCORBLK))
   ALLOCATE(OBSCOR_TRUN(NBCORBLK))

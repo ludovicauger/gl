@@ -30,7 +30,6 @@ SUBROUTINE JGNRI(YDGEOMETRY,KNUMB,KSTGLO,PGP3JB,PGP2JB,YD_JB_STRUCT)
 !                             to stratospheric q control variable
 !     E.Holm       05-10-20   Move variable transform to jbchvari
 !     M.Fisher     15-Feb-2013 CVA_DATA
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

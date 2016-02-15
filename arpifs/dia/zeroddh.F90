@@ -48,7 +48,6 @@ SUBROUTINE ZERODDH(YDDIMV)
 
 !     MATS HAMRUD / PEDRO VITERBO         JAN 93
 !        R. El Khatib : 01-08-07 Pruning options
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE YOMDIMV  , ONLY : TDIMV

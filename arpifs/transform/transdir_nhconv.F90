@@ -33,7 +33,6 @@ SUBROUTINE TRANSDIR_NHCONV(YDGEOMETRY,LDMODEL_TO_FILE,PSPD,PSVD,PSNHX)
 ! -------------
 !   18-Jul-2005 R. Brozkova: old VDAUX => "X" term         
 !   13-Oct-2005 K. Yessad  : B-level parallelisation.
-!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! End Modifications
 !------------------------------------------------------------------------------
 

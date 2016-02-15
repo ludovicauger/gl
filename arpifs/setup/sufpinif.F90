@@ -37,7 +37,6 @@ SUBROUTINE SUFPINIF(YDGEOMETRY,LDCFU,LDXFU,YDFIELDS,YDSPEC)
 !        Original : 10-Apr-2015
 
 !     Modifications.
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     --------------
 !     -----------------------------------------------------------------------
 
@@ -67,7 +66,7 @@ TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: YDSPEC
 !     ------------------------------------------------------------------
 
 ! Notice : this YLMTRAJ is useless
-TYPE(MTRAJ), POINTER :: YLMTRAJ
+TYPE(MTRAJ) :: YLMTRAJ
 INTEGER(KIND=JPIM) :: IFILE
 LOGICAL :: LLINOR, LLSPOR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -93,7 +92,6 @@ IF (LHOOK) CALL DR_HOOK('SUFPINIF',0,ZHOOK_HANDLE)
 CALL GSTATS(14,0)
 
 IFILE=0
-ALLOCATE(YLMTRAJ)
 !     ------------------------------------------------------------------
 
 

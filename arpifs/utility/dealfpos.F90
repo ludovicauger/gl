@@ -47,7 +47,6 @@ SUBROUTINE DEALFPOS(YDMP)
 !      R. El Khatib 31-Aug-2012 new E-zone management
 !      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
 !      R. El Khatib 17-Jul-2013 FABEC post-processing
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE YOMMP    , ONLY : TMP

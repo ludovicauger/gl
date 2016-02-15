@@ -46,7 +46,6 @@ SUBROUTINE RDNHTRAJM(YDGEOMETRY,KSTEP,KSTA,KEND,KJUMP,KFIELDS,&
 !   01-Oct-2003 M. Hamrud   CY28 Cleaning
 !   10-Jan-2004 M. Hamrud   CY28R1 Cleaning
 !   09-Jun-2004 J. Masek    NH cleaning (LVSLWBC)
-!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! End Modifications
 !------------------------------------------------------------------
 

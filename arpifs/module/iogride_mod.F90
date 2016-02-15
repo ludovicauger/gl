@@ -31,7 +31,6 @@ PRIVATE :: IOGRIDE_SELECTFX, IOGRIDE_SELECTFY
 CONTAINS
 !=======================================================================================
 SUBROUTINE IOGRIDE_SELECTFY(YDGEM,YDGPBUF, YDFLDSC, KFCUR,LDLAG)
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 USE YOMGEM , ONLY : TGEM
 TYPE(TGEM) , INTENT(INOUT) :: YDGEM
@@ -52,7 +51,6 @@ IF (LHOOK) CALL DR_HOOK ('IOGRIDE_MOD:IOGRIDE_SELECTFY',1,ZHOOK_HANDLE)
 END SUBROUTINE IOGRIDE_SELECTFY
 !=======================================================================================
 SUBROUTINE IOGRIDE_SELECTFX(YDGEM,PREAL, YDFLDSC, KFCUR,LDLAG)
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 USE YOMGEM , ONLY : TGEM
 TYPE(TGEM) , INTENT(INOUT) :: YDGEM
@@ -78,7 +76,6 @@ END SUBROUTINE IOGRIDE_SELECTFX
 !=======================================================================================
 
 SUBROUTINE IOGRIDE_COUNT(YDGEM,KFNUM,LDLAG)
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 USE YOMGEM , ONLY : TGEM
 TYPE(TGEM) , INTENT(INOUT) :: YDGEM
@@ -101,7 +98,6 @@ END SUBROUTINE IOGRIDE_COUNT
 !=======================================================================================
 
 SUBROUTINE IOGRIDE_SELECTD(YDGEM,YDFLDSC, KFCUR,LDLAG)
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 USE YOMGEM , ONLY : TGEM
 TYPE(TGEM) , INTENT(INOUT) :: YDGEM
@@ -121,7 +117,6 @@ END SUBROUTINE IOGRIDE_SELECTD
 !=======================================================================================
 
 SUBROUTINE IOGRIDE_SELECT_WH(YDGEM,YDGPBUF, YDFLDSC, KFCUR, LDCHECKCD,LDLAG)
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 USE YOMGEM   , ONLY : TGEM
 USE PARKIND1 , ONLY : JPIM, JPRB

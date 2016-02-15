@@ -22,7 +22,6 @@ SUBROUTINE ADD_PERT_SST(YDGEOMETRY,PSST,PERRSST,KTOGOS,KF)
 !     MODIFICATIONS.
 !     --------------
 !     Y. MICHEL   Use given estimation of sigma_a -> with upper threshold
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !
 !-------------------------------------------------------------------------------
 

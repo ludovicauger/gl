@@ -36,7 +36,6 @@ SUBROUTINE SUOPTPROMA(YDGEOMETRY)
 !     Modifications.
 !     --------------
 !      K. Yessad (July 2014): Move some variables.
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     End Modifications
 !     ------------------------------------------------------------------
 
@@ -72,8 +71,7 @@ ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG, &
  & NPROMDLR=>YDDIM%NPROMDLR, NPROMA=>YDDIM%NPROMA, NPROMM9=>YDDIM%NPROMM9, &
  & NPROMDLG=>YDDIM%NPROMDLG, LOPTPROMA=>YDDIM%LOPTPROMA, &
  & NPROMVC9=>YDDIM%NPROMVC9, NPROMM=>YDDIM%NPROMM, &
- & NGPTOT=>YDGEM%NGPTOT, NGPTOTMX=>YDGEM%NGPTOTMX) !! & LSIMPH=>YRSIMPHL%LSIMPH, &
-!! & LMPHYS=>YRPHY%LMPHYS)
+ & NGPTOT=>YDGEM%NGPTOT, NGPTOTMX=>YDGEM%NGPTOTMX)
 
 !     ------------------------------------------------------------------
 
@@ -218,14 +216,7 @@ ENDIF
 
 
 !! FIXME: LMPHYS and LSIMPH belong to MODEL and cannot be used during GEOMETRY setup.
-!!IF(LMPHYS) THEN
-  NPROMM=NPROMA
-!!ELSE
-  NPROMM=1
-!!ENDIF
-!!IF(LSIMPH) THEN
-!!  NPROMM=NPROMA
-!!ENDIF
+NPROMM=NPROMA
 IF(LNHDYN) THEN
   NPROMNH=NPROMA
 ELSE

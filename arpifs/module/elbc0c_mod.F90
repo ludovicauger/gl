@@ -147,8 +147,6 @@ SUBROUTINE SUELBC0C(YDGEOMETRY,YDGMV)
 
 !--------------------------------------------------------------------------
 ! Sets-up part 0C of forcing a LAM model by another model
-! O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-! O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !--------------------------------------------------------------------------
 
 !--------------------------------------------------------------------------
@@ -438,7 +436,6 @@ SUBROUTINE DEALLOCATE_ELBC0C(YDGMV)
 
 !--------------------------------------------------------------------------
 ! deallocates 'ELBC0C' arrays
-! O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !--------------------------------------------------------------------------
 
 IMPLICIT NONE

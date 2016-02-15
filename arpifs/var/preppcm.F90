@@ -33,16 +33,13 @@ SUBROUTINE PREPPCM(YDGEOMETRY,YDGFL,YDGMV,YDGMV5,YDVARBC)
 !    M.Fisher      15-Feb-2013 SCALP_STRUCT
 !    T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !    K. Yessad (July 2014): Move some variables.
-!    O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !    A. Geer       27 Jul 2015 More OOPS cleaning: VARBC encapsulated in an object
-!    O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 !-----------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE YOMGFL   , ONLY : TGFL
 USE YOMGMV   , ONLY : TGMV
-USE YOMGMV5  , ONLY : TGMV5
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMSP    , ONLY : SPA3
@@ -68,11 +65,12 @@ USE YOMTRAJ, ONLY : TRAJEC
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
-TYPE(TGFL) , INTENT(INOUT) :: YDGFL
-TYPE(TGMV) , INTENT(INOUT) :: YDGMV
-TYPE(TGMV5), INTENT(INOUT) :: YDGMV5
+TYPE(GEOMETRY),    INTENT(INOUT) :: YDGEOMETRY
+TYPE(TGFL),        INTENT(INOUT) :: YDGFL
+TYPE(TGMV),        INTENT(INOUT) :: YDGMV
+TYPE(TGMV),        INTENT(INOUT) :: YDGMV5
 TYPE(CLASS_VARBC), INTENT(INOUT) :: YDVARBC
+
 TYPE(CONTROL_VECTOR) :: YLCGLWK(NPCVECS)
 
 INTEGER(KIND=JPIM) :: INDARR(NPCVECS)

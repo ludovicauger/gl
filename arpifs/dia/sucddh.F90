@@ -32,7 +32,6 @@ SUBROUTINE SUCDDH(YDSURF)
 !        L.Jones       26-10-2011 MACC: bug fixes and removal of duplicated logic.
 !        R Engelen   20111024 Clean-up SF6
 !        M. Ahlgrimm Apr 2014: Add lake variables and precip fraction to DDH output
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE SURFACE_FIELDS_MIX , ONLY : TSURF

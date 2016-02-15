@@ -1269,6 +1269,9 @@ codb_calc_aggr_(const int    *phase_id,
 		const double  daux[]);
 
 extern void
+codb_init_twindow_();
+
+extern void
 codb_twindow_(const int *target_date,
 	      const int *target_time,
 	      const int *anal_date,
@@ -1310,6 +1313,9 @@ codb_pc_filter_(const char *in,
 		const int out_len);
 
 extern void
+codb_init_omp_locks_();
+
+extern void
 codb_trace_init_(int *trace_on);
 
 extern void
@@ -1344,6 +1350,10 @@ codb_get_progress_bar_(const char *param,
 		       int *value
 		       /* Hidden arguments */
 		       , int param_len);
+
+extern void
+codb_progress_nl_(const int *iounit);
+
 extern void
 codb_progress_bar_(const int *iounit,
 		   const char *dtname,

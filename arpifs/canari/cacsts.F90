@@ -59,7 +59,6 @@ SUBROUTINE CACSTS(YDSURF,KPROMA,KNBPT,KTASK,PT2INC,PH2INC,&
 !       M.Hamrud      01-Jul-2006  Revised surface fields
 !       A.Trojakova   27-Jun-2007 bugfixing ZV10M (surface pointers)
 !       K. Yessad (Jul 2009): remove CDLOCK + some cleanings
-!       O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !***-----------------------------------------------------------------
 
 USE SURFACE_FIELDS_MIX , ONLY : TSURF

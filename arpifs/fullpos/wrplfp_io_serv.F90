@@ -48,7 +48,6 @@ SUBROUTINE WRPLFP_IO_SERV(YDGEOMETRY,CDPREF)
 !      R. El Khatib: 10-Aug-2012 prepare for Fullpos-2
 !      R. El Khatib 20-Aug-2012 GAUXBUF removed and replaced by HFPBUF
 !      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

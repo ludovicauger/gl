@@ -41,9 +41,7 @@ SUBROUTINE BALANCED_REDUCTION(YDGEOMETRY,YDFIELDS,YDMTRAJ,PKAPPA,KMAXIT,KMAXEVEC
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !        M.Hamrud      01-May-2006 Generalized IO scheme
 !        M.Fisher      15-Feb-2013 YSCALPSQRT, YRSCALPSQRT are now in SCALP_STRUCT
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !        A. Geer      27-Jul-2015   VarBC is now an object passed by argument, for OOPS
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 !-----------------------------------------------------------------------
 
@@ -68,13 +66,13 @@ USE CONTROL_VECTORS
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT)       :: YDGEOMETRY
-TYPE(FIELDS), INTENT(INOUT)      :: YDFIELDS
-TYPE(MTRAJ), INTENT(INOUT)       :: YDMTRAJ
+TYPE(GEOMETRY)    ,INTENT(INOUT) :: YDGEOMETRY
+TYPE(FIELDS)      ,INTENT(INOUT) :: YDFIELDS
+TYPE(MTRAJ)       ,INTENT(INOUT) :: YDMTRAJ
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAPPA 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KMAXIT 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KMAXEVECS 
-TYPE(CLASS_VARBC), INTENT(INOUT) :: YDVARBC
+TYPE(CLASS_VARBC) ,INTENT(INOUT) :: YDVARBC
 
 REAL(KIND=JPRB) :: Z_DLA
 

@@ -11,7 +11,6 @@ SUBROUTINE SUSCALMERR(YDMP,YDSCALP)
 !     Modifications.
 !     --------------
 !       Original 17-Mar-2004
-!       O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! ------------------------------------------------------------------
 
 USE YOMMP    , ONLY : TMP

@@ -18,7 +18,6 @@ SUBROUTINE SUJBWAVALLS_WAVGEN(YDDIM,YD_PVC, KSCALE, KLEVS, YD_JB_STRUCT)
 !     Modifications:
 !     -------------
 !       04-Feb-2015  E. Holm       : Introduce LONLINEWEIGHTED_HYBRID_JB
-!       O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE YOMDIM    , ONLY : TDIM

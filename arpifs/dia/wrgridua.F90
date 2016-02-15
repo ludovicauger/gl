@@ -43,8 +43,6 @@ SUBROUTINE WRGRIDUA(YDGEOMETRY,YDGFL,YDSURF,YDFACTX)
 !        P.Marguinaud  14-Jan-2011 Use WRGRIDUA_MOD
 !        P.Marguinaud  11-Sep-2012 Use IOFLDDESC_MOD
 !        P.Marguinaud  10-Oct-2013 Use FACTX
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !------------------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

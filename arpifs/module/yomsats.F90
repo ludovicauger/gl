@@ -201,6 +201,7 @@ TYPE SATGRP_T
 INTEGER(KIND=JPIM)         :: BUFRID                   ! BUFR Satellite Identifier
 INTEGER(KIND=JPIM)         :: CODETYPE                 ! Obs codetype (as in ODB)
 INTEGER(KIND=JPIM)         :: SENSOR                   ! Sensor (as defined above)
+INTEGER(KIND=JPIM)         :: SENSOR_SAFE              ! Sensor ID within range 0:NINST-1 for use with e.g. VarQC arrays
 INTEGER(KIND=JPIM)         :: SATGROUP                 ! Satellite data group number
 INTEGER(KIND=JPIM)         :: RETRTYPE                 ! Retrieval type
 INTEGER(KIND=JPIM)         :: RTID                     ! SatID used by RTTOV

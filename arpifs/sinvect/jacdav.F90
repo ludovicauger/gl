@@ -64,9 +64,7 @@ SUBROUTINE JACDAV(YDGEOMETRY,YDFIELDS,YDMTRAJ, PRITZ, YD_PV, KEIG, KSTART, KEQ, 
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !      M.Fisher      15-Feb-2013 SCALP_STRUCT
-!O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !      A. Geer      27-Jul-2015   VarBC is now an object passed by argument, for OOPS
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE FIELDS_MOD , ONLY : FIELDS
@@ -83,9 +81,9 @@ USE VARBC_CLASS, ONLY : CLASS_VARBC
 !**********************************************************************
 
 IMPLICIT NONE
-TYPE(GEOMETRY), INTENT(INOUT)         :: YDGEOMETRY
-TYPE(FIELDS), INTENT(INOUT)        :: YDFIELDS
-TYPE(MTRAJ), INTENT(INOUT)         :: YDMTRAJ
+TYPE(GEOMETRY)      ,INTENT(INOUT) :: YDGEOMETRY
+TYPE(FIELDS)        ,INTENT(INOUT) :: YDFIELDS
+TYPE(MTRAJ)         ,INTENT(INOUT) :: YDMTRAJ
 INTEGER(KIND=JPIM)  ,INTENT(INOUT) :: KITER
 REAL(KIND=JPRB)     ,INTENT(OUT)   :: PRITZ(KITER) 
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_PV(KITER) 
@@ -96,7 +94,7 @@ INTEGER(KIND=JPIM)  ,INTENT(IN)    :: KINNER
 REAL(KIND=JPRB)     ,INTENT(IN)    :: PEPS 
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_PAV(KITER) 
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_PBV(KITER) 
-TYPE(CLASS_VARBC), INTENT(INOUT) :: YDVARBC
+TYPE(CLASS_VARBC)   ,INTENT(INOUT) :: YDVARBC
 !**********************************************************************
 EXTERNAL OPK,OPM
 REAL(KIND=JPRB) ::             ZEI,&

@@ -51,7 +51,6 @@ SUBROUTINE SUALLO(YDGEOMETRY)
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !      K. Yessad (July): call to SUALDYN moved in SUDYN.
 !      JJMorcrette 20130805 MACC-derived aerosol climatology
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

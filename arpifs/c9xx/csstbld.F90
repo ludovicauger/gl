@@ -29,7 +29,6 @@ SUBROUTINE CSSTBLD(YDGEOMETRY)
 !       Y. Michel    06/12 : add option for explicit perturbation
 !                    06/13 : add LELAM case
 !       K. Yessad (July 2014): Move some variables.
-!       O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-------------------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

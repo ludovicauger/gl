@@ -50,7 +50,6 @@ SUBROUTINE SUFPSC2(YDDIM)
 !      M. Jidane    : 19-04-2006  Correction of a bug in allocation of NFPBLOFF
 !      K. Yessad    : 27-Feb-2007 Adapt to arrival geometry, clean.
 !      R. El Khatib : 16-Jul-2012 Enable NFPROMA < 0
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-----------------------------------------------------------------------------
 
 USE YOMDIM   , ONLY : TDIM

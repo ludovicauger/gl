@@ -62,7 +62,6 @@ SUBROUTINE SUJB(YDGEOMETRY,YDJBS, YDCVA_DATA)
 !       25-Fev-2014  Y. Michel     : Options for filtering of variances with criterion
 !                                    and on the fly computations
 !       04-Feb-2015  E. Holm       : Introduce LONLINEWEIGHTED_HYBRID_JB
-!       O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     End Modifications
 !     ------------------------------------------------------------------
 
@@ -167,6 +166,7 @@ YDJBS%WJBCONF%LJBWAVELET = .FALSE.
 YDJBS%WJBDATA%L_IN_WAVELET_STATS_CALC=.FALSE.
 YDJBS%WJBCONF%LJBWSTATS  = .FALSE.
 YDJBS%WJBCONF%LHYBRID_JB = .FALSE.
+YDJBS%WJBCONF%L_TAPER_ALPHA_HYBRID_JB = .FALSE.
 YDJBS%WJBCONF%LONLINEWEIGHTED_HYBRID_JB = .FALSE.
 YDJBS%WJBCONF%LJBWFDMEM  = .FALSE.
 YDJBS%WJBCONF%L_CALCULATE_JBW_INV  = .FALSE.
@@ -667,6 +667,8 @@ IF (YDJBS%WJBCONF%LJBWAVELET .AND. YDJBS%WJBCONF%LJBWSTATS .AND. YDJBS%WJBCONF%L
 IF (YDJBS%WJBCONF%LJBWAVELET .AND. YDJBS%WJBCONF%LJBWSTATS .AND. YDJBS%WJBCONF%LHYBRID_JB) THEN
    WRITE(NULOUT,'('' Wavelet Jb calculation will use Hybrid Configuration with ALPHA = '')')  
    WRITE(NULOUT,*)'SUJB: YDJBS%WJBCONF%ALPHA_HYBRID_JB=',YDJBS%WJBCONF%ALPHA_HYBRID_JB
+   IF (YDJBS%WJBCONF%L_TAPER_ALPHA_HYBRID_JB) &
+    & WRITE(NULOUT,'('' ALPHA gradually reduces to zero in the mesosphere.'')')
    IF (YDJBS%WJBCONF%LONLINEWEIGHTED_HYBRID_JB) &
     & WRITE(NULOUT,'('' ALPHA gradually increases towards 1 for higher wavebands.'')')
 ENDIF

@@ -27,7 +27,6 @@ SUBROUTINE RRTM_RRTM_140GP_MCICA&
 !     P Bechtold 14/05/2012 replace ZHEATF by core constants RG*RDAY/RCPD
 !                           and put arrays to scalars
 !     R Hogan    20/05/2014 pass partial derivatives back to calling function
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-----------------------------------------------------------------------
 
 USE YOMDIMV  , ONLY : TDIMV

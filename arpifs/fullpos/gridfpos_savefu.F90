@@ -7,7 +7,6 @@ SUBROUTINE GRIDFPOS_SAVEFU(YDGEM,LDCFU, LDXFU, KSAVE)
 !     ------- 
 !      Philippe Marguinaud *METEO FRANCE* 
 !      Original : 01-10-2014
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 USE YOMGEM  , ONLY : TGEM
 USE PARKIND1, ONLY : JPRB, JPIM

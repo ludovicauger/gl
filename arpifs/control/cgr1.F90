@@ -48,9 +48,7 @@ SUBROUTINE CGR1(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
 !      F. Vana, R. Brozkova 13-Jan-2009 : switching off physics and GFL
 !                                         advection after NL M-F integration
 !      M.Fisher 15-Feb-2013 : YVAZX etc. are now in CVA_STRUCT
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !      A. Geer       27 Jul 2015 More OOPS cleaning: VARBC encapsulated in an object
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 !     --------------------------------------------------------------------------
 
@@ -87,9 +85,9 @@ USE VARBC_CLASS,ONLY: CLASS_VARBC
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT)   :: YDGEOMETRY
-TYPE(FIELDS), INTENT(INOUT)  :: YDFIELDS
-TYPE(MTRAJ), INTENT(INOUT)   :: YDMTRAJ
+TYPE(GEOMETRY),    INTENT(INOUT) :: YDGEOMETRY
+TYPE(FIELDS),      INTENT(INOUT) :: YDFIELDS
+TYPE(MTRAJ),       INTENT(INOUT) :: YDMTRAJ
 TYPE(CLASS_VARBC), INTENT(INOUT) :: YDVARBC
 
 
@@ -290,7 +288,7 @@ ELSEIF(LELAM .AND. LWREINI) THEN
 
 !        3.1   Write perturbed initial file for Aladin 
 !              --------------------------------------
-  CALL EWREINI(YDGEOMETRY,YDFIELDS,YDMTRAJ,SIM4D,CVA_STRUCT%YVAZX,CVA_STRUCT%YVAZG,RDX)
+  CALL EWREINI(YDGEOMETRY,YDFIELDS,YDMTRAJ,SIM4D,CVA_STRUCT%YVAZX,CVA_STRUCT%YVAZG,RDX,YDVARBC)
 ENDIF
 !      -----------------------------------------------------------------
 

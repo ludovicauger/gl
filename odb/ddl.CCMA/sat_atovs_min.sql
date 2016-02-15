@@ -1,0 +1,1 @@
+../ddl/sat_atovs_min.sql

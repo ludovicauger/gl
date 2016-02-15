@@ -6,7 +6,7 @@ SUBROUTINE CAN1(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
 !  ---
 !  Sequence d'appel     : CALL CAN1
 !  ----------------
-!  Sous-programme amont : CNT0
+!  Sous-programme amont : CNT0 
 !  --------------------
 !  Sous-programmes aval :
 !  --------------------
@@ -34,8 +34,6 @@ SUBROUTINE CAN1(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
 !  Modifications :
 !   P. Marguinaud : 11/12 Call CANAMI only when LOBS
 !   T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
-!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !--------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -58,9 +56,9 @@ USE VARBC_CLASS, ONLY : CLASS_VARBC
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT)   :: YDGEOMETRY
-TYPE(FIELDS), INTENT(INOUT)  :: YDFIELDS
-TYPE(MTRAJ), INTENT(INOUT)   :: YDMTRAJ
+TYPE(GEOMETRY),    INTENT(INOUT) :: YDGEOMETRY
+TYPE(FIELDS),      INTENT(INOUT) :: YDFIELDS
+TYPE(MTRAJ),       INTENT(INOUT) :: YDMTRAJ
 TYPE(CLASS_VARBC), INTENT(INOUT) :: YDVARBC
 INTEGER(KIND=JPIM) :: IBUFR(4), IBUFS(4)
 
@@ -118,14 +116,14 @@ ENDIF
 !         ---------------------------------------------------------
 
 IF (LOBS) CALL CANAMI
-CALL CANALI(YDGEOMETRY%YRDIMV,YDFIELDS%YRSURF)
+CALL CANALI(YDGEOMETRY%YRDIMV,YDFIELDS%YRSURF,YDGEOMETRY%YREGEO)
 
 !-----------------------------------------------------------------------
 !  - 5 -  CHARGEMENT DE L'EBAUCHE
 !         -----------------------
 
 IF ( LELAM ) THEN
-  CALL ELSAC(YDGEOMETRY,YDFIELDS,YDMTRAJ)
+  CALL ELSAC(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
 ELSE
   IKFILE = 0
   CALL SUINIF(YDGEOMETRY,YDFIELDS%YRGFL,YDMTRAJ%YRGFL5,YDFIELDS%YRSURF,IKFILE,SPA3)

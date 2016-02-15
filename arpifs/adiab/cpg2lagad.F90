@@ -1,4 +1,4 @@
-SUBROUTINE CPG2LAGAD(YDGEOMETRY,YDGMV,KNUMB,YDGSGEOM,PGMV,PGMVS,PUT1,PVT1)  
+SUBROUTINE CPG2LAGAD(YDGEOMETRY,YDGMV,KNUMB,KIBL,PGMV,PGMVS,PUT1,PVT1)  
 
 !**** *CPG2LAGAD* - Grid point calculations 2D lagged part .(ADJ.)
 
@@ -16,7 +16,7 @@ SUBROUTINE CPG2LAGAD(YDGEOMETRY,YDGMV,KNUMB,YDGSGEOM,PGMV,PGMVS,PUT1,PVT1)
 !        ASSOCIATED WITH INPUT or INPUT-OUTPUT IN CPG2LAG:
 !         KNUMB     : number of elements of arrays for which computations (I)
 !                     are performed (used in message passing version).
-!         YDGSGEOM  : grid point geometry.                                (I)
+!         KIBL      : index into YRGSGEOM instance in YDGEOMETRY
 !         PGMV      : "t-dt" and "t" upper air GMV variables.             (IO)
 !         PGMVS     : "t-dt" and "t" surface GMV variables.               (IO)
 
@@ -49,8 +49,6 @@ SUBROUTINE CPG2LAGAD(YDGEOMETRY,YDGMV,KNUMB,YDGSGEOM,PGMV,PGMVS,PUT1,PVT1)
 !      K. Yessad (Dec 2008): remove useless dummy arguments.
 !      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -60,7 +58,6 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LTWOTL
 USE YOMCT2   , ONLY : NSTOP2
 USE YOMCT3   , ONLY : NSTEP
-USE YOMGSGEOM, ONLY : TGSGEOM
 
 !     ------------------------------------------------------------------
 
@@ -69,7 +66,7 @@ IMPLICIT NONE
 TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
 TYPE(TGMV) , INTENT(INOUT) :: YDGMV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMB 
-TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIBL 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(YDGEOMETRY%YRDIM%NPROMA,1,YDGMV%NDIMGMV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(YDGEOMETRY%YRDIM%NPROMA,YDGMV%NDIMGMVS) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUT1(YDGEOMETRY%YRDIM%NPROMA) 
@@ -86,7 +83,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CPG2LAGAD',0,ZHOOK_HANDLE)
-ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP, &
+ & YDGSGEOM=>YDGEOMETRY%YRGSGEOM(KIBL))
 ASSOCIATE(NPROMA=>YDDIM%NPROMA, &
  & NDIMGMV=>YDGMV%NDIMGMV, NDIMGMVS=>YDGMV%NDIMGMVS, YT0=>YDGMV%YT0, &
  & YT9=>YDGMV%YT9)

@@ -1,5 +1,5 @@
 !OPTIONS XOPT(HSFUN)
-SUBROUTINE SUPHLI(YDDIMV)
+SUBROUTINE SUPHLI(YDSTA,YDDIMV)
 
 !     ------------------------------------------------------------------
 
@@ -41,9 +41,9 @@ SUBROUTINE SUPHLI(YDDIMV)
 !                      01-May-2008 frequency of calling linearized LW
 !        H.Hersbach    04-Dec-2009 trigger LEPPCFLS on LVDFTRAJ
 !        T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !----------------------------------------------------------------------
 
+USE YOMSTA   , ONLY : TSTA
 USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
@@ -52,7 +52,6 @@ USE YOEPHLI  , ONLY : YREPHLI
 USE YOERAD   , ONLY : YRERAD
 USE YOMLUN   , ONLY : NULNAM
 USE YOEPHY   , ONLY : YREPHY
-USE YOMSTA   , ONLY : YRSTA
 USE YOPHNC   , ONLY : YRPHNC
 USE YOELWRAD , ONLY : YRELWRAD
 USE YOMOBS   , ONLY : LVDFTRAJ
@@ -60,6 +59,7 @@ USE YOMOBS   , ONLY : LVDFTRAJ
 IMPLICIT NONE
 
 
+TYPE(TSTA) , INTENT(INOUT) :: YDSTA
 TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 INTEGER(KIND=JPIM) :: JLEV
 LOGICAL :: LLEVLWC
@@ -89,8 +89,7 @@ ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG, &
  & LRRTM=>YRERAD%LRRTM, NOVLP=>YRERAD%NOVLP, &
  & LERADLW2=>YRPHNC%LERADLW2, LH2OCO2=>YRPHNC%LH2OCO2, LWLOPT=>YRPHNC%LWLOPT, &
  & LWSOPT=>YRPHNC%LWSOPT, LERADI2=>YRPHNC%LERADI2, &
- & STZ=>YRSTA%STZ)
-
+ & STZ=>YDSTA%STZ)
 ! Associate pointers for variables in namelist
 LPHYLIN => YREPHLI%LPHYLIN
 LTLEVOL => YREPHLI%LTLEVOL

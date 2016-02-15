@@ -1,4 +1,4 @@
-SUBROUTINE SETIMZERO(YDMP,YDCV)
+SUBROUTINE SETIMZERO(YDLAP,YDMP,YDCV)
 
 !     Purpose.
 !     --------
@@ -15,19 +15,19 @@ SUBROUTINE SETIMZERO(YDMP,YDCV)
 !     C.Fischer   03-03-31 Aladin spectral treatment added.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Fisher 15-Feb-2013 JB_CONTROL_VECTORS
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! ----------------------------------------------
 
+USE YOMLAP   , ONLY : TLAP
 USE YOMMP    , ONLY : TMP
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LELAM
 USE YOMMP0   , ONLY : MYSETW
-USE YOMLAP   , ONLY : YRLAP
 USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_FIELD , DEALLOCATE_SPEC, INQ_SPEC
 USE CONTROL_VECTORS
 
 IMPLICIT NONE
+TYPE(TLAP) , INTENT(INOUT) :: YDLAP
 TYPE(TMP)  , INTENT(INOUT) :: YDMP
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YDCV 
 TYPE(SPECTRAL_FIELD) :: YLSP
@@ -38,7 +38,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('SETIMZERO',0,ZHOOK_HANDLE)
 ASSOCIATE(NPROCM=>YDMP%NPROCM)
-
 IF ((MYSETW==NPROCM(0)).AND.(.NOT.LELAM)) THEN   ! IFS imaginary coeffs
   IF (YDCV%LINITCV .AND..NOT.YDCV%LWAVELETJB) THEN
 
@@ -167,7 +166,7 @@ IF (LELAM) THEN   ! Aladin imaginary coeffs n=0
     DO JF=1,YLSP%NS2D
       II=(JF-1)*YLSP%NSPEC2
       DO JM=1,YLSP%NUMP
-        IM=YRLAP%MYMS(JM)
+        IM=YDLAP%MYMS(JM)
         JOFF=II+YLSP%NESM0(IM)+1  ! go to imaginary part of coeff number 2
         YDCV%INITCV%DATA(JOFF)=0.0_JPRB
         JOFF=JOFF+2                  ! go to imaginary part of coeff number 4
@@ -178,7 +177,7 @@ IF (LELAM) THEN   ! Aladin imaginary coeffs n=0
     DO JF=1,YLSP%NS3D
       IOFF=J3D+(JF-1)*YLSP%NSPEC2*YLSP%NFLEVL
       DO JM=1,YLSP%NUMP
-        IM=YRLAP%MYMS(JM)
+        IM=YDLAP%MYMS(JM)
         JOFF=IOFF+(YLSP%NESM0(IM)-1)*YLSP%NFLEVL  ! skip to next segment n=0
         DO JL=1,YLSP%NFLEVL
           YDCV%INITCV%DATA(JOFF+JL+YLSP%NFLEVL)=0.0_JPRB    ! go to imaginary part of coeff number 2
@@ -198,7 +197,7 @@ IF (LELAM) THEN   ! Aladin imaginary coeffs n=0
     DO JF=1,YLSP%NS2D
       II=(JF-1)*YLSP%NSPEC2
       DO JM=1,YLSP%NUMP
-        IM=YRLAP%MYMS(JM)
+        IM=YDLAP%MYMS(JM)
         II=II+YLSP%NESM0(IM)+1  ! go to imaginary part of coeff number 2
         YDCV%MODERR(II)=0.0_JPRB
         II=II+2                  ! go to imaginary part of coeff number 4
@@ -210,7 +209,7 @@ IF (LELAM) THEN   ! Aladin imaginary coeffs n=0
       IOFF=J3D+(JF-1)*YLSP%NSPEC2*YLSP%NFLEVL
       JOFF=IOFF
       DO JM=1,YLSP%NUMP
-        IM=YRLAP%MYMS(JM)
+        IM=YDLAP%MYMS(JM)
         JOFF=JOFF+(YLSP%NESM0(IM)-1)*YLSP%NFLEVL  ! skip to next segment n=0
         DO JL=1,YLSP%NFLEVL
           YDCV%MODERR(JOFF+JL+YLSP%NFLEVL)=0.0_JPRB    ! go to imaginary part of coeff number 2

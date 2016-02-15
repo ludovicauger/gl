@@ -53,7 +53,6 @@ SUBROUTINE JGCORI(YDGEOMETRY,YDLAP,YDLEP,LDTOUQ,KSPSTA,KSPEND,YDCV,YDSPEC,YD_JB_
 !      M.Hamrud      08-Jan-2013 Remve JBSTRUCT%CONFIG%NGEOCOR == 2 option
 !      M.Fisher     15-Feb-2013 JB_CONTROL_VECTORS and CVA_DATA
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     -----------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

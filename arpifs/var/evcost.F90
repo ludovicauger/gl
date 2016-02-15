@@ -43,7 +43,6 @@ SUBROUTINE EVCOST(YDGEOMETRY,PZF,PFJPCOST)
 !      M. Fisher     15-Feb-2013 CVA_DATA
 !      K. Yessad (July 2014): Move some variables.
 !      A. Geer       27 Jul 2015 More OOPS cleaning: VARBC by argument
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

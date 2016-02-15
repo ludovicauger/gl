@@ -31,7 +31,6 @@ SUBROUTINE GEMS_INIT(YDSURF, KIDIA, KFDIA, KLEV, KLON, KTRAC, &
 !         2011-11-11  J. Flemming, chemistry fluxes and dry deposition and diagnostics added
 !         K. Yessad (July 2014): Move some variables.
 !         2014-04-01  J. Flemming, setting values of chemistry fluxes moved to chem_initflux.F90
-!         O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !
 !-----------------------------------------------------------------------
 

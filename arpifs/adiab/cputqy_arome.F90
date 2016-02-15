@@ -42,8 +42,6 @@ SUBROUTINE CPUTQY_AROME(YDDIMV,YDGMV, KPROMA, KSTART, KPROF, KFLEV, PDT, KPGFL, 
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !      07/12/18 Modif par Y. Seity (Add Hail PQH1)
 !   26-Apr-2010 Modif par Y.Bouteloup (Only one call to cputqy_arome in mf_phys)
-!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! ----------------------------------------------------------------------------
 
 USE YOMDIMV  , ONLY : TDIMV

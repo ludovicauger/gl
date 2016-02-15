@@ -37,7 +37,6 @@ SUBROUTINE VPOS_PREP(YDGMV,YDIN_GFL,YDGFL,YDIN_GMV)
 ! Modifications
 ! -------------
 !  K. Yessad (Dec 2011): various contributions.
-!  O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-----------------------------------------------------------------------------
 
 USE YOMGMV   , ONLY : TGMV

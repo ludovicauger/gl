@@ -25,7 +25,6 @@ SUBROUTINE JBVCOORD_INTERPOLATE_AD(YDGEOMETRY,CDCONF,KNUMB,KSTGLO,PGP3JB,PGP2JB,
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !        E.Holm        20-Oct-2005 Introduce PGP3JB and PGP2JB
 !        M.Fisher      15-Feb-2013 CVA_DATA
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

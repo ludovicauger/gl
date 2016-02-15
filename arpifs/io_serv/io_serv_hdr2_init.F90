@@ -10,7 +10,6 @@ SUBROUTINE IO_SERV_HDR2_INIT(YDGEOMETRY,YDIOS, LDSPEC, KTYPE, YDHDRS, YDHDRA)
 !      Modifications :
 !      P.Marguinaud : 11-09-2012 : Add the capability to initialize an array
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-----------------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

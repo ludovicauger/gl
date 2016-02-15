@@ -60,7 +60,6 @@ SUBROUTINE CPG5(YDGEOMETRY,KNUMB,PB15,PB2,PTRAJ_SLAG)
 !      K. Yessad (July 2014): Move some variables.
 !      F. Vana  13-Feb-2014: Specific buffer for KAPPAT.
 !      F. Vana  17-Feb-2015: Fix for GFL fields trajectory
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

@@ -28,7 +28,6 @@ SUBROUTINE SUCOS(YDMP)
 !      V. Guidard and C. Fischer 05-11-03: introduction of LEJK
 !      Y.Tremolet    29-May-2008 Print Jo table by bins
 !      A. Geer       22-Nov-2010 Event summary table 
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE YOMMP    , ONLY : TMP

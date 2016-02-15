@@ -47,8 +47,6 @@ SUBROUTINE SUGRIDUA(YDGEOMETRY,YDGFL,KFILE)
 !      R. El Khatib 10-Aug-2011 NIOLEVG management
 !      P. Marguinaud 11-Sep-2012 Refactor using IOGRIDUA_MOD, IOFLDDESC_MOD and RDFA2GP
 !      P. Marguinaud 10-Oct-2014 Reading coupling files using the IO server
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! End Modifications
 !------------------------------------------------------------------------------
 

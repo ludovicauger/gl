@@ -42,7 +42,6 @@ SUBROUTINE WVRG2XF(YDSURF,P_ZFLOCAL,K_NWVFIELDS,KGPTOT,KPROMA)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      D.Salmond     22-Nov-2005 Mods for coarser/finer physics
 !      M.Hamrud      01-Jul-2006  Revised surface fields
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE SURFACE_FIELDS_MIX , ONLY : TSURF

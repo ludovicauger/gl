@@ -33,7 +33,6 @@ SUBROUTINE CPPHINPTL(YDGEOMETRY,KST,KEND,&
 !    --------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        O.Riviere Feb 2011 Protects computation of CVGQ if LPROCLDTL
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! ---------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

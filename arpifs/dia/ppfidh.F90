@@ -42,8 +42,6 @@ SUBROUTINE PPFIDH(YDDIMV,YDSURF,PDHNOM,PDDHCV,PDDHCS,KNUM,PDDHCV_TOT,PDDHCS_TOT,
 !      2011-05-19, R. Brozkova: temporary fix of ALARO ddh.
 !      2011-10-31  M. Ahlgrimm: add rain, snow and PEXTRA to DDH output
 !      K. Yessad (July 2014): Move some variables.
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-----------------------------------------------------------------------
 
 USE YOMDIMV            , ONLY : TDIMV

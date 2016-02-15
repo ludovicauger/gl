@@ -156,7 +156,7 @@ export ODB_PRINT_MDI=${ODB_PRINT_MDI:=1} # 1 = print NULLs, 0 = print the actual
 tty=$(tty -s 2>/dev/null && echo "0" || echo "$?")
 # progress_bar=1 # old default
 progress_bar=0 # new default
-if [[ "$ODB_ARCH" = "nectx" ]] ; then
+if [[ "${ODB_ARCH:-unknown}" = "nectx" ]] ; then
   progress_bar=0
 else
   [[ $tty -eq 0 ]] || progress_bar=0
@@ -909,7 +909,7 @@ $outfile $write_title $global_row_count $progress_bar $b4x $cmap $fmt_string $jo
     do_cmd_2="$start $maxcount $debug $konvert $format $outfile $write_title $global_row_count $progress_bar $b4x $cmap $fmt_string $joinstr $varvalue"
     if [[ $debug -eq 0 ]] ; then
       \rm -f $stderr 2>/dev/null < /dev/null || :
-      if [[ "$ODB_ARCH" = "nectx" ]] ; then
+      if [[ "${ODB_ARCH:-unknown}" = "nectx" ]] ; then
         cat <<EOF | odbqsub -N odbsql$$ || rc=$?
 $do_cmd_1 $tmpquery $do_cmd_2 2>$stderr || rc=\$?
 [[ \$rc -eq 0 ]] || cat $stderr
@@ -948,7 +948,7 @@ EOF
 	\rm -rf $action_dir 2>/dev/null < /dev/null || :
       fi
     else
-      if [[ "$ODB_ARCH" = "nectx" ]] ; then
+      if [[ "${ODB_ARCH:-unknown}" = "nectx" ]] ; then
 	echo "$do_cmd_1 $tmpquery $do_cmd_2 2>&1 || rc=\$?" | odbqsub -N odbsql$$ || rc=$?
       else
         $do_cmd_1 $tmpquery $do_cmd_2 2>&1 || rc=$?

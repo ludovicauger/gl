@@ -42,7 +42,6 @@ SUBROUTINE SUALMDH(YDGEM)
 !        D.Salmond & M.Hortal : 22-Nov-2005 Mods for coarser/finer physics
 !        T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !        K. Yessad (July 2014): Move some variables.
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE YOMGEM   , ONLY : TGEM

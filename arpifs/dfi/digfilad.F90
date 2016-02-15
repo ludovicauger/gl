@@ -36,7 +36,6 @@ SUBROUTINE DIGFILAD(YDGEOMETRY,KSTEP, KDIGLST, KSUB, PSPA3, PSPA2, PSPA1, LDIAB)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        P. Termonia : 15-Dec-2008 modifs for SSDFI + cleanings
 !        Y.Tremolet    27-Nov-2008 Jc-DFI for long windows
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

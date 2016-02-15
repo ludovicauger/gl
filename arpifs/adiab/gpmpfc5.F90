@@ -51,12 +51,11 @@ SUBROUTINE GPMPFC5(YDGMV5,KPROMA,KFLEV,KST,KEN,KFLAG,PGM,PGMV5,PGMV5S,PGFL5)
 !      K. Yessad (June 2011) after GPMPFC and GPMPFC_GMVS
 
 ! Modifications
-! O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! -------------
 ! End Modifications
 !     ------------------------------------------------------------------
 
-USE YOMGMV5  , ONLY : TGMV5
+USE YOMGMV   , ONLY : TGMV
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LNHDYN
@@ -68,7 +67,7 @@ USE YOM_YGFL , ONLY : YGFL
 
 IMPLICIT NONE
 
-TYPE(TGMV5), INTENT(INOUT) :: YDGMV5
+TYPE(TGMV)        ,INTENT(INOUT) :: YDGMV5
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 

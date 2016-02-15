@@ -97,8 +97,6 @@ SUBROUTINE CPG_END(YDGEOMETRY,YDGMV,YDSURF,&
 !   K. Yessad (Nov 2011): new GPMPFC.
 !   K. Yessad (Nov 2012): simplify testings.
 !   F. Vana  28-Nov-2013 : Redesigned trajectory handling
-!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! End Modifications
 !------------------------------------------------------------------------------
 

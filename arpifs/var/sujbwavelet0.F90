@@ -18,7 +18,6 @@ SUBROUTINE SUJBWAVELET0(YDDIM,YD_JB_STRUCT)
 !      M.Fisher      06-Aug-2007 use IOSTREAM_MIX
 !      H.Varella : 2010-04-20 Fix the cutoffs list with respect to ECMWF or MF
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE YOMDIM    , ONLY : TDIM

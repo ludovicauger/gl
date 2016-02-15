@@ -54,7 +54,6 @@ SUBROUTINE DISSPEC0(YDGEOMETRY,KIOPROC,KSETV,KCH,KIND,KSPEC2,KFIELDS,KPOSSP,KPRT
 !      Modified : 08-Nov-07 by K. Yessad: merged version of DISSPEC+DISSPEC0
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      K. Yessad (July 2014): Move some variables.
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -64,8 +63,6 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMMP0   , ONLY : NPRINTLEV, NPRCIDS, MYPROC, MYSETV, NPROC
 USE YOMCT0   , ONLY : LELAM
 USE YOMTAG   , ONLY : MTAGDISTSP
-USE YEMDIM   , ONLY : YREDIM
-USE YEMLAP   , ONLY : YRLEP
 USE MPL_MODULE
 
 !     ------------------------------------------------------------------
@@ -111,9 +108,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('DISSPEC0',0,ZHOOK_HANDLE)
-ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP, &
+ & YDEDIM=>YDGEOMETRY%YREDIM, YDELAP=>YDGEOMETRY%YRELAP)
 ASSOCIATE(NMSMAX=>YDDIM%NMSMAX, NSMAX=>YDDIM%NSMAX, &
- & NISNAX=>YREDIM%NISNAX, &
+ & NISNAX=>YDEDIM%NISNAX, &
  & NDIM0G=>YDMP%NDIM0G)
 
 !     ------------------------------------------------------------------
@@ -138,7 +136,7 @@ IF (KIND == 0) THEN
       IPOS=1
       DO JM=0,NMSMAX
         IDIM0GG1(JM)=IPOS
-        IPOS=IPOS+YRLEP%NCPL4M(JM)
+        IPOS=IPOS+YDELAP%NCPL4M(JM)
       ENDDO
     ELSE
       IPOS=1

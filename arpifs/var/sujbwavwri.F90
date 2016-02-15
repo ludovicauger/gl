@@ -17,7 +17,6 @@ SUBROUTINE SUJBWAVWRI(YDGEOMETRY,PPSPEC,YD_JB_STRUCT)
 !      2007-07-31 M. Fisher - Write "skylined" matrices to reduce file size
 !      2007-08-06 M. Fisher - Use IOSTREAM_MIX
 !      2011-02-11 H. Varella - Optimize the number of CALL to IO_PUT in WRITE_VCOR
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -193,7 +192,6 @@ IF (LHOOK) CALL DR_HOOK('SUJBWAVWRI',1,ZHOOK_HANDLE)
 
 CONTAINS
 SUBROUTINE WRITE_VCOR(YDDIM,YD_PVC, KCUTOFF, CDID)
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 USE YOMDIM    , ONLY : TDIM
 USE YOMMP0,     ONLY : MYPROC, NPRCIDS

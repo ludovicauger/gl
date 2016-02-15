@@ -23,8 +23,6 @@ SUBROUTINE CAT2AS(YDDIMV,YDSURF,KPROMA,KNBPT,KTASK,PSLN,PT2INC,PSP_CI,&
 !              - YOMCST - CONSTANTES FONDAMENTALES D'ARPEGE.
 
 !     EXTERNES: - CANEVA - ROUTINE EFFECTUANT L'ANALYSE.
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     --------
 !****--------------------------------------------------------------------
 

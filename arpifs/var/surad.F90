@@ -65,6 +65,7 @@ SUBROUTINE SURAD
 !     C. Lupu        : 19-Nov-2014 Updates to sensors and platform lists from rttov_consts    
 !     H. Lawrence    : 11-Feb-2015 Added a section to read clearsky amsua observation errors from files 
 !     S Migliorini   : 04-11-13 Add IASI all-sky channel mask
+!     A Geer           05-Oct-2015 "Safe" SENSOR number moved from hop/tl/ad to here.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -291,10 +292,12 @@ DO J=1,ISATGRP_DIM
     SATGRP_TABLE(J)%RTCOEF_POS = -9                 ! No RT required
     SATGRP_TABLE(J)%CLD_RTCALC_SCREEN=.FALSE.
     SATGRP_TABLE(J)%CLD_RTCALC_ASSIM=.FALSE.
+    SATGRP_TABLE(J)%SENSOR_SAFE = 1 ! To access many defrun arrays (e.g. varQC) that are 0:NINST-1 
   ELSEIF (ICDTYP == NTCWC) THEN
     SATGRP_TABLE(J)%RTCOEF_POS = -9                 ! No RT required for MERIS TCWV
     SATGRP_TABLE(J)%CLD_RTCALC_SCREEN=.FALSE.
     SATGRP_TABLE(J)%CLD_RTCALC_ASSIM=.FALSE.
+    SATGRP_TABLE(J)%SENSOR_SAFE = 1 ! To access many defrun arrays (e.g. varQC) that are 0:NINST-1 
   ELSE
     SATGRP_TABLE(J)%RTCOEF_POS=J
     IF (ISENSOR < 0 .OR. ISENSOR > NINST-1) THEN
@@ -303,6 +306,8 @@ DO J=1,ISATGRP_DIM
        & J,ISATID,ICDTYP
       LLABORT = .TRUE.
       CYCLE
+    ELSE
+      SATGRP_TABLE(J)%SENSOR_SAFE = ISENSOR 
     ENDIF
     SATGRP_TABLE(J)%CLD_RTCALC_SCREEN=LRTCALC_HRETR(ISENSOR) .AND. &
      &  (LCLD_RTCALC_SCREEN(ISENSOR) .OR. LCLD_RTCALC_ASSIM(ISENSOR))

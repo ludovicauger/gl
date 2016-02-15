@@ -94,7 +94,6 @@ SUBROUTINE FPACHMT(YDSURF,KPROMA,KSTART,KPROF,KFLEV,&
 !      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !      K. Yessad (Aug 2009): move GP.. calculations in caller.
 !      R. El Khatib 13-Dec-2012 Fix intent attribute
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE SURFACE_FIELDS_MIX , ONLY : TSURF

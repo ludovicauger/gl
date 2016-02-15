@@ -14,7 +14,7 @@ CREATE VIEW pre_thinn_robody_5 AS
          datum_status@body UPDATED,    // possibly updated (in ECMA)
          datum_event1@body UPDATED,    // possibly updated (in ECMA)
          vertco_reference_1,           // r/o
-  FROM   timeslot_index, index, hdr, sat, satob, body
+  FROM   timeslot_index, index, hdr, body
   WHERE	 (report_status.passive@hdr + report_status.rejected@hdr + report_status.blacklisted@hdr == 0)
     AND  (obstype = $satob)
     AND  (codetype =  90)

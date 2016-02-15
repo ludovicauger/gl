@@ -12,7 +12,6 @@ SUBROUTINE SRTM_SRTM_224GP&
 !     JJMorcrette 20071015 3D fields of CO2, CH4, N2O and NO2
 !        D.Salmond  31-Oct-2007 Vector version in the style of RRTM from Meteo France & NEC
 !     PBechtold+NSemane     09-Jul-2012 gravity
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPIM, JPRB

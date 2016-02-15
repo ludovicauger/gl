@@ -39,7 +39,6 @@ SUBROUTINE SUALDYN(YDDIMV)
 !      K. Yessad (Jan 2010): remove useless variables.
 !      M. Fisher   7-March-2012 Move SIBI out of Jb (to allow late Jb setup)
 !      K. Yessad (July 2014): some reorganisation in the set-up.
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE YOMDIMV  , ONLY : TDIMV

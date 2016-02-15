@@ -30,7 +30,6 @@ SUBROUTINE WRITELCT(YDGEOMETRY,CDFILE,CDTYPE,CDCONF)
 !    Yann Michel, 2014. From writesd.
 !
 !   Modifications.
-!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !   --------------
 !-----------------------------------------------------------------------
 

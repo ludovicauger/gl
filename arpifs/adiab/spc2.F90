@@ -43,7 +43,6 @@ SUBROUTINE SPC2(YDGEOMETRY,CDCONF,KM,KMLOC,YDLAP,YDSPEC)
 !      K. Yessad 15-May-2006: memory optimisations for stretched geometry
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !      K. Yessad (July 2014): Move some variables.
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -55,7 +54,6 @@ USE YOMRIP   , ONLY : YRRIP
 USE YOMVODCST, ONLY : CSTVO, CSTDIV
 USE YOMDYN   , ONLY : YRDYN
 USE YOMLAP   , ONLY : TLAP
-USE SPGEOM_MOD,ONLY : YSPGEOM
 USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 
 !     ------------------------------------------------------------------
@@ -107,7 +105,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SPC2',0,ZHOOK_HANDLE)
-ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP,YDSPGEOM=>YDGEOMETRY%YSPGEOM)
 ASSOCIATE(NSMAX=>YDDIM%NSMAX, &
  & LIMPF=>YRDYN%LIMPF, LSIDG=>YRDYN%LSIDG, LSTRHD=>YRDYN%LSTRHD, &
  & RBTS2=>YRDYN%RBTS2, RDHI=>YRDYN%RDHI, RDIDIV=>YRDYN%RDIDIV, &
@@ -115,7 +113,7 @@ ASSOCIATE(NSMAX=>YDDIM%NSMAX, &
  & SIHEG2=>YRDYN%SIHEG2, SIVP=>YRDYN%SIVP, &
  & RSTRET=>YDGEM%RSTRET, &
  & TDT=>YRRIP%TDT, &
- & SCGMAP=>YSPGEOM%SCGMAP)
+ & SCGMAP=>YDSPGEOM%SCGMAP)
 
 !     ------------------------------------------------------------------
 

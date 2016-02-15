@@ -29,7 +29,6 @@ SUBROUTINE RRTM_RTRN1A_140GP(YDDIMV,KIDIA,KFDIA,KLEV,K_ISTART,K_IEND,K_ICLDLYR,P
 !      P.Marguinaud  05-Jul-2011 Fix array bounds + Cleaning
 !     JJMorcrette 20110613 flexible number of g-points
 !      Y.Seity       23-Mar-2015 Fix array bounds problem
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! ---------------------------------------------------------------------------
 
 USE YOMDIMV  , ONLY : TDIMV

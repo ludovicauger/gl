@@ -73,7 +73,6 @@ SUBROUTINE SYMTRANSIN(YDGEOMETRY,PST5,PGFLT5,PSPS5,PST7,PGFLT7,PSPS7,PGFL,YD_JB_
 !        Elias Holm: 08-11-12 Move pressure and tropopause calculation into
 !                             PREGPRH. Added background and modified inversion.
 !                             Remove CUANCAPE. Simplify inversion.
-!                             O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

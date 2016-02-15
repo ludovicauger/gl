@@ -61,7 +61,6 @@ SUBROUTINE LARCINB5(&
 !     K. Yessad Nov 2008: interpolation routines: merge QM with not-QM version.
 !     K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
 !     G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

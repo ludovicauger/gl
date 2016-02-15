@@ -119,7 +119,6 @@ SUBROUTINE SUAFN1(YDDIMV)
 !        P. Marguinaud: 01-Oct-2014 Setup of PREP fields to be interpolated
 !        P. Marguinaud: 10-Oct-2014 More fields
 !        S.Remy : 28/1/2015 Add injection height for bb emissions
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------ 
 
 USE YOMDIMV  , ONLY : TDIMV

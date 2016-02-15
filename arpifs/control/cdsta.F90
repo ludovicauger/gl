@@ -41,9 +41,7 @@ SUBROUTINE CDSTA(YDGEOMETRY,YDMTRAJ,YDGFL,YDVARBC)
 !      Y.Tremolet    23-Jul-2004 Model error
 !      K.Yessad :  Sep 2010 Organigramme simplification + cleanings.
 !      M.Fisher 15-Feb-2013 : Introduce CVA_DATA
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !      A. Geer       27 Jul 2015 More OOPS cleaning: VARBC by argument
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

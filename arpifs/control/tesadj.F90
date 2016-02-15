@@ -53,9 +53,7 @@ SUBROUTINE TESADJ(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
 !      M.Janiskova:  12-Mar-2009 Initialize switch for grid-point cloud diag.
 !      M.Fisher      15-Feb-013 Introduce CVA_STRUCT
 !      K. Yessad (July 2014): Move some variables.
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !      A. Geer       27 Jul 2015 More OOPS cleaning: VARBC encapsulated in an object
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 !     ------------------------------------------------------------------------
 

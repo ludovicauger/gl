@@ -25,7 +25,6 @@ SUBROUTINE UPDCLI_MSE(YDGEOMETRY,KGP)
 
 
 !     MODIFICATIONS.
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     --------------
 
 !     ------------------------------------------------------------------

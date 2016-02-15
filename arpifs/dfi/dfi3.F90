@@ -59,9 +59,7 @@ SUBROUTINE DFI3(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC,LDIAB,KDIGLST,KDFI,LDIFH,PTS
 !   B. Bochenek (Oct 2013): CLCONF(7:7)='D' for DFI
 !   K. Yessad (July 2014): Move some variables.
 !     F. Vana  05-Mar-2015  Support for single precision
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !      A. Geer      27-Jul-2015   VarBC is now an object passed by argument, for OOPS
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 ! End Modifications
 !------------------------------------------------------------------------------

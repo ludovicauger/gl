@@ -40,7 +40,6 @@ SUBROUTINE WRPHTRAJM(YDGEOMETRY,KSTA,KEND,PTRAJ_PHYS,&
 !      O.Riviere  Feb 11 Storage of PQL5 and PQI5
 !      R. El Khatib  21-Apr-2011 Use fillb3 for 3D fields
 !      F. Vana  28-Nov-2013 : Redesigned trajectory handling
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

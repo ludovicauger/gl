@@ -40,9 +40,7 @@ SUBROUTINE UPSPEC(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
 !      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !      G. Radnoti    21-Jun-2007 Allow late4dstart for overlapping long windows
 !      K. Yessad (July 2014): Move some variables.
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !      A. Geer      27-Jul-2015   VarBC is now an object passed by argument, for OOPS
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 !     ------------------------------------------------------------------
 

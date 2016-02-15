@@ -45,9 +45,7 @@ SUBROUTINE CSEKF2(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
 !      R. El Khatib 31-Aug-2012 new E-zone management
 !      K. Yessad (July 2014): Move some variables.
 !         2014-04    - P. de Rosnay - bug fix and clode cleaning
-!         O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !         A. Geer      27-Jul-2015   VarBC is now an object passed by argument, for OOPS
-!         O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 !     ------------------------------------------------------------------
 

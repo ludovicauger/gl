@@ -31,8 +31,6 @@ SUBROUTINE GPNORM_GFL(YDGEOMETRY,YDGFL,LDPRINT_TL)
 !     --------------
 !     A.Bogatchev: 12 Jun 2009 , call to egpnorm_trans
 !     T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     -----------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

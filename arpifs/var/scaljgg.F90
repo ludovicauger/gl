@@ -36,7 +36,6 @@ SUBROUTINE SCALJGG(YDGEOMETRY,YD_JB_STRUCT)
 !      Modified E. Holm    01-09-14 Move normalization to STEPOTL
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

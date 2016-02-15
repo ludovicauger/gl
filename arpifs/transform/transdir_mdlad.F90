@@ -28,8 +28,6 @@ SUBROUTINE TRANSDIR_MDLAD(YDGEOMETRY,YDGFL,YDGMV,CDCONF, YDSP)
 !        Original : 00-10-25
 !        Modified : 03-08-01 M.Hamrud - GFL introduction
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 !     ------------------------------------------------------------------
 

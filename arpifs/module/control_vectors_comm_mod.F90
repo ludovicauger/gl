@@ -63,7 +63,6 @@ SUBROUTINE SCATTER_CTLVEC(YDGEOMETRY,YDCV, KPROC, PCV)
 !     Modifications.
 !     --------------
 !       Original  : 02-08-07
-!       O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! ----------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -144,7 +143,6 @@ SUBROUTINE MULTISCATTER_CTLVEC(YDGEOMETRY,YDCV, KPROC, PCV, KSTART, KEND)
 !     Modifications.
 !     --------------
 !       Original  : 09-08-28
-!       O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! ----------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -257,7 +255,6 @@ SUBROUTINE GATHER_CTLVEC(YDGEOMETRY,YDCV, KPROC, PCV)
 !     Modifications.
 !     --------------
 !       Original  : 02-08-07
-!       O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! ----------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -326,7 +323,6 @@ END SUBROUTINE GATHER_CTLVEC
 ! ------------------------------------------------------------------
 
 SUBROUTINE ALLGATHER_CTLVEC(YDGEOMETRY,YDCV, PCV)
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 TYPE(GEOMETRY), INTENT(INOUT)       :: YDGEOMETRY
@@ -398,7 +394,6 @@ SUBROUTINE MULTIGATHER_CTLVEC(YDGEOMETRY,YDCV, KPROC, PCV, KSTART, KEND)
 !     Modifications.
 !     --------------
 !       Original  : 09-08-26
-!       O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! ----------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -515,7 +510,6 @@ SUBROUTINE ALLGATHER_CVSECTION(YDGEOMETRY,YDCV, PSEC, KSTART, KEND)
 !     Modifications.
 !     --------------
 !       Original  : 02-08-12
-!       O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! ----------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -672,7 +666,6 @@ SUBROUTINE SET_CVSECTION(YDGEOMETRY,PSEC, YDCV, KSTART, KEND)
 !     Modifications.
 !     --------------
 !       Original  : 02-08-13
-!       O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! ----------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -826,7 +819,6 @@ END SUBROUTINE SET_CVSECTION
 ! ------------------------------------------------------------------
 
 SUBROUTINE GET_CVINDEX(YDGEOMETRY,YDCV, KINDX)
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 TYPE(GEOMETRY), INTENT(INOUT)       :: YDGEOMETRY
 TYPE(CONTROL_VECTOR), INTENT(IN) :: YDCV
@@ -1058,7 +1050,6 @@ END SUBROUTINE GET_CVINDEX
 SUBROUTINE GET_CVLENGTHS(YDGEOMETRY,YDCV, KLEN)
 
 ! Get length of local component of ydcv on each proc.
-! O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 TYPE(GEOMETRY), INTENT(INOUT)    :: YDGEOMETRY
@@ -1200,7 +1191,6 @@ END SUBROUTINE GET_CVLENGTHS
 SUBROUTINE PACK_CV(YDGEOMETRY,YDCV,KCV,PCV,KBUF,KLENS,KDISPS,PBUF)
 
 ! Arrange global cv in send buffer.
-! O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 TYPE(GEOMETRY), INTENT(INOUT)    :: YDGEOMETRY
@@ -1525,7 +1515,6 @@ END SUBROUTINE PACK_CV
 SUBROUTINE UNPACK_CV(YDGEOMETRY,YDCV,KBUF,KLENR,KDISPR,PBUF,KCV,PCV)
 
 ! Arrange receive buffer in global cv.
-! O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 TYPE(GEOMETRY), INTENT(INOUT)       :: YDGEOMETRY

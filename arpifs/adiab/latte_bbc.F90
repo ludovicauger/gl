@@ -80,8 +80,6 @@ SUBROUTINE LATTE_BBC(YDGEOMETRY,YDGMV, &
 !   K. Yessad (Dec 2009): LRWSDLR=T in NH model for LGWADV=F.
 !   K. Yessad (Oct 2013): allow NESC without ICI-PC scheme.
 !   K. Yessad (July 2014): Move some variables, rename some variables.
-!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! End Modifications
 !------------------------------------------------------------------------------
 

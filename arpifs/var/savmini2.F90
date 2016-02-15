@@ -44,7 +44,6 @@ SUBROUTINE SAVMINI2(YDGEOMETRY,YDVAZX,CDFILE,KSTART,KEND)
 !      D.Salmond     18-Apr-2007 Use multiple processors for I/O
 !      T.Wilhelmsson 26-Aug-2009 Multi-processor I/O version moved here
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

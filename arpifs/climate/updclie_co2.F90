@@ -45,8 +45,6 @@ SUBROUTINE UPDCLIE_CO2(YDGEOMETRY,YDSURF,PTSTEP)
 !        T. Wilhelmsson 15-Apr-2013 Switch to GRIB_API
 !        K. Yessad (July 2014): Move some variables.
 !        T. Wilhelmsson 1-July-2013 Switch to GRIB_API_INTERFACE
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

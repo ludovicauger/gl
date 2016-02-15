@@ -27,7 +27,6 @@ SUBROUTINE CPPSOLAN(YDDIM,KST,KEND,PGEMU,PGELAM,PMU0)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      P. Bechtold   14/05/2012 replace 86400 by RDAY
 !      K. Yessad (July 2014): Move some variables.
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !   ----------------------------------------------------------------
 
 USE YOMDIM   , ONLY : TDIM

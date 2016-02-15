@@ -31,7 +31,6 @@ SUBROUTINE ONEDVAR_RAINTB_SET(YDDIM,PRAIN_2DCHAN, PSLAT_OBS, PSEA_ICE, PLAND_SEA
 !        C. O'Dell     26-Oct-2006  Modified for consistency with new ONEDVAR_FSTSCRN
 !        C. O'Dell     17-Jan-2006  Change fast-screening
 !        A. Geer       27-Feb-2007  Multiple sensors
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     --------------------------------------------------------------------------------
 
 USE YOMDIM  , ONLY : TDIM

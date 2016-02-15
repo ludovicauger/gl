@@ -23,7 +23,6 @@ SUBROUTINE RRTM_ECRT_140GP_MCICA&
 !     PBechtold+NSemane        09-Jul-2012 Gravity
 !     201305 ABozzo added PWBRODL and O2 mix. ratio as in the latest version of RRTMG-LW
 !     JJMorcrette 20130805 climatol.stratos.aero. with MACC-derived aero.climatol.
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPIM, JPRB

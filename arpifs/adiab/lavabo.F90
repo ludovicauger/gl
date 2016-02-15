@@ -70,7 +70,6 @@ SUBROUTINE LAVABO(YDGEOMETRY,KST,KPROF,LD2TLFF1,PB1)
 !   K. Yessad (Nov 2009): prune lpc_old.
 !   F. Vana   15-Oct-2009 : diffusion of phys. tendencies (NSPLTHOI=1)
 !   K. Yessad (July 2014): Rename some variables.
-!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! End Modifications
 !------------------------------------------------------------------------------
 

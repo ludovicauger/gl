@@ -53,7 +53,6 @@ SUBROUTINE CPXFU(YDGEOMETRY,KST,KND,KSTC,KENDC,KSTGLO,LDRESET,KMEANSTEPS,KXGSTTS
 !      S. Riette    : 05-may-2009 extreme gusts and mean cls wind added
 !      S. Riette     24-Feb-2010 max gusts over NXGSTPERIOD seconds
 !        Y. Seity     04-Jan-2011 Hail diagnostic for AROME
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

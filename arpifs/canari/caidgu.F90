@@ -30,7 +30,6 @@ SUBROUTINE CAIDGU(YDDIMV)
 !                 smallest pair (lat,lon) in order to ensure bit-reproductibility
 !    T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !    K. Yessad (July 2014): Rename some variables.
-!    O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !****-------------------------------------------------------------------
 
 USE YOMDIMV  , ONLY : TDIMV

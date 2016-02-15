@@ -25,10 +25,8 @@ SUBROUTINE OBSV(YDGEOMETRY,YDVARBC,CDOBJOB)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      R. El Kathib  :  28-Aug-2009 Optimization.
 !      K. Yessad (July 2014): Move some variables.
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !      A. Geer       27 Jul 2015 More OOPS cleaning: VARBC
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-
+!      A. Geer        12-Oct-2015 Encapsulate sets in an object
 !----------------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -40,10 +38,11 @@ USE YOMMP0   , ONLY : NPRINTLEV
 USE YOMCT0   , ONLY : LECMWF, NCONF, LCANARI, LSCREEN, LOBSC1, LOBSREF
 USE YOMCOSJO , ONLY : LTC
 USE YOMECTAB , ONLY : YECVAR, NTSLTOB, NTSLTOBOFF
-USE YOMOBSET , ONLY : NSETOT, MMAPOMM
 USE YOMVAR   , ONLY : NSIM4D, NDIAG, NSIM4DL
 USE GOM_MOD  , ONLY : GOM, GOM_PRINT_RMS
 USE VARBC_CLASS, ONLY : CLASS_VARBC
+USE OBSOP_SETS, ONLY : CLASS_OBSOP_SETS, GENERATE_SETS, NUMBER_OF_SETS, &
+  OBSOP_SETS_FINAL
 
 !----------------------------------------------------------------------------
 
@@ -51,16 +50,16 @@ IMPLICIT NONE
 
 #include "user_clock.h"
 
-#include "castor.intfb.h"
 #include "comtc.intfb.h"
-#include "ecset.intfb.h"
 #include "taskob.intfb.h"
 
 TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
 TYPE(CLASS_VARBC), INTENT(INOUT) :: YDVARBC
 CHARACTER(LEN=2)  ,INTENT(IN)    :: CDOBJOB 
+
 INTEGER(KIND=JPIM) :: IOBTOT,IOFFTOT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+TYPE(CLASS_OBSOP_SETS)  :: YOBSET
 
 !----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('OBSV',0,ZHOOK_HANDLE)
@@ -77,16 +76,16 @@ CALL GSTATS(40,0)
 !*      1.1. COMPUTATION OF THE OBSERVATION SETS
 
 IF(LCANARI)THEN
-  CALL CASTOR
+  CALL GENERATE_SETS(YOBSET,-1,NOBTOT,0)
 ELSEIF(LOBSC1.OR.((NCONF == 131).AND.(LOBSREF))) THEN
-  CALL ECSET(-1,NOBTOT,0)
+  CALL GENERATE_SETS(YOBSET,-1,NOBTOT,0)
 ELSE
   IOBTOT = NTSLTOB(YECVAR%NTSLOTNO)
   IOFFTOT = NTSLTOBOFF(YECVAR%NTSLOTNO)
-  CALL ECSET(YECVAR%NTSLOTNO,IOBTOT,IOFFTOT)
+  CALL GENERATE_SETS(YOBSET,YECVAR%NTSLOTNO,IOBTOT,IOFFTOT)
 ENDIF
 
-WRITE(NULOUT,*) ' Total number of observation sets: ',NSETOT
+WRITE(NULOUT,*) ' Total number of observation sets: ',NUMBER_OF_SETS(YOBSET)
 
 !*      1.2. MULTITASKED PROCESSING OF THE DIFFERENT SETS OF OBSERVATIONS
 
@@ -94,11 +93,9 @@ WRITE(NULOUT,*) ' Total number of observation sets: ',NSETOT
 !       THIS IS DONE BACKWARDS, BECAUSE IN THAT WAY TOVS WILL BE DONE FIRST
 !       AND THE RELATIVELY INEXPENSIVE SCAT WILL BE DONE LAST
 
-CALL TASKOB(YDGEOMETRY,YDVARBC,CDOBJOB)
+CALL TASKOB(YDGEOMETRY,YOBSET,YDVARBC,CDOBJOB)
 
-! Ultimately ECSET should be an object and this is where we should call its
-! destruction operator (or use the  "final" method when it goes out of scope)
-DEALLOCATE(MMAPOMM)
+CALL OBSOP_SETS_FINAL(YOBSET)
 
 CALL GSTATS(40,1)
 

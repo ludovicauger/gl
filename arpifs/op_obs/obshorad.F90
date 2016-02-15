@@ -39,7 +39,6 @@
 !     J.Hague      28-May-2012 New GOMs
 !     A. Mary      23-Jul-2012 Moved u,v conversion in geographical axes to HOPAD,PREINTUVAD
 !     A.Geer       13-Nov-2012 GOMS more private: new access methods
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !    -------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

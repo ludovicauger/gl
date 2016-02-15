@@ -46,8 +46,6 @@ SUBROUTINE LATTE_STDDIS(YDGEOMETRY,YDGMV,KST,KPROF,PDT,LDCOMADH,LDCOMADV,PGMV,PB
 !        Original (S.Malardel): november 2013
 
 !     Modifications.
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     --------------
 
 !     ------------------------------------------------------------------

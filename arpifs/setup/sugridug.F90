@@ -53,8 +53,6 @@ SUBROUTINE SUGRIDUG(YDGEOMETRY,YDGFL,KFILE)
 !      J. Flemming   11-Nov-2011 Call sucpicgfl to copy initial condition 
 !                                of chemistry gfl fields  
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

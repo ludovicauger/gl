@@ -50,7 +50,6 @@ SUBROUTINE MAXGPFV(YDGEOMETRY,PFLD,PMAX)
 !      K.Yessad (Oct 2009) Use DIWRGRID for DM communications.
 !      R. El Khatib : 23-Apr-2010 use diwgrid_mod instead of diwgrid
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

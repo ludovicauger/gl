@@ -37,7 +37,6 @@ SUBROUTINE ONEDVAR_RAINTB_RCV(YDDIM, KSTART, KEND, KCOPROC, KT, &
  &      PTB_BI     ,&! out: 3-d radiance, Bias 
  &      PTB_FG_3D  ,&! out: 3-d radiance, FG from 3D model clouds not 1D 
  &      P1DDIAG     )    ! out: cloud and rain diagnostics)
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
  
 USE YOMDIM   , ONLY : TDIM
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

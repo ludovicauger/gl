@@ -43,7 +43,6 @@ SUBROUTINE SURIP(YDDIM)
 !        Y. Bouteloup (Feb 2011) : Add RCODECF  ,RSIDECF  ,RCOVSRF  ,RSIVSRF
 !      K. Yessad (July 2014): Model-independent variables moved in YOMRIP0/SURIP0, encapsulation.
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE YOMDIM   , ONLY : TDIM

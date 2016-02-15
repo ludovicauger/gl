@@ -49,7 +49,6 @@ SUBROUTINE SPCM(YDGEOMETRY,CDCONF,YDLAP,YDSP)
 !   18-Oct-2012 G. Mozdzynski : improve NH performance at scale
 !   J. Hague      (Aug 2013): add YDSL for OOPS
 !   T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
-!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !------------------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

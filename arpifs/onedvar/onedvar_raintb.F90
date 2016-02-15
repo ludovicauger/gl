@@ -106,7 +106,6 @@ SUBROUTINE ONEDVAR_RAINTB(YDGEOMETRY, KSTART, KEND,&
 !     A. Geer    12-Nov-2007   Relax FG departure limits
 
 !**** MODULES
-!O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE YOMLUN   , ONLY: NULERR
 USE YOMVAR   , ONLY: NUPTRA
@@ -263,7 +262,8 @@ REAL (KIND=JPRB) :: ZHOOK_HANDLE
 #include "onedvar_diagnostics.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK ('ONEDVAR_RAINTB',0,ZHOOK_HANDLE)
-ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, &
+  & YDMP=>YDGEOMETRY%YRMP, YDVAB=>YDGEOMETRY%YRVAB, YDVETA=>YDGEOMETRY%YRVETA, YDVFE=>YDGEOMETRY%YRVFE)
 ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG, &
  & NPROMA=>YDDIM%NPROMA)
 
@@ -360,7 +360,7 @@ DO I_PROF = KSTART, KEND  ! loop over active profiles
   ZLON_OBS_RAD = ACOS (PCLON_OBS (I_PROF))
   IF (PSLON_OBS (I_PROF) <= 0.0_JPRB) ZLON_OBS_RAD = -1.0_JPRB * ZLON_OBS_RAD 
                 
-  CALL ONEDVAR_SCREEN(YDGEOMETRY%YRDIMV, INUMB, I1D_X     ,&! in: scalar
+  CALL ONEDVAR_SCREEN(YDVAB,YDGEOMETRY%YRDIMV, INUMB, I1D_X     ,&! in: scalar
    &      I1D_Y, I1D_Z     ,&! in: scalar
    &      ISAT             ,&! in:  satellite index number
    &      KFOV_OBS(I_PROF) ,&! in:  IFOV number
@@ -404,13 +404,13 @@ DO I_PROF = KSTART, KEND  ! loop over active profiles
    &      PTB_FG(I_PROF,1:I1D_Y) ,&! out: TB first-guess array
    &      PTB_FG_3D(I_PROF,1:I1D_Y),&! out: TB first-guess array
    &      ZTB_FG_3D_CLEAR(I_PROF,1:I1D_Y),&! out: TB clear sky 3D
-   &      KID_DV(I_PROF))        ! out: onedvar failure code
+   &      KID_DV(I_PROF))
 
   ! Skip profile if it failed sanity checks on T and q profile
   IF ( BTEST(KID_DV(I_PROF), IFAIL_FG_T_Q) ) CYCLE
   
   ! 3D trajectory diagnostics
-  CALL ONEDVAR_DIAGNOSTICS(YDGEOMETRY%YRDIMV, 1, 1, 1,&
+  CALL ONEDVAR_DIAGNOSTICS(YDVAB,YDGEOMETRY%YRDIMV, 1, 1, 1,&
     & P_SFC(I_PROF),&! in: pressure @ sfc
     & ZT(I_PROF,:),&! in: temperature
     & ZQ(I_PROF,:),&! in: spec. humidity
@@ -424,11 +424,11 @@ DO I_PROF = KSTART, KEND  ! loop over active profiles
     & P1DDIAG(I_PROF,M_CWP_3D),&! out: cloud water path
     & P1DDIAG(I_PROF,M_IWP_3D),&! out: cloud ice water path
     & P1DDIAG(I_PROF,M_RA_3D),&! out: surface rain rate
-    & P1DDIAG(I_PROF,M_SN_3D)  )   ! out: surface snow rate       
+    & P1DDIAG(I_PROF,M_SN_3D)  )
 
   ! 1DVAR FG diagnostics (cloud inputs are initialised to zero in 
   ! onedvar_screen whether or not moist physics is run.)
-  CALL ONEDVAR_DIAGNOSTICS(YDGEOMETRY%YRDIMV, 1, 1, 1,&
+  CALL ONEDVAR_DIAGNOSTICS(YDVAB,YDGEOMETRY%YRDIMV, 1, 1, 1,&
     & P_SFC(I_PROF),&! in: pressure @ sfc
     & ZT(I_PROF,:),&! in: temperature
     & ZQ(I_PROF,:),&! in: spec. humidity
@@ -442,7 +442,7 @@ DO I_PROF = KSTART, KEND  ! loop over active profiles
     & P1DDIAG(I_PROF,M_CWP_FG),&! out: cloud water path
     & P1DDIAG(I_PROF,M_IWP_FG),&! out: cloud ice water path
     & P1DDIAG(I_PROF,M_RA_FG),&! out: surface rain rate
-    & P1DDIAG(I_PROF,M_SN_FG)  )   ! out: surface snow rate       
+    & P1DDIAG(I_PROF,M_SN_FG)  )
 
   ! Only do a retrieval on successful active observations (and optionally
   ! for clear sky profiles too)     
@@ -574,7 +574,7 @@ DO I_PROF = KSTART, KEND  ! loop over active profiles
   ENDDO
              
   !* background error covariance matrix 
-  CALL ONEDVAR_GET_BGSIG(YDGEOMETRY%YRDIMV,P_SFC (I_PROF), ZLAT_OBS_RAD, ZLON_OBS_RAD, ZSIG_T, ZSIG_Q)
+  CALL ONEDVAR_GET_BGSIG(YDVAB,YDGEOMETRY%YRDIMV,P_SFC (I_PROF), ZLAT_OBS_RAD, ZLON_OBS_RAD, ZSIG_T, ZSIG_Q)
 
   Z1D_B (:,:) = 0.0_JPRB
 
@@ -646,7 +646,7 @@ DO I_PROF = KSTART, KEND  ! loop over active profiles
   ZXJ_B (:) = 0.0_JPRB
   I_ITER = 0
 
-  CALL ONEDVAR_SIMUL(YDGEOMETRY%YRDIMV,ISAT, I1D_X, I1D_Y, I1D_Z, N_MAX, INUMB, ISTGLO,&
+  CALL ONEDVAR_SIMUL(YDVAB,YDGEOMETRY%YRDIMV,ISAT, I1D_X, I1D_Y, I1D_Z, N_MAX, INUMB, ISTGLO,&
    &  ZXN                 ,&
    &  Z1D_X_FG            ,&
    &  Z1D_X_XT            ,&
@@ -675,7 +675,7 @@ DO I_PROF = KSTART, KEND  ! loop over active profiles
 
   IMINIM_MODE = N_MODE ! On output, this becomes a return status code 
 
-  CALL M1QN3_1DV(YDGEOMETRY%YRDIMV,ISAT, I1D_X, I1D_Y, I1D_Z, N_MAX, INUMB, ISTGLO,&
+  CALL M1QN3_1DV(YDVAB,YDGEOMETRY%YRDIMV,ISAT, I1D_X, I1D_Y, I1D_Z, N_MAX, INUMB, ISTGLO,&
    &  ZZ1D_X_FG          ,&
    &  Z1D_X_XT           ,&
    &  Z1D_B_EVEC         ,&
@@ -745,7 +745,7 @@ DO I_PROF = KSTART, KEND  ! loop over active profiles
     ZZ1D_X    (INUMB,:) = Z1D_X_AN (:)
     ZZ1D_X_XT (INUMB,:) = Z1D_X_XT (:)
 
-    CALL ONEDVAR_OBSOP(YDGEOMETRY%YRDIMV,ISAT, INUMB, I1D_X, I1D_Y, I1D_Z, ZZ1D_X, ZZ1D_X_XT, ZZ1D_Y)     
+    CALL ONEDVAR_OBSOP(YDVAB,YDGEOMETRY%YRDIMV,ISAT, INUMB, I1D_X, I1D_Y, I1D_Z, ZZ1D_X, ZZ1D_X_XT, ZZ1D_Y)
 
     Z1D_X_XT_AN (:) = ZZ1D_X_XT (INUMB,:)
     Z1D_Y_AN    (:) = ZZ1D_Y    (INUMB,:)
@@ -817,7 +817,7 @@ DO I_PROF = KSTART, KEND  ! loop over active profiles
   IF (IFAIL == 0) THEN
 
     ! 1dvar analysis diagnostics
-    CALL ONEDVAR_DIAGNOSTICS(YDGEOMETRY%YRDIMV, 1, 1, 1,&
+    CALL ONEDVAR_DIAGNOSTICS(YDVAB,YDGEOMETRY%YRDIMV, 1, 1, 1,&
       & P_SFC(I_PROF),&! in: pressure @ sfc
       & PT_AN(I_PROF,:),&! in: temperature
       & PQ_AN(I_PROF,:),&! in: spec. humidity
@@ -831,7 +831,7 @@ DO I_PROF = KSTART, KEND  ! loop over active profiles
       & P1DDIAG(I_PROF,M_CWP_AN),&! out: cloud water path
       & P1DDIAG(I_PROF,M_IWP_AN),&! out: cloud ice water path
       & P1DDIAG(I_PROF,M_RA_AN),&! out: surface rain rate
-      & P1DDIAG(I_PROF,M_SN_AN)  )   ! out: surface snow rate      
+      & P1DDIAG(I_PROF,M_SN_AN)  )
 
   ENDIF
       
@@ -852,7 +852,7 @@ DO I_PROF = KSTART, KEND  ! loop over active profiles
       !* 1D-Var H-linearity test and linear 1D-Var Analysis Error calculation
    
       IF (LERAIN_LINTEST) THEN                
-        CALL ONEDVAR_LINTEST(YDGEOMETRY%YRDIMV,ISAT, I1D_X, I1D_Y, I1D_Z, INUMB ,&
+        CALL ONEDVAR_LINTEST(YDVAB,YDGEOMETRY%YRDIMV,ISAT, I1D_X, I1D_Y, I1D_Z, INUMB ,&
            &  PT        (I_PROF,1:NFLEVG),&! in:  temperature
            &  PQ        (I_PROF,1:NFLEVG),&! in:  spec. humidity
            &  PTEN_T    (I_PROF,1:NFLEVG),&! in:  temperature tendency 
@@ -871,7 +871,7 @@ DO I_PROF = KSTART, KEND  ! loop over active profiles
            &  P_SFC     (I_PROF)         ,&! in:  pressure @ sfc
            &  PT_SFC    (I_PROF)         ,&! in:  skin temperature @ sfc   
            &  Z1D_X_AN(:) - Z1D_X_FG(:)  ,&! in:  perturbation in x 
-           &  Z1D_Y_LIN (1:I1D_Y))             ! out: 1-d linearity test
+           &  Z1D_Y_LIN (1:I1D_Y))
 
         !* Overwrite 3D TB  with linearity test
         PTB_FG_3D (I_PROF,1:I1D_Y) = Z1D_Y_LIN (1:I1D_Y)         
@@ -890,7 +890,7 @@ DO I_PROF = KSTART, KEND  ! loop over active profiles
         Z1D_DJ_O (INUMB,:)  = 0.0_JPRB
         Z1D_DJ_O (INUMB,JY) = 1.0_JPRB
 
-        CALL ONEDVAR_OBSOP_GR(YDGEOMETRY%YRDIMV,ISAT, INUMB, I1D_X, I1D_Y, I1D_Z,&
+        CALL ONEDVAR_OBSOP_GR(YDVAB,YDGEOMETRY%YRDIMV,ISAT, INUMB, I1D_X, I1D_Y, I1D_Z,&
                       &  ZZ1D_X, ZZ1D_X_XT, ZZ1D_Y, Z1D_DJ_O, Z1D_DJ_OX)
 
         Z1D_HT (1:I1D_X,JY) = Z1D_DJ_OX (INUMB,1:I1D_X) 
@@ -948,7 +948,7 @@ DO I_PROF = KSTART, KEND  ! loop over active profiles
     Z1D_X_TL(1:NFLEVG) = Z1D_X_SIGB(1:NFLEVG) * 0.1_JPRB  ! T
     Z1D_X_TL(NFLEVG+1:2*NFLEVG) = -Z1D_X_SIGB(NFLEVG+1:2*NFLEVG) * 0.01_JPRB ! Q
 
-    CALL ONEDVAR_ADJOINT_TEST(YDGEOMETRY%YRDIMV,ISAT, I1D_X, I1D_Y, I1D_Z,&
+    CALL ONEDVAR_ADJOINT_TEST(YDVAB,YDGEOMETRY%YRDIMV,ISAT, I1D_X, I1D_Y, I1D_Z,&
       & Z1D_X_FG, Z1D_X_XT, Z1D_X_TL, Z1D_XT_TL)
 
   ENDIF                        

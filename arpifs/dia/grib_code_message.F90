@@ -11,7 +11,6 @@ SUBROUTINE GRIB_CODE_MESSAGE(YDDIM,KGRIB_HANDLE,KGRIBCD,KLEV,CDREPR,CDLTYPE,&
 !      R. El Khatib : 01-Mar-2012 LFPOS => NFPOS
 !      K. Yessad (July 2014): Move some variables.
 !      R. Forbes    : 01-Mar-2014 Added MXTP/MNTP
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !--------------------------------------------------------------------------
 
 USE YOMDIM , ONLY : TDIM

@@ -11,8 +11,6 @@ SUBROUTINE WRGRIDALL(YDGEOMETRY,YDGFL,YDSURF,YDFACTX, LDWRFU, LDWRGRIDA, LDWRGRI
 !      P.Marguinaud : 18-06-2012 : Refactor
 !      P.Marguinaud : 11-09-2012 : Use MTAG_WRGRIDALL tag + IOFLDDESC_MOD
 !      P.Marguinaud : 10-10-2013 : Use FACTX
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

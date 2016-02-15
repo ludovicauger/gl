@@ -59,7 +59,6 @@ SUBROUTINE SUMPFPOS_DEP(YDGEOMETRY,LDFPBUF,PLA,PLO,PGM,KNUMD,KNUMPROCFP_DEP)
 !      R. El Khatib 27-Sep-2013 Differentiation between interpolation grid and
 !      output grid
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-----------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

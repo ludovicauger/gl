@@ -31,7 +31,6 @@ SUBROUTINE WRITEOBA(YDGEOMETRY)
 !      R. El Khatib    21/01/11 : LLFULL arg to shuffle
 !      LF Meunier      14/08/12 : Change in shuffle_odb interface
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

@@ -1,6 +1,6 @@
 SUBROUTINE CPG2TL(YDGEOMETRY,YDGMV,CDCONF,KNUMB,KSTGLO,&
  & PB1,PB2,PGMV,PGMVS,&
- & YDGSGEOM,YDCSGEOM,YDOROG,&
+ & KIBL,YDOROG,&
  & PUT0,PVT0,PUT0L,PVT0L,PDIVT0,PVORT0,&
  & PSPT0,PSPT0L,PSPT0M,&
  & PUT9,PVT9,PDIVT9,&
@@ -28,8 +28,7 @@ SUBROUTINE CPG2TL(YDGEOMETRY,YDGMV,CDCONF,KNUMB,KSTGLO,&
 !        KSTGLO    : global offset (MP version)                  (I)
 !        PB1       : Buffer for interpolations                   (O)
 !        PB2       : Buffer for t+dt quantities                  (O)
-!        YDGSGEOM  : Grid point geometry                         (I)
-!        YDCSGEOM  : Computational sphere geometry               (I)
+!        KIBL      : index into YRGSGEOM/YRCSGEOM instances in YDGEOMETRY (I)
 !        YDOROG    : Orography arrays                            (I)
 !        PUT0      : zonal wind time t                           (I/O)
 !        PVT0      : meridian wind time t                        (I/O)
@@ -83,8 +82,6 @@ SUBROUTINE CPG2TL(YDGEOMETRY,YDGMV,CDCONF,KNUMB,KSTGLO,&
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !      F. Vana  28-Nov-2013 : Redesigned trajectory handling.
 !      K. Yessad (July 2014): Move some variables.
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -97,8 +94,6 @@ USE YOMCT3   , ONLY : NSTEP
 USE YOMRIP   , ONLY : YRRIP
 USE YOMDYNA  , ONLY : LELTRA
 USE YOMDYN   , ONLY : YRDYN
-USE YOMCSGEOM, ONLY : TCSGEOM
-USE YOMGSGEOM, ONLY : TGSGEOM
 USE YOMOROG  , ONLY : TOROG
 USE YOMVWRK  , ONLY : NTRSLTYPE
 USE PTRSLB1  , ONLY : YRPTRSLB1
@@ -119,8 +114,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1(YDGEOMETRY%YRDIM%NPROMA,YRPTRSLB1%NFLDSL
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB2(YDGEOMETRY%YRDIM%NPROMA,YRPTRSLB2%NFLDSLB2) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(YDGEOMETRY%YRDIM%NPROMA,1,YDGMV%NDIMGMV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(YDGEOMETRY%YRDIM%NPROMA,YDGMV%NDIMGMVS) 
-TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM
-TYPE(TCSGEOM)     ,INTENT(IN)    :: YDCSGEOM
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIBL
 TYPE(TOROG)       ,INTENT(IN)    :: YDOROG
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUT0(YDGEOMETRY%YRDIM%NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVT0(YDGEOMETRY%YRDIM%NPROMA) 
@@ -172,7 +166,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CPG2TL',0,ZHOOK_HANDLE)
-ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP, &
+ & YDGSGEOM=>YDGEOMETRY%YRGSGEOM(KIBL),YDCSGEOM=>YDGEOMETRY%YRCSGEOM(KIBL))
 ASSOCIATE(NPROMA=>YDDIM%NPROMA, &
  & LUVDER=>YRDIMF%LUVDER, LVOR=>YRDIMF%LVOR, &
  & BETADT=>YRDYN%BETADT, LIMPF=>YRDYN%LIMPF, LSIDG=>YRDYN%LSIDG, &

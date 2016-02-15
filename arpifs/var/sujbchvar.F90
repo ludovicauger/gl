@@ -1,4 +1,4 @@
-SUBROUTINE SUJBCHVAR(YDDIMV,YD_JB_STRUCT)
+SUBROUTINE SUJBCHVAR(YDVAB,YDDIMV,YD_JB_STRUCT)
 
 !**** *SUJBCHVAR* - Prepare coefficients of the change of
 !                   variable for the background constraint Jb
@@ -36,18 +36,18 @@ SUBROUTINE SUJBCHVAR(YDDIMV,YD_JB_STRUCT)
 !                         Change temperature balance coefficient RQT to
 !                         account for tropopause transition and introduce
 !                         RQS for tropopause transition of humidity sigmas.`
-!                         O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMVERT  , ONLY : TVAB, VP00
 USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
-USE YOMVERT  , ONLY : YRVAB
 USE YOMJG    , ONLY : TYPE_JB_STRUCT
 
 IMPLICIT NONE
 
+TYPE(TVAB) , INTENT(INOUT) :: YDVAB
 TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 TYPE(TYPE_JB_STRUCT), INTENT(INOUT) :: YD_JB_STRUCT
 
@@ -561,7 +561,6 @@ DATA ZO3STD91(:,5)/93*0./
 
 IF (LHOOK) CALL DR_HOOK('SUJBCHVAR',0,ZHOOK_HANDLE)
 ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG)
-
 !--------------------------------------------------------------------
 ! 1. PREPARE INTERPOLATION BETWEEN MODEL LEVELS (ICOEFLEV --> NFLEVG)
 !--------------------------------------------------------------------
@@ -655,17 +654,17 @@ ELSE
 !        2.2.1 Pressure of ICOEFLEV-level coefficient sets
 !        ------------------------------------------------------------
   ZPRHIN(0)  = 0._JPRB
-  ZPRHIN(ICOEFLEV+1) = YRVAB%VP00
+  ZPRHIN(ICOEFLEV+1) = VP00
   DO JLEVIN=1,ICOEFLEV
     ZPRHIN(JLEVIN) = 0.5_JPRB*(  ZAH(JLEVIN-1)+ZAH(JLEVIN)&
-     &                         +(ZBH(JLEVIN-1)+ZBH(JLEVIN))*YRVAB%VP00)
+     &                         +(ZBH(JLEVIN-1)+ZBH(JLEVIN))*VP00)
   ENDDO
 !        ------------------------------------------------------------
 !        2.2.2 Pressure of NFLEVG-level coefficient sets
 !        ------------------------------------------------------------
   DO JLEVOUT=1,NFLEVG
-    ZPRH(JLEVOUT) = 0.5_JPRB*(  YRVAB%VAH(JLEVOUT-1)+YRVAB%VAH(JLEVOUT)&
-     &                        +(YRVAB%VBH(JLEVOUT-1)+YRVAB%VBH(JLEVOUT))*YRVAB%VP00)
+    ZPRH(JLEVOUT) = 0.5_JPRB*(  YDVAB%VAH(JLEVOUT-1)+YDVAB%VAH(JLEVOUT)&
+     &                        +(YDVAB%VBH(JLEVOUT-1)+YDVAB%VBH(JLEVOUT))*VP00)
   ENDDO
 !        ------------------------------------------------------------
 !        2.2.3 Interpolation coefficients

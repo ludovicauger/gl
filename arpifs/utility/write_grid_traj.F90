@@ -36,7 +36,6 @@ SUBROUTINE WRITE_GRID_TRAJ(YDGEOMETRY,CDFILE,KGRIB_HD,KTYPE3D,KTYPE2D,K3D,K2D,&
 !        Y.Tremolet    30-Mar-2005 PREGRBENC -> PRESET_GRIB_HEAD
 !        E.Holm        05-Feb-2008 Allocate surface pressure for biconserv
 !        T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! ----------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

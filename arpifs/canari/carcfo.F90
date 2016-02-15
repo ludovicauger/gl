@@ -12,7 +12,6 @@ SUBROUTINE CARCFO(YDGEOMETRY)
 !  Modifications:
 !  -------------
 !   M.Hamrud      01-Oct-2003 CY28 Cleaning
-!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-----------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -20,7 +19,6 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDB
-USE YOMVNMB  , ONLY : NVNUMB
 USE YOMLUN   , ONLY : NULOUT
 USE VARNO_MODULE, ONLY : VARNO
 USE YOMANCS  , ONLY : RMDI

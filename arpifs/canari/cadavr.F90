@@ -5,9 +5,7 @@ SUBROUTINE CADAVR(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
 !  Auteurs : AAD team
 !-----------------------------------------------------------------------
 !   BUT   : ROUTINE DE CONTROLE DES RESIDUS OBSERVES DE NIVEAU 4
-!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !      A. Geer      27-Jul-2015   VarBC is now an object passed by argument, for OOPS
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-----------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

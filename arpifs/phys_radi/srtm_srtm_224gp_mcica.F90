@@ -19,7 +19,6 @@ SUBROUTINE SRTM_SRTM_224GP_MCICA&
 !     PBechtold+NSemane  09-Jul-2012 Gravity
 !     JJMorcrette 20130805 clim.strat.aeros. with MACC-derived aeros.climatol.
 !     R J Hogan   20140627  Passing through PSwDn*SurfBand
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPIM, JPRB

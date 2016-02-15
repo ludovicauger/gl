@@ -1,6 +1,7 @@
 module varno_module
 use parkind1,   only : jpim
 implicit none
+
 type odb_varno
    integer(kind=jpim) :: u                                    = 3   !    upper air u component     
    integer(kind=jpim) :: v                                    = 4   !    upper air v component     
@@ -61,8 +62,8 @@ type odb_varno
    integer(kind=jpim) :: v10m                                 = 42  !    10m v component (m/s)  
    integer(kind=jpim) :: rhlay                                = 19  !    layer rel. humidity   
    integer(kind=jpim) :: cllqw                                = 123 !    cloud liquid water   
-   integer(kind=jpim) :: scatdd                               = 124 !    ambiguous v component   
-   integer(kind=jpim) :: scatff                               = 125 !    ambiguous u component   
+   integer(kind=jpim) :: scatv                                = 124 !    ambiguous v component   
+   integer(kind=jpim) :: scatu                                = 125 !    ambiguous u component   
    integer(kind=jpim) :: q                                    = 7   !    specific humidity (q)   
    integer(kind=jpim) :: scatwd                               = 126 !    ambiguous wind direction   
    integer(kind=jpim) :: scatws                               = 127 !    ambiguous wind speed       
@@ -118,4 +119,7 @@ type odb_varno
    integer(kind=jpim) :: cloud_radar_reflectivity             = 239 !  cloud radar reflectivity
 end type
 type(odb_varno)    :: varno
+
+INTEGER(KIND=JPIM), PARAMETER :: NVNUMAX = 239
+
 end module varno_module

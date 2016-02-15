@@ -68,7 +68,6 @@ SUBROUTINE CPG_ZERO_AD(&
 !   K. Yessad (Nov 2009): cleanings, DT/Dt now pre-computed in CPG_GP_AD.
 !   K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
 !   K. Yessad (July 2014): Move some variables.
-!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! End Modifications
 !     ------------------------------------------------------------------
 

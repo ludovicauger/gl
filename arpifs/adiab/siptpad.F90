@@ -1,4 +1,4 @@
-SUBROUTINE SIPTPAD(YDDIMV,KLEV,KLON,PDH,PDV,PRNH,PT,PSP,KNLON)
+SUBROUTINE SIPTPAD(YDVETA,YDDIMV,KLEV,KLON,PDH,PDV,PRNH,PT,PSP,KNLON)
 
 !**** *SIPTPAD* - Counterpart of SITNUAD in nonhydrostatic adjoint
 
@@ -52,9 +52,9 @@ SUBROUTINE SIPTPAD(YDDIMV,KLEV,KLON,PDH,PDV,PRNH,PT,PSP,KNLON)
 !        Original : November 1998
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K. Yessad (Sep 2008): update comments + cleanings.
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMVERT  , ONLY : TVAB, TVETA, TVFE
 USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
@@ -65,6 +65,7 @@ USE YOMDYN   , ONLY : YRDYN
 
 IMPLICIT NONE
 
+TYPE(TVETA), INTENT(INOUT) :: YDVETA
 TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
@@ -91,7 +92,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SIPTPAD',0,ZHOOK_HANDLE)
 ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG, &
  & SITR=>YRDYN%SITR)
-
 !     ------------------------------------------------------------------
 
 ! ky: caution: this piece of code may not be properly updated
@@ -117,7 +117,7 @@ DO JLEV = NFLEVG,1,-1
   ENDDO
 ENDDO
 
-CALL SITNUAD(YDDIMV,ILEV,ILON,PDH,PRNH,PSP,INLON)
+CALL SITNUAD(YDVETA,YDDIMV,ILEV,ILON,PDH,PRNH,PSP,INLON)
 
 !     ------------------------------------------------------------------
 END ASSOCIATE

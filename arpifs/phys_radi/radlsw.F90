@@ -107,7 +107,6 @@ SUBROUTINE RADLSW&
 !                             for computational optimization.
 !      P. Lopez     2015-02-11 Added security in cloud top definition
 !                              when computational optimization is on.
-!                              O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-----------------------------------------------------------------------
 
 USE YOMDIMV  , ONLY : TDIMV

@@ -100,27 +100,22 @@ Subroutine rttov_boundaryconditions_ad (&
 
 Integer (Kind=jpim) :: kl, ku, iband, uband, ldab
 #ifdef _RTTOV_ECMWF
-  parameter(kl=2, ku=2, iband=kl+ku, uband=2*kl+ku+1, ldab=uband+15)
+#define _RTTOV_UBAND uband+15
 #else
-  parameter(kl=2, ku=2, iband=kl+ku, uband=2*kl+ku+1, ldab=uband)
+#define _RTTOV_UBAND uband
 #endif
+  parameter(kl=2, ku=2, iband=kl+ku, uband=2*kl+ku+1, ldab=_RTTOV_UBAND)
+#undef _RTTOV_UBAND
 
 !* Local variables
   Real    (Kind=jprb), dimension (nchannels,nlevels) :: lh_p   , lh_m   , bh
   Real    (Kind=jprb), dimension (nchannels,nlevels) :: lh_p_ad, lh_m_ad, bh_ad
   Real    (Kind=jprb) :: b     (     nmaxdim)
   Real    (Kind=jprb) :: dx_ad (     nmaxdim)
-#ifdef _RTTOV_ECMWF 
   Real    (Kind=jprb) :: dx    (     nmaxdim) 
   Real    (Kind=jprb) :: b_ad  (     nmaxdim)
   Real    (Kind=jprb) :: ab    (ldab,nmaxdim)
   Real    (Kind=jprb) :: tab   (ldab,nmaxdim)
-#else
-  Double Precision    :: dx    (     nmaxdim) 
-  Double Precision    :: b_ad  (     nmaxdim)
-  Double Precision    :: ab    (ldab,nmaxdim)
-  Double Precision    :: tab   (ldab,nmaxdim)
-#endif
   Real    (Kind=jprb) :: ab_ad (ldab,nmaxdim)
   Integer (Kind=jpim) :: ipiv  (     nmaxdim) 
 

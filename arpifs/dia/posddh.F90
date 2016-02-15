@@ -68,8 +68,6 @@ SUBROUTINE POSDDH(YDDIMV,YDSURF)
 !      R. El Khatib 22-Mar-2012 Fix uninitialized variables
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      K. Yessad (July 2014): Move some variables.
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE YOMDIMV            , ONLY : TDIMV

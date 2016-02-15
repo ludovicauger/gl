@@ -26,7 +26,6 @@
 !      NEC           25-Oct-2007 Optimisations
 !      JJMorcrette 20110613  flexible number of g-points
 !      RJHogan     20140519  Added profile of partial derivatives to output
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! ---------------------------------------------------------------------------
 
 USE YOMDIMV  , ONLY : TDIMV

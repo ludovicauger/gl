@@ -66,7 +66,6 @@ SUBROUTINE SUPHEC(YDGEOMETRY,KULOUT)
 !      K. Yessad (July 2014): Move some variables.
 !      F. Vana & M. Kharoutdinov 09-Feb-2015: Consistency check for CRM sub-model top.
 !      R. El Khatib 27-Apr-2015 Systematic call to the surface
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -76,8 +75,6 @@ USE YOMDPHY  , ONLY : YRDPHY
 USE YOELW    , ONLY : NSIL, TSTAND, XP
 USE YOESW    , ONLY : RSUN
 USE YOMSW15  , ONLY : RSUN15
-USE YOMVERT  , ONLY : YRVAB
-USE YOMSTA   , ONLY : YRSTA
 USE YOMCST   , ONLY : RD, RV, RCPD, RLVTT, RLSTT, RLMLT, RTT
 USE YOETHF   , ONLY : R2ES, R3LES, R3IES, R4LES, R4IES, R5LES, R5IES,&
  & RVTMP2, RHOH2O, R5ALVCP, R5ALSCP, RALVDCP, RALSDCP, RALFDCP,&
@@ -95,6 +92,7 @@ USE YOMCOAPHY, ONLY : YRCOAPHY
 USE YOMDYNCORE,ONLY : RCORIOI, RPLRG
 USE YOMMCC    ,ONLY : YRMCC
 USE CRMDIMS  , ONLY : CRM_NZ
+USE YOMVERT  , ONLY : VP00
 
 !     ------------------------------------------------------------------
 
@@ -139,7 +137,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUPHEC',0,ZHOOK_HANDLE)
-ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP,  &
+ & YDGSGEOM=>YDGEOMETRY%YRGSGEOM, YDGSGEOM_NB=>YDGEOMETRY%YRGSGEOM_NB, YDSTA=>YDGEOMETRY%YRSTA,  &
+ & YDVAB=>YDGEOMETRY%YRVAB, YDVETA=>YDGEOMETRY%YRVETA, YDVFE=>YDGEOMETRY%YRVFE, YDSTADLR=>YDGEOMETRY%YRSTADLR,  &
+ & YDLAP=>YDGEOMETRY%YRLAP, YDCSGLEG=>YDGEOMETRY%YRCSGLEG, YDVSPLIP=>YDGEOMETRY%YRVSPLIP,  &
+ & YDVSLETA=>YDGEOMETRY%YRVSLETA, &
+  & YDHSLMER=>YDGEOMETRY%YRHSLMER, YDCSGEOM=>YDGEOMETRY%YRCSGEOM, YDCSGEOM_NB=>YDGEOMETRY%YRCSGEOM_NB,  &
+  & YDSPGEOM=>YDGEOMETRY%YSPGEOM)
 ASSOCIATE(NPHYINT=>YRCOAPHY%NPHYINT, &
  & NDGLG=>YDDIM%NDGLG, NGPBLKS=>YDDIM%NGPBLKS, NPROMA=>YDDIM%NPROMA, &
  & NSMAX=>YDDIM%NSMAX, &
@@ -201,9 +205,9 @@ RKOOP2=0.48116E-2_JPRB
 !*         0.5    DEFINE STANDARD ATMOSPHERE VERTICAL CONFIGURATION
 !                 -------------------------------------------------
 
-ZPRES(NFLEVG)=YRVAB%VP00
+ZPRES(NFLEVG)=VP00
 
-CALL GPHPRE(1,NFLEVG,1,1,YRVAB,ZPRES,PRESF=ZPRESF)
+CALL GPHPRE(1,NFLEVG,1,1,YDVAB,ZPRES,PRESF=ZPRESF)
 
 DO JK=0,NFLEVG
   ZETAH(JK)= ZPRES(JK)/ZPRES(NFLEVG)
@@ -231,25 +235,25 @@ CALL SUCOND ( KULOUT )
 !*         3.     SETTING CONSTANTS FOR CONVECTION SCHEME
 !                 ---------------------------------------
 
-CALL SUCUMF(YDGEOMETRY%YRDIMV,IGRID)
+CALL SUCUMF(YDSTA,YDDIMV,IGRID)
 
 !     ------------------------------------------------------------------
 
 !*         3.     SETTING CONSTANTS FOR NEW LINEARIZED CONVECTION SCHEME
 !                 ------------------------------------------------------
 
-CALL SUCUMF2(YDGEOMETRY%YRDIMV,IGRID)
+CALL SUCUMF2(YDSTA,YDDIMV,IGRID)
 
 !     ------------------------------------------------------------------
 !*         4a.     SETTING CONSTANTS FOR GRAVITY WAVE DRAG SCHEME
 !                 ----------------------------------------------
 
-CALL SUGWD (KULOUT, NFLEVG, YRVAB%VAH, YRVAB%VBH )
+CALL SUGWD(YDSTA,KULOUT, NFLEVG, YDVAB%VAH, YDVAB%VBH )
 
 !*         4b.   SETTING CONSTANTS FOR WARNER-MCINTYRE-SCINOCCA NON-OROGRAPHIC GW SCHEME
 !                -----------------------------------------------------------------------
 
-CALL SUGWWMS(YDGEOMETRY%YRDIMV,IGRID)
+CALL SUGWWMS(YDSTA,YDDIMV,IGRID)
 
 !     ------------------------------------------------------------------
 
@@ -359,7 +363,7 @@ CALL SU_CLOP550
 !*         9.     SETTING CONSTANTS FOR PROGNOSTIC CLOUD SCHEME
 !                 ----------------------------------------------
 
-CALL SUCLDP(YDGEOMETRY%YRDIMV)
+CALL SUCLDP(YDSTA,YDDIMV)
 
 !     ------------------------------------------------------------------
 
@@ -372,7 +376,7 @@ CALL SUWCOU
 !*         11.   SETTING CONSTANTS FOR LINEARIZED PHYSICS
 !                ----------------------------------------
 
-CALL SUPHLI(YDGEOMETRY%YRDIMV)
+CALL SUPHLI(YDSTA,YDDIMV)
 
 !     ------------------------------------------------------------------
 !*         12.   SETTING CONSTANTS FOR METHANE OXIDATION
@@ -385,7 +389,7 @@ CALL SUMETHOX
 !                -----------------------------------------
 
 ! Expensive subroutine fur Fullpos 927:
-IF (LEPHYS) CALL SU_AERW(YDGEOMETRY%YRGEM)
+IF (LEPHYS) CALL SU_AERW(YDGSGEOM_NB,YDGEM)
 
 
 !     ------------------------------------------------------------------
@@ -397,7 +401,7 @@ IF (YREPHY%LSPCRM) THEN
   ILEV=YDDIMV%NFLEVG
   ITOL=MAX(1,INT(YDDIMV%NFLEVG/20))  ! Tolerance for SP-CRM top
   DO JLEV=1,YDDIMV%NFLEVG
-    IF (YRSTA%STPRE(JLEV) > 1000._JPRB) ILEV=MIN(ILEV,JLEV)
+    IF (YDSTA%STPRE(JLEV) > 1000._JPRB) ILEV=MIN(ILEV,JLEV)
   ENDDO
   WRITE(KULOUT,'(1X,A,I3,A)')&
    & ' Upper bound for CRM computation ideally to be at ',YDDIMV%NFLEVG-ILEV+1,&

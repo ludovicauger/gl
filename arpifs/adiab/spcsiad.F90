@@ -50,7 +50,6 @@ SUBROUTINE SPCSIAD(YDGEOMETRY,YDLAP,KM,KMLOC,KSTA,KEND,LDONEM,PSPAUXG,&
 !      K. Yessad (Feb 2012): tests on LL3D, LLDOSI in the caller, simplifications.
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !      K. Yessad (July 2014): Move some variables.
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -59,7 +58,6 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMMP0   , ONLY : MYSETV
 USE YOMDYN   , ONLY : YRDYN
 USE YOMLAP   , ONLY : TLAP
-USE SPGEOM_MOD,ONLY : YSPGEOM
 USE YOMRIP   , ONLY : YRRIP
 
 !     ------------------------------------------------------------------
@@ -111,7 +109,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SPCSIAD',0,ZHOOK_HANDLE)
-ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, &
+  & YDMP=>YDGEOMETRY%YRMP, YDVAB=>YDGEOMETRY%YRVAB, YDVETA=>YDGEOMETRY%YRVETA, YDVFE=>YDGEOMETRY%YRVFE, YDSPGEOM=>YDGEOMETRY%YSPGEOM)
 ASSOCIATE(NSMAX=>YDDIM%NSMAX, &
  & NFLEVG=>YDDIMV%NFLEVG, &
  & LIMPF=>YRDYN%LIMPF, LSIDG=>YRDYN%LSIDG, RBTS2=>YRDYN%RBTS2, &
@@ -120,7 +119,7 @@ ASSOCIATE(NSMAX=>YDDIM%NSMAX, &
  & RSTRET=>YDGEM%RSTRET, &
  & NPTRSV=>YDMP%NPTRSV, NPTRSVF=>YDMP%NPTRSVF, &
  & TDT=>YRRIP%TDT, &
- & SCGMAP=>YSPGEOM%SCGMAP)
+ & SCGMAP=>YDSPGEOM%SCGMAP)
 
 
 !     ------------------------------------------------------------------
@@ -167,7 +166,7 @@ IF( .NOT.LDONEM ) CALL GSTATS(1659,1)
 !          (GMBAR**2 * DIVprim(t+dt)) --> [ tau * (GMBAR**2 * DIVprim(t+dt)) ]
 !                                     and [  nu * (GMBAR**2 * DIVprim(t+dt)) ]
 IF( .NOT.LDONEM ) CALL GSTATS(1662,0) ! All loops and Calls in SITNUAD chain paralllelised
-CALL SITNUAD(YDGEOMETRY%YRDIMV,1,NFLEVG,ZHELP,ZST,ZSP,ISPCOL)
+CALL SITNUAD(YDVETA,YDGEOMETRY%YRDIMV,1,NFLEVG,ZHELP,ZST,ZSP,ISPCOL)
 IF( .NOT.LDONEM ) CALL GSTATS(1662,1)
 
 IF (LSIDG) THEN
@@ -327,7 +326,7 @@ ENDIF
 IF( .NOT.LDONEM ) CALL GSTATS(1659,1)
 
 IF( .NOT.LDONEM ) CALL GSTATS(1658,0) ! All loops and calls in SIAMAD chain parallelises
-CALL SIGAMAD(1,NFLEVG,ZSDIV,PSPTG(:,KSTA:KEND),PSPSPG(KSTA:KEND),ISPCOL,NFLEVG)
+CALL SIGAMAD(YDVETA,1,NFLEVG,ZSDIV,PSPTG(:,KSTA:KEND),PSPSPG(KSTA:KEND),ISPCOL,NFLEVG)
 IF( .NOT.LDONEM ) CALL GSTATS(1658,1)
 
 !     ------------------------------------------------------------------

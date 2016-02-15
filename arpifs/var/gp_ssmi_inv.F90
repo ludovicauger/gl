@@ -31,7 +31,6 @@ SUBROUTINE GP_SSMI_INV(YDGEM)
 !                                 values, or flags with RMDI, so no 
 !                                 precautions are needed here.
 !     T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE YOMGEM   , ONLY : TGEM
@@ -40,7 +39,6 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMVAR   , ONLY : NUPTRA, MUPTRA
 USE YOMDB
 USE YOMMP0   , ONLY : NPROC, MYPROC
-USE YOMVNMB  , ONLY : NVNUMB
 USE YOMNMEV  , ONLY : NR1EVENT
 USE YOMANCS  , ONLY : RMDI 
 USE YOMLUN   , ONLY : NULOUT

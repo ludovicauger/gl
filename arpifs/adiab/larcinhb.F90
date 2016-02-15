@@ -52,7 +52,6 @@ SUBROUTINE LARCINHB(YDGEOMETRY,KST,KPROF,KASLB1,KL0H,PLSCAWH,PRSCAWH,PB1,PGWF)
 !   G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !   S. Malardel (Nov 2013): COMAD weights for SL interpolations
 !   F. Vana  13-Feb-2014  Distinguish between heat and momentum SLHD.
-!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! End Modifications
 !------------------------------------------------------------------------------
 

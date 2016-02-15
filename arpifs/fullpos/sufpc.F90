@@ -71,7 +71,6 @@ SUBROUTINE SUFPC(YDGEOMETRY,CDPATH)
 !      R. El Khatib 16-May-2014 Fix the value of NFITI
 !      R. El Khatib 27-Jun-2014 Disable LRAW_BIPER=.T. (does not work properly)
 !      P. Towers    13-Nov-2014 Add logic for a concatenated namelist
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

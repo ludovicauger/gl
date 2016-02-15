@@ -2,7 +2,7 @@
 ! compiler bug on RS6000
 @PROCESS NOOPTIMIZE
 #endif
-SUBROUTINE CANALI(YDDIMV,YDSURF)
+SUBROUTINE CANALI(YDDIMV,YDSURF,YDEGEO)
 !****-------------------------------------------------------------------
 !****  CANALI : Lecture et impression des NAMELIST utilisees dans
 !****  ------   l'analyse par interpolation optimale CANARI
@@ -16,8 +16,6 @@ SUBROUTINE CANALI(YDDIMV,YDSURF)
 !   O.Spaniel    : 03-04-15 cleaning-syntax expression
 !   E. Bazile    : 01-2007 Initialisation of RSNSA, RSNSB, RWPIA, RWPIB
 !   C. Soci      : 27-02-2012 Initialization for MESAN correlation fct.
-!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-----------------------------------------------------------------------
 
 USE YOMDIMV            , ONLY : TDIMV
@@ -33,7 +31,7 @@ USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,&
  & NTEMP    ,NPILOT   ,NSATEM  
 USE YOMCT0   , ONLY : LELAM
-USE YEMGEO   , ONLY : YREGEO
+USE YEMGEO   , ONLY : TEGEO
 USE YOMANCS  , ONLY : RDEGREES
 USE QALORI   , ONLY : RCALPH   ,RCAPRP   ,NCAMNS   ,NCAPLS   ,LCORRF   ,&
  & LMESCAN, LVARSIGO
@@ -65,6 +63,7 @@ IMPLICIT NONE
 
 TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 TYPE(TSURF), INTENT(INOUT) :: YDSURF
+TYPE(TEGEO), INTENT(INOUT) :: YDEGEO
 REAL(KIND=JPRB) :: ZLIM1, ZLIM2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -81,8 +80,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
  
 IF (LHOOK) CALL DR_HOOK('CANALI',0,ZHOOK_HANDLE)
 ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG, &
- & ELAT1=>YREGEO%ELAT1, ELAT2=>YREGEO%ELAT2, ELON1=>YREGEO%ELON1, &
- & ELON2=>YREGEO%ELON2, &
+ & ELAT1=>YDEGEO%ELAT1, ELAT2=>YDEGEO%ELAT2, ELON1=>YDEGEO%ELON1, &
+ & ELON2=>YDEGEO%ELON2, &
  & YSP_CID=>YDSURF%YSP_CID)
 WRITE (NULOUT,801)
 

@@ -30,8 +30,6 @@ SUBROUTINE GPNORM_GMV(YDGEOMETRY,YDGMV)
 !     MODIFICATIONS.
 !     --------------
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     -----------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

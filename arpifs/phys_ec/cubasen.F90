@@ -312,7 +312,9 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
           ZQEXC=1.E-4_JPRB
           IF(JKK==KLEV-1) THEN
             ZTEXC=MAX(ZTEXC,ZTEX(JL))
+            ZTEXC=MIN(ZTEXC, 3.0_JPRB)
             ZQEXC=MAX(ZQEXC,ZQEX(JL))
+            ZQEXC=MIN(ZQEXC, 2.E-3_JPRB)
           ENDIF
           ZQU (JL,JKK) = ZQENH(JL,JKK) + ZQEXC
           ZSUH (JL,JKK) = ZSENH(JL,JKK) + RCPD*ZTEXC

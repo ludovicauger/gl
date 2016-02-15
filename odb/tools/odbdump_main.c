@@ -1,6 +1,8 @@
 
 /* odbdump_main.c */
 
+#include <ctype.h>
+
 #include "odbdump.h"
 
 #define USAGE \

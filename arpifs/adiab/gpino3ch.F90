@@ -46,7 +46,6 @@ SUBROUTINE GPINO3CH(YDDIMV,KSTART,KPROF,KPROMA,KGPLAT,PKOZO)
 !   Original : ????
 !   K. Yessad (Sep 2008): add missing comments, cleanings.
 !   F. Vana : Cleaner 2D->3D array conversion.
-!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! End Modifications
 !------------------------------------------------------------------
 

@@ -69,7 +69,6 @@ SUBROUTINE SUFP_CTL(YDDIMV)
 !      R. El Khatib 17-Jul-2013 FABEC post-processing
 !      R. El Khatib 27-Sep-2013 Flexible location of biperiodicization (temporary)
 !      R. El Khatib 17-Apr-2014 Split from sufpc
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE YOMDIMV  , ONLY : TDIMV

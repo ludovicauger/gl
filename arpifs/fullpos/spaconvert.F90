@@ -46,27 +46,26 @@ SUBROUTINE SPACONVERT(YDGEOMETRY,YDGFL,YDGFL5,LDMODEL_TO_FILE, YDSPEC)
 !   R. El Khatib   08-Dec-2004 upgrade NH fields conversion
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   R. El Khatib   04-Sep-2008 T-RT conversion
-!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE YOMGFL   , ONLY : TGFL
-USE YOMGFL5  , ONLY : TGFL5
-USE PARKIND1  ,ONLY : JPRB     ,JPIM
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMCT0   , ONLY : LELAM    ,LNHDYN   ,LSPRT
+USE PARKIND1 , ONLY : JPRB, JPIM
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCT0   , ONLY : LELAM, LNHDYN, LSPRT
 USE YOMDYNA  , ONLY : LRWSDLR
 USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
-TYPE(TGFL) , INTENT(INOUT) :: YDGFL
-TYPE(TGFL5), INTENT(INOUT) :: YDGFL5
-LOGICAL,INTENT(IN)    :: LDMODEL_TO_FILE 
+TYPE(GEOMETRY),       INTENT(INOUT) :: YDGEOMETRY
+TYPE(TGFL),           INTENT(INOUT) :: YDGFL
+TYPE(TGFL),           INTENT(INOUT) :: YDGFL5
+LOGICAL,              INTENT(IN)    :: LDMODEL_TO_FILE 
 TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: YDSPEC
+
 !     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------

@@ -40,7 +40,6 @@ SUBROUTINE MODGRIN(YDGEM,KFIELDS,KPAR,PFPDGG)
 !      M.Hamrud      01-Dec-2005 Generalized IO scheme
 !      H.Hersbach    03-Apr-2008 reset ocean current to zero over land and sea ice
 !      H.Hersbach    04-Dec-2009 rescale forecast surface roughness
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE YOMGEM   , ONLY : TGEM

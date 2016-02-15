@@ -1,5 +1,5 @@
  SUBROUTINE CHEM_TM5&
- &    (YDDIMV,KSTEP, KIDIA  , KFDIA , KLON, KLEV ,KVCLIS,KAERO,&
+ &    (YDVAB,YDDIMV,KSTEP, KIDIA  , KFDIA , KLON, KLEV ,KVCLIS,KAERO,&
  &    PTSTEP ,PDELP, PRS1, PRSF1, PGEOH, PQP, PTP,&
  &    PLP, PIP, PAP,  PPTROPO, PALB, PWND, PLSM, PCSZA, PGELAT,&
  &    PGELAM, PGEMU,  PKOZO,  PDV, PCEN , PTENC1, PBUDR, PBUDJ, PBUDX, POUT,&
@@ -96,11 +96,11 @@
 !        TM5-implementation of CBM-IV scheme               : 2009-09-23
 !        Further code cleaning                             : 2011-10-25
 !        K. Yessad (July 2014): Move some variables.
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-----------------------------------------------------------------------
 
 
 
+USE YOMVERT  , ONLY : TVAB, TVETA, TVFE
 USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -115,7 +115,6 @@ USE TM5_PHOTOLYSIS_NEW , ONLY : JO3D,JNO2, JO2, NPHOTO,NBANDS_TROP,NGRID
 USE YOMCST   , ONLY : RMD, RG , RPI   
 USE YOERDI   , ONLY : YRERDI
 USE YOECLD   , ONLY : YRECLD
-USE YOMVERT  , ONLY : YRVAB
 USE YOMCHEM  , ONLY : YRCHEM
 USE YOMRIP0  , ONLY : NINDAT 
 !!   use ieee_arithmetic 
@@ -123,6 +122,7 @@ USE YOMRIP0  , ONLY : NINDAT
 
 IMPLICIT NONE
 
+TYPE(TVAB) , INTENT(INOUT) :: YDVAB
 TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 INTEGER(KIND=JPIM),INTENT(IN) :: KSTEP, KIDIA , KFDIA , KLON , KLEV, KVCLIS, KAERO
 REAL(KIND=JPRB),INTENT(IN)    :: PTSTEP
@@ -411,7 +411,7 @@ ENDIF
 ! resrtict active chemistry to below 1 hPa 
 JLEV = 1
 DO JK=1,KLEV
-  IF ( YRVAB%VAH(JK) + YRVAB%VBH(JK) * 101300.0_JPRB <= 100_JPRB ) ILEVMIN =  JK
+  IF ( YDVAB%VAH(JK) + YDVAB%VBH(JK) * 101300.0_JPRB <= 100_JPRB ) ILEVMIN =  JK
 ENDDO
 
 ZSAD_AER(:,:)=0.0_JPRB

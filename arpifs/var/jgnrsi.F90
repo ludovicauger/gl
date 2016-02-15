@@ -30,7 +30,6 @@ SUBROUTINE JGNRSI(YDMP,YDSPEC,YD_JB_STRUCT)
 !     MODIFICATIONS.
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE YOMMP    , ONLY : TMP

@@ -40,7 +40,6 @@ SUBROUTINE PPRESET(YDGEOMETRY,KTIME,LDNOPPFIL,CDYFILE)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      R. El Khatib 20-Aug-2012 GAUXBUF removed and replaced by HFPBUF
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -77,7 +76,7 @@ IF (LFPCNT) THEN
   LDNOPPFIL=.TRUE.
   CALL SUFPC(YDGEOMETRY,CDYFILE)
   CALL SUFP_CTL(YDGEOMETRY%YRDIMV)
-  CALL SUFPD(YDGEOMETRY%YRDIM)
+  CALL SUFPD(YDGEOMETRY%YRDIM,YDGEOMETRY%YREGEO)
   CALL SUFPG(YDGEOMETRY)
 ! will work miraculously until input and output geometries differ and
 ! output spectral transforms are needed. REK

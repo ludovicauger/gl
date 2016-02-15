@@ -1,6 +1,5 @@
 SUBROUTINE HDEPART(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, & 
-                 & KDOBS,KDBDY,KMXBDY,KTYPE,&
- & KCMBDY,KVNM,PHOFX)  
+ & KDOBS,KDBDY,KMXBDY,KTYPE,KCMBDY,KVNM,PHOFX)  
 
 !**** *HDEPART* - Compute and save departures
 
@@ -55,8 +54,7 @@ USE YOMCMA   , ONLY : NRESUPD
 USE YOMCT0   , ONLY : LECMWF, LCANARI, LOBSREF, LOBSC1, NCONF, LSCREEN
 USE YOMANCS  , ONLY : RMDI
 USE YOMVRTL  , ONLY : LOBSTL
-USE YOMVNMB  , ONLY : NVNUMB
-USE YOMCOCTP , ONLY : NRADAR, NAIREP
+USE YOMCOCTP , ONLY : NRADAR
 USE QALBAR   , ONLY : NRESECR
 USE YOMLUN   , ONLY : NULERR
 USE YOMDIMO  , ONLY : NOBTOTG
@@ -115,8 +113,11 @@ DO IBODY=1,ROBODY%MLNKH2B(KDOBS+1)-1
   JBODY = IBODY + 1 - ROBODY%MLNKH2B(JOBS)
 
     IIVNM=KVNM(JOBS,JBODY)
-    IF(IIVNM <= 0) CYCLE   ! iivnm=-iivnm is no absorbing as iivnm=0, useful for scat wind bodies
-    IF(IIVNM == VARNO%BT_REAL) CYCLE      ! SMOS brightness temp
+    IF(IIVNM <= 0 .OR. IIVNM == VARNO%BT_REAL) THEN
+      ! Unrecognised varnos or SMOS: make sure obs-equivalent is RMDI
+      PHOFX(JOBS,JBODY) = RMDI
+      CYCLE
+    ENDIF      
 
 !*          1.2.1 Pick up observed value, bias and obs error
 !                 As well as VarQC parameters

@@ -6,7 +6,7 @@ module odb_interface
 
     implicit none
     private
-  
+
     type dbase
         integer(kind=jpim)              :: handle
         character(len=255)              :: dbname
@@ -41,9 +41,13 @@ module odb_interface
         procedure                       :: compatibility_mode
         procedure                       :: get_column_names
         procedure                       :: get_column_ptr
-        procedure                       :: get_column
+        procedure                       :: get_column_int
+        procedure                       :: get_column_real
         procedure                       :: get_column_index
-        procedure                       :: fill_2d_array
+        procedure                       :: get_2d_array
+        procedure                       :: fill_2d_array_int
+        procedure                       :: fill_2d_array_real
+        generic, public                 :: fill_2d_array => fill_2d_array_int, fill_2d_array_real
         procedure                       :: destroy  ! or final :: ?
     end type aview
 
@@ -198,10 +202,11 @@ contains
 
     end function close_db
 
-    function get_data(this,viewname,poolno,tslot,kset,obstype,codetype,sensor,setnames,setvals,where_conditions) result(view)
+    subroutine get_data(this,viewname,view,poolno,tslot,kset,obstype,codetype,sensor,setnames,setvals,where_conditions) 
         ! Fill the data array from odb
         class(dbase),intent(inout)               :: this
         character(len=*), intent(in)             :: viewname
+        type(aview), intent(out)                 :: view
         ! Optional arguments
         integer(kind=jpim), intent(in),OPTIONAL  :: poolno
         integer(kind=jpim), intent(in),OPTIONAL  :: tslot
@@ -212,8 +217,7 @@ contains
         character(len=*), intent(in),OPTIONAL    :: setnames(:)
         real(kind=jprb), intent(in),OPTIONAL        :: setvals(:)
         type(where_condition),OPTIONAL           :: where_conditions
-        type(aview)                              :: view
-        integer(kind=jpim)                       :: nrows, ncols, ira, jp, rc, i
+        integer(kind=jpim)                       :: nrows, ncols, jp, rc, i
         logical                                  :: view_found_in_db
         real(kind=jprb)                          :: zhook_handle
 
@@ -270,12 +274,12 @@ contains
         ! User can pass in an optional array of variables names 
         !   e.g. (/'$tslot','$codetype'/)) and corresponding values (/10.0,210.0/)
         if(present(setvals))then
-          rc = ODB_select(this%handle, trim(viewname), view%nrows, view%ncols, nra=ira, poolno=jp,setvars=setnames,values=setvals)
+          rc = ODB_select(this%handle, trim(viewname), view%nrows, view%ncols, poolno=jp,setvars=setnames,values=setvals)
         else
-          rc = ODB_select(this%handle, trim(viewname), view%nrows, view%ncols, nra=ira, poolno=jp)
+          rc = ODB_select(this%handle, trim(viewname), view%nrows, view%ncols, poolno=jp)
         endif
 
-        allocate(view%data(ira, 0:view%ncols))
+        allocate(view%data(view%nrows, 0:view%ncols))
         rc = ODB_get(this%handle, trim(viewname), view%data(:,0:view%ncols), nrows=view%nrows, ncols=view%ncols, poolno=jp)
 
         !$ CALL OML_SET_LOCK
@@ -284,11 +288,11 @@ contains
 
         if (lhook) call dr_hook('ODB:GET_DATA:'//trim(viewname),1,zhook_handle)
 
-    end function get_data
+    end subroutine get_data
 
     function put_data(this,view,poolno) result(rc)
         class(dbase),intent(inout)               :: this
-        class(aview),intent(inout)               :: view
+        type(aview),intent(inout)                :: view
         integer(kind=jpim), intent(in),OPTIONAL  :: poolno
         integer(kind=jpim)                       :: rc
         integer(kind=jpim)                       :: jp
@@ -366,28 +370,36 @@ contains
         enddo
         
         if(.not.found_column) then 
-            write(0,*) 'Aborting: ',trim(colname),' not found in view:',trim(this%view_name)
+            write(0,*) 'Aborting: get_column_ptr ',trim(colname),' not found in view:',trim(this%view_name)
             write(0,*) '          Please consider adding it to the sql file for this view.'
             call exit(1)
         endif
                
     end function get_column_ptr
 
-    function get_column(this,colname) result(col_array)
+    function get_column_int(this,colname) result(col_array)
         class(aview), intent(inout)             :: this
         character(len=*), intent(in)            :: colname
         real(kind=jprb), pointer                :: col_array_ptr(:)
-        real(kind=jprb), allocatable            :: col_array(:)
+        integer(kind=jpim)                      :: col_array(this%nrows)
 
-        if(.not.allocated(col_array))then
-            allocate(col_array(this%nrows))
-        endif
+        col_array_ptr => this%get_column_ptr(colname)
+        col_array = nint(col_array_ptr(:))
+        nullify(col_array_ptr)
+
+    end function get_column_int
+
+    function get_column_real(this,colname) result(col_array)
+        class(aview), intent(inout)             :: this
+        character(len=*), intent(in)            :: colname
+        real(kind=jprb), pointer                :: col_array_ptr(:)
+        real(kind=jprb)                         :: col_array(this%nrows)
 
         col_array_ptr => this%get_column_ptr(colname)
         col_array = col_array_ptr(:)
         nullify(col_array_ptr)
 
-    end function get_column
+    end function get_column_real
 
     subroutine compatibility_mode(this)
         ! For compatibility with old odb interface during transition period
@@ -488,7 +500,7 @@ contains
         enddo
 
         if(.not.found) then 
-            write(0,*) 'Aborting: ',trim(required_col_name),' not found in view:',trim(this%view_name)
+            write(0,*) 'Aborting: get_column_index ',trim(required_col_name),' not found in view:',trim(this%view_name)
             write(0,*) '            Please consider adding it to the sql file for this view.'
             call exit(1)
         endif
@@ -496,12 +508,12 @@ contains
     end function get_column_index
 
 
-    function fill_2d_array(this,required_col_name,rmdi) result(output_array)
+    function get_2d_array(this,required_col_name,rmdi) result(output_array)
         ! Uses 'seqno@hdr' to determine hdr/body level relationships
         ! Assumed that usually will be called with body level views, although hdr level views will work fine too.
 
         class(aview),intent(in)                         :: this
-        character(len=90), intent(in)                   :: required_col_name
+        character(len=*), intent(in)                   :: required_col_name
         real(kind=jprb),intent(in),OPTIONAL             :: rmdi
         real(kind=jprb),allocatable                     :: output_array(:,:)
         integer(kind=jpim)                              :: nhdr_rows,max_body_rows
@@ -510,9 +522,9 @@ contains
         integer(kind=jpim)                              :: i_seqno
         integer(kind=jpim)                              :: i, ihdr, ibody, nbody_rows
         integer(kind=jpim)                              :: seqno, prev_seqno
-        real(kind=jprb)                          :: zhook_handle
+        real(kind=jprb)                                 :: zhook_handle
 
-        if (lhook) call dr_hook('ODB:FILL_2D_ARRAY',0,zhook_handle)
+        if (lhook) call dr_hook('ODB:GET_2D_ARRAY',0,zhook_handle)
 
         if(present(rmdi))then
             mdi = rmdi
@@ -551,7 +563,8 @@ contains
         prev_seqno = -1
         ihdr = 0
         ibody = 0
-        do i=1,this%nrows
+        if(this%nrows > 0)then
+          do i=1,this%nrows
             seqno = this%data(i,i_seqno)
             if(seqno == prev_seqno)then
                 ibody = ibody + 1
@@ -561,16 +574,123 @@ contains
                 prev_seqno = seqno
             endif
             output_array(ihdr,ibody) = this%data(i,i_required_col)
-        enddo
+          enddo
+        endif
 
-        if (lhook) call dr_hook('ODB:FILL_2D_ARRAY',1,zhook_handle)
+        if (lhook) call dr_hook('ODB:GET_2D_ARRAY',1,zhook_handle)
 
-    end function fill_2d_array
+    end function get_2d_array
+
+    subroutine fill_2d_array_real(this,rarray,required_col_name,rmdi)
+        ! Uses 'seqno@hdr' to determine hdr/body level relationships
+        ! Assumed that usually will be called with body level views, although hdr level views will work fine too.
+
+        class(aview),intent(in)                         :: this
+        real(kind=jprb),dimension(:,:),intent(inout)    :: rarray
+        character(len=*),intent(in)                     :: required_col_name
+        real(kind=jprb),intent(in),OPTIONAL             :: rmdi
+        integer(kind=jpim)                              :: nhdr_rows,max_body_rows
+        real(kind=jprb)                                 :: mdi
+        integer(kind=jpim)                              :: i_required_col
+        integer(kind=jpim)                              :: i_seqno
+        integer(kind=jpim)                              :: i, ihdr, ibody, nbody_rows
+        integer(kind=jpim)                              :: seqno, prev_seqno
+        real(kind=jprb)                                 :: zhook_handle
+
+        if (lhook) call dr_hook('ODB:FILL_2D_ARRAY_REAL',0,zhook_handle)
+
+        if(present(rmdi))then
+            mdi = rmdi
+        else
+            mdi = -2147483647.0_jprb
+        endif
+            
+        i_required_col = this%get_column_index(required_col_name)
+        i_seqno = this%get_column_index('seqno@hdr')
+
+        nhdr_rows = size(rarray,dim=1)
+        max_body_rows = size(rarray,dim=2)
+
+        ! Fill output_array with data
+        rarray(:,:) = mdi
+        prev_seqno  = -1
+        ihdr        = 0
+        ibody       = 0
+        if(this%nrows > 0)then
+          do i=1,this%nrows
+            seqno = nint(this%data(i,i_seqno))
+            if(seqno == prev_seqno)then
+                ibody = ibody + 1
+            else
+                ibody = 1
+                ihdr  = ihdr + 1
+                prev_seqno = seqno
+            endif
+            rarray(ihdr,ibody) = this%data(i,i_required_col)
+          enddo
+        endif
+
+        if (lhook) call dr_hook('ODB:FILL_2D_ARRAY_REAL',1,zhook_handle)
+
+    end subroutine fill_2d_array_real
+
+    subroutine fill_2d_array_int(this,iarray,required_col_name,kmdi)
+        ! Uses 'seqno@hdr' to determine hdr/body level relationships
+        ! Assumed that usually will be called with body level views, although hdr level views will work fine too.
+
+        class(aview),intent(in)                         :: this
+        integer(kind=jpim),dimension(:,:),intent(inout) :: iarray
+        character(len=*),intent(in)                     :: required_col_name
+        integer(kind=jpim),intent(in),OPTIONAL          :: kmdi
+        integer(kind=jpim)                              :: nhdr_rows,max_body_rows
+        integer(kind=jpim)                              :: mdi
+        integer(kind=jpim)                              :: i_required_col
+        integer(kind=jpim)                              :: i_seqno
+        integer(kind=jpim)                              :: i, ihdr, ibody, nbody_rows
+        integer(kind=jpim)                              :: seqno, prev_seqno
+        real(kind=jprb)                                 :: zhook_handle
+
+        if (lhook) call dr_hook('ODB:FILL_2D_ARRAY_INT',0,zhook_handle)
+
+        if(present(kmdi))then
+            mdi = kmdi
+        else
+            mdi = 2147483647_jpim
+        endif
+            
+        i_required_col = this%get_column_index(required_col_name)
+        i_seqno = this%get_column_index('seqno@hdr')
+
+        nhdr_rows     = size(iarray,dim=1)
+        max_body_rows = size(iarray,dim=2)
+
+        ! Fill output_array with data
+        iarray(:,:) = mdi
+        prev_seqno  = -1
+        ihdr        = 0
+        ibody       = 0
+        if(this%nrows > 0)then
+          do i=1,this%nrows
+            seqno = nint(this%data(i,i_seqno))
+            if(seqno == prev_seqno)then
+                ibody = ibody + 1
+            else
+                ibody = 1
+                ihdr  = ihdr + 1
+                prev_seqno = seqno
+            endif
+            iarray(ihdr,ibody) = nint(this%data(i,i_required_col))
+          enddo
+        endif
+
+        if (lhook) call dr_hook('ODB:FILL_2D_ARRAY_INT',1,zhook_handle)
+
+    end subroutine fill_2d_array_int
 
 
     subroutine associate_column(this,colname,data_array,irow,icol)
         class(iterator),intent(inout)                      :: this
-        character(len=90),intent(in)                       :: colname
+        character(len=*),intent(in)                       :: colname
         real(kind=jprb),allocatable,target,intent(in)      :: data_array(:,:)
         integer(kind=jpim),intent(in)                      :: irow,icol
 

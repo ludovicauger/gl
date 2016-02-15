@@ -71,7 +71,6 @@ SUBROUTINE SPBSGPUPD(YDDIM,KIDIA,KFDIA,KLON,KLEV,PVORTGRADX,PVORTGRADY,PVORT,PTE
 !     13-Mar-2013 Martin Leutbecher     introduced LSPBS_DISSGW
 !     K. Yessad (July 2014): Move some variables.
 !     17-Oct-2014 M. Leutbecher: NSTOCHOPT=3, LSPBS_DISSCU, LSPBS_DISSNUM
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-----------------------------------------------------------------------
 
 USE YOMDIM     , ONLY : TDIM

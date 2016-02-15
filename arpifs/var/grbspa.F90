@@ -21,7 +21,6 @@ SUBROUTINE GRBSPA(YDDIM,KFLEV,KSMAX,KSPEC2,PSPVOR,PSPDIV,PSPT,PSPQ,PSPSP,PSPOR)
 !        S. Stefanescu      27-Sep-2005 adapted for CY29T2
 !        S. Stefanescu      06-Nov-2006 adapted for CY30T1
 !        T. Wilhelmsson     10-Oct-2012 Use IOSTREAM
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE YOMDIM   , ONLY : TDIM

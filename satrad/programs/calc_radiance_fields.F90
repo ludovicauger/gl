@@ -29,6 +29,7 @@ Program calc_radiance_fields
 ! -------------
 ! 15/Feb/2013     Streamlining with calibration of ES fields
 ! 19/11/2014   C. Lupu  Updates to sensors and platform lists from rttov_consts &error check
+!  6/8/2015    E. Holm  Limit input o3 and q profiles to a minimum
 !------------------------------------------------------------------
 
 Use grib_api
@@ -39,7 +40,8 @@ Use yomancs,  Only : rmdi
 USE yomlun,   Only : nulnam
 Use yomhook,  Only : lhook, dr_hook
 Use rttov_const, Only: sensor_id_mw, sensor_id_po,&
- &                     surftype_land, surftype_sea, surftype_seaice,  ERRORSTATUS_SUCCESS 
+ &                     surftype_land, surftype_sea, surftype_seaice,  ERRORSTATUS_SUCCESS,&
+ &                     qmin, o3min
 Use mod_cparam, Only: coef
 Use eda_rad_aux, Only: maxchans, rad_request
 USE YOMANA  , ONLY : NANDAT 
@@ -385,6 +387,7 @@ Do lev = 1,nmodlev ! loop on level
   Call grib_index_select(idx,'level',modlevel(lev))
   Call grib_new_from_index(idx,igrib)
   Call grib_get(igrib,'values',q(:,lev))
+  q(1:numberOfProfiles,lev) = Max( q(1:numberOfProfiles,lev), qmin)
 End do
 
 ! Ozone - select o3=203
@@ -396,6 +399,7 @@ Do lev = 1,nmodlev ! loop on level
   Call grib_index_select(idx,'level',modlevel(lev))
   Call grib_new_from_index(idx,igrib)
   Call grib_get(igrib,'values',o3(:,lev))
+  o3(1:numberOfProfiles,lev) = Max( o3(1:numberOfProfiles,lev), o3min)
 End do
 
 Deallocate(modlevel)

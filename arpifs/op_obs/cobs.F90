@@ -69,8 +69,6 @@ SUBROUTINE COBS(YDGEOMETRY,YDGMV,YDSURF,KSTART,KPROF,KDIMGMV,YDSL,KSTGLO,YDGSGEO
 !     A.Geer        22-Mar-2012 GOM rewrite
 !     A.Inness      09-Jan-2013 Introduce CHEM fields
 !     T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !    -------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

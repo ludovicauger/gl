@@ -46,7 +46,6 @@ SUBROUTINE GPHLUVTL(YDDIMV,KPROMA,KSTART,KPROF,PU5,PV5,PWW5,PU,PV,PUVH)
 !   07-Mar-2007 K. Yessad  Remove LVERAVE_HLUV.
 !   K. Yessad (Dec 2008): remove dummy CDLOCK
 !   K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
-!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! End Modifications
 !---------------------------------------------------------------------
 

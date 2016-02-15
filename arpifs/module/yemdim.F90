@@ -48,7 +48,6 @@ INTEGER(KIND=JPIM) :: NBIPINCIY
 INTEGER(KIND=JPIM) :: NEDOM
 END TYPE TEDIM
 
-TYPE(TEDIM), POINTER :: YREDIM => NULL()
 
 !     ------------------------------------------------------------------
 END MODULE YEMDIM

@@ -52,7 +52,6 @@ SUBROUTINE SUPARAR(YDGEM,KULOUT)
 !     Fev. 2014: Y. Seity, add xcriauti anc xcriautc setup
 !     2014-05-27: J.M. Piriou: default values of XCQVR and GQVPLIM.
 !     Nov. 2014: Y. Seity, add LFPREC3D for MOCAGE
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! End Modifications
 !-------------------------------------------------------------------------------
 

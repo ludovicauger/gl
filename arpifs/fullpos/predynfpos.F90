@@ -44,9 +44,7 @@ SUBROUTINE PREDYNFPOS(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC,LDBEFORE, YDSP, LDOOPS
 !        K. Yessad (July 2014): Move some variables.
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !      R. El khatib 16-May-2014 Optimization of in-line/off-line post-processing reproducibility
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !      A. Geer      27-Jul-2015   VarBC is now an object passed by argument, for OOPS
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 !     ------------------------------------------------------------------
 

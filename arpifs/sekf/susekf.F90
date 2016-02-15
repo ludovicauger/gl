@@ -40,8 +40,6 @@ SUBROUTINE SUSEKF(YDGEOMETRY,YDSURF)
 !        2011-08    Joaquin Munoz Sabater - Extended to include SMOS arrays
 !        K. Yessad (July 2014): Move some variables.
 !        2012-12    Joaquin Munoz Sabater - Included namelist for SMOS observations
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

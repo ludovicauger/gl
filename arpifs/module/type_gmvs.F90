@@ -151,4 +151,15 @@ INTEGER(KIND=JPIM) :: MT
 INTEGER(KIND=JPIM) :: MSP
 END TYPE TYPE_PH9
 !-------------------------------------------------------------------------
+TYPE TYPE_GP
+INTEGER(KIND=JPIM) :: NDIM    ! Number of grid-point GMV fields
+! Pointers (offsets) for individual fields in grid-point arrays
+INTEGER(KIND=JPIM) :: MU      ! U-wind
+INTEGER(KIND=JPIM) :: MV      ! V-wind
+INTEGER(KIND=JPIM) :: MT      ! Temperature
+INTEGER(KIND=JPIM) :: MSPD    ! Pressure departure variable
+INTEGER(KIND=JPIM) :: MSVD    ! Vertical div or velocity variable
+INTEGER(KIND=JPIM) :: MNHX    ! NHX term
+END TYPE TYPE_GP
+!-------------------------------------------------------------------------
 END MODULE TYPE_GMVS

@@ -29,7 +29,6 @@ SUBROUTINE PRTJO(YDDIM)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      Y.Tremolet    29-May-2008 Print Jo table by bins
 !      A. Geer          22-Nov-2010 Event summary table 
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE YOMDIM   , ONLY : TDIM

@@ -43,7 +43,6 @@ SUBROUTINE JBVCOR_WAVELETAD(YDGEOMETRY,KSCALE,YD_PCV,PSPA3,PSPA2,YD_JB_STRUCT)
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !        M.Fisher      17-Mar-2004 Control vector in grid space(s)
 !        M.Fisher      15-Feb-2013 JB_CONTROL_VECTORS, SCALP_STRUCT and CVA_DATA
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 !     ------------------------------------------------------------------
 

@@ -54,8 +54,6 @@ SUBROUTINE TRANSINV_MDL(YDGEOMETRY,YDGMV,PSPVOR,PSPDIV,PSPSP,PSPHV,PSPGFL,&
 !        R. El Khatib 18-Apr-2005 NPROMATR
 !        N Wedi (Nov 2011): change logic for LVOR, add LGRADSP
 !        M.Fisher 15-Feb-2013 CVA_DATA
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

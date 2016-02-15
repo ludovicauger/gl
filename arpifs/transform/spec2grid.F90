@@ -14,7 +14,6 @@ SUBROUTINE SPEC2GRID(YDGEOMETRY,YDSP,YDGP)
 !     Y.Tremolet 21-Aug-04 Remove unnecessary copies
 !     Y.Tremolet 05-Apr-05 Fix for 2D fields
 !     F.Bouttier 31-Jul-12 Fix for some LELAM & 2D/3D combinations
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

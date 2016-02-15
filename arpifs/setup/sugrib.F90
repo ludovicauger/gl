@@ -39,8 +39,6 @@ SUBROUTINE SUGRIB(YDDIM)
 !      M.Leutbecher  28-Mar-2011 correction for VAREPS
 !      G. Radnoti    20-Nov-2012 NWINOFF window offset for long window 4DVAR
 !      R. El Khatib 27-Apr-2015 systematic inquiry of the surface
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE YOMDIM   , ONLY : TDIM

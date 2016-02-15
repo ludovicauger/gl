@@ -1,4 +1,4 @@
-SUBROUTINE SUGWWMS(YDDIMV,KSMAX)
+SUBROUTINE SUGWWMS(YDSTA,YDDIMV,KSMAX)
 
 ! INITIALZE YOEGWWMS, THE MODULE THAT CONTROLS THE WARNER MCINTYRE GW PARAMETRIZATION
 
@@ -17,13 +17,12 @@ SUBROUTINE SUGWWMS(YDDIMV,KSMAX)
 !                              for Tropics (NGAUSS=2)
 !          T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !          K. Yessad (July 2014): Move some variables.
-!          O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !--------------------------------------------------------------------------------
 
+USE YOMSTA   , ONLY : TSTA
 USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPIM, JPRB 
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMSTA   , ONLY : YRSTA
 USE YOMCT0   , ONLY : NCONF
 USE YOMDYNA  , ONLY : LRFRIC
 USE YOMRIP   , ONLY : YRRIP
@@ -35,6 +34,7 @@ USE YOMCST   , ONLY : RHOUR
 
 IMPLICIT NONE
 
+TYPE(TSTA) , INTENT(INOUT) :: YDSTA
 TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 INTEGER(KIND=JPIM),INTENT(IN):: KSMAX ! horizontal (spectral) resolution of host model
 
@@ -62,8 +62,7 @@ IF (LHOOK) CALL DR_HOOK('SUGWWMS',0,ZHOOK_HANDLE)
 ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG, &
  & NLAUNCH=>YREGWWMS%NLAUNCH, NLAUNCHL=>YREGWWMS%NLAUNCHL, &
  & TSTEP=>YRRIP%TSTEP, &
- & STPRE=>YRSTA%STPRE)
-
+ & STPRE=>YDSTA%STPRE)
 ! Associate pointers for variables in namelist
 NLAUNCHLEV => YREGWWMS%NLAUNCHLEV
 NSLOPE     => YREGWWMS%NSLOPE

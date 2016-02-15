@@ -54,7 +54,6 @@ SUBROUTINE SUOBS(YDGEOMETRY)
 !     P. Lopez   17/08/2012 : Introduce call to RAINGG_SETUP (rain gauges).
 !     T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     Y.Tremolet 13/10/2014 : Split into SUOBS and SUOBSB
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -135,7 +134,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !                 ------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUOBS',0,ZHOOK_HANDLE)
-ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM, &
+  & YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP, YDSTA=>YDGEOMETRY%YRSTA)
 ASSOCIATE(NGPBLKS=>YDDIM%NGPBLKS, &
  & LEGBRAD=>YREPHY%LEGBRAD, LERAINGG=>YREPHY%LERAINGG)
 
@@ -150,7 +150,7 @@ CALL SUSATRET
 
 !*       1.2   define run
 
-CALL DEFRUN(YDGEOMETRY%YRDIMV)
+CALL DEFRUN(YDSTA,YDGEOMETRY%YRDIMV)
 
 !*       1.2.1  set-up obs. (cma) array variables' numbers
 

@@ -63,7 +63,7 @@ use mpl_module,only : mpl_send, mpl_recv, mpl_wait, mpl_allreduce, &
 
 use ecsort_mix , only : keysort
 use iso_c_binding, only : c_loc, c_sizeof, c_int8_t, c_int64_t
-use sha256_cwrapper, only : sha256_hash
+use sha256_wrapper, only : sha256_hash
 use testvar_mix, only : lgom_checksum
 
 implicit none
@@ -1438,7 +1438,7 @@ integer(c_int8_t) :: iblock(64,jpnotp,ngomvar)
 integer(kind=jpim) :: ilen_block(jpnotp,ngomvar)
 integer(kind=jpim), target :: imyhash_2d(inhash,jpnotp,ngomvar)
 integer(kind=jpim), target :: ihash_pe_2d(inhash,jpnotp,ngomvar,nproc)
-integer(kind=jpim) :: iallhash_2d(inhash,jpnotp,ngomvar), irecvct(nproc)
+integer(kind=jpim) :: iallhash_2d(inhash,jpnotp,ngomvar)
 
 integer(c_int64_t) :: inbytes
 
@@ -1465,7 +1465,9 @@ do ivar = 1, ngomvar
   if(lgom_checksum) then
     inbytes = 0
     do iobtyp = 1,jpnotp
-      call sha256_hash(c_loc(s%storage),inbytes,imyhash_2d(:,iobtyp,ivar),iblock(:,iobtyp,ivar),ilen_block(iobtyp,ivar),1)
+      call sha256_hash(c_loc(s%storage(1)),inbytes,imyhash_2d(:,iobtyp,ivar),iblock(:,iobtyp,ivar),ilen_block(iobtyp,ivar),1)
+!Fix for gfortran 
+!rek      call sha256_hash(c_loc(s%storage),inbytes,imyhash_2d(:,iobtyp,ivar),iblock(:,iobtyp,ivar),ilen_block(iobtyp,ivar),1)
     enddo
   endif
 
@@ -1482,7 +1484,13 @@ do ivar = 1, ngomvar
       inobs  (ipos) = inobs  (ipos) + 1
 
       ! Build hash
-      if(lgom_checksum) call sha256_hash(c_loc(s%storage(istart:iend)),c_sizeof(s%storage(istart:iend)),&
+#if defined(__GFORTRAN__)
+inbytes = (iend-istart+1)*JPRB
+#else
+! c_sizeof is Fortran 2008
+inbytes = c_sizeof(s%storage(istart:iend))
+#endif
+      if(lgom_checksum) call sha256_hash(c_loc(s%storage(istart:iend)),inbytes,&
         & imyhash_2d(:,iobtyp,ivar),iblock(:,iobtyp,ivar),ilen_block(iobtyp,ivar),2)
 
     endif
@@ -1492,7 +1500,7 @@ do ivar = 1, ngomvar
   if(lgom_checksum) then
     inbytes = 0
     do iobtyp = 1,jpnotp
-      call sha256_hash(c_loc(s%storage),inbytes,imyhash_2d(:,iobtyp,ivar),iblock(:,iobtyp,ivar),ilen_block(iobtyp,ivar),3)
+      call sha256_hash(c_loc(s%storage(1)),inbytes,imyhash_2d(:,iobtyp,ivar),iblock(:,iobtyp,ivar),ilen_block(iobtyp,ivar),3)
     enddo
   endif
 
@@ -1539,8 +1547,13 @@ if(lgom_checksum) then
           iaction = 2
           if (iproc == 1) iaction = 1
           if (iproc == nproc) iaction = 3
+#if defined(__GFORTRAN__)
+inbytes = size(ihash_pe_2d,dim=1)*JPIM
+#else
+inbytes = c_sizeof(ihash_pe_2d(:,iobtyp,ivar,iproc))
+#endif
           call sha256_hash(c_loc(ihash_pe_2d(:,iobtyp,ivar,iproc)),&
-           & c_sizeof(ihash_pe_2d(:,iobtyp,ivar,iproc)), iallhash_2d(:,iobtyp,ivar),&
+            & inbytes, iallhash_2d(:,iobtyp,ivar),&
             & iblock(:,iobtyp,ivar), ilen_block(iobtyp,ivar), iaction)
         enddo
       else
@@ -1551,14 +1564,22 @@ if(lgom_checksum) then
 endif
 
 ! Compulsory hash over the full GOM storage area (not broken down by variable)
+#if defined(__GFORTRAN__)
+inbytes = size(s%storage)*JPRB
+#else
 inbytes = c_sizeof(s%storage)
-call sha256_hash(c_loc(s%storage),inbytes,imyhash,iblock(:,1,1),ilen_block(1,1),0)
+#endif
+call sha256_hash(c_loc(s%storage(1)),inbytes,imyhash,iblock(:,1,1),ilen_block(1,1),0)
 irecvct(:)=inhash
 ihash_flat(1:size(ihash_pe))=>ihash_pe
 call mpl_gatherv(ksendbuf=imyhash,krecvbuf=ihash_flat, &
    & krecvcounts=irecvct,cdstring='GOM_MOD hashing')
+#if defined(__GFORTRAN__)
+inbytes = size(ihash_pe)*JPIM
+#else
 inbytes = c_sizeof(ihash_pe)
-call sha256_hash(c_loc(ihash_pe),inbytes,iallhash(:),iblock(:,1,1),ilen_block(1,1),0)
+#endif
+call sha256_hash(c_loc(ihash_pe(1,1)),inbytes,iallhash(:),iblock(:,1,1),ilen_block(1,1),0)
 
 ! Print
 write(nulout,*) '-------------------------------------------------------'

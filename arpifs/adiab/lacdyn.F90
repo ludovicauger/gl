@@ -1,7 +1,7 @@
 SUBROUTINE LACDYN(YDGEOMETRY,YDGMV,&
  ! --- INPUT ------------------------------------------------------------------
  & KST,KPROF,PBETADT,PDT,PSLHDA,PSLHDD0,&
- & YDGSGEOM,YDOROG,POROGL,POROGM,&
+ & KIBL,YDOROG,POROGL,POROGM,&
  & PVCRSSA9F,PNHXT9,PVCRS0,PVCW0F,PWDLW0F,PRDLR0,PRDLR9,PNHXT0,&
  & PRES0,PRDELP0,PCTY0,PUVH0,&
  & PATND,PDBBC,PRDPHI,PGWT0,PGWT9,PGFL,&
@@ -56,8 +56,8 @@ SUBROUTINE LACDYN(YDGEOMETRY,YDGMV,&
 !                        For a 2TL SL scheme: timestep 'dt'.
 !          PSLHDA      - Scaling factor of the deformation in f(d) function
 !                        (including the model resolution correction)
-!          PSLHDD0     - Treshold for deformation tensor enhancement
-!          YDGSGEOM    - structure for geographical sphere horizontal geometry
+!          PSLHDD0     - Threshold for deformation tensor enhancement
+!          KIBL        - index into YDGSGEOM instance in YDGEOMETRY
 !          YDOROG      - structure for orography
 !          POROGL      - zonal component of the orography semi-reduced gradient
 !          POROGM      - merid component of the orography semi-reduced gradient
@@ -151,8 +151,6 @@ SUBROUTINE LACDYN(YDGEOMETRY,YDGMV,&
 !   T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !   S. Malardel (Nov 2013): LATTE_STDDIS for COMAD corrections
 !   K. Yessad (July 2014): Move some variables.
-!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! End Modifications
 !------------------------------------------------------------------
 
@@ -167,7 +165,6 @@ USE YOMDYN   , ONLY : YRDYN
 USE YOM_YGFL , ONLY : YGFL
 USE PAR_RDLR , ONLY : JP_DIMR0, JP_DIMR9
 USE YOMMDDH  , ONLY : YRMDDH
-USE YOMGSGEOM, ONLY : TGSGEOM
 USE YOMOROG  , ONLY : TOROG
 USE INTDYN_MOD,ONLY : YYTVC0, YYTTND, YYTHW0, YYTCTY0
 USE PTRSLB1  , ONLY : YRPTRSLB1
@@ -186,7 +183,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PBETADT
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDT 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLHDA(YDGEOMETRY%YRDIM%NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLHDD0(YDGEOMETRY%YRDIM%NPROMA)
-TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIBL
 TYPE(TOROG)       ,INTENT(IN)    :: YDOROG
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGL(YDGEOMETRY%YRDIM%NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGM(YDGEOMETRY%YRDIM%NPROMA) 
@@ -258,7 +255,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('LACDYN',0,ZHOOK_HANDLE)
-ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP,&
+ & YDGSGEOM=>YDGEOMETRY%YRGSGEOM(KIBL))
 ASSOCIATE(NDIM=>YGFL%NDIM, &
  & NPROMA=>YDDIM%NPROMA, NPROMDLR=>YDDIM%NPROMDLR, NPROMDLW=>YDDIM%NPROMDLW, &
  & NPROMNH=>YDDIM%NPROMNH, NPROMVC=>YDDIM%NPROMVC, &
@@ -286,7 +284,7 @@ ALLOCATE( ZDPD9(NPROMNH,NFLEVG) )
 !*       1.    PRELIMINARY INITIALISATIONS:
 !              ----------------------------
 
-CALL LASURE(YDGEOMETRY,KST,KPROF,PBETADT,PDT,YDGSGEOM,&
+CALL LASURE(YDGEOMETRY,KST,KPROF,PBETADT,PDT,KIBL,&
  & ZDTS2,ZBT,LL2TLFF1,ZBDT,ZREDIV,ZESGP,ZESGM)  
 
 !     ------------------------------------------------------------------
@@ -328,7 +326,7 @@ ENDIF
 !        4.1:  general case:
 
 CALL LATTEX(YDGEOMETRY,YDGMV,KST,KPROF,ZDTS2,ZBT,ZBDT,ZESGP,ZESGM,&
- & YDGSGEOM,YDOROG,POROGL,POROGM,&
+ & KIBL,YDOROG,POROGL,POROGM,&
  & PVCRS0,PVCRSSA9F,PRDLR0,PRDLR9,PVCW0F,PWDLW0F,&
  & ZGAGT0L,ZGAGT0M,ZTOD0,ZSPDS0,ZLPD0,ZDPD0,&
  & ZGAGT9L,ZGAGT9M,ZTOD9,ZSPDS9,ZLPD9,ZDPD9,&

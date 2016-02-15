@@ -1,4 +1,4 @@
-SUBROUTINE CACLSI(YDDIMV,YDSURF,KNBPT,KPROMA,PUT,PVT,PTT,PQT,PLT,PIT,PRT,PST,PGT,PSPT,PGM,&
+SUBROUTINE CACLSI(YDVAB,YDDIMV,YDSURF,KNBPT,KPROMA,PUT,PVT,PTT,PQT,PLT,PIT,PRT,PST,PGT,PSPT,PGM,&
  & PSP_SG,PSP_RR,PSD_VF,PSD_VV,PSP_CI)
 
 !****-------------------------------------------------------------------
@@ -55,10 +55,9 @@ SUBROUTINE CACLSI(YDDIMV,YDSURF,KNBPT,KPROMA,PUT,PVT,PTT,PQT,PLT,PIT,PRT,PST,PGT
 !        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !        U. Andrae : 25-04-2012  add PGT in input (graupels) to initialise ZQG
 !        K. Yessad (Nov 2012): call GPHPRE.
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !****-------------------------------------------------------------------
 
+USE YOMVERT            , ONLY : TVAB, TVETA, TVFE
 USE YOMDIMV            , ONLY : TDIMV
 USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -68,13 +67,13 @@ USE YOMCST   , ONLY : RG
 USE YOMPHY   , ONLY : YRPHY
 USE YOMPHY2  , ONLY : YRPHY2
 USE YOMDPHY  , ONLY : YRDPHY
-USE YOMVERT  , ONLY : YRVAB
 USE INTDYN_MOD,ONLY : YYTXYB
 
 !**---------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TVAB) , INTENT(INOUT) :: YDVAB
 TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 TYPE(TSURF), INTENT(INOUT) :: YDSURF
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNBPT
@@ -184,7 +183,6 @@ ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG, &
  & YSP_SGD=>YDSURF%YSP_SGD, &
  & LSOLV=>YRPHY%LSOLV, LFGEL=>YRPHY%LFGEL, LCOEFKSURF=>YRPHY%LCOEFKSURF, &
  & HVCLS=>YRPHY2%HVCLS, HTCLS=>YRPHY2%HTCLS)
-
 !**---------------------------------------------------------------------
 !**  - 1 - Preparation du calcul des parametres aux hauteurs meteo.
 !**        -------------------------------------------------------
@@ -192,7 +190,7 @@ ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG, &
 ZPRESH(:,NFLEVG)=PSPT(:)
 
 ! Pressions a tous les niveaux intermediaires et quantites auxiliaires
-CALL GPHPRE(KPROMA,NFLEVG,1,KNBPT,YRVAB,ZPRESH,PXYB=ZXYB,PRESF=ZPRESF)
+CALL GPHPRE(KPROMA,NFLEVG,1,KNBPT,YDVAB,ZPRESH,PXYB=ZXYB,PRESF=ZPRESF)
 
 ! Remplissage des tableaux locaux
 DO JLEV = 1 , NFLEVG

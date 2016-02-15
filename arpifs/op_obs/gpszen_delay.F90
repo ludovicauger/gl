@@ -1,7 +1,7 @@
-SUBROUTINE GPSZEN_DELAY(YDDIMV,KDLEN,KLEN,KDCOUNT,KCOUNT,&
+SUBROUTINE GPSZEN_DELAY(KFLEVG,KDLEN,KLEN,KDCOUNT,LDPROCESS,&
  &                      PRESH5,PGEOH5,PTF5,PQF5,&
  &                      POROGOB,PRESOB,&
- &                      KDPP,PZEN_DELAY,&
+ &                      PZEN_DELAY,&
  &                      PZHD_DELAY,PZWD_DELAY)
 
 ! Observation operator to calculate Atmospheric Path Delay
@@ -15,9 +15,8 @@ SUBROUTINE GPSZEN_DELAY(YDDIMV,KDLEN,KLEN,KDCOUNT,KCOUNT,&
 !  xx/xx/2004  S.B. Healy      Original code
 !  23/11/2004  P. Poli         Removed ODB calls
 !  20/01/2006  P. Poli         Added ZHD and ZWD as optional outputs
-!  O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+!  A. Geer      08-Oct-2015    Updates for new observation operator structure
 
-USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCST   , ONLY : RG, RMV, RMD, RD
@@ -26,14 +25,14 @@ USE YOMDB
 
 IMPLICIT NONE
 
-TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
-INTEGER(KIND=JPIM), INTENT(IN) :: KDLEN, KLEN,KDCOUNT,KCOUNT(KDLEN),KDPP
-REAL(KIND=JPRB), INTENT(IN) :: PRESH5(KDLEN,0:YDDIMV%NFLEVG),PGEOH5(KDLEN,0:YDDIMV%NFLEVG)
-REAL(KIND=JPRB), INTENT(IN) :: PTF5(KDLEN,0:YDDIMV%NFLEVG),PQF5(KDLEN,0:YDDIMV%NFLEVG)
+INTEGER(KIND=JPIM), INTENT(IN) :: KFLEVG, KDLEN, KLEN,KDCOUNT
+REAL(KIND=JPRB), INTENT(IN) :: PRESH5(KDLEN,0:KFLEVG),PGEOH5(KDLEN,0:KFLEVG)
+REAL(KIND=JPRB), INTENT(IN) :: PTF5(KDLEN,KFLEVG),PQF5(KDLEN,KFLEVG)
 REAL(KIND=JPRB), INTENT(IN) :: POROGOB(KDLEN),PRESOB(KDLEN,KDCOUNT)
-REAL(KIND=JPRB), INTENT(OUT) :: PZEN_DELAY(KDLEN,KDCOUNT,KDPP)
-REAL(KIND=JPRB), INTENT(OUT), OPTIONAL :: PZHD_DELAY(KDLEN,KDCOUNT,KDPP)
-REAL(KIND=JPRB), INTENT(OUT), OPTIONAL :: PZWD_DELAY(KDLEN,KDCOUNT,KDPP)
+LOGICAL, INTENT(IN) :: LDPROCESS(KDLEN,KDCOUNT)
+REAL(KIND=JPRB), INTENT(OUT) :: PZEN_DELAY(KDLEN,KDCOUNT)
+REAL(KIND=JPRB), INTENT(OUT), OPTIONAL :: PZHD_DELAY(KDLEN,KDCOUNT)
+REAL(KIND=JPRB), INTENT(OUT), OPTIONAL :: PZWD_DELAY(KDLEN,KDCOUNT)
 
 ! local variables
 
@@ -45,26 +44,22 @@ REAL(KIND=JPRB), PARAMETER :: BVAL = 3.73E-3_JPRB
 LOGICAL :: LL_FLAG_ZHD, LL_FLAG_ZWD
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "openmp_obs.h"
-
 !-------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('GPSZEN_DELAY',0,ZHOOK_HANDLE)
-ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG)
 
 ! 1. initialise the variables 
 ! ratio of water-vapour mass/dry-air mass
 
 ZEPSILON = RMV/RMD
-PZEN_DELAY(:,:,:) = 0.0_JPRB 
 
 LL_FLAG_ZHD = .FALSE.
 IF (PRESENT(PZHD_DELAY)) THEN
-   PZHD_DELAY(:,:,:) = 0.0_JPRB
+   PZHD_DELAY(:,:) = 0.0_JPRB
    LL_FLAG_ZHD = .TRUE.
 ENDIF
 LL_FLAG_ZWD = .FALSE.
 IF (PRESENT(PZWD_DELAY)) THEN
-   PZWD_DELAY(:,:,:) = 0.0_JPRB
+   PZWD_DELAY(:,:) = 0.0_JPRB
    LL_FLAG_ZWD = .TRUE.
 ENDIF
 
@@ -77,11 +72,11 @@ ENDIF
 ! integral w.r.t. geometric height.     
 
 DO JDATA = 1,KDCOUNT
-  DO JLEV = 0,NFLEVG-1
+  DO JLEV = 0,KFLEVG-1
     ILEVP1 = JLEV+1
 
     DO JOBS = 1, KLEN
-      IF(JDATA > KCOUNT(JOBS)) CYCLE
+      IF(.NOT.LDPROCESS(JOBS,JDATA)) CYCLE
       
 ! assume temp and humidity are constant between half-levels and
 ! calculate their contribution to the refractivity term
@@ -101,30 +96,32 @@ DO JDATA = 1,KDCOUNT
 
 ! this will extrapolate/interpolate pressure to the station pressure      
       IF(ZPUPPER >= PRESOB(JOBS,JDATA)) CYCLE
-      IF(ILEVP1 == NFLEVG .OR. &
+      IF(ILEVP1 == KFLEVG .OR. &
      &   PRESH5(JOBS,ILEVP1) > PRESOB(JOBS,JDATA)) THEN
          ZPLOWERB = PRESOB(JOBS,JDATA)
       ELSE
          ZPLOWERB = PRESH5(JOBS,ILEVP1)
       ENDIF
       
+      IF(JLEV == 0) PZEN_DELAY(JOBS,JDATA) = 0.0_JPRB
+
 ! add to total zenith delay integration, station by station
 ! assume pressure varies exponentially with geopotential height
       IF(LSAATOPZTD .AND. JLEV == 0) THEN
-        PZEN_DELAY(JOBS,JDATA,1)=PZEN_DELAY(JOBS,JDATA,1) + &
+        PZEN_DELAY(JOBS,JDATA)=PZEN_DELAY(JOBS,JDATA) + &
      &                     AVAL*RD*ZPLOWER/RG
-        IF (LL_FLAG_ZHD) PZHD_DELAY(JOBS,JDATA,1) = PZHD_DELAY(JOBS,JDATA,1) + &
+        IF (LL_FLAG_ZHD) PZHD_DELAY(JOBS,JDATA) = PZHD_DELAY(JOBS,JDATA) + &
      &                     AVAL*RD*ZPLOWER/RG
       ELSE
-        PZEN_DELAY(JOBS,JDATA,1) = PZEN_DELAY(JOBS,JDATA,1) + &
+        PZEN_DELAY(JOBS,JDATA) = PZEN_DELAY(JOBS,JDATA) + &
      &                     ZREFRACT*(ZPLOWERB-ZPUPPER)/ZKAPPA
 
         IF (LL_FLAG_ZHD) &
-     &   PZHD_DELAY(JOBS,JDATA,1) = PZHD_DELAY(JOBS,JDATA,1) + &
+     &   PZHD_DELAY(JOBS,JDATA) = PZHD_DELAY(JOBS,JDATA) + &
      &                     ZREFRACTA*(ZPLOWERB-ZPUPPER)/ZKAPPA
 
         IF (LL_FLAG_ZWD) &
-     &   PZWD_DELAY(JOBS,JDATA,1) = PZWD_DELAY(JOBS,JDATA,1) + &
+     &   PZWD_DELAY(JOBS,JDATA) = PZWD_DELAY(JOBS,JDATA) + &
      &                     ZREFRACTB*(ZPLOWERB-ZPUPPER)/ZKAPPA
       ENDIF
 
@@ -133,10 +130,6 @@ DO JDATA = 1,KDCOUNT
   ENDDO
 ENDDO
 
-!     ------------------------------------------------------------------
-END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('GPSZEN_DELAY',1,ZHOOK_HANDLE)
-
-#include "openmp_obs_undef.h"
 
 END SUBROUTINE GPSZEN_DELAY

@@ -2,7 +2,6 @@ SUBROUTINE GET_JBVCOORD_COEFFS(YDDIMV,P_ZAH,P_ZBH,P_ZCH,P_ZDH,KBLLEV)
 
 !--- this routine is a temporary fix. The coefficients should eventually be
 !--- stored in the Jb statistics file, and read from there.
-!O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPIM, JPRB

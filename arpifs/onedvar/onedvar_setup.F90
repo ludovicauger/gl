@@ -23,7 +23,6 @@ SUBROUTINE ONEDVAR_SETUP(YDDIMV,KNPROC, KMYPROC, KERROR, KFILE_ID,&
 !     A. Geer      7-May-2009  Hack for SSMIS mie table missing channels 21-24
 
 !**** Modules
-!O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 USE YOMDIMV  , ONLY : TDIMV
 USE YOMLUN    , ONLY: NULOUT, NULNAM, NULERR
 

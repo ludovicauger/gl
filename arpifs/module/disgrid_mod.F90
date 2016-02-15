@@ -42,7 +42,6 @@ SUBROUTINE DISGRID_SEND(YDGEOMETRY,KNUM,PREALG,KCH,PREAL)
 !           - PREAL   : local gridpoint fields
 !           - KCH     : chunk number
 !           - PREALG  : global gridpoint fields
-!           O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -132,7 +131,6 @@ SUBROUTINE DISGRID_RECV(YDGEM,KIOPROC,KNUM,PREAL,KCH)
 !           - KNUM    : number of fields to send/receive
 !           - PREAL   : local gridpoint fields
 !           - KCH     : chunk number
-!           O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -191,7 +189,6 @@ SUBROUTINE DISGRID_SETTLE(YDGEOMETRY,KGLOFF,KGL1,KGL2,KB,KOFF,KNUM,KGPTOT,PREALG
 !           - KNUM    : number of fields to send/receive
 !           - PREAL   : local gridpoint fields
 !           - PREALG  : global gridpoint fields
-!           O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

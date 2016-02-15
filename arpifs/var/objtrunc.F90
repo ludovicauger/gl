@@ -25,7 +25,6 @@ SUBROUTINE OBJTRUNC(YDDIMV,PFILTRAW,KTRUNCOBJ)
 !   Modifications.
 !   --------------
 !      Original   09-
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-----------------------------------------------------------------------
  
 USE YOMDIMV  , ONLY : TDIMV

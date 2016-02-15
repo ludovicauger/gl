@@ -47,8 +47,6 @@ SUBROUTINE CPG_PT_ULP(YDGEOMETRY,YDGMV, KSTART, KPROF,LDGET,KFLDN,KFLDX,  &
 !      Original : Jan 2011 (from CPG_PT)
 
 !     Modifications.
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     --------------
 ! -----------------------------------------------------------------------------
 

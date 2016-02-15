@@ -33,7 +33,6 @@ SUBROUTINE ADD3TO5(YDMP)
 !      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 !        O.Riviere     23-Nov-10 Sum on SPGFL done only if pointer allocated
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 USE YOMMP    , ONLY : TMP
 USE PARKIND1 , ONLY : JPRB

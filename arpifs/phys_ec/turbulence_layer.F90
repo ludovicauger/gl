@@ -58,7 +58,6 @@ SUBROUTINE TURBULENCE_LAYER(YDSURF, &
 !     MODIFICATIONS.
 !     --------------
 !      A. Agusti-Panareda 2015-06-10 GPP/REC flux adjustment coefficients
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-----------------------------------------------------------------------
 
 USE SURFACE_FIELDS_MIX , ONLY : TSURF

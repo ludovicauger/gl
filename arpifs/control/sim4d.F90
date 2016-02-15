@@ -59,9 +59,7 @@ SUBROUTINE SIM4D(YDGEOMETRY,YDFIELDS,YDMTRAJ,KINDIC,KDPROB,YDVAZX,PZF,YDVAZG,KIT
 !      M. Fisher 15-Feb-2013 : Introduce SCALP_STRUCT and CVA_STRUCT
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      K. Yessad (July 2014): Move some variables.
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !      A. Geer       27 Jul 2015 More OOPS cleaning: VARBC by argument
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 !     ----------------------------------------------------------------------
 
@@ -107,14 +105,14 @@ USE YOMTRAJ, ONLY : TRAJEC
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT)         :: YDGEOMETRY
-TYPE(FIELDS), INTENT(INOUT)        :: YDFIELDS
-TYPE(MTRAJ), INTENT(INOUT)         :: YDMTRAJ
-TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YDVAZX 
-REAL(KIND=JPRB)     ,INTENT(INOUT) :: PZF 
-TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YDVAZG 
-INTEGER(KIND=JPIM)  ,INTENT(IN)    :: KITER 
-TYPE(CLASS_VARBC), INTENT(INOUT) :: YDVARBC
+TYPE(GEOMETRY),       INTENT(INOUT) :: YDGEOMETRY
+TYPE(FIELDS),         INTENT(INOUT) :: YDFIELDS
+TYPE(MTRAJ),          INTENT(INOUT) :: YDMTRAJ
+TYPE(CONTROL_VECTOR), INTENT(INOUT) :: YDVAZX 
+REAL(KIND=JPRB),      INTENT(INOUT) :: PZF 
+TYPE(CONTROL_VECTOR), INTENT(INOUT) :: YDVAZG 
+INTEGER(KIND=JPIM),   INTENT(IN)    :: KITER 
+TYPE(CLASS_VARBC),    INTENT(INOUT) :: YDVARBC
 
 INTEGER(KIND=JPIM)                 :: KINDIC ! Argument NOT used
 INTEGER(KIND=JPIM)                 :: KDPROB ! Argument NOT used

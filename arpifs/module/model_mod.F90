@@ -92,11 +92,10 @@ USE YOMTRC      , ONLY : TTRC
 USE YOMSPHYHIST , ONLY : SPHYS_HIST_TYPE
 USE SPNG_MOD    , ONLY : TSPNG
 ! ALADIN modules and structures 
-USE YEMDIM      , ONLY : TEDIM
 USE YEMDYN      , ONLY : TEDYN
-USE YEMGEO      , ONLY : TEGEO
-USE YEMGSL      , ONLY : TEGSL
-USE YEMMP       , ONLY : TEMMP
+!USE YEMGEO      , ONLY : TEGEO
+!USE YEMGSL      , ONLY : TEGSL
+!USE YEMMP       , ONLY : TEMMP
 ! Physic modules and structures
 USE YOMCVMNH    , ONLY : TCVMNH
 USE YOMPHY      , ONLY : TPHY
@@ -193,21 +192,16 @@ TYPE, PUBLIC :: MODEL
   TYPE(TSTOPH)                   :: YRSTOPH
   TYPE(TECUCONVCA)               :: YRECUCONVCA
   TYPE(GRIDPOINT_BUFFER)         :: GFUBUF, XFUBUF, GPPCBUF
-  TYPE(TCSGEOM), POINTER         :: YRCSGEOMAD(:) => NULL()
-  TYPE(TCSGEOM)                  :: YRCSGEOMAD_NB
-  TYPE(TGSGEOM), POINTER         :: YRGSGEOMAD(:)  => NULL()
-  TYPE(TGSGEOM)                  :: YRGSGEOMAD_NB
   TYPE(TCOAPHY)                  :: YRCOAPHY
   TYPE(TEMCICA)                  :: YREMCICA
   TYPE(TTRC)                     :: YRTRC
   TYPE(SPHYS_HIST_TYPE), POINTER :: GPHIST(:) => NULL()
   TYPE(TSPNG)                    :: YRSPNG
 ! ALADIN modules and structures 
-  TYPE(TEDIM)                    :: YREDIM
   TYPE(TEDYN)                    :: YREDYN
-  TYPE(TEGEO)                    :: YREGEO
-  TYPE(TEGSL)                    :: YREGSL
-  TYPE(TEMMP)                    :: YREMP
+!  TYPE(TEGEO)                    :: YREGEO ! am:obsolete
+!  TYPE(TEGSL)                    :: YREGSL ! am:obsolete
+!  TYPE(TEMMP)                    :: YREMP ! am:obsolete
 ! Physic modules and structures
   TYPE(TCVMNH)                   :: YRCVMNH
   TYPE(TPHY)                     :: YRPHY
@@ -308,7 +302,6 @@ USE YOE_CUCONVCA, ONLY : YRECUCONVCA
 USE YOMGFUB     , ONLY : GFUBUF
 USE YOMXFUB     , ONLY : XFUBUF
 USE YOMGPPCB    , ONLY : GPPCBUF
-USE YOMGEOMAD   , ONLY : YRCSGEOMAD, YRCSGEOMAD_NB, YRGSGEOMAD, YRGSGEOMAD_NB
 USE YOMRANDOM_STREAMS, ONLY : YR_RANDOM_STREAMS
 USE YOMCOAPHY   , ONLY : YRCOAPHY
 USE YOE_MCICA   , ONLY : YREMCICA
@@ -316,11 +309,10 @@ USE YOMTRC      , ONLY : YRTRC
 USE YOMSPHYHIST , ONLY : GPHIST
 USE SPNG_MOD    , ONLY : YRSPNG
 ! ALADIN modules and structures 
-USE YEMDIM      , ONLY : YREDIM
 USE YEMDYN      , ONLY : YREDYN
-USE YEMGEO      , ONLY : YREGEO
-USE YEMGSL      , ONLY : YREGSL
-USE YEMMP       , ONLY : YREMP
+!USE YEMGEO      , ONLY : YREGEO
+!USE YEMGSL      , ONLY : YREGSL
+!USE YEMMP       , ONLY : YREMP
 ! Physic modules and structures
 USE YOMCVMNH    , ONLY : YRCVMNH
 USE YOMPHY      , ONLY : YRPHY
@@ -422,21 +414,20 @@ YRECUCONVCA       => SELF%YRECUCONVCA
 GFUBUF            => SELF%GFUBUF
 XFUBUF            => SELF%XFUBUF
 GPPCBUF           => SELF%GPPCBUF
-YRCSGEOMAD        => SELF%YRCSGEOMAD
-YRCSGEOMAD_NB     => SELF%YRCSGEOMAD_NB
-YRGSGEOMAD        => SELF%YRGSGEOMAD
-YRGSGEOMAD_NB     => SELF%YRGSGEOMAD_NB
+!!YRCSGEOMAD        => SELF%YRCSGEOMAD     !! moved to GEOMETRY
+!!YRCSGEOMAD_NB     => SELF%YRCSGEOMAD_NB
+!!YRGSGEOMAD        => SELF%YRGSGEOMAD
+!!YRGSGEOMAD_NB     => SELF%YRGSGEOMAD_NB 
 YRCOAPHY          => SELF%YRCOAPHY
 YREMCICA          => SELF%YREMCICA
 YRTRC             => SELF%YRTRC
 GPHIST            => SELF%GPHIST
 YRSPNG            => SELF%YRSPNG
 ! ALADIN modules and structures 
-YREDIM            => SELF%YREDIM
 YREDYN            => SELF%YREDYN
-YREGEO            => SELF%YREGEO
-YREGSL            => SELF%YREGSL
-YREMP             => SELF%YREMP
+!YREGEO            => SELF%YREGEO
+!YREGSL            => SELF%YREGSL
+!YREMP             => SELF%YREMP
 ! Physic modules and structures
 YRCVMNH           => SELF%YRCVMNH
 YRPHY             => SELF%YRPHY
@@ -464,7 +455,6 @@ SUBROUTINE MODEL_UNSET(SELF)
 USE PARKIND1 , ONLY : JPRB
 USE YOMHOOK,   ONLY : LHOOK, DR_HOOK
 USE YOMPRAD,   ONLY : YRAD_GSGEOM
-USE YOMGEOMAD, ONLY : YRCSGEOMAD, YRGSGEOMAD
 USE YOMSPHYHIST,ONLY: GPHIST
 !USE YOMDIMF,   ONLY : YRDIMF
 !USE YOMDPHY,   ONLY : YRDPHY
@@ -485,8 +475,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MODEL_MOD:MODEL_UNSET',0,ZHOOK_HANDLE)
 
 SELF%YRAD_GSGEOM       => YRAD_GSGEOM
-SELF%YRCSGEOMAD        => YRCSGEOMAD
-SELF%YRGSGEOMAD        => YRGSGEOMAD
+!!SELF%YRCSGEOMAD        => YRCSGEOMAD  !! moved to GEOMETRY
+!!SELF%YRGSGEOMAD        => YRGSGEOMAD
 SELF%GPHIST            => GPHIST
 
 
@@ -515,18 +505,16 @@ END SUBROUTINE MODEL_UNSET
 ! ------------------------------------------------------------------------------
 
 SUBROUTINE MODEL_CREATE(SELF, YDGEOMETRY, PT, CDNAM)
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1,     ONLY : JPIM, JPRB
 USE YOMHOOK,      ONLY : LHOOK, DR_HOOK
 USE YOMLUN,       ONLY : NULNAM, NULOUT
-USE YOMLEG,       ONLY : YRCSGLEG
 USE YOMMP0,       ONLY : MY_REGION_NS, MY_REGION_EW
 USE EINT_MOD,     ONLY : YROB
 USE YOE_CUCONVCA, ONLY : YRECUCONVCA, INI_CUCONVCA
 USE GEOMETRY_MOD, ONLY : GEOMETRY_SET, GEOMETRY_UNSET
-USE INTDYN_MOD,   ONLY : SUINTDYN
+!USE INTDYN_MOD,   ONLY : SUINTDYN
 USE YOMTRAJ,      ONLY : LTRAJALLOC
 USE SPNG_MOD,     ONLY : SUSPNG
 USE YOMCT0,       ONLY : NCONF, CNMEXP  ! TOWIL NAMARG HACK
@@ -558,7 +546,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sudyn.intfb.h"
 #include "sufdb.intfb.h"
 #include "sugfl.intfb.h"
-#include "sugrib.intfb.h"
+!#include "sugrib.intfb.h"
 #include "sumcc.intfb.h"
 #include "sumcclag.intfb.h"
 #include "suphy.intfb.h"
@@ -597,8 +585,9 @@ WRITE(NULOUT,*) '-- Set up physical parameterizations ',CLINE
 CALL SU0PHY(NULOUT)
 
 !*    Initialize some structures used in the adiabatic model or some GP.. routines
-WRITE(NULOUT,*) '---- Set up some structures used in the adiabatic model -------',CLINE
-CALL SUINTDYN
+! MODIF EA: Moved into geometry_setup
+! WRITE(NULOUT,*) '---- Set up some structures used in the adiabatic model -------',CLINE
+! CALL SUINTDYN
 
 !! ky: maybe that too (formerly in SUDYN)?
 !! !*    Initialize some dimensions for trajectory and background.
@@ -650,7 +639,7 @@ CALL SUDYN(YDGEOMETRY,NULOUT)
 
 !*    Initialize new sponge
 WRITE(NULOUT,*) '---- Set up new sponge ----------',CLINE
-CALL SUSPNG(YDGEOMETRY%YRDIMV)
+CALL SUSPNG(YDGEOMETRY%YRDIMV%NFLEVG, YDGEOMETRY%YRSTA%STZ)
 
 !*    Initialize Physics
 WRITE(NULOUT,*) '---- Set up model physics -----------',CLINE
@@ -661,7 +650,7 @@ CALL SUMCCLAG(YDGEOMETRY%YRGEM,NULOUT)
 
 !*    Initialize cumulated fluxes requests
 WRITE(NULOUT,*) '------ Set up cumulated fluxes diags ---',CLINE
-CALL SUCFU(YDGEOMETRY%YRDIMV,NULOUT)
+CALL SUCFU(YDGEOMETRY%YRSTA,YDGEOMETRY%YRDIMV,NULOUT)
 
 !*    Initialize instantaneous fluxes requests
 WRITE(NULOUT,*) '------ Set up instantaneous fluxes diags ',CLINE
@@ -672,8 +661,9 @@ WRITE(NULOUT,*) '---- Set up gridpoint scanning, part B ----',CLINE
 IF (NCONF /= 901) CALL SUSC2B(YDGEOMETRY)
 
 !*    Initialize GRIB coding parameters
-WRITE(NULOUT,*) '---- Set suup files : GRIB parameters -',CLINE
-CALL SUGRIB(YDGEOMETRY%YRDIM)
+! MODIF EA: YRESURF not initialised yet
+!WRITE(NULOUT,*) '---- Set suup files : GRIB parameters -',CLINE
+!CALL SUGRIB(YDGEOMETRY%YRDIM)
 
 !*    Initialize Fields database (FDB)
 CALL SUFDB
@@ -692,7 +682,7 @@ CALL SUFDB
    & YDGEOMETRY%YRMP%NPTRFLOFF,YDGEOMETRY%YRMP%NFRSTLOFF,YDGEOMETRY%YRMP%MYFRSTACTLAT,YDGEOMETRY%YRMP%MYLSTACTLAT,&
    & YDGEOMETRY%YRMP%NSTA,YDGEOMETRY%YRMP%NONL,YDGEOMETRY%YRGEM%NLOENG,YDGEOMETRY%YRMP%NPTRFRSTLAT,YDGEOMETRY%YRMP%NFRSTLAT,&
    & YDGEOMETRY%YRMP%NLSTLAT,&
-   & YRCSGLEG%RMU,YRCSGLEG%RSQM2)
+   & YDGEOMETRY%YRCSGLEG%RMU,YDGEOMETRY%YRCSGLEG%RSQM2)
 ! ENDIF
 
 !    If required allocate empty skeleton of trajectory structure
@@ -724,20 +714,13 @@ USE YOMCSGEOM, ONLY : DEALLO_TCSGEOM, DEALLO_TCSGEOM_NB
 USE YOMGSGEOM, ONLY : DEALLO_TGSGEOM, DEALLO_TGSGEOM_NB
 IMPLICIT NONE
 
-TYPE(MODEL), POINTER, INTENT(INOUT) :: SELF
+TYPE(MODEL), INTENT(INOUT) :: SELF
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('MODEL_MOD:MODEL_DELETE',0,ZHOOK_HANDLE)
 
 CALL MODEL_UNSET(SELF)
-
-CALL DEALLO_TCSGEOM(SELF%YRCSGEOMAD)
-CALL DEALLO_TCSGEOM_NB(SELF%YRCSGEOMAD_NB)
-CALL DEALLO_TGSGEOM(SELF%YRGSGEOMAD)
-CALL DEALLO_TGSGEOM_NB(SELF%YRGSGEOMAD_NB)
-
-!YT IF (ASSOCIATED(SELF)) DEALLOCATE(SELF)
 
 IF (LHOOK) CALL DR_HOOK('MODEL_MOD:MODEL_DELETE',1,ZHOOK_HANDLE)
 
@@ -746,8 +729,6 @@ END SUBROUTINE MODEL_DELETE
 ! ------------------------------------------------------------------------------
 
 SUBROUTINE MODEL_STEP(SELF, YDFIELDS, YDMTRAJ)
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 USE PARKIND1,     ONLY : JPIM, JPRB
 USE YOMHOOK,      ONLY : LHOOK, DR_HOOK

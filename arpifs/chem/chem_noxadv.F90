@@ -40,7 +40,6 @@ SUBROUTINE CHEM_NOXADV(YDGEOMETRY, KMODE, PGFL, PGFLT1)
 !        Johannes Flemming   *ECMWF*
 !
 ! Modifications
-! O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! -------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

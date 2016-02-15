@@ -15,7 +15,6 @@ SUBROUTINE RRTM_GASABS1A_140GP(YDDIMV,KIDIA,KFDIA,KLEV,PATR1,POD,PTF1,PAVEL, PCO
 !        D. Salmond    11-Dec-2007 Optimizations
 !     JJMorcrette 20110613 flexible number of g-points
 !     ABozzo  201306 update to rrtmg-lw v4.85
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

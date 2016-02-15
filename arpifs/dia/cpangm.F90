@@ -46,7 +46,6 @@ SUBROUTINE CPANGM(YDDIM,KPROMA,KFLEV,KSTART,KEND,&
 !        Original : 93-08-15
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K. Yessad (Jan 2011): remove useless overdimension.
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE YOMDIM   , ONLY : TDIM

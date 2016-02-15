@@ -28,7 +28,6 @@ SUBROUTINE JBCHVARI(YDGEOMETRY,KNUMB,PT,PQ,PO3,PT5,PQ5,PO35,PSP5,PT7,PQ7,PO37,PS
 !     --------------
 !     ORIGINAL 08-10-20       Modularized by separating out from JGNRI.
 !     Elias Holm    12-01-17  Trajectory/background as input arguments
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     End Modifications
 !     ------------------------------------------------------------------
 

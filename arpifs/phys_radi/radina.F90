@@ -85,7 +85,6 @@ SUBROUTINE RADINA&
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        2011-02    A.Alias    Change of call to RADLSW
 !      June 2014  R Hogan      Pass surface downwelling LW flux through
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-----------------------------------------------------------------------
 
 USE YOMDIMV  , ONLY : TDIMV

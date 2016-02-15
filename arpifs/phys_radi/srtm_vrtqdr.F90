@@ -51,7 +51,6 @@ SUBROUTINE SRTM_VRTQDR&
 !        D.Salmond  31-Oct-2007 Vector version in the style of RRTM from Meteo France & NEC
 !        J.Hague  : 21-10-2014 Vector Optimisation for Cray
 !        F. Vana  : 05-Mar-2015 Support for single precision
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE YOMDIMV  , ONLY : TDIMV

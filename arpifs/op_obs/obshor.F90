@@ -43,7 +43,6 @@ SUBROUTINE OBSHOR(YDGEOMETRY,YDSL,LDMVO5,KPROMB,YDGOM,KTS)
 !     A.Geer       13-Jan-2012 Interpolation controlled per-obstype
 !     A.Geer       23-Mar-2012 GOMs simplified
 !     A.Geer       13-Nov-2012 GOMS more private: new access methods
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !    -------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

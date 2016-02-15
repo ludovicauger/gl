@@ -19,7 +19,6 @@ SUBROUTINE SUJBGPTOMAT(YDDIM,KSCALE,KNUMB,YD_PVC,PLON,PLAT,KGPTOMAT)
 !     Modifications:
 !     --------------
 !     ORIGINAL   2004-01-08.
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE YOMDIM   , ONLY : TDIM

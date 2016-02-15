@@ -205,14 +205,8 @@ INTEGER(KIND=JPIM),POINTER :: NFPMAX(:)
 LOGICAL            :: LIFS_INTERNAL
 END TYPE TYPE_INT_VARS
 
-#ifdef RS6K
-! xlf90 bug
-TYPE(TYPE_IOSTREAM),SAVE :: Y_IOSTREAM_FDB
-TYPE(TYPE_INT_VARS),SAVE :: YIOS
-#else
 TYPE(TYPE_IOSTREAM) :: Y_IOSTREAM_FDB
 TYPE(TYPE_INT_VARS) :: YIOS
-#endif
 
 LOGICAL            :: LPACK_INIT=.FALSE.
 INTEGER(KIND=JPIM) :: NIOSTREAMC = 0
@@ -1171,7 +1165,6 @@ SUBROUTINE IO_PUT(YDDIM,YD,YDR,PR1,PR2,PR3,PR4,KR1,KR2,KR3,KR4,CDR,&
 ! KR3  - integer rank 3 array
 ! KR4  - integer rank 4 array
 ! CDR  - character string
-! O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-------------------------------------------------------------------------
 USE YOMDIM , ONLY : TDIM
 IMPLICIT NONE
@@ -1631,7 +1624,6 @@ SUBROUTINE SPEC_OUT(YDDIM,YD,YDR,PSPEC2,PSPEC3,KFLD2,KLEV,KFLD3)
 ! KFLD2   - number of 2-D spectral fields
 ! KLEV    - number of levels in 3-D spectral fields 
 ! KFLD3   - number of 3-D spectral fields
-! O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-------------------------------------------------------------------------
 
 USE YOMDIM , ONLY : TDIM
@@ -1926,7 +1918,6 @@ SUBROUTINE GRID_OUT(YDDIM,YD,YDR,PGRID2,PGRID3,KFLD2,KLEV,KFLD3,KFLDPROC2D)
 ! KFLD2   - number of 2-D grid-point fields
 ! KLEV    - number of levels in 3-D grid-point fields 
 ! KFLD3   - number of 3-D grid-point fields
-! O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-------------------------------------------------------------------------
 USE YOMDIM , ONLY : TDIM
 IMPLICIT NONE
@@ -2064,7 +2055,8 @@ IF(KFLD2 > 0) THEN
           CALL INTERP_GP(YDR%NTYPE_INTERP,YDR%IGRBCODES(IFLD),YDR%ILEVS(IFLD),&
          & YIOS%NDGLG,YIOS%NLOENG(1:YIOS%NDGLG),YIOS%RLATIG(1:YIOS%NDGLG),&
          & ILATS,ILONS(1:ILATS),ZLATS(1:ILATS),&
-           & ZZGRIDG(:),ZGRIDG(:,IFLD))
+         & YIOS%VAH,YIOS%VBH, &
+         & ZZGRIDG(:),ZGRIDG(:,IFLD))
         ENDIF
       ENDDO
       DEALLOCATE(ZZGRIDG)
@@ -2834,6 +2826,7 @@ IF(YDR%LRANDOM_ORDER) THEN
             ZZGRIDG(1:IGP) = ZGRIDG(1:IGP,IFLD)
             CALL INTERP_GP(YDR%NTYPE_INTERP,YDR%IGRBCODES(JFLD),YDR%ILEVS(JFLD),&
              & ILATS,ILONS,ZLATS,YIOS%NDGLG,YIOS%NLOENG(1:YIOS%NDGLG),YIOS%RLATIG(1:YIOS%NDGLG),&
+             & YIOS%VAH,YIOS%VBH, &
              & ZZGRIDG,ZGRIDG(1:YDR%YGPF%IGPTOTG,IFLD))
           ENDIF
         ENDDO
@@ -3534,7 +3527,6 @@ SUBROUTINE GRIB_ENCODE(YDDIM,YDR,PREC,KFIELDS)
 ! --------------------
 ! YDR  - IO request structure
 ! PREC - real data
-! O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-------------------------------------------------------------------------
 USE YOMDIM , ONLY : TDIM
 IMPLICIT NONE

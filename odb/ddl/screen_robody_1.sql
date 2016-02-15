@@ -15,6 +15,6 @@ CREATE VIEW screen_robody_1 AS
          datum_status@body,                  // r/o
          varno,                        // r/o
          fg_depar,                     // r/o
-  FROM   timeslot_index, index, hdr, body, errstat
+  FROM   timeslot_index, index, hdr, body
   WHERE  (($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot))
 ;

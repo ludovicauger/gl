@@ -23,7 +23,6 @@ SUBROUTINE SUSEPFCE(YDGEOMETRY,KNUMB,KSTGLO,PGM,PFGMWNE,YD_JB_STRUCT)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !      L.Berre       01-Jun-2010 Add test on LREDNMCQ
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

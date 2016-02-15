@@ -26,7 +26,6 @@ SUBROUTINE OBSCOR_LANCZOS(YDFIELDS,YDMTRAJ,PEV,PRITZ,KRITZ,KLANMAX,YDSTREAM)
 
 !**   MODIFICATIONS
 !      K. Yessad (Sept 2008): adapt to interface of LANDR + cleanings.
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     -----------------------------------------------------------------------
 
 USE FIELDS_MOD , ONLY : FIELDS

@@ -43,7 +43,6 @@ SUBROUTINE SEKF_WRITE(YDGEOMETRY,CDWRT)
 !       2008-08-03 - K. Scipal - added debug output for ASCAT data
 !                    (only first observation in assimilation window is written)
 !       2009-12-15 - P. de Rosnay lighter output in log file
-!       O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 !     ------------------------------------------------------------------
 

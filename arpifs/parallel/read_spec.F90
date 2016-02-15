@@ -14,7 +14,6 @@ SUBROUTINE READ_SPEC(YDMP,CD_CFILE, YD_SPEC,KSTEP, LDGRIB, LDBACKGR)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-May-2006 Generalized IO scheme
 !        T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! ------------------------------------------------------------------
 
 USE YOMMP  , ONLY : TMP

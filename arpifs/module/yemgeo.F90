@@ -97,6 +97,5 @@ LOGICAL :: LREDEL_IN_METRES
 
 END TYPE TEGEO
 
-TYPE(TEGEO), POINTER :: YREGEO => NULL()
 !     ------------------------------------------------------------------
 END MODULE YEMGEO

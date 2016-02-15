@@ -21,7 +21,6 @@ SUBROUTINE SMOS_PROCESS(YDGEM,PSMOS_OBS_BUF,KSMOS_BUF,PSMOS_ANGLE,&
 !          J. Munoz Sabater  July -2010 : New structure for smos_process
 !          J. Munoz Sabater  Oct  -2010 : Use new frame for ODB
 !          J. Munoz Sabater  Feb  -2012 : Use timeslot for observations and ODB query
-!          O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE YOMGEM    , ONLY : TGEM

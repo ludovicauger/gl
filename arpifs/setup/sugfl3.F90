@@ -48,7 +48,6 @@ SUBROUTINE SUGFL3(YDDIMV)
 !      K. Yessad (July 2014): Move some variables.
 !      M. Diamantakis Feb-2014: New LQM3D attribute for QM interpol limiter
 !      F. Vana & M. Kharoutdinov 09-Feb-2015 CRM fields.
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     End Modifications
 !------------------------------------------------------------------------------
 

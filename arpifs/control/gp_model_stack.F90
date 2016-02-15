@@ -30,8 +30,6 @@ SUBROUTINE GP_MODEL_STACK(YDGEOMETRY,YDFIELDS,CDCONF,LD_DFISTEP,PTRAJEC)
 !        R. El Khatib *Meteo-France* 02-Oct-2014
 
 ! Modifications
-! O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-! O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! -------------
 ! End Modifications
 !-------------------------------------------------------------------------------

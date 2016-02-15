@@ -41,7 +41,6 @@ CONTAINS
 !-----------------------------------------------------------------------
 
 SUBROUTINE ALLOCATE_TRAJ_SFC(YDDIM)
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 TYPE(TDIM) , INTENT(INOUT) :: YDDIM
 INTEGER(KIND=JPIM) :: J1,J2,JLAST
@@ -129,7 +128,6 @@ END SUBROUTINE ALLOCATE_TRAJ_SFC
 !-----------------------------------------------------------------------
 
 SUBROUTINE DEALLOCATE_TRAJ_SFC(YDDIM)
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 TYPE(TDIM) , INTENT(INOUT) :: YDDIM
 INTEGER(KIND=JPIM) :: J1,J2

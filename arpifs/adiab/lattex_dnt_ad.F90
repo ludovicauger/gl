@@ -67,7 +67,6 @@ SUBROUTINE LATTEX_DNT_AD(YDGEOMETRY,KST,KPROF,LDSETTLS,KXLAG,PESGP,PESGM,PXT0, &
 !  K. Yessad May 2009: complete recoding according to LATTEX_DNT-CY36.
 !  K. Yessad (Oct 2013): allow NESC without ICI-PC scheme.
 !  K. Yessad (July 2014): Move some variables, rename some variables.
-!  O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! End Modifications
 !------------------------------------------------------------------------------
 

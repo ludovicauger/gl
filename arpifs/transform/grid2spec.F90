@@ -13,7 +13,6 @@ SUBROUTINE GRID2SPEC(YDGEOMETRY,YDGP,YDSP)
 !     Original   19-Jan-04
 !     Y.Tremolet 21-Aug-04 Remove unnecessary copies
 !     Y.Tremolet 05-Apr-05 Fix for 2D fields
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

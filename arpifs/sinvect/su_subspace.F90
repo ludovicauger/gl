@@ -45,7 +45,6 @@ SUBROUTINE SU_SUBSPACE(YDGEOMETRY)
 !        Original       : 04-05-07
 !        M.Hamrud      01-May-2006 Generalized IO scheme
 !        M.Fisher 15-Feb-2013 SCALP_STRUCT
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

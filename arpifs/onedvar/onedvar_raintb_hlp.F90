@@ -33,7 +33,6 @@ SUBROUTINE ONEDVAR_RAINTB_HLP(YDGEOMETRY)
 !        A. Geer        4-Apr-2006  Retrieve 10m wind
 !        A. Geer       23-Oct-2006  Check M1QN3 failure codes, info to ODB
 !        A. Geer       27-Feb-2007  Store cloud diagnostics
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

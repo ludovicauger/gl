@@ -48,7 +48,6 @@ SUBROUTINE RADFLUX_LAYER(YDSURF, &
 !     --------------
 !      R J Hogan  May-Oct 2014: Pass through surface dn LW, partial derivative,
 !                 albedo and PMU0M (cosine of sun angle at last radiation call)
-!                 O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-----------------------------------------------------------------------
 
 USE SURFACE_FIELDS_MIX , ONLY : TSURF

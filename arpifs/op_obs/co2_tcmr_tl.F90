@@ -1,29 +1,25 @@
 SUBROUTINE CO2_TCMR_TL&
- & (YDDIMV, KDLEN  , KLEN  , KDCOUNT, KCOUNT, &
+ & (KFLEVG, KDLEN  , KLEN  , KDCOUNT, KCOUNT, &
  & PPRESH, PPRESF,&
- & YDGEMSPROF,&
+ & YDGP_TL,&
  & PPRESH5, PPRESF5, PSOLEL,&
- & YDGEMSPROF5,&
- &   PCO2MEAN)
+ & YDGP5,&
+ & PCO2MEAN)
 
 !*** *CO2_TCMR_TL* Tangent Linear Operator routine for aerosol optical depth observations.
 
 !**   INTERFACE.
 !     ----------
-!          *CO2_TCMR_TL* IS CALLED FROM *HOPTL*.
-!     CALL CO2_TCMR_TL(KDLEN,ILEN,IMXCOUNT,ZQF, ZTF, ZPRESH, ZPRESF, ZLS, ZGEMSPROF,
-!                  ZQF5, ZTF5, ZPRESH5, ZPRESF5, ZLS5, ZGEMSPROF5, ZXPP)
+
 !     WHERE KDLEN      = First dimension: Max number of observations, this set (INPUT)
 !           KLEN       = Number of aerosol optical depth obs (INPUT)
 !           IMXCOUNT   = Number of channels (INPUT)
 !           ZQF       =  Perturb in specific humidity at observation points, model levels (INPUT)
 !           ZTF       =  Perturb in temperature at observation points, model levels (INPUT)
 !           ZPRESH,ZPRESF = Perturb in Half/Full level pressure values at obs points, model levels (INPUT)
-!           ZGEMSPROF     =  Perturb in GEMS species, including aerosol mixing ratios (INPUT)
 !           ZQF5       =  Specific humidity at observation points, model levels (INPUT)
 !           ZTF5       =  Temperature at observation points, model levels (INPUT)
 !           ZPRESH5,ZPRESF5 =   Half/Full level pressure values at obs points, model levels (INPUT)
-!           ZGEMSPROF5     = GEMS species including aerosol mixing ratios (INPUT)
 
 !           ZXPP       = Aerosol optical depth at different wavelengths (OUTPUT)
 
@@ -50,15 +46,15 @@ SUBROUTINE CO2_TCMR_TL&
 !      IWAVL = [5, 8, 10, 13, 14, 15, 16]
 ! **** DEPENDS ON J.-J.'s choice of numbering in su_aerop.F90 !!!!!!
 ! O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+!     A. Geer     29-Dec-2015    OOPS cleaning: remove GEMSPROF and GFL references
+
 !-----------------------------------------------------------------------
 
-USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOM_YGFL , ONLY : YGFL
 USE YOMDB
 USE YOMCST   , ONLY : RG, RMD, RMCO2
-USE TYPE_GEMS_PROFILES, ONLY : TYPE_GEMSPROF
+USE GOM_PLUS , ONLY : TYPE_GOM_PLUS, IH
 
 IMPLICIT NONE
 
@@ -67,19 +63,18 @@ IMPLICIT NONE
 !*       0.1   ARGUMENTS
 !              ---------
 
-TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN, KLEN, KDCOUNT
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEVG, KDLEN, KLEN, KDCOUNT
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCOUNT(KDLEN) 
 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PPRESH5(KDLEN,0:YDDIMV%NFLEVG) ! PRESSURE ON HALF LEVELS FROM TRAJ
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PPRESF5(KDLEN,YDDIMV%NFLEVG)   ! PRESSURE ON FULL LEVELS FROM TRAJ
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PPRESH5(KDLEN,0:KFLEVG) ! PRESSURE ON HALF LEVELS FROM TRAJ
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PPRESF5(KDLEN,KFLEVG)   ! PRESSURE ON FULL LEVELS FROM TRAJ
 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PPRESH(KDLEN,0:YDDIMV%NFLEVG) ! perturbation on PRESSURE ON HALF LEVELS
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PPRESF(KDLEN,YDDIMV%NFLEVG) !  " "    PRESSURE ON FULL LEVELS
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PPRESH(KDLEN,0:KFLEVG) ! perturbation on PRESSURE ON HALF LEVELS
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PPRESF(KDLEN,KFLEVG) !  " "    PRESSURE ON FULL LEVELS
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSOLEL(KDLEN)          ! SOLAR ELEVATION
 
-TYPE (TYPE_GEMSPROF)   ,INTENT(INOUT) :: YDGEMSPROF(KDLEN,YGFL%NGEMS)
-TYPE (TYPE_GEMSPROF)   ,INTENT(IN)    :: YDGEMSPROF5(KDLEN,YGFL%NGEMS)
+TYPE (TYPE_GOM_PLUS),INTENT(IN)  :: YDGP5
+TYPE (TYPE_GOM_PLUS),INTENT(IN)  :: YDGP_TL
 
 REAL(KIND=JPRB)   ,INTENT(OUT) :: PCO2MEAN(KDLEN,KDCOUNT) ! AEROSOL OPT DEPTH PERTURBATION 
 
@@ -88,7 +83,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT) :: PCO2MEAN(KDLEN,KDCOUNT) ! AEROSOL OPT DEPTH PE
 
 INTEGER(KIND=JPIM) :: JK, JL, JJ, JF, JLEN, J, INDEX
 
-REAL(KIND=JPRB), DIMENSION(KLEN,YDDIMV%NFLEVG)   :: ZCO2MR5, ZCO2MR
+REAL(KIND=JPRB), DIMENSION(KLEN,KFLEVG)   :: ZCO2MR5, ZCO2MR
 REAL(KIND=JPRB), DIMENSION(KDLEN,KDCOUNT)   :: ZCO2MEAN5
 REAL(KIND=JPRB)    :: ZDP5, ZDP, ZDPSUM, ZDPSUM5
 REAL(KIND=JPRB)    :: ZMMR2VMR
@@ -96,7 +91,7 @@ REAL(KIND=JPRB), DIMENSION(60) :: ZAK_PRES
 REAL(KIND=JPRB), DIMENSION(600) :: ZDUM
 REAL(KIND=JPRB), DIMENSION(10,60) :: ZAK
 REAL(KIND=JPRB), DIMENSION(10) :: ZAK_SELEL
-REAL(KIND=JPRB), DIMENSION(YDDIMV%NFLEVG) :: ZAK_MODEL
+REAL(KIND=JPRB), DIMENSION(KFLEVG) :: ZAK_MODEL
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -178,25 +173,19 @@ DATA ZDUM /&
  
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CO2_TCMR_TL',0,ZHOOK_HANDLE)
-ASSOCIATE(NGEMS=>YGFL%NGEMS, NGHG=>YGFL%NGHG, &
- & NFLEVG=>YDDIMV%NFLEVG)
 
 ZAK=RESHAPE(ZDUM,(/10,60/))
 
 ZMMR2VMR=RMD/RMCO2
 
-IF(NGHG > 0) THEN
-  DO JLEN=1,KLEN
-    DO JF=1,NGEMS
-      IF(YDGEMSPROF5(JLEN,JF)%IGRIB == 210061) THEN ! CO2 mixing ratio and pert
-        ZCO2MR5(JLEN,:)=YDGEMSPROF5(JLEN,JF)%MODELPROF(:)
-        ZCO2MR(JLEN,:)=YDGEMSPROF(JLEN,JF)%MODELPROF(:)
-      ENDIF
-    ENDDO ! loop over GEMS species
-  ENDDO
-ENDIF
-
-
+DO JLEN=1,KLEN
+  DO JF=1,YDGP5%NGEMS
+    IF(YDGP5%GEMS_IGRIB(JF) == 210061) THEN ! CO2 mixing ratio and pert
+      ZCO2MR5(JLEN,:)=YDGP5%GEMS(JLEN,1:KFLEVG,IH,JF)
+      ZCO2MR(JLEN,:)=YDGP_TL%GEMS(JLEN,1:KFLEVG,IH,JF)
+    ENDIF
+  ENDDO ! loop over GEMS species
+ENDDO
 
 ! initialise perturbations to zero 
 PCO2MEAN(:,:) = 0.0_JPRB 
@@ -220,9 +209,9 @@ DO JJ=1,KDCOUNT
       IF(PSOLEL(JL) <= ZAK_SELEL(10)) INDEX=10
     ENDIF
     
-    CALL INTAVG(ZAK_PRES,ZAK(INDEX,:),60,60,1,NFLEVG,PPRESF5(JL,:)/100.0,ZAK_MODEL)
+    CALL INTAVG(ZAK_PRES,ZAK(INDEX,:),60,60,1,KFLEVG,PPRESF5(JL,:)/100.0,ZAK_MODEL)
     
-    DO JK=1,NFLEVG
+    DO JK=1,KFLEVG
 
       ZDP5=PPRESH5(JL,JK)-PPRESH5(JL,JK-1)
       ZDP =PPRESH(JL,JK) -PPRESH(JL,JK-1)
@@ -244,6 +233,6 @@ DO JJ=1,KDCOUNT
 ENDDO ! loop over channels
 
 !-----------------------------------------------------------------------
-END ASSOCIATE
+
 IF (LHOOK) CALL DR_HOOK('CO2_TCMR_TL',1,ZHOOK_HANDLE)
 END SUBROUTINE CO2_TCMR_TL

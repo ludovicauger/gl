@@ -34,8 +34,6 @@ SUBROUTINE TRANSINVH(YDGEOMETRY,YDMTRAJ,YDGFL,YDGMV,CDCONF, YDSP)
 !        N Wedi (Nov 2011) : add LGRADSP and LLVFP
 !        R. El Khatib 17-Jul-2012 Fullpos move away
 !        K. Yessad (July 2014): Move some variables.
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

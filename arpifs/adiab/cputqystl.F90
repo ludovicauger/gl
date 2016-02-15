@@ -77,8 +77,6 @@ SUBROUTINE CPUTQYSTL(YDDIMV,YDGMV, KPROMA, KSTART, KPROF, KFLEV, PDT, KPQ, KPQL,
 !   -------------
 !         26/04/10 Y.Bouteloup (Only one call to cputqystl in mf_phystl)
 !         23/02/11 O.Riviere (Add. tendencies for Ql/Qi)
-!         O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!         O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! -------------------------------------------------------------------
 
 USE YOMDIMV  , ONLY : TDIMV

@@ -58,7 +58,6 @@ SUBROUTINE RRTM_RRTM_140GP&
 !     JJMorcrette 20080424 3D fields of CO2, CH4, N2O, NO2, CFC11, 12, 22, and CCL4
 !     JJMorcrette 20110613 flexible number of g-points
 !     P Bechtold 14/05/2012 replace ZHEATF by core constants RG*RDAY/RCPD
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPIM, JPRB

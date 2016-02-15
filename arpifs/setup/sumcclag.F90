@@ -47,7 +47,6 @@ SUBROUTINE SUMCCLAG(YDGEM,KULOUT)
 !      K. Yessad (July 2014): NSTOP dependent calculations moved from SUMCC to SUMCCLAG.
 !      J. Flemming (Jan 2014) Climate run for MACC / composition (input of emissions and dry deposition velocities)
 !      F. Vana  05-Mar-2015  Support for single precision
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !      ----------------------------------------------------------------
 
 USE YOMGEM   , ONLY : TGEM

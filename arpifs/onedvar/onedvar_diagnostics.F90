@@ -6,7 +6,7 @@
 
 ! A. Geer    16-Feb-2007     First implementation
 
-SUBROUTINE ONEDVAR_DIAGNOSTICS(YDDIMV, &
+SUBROUTINE ONEDVAR_DIAGNOSTICS(YDVAB,YDDIMV, &
  & KSTART, KEND,&! in: start and end points in grid point array 
  & KPROMA,&! in: no of grid pts.
  & P_SFC,&! in: pressure @ sfc
@@ -25,16 +25,16 @@ SUBROUTINE ONEDVAR_DIAGNOSTICS(YDDIMV, &
  & PRS_SFC)   ! out: surface snow rate)
  
 ! Module constants
-! O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+USE YOMVERT     , ONLY : TVAB, TVETA, TVFE
 USE YOMDIMV     , ONLY : TDIMV
 USE YOMCST       , ONLY: RG, RD
 USE PARKIND1     , ONLY: JPRB, JPIM
-USE YOMVERT      , ONLY: YRVAB
 USE YOMHOOK      , ONLY: LHOOK, DR_HOOK
 
 IMPLICIT NONE
 
 ! Interface
+TYPE(TVAB) , INTENT(INOUT) :: YDVAB
 TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 INTEGER (KIND=JPIM), INTENT (IN) :: KSTART, KEND, KPROMA
 
@@ -62,7 +62,7 @@ CALL ONEDVAR_RAIN_COEFFS (ZRHO_RAIN, ZRHO_SNOW, ZCONV_RAIN, ZCONV_SP)
 DO I_PROF = KSTART, KEND
 
   ! Calculate half level pressures
-  ZPH(1:YDDIMV%NFLEVG+1) = YRVAB%VBH (0:YDDIMV%NFLEVG) * P_SFC(I_PROF) + YRVAB%VAH (0:YDDIMV%NFLEVG)
+  ZPH(1:YDDIMV%NFLEVG+1) = YDVAB%VBH (0:YDDIMV%NFLEVG) * P_SFC(I_PROF) + YDVAB%VAH (0:YDDIMV%NFLEVG)
 
   ! Calculate full level pressure width, and logarithmic pressure ratio
   DO I_LEV = 1, YDDIMV%NFLEVG

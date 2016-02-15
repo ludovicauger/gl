@@ -30,8 +30,6 @@ SUBROUTINE CAEINCW(YDGEOMETRY,YDSURF)
 !   M.Hamrud      01-Jul-2006 Revised surface fields
 !   R. El Khatib : 23-Apr-2010 use diwgrid_mod instead of diwgrid
 !   K. Yessad (July 2014): Move some variables.
-!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !--------------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

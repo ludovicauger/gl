@@ -33,7 +33,6 @@ SUBROUTINE DIWRGRID_SURF_EXT(YDGEOMETRY,KIOPROC,KNUM,KIND,KDIM,PREAL,LD_GATHERV)
 !      Y.Seity       17-Nov-2008 bf for procs dealing with E-zone only
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      K. Yessad (July 2014): Move some variables.
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

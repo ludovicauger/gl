@@ -14,7 +14,7 @@ SUBROUTINE CALVER(YDDIMV,KDLEN,KDBDY,KSET,KMXCOUNT,KPNLV,PRES,KCOUNT,PRESF5,KCMX
 !           J. Hague      21-03-2011  YDGOM Derived type added
 !           F. Taillefer  05-01-2012  use new QACOST type structure
 !     A. Geer         26-Mar-2012 : GOM modernisation
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+!     A. Geer         12-Oct-2015   Temporarily broken during OOPS obsop refactoring
 !-----------------------------------------------------------------------
 
 USE YOMDIMV  , ONLY : TDIMV
@@ -23,8 +23,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCST   , ONLY : ROMEGA   ,RD
-USE YOMOBSET , ONLY : MLNSET
-USE YOMVNMB  , ONLY : NVNUMB
 USE YOMANCS  , ONLY : RMDI
 USE YOMDB
 USE QALBAR   , ONLY : LRESCPL
@@ -90,7 +88,10 @@ IF ( .NOT. LRESCPL ) RETURN
 
 !  - 1.1 -  boucle sur les obs.
 
-DO JOBS = 1 , MLNSET(KSET)
+! AJGDB: Previously accessed via a use statement from the now-vanished YOMOBSET , ONLY : MLNSET
+! When refactored for OOPS, this should probably just be YDGP5%NDLEN (see hop):
+DO JOBS = 1 , 0
+! AJGDB DO JOBS = 1 , MLNSET(KSET)
   IPOSM     = ROBHDR(JOBS,MDB_MAPOMM_AT_INDEX)
   LLGOT     = GOM_GET(YDGOM, IPOSM, GID%CORI, ZRCORI)
   ZRCORI(1) = MAX( ZRCORI(1), ROMEGA )
@@ -209,7 +210,7 @@ DO JOBS = 1 , MLNSET(KSET)
     ELSEIF ( INUMB == VARNO%U10M) THEN
       ROBODY(IBODY,ICMXXX) = ZV1(1)
       ROBODY(IBODY+1,ICMXXX) = ROBODY(IBODY,ICMXXX)
-    ELSEIF ( INUMB == VARNO%SCATFF) THEN
+    ELSEIF ( INUMB == VARNO%SCATU) THEN
       ROBODY(IBODY,ICMXXX) = ZV1(1)
       ROBODY(IBODY+1,ICMXXX) = ROBODY(IBODY,ICMXXX)
     ELSE

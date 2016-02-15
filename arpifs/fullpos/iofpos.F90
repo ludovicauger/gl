@@ -44,8 +44,6 @@ SUBROUTINE IOFPOS(YDGEOMETRY,YDSURF,CDW)
 !      the very specific case of the conf. 928 where a wind fields reduction is
 !      bypassed in the spectral transforms (second part).
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! End Modifications
 !------------------------------------------------------------------------------
 

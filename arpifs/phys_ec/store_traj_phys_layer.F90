@@ -47,7 +47,6 @@ SUBROUTINE STORE_TRAJ_PHYS_LAYER(YDGMV,YDSURF, KDIM, &
 !     MODIFICATIONS.
 !     --------------
 !     F. Vana  28-Nov-2013 : Redesigned trajectory handling
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 !-----------------------------------------------------------------------
 

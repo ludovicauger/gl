@@ -68,13 +68,10 @@ SUBROUTINE SUSPECA(YDGEOMETRY,YDGFL,YDGFL5,KFILE, LDATA, PSPVOR, PSPDIV, PSPT, P
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      K. Yessad (July 2014): Move some variables.
 !      P.Marguinaud : 10-Oct-2014 Read spectral fields using the IO server and use RDFA2SP
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     -------------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE YOMGFL   , ONLY : TGFL
-USE YOMGFL5  , ONLY : TGFL5
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : N3DINI, LSUSPECA_GP
@@ -88,16 +85,15 @@ USE IOSPECA_MOD, ONLY : IOSPECA_COUNT,&
                       & IOSPECA_VSETOFF,&
                       & IOSPECA_SELECTF
 USE ERLBC_MOD, ONLY : YSUSPCTX
-
 USE IOFLDDESC_MOD, ONLY : IOFLDDESC
 
 !     -------------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
-TYPE(TGFL) , INTENT(INOUT) :: YDGFL
-TYPE(TGFL5), INTENT(INOUT) :: YDGFL5
+TYPE(GEOMETRY)    ,INTENT(INOUT) :: YDGEOMETRY
+TYPE(TGFL)        ,INTENT(INOUT) :: YDGFL
+TYPE(TGFL)        ,INTENT(INOUT) :: YDGFL5
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFILE 
 LOGICAL           ,INTENT(OUT)   :: LDATA 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPVOR(:,:) 
@@ -111,10 +107,12 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPSVD(:,:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPUB(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPVB(:) 
 LOGICAL           ,INTENT(IN)    :: LDINOR 
+
 !     -------------------------------------------------------------------------
 !     IFLDSPG: total number of fields to read
 !     IVSETOFF: V-set offset for re-ordered fields
 !     ZSPBUFL: a chunk of of spectral buffer fields (local)
+
 INTEGER (KIND=JPIM) :: IFLDSPG, IFLDSPS
 INTEGER (KIND=JPIM) :: I3DINI
 LOGICAL   :: LLINOR

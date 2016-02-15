@@ -16,7 +16,6 @@ SUBROUTINE RRTM_SETCOEF_140GP(YDDIMV,KIDIA,KFDIA,KLEV,P_COLDRY,P_WBROAD,P_WKL,&
 !     fractions related to the pressure and temperature interpolations.
 !     Also calculate the values of the integrated Planck functions 
 !     for each band at the level and layer temperatures.
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPIM, JPRB

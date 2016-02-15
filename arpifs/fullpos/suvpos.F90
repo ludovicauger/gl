@@ -74,7 +74,6 @@ SUBROUTINE SUVPOS(YDDIMV,CDCONF,PPLEV,KPPLEV,KI2FLD,KN2FLD,KI3FLD,KN3FLD,KINDLEV
 !      R. El Khatib : 07-Jul-2014 remove exception on filtering U,V,Psi,Khi for PV surfaces
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !      R. El Khatib 26-Nov-2014 Bugfix for isothermic levels when Vor or Div are in the request list
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

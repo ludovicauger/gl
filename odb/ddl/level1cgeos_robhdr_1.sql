@@ -24,7 +24,7 @@ CREATE VIEW level1cgeos_robhdr_1 AS
          lat, lon,                     // r/o
          statid,                       // r/o
          stalt,                        // r/o
-  FROM   timeslot_index, index, hdr, sat
+  FROM   timeslot_index, index, hdr
   WHERE	 (obstype = $satem)
     AND  (codetype = $rad1c)
     AND  (($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot))

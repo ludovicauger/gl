@@ -6,8 +6,6 @@ SUBROUTINE SUGRIDUA_MAP_PART2(YDGEOMETRY,YDGFL,KREP, YDSUGACTX)
 !     ------- 
 !      Philippe Marguinaud *METEO FRANCE* 
 !      Original : 01-10-2014
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

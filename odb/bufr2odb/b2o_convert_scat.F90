@@ -85,10 +85,10 @@ subset_loop: do while (b2o_next_subset(handle))
   call convert(handle, 011012, g_ff)
   call convert(handle, 0, g_u10m)
   call convert(handle, 0, g_v10m)
-  call convert(handle, 0, g_scatff)
-  call convert(handle, 0, g_scatdd)
-  call convert(handle, 0, g_scatff)
-  call convert(handle, 0, g_scatdd)
+  call convert(handle, 0, g_scatu)
+  call convert(handle, 0, g_scatv)
+  call convert(handle, 0, g_scatu)
+  call convert(handle, 0, g_scatv)
 
   sat(iobs,k_satid) = satid
   sat(iobs,k_satinst) = 142  ! AMI/Scatterometer ESA ERS 2 satellite

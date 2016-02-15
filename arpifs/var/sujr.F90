@@ -39,7 +39,6 @@ SUBROUTINE SUJR(YDMP)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !      V. Guidard    01-Apr-2004 bugfix on FUVB
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE YOMMP    , ONLY : TMP

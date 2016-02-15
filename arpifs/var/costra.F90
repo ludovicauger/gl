@@ -38,9 +38,7 @@ SUBROUTINE COSTRA(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !      A. Geer      27-Jul-2015   VarBC is now an object passed by argument, for OOPS
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 !     ------------------------------------------------------------------
 
@@ -98,7 +96,7 @@ IF(NCONF == 801.AND.LL3DHYD_SPQ)THEN
 !           Usual 3D quadratic spectral cost-function
     WRITE(NULOUT,*) ' COSTRA ====       '
     IF (LELAM) THEN
-      CALL ECOSJR(YDGEOMETRY,YDFIELDS,YDMTRAJ)
+      CALL ECOSJR(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
     ELSE
       CALL COSJR(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
     ENDIF

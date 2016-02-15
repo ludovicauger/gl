@@ -11,8 +11,6 @@ SUBROUTINE WRMLFP_IO_SERV(YDGEOMETRY,YDSURF,CDCONF,LDLAG)
 !        *CALL* *WRMLFP_IO_SERV(...)
 
 !        Explicit arguments :     CDCONF - configuration of call
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !        --------------------     LDLAG - TRUE if called in "lagged" mode
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

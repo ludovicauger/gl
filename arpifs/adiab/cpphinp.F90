@@ -42,7 +42,6 @@ SUBROUTINE CPPHINP(YDGEOMETRY,KST,KEND,&
 !        Y.Bouteloup 21-Jan-2011 : Compute pmu0m as average of pmu0 instead of 
 !                                  pmu0(mean time)
 !      2011-05-10 E. Bazile: PMU0M=PMU0 for NRADFR=1
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

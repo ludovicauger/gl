@@ -45,8 +45,6 @@ SUBROUTINE RADIATION_LAYER(YDDIMV,YDSURF,&
 !     MODIFICATIONS.
 !     --------------
 !      June 2014  R. Hogan   Pass surface LW down flux (PSRLWD) to RADINA
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 !-----------------------------------------------------------------------
 

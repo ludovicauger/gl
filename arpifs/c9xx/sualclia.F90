@@ -29,7 +29,6 @@ SUBROUTINE SUALCLIA(YDGEOMETRY)
 !      Modified : 03-01-13 D. Giard      Add XPDL for spectral smoothing
 !      Modified : 05-04-04 D. Giard      Remove semi-envelope
 !      K. Yessad (July 2014): Move some variables.
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

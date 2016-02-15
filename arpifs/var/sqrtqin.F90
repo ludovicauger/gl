@@ -13,7 +13,6 @@ SUBROUTINE SQRTQIN(YDGEOMETRY,YDSPERR)
 !     --------------
 !        Original 06-Oct-2003
 !        Y.Tremolet    23-Jul-2004 Change interface
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -56,7 +55,7 @@ ENDDO
 IF (LJQVCOR) CALL JQVCOR(YDGEOMETRY,YDSPERR, ERRVCORIN)
 
 ! Multiply by horizontal correlations
-IF (LJQHCOR) CALL JQHCORIN(YDSPERR)
+IF (LJQHCOR) CALL JQHCORIN(YDGEOMETRY%YRLAP,YDSPERR)
 
 ! De-normalisation of model errors (see jgnrsi)
 DO JF=1,YDSPERR%NS2D

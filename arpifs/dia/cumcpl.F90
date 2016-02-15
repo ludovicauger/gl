@@ -68,7 +68,6 @@ SUBROUTINE CUMCPL(YDDIM,KLEVCO,KSTA,KEND,KSTGLO,KTS,&
 !     K. Yessad (Dec 2008): remove dummy CDLOCK + cleanings
 !     A.Alias    13-Oct-2009 Add fields for IPCC AR5 (E.Maisonnave)
 !     K. Yessad (July 2014): Move some variables.
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE YOMDIM   , ONLY : TDIM

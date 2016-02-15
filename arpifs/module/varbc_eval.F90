@@ -57,7 +57,8 @@ CONTAINS
 ! ========
 
 SUBROUTINE EVAL_BIAS (YDVARBC, KXVARBC, KMXCOUNT, KCOUNT, KDLEN,  &
-    &  KPRED, KBODYPRED, KBODYPREDSTART, PPRED, PBODYPRED, LDTL, PBIAS)  
+    &  KPRED, KBODYPRED, KBODYPREDSTART, PPRED, PBODYPRED, LDTL, PBIAS,&
+    &  PCLD)  
 !-----------------------------------------------------------------------
 !   EVAL_BIAS - Evaluate bias
 
@@ -102,7 +103,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)  :: PPRED(0:KPRED,KDLEN)
 REAL(KIND=JPRB),INTENT(IN), POINTER :: PBODYPRED(:,:,:) ! Expecting (KBODYPRED,KDLEN,KMXCOUNT) 
 LOGICAL, INTENT(IN) :: LDTL
 REAL(KIND=JPRB)   ,INTENT(OUT) :: PBIAS(KDLEN,KMXCOUNT) 
-
+REAL(KIND=JPRB)   ,INTENT(IN), OPTIONAL  :: PCLD(KDLEN,KMXCOUNT)
 REAL(KIND=JPRB)  :: ZPRED(0:KPRED,KDLEN) 
 
 INTEGER(KIND=JPIM) :: IPF, IBD, IX, IP, IB, IPARAM
@@ -127,13 +128,13 @@ DO IBD = 1, KMXCOUNT
     IX = KXVARBC(IPF,IBD)            
     IF (IX==0.OR.IX==NMDI) CYCLE
 
-    IF(LDTL .AND. (YDVARBC(IX)%LLMASKCLD .OR. YDVARBC(IX)%LLMASKRS) ) THEN
-      CALL ABOR1('VARBC for OOPS: cloud or radiosonde mask not yet supported')
-      !IF(PRESENT(PCLD))THEN
-      !  IF ((YDVARBC(IX)%LLMASKCLD) .AND. & 
-      !      & (PCLD(IPF,IBD) > 0 )) CYCLE 
-      !ENDIF
+    IF(LDTL .AND. PRESENT(PCLD))THEN
+      IF ((YDVARBC(IX)%LLMASKCLD) .AND. & 
+          & (PCLD(IPF,IBD) > 0 )) CYCLE 
+    ENDIF
 
+    IF(LDTL .AND. YDVARBC(IX)%LLMASKRS)  THEN
+      CALL ABOR1('VARBC for OOPS: radiosonde mask not yet supported')
       !IF ((YDVARBC(IX)%LLMASKRS) .AND. & 
       !     & (IMASKRS(MOD(NINT(PLON(IPF)),360)+1,NINT(90.0-PLAT(IPF))+1) == 0)) &
       !     &                             CYCLE  !! Not near radiosondes
@@ -242,7 +243,8 @@ END SUBROUTINE HIST_STATS
 
 SUBROUTINE EVAL_BIASAD (YDVARBC, APARAMS_COMP, NPARAMS_COMP, KMXPARAMS_COMP, &
                       & KSET, KXVARBC, KMXCOUNT, KCOUNT, KDLEN, &
-                      & KPRED, KBODYPRED, KBODYPREDSTART, PPRED, PBODYPRED, PBIAS)  
+                      & KPRED, KBODYPRED, KBODYPREDSTART, PPRED, PBODYPRED, PBIAS,&
+                      & PCLD)  
 !-----------------------------------------------------------------------
 !   EVAL_BIAS - Evaluate bias
 
@@ -296,7 +298,7 @@ INTEGER(KIND=JPIM),INTENT(IN)  :: KBODYPREDSTART
 !REAL(KIND=JPRB)   ,INTENT(IN)  :: PLAT(KDLEN)
 !REAL(KIND=JPRB)   ,INTENT(IN)  :: PLON(KDLEN)
 REAL(KIND=JPRB)   ,INTENT(IN) :: PBIAS(KDLEN,KMXCOUNT) 
-!REAL(KIND=JPRB)   ,INTENT(IN), OPTIONAL  :: PCLD(KDLEN,KMXCOUNT) 
+REAL(KIND=JPRB)   ,INTENT(IN), OPTIONAL  :: PCLD(KDLEN,KMXCOUNT) 
 REAL(KIND=JPRB)  :: ZPRED(0:KPRED,KDLEN) 
 REAL(KIND=JPRB),INTENT(IN), POINTER :: PBODYPRED(:,:,:) ! Expecting (KBODYPRED,KDLEN,KMXCOUNT) 
 
@@ -320,10 +322,10 @@ DO IBD = 1, KMXCOUNT
     IX = KXVARBC(IPF,IBD)            
     IF (IX==0.OR.IX==NMDI) CYCLE
 
-    !IF(PRESENT(PCLD))THEN 
-    !  IF ((YDVARBC(IX)%LLMASKCLD) .AND. & 
-    !     & (PCLD(IPF,IBD) > 0)) CYCLE
-    !ENDIF
+    IF(PRESENT(PCLD))THEN 
+      IF ((YDVARBC(IX)%LLMASKCLD) .AND. & 
+         & (PCLD(IPF,IBD) > 0)) CYCLE
+    ENDIF
     !IF ((YDVARBC(IX)%LLMASKRS) .AND. & 
     !     & (IMASKRS(MOD(NINT(PLON(IPF)),360)+1,NINT(90.0-PLAT(IPF))+1) == 0)) &
     !     &                             CYCLE  !! Not near radiosondes

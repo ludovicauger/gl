@@ -51,8 +51,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suvar.intfb.h"
 #include "suvwrk.intfb.h"
 
-
-LHOOK=.TRUE.
 IF (LHOOK) CALL DR_HOOK('IFS_INIT',0,ZHOOK_HANDLE)
 
 CLINE='----------------------------------'
@@ -108,7 +106,6 @@ CALL SUMP0(NULOUT,NULNAM)
 !*    Initialize control of variational assimilation
 WRITE(NULOUT,*) '---- Set up variational assimilation ',CLINE
 CALL SUVAR(NULOUT)
-IF (LVARBC) CALL ABOR1('IFS_INIT: OOPS not ready for VarBC')
 
 !*    Initialize GRIB packing options
 WRITE(NULOUT,*) '--- Set up GRIB packing options ---',CLINE

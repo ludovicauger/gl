@@ -40,7 +40,6 @@ SUBROUTINE CTVTOTTL(YDGEOMETRY,KSTART,KPROF,PT,PQ,PT5,PQ5)
 !        Original : 01-07-24
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Jidane  08-04-2006 : Reintro of R dep. on q variables under key
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

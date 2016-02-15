@@ -108,8 +108,6 @@ SUBROUTINE SU_SURF_FLDS(YDDIMV,YDSURF)
 !          S.Remy, 28/1/2015, Injection heights for aerosols and chemical species
 !          A. Agusti-Panareda 30-Oct-2013 Add GPP/REC flux adjustment coefficients
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE YOMDIMV            , ONLY : TDIMV

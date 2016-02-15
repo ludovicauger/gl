@@ -18,6 +18,8 @@ SUBROUTINE SUALOBS
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      M.Hamrud      15-Feb-2005 New-style GOM arrays
 !      A.Geer        22-Mar-2012 GOM rewrite
+!      A.Geer        12-Oct-2015 Retirement of YOMOBSET; the _THSAFE 
+!                                version lingers on for now.
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -28,7 +30,6 @@ USE YOMCT0   , ONLY : LALLOPR
 USE YOMDIMO  , ONLY : NMXSET  
 USE YOMOBA   , ONLY : ROBDD1   ,ROBDD2   ,MOBDD1   ,&
  & MOBDD2     
-USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MMXBDY   ,MTSLSET
 USE YOMOBSET_THSAFE
 USE YOMCMDDR , ONLY : NLEND1I  ,NLEND1R  ,NLEND2I  ,NLEND2R
 USE OML_MOD  , ONLY : OML_MAX_THREADS
@@ -60,19 +61,6 @@ IF(.NOT.ALLOCATED(MOBDD1)) THEN
   ALLOCATE(ROBDD2(NLEND2R))
   IF(LLP)WRITE(IU,9) 'ROBDD2   ',SIZE(ROBDD2   ),SHAPE(ROBDD2   )
 ENDIF
-
-!    -------------------------------------------------------------------
-!*          3. ARRAYS FOR OBSERVATION SETS (YOMOBSET) [NON (TOVS/SCATT)]
-!              --------------------------------------
-
-ALLOCATE(MTYPOB (NMXSET))
-IF(LLP)WRITE(IU,9) 'MTYPOB   ',SIZE(MTYPOB   ),SHAPE(MTYPOB   )
-ALLOCATE(MMXBDY (NMXSET))
-IF(LLP)WRITE(IU,9) 'MMXBDY   ',SIZE(MMXBDY   ),SHAPE(MMXBDY   )
-ALLOCATE(MLNSET (NMXSET))
-IF(LLP)WRITE(IU,9) 'MLNSET   ',SIZE(MLNSET   ),SHAPE(MLNSET   )
-ALLOCATE(MTSLSET (NMXSET))
-IF(LLP)WRITE(IU,9) 'MTSLSET  ',SIZE(MTSLSET  ),SHAPE(MTSLSET  )
 
 !    -------------------------------------------------------------------
 !*          3.1 ARRAYS FOR THREAD-SAFE OBSERVATION SETS (YOMOBSET) [NON (TOVS/SCATT)]

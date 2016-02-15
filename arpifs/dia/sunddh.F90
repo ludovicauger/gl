@@ -71,8 +71,6 @@ SUBROUTINE SUNDDH(YDGEOMETRY,YDSURF)
 !     26-10-11, L. Jones: MACC: Bug fix and removal of duplicate logic.
 !      R. El Khatib 22-Mar-2012 Fix uninitialized variables
 !     M. Ahlgrimm Apr 2014: Add lake variables and precip fraction to DDH output
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !------------------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

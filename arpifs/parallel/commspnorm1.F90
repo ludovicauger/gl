@@ -43,7 +43,6 @@ SUBROUTINE COMMSPNORM1(YDGEOMETRY,KFIELDSL,KFIELDSG,PMLOCAL,PMGLOBAL,KSMAX,KIOMA
 !      R. El Khatib : 02-21-20 Fullpos B-level distribution
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

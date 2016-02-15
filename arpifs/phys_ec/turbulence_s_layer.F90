@@ -54,7 +54,6 @@ SUBROUTINE TURBULENCE_S_LAYER(YDSURF, &
 !     MODIFICATIONS.
 !     --------------
 !      2013-08-07 M. Janiskova - adding zfrsoti, zevapsnw to vdfmains
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 !-----------------------------------------------------------------------
 

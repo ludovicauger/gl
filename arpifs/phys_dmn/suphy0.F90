@@ -99,7 +99,6 @@ SUBROUTINE SUPHY0(YDGEM,KULOUT)
 !        T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !        JF. Gueremy : 2014-05 GCVCINC CIN threshold for triggering condition
 !        L. Bengtsson: 2014-08 Update to CA setup
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! ------------------------------------------------------------------------
 
 USE YOMGEM   , ONLY : TGEM

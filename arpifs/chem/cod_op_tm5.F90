@@ -48,7 +48,6 @@ SUBROUTINE COD_OP_TM5&
 !     --------
 !     Process cloud optical thickness at 0.55 um from mass mixing ratio
 !     of liquid and ice water
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 !-----------------------------------------------------------------------
 USE YOMDIMV  , ONLY : TDIMV

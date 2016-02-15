@@ -1,6 +1,6 @@
-SUBROUTINE GP_KAPPA( &
+SUBROUTINE GP_KAPPA(&
  ! --- INPUT --------------------------------------------------
- & KPROMA,KSTART,KPROF,KFLEV,&
+ & YDVAB, KPROMA,KSTART,KPROF,KFLEV,&
  & PDTS2,PUT0L,PVT0L,PVORT0,PDIVT0,&
  & PLHU0,PLHV0,PRES0,PSPT0L,PSPT0M,PRDELP,PSLHDA,PSLHDD0,&
  ! --- OUTPUT -------------------------------------------------
@@ -84,17 +84,18 @@ SUBROUTINE GP_KAPPA( &
 ! End Modifications
 !     ------------------------------------------------------------------
 
+USE YOMVERT  , ONLY : TVAB, TVETA, TVFE
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 
 USE YOMDYNA  , ONLY : LSLHD_STATIC
 USE YOMDYN   , ONLY : YRDYN
-USE YOMVERT  , ONLY : YRVAB
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TVAB) , INTENT(INOUT) :: YDVAB
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
@@ -127,7 +128,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('GP_KAPPA',0,ZHOOK_HANDLE)
 ASSOCIATE(SLHDB=>YRDYN%SLHDB, SLHDDIV=>YRDYN%SLHDDIV, SLHDHOR=>YRDYN%SLHDHOR, &
  & SLHDRATDDIV=>YRDYN%SLHDRATDDIV)
-
 !    --------------------------------------------------------
 
 !*       0.   Basic settings
@@ -142,7 +142,7 @@ IF (LSLHD_STATIC) THEN
 ELSE
 
   DO JLEV=1,KFLEV
-    ZC=0.5_JPRB*SLHDHOR*(YRVAB%VBH(JLEV)+YRVAB%VBH(JLEV-1))
+    ZC=0.5_JPRB*SLHDHOR*(YDVAB%VBH(JLEV)+YDVAB%VBH(JLEV-1))
     DO JROF=KSTART,KPROF
 
       ! diagnose wind derivatives along pressure levels (quasi horizontal)

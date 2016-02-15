@@ -5680,7 +5680,6 @@ genc(Boolean views_only)
       char *file = IOresolve_env(setup_file);
       fp = strequ(file,"/dev/null") ? NULL : FOPEN(file, "w");
       if (!fp) {
-	fp = stderr;
 	if (!strequ(file,"/dev/null")) PERROR(file);
       }
       else {
@@ -5701,7 +5700,7 @@ genc(Boolean views_only)
     shell = shell ? STRDUP(shell) : STRDUP("/bin/ksh");
    
     ODB_fprintf(fp,"#!%s\n",shell);
-    if (strstr(shell,"/ksh")) {
+    if (strstr(shell,"/ksh") || strstr(shell,"/bash")) {
       ODB_fprintf(fp,"%sexport ODB_LD=\"%s\"\n",
 	      strlen(odb_ld) > 0 ? "" : "# ",
 	      odb_ld);

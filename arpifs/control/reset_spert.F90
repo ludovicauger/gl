@@ -20,8 +20,6 @@ SUBROUTINE RESET_SPERT(YDGEOMETRY,YDSURF,KSTEP)
 !        HANS HERSBACH *ECMWF*
 
 !        ORIGINAL   : 26-11-2009
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

@@ -17,7 +17,6 @@ SUBROUTINE RAINGG_GET_TL(YDGEM,PRAINGG_OBS_BUF,KRAINGG_BUF)
 
 
 !     Modifications :
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 !     ------------------------------------------------------------------
 

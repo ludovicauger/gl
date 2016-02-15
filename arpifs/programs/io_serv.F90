@@ -6,7 +6,6 @@ PROGRAM IO_SERV
 !     ------- 
 !      Philippe Marguinaud *METEO FRANCE* 
 !      Original : 01-01-2011
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1  ,ONLY : JPRB, JPIM

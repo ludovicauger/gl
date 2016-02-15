@@ -53,8 +53,6 @@ SUBROUTINE SUSPECG(YDGEOMETRY,YDGFL,PSPA3,PSPA2,CDPATH,KFILE,LDINOR,LDSPOR)
 !      E.Holm        13-Nov-2008 Add high resolution background=12, used
 !                                by rdfpinc for adding increments
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

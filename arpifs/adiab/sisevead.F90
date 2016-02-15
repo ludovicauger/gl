@@ -48,7 +48,6 @@ SUBROUTINE SISEVEAD(YDDIMV,KLEV,KLON,PV1,PV2,KNLON)
 !        Original : November 1998
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K. Yessad (Sep 2008): update comments + cleanings.
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE YOMDIMV  , ONLY : TDIMV

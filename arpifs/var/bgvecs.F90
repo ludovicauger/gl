@@ -48,9 +48,7 @@ SUBROUTINE BGVECS(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
 !    M.Fisher    15-Feb-2013 SCALP_STRUCT
 !    F. Vana      5-Dec-2013 arguments update for GET_TRAJ_SPEC
 !    Y. Michel 10-Mar-2015 Local Correlation Tensor
-!    O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !    A. Geer       27 Jul 2015 More OOPS cleaning: VARBC encapsulated in an object
-!    O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 !-----------------------------------------------------------------------
 
@@ -89,9 +87,9 @@ USE YOMSPJB, ONLY : BACKGROUND
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT)   :: YDGEOMETRY
-TYPE(FIELDS), INTENT(INOUT)  :: YDFIELDS
-TYPE(MTRAJ), INTENT(INOUT)   :: YDMTRAJ
+TYPE(GEOMETRY),    INTENT(INOUT) :: YDGEOMETRY
+TYPE(FIELDS),      INTENT(INOUT) :: YDFIELDS
+TYPE(MTRAJ),       INTENT(INOUT) :: YDMTRAJ
 TYPE(CLASS_VARBC), INTENT(INOUT) :: YDVARBC
 
 REAL(KIND=JPRB) :: ZANE(YDGEOMETRY%YRDIM%NPROMA,NOANEF),ZFCE(YDGEOMETRY%YRDIM%NPROMA,JB_STRUCT%JB_DATA%NOFCEF)

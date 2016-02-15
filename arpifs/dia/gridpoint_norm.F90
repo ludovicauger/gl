@@ -12,7 +12,6 @@ SUBROUTINE GRIDPOINT_NORM(YDGEOMETRY,YDGRID,CDGREP,LDLEVS)
 !     -------------
 !       16-Jan-04: Original
 !       G.Mozdzynski  19-Sept-2008 gpnorm optimisations
-!       O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

@@ -49,7 +49,6 @@ SUBROUTINE AER_PHY3_LAYER(YDSURF, &
 !     MODIFICATIONS.
 !     --------------
 !     JJMorcrette 20131001 MACC-related diagnostics & DMS-related variables
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 !-----------------------------------------------------------------------
 

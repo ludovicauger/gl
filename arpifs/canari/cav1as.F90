@@ -21,8 +21,6 @@ SUBROUTINE CAV1AS(YDDIMV,YDSURF,KPROMA,KNBPT,KTASK,PSLN,PSP_CI,PESIG,PCAGUE,&
 !              - YOMDIM - DIMENSION DES TABLEAUX DE TRAVAIL.
 
 !     EXTERNES: - CANEVA - ROUTINE EFFECTUANT L'ANALYSE.
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     --------
 !****---------------------------------------------------------------------
 

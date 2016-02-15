@@ -32,7 +32,6 @@ SUBROUTINE SUANEBUF(YDGEOMETRY,YD_JB_STRUCT)
 !      A.Inness      24-Jan-2013 Add CHEM fields
 !      K. Yessad (July 2014): Move some variables.
 !      Y. Michel : 2014-11-18 Buffers for Local Correlation Tensor
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

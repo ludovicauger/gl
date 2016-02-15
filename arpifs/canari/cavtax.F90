@@ -28,7 +28,6 @@ SUBROUTINE CAVTAX(YDDIMV,KPROMA,KNBPT,KTASK,PUT,PVT,PTT,PSFLN,&
 !     --------
 !        R. El Khatib : 01-08-07 Pruning options
 !        F. Taillefer : 10-01-12 New QACOST structure
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !****--------------------------------------------------------------------
 
 USE YOMDIMV  , ONLY : TDIMV

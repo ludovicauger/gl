@@ -55,7 +55,6 @@ SUBROUTINE MTS_PHYS(YDDIMV,KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF
   !   K. Yessad (July 2014): Move some variables.
   !   12-Sep-2014   V. Guidard    Add GOES-13 & 15 & MTSAT-2 + bugfix
   !   C. Lupu (Nov 2014) : Error checking (no more hardcoding)
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
   !-------------------------------------------------
   
@@ -66,10 +65,8 @@ USE YOMDIMV    , ONLY : TDIMV
   USE YOMLUN   , ONLY : NULOUT 
   USE YOMCST   , ONLY : RPI,RA
   USE YOMMP0   , ONLY : NPRINTLEV
-  USE YOMDIMF  , ONLY : YRDIMF
-  USE YOMMTS   , ONLY : NTYPE, LUBIQUITAIRE, LISP_HYBRID
-  USE YOMSATS  , ONLY : NJPPF, RADPRE, NVALCHAN_MTS, O3CLRT, O3CLRT_N, SATGRP_TABLE
-  USE SATS_MIX , ONLY : NLSAT
+  USE YOMMTS   , ONLY : LUBIQUITAIRE, LISP_HYBRID
+  USE YOMSATS  , ONLY : NJPPF, NVALCHAN_MTS, SATGRP_TABLE
   USE YOMRIP   , ONLY : YRRIP
   USE RTTOV_EC_MOD, ONLY : RTTOV_EC_OPTS
   USE RTTOV_CONST, ONLY : ERRORSTATUS_SUCCESS 
@@ -127,33 +124,6 @@ TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
   REAL(KIND=JPRB), ALLOCATABLE :: ZPRES(:, :)
   REAL(KIND=JPRB), ALLOCATABLE :: ZTQOPP5(:, :, :)
 
-  ! Temporary array for LL_LINTERP=.F.
-  CHARACTER(LEN=3) :: CLPP
-  INTEGER(KIND=JPIM) :: IPMOTOV
-  INTEGER(KIND=JPIM) :: ICOUNT(KLON)
-  ! ZTSTAR5      : Surface temperature (see CTSTAR).
-  REAL(KIND=JPRB), ALLOCATABLE :: ZTSTAR5(:)
-  ! ZT05         : Surface temperature (see CTSTAR).
-  REAL(KIND=JPRB), ALLOCATABLE :: ZT05(:)
-  ! ZPXP5,ZPXPD5 : Intermediate variables (see PPINIT)
-  REAL(KIND=JPRB), ALLOCATABLE :: ZPXP5(:,:,:)
-  REAL(KIND=JPRB), ALLOCATABLE :: ZPXPD5(:,:,:)
-  REAL(KIND=JPRB), ALLOCATABLE :: ZHPPH(:, :, :)
-  REAL(KIND=JPRB), ALLOCATABLE :: ZROFIN(:,:)
-  REAL(KIND=JPRB), ALLOCATABLE :: ZROFOUT(:,:)
-  REAL(KIND=JPRB) :: ZU1(KLON,0:YDDIMV%NFLEVG)
-  REAL(KIND=JPRB) :: ZV1(KLON,0:YDDIMV%NFLEVG)
-  REAL(KIND=JPRB) :: ZT1(KLON,0:YDDIMV%NFLEVG)
-  REAL(KIND=JPRB) :: ZQO31(KLON,0:YDDIMV%NFLEVG)
-  REAL(KIND=JPRB) :: ZQ1(KLON,0:YDDIMV%NFLEVG)
-  REAL(KIND=JPRB) :: ZQLI1(KLON,0:YDDIMV%NFLEVG)
-  REAL(KIND=JPRB) :: ZQICE1(KLON,0:YDDIMV%NFLEVG)
-  REAL(KIND=JPRB) :: ZNEB1(KLON,0:YDDIMV%NFLEVG)
-  ! Variables for bulky extrapolation to 0.5 Pa
-  REAL(KIND=JPRB), DIMENSION(83) :: ZPRED1, ZPRED2, ZTTOP
-  INTEGER(KIND=JPIM) :: JPROF, JDIFFMIN
-  REAL(KIND=JPRB) :: ZDIFFMIN, ZDIFF_1, ZDIFF_2
-
   ! Temporary arrays to handle packets of data
   INTEGER(KIND=JPIM) :: ILON, IPACK, ILONFIN, IDONE, JJPACK
   INTEGER(KIND=JPIM) :: ICHPF, IMXCHPF
@@ -198,7 +168,7 @@ TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 
   INTEGER(KIND=JPIM) :: IFAIL
   INTEGER(KIND=JPIM) :: JLEV
-  INTEGER(KIND=JPIM) :: JSERIES,ILONLOC,JCH,JFIELD,INLAMTOP,JLON
+  INTEGER(KIND=JPIM) :: JSERIES,ILONLOC,JCH,JFIELD,JLON
   INTEGER(KIND=JPIM) :: INAV, ICHANMAX(SIZE(SATGRP_TABLE)), IC, IERR
   INTEGER(KIND=JPIM) :: JTOPLEVELS, IRT_LEVELS
   REAL(KIND=JPRB) :: ZDG2RAD, ZRAD2DG
@@ -215,19 +185,13 @@ TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 !---------------------------------------------------------------------------------
 
 #include "getcparam.h"
-
 #include "abor1.intfb.h"
-#include "ppinit.intfb.h"
-#include "ctstar.intfb.h"
-#include "ppobsa.intfb.h"
 #include "rttov_ec.h"
 #include "rttov_ec_alloc.h"
-#include "extrap.intfb.h"
 #include "hradp_ml_o3clrt.intfb.h"
 !---------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('MTS_PHYS',0,ZHOOK_HANDLE)
-ASSOCIATE(NPPM=>YRDIMF%NPPM, &
- & NFLEVG=>YDDIMV%NFLEVG, &
+ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG, &
  & RCODEC=>YRRIP%RCODEC, RCOVSR=>YRRIP%RCOVSR, RSIDEC=>YRRIP%RSIDEC, &
  & RSIVSR=>YRRIP%RSIVSR)
 !---------------------------------------------------------------------------------
@@ -267,7 +231,8 @@ ASSOCIATE(NPPM=>YRDIMF%NPPM, &
   IF (EC_OPTS%LINTERP) THEN
     IRT_LEVELS = NFLEVG+1
   ELSE
-    IRT_LEVELS = NLSAT
+!    IRT_LEVELS = NLSAT
+    CALL ABOR1('MTS_PHYS: RTTOV external interpolation (EC_OPTS%LINTERP=.F.) is no longer supported, cy42 onwards')
   ENDIF
 
   ILON=KFDIA-KIDIA+1
@@ -278,253 +243,54 @@ ASSOCIATE(NPPM=>YRDIMF%NPPM, &
   ALLOCATE(ZPRES(KLON,IRT_LEVELS)) 
   ALLOCATE(ZTQOPP5(KLON,IRT_LEVELS,INAV+2)) 
 
-  IF (EC_OPTS%LINTERP) THEN
+!  IF (EC_OPTS%LINTERP) THEN
 
-    !               2. Postprocess T, q and O3 to model levels
-    !               -------------------------------------------------
+  !               2. Postprocess T, q and O3 to model levels
+  !               -------------------------------------------------
 
-    ! Pressure
-    ZPRES(KIDIA:KFDIA,1:NFLEVG)=PAPRSF(KIDIA:KFDIA,1:NFLEVG)*0.01_JPRB
-    ! Last level is the surface
-    ZPRES(KIDIA:KFDIA,NFLEVG+1)=PAPRS(KIDIA:KFDIA,NFLEVG)*0.01_JPRB
+  ! Pressure
+  ZPRES(KIDIA:KFDIA,1:NFLEVG)=PAPRSF(KIDIA:KFDIA,1:NFLEVG)*0.01_JPRB
+  ! Last level is the surface
+  ZPRES(KIDIA:KFDIA,NFLEVG+1)=PAPRS(KIDIA:KFDIA,NFLEVG)*0.01_JPRB
 
-    ! Ozone
-    CALL HRADP_ML_O3CLRT(ILON, NFLEVG, PAPRSF(KIDIA:KFDIA,1:NFLEVG), &
-                                     & ZTQOPP5(KIDIA:KFDIA,1:NFLEVG,3))
+  ! Ozone
+  CALL HRADP_ML_O3CLRT(ILON, NFLEVG, PAPRSF(KIDIA:KFDIA,1:NFLEVG), &
+                                   & ZTQOPP5(KIDIA:KFDIA,1:NFLEVG,3))
 
-    DO JLEV=1,NFLEVG
-      DO JLON=KIDIA,KFDIA
-        ! Temperature
-        ZTQOPP5(JLON,JLEV,1)=PT(JLON,JLEV)
-        ! specific humidity
-        ZTQOPP5(JLON,JLEV,2)=MAX(PQ(JLON,JLEV),1.E-10_JPRB )
-        ! Cloud liquid water
-        ZTQOPP5(JLON,JLEV,4)=MAX(0.0_JPRB, PQLI(JLON,JLEV))
-        IF (PNEB(JLON,JLEV) > 0.01_JPRB) THEN
-          ZTQOPP5(JLON,JLEV,4)=ZTQOPP5(JLON,JLEV,4) / PNEB(JLON,JLEV)
-        ELSE
-          ZTQOPP5(JLON,JLEV,4)=0.0_JPRB
-        ENDIF
-        ! Cloud ice water
-        ZTQOPP5(JLON,JLEV,5)=MAX(0.0_JPRB, PQICE(JLON,JLEV))
-        IF (PNEB(JLON,JLEV) > 0.01_JPRB) THEN
-          ZTQOPP5(JLON,JLEV,5)=ZTQOPP5(JLON,JLEV,5) / PNEB(JLON,JLEV)
-          ZTQOPP5(JLON,JLEV,5)=MIN(0.005_JPRB, ZTQOPP5(JLON,JLEV,5))
-        ELSE
-          ZTQOPP5(JLON,JLEV,5)=0.0_JPRB
-        ENDIF
-        ! Cloud content
-        ZTQOPP5(JLON,JLEV,6)=PNEB(JLON,JLEV)
-      ENDDO
-    ENDDO
-
-    ! Juste take value of the lowest level for the surface... (LFM: same thing in radtr_ml, don't know why...)
-    DO JFIELD=1,INAV+2
-      DO JLON=KIDIA,KFDIA
-        ZTQOPP5(JLON,NFLEVG+1,JFIELD)=ZTQOPP5(JLON,NFLEVG,JFIELD)
-      ENDDO
-    ENDDO
-
-  ELSE !EC_OPTS%LINTERP
-
-
-    !               2. Postprocess T, q and O3 to fix pressure levels
-    !               -------------------------------------------------
-
-    !*             Switches
-
-    !*              Types of TOVS/RAD1C/SSMI/REO3 processing
-    !                 LLTOVCC=Cloud cleared radiances, with 1D-Var
-    !                 LLRAD1C=Calibrated 'raw' radiances, no 1D-Var
-    !                 LLREO3=Retrieved ozone layers
-    !                 SSMI is LLTOVCC. METEOSAT is LLRAD1C
-
-    ALLOCATE(ZTSTAR5(KLON))
-    ALLOCATE(ZT05(KLON))
-    ALLOCATE(ZPXP5(KLON,0:NFLEVG,NPPM))
-    ALLOCATE(ZPXPD5(KLON,0:NFLEVG,NPPM))
-    ALLOCATE(ZHPPH(KLON,NLSAT,INAV+2))
-
-    ! Safety check for the climatological ozone profile
-    IF (O3CLRT_N /= NLSAT) THEN
-      CALL ABOR1('HRADPTL: O3CLRT_N /= NLSAT something is wrong')
-    ENDIF
-
-    !*              COMPUTE ADITIONAL FIELDS
-
-    CALL PPINIT (KLON,KIDIA,KFDIA,NFLEVG,NPPM,PAPRS(1:KLON,0:NFLEVG),&
-                 & PAPRSF(1:KLON,1:NFLEVG),                     &
-                 & ZPXP5(1:KLON,0:NFLEVG,1:NPPM),               &
-                 & ZPXPD5(1:KLON,0:NFLEVG,1:NPPM))
-
-    !*              COMPUTE T* AND T0
-
-    CALL CTSTAR(KLON,KIDIA,KFDIA,                            &
-         &           PT(KIDIA:KFDIA,NFLEVG),PAPRS(KIDIA:KFDIA,NFLEVG),&
-         &           PAPRSF(KIDIA:KFDIA,NFLEVG),POROG,ZTSTAR5,ZT05)
-
-    ICOUNT(:)=NLSAT
-    DO JLEV=1,NLSAT
-       ZPRES(KIDIA:KFDIA,JLEV)=RADPRE(JLEV)
-    ENDDO
-
-    !-------------------------------------------------
-    ! Copy NFLEVG arrays on (NFLEVG+1) arrays.
-    !-------------------------------------------------
-
-    DO JLEV=1,NFLEVG
-       DO JLON=KIDIA,KFDIA
-          ZU1(JLON,JLEV)=PU(JLON,JLEV)
-          ZV1(JLON,JLEV)=PV(JLON,JLEV)
-          ZT1(JLON,JLEV)=PT(JLON,JLEV)
-          ZQ1(JLON,JLEV)=PQ(JLON,JLEV)
-          ZQO31(JLON,JLEV)=PQO3(JLON,JLEV)
-          ZQLI1(JLON,JLEV)= PQLI(JLON,JLEV)
-          ZQICE1(JLON,JLEV)=PQICE(JLON,JLEV)
-          ZNEB1(JLON,JLEV)=PNEB(JLON,JLEV)
-       ENDDO
-    ENDDO
+  DO JLEV=1,NFLEVG
     DO JLON=KIDIA,KFDIA
-       ZU1(JLON,0)=ZU1(JLON,1)
-       ZV1(JLON,0)=ZV1(JLON,1)
-       ZT1(JLON,0)=ZT1(JLON,1)
-       ZQ1(JLON,0)=ZQ1(JLON,1)
-       ZQO31(JLON,0)=ZQO31(JLON,1)
-       ZQLI1(JLON,0)=ZQLI1(JLON,1)
-       ZQICE1(JLON,0)=ZQICE1(JLON,1)
-       ZNEB1(JLON,0)=ZNEB1(JLON,1)
-    ENDDO
-
-    !-------------------------------------------------
-    ! Interpolate from the (NFLEVG+1) levels to the RTTOV NLSAT ad hoc levels.
-    ! In input: individual arrays: ZU1,ZV1,ZT1,ZQ1,ZQO3,...
-    ! In output: the array ZHPPH.
-    !-------------------------------------------------
-
-    CLPP='TVC'
-    CALL PPOBSA(KLON,ILON,NLSAT,CLPP,NTYPE,ICOUNT(1:KLON),NFLEVG,NPPM, &
-         &  ZPRES(1:KLON,1:NLSAT),POROG(1:KLON),PAPRS(1:KLON,0:NFLEVG),&
-         &  PAPRSF(1:KLON,1:NFLEVG),ZPXP5(1:KLON,0:NFLEVG,1:NPPM),     &
-         &  ZPXPD5(1:KLON,0:NFLEVG,1:NPPM),ZU1(1:KLON,0:NFLEVG),       &
-         &  ZV1(1:KLON,0:NFLEVG),ZT1(1:KLON,0:NFLEVG),ZQ1(1:KLON,0:NFLEVG),&
-         &  ZQO31(1:KLON,0:NFLEVG),ZQLI1(1:KLON,0:NFLEVG),&
-         &  ZQICE1(1:KLON,0:NFLEVG),ZNEB1(1:KLON,0:NFLEVG),       &
-         &  ZTSTAR5(1:KLON),ZT05(1:KLON),PLNPR(1:KLON,1:NFLEVG),PALPH(1:KLON,1:NFLEVG), &
-         &  INAV+2,ZHPPH(1:KLON,1:NLSAT,1:INAV+2))
-
-    ZPRES(KIDIA:KFDIA,1:NLSAT)=ZPRES(KIDIA:KFDIA,1:NLSAT)*0.01_JPRB
-
-    DO JLEV=1,NLSAT
-      DO JLON=KIDIA,KFDIA
-        ! Temperature
-        ZTQOPP5(JLON,JLEV,1)=ZHPPH(JLON,JLEV,1)
-        ! specific humidity
-        ZTQOPP5(JLON,JLEV,2)=MAX(ZHPPH(JLON,JLEV,2),1.E-10_JPRB )
-        ! Ozone: output from PPOBSA not used,
-        ! amelioration temporaire pour l'O3 en prenant la climato fournie par RTTOV
-        ! stockee dans le module YOMSATS
-        ZTQOPP5(JLON,JLEV,3)=O3CLRT(JLEV)
-        ! Cloud liquid water
-        ZTQOPP5(JLON,JLEV,4)=MAX(0.0_JPRB, ZHPPH(JLON,JLEV,5))
-        IF (ZHPPH(JLON,JLEV,4) > 0.01_JPRB) THEN
-          ZTQOPP5(JLON,JLEV,4)=ZTQOPP5(JLON,JLEV,4) /ZHPPH(JLON,JLEV,4)
-        ELSE
-          ZTQOPP5(JLON,JLEV,4)=0.0_JPRB
-        ENDIF
-        ! Cloud ice water
-        ZTQOPP5(JLON,JLEV,5)=MAX(0.0_JPRB, ZHPPH(JLON,JLEV,6))
-        IF (ZHPPH(JLON,JLEV,4) > 0.01_JPRB) THEN
-          ZTQOPP5(JLON,JLEV,5)=ZTQOPP5(JLON,JLEV,5) /ZHPPH(JLON,JLEV,4)
-          ZTQOPP5(JLON,JLEV,5)=MIN(0.005_JPRB, ZTQOPP5(JLON,JLEV,5))
-        ELSE
-          ZTQOPP5(JLON,JLEV,5)=0.0_JPRB
-        ENDIF
-        ! Cloud content
-        ZTQOPP5(JLON,JLEV,6)=ZHPPH(JLON,JLEV,4)
-      ENDDO
-    ENDDO
-
-    !-------------------------------------------------
-    ! Extrapolate temperature above model's top.
-    !-------------------------------------------------
-
-    INLAMTOP=0
-    DO JLEV=1,NLSAT
-      DO JLON=KIDIA,KFDIA
-        IF( NINT(RADPRE(JLEV)) < NINT(PAPRSF(JLON,1)) ) INLAMTOP=JLEV
-      ENDDO
-    ENDDO
-
-    IF (INLAMTOP == 0) THEN
-      IF (NPRINTLEV >= 2) THEN
-        WRITE(NULOUT,*) 'HRADP: No need to extrapolate'
+      ! Temperature
+      ZTQOPP5(JLON,JLEV,1)=PT(JLON,JLEV)
+      ! specific humidity
+      ZTQOPP5(JLON,JLEV,2)=MAX(PQ(JLON,JLEV),1.E-10_JPRB )
+      ! Cloud liquid water
+      ZTQOPP5(JLON,JLEV,4)=MAX(0.0_JPRB, PQLI(JLON,JLEV))
+      IF (PNEB(JLON,JLEV) > 0.01_JPRB) THEN
+        ZTQOPP5(JLON,JLEV,4)=ZTQOPP5(JLON,JLEV,4) / PNEB(JLON,JLEV)
+      ELSE
+        ZTQOPP5(JLON,JLEV,4)=0.0_JPRB
       ENDIF
-    ELSE
-      IF (INLAMTOP > 1) THEN
-        IF (NPRINTLEV >= 2) THEN
-          WRITE(NULOUT,*) 'MTS_PHYS:',INLAMTOP,' levels to extrapolate. First, call EXTRAP'
-        ENDIF
-        IPMOTOV=(NLSAT-1)-INLAMTOP
-        ALLOCATE(ZROFIN(KLON,IPMOTOV))
-        ALLOCATE(ZROFOUT(KLON,NLSAT-1))
-        ZROFIN(KIDIA:KFDIA,1:IPMOTOV)=ZHPPH(KIDIA:KFDIA,INLAMTOP+1:NLSAT-1, 1)
-        CALL EXTRAP(ZROFIN(KIDIA:KFDIA,:),ZROFOUT(KIDIA:KFDIA,:),ILON)
-        DO JLEV=2,INLAMTOP
-          ZTQOPP5(KIDIA:KFDIA,JLEV,1)=ZROFOUT(KIDIA:KFDIA,JLEV-1)
-        ENDDO
-        DEALLOCATE(ZROFIN,ZROFOUT)
+      ! Cloud ice water
+      ZTQOPP5(JLON,JLEV,5)=MAX(0.0_JPRB, PQICE(JLON,JLEV))
+      IF (PNEB(JLON,JLEV) > 0.01_JPRB) THEN
+        ZTQOPP5(JLON,JLEV,5)=ZTQOPP5(JLON,JLEV,5) / PNEB(JLON,JLEV)
+        ZTQOPP5(JLON,JLEV,5)=MIN(0.005_JPRB, ZTQOPP5(JLON,JLEV,5))
+      ELSE
+        ZTQOPP5(JLON,JLEV,5)=0.0_JPRB
       ENDIF
-      IF (NPRINTLEV >= 2) THEN
-        WRITE(NULOUT,*) 'MTS_PHYS: extrapolate one level up to 0.5 Pa'
-      ENDIF
-      ZTTOP(1:83) = (/ 202.7030 ,176.4000 ,173.9660 ,179.3860 ,207.1270 ,214.7100 ,192.2810 ,172.3100 ,191.3460 ,203.2410 ,&
-                      &193.1580 ,187.7400 ,201.3120 ,189.8240 ,181.4150 ,212.2700 ,189.3360 ,181.6790 ,195.7930 ,172.7570 ,&
-                      &207.5560 ,187.2180 ,197.5560 ,179.3240 ,179.2950 ,196.1830 ,189.2650 ,192.2860 ,206.6300 ,194.1560 ,&
-                      &193.4880 ,190.1890 ,202.4960 ,182.0610 ,184.4490 ,208.8760 ,187.2890 ,172.7770 ,179.2380 ,201.7560 ,&
-                      &189.4390 ,178.1040 ,190.9620 ,180.0230 ,207.4650 ,211.5590 ,192.1730 ,189.3160 ,191.2930 ,176.7200 ,&
-                      &179.3220 ,204.8190 ,182.2670 ,187.5710 ,212.2630 ,194.9290 ,186.0080 ,175.8330 ,180.9790 ,196.1650 ,&
-                      &182.5790 ,205.6600 ,178.5490 ,179.8370 ,184.5970 ,180.5930 ,200.9330 ,181.1190 ,207.9790 ,196.8110 ,&
-                      &211.3160 ,187.2540 ,182.6510 ,199.9620 ,167.6200 ,185.4520 ,197.4780 ,209.3460 ,213.5340 ,193.1020 ,&
-                      &159.6160 ,223.5940 ,191.3130 /)
-      ZPRED1(1:83) = (/ 240.6695 ,225.8650 ,232.3345 ,234.2210 ,243.2945 ,249.0885 ,225.1950 ,233.5330 ,221.5320 ,240.9365 ,&
-                       &225.4080 ,229.0710 ,239.0620 ,230.2680 ,225.7345 ,254.6835 ,228.5045 ,220.5875 ,237.8340 ,238.6425 ,&
-                       &252.5790 ,225.2905 ,248.9000 ,228.2810 ,226.6295 ,228.8615 ,235.1585 ,240.7995 ,241.2835 ,231.7500 ,&
-                       &242.2305 ,239.7345 ,235.0135 ,228.6795 ,227.8125 ,256.0970 ,237.5790 ,239.1935 ,226.6450 ,237.8210 ,&
-                       &228.9940 ,227.8190 ,238.5620 ,224.2975 ,244.2075 ,250.0070 ,232.3640 ,231.7870 ,229.7300 ,225.5275 ,&
-                       &228.2780 ,249.7050 ,220.8850 ,238.1190 ,246.7635 ,241.2380 ,230.8350 ,241.3450 ,227.6035 ,242.7370 ,&
-                       &226.0710 ,250.5640 ,223.9475 ,228.4740 ,220.9040 ,228.4565 ,242.7830 ,224.6920 ,249.2935 ,240.8595 ,&
-                       &257.5725 ,241.7585 ,241.4165 ,243.8925 ,231.9915 ,221.3555 ,236.0420 ,254.1745 ,247.8035 ,249.5670 ,&
-                       &210.6215 ,266.3070 ,235.9285 /)
-      ZPRED2(1:83) = (/ 254.5255 ,250.8515 ,261.1530 ,262.2565 ,257.6870 ,257.4200 ,251.0820 ,264.2585 ,252.7535 ,267.0105 ,&
-                       &239.0535 ,257.3815 ,243.6780 ,245.8415 ,249.7615 ,262.6250 ,261.7185 ,249.8385 ,260.1185 ,266.0455 ,&
-                       &261.0005 ,254.4635 ,262.5900 ,250.3860 ,252.4505 ,253.6920 ,256.0985 ,269.1740 ,267.9095 ,250.3500 ,&
-                       &267.8705 ,260.8250 ,264.2440 ,252.8815 ,256.6445 ,267.2175 ,255.7875 ,267.2975 ,252.3920 ,248.5575 ,&
-                       &256.5170 ,255.7665 ,253.0890 ,249.2860 ,254.5450 ,254.4190 ,258.4210 ,246.5355 ,257.4255 ,256.8010 ,&
-                       &250.3020 ,269.0030 ,252.1125 ,266.4655 ,260.4835 ,258.0755 ,261.2085 ,265.4190 ,254.6665 ,265.6240 ,&
-                       &249.1360 ,260.6410 ,254.4180 ,253.8130 ,251.1980 ,253.3725 ,280.4645 ,255.8310 ,259.1615 ,263.2200 ,&
-                       &292.9500 ,274.1670 ,269.9870 ,284.4255 ,259.8285 ,238.3495 ,239.5515 ,268.9025 ,253.5280 ,273.2605 ,&
-                       &230.6445 ,295.7265 ,258.4835 /)
-      DO JLON=KIDIA,KFDIA
-        ZDIFFMIN=99999_JPRB
-        DO JPROF=1, 83
-          ZDIFF_1 = (ZTQOPP5(JLON,2,1) - ZPRED1(JPROF))**2
-          ZDIFF_2 = (ZTQOPP5(JLON,3,1) - ZPRED2(JPROF))**2
-          IF (ZDIFF_1 + ZDIFF_2 < ZDIFFMIN) THEN
-            ZDIFFMIN = ZDIFF_1 + ZDIFF_2
-            JDIFFMIN = JPROF
-          ENDIF
-        ENDDO
-        ZTQOPP5(JLON,1,1) = ZTTOP(JDIFFMIN)
-      ENDDO
-    ENDIF
+      ! Cloud content
+      ZTQOPP5(JLON,JLEV,6)=PNEB(JLON,JLEV)
+    ENDDO
+  ENDDO
 
-    DEALLOCATE(ZTSTAR5)
-    DEALLOCATE(ZT05)
-    DEALLOCATE(ZPXP5)
-    DEALLOCATE(ZPXPD5)
-    DEALLOCATE(ZHPPH)
+  ! Juste take value of the lowest level for the surface... (LFM: same thing in radtr_ml, don't know why...)
+  DO JFIELD=1,INAV+2
+    DO JLON=KIDIA,KFDIA
+      ZTQOPP5(JLON,NFLEVG+1,JFIELD)=ZTQOPP5(JLON,NFLEVG,JFIELD)
+    ENDDO
+  ENDDO
 
-  ENDIF !LL_LINTERP
+!  ENDIF !LL_LINTERP
 
   !              Cloudy radiance computation
   !              ------------------------------

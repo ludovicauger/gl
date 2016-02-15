@@ -16,7 +16,6 @@ SUBROUTINE WRITE_SPEC_TRAJ(YDGEOMETRY,CDFILE, YD_SPEC, LDFIRST, LDLAST, LDGRIB,P
 !        Y.Tremolet    30-Mar-2005 PREGRBENC -> PRESET_GRIB_HEAD
 !        M.Hamrud      01-May-2006 Generalized IO scheme
 !        T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

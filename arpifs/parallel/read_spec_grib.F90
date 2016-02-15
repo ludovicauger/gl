@@ -16,7 +16,6 @@ SUBROUTINE READ_SPEC_GRIB(YDMP,CDFILE,YDSPEC)
 !        Y.Tremolet    11-Aug-2005 Do not assume order of fields in file and
 !                                  distribute work in the same way as SUSPECG
 !        M.Hamrud      27-Oct-2009 Use IOSTREAM
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! ------------------------------------------------------------------
 
 USE YOMMP , ONLY : TMP

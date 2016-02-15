@@ -16,7 +16,7 @@ NOREORDER; // Do not change the given table order in FROM-statement (important)
 
 CREATE VIEW obsdist_hdr2radiance_body AS
   SELECT distribid, seqno
-    FROM hdr, radiance, radiance_body
+    FROM hdr, radiance
        WHERE 1 <= distribid
        AND distribtype = 1
        AND (obstype = $obstype OR $obstype = -1)

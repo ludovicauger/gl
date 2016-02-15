@@ -79,7 +79,7 @@ SUBROUTINE GPGEO(KPROMA,KSTART,KPROF,KFLEV,PHI,PHIF,PT,PR,PLNPR,PALPH)
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMVERT  , ONLY : YRVETA, YRVFE
+USE YOMVERT  , ONLY : YRVETA, YRVFE !! TVETA, TVFE  !! YRVETA, YRVFE
 USE YOMCVER  , ONLY : LVERTFE, LVFE_INTB
 
 !     ------------------------------------------------------------------
@@ -105,6 +105,9 @@ REAL(KIND=JPRB) :: ZIN2(KPROMA,0:KFLEV+1)
 
 INTEGER(KIND=JPIM) :: JLEV, JLON
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!!TYPE(TVETA) :: YRVETA !! OLIVIER temporary addition just to compile
+!!TYPE(TVFE)  :: YRVFE  !! OLIVIER temporary addition just to compile
 
 !     ------------------------------------------------------------------
 

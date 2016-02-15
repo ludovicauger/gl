@@ -40,7 +40,6 @@ SUBROUTINE SURFTSTP_S_LAYER(YDSURF,KDIM,PSURF,SURFL,LLKEYS,FLUX)
 !      Original : 2013-04-12 F. VANA (c) ECMWF
 
 !     MODIFICATIONS.
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     --------------
 
 !-----------------------------------------------------------------------

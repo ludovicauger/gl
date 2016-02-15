@@ -1,5 +1,5 @@
 SUBROUTINE CPG25(YDGEOMETRY,CDCONF,KNUMB,KSTGLO,PB15,PB2,&
- & YDGSGEOM,YDOROG,&
+ & KIBL,YDOROG,&
  & PUT0,PVT0,PUT0L,PVT0L,PDIVT0,PVORT0,&
  & PSPT0,PSPT0L,PSPT0M,PTRAJ_SLAG)  
 
@@ -25,7 +25,7 @@ SUBROUTINE CPG25(YDGEOMETRY,CDCONF,KNUMB,KSTGLO,PB15,PB2,&
 !        KSTGLO    : global offset (MP version)                  (I)
 !        PB15       : SL buffer for quantities to be interpolated (O)
 !        PB2       : Buffer for t+dt quantities                  (O)
-!        YDGSGEOM  : Grid point geometry                         (I)
+!        KIBL      : index into YRGSGEOM instance in YDGEOMETRY  (I)
 !        YDOROG    : Orography arrays                            (I)
 !        PUT0      : zonal wind time t                           (I/O)
 !        PVT0      : meridian wind time t                        (I/O)
@@ -68,7 +68,6 @@ SUBROUTINE CPG25(YDGEOMETRY,CDCONF,KNUMB,KSTGLO,PB15,PB2,&
 !        T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !        F. Vana  28-Nov-2013 : Redesigned trajectory handling.
 !        K. Yessad (July 2014): Move some variables.
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -81,7 +80,6 @@ USE YOMDYNA  , ONLY : LELTRA
 USE YOMVWRK  , ONLY : NTRSLTYPE
 USE PTRSLB15 , ONLY : YRPTRSLB15
 USE PTRSLB2  , ONLY : YRPTRSLB2
-USE YOMGSGEOM, ONLY : TGSGEOM
 USE YOMOROG  , ONLY : TOROG
 USE YOMTRAJ  , ONLY : TRAJ_SLAG_TYPE
 
@@ -95,7 +93,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMB
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB15(YDGEOMETRY%YRDIM%NPROMA,YRPTRSLB15%NFLDSLB15) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB2(YDGEOMETRY%YRDIM%NPROMA,YRPTRSLB2%NFLDSLB2) 
-TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIBL
 TYPE(TOROG)       ,INTENT(INOUT) :: YDOROG
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUT0(YDGEOMETRY%YRDIM%NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVT0(YDGEOMETRY%YRDIM%NPROMA) 
@@ -136,7 +134,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CPG25',0,ZHOOK_HANDLE)
-ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP, &
+ & YDGSGEOM=>YDGEOMETRY%YRGSGEOM(KIBL))
 ASSOCIATE(NPROMA=>YDDIM%NPROMA, &
  & MSLB1SP05=>YRPTRSLB15%MSLB1SP05, MSLB1SP95=>YRPTRSLB15%MSLB1SP95, &
  & MSLB1U05=>YRPTRSLB15%MSLB1U05, MSLB1U95=>YRPTRSLB15%MSLB1U95, &

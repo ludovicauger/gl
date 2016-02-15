@@ -1,11 +1,11 @@
-SUBROUTINE GRID_BICONSERV (KLAT_IN,KLON_IN,PLAT_IN,KIN,&
+SUBROUTINE GRID_BICONSERV (PVAH,PVBH, KLAT_IN,KLON_IN,PLAT_IN,KIN,&
                          & KLAT_OUT,KLON_OUT,PLAT_OUT,KOUT,&
                          & PFLD_IN,PFLD_OUT, &
                          & LDPAR,KLEVEL,PSP_IN,PSP_OUT)
 
 !    Purpose.
 !    --------
-!      Conserving biqubic interpolation of grid field from model 
+!      Conserving bicubic interpolation of grid field from model 
 !      resolution to grid defined by input parameter. Assumes the 
 !      whole field is in memory. Assumes the field is in density
 !      units (upper air fields multiplied by the pressure thickness
@@ -15,6 +15,7 @@ SUBROUTINE GRID_BICONSERV (KLAT_IN,KLON_IN,PLAT_IN,KIN,&
 !    -------------------
 
 !    Input:
+!      PVAH/PVBH- A and B of vertical coordinates
 !      KLAT_IN  - number of latitude rows of the input grid
 !      KLON_IN  - number of longitudes for each row of the input grid
 !      PLAT_IN  - latitude (radians) of each row of the input grid
@@ -52,12 +53,14 @@ SUBROUTINE GRID_BICONSERV (KLAT_IN,KLON_IN,PLAT_IN,KIN,&
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMVERT  , ONLY : YRVAB
+!!USE YOMVERT  , ONLY : YRVAB
 USE YOMCST   , ONLY : RPI
 USE ECSORT_MIX,ONLY : KEYSORT
 
 IMPLICIT NONE
 
+REAL (KIND=JPRB), INTENT(IN)     :: PVAH(0:)
+REAL (KIND=JPRB), INTENT(IN)     :: PVBH(0:) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLAT_IN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON_IN(KLAT_IN) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAT_IN(KLAT_IN) 
@@ -126,8 +129,10 @@ CALL GSTATS(1470,0)
 IF (LLCONS3D) THEN
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(J)
   DO J=1,KIN
-    ZFLD_IN(J)=PFLD_IN(J)*( (YRVAB%VAH(KLEVEL)-YRVAB%VAH(KLEVEL-1)) &
-            &            +(YRVAB%VBH(KLEVEL)-YRVAB%VBH(KLEVEL-1))*PSP_IN(J) )
+!!    ZFLD_IN(J)=PFLD_IN(J)*( (YRVAB%VAH(KLEVEL)-YRVAB%VAH(KLEVEL-1)) &
+!!            &            +(YRVAB%VBH(KLEVEL)-YRVAB%VBH(KLEVEL-1))*PSP_IN(J) )
+    ZFLD_IN(J)=PFLD_IN(J)*( (PVAH(KLEVEL)-PVAH(KLEVEL-1)) &
+            &            +(PVBH(KLEVEL)-PVBH(KLEVEL-1))*PSP_IN(J) )
   ENDDO
 !$OMP END PARALLEL DO
 ELSE
@@ -460,9 +465,12 @@ DO JBL=1, IBL_OUT
     DO JLON=1, IBLON_OUT(IBL)
       JNUM=JNUM+1
       IF (LLCONS3D) THEN
+!!        PFLD_OUT(JNUM) =  ((ZPRIMY(JLON,JOUTY)-ZPRIMY(JLON,JOUTY-1))*ZDHI) &
+!!         & /( (YRVAB%VAH(KLEVEL)-YRVAB%VAH(KLEVEL-1)) &
+!!         & +(YRVAB%VBH(KLEVEL)-YRVAB%VBH(KLEVEL-1))*PSP_OUT(JNUM) )
         PFLD_OUT(JNUM) =  ((ZPRIMY(JLON,JOUTY)-ZPRIMY(JLON,JOUTY-1))*ZDHI) &
-         & /( (YRVAB%VAH(KLEVEL)-YRVAB%VAH(KLEVEL-1)) &
-         & +(YRVAB%VBH(KLEVEL)-YRVAB%VBH(KLEVEL-1))*PSP_OUT(JNUM) )
+         & /( (PVAH(KLEVEL)-PVAH(KLEVEL-1)) &
+         & +(PVBH(KLEVEL)-PVBH(KLEVEL-1))*PSP_OUT(JNUM) )
       ELSE
         PFLD_OUT(JNUM) =  (ZPRIMY(JLON,JOUTY)-ZPRIMY(JLON,JOUTY-1))*ZDHI
       ENDIF

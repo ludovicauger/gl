@@ -108,7 +108,6 @@ SUBROUTINE UPDVPOS(YDDIMV,CDCONF,&
 !      R. El Khatib 09-Aug-2013 Bugfix
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !      R. El Khatib 03-Mar-2015 Bugfix for the cases when only 2D fields are requested
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE YOMDIMV  , ONLY : TDIMV

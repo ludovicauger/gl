@@ -38,8 +38,6 @@ SUBROUTINE DEALLT(YDDIM,YDMTRAJ,YDGMV,YDSURF)
 !      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     M. Fisher   7-March-2012 Use DEALLOCATE_IF_ASSOCIATED
 !     F. Vana  28-Nov-2013 : Redesigned trajectory handling
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE YOMDIM     , ONLY : TDIM

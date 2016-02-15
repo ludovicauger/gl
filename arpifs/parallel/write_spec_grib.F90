@@ -22,7 +22,6 @@ SUBROUTINE WRITE_SPEC_GRIB(YDGEOMETRY,CDFILE,YDSPEC,CDMODE,KSECLOC)
 !        Y.Tremolet    30-Mar-2005 PREGRBENC -> PRESET_GRIB_HEAD
 !        M.Hamrud      27-Oct-2009 Use IOSTREAM
 !        F.Bouttier    31-Jul-2012 LAM case still not working, but no longer fatal
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

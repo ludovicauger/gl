@@ -62,8 +62,6 @@ SUBROUTINE CPG_END_AD(YDGEOMETRY,YDGMV, &
 !   K. Yessad (Dec 2008): remove dummy CDLOCK
 !   K. Yessad (Aug 2009): remove LPC_OLD in TL and AD codes.
 !   K. Yessad (Nov 2011): new GPMPFC.
-!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! End Modifications
 !------------------------------------------------------------------------------
 

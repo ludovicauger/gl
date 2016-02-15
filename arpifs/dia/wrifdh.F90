@@ -27,7 +27,6 @@ SUBROUTINE WRIFDH(YDDIMV,PDAT_TOT,KLEN_TOT,KPODDH,CDNOMA,PDAT,KLEN)
 !     -------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !   2006-08-22, J.M. Piriou: write DDH on LFA files.
-!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 !-----------------------------------------------------------------------
 

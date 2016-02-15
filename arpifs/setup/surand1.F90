@@ -49,7 +49,6 @@ SUBROUTINE SURAND1(YDGEOMETRY)
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      K. Yessad (July 2014): Move some variables.
 !      M. Leutbecher  16-Oct-2014 cubic grid diffusion for SKEB (LSTOPH_SPBS=T) and LSPECVIS
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -58,7 +57,7 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LALLOPR, LSPBSBAL
 USE YOMCST   , ONLY : RA, RDAY
 USE YOMDYN   , ONLY : YRDYN
-USE YOMVERT  , ONLY : YRVAB
+USE YOMVERT  , ONLY : VP00
 USE YOMGRIB  , ONLY : NENSFNB 
 USE YOMLUN   , ONLY : NULOUT, NULNAM, NULERR, RESERVE_LUN, FREE_LUN
 USE YOMMP0   , ONLY : NPROC, MYPROC, NPRINTLEV
@@ -132,7 +131,8 @@ REAL(KIND=JPRB), POINTER :: RATIO_BACKSCAT, RATIO_BACKSCAT_CON2NUM, AMAGSTOPH,&
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SURAND1',0,ZHOOK_HANDLE)
-ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, &
+  & YDMP=>YDGEOMETRY%YRMP, YDVAB=>YDGEOMETRY%YRVAB, YDVETA=>YDGEOMETRY%YRVETA, YDVFE=>YDGEOMETRY%YRVFE)
 ASSOCIATE(LCUCONV_CA=>YRECUCONVCA%LCUCONV_CA, &
  & NDGLG =>YDDIM%NDGLG,  NGPBLKS=>YDDIM%NGPBLKS, NPROMA=>YDDIM%NPROMA, &
  & NSMAX=>YDDIM%NSMAX, NSPEC2=>YDDIM%NSPEC2, &
@@ -765,7 +765,7 @@ IF (LSTOPH_SPBS) THEN
     IF(LSTOPH_RVPOLD) THEN
       DO JN=1,NFLEVG
           !calculate levelpressure
-          ZP=YRVAB%VAF(JN)+YRVAB%VBF(JN)*YRVAB%VP00
+          ZP=YDVAB%VAF(JN)+YDVAB%VBF(JN)*VP00
           !WRITE (NULOUT,*) '  P(',JN,')=',ZP
           !pressure depentent random number scaling
           YRSTOPH%RVP_MUL(JN)=RVP_MUL_A+RVP_MUL_B*ZP+RVP_MUL_C*ZP**2+RVP_MUL_D*ZP**3
@@ -773,14 +773,14 @@ IF (LSTOPH_SPBS) THEN
     ELSE
       DO JN=2,NFLEVG
           !calculate levelpressure
-          ZP=((YRVAB%VAF(JN)+YRVAB%VBF(JN)*YRVAB%VP00)*&
-        & (YRVAB%VAF(JN-1)+YRVAB%VBF(JN-1)*YRVAB%VP00))**0.5_JPRB 
+          ZP=((YDVAB%VAF(JN)+YDVAB%VBF(JN)*VP00)*&
+        & (YDVAB%VAF(JN-1)+YDVAB%VBF(JN-1)*VP00))**0.5_JPRB 
 !       middle (in terms of log(p/ps)) between full levels
 
           !pressure depentent random number scaling
-          YRSTOPH%RVP_MUL(JN)=SQRT((RVP_MUL_1*(-LOG(ZP/YRVAB%VP00))**RVP_MUL_2)*&
-            &  LOG((YRVAB%VAF(JN)+YRVAB%VBF(JN)*YRVAB%VP00)/(YRVAB%VAF(JN-1)+YRVAB%VBF(JN-1)*YRVAB%VP00)))
-          !WRITE(NULOUT,*) 'lev=',JN,'  RVP_MUL(lev)=',RVP_MUL(JN),'  VP00=',YRVAB%VP00
+          YRSTOPH%RVP_MUL(JN)=SQRT((RVP_MUL_1*(-LOG(ZP/VP00))**RVP_MUL_2)*&
+            &  LOG((YDVAB%VAF(JN)+YDVAB%VBF(JN)*VP00)/(YDVAB%VAF(JN-1)+YDVAB%VBF(JN-1)*VP00)))
+          !WRITE(NULOUT,*) 'lev=',JN,'  RVP_MUL(lev)=',RVP_MUL(JN),'  VP00=',VP00
           YRSTOPH%RVP_MUL(JN)=SIGTOFACT(YRSTOPH%RVP_MUL(JN))
           !WRITE(NULOUT,*) 'lev=',JN,'  RVP_MUL(lev)=',RVP_MUL(JN)
       ENDDO
@@ -804,21 +804,21 @@ IF (LSTOPH_SPBS) THEN
       IF(LSTOPH_RVPOLD) THEN
         DO JN=1,NFLEVG
           !calculate levelpressure
-          ZP=YRVAB%VAF(JN)+YRVAB%VBF(JN)*YRVAB%VP00
+          ZP=YDVAB%VAF(JN)+YDVAB%VBF(JN)*VP00
           !pressure depentent random number scaling
           YRSTOPH%RVP_MUL_T(JN)=RVP_MUL_A_T+RVP_MUL_B_T*ZP+RVP_MUL_C_T*ZP**2+RVP_MUL_D_T*ZP**3
         ENDDO
       ELSE
         DO JN=2,NFLEVG
           !calculate levelpressure
-          ZP=((YRVAB%VAF(JN)+YRVAB%VBF(JN)*YRVAB%VP00)*&
-        & (YRVAB%VAF(JN-1)+YRVAB%VBF(JN-1)*YRVAB%VP00))**0.5_JPRB 
+          ZP=((YDVAB%VAF(JN)+YDVAB%VBF(JN)*VP00)*&
+        & (YDVAB%VAF(JN-1)+YDVAB%VBF(JN-1)*VP00))**0.5_JPRB 
 !       middle (in terms of log(p/ps)) between full levels
 
           !pressure depentent random number scaling
-          YRSTOPH%RVP_MUL_T(JN)=SQRT((RVP_MUL_1_T*(-LOG(ZP/YRVAB%VP00))**RVP_MUL_2_T)*&
-            & LOG((YRVAB%VAF(JN)+YRVAB%VBF(JN)*YRVAB%VP00)/(YRVAB%VAF(JN-1)+YRVAB%VBF(JN-1)*YRVAB%VP00)))
-          !WRITE(NULOUT,*) 'lev=',JN,'  RVP_MUL_T(lev)=',RVP_MUL_T(JN),'  VP00=',YRVAB%VP00
+          YRSTOPH%RVP_MUL_T(JN)=SQRT((RVP_MUL_1_T*(-LOG(ZP/VP00))**RVP_MUL_2_T)*&
+            & LOG((YDVAB%VAF(JN)+YDVAB%VBF(JN)*VP00)/(YDVAB%VAF(JN-1)+YDVAB%VBF(JN-1)*VP00)))
+          !WRITE(NULOUT,*) 'lev=',JN,'  RVP_MUL_T(lev)=',RVP_MUL_T(JN),'  VP00=',VP00
           YRSTOPH%RVP_MUL_T(JN)=SIGTOFACT(YRSTOPH%RVP_MUL_T(JN))
           !WRITE(NULOUT,*) 'lev=',JN,'  RVP_MUL_T(lev)=',RVP_MUL_T(JN)
         ENDDO
@@ -955,7 +955,7 @@ IF (LSTOPH_SPBS) THEN
 
     DO JN=1,NFLEVG
        !calculate levelsigma
-       ZSIGMA=YRVAB%VAF(JN)/YRVAB%VP00+YRVAB%VBF(JN)
+       ZSIGMA=YDVAB%VAF(JN)/VP00+YDVAB%VBF(JN)
        IF (ZSIGMA > TAPER_SIGMABOT) THEN
           !
           !   below transition layer
@@ -1013,7 +1013,7 @@ IF (LSTOPH_SPBS.OR.LSTOPH_CASBS.OR.LVORTCON) THEN
 
   ALLOCATE(YRSTOPH%SPDP(NFLEVG))
   DO  JN=1,NFLEVG
-    YRSTOPH%SPDP(JN)=YRVAB%VDELA(JN)+YRVAB%VDELB(JN)*101325._JPRB
+    YRSTOPH%SPDP(JN)=YDVAB%VDELA(JN)+YDVAB%VDELB(JN)*101325._JPRB
   ENDDO
 
 !*    2.x.2  More setup: Spectral filter for dissipation rates 

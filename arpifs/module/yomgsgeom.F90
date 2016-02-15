@@ -57,8 +57,8 @@ END TYPE TGSGEOM
 ! define blocked and non-blocked (_NB) structures
 ! note that the blocked structure YRGSGEOM will be initialised to point into 
 ! the non-blocked structure YRGSGEOM_NB
-TYPE(TGSGEOM), POINTER :: YRGSGEOM(:)  => NULL()
-TYPE(TGSGEOM), POINTER :: YRGSGEOM_NB  => NULL()
+!!TYPE(TGSGEOM), POINTER :: YRGSGEOM(:)  => NULL()
+!!TYPE(TGSGEOM), POINTER :: YRGSGEOM_NB  => NULL()
 
 ! ------------------------------------------------------------------
 CONTAINS

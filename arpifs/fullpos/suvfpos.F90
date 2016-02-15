@@ -62,7 +62,6 @@ SUBROUTINE SUVFPOS(YDDIMV,CDCONF,KGT1,KAUX,KSPD,KSPB,KVDDIR,KSCDIR,KGT0,KGP,&
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      R. El Khatib 17-Jul-2013 FABEC post-processing
 !      R. El Khatib 05-May-2015 Bugfix for LAM on "derived" pp levels if U/V is requested
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE YOMDIMV  , ONLY : TDIMV

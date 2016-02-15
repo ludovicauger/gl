@@ -92,6 +92,7 @@ module gom_plus
 ! Modifications.
 ! --------------
 !     A.Geer      17-Apr-2015   First version
+!     A.Geer      31-Dec-2015   Finally removed the spurious vertical dimension 0:NFLEVG
 
 !----------------------------------------------------------------------------
 
@@ -101,9 +102,9 @@ use gom_mod  , only : type_gom, gom_get, gom_set, gid, gom_is_interpolated, &
   & gom_missing_value, gom_subvar_number, gom_nflevg, gom_subvar_codes_get, &
   & gom_nhoriz
 use yomobs   , only : lcachmt, lvdftraj, lvdfmin
-use yomvert  , only : yrvab
+use yomvert  , only : tvab,tveta !! yrvab
 use intdyn_mod,only : yytxyb
-use yomsta   , only : yrsta
+use yomsta   , only : nlextrap
 use yomct0   , only : lecmwf, lelam
 use yoephy   , only : yrephy
 use yomdimf  , only : yrdimf
@@ -112,7 +113,7 @@ use yomgem   , only : tgem
 use yomcst   , only : rg
 use yomcoctp , only : nscatt
 use yommp0   , only : myproc
-use yomvar   , only : nsim4d ! AJGDB it is totally wrong to look at a DA module, but temporarily we preserve existing behaviour
+use yomvar   , only : nsim4d ! AJGDB it is wrong to use a DA module, but temporarily preserve existing behaviour
 !use yomphy   , only : lrayfm15, lray, lmphys 
 USE YOMPHY,    ONLY : YRPHY
 
@@ -426,7 +427,8 @@ lltl = present(g5)
 if ( ydgem%nsttyp > 1 .or. lelam ) then
   if (gom_is_interpolated(g,gid%u,kobtype) .or. gom_is_interpolated(g,gid%ul,kobtype)) then
     if(.not.lltl) then
-      ! AJGDB this can be called once in traj or multiple times in min; it should work in both places but may not - more evidence this rotate needs doing elsewhere
+      ! AJGDB this can be called once in traj or multiple times in min; it should work 
+      ! in both places but may not - more evidence this rotate needs doing elsewhere
       if (nsim4d==0) call rotate_uv(gp%ndlen,gp%nflevg,gp%nhoriz,kposm,g)
     else
       call rotate_uv(gp%ndlen,gp%nflevg,gp%nhoriz,kposm,g,g5)
@@ -435,19 +437,22 @@ if ( ydgem%nsttyp > 1 .or. lelam ) then
 endif
 
 ! AJGDB preserving strange difference in behaviour in old preintr.F90 vs. preints.F90
-if(ld_surf) then
-  zrtfreezsice = 271.46_jprb
-  ! AJGDB it seems unfortunate that we need to check all these logicals before calling surf_inq()
-  ! Surely that routine could be protected against calls when these things are untrue...
-  if (YRPHY%lmphys .or. yrephy%lephys) then
-    if (YRPHY%lrayfm15 .or. .not. YRPHY%lray) then
+! MODIF EA: zrvcov used only in the case of lecwmwf, ysrurf seems to be null in arpege
+if (lecmwf) then
+  if(ld_surf) then
+    zrtfreezsice = 271.46_jprb
+    ! AJGDB it seems unfortunate that we need to check all these logicals before calling surf_inq()
+    ! Surely that routine could be protected against calls when these things are untrue...
+    if (YRPHY%lmphys .or. yrephy%lephys) then
+      if (YRPHY%lrayfm15 .or. .not. YRPHY%lray) then
+        call surf_inq(yrephy%ysurf,prtfreezsice=zrtfreezsice,prvcov=zrvcov)
+      endif
+    endif
+  else
+    if (.not. lecmwf) then
+      ! AJGDB and curious that we get away with calling it here....
       call surf_inq(yrephy%ysurf,prtfreezsice=zrtfreezsice,prvcov=zrvcov)
     endif
-  endif
-else      
-  if (.not. lecmwf) then
-    ! AJGDB and curious that we get away with calling it here....
-    call surf_inq(yrephy%ysurf,prtfreezsice=zrtfreezsice,prvcov=zrvcov)
   endif
 endif
 
@@ -479,13 +484,15 @@ do jobs = 1,gp%ndlen
       endif
     endif
   else
-    ! AJGDB no TL usage in hoptl but foremerly set to zero anyway. Ultimately these should be null pointers if TL, if not interpolated with GOM!
+    ! AJGDB no TL usage in hoptl but foremerly set to zero anyway. Ultimately these should 
+    ! be null pointers if TL, if not interpolated with GOM!
     gp%ls(jobs,:) = 0.0_jprb
     gp%ci(jobs,:) = 0.0_jprb
   endif
 
   ! AJGDB U10N, V10N, WS, TS, Z0, SN in preint/s used to have "set_missing=0.0" only in the TL
-  ! AJGDB ultimately no-one should rely on this as in the future, where missing, the relevant gom_plus pointer will be NULL
+  ! AJGDB ultimately no-one should rely on this as in the future, where missing, the relevant gom_plus pointer 
+  ! will be NULL
   llgot = gom_get(g, kposm(jobs), gid%rr_t,    gp%ts(jobs,:), pset_missing=0.0_jprb)
 
   llgot = gom_get(g, kposm(jobs), gid%sb_q, gp%ws(jobs,:), pset_missing=0.0_jprb)
@@ -550,7 +557,8 @@ do jobs = 1,gp%ndlen
       llgot = gom_get(g, kposm(jobs), gid%vf_veg, gp%veg(jobs,:))
     endif
   else
-    ! AJGDB usual note that this case (unused gom variable in TL case) should be expected to be a NULL pointer in the future
+    ! AJGDB usual note that this case (unused gom variable in TL case) should be expected to be a NULL 
+    ! pointer in the future
     gp%veg(jobs,:)=0.0_jprb
   endif
 
@@ -563,21 +571,14 @@ do jobs = 1,gp%ndlen
   ! Canari snow stuff (?) from PPOBSN (AJGDB) Note that "SN" is already available
   llgot = gom_get(g, kposm(jobs), gid%x2_prwa, gp%rrr(jobs,:))
   llgot = gom_get(g, kposm(jobs), gid%x2_prsn, gp%rsn(jobs,:))
-  
+
   ! surface pressure - presh processing is completed in "gom_plus_derived"
   llgot = gom_get(g, kposm(jobs), gid%sp, gp%presh(jobs,gp%nflevg,:))
   if (.not.llgot) then
     call abor1('gom_plus: surface pressure undefined')
   endif
 
-  ! A. Geer design note: The use of an array section with stride
-  ! here is inefficient but only for the "2D" GOM case, i.e. JHORIZ>1
-  ! Note there were similar inefficient stride problems in the old preint_2d.
-  ! The real cause of all this is having the dimension 0:nflevg, where the 0
-  ! position is unused. But that (in turn) is constrained by the inputs
-  ! required by the vertical interpolation routines, i.e. ppintp and ppitq.
-  ! Ideal solution: a new vertical interpolation or a complete obs op rewrite!
-  llgot = gom_get(g, kposm(jobs), gid%u, gp%uf(jobs,1:gp%nflevg,:))
+  llgot = gom_get(g, kposm(jobs), gid%u, gp%uf(jobs,:,:))
   if(.not. llgot) then
     if(gom_get(g, kposm(jobs), gid%ul, gp%uf(jobs,gp%nflevg,:))) then
       ! This situation occurs for observations where interpolating
@@ -629,7 +630,8 @@ do jobs = 1,gp%ndlen
   ! llgot = gom_get(g, kposm(jobs), gid%o3, gp%o3f(jobs,1:nflevg,:), pset_missing=0.0_jprb)
   llgot = gom_get(g, kposm(jobs), gid%o3, gp%o3f(jobs,1:gp%nflevg,:))
 
-  ! AJGDB L,I,A were always set to 0 when missing in direct and TL case - this could be misleading and we could try to remove it in the future. 
+  ! AJGDB L,I,A were always set to 0 when missing in direct and TL case - this could be misleading and we 
+  ! could try to remove it in the future. 
   llgot = gom_get(g, kposm(jobs), gid%l, gp%clwf(jobs,1:gp%nflevg,:), pset_missing=0.0_jprb)
   llgot = gom_get(g, kposm(jobs), gid%i, gp%ciwf(jobs,1:gp%nflevg,:), pset_missing=0.0_jprb)
   llgot = gom_get(g, kposm(jobs), gid%a, gp%ccf(jobs,1:gp%nflevg,:), pset_missing=0.0_jprb)
@@ -816,6 +818,8 @@ end subroutine gom_plus_fill_ad
 ! --------------------------------------------------------------
 subroutine gom_plus_derived(gp,kobtype,ld_surf)
 
+USE YOMVERT, ONLY : YRVAB !! TEMPORARY OLIVIER
+
 type(type_gom_plus), intent(inout) :: gp
 integer(kind=jpim),  intent(in)    :: kobtype
 logical,             intent(in)    :: ld_surf 
@@ -826,12 +830,16 @@ real(kind=jprb) :: zaphih (gp%ndlen,0:gp%nflevg,gp%nhoriz) ! geopotential on mod
 real(kind=jprb) :: zuf(gp%ndlen),zvf(gp%ndlen),zh10(gp%ndlen)
 real(kind=jprb) :: zhook_handle
 
+!!type(tvab) :: yrvab !! OLIVIER temporary addition just to compile
+
+
 if (lhook) call dr_hook('gom_plus_derived',0,zhook_handle)
 
 do jhoriz = 1,gp%nhoriz
 
   ! AJGDB to bit-replicate existing code, no TL of this exists, though that is obviously wrong!
-  ! (either L,I,A is never used in assimilation, not thoroughly tested, or there never are negative values in the direct)
+  ! (either L,I,A is never used in assimilation, not thoroughly tested, or there never are negative
+  ! values in the direct)
   where ( gp%clwf(:,1:gp%nflevg,jhoriz) < 0.0_jprb) gp%clwf(:,1:gp%nflevg,jhoriz) = 0.0_jprb
   where ( gp%ciwf(:,1:gp%nflevg,jhoriz) < 0.0_jprb) gp%ciwf(:,1:gp%nflevg,jhoriz) = 0.0_jprb
   where ( gp%ccf(:,1:gp%nflevg,jhoriz) < 0.0_jprb) gp%ccf(:,1:gp%nflevg,jhoriz) = 0.0_jprb
@@ -867,8 +875,8 @@ do jhoriz = 1,gp%nhoriz
 
   ! compute t* and t0
   call ctstar(gp%ndlen,1,gp%ndlen,&
-    & gp%tf(:,yrsta%nlextrap,jhoriz),gp%presh(:,gp%nflevg,jhoriz), &
-    & gp%presf(:,yrsta%nlextrap,jhoriz),gp%orog(:,jhoriz),&
+    & gp%tf(:,nlextrap,jhoriz),gp%presh(:,gp%nflevg,jhoriz), &
+    & gp%presf(:,nlextrap,jhoriz),gp%orog(:,jhoriz),&
     & gp%tstar(:,jhoriz),gp%t0(:,jhoriz))
 
 enddo
@@ -956,6 +964,8 @@ end subroutine gom_plus_derived
 ! --------------------------------------------------------------
 subroutine gom_plus_derived_tl(gp,gp5,kobtype,ld_surf)
 
+USE YOMVERT, ONLY : YRVAB !! TEMPORARY OLIVIER
+
 type(type_gom_plus), intent(inout) :: gp
 type(type_gom_plus), intent(in)    :: gp5
 integer(kind=jpim),  intent(in)    :: kobtype
@@ -968,6 +978,8 @@ real(kind=jprb), dimension(gp%ndlen,0:gp%nflevg) :: zaphih, zaphih5 ! geopotenti
 real(kind=jprb), dimension(gp%ndlen,gp%nflevg) :: zaphif5  
 real(kind=jprb), dimension(gp%ndlen) :: zuf,zvf,zh10,zuf5,zvf5,zh105
 
+!!type(tvab) :: yrvab !! OLIVIER temporary addition just to compile
+
 real(kind=jprb) :: zhook_handle
 
 if (lhook) call dr_hook('gom_plus_derived_tl',0,zhook_handle)
@@ -975,7 +987,8 @@ if (lhook) call dr_hook('gom_plus_derived_tl',0,zhook_handle)
 do jhoriz=1,gp%nhoriz
 
   ! AJGDB to bit-replicate prior code, no TL of this direct code exists, though that is obviously wrong!
-  ! (either L,I,A is never used in assimilation, not thoroughly tested, or there never are negative values in the direct)
+  ! (either L,I,A is never used in assimilation, not thoroughly tested, or there never are negative 
+  ! values in the direct)
   !where ( gp%clwf(:,1:gp%nflevg,jhoriz) < 0.0_jprb) gp%clwf(:,1:gp%nflevg,jhoriz) = 0.0_jprb
   !where ( gp%ciwf(:,1:gp%nflevg,jhoriz) < 0.0_jprb) gp%ciwf(:,1:gp%nflevg,jhoriz) = 0.0_jprb
   !where ( gp%ccf(:,1:gp%nflevg,jhoriz) < 0.0_jprb) gp%ccf(:,1:gp%nflevg,jhoriz) = 0.0_jprb
@@ -1017,10 +1030,10 @@ do jhoriz=1,gp%nhoriz
 
   ! compute t* and t0
   call ctstartl (gp%ndlen,1,gp%ndlen,&
-    & gp%tf(:,yrsta%nlextrap,jhoriz),gp%presh(:,gp%nflevg,jhoriz),gp%presf(:,yrsta%nlextrap,jhoriz),&
+    & gp%tf(:,nlextrap,jhoriz),gp%presh(:,gp%nflevg,jhoriz),gp%presf(:,nlextrap,jhoriz),&
     & gp%tstar(:,jhoriz),gp%t0(:,jhoriz),&
-    & gp5%tf(:,yrsta%nlextrap,jhoriz),gp5%presh(:,gp%nflevg,jhoriz),&
-    & gp5%presf(:,yrsta%nlextrap,jhoriz))  
+    & gp5%tf(:,nlextrap,jhoriz),gp5%presh(:,gp%nflevg,jhoriz),&
+    & gp5%presf(:,nlextrap,jhoriz))  
 
 enddo
 
@@ -1041,11 +1054,13 @@ if(ld_surf .and. (lecmwf .or. (.not. lcachmt))) then
     zaphih (:,gp%nflevg)=0.0_jprb
     zaphif5 (:,gp%nflevg)=0.0_jprb ! zaphih5 needs to be recomputed; gp5 is IN only
     call gpgeo(gp%ndlen,1,gp%ndlen,gp%nflevg,zaphih5(:,:),zaphif5(:,:),&
-      & gp5%tf(:,1:gp%nflevg,jhoriz),gp5%rf(:,:,jhoriz),gp5%pxyb(:,:,yytxyb%m_lnpr,jhoriz),gp5%pxyb(:,:,yytxyb%m_alph,jhoriz))
+      & gp5%tf(:,1:gp%nflevg,jhoriz),gp5%rf(:,:,jhoriz),gp5%pxyb(:,:,yytxyb%m_lnpr,jhoriz),&
+      & gp5%pxyb(:,:,yytxyb%m_alph,jhoriz))
     call gpgeotl(gp%ndlen,1,gp%ndlen,gp%nflevg,&
       & zaphih(:,:),gp%aphi(:,:,jhoriz),&
-      & gp%tf(:,1:gp%nflevg,jhoriz),gp%rf(:,:,jhoriz),gp%pxyb(:,:,yytxyb%m_lnpr,jhoriz),gp%pxyb(:,:,yytxyb%m_alph,jhoriz),&
-      & gp5%tf(:,1:gp%nflevg,jhoriz),gp5%rf(:,:,jhoriz),gp5%pxyb(:,:,yytxyb%m_lnpr,jhoriz),gp5%pxyb(:,:,yytxyb%m_alph,jhoriz))  
+      & gp%tf(:,1:gp%nflevg,jhoriz),gp%rf(:,:,jhoriz),gp%pxyb(:,:,yytxyb%m_lnpr,jhoriz),&
+      & gp%pxyb(:,:,yytxyb%m_alph,jhoriz),gp5%tf(:,1:gp%nflevg,jhoriz),gp5%rf(:,:,jhoriz),&
+      & gp5%pxyb(:,:,yytxyb%m_lnpr,jhoriz),gp5%pxyb(:,:,yytxyb%m_alph,jhoriz))  
     ! correct for ocean current
     if (yrephy%lecurr) then
       zuf5=gp5%uf(:,gp%nflevg,jhoriz)-gp5%u0(:,jhoriz)
@@ -1122,6 +1137,8 @@ end subroutine gom_plus_derived_tl
 ! --------------------------------------------------------------
 subroutine gom_plus_derived_ad(gp,gp5,kobtype,ld_surf)
 
+USE YOMVERT, ONLY : YRVAB,YRVETA !! TEMPORARY OLIVIER
+
 type(type_gom_plus), intent(inout) :: gp
 type(type_gom_plus), intent(in)    :: gp5
 integer(kind=jpim),  intent(in)    :: kobtype
@@ -1133,6 +1150,9 @@ integer(kind=jpim) :: jhoriz, jlev
 real(kind=jprb), dimension(gp%ndlen,0:gp%nflevg) :: zaphih, zaphih5 ! geopotential on model levels for surface fields
 real(kind=jprb), dimension(gp%ndlen,gp%nflevg) :: zaphif5  
 real(kind=jprb), dimension(gp%ndlen) :: zuf,zvf,zh10,zuf5,zvf5,zh105,zqs,zwet
+
+!!type(tvab) :: yrvab !! OLIVIER temporary addition just to compile
+!!type(tveta) :: yrveta !! OLIVIER temporary addition just to compile
 
 real(kind=jprb) :: zhook_handle
 
@@ -1168,7 +1188,8 @@ if(ld_surf .and. (lecmwf .or. (.not. lcachmt))) then
     endif
 
     call gpgeo(gp%ndlen,1,gp%ndlen,gp%nflevg,zaphih5(:,:),zaphif5(:,:),&
-      & gp5%tf(:,1:gp%nflevg,jhoriz),gp5%rf(:,:,jhoriz),gp5%pxyb(:,:,yytxyb%m_lnpr,jhoriz),gp5%pxyb(:,:,yytxyb%m_alph,jhoriz))
+      & gp5%tf(:,1:gp%nflevg,jhoriz),gp5%rf(:,:,jhoriz),gp5%pxyb(:,:,yytxyb%m_lnpr,jhoriz),&
+      & gp5%pxyb(:,:,yytxyb%m_alph,jhoriz))
 
     ! Thermodynamic variables and drag coefficients
     if(llvdf5) then
@@ -1226,14 +1247,15 @@ if(ld_surf .and. (lecmwf .or. (.not. lcachmt))) then
     endif
 
     ! Correct for ocean current
-    ! AJGDB I am suspicious this (copied from old preint routines) is not TL/AD correct, or is at least confusing - see the TL equivalent is keyed on lecurr.
+    ! AJGDB I am suspicious this (copied from old preint routines) is not TL/AD correct,
+    ! or is at least confusing - see the TL equivalent is keyed on lecurr.
     if (llvdf5) then
       gp%uf(1:gp%ndlen,gp%nflevg,jhoriz)=gp%uf(1:gp%ndlen,gp%nflevg,jhoriz)+zuf(1:gp%ndlen)
       gp%vf(1:gp%ndlen,gp%nflevg,jhoriz)=gp%vf(1:gp%ndlen,gp%nflevg,jhoriz)+zvf(1:gp%ndlen)
     endif
 
     ! Adjoint of of geopotential on model levels
-    call gpgeoad(gp%ndlen,1,gp%ndlen,gp%nflevg,zaphih,gp%aphi(:,:,jhoriz),&
+    call gpgeoad(gp%ndlen,1,gp%ndlen,gp%nflevg,yrveta%vfe_rdetah,zaphih,gp%aphi(:,:,jhoriz),&
       & gp%tf(:,1:gp%nflevg,jhoriz),gp%rf(:,:,jhoriz),&
       & gp%pxyb(:,:,yytxyb%m_lnpr,jhoriz),gp%pxyb(:,:,yytxyb%m_alph,jhoriz),gp5%tf(:,1:gp%nflevg,jhoriz),&
       & gp5%rf(:,:,jhoriz),gp5%pxyb(:,:,yytxyb%m_lnpr,jhoriz),gp5%pxyb(:,:,yytxyb%m_alph,jhoriz))  
@@ -1244,10 +1266,10 @@ endif
 do jhoriz=1,gp%nhoriz
 
   call ctstarad(gp%ndlen,1,gp%ndlen,&
-    & gp%tf(:,yrsta%nlextrap,jhoriz),gp%presh(:,gp%nflevg,jhoriz),gp%presf(:,yrsta%nlextrap,jhoriz),&
+    & gp%tf(:,nlextrap,jhoriz),gp%presh(:,gp%nflevg,jhoriz),gp%presf(:,nlextrap,jhoriz),&
     & gp%tstar(:,jhoriz),gp%t0(:,jhoriz),&
-    & gp5%tf(:,yrsta%nlextrap,jhoriz),gp5%presh(:,gp%nflevg,jhoriz),&
-    & gp5%presf(:,yrsta%nlextrap,jhoriz))  
+    & gp5%tf(:,nlextrap,jhoriz),gp5%presh(:,gp%nflevg,jhoriz),&
+    & gp5%presf(:,nlextrap,jhoriz))  
 
   call ppinitza(gp%ndlen,1,gp%ndlen,gp%nflevg,gp%nppm,&
     & gp%geoph(:,:,jhoriz),gp%geopf(:,:,jhoriz),&
@@ -1259,7 +1281,7 @@ do jhoriz=1,gp%nhoriz
     & gp5%pxp(:,:,:,jhoriz))
 
   call gpgeoad(gp%ndlen,1,gp%ndlen,gp%nflevg,&
-    & gp%geoph(:,:,jhoriz),gp%geopf(:,:,jhoriz),&
+    & yrveta%vfe_rdetah,gp%geoph(:,:,jhoriz),gp%geopf(:,:,jhoriz),&
     & gp%tf(:,1:gp%nflevg,jhoriz),gp%rf(:,:,jhoriz),&
     & gp%pxyb(:,:,yytxyb%m_lnpr,jhoriz),gp%pxyb(:,:,yytxyb%m_alph,jhoriz),&
     & gp5%tf(:,1:gp%nflevg,jhoriz),gp5%rf(:,:,jhoriz),&
@@ -1285,10 +1307,6 @@ end subroutine gom_plus_derived_ad
 ! AJGDB allocate everything, just like in hop where these were automatic variables
 ! for the future we might want only to allocate what we need, looking at
 ! the GOM first.
-! AJGDB - dimension of 0:kflevg is stupid and position 0 remains uninitialised
-!         and never used, as far as a quick glance reveals.  
-! AJGDB it would be so great to change the 0:kflevg definition to 1:kflevg for full-level variables and
-! eliminate the apparently redundant 0 positions, but somewhere in ppobsa they are used...
 
 ! -------------------------------------------------------------
 subroutine gom_plus_alloc(gp, kdlen, kflevg, khoriz, kppm, kxyb, &
@@ -1347,14 +1365,46 @@ gp%rrr  => gp%store_sfc(:,:,34)
 gp%rsn  => gp%store_sfc(:,:,35) 
 gp%es   => gp%store_sfc(:,:,36) 
 
-inua0 = 11
-if(ldphys .and. ldsrg) call abor1('gom_plus: gom should not simultaneously contain PHYS and S, R or G')
-if(ldsrg) inua0=inua0+3
-if(ldphys) inua0=inua0+8
+inua0 = 2
 allocate(gp%store_ua0(kdlen,0:kflevg, khoriz, inua0))
 
-inua1 = 6
+inua1 = 15
+if(ldphys .and. ldsrg) call abor1('gom_plus: gom should not simultaneously contain PHYS and S, R or G')
+if(ldsrg) inua1=inua1+3
+if(ldphys) inua1=inua1+8
 allocate(gp%store_ua1(kdlen, kflevg, khoriz, inua1))
+
+gp%presf => gp%store_ua1(:,:,:,1)
+gp%geopf => gp%store_ua1(:,:,:,2)
+gp%aphi  => gp%store_ua1(:,:,:,3)
+gp%cp    => gp%store_ua1(:,:,:,4)
+gp%rf    => gp%store_ua1(:,:,:,5)
+gp%kap   => gp%store_ua1(:,:,:,6)
+
+gp%uf  => gp%store_ua1(:,:,:,7)
+gp%vf  => gp%store_ua1(:,:,:,8)
+gp%tf  => gp%store_ua1(:,:,:,9)
+gp%qf  => gp%store_ua1(:,:,:,10)
+gp%qn  => gp%store_ua1(:,:,:,11)
+gp%o3f => gp%store_ua1(:,:,:,12)
+gp%clwf=> gp%store_ua1(:,:,:,13)
+gp%ciwf=> gp%store_ua1(:,:,:,14)
+gp%ccf => gp%store_ua1(:,:,:,15)
+if (ldsrg) then
+  gp%cswf=> gp%store_ua1(:,:,:,16)
+  gp%crwf=> gp%store_ua1(:,:,:,17)
+  gp%cgwf=> gp%store_ua1(:,:,:,18)
+endif
+if (ldphys) then
+  gp%clwd=> gp%store_ua1(:,:,:,16)
+  gp%ciwd=> gp%store_ua1(:,:,:,17)
+  gp%ccd => gp%store_ua1(:,:,:,18)
+  gp%rfl => gp%store_ua1(:,:,:,19)
+  gp%sfl => gp%store_ua1(:,:,:,20)
+  gp%crfl=> gp%store_ua1(:,:,:,21)
+  gp%csfl=> gp%store_ua1(:,:,:,22)
+  gp%pfrc=> gp%store_ua1(:,:,:,23)
+endif
 
 ! AJGDB p296 of Metcalf et al. suggests that pointer assignment should preserve the
 ! array bounds of the target. In practice it does not and it has to be specified
@@ -1362,60 +1412,48 @@ allocate(gp%store_ua1(kdlen, kflevg, khoriz, inua1))
 ! AJGDB2 Could be perhaps be done (neater?) with real, dimension(1:,0:,1:)::presh??
 ! AJGDB3 also most of the 0:kflevg dimensions are for the convenience of the
 ! vertical interpolation, not the user!
-gp%presh(1:,0:,1:)=> gp%store_ua0(:,:,:,1)
-gp%presf => gp%store_ua1(:,:,:,1)
-gp%geoph(1:,0:,1:)=> gp%store_ua0(:,:,:,2)
-gp%geopf => gp%store_ua1(:,:,:,2)
-gp%aphi  => gp%store_ua1(:,:,:,3)
-gp%cp    => gp%store_ua1(:,:,:,4)
-gp%rf    => gp%store_ua1(:,:,:,5)
-gp%kap   => gp%store_ua1(:,:,:,6)
-gp%uf  (1:,0:,1:)=> gp%store_ua0(:,:,:,3)
-gp%vf  (1:,0:,1:)=> gp%store_ua0(:,:,:,4)
-gp%tf  (1:,0:,1:)=> gp%store_ua0(:,:,:,5)
-gp%qf  (1:,0:,1:)=> gp%store_ua0(:,:,:,6)
-gp%qn  (1:,0:,1:)=> gp%store_ua0(:,:,:,7)
-gp%o3f (1:,0:,1:)=> gp%store_ua0(:,:,:,8)
-gp%clwf(1:,0:,1:)=> gp%store_ua0(:,:,:,9)
-gp%ciwf(1:,0:,1:)=> gp%store_ua0(:,:,:,10)
-gp%ccf (1:,0:,1:)=> gp%store_ua0(:,:,:,11)
-if (ldsrg) then
-  gp%cswf(1:,0:,1:)=> gp%store_ua0(:,:,:,12)
-  gp%crwf(1:,0:,1:)=> gp%store_ua0(:,:,:,13)
-  gp%cgwf(1:,0:,1:)=> gp%store_ua0(:,:,:,14)
-endif
-if (ldphys) then
-  gp%clwd(1:,0:,1:)=> gp%store_ua0(:,:,:,12)
-  gp%ciwd(1:,0:,1:)=> gp%store_ua0(:,:,:,13)
-  gp%ccd (1:,0:,1:)=> gp%store_ua0(:,:,:,14)
-  gp%rfl (1:,0:,1:)=> gp%store_ua0(:,:,:,15)
-  gp%sfl (1:,0:,1:)=> gp%store_ua0(:,:,:,16)
-  gp%crfl(1:,0:,1:)=> gp%store_ua0(:,:,:,17)
-  gp%csfl(1:,0:,1:)=> gp%store_ua0(:,:,:,18)
-  gp%pfrc(1:,0:,1:)=> gp%store_ua0(:,:,:,19)
-endif
 
-allocate(gp%gems(kdlen,0:kflevg,khoriz,kgems))
-allocate(gp%gems_igrib(kgems))
-allocate(gp%gems_type(kgems))
+! This is a bug in Gfortran 4.9.2 - so we provide a work-around for now
+#if !defined (__GFORTRAN__)
+
+gp%presh(1:,0:,1:)=> gp%store_ua0(:,:,:,1)
+gp%geoph(1:,0:,1:)=> gp%store_ua0(:,:,:,2)
+
+#else
+
+allocate(gp%presh(kdlen,0:kflevg, khoriz))
+allocate(gp%geoph(kdlen,0:kflevg, khoriz))
+
+#endif
 
 inppvar = 4
 allocate(gp%store_ppm(kdlen,0:kflevg, kppm, khoriz, inppvar))
+! This is a bug in Gfortran 4.9.2 - so we provide a work-around for now
+#if !defined (__GFORTRAN__)
 gp%pxp (1:,0:,1:,1:)=> gp%store_ppm(:,:,:,:,1)
 gp%pxpd(1:,0:,1:,1:)=> gp%store_ppm(:,:,:,:,2)
 gp%pxz (1:,0:,1:,1:)=> gp%store_ppm(:,:,:,:,3)
 gp%pxzd(1:,0:,1:,1:)=> gp%store_ppm(:,:,:,:,4)
+#else
+allocate(gp%pxp(kdlen,0:kflevg, kppm, khoriz))
+allocate(gp%pxpd(kdlen,0:kflevg, kppm, khoriz))
+allocate(gp%pxz(kdlen,0:kflevg, kppm, khoriz))
+allocate(gp%pxzd(kdlen,0:kflevg, kppm, khoriz))
+#endif
 
 allocate(gp%pxyb(kdlen, kflevg, kxyb, khoriz))
+
+allocate(gp%gems(kdlen,kflevg,khoriz,kgems))
+allocate(gp%gems_igrib(kgems))
+allocate(gp%gems_type(kgems))
+
 
 if (lhook) call dr_hook('gom_plus_alloc',1,zhook_handle)
 end subroutine gom_plus_alloc
 
 ! -------------------------------------------------------------
-! Deallocate memory
-! AJGDB note that all the user pointers are left dangling and
-! if the gom_plus is intended to be reused, they would need
-! to be nullified 
+! Deallocate memory and nullify dangling pointers, in case
+! the gom plus is re-used.
 ! -------------------------------------------------------------
 subroutine gom_plus_destroy(gp)
 
@@ -1434,6 +1472,75 @@ deallocate(gp%gems_igrib)
 deallocate(gp%gems_type)
 deallocate(gp%pxyb)
 
+nullify(gp%orog )
+nullify(gp%al   )
+nullify(gp%tstar)
+nullify(gp%t0   )
+nullify(gp%ts   ) 
+nullify(gp%ls   ) 
+nullify(gp%ci   ) 
+nullify(gp%ws   ) 
+nullify(gp%sn   ) 
+nullify(gp%u10n ) 
+nullify(gp%v10n ) 
+nullify(gp%u0   ) 
+nullify(gp%v0   ) 
+nullify(gp%chn  ) 
+nullify(gp%tcls ) 
+nullify(gp%hucls) 
+nullify(gp%z0   ) 
+nullify(gp%wl   ) 
+nullify(gp%sst  ) 
+nullify(gp%veg  ) 
+nullify(gp%cptgz) 
+nullify(gp%wet  ) 
+nullify(gp%qs   ) 
+nullify(gp%cpts )  
+nullify(gp%ri   )  
+nullify(gp%bn   )  
+nullify(gp%bm   )  
+nullify(gp%bh   ) 
+nullify(gp%upd  ) 
+nullify(gp%arg  ) 
+nullify(gp%hv   ) 
+nullify(gp%z0h  ) 
+nullify(gp%wsi  ) 
+nullify(gp%rrr  ) 
+nullify(gp%rsn  ) 
+nullify(gp%es   )
+nullify(gp%presh)
+nullify(gp%presf)
+nullify(gp%geoph)
+nullify(gp%geopf)
+nullify(gp%aphi )
+nullify(gp%cp   )
+nullify(gp%rf   )
+nullify(gp%kap  )
+nullify(gp%uf   )
+nullify(gp%vf   )
+nullify(gp%tf   )
+nullify(gp%qf   )
+nullify(gp%qn   )
+nullify(gp%o3f  )
+nullify(gp%clwf )
+nullify(gp%ciwf )
+nullify(gp%ccf  )
+nullify(gp%cswf )
+nullify(gp%crwf )
+nullify(gp%cgwf )
+nullify(gp%clwd )
+nullify(gp%ciwd )
+nullify(gp%ccd  )
+nullify(gp%rfl  )
+nullify(gp%sfl  )
+nullify(gp%crfl )
+nullify(gp%csfl )
+nullify(gp%pfrc )
+nullify(gp%pxp  )
+nullify(gp%pxpd )
+nullify(gp%pxz  )
+nullify(gp%pxzd )
+
 if (lhook) call dr_hook('gom_plus_destroy',1,zhook_handle)
 end subroutine gom_plus_destroy
 
@@ -1449,12 +1556,12 @@ integer(kind=jpim), intent(in) :: kset
 
 real(kind=jprb) :: zhook_handle
 integer(kind=jpim) :: iu
-character(len=ngom_plus_filelen):: cfilename
+character(len=ngom_plus_filelen):: clfilename
 
 if (lhook) call dr_hook('gom_plus_dump',0,zhook_handle)
 
-call gom_plus_make_filename(kset, cfilename)
-open(newunit=iu,file=cfilename,status='replace',action='write',form='unformatted')
+call gom_plus_make_filename(kset, clfilename)
+open(newunit=iu,file=clfilename,status='replace',action='write',form='unformatted')
 
 write(iu) gp%ndlen, gp%nflevg, gp%nhoriz, gp%nppm, gp%nxyb, &
   & gp%ngems, associated(gp%cswf), associated(gp%clwd)
@@ -1487,12 +1594,12 @@ integer(kind=jpim), intent(in) :: kset
 logical :: llsrg, llphys
 real(kind=jprb) :: zhook_handle
 integer(kind=jpim) :: iu
-character(len=ngom_plus_filelen):: cfilename
+character(len=ngom_plus_filelen):: clfilename
 
 if (lhook) call dr_hook('gom_plus_read_dump',0,zhook_handle)
 
-call gom_plus_make_filename(kset, cfilename)
-open(newunit=iu,file=cfilename,status='old',action='read',form='unformatted')
+call gom_plus_make_filename(kset, clfilename)
+open(newunit=iu,file=clfilename,status='old',action='read',form='unformatted')
 
 read(iu) gp%ndlen, gp%nflevg, gp%nhoriz, gp%nppm, gp%nxyb, gp%ngems, llsrg, llphys
 
@@ -1500,8 +1607,25 @@ call gom_plus_alloc(gp, gp%ndlen, gp%nflevg, gp%nhoriz, gp%nppm, gp%nxyb, llsrg,
 
 read(iu) gp%store_sfc
 read(iu) gp%store_ua0
+
+! This is a bug in Gfortran 4.9.2 - so we provide a work-around for now
+#if defined(__GFORTRAN__)
+
+gp%presh(1:,0:,1:)=gp%store_ua0(:,:,:,1)
+gp%geoph(1:,0:,1:)=gp%store_ua0(:,:,:,2)
+
+#endif
+
 read(iu) gp%store_ua1
 read(iu) gp%store_ppm
+
+#if defined(__GFORTRAN__)
+gp%pxp (1:,0:,1:,1:)=gp%store_ppm(:,:,:,:,1)
+gp%pxpd(1:,0:,1:,1:)=gp%store_ppm(:,:,:,:,2)
+gp%pxz (1:,0:,1:,1:)=gp%store_ppm(:,:,:,:,3)
+gp%pxzd(1:,0:,1:,1:)=gp%store_ppm(:,:,:,:,4)
+#endif
+
 read(iu) gp%gems
 read(iu) gp%gems_igrib
 read(iu) gp%gems_type
@@ -1515,12 +1639,12 @@ end subroutine gom_plus_read_dump
 ! --------------------------------------------------------------
 ! Make the filename for the gom_plus_dump
 ! --------------------------------------------------------------
-subroutine gom_plus_make_filename(kset, cfilename)
+subroutine gom_plus_make_filename(kset, cdfilename)
 
 integer(kind=jpim), intent(in) :: kset
-character(len=*), intent(out)  :: cfilename
+character(len=*), intent(out)  :: cdfilename
 
-write(cfilename,'("gom_plus_dump_pe",i4.4,"_set",i5.5)') myproc, kset
+write(cdfilename,'("gom_plus_dump_pe",i4.4,"_set",i5.5)') myproc, kset
 
 end subroutine gom_plus_make_filename
  

@@ -52,9 +52,7 @@ SUBROUTINE CNT1(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
 !      Y.Tremolet    17-Nov-2008 Jc-DFI diagnostics in outer loop
 !      R. El Khatib: 09-08-28  Disable call to  deallocate subroutines  when NFPCT0>0  
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !      A. Geer      27-Jul-2015   VarBC is now an object, for OOPS
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -70,9 +68,9 @@ USE VARBC_CLASS, ONLY : CLASS_VARBC
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT)   :: YDGEOMETRY
-TYPE(FIELDS), INTENT(INOUT)  :: YDFIELDS
-TYPE(MTRAJ), INTENT(INOUT)   :: YDMTRAJ
+TYPE(GEOMETRY),    INTENT(INOUT) :: YDGEOMETRY
+TYPE(FIELDS),      INTENT(INOUT) :: YDFIELDS
+TYPE(MTRAJ),       INTENT(INOUT) :: YDMTRAJ
 TYPE(CLASS_VARBC), INTENT(INOUT) :: YDVARBC
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -147,7 +145,7 @@ ENDIF
 
 IF (LSCREEN.AND.L_SCREEN_CALL) THEN
   CALL GSTATS(45,0)
-  CALL SCREEN(YDGEOMETRY%YRDIMV)
+  CALL SCREEN(YDGEOMETRY)
   CALL GSTATS(45,1)
 ENDIF
 

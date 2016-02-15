@@ -67,8 +67,6 @@ SUBROUTINE CPUTQY(YDDIMV,YDGMV, KPROMA, KST, KPROF, KFLEV, PDT, KPGFL, &
 !      26/04/10 Modification par Y.Bouteloup (Only one call to cputqy in mf_phys)
 !      2013-11, D. Degrauwe: Generality in terms of GFL; added tendency 
 !                            of D (NH).
-!                            O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!                            O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-----------------------------------------------------------------------
 
 USE YOMDIMV  , ONLY : TDIMV

@@ -31,7 +31,6 @@ SUBROUTINE CHK923(YDGEOMETRY,KNUM)
 !     M.Hamrud 03-10-01 CY28 Cleaning
 !     K. Stadlbacher 03-01-07 bug correction
 !     D. Giard 04-09-15 phasing and translating
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

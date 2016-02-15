@@ -39,8 +39,6 @@ SUBROUTINE DIGFIL(YDGEOMETRY,YDGFL,KSTEP,KDIGLST,KSUB,PSPA3,PSPD2D,PSPA1,LDIAB,P
 !      Y.Tremolet    27-Nov-2008 Jc-DFI for long windows
 !      K. Yessad (Aug 2009): remove filters other than DOLFIL
 !      S.Martinez (Sep 2011): check presence of arg PGFLGP before using it!
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

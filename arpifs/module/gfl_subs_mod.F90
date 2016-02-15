@@ -430,7 +430,6 @@ SUBROUTINE SET_GFL_ATTR(YDDIMV,YDCOMP,LDADV,LDADV5,LDTDIABLIN,LDHORTURB,&
 !      07/07/27 E. Holm - add LDADV5, i. e. advection by background in TL/AD
 !      22-Feb-2011 F. Vana - LDPHYLIN, LDHORTURB attributes
 !      09-Aug-2012 F. Vana - renaming LDPHYLIN to LDTDIABLIN
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-------------------------------------------------------------------------
 
 TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
@@ -679,7 +678,6 @@ END SUBROUTINE PRINT_GFL
 SUBROUTINE DEACT_CLOUD_GFL(YDDIMV)
 
 !**** *DEACT_CLOUD_GFL* Deactivate prognostic cloud variables
-!O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 !     ------------------------------------------------------------------
 
@@ -833,7 +831,6 @@ END SUBROUTINE DEACT_CLOUD_GFL
 
 SUBROUTINE REACT_CLOUD_GFL(YDDIMV)
 !**** *REACT_CLOUD_GFL* Reactivate prognostic cloud variables
-!O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 INTEGER(KIND=JPIM) :: JGFL,JCHEM

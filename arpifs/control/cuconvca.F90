@@ -43,8 +43,6 @@ SUBROUTINE CUCONVCA(YDGEOMETRY,YDGMV,KSTEP)
 !                            NPROMA slicing, more OpenMP... 
 !        G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type SL_STRUCT
 !        L. Bengtsson (Aug 2014): Spin-up correction if LCA_GLOBAL, correction if GOL=TRUE
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

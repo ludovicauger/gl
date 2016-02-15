@@ -38,8 +38,6 @@ SUBROUTINE PERTSEKF_V2(YDGEOMETRY,YDSURF)
 !                    (this only works with two pert. runs, which is
 !                     currently not implemented)
 !         2009-02-10 - P de Rosnay - coding standard
-!         O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!         O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 !     ------------------------------------------------------------------
 

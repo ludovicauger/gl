@@ -25,8 +25,6 @@ SUBROUTINE READ_SURFGRID_TRAJ_FROMFA(YDGEOMETRY,YDSURF,KSTEP,PTRAJ_SRFC)
 !       K. Yessad (04-Apr-2007): adapt to new data flux.
 !       R. El Khatib  26-Nov-2008  Cleaning
 !       K. Yessad (July 2014): Move some variables.
-!       O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!       O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ----------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

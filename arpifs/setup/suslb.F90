@@ -63,7 +63,6 @@ SUBROUTINE SUSLB(YDDIMV)
 !   T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !   S. Malardel Nov 2013: pointers STDDISx coef. for COMAD SL weight computation
 !   K. Yessad (July 2014): Move some variables.
-!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! End Modifications
 !------------------------------------------------------------------------------
 

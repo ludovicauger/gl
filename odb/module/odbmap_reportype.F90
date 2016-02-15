@@ -379,8 +379,8 @@ function count_lines_in_file(file_handle) result(n_lines)
     n_lines = 0
     LineCount: do 
         read(file_handle,*, iostat = RetCode)
-        n_lines = n_lines + 1
         if (RetCode < 0) exit
+        n_lines = n_lines + 1
     end do LineCount
 
     rewind(file_handle)

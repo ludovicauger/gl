@@ -75,7 +75,6 @@ SUBROUTINE CPPFTTCDIR(YDGEOMETRY,KGL1,KGL2,KOFF,&
 !      A. Stanesic   18-Apr-2008 Externalise biperiodicisation
 !      K.Yessad (Feb 2010): use YM_RADTC, PFORADTC and PRADTC.
 !      K. Yessad (July 2014): Move some variables.
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

@@ -71,8 +71,8 @@ subset_loop: do while (b2o_next_subset(handle))
 
     call convert(handle, 011011, g_dd, k)
     call convert(handle, 011012, g_ff, k)
-    call convert(handle, 0, g_scatff, k)
-    call convert(handle, 0, g_scatdd, k)
+    call convert(handle, 0, g_scatu, k)
+    call convert(handle, 0, g_scatv, k)
 
   end do solution_loop
 

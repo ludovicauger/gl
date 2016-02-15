@@ -42,7 +42,6 @@ SUBROUTINE UPDO3CH(YDGEOMETRY)
 !      K. Yessad (July 2014): Move some variables.
 !      F. Vana  05-Mar-2015  Support for single precision
 !      B. Monge-Sanz (Feb 2015): Modifications for new scheme version
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! ---------------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

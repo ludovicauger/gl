@@ -89,7 +89,6 @@ SUBROUTINE CP_FORCING(&
 !        2011-09-07, Karim Yessad: call to CP_FORCING moved from CPG_DYN to CPG_GP.
 !        2011-09-07, J.M. Piriou: add DDH diagnostics of 1D model MUSC dynamical tendencies.
 !        2012-10-15, E. Bazile: Bug correction (found by R. Roehrig) Qv tendency.
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

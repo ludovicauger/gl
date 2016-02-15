@@ -43,7 +43,6 @@ SUBROUTINE JGVCOR(YDGEOMETRY,YDLAP,YDLEP,PSP3DG,PSP2DG,KSPSTA,KSPEND,LDIR,YD_JB_
 !      R. El Khatib 23-May-2011 Scalar Optimizations
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !      V.Guidard   03-Mar-2015  Rewrite a loop
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

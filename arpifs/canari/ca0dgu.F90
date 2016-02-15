@@ -10,7 +10,6 @@ SUBROUTINE CA0DGU(YDDIMV)
 
 ! R. El Khatib 09-Aug-2011 Prevent from unitialized variables in RPLACE
 ! K. Yessad (July 2014): Rename some variables.
-! O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !****------------------------------------------------------------------------
 
 USE YOMDIMV  , ONLY : TDIMV

@@ -27,7 +27,6 @@ SUBROUTINE GP_SSMI(YDGEOMETRY)
 !     A.Geer      : 27-Feb-2007 Multiple sensors
 !     S.Saarinen  : 06-Nov-2007 Channel search replaced with much faster alternative
 !     S.Saarinen  : 06-Nov-2007 ZLATOBS, ZLONOBS as POINTERs
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

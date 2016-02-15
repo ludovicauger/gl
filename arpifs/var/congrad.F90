@@ -86,9 +86,7 @@ SUBROUTINE CONGRAD(YDGEOMETRY,YDFIELDS,YDMTRAJ,YD_PX,YD_PGRAD,YD_PLANC1,PREDUC,P
 !    R. El Khatib  19-Sep-2007 Add a missing PARALLEL directive for OMP
 !    C.Loo       21-Apr-2010 Quadratic cost function printed every iteration
 !    M.Fisher 15-Feb-2013 SCALP_STRUCT
-!    O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !    A. Geer       27 Jul 2015 More OOPS cleaning: VARBC by argument
-!    O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 !-----------------------------------------------------------------------
 
@@ -109,9 +107,9 @@ USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR, ALLOCATE_CTLVEC, DEALLOCATE_CTLVEC,&
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT)         :: YDGEOMETRY
-TYPE(FIELDS), INTENT(INOUT)        :: YDFIELDS
-TYPE(MTRAJ), INTENT(INOUT)         :: YDMTRAJ
+TYPE(GEOMETRY)    ,INTENT(INOUT) :: YDGEOMETRY
+TYPE(FIELDS)      ,INTENT(INOUT) :: YDFIELDS
+TYPE(MTRAJ)       ,INTENT(INOUT) :: YDMTRAJ
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_PX 
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_PGRAD 
 TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_PLANC1 

@@ -17,7 +17,6 @@ SUBROUTINE RRTM_TAUMOL13(YDDIMV,KIDIA,KFDIA,KLEV,P_TAU,&
 !      JJMorcrette 20110613 flexible number of g-points
 !      ABozzo 201306 updated to rrtmg v4.85
 !     band 13:  2080-2250 cm-1 (low key - h2o,n2o; high minor - o3 minor)
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! ---------------------------------------------------------------------------
 
 USE YOMDIMV  , ONLY : TDIMV

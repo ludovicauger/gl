@@ -45,7 +45,6 @@ SUBROUTINE SPEREE(YDGEOMETRY,KFLSUR,KFIELD,PSPEC,PREEL,PREELL,PREELM)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K.Yessad (Jan 2011): optional calculation of derivatives
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

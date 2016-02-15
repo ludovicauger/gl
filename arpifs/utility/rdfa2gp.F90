@@ -14,7 +14,6 @@ SUBROUTINE RDFA2GP(YDGEOMETRY,KFIELDG, PBUF, YDFLDSC, KUNIT, KFILE)
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      K. Yessad (July 2014): Move some variables.
 !     P. Marguinaud : 10-10-2014 : Read fields in file order
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !------------------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

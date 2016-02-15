@@ -45,9 +45,7 @@ SUBROUTINE SUVAZX(YDGEOMETRY,YDFIELDS,YDMTRAJ,YD_CVA_STRUCT,YDVARBC,YD_JB_STRUCT
 !      G. Radnoti    08-Dec-2006 Model error, 4d-state-vector==> YD_CVA_struct%YVAZX%MODERR=0
 !      M. Fisher     15-Feb-2-013 put global arrays in a structure
 !      LF. Meunier   01-Sep-2014 Switch for an incremental VarBC solution (lincr)
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !      A. Geer       27 Jul 2015 More OOPS cleaning: VARBC by argument
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 !     ------------------------------------------------------------------
 
@@ -75,12 +73,12 @@ USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT)                 :: YDGEOMETRY
-TYPE(FIELDS), INTENT(INOUT)                   :: YDFIELDS
-TYPE(MTRAJ), INTENT(INOUT)                    :: YDMTRAJ
+TYPE(GEOMETRY),                 INTENT(INOUT) :: YDGEOMETRY
+TYPE(FIELDS),                   INTENT(INOUT) :: YDFIELDS
+TYPE(MTRAJ),                    INTENT(INOUT) :: YDMTRAJ
 TYPE(CVA_STRUCT_TYPE), POINTER, INTENT(INOUT) :: YD_CVA_STRUCT
-TYPE(CLASS_VARBC), INTENT(INOUT) :: YDVARBC
-TYPE(TYPE_JB_STRUCT), INTENT(INOUT) :: YD_JB_STRUCT
+TYPE(CLASS_VARBC),              INTENT(INOUT) :: YDVARBC
+TYPE(TYPE_JB_STRUCT),           INTENT(INOUT) :: YD_JB_STRUCT
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 

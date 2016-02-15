@@ -32,7 +32,6 @@ SUBROUTINE WRITE_WAVELET_INITCV_GRIB(YDGEOMETRY,YDCV,CDFILE)
 !       2008-02-08 M Fisher - bugfix
 !       2012-08-29 Use IOSTREAM
 !       2013-02-15 M Fisher - CVA_DATA
-!       O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-----------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

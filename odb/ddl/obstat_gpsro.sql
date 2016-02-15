@@ -32,7 +32,7 @@ SELECT
 // --------- Auxiliary part of sql request (only used in odbread.F90)
   radcurv@gnssro, retrtype 
 //   29      30
-FROM hdr, modsurf, sat, gnssro, body, update[1:min(2,$nmxupd)], errstat
+FROM hdr, modsurf, sat, gnssro, body, update[min(2,$nmxupd)], errstat
 WHERE (($body_max == -1) OR
        (#body BETWEEN $body_min AND $body_max))   // delta-rows is $OBSTAT_BODY_CHUNK
       AND

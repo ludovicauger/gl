@@ -8,8 +8,6 @@ SUBROUTINE CARCLI(YDGEOMETRY,YDSURF)
 !**  CONDITIONS : - le premier jour du mois; pas de variation continue
 !**  ----------      (introduction ulterieure si utile)
 !**               - disponiblite du fichier clim du mois courant
-!O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !****-------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

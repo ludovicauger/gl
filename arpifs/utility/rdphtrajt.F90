@@ -57,7 +57,6 @@ SUBROUTINE RDPHTRAJT(YDGEOMETRY,KSTA,KEND,PTRAJ_PHYS_TLAD,&
 !           M. Janiskova  18-May-2010: cleaning & adding fields for LEMWAVE
 !        F. Vana  28-Nov-2013 : Redesigned trajectory handling
 !           M. Janiskova  03-May-2012: fields for surface scheme
-!           O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !        --------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

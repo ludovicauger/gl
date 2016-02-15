@@ -17,7 +17,6 @@ SUBROUTINE RRTM_TAUMOL6(YDDIMV,KIDIA,KFDIA,KLEV,P_TAU,P_WX,&
 !      ABozzo 201306 updated to rrtmg v4.85
 !     band 6:  820-980 cm-1 (low key - h2o; low minor - co2)
 !                           (high key - nothing; high minor - cfc11, cfc12)
-!                           O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! ---------------------------------------------------------------------------
 
 USE YOMDIMV  , ONLY : TDIMV

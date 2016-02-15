@@ -35,7 +35,6 @@ SUBROUTINE CPREP3(YDGEOMETRY,YDFIELDS)
 !      Original : 03-Dec-2014
 
 !     Modifications.
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     --------------
 !     ------------------------------------------------------------------
 
@@ -166,7 +165,7 @@ DO
   !  if (icnt3==2) then ; NINDAT=NINDAT+100 ; INEW_MONTH=NMM(NINDAT) ; endif
 ! Besides, I prefer to developp also a flexibility on the target clim filename (month included).
   IF (NFPCLI == 3 .AND. .NOT.LFPMOIS .AND. INEW_MONTH /= IOLD_MONTH) THEN
-    CALL SUFPRFPBUF_CLIM(YDGEOMETRY%YRGEM)
+    CALL SUFPRFPBUF_CLIM(YDGEOMETRY%YRVAB,YDGEOMETRY%YRGEM)
   ENDIF
 
   ! Post-processing itself

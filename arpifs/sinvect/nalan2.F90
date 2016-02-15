@@ -30,9 +30,7 @@ SUBROUTINE NALAN2(YDGEOMETRY,YDFIELDS,YDMTRAJ,KDIM,KITER,KINNER,KWEIG,PKAPA,PVAT
 !      Y.Tremolet     : 02-08-08 - Use control_vectors.
 !      M.Hamrud      01-May-2006 Generalized IO scheme
 !      M.Fisher 15-Feb-2013 SCALP_STRUCT
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !      A. Geer       27 Jul 2015 More OOPS cleaning: VARBC encapsulated in an object
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 !     -----------------------------------------------------------------
 
@@ -56,16 +54,16 @@ USE YOMTRAJ , ONLY : TRAJEC
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT)       :: YDGEOMETRY
-TYPE(FIELDS), INTENT(INOUT)      :: YDFIELDS
-TYPE(MTRAJ), INTENT(INOUT)       :: YDMTRAJ
+TYPE(GEOMETRY)    ,INTENT(INOUT) :: YDGEOMETRY
+TYPE(FIELDS)      ,INTENT(INOUT) :: YDFIELDS
+TYPE(MTRAJ)       ,INTENT(INOUT) :: YDMTRAJ
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDIM 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KITER
 INTEGER(KIND=JPIM),INTENT(IN)    :: KINNER 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KWEIG 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAPA 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVATRA(KDIM) 
-TYPE(CLASS_VARBC), INTENT(INOUT) :: YDVARBC
+TYPE(CLASS_VARBC) ,INTENT(INOUT) :: YDVARBC
 
 !     -----------------------------------------------------------------
 INTEGER(KIND=JPIM) ::          INEIG, INNER, ISTART

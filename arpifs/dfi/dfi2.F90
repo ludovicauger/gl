@@ -58,9 +58,7 @@ SUBROUTINE DFI2(YDGEOMETRY,YDFIELDS,YDMTRAJ,KDFITYP,LDIAB,LDCOR,KSTDFI,PSTEP,KST
 !      cycles before cy37
 !      T. Aspelien May 2011: DFI3 needs two different calls depending on YQ%LGP
 !      K. Yessad (July 2014): Move some variables.
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !      A. Geer      27-Jul-2015   VarBC is now an object passed by argument, for OOPS
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 !     ------------------------------------------------------------------
 

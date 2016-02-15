@@ -36,7 +36,6 @@ SUBROUTINE CALICE(YDGEOMETRY)
 !*     04-08-04 F. Taillefer : on repasse en fichier points de grille
 !      R. El Khatib : 23-Apr-2010 use diwgrid_mod instead of diwgrid
 !      P.Marguinaud : 18-Jun-2011 fix array bounds
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !****--------------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

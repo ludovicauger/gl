@@ -43,7 +43,6 @@ SUBROUTINE VEC2DERGP(YDGEOMETRY,CDCONF,PU,PV,PT,PQ,PDIV,PVOR,PSP)
 !    Yann Michel (from vec2gp and fltbgerr) Oct. 2014
 
 !   Modifications.
-!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !   --------------
 !
 !-----------------------------------------------------------------------

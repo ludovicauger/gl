@@ -39,15 +39,10 @@ SUBROUTINE JBTOMODEL(YDGEOMETRY,YDGFL,YDGFL5,YDSPJB,PGP3,PGP2,YD_JB_STRUCT)
 !        M. Fisher  31-01-2008   PGP3, PGP2
 !        A. Dethof  11-11-2008   LOGVAR JB for NOx
 !        E. Holm    15-07-2009   When L_IN_SPGFL and LJB_NONLINEAR_CVHUM/O3
-!                                then Jb q/o3 are in gridpoint space and need to 
-!                                be transformed to spectral space.
-!                                O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!                                O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!                               
+!          then Jb q/o3 are in gridpoint space and need to be transformed to spectral space.                                
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE YOMGFL   , ONLY : TGFL
-USE YOMGFL5  , ONLY : TGFL5
 USE PARKIND1 , ONLY : JPRB, JPIM
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
@@ -59,12 +54,13 @@ USE SPECTRAL_FIELDS_MOD
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
-TYPE(TGFL) , INTENT(INOUT) :: YDGFL
-TYPE(TGFL5), INTENT(INOUT) :: YDGFL5
-TYPE(SPECTRAL_FIELD), INTENT(IN) :: YDSPJB
-REAL(KIND=JPRB), INTENT(IN) :: PGP3(:,:,:),PGP2(:,:,:)
-TYPE(TYPE_JB_STRUCT), INTENT(IN) :: YD_JB_STRUCT
+TYPE(GEOMETRY),       INTENT(INOUT) :: YDGEOMETRY
+TYPE(TGFL),           INTENT(INOUT) :: YDGFL
+TYPE(TGFL),           INTENT(INOUT) :: YDGFL5
+TYPE(SPECTRAL_FIELD), INTENT(IN)    :: YDSPJB
+REAL(KIND=JPRB),      INTENT(IN)    :: PGP3(:,:,:)
+REAL(KIND=JPRB),      INTENT(IN)    :: PGP2(:,:,:)
+TYPE(TYPE_JB_STRUCT), INTENT(IN)    :: YD_JB_STRUCT
 
 REAL(KIND=JPRB) :: ZSPOR(YDGEOMETRY%YRDIM%NSPEC2)
 

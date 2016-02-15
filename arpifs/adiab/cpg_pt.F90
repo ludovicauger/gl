@@ -57,8 +57,6 @@ SUBROUTINE CPG_PT(YDGEOMETRY,YDGMV, KSTART, KPROF,LDGET,KFLDN,KFLDX,  &
 !   K. Yessad and D.Salmond : 25-04-06 : Generalisation for PC scheme
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !        Y.Seity : 07-12-18 : Add YH (Hail) GFL tendency
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! -----------------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

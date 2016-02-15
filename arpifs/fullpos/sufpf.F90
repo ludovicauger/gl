@@ -56,7 +56,6 @@ SUBROUTINE SUFPF(YDGEM,KRESOL)
 !    R. El Khatib : 27-May-2013 Compute matrixes here
 !      R. El Khatib 17-Jul-2013 FABEC post-processing
 !    R. El Khatib : 09-Aug-2013 Protection against useless matrix usage
-!    O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE YOMGEM   , ONLY : TGEM

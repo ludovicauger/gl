@@ -82,8 +82,6 @@ SUBROUTINE WVCOUPLE(YDGEOMETRY,YDSURF,PSTEP,KSTPW,LDSTOP,LDWRRE)
 !      G. Mozdzynski      14/01/05: Optimise coupling communications
 !      P. Bechtold        26/03/12: Add RPLRADI RPLRG for small planet
 !      J. Hague           16/10/12: Parallelised loop
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

@@ -40,9 +40,7 @@ SUBROUTINE LCNORTL(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !        F. Vana   5-Dec-2013 arguments update for GET_TRAJ_SPEC
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !        A. Geer      27-Jul-2015   VarBC is now an object passed by argument, for OOPS
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 !     ------------------------------------------------------------------
 

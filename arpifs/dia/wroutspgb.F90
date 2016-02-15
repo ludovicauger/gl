@@ -43,7 +43,6 @@ SUBROUTINE WROUTSPGB(YDDIM,PSPFLD,KSHMAX,KGRIBIO,CDLEVTYPE,KRESOL)
 !       R. El Khatib : 20-Aug-2012 optional argument KRESOL and consequences
 !       G. Carver :    22-May-2013 fixed write mode for non-FDB I/O
 !       K. Yessad (July 2014): Move some variables.
-!       O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE YOMDIM   , ONLY : TDIM

@@ -21,8 +21,6 @@ SUBROUTINE CASNAS(YDDIMV,YDSURF,KPROMA,KNBPT,KTASK,PSLN,PSP_SG,PSD_VF,PESIG,PCAG
 !              - PARDIMO- PARAMETERS POUR LES TABLEAUX D'OBSERVATIONS.
 
 !     EXTERNES: - CANEVA - ROUTINE EFFECTUANT L'ANALYSE.
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !****--------------------------------------------------------------------
 
 USE YOMDIMV            , ONLY : TDIMV

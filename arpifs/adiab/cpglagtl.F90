@@ -1,5 +1,5 @@
 SUBROUTINE CPGLAGTL(YDGEOMETRY,YDGMV,KGPCOMP,&
- & PB2,YDGSGEOM,PGMV,PGMVS,PGFL,PGMVT1,PGMVT1S,PGFLT1)
+ & PB2,PGMV,PGMVS,PGFL,PGMVT1,PGMVT1S,PGFLT1)
 
 !**** *CPGLAGTL* - Grid point calculations lagged part.Tan. linear.
 
@@ -17,7 +17,6 @@ SUBROUTINE CPGLAGTL(YDGEOMETRY,YDGMV,KGPCOMP,&
 !        KGPCOMP   : number of elements of arrays for which computations
 !                    are performed (used in message passing version)
 !        PB2       : "SLB2" buffer.
-!        YDGSGEOM  : Grid point geometry
 !        PGMV      : "t-dt" and "t" GMV upper air variables.
 !        PGMVS     : "t-dt" and "t" GMV surface variables.
 !        PGFL      : "t-dt" and "t" GFL variables.
@@ -59,8 +58,6 @@ SUBROUTINE CPGLAGTL(YDGEOMETRY,YDGMV,KGPCOMP,&
 !   F. Vana    19-03-2012: fix of LSPRT option (correct increments)
 !   K. Yessad (Nov 2012): simplify testings.
 !   T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
-!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -74,7 +71,6 @@ USE YOMCT0   , ONLY : LNHDYN, LSPRT
 USE YOMCT2   , ONLY : NSTOP2
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : YRDYN
-USE YOMGSGEOM, ONLY : TGSGEOM
 USE YOM_YGFL , ONLY : YGFL
 
 !     ------------------------------------------------------------------
@@ -85,7 +81,6 @@ TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
 TYPE(TGMV) , INTENT(INOUT) :: YDGMV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGPCOMP
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PB2(YDGEOMETRY%YRDIM%NPROMA,YRPTRSLB2%NFLDSLB2,YDGEOMETRY%YRDIM%NGPBLKS)
-TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM(YDGEOMETRY%YRDIM%NGPBLKS)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG,YDGMV%NDIMGMV,YDGEOMETRY%YRDIM%NGPBLKS)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(YDGEOMETRY%YRDIM%NPROMA,YDGMV%NDIMGMVS,YDGEOMETRY%YRDIM%NGPBLKS)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG,YGFL%NDIM,YDGEOMETRY%YRDIM%NGPBLKS)
@@ -108,7 +103,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CPGLAGTL',0,ZHOOK_HANDLE)
-ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP, &
+ & YDGSGEOM=>YDGEOMETRY%YRGSGEOM)
 ASSOCIATE(NDIM=>YGFL%NDIM, NDIM1=>YGFL%NDIM1, YQ=>YGFL%YQ, &
  & NGPBLKS=>YDDIM%NGPBLKS, NPROMA=>YDDIM%NPROMA, &
  & NFLEVG=>YDDIMV%NFLEVG, &

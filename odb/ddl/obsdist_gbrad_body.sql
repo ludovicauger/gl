@@ -15,7 +15,7 @@ SET $hdr_min= -1; // contains window offset
 
 CREATE VIEW obsdist_gbrad_body AS
   SELECT distribid, seqno, window_offset, "*@gbrad_body"
-    FROM hdr, gbrad, gbrad_body, body
+    FROM hdr, gbrad, gbrad_body
    WHERE obstype = $gbrad
      AND codetype = $radrr
      AND (obstype = $obstype OR $obstype = -1 )

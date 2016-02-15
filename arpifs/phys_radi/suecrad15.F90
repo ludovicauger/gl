@@ -48,7 +48,6 @@ SUBROUTINE SUECRAD15(YDGEOMETRY,KULOUT, KLEV, PETAH )
 !        A. Alias    29-09-05 Sulfate aerosols (Hu Rong Ming)
 !        K. Yessad (Jan 2010): remove useless variables.
 !        K. Yessad (July 2014): Move some variables.
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

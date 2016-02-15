@@ -46,7 +46,6 @@ SUBROUTINE CHEMINI_LAYER(YDSURF, &
 !      Original : 2014-1-03 ! copy of aerini_layer 
 
 !     MODIFICATIONS.
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     --------------
 !-----------------------------------------------------------------------
 

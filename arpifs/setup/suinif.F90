@@ -65,15 +65,12 @@ SUBROUTINE SUINIF(YDGEOMETRY,YDGFL,YDGFL5,YDSURF,KFILE, YDSP, LDRDGRIDSP)
 !        R. El Khatib  26-Nov-2008  Cleaning
 !        Y.Takaya      29-Jan-2009 Ocean mixed layer fields
 !        K. Yessad (July 2014): Move some variables.
-!      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+!        R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !     -----------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE YOMGFL   , ONLY : TGFL
-USE YOMGFL5  , ONLY : TGFL5
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMMP0   , ONLY : NPRINTLEV
@@ -95,14 +92,16 @@ USE SPECTRAL_FIELDS_MOD
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
-TYPE(TGFL) , INTENT(INOUT) :: YDGFL
-TYPE(TGFL5), INTENT(INOUT) :: YDGFL5
-TYPE(TSURF), INTENT(INOUT) :: YDSURF
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFILE
-TYPE(SPECTRAL_FIELD), INTENT(INOUT)  :: YDSP
-LOGICAL,OPTIONAL,INTENT(IN)      :: LDRDGRIDSP
+TYPE(GEOMETRY),       INTENT(INOUT) :: YDGEOMETRY
+TYPE(TGFL),           INTENT(INOUT) :: YDGFL
+TYPE(TGFL),           INTENT(INOUT) :: YDGFL5
+TYPE(TSURF),          INTENT(INOUT) :: YDSURF
+INTEGER(KIND=JPIM),   INTENT(IN)    :: KFILE
+TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: YDSP
+LOGICAL, OPTIONAL,    INTENT(IN)    :: LDRDGRIDSP
+
 !     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IFILE
 LOGICAL :: LLINOR, LLSPOR
 LOGICAL :: LLRDGRIDSP

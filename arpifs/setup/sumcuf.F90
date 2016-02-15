@@ -32,7 +32,6 @@ SUBROUTINE SUMCUF(YDDIM)
 !  O.Spaniel 27-Sep-2010 Bugfix - size for the declaration of arrays 
 !  K. Yessad (Aug 2013): merge PARMCUF and YOMMCUF into YOMMCUF.
 !  K. Yessad (July 2014): Move some variables.
-!  O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! End Modifications
 !------------------------------------------------------------------
 

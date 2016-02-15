@@ -18,8 +18,6 @@ SUBROUTINE RESTART_CNT3(YDGEOMETRY,YDFIELDS)
 !       JJMorcrette 20070321 Prognostic aerosols in rad and clouds
 !        R. El Khatib  26-Nov-2008  Cleaning
 !        M. Ahlgrimm 31 Oct 2011 Surface downward clear-sky LW and SW fluxes
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

@@ -1,7 +1,7 @@
 MODULE YOMOBSET
 
 USE PARKIND1  ,ONLY : JPIM
-
+USE OBSOP_SETS, ONLY : CLASS_OBSOP_SETS
 IMPLICIT NONE
 
 SAVE
@@ -46,13 +46,12 @@ SAVE
 !  VARIABLES AND PARAMETERS USED AS DIMENSIONS IN THESE ARRAYS ARE
 !  RESPECTIVELY DEFINED IN COMDECKS "YOMDIMO" AND "PARDIMO".
 
-INTEGER(KIND=JPIM),ALLOCATABLE:: MTYPOB(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: MLNSET(:)
-!!INTEGER_M,ALLOCATABLE:: MABNOB(:,:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: MMXBDY(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: MTSLSET(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: MMAPOMM(:,:)  ! AJGDB pre-OOPS: step 1 add new global (yuck); step 2 turn ecset into an object
-INTEGER(KIND=JPIM) :: NSETOT
+! AJGDB this routine should be destroyed as soon as the following problem is solved:
+
+! AJGDB TL and AD observations have been relying on the fact that OBSVTL is called before
+! OBSVAD to create the observation sets. This problem needs to be solved for OOPS, but
+! for now in IFS, this global data communication is maintained through this routine:
+TYPE(CLASS_OBSOP_SETS) :: YTLAD_SETS
 
 !     ------------------------------------------------------------------
 

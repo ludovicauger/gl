@@ -119,7 +119,6 @@ SUBROUTINE RADLSWR&
 !      JJMorcrette+ABozzo 20130805/201411 MACC-derived aerosol climatology
 !      RJHogan  20 May 2014 Added partial derivatives and total-sky surface LW down outputs
 !      RJHogan  29 June 2014 Pass through PSw*Band
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-----------------------------------------------------------------------
 
 USE YOMDIMV  , ONLY : TDIMV

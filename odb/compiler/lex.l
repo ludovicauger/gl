@@ -832,10 +832,10 @@ as  { ZSRC; return ODB_AS; }
 		  return ODB_STRING;
 		}
 
-{Name}		{ /* A pure symbol;  
+{Name}		{ /* A pure symbol (can be a case-sensitive define);
 		     ODB_lowercase will do the STRDUP() as well */
 		  ZSRC; 
-		  yylval.str = ODB_lowercase(yytext);
+		  yylval.str = ODB_has_define(yytext) ? STRDUP(yytext) : ODB_lowercase(yytext);
 		  return ODB_NAME;
 		}
 

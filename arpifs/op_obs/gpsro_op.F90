@@ -1,4 +1,4 @@
- SUBROUTINE GPSRO_OP(YDDIMV,ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, &
+ SUBROUTINE GPSRO_OP(KFLEVG,ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, &
                    & KDLEN,KDBDY,K_IMXCOUNT,KLEN,K_IVNMRQ,PRESF5,&
                    & P_TF5,P_QF5,P_GEOPF5,P_ZXPP,&
                    & P_ZXPP_N,P_ZXPP_DNDZ,P_ZXPP_D2NDZ2,P_ZXPP_T,K_LEVM,&
@@ -65,14 +65,12 @@
 !     Paul Poli       2007/03/14 : Added temperature output
 !     Sean Healy      2009/03/03 : Introduced compressibility
 !     Sean Healy      2013/03/04 : check RoC + Undul value
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+!     A. Geer         08-Oct-2015  Adaptations for new obsop framework
 !     -------------------------------------------------------------------------
 
-USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMANCS  , ONLY : RDEGREES, RMDI
-USE YOMVNMB  , ONLY : NVNUMB
 USE YOMCST   , ONLY : RG
 USE VARNO_MODULE, ONLY : VARNO
 USE ODB_INTERFACE, ONLY: AVIEW
@@ -80,17 +78,17 @@ USE YOMLIMB,  ONLY : ROC_MAX, ROC_MIN, RUNDUL_MAX
 
 IMPLICIT NONE
 
-TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEVG
 TYPE(AVIEW), INTENT(INOUT)       :: ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDBDY 
 INTEGER(KIND=JPIM),INTENT(IN)    :: K_IMXCOUNT 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: K_IVNMRQ(KDLEN,KDBDY) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESF5(KDLEN,YDDIMV%NFLEVG) ! pressure on **full levels**
-REAL(KIND=JPRB)   ,INTENT(IN)    :: P_TF5(KDLEN,0:YDDIMV%NFLEVG) ! Z_TEMP. values     "
-REAL(KIND=JPRB)   ,INTENT(IN)    :: P_QF5(KDLEN,0:YDDIMV%NFLEVG) ! spec.humid values "
-REAL(KIND=JPRB)   ,INTENT(IN)    :: P_GEOPF5(KDLEN,YDDIMV%NFLEVG) ! geopotential heights "
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESF5(KDLEN,KFLEVG) ! pressure on **full levels**
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_TF5(KDLEN,KFLEVG) ! Z_TEMP. values     "
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_QF5(KDLEN,KFLEVG) ! spec.humid values "
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_GEOPF5(KDLEN,KFLEVG) ! geopotential heights "
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_ZXPP(KDLEN,K_IMXCOUNT) ! bending angles          
 REAL(KIND=JPRB)   ,INTENT(OUT), OPTIONAL :: P_ZXPP_N(KDLEN,K_IMXCOUNT) ! refractivity
 REAL(KIND=JPRB)   ,INTENT(OUT), OPTIONAL :: P_ZXPP_DNDZ(KDLEN,K_IMXCOUNT) ! vertical refractivity gradient
@@ -105,14 +103,14 @@ LOGICAL(KIND=JPIM),INTENT(OUT), OPTIONAL :: LD_QC_D2NDZ2(KDLEN,K_IMXCOUNT) ! qua
 INTEGER(KIND=JPIM) :: I,J,I_K,I_L,I_N,ILEVG,IBOT ! loops
 REAL(KIND=JPRB) :: Z_LAT              ! latitude 
 REAL(KIND=JPRB) :: Z_ROC              ! radius of curvature
-REAL(KIND=JPRB) :: Z_PRES(YDDIMV%NFLEVG)     ! pressure values
-REAL(KIND=JPRB) :: Z_TEMP(YDDIMV%NFLEVG)     ! temperature values
-REAL(KIND=JPRB) :: Z_Q(YDDIMV%NFLEVG)        ! specific humidity values
-REAL(KIND=JPRB) :: ZG(YDDIMV%NFLEVG)         ! geopotential heights
-REAL(KIND=JPRB) :: Z_DTDZG(YDDIMV%NFLEVG)    ! temperature lapse rate w.r.t. geop hght
-REAL(KIND=JPRB) :: Z_REFRAC(YDDIMV%NFLEVG)   ! refractivity values
-REAL(KIND=JPRB) :: Z_NR(YDDIMV%NFLEVG)       ! radius - refractive index product  
-REAL(KIND=JPRB) :: Z_Z(YDDIMV%NFLEVG)        ! geometric heights
+REAL(KIND=JPRB) :: Z_PRES(KFLEVG)     ! pressure values
+REAL(KIND=JPRB) :: Z_TEMP(KFLEVG)     ! temperature values
+REAL(KIND=JPRB) :: Z_Q(KFLEVG)        ! specific humidity values
+REAL(KIND=JPRB) :: ZG(KFLEVG)         ! geopotential heights
+REAL(KIND=JPRB) :: Z_DTDZG(KFLEVG)    ! temperature lapse rate w.r.t. geop hght
+REAL(KIND=JPRB) :: Z_REFRAC(KFLEVG)   ! refractivity values
+REAL(KIND=JPRB) :: Z_NR(KFLEVG)       ! radius - refractive index product  
+REAL(KIND=JPRB) :: Z_Z(KFLEVG)        ! geometric heights
 REAL(KIND=JPRB) :: Z_A(K_IMXCOUNT)    ! impact parameter values
 REAL(KIND=JPRB) :: Z_ALPHA(K_IMXCOUNT)! bending angles
 REAL(KIND=JPRB) :: Z_N(K_IMXCOUNT)    ! refractivity at obs level
@@ -127,9 +125,9 @@ REAL(KIND=JPRB) :: Z_PRES_AT_OB
 
 ! new compressibility factors
 
-REAL(KIND=JPRB) :: ZCOMP_MIX(YDDIMV%NFLEVG)            ! compressibility of moist air 
-REAL(KIND=JPRB) :: ZCOMP_DRY_INV(YDDIMV%NFLEVG)        ! inverse of comp. of dry air
-REAL(KIND=JPRB) :: ZCOMP_WET_INV(YDDIMV%NFLEVG)        ! inverse of comp. of water vap.
+REAL(KIND=JPRB) :: ZCOMP_MIX(KFLEVG)            ! compressibility of moist air 
+REAL(KIND=JPRB) :: ZCOMP_DRY_INV(KFLEVG)        ! inverse of comp. of dry air
+REAL(KIND=JPRB) :: ZCOMP_WET_INV(KFLEVG)        ! inverse of comp. of water vap.
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -142,8 +140,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! initialise zxpp
 
 IF (LHOOK) CALL DR_HOOK('GPSRO_OP',0,ZHOOK_HANDLE)
-ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG)
-P_ZXPP(:,:) = RMDI
 
 ! loop through each ob
 
@@ -201,9 +197,9 @@ DO I = 1, KLEN
 ! copy pressure, temp, humidity and geopotential height in temporary arrays 
 ! and reverse ordering
 
-  I_K = NFLEVG
+  I_K = KFLEVG
    
-  DO J = 1,NFLEVG
+  DO J = 1,KFLEVG
    
     Z_PRES(I_K) = PRESF5(I,J)
     Z_TEMP(I_K) = P_TF5(I,J) 
@@ -216,7 +212,7 @@ DO I = 1, KLEN
  
 ! calculate the compressibility factors 
  
-  CALL GPSCALC_COMPRESS(NFLEVG, &
+  CALL GPSCALC_COMPRESS(KFLEVG, &
    & Z_PRES, &
    & Z_TEMP, &
    & Z_Q,     &
@@ -227,7 +223,7 @@ DO I = 1, KLEN
  
 ! calculate the refractivity on model levels
 
-  CALL GPSCALC_REFRAC(NFLEVG, &
+  CALL GPSCALC_REFRAC(KFLEVG, &
    & Z_PRES, &
    & Z_TEMP, &
    & Z_Q, & 
@@ -237,7 +233,7 @@ DO I = 1, KLEN
 
 ! calculate the nr product and geometric heights
    
-  CALL GPSCALC_NR(NFLEVG, &
+  CALL GPSCALC_NR(KFLEVG, &
    & Z_ROC,     &
    & Z_LAT,     &
    & ZG,      &
@@ -250,7 +246,7 @@ DO I = 1, KLEN
 ! at observation level
 
   CALL GPSCALC_ALPHA(K_IMXCOUNT, &
-   & NFLEVG,   &
+   & KFLEVG,   &
    & Z_ROC,     &  ! radius of curvature
    & Z_A,        &
    & Z_REFRAC,   &
@@ -267,8 +263,17 @@ DO I = 1, KLEN
    & Z_PWT)
 
 ! Now store the bending angles
-
-  P_ZXPP(I,1:K_IMXCOUNT) = Z_ALPHA(1:K_IMXCOUNT)           
+         
+  J=1
+  I_L=1
+  DO I_K = ROBODY%MLNKH2B(I),ROBODY%MLNKH2B(I+1) - 1    
+    IF (K_IVNMRQ(I,I_L) == VARNO%BEND_ANGLE) THEN
+      P_ZXPP(I,I_L) = Z_ALPHA(J)
+      J=J+1
+    ENDIF       
+    I_L = I_L + 1   
+    IF (J > K_IMXCOUNT) EXIT           
+  ENDDO
 
 ! Now estimate pressure at the ob. and store
 
@@ -343,7 +348,7 @@ DO I = 1, KLEN
      ! calculate temperature lapse rate w.r.t. geopot. height
 
      Z_DTDZG(:) = RMDI
-     DO ILEVG=1,NFLEVG-1
+     DO ILEVG=1,KFLEVG-1
         Z_DTDZG(ILEVG) = (Z_TEMP(ILEVG+1)-Z_TEMP(ILEVG)) / &
          & MAX(1.0_JPRB,(ZG(ILEVG+1)-ZG(ILEVG)))
      ENDDO
@@ -356,7 +361,7 @@ DO I = 1, KLEN
         ! search for model layer
 
         IBOT = 0
-        DO ILEVG = 1, NFLEVG-1
+        DO ILEVG = 1, KFLEVG-1
            IF (Z_ZGT(I_N) >= ZG(ILEVG) .AND. Z_ZGT(I_N) < ZG(ILEVG+1)) &
             & IBOT=ILEVG
         ENDDO
@@ -375,8 +380,6 @@ DO I = 1, KLEN
 
 ENDDO
 
-END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('GPSRO_OP',1,ZHOOK_HANDLE)
-
 
 END SUBROUTINE GPSRO_OP

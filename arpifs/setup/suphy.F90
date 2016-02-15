@@ -42,7 +42,6 @@ SUBROUTINE SUPHY(YDGEOMETRY,KULOUT)
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      B.Sass        01-June-2006 (call setup for HIRLAM physics)
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

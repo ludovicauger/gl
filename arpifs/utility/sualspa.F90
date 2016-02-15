@@ -43,7 +43,6 @@ SUBROUTINE SUALSPA(YDGEOMETRY)
 !       structure allocated with alloc_spec, making the structure fully
 !       compatible with spectral_fields_mod tools. Default is .TRUE. if not present.
 !      K. Yessad (July 2014): Move some variables.
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

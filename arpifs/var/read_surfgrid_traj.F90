@@ -12,7 +12,6 @@ SUBROUTINE READ_SURFGRID_TRAJ(YDGEOMETRY,KSTEP,LDLASTRAJ,PTRAJ_BUF)
 !     Modifications.
 !     --------------
 !        Original : 2013-10-09
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 !     ------------------------------------------------------------------
 

@@ -79,8 +79,6 @@ SUBROUTINE CPUTQYSAD(YDDIMV,YDGMV, KPROMA, KSTART, KPROF, KFLEV, PDT, KPQ,KPQL,K
 !    M.Hamrud      01-Oct-2003 CY28 Cleaning
 !    Y.Bouteloup   26-Apr-2010 Only one call to cputqysad in mf_physad
 !    23/02/11 O.Riviere (Add. tendencies for Ql/Qi)
-!    O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!    O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! -------------------------------------------------------------------
 
 USE YOMDIMV  , ONLY : TDIMV

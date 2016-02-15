@@ -41,7 +41,6 @@ SUBROUTINE DDHSND(YDDIM,PSND,KLEN,YD_IOSTREAM,YD_IOREQUEST)
 !                          LFASTRES option and improved DDH handling
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      M.Hamrud   13-Oct-2008 Use IOSTREAM, one file per task, only FASTRES supported
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE YOMDIM   , ONLY : TDIM

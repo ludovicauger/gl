@@ -53,8 +53,6 @@ SUBROUTINE SUGRIDG(YDGEOMETRY,YDSURF,KFILE,LDSPOR,PBLH,PFIELD)
 !      M.Leutbecher  21-Mar-2011 Conserving interpolation of VAREPS acc. fields
 !      G.Balsamo     14-Jun-2013 Add lake prognostic variables
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

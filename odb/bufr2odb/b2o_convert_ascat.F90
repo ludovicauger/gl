@@ -100,8 +100,8 @@ subset_loop: do while (b2o_next_subset(handle))
 
   do k = 1, n_wind_vectors
 
-    call wind_vector(g_scatff)
-    call wind_vector(g_scatdd)
+    call wind_vector(g_scatu)
+    call wind_vector(g_scatv)
 
   enddo
 

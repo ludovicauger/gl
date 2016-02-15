@@ -15,7 +15,7 @@ SET $hdr_min = -1; // contains window offset
 
 CREATE VIEW obsdist_errstat AS
   SELECT distribid, seqno, window_offset, "*@errstat"
-    FROM hdr, errstat, body
+    FROM hdr, errstat
        WHERE 1 <= distribid
        AND distribtype = 1
        AND (obstype = $obstype OR $obstype = -1)

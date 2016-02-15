@@ -54,9 +54,7 @@ SUBROUTINE TESTLI(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
 !      M.Fisher 15-Feb-2013 Introduce CVA_STRUCT
 !      K. Yessad (July 2014): Move some variables.
 !      F. Vana      14-Feb-2014  fixed setup of NL model after TL
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !      A. Geer       27 Jul 2015 More OOPS cleaning: VARBC encapsulated in an object
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 !     ------------------------------------------------------------------
 

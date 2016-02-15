@@ -51,7 +51,6 @@ SUBROUTINE SUOPH0
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      K. Yessad (July 2014): Move some variables.
 !      M.Hamrud  (Jan 2015) ! Remove FDB stuff from here
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !      R. El Khatib : 03-Dec-2014 skeleton of the configuration 903
 !     ------------------------------------------------------------------
 

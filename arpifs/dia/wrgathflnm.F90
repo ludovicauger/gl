@@ -12,8 +12,6 @@ SUBROUTINE WRGATHFLNM(YDGEOMETRY,YDSURF,KDOM, KNFL, KDIMGVAL, KNFD, KFLDOFF, PVA
 !     --------------
 !     P. Marguinaud : 10-10-2013 : Use FACTX, multi-root option, do not use GATHFLNM
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-----------------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -326,8 +324,6 @@ IF (LHOOK) CALL DR_HOOK ('WRGATHFLNM:DUMPNORMS',1,ZHOOK_HANDLE)
 END SUBROUTINE DUMPNORMS
 
 SUBROUTINE DOWRMYFLDS(YDGEOMETRY,YDSURF)
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE SURFACE_FIELDS_MIX , ONLY : TSURF
@@ -361,8 +357,6 @@ IF (LHOOK) CALL DR_HOOK ('WRGATHFLNM:DOWRMYFLDS',1,ZHOOK_HANDLE)
 END SUBROUTINE DOWRMYFLDS
 
 SUBROUTINE DOWROTHERFLDS(YDGEOMETRY,YDSURF)
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE SURFACE_FIELDS_MIX , ONLY : TSURF
@@ -492,8 +486,6 @@ IF (LHOOK) CALL DR_HOOK ('WRGATHFLNM:DOSENDMYFLDS',1,ZHOOK_HANDLE)
 END SUBROUTINE DOSENDMYFLDS
 
 SUBROUTINE DOWRMYFLDS1F(YDGEOMETRY,YDSURF)
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE SURFACE_FIELDS_MIX , ONLY : TSURF

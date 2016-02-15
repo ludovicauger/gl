@@ -15,7 +15,6 @@ SUBROUTINE RDMODERR(YDGEOMETRY,CDFILE,YDSPERR,YDGPERR)
 !        Y.Tremolet    18-Mar-2004 Re-write
 !        G. Radnoti    22-Nov-2006 Make YDGPERR optional 
 !        K. Yessad (July 2014): Move some variables.
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

@@ -58,9 +58,7 @@ SUBROUTINE CUN2(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
 !      M.Hamrud      01-May-2006 Generalized IO scheme
 !      M. Leutbecher 01-Nov-2007 SMS or ECFLOW event i when initial SVs available
 !   R. El Khatib 12-Dec-2014 replace odb routine util_cgetenv by f2003 intrinsic get_environment_variable
-!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !      A. Geer       27 Jul 2015 More OOPS cleaning: VARBC encapsulated in an object
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 !     ------------------------------------------------------------------
 
@@ -95,9 +93,9 @@ USE VARBC_CLASS,ONLY: CLASS_VARBC
 IMPLICIT NONE
 
 !     ------------------------------------------------------------------
-TYPE(GEOMETRY), INTENT(INOUT)   :: YDGEOMETRY
-TYPE(FIELDS), INTENT(INOUT)  :: YDFIELDS
-TYPE(MTRAJ), INTENT(INOUT)   :: YDMTRAJ
+TYPE(GEOMETRY),    INTENT(INOUT) :: YDGEOMETRY
+TYPE(FIELDS),      INTENT(INOUT) :: YDFIELDS
+TYPE(MTRAJ),       INTENT(INOUT) :: YDMTRAJ
 TYPE(CLASS_VARBC), INTENT(INOUT) :: YDVARBC
 
 REAL(KIND=JPRB), ALLOCATABLE :: ZVATRA(:)

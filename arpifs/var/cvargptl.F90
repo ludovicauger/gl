@@ -29,7 +29,6 @@ SUBROUTINE CVARGPTL(YDGEOMETRY,CDSELECT,KSCALE,YD_JB_STRUCT,PSP3,PSP2,PSP1,PGP3,
 !       26-05-09 A.Bogatchev: Activated calls to modified ejgnrgg ejgnrggi
 !       28-09-12 V.Guidard    Dummy arguments PSP* now POINTER
 !       15-Feb-2013 M.Fisher  CVA_DATA
-!       O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

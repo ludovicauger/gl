@@ -48,7 +48,6 @@ SUBROUTINE PKGRIDA(YDGEOMETRY,PGP)
 !      P.Marguinaud : 11-09-2012 Initialize INBARI
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      R. El khatib 16-May-2014 Optimization of in-line/off-line post-processing reproducibility
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

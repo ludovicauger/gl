@@ -46,8 +46,6 @@ SUBROUTINE AERINI_LAYER(YDGEOMETRY,YDSURF,&
 !     --------------
 !     JJMorcrette 20131001 DMS-related variables and diagnostics
 !     SRemy       20150126 Add arguments for biomass burning injection heights
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-----------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

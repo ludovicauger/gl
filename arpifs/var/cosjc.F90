@@ -35,9 +35,7 @@ SUBROUTINE COSJC(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
 !      B.Chapnik     22-sep-2008 introduction of LELAM case
 !      K.Yessad      sep 2010    organigramme simplification + cleanings
 !      F. Vana        5-Dec-2013 arguments update for GET_TRAJ_SPEC
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !      A. Geer      27-Jul-2015   VarBC is now an object passed by argument, for OOPS
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 !     ------------------------------------------------------------------
 

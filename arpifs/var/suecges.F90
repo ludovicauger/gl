@@ -60,11 +60,9 @@ SUBROUTINE SUECGES(YDGEOMETRY,YDFIELDS,YDMTRAJ,YD_BG,YDVARBC,YD_JB_STRUCT)
 !      R. El Khatib  26-Nov-2008  Cleaning
 !      F. Vana        5-Dec-2013 arguments update for GET_TRAJ_SPEC
 !      K. Yessad (July 2014): Move some variables.
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !      A. Geer      27-Jul-2015   VarBC is now an object passed by argument, for OOPS
 !      M. Fisher     June 2015 removed broken code for LSPRT=.TRUE.
 !      M. Fisher     June 2015 pass background by argument
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -73,7 +71,6 @@ USE MTRAJ_MOD  , ONLY : MTRAJ
 USE PARKIND1 , ONLY : JPRB, JPIM
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIMF  , ONLY : YRDIMF
-USE YOMLAP   , ONLY : YRLAP
 USE YOMLUN   , ONLY : NULOUT, NINMSH, NULTRAJHR
 USE YOMJG    , ONLY : TYPE_JB_STRUCT
 USE YOMCT3   , ONLY : NSTEP
@@ -117,16 +114,15 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "stepo.intfb.h"
 #include "sugridf.intfb.h"
-#include "sugridu.intfb.h"
 #include "suspec.intfb.h"
-#include "especrt.intfb.h"
 
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUECGES',0,ZHOOK_HANDLE)
-ASSOCIATE(YDGFL5=>YDMTRAJ%YRGFL5,YDGMV5=>YDMTRAJ%YRGMV5, YDGFL=>YDFIELDS%YRGFL,YDGMV=>YDFIELDS%YRGMV, &
- & YDSURF=>YDFIELDS%YRSURF, YDDIM=>YDGEOMETRY%YRDIM, &
- & YDDIMV=>YDGEOMETRY%YRDIMV, YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(YDGFL5=>YDMTRAJ%YRGFL5, &
+ & YDGMV5=>YDMTRAJ%YRGMV5, YDGFL=>YDFIELDS%YRGFL,YDGMV=>YDFIELDS%YRGMV, YDSURF=>YDFIELDS%YRSURF, &
+ & YDDIM=>YDGEOMETRY%YRDIM, YDDIMV=>YDGEOMETRY%YRDIMV, &
+ & YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP, YDLAP=>YDGEOMETRY%YRLAP)
 
 ASSOCIATE(NDIM5=>YGFL%NDIM5, NUMFLDS=>YGFL%NUMFLDS, NUMGPFLDS=>YGFL%NUMGPFLDS, &
  & YCOMP=>YGFL%YCOMP, &
@@ -138,7 +134,7 @@ ASSOCIATE(NDIM5=>YGFL%NDIM5, NUMFLDS=>YGFL%NUMFLDS, NUMGPFLDS=>YGFL%NUMGPFLDS, &
  & NGPTOT=>YDGEM%NGPTOT, &
  & GFL=>YDGFL%GFL, &
  & YT5=>YDGMV5%YT5, &
- & MYMS=>YRLAP%MYMS, &
+ & MYMS=>YDLAP%MYMS, &
  & NALLMS=>YDMP%NALLMS, NPSP=>YDMP%NPSP, NPSURF=>YDMP%NPSURF, &
  & NPTRLL=>YDMP%NPTRLL, NPTRMS=>YDMP%NPTRMS, NUMLL=>YDMP%NUMLL)
 

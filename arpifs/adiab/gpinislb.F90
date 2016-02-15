@@ -12,7 +12,6 @@ SUBROUTINE GPINISLB(&
  & PB2,PQICE,PQLI,PQRAIN,PQSNOW,&
  ! --- OPTIONAL INPUT ------------------------------------------------
  & PGWFT0,PGDW0,PGWS0,PGWFT9,PGDW9,PGWS9)
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB

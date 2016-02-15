@@ -1,4 +1,4 @@
-module sha256_cwrapper
+module sha256_wrapper
 
 use, intrinsic :: iso_c_binding
 
@@ -13,8 +13,8 @@ interface
     integer(c_int8_t) :: block(64)
     integer(c_int32_t) :: len_block
     integer(c_int32_t), value :: action
-  end subroutine 
+  end subroutine sha256_hash
 end interface
 
-end module
+end module sha256_wrapper
 

@@ -40,7 +40,6 @@ SUBROUTINE GATHERGPF(YDGEOMETRY,PLOCGP,PGLOBGP,KFLDS,KROOT,KSCALE)
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !        M.Fisher      17-Mar-2004 Wavelet Jb
 !        T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

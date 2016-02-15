@@ -32,7 +32,6 @@ SUBROUTINE AER_SRC&
 !        S.Rémy      20150126  MACCity SO2 emissions : no need to renormalize with mass
 !        S.Rémy      20150130  Add P.Nabat's scheme for dust emissions
 !                              (Marticorena et al., 1995, Kok et al., 2011)
-!                              O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-----------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -42,7 +41,6 @@ USE YOMLUN    ,ONLY : NULOUT, NULERR
 USE YOM_YGFL  ,ONLY : YGFL
 USE YOMCST    ,ONLY : RA, RPI, RDAY, RG
 USE YOMCT3    ,ONLY : NSTEP
-USE YOMLEG    ,ONLY : YRCSGLEG
 USE YOMRIP0   ,ONLY : NINDAT, NSSSSS
 USE YOMRIP    ,ONLY : YRRIP
 USE YOEPHY    ,ONLY : YREPHY
@@ -250,6 +248,12 @@ DATA ZPCENT/1.0 , 0.00 , 0.00 , 0.90 , 0.10 , 0.00 , 0.80 , 0.20 ,&
          & 0.40 , 0.50 , 0.00 , 0.50/
 
 !-----------------------------------------------------------------------
+ASSOCIATE(YDVAB=>YDGEOMETRY%YRVAB,YDVETA=>YDGEOMETRY%YRVETA,YDVFE=>YDGEOMETRY%YRVFE,YDSTA=>YDGEOMETRY%YRSTA, &
+ & YDSTADLR=>YDGEOMETRY%YRSTADLR, &
+ & YDLAP=>YDGEOMETRY%YRLAP,YDCSGLEG=>YDGEOMETRY%YRCSGLEG,YDVSPLIP=>YDGEOMETRY%YRVSPLIP,YDVSLETA=>YDGEOMETRY%YRVSLETA, &
+ & YDHSLMER=>YDGEOMETRY%YRHSLMER, &
+ & YDCSGEOM=>YDGEOMETRY%YRCSGEOM,YDCSGEOM_NB=>YDGEOMETRY%YRCSGEOM_NB,YDGSGEOM=>YDGEOMETRY%YRGSGEOM, &
+ & YDGSGEOM_NB=>YDGEOMETRY%YRGSGEOM_NB, YDSPGEOM=>YDGEOMETRY%YSPGEOM)
 ASSOCIATE(LAERODIU=>YGFL%LAERODIU, LFIRE=>YGFL%LFIRE, LINJ=>YGFL%LINJ, &
  & NACTAERO=>YGFL%NACTAERO, NAERO=>YGFL%NAERO, &
  & NDGLG=>YDGEOMETRY%YRDIM%NDGLG, &
@@ -274,7 +278,6 @@ ASSOCIATE(LAERODIU=>YGFL%LAERODIU, LFIRE=>YGFL%LFIRE, LINJ=>YGFL%LINJ, &
  & NLOENG=>YDGEOMETRY%YRGEM%NLOENG, &
  & NGLOBALAT=>YDGEOMETRY%YRMP%NGLOBALAT, &
  & NSTASS=>YRRIP%NSTASS, RHGMT=>YRRIP%RHGMT, RSTATI=>YRRIP%RSTATI)
-
 ! N.B.: In ECMWF model conventions, flux going upward from the surface 
 ! are negative
 ! All surface fluxes PCFLUX in kg m-2 s-1
@@ -324,8 +327,8 @@ IMDATE=IYY*10000+IMM*100+IDD
 
 DO JL=KIDIA,KFDIA
   IGLGLO=NGLOBALAT(KSTGLO+JL-1)
-  ZGEMU(JL)=YRCSGLEG%RMU(IGLGLO)                      ! sine of latitude
-  ZLAT=ASIN(YRCSGLEG%RMU(IGLGLO))*ZRAD2DEG
+  ZGEMU(JL)=YDCSGLEG%RMU(IGLGLO)                      ! sine of latitude
+  ZLAT=ASIN(YDCSGLEG%RMU(IGLGLO))*ZRAD2DEG
   ZLATK(JL)=ZLAT
   ZCOS0=1._JPRB
   ZSIN0=0._JPRB
@@ -383,7 +386,7 @@ DO JL=KIDIA,KFDIA
   Z1GP=1.0_JPRB/REAL(NLOENG(IGLGLO),JPRB)
   ZDLON=Z1GP*2.0_JPRB*RPI      ! distance in radians between longitude points on a given latitude line
   ZGRDLON(JL)=ZDLON
-  ZLAT=ASIN(YRCSGLEG%RMU(IGLGLO))             ! latitude in radians
+  ZLAT=ASIN(YDCSGLEG%RMU(IGLGLO))             ! latitude in radians
   ZA=COS(ZLAT)*SIN(ZDLON/2.0_JPRB)
   ZC=2.0_JPRB * ASIN( MIN(1.0_JPRB,ZA) )
   ZDIST(JL)=RA * ZC /1000.0_JPRB      ! distance in km between longitude points on a given latitude line
@@ -1452,7 +1455,7 @@ IF (LAERVOL) THEN
         IGLGLO=NGLOBALAT(KSTGLO+JL-1)
 !        IGLGLO=MYLATS(JL)
         Z1GP=1.0_JPRB/REAL(NLOENG(IGLGLO),JPRB)
-        ZGELAT(JL)=ASIN(YRCSGLEG%RMU(IGLGLO))      ! latitude in radians
+        ZGELAT(JL)=ASIN(YDCSGLEG%RMU(IGLGLO))      ! latitude in radians
         ZDLON=Z1GP*2.0_JPRB*RPI                      ! longitude increment in radians
         ZGRDLON(JL)=ZDLON
         ZGRDLON2=0.55_JPRB*ZGRDLON(JL)
@@ -1536,7 +1539,7 @@ IF (LAERVOL) THEN
           IGLGLO=NGLOBALAT(KSTGLO+JL-1)
 !          IGLGLO=MYLATS(JL)
           Z1GP=1.0_JPRB/REAL(NLOENG(IGLGLO),JPRB)
-          ZGELAT(JL)=ASIN(YRCSGLEG%RMU(IGLGLO))      ! latitude in radians
+          ZGELAT(JL)=ASIN(YDCSGLEG%RMU(IGLGLO))      ! latitude in radians
           ZGRDLON(JL)=ZDLON
           ZGRDLON2=1.00_JPRB*ZGRDLON(JL) 
           ZGDLAT(JL)=ZDLAT
@@ -1663,7 +1666,7 @@ IF (LAERCLIST .AND. KSTEP == KSTART .AND. NTYPAER(8) /= 0) THEN
   IWAVL= 9
 
   CALL AER_STRATCL&
-    &(YDGEOMETRY%YRDIMV, KIDIA, KFDIA, KLON  , KLEV , IWAVL,&
+    &(YDGEOMETRY%YRVAB,YDGEOMETRY%YRDIMV, KIDIA, KFDIA, KLON  , KLEV , IWAVL,&
     &PAPH , ZGEMU, ZRHCL, ZTH,&
     &  ZAEROCLIS )
 
@@ -1703,6 +1706,7 @@ ENDIF
 IF (LLPRINT) WRITE(NULOUT,9002)
 9002 FORMAT(1X,'just about to come out of AER_SRC')
 !-----------------------------------------------------------------------
+END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('AER_SRC',1,ZHOOK_HANDLE)
 END SUBROUTINE AER_SRC

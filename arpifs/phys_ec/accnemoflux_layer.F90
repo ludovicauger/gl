@@ -41,7 +41,6 @@ SUBROUTINE ACCNEMOFLUX_LAYER(YDSURF, &
 !      Original : 10-Apr-2013 F. VANA (c) ECMWF
 
 !     MODIFICATIONS.
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     --------------
 
 !-----------------------------------------------------------------------

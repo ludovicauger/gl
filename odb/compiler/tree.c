@@ -2091,8 +2091,13 @@ ODB_evaluate(ODB_Tree *pnode, double *dval)
       }
       break;
 
-    default:
-      irc = 0;
+    case ODB_NAME:
+      {
+	ODB_Symbol *psym = pnode->argv[0];
+	char *dname = psym->name;
+        irc = ODB_has_define(dname);
+        if (irc) *dval = ODB_get_define(dname);
+      }
       break;
 
     } /* switch (pnode->what) [outer] */

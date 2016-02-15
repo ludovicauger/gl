@@ -40,9 +40,7 @@ SUBROUTINE CVA1(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
 !      K. Yessad (Sep 2008): prune enhanced diffusion (lfrein).
 !      O.Riviere (Feb 2011) settings of RHCRIT1/2 for simp. phys
 !      K. Yessad (July 2014): Move some variables.
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !      A. Geer       27 Jul 2015 More OOPS cleaning: VARBC by argument
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -50,7 +48,8 @@ USE FIELDS_MOD , ONLY : FIELDS
 USE MTRAJ_MOD  , ONLY : MTRAJ
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMVAR   , ONLY : LAVCGL, L3DFGAT, LFCOBS
+USE YOMVAR   , ONLY : LAVCGL, L3DFGAT, LFCOBS, LMPCGL
+USE YOMVCGL  , ONLY : NVCGLPC
 USE YOMCT0   , ONLY : NCONF, LOBS, LOBSREF, LECMWF
 USE YOMRIP   , ONLY : YRRIP
 USE YOMCT1   , ONLY : N1POS    ,LRFILAF
@@ -77,10 +76,11 @@ USE YOMTRAJ  , ONLY : TRAJEC
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT)   :: YDGEOMETRY
-TYPE(FIELDS), INTENT(INOUT)  :: YDFIELDS
-TYPE(MTRAJ), INTENT(INOUT)   :: YDMTRAJ
+TYPE(GEOMETRY),    INTENT(INOUT) :: YDGEOMETRY
+TYPE(FIELDS),      INTENT(INOUT) :: YDFIELDS
+TYPE(MTRAJ),       INTENT(INOUT) :: YDMTRAJ
 TYPE(CLASS_VARBC), INTENT(INOUT) :: YDVARBC
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -96,6 +96,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suobsb.intfb.h"
 #include "suswn.intfb.h"
 #include "cfcsens2obs.intfb.h"
+#include "preppcm.intfb.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CVA1',0,ZHOOK_HANDLE)
@@ -267,6 +268,13 @@ IF(NCONF == 131) THEN
     GFL(:,:,YS%MP,:) = 0.0_JPRB
   ENDIF
 
+ENDIF
+!     Preconditioner for minimization, etc.
+
+NVCGLPC=0
+IF (LMPCGL) THEN
+  WRITE(NULOUT,*) '---- Set up Preconditioner Matrix ---'
+  CALL PREPPCM(YDGEOMETRY,YDFIELDS%YRGFL,YDFIELDS%YRGMV,YDMTRAJ%YRGMV5,YDVARBC)
 ENDIF
 
 !     ------------------------------------------------------------------

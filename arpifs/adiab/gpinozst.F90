@@ -45,7 +45,6 @@ SUBROUTINE GPINOZST(YDGEOMETRY,KSTART,KPROF,KSTGLO,PKOZO)
 !   Original : ????
 !   K. Yessad (Sep 2008): add missing comments, cleanings.
 !   T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
-!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! End Modifications
 !------------------------------------------------------------------
 

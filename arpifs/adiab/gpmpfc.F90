@@ -63,7 +63,6 @@ SUBROUTINE GPMPFC(YDGMV,KPROMA,KFLEV,KST,KEN,KFLAG,PGM,PGMV,PGMVS,PGFL)
 !   K. Yessad (Jun 2011): new dataflow, GMVS too.
 !   K. Yessad (Nov 2012): simplify testings.
 !   K. Yessad (July 2014): Move some variables.
-!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! End Modifications
 !     ------------------------------------------------------------------
 

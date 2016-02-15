@@ -1,4 +1,4 @@
-SUBROUTINE SIDDAD(YDDIMV,KLEV,KLON,PDH,PDV,PRNH,PT,PSP,KNLON)
+SUBROUTINE SIDDAD(YDVETA,YDDIMV,KLEV,KLON,PDH,PDV,PRNH,PT,PSP,KNLON)
 
 !**** * SIDDAD* - Provide 3D divergence increment in semi-implicit
 !                 scheme for the case of nonhydrostatic dynamics -
@@ -52,9 +52,9 @@ SUBROUTINE SIDDAD(YDDIMV,KLEV,KLON,PDH,PDV,PRNH,PT,PSP,KNLON)
 !        Original : November 1998
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K. Yessad (Sep 2008): update comments + cleanings.
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMVERT  , ONLY : TVAB, TVETA, TVFE
 USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
@@ -65,6 +65,7 @@ USE YOMDYN   , ONLY : YRDYN
 
 IMPLICIT NONE
 
+TYPE(TVETA), INTENT(INOUT) :: YDVETA
 TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
@@ -92,7 +93,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SIDDAD',0,ZHOOK_HANDLE)
 ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG, &
  & SITR=>YRDYN%SITR)
-
 !     ------------------------------------------------------------------
 
 ! ky: caution: this piece of code is maybe not properly coded for
@@ -124,13 +124,13 @@ DO JLEV = NFLEVG,1,-1
   ENDDO
 ENDDO
 
-CALL SIGAMAD(ILEV,ILON,ZW3D,PRNH,ZW2D,INLON,NFLEVG)
+CALL SIGAMAD(YDVETA,ILEV,ILON,ZW3D,PRNH,ZW2D,INLON,NFLEVG)
 
 DO JLON = 1, INLON
   ZW2D(JLON)  = 0.0_JPRB
 ENDDO
 
-CALL SIGAMAD(ILEV,ILON,PDH,PT,PSP,INLON,NFLEVG)
+CALL SIGAMAD(YDVETA,ILEV,ILON,PDH,PT,PSP,INLON,NFLEVG)
 
 !     ------------------------------------------------------------------
 END ASSOCIATE

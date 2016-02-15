@@ -11,8 +11,6 @@ SUBROUTINE MODEL2MODERR(YDGEOMETRY,YDGFL,YDGMV,KDIR,YDSPEC,YDGRID)
 !     --------------
 !        Original : 
 !        G. Radnoti: 27-Nov-2006
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE YOMGFL   , ONLY : TGFL

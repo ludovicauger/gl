@@ -20,7 +20,6 @@ SUBROUTINE RRTM_TAUMOL2(YDDIMV,KIDIA,KFDIA,KLEV,P_TAU,PAVEL,P_COLDRY,&
 !
 !     note: previous version of rrtm band 2: 
 !           250 - 500 cm-1 (low - h2o; high - h2o)
-!           O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !
 ! ---------------------------------------------------------------------------
 

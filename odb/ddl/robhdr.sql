@@ -11,23 +11,36 @@ SET $kset = 0;
 
 CREATE VIEW robhdr AS
   SELECT seqno,                        // r/o; MUST BECOME FIRST
+         retrtype UPDATED,             // possibly updated, MUST BE SECOND for Aeolus
          abnob, mapomm, maptovscv,     // r/o
          sensor,                       // r/o
          body.len,                     // r/o
          obstype,                      // r/o
-         codetype,                     // r/o
-         instrument_type,                     // r/o
          retrtype  UPDATED,            // r/o
-         areatype,                     // r/o
          date, time,                   // r/o
          stalt  UPDATED,               // possibly updated (in ECMA)
          statid,                       // r/o
-         orography,                       // r/o
-         snow_depth,                   // r/o
          lat, lon,                     // r/o
-         report_status@hdr UPDATED,    // used only by all-sky 
-         report_event1@hdr UPDATED,    // used only by all-sky 
-  FROM   timeslot_index, index, hdr, modsurf
+         sat.offset,                   // r/o for Aeolus processing
+         timeslot@index,               // r/o for Aeolus processing
+         codetype UPDATED,             // possibly updated
+         instrument_type UPDATED,      // possibly updated
+         areatype UPDATED,             // possibly updated
+         report_event1  UPDATED,       // possibly updated
+         report_status  UPDATED,       // possibly updated
+         statid,                       // r/o
+         zenith,
+         lsm           UPDATED,  // Basic surface params at obs locations, archived during screening
+         seaice        UPDATED,
+         orography     UPDATED,
+         tsfc          UPDATED,
+         albedo        UPDATED,
+         windspeed10m  UPDATED,
+         u10m          UPDATED,
+         v10m          UPDATED,
+         t2m           UPDATED,
+         snow_depth    UPDATED,
+  FROM   timeslot_index, index, hdr, modsurf, sat
   WHERE	 (($tslot == -1 AND timeslot@timeslot_index > 0) OR
 (timeslot@timeslot_index == $tslot))
     AND  kset = $kset

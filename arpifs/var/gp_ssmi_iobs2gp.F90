@@ -23,7 +23,6 @@ SUBROUTINE GP_SSMI_IOBS2GP(YDGEM,KFIELD,KFIELD_GP,KLEN,KSTREAM1D)
 !     D.Salmond      1-Jul-2005  Bit reproducible OBS/GP matching
 !     A.Geer        26-Feb-2007  Multiple sensors
 !     T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE YOMGEM   , ONLY : TGEM

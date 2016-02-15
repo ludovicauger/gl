@@ -41,7 +41,6 @@ SUBROUTINE SUALDYNB(YDGEOMETRY)
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   F. Vana 13-Jan-2009 : Recognized special case LSLHD_STATIC
 !   K. Yessad (July 2014): Move some variables.
-!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

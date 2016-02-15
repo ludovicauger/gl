@@ -26,9 +26,7 @@ SUBROUTINE CAIN(YDGEOMETRY,YDGFL,YDVAZX,YDVARBC)
 !        P.Burton :  29-09-04 LVARBC cleanup
 !        L.Isaksen     05-Sep-2005 Adapt for grid point q
 !        M.Fisher      15-Feb-2013 SCALP_STRUCT and CVA_DATA
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !        A. Geer       27 Jul 2015 More OOPS cleaning: VARBC encapsulated in an object
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 !     ------------------------------------------------------------------
 

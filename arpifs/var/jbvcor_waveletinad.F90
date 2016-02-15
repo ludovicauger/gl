@@ -45,7 +45,6 @@ SUBROUTINE JBVCOR_WAVELETINAD(YDGEOMETRY,KSCALE,YD_PCV,PSPA3,PSPA2,YD_JB_STRUCT)
 !        ORIGINAL 2001-08-23
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Fisher 15-Feb-2013 JB_CONTROL_VECTORS, CVA_DATA and SCALP_STRUCT
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 !     ------------------------------------------------------------------
 

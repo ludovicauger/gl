@@ -32,8 +32,6 @@ SUBROUTINE PPEDDHEC(YDDIMV,YDSURF,PDHNOM,PDDHCV,PDDHCS,CDNAMX,KDATEF)
 !     JJMorcrette 20061002 DDH for aerosol physics
 !     M. Ahlgrimm  31-Oct-2011 add rain, snow and PEXTRA to DDH output
 !     K. Yessad (July 2014): Move some variables.
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-----------------------------------------------------------------------
 
 USE YOMDIMV            , ONLY : TDIMV

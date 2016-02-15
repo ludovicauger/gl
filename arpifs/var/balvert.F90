@@ -44,7 +44,6 @@ SUBROUTINE BALVERT(YDGEOMETRY,YD_JB_STRUCT,YDLAP,PSPZZP,YDSPEC,LDJBBAL,PSPDIV,PS
 !      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !      M.Fisher      15-Feb-2013 CVA_DATA
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

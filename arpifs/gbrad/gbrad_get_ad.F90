@@ -18,7 +18,6 @@ SUBROUTINE GBRAD_GET_AD(YDGEM,PGBRAD_OBS_BUF,PGBRAD_RR_BUF_AD,KGBRAD_BUF)
 !     Modifications :
 !     ---------------
 !      K. Yessad (July 2014): Move some variables.
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE YOMGEM   , ONLY : TGEM

@@ -29,6 +29,5 @@ TYPE :: TEMMP
   INTEGER(KIND=JPIM), POINTER :: NEPTRNS(:) => NULL()
 END TYPE TEMMP
 
-TYPE(TEMMP), POINTER :: YREMP => NULL()
 !  ---------------------------------------------------------------------
 END MODULE YEMMP

@@ -26,7 +26,7 @@ MODULE VARBC_PRED
 USE PARKIND1  , ONLY : JPIM, JPRB
 USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
 USE YOMCT0    , ONLY : LIFSTRAJ, LECMWF
-USE YOMOBSET  , ONLY : MLNSET, NSETOT
+!USE YOMOBSET  , ONLY : MLNSET, NSETOT ! AJGDB lrepro4dvar currently broken
 USE YOMANCS   , ONLY : RMDI, RDEGREES 
 USE YOMCST    , ONLY : RG, RPI
 USE YOMVAR    , ONLY : LREPRO4DVAR, LTOY42
@@ -79,7 +79,9 @@ TYPE TYPE_VARBC_PRED
   REAL(KIND=JPRB), POINTER :: VALUE(:,:) => NULL()
 CONTAINS
   PROCEDURE :: SETUP => VARBC_EXTRA_PRED_SETUP
+#if !defined (__GFORTRAN__)
   FINAL :: VARBC_EXTRA_PRED_DESTROY
+#endif
 END TYPE 
 
 ! Extra arrays for computing reproducible predictor statistics
@@ -93,6 +95,7 @@ REAL(KIND=JPRB),    ALLOCATABLE :: APREDBUF(:)
 
 #include "abor1.intfb.h"
 #include "qneglim.intfb.h"
+#include "diurnal.intfb.h"
 
 CONTAINS
 
@@ -974,7 +977,9 @@ IF (LIFSTRAJ) THEN
 
   ELSE
 
-    INOBS = SUM(MLNSET(1:NSETOT)) + NSETOT + 1
+    CALL ABOR1('AJGDB: lrepro4dvar currently broken')
+
+! AJGDB lrepro4dvar currently broken    INOBS = SUM(MLNSET(1:NSETOT)) + NSETOT + 1
     I_NW  = (JPMXNPRED+1) * (JPMXNPRED+2)/2 ! triangular
     I_NW2 = JPMXNPRED+1
 

@@ -55,8 +55,6 @@ SUBROUTINE POSTPHY_LAYER(YDGEOMETRY,YDSURF,&
 !      G. Balsamo  2013-06-13 Add lake prognostic buffer SP_SL
 !      R. Forbes    : 01-Mar-2014 Add precip rates/type,I10FG,TCSLW,PDPEV
 !      R. Forbes    : 10-Jan-2015 Add freezing rain FZRA
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 !-----------------------------------------------------------------------
 

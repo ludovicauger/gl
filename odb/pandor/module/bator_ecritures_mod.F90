@@ -973,13 +973,13 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
 
 ! - 4.1.c - Saisie des vents scatt et calcul ddff
 !--------------------------------------------------------
-      ELSEIF ((iovnm == VARNO%SCATFF).OR.(iovnm == VARNO%SCATDD).OR. &
+      ELSEIF ((iovnm == VARNO%SCATU).OR.(iovnm == VARNO%SCATV).OR. &
          & (iovnm == VARNO%DD).OR.(iovnm == VARNO%FF)    .OR. &
          & (iovnm == VARNO%U10M).OR.(iovnm == VARNO%V10M)) THEN
         ROBODY(iwagon,MDBVAR) = ZWAGON(iw0+jw,NCIVAR)
         ZDATAWAG(iwagon,3) = ZWAGON(iw0+jw,NCIPPP) ! MDBSCRES - invresid@scatt_body
         ZDATAWAG(iwagon,4)  = ZWAGON(iw0+jw,3)      ! MDB_LIKELIHOOD_AT_SCATT_BODY - likelihood@scatt_body
-        IF (iovnm == VARNO%SCATDD.OR.ROBODY(iwagon,MDBVNM) == VARNO%V10M) THEN
+        IF (iovnm == VARNO%SCATV.OR.ROBODY(iwagon,MDBVNM) == VARNO%V10M) THEN
 !*DP*  inutile  IF (ROBODY(iwagon-1,MDBVAR)/=RABSO.AND.ROBODY(iwagon,MDBVAR)/=RABSO) &
 !*DP*            & CALL DDFF(ROBODY(iwagon-1,MDBVAR),ROBODY(iwagon,MDBVAR),zdd,zff)
 !*DP*  supprime          ROBODY(iwagon-1,MDB_AUX_AT_BODY(1)) = zff
@@ -1267,7 +1267,7 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
       IF (iotp == NSCATT) THEN
         DO jw=1,inlv
           iwagon = iwagon+1
-!x  if ((ZDATAWAG(jw0+jw,1) == VARNO%SCATDD).or.(ZDATAWAG(jw0+jw,1) == VARNO%SCATFF)) then
+!x  if ((ZDATAWAG(jw0+jw,1) == VARNO%SCATV).or.(ZDATAWAG(jw0+jw,1) == VARNO%SCATU)) then
           SATBODY(iwagon,MDBSCRES)  = ZDATAWAG(jw0+jw,3)   ! invresid@scatt_body
           SATBODY(iwagon,MDB_LIKELIHOOD_AT_SCATT_BODY) = ZDATAWAG(jw0+jw,4) ! likelihood@scatt_body
 !x        elseif (ZDATAWAG(jw0+jw,1) == VARNO%SCATSS) then
@@ -1526,7 +1526,7 @@ SUBROUTINE bator_ecrerrstat(kpool)
 ! NSCATT
       IF (iotp == NSCATT) THEN
         ! sigmao only for (u/v) onwards cy37t1/38t1
-        IF (.NOT.ANY(iovnm==(/VARNO%SCATFF,VARNO%SCATDD/))) CYCLE boucle_wagon
+        IF (.NOT.ANY(iovnm==(/VARNO%SCATU,VARNO%SCATV/))) CYCLE boucle_wagon
         ROBODY(iwagon,MDBOER) = ECTERO(NSCATT,MSQBYCTP(icodmes),iovnm,1) !default obs error value
         ! ASCAT and OSCAT cases: cellno dependency
         llscat_uvbycell=LSCAT_UVBYCELL(MSQBYCTP(icodmes))

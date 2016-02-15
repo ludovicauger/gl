@@ -20,7 +20,6 @@ SUBROUTINE SUALCOS(YDGEOMETRY)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        V. Guidard    01-Apr-2004 bugfix on FUVB + add Jk event
 !        Y.Tremolet    12-Sep-2013 Split Jo part from SUALCOS
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

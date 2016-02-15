@@ -10,7 +10,6 @@ SUBROUTINE WRITETMP(YDGEOMETRY,KFL,YDSP)
 !     Author.
 !     -------
 !     Hubert Varella (MF) 23-04-2012
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !
 !-------------------------------------------------------------
 

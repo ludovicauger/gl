@@ -37,7 +37,6 @@ SUBROUTINE SPNH_CONV_PRHS(YDGEOMETRY,LDMODEL_TO_FILE)
 ! Modifications
 ! -------------
 !   K. Yessad (July 2014): Move some variables.
-!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! End Modifications
 !------------------------------------------------------------------------------
 

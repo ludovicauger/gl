@@ -55,7 +55,6 @@ SUBROUTINE DIWRGRID_SEND(YDGEM,KIOPROC,KNUM,PREAL,KCH,LD_GATHERV)
 !           - PREAL   : local gridpoint fields
 !           - KCH     : chunk number
 !           - LD_GATHERV : whether to use MPL_GATHERV (optional)
-!           O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -125,7 +124,6 @@ SUBROUTINE DIWRGRID_RECV1(YDGEOMETRY,KNUM,PREAL,KCH,PREALG,LD_GATHERV)
 !           - KCH     : chunk number
 !           - PREALG  : global gridpoint fields
 !           - LD_GATHERV : whether to use MPL_GATHERV (optional)
-!           O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -167,7 +165,6 @@ SUBROUTINE DIWRGRID_RECV2(YDGEOMETRY,KNUM,PREAL,KCH,PREALG,LD_GATHERV)
 !           - KCH     : chunk number
 !           - PREALG  : global gridpoint fields
 !           - LD_GATHERV : whether to use MPL_GATHERV (optional)
-!           O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -210,7 +207,6 @@ SUBROUTINE DIWRGRID_RECVX(YDGEOMETRY,KNUM,PREAL,KCH,PREALG,KHDRS,LD_GATHERV)
 !           - PREALG  : global gridpoint fields
 !           - KHDRS   : size of header if any (optional)
 !           - LD_GATHERV : whether to use MPL_GATHERV (optional)
-!           O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -255,7 +251,6 @@ SUBROUTINE DIWRGRID_RECVY(YDGEOMETRY,KNUM,PREAL,KCH,YDGPL,LD_GATHERV)
 !           - KCH     : chunk number
 !           - PREALG  : global gridpoint fields
 !           - LD_GATHERV : whether to use MPL_GATHERV (optional)
-!           O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -408,7 +403,6 @@ SUBROUTINE DIWRGRID_SETTLE(YDGEOMETRY,KGLOFF, KGL1, KGL2, KB, KOFF, KNUM,&
 !           - KNUM    : number of fields to send/receive
 !           - PREAL   : local gridpoint fields
 !           - PREALG  : global gridpoint fields
-!           O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

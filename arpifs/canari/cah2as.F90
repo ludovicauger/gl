@@ -23,8 +23,6 @@ SUBROUTINE CAH2AS(YDDIMV,YDSURF,KPROMA,KNBPT,KTASK,PSLN,PH2INC,PSP_CI,&
 !              - PARDIMO- PARAMETERS POUR LES TABLEAUX D'OBSERVATIONS.
 
 !     EXTERNES: - CANEVA - ROUTINE EFFECTUANT L'ANALYSE.
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     --------
 !****-------------------------------------------------------------------
 

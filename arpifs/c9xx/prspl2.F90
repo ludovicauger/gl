@@ -34,7 +34,6 @@ SUBROUTINE PRSPL2(YDDIM,KN,PA,PB,PS)
 !     MODIFICATIONS.
 !     --------------
 !      F. Taillefer : 05-03-25  back to old formulation (CY15)
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE YOMDIM   , ONLY : TDIM

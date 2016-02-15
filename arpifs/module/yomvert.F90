@@ -26,6 +26,11 @@ SAVE
 
 !     WE HAVE THEN FOR THE HALF LEVEL PRESSURE : VAH + VBH*(SURFACE PRESSURE)
 
+
+!! scalar reference values moved out from type TVAB
+REAL(KIND=JPRB)         :: VP00
+REAL(KIND=JPRB)         :: TOPPRES
+
 TYPE TVAB
   REAL(KIND=JPRB), ALLOCATABLE :: VALH(:)
   REAL(KIND=JPRB), ALLOCATABLE :: VBH(:)
@@ -35,8 +40,6 @@ TYPE TVAB
   REAL(KIND=JPRB), ALLOCATABLE :: VBF(:)
   REAL(KIND=JPRB), ALLOCATABLE :: VDELA(:)
   REAL(KIND=JPRB), ALLOCATABLE :: VDELB(:)
-  REAL(KIND=JPRB)         :: VP00
-  REAL(KIND=JPRB)         :: TOPPRES
 END TYPE TVAB
 
 !     ------------------------------------------------------------------

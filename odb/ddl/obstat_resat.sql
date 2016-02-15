@@ -33,7 +33,7 @@ SELECT
   product_type@resat
 //  31
 
-FROM hdr, modsurf, body, update[1:min(2,$nmxupd)], errstat, sat, resat
+FROM hdr, modsurf, body, update[min(2,$nmxupd)], errstat, sat, resat
 WHERE (($body_max == -1) OR
        (#body BETWEEN $body_min AND $body_max))   // delta-rows is $OBSTAT_BODY_CHUNK
       AND

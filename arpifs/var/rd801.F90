@@ -31,17 +31,14 @@ SUBROUTINE RD801(YDGEOMETRY,YDGFL,YDGFL5)
 
 !     Modifications.
 !     --------------
-!      P.Smolikova  : 02-09-30 - Interface to SUSPEC for d4 in NH
+!      P.Smolikova   02-09-30 - Interface to SUSPEC for d4 in NH
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !      K.Yessad      Sep 2010  - Organigramme simplification
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE YOMGFL   , ONLY : TGFL
-USE YOMGFL5  , ONLY : TGFL5
 USE PARKIND1 , ONLY : JPRB, JPIM
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMSP    , ONLY : SPA3
@@ -57,8 +54,9 @@ USE YOMVRTLX , ONLY : L801TL
 IMPLICIT NONE
 
 TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
-TYPE(TGFL) , INTENT(INOUT) :: YDGFL
-TYPE(TGFL5), INTENT(INOUT) :: YDGFL5
+TYPE(TGFL),     INTENT(INOUT) :: YDGFL
+TYPE(TGFL),     INTENT(INOUT) :: YDGFL5
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------

@@ -37,7 +37,6 @@ SUBROUTINE ENDPOS_PREPGFL(YDDIMV,KPPGFL,YDIN_GFL,YDPPIC,LD1,LD2,LDPBL,LDICV,&
 ! Modifications
 ! -------------
 !   ORIGINAL : August 2009 (K. Yessad)
-!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! End Modifications
 !------------------------------------------------------------------------------
 

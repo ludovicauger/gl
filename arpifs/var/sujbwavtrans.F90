@@ -39,7 +39,6 @@ SUBROUTINE SUJBWAVTRANS(YDDIM,YD_JB_STRUCT)
 !        G.Mozdzynski  25-Jul-2006 Use linear grid for wavelet grid (was full grid)
 !        M.Fisher       8-Mar-2012 Remove pointer aliasing
 !        T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE YOMDIM   , ONLY : TDIM

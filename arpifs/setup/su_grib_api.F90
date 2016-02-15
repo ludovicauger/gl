@@ -32,7 +32,6 @@ SUBROUTINE SU_GRIB_API(YDGEOMETRY)
 !     Modifications.
 !     --------------
 !        Original : 15 May 2007
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 !     ------------------------------------------------------------------
 

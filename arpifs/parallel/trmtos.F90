@@ -79,7 +79,6 @@ SUBROUTINE TRMTOS(YDGEOMETRY,PSPVOR,PSPDIV,PSPT,PSPSPD,PSPSVD,PSPSNHX, &
 !      F. Vana + NEC  : 08-09-09 optimization
 !      T. Wilhelmsson : 09-09-22 Add auxiliary field
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

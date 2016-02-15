@@ -28,7 +28,7 @@ SELECT
   datum_anflag, datum_event1@body
 //   28        29    
 // --------- Auxiliary part of sql request (only used in odbread.F90)
-FROM hdr, body, update[1:min(2,$nmxupd)], errstat, sat, scatt
+FROM hdr, body, update[min(2,$nmxupd)], errstat, sat, scatt
 WHERE (($body_max == -1) OR
        (#body BETWEEN $body_min AND $body_max))   // delta-rows is $OBSTAT_BODY_CHUNK
       AND (varno@body IN (124,125,180))

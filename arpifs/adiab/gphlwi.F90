@@ -50,7 +50,6 @@ SUBROUTINE GPHLWI(YDDIMV,KPROMA,KSTART,KPROF,PLNPR,PALPH,PWW)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K.Yessad      20-Mar-2006 Cleaning + optimisation
 !        K. Yessad (Dec 2008): remove dummy CDLOCK
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ----------------------------------------------------------------------
 
 USE YOMDIMV  , ONLY : TDIMV

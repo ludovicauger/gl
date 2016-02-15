@@ -17,7 +17,6 @@ SUBROUTINE WRMODERR(YDGEOMETRY,CDFILE,YDSPERR,YDGPERR,KCOMP)
 !        Y.Tremolet    15-Jul-2004 Add prints for diagnostics
 !        Y.Tremolet    22-Aug-2005 One component at a time
 !        K. Yessad (July 2014): Move some variables.
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

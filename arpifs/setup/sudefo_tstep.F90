@@ -36,7 +36,6 @@ SUBROUTINE SUDEFO_TSTEP(YDDIM)
 ! Modifications
 ! -------------
 !   K. Yessad (Jan 2014): put code in SUDEFO_TSTEP.
-!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! End Modifications
 !------------------------------------------------------------------------------
 

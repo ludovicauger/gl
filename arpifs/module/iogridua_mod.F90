@@ -47,8 +47,6 @@ SAVE
 CONTAINS
 
 SUBROUTINE IOGRIDUA_COUNT(YDGEOMETRY,YDGFL,KACTION, KFNUM, KFILE)
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE YOMGFL , ONLY : TGFL
@@ -79,8 +77,6 @@ SUBROUTINE IOGRIDUA_SELECTD(YDGEOMETRY,YDGFL,KACTION, YDFLDSC, KFCUR, KFILE)
 !     Modifications.
 !     --------------
 !        14/01/2011 : Creation from wrgridua.F90 (P.Marguinaud)
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !------------------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -109,8 +105,6 @@ SUBROUTINE IOGRIDUA_SELECTX(YDGEOMETRY,YDGFL,KACTION, PREAL, YDFLDSC, KFCUR)
 !     Modifications.
 !     --------------
 !        14/01/2011 : Creation from wrgridua.F90 (P.Marguinaud)
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !------------------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -142,8 +136,6 @@ SUBROUTINE IOGRIDUA_SELECTY(YDGEOMETRY,YDGFL,KACTION, YDGPBUF, YDFLDSC, KFCUR)
 !     Modifications.
 !     --------------
 !        14/01/2011 : Creation from wrgridua.F90 (P.Marguinaud)
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !------------------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -173,8 +165,6 @@ SUBROUTINE IOGRIDUA_SELECTFX(YDGEOMETRY,YDGFL,KACTION, PREAL, YDFLDSC, KFCUR, KF
 !        Select out the model surface fields to ARPEGE file
 !     History
 !        14/01/2011 : Creation from wrgrida.F90 (P.Marguinaud)
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     -------------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -210,8 +200,6 @@ SUBROUTINE IOGRIDUA_SELECTFY(YDGEOMETRY,YDGFL,KACTION, YDGPBUF, YDFLDSC, KFCUR, 
 !        Select out the model surface fields to ARPEGE file
 !     History
 !        14/01/2011 : Creation from wrgrida.F90 (P.Marguinaud)
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     -------------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -237,8 +225,6 @@ IF (LHOOK) CALL DR_HOOK('IOGRIDUA_MOD:IOGRIDUA_SELECTFY',1,ZHOOK_HANDLE)
 END SUBROUTINE IOGRIDUA_SELECTFY
 
 SUBROUTINE IOGRIDUA_SELECT_WH(YDGEOMETRY,YDGFL,KACTION, YDGPBUF, YDFLDSC, KFCUR, LDCHECKCD, KFILE)
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE YOMGFL   , ONLY : TGFL

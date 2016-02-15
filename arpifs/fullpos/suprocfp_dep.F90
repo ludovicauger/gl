@@ -74,7 +74,6 @@ SUBROUTINE SUPROCFP_DEP(YDGEOMETRY,LDFPBUF,PLA,PLO,KPROCFP)
 !        output grid
 !        G.Mozdzynski (Nov 2013): delete call to suprocgp, as we have already computed
 !                                 what it is doing (and far more efficiently)
-!                                 O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -84,8 +83,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : LELAM
 USE YOMFPG   , ONLY : NFPRGPG_DEP
 USE YOMCST   , ONLY : RPI
-USE YOMLEG   , ONLY : YRCSGLEG
-USE YEMGEO   , ONLY : YREGEO
 
 !-----------------------------------------------------------------------
 
@@ -112,10 +109,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 
 IF (LHOOK) CALL DR_HOOK('SUPROCFP_DEP',0,ZHOOK_HANDLE)
-ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM, &
+  & YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP, YDCSGLEG=>YDGEOMETRY%YRCSGLEG, &
+ & YDEGEO=>YDGEOMETRY%YREGEO)
 ASSOCIATE(NDGLG=>YDDIM%NDGLG, NDGUNG=>YDDIM%NDGUNG, NDLUNG=>YDDIM%NDLUNG, &
  & NDLUXG=>YDDIM%NDLUXG, &
- & EDELX=>YREGEO%EDELX, EDELY=>YREGEO%EDELY, &
+ & EDELX=>YDEGEO%EDELX, EDELY=>YDEGEO%EDELY, &
  & NGPTOTG=>YDGEM%NGPTOTG, NLOENG=>YDGEM%NLOENG, R4JP=>YDGEM%R4JP, &
  & NGLOBALPROC=>YDMP%NGLOBALPROC)
 !-----------------------------------------------------------------------
@@ -161,7 +160,7 @@ IF (LDFPBUF) THEN
 
       IZLATG=INT(R4JP*(0.5_JPRB*RPI-PLA(JJPG))+0.75_JPRB)
       ILAG  =INT(R4JP*(0.5_JPRB*RPI-PLA(JJPG))+0.75_JPRB)&
-       & +NINT(SIGN(0.5_JPRB,YRCSGLEG%RLATIG(IZLATG)-PLA(JJPG))-1.5_JPRB)  
+       & +NINT(SIGN(0.5_JPRB,YDCSGLEG%RLATIG(IZLATG)-PLA(JJPG))-1.5_JPRB)  
       ! * IFPLANW: DM-global Gaussian/Lobatto latitude number situated 
       !   immediately north of the interpolation point.
       IFPLANW=ILAG+1

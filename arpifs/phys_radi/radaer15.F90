@@ -109,7 +109,6 @@ SUBROUTINE RADAER15 (YDSURF, KIDIA , KFDIA , KPROMA , KLEV,&
 !                               RCVOBGA=cste
 !                               Use PAEVOL for stratospheric aerosols instead of using them for volcanic aerosols 
 !                               RCVOBGA=cste is then used for volcanic aerosols
-!                               O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-----------------------------------------------------------------------
 
 USE SURFACE_FIELDS_MIX , ONLY : TSURF

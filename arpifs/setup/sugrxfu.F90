@@ -39,7 +39,6 @@ SUBROUTINE SUGRXFU(YDGEOMETRY,KFILE)
 !      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
 !      T. Wilhelmsson (Sept 2014) Geometry and setup refactoring.
 !      P. Marguinaud  (Oct 2014)  Use IOXFU_MOD
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

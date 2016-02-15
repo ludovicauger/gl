@@ -28,7 +28,7 @@ USE YOMSCREE , ONLY : NRDBRR   ,NRDBRD   ,NREVTOT  ,NDEVTOT  ,&
  & NDOBVA   ,NDEPEX   ,NDEPNE  
 USE YOMLEVSE , ONLY : NSTDPL   ,NLLNVA   ,NLLNDA   ,NVCOUN   ,&
  & NVPOIN   ,RSTDPL   ,GVDIST  
-USE YOMVNMB  , ONLY : NVNUMAX
+USE VARNO_MODULE  , ONLY : NVNUMAX
 USE YOMCMA   , ONLY : NMXOTP
 
 !     ------------------------------------------------------------------

@@ -1,10 +1,12 @@
 
 /* evaluate.c */
 
+#include <ctype.h>
+#include <math.h>
+
 #include "evaluate.h"
 #include "node.h"
 #include "pcma_extern.h"
-#include <math.h>
 
 static FILE *devnull = NULL;
 
@@ -1151,6 +1153,7 @@ Run(const char *cmds
     if (!chan_err) chan_err = stderr;
   }
   SetTHSPio(it, prtfunc, chan_out, chan_err);
+  extern void init_RANDOM(); /* odb/lib/random_odb.c */
   init_RANDOM();
   initsym();
   initfunc();

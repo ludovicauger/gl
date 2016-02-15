@@ -53,7 +53,6 @@ SUBROUTINE SLAB(YDGEM,PLSM)
 !     --------------
 !        Modified by P. Marquet 2002-02 : Many "f90-bugs"...
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-----------------------------------------------------------------------
 
 USE YOMGEM   , ONLY : TGEM

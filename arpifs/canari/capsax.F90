@@ -23,8 +23,6 @@ SUBROUTINE CAPSAX(YDDIMV,YDSURF,KPROMA,KNBPT,KTASK,PSP_CI,PTT,PQT,PSPS,PSLN,&
 !              - PARDIMO- PARAMETERS POUR LES TABLEAUX D'OBSERVATIONS.
 
 !     EXTERNES: - CANEVA - ROUTINE EFFECTUANT L'ANALYSE.
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     --------  - GPRCP  - ROUTINE CALCULANT R, CP ET KAPPA.
 !****--------------------------------------------------------------------
 

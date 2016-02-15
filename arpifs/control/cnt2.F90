@@ -39,9 +39,7 @@ SUBROUTINE CNT2(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
 !      Modified : 03-09-30 C. Fischer remove call to suellt
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !      A. Geer      27 Jul 2015  More OOPS cleaning: VARBC by argument
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 !     ------------------------------------------------------------------
 

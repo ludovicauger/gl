@@ -68,7 +68,6 @@ SUBROUTINE CPWTS (YDSURF, KPROMA, KSTART, KPROF, KCSS, PDT,&
 !      Modified 02-09-03 by E. Bazile    Schema de neige LVGSN.
 !      Modified 06-09-10 by A. Alias     relaxation reservoir profond (Michel Deque)
 !      R. El Khatib : 09-Mar-2012 Cleaning for the sake of bounds checking controls
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE SURFACE_FIELDS_MIX , ONLY : TSURF

@@ -18,10 +18,8 @@ SUBROUTINE OBSVAD(YDGEOMETRY,YDVARBC)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      R. El Kathib     28-Aug-2009 Optimizations.
 !      K. Yessad (July 2014): Move some variables.
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !      A. Geer      27-Jul-2015   VarBC is now an object passed by argument, for OOPS
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-
+!      A. Geer      12-Oct-2015   Encapsulate observation sets (but global data in TL/AD not yet fully solved)
 !-----------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -33,6 +31,7 @@ USE YOMVAR   , ONLY : NSIM4D, NDIAG, NSIM4DL
 USE GOM_MOD  , ONLY : GOM, GOM5, GOM_PRINT_RMS
 USE YOMLUN   , ONLY : NULOUT 
 USE VARBC_CLASS, ONLY : CLASS_VARBC
+USE YOMOBSET, ONLY : YTLAD_SETS ! AJGDB needs to be improved for OOPS but currently this gets data to adjoint
 
 !-----------------------------------------------------------------------
 
@@ -74,7 +73,7 @@ ENDIF
 !     THIS IS DONE BACKWARDS, BECAUSE IN THAT WAY TOVS WILL BE DONE FIRST
 !     AND THE RELATIVELY INEXPENSIVE SCAT WILL BE DONE LAST
 
-CALL TASKOBAD(YDGEOMETRY,YDVARBC)
+CALL TASKOBAD(YDGEOMETRY,YTLAD_SETS,YDVARBC)
 
 !*    ------------------------------------------------------------------
 

@@ -37,7 +37,6 @@ SUBROUTINE SUTRANS(YDGEOMETRY)
 !        R. El Khatib  24-Jul-2012 Improved support for mixed multi-resolution
 !        T.Wilhelmsson 16-Aug-2013 Move resolution independent setup to SUTRANS0
 !        G.Mozdzynski  3-Feb-2015  Move setup of FLT from SUTRANS0
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

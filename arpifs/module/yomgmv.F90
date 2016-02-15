@@ -7,7 +7,7 @@ MODULE YOMGMV
 !-------------------------------------------------------------------------
 
 USE PARKIND1,  ONLY : JPIM, JPRB
-USE TYPE_GMVS, ONLY : TYPE_T0,TYPE_T9,TYPE_T1,TYPE_PH9
+USE TYPE_GMVS, ONLY : TYPE_T0, TYPE_T9, TYPE_T1, TYPE_PH9, TYPE_GP
 
 IMPLICIT NONE
 SAVE
@@ -21,6 +21,12 @@ REAL(KIND=JPRB), ALLOCATABLE :: GMVS  (:,:,:)   ! Single level fields at t snd t
 REAL(KIND=JPRB), ALLOCATABLE :: GMVT1 (:,:,:,:) ! Multilevel fields at t+dt
 REAL(KIND=JPRB), ALLOCATABLE :: GMVT1S(:,:,:)   ! Single level fields at t+dt 
 
+REAL(KIND=JPRB), ALLOCATABLE :: GMV5  (:,:,:,:)       ! Multilevel fields trajectory
+REAL(KIND=JPRB), ALLOCATABLE :: GMV5S (:,:,:)         ! Single level fields trajectory 
+! The following two fields are for 3-D FGAT (LIDMODEL)
+REAL(KIND=JPRB), ALLOCATABLE :: GMV_DEPART  (:,:,:,:) ! Multilevel fields departure
+REAL(KIND=JPRB), ALLOCATABLE :: GMVS_DEPART (:,:,:)   ! Single level fields departure
+
 INTEGER(KIND=JPIM) :: NDIMGMV ! Third dim. of GMV "(NPROMA,NFLEVG,NDIMGMV,NGPBLKS)"
 INTEGER(KIND=JPIM) :: NDIMGMVS ! Second dim. GMVS "(NPROMA,NDIMGMVS,NGPBLKS)"
 
@@ -30,24 +36,13 @@ TYPE(TYPE_T0)  :: YT0  ! Pointers to time t quantities
 TYPE(TYPE_T9)  :: YT9  ! Pointers to time t-dt quantities
 TYPE(TYPE_T1)  :: YT1  ! Pointers to time t+dt quantities
 TYPE(TYPE_PH9) :: YPH9 ! Pointers to physics time t-dt quantities
+TYPE(TYPE_GP)  :: YGP  ! Pointers (offsets) for individual fields in GMV grid-point arrays
 
-!-------------------------------------------------------------------------
-
-! Pointers (offsets) for individual fields in GMV grid-point arrays
-
-INTEGER(KIND=JPIM) :: MGPGMV_U   ! U-wind
-INTEGER(KIND=JPIM) :: MGPGMV_V   ! V-wind
-INTEGER(KIND=JPIM) :: MGPGMV_T   ! Temperature
-INTEGER(KIND=JPIM) :: MGPGMV_SPD ! Pressure departure variable
-INTEGER(KIND=JPIM) :: MGPGMV_SVD ! Vertical div or velocity variable
-INTEGER(KIND=JPIM) :: MGPGMV_NHX ! NHX term
-INTEGER(KIND=JPIM) :: NGPGMV     ! Number of grid-point GMV fields
+TYPE(TYPE_T0)  :: YT5  ! Pointers to trajectory quantities
 
 !-------------------------------------------------------------------------
 
 END TYPE TGMV
-
-!!TYPE(TGMV), POINTER :: YRGMV => NULL() !! now obsolete
 
 !-------------------------------------------------------------------------
 
@@ -169,17 +164,17 @@ END SUBROUTINE AXPBY_YOMGMV
 !-------------------------------------------------------------------------
 
 SUBROUTINE DOT_PROD_YOMGMV(YDGEOMETRY,FLD1,FLD2,PPROD)
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE YOMHOOK,   ONLY : LHOOK, DR_HOOK
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT)   :: YDGEOMETRY
+TYPE(GEOMETRY),  INTENT(IN)  :: YDGEOMETRY
 TYPE(TGMV),      INTENT(IN)  :: FLD1
 TYPE(TGMV),      INTENT(IN)  :: FLD2
 REAL(KIND=JPRB), INTENT(OUT) :: PPROD
 
+INTEGER(KIND=JPIM) :: JF
 REAL(KIND=JPRB) :: ZTMP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -191,13 +186,17 @@ IF (LHOOK) CALL DR_HOOK('YOMGMV:DOT_PROD_YOMGMV',0,ZHOOK_HANDLE)
 PPROD = 0.0_JPRB
 
 IF (ALLOCATED(FLD1%GMV) .AND. ALLOCATED(FLD2%GMV)) THEN
-  CALL DOTPROD3(YDGEOMETRY,FLD1%GMV,FLD2%GMV,ZTMP)
-  PPROD = PPROD + ZTMP
+  DO JF = 1, SIZE(FLD1%GMV, DIM=3)
+    CALL DOTPROD3(YDGEOMETRY,JF,FLD1%GMV,FLD2%GMV,ZTMP)
+    PPROD = PPROD + ZTMP
+  ENDDO
 ENDIF
 
 IF (ALLOCATED(FLD1%GMVS) .AND. ALLOCATED(FLD2%GMVS)) THEN
-  CALL DOTPROD2(YDGEOMETRY,FLD1%GMVS,FLD2%GMVS,ZTMP)
-  PPROD = PPROD + ZTMP
+  DO JF = 1, SIZE(FLD1%GMVS, DIM=2)
+    CALL DOTPROD2(YDGEOMETRY,JF,FLD1%GMVS,FLD2%GMVS,ZTMP)
+    PPROD = PPROD + ZTMP
+  ENDDO
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('YOMGMV:DOT_PROD_YOMGMV',1,ZHOOK_HANDLE)

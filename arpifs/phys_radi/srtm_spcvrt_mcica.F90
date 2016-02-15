@@ -66,7 +66,6 @@ SUBROUTINE SRTM_SPCVRT_MCICA&
 !                             solar flux. This impacts the computation
 !                             of sunshine hours (in radheatn)
 !        RJHogan       20140627 Store downwelling surface fluxes in each band
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE YOMDIMV  , ONLY : TDIMV

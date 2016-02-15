@@ -58,7 +58,6 @@ SUBROUTINE COMMSPNORM(YDGEOMETRY,LDPRTAL,LDOROG,KSMAX,&
 !      K.Yessad: Apr 2005 Bug corrections.
 !      G.Mozdzynski: Apr 2012 Optimise comms to use a 2D gather scheme
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

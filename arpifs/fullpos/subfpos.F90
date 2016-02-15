@@ -56,7 +56,6 @@ SUBROUTINE SUBFPOS(YDGEOMETRY,KMDLRESOL)
 !      R. El Khatib : 01-Mar-2012 LFPOS => NFPOS
 !      R. El Khatib  24-Jul-2012 move out geometry setup + modularization of distribution
 !      R. El Khatib  31-Jul-2012 Setup spectral transforms
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -178,7 +177,7 @@ CALL GSTATS(2001,0)
 !   _geom contains the allocation of the buffer. Should better make 2 buffer,
 !   one for each
     CALL SUFPRFPBUF_GEOM
-    CALL SUFPRFPBUF_CLIM(YDGEOMETRY%YRGEM)
+    CALL SUFPRFPBUF_CLIM(YDGEOMETRY%YRVAB,YDGEOMETRY%YRGEM)
   ENDIF
   CALL SUFPWFPBUF(YDGEOMETRY)
 

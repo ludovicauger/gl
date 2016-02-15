@@ -45,7 +45,6 @@ SUBROUTINE SEKF_PREP_SMOS(YDDIM)
 !         K. Yessad (July 2014): Move some variables.
 !         2012-Dec    - J. Munoz Sabater - Adapt to use different parameters per pol and angle
 !         2015-Feb    - J. Munoz Sabater - Allow different angles for monitoring and assimilation
-!         O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !
 !     ------------------------------------------------------------------
 

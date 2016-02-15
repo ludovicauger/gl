@@ -17,7 +17,6 @@ SUBROUTINE SUALGES(YDGEOMETRY,YD_JB_STRUCT)
 !      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !      M.Fisher      17-Mar-2004 Wavelet Jb
 !      M.Fisher      15-Feb-2013 CVA_DATA
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

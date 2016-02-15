@@ -23,17 +23,18 @@ PUBLIC :: VARIABLES, VARIABLES_CREATE, VARIABLES_DELETE, VARIABLES_CLONE
 ! ------------------------------------------------------------------------------
 
 TYPE :: VARIABLES
-  INTEGER(KIND=JPIM) :: NNN
+  LOGICAL :: LINCREMENT = .FALSE.
 END TYPE VARIABLES
 
 ! ------------------------------------------------------------------------------
 CONTAINS
 ! ------------------------------------------------------------------------------
 
-SUBROUTINE VARIABLES_CREATE(SELF)
+SUBROUTINE VARIABLES_CREATE(SELF,LDINCREMENT)
 IMPLICIT NONE
 TYPE(VARIABLES), INTENT(INOUT) :: SELF
-SELF%NNN = 1
+LOGICAL, OPTIONAL :: LDINCREMENT
+IF (PRESENT(LDINCREMENT)) SELF%LINCREMENT = LDINCREMENT
 END SUBROUTINE VARIABLES_CREATE
 
 ! ------------------------------------------------------------------------------
@@ -42,7 +43,7 @@ SUBROUTINE VARIABLES_CLONE(SELF, OTHER)
 IMPLICIT NONE
 TYPE(VARIABLES), INTENT(IN)    :: SELF
 TYPE(VARIABLES), INTENT(INOUT) :: OTHER
-OTHER%NNN = SELF%NNN
+OTHER%LINCREMENT = SELF%LINCREMENT
 END SUBROUTINE VARIABLES_CLONE
 
 ! ------------------------------------------------------------------------------
@@ -50,7 +51,6 @@ END SUBROUTINE VARIABLES_CLONE
 SUBROUTINE VARIABLES_DELETE(SELF)
 IMPLICIT NONE
 TYPE(VARIABLES), INTENT(INOUT) :: SELF
-SELF%NNN = 0
 END SUBROUTINE VARIABLES_DELETE
 
 ! ------------------------------------------------------------------------------

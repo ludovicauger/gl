@@ -35,9 +35,7 @@ SUBROUTINE CHSYMEIG(YDGEOMETRY,YDFIELDS,YDMTRAJ,YD_PVEIG,PRITZ,KLENP,KJEIG,KNEIG
 !      02-08-08 Y.Tremolet   Use control_vectors.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Fisher 15-Feb-2013 SCALP_STRUCT
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !      A. Geer       27 Jul 2015 More OOPS cleaning: VARBC encapsulated in an object
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 !     -----------------------------------------------------------------
 
@@ -58,15 +56,15 @@ USE YOMTRAJ , ONLY : TRAJEC
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT)         :: YDGEOMETRY
-TYPE(FIELDS), INTENT(INOUT)        :: YDFIELDS
-TYPE(MTRAJ), INTENT(INOUT)         :: YDMTRAJ
+TYPE(GEOMETRY)      ,INTENT(INOUT) :: YDGEOMETRY
+TYPE(FIELDS)        ,INTENT(INOUT) :: YDFIELDS
+TYPE(MTRAJ)         ,INTENT(INOUT) :: YDMTRAJ
 INTEGER(KIND=JPIM)  ,INTENT(IN)    :: KLENP 
 TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_PVEIG
 REAL(KIND=JPRB)     ,INTENT(IN)    :: PRITZ(KLENP) 
 INTEGER(KIND=JPIM)  ,INTENT(IN)    :: KJEIG 
 INTEGER(KIND=JPIM)  ,INTENT(IN)    :: KNEIG 
-TYPE(CLASS_VARBC), INTENT(INOUT) :: YDVARBC
+TYPE(CLASS_VARBC)   ,INTENT(INOUT) :: YDVARBC
 
 !     -----------------------------------------------------------------
 TYPE(CONTROL_VECTOR) :: YL_ZDV1,YL_ZDV2

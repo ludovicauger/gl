@@ -40,7 +40,6 @@ SUBROUTINE SPNH_CONV_NHVAR(YDGEOMETRY,LDMODEL_TO_FILE)
 !   25-Nov-2004 Y. Seity      new arguments to GNHX for R and CP calc.
 !   27-Jan-2005 K. Yessad     GNHPDVDCONV-> SPNH_CONV_NHVAR + modularisation
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
-!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! End Modifications
 !------------------------------------------------------------------------------
 

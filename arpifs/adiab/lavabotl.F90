@@ -58,7 +58,6 @@ SUBROUTINE LAVABOTL(YDGEOMETRY,KST,KPROF,LD2TLFF1,PB15,PB1)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K. Yessad Aug 2008: rationalisation of dummy argument interfaces
 !        F. Vana  09-Jan-2014 : commented out the LSLPHY code 
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

@@ -1,6 +1,6 @@
 SUBROUTINE LASURE(&
  ! ----- INPUT ---------------------------------------------------------------
- & YDGEOMETRY,KSTART,KPROF,PBETADT,PDT,YDGSGEOM,&
+ & YDGEOMETRY,KSTART,KPROF,PBETADT,PDT,KIBL,&
  ! ----- OUTPUT --------------------------------------------------------------
  & PDTS2,PBT,LD2TLFF1,PBDT,PREDIV,PESGP,PESGM )  
 
@@ -27,7 +27,7 @@ SUBROUTINE LASURE(&
 !                    a leap-frog scheme or all time-integration steps of
 !                    a two-time level scheme; 2*time step for the following
 !                    time-integration steps of a leap-frog scheme.
-!          YDGSGEOM: structure for geographical sphere horizontal geometry
+!          KIBL    : index into YDGSGEOM in YDGEOMETRY
 
 !        OUTPUT:
 !          PDTS2   : 0.5*PDT.
@@ -69,7 +69,6 @@ SUBROUTINE LASURE(&
 !      K. Yessad Aug 2008: rationalisation of dummy argument interfaces
 !      K. Yessad (Dec 2011): use YDGSGEOM.
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -79,7 +78,6 @@ USE YOEPHY   , ONLY : YREPHY
 USE YOMPHY   , ONLY : YRPHY
 USE YEMDYN   , ONLY : YREDYN
 USE YOMDYN   , ONLY : YRDYN
-USE YOMGSGEOM, ONLY : TGSGEOM
 
 !     ------------------------------------------------------------------
 
@@ -90,7 +88,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBETADT
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDT 
-TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIBL
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDTS2 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBT 
 LOGICAL           ,INTENT(OUT)   :: LD2TLFF1 
@@ -108,7 +106,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 
 IF (LHOOK) CALL DR_HOOK('LASURE',0,ZHOOK_HANDLE)
-ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP,&
+ & YDGSGEOM=>YDGEOMETRY%YRGSGEOM(KIBL))
 ASSOCIATE(NPROMA=>YDDIM%NPROMA, &
  & L2TLFF=>YRDYN%L2TLFF, LSIDG=>YRDYN%LSIDG, VESL=>YRDYN%VESL, &
  & LESIDG=>YREDYN%LESIDG, &

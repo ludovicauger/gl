@@ -60,7 +60,7 @@ SUBROUTINE FPPS(KPROMA,KST,KND,KFLEV,KOPLEV,PIN_GEOPH,POUT_GEOP,PT,&
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMSTA   , ONLY : YRSTA
+USE YOMSTA   , ONLY : RDTDZ1
 USE YOMCST   , ONLY : RG
 
 !     ------------------------------------------------------------------
@@ -102,7 +102,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !---------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('FPPS',0,ZHOOK_HANDLE)
-ASSOCIATE(RDTDZ1=>YRSTA%RDTDZ1)
 
 !---------------------------------------------------------------------------
 
@@ -164,6 +163,5 @@ ENDDO
 
 !-------------------------------------------------------------------------
 
-END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('FPPS',1,ZHOOK_HANDLE)
 END SUBROUTINE FPPS

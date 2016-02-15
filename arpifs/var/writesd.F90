@@ -36,7 +36,6 @@ SUBROUTINE WRITESD(YDGEOMETRY,CDFILE,CDTYPE)
 !    M.Hamrud      01-Dec-2005 Generalized IO scheme
 !    H.Varella : 2010-04-20 Divergence included
 !    A. Inness     24-Jan-2013 Add CHEM fields 
-!    O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-----------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

@@ -15,7 +15,6 @@ SUBROUTINE GBRAD_GET(YDGEM,PGBRAD_OBS_BUF,KGBRAD_BUF)
 !     Explicit arguments :
 
 !     Modifications :
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 !     ------------------------------------------------------------------
 

@@ -59,7 +59,6 @@ SUBROUTINE TRANSINV_NHCONV(&
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad (Dec 2009): bug corrections
 !   K. Yessad (Jan 2011): merge SPEREE and SPEREE_DER.
-!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! End Modifications
 !------------------------------------------------------------------------------
 

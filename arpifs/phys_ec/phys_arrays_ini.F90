@@ -43,7 +43,6 @@ SUBROUTINE PHYS_ARRAYS_INI(YDSURF,DIMS, PAUX, ZDDHS, ZDIAG, PSURF, PRAD, FLUX)
 !     MODIFICATIONS.
 !     --------------
 !     JJMorcrette 20131001 additional volcanic aerosol diagnostics 
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-----------------------------------------------------------------------
 
 USE SURFACE_FIELDS_MIX , ONLY : TSURF

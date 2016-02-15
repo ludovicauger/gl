@@ -53,7 +53,6 @@ SUBROUTINE STORE_SEKF_CV(YDGEOMETRY,KIDIA,KFDIA,KLON,&
 !     Modifications.
 !     --------------
 !        J. Munoz Sabater  Jan-2012 :  store perturbed TB in L-band
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 !     ------------------------------------------------------------------
 

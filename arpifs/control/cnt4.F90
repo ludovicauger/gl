@@ -97,11 +97,9 @@ SUBROUTINE CNT4(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
 !   R. El Khatib 12-Dec-2014 replace odb routine util_cgetenv by f2003 intrinsic get_environment_variable
 !   K. Yessad (July 2014): Move some variables.
 !   F. Vana  05-Mar-2015  Support for single precision
-!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !   R. El Khatib : 01-Dec-2014 EC_DATE_AND_TIME
 !   R. El Khatib : 03-Jul-2015 Modularization
 !   A. Geer       27 Jul 2015 More OOPS cleaning: VARBC by argument
-!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! End Modifications
 !      ----------------------------------------------------------------
 
@@ -345,6 +343,7 @@ ASSOCIATE(NCHEM=>YGFL%NCHEM, NDIM=>YGFL%NDIM, NUMFLDS=>YGFL%NUMFLDS, &
  & LFPOS_EC_PHYS=>YREPHY%LFPOS_EC_PHYS, &
  & LWCOU=>YREWCOU%LWCOU, LWSTOKES=>YREWCOU%LWSTOKES, NSTPW=>YREWCOU%NSTPW, &
  & GFL=>YDGFL%GFL, &
+ & YT0=>YDGMV%YT0, YT9=>YDGMV%YT9, YPH9=>YDGMV%YPH9, &
  & LHDOUFD=>YRLDDH%LHDOUFD, LHDOUFG=>YRLDDH%LHDOUFG, LHDOUFZ=>YRLDDH%LHDOUFZ, &
  & LHDOUP=>YRLDDH%LHDOUP, LSDDH=>YRLDDH%LSDDH, &
  & LMCC03=>YRMCC%LMCC03, LMCC04=>YRMCC%LMCC04, LMCC05=>YRMCC%LMCC05, &
@@ -1107,7 +1106,7 @@ DO JSTEP=NSTAR2,ISTOP
     ENDIF
     IF (CLCONF=='T00000000') CLCONF(2:4)='AAA'
 
-    IF(LPC_FULL)CALL SETUP_PH9_PRED(YDGMV)
+    IF(LPC_FULL)CALL SETUP_PH9_PRED(YT0,YT9,YPH9)
 
     NCURRENT_ITER=0
 
@@ -1130,7 +1129,7 @@ DO JSTEP=NSTAR2,ISTOP
 
     ! ITERATION STEP
 
-    CALL SETUP_PH9_CORR(YDGMV)
+    CALL SETUP_PH9_CORR(YT0,YT9,YPH9)
 
     DO JSITER=1,NSITER-1
 

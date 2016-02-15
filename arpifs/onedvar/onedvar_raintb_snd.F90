@@ -29,7 +29,6 @@ SUBROUTINE ONEDVAR_RAINTB_SND(YDGEOMETRY, KSTART, KEND, KASSIM_MODE, KCOPROC, KT
  &      KSAT_OBS   ,&! in:  2-d satellite ID 
  &      KFOV_OBS  ,&! in:  2-d IFOV number  
  &      PZEN_OBS     )   ! in:  2-d zenith angle)
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1  , ONLY : JPIM, JPRB

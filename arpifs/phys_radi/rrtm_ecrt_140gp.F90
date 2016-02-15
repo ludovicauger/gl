@@ -23,7 +23,6 @@ SUBROUTINE RRTM_ECRT_140GP&
 !     2008-08-25 Yann Seity : add  missing cases NOVLP > 4
 !     PBechtold+NSemane        09-Jul-2012 Gravity
 !     201305 ABozzo PWBRODL,O2
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 
 USE YOMDIMV  , ONLY : TDIMV

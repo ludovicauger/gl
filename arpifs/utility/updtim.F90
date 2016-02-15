@@ -79,8 +79,6 @@ SUBROUTINE UPDTIM(YDGEOMETRY,YDSURF,KSTEP,PTDT,PTSTEP,LDCLUPD)
 !        R Hogan (Oct 2014) Update solar time for radiation scheme only at radiation timesteps
 !        R Hogan (Apr 2015) Solar time for radiation scheme controlled by LMannersSwUpdate
 !        R Hogan (Apr 2015) Save solar time for radiation scheme
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

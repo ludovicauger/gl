@@ -68,7 +68,6 @@ SUBROUTINE LATTEX_TNT(YDGEOMETRY,KST,KPROF,KXLAG,PESGP,PESGM,PXT9,PMOY1X,PXSI9,&
 !     K. Yessad Aug 2008: rationalisation of dummy arg interfaces + cleanings
 !     F. Vana   15-Oct-2009 : optin NSPLTHOI
 !     F. Vana   22-Feb-2011 : optin N[X]LAG=4
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

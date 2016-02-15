@@ -13,7 +13,6 @@ SUBROUTINE IO_SERV_MAP_SEND_PART1(YDGEOMETRY,YDIOS, YDFLDSC, KTAG, YDIOSMPP, KDO
 !                                   PIOPROC1 and PIOPROC2
 !      K. Yessad (July 2014): Move some variables.
 !      P. Marguinaud : 10-10-2014 : Use IO_SERV_DIST_FLDDESC
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! -------------------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

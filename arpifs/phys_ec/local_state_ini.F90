@@ -48,7 +48,6 @@ SUBROUTINE LOCAL_STATE_INI(YDGMV,KDIM, KEYMASK, STATE_T0, STATE_TMP,  &
 !      Original : 2012-12-05  F. VANA (c) ECMWF
 
 !     MODIFICATIONS.
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     --------------
 
 !-----------------------------------------------------------------------

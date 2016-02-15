@@ -16,7 +16,6 @@ SUBROUTINE GBRAD_PUT(YDGEM, PGBRAD_RR_BUF, KGBRAD_BUF)
 !     --------------------
 
 !     Modifications :
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 !     ------------------------------------------------------------------
 
@@ -24,7 +23,6 @@ USE YOMGEM   , ONLY : TGEM
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDB
-USE YOMVNMB  , ONLY : NVNUMB
 USE YOMNMEV  , ONLY : NR1EVENT
 USE YOMECTAB , ONLY : NTSLVSTST
 USE YOMCOCTP , ONLY : NGBRAD, NRADRR

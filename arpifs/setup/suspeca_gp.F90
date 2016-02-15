@@ -13,19 +13,15 @@ SUBROUTINE SUSPECA_GP(YDGEOMETRY,YDGFL,YDGFL5,KFILE, LDATA, PSPVOR, PSPDIV, PSPT
 !      P. Marguinaud : 10-10-2013 : Cleaning
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      P. Marguinaud : 10-10-2014 : Use SUSPECA_FIXUP
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !------------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE YOMGFL  , ONLY : TGFL
-USE YOMGFL5 , ONLY : TGFL5
 USE PARKIND1, ONLY : JPRB, JPIM
 USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 USE YOMCT0,  ONLY : N3DINI, LELAM, LSUSPECA_GP_UV
 USE YOMLUN,  ONLY : NULOUT
 USE YOMMP0,  ONLY : NPRTRV, MYSETV
-
 USE IOSPECA_MOD, ONLY : IOSPECA_COUNT,&
                       & NSPECACT_READ_GP,&
                       & IOSPECA_CTX,&
@@ -37,16 +33,15 @@ USE IOSPECA_MOD, ONLY : IOSPECA_COUNT,&
                       & IOSPECA_FLDDESC_SP2GP,&
                       & IOSPECA_UV2PFCF_GP,&
                       & IOSPECA_PFCF2UV_GP 
-
 USE IOFLDDESC_MOD, ONLY : IOFLDDESC
 
 !------------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
-TYPE(TGFL) , INTENT(INOUT) :: YDGFL
-TYPE(TGFL5), INTENT(INOUT) :: YDGFL5
+TYPE(GEOMETRY)    ,INTENT(INOUT) :: YDGEOMETRY
+TYPE(TGFL)        ,INTENT(INOUT) :: YDGFL
+TYPE(TGFL)        ,INTENT(INOUT) :: YDGFL5
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFILE 
 LOGICAL           ,INTENT(OUT)   :: LDATA 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPVOR(:,:) 

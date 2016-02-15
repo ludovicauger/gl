@@ -40,28 +40,26 @@ SUBROUTINE CSTA(YDGEOMETRY,YDGFL,YDGFL5,YDSURF)
 !      M.Drusch      17-Jan-2007 introduce nconf 302
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !      K. Yessad (July 2014): Move some variables.
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE YOMGFL   , ONLY : TGFL
-USE YOMGFL5  , ONLY : TGFL5
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPIM, JPRB
+USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 USE YOMMP0   , ONLY : NPRINTLEV
-USE YOMCT0   , ONLY : NCONF   ,LARPEGEF_RDGP_INIT
+USE YOMCT0   , ONLY : NCONF, LARPEGEF_RDGP_INIT
 USE YOMSP    , ONLY : SPA3
 USE YOMLUN   , ONLY : NULOUT
+IMPLICIT NONE
 
 !      -----------------------------------------------------------
 
-IMPLICIT NONE
 TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
-TYPE(TGFL) , INTENT(INOUT) :: YDGFL
-TYPE(TGFL5), INTENT(INOUT) :: YDGFL5
-TYPE(TSURF), INTENT(INOUT) :: YDSURF
+TYPE(TGFL),     INTENT(INOUT) :: YDGFL
+TYPE(TGFL),     INTENT(INOUT) :: YDGFL5
+TYPE(TSURF),    INTENT(INOUT) :: YDSURF
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      -----------------------------------------------------------

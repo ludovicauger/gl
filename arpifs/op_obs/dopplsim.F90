@@ -1,6 +1,5 @@
-SUBROUTINE DOPPLSIM(YDDIMV,ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, &
-                  & KDLEN,KDBDY,KLEN,KDCOUNT,KCOUNT,KPNLV,PUF5,PVF5,&
-  &   PGEOPH5,KDPP,PXPP)
+SUBROUTINE DOPPLSIM(KFLEVG,ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, &
+            & KDLEN,KDBDY,KLEN,KDCOUNT,KCOUNT,KPNLV,PUF5,PVF5,PGEOPH5,PXPP)
 
 !***   DOPPLSIM contain observator operator for
 !      radar radial wind  
@@ -13,7 +12,6 @@ SUBROUTINE DOPPLSIM(YDDIMV,ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, &
 
 !      ------------------------------------------------------------------------
 
-USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCST   , ONLY : RPI, RA, RG
@@ -23,22 +21,21 @@ USE ODB_INTERFACE, ONLY: AVIEW
 
 IMPLICIT NONE
 
-TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
+INTEGER(KIND=JPIM),INTENT(IN) :: KFLEVG
 TYPE(AVIEW), INTENT(INOUT)    :: ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU 
 INTEGER(KIND=JPIM),INTENT(IN) :: KDLEN,KDBDY,KLEN,KDCOUNT
-INTEGER(KIND=JPIM),INTENT(IN) :: KDPP
 INTEGER(KIND=JPIM),INTENT(IN),DIMENSION(KDLEN) :: KCOUNT
 INTEGER(KIND=JPIM),INTENT(IN),DIMENSION(KDLEN,KDBDY) :: KPNLV
 
-REAL(KIND=JPRB),INTENT(IN),   DIMENSION(KDLEN,0:YDDIMV%NFLEVG)     :: PUF5,PVF5
-REAL(KIND=JPRB),INTENT(OUT),  DIMENSION(KDLEN,KDCOUNT,KDPP) :: PXPP
-REAL(KIND=JPRB),INTENT(IN),   DIMENSION(KDLEN,0:YDDIMV%NFLEVG)       :: PGEOPH5
+REAL(KIND=JPRB),INTENT(IN),   DIMENSION(KDLEN,KFLEVG)  :: PUF5,PVF5
+REAL(KIND=JPRB),INTENT(OUT),  DIMENSION(KDLEN,KDCOUNT)   :: PXPP
+REAL(KIND=JPRB),INTENT(IN),   DIMENSION(KDLEN,0:KFLEVG)  :: PGEOPH5
 REAL(KIND=JPRB)               :: ZHOOK_HANDLE
 
-REAL(KIND=JPRB),DIMENSION(KDLEN,YDDIMV%NFLEVG) :: ZDOPW  ! radial velocity
+REAL(KIND=JPRB),DIMENSION(KDLEN,KFLEVG) :: ZDOPW  ! radial velocity
 REAL(KIND=JPRB) :: ZDTHETA ! beamwidth
 REAL(KIND=JPRB) :: ZTEMP1,ZTEMP2
-REAL(KIND=JPRB),DIMENSION(YDDIMV%NFLEVG) :: ZTHETA ! angle at each model level 
+REAL(KIND=JPRB),DIMENSION(KFLEVG) :: ZTHETA ! angle at each model level 
 INTEGER(KIND=JPIM) :: JLEN,JCOUNT,JLEV,JI ! loop dummy counters for column, obs, level and working arrays
 INTEGER(KIND=JPIM) :: ILEVTOP             ! Maximum model vertical level for radial wind computation
 INTEGER(KIND=JPIM) :: IMIN,IMAX,IBODY ! min and max levels for vertical interpolation 
@@ -55,7 +52,6 @@ REAL(KIND=JPRB)  :: ZALPHA          ! angle entre la verticale du radar
 !      ------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('DOPPLSIM',0,ZHOOK_HANDLE)
-ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG)
 
 WRITE(NULOUT,*) "====>> DOPPLSIM"
 !WRITE(NULOUT,*) "  KDLEN:",KDLEN," KLEN:",KLEN," KDCOUNT:",KDCOUNT,"KDBDY:",KDBDY
@@ -69,7 +65,7 @@ WRITE(NULOUT,*) "====>> DOPPLSIM"
 ZRAE=4._JPRB/3._JPRB*RA    ! Earth's effective radius
 ILEVTOP=17
 ZDOPW(:,:)=0._JPRB
-PXPP(:,:,:)=RMDI
+PXPP(:,:)=RMDI
 ZTHETA(:)=RPI/2._JPRB
 
 !      ------------------------------------------------------------------------
@@ -105,7 +101,7 @@ DO JLEN=1,KLEN ! loop over model columns of observations
 !* Weight doppler radial winds over the vertical (Gaussian)
          IMIN=1
          IMAX=1
-         DO JLEV=ILEVTOP,NFLEVG
+         DO JLEV=ILEVTOP,KFLEVG
             ZDOPW(JLEN,JLEV)=PUF5(JLEN,JLEV)*SIN(ZAZIM) + PVF5(JLEN,JLEV)*COS(ZAZIM)
             ZDOPW(JLEN,JLEV)=ZDOPW(JLEN,JLEV)*COS(ZELEV + ZALPHA)
 
@@ -158,8 +154,8 @@ DO JLEN=1,KLEN ! loop over model columns of observations
             ENDDO
 
 !* Final radial wind
-            PXPP(JLEN,JCOUNT,1)= - ZTEMP1/ZTEMP2
-!            WRITE(NULOUT,*) "Vr_1:",PXPP(JLEN,JCOUNT,1)
+            PXPP(JLEN,JCOUNT)= - ZTEMP1/ZTEMP2
+!            WRITE(NULOUT,*) "Vr_1:",PXPP(JLEN,JCOUNT)
          ELSE
             WRITE(NULOUT,*)"!!!! PB Calcul IMIN IMAX !!!!!!!!!!!!!!"
             WRITE(NULOUT,*)"IMIN=",IMIN, "IMAX=",IMAX
@@ -169,8 +165,6 @@ DO JLEN=1,KLEN ! loop over model columns of observations
    ENDIF
 ENDDO
 
-END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('DOPPLSIM',1,ZHOOK_HANDLE)
-
 
 END SUBROUTINE DOPPLSIM

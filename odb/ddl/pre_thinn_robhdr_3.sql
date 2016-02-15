@@ -26,7 +26,7 @@ CREATE VIEW pre_thinn_robhdr_3 AS
          lat, lon,                     // r/o
          thinningkey[1:$NUMTHBOX] UPDATED,      // u
          thinningtimekey UPDATED       // u
-  FROM   timeslot_index, index, hdr, sat
+  FROM   timeslot_index, index, hdr
   WHERE	 (report_status.passive@hdr + report_status.rejected@hdr + report_status.blacklisted@hdr == 0)
     AND  (obstype = $satem)
     AND  (codetype = $tcwc)

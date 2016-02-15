@@ -128,13 +128,14 @@ fi
 #   Get going (assume lib$dbname.a is already there .. for now)
 #=======================================================================
 
-ar -xv $ODB_LIBPATH/libodbmain.a Create_index.o
+obj=$($ODB_AR t $ODB_LIBPATH/libodbmain.a | grep Create_index)
+$ODB_AR xv $ODB_LIBPATH/libodbmain.a $obj
 
-odbf90 Create_index.o -l$dbname -o create_index.x
+odbf90 $obj -l$dbname -o create_index.x
 
 # Usage for now
 cmd="./create_index.x $dbname $idxtype $idxname $table $ratio $cols"
 echo "$cmd"
       $cmd
 
-rm -f Create_index.o create_index.x
+rm -f $obj create_index.x

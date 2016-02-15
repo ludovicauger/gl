@@ -64,14 +64,11 @@ SUBROUTINE WRSPECA(YDGEOMETRY,YDGFL,YDGFL5,YDSURF,YDFACTX)
 !   P. Marguinaud : 10-Oct-2013 : Use FACTX, GATH_SPEC, EGATH_SPEC; remove field
 !                                 based IO server mode
 !   T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
-!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ----------------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE YOMGFL   , ONLY : TGFL
-USE YOMGFL5  , ONLY : TGFL5
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LWRSPECA_GP, LELAM
@@ -85,10 +82,8 @@ USE IOSPECA_MOD, ONLY : IOSPECA_SELECTD,&
                       & IOSPECA_VSETOFF,&
                       & IOSPECA_CTX,&
                       & NSPECACT_WRITE
-
 USE IOFLDDESC_MOD, ONLY : IOFLDDESC
 USE IOCPTDESC_MOD, ONLY : IOCPTDESC
-
 USE FACTX_MOD, ONLY : FACTX, COMPACTFLD
 
 !      -----------------------------------------------------------
@@ -96,10 +91,11 @@ USE FACTX_MOD, ONLY : FACTX, COMPACTFLD
 IMPLICIT NONE
 
 TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
-TYPE(TGFL) , INTENT(INOUT) :: YDGFL
-TYPE(TGFL5), INTENT(INOUT) :: YDGFL5
-TYPE(TSURF), INTENT(INOUT) :: YDSURF
-TYPE (FACTX), INTENT(INOUT) :: YDFACTX ! logical unit for file
+TYPE(TGFL),     INTENT(INOUT) :: YDGFL
+TYPE(TGFL),     INTENT(INOUT) :: YDGFL5
+TYPE(TSURF),    INTENT(INOUT) :: YDSURF
+TYPE (FACTX),   INTENT(INOUT) :: YDFACTX ! logical unit for file
+
 #include "wrgathflnm.intfb.h"
 #include "sumpioh.intfb.h"
 #include "set2pe.intfb.h"

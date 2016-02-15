@@ -1,4 +1,4 @@
-SUBROUTINE GPSRO_2DAD(YDDIMV,ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, &
+SUBROUTINE GPSRO_2DAD(KFLEVG,ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, &
                     & KDLEN,KDBDY,KHORIZ,K_IMXCOUNT,KLEN,K_IVNMRQ,PRESF5,&
                     & PRESF5_HAT,P_TF5,P_TF5_HAT,P_QF5,P_QF5_HAT,&
                   & P_GEOPF5,P_GEOPF5_HAT,P_ZXPP_HAT)  
@@ -55,11 +55,9 @@ SUBROUTINE GPSRO_2DAD(YDDIMV,ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, &
 !     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     -------------------------------------------------------------------------
 
-USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMANCS  , ONLY : RDEGREES, RMDI
-USE YOMVNMB  , ONLY : NVNUMB
 USE YOMCST   , ONLY : RG
 USE VARNO_MODULE, ONLY : VARNO
 USE ODB_INTERFACE, ONLY: AVIEW
@@ -67,7 +65,7 @@ USE YOMLIMB, ONLY : DTHETA,ZED_2D_MIN,ISPLIT_MIN,INUM_TRAJ
 
 IMPLICIT NONE
 
-TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEVG
 TYPE(AVIEW), INTENT(INOUT)       :: ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDBDY
@@ -75,14 +73,14 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KHORIZ
 INTEGER(KIND=JPIM),INTENT(IN)    :: K_IMXCOUNT 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: K_IVNMRQ(KDLEN,KDBDY) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESF5(KDLEN,YDDIMV%NFLEVG,KHORIZ) ! pressure on **full levels**
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRESF5_HAT(KDLEN,YDDIMV%NFLEVG,KHORIZ) ! pressure on **full levels**
-REAL(KIND=JPRB)   ,INTENT(IN)    :: P_TF5(KDLEN,0:YDDIMV%NFLEVG,KHORIZ) ! Z_TEMP. values     "
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: P_TF5_HAT(KDLEN,YDDIMV%NFLEVG,KHORIZ) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: P_QF5(KDLEN,0:YDDIMV%NFLEVG,KHORIZ) ! spec.humid values "
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: P_QF5_HAT(KDLEN,YDDIMV%NFLEVG,KHORIZ) ! spec.humid values "
-REAL(KIND=JPRB)   ,INTENT(IN)    :: P_GEOPF5(KDLEN,YDDIMV%NFLEVG,KHORIZ) ! geopotential heights "
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: P_GEOPF5_HAT(KDLEN,YDDIMV%NFLEVG,KHORIZ) ! geopotential heights "
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESF5(KDLEN,KFLEVG,KHORIZ) ! pressure on **full levels**
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRESF5_HAT(KDLEN,KFLEVG,KHORIZ) ! pressure on **full levels**
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_TF5(KDLEN,KFLEVG,KHORIZ) ! Z_TEMP. values     "
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: P_TF5_HAT(KDLEN,KFLEVG,KHORIZ)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_QF5(KDLEN,KFLEVG,KHORIZ) ! spec.humid values "
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: P_QF5_HAT(KDLEN,KFLEVG,KHORIZ) ! spec.humid values "
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_GEOPF5(KDLEN,KFLEVG,KHORIZ) ! geopotential heights "
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: P_GEOPF5_HAT(KDLEN,KFLEVG,KHORIZ) ! geopotential heights "
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: P_ZXPP_HAT(KDLEN,K_IMXCOUNT) ! bending angles (0 on exit)    
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -91,22 +89,22 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 INTEGER(KIND=JPIM) :: I,J,I_K,I_L,ISPLIT       ! loops
 REAL(KIND=JPRB) :: Z_LAT                ! latitude 
 REAL(KIND=JPRB) :: Z_ROC                ! radius of curvature
-REAL(KIND=JPRB) :: Z_PRES(YDDIMV%NFLEVG,KHORIZ)       ! pressure on model levels
-REAL(KIND=JPRB) :: Z_PRES_HAT(YDDIMV%NFLEVG,KHORIZ)   ! ADJOINT pressure on model levels
-REAL(KIND=JPRB) :: Z_TEMP(YDDIMV%NFLEVG,KHORIZ)       ! temperature on model levels
-REAL(KIND=JPRB) :: Z_TEMP_HAT(YDDIMV%NFLEVG,KHORIZ)   ! ADJOINT temperature on model levels
-REAL(KIND=JPRB) :: Z_Q(YDDIMV%NFLEVG,KHORIZ)          ! specific humidity on model levels 
-REAL(KIND=JPRB) :: Z_Q_HAT(YDDIMV%NFLEVG,KHORIZ)      ! ADJOINT specific humidity on model levels 
-REAL(KIND=JPRB) :: ZG(YDDIMV%NFLEVG,KHORIZ)           ! geopotential height 
-REAL(KIND=JPRB) :: ZG_HAT(YDDIMV%NFLEVG,KHORIZ)       ! ADJOINT geopotential height  
-REAL(KIND=JPRB) :: Z_REFRAC(YDDIMV%NFLEVG,KHORIZ)     ! refractivity on model levels
-REAL(KIND=JPRB) :: Z_REFRAC_HAT(YDDIMV%NFLEVG,KHORIZ) ! ADJOINT refractivity on model levels
-REAL(KIND=JPRB) :: Z_REFRAC_INT(YDDIMV%NFLEVG,KHORIZ)     ! refractivity on FIXED levels
-REAL(KIND=JPRB) :: Z_REFRAC_INT_HAT(YDDIMV%NFLEVG,KHORIZ) ! ADJOINT refractivity on FIXED levels
-REAL(KIND=JPRB) :: Z_NR(YDDIMV%NFLEVG,KHORIZ)         ! refractive-index radius product on model levels
-REAL(KIND=JPRB) :: Z_NR_HAT(YDDIMV%NFLEVG,KHORIZ)     ! ADJOINT refractive-index radius product on model levels
-REAL(KIND=JPRB) :: Z_RAD(YDDIMV%NFLEVG,KHORIZ)         ! radius on model levels
-REAL(KIND=JPRB) :: Z_RAD_HAT(YDDIMV%NFLEVG,KHORIZ)     ! ADJOINT radius on model levels
+REAL(KIND=JPRB) :: Z_PRES(KFLEVG,KHORIZ)       ! pressure on model levels
+REAL(KIND=JPRB) :: Z_PRES_HAT(KFLEVG,KHORIZ)   ! ADJOINT pressure on model levels
+REAL(KIND=JPRB) :: Z_TEMP(KFLEVG,KHORIZ)       ! temperature on model levels
+REAL(KIND=JPRB) :: Z_TEMP_HAT(KFLEVG,KHORIZ)   ! ADJOINT temperature on model levels
+REAL(KIND=JPRB) :: Z_Q(KFLEVG,KHORIZ)          ! specific humidity on model levels
+REAL(KIND=JPRB) :: Z_Q_HAT(KFLEVG,KHORIZ)      ! ADJOINT specific humidity on model levels
+REAL(KIND=JPRB) :: ZG(KFLEVG,KHORIZ)           ! geopotential height
+REAL(KIND=JPRB) :: ZG_HAT(KFLEVG,KHORIZ)       ! ADJOINT geopotential height
+REAL(KIND=JPRB) :: Z_REFRAC(KFLEVG,KHORIZ)     ! refractivity on model levels
+REAL(KIND=JPRB) :: Z_REFRAC_HAT(KFLEVG,KHORIZ) ! ADJOINT refractivity on model levels
+REAL(KIND=JPRB) :: Z_REFRAC_INT(KFLEVG,KHORIZ)     ! refractivity on FIXED levels
+REAL(KIND=JPRB) :: Z_REFRAC_INT_HAT(KFLEVG,KHORIZ) ! ADJOINT refractivity on FIXED levels
+REAL(KIND=JPRB) :: Z_NR(KFLEVG,KHORIZ)         ! refractive-index radius product on model levels
+REAL(KIND=JPRB) :: Z_NR_HAT(KFLEVG,KHORIZ)     ! ADJOINT refractive-index radius product on model levels
+REAL(KIND=JPRB) :: Z_RAD(KFLEVG,KHORIZ)         ! radius on model levels
+REAL(KIND=JPRB) :: Z_RAD_HAT(KFLEVG,KHORIZ)     ! ADJOINT radius on model levels
 REAL(KIND=JPRB) :: Z_A(K_IMXCOUNT)      ! impact parameter values
 REAL(KIND=JPRB) :: Z_ALPHA_HAT(K_IMXCOUNT)
 REAL(KIND=JPRB) :: Z_APATH_HAT(K_IMXCOUNT,2)
@@ -114,12 +112,12 @@ REAL(KIND=JPRB) :: Z_2D
 
 ! new compressibility factors
 
-REAL(KIND=JPRB) :: ZCOMP_MIX(YDDIMV%NFLEVG,KHORIZ)            ! compressibility of moist air 
-REAL(KIND=JPRB) :: ZCOMP_MIX_HAT(YDDIMV%NFLEVG,KHORIZ)            ! compressibility of moist air 
-REAL(KIND=JPRB) :: ZCOMP_DRY_INV(YDDIMV%NFLEVG,KHORIZ)        ! inverse of comp. of dry air
-REAL(KIND=JPRB) :: ZCOMP_DRY_INV_HAT(YDDIMV%NFLEVG,KHORIZ)        ! inverse of comp. of dry air
-REAL(KIND=JPRB) :: ZCOMP_WET_INV(YDDIMV%NFLEVG,KHORIZ)        ! inverse of comp. of water vap.
-REAL(KIND=JPRB) :: ZCOMP_WET_INV_HAT(YDDIMV%NFLEVG,KHORIZ)        ! inverse of comp. of water vap.
+REAL(KIND=JPRB) :: ZCOMP_MIX(KFLEVG,KHORIZ)            ! compressibility of moist air
+REAL(KIND=JPRB) :: ZCOMP_MIX_HAT(KFLEVG,KHORIZ)            ! compressibility of moist air
+REAL(KIND=JPRB) :: ZCOMP_DRY_INV(KFLEVG,KHORIZ)        ! inverse of comp. of dry air
+REAL(KIND=JPRB) :: ZCOMP_DRY_INV_HAT(KFLEVG,KHORIZ)        ! inverse of comp. of dry air
+REAL(KIND=JPRB) :: ZCOMP_WET_INV(KFLEVG,KHORIZ)        ! inverse of comp. of water vap.
+REAL(KIND=JPRB) :: ZCOMP_WET_INV_HAT(KFLEVG,KHORIZ)        ! inverse of comp. of water vap.
 REAL(KIND=JPRB) :: ZDTHETA_USE
 
 
@@ -135,7 +133,7 @@ REAL(KIND=JPRB) :: ZDTHETA_USE
 ! initialise local adjoint variables
 
 IF (LHOOK) CALL DR_HOOK('GPSRO_2DAD',0,ZHOOK_HANDLE)
-ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG)
+
 Z_PRES_HAT(:,:)   = 0.0_JPRB
 Z_TEMP_HAT(:,:)   = 0.0_JPRB
 Z_Q_HAT(:,:)      = 0.0_JPRB
@@ -198,9 +196,9 @@ DO I = 1, KLEN
 ! copy pressure, temp, humidity and geopotential height in temporary arrays 
 ! and reverse ordering
 
-  I_K = NFLEVG
+  I_K = KFLEVG
    
-  DO J = 1,NFLEVG
+  DO J = 1,KFLEVG
    
     Z_PRES(I_K,:) = PRESF5(I,J,:)
     Z_TEMP(I_K,:) = P_TF5(I,J,:) 
@@ -213,7 +211,7 @@ DO I = 1, KLEN
                
 ! compressibility factors
 
-  CALL GPSCALC_COMPRESS2D(NFLEVG, &
+  CALL GPSCALC_COMPRESS2D(KFLEVG, &
    & KHORIZ, &
    & Z_PRES, &
    & Z_TEMP, &
@@ -224,7 +222,7 @@ DO I = 1, KLEN
  
 ! calculate the refractivity on model levels
 
-  CALL GPSCALC_REFRAC2D(NFLEVG, &
+  CALL GPSCALC_REFRAC2D(KFLEVG, &
    & KHORIZ,  &
    & Z_PRES,  &
    & Z_TEMP,  &
@@ -236,7 +234,7 @@ DO I = 1, KLEN
 
 ! calculate the nr product
  
-  CALL GPSCALC_NR2D(NFLEVG, &
+  CALL GPSCALC_NR2D(KFLEVG, &
    & KHORIZ,    &
    & Z_ROC,     &
    & Z_LAT,     &
@@ -251,14 +249,22 @@ DO I = 1, KLEN
 
 ! now do the adjoint bit
 
-  Z_ALPHA_HAT(:) = Z_ALPHA_HAT(:) + P_ZXPP_HAT(I,1:K_IMXCOUNT) 
+  J=1
+  I_L=1
+  DO I_K = ROBODY%MLNKH2B(I),ROBODY%MLNKH2B(I+1) - 1
+    IF (K_IVNMRQ(I,I_L) == VARNO%BEND_ANGLE) THEN
+      Z_ALPHA_HAT(J) = Z_ALPHA_HAT(J) + P_ZXPP_HAT(I,I_L) 
+      P_ZXPP_HAT(I,I_L) = 0.0_JPRB
+      J=J+1
+    ENDIF
+    I_L = I_L + 1
+    IF (J > K_IMXCOUNT) EXIT
+  ENDDO
    
-  P_ZXPP_HAT(I,1:K_IMXCOUNT) = 0.0_JPRB
-
 ! adjoint calculations  
    
   CALL GPSCALC_ALPHARKM2AD(K_IMXCOUNT, &
-   & NFLEVG,   &
+   & KFLEVG,   &
    & KHORIZ,  &
    & ISPLIT, &
    & ZDTHETA_USE, &
@@ -276,7 +282,7 @@ DO I = 1, KLEN
            
 ! alpha_hat(:) should now be zero 
 
-  CALL GPSCALC_NR2DAD(NFLEVG, &
+  CALL GPSCALC_NR2DAD(KFLEVG, &
    & KHORIZ,   &
    & Z_ROC,     &
    & Z_LAT,     &
@@ -293,7 +299,7 @@ DO I = 1, KLEN
 
 ! nr_hat(:) should now be zero
 
-  CALL GPSCALC_REFRAC2DAD(NFLEVG, &
+  CALL GPSCALC_REFRAC2DAD(KFLEVG, &
    & KHORIZ, &
    & Z_PRES, &
    & Z_PRES_HAT, &
@@ -311,7 +317,7 @@ DO I = 1, KLEN
 
 ! calculate the compressibility factors 
  
-  CALL GPSCALC_COMPRESS2DAD(NFLEVG, &
+  CALL GPSCALC_COMPRESS2DAD(KFLEVG, &
    & KHORIZ, &
    & Z_PRES, &
    & Z_PRES_HAT, &
@@ -323,9 +329,9 @@ DO I = 1, KLEN
    & ZCOMP_DRY_INV_HAT, &
    & ZCOMP_WET_INV_HAT)   
 
-  I_K = NFLEVG
+  I_K = KFLEVG
    
-  DO J = 1,NFLEVG
+  DO J = 1,KFLEVG
    
     PRESF5_HAT(I,J,:) = PRESF5_HAT(I,J,:) + Z_PRES_HAT(I_K,:)
     Z_PRES_HAT(I_K,:) = 0.0_JPRB
@@ -347,7 +353,6 @@ ENDDO
 
 P_ZXPP_HAT(:,:)=0.0_JPRB
 
-END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('GPSRO_2DAD',1,ZHOOK_HANDLE)
 
 

@@ -150,9 +150,6 @@ SUBROUTINE rttov_k( &
          sensor_id_hi, &
          ncldtyp
   USE yomhook, ONLY : LHOOK, DR_HOOK
-#ifdef NECSX
-use rttov_options_default_mod
-#endif
   USE rttov_types, ONLY : &
        & rttov_traj_sta,    &
        & rttov_traj_dyn
@@ -262,10 +259,6 @@ use rttov_options_default_mod
 !- End of header ------------------------------------------------------
   TRY
   IF (LHOOK) CALL DR_HOOK('RTTOV_K', 0_jpim, ZHOOK_HANDLE)
-
-#ifdef NECSX
-use rttov_options_default_mod
-#endif
 
 !-------------
 !0. initialize

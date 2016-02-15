@@ -27,8 +27,6 @@ SUBROUTINE SUGOMS(YDGEOMETRY,YDSURF,YDGOM,LDOBSTL)
 !        A.Geer      13-Nov-2012 Increased GOM privacy (access methods) 
 !        M.Rennie    12-Nov-2012 Some special settings for Aeolus AUX_MET
 !        F.Taillefer 14-Feb-2014 Validation of the canari stuff
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

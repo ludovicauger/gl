@@ -41,7 +41,6 @@ SUBROUTINE APLM1G(YDDIM,PF,PRXMIN,PDF1,KMODE,KNITER,KRZ)
 !       M. Hamrud    : 01-Oct-2003 CY28 Cleaning
 !       D. Giard     : 02-11-25 cleaning for minimization
 !       F. Taillefer : 05-03-25 back to an old minimization code (M1QN3 --> M1QN3R)
-!       O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE YOMDIM   , ONLY : TDIM

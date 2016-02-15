@@ -45,7 +45,6 @@ SUBROUTINE SURFTSTP_LAYER(YDSURF, &
 !     --------------
 !      K. Yessad (July 2014): Move some variables.
 !      E. Dutra : 10/10/2014  add net longwave tiled
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-----------------------------------------------------------------------
 
 USE SURFACE_FIELDS_MIX , ONLY : TSURF

@@ -61,7 +61,6 @@ SUBROUTINE CLOUD_LAYER(YDSURF, &
 !     MODIFICATIONS.
 !     --------------
 !      2015-01-10  R. Forbes  Precip type diags now here so called every timestp
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 !-----------------------------------------------------------------------
 

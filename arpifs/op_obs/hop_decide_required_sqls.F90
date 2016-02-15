@@ -23,15 +23,15 @@ character(len=20),  intent(in)    :: cl_dbname
 logical, intent(inout)            :: ll_robhdr,ll_robody,ll_sathdr,ll_satbody,ll_robsu
 character(len=128), intent(out)   :: cl_robhdr_sql,cl_robody_sql,cl_sathdr_sql,cl_satbody_sql,cl_robsu_sql
 
-logical                           :: llrad1c, llsatem,llscatt,llsatob,lllrad,llssmi,llradar,llresat,llgbrad,    & 
-                                   & llgpsro,llecma,llconv,llraingg,llsmos,llaeolusl2bp,llallsky,lltcwv,lltemp, &
-                                   & llallsky,llscatt,llrad1c,llssmi,lltcwv
-
-logical                           :: llecma,llminim,lltraj
+logical                           :: llsatem,llsatob,lllrad,llradar,llresat,llgbrad,    & 
+                                   & llgpsro,llecma,llconv,llraingg,llsmos,llaeolusl2bp,lltemp, &
+                                   & llallsky,llscatt,llrad1c,llssmi,lltcwv,llmin
 
 real(kind=jprb)                   :: zhook_handle
 
 if (lhook) call dr_hook('hop_decide_required_sqls',0,zhook_handle)
+
+llmin=nconf==131
 
 llrad1c     = .false.
 llsatem     = .false.
@@ -58,8 +58,6 @@ llssmi      = .false.
 lltcwv      = .false.
 
 llecma       = (trim(cl_dbname) == "ECMA")
-llminim      = (nconf == 131)
-lltraj       = (nconf ==   1)
 
 llsatob      = (iobstype == nsatob)
 llsatem      = (iobstype == nsatem)
@@ -101,19 +99,25 @@ ll_sathdr  = .false.
 ll_satbody = .false.
 ll_robsu   = .false.
 
-cl_robhdr_sql = 'robhdr'
 ll_robhdr  = .true.
-
-if (llminim) then
-    cl_robody_sql  = 'robody'
-    ll_robody      = .true.
-else if (lltraj) then
-    cl_robody_sql  = 'robody_traj'
-    ll_robody      = .true.
+ll_robody  = .true.
+cl_robhdr_sql = 'robhdr'
+if (llmin) then
+    ! Minimisation
+    cl_robody_sql = 'robody_min'
+else
+    ! traj
+    cl_robody_sql = 'robody'
 endif
+
 if (llrad1c) then
-    cl_sathdr_sql  = 'sat_atovs'
-    cl_satbody_sql = 'satbody_atovs'
+    if(.not.llecma) then
+        cl_sathdr_sql  = 'sat_atovs_min'
+        cl_satbody_sql = 'satbody_atovs_min'
+    else
+        cl_sathdr_sql  = 'sat_atovs'
+        cl_satbody_sql = 'satbody_atovs'
+    endif
     cl_robsu_sql   = 'sathdr_cloud_sink'
     ll_sathdr      = .true.
     ll_satbody     = .true.

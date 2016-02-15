@@ -36,7 +36,6 @@ SUBROUTINE SQRTBINAD(YDGEOMETRY,YDLAP,YDLEP,YDCV,YDSPEC,PGP3,PGP2,YD_JB_STRUCT)
 !      M.Hamrud      08-Jan-2013 Remve JBSTRUCT%CONFIG%NGEOCOR == 2 option
 !      M.Fisher      15-Feb-2013 JB_CONTROL_VECTORS
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

@@ -45,8 +45,6 @@ SUBROUTINE LOCAL_ARRAYS_INI(YDGEOMETRY,YDSURF,KDIM, LLKEYS, PAUX, AUXL, SURFL, P
 !     --------------
 !     JJMorcrette 20131001 DMS-related varaibles
 !     S.Remy      20150128 Injection heights for reactive and greenhouse gases 
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-----------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

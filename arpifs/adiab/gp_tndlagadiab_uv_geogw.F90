@@ -66,8 +66,6 @@ SUBROUTINE GP_TNDLAGADIAB_UV_GEOGW(YDGEOMETRY,YDGMV,KST,KPROF,PRCORI,PGNORDL,PGN
 ! -------------
 !  K. Yessad (Nov 2011): more flexible Rayleigh friction, and adaptations.
 !  K. Yessad (July 2014): Move some variables.
-!  O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!  O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! End Modifications
 !------------------------------------------------------------------------------
 

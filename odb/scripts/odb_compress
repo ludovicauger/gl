@@ -238,17 +238,16 @@ fi
 
 #-- create executable --
 
-obj=Odb_compress.o
-if [[ ! -f $obj ]] || \
-   [[ $ODB_LIBPATH/libodbmain.a -nt $obj ]] ; then
-  $ODB_AR xv $ODB_LIBPATH/libodbmain.a $obj
-fi
+obj=$($ODB_AR t $ODB_LIBPATH/libodbmain.a | grep Odb_compress)
+$ODB_AR x $ODB_LIBPATH/libodbmain.a $obj
 
 create_odbglue ${input_db} ${output_db}
 
 odbf90 $obj -o $thisdir/odb_compress.x \
        -L${input_db_dir} -l${input_db} \
        -L${output_db_dir} -l${output_db}
+
+rm -f $obj
 
 #-- setup environment --
 

@@ -38,7 +38,6 @@ SUBROUTINE GPNORM3(YDGEOMETRY,PGP,KDIM3,KRET,CDLABEL,KLEVS,LDLEVELS)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Jul-2006 Revised surface fields
 !        G.Mozdzynski  19-Sept-2008 gpnorm optimisations
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 !     -----------------------------------------------------------------
 

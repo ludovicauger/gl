@@ -41,7 +41,6 @@ SUBROUTINE SUFPDISTRIB(YDGEOMETRY)
 !     --------------
 !      R. El Khatib 31-Aug-2012 new E-zone management
 !      R. El Khatib 27-Sep-2013 Boyd periodization in Fullpos-2
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -104,7 +103,7 @@ ENDIF
 !*       1.2 Control that the points are inside the model domain
 
 IF (LELAM.AND.LFPOSHOR) THEN
-  CALL SUEFPG3(YDGEOMETRY%YRDIM,NFPRGPG_DEP,ZFPLA_DEP,ZFPLO_DEP,ZFPMASK_DEP)
+  CALL SUEFPG3(YDGEOMETRY%YREGEO,YDGEOMETRY%YRDIM,NFPRGPG_DEP,ZFPLA_DEP,ZFPLO_DEP,ZFPMASK_DEP)
 ENDIF
 
 !*       1.3 Subdomain index

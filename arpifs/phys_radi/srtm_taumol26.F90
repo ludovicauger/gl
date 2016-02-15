@@ -16,7 +16,6 @@ SUBROUTINE SRTM_TAUMOL26&
 !     JJMorcrette 2003-02-24 adapted to ECMWF environment
 !        D.Salmond  31-Oct-2007 Vector version in the style of RRTM from Meteo France & NEC
 !     JJMorcrette 20110610 Flexible configuration for number of g-points
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPIM, JPRB

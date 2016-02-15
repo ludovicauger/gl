@@ -48,7 +48,6 @@ SUBROUTINE GETMINI(YDGEOMETRY,YDVAZX, YD_JB_STRUCT, CDFILE)
 !      T.Wilhelmsson 28-Aug-2009 Move multiprocessor I/O to GETMINI2
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      K. Yessad (July 2014): Move some variables.
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

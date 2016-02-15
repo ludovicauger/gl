@@ -44,7 +44,6 @@ SUBROUTINE PRECH(YDDIMV,KSET)
 !     J.Hague       21/Mar/2011  YGOM Derived Type added
 !     A.Geer        26-Mar-2012  GOM modernisation
 !     LF.Meunier    04-Sept-2013 Change in TEMP/PILOT QC at MF
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 !     ------------------------------------------------------------------
 
@@ -55,7 +54,6 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMOBS   , ONLY : LMFSCRE
 USE YOMCOCTP , ONLY : NSYNOP, NTEMP, NPILOT, NSHSCD, NATSHS, NRALT
 USE YOMANCS  , ONLY : RMDI
-USE YOMVNMB  , ONLY : NVNUMB
 USE YOMNMEV  , ONLY : NR1EVENT, ND1EVENT
 USE YOMSCC   , ONLY : LSCDPR
 USE YOMCT0   , ONLY : LECMWF

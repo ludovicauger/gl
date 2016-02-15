@@ -1,23 +1,23 @@
 SUBROUTINE AOD_OP&
- & (YDDIMV, KDLEN  , KLEN  , KMXCOUNT, &
- & PQF, PTF, PPRESH, PPRESF,&
- & YDGEMSPROF,&
- &   PAEROD )
+ & (KFLEVG, KDLEN  , KLEN  , KMXCOUNT, &
+ & YDGP5,&
+ & PAEROD )
 
 !*** *AOD_OP* Operator routine for aerosol optical depth observations.
 
 !**   INTERFACE.
 !     ----------
-!          *AOD_OP* IS CALLED FROM *HOP*.
-!     CALL AOD_OP(KDLEN,ILEN,IMXCOUNT,ZQF, ZTF, ZPRESH, ZPRESF, ZGEMSPROF, ZXPP)
-!     WHERE KDLEN      = First dimension: Max number of observations, this set (INPUT)
-!           KLEN       = Number of aerosol optical depth obs (INPUT)
-!           IMXCOUNT   = Number of channels (INPUT)
-!           ZQF       =  Specific humidity at observation points, model levels (INPUT)
-!           ZTF       =  Temperature at observation points, model levels (INPUT)
-!           ZPRESH,ZPRESF =   Half/Full level pressure values at obs points, model levels (INPUT)
-!           ZGEMSPROF     = GEMS variables (INPUT)
-!           ZXPP       = Aerosol optical depth at different wavelengths (OUTPUT)
+!          *AOD_OP* IS CALLED FROM *HOP*|*OBSOP_COMPOSITION* (oops design).
+
+!     WHERE KFLEVG    = Number of vertical levels
+!           KDLEN     = First dimension: Max number of observations, this set (INPUT)
+!           KLEN      = Number of aerosol optical depth obs (INPUT)
+!           KMXCOUNT  = Number of channels (INPUT)
+!           PQF       = Specific humidity at observation points, model levels (INPUT)
+!           PTF       = Temperature at observation points, model levels (INPUT)
+!           PPRESH,PPRESF = Half/Full level pressure values at obs points, model levels (INPUT)
+!           PGEMSPROF = GEMS variables (INPUT)
+!           PAEROD    = Aerosol optical depth at different wavelengths (OUTPUT)
 
 
 
@@ -28,8 +28,12 @@ SUBROUTINE AOD_OP&
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 2005-06-17 (adapted from aer_bdgmass.F90 by J.-J. Morcrette)
+
 !        A. Benedetti: 2009-02-25. Readaptation of code to allow for two sulphate variables
 !                                   with SO2 not contributing to the total aerosol optical depth
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+!        C. Payan: Nov 2015 CY42 oops!
+!     A. Geer     29-Dec-2015    OOPS cleaning: remove GEMSPROF and GFL references
 
 !     PURPOSE.
 !     --------
@@ -50,20 +54,17 @@ SUBROUTINE AOD_OP&
 ! Corresponding IWAVL
 !      IWAVL = [ 6, 9, 11, 14, 17, 18, 19] 
 ! **** DEPENDS ON J.-J.'s choice of numbering in su_aerop.F90 !!!!!! CHECK PERIODICALLY !!!
-! O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-----------------------------------------------------------------------
 
-USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOM_YGFL , ONLY : YGFL, JPAERO
 USE YOMDB
 USE YOMCST   , ONLY : RG
 USE YOMLUN   , ONLY : NULERR
 USE YOEAEROP , ONLY : ALF_SU, ALF_OM, ALF_DD, ALF_SS, ALF_BC
 USE YOEAERSNK, ONLY : YREAERSNK
 USE YOEAERSRC, ONLY : YREAERSRC
-USE TYPE_GEMS_PROFILES, ONLY : TYPE_GEMSPROF
+USE GOM_PLUS , ONLY : TYPE_GOM_PLUS, IH
 
 IMPLICIT NONE
 
@@ -73,15 +74,9 @@ IMPLICIT NONE
 !*       0.1   ARGUMENTS
 !              ---------
 
-TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN, KLEN, KMXCOUNT
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEVG, KDLEN, KLEN, KMXCOUNT
 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PPRESH(KDLEN,0:YDDIMV%NFLEVG) ! PRESSURE ON HALF LEVELS FROM TRAJ
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PPRESF(KDLEN,YDDIMV%NFLEVG)   ! PRESSURE ON FULL LEVELS FROM TRAJ
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTF(KDLEN,0:YDDIMV%NFLEVG)    ! temperature FROM TRAJ
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PQF(KDLEN,0:YDDIMV%NFLEVG)    ! specific humidity FROM TRAJ
-
-TYPE (TYPE_GEMSPROF)   ,INTENT(IN) :: YDGEMSPROF(KDLEN,YGFL%NGEMS)
+TYPE (TYPE_GOM_PLUS),INTENT(IN)  :: YDGP5
 
 REAL(KIND=JPRB)   ,INTENT(OUT) :: PAEROD(KDLEN,KMXCOUNT) ! AEROSOL OPT DEPTH (FUNCTION OF HORIZONTAL POSITION AND CHANNEL #)
 
@@ -96,15 +91,17 @@ INTEGER(KIND=JPIM) :: IAER, ITYP, IBIN, IFLAG, ISUM, IWAVLINDEX
 INTEGER(KIND=JPIM) :: JAER, JK, JL, JJ, JF, JP, JLEN, JTAB
 INTEGER(KIND=JPIM), PARAMETER  :: JTABMX=12
 INTEGER(KIND=JPIM), ALLOCATABLE :: ITYPE(:) !index to determine optically active aerosol species
-INTEGER(KIND=JPIM), DIMENSION(KLEN,YDDIMV%NFLEVG) :: IRH
+INTEGER(KIND=JPIM), DIMENSION(KLEN,KFLEVG) :: IRH
 
-REAL(KIND=JPRB), DIMENSION(KLEN,YDDIMV%NFLEVG)   :: ZQSAT, ZT, ZPF
+REAL(KIND=JPRB), DIMENSION(KLEN,KFLEVG)   :: ZQSAT, ZT, ZPF
 REAL(KIND=JPRB), ALLOCATABLE   :: ZAERTAU(:,:)
 REAL(KIND=JPRB), ALLOCATABLE   :: ZAERF(:,:,:) ! aer mixing ratios from traj (interpolated to obs locations)
-REAL(KIND=JPRB), DIMENSION(KLEN,YDDIMV%NFLEVG) :: ZAERTMR ! total aer mixing ratios from traj 
+REAL(KIND=JPRB), DIMENSION(KLEN,KFLEVG) :: ZAERTMR ! total aer mixing ratios from traj
 REAL(KIND=JPRB), ALLOCATABLE :: ZALF(:)
-REAL(KIND=JPRB)    :: ZRHCL(KLEN,YDDIMV%NFLEVG), ZAEREXT, ZDP
+REAL(KIND=JPRB)    :: ZRHCL(KLEN,KFLEVG), ZAEREXT, ZDP
 INTEGER(KIND=JPIM) :: IIRH, IEFRH
+
+INTEGER(KIND=JPIM) :: INACTAERO
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -112,8 +109,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "satur.intfb.h"
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('AOD_OP',0,ZHOOK_HANDLE)
-ASSOCIATE(NACTAERO=>YGFL%NACTAERO, NAERO=>YGFL%NAERO, NGEMS=>YGFL%NGEMS, &
- & NFLEVG=>YDDIMV%NFLEVG, &
+ASSOCIATE(&
  & RRHTAB=>YREAERSNK%RRHTAB, &
  & NBIN=>YREAERSRC%NBIN, NMAXTAER=>YREAERSRC%NMAXTAER, NTYP=>YREAERSRC%NTYP, &
  & NTYPAER=>YREAERSRC%NTYPAER)
@@ -124,55 +120,49 @@ ISUM=0
 DO IAER=1,NMAXTAER
   ISUM=ISUM+NTYPAER(IAER)
 ENDDO
-IF (ISUM > NACTAERO) THEN
-  CALL ABOR1('AOD_OP:TOTAL NUMBER OF REQUESTED BINS PER TYPE EXCEEDS NACTAERO')
-ENDIF
 
 ! Remember to put in a check for maximum IBIN allowed per aerosol type
 
-
-
-ALLOCATE(ZAERF(KLEN,NFLEVG,NACTAERO))
-ALLOCATE(ITYPE(NACTAERO))
-ALLOCATE(ZAERTAU(KLEN,NACTAERO))
-ALLOCATE(ZALF(NACTAERO))
+ALLOCATE(ZAERF(KLEN,KFLEVG,YDGP5%NGEMS))
+ALLOCATE(ITYPE(YDGP5%NGEMS))
+ALLOCATE(ZAERTAU(KLEN,YDGP5%NGEMS))
+ALLOCATE(ZALF(YDGP5%NGEMS))
 
 ZAERF(:,:,:)=0.0
 ITYPE(:)=0
 ! Extract aerosol mixing ratios from GEMS profiles structure
-IF(NAERO > 0) THEN
-  DO JLEN=1,KLEN
-    IAER=0
-    DO JF=1,NGEMS
-      JP=0
-      IF(YDGEMSPROF(JLEN,JF)%IGRIB == 210001 .OR.  &
-       &   YDGEMSPROF(JLEN,JF)%IGRIB == 210002 .OR.  &
-       &   YDGEMSPROF(JLEN,JF)%IGRIB == 210003) JP=1 !SS 3 bins
-      IF(YDGEMSPROF(JLEN,JF)%IGRIB == 210004 .OR.  &
-       &   YDGEMSPROF(JLEN,JF)%IGRIB == 210005 .OR.  &
-       &   YDGEMSPROF(JLEN,JF)%IGRIB == 210006 ) JP=2 !DD 3 bins
-      IF(YDGEMSPROF(JLEN,JF)%IGRIB == 210007 .OR. &
-       &   YDGEMSPROF(JLEN,JF)%IGRIB == 210008) JP=3 ! ORGANIC MATTER - 2 bins
-      IF(YDGEMSPROF(JLEN,JF)%IGRIB == 210009 .OR. &
-       &   YDGEMSPROF(JLEN,JF)%IGRIB == 210010) JP=4 ! Black Carbon - 2 bins
-      IF(YDGEMSPROF(JLEN,JF)%IGRIB == 210011 .OR. &
-       & YDGEMSPROF(JLEN,JF)%IGRIB == 210012)  JP=5 ! SO4 and SO2
-      IF(YDGEMSPROF(JLEN,JF)%IGRIB == 210013) JP=6 ! Volcanic ashes 
-      IF(YDGEMSPROF(JLEN,JF)%IGRIB == 210014) JP=7 ! Stratospheric background
-      
-      IF(JP > 0) THEN
-        IAER=IAER+1
-        ZAERF(JLEN,:,IAER)=YDGEMSPROF(JLEN,JF)%MODELPROF(:)
-        ITYPE(IAER)=JP
-        IF(IAER > JPAERO) THEN
-          CALL ABOR1('AOD_OP:NOT ENOUGH AEROSOL SPECIES ALLOCATED')
-        ENDIF
-      ENDIF
-      IF(YDGEMSPROF(JLEN,JF)%IGRIB == 210048) THEN ! Total aerosol mixing ratio
-        ZAERTMR(JLEN,:)=YDGEMSPROF(JLEN,JF)%MODELPROF(:)
-      ENDIF
-    ENDDO
+DO JLEN=1,KLEN
+  IAER=0
+  DO JF=1,YDGP5%NGEMS
+    JP=0
+    IF(YDGP5%GEMS_IGRIB(JF) == 210001 .OR.  &
+     &   YDGP5%GEMS_IGRIB(JF) == 210002 .OR.  &
+     &   YDGP5%GEMS_IGRIB(JF) == 210003) JP=1 !SS 3 bins
+    IF(YDGP5%GEMS_IGRIB(JF) == 210004 .OR.  &
+     &   YDGP5%GEMS_IGRIB(JF) == 210005 .OR.  &
+     &   YDGP5%GEMS_IGRIB(JF) == 210006 ) JP=2 !DD 3 bins
+    IF(YDGP5%GEMS_IGRIB(JF) == 210007 .OR. &
+     &   YDGP5%GEMS_IGRIB(JF) == 210008) JP=3 ! ORGANIC MATTER - 2 bins
+    IF(YDGP5%GEMS_IGRIB(JF) == 210009 .OR. &
+     &   YDGP5%GEMS_IGRIB(JF) == 210010) JP=4 ! Black Carbon - 2 bins
+    IF(YDGP5%GEMS_IGRIB(JF) == 210011 .OR. &
+     & YDGP5%GEMS_IGRIB(JF) == 210012)  JP=5 ! SO4 and SO2
+    IF(YDGP5%GEMS_IGRIB(JF) == 210013) JP=6 ! Volcanic ashes 
+    IF(YDGP5%GEMS_IGRIB(JF) == 210014) JP=7 ! Stratospheric background
+
+    IF(JP > 0) THEN
+      IAER=IAER+1
+      ZAERF(JLEN,:,IAER)=YDGP5%GEMS(JLEN,1:KFLEVG,IH,JF)
+      ITYPE(IAER)=JP
+    ENDIF
+    IF(YDGP5%GEMS_IGRIB(JF) == 210048) THEN ! Total aerosol mixing ratio
+      ZAERTMR(JLEN,:)=YDGP5%GEMS(JLEN,1:KFLEVG,IH,JF)
+    ENDIF
   ENDDO
+ENDDO
+INACTAERO=IAER
+IF (ISUM > INACTAERO) THEN
+  CALL ABOR1('AOD_OP:TOTAL NUMBER OF REQUESTED BINS PER TYPE EXCEEDS NACTAERO')
 ENDIF
 
 ! initialise optical depth 
@@ -180,17 +170,17 @@ PAEROD(:,:) = 0.0_JPRB
 
 ! Compute relative humidity at observation points, on model levels
 
-ZT(1:KLEN,:) = PTF(1:KLEN,1:NFLEVG)
-ZPF(1:KLEN,:)= PPRESF(1:KLEN,:)
+ZT(1:KLEN,:) = YDGP5%TF(1:KLEN,1:KFLEVG,IH)
+ZPF(1:KLEN,:)= YDGP5%PRESF(1:KLEN,:,IH)
 IFLAG=2
-CALL SATUR (1 , KLEN , KLEN  , 1 , NFLEVG,&
+CALL SATUR (1 , KLEN , KLEN  , 1 , KFLEVG,&
   & ZPF, ZT , ZQSAT , IFLAG)
 
 !-- define RH index from "clear-sky" relative humidity
 IRH(:,:)=1
-DO JK=1,NFLEVG
+DO JK=1,KFLEVG
   DO JL=1,KLEN
-    ZRHCL(JL,JK)=(PQF(JL,JK)/ZQSAT(JL,JK))*100._JPRB
+    ZRHCL(JL,JK)=(YDGP5%QF(JL,JK,IH)/ZQSAT(JL,JK))*100._JPRB
     DO JTAB=1,JTABMX
       IF (ZRHCL(JL,JK) > RRHTAB(JTAB)) THEN
         IRH(JL,JK)=JTAB
@@ -212,7 +202,7 @@ DO JJ=1,KMXCOUNT
 !     IWAVLINDEX=IWAVL(JJ)
 
   DO JL=1,KLEN
-   DO JAER=1,NACTAERO
+   DO JAER=1,INACTAERO
 
 !-- ITYP is the aerosol type 1:SeaSalt,   2:DesertDust,   3:OrganicMatter, 4: BlackCarbon,
 !                            5:Sulphates, 6:FlyingAshes
@@ -234,7 +224,7 @@ DO JJ=1,KMXCOUNT
 
       ZAERTAU(JL,JAER)=0.0_JPRB
         
-      DO JK=1,NFLEVG
+      DO JK=1,KFLEVG
 
 ! Always double check dimensioning of arrays ALF_** in yoeaerop.F90 !!!!!!!!!
 ! It has changed a number of times!!!!!!!!
@@ -265,7 +255,7 @@ DO JJ=1,KMXCOUNT
 ! convert units from m^2/g to m^2/kg
             ZALF(JAER)=ZALF(JAER)*1000._JPRB ! conversion from m^2/g to m^2/kg
 
-            ZDP=PPRESH(JL,JK)-PPRESH(JL,JK-1)
+            ZDP=YDGP5%PRESH(JL,JK,IH)-YDGP5%PRESH(JL,JK-1,IH)
             ZAEREXT=ZAERF(JL,JK,JAER)*ZALF(JAER)
 
             ZAERTAU(JL,JAER)=ZAERTAU(JL,JAER)+ ZAEREXT*(ZDP/RG)

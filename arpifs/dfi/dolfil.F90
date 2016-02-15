@@ -1,4 +1,4 @@
-SUBROUTINE DOLFIL(YDDIM,PTAU,PDT,KSTEP,LDWIND,PHW,PHW0)
+SUBROUTINE DOLFIL(YDLAP,YDDIM,YDEGEO,YDELAP,PTAU,PDT,KSTEP,LDWIND,PHW,PHW0)
 
 !**** *DOLFIL* -  Computing DFI weights for Dolph-Chebyshev filter
 
@@ -42,23 +42,25 @@ SUBROUTINE DOLFIL(YDDIM,PTAU,PDT,KSTEP,LDWIND,PHW,PHW0)
 !     -------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      P. Termonia : 15-Dec-08 Modifs for SSDFI
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !----------------------------------------------------------------------
 
+USE YOMLAP   , ONLY : TLAP
 USE YOMDIM   , ONLY : TDIM
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LELAM
-USE YEMLAP   , ONLY : YRLEP
-USE YOMLAP   , ONLY : YRLAP
 USE YOMDFI   , ONLY : RDFIS
-USE YEMGEO   , ONLY : YREGEO
+USE YEMGEO   , ONLY : TEGEO
+USE YEMLAP   , ONLY : TLEP
 
 !----------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TLAP) , INTENT(INOUT) :: YDLAP
 TYPE(TDIM) , INTENT(INOUT) :: YDDIM
+TYPE(TEGEO) , INTENT(INOUT) :: YDEGEO
+TYPE(TLEP) , INTENT(INOUT) :: YDELAP
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTAU 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDT 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP 
@@ -86,8 +88,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('DOLFIL',0,ZHOOK_HANDLE)
 ASSOCIATE(NSPEC2=>YDDIM%NSPEC2, NUMP=>YDDIM%NUMP, &
- & ELX=>YREGEO%ELX, ELY=>YREGEO%ELY, &
- & MYMS=>YRLAP%MYMS)
+ & ELX=>YDEGEO%ELX, ELY=>YDEGEO%ELY, &
+ & MYMS=>YDLAP%MYMS)
 !----------------------------------------------------------------------
 
 ! Everything reset to 0.
@@ -152,7 +154,7 @@ IF (LELAM) THEN
   ICNT=0
   DO JMLOC=1,NUMP
     IM=MYMS(JMLOC)
-    DO JN=0,(YRLEP%NCPL4M(IM)/4)-1
+    DO JN=0,(YDELAP%NCPL4M(IM)/4)-1
       ZKAP=2._JPRB*ZPI*SQRT(REAL(IM,JPRB)**2/(ELX**2)+REAL(JN,JPRB)**2/(ELY**2))
       ZTETAC = 2.0_JPRB*ZPI*PDT/PTAU
       DO JC=1,4

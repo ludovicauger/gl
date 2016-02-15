@@ -22,7 +22,6 @@ SUBROUTINE CHEM_INITFLUX(YDSURF, KIDIA, KFDIA, KLEV, KLON, KTRAC, &
 !         2014-1-6, J. Flemming  
 
 !     Modifications :
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !    ----------------
 !
 !-----------------------------------------------------------------------

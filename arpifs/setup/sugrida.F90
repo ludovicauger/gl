@@ -52,8 +52,6 @@ SUBROUTINE SUGRIDA(YDGEOMETRY,YDSURF,KFILE)
 !                                 and SUGRIDA_FIX_TOZ
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      P. Marguinaud: 10-Oct-2014 : Use SUGRIDA_FIXUP
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -129,7 +127,6 @@ CONTAINS
 
 
 SUBROUTINE SUGRIDA_CHECK_C701(YDGEOMETRY)
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE YOMDAG, ONLY: NDATGU, NRESGU, NECHGU, NTYPGU

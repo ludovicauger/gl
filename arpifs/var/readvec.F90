@@ -51,7 +51,6 @@ SUBROUTINE READVEC(YDGEOMETRY,CDFILE,PRITZ,PBLTOP,LDJB,LD_READ_O3,KIOPROC)
 !    M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !    M.Hamrud      01-May-2006 Generalized IO scheme
 !    H.Varella     01-March-2011 Consider the rank of the processor doing the reading
-!    O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-----------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

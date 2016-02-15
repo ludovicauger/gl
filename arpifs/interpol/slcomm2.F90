@@ -63,7 +63,6 @@ SUBROUTINE SLCOMM2(YDDIM,YDSL,KFIXFLD,KMASK1,KMASK2,KFLDSLB,LDINC,PB1A,LDSLCOMM,
 !      G.Mozdzynski  27-Jul-2009 Optimise SL communications (LDSLCOMM)
 !      G. Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !      G. Mozdzynski (Aug 2011): support higher order interpolation
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE YOMDIM   , ONLY : TDIM

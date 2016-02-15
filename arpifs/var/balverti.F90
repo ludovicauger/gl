@@ -47,7 +47,6 @@ SUBROUTINE BALVERTI(YDGEOMETRY,YD_JB_STRUCT,YDLAP,PSPZZP,YDSPEC)
 !        M.Fisher      08-Jun-2005 Generalize Jb for GEMS
 !        M.Fisher      15-Feb-2013 CVA_DATA
 !        T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

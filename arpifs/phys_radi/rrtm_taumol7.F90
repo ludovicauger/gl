@@ -19,7 +19,6 @@ SUBROUTINE RRTM_TAUMOL7(YDDIMV,KIDIA,KFDIA,KLEV,P_TAU,&
 !     band 7:  980-1080 cm-1 (low key - h2o,o3; low minor - co2)
 !                            (high key - o3; high minor - co2)
 !      F. Vana  05-Mar-2015  Support for single precision
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! ---------------------------------------------------------------------------
 
 USE YOMDIMV  , ONLY : TDIMV

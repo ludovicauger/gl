@@ -16,7 +16,6 @@ SUBROUTINE SPFILT(YDGEOMETRY,YDLAP,KSTA,KEND,PSPVOR,PSPDIV)
 !     Modifications
 !     -------------
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! End Modifications
 !------------------------------------------------------------------------------
 

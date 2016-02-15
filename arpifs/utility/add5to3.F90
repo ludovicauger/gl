@@ -18,14 +18,11 @@ SUBROUTINE ADD5TO3(YDGEOMETRY,YDGFL,YDGMV,YDGMV5)
 !      P.Brousseau   09-May-2007 spectral Jb fields but model state in grid point space
 !        O.Riviere:  Nov 2010 Sum on SPGFL done only if pointer allocated
 !      M.Fisher      15-Feb-2013 CVA_DATA
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE YOMGFL   , ONLY : TGFL
 USE YOMGMV   , ONLY : TGMV
-USE YOMGMV5  , ONLY : TGMV5
 USE PARKIND1 , ONLY : JPRB, JPIM
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIMF  , ONLY : YRDIMF
@@ -42,9 +39,10 @@ USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 IMPLICIT NONE
 
 TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
-TYPE(TGFL) , INTENT(INOUT) :: YDGFL
-TYPE(TGMV) , INTENT(INOUT) :: YDGMV
-TYPE(TGMV5), INTENT(INOUT) :: YDGMV5
+TYPE(TGFL),     INTENT(INOUT) :: YDGFL
+TYPE(TGMV),     INTENT(INOUT) :: YDGMV
+TYPE(TGMV),     INTENT(INOUT) :: YDGMV5
+
 INTEGER(KIND=JPIM) :: IBL, ICEND, JKGLO, JROF, JLEV
 REAL(KIND=JPRB), ALLOCATABLE :: ZGMV5(:,:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZGMV5S(:,:,:)

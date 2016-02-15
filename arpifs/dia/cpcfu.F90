@@ -48,7 +48,6 @@ SUBROUTINE CPCFU(YDGEOMETRY,KST,KND,KSTC,KENDC,KSTGLO,LDFSTEP,&
 !      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !      Y.Seity       15-Jan-2007 add graupel and hail 
 !      K. Yessad (July 2014): Move some variables.
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

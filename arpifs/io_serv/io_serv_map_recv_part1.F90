@@ -6,7 +6,6 @@ SUBROUTINE IO_SERV_MAP_RECV_PART1(YDGEOMETRY,YDIOS, YDFLDSC, KTAG, YDIOSMPP, KDO
 !     ------- 
 !      Philippe Marguinaud *METEO-FRANCE*
 !      Original : 18-02-2014
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

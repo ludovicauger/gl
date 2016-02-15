@@ -5,7 +5,7 @@ SUBROUTINE CPGAD(YDGEOMETRY,YDGMV,YDGMV5,YDSURF,&
  !---------------------------------------------------------------------
  ! - INPUT .
  & LDRSTEP,LDUSEPB1,LDSTR,&
- & KGPCOMP,KSTGLO,YDGSGEOM,YDCSGEOM,YDOROG,&
+ & KGPCOMP,KSTGLO,KIBL,YDOROG,&
  & PDT,PDTPHY,PTE,PBETADT,YDSL,&
  !---------------------------------------------------------------------
  ! - INPUT/OUTPUT IN TL.
@@ -40,8 +40,7 @@ SUBROUTINE CPGAD(YDGEOMETRY,YDGMV,YDGMV5,YDSURF,&
 !                        ndglg*ndlon in global / ndguxg*ndlon in LAM
 !                        used for model computations.
 !       KSTGLO         : global offset.
-!       YDGSGEOM       : grid point geometry.
-!       YDCSGEOM       : transformed sphere definition.
+!       KIBL           : index into YRGSGEOM/YRCSGEOM instances in YDGEOMETRY
 !       YDOROG         : grid point orography.
 !       PDT            : For a leap-frog scheme (three time level scheme):
 !                        'dt' at the first time-step, '2 dt' otherwise.
@@ -123,8 +122,6 @@ SUBROUTINE CPGAD(YDGEOMETRY,YDGMV,YDGMV5,YDSURF,&
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !      F. Vana  28-Nov-2013 : Redesigned trajectory handling
 !      M. Diamantakis (Feb 2014): add code for LSETTLSVF option
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 ! End Modifications
 !     ------------------------------------------------------------------
@@ -132,14 +129,11 @@ SUBROUTINE CPGAD(YDGEOMETRY,YDGMV,YDGMV5,YDSURF,&
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE YOMGMV   , ONLY : TGMV
-USE YOMGMV5  , ONLY : TGMV5
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE PTRGPPC  , ONLY : YRPTRGPPC
 USE YOMCT0   , ONLY : LRETCFOU
 USE YOMDYN   , ONLY : YRDYN
-USE YOMCSGEOM, ONLY : TCSGEOM
-USE YOMGSGEOM, ONLY : TGSGEOM
 USE YOMOROG  , ONLY : TOROG
 USE YOM_YGFL , ONLY : YGFL
 USE YOMSIMPHL, ONLY : YRSIMPHL
@@ -156,18 +150,17 @@ USE PTRSLB2  , ONLY : YRPTRSLB2
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
-TYPE(TGMV) , INTENT(INOUT) :: YDGMV
-TYPE(TGMV5), INTENT(INOUT) :: YDGMV5
-TYPE(TSURF), INTENT(INOUT) :: YDSURF
+TYPE(GEOMETRY)    ,INTENT(INOUT) :: YDGEOMETRY
+TYPE(TGMV)        ,INTENT(INOUT) :: YDGMV
+TYPE(TGMV)        ,INTENT(INOUT) :: YDGMV5
+TYPE(TSURF)       ,INTENT(INOUT) :: YDSURF
 LOGICAL           ,INTENT(IN)    :: LDRSTEP
 LOGICAL           ,INTENT(IN)    :: LDUSEPB1
 LOGICAL           ,INTENT(IN)    :: LDSTR
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGPCOMP
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KSETTLOFF(YDGEOMETRY%YRDIMV%NFLEVG)
-TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM
-TYPE(TCSGEOM)     ,INTENT(IN)    :: YDCSGEOM
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIBL
 TYPE(TOROG)       ,INTENT(IN)    :: YDOROG
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDT
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDTPHY
@@ -288,7 +281,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CPGAD',0,ZHOOK_HANDLE)
-ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP, &
+ & YDGSGEOM=>YDGEOMETRY%YRGSGEOM(KIBL))
 ASSOCIATE(NDIM=>YGFL%NDIM, NDIM1=>YGFL%NDIM1, NDIM5=>YGFL%NDIM5, &
  & NPROMA=>YDDIM%NPROMA, NPROMM=>YDDIM%NPROMM, NPROMNH=>YDDIM%NPROMNH, &
  & NFLEVG=>YDDIMV%NFLEVG, &
@@ -332,7 +326,7 @@ CALL CPG5_GP(YDGEOMETRY,YDGMV5,YDSURF,&
  !---------------------------------------------------------------------
  ! - INPUT .
  & IST,IEND,KSTGLO,&
- & YDGSGEOM,YDOROG,&
+ & KIBL,YDOROG,&
  & PTRAJ_PHYS,PTRAJ_SRFC,PTRAJ_CST,&
  !---------------------------------------------------------------------
  ! - INPUT/OUTPUT .
@@ -398,7 +392,7 @@ CALL CPG_DYN_AD(YDGEOMETRY,YDGMV,YDGMV5,YDSURF,&
  ! --- INPUT IN TL ----------------------------------------------------
  & IST,IEND,PBETADT,PDT,&
  & SLHDA(IOFF),SLHDD0(IOFF),&
- & YDCSGEOM,YDGSGEOM,YDOROG,ZOROGL,ZOROGM,&
+ & KIBL,YDOROG,ZOROGL,ZOROGM,&
  & ZPRE0,ZXYB0(1,1,YYTXYB0%M_RDELP),ZPHI0,ZPHIF0,ZCTY0,ZKENE0,ZATND,&
  & PGFL,&
  ! --- INPUT/OUTPUT IN TL ---------------------------------------------
@@ -430,7 +424,7 @@ IF (LSIMPH.AND.(NCURRENT_ITER == 0)) THEN
 
   CALL MF_PHYSAD(YDGEOMETRY,YDGMV,YDGMV5,YDSURF,&
    & IST,IEND,IGL3,IGL4,IOFF,KSTGLO,LRETCFOU,PDTPHY,&
-   & YDGSGEOM,YDOROG,&
+   & KIBL,YDOROG,&
    & PGMV,PGFL,&
    & ZRCP0,ZXYB0,ZPHI0,ZPHIF0,ZPRE0,ZPRE0F,ZCTY0,&
    & ZRCP9,ZXYB9,ZPHI9,ZPHIF9,ZPRE9,ZPRE9F,&
@@ -463,7 +457,7 @@ ENDIF
 CALL CPG_GP_AD(YDGEOMETRY,YDGMV,YDGMV5,&
  !---------------------------------------------------------------------
  ! - INPUT .
- & IST,IEND,LDRSTEP,PTE,YDGSGEOM,&
+ & IST,IEND,LDRSTEP,PTE,KIBL,&
  !---------------------------------------------------------------------
  ! - INPUT IN TL.
  & PGFL,&

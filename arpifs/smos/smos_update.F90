@@ -19,7 +19,6 @@ SUBROUTINE SMOS_UPDATE(YDGEM,PSMOS_TB_BUF,KSMOS_BUF)
 !     Modifications :
 !          J. Munoz Sabater  26-11-2009 : New dimension por polarisation 
 !          J. Munoz Sabater  Octb -2010 : Store fg_depars here and clean
-!          O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !
 !
 !     ------------------------------------------------------------------
@@ -28,7 +27,6 @@ USE YOMGEM     , ONLY : TGEM
  USE PARKIND1   ,ONLY : JPIM     ,JPRB
  USE YOMHOOK    ,ONLY : LHOOK,   DR_HOOK
  USE YOMDB
- USE YOMVNMB   , ONLY : NVNUMB
  USE YOMCT3    , ONLY : NSTEP
  USE YOMNMEV   , ONLY : NR1EVENT
  USE YOMLUN    , ONLY : NULOUT

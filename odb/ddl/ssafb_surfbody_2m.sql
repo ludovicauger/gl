@@ -15,7 +15,7 @@ CREATE VIEW ssafb_surfbody_2m AS // SSA-analysis (2m analyses); ROBODY-part
          datum_sfc_event@surfbody_feedback UPDATED,        // possibly updated
          fg_depar@surfbody_feedback  UPDATED,          // possibly updated
          an_depar@surfbody_feedback  UPDATED,          // possibly updated
-    FROM hdr, body,surfbody_feedback, conv, conv_body
+    FROM hdr, body,surfbody_feedback
    WHERE ( (reportype >= 16001 AND reportype <= 16004 ) 
       OR  reportype == 16022 OR reportype == 16076 )  
            AND ( varno  == 2 OR varno == 39 OR varno == 59 OR varno == 40

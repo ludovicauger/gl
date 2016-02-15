@@ -99,21 +99,17 @@ Subroutine rttov_boundaryconditions_tl (&
 !INTF_END
   integer  (Kind=jpim) kl, ku, iband, lband, uband, ldab
 #ifdef _RTTOV_ECMWF
-  parameter(kl=2, ku=2, iband=kl+ku, lband=kl+1, uband=2*kl+ku+1, ldab=uband+15)
+#define _RTTOV_UBAND uband+15
 #else
-  parameter(kl=2, ku=2, iband=kl+ku, lband=kl+1, uband=2*kl+ku+1, ldab=uband)
+#define _RTTOV_UBAND uband
 #endif
+  parameter(kl=2, ku=2, iband=kl+ku, uband=2*kl+ku+1, ldab=_RTTOV_UBAND)
+#undef _RTTOV_UBAND
   Real    (Kind=jprb) b     (nmaxdim  )
   Real    (Kind=jprb) b_tl  (nmaxdim  )
-#ifdef _RTTOV_ECMWF 
   Real    (Kind=jprb) dx    (nmaxdim  )
   Real    (Kind=jprb) dx_tl (nmaxdim  )
   Real    (Kind=jprb)  ab    (ldab,nmaxdim)
-#else
-  double precision    dx    (nmaxdim  )
-  double precision    dx_tl (nmaxdim  )
-  double precision    ab    (ldab,nmaxdim)
-#endif
   Real    (Kind=jprb) ab_tl (ldab,nmaxdim)
   Integer (Kind=jpim) ipiv  (nmaxdim  )
 

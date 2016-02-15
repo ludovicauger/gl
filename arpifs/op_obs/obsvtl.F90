@@ -25,9 +25,7 @@ SUBROUTINE OBSVTL(YDGEOMETRY,YDVARBC)
 !      R. El Kathib     28-Aug-2009 Optimizations.
 !      LF. Meunier   14-Apr-2014 During the H op. adj. test, don't use time correlated obs errors
 !      K. Yessad (July 2014): Move some variables.
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !      A. Geer      27-Jul-2015   VarBC is now an object passed by argument, for OOPS
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 !-----------------------------------------------------------------------
 
@@ -40,12 +38,12 @@ USE YOMMP0      , ONLY : NPRINTLEV
 USE YOMCT0      , ONLY : LECMWF, NCONF
 USE YOMCOSJO    , ONLY : LTC
 USE YOMECTAB    , ONLY : YECVAR
-USE YOMOBSET    , ONLY : NSETOT
+USE YOMOBSET    , ONLY : YTLAD_SETS ! AJGDB needs to be improved for OOPS but currently this sends set data to adjoint
 USE YOMVAR      , ONLY : NSIM4D, NDIAG, NSIM4DL
 USE TESTVAR_MIX , ONLY: LTESTADJH
 USE GOM_MOD     , ONLY : GOM, GOM_PRINT_RMS
 USE VARBC_CLASS, ONLY : CLASS_VARBC
-
+USE OBSOP_SETS, ONLY: GENERATE_SETS, NUMBEr_OF_SETS
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -56,7 +54,6 @@ TYPE(CLASS_VARBC), INTENT(INOUT) :: YDVARBC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "comtc.intfb.h"
-#include "ecset.intfb.h"
 #include "taskobtl.intfb.h"
 
 !-----------------------------------------------------------------------
@@ -73,8 +70,8 @@ CALL GSTATS(41,0)
 !*      1.1. COMPUTATION OF THE OBSERVATION SETS
 
 IF(NSIM4D == 0) THEN
-  CALL ECSET(-1,NOBTOT,0)
-  WRITE(NULOUT,*) ' Total number of observation sets: ',NSETOT
+  CALL GENERATE_SETS(YTLAD_SETS,-1,NOBTOT,0)
+  WRITE(NULOUT,*) ' Total number of observation sets: ',NUMBER_OF_SETS(YTLAD_SETS)
 ENDIF
 
 !*    1.2.MULTITASKED PROCESSING OF THE DIFFERENT SETS OF OBSERVATIONS
@@ -83,7 +80,7 @@ ENDIF
 !     THIS IS DONE BACKWARDS, BECAUSE IN THAT WAY TOVS WILL BE DONE FIRST
 !     AND THE RELATIVELY INEXPENSIVE SCAT WILL BE DONE LAST
 
-CALL TASKOBTL(YDGEOMETRY,YDVARBC)
+CALL TASKOBTL(YDGEOMETRY,YTLAD_SETS,YDVARBC)
 
 CALL GSTATS(41,1)
 !*    ------------------------------------------------------------------

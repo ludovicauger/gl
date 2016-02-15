@@ -46,8 +46,6 @@ SUBROUTINE CPUTQYS(YDDIMV,YDGMV, KPROMA, KSTART, KPROF, KFLEV, PDT, KPGFL,&
 ! --- MODIFICATIONS.
 !     --------------
 !      26/04/10 Y.Bouteloup (Only one call to cputqys in mf_phys)
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !  ----------------------------------------------------------------------
 
 USE YOMDIMV  , ONLY : TDIMV

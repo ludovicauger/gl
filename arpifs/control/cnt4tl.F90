@@ -63,9 +63,7 @@ SUBROUTINE CNT4TL(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
 !   R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !   K. Yessad (July 2014): Move some variables.
 !     F. Vana  05-Mar-2015  Support for single precision
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !      A. Geer       27 Jul 2015 More OOPS cleaning: VARBC encapsulated in an object
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 !      -----------------------------------------------------------------
 

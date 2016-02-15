@@ -29,8 +29,6 @@ SUBROUTINE TRANSDIR_MDL(YDGEOMETRY,YDGFL,YDGMV,CDCONF, YDSP)
 !        Modified : 03-08-01 M.Hamrud - GFL introduction
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        C.Temperton 04-01-29: Fix for SWE (is there a cleaner way?)
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 !     ------------------------------------------------------------------
 

@@ -15,7 +15,7 @@ SET $hdr_min = -1; // contains window offset
 
 CREATE VIEW obsdist_auxiliary_body AS
   SELECT distribid, seqno, window_offset, "*@auxiliary_body"
-    FROM hdr, auxiliary, auxiliary_body, body
+    FROM hdr, auxiliary, auxiliary_body
     WHERE (obstype = $obstype OR $obstype = -1 )
      AND (codetype = $codetype OR $codetype = -1)
      AND (sensor = $sensor OR $sensor = -1)

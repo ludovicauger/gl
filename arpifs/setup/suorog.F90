@@ -43,7 +43,6 @@ SUBROUTINE SUOROG(YDGEOMETRY,PSPOR)
 !      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TOROG
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE TYPE_GEOMETRY , ONLY : GEOMETRY

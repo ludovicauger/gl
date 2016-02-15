@@ -1,4 +1,4 @@
-SUBROUTINE SITNUAD(YDDIMV,KLEV,KLON,PD,PT,PSP,KNLON)
+SUBROUTINE SITNUAD(YDVETA,YDDIMV,KLEV,KLON,PD,PT,PSP,KNLON)
 
 !**** *SITNUAD*   - Continuity equation for semi-implicit.ADJOINT
 
@@ -48,21 +48,21 @@ SUBROUTINE SITNUAD(YDDIMV,KLEV,KLON,PD,PT,PSP,KNLON)
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K. Yessad (Sep 2008): update comments + cleanings.
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMVERT  , ONLY : TVAB, TVETA, TVFE
 USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCST   , ONLY : RKAPPA
 USE YOMDYN   , ONLY : YRDYN
-USE YOMVERT  , ONLY : YRVETA
 USE YOMCVER  , ONLY : LVERTFE
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TVETA), INTENT(INOUT) :: YDVETA
 TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
@@ -90,7 +90,6 @@ ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG, &
  & SIALPH=>YRDYN%SIALPH, SIDELP=>YRDYN%SIDELP, SILNPR=>YRDYN%SILNPR, &
  & SIRDEL=>YRDYN%SIRDEL, SIRPRN=>YRDYN%SIRPRN, SITLAF=>YRDYN%SITLAF, &
  & SITR=>YRDYN%SITR)
-
 !     ------------------------------------------------------------------
 
 !*       2.    COMPUTES SURFACE PRESSURE.
@@ -128,7 +127,7 @@ IF(LVERTFE) THEN
 !$OMP DO
     DO JLON=1,KNLON
       IDT=1+(JLEV-1)*KLEV+(JLON-1)*KLON
-      PD(IDT)=PD(IDT)+ZSDIV(JLON,JLEV)*SIDELP(JLEV)*YRVETA%VFE_RDETAH(JLEV)
+      PD(IDT)=PD(IDT)+ZSDIV(JLON,JLEV)*SIDELP(JLEV)*YDVETA%VFE_RDETAH(JLEV)
       PT(IDT)=0.0_JPRB
     ENDDO
 !$OMP END DO

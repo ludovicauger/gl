@@ -95,7 +95,6 @@ SUBROUTINE RECMWF(YDDIMV,KST, KEND, KPROMA , KLEV,&
 !     2011-06: M. Jerczynski - some cleaning to meet norms
 !     2014-05-27: J.M. Piriou - force qv used by radiation to be larger to some factor of qsat.
 !     2014-11: M. Menamara + Y. Bouteloup - Call to RADLSWR if LSRTM
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-----------------------------------------------------------------------
 
 USE YOMDIMV  , ONLY : TDIMV

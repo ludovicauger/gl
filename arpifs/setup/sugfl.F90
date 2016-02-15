@@ -64,7 +64,6 @@ SUBROUTINE SUGFL(YDDIMV)
 !        JJMorcrette  20090217 PP of aerosol and UV processor outputs
 !        Y. Bouteloup 2009-10-15 add Total cloud water and ice (YIRAD and YLRAD)
 !        K. YESSAD (Nov 2011) gather all GFL set-up
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE YOMDIMV  , ONLY : TDIMV

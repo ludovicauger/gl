@@ -64,9 +64,7 @@ SUBROUTINE SU0YOMA(YDGEOMETRY,YDSURF)
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !      W. Deconinck (Feb 2015): Introduce Atlas framework
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !      R. El Khatib : 01-Dec-2014 move up sutim
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -363,7 +361,7 @@ CALL SUDIMF2
 
 !*    Initialize full post processing (horizontal domains)
 WRITE(NULOUT,*) '------ Set up F-post processing domains ',CLINE
-CALL SUFPD(YDGEOMETRY%YRDIM)
+CALL SUFPD(YDGEOMETRY%YRDIM,YDGEOMETRY%YREGEO)
 
 !*    Initialize minimisation I/O scheme if necessary
 IF (LMINIM) THEN

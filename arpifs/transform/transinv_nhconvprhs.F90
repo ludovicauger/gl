@@ -45,7 +45,6 @@ SUBROUTINE TRANSINV_NHCONVPRHS(&
 !   March-2008 K. Yessad (METEO-FRANCE/CNRM/GMAP)
 
 ! Modifications
-! O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! -------------
 ! End Modifications
 !------------------------------------------------------------------------------

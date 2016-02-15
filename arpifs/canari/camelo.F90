@@ -25,7 +25,6 @@ SUBROUTINE CAMELO(YDGEM)
 !  -------------
 !   M.Hamrud     10/03  CY28 Cleaning
 !                  S.Saarinen   06/11  Fixed deadlock (in CARACO), when some empty pools
-!                  O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !------------------------------------------------------------------
 
 USE YOMGEM   , ONLY : TGEM

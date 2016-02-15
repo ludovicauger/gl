@@ -44,8 +44,6 @@ SAVE
 CONTAINS
 
 SUBROUTINE IOGRIDA_COUNT(YDGEOMETRY,YDSURF,KACTION, KFNUM)
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE SURFACE_FIELDS_MIX , ONLY : TSURF
@@ -77,8 +75,6 @@ SUBROUTINE IOGRIDA_SELECTX(YDGEOMETRY,YDSURF,KACTION, PREAL, YDFLDSC, KFCUR)
 !        Select out the model surface fields to ARPEGE file
 !     History
 !        14/01/2011 : Creation from wrgrida.F90 (P.Marguinaud)
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     -------------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -112,8 +108,6 @@ SUBROUTINE IOGRIDA_SELECTY(YDGEOMETRY,YDSURF,KACTION, YDGPBUF, YDFLDSC, KFCUR)
 !        Select out the model surface fields to ARPEGE file
 !     History
 !        14/01/2011 : Creation from wrgrida.F90 (P.Marguinaud)
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     -------------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -143,8 +137,6 @@ SUBROUTINE IOGRIDA_SELECTD(YDGEOMETRY,YDSURF,KACTION, YDFLDSC, KFCUR)
 !        Select out the model surface fields to ARPEGE file
 !     History
 !        14/01/2011 : Creation from wrgrida.F90 (P.Marguinaud)
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     -------------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -173,8 +165,6 @@ SUBROUTINE IOGRIDA_SELECTFX(YDGEOMETRY,YDSURF,KACTION, PREAL, YDFLDSC, KFCUR)
 !        Select out the model surface fields to ARPEGE file
 !     History
 !        14/01/2011 : Creation from wrgrida.F90 (P.Marguinaud)
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     -------------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -208,8 +198,6 @@ SUBROUTINE IOGRIDA_SELECTFY(YDGEOMETRY,YDSURF,KACTION, YDGPBUF, YDFLDSC, KFCUR)
 !        Select out the model surface fields to ARPEGE file
 !     History
 !        14/01/2011 : Creation from wrgrida.F90 (P.Marguinaud)
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     -------------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -233,8 +221,6 @@ IF (LHOOK) CALL DR_HOOK('IOGRIDA_MOD:IOGRIDA_SELECTFY',1,ZHOOK_HANDLE)
 END SUBROUTINE IOGRIDA_SELECTFY
 
 SUBROUTINE IOGRIDA_SELECT_WH(YDGEOMETRY,YDSURF,KACTION, YDGPBUF, YDFLDSC, KFCUR, LDCHECKCD)
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE SURFACE_FIELDS_MIX , ONLY : TSURF
@@ -242,7 +228,6 @@ USE YOMCT0,    ONLY : LCANARI, LRPLANE, LSFXLSM, NCONF
 USE YOMMCC,    ONLY : YRMCC
 USE YOMPHY,    ONLY : YRPHY
 USE YOMPHYDS,  ONLY : YRPHYDS
-USE YOMGSGEOM, ONLY : YRGSGEOM_NB
 
 USE FACTX_MOD, ONLY : JPFAOVSZ
 
@@ -273,7 +258,8 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: IGPBUFY_IDX (:), JGPBUFY_IDX (:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('IOGRIDA_MOD:IOGRIDA_SELECT_WH',0,ZHOOK_HANDLE)
-ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV, &
+  & YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP, YDGSGEOM_NB=>YDGEOMETRY%YRGSGEOM_NB)
 ASSOCIATE(NGPTOTG=>YDGEM%NGPTOTG, &
  & LREQIN_VEXTRDI=>YRPHYDS%LREQIN_VEXTRDI, &
  & LREQOUT_VEXTRDI=>YRPHYDS%LREQOUT_VEXTRDI, &
@@ -390,7 +376,7 @@ SELECT CASE (KACTION)
           IF (LRPLANE) THEN
             IF (YDSURF%YSP_CI%YCI(JV)%CNAME == 'CLSVENT.ZONAL   '.OR.&
              & YDSURF%YSP_CI%YCI(JV)%CNAME == 'CLSVENT.MERIDIEN'    )&
-             & ZREAL(:) = ZREAL(:)*YRGSGEOM_NB%GM(:)  
+             & ZREAL(:) = ZREAL(:)*YDGSGEOM_NB%GM(:)  
           ENDIF
         ENDIF
     
@@ -572,7 +558,6 @@ CONTAINS
 SUBROUTINE ROZO(YDGEOMETRY)
 
 ! To be moved in iogridua_mod.F90 ?
-! O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE YOMPHY, ONLY : YRPHY
@@ -611,7 +596,6 @@ IF (LHOOK) CALL DR_HOOK ('IOGRIDA_MOD:ROZO',1,ZHOOK_HANDLE)
 END SUBROUTINE ROZO
 
 SUBROUTINE ACPY(YDGEOMETRY,CDNAME, KLEV, PBUF2, LDREQ, LDBPDG, KBPDG)
-!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

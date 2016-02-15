@@ -69,14 +69,11 @@ SUBROUTINE WRMLPPA(YDGEOMETRY,YDGFL,YDGFL5,YDSURF,CDCONF)
 !   P.Marguinaud : 15-May-2013 : Remove LARPEGEF_WRGP_HIST
 !   P.Marguinaud : 10-Oct-2013 : Use FACTX
 !   T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
-!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     -------------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE YOMGFL   , ONLY : TGFL
-USE YOMGFL5  , ONLY : TGFL5
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCFU   , ONLY : YRCFU
@@ -91,22 +88,21 @@ USE YOMPPC   , ONLY : LRSUP
 USE YOMXFU   , ONLY : YRXFU
 USE YOM_YGFL , ONLY : YGFL
 USE YOMIO_SERV,ONLY : IO_SERV_C001
-
 USE FACTX_MOD, ONLY : FACTX, NEWFACTX, FREEFACTX
-
-USE MFIOOPTS_MOD, ONLY : MFIOOPTS,&
-                       & MFIOOPTS_GETOPTS
+USE MFIOOPTS_MOD, ONLY : MFIOOPTS, MFIOOPTS_GETOPTS
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
-TYPE(TGFL) , INTENT(INOUT) :: YDGFL
-TYPE(TGFL5), INTENT(INOUT) :: YDGFL5
-TYPE(TSURF), INTENT(INOUT) :: YDSURF
-CHARACTER(LEN=1),INTENT(IN) :: CDCONF
+TYPE(GEOMETRY),   INTENT(INOUT) :: YDGEOMETRY
+TYPE(TGFL),       INTENT(INOUT) :: YDGFL
+TYPE(TGFL),       INTENT(INOUT) :: YDGFL5
+TYPE(TSURF),      INTENT(INOUT) :: YDSURF
+CHARACTER(LEN=1), INTENT(IN)    :: CDCONF
+
 !     ------------------------------------------------------------------
+
 CHARACTER(LEN=16):: CLINC
 
 LOGICAL :: LLUSE_IOSERV

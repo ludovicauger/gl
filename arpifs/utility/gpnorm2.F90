@@ -40,7 +40,6 @@ SUBROUTINE GPNORM2(YDGEOMETRY,KFIELDS,KSTAF,PGP,CDLABEL)
 !      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !      M.Hamrud      01-Jul-2006 Revised surface fields
 !      G.Mozdzynski  19-Sept-2008 gpnorm optimisations
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     -----------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

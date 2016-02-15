@@ -18,7 +18,6 @@ SUBROUTINE RRTM_TAUMOL15(YDDIMV,KIDIA,KFDIA,KLEV,P_TAU,&
 !     ABozzo 2001306 updated to rrtmg v4.85
 !     band 15:  2380-2600 cm-1 (low - n2o,co2; low minor - n2)
 !                              (high - nothing)
-!                              O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! ---------------------------------------------------------------------------
 
 USE YOMDIMV  , ONLY : TDIMV

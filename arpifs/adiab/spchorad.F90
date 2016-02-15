@@ -54,7 +54,6 @@ SUBROUTINE SPCHORAD(YDGEOMETRY,YDLAP,KSTA,KEND,PSPVOR,PSPDIV,PSPT,PSPGFL,PSPSP,P
 !      K. Yessad (Feb 2012): tests on CDCONF and NCONF in the caller.
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      K. Yessad (July 2014): Move some variables.
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

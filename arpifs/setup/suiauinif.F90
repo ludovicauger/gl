@@ -31,13 +31,10 @@ SUBROUTINE SUIAUINIF(YDGEOMETRY,YDGFL,YDGFL5)
 !     Modifications.
 !     --------------
 !        Original :     mar-2014
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE YOMGFL   , ONLY : TGFL
-USE YOMGFL5  , ONLY : TGFL5
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LELAM, LSPRT
@@ -53,8 +50,9 @@ IMPLICIT NONE
 
 ! arrays to read the increment analysis file in LAM geometry
 TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
-TYPE(TGFL) , INTENT(INOUT) :: YDGFL
-TYPE(TGFL5), INTENT(INOUT) :: YDGFL5
+TYPE(TGFL),     INTENT(INOUT) :: YDGFL
+TYPE(TGFL),     INTENT(INOUT) :: YDGFL5
+
 LOGICAL ::  LLINOR, LLSPOR, LLALLOC, LLALLOCSP, LLALLOCGP, LLDATA
 
 INTEGER(KIND=JPIM) ::    J, JK, ILEN

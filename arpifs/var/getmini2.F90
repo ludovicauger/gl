@@ -48,7 +48,6 @@ SUBROUTINE GETMINI2(YDGEOMETRY,YDVAZX, CDFILE, KSTART, KEND, YD_JB_STRUCT)
 !      T.Wilhelmsson 28-Aug-2009 Multiprocessor I/O moved here
 !      P.Marguinaud  07-Nov-2012 Fix array bounds
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

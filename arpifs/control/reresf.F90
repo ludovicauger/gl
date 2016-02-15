@@ -63,8 +63,6 @@ SUBROUTINE RERESF(YDGEOMETRY,YDFIELDS)
 !      K. Yessad (July 2014): Move some variables.
 !      F. Vana  05-Mar-2015  Support for single precision
 !      F. Vana & M. Kharoutdinov 06-Feb-2015: Super-parametrization fields restart.
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY

@@ -70,7 +70,6 @@ SUBROUTINE ACRADIN(YDDIMV,KIDIA,KFDIA,KLON,KLEV,&
 !      2011-02, B. Decharme et A. Voldoire - cleanning and SURFEX coupling
 !      2010-02, A.Alias - Modification of the RFMR interface - 
 !                         Clear Sky radiative fluxes are now computed in radhead15
-!                         O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-----------------------------------------------------------------------
 
 USE YOMDIMV  , ONLY : TDIMV

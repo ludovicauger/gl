@@ -1,7 +1,7 @@
 !option! -O extendreorder
 SUBROUTINE LASCAW(&
  ! --- INPUT -------------------------------------------------
- & YDSL,KPROMB,KDIMK,KST,KPROF,KSLEV,KFLEV,&
+ & YDVSPLIP,YDSL,KPROMB,KDIMK,KST,KPROF,KSLEV,KFLEV,&
  & KFLDN,KSTABUF,KWIS,KHOR,KHVI,&
  & LDSLHD,LDSLHDQUAD,LDSLHD_OLD,LD3DTURB,&
  & LDCOMAD,LDCOMADH,LDCOMADV,KSPLTHOI,&
@@ -186,6 +186,7 @@ SUBROUTINE LASCAW(&
 ! End Modifications
 !     ------------------------------------------------------------------
 
+USE YOMVSPLIP , ONLY : TVSPLIP
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 
@@ -193,13 +194,13 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDYNA  , ONLY : LSLHD, LSLHDQUAD
 USE YOMDYN   , ONLY : YRDYN
 USE YOMMP0   , ONLY : NPROC
-USE YOMVSPLIP, ONLY : YRVSPLIP
 USE EINT_MOD , ONLY : SL_STRUCT, JPDUP
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TVSPLIP), INTENT(INOUT) :: YDVSPLIP
 TYPE(SL_STRUCT),   INTENT(INOUT) :: YDSL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMB 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDIMK
@@ -335,8 +336,7 @@ FHLO4(PD)=-PD*PD*(1.0_JPRB-PD)
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('LASCAW',0,ZHOOK_HANDLE)
-ASSOCIATE(RFVV=>YRVSPLIP%RFVV,LSLHDHEAT=>YRDYN%LSLHDHEAT)
-
+ASSOCIATE(RFVV=>YDVSPLIP%RFVV,LSLHDHEAT=>YRDYN%LSLHDHEAT)
 !     ------------------------------------------------------------------
 
 !*       0.    PRELIMINARY INITIALISATIONS.
