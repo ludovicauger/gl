@@ -1,7 +1,7 @@
 #ifdef RS6K
 @PROCESS STRICT
 #endif
-SUBROUTINE ESLEXTPOL(YDSL,KFLDSLB,KFIXFLD,KTYP,PB1A,KMASK2)
+SUBROUTINE ESLEXTPOL(YDDIM,YDSL,KFLDSLB,KFIXFLD,KTYP,PB1A,KMASK2)
 
 !****-------------------------------------------------------------------
 !**** *ESLEXTPOL* - Communication for horizontal interpolations: 
@@ -71,13 +71,14 @@ SUBROUTINE ESLEXTPOL(YDSL,KFLDSLB,KFIXFLD,KTYP,PB1A,KMASK2)
 !        R. El Khatib  16-Feb-2012 Bugfix for B-level distribution : 
 !                      extra SL-row on the left side starts at 0, not 1.
 !        A. Bogatchev 15-04-2013 LSLDEBUG => YOMMP0
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMDIM   , ONLY : TDIM
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 !! arp/ifs dependencies to be solved later (a copy of NSTENCILWIDE and LSLDEBUG could go in structure SL_STRUCT)
-USE YOMDIM   , ONLY : YRDIM
 USE YOMMP0   , ONLY : LSLDEBUG
 
 USE EINT_MOD , ONLY : SL_STRUCT
@@ -86,12 +87,13 @@ USE EINT_MOD , ONLY : SL_STRUCT
 
 IMPLICIT NONE
 
+TYPE(TDIM) , INTENT(INOUT) :: YDDIM
 TYPE(SL_STRUCT),   INTENT(INOUT) :: YDSL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDSLB 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFIXFLD(2) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTYP
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1A(YDSL%NASLB1,KFLDSLB,1) 
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(OUT)   :: KMASK2(YDSL%NASLB1+YRDIM%NSTENCILWIDE*2) 
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(OUT)   :: KMASK2(YDSL%NASLB1+YDDIM%NSTENCILWIDE*2) 
 
 !     ------------------------------------------------------------------
 
@@ -108,7 +110,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('ESLEXTPOL',0,ZHOOK_HANDLE)
 
-ASSOCIATE( NSTENCILWIDE=>YRDIM%NSTENCILWIDE )
+ASSOCIATE(NSTENCILWIDE=>YDDIM%NSTENCILWIDE )
 !     ------------------------------------------------------------------
 
 IF (NSTENCILWIDE==3) THEN

@@ -1,9 +1,8 @@
 !     #########
       SUBROUTINE READ_NAM_PGD_OROGRAPHY(HPROGRAM, HZS, HFILETYPE, PUNIF_ZS, &
-                                          HOROGTYPE, PENV, OIMP_ZS, &
-                                          OSHA_ZS, HFILETYPE_SHA, HFRAC_SHA, HSLO, & !orographic shadowing
-                                          PUNIF_SLO, HASP, PUNIF_ASP, HSVF, PUNIF_SVF, &
-                                          HLHA, PUNIF_LHA )  
+                                        HOROGTYPE, PENV, OIMP_ZS, &
+                                        OORORAD, KSECTORS, PRFSSO, PHALORADIUS, &
+                                        KFSSOMAX)
 
 !     ##############################################################
 !
@@ -35,6 +34,7 @@
 !!
 !!    Original    02/2010
 !!    09/2014 C. Wastl, ZAMG : adaptations for orographic shadowing
+!!    A. Mary     04/2015    Ororad rewriting
 !----------------------------------------------------------------------------
 !
 !*    0.     DECLARATION
@@ -64,18 +64,11 @@ REAL,                INTENT(OUT)   :: PUNIF_ZS    ! uniform orography
 CHARACTER(LEN=3),    INTENT(OUT)   :: HOROGTYPE   ! orogpraphy type 
 REAL,                INTENT(OUT)   :: PENV        ! parameter for enveloppe orography:
 LOGICAL,             INTENT(OUT)   :: OIMP_ZS     ! Imposed orography from another PGD file
-!orographic shadowing
-LOGICAL,             INTENT(OUT)   :: OSHA_ZS     ! switch for orographic shadowing
-CHARACTER(LEN=28),   INTENT(OUT)   :: HSLO        ! file name for slope for orographic shadowing
-CHARACTER(LEN=28),   INTENT(OUT)   :: HASP        ! file name for aspect for orographic shadowing
-CHARACTER(LEN=28),   INTENT(OUT)   :: HSVF        ! file name for svf for orographic shadowing
-CHARACTER(LEN=28),   INTENT(OUT)   :: HLHA        ! file name for local horizont angle for orographic shadowing
-CHARACTER(LEN=6),    INTENT(OUT)   :: HFILETYPE_SHA ! data file type for orographic shadowing
-REAL,                INTENT(OUT)   :: PUNIF_SLO   ! uniform slope
-REAL,                INTENT(OUT)   :: PUNIF_ASP   ! uniform aspect
-REAL,                INTENT(OUT)   :: PUNIF_SVF   ! uniform svf
-REAL,                INTENT(OUT)   :: PUNIF_LHA   ! uniform local horizont angle
-INTEGER,             INTENT(OUT)   :: HFRAC_SHA   ! number of aspect sections
+LOGICAL,             INTENT(OUT)   :: OORORAD     ! activate orographic radiation parameters
+INTEGER,             INTENT(OUT)   :: KSECTORS    ! number of aspect sectors
+REAL,                INTENT(OUT)   :: PRFSSO      ! reduction factor for computing NFSSO
+INTEGER,             INTENT(OUT)   :: KFSSOMAX    ! max for NFSSO (limit for memory reasons)
+REAL,                INTENT(OUT)   :: PHALORADIUS ! radius of the halo in which the horizon is computed (m)
 !                                  
 !
 !*    0.2    Declaration of local variables
@@ -98,23 +91,16 @@ CHARACTER(LEN=3)         :: COROGTYPE   ! orogpraphy type
 REAL                     :: XENV        ! parameter for enveloppe orography:
 !                                       ! zs = avg_zs + XENV * SSO_STEDV
 LOGICAL                  :: LIMP_ZS     ! Imposed orography from another PGD file
-!orographic shadowing
-LOGICAL                  :: LSHA_ZS     ! switch for orographic shadowing
-CHARACTER(LEN=6)         :: YSHAFILETYPE  ! data file type
-INTEGER                  :: YFRAC_SHA   ! number of aspect sections
-CHARACTER(LEN=28)        :: YSLO        ! file name for slope
-REAL                     :: XUNIF_SLO   ! uniform slope
-CHARACTER(LEN=28)        :: YASP        ! file name for aspect
-REAL                     :: XUNIF_ASP   ! uniform aspect
-CHARACTER(LEN=28)        :: YSVF        ! file name for svf
-REAL                     :: XUNIF_SVF   ! uniform svf
-CHARACTER(LEN=28)        :: YLHA        ! file name for local horizont angle
-REAL                     :: XUNIF_LHA   ! uniform lha
+LOGICAL                  :: LORORAD     ! activate orographic radiation parameters
+INTEGER                  :: NSECTORS    ! number of aspect sectors
+REAL                     :: XRFSSO      ! reduction factor for computing NFSSO
+INTEGER                  :: NFSSOMAX    ! max for NFSSO (limit for memory reasons)
+REAL                     :: XHALORADIUS ! radius of the halo in which the horizon is computed (m)
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
-NAMELIST/NAM_ZS/ YZS, YZSFILETYPE, XUNIF_ZS, COROGTYPE, XENV, LIMP_ZS, LSHA_ZS, YSHAFILETYPE, &
-                 YFRAC_SHA, YSLO, XUNIF_SLO, YASP, XUNIF_ASP, YSVF, XUNIF_SVF, YLHA, XUNIF_LHA  
+NAMELIST/NAM_ZS/ YZS, YZSFILETYPE, XUNIF_ZS, COROGTYPE, XENV, LIMP_ZS, &
+                 LORORAD, NSECTORS, XRFSSO, XHALORADIUS, NFSSOMAX
 !
 !-------------------------------------------------------------------------------
 !
@@ -125,22 +111,15 @@ IF (LHOOK) CALL DR_HOOK('READ_NAM_PGD_OROGRAPHY',0,ZHOOK_HANDLE)
 XUNIF_ZS       = XUNDEF
 YZS            = '                          '
 YZSFILETYPE    = '      '
-YSHAFILETYPE   = '      '
 !
 COROGTYPE      = 'ENV'
 XENV           = 0.
 LIMP_ZS        = .FALSE.
-!orographic shadowing
-LSHA_ZS        = .FALSE.
-YFRAC_SHA      = 8
-YSLO           = '                          '
-YASP           = '                          '
-YSVF           = '                          '
-YLHA           = '                          '
-XUNIF_SLO      = 0. 
-XUNIF_ASP      = 0. 
-XUNIF_SVF      = 100. 
-XUNIF_LHA      = 0. 
+LORORAD        = .FALSE.
+NSECTORS       = 8
+XRFSSO         = 1.
+NFSSOMAX       = 30
+XHALORADIUS    = 20000.
 !
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
@@ -164,18 +143,11 @@ PUNIF_ZS  = XUNIF_ZS  ! uniform orography
 HOROGTYPE = COROGTYPE ! orogpraphy type 
 PENV      = XENV      ! parameter for enveloppe orography:
 OIMP_ZS   = LIMP_ZS   ! Imposed orography from another PGD file
-!orographic shadowing
-OSHA_ZS   = LSHA_ZS   ! switch for orographic shadowing
-HFRAC_SHA = YFRAC_SHA ! number of direction fractions
-HSLO      = YSLO      ! file name for slope
-PUNIF_SLO  = XUNIF_SLO  ! uniform slope
-HASP      = YASP      ! file name for aspect
-PUNIF_ASP  = XUNIF_ASP  ! uniform aspect
-HSVF      = YSVF      ! file name for svf
-PUNIF_SVF  = XUNIF_SVF  ! uniform svf
-HLHA      = YLHA      ! file name for local horizont angle
-PUNIF_LHA  = XUNIF_LHA  ! uniform lha
-HFILETYPE_SHA = YSHAFILETYPE ! data file type
+OORORAD   = LORORAD 
+KSECTORS  = NSECTORS
+PRFSSO    = XRFSSO
+KFSSOMAX  = NFSSOMAX
+PHALORADIUS = XHALORADIUS
 IF (LHOOK) CALL DR_HOOK('READ_NAM_PGD_OROGRAPHY',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------

@@ -1,4 +1,4 @@
-      SUBROUTINE DD (PROSCA,CTONB,CTCAB,N,SSCALE,NM,DEPL,AUX,JMIN,JMAX, &
+      SUBROUTINE DD (CTONB,CTCAB,N,SSCALE,NM,DEPL,AUX,JMIN,JMAX,        &
      &               PRECOS,DIAG,ALPHA,YBAR,SBAR)
 !AUTOPROMOTE
       USE PARKIND1, ONLY : JPIM, JPRB
@@ -24,6 +24,8 @@
 !
 !     izs(1),rzs(1),dzs(1) sont des zones de travail pour prosca
 !
+!     Modfications:
+!     LF. Meunier       05-03-2015: Add some OpenMP
 !----
       USE CONTROL_VECTORS
       IMPLICIT NONE
@@ -42,7 +44,7 @@
       TYPE (CONTROL_VECTOR) :: AUX
       TYPE (CONTROL_VECTOR),DIMENSION(NM) :: YBAR
       TYPE (CONTROL_VECTOR),DIMENSION(NM) :: SBAR
-      EXTERNAL :: PROSCA,CTONB,CTCAB
+      EXTERNAL :: CTONB,CTCAB
 !
 !         variables locales
 !
@@ -64,16 +66,33 @@
           PS = DOT_PRODUCT (AUX,SBAR(JP))
           R=PS
           ALPHA(JP)=R
-          AUX%DATA = AUX%DATA -R * YBAR(JP)%DATA
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(I)
+          DO I=1, AUX%NSIZEL
+            AUX%DATA(I) = AUX%DATA(I) -R * YBAR(JP)%DATA(I)
+          ENDDO
+!$OMP END PARALLEL DO
       ENDDO
 !
 !         preconditionnement
 !
+
+
       IF (SSCALE) THEN
-          AUX%DATA = AUX%DATA * PRECOS
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(I)
+        DO I=1, AUX%NSIZEl
+          AUX%DATA(I) = AUX%DATA(I) * PRECOS
+        ENDDO
+!$OMP END PARALLEL DO
       ELSE
-          AUX%DATA = AUX%DATA * DIAG%DATA
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(I)
+        DO I=1, AUX%NSIZEL
+          AUX%DATA(I) = AUX%DATA(I) * DIAG%DATA(I)
+        ENDDO
+!$OMP END PARALLEL DO
       ENDIF
+
+
+
 !
 !         remontee
 !
@@ -82,12 +101,16 @@
           IF (JP.GT.NM) JP=JP-NM
           PS = DOT_PRODUCT (AUX,YBAR(JP))
           R=ALPHA(JP)-PS
-          AUX%DATA = AUX%DATA + R * SBAR(JP)%DATA
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(I)
+          DO I=1, AUX%NSIZEL 
+            AUX%DATA(I) = AUX%DATA(I) + R * SBAR(JP)%DATA(I)
+          ENDDO
+!$OMP END PARALLEL DO
       ENDDO
 
       CALL CTCAB (N,AUX,DEPL)
       IF (LHOOK) CALL DR_HOOK('DD',1,ZHOOK_HANDLE)
-      ENDSUBROUTINE DD
+      END SUBROUTINE DD
 !
 !-----------------------------------------------------------------------
 !

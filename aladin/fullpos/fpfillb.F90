@@ -45,14 +45,15 @@ SUBROUTINE FPFILLB(KST,KND,PGIN,KCOD,PCLI,PAUX,CDCONF,KFIELDS,POUT)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
+!      R. El Khatib 04-Nov-2015 Bugfix for Tx, Tn
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMAFN   , ONLY : TFP_SP   ,GFP_ST   ,GFP_DST  ,GFP_ARG  ,GFP_LSM  , &
+USE YOMAFN   , ONLY : TFP_SP   ,GFP_ST   ,GFP_DST  ,GFP_ARG  ,GFP_LSM  , GFP_XN2T, &
  & GFP_IVEG  ,GFP_SAB  ,GFP_CDSW ,GFP_CSSW ,GFP_SSW  ,GFP_FSSW , GFP_SST ,&
- & GFP_DSW   ,GFP_FDSW ,GFP_SD   , GFP_X2T ,GFP_X2RH ,GFP_PSRHU, &
+ & GFP_DSW   ,GFP_FDSW ,GFP_SD   , GFP_X2T ,GFP_X2RH ,GFP_PSRHU, GFP_XX2T, &
  & GFP_D2    ,GFP_PHYDS  
 USE YOMFPC   , ONLY : WSXI     ,WDXI     ,NFPCLI   ,LFPLOSP
 USE PTRFPB2  , ONLY : NFPVT0   ,MAFPTR
@@ -81,17 +82,17 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: POUT(NFPROMA,KFIELDS)
 REAL(KIND=JPRB) :: ZWSMX(NFPROMA), ZWPMX(NFPROMA)
 REAL(KIND=JPRB) :: ZWFC(NFPROMA), ZWSAT(NFPROMA), ZWWILT(NFPROMA)
 REAL(KIND=JPRB) :: ZSAB(NFPROMA), ZIVG(NFPROMA), ZD2(NFPROMA), ZLSM(NFPROMA)
-REAL(KIND=JPRB) :: ZARG(NFPROMA), ZRHS(NFPROMA), ZTS(NFPROMA)
+REAL(KIND=JPRB) :: ZARG(NFPROMA), ZRHS(NFPROMA), ZTS(NFPROMA), ZTCLS(NFPROMA)
 
 INTEGER(KIND=JPIM) :: JF, JI, IC, IANO
-INTEGER(KIND=JPIM) :: IXTS0, IXHS0, IATS0, IAHS0, IXSST, IASST
+INTEGER(KIND=JPIM) :: IXTS0, IXHS0, IATS0, IAHS0, IXSST, IASST, IXT2M, IAT2M 
 INTEGER(KIND=JPIM) :: ICSSW, ICDSW, ICTS0, ICTD0, ICSND
 INTEGER(KIND=JPIM) :: IAARG, IASAB, IAD2, IALSM, IAIVG
 INTEGER(KIND=JPIM) :: IXARG, IXSAB, IXD2, IXLSM, IXIVG
 INTEGER(KIND=JPIM) :: ICARG, ICSAB, ICD2, ICLSM, ICIVG
 
 LOGICAL :: LLHMT
-LOGICAL :: LLARG, LLSAB, LLD2, LLSM, LLIVG, LLTS0, LLHS0
+LOGICAL :: LLARG, LLSAB, LLD2, LLSM, LLIVG, LLTS0, LLHS0, LLTCLS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -133,6 +134,7 @@ CASE ('G','P') ! Fill row with fields from physics
   IALSM=0
   IAIVG=0
   IASAB=0
+  IAT2M=0
   DO JF=1,KFIELDS
     IC=KCOD(JF)
     IF (IC == GFP_ST%ICOD) THEN
@@ -151,6 +153,8 @@ CASE ('G','P') ! Fill row with fields from physics
       IAIVG=JF
     ELSEIF (IC == GFP_SAB%ICOD) THEN
       IASAB=JF 
+    ELSEIF (IC == GFP_X2T%ICOD) THEN
+      IAT2M=JF 
     ENDIF
   ENDDO
 !   Search some fields in auxilary row :
@@ -164,6 +168,7 @@ CASE ('G','P') ! Fill row with fields from physics
     IXLSM=MAFPTR(GFP_LSM%ICOD)
     IXIVG=MAFPTR(GFP_IVEG%ICOD)
     IXSAB=MAFPTR(GFP_SAB%ICOD)
+    IXT2M=MAFPTR(GFP_X2T%ICOD)
   CASE DEFAULT
     IXTS0=0
     IXSST=0
@@ -173,6 +178,7 @@ CASE ('G','P') ! Fill row with fields from physics
     IXLSM=0
     IXIVG=0
     IXSAB=0
+    IXT2M=0
   END SELECT
 !   Search some fields in climatology row :
   SELECT CASE (NFPCLI)
@@ -218,6 +224,15 @@ CASE ('G','P') ! Fill row with fields from physics
     ZTS(KST:KND)=PGIN(KST:KND,IATS0)
   ELSE
     LLTS0=.FALSE.
+  ENDIF
+
+  LLTCLS=.TRUE.
+  IF (IXT2M > 0) THEN
+    ZTCLS(KST:KND)=PAUX(KST:KND,IXT2M)
+  ELSEIF (IAT2M > 0) THEN
+    ZTCLS(KST:KND)=PGIN(KST:KND,IAT2M)
+  ELSE
+    LLTCLS=.FALSE.
   ENDIF
 
   LLHS0=.TRUE.
@@ -473,6 +488,21 @@ CASE ('G','P') ! Fill row with fields from physics
           ENDDO
         ELSE
           CALL ABOR1('FPFILLB : SURFTEMPERATURE MISSING !')
+        ENDIF
+      ENDIF
+    ELSEIF(IC == GFP_XX2T%ICOD .OR. IC == GFP_XN2T%ICOD) THEN
+      IF (IANO == 0) THEN
+        DO JI=KST,KND
+          POUT(JI,JF)=PGIN(JI,JF)
+        ENDDO
+      ELSE
+!       Biperiodicization of Tx-Tcls
+        IF (LLTCLS) THEN
+          DO JI=KST,KND
+            POUT(JI,JF)=PGIN(JI,JF)-ZTCLS(JI)
+          ENDDO
+        ELSE
+          CALL ABOR1('FPFILLB : CLSTEMPERATURE MISSING !')
         ENDIF
       ENDIF
     ELSEIF(IC == GFP_X2RH%ICOD) THEN

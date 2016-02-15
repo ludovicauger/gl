@@ -65,6 +65,7 @@ SUBROUTINE SU0YOMA(YDGEOMETRY,YDSURF)
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !      W. Deconinck (Feb 2015): Introduce Atlas framework
 !      R. El Khatib : 01-Dec-2014 move up sutim
+!      K. Yessad (Oct 2015): move SU0PHY+SUTRAJP+SUNUD just after SUGEOMETRY.
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -149,8 +150,8 @@ IF (LHOOK) CALL DR_HOOK('SU0YOMA',0,ZHOOK_HANDLE)
 CLINE='----------------------------------'
 
 !     ------------------------------------------------------------------
-!*       2. NOT GEOMETRY DEPENDENT SET-UP.
-!           ------------------------------
+!*       2. ""INIT" PART SET-UP.
+!           --------------------
 
 !*    Determine if message passing or shared memory version is used
 CALL SUMPINI
@@ -272,21 +273,9 @@ CALL SUINI
 WRITE(NULOUT,*) '------ Set up constants -------------',CLINE
 CALL SUCST(NULOUT,NINDAT,NSSSSS,NPRINTLEV)
 
-!*    Initialize control of physical parameterizations
-WRITE(NULOUT,*) '-- Set up physical parameterizations ',CLINE
-CALL SU0PHY(NULOUT)
-
-!*    Initialize control of the adjoint physics
-WRITE(NULOUT,*) '------ Set up adjoint physics -------',CLINE
-CALL SUTRAJP
-
 !*    Initialize rwrk path names
 WRITE(NULOUT,*) '------ Set up rwrk path names -------',CLINE
 CALL SUVWRK(NULOUT)
-
-!*    Initialize nudging
-WRITE(NULOUT,*) '------ Set up nudging ',CLINE
-CALL SUNUD(NULOUT)
 
 !*    Initialize transform package
 WRITE(NULOUT,*) '------ Initialize transform package --',CLINE
@@ -310,8 +299,20 @@ WRITE(NULOUT,*) '------ Set up model geometry  ------',CLINE
 CALL SUGEOMETRY(YDGEOMETRY)
 
 !     ------------------------------------------------------------------
-!*       4. GEOMETRY DEPENDENT SET-UP.
-!           --------------------------
+!*       4. "MODEL" PART SET-UP.
+!           --------------------
+
+!*    Initialize control of physical parameterizations
+WRITE(NULOUT,*) '-- Set up physical parameterizations ',CLINE
+CALL SU0PHY(NULOUT)
+
+!*    Initialize control of the adjoint physics
+WRITE(NULOUT,*) '------ Set up adjoint physics -------',CLINE
+CALL SUTRAJP
+
+!*    Initialize nudging
+WRITE(NULOUT,*) '------ Set up nudging ',CLINE
+CALL SUNUD(NULOUT)
 
 !*    Initialize special keys for the climate version
 IF (.NOT.LR2D) THEN

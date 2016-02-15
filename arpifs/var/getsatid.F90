@@ -42,6 +42,7 @@ SUBROUTINE GETSATID(KLEN,KBUFID,KSERIESID,KSATNO)
 ! Niels Bormann  (Jul 2011) Simplify: Remove RT-subtype and implicit output
 ! LF Meunier, P Chambon  (Nov 2013)  Add SAPHIR
 ! C. Lupu       (Nov 2014) Updates to sensors and platform lists from rttov_consts
+! V. Guidard    (Spt 2015) Add HIMAWARI
 ! ----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -51,7 +52,7 @@ USE YOMLUN   , ONLY : NULOUT
 USE RTTOV_CONST, ONLY : PLATFORM_ID_NOAA, PLATFORM_ID_DMSP, PLATFORM_ID_EOS, PLATFORM_ID_METOP,  &
  & PLATFORM_ID_METEOSAT, PLATFORM_ID_MTSAT, PLATFORM_ID_FY2, PLATFORM_ID_TRMM, PLATFORM_ID_GOES,  &
  & PLATFORM_ID_GMS, PLATFORM_ID_FY3, PLATFORM_ID_CORIOLIS, PLATFORM_ID_JPSS, PLATFORM_ID_GCOMW, &
- & PLATFORM_ID_MEGHATR, PLATFORM_ID_GPM, NPLATFORMS, PLATFORM_NAME
+ & PLATFORM_ID_MEGHATR, PLATFORM_ID_GPM, PLATFORM_ID_HIMAWARI, NPLATFORMS, PLATFORM_NAME
 USE SATS_MIX , ONLY : JPMXSATIDS, YLSATID_TABLE, SUSATS
 
 ! ----------------------------------------------------------------------
@@ -235,6 +236,11 @@ DO JS = 1, NPLATFORMS
        ISATIDS( 2,1:2) = (/ 172, 2 /)
 
        ISERIES = PLATFORM_ID_MTSAT
+
+    CASE ('himawari')
+       ISATIDS( 1,1:2) = (/ 173, 8/)
+
+       ISERIES = PLATFORM_ID_HIMAWARI
 
     CASE ('coriolis')
     

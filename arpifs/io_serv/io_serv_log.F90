@@ -10,6 +10,7 @@ SUBROUTINE IO_SERV_LOG (YDIOS, CDMESS, KTYPE, LDCLOSE)
 !     Modifications :
 !     P. Marguinaud : 10-10-2013 : Cleaning
 !     M.Hamrud      : 01-03-2015 : Return directly (without opening file)  if NMSG_LEVEL == 0
+!     R. El Khatib  : 09-03-2015 : flexible directory for output xml files
 
 
 USE PARKIND1,   ONLY : JPRB, JPIM
@@ -58,7 +59,7 @@ IF (PRESENT (CDMESS)) THEN
     WRITE (CLBTIME, '(E20.15)') ZTIME
 
     WRITE (CLIO_SERV_LOG, '("io_serv.",I6.6,".xml")') YDIOS%MYPROC_WRIO
-    OPEN (NUIO_SERV_LOG, FILE=CLIO_SERV_LOG, FORM='FORMATTED')
+    OPEN (NUIO_SERV_LOG, FILE=TRIM(YDIOS%COXMLDIR)//'/'//CLIO_SERV_LOG, FORM='FORMATTED')
 
     IF (YDIOS%LIO_SERV) THEN
       WRITE (NUIO_SERV_LOG, '("<io_serv type=""io"" rank=""",I6.6,"""'//                            &
@@ -117,6 +118,5 @@ ENDIF
 IF (LHOOK) CALL DR_HOOK ('IO_SERV_LOG',1,ZHOOK_HANDLE)
 
 END SUBROUTINE IO_SERV_LOG
-
 
 

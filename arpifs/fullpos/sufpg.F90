@@ -48,6 +48,7 @@ SUBROUTINE SUFPG(YDGEOMETRY)
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      K. Yessad (July 2014): Move some variables.
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
+!      R. El Khatib 27-Jan-2015 Change default value of NFPDISTRIB
 !-----------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -296,7 +297,7 @@ ELSE
 
   ENDIF
 ENDIF
-NFPDISTRIB=0
+NFPDISTRIB=1
 
 !*       2. READ NAMELIST
 !           -------------

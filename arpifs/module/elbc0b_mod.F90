@@ -33,6 +33,7 @@ MODULE ELBC0B_MOD
 ! T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 ! B. Bochenek (Oct 2013): Weights for LBC interpolation
 ! K. Yessad (July 2014): Move some variables.
+! F. Taillefer (Aug 2015)  Add control of no coupling at all in canari by namelist
 !-----------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -41,7 +42,7 @@ USE YOMDFI   , ONLY : NSTDFI, NSTDFIA, RTDFI, RTDFIA
 USE YOMDIM   , ONLY : TDIM
 USE YOMDIMF  , ONLY : YRDIMF
 USE YOMDIMV  , ONLY : TDIMV
-USE YOMCT0   , ONLY : LNHDYN, LRPLANE, LALLOPR
+USE YOMCT0   , ONLY : LNHDYN, LRPLANE, LALLOPR, LCANARI
 USE YOMDYNA  , ONLY : LNHX
 USE YOMGEM   , ONLY : TGEM
 USE YOMGMV   , ONLY : TGMV
@@ -185,7 +186,7 @@ INTEGER(KIND=JPIM),ALLOCATABLE :: IBICO(:)
 INTEGER(KIND=JPIM) :: IENDLON, ISTLON, IBZONGL, ILONG, IGPTOT
 INTEGER(KIND=JPIM) :: IA, IGLG, IIA, IJA, IROF, ISUP, IDLST, ICPL
 INTEGER(KIND=JPIM) :: JFLD, JK, JA, JIA, JJA, JLON, JGL
-INTEGER(KIND=JPIM) :: INSTEP
+INTEGER(KIND=JPIM) :: INSTEP, ICANCPL
 
 REAL(KIND=JPRB) :: ZA, ZE, ZO, ZRZONG, ZRZONL, ZT, ZXA, ZYA, ZDIV, ZREM
 REAL(KIND=JPRB) :: ZEPS=1.E-4_JPRB
@@ -484,6 +485,9 @@ ELSE
   ! empty coupling zone.
   YRELBC0B%LECOBI=.FALSE.
 ENDIF
+! For canari
+ICANCPL=NBICOU+NBICOT+NBICOP
+IF (LCANARI .AND. ICANCPL==0) YRELBC0B%LECOBI=.FALSE.
 
 ! * C4: Relaxation coefficients EALFA_GMV, EALFA_GMVS, EALFA_GFL, EALFA_TENC (former SUEBICU).
 

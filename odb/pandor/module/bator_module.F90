@@ -31,11 +31,17 @@ MODULE BATOR_MODULE
 !          16/10/2014 Moll P.      : adding NFREQVERT_TPHR
 !          18/12/2014 Guillaume F. : adding ifmt_mes in TAB_LN type
 !          15/01/2015 Guillaume F. : adding NbMinLevelHr
+!          31/03/2015 F. Guillaume : adding ElimTemp0 and ElimPilot0
+!          08/04/2015 F.Guillaume  : adding LPacome and Origine
+!          29/04/2015 LF. Meunier  : adding FORCE_MTD_POOL_BALANCE and PACKETSIZE_POOL_BALANCE
+!          10/08/2015 LF. Meunier  : adding MANDATORY_AVG in TS structures
+!          17/08/2015 F. Guillaume : addind NFTS_SEVIRI, NF_SATOBSEL, INbTypeNetcdf (format netcdf)
 !**************************************************************************************************
 
 USE PARKIND1, ONLY : JPIM, JPRB, JPIB
 USE PARDIMO,  ONLY : JPNOTP
 USE YOMLUN,   ONLY : NULOUT, NULNAM
+USE NETCDF
 
 IMPLICIT NONE
 
@@ -100,8 +106,8 @@ REAL(KIND=JPRB)                 :: RABSI, RABSO
 
 ! namelist
 LOGICAL                                              :: LLPRINT
-INTEGER(KIND=JPIM)                                   :: NFREQ_SEV, NFREQVERT_TPHR, NBSAUT
-INTEGER(KIND=JPIM)                                   :: NLON_GRIB,NLAT_GRIB, NbMinLevelHr
+INTEGER(KIND=JPIM)                                   :: NFREQ_SEV, NBSAUT
+INTEGER(KIND=JPIM)                                   :: NLON_GRIB,NLAT_GRIB
 
 ! zsampl_radar : First arbitrary sampling of radar data (in m)
 REAL(KIND=JPRB)    :: zsampl_radar
@@ -115,16 +121,24 @@ LOGICAL,DIMENSION(JPEOTO) :: LSCAT_REORDER ,LSCAT_UVBYCELL
 ! UVBYCELL ECTERR arrays declaration (last R for ratio)
 REAL(KIND=JPRB),DIMENSION( 1:42,124:125) :: ECTERR_ASCAT25_UVBYCELL
 REAL(KIND=JPRB),DIMENSION( 1:36,124:125) :: ECTERR_OSCAT50_UVBYCELL
+REAL(KIND=JPRB),DIMENSION( 1:38,124:125) :: ECTERR_HSCAT50_UVBYCELL
+REAL(KIND=JPRB),DIMENSION( 1:21,124:125) :: ECTERR_RSCAT50_UVBYCELL
 REAL(KIND=JPRB),PARAMETER :: PPSCAT_ECTERO_PRECIS=100._JPRB
+
+! for gps data
+LOGICAL            :: LVARBC_APD
 
 ! for gpsro data
 LOGICAL            :: llignore_tpd, ll_applyqc1, ll_applyqc2, ll_applyqc3
 INTEGER(KIND=jpim) :: NbMaxLevels
 
 ! for tempomm data
-INTEGER(KIND=jpim) :: NbTempMaxLevels
-LOGICAL            :: TempSondOrTraj
-LOGICAL            :: TempSondSplit
+INTEGER(KIND=jpim) :: NbTempMaxLevels, NbMinLevelHr, NFREQVERT_TPHR
+LOGICAL            :: TempSondOrTraj, TempSondSplit, ElimTemp0, ElimPilot0
+
+! for solomm data
+LOGICAL                          :: LPacome
+INTEGER(KIND=jpim),DIMENSION(20) :: Origine
 
 ! passif/actif
 INTEGER(KIND=JPIM),DIMENSION(JPMXVNM) :: IPACTIF, IPPASSIF
@@ -198,8 +212,18 @@ TYPE bufrfileconfig
   INTEGER(KIND=jpim),DIMENSION(:),   POINTER :: iindice => NULL()
 END TYPE bufrfileconfig
 TYPE(bufrfileconfig),DIMENSION(:),ALLOCATABLE :: tconfig
-INTEGER(KIND=jpim)                            :: INbTypeObs
 
+TYPE netcdffileconfig
+  CHARACTER(LEN=16)                                 :: ssensor
+  INTEGER(KIND=jpim)                                :: NbChannels
+  CHARACTER(LEN=nf90_max_name),DIMENSION(:),POINTER :: dim_name => NULL()
+  CHARACTER(LEN=nf90_max_name),DIMENSION(:),POINTER :: gatt_name => NULL()
+  CHARACTER(LEN=nf90_max_name),DIMENSION(:),POINTER :: var_name => NULL()
+END TYPE netcdffileconfig
+TYPE(netcdffileconfig),DIMENSION(:),ALLOCATABLE     :: netconfig
+
+INTEGER(KIND=jpim)                            :: INbTypeObs, INbTypeNetcdf
+  
 ! pour lecture de la white list gpssol
 TYPE TimeSlot
   INTEGER(KIND=jpim)                       :: delta_time = 99999
@@ -223,12 +247,14 @@ TYPE T_gpssol
   TYPE (TimeSlot),DIMENSION(:), POINTER    :: SlotList => NULL()
 END TYPE T_gpssol
 TYPE(T_Gpssol), DIMENSION(:),POINTER       :: TS_Gpssol
-INTEGER(KIND=jpim)                         :: INbAllowedGpssol ! nombre de GPSSOL autoris�s dans list.gpssol
-CHARACTER(LEN=4)                           :: GpssolMethod     ! m�thode de s�lection des Gpssol
+INTEGER(KIND=jpim)                         :: INbAllowedGpssol ! nombre de GPSSOL autorisés dans list.gpssol
+CHARACTER(LEN=4)                           :: GpssolMethod     ! méthode de sélection des Gpssol
 
 ! parametres pour paobvent
 INTEGER(KIND=jpim), DIMENSION(10)          :: PaobProdList ! liste des producteurs acceptes
 REAL(KIND=jprb),DIMENSION(5)               :: PaobDomain   ! (lat_min,lat_max,lon_min,lon_max,limit)
+INTEGER(KIND=jpim),DIMENSION(4)            :: PaobLevel    ! liste des niveaux
+INTEGER(KIND=jpim),DIMENSION(2,3)          :: Paobdist     ! distances au centre
 
 ! definitions des parametres pour la selection des observations BUFR
 INTEGER(KIND=JPIM),PARAMETER :: NMxFov  =  1000  ! nombre maximum de Fov / scanline
@@ -237,6 +263,19 @@ INTEGER(KIND=JPIM),PARAMETER :: NMxSat  =  1024  ! nombre maximum de satellites 
 INTEGER(KIND=JPIM),PARAMETER :: NMxPro  =   256  ! nombre maximum de producteurs
 INTEGER(KIND=JPIM),PARAMETER :: NMxCan  =    16  ! nombre maximum de canaux (geowind)
 INTEGER(KIND=JPIM),PARAMETER :: NMxSur  =    10  ! nombre maximum de type de surface
+
+! equilibrage des pools
+INTEGER(KIND=JPIM) :: FORCE_MTD_POOL_BALANCE    ! Imposer la methode de repartition de
+INTEGER(KIND=JPIM) :: PACKETSIZE_POOL_BALANCE   ! Taille des packets pour la répartition
+
+!declaration des structures de base pour la selection des observations NETCDF
+TYPE NF_SATOBSSEL
+  INTEGER(KIND=jpim)                      :: saut
+  INTEGER(KIND=JPIM)                      :: NbChannels        ! nombre de canaux dans le fichier
+  INTEGER(KIND=jpim),DIMENSION(NMxChan)   :: channels
+  LOGICAL                                 :: LPrint            ! impression de la structure
+END TYPE NF_SATOBSSEL
+TYPE(NF_SATOBSSEL),DIMENSION(-1:NMxSat)           :: NFTS_SEVIRI
 
 ! declaration des structures de base pour la selection des observations BUFR
 TYPE SATOBSSEL
@@ -324,6 +363,11 @@ TYPE S_SEVIRI
   TYPE(SATOBSSENS)                        :: t_satsens
 END TYPE S_SEVIRI
 
+TYPE S_GMI
+  TYPE(SATOBSSEL)                         :: t_select
+  TYPE(SATOBSSENS)                        :: t_satsens
+END TYPE S_GMI
+
 TYPE(S_CRIS),DIMENSION(-1:NMxSat)        :: TS_CRIS
 TYPE(S_SSMIS),DIMENSION(-1:NMxSat)       :: TS_SSMIS
 TYPE(S_SSMI),DIMENSION(-1:NMxSat)        :: TS_SSMI
@@ -335,6 +379,12 @@ TYPE(S_AMSUB),DIMENSION(-1:NMxSat)       :: TS_ATMS
 TYPE(S_AIRS),DIMENSION(-1:NMxSat)        :: TS_AIRS
 TYPE(S_GEOWIND),DIMENSION(-1:NMxSat)     :: TS_GEOWIND
 TYPE(S_SEVIRI),DIMENSION(-1:NMxSat)      :: TS_SEVIRI
+TYPE(S_GMI),DIMENSION(-1:NMxSat)         :: TS_GMI
+
+LOGICAL :: LATMS_MANDATORY_AVG
+LOGICAL :: LSSMIS_MANDATORY_AVG
+LOGICAL :: LAMSUB_MANDATORY_AVG
+LOGICAL :: LSAPHIR_MANDATORY_AVG
 
 ! aeolus declarations
 INTEGER(KIND=JPIM),PARAMETER :: naeolus_channel  =  2

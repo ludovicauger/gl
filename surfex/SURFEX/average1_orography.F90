@@ -1,5 +1,5 @@
 !     #########
-      SUBROUTINE AVERAGE1_OROGRAPHY(KLUOUT,KNBLINES,PLAT,PLON,PVALUE,OSHAD,PNODATA)
+      SUBROUTINE AVERAGE1_OROGRAPHY(KLUOUT,KNBLINES,PLAT,PLON,PVALUE,PNODATA)
 !     #######################################################
 !
 !!**** *AVERAGE1_OROGRAPHY* computes the sum of orography, squared orography
@@ -31,17 +31,15 @@
 !!
 !!    Original    12/09/95
 !!    C. Wastl    09/2014    Modifications for orographic shadowing
+!!    A. Mary     04/2015    Ororad rewriting
 !----------------------------------------------------------------------------
 !
 !*    0.     DECLARATION
 !            -----------
 !
 USE MODD_PGDWORK,       ONLY : XSUMVAL, XSUMVAL2, NSIZE, XSSQO, LSSQO, NSSO, &
-                               NSIZE2, NSIZE3, NSIZE4, XSUMVAL4, XSUMVAL5, & !orographic shadowing
-                               FILEN_SHA, SLO_WORK, ZSLO_WORK, SLONODAT, &
-                               MAXRSH, MINRSH
-USE MODD_SURF_ATM_SSO_n, ONLY : XMIN_ZS, XMAX_ZS, &
-                                NFRAC_SHA    !orographic shadowing
+                               NFSSO, XFSSQO, NFSSQO
+USE MODD_SURF_ATM_SSO_n, ONLY : XMIN_ZS, XMAX_ZS, LORORAD
 !
 USE MODI_GET_MESH_INDEX
 USE MODD_POINT_OVERLAY, ONLY : NOVMX
@@ -60,7 +58,6 @@ INTEGER,                 INTENT(IN)    :: KNBLINES
 REAL, DIMENSION(:),      INTENT(IN)    :: PLAT    ! latitude of the point to add
 REAL, DIMENSION(:),      INTENT(IN)    :: PLON    ! longitude of the point to add
 REAL, DIMENSION(:),      INTENT(IN)    :: PVALUE  ! value of the point to add
-LOGICAL,                 INTENT(IN)    :: OSHAD   ! switch for orographic shadowing
 REAL, OPTIONAL,          INTENT(IN)    :: PNODATA
 !
 !*    0.2    Declaration of other local variables
@@ -70,15 +67,13 @@ INTEGER, DIMENSION(NOVMX,SIZE(PLAT)) :: IINDEX ! mesh index of all input points
                                          ! 0 indicates the point is out of the domain
 INTEGER, DIMENSION(NOVMX,SIZE(PLAT)) :: ISSOX  ! X submesh index in their mesh of all input points
 INTEGER, DIMENSION(NOVMX,SIZE(PLAT)) :: ISSOY  ! Y submesh index in their mesh of all input points
+INTEGER, DIMENSION(NOVMX,SIZE(PLAT)) :: IFSSOX  ! X fractional-submesh index in their mesh of all input points
+INTEGER, DIMENSION(NOVMX,SIZE(PLAT)) :: IFSSOY  ! Y fractional-submesh index in their mesh of all input points
 !
 INTEGER :: JLOOP, JOVER        ! loop index on input arrays
 REAL, DIMENSION(SIZE(PLAT)) :: ZVALUE
 REAL :: ZNODATA
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-!orographic shadowing
-INTEGER :: SECT         ! loop index on ascept sections for orographic shadowing
-INTEGER :: ISLOPE       ! loop index for field size of slope
-REAL    :: FRACMIN, FRACMAX  ! boundaries of aspect sections for orographic shadowing
 !----------------------------------------------------------------------------
 !
 !
@@ -90,10 +85,16 @@ IF (LHOOK) CALL DR_HOOK('AVERAGE1_OROGRAPHY',0,ZHOOK_HANDLE)
 IF (PRESENT(PNODATA)) THEN
   ZVALUE(:) = PVALUE(:)
   ZNODATA = PNODATA
+  IF (LORORAD) THEN
+  CALL GET_MESH_INDEX(KLUOUT,KNBLINES,PLAT,PLON,IINDEX,ZVALUE,ZNODATA,NFSSO,IFSSOX,IFSSOY)
+  ENDIF
   CALL GET_MESH_INDEX(KLUOUT,KNBLINES,PLAT,PLON,IINDEX,ZVALUE,ZNODATA,NSSO,ISSOX,ISSOY)
 ELSE
   ZVALUE(:) = 1.
   ZNODATA = 0.
+  IF (LORORAD) THEN
+  CALL GET_MESH_INDEX(KLUOUT,KNBLINES,PLAT,PLON,IINDEX,KSSO=NFSSO,KISSOX=IFSSOX,KISSOY=IFSSOY)
+  ENDIF
   CALL GET_MESH_INDEX(KLUOUT,KNBLINES,PLAT,PLON,IINDEX,KSSO=NSSO,KISSOX=ISSOX,KISSOY=ISSOY)
 ENDIF
 !
@@ -109,7 +110,6 @@ DO JLOOP = 1 , SIZE(PLAT)
 !            -----------------
 !     
     IF (IINDEX(JOVER,JLOOP)==0) CYCLE bloop
-    IF (.NOT.OSHAD)THEN
 !
 !*    4.     Summation
 !            ---------
@@ -148,55 +148,18 @@ DO JLOOP = 1 , SIZE(PLAT)
 !
 !
 !
-!*    10.    Orographic shadowing
-!            -----------------------------
+!*    10.    Orographic radiation parameters
+!            -------------------------------
 !
 
-    ELSE IF (OSHAD)THEN
+    IF (LORORAD) THEN
 
-      IF (FILEN_SHA=='YSLO')THEN
-        NSIZE2(IINDEX(JOVER,JLOOP))=NSIZE2(IINDEX(JOVER,JLOOP)) + 1
-      !for mean slope for orographic shadowing
-        XSUMVAL4(IINDEX(JOVER,JLOOP))=XSUMVAL4(IINDEX(JOVER,JLOOP)) + PVALUE(JLOOP)/100.
+    XFSSQO(IFSSOX(JOVER,JLOOP),IFSSOY(JOVER,JLOOP),IINDEX(JOVER,JLOOP)) = &
+         XFSSQO(IFSSOX(JOVER,JLOOP),IFSSOY(JOVER,JLOOP),IINDEX(JOVER,JLOOP)) + PVALUE(JLOOP)
+    NFSSQO(IFSSOX(JOVER,JLOOP),IFSSOY(JOVER,JLOOP),IINDEX(JOVER,JLOOP)) = &
+         NFSSQO(IFSSOX(JOVER,JLOOP),IFSSOY(JOVER,JLOOP),IINDEX(JOVER,JLOOP)) + 1
 
-      ELSE IF (FILEN_SHA=='YASP')THEN
-      !for aspect for orographic shadowing
-
-        NSIZE2(IINDEX(JOVER,JLOOP))=NSIZE2(IINDEX(JOVER,JLOOP)) + 1
-
-        DO SECT=1,NFRAC_SHA
-            FRACMIN=(360./NFRAC_SHA)*(SECT-1.)
-            FRACMAX=(360./NFRAC_SHA)*(SECT)
-
-            IF ((PVALUE(JLOOP)<FRACMAX) .AND. (PVALUE(JLOOP)>=FRACMIN))THEN
-               NSIZE3(IINDEX(JOVER,JLOOP),SECT)=NSIZE3(IINDEX(JOVER,JLOOP),SECT) + 1
-
-              IF (ABS(SLO_WORK(ZSLO_WORK(JLOOP)) - SLONODAT)>1.E-10)THEN
-                XSUMVAL5(IINDEX(JOVER,JLOOP),SECT)=XSUMVAL5(IINDEX(JOVER,JLOOP),SECT) + &
-                SLO_WORK(ZSLO_WORK(JLOOP))/100.
-                NSIZE4(IINDEX(JOVER,JLOOP),SECT)=NSIZE4(IINDEX(JOVER,JLOOP),SECT) + 1
-              END IF
-  
-              EXIT
-  
-            END IF
-
-        END DO
-
-      ELSE IF (FILEN_SHA=='YSVF')THEN
-        NSIZE2(IINDEX(JOVER,JLOOP))=NSIZE2(IINDEX(JOVER,JLOOP)) + 1
-      !for mean svf for orographic shadowing
-        XSUMVAL4(IINDEX(JOVER,JLOOP))=XSUMVAL4(IINDEX(JOVER,JLOOP)) + PVALUE(JLOOP)/10.
-
-      ELSE IF (FILEN_SHA=='YLHA')THEN
-      !for calculation of A and B factor for local horizont angle for orographic shadowing
-        NSIZE2(IINDEX(JOVER,JLOOP))=NSIZE2(IINDEX(JOVER,JLOOP)) + 1
-        IF (PVALUE(JLOOP)==1)CYCLE
-        IF (PVALUE(JLOOP)/100. < MINRSH(IINDEX(JOVER,JLOOP)))MINRSH(IINDEX(JOVER,JLOOP))=PVALUE(JLOOP)/100.
-        IF (PVALUE(JLOOP)/100. > MAXRSH(IINDEX(JOVER,JLOOP)))MAXRSH(IINDEX(JOVER,JLOOP))=PVALUE(JLOOP)/100.
-      END IF
-
-    END IF
+    ENDIF
 !
   END DO
 !

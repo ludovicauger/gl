@@ -68,6 +68,8 @@ SUBROUTINE POSDDH(YDDIMV,YDSURF)
 !      R. El Khatib 22-Mar-2012 Fix uninitialized variables
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      K. Yessad (July 2014): Move some variables.
+!      R. El Khatib 06-Mar-2015 CFPATH replaced by CFPATHDDH
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are  argument
 !     ------------------------------------------------------------------
 
 USE YOMDIMV            , ONLY : TDIMV
@@ -148,7 +150,7 @@ ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG, &
  & NDHVTIS=>YRMDDH%NDHVTIS, NDHVTLS=>YRMDDH%NDHVTLS, NDHVTSS=>YRMDDH%NDHVTSS, &
  & NDHVTTS=>YRMDDH%NDHVTTS, NDHVV=>YRMDDH%NDHVV, NDHVWLS=>YRMDDH%NDHVWLS, &
  & NDHZPR=>YRMDDH%NDHZPR, NLRDDH=>YRMDDH%NLRDDH, NLXDDH=>YRMDDH%NLXDDH, &
- & NURDDH=>YRMDDH%NURDDH, NUXDDH=>YRMDDH%NUXDDH, &
+ & NURDDH=>YRMDDH%NURDDH, NUXDDH=>YRMDDH%NUXDDH, CFPATHDDH=>YRMDDH%CFPATHDDH, &
  & NGPUMASK=>YRPADDH%NGPUMASK, &
  & TSTEP=>YRRIP%TSTEP)
 !     ------------------------------------------------------------------
@@ -325,8 +327,8 @@ IF ( LLPOGL ) THEN
       IDOCFI(15) = 1
       INBARPE=(5+ILONDO)*2
       CLLFANAME=' '
-      IF (NLPATH >=1) THEN
-        CLLFANAME=CFPATH(1:NLPATH)//CLNMFI
+      IF (CFPATHDDH /= ' ') THEN
+        CLLFANAME=TRIM(CFPATHDDH)//CLNMFI
       ELSE
         CLLFANAME=CLNMFI
       ENDIF
@@ -432,8 +434,8 @@ IF ( LLPOZOF ) THEN
     IDOCFI(15) = NDHKD
     INBARPE=(5+ILONDO)*2
     CLLFANAME=' '
-    IF (NLPATH >=1) THEN
-      CLLFANAME=CFPATH(1:NLPATH)//CLNMFI
+    IF (CFPATHDDH /= ' ') THEN
+      CLLFANAME=TRIM(CFPATHDDH)//CLNMFI
     ELSE
       CLLFANAME=CLNMFI
     ENDIF
@@ -552,8 +554,8 @@ IF ( LLPODO ) THEN
       IDOCFI(15) = NDHNOM
       INBARPE=(5+ILONDO)*2
       CLLFANAME=' '
-      IF (NLPATH >=1) THEN
-        CLLFANAME=CFPATH(1:NLPATH)//CLNMFI
+      IF (CFPATHDDH /= ' ') THEN
+        CLLFANAME=TRIM(CFPATHDDH)//CLNMFI
       ELSE
         CLLFANAME=CLNMFI
       ENDIF

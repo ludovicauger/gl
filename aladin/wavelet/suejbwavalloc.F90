@@ -1,4 +1,4 @@
-SUBROUTINE SUEJBWAVALLOC
+SUBROUTINE SUEJBWAVALLOC(YDDIMV)
 
 ! Purpose :
 ! ---------
@@ -26,20 +26,22 @@ SUBROUTINE SUEJBWAVALLOC
 ! --------------
 !   18-May-2011   OOPS
 !   B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
+!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! End Modifications
 !------------------------------------------------------------------
 
+USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN    ,ONLY : NULOUT
 USE YOMJG     ,ONLY : JB_STRUCT
-USE YOMDIMV   ,ONLY : YRDIMV
 USE YOMMP0   , ONLY : NPROC    ,MYPROC
 
 !------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 INTEGER(KIND=JPIM)   :: IWAVITER
 INTEGER(KIND=JPIM)   :: IWAVSCALES
 INTEGER(KIND=JPIM)   :: IGPX
@@ -60,7 +62,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUEJBWAVALLOC',0,ZHOOK_HANDLE)
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
+ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG)
 !------------------------------------------------------------------
 
 WRITE (NULOUT,*) 'SUEJBWAVALLOC: STARTING ALLOCATION'
@@ -172,7 +174,7 @@ IF (JB_STRUCT%LAMWAVELET_INFO%LWAV_SP) THEN
   JB_STRUCT%LAMWAVELET_GRID%WAV_CV_HOR%SP => JB_STRUCT%LAMWAVELET_GRID%WAV_CV_HOR%DATA_2D(:,:,:,1)
 ENDIF
 WRITE (NULOUT,*) 'WAV_CV_HOR_3D allocated. Dimensions:', &
-     & SHAPE(JB_STRUCT%LAMWAVELET_GRID%WAV_CV_HOR%vor )
+     & SHAPE(JB_STRUCT%LAMWAVELET_GRID%WAV_CV_HOR%VOR )
 IPERCPU=(IWAVDIMX/NPROC)
 ICPULEFT=MODULO(IWAVDIMX,NPROC)
 

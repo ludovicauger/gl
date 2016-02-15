@@ -30,17 +30,28 @@
 !   15/08/2014 : F. Guillaume : adding TempSondSplit
 !   16/10/2014 : P. MOLL      : adding NFREQVERT_TPHR
 !   15/01/2015 : F. Guillaume : adding NbMinLevelHr
+!   31/03/2015 : F. Guillaume : addin ElimTemp0 and ElimPilot0
+!   08/04/2015 : F.Guillaume  : adding LPacome, Origine
+!   16/04/2015 : F. Guillaume : adding TS_GMI1 et TS_GMI2
+!   27/04/2015 : C. Payan     : adding ECTERR_HSCAT50_UVBYCELL, ECTERR_RSCAT50_UVBYCELL
+!   29/04/2015 : LF. Meunier  : adding FORCE_MTD_POOL_BALANCE and PACKETSIZE_POOL_BALANCE
+!   10/08/2015 : LF. Meunier  : adding *_MANDATORY_ARG
+!   17/08/2015 : F. Guillaume : addind NFTS_SEVIRI (format netcdf)
 !-------------------------------------------------------------------
 
    NAMELIST / NADIRS / LLPRINT, NBSAUT, ECTERO, NFREQ_SEV, NFREQVERT_TPHR,&
                      & LMKCMARPL, NLON_GRIB, NLAT_GRIB, ASCAT_XYGRID,&
-                     & SIGMAO_COEF, ZSAMPL_RADAR, &
+                     &  LVARBC_APD, SIGMAO_COEF, ZSAMPL_RADAR, &
                      & INbTypeObs,  INbAllowedGpssol,GpssolMethod, &
                      & TS_SSMIS, TS_IASI, TS_SSMI, TS_AMSUA, TS_AMSUB, &
                      & TS_HIRS, TS_AIRS, TS_GEOWIND, TS_ATMS, TS_SEVIRI, &
                      & TS_CRIS, LSCAT_UVBYCELL, NScaWSolMax_DcdAscat, LSCAT_REORDER, &
                      & ECTERR_ASCAT25_UVBYCELL, ECTERR_OSCAT50_UVBYCELL, &
+                     & ECTERR_HSCAT50_UVBYCELL, ECTERR_RSCAT50_UVBYCELL, &
                      & llignore_tpd, ll_applyqc1, ll_applyqc2, ll_applyqc3, &
                      & NbMaxLevels,NbTempMaxLevels,TempSondOrTraj, TempSondSplit,&
-                     & LPERTOBS, NMEMBER, PaobProdList, PaobDomain, NbMinLevelHr
-
+                     & LPERTOBS, NMEMBER, PaobProdList, PaobDomain, NbMinLevelHr, &
+                     & ElimTemp0, ElimPilot0, LPacome, Origine, TS_GMI,&
+                     & FORCE_MTD_POOL_BALANCE, PACKETSIZE_POOL_BALANCE,NFTS_SEVIRI,&
+                     & LATMS_MANDATORY_AVG, LSSMIS_MANDATORY_AVG, &
+                     & LAMSUB_MANDATORY_AVG, LSAPHIR_MANDATORY_AVG

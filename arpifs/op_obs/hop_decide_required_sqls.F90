@@ -26,6 +26,9 @@ character(len=128), intent(out)   :: cl_robhdr_sql,cl_robody_sql,cl_sathdr_sql,c
 logical                           :: llsatem,llsatob,lllrad,llradar,llresat,llgbrad,    & 
                                    & llgpsro,llecma,llconv,llraingg,llsmos,llaeolusl2bp,lltemp, &
                                    & llallsky,llscatt,llrad1c,llssmi,lltcwv,llmin
+                                   & llgpsro,llecma,llconv,llraingg,llsmos,llaeolusl2bp,llallsky,lltcwv,lltemp
+                                   
+logical                           :: llminim,lltraj
 
 real(kind=jprb)                   :: zhook_handle
 

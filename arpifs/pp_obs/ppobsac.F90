@@ -148,7 +148,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-----------------------------------------------------------------------
 
 #include "abor1.intfb.h"
-#include "achmt.intfb.h"
+!#include "achmt.intfb.h"
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PPOBSAC',0,ZHOOK_HANDLE)

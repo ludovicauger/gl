@@ -32,6 +32,7 @@ SUBROUTINE COUPLING_SURF_ATM_n(HPROGRAM, HCOUPLING, PTIMEC,                     
 !!      Modified    09/2011 by S.Queguiner: Add total CO2 surface flux (anthropo+biogenic) as diagnostic
 !!      Modified    11/2011 by S.Queguiner: Add total Chemical surface flux (anthropo) as diagnostic
 !!      Modified    09/2014 by C.Wastl: Implementation of orographic shadowing
+!!      Modified    04/2015 by A. Mary: Ororad rewriting
 !!-------------------------------------------------------------
 !
 USE MODD_SURF_CONF,      ONLY : CPROGNAME
@@ -44,8 +45,9 @@ USE MODD_SURF_ATM_n,     ONLY : NDIM_SEA, NDIM_WATER, NDIM_TOWN, NDIM_NATURE, &
                                 XSEA,      XWATER,      XTOWN,      XNATURE,      &
                                 TTIME, NSIZE_FULL
 USE MODD_SURF_ATM_SSO_n, ONLY : CROUGH, &
-                                XAVG_SLO, RSLOPE, FRASP, XAVG_SVF, XSHA, & !orographic shadowing
-                                XSHB, LSHAD, NFRAC_SHA, LDSV, LDSH, LDSL 
+                                XAVG_SLO, XSLOPE_DIR, XFRAC_DIR, &
+                                XSVF, XSHA_DIR, XSHB_DIR, &
+                                LORORAD, NSECTORS, LDSV, LDSH, LDSL 
 USE MODD_DATA_COVER_PAR, ONLY : NTILESFC
 USE MODD_SV_n,           ONLY : NBEQ,NSV_CHSBEG,NSV_CHSEND, &
                                 NDSTEQ,NSV_DSTBEG,NSV_DSTEND,&
@@ -287,7 +289,7 @@ XTIME0 = MPI_WTIME()
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 !
 
-IF (LSHAD) CALL HLORORAD(PDIR_SW,PSCA_SW,PLW,PLWNETM)
+IF (LORORAD) CALL HLORORAD(PDIR_SW,PSCA_SW,PLW,PLWNETM)
 
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 ! SEA Tile calculations:
@@ -674,27 +676,10 @@ REAL, DIMENSION(KI,KSW), INTENT(INOUT) :: PSCA_SWL !diffuse short wave radiation
 REAL, DIMENSION(KI), INTENT(INOUT)     :: PLWL     !downwelling long wave radiation
 REAL, DIMENSION(KI), INTENT(INOUT)     :: PLWNETL  !net long wave radiation
 
-!FROM MAIN ROUTINE COUPL_SURF_ATMN.F90
-!REAL, DIMENSION(KI,KSW)         :: PSCA_ALB    !diffuse albedo
-!REAL, DIMENSION(KI)             :: PZENITH     !zenith angle
-!REAL, DIMENSION(KI)             :: PAZIM       !azimuth angle
-
-!NAMELIST SETTINGS
-!INTEGER                         :: TFRAC_SHA   !number of sections (e.g. 8)
-!LOGICAL                         :: ODSV, ODSH, ODSL !switch for sky view factor, shadow factor, slope factor
-
-!VARIABLES FROM PGD FILE
-!REAL, DIMENSION(KI)             :: XAVG_SLO    !average slope
-!REAL, DIMENSION(KI,TFRAC_SHA)   :: RSLOPE      !mean slope in section
-!REAL, DIMENSION(KI,TFRAC_SHA)   :: FRASP       !fraction of subgrid pixels in section
-!REAL, DIMENSION(KI)             :: XAVG_SVF    !average sky view factor
-!REAL, DIMENSION(KI,TFRAC_SHA)   :: RSHA        !factor A for shadow calculation, see paper of Senkova
-!REAL, DIMENSION(KI,TFRAC_SHA)   :: RSHB        !factor B for shadow calculation
-
 !LOCAL VARIABLES
 INTEGER                          :: SI, SK, SL             !loop variables
 INTEGER                          :: SLI, IAZI              !counter for definition of section
-INTEGER, DIMENSION(NFRAC_SHA)    :: TAB                    !center points of the sectors
+INTEGER, DIMENSION(NSECTORS)     :: TAB                    !center points of the sectors
 REAL                             :: PI_SEC1, PI_SEC2, RIND !for calculation of center point in each sector
 REAL                             :: SCOS, SSIN             !cos and sin of zenith angle
 REAL                             :: SSWDIR, SSWDIF         !direct and diffuse short wave radiation
@@ -708,10 +693,10 @@ LOGICAL                          :: LFOUND                 !logical switch for d
 REAL                             :: SLWUP                  !longwave upward radiation
 REAL                             :: SLWDN                  !longwave downward radiation
 
-PI_SEC1 = XPI/REAL(NFRAC_SHA)
+PI_SEC1 = XPI/REAL(NSECTORS)
 PI_SEC2 = PI_SEC1 * 2.
 
-DO SK=1,NFRAC_SHA          !calculating the center of the sectors
+DO SK=1,NSECTORS          !calculating the center of the sectors
   RIND = REAL(SK - 1.)
   TAB(SK) = NINT(1000. * (RIND * PI_SEC2 + PI_SEC1))
 ENDDO
@@ -721,11 +706,11 @@ DO SL=1,KI                  !loop over grid points
   DSL(SL,:) = 1.
   DSH(SL,:) = 1.
   !only if all orographic shadowing parameters are available
-  IF((XAVG_SLO(SL)<1000.).AND.(XAVG_SVF(SL)<1000.).AND.(FRASP(SL,1)<1000.).AND. &
-    (RSLOPE(SL,1)<1000.).AND.(XSHA(SL,1)<1000.).AND.(XSHB(SL,1)<1000.))THEN
+  IF((XAVG_SLO(SL)<1000.).AND.(XSVF(SL)<1000.).AND.(XFRAC_DIR(SL,1)<1000.).AND. &
+    (XSLOPE_DIR(SL,1)<1000.).AND.(XSHA_DIR(SL,1)<XUNDEF).AND.(XSHB_DIR(SL,1)<XUNDEF))THEN
     DO SI=1,KSW                !loop over spectral bands
 
-      IF ((PDIR_SWL(SL,SI) >= 0.) .AND. (PSCA_SWL(SL,SI) >= 0.) .AND. &
+      IF ((PDIR_SWL(SL,SI) >= 0.1) .AND. (PSCA_SWL(SL,SI) >= 0.) .AND. &
         (PDIR_SWL(SL,SI) < 2000.) .AND. (PSCA_SWL(SL,SI) < 2000.))THEN
  !only if there is radiation (no default)
 
@@ -743,8 +728,7 @@ DO SL=1,KI                  !loop over grid points
           ALB1 = PSCA_ALB(SL,SI)
 
           IF ((ALB1 >= 0.07) .AND. (ALB1 <= 1.0))THEN
-            IF (XAVG_SVF(SL) > 0.1 .AND. XAVG_SVF(SL) <= 100.) DSV(SL,SI) &
-                             &=XAVG_SVF(SL) / 100.
+            IF (XSVF(SL) > 0.01 .AND. XSVF(SL) <= 1.) DSV(SL,SI) = XSVF(SL)
             SSWDIF = DSV(SL,SI) * SSWDIF + ALB1 * (1.0 - DSV(SL,SI)) *&
                       &(SSWDIR + SSWDIF)
           ENDIF
@@ -762,11 +746,11 @@ DO SL=1,KI                  !loop over grid points
         DSLOPFRAC = 0.
 
         IF (LDSL)THEN
-          DO SK=1,NFRAC_SHA                               !loop over sections
-            DSL1 = 1.0 + TAN(RSLOPE(SL,SK) * XPI / 180.) * SSIN / SCOS &
-            * COS(SAZIM - 2.*XPI / NFRAC_SHA * REAL(SK - 1.))
-            ALFRAC = ALFRAC + FRASP(SL,SK)
-            IF (DSL1 > 0.) DSLOPFRAC = DSLOPFRAC + DSL1 * FRASP(SL,SK)
+          DO SK=1,NSECTORS                               !loop over sections
+            DSL1 = 1.0 + TAN(XSLOPE_DIR(SL,SK)) * SSIN / SCOS &
+            * COS(SAZIM - 2.*XPI / NSECTORS * REAL(SK - 1.))
+            ALFRAC = ALFRAC + XFRAC_DIR(SL,SK)
+            IF (DSL1 > 0.) DSLOPFRAC = DSLOPFRAC + DSL1 * XFRAC_DIR(SL,SK)
           ENDDO
         ENDIF
 
@@ -777,13 +761,13 @@ DO SL=1,KI                  !loop over grid points
         DSHAD = 1.0
 
         IF ( LDSH )THEN
-          DSHAD = XSHA(SL,1) * SCOS + XSHB(SL,1)
+          DSHAD = XSHA_DIR(SL,1) * SCOS + XSHB_DIR(SL,1)
           LFOUND = .FALSE.
           SLI = 2
           IAZI = NINT(SAZIM * 1000.)
-          DO WHILE(.NOT. LFOUND .AND. SLI <= NFRAC_SHA)
+          DO WHILE(.NOT. LFOUND .AND. SLI <= NSECTORS)
             IF ((IAZI >= TAB(SLI - 1)) .AND. (IAZI < TAB(SLI)))THEN
-               DSHAD = XSHA(SL,SLI) * SCOS + XSHB(SL,SLI)
+               DSHAD = XSHA_DIR(SL,SLI) * SCOS + XSHB_DIR(SL,SLI)
                LFOUND = .TRUE.
             ENDIF
             SLI = SLI + 1
@@ -811,8 +795,7 @@ DO SL=1,KI                  !loop over grid points
         (PLWNETL(SL) > -2000.) .AND. (PLWNETL(SL) < 2000.))THEN 
         !only if there is radiation (no default)
         IF (LDSV )THEN
-          IF (XAVG_SVF(SL) > 0.1 .AND. XAVG_SVF(SL) <= 100.) DSV(SL,SI) =&
-                                                   &XAVG_SVF(SL) / 100.
+          IF (XSVF(SL) > 0.01 .AND. XSVF(SL) <= 1.) DSV(SL,SI) = XSVF(SL)
           SLWDN = PLWL(SL)
           SLWUP = PLWL(SL)-PLWNETL(SL)
           SLWDN = DSV(SL,SI) * SLWDN + (1.0 - DSV(SL,SI)) * SLWUP

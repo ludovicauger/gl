@@ -1,4 +1,4 @@
-SUBROUTINE SUEDYN
+SUBROUTINE SUEDYN(YDGEM)
 
 !**** *SUEDYN*   - Initialize specific constants and control for the dynamics
 !                          for ALADIN
@@ -52,21 +52,23 @@ SUBROUTINE SUEDYN
 !       semi-implicit initialization
 !      A. Bogatchev 11-04-2013 phasing cy40, coherence with modified modules 
 !                              and renamed namelists and functions
+!                              O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMGEM   , ONLY : TGEM
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : NCONF
 USE YEMDYN   , ONLY : YREDYN
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMGEM   , ONLY : YRGEM
 USE YEMGEO   , ONLY : YREGEO
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TGEM) , INTENT(INOUT) :: YDGEM
 REAL(KIND=JPRB), POINTER :: TCDIS,RTHRESIDG
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -85,7 +87,7 @@ IF (LHOOK) CALL DR_HOOK('SUEDYN',0,ZHOOK_HANDLE)
 
 ASSOCIATE( &
  & LESIDG=>YREDYN%LESIDG, &
- & RSTRET=>YRGEM%RSTRET, &
+ & RSTRET=>YDGEM%RSTRET, &
  & LMRT=>YREGEO%LMRT)
 
 ! Associate variables read in namelist

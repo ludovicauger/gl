@@ -1,4 +1,4 @@
-SUBROUTINE EVARJKAD
+SUBROUTINE EVARJKAD(YDMP)
 
 !**** *EVARJKAD*  - adds the gradient to SP arrays.                
 
@@ -29,24 +29,26 @@ SUBROUTINE EVARJKAD
 !     Modifications.
 !     --------------
 !        Original :     01-Apr-2004
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMMP    , ONLY : TMP
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMSP    , ONLY : SPA3
-USE YOMMP    , ONLY : YRMP   
 USE YEMJK    , ONLY : VAJKGRASP,VAJKGRAVOR,VAJKGRADIV,VAJKGRAT,VAJKGRAQ
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TMP)  , INTENT(INOUT) :: YDMP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EVARJKAD',0,ZHOOK_HANDLE)
 ASSOCIATE( &
- & NPSP=>YRMP%NPSP)
+ & NPSP=>YDMP%NPSP)
 !     ------------------------------------------------------------------
 
 !*       1.    Add  the gradient

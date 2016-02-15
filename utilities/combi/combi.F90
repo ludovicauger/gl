@@ -4,12 +4,10 @@ PROGRAM COMBI
 !
 !     Purpose.
 !     --------
-!          This program calls different subroutines :
-!          to compute coefficient for this combination (STAT),
-!          to execute Singular Vectors combinations (COMBI_OPTI),
-!          to build perturbed Initial Conditions (COMBI_PERT),
-!          to provide values only over a particular area (MASQUE),
-!          to compute probability fields (PROBA).
+!        This program calls different subroutines : 
+!        to compute coefficient for this combination (COMBI_STAT),
+!        to execute Singular Vectors combinations (COMBI_OPTI),
+!        to build perturbed Initial Conditions (COMBI_PERT).
 !
 !     Method.
 !     -------
@@ -30,18 +28,21 @@ PROGRAM COMBI
 !     Modifications.
 !     --------------
 !        Original : DECEMBER 2004.
-!        Janvier 2007 : C. Labadie - redefinition des types selon ARPEGE
-!                                    passage en implicit none
-!                                    suppression de la subroutine abor1
-!
-!        Mars 2009 : L. Descamps - modifications pour couplage a AEARPE
+!        Janvier 2007 : C. Labadie  - redefinition des types selon ARPEGE
+!                                     passage en implicit none
+!                                     suppression de la subroutine abor1
+!	       Mars 2009    : L. Descamps - modifications pour couplage a AEARP
 !  ------------------------------------------------------------------
 !
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1,ONLY : JPIM, JPRB
+USE YOMLUN,   ONLY : NULOUT
 
- IMPLICIT NONE
-      INTEGER(KIND=JPIM) :: NMOD
-      LOGICAL            :: LVS,LANAP,LBRED
+IMPLICIT NONE
+
+INTEGER(KIND=JPIM) :: NMOD
+LOGICAL            :: LVS,LANAP,LBRED
+
+#include "abor1.intfb.h"
 
 !     Lecture du mode d'execution
 !
@@ -52,65 +53,41 @@ REWIND (4)
 READ(4,NAMMOD)
 CLOSE (4)
 !
-      SELECT CASE (NMOD)
-      CASE (1)
-       IF(LVS) THEN
-        CALL COMBI_OPTI(1)
-       ELSE
-        PRINT*,'PAS DE VS demande'
-       ENDIF
-      CASE (2)
-       IF(LVS) THEN
-         CALL COMBI_STAT(1)
-         CALL COMBI_OPTI(2)
-       ELSE
-        PRINT*,'PAS DE VS demande'
-       ENDIF
-      CASE (3)
-       IF((.NOT.LVS).AND.(.NOT.LANAP).AND.(.NOT.LBRED)) THEN
-        PRINT*,'Erreur NAMELIST namcombi'
-        PRINT*,'mettre LVS et/ou LANAP et/ou LBRED a TRUE'
-        STOP
-       ENDIF
-       IF((LVS).AND.(LANAP).AND.(LBRED)) THEN
-        PRINT*,'Erreur NAMELIST namcombi'
-        PRINT*,'CHOISIR LANAP ou LBRED'
-        STOP
-       ENDIF
-       IF((LVS).AND.(LANAP)) THEN
-        CALL COMBI_PERT(3)
-       ENDIF
-       IF((LVS).AND.(.NOT.LANAP).AND.(.NOT.LBRED)) THEN
-         CALL COMBI_PERT(2)
-       ENDIF
-       IF((.NOT.LVS).AND.(LANAP).AND.(.NOT.LBRED)) THEN
-         CALL COMBI_PERT(1)
-       ENDIF
-       IF((LVS).AND.(LBRED)) THEN
-         CALL COMBI_PERT(6)
-       ENDIF
-       IF((.NOT.LVS).AND.(LBRED).AND.(.NOT.LANAP)) THEN
-         CALL COMBI_PERT(4)
-       ENDIF
-       IF((LANAP).AND.(LBRED)) THEN
-         CALL COMBI_PERT(5)
-       ENDIF
-      CASE (4)
-        CALL MASQUE
-      CASE (5)
-        CALL PROBA
-      CASE (6)
-       IF(LBRED) THEN
-        CALL COMBI_STAT(2)
-       ELSE
-        PRINT*,'PAS DE BM demande'
-       ENDIF
-      CASE DEFAULT
-          PRINT*,'Erreur sur argument (1 ou 2)'
-      END SELECT
-!
-END
-         subroutine remark2
-         return
-         end
+WRITE(NULOUT,'('' [COMBI] /NAMMOD/ NMOD  = '',I2)') NMOD
 
+SELECT CASE (NMOD)
+  CASE (1)
+    IF(LVS) THEN
+      CALL COMBI_OPTI(1)
+    ELSE
+      CALL ABOR1(' [COMBI] Pas de VS demande. ABORT.')
+    ENDIF
+
+  CASE (2)
+    IF(LVS) THEN
+      CALL COMBI_STAT(1)
+	    CALL COMBI_OPTI(2)
+    ELSE
+      CALL ABOR1(' [COMBI] Pas de VS demande. ABORT.')
+    ENDIF
+
+  CASE (3)
+    IF(LVS.AND.LANAP.AND.LBRED) THEN
+      CALL ABOR1(' [COMBI] Erreur NAMELIST namcombi, choisir entre breeding et Aearp. ABORT.')
+    ELSE IF(.NOT.(LVS.OR.LANAP.OR.LBRED)) THEN
+      CALL ABOR1(" [COMBI] Erreur NAMELIST namcombi, choisir au moins un type d'initialisation. ABORT.")
+    ENDIF
+    CALL COMBI_PERT(LVS,LBRED,LANAP)
+
+  CASE (6)
+    IF(LBRED) THEN
+      CALL COMBI_STAT(2)
+    ELSE
+      CALL ABOR1(" [COMBI] Calcul d'un coefficient breeding sans breeding ! ABORT.")
+    ENDIF
+
+  CASE DEFAULT
+    CALL ABOR1(' [COMBI] Erreur sur argument : combi ne sait pas faire ! ABORT.')
+END SELECT
+!
+END PROGRAM COMBI

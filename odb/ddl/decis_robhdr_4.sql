@@ -1,7 +1,7 @@
 //
 //-- ODB/SQL file 'decis_robhdr_4.sql'
 //
-//   Last updated:  02-Feb-2005
+//   Last updated:  27-Apr-2015
 //
 
 READONLY; // .. except those marked with  UPDATED
@@ -17,10 +17,10 @@ CREATE VIEW decis_robhdr_4 AS
          report_event2 UPDATED,               // possibly updated (in ECMA)
          report_status UPDATED,               // possibly updated (in ECMA)
          codetype UPDATED,             // possibly updated (in ECMA)
-	 satellite_identifier,         // possibly updated (in ECMA)
          instrument_type UPDATED,             // possibly updated (in ECMA)
          retrtype UPDATED,             // possibly updated (in ECMA)
          areatype UPDATED,             // possibly updated (in ECMA)
+         satellite_identifier,         // r/o
          cellno,                       // r/o
          prodflag,                     // r/o
          wvc_qf,                       // r/o

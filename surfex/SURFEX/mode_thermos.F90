@@ -25,6 +25,7 @@
 !!    -------------
 !!      Original    28/08/94 
 !!      Modified    01/2006 : sea flux parameterization.
+!!      Modified    05/2015 : Saturation function of T. (E. Bazile)
 !--------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -80,6 +81,7 @@ REAL                            :: PPSAT  ! saturation vapor
                                           ! specific humidity
                                           ! with respect to
                                           ! water (kg/kg)
+REAL                            :: ZICE   ! 0= T>XTT and 1 for T<XTT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE                                          
 !-------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('MODE_THERMOS:PSAT_0D',0,ZHOOK_HANDLE)
@@ -87,7 +89,9 @@ IF (LHOOK) CALL DR_HOOK('MODE_THERMOS:PSAT_0D',0,ZHOOK_HANDLE)
 !*       1.    COMPUTE SATURATION VAPOR PRESSURE
 !              ---------------------------------
 !
-PPSAT = EXP( XALPW - XBETAW/PT - XGAMW*LOG(PT)  )
+ZICE=MAX(0.0,SIGN(1.0,XTT-PT))
+PPSAT = (1.-ZICE)*EXP( XALPW - XBETAW/PT - XGAMW*LOG(PT)  ) &
+       &  + ZICE *EXP( XALPI - XBETAI/PT - XGAMI*LOG(PT)  )
 !-------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('MODE_THERMOS:PSAT_0D',1,ZHOOK_HANDLE)
 !
@@ -110,6 +114,7 @@ IMPLICIT NONE
 !
 REAL, DIMENSION(:), INTENT(IN)                :: PT     ! Temperature (Kelvin)
 REAL, DIMENSION(SIZE(PT))                     :: PPSAT  ! saturation vapor pressure (Pa)
+REAL                                          :: ZICE   ! 0= T>XTT and 1 for T<XTT
 !
 INTEGER                         :: JJ !loop index
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -121,7 +126,9 @@ IF (LHOOK) CALL DR_HOOK('MODE_THERMOS:PSAT_1D',0,ZHOOK_HANDLE)
 !
 !cdir nodep
 DO JJ=1,SIZE(PT)
-  PPSAT(JJ) = EXP( XALPW - XBETAW/PT(JJ) - XGAMW*LOG(PT(JJ))  )
+  ZICE=MAX(0.0,SIGN(1.0,XTT-PT(JJ)))
+  PPSAT(JJ) = (1.-ZICE) * EXP( XALPW - XBETAW/PT(JJ) - XGAMW*LOG(PT(JJ))  ) &
+             &  + ZICE * EXP( XALPI - XBETAI/PT(JJ) - XGAMI*LOG(PT(JJ))  ) 
 ENDDO
 !-------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('MODE_THERMOS:PSAT_1D',1,ZHOOK_HANDLE)
@@ -181,6 +188,7 @@ END FUNCTION PSAT_1D
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    21/09/98 
+!!      Modified    05/2015 : Saturation function of T. (E. Bazile)
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -205,6 +213,7 @@ REAL                            :: PQSAT  ! saturation vapor
 REAL                           :: ZFOES  ! saturation vapor 
                                                         ! pressure
                                                         ! (Pascal) 
+REAL                           :: ZICE   ! 0= T>XTT and 1 for T<XTT
 !
 REAL                           :: ZWORK1
 REAL                           :: ZWORK2
@@ -217,7 +226,9 @@ ZWORK2 = XRD/XRV
 !*       1.    COMPUTE SATURATION VAPOR PRESSURE
 !              ---------------------------------
 !
-ZFOES = EXP( XALPW - XBETAW/PT - XGAMW*LOG(PT)  )
+ZICE=MAX(0.0,SIGN(1.0,XTT-PT))
+ZFOES = (1.-ZICE) * EXP( XALPW - XBETAW/PT - XGAMW*LOG(PT)  ) &
+     &  +   ZICE  * EXP( XALPI - XBETAI/PT - XGAMI*LOG(PT)  )
 ZWORK1    = ZFOES/PP
 !
 !*       2.    COMPUTE SATURATION HUMIDITY
@@ -284,6 +295,7 @@ END FUNCTION QSATW_0D
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    21/09/98 
+!!      Modified    05/2015 : Saturation function of T. (E. Bazile)
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -312,6 +324,7 @@ REAL, DIMENSION(SIZE(PT))                   :: ZFOES  ! saturation vapor
                                                         ! (Pascal) 
 !
 REAL, DIMENSION(SIZE(PT))                   :: ZWORK1
+REAL                                        :: ZICE   ! 0= T>XTT and 1 for T<XTT
 REAL                                        :: ZWORK2 
 INTEGER                         :: JJ !loop index
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -325,7 +338,9 @@ DO JJ=1,SIZE(PT)
 !*       1.    COMPUTE SATURATION VAPOR PRESSURE
 !              ---------------------------------
 !
-  ZFOES(JJ) = EXP( XALPW - XBETAW/PT(JJ) - XGAMW*LOG(PT(JJ))  )
+  ZICE=MAX(0.0,SIGN(1.0,XTT-PT(JJ)))
+  ZFOES(JJ) = (1.-ZICE) * EXP( XALPW - XBETAW/PT(JJ) - XGAMW*LOG(PT(JJ))  ) &
+           &   +  ZICE  * EXP( XALPI - XBETAI/PT(JJ) - XGAMI*LOG(PT(JJ))  )
   ZWORK1(JJ)    = ZFOES(JJ)/PP(JJ)
 !
 !*       2.    COMPUTE SATURATION HUMIDITY
@@ -396,6 +411,7 @@ END FUNCTION QSATW_1D
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    21/09/98 
+!!      Modified    05/2015 : Saturation function of T. (E. Bazile)
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -428,6 +444,7 @@ REAL, DIMENSION(SIZE(PT,1),SIZE(PT,2))        :: PQSAT  ! saturation vapor
 !
 INTEGER, DIMENSION(SIZE(PT,1)) :: IMASK
 !
+REAL            :: ZICE   ! 0= T>XTT and 1 for T<XTT
 REAL            :: ZFOES  ! saturation vapor pressure (Pascal) 
 INTEGER         :: JJ, JI, INL, IWORK   ! loop indexes
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -454,7 +471,9 @@ DO JJ=1,INL
 !*       1.    COMPUTE SATURATION VAPOR PRESSURE
 !              ---------------------------------
 !
-         ZFOES = EXP( XALPW - XBETAW/PT(JI,JJ) - XGAMW*LOG(PT(JI,JJ))  )
+         ZICE=MAX(0.0,SIGN(1.0,XTT-PT(JI,JJ)))
+         ZFOES = (1.-ZICE) * EXP( XALPW - XBETAW/PT(JI,JJ) - XGAMW*LOG(PT(JI,JJ))  ) &
+              &   +  ZICE  * EXP( XALPI - XBETAI/PT(JI,JJ) - XGAMI*LOG(PT(JI,JJ))  )
 !
 !*       2.    COMPUTE SATURATION HUMIDITY
 !              ---------------------------
@@ -521,7 +540,7 @@ END FUNCTION QSATW_2D
 !!      Book2 of documentation of Meso-NH 
 !!      Zeng, X., Zhao, M., and Dickinson, R. E., 1998 : Intercomparaison of bulk
 !!      aerodynamic algorithm for the computation of sea surface fluxes using
-!!      TOGA COARE and TAO data. Journal of Climate, vol 11, n°10, pp 2628--2644
+!!      TOGA COARE and TAO data. Journal of Climate, vol 11, num.10, pp 2628--2644
 !!
 !!
 !!    AUTHOR
@@ -531,6 +550,7 @@ END FUNCTION QSATW_2D
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    6/04/2005 
+!!      Modified    05/2015 : Saturation function of T. (E. Bazile)
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -981,6 +1001,7 @@ END FUNCTION QSATI_1D
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    21/09/98 
+!!      Modified    05/2015 : Saturation function of T. (E. Bazile)
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS

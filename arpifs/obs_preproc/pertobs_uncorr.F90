@@ -1,4 +1,4 @@
-SUBROUTINE PERTOBS_UNCORR (KDLEN,KDBDY,KSET,KOBSTYPE,KTSLOT,YDSTREAM)
+SUBROUTINE PERTOBS_UNCORR (KDLEN,KSET,KOBSTYPE)
 
 !**** SUBROUTINE PERTOBS_UNCORR - ADD SPATIALLY-UNCORRELATED RANDOM PERTURBATIONS TO OBSERVATIONS
 
@@ -12,9 +12,9 @@ SUBROUTINE PERTOBS_UNCORR (KDLEN,KDBDY,KSET,KOBSTYPE,KTSLOT,YDSTREAM)
 !**   INTERFACE
 !     ---------
 
-!     ***CALL PERTOBS_UNCORR (KDLEN,KDBDY,KSET,YDSTREAM)
+!     ***CALL PERTOBS_UNCORR (KDLEN,KSET,KOBSTYPE)
 
-!        PERTOBS_UNCORR IS CALLED FROM PERTORBS
+!        PERTOBS_UNCORR IS CALLED FROM PERTOBS
 
 !**   EXTERNALS
 !     ---------
@@ -28,27 +28,31 @@ SUBROUTINE PERTOBS_UNCORR (KDLEN,KDBDY,KSET,KOBSTYPE,KTSLOT,YDSTREAM)
 !     -------------
 !       Mar 2011 - L. Berre : add LELAM case (only white perturbations for the moment)
 !       Jan 2012 - L. Berre : replace test on LELAM by test on LPERT_SATOB_CORR
+!       Dec 2014 - C. Payan : specific random perturbations for SCATT set under LECMWF key -base cy40_op2.08
+!       Apr 2015 - LF. Meunier : remove useless arguments. no timeslots anymore
 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,  DR_HOOK
 USE YOMLUN   , ONLY : NULERR
-USE YOMCOCTP , ONLY : NSATOB, NSCATT, NSCAT2, NSCAT5, NSCAT6
-USE YOMSCC   , ONLY : NAENSEMBLE, NAEMEMBER, LPERT_SATOB_CORR
+USE YOMCOCTP , ONLY : NSCATT, NSCAT2, NSCAT5, NSCAT6
+USE YOMSCC   , ONLY : NAENSEMBLE, NAEMEMBER
 USE YOMANCS  , ONLY : RMDI
 USE YOMDB
 USE RANDOM_NUMBERS_MIX
+USE YOMCT0   , ONLY : LECMWF
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),       INTENT(IN)    :: KDLEN, KDBDY, KSET, KOBSTYPE, KTSLOT
-TYPE(RANDOMNUMBERSTREAM), INTENT(INOUT) :: YDSTREAM
+INTEGER(KIND=JPIM),       INTENT(IN)    :: KDELN, KSET, KOBSTYPE
 
-INTEGER(KIND=JPIM) :: ILEN, IMXBDY, ISEED, I, ICOUNT_DSTA, &
-                    & IRET, JOBS, JBODY, IBODY, ICOUNT_RSTA
-INTEGER(KIND=JPIM) :: INFO(1), IRSTA(4), IDSTA(4), ICMBDY(KDLEN)
-REAL(KIND=JPRB) :: ZHOOK_HANDLE, ZINFO(1), ZPERT
+INTEGER(KIND=JPIM)        :: ILEN, IMXBDY, ISEED, I, ICOUNT_DSTA, &
+                           & IRET, JOBS, JBODY, IBODY, ICOUNT_RSTA
+INTEGER(KIND=JPIM)        :: INFO(1), IRSTA(4), IDSTA(4), ICMBDY(KDLEN)
+REAL(KIND=JPRB)           :: ZHOOK_HANDLE, ZINFO(1), ZPERT
+TYPE(RANDOMNUMBERSTREAM)  :: YDSTREAM
+
 REAL(KIND=JPRB), ALLOCATABLE :: ZRAND(:)
 
 #include "getdb.h"
@@ -69,7 +73,7 @@ ILEN=KDLEN
 
 
 CALL GETDB ('PERTOBS_UNCORR',1,IRET,INFO,0,ZINFO,0, &
-          & KSET,KTSLOT,-1,-1,-1,-1)
+          & KSET,-1,-1,-1,-1,-1)
 IF (IRET/=ILEN) THEN
   WRITE(NULERR,'('' ** INCONSISTENT NO. OF OBSERVATIONS FROM GETDB'')')
   WRITE(NULERR,*)' Expecting ',ILEN,', but got =',IRET
@@ -108,19 +112,19 @@ OBS_LOOP: DO JOBS = 1,ILEN
 !      Generate the perturbation.
     I = JBODY + (JOBS-1)*IMXBDY
 
-    IF (KOBSTYPE==NSCATT) THEN
+    IF (IOBSTYPE==NSCATT.AND.LECMWF) THEN
       IF (ANY(ROBHDR(JOBS,MDB_CODETYPE_AT_HDR)==(/NSCAT5,NSCAT6/))) THEN
-!      QuickSCAT/Oceansat obseravtion error is too large -- use smaller perturbation
+!      QuickSCAT/Oceansat observation error is too large -- use smaller perturbation
         ZPERT = ZRAND(I)*1.2_JPRB
       ELSEIF (ROBHDR(JOBS,MDB_CODETYPE_AT_HDR)==NSCAT2) THEN
-!      ERS obseravtion error is too large -- use smaller perturbation
+!      ERS observation error is too large -- use smaller perturbation
         ZPERT = ZRAND(I)*1.4_JPRB
       ELSE
 !      Any other SCATT: use the specified observation error
         ZPERT = ZRAND(I)*ROBODY(IBODY,MDBFOE)
       ENDIF
     ELSE
-!      Any other observation type: use the specified observation error
+!      Any other observation type or .not.LECMWF: use the specified observation error
       ZPERT = ZRAND(I)*ROBODY(IBODY,MDBFOE)
     ENDIF
 

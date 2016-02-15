@@ -40,6 +40,8 @@ SUBROUTINE CPFPFILTER(KRESOL,KFPCMAX,KCMAX,PSTRET,PMAXDEV)
 
 !     MODIFICATIONS.
 !     --------------
+!      LF Meunier 19-Jul-2015 Remove useless array and computations. Move
+!                             Open-MP to a lower level (to save memory)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -342,30 +344,17 @@ IF (LLCONT) THEN
 
 ELSE
 
-!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) &
-!$OMP & PRIVATE(JMLOC,IOFF0,IM,ZSPECC,JDOM,JF,JN,ZFILTC,ZSPECT,II,ID1,ID2,ZCONT,ZDILA)
   DO JMLOC=1,INUMP
 
     IOFF0=IOFF(JMLOC)
     IM=IMYMS(JMLOC)
     ID1=ICMAX-IM+1
     ID2=ISMAX-IM+1
-    ALLOCATE(ZDILA(ID1,ID2,1))
+
     ALLOCATE(ZCONT(ID1,ID2,1))
-    ALLOCATE(ZSPECT(ID2,ID2))  
-    ALLOCATE(ZSPECC(ID1,ID2))
-    ALLOCATE(ZFILTC(ID1,ID2))
+    ALLOCATE(ZDILA(ID1,ID2,1))
 
 !*  3.1   Canonical injection into the geographical sphere
-
-    DO JF=1,ID2
-      DO JN=1,ID2
-        ZSPECT(JN,JF)=0.0_JPRB
-      ENDDO
-    ENDDO
-    DO JF=1,ID2
-      ZSPECT(JF,JF)=1.0_JPRB
-    ENDDO
 
     CALL DILAT_CALC(IM,ICMAX,ISMAX,IDGNH,ZPNMS(:,IPMS(IM)+2), &
      & ZW(1:IDGNH),ZMAPP,ZPNMC(:,IPMSC(IM)-ICMAX+ISMAX+2),ZCONT(:,:,1), &
@@ -382,40 +371,44 @@ ELSE
         CALL ABOR1('CPFPFILTER : TOO MUCH DEVIATION FROM IDENTITY')
       ENDIF
     ENDIF
-    CALL MXMAOP(ZDILA(:,:,1),1,ID1,ZSPECT,1,ID2,ZSPECC,1,ID1, &
-     & ID1,ID2,ID2)  
+
+    ALLOCATE(ZSPECC(ID1,ID2))
+    ALLOCATE(ZSPECT(ID2,ID2))  
 
 !*  3.2   Computation of filtering matrix for each subdomain
 
     DO JDOM=1,NFPDOM
       IF (LFPFIL(JDOM) .AND. IVSET(JDOM)==IMYSETV) THEN
 
+        !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JN)
         DO JF=1,ID2
-          DO JN=1,ICMAX-IM+1
-            ZFILTC(JN,JF)=ZSPECC(JN,JF)*RFPFIL(JN+IM-1,JDOM)
+          DO JN=1,ID1
+            ZSPECC(JN,JF)=ZDILA(JN,JF,1)*RFPFIL(JN+IM-1,JDOM)
           ENDDO
         ENDDO
-        CALL MXMAOP(ZCONT(:,:,1),ID1,1,ZFILTC,1,ID1,ZSPECT,1, &
+        !$OMP END PARALLEL DO 
+
+        CALL MXMAOP(ZCONT(:,:,1),ID1,1,ZSPECC,1,ID1,ZSPECT,1, &
          & ID2,ID2,ID1,ID2)
 
+        !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JN, II)
         DO JF=1,ID2
           II=IOFF0+ID2*(JF-1)
           DO JN=1,ID2
             RFPMAT(II+JN,JDOM)=MIN(1._JPRB,MAX(-1._JPRB,ZSPECT(JN,JF)))
           ENDDO
         ENDDO
+        !$OMP END PARALLEL DO 
       
       ENDIF
     ENDDO
 
     DEALLOCATE(ZSPECC)
-    DEALLOCATE(ZFILTC)
     DEALLOCATE(ZSPECT)
     DEALLOCATE(ZDILA)
     DEALLOCATE(ZCONT)
 
   ENDDO !JMLOC
-!$OMP END PARALLEL DO
 
 ENDIF
 
@@ -478,3 +471,4 @@ DEALLOCATE(ISRANGE,ISRANGE2,IOFF)
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CPFPFILTER',1,ZHOOK_HANDLE)
 END SUBROUTINE CPFPFILTER
+

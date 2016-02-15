@@ -1,5 +1,5 @@
   !     ########################################################################
-      SUBROUTINE DEFAULT_SSO(HROUGH,PFRACZ0,PCOEFBE,OSHAD,KFRAC_SHA,ODSV,ODSH,ODSL)
+      SUBROUTINE DEFAULT_SSO(HROUGH,PFRACZ0,PCOEFBE,OORORAD,KSECTORS,ODSV,ODSH,ODSL)
 !     ########################################################################
 !
 !!****  *DEFAULT_ISBA* - routine to set default values for 
@@ -29,6 +29,7 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    10/2010
+!!      A. Mary     04/2015    Ororad rewriting
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -41,8 +42,8 @@ IMPLICIT NONE
  CHARACTER(LEN=4), INTENT(OUT) :: HROUGH
 REAL, INTENT(OUT) :: PFRACZ0
 REAL, INTENT(OUT) :: PCOEFBE
-LOGICAL, INTENT(OUT) :: OSHAD
-INTEGER, INTENT(OUT) :: KFRAC_SHA
+LOGICAL, INTENT(OUT) :: OORORAD
+INTEGER, INTENT(OUT) :: KSECTORS
 LOGICAL, INTENT(OUT) :: ODSV, ODSH, ODSL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
@@ -55,8 +56,8 @@ IF (LHOOK) CALL DR_HOOK('DEFAULT_SSO',0,ZHOOK_HANDLE)
 HROUGH = "BE04"
 PFRACZ0 = 2.
 PCOEFBE = 2.
-OSHAD = .FALSE.
-KFRAC_SHA = 8
+OORORAD = .FALSE.
+KSECTORS = 8
 ODSV = .FALSE.
 ODSH = .FALSE.
 ODSL = .FALSE.

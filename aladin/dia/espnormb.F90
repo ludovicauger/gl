@@ -1,4 +1,4 @@
-SUBROUTINE ESPNORMB(PX,KLEV,PSN,PSM,PMET,KFLEV,KFLSUR,LDNWAVE)
+SUBROUTINE ESPNORMB(YDDIM,PX,KLEV,PSN,PSM,PMET,KFLEV,KFLSUR,LDNWAVE)
 
 !**** *ESPNORMB* - Compute norms in spectral space - Aladin
 
@@ -47,12 +47,13 @@ SUBROUTINE ESPNORMB(PX,KLEV,PSN,PSM,PMET,KFLEV,KFLSUR,LDNWAVE)
 !        R. El Khatib : 04-08-05 use YEMDIM instead of calling ellips
 !        R. El Khatib : 04-08-05 + loops on levels and local wave numbers
 !        B. Bochenek 15-04-2013 - Phasing cy40, coherence with modified modules
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMDIM   , ONLY : TDIM
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : YRDIM
 USE YOMLAP   , ONLY : YRLAP
 USE YEMLAP   , ONLY : YRLEP
 USE YEMDIM   , ONLY : YREDIM
@@ -61,14 +62,15 @@ USE YEMDIM   , ONLY : YREDIM
 
 IMPLICIT NONE
 
+TYPE(TDIM) , INTENT(INOUT) :: YDDIM
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLSUR 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PX(KFLSUR,YRDIM%NSPEC2) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PX(KFLSUR,YDDIM%NSPEC2) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
-REAL(KIND=JPRB)                  :: PSN(KFLEV,YRDIM%NUMP) ! Argument NOT used
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSM(KFLEV,YRDIM%NUMP) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PMET(YRDIM%NSPECG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSM(KFLEV,YDDIM%NUMP) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PMET(YDDIM%NSPECG) 
 LOGICAL           ,INTENT(IN)    :: LDNWAVE 
+REAL(KIND=JPRB)                  :: PSN(KFLEV,YDDIM%NUMP) ! Argument NOT used
 
 !     ------------------------------------------------------------------
 
@@ -82,7 +84,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ESPNORMB',0,ZHOOK_HANDLE)
 
-ASSOCIATE( NSPECG=>YRDIM%NSPECG, NSCEPC2=>YRDIM%NSPEC2, NUMP=>YRDIM%NUMP, &
+ASSOCIATE(NSPECG=>YDDIM%NSPECG, NSCEPC2=>YDDIM%NSPEC2, NUMP=>YDDIM%NUMP, &
          & NISNAX=>YREDIM%NISNAX )
 !     ------------------------------------------------------------------
 

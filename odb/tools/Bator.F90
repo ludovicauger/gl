@@ -25,6 +25,7 @@ PROGRAM Bator
 !          15/10/2010 P. Marguinaud      : read number of procs on more than 2 chars
 !          31/10/2010 R. El Khatib       : DEBUG printouts
 !          07/07/2011 F. Guillaume       : call to ReadGpssolWhiteList
+!          29/07/2015 F. Guillaume       : call to ReadNetcfdConfig and add NETCDF format.
 !***************************************************************************************************
 
 USE PARKIND1,           ONLY : jpim, jprb, jpib
@@ -37,6 +38,7 @@ USE BATOR_INIT_MOD
 USE BATOR_LECTURES_MOD
 USE BATOR_SAISIES_MOD
 USE BATOR_UTIL_MOD
+USE BATOR_POOL_BALANCE_MOD
 USE YOMDB  
 USE YOMCOCTP,           ONLY : nscatt, nradar
 USE CONTEXT,            ONLY : mctx_debug_proc
@@ -73,7 +75,7 @@ CHARACTER(LEN=20) :: dbname
 CHARACTER(LEN=3)  :: type_open
 CHARACTER(LEN=1)  :: cdname
 
-INTEGER(KIND=jpim) :: j, iw0, ilw, ilzw
+INTEGER(KIND=jpim) :: j, ilw, ilzw
 INTEGER(KIND=jpib) :: jw
 REAL(KIND=JPRB) :: ZMEANZENT,ZMEANZWAGON
 
@@ -123,6 +125,7 @@ ELSE
   CALL Abor1('** ERROR - BATOR : BATOR_NBSLOT not defined or = 0.')
 ENDIF
 
+CALL ReadNetcfdConfig
 CALL ReadBufrConfig
 CALL ReadGpssolWhiteList(INbAllowedGpssol,TS_Gpssol,GpssolMethod)
 CALL Bator_LecRefdata(inbfic) 
@@ -182,6 +185,8 @@ DO jfic = 1, inbfic_loc(myproc)
     CALL Bator_LecBufr0(numfic)
   ELSE IF (trim(TREF_FICOBS(numfic)%format) == 'GRIB') THEN 
     CALL Bator_LecGrib0(numfic)
+  ELSE IF (trim(TREF_FICOBS(numfic)%format) == 'NETCDF') THEN 
+    CALL Bator_LecNetcdf0(numfic)
   ENDIF
   INBOBS = INBOBS + TREF_FICOBS(numfic)%nbobs
   INBWTOT = INBWTOT + TREF_FICOBS(numfic)%nbwag
@@ -238,6 +243,10 @@ DO jfic = 1, inbfic_loc(myproc)
     WRITE(BATOUT,203) 'GRIB.'//TRIM(TREF_FICOBS(numfic)%nomfic), &
                      & TRIM(TREF_FICOBS(numfic)%type)
     CALL bator_lecgrib(numfic,jobs,jw)
+  ELSE IF (trim(TREF_FICOBS(numfic)%format) == 'NETCDF') THEN
+    WRITE(BATOUT,203) 'NETCDF.'//TRIM(TREF_FICOBS(numfic)%nomfic), &
+                     & TRIM(TREF_FICOBS(numfic)%type)
+    CALL Bator_LecNetcdf(numfic,jobs,jw)
   ELSE
     WRITE (cl_error,FMT='("** ERROR - BATOR : unknown type ",A)') TRIM(TREF_FICOBS(numfic)%format)
     CALL Abor1(TRIM(cl_error))
@@ -325,7 +334,6 @@ ENDIF
 
 ! 10 remplissage des tables
 !--------------------------
-iw0 = 0
 DO jpool = 1, INBPOOL
   NUMPOOL = pool_list(myproc,jpool) + ipool0
   IF (ITNBOPO(jpool) == 0) THEN
@@ -333,8 +341,7 @@ DO jpool = 1, INBPOOL
     CYCLE
   ENDIF
   IF (mctx_debug_proc > 0) WRITE(BATOUT,*) ' **** Traitement du pool :',NUMPOOL,' ****'
-  j = INT(SUM(ITNBOPO(0:jpool-1)))
-  INBWAG = INT(SUM(ZDATALOC(j+1:j+ITNBOPO(jpool),1)))
+  INBWAG = pool_balance_nwagons_odb(jpool)
   IF (INBWAG < 0 ) CALL Abor1('** ERROR - BATOR : nombre de wagon > 2147483647')
   ilzw = 3   ! dimensionnement du tableau de travail 
   IF (ITNBDATA(jpool,NSCATT,1) > 0) ilzw = MAX(ilzw,16)
@@ -344,13 +351,14 @@ DO jpool = 1, INBPOOL
   IF(mctx_debug_proc > 0) WRITE(BATOUT,*) 'zdatawag ',SHAPE(ZDATAWAG(:,:))
   ZDATAWAG(:,:) = RABSO
   CALL bator_ecrloco(jpool,ITNBDATA(:,:,:))
-  CALL bator_ecrbody(jpool,iw0)  
+  CALL bator_ecrbody(jpool)
   CALL bator_ecrerrstat(jpool) 
   CALL bator_ecrgene(jpool)  ! desc, ddrs
   DEALLOCATE (ZDATAWAG)
   cdname = '*'
   CALL swapoutdb(cdname,NUMPOOL,.TRUE.)
 ENDDO
+IF (INBOBS > 0) call pool_balance_free
 WRITE(BATOUT,*)
 
 ! 11 fermeture base de donnees

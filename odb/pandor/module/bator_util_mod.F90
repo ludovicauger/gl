@@ -21,7 +21,7 @@ MODULE BATOR_UTIL_MOD
 ! History :
 !           08/07/2009 F. Guillaume : ajout de : print_satsel, print_satsid, print_satsens,
 !                                     print_satsurf, SelSclAndFov et SelChannels.
-!           16/09/2009 F. Guillaume : d�placement des routines precedentes dans bator_decodbufr_mod
+!           16/09/2009 F. Guillaume : déplacement des routines precedentes dans bator_decodbufr_mod
 !           07/10/2009 F. Guillaume : supression de la routine bator_ctrltab
 !           18/06/2010 F. Guillaume : call to ABOR1() instead using STOP
 !           26/09/2012 C. Payan     : map_mfids added (mf map_reportype obverse)
@@ -216,6 +216,7 @@ SUBROUTINE bator_lamflag
 !     JD. Gril 24-Nov-2004   Modifs for Mercator Rotated Tilted
 !     C. Fischer 2005-04-29  Add new obstypes to cope with Arome
 !     D. Puech               bator adaptation
+!     F. Taillefer  12-2015  Force redzone to 0 in canari
 !**************************************************************************************************
 
 !  Declaration of variables
@@ -317,6 +318,8 @@ SUBROUTINE bator_lamflag
  
   ZEXTX = 1000.0_JPRB*Z_CANZONE/EFDELX
   ZEXTY = 1000.0_JPRB*Z_CANZONE/EFDELY 
+
+  IF (.NOT.LVAR) REDZONE = 0.0_JPRB
  
 ! Either actual values were read from namelist, or we reset defaults to redzone
 !--------------------------------------------
@@ -987,27 +990,37 @@ satinst   = NABSO
 if ((sensor == 150) .and. (satid ==   2) .and. (obstype ==  9) .and. (codetype == 122)) then
   groupid   =   10
   reportype = 9003
-  satinst   =  150
+  satinst   =  sensor
 endif
 if ((sensor == 313) .and. (satid == 281) .and. (obstype ==  9) .and. (codetype == 301)) then
   groupid   =   10
   reportype = 9004
-  satinst   =  313
+  satinst   =  sensor
 endif
 if ((sensor == 190) .and. (satid ==   4) .and. (obstype ==  9) .and. (codetype == 139)) then
   groupid   =   10
   reportype = 9005
-  satinst   =  190
+  satinst   =  sensor
 endif
 if ((sensor == 288) .and. (satid == 421) .and. (obstype ==  9) .and. (codetype == 302)) then
   groupid   =   10
   reportype = 9006
-  satinst   =  288
+  satinst   =  sensor
 endif
 if ((sensor == 190) .and. (satid ==   3) .and. (obstype ==  9) .and. (codetype == 139)) then
   groupid   =   10
   reportype = 9007
-  satinst   =  190
+  satinst   =  sensor
+endif
+if ((sensor == 314) .and. (satid == 801) .and. (obstype ==  9) .and. (codetype == 302)) then
+  groupid   =   10
+  reportype = 9008
+  satinst   =  sensor
+endif
+if ((sensor == 686) .and. (satid == 502) .and. (obstype ==  9) .and. (codetype == 302)) then
+  groupid   =   10
+  reportype = 9009
+  satinst   =  sensor
 endif
 
 ! AMSUB & MHS
@@ -1224,7 +1237,7 @@ if ((satid == 784) .and. (obstype ==  3) .and. (codetype ==  90)) then
   reportype = 8021
 end if
 
-! SSMIS
+! SSMIS/GMI
 if ((sensor == 10) .and. (satid == 249) .and. (obstype ==  7) .and. (codetype == 210)) then 
   groupid   =    25
   reportype = 24001
@@ -1238,6 +1251,11 @@ end if
 if ((sensor == 10) .and. (satid == 286) .and. (obstype ==  7) .and. (codetype == 210)) then     !MF -> ECMWF=16/215
   groupid   =    14  ! ECMWF - MF=25
   reportype = 13003  ! ECMWF - MF=24003
+  satinst   =   908
+end if
+if ((sensor == 10) .and. (satid == 288) .and. (obstype ==  7) .and. (codetype == 210)) then     !MF -> ECMWF=16/215
+  groupid   =    51  ! 
+  reportype = 50001  ! 
   satinst   =   908
 end if
 
@@ -1472,4 +1490,3 @@ END SUBROUTINE map_mfids
 
 END MODULE BATOR_UTIL_MOD
 !=====================================================================
-

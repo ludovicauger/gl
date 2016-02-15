@@ -35,6 +35,7 @@ SUBROUTINE SAT_AVG_STDEV_FILTER(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, &
 ! Modifications :
 ! -------------
 !   09-Dec-2014 LF Meunier  - Restrict the check to a few surface sensitive channels
+!   30-Apr-2015 LF Meunier  - Add suport for SSMI/S
 
 ! End Modifications
 ! ----------------------------------------------------------------------------
@@ -47,7 +48,7 @@ USE YOMNMEV  , ONLY : ND1EVENT
 USE YOMSATS  , ONLY : MSENSOR_CHANCOUNT
 USE VARNO_MODULE, ONLY : VARNO
 USE ODB_INTERFACE, ONLY: AVIEW
-USE RTTOV_CONST  , ONLY : INST_ID_ATMS
+USE RTTOV_CONST  , ONLY : INST_ID_ATMS, INST_ID_SSMIS
 
 ! ----------------------------------------------------------------------------
 
@@ -106,7 +107,25 @@ SELECT CASE (KSENSOR)
 
 ! ----------------------------------------------------------------------------
 
-  !* 2.  Default
+  !* 2.  SSMIS Thresholds
+
+  CASE (INST_ID_SSMIS)
+
+    ZSTDEV_THRESHOLD(:)     = ZHUGE_THRES
+    ZSTDEV_THRESHOLD(15)    = 4.5_JPRB ! Channel 37H
+    ZSTDEV_THRESHOLD(17)    = 6.0_JPRB ! Channel 91V
+
+    LLAPPLY_THRESHOLD(:,:) = .FALSE.
+    ! Channel 15 threshold applied to channel 1-5 and 8-18
+    LLAPPLY_THRESHOLD(1:5, 15) = .TRUE.
+    LLAPPLY_THRESHOLD(8:18, 15) = .TRUE.
+    ! Channel 17 threshold applied to channel 1-5 and 8-18
+    LLAPPLY_THRESHOLD(1:5, 17) = .TRUE.
+    LLAPPLY_THRESHOLD(8:18, 17) = .TRUE.
+
+! ----------------------------------------------------------------------------
+
+  !* 3.  Default
 
   CASE DEFAULT
 

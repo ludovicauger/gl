@@ -1,5 +1,5 @@
 !     #########################
-      SUBROUTINE AVERAGE2_OROGRAPHY(L_SHAD)
+      SUBROUTINE AVERAGE2_OROGRAPHY
 !     #########################
 !
 !!**** *AVERAGE2_OROGRAPHY* computes the cover fractions
@@ -29,17 +29,16 @@
 !!
 !!    Original    10/12/97
 !!    C.Wastl        09/14
+!!    A. Mary     04/2015    Ororad rewriting
 !----------------------------------------------------------------------------
 !
 !*    0.     DECLARATION
 !            -----------
 !
 USE MODD_PGDWORK,       ONLY : NSIZE, XSUMVAL, XSUMVAL2, LSSQO, XSSQO, NSSO, &
-                               XSUMVAL4, XSUMVAL5, FILEN_SHA, NSIZE2, NSIZE3, & !orographic shadowing
-                               NSIZE4, SHA_NR, MAXRSH, MINRSH 
+                               XFSSQO, NFSSQO
 USE MODD_SURF_ATM_SSO_n, ONLY : XAVG_ZS, XSSO_STDEV, XSIL_ZS, &
-                                NFRAC_SHA, XAVG_SLO, FRASP, RSLOPE, XAVG_SVF, & !orographic shadowing
-                                XSHA, XSHB
+                                LORORAD
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -50,7 +49,6 @@ IMPLICIT NONE
 !
 !*    0.1    Declaration of arguments
 !            ------------------------
-LOGICAL, INTENT(IN)      :: L_SHAD !switch for orographic shadowing
 !
 !
 !*    0.2    Declaration of other local variables
@@ -68,7 +66,6 @@ INTEGER                  :: ILUOUT
 IF (LHOOK) CALL DR_HOOK('AVERAGE2_OROGRAPHY',0,ZHOOK_HANDLE)
 
 CALL GET_LUOUT('LFI   ',ILUOUT)
-IF(.NOT.L_SHAD)THEN
 !
 !----------------------------------------------------------------------------
 !
@@ -104,57 +101,17 @@ DO JL=1,SIZE(XSIL_ZS)
   
 END DO
 
-ELSE IF(L_SHAD)THEN
+IF (LORORAD) THEN
 !
 !----------------------------------------------------------------------------
 !
-!*    4.     Orographic shadowing
-!            --------------
+!*    4.     Orographic radiation parameters
+!            -------------------------------
 !
-  IF (FILEN_SHA=='YSLO')THEN
-    WHERE (NSIZE2(:)/=0)
-       XAVG_SLO(:)=XSUMVAL4(:)/NSIZE2(:)
-    END WHERE
-
-  ELSE IF (FILEN_SHA=='YASP')THEN
-    DO JFRAC=1,NFRAC_SHA
-      WHERE (NSIZE2(:)/=0)
-         FRASP(:,JFRAC)=float(NSIZE3(:,JFRAC))/float(NSIZE2(:))
-      END WHERE
-      WHERE (NSIZE4(:,JFRAC)/=0)
-         RSLOPE(:,JFRAC)=XSUMVAL5(:,JFRAC)/NSIZE4(:,JFRAC)
-      END WHERE
-    END DO
-
-  ELSE IF (FILEN_SHA=='YSVF')THEN
-    WHERE (NSIZE2(:)/=0)
-       XAVG_SVF(:)=XSUMVAL4(:)/NSIZE2(:)
-    END WHERE  
-
-  ELSE IF (FILEN_SHA=='YLHA')THEN
-    MAXRSH(:)=MAXRSH(:)*XPI/180.
-    MINRSH(:)=MINRSH(:)*XPI/180.
-    RSHEND=SIZE(MAXRSH)
-    DO RSHL=1,RSHEND
-       IF((NSIZE2(RSHL)==0).OR.(MAXRSH(RSHL)<=0.01))THEN
-       XSHA(RSHL,SHA_NR)=1.
-       XSHB(RSHL,SHA_NR)=1.
-       ELSE
-          IF((MAXRSH(RSHL)-MINRSH(RSHL))<=0.01)THEN
-            MINRSH(RSHL)=MAXRSH(RSHL)-0.01
-            XSHA(RSHL,SHA_NR)=1./(SIN(MAXRSH(RSHL))-SIN(MINRSH(RSHL)))
-            XSHB(RSHL,SHA_NR)=-XSHA(RSHL,SHA_NR)*SIN(MINRSH(RSHL))
-          ELSE
-            XSHA(RSHL,SHA_NR)=(1.-1./FLOAT(NSIZE2(RSHL)))/(SIN(MAXRSH(RSHL))-SIN(MINRSH(RSHL)))
-            XSHB(RSHL,SHA_NR)=-XSHA(RSHL,SHA_NR)*SIN(MINRSH(RSHL))
-          END IF
-       END IF
-    END DO
-    WHERE(XSHB(:,SHA_NR)<-1.0)XSHB(:,SHA_NR)=-1.0
-    WHERE(XSHB(:,SHA_NR)>1.0)XSHB(:,SHA_NR)=1.0
-  END IF
-
-END IF
+  WHERE(NFSSQO(:,:,:) /= 0)
+    XFSSQO(:,:,:) = XFSSQO(:,:,:) / NFSSQO(:,:,:)
+  END WHERE
+ENDIF
 !
 IF (LHOOK) CALL DR_HOOK('AVERAGE2_OROGRAPHY',1,ZHOOK_HANDLE)
 !

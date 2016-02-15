@@ -1,4 +1,4 @@
-SUBROUTINE SUETRANS
+SUBROUTINE SUETRANS(YDGEOMETRY)
 
 !**** *SUETRANS * - Resolution dependent Initialization of the transform package (LAM models)
 
@@ -38,18 +38,19 @@ SUBROUTINE SUETRANS
 !        R. El Khatib  06-Feb-2013 LDEQ_REGIONS=.F. in LAM
 !        A. Bogatchev 11-04-2013 phasing cy40, coherence with modified modules 
 !                                and renamed namelists and functions
+!                                O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : YRDIM
-USE YOMGEM   , ONLY : YRGEM
+USE YOMLUN   , ONLY : NULOUT, NULNAM
 USE YOMMP0   , ONLY : LSPLIT
 USE YEMGEO   , ONLY : YREGEO
 USE YEMDYN   , ONLY : YREDYN
 USE YEMDIM   , ONLY : YREDIM
-USE YOMTRANS , ONLY : RDISTR_E
+USE YOMTRANS , ONLY : RDISTR_E, LUSEFLT, LUSERPNM, LKEEPRPNM, LFFT992, &
+                    & LFFTW, LALLOPERM
 
 !     ------------------------------------------------------------------
 
@@ -57,14 +58,19 @@ IMPLICIT NONE
 
 !     ------------------------------------------------------------------
 
+TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
 INTEGER(KIND=JPIM) :: IDGUX
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+#include "namtrans.nam.h"
+
 #include "esetup_trans.h"
 
 #include "abor1.intfb.h"
+
+#include "posnam.intfb.h"
 
 !      -----------------------------------------------------------------
 
@@ -73,18 +79,30 @@ IF (LHOOK) CALL DR_HOOK('SUETRANS',0,ZHOOK_HANDLE)
 ASSOCIATE( &
  & TCDIS=>YREDYN%TCDIS, &
  & NNOEXTZL=>YREDIM%NNOEXTZL, NNOEXTZG=>YREDIM%NNOEXTZG, &
- & NLOENG=>YRGEM%NLOENG, &
- & NRESOL=>YRDIM%NRESOL, NDGLG=>YRDIM%NDGLG, NSMAX=>YRDIM%NSMAX, &
- & NMSMAX=>YRDIM%NMSMAX, NDGUXG=>YRDIM%NDGUXG, &
+ & NLOENG=>YDGEOMETRY%YRGEM%NLOENG, &
+ & NRESOL=>YDGEOMETRY%YRDIM%NRESOL, NDGLG=>YDGEOMETRY%YRDIM%NDGLG, NSMAX=>YDGEOMETRY%YRDIM%NSMAX, &
+ & NMSMAX=>YDGEOMETRY%YRDIM%NMSMAX, NDGUXG=>YDGEOMETRY%YRDIM%NDGUXG, &
  & EXWN=>YREGEO%EXWN, EYWN=>YREGEO%EYWN)
 !     ------------------------------------------------------------------
+
+LFFT992 = .TRUE.
+LFFTW = .FALSE.
+
+CALL POSNAM(NULNAM,'NAMTRANS')
+READ(NULNAM,NAMTRANS)
+
+WRITE(NULOUT,*) ' LFFT992=',LFFT992,' LFFTW=',LFFTW
+IF (LFFTW .AND. LFFT992) THEN
+  WRITE(NULOUT,*) ' WARNING : LFFT992 WILL PREVAIL'
+ENDIF
 
 !*     1.  Setup
 
 IDGUX=NDGUXG+INT((RDISTR_E*(NDGLG-NDGUXG)))
 CALL ESETUP_TRANS(KMSMAX=NMSMAX,KSMAX=NSMAX,KDGL=NDGLG,KLOEN=NLOENG(1:NDGLG),&
  & LDSPLIT=LSPLIT,KTMAX=NSMAX,KDGUX=IDGUX,PEXWN=EXWN,KRESOL=NRESOL,&
- & PEYWN=EYWN,PTCDIS=TCDIS,KNOEXTZL=NNOEXTZL,KNOEXTZG=NNOEXTZG)    
+ & PEYWN=EYWN,PTCDIS=TCDIS,KNOEXTZL=NNOEXTZL,KNOEXTZG=NNOEXTZG,&
+ & LDUSEFFT992=LFFT992,LDUSEFFTW=LFFTW)
 
 IF (NRESOL/=1) THEN
   CALL ABOR1 ('SUETRANS: MODEL RESOLUTION MUST HAVE NRESOL==1')

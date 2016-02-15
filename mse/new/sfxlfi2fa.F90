@@ -1,4 +1,4 @@
-SUBROUTINE SFXLFI2FA
+SUBROUTINE SFXLFI2FA(YDGEOMETRY)
 
 !**** *SFXLFI2FA*  - Convert SURFEX files from LFI to FA
 
@@ -14,22 +14,24 @@ SUBROUTINE SFXLFI2FA
 !      for XX/YY
 !      Philippe Marguinaud : 05-May-2013 : Convert ARPEGE files
 !      Philippe Marguinaud : 01-Oct-2014 : Support for masks
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1, ONLY : JPRB, JPIM
 USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 
-USE MODD_IO_SURF_ARO, ONLY : SURFEX_FIELD_BUF_ADD,       &
+USE MODD_IO_SURF_ARO, ONLY : SURFEX_FIELD_BUF_ADD,&
                            & SURFEX_FIELD_BUF_SET_RECORD,&
-                           & SURFEX_FIELD_BUF_DEALLOC,   &
-                           & SURFEX_FIELD_BUF_DUMP,      &
+                           & SURFEX_FIELD_BUF_DEALLOC,&
+                           & SURFEX_FIELD_BUF_DUMP,&
                            & SURFEX_FIELD_BUF_WRITE_MISC,&
-                           & SURFEX_FIELD_BUF_CACHE,     &
-                           & SURFEX_FIELD_BUF,           &
-                           & CPREFIX_SFX1,               &
-                           & CPREFIX_SFX2,               &
+                           & SURFEX_FIELD_BUF_CACHE,&
+                           & SURFEX_FIELD_BUF,&
+                           & CPREFIX_SFX1,&
+                           & CPREFIX_SFX2,&
                            & NGPTOTG
-USE SFXFLDDESC_MOD, ONLY : SFXFLDDESC_LOOKUP, & 
+USE SFXFLDDESC_MOD, ONLY : SFXFLDDESC_LOOKUP,&
                          & SFXFLDDESC
 USE XRD_GETOPTIONS
 
@@ -40,6 +42,7 @@ IMPLICIT NONE
 #include "xxyy2lfi.h"
 #include "sfxfagrok.h"
 
+TYPE(GEOMETRY), INTENT(INOUT)   :: YDGEOMETRY
 CHARACTER (LEN=128) :: CL_FA_  ! file 1
 CHARACTER (LEN=128) :: CL_LFI  ! file 2
 CHARACTER (LEN=128), POINTER :: CLFD (:)
@@ -87,10 +90,10 @@ REAL (KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK ('SFXLFI2FA',0,ZHOOK_HANDLE)
 
-#define TESTIREP(M) IF(IREP/=0)THEN;PRINT*,M,'@',__FILE__,':',__LINE__;STOP 1;ENDIF
+#define TESTIREP(M) if(IREP/=0)THEN;PRINT*,M,'@',__FILE__,':',__LINE__;STOP 1;ENDIF
 
-CALL INITOPTIONS (CDMESSAGE = 'sfxlfi2fa converts SURFEX files from LFI to FA format; note that the &
-                &output file have to exist with the appropriate FA cadre; it can be created from &
+CALL INITOPTIONS (CDMESSAGE = 'sfxlfi2fa converts SURFEX files from LFI to FA format; note that the&
+&;                &output file have to exist with the appropriate FA cadre; it can be created from&
                 &another FA file using faempty', KOPTMIN=1)
 
 CALL GETOPTION ('--sfx-fa--file', CL_FA_, MND = .TRUE., USE = "SURFEX FA ")
@@ -115,7 +118,7 @@ IF (LLVERBOSE) INIMES = 2
 CALL FAITOU (IREP, IUNIT_FA_, .TRUE., CL_FA_, 'OLD', .TRUE., .FALSE., INIMES, 0, INBARI, 'CADRE-SFX')
 TESTIREP ("CANNOT OPEN "//TRIM(CL_FA_))
 
-CALL SFXFAGROK (IUNIT_FA_, LDELAM=LELAM, KGPTOTG=NGPTOTG, &
+CALL SFXFAGROK (IUNIT_FA_, LDELAM=LELAM, KGPTOTG=NGPTOTG,&
               & KDGLG=NDGLG, KDLON=NDLON, KDLUXG=NDLUXG, KDGUXG=NDGUXG)
 
 ! Open LFI input file
@@ -324,7 +327,7 @@ DO IREC = 1, INALDO
 
         CALL FMMMR (IUNIT_LFI, CLNOMA, X3=ZFLDCIX2, D3=(/ NIU, NJU /))
 
-        ALLOCATE (ZFLDCIE2 (NGPTOTG, SIZE (ZFLDCIX2,3)), &
+        ALLOCATE (ZFLDCIE2 (NGPTOTG, SIZE (ZFLDCIX2,3)),&
                 & ZFLDCI2 (NDGUXG*NDLUXG, SIZE (ZFLDCIX2,3)))
 
         CALL SURFEX_FIELD_BUF_ADD (YLSFXC, ZFLDCIE2, CLNOMA, YLFLDDESC%CMASK)
@@ -365,7 +368,7 @@ IF (.FALSE.) THEN
   CALL SURFEX_FIELD_BUF_DUMP (YLSFXC, KUNIT=0, LDVAL=.TRUE.)
 ENDIF
 
-CALL SURFEX_FIELD_BUF_WRITE_MISC (YLSFXC, IUNIT_FA_)
+CALL SURFEX_FIELD_BUF_WRITE_MISC(YDGEOMETRY,YLSFXC, IUNIT_FA_)
 CALL SURFEX_FIELD_BUF_DEALLOC (YLSFXC)
 
 CALL LFIFER (IREP, IUNIT_LFI, 'KEEP')
@@ -393,7 +396,7 @@ TYPE (IOCPTDESC)    :: YLCPDSC
 REAL (KIND=JPRB)    :: ZVALCO (NGPTOTG+2)
 INTEGER (KIND=JPIM) :: IREP
 
-YLFLDSC%IBPDG = NBPDG
+YLFLDSC%IBPDG = 64
 YLFLDSC%LBPDG = LBPDG
 YLFLDSC%CPREF = CDPREF
 YLFLDSC%CSUFF = CDSUFF
@@ -408,8 +411,8 @@ END SUBROUTINE FAWRFLD
 
 SUBROUTINE FASETTIME (CDNOMA, LDT1)
 
-USE MODD_IO_SURF_ARO, ONLY : SURFEX_FIELD_BUF_EXIST,      &
-                           & SURFEX_FIELD_BUF_ADD,        &
+USE MODD_IO_SURF_ARO, ONLY : SURFEX_FIELD_BUF_EXIST,&
+                           & SURFEX_FIELD_BUF_ADD,&
                            & SURFEX_FIELD_TIME
 
 CHARACTER (LEN=*), INTENT (IN) :: CDNOMA
@@ -428,7 +431,7 @@ IF (.NOT. SURFEX_FIELD_BUF_EXIST (YLSFXC, CDNOMA)) THEN
   IF (LLT1) THEN
 
     CALL FMMMR (IUNIT_LFI, CDNOMA, T1=YT1)
-    CALL SURFEX_FIELD_BUF_ADD (YLSFXC, YT1%KYEAR, YT1%KMONTH, &
+    CALL SURFEX_FIELD_BUF_ADD (YLSFXC, YT1%KYEAR, YT1%KMONTH,&
                              & YT1%KDAY, YT1%PTIME, CDNOMA)
 
     DEALLOCATE (YT1)
@@ -436,7 +439,7 @@ IF (.NOT. SURFEX_FIELD_BUF_EXIST (YLSFXC, CDNOMA)) THEN
   ELSE
 
     CALL FMMMR (IUNIT_LFI, CDNOMA, T0=YT0)
-    CALL SURFEX_FIELD_BUF_ADD (YLSFXC, YT0%KYEAR, YT0%KMONTH, &
+    CALL SURFEX_FIELD_BUF_ADD (YLSFXC, YT0%KYEAR, YT0%KMONTH,&
                              & YT0%KDAY, YT0%PTIME, CDNOMA)
     IF (CDNOMA == 'DTCUR') THEN
       IDATEF = 0
@@ -444,8 +447,8 @@ IF (.NOT. SURFEX_FIELD_BUF_EXIST (YLSFXC, CDNOMA)) THEN
       IDATEF (2) = YT0%KMONTH
       IDATEF (3) = YT0%KDAY
       IDATEF (4) = INT (YT0%PTIME / 3600) ; YT0%PTIME = YT0%PTIME - IDATEF (4) * 3600
-      IDATEF (5) = INT (YT0%PTIME /   60) ; YT0%PTIME = YT0%PTIME - IDATEF (5) *   60
-      IDATEF (6) = 1
+;      IDATEF (5) = INT (YT0%PTIME /   60) ; YT0%PTIME = YT0%PTIME - IDATEF (5) *   60
+;      IDATEF (6) = 1
       CALL FANDAR (IREP, IUNIT_FA_, IDATEF)
     ENDIF
 
@@ -643,5 +646,4 @@ END SUBROUTINE FMMMR
 
 #undef TESTIREP
 
-END SUBROUTINE
-
+END SUBROUTINE SFXLFI2FA

@@ -37,7 +37,9 @@ USE MODD_SURF_ATM_SSO_n,      ONLY : XAOSIP, XAOSIM, XAOSJP, XAOSJM,      &
                                        XZ0REL, XSSO_SLOPE, XSSO_ANIS,       &
                                        XSSO_DIR, XSSO_STDEV,                &
                                        XAVG_ZS, XSIL_ZS, XMAX_ZS, XMIN_ZS, &
-                                       XAVG_SLO, RSLOPE, FRASP, XAVG_SVF, XSHA, XSHB !orographic shadowing
+                                       XAVG_SLO, XFRAC_DIR, XSLOPE_DIR, &
+                                       XSLOPE, XASPECT, &
+                                       XSVF, XHMINS_DIR, XHMAXS_DIR, XSHA_DIR, XSHB_DIR
 USE MODD_CH_EMIS_FIELD_n,     ONLY : CEMIS_NAME, CEMIS_AREA, NEMIS_TIME, &
                                        TSEMISS, XEMIS_FIELDS, CEMIS_COMMENT  
 USE MODD_DUMMY_SURF_FIELDS_n, ONLY : XDUMMY_FIELDS
@@ -134,12 +136,19 @@ FREE(CEMIS_NAME) = 0
 FREE(CEMIS_AREA) = 0
 FREE(NEMIS_TIME ) = 0
 FREE(TSEMISS) = 0
+!
+!-------------------------------------------------------------------------------------
+!
 FREE(XAVG_SLO) = 0
-FREE(RSLOPE) = 0
-FREE(FRASP) = 0
-FREE(XAVG_SVF) = 0
-FREE(XSHA) = 0
-FREE(XSHB) = 0
+FREE(XSLOPE) = 0
+FREE(XASPECT) = 0
+FREE(XSLOPE_DIR) = 0
+FREE(XFRAC_DIR) = 0
+FREE(XSVF) = 0
+FREE(XHMINS_DIR) = 0
+FREE(XHMAXS_DIR) = 0
+FREE(XSHA_DIR) = 0
+FREE(XSHB_DIR) = 0
 !
 !-------------------------------------------------------------------------------------
 !

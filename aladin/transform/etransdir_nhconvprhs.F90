@@ -1,5 +1,5 @@
 !OCL NOEVAL
-SUBROUTINE ETRANSDIR_NHCONVPRHS(PSPD,PSP)
+SUBROUTINE ETRANSDIR_NHCONVPRHS(YDGEOMETRY,PSPD,PSP)
 
 !* ETRANSDIR_NHCONVPRHS
 !  - Conversion of NH variables (model to file and vice-versa)
@@ -35,22 +35,23 @@ SUBROUTINE ETRANSDIR_NHCONVPRHS(PSPD,PSP)
 !   March-2008 K. Yessad (METEO-FRANCE/CNRM/GMAP)
 
 ! Modifications
+! O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! -------------
 ! End Modifications
 !------------------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-USE YOMDIMV  , ONLY : YRDIMV
-USE YOMGEM   , ONLY : YRGEM
 USE YOMSP    , ONLY : SPA3
 
 !------------------------------------------------------------------------------
 
 IMPLICIT NONE
 
-REAL(KIND=JPRB),INTENT(IN) :: PSPD(YRGEM%NGPTOT,YRDIMV%NFLEVG)
-REAL(KIND=JPRB),INTENT(IN) :: PSP(YRGEM%NGPTOT)
+TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
+REAL(KIND=JPRB),INTENT(IN) :: PSPD(YDGEOMETRY%YRGEM%NGPTOT,YDGEOMETRY%YRDIMV%NFLEVG)
+REAL(KIND=JPRB),INTENT(IN) :: PSP(YDGEOMETRY%YRGEM%NGPTOT)
 
 !------------------------------------------------------------------------------
 
@@ -62,9 +63,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ETRANSDIR_NHCONVPRHS',0,ZHOOK_HANDLE)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
 ASSOCIATE( &
- & NFLSUR=>YRDIMV%NFLSUR, NFLEVG=>YRDIMV%NFLEVG, &
- & NGPTOT=>YRGEM%NGPTOT)
+ & NFLSUR=>YDDIMV%NFLSUR, NFLEVG=>YDDIMV%NFLEVG, &
+ & NGPTOT=>YDGEM%NGPTOT)
 
 !------------------------------------------------------------------------------
 
@@ -72,13 +74,14 @@ ASSOCIATE( &
 !     ------------------------------------------
 
 ! * pressure departure variable
-CALL EREESPE(NFLSUR,NFLEVG,SPA3%SPD,PSPD)
+CALL EREESPE(YDGEOMETRY,NFLSUR,NFLEVG,SPA3%SPD,PSPD)
 
 ! * surface pressure
-CALL EREESPE(1,1,SPA3%SP,PSP)
+CALL EREESPE(YDGEOMETRY,1,1,SPA3%SP,PSP)
 
 !------------------------------------------------------------------------------
 
+END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ETRANSDIR_NHCONVPRHS',1,ZHOOK_HANDLE)
 END SUBROUTINE ETRANSDIR_NHCONVPRHS

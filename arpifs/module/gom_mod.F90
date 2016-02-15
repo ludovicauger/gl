@@ -426,7 +426,6 @@ type(type_gom), intent(inout) :: g
 real(kind=jprb)    :: zhook_handle
 
 if (lhook) call dr_hook('GOM_MOD:GOM_DESTROY',0,zhook_handle)
-write(0,*)'gom_destroy'
 
 deallocate(g%pool%storage,g%pool%index)
 

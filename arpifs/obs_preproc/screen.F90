@@ -240,6 +240,9 @@ CALL FGCHK_SETUP
 !  Using largest timeslots first approach (SS/16-Oct-2007)
 !  ICHUNK removed & conditional OpenMP'ing introduced (SS/16-Oct-2007)
 CALL GSTATS(1082,0)
+!-- Please DO NOT comment out the OpenMP directives.
+!   If you are unwilling to use OpenMP here, just
+!   add LSCREEN_OPENMP=.FALSE. in NAMCT0 (LFM - Apr 2015).
 !$OMP PARALLEL PRIVATE(JSLOT,IOBTOT,IOFFTOT,ITSLOT,ILEN,IRET,&
 !$OMP&                 INFO,ZINFO,ZHOOK_TS_LOOP) IF (LL_OPENMP_SCREEN)
 !$OMP DO SCHEDULE(STATIC,1)

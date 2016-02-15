@@ -516,7 +516,12 @@ CALL FLUSH(NULOUT)
 !  - 15-   Mise a jour des champs de surface par SURFEX
 !          --------------------------------------------
 
-IF (LAEICS_SX) CALL CANARI_SX_ICS(YDGEOMETRY,YDFIELDS%YRGFL,YDMTRAJ%YRGFL5,YDFIELDS%YRSURF)
+IF (LAEICS_SX) THEN
+  IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A30)') CLTIM(1:2),':',CLTIM(3:4), &
+   & ':',CLTIM(5:6),'         Appel a SURFEX       '
+  CALL CANARI_SX_ICS(YDGEOMETRY,YDFIELDS%YRGFL,YDMTRAJ%YRGFL5,YDFIELDS%YRSURF)
+  CALL FLUSH(NULOUT)
+ENDIF
 
 !---------------------------------------------------------------------------
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
@@ -528,3 +533,4 @@ IF (LHOOK) CALL DR_HOOK('CANARI',1,ZHOOK_HANDLE)
 #include "openmp_obs_undef.h"
 
 END SUBROUTINE CANARI
+

@@ -34,6 +34,7 @@ IMPLICIT NONE
 !     -------------
 !       R. El Ouaraini: 03-Oct-2006, enlever le commentaire de l'initialisation de KNIPAR(3) pour
 !                  les types de niveaux :  hauteur, iso-tourb potent, isentrope et modele.
+!       R. El Khatib 24-Jul-2015 No use of the correspondence table if no external grib file
 !
 !*
 !
@@ -45,7 +46,7 @@ CHARACTER (LEN=*) CDPREF, CDSUFF
 !
 TYPE (FAGR1TAB) :: YDGR1TAB
 !
-INTEGER (KIND=JPLIKB) IRANG, INIMES, J, JMEM
+INTEGER (KIND=JPLIKB) IRANG, INIMES, J, JMEM, ILENMIN
 !
 INTRINSIC LEN_TRIM
 !
@@ -86,15 +87,21 @@ KNIPAR(4:6)=0
 !
 KNIPAR(7)=0
 !**
-!     1.  -  UTILISATION DE LA TABLE DE CORRESPONDANCE
-!-----------------------------------------------------------------------
+!     1.  -  UTILISATION DE LA TABLE DE CORRESPONDANCE (SEULEMENT POUR UN FICHIER EXTERNE AU FORMAT GRIB)
+!--------------------------------------------------------------------------------------------------------
 !
 !
-IF (ANY (YDGR1TAB%NCODPA == YDGR1DUM%NCODPA)) THEN
+IF ((ANY (YDGR1TAB%NCODPA == YDGR1DUM%NCODPA)).AND.FA%FICHIER(IRANG)%NCOGRIF(12)==0) THEN
   JMEM = 0
   DO J = 1,FA%NBPARC
+    ILENMIN=MIN(LEN_TRIM(CDSUFF),LEN_TRIM(FA%YGR1TAB(J)%CISUFF))
     IF (CDPREF(1:LEN_TRIM(CDPREF)).EQ.FA%YGR1TAB(J)%CIPREF(1:LEN_TRIM(FA%YGR1TAB(J)%CIPREF)) .AND. &
-&       CDSUFF(1:LEN_TRIM(CDSUFF)).EQ.FA%YGR1TAB(J)%CISUFF(1:LEN_TRIM(FA%YGR1TAB(J)%CISUFF))) THEN
+&       CDSUFF(1:ILENMIN).EQ.FA%YGR1TAB(J)%CISUFF(1:ILENMIN)) THEN
+      JMEM = J
+      EXIT
+    ELSEIF (CDPREF(1:LEN_TRIM(CDPREF))//CDSUFF(1:LEN_TRIM(CDSUFF)).EQ. &
+&     FA%YGR1TAB(J)%CIPREF(1:LEN_TRIM(FA%YGR1TAB(J)%CIPREF))// &
+&     FA%YGR1TAB(J)%CISUFF(1:LEN_TRIM(FA%YGR1TAB(J)%CISUFF))) THEN
       JMEM = J
       EXIT
     ENDIF
@@ -313,4 +320,3 @@ END SUBROUTINE FAIPAG_MT
 !INTF CDSUFF        IN                                  
 !INTF KNIPAR          OUT DIMS=8                        
 !INTF YDGR1TAB      INOUT                               
-

@@ -1,30 +1,19 @@
        SUBROUTINE MLIS0_1DV(YDVAB,YDDIMV,                               &
-     &                                                            KSAT, &
-     &                        N1D_X, N1D_Y, N1D_Z, N_MAX       ,        &
-     &                           KNUMB,                                 &
-     &                        KSTGLO                          ,         &
-     &                           P1D_X_FG                               &
-     &                        ,                                         &
-     &                           P1D_X_XT                               &
-     &                        ,                                         &
-     &                           P1D_B_EVEC                             &
-     &                        ,                                         &
-     &                           P1D_B_EVAL                             &
-     &                        ,                                         &
-     &                           P1D_X_SIGB                             &
-     &                        ,                                         &
-     &                           P1D_Y                                  &
-     &                        ,                                         &
-     &                           P1D_R_INV                              &
-     &                        ,                                         &
-     &                           XJ_O                                   &
-     &                        ,                                         &
-     &                           XJ_B                                   &
-     &                        ,                                         &
-     &                           PROSCA                                 &
-     &                        ,    N,XN,FN,FPN,T,TMIN,TMAX,D,           &
-     &                       G            ,    AMD,AMF,IMP,IO,LOGIC,    &
-     &                       NAP,NAPMAX,X,NITER,    IFAIL)
+     &                      KSAT, N1D_X, N1D_Y, N1D_Z, N_MAX       ,    &
+     &                      KNUMB, KSTGLO                          ,    &
+     &                      P1D_X_FG                               ,    &
+     &                      P1D_X_XT                               ,    &
+     &                      P1D_B_EVEC                             ,    &
+     &                      P1D_B_EVAL                             ,    &
+     &                      P1D_X_SIGB                             ,    &
+     &                      P1D_Y                                  ,    &
+     &                      P1D_R_INV                              ,    &
+     &                      XJ_O                                   ,    &
+     &                      XJ_B                                   ,    &
+     &                      PROSCA                                 ,    &
+     &                      N,XN,FN,FPN,T,TMIN,TMAX,D,G            ,    &
+     &                      AMD,AMF,IMP,IO,LOGIC,NAP,NAPMAX,X,NITER,    &
+     &                      IFAIL)
 !AUTOPROMOTE
       USE YOMVERT               , ONLY : TVAB, TVETA, TVFE
        USE YOMDIMV        , ONLY : TDIMV
@@ -190,26 +179,21 @@
 !     --- appel simulateur
 !
       CALL ONEDVAR_SIMUL(YDVAB,YDDIMV,                                  &
-     &                                                            KSAT, &
-     &                     N1D_X, N1D_Y, N1D_Z, N_MAX,                  &
-     &                                  KNUMB,                          &
-     &                     KSTGLO                   ,                   &
-     &                                  X                               &
-     &                     ,              P1D_X_FG                      &
-     &                       ,              P1D_X_XT                    &
-     &                         ,                                        &
-     &                                  P1D_B_EVEC                      &
-     &                     ,              P1D_B_EVAL                    &
-     &                       ,              P1D_X_SIGB                  &
-     &                         ,                                        &
-     &                                  P1D_Y                           &
-     &                     ,              P1D_R_INV                     &
-     &                       ,              NITER                       &
-     &                         ,                                        &
-     &                                  XJ_O                            &
-     &                     ,              XJ_B                          &
-     &                       ,              G                           &
-     &                         ,              IFAIL)
+     &                   KSAT, N1D_X, N1D_Y, N1D_Z, N_MAX,              &
+     &                   KNUMB, KSTGLO                   ,              &
+     &                   X                               ,              &
+     &                   P1D_X_FG                        ,              &
+     &                   P1D_X_XT                        ,              &
+     &                   P1D_B_EVEC                      ,              &
+     &                   P1D_B_EVAL                      ,              &
+     &                   P1D_X_SIGB                      ,              &
+     &                   P1D_Y                           ,              &
+     &                   P1D_R_INV                       ,              &
+     &                   NITER                           ,              &
+     &                   XJ_O                            ,              &
+     &                   XJ_B                            ,              &
+     &                   G                               ,              &
+     &                   IFAIL)
       IF (IFAIL /= 0)  THEN
         IF (LHOOK) CALL DR_HOOK('MLIS0_1DV',1,ZHOOK_HANDLE)
         RETURN

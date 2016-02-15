@@ -61,12 +61,13 @@ SUBROUTINE SUCTRL_GFLATTR
 !      K. Yessad (Aug 2014): add additional testings on LSLHD
 !      M.Diamantakis Feb-2014   Check for mass fixer option flags
 !      F. Vana & M. Kharoutdinov 09-Feb-2015 extra fields for CRM model.
+!      R. El Khatib 10-Nov-2015 Bufix on LSPRT vs Q%LLGP checking
 !     ----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULERR, NULOUT
-USE YOMCT0   , ONLY : NCONF, LARPEGEF, LRPLANE, LSLAG, LSPRT, LCANARI, &
+USE YOMCT0   , ONLY : NCONF, LARPEGEF, LRPLANE, LSLAG, LSPRT, &
  & LSFORC, LECMWF, LR3D, LR2D
 USE YOMRIP   , ONLY : YRRIP
 USE YOMPHY   , ONLY : YRPHY
@@ -77,7 +78,6 @@ USE YOMDYNA  , ONLY : LVSPLIP, LSLHD_GFL, L3DTURB, LCOMAD_GFL
 USE YOM_YGFL , ONLY : YGFL, JPEZDIAG, JPAERO, JPPHYS, JPFORC, JPCHEM, JPAEROUT, JPNOGW, &
  & JPGHG, JPTRAC, JPUVP, JPERA40, JPSLDIA, JPCRM
 USE CRMDIMS  , ONLY : CRMBUFSIZE
-USE YEMCT0  , ONLY : L_GPQ_BDIFF
 
 
 !     ------------------------------------------------------------------
@@ -2019,8 +2019,8 @@ ENDIF
 
 !*       4.8    additional checkings
 
-IF(YQ_NL%LGP.AND..NOT.LSPRT.AND..NOT.LCANARI.AND..NOT.L_GPQ_BDIFF) THEN
-  WRITE(NULERR,'(''YQ_NL%LGP TRUE ONLY WORKS WITH LSPRT TRUE'')')
+IF (LSPRT.AND..NOT.YQ_NL%LGP) THEN
+  WRITE(NULERR,'(''LSPRT=T => YQ_NL%LGP=T'')')
   CALL ABOR1(' SUCTRL_GFLATTR 4.8_Q')
 ENDIF
 IF(LMPHYS.AND.(LNEBN.OR.LNEBR.OR.LRRGUST).AND.(.NOT.YCPF_NL%LGP)) THEN
@@ -2636,7 +2636,6 @@ DO JGFL=1,JPCRM
     CALL ABOR1(' SUCTRL_GFLATTR 7_CRM')
   ENDIF
 ENDDO
-
 !     ------------------------------------------------------------------
 
 END ASSOCIATE

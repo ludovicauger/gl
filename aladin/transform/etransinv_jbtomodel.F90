@@ -1,4 +1,4 @@
-SUBROUTINE ETRANSINV_JBTOMODEL (PSPEC,PREEL)
+SUBROUTINE ETRANSINV_JBTOMODEL(YDGEOMETRY,PSPEC,PREEL)
 
 !**** *ETRANSINV_JB * - Inverse transforms for Jb field
 
@@ -31,20 +31,20 @@ SUBROUTINE ETRANSINV_JBTOMODEL (PSPEC,PREEL)
 !        Original : 2001-08-16
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        B. Bochenek (Apr 2015): Phasing: update
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM     , ONLY : YRDIM
-USE YOMDIMV    , ONLY : YRDIMV
-USE YOMMP      , ONLY : YRMP
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPEC(YRDIMV%NFLSUR,YRDIM%NSPEC2)
+TYPE(GEOMETRY), INTENT(INOUT)    :: YDGEOMETRY
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPEC(YDGEOMETRY%YRDIMV%NFLSUR,YDGEOMETRY%YRDIM%NSPEC2)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PREEL(:,:,:) 
 
 !     ------------------------------------------------------------------
@@ -59,15 +59,15 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('ETRANSINV_JBTOMODEL',0,ZHOOK_HANDLE)
 
-ASSOCIATE(NFLSUR=>YRDIMV%NFLSUR, &
- & NSPEC2=>YRDIM%NSPEC2, NPROMA=>YRDIM%NPROMA, &
- & NBSETLEV=>YRMP%NBSETLEV, NRESOL=>YRDIM%NRESOL)
+ASSOCIATE(NFLSUR=>YDGEOMETRY%YRDIMV%NFLSUR, &
+ & NSPEC2=>YDGEOMETRY%YRDIM%NSPEC2, NPROMA=>YDGEOMETRY%YRDIM%NPROMA, &
+ & NBSETLEV=>YDGEOMETRY%YRMP%NBSETLEV, NRESOL=>YDGEOMETRY%YRDIM%NRESOL)
 !     ------------------------------------------------------------------
 
 !     Transform to grid space
 
-CALL EINV_TRANS (PSPSCALAR=PSPEC(:,:), PGP=PREEL(:,:,:),  &
-                  & KVSETSC=YRMP%NBSETLEV, KRESOL=NRESOL, KPROMA=YRDIM%NPROMA)
+CALL EINV_TRANS (PSPSCALAR=PSPEC(:,:), PGP=PREEL(:,:,:),&
+                  & KVSETSC=YDGEOMETRY%YRMP%NBSETLEV, KRESOL=NRESOL, KPROMA=YDGEOMETRY%YRDIM%NPROMA)
 
 !     ------------------------------------------------------------------
 

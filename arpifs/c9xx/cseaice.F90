@@ -43,13 +43,15 @@ SUBROUTINE CSEAICE(YDGEOMETRY)
 !        T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !        F.Taillefer (Dec 2013) : multi proc cleaning, no more TGSGEOM
 !        K. Yessad (July 2014): Move some variables.
+!        F.Taillefer (Apr 2015) : add analysis as input data
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-----------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT, NULNAM, NULCL1, NULCL2, NINISH
-USE YOMVERT  , ONLY : VP00
+USE YOMVERT  , ONLY : YRVAB, VP00
 USE YOMCT0   , ONLY : CNMEXP, NQUAD, LELAM
 USE YOMCST   , ONLY : RPI
 USE YOMRIP0  , ONLY : NINDAT
@@ -77,6 +79,7 @@ LOGICAL :: LLF
 !  namelist NAMICE for this configuration only (932):
 !  -------------------------------------------
 !    NDAYDAT   date of the analysis
+!    NTYPDATA  type of input data (1 for observations file, 2 for analysis file)
 !    NMXOBSAT  max. number of satellite observations (for arrays size)
 !    QCSLIM    ] seuils de SST pour detecter les       [ --> eau libre  (conc. = 0%)
 !    QCILIM    ]   valeurs aberrantes (en degres C)    [ --> glace  (conc. = 100%)
@@ -89,14 +92,14 @@ LOGICAL :: LLF
 !    RIALPHA   coef. of the "stretched length scale" function  ] module YOMICE
 
 REAL(KIND=JPRB) :: QCSEU,QCSLIM,QCILIM
-INTEGER(KIND=JPIM) :: NMXOBSAT,NDAYDAT,NLIMDAT
+INTEGER(KIND=JPIM) :: NMXOBSAT,NDAYDAT,NLIMDAT,NTYPDATA
 LOGICAL :: LHIST
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 
-NAMELIST / NAMICE / NMXOBSAT,NDAYDAT,NLIMDAT,QCSEU,LHIST,RIPORT,RIALPHA,&
- & QCSLIM,QCILIM  
+NAMELIST / NAMICE / NMXOBSAT,NTYPDATA,NDAYDAT,NLIMDAT,QCSEU,LHIST, &
+ & RIPORT,RIALPHA,QCSLIM,QCILIM  
 
 !-----------------------------------------------------------------------
 
@@ -131,7 +134,8 @@ WRITE(NULOUT,FMT='(/,''ENTRANCE IN CSEAICE  ... '')')
 
 !**      1.1  Sets implicit default values
 
-NMXOBSAT=500000
+NTYPDATA=1
+NMXOBSAT=960000
 NLIMDAT=30
 LHIST=.FALSE.
 QCSLIM=1.0_JPRB
@@ -147,10 +151,11 @@ NDAYDAT=NINDAT
 CALL POSNAM(NULNAM,'NAMICE')
 READ(NULNAM,NAMICE)
 
-WRITE(NULOUT,FMT='(/,'' namelist NAMICE :'',/,''    NMXOBSAT '',I7,&
- & '' / NLIMDAT '',I2,'' / QCSEU '',F5.1,'' / LHIST '',L2,&
- & '' / RIPORT'',F8.0,'' / RIALPHA '', F4.2)')&
- & NMXOBSAT,NLIMDAT,QCSEU,LHIST,RIPORT,RIALPHA  
+WRITE(NULOUT,FMT='(/,'' namelist NAMICE :'',/, &
+ & ''    NTYPDATA '',I1,'' / NMXOBSAT '',I7, &
+ & '' / NLIMDAT '',I2,'' / QCSEU '',F5.1,'' / LHIST '',L2, &
+ & '' / RIPORT'',F8.0,'' / RIALPHA '', F4.2)') &
+ & NTYPDATA,NMXOBSAT,NLIMDAT,QCSEU,LHIST,RIPORT,RIALPHA  
 WRITE(NULOUT,FMT='(''    QCSLIM '',F5.1,'' / QCILIM '',F5.1,/)') QCSLIM,QCILIM
 
 ZLIMS=273.15_JPRB+QCSLIM
@@ -224,38 +229,40 @@ ENDDO
 !**      3.    READING THE PREVIOUS DAY FILE.
 !**            -----------------------------
 
-CLNOMF='ICMSH'//CNMEXP(1:4)//'SEAICE'
-INQUIRE(FILE=CLNOMF,EXIST=LLF)
-IF (.NOT.LLF) THEN
-  WRITE(NULOUT,'('' No input ice field file found ! '')')
-  IF (LHIST) THEN
-    CALL ABOR1('LHIST set to TRUE so ABORT')
+IF (NTYPDATA==1) THEN
+  CLNOMF='ICMSH'//CNMEXP(1:4)//'SEAICE'
+  INQUIRE(FILE=CLNOMF,EXIST=LLF)
+  IF (.NOT.LLF) THEN
+    WRITE(NULOUT,'('' No input ice field file found ! '')')
+    IF (LHIST) THEN
+      CALL ABOR1('LHIST set to TRUE so ABORT')
+    ELSE
+      WRITE(NULOUT,'(''    --> no control will be applied on the data ... '')')
+      IDAOOBS=-1
+    ENDIF
   ELSE
-    WRITE(NULOUT,'(''    --> no control will be applied on the data ... '')')
-    IDAOOBS=-1
+    WRITE(NULOUT,'('' Opening previous day file ... '')')
+    CALL FAITOU(IREP,NULCL1,.TRUE.,CLNOMF,'UNKNOWN',.TRUE., &
+     & .TRUE.,INIMES,INBARP,INBARI,'CADRE REFERENCE ')  
+    CALL LFIMST(IREP,NULCL1,.FALSE.)
+    IF (.NOT.LELAM) THEN
+      CALL CHIEN('CADRE REFERENCE ',NSTTYP,RMUCEN,RLOCEN,RSTRET, &
+       & NSMAX,NDGLG,NDLON,NLOENG,NMENG,ZGAUSS,NHTYP,NFLEVG, &
+       & VP00,YRVAB%VALH,YRVAB%VBH,NQUAD,0,NDGSAG,NDGENG, &
+       & 1.0E-7_JPRB,LLF,NULOUT)  
+    ELSE
+      IINF=-1
+      CALL CCHIEN(YDGEOMETRY,'CADRE REFERENCE ',NULCL1,IINF)
+    ENDIF
+    CALL FADIES(IREP,NULCL1,IDATF)
+    WRITE(NULOUT,*) '  date of the input field : ',IDATF(1),IDATF(2),IDATF(3)
+    CALL FALAIS(IREP,NULCL1,'DATA.DATE',ZDATO,3)
+    IDAOOBS=NINT(ZDATO(1))*10000+NINT(ZDATO(2))*100+NINT(ZDATO(3))
+    WRITE(NULOUT,*) '  date of the last used observations : ',IDAOOBS
+    CALL FACILE(IREP,NULCL1,'SURF',0,'SEA.ICE.CONC',ZCQ,.FALSE.)
+    CALL FACILE(IREP,NULCL1,'SURF',0,'ICE.OBS.DATE',ZOLDM,.FALSE.)
+    CALL FAIRME(IREP,NULCL1,'KEEP')
   ENDIF
-ELSE
-  WRITE(NULOUT,'('' Opening previous day file ... '')')
-  CALL FAITOU(IREP,NULCL1,.TRUE.,CLNOMF,'UNKNOWN',.TRUE.,&
-   & .TRUE.,INIMES,INBARP,INBARI,'CADRE REFERENCE ')  
-  CALL LFIMST(IREP,NULCL1,.FALSE.)
-  IF (.NOT.LELAM) THEN
-    CALL CHIEN('CADRE REFERENCE ',NSTTYP,RMUCEN,RLOCEN,RSTRET,&
-     & NSMAX,NDGLG,NDLON,NLOENG,NMENG,ZGAUSS,NHTYP,NFLEVG,&
-     & VP00,YDVAB%VALH,YDVAB%VBH,NQUAD,0,NDGSAG,NDGENG,&
-     & 1.0E-7_JPRB,LLF,NULOUT)  
-  ELSE
-    IINF=-1
-    CALL CCHIEN(YDGEOMETRY,'CADRE REFERENCE ',NULCL1,IINF)
-  ENDIF
-  CALL FADIES(IREP,NULCL1,IDATF)
-  WRITE(NULOUT,*) '  date of the input field : ',IDATF(1),IDATF(2),IDATF(3)
-  CALL FALAIS(IREP,NULCL1,'DATA.DATE',ZDATO,3)
-  IDAOOBS=NINT(ZDATO(1))*10000+NINT(ZDATO(2))*100+NINT(ZDATO(3))
-  WRITE(NULOUT,*) '  date of the last used observations : ',IDAOOBS
-  CALL FACILE(IREP,NULCL1,'SURF',0,'SEA.ICE.CONC',ZCQ,.FALSE.)
-  CALL FACILE(IREP,NULCL1,'SURF',0,'ICE.OBS.DATE',ZOLDM,.FALSE.)
-  CALL FAIRME(IREP,NULCL1,'KEEP')
 ENDIF
 
 !**---------------------------------------------------------------------
@@ -265,7 +272,7 @@ ENDIF
 INQUIRE(FILE='ice_concent',EXIST=LLF)
 IF (.NOT.LLF) GOTO 401
 OPEN(UNIT=IUNITO,FILE='ice_concent',FORM='FORMATTED')
-WRITE(NULOUT,'(/,'' Reading the satellite data ... '')')
+WRITE(NULOUT,'(/,'' Reading input data ... '')')
 
 !**      4.1  Date control
 
@@ -278,8 +285,8 @@ IF (IDAT > IDALIM1) THEN
 ENDIF
 IF (IDAOOBS > 0) THEN
   IF (IDAT <= IDAOOBS) THEN
-    WRITE(NULOUT,'(''  the satellite data are obsolete&
-     & ! '', ''    --> no modification of the previous sea ice field with obs'')')  
+    WRITE(NULOUT,'(''  input data are obsolete ! '', &
+     & ''    --> no modification of the previous sea ice field with obs'')')  
     CLOSE(IUNITO)
     GOTO 605
   ENDIF
@@ -288,9 +295,13 @@ ENDIF
 !**      4.2  Data arrays filling
 
 DO
-  READ(IUNITO,*,END=402) IBID,IBID,IBID,ZLAT,ZLON,&
-   & CL_CBID,IBID,IBID,ZBID,IBID,IBID,IBID,&
-   & IBID,ZBID,ZBID,ZV,IBID  
+  IF (NTYPDATA==1) THEN
+    READ(IUNITO,*,END=402) IBID,IBID,IBID,ZLAT,ZLON,&
+     & CL_CBID,IBID,IBID,ZBID,IBID,IBID,IBID,&
+     & IBID,ZBID,ZBID,ZV,IBID  
+  ELSE
+    READ(IUNITO,*,END=402) ZLON,ZLAT,ZV
+  ENDIF
   IREAOBS=IREAOBS+1
   IF ( ZLON < 0.0_JPRB ) ZLON=ZLON+360.0_JPRB
   RSATLON(IREAOBS)=ZLON*ZRAD
@@ -301,10 +312,10 @@ ENDDO
 CLOSE(IUNITO)
 NREAOBS=IREAOBS
 
-IF (IREAOBS > NMXOBSAT) CALL ABOR1(' too much satellite data : IREAOBS > NMXOBSAT ')
+IF (IREAOBS > NMXOBSAT) CALL ABOR1(' too much data : IREAOBS > NMXOBSAT ')
 401 CONTINUE
 IF (IREAOBS == 0) THEN
-  WRITE(NULOUT,'(''  no satellite data available '',&
+  WRITE(NULOUT,'(''  no input data available '', &
    & ''    --> no modification of the previous sea ice field with obs'')')  
   GOTO 605
 ENDIF

@@ -1,4 +1,4 @@
-SUBROUTINE SUEMPVAR
+SUBROUTINE SUEMPVAR(YDDIM)
 !
 !**** *SUEMPVAR * - Routine to initialize parallel environment
 !                   for distribution along (0:NSMAX) in 3D-VAR
@@ -40,13 +40,14 @@ SUBROUTINE SUEMPVAR
 !      Y. Michel   15-12-2014 - Validation of cy41
 !                             - Problem with ASSOCIATE statement and allocations
 !      B. Bochenek (Apr 2015): Phasing: move some variables.
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMDIM   , ONLY : TDIM
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMMP0   , ONLY : MYSETW    ,NPRTRW    ,LOUTPUT    ,NPRINTLEV
-USE YOMDIM   , ONLY : YRDIM
 USE YEMMP    , ONLY : YREMP
 USE YOMLUN   , ONLY : NULOUT
 
@@ -54,8 +55,9 @@ USE YOMLUN   , ONLY : NULOUT
 
 IMPLICIT NONE
 
+TYPE(TDIM) , INTENT(INOUT) :: YDDIM
 INTEGER(KIND=JPIM) :: IK, IL, IND, JA, JN, JNLOC, JJ, JSTAT
-INTEGER(KIND=JPIM) :: IC(NPRTRW), IMYNS(YRDIM%NSMAX+1)
+INTEGER(KIND=JPIM) :: IC(NPRTRW), IMYNS(YDDIM%NSMAX+1)
 
 LOGICAL :: LLP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -64,7 +66,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('SUEMPVAR',0,ZHOOK_HANDLE)
 
-ASSOCIATE(NSMAX=>YRDIM%NSMAX)
+ASSOCIATE(NSMAX=>YDDIM%NSMAX)
 !     ------------------------------------------------------------------
 
 WRITE(NULOUT,*)'SUEMPVAR:: NSMAX=',NSMAX

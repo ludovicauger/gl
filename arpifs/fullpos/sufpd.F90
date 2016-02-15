@@ -68,6 +68,7 @@ SUBROUTINE SUFPD(YDDIM,YDEGEO)
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      R. El Khatib 27-Sep-2013 Boyd periodization in Fullpos-2
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
+!      LF. Meunier  20-Jul-2015 Introduce ATOURX01 domain
 !     ------------------------------------------------------------------
 
 USE YOMDIM   , ONLY : TDIM
@@ -413,6 +414,13 @@ ELSE
       RLATC(J)=35._JPRB
       RDELX(J)=0.5_JPRB
       RDELY(J)=0.5_JPRB
+    ELSEIF (CFPDOM(J) == 'ATOURX01') THEN
+      NLAT(J)=901
+      NLON(J)=2001
+      RLONC(J)=0._JPRB
+      RLATC(J)=35._JPRB
+      RDELX(J)=0.1_JPRB
+      RDELY(J)=0.1_JPRB
     ELSEIF (CFPDOM(J) == 'EURAT01') THEN
       NLAT(J)=521
       NLON(J)=741
@@ -721,3 +729,4 @@ IF (IERR > 0) CALL ABOR1('SUFPD: ABOR1 CALLED')
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUFPD',1,ZHOOK_HANDLE)
 END SUBROUTINE SUFPD
+

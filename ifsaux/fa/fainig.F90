@@ -1,5 +1,6 @@
 ! Oct-2012 P. Marguinaud 64b LFI
 ! Jan-2011 P. Marguinaud Thread-safe FA
+! Jun-2015 R. El Khatib Allow an unlimited number of vertical levels
 SUBROUTINE FAINIG_MT64                                                &
 &                     (FA,  KREP,   KRANG,  CDPREF, KNIVAU, CDSUFF,   &
 &                      LDCOSP, KLCHAM, KSEC1, KSEC2, PSEC2, KSEC3,    &
@@ -270,13 +271,20 @@ ENDIF
 ! presence ou non d'une coordonnee hybride sur la verticale,
 ! seul cas qui impose une description dans la section 2 reelle.
 !
+! Pour encoder un nombre illimite de niveaux, on ne decrit que le niveau courant
+! et pas l'integralite de la coordonnee. De toute facon l'en-tete grib n'est pas
+! utilisee en relecture. REK
 IF (CDPREF=='S') THEN
-  KSEC2(12)=2*(INIVAU+1)
+!REK  KSEC2(12)=2*(INIVAU+1)
+  KSEC2(12)=2
+  PSEC2(1:10)=FA%CADRE(IRANGC)%XSEC2(1:10)
+  PSEC2(11)=FA%CADRE(IRANGC)%XSEC2(10+KNIVAU)
+  PSEC2(12)=FA%CADRE(IRANGC)%XSEC2(10+INIVAU+2+KNIVAU)
 ELSE
   KSEC2(12)=0
+  PSEC2(1:10+KSEC2(12))=FA%CADRE(IRANGC)%XSEC2(1:10+KSEC2(12))
 ENDIF
-!
-PSEC2(1:10+KSEC2(12))=FA%CADRE(IRANGC)%XSEC2(1:10+KSEC2(12))
+
 !**
 !     3.  -  SECTION 3: the bitmap section
 !            As KSEC1(5)=128, the Section 3 is omitted => dummy values
@@ -533,4 +541,3 @@ END SUBROUTINE FAINIG_MT
 !INTF PSEC3           OUT DIMS=*                        
 !INTF KSEC4           OUT DIMS=FA%JPSEC4                
 !INTF YDGR1TAB        OUT
-

@@ -1,4 +1,4 @@
-SUBROUTINE SUELDYNB
+SUBROUTINE SUELDYNB(YDGEOMETRY)
 
 !**** *SUELDYNB * - Routine to allocate space for ALADIN variables
 !     Arrays allocated under SUEDYN after reading NAMDYN and NEMDYN.
@@ -39,26 +39,26 @@ SUBROUTINE SUELDYNB
 !        F. Vana 08-Jun-2006 : Two new arrays for SLHD
 !        I. Santos, I. Martinez : Mar 2010 - New arrays for RTM variable map factor
 !        B. Bochenek 15-04-2013 - Phasing cy40, coherence with modified modules
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LNHDYN
-USE YOMDIM   , ONLY : YRDIM
-USE YOMDIMV  , ONLY : YRDIMV
 USE YOMDYNA  , ONLY : LSLHD_W  ,LSLHD_SVD ,LGRADSP
 USE YEMDIM   , ONLY : YREDIM
 USE YEMDYN   , ONLY : YREDYN
 USE YOMDYN   , ONLY : YRDYN
 USE YOM_YGFL , ONLY : YGFL
-USE YOMGEM   , ONLY : YRGEM
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -67,9 +67,9 @@ IF (LHOOK) CALL DR_HOOK('SUELDYNB',0,ZHOOK_HANDLE)
 ASSOCIATE( &
  & LESIDG=>YREDYN%LESIDG, &
  & NSECPLG=>YREDIM%NSECPLG, &
- & NFLEVG=>YRDIMV%NFLEVG, &
- & NSMAX=>YRDIM%NSMAX, NSPEC=>YRDIM%NSPEC, &
- & NGPTOT=>YRGEM%NGPTOT)
+ & NFLEVG=>YDGEOMETRY%YRDIMV%NFLEVG, &
+ & NSMAX=>YDGEOMETRY%YRDIM%NSMAX, NSPEC=>YDGEOMETRY%YRDIM%NSPEC, &
+ & NGPTOT=>YDGEOMETRY%YRGEM%NGPTOT)
 
 !     ------------------------------------------------------------------
 

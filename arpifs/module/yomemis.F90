@@ -26,6 +26,7 @@
 !! E. Di Tomaso, N. Bormann, emis. channel over seaice, thresholds for land/sea/seaice discrimination, Feb 2013
 !! LF. Meunier P. Chambon add SAPHIR, Nov 2013
 !! C. Lupu        Updates to sensors and platform lists from rttov_consts, Nov 2014
+!! P. Chambon, add GMI, Sept 2015
 
  LOGICAL :: LATLAS_AMSU
  LOGICAL :: LATLAS_PARAM_AMSU
@@ -67,6 +68,9 @@
  LOGICAL :: LATLAS_SAPHIR
  LOGICAL :: LDYN_SAPHIR
  LOGICAL :: LSKIN_SAPHIR
+ LOGICAL :: LATLAS_GMI
+ LOGICAL :: LDYN_GMI
+ LOGICAL :: LSKIN_GMI
  LOGICAL :: LICE_AMSU
  LOGICAL :: LICE_SSMI
  LOGICAL :: LICE_SSMIS
@@ -75,6 +79,7 @@
  LOGICAL :: LICE_WINDSAT
  LOGICAL :: LICE_ATMS
  LOGICAL :: LICE_SAPHIR
+ LOGICAL :: LICE_GMI
  LOGICAL :: LDYN_EMIS(0:NINST-1)
  LOGICAL :: LDYN_TSKIN(0:NINST-1)
  LOGICAL :: LATLAS_EMIS(0:NINST-1)

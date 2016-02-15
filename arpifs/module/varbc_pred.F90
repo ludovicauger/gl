@@ -366,6 +366,8 @@ INTEGER(KIND=JPIM) :: I, IPF, J
 LOGICAL::LSOLZEN
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
+#include "diurnal.intfb.h"
+
 IF (LHOOK) CALL DR_HOOK('VarBC_pred:varbc_predictors',0,ZHOOK_HANDLE)
 
 PRED(0,:) = 1.0_JPRB

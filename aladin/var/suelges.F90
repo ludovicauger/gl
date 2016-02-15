@@ -1,4 +1,4 @@
-SUBROUTINE SUELGES
+SUBROUTINE SUELGES(YDGEOMETRY)
 
 !      SUELGES - Allocate arrays used in computation of first
 !                guess constraint - LELAM case
@@ -20,27 +20,28 @@ SUBROUTINE SUELGES
 !     A.Bogatchev : 25-Oct-2007 removing of severe breaks of coding rools
 !     T. Montmerle: May 2011      oopsimization
 !     B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
+!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NCONF    ,LSIMOB
-USE YOMDIM   , ONLY : YRDIM
-USE YOMDIMV  , ONLY : YRDIMV
 USE YOMJG    , ONLY : JB_STRUCT  ! SHUM, BFACT, SCORI_R, SCORI_I, LJBBALBETA
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
+TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUELGES',0,ZHOOK_HANDLE)
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG, &
- & NSMAX=>YRDIM%NSMAX, NSPEC2=>YRDIM%NSPEC2)
+ASSOCIATE(NFLEVG=>YDGEOMETRY%YRDIMV%NFLEVG, &
+ & NSMAX=>YDGEOMETRY%YRDIM%NSMAX, NSPEC2=>YDGEOMETRY%YRDIM%NSPEC2)
 !     ------------------------------------------------------------------
 
 !     ------------------------------------------------------------------

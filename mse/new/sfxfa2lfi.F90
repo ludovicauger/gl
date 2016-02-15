@@ -1,4 +1,4 @@
-SUBROUTINE SFXFA2LFI
+SUBROUTINE SFXFA2LFI(YDGEOMETRY)
 
 !**** *SFXFA2LFI*  - Compress fields using COMPACT
 
@@ -10,20 +10,22 @@ SUBROUTINE SFXFA2LFI
 !     History.
 !     --------
 !      Philippe Marguinaud : 05-May-2013 : Convert ARPEGE files
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1, ONLY : JPRB, JPIM
 USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 
-USE MODD_IO_SURF_ARO, ONLY : SURFEX_FIELD_BUF_CACHE,     &
-                           & SURFEX_FIELD_BUF_DEALLOC,   &
-                           & SURFEX_FIELD_BUF,           &
-                           & SURFEX_FIELD_BUF_GET_REC,   &
-                           & SURFEX_FIELD_BUF_READ_MISC, &
-                           & SURFEX_FIELD_BUF_GET,       &
-                           & CPREFIX_SFX1,               &
-                           & CPREFIX_SFX2,               &
+USE MODD_IO_SURF_ARO, ONLY : SURFEX_FIELD_BUF_CACHE,&
+                           & SURFEX_FIELD_BUF_DEALLOC,&
+                           & SURFEX_FIELD_BUF,&
+                           & SURFEX_FIELD_BUF_GET_REC,&
+                           & SURFEX_FIELD_BUF_READ_MISC,&
+                           & SURFEX_FIELD_BUF_GET,&
+                           & CPREFIX_SFX1,&
+                           & CPREFIX_SFX2,&
                            & NGPTOTG
-USE SFXFLDDESC_MOD, ONLY : SFXFLDDESC_LOOKUP, & 
+USE SFXFLDDESC_MOD, ONLY : SFXFLDDESC_LOOKUP,&
                          & SFXFLDDESC
 USE XRD_GETOPTIONS
 
@@ -33,6 +35,7 @@ IMPLICIT NONE
 #include "xxyy2lfi.h"
 #include "sfxfagrok.h"
 
+TYPE(GEOMETRY), INTENT(INOUT)   :: YDGEOMETRY
 CHARACTER (LEN=128) :: CL_FA_  ! file 1
 CHARACTER (LEN=128) :: CL_LFI  ! file 2
 CHARACTER (LEN=128), POINTER :: CLFD (:)
@@ -64,11 +67,11 @@ REAL (KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK ('SFXFA2LFI',0,ZHOOK_HANDLE)
 
-#define TESTIREP(M) IF(IREP/=0)THEN;PRINT*,M,'@',__FILE__,':',__LINE__;STOP 1;ENDIF
+#define TESTIREP(M) if(IREP/=0)THEN;PRINT*,M,'@',__FILE__,':',__LINE__;STOP 1;ENDIF
 
 CALL INITOPTIONS (CDMESSAGE = 'sfxfa2lfi converts SURFEX files from FA format to LFI format;&
-                & SURFEX fields (with associated comments are described in Sfxflddesc_mod.F90;&
-                & if a field is missing from this list, it is possible to pass its description&
+&;                & SURFEX fields (with associated comments are described in Sfxflddesc_mod.F90;&
+&if a field is missing from this list, it is possible to pass its description&
                 & with the option --sfx-fld-desc', KOPTMIN=1)
 
 CALL GETOPTION ('--sfx-fa--file', CL_FA_, MND = .TRUE., USE = "SURFEX FA ")
@@ -90,7 +93,7 @@ IF (LLVERBOSE) INIMES = 2
 CALL FAITOU (IREP, IUNIT_FA_, .TRUE., CL_FA_, 'OLD', .TRUE., .FALSE., INIMES, 0, INBARI, 'CADRE-SFX')
 TESTIREP ("CANNOT OPEN "//TRIM(CL_FA_))
 
-CALL SFXFAGROK (IUNIT_FA_, LDELAM=LELAM, KGPTOTG=NGPTOTG, &
+CALL SFXFAGROK (IUNIT_FA_, LDELAM=LELAM, KGPTOTG=NGPTOTG,&
               & KDGLG=NDGLG, KDLON=NDLON, KDLUXG=NDLUXG, KDGUXG=NDGUXG)
 
 IF (LLVERBOSE) WRITE (*, *) " NGPTOTG = ", NGPTOTG
@@ -102,7 +105,7 @@ TESTIREP ("CANNOT OPEN "//TRIM(CL_LFI))
 
 ! Read dimensions from cadre FA
 
-CALL SURFEX_FIELD_BUF_READ_MISC (YLSFXC, KUNIT=IUNIT_FA_)
+CALL SURFEX_FIELD_BUF_READ_MISC(YDGEOMETRY,YLSFXC, KUNIT=IUNIT_FA_)
 
 IF (LELAM) THEN
   CALL SURFEX_FIELD_BUF_GET (YLSFXC, NIMAX, 'IMAX')
@@ -152,7 +155,7 @@ DO
 
   IF (IREP == 0) THEN
 
-    IF (YLFLDDESC%CTYPE /= YLSFXR%TYPE) &
+    IF (YLFLDDESC%CTYPE /= YLSFXR%TYPE)&
     & CALL ABOR1 ('SFXFA2LFI: TYPE MISMATCH :'//YLSFXR%NAME//': '&
                 & //YLFLDDESC%CTYPE//' /= '//YLSFXR%TYPE)
 
@@ -255,7 +258,7 @@ DO
 
       ALLOCATE (ZFLDCIE2 (NGPTOTG,YLSFXR%NDIM (2)))
       IF (LELAM) THEN
-        ALLOCATE (ZFLDCI2 (NDGUXG*NDLUXG,YLSFXR%NDIM (2)), &
+        ALLOCATE (ZFLDCI2 (NDGUXG*NDLUXG,YLSFXR%NDIM (2)),&
                 & ZFLDCIX2 (NIU, NJU, YLSFXR%NDIM (2)))
       ENDIF
 
@@ -265,7 +268,7 @@ DO
         TESTIREP ("CANNOT FACILE "//TRIM(CL_FA_))
 
         IF (LELAM) THEN
-          CALL DELEXTZ_1F (ZFLDCI2 (:,ILEV), ZFLDCIE2 (:,ILEV), NDLUXG, NDGUXG, &
+          CALL DELEXTZ_1F (ZFLDCI2 (:,ILEV), ZFLDCIE2 (:,ILEV), NDLUXG, NDGUXG,&
                                           & NDLON-NDLUXG, NDGLG-NDGUXG)
           CALL XNIJ (ZFLDCIX2 (:,:,ILEV), ZFLDCI2 (:,ILEV), NI, NIB, NJ, NJB)
         ENDIF
@@ -483,4 +486,4 @@ END SUBROUTINE FMMMW
 
 #undef TESTIREP
 
-END SUBROUTINE
+END SUBROUTINE SFXFA2LFI

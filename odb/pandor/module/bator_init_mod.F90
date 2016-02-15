@@ -4,27 +4,34 @@ USE PARKIND1, ONLY     : JPIM, JPRB, JPIB
 USE YOMHOOK, ONLY      : LHOOK, DR_HOOK
 USE BATOR_MODULE, ONLY : TS_SSMIS, TS_IASI, TS_SSMI, TS_AMSUA, TS_GEOWIND, TS_CRIS, &
                        & TS_AMSUB, TS_HIRS, TS_AIRS, TS_ATMS, TS_SEVIRI, SATOBSSEL, &
-                       & SATOBSSID, SATOBSSURF, SATOBSSENS, SATOBSWIND,nmxsat, &
+                       & SATOBSSID, SATOBSSURF, SATOBSSENS, SATOBSWIND, nmxsat, &
+                       & TS_GMI, NFTS_SEVIRI,NF_SATOBSSEL,&
                        & inbobs, zdataloc, inbpool, nciotp, zsampl_radar, &
-                       & abor1,&
+                       & abor1, netconfig, INbTypeNetcdf,&
                        & INbTypeObs, tconfig, TS_Gpssol,INbAllowedGpssol,GpssolMethod,&
                        & zent, ncinlv, ncioch, zwagon, ncivnm, &
                        & batnam, batout, it_date_slot, inbslot, ndate, CenterSlots, &
                        & idatdeb, idatfin, nreso, ncietm, ncidat, itnbopo, &
-                       & inbotp, sigmao_coef, NScaWSolMax_DcdAscat, NReadMode_SatobFreq,LSCAT_REORDER,&
+                       & inbotp, sigmao_coef, NScaWSolMax_DcdAscat, NReadMode_SatobFreq, LSCAT_REORDER,&
                        & llprint, nbsaut, ectero, nfreq_sev, nfreqvert_tphr, nlon_grib, nlat_grib, &
                        & lscat_uvbycell, ecterr_ascat25_uvbycell, ecterr_oscat50_uvbycell, & 
+                       & ecterr_hscat50_uvbycell, ecterr_rscat50_uvbycell, &
                        & nulobi, nulfln, ipactif, ippassif, nabsi, rabsi, ratmsz, ratmsz, &
                        & rdtdz, ncisid, ncilon, ncilat, ncirln, ncilbo, ncilet, nabso, rabso, &
                        & radians, rcoef, ratmst, ratmsp, prpaob, ncialt, ncirfl, ncistd, &
                        & ncitla, ncitlo, ncizon, ncippp, nciprl, ncivar, nciflg, ref_stat, &
                        & jpxrads, naeolus_hdrperbrc, idx_aeolus_hdr, idx_aeolus_hdr_cal, &
                        & idx_aeolus_1b, idx_aeolus_2b, idx_aeolus_auxmet, naeolus_variable, &
-                       & naeolus_spectrometer, naeolus_tripod_corr, &
+                       & naeolus_spectrometer, naeolus_tripod_corr, LVARBC_APD, &
                        & llignore_tpd, ll_applyqc1, ll_applyqc2, ll_applyqc3, NbMaxLevels, &
                        & NbTempMaxLevels,TempSondOrTraj,TempSondSplit, NbMinLevelHr, &
-                       & LPERTOBS, NMEMBER, SATMINALTI, PaobProdList, PaobDomain
+                       & ElimTemp0, ElimPilot0, LPacome, Origine,&
+                       & LPERTOBS, NMEMBER, SATMINALTI, PaobProdList, PaobDomain, PaobDist, &
+                       & PaobLevel, FORCE_MTD_POOL_BALANCE, PACKETSIZE_POOL_BALANCE, &
+                       & LATMS_MANDATORY_AVG, LSSMIS_MANDATORY_AVG, &
+                       & LAMSUB_MANDATORY_AVG, LSAPHIR_MANDATORY_AVG
 USE BATOR_IMPR_MOD, ONLY : BATOR_IMPRINIT
+USE BATOR_POOL_BALANCE_MOD, ONLY  : POOL_BALANCE_INIT, POOL_BALANCE_NOBS, POOL_BALANCE_IOBS_NPOOL
 USE YOMCOCTP, ONLY     : NSYNOP, NDRIBU, NSATOB, NAIREP, NTEMP, NPILOT, NPAOB, NSCATT, &
                        & NSCAT3SQ, NSCAT6SQ, NRADAR, NGTHRB, NSRSCD, NATSCD, NSHTCD, &
                        & NROCSH, SUCOCTP
@@ -64,6 +71,9 @@ SUBROUTINE bator_initloc
 !  07/12/1999 : Ph. Caille  util. PILOTMOBILs
 !  22/02/1999 : Puech D. : modif init ECTERO airep/tempe  temp/tempe
 !  30/03/2010 F. GUILLAUME : initialisation de NULNAM
+!  15/01/2015 Guillaume F. : adding NbMinLevelHr
+!  31/03/2015 F. Guillaume : addin ElimTemp0 and ElimPilot0
+!  08/04/2015 F.Guillaume  : adding LPacome and Origine
 !-------------------------------------------------------------
 ! Modifications  ODB
 !  18/01/2000 : Puech D. : utilisation des yom arpege
@@ -79,6 +89,7 @@ SUBROUTINE bator_initloc
 !  07/03/2012 : C. Payan : ECTERO(NSCATT,codtyp,v:u,1) added, base 38_main
 !  03/04/2014 : F.Guillaume  : adding PaobProdList & PaobDomain
 !  07/05/2014 : C. Payan : adding Himawari-8/9 (HTG) GEOWIND + light cleaning
+!  27/04/2015 : C. Payan : ECTERO(NSCATT,codtyp,v:u,idx@instrument) added for H/RSCAT, base 41t1
 !-------------------------------------------------------------
 
 
@@ -334,8 +345,8 @@ SUBROUTINE bator_initloc
  !DEFAULT
   ECTERO(NSCATT,:,124:125,1)    = 1.80_JPRB !default sigmao value from global tuning; only for (u/v) onwards cy37t1_bf 
   LSCAT_UVBYCELL(:)=.FALSE.
- !ASCAT wind errors
-  !mean errors depending on u/v components
+ !ASCAT wind errors, NSCAT3, 1st idx of last dim of ECTERO
+  !mean errors depending on u/v components (ARPEGE frame)
   ECTERO(NSCATT,NSCAT3SQ,125,1) = 1.39_JPRB !u (o-g)
   ECTERO(NSCATT,NSCAT3SQ,124,1) = 1.54_JPRB !v
   !ratio(error(u)) = f(cellno), cellno=1,42,1
@@ -356,8 +367,8 @@ SUBROUTINE bator_initloc
     &   1.03_JPRB,1.03_JPRB,1.02_JPRB,1.01_JPRB,1.01_JPRB,1.00_JPRB,  &
     &   0.99_JPRB,0.99_JPRB,0.98_JPRB,0.98_JPRB,0.98_JPRB,0.98_JPRB,  &
     &   0.98_JPRB,0.98_JPRB,0.98_JPRB,0.98_JPRB,0.98_JPRB,0.98_JPRB/)  
- !OSCAT wind errors
-  !mean errors depending on u/v components
+ !OSCAT wind errors, NSCAT6, 1st idx of last dim of ECTERO
+  !mean errors depending on u/v components (ARPEGE frame)
   ECTERO(NSCATT,NSCAT6SQ,125,1) = 1.45_JPRB !u (o-g)
   ECTERO(NSCATT,NSCAT6SQ,124,1) = 1.45_JPRB !v
   !ratio(error(u)) = f(cellno), cellno=1,36,1
@@ -376,6 +387,20 @@ SUBROUTINE bator_initloc
     &   1.06_JPRB,1.05_JPRB,1.04_JPRB,1.03_JPRB,1.01_JPRB,1.00_JPRB,  &
     &   0.98_JPRB,0.97_JPRB,0.96_JPRB,0.95_JPRB,0.95_JPRB,0.96_JPRB,  &
     &   0.97_JPRB,0.99_JPRB,1.01_JPRB,1.02_JPRB,1.02_JPRB,1.02_JPRB/)
+ !HSCAT wind errors, NSCAT6, 2nd idx of last dim of ECTERO
+  !mean errors depending on u/v components
+  !ECTERO(NSCATT,NSCAT6SQ,125,2) = TBD by namelist, depending on the application !u
+  !ECTERO(NSCATT,NSCAT6SQ,124,2) = idem !v
+  !ratio(error(u)) = f(cellno), cellno=1,38,1
+  ECTERR_HSCAT50_UVBYCELL(:,125) = 1.00_JPRB !default values:
+  ECTERR_HSCAT50_UVBYCELL(:,124) = 1.00_JPRB !  no cross-track modulation
+ !RSCAT wind errors, NSCAT6, 3rd idx of last dim of ECTERO
+  !mean errors depending on u/v components
+  !ECTERO(NSCATT,NSCAT6SQ,125,3) = TBD by namelist, depending on the application !u
+  !ECTERO(NSCATT,NSCAT6SQ,124,3) = idem !v
+  !ratio(error(u)) = f(cellno), cellno=1,21,1
+  ECTERR_RSCAT50_UVBYCELL(:,125) = 1.00_JPRB !default values:
+  ECTERR_RSCAT50_UVBYCELL(:,124) = 1.00_JPRB !  no cross-track modulation
 
 ! RADAR : 
   ECTERO(NRADAR,1,192,:) = 1.5_JPRB
@@ -402,12 +427,14 @@ SUBROUTINE bator_initloc
   NLON_GRIB=1150
   NLAT_GRIB=700
   ZSAMPL_RADAR=5000.
+  LVARBC_APD=.FALSE.
 
   LMKCMARPL(:,:)=.FALSE. ! init lmkcmarpl !VOIR coherence ds screening avec declaration commune
   LSCAT_REORDER(:)=.FALSE.
   ASCAT_XYGRID=25000._JPRB
 
-  INbTypeObs       = 100   ! nombre de blocs de donnees contenus dans param.cfg par defaut
+  INbTypeObs       = 100   ! nombre de blocs de donnees BUFR contenus dans param.cfg par defaut
+  INbTypeNetcdf    = 1     ! nombre de blocs de donnees NETCDF contenus dans param.cfg par defaut
   INbAllowedGpssol = 500   ! nombre de GPSSOL autorise par defaut dans list.gpssol
   GpssolMethod     = 'NULL'! methode de selection des Gpssol : 'MEAN' pour moyenne/Timeslot,
                            !'CENT' pour l'obs la plus proche du centre du timeslot
@@ -422,11 +449,22 @@ SUBROUTINE bator_initloc
   TempSondOrTraj  = .TRUE. ! true = sondage vertical, false = trajectoire
   TempSondSplit   = .FALSE.! true = on coupe le radiosondage/timeslot, false = profil simple
                            ! si TempSondOrTraj = false, n'a aucun effet.
+  ElimTemp0       = .TRUE. ! suppression des TEMP sans delta lat/lon/time si .TRUE.
+  ElimPilot0      = .TRUE. ! suppression des PILOT sans delat lat/lon/time si .TRUE.
   NFREQVERT_TPHR  = 100
-  NbMinLevelHr    = 200    ! nombre minimum de niveaux pour un temp HR 
+  NbMinLevelHr    = 200    ! nombre minimum de niveaux pour un temp HR
+
+  LPacome         = .FALSE.! autorise les radome francais si .TRUE.
+  Origine(1:20)   = -1     ! on rejette tous les radome francais par defaut
 
   PaobProdList(1:10) = (/-9,-9,-9,-9,-9,-9,-9,-9,-9,-9/) ! aucun centre par defaut
   PaobDomain(1:5)    = (/0.,0.,0.,0.,0./)                ! domaine nul par defaut
+  PaobLevel(1:4)     = (/100000,85000,70000,50000/)      ! niveaux
+  PaobDist(1,1:3)    = (/100000,200000,NABSI/)           ! distances
+  PaobDist(2,1:3)    = (/10000,100000,200000/)
+
+  FORCE_MTD_POOL_BALANCE = 0    ! Imposer la methode de repartition de charge
+  PACKETSIZE_POOL_BALANCE = 64  ! Taille des packets pour la répartition de charge
 
 ! ----->> structure initialisation for each satellite sensor
 !         default : no data will be extracted
@@ -448,7 +486,9 @@ SUBROUTINE bator_initloc
     TS_AIRS(xx)%t_select    = SATOBSSEL(2,1,-9,-9,.FALSE.,324,-9,.TRUE.) 
     TS_GEOWIND(xx)%t_select = SATOBSWIND('TBD',0,.FALSE.,-9,-9,.TRUE.)
     TS_SEVIRI(xx)%t_select  = SATOBSSEL(0,0,-1,-1,.FALSE.,12,-9,.TRUE.)
-    TS_SEVIRI(xx)%t_satsens = SATOBSSENS(-9,.TRUE.) 
+    TS_SEVIRI(xx)%t_satsens = SATOBSSENS(-9,.TRUE.)
+    TS_GMI(xx)%t_select     = SATOBSSEL(1,0,-1,-1,.FALSE.,9,-1,.TRUE.)
+    NFTS_SEVIRI(xx)         = NF_SATOBSSEL(1,8,-9,.TRUE.)
   ENDDO
 
 ! ----->> actual (38t1) default values for SEVIRI selection structure
@@ -675,6 +715,12 @@ SUBROUTINE bator_initloc
   TS_GEOWIND(:)%t_select%QiTemplate(173) = 2
   TS_GEOWIND(:)%t_select%QiTemplate(176) = 2
 
+! switches to request a mandatory averaging of observations
+  LATMS_MANDATORY_AVG = .False.
+  LSSMIS_MANDATORY_AVG = .False.
+  LAMSUB_MANDATORY_AVG = .False.
+  LSAPHIR_MANDATORY_AVG = .False.
+
 ! Initialisation nombre max de solutions vent permis dans bator_lbufr_ascat
   NScaWSolMax_DcdAscat = 4_jpim !CP default value, onwards 38t1_op
 
@@ -705,6 +751,8 @@ SUBROUTINE bator_initloc
 
   ALLOCATE(tconfig(INbTypeObs),STAT=iretalloc)
   IF (iretalloc /=0) CALL Abor1("** ERROR : bator_initloc can't allocate tconfig(:)")
+  ALLOCATE(netconfig(INbTypeNetcdf),STAT=iretalloc)
+  IF (iretalloc /=0) CALL Abor1("** ERROR : bator_initloc can't allocate netconfig(:)")
 
 ! Initialization of idx_aeolus* pointers
 ! aeolus_hdr pointers
@@ -785,12 +833,15 @@ SUBROUTINE bator_initloc
   IF (LLPRINT) CALL bator_imprinit
   LLPRINT=.FALSE.
 
-  WRITE(BATOUT,'(''ZSAMPL_RADAR = '',F14.5)') ZSAMPL_RADAR
+  WRITE(BATOUT,'("ZSAMPL_RADAR    = ",F14.5)') ZSAMPL_RADAR
   WRITE(BATOUT,'("NbTempMaxLevels = ", I5)') NbTempMaxLevels
-  WRITE(BATOUT, '("TempSondOrTraj = ", L8)') TempSondOrTraj
-  WRITE(BATOUT, '("TempSondSplit  = ",L8)') TempSondSplit
-  WRITE(BATOUT, '("PaobDomain = ",4(F7.2,1x),F4.2)') PaobDomain
-  WRITE(BATOUT, '("PaobProdList = ",10(i3,1x))') PaobProdList
+  WRITE(BATOUT,'("TempSondOrTraj  = ", L8)') TempSondOrTraj
+  WRITE(BATOUT,'("TempSondSplit   = ",L8)') TempSondSplit
+  WRITE(BATOUT,'("NbMinLevelHr    = ",I3.3)') NbMinLevelHr
+  WRITE(BATOUT,'("PaobDomain      = ",4(F7.2,1x),F4.2)') PaobDomain
+  WRITE(BATOUT,'("PaobProdList    = ",10(i3,1x))') PaobProdList
+  WRITE(BATOUT,'("LPacome         = ",L8)') LPacome
+  WRITE(BATOUT,'("Origine         = ",20(I3,1x))') Origine
 
   IF (LHOOK) CALL DR_HOOK('BATOR_INITLOC',1,ZHOOK_HANDLE)
   RETURN
@@ -835,28 +886,14 @@ SUBROUTINE bator_initgene
   IF (iretalloc /= 0) CALL Abor1('** ERROR :  bator_initgene() cannot allocate memory for ZDATALOC(:,:)')
   ZDATALOC(:,:) = 0
 
-! -- calculate how many observations are affected at each pool
-  ITNBOPO(1:) = (INBOBS / INBPOOL)
-  DO ipool = 1, MOD(INBOBS,INBPOOL)
-    ITNBOPO(ipool) = ITNBOPO(ipool) + 1
-  ENDDO
-
-  ipool       = 1
-  IndexObsMax = ITNBOPO(ipool)
   jwagon      = 0
 
+  ! Decompte du nombre final de wagons
   DO jobs=1,INBOBS
     inlv = INT(ZENT(jobs,NCINLV))
     iotp = INT(ZENT(jobs,NCIOTP))
     icodmes = MOD(INT(ZENT(jobs,NCIOCH)), 1000)
     inws = 0
-
-! -- gives a pool' number for each observation
-    IF (jobs > IndexObsMax ) THEN
-      ipool       = ipool + 1
-      IndexObsMax = IndexObsMax + ITNBOPO(ipool)
-    ENDIF
-    ZDATALOC(jobs,6) = ipool
 
 ! decompte des vents
     DO jw=1,inlv
@@ -868,6 +905,27 @@ SUBROUTINE bator_initgene
       ENDIF
     ENDDO
     ZDATALOC(jobs,1) = inlv + inws
+    jwagon = jwagon+inlv
+
+  ENDDO
+  WRITE(BATOUT,*) 'Nb de wagons en final : ',INT(SUM(ZDATALOC(:,1)))
+
+  CALL POOL_BALANCE_INIT(ZDATALOC(1:INBOBS,1))
+! -- calculate how many observations are affected at each pool
+  ITNBOPO(1:) = POOL_BALANCE_NOBS()
+
+  ipool       = 1
+  jwagon      = 0
+
+  DO jobs=1,INBOBS
+
+    inlv = INT(ZENT(jobs,NCINLV))
+    iotp = INT(ZENT(jobs,NCIOTP))
+    icodmes = MOD(INT(ZENT(jobs,NCIOCH)), 1000)
+    inws = 0
+
+! -- gives a pool' number for each observation
+    ZDATALOC(jobs,6) = POOL_BALANCE_IOBS_NPOOL(jobs)
 
 ! initialisation pour timeslots
     itdate(jobs) = INT(ZENT(jobs,NCIDAT))
@@ -889,7 +947,6 @@ SUBROUTINE bator_initgene
 
     jwagon = jwagon+inlv
   ENDDO
-  WRITE(BATOUT,*) 'Nb de wagons en final : ',INT(SUM(ZDATALOC(:,1)))
 
   IF (INBSLOT > 1) THEN
     CALL tslotdb(INBOBS,itdate,itheure,itslot,INBSLOT,IT_DATE_SLOT,LL_FLAG60SEC)
@@ -1092,8 +1149,11 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
       CASE ('synop')
         knbw = 13
         kilsup = 1
-      CASE ('buoyomm')
+      CASE ('buoyomm','moored')
         knbw = 6
+        kilsup = 0
+      CASE ('drift')
+        knbw = 4
         kilsup = 0
       CASE ('temp')
         IF (TempSondOrTraj) THEN
@@ -1136,6 +1196,10 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
         kcoobs = 25 ! cyclone + paobvent
         knbw = 4
         kilsup = 0
+      CASE ('gmi')
+        knbw = 9
+        kilw = 7
+        kilsup = 10
       CASE DEFAULT
         WRITE(cl_error,'("Fichier REFDATA incorrect : type ",A16," inconnu.")') kctype
         CALL Abor1(TRIM(cl_error))
@@ -1155,11 +1219,20 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
         WRITE(cl_error,'("Fichier REFDATA incorrect : type ",A16," inconnu.")') kctype
         CALL Abor1(TRIM(cl_error))
     END SELECT
+  ELSEIF (TRIM(kcdata) == 'NETCDF') THEN
+    SELECT CASE (kctype)
+      CASE ('seviri')
+        knbw   =  8
+        kilsup = 12
+        kilw   =  7
+      CASE DEFAULT
+        WRITE(cl_error,'("Fichier REFDATA incorrect : type ",A16," inconnu.")') kctype
+        CALL Abor1(TRIM(cl_error))
+    END SELECT
   ENDIF
 
 END SUBROUTINE bator_initlong
 
 END MODULE BATOR_INIT_MOD
 !=============================================================
-
 

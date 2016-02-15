@@ -33,6 +33,8 @@ SUBROUTINE MW_CLEARSKY_SCREEN_MFDECIS(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, &
 !     LF. Meunier   27-Nov-2013 Add AMSU-A/AMSU-B/MHS/SSMIS/SAPHIR
 !     P. Chambon, LF. Meunier  04-Apr-2014 Add fixed bias corr. coef. for SAPHIR quality control  
 !     LF. Meunier   23-Jul-2014 Now we are also flagging the window channels
+!     LF. Meunier   30-Apr-2015 Update for SSMI/S
+!     P. Chambon 17-Sept-2015 Add GMI
 !----------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -40,7 +42,7 @@ USE YOMANCS  , ONLY : RMDI
 USE YOMEMIS  , ONLY : RTSTH_ICE, RISTH, RLSTH_EMIS
 USE YOMNMEV  , ONLY : ND1EVENT
 USE RTTOV_CONST, ONLY: INST_ID_ATMS, INST_ID_AMSUA, INST_ID_AMSUB, INST_ID_MHS, &
-                    & INST_ID_SSMIS, INST_ID_SAPHIR
+                    & INST_ID_SSMIS, INST_ID_SAPHIR, INST_ID_GMI
 USE ODB_INTERFACE, ONLY: AVIEW
 USE YOMSCC   , ONLY : BC_QCSAPHIR
 !----------------------------------------------------------------------
@@ -65,7 +67,8 @@ INTEGER(KIND=JPIM), INTENT(OUT):: KREJECT(:)  ! Rejection flag (output)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-REAL(KIND=JPRB)     :: ZLWP_T1, ZLWP_T1B, ZLWP_T1C, ZLWP_T2, ZWIN1_T, ZWIN2_T
+REAL(KIND=JPRB)     :: ZLWP_T1, ZLWP_T1B, ZLWP_T1C, ZLWP_T2
+REAL(KIND=JPRB)     :: ZWIN1_T, ZWIN2_T, ZWIN1_TQC, ZWIN2_TQC
 REAL(KIND=JPRB)     :: ZSCATT_SEA, ZSCATT_LAND
 INTEGER(KIND=JPIM)  :: IWIN1_CH, IWIN2_CH
 INTEGER(KIND=JPIM)  :: IREJECT(SIZE(KREJECT)), ISOFT(SIZE(KREJECT))
@@ -228,8 +231,10 @@ SELECT CASE (KSENSOR)
     ZLWP_T2 = 0.3_JPRB    ! LWP Threshold for rain
     IWIN1_CH = 2          ! Window channel number (temperature channels)
     ZWIN1_T = 0.7_JPRB    ! Window channel first guess threshold
+    ZWIN1_TQC = 1.5_JPRB  ! Window channel first guess threshold for QC
     IWIN2_CH = 8          ! Window channel number (humidity channels)
     ZWIN2_T = 5.0_JPRB    ! Window channel first guess threshold
+    ZWIN2_TQC = 3.0_JPRB  ! Window channel first guess threshold
     ZSCATT_SEA = 50.0_JPRB  ! Scatt index thres. for 37v-37h over sea
 
     ! Reject if window channel first guess dep is too big
@@ -243,6 +248,10 @@ SELECT CASE (KSENSOR)
       CALL FLAG_WINCH(IREJECT, PFGDEP, IWIN2_CH, ZWIN2_T, (/ 8, 9, 10, 11/), &
                     & KSOFT=(/ 8 /))
     ENDIF
+
+    ! Apply threshold without any bias correction for the 2 QC channels
+    CALL FLAG_WINCH_B(IREJECT, PFGDEP, PBIAS, IWIN1_CH, ZWIN1_TQC, (/ 2 /))
+    CALL FLAG_WINCH_B(IREJECT, PFGDEP, PBIAS, IWIN2_CH, ZWIN2_TQC, (/ 8 /))
 
     ! Reject if LWP is too large (over open sea)
     CALL FLAG_LWP(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, & 
@@ -267,6 +276,24 @@ SELECT CASE (KSENSOR)
                       & (/ 1, 2, 3, 4, 5, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18 /))
       ENDIF 
     ENDIF
+
+  ! GMI ------------------------------------
+  !================================================
+
+  CASE (INST_ID_GMI)
+
+    ! Quality control: cloud/rain
+
+    IWIN1_CH = 7          ! Window channel number (low frequency channels < 89 GHz)
+    ZWIN1_T = 5.0_JPRB    ! Window channel first guess threshold
+    IWIN2_CH = 11         ! Window channel number (high frequency channels > 166 GHz)
+    ZWIN2_T = 5.0_JPRB    ! Window channel first guess threshold
+
+    ! Reject if window channel first guess dep is too big
+    CALL FLAG_WINCH(IREJECT, PFGDEP, IWIN1_CH, ZWIN1_T, (/ 1, 2, 3, 4, 5, 6, 7, 8, 9/))
+    
+    CALL FLAG_WINCH(IREJECT, PFGDEP, IWIN2_CH, ZWIN2_T, (/ 10, 11, 12, 13/))
+
 
 END SELECT
 

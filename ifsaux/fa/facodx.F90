@@ -608,4 +608,3 @@ END SUBROUTINE FACODX_MT64
 !INTF LDUNDF        IN                                                                 
 !INTF PUNDF         IN                                                                 
 !INTF YDGR1TAB      IN                                                                 
-

@@ -57,7 +57,6 @@ USE PARKIND1  ,ONLY : JPRB
 USE MODI_ABOR1_SFX
 !
 USE MODI_REFRESH_PGDWORK
-USE MODD_PGDWORK, ONLY : FILEN_SHA, SLO_WORK, ZSLO_WORK, SLONODAT ! for orographic shadowing
 !
 IMPLICIT NONE
 !
@@ -139,8 +138,6 @@ LOGICAL                           :: GSWAP              ! T: swap has been done
 INTEGER          :: IRECLENGTH        ! record length
 INTEGER          :: IREC              ! record number
 REAL(KIND=JPRB)  :: ZHOOK_HANDLE
-!orographic shadowing
-INTEGER          :: ISLO
 !----------------------------------------------------------------------------
 !
 IF (LHOOK) CALL DR_HOOK('READ_DIRECT',0,ZHOOK_HANDLE)
@@ -216,7 +213,6 @@ ENDIF
 CALL READHEAD(IGLBHDR,ZGLBLATMIN,ZGLBLATMAX,ZGLBLONMIN,ZGLBLONMAX, &
                 INBLINE,INBCOL,ZNODATA,ZDLAT,ZDLON,ZLAT,ZLON,IERR)  
 
-SLONODAT=ZNODATA
 IF (IERR/=0) CALL ABOR1_SFX('READ_DIRECT: PB IN FILE HEADER')
 !
 !*    2.2    Closing of header
@@ -231,14 +227,6 @@ CALL CLOSE_NAMELIST(HPROGRAM,IGLBHDR)
 ALLOCATE(ZLAT_WORK  (INBCOL))
 ALLOCATE(ZLON_WORK  (INBCOL))
 ALLOCATE(ZVALUE_WORK(INBCOL))
-!
-!*    2.4    Dimension of work arrays for orographic shadowing
-!            ------------------------
-!
-IF (FILEN_SHA=='YSLO')THEN
-ALLOCATE(SLO_WORK(INBLINE*INBCOL))
-ALLOCATE(ZSLO_WORK(INBCOL))
-END IF
 !
 !----------------------------------------------------------------------------
 !
@@ -276,7 +264,6 @@ CALL OPEN_FILE(HPROGRAM,IGLB,YFILENAME,'UNFORMATTED',           &
 !*    4.     loop on mask meshes (lat)
 !            -------------------
 !
-ISLO = 0                          ! for orographic shadowing
 !
 GSWAP = .FALSE.
 !
@@ -459,15 +446,6 @@ DO
           ICOLINDEX = JCOL+ICOL1(JLOOP)-1
 !
 !
-!*   11.4    Calculations for orographic shadowing
-!            ------------------------------------------
-!
-          IF ((FILEN_SHA=='YSLO') .or. (FILEN_SHA=='YASP'))THEN
-          ISLO = ISLO + 1
-          IF (FILEN_SHA=='YSLO')SLO_WORK(ISLO) = ZVALUE(ICOLINDEX)
-          END IF
-!
-!
 !*   11.2    Test with respect to the 'no data' value
 !            ----------------------------------------
 !
@@ -482,7 +460,6 @@ DO
           ZLON_WORK  (IWORK) = ZLON  (ICOLINDEX)
           ZVALUE_WORK(IWORK) = ZVALUE(ICOLINDEX)
 
-          IF (FILEN_SHA=='YASP')ZSLO_WORK(IWORK) = ISLO
 ! 
         END DO
 !
@@ -524,11 +501,6 @@ DEALLOCATE (IVALUE32R)
 DEALLOCATE (IVALUE64)
 DEALLOCATE (ZVALUE32)
 DEALLOCATE (ZVALUE64)
-!for orographic shadowing
-IF (FILEN_SHA=='YASP')THEN
-DEALLOCATE (SLO_WORK)
-DEALLOCATE (ZSLO_WORK)
-END IF
 !
 CALL CLOSE_FILE(HPROGRAM,IGLB)
 IF (LHOOK) CALL DR_HOOK('READ_DIRECT',1,ZHOOK_HANDLE)

@@ -51,7 +51,6 @@ USE YOM_YGFL , ONLY : YGFL
 USE FIELDS_MOD , ONLY : FIELDS
 USE MTRAJ_MOD  , ONLY : MTRAJ
 USE SPECTRAL_FIELDS_MOD
-USE YOMSP    , ONLY : SPA3
 
 !     ------------------------------------------------------------------
 

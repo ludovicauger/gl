@@ -13,9 +13,7 @@ CREATE VIEW caviso_robody AS
          datum_anflag,
          vertco_reference_1,
          vertco_reference_2,
-#ifdef CANARI
          mf_log_p,
-#endif
          obsvalue,
          an_depar,
          fg_depar,

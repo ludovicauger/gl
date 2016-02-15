@@ -22,6 +22,7 @@ SUBROUTINE SUSCAT
 !  
 !     Modifications
 !      K. Yessad (July 2014): Move some variables.
+!     2014-12 C.Payan : base 40_op2, HSCAT and RSCAT added
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -225,3 +226,4 @@ JOT(NSCATT)%JOST( 9 )%SNAME(1:32) = " HY-2A Scatterometer "
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUSCAT',1,ZHOOK_HANDLE)
 END SUBROUTINE SUSCAT
+

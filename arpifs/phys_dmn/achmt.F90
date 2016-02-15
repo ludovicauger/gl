@@ -206,6 +206,7 @@ SUBROUTINE ACHMT ( KIDIA,KFDIA,KLON,KLEV,LDZ0H,&
 !      2009-09, Modifications on LZ0HSREL depending on LSNV - F. Bouyssel
 !      2009-09, Correction of z0neige & acntcls under LZ0HSREL - J.F. Gueremy
 !      2014-10, Fixing bug in moist gustiness - R. Brozkova
+!      2015-05, Bug correction for z0h with z0Cr (glacier) E. Bazile
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -463,8 +464,13 @@ DO JLON=KIDIA,KFDIA
            & (Z0CR**2+(PGZ0RLF(JLON)*PGZ0HF(JLON)/PGZ0F(JLON))**2))  
         ENDIF
       ELSE
-        PGZ0H(JLON)=PGZ0HF(JLON)+(Z0CR-PGZ0HF(JLON))*PLSM(JLON)&
-         & *PSNS(JLON)/(PSNS(JLON)+WCRIN*(1.0_JPRB+ZUZ0CN*PGZ0HF(JLON)))  
+        IF (LZ0HSREL) THEN
+          PGZ0H(JLON)=PGZ0HF(JLON)+(Z0CR*STHER-PGZ0HF(JLON))*PLSM(JLON)&
+           & *PSNS(JLON)/(PSNS(JLON)+WCRIN*(1.0_JPRB+ZUZ0CN*PGZ0HF(JLON)))  
+        ELSE
+          PGZ0H(JLON)=PGZ0HF(JLON)+(Z0CR-PGZ0HF(JLON))*PLSM(JLON)&
+           & *PSNS(JLON)/(PSNS(JLON)+WCRIN*(1.0_JPRB+ZUZ0CN*PGZ0HF(JLON)))  
+        ENDIF
       ENDIF
     ELSE
       PGZ0H(JLON)=PGZ0HF(JLON)
@@ -771,3 +777,4 @@ ENDIF
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACHMT',1,ZHOOK_HANDLE)
 END SUBROUTINE ACHMT
+

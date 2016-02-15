@@ -24,7 +24,9 @@ MODULE VARBC_RAD
 !   06/03/2014   LF Meunier  Add the cos(solar zenith angle) predictor for SSMI/S
 !   25/04/2014   LF Meunier  New predictors for all sensors for low model top (bugfix)
 !   01/09/2014   LF Meunier  Add llincr (incremental solution for VarBC params)
-!  19/11/2014  C. Lupu       Updates to sensors and platform lists from rttov_consts
+!   19/11/2014  C. Lupu       Updates to sensors and platform lists from rttov_consts
+!   17/09/2015   P Chambon Add GMI
+!   23/09/2015   V. GUidard  Add AHI
 !------------------------------------------------------------------------
 USE PARKIND1, ONLY : JPIM, JPRB
 USE PARCMA  , ONLY : JPMXTOCH 
@@ -43,7 +45,8 @@ USE RTTOV_CONST, ONLY : INST_ID_HIRS, INST_ID_MSU, INST_ID_SSU, &
                    & INST_ID_MTSATIM, INST_ID_SEVIRI, INST_ID_VISSR, &
                    & INST_ID_SSMIS, INST_ID_AMSRE, INST_ID_AMSR2, INST_ID_TMI, &
                    & INST_ID_IASI, INST_ID_CRIS, INST_ID_WINDSAT, INST_ID_ATMS,  &
-                   & INST_ID_SAPHIR, INST_ID_MWTS2, NINST
+                   & INST_ID_SAPHIR, INST_ID_MWTS2, INST_ID_GMI, &
+                   & INST_ID_AHI, NINST
 USE VARBC_PRED, ONLY: JPMXNPARAM
 USE VARBC_TABLE, ONLY: CSTART_ZERO, CSTART_MODE, JPMXNQCPARMS 
 
@@ -125,13 +128,15 @@ LOGICAL            :: LBC_HIRS,  LBC_MSU,      LBC_SSU,   LBC_AMSUA, LBC_AMSUB, 
                     & LBC_SSMI,  LBC_MVIRI, LBC_AIRS,  LBC_IASI, LBC_CRIS, LBC_GOESIM, &
                     & LBC_SEVIRI,   LBC_MTSATIM, LBC_VISSR, LBC_MHS,   LBC_SSMIS, &
                     & LBC_AMSRE, LBC_TMI,      LBC_MSG_HR, LBC_WINDSAT, LBC_ATMS, &
-                    & LBC_MWTS2, LBC_SAPHIR,LBC_AMSR2
+                    & LBC_MWTS2, LBC_SAPHIR,LBC_AMSR2, LBC_GMI, &
+                    & LBC_AHI
 INTEGER(KIND=JPIM) :: NBG_HIRS,  NBG_MSU,      NBG_SSU,   NBG_AMSUA, NBG_AMSUB, &
                     & NBG_IRAS,  NBG_MWTS,     NBG_MWHS,  NBG_MWRI, &
                     & NBG_SSMI,  NBG_MVIRI, NBG_AIRS,  NBG_IASI, NBG_CRIS,  NBG_GOESIM, &
                     & NBG_SEVIRI,   NBG_MTSATIM, NBG_VISSR, NBG_MHS,   NBG_SSMIS, &
                     & NBG_AMSRE, NBG_TMI,      NBG_MSG_HR, NBG_WINDSAT, NBG_ATMS, &
-                    & NBG_MWTS2, NBG_SAPHIR,NBG_AMSR2
+                    & NBG_MWTS2, NBG_SAPHIR,NBG_AMSR2, NBG_GMI, &
+                    & NBG_AHI
 LOGICAL            :: LCONST             ! Keep all VarBC parameters fixed
 LOGICAL            :: LINCR              ! Incremental solution for VarBC parameters
                                          ! (i.e in 2nd and later minimisation we start
@@ -151,13 +156,13 @@ NAMELIST /NAMVARBC_RAD/ YCONFIG, &
                 & LBC_SSMI,  LBC_MVIRI, LBC_AIRS,  LBC_IASI,   LBC_CRIS, LBC_GOESIM, &
                 & LBC_SEVIRI,   LBC_MTSATIM, LBC_VISSR, LBC_MHS,   LBC_SSMIS, &
                 & LBC_AMSRE, LBC_TMI,      LBC_MSG_HR, LBC_WINDSAT, LBC_ATMS, & 
-                & LBC_SAPHIR, LBC_AMSR2, & 
+                & LBC_SAPHIR, LBC_AMSR2, LBC_GMI, LBC_AHI, & 
                 & NBG_HIRS,  NBG_MSU,      NBG_SSU,   NBG_AMSUA, NBG_AMSUB, &
                 & NBG_IRAS,  NBG_MWTS,     NBG_MWTS2, NBG_MWHS,  NBG_MWRI, &
                 & NBG_SSMI,  NBG_MVIRI, NBG_AIRS,  NBG_IASI,  NBG_CRIS, NBG_GOESIM, &
                 & NBG_SEVIRI,   NBG_MTSATIM, NBG_VISSR, NBG_MHS,   NBG_SSMIS, &
                 & NBG_AMSRE, NBG_TMI,      NBG_MSG_HR, NBG_WINDSAT, NBG_ATMS,&
-                & NBG_SAPHIR, NBG_AMSR2, &
+                & NBG_SAPHIR, NBG_AMSR2, NBG_GMI, NBG_AHI, &
                 & LCONST, LINCR, LMASKRS, LCLD_AIRS, NCLD_AIRS, NCSTART_RAD
 !-----------------------------------------------------------------------
 
@@ -454,6 +459,17 @@ YCONFIG(INST_ID_MTSATIM, 1)%NPREDCS(1:1) = (/0/)
 YCONFIG(INST_ID_MTSATIM, 3)%NPARAM = 4
 YCONFIG(INST_ID_MTSATIM, 3)%NPREDCS(1:4) = (/0,1,2,4/)
 
+DO IC = 2, 10
+  SELECT CASE (IC)
+  CASE (2:4)
+    YCONFIG(INST_ID_AHI, IC)%NPARAM = 4
+    YCONFIG(INST_ID_AHI, IC)%NPREDCS(1:4) = (/0,1,2,4/)
+  CASE (7:10)
+    YCONFIG(INST_ID_AHI, IC)%NPARAM = 1
+    YCONFIG(INST_ID_AHI, IC)%NPREDCS(1:1) = (/0/)
+  END SELECT
+ENDDO
+
 YCONFIG(INST_ID_VISSR,    3)%NPARAM = 4
 YCONFIG(INST_ID_VISSR,    3)%NPREDCS(1:4) = (/0,1,2,4/)
 
@@ -579,8 +595,8 @@ ELSE
       YCONFIG(INST_ID_SSMIS, IC)%NPARAM = 10
       YCONFIG(INST_ID_SSMIS, IC)%NPREDCS(1:10) = (/0,1,2,5,6,8,9,10,11,36/)
     CASE (2,8)
-      YCONFIG(INST_ID_SSMIS, IC)%NPARAM = 2
-      YCONFIG(INST_ID_SSMIS, IC)%NPREDCS(1:2) = (/0,15/)
+      YCONFIG(INST_ID_SSMIS, IC)%NPARAM = 5
+      YCONFIG(INST_ID_SSMIS, IC)%NPREDCS(1:5) = (/0,8,9,15,30/)
     CASE (12:18)
       YCONFIG(INST_ID_SSMIS, IC)%NPARAM = 9
       YCONFIG(INST_ID_SSMIS, IC)%NPREDCS(1:9) = (/0,3,4,7,8,9,10,11,36/)
@@ -652,6 +668,12 @@ DO IC = 1, 6
   YCONFIG(INST_ID_SAPHIR, IC)%NPREDCS(1:8) = (/0,1,2,5,6,8,9,10/)
 ENDDO
 
+
+DO IC = 1, 13 
+  YCONFIG(INST_ID_GMI, IC)%NPARAM = 8
+  YCONFIG(INST_ID_GMI, IC)%NPREDCS(1:8) = (/0,1,2,5,6,8,9,10/)
+ENDDO
+
 ! Switches by sensor:
 ! ------------------
 LBC_HIRS     = .TRUE.    
@@ -682,6 +704,8 @@ LBC_TMI      = .TRUE.
 LBC_WINDSAT  = .TRUE.
 LBC_ATMS     = .TRUE.
 LBC_SAPHIR   = .TRUE.
+LBC_GMI      = .TRUE.
+LBC_AHI      = .TRUE.
 LBC_RAD      = .TRUE.
 
 ! Force coldstart: (should only be activated occasionally, via namelist)
@@ -718,6 +742,8 @@ NBG_TMI      = 5000
 NBG_WINDSAT  = 5000
 NBG_ATMS     = 5000
 NBG_SAPHIR   = 5000
+NBG_GMI      = 5000
+NBG_AHI      = 5000
 
 ! All parameters constant:
 ! -----------------------
@@ -776,6 +802,8 @@ IF (.NOT. LBC_TMI     ) YCONFIG(INST_ID_TMI     ,:)%NPARAM = 0
 IF (.NOT. LBC_WINDSAT ) YCONFIG(INST_ID_WINDSAT ,:)%NPARAM = 0
 IF (.NOT. LBC_ATMS )    YCONFIG(INST_ID_ATMS    ,:)%NPARAM = 0
 IF (.NOT. LBC_SAPHIR )  YCONFIG(INST_ID_SAPHIR  ,:)%NPARAM = 0
+IF (.NOT. LBC_GMI    )  YCONFIG(INST_ID_GMI     ,:)%NPARAM = 0
+IF (.NOT. LBC_AHI     ) YCONFIG(INST_ID_AHI     ,:)%NPARAM = 0
 
 YCONFIG(INST_ID_HIRS    ,:)%NBGSTDV = NBG_HIRS    
 YCONFIG(INST_ID_MSU     ,:)%NBGSTDV = NBG_MSU     
@@ -804,7 +832,9 @@ YCONFIG(INST_ID_AMSR2   ,:)%NBGSTDV = NBG_AMSR2
 YCONFIG(INST_ID_TMI     ,:)%NBGSTDV = NBG_TMI     
 YCONFIG(INST_ID_WINDSAT ,:)%NBGSTDV = NBG_WINDSAT     
 YCONFIG(INST_ID_ATMS    ,:)%NBGSTDV = NBG_ATMS   
-YCONFIG(INST_ID_SAPHIR  ,:)%NBGSTDV = NBG_SAPHIR   
+YCONFIG(INST_ID_SAPHIR  ,:)%NBGSTDV = NBG_SAPHIR
+YCONFIG(INST_ID_GMI     ,:)%NBGSTDV = NBG_GMI   
+YCONFIG(INST_ID_AHI     ,:)%NBGSTDV = NBG_AHI
 
 DO IS = 0, NINST-1
   DO IC = 1, JPMXTOCH

@@ -28,6 +28,7 @@ SUBROUTINE SUFPTRANS(KMDLRESOL)
 !     Modifications.
 !     --------------
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!        R. El Khatib 01-Sep-2015 Support for FFTW in LAM
 !------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPRB     ,JPIM
@@ -158,7 +159,7 @@ ELSEIF (MAX(NFPTRANS,NFPGRID) > 0) THEN
        & KMSMAX=NMFPMAX,KDGUX=IDGUX,PEXWN=ZEXWN(JDOM),PEYWN=ZEYWN(JDOM), &
        & KNOEXTZL=INOEXTZL(JDOM),KNOEXTZG=INOEXTZG(JDOM), &
        & LDSPLIT=LLSPLIT(JDOM),LDGRIDONLY=LLGRIDONLY(JDOM),LDLINEAR_GRID=LLINEAR_GRID, &
-       & KRESOL=IRESOL)
+       & KRESOL=IRESOL,LDUSEFFT992=LFFT992,LDUSEFFTW=LFFTW)
     ELSE
       CALL ABOR1('SUFPTRANS : SPECTRAL TRANSFORMS FOR LALON DOMAINS NOT YET CODED')
     ENDIF

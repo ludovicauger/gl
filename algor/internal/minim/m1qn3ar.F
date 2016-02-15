@@ -1,7 +1,10 @@
-      SUBROUTINE M1QN3AR (SIMULR,PROSCAR,CTONBR,CTCABR,N,X,F,G,DXMIN,   &
+      SUBROUTINE M1QN3AR (YDGEOMETRY,                                   &
+     &                    SIMULR,PROSCAR,CTONBR,CTCABR,N,X,F,G,DXMIN,   &
      &                    DF1,EPSG,IMPRES,IO,MODE,NITER,NSIM,INMEMO,M,  &
      &                    JMIN,JMAX,D,GG,DIAG,AUX,ALPHA,YBAR,SBAR)
 !AUTOPROMOTE
+
+      USE GEOMETRY_MOD , ONLY : GEOMETRY
       USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !----
@@ -14,6 +17,7 @@
 !
       IMPLICIT NONE
 
+      TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
       LOGICAL :: INMEMO
       INTEGER(KIND=JPIM) :: N
       INTEGER(KIND=JPIM) :: IMPRES
@@ -59,6 +63,7 @@
 !
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('M1QN3AR',0,ZHOOK_HANDLE)
+      ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM)
       RMIN=1.E-20_JPRB
 !
       SSCALE=.TRUE.
@@ -73,7 +78,7 @@
       ISIM=1
       EPS1=1.
 !
-      CALL PROSCAR (N,G,G,PS)
+      CALL PROSCAR (YDDIM,N,G,G,PS)
       GNORM=SQRT(PS)
       IF (IMPRES.GE.1) WRITE (IO,900) F,GNORM
   900 FORMAT (5X,"f         = ",E15.8                                   &
@@ -112,18 +117,18 @@
 !         --- use the matrix stored in [diag and] the (y,s) pairs
 !
           IF (SSCALE) THEN
-              CALL PROSCAR (N,YBAR(1,JCOUR),YBAR(1,JCOUR),PS)
+              CALL PROSCAR (YDDIM,N,YBAR(1,JCOUR),YBAR(1,JCOUR),PS)
               PRECOS=1./PS
           ENDIF
           DO 11 I=1,N
               D(I)=-G(I)
   11      CONTINUE
           IF (INMEMO) THEN
-              CALL DDR(PROSCAR,CTONBR,CTCABR,N,SSCALE,M,D,AUX,JMIN,     &
-     &                 JMAX,PRECOS,DIAG,ALPHA,YBAR,SBAR)
+              CALL DDR(YDDIM,PROSCAR,CTONBR,CTCABR,N,SSCALE,M,D,AUX,    &
+     &                 JMIN,JMAX,PRECOS,DIAG,ALPHA,YBAR,SBAR)
           ELSE
-              CALL DDSR(PROSCAR,CTONBR,CTCABR,N,SSCALE,M,D,AUX,JMIN,    &
-     &                  JMAX,PRECOS,DIAG,ALPHA,YBAR,SBAR)
+              CALL DDSR(YDDIM,PROSCAR,CTONBR,CTCABR,N,SSCALE,M,D,AUX,   &
+     &                  JMIN,JMAX,PRECOS,DIAG,ALPHA,YBAR,SBAR)
           ENDIF
       ENDIF
 !
@@ -138,7 +143,7 @@
 !     --- initialisation pour mlis0
 !
       TMAX=1.E+20_JPRB
-      CALL PROSCAR (N,D,G,HP0)
+      CALL PROSCAR (YDDIM,N,D,G,HP0)
       IF (HP0.GE.0.0_JPRB) THEN
           MODE=7
           IF (IMPRES.GE.1) WRITE (IO,905) NITER,HP0
@@ -151,9 +156,9 @@
 !     --- compute the angle (-g,d)
 !
       IF (WARM.AND.IMPRES.GE.5) THEN
-          CALL PROSCAR (N,G,G,PS)
+          CALL PROSCAR (YDDIM,N,G,G,PS)
           PS=SQRT(PS)
-          CALL PROSCAR (N,D,D,PS2)
+          CALL PROSCAR (YDDIM,N,D,D,PS2)
           PS2=SQRT(PS2)
           PS=HP0/PS/PS2
           PS=MIN(-PS,1.0_JPRB)
@@ -174,7 +179,7 @@
       IF (IMPRES.LT.0) THEN
           IF (MOD(NITER,-IMPRES).EQ.0) THEN
               INDIC=1
-              CALL SIMULR (INDIC,N,X,F,G,NITER)
+              CALL SIMULR (YDGEOMETRY,INDIC,N,X,F,G,NITER)
               GOTO 100
           ENDIF
       ENDIF
@@ -203,8 +208,8 @@
       T=1.
       R1=HP0
 !
-      CALL MLIS0R (N,SIMULR,PROSCAR,X,F,R1,T,TMIN,TMAX,D,G,RM2,RM1,     &
-     &             IMPRES,IO,MODERL,ISIM,NSIM,AUX,NITER)
+      CALL MLIS0R (YDGEOMETRY,N,SIMULR,PROSCAR,X,F,R1,T,TMIN,TMAX,D,G,   &
+     &             RM2,RM1,IMPRES,IO,MODERL,ISIM,NSIM,AUX,NITER)
 !
 !         --- mlis0r renvoie les nouvelles valeurs de x, f et g
 !
@@ -272,14 +277,14 @@
               YBAR(I,JCOUR)=G(I)-GG(I)
 400       CONTINUE
           IF (IMPRES.GE.5) THEN
-              CALL PROSCAR (N,SBAR(1,JCOUR),SBAR(1,JCOUR),PS)
+              CALL PROSCAR (YDDIM,N,SBAR(1,JCOUR),SBAR(1,JCOUR),PS)
               DK1=SQRT(PS)
               IF (NITER.GT.1) WRITE (IO,930) DK1/DK
   930         FORMAT (/" m1qn3r: convergence rate, s(k)/s(k-1) = ",     &
      &                E12.5)
               DK=DK1
           ENDIF
-          CALL PROSCAR (N,YBAR(1,JCOUR),SBAR(1,JCOUR),PS)
+          CALL PROSCAR (YDDIM,N,YBAR(1,JCOUR),SBAR(1,JCOUR),PS)
           YS=PS
           IF (YS.LE.0.) THEN
               MODE=7
@@ -307,7 +312,7 @@
 !             --- Here is the Oren-Spedicato factor, for scalar scaling
 !
           IF (SSCALE) THEN
-              CALL PROSCAR (N,YBAR(1,JCOUR),YBAR(1,JCOUR),PS)
+              CALL PROSCAR (YDDIM,N,YBAR(1,JCOUR),YBAR(1,JCOUR),PS)
               PRECOS=1./PS
 !
               IF (IMPRES.GE.5) WRITE (IO,933) PRECOS
@@ -380,7 +385,7 @@
 !
 !     --- tests d'arret
 !
-      CALL PROSCAR(N,G,G,PS)
+      CALL PROSCAR(YDDIM,N,G,G,PS)
       EPS1=SQRT(PS)/GNORM
 !
       IF (IMPRES.GE.5) WRITE (IO,940) EPS1
@@ -416,27 +421,27 @@
               D(I)=-G(I)
   510     CONTINUE
           IF (INMEMO) THEN
-              CALL DDR(PROSCAR,CTONBR,CTCABR,N,SSCALE,M,D,AUX,JMIN,     &
-     &                 JMAX,PRECOS,DIAG,ALPHA,YBAR,SBAR)
+              CALL DDR(YDDIM,PROSCAR,CTONBR,CTCABR,N,SSCALE,M,D,AUX,    &
+     &                 JMIN,JMAX,PRECOS,DIAG,ALPHA,YBAR,SBAR)
           ELSE
-              CALL DDSR(PROSCAR,CTONBR,CTCABR,N,SSCALE,M,D,AUX,JMIN,    &
-     &                  JMAX,PRECOS,DIAG,ALPHA,YBAR,SBAR)
+              CALL DDSR(YDDIM,PROSCAR,CTONBR,CTCABR,N,SSCALE,M,D,AUX,   &
+     &                  JMIN,JMAX,PRECOS,DIAG,ALPHA,YBAR,SBAR)
           ENDIF
       ENDIF
 !
 !         --- test: la direction d est-elle de descente ?
 !             hp0 sera utilise par mlis0
 !
-      CALL PROSCAR (N,D,G,HP0)
+      CALL PROSCAR (YDDIM,N,D,G,HP0)
       IF (HP0.GE.0.0) THEN
           MODE=7
           IF (IMPRES.GE.1) WRITE (IO,905) NITER,HP0
           GOTO 1000
       ENDIF
       IF (IMPRES.GE.5) THEN
-          CALL PROSCAR (N,G,G,PS)
+          CALL PROSCAR (YDDIM,N,G,G,PS)
           PS=SQRT(PS)
-          CALL PROSCAR (N,D,D,PS2)
+          CALL PROSCAR (YDDIM,N,D,D,PS2)
           PS2=SQRT(PS2)
           PS=HP0/PS/PS2
           PS=MIN(-PS,1.0)
@@ -454,8 +459,9 @@
  1000 CONTINUE
       NSIM=ISIM
       EPSG=EPS1
+
+      END ASSOCIATE
       IF (LHOOK) CALL DR_HOOK('M1QN3AR',1,ZHOOK_HANDLE)
       ENDSUBROUTINE M1QN3AR
 !
 !-----------------------------------------------------------------------
-!

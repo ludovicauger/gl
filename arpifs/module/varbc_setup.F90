@@ -165,7 +165,7 @@ NAMELIST /NAMVARBC/ LCOLDSTART, &
 CONTAINS
 ! ========
 
-SUBROUTINE SETUP_TRAJ(YDVARBC, KOBGROUP, KOBPARAM, CDFILENAME)
+SUBROUTINE SETUP_TRAJ(YDVARBC, KOBGROUP, KOBPARAM, CDFILENAME, KDATEINFO)
 !-----------------------------------------------------------------------
 !   setup_traj - Set up variational bias correction of observations
 
@@ -179,6 +179,7 @@ SUBROUTINE SETUP_TRAJ(YDVARBC, KOBGROUP, KOBPARAM, CDFILENAME)
 !   CALL setup_traj ()
 
 !   Optional: cdfilename  - Name of VarBC file to be read
+!   Optional: kdateinfo   - Date and Time from VarBC file
 
 !   Author.
 !   -------
@@ -194,24 +195,34 @@ SUBROUTINE SETUP_TRAJ(YDVARBC, KOBGROUP, KOBPARAM, CDFILENAME)
 !        D. Dee   :  19-12-05 Allow choice of predictors to change on the fly
 !        N Bormann:  20-02-06 Add SSMIS, AMSRE, TMI
 !        A Collard:  06-11-06 Add IASI   
-!        D. Dee   :  2008/10/01 Generalise to support different types of observations             
+!        D. Dee   :  2008/10/01 Generalise to support different types of observations
+!        V Guidard:  08-10-15 add optional argument kdateinfo for merge_varbc
 !------------------------------------------------------------------------------------
 TYPE(TYPE_VARBC), POINTER, INTENT(OUT) :: YDVARBC(:)
 INTEGER(KIND=JPIM), INTENT(OUT) :: KOBGROUP, KOBPARAM
 CHARACTER(LEN=*), OPTIONAL, INTENT(IN) :: CDFILENAME
+INTEGER(KIND=JPIM), OPTIONAL, INTENT(OUT) :: KDATEINFO(2)
 INTEGER(KIND=JPIM) :: JG, IOS, INPARAM
 CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (setup_traj)'
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-IF (LHOOK) CALL DR_HOOK('VarBC_setup:setup_traj',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('VARBC_SETUP:SETUP_TRAJ',0,ZHOOK_HANDLE)
+
+IF (PRESENT(KDATEINFO) .AND. .NOT.PRESENT(CDFILENAME)) THEN
+  CALL ABOR1("setup_traj with optional arg kdateinfo but without optional arg cdfilename")
+ENDIF
 
 CALL GSTATS(1978,0)
 
 WRITE(NULOUT,'(/,a)') MYNAME//': Setting up variational bias correction (VarBC)'
 
 IF (PRESENT(CDFILENAME)) THEN
-  CALL LOAD_TABLE(YDVARBC,KOBGROUP,KOBPARAM,CDFILENAME)
+  IF (PRESENT(KDATEINFO)) THEN
+    CALL LOAD_TABLE(YDVARBC,KOBGROUP,KOBPARAM,CDFILENAME,KDATEINFO)
+  ELSE
+    CALL LOAD_TABLE(YDVARBC,KOBGROUP,KOBPARAM,CDFILENAME)
+  ENDIF
 ELSE
   ! Configure class modules
   ! ----------------------- 
@@ -1526,7 +1537,7 @@ IF (LHOOK) CALL DR_HOOK('VarBCsetup:dump_table',1,ZHOOK_HANDLE)
 END SUBROUTINE DUMP_TABLE
 !-----------------------------------------------------------------------------
 
-SUBROUTINE LOAD_TABLE (YDVARBC, KOBGROUP, KOBPARAM, CDFILENAME)
+SUBROUTINE LOAD_TABLE (YDVARBC, KOBGROUP, KOBPARAM, CDFILENAME, KDATEINFO)
 !-----------------------------------------------------------------------
 !   LOAD_TABLE - Read VarBC table from file
 
@@ -1539,17 +1550,20 @@ SUBROUTINE LOAD_TABLE (YDVARBC, KOBGROUP, KOBPARAM, CDFILENAME)
 !   Dick Dee (ECMWF)
 
 !   Optional:  cdfilename  - Namel of VarBC file to be read
+!   Optional:  kdateinfo   - Date and Time from VarBC file
 
 !   Modifications.
 !   --------------
 !   Original    2008/03/01
 !   Guidard     2010/02/03  - Add optional intent
-!   Hague       2014/11/26  - Only read VARBC.cycle file with task 1 - and broadcast 
+!   Hague       2014/11/26  - Only read VARBC.cycle file with task 1 - and broadcast
+!   Guidard     2015/10/08  - Add optional arg kdateinfo
 !-----------------------------------------------------------------------
 
 TYPE(TYPE_VARBC), INTENT(OUT), POINTER :: YDVARBC(:)
 INTEGER(KIND=JPIM), INTENT(OUT) :: KOBGROUP, KOBPARAM
 CHARACTER(LEN=*), OPTIONAL, INTENT(IN) :: CDFILENAME
+INTEGER(KIND=JPIM), OPTIONAL, INTENT(OUT) :: KDATEINFO(2)
 INTEGER(KIND=JPIM)  :: IOS, IG, JG, IA, JA, IP, JP,  INPARAM, IDATE, ITIME, IVERSION
 INTEGER(KIND=JPIM) :: INCHECK
 INTEGER(KIND=JPIM) :: IULTMP
@@ -1607,6 +1621,7 @@ ELSE !
       IVERSION = 0
       READ(CLHEADER,*) CLEXPID, IDATE, ITIME
     ENDIF
+    IF (PRESENT(KDATEINFO)) KDATEINFO(1:2) = (/ IDATE, ITIME /)
     WRITE(NULOUT,'(a,a4,a,i8,a,i6,a,i3)') & 
    & MYNAME//': expid = ', CLEXPID(1:4), &
    &          ' date = ', IDATE, &

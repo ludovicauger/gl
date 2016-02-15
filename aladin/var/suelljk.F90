@@ -1,4 +1,4 @@
-SUBROUTINE SUELLJK(KULOUT)
+SUBROUTINE SUELLJK(YDGEOMETRY,KULOUT)
 
 !**** *SUELLJK*  - Allocate tables for Jk norms & gradients
 !     Purpose.
@@ -33,14 +33,14 @@ SUBROUTINE SUELLJK(KULOUT)
 !        Original :    01-Apr-2004
 !        K. Yessad (Jan 2010): remove useless variables.
 !        B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 
-USE YOMDIM    ,ONLY : YRDIM
 USE YOMDIMF  , ONLY : YRDIMF
-USE YOMDIMV  , ONLY : YRDIMV
 USE YEMJK     ,ONLY : FJKNORM2 ,FJKNORM3 ,&
  &VAJKGRAVOR  ,VAJKGRADIV      ,VAJKGRAT ,VAJKGRAQ ,VAJKGRASP  
 
@@ -48,6 +48,7 @@ USE YEMJK     ,ONLY : FJKNORM2 ,FJKNORM3 ,&
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT)    :: YDGEOMETRY
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
 
 !     ------------------------------------------------------------------
@@ -58,10 +59,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUELLJK',0,ZHOOK_HANDLE)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
 ASSOCIATE( &
  & NFD2D=>YRDIMF%NFD2D, NS3D=>YRDIMF%NS3D, &
- & NSPEC2=>YRDIM%NSPEC2, NMSMAX=>YRDIM%NMSMAX, &
- & NFLSUR=>YRDIMV%NFLSUR)
+ & NSPEC2=>YDDIM%NSPEC2, NMSMAX=>YDDIM%NMSMAX, &
+ & NFLSUR=>YDDIMV%NFLSUR)
 !     ------------------------------------------------------------------
 
 WRITE(KULOUT,9000)'SUELLJK- Initialization of the Jk at level 2'&
@@ -128,6 +130,7 @@ IF(.NOT.LLALLOC) THEN
 ENDIF
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUELLJK',1,ZHOOK_HANDLE)
 END SUBROUTINE SUELLJK

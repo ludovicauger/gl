@@ -306,4 +306,4 @@ STOP
 
 !      -----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('BLENDSUR',1,ZHOOK_HANDLE)
-END
+END PROGRAM BLENDSUR

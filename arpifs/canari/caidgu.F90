@@ -270,14 +270,14 @@ IF (MYPROC == 1) THEN
 ENDIF
 
 901 FORMAT(/,' Renseignements fournis par CAIDGU pour le champ ',&
- & A16,' sur ',I6, ' points')  
+ & A16,' sur ',I7, ' points')  
 902 FORMAT('  ----------------------------------------------',&
  & '------------------------------------------------',/,&
  & ' | niv.     moyenne    ecart-type     minimum   ',&
  & '  lat.     lon.      maximum     lat.     lon.  |',/,&
  & '  ----------------------------------------------',&
  & '------------------------------------------------')  
-903 FORMAT(' |  ',I2,'  | ',E10.4,' | ',E10.4,' | ',E10.4,' | ',&
+903 FORMAT(' | ',I3,'  | ',E10.4,' | ',E10.4,' | ',E10.4,' | ',&
  & F6.2,' | ',F6.2,' | ',E10.4,' | ',F6.2,' | ',F6.2,' |')  
 904 FORMAT('  ----------------------------------------------',&
  & '------------------------------------------------')  
@@ -286,3 +286,4 @@ ENDIF
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('CAIDGU',1,ZHOOK_HANDLE)
 END SUBROUTINE CAIDGU
+

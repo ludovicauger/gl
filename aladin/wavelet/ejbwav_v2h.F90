@@ -1,4 +1,4 @@
-SUBROUTINE EJBWAV_V2H
+SUBROUTINE EJBWAV_V2H(YDDIMV)
 
 ! Purpose :
 ! ---------
@@ -27,12 +27,13 @@ SUBROUTINE EJBWAV_V2H
 !    29-Sep-2008 ORIGINAL
 !    18-May-2011 OOPS
 !    B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
+!    O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIMV   ,ONLY : YRDIMV
 USE YOMMP0    ,ONLY : NPROC, MYPROC
 USE YOMLUN    ,ONLY : NULOUT
 USE MPL_MODULE,ONLY : MPL_SEND ,MPL_RECV
@@ -42,6 +43,7 @@ USE YOMJG     ,ONLY : JB_STRUCT
 
 IMPLICIT NONE
 
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 INTEGER(KIND=JPIM) :: JP,JL,ITAG,JSECLEN,JPOS
 INTEGER(KIND=JPIM) :: ILEVS(NPROC),ILATS(NPROC),IFIELDS(NPROC)
 INTEGER(KIND=JPIM) :: ISBUFLEN(NPROC),IRBUFLEN(NPROC),ISBUFPOS(NPROC),IRBUFPOS(NPROC)
@@ -57,7 +59,7 @@ INTEGER(KIND=JPIM) :: IFLEVW
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EJBWAV_V2H',0,ZHOOK_HANDLE)
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
+ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG)
 !     ------------------------------------------------------------------
 
 WRITE(NULOUT,*) 'EJBWAV_V2H: re-arranging the CV'

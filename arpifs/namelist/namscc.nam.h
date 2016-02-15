@@ -32,6 +32,12 @@
 !            36t2 NICE_SEAMASK no longer used
 !        C. PAYAN MF                     /10/2012
 !            LOSCAT_OUTERSWATH_REJ added
+!        P Chambon LF Meunier MF       24/04/2014 
+!            BC_QCSAPHIR: add fixed bias correction coefficient for SAPHIR quality control    
+!        C. PAYAN MF                   11/12/2014
+!            LHSCATAZI  : T perform QC on azimuth diversity for HY-2A scat
+!            LRSCATAZI  : T perform QC on azimuth diversity for RapidSCAT
+!            LHSCAT_OUTERSWATH_REJ, LRSCAT_OUTERSWATH_REJ added
 !        G De Chiara                     01/02/2015
 !            LHSCAT_OUTERSWATH_REJ added
 !            LRSCAT_OUTERSWATH_REJ added
@@ -58,7 +64,6 @@ NAMELIST/NAMSCC/&
 &RGPSROTHIN,BC_QCSAPHIR
 
 !     ------------------------------------------------------------------
-
 
 
 

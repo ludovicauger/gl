@@ -64,6 +64,7 @@ TYPE(CONTROL_VECTOR) :: YLVAZG
 INTEGER(KIND=JPIM) :: II,JJ,JF,JS,IL,JG,INGPBLKS
 REAL(KIND=JPRB), ALLOCATABLE :: ZGP3(:,:,:), ZGP2(:,:,:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
 #include "cvar3inad.intfb.h"
 #include "sqrtqinad.intfb.h"
 #include "spec2gridad.intfb.h"

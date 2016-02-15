@@ -23,10 +23,10 @@ INTEGER(KIND=JPIM)               :: icq(30), ilela(30)
 INTEGER(KIND=jpim),DIMENSION(30) :: i_varno
 REAL(KIND=JPRB),DIMENSION(30)    :: r_obsvalue
 INTEGER(KIND=JPIM)               :: info(2), I_NBOBS, jobs, jw, ip, idecod, ictyp(3), jdata
-INTEGER(KIND=JPIM)               :: idatobs, iheurobs, I_NBM, inivt, inbniv
-INTEGER(KIND=JPIM)               :: ivnm, iflg, idsta, icln, icql, icu, ipass, i
-REAL(KIND=JPRB)                  :: zinfo(0), zlat, zlon, zprl, znivp
-CHARACTER(LEN=59)                :: CL_CENTETE
+INTEGER(KIND=JPIM)               :: idatobs, iheurobs, I_NBM, inivt, inbniv, LevelType
+INTEGER(KIND=JPIM)               :: ivnm, iflg, idsta, icln, icql, icu, ipass, i, irst
+REAL(KIND=JPRB)                  :: zinfo(0), zlat, zlon, zprl, znivp, Alti
+CHARACTER(LEN=68)                :: CL_CENTETE
 CHARACTER(LEN=8)                 :: clindic
 CHARACTER(LEN=20)                :: cdata(3)
 INTEGER(KIND=JPIM) , allocatable :: itabniv (:,:,:)
@@ -55,6 +55,9 @@ boucle_data : do jdata=1,3
   itabniv(:,:,:) = 0
   I_NBM          = 0
   boucle_prep : do jobs=1,I_NBOBS
+    irst       = NINT(ROBHDR(jobs,MDBRST))
+    IF (irst == int(rmdi)) cycle boucle_prep
+    IF (KBITLU(irst,4,1) == 1) cycle boucle_prep
     znivp = -1 ; inivt = 0 ; inbniv = 0
     do jw=MLNKH2B(jobs),MLNKH2B(jobs+1)-1
       zprl = ROBODY(jw,MDBPRL)
@@ -87,12 +90,19 @@ boucle_data : do jdata=1,3
   ilela    = -1
   i_varno(:)    = 0
   r_obsvalue(:) = rmdi
+  LevelType = 0
+
   boucle_obs : do jobs=1,I_NBOBS
+    irst       = NINT(ROBHDR(jobs,MDBRST))
+    IF (irst == int(rmdi)) cycle boucle_obs
+    IF (KBITLU(irst,4,1) == 1) cycle boucle_obs
     idatobs    = ROBHDR(jobs,MDBDAT)
     iheurobs   = ROBHDR(jobs,MDBETM)
     clindic    = ADJUSTL(transfer(ROBHDR(jobs,MDBSID),clindic))
     zlat       = ROBHDR(jobs,MDBLAT) * RADDEG
     zlon       = ROBHDR(jobs,MDBLON) * RADDEG
+    Alti       = ROBHDR(jobs,MDBALT)
+    IF (Alti == rmdi) Alti = 99999.9_jprb
     boucle_wagon : do jw=MLNKH2B(jobs),MLNKH2B(jobs+1)-1
       ivnm     = ROBODY(jw,MDBVNM)
       if (itabniv(jobs,jw,1) == 0) cycle boucle_wagon
@@ -154,6 +164,15 @@ boucle_data : do jdata=1,3
       endif
         
       if (itabniv(jobs,jw,1) == itabniv(jobs,jw,2)) then  ! niveau d'ecriture
+!FGFG identification du niveau
+    IF (ibits(NINT(ROBODY(jw,MDB_LEVEL_AT_CONV_BODY)),6,1) == 1 ) LevelType = 1              !surface
+    IF (ibits(NINT(ROBODY(jw,MDB_LEVEL_AT_CONV_BODY)),1,1) == 1 ) LevelType = LevelType + 2  !tropopause
+    IF (ibits(NINT(ROBODY(jw,MDB_LEVEL_AT_CONV_BODY)),0,1) == 1 ) LevelType = LevelType + 4  !max wind
+    IF (ibits(NINT(ROBODY(jw,MDB_LEVEL_AT_CONV_BODY)),7,1) == 1 ) LevelType = LevelType + 8  !sign wind
+    IF (ibits(NINT(ROBODY(jw,MDB_LEVEL_AT_CONV_BODY)),8,1) == 1 ) LevelType = LevelType + 16 ! sign temp
+    IF (ibits(NINT(ROBODY(jw,MDB_LEVEL_AT_CONV_BODY)),5,1) == 1 .OR. &
+      & ibits(NINT(ROBODY(jw,MDB_LEVEL_AT_CONV_BODY)),3,1) == 1 ) LevelType = LevelType + 32 ! standard
+!FGFG
 ! mise a jour pour dd/ff a partir de u/v
         if ( ilela(3) == 0 ) then      ! il existe du vent
           icq(3) = IDEM(icq(3)/10,icq(5)/10)*10 + IDEM(MOD(icq(3),10),MOD(icq(5),10))  
@@ -166,16 +185,19 @@ boucle_data : do jdata=1,3
         endif
      
         icq(1:2)   = 0
-        if ((idsta >= 6).and.(idsta <= 9)) then
+!        if ((idsta >= 6).and.(idsta <= 9)) then
+!FGFG
+        IF (NINT(ROBODY(jw,MDBRBVC)) == 2) THEN
           icq(2)   = int(ROBODY(jw,MDBPRL))
         else
           icq(1)   = int(ROBODY(jw,MDBPRL))
         endif
+!FGFG
         ilela(1:2) = 0
 
-        write(CL_CENTETE,301) zlat, zlon, idatobs, iheurobs, clindic, ictyp(jdata)
-        301 format(2(f11.5,1x),1x,'''',i8.8,i6.6,''' ''',a8,'  '' ',I3.3,1x)
-        write (NULCQ,FMT='(a59,1x,i8,1x,i8)',ADVANCE='NO') CL_CENTETE, icq(1), icq(2)
+        write(CL_CENTETE,301) zlat, zlon, idatobs, iheurobs, clindic, ictyp(jdata), Alti
+        301 format(2(f11.5,1x),1x,'''',i8.8,i6.6,''' ''',a8,'  '' ',I3.3,1x,f7.1,1x)
+        write (NULCQ,FMT='(a68,1x,i8,1x,i8,1x,i2)',ADVANCE='NO') CL_CENTETE, icq(1), icq(2), LevelType
         DO i=1,ipass - 1
           WRITE(NULCQ,FMT='(1x,i3,1x,ES17.10,2(1x,i2))',ADVANCE='NO') i_varno(2*i+1), r_obsvalue(2*i+1), icq(2*i+1:2*i+2)
         ENDDO
@@ -184,6 +206,7 @@ boucle_data : do jdata=1,3
         ilela = -1
         i_varno(:)    = 0
         r_obsvalue(:) = rmdi
+        LevelType = 0
       endif
     
     enddo boucle_wagon

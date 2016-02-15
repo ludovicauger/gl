@@ -31,6 +31,7 @@ SUBROUTINE SUFGLIM
 !      K. Yessad (Jan 2010): remove useless variables.
 !      G. De Chiara (Nov 2011)  - Add OSCAT, backphased on 38t1_op by CP (under LECWMF key)
 !                     Tuning by namelist NAMTHLIM added
+!      C.Payan 2014-12 : base 40_op2, HSCAT and RSCAT added
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
@@ -39,10 +40,10 @@ USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMFGLIM , ONLY : RAVRWS   ,RDF060   ,RDF090   ,RDF120
 USE YOMRPLIM , ONLY : RH300    ,RH800    ,RH1700   ,RH2300   ,&
  & RH3700   ,RP500    ,RP700    ,RP850    ,RP1000  
-USE YOMTHLIM , ONLY : RSCAWLI  , RSCAWLO  ,RSCAWLH  , RSCAWLR  ,RREDTSL  ,RSHIDIS  ,&
+USE YOMTHLIM , ONLY : RSCAWLI  ,RSCAWLO ,RSCAWLH ,RSCAWLR ,RREDTSL  ,RSHIDIS  ,&
  & RSCAFAC  ,NSCATWVC ,NASCAWVC  ,NSCAMIN  ,&
- & RSCATDIS ,RASCADIS, NNSCAWVC ,RNSCADIS  ,NQSCAWVC ,NOSCAWVC ,NHSCAWVC ,NRSCAWVC ,&
- & RQSCADIS, ROSCADIS, RHSCADIS, RRSCADIS   
+ & RSCATDIS ,RASCADIS ,NNSCAWVC ,RNSCADIS ,NQSCAWVC ,RQSCADIS ,NOSCAWVC ,ROSCADIS ,&
+ & NHSCAWVC ,RHSCADIS ,NRSCAWVC ,RRSCADIS 
 
 !     ------------------------------------------------------------------
 
@@ -55,7 +56,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 ! Namelist
 !     ------------------------------------------------------------------
-NAMELIST /NAMTHLIM/ RSCAWLI ,RSCAWLO,RSCAWLH ,RSCAWLR
+NAMELIST /NAMTHLIM/ RSCAWLI ,RSCAWLO ,RSCAWLH ,RSCAWLR
 
 #include "posnam.intfb.h"
 
@@ -104,9 +105,8 @@ RH3700 =   3700._JPRB
 
 RSCAWLI = 35._JPRB
 RSCAWLO = 25._JPRB !may also be changed by namelist (NAMTHLIM)
-RSCAWLH = 25._JPRB !may also be changed by namelist (NAMTHLIM
+RSCAWLH = 25._JPRB !may also be changed by namelist (NAMTHLIM)
 RSCAWLR = 25._JPRB !may also be changed by namelist (NAMTHLIM)
-
 
 !*          3.2   SEA ICE CONCENTRATION LIMIT FOR USE OF SCATT. WIND
 
@@ -188,28 +188,27 @@ WRITE(NULOUT,9990) 'RISCMLE  ',SIZE(ROSCADIS ),SHAPE(ROSCADIS )
 
 ROSCADIS(:) = 50.0_JPRB
 
-!*          3.8   LIMIT FOR HY-2A SCATT AVERAGE MLE
+!*          3.8   LIMIT FOR HSCAT (HY-2A) AVERAGE MLE
 
 NHSCAWVC    = 38
 ALLOCATE(RHSCADIS(NHSCAWVC))
-WRITE(NULOUT,9990) 'RISCMLE  ',SIZE(RHSCADIS ),SHAPE(RHSCADIS )
+WRITE(NULOUT,9990) 'RHSCMLE  ',SIZE(RHSCADIS ),SHAPE(RHSCADIS )
 
 RHSCADIS(:) = 50.0_JPRB
 
-!*          3.9   LIMIT FOR RapidSCAT (ISS) AVERAGE MLE
+!*          3.9   LIMIT FOR RAPIDSCAT (ISS) AVERAGE MLE
 
 NRSCAWVC    = 21
 ALLOCATE(RRSCADIS(NRSCAWVC))
-WRITE(NULOUT,9990) 'RISCMLE  ',SIZE(RRSCADIS ),SHAPE(RRSCADIS )
+WRITE(NULOUT,9990) 'RRSCMLE  ',SIZE(RRSCADIS ),SHAPE(RRSCADIS )
 
 RRSCADIS(:) = 50.0_JPRB
 
-
-!*          3.10   TEMP/SYNOP MASS DATA REDUNDANCY REJ. LIMIT (IN PA)
+!*          3.10  TEMP/SYNOP MASS DATA REDUNDANCY REJ. LIMIT (IN PA)
 
 RREDTSL = 5000._JPRB
 
-!*          3.11   SHIP/DRIBU DISTANCE LIMIT (IN M) (= ONE DEGREE AT EQ.)
+!*          3.11  SHIP/DRIBU DISTANCE LIMIT (IN M) (= ONE DEGREE AT EQ.)
 
 RSHIDIS = 111000._JPRB
 
@@ -224,7 +223,7 @@ READ(NULNAM,NAMTHLIM)
 WRITE(NULOUT,'('' NAMELIST NAMTHLIM READ'')')
 CALL FLUSH(NULOUT)
 WRITE(NULOUT,&
- & '('' RSCAWLI ='',F6.2,'' RSCAWLO ='',F6.2,'' RSCAWLH ='',F6.2,'' RSCAWLR ='',F6.2)') RSCAWLI ,RSCAWLO,RSCAWLH ,RSCAWLR
+ & '('' RSCAWLI ='',F6.2,'' RSCAWLO ='',F6.2,'' RSCAWLH ='',F6.2,'' RSCAWLR ='',F6.2)') RSCAWLI ,RSCAWLO ,RSCAWLH ,RSCAWLR
 !     ------------------------------------------------------------------
 
 !        5.       RETURN
@@ -237,3 +236,4 @@ WRITE(NULOUT,'('' '')')
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUFGLIM',1,ZHOOK_HANDLE)
 END SUBROUTINE SUFGLIM
+

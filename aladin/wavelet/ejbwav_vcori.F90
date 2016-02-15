@@ -1,4 +1,4 @@
-SUBROUTINE EJBWAV_VCORI
+SUBROUTINE EJBWAV_VCORI(YDDIMV)
 
 !     Purpose.
 !     --------
@@ -30,18 +30,20 @@ SUBROUTINE EJBWAV_VCORI
 !      13-Sep-2010     A. Deckmyn : corrections
 !      19-May-2011     OOPS
 !      B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMDIMV  , ONLY : TDIMV
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMLUN    ,ONLY : NULOUT
-USE YOMDIMV   ,ONLY : YRDIMV
 USE YOMJG     ,ONLY : JB_STRUCT
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 INTEGER(KIND=JPIM)              :: JX,JY,JB,JF
 REAL(KIND=JPRB), ALLOCATABLE :: ZCI(:),ZCR(:),ZMR(:,:),ZMI(:,:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -53,7 +55,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EJBWAV_VCORI',0,ZHOOK_HANDLE)
 
-ASSOCIATE(NFLEVG=>YRDIMV%NFLEVG)
+ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG)
 !     ------------------------------------------------------------------
 
 WRITE(NULOUT,*) '---- EJBWAV_VCORI: inverse vertical correlations'

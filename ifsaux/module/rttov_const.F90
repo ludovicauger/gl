@@ -56,6 +56,7 @@ MODULE RTTOV_CONST
   !  1.31  01/02/2011  Updates to platform and sensor lists (J Hocking)
   !  1.32  09/11/2012  Add theta_eff for Lambertian refl (R SAunders)
   !  1.33  07/05/2013  Add ice crystal diameter and ice water content hard limits (J Vidot)
+  !  1.34  28/04/2015  Add GMI sensor, backphasing from RRTTOV 11.2 (P Chambon)
   !
   ! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
   !
@@ -410,7 +411,7 @@ MODULE RTTOV_CONST
   REAL(KIND=JPRB), PARAMETER :: CLWMAX = 1.0_JPRB         ! kg/kg
   REAL(KIND=JPRB), PARAMETER :: CLWMIN = 0.0_JPRB         ! kg/kg
   ! Surface Pressure
-  REAL(KIND=JPRB), PARAMETER :: PMAX   = 1100.0_JPRB      ! surface pressure hPa
+  REAL(KIND=JPRB), PARAMETER :: PMAX   = 1200.0_JPRB      ! surface pressure hPa
   REAL(KIND=JPRB), PARAMETER :: PMIN   = 400.0_JPRB       ! hPa
   ! Surface Wind
   REAL(KIND=JPRB), PARAMETER :: WMAX   =  100.0_JPRB      ! surface wind speed (m/s)

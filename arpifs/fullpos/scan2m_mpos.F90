@@ -38,6 +38,7 @@ SUBROUTINE SCAN2M_MPOS(YDGEOMETRY,YDFIELDS,CDVCONF,CDHCONF,PFPBUF1)
 !   original 18-Jul-2012 from SCAN2M
 !   R. El Khatib  04-Dec-2012 Fix bounds checking issues created by recent "cleanings"
 !   T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !-----------------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -46,6 +47,7 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LELAM
 USE YOMMP0   , ONLY : NPROC
+USE YOMGSGEOM, ONLY : YRGSGEOM
 USE YOMOROG  , ONLY : YROROG
 USE YOM_YGFL , ONLY : YGFL
 USE TYPE_GFLFLDS, ONLY: TYPE_IGFLFLDD, TYPE_LGFLFLDD

@@ -47,6 +47,7 @@ USE YOMCMBDY , ONLY : NTLIDBP  ,NTDPABP  ,NTDPAOC  ,NTCPABP  ,&
  & NPAPABP  ,NPAPAOC  
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCOCTP , ONLY : NTEMP    ,NPILOT   ,NEWPPCD
+USE YOMCT0   , ONLY : LECMWF
 USE YOMANA   , ONLY : NANDAT   ,NANTIM
 USE YOMNMEV  , ONLY : ND1EVENT
 USE YOMSCC   , ONLY : LSCDPR
@@ -164,6 +165,8 @@ LEVEL_LOOP: DO JLEV = 1, NSTDPL
             IF(ABS(ZPP1-ZPP2) > ZPABSDIF*ZFAC .OR. &
              & ABS(ZPP1-ZPP2)/(0.5_JPRB*(ZPP1+ZPP2)) > ZPPERCDIF*ZFAC) CYCLE  
           ENDIF
+        ELSE
+          IF(.NOT. LECMWF) CYCLE
         ENDIF
 !*
 !     ------------------------------------------------------------------
@@ -403,3 +406,4 @@ IF (LHOOK) CALL DR_HOOK('SELEC',1,ZHOOK_HANDLE)
 #include "openmp_obs_undef.h"
 
 END SUBROUTINE SELEC
+

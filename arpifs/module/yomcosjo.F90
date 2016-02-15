@@ -29,6 +29,7 @@ SAVE
 !        A. Geer       22-Nov-2010 Event summary table 
 !        C.Payan       06-Mar-2012 37t1_bf.04/38_main LSCATT_UPWDFLAG added
 !        C. Lupu       19-Nov-2014  Updates to sensors and platform lists from rttov_consts
+!        C.Payan       27-Apr-2015 Hscat and Rscat handling
 
 !*
 
