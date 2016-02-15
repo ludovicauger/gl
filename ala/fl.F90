@@ -147,6 +147,12 @@ SUBROUTINE fl(infile,klun,framework)
        ENDDO
        DEALLOCATE(iwork)
        nfound = nfound + 1
+
+    CASE DEFAULT
+       ! Read and ignore any other field
+       ALLOCATE(iwork(ilen))
+       CALL lfilec (iret,klun,cname,iwork,SIZE(iwork))
+       DEALLOCATE(iwork)
     END SELECT
 
     IF ( nfound == 4 ) EXIT
