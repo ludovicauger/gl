@@ -92,7 +92,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RD       ,RCPD     ,RCVD     ,RG
 USE YOMMP0   , ONLY : MYSETV
-USE YEMDIM   , ONLY : YREDIM
 USE YOMDYNA  , ONLY : NDLNPR
 USE YOMDYN   , ONLY : YRDYN
 USE YEMDYN   , ONLY : YREDYN
@@ -101,7 +100,6 @@ USE YEMLAP   , ONLY : TLEP
 USE YOMCVER  , ONLY : LRNHC1
 USE YOMLDDH  , ONLY : YRLDDH
 USE YOMRIP   , ONLY : YRRIP
-USE SPGEOM_MOD, ONLY : YSPGEOM
 
 !     ------------------------------------------------------------------
 
@@ -208,14 +206,14 @@ ASSOCIATE( &
  & SIHEG2=>YRDYN%SIHEG2, &
  & SIHEGB=>YRDYN%SIHEGB, &
  & SIHEGB2=>YRDYN%SIHEGB2, &
- & NISNAX=>YREDIM%NISNAX, &
+ & NISNAX=>YDGEOMETRY%YREDIM%NISNAX, &
  & NSMAX=>YDGEOMETRY%YRDIM%NSMAX, &
  & NPTRSV=>YDGEOMETRY%YRMP%NPTRSV, NPTRSVF=>YDGEOMETRY%YRMP%NPTRSVF, &
  & RSTRET=>YDGEOMETRY%YRGEM%RSTRET, &
  & LESIDG=>YREDYN%LESIDG, &
  & NFLEVG=>YDGEOMETRY%YRDIMV%NFLEVG, &
  & LRSIDDH=>YRLDDH%LRSIDDH, &
- & ESCGMAP=>YSPGEOM%ESCGMAP)
+ & ESCGMAP=>YDGEOMETRY%YSPGEOM%ESCGMAP)
 
 !     ------------------------------------------------------------------
 
@@ -320,7 +318,7 @@ DO JITER=0,I_NITERHELM
     !   a/ - [ gamma [SITR Qcha_rhs - T_rhs] - (Rd SITR)/(SIPR) logprehyd_rhs ]
     !      in array ZSDIV.
     !   b/ (g TRSI)/(H TARSI) LLstar Qcha_rhs in array ZSVED.
-    CALL SIDD(YDGEOMETRY%YRDIMV,1,NFLEVG,ZSDIV,ZSVED,ZZSPSPDG,ZZSPTG,ZZSPSPG,ISPCOL)
+    CALL SIDD(YDGEOMETRY,1,NFLEVG,ZSDIV,ZSVED,ZZSPSPDG,ZZSPTG,ZZSPSPG,ISPCOL)
 
     ! * Provides Dprim_star_star in ZSDIV.
     DO JLEV=1,NFLEVG
@@ -336,7 +334,7 @@ DO JITER=0,I_NITERHELM
   ELSE
 
     ! * Compute C**2 * COR * Mbar**2 D'(t+dt,jiter-1)
-    CALL SI_CCCOR(YDGEOMETRY%YRDIMV,1,NFLEVG,ISPCOL,ZZSPGDIVG,ZSDIV)
+    CALL SI_CCCOR(YDGEOMETRY,1,NFLEVG,ISPCOL,ZZSPGDIVG,ZSDIV)
 
     ! * Multiply by beta**2 (Delta t)**2 vnabla'**2
     DO JLEV=1,NFLEVG
@@ -392,14 +390,14 @@ DO JITER=0,I_NITERHELM
 
   ! * Provides "LLstar Dprim_star_star" (mult by a constant coefficient)
   !   in ZSRHS.
-  CALL SISEVE(YDGEOMETRY%YRDIMV,1,NFLEVG,ZR1D,ZSRHS,ISPCOL)
+  CALL SISEVE(YDGEOMETRY,1,NFLEVG,ZR1D,ZSRHS,ISPCOL)
 
   ! * Provides "Tau Dprim_star_star" (mult by a constant coefficient) in ZST.
-  CALL SITNU(YDGEOMETRY%YRDIMV,1,NFLEVG,ZR1D,ZST,ZSP,ISPCOL)
+  CALL SITNU(YDGEOMETRY,1,NFLEVG,ZR1D,ZST,ZSP,ISPCOL)
 
   ! * Provides "LLstar Tau Dprim_star_star" (mult by a constant coefficient)
   !   in ZWORK.
-  CALL SISEVE(YDGEOMETRY%YRDIMV,1,NFLEVG,ZST,ZWORK,ISPCOL)
+  CALL SISEVE(YDGEOMETRY,1,NFLEVG,ZST,ZWORK,ISPCOL)
   DO JLEV=1,NFLEVG
 !cdir nodep
     DO JSP=KSTA,KEND
@@ -566,7 +564,7 @@ DO JITER=0,I_NITERHELM
   ENDDO
 
   ! * Provides "Gamma d(t+dt)" in array ZWORK.
-  CALL SIGAM(1,NFLEVG,ZWORK,ZZSPSVDG,ZSP,ISPCOL,NFLEVG)
+  CALL SIGAM(YDGEOMETRY,1,NFLEVG,ZWORK,ZZSPSVDG,ZSP,ISPCOL,NFLEVG)
 
   ! * Provides
   !   " beta**2 (Delta t)**2 vnabla'**2 (- SITR Gamma + C**2) d(t+dt)
@@ -734,7 +732,7 @@ ENDIF
 
 ! * Provides some intermediate quantities allowing to compute
 !   T(t+dt) (in ZST), log(prehyds)(t+dt) (in ZSP), spd(t+dt) (in ZSNHP).
-CALL SIPTP(YDGEOMETRY%YRDIMV,1,NFLEVG,ZWORK,ZZSPSVDG,ZSNHP,ZST,ZSP,ISPCOL)
+CALL SIPTP(YDGEOMETRY,1,NFLEVG,ZWORK,ZZSPSVDG,ZSNHP,ZST,ZSP,ISPCOL)
 
 ! * Provides T(t+dt) (in ZZSPTG) and spd(t+dt) (in ZZSPSPDG).
 DO JLEV=1,NFLEVG

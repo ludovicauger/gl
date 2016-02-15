@@ -1,4 +1,4 @@
-SUBROUTINE SUEDYN(YDGEM)
+SUBROUTINE SUEDYN(YDEGEO,YDGEM)
 
 !**** *SUEDYN*   - Initialize specific constants and control for the dynamics
 !                          for ALADIN
@@ -62,12 +62,13 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : NCONF
 USE YEMDYN   , ONLY : YREDYN
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YEMGEO   , ONLY : YREGEO
+USE YEMGEO   , ONLY : TEGEO
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TEGEO), INTENT(INOUT) :: YDEGEO
 TYPE(TGEM) , INTENT(INOUT) :: YDGEM
 REAL(KIND=JPRB), POINTER :: TCDIS,RTHRESIDG
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -88,7 +89,7 @@ IF (LHOOK) CALL DR_HOOK('SUEDYN',0,ZHOOK_HANDLE)
 ASSOCIATE( &
  & LESIDG=>YREDYN%LESIDG, &
  & RSTRET=>YDGEM%RSTRET, &
- & LMRT=>YREGEO%LMRT)
+ & LMRT=>YDEGEO%LMRT)
 
 ! Associate variables read in namelist
 

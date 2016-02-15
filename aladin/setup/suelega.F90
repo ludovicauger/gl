@@ -1,15 +1,15 @@
-SUBROUTINE SUELEGA(YDDIM)
+SUBROUTINE SUELEGA(YDCSGLEG,YDDIM)
 
-!**** *SUELEGA * - fill YRCSGLEG for LAM models
+!**** *SUELEGA * - fill YDCSGLEG for LAM models
 
 !     Purpose.
 !     --------
-!      fill YRCSGLEG for LAM models
-!      Normally, YRCSGLEG must not be used if LELAM=T, but currently:
+!      fill YDCSGLEG for LAM models
+!      Normally, YDCSGLEG must not be used if LELAM=T, but currently:
 !       * RMU and RSQM2 appear in SLCSET dummy arg interface,
 !         but are used under SLCSET for LELAM=F only.
 !       * RLATIG is used in SUGRIB for LELAM=T too.
-!      YRCSGLEG is filled to avoid problems.
+!      YDCSGLEG is filled to avoid problems.
 
 !**   Interface.
 !     ----------
@@ -45,12 +45,13 @@ SUBROUTINE SUELEGA(YDDIM)
 USE YOMDIM   , ONLY : TDIM
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMLEG   , ONLY : YRCSGLEG
+USE YOMLEG   , ONLY : TCSGLEG
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TCSGLEG), INTENT(INOUT) :: YDCSGLEG
 TYPE(TDIM) , INTENT(INOUT) :: YDDIM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -65,26 +66,26 @@ ASSOCIATE(NDGENG=>YDDIM%NDGENG, NDGLG=>YDDIM%NDGLG, NDGSAG=>YDDIM%NDGSAG)
 ! ky: allocated if LELAM=T too to avoid problems but they should not be used under LELAM=T. 
 !     RMU and RSQM2 appear in SLCSET dummy arg interface, but are used under SLCSET for LELAM=F only.
 !     RLATIG is used in SUGRIB for LELAM=T too.
-ALLOCATE(YRCSGLEG)
-ALLOCATE(YRCSGLEG%RW    (NDGLG))
-ALLOCATE(YRCSGLEG%RMU   (NDGSAG:NDGENG))
-ALLOCATE(YRCSGLEG%R1MU2 (NDGSAG:NDGENG))
-ALLOCATE(YRCSGLEG%R1MUI (NDGSAG:NDGENG))
-ALLOCATE(YRCSGLEG%R1MUA (NDGSAG:NDGENG))
-ALLOCATE(YRCSGLEG%RSQM2 (NDGSAG:NDGENG))
-ALLOCATE(YRCSGLEG%R1QM2 (NDGSAG:NDGENG))
-ALLOCATE(YRCSGLEG%RACTHE(NDGSAG:NDGENG))
-ALLOCATE(YRCSGLEG%RLATIG(NDGSAG:NDGENG))
 
-YRCSGLEG%RW(:)=1.0_JPRB/REAL(NDGLG,JPRB) ! from suecuv.F90
-YRCSGLEG%RMU(:)=0.0_JPRB                 ! from suegeo2.F90
-YRCSGLEG%RSQM2(:)=1.0_JPRB               ! from suecuv.F90
-YRCSGLEG%R1MU2(:)=0.0_JPRB
-YRCSGLEG%R1MUI(:)=0.0_JPRB
-YRCSGLEG%R1MUA(:)=0.0_JPRB
-YRCSGLEG%R1QM2(:)=0.0_JPRB
-YRCSGLEG%RACTHE(:)=0.0_JPRB
-YRCSGLEG%RLATIG(:)=0.0_JPRB              ! from suegeo2.F90
+ALLOCATE(YDCSGLEG%RW    (NDGLG))
+ALLOCATE(YDCSGLEG%RMU   (NDGSAG:NDGENG))
+ALLOCATE(YDCSGLEG%R1MU2 (NDGSAG:NDGENG))
+ALLOCATE(YDCSGLEG%R1MUI (NDGSAG:NDGENG))
+ALLOCATE(YDCSGLEG%R1MUA (NDGSAG:NDGENG))
+ALLOCATE(YDCSGLEG%RSQM2 (NDGSAG:NDGENG))
+ALLOCATE(YDCSGLEG%R1QM2 (NDGSAG:NDGENG))
+ALLOCATE(YDCSGLEG%RACTHE(NDGSAG:NDGENG))
+ALLOCATE(YDCSGLEG%RLATIG(NDGSAG:NDGENG))
+
+YDCSGLEG%RW(:)=1.0_JPRB/REAL(NDGLG,JPRB) ! from suecuv.F90
+YDCSGLEG%RMU(:)=0.0_JPRB                 ! from suegeo2.F90
+YDCSGLEG%RSQM2(:)=1.0_JPRB               ! from suecuv.F90
+YDCSGLEG%R1MU2(:)=0.0_JPRB
+YDCSGLEG%R1MUI(:)=0.0_JPRB
+YDCSGLEG%R1MUA(:)=0.0_JPRB
+YDCSGLEG%R1QM2(:)=0.0_JPRB
+YDCSGLEG%RACTHE(:)=0.0_JPRB
+YDCSGLEG%RLATIG(:)=0.0_JPRB              ! from suegeo2.F90
 
 !     ------------------------------------------------------------------
 

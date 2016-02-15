@@ -1,4 +1,4 @@
-SUBROUTINE ESPTRLCZ(YD_PVIN,KWTRMIN,KWTRMAX)
+SUBROUTINE ESPTRLCZ(YDGEOMETRY,YD_PVIN,KWTRMIN,KWTRMAX)
 
 !**** *ESPTRLCZ*
 
@@ -46,17 +46,17 @@ SUBROUTINE ESPTRLCZ(YD_PVIN,KWTRMIN,KWTRMAX)
 !                               and renamed function
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCVA, ONLY: CVA_DATA 
-USE YOMLAP, ONLY: YRLAP
-USE YEMLAP, ONLY: YRLEP
 USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_FIELD, DEALLOCATE_SPEC, ALLOCATE_SPEC
 USE CONTROL_VECTORS
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
+TYPE(GEOMETRY), INTENT(INOUT)      :: YDGEOMETRY
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_PVIN
 INTEGER(KIND=JPIM),INTENT(IN)      :: KWTRMIN 
 INTEGER(KIND=JPIM),INTENT(IN)      :: KWTRMAX 
@@ -71,6 +71,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fkstar.func.h"
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ESPTRLCZ',0,ZHOOK_HANDLE)
+ASSOCIATE(YRLAP=>YDGEOMETRY%YRLAP,YRLEP=>YDGEOMETRY%YRELAP)
 !     ------------------------------------------------------------------
 
 CALL ALLOCATE_SPEC(YL_ZSPEC, YD_PVIN%STRUCT%NFLEVL, YD_PVIN%STRUCT%NFLEVG, &
@@ -116,5 +117,6 @@ ENDIF
 CALL DEALLOCATE_SPEC(YL_ZSPEC)
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ESPTRLCZ',1,ZHOOK_HANDLE)
 END SUBROUTINE ESPTRLCZ

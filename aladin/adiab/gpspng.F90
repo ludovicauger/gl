@@ -209,7 +209,7 @@ IF ( LNHDYN ) THEN
 
     IF (ND4SYS == 1) THEN
       CALL GNHX(&
-       & YDGEOMETRY%YRDIMV,NPROMA   ,KSTART   ,KEND     ,POROG    ,POROGL   ,POROGM   ,&
+       & YDGEOMETRY,NPROMA   ,KSTART   ,KEND     ,POROG    ,POROGL   ,POROGM   ,&
        & PSPT0    ,PSPT0L   ,&
        & PSPT0M   ,PTT0     ,PTT0L    ,PTT0M    ,PQT0     ,&
        & PQT0L    ,PQT0M    ,PLT0     ,PLT0L    ,PLT0M    ,&
@@ -433,7 +433,7 @@ IF ( LNHDYN ) THEN
   IF ( NVDVAR == 4 .AND. ND4SYS == 1 ) THEN
 
     CALL GNHX(&
-     & YDGEOMETRY%YRDIMV,NPROMA   ,KSTART   ,KEND     ,POROG    ,POROGL   ,POROGM   ,&
+     & YDGEOMETRY,NPROMA   ,KSTART   ,KEND     ,POROG    ,POROGL   ,POROGM   ,&
      & PSPT0    ,PSPT0L   ,&
      & PSPT0M   ,PTT0     ,PTT0L    ,PTT0M    ,PQT0     ,&
      & PQT0L    ,PQT0M    ,PLT0     ,PLT0L    ,PLT0M    ,&

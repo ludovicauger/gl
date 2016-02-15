@@ -43,7 +43,7 @@ USE YOMLUN   , ONLY : NULOUT, RESERVE_LUN, FREE_LUN
 USE YOMJG    , ONLY : JB_STRUCT ! REDNMC ,FCEMN2D, FCEMN3D, FCEMN, 
                                 ! SPJB_VARS_INFO ,N_SPJB_VARS
 USE YOMGRIB  , ONLY : NGRBVO, NGRBD, NGRBT, NGRBQ,  NGRBLNSP
-USE YOMVERT  , ONLY : YRVAB
+USE YOMVERT  , ONLY : YRVAB, VP00
 
 !------------------------------------------------------------------
 
@@ -230,7 +230,7 @@ IF (MYPROC==IOMASTER) THEN
   WRITE(NULOUT,*) '----------> DIVERGENCE MIN, MAX: ',MINVAL(Z_TOTAL_SIGMAB_DIV),MAXVAL(Z_TOTAL_SIGMAB_DIV)
   WRITE(NULOUT,*) '----------> HUMIDITY MIN, MAX: ',MINVAL(Z_TOTAL_SIGMAB_HUM),MAXVAL(Z_TOTAL_SIGMAB_HUM)
   WRITE(NULOUT,*) '----------> TEMP MIN, MAX: ',MINVAL(Z_TOTAL_SIGMAB_TMP),MAXVAL(Z_TOTAL_SIGMAB_TMP)
-  WRITE(NULOUT,*) '----------> SP*VP00 MIN, MAX: ',MINVAL(Z_TOTAL_SIGMAB_SP)*YRVAB%VP00,MAXVAL(Z_TOTAL_SIGMAB_SP)*YRVAB%VP00
+  WRITE(NULOUT,*) '----------> SP*VP00 MIN, MAX: ',MINVAL(Z_TOTAL_SIGMAB_SP)*VP00,MAXVAL(Z_TOTAL_SIGMAB_SP)*VP00
 ! --------------------------------------------------------------------
 ! 2. Calculate STD spectrum 
 ! This part will need to be phased to cy31 and up !
@@ -288,11 +288,11 @@ IF (MYPROC==IOMASTER) THEN
     WRITE(NULOUT,*) 'Jb preliminary vertical stdev profiles:'
     WRITE(NULOUT,*) '(-999.0 indicates variable is not in Jb)'
     IF (IPTJBPSU/=HUGE(IPTJBPSU)) THEN
-      WRITE(NULOUT,*) ' unbal ps : ',JB_STRUCT%JB_DATA%FCEMN2D(IPTJBPSU)*YRVAB%VP00
+      WRITE(NULOUT,*) ' unbal ps : ',JB_STRUCT%JB_DATA%FCEMN2D(IPTJBPSU)*VP00
     ELSE
       WRITE(NULOUT,*) ' unbal ps : ',-999.0_JPRB
     ENDIF
-    WRITE(NULOUT,*) ' total ps : ',JB_STRUCT%FCEMN%PS *YRVAB%VP00
+    WRITE(NULOUT,*) ' total ps : ',JB_STRUCT%FCEMN%PS *VP00
     WRITE(NULOUT,*) '       Vor      unbal Div  '//&
      & '    Wind        mass    '//&
      & '     T       unbal T    '//&

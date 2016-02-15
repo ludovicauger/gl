@@ -123,7 +123,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('ESPCSIAD',0,ZHOOK_HANDLE)
-ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP, &
+ & YDVETA=>YDGEOMETRY%YRVETA)
 ASSOCIATE( &
  & NFLEVG=>YDDIMV%NFLEVG, &
  & NPTRSV=>YDMP%NPTRSV, NPTRSVF=>YDMP%NPTRSVF, &
@@ -198,7 +199,7 @@ ENDDO
 !                                    and [  nu * (GMBAR**2 * DIVprim(t+dt)) ]
 !         where GMBAR=max(M)
                                                                                 
-CALL SITNUAD(YDGEOMETRY%YRDIMV,1,NFLEVG,ZHELP,ZST,ZSP,ISPCOL)
+CALL SITNUAD(YDVETA,YDGEOMETRY%YRDIMV,1,NFLEVG,ZHELP,ZST,ZSP,ISPCOL)
 
 IF (LLESIDG) THEN
   ! LESIDG not yet coded.
@@ -284,7 +285,7 @@ ELSE
 
 ENDIF
 
-CALL SIGAMAD(1,NFLEVG,ZSDIV,PSPTG(:,KSTA:KEND),PSPSPG(KSTA:KEND),ISPCOL,NFLEVG)
+CALL SIGAMAD(YDVETA,1,NFLEVG,ZSDIV,PSPTG(:,KSTA:KEND),PSPSPG(KSTA:KEND),ISPCOL,NFLEVG)
 
 !*        2.2  Set up helper arrays for implicit Coriolis case.
                                                                                 

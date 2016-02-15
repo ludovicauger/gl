@@ -58,8 +58,7 @@ USE YOMMP0   , ONLY : NPROC
 USE YOMJG    , ONLY : JB_STRUCT ! REDNMC,FCEMN3D,FCEMN2D,FCEMN
                                 ! SPJB_VARS_INFO, N_SPJB_VARS
 USE YOMGRIB  , ONLY : NGRBVO, NGRBD, NGRBT, NGRBQ,  NGRBLNSP
-USE YEMLAP   , ONLY : YRLEP
-USE YOMVERT  , ONLY : YRVAB
+USE YOMVERT  , ONLY : VP00
 USE YOMLUN   , ONLY : NULOUT
 USE MPL_MODULE
 
@@ -98,6 +97,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SUEJBSTD',0,ZHOOK_HANDLE)
 
 ASSOCIATE(NFLEVG=>YDGEOMETRY%YRDIMV%NFLEVG, &
+ & YRLEP=>YDGEOMETRY%YRELAP, &
  & NSMAX=>YDGEOMETRY%YRDIM%NSMAX)
 !     ------------------------------------------------------------------
 
@@ -245,11 +245,11 @@ IF(KPRT>=1)THEN
   WRITE(NULOUT,*) 'Jb preliminary vertical stdev profiles:'
   WRITE(NULOUT,*) '(-999.0 indicates variable is not in Jb)'
   IF (IPTJBPSU/=HUGE(IPTJBPSU)) THEN
-    WRITE(NULOUT,*) ' unbal ps : ',JB_STRUCT%JB_DATA%FCEMN2D(IPTJBPSU)*YRVAB%VP00
+    WRITE(NULOUT,*) ' unbal ps : ',JB_STRUCT%JB_DATA%FCEMN2D(IPTJBPSU)*VP00
   ELSE
     WRITE(NULOUT,*) ' unbal ps : ',-999.0_JPRB
   ENDIF
-  WRITE(NULOUT,*) ' total ps : ',JB_STRUCT%FCEMN%PS *YRVAB%VP00
+  WRITE(NULOUT,*) ' total ps : ',JB_STRUCT%FCEMN%PS *VP00
   WRITE(NULOUT,*) '       Vor      unbal Div  '//&
    & '    Wind        mass    '//&
    & '     T       unbal T    '//&

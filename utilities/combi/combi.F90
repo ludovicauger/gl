@@ -90,4 +90,4 @@ SELECT CASE (NMOD)
     CALL ABOR1(' [COMBI] Erreur sur argument : combi ne sait pas faire ! ABORT.')
 END SELECT
 !
-END PROGRAM COMBI
+END
