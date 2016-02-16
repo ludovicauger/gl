@@ -545,7 +545,7 @@ ENDIF
 
 !*    Initialize cumulated fluxes requests
 WRITE(NULOUT,*) '------ Set up cumulated fluxes diags ---',CLINE
-CALL SUCFU(YDSTA,YDDIMV,NULOUT)
+CALL SUCFU(YDGEOMETRY,NULOUT)
 
 !*    Initialize instantaneous fluxes requests
 WRITE(NULOUT,*) '------ Set up instantaneous fluxes diags ',CLINE
@@ -768,7 +768,8 @@ IF (LBACKG) THEN
       WRITE(NULOUT,*) 'Wavelet Jb in Aladin: good luck!'
       CALL SUEJBWAVELET_BMATRIX(YDDIMV)
     ELSE
-      CALL SUEJBCOV(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC,JB_STRUCT)
+      ! CALL SUEJBCOV(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC,JB_STRUCT)
+      CALL SUEJBCOV(YDGEOMETRY,YDFIELDS,YDMTRAJ,JB_STRUCT)
     ENDIF
   ELSE
     IF (JB_STRUCT%WJBCONF%LJBWAVELET) THEN

@@ -650,7 +650,7 @@ CALL SUMCCLAG(YDGEOMETRY%YRGEM,NULOUT)
 
 !*    Initialize cumulated fluxes requests
 WRITE(NULOUT,*) '------ Set up cumulated fluxes diags ---',CLINE
-CALL SUCFU(YDGEOMETRY%YRSTA,YDGEOMETRY%YRDIMV,NULOUT)
+CALL SUCFU(YDGEOMETRY,NULOUT)
 
 !*    Initialize instantaneous fluxes requests
 WRITE(NULOUT,*) '------ Set up instantaneous fluxes diags ',CLINE

@@ -45,7 +45,7 @@ USE YOMCT0   , ONLY : LECMWF
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),       INTENT(IN)    :: KDELN, KSET, KOBSTYPE
+INTEGER(KIND=JPIM),       INTENT(IN)    :: KDLEN, KSET, KOBSTYPE
 
 INTEGER(KIND=JPIM)        :: ILEN, IMXBDY, ISEED, I, ICOUNT_DSTA, &
                            & IRET, JOBS, JBODY, IBODY, ICOUNT_RSTA
@@ -112,7 +112,7 @@ OBS_LOOP: DO JOBS = 1,ILEN
 !      Generate the perturbation.
     I = JBODY + (JOBS-1)*IMXBDY
 
-    IF (IOBSTYPE==NSCATT.AND.LECMWF) THEN
+    IF (KOBSTYPE==NSCATT.AND.LECMWF) THEN
       IF (ANY(ROBHDR(JOBS,MDB_CODETYPE_AT_HDR)==(/NSCAT5,NSCAT6/))) THEN
 !      QuickSCAT/Oceansat observation error is too large -- use smaller perturbation
         ZPERT = ZRAND(I)*1.2_JPRB

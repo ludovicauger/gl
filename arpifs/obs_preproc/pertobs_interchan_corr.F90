@@ -80,7 +80,7 @@ ILEN     = KDLEN
 !    Get obs from ODB
 
 CALL GETDB ('PERTOBS_UNCORR',1,IRET,INFO,0,ZINFO,0, &
-          & KSET,KTSLOT,-1,-1,-1,-1)
+          & KSET,-1,-1,-1,-1,-1)
 IF (IRET/=ILEN) THEN
   WRITE(NULERR,'('' ** INCONSISTENT NO. OF OBSERVATIONS FROM GETDB'')')
   WRITE(NULERR,*)' Expecting ',ILEN,', but got =',IRET
