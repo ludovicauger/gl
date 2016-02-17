@@ -27,7 +27,6 @@ if [ "$IO_SERVER" = yes -a "$NPROC_IO" -eq 0 ] ; then
 fi
 
 ########################
-CFNHWF="hiwif"
 CFPATH="ICMSH"
 #######################
 
@@ -37,9 +36,9 @@ rm -f $WRK/fc_aborted
 rm -f $ARCHIVE/${CFPATH}${CNMEXP}+*
 rm -f $ARCHIVE/PF${CNMEXP}${DOMAIN}+*
 rm -f $ARCHIVE/AROMOUT_.*.lfi
-rm -f $FC_SIGNALS
-ln -sf $FC_SIGNALS $CFNHWF
-ln -sf "$FP_SIGNALS" "fpwif"
+rm -f $FC_SIGNALS $FP_SIGNALS
+ln -sf $FC_SIGNALS hiwif
+ln -sf $FP_SIGNALS ncf927
 [ -f $WRK/listener.txt ] && rm $WRK/listener.txt
 [ -f $WRK/listener_pp.txt ] && rm $WRK/listener_pp.txt
 #
