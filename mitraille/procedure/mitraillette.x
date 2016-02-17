@@ -2,8 +2,10 @@
 #
 
 #=============================================================================
-#|            PORTABLE MITRAILLETTE. VERSION March 2015                      |
-#|            Designed to validate cycle CY41T1R2, CY42                      |
+#|            PORTABLE MITRAILLETTE. VERSION January 2016                    |
+#|            May be used for cycles CY41T1, CY42, CY43                      |
+#|            This is the version used for porting                           |
+#|             from BEAUFIX to PROLIX2 and BEAUFIX2                          |
 #=============================================================================
 
 # Specifiy and store the current directory
@@ -18,7 +20,7 @@ MTR_LOC_FILE=$MITRA_HOME/mitra_home_location
 HOST=$STATION
 
 # Get the configuration
-. ${SHOME}/mitraille/protojobs_v032015/$HOST/config
+. ${SHOME}/mitraille/protojobs_v012016/$HOST/config
 
 MONOHEADER=$REF_JOBSDIR/$HOST/monoheader
 MULTIHEADER=$REF_JOBSDIR/$HOST/multiheader
@@ -203,12 +205,13 @@ cat << EOCAT | tee -a ${LOG_MIT}
 #   april 2014 revision (merge mitrarp/mitraillette environments)
 #   december 2014 revision
 #   march 2015 revision
+#   january 2016 revision
 #*****************
 #
 #  Usage :  mitraillette.x CYCLE PRO_FILE mono|multi|all
 #           mitraillette.x ?
 #
-#  Localisation        : [machine] ~yessadk/mitraille/mitraillette.x
+#  Localisation        : [machine] ~yessad/mitraille/mitraillette.x
 #
 #*****************
 #  Script used to test a list of ARPEGE, ALADIN, AROME, ALARO configurations.
@@ -233,15 +236,15 @@ cat << EOCAT | tee -a ${LOG_MIT}
 #---------------------------------------------------------------------------
 #
 #----------------------------------------
-#  * Fichiers ICMSH : ~yessadk/anal_a_mitraille/
+#  * Fichiers ICMSH : ~yessad/anal_a_mitraille/
 #
 #----------------------------------------
-#  * Namelists : ~yessadk/mitraille/namelist/[cycle]
+#  * Namelists : ~yessad/mitraille/namelist/[cycle]
 #    A new directory must be created for namelists at each new cycle.
 #    Namelists may contain some character chains which can be substituted by scripts.
 #
 #----------------------------------------
-#  * Protojobs scripts : ~yessadk/mitraille/protojobs_v032015
+#  * Protojobs scripts : ~yessad/mitraille/protojobs_v012016
 #
 #---------------------------------------------------------------------------
 #  Nomenclature of output names: O[A][B][n][C][iii] for LAM models:

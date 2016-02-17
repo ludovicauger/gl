@@ -1,6 +1,6 @@
- Protojobs for MITRAILLETTE validation from March 2015
- Basis: cy40_op2HR
- Designate to validate CY41T1R2 and CY42
+ Protojobs for MITRAILLETTE validation from January 2016
+ Basis: cy41t1_op1
+ Designate to validate CY43
 
  ===== LAM regular, with small files =====
 
@@ -201,10 +201,10 @@
 
  ======================================================================================
 
- Modifications since v122014:
- - List of jobs "AR1T" has been modified to be compliant with cy40_op2HR.
- - Initial files, coupling files, constant files: reference to "SAVE" has been removed;
-   jobs must work even if files are not stored on the saved partition of directories.
+ Modifications since v032015:
+ - Use only initial and coupling files with log(Pi_s).
+ - Update according to cy41t1_op1 environment (AROME physics).
+ - All conf 601 now run with L_USE_CONGRAD=T
 
  ======================================================================================
 
