@@ -32,4 +32,5 @@
  &NAM_ZS
    YZS='gtopo30',
    YZSFILETYPE='DIRECT',
+   LORORAD=.TRUE.,
  /

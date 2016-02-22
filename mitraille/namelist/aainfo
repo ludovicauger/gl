@@ -1,5 +1,5 @@
-Version MITRAILLETTE: march 2015 (v032015)
-physics cf. oper cy40_op2HR
+Version MITRAILLETTE: january 2016 (v012016)
+physics cf. oper cy41t1_op1
 
 ===================================================================
 *** LAM model ***
@@ -287,7 +287,9 @@ done
 
 ===================================================================
 
-Modifications since v122014:
-- New namelists for AR1T.
+Modifications since v032015:
+- Use only initial and coupling files with log(Pi_s).
+- Update according to cy41t1_op1 environment (AROME physics).
+- All conf 601 now run with L_USE_CONGRAD=T
 
 ===================================================================

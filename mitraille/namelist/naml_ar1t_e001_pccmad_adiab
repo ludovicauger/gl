@@ -179,7 +179,7 @@
    XIDT=0.0,
    NSITER=1,
    SIPR=90000.,
-   SITRA=70.,
+   SITRA=100.,
    LQMPD=.FALSE.,
    LQMT=.FALSE.,
    LQMVD=.FALSE.,
