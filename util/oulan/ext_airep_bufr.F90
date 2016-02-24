@@ -536,7 +536,6 @@
                     END SELECT
                   END IF
                 END DO
-                WRITE(6,*)'EW: ', TRIM(CSTNR), ZALAT, ZALON, PHGT, ZHGT, ZZ, TT, FF, DD
                 IF (NCONFIG < 3 .OR. NCONFIG == 4) THEN
                   ZZ=ZHGT
                 ELSE
