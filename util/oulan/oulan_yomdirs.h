@@ -26,5 +26,6 @@
      &  ALANZC,ALASZC,ALOOZC,ALOEZC,                                    &
      &  NIVPHA,NIVPBA,NIVPHB,NIVPBB,NIVPHC,NIVPBC,                      &
      &  NBSTSAT,NBSTPRD,MSTSATID,MSTPRDID,                              &
-     &  L_GEOPOINTS,LNEWWMOBUFR
+     &  L_GEOPOINTS,                                                    &
+     &  LNEWSYNOPBUFR,LNEWSHIPBUFR,LNEWBUOYBUFR,LNEWTEMPBUFR
 !-----------------------------------------------------------------------

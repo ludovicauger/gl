@@ -320,7 +320,10 @@
 
       L_GPSS_BLACK    = .TRUE.
 
-      LNEWWMOBUFR     = .FALSE.
+      LNEWSYNOPBUFR   = .FALSE.
+      LNEWSHIPBUFR    = .FALSE.
+      LNEWBUOYBUFR    = .FALSE.
+      LNEWTEMPBUFR    = .FALSE.
       LSYNOP          = .FALSE.
       LSHIP           = .FALSE.
       LSYNOR          = .FALSE.

@@ -469,6 +469,11 @@ export LBUFRDEBUGPILOT=0
 export LBUFRDEBUGTEMP=0
 export DEBUGMESS=36
 
+#--- Process new BUFR formats (1) or not (0)
+export LNEWSYNOPBUFR=0
+export LNEWSHIPBUFR=0
+export LNEWBUOYBUFR=0
+export LNEWTEMPBUFR=0
 # Make sure ODB always gets valid time information
 # This is used in case a pool as no observations
 export BASETIME=$DTG

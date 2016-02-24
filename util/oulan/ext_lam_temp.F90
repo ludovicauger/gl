@@ -42,17 +42,20 @@
      &         ITEMP(KNBMESS,JP_NBX_LEV),IDEW(KNBMESS,JP_NBX_LEV),      &
      &         IDIR(KNBMESS,JP_NBX_LEV),IWSP(KNBMESS,JP_NBX_LEV),       &
      &         ILAT(KNBMESS,JP_NBX_LEV),ILON(KNBMESS,JP_NBX_LEV),       &
-     &         ISGN(KNBMESS,JP_NBX_LEV)
+     &         ITIM(KNBMESS,JP_NBX_LEV),ISGN(KNBMESS,JP_NBX_LEV)
 
-         CHARACTER*5 CINDIC(KNBMESS)
-         CHARACTER*10 CLDATE
+      CHARACTER*5 CINDIC(KNBMESS)
+      CHARACTER*10 CLDATE
+      CHARACTER*8 CDAT
+      CHARACTER*6 CETM
+      CHARACTER   CDDATDEB(3)*14,CDDATFIN(3)*14
 
 !============================================================
 
       CHARACTER  CLINDIC*12
       INTEGER    IVNM(JP_NBX_LEV),IFLG(JP_NBX_LEV),INCQ(0:3)
       REAL       ZPOB(JP_NBX_LEV),ZPRL(JP_NBX_LEV),ZVAR(JP_NBX_LEV)
-      REAL       ZLTI(JP_NBX_LEV),ZLNI(JP_NBX_LEV)
+      REAL       ZLTI(JP_NBX_LEV),ZLNI(JP_NBX_LEV),ZTMI(JP_NBX_LEV)
 
       REAL       ZPSTD(19)
       INTEGER    IPSTD(5)
@@ -176,8 +179,8 @@
 
       CALL EXT_TEMP_BUFR(KNBMESS,ZALTA,ZLATA,ZLONA,CINDIC,              &
      &           INBNIVA,IPRES,IGEO,ITEMP,IDEW,IDIR,IWSP,ISGN,          &
-     &           ILAT, ILON,                                            &
-     &           IDATE,LNEWWMOBUFR,                                     &
+     &           ILAT, ILON, ITIM,                                      &
+     &           IDATE,LNEWTEMPBUFR,                                     &
      &           ITYPSTA,I_NB_MESS,I_CODE_RETOUR_EXT,                   &
      &           PLATN,PLATS,PLONO,PLONE,CLDATE,input)
 !------------------------------------------------------------
@@ -362,6 +365,11 @@
           ELSE
             ZLNIN = FLOAT(ILON(JO,JN))/100000.0    !Z_DONNEES(ID+1,JO)
           ENDIF
+          IF(ITIM(JO,JN).GE.999999) THEN
+            ZTMIN= 0.0
+          ELSE
+            ZTMIN = ITIM(JO,JN)                    !Z_DONNEES(ID+1,JO)
+          ENDIF
 !          ICQNV = INT(Z_DONNEES(ID+2,JO))/100.  ! ROGER
 !          INSTD = KBITLU(ICQNV,6,1)
 !          ISURF = KBITLU(ICQNV,7,1)
@@ -394,6 +402,7 @@
             ZPOB(INBP) = ZPNIV
             ZLTI(INBP) = ZLTIN
             ZLNI(INBP) = ZLNIN
+            ZTMI(INBP) = ZTMIN
             ZPRL(INBP) = RABSO
             ZVAR(INBP) = IGEO(JO,JN)/100.     !Z_DONNEES(ID+3,JO)
             ICQPA      = 3
@@ -442,6 +451,7 @@
             ZPOB(INBP) = ZPNIV
             ZLTI(INBP) = ZLTIN
             ZLNI(INBP) = ZLNIN
+            ZTMI(INBP) = ZTMIN
             ZVAR(INBP) = ITEMP(JO,JN)/100.     !Z_DONNEES(ID+4,JO)
             ICQPA      = 3
 !            IF ( I_CQ_BDM(ID+4,JO).NE.NABSI )                           &
@@ -492,6 +502,7 @@
             ZPOB(INBP) = ZPNIV
             ZLTI(INBP) = ZLTIN
             ZLNI(INBP) = ZLNIN
+            ZTMI(INBP) = ZTMIN
             ZVAR(INBP) = NINT( 100. * ( EW(ZTD) / EW(ZT) ) )
             ZHU        = ZVAR(INBP) / 100.
             ICQPA      = 3
@@ -520,6 +531,7 @@
               ZPOB(INBP) = ZPNIV
               ZLTI(INBP) = ZLTIN
               ZLNI(INBP) = ZLNIN
+              ZTMI(INBP) = ZTMIN
               ZVAR(INBP) = ZQ
               IFLG(INBP) = IFLG(INBP-1)
             ENDIF
@@ -557,6 +569,7 @@
             ZPOB(INBP) = ZPNIV
             ZLTI(INBP) = ZLTIN
             ZLNI(INBP) = ZLNIN
+            ZTMI(INBP) = ZTMIN
             ZPRL(INBP) = IWSP(JO,JN)/100.     !Z_DONNEES(ID+7,JO)
             ZVAR(INBP) = IDIR(JO,JN)/100.     !Z_DONNEES(ID+6,JO)
             ICQPA      = 3
@@ -573,7 +586,7 @@
         ENDDO PAR_BCLE
 
         INLV = INBP
-        IF ( LNEWWMOBUFR ) THEN
+        IF ( LNEWTEMPBUFR ) THEN
           IRLN = NCILET + NCILBO
         ELSE
           IRLN = NCILET + INLV*NCILBO
@@ -598,8 +611,17 @@
 ! ZPRL(J):
 ! ZVAR(J): variable value
 ! IFLG(J): flag
-          IF ( LNEWWMOBUFR ) THEN
+          IF ( LNEWTEMPBUFR ) THEN
             DO J=1,INBP
+!
+! USE OULAN "OBS WINDOW CALCULATOR" TO CALCULATE TIME INCREMENTS
+!
+              CALL OULAN_FOUR(IDATE(JO,1),IDATE(JO,2),IDATE(JO,3),IDATE(JO,4),&
+     &                        IZERO,IDATE(JO,5)+INT(ZTMI(J)/60), &
+     &                        IZERO,IZERO,&
+     &                        CDATDEB,CDATFIN)
+              READ (CDATFIN(1)(1:8),'(I8.8)')IDAT
+              READ (CDATFIN(1)(9:14),'(I6.6)')IETM
               WRITE (CLLAT(2:11),'(F10.5)') ZLAT+ZLTI(J)
               WRITE (CLLON(2:11),'(F10.5)') ZLON+ZLNI(J)
               WRITE (NULOBI,*) IRLN,IOTP,IOCH,CLLAT,CLLON,CLINDIC

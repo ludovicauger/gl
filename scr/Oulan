@@ -100,7 +100,11 @@ elif [ $OFORMAT = "BUFR" ]; then
     OBSLIST_SAT=""
 
     if [ $BUOY_OBS -eq 1 ];then
-      OBSLIST="$OBSLIST/DSU"
+      if [ $LNEWBUOYBUFR -eq 1 ];then
+        OBSLIST="$OBSLIST/181/182"
+      else
+        OBSLIST="$OBSLIST/DSU"
+      fi
     fi
 
     if [ $AIRCRAFT_OBS -eq 1 ];then
@@ -120,11 +124,23 @@ elif [ $OFORMAT = "BUFR" ]; then
     fi
 
     if [ $SYNOP_OBS -eq 1 ];then
-      OBSLIST="$OBSLIST/S/SA/SAB/SS/SAS/SH"
+      if [ $LNEWSYNOPBUFR -eq 1 -a $LNEWSHIPBUFR -eq 1 ];then
+        OBSLIST="$OBSLIST/170/172/180/183"
+      elif [ $LNEWSYNOPBUFR -eq 1 -a $LNEWSHIPBUFR -ne 1 ];then
+        OBSLIST="$OBSLIST/170/172/SS/SAS/SH"
+      elif [ $LNEWSYNOPBUFR -ne 1 -a $LNEWSHIPBUFR -eq 1 ];then
+        OBSLIST="$OBSLIST/S/SA/SAB/180/183"
+      else
+        OBSLIST="$OBSLIST/S/SA/SAB/SS/SAS/SH"
+      fi
     fi
 
     if [ $TEMP_OBS -eq 1 ];then
-      OBSLIST="$OBSLIST/T/TS/TD/TM"
+      if [ $LNEWTEMPBUFR -eq 1 ];then
+        OBSLIST="$OBSLIST/109/111"
+      else
+        OBSLIST="$OBSLIST/T/TS/TD/TM"
+      fi
     fi
 
     OBSLIST=$( echo $OBSLIST | sed 's/\///' )
@@ -174,12 +190,37 @@ elif [ $OFORMAT = "BUFR" ]; then
   OULWEST=$( tail -3 foo$$ | head -1 | sed 's/ //g' )
   OULSOUTH=$( tail -4 foo$$ | head -1 | sed 's/ //g' )
 
+  if [ $LNEWSYNOPBUFR -eq 1 ]; then
+    SLNEWSYNOPBUFR=".TRUE."
+  else
+    SLNEWSYNOPBUFR=".FALSE."
+  fi
+  if [ $LNEWSHIPBUFR -eq 1 ]; then
+    SLNEWSHIPBUFR=".TRUE."
+  else
+    SLNEWSHIPBUFR=".FALSE."
+  fi
+  if [ $LNEWBUOYBUFR -eq 1 ]; then
+    SLNEWBUOYBUFR=".TRUE."
+  else
+    SLNEWBUOYBUFR=".FALSE."
+  fi
+  if [ $LNEWTEMPBUFR -eq 1 ]; then
+    SLNEWTEMPBUFR=".TRUE."
+  else
+    SLNEWTEMPBUFR=".FALSE."
+  fi
+
   sed -e "s/DDATE/$SDATE/"      \
       -e "s/HHOUR/$SHOUR/"      \
       -e "s/SALOOZA/$OULWEST/"  \
-      -e "s/SALANA/$OULNORTH/"  \
+      -e "s/SALANZA/$OULNORTH/"  \
       -e "s/SALOEZA/$OULEAST/"  \
       -e "s/SALASZA/$OULSOUTH/" \
+      -e "s/SLNEWSYNOPBUFR/$SLNEWSYNOPBUFR/" \
+      -e "s/SLNEWSHIPBUFR/$SLNEWSHIPBUFR/" \
+      -e "s/SLNEWBUOYBUFR/$SLNEWBUOYBUFR/" \
+      -e "s/SLNEWTEMPBUFR/$SLNEWTEMPBUFR/" \
       $NAMELIST > NAMELIST ||   \
       { echo "No NAMELIST to run OULAN!" ; exit 1 ; }
 

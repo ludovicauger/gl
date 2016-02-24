@@ -122,7 +122,7 @@
           CALL EXT_SYNOP_BUFR(KNBMESS,ZLATA,ZLONA,CINDIC,ITYPSTAA,      &
      &       IGEO,ZALTA,ZPMERA,ZPSTAA,ZT2M,ZDEW2M,ZDIR,ZWSP,ZNEB,       &
      &       ZPRE,ZSNOW,I_NB_MESS,idate,                                &
-     &       LNEWWMOBUFR,                                               &
+     &       LNEWSYNOPBUFR,                                               &
      &       input,I_CODE_RETOUR_EXT,CLDATE,                            &
      &       PLATN,PLATS,PLONO,PLONE)
 

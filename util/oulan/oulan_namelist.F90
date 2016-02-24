@@ -25,7 +25,7 @@
       CHARACTER   CLBLAN*30,CLABORT*15
       CHARACTER   CLRH2Q*3,CLFTSY*3,CLSSMIECH*3
       CHARACTER   CL_T_NE*3,CL_T_LA*3,CL_AT_NE*3,CL_AT_LA*3
-      CHARACTER   CLNEWWMOBUFR*3
+      CHARACTER   CLNEWSYNOPBUFR*3,CLNEWSHIPBUFR*3,CLNEWBUOYBUFR*3,CLNEWTEMPBUFR*3
       INTEGER     ILNMOIS(12)
 
       CLADAT        = '                    '
@@ -280,10 +280,28 @@
         CLRH2Q  = '.F.'
       ENDIF
 
-      IF ( LNEWWMOBUFR ) THEN
-        CLNEWWMOBUFR = '.T.'
+      IF ( LNEWSYNOPBUFR ) THEN
+        CLNEWSYNOPBUFR = '.T.'
       ELSE
-        CLNEWWMOBUFR = '.F.'
+        CLNEWSYNOPBUFR = '.F.'
+      ENDIF
+
+      IF ( LNEWSHIPBUFR ) THEN
+        CLNEWSHIPBUFR = '.T.'
+      ELSE
+        CLNEWSHIPBUFR = '.F.'
+      ENDIF
+
+      IF ( LNEWBUOYBUFR ) THEN
+        CLNEWBUOYBUFR = '.T.'
+      ELSE
+        CLNEWBUOYBUFR = '.F.'
+      ENDIF
+
+      IF ( LNEWTEMPBUFR ) THEN
+        CLNEWTEMPBUFR = '.T.'
+      ELSE
+        CLNEWTEMPBUFR = '.F.'
       ENDIF
 
       IF ( LFTSYSUP ) THEN
@@ -374,8 +392,8 @@
       WRITE (NULOUT,403) (CLNBOB(J),J=1,JP_NB_TYPE_OBS)
       WRITE (NULOUT,411) CLRH2Q,CLFTSY,NINIT,CLSSMIECH,NSSMISAUT
       WRITE (NULOUT,412) CL_T_NE,CL_T_LA,CL_AT_NE,CL_AT_LA
-      WRITE (NULOUT,413) CLNEWWMOBUFR
-      WRITE (*,413) CLNEWWMOBUFR
+      WRITE (NULOUT,413) CLNEWSYNOPBUFR,CLNEWSHIPBUFR,CLNEWBUOYBUFR,    &
+     &                   CLNEWTEMPBUFR
 
 !-----------------------------------------------------------------------
 
@@ -418,7 +436,8 @@
      &       ,'    = ',I2,//,' LSSMIECH  = ',A3,/,' NSSMISAUT = ',I2,/)
  412  FORMAT(/,' L_TOVS_NESDIS    = ',A3,/,' L_TOVS_LANNION   = ',A3,/, &
      &         ' L_ATOVS_NESDIS   = ',A3,/,' L_ATOVS_LANNION  = ',A3,/)
- 413  FORMAT(/,' LNEWWMOBUFR      = ',A3,/)
+ 413  FORMAT(/,' LNEWSYNOPBUFR    = ',A3,/,' LNEWSHIPBUFR     = ',   &
+     &  A3,/' LNEWBUOYBUFR     = ',A3,/' LNEWTEMPBUFR     = ',A3,/)
 !-----------------------------------------------------------------------
       RETURN
       END

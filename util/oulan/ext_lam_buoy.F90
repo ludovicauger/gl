@@ -121,7 +121,7 @@
         CALL EXT_BUOY_BUFR(ZLATA,ZLONA,INDIC,ITYPSTAA,                  &
      &       IGEO,ZALTA,ZPMERA,ZPSTAA,ZT2M,ZDEW2M,ZDIR,ZWSP,ZNEB,       &
      &       I_NB_MESS,idate,                                           &
-     &       LNEWWMOBUFR,                                               &
+     &       LNEWBUOYBUFR,                                               &
      &       input,I_CODE_RETOUR_EXT,CLDATE,                            &
      &       PLATN,PLATS,PLONO,PLONE)
 
@@ -211,7 +211,7 @@
 !        IF ( Z_DONNEES(3,JO).EQ.RABSI ) THEN
 !          IINDIC = NINT( Z_DONNEES(1,JO) ) * 1000  +                    &
 !     &             NINT( Z_DONNEES(2,JO) )
-          IF(LNEWWMOBUFR) THEN
+          IF(LNEWBUOYBUFR) THEN
             WRITE (CLINDIC(3:9),'(I7.7)') INDIC(JO)     !IINDIC
           ELSE
             WRITE (CLINDIC(3:7),'(I5.5)') INDIC(JO)     !IINDIC
