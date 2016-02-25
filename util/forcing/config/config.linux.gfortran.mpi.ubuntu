@@ -37,8 +37,8 @@ else
 endif
 
 # Netcdf
-NCINC=-I/usr/include
-NCLIB=-L/usr/lib -lnetcdf -lnetcdff
+NCINC=$(NETCDF_INCLUDE)
+NCLIB=$(NETCDF_LIB)
 
 # Offline surfex
 # Needed if you don't have SURFEX library from HARMONIE

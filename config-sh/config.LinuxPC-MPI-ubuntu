@@ -95,7 +95,10 @@ export CDP=${CDP-$HM_LIB/msms/sms_cdp}
 export JOBOUTDIR=$HM_DATA
 
 # Configuration identifier for gmkpack and util config files
-export NETCDF_LIB="-L/usr/lib -lnetcdf -lnetcdff"
-export HDF5_LIB="-L/usr/lib -lhdf5hl_fortran -lhdf5_fortran -lhdf5"
+export NETCDF_LIB="-L/opt/netcdf4.3.0/lib/ -lnetcdf -L/opt/netcdf-fortran-4.2/lib/ -lnetcdff -ldl"
+export NETCDF_INCLUDE="-I/opt/netcdf4.3.0/include -I/opt/netcdf-fortran-4.2/include/"
+export HDF5_INCLUDE="-I/opt/hdf5-1.8.11/include/"
+export HDF5_LIB="/opt/hdf5-1.8.11/lib/libhdf5hl_fortran.a /opt/hdf5-1.8.11/lib/libhdf5_fortran.a /opt/hdf5-1.8.11/lib/libhdf5.a"
+export LD_LIBRARY_PATH=/opt/netcdf4.3.0/lib/:/opt/hdf5-1.8.11/lib/:$LD_LIBRARY_PATH
 
 export HARMONIE_CONFIG=linux.gfortran.mpi.ubuntu

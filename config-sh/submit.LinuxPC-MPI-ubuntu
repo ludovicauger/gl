@@ -13,7 +13,7 @@ sub get_job
    $host        = 0;
 
    $nprocx=2;
-   $nprocy=3;
+   $nprocy=2;
    if ( $ENV{IO_SERVER} eq "yes" ){
      $nproc_io=2;
    }else{
