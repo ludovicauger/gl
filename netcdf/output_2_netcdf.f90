@@ -233,29 +233,22 @@ SUBROUTINE output_2_netcdf(inkey,         &
      ENDIF
    ENDIF
 
-   IF (luse_full_name) THEN
-     ! Copy FA/LFI names directly
-     fld_name  = readkey(j)%name
-     fld_units = '#'
-     fld_sname = '#'
-     fld_lname = '#'
-     t%lev_type = '#'
-     t%full_name = '#'
-   ELSE
-     ! Translate to trans_netcdf.h names
+   CALL find_nc(readkey(j)%name,t)
 
-     CALL find_nc(readkey(j)%name,t)
-
-     IF ( t%ncname == '#' ) THEN
-       CALL print_gribkey('No NETCDF conversion for:',readkey(j))
-       CYCLE
-     ENDIF
-     fld_units  = t%unit
-     fld_sname  = t%s_name
-     fld_lname  = t%l_name
-
+   IF ( t%ncname == '#' ) THEN
+     CALL print_gribkey('No NETCDF conversion for:',readkey(j))
+     CYCLE
    ENDIF
 
+   IF (luse_full_name) THEN
+     fld_name  = t%full_name
+   ELSE
+     fld_name  = t%ncname
+   ENDIF
+
+   fld_units  = t%unit
+   fld_sname  = t%s_name
+   fld_lname  = t%l_name
 
    ! outfile name
    write(strtmp,'(i4,i2.2)')inkey%yy,inkey%mm
@@ -288,7 +281,7 @@ SUBROUTINE output_2_netcdf(inkey,         &
       CALL check( nf90_inq_varid(ncid, "time", rec_varid) )
       CALL check( nf90_inquire_variable(ncid, rec_varid, dimids = rec_dimids ) )
       CALL check( nf90_inquire_dimension(ncid, rec_dimids(1), len = num_times) )
-      CALL check( nf90_put_var(ncid, rec_varid, fld_time, start=(/ num_times+1 /)) )    
+      CALL check( nf90_put_var(ncid, rec_varid, fld_time, start=(/ num_times+1 /)) ) 
       CALL check( nf90_inq_varid(ncid, fld_name, fld_varid) )
       IF (printlev > 0 ) WRITE(6,*)'Writing to:',TRIM(outfile)
       CALL check( nf90_put_var(ncid, fld_varid, fld_out, start=(/ 1,1,num_times+1 /), count=(/ NLONS,NLATS,1 /)) )    
@@ -336,6 +329,8 @@ SUBROUTINE output_2_netcdf(inkey,         &
       CALL check( nf90_put_att(ncid, fld_varid,  LNAME, fld_lname) )
       CALL check( nf90_put_att(ncid, fld_varid,  COORD, fld_coord) )
       CALL check( nf90_put_att(ncid, fld_varid,  GRID,  fld_grid) )
+      call check( nf90_put_att(ncid, fld_varid,  "_FillValue", 1.0E20_4 ) )
+
       CALL check( nf90_put_att(ncid, lon_varid,  LNAME, LON_LONG_NAME) )
       CALL check( nf90_put_att(ncid, lon_varid,  UNITS, LON_UNITS) )
       CALL check( nf90_put_att(ncid, lon_varid,  SNAME, LON_STANDARD_NAME) )
