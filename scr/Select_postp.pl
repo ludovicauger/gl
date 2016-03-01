@@ -181,10 +181,9 @@ if  ( $ENV{PHYSICS} eq 'arome' ) {
 
 @namfpdyp_lev = (1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16) ;
 
-if ( $ENV{ENSMBR} < 0 or $ENV{ENSMBR} == $ENV{ENSCTL} ) {
 
+if ( $ENV{ENSMBR} < 0 ) {
 
-  if ( $ENV{ENSMBR} < 0 ) {
     %namfpdyp = (
 
       # For deterministic run
@@ -209,11 +208,11 @@ if ( $ENV{ENSMBR} < 0 or $ENV{ENSMBR} == $ENV{ENSCTL} ) {
 
     );
 
-  } else {
+} elsif ( $ENV{ENSMBR} == $ENV{ENSCTL} ) {
 
     %namfpdyp = (
 
-      # Minimum for verification
+      # Control member: Minimum for verification
       GEOPOTENTIEL   => [@namfpdyp_lev],
       TEMPERATURE    => [@namfpdyp_lev],
       'WIND.U.PHYS'  => [@namfpdyp_lev],
@@ -222,8 +221,20 @@ if ( $ENV{ENSMBR} < 0 or $ENV{ENSMBR} == $ENV{ENSCTL} ) {
       'HUMI.SPECIFI' => [@namfpdyp_lev],
 
     );
-  }
 
+} else {
+
+    %namfpdyp = (
+
+      # Perturbed members: Minimum for verification
+      GEOPOTENTIEL   => [@namfpdyp_lev],
+      TEMPERATURE    => [@namfpdyp_lev],
+      'WIND.U.PHYS'  => [@namfpdyp_lev],
+      'WIND.V.PHYS'  => [@namfpdyp_lev],
+      HUMI_RELATIVE  => [@namfpdyp_lev],
+      'HUMI.SPECIFI' => [@namfpdyp_lev],
+
+    );
 }
 
 if ( $ENV{ENSMBR} < 0 ) {
