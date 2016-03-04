@@ -70,7 +70,7 @@ endif
             complete [ ( &Env('ANAATMO','all','none') and &Env('ANASURF','all','none') ) or $ENV{COMPCENTRE} ne 'ECMWF' ]
          task MARS_stage_bd
             edit SMSTRIES 2
-            complete [ $ENV{COMPCENTRE} ne 'ECMWF' or $ENV{HOST_MODEL} =~ /^a/ or $ENV{HOST_MODEL} eq 'hir' ]
+            complete [ $ENV{COMPCENTRE} ne 'ECMWF' or $ENV{HOST_MODEL} =~ /^a/ or $ENV{HOST_MODEL} eq 'hir' or $ENV{BDSTRATEGY} eq 'eps_ec' ]
       endfamily # MARS
 
       family Hour
@@ -124,16 +124,14 @@ endif
 endloop
          endfamily # Climate
 
-         task MARS_prefetch_bd
+         task Prefetch_boundaries
             trigger ( ../../MARS/MARS_stage_bd == complete and \
                       Prepare_cycle == complete )
             complete [ $ENV{COMPCENTRE} ne 'ECMWF' or $ENV{HOST_MODEL} =~ /^a/ or $ENV{HOST_MODEL} eq 'hir' ]
 
-!! TODO: add EnsInit task ??
-
          family Boundaries
-            trigger ( Climate          == complete and \
-                      MARS_prefetch_bd == complete )
+            trigger ( Climate             == complete and \
+                      Prefetch_boundaries == complete )
 loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
   if( $ENV{ENSMSELX} =~ /@EEE@\b/ )
     if( '@EEE@' ne '-1' )
@@ -147,7 +145,12 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
                  include bdgen.inc
                endfamily # LBC0
                family LBCn
+      if( $ENV{BDSTRATEGY} eq 'eps_ec' )
+                 trigger ( Boundary_strategy == complete and \
+                           LBC0/ExtractBD == complete )
+      else
                  trigger ( Boundary_strategy == complete )
+      endif
                  repeat integer LBCN 0 $ENV{LLMAX} $ENV{BDSTEP}
     loop(N,1,$ENV{NBDMAX},1)
                  family LBC@N@
@@ -174,7 +177,7 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
 endloop # ENSMBR
          endfamily # Boundaries
 
-         task Clean_MARS_prefetch
+         task Clean_prefetch
             trigger ( Boundaries == complete )
             complete [ $ENV{COMPCENTRE} ne 'ECMWF' ]
 

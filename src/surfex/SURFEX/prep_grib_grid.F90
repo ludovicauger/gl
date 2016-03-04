@@ -141,7 +141,11 @@ SELECT CASE (ICENTER)
   CASE (98)
     WRITE (KLUOUT,'(A)') ' | Grib file from European Center for Medium-range Weather Forecast'
     HINMODEL = 'ECMWF '
-    HGRIDTYPE= 'GAUSS     '
+    IF (HGRID == 'rotated_ll' ) THEN
+      HGRIDTYPE='ROTLATLON '
+    ELSE
+      HGRIDTYPE='GAUSS     '
+    ENDIF
 
   CASE (85)
     SELECT CASE (HGRID)  
@@ -286,8 +290,14 @@ SELECT CASE (HGRIDTYPE)
      !
      ! 4.2.5 Rotated lat/lon grid (HIRLAM)
      !
-       CALL GRIB_GET(IGRIB,'iScansNegatively',ISCAN)
-       CALL GRIB_GET(IGRIB,'jScansNegatively',JSCAN)
+       IF (ICENTER == 98 ) THEN
+         CALL GRIB_GET(IGRIB,'iScansNegatively',ISCAN)
+         CALL GRIB_GET(IGRIB,'jScansPositively',JSCAN)
+         JSCAN=1-JSCAN
+       ELSE
+         CALL GRIB_GET(IGRIB,'iScansNegatively',ISCAN)
+         CALL GRIB_GET(IGRIB,'jScansNegatively',JSCAN)
+       ENDIF
 
        IF (ISCAN+JSCAN == 0 ) THEN
          CALL GRIB_GET(IGRIB,'latitudeOfFirstGridPointInDegrees',XRILA2)  

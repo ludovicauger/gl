@@ -2,12 +2,10 @@
 %include <hosts.h>
 
 %manual
-
-Call MARS to prefetch boundary data for the current date
-
+default.sms:  the default SMS container
 %end
 
-MARS_prepare PREFETCH || exit
+%ENVT% %TASK% %ARGS%
 
 %include <end.h>
 

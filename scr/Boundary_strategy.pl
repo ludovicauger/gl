@@ -67,7 +67,6 @@ require($ENV{HM_LIB}.'/msms/harmonie.pm');
       FC => 'fc@YYYY@@MM@@DD@_@HH@+@LLL@',
       AN => 'fc@YYYY@@MM@@DD@_@HH@+@LLL@',
       EXT_ACCESS => 'MARS_umbrella',
-## if boundaries in ecfs:      EXT_ACCESS => 'ECFS_bd',
       EXT_BDDIR =>'',
       FC_SFX    =>  'fc@YYYY@@MM@@DD@_@HH@+@LLL@',
       AN_SFX    => 'fc@YYYY@@MM@@DD@_@HH@+@LLL@',
@@ -81,6 +80,10 @@ require($ENV{HM_LIB}.'/msms/harmonie.pm');
       EXT_BDDIR => $ENV{ECFSLOC}.':/'.$ENV{USER}.'/harmonie/'.$ENV{BDLIB}.'/@YYYY@/@MM@/@DD@/@HH@',
    },
  ) ;
+
+ # For EC EPS use GLAMEPS ECFS archive
+ if ( $ENV{BDSTRATEGY} eq "eps_ec" ) { $rules{'ifs'}{'EXT_ACCESS'}='ECFS_getbd_mbr'; }
+
 
 # Set if the initial value input file for surfex should come from surfex or not
 if ( $ENV{HOST_SURFEX} eq "yes" ) {
@@ -187,10 +190,14 @@ if ( ( $strategy eq 'enda' )
      $hh_offset = 0;
    } ;
 } elsif ( $strategy eq 'eps_ec' ) { 
-## For EC-EPS at 00/12:
-   $hh_offset = $hh % 12;
-## For EC-EPS at 06/18:
-##   $hh_offset = ($hh + 6) % 12;   
+## For EC-EPS at 00/06/12/18:
+   if ( $hh >= 0 && $hh < 6 ) {
+     $hh_offset = 12 + $hh;
+   } elsif ( $hh >= 6 && $hh < 18 ) {
+     $hh_offset = $hh;
+   } elsif ( $hh >= 18 && $hh < 24 ) {
+     $hh_offset = $hh - 12;
+   } ;
 } else {
    $hh_offset = $hh % $bdcycle;
 }

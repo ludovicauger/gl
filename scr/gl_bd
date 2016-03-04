@@ -102,13 +102,16 @@ fi
 
 LOLDTESSEL=F
 LSWICONV=T
+LDEMAND_ALL_LEVELS=T
 if [ $BDSTRATEGY = "eps_ec" ]; then
   LSWICONV=F
+  LDEMAND_ALL_LEVELS=F
 elif [ $DTG -lt 2007060500 -a $HOST_MODEL = "ifs" -o $BDSTRATEGY = "era" ] ; then
   LOLDTESSEL=T
 fi
 echo LOLDTESSEL=$LOLDTESSEL >> naminterp
 echo LSWICONV=$LSWICONV >> naminterp
+echo LDEMAND_ALL_LEVELS=$LDEMAND_ALL_LEVELS >> naminterp
 # Horisontal interpolation order could be made a config_exp.h option (1-3)
 echo ORDER=3 >> naminterp
 

@@ -188,8 +188,9 @@ BDSTRATEGY=simulate_operational # Which boundary strategy to follow
                                 #                        or generation of background statistic.
                                 #                        Note that only LL up to 9h is supported
                                 #                        with this you should set your ENSMSEL members
-                                # eps_ec               : ECMWF EPS members (on reduced gaussian grid)
-                                #                      : Only meaningful with ENSMSEL non-empty, i.e., ENSSIZE > 0
+                                # eps_ec               : ECMWF EPS members from the GLAMEPS ECFS archive.
+                                #                        Data available from 2013 and onwards
+                                #                        Only meaningful with ENSMSEL non-empty, i.e., ENSSIZE > 0
 
 BDINT=1                         # Boundary interval in hours
 

@@ -7,7 +7,11 @@ Clean MARS prefetch boundary data from the working directory
 
 %end
 
-rm -f $WRK/mars_prefetch_*
+if [ $BDSTRATEGY = "eps_ec" ] ; then
+  ECFS_cleanbd || exit 
+else
+  rm -f $WRK/mars_prefetch_*
+fi
 
 %include <end.h>
 

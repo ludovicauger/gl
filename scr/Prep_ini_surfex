@@ -126,13 +126,16 @@ else
 
    LSWICONV=T
    LOLDTESSEL=F
+   LDEMAND_ALL_LEVELS=T
    if [ "$BDSTRATEGY" = eps_ec ]; then
      LSWICONV=F
+     LDEMAND_ALL_LEVELS=F
    elif [ "$DTG" -lt 2007060500 -a "$HOST_MODEL" = ifs -o "$BDSTRATEGY" = era ] ; then
      LOLDTESSEL=T
    fi
    echo LOLDTESSEL=$LOLDTESSEL >> naminterp
    echo LSWICONV=$LSWICONV >> naminterp
+   echo LDEMAND_ALL_LEVELS=$LDEMAND_ALL_LEVELS >> naminterp
    echo ORDER=1 >> naminterp
    echo '/' >> naminterp
 
