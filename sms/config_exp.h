@@ -1,4 +1,4 @@
-#
+# -*- shell-script -*-
 # HARMONIE experiment configuration file
 # 
 # Please read the documentation on https://hirlam.org/trac/wiki/HarmonieSystemDocumentation first
@@ -210,14 +210,15 @@ SLAFK=1.0                               # best set in harmonie.pm
 SLAFLAG=0                               # --- " ---
 
 # *** This part is for EDA with observations perturbation
-PERTATMO=none   		    			# ECMAIN  : In-line observation perturbation using the default IFS way.
-										# CCMA    : Perturbation of the active observations only (CCMA content)
-										#           before the Minimization, using the PERTCMA executable.
-										# none    : no perturbation of upper-air observations
+PERTATMO=none   		    	# ECMAIN  : In-line observation perturbation using the default IFS way.
+					# CCMA    : Perturbation of the active observations only (CCMA content)
+					#           before the Minimization, using the PERTCMA executable.
+					# none    : no perturbation of upper-air observations
 
-PERTSURF="no"                           # yes     : perturb also the surface observation before Canari (recommended
-										#         : for EDA to have full perturbation of the initial state).
-										# no      : no perturbation for surface observations.
+PERTSURF=none                           # ECMA    : perturb also the surface observation before Canari (recommended
+					#         : for EDA to have full perturbation of the initial state).
+                                        # model   : perturb surface fields in grid-point space (recursive filter)
+					# none    : no perturbation for surface observations.
 
 FESTAT=no                               # Extract differences and do Jb calculations (no|yes)
 
@@ -316,7 +317,7 @@ OBSMONITOR=obstat:plotlog               # Create Observation statistics plots
                                         # no: Nothing at all
                                         #
                                         # The assimilation related monitoring is
-                                        # only active if ANAATMO != none
+                                        # Only active if ANAATMO != none
 
 #  *** Monitoring maps for hirlam.org. ***
 #      Note that at ECMWF this is run on ecgb (grads is only there)

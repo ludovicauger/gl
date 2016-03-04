@@ -1,0 +1,66 @@
+#!/bin/bash
+
+. header.sh
+. functions.ksh
+
+
+cd $WRK
+WDIR=`hostname`$$
+Workdir $WDIR
+
+trap "Trapbody $WDIR ; exit 1" 0
+
+#|===================================================================
+#|
+#| Perturb some surface parameters in SURFEX initial file
+#|
+#|===================================================================
+
+
+# Get real dir/basename of surfex start file
+sfxin=$( readlink -f $WRK/fc_start_sfx )
+[ -e "$sfxin" ] || { echo "Could not get SURFEX start file!"; exit; }
+sfxin_dir=$( dirname $sfxin )
+sfxin_base=$( basename $sfxin )
+cp $sfxin FC_START_SFX
+
+# Construct directives file
+M=1000000
+e=$( perl -e '$e=shift;$e=~s/^0+//;print $e' "$ENSMBR" )
+iseed=$( perl -e "printf '%d', $M*$e + time % $M" )
+iradius=24
+iiter=10
+zstd_clip=2.0
+cat > PERTSFC.dir <<EOF
+'FC_START_SFX'
+$iseed
+$e
+$iradius
+$iiter
+$zstd_clip
+# Comments allowed from here (but not above!)
+# Parameter, std.dev. (positive: multiplicative, negative: additive)
+'VEG', 0.1
+'LAI', 0.2
+'CV',  0.1
+'Z0',  0.2
+'ALB', 0.1
+'TS',  -1.5
+'WG',  0.1
+'SNOW', 0.5
+EOF
+
+# Run program
+export DR_HOOK_NOT_MPI=1
+$BINDIR/PERTSFC || exit 1
+
+# Copy output to archive, keep input
+mv $sfxin $sfxin_dir/${sfxin_base}_before_PertSFC
+mv FC_START_SFX $sfxin
+
+
+# Normal exit
+cd ..
+rm -fr $WDIR
+trap - 0
+exit

@@ -272,10 +272,17 @@ if [ "$SURFACE" = surfex ] ; then
     NSTEP_DUMP_STATES=$( echo $NSTEP_DUMP_STATES | sed 's/^,//' )
 
   fi
+  lpertsurf=.FALSE.
+  if [ "$PERTSURF" = 'model' ]; then
+      [ "$ENSMBR" != "$ENSCTL" -a $DTG -gt $DTGBEG ] && lpertsurf=.TRUE.
+  fi
+
   # Copy namelist
   NAMELIST="$WRK"/"$WDIR"/namelist_sfx_forecast
   Get_namelist sfx_forecast 
   sed -e "s/NSTEP_DUMP_STATE=NSTEP_DUMP_STATE/NSTEP_DUMP_STATE=$NSTEP_DUMP_STATES/" \
+      -e "s/LPERTSURF=LPERTSURF/LPERTSURF=$lpertsurf/" \
+      -e "s/LPERTFLUX=LPERTSURF/LPERTFLUX=$lpertsurf/" \
   "$NAMELIST" > EXSEG1.nam
 
   # Copy the surfex file

@@ -19,7 +19,7 @@ d_PERTOBS=$WRK/$WDIR
 cd ${d_PERTOBS}
 
 #-- Perturbing the observations
-if [ "$PERTSURF" == "yes" ]; then
+if [ "$PERTSURF" == "ECMA" ]; then
    #--- Get Local vars
    ANASURF_MODE_SMS=`echo $SMSPARENT`
    if [ "$ANAATMO" == "4DVAR" -a "$ANASURF_MODE_SMS" == "AnSFC" -a "$ANASURF_MODE" == "both" ]; then

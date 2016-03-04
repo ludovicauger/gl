@@ -190,11 +190,22 @@ sub find_includes {
 # Skip module reference declared as external via option -X
             $skip = 0;
             foreach $extmodname (@main::extmods) {
-		    if ("$extmodname" eq "$use") {
-            	       	    warn "   external module name = '$extmodname' skipped\n";
-                            $skip = 1;
-                    }
+	       if ("$extmodname" eq "$use") {
+		  warn "   external module name = '$extmodname' skipped\n";
+		  $skip = 1;
+		  last;
+	       }
             }
+# Also skip modules declared in the same source file
+	    unless ($skip) {
+	       foreach $intmodname (keys %main::mod_files) {
+		  if ($intmodname eq $use and $file eq $main::mod_files{$use}) {
+		     warn "   internal module name = '$intmodname' skipped\n";
+		     $skip = 1;
+		     last;
+		  }
+	       }
+	    }
             if(!$skip) {
 	       $self->{'uses'}{$use} = 1;
 	    }
@@ -364,6 +375,8 @@ use Getopt::Long;
 
 GetOptions("s", "e=s", "f=s", "I=s@" => \@incdirs, "m=s", "c", "p","u", "X=s@" => \@extmods)
 		       || die "problem in GetOptions";
+
+%mod_files = ();
 
 # For compilers that don't invoke cpp for you
 if ($opt_s) {

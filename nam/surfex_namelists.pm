@@ -250,10 +250,12 @@
   LPWEBB    => '.FALSE.,',
   CSEA_ICE    =>'"NONE",',
   LHANDLE_SIC =>'.FALSE.,',
+  LPERTFLUX   => 'LPERTSURF,',
  },
  NAM_ISBAn=>{
   LCANOPY_DRAG => '.TRUE.,',
-  XCDRAG       => '0.01',
+  XCDRAG       => '0.01,',
+  LPERTSURF    => 'LPERTSURF,',
  },
 );
 

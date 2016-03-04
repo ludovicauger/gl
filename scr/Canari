@@ -62,7 +62,7 @@ fi
 # ** is done in Pertobs script. There is no need to do it again
 #
 
-if [ $PERTSURF = 'no' ]; then
+if [ "$PERTSURF" != 'ECMA' ]; then
 
  InitDir ${d_DB} ${d_DBMERGE}
 
