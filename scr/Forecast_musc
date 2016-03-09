@@ -112,6 +112,12 @@ if [ $SURFACE = "surfex" ] ; then
  # Copy namelist
  Get_namelist sfx_forecast $WRK/$WDIR/EXSEG1.nam
 
+# Hard code LPERSURF to be .FALSE.
+  lpertsurf=.FALSE.
+  sed -e "s/LPERTSURF=LPERTSURF/LPERTSURF=$lpertsurf/" \
+      -e "s/LPERTFLUX=LPERTSURF/LPERTFLUX=$lpertsurf/" \
+  "$NAMELIST" > EXSEG1.nam
+
  Cat_logs EXSEG1.nam
  ln -sf $WRK/MUSC.lfi    TEST.lfi
  ln -sf $WRK/PGD.lfi     PGD.lfi

@@ -95,6 +95,9 @@ fi
 # Get and modify the namelist. This is a normal offline reference SURFEX run.
 NAMELIST=$WRK/$WDIR/namelist_sfx_ekf_main
 Get_namelist sfx_ekf_main $NAMELIST
+# Hard code LPERSURF to be .FALSE.
+lpertsurf=.FALSE.
+
 CSURF_FILETYPE="LFI   "
 sed -e "s/IVAR=VV/IVAR=1/" \
     -e "s/NVAR=NV/NVAR=$EKF_NPERT/" \
@@ -102,6 +105,8 @@ sed -e "s/IVAR=VV/IVAR=1/" \
     -e "s/LPRT=LPRT/LPRT=.FALSE./" \
     -e "s/LBFIXED=LBFIXED/LBFIXED=.FALSE./" \
     -e "s/LBEV=LBEV/LBEV=.FALSE./" \
+    -e "s/LPERTSURF=LPERTSURF/LPERTSURF=$lpertsurf/" \
+    -e "s/LPERTFLUX=LPERTSURF/LPERTFLUX=$lpertsurf/" \
     -e "s/INCV=INCV/INCV=$INCV/" \
     -e "s/INCO=INCO/INCO=$INCO/" \
     -e "s/=LAROME/=.FALSE./" \

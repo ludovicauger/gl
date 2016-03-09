@@ -97,6 +97,9 @@ done
 # Get and modify the namelist
 NAMELIST=$WRK/namelist_sfx_ekf_main
 Get_namelist sfx_ekf_main $NAMELIST
+# Hard code LPERSURF to be .FALSE.
+lpertsurf=.FALSE.
+
 CSURF_FILETYPE="LFI   "
 sed -e "s/IVAR=VV/IVAR=1/" \
     -e "s/NVAR=NV/NVAR=$EKF_NPERT/" \
@@ -104,6 +107,8 @@ sed -e "s/IVAR=VV/IVAR=1/" \
     -e "s/LPRT=LPRT/LPRT=.FALSE./" \
     -e "s/LBFIXED=LBFIXED/LBFIXED=.FALSE./" \
     -e "s/LBEV=LBEV/LBEV=.TRUE./" \
+    -e "s/LPERTSURF=LPERTSURF/LPERTSURF=$lpertsurf/" \
+    -e "s/LPERTFLUX=LPERTSURF/LPERTFLUX=$lpertsurf/" \
     -e "s/INCV=INCV/INCV=$INCV/" \
     -e "s/INCO=INCO/INCO=$INCO/" \
     -e "s/=LAROME/=$LAROME/" \
