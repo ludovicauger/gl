@@ -110,7 +110,8 @@ if [ $SURFACE = "surfex" ] ; then
  #
 
  # Copy namelist
- Get_namelist sfx_forecast $WRK/$WDIR/EXSEG1.nam
+ NAMELIST=$WRK/$WDIR/namelist_forecast_sfx
+ Get_namelist sfx_forecast $NAMELIST
 
 # Hard code LPERSURF to be .FALSE.
   lpertsurf=.FALSE.
