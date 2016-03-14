@@ -474,10 +474,10 @@ for ($i=0; $i <= $ll + $bdint - 1; $i += $bdint) {
              $mdate= substr($mdtg,0,8) ;
              $mhour= substr($mdtg,8,2) ;
              if ( $write_sfx_in ) {
-               print "SURFEX_INI| $int_sini_file $bdpath_sfx $rules{$host_model}{EXT_ACCESS} -k $i -d $mdate -h $mhour -l $ii -t\n";
+               print "SURFEX_INI| $int_sini_file $bdpath_sfx $rules{$host_model}{EXT_ACCESS} -b $bdpath -k $i -d $mdate -h $mhour -l $ii -t\n";
                $write_surf_ini = 0;
              }
-             if ( $write_bd && $i >= $llshift ) { print "$pi|$vdtg $int_bdfile $bdpath $rules{$host_model}{EXT_ACCESS} -k $i -d $mdate -h $mhour -l $ii -t\n";} 
+             if ( $write_bd && $i >= $llshift ) { print "$pi|$vdtg $int_bdfile $bdpath $rules{$host_model}{EXT_ACCESS} -b $bdpath -k $i -d $mdate -h $mhour -l $ii -t\n";} 
           } else {
              if ( $write_sfx_in ) {
                print "SURFEX_INI| $int_sini_file $bdpath_sfx $rules{$host_model}{EXT_ACCESS} $ext_bdpath_sfx \n";

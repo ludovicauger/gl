@@ -30,19 +30,21 @@ set -xv
   HH=UNDEFINED
   LL=UNDEFINED
   KK=UNDEFINED
+  BASE=UNDEFINED
 #
-  while getopts d:h:l:k: opt; do
+  while getopts d:h:l:k:b: opt; do
     case $opt in
       d) DATE=$OPTARG ;;
       h)   HH=$OPTARG ;;
       l)   LL=$OPTARG ;;
       k)   KK=$OPTARG ;;
+      b)   BASE=$OPTARG ;;
     esac
   done
 #
-  if [ $DATE == UNDEFINED -o $HH == UNDEFINED -o $LL == UNDEFINED -o $KK == UNDEFINED ]; then
-    echo "Usage: $0 -d DATE -h HOUR -l LL -k KK"
-    echo "Your usage $0 -d $DATE -h $HH -l $LL -k $KK"
+  if [ $DATE == UNDEFINED -o $HH == UNDEFINED -o $LL == UNDEFINED -o $KK == UNDEFINED -o $BASE == UNDEFINED ]; then
+    echo "Usage: $0 -d DATE -h HOUR -l LL -k KK -b BASE"
+    echo "Your usage $0 -d $DATE -h $HH -l $LL -k $KK -b $BASE"
     exit 1
   fi
   HH=`perl -e "printf('%2.2i', '$HH')"`
@@ -62,8 +64,10 @@ set -xv
 # (i.e. where the boundary files used by the model are placed)
 # and the filnames (excluding the leadtime)
 #
-  mbrBoundaryDir=$HM_DATA/ECMWF/archive/$YY/$MM/$DD/$HH/mbr${ENSMBR}
-  mbrBoundaryFile=fc$YY$MM${DD}_$HH
+  #mbrBoundaryDir=$HM_DATA/ECMWF/archive/$YY/$MM/$DD/$HH/mbr${ENSMBR}
+  #mbrBoundaryFile=fc$YY$MM${DD}_$HH
+  mbrBoundaryDir=$( dirname $BASE )
+  mbrBoundaryFile=$( basename $BASE | cut -d"+" -f1 )
   mbrBoundaryFileStatic=${mbrBoundaryFile}_staticData
 #
 # working directory and filename for the untar'd files from ECFS
