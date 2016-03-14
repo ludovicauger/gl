@@ -278,7 +278,7 @@ while [ $listenhour -gt 0 ] ; do
         echo "Process $TYPE for step $FC_STEP4"
         if [ "$SURFEX_LSELECT" = yes ] ; then 
           FCDUMP=-1
-          for F in $SURFEX_DUMP_STEP $LLDUMP ; do
+          for F in $SURFEX_DUMP_STATE_STEPS $LLDUMP ; do
             [[ 10#$F -eq 10#$FC_STEP4 ]] && FCDUMP=$FC_STEP4
           done
         fi
