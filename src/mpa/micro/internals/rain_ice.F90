@@ -312,8 +312,9 @@ REAL,    DIMENSION(SIZE(PRHODREF,1),SIZE(PRHODREF,2),SIZE(PRHODREF,3)) ::  &
                                      ZRAY,   & ! Cloud Mean radius
                                      ZLBC,   & ! XLBC weighted by sea fraction
                                      ZFSEDC, &
-                                     ZCONC3D !  droplet concentration m-3
-
+                                     ZCONC3D,&  !  droplet concentration m-3
+                                     ZZZZ,&! geometric height
+                                     ZZZT  ! tempoary value for geometric height
 REAL, DIMENSION(:), ALLOCATABLE :: ZRVT    ! Water vapor m.r. at t
 REAL, DIMENSION(:), ALLOCATABLE :: ZRCT    ! Cloud water m.r. at t
 REAL, DIMENSION(:), ALLOCATABLE :: ZRRT    ! Rain water m.r. at t
@@ -495,6 +496,8 @@ ENDIF
 
 IF (OSEDIC.OR.OCND2) THEN
    ZRAY(:,:,:)   = 0.
+   ZZZZ(:,:,IKTE)   = PDZZ(:,:,IKTE)*0.5
+   ZZZT(:,:,IKTE)   = PDZZ(:,:,IKTE)
    ZCONC_TMP(:,:)=PSEA(:,:)*XCONC_SEA+(1.-PSEA(:,:))*XCONC_LAND
 
    DO JK=IKTB,IKTE
@@ -508,6 +511,11 @@ IF (OSEDIC.OR.OCND2) THEN
 
    ZRAY(:,:,:)      = MAX(1.,ZRAY(:,:,:))
    ZLBC(:,:,:)      = MAX(MIN(XLBC(1),XLBC(2)),ZLBC(:,:,:))
+
+   DO JK=IKTE-1,IKTB,-1
+     ZZZT(:,:,JK) = ZZZT(:,:,JK+1) + PDZZ(:,:,JK) 
+     ZZZZ(:,:,JK) = ZZZT(:,:,JK) - 0.5*PDZZ(:,:,JK)
+   END DO
 ENDIF
 
 CALL RAIN_ICE_NUCLEATION
@@ -591,7 +599,6 @@ IF( IMICRO >= 0 ) THEN
      ALLOCATE(ZAA2W(IMICRO))
      ALLOCATE(ZBB3W(IMICRO))
   ENDIF
-
   DO JL=1,IMICRO
     ZRVT(JL) = PRVT(I1(JL),I2(JL),I3(JL))
     ZRCT(JL) = PRCT(I1(JL),I2(JL),I3(JL))
@@ -623,6 +630,7 @@ IF( IMICRO >= 0 ) THEN
     ZCOLF(JL)=1. ! No change from orignal when  OCND2 = .FALSE.
     ZACRF(JL)=1. !    "      "       "            "       "
     ZCONCM(JL)=ZCONC3D(I1(JL),I2(JL),I3(JL))*0.000001 ! From m-3 to cm-3
+
     IF (OCND2) THEN
        ZESI(JL) = ESATI(ZZT(JL))
        ZESW(JL) = ESATW(ZZT(JL))
@@ -630,11 +638,7 @@ IF( IMICRO >= 0 ) THEN
        ZBB3(JL) = BB3(ZZT(JL))
        ZAA2W(JL)= AA2W(ZZT(JL))
        ZBB3W(JL)= BB3W(ZZT(JL))
-       ZZZ(JL) = 0.
-       DO JK=I3(JL),IKTE
-          ZZZ(JL)= PDZZ(I1(JL),I2(JL),JK) + ZZZ(JL) 
-       ENDDO
-       
+       ZZZ(JL) = ZZZZ(I1(JL),I2(JL),I3(JL))
        ZDZ(JL) = PDZZ(I1(JL),I2(JL),I3(JL))
        ZCOLF(JL)=0.00001
        ZACRF(JL)=0.00001
@@ -2220,10 +2224,7 @@ IF( INEGT >= 1 ) THEN
     ZPRES(JL) = PPABST(I1(JL),I2(JL),I3(JL))
     IF (OCND2) THEN
        ZRVS(JL)= PRVS(I1(JL),I2(JL),I3(JL))
-       ZZZ(JL) = 0.
-       DO JK=IKTB,I3(JL)
-          ZZZ(JL)= PDZZ(I1(JL),I2(JL),JK) + ZZZ(JL) 
-       ENDDO
+       ZZZ(JL) = ZZZZ(I1(JL),I2(JL),I3(JL))
        ZDZ(JL) = PDZZ(I1(JL),I2(JL),I3(JL))
        ZESI(JL) = ESATI(ZZT(JL))
        ZESW(JL) = ESATW(ZZT(JL))
@@ -2256,7 +2257,7 @@ IF( INEGT >= 1 ) THEN
      CALL ICECLOUD(INEGT,ZPRES,ZZZ,ZDZ,ZZT,ZRVS,PTSTEP,-1.,ZARTMP, &
           &        ZXW2D,ZSIFRC,ZSSIO,ZSSIU,ZW2D,ZZW)  !note: ZZW is dummy here, not used
 
-     ZZW(:) = ZREDIN(:)* MAX(0.1,((20000.-ZZZ(:))/20000.)**4) &
+     ZZW(:) = ZREDIN(:)* MAX(0.1,((20000.- MIN(20000.,ZZZ(:)))/20000.)**4) &
           &   *ZAM3(:)*(0.0001 + 0.9999*ZSIFRC(:))
   ELSE
      WHERE( (ZZT(:)<XTT-5.0) .AND. (ZSSI(:)>0.0) )
@@ -2511,7 +2512,7 @@ IMPLICIT NONE
 !
 !*       3.4.6  compute the deposition on r_g: RVDEPG
 !
-! 
+!
   ZZW2(:) = 0.0
   IF(LGRSN) ZZW2(:) = MAX(0., MIN(1., (1.0E-7 - ZRGS(:))/1.0E-7))* &
        &	MAX(0.,MIN(1.,ZSSI(:)/0.15))
@@ -2529,7 +2530,6 @@ IMPLICIT NONE
 !    ZRGS(:) = ZRGS(:) + ZZW(:)
     ZRSS(:) = (ZZW(:) + ZRGS(:))* ZZW2(:) + ZRSS(:)     
     ZRGS(:) = (ZZW(:) + ZRGS(:))*(1. - ZZW2(:))
-
     ZRVS(:) = ZRVS(:) - ZZW(:)
     ZTHS(:) = ZTHS(:) + ZZW(:)*ZLSFACT(:)
   END WHERE
@@ -2561,12 +2561,12 @@ IMPLICIT NONE
 !
 !*       4.2    compute the autoconversion of r_c for r_r production: RCAUTR
 !
-    REAL :: ZINHOMFACT  
-    REAL(KIND=JPRB) :: ZHOOK_HANDLE
-    
-    IF (LHOOK) CALL DR_HOOK('RAIN_ICE:RAIN_ICE_WARM',0,ZHOOK_HANDLE)
-    ZINHOMFACT=10.
+    REAL :: ZINHOMFACT
 
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+    IF (LHOOK) CALL DR_HOOK('RAIN_ICE:RAIN_ICE_WARM',0,ZHOOK_HANDLE)
+
+    ZINHOMFACT=10.
     IF(OCND2)THEN
        WHERE( ZRCT(:) >  1.0E-8) ! Closely following Kogan autoconversion
           ZZW(:) = 1350.0*ZINHOMFACT* ZCONCM(:)**(-1.79) * ZRCT(:)**2.47
@@ -2602,6 +2602,7 @@ IMPLICIT NONE
         ZRCS(:) = ZRCS(:) - ZZW(:)
         ZRRS(:) = ZRRS(:) + ZZW(:)
       END WHERE
+
     ELSEIF (HSUBG_RC_RR_ACCR=='PRFR') THEN
       !Cloud water is concentrated over its fraction with possibly to parts with high and low content as set for autoconversion
       !Rain is concnetrated over its fraction

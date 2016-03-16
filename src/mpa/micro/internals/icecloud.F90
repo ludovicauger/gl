@@ -109,6 +109,7 @@ DO JK = 1, NP
       SSIU(JK) = SSIU(JK) - 1.
       SSIO(JK) = SSIU(JK)
       IF(PWCLD(JK)>=0.) SIFRC(JK) = PWCLD(JK)
+      CYCLE
    ENDIF
 
 
