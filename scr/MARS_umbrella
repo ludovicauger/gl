@@ -29,7 +29,7 @@ LL=UNDEFINED
 COMMAND=RETRIEVE
 FILE=marsreq$$
 
-while getopts d:h:l:t:k: opt; do
+while getopts d:h:l:t:k:b: opt; do
    case $opt in
       d)    DATE=$OPTARG ;;
       h)      HH=$OPTARG ;;
