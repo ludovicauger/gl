@@ -56,8 +56,6 @@ if ( $host =~ /fionn/ ) { $host="fionn"; }
 # Met Éireann PCs
 if ( $host =~ /realin/ ) { $host="realin"; }
 if ( $host =~ /eddy/ ) { $host="realin"; }
-if ( $host =~ /power/ ) { $host="realin"; }
-if ( $host =~ /rcampc/ ) { $host="realin"; }
 # Force ecgaNN hostname to ecgate
 if ( $host =~ /ecga/ ) { $host="ecgate"; }
 # Force ecgbNN hostname to ecgb
@@ -135,16 +133,16 @@ my %host_defs = (
   },
 
   'realin' => {
-   'BDDIR'      => '/opt/metdata/harmonie_testbed/$BDLIB',
-   'OBDIR'      => '/opt/metdata/harmonie_testbed/observations',
-   'JBDIR'      => '/opt/metdata/harmonie_testbed/jb_data',
+   'BDDIR'      => '/opt/metdata/harmonie_testbed/40h1/$BDLIB',
+   'OBDIR'      => '/opt/metdata/harmonie_testbed/40h1/observations',
+   'JBDIR'      => '/opt/metdata/harmonie_testbed/40h1/jb_data',
    'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
   },
 
   'reaserve' => {
-   'BDDIR'      => '/data/nwp/harmonie_testbed/$BDLIB',
-   'OBDIR'      => '/data/nwp/harmonie_testbed/observations',
-   'JBDIR'      => '/data/nwp/harmonie_testbed/jb_data',
+   'BDDIR'      => '/data/nwp/harmonie_testbed/40h1/$BDLIB',
+   'OBDIR'      => '/data/nwp/harmonie_testbed/40h1/observations',
+   'JBDIR'      => '/data/nwp/harmonie_testbed/40h1/jb_data',
    'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
   },
 
