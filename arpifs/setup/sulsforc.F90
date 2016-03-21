@@ -37,6 +37,7 @@ SUBROUTINE SULSFORC(KULOUT)
 !     --------------
 !        E. Bazile and I. Beau : 2011-01-18 Nudging options.
 !        K. Yessad (July 2014): Move some variables.
+!        E. Bazile (March 2016): variable nudging
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -124,13 +125,23 @@ NLSOMEGA_NUM = 0
 LT_NUDG = .FALSE.
 LQV_NUDG = .FALSE.
 LUV_NUDG = .FALSE.
+NL_T_NUDG_TIME(:) = 999
+NL_QV_NUDG_TIME(:) = 999
+NL_UV_NUDG_TIME(:) = 999
 RELAX_TAUT = 0._JPRB
 RELAX_TAUQ = 0._JPRB
 RELAX_TAUU = 0._JPRB
-NT_NUDG=0
-NQV_NUDG=0
-NU_NUDG=0
-NV_NUDG=0
+NT_NUDG_FREQ=0
+NQV_NUDG_FREQ=0
+NUV_NUDG_FREQ=999
+NT_NUDG_DEB=0
+NQV_NUDG_DEB=0
+NU_NUDG_DEB=0
+NV_NUDG_DEB=0
+NT_NUDG_NUM=0
+NQV_NUDG_NUM=0
+NUV_NUDG_NUM=0
+
 
 !  Surface forcing
 NSH_FORC_DEB = 1
@@ -176,59 +187,59 @@ ENDIF
 IF (LUV_NUDG.AND.(RELAX_TAUU==0._JPRB)) THEN
    CALL ABOR1('Nudging case: you need to initialize the relaxation time RELAX_TAUU ')
 ENDIF
-IF (LT_NUDG.AND.(NT_NUDG == 0)) THEN 
+IF (LT_NUDG.AND.(NT_NUDG_DEB == 0)) THEN 
    CALL ABOR1 ('NO TEMPERATURE PROFILE FOR NUDGING : NT_NUDG=0, SPECIFY THE RANK OF YOUR PROFILE IN THE GFL FORC')
 ENDIF
-IF (LQV_NUDG.AND.(NQV_NUDG == 0)) THEN 
+IF (LQV_NUDG.AND.(NQV_NUDG_DEB == 0)) THEN 
    CALL ABOR1 ('NO HUMIDITY PROFILE FOR NUDGING : NQV_NUDG=0, SPECIFY THE RANK OF YOUR PROFILE IN THE GFL FORC')
 ENDIF
-IF (LUV_NUDG.AND.((NU_NUDG == 0).AND.(NV_NUDG==0))) THEN 
+IF (LUV_NUDG.AND.((NU_NUDG_DEB == 0).AND.(NV_NUDG_DEB==0))) THEN 
    CALL ABOR1 ('NO WIND PROFILE FOR NUDGING : NU/V_NUDG=0, SPECIFY THE RANK OF YOUR PROFILE IN THE GFL FORC')
 ENDIF
 
 IFORCECH= NGEOST_UV_FREQ*(NGEOST_U_NUM-1)
-IF ( (NGEOST_UV_FREQ/=999) .AND. (IFORCECH/=(NSTOP*INT(TSTEP))) ) THEN
-  CALL ABOR1('NGEOST_UV_FREQ is not an exact fraction of the the total simulation time')
+IF ( (NGEOST_UV_FREQ/=999) .AND. (IFORCECH.LT.(NSTOP*INT(TSTEP))) ) THEN
+  CALL ABOR1('NGEOST_UV_FREQ * NGEOST_U_NUM is lower than the forecast length')
 ENDIF
 IF ( (NGEOST_UV_FREQ/=999) .AND.(NL_GEOST_UV_TIME(1)/=999) ) THEN
   CALL ABOR1('NGEOST_UV : You can not prescribe both a frequency and a time table for the forcing')
 ENDIF
 
 IFORCECH= NUV_ADV_FREQ*(NU_ADV_NUM-1)
-IF ( (NUV_ADV_FREQ/=999 ) .AND. (IFORCECH/=(NSTOP*INT(TSTEP))) ) THEN
-  CALL ABOR1('NUV_ADV_FREQ is not an exact fraction of the the total simulation time')
+IF ( (NUV_ADV_FREQ/=999 ) .AND. (IFORCECH.LT.(NSTOP*INT(TSTEP))) ) THEN
+  CALL ABOR1('NUV_ADV_FREQ *  NU_ADV_NUM is lower than the forecast length')
 ENDIF
 IF ( (NUV_ADV_FREQ/=999 ) .AND. (NL_UV_ADV_TIME(1)/=999 ) ) THEN
   CALL ABOR1(' NUV_ADV: You can not prescribe both a frequency and a time table for the forcing')
 ENDIF
 
 IFORCECH= NT_ADV_FREQ*(NT_ADV_NUM-1)
-IF ( (NT_ADV_FREQ/=999 ) .AND. (IFORCECH/=(NSTOP*INT(TSTEP))) ) THEN
-  CALL ABOR1('NT_ADV_FREQ is not an exact fraction of the the total simulation time')
+IF ( (NT_ADV_FREQ/=999 ) .AND. (IFORCECH.LT.(NSTOP*INT(TSTEP))) ) THEN
+  CALL ABOR1('NT_ADV_FREQ * NT_ADV_NUM is lower than the forecast length')
 ENDIF
 IF ( (NT_ADV_FREQ/=999 ) .AND. (NL_T_ADV_TIME(1)/=999 ) ) THEN
   CALL ABOR1(' NT_ADV: You can not prescribe both a frequency and a time table for the forcing')
 ENDIF
 
 IFORCECH= NQV_ADV_FREQ*(NQV_ADV_NUM-1)
-IF ( (NQV_ADV_FREQ/=999 ) .AND. (IFORCECH/=(NSTOP*INT(TSTEP))) ) THEN
-  CALL ABOR1('NQV_ADV_FREQ is not an exact fraction of the the total simulation time')
+IF ( (NQV_ADV_FREQ/=999 ) .AND. (IFORCECH.LT.(NSTOP*INT(TSTEP))) ) THEN
+  CALL ABOR1('NQV_ADV_FREQ * NQV_ADV_NUM is lower than the forecast length')
 ENDIF
 IF ( (NQV_ADV_FREQ/=999 ) .AND. (NL_QV_ADV_TIME(1)/=999 ) ) THEN
   CALL ABOR1(' NQV_ADV: You can not prescribe both a frequency and a time table for the forcing')
 ENDIF
 
 IFORCECH= NLSW_FREQ*(NLSW_NUM-1)
-IF ( (NLSW_FREQ/=999 ) .AND. (IFORCECH/=(NSTOP*INT(TSTEP))) ) THEN
-  CALL ABOR1('NLSW_FREQ is not an exact fraction of the the total simulation time')
+IF ( (NLSW_FREQ/=999 ) .AND. (IFORCECH.LT.(NSTOP*INT(TSTEP))) ) THEN
+  CALL ABOR1('NLSW_FREQ * NLSW_NUM is lower than the forecast length')
 ENDIF
 IF ( (NLSW_FREQ/=999 ) .AND. (NL_LSW_TIME(1)/=999 ) ) THEN
   CALL ABOR1(' NLSW: You can not prescribe both a frequency and a time table for the forcing')
 ENDIF
 
 IFORCECH= NLSOMEGA_FREQ*(NLSOMEGA_NUM-1)
-IF ( (NLSOMEGA_FREQ/=999 ) .AND. (IFORCECH/=(NSTOP*INT(TSTEP))) ) THEN
-  CALL ABOR1('NLSOMEGA_FREQ is not an exact fraction of the the total simulation time')
+IF ( (NLSOMEGA_FREQ/=999 ) .AND. (IFORCECH.LT.(NSTOP*INT(TSTEP))) ) THEN
+  CALL ABOR1('NLSOMEGA_FREQ * NLSOMEGA_NUM  is lower than the forecast length')
 ENDIF
 IF ( (NLSOMEGA_FREQ/=999 ) .AND. (NL_LSOMEGA_TIME(1)/=999 ) ) THEN
   CALL ABOR1(' NLSOMEGA: You can not prescribe both a frequency and a time table for the forcing')
@@ -264,6 +275,21 @@ ENDIF
 IF (NL_LSOMEGA_TIME(1)/=999 ) THEN
   ALLOCATE(NLSOMEGA_TIME(NLSOMEGA_NUM))
   NLSOMEGA_TIME(1:NLSOMEGA_NUM)=NL_LSOMEGA_TIME(1:NLSOMEGA_NUM)
+ENDIF
+
+IF (NL_T_NUDG_TIME(1)/=999 ) THEN
+ALLOCATE(NT_NUDG_TIME(NT_NUDG_NUM))
+NT_NUDG_TIME(1:NT_NUDG_NUM)=NL_T_NUDG_TIME(1:NT_NUDG_NUM)
+ENDIF
+
+IF (NL_QV_NUDG_TIME(1)/=999 ) THEN
+ALLOCATE(NQV_NUDG_TIME(NQV_NUDG_NUM))
+NQV_NUDG_TIME(1:NQV_NUDG_NUM)=NL_QV_NUDG_TIME(1:NQV_NUDG_NUM)
+ENDIF
+
+IF (NL_UV_NUDG_TIME(1)/=999 ) THEN
+ALLOCATE(NUV_NUDG_TIME(NUV_NUDG_NUM))
+NUV_NUDG_TIME(1:NUV_NUDG_NUM)=NL_UV_NUDG_TIME(1:NUV_NUDG_NUM)
 ENDIF
 
 ! Surface ...
@@ -318,16 +344,16 @@ WRITE(UNIT=KULOUT,FMT='(''  LSOMEGA_FRC = '',L5,                           &
  & LSOMEGA_FRC, NLSOMEGA_FREQ, NLSOMEGA_DEB, NLSOMEGA_NUM
 
 WRITE(UNIT=KULOUT,FMT='(''  LT_NUDG = '',L5,                           &
- & '' NT_NUDG = '',I5,'' RELAX_TAUT = '',F8.1)') &
- & LT_NUDG, NT_NUDG, RELAX_TAUT
+ & '' NT_NUDG_DEB = '',I5,'' RELAX_TAUT = '',F8.1)') &
+ & LT_NUDG, NT_NUDG_DEB, RELAX_TAUT
 
 WRITE(UNIT=KULOUT,FMT='(''  LQV_NUDG = '',L5,                           &
- & '' NQV_NUDG = '',I5,'' RELAX_TAUQ = '',F8.1)') &
- & LQV_NUDG, NQV_NUDG, RELAX_TAUQ
+ & '' NQV_NUDG_DEB = '',I5,'' RELAX_TAUQ = '',F8.1)') &
+ & LQV_NUDG, NQV_NUDG_DEB, RELAX_TAUQ
 
 WRITE(UNIT=KULOUT,FMT='(''  LUV_NUDG = '',L5,                           &
- & '' NU_NUDG = '',I5,'' NV_NUDG = '',I5,'' RELAX_TAUU = '',F8.1)') &
- & LUV_NUDG, NU_NUDG, NV_NUDG, RELAX_TAUU
+ & '' NU_NUDG_DEB = '',I5,'' NV_NUDG_DEB = '',I5,'' RELAX_TAUU = '',F8.1)') &
+ & LUV_NUDG, NU_NUDG_DEB, NV_NUDG_DEB, RELAX_TAUU
 
 WRITE(UNIT=KULOUT,FMT='(''  Forcage Surface Sens. Heat  '',         &
  & '' NSH_FORC_DEB = '',I5,'' NSH_FORC_NUM = '',I5)') &
