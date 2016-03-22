@@ -208,7 +208,7 @@ ENSMFAIL=0                              # Failure tolerance for all members.
 ENSMDAFAIL=0                            # Failure tolerance for members doing own DA. Not implemented.
 SLAFK=1.0                               # best set in harmonie.pm
 SLAFLAG=0                               # --- " ---
-
+SLAFDIFF=0                              # --- " ---
 # *** This part is for EDA with observations perturbation
 PERTATMO=none   		    	# ECMAIN  : In-line observation perturbation using the default IFS way.
 					# CCMA    : Perturbation of the active observations only (CCMA content)
@@ -359,7 +359,7 @@ export MAIL_ON_ABORT
 export USE_MSG MSG_PATH
 export VERT_DISC ALARO_VERSION NAMELIST_BASE
 
-export PERTATMO PERTSURF SLAFLAG SLAFK
+export PERTATMO PERTSURF SLAFLAG SLAFK SLAFDIFF
 export ENSMSEL ENSBDMBR ENSINIPERT ENSCTL ENSMFAIL ENSMDAFAIL FESTAT
 
 # Define your testbed list here

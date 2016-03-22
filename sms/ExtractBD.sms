@@ -19,10 +19,13 @@ default.sms:  the default SMS container
 
    if [ "$SLAFLAG" -gt 0 ] ; then 
 
-    # Extract an extra boundary file in case of SLAF
+    # Extract two extra boundary files in case of SLAF
 
     MLL=$(( $MLL + $SLAFLAG ))
     ExtractBD $MLL $WRK/bdstrategy_slaf slaf || exit
+
+    MLL=$(( $MLL - $SLAFDIFF ))
+    ExtractBD $MLL $WRK/bdstrategy_slaf_2 slaf || exit
 
   fi
  fi

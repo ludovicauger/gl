@@ -132,16 +132,22 @@ if [ $SLAFLAG -gt 0 ] ; then
   echo LPERT=T, >> naminterp
   echo SLAFK=$SLAFK >> naminterp
 
+  # First SLAF file
   SLL=$(( 10#$MLL + $SLAFLAG ))
   SLL=`perl -e "printf('%3.3i', '$SLL')"`
-  FILE=$( grep "${SLL}|" $WRK/bdstrategy_slaf | awk '{print substr($3,1)}' )
+  FILE2=$( grep "${SLL}|" $WRK/bdstrategy_slaf | awk '{print substr($3,1)}' )
 
-  echo "Use fhe following files for SLAF with SLAFLAG:$SLAFLAG"
-  echo "  1:$INFILE"
-  echo "  2:$FILE"
+  # Second SLAF file
+  SLL=$(( 10#$SLL - $SLAFDIFF ))
+  SLL=`perl -e "printf('%3.3i', '$SLL')"`
+  FILE1=$( grep "${SLL}|" $WRK/bdstrategy_slaf_2 | awk '{print substr($3,1)}' )
 
-  ln -sf $INFILE file1
-  ln -sf $FILE   file2
+  echo "Use the following files for SLAF with SLAFLAG:$SLAFLAG"
+  echo "  1:$FILE1"
+  echo "  2:$FILE2"
+
+  ln -sf $FILE1 file1
+  ln -sf $FILE2 file2
 
 fi
 
@@ -157,6 +163,8 @@ ln -sf $CLIMATE/m$CM climate_aladin
 
 # Run the interpolation
 echo "Start interpolation with $INFILE from host model $HOST_MODEL"
+echo "$INFILE points to"
+ls -l $INFILE
 
 $MPPGL $BINDIR/gl_grib_api -lbc $HOST_MODEL $INFILE -o ./tmpfile $GLFLAG -s -n naminterp || exit
 

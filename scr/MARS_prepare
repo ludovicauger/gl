@@ -17,11 +17,20 @@ function slaf_strat () {
  HH=$( mandtg -hour $SSDTG )
  LL=$( HH2LL.pl $HH )
 
+ # First SLAF file
  DTG=$( mandtg $DTG + -$SLAFLAG )
  LL=$(( $LL + $SLAFLAG ))
  export LLSHIFT=$SLAFLAG
 
  Boundary_strategy.pl >> $LWRK/bdstrat_$MODE
+
+ # Second SLAF file
+ DTG=$( mandtg $DTG + $SLAFDIFF )
+ LL=$(( $LL - $SLAFDIFF ))
+ export LLSHIFT=$(( $SLAFLAG - $SLAFDIFF ))
+
+ Boundary_strategy.pl >> $LWRK/bdstrat_$MODE
+
 
  DTG=$SSDTG
  LL=$SSLL

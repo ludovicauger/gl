@@ -29,12 +29,18 @@
    'ENSCTL'   => [ '000',  '001',  '001',  '000' ],
    'TSTEP'    => [ '75',  '80',  '80',  '75' ],
 # START Example of SLAF setup
+# SLAFLAG: Forecast length to pick your perturbation end point from
+# SLAFDIFF: Hours difference to pick your perturbation start point from
+# SLAFLAG=24, SLAFDIFF=6 will use +24 - +18
+# SLAFDIFF=SLAFLAF will retain the original SLAF construction
+# SLAFK should be tuned so that all members have the same perturbation size
 #   'ENSBDMBR' => [ 0 ],
 #   'PHYSICS'  => ['arome'],
 #   'ENSCTL'   => ['000'],
 #   'TSTEP'    => ['60'],
-#   'SLAFLAG'  => [    0,    6,     6,    12,     12,   18,    18,    24,    24] ,
-#   'SLAFK'    => ['0.0','1.75','-1.75','1.50','-1.50','1.25','-1.25','1.0','-1.0'],
+#   'SLAFLAG'  => [    0,    6,     6,    12,     12,   18,    18,    24,    24],
+#   'SLAFDIFF' => [    0,    6,     6,     6,      6,     6,    6,     6,     6],
+#   'SLAFK' => ['0.0','1.75','-1.75','1.5','-1.5','1.2','-1.2','1.0','-1.0'],
 # END Example of SLAF setup
 
 ### Normally NO NEED to change the settings below
