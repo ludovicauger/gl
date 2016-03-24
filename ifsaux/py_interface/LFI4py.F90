@@ -32,35 +32,25 @@ INTEGER(KIND=JPLIKB) :: INUMER
 ! III. File opening
 !
 ! III.a Search for an available logical unit
-INUMER=0
-LLEXISTS=.FALSE.
-LLOPEN=.TRUE.
+!       (unit=0 since 14/12/2015, P.Marguinaud)
 IRETURNCODE=0
-DO WHILE(INUMER.LT.JPMAXLOGICALUNITNUMBER .AND. (LLOPEN .OR. .NOT. LLEXISTS))
-  INUMER=INUMER+1
-  INQUIRE(UNIT=INUMER, EXIST=LLEXISTS, OPENED=LLOPEN)
-ENDDO
-IF(LLOPEN .OR. .NOT. LLEXISTS)THEN
-  IRETURNCODE=-999
-ENDIF
+INUMER=0
 !
-#ifdef CONVERT_GFORTRAN
+#ifdef __GFORTRAN__
 ! III.b (Re)-init of libgfortran to enable big_endian file reading
 !**** *** ** * only gfortran will work with this * ** *** ****
 CALL INIT_GFORTRAN_BIG_ENDIAN()
 #endif
 !
 ! III.c LFI file opening
-IF(IRETURNCODE==0)THEN
-  CALL LFINEG64(2_JPLIKB)
-  CALL LFIOUV64(IRETURNCODE, INUMER, .TRUE., CDFILE, CDSTATE, .FALSE.,&
+CALL LFINEG64(2_JPLIKB)
+CALL LFIOUV64(IRETURNCODE, INUMER, .TRUE., CDFILE, CDSTATE, .FALSE.,&
              &.FALSE., 0_JPLIKB, 1_JPLIKB, IRECORDNUMBER)
-  IF(IRETURNCODE/=0)THEN
-    CALL LFIENG64(INUMER, 0_JPLIKB, IRETURNCODE, .FALSE., '', 'LFIOUV', '')
-  ENDIF
+IF(IRETURNCODE/=0)THEN
+  CALL LFIENG64(INUMER, 0_JPLIKB, IRETURNCODE, .FALSE., '', 'LFIOUV', '')
 ENDIF
 !
-#ifdef CONVERT_GFORTRAN
+#ifdef __GFORTRAN__
 ! III.d (Re)-init of libgfortran to enable native endianess file reading
 !**** *** ** * only gfortran will work with this * ** *** ****
 CALL INIT_GFORTRAN_NATIVE_ENDIAN()
@@ -341,7 +331,7 @@ SUBROUTINE WLFILEC(KRETURNCODE, KNUMER, CDNOMA, KLONG, LDABORT, KTAB)
 !    KNUMER: logical unit number associated to file
 !    CDNOMA: name of record
 !    KLONG: length of record
-!    LDABORT: must we raise an exception on error?
+!    LDABORT: must we raise an exception on error -21 ?
 !    KTAB: integer array read
 
 ! ** AUTHOR
@@ -369,10 +359,12 @@ INTEGER(KIND=JPLIKB) :: INUMER, ILONG
 INUMER=INT(KNUMER, JPLIKB)
 ILONG=INT(KLONG, JPLIKB)
 CALL LFILEC64(IRETURNCODE, INUMER, CDNOMA, KTAB, ILONG)
-IF(IRETURNCODE/=0)THEN
+IF (IRETURNCODE/=0 .AND. .NOT. (IRETURNCODE==-21 .AND. .NOT. LDABORT)) THEN
   CALL LFIENG64(INUMER, 0_JPLIKB, IRETURNCODE, .FALSE., '', 'LFILEC', '')
+  KRETURNCODE=INT(IRETURNCODE,8)
+ELSE
+  KRETURNCODE=INT(0,8)
 ENDIF
-KRETURNCODE=INT(IRETURNCODE,8)
 !
 END SUBROUTINE WLFILEC
 
@@ -415,6 +407,43 @@ KTYPECOMP=INT(ITYPECOMP, 8)
 END SUBROUTINE WGET_COMPHEADER
 
 !_________________________________________________________________________________________________
+
+SUBROUTINE WCOMPRESS_FIELD(KTAB, KX, KY, KSIZEDECOMP, KSIZECOMP)
+! ** PURPOSE
+!    Wrapper to COMPRESS_FIELD
+!
+! ** DUMMY ARGUMENTS
+!    KTAB: decompressed integer array (IN)
+!          compressed data integer array (OUT)
+!    KX, KY: x and y dimensions
+!    KSIZEDECOMP: size of decompressed data
+!    KSIZECOMP: size of compressed integer array
+!
+! ** AUTHOR
+!    16 July 2015, S. Riette
+!
+! ** MODIFICATIONS
+!
+! I. Dummy arguments declaration
+IMPLICIT NONE
+INTEGER(KIND=8), INTENT(IN) :: KX, KY, KSIZEDECOMP
+INTEGER(KIND=8), INTENT(INOUT), DIMENSION(KSIZEDECOMP) :: KTAB
+INTEGER(KIND=8), INTENT(OUT) :: KSIZECOMP
+!
+! II. Local variables declaration
+INTEGER :: ISIZEDECOMP, ISIZECOMP, IX, IY
+!
+! III. COMPRESS_FIELD call
+ISIZEDECOMP=KSIZEDECOMP
+IX=KX
+IY=KY
+CALL COMPRESS_FIELD(KTAB, IX, IY, ISIZEDECOMP, ISIZECOMP)
+KSIZECOMP=ISIZECOMP
+!
+END SUBROUTINE WCOMPRESS_FIELD
+
+!_________________________________________________________________________________________________
+
 
 SUBROUTINE WDECOMPRESS_FIELD(KSIZE, KCOMP, KTYPECOMP, KLDECOMP, KDECOMP)
 ! ** PURPOSE
