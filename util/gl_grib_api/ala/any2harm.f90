@@ -26,7 +26,7 @@ SUBROUTINE any2harm(infile,outfile)
                               max_atmkey,atmkey,mlevkey,outkey,         &
                               maxkey,                                   &
                               lswiconv,lskip_surface,ldemand_inside,    &
-                              input_source,lpert,nplev,plev
+                              input_source,lpert,nplev,plev,lfind_plev
 
  IMPLICIT NONE
 
@@ -110,8 +110,8 @@ SUBROUTINE any2harm(infile,outfile)
  ! Copy geometric information
  ingeo   = glist(gid)%geo
 
- CALL find_plev(gid)
  ! Use pressure level size if requested
+ IF (lfind_plev) CALL find_plev(gid)
  IF ( nplev > 0 ) ingeo%nlev = nplev
 
  filegeo = glist(gid)%geo

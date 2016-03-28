@@ -80,6 +80,7 @@ MODULE namelist_control
 
  INTEGER(KIND=jpim) :: plev(maxplev),nplev ! Input pressure levels to be used for 
                                            ! interpolation to model levels
+ LOGICAL :: lfind_plev                     ! Search for pressure levels in the input file
 
  LOGICAL :: lpp_2d        = .FALSE.        ! Postprocess 2D academic fields
  LOGICAL :: lwrite_pponly = .FALSE.        ! Write only fields from pppkey
@@ -184,7 +185,7 @@ MODULE namelist_control
            yforcing_filetype,fstart,maxfl,         &
            force,iforce,                           &
            infile,outfile,                         &
-           plev,nplev
+           plev,nplev,lfind_plev
  
  ! --------------------------------------------------------
  ! --------------------------------------------------------
@@ -297,6 +298,7 @@ MODULE namelist_control
   ! Pressure level interpolation
   plev(:) = -1 
   nplev = 0
+  lfind_plev = .FALSE.
 
   RETURN
 
