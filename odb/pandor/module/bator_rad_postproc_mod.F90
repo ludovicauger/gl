@@ -29,8 +29,7 @@ USE YOMHOOK, ONLY             : LHOOK, DR_HOOK
 USE BATOR_MODULE, ONLY        : BATOUT, ZENT, ZENTSUP, ZWAGON, CLSID, &
                               & NCIOCH, NCIDAT, NCIETM, NCINLV, NCILON, NCILAT, &
                               & RABSO, RABSI, ABOR1, NMxChan, NULOBI, RADIANS
-USE BATOR_DATETIME_MOD, ONLY  : TDate, New_DateFromArray, Diff_Date
-USE BATOR_UTIL_MOD, ONLY      : BATOR_FORMDATE
+USE BATOR_DATETIME_MOD, ONLY  : TDate, NewDate, DiffDate, ReturnDateArray
 USE YOMCST, ONLY              : RPI
 
 IMPLICIT NONE
@@ -1128,17 +1127,17 @@ SUBROUTINE CalcSolarZenith(KOBS,KOUTIDX)
     ICURYEAR = HUGE(1_JPIM)
     DO JHDR = 1, KOBS
       ! Give a more usable date and time...
-      CALL BATOR_FORMDATE(INT(ZENT(JHDR, NCIDAT)), INT(ZENT(JHDR, NCIETM)), IDATE)
-      YLDATE = New_DateFromArray(IDATE)
+      YLDATE = NewDate(INT(ZENT(JHDR, NCIDAT)), INT(ZENT(JHDR, NCIETM)))
+      IDATE  = ReturnDateArray(YLDATE)
       ! If necessary calculate the year begin/end
       IF (ICURYEAR /= IDATE(1)) THEN
         ICURYEAR = IDATE(1)
-        TNEWYEAR = New_DateFromArray( (/ ICURYEAR, 1, 1, 0, 0, 0 /) )
-        TNEWYEAREVE = New_DateFromArray( (/ ICURYEAR, 12, 31, 23, 59, 59 /) )
-        IYEARDURATION = Diff_Date(TNEWYEAREVE, TNEWYEAR)
+        TNEWYEAR = NewDate( (/ ICURYEAR, 1, 1, 0, 0, 0 /) )
+        TNEWYEAREVE = NewDate( (/ ICURYEAR, 12, 31, 23, 59, 59 /) )
+        IYEARDURATION = DiffDate(TNEWYEAREVE, TNEWYEAR)
       ENDIF
       ! Fractional year ?
-      ZFRACYEAR(JHDR) = 2 * RPI *  REAL(Diff_Date(YLDATE, TNEWYEAR), JPRB) & 
+      ZFRACYEAR(JHDR) = 2 * RPI *  REAL(DiffDate(YLDATE, TNEWYEAR), JPRB) & 
                       & / REAL(IYEARDURATION, JPRB)
       ! Number of minutes since the day started ?
       ZDAYMIN(JHDR) = REAL(IDATE(4), JPRB) * 60._JPRB + &

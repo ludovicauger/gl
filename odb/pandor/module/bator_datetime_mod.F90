@@ -1,7 +1,7 @@
 ! ======== ========= ========= ========= ========= ========= ========= ========= ========= =========
 ! Module name       : bator_DateTime_mod
 ! Creation date     : 01/07/2005
-! actual version    : 1.0
+! actual version    : 1.3
 ! Author            : Frank GUILLAUME - CNRM/GMAP/OBS
 ! Description       : time management module based on Julian day. 
 ! -------- --------- --------- --------- --------- --------- --------- --------- --------- ---------
@@ -9,18 +9,19 @@
 !                   |     1.0 | adaptation for Bator uses
 !                   |     1.1 | add Diff_Date
 !                   |     1.2 | add Add_BigDate (for netcdf files)
+!                   |     1.3 | delete Add_BigDate (replaced by AddDate), add CreateFicdate,
+!                   |         | VerifDate
 ! ======== ========= ========= ========= ========= ========= ========= ========= ========= =========
 
 MODULE bator_datetime_mod
 
-USE PARKIND1, ONLY     : jprb,jpib
-!USE BATOR_MODULE, ONLY : batout
+USE PARKIND1, ONLY     : jprb,jpib,jpim
 USE YOMHOOK , ONLY     : lhook, Dr_Hook
 
 IMPLICIT NONE
 PRIVATE
 
-PUBLIC :: New_DateFromArray, Return_DateArray, Add_Date, Add_BigDate, Diff_Date
+PUBLIC :: NewDate, CreateFicdate, ReturnDateArray, AddDate, DiffDate, PrintDate, VerifDate
 PUBLIC :: TDate
 
 ! Definition du type utilisateur Date et declarations 
@@ -43,31 +44,87 @@ END TYPE TDate
 ! Declarations des interfaces pour les fonctions et procedures
 ! --------------------------------------------------------------------------------------------------
 
-INTERFACE Print_Date
-  MODULE PROCEDURE PrintDate
-END INTERFACE
 INTERFACE DateVerify
   MODULE PROCEDURE DateTabVerify,DateTDateVerify
 END INTERFACE
+INTERFACE NewDate
+  MODULE PROCEDURE NewDateFromArray,NewDateFromString,NewDateFromInteger
+END INTERFACE
 CONTAINS
 
-! Fonctions d'initialisation d'un objet date
+! Fonctions d'initialisation d'un objet date a partir d'un tableau
 ! --------------------------------------------------------------------------------------------------
 
-FUNCTION New_DateFromArray(date)
-TYPE(TDate)                      :: New_DateFromArray
+FUNCTION NewDateFromArray(date)
+TYPE(TDate)                      :: NewDateFromArray
 INTEGER,DIMENSION(6),INTENT(IN)  :: date
 REAL(KIND=jprb)                  :: zhook_handle
 
 IF (lhook) CALL dr_hook('New_DateFromArray',0,zhook_handle)
 
 IF (DateVerify(date)) THEN
-  New_DateFromArray = TDate(DateToSeconds(DateToJulien(date),HeureToSeconds(date)))
+  NewDateFromArray = TDate(DateToSeconds(DateToJulien(date),HeureToSeconds(date)))
 ELSE
-  New_DateFromArray = TDate(DatMax - JoToMs)
+  NewDateFromArray = TDate(DatMax - JoToMs)
 ENDIF
 
-IF (lhook) CALL dr_hook('New_DateFromArray',1,zhook_handle)
+IF (lhook) CALL dr_hook('NewDateFromArray',1,zhook_handle)
+
+END FUNCTION
+
+
+! Fonctions d'initialisation d'un objet date à partir de chaines
+! --------------------------------------------------------------------------------------------------
+
+FUNCTION NewDateFromString(date,time)
+TYPE(TDate)                      :: NewDateFromString
+CHARACTER(LEN=*),INTENT(IN)      :: date
+CHARACTER(LEN=*),INTENT(IN)      :: time
+INTEGER,DIMENSION(6)             :: dateout
+INTEGER                          :: ret1, ret2
+REAL(KIND=jprb)                  :: zhook_handle
+
+IF (lhook) CALL dr_hook('NewDateFromString',0,zhook_handle)
+
+
+
+READ(date,'(I4.4,2(I2.2))',IOSTAT=ret1) dateout(1),dateout(2),dateout(3)
+READ(time,'(3(I2.2))',IOSTAT=ret2) dateout(4),dateout(5),dateout(6)
+
+IF (ret1+ret2 == 0 .AND. len(trim(date)) == 8 .AND. len(trim(time)) == 6) THEN
+  NewDateFromString = NewDateFromArray(dateout)
+ELSE
+  NewDateFromString = TDate(DatMax - JoToMs)
+ENDIF
+
+IF (lhook) CALL dr_hook('NewDateFromString',1,zhook_handle)
+
+END FUNCTION
+
+
+! Fonctions d'initialisation d'un objet date à partir de date & heure (integers)
+! --------------------------------------------------------------------------------------------------
+
+FUNCTION NewDateFromInteger(date,time)
+TYPE(TDate)                      :: NewDateFromInteger
+INTEGER(KIND=jpim),INTENT(IN)    :: date
+INTEGER(KIND=jpim),INTENT(IN)    :: time
+INTEGER,DIMENSION(6)             :: dateout
+INTEGER                          :: ret1, ret2
+REAL(KIND=jprb)                  :: zhook_handle
+
+IF (lhook) CALL dr_hook('NewDateFromInteger',0,zhook_handle)
+
+dateout(1) = INT(date/10000)         ! annee
+dateout(2) = MOD(INT(date/100),100)  ! mois
+dateout(3) = MOD(date,100)           ! jour
+dateout(4) = time/10000              ! heure
+dateout(5) = MOD(INT(time/100),100)  ! minutes 
+dateout(6) = MOD(time,100)           ! secondes
+
+NewDateFromInteger = NewDateFromArray(dateout)
+
+IF (lhook) CALL dr_hook('NewDateFromInteger',1,zhook_handle)
 
 END FUNCTION
 
@@ -375,56 +432,29 @@ IF (lhook) CALL dr_hook('SecondsToHeure',1,zhook_handle)
 END SUBROUTINE
 
 
-! Ajoute une duree en secondes [0,86399] a une date
+! Ajoute une duree en secondes a une date
 ! --------------------------------------------------------------------------------------------------
 
-FUNCTION Add_Date(date,seconds)
-TYPE(TDate)           :: Add_Date
-TYPE(TDate),INTENT(IN):: date
-INTEGER,INTENT(IN)    :: seconds
-REAL(KIND=jprb)       :: zhook_handle
-
-IF (lhook) CALL dr_hook('Add_Date',0,zhook_handle)
-
-Add_Date = date
-
-IF (DateVerify(date) .AND. IsInIntervalle(ABS(seconds),0,86399)) THEN
-  Add_Date%DateInSeconds = Add_Date%DateInSeconds + seconds
-  IF (.NOT.DateVerify(Add_Date)) THEN
-    Add_Date%DateInSeconds = DatMax - JoToMs
-  ENDIF
-ELSE
-  Add_Date%DateInSeconds = DatMax - JoToMs
-ENDIF
-
-IF (lhook) CALL dr_hook('Add_Date',1,zhook_handle)
-
-END FUNCTION
-
-
-! Ajoute une grande duree en secondes a une date
-! --------------------------------------------------------------------------------------------------
-
-FUNCTION Add_BigDate(date,seconds)
-TYPE(TDate)                   :: Add_BigDate
+FUNCTION AddDate(date,seconds)
+TYPE(TDate)                   :: AddDate
 TYPE(TDate),INTENT(IN)        :: date
 INTEGER(KIND=jpib),INTENT(IN) :: seconds
 REAL(KIND=jprb)               :: zhook_handle
 
-!IF (lhook) CALL dr_hook('AddBig_Date',0,zhook_handle)
+IF (lhook) CALL dr_hook('AddDate',0,zhook_handle)
 
-Add_BigDate = date
+AddDate = date
 
 IF (DateVerify(date)) THEN
-  Add_BigDate%DateInSeconds = Add_BigDate%DateInSeconds + seconds
-  IF (.NOT.DateVerify(Add_BigDate)) THEN
-    Add_BigDate%DateInSeconds = DatMax - JoToMs
+  AddDate%DateInSeconds = AddDate%DateInSeconds + seconds
+  IF (.NOT.DateVerify(AddDate)) THEN
+    AddDate%DateInSeconds = DatMax - JoToMs
   ENDIF
 ELSE
-  Add_BigDate%DateInSeconds = DatMax - JoToMs
+  AddDate%DateInSeconds = DatMax - JoToMs
 ENDIF
 
-!IF (lhook) CALL dr_hook('Add_BigDate',1,zhook_handle)
+!IF (lhook) CALL dr_hook('AddDate',1,zhook_handle)
 
 END FUNCTION
 
@@ -432,16 +462,16 @@ END FUNCTION
 ! Difference en secondes entre deux dates
 ! --------------------------------------------------------------------------------------------------
 
-FUNCTION Diff_Date(date1, date2)
-INTEGER               :: Diff_Date
+FUNCTION DiffDate(date1, date2)
+INTEGER(KIND=jpib)    :: DiffDate
 TYPE(TDate),INTENT(IN):: date1, date2
 REAL(KIND=jprb)       :: zhook_handle
 
 IF (lhook) CALL dr_hook('Diff_Date',0,zhook_handle)
 
-Diff_Date = date1%DateInSeconds - date2%DateInSeconds
+DiffDate = date1%DateInSeconds - date2%DateInSeconds
 
-IF (lhook) CALL dr_hook('Diff_Date',1,zhook_handle)
+IF (lhook) CALL dr_hook('DiffDate',1,zhook_handle)
 
 END FUNCTION
 
@@ -457,8 +487,8 @@ IF (lhook) CALL dr_hook('PrintDate',0,zhook_handle)
 
 CALL SecondsToHeure(xdate,he,mi,se)
 CALL JulienToDate(xdate,jo,mo,an)
-!WRITE(batout,'(2(I2.2,"/"),I4.4," -- ",2(I2.2,":"),I2.2)') jo,mo,an,he,mi,se
-WRITE(*,'(2(I2.2,"/"),I4.4," -- ",2(I2.2,":"),I2.2)') jo,mo,an,he,mi,se
+
+WRITE(*,'("*** ",2(I2.2,"/"),I4.4," -- ",2(I2.2,":"),I2.2)') jo,mo,an,he,mi,se
 
 IF (lhook) CALL dr_hook('PrintDate',1,zhook_handle)
 
@@ -468,18 +498,112 @@ END SUBROUTINE PrintDate
 ! Retourne une date (TDate) sous forme de tableau
 ! --------------------------------------------------------------------------------------------------
 
-FUNCTION Return_DateArray(xdate)
+FUNCTION ReturnDateArray(xdate)
 TYPE(TDate),INTENT(IN)           :: xdate
-INTEGER,DIMENSION(6)             :: Return_DateArray
+INTEGER,DIMENSION(6)             :: ReturnDateArray
 REAL(KIND=jprb)                  :: zhook_handle
 
-IF (lhook) CALL dr_hook('Return_DateArray',0,zhook_handle)
+IF (lhook) CALL dr_hook('ReturnDateArray',0,zhook_handle)
 
-CALL SecondsToHeure(xdate,Return_DateArray(4),Return_DateArray(5),Return_DateArray(6))
-CALL JulienToDate(xdate,Return_DateArray(3),Return_DateArray(2),Return_DateArray(1))
+CALL SecondsToHeure(xdate,ReturnDateArray(4),ReturnDateArray(5),ReturnDateArray(6))
+CALL JulienToDate(xdate,ReturnDateArray(3),ReturnDateArray(2),ReturnDateArray(1))
 
-IF (lhook) CALL dr_hook('Return_DateArray',1,zhook_handle)
+IF (lhook) CALL dr_hook('ReturnDateArray',1,zhook_handle)
 
-END FUNCTION Return_DateArray
+END FUNCTION ReturnDateArray
+
+
+! retourne un tableau TabSlots (anciennement fichier ficdate)
+! --------------------------------------------------------------------------------------------------
+
+SUBROUTINE CreateFicdate(NbSlots,AnalysisDate,WinLen,WinShift,SlotLen,CenterLen,TabSlots,iret)
+
+TYPE(TDate),INTENT(IN)               :: AnalysisDate
+INTEGER(KIND=jpim),INTENT(IN)        :: NbSlots
+INTEGER(KIND=jpib),INTENT(IN)        :: WinLen,WinShift,SlotLen,CenterLen
+INTEGER(KIND=jpim),INTENT(OUT)       :: iret
+TYPE(TDate),DIMENSION(:),INTENT(OUT) :: TabSlots
+TYPE(TDate)                          :: WinBegin, WinEnd, CenterBegin, CenterEnd, NormalSlot, BorderSlot
+INTEGER(KIND=jpim)                   :: NbSlotsBefore, NbSlotsAfter, ReliquatBefore, ReliquatAfter
+INTEGER(KIND=jpib)                   :: StdLen, LastLen
+INTEGER(KIND=jpim)                   :: i
+
+iret           = 0
+ReliquatBefore = 0
+ReliquatAfter  = 0
+
+IF (CenterLen==0 .AND. NbSlots>0 .AND. WinLen>0 .AND. (WinShift>-WinLen .AND. WinShift <=0)) THEN
+  TabSlots(1)   = AddDate(AnalysisDate,WinShift*60)
+  StdLen        = NINT(WinLen*60./NbSlots)
+  IF (MOD(WinLen,NbSlots) == 0) THEN
+    DO i = 2, NbSlots+1
+      TabSlots(i) = AddDate(TabSlots(1),(i-1)*StdLen)
+    ENDDO
+    WRITE(*,'("*** INFO - BATOR : ",I4," Timeslot(s) de ",I6," sec. generes")'),NbSlots,StdLen
+  ELSE
+    LastLen = WinLen*60 - (NbSlots-1)*StdLen
+    DO i = 2, NbSlots
+      TabSlots(i) = AddDate(TabSlots(1),(i-1)*StdLen)
+    ENDDO
+    TabSlots(NbSlots+1) = AddDate(TabSlots(NbSlots),LastLen)
+    WRITE(*,'("*** INFO - BATOR : ",I4," Timeslot(s) de ",I6," sec. + 1 de ",I6," sec. generes")'),NbSlots-1,StdLen,LastLen
+  ENDIF
+ELSEIF (Winlen>0 .AND. NbSlots>0 .AND. CenterLen>0 .AND. SlotLen>0 .AND. WinLen>SlotLen .AND. WinLen>CenterLen &
+      & .AND. WinShift<=-NINT(REAL(CenterLen)/2.) .AND. WinShift>(NINT(REAL(CenterLen)/2.)-WinLen)) THEN
+  WinBegin      = AddDate(AnalysisDate,WinShift*60)
+  WinEnd        = AddDate(WinBegin,Winlen*60)
+  CenterBegin   = AddDate(AnalysisDate,-(CenterLen*60)/2)
+  CenterEnd     = AddDate(CenterBegin,CenterLen*60)
+  NbSlotsBefore = DiffDate(CenterBegin,WinBegin) / (SlotLen*60)
+  NbSlotsAfter  = DiffDate(WinEnd,CenterEnd) / (SlotLen*60)
+  IF (MOD(DiffDate(CenterBegin,WinBegin),(SlotLen*60)) /= 0) ReliquatBefore = 1
+  IF (MOD(DiffDate(WinEnd,CenterEnd),(SlotLen*60)) /= 0)     ReliquatAfter  = 1
+
+  IF (NbSlotsBefore+ReliquatBefore+NbSlotsAfter+ReliquatAfter+1 == NbSlots) THEN
+    TabSlots(1) = WinBegin
+    DO i = (1+ReliquatBefore), (ReliquatBefore+NbSlotsBefore)
+      TabSlots(i) = AddDate(CenterBegin, -SlotLen*60*(ReliquatBefore+NbSlotsBefore+1-i))
+    ENDDO
+    TabSlots(ReliquatBefore+NbSlotsBefore+1) = CenterBegin
+    TabSlots(ReliquatBefore+NbSlotsBefore+2) = CenterEnd
+    DO i= (ReliquatBefore+NbSlotsBefore+3), NbSlots
+      TabSlots(i) = AddDate(CenterEnd,SlotLen*60*(i-ReliquatBefore-NbSlotsBefore-2))
+    ENDDO
+    TabSlots(NbSlots+1) = WinEnd
+    WRITE(*,'("*** INFO - BATOR : Timeslots centres generes")')
+  ELSE
+    WRITE(*,'("*** INFO - BATOR : ",I4," Timeslots demandes<>",I4," impossibles avec les parametres fournis" )'),NbSlots, &
+          & NbSlotsBefore+ReliquatBefore+NbSlotsAfter+ReliquatAfter+1
+    iret = -1
+  ENDIF
+ELSE
+  WRITE(*,'("*** INFO - BATOR : parametres de creation des Timeslots incoherents")')
+  iret = -1
+ENDIF
+
+END SUBROUTINE CreateFicdate
+
+
+! verifie que la date est bien dans la fenêtre d'assimilation
+! -----------------------------------------------------------
+
+FUNCTION VerifDate(kdate,TabSlots)
+
+  LOGICAL                             :: VerifDate
+  TYPE(TDate),DIMENSION(:),INTENT(IN) :: TabSlots
+  INTEGER(KIND=JPIM), INTENT(IN)      :: kdate(6)
+  TYPE(TDate)                         :: ObsDate
+  REAL(KIND=JPRB)                     :: ZHOOK_HANDLE
+  IF (LHOOK) CALL DR_HOOK('VERIFDATE',0,ZHOOK_HANDLE)
+
+  VerifDate = .TRUE.
+
+  ObsDate = NewDate(kdate(:))
+  IF (OBsDate%DateInSeconds<TabSlots(1)%DateInSeconds .OR. OBsDate%DateInSeconds>=TabSlots(size(TabSlots))%DateInSeconds) THEN
+    VerifDate = .FALSE.
+  ENDIF
+
+  IF (LHOOK) CALL DR_HOOK('VERIFDATE',1,ZHOOK_HANDLE)
+END FUNCTION VerifDate
 
 END MODULE

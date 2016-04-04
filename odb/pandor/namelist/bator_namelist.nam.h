@@ -26,7 +26,6 @@
 !   20/09/2012 : L. Berre G. Desroziers : adding LPERTOBS and NMEMBER
 !   05/02/2013 : C. Payan     : LSCAT_REORDER added
 !   27/02/2014 : C. Payan     : ECTERR_ASCAT25_UVBYCELL, ECTERR_OSCAT50_UVBYCELL added
-!   03/04/2014 : F. GUILLAUME : adding PaobProdList & PaobDomain
 !   15/08/2014 : F. Guillaume : adding TempSondSplit
 !   16/10/2014 : P. MOLL      : adding NFREQVERT_TPHR
 !   15/01/2015 : F. Guillaume : adding NbMinLevelHr
@@ -50,8 +49,9 @@
                      & ECTERR_HSCAT50_UVBYCELL, ECTERR_RSCAT50_UVBYCELL, &
                      & llignore_tpd, ll_applyqc1, ll_applyqc2, ll_applyqc3, &
                      & NbMaxLevels,NbTempMaxLevels,TempSondOrTraj, TempSondSplit,&
-                     & LPERTOBS, NMEMBER, PaobProdList, PaobDomain, NbMinLevelHr, &
+                     & LPERTOBS, NMEMBER, &
                      & ElimTemp0, ElimPilot0, LPacome, Origine, TS_GMI,&
                      & FORCE_MTD_POOL_BALANCE, PACKETSIZE_POOL_BALANCE,NFTS_SEVIRI,&
                      & LATMS_MANDATORY_AVG, LSSMIS_MANDATORY_AVG, &
                      & LAMSUB_MANDATORY_AVG, LSAPHIR_MANDATORY_AVG
+

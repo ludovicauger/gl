@@ -42,6 +42,7 @@ USE PARKIND1, ONLY : JPIM, JPRB, JPIB
 USE PARDIMO,  ONLY : JPNOTP
 USE YOMLUN,   ONLY : NULOUT, NULNAM
 USE NETCDF
+USE BATOR_DATETIME_MOD, ONLY : TDate
 
 IMPLICIT NONE
 
@@ -187,8 +188,6 @@ INTEGER(KIND=JPIB) :: INBWTOT  ! nb par proc   INBWAG par proc et par pool
 INTEGER(KIND=JPIM) :: IDATDEB, IDATFIN
 INTEGER(KIND=JPIM),DIMENSION(JPNOTP)          :: INBOTP        ! nb d'obs par type d'obs
 INTEGER(KIND=JPIM),DIMENSION(:),ALLOCATABLE   :: ITNBOPO
-INTEGER(KIND=JPIM),DIMENSION(:,:),ALLOCATABLE :: CenterSlots  ! 
-INTEGER(KIND=JPIM),DIMENSION(:,:),ALLOCATABLE :: IT_DATE_SLOT 
 
 ! listes noires - lamflag
 INTEGER(KIND=JPIM),DIMENSION(JPNOTP) :: NBLNDIAP
@@ -206,6 +205,7 @@ INTEGER(KIND=JPIM),DIMENSION(40) :: ITNBSAUT  ! num sensor
 ! pour lecture du param.cfg
 TYPE bufrfileconfig
   CHARACTER(LEN=16)                          :: ssensor
+  LOGICAL                                    :: LPrint = .TRUE.
   INTEGER(KIND=jpim),DIMENSION(:),   POINTER :: ictrlcodage => NULL()
   INTEGER(KIND=jpim),DIMENSION(:),   POINTER :: icheck => NULL()
   INTEGER(KIND=jpim),DIMENSION(:),   POINTER :: ioffset => NULL()
@@ -249,12 +249,6 @@ END TYPE T_gpssol
 TYPE(T_Gpssol), DIMENSION(:),POINTER       :: TS_Gpssol
 INTEGER(KIND=jpim)                         :: INbAllowedGpssol ! nombre de GPSSOL autorisés dans list.gpssol
 CHARACTER(LEN=4)                           :: GpssolMethod     ! méthode de sélection des Gpssol
-
-! parametres pour paobvent
-INTEGER(KIND=jpim), DIMENSION(10)          :: PaobProdList ! liste des producteurs acceptes
-REAL(KIND=jprb),DIMENSION(5)               :: PaobDomain   ! (lat_min,lat_max,lon_min,lon_max,limit)
-INTEGER(KIND=jpim),DIMENSION(4)            :: PaobLevel    ! liste des niveaux
-INTEGER(KIND=jpim),DIMENSION(2,3)          :: Paobdist     ! distances au centre
 
 ! definitions des parametres pour la selection des observations BUFR
 INTEGER(KIND=JPIM),PARAMETER :: NMxFov  =  1000  ! nombre maximum de Fov / scanline
