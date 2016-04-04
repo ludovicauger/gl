@@ -372,7 +372,6 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
         ROBHDR(josat,MDB_RFF_AT_SATOB) = ZENTSUP(jobs,2)     ! mdb_rff_at_satob     - rff@satob
         ROBHDR(josat,MDB_QI_NOFC_AT_SATOB) = ZENTSUP(jobs,3) ! mdb_qi_nofc_at_satob - qi_nofc@satob
         ROBHDR(josat,MDBSBDPT) = ZENTSUP(jobs,4)     ! mdbsbdpt - dataproc@satob
-        IF (INT(ZENT(jobs,NCIRLN)) == 310014) THEN  !BUFR by BUFR file only
           ROBHDR(josat,MDBSBCMM)                              = ZENTSUP(jobs, 5)    ! comp_method@satob - bufr
           ROBHDR(josat,MDB_CHAN_FREQ_AT_SATOB)                = ZENTSUP(jobs, 6)    ! chan_freq@satob
           ROBHDR(josat,MDB_TB_AT_SATOB)                       = ZENTSUP(jobs, 7)    ! tb@satob
@@ -383,7 +382,6 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
           ROBHDR(josat,MDB_HEIGHT_ASSIGNMENT_METHOD_AT_SATOB) = ZENTSUP(jobs,12)
           ROBHDR(josat,MDB_TRACER_CORRELATION_METHOD_AT_SATOB) = ZENTSUP(jobs,13)   ! tracer_correlation@satob
           ROBHDR(josat,MDB_LAND_SEA_AT_SATOB)                 = ZENTSUP(jobs,14)    ! land_sea@satob a/c 36r3
-        ENDIF
       ENDIF
     ENDDO boucle_obs_satob
     CALL putdb('BATOR_HDR',1,iret,info,0,zinfo,0)
