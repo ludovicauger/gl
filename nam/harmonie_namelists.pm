@@ -756,7 +756,6 @@
   'LSTRT' => '.TRUE.,',
  },
  NAMCT0=>{
-  'LOPT_SCALAR' => '.TRUE.,',
   'LSPRT' => '.TRUE.,',
   'LTWOTL' => '.TRUE.,',
   'NFRDHFD' => '1,',
