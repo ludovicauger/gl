@@ -145,7 +145,7 @@ REAL(KIND=JPRB) ,INTENT(INOUT) :: PFCQSNG(KLON,0:KLEV)
 ! ----------------------------------------------------------------------
 
 INTEGER (KIND=JPIM) :: JLEV, JLON
-REAL(KIND=JPRB)  :: ZDDEVC,  ZUDAL, ZQX1, ZDQR, ZDQS, ZDQC,&
+REAL(KIND=JPRB)  :: ZDDEVC, ZDEVPL, ZDEVPN, ZUDAL, ZQX1, ZDQR, ZDQS, ZDQC,&
                    &ZDFCQL, ZDFCQI, ZQV0, ZDQV
 REAL(KIND=JPRB)  :: ZFCQRNG(KLON,0:KLEV),ZFCQSNG(KLON,0:KLEV),&
                    &ZFCQVNG(KLON,0:KLEV),ZFCQIDM(KLON,0:KLEV),&
@@ -155,7 +155,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ACUPM',0,ZHOOK_HANDLE)
 ASSOCIATE(GDDEVF=>YRPHY0%GDDEVF, GCVALMX=>YRPHY0%GCVALMX, &
  & TSPHY=>YRPHY2%TSPHY, &
- & LCDDEVPRO=>YRPHY%LCDDEVPRO)
+ & LCDDEVPRO=>YRPHY%LCDDEVPRO, LNSDO=>YRPHY%LNSDO)
 ! ----------------------------------------------------------------------
 
 ! *
@@ -166,6 +166,8 @@ ASSOCIATE(GDDEVF=>YRPHY0%GDDEVF, GCVALMX=>YRPHY0%GCVALMX, &
 ! EFFECT OF GDDEVF on INITIAL DD T-PROFILE:
 IF (LCDDEVPRO) THEN
    ZDDEVC=1.0_JPRB-GDDEVF
+ELSEIF (LNSDO) THEN
+   ZDDEVC=1._JPRB
 ELSE
    ZDDEVC=0.0_JPRB
 ENDIF
@@ -252,16 +254,18 @@ DO JLEV=KTDIA,KLEV
     !   COMPUTE THE TEMPERATURE SINK SOURCE FOR DOWNDRAUGHT CLOSURE
     !  ------------------------------------------------------------
     !
+    ZDEVPL=PFPEVPSL(JLON,JLEV)-PFPEVPSL(JLON,JLEV-1)
+    ZDEVPN=PFPEVPSN(JLON,JLEV)-PFPEVPSN(JLON,JLEV-1)
     PFHP(JLON,JLEV)= PFHP(JLON,JLEV-1) + ( &
-      &  PLHV(JLON,JLEV)*(PFPEVPSL(JLON,JLEV)-PFPEVPSL(JLON,JLEV-1)) &
-      & +PLHS(JLON,JLEV)*(PFPEVPSN(JLON,JLEV)-PFPEVPSN(JLON,JLEV-1)) )
+      &  PLHV(JLON,JLEV)*ZDEVPL +PLHS(JLON,JLEV)*ZDEVPN )
 ! Effect of 1-gddevf on profile
 ! if PFHP is bigger at level l than l-1, there is residual cooling of layer l
     PZT(JLON,JLEV)= PZT(JLON,JLEV)-ZDDEVC*(PIPOI(JLON,JLEV)/PCP(JLON,JLEV))*&
       &(PFHP(JLON,JLEV)-PFHP(JLON,JLEV-1))
+    IF (LNSDO) & 
+      & PZQV(JLON,JLEV)=PZQV(JLON,JLEV)+ZDDEVC*PIPOI(JLON,JLEV)*(ZDEVPL+ZDEVPN)
     !
-    ! Adapt values to updraught environment
-    ! according to LUDEN switch
+    ! Adapt values to updraught environment for ACMODO
     !
     ZUDAL=MIN(GCVALMX,PUDAL(JLON,JLEV))
 ! Mean Updraught environment vertical velocity:
