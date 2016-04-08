@@ -767,7 +767,7 @@ ENDIF
 ! ZSIGB: MIN VALUE FROM INERTIAL CRITERION (AFTER TRIGGERING)
 ! AFTER THIS, THESE VALUES WILL BE RE-COMBINED INTO ZSIGB, ZSIGS
 
-ZSIGS=MIN(ZSIG9,GCVALMX)
+ZSIGS=ZSIG9 ! already guaranteed in [0, GCVALMX]
 
 !-------------------------------------------------------------------------
 !     -------------------------------------------
@@ -823,13 +823,13 @@ ENDDO
 ! NOW FORCE zsigb/=0 for division in vertical loop (esp nfsig/=2)
 IF (NFSIG/=2) ZSIGB=MAX(ZSIGB,ZEPSALN)
 
-if (llkuo2) then
- do jlev=ktdia,klev
-  do jlon=kidia,kfdia
-    zicvg(jlon,jlev)=zlhe(jlon,jlev)*pcvgq(jlon,jlev)*pdelp(jlon,jlev)
-  enddo
- enddo
-endif
+IF (LLKUO2) THEN
+ DO JLEV=KTDIA,KLEV
+  DO JLON=KIDIA,KFDIA
+    ZICVG(JLON,JLEV)=ZLHE(JLON,JLEV)*PCVGQ(JLON,JLEV)*PDELP(JLON,JLEV)
+  ENDDO
+ ENDDO
+ENDIF
 
 !*
 !     ----------------------------------------------------------
@@ -1261,11 +1261,11 @@ ENDDO
 ! ZINSCA GOES TO ZERO WHEN TOTAL UPDRAFT VELOCITY NOT UPWARDS
       ZINSCA=MAX(0._JPRB, SIGN(1._JPRB,-ZOD-ZOME(JLON,JLEV)))
       ZINSCA=REAL(INASC(JLON,JLEV),JPRB)*ZINSCA
-      if (llkuo2) then ! case of required-cvgq criterion:
-       zkuo2=zs4(jlon)+zicvg(jlon,jlev)+zicvg(jlon,jlev+1)
-       zinsca=zinsca*max(0.0_jprb,-sign(1.0_jprb,0.0_jprb-zkuo2))
-       zs4(jlon)=zs4(jlon)+real(insca(jlon,jlev+1),jprb)*zicvg(jlon,jlev+1)
-      endif
+      IF (LLKUO2) THEN ! CASE OF REQUIRED-CVGQ CRITERION:
+       ZKUO2=ZS4(JLON)+ZICVG(JLON,JLEV)+ZICVG(JLON,JLEV+1)
+       ZINSCA=ZINSCA*MAX(0.0_JPRB,-SIGN(1.0_JPRB,0.0_JPRB-ZKUO2))
+       ZS4(JLON)=ZS4(JLON)+REAL(INSCA(JLON,JLEV+1),JPRB)*ZICVG(JLON,JLEV+1)
+      ENDIF
 ! UPDATE ZS5=DPHI ABOVE THE UPDRAFT BASE
       ZS5(JLON)=ZS5(JLON)+ZINSCA*ZDPHIF(JLON)
 !----------------------

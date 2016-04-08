@@ -3285,6 +3285,13 @@ IF(LMPHYS) THEN
   IF ( LCONDWT.AND.(.NOT.LNEBECT)) THEN
 
     IF(LCVPRO.AND.LNEBCV) THEN
+      IF (LCVCSD) THEN
+         DO JLEV=KTDIA,KLEV
+           DO JLON=KIDIA,KFDIA
+             ZNEBCH(JLON,JLEV)=ZUNEBH(JLON,JLEV)
+           ENDDO
+         ENDDO
+      ELSE
 ! convective cloudiness in case we need protection of convective cloud water.
       DO JLEV=KTDIA,KLEV
         DO JLON=KIDIA,KFDIA
@@ -3298,6 +3305,7 @@ IF(LMPHYS) THEN
            & ZUNEBH(JLON,JLEV)*ZBNEBCVPPF(JLON,JLEV)
         ENDDO
       ENDDO
+      ENDIF
     ENDIF
 
     CALL ACNEBCOND ( KIDIA,KFDIA,KLON,NTPLUI,KLEV,LLREDPR,&
