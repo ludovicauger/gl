@@ -78,6 +78,7 @@ SUBROUTINE BLACK(YDSTA,KSET,KLEN)
 !  19-Nov-2014  C. Lupu     Updates to sensors and platform lists from rttov_consts
 !  17-Sept-2015 P. Chambon: Add GMI
 !  23-Sep-2015  V. GUidard: Add AHI
+!  12-Fev-2015  F Suzat: Add MWHS2
 ! -----------------------------------------------------------------------------------
 
 USE YOMSTA   , ONLY : TSTA
@@ -101,7 +102,7 @@ USE RTTOV_CONST, ONLY : INST_ID_HIRS, INST_ID_MSU,&
  & INST_ID_MVIRI,INST_ID_GOESIM,&
  & INST_ID_SEVIRI,INST_ID_MTSATIM,INST_ID_VISSR,&
  & INST_ID_ATMS, INST_ID_CRIS, INST_ID_SAPHIR, INST_ID_GMI, &
- & INST_ID_AHI, NINST
+ & INST_ID_AHI, INST_ID_MWHS2, NINST
 USE YOMDB
 USE GOM_MOD   , ONLY : GOM, GOM_GET, GID
 USE YOMOBS, ONLY : LSLRW10, LSOE
@@ -214,6 +215,7 @@ IWINDOW_CH(INST_ID_ATMS)  = 5
 IWINDOW_CH(INST_ID_SAPHIR)  = 6
 IWINDOW_CH(INST_ID_GMI)     = 7
 IWINDOW_CH(INST_ID_AHI) = 7
+IWINDOW_CH(INST_ID_MWHS2)     = 1
 
 IWINDOW_CH2(:)=0
 IWINDOW_CH2(INST_ID_AMSUA) = 3
@@ -226,6 +228,7 @@ ELSE
 ENDIF
 IWINDOW_CH2(INST_ID_AMSUB) = 1
 IWINDOW_CH2(INST_ID_MHS)  = 1
+IWINDOW_CH2(INST_ID_MWHS2) = 10
 
 !*          1.6   Get IFS-cycle (the IFS_CYCLE -word in blacklist language [CY33R1 onwards])
 

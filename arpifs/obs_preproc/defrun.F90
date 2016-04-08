@@ -102,6 +102,7 @@ SUBROUTINE DEFRUN(YDSTA,YDDIMV)
 !     05-15 T. Kral: Remove obsolete NMKCMVSE array. The same functionality is provided by blacklist.
 !     27-05-15 C.Payan : base 40t1_op1, NSCATT_THIN (thinning strategy for scat winds) added
 !     09-15 V. Guidard : Add AHI
+!     02-16 F Suzat : Add MWHS2
 !     ------------------------------------------------------------------
 
 USE YOMSTA   , ONLY : TSTA
@@ -1206,11 +1207,17 @@ IF (.NOT.LCANARI) THEN
    & (/0.37_JPRB,0.003_JPRB,0.003_JPRB,0.003_JPRB,0.30_JPRB,&
    &  0.30_JPRB,0.30_JPRB,0.30_JPRB,0.50_JPRB,0.50_JPRB,&
    &  0.30_JPRB,0.30_JPRB,0.30_JPRB,0.50_JPRB,0.50_JPRB /)  
-
-  ROERR_RAD1C(INST_ID_MWHS2,1:15)= &
-   & (/30.0_JPRB,30.0_JPRB,30.0_JPRB,30.0_JPRB,30.0_JPRB,&
-   &  30.0_JPRB,30.0_JPRB,30.0_JPRB,30.0_JPRB,30.0_JPRB,&
-   &  2.0_JPRB,2.0_JPRB,2.0_JPRB,2.2_JPRB,2.2_JPRB /)
+  IF (LECMWF) THEN
+    ROERR_RAD1C(INST_ID_MWHS2,1:15)= &
+     & (/30.0_JPRB,30.0_JPRB,30.0_JPRB,30.0_JPRB,30.0_JPRB,&
+     &  30.0_JPRB,30.0_JPRB,30.0_JPRB,30.0_JPRB,30.0_JPRB,&
+     &  2.0_JPRB,2.0_JPRB,2.0_JPRB,2.2_JPRB,2.2_JPRB /)
+  ELSE
+    ROERR_RAD1C(MSENSOR_MWHS2,1:15)= &
+     & (/30.0_JPRB,3.0_JPRB,1.0_JPRB,1.0_JPRB,1.0_JPRB, &
+     & 1.0_JPRB,1.50_JPRB,1.50_JPRB,2.0_JPRB,30.0_JPRB, &
+     & 2.0_JPRB,2.0_JPRB,2.0_JPRB,2.2_JPRB,2.2_JPRB /)
+  ENDIF
 
   LVARQC_RAD1C(INST_ID_SAPHIR)=.TRUE.
   RAQC_RAD1C(INST_ID_SAPHIR,1:6)= &

@@ -38,6 +38,7 @@
 !    30/04/2015  LF.Meunier: update for SSMI/S
 !    30/08/2015  V. Guidard: Add AHI
 !    17/09/2015  P. Chambon: Add GMI
+!    12/02/2016  F. Suzat: Add MWHS2, SSMIS F19
 
 ! FAILCODE :
 const monthly = 1;
@@ -103,6 +104,7 @@ const envisat  = 60;
 const msg = 21;
 const msg_hr = 29;
 const ahi = 56;
+const mwhs2 = 73;
 
 ! INSTRM :
 const gome = 170;
@@ -510,6 +512,58 @@ if (OBSTYP = satem) then
 
     endif;     ! SENSOR amsub/mhs
 
+!    MWHS2 selection -------------------------------------------------
+
+    if (SENSOR = mwhs2) then
+
+        ! Window channels
+        if (PRESS = 1) then fail(CONSTANT); endif;
+        if (PRESS = 10) then fail(CONSTANT); endif;
+
+
+        if (RLSMASK < 0.1) then  ! mer
+            if (PRESS in (2,3,4,5,6,7,8,9,11,12,13,14,15)) and (MODTS < 243.) then
+            fail(CONSTANT);endif;
+        endif;
+
+        if (RLSMASK >= 0.1) then  ! terre
+          if (abs(LAT) > 55.) then
+            if (PRESS = 15) then fail(CONSTANT); endif;
+            if (PRESS = 14) and (MODORO > 1000 ) then fail(CONSTANT); endif;
+            if (PRESS = 13) and (MODORO > 1000 ) then fail(CONSTANT); endif;
+            if (PRESS = 12) and (MODORO > 1000 ) then fail(CONSTANT); endif;
+            if (PRESS = 11) and (MODORO > 1500 ) then fail(CONSTANT); endif;
+       	    
+   	    if (PRESS = 9) then fail(CONSTANT); endif;
+            if (PRESS = 8) then fail(CONSTANT); endif;
+            if (PRESS = 7) then fail(CONSTANT); endif;
+            if (PRESS = 6) and (MODORO > 1000 ) then fail(CONSTANT); endif;
+            if (PRESS = 5) and (MODORO > 1500 ) then fail(CONSTANT); endif;
+            if (PRESS = 4) and (MODORO > 1500 ) then fail(CONSTANT); endif;
+            if (PRESS = 3) and (MODORO > 1500 ) then fail(CONSTANT); endif;
+
+          else
+            if (PRESS = 15) and (MODORO > 1000 ) then fail(CONSTANT); endif;
+	    if (PRESS = 14) and (MODORO > 1000 ) then fail(CONSTANT); endif;
+            if (PRESS = 13) and (MODORO > 1000 ) then fail(CONSTANT); endif;
+	    if (PRESS = 12) and (MODORO > 1000 ) then fail(CONSTANT); endif;
+            if (PRESS = 11) and (MODORO > 1500 ) then fail(CONSTANT); endif;
+            
+            if (PRESS = 9) and (MODORO > 1000 ) then fail(CONSTANT); endif;
+    	    if (PRESS = 8) and (MODORO > 1000 ) then fail(CONSTANT); endif;
+       	    if (PRESS = 7) and (MODORO > 1000 ) then fail(CONSTANT); endif;
+       	    if (PRESS = 6) and (MODORO > 1000 ) then fail(CONSTANT); endif;
+            if (PRESS = 5) and (MODORO > 1500 ) then fail(CONSTANT); endif;
+            if (PRESS = 4) and (MODORO > 1500 ) then fail(CONSTANT); endif;
+	    if (PRESS = 3) and (MODORO > 1500 ) then fail(CONSTANT); endif;
+          endif;
+        endif;
+
+        fail(EXPERIMENTAL);
+
+    endif;     ! SENSOR mwhs2
+
+
 !      SSMI selection ----------------------------------------------------
 
     if (SENSOR = ssmi_sensor) then
@@ -600,6 +654,9 @@ if (OBSTYP = satem) then
        
       ! For now, just monitor SSMIS...
       ! if PRESS in (1,2,3,4,5,6,7,8,9,10,11) then fail(EXPERIMENTAL); endif;
+
+      ! F19
+      if (STATID = "     287") then fail(EXPERIMENTAL); endif;
 
     endif;   ! sensor = SSMIS
 
@@ -834,7 +891,7 @@ if (OBSTYP = satem) then
         endif;
 
         ! Remove unused window channels
-        if PRESS in (1,2,3,4,6,8,9,10) then fail(CONSTANT); endif;
+        if PRESS in (1,2,3,4,6,8,9,10) then fail(EXPERIMENTAL); endif;
 
     endif;     ! SENSOR gmi
 

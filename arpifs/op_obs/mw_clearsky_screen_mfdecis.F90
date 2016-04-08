@@ -35,6 +35,7 @@ SUBROUTINE MW_CLEARSKY_SCREEN_MFDECIS(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, &
 !     LF. Meunier   23-Jul-2014 Now we are also flagging the window channels
 !     LF. Meunier   30-Apr-2015 Update for SSMI/S
 !     P. Chambon 17-Sept-2015 Add GMI
+!     F. Suzat   12-Fev-2016 Add MWHS2
 !----------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -42,7 +43,7 @@ USE YOMANCS  , ONLY : RMDI
 USE YOMEMIS  , ONLY : RTSTH_ICE, RISTH, RLSTH_EMIS
 USE YOMNMEV  , ONLY : ND1EVENT
 USE RTTOV_CONST, ONLY: INST_ID_ATMS, INST_ID_AMSUA, INST_ID_AMSUB, INST_ID_MHS, &
-                    & INST_ID_SSMIS, INST_ID_SAPHIR, INST_ID_GMI
+                    & INST_ID_SSMIS, INST_ID_SAPHIR, INST_ID_GMI, INST_ID_MWHS2
 USE ODB_INTERFACE, ONLY: AVIEW
 USE YOMSCC   , ONLY : BC_QCSAPHIR
 !----------------------------------------------------------------------
@@ -294,6 +295,21 @@ SELECT CASE (KSENSOR)
     
     CALL FLAG_WINCH(IREJECT, PFGDEP, IWIN2_CH, ZWIN2_T, (/ 10, 11, 12, 13/))
 
+  ! MWHS2 ------------------------------------
+  !================================================
+
+  CASE (INST_ID_MWHS2)
+
+    ! Quality control: cloud/rain
+
+    IWIN1_CH = 1        ! Window channel number (mid frequency channels  118 GHz)
+    ZWIN1_T = 5.0_JPRB    ! Window channel first guess threshold
+    IWIN2_CH = 10         ! Window channel number (high frequency channels > 166 GHz)
+    ZWIN2_T = 5.0_JPRB    ! Window channel first guess threshold
+
+    ! Reject if window channel first guess dep is too big
+    CALL FLAG_WINCH(IREJECT, PFGDEP, IWIN1_CH, ZWIN1_T, (/2,3,4,5,6,7,8,9,11,12,13,14,15/))
+    CALL FLAG_WINCH(IREJECT, PFGDEP, IWIN2_CH, ZWIN2_T, (/2,3,4,5,6,7,8,9,11,12,13,14,15/))
 
 END SELECT
 
