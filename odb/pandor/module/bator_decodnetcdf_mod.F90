@@ -257,9 +257,9 @@ SUBROUTINE Get_Variable_Att(ncid,variable,typef)
     CASE(NF90_BYTE)
       Variable%missing = NF90_FILL_BYTE
       print *, "missing byte = ",NF90_FILL_BYTE
-    CASE(NF90_CHAR)
-      Variable%missing = NF90_FILL_CHAR
-      print *, "missing char = ",NF90_FILL_CHAR
+!   CASE(NF90_CHAR)
+!     Variable%missing = NF90_FILL_CHAR
+!     print *, "missing char = ",NF90_FILL_CHAR
     CASE(NF90_SHORT)
       Variable%missing = NF90_FILL_SHORT
       print *, "missing shor = ",NF90_FILL_SHORT
