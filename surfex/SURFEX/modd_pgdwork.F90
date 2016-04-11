@@ -17,7 +17,7 @@
 !!          
 !!    AUTHOR
 !!    ------
-!!	V. Masson   *Meteo France*
+!!      V. Masson   *Meteo France*
 !!
 !!    MODIFICATIONS
 !!    -------------
@@ -27,8 +27,6 @@
 !!                  15/03/99 add XSUMCOVER
 !!                  03/2004  externalization
 !!                  01/2012  add aggregation with the MAJORITY rule
-!!                  09/2014  C.Wastl, orographic shadowing
-!!                  03/2015  A.Mary, fractional SSO
 !-------------------------------------------------------------------------------
 !
 !*       0.   DECLARATIONS
@@ -61,7 +59,7 @@ INTEGER, DIMENSION(:), ALLOCATABLE:: NSIZE
 !*        0.2    variables for SSO computations
 !                ------------------------------
 !
-REAL,    DIMENSION(:,:,:), ALLOCATABLE :: XSSQO ! max of orography in a
+REAL,    DIMENSION(:,:,:), ALLOCATABLE :: XSSQO ! mean of orography in a
 !                                               ! SSO subgrid square from
 !                                               ! ZMAXSSQ averaged values
 !                                               ! 1st dim: NSSO (x direc.)
@@ -71,20 +69,6 @@ LOGICAL, DIMENSION(:,:,:), ALLOCATABLE :: LSSQO ! presence of data in a SSO
 !                                               ! subgrid square
 INTEGER :: NSSO                                 ! number of SSO subgrid squares
 !                                               ! in each direction in grid mesh
-! Fractional SSO
-REAL,    DIMENSION(:,:,:), ALLOCATABLE :: XFSSQO! mean of orography in a
-!                                               ! SSO subgrid square from
-!                                               ! NFSSQO averaged values
-!                                               ! 1st dim: NFSSO (x direc.)
-!                                               ! 2st dim: NFSSO (y direc.)
-!                                               ! 3nd dim: number of grid meshes
-INTEGER, DIMENSION(:,:,:), ALLOCATABLE :: NFSSQO! number of contributors to a
-!                                               ! NFSSO subgrid square
-INTEGER                           :: NFSSO      ! number of FSSO subgrid squares
-!                                               ! in each direction in grid mesh
-REAL                              :: XRFSSO     ! reduction factor to compute NFSSO
-INTEGER                           :: NFSSOMAX   ! max for NFSSO (limit for memory reasons)
-REAL, PARAMETER :: XFLATRAD=0.0                 ! slope angle (rad) under which mesh (or submesh) is considered flat
 !
 !*        0.3    variables for topographic index statistics computations
 !                -------------------------------------------------------
@@ -109,11 +93,6 @@ INTEGER, DIMENSION(:,:), ALLOCATABLE :: NVALCOUNT
 !                                  ! counted in each grid mesh
 REAL,    DIMENSION(:,:), ALLOCATABLE :: XVALLIST
 !                                  ! List of Values encountered in each grid mesh
-!
-!*        0.5    variables for orographic horizon
-!                --------------------------------
-!
-REAL                              :: XHALORADIUS ! radius of halo for horizon computation (m)
-!-----------------------------------------------------------------------------------------
+!-------------------------------------------------------------------------------
 !
 END MODULE MODD_PGDWORK

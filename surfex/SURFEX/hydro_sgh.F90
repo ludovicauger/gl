@@ -33,10 +33,8 @@ USE MODD_ISBA_PAR,  ONLY : XWGMIN, XSPHSOIL, XDRYWGHT
 USE MODD_SURF_PAR,  ONLY : XUNDEF
 USE MODD_SGH_PAR,   ONLY : XHORT_DEPTH
 !
-USE MODD_SURF_PAR,  ONLY : XUNDEF
-USE MODD_SURF_ATM_n, ONLY : NR_NATURE
 #ifdef TOPD
-USE MODD_COUPLING_TOPD, ONLY : LCOUPL_TOPD, XAS_NATURE, XATOP
+USE MODD_COUPLING_TOPD, ONLY : LCOUPL_TOPD, XAS_NATURE, XATOP, NMASKT_PATCH
 #endif
 !
 USE MODI_HYDRO_DT92
@@ -122,6 +120,8 @@ REAL, DIMENSION(:), INTENT(OUT)  :: PDUNNE, PHORTON
 !
 REAL, DIMENSION(:), INTENT(IN   ) :: PFFLOOD
 REAL, DIMENSION(:), INTENT(IN   ) :: PPIFLOOD
+!                                    PPIFLOOD = Floodplain potential infiltration [kg/m²/s]
+!                                             = Floodplain mass
 REAL, DIMENSION(:), INTENT(INOUT) :: PIFLOOD, PPFLOOD
 !                                    PIFLOOD = Floodplain infiltration     [kg/m²/s]
 !                                    PPFLOOD = Floodplain interception     [kg/m²/s]
@@ -146,13 +146,13 @@ REAL, DIMENSION(SIZE(PPG))                 :: ZWG2_AVG, ZWGI2_AVG, ZWSAT_AVG, ZW
 !                                             Average water and ice content
 !                                             values over the soil depth D2 (for calculating surface runoff)
 !
-REAL, DIMENSION(SIZE(PD_G,1),SIZE(PD_G,2)) :: ZNOFRZ, ZWSAT
+REAL, DIMENSION(SIZE(PD_G,1),SIZE(PD_G,2)) :: ZWSAT, ZFRZ
 !
 REAL, DIMENSION(SIZE(PPG))                 :: ZPG_WORK, ZRUISDT, ZNL_HORT, ZDEPTH
 !
 REAL, DIMENSION(SIZE(PPG))                 :: ZRUNOFF_TOPD
 !
-REAL                                       :: ZEFFICE, ZLOG10, ZLOG, ZS, ZD_H, ZFRZ
+REAL                                       :: ZEFFICE, ZLOG10, ZLOG, ZS, ZD_H
 !
 REAL                                       :: ZTDIURN, ZSOILHEATCAP
 !                                             ZTDIURN      = thermal penetration depth for restore (m)
@@ -263,50 +263,24 @@ IF(HHORT=='SGH'.OR.OFLOOD)THEN
 !
   IF(HISBA == 'DIF')THEN
 !
-    ZDEPTH(:) = 0.0
+!   no subgrid frozen soil fraction of the grid cells
+    ZFROZEN(:) = 0.0
 !    
     DO JL=1,KLAYER_HORT
       DO JJ=1,INI   
-!                     
-      IF(ZDEPTH(JJ)<XHORT_DEPTH)THEN
 !              
 !       Modify soil porosity as ice assumed to become part
 !       of solid soil matrix (with respect to liquid flow):                
         ZWSAT(JJ,JL) = MAX(XWGMIN, PWSAT(JJ,JL)-PWGI(JJ,JL)) 
-!         
-!       Subgrid frozen soil fraction of the grid cells
-        ZFROZEN(JJ)=ZFROZEN(JJ)+(PWGI(JJ,JL)/PWSAT(JJ,JL))*PDZG(JJ,JL)    
 !        
 !       Impedance Factor from (Johnsson and Lundin 1991).
-        ZFRZ = EXP(ZLOG10*(-ZEICE*(PWGI(JJ,JL)/(PWGI(JJ,JL)+PWG(JJ,JL)))))       
-!  
-!       Calculate infiltration MAX on frozen soil as Johnsson and Lundin (1991).
-!       The max infiltration is equal to the unsaturated conductivity function at a
-!       water content corresponding to the total porosity less the ice-filled volume.
-!       The unsaturated conductivity function is computed using LOG/EXP transformation
-!
-        ZS           = MIN(1.,ZWSAT(JJ,JL)/PWSAT(JJ,JL))
-!       Matric potential psi=mpotsat*(w/wsat)**(-bcoef) (m)
-        ZLOG         = PBCOEF(JJ,JL)*LOG(ZS)
-!       Hydraulic conductivity k=frz*condsat*(psi/mpotsat)**(-2-3/bcoef) (m s-1)
-        ZLOG         = -(2.0+3.0/PBCOEF(JJ,JL))*ZLOG
-        ZIMAX_ICE(JJ)= ZIMAX_ICE(JJ)+PDZG(JJ,JL)*ZFRZ*PCONDSAT(JJ,JL)*EXP(-ZLOG)
-!       
-        ZDEPTH(JJ) = PD_G(JJ,JL)
-!
-      ENDIF
+        ZFRZ(JJ,JL) = EXP(ZLOG10*(-ZEICE*(PWGI(JJ,JL)/(PWGI(JJ,JL)+PWG(JJ,JL)))))
 !
       ENDDO
     ENDDO    
 !
-    ZFROZEN  (:)=ZFROZEN  (:)/ZDEPTH(:)
-    ZIMAX_ICE(:)=ZIMAX_ICE(:)/ZDEPTH(:)
-!
 !   Calculate infiltration MAX using green-ampt approximation (derived form)
-!
-    ZNOFRZ(:,:)=1.0
-!  
-    ZIMAX(:) = INFMAX_FUNC(PWG,ZWSAT,ZNOFRZ,PCONDSAT,PMPOTSAT,PBCOEF,PDZG,PD_G,KLAYER_HORT)
+    ZIMAX(:) = INFMAX_FUNC(PWG,ZWSAT,ZFRZ,PCONDSAT,PMPOTSAT,PBCOEF,PDZG,PD_G,KLAYER_HORT)
 !  
   ELSE
 !
@@ -316,7 +290,7 @@ IF(HHORT=='SGH'.OR.OFLOOD)THEN
 !
       ZSOILHEATCAP = XCL*XRHOLW*PWG (JJ,2) +                           &
                      XCI*XRHOLI*PWGI(JJ,2) +                           &
-                     XSPHSOIL*XDRYWGHT*(1.0-PWSAT(JJ,1))*(1.0-PWSAT(JJ,1))
+                     XSPHSOIL*XDRYWGHT*(1.0-PWSAT(JJ,1))
 !                     
 !     Soil thickness which corresponds to the diurnal surface temperature
 !     wave penetration depth as T2 is the average temperature for this layer:
@@ -338,14 +312,14 @@ IF(HHORT=='SGH'.OR.OFLOOD)THEN
 !
 !     Impedance Factor from (Johnsson and Lundin 1991).
 !
-      ZFRZ = EXP(ZLOG10*(-ZEICE*MIN(1.,ZEFFICE/ZTDIURN)))
+      ZFRZ(JJ,1) = EXP(ZLOG10*(-ZEICE*MIN(1.,ZEFFICE/ZTDIURN)))
 !
 !     Calculate infiltration MAX on frozen soil as Johnsson and Lundin (1991).
 !     The max infiltration is equal to the unsaturated conductivity function at a
 !     water content corresponding to the total porosity less the ice-filled volume.
 !
       ZS =MIN(1.,ZWSAT(JJ,1)/PWSAT(JJ,1))
-      ZIMAX_ICE(JJ)=ZFRZ*PKSAT_ICE(JJ)*(ZS**(2*PBCOEF(JJ,1)+3.))
+      ZIMAX_ICE(JJ)=ZFRZ(JJ,1)*PKSAT_ICE(JJ)*(ZS**(2*PBCOEF(JJ,1)+3.))
 !
 !     Calculate infiltration MAX on unfrozen soil using green-ampt approximation
 !    
@@ -430,9 +404,13 @@ ELSEIF (HRUNOFF=='DT92' .OR. HRUNOFF=='TOPD')THEN
 #ifdef TOPD
   IF ( LCOUPL_TOPD.AND.HRUNOFF == 'TOPD' )THEN
     !
-    WHERE ( XATOP(:)/=0. .AND. XAS_NATURE(:)/=XUNDEF )
-      ZRUNOFF_TOPD(:) = MAX(PPG(:),0.0) * MAX(XAS_NATURE(:),0.0)
-    ENDWHERE
+    DO JJ=1,SIZE(NMASKT_PATCH)
+      IF (NMASKT_PATCH(JJ)/=0) THEN
+        IF ( XATOP(NMASKT_PATCH(JJ))/=0. .AND. XAS_NATURE(NMASKT_PATCH(JJ))/=XUNDEF ) THEN
+          ZRUNOFF_TOPD(JJ) = MAX(PPG(JJ),0.0) * MAX(XAS_NATURE(NMASKT_PATCH(JJ)),0.0)
+        ENDIF
+      ENDIF 
+    ENDDO
     !
   ENDIF
 #endif
@@ -447,7 +425,7 @@ ELSEIF (HRUNOFF=='DT92' .OR. HRUNOFF=='TOPD')THEN
   !
 #ifdef TOPD
   IF (LCOUPL_TOPD.AND.HRUNOFF == 'TOPD') THEN
-    PDUNNE(:) = ZRUNOFF_TOPD(:) +  PDUNNE(:)*(1-XATOP(:))
+    PDUNNE(:) = ZRUNOFF_TOPD(:) +  PDUNNE(:)*(1-XATOP(NMASKT_PATCH(:)))
   ENDIF
 #endif
   !
@@ -484,8 +462,8 @@ IF(OFLOOD)THEN
 !
 ! calculate the maximum flood infiltration
 !
-  ZIF_MAX(:) = MAX(0.,(1.- ZFROZEN(:))) * ZIMAX(:)*XRHOLW &   !unfrozen soil
-             +      ZFROZEN(:) * ZIMAX_ICE(:)*XRHOLW     !frozen soil
+  ZIF_MAX(:) = MAX(0.,(1.- ZFROZEN(:))) * ZIMAX    (:)*XRHOLW &   !unfrozen soil
+             +             ZFROZEN(:)   * ZIMAX_ICE(:)*XRHOLW     !frozen soil
 !
   PIFLOOD(:)=MAX(0.0,(PFFLOOD(:)-PFSAT(:)))*MIN(PPIFLOOD(:),ZIF_MAX(:))
 !

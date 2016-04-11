@@ -1,5 +1,6 @@
 !     #########
-      SUBROUTINE BUILD_PRONOSLIST_n(KEMIS_NBR,HEMIS_NAME,TPPRONOS,KCH,KLUOUT,KVERB)
+      SUBROUTINE BUILD_PRONOSLIST_n (SV, &
+                                     KEMIS_NBR,HEMIS_NAME,TPPRONOS,KCH,KLUOUT,KVERB)
 !!    #######################################################################
 !!
 !!*** *BUILD_PRONOSLIST*
@@ -22,16 +23,19 @@
 !!    C. Mari  30/10/00 call to MODD_TYPE_EFUTIL
 !!    D. Gazen 01/12/03 change emissions handling for surf. externalization
 !!    P. Tulet 01/05/05 aerosols primary emission
+!!    M.Leriche 04/2014  change length of CHARACTER for emission 6->12
 !!
 !!    EXTERNAL
 !!    --------
+!
+USE MODD_SV_n, ONLY : SV_t
+!
 USE MODI_CH_OPEN_INPUTB
 !!
 !!    IMPLICIT ARGUMENTS
 !!    ------------------
 USE MODD_SURFEX_OMP, ONLY : NBLOCK
 USE MODD_TYPE_EFUTIL
-USE MODD_SV_n,  ONLY: CSV
 !------------------------------------------------------------------------------
 !
 !*       0.   DECLARATIONS
@@ -46,8 +50,11 @@ IMPLICIT NONE
 !
 !*       0.1  declaration of arguments
 !
+!
+TYPE(SV_t), INTENT(INOUT) :: SV
+!
 INTEGER,                       INTENT(IN)  :: KEMIS_NBR ! number of emitted species
- CHARACTER(LEN=6), DIMENSION(KEMIS_NBR), INTENT(IN) :: HEMIS_NAME ! name of emitted species
+ CHARACTER(LEN=12), DIMENSION(KEMIS_NBR), INTENT(IN) :: HEMIS_NAME ! name of emitted species
 TYPE(PRONOSVAR_T),             POINTER     :: TPPRONOS
 INTEGER,                       INTENT(IN)  :: KCH     ! logical unit of input chemistry file
 INTEGER,                       INTENT(IN)  :: KLUOUT  ! output listing channel
@@ -76,8 +83,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('BUILD_PRONOSLIST_N',0,ZHOOK_HANDLE)
 !
 ! CNAMES points on chemical variables name
-CNAMES => CSV
-IEQ = SIZE(CSV)
+CNAMES => SV%CSV
+IEQ = SIZE(SV%CSV)
 !
 ! Namelist is opened and the agregation eq. are reached
 !

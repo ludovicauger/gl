@@ -24,7 +24,7 @@
 !!
 !!    AUTHOR
 !!    ------
-!!	V. Masson    *Meteo France*	
+!!      V. Masson    *Meteo France*
 !!
 !!    MODIFICATIONS
 !!    -------------
@@ -34,11 +34,12 @@
 !*       0.    DECLARATIONS
 !              ------------
 !
-#ifdef OL
+#ifdef SFX_OL
 USE MODI_SUM_ON_ALL_PROCS_OL
 #endif
-#ifdef MNH
+#ifdef SFX_MNH
 USE MODI_SUM_ON_ALL_PROCS_MNH
+USE MODI_SUM_ON_ALL_PROCS_MNH_HAL
 #endif
 !
 !
@@ -74,15 +75,21 @@ IIN   = 0
 WHERE(OIN) IIN = 1
 !
 IF (HPROGRAM=='MESONH') THEN
-#ifdef MNH
-  CALL SUM_ON_ALL_PROCS_MNH(ISIZE,IIN,KOUT)
+#ifdef SFX_MNH
+  YNAME = ' '
+  IF (PRESENT(HNAME)) YNAME = HNAME
+  IF (YNAME=="HAL") THEN
+    CALL SUM_ON_ALL_PROCS_MNH_HAL(ISIZE,IIN,KOUT)
+  ELSE
+    CALL SUM_ON_ALL_PROCS_MNH(ISIZE,IIN,KOUT)
+  ENDIF
 #endif
 ELSE IF (HPROGRAM=='AROME ' ) THEN
-#ifdef ARO
+#ifdef SFX_ARO
   KOUT = MAX(COUNT(OIN),1)   ! to be coded properly in AROME
 #endif
 ELSE
-#ifdef OL
+#ifdef SFX_OL
   ! to be coded properly once Offline version is parallelized
   YNAME = ' '
   IF (PRESENT(HNAME)) YNAME = HNAME

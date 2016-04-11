@@ -57,6 +57,7 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !
 !
+USE MODD_SURFEX_ARO, ONLY : YSURFEX_ARO_ALL, YSURFEX_ARO_CUR
 USE MODD_SURF_PAR,   ONLY   : XUNDEF, NUNDEF
 !
 USE MODD_IO_SURF_ARO, ONLY : NGPTOT, NPROMA, NBLOCKTOT, NGPTOT_CAP, &
@@ -70,16 +71,14 @@ USE MODD_FROMMPA,  ONLY   : CSV_MSE, NSV_CHEMBEG_MSE, NSV_CHEMEND_MSE, &
                             NSV_DSTBEG_MSE, NSV_DSTEND_MSE,            &
                             NSV_DSTDEPBEG_MSE, NSV_DSTDEPEND_MSE,      &
                             NSV_CO2_MSE
+#ifdef USE_SODA
 USE MODD_ASSIM,      ONLY : LASSIM,CASSIM_ISBA,XF,YF_PATCH,&
                           & INCV,NVAR,NOBSTYPE,XAT2M_ISBA,&
                           & XAHU2M_ISBA,XVAR,XOBS
-USE MODD_SURF_ATM_N, ONLY : NSIZE_NATURE
-USE MODD_ISBA_N,     ONLY : NPATCH,XWG,XTG
-USE MODD_SURF_ATM,   ONLY : LCPL_ESM
+#endif
 USE MODI_GET_FRAC_N
 USE MODI_READ_ALL_NAMELISTS
 USE MODI_INI_CSTS
-USE MODI_GOTO_SURFEX
 USE MODI_INIT_SURF_ATM_N
 USE MODD_IO_SURF_FA,  ONLY : NUNIT_FA
 !
@@ -128,7 +127,6 @@ REAL, POINTER :: ZSW_BANDS (:)
 REAL, TARGET  :: ZSW_BANDS0 (1)
 REAL, POINTER :: ZMU0 (:)
 REAL, TARGET  :: ZMU00 (NGPTOT)
-LOGICAL       :: LLOMCC03
 REAL          :: ZCO20
 INTEGER,SAVE  :: ZIVAR=0 
 INTEGER       :: IRESP
@@ -163,12 +161,6 @@ ELSE
   ZMU0 => ZMU00
 ENDIF
 
-IF (PRESENT (OMCC03)) THEN
-  LLOMCC03 = OMCC03
-ELSE
-  LLOMCC03 = .FALSE.
-ENDIF
-
 IF (PRESENT (PCO2)) THEN
   ZCO20 = PCO2
 ELSE
@@ -192,10 +184,6 @@ ZZENITH (:) = ACOS( ZMU0 (:) )
 !
 ZAZIM   (:) = 0. !Azimuthal angle is not used in SURFEX
 !
-! Earth System Model key initialisation
-!
-LCPL_ESM=LLOMCC03
-
 ! Externalised Surface Initialisation
 !
 ! fixed options : SIZE(CSV_MSE,1) passive scalar
@@ -253,7 +241,7 @@ IF (LLOUT .AND. PRESENT (PITM)) &
 
 DEALLOCATE(YSV)
 
-CALL GOTO_SURFEX(1,.TRUE.)
+YSURFEX_ARO_CUR => YSURFEX_ARO_ALL (1)
 
 IF (LHOOK) CALL DR_HOOK('AROINI_SURFC',1,ZHOOK_HANDLE)
 
@@ -261,26 +249,29 @@ CONTAINS
 
 SUBROUTINE PROCESS_SURFEX_BLOCK(IBLOCK)
 USE MODD_IO_SURF_ARO, ONLY :  NINDX1, NINDX2, NKPROMA, NBLOCK
+USE MODE_MODELN_SURFEX_HANDLER, ONLY : ICURRENT_MODEL
 INTEGER, INTENT(IN) :: IBLOCK
 !
 REAL, DIMENSION(NPROMA,ISWB) :: ZW1, ZW2
-REAL, DIMENSION(NPROMA)      :: ZW3, ZW4
+REAL, DIMENSION(NPROMA)      :: ZW3, ZW4, ZW5
 INTEGER                           :: IIVAR
 INTEGER                           :: IOBS
+
+  ICURRENT_MODEL = NBLOCK
 
   NBLOCK   = IBLOCK
   NINDX1   = 1+(NBLOCK-1)*NPROMA
   NINDX2   = MIN(NBLOCK*NPROMA,IGPCOMP)
   NKPROMA  = NINDX2-NINDX1+1
 
-  CALL GOTO_SURFEX(NBLOCK,.TRUE.)
+  YSURFEX_ARO_CUR => YSURFEX_ARO_ALL (NBLOCK)
 
-  CALL INIT_SURF_ATM_N ('AROME ', 'ALL', LLAND_USE, NKPROMA, ISV, ISWB,            &
-                      & YSV, ZCO2(NINDX1:NINDX2), ZRHODREF(NINDX1:NINDX2),         &
-                      & ZZENITH(NINDX1:NINDX2), ZAZIM(NINDX1:NINDX2), ZSW_BANDS,   &
-                      & ZW1(1:NKPROMA,1:ISWB), ZW2(1:NKPROMA,1:ISWB),              &
-                      & ZW3(1:NKPROMA),        ZW4(1:NKPROMA),                     &
-                      & NDATE_IN(1), NDATE_IN(2), NDATE_IN(3), XTIME_IN,           &
+  CALL INIT_SURF_ATM_N (YSURFEX_ARO_CUR, 'AROME ', 'ALL', LLAND_USE, NKPROMA, ISV, ISWB,            &
+                      & YSV, ZCO2(NINDX1:NINDX2), ZRHODREF(NINDX1:NINDX2),                          &
+                      & ZZENITH(NINDX1:NINDX2), ZAZIM(NINDX1:NINDX2), ZSW_BANDS,                    &
+                      & ZW1(1:NKPROMA,1:ISWB), ZW2(1:NKPROMA,1:ISWB),                               &
+                      & ZW3(1:NKPROMA),        ZW4(1:NKPROMA),        ZW5(1:NKPROMA),               &
+                      & NDATE_IN(1), NDATE_IN(2), NDATE_IN(3), XTIME_IN,                            &
                       & '                            ','      ',  'OK')
 
   IF (LLOUT) THEN
@@ -293,9 +284,10 @@ INTEGER                           :: IOBS
 
   ENDIF
 
-  CALL GET_FRAC_N('AROME ',NKPROMA,ZSEA   (NINDX1:NINDX2),ZWATER(NINDX1:NINDX2), &
-                                   ZNATURE(NINDX1:NINDX2),ZTOWN (NINDX1:NINDX2)  )
+  CALL GET_FRAC_N(YSURFEX_ARO_CUR%U, 'AROME ',NKPROMA,ZSEA   (NINDX1:NINDX2),ZWATER(NINDX1:NINDX2), &
+                  ZNATURE(NINDX1:NINDX2),ZTOWN (NINDX1:NINDX2)  )
 
+#ifdef USE_SODA
   ! Assign the control/perturbed state vectors if running EKF
   IF ( LASSIM .AND. CASSIM_ISBA == "EKF" ) THEN
     IF (SUM(INCV) /= NVAR) THEN
@@ -304,8 +296,8 @@ INTEGER                           :: IOBS
     ENDIF
 
     IF ( ZIVAR == 0 ) THEN   
-      ALLOCATE(XF(NSIZE_NATURE,NPATCH,NVAR+1,NVAR))
-      ALLOCATE(YF_PATCH(NSIZE_NATURE,NPATCH,NVAR+1,NOBSTYPE))
+      ALLOCATE(XF(YSURFEX_ARO_CUR%U%NSIZE_NATURE,YSURFEX_ARO_CUR%IM%I%NPATCH,NVAR+1,NVAR))
+      ALLOCATE(YF_PATCH(YSURFEX_ARO_CUR%U%NSIZE_NATURE,YSURFEX_ARO_CUR%IM%I%NPATCH,NVAR+1,NOBSTYPE))
     ENDIF
     IF (( ZIVAR > 0 ) .AND. (ZIVAR <= (NVAR + 1) ))  THEN
       ! Set the global state values for this control value
@@ -317,7 +309,7 @@ INTEGER                           :: IOBS
           CASE("HU2M")
             YF_PATCH(:,:,ZIVAR,IOBS) = XAHU2M_ISBA(:,:)
           CASE("WG1")
-            YF_PATCH(:,:,ZIVAR,IOBS) = XWG(:,1,:)
+            YF_PATCH(:,:,ZIVAR,IOBS) = YSURFEX_ARO_CUR%IM%I%XWG(:,1,:)
           CASE DEFAULT
             CALL ABOR1_SFX("Mapping of "//XOBS(IOBS)//" is not defined in AROINI_SURFC!")
         END SELECT
@@ -327,13 +319,13 @@ INTEGER                           :: IOBS
       DO IIVAR = 1,NVAR
         SELECT CASE (TRIM(XVAR(IIVAR)))
           CASE("TG1")
-            XF(:,:,ZIVAR,IIVAR) = XTG(:,1,:)
+            XF(:,:,ZIVAR,IIVAR) = YSURFEX_ARO_CUR%IM%I%XTG(:,1,:)
           CASE("TG2")
-            XF(:,:,ZIVAR,IIVAR) = XTG(:,2,:)
+            XF(:,:,ZIVAR,IIVAR) = YSURFEX_ARO_CUR%IM%I%XTG(:,2,:)
           CASE("WG1")
-            XF(:,:,ZIVAR,IIVAR) = XWG(:,1,:)
+            XF(:,:,ZIVAR,IIVAR) = YSURFEX_ARO_CUR%IM%I%XWG(:,1,:)
           CASE("WG2")
-            XF(:,:,ZIVAR,IIVAR) = XWG(:,2,:)
+            XF(:,:,ZIVAR,IIVAR) = YSURFEX_ARO_CUR%IM%I%XWG(:,2,:)
           CASE DEFAULT
             CALL ABOR1_SFX("Mapping of "//TRIM(XVAR(IIVAR))//" is not defined in AROINI_SURFC!")
         END SELECT
@@ -341,6 +333,7 @@ INTEGER                           :: IOBS
     ENDIF
     ZIVAR=ZIVAR+1
   ENDIF  
+#endif
 
 END SUBROUTINE PROCESS_SURFEX_BLOCK
 

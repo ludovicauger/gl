@@ -1,8 +1,12 @@
 !     #########
-SUBROUTINE READ_NAMELISTS_ISBA_n(HPROGRAM, HINIT)
+SUBROUTINE READ_NAMELISTS_ISBA_n (IM, &
+                                  HPROGRAM, HINIT)
 !     #######################################################
 !
 !---------------------------    
+!
+!
+USE MODD_SURFEX_n, ONLY : ISBA_MODEL_t
 !
 USE MODD_SURF_PAR, ONLY : XUNDEF
 !
@@ -32,6 +36,9 @@ USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
+!
+TYPE(ISBA_MODEL_t), INTENT(INOUT) :: IM
+!
  CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
  CHARACTER(LEN=3),   INTENT(IN)  :: HINIT     ! choice of fields to initialize
 !
@@ -46,30 +53,30 @@ IF (LHOOK) CALL DR_HOOK('READ_NAMELISTS_ISBA_N',0,ZHOOK_HANDLE)
  CALL DEFAULT_ISBA(XTSTEP, XOUT_TSTEP,                            &
                      CROUGH,CRUNOFF,CALBEDO,CSCOND,              &
                      CC1DRY, CSOILFRZ, CDIFSFCOND, CSNOWRES,     &
-                     CCPSURF, XCGMAX, XCDRAG, CKSAT, CSOC,       &
-                     CTOPREG, CRAIN, CHORT, LFLOOD, LTRIP,       &
-                     LGLACIER, LCANOPY_DRAG, LVEGUPD,            &
-                     LSPINUPCARBS, LSPINUPCARBW,                 &
-                     XSPINMAXS, XSPINMAXW,                       &
-                     NNBYEARSPINS, NNBYEARSPINW                  )
+                     CCPSURF, XCGMAX, XCDRAG, CKSAT, LSOC,       &
+                     CRAIN, CHORT, LGLACIER, LCANOPY_DRAG,       &
+                     LVEGUPD, LSPINUPCARBS, LSPINUPCARBW,        &
+                     XSPINMAXS, XSPINMAXW, XCO2_START, XCO2_END, &
+                     NNBYEARSPINS, NNBYEARSPINW, LNITRO_DILU     )
 !
  CALL DEFAULT_CH_DEP(CCH_DRY_DEP)
  CALL DEFAULT_CH_BIO_FLUX(LCH_BIO_FLUX) 
 !           
  CALL DEFAULT_DIAG_ISBA(N2M,LSURF_BUDGET,L2M_MIN_ZS,LRAD_BUDGET,   &
                        LCOEF,LSURF_VARS,LSURF_EVAP_BUDGET,        &
-                       LSURF_MISC_BUDGET,LSURF_DIAG_ALBEDO,LSURF_BUDGETC,           &
-                       LSURF_MISC_DIF,LPATCH_BUDGET,              &
+                       LSURF_MISC_BUDGET,LSURF_DIAG_ALBEDO,       &
+                       LSURF_BUDGETC,LSURF_MISC_DIF,LPATCH_BUDGET,&
                        LPGD,LRESET_BUDGETC,LWATER_BUDGET,         &
                        XDIAG_TSTEP                                )     
 !      
- CALL DEFAULT_CROCUS(LSNOWDRIFT,LSNOWDRIFT_SUBLIM,XZ0ICEZ0SNOW,XRHOTHRESHOLD_ICE, &
-                 XALBICE1,XALBICE2,XALBICE3,XVAGING_NOGLACIER,XVAGING_GLACIER,    &
-                 XPERCENTAGEPORE,CSNOWMETAMO,CSNOWRAD)
+ CALL DEFAULT_CROCUS(LSNOWDRIFT,LSNOWDRIFT_SUBLIM,LSNOW_ABS_ZENITH,&
+                     CSNOWMETAMO,CSNOWRAD)
 !
- CALL READ_DEFAULT_ISBA_n(HPROGRAM)
+ CALL READ_DEFAULT_ISBA_n(IM%CHI, IM%DGEI, IM%DGI, IM%DGMI, IM%I, &
+                          HPROGRAM)
 !
- CALL READ_ISBA_CONF_n(HPROGRAM)
+ CALL READ_ISBA_CONF_n(IM%CHI, IM%DGEI, IM%DGI, IM%DGMI, IM%I, &
+                       HPROGRAM)
 !
 !
 SODELX(:)      = XUNDEF

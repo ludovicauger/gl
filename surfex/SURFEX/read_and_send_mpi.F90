@@ -1,3 +1,10 @@
+!----------------------------------------------------
+!!    MODIFICATIONS
+!!    -------------
+!!      Original       
+!!      J.Escobar      10/06/2013: replace DOUBLE PRECISION by REAL to handle problem for promotion of real on IBM SP
+!----------------------------------------------------
+!
 MODULE MODI_READ_AND_SEND_MPI
 !
 INTERFACE READ_AND_SEND_MPI
@@ -64,7 +71,7 @@ USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
-#ifndef NOMPI
+#ifdef SFX_MPI
 INCLUDE "mpif.h"
 #endif
 !
@@ -73,13 +80,13 @@ INTEGER, DIMENSION(:), INTENT(OUT) :: KWORK2
 !
 INTEGER, DIMENSION(:), INTENT(IN), OPTIONAL :: KMASK
 !
-#ifndef NOMPI
+#ifdef SFX_MPI
 INTEGER, DIMENSION(MPI_STATUS_SIZE) :: ISTATUS
 #endif
 INTEGER :: ICPT
 INTEGER :: I,J
 INTEGER :: INFOMPI
-DOUBLE PRECISION :: XTIME0
+REAL :: XTIME0
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
@@ -95,7 +102,7 @@ IF (NRANK==NPIO) THEN
   !
   DO I=1,NPROC-1
     !
-#ifndef NOMPI    
+#ifdef SFX_MPI
     XTIME0 = MPI_WTIME()
 #endif
     !
@@ -112,7 +119,7 @@ IF (NRANK==NPIO) THEN
       !
     ENDDO
     !
-#ifndef NOMPI    
+#ifdef SFX_MPI
     XTIME_NPIO_READ = XTIME_NPIO_READ + (MPI_WTIME() - XTIME0)
     !  
     IF (I<NPROC) THEN
@@ -132,7 +139,7 @@ ELSE
   ! 
   IDX_R = IDX_R + 1
   !  
-#ifndef NOMPI
+#ifdef SFX_MPI
   NWORK(:) = 0
   !  
   XTIME0 = MPI_WTIME()
@@ -170,7 +177,7 @@ USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
-#ifndef NOMPI
+#ifdef SFX_MPI
 INCLUDE "mpif.h"
 #endif
 !
@@ -179,14 +186,14 @@ INTEGER, DIMENSION(:,:), INTENT(OUT) :: KWORK2
 !
 INTEGER, DIMENSION(:), INTENT(IN), OPTIONAL :: KMASK
 !
-#ifndef NOMPI
+#ifdef SFX_MPI
 INTEGER, DIMENSION(MPI_STATUS_SIZE) :: ISTATUS
 #endif
 INTEGER :: IS2, IP2
 INTEGER :: ICPT
 INTEGER :: I,J, K
 INTEGER :: INFOMPI
-DOUBLE PRECISION :: XTIME0
+REAL XTIME0
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
@@ -212,7 +219,7 @@ IF (NRANK==NPIO) THEN
   !
   DO I=1,NPROC-1
     !
-#ifndef NOMPI    
+#ifdef SFX_MPI
     XTIME0 = MPI_WTIME()
 #endif
     !
@@ -229,7 +236,7 @@ IF (NRANK==NPIO) THEN
       !
     ENDDO
     !
-#ifndef NOMPI    
+#ifdef SFX_MPI
     XTIME_NPIO_READ = XTIME_NPIO_READ + (MPI_WTIME() - XTIME0)
     !  
     IF (I<NPROC) THEN
@@ -249,7 +256,7 @@ ELSE
   ! 
   IDX_R = IDX_R + 1
   !  
-#ifndef NOMPI
+#ifdef SFX_MPI
   NWORK2(:,1:IP2) = 0
   !  
   XTIME0 = MPI_WTIME()
@@ -287,7 +294,7 @@ USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
-#ifndef NOMPI
+#ifdef SFX_MPI
 INCLUDE "mpif.h"
 #endif
 !
@@ -296,13 +303,13 @@ REAL, DIMENSION(:), INTENT(OUT) :: PWORK2
 !
 INTEGER, DIMENSION(:), INTENT(IN), OPTIONAL :: KMASK
 !
-#ifndef NOMPI
+#ifdef SFX_MPI
 INTEGER, DIMENSION(MPI_STATUS_SIZE) :: ISTATUS
 #endif
 INTEGER :: ICPT
 INTEGER :: I,J
 INTEGER :: INFOMPI
-DOUBLE PRECISION   :: XTIME0
+REAL   :: XTIME0
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
@@ -318,7 +325,7 @@ IF (NRANK==NPIO) THEN
   !
   DO I=1,NPROC
     !
-#ifndef NOMPI
+#ifdef SFX_MPI
     XTIME0 = MPI_WTIME()
 #endif
     !
@@ -335,7 +342,7 @@ IF (NRANK==NPIO) THEN
       !
     ENDDO
     !
-#ifndef NOMPI    
+#ifdef SFX_MPI
     XTIME_NPIO_READ = XTIME_NPIO_READ + (MPI_WTIME() - XTIME0)
     !
     IF (I<NPROC) THEN
@@ -355,7 +362,7 @@ ELSE
   !  
   IDX_R = IDX_R + 1
   !
-#ifndef NOMPI
+#ifdef SFX_MPI
   XWORK(:) = 0.
   !
   XTIME0 = MPI_WTIME()
@@ -392,7 +399,7 @@ USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
-#ifndef NOMPI
+#ifdef SFX_MPI
 INCLUDE "mpif.h"
 #endif
 !
@@ -401,14 +408,14 @@ REAL, DIMENSION(:,:), INTENT(OUT) :: PWORK2
 !
 INTEGER, DIMENSION(:), INTENT(IN), OPTIONAL :: KMASK
 !
-#ifndef NOMPI
+#ifdef SFX_MPI
 INTEGER, DIMENSION(MPI_STATUS_SIZE) :: ISTATUS
 #endif
 INTEGER :: IS2, IP2
 INTEGER :: ICPT
 INTEGER :: I,J, K
 INTEGER :: INFOMPI
-DOUBLE PRECISION   :: XTIME0
+REAL   :: XTIME0
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
@@ -434,9 +441,9 @@ IF (NRANK==NPIO) THEN
   !
   DO I=1,NPROC
     !
-#ifndef NOMPI    
+#ifdef SFX_MPI
     XTIME0 = MPI_WTIME()
-#endif    
+#endif
     !
     ICPT = 0
     !    
@@ -451,7 +458,7 @@ IF (NRANK==NPIO) THEN
       !
     ENDDO
     !
-#ifndef NOMPI    
+#ifdef SFX_MPI
     XTIME_NPIO_READ = XTIME_NPIO_READ + (MPI_WTIME() - XTIME0)
     !
     IF (I<NPROC) THEN
@@ -471,7 +478,7 @@ ELSE
   !
   IDX_R = IDX_R + 1
   !
-#ifndef NOMPI
+#ifdef SFX_MPI
   XWORK2(:,1:IP2) = 0.
   !
   XTIME0 = MPI_WTIME()
@@ -507,7 +514,7 @@ USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
-#ifndef NOMPI
+#ifdef SFX_MPI
 INCLUDE "mpif.h"
 #endif
 !
@@ -516,14 +523,14 @@ REAL, DIMENSION(:,:,:), INTENT(OUT) :: PWORK2
 !
 INTEGER, DIMENSION(:), INTENT(IN), OPTIONAL :: KMASK
 !
-#ifndef NOMPI
+#ifdef SFX_MPI
 INTEGER, DIMENSION(MPI_STATUS_SIZE) :: ISTATUS
 #endif
 INTEGER :: IP2, IS2, IP3, IS3
 INTEGER :: ICPT 
 INTEGER :: I,J
 INTEGER :: INFOMPI
-DOUBLE PRECISION   :: XTIME0
+REAL   :: XTIME0
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
@@ -551,9 +558,9 @@ IF (NRANK==NPIO) THEN
   !  
   DO I=1,NPROC
     !
-#ifndef NOMPI    
+#ifdef SFX_MPI
     XTIME0 = MPI_WTIME()
-#endif    
+#endif
     ! 
     ICPT = 0
     !
@@ -568,9 +575,9 @@ IF (NRANK==NPIO) THEN
       !
     ENDDO
     !
-#ifndef NOMPI    
+#ifdef SFX_MPI
     XTIME_NPIO_READ = XTIME_NPIO_READ + (MPI_WTIME() - XTIME0)
-    !    
+    !
     IF (I<NPROC) THEN
       XTIME0 = MPI_WTIME()
       CALL MPI_SEND(XWORK3(:,1:IP2,1:IP3),NSIZE*IP2*IP3*KIND(XWORK3)/4,MPI_REAL,I,IDX_R,NCOMM,INFOMPI)
@@ -588,7 +595,7 @@ ELSE
   !  
   IDX_R = IDX_R + 1
   !
-#ifndef NOMPI
+#ifdef SFX_MPI
   XWORK3(:,1:IP2,1:IP3) = 0.
   !
   XTIME0 = MPI_WTIME()  

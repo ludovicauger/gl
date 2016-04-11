@@ -1,4 +1,10 @@
 MODULE MODI_GATHER_AND_WRITE_MPI
+!----------------------------------------------------
+!!    MODIFICATIONS
+!!    -------------
+!!      Original       
+!!      J.Escobar      10/06/2013: replace DOUBLE PRECISION by REAL to handle problem for promotion of real on IBM SP
+!----------------------------------------------------
 !
 INTERFACE GATHER_AND_WRITE_MPI
 !
@@ -74,7 +80,7 @@ USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
-#ifndef NOMPI
+#ifdef SFX_MPI
 INCLUDE "mpif.h"
 #endif
 !
@@ -84,9 +90,9 @@ INTEGER, DIMENSION(:), INTENT(OUT) :: KWORK2
 INTEGER, DIMENSION(:), INTENT(IN), OPTIONAL :: KMASK
 !
 INTEGER, DIMENSION(NSIZE) :: IINTER
-DOUBLE PRECISION   :: XTIME0
+REAL   :: XTIME0
 !
-#ifndef NOMPI
+#ifdef SFX_MPI
 INTEGER, DIMENSION(MPI_STATUS_SIZE) :: ISTATUS
 #endif
 INTEGER :: ICPT
@@ -101,7 +107,7 @@ IF (LHOOK) CALL DR_HOOK('GATHER_AND_WRITE_MPI_N1D',0,ZHOOK_HANDLE)
 !
 NWORK(NINDX1SFX:NINDX2SFX) = 0
 !
-#ifndef NOMPI
+#ifdef SFX_MPI
 XTIME0 = MPI_WTIME()
 #endif
 !
@@ -111,7 +117,7 @@ ELSE
   NWORK(NINDX1SFX:NINDX2SFX) = KWORK(:)
 ENDIF
 !
-#ifndef NOMPI
+#ifdef SFX_MPI
 XTIME_CALC_WRITE = XTIME_CALC_WRITE + (MPI_WTIME() - XTIME0)
 !
 XTIME0 = MPI_WTIME()
@@ -119,7 +125,7 @@ XTIME0 = MPI_WTIME()
 !
 !$OMP BARRIER
 !
-#ifndef NOMPI
+#ifdef SFX_MPI
 XTIME_OMP_BARR = XTIME_OMP_BARR + (MPI_WTIME() - XTIME0)
 #endif
 !
@@ -129,7 +135,7 @@ IF (NRANK/=NPIO) THEN
   !
   IDX_W = IDX_W + 1
   !  
-#ifndef NOMPI
+#ifdef SFX_MPI
   XTIME0 = MPI_WTIME()
   CALL MPI_SEND(NWORK,SIZE(NWORK)*KIND(NWORK)/4,MPI_INTEGER,NPIO,IDX_W,NCOMM,INFOMPI)
   XTIME_COMM_WRITE = XTIME_COMM_WRITE + (MPI_WTIME() - XTIME0)
@@ -156,23 +162,23 @@ ELSE
   !
   DO I=1,NPROC
     !
-#ifndef NOMPI    
+#ifdef SFX_MPI
     XTIME0 = MPI_WTIME()
-#endif    
+#endif
     !
     IF (I<NPROC) THEN
-#ifndef NOMPI
+#ifdef SFX_MPI
       CALL MPI_RECV(IINTER,SIZE(IINTER)*KIND(IINTER)/4,MPI_INTEGER,I,IDX_W,NCOMM,ISTATUS,INFOMPI)
 #endif
     ELSE
       IINTER(1:SIZE(NWORK)) = NWORK(:)
     ENDIF
     !
-#ifndef NOMPI     
+#ifdef SFX_MPI
     XTIME_COMM_WRITE = XTIME_COMM_WRITE + (MPI_WTIME() - XTIME0)
     !
     XTIME0 = MPI_WTIME()
-#endif     
+#endif
     !
     ICPT = 0
     !    
@@ -185,9 +191,9 @@ ELSE
       !
     ENDDO
     !
-#ifndef NOMPI     
+#ifdef SFX_MPI
     XTIME_CALC_WRITE = XTIME_CALC_WRITE + (MPI_WTIME() - XTIME0)
-#endif     
+#endif
     !
   ENDDO
   !
@@ -218,7 +224,7 @@ USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
-#ifndef NOMPI
+#ifdef SFX_MPI
 INCLUDE "mpif.h"
 #endif
 !
@@ -228,9 +234,9 @@ INTEGER, DIMENSION(:,:), INTENT(OUT) :: KWORK2
 INTEGER, DIMENSION(:), INTENT(IN), OPTIONAL :: KMASK
 !
 INTEGER, DIMENSION(NSIZE,SIZE(KWORK2,2)) :: IINTER
-DOUBLE PRECISION   :: XTIME0
+REAL   :: XTIME0
 !
-#ifndef NOMPI
+#ifdef SFX_MPI
 INTEGER, DIMENSION(MPI_STATUS_SIZE) :: ISTATUS
 #endif
 INTEGER :: ICPT, IX2, IS1, IS2, IP1, IP2
@@ -255,7 +261,7 @@ ENDIF
 !
 NWORK2(NINDX1SFX:NINDX2SFX,1:IP2) = 0
 !
-#ifndef NOMPI
+#ifdef SFX_MPI
 XTIME0 = MPI_WTIME()
 #endif
 !
@@ -267,7 +273,7 @@ IF (SIZE(KWORK,1)>0) THEN
   ENDIF
 ENDIF
 !
-#ifndef NOMPI
+#ifdef SFX_MPI
 XTIME_CALC_WRITE = XTIME_CALC_WRITE + (MPI_WTIME() - XTIME0)
 !
 XTIME0 = MPI_WTIME()
@@ -275,7 +281,7 @@ XTIME0 = MPI_WTIME()
 !
 !$OMP BARRIER
 !
-#ifndef NOMPI
+#ifdef SFX_MPI
 XTIME_OMP_BARR = XTIME_OMP_BARR + (MPI_WTIME() - XTIME0)
 #endif
 !
@@ -285,7 +291,7 @@ IF (NRANK/=NPIO) THEN
   !
   IDX_W = IDX_W + 1
   !  
-#ifndef NOMPI
+#ifdef SFX_MPI
   XTIME0 = MPI_WTIME()
   CALL MPI_SEND(NWORK2(:,1:IP2),NSIZE*IP2*KIND(NWORK2)/4,MPI_INTEGER,NPIO,IDX_W,NCOMM,INFOMPI)
   XTIME_COMM_WRITE = XTIME_COMM_WRITE + (MPI_WTIME() - XTIME0)
@@ -313,23 +319,23 @@ ELSE
   !
   DO I=1,NPROC
     !
-#ifndef NOMPI    
+#ifdef SFX_MPI
     XTIME0 = MPI_WTIME()
-#endif    
+#endif
     !
     IF (I<NPROC) THEN
-#ifndef NOMPI
+#ifdef SFX_MPI
       CALL MPI_RECV(IINTER,SIZE(IINTER)*KIND(IINTER)/4,MPI_INTEGER,I,IDX_W,NCOMM,ISTATUS,INFOMPI)
 #endif
     ELSE
       IINTER(:,:) = NWORK2(:,1:IP2)
     ENDIF
     !
-#ifndef NOMPI     
+#ifdef SFX_MPI
     XTIME_COMM_WRITE = XTIME_COMM_WRITE + (MPI_WTIME() - XTIME0)
     !
     XTIME0 = MPI_WTIME()
-#endif     
+#endif
     !
     ICPT = 0
     !  
@@ -342,9 +348,9 @@ ELSE
       !
     ENDDO
     !
-#ifndef NOMPI     
+#ifdef SFX_MPI
     XTIME_CALC_WRITE = XTIME_CALC_WRITE + (MPI_WTIME() - XTIME0)
-#endif     
+#endif
     !
   ENDDO
   !

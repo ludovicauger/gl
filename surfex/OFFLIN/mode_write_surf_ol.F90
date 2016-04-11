@@ -9,9 +9,11 @@ END INTERFACE
 INTERFACE WRITE_SURF0_TIME_OL
         MODULE PROCEDURE WRITE_SURFX0_TIME_OL
 END INTERFACE
-INTERFACE WRITE_SURFN_OL
+INTERFACE WRITE_SURFX1N1_OL
         MODULE PROCEDURE WRITE_SURFX1_OL
         MODULE PROCEDURE WRITE_SURFN1_OL
+END INTERFACE
+INTERFACE WRITE_SURFL1X2_OL
         MODULE PROCEDURE WRITE_SURFL1_OL
         MODULE PROCEDURE WRITE_SURFX2_OL
 END INTERFACE
@@ -339,11 +341,15 @@ END SUBROUTINE WRITE_TIME_DIM
 END SUBROUTINE WRITE_SURFX0_TIME_OL
 !
 !     #############################################################
-      SUBROUTINE WRITE_SURFX1_OL(HREC,PFIELD,KRESP,HCOMMENT,HDIR)
+      SUBROUTINE WRITE_SURFX1_OL (&
+                                  HREC,PFIELD,KRESP,HCOMMENT,HDIR)
 !     #############################################################
 !
 !!****  *WRITEX1* - routine to fill a real 1D array for the externalised surface 
 !  
+!
+!
+!
 USE MODD_SURFEX_MPI, ONLY : NRANK, NPIO, NCOMM, NPROC, XTIME_NPIO_WRITE, &
                             XTIME_COMM_WRITE, WLOG_MPI
 USE MODD_SURFEX_OMP, ONLY : CWORK0, NWORK0, NWORKVAR, NWORKB, NWORKDIMS, &
@@ -352,7 +358,7 @@ USE MODD_SURFEX_OMP, ONLY : CWORK0, NWORK0, NWORKVAR, NWORKB, NWORKDIMS, &
 USE MODD_IO_SURF_OL, ONLY: LMASK, NMASK, NMASK_IGN, XSTART, &
                            XSTRIDE, LPARTW, XSTARTW, XCOUNTW
 !
-USE MODI_IO_BUFF_n
+USE MODI_IO_BUFF
 USE MODI_OL_FIND_FILE_WRITE
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -362,11 +368,13 @@ IMPLICIT NONE
 !
 INCLUDE "netcdf.inc"
 !
-#ifndef NOMPI
+#ifdef SFX_MPI
 INCLUDE "mpif.h"
 #endif
 !
 !*      0.1   Declarations of arguments
+!
+!
 !
  CHARACTER(LEN=12),   INTENT(IN) :: HREC     ! name of the article to be read
 REAL, DIMENSION(:),  INTENT(IN) :: PFIELD   ! array containing the data field
@@ -403,7 +411,8 @@ NWORKLEN(:) = 0
 CWORK0 = ""
 NWORKB=0
 !
- CALL IO_BUFF_n(HREC,'W',LWORK0)
+ CALL IO_BUFF(&
+                HREC,'W',LWORK0)
 !
 !$OMP END SINGLE
 !
@@ -412,12 +421,12 @@ IF (LWORK0) RETURN
 !
 IF (NRANK==NPIO) THEN 
   !
-#ifndef NOMPI  
+#ifdef SFX_MPI
   XTIME0 = MPI_WTIME()
 #endif
-  !  
+  !
 !$OMP SINGLE
-  !    
+  !
   ! 0. find filename
   ! -----------------
   CALL OL_FIND_FILE_WRITE(HREC,NWORK0)
@@ -451,10 +460,10 @@ IF (NRANK==NPIO) THEN
   IDIMLEN = NWORKLEN
   YNAME = CWORK0
   !
-#ifndef NOMPI  
+#ifdef SFX_MPI
   XTIME_NPIO_WRITE = XTIME_NPIO_WRITE + (MPI_WTIME() - XTIME0)
 #endif
-  !  
+  !
 ELSE
   IVAR_ID = 0
   INDIMS = 0
@@ -466,9 +475,9 @@ ENDIF
 KRESP = NWORKB
 !
 IF (NPROC>1) THEN
-#ifndef NOMPI        
+#ifdef SFX_MPI
   XTIME0 = MPI_WTIME()
-!$OMP SINGLE  
+!$OMP SINGLE
   CALL MPI_BCAST(NWORK0,KIND(NWORK0)/4,MPI_INTEGER,NPIO,NCOMM,INFOMPI)
 !$OMP END SINGLE
   XTIME_COMM_WRITE = XTIME_COMM_WRITE + (MPI_WTIME() - XTIME0)
@@ -530,7 +539,7 @@ ENDIF
 !
 IF (NRANK==NPIO) THEN
   !
-#ifndef NOMPI  
+#ifdef SFX_MPI
   XTIME0 = MPI_WTIME()
 #endif
   !
@@ -561,7 +570,7 @@ IF (NRANK==NPIO) THEN
   !
 !$OMP END SINGLE NOWAIT
   !
-#ifndef NOMPI  
+#ifdef SFX_MPI
   XTIME_NPIO_WRITE = XTIME_NPIO_WRITE + (MPI_WTIME() - XTIME0)
 #endif
   !  
@@ -597,7 +606,7 @@ IMPLICIT NONE
 !
 INCLUDE "netcdf.inc"
 !
-#ifndef NOMPI
+#ifdef SFX_MPI
 INCLUDE "mpif.h"
 #endif
 !
@@ -637,12 +646,12 @@ NWORKB=0
 !
 IF (NRANK==NPIO) THEN
   !
-#ifndef NOMPI  
+#ifdef SFX_MPI
   XTIME0 = MPI_WTIME()
 #endif
-  !  
+  !
 !$OMP SINGLE
-  !  
+  !
   ! 0. find filename
   ! -----------------
   CALL OL_FIND_FILE_WRITE(HREC,NWORK0)
@@ -677,10 +686,10 @@ IF (NRANK==NPIO) THEN
   IDIMLEN = NWORKLEN
   YNAME = CWORK0
   !
-#ifndef NOMPI  
+#ifdef SFX_MPI
   XTIME_NPIO_WRITE = XTIME_NPIO_WRITE + (MPI_WTIME() - XTIME0)
 #endif
-  ! 
+  !
 ELSE
   IVAR_ID = 0
   INDIMS = 0
@@ -693,9 +702,9 @@ ENDIF
 KRESP = NWORKB
 !
 IF (NPROC>1) THEN
-#ifndef NOMPI        
+#ifdef SFX_MPI
   XTIME0 = MPI_WTIME()
-!$OMP SINGLE  
+!$OMP SINGLE
   CALL MPI_BCAST(NWORK0,KIND(NWORK0)/4,MPI_INTEGER,NPIO,NCOMM,INFOMPI)
 !$OMP END SINGLE
   XTIME_COMM_WRITE = XTIME_COMM_WRITE + (MPI_WTIME() - XTIME0)  
@@ -761,12 +770,12 @@ ENDIF
 !
 IF (NRANK==NPIO) THEN
   !
-#ifndef NOMPI  
+#ifdef SFX_MPI
   XTIME0 = MPI_WTIME()
 #endif
-  !   
+  !
 !$OMP SINGLE
-  !   
+  !
   ! 2. Put variable
   !----------------------------
   IF (LPARTW) THEN
@@ -794,10 +803,10 @@ IF (NRANK==NPIO) THEN
   !
 !$OMP END SINGLE NOWAIT
   !
-#ifndef NOMPI  
+#ifdef SFX_MPI
   XTIME_NPIO_WRITE = XTIME_NPIO_WRITE + (MPI_WTIME() - XTIME0)
 #endif
-  !  
+  !
 ENDIF
 !
 IF (LHOOK) CALL DR_HOOK('MODE_WRITE_SURF_OL:WRITE_SURFX2_OL:WRITE_DATAX2_OL',1,ZHOOK_HANDLE)
@@ -807,10 +816,12 @@ END SUBROUTINE WRITE_DATAX2_OL
 END SUBROUTINE WRITE_SURFX2_OL
 
 !     #############################################################
-      SUBROUTINE WRITE_SURFN1_OL(HREC,KFIELD,KRESP,HCOMMENT,HDIR)
+      SUBROUTINE WRITE_SURFN1_OL (&
+                                  HREC,KFIELD,KRESP,HCOMMENT,HDIR)
 !     #############################################################
 !
 !!****  *WRITEN0* - routine to read an integer
+!
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -818,6 +829,7 @@ USE PARKIND1  ,ONLY : JPRB
 IMPLICIT NONE
 !
 !*      0.1   Declarations of arguments
+!
 !
  CHARACTER(LEN=12),      INTENT(IN)  :: HREC     ! name of the article to be read
 INTEGER, DIMENSION(:),  INTENT(IN)  :: KFIELD   ! the integer scalar to be read
@@ -835,7 +847,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MODE_WRITE_SURF_OL:WRITE_SURFN1_OL',0,ZHOOK_HANDLE)
 !
 ZFIELD=FLOAT(KFIELD)
- CALL WRITE_SURFX1_OL(HREC,ZFIELD,KRESP,HCOMMENT,HDIR)
+ CALL WRITE_SURFX1_OL(&
+                      HREC,ZFIELD,KRESP,HCOMMENT,HDIR)
 !
 IF (LHOOK) CALL DR_HOOK('MODE_WRITE_SURF_OL:WRITE_SURFN1_OL',1,ZHOOK_HANDLE)
 !
@@ -859,7 +872,7 @@ IMPLICIT NONE
 !
 INCLUDE "netcdf.inc"
 !
-#ifndef NOMPI
+#ifdef SFX_MPI
 INCLUDE "mpif.h"
 #endif
 !
@@ -891,7 +904,7 @@ KRESP=0
 !
 IF ( NRANK==NPIO ) THEN
   !
-#ifndef NOMPI  
+#ifdef SFX_MPI
   XTIME0 = MPI_WTIME()
 #endif
 
@@ -924,8 +937,8 @@ IF ( NRANK==NPIO ) THEN
   ENDDO
   !
 !$OMP END SINGLE
-  !   
-#ifndef NOMPI  
+  !
+#ifdef SFX_MPI
   XTIME_NPIO_WRITE = XTIME_NPIO_WRITE + (MPI_WTIME() - XTIME0)
 #endif
   !

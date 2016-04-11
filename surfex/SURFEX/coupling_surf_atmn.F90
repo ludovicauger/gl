@@ -1,9 +1,11 @@
-SUBROUTINE COUPLING_SURF_ATM_n(HPROGRAM, HCOUPLING, PTIMEC,                                &
+!     #################################################################################
+SUBROUTINE COUPLING_SURF_ATM_n (YSC, &
+                                HPROGRAM, HCOUPLING, PTIMEC,                                &
                PTSTEP, KYEAR, KMONTH, KDAY, PTIME, KI, KSV, KSW, PTSUN, PZENITH,           &
                PZENITH2,PAZIM,PZREF, PUREF, PZS, PU, PV, PQA, PTA, PRHOA, PSV, PCO2,       &
                HSV, PRAIN, PSNOW, PLW, PDIR_SW, PSCA_SW, PSW_BANDS, PPS, PPA,              &
                PSFTQ, PSFTH, PSFTS, PSFCO2, PSFU, PSFV,                                    &
-               PTRAD, PDIR_ALB, PSCA_ALB, PLWNETM, PEMIS,                                   &
+               PTRAD, PDIR_ALB, PSCA_ALB, PEMIS, PTSURF, PZ0, PZ0H, PQSURF,                &
                PPEW_A_COEF, PPEW_B_COEF,                                                   &
                PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
                HTEST                                                                       )
@@ -31,35 +33,27 @@ SUBROUTINE COUPLING_SURF_ATM_n(HPROGRAM, HCOUPLING, PTIMEC,                     
 !!      Original    01/2004
 !!      Modified    09/2011 by S.Queguiner: Add total CO2 surface flux (anthropo+biogenic) as diagnostic
 !!      Modified    11/2011 by S.Queguiner: Add total Chemical surface flux (anthropo) as diagnostic
-!!      Modified    09/2014 by C.Wastl: Implementation of orographic shadowing
-!!      Modified    04/2015 by A. Mary: Ororad rewriting
+!!      B. Decharme 04/2013 new coupling variables and replace RW_PRECIP_n by CPL_GCM_n
+!!      Modified    06/2013 by J.Escobar  : replace DOUBLE PRECISION by REAL to handle problem for promotion of real on IBM SP
+!!      R. Séférian 03/2014 Adding decoupling between CO2 seen by photosynthesis and radiative CO2
 !!-------------------------------------------------------------
+!
+!
+USE MODD_SURFEX_n, ONLY : SURFEX_t
 !
 USE MODD_SURF_CONF,      ONLY : CPROGNAME
 USE MODD_SURF_PAR,       ONLY : XUNDEF
-USE MODD_CSTS,           ONLY : XP00, XCPD, XRD, XAVOGADRO
-USE MODD_SURF_ATM_GRID_n,ONLY : XLON
-USE MODD_SURF_ATM_n,     ONLY : NDIM_SEA, NDIM_WATER, NDIM_TOWN, NDIM_NATURE, &
-                                NSIZE_SEA, NSIZE_WATER, NSIZE_TOWN, NSIZE_NATURE, &
-                                NR_SEA,    NR_WATER,    NR_TOWN,    NR_NATURE,    &
-                                XSEA,      XWATER,      XTOWN,      XNATURE,      &
-                                TTIME, NSIZE_FULL
-USE MODD_SURF_ATM_SSO_n, ONLY : CROUGH, &
-                                XAVG_SLO, XSLOPE_DIR, XFRAC_DIR, &
-                                XSVF, XSHA_DIR, XSHB_DIR, &
-                                LORORAD, NSECTORS, LDSV, LDSH, LDSL 
+USE MODD_CSTS,           ONLY : XP00, XCPD, XRD, XAVOGADRO, XMD
+USE MODD_CO2V_PAR,       ONLY : XMCO2 
+USE MODD_SURF_ATM,       ONLY : LCPL_GCM, XCO2UNCPL
 USE MODD_DATA_COVER_PAR, ONLY : NTILESFC
-USE MODD_SV_n,           ONLY : NBEQ,NSV_CHSBEG,NSV_CHSEND, &
-                                NDSTEQ,NSV_DSTBEG,NSV_DSTEND,&
-                                NAEREQ,NSV_AERBEG,NSV_AEREND, CSV
 !
-USE MODD_CH_SURF_n,      ONLY : LCH_SURF_EMIS, CCH_EMIS
-USE MODD_CH_EMIS_FIELD_n,ONLY : TSEMISS
 !
 USE MODD_SURFEX_MPI, ONLY : XTIME_SEA, XTIME_WATER, XTIME_NATURE, XTIME_TOWN
 !
 USE MODI_ADD_FORECAST_TO_DATE_SURF
 USE MODI_AVERAGE_FLUX
+USE MODI_AVERAGE_PHY
 USE MODI_AVERAGE_RAD
 USE MODI_DIAG_INLINE_SURF_ATM_n
 USE MODI_CH_EMISSION_FLUX_n
@@ -67,8 +61,6 @@ USE MODI_CH_EMISSION_SNAP_n
 USE MODI_CH_EMISSION_TO_ATM_n
 USE MODI_SSO_Z0_FRICTION_n
 USE MODI_SSO_BE04_FRICTION_n
-!
-USE MODI_RW_PRECIP_n
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -82,16 +74,18 @@ USE MODI_COUPLING_NATURE_n
 USE MODI_COUPLING_SEA_n
 !
 USE MODI_COUPLING_TOWN_n
-USE MODI_GET_LUOUT
-USE MODD_CSTS ,ONLY : XPI
+!
+USE MODI_CPL_GCM_n
 !
 IMPLICIT NONE
 !
-#ifndef NOMPI
+#ifdef SFX_MPI
 INCLUDE 'mpif.h'
 #endif
 !
 !*      0.1    declarations of arguments
+!
+TYPE(SURFEX_t), INTENT(INOUT) :: YSC
 !
  CHARACTER(LEN=6),    INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
  CHARACTER(LEN=1),    INTENT(IN)  :: HCOUPLING ! type of coupling
@@ -119,35 +113,40 @@ REAL, DIMENSION(KI,KSV),INTENT(IN) :: PSV     ! scalar variables
  CHARACTER(LEN=6), DIMENSION(KSV),INTENT(IN):: HSV  ! name of all scalar variables
 REAL, DIMENSION(KI), INTENT(IN)  :: PU        ! zonal wind                            (m/s)
 REAL, DIMENSION(KI), INTENT(IN)  :: PV        ! meridian wind                         (m/s)
-REAL, DIMENSION(KI,KSW),INTENT(INOUT) :: PDIR_SW ! direct  solar radiation (on horizontal surf.)
+REAL, DIMENSION(KI,KSW),INTENT(IN) :: PDIR_SW ! direct  solar radiation (on horizontal surf.)
 !                                             !                                       (W/m2)
-REAL, DIMENSION(KI,KSW),INTENT(INOUT) :: PSCA_SW ! diffuse solar radiation (on horizontal surf.)
+REAL, DIMENSION(KI,KSW),INTENT(IN) :: PSCA_SW ! diffuse solar radiation (on horizontal surf.)
 !                                             !                                       (W/m2)
 REAL, DIMENSION(KSW),INTENT(IN)  :: PSW_BANDS ! mean wavelength of each shortwave band (m)
 REAL, DIMENSION(KI), INTENT(IN)  :: PZENITH   ! zenithal angle at t  (radian from the vertical)
 REAL, DIMENSION(KI), INTENT(IN)  :: PZENITH2  ! zenithal angle at t+1(radian from the vertical)
-REAL, DIMENSION(KI), INTENT(IN)  :: PAZIM     ! azimuthal angle      (radian from South, clockwise)
-REAL, DIMENSION(KI), INTENT(INOUT)  :: PLW       ! longwave radiation (on horizontal surf.)
+REAL, DIMENSION(KI), INTENT(IN)  :: PAZIM     ! azimuthal angle      (radian from North, clockwise)
+REAL, DIMENSION(KI), INTENT(IN)  :: PLW       ! longwave radiation (on horizontal surf.)
 !                                             !                                       (W/m2)
 REAL, DIMENSION(KI), INTENT(IN)  :: PPS       ! pressure at atmospheric model surface (Pa)
 REAL, DIMENSION(KI), INTENT(IN)  :: PPA       ! pressure at forcing level             (Pa)
 REAL, DIMENSION(KI), INTENT(IN)  :: PZS       ! atmospheric model orography           (m)
 REAL, DIMENSION(KI), INTENT(IN)  :: PCO2      ! CO2 concentration in the air          (kg/m3)
-REAL, DIMENSION(KI), INTENT(INOUT) :: PSNOW     ! snow precipitation                    (kg/m2/s)
-REAL, DIMENSION(KI), INTENT(INOUT) :: PRAIN     ! liquid precipitation                  (kg/m2/s)
+REAL, DIMENSION(KI), INTENT(IN)  :: PSNOW     ! snow precipitation                    (kg/m2/s)
+REAL, DIMENSION(KI), INTENT(IN)  :: PRAIN     ! liquid precipitation                  (kg/m2/s)
 !
 !
 REAL, DIMENSION(KI), INTENT(OUT) :: PSFTH     ! flux of heat                          (W/m2)
 REAL, DIMENSION(KI), INTENT(OUT) :: PSFTQ     ! flux of water vapor                   (kg/m2/s)
 REAL, DIMENSION(KI), INTENT(OUT) :: PSFU      ! zonal momentum flux                   (Pa)
 REAL, DIMENSION(KI), INTENT(OUT) :: PSFV      ! meridian momentum flux                (Pa)
-REAL, DIMENSION(KI), INTENT(OUT) :: PSFCO2    ! flux of CO2                           (kg/m2/s)
+REAL, DIMENSION(KI), INTENT(OUT) :: PSFCO2    ! flux of CO2                           (m/s*kg_CO2/kg_air)
 REAL, DIMENSION(KI,KSV),INTENT(OUT):: PSFTS   ! flux of scalar var.                   (kg/m2/s)
 !
 REAL, DIMENSION(KI), INTENT(INOUT) :: PTRAD     ! radiative temperature                 (K)
-REAL, DIMENSION(KI,KSW),INTENT(INOUT):: PDIR_ALB! direct albedo for each spectral band  (-)
-REAL, DIMENSION(KI,KSW),INTENT(INOUT):: PSCA_ALB! diffuse albedo for each spectral band (-)
+REAL, DIMENSION(KI,KSW),INTENT(OUT):: PDIR_ALB  ! direct albedo for each spectral band  (-)
+REAL, DIMENSION(KI,KSW),INTENT(OUT):: PSCA_ALB  ! diffuse albedo for each spectral band (-)
 REAL, DIMENSION(KI), INTENT(INOUT) :: PEMIS     ! emissivity                            (-)
+!
+REAL, DIMENSION(KI), INTENT(OUT)   :: PTSURF    ! surface effective temperature         (K)
+REAL, DIMENSION(KI), INTENT(INOUT) :: PZ0       ! roughness length for momentum         (m)
+REAL, DIMENSION(KI), INTENT(INOUT) :: PZ0H      ! roughness length for heat             (m)
+REAL, DIMENSION(KI), INTENT(INOUT) :: PQSURF    ! specific humidity at surface          (kg/kg)
 !
 REAL, DIMENSION(KI), INTENT(IN) :: PPEW_A_COEF! implicit coefficients
 REAL, DIMENSION(KI), INTENT(IN) :: PPEW_B_COEF! needed if HCOUPLING='I'
@@ -155,9 +154,7 @@ REAL, DIMENSION(KI), INTENT(IN) :: PPET_A_COEF
 REAL, DIMENSION(KI), INTENT(IN) :: PPEQ_A_COEF
 REAL, DIMENSION(KI), INTENT(IN) :: PPET_B_COEF
 REAL, DIMENSION(KI), INTENT(IN) :: PPEQ_B_COEF
- CHARACTER(LEN=2),    INTENT(IN) :: HTEST ! must be equal to 'OK'
-!orographic shadowing
-REAL, DIMENSION(KI), INTENT(INOUT) :: PLWNETM !netto longwave radiation
+CHARACTER(LEN=2),    INTENT(IN) :: HTEST ! must be equal to 'OK'
 !
 !
 !*      0.2    declarations of local variables
@@ -184,46 +181,45 @@ REAL, DIMENSION(KI,NTILESFC) :: ZSFV_TILE      ! meridian momentum flux
 REAL, DIMENSION(KI,NTILESFC) :: ZTRAD_TILE     ! radiative surface temperature
 REAL, DIMENSION(KI,NTILESFC) :: ZEMIS_TILE     ! emissivity
 REAL, DIMENSION(KI,NTILESFC) :: ZFRAC_TILE     ! fraction of each surface type
+REAL, DIMENSION(KI,NTILESFC) :: ZTSURF_TILE    ! surface effective temperature
+REAL, DIMENSION(KI,NTILESFC) :: ZZ0_TILE       ! roughness length for momentum
+REAL, DIMENSION(KI,NTILESFC) :: ZZ0H_TILE      ! roughness length for heat
+REAL, DIMENSION(KI,NTILESFC) :: ZQSURF_TILE    ! specific humidity at surface
 !
 REAL, DIMENSION(KI,KSW,NTILESFC) :: ZDIR_ALB_TILE ! direct albedo
 REAL, DIMENSION(KI,KSW,NTILESFC) :: ZSCA_ALB_TILE ! diffuse albedo
 !
-DOUBLE PRECISION :: XTIME0
+REAL :: XTIME0
 !
 INTEGER :: IINDEXEND
 INTEGER :: INBTS, JI
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-!orographic shadowing
-INTEGER :: ILUOUT    ! output listing logical unit
-INTEGER :: IKER
-!  
+!
 !-------------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('COUPLING_SURF_ATM_N',0,ZHOOK_HANDLE)
-CALL GET_LUOUT(HPROGRAM,ILUOUT)
 CPROGNAME=HPROGRAM
 !
 IF (HTEST/='OK') THEN
   CALL ABOR1_SFX('COUPLING_SURF_ATMN: FATAL ERROR DURING ARGUMENT TRANSFER')
 END IF
-
 !
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 ! Time evolution
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 !
-TTIME%TIME = TTIME%TIME + PTSTEP
- CALL ADD_FORECAST_TO_DATE_SURF(TTIME%TDATE%YEAR,TTIME%TDATE%MONTH,TTIME%TDATE%DAY,TTIME%TIME)
+YSC%U%TTIME%TIME = YSC%U%TTIME%TIME + PTSTEP
+ CALL ADD_FORECAST_TO_DATE_SURF(YSC%U%TTIME%TDATE%YEAR,YSC%U%TTIME%TDATE%MONTH,&
+                                YSC%U%TTIME%TDATE%DAY,YSC%U%TTIME%TIME)
 !
 !-------------------------------------------------------------------------------------
 ! Preliminaries: Tile related operations
 !-------------------------------------------------------------------------------------
 ! FLAGS for the various surfaces:
 !
-GSEA      = NDIM_SEA    >0
-GWATER    = NDIM_WATER  >0
-GTOWN     = NDIM_TOWN   >0
-GNATURE   = NDIM_NATURE >0
+GSEA      = YSC%U%NDIM_SEA    >0
+GWATER    = YSC%U%NDIM_WATER  >0
+GTOWN     = YSC%U%NDIM_TOWN   >0
+GNATURE   = YSC%U%NDIM_NATURE >0
 
 !
 ! Tile counter:
@@ -246,11 +242,14 @@ ZSFTS_TILE(:,:,:)     = 0.
 ZSFCO2_TILE(:,:)      = 0.
 ZSFU_TILE(:,:)        = XUNDEF
 ZSFV_TILE(:,:)        = XUNDEF
+ZTSURF_TILE(:,:)      = XUNDEF
+ZZ0_TILE(:,:)         = XUNDEF
+ZZ0H_TILE(:,:)        = XUNDEF
+ZQSURF_TILE(:,:)      = XUNDEF
 !
 ! Fractions for each tile:
 !
 ZFRAC_TILE(:,:)    = 0.0
-
 !
 ! initialization of implicit coefficients:
 !
@@ -271,26 +270,13 @@ ELSE
 END IF
 !
 !--------------------------------------------------------------------------------------
-! Initialize/Save precip and zenith field for a ARPEGE/ALADIN run
-!--------------------------------------------------------------------------------------
-!
- CALL RW_PRECIP_n(HPROGRAM,PRAIN,PSNOW)
-!
-!--------------------------------------------------------------------------------------
 ! Call ALMA interfaces for sea, water, nature and town here...
 !--------------------------------------------------------------------------------------
 !
-#ifndef NOMPI
+#ifdef SFX_MPI
 XTIME0 = MPI_WTIME()
 #endif
 !
-! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
-! Orographic shadowing 
-! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
-!
-
-IF (LORORAD) CALL HLORORAD(PDIR_SW,PSCA_SW,PLW,PLWNETM)
-
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 ! SEA Tile calculations:
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
@@ -301,14 +287,14 @@ JTILE = JTILE + 1
 !
 IF(GSEA)THEN
 !
-  ZFRAC_TILE(:,JTILE) = XSEA(:)
+  ZFRAC_TILE(:,JTILE) = YSC%U%XSEA(:)
 !
-  CALL TREAT_SURF(JTILE,NSIZE_SEA,NR_SEA)
+  CALL TREAT_SURF(JTILE,YSC%U%NSIZE_SEA,YSC%U%NR_SEA)
 !
 ENDIF
 !
-#ifndef NOMPI
-XTIME_SEA = XTIME_SEA + (MPI_WTIME() - XTIME0)*100./MAX(1,NSIZE_SEA)
+#ifdef SFX_MPI
+XTIME_SEA = XTIME_SEA + (MPI_WTIME() - XTIME0)*100./MAX(1,YSC%U%NSIZE_SEA)
 XTIME0 = MPI_WTIME()
 #endif
 !
@@ -320,14 +306,14 @@ JTILE = JTILE + 1
 !
 IF(GWATER)THEN
 !
-  ZFRAC_TILE(:,JTILE) = XWATER(:)
+  ZFRAC_TILE(:,JTILE) = YSC%U%XWATER(:)
 !
-  CALL TREAT_SURF(JTILE,NSIZE_WATER,NR_WATER)
+  CALL TREAT_SURF(JTILE,YSC%U%NSIZE_WATER,YSC%U%NR_WATER)
 !
 ENDIF 
 !
-#ifndef NOMPI
-XTIME_WATER = XTIME_WATER + (MPI_WTIME() - XTIME0)*100./MAX(1,NSIZE_WATER)
+#ifdef SFX_MPI
+XTIME_WATER = XTIME_WATER + (MPI_WTIME() - XTIME0)*100./MAX(1,YSC%U%NSIZE_WATER)
 XTIME0 = MPI_WTIME()
 #endif
 !
@@ -339,14 +325,14 @@ JTILE = JTILE + 1
 !
 IF(GNATURE)THEN
 !
-  ZFRAC_TILE(:,JTILE) = XNATURE(:)
+  ZFRAC_TILE(:,JTILE) = YSC%U%XNATURE(:)
 !
-  CALL TREAT_SURF(JTILE,NSIZE_NATURE,NR_NATURE)
+  CALL TREAT_SURF(JTILE,YSC%U%NSIZE_NATURE,YSC%U%NR_NATURE)
 !
 ENDIF 
 !
-#ifndef NOMPI
-XTIME_NATURE = XTIME_NATURE + (MPI_WTIME() - XTIME0)*100./MAX(1,NSIZE_NATURE)
+#ifdef SFX_MPI
+XTIME_NATURE = XTIME_NATURE + (MPI_WTIME() - XTIME0)*100./MAX(1,YSC%U%NSIZE_NATURE)
 XTIME0 = MPI_WTIME()
 #endif
 !
@@ -358,14 +344,14 @@ JTILE = JTILE + 1
 !
 IF(GTOWN)THEN
 !
-  ZFRAC_TILE(:,JTILE) = XTOWN(:)
+  ZFRAC_TILE(:,JTILE) = YSC%U%XTOWN(:)
 !
-  CALL TREAT_SURF(JTILE,NSIZE_TOWN,NR_TOWN)
+  CALL TREAT_SURF(JTILE,YSC%U%NSIZE_TOWN,YSC%U%NR_TOWN)
 !
 ENDIF 
 !
-#ifndef NOMPI
-XTIME_TOWN = XTIME_TOWN + (MPI_WTIME() - XTIME0)*100./MAX(1,NSIZE_TOWN)
+#ifdef SFX_MPI
+XTIME_TOWN = XTIME_TOWN + (MPI_WTIME() - XTIME0)*100./MAX(1,YSC%U%NSIZE_TOWN)
 #endif
 !
 ! - - - - -- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
@@ -383,21 +369,24 @@ XTIME_TOWN = XTIME_TOWN + (MPI_WTIME() - XTIME0)*100./MAX(1,NSIZE_TOWN)
 ! Chemical Emissions:                  
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 !
-IF ((NBEQ > 0).AND.(LCH_SURF_EMIS)) THEN
-  IF (CCH_EMIS=='AGGR') THEN
-    IF (NSV_AEREND < 0)  THEN
-      IINDEXEND = NSV_CHSEND ! case only gas chemistry
+IF ((YSC%SV%NBEQ > 0).AND.(YSC%CHU%LCH_SURF_EMIS)) THEN
+  IF (YSC%CHU%CCH_EMIS=='AGGR') THEN
+    IF (YSC%SV%NSV_AEREND < 0)  THEN
+      IINDEXEND = YSC%SV%NSV_CHSEND ! case only gas chemistry
     ELSE
-      IINDEXEND = NSV_AEREND ! case aerosol + gas chemistry
+      IINDEXEND = YSC%SV%NSV_AEREND ! case aerosol + gas chemistry
     ENDIF
     INBTS=0
-    DO JI=1,SIZE(TSEMISS)
-      IF (SIZE(TSEMISS(JI)%NETIMES).GT.INBTS) INBTS=SIZE(TSEMISS(JI)%NETIMES)
+    DO JI=1,SIZE(YSC%CHE%TSEMISS)
+      IF (SIZE(YSC%CHE%TSEMISS(JI)%NETIMES).GT.INBTS) INBTS=SIZE(YSC%CHE%TSEMISS(JI)%NETIMES)
     ENDDO
-    CALL CH_EMISSION_FLUX_n(HPROGRAM,PTIME,PSFTS(:,NSV_CHSBEG:IINDEXEND),PRHOA,PTSTEP,INBTS)
-  ELSE IF (CCH_EMIS=='SNAP') THEN
-    CALL CH_EMISSION_SNAP_n(HPROGRAM,NSIZE_FULL,PTIME,PTSUN,KYEAR,KMONTH,KDAY,PRHOA,XLON)
-    CALL CH_EMISSION_TO_ATM_n(PSFTS,PRHOA)
+    CALL CH_EMISSION_FLUX_n(YSC, &
+                            HPROGRAM,PTIME,PSFTS(:,YSC%SV%NSV_CHSBEG:IINDEXEND),PRHOA,PTSTEP,INBTS)
+  ELSE IF (YSC%CHU%CCH_EMIS=='SNAP') THEN
+    CALL CH_EMISSION_SNAP_n(YSC%CHN, &
+                            HPROGRAM,YSC%U%NSIZE_FULL,PTIME,PTSUN,KYEAR,KMONTH,KDAY,PRHOA,YSC%UG%XLON)
+    CALL CH_EMISSION_TO_ATM_n(YSC%CHN, YSC%SV, &
+                              PSFTS,PRHOA)
   END IF
 END IF
 !
@@ -410,14 +399,13 @@ WHERE(PSFTS(:,:)==XUNDEF)  PSFTS(:,:)=0.
 !               PSFCO2 in kgCO2/m2/s      = *Navogadro*1E3/Mco2(44g/mol) molecules/m2/s
 !
 DO JI=1,SIZE(PSV,2)
-  IF(TRIM(ADJUSTL(CSV(JI)))=="CO2") THEN
+  IF(TRIM(ADJUSTL(YSC%SV%CSV(JI)))=="CO2") THEN
     ! CO2 Flux (Antrop + biog) (molec*m2/s)
     PSFTS(:,JI) = PSFTS(:,JI) + PSFCO2(:)*PRHOA(:)*(XAVOGADRO/44.)*1E3
     ! CO2 Flux (Antrop + biog) (kgCO2/kgair*m/s)
     PSFCO2(:)   = PSFTS(:,JI)/(PRHOA(:)*(XAVOGADRO/44.)*1E3)
   END IF
 END DO
-!
 !
 ! - - - - -- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 ! Radiative fluxes
@@ -427,24 +415,40 @@ END DO
                  PDIR_ALB,      PSCA_ALB,      PEMIS,      PTRAD       )
 !
 ! - - - - -- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+! Physical properties
+! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+ CALL AVERAGE_PHY(ZFRAC_TILE,                              &
+                  ZTSURF_TILE, ZZ0_TILE,                   &
+                  ZZ0H_TILE, ZQSURF_TILE,                  &    
+                  PUREF, PZREF,                            &
+                  PTSURF, PZ0, PZ0H, PQSURF                )
+!
+! store these field to write in restart file (important for AGCM)
+!
+IF(LCPL_GCM) CALL CPL_GCM_n(YSC%U, &
+   KI,PZ0=PZ0,PZ0H=PZ0H,PQSURF=PQSURF)
+!
+! - - - - -- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 ! Orographic friction
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 !
 !* adds friction due to subscale orography to momentum fluxes
 !  but only over continental area
 !
-
-IF (CROUGH=="Z01D" .OR. CROUGH=="Z04D") THEN
-  CALL SSO_Z0_FRICTION_n(XSEA,PUREF,PRHOA,PU,PV,ZPEW_A_COEF,ZPEW_B_COEF,PSFU,PSFV)
-ELSE IF (CROUGH=="BE04") THEN
-  CALL SSO_BE04_FRICTION_n(PTSTEP,XSEA,PUREF,PRHOA,PU,PV,PSFU,PSFV)
+IF (YSC%USS%CROUGH=="Z01D" .OR. YSC%USS%CROUGH=="Z04D") THEN
+  CALL SSO_Z0_FRICTION_n(YSC%USS, &
+                         YSC%U%XSEA,PUREF,PRHOA,PU,PV,ZPEW_A_COEF,ZPEW_B_COEF,PSFU,PSFV)
+ELSE IF (YSC%USS%CROUGH=="BE04") THEN
+  CALL SSO_BE04_FRICTION_n(YSC%SSCP, YSC%USS, &
+                           PTSTEP,YSC%U%XSEA,PUREF,PRHOA,PU,PV,PSFU,PSFV)
 END IF
 !
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 ! Inline diagnostics for full surface
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 !
- CALL DIAG_INLINE_SURF_ATM_n(PUREF, PZREF, PPS, PRHOA, PTRAD, PEMIS, PSFU, PSFV, PSFCO2)
+ CALL DIAG_INLINE_SURF_ATM_n(YSC%DGU, &
+                             PUREF, PZREF, PPS, PRHOA, PTRAD, PEMIS, PSFU, PSFV, PSFCO2)
 !
 IF (LHOOK) CALL DR_HOOK('COUPLING_SURF_ATM_N',1,ZHOOK_HANDLE)
 !
@@ -497,6 +501,11 @@ REAL, DIMENSION(KSIZE,ISWB) :: ZP_DIR_ALB  ! direct albedo for each spectral ban
 REAL, DIMENSION(KSIZE,ISWB) :: ZP_SCA_ALB  ! diffuse albedo for each spectral band (-)
 REAL, DIMENSION(KSIZE) :: ZP_EMIS     ! emissivity   
 !
+REAL, DIMENSION(KSIZE) :: ZP_TSURF    ! surface effective temperature (K)
+REAL, DIMENSION(KSIZE) :: ZP_Z0       ! roughness length for momentum (m)
+REAL, DIMENSION(KSIZE) :: ZP_Z0H      ! roughness length for heat     (m)
+REAL, DIMENSION(KSIZE) :: ZP_QSURF    ! specific humidity at surface  (kg/kg)
+!
 REAL, DIMENSION(KSIZE) :: ZP_PEW_A_COEF ! implicit coefficients
 REAL, DIMENSION(KSIZE) :: ZP_PEW_B_COEF ! needed if HCOUPLING='I'
 REAL, DIMENSION(KSIZE) :: ZP_PET_A_COEF
@@ -534,6 +543,12 @@ DO JJ=1,KSIZE
   ZP_ZS(JJ)         = PZS         (JI)
 ENDDO
 !
+!consider decoupling between CO2 emploied for photosynthesis and radiative CO2
+!recommended as C4MIP option (XCO2UNCPL in ppmv)
+IF(XCO2UNCPL/=XUNDEF)THEN
+  ZP_CO2(:) = ZP_RHOA(:) * XCO2UNCPL * 1.E-6 * XMCO2 / XMD   
+ENDIF
+!
 DO JK=1,SIZE(PSV,2)
 !cdir nodep
 !cdir unroll=8
@@ -569,56 +584,62 @@ ENDDO
 !
 IF (KTILE==1) THEN
   !
-  CALL COUPLING_SEA_n(HPROGRAM, HCOUPLING, PTIMEC,                                           &
+  CALL COUPLING_SEA_n(YSC%SM, YSC%DGL, YSC%U, YSC%DST, YSC%SLT,  &
+                      HPROGRAM, HCOUPLING, PTIMEC,                                           &
               PTSTEP, KYEAR, KMONTH, KDAY, PTIME,                                            &
-              NSIZE_SEA, KSV, KSW,                                                           &
+              YSC%U%NSIZE_SEA, KSV, KSW,                                                      &
               ZP_TSUN, ZP_ZENITH, ZP_ZENITH2,ZP_AZIM,                                        &
               ZP_ZREF, ZP_UREF, ZP_ZS, ZP_U, ZP_V, ZP_QA, ZP_TA, ZP_RHOA, ZP_SV, ZP_CO2, HSV,&
               ZP_RAIN, ZP_SNOW, ZP_LW, ZP_DIR_SW, ZP_SCA_SW, PSW_BANDS, ZP_PS, ZP_PA,        &
               ZP_SFTQ, ZP_SFTH, ZP_SFTS, ZP_SFCO2, ZP_SFU, ZP_SFV,                           &
-              ZP_TRAD, ZP_DIR_ALB, ZP_SCA_ALB, ZP_EMIS,                                      &
+              ZP_TRAD, ZP_DIR_ALB, ZP_SCA_ALB, ZP_EMIS, ZP_TSURF, ZP_Z0, ZP_Z0H, ZP_QSURF,   &
               ZP_PEW_A_COEF, ZP_PEW_B_COEF,                                                  &
               ZP_PET_A_COEF, ZP_PEQ_A_COEF, ZP_PET_B_COEF, ZP_PEQ_B_COEF,                    &
               'OK'                                                                           )
   !
 ELSEIF (KTILE==2) THEN
   !
-  CALL COUPLING_INLAND_WATER_n(HPROGRAM, HCOUPLING, PTIMEC,                                   &
+  CALL COUPLING_INLAND_WATER_n(YSC%FM, YSC%WM, YSC%DGL, YSC%U, YSC%DST, YSC%SLT, &
+                               HPROGRAM, HCOUPLING, PTIMEC,                                   &
                PTSTEP, KYEAR, KMONTH, KDAY, PTIME,                                            &
-               NSIZE_WATER, KSV, KSW,                                                         &
+               YSC%U%NSIZE_WATER, KSV, KSW,                                                   &
                ZP_TSUN, ZP_ZENITH, ZP_ZENITH2,ZP_AZIM,                                        &
                ZP_ZREF, ZP_UREF, ZP_ZS, ZP_U, ZP_V, ZP_QA, ZP_TA, ZP_RHOA, ZP_SV, ZP_CO2, HSV,&
                ZP_RAIN, ZP_SNOW, ZP_LW, ZP_DIR_SW, ZP_SCA_SW, PSW_BANDS, ZP_PS, ZP_PA,        &
                ZP_SFTQ, ZP_SFTH, ZP_SFTS, ZP_SFCO2, ZP_SFU, ZP_SFV,                           &
-               ZP_TRAD, ZP_DIR_ALB, ZP_SCA_ALB, ZP_EMIS,                                      &
+               ZP_TRAD, ZP_DIR_ALB, ZP_SCA_ALB, ZP_EMIS, ZP_TSURF, ZP_Z0, ZP_Z0H, ZP_QSURF,   &
                ZP_PEW_A_COEF, ZP_PEW_B_COEF,                                                  &
                ZP_PET_A_COEF, ZP_PEQ_A_COEF, ZP_PET_B_COEF, ZP_PEQ_B_COEF,                    &
                'OK'                                                                           )
   !
 ELSEIF (KTILE==3) THEN
   !
-  CALL COUPLING_NATURE_n(HPROGRAM, HCOUPLING, PTIMEC,                                         &
+  CALL COUPLING_NATURE_n(YSC%DTCO, YSC%UG, YSC%U, YSC%USS, YSC%IM, YSC%DTZ, &
+                         YSC%GDM%DTGD, YSC%GRM%DTGR, YSC%GRM%TGRO, YSC%DGL, YSC%DST, YSC%SLT, &
+                         HPROGRAM, HCOUPLING, PTIMEC,                                         &
                PTSTEP, KYEAR, KMONTH, KDAY, PTIME,                                            &
-               NSIZE_NATURE, KSV, KSW,                                                        &
+               YSC%U%NSIZE_NATURE, KSV, KSW,                                                  &
                ZP_TSUN, ZP_ZENITH, ZP_ZENITH2,ZP_AZIM,                                        &
                ZP_ZREF, ZP_UREF, ZP_ZS, ZP_U, ZP_V, ZP_QA, ZP_TA, ZP_RHOA, ZP_SV, ZP_CO2, HSV,&
                ZP_RAIN, ZP_SNOW, ZP_LW, ZP_DIR_SW, ZP_SCA_SW, PSW_BANDS, ZP_PS, ZP_PA,        &
                ZP_SFTQ, ZP_SFTH, ZP_SFTS, ZP_SFCO2, ZP_SFU, ZP_SFV,                           &
-               ZP_TRAD, ZP_DIR_ALB, ZP_SCA_ALB, ZP_EMIS,                                      &
+               ZP_TRAD, ZP_DIR_ALB, ZP_SCA_ALB, ZP_EMIS, ZP_TSURF, ZP_Z0, ZP_Z0H, ZP_QSURF,   &
                ZP_PEW_A_COEF, ZP_PEW_B_COEF,                                                  &
                ZP_PET_A_COEF, ZP_PEQ_A_COEF, ZP_PET_B_COEF, ZP_PEQ_B_COEF,                    &
                'OK'                                                                           )
   !
 ELSEIF (KTILE==4) THEN
   !
-  CALL COUPLING_TOWN_n(HPROGRAM, HCOUPLING, PTIMEC,                                           &
+  CALL COUPLING_TOWN_n(YSC%DTCO, YSC%U, YSC%IM%DTI, YSC%IM%IG, YSC%IM%I, YSC%DGL, &
+                       YSC%DST, YSC%SLT, YSC%TM, YSC%GDM, YSC%GRM,  &
+                       HPROGRAM, HCOUPLING, PTIMEC,                                           &
                PTSTEP, KYEAR, KMONTH, KDAY, PTIME,                                            &
-               NSIZE_TOWN, KSV, KSW,                                                          &
+               YSC%U%NSIZE_TOWN, KSV, KSW,                                                    &
                ZP_TSUN, ZP_ZENITH, ZP_AZIM,                                                   &
                ZP_ZREF, ZP_UREF, ZP_ZS, ZP_U, ZP_V, ZP_QA, ZP_TA, ZP_RHOA, ZP_SV, ZP_CO2, HSV,&
                ZP_RAIN, ZP_SNOW, ZP_LW, ZP_DIR_SW, ZP_SCA_SW, PSW_BANDS, ZP_PS, ZP_PA,        &
                ZP_SFTQ, ZP_SFTH, ZP_SFTS, ZP_SFCO2, ZP_SFU, ZP_SFV,                           &
-               ZP_TRAD, ZP_DIR_ALB, ZP_SCA_ALB, ZP_EMIS,                                      &
+               ZP_TRAD, ZP_DIR_ALB, ZP_SCA_ALB, ZP_EMIS, ZP_TSURF, ZP_Z0, ZP_Z0H, ZP_QSURF,   &
                ZP_PEW_A_COEF, ZP_PEW_B_COEF,                                                  &
                ZP_PET_A_COEF, ZP_PEQ_A_COEF, ZP_PET_B_COEF, ZP_PEQ_B_COEF,                    &
                'OK'                                                                           )
@@ -638,6 +659,10 @@ DO JJ=1,KSIZE
    ZSFV_TILE       (JI,KTILE)  = ZP_SFV       (JJ)
    ZTRAD_TILE      (JI,KTILE)  = ZP_TRAD      (JJ)
    ZEMIS_TILE      (JI,KTILE)  = ZP_EMIS      (JJ)
+   ZTSURF_TILE     (JI,KTILE)  = ZP_TSURF     (JJ)
+   ZZ0_TILE        (JI,KTILE)  = ZP_Z0        (JJ)
+   ZZ0H_TILE       (JI,KTILE)  = ZP_Z0H       (JJ)
+   ZQSURF_TILE     (JI,KTILE)  = ZP_QSURF     (JJ)
 ENDDO
 !
 DO JI=1,SIZE(ZP_SFTS,2)
@@ -662,157 +687,5 @@ ENDDO
 IF (LHOOK) CALL DR_HOOK('COUPLING_SURF_ATM_n:TREAT_SURF',1,ZHOOK_HANDLE)
 !
 END SUBROUTINE TREAT_SURF
-!
-!-----------------------------------------------------------------------------------------------
-!
-!
-SUBROUTINE HLORORAD(PDIR_SWL,PSCA_SWL,PLWL,PLWNETL)
-!
-IMPLICIT NONE
-!
-!IN - OUT VARIABLES
-REAL, DIMENSION(KI,KSW), INTENT(INOUT) :: PDIR_SWL !direct short wave radiation
-REAL, DIMENSION(KI,KSW), INTENT(INOUT) :: PSCA_SWL !diffuse short wave radiation
-REAL, DIMENSION(KI), INTENT(INOUT)     :: PLWL     !downwelling long wave radiation
-REAL, DIMENSION(KI), INTENT(INOUT)     :: PLWNETL  !net long wave radiation
-
-!LOCAL VARIABLES
-INTEGER                          :: SI, SK, SL             !loop variables
-INTEGER                          :: SLI, IAZI              !counter for definition of section
-INTEGER, DIMENSION(NSECTORS)     :: TAB                    !center points of the sectors
-REAL                             :: PI_SEC1, PI_SEC2, RIND !for calculation of center point in each sector
-REAL                             :: SCOS, SSIN             !cos and sin of zenith angle
-REAL                             :: SSWDIR, SSWDIF         !direct and diffuse short wave radiation
-REAL                             :: SAZIM                  !Solar azimuth
-REAL                             :: DSLOPFRAC, ALFRAC      !number of sectors, sum over all secotrs
-REAL                             :: DSL1, ALB1             !slope factor in section, albedo
-REAL                             :: DSLOP                  !slope factor
-REAL                             :: DSHAD                  !shadow factor
-REAL, DIMENSION(KI,KSW)          :: DSV, DSL, DSH          !sky view, slope and shadow factor (for output)
-LOGICAL                          :: LFOUND                 !logical switch for definition of section
-REAL                             :: SLWUP                  !longwave upward radiation
-REAL                             :: SLWDN                  !longwave downward radiation
-
-PI_SEC1 = XPI/REAL(NSECTORS)
-PI_SEC2 = PI_SEC1 * 2.
-
-DO SK=1,NSECTORS          !calculating the center of the sectors
-  RIND = REAL(SK - 1.)
-  TAB(SK) = NINT(1000. * (RIND * PI_SEC2 + PI_SEC1))
-ENDDO
-
-DO SL=1,KI                  !loop over grid points
-  DSV(SL,:) = 1.
-  DSL(SL,:) = 1.
-  DSH(SL,:) = 1.
-  !only if all orographic shadowing parameters are available
-  IF((XAVG_SLO(SL)<1000.).AND.(XSVF(SL)<1000.).AND.(XFRAC_DIR(SL,1)<1000.).AND. &
-    (XSLOPE_DIR(SL,1)<1000.).AND.(XSHA_DIR(SL,1)<XUNDEF).AND.(XSHB_DIR(SL,1)<XUNDEF))THEN
-    DO SI=1,KSW                !loop over spectral bands
-
-      IF ((PDIR_SWL(SL,SI) >= 0.1) .AND. (PSCA_SWL(SL,SI) >= 0.) .AND. &
-        (PDIR_SWL(SL,SI) < 2000.) .AND. (PSCA_SWL(SL,SI) < 2000.))THEN
- !only if there is radiation (no default)
-
-        SCOS = MIN(MAX(COS(PZENITH(SL)),1.E-12),1.0-1.E-12)  
- !cos of solar zenith angle
-        SAZIM = XPI-PAZIM(SL)
-        IF(SAZIM < 0.)SAZIM=SAZIM+2*XPI
-        SSWDIR = PDIR_SWL(SL,SI)
-        SSWDIF = PSCA_SWL(SL,SI)
-!--------------------------------------------------------------------------
-! 1. DIFFUSE AND REFLECTED SOLAR RADIATION
-!--------------------------------------------------------------------------
-!
-        IF (LDSV )THEN
-          ALB1 = PSCA_ALB(SL,SI)
-
-          IF ((ALB1 >= 0.07) .AND. (ALB1 <= 1.0))THEN
-            IF (XSVF(SL) > 0.01 .AND. XSVF(SL) <= 1.) DSV(SL,SI) = XSVF(SL)
-            SSWDIF = DSV(SL,SI) * SSWDIF + ALB1 * (1.0 - DSV(SL,SI)) *&
-                      &(SSWDIR + SSWDIF)
-          ENDIF
-        ENDIF
-!
-!--------------------------------------------------------------------------
-! 2. CORRECTION OF SOLAR DIRECT RADIATION FLUX
-!--------------------------------------------------------------------------
-!
-! SLOPE CORRECTION
-
-        SSIN = SQRT(1.0 - SCOS * SCOS)                     !sinus of solar
-                                                          !zenith angle
-        ALFRAC = 0.
-        DSLOPFRAC = 0.
-
-        IF (LDSL)THEN
-          DO SK=1,NSECTORS                               !loop over sections
-            DSL1 = 1.0 + TAN(XSLOPE_DIR(SL,SK)) * SSIN / SCOS &
-            * COS(SAZIM - 2.*XPI / NSECTORS * REAL(SK - 1.))
-            ALFRAC = ALFRAC + XFRAC_DIR(SL,SK)
-            IF (DSL1 > 0.) DSLOPFRAC = DSLOPFRAC + DSL1 * XFRAC_DIR(SL,SK)
-          ENDDO
-        ENDIF
-
-        DSL(SL,SI) = DSLOPFRAC + 1 - ALFRAC
-
-! CAST SHADOW, DETERMINE THE VALUE OF SHADOW MASK
-
-        DSHAD = 1.0
-
-        IF ( LDSH )THEN
-          DSHAD = XSHA_DIR(SL,1) * SCOS + XSHB_DIR(SL,1)
-          LFOUND = .FALSE.
-          SLI = 2
-          IAZI = NINT(SAZIM * 1000.)
-          DO WHILE(.NOT. LFOUND .AND. SLI <= NSECTORS)
-            IF ((IAZI >= TAB(SLI - 1)) .AND. (IAZI < TAB(SLI)))THEN
-               DSHAD = XSHA_DIR(SL,SLI) * SCOS + XSHB_DIR(SL,SLI)
-               LFOUND = .TRUE.
-            ENDIF
-            SLI = SLI + 1
-          ENDDO
-
-          IF (DSHAD > 0.001) DSH(SL,SI) = DSHAD
-          IF (DSHAD > 1.000) DSH(SL,SI) = 1.0
-          IF (DSHAD < 0.000) DSH(SL,SI) = 0.0
-        ENDIF
-        SSWDIR = SSWDIR * DSL(SL,SI) * DSH(SL,SI)
-
-!--------------------------------------------------------------------------
-! 3. GLOBAL AND NET SOLAR RADIATION
-!--------------------------------------------------------------------------
-!      
-        PSCA_SWL(SL,SI) = SSWDIF
-        PDIR_SWL(SL,SI) = SSWDIR
-      ENDIF
-!
-!--------------------------------------------------------------------------
-! 4. LONGWAVE RADIATION
-!--------------------------------------------------------------------------
-!
-      IF ((PLWL(SL) >= 0.) .AND. (PLWL(SL) < 2000.) .AND. &
-        (PLWNETL(SL) > -2000.) .AND. (PLWNETL(SL) < 2000.))THEN 
-        !only if there is radiation (no default)
-        IF (LDSV )THEN
-          IF (XSVF(SL) > 0.01 .AND. XSVF(SL) <= 1.) DSV(SL,SI) = XSVF(SL)
-          SLWDN = PLWL(SL)
-          SLWUP = PLWL(SL)-PLWNETL(SL)
-          SLWDN = DSV(SL,SI) * SLWDN + (1.0 - DSV(SL,SI)) * SLWUP
-          PLWNETL(SL) = SLWDN - SLWUP
-          PLWL(SL) = SLWDN
-        ENDIF
-      ENDIF
-!--------------------------------------------------------------------------
-! 5. DIAGNOSTIC OUTPUT OF APPLIED FACTORS
-!--------------------------------------------------------------------------
-!
-    ENDDO
-  ENDIF
-ENDDO
-
-
-END SUBROUTINE HLORORAD
-
 !=======================================================================================
 END SUBROUTINE COUPLING_SURF_ATM_n

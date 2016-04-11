@@ -23,7 +23,7 @@
 !!
 !!    AUTHOR
 !!    ------
-!!	V. Masson   *Meteo France*	
+!!      V. Masson   *Meteo France*
 !!
 !!    MODIFICATIONS
 !!    -------------
@@ -33,22 +33,22 @@
 !*       0.    DECLARATIONS
 !              ------------
 !
-#ifdef OL
+#ifdef SFX_OL
 USE MODI_OPEN_NAMELIST_OL
 #endif
-#ifdef ASC
+#ifdef SFX_ASC
 USE MODI_OPEN_NAMELIST_ASC
 #endif
-#ifdef FA
+#ifdef SFX_FA
 USE MODI_OPEN_NAMELIST_FA
 #endif
-#ifdef LFI
+#ifdef SFX_LFI
 USE MODI_OPEN_NAMELIST_LFI
 #endif
-#ifdef NC
+#ifdef SFX_NC
 USE MODI_OPEN_NAMELIST_NC
 #endif
-#ifdef MNH
+#ifdef SFX_MNH
 USE MODI_MNHOPEN_NAMELIST
 #endif
 !
@@ -82,31 +82,31 @@ END IF
 
 !$OMP SINGLE
 IF (HPROGRAM=='MESONH') THEN
-#ifdef MNH
+#ifdef SFX_MNH
   CALL MNHOPEN_NAMELIST(HPROGRAM,KLUNAM,YFILE)
 #endif
 ELSE IF (HPROGRAM=='OFFLIN') THEN
-#ifdef OL
+#ifdef SFX_OL
   CALL OPEN_NAMELIST_OL(HPROGRAM,KLUNAM,YFILE)
 #endif
 ELSE IF (HPROGRAM=='ASCII ') THEN
-#ifdef ASC
+#ifdef SFX_ASC
   CALL OPEN_NAMELIST_ASC(HPROGRAM,KLUNAM,YFILE)
 #endif
 ELSE IF (HPROGRAM=='AROME ') THEN
-#ifdef ARO
+#ifdef SFX_ARO
   CALL AROOPEN_NAMELIST(HPROGRAM,KLUNAM,YFILE)
 #endif
 ELSE IF (HPROGRAM=='FA    ') THEN
-#ifdef FA
+#ifdef SFX_FA
   CALL OPEN_NAMELIST_FA(HPROGRAM,KLUNAM,YFILE)
 #endif
 ELSE IF (HPROGRAM=='LFI   ') THEN
-#ifdef LFI
+#ifdef SFX_LFI
   CALL OPEN_NAMELIST_LFI(HPROGRAM,KLUNAM,YFILE)
 #endif
 ELSE IF (HPROGRAM=='NC    ') THEN
-#ifdef NC
+#ifdef SFX_NC
   CALL OPEN_NAMELIST_NC(HPROGRAM,KLUNAM,YFILE)
 #endif
 END IF

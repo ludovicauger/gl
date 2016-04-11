@@ -1,6 +1,10 @@
 !     #########
-SUBROUTINE PREP_SEAFLUX_EXTERN(HPROGRAM,HSURF,HFILE,HFILETYPE,HFILEPGD,HFILEPGDTYPE,KLUOUT,PFIELD)
+SUBROUTINE PREP_SEAFLUX_EXTERN (&
+                                HPROGRAM,HSURF,HFILE,HFILETYPE,HFILEPGD,HFILEPGDTYPE,KLUOUT,PFIELD)
 !     #################################################################################
+!
+!
+!
 !
 USE MODD_TYPE_DATE_SURF
 !
@@ -9,6 +13,7 @@ USE MODI_READ_SURF
 USE MODI_OPEN_AUX_IO_SURF
 USE MODI_CLOSE_AUX_IO_SURF
 !
+USE MODD_SURF_PAR, ONLY : XUNDEF
 USE MODD_PREP,       ONLY : CINGRID_TYPE, CINTERP_TYPE
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -17,6 +22,8 @@ USE PARKIND1  ,ONLY : JPRB
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
+!
+!
 !
  CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
  CHARACTER(LEN=7),   INTENT(IN)  :: HSURF     ! type of field
@@ -30,11 +37,12 @@ REAL,DIMENSION(:,:), POINTER    :: PFIELD    ! field to interpolate horizontally
 !*      0.2    declarations of local variables
 !
 !
- CHARACTER(LEN=12) :: YRECFM         ! Name of the article to be read
+REAL, DIMENSION(:), ALLOCATABLE :: ZMASK
+CHARACTER(LEN=12) :: YRECFM         ! Name of the article to be read
 INTEGER           :: IRESP          ! reading return code
 !
 INTEGER           :: INI            ! total 1D dimension
-CHARACTER         :: CLDIR
+INTEGER           :: IVERSION       ! total 1D dimension
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------------
@@ -47,18 +55,28 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !  Their value must be defined as XUNDEF.
 !
 IF (LHOOK) CALL DR_HOOK('PREP_SEAFLUX_EXTERN',0,ZHOOK_HANDLE)
-
-CLDIR='A'
-IF (TRIM (HFILETYPE) == 'AROME' .AND. TRIM (HFILEPGDTYPE) == 'AROME') CLDIR='H'
-
 !
 !-------------------------------------------------------------------------------------
 !
 !*      2.     Reading of grid
 !              ---------------
 !
- CALL OPEN_AUX_IO_SURF(HFILEPGD,HFILEPGDTYPE,'SEA   ')
- CALL PREP_GRID_EXTERN(HFILEPGDTYPE,KLUOUT,CINGRID_TYPE,CINTERP_TYPE,INI)
+ CALL OPEN_AUX_IO_SURF(&
+                       HFILEPGD,HFILEPGDTYPE,'FULL  ')
+ CALL PREP_GRID_EXTERN(&
+                       HFILEPGDTYPE,KLUOUT,CINGRID_TYPE,CINTERP_TYPE,INI)
+!
+YRECFM='VERSION'
+ CALL READ_SURF(HFILEPGDTYPE,YRECFM,IVERSION,IRESP)
+!
+ALLOCATE(ZMASK(INI))
+IF (IVERSION>=7) THEN
+  YRECFM='FRAC_SEA'
+ CALL READ_SURF(HFILEPGDTYPE,YRECFM,ZMASK,IRESP,HDIR='A')
+ELSE
+  ZMASK(:) = 1.
+ENDIF
+!
  CALL CLOSE_AUX_IO_SURF(HFILEPGD,HFILEPGDTYPE)
 !
 !---------------------------------------------------------------------------------------
@@ -78,13 +96,47 @@ SELECT CASE(HSURF)
   CASE('SST    ')
     ALLOCATE(PFIELD(INI,1))
     YRECFM='SST'
-    CALL OPEN_AUX_IO_SURF(HFILE,HFILETYPE,'SEA   ')
-    CALL READ_SURF(HFILETYPE,YRECFM,PFIELD(:,1),IRESP,HDIR=CLDIR)
+    CALL OPEN_AUX_IO_SURF(&
+                       HFILE,HFILETYPE,'SEA   ')
+    CALL READ_SURF(&
+                   HFILETYPE,YRECFM,PFIELD(:,1),IRESP,HDIR='A')
     CALL CLOSE_AUX_IO_SURF(HFILE,HFILETYPE)
+    WHERE (ZMASK(:)==0.) PFIELD(:,1) = XUNDEF    
+!
+!*      5.  Sea surface salinity
+!           --------------------
+!
+  CASE('SSS    ')
+    ALLOCATE(PFIELD(INI,1))
+    YRECFM='SSS'
+    CALL OPEN_AUX_IO_SURF(&
+                       HFILE,HFILETYPE,'FULL  ')
+    CALL READ_SURF(&
+                   HFILETYPE,'VERSION',IVERSION,IRESP)
+    CALL CLOSE_AUX_IO_SURF(HFILE,HFILETYPE)
+    IF(IVERSION>=8)THEN
+      CALL OPEN_AUX_IO_SURF(&
+                       HFILE,HFILETYPE,'SEA   ')
+      CALL READ_SURF(&
+                   HFILETYPE,YRECFM,PFIELD(:,1),IRESP,HDIR='A')
+      CALL CLOSE_AUX_IO_SURF(HFILE,HFILETYPE)
+      WHERE (ZMASK(:)==0.) PFIELD(:,1) = XUNDEF      
+    ELSE
+      PFIELD = 0.0
+    ENDIF
+!
+!*      6.  Sea ice fraction
+!           ----------------
+!
+  CASE('SIC    ')
+    ALLOCATE(PFIELD(INI,1))
+    PFIELD = 0.0
 !
 !---------------------------------------------------------------------------------------
 END SELECT
 !-------------------------------------------------------------------------------------
+!
+DEALLOCATE(ZMASK)
 !
 !*      6.     End of IO
 !              ---------

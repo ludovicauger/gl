@@ -23,16 +23,20 @@ END INTERFACE
 CONTAINS
 !
 !     #############################################################
-      SUBROUTINE WRITE_SURFX0_LFI(HREC,PFIELD,KRESP,HCOMMENT)
+      SUBROUTINE WRITE_SURFX0_LFI (&
+                                   HREC,PFIELD,KRESP,HCOMMENT)
 !     #############################################################
 !
 !!****  * - routine to write a real scalar
+!
+!
+!
 !
 USE MODD_SURFEX_OMP, ONLY : LWORK0
 !
 USE MODD_IO_SURF_LFI,        ONLY : CFILEOUT_LFI, CLUOUT_LFI
 !
-USE MODI_IO_BUFF_n
+USE MODI_IO_BUFF
 USE MODI_FMWRIT
 USE MODI_ERROR_WRITE_SURF_LFI
 !
@@ -42,6 +46,8 @@ USE PARKIND1  ,ONLY : JPRB
 IMPLICIT NONE
 !
 !*      0.1   Declarations of arguments
+!
+!
 !
  CHARACTER(LEN=12),  INTENT(IN) :: HREC     ! name of the article to be read
 REAL,               INTENT(IN) :: PFIELD   ! the real scalar to be read
@@ -56,7 +62,8 @@ IF (LHOOK) CALL DR_HOOK('MODE_WRITE_SURF_LFI:WRITE_SURFX0_LFI',0,ZHOOK_HANDLE)
 !
 KRESP=0
 !
- CALL IO_BUFF_n(HREC,'W',LWORK0)
+ CALL IO_BUFF(&
+                HREC,'W',LWORK0)
 IF (LWORK0 .AND. LHOOK) CALL DR_HOOK('MODE_WRITE_SURF_LFI:WRITE_SURFX0_LFI',1,ZHOOK_HANDLE)
 IF (LWORK0) RETURN
 !
@@ -68,17 +75,21 @@ IF (LHOOK) CALL DR_HOOK('MODE_WRITE_SURF_LFI:WRITE_SURFX0_LFI',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFX0_LFI
 !
 !     #############################################################
-      SUBROUTINE WRITE_SURFN0_LFI(HREC,KFIELD,KRESP,HCOMMENT)
+      SUBROUTINE WRITE_SURFN0_LFI (&
+                                   HREC,KFIELD,KRESP,HCOMMENT)
 !     #############################################################
 !
 !!****  * - routine to write an integer
+!
+!
+!
 !
 USE MODD_SURFEX_OMP, ONLY : LWORK0
 !
 USE MODD_IO_SURF_LFI,        ONLY : CFILEOUT_LFI, CLUOUT_LFI, &
                                     LMNH_COMPATIBLE, NIU, NIB, NIE, NJU, NJB, NJE
 !
-USE MODI_IO_BUFF_n
+USE MODI_IO_BUFF
 USE MODI_FMWRIT
 USE MODI_ERROR_WRITE_SURF_LFI
 !
@@ -88,6 +99,8 @@ USE PARKIND1  ,ONLY : JPRB
 IMPLICIT NONE
 !
 !*      0.1   Declarations of arguments
+!
+!
 !
  CHARACTER(LEN=12),  INTENT(IN) :: HREC     ! name of the article to be read
 INTEGER,            INTENT(IN) :: KFIELD   ! the integer to be read
@@ -113,7 +126,8 @@ IF (LMNH_COMPATIBLE .AND. HREC=='JMAX') THEN
   NJE = KFIELD+1
 END IF
 !
- CALL IO_BUFF_n(HREC,'W',LWORK0)
+ CALL IO_BUFF(&
+                HREC,'W',LWORK0)
 IF (LWORK0 .AND. LHOOK) CALL DR_HOOK('MODE_WRITE_SURF_LFI:WRITE_SURFN0_LFI',1,ZHOOK_HANDLE)
 IF (LWORK0) RETURN
 !
@@ -125,16 +139,20 @@ IF (LHOOK) CALL DR_HOOK('MODE_WRITE_SURF_LFI:WRITE_SURFN0_LFI',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFN0_LFI
 !
 !     #############################################################
-      SUBROUTINE WRITE_SURFL0_LFI(HREC,OFIELD,KRESP,HCOMMENT)
+      SUBROUTINE WRITE_SURFL0_LFI (&
+                                   HREC,OFIELD,KRESP,HCOMMENT)
 !     #############################################################
 !
 !!****  * - routine to write a logical
+!
+!
+!
 !
 USE MODD_SURFEX_OMP, ONLY : LWORK0
 !
 USE MODD_IO_SURF_LFI,        ONLY : CFILEOUT_LFI, CLUOUT_LFI
 !
-USE MODI_IO_BUFF_n
+USE MODI_IO_BUFF
 USE MODI_FMWRIT
 USE MODI_ERROR_WRITE_SURF_LFI
 !
@@ -144,6 +162,8 @@ USE PARKIND1  ,ONLY : JPRB
 IMPLICIT NONE
 !
 !*      0.1   Declarations of arguments
+!
+!
 !
  CHARACTER(LEN=12),  INTENT(IN) :: HREC     ! name of the article to be read
 LOGICAL,            INTENT(IN) :: OFIELD   ! array containing the data field
@@ -158,7 +178,8 @@ IF (LHOOK) CALL DR_HOOK('MODE_WRITE_SURF_LFI:WRITE_SURFL0_LFI',0,ZHOOK_HANDLE)
 !
 KRESP=0
 !
- CALL IO_BUFF_n(HREC,'W',LWORK0)
+ CALL IO_BUFF(&
+                HREC,'W',LWORK0)
 IF (LWORK0 .AND. LHOOK) CALL DR_HOOK('MODE_WRITE_SURF_LFI:WRITE_SURFL0_LFI',1,ZHOOK_HANDLE)
 IF (LWORK0) RETURN
 !
@@ -171,16 +192,20 @@ IF (LHOOK) CALL DR_HOOK('MODE_WRITE_SURF_LFI:WRITE_SURFL0_LFI',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFL0_LFI
 !
 !     #############################################################
-      SUBROUTINE WRITE_SURFC0_LFI(HREC,HFIELD,KRESP,HCOMMENT)
+      SUBROUTINE WRITE_SURFC0_LFI (&
+                                   HREC,HFIELD,KRESP,HCOMMENT)
 !     #############################################################
 !
 !!****  * - routine to write a character
+!
+!
+!
 !
 USE MODD_SURFEX_OMP, ONLY : LWORK0
 !
 USE MODD_IO_SURF_LFI,        ONLY : CFILEOUT_LFI, CLUOUT_LFI, LMNH_COMPATIBLE, LCARTESIAN
 !
-USE MODI_IO_BUFF_n
+USE MODI_IO_BUFF
 USE MODI_FMWRIT
 USE MODI_ERROR_WRITE_SURF_LFI
 !
@@ -190,6 +215,8 @@ USE PARKIND1  ,ONLY : JPRB
 IMPLICIT NONE
 !
 !*      0.1   Declarations of arguments
+!
+!
 !
  CHARACTER(LEN=12),  INTENT(IN)  :: HREC      ! name of the article to be read
  CHARACTER(LEN=40),  INTENT(IN)  :: HFIELD    ! the integer to be read
@@ -204,7 +231,8 @@ IF (LHOOK) CALL DR_HOOK('MODE_WRITE_SURF_LFI:WRITE_SURFC0_LFI',0,ZHOOK_HANDLE)
 !
 KRESP=0
 !
- CALL IO_BUFF_n(HREC,'W',LWORK0)
+ CALL IO_BUFF(&
+                HREC,'W',LWORK0)
 IF (LWORK0 .AND. LHOOK) CALL DR_HOOK('MODE_WRITE_SURF_LFI:WRITE_SURFC0_LFI',1,ZHOOK_HANDLE)
 IF (LWORK0) RETURN
 !
@@ -220,10 +248,14 @@ IF (LHOOK) CALL DR_HOOK('MODE_WRITE_SURF_LFI:WRITE_SURFC0_LFI',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFC0_LFI
 !
 !     #############################################################
-      SUBROUTINE WRITE_SURFX1_LFI(HREC,PFIELD,KRESP,HCOMMENT,HDIR)
+      SUBROUTINE WRITE_SURFX1_LFI (&
+                                   HREC,PFIELD,KRESP,HCOMMENT,HDIR)
 !     #############################################################
 !
 !!****  * - routine to fill a write 1D array for the externalised surface 
+!
+!
+!
 !
 USE MODD_SURFEX_MPI, ONLY : NRANK, NPIO, XTIME_NPIO_WRITE
 !
@@ -232,7 +264,7 @@ USE MODD_SURFEX_OMP, ONLY : LWORK0, NWORKB
 USE MODD_IO_SURF_LFI, ONLY : CFILEOUT_LFI, CLUOUT_LFI, NMASK, NFULL, &
                              LMNH_COMPATIBLE, NIU, NIB, NIE, NJU, NJB, NJE
 !
-USE MODI_IO_BUFF_n
+USE MODI_IO_BUFF
 USE MODI_FMWRIT
 USE MODI_ERROR_WRITE_SURF_LFI
 USE MODI_GATHER_AND_WRITE_MPI
@@ -243,11 +275,13 @@ USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
-#ifndef NOMPI
+#ifdef SFX_MPI
 INCLUDE "mpif.h"
 #endif
 !
 !*      0.1   Declarations of arguments
+!
+!
 !
  CHARACTER(LEN=12),   INTENT(IN) :: HREC     ! name of the article to be read
 REAL, DIMENSION(:),  INTENT(IN) :: PFIELD   ! array containing the data field
@@ -275,7 +309,8 @@ IF (LHOOK) CALL DR_HOOK('MODE_WRITE_SURF_LFI:WRITE_SURFX1_LFI',0,ZHOOK_HANDLE)
 !
 NWORKB=0
 !
- CALL IO_BUFF_n(HREC,'W',LWORK0)
+ CALL IO_BUFF(&
+                HREC,'W',LWORK0)
 !
 !$OMP END SINGLE
 !
@@ -288,7 +323,7 @@ IF (NRANK==NPIO) THEN
   !
 !$OMP SINGLE
   !
-#ifndef NOMPI  
+#ifdef SFX_MPI
   XTIME0 = MPI_WTIME()
 #endif
   !   
@@ -334,7 +369,7 @@ IF (NRANK==NPIO) THEN
   ! 
 !$OMP END SINGLE
   !
-#ifndef NOMPI  
+#ifdef SFX_MPI
   XTIME_NPIO_WRITE = XTIME_NPIO_WRITE + (MPI_WTIME() - XTIME0)
 #endif
   !  
@@ -408,10 +443,14 @@ END SUBROUTINE WRITE_IN_LFI_X1_FOR_MNH
 END SUBROUTINE WRITE_SURFX1_LFI
 !
 !     #############################################################
-      SUBROUTINE WRITE_SURFX2_LFI(HREC,PFIELD,KRESP,HCOMMENT,HDIR)
+      SUBROUTINE WRITE_SURFX2_LFI (&
+                                   HREC,PFIELD,KRESP,HCOMMENT,HDIR)
 !     #############################################################
 !
 !!****  * - routine to fill a write 2D array for the externalised surface 
+!
+!
+!
 !
 USE MODD_SURFEX_MPI, ONLY : NRANK, NPIO, XTIME_NPIO_WRITE
 USE MODD_SURFEX_OMP, ONLY : LWORK0, NWORKB
@@ -419,7 +458,7 @@ USE MODD_SURFEX_OMP, ONLY : LWORK0, NWORKB
 USE MODD_IO_SURF_LFI,        ONLY : CFILEOUT_LFI, CLUOUT_LFI, NMASK, NFULL, &
                                     LMNH_COMPATIBLE, NIU, NIB, NIE, NJU, NJB, NJE
 !
-USE MODI_IO_BUFF_n
+USE MODI_IO_BUFF
 USE MODI_FMWRIT
 USE MODI_ERROR_WRITE_SURF_LFI
 USE MODI_GATHER_AND_WRITE_MPI
@@ -430,11 +469,13 @@ USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
-#ifndef NOMPI
+#ifdef SFX_MPI
 INCLUDE "mpif.h"
 #endif
 !
 !*      0.1   Declarations of arguments
+!
+!
 !
  CHARACTER(LEN=12),        INTENT(IN) :: HREC     ! name of the article to be read
 REAL, DIMENSION(:,:),     INTENT(IN) :: PFIELD   ! array containing the data field
@@ -459,7 +500,8 @@ IF (LHOOK) CALL DR_HOOK('MODE_WRITE_SURF_LFI:WRITE_SURFX2_LFI',0,ZHOOK_HANDLE)
 !
 NWORKB=0
 !
- CALL IO_BUFF_n(HREC,'W',LWORK0)
+ CALL IO_BUFF(&
+                HREC,'W',LWORK0)
 !
 !$OMP END SINGLE
 !
@@ -470,7 +512,7 @@ IF (HDIR=='H') CALL GATHER_AND_WRITE_MPI(PFIELD,ZWORK,NMASK)
 !
 IF (NRANK==NPIO) THEN
   !
-#ifndef NOMPI 
+#ifdef SFX_MPI
   XTIME0 = MPI_WTIME()
 #endif
   !  
@@ -494,7 +536,7 @@ IF (NRANK==NPIO) THEN
   !
 !$OMP END SINGLE
   !   
-#ifndef NOMPI  
+#ifdef SFX_MPI
   XTIME_NPIO_WRITE = XTIME_NPIO_WRITE + (MPI_WTIME() - XTIME0)
 #endif
   !  
@@ -559,17 +601,21 @@ END SUBROUTINE WRITE_IN_LFI_X2_FOR_MNH
 END SUBROUTINE WRITE_SURFX2_LFI
 !
 !     #############################################################
-      SUBROUTINE WRITE_SURFN1_LFI(HREC,KFIELD,KRESP,HCOMMENT,HDIR)
+      SUBROUTINE WRITE_SURFN1_LFI (&
+                                   HREC,KFIELD,KRESP,HCOMMENT,HDIR)
 !     #############################################################
 !
 !!****  * - routine to write an integer array
+!
+!
+!
 !
 USE MODD_SURFEX_MPI, ONLY : NRANK, NPIO, XTIME_NPIO_WRITE
 USE MODD_SURFEX_OMP, ONLY : LWORK0, NWORKB
 !
 USE MODD_IO_SURF_LFI, ONLY : CFILEOUT_LFI, CLUOUT_LFI, NMASK, NFULL
 !
-USE MODI_IO_BUFF_n
+USE MODI_IO_BUFF
 USE MODI_FMWRIT
 USE MODI_ERROR_WRITE_SURF_LFI
 USE MODI_GATHER_AND_WRITE_MPI
@@ -579,11 +625,13 @@ USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
-#ifndef NOMPI
+#ifdef SFX_MPI
 INCLUDE "mpif.h"
 #endif
 !
 !*      0.1   Declarations of arguments
+!
+!
 !
  CHARACTER(LEN=12),      INTENT(IN) :: HREC     ! name of the article to be read
 INTEGER, DIMENSION(:),  INTENT(IN) :: KFIELD   ! the integer to be read
@@ -605,7 +653,8 @@ IF (LHOOK) CALL DR_HOOK('MODE_WRITE_SURF_LFI:WRITE_SURFN1_LFI',0,ZHOOK_HANDLE)
 !
 NWORKB=0
 !
- CALL IO_BUFF_n(HREC,'W',LWORK0)
+ CALL IO_BUFF(&
+                HREC,'W',LWORK0)
 !
 !$OMP END SINGLE
 !
@@ -616,7 +665,7 @@ IF (HDIR=='H') CALL GATHER_AND_WRITE_MPI(KFIELD,IWORK,NMASK)
 !
 IF (NRANK==NPIO) THEN
   !
-#ifndef NOMPI  
+#ifdef SFX_MPI
   XTIME0 = MPI_WTIME()
 #endif
   !
@@ -632,7 +681,7 @@ IF (NRANK==NPIO) THEN
   !
   CALL ERROR_WRITE_SURF_LFI(HREC,NWORKB)
   !
-#ifndef NOMPI  
+#ifdef SFX_MPI
   XTIME_NPIO_WRITE = XTIME_NPIO_WRITE + (MPI_WTIME() - XTIME0)
 #endif
   !   
@@ -645,17 +694,21 @@ IF (LHOOK) CALL DR_HOOK('MODE_WRITE_SURF_LFI:WRITE_SURFN1_LFI',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFN1_LFI
 !
 !     #############################################################
-      SUBROUTINE WRITE_SURFL1_LFI(HREC,OFIELD,KRESP,HCOMMENT,HDIR)
+      SUBROUTINE WRITE_SURFL1_LFI (&
+                                   HREC,OFIELD,KRESP,HCOMMENT,HDIR)
 !     #############################################################
 !
 !!****  * - routine to write a logical array
+!
+!
+!
 !
 USE MODD_SURFEX_MPI, ONLY : NRANK, NPIO, XTIME_NPIO_WRITE
 USE MODD_SURFEX_OMP, ONLY : LWORK0, NWORKB
 !
 USE MODD_IO_SURF_LFI,        ONLY : CFILEOUT_LFI, CLUOUT_LFI
 !
-USE MODI_IO_BUFF_n
+USE MODI_IO_BUFF
 USE MODI_GET_LUOUT
 USE MODI_FMWRIT
 USE MODI_ABOR1_SFX
@@ -666,11 +719,13 @@ USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
-#ifndef NOMPI
+#ifdef SFX_MPI
 INCLUDE "mpif.h"
 #endif
 !
 !*      0.1   Declarations of arguments
+!
+!
 !
  CHARACTER(LEN=12),      INTENT(IN) :: HREC     ! name of the article to be read
 LOGICAL, DIMENSION(:),  INTENT(IN) :: OFIELD   ! array containing the data field
@@ -691,7 +746,8 @@ IF (LHOOK) CALL DR_HOOK('MODE_WRITE_SURF_LFI:WRITE_SURFL1_LFI',0,ZHOOK_HANDLE)
 !$OMP SINGLE
 NWORKB=0
 !  
- CALL IO_BUFF_n(HREC,'W',LWORK0)
+ CALL IO_BUFF(&
+                HREC,'W',LWORK0)
 !$OMP END SINGLE
 !
 IF (LWORK0 .AND. LHOOK) CALL DR_HOOK('MODE_WRITE_SURF_LFI:WRITE_SURFL1_LFI',1,ZHOOK_HANDLE)
@@ -699,7 +755,7 @@ IF (LWORK0) RETURN
 !
 IF (NRANK==NPIO) THEN
   !
-#ifndef NOMPI  
+#ifdef SFX_MPI
   XTIME0 = MPI_WTIME()
 #endif
   !
@@ -719,7 +775,7 @@ IF (NRANK==NPIO) THEN
     CALL ERROR_WRITE_SURF_LFI(HREC,NWORKB)
   END IF
   !
-#ifndef NOMPI  
+#ifdef SFX_MPI
   XTIME_NPIO_WRITE = XTIME_NPIO_WRITE + (MPI_WTIME() - XTIME0)
 #endif
   !  
@@ -732,16 +788,20 @@ IF (LHOOK) CALL DR_HOOK('MODE_WRITE_SURF_LFI:WRITE_SURFL1_LFI',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFL1_LFI
 !
 !     #############################################################
-      SUBROUTINE WRITE_SURFT0_LFI(HREC,KYEAR,KMONTH,KDAY,PTIME,KRESP,HCOMMENT)
+      SUBROUTINE WRITE_SURFT0_LFI (&
+                                   HREC,KYEAR,KMONTH,KDAY,PTIME,KRESP,HCOMMENT)
 !     #############################################################
 !
 !!****  * - routine to write a date
+!
+!
+!
 !
 USE MODD_SURFEX_OMP, ONLY : LWORK0
 !
 USE MODD_IO_SURF_LFI,        ONLY : CFILEOUT_LFI, CLUOUT_LFI
 !
-USE MODI_IO_BUFF_n
+USE MODI_IO_BUFF
 USE MODI_GET_SURF_UNDEF
 USE MODI_FMWRIT
 USE MODI_ERROR_WRITE_SURF_LFI
@@ -752,6 +812,8 @@ USE PARKIND1  ,ONLY : JPRB
 IMPLICIT NONE
 !
 !*      0.1   Declarations of arguments
+!
+!
 !
  CHARACTER(LEN=12),  INTENT(IN)  :: HREC     ! name of the article to be read
 INTEGER,            INTENT(IN)  :: KYEAR    ! year
@@ -771,7 +833,8 @@ IF (LHOOK) CALL DR_HOOK('MODE_WRITE_SURF_LFI:WRITE_SURFT0_LFI',0,ZHOOK_HANDLE)
 !
 KRESP=0
 !
- CALL IO_BUFF_n(HREC,'W',LWORK0)
+ CALL IO_BUFF(&
+                HREC,'W',LWORK0)
 IF (LWORK0 .AND. LHOOK) CALL DR_HOOK('MODE_WRITE_SURF_LFI:WRITE_SURFT0_LFI',1,ZHOOK_HANDLE)
 IF (LWORK0) RETURN
 !
@@ -792,17 +855,21 @@ IF (LHOOK) CALL DR_HOOK('MODE_WRITE_SURF_LFI:WRITE_SURFT0_LFI',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFT0_LFI
 !
 !     #############################################################
-      SUBROUTINE WRITE_SURFT1_LFI(HREC,KYEAR,KMONTH,KDAY,PTIME,KRESP,HCOMMENT)
+      SUBROUTINE WRITE_SURFT1_LFI (&
+                                   HREC,KYEAR,KMONTH,KDAY,PTIME,KRESP,HCOMMENT)
 !     #############################################################
 !
 !!****  * - routine to write a date
+!
+!
+!
 !
 USE MODD_SURFEX_MPI, ONLY : NRANK, NPIO, XTIME_NPIO_WRITE
 USE MODD_SURFEx_OMP, ONLY : LWORK0, NWORKB
 !
 USE MODD_IO_SURF_LFI,        ONLY : CFILEOUT_LFI, CLUOUT_LFI
 !
-USE MODI_IO_BUFF_n
+USE MODI_IO_BUFF
 USE MODI_FMWRIT
 USE MODI_ERROR_WRITE_SURF_LFI
 !
@@ -811,11 +878,13 @@ USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
-#ifndef NOMPI
+#ifdef SFX_MPI
 INCLUDE "mpif.h"
 #endif
 !
 !*      0.1   Declarations of arguments
+!
+!
 !
  CHARACTER(LEN=12),    INTENT(IN)  :: HREC     ! name of the article to be read
 INTEGER, DIMENSION(:), INTENT(IN) :: KYEAR    ! year
@@ -837,7 +906,8 @@ IF (LHOOK) CALL DR_HOOK('MODE_WRITE_SURF_LFI:WRITE_SURFT1_LFI',0,ZHOOK_HANDLE)
 !$OMP SINGLE
 NWORKB = 0
 !
-CALL IO_BUFF_n(HREC,'W',LWORK0)
+CALL IO_BUFF(&
+                HREC,'W',LWORK0)
 !$OMP END SINGLE
 !
 IF (LWORK0 .AND. LHOOK) CALL DR_HOOK('MODE_WRITE_SURF_LFI:WRITE_SURFT1_LFI',1,ZHOOK_HANDLE)
@@ -845,7 +915,7 @@ IF (LWORK0) RETURN
 !
 IF (NRANK==NPIO) THEN
   !
-#ifndef NOMPI  
+#ifdef SFX_MPI
   XTIME0 = MPI_WTIME()
 #endif
   !  
@@ -867,7 +937,7 @@ IF (NRANK==NPIO) THEN
   !   
   CALL ERROR_WRITE_SURF_LFI(HREC,NWORKB)
   !
-#ifndef NOMPI  
+#ifdef SFX_MPI
   XTIME_NPIO_WRITE = XTIME_NPIO_WRITE + (MPI_WTIME() - XTIME0)
 #endif
   !  
@@ -880,17 +950,21 @@ IF (LHOOK) CALL DR_HOOK('MODE_WRITE_SURF_LFI:WRITE_SURFT1_LFI',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFT1_LFI
 !
 !     #############################################################
-      SUBROUTINE WRITE_SURFT2_LFI(HREC,KYEAR,KMONTH,KDAY,PTIME,KRESP,HCOMMENT)
+      SUBROUTINE WRITE_SURFT2_LFI (&
+                                   HREC,KYEAR,KMONTH,KDAY,PTIME,KRESP,HCOMMENT)
 !     #############################################################
 !
 !!****  * - routine to write a date
+!
+!
+!
 !
 USE MODD_SURFEX_MPI, ONLY : NRANK, NPIO, XTIME_NPIO_WRITE
 USE MODD_SURFEx_OMP, ONLY : LWORK0, NWORKB
 !
 USE MODD_IO_SURF_LFI,        ONLY : CFILEOUT_LFI, CLUOUT_LFI
 !
-USE MODI_IO_BUFF_n
+USE MODI_IO_BUFF
 USE MODI_FMWRIT
 USE MODI_ERROR_WRITE_SURF_LFI
 !
@@ -899,11 +973,13 @@ USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
-#ifndef NOMPI
+#ifdef SFX_MPI
 INCLUDE "mpif.h"
 #endif
 !
 !*      0.1   Declarations of arguments
+!
+!
 !
  CHARACTER(LEN=12),    INTENT(IN)  :: HREC     ! name of the article to be read
 INTEGER, DIMENSION(:,:), INTENT(IN) :: KYEAR    ! year
@@ -924,7 +1000,8 @@ IF (LHOOK) CALL DR_HOOK('MODE_WRITE_SURF_LFI:WRITE_SURFT2_LFI',0,ZHOOK_HANDLE)
 !$OMP SINGLE
 NWORKB = 0
 !
-CALL IO_BUFF_n(HREC,'W',LWORK0)
+CALL IO_BUFF(&
+                HREC,'W',LWORK0)
 !$OMP END SINGLE
 !
 IF (LWORK0 .AND. LHOOK) CALL DR_HOOK('MODE_WRITE_SURF_LFI:WRITE_SURFT2_LFI',1,ZHOOK_HANDLE)
@@ -932,7 +1009,7 @@ IF (LWORK0) RETURN
 !
 IF (NRANK==NPIO) THEN
   !
-#ifndef NOMPI  
+#ifdef SFX_MPI
   XTIME0 = MPI_WTIME()
 #endif
   !  
@@ -957,7 +1034,7 @@ IF (NRANK==NPIO) THEN
   !   
   CALL ERROR_WRITE_SURF_LFI(HREC,NWORKB)
   !
-#ifndef NOMPI  
+#ifdef SFX_MPI
   XTIME_NPIO_WRITE = XTIME_NPIO_WRITE + (MPI_WTIME() - XTIME0)
 #endif
   !  

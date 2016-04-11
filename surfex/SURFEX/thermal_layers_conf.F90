@@ -27,7 +27,7 @@
 !!
 !!    AUTHOR
 !!    ------
-!!	V. Masson   *Meteo France*	
+!!      V. Masson   *Meteo France*
 !!
 !!    MODIFICATIONS
 !!    -------------
@@ -212,6 +212,6 @@ DO JL=1,SIZE(PF1,1)
  END DO
 END DO
 !
-END SUBROUTINE AV_THERMAL_DATA
+END SUBROUTINE
 !
 END SUBROUTINE THERMAL_LAYERS_CONF

@@ -228,7 +228,7 @@ IMPLICIT NONE
 !
 INCLUDE "netcdf.inc"
 !
-#ifndef NOMPI
+#ifdef SFX_MPI
 INCLUDE "mpif.h"
 #endif
 !
@@ -265,7 +265,7 @@ CWORK0 = " "
 !
 HCOMMENT = " "
 !
-#ifndef NOMPI
+#ifdef SFX_MPI
 XTIME0 = MPI_WTIME()
 #endif
 !
@@ -285,19 +285,27 @@ IF (NRANK==NPIO) THEN
     !----------------------------
     IRET(1)=NF_INQ_VARID   (NID_NC,HREC,IVAR_ID)
     IRET(2)=NF_INQ_VARTYPE (NID_NC,IVAR_ID,ITYPE)
-    IRET(3)=NF_INQ_VARNDIMS(NID_NC,IVAR_ID,INDIMS)
-    IRET(4)=NF_INQ_VARDIMID(NID_NC,IVAR_ID,IDIMIDS(1:INDIMS))
-    IDIMLEN(:) = 1.
-    DO JDIM=1,INDIMS
-      JRET=NF_INQ_DIMLEN(NID_NC,IDIMIDS(JDIM),IDIMLEN(JDIM))
-    ENDDO
     !
-    IRET(4)=NF_INQ_DIMNAME(NID_NC,IDIMIDS(1),YNAME)
-    !
-    IF (TRIM(YNAME).NE.'Number_of_points') THEN
-      ALLOCATE(XWORKD(IDIMLEN(1)*IDIMLEN(2)))
-    ELSE
-      ALLOCATE(XWORKD(IDIMLEN(1)))
+    IF (HDIR=='A') THEN
+      !
+      ALLOCATE(XWORKD(IL1))
+      !
+    ELSEIF (HDIR/='-') THEN
+      !
+      IRET(3)=NF_INQ_VARNDIMS(NID_NC,IVAR_ID,INDIMS)
+      IRET(4)=NF_INQ_VARDIMID(NID_NC,IVAR_ID,IDIMIDS(1:INDIMS))
+      IDIMLEN(:) = 1.
+      DO JDIM=1,INDIMS
+        JRET=NF_INQ_DIMLEN(NID_NC,IDIMIDS(JDIM),IDIMLEN(JDIM))
+      ENDDO
+      IRET(4)=NF_INQ_DIMNAME(NID_NC,IDIMIDS(1),YNAME)
+      !
+      IF (TRIM(YNAME).NE.'Number_of_points') THEN
+        ALLOCATE(XWORKD(IDIMLEN(1)*IDIMLEN(2)))
+      ELSE
+        ALLOCATE(XWORKD(IDIMLEN(1)))
+      ENDIF
+      !
     ENDIF
     !
     ! 2. Get variable
@@ -337,29 +345,29 @@ ENDIF
 KRESP = NWORKB
 HCOMMENT = CWORK0
 !
-#ifndef NOMPI
+#ifdef SFX_MPI
 XTIME_NPIO_READ = XTIME_NPIO_READ + (MPI_WTIME() - XTIME0)
 #endif
 !
 IF (HDIR=='A') THEN  ! no distribution on other tasks
   IF ( NRANK==NPIO ) THEN
-#ifndef NOMPI          
+#ifdef SFX_MPI
     XTIME0 = MPI_WTIME()
-#endif   
+#endif
     PFIELD(:) = XWORKD(1:SIZE(PFIELD))
-#ifndef NOMPI    
+#ifdef SFX_MPI
     XTIME_COMM_READ = XTIME_COMM_READ + (MPI_WTIME() - XTIME0)
-#endif    
+#endif
   ENDIF
 ELSEIF (HDIR=='-') THEN ! distribution of the total field on other tasks
-!$OMP SINGLE    
-#ifndef NOMPI
+!$OMP SINGLE
+#ifdef SFX_MPI
   IF (NPROC>1) THEN
     XTIME0 = MPI_WTIME()
     CALL MPI_BCAST(XWORKD,SIZE(XWORKD)*KIND(XWORKD)/4,MPI_REAL,NPIO,NCOMM,INFOMPI)   
     XTIME_COMM_READ = XTIME_COMM_READ + (MPI_WTIME() - XTIME0)
   ENDIF
-#endif    
+#endif
 !$OMP END SINGLE
   PFIELD(:) = XWORKD(1:SIZE(PFIELD))
 ELSE
@@ -404,7 +412,7 @@ IMPLICIT NONE
 !
 INCLUDE "netcdf.inc"
 !
-#ifndef NOMPI
+#ifdef SFX_MPI
 INCLUDE "mpif.h"
 #endif
 !
@@ -442,7 +450,7 @@ CWORK0 = " "
 !
 HCOMMENT = " "
 !
-#ifndef NOMPI
+#ifdef SFX_MPI
 XTIME0 = MPI_WTIME()
 #endif
 !
@@ -457,38 +465,48 @@ IF (NRANK==NPIO) THEN
 !$OMP SINGLE
   !  
   IF (NID_NC.NE.0) THEN
-    !   
+    !
     ! 1. Find id of the variable
     !----------------------------
     IRET(1)=NF_INQ_VARID   (NID_NC,HREC,IVAR_ID)
     IRET(2)=NF_INQ_VARTYPE (NID_NC,IVAR_ID,ITYPE)
-    IRET(3)=NF_INQ_VARNDIMS(NID_NC,IVAR_ID,INDIMS)
-    IRET(4)=NF_INQ_VARDIMID(NID_NC,IVAR_ID,IDIMIDS(1:INDIMS))
-    IDIMLEN(:) = 1.
-    DO JDIM=1,INDIMS
-      JRET=NF_INQ_DIMLEN(NID_NC,IDIMIDS(JDIM),IDIMLEN(JDIM))
-    ENDDO
     !
-    IRET(4)=NF_INQ_DIMNAME(NID_NC,IDIMIDS(1),YNAME)    
-    ! 
+    IF (HDIR=='A') THEN
+      !
+      ALLOCATE(XWORKD2(IL1,IL2))
+      !
+    ELSEIF (HDIR/='-') THEN
+      !
+      IRET(3)=NF_INQ_VARNDIMS(NID_NC,IVAR_ID,INDIMS)
+      IRET(4)=NF_INQ_VARDIMID(NID_NC,IVAR_ID,IDIMIDS(1:INDIMS))
+      IDIMLEN(:) = 1.
+      DO JDIM=1,INDIMS
+        JRET=NF_INQ_DIMLEN(NID_NC,IDIMIDS(JDIM),IDIMLEN(JDIM))
+      ENDDO
+      !
+      IRET(4)=NF_INQ_DIMNAME(NID_NC,IDIMIDS(1),YNAME)    
+      ! 
+      IF (TRIM(YNAME).NE.'Number_of_points') THEN
+        ALLOCATE(XWORKD2(IDIMLEN(1)*IDIMLEN(2),IDIMLEN(3)))
+      ELSE
+        ALLOCATE(XWORKD2(IDIMLEN(1),IDIMLEN(2)))
+      ENDIF
+      !
+    ENDIF
+    !
     ! 2. Get variable
     !----------------------------
-    IF (TRIM(YNAME).NE.'Number_of_points') THEN
-      ALLOCATE(XWORKD2(IDIMLEN(1)*IDIMLEN(2),IDIMLEN(3)))
-    ELSE
-      ALLOCATE(XWORKD2(IDIMLEN(1),IDIMLEN(2)))
-    ENDIF
     !
     IF (ITYPE==NF_DOUBLE) THEN
       IRET(2)=NF_GET_VAR_DOUBLE(NID_NC,IVAR_ID,XWORKD2)
     ELSEIF (ITYPE==NF_FLOAT) THEN
-      ALLOCATE(ZTAB_2D4(PRODUCT(IDIMLEN(1:INDIMS-1)),IDIMLEN(INDIMS)))
+      ALLOCATE(ZTAB_2D4(SIZE(XWORKD2,1),SIZE(XWORKD2,2)))
       IRET(2)=NF_GET_VAR_REAL(NID_NC,IVAR_ID,ZTAB_2D4)
       XWORKD2(:,:) = ZTAB_2D4(:,:)
       DEALLOCATE(ZTAB_2D4)
     ENDIF      
     !
-    IRET(3) = NF_GET_ATT_TEXT(NID_NC,IVAR_ID,"comment",CWORK0)   
+    IRET(3) = NF_GET_ATT_TEXT(NID_NC,IVAR_ID,"comment",CWORK0)  
     !
   ENDIF
 
@@ -514,29 +532,29 @@ ENDIF
 KRESP = NWORKB
 HCOMMENT = CWORK0
 !
-#ifndef NOMPI
+#ifdef SFX_MPI
 XTIME_NPIO_READ = XTIME_NPIO_READ + (MPI_WTIME() - XTIME0)
 #endif
 !
 IF (HDIR=='A') THEN  ! no distribution on other tasks
   IF ( NRANK==NPIO ) THEN
-#ifndef NOMPI          
+#ifdef SFX_MPI
     XTIME0 = MPI_WTIME()
-#endif   
+#endif
     PFIELD(:,:) = XWORKD2(:,1:SIZE(PFIELD,2))
-#ifndef NOMPI    
+#ifdef SFX_MPI
     XTIME_COMM_READ = XTIME_COMM_READ + (MPI_WTIME() - XTIME0)
-#endif    
+#endif
   ENDIF
 ELSEIF (HDIR=='-') THEN ! distribution of the total field on other tasks
-!$OMP SINGLE    
-#ifndef NOMPI
+!$OMP SINGLE
+#ifdef SFX_MPI
   IF (NPROC>1) THEN
     XTIME0 = MPI_WTIME()
     CALL MPI_BCAST(XWORKD2,SIZE(XWORKD2)*KIND(XWORKD2)/4,MPI_REAL,NPIO,NCOMM,INFOMPI)   
     XTIME_COMM_READ = XTIME_COMM_READ + (MPI_WTIME() - XTIME0)
   ENDIF
-#endif    
+#endif
 !$OMP END SINGLE
   PFIELD(:,:) = XWORKD2(:,1:SIZE(PFIELD,2))
 ELSE
@@ -550,7 +568,7 @@ ENDIF
 !$OMP BARRIER
 !
 !$OMP SINGLE
-DEALLOCATE(XWORKD2) 
+DEALLOCATE(XWORKD2)
 !$OMP END SINGLE
 !
 IF (LHOOK) CALL DR_HOOK('MODE_READ_SURF_NC:READ_SURFX2_NC',1,ZHOOK_HANDLE)
@@ -650,7 +668,7 @@ IMPLICIT NONE
 !
 INCLUDE "netcdf.inc"
 !
-#ifndef NOMPI
+#ifdef SFX_MPI
 INCLUDE "mpif.h"
 #endif
 !
@@ -686,7 +704,7 @@ CWORK0 = " "
 !
 HCOMMENT = " "
 !
-#ifndef NOMPI
+#ifdef SFX_MPI
 XTIME0 = MPI_WTIME()
 #endif
 !
@@ -753,29 +771,29 @@ ENDIF
 KRESP = NWORKB
 HCOMMENT = CWORK0
 !
-#ifndef NOMPI
+#ifdef SFX_MPI
 XTIME_NPIO_READ = XTIME_NPIO_READ + (MPI_WTIME() - XTIME0)
 #endif
 !
 IF (HDIR=='A') THEN  ! no distribution on other tasks
   IF ( NRANK==NPIO ) THEN
-#ifndef NOMPI          
+#ifdef SFX_MPI
     XTIME0 = MPI_WTIME()
-#endif   
+#endif
     KFIELD(:) = NWORKD(1:SIZE(KFIELD))
-#ifndef NOMPI    
+#ifdef SFX_MPI
     XTIME_COMM_READ = XTIME_COMM_READ + (MPI_WTIME() - XTIME0)
-#endif    
+#endif
   ENDIF
 ELSEIF (HDIR=='-') THEN ! distribution of the total field on other tasks
-!$OMP SINGLE    
-#ifndef NOMPI
+!$OMP SINGLE
+#ifdef SFX_MPI
   IF (NPROC>1) THEN
     XTIME0 = MPI_WTIME()
     CALL MPI_BCAST(NWORKD,SIZE(NWORKD)*KIND(NWORKD)/4,MPI_INTEGER,NPIO,NCOMM,INFOMPI)   
     XTIME_COMM_READ = XTIME_COMM_READ + (MPI_WTIME() - XTIME0)
   ENDIF
-#endif    
+#endif
 !$OMP END SINGLE
   KFIELD(:) = NWORKD(1:SIZE(KFIELD))
 ELSE
@@ -820,7 +838,7 @@ IMPLICIT NONE
 !
 INCLUDE "netcdf.inc"
 !
-#ifndef NOMPI
+#ifdef SFX_MPI
 INCLUDE "mpif.h"
 #endif
 !
@@ -857,7 +875,7 @@ CWORK0 = " "
 !
 HCOMMENT = " "
 !
-#ifndef NOMPI
+#ifdef SFX_MPI
 XTIME0 = MPI_WTIME()
 #endif
 !
@@ -923,29 +941,29 @@ ENDIF
 KRESP = NWORKB
 HCOMMENT = CWORK0
 !
-#ifndef NOMPI
+#ifdef SFX_MPI
 XTIME_NPIO_READ = XTIME_NPIO_READ + (MPI_WTIME() - XTIME0)
 #endif
 !
 IF (HDIR=='A') THEN  ! no distribution on other tasks
   IF ( NRANK==NPIO ) THEN
-#ifndef NOMPI          
+#ifdef SFX_MPI
     XTIME0 = MPI_WTIME()
-#endif   
+#endif
     KFIELD(:,:) = NWORKD2(:,:)
-#ifndef NOMPI    
+#ifdef SFX_MPI
     XTIME_COMM_READ = XTIME_COMM_READ + (MPI_WTIME() - XTIME0)
-#endif    
+#endif
   ENDIF
 ELSEIF (HDIR=='-') THEN ! distribution of the total field on other tasks
-!$OMP SINGLE    
-#ifndef NOMPI
+!$OMP SINGLE
+#ifdef SFX_MPI
   IF (NPROC>1) THEN
     XTIME0 = MPI_WTIME()
     CALL MPI_BCAST(NWORKD2,SIZE(NWORKD2)*KIND(NWORKD2)/4,MPI_INTEGER,NPIO,NCOMM,INFOMPI)   
     XTIME_COMM_READ = XTIME_COMM_READ + (MPI_WTIME() - XTIME0)
   ENDIF
-#endif    
+#endif
 !$OMP END SINGLE
   KFIELD(:,:) = NWORKD2(:,:)
 ELSE
@@ -1125,7 +1143,7 @@ IMPLICIT NONE
 !
 INCLUDE "netcdf.inc"
 !
-#ifndef NOMPI
+#ifdef SFX_MPI
 INCLUDE "mpif.h"
 #endif
 !
@@ -1163,7 +1181,7 @@ CWORK0 = " "
 !
 HCOMMENT = " "
 !
-#ifndef NOMPI
+#ifdef SFX_MPI
 XTIME0 = MPI_WTIME()
 #endif
 !
@@ -1219,12 +1237,12 @@ ENDIF
 KRESP = NWORKB
 HCOMMENT = CWORK0
 !
-#ifndef NOMPI
+#ifdef SFX_MPI
 XTIME_NPIO_READ = XTIME_NPIO_READ + (MPI_WTIME() - XTIME0)
 #endif
 !
 IF (NPROC>1 .AND. HDIR/='A') THEN
-#ifndef NOMPI
+#ifdef SFX_MPI
   XTIME0 = MPI_WTIME()
 !$OMP SINGLE  
   CALL MPI_BCAST(LWORKD,SIZE(LWORKD),MPI_LOGICAL,NPIO,NCOMM,INFOMPI)

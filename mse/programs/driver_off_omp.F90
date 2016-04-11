@@ -78,7 +78,6 @@ USE MODI_DIAG_SURF_ATM_N
 USE MODI_GET_LUOUT
 USE MODI_COUPLING_SURF_ATM_N
 USE MODI_COUPLING_SURF_TRIP_N
-USE MODI_GOTO_SURFEX
 USE MODI_GOTO_TRIP
 USE MODI_INIT_SURF_ATM_N
 USE MODI_INIT_SURF_TRIP_N
@@ -91,7 +90,7 @@ USE MODI_INIT_SURF_LANDUSE_N
 USE MODI_FLAG_DIAG_UPDATE
 !
 
-
+USE MODD_SURFEX_ARO, ONLY : YSURFEX_ARO_ALL, YSURFEX_ARO_CUR
 !
 USE MODD_SURF_CONF,  ONLY : CPROGNAME
 USE MODD_CSTS,       ONLY : XPI, XDAY, XRV, XRD, XG
@@ -112,8 +111,6 @@ USE MODD_IO_SURF_OL, ONLY : XSTART, XCOUNT, XSTRIDE,           &
 USE MODD_WRITE_BIN,  ONLY : NWRITE
 !
 USE MODE_POS_SURF
-!
-USE MODD_SURF_ATM,   ONLY : LCPL_ESM
 !
 USE MODN_IO_OFFLINE
 USE MODD_FROMMPA
@@ -292,9 +289,9 @@ CFILEIN_FA_SAVE  = CFILEIN_FA
 
 CALL CLOSE_NAMELIST('ASCII ',ILUNAM)
 !
-CALL READ_ALL_NAMELISTS(CSURF_FILETYPE,'ALL',.FALSE.)
+CALL READ_ALL_NAMELISTS(YSURFEX_ARO_CUR,CSURF_FILETYPE,'ALL',.FALSE.)
 PRINT*,'NPROMA=',NPROMA
-CALL GOTO_SURFEX(1,.TRUE.)
+YSURFEX_ARO_CUR => YSURFEX_ARO_ALL (1)
 CALL GOTO_TRIP(1,.TRUE.)
 !
 !
@@ -307,7 +304,6 @@ CPROGNAME = CSURF_FILETYPE
 !
 !*      1.    Initializations
 !
-LCPL_ESM = .FALSE.
 !      modd_frommpa variables
 LCARTESIAN_MSE=.FALSE.
 CPROGRAM_MSE='AROME '
@@ -336,9 +332,9 @@ IF (CFORCING_FILETYPE=='NETCDF') CALL OPEN_FILEIN_OL
 !
 !       configuration of run
 !
-CALL OL_READ_ATM_CONF(CSURF_FILETYPE, CFORCING_FILETYPE,            &
-                       ZDURATION, ZTSTEP, INI, IYEAR, IMONTH, IDAY,  &
-                       ZTIME, ZLAT, ZLON, ZZS_FORC, ZZREF, ZUREF     ) 
+CALL OL_READ_ATM_CONF(YSURFEX_ARO_CUR, CSURF_FILETYPE, CFORCING_FILETYPE, &
+                      ZDURATION, ZTSTEP, INI, IYEAR, IMONTH, IDAY,        &
+                      ZTIME, ZLAT, ZLON, ZZS_FORC, ZZREF, ZUREF     ) 
 !
 !*     time steps coherence check 
 !
@@ -399,7 +395,7 @@ XUREF = ZUREF
 !
 !       compare orography
 !
-CALL COMPARE_OROGRAPHY (CSURF_FILETYPE, LSET_FORC_ZS, 200.)
+CALL COMPARE_OROGRAPHY (YSURFEX_ARO_CUR, CSURF_FILETYPE, LSET_FORC_ZS, 200.)
 !
 !       miscellaneous initialization
 !
@@ -518,11 +514,6 @@ CALL AROINI_SURFC (KSV=ISCAL, KSWB=IBANDS, PCO2=XCO2(1), PMU0=COS(XZENITH),&
    PDIR_ALB=XDIR_ALB, PSCA_ALB=XSCA_ALB,      &
    PEMIS=XEMIS,PTSRAD=XTSRAD,PSW_BANDS=XSW_BANDS,OMCC03=.FALSE.,PITM=ZITM &
     )
-! Initialyse the SURFACE-TRIP interface
-!
-CALL INIT_SURF_TRIP_N(CSURF_FILETYPE,INI,IBANDS,LRESTART,IYEAR,IMONTH,&
-                       ZDURATION,ITRIP_MONTH,ITRIP_COUNT,XZENITH,      &
-                       XSW_BANDS,XEMIS,XTSRAD,XDIR_ALB,XSCA_ALB        ) 
 !
 ! --------------------------------------------------------------------------------------
 NWRITE = 0
@@ -803,17 +794,39 @@ IF ( LRESTART ) THEN
   END IF
 
   !
-  CALL FLAG_UPDATE(.FALSE.,.TRUE.,.FALSE.,.FALSE.)
+  CALL FLAG_UPDATE(YSURFEX_ARO_CUR%IM%DGI, &
+                  &YSURFEX_ARO_CUR%DGU,    &
+                  &.FALSE.,.TRUE.,.FALSE.,.FALSE.)
   !
   !* writes into the file
   CALL IO_BUFF_CLEAN_N
-  CALL WRITE_SURF_ATM_N(CSURF_FILETYPE,'ALL',LLAND_USE)
+  CALL WRITE_SURF_ATM_N(YSURFEX_ARO_CUR,CSURF_FILETYPE,'ALL',LLAND_USE)
   IF(CSURF_FILETYPE/='FA    ')THEN
-     CALL FLAG_DIAG_UPDATE(.FALSE.,.TRUE.,0,.FALSE.,.FALSE.,.FALSE.,&
-                           .FALSE.,0,0,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+     CALL FLAG_DIAG_UPDATE(&
+                           YSURFEX_ARO_CUR%FM%CHF,&
+                           YSURFEX_ARO_CUR%IM%CHI,&
+                           YSURFEX_ARO_CUR%SM%CHS,&
+                           YSURFEX_ARO_CUR%TM%CHT,&
+                           YSURFEX_ARO_CUR%WM%CHW,&
+                           YSURFEX_ARO_CUR%IM%DGEI,&
+                           YSURFEX_ARO_CUR%FM%DGF,&
+                           YSURFEX_ARO_CUR%IM%DGI,&
+                           YSURFEX_ARO_CUR%FM%DGMF,&
+                           YSURFEX_ARO_CUR%IM%DGMI,&
+                           YSURFEX_ARO_CUR%TM%DGMTO,&
+                           YSURFEX_ARO_CUR%SM%DGO,&
+                           YSURFEX_ARO_CUR%SM%DGS,&
+                           YSURFEX_ARO_CUR%SM%DGSI,&
+                           YSURFEX_ARO_CUR%DGU,&
+                           YSURFEX_ARO_CUR%TM%DGT,&
+                           YSURFEX_ARO_CUR%WM%DGW,&
+                           YSURFEX_ARO_CUR%IM%I,&
+                           YSURFEX_ARO_CUR%U,&
+                           .FALSE.,.TRUE.,0,.FALSE.,.FALSE.,.FALSE.,&
+                           .FALSE.,0,0,.FALSE.,.FALSE.,.FALSE.,&
                            .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
                            .FALSE.,.FALSE.)
-     CALL WRITE_DIAG_SURF_ATM_N(CSURF_FILETYPE,'ALL')
+     CALL WRITE_DIAG_SURF_ATM_N(YSURFEX_ARO_CUR,CSURF_FILETYPE,'ALL')
   ENDIF
   !* closes the file
   IF (CSURF_FILETYPE=='FA    ') THEN

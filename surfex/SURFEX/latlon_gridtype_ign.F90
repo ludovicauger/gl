@@ -23,7 +23,7 @@
 !!
 !!    AUTHOR
 !!    ------
-!!	E. Martin   *Meteo France*	
+!!      E. Martin   *Meteo France*
 !!
 !!    MODIFICATIONS
 !!    -------------
@@ -118,8 +118,8 @@ ALLOCATE(ZLATDY (SIZE(PLAT)))
 ALLOCATE(ZLONDY (SIZE(PLAT)))
 ZYDELTY=ZY+XDELTY
  CALL LATLON_IGN(ILAMBERT,ZX,ZYDELTY,ZLATDY,ZLONDY)
-
-PDIR(:)= ATAN( (XA*(ZLONDY(:)-PLON(:))*XPI/180.) / XDELTY) * XPI/180.
+!
+PDIR(:)= ATAN( (XA(ILAMBERT)*(ZLONDY(:)-PLON(:))*XPI/180.) / XDELTY) * XPI/180.
 !
 !---------------------------------------------------------------------------
 DEALLOCATE(ZX)

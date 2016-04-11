@@ -34,7 +34,7 @@ SUBROUTINE TOPODYN_LAT(PRW,PDEF,PKAPPA,PKAPPAC,GTOPD)
 !*    0.0    DECLARATIONS
 !            ------------
 USE MODD_TOPODYN,       ONLY : NNCAT, NMESHT, XDMAXT, XDXT, XMPARA, NNMC, XCONN, NLINE,&
-                                 XSLOP,  XDAREA
+                                 XSLOP,  XDAREA, XLAMBDA
 USE MODD_COUPLING_TOPD, ONLY : XWSTOPT, XDTOPT
 USE MODD_TOPD_PAR,        ONLY : XSTEPK
 !
@@ -98,6 +98,8 @@ PKAPPA(:,: )= 0.0
 PKAPPAC(:) = 0.
 GTOPD(:) = .TRUE.
 PDEF(:,:) = 0.
+ZAS=0.
+ZAD=1.
 !
 DO JJ = 1,NNCAT
   !*    0.    Initialisation
@@ -122,7 +124,7 @@ DO JJ = 1,NNCAT
   !
   DO J1=1,NNMC(JJ)
     !
-    IF ( ZRW(J1).GT.0.0 ) THEN
+    IF ( ZRW(J1)>0.0 .AND. ZRW(J1)/=XUNDEF) THEN
       ZMASK(J1)=1.0
     ELSE
       ZMASK(J1)=0.0
@@ -193,7 +195,8 @@ DO JJ = 1,NNCAT
       IF (ZMASK(J2)/=XUNDEF) THEN
         !
         GFOUND = .TRUE.
-        ZKVAL = PKAPPA(JJ,J2) * XDAREA(JJ,J2) / XSLOP(JJ,J2)
+        ZKVAL = PKAPPA(JJ,J2) * EXP(XLAMBDA(JJ,J2))
+        !ZKVAL = PKAPPA(JJ,J2) * XDAREA(JJ,J2) / XSLOP(JJ,J2)
         ZKVAL = LOG(ZKVAL)
         ZKVALMAX = ZKVAL
         ZKVALMIN = ZKVAL
@@ -213,7 +216,8 @@ DO JJ = 1,NNCAT
       !
       IF (ZMASK(J1)/=XUNDEF) THEN
         !
-        ZKVAL = PKAPPA(JJ,J1) * XDAREA(JJ,J1) / XSLOP(JJ,J1)
+        ZKVAL = PKAPPA(JJ,J1) * EXP(XLAMBDA(JJ,J1))
+!        ZKVAL = PKAPPA(JJ,J1) * XDAREA(JJ,J1) / XSLOP(JJ,J1)
         ZKVAL = LOG(ZKVAL)
         !
         IF (ZKVAL.GT.ZKVALMAX) THEN
@@ -309,7 +313,7 @@ DO JJ = 1,NNCAT
     !
     ZDAV = ZDAV * ZM
     !
-    IF ( ZAS<1. .AND. ZAD<1. ) THEN
+    IF ( ZAS<1. .AND. ZAD<1. .AND. (ZAS + ZAD/=1.) ) THEN
       !
       ZDAV2 = (ZDAV - ZDMAXAV * ZAD) / (1 - ZAS - ZAD)
       !
@@ -318,14 +322,14 @@ DO JJ = 1,NNCAT
       IF (ZAS>=1.) WRITE(*,*) 'ALL THE AREA IS SATURATED'
       IF (ZAD>=1.) WRITE(*,*) 'ALL THE AREA HAS A MAXIMAL DEFICIT'
       WRITE(*,*) 'ALL THE AREA',ZAS,ZAD
-      CALL ABOR1_SFX("TOPODYN_LAT: ALL THE AREA IS SATURATED OR HAS A MAXIMAL DEFICIT")
+     ! CALL ABOR1_SFX("TOPODYN_LAT: ALL THE AREA IS SATURATED OR HAS A MAXIMAL DEFICIT")
       !
     ENDIF
     !
     !*    2.2    Local deficits 
     !            --------------
     !
-    ZSOMME=0.0
+   ! ZSOMME=0.0
     !ZTMP(:)=XUNDEF
     !
     DO J1=1,NNMC(JJ)
@@ -351,7 +355,7 @@ DO JJ = 1,NNCAT
         ENDIF
         !
         ! nouveau contenu en eau total (m)
-        ZSOMME = ZSOMME + ( XWSTOPT(JJ,J1)*XDTOPT(JJ,J1) - PDEF(JJ,J1) )
+        !ZSOMME = ZSOMME + ( XWSTOPT(JJ,J1)*XDTOPT(JJ,J1) - PDEF(JJ,J1) )
         !
       ELSE
         !

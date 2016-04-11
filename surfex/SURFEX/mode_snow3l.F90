@@ -45,7 +45,10 @@
 !     C. Carmagnola     12/2012 - Add the case CSNOWMETAMO!='B92' in subroutine SNOW3LAVGRAIN and in function SNOW3LDIFTYP
 !     M. Lafaysse       01/2013 - Remove SNOWCROWLIQMAX routines (not used)
 !     M. Lafaysse       08/2013 - simplification of routine SNOW3LAVGRAIN (logical GDENDRITIC)
-!
+!     B. Decharme       07/2013 - SNOW3LGRID cleanning 
+!                                 New algorithm to compute snow grid for 6-L or 12-L
+!     A. Boone          10/2014 - Added snow thermal conductivity routines
+!     B. Decharme       01/2015 - Added optical snow grain size diameter
 !----------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -56,6 +59,7 @@ INTERFACE SNOW3LWLIQMAX
   MODULE PROCEDURE SNOW3LWLIQMAX_2D
   MODULE PROCEDURE SNOW3LWLIQMAX_1D
 END INTERFACE
+!
 INTERFACE SNOW3LHOLD
   MODULE PROCEDURE SNOW3LHOLD_3D
   MODULE PROCEDURE SNOW3LHOLD_2D
@@ -103,6 +107,26 @@ END INTERFACE
 !
 INTERFACE GET_DIAM
   MODULE PROCEDURE GET_DIAM
+END INTERFACE
+!
+INTERFACE SNOW3LRADABS
+  MODULE PROCEDURE SNOW3LRADABS_2D
+  MODULE PROCEDURE SNOW3LRADABS_1D
+  MODULE PROCEDURE SNOW3LRADABS_0D
+END INTERFACE
+!
+INTERFACE SNOW3LTHRM
+  MODULE PROCEDURE SNOW3LTHRM
+END INTERFACE
+!
+INTERFACE SNOW3LDOPT
+  MODULE PROCEDURE SNOW3LDOPT_2D
+  MODULE PROCEDURE SNOW3LDOPT_1D
+  MODULE PROCEDURE SNOW3LDOPT_0D
+END INTERFACE
+!
+INTERFACE SNOW3LALB
+  MODULE PROCEDURE SNOW3LALB
 END INTERFACE
 !
 !-------------------------------------------------------------------------------
@@ -237,6 +261,8 @@ PWLIQMAX(:) = ZHOLDMAXR(:)*ZSNOWRHO(:)
 IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LWLIQMAX_1D',1,ZHOOK_HANDLE)
 !
 END FUNCTION SNOW3LWLIQMAX_1D
+
+!####################################################################
 !####################################################################
 !####################################################################
       FUNCTION SNOW3LHOLD_3D(PSNOWRHO,PSNOWDZ) RESULT(PWHOLDMAX)
@@ -452,6 +478,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! because it does not take into account the fact that liquid water
 ! content has to be substracted from total density to compute the
 ! porosity.
+
 
 IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOWCROHOLD_3D',0,ZHOOK_HANDLE)
 PWHOLDMAX(:,:,:) = XPERCENTAGEPORE/XRHOLI * (PSNOWDZ * (XRHOLI-PSNOWRHO) + PSNOWLIQ*XRHOLW)
@@ -824,67 +851,8 @@ END FUNCTION SNOW3L_MARBOUTY
 !####################################################################
 !####################################################################
 !####################################################################
-SUBROUTINE SNOW3LGRID_2D(PSNOWDZ,PSNOW)
 !
-!!    PURPOSE
-!!    -------
-!     Once during each time step, update grid to maintain
-!     grid proportions. Similar to approach of Lynch-Steiglitz,
-!     1994, J. Clim., 7, 1842-1855. Corresponding mass and
-!     heat adjustments made directly after the call to this
-!     routine. 3 grid configurations:
-!     1) for very thin snow, constant grid spacing
-!     2) for intermediate thicknesses, highest resolution at soil/snow
-!        interface and at the snow/atmosphere interface
-!     3) for deep snow, vertical resoution finest at snow/atmosphere
-!        interface (set to a constant value) and increases with snow depth.
-!        Second layer can't be more than an order of magnitude thicker
-!        than surface layer.
-!
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE PARKIND1  ,ONLY : JPRB
-!
-IMPLICIT NONE
-!
-!*      0.1    declarations of arguments
-!
-REAL, DIMENSION(:), INTENT(IN)    :: PSNOW
-!
-REAL, DIMENSION(:,:), INTENT(OUT) :: PSNOWDZ
-!
-!*      0.1    declarations of local variables
-!
-INTEGER                           :: JI
-INTEGER                           :: INI
-!
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-!-------------------------------------------------------------------------------
-!
-! 0. Initialization:
-! ------------------
-!
-IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LGRID_2D',0,ZHOOK_HANDLE)
-!
-INI    = SIZE(PSNOWDZ(:,:),1)
-!
-! 1. Calculate current grid for 3-layer (default) configuration):
-! ---------------------------------------------------------------
-! Based on formulation of Lynch-Stieglitz (1994)
-! except for 3 modifications: 
-! i) smooth transition here at ZSNOWTRANS
-! ii) constant ratio for very thin snow:
-! iii) ratio of layer 2 to surface layer <= 10
-DO JI = 1,INI
-  CALL SNOW3LGRID_1D(PSNOWDZ(JI,:),PSNOW(JI))
-ENDDO
-!
-IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LGRID_2D',1,ZHOOK_HANDLE)
-!
-END SUBROUTINE SNOW3LGRID_2D
-!####################################################################
-!####################################################################
-!####################################################################
-SUBROUTINE SNOW3LGRID_1D(PSNOWDZ,PSNOW)
+      SUBROUTINE SNOW3LGRID_2D(PSNOWDZ,PSNOW,PSNOWDZ_OLD)
 !
 !!    PURPOSE
 !!    -------
@@ -903,9 +871,7 @@ SUBROUTINE SNOW3LGRID_1D(PSNOWDZ,PSNOW)
 !
 !
 USE MODD_SURF_PAR,   ONLY : XUNDEF
-USE MODD_SNOW_PAR,   ONLY : XSNOWCRITD, XSGCOEF1, XSGCOEF2, XSGCOEF3, XSNOWTRANS, &
-                            XSNOWTRANS1, XSNOWTRANS2, XSNOWTRANS3, XSNOWTRANS4,   &
-                            XSNOWTRANS5
+USE MODD_SNOW_PAR,   ONLY : XSNOWCRITD
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -914,26 +880,60 @@ IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
 !
-REAL, INTENT(IN)    :: PSNOW
-!
-REAL, DIMENSION(:), INTENT(OUT) :: PSNOWDZ
+REAL, DIMENSION(:  ), INTENT(IN )           :: PSNOW
+REAL, DIMENSION(:,:), INTENT(OUT)           :: PSNOWDZ
+REAL, DIMENSION(:,:), INTENT(IN ), OPTIONAL :: PSNOWDZ_OLD
 !
 !*      0.1    declarations of local variables
 !
-REAL :: ZWORK
+INTEGER                           :: JJ, JI
 !
-INTEGER :: JJ
-INTEGER :: INLVLS
+INTEGER                           :: INLVLS, INI
+!   
+REAL,     DIMENSION(SIZE(PSNOW))  :: ZWORK
+!
+LOGICAL , DIMENSION(SIZE(PSNOW))  :: GREGRID
+
+! ISBA-ES snow grid parameters
+!
+REAL, PARAMETER, DIMENSION(3)     :: ZSGCOEF1  = (/0.25, 0.50, 0.25/) 
+REAL, PARAMETER, DIMENSION(2)     :: ZSGCOEF2  = (/0.05, 0.34/)       
+!      
+REAL, PARAMETER, DIMENSION(3)     :: ZSGCOEF   = (/0.3, 0.4, 0.3/) 
+!
+! Minimum total snow depth at which surface layer thickness is constant:
+!
+REAL, PARAMETER                   :: ZSNOWTRANS = 0.20                ! (m)
+!      
+! Minimum snow depth by layer for 6-L or 12-L configuration :
+!
+REAL, PARAMETER                   ::  ZDZ1=0.01
+REAL, PARAMETER                   ::  ZDZ2=0.05
+REAL, PARAMETER                   ::  ZDZ3=0.15
+REAL, PARAMETER                   ::  ZDZ4=0.50
+REAL, PARAMETER                   ::  ZDZ5=1.00
+REAL, PARAMETER                   ::  ZDZN0=0.02
+REAL, PARAMETER                   ::  ZDZN1=0.1
+REAL, PARAMETER                   ::  ZDZN2=0.5
+REAL, PARAMETER                   ::  ZDZN3=1.0
+!
+REAL, PARAMETER                   ::  ZCOEF1 = 0.5
+REAL, PARAMETER                   ::  ZCOEF2 = 1.5
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!
 !-------------------------------------------------------------------------------
 !
 ! 0. Initialization:
 ! ------------------
 !
-IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LGRID_1D',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LGRID_2D',0,ZHOOK_HANDLE)
 !
-INLVLS = SIZE(PSNOWDZ(:),1)
+INLVLS = SIZE(PSNOWDZ(:,:),2)
+INI    = SIZE(PSNOWDZ(:,:),1)
+!
+ZWORK  (:) = 0.0
+GREGRID(:) = .TRUE.
 !
 ! 1. Calculate current grid for 3-layer (default) configuration):
 ! ---------------------------------------------------------------
@@ -943,113 +943,511 @@ INLVLS = SIZE(PSNOWDZ(:),1)
 ! ii) constant ratio for very thin snow:
 ! iii) ratio of layer 2 to surface layer <= 10
 !
-IF ( INLVLS==3 )THEN
-  !
-  IF ( PSNOW <= XSNOWCRITD + 0.01 )THEN
-    PSNOWDZ(1) = MIN( 0.01, PSNOW/INLVLS )
-    PSNOWDZ(3) = MIN( 0.01, PSNOW/INLVLS )
-    PSNOWDZ(2) = PSNOW - PSNOWDZ(1) - PSNOWDZ(3)
-  ELSEIF ( PSNOW <= XSNOWTRANS )THEN
-    PSNOWDZ(1) = PSNOW * XSGCOEF1(1)
-    PSNOWDZ(2) = PSNOW * XSGCOEF1(2)
-    PSNOWDZ(3) = PSNOW * XSGCOEF1(3)
-  ELSE
-    PSNOWDZ(1) = XSGCOEF2(1)
-    PSNOWDZ(2) = ( PSNOW - XSGCOEF2(1) ) * XSGCOEF2(2) + XSGCOEF2(1)
-    ! When using simple finite differences, limit the thickness
-    ! factor between the top and 2nd layers to at most 10
-     PSNOWDZ(2) = MIN( 10.*XSGCOEF2(1),  PSNOWDZ(2) )
-     PSNOWDZ(3) = PSNOW - PSNOWDZ(2) - PSNOWDZ(1)
-  END IF
-  !
-  !plm
-ELSEIF ( INLVLS>3 .AND. INLVLS<10 ) THEN
-  !
-  DO JJ = 1,INLVLS
-    PSNOWDZ(JJ) = PSNOW / INLVLS
+IF(INLVLS == 1)THEN
+!
+  DO JI=1,INI
+     PSNOWDZ(JI,1)  = PSNOW(JI)
   ENDDO
-  !
-  PSNOWDZ(INLVLS) = PSNOWDZ(INLVLS) + ( PSNOWDZ(1) - MIN(0.05, PSNOWDZ(1)) )
-  PSNOWDZ(1)      = MIN( 0.05, PSNOWDZ(1) )
-  !
-  ! ajout EB pour permettre > 10
-ELSEIF ( INLVLS==10 ) THEN
-  !
-  ! plm
-  ! ELSE 
-  !
-  ! 2. For more than 3-layers:
-  ! --------------------------
-  ! For the case when more than 3 layers are to be used, specifiy how
-  ! grid should be defined here. For now, a very simple arbitrary method
-  ! herein. WARNING: Detailed testing using more than 3-layers has not been done
-  ! to date, only minor tests. 
-  IF ( PSNOW<=XSNOWCRITD+0.07 ) THEN
-    DO JJ = 1,9
-      PSNOWDZ(JJ) = MIN( 0.01, PSNOW / INLVLS )
-    ENDDO
-    !
-  ELSE
-    !
-    PSNOWDZ(1) = 0.01 
-    IF ( PSNOW<=0.19 ) THEN
-      DO JJ = 2,9
-        PSNOWDZ(JJ) = PSNOWDZ(1) + ( PSNOW - 0.1 ) / 9.
-      ENDDO
-    ELSE
-      !
-      PSNOWDZ(2) = 0.02
-      IF ( PSNOW<=0.27 ) THEN
-        DO JJ = 3,9
-          PSNOWDZ(JJ) = PSNOWDZ(2) + ( PSNOW - 0.19 ) / 8.
-        ENDDO
-      ELSE
-        !
-        PSNOWDZ(3) = 0.03
-        IF ( PSNOW<=0.41 ) THEN
-          DO JJ = 4,9
-            PSNOWDZ(JJ) = PSNOWDZ(3) + ( PSNOW - 0.27 ) / 7.
-          ENDDO
-        ELSE
-          !
-          PSNOWDZ(4) = 0.05
-          IF ( PSNOW<=0.71 ) THEN
-            DO JJ = 5,9
-              PSNOWDZ(JJ) = PSNOWDZ(4) + ( PSNOW - 0.41 ) / 6.
-            ENDDO
-          ELSE
-            !
-            PSNOWDZ(5) = 0.1
-            DO JJ = 6,9
-              PSNOWDZ(JJ) = PSNOWDZ(5) + ( PSNOW - 0.71 ) / 5.
-            ENDDO
-            !
-          ENDIF
-        ENDIF
-      ENDIF
-    ENDIF
+!
+ELSEIF(INLVLS == 3)THEN
+!
+   WHERE(PSNOW <= XSNOWCRITD+0.01)
+      PSNOWDZ(:,1) = MIN(0.01, PSNOW(:)/INLVLS)
+      PSNOWDZ(:,3) = MIN(0.01, PSNOW(:)/INLVLS)
+      PSNOWDZ(:,2) = PSNOW(:) - PSNOWDZ(:,1) - PSNOWDZ(:,3)
+   END WHERE
+!
+   WHERE(PSNOW <= ZSNOWTRANS .AND. PSNOW > XSNOWCRITD+0.01)
+      PSNOWDZ(:,1) = PSNOW(:)*ZSGCOEF1(1)
+      PSNOWDZ(:,2) = PSNOW(:)*ZSGCOEF1(2)
+      PSNOWDZ(:,3) = PSNOW(:)*ZSGCOEF1(3)
+   END WHERE
+!
+   WHERE(PSNOW > ZSNOWTRANS)
+      PSNOWDZ(:,1) = ZSGCOEF2(1)
+      PSNOWDZ(:,2) = (PSNOW(:)-ZSGCOEF2(1))*ZSGCOEF2(2) + ZSGCOEF2(1)
+!
+! When using simple finite differences, limit the thickness
+! factor between the top and 2nd layers to at most 10
+! 
+      PSNOWDZ(:,2) = MIN(10*ZSGCOEF2(1),  PSNOWDZ(:,2))
+      PSNOWDZ(:,3) = PSNOW(:) - PSNOWDZ(:,2) - PSNOWDZ(:,1)
+   END WHERE
+!
+!
+! 2. Calculate current grid for 6-layer :
+! ---------------------------------------------------------------
+!
+ELSEIF(INLVLS == 6)THEN
+!
+! critere a satisfaire pour remaillage
+!
+  IF(PRESENT(PSNOWDZ_OLD))THEN
+    GREGRID(:) = PSNOWDZ_OLD(:,1) < ZCOEF1 * MIN(ZDZ1 ,PSNOW(:)/INLVLS) .OR. &
+               & PSNOWDZ_OLD(:,1) > ZCOEF2 * MIN(ZDZ1 ,PSNOW(:)/INLVLS) .OR. &
+               & PSNOWDZ_OLD(:,2) < ZCOEF1 * MIN(ZDZ2 ,PSNOW(:)/INLVLS) .OR. &
+               & PSNOWDZ_OLD(:,2) > ZCOEF2 * MIN(ZDZ2 ,PSNOW(:)/INLVLS) .OR. &
+               & PSNOWDZ_OLD(:,6) < ZCOEF1 * MIN(ZDZN1,PSNOW(:)/INLVLS) .OR. &
+               & PSNOWDZ_OLD(:,6) > ZCOEF2 * MIN(ZDZN1,PSNOW(:)/INLVLS)
   ENDIF
-  PSNOWDZ(INLVLS) = PSNOW - SUM(PSNOWDZ(1:9))
-  !
-  ! ajout EB pour permettre cas INLVLS > 10
-ELSE
-  !
-  PSNOWDZ(1) = MIN( 0.02, PSNOW/INLVLS ) 
-  PSNOWDZ(2) = MIN( 0.01*PSNOW, PSNOW/INLVLS )
-  PSNOWDZ(3) = MIN( 0.02*PSNOW, PSNOW/INLVLS )
-  PSNOWDZ(4) = MIN( 0.03*PSNOW, PSNOW/INLVLS )
-  PSNOWDZ(5) = MIN( 0.05*PSNOW, PSNOW/INLVLS )
-  PSNOWDZ(INLVLS) = MIN( 0.05*PSNOW, PSNOW/INLVLS ) 
-  ZWORK = SUM(PSNOWDZ(1:5))          
-  DO JJ = 6,INLVLS-1,1
-    PSNOWDZ(JJ) = ( PSNOW - ZWORK - PSNOWDZ(INLVLS) ) / ( INLVLS-6 ) 
-  END DO
-  !
+!
+  WHERE(GREGRID(:))  
+!      top layers 
+       PSNOWDZ(:,1) = MIN(ZDZ1,PSNOW(:)/INLVLS) 
+       PSNOWDZ(:,2) = MIN(ZDZ2,PSNOW(:)/INLVLS) 
+!      last layers 
+       PSNOWDZ(:,6) = MIN(ZDZN1,PSNOW(:)/INLVLS)
+!      remaining snow for remaining layers
+       ZWORK(:)     = PSNOW(:) - PSNOWDZ(:,1) - PSNOWDZ(:,2) - PSNOWDZ(:,6)
+       PSNOWDZ(:,3) = ZWORK(:)*ZSGCOEF(1)
+       PSNOWDZ(:,4) = ZWORK(:)*ZSGCOEF(2)
+       PSNOWDZ(:,5) = ZWORK(:)*ZSGCOEF(3)
+!      layer 3 tickness >= layer 2 tickness
+       ZWORK(:)=MIN(0.0,PSNOWDZ(:,3)-PSNOWDZ(:,2))
+       PSNOWDZ(:,3)=PSNOWDZ(:,3)-ZWORK(:)
+       PSNOWDZ(:,4)=PSNOWDZ(:,4)+ZWORK(:) 
+!      layer 5 tickness >= layer 6 tickness  
+       ZWORK(:)=MIN(0.0,PSNOWDZ(:,5)-PSNOWDZ(:,6))
+       PSNOWDZ(:,5)=PSNOWDZ(:,5)-ZWORK(:)
+       PSNOWDZ(:,4)=PSNOWDZ(:,4)+ZWORK(:)
+  ENDWHERE
+!
+! 3. Calculate current grid for 9-layer :
+! ---------------------------------------------------------------
+!
+ELSEIF(INLVLS == 9)THEN
+!
+! critere a satisfaire pour remaillage
+!
+  IF(PRESENT(PSNOWDZ_OLD))THEN
+    GREGRID(:) = PSNOWDZ_OLD(:,1) < ZCOEF1 * MIN(ZDZ1 ,PSNOW(:)/INLVLS) .OR. &
+               & PSNOWDZ_OLD(:,1) > ZCOEF2 * MIN(ZDZ1 ,PSNOW(:)/INLVLS) .OR. &
+               & PSNOWDZ_OLD(:,2) < ZCOEF1 * MIN(ZDZ2 ,PSNOW(:)/INLVLS) .OR. &
+               & PSNOWDZ_OLD(:,2) > ZCOEF2 * MIN(ZDZ2 ,PSNOW(:)/INLVLS) .OR. &
+               & PSNOWDZ_OLD(:,9) < ZCOEF1 * MIN(ZDZN0,PSNOW(:)/INLVLS) .OR. &
+               & PSNOWDZ_OLD(:,9) > ZCOEF2 * MIN(ZDZN0,PSNOW(:)/INLVLS) 
+  ENDIF
+!             
+  WHERE(GREGRID(:))  
+!      top layers 
+       PSNOWDZ(:,1) = MIN(ZDZ1,PSNOW(:)/INLVLS) 
+       PSNOWDZ(:,2) = MIN(ZDZ2,PSNOW(:)/INLVLS) 
+       PSNOWDZ(:,3) = MIN(ZDZ3,PSNOW(:)/INLVLS)
+!      last layers 
+       PSNOWDZ(:,9)= MIN(ZDZN0,PSNOW(:)/INLVLS)
+       PSNOWDZ(:,8)= MIN(ZDZN1,PSNOW(:)/INLVLS)
+       PSNOWDZ(:,7)= MIN(ZDZN2,PSNOW(:)/INLVLS)
+!      remaining snow for remaining layers
+       ZWORK(:) = PSNOW(:) - PSNOWDZ(:, 1) - PSNOWDZ(:, 2) - PSNOWDZ(:, 3) &
+                           - PSNOWDZ(:, 7) - PSNOWDZ(:, 8) - PSNOWDZ(:, 9)
+       PSNOWDZ(:,4) = ZWORK(:)*ZSGCOEF(1)
+       PSNOWDZ(:,5) = ZWORK(:)*ZSGCOEF(2)
+       PSNOWDZ(:,6) = ZWORK(:)*ZSGCOEF(3)
+!      layer 4 tickness >= layer 3 tickness
+       ZWORK(:)=MIN(0.0,PSNOWDZ(:,4)-PSNOWDZ(:,3))
+       PSNOWDZ(:,4)=PSNOWDZ(:,4)-ZWORK(:)
+       PSNOWDZ(:,5)=PSNOWDZ(:,5)+ZWORK(:) 
+!      layer 6 tickness >= layer 7 tickness  
+       ZWORK(:)=MIN(0.0,PSNOWDZ(:,6)-PSNOWDZ(:,7))
+       PSNOWDZ(:,6)=PSNOWDZ(:,6)-ZWORK(:)
+       PSNOWDZ(:,5)=PSNOWDZ(:,5)+ZWORK(:)
+  ENDWHERE
+!
+! 4. Calculate current grid for 12-layer :
+! ---------------------------------------------------------------
+!
+ELSEIF(INLVLS == 12)THEN
+!
+! critere a satisfaire pour remaillage
+!
+  IF(PRESENT(PSNOWDZ_OLD))THEN
+    GREGRID(:) = PSNOWDZ_OLD(:, 1) < ZCOEF1 * MIN(ZDZ1 ,PSNOW(:)/INLVLS) .OR. &
+               & PSNOWDZ_OLD(:, 1) > ZCOEF2 * MIN(ZDZ1 ,PSNOW(:)/INLVLS) .OR. &
+               & PSNOWDZ_OLD(:, 2) < ZCOEF1 * MIN(ZDZ2 ,PSNOW(:)/INLVLS) .OR. &
+               & PSNOWDZ_OLD(:, 2) > ZCOEF2 * MIN(ZDZ2 ,PSNOW(:)/INLVLS) .OR. &
+               & PSNOWDZ_OLD(:,12) < ZCOEF1 * MIN(ZDZN0,PSNOW(:)/INLVLS) .OR. &
+               & PSNOWDZ_OLD(:,12) > ZCOEF2 * MIN(ZDZN0,PSNOW(:)/INLVLS) 
+  ENDIF
+!             
+  WHERE(GREGRID(:))  
+!      top layers 
+       PSNOWDZ(:,1) = MIN(ZDZ1,PSNOW(:)/INLVLS) 
+       PSNOWDZ(:,2) = MIN(ZDZ2,PSNOW(:)/INLVLS) 
+       PSNOWDZ(:,3) = MIN(ZDZ3,PSNOW(:)/INLVLS)
+       PSNOWDZ(:,4) = MIN(ZDZ4,PSNOW(:)/INLVLS)
+       PSNOWDZ(:,5) = MIN(ZDZ5,PSNOW(:)/INLVLS)
+!      last layers 
+       PSNOWDZ(:,12)= MIN(ZDZN0,PSNOW(:)/INLVLS)
+       PSNOWDZ(:,11)= MIN(ZDZN1,PSNOW(:)/INLVLS)
+       PSNOWDZ(:,10)= MIN(ZDZN2,PSNOW(:)/INLVLS)
+       PSNOWDZ(:, 9)= MIN(ZDZN3,PSNOW(:)/INLVLS)
+!      remaining snow for remaining layers
+       ZWORK(:) = PSNOW(:) - PSNOWDZ(:, 1) - PSNOWDZ(:, 2) - PSNOWDZ(:, 3) &
+                           - PSNOWDZ(:, 4) - PSNOWDZ(:, 5) - PSNOWDZ(:, 9) &
+                           - PSNOWDZ(:,10) - PSNOWDZ(:,11) - PSNOWDZ(:,12)
+       PSNOWDZ(:,6) = ZWORK(:)*ZSGCOEF(1)
+       PSNOWDZ(:,7) = ZWORK(:)*ZSGCOEF(2)
+       PSNOWDZ(:,8) = ZWORK(:)*ZSGCOEF(3)
+!      layer 6 tickness >= layer 5 tickness
+       ZWORK(:)=MIN(0.0,PSNOWDZ(:,6)-PSNOWDZ(:,5))
+       PSNOWDZ(:,6)=PSNOWDZ(:,6)-ZWORK(:)
+       PSNOWDZ(:,7)=PSNOWDZ(:,7)+ZWORK(:) 
+!      layer 8 tickness >= layer 9 tickness  
+       ZWORK(:)=MIN(0.0,PSNOWDZ(:,8)-PSNOWDZ(:,9))
+       PSNOWDZ(:,8)=PSNOWDZ(:,8)-ZWORK(:)
+       PSNOWDZ(:,7)=PSNOWDZ(:,7)+ZWORK(:)
+  ENDWHERE
+!
+! 4. Calculate other non-optimized grid :
+! ---------------------------------------
+! 
+ELSEIF(INLVLS<10.AND.INLVLS/=3.AND.INLVLS/=6.AND.INLVLS/=9) THEN
+!
+  DO JJ=1,INLVLS
+     DO JI=1,INI
+        PSNOWDZ(JI,JJ)  = PSNOW(JI)/INLVLS
+     ENDDO
+  ENDDO
+!
+  PSNOWDZ(:,INLVLS) = PSNOWDZ(:,INLVLS) + (PSNOWDZ(:,1) - MIN(0.05, PSNOWDZ(:,1)))
+  PSNOWDZ(:,1)      = MIN(0.05, PSNOWDZ(:,1))
+!
+ELSE !(INLVLS>=10 and /=12)  
+!
+! critere a satisfaire pour remaillage
+!
+  IF(PRESENT(PSNOWDZ_OLD))THEN
+    GREGRID(:) = PSNOWDZ_OLD(:,     1) < ZCOEF1 * MIN(ZDZ1         ,PSNOW(:)/INLVLS) .OR. &
+               & PSNOWDZ_OLD(:,     1) > ZCOEF2 * MIN(ZDZ1         ,PSNOW(:)/INLVLS) .OR. &
+               & PSNOWDZ_OLD(:,     2) < ZCOEF1 * MIN(ZDZ2         ,PSNOW(:)/INLVLS) .OR. &
+               & PSNOWDZ_OLD(:,     2) > ZCOEF2 * MIN(ZDZ2         ,PSNOW(:)/INLVLS) .OR. &
+               & PSNOWDZ_OLD(:,INLVLS) < ZCOEF1 * MIN(0.05*PSNOW(:),PSNOW(:)/INLVLS) .OR. &
+               & PSNOWDZ_OLD(:,INLVLS) > ZCOEF2 * MIN(0.05*PSNOW(:),PSNOW(:)/INLVLS) 
+  ENDIF
+!
+  WHERE(GREGRID(:))  
+       PSNOWDZ(:,1     ) = MIN(ZDZ1         ,PSNOW(:)/INLVLS) 
+       PSNOWDZ(:,2     ) = MIN(ZDZ2         ,PSNOW(:)/INLVLS) 
+       PSNOWDZ(:,3     ) = MIN(ZDZ3         ,PSNOW(:)/INLVLS)
+       PSNOWDZ(:,4     ) = MIN(ZDZ4         ,PSNOW(:)/INLVLS)
+       PSNOWDZ(:,5     ) = MIN(ZDZ5         ,PSNOW(:)/INLVLS)          
+       PSNOWDZ(:,INLVLS) = MIN(0.05*PSNOW(:),PSNOW(:)/INLVLS) 
+  ENDWHERE
+!
+  DO JJ=6,INLVLS-1,1
+     DO JI=1,INI
+        IF(GREGRID(JI))THEN           
+          ZWORK(JI) = PSNOWDZ(JI,1)+PSNOWDZ(JI,2)+PSNOWDZ(JI,3)+PSNOWDZ(JI,4)+PSNOWDZ(JI,5)
+          PSNOWDZ(JI,JJ) = (PSNOW(JI)-ZWORK(JI)-PSNOWDZ(JI,INLVLS))/(INLVLS-6) 
+        ENDIF
+     ENDDO
+  ENDDO
+!
 ENDIF
 !
-DO JJ = 1,INLVLS
-  IF ( PSNOW==XUNDEF ) THEN
+DO JJ=1,INLVLS
+   DO JI=1,INI
+      IF(PSNOW(JI)==XUNDEF)THEN
+         PSNOWDZ(JI,JJ) = XUNDEF
+      ELSEIF(.NOT.GREGRID(JI))THEN           
+         PSNOWDZ(JI,JJ)=PSNOWDZ_OLD(JI,JJ)
+      ENDIF      
+   ENDDO
+ENDDO
+!
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LGRID_2D',1,ZHOOK_HANDLE)
+!
+END SUBROUTINE SNOW3LGRID_2D
+!####################################################################
+!####################################################################
+!####################################################################
+!
+      SUBROUTINE SNOW3LGRID_1D(PSNOWDZ,PSNOW,PSNOWDZ_OLD)
+!
+!!    PURPOSE
+!!    -------
+!     Once during each time step, update grid to maintain
+!     grid proportions. Similar to approach of Lynch-Steiglitz,
+!     1994, J. Clim., 7, 1842-1855. Corresponding mass and
+!     heat adjustments made directly after the call to this
+!     routine. 3 grid configurations:
+!     1) for very thin snow, constant grid spacing
+!     2) for intermediate thicknesses, highest resolution at soil/snow
+!        interface and at the snow/atmosphere interface
+!     3) for deep snow, vertical resoution finest at snow/atmosphere
+!        interface (set to a constant value) and increases with snow depth.
+!        Second layer can't be more than an order of magnitude thicker
+!        than surface layer.
+!
+!
+USE MODD_SURF_PAR,   ONLY : XUNDEF
+USE MODD_SNOW_PAR,   ONLY : XSNOWCRITD
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
+IMPLICIT NONE
+!
+!*      0.1    declarations of arguments
+!
+REAL,               INTENT(IN )           :: PSNOW
+REAL, DIMENSION(:), INTENT(OUT)           :: PSNOWDZ
+REAL, DIMENSION(:), INTENT(IN ), OPTIONAL :: PSNOWDZ_OLD
+!
+!*      0.1    declarations of local variables
+!
+INTEGER JJ
+!
+INTEGER                           :: INLVLS
+!
+REAL                              :: ZWORK
+!
+! modif_EB pour maillage
+LOGICAL                           :: GREGRID
+
+! ISBA-ES snow grid parameters
+!
+REAL, PARAMETER, DIMENSION(3)     :: ZSGCOEF1  = (/0.25, 0.50, 0.25/) 
+REAL, PARAMETER, DIMENSION(2)     :: ZSGCOEF2  = (/0.05, 0.34/)       
+!      
+REAL, PARAMETER, DIMENSION(3)     :: ZSGCOEF   = (/0.3, 0.4, 0.3/) 
+!
+! Minimum total snow depth at which surface layer thickness is constant:
+!
+REAL, PARAMETER                   :: ZSNOWTRANS  = 0.20                ! (m)
+!      
+! Minimum snow depth by layer for 6-L or 12-L configuration :
+!
+REAL, PARAMETER                   ::  ZDZ1=0.01
+REAL, PARAMETER                   ::  ZDZ2=0.05
+REAL, PARAMETER                   ::  ZDZ3=0.15
+REAL, PARAMETER                   ::  ZDZ4=0.50
+REAL, PARAMETER                   ::  ZDZ5=1.00
+REAL, PARAMETER                   ::  ZDZN0=0.02
+REAL, PARAMETER                   ::  ZDZN1=0.1
+REAL, PARAMETER                   ::  ZDZN2=0.5
+REAL, PARAMETER                   ::  ZDZN3=1.0
+!
+REAL, PARAMETER                   ::  ZCOEF1 = 0.5
+REAL, PARAMETER                   ::  ZCOEF2 = 1.5
+!
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!
+!-------------------------------------------------------------------------------
+!
+! 0. Initialization:
+! ------------------
+!
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LGRID_1D',0,ZHOOK_HANDLE)
+!
+INLVLS = SIZE(PSNOWDZ(:),1)
+!
+GREGRID = .TRUE.
+!
+! 1. Calculate current grid for 3-layer (default) configuration):
+! ---------------------------------------------------------------
+! Based on formulation of Lynch-Stieglitz (1994)
+! except for 3 modifications: 
+! i) smooth transition here at ZSNOWTRANS
+! ii) constant ratio for very thin snow:
+! iii) ratio of layer 2 to surface layer <= 10
+!
+IF(INLVLS == 1)THEN
+!
+  PSNOWDZ(1) = PSNOW
+!
+ELSEIF(INLVLS == 3)THEN
+!
+   IF(PSNOW <= XSNOWCRITD+0.01)THEN
+      PSNOWDZ(1) = MIN(0.01, PSNOW/INLVLS)
+      PSNOWDZ(3) = MIN(0.01, PSNOW/INLVLS)
+      PSNOWDZ(2) = PSNOW - PSNOWDZ(1) - PSNOWDZ(3)
+   ENDIF
+!
+   IF(PSNOW <= ZSNOWTRANS .AND. PSNOW > XSNOWCRITD+0.01)THEN
+      PSNOWDZ(1) = PSNOW*ZSGCOEF1(1)
+      PSNOWDZ(2) = PSNOW*ZSGCOEF1(2)
+      PSNOWDZ(3) = PSNOW*ZSGCOEF1(3)
+   ENDIF
+!
+   IF(PSNOW > ZSNOWTRANS)THEN
+      PSNOWDZ(1) = ZSGCOEF2(1)
+      PSNOWDZ(2) = (PSNOW-ZSGCOEF2(1))*ZSGCOEF2(2) + ZSGCOEF2(1)
+!
+! When using simple finite differences, limit the thickness
+! factor between the top and 2nd layers to at most 10
+! 
+      PSNOWDZ(2) = MIN(10*ZSGCOEF2(1),  PSNOWDZ(2))
+      PSNOWDZ(3) = PSNOW - PSNOWDZ(2) - PSNOWDZ(1)
+   END IF
+!
+!
+! 2. Calculate current grid for 6-layer :
+! ---------------------------------------------------------------
+!
+ELSEIF(INLVLS == 6)THEN
+!
+! critere a satisfaire pour remaillage
+!
+  IF(PRESENT(PSNOWDZ_OLD))THEN
+    GREGRID    = PSNOWDZ_OLD(1) < ZCOEF1 * MIN(ZDZ1 ,PSNOW/INLVLS) .OR. &
+               & PSNOWDZ_OLD(1) > ZCOEF2 * MIN(ZDZ1 ,PSNOW/INLVLS) .OR. &
+               & PSNOWDZ_OLD(2) < ZCOEF1 * MIN(ZDZ2 ,PSNOW/INLVLS) .OR. &
+               & PSNOWDZ_OLD(2) > ZCOEF2 * MIN(ZDZ2 ,PSNOW/INLVLS) .OR. &
+               & PSNOWDZ_OLD(6) < ZCOEF1 * MIN(ZDZN1,PSNOW/INLVLS) .OR. &
+               & PSNOWDZ_OLD(6) > ZCOEF2 * MIN(ZDZN1,PSNOW/INLVLS)
+  ENDIF
+!
+  IF(GREGRID)THEN
+!      top layers 
+       PSNOWDZ(1) = MIN(ZDZ1,PSNOW/INLVLS) 
+       PSNOWDZ(2) = MIN(ZDZ2,PSNOW/INLVLS) 
+!      last layers 
+       PSNOWDZ(6) = MIN(ZDZN1,PSNOW/INLVLS)
+!      remaining snow for remaining layers
+       ZWORK      = PSNOW - PSNOWDZ(1) - PSNOWDZ(2) - PSNOWDZ(6)
+       PSNOWDZ(3) = ZWORK*ZSGCOEF(1)
+       PSNOWDZ(4) = ZWORK*ZSGCOEF(2)
+       PSNOWDZ(5) = ZWORK*ZSGCOEF(3)
+!      layer 3 tickness >= layer 2 tickness
+       ZWORK=MIN(0.0,PSNOWDZ(3)-PSNOWDZ(2))
+       PSNOWDZ(3)=PSNOWDZ(3)-ZWORK
+       PSNOWDZ(4)=PSNOWDZ(4)+ZWORK
+!      layer 5 tickness >= layer 6 tickness  
+       ZWORK=MIN(0.0,PSNOWDZ(5)-PSNOWDZ(6))
+       PSNOWDZ(5)=PSNOWDZ(5)-ZWORK
+       PSNOWDZ(4)=PSNOWDZ(4)+ZWORK
+  ENDIF
+!
+! 3. Calculate current grid for 9-layer :
+! ---------------------------------------------------------------
+!
+ELSEIF(INLVLS == 9)THEN
+!
+! critere a satisfaire pour remaillage
+!
+  IF(PRESENT(PSNOWDZ_OLD))THEN
+    GREGRID    = PSNOWDZ_OLD(1) < ZCOEF1 * MIN(ZDZ1 ,PSNOW/INLVLS) .OR. &
+               & PSNOWDZ_OLD(1) > ZCOEF2 * MIN(ZDZ1 ,PSNOW/INLVLS) .OR. &
+               & PSNOWDZ_OLD(2) < ZCOEF1 * MIN(ZDZ2 ,PSNOW/INLVLS) .OR. &
+               & PSNOWDZ_OLD(2) > ZCOEF2 * MIN(ZDZ2 ,PSNOW/INLVLS) .OR. &
+               & PSNOWDZ_OLD(9) < ZCOEF1 * MIN(ZDZN0,PSNOW/INLVLS) .OR. &
+               & PSNOWDZ_OLD(9) > ZCOEF2 * MIN(ZDZN0,PSNOW/INLVLS) 
+  ENDIF
+!             
+  IF(GREGRID)THEN
+!      top layers 
+       PSNOWDZ(1) = MIN(ZDZ1,PSNOW/INLVLS) 
+       PSNOWDZ(2) = MIN(ZDZ2,PSNOW/INLVLS) 
+       PSNOWDZ(3) = MIN(ZDZ3,PSNOW/INLVLS)
+!      last layers 
+       PSNOWDZ(9)= MIN(ZDZN0,PSNOW/INLVLS)
+       PSNOWDZ(8)= MIN(ZDZN1,PSNOW/INLVLS)
+       PSNOWDZ(7)= MIN(ZDZN2,PSNOW/INLVLS)
+!      remaining snow for remaining layers
+       ZWORK = PSNOW - PSNOWDZ( 1) - PSNOWDZ( 2) - PSNOWDZ( 3) &
+                     - PSNOWDZ( 7) - PSNOWDZ( 8) - PSNOWDZ( 9)
+       PSNOWDZ(4) = ZWORK*ZSGCOEF(1)
+       PSNOWDZ(5) = ZWORK*ZSGCOEF(2)
+       PSNOWDZ(6) = ZWORK*ZSGCOEF(3)
+!      layer 4 tickness >= layer 3 tickness
+       ZWORK=MIN(0.0,PSNOWDZ(4)-PSNOWDZ(3))
+       PSNOWDZ(4)=PSNOWDZ(4)-ZWORK
+       PSNOWDZ(5)=PSNOWDZ(5)+ZWORK
+!      layer 6 tickness >= layer 7 tickness  
+       ZWORK=MIN(0.0,PSNOWDZ(6)-PSNOWDZ(7))
+       PSNOWDZ(6)=PSNOWDZ(6)-ZWORK
+       PSNOWDZ(5)=PSNOWDZ(5)+ZWORK
+  ENDIF
+!
+! 4. Calculate current grid for 12-layer :
+! ---------------------------------------------------------------
+!
+ELSEIF(INLVLS == 12)THEN
+!
+! modif_EB pour maillage
+! critere a satisfaire pour remaillage
+  IF(PRESENT(PSNOWDZ_OLD))THEN
+    GREGRID    = PSNOWDZ_OLD(1)  < ZCOEF1 * MIN(ZDZ1 ,PSNOW/INLVLS) .OR. &
+               & PSNOWDZ_OLD(1)  > ZCOEF2 * MIN(ZDZ1 ,PSNOW/INLVLS) .OR. &
+               & PSNOWDZ_OLD(2)  < ZCOEF1 * MIN(ZDZ2 ,PSNOW/INLVLS) .OR. &
+               & PSNOWDZ_OLD(2)  > ZCOEF2 * MIN(ZDZ2 ,PSNOW/INLVLS) .OR. &
+               & PSNOWDZ_OLD(12) < ZCOEF1 * MIN(ZDZN0,PSNOW/INLVLS) .OR. &
+               & PSNOWDZ_OLD(12) > ZCOEF2 * MIN(ZDZN0,PSNOW/INLVLS) 
+  ENDIF
+!
+  IF (GREGRID)THEN
+!    top layers 
+     PSNOWDZ(1) = MIN(ZDZ1,PSNOW/INLVLS) 
+     PSNOWDZ(2) = MIN(ZDZ2,PSNOW/INLVLS) 
+     PSNOWDZ(3) = MIN(ZDZ3,PSNOW/INLVLS)
+     PSNOWDZ(4) = MIN(ZDZ4,PSNOW/INLVLS)
+     PSNOWDZ(5) = MIN(ZDZ5,PSNOW/INLVLS)
+!    last layers 
+     PSNOWDZ(12)= MIN(ZDZN0,PSNOW/INLVLS)
+     PSNOWDZ(11)= MIN(ZDZN1,PSNOW/INLVLS)
+     PSNOWDZ(10)= MIN(ZDZN2,PSNOW/INLVLS)
+     PSNOWDZ( 9)= MIN(ZDZN3,PSNOW/INLVLS)
+!    remaining snow for remaining layers
+     ZWORK = PSNOW - PSNOWDZ( 1) - PSNOWDZ( 2) - PSNOWDZ( 3) &
+                   - PSNOWDZ( 4) - PSNOWDZ( 5) - PSNOWDZ( 9) &
+                   - PSNOWDZ(10) - PSNOWDZ(11) - PSNOWDZ(12)
+     PSNOWDZ(6) = ZWORK*ZSGCOEF(1)
+     PSNOWDZ(7) = ZWORK*ZSGCOEF(2)
+     PSNOWDZ(8) = ZWORK*ZSGCOEF(3)
+!    layer 6 tickness >= layer 5 tickness
+     ZWORK=MIN(0.0,PSNOWDZ(6)-PSNOWDZ(5))
+     PSNOWDZ(6)=PSNOWDZ(6)-ZWORK
+     PSNOWDZ(7)=PSNOWDZ(7)+ZWORK 
+!    layer 8 tickness >= layer 9 tickness  
+     ZWORK=MIN(0.0,PSNOWDZ(8)-PSNOWDZ(9))
+     PSNOWDZ(8)=PSNOWDZ(8)-ZWORK
+     PSNOWDZ(7)=PSNOWDZ(7)+ZWORK
+  ENDIF
+!
+! 4. Calculate other non-optimized grid to allow CROCUS PREP :
+! ------------------------------------------------------------
+! 
+ELSE IF(INLVLS<10.AND.INLVLS/=3.AND.INLVLS/=6.AND.INLVLS/=9) THEN
+!        
+  DO JJ=1,INLVLS
+     PSNOWDZ(JJ)  = PSNOW/INLVLS
+  ENDDO
+!
+  PSNOWDZ(INLVLS) = PSNOWDZ(INLVLS) + (PSNOWDZ(1) - MIN(0.05, PSNOWDZ(1)))
+  PSNOWDZ(1)      = MIN(0.05, PSNOWDZ(1))
+!
+ELSE   
+!
+  IF(PRESENT(PSNOWDZ_OLD))THEN
+    GREGRID    = PSNOWDZ_OLD(     1) < ZCOEF1 * MIN(ZDZ1      ,PSNOW/INLVLS) .OR. &
+               & PSNOWDZ_OLD(     1) > ZCOEF2 * MIN(ZDZ1      ,PSNOW/INLVLS) .OR. &
+               & PSNOWDZ_OLD(     2) < ZCOEF1 * MIN(ZDZ2      ,PSNOW/INLVLS) .OR. &
+               & PSNOWDZ_OLD(     2) > ZCOEF2 * MIN(ZDZ2      ,PSNOW/INLVLS) .OR. &
+               & PSNOWDZ_OLD(INLVLS) < ZCOEF1 * MIN(0.05*PSNOW,PSNOW/INLVLS) .OR. &
+               & PSNOWDZ_OLD(INLVLS) > ZCOEF2 * MIN(0.05*PSNOW,PSNOW/INLVLS) 
+  ENDIF
+!
+  IF (GREGRID)THEN
+     PSNOWDZ(     1) = MIN(ZDZ1      ,PSNOW/INLVLS) 
+     PSNOWDZ(     2) = MIN(ZDZ2      ,PSNOW/INLVLS)
+     PSNOWDZ(     3) = MIN(ZDZ3      ,PSNOW/INLVLS)
+     PSNOWDZ(     4) = MIN(ZDZ4      ,PSNOW/INLVLS)
+     PSNOWDZ(     5) = MIN(ZDZ5      ,PSNOW/INLVLS)
+     PSNOWDZ(INLVLS) = MIN(0.05*PSNOW,PSNOW/INLVLS) 
+     ZWORK = SUM(PSNOWDZ(1:5))          
+     DO JJ=6,INLVLS-1,1
+        PSNOWDZ(JJ) = (PSNOW - ZWORK -PSNOWDZ(INLVLS))/(INLVLS-6) 
+     END DO
+  ENDIF
+!
+ENDIF
+!
+DO JJ=1,INLVLS
+  IF(PSNOW==XUNDEF)THEN
     PSNOWDZ(JJ) = XUNDEF
+  ELSEIF(.NOT.GREGRID)THEN
+    PSNOWDZ(JJ) = PSNOWDZ_OLD(JJ)
   ENDIF
 END DO
 !
@@ -1077,9 +1475,9 @@ REAL, DIMENSION(:), INTENT(IN)  :: PSNOWDZN,PSNOWDZ,PSNOWRHO,PSNOWDDZ
 REAL, DIMENSION(:), INTENT(IN)  :: PSNOWGRAN1,PSNOWGRAN2,PSNOWHIST 
 REAL, DIMENSION(:), INTENT(OUT) :: PSNOWGRAN1N,PSNOWGRAN2N,PSNOWHISTN                                              
 !
-INTEGER, INTENT(IN) :: KL1  ! Indice couche de référence (i)
+INTEGER, INTENT(IN) :: KL1  ! Indice couche de reference (i)
 INTEGER, INTENT(IN) :: KL2 ! Indice de la couche (i-1 ou i+1) dont une 
-                                ! partie est aggrégée à la couche (i)
+                                ! partie est aggregee à la couche (i)
 !
 !       0.2 declaration of local variables
 !        
@@ -1273,9 +1671,9 @@ END SUBROUTINE SNOW3LAGREG
 !       
 !ajout EB : ajout des arguments "N" pour faire idem variables d'origine
 SUBROUTINE SNOW3LAVGRAIN(PSNOWGRAN1,PSNOWGRAN2,PSNOWHIST,                &
-                         PSNOWGRAN1N,PSNOWGRAN2N,PSNOWHISTN,PNDENT,PNVIEU) 
+                         PSNOWGRAN1N,PSNOWGRAN2N,PSNOWHISTN,PNDENT,PNVIEU,&
+                         HSNOWMETAMO) 
 !
-USE MODD_SNOW_PAR, ONLY : CSNOWMETAMO
 USE MODD_SNOW_METAMO, ONLY : XVDIAM6, XUEPSI
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -1291,6 +1689,7 @@ REAL, DIMENSION(:,:), INTENT(INOUT)  :: PSNOWGRAN1N,PSNOWGRAN2N,PSNOWHISTN
 !
 REAL, DIMENSION(:), INTENT(IN)    :: PNDENT, PNVIEU          
 !
+CHARACTER(3), INTENT(IN)              :: HSNOWMETAMO
 !       0.2 declaration of local variables
 !
 REAL, DIMENSION(SIZE(PSNOWGRAN1,1)) :: ZGRAN1, ZGRAN2, ZHIST 
@@ -1324,7 +1723,7 @@ DO JI = 1,INI
   ELSE
     !
     DO JL = 1,INLVLS
-      IF ( CSNOWMETAMO=='B92' ) THEN
+      IF ( HSNOWMETAMO=='B92' ) THEN
         GDENDRITIC(JI,JL) = ( PSNOWGRAN1(JI,JL) < 0.0 )
       ELSE
         GDENDRITIC(JI,JL) = ( PSNOWGRAN1(JI,JL) < XVDIAM6*(4.-PSNOWGRAN2(JI,JL)) - XUEPSI )
@@ -1363,6 +1762,9 @@ DO JI = 1,INI
   ENDIF
   !
 ENDDO
+
+
+ 
 !
 IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LAVGRAIN',1,ZHOOK_HANDLE)
 !
@@ -1371,13 +1773,12 @@ END SUBROUTINE SNOW3LAVGRAIN
 !####################################################################
 !####################################################################
 !####################################################################
-FUNCTION SNOW3LDIFTYP(PGRAIN1,PGRAIN2,PGRAIN3,PGRAIN4) RESULT(ZDIFTYPE)
+FUNCTION SNOW3LDIFTYP(PGRAIN1,PGRAIN2,PGRAIN3,PGRAIN4,HSNOWMETAMO) RESULT(ZDIFTYPE)
 !
 ! à remplacer sans doute par une routine equivalente du nouveau crocus
 !*    CALCUL DE LA DIFFERENCE ENTRE DEUX TYPES DE GRAINS
 !     VALEUR ENTRE 200 ET 0
 !
-USE MODD_SNOW_PAR, ONLY : CSNOWMETAMO
 USE MODD_SNOW_METAMO, ONLY : XGRAN, XVDIAM6, XUEPSI
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -1386,13 +1787,14 @@ USE PARKIND1  ,ONLY : JPRB
 IMPLICIT NONE
 !*      0.1    declarations of arguments
 REAL, INTENT(IN) :: PGRAIN1, PGRAIN2, PGRAIN3, PGRAIN4
+CHARACTER(3), INTENT(IN)              :: HSNOWMETAMO
 REAL :: ZDIFTYPE, ZCOEF3, ZCOEF4
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !*      0.2    calcul de la difference entre type de grains
 IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LDIFTYP',0,ZHOOK_HANDLE)
 !
-IF ( CSNOWMETAMO=='B92' ) THEN 
+IF ( HSNOWMETAMO=='B92' ) THEN 
   !
   IF ( ( PGRAIN1<0.  .AND. PGRAIN2>=0.) .OR. ( PGRAIN1>=0. .AND. PGRAIN2<0. ) ) THEN
     ZDIFTYPE = 200.
@@ -1422,16 +1824,16 @@ ENDIF
 IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LDIFTYP',1,ZHOOK_HANDLE)
 !
 END FUNCTION SNOW3LDIFTYP
+
 !####################################################################
 SUBROUTINE GET_MASS_HEAT(KJ,KNLVLS_NEW,KNLVLS_OLD,                                &
                          PSNOWZTOP_OLD,PSNOWZTOP_NEW,PSNOWZBOT_OLD,PSNOWZBOT_NEW, &
                          PSNOWRHOO,PSNOWDZO,PSNOWGRAN1O,PSNOWGRAN2O,PSNOWHISTO,   &
                          PSNOWAGEO,PSNOWHEATO,                                    &
                          PSNOWRHON,PSNOWDZN,PSNOWGRAN1N,PSNOWGRAN2N,PSNOWHISTN,   &
-                         PSNOWAGEN, PSNOWHEATN                                    )
+                         PSNOWAGEN, PSNOWHEATN,HSNOWMETAMO                        )
 !
-USE MODD_SNOW_PAR, ONLY : XSNOWCRITD, XD1, XD2, XD3, XX, XVALB5, XVALB6, &
-                          CSNOWMETAMO
+USE MODD_SNOW_PAR, ONLY : XSNOWCRITD, XD1, XD2, XD3, XX, XVALB5, XVALB6
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -1445,6 +1847,7 @@ REAL, DIMENSION(:), INTENT(IN) :: PSNOWZTOP_NEW, PSNOWZBOT_NEW
 REAL, DIMENSION(:), INTENT(IN) :: PSNOWRHOO, PSNOWDZO, PSNOWGRAN1O, PSNOWGRAN2O, &
                                   PSNOWHISTO, PSNOWAGEO, PSNOWHEATO
 REAL, DIMENSION(:), INTENT(IN) :: PSNOWDZN
+CHARACTER(3), INTENT(IN)       :: HSNOWMETAMO
 REAL, DIMENSION(:), INTENT(OUT) :: PSNOWRHON, PSNOWGRAN1N, PSNOWGRAN2N, &
                                    PSNOWHISTN, PSNOWAGEN, PSNOWHEATN
 !
@@ -1497,7 +1900,7 @@ DO JST_NEW = 1,KNLVLS_NEW
       !
       ZSNOWHEAN = ZSNOWHEAN + ZPROPOR * PSNOWHEATO(JST_OLD)
       !
-      IF ( CSNOWMETAMO=='B92' ) THEN
+      IF ( HSNOWMETAMO=='B92' ) THEN
         !
         ! contribution to the grain optical size and then to the albedo
         IF ( PSNOWGRAN1O(JST_OLD)<0. ) THEN
@@ -1537,7 +1940,7 @@ DO JST_NEW = 1,KNLVLS_NEW
   ZDENTMOYN  = MAX( 0., ZDENTMOYN /ZMASTOTN )
   ZDIAM = ( (XVALB5-ZALBMOYN)/XVALB6 )**2
   !
-  IF ( CSNOWMETAMO=='B92' ) THEN
+  IF ( HSNOWMETAMO=='B92' ) THEN
     !
     ! size between D2 and D3 and dendricity < 0         
     ! sphericity is firts preserved, if possible. If not,
@@ -1599,9 +2002,9 @@ IF (LHOOK) CALL DR_HOOK('GET_MASS_HEAT',1,ZHOOK_HANDLE)
 !
 END SUBROUTINE GET_MASS_HEAT
 !####################################################################
-SUBROUTINE GET_DIAM(PSNOWGRAN1,PSNOWGRAN2,PDIAM)
+SUBROUTINE GET_DIAM(PSNOWGRAN1,PSNOWGRAN2,PDIAM,HSNOWMETAMO)
 !
-USE MODD_SNOW_PAR, ONLY : XD1, XD2, XD3, XX, CSNOWMETAMO
+USE MODD_SNOW_PAR, ONLY : XD1, XD2, XD3, XX
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -1612,11 +2015,13 @@ REAL, INTENT(IN) :: PSNOWGRAN1
 REAL, INTENT(IN) :: PSNOWGRAN2
 REAL, INTENT(OUT) :: PDIAM
 !
+CHARACTER(3), INTENT(IN)              :: HSNOWMETAMO
+!
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 IF (LHOOK) CALL DR_HOOK('GET_DIAM',0,ZHOOK_HANDLE)
 !
-IF ( CSNOWMETAMO=='B92' ) THEN
+IF ( HSNOWMETAMO=='B92' ) THEN
   !
   IF( PSNOWGRAN1<0. ) THEN
     PDIAM = -PSNOWGRAN1*XD1/XX + (1.+PSNOWGRAN1/XX) * &
@@ -1638,6 +2043,533 @@ IF (LHOOK) CALL DR_HOOK('GET_DIAM',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_DIAM
 !####################################################################
 !####################################################################
-
+!####################################################################
+FUNCTION SNOW3LRADABS_0D(PSNOWRHO,PSNOWDZ,PSPECTRALALBEDO,PZENITH,PPERMSNOWFRAC,PDSGRAIN) RESULT(PCOEF)
+!
+!!    PURPOSE
+!!    -------
+!     Calculate the transmission of shortwave radiation within the snowpack
+!     (with depth)
+!     A. Boone 02/2011
+!     A. Boone 11/2014 Updated to use spectral dependence.
+!                      NOTE, assumes 3 spectral bands
+!
+USE MODD_SURF_PAR, ONLY : XUNDEF
+USE MODD_MEB_PAR,  ONLY : XSW_WGHT_VIS, XSW_WGHT_NIR
+USE MODD_SNOW_PAR, ONLY : XVSPEC1,XVSPEC2,XVSPEC3,XVBETA1,XVBETA2, &
+                          XVBETA4,XVBETA3,XVBETA5, XMINCOSZEN
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
+IMPLICIT NONE
+!
+!*      0.1    declarations of arguments
+!
+REAL,               INTENT(IN)                   :: PSNOWRHO        ! snow density    (kg m-3)
+REAL,               INTENT(IN)                   :: PSNOWDZ         ! layer thickness (m)
+REAL,               INTENT(IN)                   :: PZENITH         ! zenith angle    (rad)
+REAL,               INTENT(IN)                   :: PPERMSNOWFRAC   ! permanent snow fraction (-)
+REAL, DIMENSION(:), INTENT(IN)                   :: PSPECTRALALBEDO ! spectral albedo (-)
+REAL,               INTENT(IN)                   :: PDSGRAIN        ! Snow optical grain diameter (m)
+!
+REAL                                             :: PCOEF           ! -
+!
+!*      0.2    declarations of local variables
+!
+REAL                                             :: ZWORK, ZPROJLAT,                  &
+                                                    ZBETA1, ZBETA2, ZBETA3,           &
+                                                    ZOPTICALPATH1, ZOPTICALPATH2,     &
+                                                    ZOPTICALPATH3
+!
+REAL(KIND=JPRB)                                  :: ZHOOK_HANDLE
+!
+!-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LRADABS_0D',0,ZHOOK_HANDLE)
+!
+! Coefficient for taking into account the increase of path length of rays
+! in snow due to zenithal angle
+!
+ZPROJLAT         = (1.0-PPERMSNOWFRAC)+PPERMSNOWFRAC/ &
+                   MAX(XMINCOSZEN,COS(PZENITH))
+!
+! Extinction coefficient:
+!
+ZWORK            = SQRT(PDSGRAIN)
+ZBETA1           = MAX(XVBETA1*PSNOWRHO/ZWORK,XVBETA2)
+ZBETA2           = MAX(XVBETA3*PSNOWRHO/ZWORK,XVBETA4)
+ZBETA3           = XVBETA5
+!
+ZOPTICALPATH1    = ZBETA1*PSNOWDZ
+ZOPTICALPATH2    = ZBETA2*PSNOWDZ
+ZOPTICALPATH3    = XUNDEF
+!
+IF(PSPECTRALALBEDO(3)==XUNDEF)THEN 
+   PCOEF         = XSW_WGHT_VIS*(1.0-PSPECTRALALBEDO(1))*EXP(-ZOPTICALPATH1*ZPROJLAT) &
+                 + XSW_WGHT_NIR*(1.0-PSPECTRALALBEDO(2))*EXP(-ZOPTICALPATH2*ZPROJLAT) 
+ELSE
+   ZOPTICALPATH3 = ZBETA3*PSNOWDZ
+   PCOEF         = XVSPEC1*(1.0-PSPECTRALALBEDO(1))*EXP(-ZOPTICALPATH1*ZPROJLAT) &
+                 + XVSPEC2*(1.0-PSPECTRALALBEDO(2))*EXP(-ZOPTICALPATH2*ZPROJLAT) &
+                 + XVSPEC3*(1.0-PSPECTRALALBEDO(3))*EXP(-ZOPTICALPATH3*ZPROJLAT)
+ENDIF
+!
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LRADABS_0D',1,ZHOOK_HANDLE)
+!-------------------------------------------------------------------------------
+!
+END FUNCTION SNOW3LRADABS_0D
+!####################################################################
+!####################################################################
+!####################################################################
+FUNCTION SNOW3LRADABS_1D(PSNOWRHO,PSNOWDZ,PSPECTRALALBEDO,PZENITH,PPERMSNOWFRAC,PDSGRAIN) RESULT(PCOEF)
+!
+!!    PURPOSE
+!!    -------
+!     Calculate the transmission of shortwave radiation within the snowpack
+!     (with depth)
+!     A. Boone 02/2011
+!     A. Boone 11/2014 Updated to use spectral dependence
+!                      NOTE, assumes 3 spectral bands
+!
+USE MODD_SURF_PAR, ONLY : XUNDEF
+USE MODD_MEB_PAR,  ONLY : XSW_WGHT_VIS, XSW_WGHT_NIR
+USE MODD_SNOW_PAR, ONLY : XVSPEC1,XVSPEC2,XVSPEC3,XVBETA1,XVBETA2, &
+                          XVBETA4,XVBETA3,XVBETA5, XMINCOSZEN
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
+IMPLICIT NONE
+!
+!*      0.1    declarations of arguments
+!
+REAL, DIMENSION(:),   INTENT(IN)                 :: PSNOWRHO        ! snow density    (kg m-3)
+REAL, DIMENSION(:),   INTENT(IN)                 :: PSNOWDZ         ! layer thickness (m)
+REAL, DIMENSION(:),   INTENT(IN)                 :: PZENITH         ! zenith angle    (rad)
+REAL, DIMENSION(:),   INTENT(IN)                 :: PPERMSNOWFRAC   ! permanent snow fraction (-)
+REAL, DIMENSION(:,:), INTENT(IN)                 :: PSPECTRALALBEDO ! spectral albedo (-)
+REAL, DIMENSION(:),   INTENT(IN)                 :: PDSGRAIN        ! Snow optical grain diameter (m)
+!
+REAL, DIMENSION(SIZE(PSNOWRHO))                  :: PCOEF           ! -
+!
+!*      0.2    declarations of local variables
+!
+REAL, DIMENSION(SIZE(PSNOWRHO))                  :: ZWORK, ZPROJLAT,                  &
+                                                    ZBETA1, ZBETA2, ZBETA3,           &
+                                                    ZOPTICALPATH1, ZOPTICALPATH2,     &
+                                                    ZOPTICALPATH3
+!
+REAL(KIND=JPRB)                                  :: ZHOOK_HANDLE
+!
+!-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LRADABS_1D',0,ZHOOK_HANDLE)
+!
+! Coefficient for taking into account the increase of path length of rays
+! in snow due to zenithal angle
+!
+ZPROJLAT(:)         = (1.0-PPERMSNOWFRAC(:))+PPERMSNOWFRAC(:)/ &
+                      MAX(XMINCOSZEN,COS(PZENITH(:)))
+!
+! Extinction coefficient:
+!
+ZWORK(:)            = SQRT(PDSGRAIN(:))
+ZBETA1(:)           = MAX(XVBETA1*PSNOWRHO(:)/ZWORK(:),XVBETA2)
+ZBETA2(:)           = MAX(XVBETA3*PSNOWRHO(:)/ZWORK(:),XVBETA4)
+ZBETA3(:)           = XVBETA5
+!
+ZOPTICALPATH1(:)    = ZBETA1(:)*PSNOWDZ(:)
+ZOPTICALPATH2(:)    = ZBETA2(:)*PSNOWDZ(:)
+ZOPTICALPATH3(:)    = XUNDEF
+!
+WHERE(PSPECTRALALBEDO(:,3)==XUNDEF)
+   PCOEF(:)         = XSW_WGHT_VIS*(1.0-PSPECTRALALBEDO(:,1))*EXP(-ZOPTICALPATH1(:)*ZPROJLAT(:)) &
+                    + XSW_WGHT_NIR*(1.0-PSPECTRALALBEDO(:,2))*EXP(-ZOPTICALPATH2(:)*ZPROJLAT(:)) 
+ELSEWHERE
+   ZOPTICALPATH3(:) = ZBETA3(:)*PSNOWDZ(:)
+   PCOEF(:)         = XVSPEC1*(1.0-PSPECTRALALBEDO(:,1))*EXP(-ZOPTICALPATH1(:)*ZPROJLAT(:)) &
+                    + XVSPEC2*(1.0-PSPECTRALALBEDO(:,2))*EXP(-ZOPTICALPATH2(:)*ZPROJLAT(:)) &
+                    + XVSPEC3*(1.0-PSPECTRALALBEDO(:,3))*EXP(-ZOPTICALPATH3(:)*ZPROJLAT(:))
+END WHERE
+!
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LRADABS_1D',1,ZHOOK_HANDLE)
+!-------------------------------------------------------------------------------
+!
+END FUNCTION SNOW3LRADABS_1D
+!####################################################################
+!####################################################################
+!####################################################################
+FUNCTION SNOW3LRADABS_2D(PSNOWRHO,PSNOWDZ,PSPECTRALALBEDO,PZENITH,PPERMSNOWFRAC,PDSGRAIN) RESULT(PCOEF)
+!
+!!    PURPOSE
+!!    -------
+!     Calculate the transmission of shortwave radiation within the snowpack
+!     (with depth)
+!     A. Boone 02/2011
+!     A. Boone 11/2014 Updated to use spectral dependence
+!                      NOTE, assumes 3 spectral bands
+!
+USE MODD_SURF_PAR, ONLY : XUNDEF
+USE MODD_MEB_PAR,  ONLY : XSW_WGHT_VIS, XSW_WGHT_NIR
+USE MODD_SNOW_PAR, ONLY : XVSPEC1,XVSPEC2,XVSPEC3,XVBETA1,XVBETA2, &
+                          XVBETA4,XVBETA3,XVBETA5, XMINCOSZEN
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
+IMPLICIT NONE
+!
+!*      0.1    declarations of arguments
+!
+REAL, DIMENSION(:,:),   INTENT(IN)                 :: PSNOWRHO        ! snow density    (kg m-3)
+REAL, DIMENSION(:,:),   INTENT(IN)                 :: PSNOWDZ         ! layer thickness (m)
+REAL, DIMENSION(:,:),   INTENT(IN)                 :: PZENITH         ! zenith angle    (rad)
+REAL, DIMENSION(:,:),   INTENT(IN)                 :: PPERMSNOWFRAC   ! permanent snow fraction (-)
+REAL, DIMENSION(:,:,:), INTENT(IN)                 :: PSPECTRALALBEDO ! spectral albedo (-)
+REAL, DIMENSION(:,:),   INTENT(IN)                 :: PDSGRAIN        ! Snow optical grain diameter (m)
+!
+REAL, DIMENSION(SIZE(PSNOWRHO,1),SIZE(PSNOWRHO,2)) :: PCOEF           ! -
+!
+!*      0.2    declarations of local variables
+!
+REAL, DIMENSION(SIZE(PSNOWRHO,1),SIZE(PSNOWRHO,2)) :: ZWORK, ZPROJLAT,                  &
+                                                      ZBETA1, ZBETA2, ZBETA3,           &
+                                                      ZOPTICALPATH1, ZOPTICALPATH2,     &
+                                                      ZOPTICALPATH3
+!
+REAL(KIND=JPRB)                                    :: ZHOOK_HANDLE
+!
+!-------------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LRADABS_2D',0,ZHOOK_HANDLE)
+!
+! Coefficient for taking into account the increase of path length of rays
+! in snow due to zenithal angle
+!
+ZPROJLAT(:,:)         = (1.0-PPERMSNOWFRAC(:,:))+PPERMSNOWFRAC(:,:)/ &
+                        MAX(XMINCOSZEN,COS(PZENITH(:,:)))
+!
+! Extinction coefficient:
+!
+ZWORK(:,:)            = SQRT(PDSGRAIN(:,:))
+ZBETA1(:,:)           = MAX(XVBETA1*PSNOWRHO(:,:)/ZWORK(:,:),XVBETA2)
+ZBETA2(:,:)           = MAX(XVBETA3*PSNOWRHO(:,:)/ZWORK(:,:),XVBETA4)
+ZBETA3(:,:)           = XVBETA5
+!
+ZOPTICALPATH1(:,:)    = ZBETA1(:,:)*PSNOWDZ(:,:)
+ZOPTICALPATH2(:,:)    = ZBETA2(:,:)*PSNOWDZ(:,:)
+ZOPTICALPATH3(:,:)    = XUNDEF
+!
+WHERE(PSPECTRALALBEDO(:,:,3)==XUNDEF)
+   PCOEF(:,:)         = XSW_WGHT_VIS*(1.0-PSPECTRALALBEDO(:,:,1))*EXP(-ZOPTICALPATH1(:,:)*ZPROJLAT(:,:)) &
+                      + XSW_WGHT_NIR*(1.0-PSPECTRALALBEDO(:,:,2))*EXP(-ZOPTICALPATH2(:,:)*ZPROJLAT(:,:)) 
+ELSEWHERE
+   ZOPTICALPATH3(:,:) = ZBETA3(:,:)*PSNOWDZ(:,:)
+   PCOEF(:,:)         = XVSPEC1*(1.0-PSPECTRALALBEDO(:,:,1))*EXP(-ZOPTICALPATH1(:,:)*ZPROJLAT(:,:)) &
+                      + XVSPEC2*(1.0-PSPECTRALALBEDO(:,:,2))*EXP(-ZOPTICALPATH2(:,:)*ZPROJLAT(:,:)) &
+                      + XVSPEC3*(1.0-PSPECTRALALBEDO(:,:,3))*EXP(-ZOPTICALPATH3(:,:)*ZPROJLAT(:,:))
+END WHERE
+!
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LRADABS_2D',1,ZHOOK_HANDLE)
+!-------------------------------------------------------------------------------
+!
+END FUNCTION SNOW3LRADABS_2D
+!####################################################################
+!####################################################################
+!####################################################################
+      SUBROUTINE SNOW3LTHRM(PSNOWRHO,PSCOND,PSNOWTEMP,PPS)
+!
+!!    PURPOSE
+!!    -------
+!     Calculate snow thermal conductivity from
+!     Sun et al. 1999, J. of Geophys. Res., 104, 19587-19579 (vapor) 
+!     and Yen, 1981, CRREL Rep 81-10 (snow)
+!     or Anderson, 1976, NOAA Tech. Rep. NWS 19 (snow).
+!
+!
+USE MODD_CSTS,     ONLY : XP00, XCONDI, XRHOLW
+!
+USE MODD_SNOW_PAR, ONLY : XVRKZ6, XSNOWTHRMCOND1, &
+                          XSNOWTHRMCOND2,         &
+                          XSNOWTHRMCOND_AVAP,     &
+                          XSNOWTHRMCOND_BVAP,     &
+                          XSNOWTHRMCOND_CVAP 
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
+IMPLICIT NONE
+!
+!*      0.1    declarations of arguments
+!
+REAL, DIMENSION(:), INTENT(IN)      :: PPS
+!
+REAL, DIMENSION(:,:), INTENT(IN)    :: PSNOWTEMP, PSNOWRHO
+!
+REAL, DIMENSION(:,:), INTENT(OUT)   :: PSCOND
+!
+!
+!*      0.2    declarations of local variables
+!
+INTEGER                              :: JJ, JI
+!
+INTEGER                              :: INI
+INTEGER                              :: INLVLS
+!
+CHARACTER(LEN=5)                     :: YSNOWCOND !should be in namelist
+!
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!-------------------------------------------------------------------------------
+!
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LTHRM',0,ZHOOK_HANDLE)
+!
+INI    = SIZE(PSNOWRHO(:,:),1)
+INLVLS = SIZE(PSNOWRHO(:,:),2)
+!
+! 1. Snow thermal conductivity
+! ----------------------------
+!
+YSNOWCOND='YEN81' !should be in namelist
+!
+IF(YSNOWCOND=='AND76')THEN
+!  Thermal conductivity coefficients from Anderson (1976)
+  PSCOND(:,:) = (XSNOWTHRMCOND1 + XSNOWTHRMCOND2*PSNOWRHO(:,:)*PSNOWRHO(:,:))
+ELSE
+! Thermal conductivity coefficients from Yen (1981)
+  PSCOND(:,:) = XCONDI * EXP(XVRKZ6*LOG(PSNOWRHO(:,:)/XRHOLW))
+ENDIF
+!
+! 2. Implicit vapor diffn effects
+! -------------------------------
+!
+DO JJ=1,INLVLS
+   DO JI=1,INI
+    PSCOND(JI,JJ) = PSCOND(JI,JJ) + MAX(0.0,(XSNOWTHRMCOND_AVAP+(XSNOWTHRMCOND_BVAP/(PSNOWTEMP(JI,JJ) &
+                                  + XSNOWTHRMCOND_CVAP)))*(XP00/PPS(JI)))
+   ENDDO
+ENDDO
+!
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LTHRM',1,ZHOOK_HANDLE)
+!
+!-------------------------------------------------------------------------------
+!
+END SUBROUTINE SNOW3LTHRM
+!####################################################################
+!####################################################################
+!####################################################################
+FUNCTION SNOW3LDOPT_2D(PSNOWRHO,PSNOWAGE) RESULT(PDOPT)
+!
+!!    PURPOSE
+!!    -------
+!     Calculate the optical grain diameter.
+!
+USE MODD_SNOW_PAR, ONLY : XDSGRAIN_MAX,XSNOW_AGRAIN, & 
+                          XSNOW_BGRAIN,XSNOW_CGRAIN
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
+IMPLICIT NONE
+!
+!*      0.1    declarations of arguments
+!
+REAL, DIMENSION(:,:), INTENT(IN)                   :: PSNOWRHO,PSNOWAGE
+!
+REAL, DIMENSION(SIZE(PSNOWRHO,1),SIZE(PSNOWRHO,2)) :: PDOPT
+REAL, DIMENSION(SIZE(PSNOWRHO,1),SIZE(PSNOWRHO,2)) :: ZAGE
+REAL, DIMENSION(SIZE(PSNOWRHO,1),SIZE(PSNOWRHO,2)) :: ZSRHO4
+!
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!-------------------------------------------------------------------------------
+!
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LDOPT_2D',0,ZHOOK_HANDLE)
+!
+ZAGE(:,:) = MIN(15.,PSNOWAGE(:,:))
+!
+ZSRHO4(:,:) = PSNOWRHO(:,:)*PSNOWRHO(:,:)*PSNOWRHO(:,:)*PSNOWRHO(:,:)
+!
+PDOPT(:,:) = MIN(XDSGRAIN_MAX,XSNOW_AGRAIN+XSNOW_BGRAIN*ZSRHO4(:,:)+XSNOW_CGRAIN*ZAGE(:,:))
+!
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LDOPT_2D',1,ZHOOK_HANDLE)
+!
+END FUNCTION SNOW3LDOPT_2D
+!####################################################################
+FUNCTION SNOW3LDOPT_1D(PSNOWRHO,PSNOWAGE) RESULT(PDOPT)
+!
+!!    PURPOSE
+!!    -------
+!     Calculate the optical grain diameter.
+!
+USE MODD_SNOW_PAR, ONLY : XDSGRAIN_MAX,XSNOW_AGRAIN, & 
+                          XSNOW_BGRAIN,XSNOW_CGRAIN
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
+IMPLICIT NONE
+!
+!*      0.1    declarations of arguments
+!
+REAL, DIMENSION(:), INTENT(IN)  :: PSNOWRHO,PSNOWAGE
+!
+REAL, DIMENSION(SIZE(PSNOWRHO)) :: PDOPT
+REAL, DIMENSION(SIZE(PSNOWRHO)) :: ZAGE
+REAL, DIMENSION(SIZE(PSNOWRHO)) :: ZSRHO4
+!
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!-------------------------------------------------------------------------------
+!
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LDOPT_1D',0,ZHOOK_HANDLE)
+!
+ZAGE(:) = MIN(15.,PSNOWAGE(:))
+!
+ZSRHO4(:) = PSNOWRHO(:)*PSNOWRHO(:)*PSNOWRHO(:)*PSNOWRHO(:)
+!
+PDOPT(:) = MIN(XDSGRAIN_MAX,XSNOW_AGRAIN+XSNOW_BGRAIN*ZSRHO4(:)+XSNOW_CGRAIN*ZAGE(:))
+!
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LDOPT_1D',1,ZHOOK_HANDLE)
+!
+END FUNCTION SNOW3LDOPT_1D
+!####################################################################
+FUNCTION SNOW3LDOPT_0D(PSNOWRHO,PSNOWAGE) RESULT(PDOPT)
+!
+!!    PURPOSE
+!!    -------
+!     Calculate the optical grain diameter.
+!
+USE MODD_SNOW_PAR, ONLY : XDSGRAIN_MAX,XSNOW_AGRAIN, & 
+                          XSNOW_BGRAIN,XSNOW_CGRAIN
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
+IMPLICIT NONE
+!
+!*      0.1    declarations of arguments
+!
+REAL, INTENT(IN)  :: PSNOWRHO,PSNOWAGE
+!
+REAL :: PDOPT
+REAL :: ZAGE
+REAL :: ZSRHO4
+!
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!-------------------------------------------------------------------------------
+!
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LDOPT_0D',0,ZHOOK_HANDLE)
+!
+ZAGE = MIN(15.,PSNOWAGE)
+!
+ZSRHO4 = PSNOWRHO*PSNOWRHO*PSNOWRHO*PSNOWRHO
+!
+PDOPT = MIN(XDSGRAIN_MAX,XSNOW_AGRAIN+XSNOW_BGRAIN*ZSRHO4+XSNOW_CGRAIN*ZAGE)
+!
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LDOPT_0D',1,ZHOOK_HANDLE)
+!
+END FUNCTION SNOW3LDOPT_0D
+!####################################################################
+!####################################################################
+!####################################################################
+SUBROUTINE SNOW3LALB(PALBEDOSC,PSPECTRALALBEDO,PSNOWRHO,PSNOWAGE,   &
+                     PPERMSNOWFRAC,PPS)  
+!
+!!    PURPOSE
+!!    -------
+!     Calculate the snow surface albedo. Use the method of
+!     CROCUS with 3 spectral albedo depending on snow density 
+!     and age
+!
+!
+USE MODD_SNOW_PAR, ONLY : XVAGING_GLACIER, XVAGING_NOGLACIER,     &
+                          XVALB2,XVALB3,XVALB4,XVALB5,XVALB6,     &
+                          XVALB7,XVALB8,XVALB9,XVALB10,XVALB11,   &
+                          XVDIOP1,XVRPRE1,XVRPRE2,XVPRES1,        &
+                          XVW1,XVW2,XVSPEC1,XVSPEC2,XVSPEC3
+!
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
+!
+IMPLICIT NONE
+!
+!*      0.1    declarations of arguments
+!
+REAL, DIMENSION(:), INTENT(IN)      :: PSNOWRHO
+REAL, DIMENSION(:), INTENT(IN)      :: PSNOWAGE
+REAL, DIMENSION(:), INTENT(IN)      :: PPERMSNOWFRAC
+REAL, DIMENSION(:), INTENT(IN)      :: PPS
+!
+REAL, DIMENSION(:),   INTENT(INOUT) :: PALBEDOSC
+REAL, DIMENSION(:,:), INTENT(INOUT) :: PSPECTRALALBEDO
+!
+!*      0.2    declarations of local variables
+!
+REAL, PARAMETER                 :: ZALBNIR1 = 0.3
+REAL, PARAMETER                 :: ZALBNIR2 = 0.0
+!
+REAL, DIMENSION(SIZE(PSNOWRHO)) :: ZVAGING, ZDIAM, ZAGE,  &
+                                   ZWORK, ZPRES_EFFECT
+!
+REAL, DIMENSION(SIZE(PSNOWRHO)) :: ZALB1, ZALB2, ZALB3
+!
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!
+!-------------------------------------------------------------------------------
+!
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LALB',0,ZHOOK_HANDLE)
+!
+! 0. Initialize:
+! ------------------
+!
+!Snow age effect parameter for Visible (small over glacier)
+ZVAGING(:)=XVAGING_GLACIER*PPERMSNOWFRAC(:) + XVAGING_NOGLACIER*(1.0-PPERMSNOWFRAC(:))
+!
+!Atm pression effect parameter on albedo
+ZPRES_EFFECT(:) = XVALB10*MIN(MAX(PPS(:)/XVPRES1,XVRPRE1),XVRPRE2)
+!
+! 1. Snow optical grain diameter :
+! --------------------------------
+!
+!Snow optical diameter do not depend on snow age over glacier or polar regions
+ZAGE(:) = (1.0-PPERMSNOWFRAC(:))*PSNOWAGE(:)
+!
+ZDIAM(:) = SNOW3LDOPT(PSNOWRHO(:),ZAGE(:))
+!
+! 2. spectral albedo over 3 bands :
+! ---------------------------------
+!
+!Snow age effect limited to 1 year
+ZAGE(:) = MIN(365.,PSNOWAGE(:))
+!
+ZWORK(:)=SQRT(ZDIAM(:))
+!
+! Visible
+ZALB1(:)=MIN(XVALB4,XVALB2-XVALB3*ZWORK(:))
+ZALB1(:)=MAX(XVALB11,ZALB1(:)-ZPRES_EFFECT(:)*ZAGE(:)/ZVAGING(:))
+!
+! near Infra-red 1
+ZALB2(:)=XVALB5-XVALB6*ZWORK(:)
+ZALB2(:)=MAX(ZALBNIR1,ZALB2(:))
+!
+! near Infra-red 2
+ZDIAM(:)=MIN(XVDIOP1,ZDIAM(:))
+ZWORK(:)=SQRT(ZDIAM(:))
+ZALB3(:)=XVALB7*ZDIAM(:)-XVALB8*ZWORK(:)+XVALB9
+ZALB3(:)=MAX(ZALBNIR2,ZALB3(:))
+!
+PSPECTRALALBEDO(:,1)=ZALB1(:)
+PSPECTRALALBEDO(:,2)=ZALB2(:)
+PSPECTRALALBEDO(:,3)=ZALB3(:)
+!
+! 3. total albedo :
+! -----------------
+!
+PALBEDOSC(:)=XVSPEC1*ZALB1(:)+XVSPEC2*ZALB2(:)+XVSPEC3*ZALB3(:)
+!
+IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LALB',1,ZHOOK_HANDLE)
+!
+!-------------------------------------------------------------------------------
+!
+END SUBROUTINE SNOW3LALB
+!####################################################################
+!####################################################################
+!####################################################################
 END MODULE MODE_SNOW3L
 

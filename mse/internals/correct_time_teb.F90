@@ -2,16 +2,18 @@
 MODULE MODI_CORRECT_TIME_TEB
 !     ################################
 INTERFACE
-SUBROUTINE CORRECT_TIME_TEB(PTSTEP)
+SUBROUTINE CORRECT_TIME_TEB(YDSURFEX,PTSTEP)
 !
-REAL, INTENT(IN) :: PTSTEP  ! Model time step
+USE MODD_SURFEX_N,  ONLY : SURFEX_t
+TYPE (SURFEX_t), INTENT (INOUT) :: YDSURFEX
+REAL,            INTENT(IN)     :: PTSTEP  ! Model time step
 !
 END SUBROUTINE CORRECT_TIME_TEB
 END INTERFACE
 END MODULE MODI_CORRECT_TIME_TEB
 
 !     ####################################
-SUBROUTINE CORRECT_TIME_TEB(PTSTEP)
+SUBROUTINE CORRECT_TIME_TEB(YDSURFEX,PTSTEP)
 !     ####################################
 !
 !!****  *CORRECT_TIME_TEB * - Correct TEB Time after XFU 0 time step
@@ -35,7 +37,7 @@ SUBROUTINE CORRECT_TIME_TEB(PTSTEP)
 !!      Original    08/2011
 !!------------------------------------------------------------------
 
-USE MODD_TEB_N,  ONLY : TTIME
+USE MODD_SURFEX_N,  ONLY : SURFEX_t
 USE MODI_ADD_FORECAST_TO_DATE_SURF
 
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -45,12 +47,14 @@ IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
 !
-REAL,    INTENT(IN)  :: PTSTEP ! Model time step
+TYPE (SURFEX_t), INTENT (INOUT) :: YDSURFEX
+REAL,            INTENT(IN)     :: PTSTEP  ! Model time step
 
 ! Time evolution
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 !
-TTIME%TIME = TTIME%TIME - PTSTEP
-CALL ADD_FORECAST_TO_DATE_SURF(TTIME%TDATE%YEAR,TTIME%TDATE%MONTH,TTIME%TDATE%DAY,TTIME%TIME)
+YDSURFEX%TM%TOP%TTIME%TIME = YDSURFEX%TM%TOP%TTIME%TIME - PTSTEP
+CALL ADD_FORECAST_TO_DATE_SURF(YDSURFEX%TM%TOP%TTIME%TDATE%YEAR,YDSURFEX%TM%TOP%TTIME%TDATE%MONTH,&
+                              &YDSURFEX%TM%TOP%TTIME%TDATE%DAY,YDSURFEX%TM%TOP%TTIME%TIME)
 
 END SUBROUTINE CORRECT_TIME_TEB

@@ -23,7 +23,7 @@
 !!
 !!    AUTHOR
 !!    ------
-!!	V. Masson   *Meteo France*	
+!!      V. Masson   *Meteo France*
 !!
 !!    MODIFICATIONS
 !!    -------------
@@ -33,22 +33,22 @@
 !*       0.    DECLARATIONS
 !              ------------
 !
-#ifdef ASC
+#ifdef SFX_ASC
 USE MODI_CLOSE_NAMELIST_ASC
 #endif
-#ifdef FA
+#ifdef SFX_FA
 USE MODI_CLOSE_NAMELIST_FA
 #endif
-#ifdef LFI
+#ifdef SFX_LFI
 USE MODI_CLOSE_NAMELIST_LFI
 #endif
-#ifdef OL
+#ifdef SFX_OL
 USE MODI_CLOSE_NAMELIST_OL
 #endif
-#ifdef NC
+#ifdef SFX_NC
 USE MODI_CLOSE_NAMELIST_NC
 #endif
-#ifdef MNH
+#ifdef SFX_MNH
 USE MODI_MNHCLOSE_NAMELIST
 #endif
 !
@@ -72,31 +72,31 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('CLOSE_NAMELIST',0,ZHOOK_HANDLE)
 !$OMP SINGLE
 IF (HPROGRAM=='MESONH') THEN
-#ifdef MNH
+#ifdef SFX_MNH
   CALL MNHCLOSE_NAMELIST(HPROGRAM,KLUNAM)
 #endif
 ELSE IF (HPROGRAM=='OFFLIN') THEN
-#ifdef OL
+#ifdef SFX_OL
   CALL CLOSE_NAMELIST_OL(HPROGRAM,KLUNAM)
 #endif
 ELSE IF (HPROGRAM=='ASCII ') THEN
-#ifdef ASC
+#ifdef SFX_ASC
   CALL CLOSE_NAMELIST_ASC(HPROGRAM,KLUNAM)
 #endif
 ELSE IF (HPROGRAM=='AROME ') THEN
-#ifdef ARO
+#ifdef SFX_ARO
   CALL AROCLOSE_NAMELIST(HPROGRAM,KLUNAM)
 #endif
 ELSE IF (HPROGRAM=='FA    ') THEN
-#ifdef FA
+#ifdef SFX_FA
   CALL CLOSE_NAMELIST_FA(HPROGRAM,KLUNAM)
 #endif
 ELSE IF (HPROGRAM=='LFI   ') THEN
-#ifdef LFI
+#ifdef SFX_LFI
   CALL CLOSE_NAMELIST_LFI(HPROGRAM,KLUNAM)
 #endif
 ELSE IF (HPROGRAM=='NC    ') THEN
-#ifdef NC
+#ifdef SFX_NC
   CALL CLOSE_NAMELIST_NC(HPROGRAM,KLUNAM)
 #endif
 END IF

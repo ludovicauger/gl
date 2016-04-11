@@ -127,7 +127,7 @@ PSNOWENERGY = 0.
 PSOILENERGY = 0.
 ZALB        = PALB
 !
-ZMUDIFF = XP_MUDIFF !the diffuse incident flux is treated as direct flux at zenithal angle 53°
+ZMUDIFF = XP_MUDIFF !the diffuse incident flux is treated as direct flux at zenithal angle 53deg
 !
 IMAX_USE = MAXVAL(KNLVLS_USE)
 !
@@ -666,6 +666,8 @@ DO JB = 1,NPNBANDS
     !
     WHERE ( (KNLVLS_USE>=JL) .AND. GEFF )
       ZTAU(:,JL,JB) = ZTAU(:,JL-1,JB) + PKESTAR(:,JL,JB) * PDTAUSTAR(:,JL,JB)
+    ELSEWHERE
+      ZTAU(:,JL,JB) = 0.      
     ENDWHERE
     WHERE ( ZTAU(:,JL,JB)>XPTAUMAX )
       KNLVLS_EFF(:,JB) = MAX(1,JL-1)
@@ -743,7 +745,7 @@ IF (LHOOK) CALL DR_HOOK('GP_GM_VECTORS',1,ZHOOK_HANDLE)
 !
 END SUBROUTINE GP_GM_VECTORS
 !--------------------------------------------------------------------------------
-!--------------------------------------------------------------------------------	
+!--------------------------------------------------------------------------------
 SUBROUTINE TWO_STREAM_MATRIX(PSNOWALBEDO,PSOILALBEDO,PKESTAR,PDTAUSTAR,KNLVLS_EFF,KMAX_EFF,PDM,PD,PDP)
 !compute the matrix in the system describing the continuity and boundary conditions at one point and one wavelength.
 ! see doc section 1.5
@@ -1167,7 +1169,7 @@ END SUBROUTINE SPECTRAL_REPARTITION
 !--------------------------------------------------------------------------------
 SUBROUTINE SNOWCRO_TARTES(PSNOWGRAN1,PSNOWGRAN2,PSNOWRHO,PSNOWDZ,PSNOWG0,PSNOWY0,PSNOWW0,PSNOWB0, &
                           PSNOWIMP_DENSITY,PSNOWIMP_CONTENT,PALB,PSW_RAD,PZENITH,KNLVLS_USE,      &
-                          PSNOWALB,PRADSINK,PRADXS,ODEBUG)
+                          PSNOWALB,PRADSINK,PRADXS,ODEBUG,HSNOWMETAMO)
 !
 ! Interface between Tartes and Crocus
 ! M. Lafaysse 26/08/2013
@@ -1200,6 +1202,7 @@ REAL, DIMENSION(:), INTENT(OUT)   :: PRADXS !(npoints,nlayers)
 REAL, DIMENSION(:), INTENT(OUT)   :: PSNOWALB !(npoints,nlayers)
 !
 LOGICAL, INTENT(IN) :: ODEBUG ! Print for debugging
+CHARACTER(3), INTENT(IN)          :: HSNOWMETAMO ! metamorphism scheme
 !
 !packed variables
 REAL, DIMENSION(SIZE(PSNOWRHO,1),SIZE(PSNOWRHO,2),NPNIMP) :: ZSNOWIMP_DENSITY_P !impurities density (kg/m^3) (npoints,nlayer,ntypes_impurities)
@@ -1307,12 +1310,26 @@ IF ( IPOINTDAY>=1 ) THEN
     !
   END DO
   !
+!RJ: fix fp-invalid(nan) trapping in ISBA_DIF8_SN3L_NIT_SNCRO8_C13_SNOWRAD_TAR, ISBA_DIF8_SN3L_NIT_SNCRO8_C13_SNOWRAD_TA2 tests
+#ifdef RJ_OFIX
+!RJ: temp fix to avoid accessing uninited values (NANS) in mode_tartes.F90 by explicit inited shape, no inpact for results, problem in array padding
+  CALL SNOWCRO_CALL_TARTES(ZSNOWGRAN1_P(1:IPOINTDAY,1:IMAX_USE),ZSNOWGRAN2_P(1:IPOINTDAY,1:IMAX_USE), &
+                           ZSNOWRHO_P(1:IPOINTDAY,1:IMAX_USE),ZSNOWDZ_P(1:IPOINTDAY,1:IMAX_USE),      &
+                           ZSNOWG0_P(1:IPOINTDAY,1:IMAX_USE),ZSNOWY0_P(1:IPOINTDAY,1:IMAX_USE),       &
+                           ZSNOWW0_P(1:IPOINTDAY,1:IMAX_USE),ZSNOWB0_P(1:IPOINTDAY,1:IMAX_USE),       &
+                           ZSNOWIMP_DENSITY_P(1:IPOINTDAY,1:IMAX_USE,1:NPNIMP),                       &
+                           ZSNOWIMP_CONTENT_P(1:IPOINTDAY,1:IMAX_USE,1:NPNIMP),                       &
+                           ZALB_P(1:IPOINTDAY),ZSW_RAD_P(1:IPOINTDAY),                                &
+                           ZZENITH_P(1:IPOINTDAY),INLVLS_USE_P(1:IPOINTDAY),ZSNOWALB_P(1:IPOINTDAY),  & 
+                           ZRADSINK_P(1:IPOINTDAY,1:IMAX_USE),ZRADXS_P(1:IPOINTDAY),ODEBUG,HSNOWMETAMO)
+#else
   CALL SNOWCRO_CALL_TARTES(ZSNOWGRAN1_P(1:IPOINTDAY,:),ZSNOWGRAN2_P(1:IPOINTDAY,:),ZSNOWRHO_P(1:IPOINTDAY,:),     &
                            ZSNOWDZ_P(1:IPOINTDAY,:),ZSNOWG0_P(1:IPOINTDAY,:),ZSNOWY0_P(1:IPOINTDAY,:),            &
                            ZSNOWW0_P(1:IPOINTDAY,:),ZSNOWB0_P(1:IPOINTDAY,:),ZSNOWIMP_DENSITY_P(1:IPOINTDAY,:,:), &
                            ZSNOWIMP_CONTENT_P(1:IPOINTDAY,:,:),ZALB_P(1:IPOINTDAY),ZSW_RAD_P(1:IPOINTDAY),        &
                            ZZENITH_P(1:IPOINTDAY),INLVLS_USE_P(1:IPOINTDAY),ZSNOWALB_P(1:IPOINTDAY),              &
-                           ZRADSINK_P(1:IPOINTDAY,:),ZRADXS_P(1:IPOINTDAY),ODEBUG )
+                           ZRADSINK_P(1:IPOINTDAY,:),ZRADXS_P(1:IPOINTDAY),ODEBUG,HSNOWMETAMO)
+#endif
   !
   !Unpack 1d output variables
   !
@@ -1349,7 +1366,7 @@ END SUBROUTINE SNOWCRO_TARTES
 
 SUBROUTINE SNOWCRO_CALL_TARTES(PSNOWGRAN1,PSNOWGRAN2,PSNOWRHO,PSNOWDZ,PSNOWG0,PSNOWY0,PSNOWW0,PSNOWB0, &
                                PSNOWIMP_DENSITY,PSNOWIMP_CONTENT,PALB,PSW_RAD,PZENITH,KNLVLS_USE,      &
-                               PSNOWALB,PRADSINK,PRADXS,ODEBUG)
+                               PSNOWALB,PRADSINK,PRADXS,ODEBUG,HSNOWMETAMO)
 !
 ! Interface between Tartes and Crocus
 ! M. Lafaysse 26/08/2013
@@ -1384,6 +1401,7 @@ REAL, DIMENSION(:), INTENT(OUT)   :: PRADXS !(npoints,nlayers)
 REAL, DIMENSION(:), INTENT(OUT)   :: PSNOWALB !(npoints,nlayers)
 
 LOGICAL,INTENT(IN) :: ODEBUG ! Print for debugging
+CHARACTER(3), INTENT(IN)          :: HSNOWMETAMO ! metamorphism scheme
 
 !Local variables
 REAL, DIMENSION(SIZE(PSNOWRHO,1),SIZE(PSNOWRHO,2),NPNBANDS) :: ZSNOWENERGY !(npoints,nlayer,nbands)
@@ -1423,7 +1441,7 @@ DO JL = 1,SIZE(PSNOWRHO,2)
     !
     IF ( JL<=KNLVLS_USE(JJ) ) THEN
       !
-      CALL GET_DIAM(PSNOWGRAN1(JJ,JL),PSNOWGRAN2(JJ,JL),ZDIAM)
+      CALL GET_DIAM(PSNOWGRAN1(JJ,JL),PSNOWGRAN2(JJ,JL),ZDIAM,HSNOWMETAMO)
       ZSNOWSSA(JJ,JL) = 6. / (XRHOLI*ZDIAM)
       !
     ENDIF
@@ -1533,6 +1551,7 @@ END DO
 ZSNOWENERGY_BB(:,1) = ZSNOWENERGY_BB(:,1) + ZNIR_ABS
 !
 ! Total energy absorbed by snowpack
+ZTOTSNOWENERGY(:)=0
 DO JL = 1,SIZE(PSNOWRHO,2)
   DO JJ = 1,SIZE(PSNOWRHO,1)
     IF ( JL<=KNLVLS_USE(JJ) ) THEN

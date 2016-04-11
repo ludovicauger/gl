@@ -1,5 +1,6 @@
 !     #########
-SUBROUTINE PREP_ISBA_NETCDF(HPROGRAM,HSURF,HFILE,KLUOUT,PFIELD)
+SUBROUTINE PREP_ISBA_NETCDF (DTCO, U, &
+                             HPROGRAM,HSURF,HFILE,KLUOUT,PFIELD)
 !     #################################################################################
 !
 !!****  *PREP_ISBA_NETCDF* - prepares ISBA fields from initialization files in NETCDF
@@ -24,6 +25,11 @@ SUBROUTINE PREP_ISBA_NETCDF(HPROGRAM,HSURF,HFILE,KLUOUT,PFIELD)
 !!      J.Escobar   11/2013  Add USE MODI_GET_TYPE_DIM_n
 !!------------------------------------------------------------------
 !
+!
+!
+USE MODD_DATA_COVER_n, ONLY : DATA_COVER_t
+USE MODD_SURF_ATM_n, ONLY : SURF_ATM_t
+!
 USE MODD_PREP,           ONLY : CINTERP_TYPE
 !
 USE MODI_ABOR1_SFX
@@ -39,6 +45,10 @@ IMPLICIT NONE
 INCLUDE 'netcdf.inc'
 !
 !*      0.1    declarations of arguments
+!
+!
+TYPE(DATA_COVER_t), INTENT(INOUT) :: DTCO
+TYPE(SURF_ATM_t), INTENT(INOUT) :: U
 !
  CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
  CHARACTER(LEN=7),   INTENT(IN)  :: HSURF     ! type of field
@@ -79,7 +89,8 @@ IF (LHOOK) CALL DR_HOOK('PREP_ISBA_NETCDF',0,ZHOOK_HANDLE)
 
 !*      1.    get nature dimension
 !
- CALL GET_TYPE_DIM_n('NATURE',IL)
+ CALL GET_TYPE_DIM_n(DTCO, U, &
+                     'NATURE',IL)
 !
 !*      2.     Reading of field
 !              ----------------

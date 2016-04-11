@@ -43,6 +43,7 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !!       Dec 2013 : F.Taillefer  : enable selection of output fields to write
 !-------------------------------------------------------------------------------
 
+USE MODD_SURFEX_ARO, ONLY : YSURFEX_ARO_CUR, YSURFEX_ARO_ALL
 USE MODD_SURF_PAR, ONLY : XUNDEF
 USE MODD_IO_SURF_ARO, ONLY :                                         &
    & NGPTOTG,                                                        &
@@ -57,14 +58,10 @@ USE MODD_IO_SURF_ARO, ONLY :                                         &
 USE MODD_IO_SURF_FA, ONLY : CFILEOUT_FA, NUNIT_FA, &
                           & CDNOMC, IVERBFA,       &
                           & CFILEIN_FA, LFANOCOMPACT 
-USE MODD_SURF_ATM, ONLY : LSAVE_PRECIP
-USE MODD_DIAG_SURF_ATM_N,ONLY : LFRAC, LPROVAR_TO_DIAG, LSELECT
-
 USE MODI_FLAG_UPDATE
 USE MODI_FMWRIT
 USE MODI_RW_PRECIP_N
 USE MODI_DIAG_SURF_ATM_N
-USE MODI_GOTO_SURFEX
 USE MODI_IO_BUFF_CLEAN_N
 USE MODI_WRITE_DIAG_SURF_ATM_N
 USE MODI_WRITE_PGD_SURF_ATM_N
@@ -135,8 +132,12 @@ ELSE
 ENDIF
 
 DO NBLOCK = 1, NBLOCKTOT
-  CALL GOTO_SURFEX(NBLOCK,.TRUE.)
-  CALL FLAG_UPDATE(.FALSE.,.TRUE.,LPROVAR_TO_DIAG,LSELECT)
+  YSURFEX_ARO_CUR => YSURFEX_ARO_ALL (NBLOCK)
+  CALL FLAG_UPDATE(YSURFEX_ARO_CUR%IM%DGI,              &
+                 & YSURFEX_ARO_CUR%DGU,                 &
+                 & .FALSE.,.TRUE.,                      &
+                 & YSURFEX_ARO_CUR%DGU%LPROVAR_TO_DIAG, &
+                 & YSURFEX_ARO_CUR%DGU%LSELECT)
 ENDDO
 
 !
@@ -232,7 +233,6 @@ IF (IYPROC == 1) THEN
 ENDIF
 !
 LFANOCOMPACT=.FALSE.
-LSAVE_PRECIP=.FALSE. 
 !
 IGPCOMP=MIN(NGPTOT,NGPTOT_CAP)
 
@@ -242,8 +242,18 @@ NBLOCKTOT = (IGPCOMP-1)/NPROMA + 1
 !
 IF (LLMPA) THEN
   DO NBLOCK = 1,NBLOCKTOT
-    CALL GOTO_SURFEX(NBLOCK,.TRUE.)
-    CALL DIAG_SURF_ATM_N('AROME ')
+    YSURFEX_ARO_CUR => YSURFEX_ARO_ALL (NBLOCK)
+    CALL DIAG_SURF_ATM_N(YSURFEX_ARO_CUR%IM%DGEI, &
+                       & YSURFEX_ARO_CUR%FM%DGF,  &
+                       & YSURFEX_ARO_CUR%DGL,     &
+                       & YSURFEX_ARO_CUR%IM%DGI,  &
+                       & YSURFEX_ARO_CUR%SM%DGS,  &
+                       & YSURFEX_ARO_CUR%DGU,     &
+                       & YSURFEX_ARO_CUR%TM%DGT,  &
+                       & YSURFEX_ARO_CUR%WM%DGW,  &
+                       & YSURFEX_ARO_CUR%U,       &
+                       & YSURFEX_ARO_CUR%USS,     &
+                       & 'AROME ')
   ENDDO
 ENDIF
 !
@@ -259,19 +269,19 @@ DO NBLOCK = 0,NBLOCKTOT
   NKPROMA=NINDX2-NINDX1+1
 
   IF (NBLOCK==0) THEN
-    CALL GOTO_SURFEX(1,.TRUE.)
+    YSURFEX_ARO_CUR => YSURFEX_ARO_ALL (1)
   ELSE
-    CALL GOTO_SURFEX(NBLOCK,.TRUE.)
+    YSURFEX_ARO_CUR => YSURFEX_ARO_ALL (NBLOCK)
   ENDIF
 
   IF (LLHISFWR) &
-    CALL WRITE_SURF_ATM_N('AROME ','ALL',.FALSE.)
+    CALL WRITE_SURF_ATM_N(YSURFEX_ARO_CUR, 'AROME ','ALL',.FALSE.)
 
   IF (LLPGDFWR) &
-    CALL WRITE_PGD_SURF_ATM_N('AROME ')
+    CALL WRITE_PGD_SURF_ATM_N(YSURFEX_ARO_CUR, 'AROME ')
 
   IF (LLHISFWR) &
-    CALL WRITE_DIAG_SURF_ATM_N('AROME ','ALL')
+    CALL WRITE_DIAG_SURF_ATM_N(YSURFEX_ARO_CUR, 'AROME ','ALL')
 
   IF (NBLOCK == 0) THEN
     CALL SURFEX_FIELD_BUF_PREALLOC (YSURFEX_CACHE_OUT)

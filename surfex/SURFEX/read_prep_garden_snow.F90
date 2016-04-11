@@ -24,7 +24,7 @@
 !!
 !!    AUTHOR
 !!    ------
-!!	V. Masson   *Meteo France*	
+!!      V. Masson   *Meteo France*
 !!
 !!    MODIFICATIONS
 !!    -------------
@@ -33,13 +33,14 @@
 !!     V. Vionnet   06/2008 - Flag for snow metamorphism
 !                           - Preparation of uniform snow fields : density, temperture,albedo,grain types
 !!                          - Flag to avtivate new maximal liquid water holding capacity : formulation used by Crocus
+!!     M. Lafaysse  08/2013 init XZSNOW or XLWCSNOW
+!      B. Decharme  07/2013 Add ES snow grid case : 6-L or 12-L
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
 !              ------------
 !
 USE MODN_PREP_GARDEN_SNOW
-USE MODN_PREP_ISBA_SNOW, ONLY : LSWEMAX, XSWEMAX
 USE MODD_READ_NAMELIST, ONLY : LNAM_READ
 !
 USE MODD_SURF_PAR,       ONLY : XUNDEF
@@ -55,10 +56,10 @@ USE MODI_ABOR1_SFX
 !
 USE MODD_PREP_TEB_GARDEN, ONLY : CFILE_SNOW_GD, CTYPE_SNOW, CFILEPGD_SNOW_GD, &
                                  CTYPEPGD_SNOW, LSNOW_IDEAL_GD, &
-                                 XWSNOW_p=>XWSNOW_GD, XTSNOW_p=>XTSNOW_GD, &
-                                 XRSNOW_p=>XRSNOW_GD, XASNOW_GD
+                                 XWSNOW_p=>XWSNOW_GD, XTSNOW_p=>XTSNOW_GD, XLWCSNOW_p=>XLWCSNOW_GD, &
+                                 XRSNOW_p=>XRSNOW_GD, XAGESNOW_p=>XAGESNOW_GD, XASNOW_GD
 !
-USE MODD_PREP_SNOW, ONLY : NSNOW_LAYER_MAX
+USE MODD_PREP_SNOW, ONLY : NSNOW_LAYER_MAX, LSNOW_PREP_PERM
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -83,12 +84,13 @@ CHARACTER(LEN=6),  OPTIONAL, INTENT(OUT) :: HFILETYPE    ! file type
 CHARACTER(LEN=3) :: CSNOW
 INTEGER :: NSNOW_LAYER
 CHARACTER(LEN=28) :: CFILE_SNOW, CFILEPGD_SNOW
-LOGICAL :: LSNOW_IDEAL, LSNOW_FRAC_TOT
-REAL :: XASNOW
-REAL, DIMENSION(NSNOW_LAYER_MAX) :: XWSNOW, XRSNOW, XTSNOW, XSG1SNOW, XSG2SNOW,&
+LOGICAL :: LSNOW_IDEAL, LSNOW_FRAC_TOT, LSWEMAX
+REAL :: XASNOW, XSWEMAX
+REAL, DIMENSION(NSNOW_LAYER_MAX) :: XWSNOW, XZSNOW, XRSNOW, XTSNOW, XLWCSNOW, XSG1SNOW, XSG2SNOW,&
                                     XHISTSNOW, XAGESNOW
+INTEGER           :: JLAYER
 !
-REAL, DIMENSION(NSNOW_LAYER_MAX) :: XWSNOW_GD, XRSNOW_GD, XTSNOW_GD, &
+REAL, DIMENSION(NSNOW_LAYER_MAX) :: XWSNOW_GD, XZSNOW_GD, XRSNOW_GD, XTSNOW_GD, XLWCSNOW_GD, &
                                     XSG1SNOW_GD, XSG2SNOW_GD, XHISTSNOW_GD, XAGESNOW_GD
 !
 LOGICAL           :: LFILE
@@ -100,13 +102,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 NAMELIST/NAM_PREP_ISBA_SNOW/CSNOW, NSNOW_LAYER, CFILE_SNOW, CTYPE_SNOW, &
                             CFILEPGD_SNOW, CTYPEPGD_SNOW,               & 
-                            LSNOW_IDEAL, LSNOW_FRAC_TOT,                &
-                            XWSNOW, XTSNOW, XRSNOW, XASNOW,             &
+                            LSNOW_IDEAL, LSNOW_FRAC_TOT, LSNOW_PREP_PERM,       &
+                            XWSNOW, XZSNOW, XTSNOW, XLWCSNOW, XRSNOW, XASNOW,  &
                             XSG1SNOW, XSG2SNOW, XHISTSNOW, XAGESNOW,    &
                             LSWEMAX,XSWEMAX
 NAMELIST/NAM_PREP_GARDEN_SNOW/CSNOW_GD, NSNOW_LAYER_GD, CFILE_SNOW_GD, CTYPE_SNOW, &
                               CFILEPGD_SNOW_GD, CTYPEPGD_SNOW,               & 
-                              LSNOW_IDEAL_GD, XWSNOW_GD, XTSNOW_GD, XRSNOW_GD, XASNOW_GD
+                              LSNOW_IDEAL_GD, XWSNOW_GD, XZSNOW_GD, XTSNOW_GD, XLWCSNOW_GD, XRSNOW_GD, XASNOW_GD
 !-------------------------------------------------------------------------------
 !* default
 !  -------
@@ -124,15 +126,18 @@ IF (LNAM_READ) THEN
   CTYPEPGD_SNOW    = '      '    
   !
   LSNOW_IDEAL_GD = .FALSE.
+  LSNOW_PREP_PERM = .TRUE.
   !
-  XWSNOW_GD(:) = XUNDEF
+  XWSNOW_GD(:) = 0.
+  XZSNOW_GD(:) = XUNDEF
   XRSNOW_GD(:) = XRHOSMAX
   XTSNOW_GD(:) = XTT
+  XLWCSNOW_GD(:) = 0.
   XASNOW_GD = XANSMIN  
   XSG1SNOW_GD(:) = XUNDEF
-  XSG2SNOW_GD(:) = XUNDEF
+  XSG2SNOW(:) = XUNDEF
   XHISTSNOW_GD(:) = XUNDEF
-  XAGESNOW_GD(:) = XUNDEF  
+  XAGESNOW_GD(:) = XUNDEF
   !
   LSWEMAX=.FALSE.
   XSWEMAX=500.
@@ -154,13 +159,15 @@ IF (LNAM_READ) THEN
     LSNOW_IDEAL = .FALSE.
     LSNOW_FRAC_TOT = .FALSE.
     XWSNOW(:) = XUNDEF
+    XZSNOW(:) = XUNDEF
     XRSNOW(:) = XRHOSMAX
     XTSNOW(:) = XTT
     XASNOW = XANSMIN  
     XSG1SNOW(:) = XUNDEF
     XSG2SNOW(:) = XUNDEF
     XHISTSNOW(:) = XUNDEF
-    XAGESNOW(:) = XUNDEF  
+    XAGESNOW(:) = XUNDEF 
+    XLWCSNOW(:) = 0. 
     !       
     READ(UNIT=ILUNAM,NML=NAM_PREP_ISBA_SNOW)
     CALL TEST_NAM_VAR_SURF(ILUOUT,'CSNOW',CSNOW,'D95','3-L','EBA','NON','CRO')
@@ -171,8 +178,10 @@ IF (LNAM_READ) THEN
     CFILEPGD_SNOW_GD = CFILEPGD_SNOW
     LSNOW_IDEAL_GD = LSNOW_IDEAL
     XWSNOW_GD(:) = XWSNOW(:)
+    XZSNOW_GD(:) = XZSNOW(:)    
     XRSNOW_GD(:) = XRSNOW(:)
     XTSNOW_GD(:) = XTSNOW(:)
+    XLWCSNOW_GD(:) = XLWCSNOW(:)    
     XASNOW_GD = XASNOW
     XSG1SNOW_GD(:) = XSG1SNOW(:)
     XSG2SNOW_GD(:) = XSG2SNOW(:)
@@ -193,17 +202,8 @@ IF (LNAM_READ) THEN
   !
   IF (CSNOW_GD=='D95' .OR. CSNOW_GD=='EBA') NSNOW_LAYER_GD = 1
   ! not more than 3 layers for snow in garden
-  IF (CSNOW_GD=='3-L' .AND. NSNOW_LAYER_GD<=2) NSNOW_LAYER_GD = 3
+  IF (CSNOW_GD=='3-L' .AND. NSNOW_LAYER_GD<=2) NSNOW_LAYER_GD = 12
   !
-  IF (CSNOW_GD=='3-L' .AND. NSNOW_LAYER_GD>3) THEN
-    NSNOW_LAYER_GD = 3
-    WRITE(ILUOUT,*) '------------------------------------'
-    WRITE(ILUOUT,*) 'With ISBA-ES, number of snow layers '
-    WRITE(ILUOUT,*) 'cannot be more than 3.              '
-    WRITE(ILUOUT,*) 'So it is forced to 3 here.          '
-    WRITE(ILUOUT,*) '------------------------------------'
-  ENDIF
-  !  
   IF (NSNOW_LAYER_GD > NSNOW_LAYER_MAX) THEN
     WRITE(ILUOUT,*) '------------------------------------'
     WRITE(ILUOUT,*) 'Please update modd_prep_snow.f90 routine : '
@@ -217,10 +217,29 @@ IF (LNAM_READ) THEN
   ALLOCATE(XWSNOW_p(NSNOW_LAYER_GD))
   ALLOCATE(XRSNOW_p(NSNOW_LAYER_GD))
   ALLOCATE(XTSNOW_p(NSNOW_LAYER_GD))
+  ALLOCATE(XAGESNOW_p(NSNOW_LAYER_GD))
+  ALLOCATE(XLWCSNOW_p(NSNOW_LAYER_GD))
   !
-  XWSNOW_p=XWSNOW_GD(1:NSNOW_LAYER_GD)
+  DO JLAYER=1,NSNOW_LAYER_GD
+  
+    IF ((XZSNOW_GD(JLAYER)>0) .AND.(XZSNOW_GD(JLAYER)/=XUNDEF )) THEN
+      IF ((XWSNOW_GD(JLAYER)>0)  .AND.(XWSNOW_GD(JLAYER)/=XUNDEF )) THEN    
+        WRITE(ILUOUT,*) 'XWSNOW and XZSNOW are both defined.'
+        WRITE(ILUOUT,*) 'You must define only one of them.'
+        WRITE(ILUOUT,*) '    PLEASE CORRECT THAT     '
+        CALL ABOR1_SFX('READ_PREP_GARDEN_SNOW: ERROR IN INITIALIZATION OF SNOW DEPTH')
+      ELSE
+        XWSNOW_p(JLAYER)=XZSNOW_GD(JLAYER)*XRSNOW_GD(JLAYER)
+      ENDIF
+    ELSE
+      XWSNOW_p(JLAYER)=XWSNOW_GD(JLAYER)
+    ENDIF
+  ENDDO
+
   XRSNOW_p=XRSNOW_GD(1:NSNOW_LAYER_GD)
   XTSNOW_p=XTSNOW_GD(1:NSNOW_LAYER_GD)
+  XAGESNOW_p=XAGESNOW_GD(1:NSNOW_LAYER_GD)
+  XLWCSNOW_p=XLWCSNOW_GD(1:NSNOW_LAYER_GD)
   !
   CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
   !

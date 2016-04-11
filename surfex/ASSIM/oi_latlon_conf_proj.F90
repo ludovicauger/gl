@@ -80,7 +80,6 @@ REAL,                 INTENT(IN) :: PRPK   ! projection parameter
 REAL,                 INTENT(IN) :: PBETA  ! angle between grid and reference longitude
 REAL,                 INTENT(IN) :: PLATOR ! Latitude of the origine point
 REAL,                 INTENT(IN) :: PLONOR ! Longitude of the origine point
-INTEGER,              INTENT(IN) :: NDIM
 REAL, DIMENSION(NDIM),   INTENT(IN) :: PX,PY
                                            ! given conformal coordinates of the 
                                            ! processed points (meters);
@@ -88,6 +87,7 @@ REAL, DIMENSION(NDIM),   INTENT(OUT):: PLAT,PLON
                                            ! returned geographic latitudes and 
                                            ! longitudes of the processed points 
                                            ! (degrees).
+INTEGER,              INTENT(IN) :: NDIM
 !
 !*     0.2    Declarations of local variables
 ! 

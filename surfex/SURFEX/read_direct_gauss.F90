@@ -1,5 +1,6 @@
 !     #########
-      SUBROUTINE READ_DIRECT_GAUSS(HPROGRAM,HSCHEME,HSUBROUTINE,HFILENAME,HFIELD)
+      SUBROUTINE READ_DIRECT_GAUSS (USS, &
+                                    HPROGRAM,HSCHEME,HSUBROUTINE,HFILENAME,HFIELD)
 !     #########################################################
 !
 !!**** *READ_DIRECT_GAUSS1* reads a latlon file and call treatment subroutine
@@ -35,6 +36,10 @@
 !*    0.     DECLARATION
 !            -----------
 !
+!
+!
+USE MODD_SURF_ATM_SSO_n, ONLY : SURF_ATM_SSO_t
+!
 USE MODD_PGD_GRID,   ONLY : LLATLONMASK, XMESHLENGTH
 !
 USE MODD_ARCH, ONLY : LITTLE_ENDIAN_ARCH
@@ -61,6 +66,9 @@ IMPLICIT NONE
 !
 !*    0.1    Declaration of arguments
 !            ------------------------
+!
+!
+TYPE(SURF_ATM_SSO_t), INTENT(INOUT) :: USS
 !
  CHARACTER(LEN=6),  INTENT(IN) :: HPROGRAM      ! Type of program
  CHARACTER(LEN=6),  INTENT(IN) :: HSCHEME       ! Scheme treated
@@ -216,7 +224,7 @@ IF (IERR/=0) CALL ABOR1_SFX('READ_DIRECT_GAUSS: PB IN FILE HEADER')
 !*    2.3    Dimension of work arrays
 !            ------------------------
 !
-ISIZE = INBCOL*INBLINE/360
+ISIZE = INBLINE*(INBCOL/((ZGLBLATMAX-ZGLBLATMIN)*2.))
 ALLOCATE(ZLAT_WORK  (ISIZE))
 ALLOCATE(ZLON_WORK  (ISIZE))
 ALLOCATE(ZVALUE_WORK(ISIZE))
@@ -476,7 +484,8 @@ DO
   !            ----------------------------------------------------------
   !
   IF (IWORK>0) &
-    CALL PT_BY_PT_TREATMENT(ILUOUT, ZLAT_WORK(1:IWORK),ZLON_WORK(1:IWORK), &
+    CALL PT_BY_PT_TREATMENT(USS, &
+                            ILUOUT, ZLAT_WORK(1:IWORK),ZLON_WORK(1:IWORK), &
                             ZVALUE_WORK(1:IWORK),                          &
                             HSUBROUTINE, INBLINES, ZNODATA                 )
 !

@@ -1,5 +1,6 @@
 !     #########
-      SUBROUTINE CH_INIT_DEP_ISBA_n(KCH,KLUOUT,HSV,KLU)
+      SUBROUTINE CH_INIT_DEP_ISBA_n (CHI, DTCO, I, &
+                                     KCH,KLUOUT,KLU)
 !!    ##################################################
 !!
 !!*** *CH_INIT_DEP_ISBA_n*
@@ -7,7 +8,7 @@
 !!    PURPOSE
 !!    -------
 !        The purpose of this subroutine is to calculate the surface flux
-!     (emission or deposition) for the chemical (=scalar) variables
+!     (emission or deposition) for the chemical (=scalar) variable
 !!
 !!**  METHOD
 !!    ------
@@ -56,13 +57,17 @@
 !!
 !!    EXTERNAL
 !!    --------
+!
+!
+USE MODD_CH_ISBA_n, ONLY : CH_ISBA_t
+USE MODD_DATA_COVER_n, ONLY : DATA_COVER_t
+USE MODD_ISBA_n, ONLY : ISBA_t
+!
 USE MODI_CH_OPEN_INPUTB  ! open the general purpose ASCII input file
 USE MODI_CONVERT_COVER_CH_ISBA
 !
-USE MODD_CH_ISBA_n,      ONLY: NBEQ, CCH_DRY_DEP, XDEP, XSOILRC_SO2, XSOILRC_O3
 USE MODD_CH_ISBA,        ONLY: XRCCLAYSO2, XRCCLAYO3, XRCSANDSO2, XRCSANDO3, &
                                  XRCSNOWSO2, XRCSNOWO3, XLANDREXT  
-USE MODD_ISBA_n,         ONLY: XCOVER, LCOVER, NPATCH
 USE MODD_CH_SURF
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 !!
@@ -79,9 +84,13 @@ USE PARKIND1  ,ONLY : JPRB
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
+!
+TYPE(CH_ISBA_t), INTENT(INOUT) :: CHI
+TYPE(DATA_COVER_t), INTENT(INOUT) :: DTCO
+TYPE(ISBA_t), INTENT(INOUT) :: I
+!
 INTEGER,                         INTENT(IN)  :: KCH      ! chemistry input file
 INTEGER,                         INTENT(IN)  :: KLUOUT   ! output listing channel
- CHARACTER(LEN=6), DIMENSION(:),  INTENT(IN)  :: HSV      ! name of chemical species
 INTEGER,                         INTENT(IN)  :: KLU      ! number of points
 !
 !*      0.2    declarations of local variables
@@ -115,21 +124,22 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
   !-----------------------------------------------------------------------------
   !
   !
-  IF (CCH_DRY_DEP == "WES89") THEN
+  IF (CHI%CCH_DRY_DEP == "WES89") THEN
     !
     !*       2.    Physiographic fields
     !
-    ALLOCATE(XSOILRC_SO2(KLU,NPATCH))
-    ALLOCATE(XSOILRC_O3(KLU,NPATCH))
+    ALLOCATE(CHI%XSOILRC_SO2(KLU,I%NPATCH))
+    ALLOCATE(CHI%XSOILRC_O3(KLU,I%NPATCH))
 
-    CALL CONVERT_COVER_CH_ISBA(XCOVER,LCOVER,XSOILRC_SO2,XSOILRC_O3)
+    CALL CONVERT_COVER_CH_ISBA(DTCO, &
+                               I%XCOVER,I%LCOVER,CHI%XSOILRC_SO2,CHI%XSOILRC_O3)
     !
     !---------------------------------------------------------------------------
     !
     !
     !*       3.    read surface resistance SURF_RES
     !
-    ALLOCATE(XDEP(KLU,NBEQ,NPATCH))
+    ALLOCATE(CHI%XDEP(KLU,CHI%SVI%NBEQ,I%NPATCH))
     !
 !$OMP SINGLE
     ! open input file
@@ -185,7 +195,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
    DEALLOCATE(YRESISNAME)
    DEALLOCATE(ZRESISVAL)
   ELSE
-    ALLOCATE(XDEP(0,0,0))
+    ALLOCATE(CHI%XDEP(0,0,0))
   END IF
 IF (LHOOK) CALL DR_HOOK('CH_INIT_DEP_ISBA_N',1,ZHOOK_HANDLE)
   !

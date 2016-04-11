@@ -42,10 +42,9 @@
 !
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 USE MODD_CSTS,       ONLY : XPI, XRADIUS
-USE MODN_PREP_SURF_ATM
+USE MODN_PREP_SURF_ATM, ONLY : NHALO_PREP
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMLUN    ,ONLY : NULOUT
 USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
@@ -54,7 +53,7 @@ IMPLICIT NONE
 !            ------------------------
 !
 INTEGER,               INTENT(IN)     :: KLUOUT   ! output listing logical unit
- CHARACTER(LEN=4),      INTENT(IN)     :: HCOORTYPE! type of coordinate
+ CHARACTER(LEN=4), INTENT(IN) :: HCOORTYPE
 REAL,   DIMENSION(:),  INTENT(IN)     :: PLAT_IN  ! input lat. of each grid mesh.
 REAL,   DIMENSION(:),  INTENT(IN)     :: PLON_IN  ! input lon. of each grid mesh.
 REAL,   DIMENSION(:,:),  INTENT(IN)     :: PFIELD_IN! input field on grid mesh
@@ -92,7 +91,6 @@ WHERE (.NOT. OINTERP(:)) PFIELD(:) = XUNDEF
 !
 !-------------------------------------------------------------------------------
 !
-!
 GLALO = HCOORTYPE=='LALO'
 !
 !-------------------------------------------------------------------------------
@@ -112,6 +110,7 @@ ZRAD=XPI/180.0_JPRB
 !
 !$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JI,JII,JJ,ZLAT,ZLON,ZFIELD,ZCOSLA,ZLONSC,ZDIST,ZNDIST,ZHOOK_HANDLE_OMP)
 DO JI=1,INO
+
   IF (PFIELD(JI)/=XUNDEF) CYCLE
   IF (.NOT. OINTERP(JI))  CYCLE
 !
@@ -126,13 +125,15 @@ DO JI=1,INO
   ZCOSLA=COS(ZLAT*ZRAD)
 
   ! Locate surrounding input points around the interpolated output point
-  ! Size of the neighbourhood is given by NHALO
+  ! Size of the neighbourhood is given by NHALO_PREP
+  ICI = 1
   DO JJ=SIZE(PLON_IN),1,-1
     IF (PLON_IN(JJ)<=ZLON) THEN
       ICI = JJ
       EXIT
     ENDIF
   ENDDO
+  ICJ = 1
   DO JJ=SIZE(PLAT_IN),1,-1
     IF (PLAT_IN(JJ)<=ZLAT) THEN
       ICJ = JJ
@@ -140,10 +141,10 @@ DO JI=1,INO
     ENDIF
   ENDDO
 
-  ICI_MIN=MAX(ICI-NHALO,1)
-  ICI_MAX=MIN(ICI+NHALO,SIZE(PLON_IN))
-  ICJ_MIN=MAX(ICJ-NHALO,1)
-  ICJ_MAX=MIN(ICJ+NHALO,SIZE(PLAT_IN))
+  ICI_MIN=MAX(ICI-NHALO_PREP,1)
+  ICI_MAX=MIN(ICI+NHALO_PREP,SIZE(PLON_IN))
+  ICJ_MIN=MAX(ICJ-NHALO_PREP,1)
+  ICJ_MAX=MIN(ICJ+NHALO_PREP,SIZE(PLAT_IN))
 !
 !*      4.2  extrapolation with nearest valid point
 !            --------------------------------------
@@ -172,7 +173,7 @@ DO JI=1,INO
   ENDDO
   PFIELD(JI) = ZFIELD
   IF (ICOMPT==0) THEN
-    WRITE(NULOUT,*) 'NO EXTRAPOLATION : INCREASE YOUR HALO'
+    WRITE(*,*) 'NO EXTRAPOLATION : INCREASE YOUR HALO_PREP IN NAM_PREP_SURF_ATM'
   ENDIF
 
   IF (LHOOK) CALL DR_HOOK('HOR_EXTRAPOL_SURF_CHEAP OMP',1,ZHOOK_HANDLE_OMP)

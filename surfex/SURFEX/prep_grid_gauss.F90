@@ -1,5 +1,6 @@
 !     #########
-      SUBROUTINE PREP_GRID_GAUSS(HFILETYPE,HINTERP_TYPE,KNI)
+      SUBROUTINE PREP_GRID_GAUSS (&
+                                  HFILETYPE,HINTERP_TYPE,KNI)
 !     ##########################################################################
 !
 !!****  *PREP_GRID_GAUSS* - reads EXTERNALIZED Surface grid.
@@ -36,6 +37,9 @@
 !*      0. DECLARATIONS
 !          ------------
 !
+!
+!
+!
 USE MODI_READ_SURF
 !
 USE MODD_GRID_GAUSS, ONLY : XILA1, XILO1, XILA2, XILO2, NINLA, NINLO, NILEN, LROTPOLE, XCOEF, XLAP, XLOP
@@ -47,6 +51,8 @@ IMPLICIT NONE
 !
 !* 0.1. Declaration of arguments
 !       ------------------------
+!
+!
 !
  CHARACTER(LEN=6),  INTENT(IN)    :: HFILETYPE    ! file type
  CHARACTER(LEN=6),  INTENT(OUT)   :: HINTERP_TYPE ! Grid type
@@ -67,7 +73,6 @@ INTEGER :: INLATI2 ! number of half pseudo-latitudes
 REAL    :: ZLAPO   ! latitude of the rotated pole  (deg)
 REAL    :: ZLOPO   ! longitude of the rotated pole (deg)
 REAL    :: ZCODIL  ! stretching factor (must be greater than or equal to 1)
-REAL    :: ZN
 INTEGER, DIMENSION(:), ALLOCATABLE :: INLOPA ! number of pseudo-longitudes on each
                                              ! pseudo-latitude circle
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -80,11 +85,14 @@ IF (LHOOK) CALL DR_HOOK('PREP_GRID_GAUSS',0,ZHOOK_HANDLE)
 !      ----------
 !
 YRECFM = 'LAPO'
- CALL READ_SURF(HFILETYPE,YRECFM,ZLAPO,IRESP)
+ CALL READ_SURF(&
+                HFILETYPE,YRECFM,ZLAPO,IRESP)
 YRECFM = 'LOPO'
- CALL READ_SURF(HFILETYPE,YRECFM,ZLOPO,IRESP)
+ CALL READ_SURF(&
+                HFILETYPE,YRECFM,ZLOPO,IRESP)
 YRECFM = 'CODIL'
- CALL READ_SURF(HFILETYPE,YRECFM,ZCODIL,IRESP)
+ CALL READ_SURF(&
+                HFILETYPE,YRECFM,ZCODIL,IRESP)
 !
 !-----------------------------------------------------------------------
 !
@@ -92,14 +100,16 @@ YRECFM = 'CODIL'
 !      ----
 !
 YRECFM = 'NLATI'
- CALL READ_SURF(HFILETYPE,YRECFM,INLATI,IRESP)
+ CALL READ_SURF(&
+                HFILETYPE,YRECFM,INLATI,IRESP)
 !
 IF (ALLOCATED(INLOPA)) DEALLOCATE(INLOPA)
 ALLOCATE(INLOPA(INLATI))
 IF (ALLOCATED(NINLO)) DEALLOCATE(NINLO)
 ALLOCATE(NINLO(INLATI))
 YRECFM = 'NLOPA'
- CALL READ_SURF(HFILETYPE,YRECFM,INLOPA,IRESP,HDIR='A')
+ CALL READ_SURF(&
+                HFILETYPE,YRECFM,INLOPA,IRESP,HDIR='A')
 !
 KNI = SUM(INLOPA)
 !
@@ -108,27 +118,26 @@ KNI = SUM(INLOPA)
 !*   3 Computes additional quantities used in interpolation
 !      ----------------------------------------------------
 !
-INLATI2=NINT(REAL(INLATI)/2.0_JPRB)
-NINLA = INLATI
-NILEN = KNI
-XLOP = ZLOPO
-XLAP = ZLAPO
-XCOEF=ZCODIL
+INLATI2  = NINT(REAL(INLATI)/2.0)
+NINLA    = INLATI
+NILEN    = KNI
+XLOP     = ZLOPO
+XLAP     = ZLAPO
+XCOEF    = ZCODIL
 !
 NINLO(:) = INLOPA(:)
 !
+!* type of transform
 IF (ZLAPO>89.99 .AND. ABS(ZLOPO)<0.00001) THEN
   LROTPOLE = .FALSE.
 ELSE
   LROTPOLE = .TRUE.
 ENDIF
 !
-ZN=0.5_JPRB/REAL(INLATI,JPRB)
-!
-XILA1=90.0_JPRB*(1.0_JPRB-ZN)
-XILO1=0.0_JPRB
-XILA2=-90.0_JPRB*(1.0_JPRB-ZN)
-XILO2=360.0_JPRB*(REAL(INLOPA(INLATI2),JPRB)-1.0_JPRB)/REAL(INLOPA(INLATI2),JPRB)
+XILA1=90.0*(1.0-0.5/REAL(INLATI))
+XILO1=0.0
+XILA2=-90.0*(1.0-0.5/REAL(INLATI))
+XILO2=360.0*(REAL(INLOPA(INLATI2))-1.0)/REAL(INLOPA(INLATI2))
 !
 HINTERP_TYPE = 'HORIBL'
 !-----------------------------------------------------------------------

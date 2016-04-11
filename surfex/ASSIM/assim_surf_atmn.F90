@@ -1,11 +1,12 @@
 !     #################################################################################
-SUBROUTINE ASSIM_SURF_ATM_n(HPROGRAM,KI,                                                &
+SUBROUTINE ASSIM_SURF_ATM_n (DGMI, IG, I, S, U, T, TOP, W, &
+                             HPROGRAM, KI,                                               &
                             PCON_RAIN, PSTRAT_RAIN, PCON_SNOW, PSTRAT_SNOW,             &
                             PCLOUDS,   PLSM,        PEVAPTR,   PEVAP,                   &
                             PSWEC,     PTSC,                                            &
                             PTS,       PT2M,        PHU2M,     PSWE,                    &
-                            PSST,      PSIC,                                            &
-                            HTEST )
+                            PSST,      PSIC,  PUCLS, PVCLS,                             &
+                            HTEST , OD_MASKEXT, PLON, PLAT, OLKEEPEXTZONE )
 !     #################################################################################
 !
 !
@@ -31,13 +32,26 @@ SUBROUTINE ASSIM_SURF_ATM_n(HPROGRAM,KI,                                        
 !!      Original    04/2012
 !!-------------------------------------------------------------
 !
+!
+!
+!
+!
+USE MODD_DIAG_MISC_ISBA_n, ONLY : DIAG_MISC_ISBA_t
+USE MODD_ISBA_GRID_n, ONLY : ISBA_GRID_t
+USE MODD_ISBA_n, ONLY : ISBA_t
+USE MODD_SEAFLUX_n, ONLY : SEAFLUX_t
+USE MODD_SURF_ATM_n, ONLY : SURF_ATM_t
+USE MODD_TEB_n, ONLY : TEB_t
+USE MODD_TEB_OPTION_n, ONLY : TEB_OPTIONS_t
+USE MODD_WATFLUX_n, ONLY : WATFLUX_t
+!
+USE MODD_SURFEX_MPI,  ONLY : NRANK, NPIO
+!
 USE MODD_SURF_CONF,      ONLY : CPROGNAME
-USE MODD_SURF_ATM_n,     ONLY : NDIM_FULL,                             &
-                                NSIZE_SEA, NSIZE_WATER, NSIZE_TOWN, NSIZE_NATURE, &
-                                NR_SEA,    NR_WATER,    NR_TOWN,    NR_NATURE
-USE MODD_ASSIM,          ONLY : XAT2M_ISBA,XAHU2M_ISBA,XAZON10M_ISBA,XAMER10M_ISBA,XAT2M_TEB
-USE YOMHOOK,             ONLY : LHOOK,   DR_HOOK
-USE PARKIND1,            ONLY : JPRB
+!
+USE MODD_ASSIM,          ONLY : XAT2M_ISBA, XAHU2M_ISBA, XAZON10M_ISBA, XAMER10M_ISBA, XAT2M_TEB, LAROME
+!
+!RJ: unneeded?
 !
 USE MODI_ABOR1_SFX
 USE MODI_ASSIM_SEA_n
@@ -45,9 +59,22 @@ USE MODI_ASSIM_INLAND_WATER_n
 USE MODI_ASSIM_NATURE_n
 USE MODI_ASSIM_TOWN_n
 !
+USE YOMHOOK,             ONLY : LHOOK,   DR_HOOK
+USE PARKIND1,            ONLY : JPRB
+!
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
+!
+!
+TYPE(DIAG_MISC_ISBA_t), INTENT(INOUT) :: DGMI
+TYPE(ISBA_GRID_t), INTENT(INOUT) :: IG
+TYPE(ISBA_t), INTENT(INOUT) :: I
+TYPE(SEAFLUX_t), INTENT(INOUT) :: S
+TYPE(SURF_ATM_t), INTENT(INOUT) :: U
+TYPE(TEB_t), INTENT(INOUT) :: T
+TYPE(TEB_OPTIONS_t), INTENT(INOUT) :: TOP
+TYPE(WATFLUX_t), INTENT(INOUT) :: W
 !
 CHARACTER(LEN=6),    INTENT(IN) :: HPROGRAM     ! program calling surf. schemes
 INTEGER,             INTENT(IN) :: KI
@@ -67,24 +94,28 @@ REAL, DIMENSION(KI), INTENT(IN) :: PHU2M
 REAL, DIMENSION(KI), INTENT(IN) :: PSWE
 REAL, DIMENSION(KI), INTENT(IN) :: PSST
 REAL, DIMENSION(KI), INTENT(IN) :: PSIC
+REAL, DIMENSION(KI), INTENT(IN) :: PUCLS
+REAL, DIMENSION(KI), INTENT(IN) :: PVCLS
 CHARACTER(LEN=2),   INTENT(IN)  :: HTEST        ! must be equal to 'OK'
-
+LOGICAL,  DIMENSION (KI), INTENT(IN) ::  OD_MASKEXT
+REAL(KIND=JPRB), DIMENSION (:), INTENT(IN) ::  PLON
+REAL(KIND=JPRB), DIMENSION (:), INTENT(IN) ::  PLAT
+LOGICAL, INTENT(IN) :: OLKEEPEXTZONE
 !
 !*      0.2    declarations of local variables
 !
-INTEGER                              :: JTILE                        ! loop on type of surface
-LOGICAL                              :: GNATURE, GTOWN, GWATER, GSEA ! .T. if the corresponding surface is represented
-REAL(KIND=JPRB)                      :: ZHOOK_HANDLE
-
+INTEGER :: JTILE                        ! loop on type of surface
+LOGICAL :: GNATURE, GTOWN, GWATER, GSEA ! .T. if the corresponding surface is represented
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ASSIM_SURF_ATM_N',0,ZHOOK_HANDLE)
-CPROGNAME=HPROGRAM
+!
+CPROGNAME = HPROGRAM
 !
 IF (HTEST/='OK') THEN
   CALL ABOR1_SFX('ASSIM_SURF_ATMN: FATAL ERROR DURING ARGUMENT TRANSFER')
 END IF
-!
 !
 !-------------------------------------------------------------------------------------
 ! Preliminaries: Tile related operations
@@ -92,15 +123,14 @@ END IF
 
 ! FLAGS for the various surfaces:
 !
-GSEA      = NSIZE_SEA    >0
-GWATER    = NSIZE_WATER  >0
-GTOWN     = NSIZE_TOWN   >0
-GNATURE   = NSIZE_NATURE >0
+GSEA      = U%NDIM_SEA    >0
+GWATER    = U%NDIM_WATER  >0
+GTOWN     = U%NDIM_TOWN   >0
+GNATURE   = U%NDIM_NATURE >0
 !
 ! Tile counter:
 !
 JTILE     = 0 
-!
 !
 !--------------------------------------------------------------------------------------
 ! Call interfaces for sea, water, nature and town here...
@@ -114,7 +144,7 @@ JTILE = JTILE + 1
 !
 IF(GSEA)THEN
 !
-  CALL ASSIM_TREAT_SURF(JTILE,NSIZE_SEA,NR_SEA)
+  CALL ASSIM_TREAT_SURF(JTILE,U%NSIZE_SEA,U%NR_SEA)
 !
 ENDIF
 !
@@ -126,7 +156,7 @@ JTILE = JTILE + 1
 !
 IF(GWATER)THEN
 !
-  CALL ASSIM_TREAT_SURF(JTILE,NSIZE_WATER,NR_WATER)
+  CALL ASSIM_TREAT_SURF(JTILE,U%NSIZE_WATER,U%NR_WATER)
 !
 ENDIF 
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
@@ -137,13 +167,12 @@ JTILE = JTILE + 1
 !
 IF(GNATURE)THEN
 !
-  CALL ASSIM_TREAT_SURF(JTILE,NSIZE_NATURE,NR_NATURE)
+  CALL ASSIM_TREAT_SURF(JTILE,U%NSIZE_NATURE,U%NR_NATURE)
 
   IF ( ALLOCATED(XAT2M_ISBA))    DEALLOCATE(XAT2M_ISBA)
   IF ( ALLOCATED(XAHU2M_ISBA))   DEALLOCATE(XAHU2M_ISBA)
   IF ( ALLOCATED(XAZON10M_ISBA)) DEALLOCATE(XAZON10M_ISBA)
   IF ( ALLOCATED(XAMER10M_ISBA)) DEALLOCATE(XAMER10M_ISBA)
-
 !
 ENDIF 
 !
@@ -155,17 +184,17 @@ JTILE = JTILE + 1
 !
 IF(GTOWN)THEN
 !
-  CALL ASSIM_TREAT_SURF(JTILE,NSIZE_TOWN,NR_TOWN)
+  CALL ASSIM_TREAT_SURF(JTILE,U%NSIZE_TOWN,U%NR_TOWN)
 
   IF ( ALLOCATED(XAT2M_TEB))    DEALLOCATE(XAT2M_TEB)
-
 !
 ENDIF
-
+!
 IF (LHOOK) CALL DR_HOOK('ASSIM_SURF_ATM_N',1,ZHOOK_HANDLE)
 !
 !=======================================================================================
 CONTAINS
+!
 !=======================================================================================
 SUBROUTINE ASSIM_TREAT_SURF(KTILE,KSIZE,KMASK)
 !
@@ -174,7 +203,7 @@ IMPLICIT NONE
 INTEGER, INTENT(IN)                   :: KTILE
 INTEGER, INTENT(IN)                   :: KSIZE
 INTEGER, INTENT(IN), DIMENSION(KSIZE) :: KMASK
-INTEGER                               :: JJ,JI
+!
 REAL,DIMENSION(KSIZE)                 :: ZP_PCON_RAIN
 REAL,DIMENSION(KSIZE)                 :: ZP_PSTRAT_RAIN
 REAL,DIMENSION(KSIZE)                 :: ZP_PCON_SNOW
@@ -191,60 +220,88 @@ REAL,DIMENSION(KSIZE)                 :: ZP_PHU2M
 REAL,DIMENSION(KSIZE)                 :: ZP_PSWE
 REAL,DIMENSION(KSIZE)                 :: ZP_PSST
 REAL,DIMENSION(KSIZE)                 :: ZP_PSIC
-
+REAL,DIMENSION(KSIZE)                 :: ZP_UCLS
+REAL,DIMENSION(KSIZE)                 :: ZP_VCLS
+REAL,DIMENSION(KSIZE)                 :: ZP_LON
+REAL,DIMENSION(KSIZE)                 :: ZP_LAT
+LOGICAL,DIMENSION(KSIZE)              :: GD_MASKEXT
+INTEGER                               :: JJ,JI
+!
 DO JJ=1,KSIZE
   JI=KMASK(JJ)
+  ZP_PLSM(JJ)        = PLSM(JI)  
   ZP_PCON_RAIN(JJ)   = PCON_RAIN(JI)
   ZP_PSTRAT_RAIN(JJ) = PSTRAT_RAIN(JI)
   ZP_PCON_SNOW(JJ)   = PCON_SNOW(JI)
   ZP_PSTRAT_SNOW(JJ) = PSTRAT_SNOW(JI)
   ZP_PCLOUDS(JJ)     = PCLOUDS(JI)
-  ZP_PLSM(JJ)        = PLSM(JI)
   ZP_PEVAPTR(JJ)     = PEVAPTR(JI)
   ZP_PEVAP(JJ)       = PEVAP(JI)
+  ZP_PSWE(JJ)        = PSWE(JI)  
   ZP_PSWEC(JJ)       = PSWEC(JI)
   ZP_PTSC(JJ)        = PTSC(JI)
   ZP_PTS(JJ)         = PTS(JI) 
   ZP_PT2M(JJ)        = PT2M(JI)
   ZP_PHU2M(JJ)       = PHU2M(JI)
-  ZP_PSWE(JJ)        = PSWE(JI)
   ZP_PSST(JJ)        = PSST(JI)
   ZP_PSIC(JJ)        = PSIC(JI)
+  ZP_UCLS(JJ)        = PUCLS(JI)
+  ZP_VCLS(JJ)        = PVCLS(JI)
+  ZP_LON(JJ)         = PLON(JI)
+  ZP_LAT(JJ)         = PLAT(JI)
+  GD_MASKEXT(JJ)     = OD_MASKEXT(JI)
 ENDDO
 
 IF (KTILE==1) THEN
+  
+  IF (NRANK==NPIO) THEN 
+    WRITE(*,*) '*********************************************'
+    WRITE(*,*) '*      ASSIMILATIONS FOR SEA POINTS         *'
+    WRITE(*,*) '*********************************************'
+  ENDIF
  
-  WRITE(*,*) '*********************************************'
-  WRITE(*,*) '*      ASSIMILATIONS FOR SEA POINTS         *'
-  WRITE(*,*) '*********************************************'
- 
-  CALL ASSIM_SEA_n(HPROGRAM,KSIZE,ZP_PTS,ZP_PSST,ZP_PSIC,ZP_PLSM,HTEST)
+  CALL ASSIM_SEA_n(S, U, &
+                    HPROGRAM,KSIZE,ZP_PTS,ZP_PSST,ZP_PSIC,ZP_PLSM,HTEST,&
+                    OLKEEPEXTZONE,GD_MASKEXT,ZP_LON,ZP_LAT)
 
 ELSEIF (KTILE==2) THEN
   
-  WRITE(*,*) '*********************************************'  
-  WRITE(*,*) '*      ASSIMILATIONS FOR WATER POINTS       *'
-  WRITE(*,*) '*********************************************'
-  CALL ASSIM_INLAND_WATER_n(HPROGRAM,KSIZE,ZP_PTS,ZP_PLSM,HTEST)
+  IF (NRANK==NPIO) THEN
+    WRITE(*,*) '*********************************************'  
+    WRITE(*,*) '*      ASSIMILATIONS FOR WATER POINTS       *'
+    WRITE(*,*) '*********************************************'
+  ENDIF
+
+  CALL ASSIM_INLAND_WATER_n(I, U, W, &
+                            HPROGRAM,KSIZE,ZP_PTS,ZP_PLSM,HTEST,&
+                            OLKEEPEXTZONE,GD_MASKEXT,ZP_LON,ZP_LAT)
 
 ELSEIF (KTILE==3) THEN
   
-  WRITE(*,*) '*********************************************'  
-  WRITE(*,*) '*      ASSIMILATIONS FOR NATURE POINTS      *'
-  WRITE(*,*) '*********************************************'
-  CALL ASSIM_NATURE_n(HPROGRAM,KSIZE,                                             &
+  IF (NRANK==NPIO) THEN
+    WRITE(*,*) '*********************************************'  
+    WRITE(*,*) '*      ASSIMILATIONS FOR NATURE POINTS      *'
+    WRITE(*,*) '*********************************************'
+  ENDIF
+
+  CALL ASSIM_NATURE_n(DGMI, IG, I, U, &
+                      HPROGRAM,KSIZE,                                             &
                       ZP_PCON_RAIN, ZP_PSTRAT_RAIN, ZP_PCON_SNOW, ZP_PSTRAT_SNOW, &
                       ZP_PCLOUDS,   ZP_PLSM,        ZP_PEVAPTR,   ZP_PEVAP,       & 
-                      ZP_PSWEC,     ZP_PTSC,                                      &
+                      ZP_PSWEC,     ZP_PTSC,        ZP_UCLS,      ZP_VCLS,        &
                       ZP_PTS,       ZP_PT2M,        ZP_PHU2M,     ZP_PSWE,        & 
-                      HTEST )
+                      HTEST, GD_MASKEXT, ZP_LON, ZP_LAT )
   
 ELSEIF (KTILE==4) THEN
   
-  WRITE(*,*) '*********************************************'  
-  WRITE(*,*) '*      ASSIMILATIONS FOR URBAN POINTS       *'
-  WRITE(*,*) '*********************************************'
-  CALL ASSIM_TOWN_n(HPROGRAM,KSIZE,ZP_PT2M,HTEST)
+  IF (NRANK==NPIO) THEN
+    WRITE(*,*) '*********************************************'  
+    WRITE(*,*) '*      ASSIMILATIONS FOR URBAN POINTS       *'
+    WRITE(*,*) '*********************************************'
+  ENDIF
+
+  CALL ASSIM_TOWN_n(U, T, TOP, &
+                    HPROGRAM,KSIZE,ZP_PT2M,HTEST)
   
 ENDIF
 

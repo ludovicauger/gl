@@ -1,5 +1,6 @@
 !     #########
-      SUBROUTINE READ_DIRECT(HPROGRAM,HSCHEME,HSUBROUTINE,HFILENAME,HFIELD)
+      SUBROUTINE READ_DIRECT (USS, &
+                              HPROGRAM,HSCHEME,HSUBROUTINE,HFILENAME,HFIELD)
 !     #########################################################
 !
 !!**** *READ_DIRECT1* reads a latlon file and call treatment subroutine
@@ -29,12 +30,16 @@
 !!
 !!    Original    11/09/95
 !!
-!!    V. Masson, March 2010     Optimization of some lat/lon boundaries computations
-!!    C. Wastl, September 2014  Adaptations for orographic shadowing 
+!! V. Masson, March 2010     Optimization of some lat/lon boundaries computations
+!!      J.Escobar     06/2013  for REAL4/8 add EPSILON management
 !----------------------------------------------------------------------------
 !
 !*    0.     DECLARATION
 !            -----------
+!
+!
+!
+USE MODD_SURF_ATM_SSO_n, ONLY : SURF_ATM_SSO_t
 !
 USE MODD_PGD_GRID,   ONLY : LLATLONMASK, XMESHLENGTH
 !
@@ -57,17 +62,21 @@ USE PARKIND1  ,ONLY : JPRB
 USE MODI_ABOR1_SFX
 !
 USE MODI_REFRESH_PGDWORK
+USE MODD_CSTS ,ONLY : XSURF_EPSILON
 !
 IMPLICIT NONE
 !
 !*    0.1    Declaration of arguments
 !            ------------------------
 !
-CHARACTER(LEN=6),  INTENT(IN) :: HPROGRAM      ! Type of program
-CHARACTER(LEN=6),  INTENT(IN) :: HSCHEME       ! Scheme treated
-CHARACTER(LEN=6),  INTENT(IN) :: HSUBROUTINE   ! Name of the subroutine to call
-CHARACTER(LEN=28), INTENT(IN) :: HFILENAME     ! Name of the field file.
-CHARACTER(LEN=20), INTENT(IN) :: HFIELD        ! Name of the field.
+!
+TYPE(SURF_ATM_SSO_t), INTENT(INOUT) :: USS
+!
+ CHARACTER(LEN=6),  INTENT(IN) :: HPROGRAM      ! Type of program
+ CHARACTER(LEN=6),  INTENT(IN) :: HSCHEME       ! Scheme treated
+ CHARACTER(LEN=6),  INTENT(IN) :: HSUBROUTINE   ! Name of the subroutine to call
+ CHARACTER(LEN=28), INTENT(IN) :: HFILENAME     ! Name of the field file.
+ CHARACTER(LEN=20), INTENT(IN) :: HFIELD        ! Name of the field.
 !
 !*    0.2    Declaration of local variables read in the data file head
 !            ---------------------------------------------------------
@@ -87,16 +96,16 @@ INTEGER :: IGLB, IGLBHDR              ! logical units
 INTEGER :: ILUOUT                     ! output listing logical unit
 INTEGER :: IERR                       ! return codes
 !
-CHARACTER(LEN=28) :: YFILENAME        ! Name of the field file without header
-CHARACTER(LEN=28) :: YFILEHDR         ! Name of the field file header
+ CHARACTER(LEN=28) :: YFILENAME        ! Name of the field file without header
+ CHARACTER(LEN=28) :: YFILEHDR         ! Name of the field file header
 !
-CHARACTER(LEN=7)  :: YTYPE            ! type of numerical field stored in the
+ CHARACTER(LEN=7)  :: YTYPE            ! type of numerical field stored in the
 !                                     ! direct access file ('INTEGER','REAL   ')
 INTEGER           :: IBITS            ! number of bits of a record in the
 !                                     ! direct access file (16,32,64)
 INTEGER :: JLOOP                      ! loop index
-CHARACTER(LEN=100):: YSTRING          ! string
-CHARACTER(LEN=88 ):: YSTRING1         ! part of string STRING
+ CHARACTER(LEN=100):: YSTRING          ! string
+ CHARACTER(LEN=88 ):: YSTRING1         ! part of string STRING
 INTEGER           :: IINDEX           ! index of a character in string STRING1
 !
 REAL    :: ZDLAT                      ! latitude mesh in the data file
@@ -118,17 +127,17 @@ REAL    :: ZLATMAX                    ! maximum latitude of mask mesh
 REAL    :: ZSHIFT                     ! shift on longitudes
 REAL    :: ZFACT                      ! Factor integer to real
 !
-CHARACTER,        DIMENSION(:), ALLOCATABLE :: IVALUE8 ! value of a data point
-CHARACTER(LEN=2), DIMENSION(:), ALLOCATABLE :: IVALUE16 ! value of a data point
-CHARACTER(LEN=4), DIMENSION(:), ALLOCATABLE :: IVALUE32R ! value of a data point
+ CHARACTER,        DIMENSION(:), ALLOCATABLE :: IVALUE8 ! value of a data point
+ CHARACTER(LEN=2), DIMENSION(:), ALLOCATABLE :: IVALUE16 ! value of a data point
+ CHARACTER(LEN=4), DIMENSION(:), ALLOCATABLE :: IVALUE32R ! value of a data point
 INTEGER (KIND=4), DIMENSION(:), ALLOCATABLE :: IVALUE32 ! value of a data point
 INTEGER (KIND=8), DIMENSION(:), ALLOCATABLE :: IVALUE64 ! value of a data point
 REAL    (KIND=4), DIMENSION(:), ALLOCATABLE :: ZVALUE32 ! value of a data point
-CHARACTER(LEN=8), DIMENSION(:), ALLOCATABLE :: ZVALUE64 ! value of a data point
+ CHARACTER(LEN=8), DIMENSION(:), ALLOCATABLE :: ZVALUE64 ! value of a data point
 !
 REAL, DIMENSION(:), ALLOCATABLE   :: ZVALUE             ! value of a record of data points
 !
-REAL, DIMENSION(:), ALLOCATABLE   :: ZVALUE_WORK        ! value of a valid data points 
+REAL, DIMENSION(:), ALLOCATABLE :: ZVALUE_WORK        ! value of a valid data points 
 REAL, DIMENSION(:), ALLOCATABLE   :: ZLAT_WORK          ! latitude  of a valid data points 
 REAL, DIMENSION(:), ALLOCATABLE   :: ZLON_WORK          ! longitude of a valid data points 
 INTEGER                           :: IWORK              ! index of these data
@@ -137,11 +146,11 @@ LOGICAL                           :: GSWAP              ! T: swap has been done
 !
 INTEGER          :: IRECLENGTH        ! record length
 INTEGER          :: IREC              ! record number
-REAL(KIND=JPRB)  :: ZHOOK_HANDLE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------------------------
 !
 IF (LHOOK) CALL DR_HOOK('READ_DIRECT',0,ZHOOK_HANDLE)
-CALL GET_LUOUT(HPROGRAM,ILUOUT)
+ CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !*    1.     Openning of global field
 !            ------------------------
@@ -155,9 +164,7 @@ YFILEHDR =ADJUSTL(ADJUSTR(HFILENAME)//'.hdr')
 !*    1.2    Openning of header
 !            ------------------
 !
-
-CALL OPEN_NAMELIST(HPROGRAM,IGLBHDR,YFILEHDR)
-
+ CALL OPEN_NAMELIST(HPROGRAM,IGLBHDR,YFILEHDR)
 !
 !*    1.3    Reading in header of direct access characteristics
 !            --------------------------------------------------
@@ -200,7 +207,6 @@ IF(YTYPE=='INTEGER')THEN
 ELSE
   ZFACT=1.0
 ENDIF
-
 !
 !----------------------------------------------------------------------------
 !
@@ -210,16 +216,14 @@ ENDIF
 !*    2.1    Head of data file
 !            -----------------
 !
-CALL READHEAD(IGLBHDR,ZGLBLATMIN,ZGLBLATMAX,ZGLBLONMIN,ZGLBLONMAX, &
+ CALL READHEAD(IGLBHDR,ZGLBLATMIN,ZGLBLATMAX,ZGLBLONMIN,ZGLBLONMAX, &
                 INBLINE,INBCOL,ZNODATA,ZDLAT,ZDLON,ZLAT,ZLON,IERR)  
-
 IF (IERR/=0) CALL ABOR1_SFX('READ_DIRECT: PB IN FILE HEADER')
 !
 !*    2.2    Closing of header
 !            -----------------
 !
-CALL CLOSE_NAMELIST(HPROGRAM,IGLBHDR)
-
+ CALL CLOSE_NAMELIST(HPROGRAM,IGLBHDR)
 !
 !*    2.3    Dimension of work arrays
 !            ------------------------
@@ -256,14 +260,13 @@ ALLOCATE (ZVALUE64(INBCOL))
 !*    7.2    Openning of direct access file
 !            ------------------------------
 !
-CALL OPEN_FILE(HPROGRAM,IGLB,YFILENAME,'UNFORMATTED',           &
+ CALL OPEN_FILE(HPROGRAM,IGLB,YFILENAME,'UNFORMATTED',           &
                  HACTION='READ',HACCESS='DIRECT',KRECL=IRECLENGTH )  
 !
 !----------------------------------------------------------------------------
 !
 !*    4.     loop on mask meshes (lat)
 !            -------------------
-!
 !
 GSWAP = .FALSE.
 !
@@ -377,7 +380,6 @@ DO
     ENDIF
 !
     WHERE(ZVALUE(:)/=ZNODATA)ZVALUE(:)=ZVALUE(:)/ZFACT
-   
 !
 !----------------------------------------------------------------------------
 !
@@ -399,7 +401,7 @@ DO
 !*    5.1    left domain border is set just higher than the global field min. longitude
 !            -----------------------------------------------------------------
 !
-      ZSHIFT = 360. * NINT((ZLONMIN-ZGLBLONMIN-180.+1.E-10)/360.)
+      ZSHIFT = 360. * NINT((ZLONMIN-ZGLBLONMIN-180.*(1-XSURF_EPSILON))/360.)
 
 !
       ZGLBLONMIN = ZGLBLONMIN + ZSHIFT
@@ -444,7 +446,7 @@ DO
 !            --------------------
 !
           ICOLINDEX = JCOL+ICOL1(JLOOP)-1
-!
+
 !
 !*   11.2    Test with respect to the 'no data' value
 !            ----------------------------------------
@@ -459,7 +461,6 @@ DO
           ZLAT_WORK  (IWORK) = ZLAT  (JLINE)
           ZLON_WORK  (IWORK) = ZLON  (ICOLINDEX)
           ZVALUE_WORK(IWORK) = ZVALUE(ICOLINDEX)
-
 ! 
         END DO
 !
@@ -468,9 +469,9 @@ DO
 !*   12.     Call to the adequate subroutine (point by point treatment)
 !            ----------------------------------------------------------
 !
- 
           IF (IWORK>0) &
-            CALL PT_BY_PT_TREATMENT(ILUOUT, ZLAT_WORK(1:IWORK),ZLON_WORK(1:IWORK), &
+            CALL PT_BY_PT_TREATMENT(USS, &
+                                    ILUOUT, ZLAT_WORK(1:IWORK),ZLON_WORK(1:IWORK), &
                                     ZVALUE_WORK(1:IWORK),                          &
                                     HSUBROUTINE                                    )  
 !
@@ -502,7 +503,7 @@ DEALLOCATE (IVALUE64)
 DEALLOCATE (ZVALUE32)
 DEALLOCATE (ZVALUE64)
 !
-CALL CLOSE_FILE(HPROGRAM,IGLB)
+ CALL CLOSE_FILE(HPROGRAM,IGLB)
 IF (LHOOK) CALL DR_HOOK('READ_DIRECT',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------

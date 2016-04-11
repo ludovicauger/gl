@@ -24,7 +24,7 @@
 !!
 !!    AUTHOR
 !!    ------
-!!	B. Decharme   *Meteo France*	
+!!      B. Decharme   *Meteo France*
 !!
 !!    MODIFICATIONS
 !!    -------------
@@ -35,23 +35,23 @@
 !              ------------
 !
 !
-#ifdef ASC
+#ifdef SFX_ASC
 USE MODD_IO_SURF_ASC,ONLY : CFILEIN_SAVE, CFILEPGD
 USE MODI_SET_SURFEX_FILE_NAME_ASC
 #endif
-#ifdef FA
+#ifdef SFX_FA
 USE MODD_IO_SURF_FA, ONLY : CFILEIN_FA_SAVE, CFILEPGD_FA
 USE MODI_SET_SURFEX_FILE_NAME_FA
 #endif
-#ifdef LFI
+#ifdef SFX_LFI
 USE MODD_IO_SURF_LFI,ONLY : CFILEIN_LFI_SAVE, CFILEPGD_LFI
 USE MODI_SET_SURFEX_FILE_NAME_LFI
 #endif
-#ifdef NC
+#ifdef SFX_NC
 USE MODD_IO_SURF_NC, ONLY : CFILEIN_NC_SAVE, CFILEPGD_NC
 USE MODI_SET_SURFEX_FILE_NAME_NC
 #endif
-#ifdef MNH
+#ifdef SFX_MNH
 USE MODI_SET_SURFEX_FILE_NAME_MNH
 #endif
 !
@@ -82,7 +82,7 @@ IF(HMASK/='PGD'.AND.HMASK/='PREP') CALL ABOR1_SFX('SET_SURFEX_FILEIN: MASK='//HM
 !
 IF (HPROGRAM=='ASCII ' ) THEN
 !  
-#ifdef ASC
+#ifdef SFX_ASC
   IF(HMASK=='PGD')THEN
     YFILE=CFILEPGD
   ELSE
@@ -95,7 +95,7 @@ ENDIF
 !
 IF (HPROGRAM=='FA    ' ) THEN
 ! 
-#ifdef FA
+#ifdef SFX_FA
   IF(HMASK=='PGD')THEN
     YFILE=CFILEPGD_FA
   ELSE
@@ -108,7 +108,7 @@ ENDIF
 !
 IF (HPROGRAM=='LFI   ' ) THEN
 !
-#ifdef LFI
+#ifdef SFX_LFI
   IF(HMASK=='PGD')THEN
     YFILE=CFILEPGD_LFI
   ELSE
@@ -121,7 +121,7 @@ ENDIF
 !
 IF (HPROGRAM=='NC    ' ) THEN
 !
-#ifdef NC
+#ifdef SFX_NC
   IF(HMASK=='PGD')THEN
     YFILE=CFILEPGD_NC
   ELSE
@@ -133,8 +133,14 @@ IF (HPROGRAM=='NC    ' ) THEN
 ENDIF
 
 !
+IF (HPROGRAM=='AROME ' ) THEN
+#ifdef SFX_ARO
+  CALL SET_SURFEX_FILE_NAME_ARO(HMASK)
+#endif  
+ENDIF
+!
 IF (HPROGRAM=='MESONH' ) THEN
-#ifdef MNH
+#ifdef SFX_MNH
   CALL SET_SURFEX_FILE_NAME_MNH(HMASK)
 #endif  
 ENDIF

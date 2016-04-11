@@ -1,5 +1,6 @@
 !     #########
-      SUBROUTINE TREAT_BATHYFIELD(HPROGRAM,HSCHEME,HFILETYPE,    &
+      SUBROUTINE TREAT_BATHYFIELD (UG, U, USS, &
+                                   HPROGRAM,HSCHEME,HFILETYPE,    &
                               HSUBROUTINE,HFILENAME,HNCVARNAME,   &
                               HFIELD, PPGDARRAY,HSFTYPE               )  
 !     ##############################################################
@@ -31,11 +32,18 @@
 !!    ------------
 !!    
 !!    Original    01/2008
-!!    C. Wastl    09/2014  !adaptations for orographic shadowing
+!!
 !----------------------------------------------------------------------------
 !
 !*    0.     DECLARATION
 !            -----------
+!
+!
+!
+!
+USE MODD_SURF_ATM_GRID_n, ONLY : SURF_ATM_GRID_t
+USE MODD_SURF_ATM_n, ONLY : SURF_ATM_t
+USE MODD_SURF_ATM_SSO_n, ONLY : SURF_ATM_SSO_t
 !
 USE MODI_GET_LUOUT
 USE MODI_READ_DIRECT
@@ -45,7 +53,6 @@ USE MODI_READ_ASCLLV
 USE MODI_READ_NETCDF
 USE MODI_AVERAGE2_MESH
 !
-USE MODD_SURF_ATM_GRID_n, ONLY : CGRID
 !
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -63,15 +70,20 @@ IMPLICIT NONE
 !*    0.1    Declaration of arguments
 !            ------------------------
 !
-CHARACTER(LEN=6),  INTENT(IN) :: HPROGRAM      ! Type of program
-CHARACTER(LEN=6),  INTENT(IN) :: HSCHEME       ! Scheme treated
-CHARACTER(LEN=6),  INTENT(IN) :: HFILETYPE     ! Type of the data file
-CHARACTER(LEN=6),  INTENT(IN) :: HSUBROUTINE   ! Name of the subroutine to call
-CHARACTER(LEN=28), INTENT(IN) :: HFILENAME     ! Name of the field file.
-CHARACTER(LEN=28), INTENT(IN) :: HNCVARNAME    ! Name of the variable in netcdf file
-CHARACTER(LEN=20), INTENT(IN) :: HFIELD        ! Name of the field.
+!
+TYPE(SURF_ATM_GRID_t), INTENT(INOUT) :: UG
+TYPE(SURF_ATM_t), INTENT(INOUT) :: U
+TYPE(SURF_ATM_SSO_t), INTENT(INOUT) :: USS
+!
+ CHARACTER(LEN=6),  INTENT(IN) :: HPROGRAM      ! Type of program
+ CHARACTER(LEN=6),  INTENT(IN) :: HSCHEME       ! Scheme treated
+ CHARACTER(LEN=6),  INTENT(IN) :: HFILETYPE     ! Type of the data file
+ CHARACTER(LEN=6),  INTENT(IN) :: HSUBROUTINE   ! Name of the subroutine to call
+ CHARACTER(LEN=28), INTENT(IN) :: HFILENAME     ! Name of the field file.
+ CHARACTER(LEN=28), INTENT(IN) :: HNCVARNAME    ! Name of the variable in netcdf file
+ CHARACTER(LEN=20), INTENT(IN) :: HFIELD        ! Name of the field.
 REAL, DIMENSION(:), INTENT(INOUT), OPTIONAL :: PPGDARRAY ! field on MESONH grid
-CHARACTER(LEN=3),   INTENT(IN),    OPTIONAL :: HSFTYPE
+ CHARACTER(LEN=3),   INTENT(IN),    OPTIONAL :: HSFTYPE
 !
 !*    0.2    Declaration of local variables
 !            ------------------------------
@@ -81,7 +93,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
 IF (LHOOK) CALL DR_HOOK('TREAT_BATHYFIELD',0,ZHOOK_HANDLE)
-CALL GET_LUOUT(HPROGRAM,ILUOUT)
+ CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !*    1.     Selection of type of reading (and point by point treatment)
 !            -----------------------------------------------------------
@@ -89,22 +101,28 @@ CALL GET_LUOUT(HPROGRAM,ILUOUT)
 SELECT CASE (HFILETYPE)
 
    CASE ('DIRECT')
-         IF(CGRID=="GAUSS     ")THEN
-            CALL READ_DIRECT_GAUSS(HPROGRAM,HSCHEME,HSUBROUTINE,HFILENAME,HFIELD)
+         IF(UG%CGRID=="GAUSS     ")THEN
+            CALL READ_DIRECT_GAUSS(USS, &
+                                   HPROGRAM,HSCHEME,HSUBROUTINE,HFILENAME,HFIELD)
          ELSE
-            CALL READ_DIRECT(HPROGRAM,HSCHEME,HSUBROUTINE,HFILENAME,HFIELD)
+            CALL READ_DIRECT(USS, &
+                             HPROGRAM,HSCHEME,HSUBROUTINE,HFILENAME,HFIELD)
          ENDIF
    CASE ('BINLLV')
-       CALL READ_BINLLV(HPROGRAM,HSUBROUTINE,HFILENAME)
+       CALL READ_BINLLV(USS, &
+                        HPROGRAM,HSUBROUTINE,HFILENAME)
 
    CASE ('BINLLF')
-       CALL READ_BINLLVFAST(HPROGRAM,HSUBROUTINE,HFILENAME)
+       CALL READ_BINLLVFAST(USS, &
+                            HPROGRAM,HSUBROUTINE,HFILENAME)
 
    CASE ('ASCLLV')
-       CALL READ_ASCLLV(HPROGRAM,HSUBROUTINE,HFILENAME)
+       CALL READ_ASCLLV(USS, &
+                        HPROGRAM,HSUBROUTINE,HFILENAME)
 
    CASE ('NETCDF')
-       CALL READ_NETCDF(HPROGRAM,HSUBROUTINE,HFILENAME,HNCVARNAME)
+       CALL READ_NETCDF(USS, &
+                        HPROGRAM,HSUBROUTINE,HFILENAME,HNCVARNAME)
 
 END SELECT
 !
@@ -116,10 +134,11 @@ END SELECT
 SELECT CASE (HSUBROUTINE)
 
   CASE ('A_COVR')
-    CALL AVERAGE2_COVER(HPROGRAM)
+    CALL AVERAGE2_COVER(U, &
+                        HPROGRAM)
 
   CASE ('A_OROG')
-    CALL AVERAGE2_OROGRAPHY
+    CALL AVERAGE2_OROGRAPHY(USS)
 
   CASE ('A_MESH')
     IF (.NOT. PRESENT(PPGDARRAY)) THEN

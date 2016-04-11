@@ -1,5 +1,6 @@
 !     #########
-      SUBROUTINE PT_BY_PT_TREATMENT(KLUOUT,PLAT,PLON,PVALUE,HSUBROUTINE,KNBLINES,PNODATA)
+      SUBROUTINE PT_BY_PT_TREATMENT (USS, &
+                                     KLUOUT,PLAT,PLON,PVALUE,HSUBROUTINE,KNBLINES,PNODATA)
 !     ###################################################################
 !
 !!**** *PT_BY_PT_TREATMENT* 
@@ -31,11 +32,14 @@
 !!                27/03/96 (V. Masson) modify the arguments for the call of 
 !!                         interpolation subroutine
 !!                06/2009 (B. Decharme) call Topographic index statistics calculation
-!!                09/2014 (C. Wastl) modifications for orographic shadowing
 !----------------------------------------------------------------------------
 !
 !*    0.     DECLARATION
 !            -----------
+!
+!
+!
+USE MODD_SURF_ATM_SSO_n, ONLY : SURF_ATM_SSO_t
 !
 USE MODI_AVERAGE1_COVER
 USE MODI_AVERAGE1_OROGRAPHY
@@ -51,6 +55,9 @@ IMPLICIT NONE
 !
 !*    0.1    Declaration of arguments
 !            ------------------------
+!
+!
+TYPE(SURF_ATM_SSO_t), INTENT(INOUT) :: USS
 !
 INTEGER,           INTENT(IN) :: KLUOUT
 REAL,DIMENSION(:), INTENT(IN) :: PLAT
@@ -68,7 +75,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 INTEGER :: INBLINES
 !----------------------------------------------------------------------------
 !
-
       IF (LHOOK) CALL DR_HOOK('PT_BY_PT_TREATMENT',0,ZHOOK_HANDLE)
       INBLINES = 1
       IF (PRESENT(KNBLINES)) INBLINES = KNBLINES
@@ -84,9 +90,11 @@ INTEGER :: INBLINES
 
       CASE ('A_OROG')
       IF (PRESENT(PNODATA)) THEN
-        CALL AVERAGE1_OROGRAPHY(KLUOUT,INBLINES,PLAT,PLON,PVALUE,PNODATA)
+        CALL AVERAGE1_OROGRAPHY(USS, &
+                                KLUOUT,INBLINES,PLAT,PLON,PVALUE,PNODATA)
       ELSE
-        CALL AVERAGE1_OROGRAPHY(KLUOUT,INBLINES,PLAT,PLON,PVALUE)
+        CALL AVERAGE1_OROGRAPHY(USS, &
+                                KLUOUT,INBLINES,PLAT,PLON,PVALUE)
       ENDIF
 
       CASE ('A_CTI ')
@@ -116,7 +124,7 @@ INTEGER :: INBLINES
       ELSE
         CALL AVERAGE1_MESH(KLUOUT,INBLINES,PLAT,PLON,PVALUE)
       ENDIF
- 
+              
       END SELECT
 IF (LHOOK) CALL DR_HOOK('PT_BY_PT_TREATMENT',1,ZHOOK_HANDLE)
 !
