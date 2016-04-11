@@ -68,6 +68,7 @@ USE MODD_DATA_COVER,     ONLY : XDATA_TOWN, XDATA_NATURE, XDATA_SEA, XDATA_WATER
                                   XDATA_EMIS_ECO, XDATA_WRMAX_CF,                   &
                                   XDATA_CE_NITRO,XDATA_CF_NITRO,XDATA_CNA_NITRO,    &
                                   XDATA_GROUND_DEPTH, XDATA_ROOT_DEPTH,             &
+                                  XDATA_ROOT_DEPTHGV, &
                                   XDATA_ROOT_EXTINCTION, XDATA_ROOT_LIN,            &
                                   XDATA_SOILRC_SO2, XDATA_SOILRC_O3,                &
                                   XDATA_Z0_TOWN, XDATA_Z0H_TOWN, XDATA_ALB_ROOF,    &
@@ -190,6 +191,7 @@ INTEGER         :: JCOVER, JVEGTYPE       ! loop counters on covers and decades
 INTEGER         :: ICPT_SEA, ICPT_WATER
 !
 !
+integer :: j
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*    0.3    Declaration of namelists
@@ -315,8 +317,11 @@ XDATA_GROUND_DEPTH(:,:) = XUNDEF
 !            ----------
 !
 ALLOCATE(XDATA_ROOT_DEPTH(JPCOVER,NVEGTYPE))
-!
 XDATA_ROOT_DEPTH(:,:) = XUNDEF
+!
+!
+ALLOCATE(XDATA_ROOT_DEPTHGV(JPCOVER,NVEGTYPE))
+XDATA_ROOT_DEPTHGV(:,:) = XUNDEF
 !
 !-------------------------------------------------------------------------------
 !
@@ -2220,6 +2225,8 @@ ENDIF
                     XDATA_NATURE,XDATA_TOWN,XDATA_SEA,XDATA_WATER,XDATA_VEGTYPE, &
                     XDATA_GARDEN,U%LGARDEN, XDATA_BLD, XDATA_WALL_O_HOR            )
 !
+XDATA_ROOT_DEPTHGV(:,:) = XDATA_ROOT_DEPTH(:,:)
+!
 !-------------------------------------------------------------------------------
 !
 !*   10.     LAI for ecoclimap2: climatological or not
@@ -2254,6 +2261,15 @@ ENDIF
 IDC = 1
 !
 !
+! type dominant par cover
+! veg roughness length par cover
+! sand & clay par cover
+! veg par cover
+! albedo par cover (min max si varie)
+! LAI par cover
+! rsmin par cover
+! root depth par cover
+! orography par covers
 !
 IF (LHOOK) CALL DR_HOOK('INI_DATA_COVER',1,ZHOOK_HANDLE)
 !
