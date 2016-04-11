@@ -6167,11 +6167,16 @@ SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_
     IF (l_radome) i_cod = 16
     IF (l_ship) i_cod   = i_cod + 10
 
-! --- recuperation de l'altitude
+! --- recuperation de l'altitude (baro en priorite)
     valt = rabso
     IF (tconfig%iindice(007030) /= -1) THEN
       IF (values(j*kel+tconfig%iindice(007030)) /= rabsi) THEN
         valt = values(j*kel+tconfig%iindice(007030))
+      ENDIF
+    ENDIF
+    IF (tconfig%iindice(007031) /= -1) THEN
+      IF (values(j*kel+tconfig%iindice(007031)) /= rabsi) THEN
+        valt = values(j*kel+tconfig%iindice(007031))
       ENDIF
     ENDIF
 
