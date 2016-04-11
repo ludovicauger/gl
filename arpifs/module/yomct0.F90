@@ -171,7 +171,6 @@ SAVE
 !           : 2: both total wavenumber spectrum and zonal wavenumber spectrum
 !             are printed
 ! NFRPOS    : frequency of post-processing events (time-steps)
-! NFRISP    : frequency of isp (animation !) events (time-steps)
 ! NFRCO     : frequency of coupled fields (time-steps)
 ! NFRCORM   : mass correction frequency (>0 time-steps, <0 hours, 0 no
 !             correction)
@@ -187,7 +186,6 @@ SAVE
 ! NFRDHP    : write-up frequency of DDH files
 ! NPOSTS    : array containing postprocessing steps
 ! NPOSTSMIN : array containing postprocessing steps (minutes)
-! NPISPS    : array containing isp (animation !) steps
 ! NHISTS    : array containing history write-up steps
 ! NHISTSMIN : array containing history write-up steps (minutes)
 ! NSFXHISTS   : array containing history write-up steps for surface
@@ -353,7 +351,6 @@ INTEGER(KIND=JPIM) :: N3DINI
 LOGICAL :: LSPRT
 INTEGER(KIND=JPIM) :: NSPPR
 INTEGER(KIND=JPIM) :: NFRPOS
-INTEGER(KIND=JPIM) :: NFRISP
 INTEGER(KIND=JPIM) :: NFRCORM
 INTEGER(KIND=JPIM) :: NFRCO
 INTEGER(KIND=JPIM) :: NFRHIS
@@ -368,7 +365,6 @@ INTEGER(KIND=JPIM) :: NFRDHP
 INTEGER(KIND=JPIM) :: N6BINS
 INTEGER(KIND=JPIM) :: NPOSTS(0:JPNPST)
 INTEGER(KIND=JPIM) :: NPOSTSMIN(0:JPNPST)
-INTEGER(KIND=JPIM) :: NPISPS(0:JPNPST)
 INTEGER(KIND=JPIM) :: NHISTS(0:JPNPST)
 INTEGER(KIND=JPIM) :: NHISTSMIN(0:JPNPST)
 INTEGER(KIND=JPIM) :: NSFXHISTS(0:JPNPST)

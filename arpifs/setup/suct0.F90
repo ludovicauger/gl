@@ -80,6 +80,7 @@ SUBROUTINE SUCT0(KULOUT)
 !   P. Marguinaud : 10-Oct-2014 Add LGRIB_API
 !   R. El Khatib : 03-Dec-2014 skeleton of the configuration 903
 !   R. El Khatib : 06-Mar-2015 script name for pp server and real time LAM coupling in namelist
+!   R. El Khatib 07-Mar-2016 Pruning of ISP
 ! End Modifications
 !      ----------------------------------------------------------------
 
@@ -89,13 +90,13 @@ USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMARG   , ONLY : NUCONF=>NCONF      ,NUSTOP             ,NUECMWF=>NECMWF, &
  &                    NUSLAG=>NSLAG      ,CUNMEXP=>CNMEXP    ,LUELAM=>LELAM  , &
  &                    UTSTEP             ,UGEMU              ,NSUPERSEDE
-USE YOMCT0   , ONLY : JPNPST   ,NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   , &
+USE YOMCT0   , ONLY : JPNPST   ,NPOSTS   ,NHISTS   ,NGDITS   , &
  &                    NSDITS   ,NDHFGTS  ,NDHFZTS  ,NDHFDTS  ,NDHPTS   , &
  &                    NMASSCONS,CNMEXP   ,CFPNCF   ,CFCLASS  ,CTYPE    , &
  &                    NOPT_MEMORY, &
  &                    CNPPATH  ,CFDIRLST ,CNDISPP  ,NCONF    ,NTASKS_CANARI, &
  &                    NCYCLE   ,NQUAD    ,N2DINI   , &
- &                    NSPPR    ,NFRPOS   ,NFRISP   ,NFRHIS   ,N3DINI   , &
+ &                    NSPPR    ,NFRPOS   ,NFRHIS   ,N3DINI   , &
  &                    NFRGDI   ,NFRSDI   ,NCNTVAR  ,NFRDHFG  ,NFRDHFZ  , &
  &                    NFRDHFD  ,NFRDHP   ,NFRCO    , &
  &                    NFRMASSCON,N6BINS  ,LNF      ,LFDBOP   ,LGRBOP   , &
@@ -223,7 +224,6 @@ LCOUPLO4=.FALSE.
 LALLOPR  =.FALSE.
 NFRGDI=1
 NFRHIS=1
-NFRISP=1
 NFRPOS=1
 NFRSDI=1
 NFRMASSCON=INSTOP+999999
@@ -302,7 +302,6 @@ IF (LECMWF) THEN
   N3DINI=0
   NSPPR =0
   NFRPOS=INSTOP
-  NFRISP=1
   NFRHIS=INSTOP
   NFRCO =0
   NFRGDI=1
@@ -314,7 +313,6 @@ IF (LECMWF) THEN
   N6BINS=6
   DO J=0,JPNPST
     NPOSTS(J)=0
-    NPISPS(J)=0
     NHISTS(J)=0
     NGDITS(J)=0
     NSDITS(J)=0
@@ -323,8 +321,6 @@ IF (LECMWF) THEN
     NDHFDTS(J)=0
     NDHPTS(J)=0
   ENDDO
-  NPISPS(0)=1
-  NPISPS(1)=100000
   LCANARI=.FALSE.
   LNOBGON=.FALSE.
   IF (NCONF==131) THEN
@@ -352,7 +348,6 @@ ELSE
   !     some of them will be modified below according to conf.
   DO J=0,JPNPST
     NPOSTS(J)=0
-    NPISPS(J)=0
     NHISTS(J)=0
     NGDITS(J)=0
     NSDITS(J)=0
@@ -409,7 +404,6 @@ ELSE
       NPOSTS(9)=-60
       NPOSTS(10)=-72
       NFRSDI=20
-      NFRISP=1
       DO J=11,JPNPST
         NPOSTS(J)=0
         NHISTS(J)=0
@@ -421,20 +415,15 @@ ELSE
         NDHFZTS(J)=0
         NDHFDTS(J)=0
         NDHPTS(J)=0
-        NPISPS(J)=0
       ENDDO
-      NPISPS(0)=1
-      NPISPS(1)=100000
     ELSEIF (NCONF == 701) THEN
       NFRHIS=1
       NFRPOS=4
-      NFRISP=1
       NFRSDI=1
       NHISTS(0)=-1
       NHISTS(1)=-0
       DO J=0,JPNPST
         NPOSTS(J)=0
-        NPISPS(J)=0
         NGDITS(J)=0
         NSDITS(J)=0
         NDHFGTS(J)=0
@@ -442,8 +431,6 @@ ELSE
         NDHFDTS(J)=0
         NDHPTS(J)=0
       ENDDO
-      NPISPS(0)=1
-      NPISPS(1)=100000
       DO J=2,JPNPST
         NHISTS(J)=0
       ENDDO
@@ -451,12 +438,10 @@ ELSE
       NFRHIS=1
       NFRPOS=4
       NFRSDI=1
-      NFRISP=1
       DO J=0,JPNPST
         NPOSTS(J)=0
         NHISTS(J)=0
         NGDITS(J)=0
-        NPISPS(J)=0
         NSDITS(J)=0
         NDHFGTS(J)=0
         NDHFZTS(J)=0
@@ -467,11 +452,9 @@ ELSE
   ELSE
     NFRHIS=1
     NFRPOS=4
-    NFRISP=1
     NFRSDI=1
     DO J=0,JPNPST
       NPOSTS(J)=0
-      NPISPS(J)=0
       NHISTS(J)=0
       NGDITS(J)=0
       NSDITS(J)=0
@@ -480,8 +463,6 @@ ELSE
       NDHFDTS(J)=0
       NDHPTS(J)=0
     ENDDO
-    NPISPS(0)=1
-    NPISPS(1)=100000
   ENDIF
   N6BINS=0
   LREGETA=.FALSE.
@@ -607,9 +588,6 @@ IF (NSUPERSEDE > 0) THEN
   ZUNIT=3600._JPRB
   IF ((UTSTEP > 0.0_JPRB).AND.(NFRPOS < 0)) THEN
     NFRPOS=NINT((REAL(-NFRPOS,JPRB)*ZUNIT)/UTSTEP)
-  ENDIF
-  IF ((UTSTEP > 0.0_JPRB).AND.(NFRISP < 0)) THEN
-    NFRISP=NINT((REAL(-NFRISP,JPRB)*ZUNIT)/UTSTEP)
   ENDIF
   IF ((UTSTEP > 0.0_JPRB).AND.(NFRHIS < 0)) THEN
     NFRHIS=NINT((REAL(-NFRHIS,JPRB)*ZUNIT)/UTSTEP)
@@ -877,9 +855,9 @@ WRITE(UNIT=KULOUT,FMT='('' LSPBSBAL ='',L2)') LSPBSBAL
 
 WRITE(KULOUT,*) '* SUCT0: Control of outputs.'
 WRITE(UNIT=KULOUT,FMT='('' NSPPR  = '',I6)') NSPPR  
-WRITE(UNIT=KULOUT,FMT='('' NFRPOS = '',I6,'' NFRISP = '',I6, '' NFRSFXHIS = '',I6 &
+WRITE(UNIT=KULOUT,FMT='('' NFRPOS = '',I6,'' NFRSFXHIS = '',I6 &
  & ,'' NFRHIS = '',I6,'' NFRGDI = '',I6,'' NFRSDI = '',I6)')&
- & NFRPOS,NFRISP,NFRSFXHIS,NFRHIS,NFRGDI,NFRSDI  
+ & NFRPOS,NFRSFXHIS,NFRHIS,NFRGDI,NFRSDI  
 WRITE(UNIT=KULOUT,FMT='('' NFRDHFG = '',I6,'' NFRDHFZ = '',I6,&
  & '' NFRDHFD = '',I6,'' NFRDHP = '',I6,'' N6BINS = '',I6)')&
  & NFRDHFG,NFRDHFZ,NFRDHFD,NFRDHP,N6BINS  
@@ -887,7 +865,6 @@ WRITE(UNIT=KULOUT,FMT='('' NFRCO = '',I6)') NFRCO
 WRITE(UNIT=KULOUT,FMT='('' NFRCORM = '',I6)') NFRCORM
 WRITE(KULOUT,*) ' NPOSTS =  ',NPOSTS(0),(NPOSTS(J),J=1,ABS(NPOSTS(0)))
 WRITE(KULOUT,*) ' NPOSTSMIN =  ',NPOSTSMIN(0),(NPOSTSMIN(J),J=1,ABS(NPOSTSMIN(0)))
-WRITE(KULOUT,*) ' NPISPS =  ',NPISPS(0),(NPISPS(J),J=1,ABS(NPISPS(0)))
 WRITE(KULOUT,*) ' NHISTS =  ',NHISTS(0),(NHISTS(J),J=1,ABS(NHISTS(0)))
 WRITE(KULOUT,*) ' NHISTSMIN =  ',NHISTSMIN(0),(NHISTSMIN(J),J=1,ABS(NHISTSMIN(0)))
 WRITE(KULOUT,*) ' NSFXHISTS = ',NSFXHISTS(0),(NSFXHISTS(J),J=1,ABS(NSFXHISTS(0)))

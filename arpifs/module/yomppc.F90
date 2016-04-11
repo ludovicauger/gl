@@ -20,8 +20,6 @@ SAVE
 ! M3DSPM : array containing field codes for 3-D and 2-D fields (model lev. pp.)
 ! NO2DGGL: number of gaussian grid fields requested (pp. in lagged mode)
 ! M2DGGPL: array cont. field codes for gaussian grid fields (pp. in lagged mode)
-! LMOVPH : If TRUE output of physical fields for movies
-!           at the present time only thermical radiation at the top
 
 INTEGER(KIND=JPIM), PARAMETER :: JPOPLEV=200
 INTEGER(KIND=JPIM), PARAMETER :: JPO2DGG=130 + 3
@@ -38,7 +36,6 @@ INTEGER(KIND=JPIM) :: NO3DSPM
 INTEGER(KIND=JPIM) :: NO2DGGL
 INTEGER(KIND=JPIM) :: NO3DGGM
 LOGICAL :: LRSUP
-LOGICAL :: LMOVPH
 LOGICAL :: LOPPCNT
 LOGICAL :: LRSACC
 !     ------------------------------------------------------------------
