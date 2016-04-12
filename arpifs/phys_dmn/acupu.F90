@@ -250,6 +250,9 @@ DO JLEV=KTDIA,KLEV
      ENDDO
   ELSE
      DO JLON=KIDIA,KFDIA
+        ZZ=MAX(0.0_JPRB, 1.0_JPRB-PUDAL(JLON,JLEV))
+! MIN UD ENVT over vertical
+        PSIGP(JLON)=MIN(PSIGP(JLON),ZZ)
 !----------
 ! Old way to re-scale (nc,ns)->(nc',ns') 
 ! (conceptually wrong, kept for compatibility)
