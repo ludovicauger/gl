@@ -184,6 +184,7 @@ cat ./NAM_lamflag
 #--- Bator Namelist
 cat << EOF > ./NAMELIST
  &NADIRS
+   ASCAT_XYGRID=12500.,
    LMFBUFR=.FALSE.,
    TS_AMSUA(206)%t_select%ChannelsList(:) = -1,
    TS_AMSUA(206)%t_select%TabFov(:) = -1,
