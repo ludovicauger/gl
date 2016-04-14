@@ -38,6 +38,7 @@ SUBROUTINE CANARI(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
 !        T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !        K. Yessad (July 2014): Rename some variables.
 !        A. Geer      27-Jul-2015   VarBC is now an object passed by argument, for OOPS
+!        Y. Michel        Feb 2016 Introduce optional call to einflation_pert (LAM inflation)
 !---------------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -49,7 +50,7 @@ USE PARDIMO  , ONLY : JPNOTP
 USE YOMDIMO  , ONLY : NOBTOTG
 USE YOMCMA   , ONLY : LECFIO
 USE YOMDB
-USE YOMCT0   , ONLY : NTASKS_CANARI   ,LCASIG   ,LOBS ,LINFLAT
+USE YOMCT0   , ONLY : NTASKS_CANARI   ,LCASIG   ,LOBS ,LINFLAT, LELAM
 USE YOMLUN   , ONLY : NULOUT   ,NULASS   ,NULERR
 USE YOMMP0   , ONLY : MYPROC   ,NSTROUT
 USE YOMANCS  , ONLY : RDEGREES
@@ -118,6 +119,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "cavodk.intfb.h"
 #include "rdfpinc.intfb.h"
 #include "inflation_pert.intfb.h"
+#include "einflation_pert.intfb.h"
 #include "spnorm.intfb.h"
 #include "stepo.intfb.h"
 #include "updtim.intfb.h"
@@ -150,7 +152,11 @@ IF ( LAEINC ) THEN
    & ':',CLTIM(5:6),'         Debut maj ebauche '
 
   IF (LINFLAT) THEN
-    CALL INFLATION_PERT(YDGEOMETRY,YDFIELDS%YRGFL,YDMTRAJ%YRGFL5,YDFIELDS%YRSURF)
+     IF (LELAM) THEN
+        CALL EINFLATION_PERT(YDGEOMETRY,YDGFL,YDGFL5,YDGMV,YDGMV5,YDFIELDS%YRSURF)
+     ELSE
+        CALL INFLATION_PERT(YDGEOMETRY,YDFIELDS%YRGFL,YDMTRAJ%YRGFL5,YDFIELDS%YRSURF)
+     ENDIF
   ELSE
     CALL RDFPINC(YDGEOMETRY,YDFIELDS%YRGFL,YDMTRAJ%YRGFL5,YDFIELDS%YRSURF)
   ENDIF
