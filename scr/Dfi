@@ -86,6 +86,8 @@ if [ $SURFACE = "surfex" ] ; then
   NAMELIST=$WRK/$WDIR/namelist_sfx_dfi
   Get_namelist sfx_dfi
   sed -e "s/NSTEP_DUMP_STATE=NSTEP_DUMP_STATE/NSTEP_DUMP_STATE=$NSTEP_DUMP_STATES/" \
+  sed -e "s/LPERTSURF=LPERTSURF/LPERTSURF=.FALSE./" \
+  sed -e "s/LPERTFLUX=LPERTSURF/LPERTFLUX=.FALSE./" \
   "$NAMELIST" > EXSEG1.nam
 
   # Copy the surfex file
