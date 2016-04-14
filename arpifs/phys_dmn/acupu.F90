@@ -82,8 +82,9 @@ SUBROUTINE ACUPU( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !     04-2007, L. Gerard 
 !     K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !     R. Brozkova (Jan 2013): moving LNEBINS to module.
-!     L. Gerard (Apr 2016):  New equiv fraction used with CSD scheme
-!                         + conceptual fixes for cloud fractions 
+!     L. Gerard (Apr 2016):  New formulation of equiv cloud fraction for LCVCSD;
+!       LLFIX: more physical expression of  mutually exclusive conv and strat 
+!       cloud fractions; reorganize vertical loop.
 ! ----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY: JPIM, JPRB
@@ -138,6 +139,7 @@ REAL (KIND=JPRB) :: ZNEBC(KLON),ZFRCO(KLON)
 REAL(KIND=JPRB)  :: ZEPS0, ZNEI,ZNEQ,&
                  &  ZZ,ZZ1,ZZ2, ZCC,ZCS,ZNC,ZNT,ZDQIT,ZDQLT,&
                  &  ZQX0, ZQX1, ZDQI, ZDQL, ZDQV, ZDQC, ZQV0
+LOGICAL :: LLFIX
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! ----------------------------------------------------------------------
@@ -150,6 +152,7 @@ ASSOCIATE(GRRMINA=>YRPHY0%GRRMINA, &
 ! ------------------------------------------------------------------
 !     I - INITIALISATIONS
 
+LLFIX=LCVCSD
 ZEPS0=1.E-12_JPRB
 
 ZFCQING=0._JPRB
@@ -235,39 +238,50 @@ DO JLEV=KTDIA,KLEV
         & *MAX(0.0_JPRB,SIGN(1.0_JPRB,ZNEBC(JLON)-GRRMINA))
      ZFRCO(JLON)=ZZ2*ZNC/(ZNT+(1.0_JPRB-ZZ2))
   ENDDO
-! COMPUTE EQUIVALENT CLOUD FRACTION FOR MICROPHYSICS
-  IF (LCVCSD) THEN
-     DO JLON=KIDIA,KFDIA
+  IF(LLFIX) THEN
+   DO JLON=KIDIA,KFDIA
 ! STRATIFORM FRACTION: (1-n_c)*PNEBE
 ! THIS ENSURES THAT THEIR SUM IS THE (UPDATED) TOTAL CLOUDINESS <=1
-        PNEBE(JLON,JLEV)=PNEBE(JLON,JLEV)*(1._JPRB-ZNEBC(JLON))
-        ZPX(JLON)=MAX(ZPX(JLON),&
-                     & PNEBE(JLON,JLEV)+ZNEBC(JLON)-PUDAL(JLON,JLEV))
-        ZNT=PNEBE(JLON,JLEV)+ZNEBC(JLON)
-        ZZ=MAX(0._JPRB,SIGN(1._JPRB, ZNT-GRRMINA))
-        PNEBE(JLON,JLEV)=ZNT*(1._JPRB-ZZ*MAX(0._JPRB,&
-                     & ZFRCO(JLON)-ZNEBC(JLON)/(ZNT+1._JPRB-ZZ)))
-     ENDDO
+     PNEBE(JLON,JLEV)=PNEBE(JLON,JLEV)*(1._JPRB-ZNEBC(JLON))
+     ZPX(JLON)=MAX(ZPX(JLON),&
+                  & PNEBE(JLON,JLEV)+ZNEBC(JLON)-PUDAL(JLON,JLEV))
+   ENDDO
   ELSE
-     DO JLON=KIDIA,KFDIA
-        ZZ=MAX(0.0_JPRB, 1.0_JPRB-PUDAL(JLON,JLEV))
-! MIN UD ENVT over vertical
-        PSIGP(JLON)=MIN(PSIGP(JLON),ZZ)
 !----------
-! Old way to re-scale (nc,ns)->(nc',ns') 
+! Old way to re-scale (nc,ns)->(nc',ns') ensuring nc'+ns'<=1
 ! (conceptually wrong, kept for compatibility)
+    DO JLON=KIDIA,KFDIA
+        ZZ=MAX(0.0_JPRB, 1.0_JPRB-PUDAL(JLON,JLEV))
+        PSIGP(JLON)=MIN(PSIGP(JLON),ZZ)
         ZZ1=ZNEBC(JLON)+PNEBE(JLON,JLEV)
         ZZ2=ZZ1-ZNEBC(JLON)*PNEBE(JLON,JLEV)
         ZPX(JLON)=MAX(ZPX(JLON),ZZ2)
         ZZ=MAX(0.0_JPRB,SIGN(1.0_JPRB,ZZ1-GRRMINA))
         ZNEBC(JLON)=ZZ*ZNEBC(JLON)*ZZ2/(ZZ1+(1.0_JPRB-ZZ))
         PNEBE(JLON,JLEV)=ZZ*PNEBE(JLON,JLEV)*ZZ2/(ZZ1+(1.0_JPRB-ZZ))
-!----------
+   ENDDO
+  ENDIF
+! COMPUTE EQUIVALENT CLOUD FRACTION FOR MICROPHYSICS
 ! ne: equivalent cloud fraction for microphysics
-!                (based on nc', ns' and zfrco)
-!          1/ne= (1-ZFRCO)^2/ns' + ZFRCO^2/nc'
-! if n's or n'c too small, use the bigger of them
+!     nc, ns are now disjunct (nc+ns=nt<=1)
+  IF (LCVCSD) THEN
+!-------------
+! CSD FORMULATION, COMPATIBLE WITH SMALL ZFRCO DESPITE LARGE NC
+! ne=(1-ZFRCO)*nt+nc or ne=nt (if nt too small or ZFRCO<nc/nt)
+!-------------
+     DO JLON=KIDIA,KFDIA
+        ZNT=PNEBE(JLON,JLEV)+ZNEBC(JLON)
+        ZZ=MAX(0._JPRB,SIGN(1._JPRB, ZNT-GRRMINA))
+        PNEBE(JLON,JLEV)=ZNT*(1._JPRB-ZZ*MAX(0._JPRB,&
+                     & ZFRCO(JLON)-ZNEBC(JLON)/(ZNT+1._JPRB-ZZ)))
+     ENDDO
+  ELSE
+!-------------
+! OLD FORMULATION:
+! 1/ne= (1-ZFRCO)^2/ns + ZFRCO^2/nc
+! if ns or nc too small, use the bigger of them
 !--------------
+     DO JLON=KIDIA,KFDIA
         ZZ1=MAX(0.0_JPRB,SIGN(1.0_JPRB,PNEBE(JLON,JLEV)-GRRMINA))
         ZZ2=MAX(0.0_JPRB,SIGN(1.0_JPRB,ZNEBC(JLON)-GRRMINA))
 ! case when ns' or nc' or both are too small: the smaller one or zero
