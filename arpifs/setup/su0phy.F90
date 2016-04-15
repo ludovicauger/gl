@@ -1720,6 +1720,14 @@ IF (LCOEFKTKE.AND.LCOEFK_PTTE.AND.(.NOT.LCOEFK_FLX)) THEN
    & ' SU0PHY: LCOEFK_PTTE=.T. needs LCOEFK_FLX=.T.'
 ENDIF
 
+IF (LCOEFK_RIS.AND.LCOEFK_MSC) THEN
+  ! * non precipitating convection should be computed by one method only
+  IERR=IERR+1
+  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SU0PHY: ERROR NR ',IERR,' !!!'
+  WRITE(KULOUT,'(1X,A)') &
+   & ' SU0PHY: LCOEFK_RIS=.T. needs LCOEFK_MSC=.F. or the opposite'
+ENDIF
+
 ! * Use simplified physics with LMPA=T?
 IF(LMPA.AND.LSIMPH) THEN
   ! * Simplified physics is not consistent with AROME physics
