@@ -42,6 +42,7 @@ SUBROUTINE FLGTST(KSET)
 !**   MODIFICATIONS
 !     -------------
 !     R. El Kathib 28 Aug 2009 : Optimizations.  Inlining of RDBFLD (get te (maximun) RDB-FLAG for datum)
+!     S. Saarinen  30 Jan 2015 : Protected against volatile use of IPOS+1 in radar reflectivity (NVNUMB(74))
  
 !     ------------------------------------------------------------------
 
@@ -71,7 +72,7 @@ INTEGER(KIND=JPIM) :: IAPART, ICDTYP,&
  & IFRALT, IFRDAT, IFRLAT, IFRLON, IFRTIM, &
  & ILEVID, INACD, INLV, IOBTYP, IPOS, IRDBMXD, &
  & IRDBMXR, IVNM, JNLV, JOBS, ITID, ICMRDFL, &
- & ICOMT, ICCOMT, IDSTA(4), INSTA
+ & ICOMT, ICCOMT, IDSTA(4), INSTA, ILASTPOS, IVNMP1
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -168,8 +169,9 @@ OBS_LOOP: DO JOBS = 1, OBSET(ITID)%MLNSET(KSET)
 
   ICOMT=0
   ICCOMT=0
+  ILASTPOS = MLNKH2B(JOBS+1)-1
 
-  DAT_LOOP: DO JNLV = MLNKH2B(JOBS),MLNKH2B(JOBS+1)-1
+  DAT_LOOP: DO JNLV = MLNKH2B(JOBS),ILASTPOS
     IPOS = JNLV
     IVNM = ROBODY(IPOS,MDBVNM)
     IAPART = 0
@@ -253,26 +255,29 @@ OBS_LOOP: DO JOBS = 1, OBSET(ITID)%MLNSET(KSET)
 !           4.8   GET DATUM STATUS FROM COMPARISON OF DATUM INNOVATIONS OF 
 !                 REFLECTIVITIES AND INNOVATIONS OF RELATIVE HUMIDITY
 !                 
-           IF((IOBTYP == NRADAR).AND.(IVNM == VARNO%REFL)) THEN  
-               IF (((ROBODY(IPOS,MDBOMF) > 0) .AND. (ROBODY(IPOS+1,MDBOMF) < 0))&
-&         .OR. ((ROBODY(IPOS,MDBOMF) < 0) .AND. (ROBODY(IPOS+1,MDBOMF) > 0))) THEN
+    IF((IOBTYP == NRADAR).AND.(IVNM == VARNO%REFL).AND.(IPOS < ILASTPOS)) THEN  
+! Access to IPOS+1 now properly protected (SS/30-Jan-2015), howüber ...
+! ... I still believe this whole thing should be a global (parallel) view (a bit like AIREP flight path)
+!     over all sets and pools (that contain radars), but within timeslot (since 4DVAR/3DVAR-fgat)
+!     As the code is now, it would give different results depending on number of pools & ecsets
+      IVNMP1 = ROBODY(IPOS+1,MDBVNM)
+      IF ( ((ROBODY(IPOS,MDBOMF) > 0) .AND. (ROBODY(IPOS+1,MDBOMF) < 0)) .OR. &
+         & ((ROBODY(IPOS,MDBOMF) < 0) .AND. (ROBODY(IPOS+1,MDBOMF) > 0))) THEN
         ROBODY(IPOS+1,MDBDSTA) = ZCHSTAT_REJECT(ROBODY(IPOS+1,MDBDSTA))
         ROBODY(IPOS,MDBDSTA) = ZCHSTAT_REJECT(ROBODY(IPOS,MDBDSTA))
-               ELSE
+      ELSE
         ROBODY(IPOS,MDBDSTA) = ROBODY(IPOS+1,MDBDSTA) ! in particular actif ZZ if actif HURE
-               ENDIF
-               CALL NGEDSTA(INT(ROBODY(IPOS,MDBDSTA)),INSTA,IDSTA)
-               IF ((ROBODY(IPOS,MDBVAR) /= RMDI) .AND. &
-                  & (IDSTA(4) /= 1) .AND. (IDSTA(3) /=1) ) THEN
-     ! above non blacklisted and good value
-                   ICOMT=ICOMT+1
+      ENDIF
+      CALL NGEDSTA(INT(ROBODY(IPOS,MDBDSTA)),INSTA,IDSTA)
+      IF ((ROBODY(IPOS,MDBVAR) /= RMDI) .AND. &
+        & (IDSTA(4) /= 1) .AND. (IDSTA(3) /=1) ) THEN
+         ! above non blacklisted and good value
+        ICOMT=ICOMT+1
 ! below modification of condition on noise for the overall column
-!                   IF ((ROBODY(IPOS,MDBVAR) == 0._JPRB) .AND. &
-!   &               ((ROBODY(IPOS,MDBVAR)-ROBODY(IPOS,MDBOMF)) == 0._JPRB))  &
-                   IF ( ROBODY(IPOS,MDBOMF) == 0._JPRB ) &
-   &               ICCOMT=ICCOMT+1
-               ENDIF
-           ENDIF
+        IF ( ROBODY(IPOS,MDBOMF) == 0._JPRB ) &  ! Consider using : abs(robody(...)) < epsilon :)
+           & ICCOMT=ICCOMT+1
+      ENDIF
+    ENDIF
 !*
 !     ------------------------------------------------------------------
 

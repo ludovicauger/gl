@@ -2,6 +2,6 @@
 !*    NAMELIST NEMCT0
 
 !     ------------------------------------------------------------------
-NAMELIST/NEMCT0/LEQLIMSAT,LSMIXBC,ERESBC,VEXPLSMIX,L_GPQ_BDIFF
+NAMELIST/NEMCT0/LEQLIMSAT,LSMIXBC,ERESBC,VEXPLSMIX
 
 !     ------------------------------------------------------------------

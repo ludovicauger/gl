@@ -26,7 +26,8 @@ SUBROUTINE VDFPARCELHL (KIDIA   , KFDIA   , KLON    , KLEV   , KDRAFT, &
 !                                             de Rooy & Siebesma QJRMS 2010
 !             Wim de Rooy      18/02/2011     substract geopotential surface for local
 !                                             height above surface. Reset wu values after iteration
-
+!             Lisa Bengtsson   15/10/2015     Critical cond. function of temperature if LLCRIT=TRUE.
+!                                             
 
 !     PURPOSE
 !     -------
@@ -125,7 +126,7 @@ USE YOETHF   , ONLY : R2ES     , R3LES    , R3IES    , &
                      &RTWAT_RTICE_R       , RTWAT_RTICECU_R
                      
 USE YOMCST   , ONLY : RG  , RLSTT , RCPD , RLVTT , RETV ,RTT         
-
+USE YOMPARAR , ONLY : YRPARAR
 
 
 IMPLICIT NONE
@@ -164,13 +165,14 @@ REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PZPTOP(KLON,KDRAFT)
 REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PZPLCL(KLON,KDRAFT) 
 REAL(KIND=JPRB)   ,INTENT(IN)      :: PTAUEPS(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)      :: PW2THRESH
-LOGICAL           ,INTENT(INOUT)   :: LDLDONE(KLON,KDRAFT) 
+LOGICAL           ,INTENT(INOUT)   :: LDLDONE(KLON,KDRAFT)
 REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PBUOF(KLON,KLEV,KDRAFT) 
 REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PUPGENL(KLON,KLEV,KDRAFT)
 REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PUPGENN(KLON,KLEV,KDRAFT)
 
 !*         0.2    LOCAL VARIABLES
 
+LOGICAL           , POINTER   :: LLCRIT
 LOGICAL ::            LLDOIT(KLON), LLCLOUD(KLON), LLPREC
 
 ! ZBUOYRED = buoyancy reduction factor (Simpson & Wiggert 1969)
@@ -183,7 +185,7 @@ REAL(KIND=JPRB) ::    ZWUH  (KLON,0:KLEV)   ,  ZPH  (KLON), &
                     & ZTTEMP(KLON,KLEV)     , ZQTEMP(KLON,KLEV)      
                     
 REAL(KIND=JPRB) ::    ZALFAW  , ZTEMP , ZCOR , ZEPS_LCL, &
-                    & ZPGENUP
+                    & ZPGENUP , ZTEMPLCL
 
 INTEGER(KIND=JPIM) :: IS, JK, JL, JKMAX, JKMIN, IITOP
 
@@ -207,6 +209,8 @@ REAL(KIND=JPRB) ::    ZHOOK_HANDLE
 !                 --------------------
 
 IF (LHOOK) CALL DR_HOOK('VDFPARCELHL',0,ZHOOK_HANDLE)
+
+LLCRIT => YRPARAR%LLCRIT
 
 !__________________________________________________________________________
 ! Take vertical velocity equations constants as found in literature, i.e.
@@ -233,9 +237,6 @@ ZRG         = 1.0_JPRB/RG
 
 !  Updraft precipitation switch
 LLPREC=.TRUE.
-
-!  Critical updraft condensate [kg/kg] in Sundqvist precipitation generation
-ZLCRIT = 0.0015_JPRB   !cy32r1
 
 ! initialize again to 
 PZPLCL(:,KD) = -100._JPRB
@@ -462,6 +463,22 @@ DO IITER=1,INITER
 
 !*         3.4  Updraft microphysics                *experimental* RN 
 !*
+
+      !  Critical updraft condensate [kg/kg] in Sundqvist precipitation generation
+       IF(LLCRIT)THEN
+        ZTEMPLCL = PTUH(JL,KPLCL(JL,IPARCEL),KD)
+        IF(ZTEMPLCL > 293.15_JPRB)THEN
+        ZLCRIT = 0.0015_JPRB
+        ELSE IF(ZTEMPLCL < 273.15_JPRB)THEN
+        ZLCRIT = 0.0005_JPRB
+        ELSE
+         ZLCRIT = 0.0005_JPRB+0.00005_JPRB*(ZTEMPLCL-273.15_JPRB)
+        ENDIF
+       ELSE
+         ZLCRIT = 0.0015_JPRB
+       ENDIF
+
+
       !Precip generation tendency (Sundqvist,1978) 
       !    [kg/kg /s]    in full level below current half level
       IF (LLPREC .AND. LLCLOUD(JL)) THEN

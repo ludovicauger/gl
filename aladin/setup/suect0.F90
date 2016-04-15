@@ -54,8 +54,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULNAM
 USE YOMCT0   , ONLY : NCONF
-USE YEMCT0   , ONLY : LEQLIMSAT, LSMIXBC  ,ERESBC   ,VEXPLSMIX, &
-                    & L_GPQ_BDIFF
+USE YEMCT0   , ONLY : LEQLIMSAT, LSMIXBC  ,ERESBC   ,VEXPLSMIX
 
 !      ----------------------------------------------------------------
 
@@ -89,9 +88,6 @@ LSMIXBC=.FALSE.
 ERESBC=0.15
 VEXPLSMIX=2.0
 
-! FEMARSD calculations
-L_GPQ_BDIFF=.FALSE.
-
 !      ----------------------------------------------------------------
 
 !*       2.    Modifies default values.
@@ -112,7 +108,6 @@ IF (LSMIXBC) THEN
   WRITE(KULOUT,*) 'ERESBC = ',ERESBC
   WRITE(KULOUT,*) 'VEXPLSMIX = ',VEXPLSMIX
 ENDIF
-WRITE(UNIT=KULOUT,FMT='('' L_GPQ_BDIFF = '',L2)') L_GPQ_BDIFF
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUECT0',1,ZHOOK_HANDLE)

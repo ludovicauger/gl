@@ -673,6 +673,7 @@ REAL(KIND=JPRB)   :: ZCD(KLON)
 #include "acradin.intfb.h"
 #include "acraneb2.intfb.h"
 #include "actqsat.intfb.h"
+#include "acnpart.intfb.h"
 #include "bri2acconv.intfb.h"
 #include "gpgeo.intfb.h"
 #include "gprcp.intfb.h"
@@ -695,7 +696,6 @@ REAL(KIND=JPRB)   :: ZCD(KLON)
 #include "vdfhghthl.intfb.h"
 #include "aro_rainaero.h"
 #include "sppten.intfb.h"
-#include "compute_neb.intfb.h"
 
 ! daand: radflex
 #include "apl_arome2intflex.intfb.h"
@@ -2970,9 +2970,8 @@ ENDIF
 !     NEBULOSITE (CONVECTIVE+STRATIFORME) A TROIS NIVEAUX.
 !     DIAGNOSTIC OF THREE LEVELS (CONVECTIVE+STRATIFORM) CLOUDINESS.
 
-CALL COMPUTE_NEB(KIDIA,KFDIA,KTDIA,KLON,KLEV,PAPHIM,PCLFS,&
-                & PCLCH,PCLCL,PCLCM,PCLCT)
-
+CALL ACNPART(KIDIA,KFDIA,KLON,KTDIA,KLEV,&
+            & PCLFS,PAPHIM,PCLCT,PCLCH,PCLCL,PCLCM)
 
 IF (LMUSCLFA) CALL ECR1D(IMUSCLFA,'PCLCT_apl',PCLCT,1,KLON)
 
