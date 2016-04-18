@@ -43,8 +43,6 @@ ELSE
       CALL SFXFA2LFI(YLGEOMETRY)
     CASE ('sfxlfi2fa','SFXLFI2FA')
       CALL SFXLFI2FA(YLGEOMETRY)
-    CASE ('sfxconv','SFXCONV')
-      CALL SFXCONV(YLGEOMETRY)
     CASE ('sfxlist','SFXLIST')
       CALL SFXLIST(YLGEOMETRY)
     CASE DEFAULT
@@ -69,7 +67,6 @@ PRINT *, 'Existing programs today :'
 PRINT *, '  sfxfilter       Change the content of a SURFEX FA file'
 PRINT *, '  sfxfa2lfi       Convert a SURFEX file from FA to LFI'
 PRINT *, '  sfxlfi2fa       Convert a SURFEX file from LFI to FA'
-PRINT *, '  sfxconv         Convert a SURFEX file from LFI to FA; SURFEX reads and writes data'
 PRINT *, ' '
 PRINT *, '  --help to print this help again'
 
