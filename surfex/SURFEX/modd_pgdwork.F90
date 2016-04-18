@@ -17,7 +17,7 @@
 !!          
 !!    AUTHOR
 !!    ------
-!!	V. Masson   *Meteo France*
+!!      V. Masson   *Meteo France*
 !!
 !!    MODIFICATIONS
 !!    -------------
@@ -27,7 +27,6 @@
 !!                  15/03/99 add XSUMCOVER
 !!                  03/2004  externalization
 !!                  01/2012  add aggregation with the MAJORITY rule
-!!                  09/2014  C.Wastl, orographic shadowing
 !-------------------------------------------------------------------------------
 !
 !*       0.   DECLARATIONS
@@ -71,6 +70,24 @@ LOGICAL, DIMENSION(:,:,:), ALLOCATABLE :: LSSQO ! presence of data in a SSO
 INTEGER :: NSSO                                 ! number of SSO subgrid squares
 !                                               ! in each direction in grid mesh
 !
+! Fractional SSO
+!
+LOGICAL                                :: LORORAD     ! activate orographic radiation parameters
+REAL, DIMENSION(:,:,:), ALLOCATABLE    :: XFSSQO      ! mean of orography in a
+!                                                     ! SSO subgrid square from
+!                                                     ! NFSSQO averaged values
+!                                                     ! 1st dim: NFSSO (x direc.)
+!                                                     ! 2st dim: NFSSO (y direc.)
+!                                                     ! 3nd dim: number of grid meshes
+INTEGER, DIMENSION(:,:,:), ALLOCATABLE :: NFSSQO      ! number of contributors to a
+!                                                     ! NFSSO subgrid square
+INTEGER                                :: NFSSO       ! number of FSSO subgrid squares
+!                                                     ! in each direction in grid mesh
+REAL                                   :: XRFSSO      ! reduction factor for computing NFSSO
+INTEGER                                :: NFSSOMAX    ! max for NFSSO (limit for memory reasons)
+REAL                                   :: XHALORADIUS ! radius of the halo in which the horizon is computed (m)
+REAL, PARAMETER                        :: XFLATRAD=0.0! slope angle (rad) under which mesh (or submesh) is considered flat
+!
 !*        0.3    variables for topographic index statistics computations
 !                -------------------------------------------------------
 !
@@ -94,23 +111,6 @@ INTEGER, DIMENSION(:,:), ALLOCATABLE :: NVALCOUNT
 !                                  ! counted in each grid mesh
 REAL,    DIMENSION(:,:), ALLOCATABLE :: XVALLIST
 !                                  ! List of Values encountered in each grid mesh
-!
-!*        0.5    variables for orographic shadowing
-!                -------------------------------------------------------
-!
-!
-CHARACTER(LEN=4)                  :: FILEN_SHA ! Filename for orographic shadowing
-REAL, DIMENSION(:), ALLOCATABLE   :: XSUMVAL4  ! Sum for mean slope, svf                            
-REAL, DIMENSION(:,:), ALLOCATABLE :: XSUMVAL5  ! Sum for mean slope in section                           
-REAL, DIMENSION(:), ALLOCATABLE   :: SLO_WORK  ! for calculation of mean slope in each aspect section
-INTEGER, DIMENSION(:), ALLOCATABLE :: ZSLO_WORK      ! -"-
-INTEGER, DIMENSION(:), ALLOCATABLE :: NSIZE2   ! Number of points inside each mesh of the domain for slope, aspect, svf
-INTEGER, DIMENSION(:,:), ALLOCATABLE :: NSIZE3, NSIZE4 ! Number of points inside each mesh of the domain for
-                                                       ! aspect and slope in
-                                                       ! each section
-REAL                              :: SLONODAT  ! missing value for slope
-INTEGER                           :: SHA_NR    ! to define sector for local horizont angle
-REAL, DIMENSION(:), ALLOCATABLE   :: MAXRSH, MINRSH  ! for calculation of local horizont angle in each sector
-!-----------------------------------------------------------------------------------------
+!-------------------------------------------------------------------------------
 !
 END MODULE MODD_PGDWORK
