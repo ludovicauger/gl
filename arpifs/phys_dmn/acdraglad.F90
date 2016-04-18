@@ -786,7 +786,7 @@ ENDIF
 !     Numerical security (use of an algorithm inspired by the one of the
 !     mass-flux type deep convection routines).
 
-IF (.NOT.LGWDSPNL) THEN
+!IF (.NOT.LGWDSPNL) THEN
   !
   DO JLEV=KTDIA,KLEV
     DO JLON=KIDIA,KFDIA
@@ -823,7 +823,7 @@ IF (.NOT.LGWDSPNL) THEN
       ENDIF
     ENDDO
   ENDDO
-ENDIF
+!ENDIF
 !*
 
 !     INITIALIZATION OF THE LOCAL VARIABLES
