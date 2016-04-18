@@ -45,6 +45,7 @@ SUBROUTINE SUINFCE(YDGEOMETRY,YDGMV,YDGMV5,YDSURF,YD_BG,YD_JB_STRUCT,LDOOPS)
 !      P.Marguinaud (Nov 2012): Fix uninitialized variable
 !      A.Inness      24-Jan-2013 Add CHEM fields
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      V.Chabot      27-Jan-2015  Renormalisation coefficient for wavelet correlation matrix 
 !-----------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -53,7 +54,6 @@ USE YOMGMV   , ONLY : TGMV
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE PARDIM   , ONLY : JPMXLE, JPMXGL
-USE YOMCT0   , ONLY : LELAM
 USE YOMMP0   , ONLY : NPROC
 USE YOMLUN   , ONLY : NULOUT
 USE YOMJG    , ONLY : TYPE_JB_STRUCT
@@ -61,12 +61,14 @@ USE YOMCST   , ONLY : RPI
 USE YOMGRIB  , ONLY : NGRBVO, NGRBU, NGRBQ, NGRBUCTP, NGRBUCLN, NGRBUCDV,&
  & NGRBO3, NGRBD, NGRBT, NGRBLNSP
 USE YOMTRAJ  , ONLY : TRAJ_TYPE
-USE YOMVAR   , ONLY : NUPTRA
+USE YOMVAR   , ONLY : NUPTRA,LUSEWAVRENORM
 USE YOM_YGFL , ONLY : YGFL
 USE IOSTREAM_MIX, ONLY : SETUP_IOSTREAM, SETUP_IOREQUEST, IO_GET,&
  & CLOSE_IOSTREAM, TYPE_IOSTREAM, TYPE_IOREQUEST, IO_INQUIRE, CLOSE_IOREQUEST
 USE YOMFGER  , ONLY : JPMAXVAR
 USE TRAJECTORY_MOD, ONLY: GET_TRAJ_GRID, LTRAJHR, LTRAJHR_ALTI
+!USE YOMCT0   , ONLY : LELAM
+
 
 !     -----------------------------------------------------------------------
 
@@ -149,6 +151,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "susepfce.intfb.h"
 #include "sushfce.intfb.h"
 #include "suvifce.intfb.h"
+#include "suseprenormfce.intfb.h"
+#include "suinrenormfce.intfb.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUINFCE',0,ZHOOK_HANDLE)
@@ -764,6 +768,16 @@ DO JKGLO=1,NGPTOT,NPROMA
   CALL SUSEPFCE(YDGEOMETRY,ICEND,JKGLO,YDGSGEOM(IBL)%GM(1:ICEND),&
                & YD_JB_STRUCT%JB_DATA%FGMWNE(JKGLO:MIN(NGPTOT,JKGLO+NPROMA-1)),YD_JB_STRUCT)
 ENDDO
+
+!* 10. Load and use renormalisation factors. 
+IF(LUSEWAVRENORM)THEN 
+!! Read the renormalisation and store it in fcerenbuf
+  CALL SUINRENORMFCE(YDGEOMETRY,YDGMV,YDGMV5,YDSURF,YD_BG,YD_JB_STRUCT,LDOOPS)
+  DO JKGLO=1,NGPTOT,NPROMA
+    ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+    CALL SUSEPRENORMFCE(YDGEOMETRY,ICEND,JKGLO,YD_JB_STRUCT)
+  ENDDO
+ENDIF 
 
 IF (.NOT.LLOOPS) THEN
   DEALLOCATE(ZGMV7)

@@ -41,7 +41,7 @@ SUBROUTINE FORECAST_ERROR(YDGEOMETRY,YDFIELDS,YDMTRAJ,YD_BACKGROUND,YD_TRAJEC,YD
 !        M.Fisher      15-Feb-2013 Introcude CVA_STRUCT and SCALP_STRUCT
 !        Y.Michel      10-Mar-2015 Local Correlation Tensor
 !        A. Geer       27 Jul 2015 More OOPS cleaning: VARBC encapsulated in an object
-
+!        V.Chabot      27-Janv-2016 Renormalisation coefficient for wavelet correlation matrix 
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -59,7 +59,7 @@ USE YOMVAR   , ONLY : CFNSIGF, NSIM4D, NBGVECS, NITER, NITER_MIN,&
  & N_DIAGS_CONVERGENCE, N_DIAGS_EIGENVECS, EVBCGL, LVARBC, LPROPTL,&
  & L_ABS_CONVERGENCE, L_INFO_CONVERGENCE, RTOL_CHECK_GRADIENT,&
  & LTSCV, LBACKGE, LMODERR, LJBIMPACT, LBACKGECV,&
- & L_CHECK_GRADIENT, LDIAG_LCT, LINITCV
+ & L_CHECK_GRADIENT, LDIAG_LCT, LINITCV, LBACKGERENORM
 USE YOMDIAGVAR,ONLY : DIAG_4DVAR
 USE YOMCMA   , ONLY : NRESUPD
 USE YOMCVA   , ONLY : CVA_STRUCT, SCALP_STRUCT
@@ -91,6 +91,7 @@ TYPE(MTRAJ),       INTENT(INOUT) :: YDMTRAJ
 TYPE(TRAJ_TYPE),   INTENT(INOUT) :: YD_BACKGROUND
 TYPE(TRAJ_TYPE),   INTENT(IN)    :: YD_TRAJEC
 TYPE(CLASS_VARBC), INTENT(INOUT) :: YDVARBC
+
 
 EXTERNAL PROSCA
 
@@ -141,6 +142,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "adjotest.intfb.h"
 #include "djbdy.intfb.h"
 #include "writelct.intfb.h"
+#include "sujbwavrenorm.intfb.h"
 !     ------------------------------------------------------------------
 
 !        1.2 Diagnose background error spread and/or setup, 
@@ -195,6 +197,11 @@ IF (LBACKG) THEN
     IF (JB_STRUCT%CONFIG%LINFLATCALC) THEN
       CALL INFLCALC(YDDIMV)
     ENDIF
+  ENDIF
+  IF(LBACKGERENORM) THEN 
+     WRITE(NULOUT,*) '---- Variational job: Compute renormalisation coefficient',&
+      & 'for the wavelet correlation matrix  -------------------'
+     CALL SUJBWAVRENORM(YDGEOMETRY,YDFIELDS,YDMTRAJ,JB_STRUCT)
   ENDIF
 ENDIF
 

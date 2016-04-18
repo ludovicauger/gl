@@ -1,4 +1,4 @@
-SUBROUTINE SUJBWAVELET(YDGEOMETRY,YDFIELDS,YDMTRAJ,YD_JB_STRUCT)
+SUBROUTINE SUJBWAVELET(YDGEOMETRY,YDFIELDS,YDMTRAJ,YD_JB_STRUCT,CLFILE)
 !DEC$ OPTIMIZE:1
 
 !      SUJBWAVELET - Set up vertical correlation matrices for wavelet Jb
@@ -27,7 +27,7 @@ SUBROUTINE SUJBWAVELET(YDGEOMETRY,YDFIELDS,YDMTRAJ,YD_JB_STRUCT)
 !      K. Yessad (July 2014): Move some variables.
 !      M. Fisher    09-Sep-2015   Move CALL SUJBWAVSTATS up, and split out SUJBWAVELET_STDEVS
 !      A. Geer      27-Jul-2015   VarBC is now an object passed by argument, for OOPS
-
+!      V.Chabot Let the possibility to load another wavelet file (in order to read two differents wavelet files in the same task).
 !     -----------------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -47,7 +47,7 @@ USE IOSTREAM_MIX, ONLY : SETUP_IOSTREAM, SETUP_IOREQUEST, IO_GET,&
 ! Parameters for volcano SO2 JB
 USE YOMCHEM,    ONLY : YRCHEM
 USE YOMRIP,     ONLY : YRRIP
-
+USE YOMVAR,    ONLY : LBACKGERENORM
 !     -----------------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -56,7 +56,7 @@ TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
 TYPE(FIELDS), INTENT(INOUT)  :: YDFIELDS
 TYPE(MTRAJ), INTENT(INOUT)   :: YDMTRAJ
 TYPE(TYPE_JB_STRUCT), INTENT(INOUT) :: YD_JB_STRUCT
-
+CHARACTER(LEN=*) :: CLFILE
 INTEGER(KIND=JPIM) :: JSCALE, JN, INSCALES, IOMASTER, ITAG, ICUTOFF,&
                     & JJ, IPTOTG, ICUT, ILATS, ILEVS,&
                     & JFIELD, IFIELD,&
@@ -73,7 +73,8 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZBUF(:), ZBUF2(:,:)
 
 CHARACTER(LEN=10) :: CLID
 CHARACTER(LEN=70) :: CLCOM
-CHARACTER(LEN=40) :: CLFILE,CLV,CLV_FIRST
+CHARACTER(LEN=40) :: CLV,CLV_FIRST
+
 
 REAL(KIND=JPRB) ::  ZFCEMN2D(1),ZFGSCNM(1,0:YDGEOMETRY%YRDIM%NSMAX)
 LOGICAL :: LLFIRST, LL_CLV_CONSUMED, LL_MATCHED(YD_JB_STRUCT%CONFIG%N_SPJB_VARS)
@@ -112,7 +113,13 @@ ASSOCIATE(NCHEM=>YGFL%NCHEM, NCHEM_ASSIM=>YGFL%NCHEM_ASSIM, NGHG=>YGFL%NGHG, &
 IOMASTER=1
 ITAG = MTAGFCE+200
 
-CLFILE='wavelet.cv'
+!IF (JB_STRUCT%WJBCONF%LJBWSTATS.AND.LBACKGERENORM)THEN
+! ! The file name should be the one created in sujbwavwri.F90
+! WRITE(CLMAX,'(I3)') NSMAX
+! CLFILE='wavelet_out_T'//TRIM(ADJUSTL(CLMAX))//'.cv'
+!ELSE
+!  CLFILE='wavelet.cv'
+!END IF 
 WRITE (NULOUT,*) '  Opening input file ',CLFILE
 CALL SETUP_IOSTREAM(YL_IOSTREAM,'CIO',CLFILE,CDMODE='r',KIOMASTER=IOMASTER)
 CALL SETUP_IOREQUEST(YL_IOREQUEST,'RAW')

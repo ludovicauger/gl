@@ -62,6 +62,7 @@ SUBROUTINE SUJB(YDGEOMETRY,YDJBS, YDCVA_DATA)
 !       25-Fev-2014  Y. Michel     : Options for filtering of variances with criterion
 !                                    and on the fly computations
 !       04-Feb-2015  E. Holm       : Introduce LONLINEWEIGHTED_HYBRID_JB
+!       30-Mar-2016  V.Chabot     : Possibility to specify some scales for wavelet diagnostic. 
 !     End Modifications
 !     ------------------------------------------------------------------
 
@@ -173,6 +174,8 @@ YDJBS%WJBCONF%L_CALCULATE_JBW_INV  = .FALSE.
 YDJBS%WJBCONF%LEDA_READ_AV  = .TRUE.
 YDJBS%WJBCONF%LJBWFDMEM  = .FALSE.
 YDJBS%WJBCONF%LJBWHYB  = .FALSE.
+YDJBS%WJBCONF%N_FirstScale =1 
+YDJBS%WJBCONF%N_LastScale  =-1
 YDJBS%WJBCONF%CINBGSTATES = 'state_'
 YDJBS%WJBCONF%N_BGMEMBERS  = 0
 YDJBS%WJBCONF%N_BGDATES    = 0
