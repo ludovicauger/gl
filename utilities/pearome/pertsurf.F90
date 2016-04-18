@@ -17,18 +17,19 @@ program pertsurf
   !  Purpose: randomly perturb fields in Surfex FA file - F.Bouttier CNRM Aug 2014
   !  Method: read fields, perturb them using recursive filters & clipping, write them
 
+  USE PARKIND1, ONLY : JPIM, JPRB
   USE YOMLUN  , ONLY : NULOUT
   USE GLOBVAR1 , ONLY : jpint,jpreal,ilun,imnbuf,cformat,isfxnew
   implicit none
-  integer,parameter :: maxfld=100                ! maximum number of perturbed fields
-  integer,allocatable :: iseeds(:)
+  integer(kind=JPIM),parameter :: maxfld=100                ! maximum number of perturbed fields
+  integer(kind=JPIM),allocatable :: iseeds(:)
   integer(KIND=jpint) :: icadim(5)
-  integer :: iret,inrec,ilen,icomment,idummy
-  integer :: jpar,ii,npar,iseed,inx,iny,iradius,inbiter
+  integer(kind=JPIM) :: iret,inrec,ilen,icomment,idummy
+  integer(kind=JPIM) :: jpar,ii,npar,iseed,inx,iny,iradius,inbiter
   character(len=200) :: cfdir,cfsfc,cparname(maxfld),ctype,creq
-  real :: zpertstd(maxfld)
-  real,allocatable :: zpat(:,:)
-  real :: zclip
+  real(kind=JPRB) :: zpertstd(maxfld)
+  real(kind=JPRB),allocatable :: zpat(:,:)
+  real(kind=JPRB) :: zclip
 
   !#include "abor1.intfb.h"
 
@@ -56,7 +57,6 @@ program pertsurf
 
   ! Initialize the MPI library:
   !call MPI_INIT(ierr)
-
 
   ! Initialize random seed = f( BaseDate , MemberIndex )
 
@@ -117,25 +117,25 @@ program pertsurf
 
     select case(trim(creq))
       case('VEG')
-        call applypert('VEG','',zpertstd(jpar),zpat,inx,iny,0.01,0.95)
+        call applypert('VEG','',zpertstd(jpar),zpat,inx,iny,0.01_JPRB,0.95_JPRB)
       case('LAI')
-        call applypert('LAI','',zpertstd(jpar),zpat,inx,iny,0.1,6.)
+        call applypert('LAI','',zpertstd(jpar),zpat,inx,iny,0.1_JPRB,6.0_JPRB)
       case('CV')
-        call applypert('CV' ,'',zpertstd(jpar),zpat,inx,iny,0.5e-5,4.e-5)
+        call applypert('CV' ,'',zpertstd(jpar),zpat,inx,iny,0.5e-5_JPRB,4.e-5_JPRB)
       case('Z0')
-        call applypert('Z0VEG','PERTZ0LAND',zpertstd(jpar),zpat,inx,iny,0.05,4.)
-        call applypert('SST','PERTSEAFLUX',zpertstd(jpar),zpat,inx,iny,0.05,4.)
+        call applypert('Z0VEG','PERTZ0LAND',zpertstd(jpar),zpat,inx,iny,0.05_JPRB,4.0_JPRB)
+        call applypert('SST','PERTSEAFLUX',zpertstd(jpar),zpat,inx,iny,0.05_JPRB,4.0_JPRB)
       case('ALB')
-        call applypert('ALBNIR_ISBA','PERTALB',zpertstd(jpar),zpat,inx,iny,0.5,1.5)
+        call applypert('ALBNIR_ISBA','PERTALB',zpertstd(jpar),zpat,inx,iny,0.5_JPRB,1.5_JPRB)
       case('TS')
-        call applypert('SST','' ,zpertstd(jpar),zpat,inx,iny,272.,350.)
-        call applypert('TG1','' ,zpertstd(jpar),zpat,inx,iny,240.,350.)
-        call applypert('TG2','' ,zpertstd(jpar),zpat,inx,iny,240.,350.)
+        call applypert('SST','' ,zpertstd(jpar),zpat,inx,iny,272._JPRB,350._JPRB)
+        call applypert('TG1','' ,zpertstd(jpar),zpat,inx,iny,240._JPRB,350._JPRB)
+        call applypert('TG2','' ,zpertstd(jpar),zpat,inx,iny,240._JPRB,350._JPRB)
       case('WG')
-        call applypert('WG1','' ,zpertstd(jpar),zpat,inx,iny,0.001,0.6)
-        call applypert('WG2','' ,zpertstd(jpar),zpat,inx,iny,0.001,0.6)
+        call applypert('WG1','' ,zpertstd(jpar),zpat,inx,iny,0.001_JPRB,0.6_JPRB)
+        call applypert('WG2','' ,zpertstd(jpar),zpat,inx,iny,0.001_JPRB,0.6_JPRB)
       case('SNOW')
-        call applypert('WSNOW_VEG1',''  ,zpertstd(jpar),zpat,inx,iny,0.1,500.)
+        call applypert('WSN_VEG1',''  ,zpertstd(jpar),zpat,inx,iny,0.1_JPRB,500._JPRB)
       case default ; call abor1('error, unsupported parameter name.')
     end select
 
@@ -164,18 +164,19 @@ subroutine applypert(cdreq,cdwrit,pstd,ppat,knx,kny,pclip1,pclip2)         ! App
   !   * perturbations are either multiplicative or additive
   !   * perturbations are either written as new fields, or applied to preexisting fields
 
+  USE PARKIND1, ONLY : JPIM, JPRB
   use globvar1,only: jpreal,ilun,imnbuf,cformat,zfabuf, &
                     isfxnew,csfxold,csfxnew
   USE YOMLUN  , ONLY : NULOUT
   implicit none
   character(len=*),intent(in) :: cdreq                    ! LFI fieldname to perturb
   character(len=*),intent(in) :: cdwrit                   ! or, LFI fieldname where to write perturb
-  real,intent(in) :: ppat(knx,kny),pstd                   ! random pattern and requested stdev of perturbation
-  integer,intent(in) :: knx,kny
-  real,intent(in) :: pclip1,pclip2                        ! do not perturb values outside this clipping interval
-  integer :: iret,ilen,icomment,idummy,ilev
-  integer :: ifoo, jx, jy, ii
-  integer :: ingrib,inbits,istron,ipuila,ipuilam   ! grib coding options in FA software
+  real(kind=JPRB),intent(in) :: ppat(knx,kny),pstd                   ! random pattern and requested stdev of perturbation
+  integer(kind=JPIM),intent(in) :: knx,kny
+  real(kind=JPRB),intent(in) :: pclip1,pclip2                        ! do not perturb values outside this clipping interval
+  integer(kind=JPIM) :: iret,ilen,icomment,idummy,ilev
+  integer(kind=JPIM) :: ifoo, jx, jy, ii
+  integer(kind=JPIM) :: ingrib,inbits,istron,ipuila,ipuilam   ! grib coding options in FA software
   real(KIND=jpreal) :: zval,znew,zminold,zmaxold,zminnew,zmaxnew
   logical :: lwritepat               ! true means we only write the clipped perturbation pattern
   logical :: lexist,lspectral
@@ -195,7 +196,7 @@ subroutine applypert(cdreq,cdwrit,pstd,ppat,knx,kny,pclip1,pclip2)         ! App
     ! Mais pourquoi n'utilise-t-on pas les memes noms en FA et LFI ?!?
     cverco='SFX.' ; ilev=0
     cbuf=trim(cdreq)//'                         '
-    if( (cbuf(1:2)=='TG')   .or.(cbuf(1:2)=='WG')      .or.(cbuf(2:5)=='SNOW').or.  &
+    if( (cbuf(1:2)=='TG')   .or.(cbuf(1:2)=='WG')      .or.(cbuf(2:3)=='SN').or.  &
         (cbuf(1:3)=='ALB')  .or.(cbuf(1:2)=='Z0')      .or.                          &
         (trim(cbuf)=='VEG') .or.(trim(cbuf)=='LAI')    .or. &
         (trim(cbuf)=='CV')   .or.(trim(cbuf)=='RSMIN') )then
@@ -230,11 +231,6 @@ subroutine applypert(cdreq,cdwrit,pstd,ppat,knx,kny,pclip1,pclip2)         ! App
     call lfilec(iret,ilun,trim(cdreq),imnbuf,ilen)     ! read field
     icomment=imnbuf(2)+2
     WRITE(NULOUT,*) '      comment length=',icomment
-    !do jx=knx-20,knx ; do jy=1,20
-    !    ifoo=imnbuf( icomment+1+ jy*(inx+2) + jx )
-    !    print*,'DBUGjx,jy,val=',jx,jy,ifoo,transfer(ifoo,zval)
-    !enddo ; enddo
-
   endif
 
   zminold=huge(zval) ; zminnew=zminold ; zmaxold=-zminold ; zmaxnew=-zminold
@@ -242,9 +238,6 @@ subroutine applypert(cdreq,cdwrit,pstd,ppat,knx,kny,pclip1,pclip2)         ! App
     do jy=1,kny
       if(trim(cformat)=='fa') then
         zval=zfabuf(jx,jy)
-        !if (jx==500) then 
-        !  print*,'zval=',zval
-        !endif
       else
         ii=icomment+1+ jy*(knx+2) + jx      ! convert LFI ints to reals
         zval=transfer(imnbuf(ii),zval)
@@ -284,9 +277,6 @@ subroutine applypert(cdreq,cdwrit,pstd,ppat,knx,kny,pclip1,pclip2)         ! App
       if(trim(cformat)=='fa') then
         zfabuf(jx,jy)=znew
       else
-        !if (jx==500) then
-        !  print*,'imnbuf,zval=,znew,imnbuf=',imnbuf(ii),zval,znew,transfer(znew,ifoo)
-        !endif
         imnbuf(ii)=transfer(znew,ifoo)           ! convert reals to LFI ints
       endif
     enddo
@@ -329,32 +319,33 @@ subroutine genpat(px,knx,kny,cdtag,krad,kiter,pclip)
   !         2) apply smoothing by digital filter
   !         3) normalize so that pattern mean is zero, stdev is one
 
+  USE PARKIND1, ONLY : JPIM, JPRB
   USE YOMLUN  , ONLY : NULOUT
 
   implicit none
-  integer,intent(in) :: knx,kny
-  integer,intent(in) :: krad,kiter    ! smoother stencil radius, nb of smoother iterations
+  integer(kind=JPIM),intent(in) :: knx,kny
+  integer(kind=JPIM),intent(in) :: krad,kiter    ! smoother stencil radius, nb of smoother iterations
                                       ! on Arome-2.5km grid recursive filter: 
                                       !       rad10x10iter -> correl=50pt=125km
                                       !       rad24x10iter -> correl=300km
-  integer :: jj,jx,jy,jlag
-  integer,parameter :: nlag=30                     ! nb of points over which variogram is diagnosed
-  integer :: ipop(0:nlag)
-  integer :: iext
+  integer(kind=JPIM) :: jj,jx,jy,jlag
+  integer(kind=JPIM),parameter :: nlag=30                     ! nb of points over which variogram is diagnosed
+  integer(kind=JPIM) :: ipop(0:nlag)
+  integer(kind=JPIM) :: iext
   !----
   character(len=*),intent(in) :: cdtag            ! only used to identify plots
   !----
-  real,intent(in) :: pclip            ! clipping ratio (unit =stdev), usually 2.
-  real,intent(out) :: px(knx,kny)     ! random pattern
-  real :: zz,zmin,zmax,zsum,zsum2,zavg,zvar,zlag
-  real :: zcov(0:nlag),zs1(0:nlag),zs2(0:nlag)
-  real,allocatable :: zbuf(:,:)                ! canvas, size(1-iext:knx,1-iext:kny)
+  real(kind=JPRB),intent(in) :: pclip            ! clipping ratio (unit =stdev), usually 2.
+  real(kind=JPRB),intent(out) :: px(knx,kny)     ! random pattern
+  real(kind=JPRB) :: zz,zmin,zmax,zsum,zsum2,zavg,zvar,zlag
+  real(kind=JPRB) :: zcov(0:nlag),zs1(0:nlag),zs2(0:nlag)
+  real(kind=JPRB),allocatable :: zbuf(:,:)                ! canvas, size(1-iext:knx,1-iext:kny)
   !----
   logical, parameter :: lvariogram=.true.         ! activates variogram diagnostic
   logical, parameter :: lplot=.true.              ! activates ascii pattern writing for plots
 
   ! generate white noise pattern
-  WRITE(NULOUT,*) 'genpat: smoother radius=',krad,'  iteration=',kiter
+  WRITE(NULOUT,*),'genpat: smoother radius=',krad,'  iteration=',kiter
 
   ! allocate random noise canvas with suitable overdimensioning
   if(allocated(zbuf)) deallocate(zbuf)
@@ -363,7 +354,6 @@ subroutine genpat(px,knx,kny,cdtag,krad,kiter,pclip)
 
   ! fill canvas with white noise and filter it
   call random_number(zbuf(:,:))
-  !print*,'zbuf=',zbuf
   do jj=1,kiter
     if(jj==1) print*,'genpat: filter:recursive'
     call filtrec(zbuf,knx+iext,kny+iext,krad)
@@ -401,7 +391,6 @@ subroutine genpat(px,knx,kny,cdtag,krad,kiter,pclip)
   enddo
   zavg = zsum / real( knx * kny )
   zvar = zsum2 / real( knx * kny ) - zavg**2
-  !print '('' genpat: clipped pattern has avg, stdev ='',2f10.7)',zvar,tiny(zvar)
   WRITE(NULOUT,*) 'kindreal=',kind(zsum)
   WRITE(NULOUT,*) 'knx,kny,zsum,zsum2,zavg,zmin,zmax=',knx,kny,zsum,zsum2,zavg,zmin,zmax
   if(zvar<tiny(zvar)) call abor1('genpat internal error - clipped pattern has nonpositive variance')
@@ -477,11 +466,13 @@ CONTAINS !---------------------------------------------------
 
   subroutine filtrec(pf,kni,knj,krad)            ! low-pass filter using recursive filters
 
+    USE PARKIND1, ONLY : JPIM, JPRB
+
     implicit none
-    integer,intent(in) :: kni,knj,krad
-    real,intent(inout) :: pf(kni,knj)
-    integer :: ji,jj,jx,jy
-    real :: zf(kni,knj),zsum,znorm,za
+    integer(kind=JPIM),intent(in) :: kni,knj,krad
+    real(kind=JPRB),intent(inout) :: pf(kni,knj)
+    integer(kind=JPIM) :: ji,jj,jx,jy
+    real(kind=JPRB) :: zf(kni,knj),zsum,znorm,za
 
     znorm=real(krad)             ! sum of values in a 1D flat recursive filter 
     ! Y-sweep
@@ -513,22 +504,23 @@ subroutine updatesfx(klun)
 ! Purpose: update the Index of an SFX file when new fields are created.
 ! Method: each new field uses an 'old' field from which to copy the index parameters.
 
+  USE PARKIND1, ONLY : JPIM, JPRB
   USE YOMLUN  , ONLY : NULOUT
   use globvar1,only: jpint,isfxnew,csfxold,csfxnew
   implicit none
-  integer,intent(in) :: klun
-  integer :: jj,jk,iret,ilen,ipos,ii
-  real :: r
+  integer(kind=JPIM),intent(in) :: klun
+  integer(kind=JPIM) :: jj,jk,iret,ilen,ipos,ii
+  real(kind=JPRB) :: r
   character(len=1) :: cbuf
   logical :: lverb=.true.
 
   ! storage for Philou's SFX index
-  integer :: nidx,nidxnew
+  integer(kind=JPIM) :: nidx,nidxnew
   integer(kind=jpint) :: i8
   integer(kind=jpint),allocatable :: ibuf(:)
-  integer, allocatable :: idim1(:),idim2(:)
-  integer, parameter :: jpsizename=32     ! number of ints to store a name
-  integer, parameter :: jpsizetype=2      ! number of ints to store a type
+  integer(kind=JPIM), allocatable :: idim1(:),idim2(:)
+  integer(kind=JPIM), parameter :: jpsizename=32     ! number of ints to store a name
+  integer(kind=JPIM), parameter :: jpsizetype=2      ! number of ints to store a type
   character(len=jpsizename),allocatable :: cname(:)
   character(len=jpsizetype),allocatable :: ctype(:)
 
@@ -544,18 +536,6 @@ subroutine updatesfx(klun)
     if(lverb) WRITE(NULOUT,*) 'index size=',nidx,'   future index size=',nidxnew
     allocate(ibuf(nidxnew*jpsizename), &
              idim1(nidxnew),idim2(nidxnew),cname(nidxnew),ctype(nidxnew))
-
-    !!! test !!!
-  !print*,'test transfert=',transfer(1.0,ii)
-  !print*,'kind ii=',kind(ii)
-  !ii=87
-  !print*,'test transfert=',transfer(ii,cbuf)
-  !cbuf='W'
-  !print*,'test transfert=',transfer(cbuf,ii)
-  !cbuf=''
-  !print*,'kind cbuf=',kind(cbuf)
-  !print*,'test transfert=',transfer(ii,cbuf)
-
     call lfinfo(iret,klun,'SFX._FBUF_DIM1',ilen,ipos)
     if(ilen/=nidx) call abor1('updatesfx:error sfx dim1/=ilen')
     call lfilec(iret,klun,'SFX._FBUF_DIM1',ibuf,ilen)
@@ -575,8 +555,6 @@ subroutine updatesfx(klun)
         ii=ii+1
         if(ii>size(ibuf)) call abor1('updatesfx:internal error on sfxname indexing')
         cname(jj)=trim(cname(jj))//CHAR(ibuf(ii))
-        !cname(jj)=trim(cname(jj))//transfer(ibuf(ii),cbuf)
-        !print*,'ibuf=,',ibuf(ii),'char=',CHAR(ibuf(ii))
       enddo
     enddo
 
@@ -588,7 +566,6 @@ subroutine updatesfx(klun)
       do jk=1,jpsizetype
         ii=ii+1
         if(ii>size(ibuf)) call abor1('updatesfx:internal error on sfxname indexing')
-        !ctype(jj)=trim(ctype(jj))//transfer(ibuf(ii),cbuf)
         ctype(jj)=trim(ctype(jj))//CHAR(ibuf(ii))
       enddo
     enddo
@@ -653,9 +630,7 @@ subroutine updatesfx(klun)
       do jk=1,jpsizename
         ii=ii+1
         if(ii>size(ibuf)) call abor1('updatesfx:internal error on sfxname indexing')
-        !ibuf(ii)=transfer(cname(jj)(jk:jk),i8)
         ibuf(ii)=ichar(cname(jj)(jk:jk))
-        !print*,'cname(jj)(jk:jk)=',cname(jj)(jk:jk),'ibuf(ii)=',ibuf(ii)
       enddo
     enddo
     call lfiecr(iret,klun,'SFX._FBUF_NAME',ibuf,nidxnew*jpsizename)
@@ -664,9 +639,7 @@ subroutine updatesfx(klun)
       do jk=1,jpsizetype
         ii=ii+1
         if(ii>size(ibuf)) call abor1('updatesfx:internal error on sfxtype indexing')
-        !ibuf(ii)=transfer(ctype(jj)(jk:jk),i8)
         ibuf(ii)=ichar(ctype(jj)(jk:jk))
-        !print*,'ctype(jj)(jk:jk)=',ctype(jj)(jk:jk),'ibuf(ii)=',ibuf(ii)
       enddo
     enddo
     call lfiecr(iret,klun,'SFX._FBUF_TYPE',ibuf,nidxnew*jpsizetype)
