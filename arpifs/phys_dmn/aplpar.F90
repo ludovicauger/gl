@@ -3311,6 +3311,7 @@ IF(LMPHYS) THEN
 
   !-------------------------------------------------
   ! PCMT convection scheme.
+  ! Ajout de commentaire test.
   !-------------------------------------------------
 
   IF(LGPCMT) CALL ACPCMT(YDGEOMETRY%YRDIM,YDGEOMETRY%YREGEO, KIDIA,KFDIA,KLON,NTCVIM,KLEV,&
