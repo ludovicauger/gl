@@ -455,6 +455,7 @@ CALL ECR1D(IULLFA,'PMU0',PMU0,KLON,NPROMA)
       ! Close SCM file.
       ! -------------------------------------------------
       !
+CALL FLUSH(IULLFA)
 CALL LFAFER(IULLFA)
 
 !-----------------------------------------------------------------

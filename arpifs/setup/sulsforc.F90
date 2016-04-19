@@ -147,7 +147,7 @@ NUS_FORC_NUM = 0
 NL_US_ADV_TIME(:) = 999
 
 LMUSCLFA=.FALSE.
-IMUSCLFA=86
+NMUSCLFA=86
 
 !         2. Read namelist for forcing
 
@@ -292,9 +292,9 @@ ENDIF
 !         5. Check print
 
 WRITE(UNIT=KULOUT,FMT='(&
- & ''LMUSCLFA = '',L5,''IMUSCLFA = '',I3, '' LGEOST_UV_FRC = '',L5,''RCORIO_FORC = '',E14.7          &
+ & ''LMUSCLFA = '',L5,''NMUSCLFA = '',I3, '' LGEOST_UV_FRC = '',L5,''RCORIO_FORC = '',E14.7          &
  & '' NGEOST_UV_FREQ = '',I5,'' NGEOST_UV_DEB = '',I3,'' NGEOST_UV_NUM = '',I3 )') &
- & LMUSCLFA, IMUSCLFA, LGEOST_UV_FRC, RCORIO_FORC, NGEOST_UV_FREQ, NGEOST_U_DEB, NGEOST_U_NUM
+ & LMUSCLFA, NMUSCLFA, LGEOST_UV_FRC, RCORIO_FORC, NGEOST_UV_FREQ, NGEOST_U_DEB, NGEOST_U_NUM
 
 WRITE(UNIT=KULOUT,FMT='(''  LUV_ADV_FRC = '',L5,                           &
  & '' NUV_ADV_FREQ = '',I5,'' NU_ADV_DEB = '',I3,'' NU_ADV_NUM = '',I3, &

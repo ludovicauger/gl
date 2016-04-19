@@ -408,7 +408,7 @@ ZABSTD(:,:,:) = ABS(ZTEND(:,:,:))
 !              --------------------------------------
 
 JWIDTH   = GCHET%NWIDTH
-ZEPS     = 1.0E-20_JPRB
+ZEPS     = 1.0E-30_JPRB
 ZPREC    = LOG(GCHETN%APREC)
 ZSTCL(:) = LOG(GCHETN%STARTCLASS(:))
 
