@@ -60,12 +60,13 @@ SUBROUTINE SUPP(CDPATH)
 !      JJMorcrette 20130730 15-variable aerosol model
 !      F. Vana     12-Dec-2014  Fix for single precision
 !      R. Forbes   10-Jan-2015 Added FZRA freezing rain
+!      R. El Khatib 07-Mar-2016 Pruning of ISP
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     , JPRB
 USE YOMHOOK  , ONLY : LHOOK    , DR_HOOK
 USE YOMCT0   , ONLY : CNPPATH  ,CFDIRLST ,LECFPOS    ,LECMWF
-USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NPPPSH
+USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMCST   , ONLY : ROMEGA   ,RA       ,RG
 USE YOMMP0   , ONLY : NSTROUT  ,NOUTTYPE
 USE YOMGRIB  , ONLY : NGRBBV    ,NGRBZ    ,NGRBT    ,NGRBQ    ,&
@@ -105,7 +106,7 @@ USE YOMPHY   , ONLY : YRPHY
 USE YOM_GRIB_CODES , ONLY : NGRBCVL, NGRBCVH, NGRBTVL, NGRBTVH
 USE YOMPPC   , ONLY : JPO2DGG  ,JPO3DSPM ,JPO3DGG  ,M2DGGP   ,&
  & M3DSPM   ,M2DGGPL  ,M3DGGM   ,NO2DGG   ,NO3DSPM  ,NO2DGGL  ,NO3DGGM  ,&
- & LRSUP    ,LMOVPH   ,LOPPCNT  ,LRSACC  
+ & LRSUP    ,LOPPCNT  ,LRSACC  
 USE YOMANGM  , ONLY : RXPS     ,RX3PS    ,RXUV     ,RX3UV    ,&
  & X1APNH   ,X2APNH   ,X3APNH   ,X1BPNH   ,X2BPNH   ,&
  & X3BPNH   ,X1APSH   ,X2APSH   ,X3APSH   ,X1BPSH   ,&
@@ -146,10 +147,6 @@ ASSOCIATE(YQ=>YGFL%YQ, YCHEM=>YGFL%YCHEM, &
 
 !*       1.    Set default values of control parameters.
 !              -----------------------------------------
-
-!        1.1 Set implicit default values for ISP (YOMPPC)
-
-LMOVPH = .FALSE.
 
 !        1.2 Set implicit default values for LRSUP, LRSACC (YOMPPC)
 
@@ -383,8 +380,6 @@ ELSE
   CLOSE(NULNAM)
 ENDIF
 
-LMOVPH=LMOVPH.AND.LMPHYS
-
 IF(NO2DGG == 0) THEN
   LRSUP = .FALSE.
 ENDIF
@@ -470,10 +465,6 @@ IF(NO3DGGM /= 0) THEN
   WRITE(NULOUT,'(24(1X,I6))') M3DGGM(1:NO3DGGM)
 ENDIF
 WRITE(NULOUT,'('' LRSUP ='',L2)') LRSUP
-WRITE(NULOUT,'('' ISP: LMOVPH ='',L2)') LMOVPH
-IF (LMOVPH) THEN
-  WRITE (NULOUT,*) 'GRID-POINT POST PROCESSING WILL BE WRITTEN ON UNIT ',NPPPSH
-ENDIF
 
 !     ------------------------------------------------------------------
 

@@ -40,6 +40,7 @@ SUBROUTINE SURES(KULOUT)
 !      Modified by R. El Khatib : 04-08-12 : print LFASTRES
 !      Modified by R. El Khatib : 04-10-12 : path for cp in movies restart
 !      K. Yessad (July 2014): Move some variables.
+!      R. El Khatib 07-Mar-2016 Pruning of ISP
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -49,7 +50,7 @@ USE YOMCT0   , ONLY : LSMSSIG, LECMWF
 USE YOMMP0   , ONLY : MYPROC
 USE YOMRIP   , ONLY : YRRIP
 USE YOMRES   , ONLY : JPNWST, NRESTS, N1RFS, N2RFS, NFRRES, &
- & NFLSTOP, NFLREST, LSDHM, COPY, LDELRES
+ & NFLSTOP, NFLREST, LSDHM, LDELRES
 
 !     ------------------------------------------------------------------
 
@@ -90,7 +91,6 @@ DO J=0,JPNWST
 ENDDO
 LSDHM=.TRUE.
 LDELRES=.FALSE.
-COPY="cp"
 
 !        1.2 Modify default values according to LECMWF
 
@@ -134,7 +134,6 @@ WRITE(UNIT=KULOUT,FMT='('' NRESTS = '',40(1X,I1,1X))')NRESTS
 WRITE(UNIT=KULOUT,FMT='('' NFRRES = '',1X,I6)')NFRRES
 WRITE(UNIT=KULOUT,FMT='('' LSDHM = '',L2)') LSDHM
 WRITE(UNIT=KULOUT,FMT='('' LDELRES = '',L2)') LDELRES
-WRITE(UNIT=KULOUT,FMT='('' COPY = '',A10)') COPY
 
 !      -----------------------------------------------------------
 

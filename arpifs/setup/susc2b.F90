@@ -69,6 +69,7 @@ SUBROUTINE SUSC2B(YDGEOMETRY)
 !        T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !        J. Masek, 2013-11: Allocation of ACRANEB2 intermittent storage.
 !        K. Yessad (July 2014): Move some variables.
+!        R. El Khatib 07-Mar-2016 Pruning of ISP
 ! End Modifications
 !     ------------------------------------------------------------------
 
@@ -99,8 +100,6 @@ USE YOMGPPCB , ONLY : GPPCBUF
 USE PTRGPPC  , ONLY : YRPTRGPPC
 USE YOEWCOU  , ONLY : YREWCOU
 USE YOMLDDH  , ONLY : YRLDDH
-USE YOMPPC   , ONLY : LMOVPH
-USE YOMWM    , ONLY : YRWM
 USE EINT_MOD , ONLY : YROB, YROA, YRSL, YRAD, YRRI
 USE PTRSLB1  , ONLY : YRPTRSLB1
 USE PTRSLB2  , ONLY : YRPTRSLB2
@@ -496,14 +495,6 @@ IF(LNHDYN.AND.LTRAJNH) THEN
   IF(LLP) WRITE(IU,9) 'TRAJNH ',SIZE(YRTNH%TRAJNH),SHAPE(YRTNH%TRAJNH)
 ENDIF
 
-
-!*        3.3   ISP  WORK ARRAYS
-
-IF (LMOVPH) THEN
-  ALLOCATE(YRWM%FTHSOR(NGPTOT))
-  IF (LLP) WRITE(IU,9) 'FTHSOR   ',SIZE(YRWM%FTHSOR   ),SHAPE(YRWM%FTHSOR   )
-  YRWM%FTHSOR=0._JPRB
-ENDIF
 
 !*        3.5   Buffer SAVTEND
 

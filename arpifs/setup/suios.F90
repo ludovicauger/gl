@@ -39,14 +39,15 @@ SUBROUTINE SUIOS
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K.Yessad : 04-07-06 Old SUEIOS now in SUIOS.
 !      K. Yessad (Jan 2010): remove useless variables.
+!      R. El Khatib 07-Mar-2016 Pruning of ISP
 !     ------------------------------------------------------------------
 
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : CNMEXP, LECMWF
-USE YOMIOS   , ONLY : CIOSPRF, CIOISPRF, CFRCF
-USE YOMLUN   , ONLY : NULOUT, NULNAM
+USE YOMIOS   , ONLY : CIOSPRF, CFRCF
+USE YOMLUN   , ONLY : NULNAM
 
 IMPLICIT NONE
 
@@ -72,7 +73,6 @@ IF (LHOOK) CALL DR_HOOK('SUIOS',0,ZHOOK_HANDLE)
 
 CFRCF    = 'rcf'
 CIOSPRF  = 'srf'
-CIOISPRF = 'isprf'
 
 !        1.1.2 Modify default values according to LECMWF
 
@@ -80,7 +80,6 @@ IF (LECMWF) THEN
 ELSE
   CFRCF   = 'RFILE'//CNMEXP(1:4)
   CIOSPRF = 'RSPEC'//CNMEXP(1:4)
-  CIOISPRF= 'RFISP'//CNMEXP(1:4)
 ENDIF
 
 !*       1.2   READ NAMELIST.
