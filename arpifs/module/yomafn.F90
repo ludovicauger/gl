@@ -131,6 +131,7 @@ TYPE(FULLPOS_TYPE) :: TFP_UGST  ! U gusts
 TYPE(FULLPOS_TYPE) :: TFP_VGST  ! V gusts
 TYPE(FULLPOS_TYPE) :: TFP_FGST  ! module of gusts
 TYPE(FULLPOS_TYPE) :: TFP_HCLP  ! Height of the PBL
+TYPE(FULLPOS_TYPE) :: TFP_VEIN  ! ventilation index in PBL
 TYPE(FULLPOS_TYPE) :: TFP_UJET  ! ICAO jet U
 TYPE(FULLPOS_TYPE) :: TFP_VJET  ! ICAO jet V
 TYPE(FULLPOS_TYPE) :: TFP_PJET  ! ICAO jet pressure
@@ -566,6 +567,7 @@ TYPE(FPDSPHY) :: GFP_XTTR  !Top Thermal radiation
 TYPE(FPDSPHY) :: GFP_XCAPE !CAPE out of the model
 TYPE(FPDSPHY) :: GFP_XMOCO !MOCON out of the model
 TYPE(FPDSPHY) :: GFP_XCLPH !Height (in meters) of the PBL out of the model
+TYPE(FPDSPHY) :: GFP_XVEIN !Ventilation index in PBL
 TYPE(FPDSPHY) :: GFP_XGUST !Gusts out of the model
 TYPE(FPDSPHY) :: GFP_XUGST !U-momentum of gusts out of the model
 TYPE(FPDSPHY) :: GFP_XVGST !V-momentum of gusts out of the model
