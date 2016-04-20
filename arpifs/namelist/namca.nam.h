@@ -24,6 +24,7 @@
 !***  NLIVES: switch to choose number of lives (scaled by CAPE in callpar)
 !***  NFERTYRS: switch to choose max number of steps a cell can be fertile
 !***  RCA_SEEDPROB: Probability of random seeding for global CA
+!***  RCADELX : Length of individual CA cell (meters)
 !***  NDXUNREAL: set X component of unreal wind
 !***  NDYUNREAL: set Y component of unreal wind
 !***  NSPINUP  : set number of spin-up cycles for global pattern
@@ -35,4 +36,4 @@
 NAMELIST / NAMCA / LCUCONV_CA, LCA_ADVECT, LCA_GLOBAL, LCA_SMOOTH, LCA_TEST, &
  & CA_FORC, CA_WIND, CA_PROB, NFRCASEED, NLIVES, NFERTYRS, RCA_SEEDPROB, &
  & NTESTPROC,NTESTGP,NDXUNREAL,NDYUNREAL,NSPINUP,LCA_RANTROP,&
- & LCA_ADVTEST,LCA_EXTRACT,LCA_NBDEBUG
+ & LCA_ADVTEST,LCA_EXTRACT,LCA_NBDEBUG, RCADELX

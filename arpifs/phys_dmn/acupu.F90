@@ -82,6 +82,9 @@ SUBROUTINE ACUPU( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !     04-2007, L. Gerard 
 !     K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !     R. Brozkova (Jan 2013): moving LNEBINS to module.
+!     L. Gerard (Apr 2016):  New formulation of equiv cloud fraction for LCVCSD;
+!       LLFIX: more physical expression of  mutually exclusive conv and strat 
+!       cloud fractions; reorganize vertical loop.
 ! ----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY: JPIM, JPRB
@@ -132,21 +135,24 @@ REAL (KIND=JPRB) :: ZFCQING(KLON,0:KLEV)
 REAL (KIND=JPRB) :: ZFCQLNG(KLON,0:KLEV)
 REAL (KIND=JPRB) :: ZFCQVNG(KLON,0:KLEV)
 REAL (KIND=JPRB) :: ZPX(KLON), ZCC1(KLON), ZCS1(KLON)
-REAL(KIND=JPRB)  :: ZEPS0, ZFRCO, ZNEBC,ZNEI,ZNEQ,&
+REAL (KIND=JPRB) :: ZNEBC(KLON),ZFRCO(KLON)
+REAL(KIND=JPRB)  :: ZEPS0, ZNEI,ZNEQ,&
                  &  ZZ,ZZ1,ZZ2, ZCC,ZCS,ZNC,ZNT,ZDQIT,ZDQLT,&
                  &  ZQX0, ZQX1, ZDQI, ZDQL, ZDQV, ZDQC, ZQV0
+LOGICAL :: LLFIX
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! ----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACUPU',0,ZHOOK_HANDLE)
 ASSOCIATE(GRRMINA=>YRPHY0%GRRMINA, &
- & LNEBINS=>YRPHY%LNEBINS)
+ & LCVCSD=>YRPHY%LCVCSD, LNEBINS=>YRPHY%LNEBINS)
 ! ----------------------------------------------------------------------
 
 ! *
 ! ------------------------------------------------------------------
 !     I - INITIALISATIONS
 
+LLFIX=LCVCSD
 ZEPS0=1.E-12_JPRB
 
 ZFCQING=0._JPRB
@@ -201,80 +207,98 @@ ENDDO
 
 ! ------------------------------------------------------------------
 !    II - CALCULATIONS
+!
+! REM: AT ENTRY PUDAL is guaranteed to be in [0, GCVALMX]
 
 ZPX=0.0_JPRB
 PSIGP(KIDIA:KFDIA)=1.0_JPRB
 ZCC1=0.0_JPRB
 ZCS1=0.0_JPRB
 DO JLEV=KTDIA,KLEV
+  IF (LNEBINS) THEN
+     DO JLON=KIDIA,KFDIA
+        ZNEBC(JLON)=PDETFI(JLON,JLEV)+PUDAL(JLON,JLEV)
+     ENDDO
+  ELSE
+     DO JLON=KIDIA,KFDIA
+        ZNEBC(JLON)=PUNEBH(JLON,JLEV)+PUDAL(JLON,JLEV)
+     ENDDO
+  ENDIF
   DO JLON=KIDIA,KFDIA
-
-! EVALUATION of the Mean Grid Box CONVECTIVE fraction of condensate
-!         based on the ratio of *local* CONDENSATION
 ! ZFRCO = Convective fraction of the condensate at each level
-
-    ZZ=MAX(0.0_JPRB, 1.0_JPRB-PUDAL(JLON,JLEV))
-! MIN UD ENVT over vertical
-    PSIGP(JLON)=MIN(PSIGP(JLON),ZZ)
-! Micro-physical (Current time step)  ZNEBC:
-
-   IF (LNEBINS) THEN
-     ZNEBC=PDETFI(JLON,JLEV)+PUDAL(JLON,JLEV)
-   ELSE
-     ZNEBC=PUNEBH(JLON,JLEV)+PUDAL(JLON,JLEV)
-   ENDIF
-
-   ZCC= PFCCQL(JLON,JLEV)+PFCCQN(JLON,JLEV)
-   ZCS= PFCSQL(JLON,JLEV)+PFCSQN(JLON,JLEV)
-   ZNC=MAX(0.0_JPRB,ZCC-ZCC1(JLON))
-   ZNT=ZNC+MAX(0.0_JPRB,ZCS-ZCS1(JLON))
-   ZCC1(JLON)=ZCC
-   ZCS1(JLON)=ZCS
-   ! The convective fraction is reset to zero 
-   ! also if ZNEBC is too small
-   ZZ2=MAX(0.0_JPRB,SIGN(1.0_JPRB,ZNT-ZEPS0))&
-         & *MAX(0.0_JPRB,SIGN(1.0_JPRB,ZNEBC-GRRMINA))
-   ZFRCO=ZZ2*ZNC/(ZNT+(1.0_JPRB-ZZ2))
-
-
-!    COMPUTE REDUCED CLOUD FRACTIONS 
-!    -------------------------------
-! such that their sum is the (updated) total cloudiness
-!--------------
-! nc+ns
-      ZZ1=ZNEBC+PNEBE(JLON,JLEV)
-! n_tot=nc+ns-nc*ns
-      ZZ2=ZZ1-ZNEBC*PNEBE(JLON,JLEV)
-! STORE THE MAXIMUM CLOUD and MIN ud envt OVER VERTICAL
-      ZPX(JLON)=MAX(ZPX(JLON),ZZ2)
-
-      ZZ=MAX(0.0_JPRB,SIGN(1.0_JPRB,ZZ1-GRRMINA))
-! nc'=nc*ntot/(nc+ns)  or zero if (nc+ns)<1E-5
-      ZNEBC=ZZ*ZNEBC*ZZ2/(ZZ1+(1.0_JPRB-ZZ))
-! ns'=ns*ntot/(nc+ns)  or zero if (nc+ns)<1E-5
-      PNEBE(JLON,JLEV)=ZZ*PNEBE(JLON,JLEV)*ZZ2/(ZZ1+(1.0_JPRB-ZZ))
-
-!--------------
-
+!         based on the ratio of *local* CONDENSATION
+     ZCC= PFCCQL(JLON,JLEV)+PFCCQN(JLON,JLEV)
+     ZCS= PFCSQL(JLON,JLEV)+PFCSQN(JLON,JLEV)
+     ZNC=MAX(0.0_JPRB,ZCC-ZCC1(JLON))
+     ZNT=ZNC+MAX(0.0_JPRB,ZCS-ZCS1(JLON))
+     ZCC1(JLON)=ZCC
+     ZCS1(JLON)=ZCS
+! ZFRCO is reset to zero if total cond or ZNEBC is too small
+     ZZ2=MAX(0.0_JPRB,SIGN(1.0_JPRB,ZNT-ZEPS0))&
+        & *MAX(0.0_JPRB,SIGN(1.0_JPRB,ZNEBC(JLON)-GRRMINA))
+     ZFRCO(JLON)=ZZ2*ZNC/(ZNT+(1.0_JPRB-ZZ2))
+  ENDDO
+  IF(LLFIX) THEN
+   DO JLON=KIDIA,KFDIA
+! STRATIFORM FRACTION: (1-n_c)*PNEBE
+! THIS ENSURES THAT THEIR SUM IS THE (UPDATED) TOTAL CLOUDINESS <=1
+     PNEBE(JLON,JLEV)=PNEBE(JLON,JLEV)*(1._JPRB-ZNEBC(JLON))
+     ZPX(JLON)=MAX(ZPX(JLON),&
+                  & PNEBE(JLON,JLEV)+ZNEBC(JLON)-PUDAL(JLON,JLEV))
+   ENDDO
+  ELSE
+!----------
+! Old way to re-scale (nc,ns)->(nc',ns') ensuring nc'+ns'<=1
+! (conceptually wrong, kept for compatibility)
+    DO JLON=KIDIA,KFDIA
+        ZZ=MAX(0.0_JPRB, 1.0_JPRB-PUDAL(JLON,JLEV))
+        PSIGP(JLON)=MIN(PSIGP(JLON),ZZ)
+        ZZ1=ZNEBC(JLON)+PNEBE(JLON,JLEV)
+        ZZ2=ZZ1-ZNEBC(JLON)*PNEBE(JLON,JLEV)
+        ZPX(JLON)=MAX(ZPX(JLON),ZZ2)
+        ZZ=MAX(0.0_JPRB,SIGN(1.0_JPRB,ZZ1-GRRMINA))
+        ZNEBC(JLON)=ZZ*ZNEBC(JLON)*ZZ2/(ZZ1+(1.0_JPRB-ZZ))
+        PNEBE(JLON,JLEV)=ZZ*PNEBE(JLON,JLEV)*ZZ2/(ZZ1+(1.0_JPRB-ZZ))
+   ENDDO
+  ENDIF
+! COMPUTE EQUIVALENT CLOUD FRACTION FOR MICROPHYSICS
 ! ne: equivalent cloud fraction for microphysics
-!                (based on nc', ns' and zfrco)
-!          1/ne= (1-ZFRCO)^2/ns' + ZFRCO^2/nc'
-! if n's or n'c too small, use the bigger of them
-      ZZ1=MAX(0.0_JPRB,SIGN(1.0_JPRB,PNEBE(JLON,JLEV)-GRRMINA))
-      ZZ2=MAX(0.0_JPRB,SIGN(1.0_JPRB,ZNEBC-GRRMINA))
+!     nc, ns are now disjunct (nc+ns=nt<=1)
+  IF (LCVCSD) THEN
+!-------------
+! CSD FORMULATION, COMPATIBLE WITH SMALL ZFRCO DESPITE LARGE NC
+! ne=(1-ZFRCO)*nt+nc or ne=nt (if nt too small or ZFRCO<nc/nt)
+!-------------
+     DO JLON=KIDIA,KFDIA
+        ZNT=PNEBE(JLON,JLEV)+ZNEBC(JLON)
+        ZZ=MAX(0._JPRB,SIGN(1._JPRB, ZNT-GRRMINA))
+        PNEBE(JLON,JLEV)=ZNT*(1._JPRB-ZZ*MAX(0._JPRB,&
+                     & ZFRCO(JLON)-ZNEBC(JLON)/(ZNT+1._JPRB-ZZ)))
+     ENDDO
+  ELSE
+!-------------
+! OLD FORMULATION:
+! 1/ne= (1-ZFRCO)^2/ns + ZFRCO^2/nc
+! if ns or nc too small, use the bigger of them
+!--------------
+     DO JLON=KIDIA,KFDIA
+        ZZ1=MAX(0.0_JPRB,SIGN(1.0_JPRB,PNEBE(JLON,JLEV)-GRRMINA))
+        ZZ2=MAX(0.0_JPRB,SIGN(1.0_JPRB,ZNEBC(JLON)-GRRMINA))
 ! case when ns' or nc' or both are too small: the smaller one or zero
-      ZNEQ=ZZ1*(1.0_JPRB-ZZ2)*PNEBE(JLON,JLEV)&
-          &+ZZ2*(1.0_JPRB-ZZ1)*ZNEBC
+        ZNEQ=ZZ1*(1.0_JPRB-ZZ2)*PNEBE(JLON,JLEV)&
+             &+ZZ2*(1.0_JPRB-ZZ1)*ZNEBC(JLON)
 ! case when both nc' and ns' are big enough: combine them
-      ZZ=(1.0_JPRB-ZFRCO)
+        ZZ=(1.0_JPRB-ZFRCO(JLON))
 ! 1/ne is then (if zz1=0=zz2)
-      ZNEI= ZZ*ZZ/(PNEBE(JLON,JLEV)+(1.0_JPRB-ZZ1))&
-          &+ZFRCO*ZFRCO/(ZNEBC+(1.0_JPRB-ZZ2)) 
+        ZNEI= ZZ*ZZ/(PNEBE(JLON,JLEV)+(1.0_JPRB-ZZ1))&
+             &+ZFRCO(JLON)*ZFRCO(JLON)/(ZNEBC(JLON)+(1.0_JPRB-ZZ2)) 
 !   \--> this must be greater than 1 !
 ! Put the result ne (equiv cloud fraction) in PNEBE
-      PNEBE(JLON,JLEV)=ZNEQ + ZZ1*ZZ2/MAX(0.0_JPRB,ZNEI)
- ENDDO
-ENDDO
+        PNEBE(JLON,JLEV)=ZNEQ + ZZ1*ZZ2/MAX(0.0_JPRB,ZNEI)
+     ENDDO
+  ENDIF ! NOT LCVCSD
+ENDDO ! JLEV
+! OUTPUT CONVECTIVE CONDENSATION RATIO and PRECIPITATION FRACTION
 DO JLON=KIDIA, KFDIA
    ZZ= MAX(0.0_JPRB, PFCCQL(JLON,KLEV)+PFCCQN(JLON,KLEV))
    ZZ1=ZZ+MAX(0.0_JPRB, PFCSQL(JLON,KLEV)+PFCSQN(JLON,KLEV))

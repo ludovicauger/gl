@@ -3,6 +3,7 @@ MODULE YOE_CUCONVCA
 ! Modified : 
 !    R. El Khatib 09-Mar-2012 Allocate RCUCONVCA/RNLCONVCA for safe bound checkings later
 !    L. Bengtsson 05-Aug-2014 Correction if using with GOL
+!    L. Gerard    31-Mar-2016 Add RCADELX
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE RANDOM_NUMBERS_MIX, ONLY: RANDOMNUMBERSTREAM
 
@@ -17,6 +18,7 @@ SAVE
 !      yd_random_stream_CA: random number stream for CA update
 !      NIJH         : Multiplicative for number of points in high resolution grid
 !      NBmax        : maximum possible number of neighbours for every gridcell
+!      RCADELX      : Length of individual CA cell (meters) to compute NIJH
 !      RCUCONVCA    : Array for interaction with the physics
 !      RNLCONVCA    : Array for interaction with the physics
 !      RCAPECONVCA  : Array to store "good" CAPE between its calculation [MOD(KSTEP*TSPHY,3600._JPRB)]
@@ -100,7 +102,8 @@ REAL(KIND=JPRB)   ,ALLOCATABLE:: RLONDEP(:,:,:)
 REAL(KIND=JPRB)   ,ALLOCATABLE:: RLATDEP(:,:,:)
 
 REAL(KIND=JPRB)               :: RCA_SEEDPROB
-  
+REAL(KIND=JPRB)               :: RCADELX
+
 LOGICAL                       :: LCUCONV_CA
 LOGICAL                       :: LCA_ADVECT
 LOGICAL                       :: LCA_GLOBAL
@@ -151,7 +154,7 @@ LOGICAL, POINTER ::  LCUCONV_CA, LCA_ADVECT, LCA_GLOBAL, LCA_SMOOTH, LCA_TEST,&
  & LCA_RANTROP, LCA_ADVTEST, LCA_EXTRACT, LCA_NBDEBUG
 INTEGER(KIND=JPIM), POINTER ::  NFRCASEED, NLIVES, NFERTYRS, NTESTPROC,&
  & NTESTGP, NDXUNREAL, NDYUNREAL, NSPINUP
-REAL(KIND=JPRB), POINTER ::  RCA_SEEDPROB
+REAL(KIND=JPRB), POINTER ::  RCA_SEEDPROB, RCADELX
 
 #include "namca.nam.h"
 #include "posnam.intfb.h"
@@ -169,6 +172,7 @@ NFRCASEED    => YRECUCONVCA%NFRCASEED
 NLIVES       => YRECUCONVCA%NLIVES
 NFERTYRS     => YRECUCONVCA%NFERTYRS
 RCA_SEEDPROB => YRECUCONVCA%RCA_SEEDPROB
+RCADELX      => YRECUCONVCA%RCADELX
 NTESTPROC    => YRECUCONVCA%NTESTPROC
 NTESTGP      => YRECUCONVCA%NTESTGP
 NDXUNREAL    => YRECUCONVCA%NDXUNREAL
@@ -194,6 +198,7 @@ IF(LECMWF)THEN
 ELSE
   NIJH=2
 ENDIF
+RCADELX=0._JPRB
 LCA_GLOBAL=.FALSE.
 LCA_SMOOTH=.TRUE.
 LCA_RANTROP=.FALSE.
@@ -228,6 +233,9 @@ READ(NULNAM,NAMCA)
 YRECUCONVCA%CA_FORC = CA_FORC 
 YRECUCONVCA%CA_WIND = CA_WIND
 YRECUCONVCA%CA_PROB = CA_PROB
+IF (RCADELX>1._JPRB) THEN
+   NIJH=MAX(1,NINT(YDGEOMETRY%YRGEM%RDELXN/RCADELX))
+ENDIF
 
 IF (.NOT. LSLAG) LCUCONV_CA=.FALSE.
 
@@ -236,6 +244,7 @@ IF (.NOT. LCUCONV_CA) THEN
 ELSE
   WRITE(NULOUT,*) 'Initializing convective CA:'
   WRITE(NULOUT,*) 'CA settings are:'
+  WRITE(NULOUT,*) 'Number of CA cells in grid cell: ',NIJH
   WRITE(NULOUT,*) 'Number of lives: ',NLIVES
   WRITE(NULOUT,*) 'Number of fertile Years: ',NFERTYRS
   WRITE(NULOUT,*) 'Frequency of seeding: ',NFRCASEED
