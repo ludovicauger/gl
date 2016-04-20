@@ -19,10 +19,9 @@ USE BATOR_MODULE, ONLY   : batout, rabsi, zent, nciotp, ncirfl, ncioch, clsid, &
                          & ncilat, ncirln, ncinlv, ncietm, rabso, ncilet, &
                          & ncistd, tref_ficobs, NFTS_SEVIRI, NF_SATOBSSEL,&
                          & INbTypeNetcdf, netconfig, netcdffileconfig,&
-                         & nabso, radians, nulout,zsampl_radar,abor1,inbslot,it_date_slot,CenterSlots
+                         & nabso, radians, nulout,zsampl_radar,abor1
 
-USE BATOR_UTIL_MOD, ONLY : VerifDate, bator_formdate
-USE BATOR_DATETIME_MOD
+USE BATOR_DATETIME_MOD,ONLY : TDate, NewDate, AddDate, ReturnDateArray, VerifDate
 USE NETCDF
 
 IMPLICIT NONE
@@ -55,11 +54,12 @@ CONTAINS
 !--------------------------------------------------------------------------------------------------
 ! History :
 !**************************************************************************************************
-subroutine ExpandNetcdfFile(filename,kobs,kw,kfic,err)
+subroutine ExpandNetcdfFile(filename,kobs,kw,kfic,TabSlots,err)
 
 ! 01 variables declaration
 ! ------------------------
 
+  TYPE(TDate),DIMENSION(:),INTENT(IN) :: TabSlots
   CHARACTER(LEN=*), INTENT(IN)     :: filename
   CHARACTER(LEN=256)               :: cl_error
   INTEGER(KIND=jpim),INTENT(OUT)   :: err
@@ -88,7 +88,7 @@ subroutine ExpandNetcdfFile(filename,kobs,kw,kfic,err)
 
     SELECT CASE (TRIM(netconfig(NoConfig)%ssensor))
     CASE ('seviri')
-      CALL Seviri(kobs,kw,ncid,netconfig(NoConfig),iterr(:))
+      CALL Seviri(kobs,kw,ncid,netconfig(NoConfig),TabSlots,iterr(:))
 !    CASE DEFAULT
 !      WRITE(batout,'(">>>>>  INFO : decoding software not implemented for ",A16,".")')netconfig(NoConfig)%ssensor
     END SELECT
@@ -160,8 +160,8 @@ SUBROUTINE Print_Satsel(struct,sid,iret)
   IF (struct%Channels(1) == -9) iret = 1
 
   IF (struct%LPrint) THEN
-    WRITE(batout,*) "***** Selection des observations pour SID ",sid," *****"
-    WRITE(batout,*) "    - Selection en Fov & Scanline     : 1/",struct%saut
+    WRITE(batout,'("*** Selection des observations pour SID ",I4)') sid
+    WRITE(batout,'("  - Selection en Fov & Scanline     : 1/",I4)') struct%saut
 
     SELECT CASE (struct%Channels(1))
     CASE(-9)
@@ -170,10 +170,11 @@ SUBROUTINE Print_Satsel(struct,sid,iret)
       WRITE(batout,*) "    - Tous les canaux sont selectionnes."
     CASE DEFAULT
       i = 1
+      WRITE(batout,*) " - liste des canaux : "
       DO WHILE (struct%Channels(i) >= 0)
         i = i + 1
       ENDDO
-      WRITE(batout,*) "    - liste des canaux               : ",struct%Channels(1:i-1)
+      WRITE(batout,*) struct%Channels(1:i-1)
     END SELECT
     struct%LPrint = .FALSE.
   ENDIF
@@ -256,9 +257,9 @@ SUBROUTINE Get_Variable_Att(ncid,variable,typef)
     CASE(NF90_BYTE)
       Variable%missing = NF90_FILL_BYTE
       print *, "missing byte = ",NF90_FILL_BYTE
-!    CASE(NF90_CHAR)
-!      Variable%missing = NF90_FILL_CHAR
-!      print *, "missing char = ",NF90_FILL_CHAR
+!   CASE(NF90_CHAR)
+!     Variable%missing = NF90_FILL_CHAR
+!     print *, "missing char = ",NF90_FILL_CHAR
     CASE(NF90_SHORT)
       Variable%missing = NF90_FILL_SHORT
       print *, "missing shor = ",NF90_FILL_SHORT
@@ -288,8 +289,9 @@ END SUBROUTINE Get_Variable_Att
 !--------------------------------------------------------------------------------------------------
 ! History :
 !**************************************************************************************************
-SUBROUTINE Seviri(kobs,kw,ncid,netconfig,iterr)
+SUBROUTINE Seviri(kobs,kw,ncid,netconfig,TabSlots,iterr)
 
+  TYPE(TDate),DIMENSION(:),INTENT(IN) :: TabSlots
   INTEGER(KIND=jpim), INTENT(INOUT)                      :: kobs
   INTEGER(KIND=jpib), INTENT(INOUT)                      :: kw
   INTEGER(KIND=jpim), INTENT(IN)                         :: ncid
@@ -421,16 +423,16 @@ SUBROUTINE Seviri(kobs,kw,ncid,netconfig,iterr)
 
   IF (VarOK .AND. ChanOK) THEN
 ! compute the observational date from dataset
-    ObsDate = New_DateFromArray((/1970,01,01,0,0,0/))
+    ObsDate = NewDate((/1970,01,01,0,0,0/))
     ALLOCATE(time%values(1,1))
     iret    = nf90_get_var(ncid,time%VarId,time%values(1,1))
     IF (iret /= nf90_noerr .OR. time%values(1,1) == time%missing) THEN
       iterr(1)  = iterr(1) + 1
     ENDIF
     time%values(1,1) = time%values(1,1)*time%scale+time%offset
-    ObsDate          = Add_BigDate(ObsDate,NINT(time%values(1,1),KIND=jpib))
-    t_date           = Return_DateArray(ObsDate)
-    IF (.NOT. verifDate(t_date(:))) THEN
+    ObsDate          = AddDate(ObsDate,NINT(time%values(1,1),KIND=jpib))
+    t_date           = ReturnDateArray(ObsDate)
+    IF (.NOT. verifDate(t_date(:),TabSlots)) THEN
       iterr(2)  = iterr(2) + 1
     ELSE
       DatOK = .TRUE.

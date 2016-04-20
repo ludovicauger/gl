@@ -11,8 +11,6 @@ MODULE BATOR_UTIL_MOD
 ! FSIGDZ
 ! DDFF
 ! UVCOM
-! batpor_verifdate
-! bator_formdate
 ! bator_lamflag
 ! BATOR_FILTER_RADAR
 ! BATOR_RADAR_WIND_CLEANER
@@ -32,7 +30,7 @@ USE YOMHOOK, ONLY            : LHOOK, DR_HOOK
 USE BATOR_MODULE, ONLY       :  &
                              & batout, nmxsur, radians, idatdeb, idatfin, inbobs, zent, ncizon, nciotp, &
                              & ncilat, ncilon, ncilet, nabso, rabso, ncinlv, ncitla, ncitlo, abor1
-USE BATOR_DATETIME_MOD, ONLY : New_DateFromArray,Return_DateArray,TDate
+USE BATOR_DATETIME_MOD, ONLY : NewDate,ReturnDateArray,TDate,DiffDate
 USE YOMDB
 USE EGGANGLES, ONLY    : ANGLE_DOMAIN
 USE EGGPACK, ONLY      : LOLA, PARAM_PROJ, XY, LATLON_TO_XY, REF_DATAS, &
@@ -90,60 +88,6 @@ SUBROUTINE UVCOM(zdd,zff,zuu,zvv)
 
   IF (LHOOK) CALL DR_HOOK('UVCOM',1,ZHOOK_HANDLE)
 END SUBROUTINE UVCOM
-
-!=====================================================================
-
-FUNCTION VerifDate(kdate)
-
-  LOGICAL                        :: VerifDate
-  INTEGER(KIND=JPIM), INTENT(IN) :: kdate(6)
-  INTEGER(KIND=JPIM)             :: JulianDate(6)
-  INTEGER(KIND=JPIM) :: idate
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('VERIFDATE',0,ZHOOK_HANDLE)
-
-  VerifDate = .TRUE.
-
-!FGFG
-  JulianDate(:) = Return_DateArray(New_DateFromArray(kdate(:)))
-  IF (JulianDate(1) == 9999) THEN
-    VerifDate = .FALSE.
-  ELSE
-    idate = (kdate(1)-2000)*100000000+kdate(2)*1000000+kdate(3)*10000+kdate(4)*100 + kdate(5)
-    IF ((idate < IDATDEB).OR.(idate > IDATFIN) .OR. ((idate == IDATFIN).AND.(kdate(6) > 0))) VerifDate = .FALSE. 
-  ENDIF
-
-!FGFG
-
-! tests validite
-!  IF ((kdate(2) > 12).OR.(kdate(3) > 31).OR. (kdate(4) > 23).OR.(kdate(5) > 59).OR.(kdate(6) > 59)) THEN
-!    VerifDate = .FALSE.
-!  ELSE
-!    idate = (kdate(1)-2000)*100000000+kdate(2)*1000000+kdate(3)*10000+kdate(4)*100 + kdate(5)
-!    IF ((idate < IDATDEB).OR.(idate > IDATFIN) .OR. ((idate == IDATFIN).AND.(kdate(6) > 0))) VerifDate = .FALSE. 
-!  ENDIF
-
-  IF (LHOOK) CALL DR_HOOK('VERIFDATE',1,ZHOOK_HANDLE)
-END FUNCTION VerifDate
-
-!=====================================================================
-
-SUBROUTINE bator_formdate(kdate,Kheure,ktdate)
- 
-  INTEGER(KIND=JPIM), INTENT(IN) :: kdate, kheure
-  INTEGER(KIND=JPIM), INTENT(OUT) :: ktdate(6)
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('BATOR_FORMDATE',0,ZHOOK_HANDLE)
-
-  ktdate(1) = INT(kdate/10000)         ! annee
-  ktdate(2) = MOD(INT(kdate/100),100)  ! mois
-  ktdate(3) = MOD(kdate,100)           ! jour
-  ktdate(4) = kheure/10000             ! heure
-  ktdate(5) = MOD(INT(kheure/100),100) ! minutes 
-  ktdate(6) = MOD(kheure,100)          ! secondes
-
-  IF (LHOOK) CALL DR_HOOK('BATOR_FORMDATE',1,ZHOOK_HANDLE)
-END SUBROUTINE bator_formdate
 
 !=====================================================================
 
@@ -1490,3 +1434,4 @@ END SUBROUTINE map_mfids
 
 END MODULE BATOR_UTIL_MOD
 !=====================================================================
+

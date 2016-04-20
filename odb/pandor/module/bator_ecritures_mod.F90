@@ -11,7 +11,6 @@ USE YOMCOCTP, ONLY : NGTHRB, NSATOB, NSATEM, NSYNOP, NRADAR, NPGPS, &
                    & NSCAT3 ,NSCAT6
 USE YOMDB
 USE CONTEXT, ONLY  : mctx_debug_proc
-USE YOMVNMB, ONLY  : NVNUMB
 USE YOMERSCA, ONLY : ASCAT_XYGRID
 USE YOMCST, ONLY   : RD, RG
 ! plus de table hdr
@@ -27,6 +26,7 @@ USE BATOR_SAISIES_MOD
 USE BATOR_POOL_BALANCE_MOD
 USE VARNO_MODULE, ONLY : VARNO
 USE RANDOM_NUMBERS_MIX
+USE BATOR_DATETIME_MOD, ONLY : TDate,ReturnDateArray
 
 IMPLICIT NONE
 
@@ -57,8 +57,6 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
 !  arguments
 !   KTNBDATA : nb de donnees
 !-------------------------------------------------------------
-
-! USE YOMVNMB, ONLY : NVNUMB
 
 #include "bator_fonction.func.h"
 
@@ -144,7 +142,7 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
     case default           ! unknown type of data
       igroupid   = NABSO
       ireportype = NABSO
-      write(batout,'("WARNING -- ",I2," iotp unknown. call to map_mfids() skipped.")') iotp
+!      write(batout,'("WARNING -- ",I2," iotp unknown. call to map_mfids() skipped.")') iotp
     end select
 
     ROBHDR(j,MDB_GROUPID_AT_HDR)   = igroupid
@@ -374,7 +372,6 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
         ROBHDR(josat,MDB_RFF_AT_SATOB) = ZENTSUP(jobs,2)     ! mdb_rff_at_satob     - rff@satob
         ROBHDR(josat,MDB_QI_NOFC_AT_SATOB) = ZENTSUP(jobs,3) ! mdb_qi_nofc_at_satob - qi_nofc@satob
         ROBHDR(josat,MDBSBDPT) = ZENTSUP(jobs,4)     ! mdbsbdpt - dataproc@satob
-        IF (INT(ZENT(jobs,NCIRLN)) == 310014) THEN  !BUFR by BUFR file only
           ROBHDR(josat,MDBSBCMM)                              = ZENTSUP(jobs, 5)    ! comp_method@satob - bufr
           ROBHDR(josat,MDB_CHAN_FREQ_AT_SATOB)                = ZENTSUP(jobs, 6)    ! chan_freq@satob
           ROBHDR(josat,MDB_TB_AT_SATOB)                       = ZENTSUP(jobs, 7)    ! tb@satob
@@ -385,7 +382,6 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
           ROBHDR(josat,MDB_HEIGHT_ASSIGNMENT_METHOD_AT_SATOB) = ZENTSUP(jobs,12)
           ROBHDR(josat,MDB_TRACER_CORRELATION_METHOD_AT_SATOB) = ZENTSUP(jobs,13)   ! tracer_correlation@satob
           ROBHDR(josat,MDB_LAND_SEA_AT_SATOB)                 = ZENTSUP(jobs,14)    ! land_sea@satob a/c 36r3
-        ENDIF
       ENDIF
     ENDDO boucle_obs_satob
     CALL putdb('BATOR_HDR',1,iret,info,0,zinfo,0)
@@ -1424,9 +1420,6 @@ SUBROUTINE bator_ecrerrstat(kpool)
 !  arguments
 !-------------------------------------------------------------
 
-!USE YOMVNMB, ONLY : NVNUMB
-!USE YOMCST, ONLY : RD, RG
-
 #include "bator_fonction.func.h"
 
   INTEGER(KIND=JPIM), INTENT(IN)     :: kpool
@@ -1616,7 +1609,7 @@ END SUBROUTINE bator_ecrerrstat
 
 !=======================================================================
 
-SUBROUTINE bator_ecrgene(kpool)
+SUBROUTINE bator_ecrgene(kpool,TabSlots,AnalysisDate)
 
 !-------------------------------------------------------------
 !  D. Puech   CNRM/GMAP/AAD    01/2000
@@ -1631,11 +1624,14 @@ SUBROUTINE bator_ecrgene(kpool)
 ! & NCD1TSL_INIT_TIME, NCD1TSL_END_DATE, NCD1TSL_END_TIME, NCD1TSL_WORDS, &
 ! & NCD1TSL_TIMESLOT_NO, NCD1DR, NTSL_STEPSIZE
 
-  INTEGER(KIND=JPIM), INTENT(IN)  :: kpool
-  INTEGER(KIND=JPIM)              :: j, icd1soh, ioffset, nbarg, iargc
-  INTEGER(KIND=JPIM),DIMENSION(2) :: info
-  REAL(KIND=JPRB)                 :: ZHOOK_HANDLE
-  CHARACTER(LEN=8)                :: nomexpr
+  TYPE(TDATE),DIMENSION(:),INTENT(IN) :: TabSlots
+  TYPE(TDATE),INTENT(IN)              :: AnalysisDate
+  INTEGER(KIND=JPIM), INTENT(IN)      :: kpool
+  INTEGER(KIND=JPIM)                  :: j, icd1soh, ioffset, nbarg, iargc
+  INTEGER(KIND=JPIM),DIMENSION(2)     :: info
+  INTEGER(KIND=jpim),DIMENSION(6)     :: t_date
+  REAL(KIND=JPRB)                     :: ZHOOK_HANDLE
+  CHARACTER(LEN=8)                    :: nomexpr
 
 !xxxx pb pc + yomdb_vars.h
 #include "yomdb_vars.h"
@@ -1653,11 +1649,13 @@ SUBROUTINE bator_ecrgene(kpool)
   CALL getatdb('@DESC',-1,info,2)  ! allocate ROBDDR
   IF (mctx_debug_proc > 0) WRITE(BATOUT,*) 'table DESC : ROBHDR(',info(1),',',UBOUND(ROBHDR,2),')'
   ROBHDR(1,MDB_EXPVER_AT_DESC) = TRANSFER(nomexpr,ROBHDR(1,MDB_EXPVER_AT_DESC))
-  ROBHDR(1,MDB_ANDATE_AT_DESC) = NDATE
-  ROBHDR(1,MDB_ANTIME_AT_DESC) = NRESO*10000
+  t_date = ReturnDateArray(AnalysisDate)
+  ROBHDR(1,MDB_ANDATE_AT_DESC) = t_date(1)*10000+t_date(2)*100+t_date(3)
+  ROBHDR(1,MDB_ANTIME_AT_DESC) = t_date(4)*10000+t_date(5)*100+t_date(6)
   IF (INBSLOT > 0) THEN
-    ROBHDR(1,MDB_INIDATE_AT_DESC)         = IT_DATE_SLOT(0,1)
-    ROBHDR(1,MDB_INITIME_AT_DESC)         = IT_DATE_SLOT(0,2)
+    t_date = ReturnDateArray(TabSlots(1))
+    ROBHDR(1,MDB_INIDATE_AT_DESC)         = t_date(1)*10000+t_date(2)*100+t_date(3)
+    ROBHDR(1,MDB_INITIME_AT_DESC)         = t_date(4)*10000+t_date(5)*100+t_date(6)
     ROBHDR(1,MLNK_DESC2TIMESLOT_INDEX(1)) = 0
     ROBHDR(1,MLNK_DESC2TIMESLOT_INDEX(2)) = INBSLOT
   ENDIF
@@ -1670,9 +1668,10 @@ SUBROUTINE bator_ecrgene(kpool)
     info(2) = kpool
     CALL getatdb('@TIMESLOT_INDEX', -1, info, 2)
     DO j=1,INBSLOT
+      t_date = ReturnDateArray(TabSlots(j+1))
       ROBHDR(j,MDB_TIMESLOT_AT_TIMESLOT_INDEX) = j
-      ROBHDR(j,MDB_ENDDATE_AT_TIMESLOT_INDEX) = IT_DATE_SLOT(j,1)
-      ROBHDR(j,MDB_ENDTIME_AT_TIMESLOT_INDEX) = IT_DATE_SLOT(j,2)
+      ROBHDR(j,MDB_ENDDATE_AT_TIMESLOT_INDEX) = t_date(1)*10000+t_date(2)*100+t_date(3)
+      ROBHDR(j,MDB_ENDTIME_AT_TIMESLOT_INDEX) = t_date(4)*10000+t_date(5)*100+t_date(6)
 !x      ROBHDR(j,MLNK_TIMESLOT_INDEX2INDEX(2)) = icounts(jts)  voir odbtools
     ENDDO
     CALL PUTATDB('@TIMESLOT_INDEX', -1, info, 2)
