@@ -214,7 +214,7 @@ USE YOMCST   , ONLY : RG       ,RD       ,RV       ,RCPD     ,&
  & RDT  
 USE YOMPHY0  , ONLY : YRPHY0
 USE YOMPHY2  , ONLY : YRPHY2
-USE YOMLSFORC, ONLY : LMUSCLFA,IMUSCLFA
+USE YOMLSFORC, ONLY : LMUSCLFA,NMUSCLFA
 
 !-----------------------------------------------------------------------
 
@@ -1753,7 +1753,7 @@ IF(LMUSCLFA) THEN
       ZFORM(JLON,JLEV)=ZGDTI*ZFORM(JLON,JLEV)
    ENDDO
    ENDDO
-   CALL WRSCMR(IMUSCLFA,'MF',ZFORM,KLON,KLEV+1)
+   CALL WRSCMR(NMUSCLFA,'MF',ZFORM,KLON,KLEV+1)
 ENDIF
 
 !-----------------------------------------------------------------------

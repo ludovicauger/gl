@@ -611,6 +611,7 @@ LOGICAL :: L2MICRO
 LOGICAL :: LAJUCV
 
 LOGICAL :: LSMOOTHMELT
+LOGICAL :: LGCHECKMV ! activates the CHECK of Model Variables.
 LOGICAL :: LEDR ! key to activate EDR (3D) diagnostic
 
 END TYPE TPHY

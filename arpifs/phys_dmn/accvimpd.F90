@@ -161,7 +161,7 @@ USE YOMCST   , ONLY : RG       ,RD       ,RV       ,RCPD     ,&
  & RGAMD  
 USE YOMPHY0  , ONLY : YRPHY0
 USE YOMPHY2  , ONLY : YRPHY2
-USE YOMLSFORC, ONLY : LMUSCLFA,IMUSCLFA
+USE YOMLSFORC, ONLY : LMUSCLFA,NMUSCLFA
 
 ! -----------------------------------------------------------------------
 
@@ -1264,7 +1264,7 @@ ENDIF
 
 IF(LMUSCLFA) THEN
   ZFORM(:,:)=ZFORM(:,:)/TSPHY/RG
-  CALL WRSCMR(IMUSCLFA,'FLUX_MASSE_CV_DD',ZFORM,KLON,KLEV+1)
+  CALL WRSCMR(NMUSCLFA,'FLUX_MASSE_CV_DD',ZFORM,KLON,KLEV+1)
 ENDIF
 
 ! -----------------------------------------------------------------------

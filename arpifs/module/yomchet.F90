@@ -80,7 +80,7 @@ SAVE
 !      GLOBAL PARAMETER DEFINITIONS
 !------------------------------------------------------------------------------
 
-INTEGER(KIND=JPIM), PARAMETER :: MAXPHVAR  = 7
+INTEGER(KIND=JPIM), PARAMETER :: MAXPHVAR  = 8
 INTEGER(KIND=JPIM), PARAMETER :: NAMELENTH = 20
 
 !------------------------------------------------------------------------------
