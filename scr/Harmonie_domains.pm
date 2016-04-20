@@ -533,10 +533,20 @@ sub Harmonie_domains{
       'LAT0'   => '58.0',
       'GSIZE'  => '2500.',
    },
-   'ICELAND'=>{
+   'ICELAND0'=>{
       'TSTEP'  => '60',
       'NLON'   => '300',
       'NLAT'   => '240',
+      'LONC'   => '-19.0',
+      'LATC'   => '64.7',
+      'LON0'   => '-19.0',
+      'LAT0'   => '64.7',
+      'GSIZE'  => '2500.',
+   },
+   'ICELAND'=>{
+      'TSTEP'  => '45',
+      'NLON'   => '500',
+      'NLAT'   => '480',
       'LONC'   => '-19.0',
       'LATC'   => '64.7',
       'LON0'   => '-19.0',
