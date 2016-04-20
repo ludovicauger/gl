@@ -341,10 +341,12 @@ IF (LELAM) THEN
     PLE(:) = 0.0
     PCD(:) = 0.0
   END WHERE
-  WHERE (PTWSNOW(:) == XUNDEF)
-    PTWSNOW(:) = 0.0
-  ENDWHERE
 ENDIF
+
+WHERE (PTWSNOW(:) == XUNDEF)
+  PTWSNOW(:) = 0.0
+ENDWHERE
+
 ! Rotate the wind components (not done now)
 
 IF (LHOOK) CALL DR_HOOK('ARO_GROUND_DIAG',1,ZHOOK_HANDLE)

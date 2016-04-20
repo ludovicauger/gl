@@ -1,6 +1,7 @@
-      SUBROUTINE M1QN3A (SIMUL,PROSCA,CTONB,CTCAB,N,X,F,G,DXMIN,DF1,    &
+      SUBROUTINE M1QN3A (YDGEOMETRY,YDFIELDS,YDMTRAJ,SIMUL,PROSCA,      &
+     &                   CTONB,CTCAB,N,X,F,G,DXMIN,DF1,                 &
      &                   EPSG,IMPRES,IO,MODE,NITER,NSIM,INMEMO,M,JMIN,  &
-     &                   JMAX,D,GG,DIAG,AUX,ALPHA,YBAR,SBAR)
+     &                   JMAX,D,GG,DIAG,AUX,ALPHA,YBAR,SBAR,YDVARBC)
 !AUTOPROMOTE
       USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
@@ -9,7 +10,12 @@
 !     Code d'optimisation proprement dit.
 !
 !----
+      USE GEOMETRY_MOD , ONLY : GEOMETRY
+      USE FIELDS_MOD , ONLY : FIELDS
+      USE MTRAJ_MOD  , ONLY : MTRAJ
+      USE VARBC_CLASS,ONLY: CLASS_VARBC
       USE CONTROL_VECTORS
+!
       IMPLICIT NONE
 !
 !         arguments
@@ -31,6 +37,10 @@
       REAL(KIND=JPRB) :: EPSG
       REAL(KIND=JPRB) :: ALPHA(M)
       EXTERNAL :: SIMUL,PROSCA,CTONB,CTCAB
+      TYPE(GEOMETRY),    INTENT(INOUT) :: YDGEOMETRY
+      TYPE(FIELDS),      INTENT(INOUT) :: YDFIELDS
+      TYPE(MTRAJ),       INTENT(INOUT) :: YDMTRAJ
+      TYPE(CLASS_VARBC), INTENT(INOUT) :: YDVARBC
       TYPE (CONTROL_VECTOR) :: X
       TYPE (CONTROL_VECTOR) :: G
       TYPE (CONTROL_VECTOR) :: D
@@ -60,6 +70,7 @@
 !
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('M1QN3A',0,ZHOOK_HANDLE)
+!
       CALL ALLOCATE_CTLVEC(ZTEMP,X)
       RMIN=1.E-20_JPRB
 !
@@ -182,7 +193,8 @@
       IF (IMPRES.LT.0) THEN
           IF (MOD(NITER,-IMPRES).EQ.0) THEN
               INDIC=1
-              CALL SIMUL (INDIC,N,X,F,G,NITER)
+              CALL SIMUL (YDGEOMETRY,YDFIELDS,YDMTRAJ,INDIC,            &
+     &                    N,X,F,G,NITER,YDVARBC)
               CYCLE
           ENDIF
       ENDIF
@@ -208,8 +220,9 @@
       T=1.
       R1=HP0
 !
-      CALL MLIS0 (N,SIMUL,PROSCA,X,F,R1,T,TMIN,TMAX,D,G,RM2,RM1,        &
-     &           IMPRES,IO,MODERL,ISIM,NSIM,AUX,NITER,ZTEMP)
+      CALL MLIS0 (YDGEOMETRY,YDFIELDS,YDMTRAJ,N,SIMUL,PROSCA,           &
+     &            X,F,R1,T,TMIN,TMAX,D,G,RM2,RM1,                       &
+     &            IMPRES,IO,MODERL,ISIM,NSIM,AUX,NITER,ZTEMP,YDVARBC)
 !
 !         --- mlis0 renvoie les nouvelles valeurs de x, f et g
 !

@@ -59,6 +59,7 @@ SUBROUTINE CACSTS(YDSURF,KPROMA,KNBPT,KTASK,PT2INC,PH2INC,&
 !       M.Hamrud      01-Jul-2006  Revised surface fields
 !       A.Trojakova   27-Jun-2007 bugfixing ZV10M (surface pointers)
 !       K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+!       F. Taillefer 04/16 : code cleaning/reordering
 !***-----------------------------------------------------------------
 
 USE SURFACE_FIELDS_MIX , ONLY : TSURF
@@ -160,7 +161,7 @@ ZECHGU = REAL(NECHGU,JPRB) * 3600._JPRB
 !*    Seuil d'evaporation min. pour analyse de W (SEVAP en mm/jour)
 ZEVAP  = -SEVAP / 86400._JPRB
 
-!*   1.2  Initialisation des variables intermediaires
+!*   1.2  Initialisation des variables intermediaires pour ISBA
 
 IF ( LSOLV ) THEN
   DO JROF = 1 , KNBPT
@@ -179,14 +180,16 @@ ENDIF
 
 !*   1.3  Diagnostics sur les champs du guess
 
-CALL CACDGU (KTASK, 'TS GUESS        ',38, PSP_RR(1,YSP_RR%YT%MP0), &
- & KPROMA, KNBPT, 1, 1, PGELAM, PGELAT)  
-CALL CACDGU (KTASK, 'TP GUESS        ',41, PSP_SB(1,1,YSP_SB%YT%MP0), &
- & KPROMA, KNBPT, 1, 1, PGELAM, PGELAT)  
-CALL CACDGU (KTASK, 'WS GUESS        ',44, PSP_RR(1,YSP_RR%YW%MP0), &
- & KPROMA, KNBPT, 1, 1, PGELAM, PGELAT)  
-CALL CACDGU (KTASK, 'WP GUESS        ',47, PSP_SB(1,1,YSP_SB%YQ%MP0), &
- & KPROMA, KNBPT, 1, 1, PGELAM, PGELAT)  
+IF ( LAEICS ) THEN
+  CALL CACDGU (KTASK, 'TS GUESS        ',38, PSP_RR(1,YSP_RR%YT%MP0), &
+   & KPROMA, KNBPT, 1, 1, PGELAM, PGELAT)
+  CALL CACDGU (KTASK, 'TP GUESS        ',41, PSP_SB(1,1,YSP_SB%YT%MP0), &
+   & KPROMA, KNBPT, 1, 1, PGELAM, PGELAT)
+  CALL CACDGU (KTASK, 'WS GUESS        ',44, PSP_RR(1,YSP_RR%YW%MP0), &
+   & KPROMA, KNBPT, 1, 1, PGELAM, PGELAT)
+  CALL CACDGU (KTASK, 'WP GUESS        ',47, PSP_SB(1,1,YSP_SB%YQ%MP0), &
+   & KPROMA, KNBPT, 1, 1, PGELAM, PGELAT)
+ENDIF
 
 !**---------------------------------------------------------------------
 !**  - 2 - Calcul des champs analyses.
@@ -195,13 +198,14 @@ CALL CACDGU (KTASK, 'WP GUESS        ',47, PSP_SB(1,1,YSP_SB%YQ%MP0), &
 !ocl nopreex
 DO JROF = 1 , KNBPT
 
-! stockage des champs prevus
+! stockage du guess
   ZITS(JROF) = PSP_RR(JROF,YSP_RR%YT%MP0)
-  ZITP(JROF) = PSP_SB(JROF,1,YSP_SB%YT%MP0)
-  ZIWS(JROF) = PSP_RR(JROF,YSP_RR%YW%MP0)
-  ZIWP(JROF) = PSP_SB(JROF,1,YSP_SB%YQ%MP0)
-  ZVEG       = PSD_VF(JROF,YSD_VF%YVEG%MP)
-  ZNEIG      = MAX(0.0_JPRB,PSP_SG(JROF,YSP_SG%YF%MP0)/(PSP_SG(JROF,YSP_SG%YF%MP0)+WCRIN))
+  IF ( LSOLV ) THEN
+    ZITP(JROF) = PSP_SB(JROF,1,YSP_SB%YT%MP0)
+    ZIWS(JROF) = PSP_RR(JROF,YSP_RR%YW%MP0)
+    ZIWP(JROF) = PSP_SB(JROF,1,YSP_SB%YQ%MP0)
+  ENDIF
+
   IH = 0
   IDJ= 0
   ZPRECIP= 0.0_JPRB
@@ -209,10 +213,19 @@ DO JROF = 1 , KNBPT
 
 ! analyse de surface ou rappel vers la climatologie, sur terre
   IF (PSD_VF(JROF,YSD_VF%YLSM%MP) > 0.5_JPRB.AND.(LAEICS.OR.RCLIMCA > 0.0_JPRB)) THEN
+
+    ZVEG  = PSD_VF(JROF,YSD_VF%YVEG%MP)
+    ZNEIG = MAX(0.0_JPRB,PSP_SG(JROF,YSP_SG%YF%MP0)/(PSP_SG(JROF,YSP_SG%YF%MP0)+WCRIN))
+
 ! analyse de surface
     IF ( LAEICS ) THEN
 
 !*   2.O  Initialisations pour l'analyse de surface
+
+      IH = 0
+      IDJ= 0
+      ZPRECIP= 0.0_JPRB
+      ZV10M  = 0.0_JPRB
 
 ! conditions locales d'analyse effective des champs de surface
 ! calcul du temps solaire local utile
@@ -492,30 +505,27 @@ DO JROF = 1 , KNBPT
     ZMSN = MAX (0.0_JPRB, ZCOEF*(PSP_CI(JROF,YSP_CI%YCI(4)%MP0)-RTT))**RSNSB
     PSP_SG(JROF,YSP_SG%YF%MP0) = MAX (ZSNA-ZMSN ,0.0_JPRB)
     IF (LFGEL) THEN
-       ZCOEF= RWPIA/21600._JPRB * ZECHGU
-       ZMSN = MAX (0.0_JPRB, ZCOEF*(PSP_CI(JROF,YSP_CI%YCI(4)%MP0)-RTT))**RWPIB
-       PSP_SB(JROF,1,YSP_SB%YTL%MP0)=MAX (ZWPI(JROF)-ZMSN ,0.0_JPRB)
-       PSP_SB(JROF,1,YSP_SB%YQ%MP0)=PSP_SB(JROF,1,YSP_SB%YQ%MP0)-PSP_SB(JROF,1,YSP_SB%YTL%MP0)+ZWPI(JROF)
+      ZCOEF= RWPIA/21600._JPRB * ZECHGU
+      ZMSN = MAX (0.0_JPRB, ZCOEF*(PSP_CI(JROF,YSP_CI%YCI(4)%MP0)-RTT))**RWPIB
+      PSP_SB(JROF,1,YSP_SB%YTL%MP0)=MAX (ZWPI(JROF)-ZMSN ,0.0_JPRB)
+      PSP_SB(JROF,1,YSP_SB%YQ%MP0)=PSP_SB(JROF,1,YSP_SB%YQ%MP0)-PSP_SB(JROF,1,YSP_SB%YTL%MP0)+ZWPI(JROF)
     ENDIF
 
-!*   2.5  Rappel de SST, sur mer
-!*  Climatological SST over sea, has been replaced by ECMWF SST in CACLSST
-  ELSEIF ( PSD_VF(JROF,YSD_VF%YLSM%MP) <= 0.5_JPRB .AND. &
-!    & RCLISST /= 0.0_JPRB ) THEN  
-!   Combine Ts and SST only with old_surface (LAEICS=T)
-!     & RCLISST /= 0.0_JPRB .AND. LAEICS) THEN
-!   FT : previous modification causes trouble for MF, so LECSST added
-      & ((RCLISST /= 0.0_JPRB .AND. .NOT.LECSST) .OR. &
-      &  (RCLISST /= 0.0_JPRB .AND. LAEICS .AND. LECSST))) THEN
-    PSP_RR(JROF,YSP_RR%YT%MP0) = (1.0_JPRB-RCLISST)*PSP_RR(JROF,YSP_RR%YT%MP0) &
-     & +        RCLISST *PSP_CI(JROF,YSP_CI%YCI(8)%MP0)  
-    PSP_SB(JROF,1,YSP_SB%YT%MP0) = PSP_RR(JROF,YSP_RR%YT%MP0)
-  ENDIF
+!*   2.5  Calculations over sea
 
-!*   2.6  Mise a jour des constantes de surface sur mer,
-!*        en fonction de la banquise
+  ELSEIF ( PSD_VF(JROF,YSD_VF%YLSM%MP) <= 0.5_JPRB ) THEN
 
-  IF ( PSD_VF(JROF,YSD_VF%YLSM%MP) <= 0.5_JPRB ) THEN
+!*  Climatological SST over sea
+!     (Hirlam : replaced by ECMWF SST / combine Ts and SST only with old_surface (LAEICS=T))
+    IF ( (RCLISST /= 0.0_JPRB .AND. .NOT.LECSST) .OR. &
+      &  (RCLISST /= 0.0_JPRB .AND. LAEICS .AND. LECSST) ) THEN
+      PSP_RR(JROF,YSP_RR%YT%MP0) = (1.0_JPRB-RCLISST)*PSP_RR(JROF,YSP_RR%YT%MP0) &
+       &                          + RCLISST*PSP_CI(JROF,YSP_CI%YCI(8)%MP0)  
+      IF (LSOLV) PSP_SB(JROF,1,YSP_SB%YT%MP0) = PSP_RR(JROF,YSP_RR%YT%MP0)
+    ENDIF
+
+!*  Mise a jour des constantes de surface, en fonction de la banquise
+
     IF ( PSP_RR(JROF,YSP_RR%YT%MP0) <= TMERGL ) THEN
       PSD_VF(JROF,YSD_VF%YALBF%MP)  = SALBB
       PSD_VF(JROF,YSD_VF%YEMISF%MP) = SEMIB
@@ -525,14 +535,17 @@ DO JROF = 1 , KNBPT
       PSD_VF(JROF,YSD_VF%YALBF%MP)  = SALBM
       PSD_VF(JROF,YSD_VF%YEMISF%MP) = SEMIM
     ENDIF
+
   ENDIF
 
 !*   2.7  Calcul des increments d'analyse
 
   ZITS(JROF) = PSP_RR(JROF,YSP_RR%YT%MP0) - ZITS(JROF)
-  ZITP(JROF) = PSP_SB(JROF,1,YSP_SB%YT%MP0) - ZITP(JROF)
-  ZIWS(JROF) = PSP_RR(JROF,YSP_RR%YW%MP0) - ZIWS(JROF)
-  ZIWP(JROF) = PSP_SB(JROF,1,YSP_SB%YQ%MP0) - ZIWP(JROF)
+  IF ( LSOLV ) THEN
+    ZITP(JROF) = PSP_SB(JROF,1,YSP_SB%YT%MP0) - ZITP(JROF)
+    ZIWS(JROF) = PSP_RR(JROF,YSP_RR%YW%MP0) - ZIWS(JROF)
+    ZIWP(JROF) = PSP_SB(JROF,1,YSP_SB%YQ%MP0) - ZIWP(JROF)
+  ENDIF
 
 ENDDO
 
@@ -540,27 +553,31 @@ ENDDO
 !**  - 3 - Impression statistiques champs analyses.
 !**        ---------------------------------------
 
+IF ( LAEICS ) THEN
+
 !*   3.1  Champs bruts
 
-CALL CACDGU (KTASK, 'TS ANALYSE      ',39, PSP_RR(1,YSP_RR%YT%MP0), &
- & KPROMA, KNBPT, 1, 1, PGELAM, PGELAT)  
-CALL CACDGU (KTASK, 'TP ANALYSE      ',42, PSP_SB(1,1,YSP_SB%YT%MP0), &
- & KPROMA, KNBPT, 1, 1, PGELAM, PGELAT)  
-CALL CACDGU (KTASK, 'WS ANALYSE      ',45, PSP_RR(1,YSP_RR%YW%MP0), &
- & KPROMA, KNBPT, 1, 1, PGELAM, PGELAT)  
-CALL CACDGU (KTASK, 'WP ANALYSE      ',48, PSP_SB(1,1,YSP_SB%YQ%MP0), &
- & KPROMA, KNBPT, 1, 1, PGELAM, PGELAT)  
+  CALL CACDGU (KTASK, 'TS ANALYSE      ',39, PSP_RR(1,YSP_RR%YT%MP0), &
+   & KPROMA, KNBPT, 1, 1, PGELAM, PGELAT)
+  CALL CACDGU (KTASK, 'TP ANALYSE      ',42, PSP_SB(1,1,YSP_SB%YT%MP0), &
+   & KPROMA, KNBPT, 1, 1, PGELAM, PGELAT)
+  CALL CACDGU (KTASK, 'WS ANALYSE      ',45, PSP_RR(1,YSP_RR%YW%MP0), &
+   & KPROMA, KNBPT, 1, 1, PGELAM, PGELAT)
+  CALL CACDGU (KTASK, 'WP ANALYSE      ',48, PSP_SB(1,1,YSP_SB%YQ%MP0), &
+   & KPROMA, KNBPT, 1, 1, PGELAM, PGELAT)
 
 !*   3.2  Increments
 
-CALL CACDGU (KTASK, 'TS ANA-GUE      ',40, ZITS, &
- & KPROMA, KNBPT, 1, 1, PGELAM, PGELAT)  
-CALL CACDGU (KTASK, 'TP ANA-GUE      ',43, ZITP, &
- & KPROMA, KNBPT, 1, 1, PGELAM, PGELAT)  
-CALL CACDGU (KTASK, 'WS ANA-GUE      ',46, ZIWS, &
- & KPROMA, KNBPT, 1, 1, PGELAM, PGELAT)  
-CALL CACDGU (KTASK, 'WP ANA-GUE      ',49, ZIWP, &
- & KPROMA, KNBPT, 1, 1, PGELAM, PGELAT)  
+  CALL CACDGU (KTASK, 'TS ANA-GUE      ',40, ZITS, &
+   & KPROMA, KNBPT, 1, 1, PGELAM, PGELAT)
+  CALL CACDGU (KTASK, 'TP ANA-GUE      ',43, ZITP, &
+   & KPROMA, KNBPT, 1, 1, PGELAM, PGELAT)
+  CALL CACDGU (KTASK, 'WS ANA-GUE      ',46, ZIWS, &
+   & KPROMA, KNBPT, 1, 1, PGELAM, PGELAT)
+  CALL CACDGU (KTASK, 'WP ANA-GUE      ',49, ZIWP, &
+   & KPROMA, KNBPT, 1, 1, PGELAM, PGELAT)
+
+ENDIF
 
 !**---------------------------------------------------------------------
 END ASSOCIATE

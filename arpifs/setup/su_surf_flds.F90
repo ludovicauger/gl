@@ -107,12 +107,14 @@ SUBROUTINE SU_SURF_FLDS(YDDIMV,YDSURF)
 !          R. Forbes 01-Jan-2015 Added freezing rain FZRA
 !          S.Remy, 28/1/2015, Injection heights for aerosols and chemical species
 !          A. Agusti-Panareda 30-Oct-2013 Add GPP/REC flux adjustment coefficients
-!      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
+!          R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
+!          F. Taillefer Feb 2016 Cleaning of the canari fields setup
 !      2016-04, J. Masek: Sunshine duration also for LAROME.
 !     ------------------------------------------------------------------
 
 USE YOMDIMV            , ONLY : TDIMV
-USE SURFACE_FIELDS_MIX , ONLY : TSURF, NOFFTRAJ, NOFFTRAJ_CST, NSTRAJGRIB, JPMAXSFLDS, INI_SFLP3, INI_SFLP2, SETUP_SFLP3,&
+USE SURFACE_FIELDS_MIX , ONLY : TSURF, NOFFTRAJ, NOFFTRAJ_CST, NSTRAJGRIB, JPMAXSFLDS, &
+ & INI_SFLP3, INI_SFLP2, SETUP_SFLP3,&
  & SETUP_SFLP2, FINALISE_SFLP3, FINALISE_SFLP2
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
@@ -340,14 +342,6 @@ LL_CALL_VDIFLCZ=(.NOT.(LMPHYS.OR.LEPHYS)).AND.LSPHLC
 LLFP_CLASSIC = (NFPOS /= 0).AND.(NFPCLI == 3)
 LLFP_SURFEX  = (NFPOS /= 0).AND.LMSE
 
-! ky: reset of LTPROF to F must probably be done elsewhere.
-IF (LMPHYS.AND.(.NOT.LLASSIMAROME)) THEN
-  IF(LMSE) THEN
-    LTPROF=.FALSE.
-    WRITE(NULOUT,*) ' INFO ---- LTPROF reset to .F. when using surfex '
-  ENDIF
-ENDIF
-
 NOFFTRAJ = 0
 NOFFTRAJ_CST = 0
 NPROGSURF = 0
@@ -393,25 +387,18 @@ VEXTRDI   (:) = 0.0_JPRB
 LREQIN_VEXTRDI  = .FALSE.
 LREQOUT_VEXTRDI = .TRUE.
 
-
-! This is a very strange use of extra fields /MH
 IF (LCANARI) THEN
-  ! remark: 'PRWA' = field nr 1 + field nr 2; 'PRSN' = field nr 3 + field nr 4
   CXTRP2(1) = 'SURFPREC.EAU.CON'
   CXTRP2(2) = 'SURFPREC.EAU.GEC'
   CXTRP2(3) = 'SURFPREC.NEI.CON'
   CXTRP2(4) = 'SURFPREC.NEI.GEC' 
-  IINDXTRP2 = 5
-  IF(LSOLV) THEN
-    CXTRP2(5) = 'ATMONEBUL.BASSE '
-    CXTRP2(6) = 'SURFXFLU.MEVAP.E'
-    CXTRP2(7) = 'SURFXEVAPOTRANSP'
-    IINDXTRP2 = 8
-  ENDIF
-  CXTRP2(IINDXTRP2+0) = 'SURFFLU.LAT.MEVA'
-  CXTRP2(IINDXTRP2+1) = 'SURFACCPLUIE'
-  CXTRP2(IINDXTRP2+2) = 'SURFACCNEIGE'
-  CXTRP2(IINDXTRP2+3) = 'SURFACCGRAUPEL'
+  CXTRP2(5) = 'ATMONEBUL.BASSE '
+  CXTRP2(6) = 'SURFXFLU.MEVAP.E'
+  CXTRP2(7) = 'SURFXEVAPOTRANSP'
+  CXTRP2(8) = 'SURFFLU.LAT.MEVA'
+  CXTRP2(9) = 'SURFACCPLUIE'
+  CXTRP2(10) = 'SURFACCNEIGE'
+  CXTRP2(11) = 'SURFACCGRAUPEL'
 ENDIF
 
 IF(LECMWF) THEN
@@ -2360,10 +2347,7 @@ WRITE(NULOUT,*) 'NGP5=',NGP5,' NTRAJ_CST=',NTRAJ_CST
 WRITE(NULOUT,'(A,(10I4))') ' NSTRAJGRIB ',NSTRAJGRIB(1:NGP5)
 
 !     ------------------------------------------------------------------
-
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SU_SURF_FLDS',1,ZHOOK_HANDLE)
 
 END SUBROUTINE SU_SURF_FLDS
-
-
