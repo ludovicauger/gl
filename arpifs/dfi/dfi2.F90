@@ -12,7 +12,7 @@ SUBROUTINE DFI2(YDGEOMETRY,YDFIELDS,YDMTRAJ,KDFITYP,LDIAB,LDCOR,KSTDFI,PSTEP,KST
 
 !        Explicit arguments :
 !        --------------------
-!        KDFITYP: 1..6 option for DFI type
+!        KDFITYP: 1..7 option for DFI type
 !        LDIAB  : controls if filter is diabatic
 !        LDCOR  : controls if correction is necessary in case of diabatic filter
 !        KSTDFI : number of diab. integration steps in one direction
@@ -69,8 +69,9 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCST   , ONLY : RDAY
 USE YOMDIMF  , ONLY : YRDIMF
-USE YOMCT0   , ONLY : LELAM, LOBSC1, LSPRT
+USE YOMCT0   , ONLY : LELAM, LOBSC1, LSPRT, LNHDYN
 USE YOMCT2   , ONLY : NSTAR2, NSTOP2
+USE YOMDYNA  , ONLY : LNHX
 USE YOMRIP0  , ONLY : NINDAT, NSSSSS
 USE YOMRIP   , ONLY : YRRIP
 USE YOMSP    , ONLY : SPA3
@@ -367,6 +368,12 @@ ELSEIF (LINCR) THEN
          SPA3%SP1D(JL,1)=ZSPUB(JL)
          SPA3%SP1D(JL,2)=ZSPVB(JL)
       ENDDO
+   ENDIF
+   IF (LNHDYN) THEN
+!     cannot trust NH increments from file, reset their bias to zero
+      SPA3%SPD(:,:) = 0._JPRB
+      SPA3%SVD(:,:) = 0._JPRB
+      IF(LNHX) SPA3%NHX(:,:) = 0._JPRB
    ENDIF
    CALL CORSP(YDGEOMETRY,SPA3%SP3D,SPA3%SP2D,SPA3%SP1D,ZDSPA3,ZDSPD2D,ZDSPA1)
    IF (YQ%LGP) THEN
