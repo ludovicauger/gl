@@ -108,6 +108,7 @@ SUBROUTINE SU_SURF_FLDS(YDDIMV,YDSURF)
 !          S.Remy, 28/1/2015, Injection heights for aerosols and chemical species
 !          A. Agusti-Panareda 30-Oct-2013 Add GPP/REC flux adjustment coefficients
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
+!      2016-04, J. Masek: Sunshine duration also for LAROME.
 !     ------------------------------------------------------------------
 
 USE YOMDIMV            , ONLY : TDIMV
@@ -1983,7 +1984,7 @@ IF(LECMWF) THEN
     ENDDO
   ENDIF
 ELSE
-  IF (LMPHYS.AND.(.NOT.LAROME)) THEN
+  IF (LMPHYS) THEN
     YSD_VD%YSUND=> YSD_VD%YVD(YSD_VDD%IPTR)
     CALL SETUP_SFLP2(YSD_VDD,YSD_VD%YSUND,KGRIB=NGRBSUND,CDNAME='SUNSHI. DURATION',&
      & PDEFAULT=0.0_JPRB, KREQIN=-1)

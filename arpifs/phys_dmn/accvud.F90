@@ -7,7 +7,7 @@ SUBROUTINE ACCVUD ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
                     &PRDELP,PT,PTW,PU,PV,PVORT0, &
                     &PDDAL,&
 ! - INPUT 1D .
-                    &PTS,PTAUX,PRCORI,PGM, &
+                    &PTS,PTAUX,PRCORI,PGM,PDECRD, &
 ! - OUTPUT 2D .
                     &PDIFCQ,PDIFCQL,PDIFCQI, PDIFCS,&
                     &PFCCQL,PFCCQI,PSTRCU,PSTRCV,PZATSLC,&
@@ -75,6 +75,8 @@ SUBROUTINE ACCVUD ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! - 1D (PROGNOSTIC) .
 
 ! PTS        : SURFACE TEMPERATURE.
+
+! PDECRD     : DECORRELATION DEPTH FOR CLOUD OVERLAPS [Pa].
 
 ! - 1D (DIAGNOSTIC) .
 
@@ -170,6 +172,8 @@ SUBROUTINE ACCVUD ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !       R. Brozkova (Nov 2013): closure modulation dependency on resolution.
 !                               detrainment computation correction.
 !       L. Bengtsson (Aug 2014): Updates to CA scheme
+!       J. Masek (Apr 2016): Exponential-random cloud overlap with variable
+!                            decorrelation depth.
 !-----------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
@@ -221,6 +225,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTAUX(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRCORI(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(KLON)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDECRD(KLON)
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KNACT(KLON,KLEV) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KNND(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCAPE(KLON)
@@ -1637,7 +1642,7 @@ IF(ZCAPECONV(JLON)>0)ZCAPECONV(JLON)=MIN((PCAPE(JLON)/10.),ZLIVES)
 ! Call APLMINI
     CALL APLMINI( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
      & PAPRS, PAPRSF, PCP, ZQIC, ZQLC, PR, PT,&
-     & ZIPOI, ZLHS, ZLHV, ZNEBC, ZPOID,ZTCORR,&
+     & ZIPOI, ZLHS, ZLHV, ZNEBC, ZPOID,ZTCORR,PDECRD,&
      & ZMELNET)
 
     DO JLON=KIDIA,KFDIA

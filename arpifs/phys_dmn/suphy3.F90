@@ -51,7 +51,12 @@ SUBROUTINE SUPHY3(KULOUT)
 !   2014-11, J. Masek
 !   Parameters for AC_CLOUD_MODEL2.
 
-!      F. Vana  05-Mar-2015  Support for single precision
+!   2015-03, F. Vana
+!   Support for single precision.
+
+!   2016-04, J. Masek
+!   Bracketing filter tunable via namelist.
+
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -166,6 +171,8 @@ REAL(KIND=JPRB) , POINTER ::  FGTC_P00   (:,:)
 REAL(KIND=JPRB) , POINTER ::  FGTC_OC    (:)
 REAL(KIND=JPRB) , POINTER ::  FGTS_OA    (:)
 REAL(KIND=JPRB) , POINTER ::  RLAMB_WATER
+REAL(KIND=JPRB) , POINTER ::  RMIXD
+REAL(KIND=JPRB) , POINTER ::  RMIXP0
 REAL(KIND=JPRB) , POINTER ::  FCM_MU_D(:)
 REAL(KIND=JPRB) , POINTER ::  GIREC1
 REAL(KIND=JPRB) , POINTER ::  FGTT_Q     (:,:)
@@ -212,8 +219,7 @@ REAL(KIND=JPRB) , POINTER ::  VDP(:,:)
 !        1.1 Set implicit default values
 
 IF (LHOOK) CALL DR_HOOK('SUPHY3',0,ZHOOK_HANDLE)
-ASSOCIATE(N_SPBAND=>YRPHY3%N_SPBAND, RDEBL0=>YRPHY3%RDEBL0, &
- & RMIXP0=>YRPHY3%RMIXP0, RTL=>YRPHY3%RTL, &
+ASSOCIATE(N_SPBAND=>YRPHY3%N_SPBAND, RTL=>YRPHY3%RTL, &
  & NRAY=>YRPHY%NRAY, NRAUTOEV=>YRPHY%NRAUTOEV, LCLSATUR=>YRPHY%LCLSATUR, &
  & LRPROX=>YRPHY%LRPROX, LRSTAER=>YRPHY%LRSTAER)
 
@@ -305,6 +311,8 @@ FCM_Q_AI => YRPHY3%FCM_Q_AI
 GCD4 => YRPHY3%GCD4
 FCM_Q_AL => YRPHY3%FCM_Q_AL
 RLAMB_WATER => YRPHY3%RLAMB_WATER
+RMIXD => YRPHY3%RMIXD
+RMIXP0 => YRPHY3%RMIXP0
 FGTT_Q => YRPHY3%FGTT_Q
 FCM_B_BL => YRPHY3%FCM_B_BL
 FCM_B_BI => YRPHY3%FCM_B_BI
@@ -1127,6 +1135,10 @@ ELSE
   FCM_Q_GL(2,3)   = 0.000E+00_JPRB
 ENDIF
 
+! parameters for bracketing (old values)
+RMIXD =2.0_JPRB
+RMIXP0=0.1_JPRB
+
 ! default values for NER statistical model
 IF ( LRPROX ) THEN
   
@@ -1417,6 +1429,9 @@ IF (LCLSATUR) THEN
   WRITE(KULOUT,'('' FCM_Q_GL (:,2) ='',2(1X,ES12.5))') FCM_Q_GL (:,2)
   WRITE(KULOUT,'('' FCM_Q_GL (:,3) ='',2(1X,ES12.5))') FCM_Q_GL (:,3)
 ENDIF
+
+WRITE(KULOUT,'('' RMIXD  ='',ES12.5)') RMIXD
+WRITE(KULOUT,'('' RMIXP0 ='',ES12.5)') RMIXP0
 
 IF ( NRAY == 1 ) THEN
   WRITE(KULOUT,'('' FSM_CC ='',ES12.5)') FSM_CC
