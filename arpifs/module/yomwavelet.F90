@@ -46,6 +46,8 @@ MODULE YOMWAVELET
 !                           in memory. .F. => reduce memory at the expense
 !                           of more I/O.
 !         LJBWHYB        =  .T. => calculate an hybrid Jb term
+!         N_FirstScale   =1  => First scale for diagnostics of wavelet variance
+!         N_LastScale    =-1 => Last scale for diagnostics of wavelet variance
 !         CINBGSTATES    =  file name prefix for input background states
 !         N_BGDATES      =  number of states per member for the input analysis ensemble
 !         N_BGSTEPBY     =  number of hours between successive BG states in JB computation
@@ -111,6 +113,7 @@ MODULE YOMWAVELET
 !    M. Fisher   7-Mar-2012 : Moved DEALLOCATES out of DEALGES into module
 !    M.Bonavita 11-May-2012 : L_CALCULATE_JBW_INV, LJBWFDMEM
 !    E.Holm     20-Apr-2013 : LEDA_READ_AV
+!    V. Chabot 30-Mar-2016  : Possibility to specify some scales for wavelet diagnostic.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -140,6 +143,8 @@ TYPE TYPE_WAVELETJB_CONFIG
   LOGICAL              :: L_CALCULATE_JBW_INV
   LOGICAL              :: LEDA_READ_AV
   LOGICAL              :: LJBWHYB
+  INTEGER(KIND=JPIM)   :: N_FirstScale 
+  INTEGER(KIND=JPIM)   :: N_LastScale 
   INTEGER(KIND=JPIM)   :: N_WAVELET_SCALES
   INTEGER(KIND=JPIM)   :: N_BGMEMBERS
   INTEGER(KIND=JPIM)   :: N_BGDATES

@@ -119,7 +119,7 @@ USE YOMCT0   , ONLY : LR2D ,NCONF, LBACKG, LSPBSBAL, LELAM,&
  & LRETCFOU, LWRTCFOU, LOBS, LOBSC1, LSCREEN, LIFSTRAJ, LIFSMIN, NFPOS,&
  & NFRCO, LGRIB_API
 USE YOMLDDH  , ONLY : YRLDDH
-USE YOMVAR   , ONLY : LMODERR , LVARBC, LJCDFI, LMONITOR_OBSTATFC
+USE YOMVAR   , ONLY : LMODERR , LVARBC, LJCDFI, LMONITOR_OBSTATFC,LBACKGERENORM
 USE YOMJG    , ONLY : JB_STRUCT
 USE YOMJQ    , ONLY : LSTATMERR
 USE YOMSIMPHL, ONLY : YRSIMPHL
@@ -166,6 +166,8 @@ TYPE(MTRAJ),       INTENT(INOUT) :: YDMTRAJ
 TYPE(CLASS_VARBC), INTENT(INOUT) :: YDVARBC
 
 CHARACTER (LEN = 35) ::  CLINE
+CHARACTER(LEN=40) :: CLFILE
+CHARACTER (LEN=3)  :: CLMAX
 
 INTEGER(KIND=JPIM) :: ICONF, IFACTD, INIMES
 
@@ -232,6 +234,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sujbwavelet0.intfb.h"
 #include "sujbwavelet.intfb.h"
 #include "sujbwavelet_stdevs.intfb.h"
+#include "sujbwavrenorm.intfb.h"
 #include "sujbwavstats.intfb.h"
 #include "sujbwavtrans.intfb.h"
 #include "sujq.intfb.h"
@@ -773,7 +776,7 @@ IF (LBACKG) THEN
     ENDIF
   ELSE
     IF (JB_STRUCT%WJBCONF%LJBWAVELET) THEN
-      CALL SUJBWAVELET(YDGEOMETRY,YDFIELDS,YDMTRAJ,JB_STRUCT)
+      
 
       IF (JB_STRUCT%WJBCONF%LJBWSTATS) THEN
         WRITE(NULOUT,*) '---- Calculate Wavelet Jb error covariances --',CLINE
@@ -789,8 +792,26 @@ IF (LBACKG) THEN
         IF (NPROC > 1) THEN
           CALL MPL_BARRIER(CDSTRING='SU0YOMB')  
         ENDIF
-        CALL MPL_END()
-        STOP
+    
+        IF(LBACKGERENORM)THEN 
+           ! If we do not need to compute the renormalisation coefficient we stop. 
+           ! Otherwise we reload the matrix and compute the renormalisation coefficients and then stop. 
+           WRITE(CLMAX,'(I3)') NSMAX
+           CLFILE='wavelet_out_T'//TRIM(ADJUSTL(CLMAX))//'.cv'
+           CALL SUJBWAVELET(YDGEOMETRY,YDFIELDS,YDMTRAJ,JB_STRUCT,CLFILE)
+           CALL SUJBWAVELET_STDEVS(YDGEOMETRY,JB_STRUCT)
+            WRITE(NULOUT,*) '---- Variational job: Compute renormalisation coefficient',&
+          & 'for the variance -------------------'
+          CALL SUJBWAVRENORM(YDGEOMETRY,YDFIELDS,YDMTRAJ,JB_STRUCT)
+          CALL MPL_END()
+          STOP
+        ELSE 
+            CALL MPL_END()
+           STOP
+        ENDIF
+      ELSE 
+        CLFILE='wavelet.cv'
+        CALL SUJBWAVELET(YDGEOMETRY,YDFIELDS,YDMTRAJ,JB_STRUCT,CLFILE)
 
       ENDIF
 
