@@ -27,6 +27,7 @@
 !! LF. Meunier P. Chambon add SAPHIR, Nov 2013
 !! C. Lupu        Updates to sensors and platform lists from rttov_consts, Nov 2014
 !! P. Chambon, add GMI, Sept 2015
+!! F. Suzat, add MWHS2, Fev 2016
 
  LOGICAL :: LATLAS_AMSU
  LOGICAL :: LATLAS_PARAM_AMSU
@@ -56,6 +57,10 @@
  LOGICAL :: LDYN_MWTS2
  LOGICAL :: LSKIN_MWTS2
  LOGICAL :: LICE_MWTS2
+ LOGICAL :: LATLAS_MWHS2
+ LOGICAL :: LDYN_MWHS2
+ LOGICAL :: LSKIN_MWHS2
+ LOGICAL :: LICE_MWHS2
  LOGICAL :: LATLAS_MWRI
  LOGICAL :: LDYN_MWRI
  LOGICAL :: LSKIN_MWRI

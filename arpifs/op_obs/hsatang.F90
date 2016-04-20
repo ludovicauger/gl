@@ -238,7 +238,8 @@ ELSE
 
         ! Fix for HIRS (by elimination ..?) that computes zenith angle from viewing angle 
         IF( (KSERIES == PLATFORM_ID_NOAA .AND. SATGRP_TABLE(KSATGRP)%RTID < 16) .OR. &
-            &  KSERIES == PLATFORM_ID_METOP .OR. KSERIES == PLATFORM_ID_MEGHATR) THEN  
+            &  KSERIES == PLATFORM_ID_METOP .OR. KSERIES == PLATFORM_ID_MEGHATR .OR. &
+            &  KSERIES == PLATFORM_ID_FY3) THEN  
           DO JOBS = 1,KLEN
             PZEANG(JOBS) = ABS(ASIN(SIN(PNVANG(JOBS)*RADIANS)*ZRATOE))*RDEGREES
           ENDDO

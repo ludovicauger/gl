@@ -43,6 +43,7 @@ SUBROUTINE GETSATID(KLEN,KBUFID,KSERIESID,KSATNO)
 ! LF Meunier, P Chambon  (Nov 2013)  Add SAPHIR
 ! C. Lupu       (Nov 2014) Updates to sensors and platform lists from rttov_consts
 ! V. Guidard    (Spt 2015) Add HIMAWARI
+! F Suzat   (Fev 2016) Add SSMIS F19
 ! ----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -157,7 +158,9 @@ DO JS = 1, NPLATFORMS
        ISATIDS( 9,1:2) = (/ 248,  15 /)
        ISATIDS(10,1:2) = (/ 249,  16 /)   
        ISATIDS(11,1:2) = (/ 285,  17 /)   
-       ISATIDS(12,1:2) = (/ 286,  18 /)  
+       ISATIDS(12,1:2) = (/ 286,  18 /)
+       ISATIDS(13,1:2) = (/ 287,  19 /)
+  
 
        ISERIES = PLATFORM_ID_DMSP
 
