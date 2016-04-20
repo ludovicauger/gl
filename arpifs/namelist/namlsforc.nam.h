@@ -13,6 +13,9 @@ NAMELIST/NAMLSFORC/                                                            &
  & NL_TS_ADV_TIME, NTS_FORC_DEB, NTS_FORC_NUM, &
  & NL_US_ADV_TIME, NUS_FORC_DEB, NUS_FORC_NUM, &
  & LT_NUDG, LQV_NUDG, LUV_NUDG, RELAX_TAUT, RELAX_TAUQ, RELAX_TAUU, &
- & NT_NUDG, NQV_NUDG, NU_NUDG, NV_NUDG,&
+ & NL_T_NUDG_TIME, NL_QV_NUDG_TIME, NL_UV_NUDG_TIME, &
+ & NT_NUDG_FREQ, NQV_NUDG_FREQ, NUV_NUDG_FREQ, &
+ & NT_NUDG_DEB, NQV_NUDG_DEB, NU_NUDG_DEB, NV_NUDG_DEB, &
+ & NT_NUDG_NUM, NQV_NUDG_NUM, NUV_NUDG_NUM, &
  & LMUSCLFA
 !       ------------------------------------------------------------------

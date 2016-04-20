@@ -1,5 +1,5 @@
 SUBROUTINE SURF_IDEAL_FLUX(LDAROME,KIDIA, KFDIA, KLON, PZ, PRHOA, PSFORC, &
-          &       PTN,PTS, PQS, PU, PV, PTHETAS, PSFTH, PSFTQ, PSFU, PSFV)
+          &       PTN,PTS, PLSM, PQS, PU, PV, PTHETAS, PSFTH, PSFTQ, PSFU, PSFV)
 
 !     ------------------------------------------------------------------
 !           Computes the surface fluxes for the temperature, 
@@ -11,6 +11,7 @@ SUBROUTINE SURF_IDEAL_FLUX(LDAROME,KIDIA, KFDIA, KLON, PZ, PRHOA, PSFORC, &
 !       Original : Yves Bouteloup
 !             
 !              modified by E. Bazile 18/07/2013 Ustar and Ts forcing
+!                          E. Bazile 16/03/2016 Phasing and cleaning for Ts.
 
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -41,8 +42,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PZ(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PU(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PV(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQS(KLON)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSM(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTS(KLON)   ! Surface temperature 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTN(KLON)   ! PT(KLEV) in APLPAR
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTN(KLON)   ! PT(KLEV) in APLPAR
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTHETAS(KLON)  ! ThetaV en surface
 LOGICAL           ,INTENT(IN)    :: LDAROME
 
@@ -95,6 +97,16 @@ ASSOCIATE(VKARMN=>YRPHY0%VKARMN, &
             EXIT
          ENDIF
       ENDDO
+      DO JLON=KIDIA,KFDIA
+         ZDELTA=MAX(0.0_JPRB,SIGN(1.0_JPRB,RTT-PTS(JLON)))
+         ZLH(JLON)   = FOLH (PTS(JLON),ZDELTA)
+      ENDDO
+    ELSE
+      DO JLON=KIDIA,KFDIA
+!         ZDELTA=MAX(0.0_JPRB,SIGN(1.0_JPRB,RTT-PTN(JLON)))
+         ZDELTA=0. ! pour retrouver exactement les memes resultats mais pas propre !
+         ZLH(JLON)   = FOLH (PTN(JLON),ZDELTA)
+      ENDDO
     ENDIF ! fin de ts 
 
 IF (NLH_FORC_NUM<0) THEN  ! Buoyancy forcing only one surface flux to be split into SH and LH
@@ -114,7 +126,6 @@ IF (NLH_FORC_NUM<0) THEN  ! Buoyancy forcing only one surface flux to be split i
     ZDELTA=0
     DO JLON=KIDIA,KFDIA
        ZSFBUO(JLON) = PSFORC(JLON,NSH_FORC_DEB+NSH_FORC_NUM-1)
-       ZLH(JLON)    = FOLH (PTN(JLON),ZDELTA)
     ENDDO
 ! Presently no time modulation of surface buoyancy flux (only Stevens case)
     
@@ -259,10 +270,10 @@ IF(LMUSCLFA) THEN
    CALL LFAECRR(IMUSCLFA,'SHSF',PSFTH(1),1)
 ENDIF   
 
-! Overwrite APLPAR surface temperature !
+! Overwrite APLPAR surface temperature only over land !
 IF (NTS_FORC_NUM==0) THEN
    DO JLON=KIDIA,KFDIA
-      PTS(JLON)=ZSKT
+      PTS(JLON)=ZSKT*PLSM(JLON)+(1.-PLSM(JLON))*PTS(JLON)
    ENDDO
 ENDIF
 

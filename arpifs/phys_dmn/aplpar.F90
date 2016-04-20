@@ -811,6 +811,7 @@ SUBROUTINE APLPAR(YDGEOMETRY,YDSURF, KIDIA , KFDIA  , KLON      ,&
 !     K. Yessad (July 2014): Move some variables.
 !     2014-09, C. Wastl: Adaptations for orographic shadowing
 !     2014-10, R. Brozkova: phasing TOUCANS.
+!     2016-03, E. Bazile: phasing MUSC for surf_ideal_flux
 !     2016-03, L. Gerard: LNSDO AND LCVCSD
 !     2016-04, J. Masek: Exponential-random cloud overlap with variable
 !                        decorrelation depth.
@@ -1610,7 +1611,7 @@ REAL(KIND=JPRB) :: ZCDROV_SAVE(KLON),ZCHROV_SAVE(KLON)
 REAL(KIND=JPRB) :: ZKTROV_SAVE(KLON,0:KLEV),ZKUROV_SAVE(KLON,0:KLEV)
 REAL(KIND=JPRB) :: ZTRAJGWD(KLON,0:KLEV) !Traj buffer saved for TL/AD (YRSIMPHL%LGWDSPNL)
 
-REAL(KIND=JPRB)    :: ZRVMD
+REAL(KIND=JPRB)    :: ZRVMD,ZDELTA
 LOGICAL            :: LLAERO, LLAROME, LLCALLRAD
 REAL(KIND=JPRB)    :: ZAIPCMT(KLON) ! Activity Index of PCMT: 1. if PCMT is active, 0. else case.
 REAL(KIND=JPRB)    :: ZQIC(KLON,KLEV),ZQLC(KLON,KLEV),ZQRC(KLON,KLEV),ZQSC(KLON,KLEV),ZQVI
@@ -2486,12 +2487,19 @@ IF(LMPHYS) THEN
      ENDDO
      LLAROME = .FALSE.
      CALL SURF_IDEAL_FLUX(LLAROME,KIDIA,KFDIA,KLON,PAPHIF(:,KLEV),ZRHODREFM,PSFORC,&
-        & ZTN,ZTSN,PQ(:,KLEV),PU(:,KLEV),PV(:,KLEV),ZTHETAS,PFCS(KIDIA:KFDIA,1),ZFEV,ZFMDU,ZFMDV)
+        & ZTN,ZTSN,PLSM,PQ(:,KLEV),PU(:,KLEV),PV(:,KLEV),ZTHETAS,PFCS(KIDIA:KFDIA,1),ZFEV,ZFMDU,ZFMDV)
      DO JLON=KIDIA,KFDIA
         PTS(JLON)=ZTSN(JLON)
      ENDDO
-     PFCLL(:,1)=ZFEV(:)*PLH(:,KLEV)  ! <== To be equivalent to surfex forcing
-     PFEVL(:,1)=ZFEV(:) 
+     DO JLON=KIDIA,KFDIA
+        ZDELTA=MAX(0.0_JPRB,SIGN(1.0_JPRB,RTT-PTS(JLON)))
+        ! To be equivalent to surfex forcing
+        PFEVL(JLON,1)=ZFEV(JLON)*(1.0_JPRB-ZDELTA)
+        PFEVN(JLON,1)=ZFEV(JLON)*ZDELTA
+        PFCLL(JLON,1)=PFEVL(JLON,1)*PLH(JLON,KLEV)
+        PFCLN(JLON,1)=PFEVN(JLON,1)*PLH(JLON,KLEV)
+        PLHS(JLON)=FOLH(PTS(JLON),0.0_JPRB)
+     ENDDO
   ENDIF  ! End of surface forcing for 1D model MUSC
 
   IF ( .NOT.LMSE ) THEN
@@ -3342,6 +3350,8 @@ IF(LMPHYS) THEN
      & ZQLIS,ZNEBS,ZRHCRI,ZRH,ZQSATS,ZICEFR1,ZQLIS0,ZNEBS0)
      
     IF (LMUSCLFA) CALL WRSCMR(IMUSCLFA,'ZRHCRI',ZRHCRI,KLON,KLEV) 
+    IF (LMUSCLFA) CALL WRSCMR(IMUSCLFA,'ZQLIS0',ZQLIS0,KLON,KLEV)
+    IF (LMUSCLFA) CALL WRSCMR(IMUSCLFA,'ZQLIS',ZQLIS,KLON,KLEV)
 
     IF(LRKCDEV) THEN
 ! Rash-Kristiansson cloud water scheme - second part.
