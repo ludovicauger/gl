@@ -42,6 +42,7 @@ SUBROUTINE FORECAST_ERROR(YDGEOMETRY,YDFIELDS,YDMTRAJ,YD_BACKGROUND,YD_TRAJEC,YD
 !        Y.Michel      10-Mar-2015 Local Correlation Tensor
 !        A. Geer       27 Jul 2015 More OOPS cleaning: VARBC encapsulated in an object
 !        V.Chabot      27-Janv-2016 Renormalisation coefficient for wavelet correlation matrix 
+!        Y.Michel      02-Feb-2016 Calculation of ensemble inflation (LAM)
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -49,7 +50,6 @@ USE FIELDS_MOD , ONLY : FIELDS
 USE MTRAJ_MOD  , ONLY : MTRAJ
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE PARDIMO  , ONLY : JPNOTP, JPXVAR
 USE YOMVAR   , ONLY : CFNSIGF, NSIM4D, NBGVECS, NITER, NITER_MIN,&
  & CFNSIGA, LWRISIGA ,CFNSIGB, LWRISIGB, NSIM4DL, LWRISIGF, LGCV,&
  & LGCVJO, LJC, LJCDFI, NITERGCV, GCVJO, RCVGE, L3DFGAT, NPCVECS,&
@@ -64,13 +64,13 @@ USE YOMDIAGVAR,ONLY : DIAG_4DVAR
 USE YOMCMA   , ONLY : NRESUPD
 USE YOMCVA   , ONLY : CVA_STRUCT, SCALP_STRUCT
 USE YOMJG    , ONLY : JB_STRUCT
-USE YOMCT0   , ONLY : LBACKG, LOBS, LSIMOB, LECMWF
+USE YOMCT0   , ONLY : LBACKG, LOBS, LSIMOB, LECMWF, LELAM
 USE YOMCT1   , ONLY : N1POS, N1GDI, N1SDI
 USE YOMLUN   , ONLY : NULOUT, NULERR
 USE YOMVRTL  , ONLY : LIDMODEL
 USE CONTROL_VECTORS
 USE YOMDIMF  , ONLY : YRDIMF
-USE YOMSP    , ONLY : SPA3, SPAINI
+USE YOMSP    , ONLY : SPAINI
 USE YOMTRAJ  , ONLY : TRAJ_TYPE
 USE YOMSATS  , ONLY : TOVSCVX, TOVSCVBG
 USE YOMANCS  , ONLY : RMDI
@@ -91,7 +91,6 @@ TYPE(MTRAJ),       INTENT(INOUT) :: YDMTRAJ
 TYPE(TRAJ_TYPE),   INTENT(INOUT) :: YD_BACKGROUND
 TYPE(TRAJ_TYPE),   INTENT(IN)    :: YD_TRAJEC
 TYPE(CLASS_VARBC), INTENT(INOUT) :: YDVARBC
-
 
 EXTERNAL PROSCA
 
@@ -123,6 +122,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "estsiga.intfb.h"
 #include "grtest.intfb.h"
 #include "inflcalc.intfb.h"
+#include "einflcalc.intfb.h"
 #include "savmini.intfb.h"
 #include "prt_ctlvec_norms.intfb.h"
 #include "scaas.intfb.h"
@@ -168,35 +168,39 @@ IF (LBACKG) THEN
      & 'error variance of control variables from ensemble vectors --'
     CALL SUJBVARENS(YDGEOMETRY)
   ELSE
-    IF (LBACKGE) THEN
-      WRITE(NULOUT,*) '--- Variational job : Diagnose background ',&
-     & 'error variance of full variables from ensemble vectors ---'
-      CALL BGEVECS(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
-      IF(LWRISIGB) THEN 
-         CALL WRITESD(YDGEOMETRY,'sigmab_ens_fullv','eb')
-         IF(LDIAG_LCT) THEN
-            CALL WRITELCT(YDGEOMETRY,'lctz_ens_fullv','eb','Z')
-            CALL WRITELCT(YDGEOMETRY,'lctm_ens_fullv','eb','M')
-            CALL WRITELCT(YDGEOMETRY,'lctzm_ens_fullv','eb','C')
-         ENDIF
-      ENDIF
-   ENDIF
+     IF (JB_STRUCT%CONFIG%LINFLATCALC .AND. LELAM) THEN
+        CALL EINFLCALC(YDGEOMETRY,YDGFL,YDGFL5,YDSURF)
+     ELSE
+        IF (LBACKGE) THEN
+           WRITE(NULOUT,*) '--- Variational job : Diagnose background ',&
+                & 'error variance of full variables from ensemble vectors ---'
+           CALL BGEVECS(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
+           IF(LWRISIGB) THEN 
+              CALL WRITESD(YDGEOMETRY,'sigmab_ens_fullv','eb')
+              IF(LDIAG_LCT) THEN
+                 CALL WRITELCT(YDGEOMETRY,'lctz_ens_fullv','eb','Z')
+                 CALL WRITELCT(YDGEOMETRY,'lctm_ens_fullv','eb','M')
+                 CALL WRITELCT(YDGEOMETRY,'lctzm_ens_fullv','eb','C')
+              ENDIF
+           ENDIF
+        ENDIF
 !
-    WRITE(NULOUT,*) '--- Variational job : Diagnose background ',&
-   & 'error setup ----------------------------'
-    LBACKGE=.FALSE.
-    CALL BGVECS(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
-    IF(LWRISIGB) THEN 
-       CALL WRITESD(YDGEOMETRY,CFNSIGB,'eb')
-       IF(LDIAG_LCT) THEN
-          CALL WRITELCT(YDGEOMETRY,'lctz_b_fullv','eb','Z')
-          CALL WRITELCT(YDGEOMETRY,'lctm_b_fullv','eb','M')
-          CALL WRITELCT(YDGEOMETRY,'lctzm_b_fullv','eb','C')
-       ENDIF
-    ENDIF
-    IF (JB_STRUCT%CONFIG%LINFLATCALC) THEN
-      CALL INFLCALC(YDDIMV)
-    ENDIF
+        WRITE(NULOUT,*) '--- Variational job : Diagnose background ',&
+             & 'error setup ----------------------------'
+        LBACKGE=.FALSE.
+        CALL BGVECS(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
+        IF(LWRISIGB) THEN 
+           CALL WRITESD(YDGEOMETRY,CFNSIGB,'eb')
+           IF(LDIAG_LCT) THEN
+              CALL WRITELCT(YDGEOMETRY,'lctz_b_fullv','eb','Z')
+              CALL WRITELCT(YDGEOMETRY,'lctm_b_fullv','eb','M')
+              CALL WRITELCT(YDGEOMETRY,'lctzm_b_fullv','eb','C')
+           ENDIF
+        ENDIF
+        IF (JB_STRUCT%CONFIG%LINFLATCALC) THEN
+           CALL INFLCALC(YDDIMV)
+        ENDIF
+     ENDIF
   ENDIF
   IF(LBACKGERENORM) THEN 
      WRITE(NULOUT,*) '---- Variational job: Compute renormalisation coefficient',&

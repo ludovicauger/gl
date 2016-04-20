@@ -16,6 +16,7 @@ end module GLOBVAR1
 program pertsurf
   !  Purpose: randomly perturb fields in Surfex FA file - F.Bouttier CNRM Aug 2014
   !  Method: read fields, perturb them using recursive filters & clipping, write them
+  !  Modif Y. Michel CNRM Feb 2016 for AEARO, do not perturb deep fields 
 
   USE YOMLUN  , ONLY : NULOUT
   USE GLOBVAR1 , ONLY : jpint,jpreal,ilun,imnbuf,cformat,isfxnew
@@ -29,10 +30,10 @@ program pertsurf
   real :: zpertstd(maxfld)
   real,allocatable :: zpat(:,:)
   real :: zclip
-
+  logical :: laearo=.false.
   !#include "abor1.intfb.h"
 
-  NAMELIST/NAMSFC/ISEED,IRADIUS,INBITER,ZCLIP,NPAR,CPARNAME,ZPERTSTD
+  NAMELIST/NAMSFC/ISEED,IRADIUS,INBITER,ZCLIP,NPAR,CPARNAME,ZPERTSTD,LAEARO
  
   OPEN(4,FILE='nampert')
   REWIND(4)
@@ -43,6 +44,7 @@ program pertsurf
   WRITE(NULOUT,'('' [PERTSURF] /NAMSFC/ IRADIUS  = '',I3)') IRADIUS
   WRITE(NULOUT,'('' [PERTSURF] /NAMSFC/ INBITER  = '',I3)') INBITER
   WRITE(NULOUT,'('' [PERTSURF] /NAMSFC/ ZCLIP  = '',F4.1)') ZCLIP
+  IF (LAEARO) WRITE(NULOUT,'('' [PERTSURF] LAEARO -> perturb TG1/WG1 only'')')
 
   ii=1
   DO ii=1,NPAR
@@ -128,12 +130,12 @@ program pertsurf
       case('ALB')
         call applypert('ALBNIR_ISBA','PERTALB',zpertstd(jpar),zpat,inx,iny,0.5,1.5)
       case('TS')
-        call applypert('SST','' ,zpertstd(jpar),zpat,inx,iny,272.,350.)
+        if (.not. laearo) call applypert('SST','' ,zpertstd(jpar),zpat,inx,iny,272.,350.)
         call applypert('TG1','' ,zpertstd(jpar),zpat,inx,iny,240.,350.)
-        call applypert('TG2','' ,zpertstd(jpar),zpat,inx,iny,240.,350.)
+        if (.not. laearo) call applypert('TG2','' ,zpertstd(jpar),zpat,inx,iny,240.,350.)
       case('WG')
         call applypert('WG1','' ,zpertstd(jpar),zpat,inx,iny,0.001,0.6)
-        call applypert('WG2','' ,zpertstd(jpar),zpat,inx,iny,0.001,0.6)
+        if (.not. laearo) call applypert('WG2','' ,zpertstd(jpar),zpat,inx,iny,0.001,0.6)
       case('SNOW')
         call applypert('WSNOW_VEG1',''  ,zpertstd(jpar),zpat,inx,iny,0.1,500.)
       case default ; call abor1('error, unsupported parameter name.')
