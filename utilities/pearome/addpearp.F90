@@ -28,34 +28,30 @@ USE YOMLUN  , ONLY : NULOUT
   character(len=3) :: cmb
   character(len=3) :: clev
   character(len=16) :: clevtype
-  character(len=16),DIMENSION(NVAR) :: CVAR=(/&
-                            & 'TEMPERATURE     '&
-                            &,'WIND.U.PHYS     '&
-                            &,'WIND.V.PHYS     '&
-                            &,'SURFPRESSION    '&
-                            &,'HUMI.SPECIFI    '&
-                            &,'SURFGEOPOTEN    '&
-                            &,'SURFTEMPERATURE '&
+  character(len=16),DIMENSION(NVAR) :: CVAR=(/'TEMPERATURE '&
+                            &,'WIND.U.PHYS '&
+                            &,'WIND.V.PHYS '&
+                            &,'SURFPRESSION'&
+                            &,'HUMI.SPECIFI'&
+                            &,'SURFGEOPOTEN'&
+                            &,'SURFTEMPERATURE'&
                             &,'SURFRESERV.NEIGE'&
-                            &,'PRESS.DEPART    '&
-                            &,'VERTIC.DIVER    '&
-                            &,'TKE             '&
-                            &,'GRAUPEL         '&
-                            &,'SNOW            '&
-                            &,'RAIN            '&
-                            &,'ICE_CRYSTAL     '&
-                            &,'CLOUD_WATER     '&
-                            &/)
-  character(len=20),DIMENSION(NVCLIM) :: CVCLIM=(/&
-                                        & 'SURFIND.TERREMER    '&
-                                        &,'SURFAEROS.SEA       '&
-                                        &,'SURFAEROS.LAND      '&
-                                        &,'SURFAEROS.SOOT      '&
-                                        &,'SURFAEROS.DESERT    '&
-                                        &,'SURFA.OF.OZONE      '&
-                                        &,'SURFB.OF.OZONE      '&
-                                        &,'SURFC.OF.OZONE      '&
-                                        &/)
+                            &,'PRESS.DEPART'&
+                            &,'VERTIC.DIVER'&
+                            &,'TKE'&
+                            &,'GRAUPEL'&
+                            &,'SNOW'&
+                            &,'RAIN'&
+                            &,'ICE_CRYSTAL'&
+                            &,'CLOUD_WATER'/)
+  character(len=20),DIMENSION(NVCLIM) :: CVCLIM=(/'SURFIND.TERREMER'&
+                                        &,'SURFAEROS.SEA'&
+                                        &,'SURFAEROS.LAND'&
+                                        &,'SURFAEROS.SOOT'&
+                                        &,'SURFAEROS.DESERT'&
+                                        &,'SURFA.OF.OZONE'&
+                                        &,'SURFB.OF.OZONE'&
+                                        &,'SURFC.OF.OZONE'/)
   character(len=30) :: cfldname
   logical :: lspectral,lexists,lprt
 
@@ -172,6 +168,7 @@ USE YOMLUN  , ONLY : NULOUT
       WRITE(NULOUT,*) ' copy field: ',trim(cfldname),'    level:',jlev
       ! write unperturbed ensemble members
       do jj=1,NBPERT
+        idx=1+mod( jj-1 , NBPERT-1)            ! cyclically map ens index to EDA index
         call facoch(iret,iref,ifens(jj),trim(clevtype),jlev,trim(cfldname))
       enddo
 
@@ -248,9 +245,8 @@ USE YOMLUN  , ONLY : NULOUT
 
       ! write perturbed ensemble members
       do jj=1,NBPERT
-        idx=1+mod( jj-1 , NBPERT-1)            ! cyclically map ens index to EDA index
-        zens(:)= zref(:) + zz * zscale * ( zeda(idx,:) - zavg(:) )
-        if(lprt) WRITE(NULOUT,*) '  building ens member no.',jj,' using rescaled EDA no.',idx
+        zens(:)= zref(:) + zz * zscale * ( zeda(jj,:) - zavg(:) )
+        if(lprt) WRITE(NULOUT,*) '  building ens member no.',jj,' using rescaled EDA no.',jj
         if(lprt) WRITE(NULOUT,'(''   made perturbed  field no.'',i3,'' values='',10(2x,g14.7))') jj,(zens(jk),jk=1,10)
         call faienc(iret,ifens(jj),clevtype,jlev,trim(cfldname),zens,lspectral)
       enddo
