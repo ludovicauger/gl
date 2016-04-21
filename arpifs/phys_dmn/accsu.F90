@@ -344,6 +344,8 @@ REAL(KIND=JPRB) :: ZFRAAD, ZENTRD, ZALFA
 REAL(KIND=JPRB) :: ZSIGRA
 ! Cellular Automaton
 REAL(KIND=JPRB) :: ZTSCATAU, ZLIVES
+! SM: dirty fix for compilation...
+REAL(KIND=JPRB) :: ZDECRD(KLON)
 
 !-----------------------------------------------
 !      ANCILLARY CONSTANTS.
@@ -2229,7 +2231,7 @@ ENDIF
     CALL APLMINI( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
      & PAPRS, PAPRSF, PCP, ZQIC, ZQLC, PR, PT,&
      & ZIPOI, ZLHS, ZLHV, ZNEBC, ZPOID,PTU,&
-     & ZMELNET)
+     & ZDECRD, ZMELNET)
 
 !-   IF (NMELTYP==0) THEN
 !-    ZSUM1(:)=0.0_JPRB

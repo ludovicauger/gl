@@ -704,7 +704,6 @@ REAL(KIND=JPRB)   :: ZCD(KLON)
 #include "vdfhghthl.intfb.h"
 #include "aro_rainaero.h"
 #include "sppten.intfb.h"
-#include "acnpart.intfb.h"
 
 ! daand: radflex
 #include "apl_arome2intflex.intfb.h"

@@ -49,8 +49,8 @@
 !       - if there is a lot of sea ice, there is a possibility for warm 
 ! water advection in this area, hence any place where there is sea ice 
 ! should be treated to avoid losing sea ice
-!       - a reasonable temperature threshold is 1�, to include areas 
-! where salinity is zero (freezing point = 0�C)
+!       - a reasonable temperature threshold is 1Â°, to include areas 
+! where salinity is zero (freezing point = 0Â°C)
 !  
 ! Created : 2009/06 - Reduced grid option introduced - full grid still 
 !   available (D. Salas y Melia)
@@ -129,6 +129,7 @@ SUBROUTINE glt_thermo  &
   USE mode_glt_stats
   USE mode_glt_stats_r
   USE modi_glt_thermo_r
+  USE modi_glt_constrain_r
 !
   IMPLICIT NONE
 !
