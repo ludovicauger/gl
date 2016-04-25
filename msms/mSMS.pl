@@ -719,7 +719,8 @@ sub InitCKP{
          } else {
              $VAR_V{$var} = $val;
 	     if ($type eq C or $type eq E) {
-		($rvar,$rstart,$rend,$rint) = split(' ',$REPEAT{$var});
+		my($path,$rv) = split(':',$var);
+		($rvar,$rstart,$rend,$rint) = split(' ',$REPEAT{$path});
 		my @a = split(',',$rint);
 		for(my $i=0;$i<$rend;$i++) {
 		   if ( ($type eq C and $a[$i] eq $val) or
@@ -3213,6 +3214,9 @@ sub settimes{
    $R_ECM{YYYY}         =$year;
    $R_ECM{SMSDATE}      =$curdate;
    $R_ECM{SMSTIME}      ="$hour:$min";
+
+# touch pIDfile
+   utime $nowtime,$nowtime,$pIDfile;
 }
 # ------------------------------------------------------------------------------
 sub dirname{
