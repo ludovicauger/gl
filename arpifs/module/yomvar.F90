@@ -214,6 +214,9 @@ SAVE
 ! LSPINT     : .T. = the low resolution fg and analyses will be directly read into
 !                    the high resolution run and padded with zeros (ECMWF only)
 ! DATE_TIME_WINDOW_END  integer date and time of 4dvar window end
+! LCHRESINCR : .F. : Read control vector, change resolution in control vector
+!                  space, transform to analysis incremnt, add to background
+!                  and write out (HIRLAM)
 INTEGER(KIND=JPIM), PARAMETER :: JPNRFT=40
 INTEGER(KIND=JPIM) :: NREFTS(0:JPNRFT)
 INTEGER(KIND=JPIM) :: NANATS(0:JPNRFT)
@@ -344,6 +347,7 @@ LOGICAL :: LJBIMPACT = .FALSE.
 LOGICAL :: LJCIMPACT = .FALSE.
 LOGICAL :: LMONITOR_OBSTATFC = .FALSE.
 LOGICAL :: LENDA = .FALSE.
+LOGICAL :: LCHRESINCR
 INTEGER(KIND=JPIM) :: NUPTRA_RANGE = 0
 INTEGER(KIND=JPIM) :: N_INFO_CONTENT_METHOD
 INTEGER(KIND=JPIM) :: N_INFO_CONTENT_SEED

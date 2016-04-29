@@ -66,8 +66,8 @@ USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE YOMGFL   , ONLY : TGFL
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LSPRT, LCANARI, NINTERPINCR, LECMWF
+USE YOMLUN   , ONLY : NULOUT,NULNAM
+USE YOMCT0   , ONLY : LSPRT, LCANARI, NINTERPINCR, LECMWF,LELAM
 USE YOMDIMF  , ONLY : YRDIMF
 USE YOMSP    , ONLY : SPA3
 USE YOMPHY   , ONLY : YRPHY
@@ -84,6 +84,9 @@ USE YOMSP_PTRS,ONLY : MSPTR_T,  MSPTR_SP
 USE YOM_GRID_BICONSERV , ONLY : RGPPRS_HR, RGPPRS_LR
 USE YOMCST   , ONLY : RPI
 USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_FIELD
+!USE YOMLAP, ONLY: YRLAP
+!USE YEMLAP, ONLY: YRLEP
+USE YOMLCZ 
 
 !   ---------------------------------------------------------------------------
 IMPLICIT NONE
@@ -134,6 +137,10 @@ LOGICAL :: LLCOR,  LLREASUR, LLSPRT
 INTEGER(KIND=JPIM) :: INREQIN(YGFL%NUMFLDS)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+INTEGER(KIND=JPIM) :: JF, IM, JNM, IN, IKSTAR 
+INTEGER(KIND=JPIM) :: KWTRMIN,KWTRMAX 
+REAL(KIND=JPRB), ALLOCATABLE :: ZSPQ(:,:)
+
 #include "gpnorm_gfl.intfb.h"
 #include "gpnorm3.intfb.h"
 #include "grid_psglobal.intfb.h"
@@ -144,6 +151,15 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suspqlim_part1.intfb.h"
 #include "suspqlim_part2.intfb.h"
 #include "symtransin.intfb.h"
+
+#include "especrt.intfb.h"
+#include "fkstar.func.h" 
+#include "sueqlimsat.intfb.h" 
+#include "namlcz.nam.h" 
+#include "einv_trans.h" 
+#include "edir_trans.h" 
+#include "posnam.intfb.h"
+
 
 !     ------------------------------------------------------------------
 
@@ -158,11 +174,14 @@ ASSOCIATE(NACTAERO=>YGFL%NACTAERO, NDIM=>YGFL%NDIM, NDIM0=>YGFL%NDIM0, &
  & YUAL=>YGFL%YUAL, YUOM=>YGFL%YUOM, &
  & NGPBLKS=>YDDIM%NGPBLKS, NPROMA=>YDDIM%NPROMA, NSPEC2=>YDDIM%NSPEC2, &
  & NS2D=>YRDIMF%NS2D, NS3D=>YRDIMF%NS3D, &
+ & NSMAX=>YDDIM%NSMAX,NMSMAX=>YDDIM%NMSMAX, &
  & NFLEVG=>YDDIMV%NFLEVG, NFLEVL=>YDDIMV%NFLEVL, NFLSUR=>YDDIMV%NFLSUR, &
  & NGPTOT=>YDGEM%NGPTOT, NGPTOTG=>YDGEM%NGPTOTG, &
  & GFL=>YDGFL%GFL, &
- & NPSP=>YDMP%NPSP, NPTRLL=>YDMP%NPTRLL, LCONDWT=>YRPHY%LCONDWT, &
- & LREASUR=>YRPHY%LREASUR)
+ & NPSP=>YDMP%NPSP, NPTRLL=>YDMP%NPTRLL, NBSETLEV=>YDMP%NBSETLEV, &
+ & LCONDWT=>YRPHY%LCONDWT, &
+ & LREASUR=>YRPHY%LREASUR, &
+ & YRLEP=>YDGEOMETRY%YRELAP, YRLAP=>YDGEOMETRY%YRLAP)
 
 !*    1.    OLD SPECTRAL ARRAY (FG-HR)
 !           --------------------------
@@ -188,7 +207,11 @@ ENDIF
 !*    1.2   Convert FG-HR TV to T if necessary.
 
 IF (LSPRT) THEN
+  IF (LELAM) THEN
+  CALL ESPECRT(YDGEOMETRY,YDGFL,YDGFL5,1)
+  ELSE
   CALL SPECRT(YDGEOMETRY,YDGFL,YDGFL5,1,SPA3)
+  ENDIF
 ENDIF
 LLSPRT=LSPRT
 LSPRT=.FALSE.
@@ -440,6 +463,64 @@ ENDIF !On aerosols
 
     SPA3%SP3D(:,:,:) = ZAPA3(:,:,:) - SPA3%SP3D(:,:,:)
     IF (NPSP == 1) SPA3%SP2D(:,:) = ZAPA2(:,:) - SPA3%SP2D(:,:)
+
+    IF (LELAM) THEN
+     ! Clear Vertical divergence and pressure departure                                                                                                                        
+     IF ( ASSOCIATED(SPA3%SPD) .AND. ASSOCIATED(SPA3%SVD) ) THEN
+      SPA3%SPD(:,:) = 0.0_JPRB
+      SPA3%SVD(:,:) = 0.0_JPRB
+     ENDIF
+    ! - spectral truncation                                                                                                                                                    
+
+     ! Default values (no truncation)                                                                                                                                           
+     KWTRMIN=10000
+     KWTRMAX=10000
+     NWTRMIN0=10000
+     NWTRMAX0=10000
+     LSPTRLC0=.FALSE.
+
+     CALL POSNAM(NULNAM,'NAMLCZ')
+     READ(NULNAM,NAMLCZ)
+
+     KWTRMIN=NWTRMIN0
+     KWTRMAX=NWTRMAX0
+
+     WRITE(NULOUT,*) 'Before potential truncation',LSPTRLC0
+
+     IF (LSPTRLC0) then
+
+      WRITE(NULOUT,*) 'Write out from truncation for 4D-Var'
+      WRITE(NULOUT,*) 'NSMAX,NMSMAX,NSPEC2',NSMAX,NMSMAX,NSPEC2
+      WRITE(NULOUT,*) 'KWTRMIN,KWTRMAX',KWTRMIN,KWTRMAX
+
+      DO JF=1,NS3D
+       DO JNM=1,NSPEC2
+        IM=YRLEP%MVALUE(JNM)
+        IN=YRLAP%NVALUE(JNM)
+        IKSTAR=FKSTAR(IN,IM,NSMAX,NMSMAX)
+        IF (IKSTAR>=KWTRMIN .AND. IKSTAR<=KWTRMAX) THEN
+!         SPA3(:,JNM,JF) = 0.0_JPRB
+         SPA3%SP3D(:,JNM,JF)=0.0_JPRB
+        ENDIF
+       ENDDO
+      ENDDO
+      IF (NPSP == 1) THEN
+       DO JF=1,NS2D
+        DO JNM=1,NSPEC2
+         IM=YRLEP%MVALUE(JNM)
+         IN=YRLAP%NVALUE(JNM)
+         IKSTAR=FKSTAR(IN,IM,NSMAX,NMSMAX)
+         IF (IKSTAR>=KWTRMIN .AND. IKSTAR<=KWTRMAX) THEN
+!          SPA2(JNM,JF) = 0.0_JPRB
+         SPA3%SP2D(JNM,JF)=0.0_JPRB
+         ENDIF
+        ENDDO
+       ENDDO
+      ENDIF
+
+     ENDIF
+    ENDIF
+
     
     DO JGFL=1,NUMFLDS
         IF(YCOMP(JGFL)%MP == YQ%MP .OR. YCOMP(JGFL)%MP == YO3%MP&
@@ -473,6 +554,39 @@ ENDIF !On aerosols
     DEALLOCATE(ZAPA3)
     DEALLOCATE(ZAPA2)
     DEALLOCATE(ZAGFL)
+
+    IF (LELAM) THEN
+
+     !     - spectral truncation                                                                                                                                                
+     WRITE(nulout,*) 'Before potential truncation q',LSPTRLC0
+     IF (LSPTRLC0) then
+      IF (YQ%LGP) THEN
+
+       ! Transform q from gp to spectral space                                                                                                                                  
+       ALLOCATE (ZSPQ(NFLEVL,NSPEC2))
+       CALL EDIR_TRANS(PSPSCALAR=ZSPQ,&
+       & KPROMA=NPROMA,KVSETSC=NBSETLEV,PGP=GFL(:,:,YQ%MP,:))
+
+       ! Spectral smoothenINg of q IN spectral space                                                                                                                            
+
+       DO JNM=1,NSPEC2
+        IM=YRLEP%MVALUE(JNM)
+        IN=YRLAP%NVALUE(JNM)
+        IKSTAR=FKSTAR(IN,IM,NSMAX,NMSMAX)
+        IF (IKSTAR>=KWTRMIN .AND. IKSTAR<=KWTRMAX) THEN
+         ZSPQ(:,JNM) = 0.0_JPRB
+        ENDIF
+       ENDDO
+
+       ! Transform truncated field back to gridpoINt space                                                                                                                      
+
+       CALL EINV_TRANS(PSPSCALAR=ZSPQ,KVSETSC=NBSETLEV,KPROMA=NPROMA,&
+       & PGP=GFL(:,:,YQ%MP,:))
+
+      ENDIF
+      DEALLOCATE (ZSPQ)
+     ENDIF
+    ENDIF
     
   ENDIF
 
@@ -755,7 +869,11 @@ ENDIF   ! NUPTRA
 
 IF (.NOT. JB_STRUCT%CONFIG%LJB_NONLINEAR_CVHUM) THEN
   IF (YQ%LGP) THEN
+    IF (LELAM) THEN
+    CALL SUEQLIMSAT(YDGEOMETRY,YDGFL,YDGFL5)
+    ELSE
     CALL SUGPQLIM(YDGEOMETRY,YDGFL,YDGFL5)
+    ENDIF
   ELSEIF (LLCOR) THEN
     CALL SUSPQLIM_PART2(YDGEOMETRY,ILEVIG, ILEVIG1, ILEVIL1, LLEVIL1, ZSQOLD)
   ENDIF
@@ -765,7 +883,11 @@ ENDIF
 
 LSPRT = LLSPRT
 IF (LSPRT) THEN
+  IF (LELAM) THEN
+  CALL ESPECRT(YDGEOMETRY,YDGFL,YDGFL5,0)
+  ELSE
   CALL SPECRT(YDGEOMETRY,YDGFL,YDGFL5,0,SPA3)
+  ENDIF
 ENDIF
 
 !     ------------------------------------------------------------------

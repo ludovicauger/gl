@@ -129,6 +129,8 @@ SUBROUTINE SU0PHY(KULOUT)
 !      A. Agusti-Panareda   09-08-2013  Add LBFASCO2 flag for GPP/REC flux adjustment
 !      R. El Khatib 24-Apr-2015 Reset LRAY=.FALSE. if the atmosphere is
 !      adiabatic => enable the surface to be unconditionally initialized.
+!      N. Gustafsson 13 Apr 2016: Add LOBSC1 to Minim and screening
+!             to enable surfex in trajectory run for 4D-Var
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -144,7 +146,7 @@ USE YOEWCOU  , ONLY : YREWCOU
 USE YOECLDP  , ONLY : YRECLDP
 USE YOPHLC   , ONLY : YRPHLC
 USE YOMCT0   , ONLY : LECMWF    ,NCONF    ,LR3D     ,LR2D     ,&
- & LRETCFOU ,LWRTCFOU, LAROME,LSCREEN,LSFXLSM ,LSLPHY
+ & LRETCFOU ,LWRTCFOU, LAROME,LOBSC1,LSCREEN,LSFXLSM ,LSLPHY
 USE YOMVRTL  , ONLY : L131TL
 USE YOPHNC   , ONLY : YRPHNC
 USE YOEPHLI  , ONLY : YREPHLI
@@ -1443,7 +1445,7 @@ ELSE
       LRDEPOS=.FALSE.
       LRCO2=.FALSE.
       NPHY = JPHYARO
-      IF (LSCREEN .OR. (NCONF == 131)) THEN
+      IF (LSCREEN .OR. (NCONF == 131) .OR. LOBSC1) THEN
         LSOLV=.TRUE.
         LFGEL=.TRUE.
       ENDIF
@@ -1473,7 +1475,7 @@ CALL POSNAM(NULNAM,'NAMARPHY')
 READ(NULNAM,NAMARPHY)
 ! Work-around for PGI compiler bug
 YRARPHY%CCOUPLING=CCOUPLING
-IF(LMSE) THEN
+IF(LMSE .AND. .NOT.(LSCREEN .OR. (NCONF == 131) .OR. LOBSC1)) THEN
   LSOLV=.FALSE.
   LFGEL=.FALSE.
   LSNV=.FALSE.
@@ -1724,9 +1726,9 @@ ENDIF
 IF(LMPA.AND.LSIMPH) THEN
   ! * Simplified physics is not consistent with AROME physics
   !   concerning most of the physical parameterizations.
-  IERR=IERR+1
-  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SU0PHY: ERROR NR ',IERR,' !!!'
-  WRITE(KULOUT,'(1X,A)') ' SU0PHY: LMPA and LSIMPH cannot be both to T.'
+!  IERR=IERR+1
+!  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SU0PHY: ERROR NR ',IERR,' !!!'
+  WRITE(KULOUT,'(1X,A)') ' SU0PHY: LMPA and LSIMPH both set to T.'
 ENDIF
 
 ! * Choice for shallow convection in Arome
