@@ -1,5 +1,5 @@
 !     ######spl
-SUBROUTINE AROINI_TURB(PLINI)
+SUBROUTINE AROINI_TURB(PLINI,OHARATU)
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !**** *INI_TURB*   - Initialize common meso_NH MODD_ used in Turbulence scheme
@@ -42,7 +42,7 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ------------------------------------------------------------------
 
 USE MODD_LES,   ONLY : LLES, LLES_CALL
-USE MODD_CTURB, ONLY : XLINI
+USE MODD_CTURB, ONLY : XLINI, LHARAT
 
 USE MODI_INI_CTURB
 
@@ -52,6 +52,7 @@ IMPLICIT NONE
 !
 !
 REAL,   INTENT(IN) :: PLINI ! minimum bl89 mixing length
+LOGICAL,INTENT(IN) :: OHARATU ! switch HARATU
 !
 !     ------------------------------------------------------------------
 
@@ -63,6 +64,7 @@ CALL INI_CTURB
 
 !         1bis. Modification of MODD_CTURB values
 XLINI=PLINI
+LHARAT=OHARATU
 
 !         2. Set implicit default values for MODD_LES
 
