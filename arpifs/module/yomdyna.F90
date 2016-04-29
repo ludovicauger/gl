@@ -188,6 +188,7 @@ LOGICAL :: LRPRSLTRJ
 ! LCOMAD_SVD : COMAD for (NH) vertical divergence vs 'gw' var.
 ! LCOMAD_SP  : COMAD for surface pressure.
 ! LCOMAD_GFL : COMAD for GFL (must be T if one of GFL attribut LCOMAD=T).
+! NFOST      : Number of first-step time steps at the start of the run
 ! LNESCT     : non-extrapolating horizontal displacement in SL2TL.
 ! LNESCV     : non-extrapolating vertical displacement in SL2TL.
 ! LNESC      : non-extrapolating RHS in SL2TL.
@@ -210,6 +211,7 @@ LOGICAL :: LCOMAD_SPD
 LOGICAL :: LCOMAD_SVD
 LOGICAL :: LCOMAD_SP
 LOGICAL :: LCOMAD_GFL
+INTEGER(KIND=JPIM) :: NFOST
 LOGICAL :: LNESCT
 LOGICAL :: LNESCV
 LOGICAL :: LNESC
