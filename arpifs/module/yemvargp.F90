@@ -32,6 +32,7 @@ SAVE
 ! A detailed description of all parameters follows:
 
 REAL(KIND=JPRB),ALLOCATABLE :: GVARGP(:)  ! data array for the scalar gridpoint function (DM-global)
+REAL(KIND=JPRB),ALLOCATABLE :: GVARGP_PERT(:) ! ! data array for relaxation of
 REAL(KIND=JPRB) :: EVAREPSILON     ! small positive value to avoid exact zeroes in the Sigma_b's
 REAL(KIND=JPRB) :: EXPVAR          ! exponent on the sine arch linking the zeroes and the ones (rim zone)
 INTEGER(KIND=JPIM) :: NBZONVAR_EW  ! width of the rim zone in rows of longitude
@@ -42,6 +43,7 @@ LOGICAL :: LCORCOSU_AUTO           ! key to switch on compact support on all hor
 LOGICAL :: LCORCOSU_STAT           ! key to switch on compact support on all statistical regressions
 LOGICAL :: LCORCOSU_HBAL           ! key to switch on compact support on the linear horizontal balance
 LOGICAL :: LSTREAM                 ! key to use streamfunction instead of vorticity in the linear hor. balance
+LOGICAL :: LPERTRELAX 
 
 REAL(KIND=JPRB) :: ENIL1, ENIL2, ENILHBAL1, ENILHBAL2
 ! radii for the gripoint masking functions to ensure compactly supported
