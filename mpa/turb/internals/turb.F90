@@ -2,13 +2,14 @@
       SUBROUTINE TURB(KKA,KKU,KKL,KMI,KRR,KRRL,KRRI,HLBCX,HLBCY,      &
               & KSPLIT,KMODEL_CL,                                     &
               & OCLOSE_OUT,OTURB_FLX,OTURB_DIAG,OSUBG_COND,ORMC01,    &
-              & HTURBDIM,HTURBLEN,HTOM,HTURBLEN_CL,HINST_SFU,PIMPL,   &
-              & PTSTEP_UVW, PTSTEP_MET,PTSTEP_SV,                     &
+              & HTURBDIM,HTURBLEN,HTOM,HTURBLEN_CL,HINST_SFU,         &
+              & HMF_UPDRAFT,PIMPL,PTSTEP_UVW, PTSTEP_MET,PTSTEP_SV,   &
               & HFMFILE,HLUOUT,PDXX,PDYY,PDZZ,PDZX,PDZY,PZZ,          &
               & PDIRCOSXW,PDIRCOSYW,PDIRCOSZW,PCOSSLOPE,PSINSLOPE,    &
               & PRHODJ,PTHVREF,PRHODREF,                              &
               & PSFTH,PSFRV,PSFSV,PSFU,PSFV,                          &
               & PPABSM,PUM,PVM,PWM,PTKEM,PSVM,PSRCM,                  &
+              & PLENGTHM,PLENGTHH,MFMOIST,                            &
               & PBL_DEPTH,PSBL_DEPTH,                                 &
               & PUT,PVT,PWT,PCEI,PCEI_MIN,PCEI_MAX,PCOEF_AMPL_SAT,    &
               & PTHLM,PRM,                                            &
@@ -20,6 +21,7 @@
 
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+      USE MODD_CTURB, ONLY : LHARAT
 !     #################################################################
 !
 !
@@ -208,12 +210,14 @@
 !!                     2012-02 Y. Seity,  add possibility to run with reversed
 !!                                          vertical levels
 !!                     2014-11 Y. Seity,  add output terms for TKE DDHs budgets
+!!                     July 2015 (Wim de Rooy)  modifications to run with RACMO
+!!                                              turbulence (LHARAT=TRUE)
 !! --------------------------------------------------------------------------
 !       
 !*      0. DECLARATIONS
 !          ------------
 !
-USE MODD_PARAMETERS, ONLY: JPVEXT_TURB
+USE MODD_PARAMETERS
 USE MODD_CST
 USE MODD_CTURB
 USE MODD_CONF
@@ -284,6 +288,9 @@ CHARACTER(LEN=*),       INTENT(IN)   ::  HFMFILE      ! Name of the output
 CHARACTER(LEN=*),       INTENT(IN)   ::  HLUOUT       ! Output-listing name for
                                                       ! model n
 !
+CHARACTER(LEN=4),       INTENT(IN)   ::  HMF_UPDRAFT  ! Type of Mass Flux Scheme
+
+!
 REAL, DIMENSION(:,:,:), INTENT(IN)   :: PDXX,PDYY,PDZZ,PDZX,PDZY
                                         ! metric coefficients
 REAL, DIMENSION(:,:,:), INTENT(IN)   :: PZZ       !  physical distance 
@@ -295,6 +302,8 @@ REAL, DIMENSION(:,:),   INTENT(IN)   ::  PCOSSLOPE       ! cosinus of the angle
 REAL, DIMENSION(:,:),   INTENT(IN)   ::  PSINSLOPE       ! sinus of the angle
                                  ! between i and the slope vector
 REAL, DIMENSION(:,:,:), INTENT(IN)      ::  PRHODJ    ! dry density * Grid size
+REAL, DIMENSION(:,:,:), INTENT(IN)      ::  MFMOIST ! moist mass flux dual scheme
+
 REAL, DIMENSION(:,:,:), INTENT(IN)      ::  PTHVREF   ! Virtual Potential
                                         ! Temperature of the reference state
 REAL, DIMENSION(:,:,:), INTENT(IN)      ::  PRHODREF  ! dry density of the 
@@ -364,6 +373,10 @@ REAL, DIMENSION(:,:,:), INTENT(OUT)  :: PTDISS     ! Dissipation TKE term
 
 REAL, DIMENSION(:,:,:),   INTENT(INOUT) ::  PEDR       ! EDR
 !
+! length scale from vdfexcu
+REAL, DIMENSION(:,:,:), INTENT(IN)    :: PLENGTHM, PLENGTHH
+
+!
 !
 !-------------------------------------------------------------------------------
 !
@@ -432,6 +445,14 @@ REAL :: ZTIME1, ZTIME2
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('TURB',0,ZHOOK_HANDLE)
+IF (LHARAT .AND. HTURBDIM /= '1DIM') THEN
+  CALL ABOR1('LHARATU only implemented for option HTURBDIM=1DIM!')
+ENDIF
+IF (LHARAT .AND. LLES_CALL) THEN
+  CALL ABOR1('LHARATU not implemented for option LLES_CALL')
+ENDIF
+
+
 IKT=SIZE(PTHLM,3)          
 IKTB=1+JPVEXT_TURB              
 IKTE=IKT-JPVEXT_TURB
@@ -568,6 +589,8 @@ PDRSVS_TURB  = PRSVS
 !          -----------------------------------------
 !
 !
+IF (.NOT. LHARAT) THEN
+
 SELECT CASE (HTURBLEN)
 !
 !*      3.1 BL89 mixing length
@@ -610,33 +633,39 @@ SELECT CASE (HTURBLEN)
 !
 END SELECT
 !
-!
-!
 !*      3.5 Mixing length modification for cloud
 !           -----------------------
-IF (KMODEL_CL==KMI .AND. HTURBLEN_CL/='NONE') CALL CLOUD_MODIF_LM
+IF (KMODEL_CL==KMI .AND. HTURBLEN_CL/='NONE' ) CALL CLOUD_MODIF_LM
+ENDIF  ! 
+
+!
+!
 
 !
 !*      3.6 Dissipative length
 !           ------------------
-!
+
+IF (LHARAT) THEN
+ZLEPS=PLENGTHM*(3.75**2.)
+ELSE
 ZLEPS=ZLM
+ENDIF
 !
 !*      3.7 Correction in the Surface Boundary Layer (Redelsperger 2001)
 !           ----------------------------------------
 !
 ZLMO=XUNDEF
-IF (ORMC01) THEN
-  ZUSTAR=(PSFU**2+PSFV**2)**(0.25)
-  IF (KRR>0) THEN
-    ZLMO=LMO(ZUSTAR,ZTHLM(:,:,IKB),ZRM(:,:,IKB,1),PSFTH,PSFRV)
-  ELSE
-    ZRVM=0.
-    ZSFRV=0.
-    ZLMO=LMO(ZUSTAR,ZTHLM(:,:,IKB),ZRVM,PSFTH,ZSFRV)
-  END IF
+ IF (ORMC01) THEN
+   ZUSTAR=(PSFU**2+PSFV**2)**(0.25)
+    IF (KRR>0) THEN
+     ZLMO=LMO(ZUSTAR,ZTHLM(:,:,IKB),ZRM(:,:,IKB,1),PSFTH,PSFRV)
+    ELSE
+     ZRVM=0.
+     ZSFRV=0.
+     ZLMO=LMO(ZUSTAR,ZTHLM(:,:,IKB),ZRVM,PSFTH,ZSFRV)
+    END IF
   CALL RMC01(HTURBLEN,KKA,KKU,KKL,PZZ,PDXX,PDYY,PDZZ,PDIRCOSZW,PSBL_DEPTH,ZLMO,ZLM,ZLEPS)
-END IF
+ END IF
 !
 !*      3.8 Mixing length in external points (used if HTURBDIM="3DIM")
 !           ----------------------------------------------------------
@@ -769,7 +798,7 @@ CALL TURB_VER(KKA,KKU,KKL,KRR, KRRL, KRRI,               &
           PSFTH,PSFRV,PSFSV,PSFTH,PSFRV,PSFSV,           &
           ZCDUEFF,ZTAU11M,ZTAU12M,ZTAU33M,               &
           PUM,PVM,PWM,ZUSLOPE,ZVSLOPE,PTHLM,PRM,PSVM,    &
-          PTKEM,ZLM,ZLEPS,                               &
+          PTKEM,ZLM,PLENGTHM,PLENGTHH,ZLEPS,MFMOIST,     &
           ZLOCPEXNM,ZATHETA,ZAMOIST,PSRCM,ZFRAC_ICE,     &
           ZFWTH,ZFWR,ZFTH2,ZFR2,ZFTHR,PBL_DEPTH,         &
           PSBL_DEPTH,ZLMO,                               &
@@ -870,6 +899,9 @@ IF (LBUDGET_RI) CALL BUDGET (PRRS(:,:,:,4),9,'HTURB_BU_RRI')
 
 !  6.2 TKE evolution equation
 
+IF (.NOT. LHARAT) THEN
+
+
 CALL TKE_EPS_SOURCES(KKA,KKU,KKL,KMI,PTKEM,ZLM,ZLEPS,PDP,ZTRH,       &
                    & PRHODJ,PDZZ,PDXX,PDYY,PDZX,PDZY,PZZ,            &
                    & PTSTEP_MET,PIMPL,ZEXPL,                         &
@@ -886,6 +918,8 @@ IF (LBUDGET_TH)  THEN
     CALL BUDGET (PRTHLS,4,'DISSH_BU_RTH')
   END IF
 END IF
+
+ENDIF
 !
 !----------------------------------------------------------------------------
 !
@@ -1018,9 +1052,6 @@ IF (LLES_CALL) THEN
   CALL SECOND_MNH(ZTIME2)
   XTIME_LES = XTIME_LES + ZTIME2 - ZTIME1
 END IF
-
-!
-
 !
 !----------------------------------------------------------------------------
 !
