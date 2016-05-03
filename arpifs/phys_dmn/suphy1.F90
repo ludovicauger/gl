@@ -43,7 +43,8 @@ SUBROUTINE SUPHY1(KULOUT)
 !      Modified by E. Bazile   : 04-02-24 Introduce NCHSP.
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K. Yessad (Jan 2010): remove useless variables.
-!      A. Alias (Oct 2010): Introduction of LALBMERCLIM
+!      A. Alias  (Oct 2010): Introduction of LALBMERCLIM.
+!      M. Dian   (May 2016): Introduction of LCLS_HS, ACLS_HS.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
@@ -107,6 +108,8 @@ REAL(KIND=JPRB) , POINTER ::  GA
 REAL(KIND=JPRB) , POINTER ::  GLAIMX
 REAL(KIND=JPRB) , POINTER ::  SODELX(:)
 REAL(KIND=JPRB) , POINTER ::  RCTGLA
+LOGICAL, POINTER ::  LCLS_HS
+REAL(KIND=JPRB) , POINTER ::  ACLS_HS
 REAL(KIND=JPRB) , POINTER ::  TOLIN
 REAL(KIND=JPRB) , POINTER ::  RLAIMX
 REAL(KIND=JPRB) , POINTER ::  WCRINC
@@ -309,6 +312,8 @@ TOEXP => YRPHY1%TOEXP
 GWWILT => YRPHY1%GWWILT
 LC1VAP => YRPHY1%LC1VAP
 RCTGLA => YRPHY1%RCTGLA
+LCLS_HS => YRPHY1%LCLS_HS
+ACLS_HS => YRPHY1%ACLS_HS
 
 VDNNH => YRVDOZ%VDNNH
 VDNJS => YRVDOZ%VDNJS
@@ -508,6 +513,10 @@ RLAI=3._JPRB
 ! To compute ALBMER for CLIMAT when LRRTM=.T.
 LALBMERCLIM=.FALSE.
 
+! 2m interpolation (TOUCANS)
+LCLS_HS=.FALSE.
+ACLS_HS=1._JPRB
+
 !        1.2 Modify default values according to LECMWF
 
 IF (LECMWF) THEN
@@ -623,6 +632,8 @@ WRITE(UNIT=KULOUT,FMT='(&
  & ,'' XCRINR = '',E10.4,'' XCRINV = '',E10.4)')&
  & ALBMAX,ALBMIN,RHOMAX,RHOMIN,TOEXP,TOLIN,WCRINC,WCRING,WNEW,&
  & XCRINR,XCRINV  
+
+WRITE(KULOUT,'(A,L1,A,ES11.4)') ' LCLS_HS = ',LCLS_HS,' ACLS_HS = ',ACLS_HS
 
 WRITE(UNIT=KULOUT,FMT='('' SODELX = ''/5E11.4/5E11.4)') SODELX
 !YT Dependency on surface fields should go somewhere else!
