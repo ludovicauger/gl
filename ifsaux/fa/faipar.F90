@@ -145,6 +145,8 @@ IMPLICIT NONE
 !   -126 ==> Detection d'une incoherence dans un controle interne
 !   -127 ==> (LAM) Description incoherente de l'ellipse contenant les troncatures
 !   -128 ==> Message GRIB incorrect dans l'appel a DECF10
+!   -129 ==> Impossible d'encoder ce champ avec ces reglages
+!   -130 ==> Tableau trop court pour encoder ce champ
 ! <-1000 ==> Erreur rapportee par GRIBEX
 !
 
@@ -836,6 +838,14 @@ IF (KNIMES.EQ.0.OR.LDFATA) THEN
   ELSEIF (KCODE.EQ.-128) THEN
     CLMESS=                                 &
 &       'MESSAGE GRIB INCORRECT POUR DECF10'
+!
+  ELSEIF (KCODE.EQ.-129) THEN
+    CLMESS=                                 &
+&       'IMPOSSIBLE D''ENCODER CE CHAMP AVEC CES REGLAGES'
+!
+  ELSEIF (KCODE.EQ.-130) THEN
+    CLMESS=                                 &
+&       'TABLEAU TROP COURT POUR ENCODER CE CHAMP'
 !
   ELSEIF (KCODE.LT.-1000) THEN
     CLMESS=                                                       &

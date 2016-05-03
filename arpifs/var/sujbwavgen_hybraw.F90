@@ -116,7 +116,6 @@ INTEGER(KIND=JPIM) :: JFILE, INFCDIFFS, INFCDIFFSR, IN_BGDATESR, JLEV_HSTRATO
 #include "pregprh.intfb.h"
 #include "readvec.intfb.h"
 #include "scalefe.intfb.h"
-#include "sc2wrg.intfb.h"
 #include "sqrtfe.intfb.h"
 !#include "stepo.intfb.h"
 #include "sujbwavvc.intfb.h"
@@ -218,8 +217,10 @@ DO JKGLO=1,NGPTOT,NPROMA
   ISTC=1
   IENDC=MIN(NPROMA,NGPTOT-JKGLO+1)
   ZFCE(:,:)=0.0_JPRB
-  CALL SC2WRG(YDDIM,YD_JB_STRUCT%JB_DATA%FCEBUF,JKGLO,ISTC,IENDC,ZFCE)
+  YD_JB_STRUCT%JB_DATA%FCEBUF (:, :, 1+(JKGLO-1)/YDDIM%NPROMA) = ZFCE
+
 ENDDO
+YD_JB_STRUCT%JB_DATA%LFILLED_FCEBUF = .TRUE.
 DEALLOCATE (ZFCE)
 
 !       Calculate the background differences and the mean background difference
@@ -1053,3 +1054,4 @@ END SUBROUTINE EIGENDECOMPOSE_VCOR
 !     ------------------------------------------------------------------
 
 END SUBROUTINE SUJBWAVGEN_HYBRAW
+

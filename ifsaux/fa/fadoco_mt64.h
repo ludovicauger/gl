@@ -2,9 +2,9 @@ INTERFACE
 
 SUBROUTINE FADOCO_MT64                                              &
 &                     (FA,  KREP,   KNUMER, CDPREF, KNIVAU, CDSUFF, &
-&                      LDCOSP, CDNOMA, KLNOMA, KVALCO, KLONGD,      &
-&                      PCHAMP, LDUNDF, PUNDF, YDGR1TAB)
-USE FA_MOD, ONLY : FA_COM, FAGR1TAB
+&                      LDCOSP, CDNOMA, KLNOMA, PVALCO, KLONGD,      &
+&                      PCHAMP, LDUNDF, PUNDF)
+USE FA_MOD, ONLY : FA_COM
 USE LFI_PRECISION
 IMPLICIT NONE
 TYPE(FA_COM)           FA
@@ -16,12 +16,11 @@ CHARACTER (LEN=*)      CDSUFF                                 ! IN
 LOGICAL                LDCOSP                                 ! IN   
 CHARACTER (LEN=*)      CDNOMA                                 !   OUT
 INTEGER (KIND=JPLIKB)  KLNOMA                                 !   OUT
-INTEGER (KIND=JPDBLE)  KVALCO     (*)                         ! IN   
+REAL (KIND=JPDBLR)     PVALCO     (*)                         ! IN   
 INTEGER (KIND=JPLIKB)  KLONGD                                 ! IN   
 REAL (KIND=JPDBLR)     PCHAMP     (*)                         !   OUT
 LOGICAL,               OPTIONAL :: LDUNDF                     !   OUT
 REAL (KIND=JPDBLR),    OPTIONAL :: PUNDF                      !   OUT
-TYPE (FAGR1TAB),       OPTIONAL :: YDGR1TAB                   !   OUT
 END SUBROUTINE
 
 END INTERFACE

@@ -29,7 +29,7 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: IARGUMENTS=0 ! Number of arguments in command line
 INTEGER(KIND=JPIM) :: IARGC
-CHARACTER(LEN=16)  :: CLNAME=' '  ! argument program name
+CHARACTER(LEN=64)  :: CLNAME=' '  ! argument program name
 CHARACTER(LEN=256) :: CLMAIN=' '  ! this program name
 
 
@@ -50,8 +50,8 @@ ELSE
       CALL USAGE
     CASE ('lficfm')
       CALL LFICFM
-    CASE ('fadiff')
-      CALL FADIFF
+    CASE ('faop')
+      CALL FAOP
     CASE ('fainterp')
 !     CALL FAINTERP
     CASE ('facplspec')
@@ -59,13 +59,15 @@ ELSE
     CASE ('fahis2cpl')
 !     CALL FAHIS2CPL
     CASE ('faconvcpl')
-!     CALL FACONVCPL
+      CALL FACONVCPL
     CASE ('lfistress')
 !     CALL LFISTRESS
     CASE ('lfi_alt_merge')
       CALL LFI_ALT_MERGE
     CASE ('lfi_alt_copy')
       CALL LFI_ALT_COPY
+    CASE ('lfi_alt_size')
+      CALL LFI_ALT_SIZE
     CASE ('lfi_alt_pack')
       CALL LFI_ALT_PACK
     CASE ('lfi_alt_remove')
@@ -91,16 +93,22 @@ ELSE
       CALL LFISPLIT
     CASE ('lfidiff','diff')
       CALL LFIDIFF
+    CASE ('falist','FALIST')
+      CALL FALIST
     CASE ('lfilist','list')
       CALL LFILIST
 !   CASE ('testfagrib')
 !     CALL TESTFAGRIB
+    CASE ('extractgrib')
+      CALL EXTRACTGRIB
     CASE ('lfifactm')
       CALL LFIFACTM
     CASE ('faprogrid')
       CALL FAPROGRID
     CASE ('faconvgrib')
       CALL FACONVGRIB
+    CASE ('fadiff')
+      CALL FADIFF
 !   CASE ('lfitestread')
 !     CALL LFITESTREAD
 !   CASE ('lfitestwrite')

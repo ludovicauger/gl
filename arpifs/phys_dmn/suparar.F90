@@ -1,4 +1,4 @@
-SUBROUTINE SUPARAR(YDGEM,KULOUT)
+SUBROUTINE SUPARAR(YDGEOMETRY,KULOUT)
 
 !**** *SUPARAR*   - Initialize common parameters used in physics for AROME 
 !                   and SURFEX
@@ -55,25 +55,24 @@ SUBROUTINE SUPARAR(YDGEM,KULOUT)
 ! End Modifications
 !-------------------------------------------------------------------------------
 
-USE YOMGEM   , ONLY : TGEM
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 USE YOM_YGFL  ,ONLY : YGFL
 USE YOMPARAR   ,ONLY : YRPARAR
 
+USE GEOMETRY_MOD, ONLY : GEOMETRY
 USE YOMPHY    ,ONLY : YRPHY
 USE YOMCT0    ,ONLY : NUNDEFLD, LSFORCS
 USE YOMARPHY  ,ONLY : YRARPHY
 USE YOMLUN    ,ONLY : NULNAM
 USE YOMGPPB   ,ONLY : GPARBUF
-USE GRIDPOINT_BUFFERS_MIX , ONLY : ALLOCATE_GRIDPOINT_BUFFER  
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(TGEM) , INTENT(INOUT) :: YDGEM
-INTEGER(KIND=JPIM),INTENT(IN) :: KULOUT
+TYPE(GEOMETRY),    INTENT(INOUT) :: YDGEOMETRY
+INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT
 
 !     ------------------------------------------------------------------
 
@@ -448,8 +447,7 @@ ENDIF
 
 ! allocation du buffer 
 IF (NGPAR /= 0) THEN
-  CALL ALLOCATE_GRIDPOINT_BUFFER(YDGEM,'GPARBUF',GPARBUF,NGPAR)
-  WRITE (KULOUT,*)'GPARBUF%IFIELDS',GPARBUF%IFIELDS
+  ALLOCATE (GPARBUF (YDGEOMETRY%YRDIM%NPROMA, NGPAR, YDGEOMETRY%YRDIM%NGPBLKS))
 ENDIF
 
 !         4. Write in kulout

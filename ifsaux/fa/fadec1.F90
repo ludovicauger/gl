@@ -163,7 +163,13 @@ IF (LDCOSP) THEN
   ENDIF
 ENDIF
 !
-IF (IVALC1.EQ.3) THEN
+IF (FALGRA (IVALC1)) THEN
+! Cas d'un champ gribe avec GRIB_API
+  CALL FADGRA_MT64                                                 &
+&                 (FA,  IREP,   IRANG,  CDNOMA(1:ILNOMU), KVALCO,  &
+&                  KLONGD, PCHAMP, LDCOSP, CDPREF, KNIVAU, CDSUFF, &
+&                  LDUNDF, PUNDF)
+ELSEIF (IVALC1.EQ.3) THEN
 ! Cas d'un champ gribe avec GRIBEX
   CALL FADECX_MT64                                                 &
 &                 (FA,  IREP,   IRANG,  CDNOMA(1:ILNOMU), KVALCO,  &
@@ -172,7 +178,7 @@ IF (IVALC1.EQ.3) THEN
 ELSEIF (IVALC1.EQ.4) THEN
   CALL FADCPL_MT64                                                 &
 &                 (FA,  IREP,   IRANG,  CDNOMA(1:ILNOMU), KVALCO,  &
-&                  KLONGD, PCHAMP, LDCOSP )
+&                  KLONGD, PCHAMP, LDCOSP, LDUNDF, PUNDF)
 ELSE
   CALL FADECI_MT64                                                 &
 &                 (FA,  IREP,   IRANG,  CDNOMA(1:ILNOMU), KVALCO,  &
@@ -240,5 +246,6 @@ CONTAINS
 
 #include "facom2.llmoer.h"
 #include "facom2.ixnvms.h"
+#include "falgra.h"
 
 END SUBROUTINE FADEC1_MT64

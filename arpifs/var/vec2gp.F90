@@ -168,8 +168,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "surf_inq.h"
 #include "abor1.intfb.h"
 #include "bgobs.intfb.h"
-#include "sc2rdg.intfb.h"
-#include "sc2wrg.intfb.h"
 #include "sigam.intfb.h"
 
 !-----------------------------------------------------------------------
@@ -272,7 +270,8 @@ IEND  = KNUMB
 ISTC  = 1
 IENDC = KNUMB
 
-CALL SC2RDG(YDGEOMETRY%YRDIM,ANEBUF,KSTGLO,ISTC,IENDC,ZANE)
+ZANE = ANEBUF (:, :, 1+(KSTGLO-1)/YDGEOMETRY%YRDIM%NPROMA)
+
 
 !--- read surface fields
 
@@ -397,7 +396,8 @@ ENDDO
 
 !--- write buffer
 
-CALL SC2WRG(YDGEOMETRY%YRDIM,ANEBUF,KSTGLO,ISTC,IENDC,ZANE)
+ANEBUF (:, :, 1+(KSTGLO-1)/YDGEOMETRY%YRDIM%NPROMA) = ZANE
+
 
 !-----------------------------------------------------------------------
 END ASSOCIATE

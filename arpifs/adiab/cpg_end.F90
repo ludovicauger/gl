@@ -150,7 +150,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "gpmpfc.intfb.h"
-#include "sc2wrg.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -225,7 +224,8 @@ ENDIF
 ! save Arome surface fields in GPARBUF
 IF(NCURRENT_ITER == 0)THEN
   IF (LMSE.AND.NGPAR/=0) THEN
-    CALL SC2WRG(YDGEOMETRY%YRDIM,GPARBUF,KSTGLO,KSTC,KENDC,PGPAR(1:NPROMA,1:NGPAR))
+    GPARBUF (:, :, 1+(KSTGLO-1)/YDGEOMETRY%YRDIM%NPROMA) = PGPAR(1:NPROMA,1:NGPAR)
+
   ENDIF
 ENDIF
 

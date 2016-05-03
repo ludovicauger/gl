@@ -75,8 +75,8 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT, NULERR, NULNAM
 USE YOMRIP0  , ONLY : NINDAT, NSSSSS
 USE YOMCT0   , ONLY : LMINIM, LELAM, LOBS, LR2D
-USE YOMMP0   , ONLY : NPRINTLEV
 USE ENKF_MIX , ONLY : SETUP_ENKF
+USE YOMMP0   , ONLY : NPRINTLEV
 USE SATS_MIX , ONLY : SUSATS
 USE YOMCLMICST,ONLY : SETUP_CLMICST
 USE MPL_MODULE,ONLY : MPL_COMM
@@ -138,7 +138,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suvwrk.intfb.h"
 #include "sujfh.intfb.h"
 #include "su_surf_flds.intfb.h"
-
 #include "sucst_ifsaux.h"
 
 !     ------------------------------------------------------------------
@@ -399,3 +398,4 @@ CALL GSTATS(1934,1)
 
 IF (LHOOK) CALL DR_HOOK('SU0YOMA',1,ZHOOK_HANDLE)
 END SUBROUTINE SU0YOMA
+

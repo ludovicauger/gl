@@ -62,13 +62,15 @@ SUBROUTINE SUCTRL_GFLATTR
 !      M.Diamantakis Feb-2014   Check for mass fixer option flags
 !      F. Vana & M. Kharoutdinov 09-Feb-2015 extra fields for CRM model.
 !      R. El Khatib 10-Nov-2015 Bufix on LSPRT vs Q%LLGP checking
+!      R. El Khatib 08-Dec-2015 Interoperability GRIB2 vs FA
 !     ----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULERR, NULOUT
-USE YOMCT0   , ONLY : NCONF, LARPEGEF, LRPLANE, LSLAG, LSPRT, &
+USE YOMCT0   , ONLY : NCONF, LRPLANE, LSLAG, LSPRT, &
  & LSFORC, LECMWF, LR3D, LR2D
+USE YOMARG   , ONLY : NGRIBFILE
 USE YOMRIP   , ONLY : YRRIP
 USE YOMPHY   , ONLY : YRPHY
 USE YOMARPHY , ONLY : YRARPHY
@@ -990,7 +992,7 @@ ENDIF
 !*       2.     Some consistency checks for GFL GRIB codes.
 !               -------------------------------------------
 
-IF (.NOT.LARPEGEF) THEN
+IF (NGRIBFILE == 1) THEN
 
   ! Set default values for grib codes and names of GFL extra fields 
   ! in case they were not given in the namelist.

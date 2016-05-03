@@ -1,3 +1,6 @@
+#ifdef RS6K
+@PROCESS NOCHECK
+#endif
 SUBROUTINE MF_PHYS(YDGEOMETRY,YDGMV,YDSURF,&
  !---------------------------------------------------------------------
  ! - INPUT and INOUT.

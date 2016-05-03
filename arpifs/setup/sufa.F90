@@ -53,12 +53,13 @@ SUBROUTINE SUFA
 !      R. El Khatib 30-Mar-2012 fanmsg
 !      R. El Khatib 07-Aug-2014 change default value of LSUPPDATE.
 !      R. El Khatib 05-May-2015 change default value of LPROGRID+LEXTERN
+!      R. El Khatib 08-Dec-2015 Interoperability GRIB2 vs FA
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NSCRTCH  ,NINISH
-USE YOMCT0   , ONLY : LARPEGEF ,NCONF    ,LAROME   ,LECMWF   ,CNMEXP
+USE YOMCT0   , ONLY : LARPEGEF ,LAROME   ,LECMWF   ,CNMEXP
 USE YOMFA    , ONLY : NVGRIB,   NBITPG   ,NBITCS   ,NSTRON   ,NPULAP   , &
  & YFAOROG  ,YFASP    ,YFAPSI   ,YFAKHI   ,YFAUGEO  ,YFAVGEO  , &
  & YFAT     ,YFAPD    ,YFAVD    ,YFAQ     ,YFAL     ,YFALCONV ,YFAICONV , &
@@ -69,9 +70,9 @@ USE YOMFA    , ONLY : NVGRIB,   NBITPG   ,NBITCS   ,NSTRON   ,NPULAP   , &
  & YFAFSP5  ,YFASRC   ,YFASDSAT ,YFACVV   ,YFACVGQ  ,YFAQVA   , &
  & YFAUOM   ,YFAUAL   ,YFADOM   ,YFADAL   ,YFAUEN   ,YFAUNEBH , &
  & YFARKTH  ,YFARKTQV ,YFARKTQC ,YFALRAD  ,YFAIRAD  ,YFATTE   , &
- & YFAMXL ,COPER    ,NUMOD    ,LPROGRID , &
- & LEXTERN  ,NHCTPI, YFASHTUR  ,YFAFQTUR, YFAFSTUR
-USE YOMARG   , ONLY : NSUPERSEDE
+ & YFAMXL ,CMODEL , NIDCEN, &
+ & LEXTERN  ,YFASHTUR  ,YFAFQTUR, YFAFSTUR
+USE YOMARG   , ONLY : NSUPERSEDE, NGRIBFILE
 USE TYPE_FADS, ONLY : YSUFAD
 
 !     ------------------------------------------------------------------
@@ -94,7 +95,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "namfa.nam.h"
-#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -105,7 +105,7 @@ IF (LHOOK) CALL DR_HOOK('SUFA',0,ZHOOK_HANDLE)
 !*       1. SET DEFAULT VALUES
 !           -------------------
 
-IF (LARPEGEF) THEN
+IF (NGRIBFILE==0.OR.LARPEGEF) THEN
 
 ! FAVORI gives implicit options of GRIB packing for *FA* files
   CALL FAVORI (NVGRIB, NBITPG, NBITCS, NSTRON, NPULAP, IDMOPL)
@@ -240,7 +240,8 @@ ENDIF
 
 NVERBOSE=0
 
-LPROGRID = .FALSE.
+CMODEL   = ''
+NIDCEN   = 85
 LEXTERN  = .FALSE.
 LSUPPDATE=.FALSE. ! And if somebody complains about that, please come to me. REK
 
@@ -254,21 +255,18 @@ READ(NULNAM,NAMFA)
 WRITE(UNIT=NULOUT,FMT='(/,'' NAMELIST NAMFA'')')
 WRITE(NULOUT,'(''   NVGRIB ='',I2,''   NBITPG ='',I3,''   NBITCS ='',I3, &
  & ''   NSTRON ='',I4,''   NPULAP ='',I2, ''  NVERBOSE ='', I2,'' LSUPPDATE = '',L2,&
- & '' LPROGRID = '',L2,'' LEXTERN = '',L2,'' NUMOD = '',I4,'' COPER = '',A2)') &
- & NVGRIB, NBITPG, NBITCS, NSTRON, NPULAP, NVERBOSE, LSUPPDATE, LPROGRID, LEXTERN, &
- & NUMOD, COPER
-
-IF (COPER /= 'K' .AND. COPER /= 'X' .AND. COPER /= 'L') THEN
-  CALL ABOR1 ('SUFA: WRONG VALUE FOR COPER : '//COPER)
-ENDIF
+ & '' CMODEL = '',A,'' LEXTERN = '',L2,'' NIDCEN = '',I3)') &
+ & NVGRIB, NBITPG, NBITCS, NSTRON, NPULAP, NVERBOSE, LSUPPDATE, CMODEL, LEXTERN, NIDCEN
 
 !     ------------------------------------------------------------------
 
 !*       3. Control and set up of GRIB packing parameters for files ARPEGE/ALADIN
 !           ---------------------------------------------------------------------
 
-IF (LARPEGEF) THEN
+IF (NGRIBFILE==0.OR.LARPEGEF) THEN
+  CALL FANMSG(NVERBOSE,NULOUT)
   CALL FAGIOT ( NVGRIB, NBITPG, NBITCS, NSTRON, NPULAP, IDMOPL )
+  CALL FAREGI ('IDCEN', NIDCEN, 1_JPIM)
   
   IF (YFAL%NBITS    < 0) YFAL%NBITS=NBITPG
   IF (YFAI%NBITS    < 0) YFAI%NBITS=NBITPG
@@ -289,7 +287,7 @@ IF (LARPEGEF) THEN
   
 ! Try to find out which values are used  : to achieve this : one should 
 ! create a new file environement
-  IF (NCONF /= 901 .AND. NSUPERSEDE==1) THEN
+  IF (NGRIBFILE == 0 .AND. NSUPERSEDE==1) THEN
     CLFNISH='ICMSH'//TRIM(CNMEXP)//'INIT'
     IUNTIN=NINISH
     INQUIRE(FILE=CLFNISH,EXIST=LLEXIST)
@@ -326,10 +324,6 @@ WRITE(UNIT=NULOUT,FMT='(3(''( '',A16,1X,I3,'') ''))') &
  & YFASDSAT ,YFACVV   ,YFAQVA   , &
  & YFAUOM   ,YFAUAL   ,YFADOM   ,YFADAL   ,YFAUEN   ,YFAUNEBH , &
  & YFARKTH  ,YFARKTQV ,YFARKTQC
-
-IF (LARPEGEF) THEN
-  CALL FANMSG(NVERBOSE,NULOUT)
-ENDIF
 
 !     ------------------------------------------------------------------
 

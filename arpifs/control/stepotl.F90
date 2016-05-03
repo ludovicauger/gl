@@ -54,6 +54,7 @@ SUBROUTINE STEPOTL(YDGEOMETRY,YDFIELDS,YDMTRAJ,CDCONF, YDSPEC)
 !   F. Vana  28-Nov-2013: Redesigned trajectory handling
 !   K. Yessad (July 2014): Move some variables.
 !     F. Vana  05-Mar-2015  Support for single precision
+!      R. El khatib 22-Feb-2016 NSTEP passed to opdis
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -150,7 +151,7 @@ ENDIF
 CALL GSTATS(1889,1)
 
 IF (LOPDIS) THEN
-  CALL OPDIS(CDCONF,'STEPOTL ',ZCT,ZVT,ZWT,RSTART,RTIMEF)
+  CALL OPDIS(CDCONF,'STEPOTL ',ZCT,ZVT,ZWT,RSTART,RTIMEF,NSTEP)
 ENDIF
 
 !        0.1   Define configurations for coupling LBC in LAM
@@ -258,4 +259,3 @@ END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('STEPOTL',1,ZHOOK_HANDLE)
 END SUBROUTINE STEPOTL
-

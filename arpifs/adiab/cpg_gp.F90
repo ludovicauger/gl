@@ -497,7 +497,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gpvcts.intfb.h"
 #include "gpvcw.intfb.h"
 #include "gpxx.intfb.h"
-#include "sc2rdg.intfb.h"
 #include "updsst.intfb.h"
 #include "wrnhtrajm.intfb.h"
 
@@ -634,7 +633,8 @@ IF (NCURRENT_ITER == 0) THEN
 
   ! for AROME   
   IF (LMSE.AND.NGPAR/=0) THEN
-    CALL SC2RDG(YDGEOMETRY%YRDIM,GPARBUF,KSTGLO,KSTC,KENDC,PGPAR(1:NPROMA,1:NGPAR))
+    PGPAR(1:NPROMA,1:NGPAR) = GPARBUF (:, :, 1+(KSTGLO-1)/YDGEOMETRY%YRDIM%NPROMA)
+
   ENDIF
 
 !*     1.8   OZON PHYSICO-CHEMICAL PROPERTIES AND SUBGRID SURFACE TEMPERATURE.

@@ -67,6 +67,8 @@ SAVE
 
 LOGICAL :: LTENC
 LOGICAL :: LALLTC
+LOGICAL :: LRFIRST   ! Force reading of first coupling file (usually, it is the
+                     ! same as the initial conditions file)
 
 !      2.2   Lateral forcing
 
@@ -174,6 +176,7 @@ IF (LHOOK) CALL DR_HOOK('ELBC0A_MOD:SUELBC0A',0,ZHOOK_HANDLE)
 ! * Tendency coupling
 LTENC=.FALSE.
 LALLTC=.FALSE.
+LRFIRST=.TRUE.
 
 ! * Lateral forcing
 IF (LELAM) THEN

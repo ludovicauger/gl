@@ -55,6 +55,7 @@
 !                  JMA  jan 06
 !------------------------------------------------------------------
 !
+        USE XRD_GETOPTIONS
         USE PARKIND1  ,ONLY : JPIM     ,JPRB
 !
         IMPLICIT NONE
@@ -89,6 +90,7 @@
         INTEGER(KIND=JPIM) :: INIMES=1
         INTEGER(KIND=JPIM) :: IBARP=1
         INTEGER(KIND=JPIM) :: IREP,IBARI,ILGA,IPOSEX
+        INTEGER(KIND=JPIM) :: INBARI,INBARP
         INTEGER(KIND=JPIM) :: INLATI,INXLON,INIVER
         INTEGER(KIND=JPIM) :: JI,JJ
         REAL(KIND=JPRB) :: PLONW,PLATS,PLONE,PLATN
@@ -116,8 +118,8 @@
 !       pour la namelist
         INTEGER(KIND=JPIM) :: IN
         INTEGER(KIND=JPIM) :: NBDOM
-        CHARACTER  (LEN=24),DIMENSION(JPMAX) :: CDNOMF
-        CHARACTER  (LEN=24) :: CDNOM
+        CHARACTER  (LEN=128),DIMENSION(JPMAX) :: CDNOMF
+        CHARACTER  (LEN=128) :: CDNOM
         INTEGER(KIND=JPIM)  :: IULNAM=4
         INTEGER(KIND=JPIM) :: ITUNIT ! Time unit : 1=hour, 13=1/4hour
       NAMELIST /NAML/INUMOD,LLBAVE,NBDOM,CDNOMF,
@@ -139,7 +141,10 @@
 !
 !  
         REAL (KIND=JPRB), ALLOCATABLE :: ZMASK (:)
-        LOGICAL :: LLMASK
+        LOGICAL :: LLMASK, LLFA, LLON360
+        CHARACTER(LEN=128) :: CLFA
+        CHARACTER(LEN=16), POINTER :: CLONLY (:) => NULL ()
+        CHARACTER(LEN=16), POINTER :: CLSKIP (:) => NULL ()
 
 !       0.0 INITIALISATION MODELE/GRIB et Bavard ou pas
 !
@@ -183,6 +188,27 @@
         CDNOM=' '
         CLFSORT(1)='INCONNU'
         LLNOMM=.FALSE.
+        CALL INITOPTIONS 
+        CALL GETOPTION ('--fa-file-in', CDNOMF(1), MND = .FALSE., 
+     >                  USE = "Input file")
+        CALL GETOPTION ('--grib-file', CLFSORT(1), MND = .FALSE., 
+     >                  USE = "Grib output file")
+        CALL GETOPTION ('--fa-file-out', CLFA, MND = .FALSE., 
+     >                  USE = "FA output file")
+        CALL GETOPTION ('--numod', INUMOD, USE = "Process id",
+     >                  MND = .FALSE.)
+        CALL GETOPTION ('--hoper', CHOPER, MND = .FALSE.)
+        CALL GETOPTION ('--lon360', LLON360, 
+     >        USE = "Force longitudes in 0..360")
+        ITUNIT=1
+        CALL GETOPTION ('--tunit', ITUNIT)
+        CALL GETOPTION ('--only', CLONLY)
+        CALL GETOPTION ('--skip', CLSKIP)
+        CALL CHECKOPTIONS ()
+        IF (.NOT. ASSOCIATED (CLONLY)) ALLOCATE (CLONLY (0))
+        IF (.NOT. ASSOCIATED (CLSKIP)) ALLOCATE (CLSKIP (0))
+        LLNOMM = CDNOMF(1) /= 'fort.11'
+        LLFA   = CLFA /= ''
 !
         WRITE(KULOUT,*) ' -----------------------------'
         WRITE(KULOUT,*)  '  PROGRAMME PROGRID           '
@@ -219,7 +245,6 @@
 !
 !  0.2  appel par namelist
 !
-        CLFSORT='INCONNU'
 !
         INQUIRE(FILE='fort.4',EXIST=LLEXISTN)
         IF (LLEXISTN) THEN
@@ -382,11 +407,11 @@
         IF(ZGEOM(1).GE.0 ) THEN
 !       ancienne geometrie
         CALL PRODOM(INLATI,INXLON,ZGEOM(4),ZGEOM(5),ZGEOM(6),ZGEOM(7),
-     &                     PLONW,PLATS,PLONE,PLATN,CDOMT,LLBAVE)
+     &                     PLONW,PLATS,PLONE,PLATN,CDOMT,LLBAVE,LLON360)
         ELSE
 !       nouvelle geometrie
         CALL PRODOM(INLATI,INXLON,ZGEOM(13),ZGEOM(14),ZGEOM(15),
-     &  ZGEOM(16),PLONW,PLATS,PLONE,PLATN,CDOMT,LLBAVE)
+     &  ZGEOM(16),PLONW,PLATS,PLONE,PLATN,CDOMT,LLBAVE,LLON360)
         ENDIF
 
 !
@@ -408,9 +433,19 @@
 !
         ENDIF
 !
+        IF (LLFA) THEN
+        INBARP=0
+        INBARI=0
+        IULSOR=0
+        CALL SYSTEM ('rm -f '//TRIM (CLFA))
+        CALL FAITOU(IREP,IULSOR,.TRUE.,CLFA,'UNKNOWN',.TRUE.,
+     &            .TRUE.,2,INBARP,INBARI,CADRE)
+        CALL FANDAX(IREP,IULSOR,KDATE)
+        ELSE
         CALL PBOPEN(IULSOR,CLFSOR,CLMSOR,IREPON)
         IF (IREPON.NE.0) THEN
         GO TO 1003
+        ENDIF
         ENDIF
 !
         WRITE(KULOUT,*) ' -----------------------------'
@@ -421,7 +456,8 @@
 !       5.0/ PREFACE DU FICHIER GRIB
 !
 	CALL PROFAC(KDATE,INUMOD,ISCI,ISCIZ,PLATS,PLATN,
-     &      PLONW,PLONE,INXLON,INLATI,KSEC1,KSEC2,IHCTPI)
+     &      PLONW,PLONE,INXLON,INLATI,KSEC1,KSEC2,IHCTPI,
+     &      LLON360)
 !
 !      6.0 / TRAITEMENT DES CHAMPS
 !
@@ -431,7 +467,8 @@
 !
 	CALL PROLEC(IUFD,ICHAAL,IULSOR,INXLON,INLATI,
      &               KDATE,CDOMT,ICHALU,LLBAVE,
-     &   KSEC1,KSEC2,KFCC,CHOPER,IHCTPI,LLMASK,ZMASK,ITUNIT)
+     &   KSEC1,KSEC2,KFCC,CHOPER,IHCTPI,LLMASK,ZMASK,ITUNIT,LLFA,
+     &   CLONLY,SIZE (CLONLY),CLSKIP,SIZE (CLSKIP))
 !
         WRITE(KULOUT,*) ' NOMBRE DE CHAMPS LU ET ECRITS ',ICHALU
 !
@@ -439,9 +476,13 @@
 !
         CALL LFIFER(IREP,IUFD,.TRUE.)
 !
+        IF (LLFA) THEN
+        CALL FAIRME (IREP,IULSOR,'KEEP')
+        ELSE
         CALL PBCLOSE (IULSOR,IREPON)
         IF (IREPON.NE.0) THEN
         GO TO 1003
+        ENDIF
         ENDIF
         WRITE(KULOUT,*) '------- FIN TRAITEMENT FICHIER ----------'
 !

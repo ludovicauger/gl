@@ -56,7 +56,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
-#include "sc2rdg.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -77,7 +76,9 @@ IENDC = KNUMB
 
 !       Read the fractional level numbers from the buffer
 
-CALL SC2RDG(YDGEOMETRY%YRDIM,YD_JB_STRUCT%JB_DATA%GPBUF_JBVCOORD,KSTGLO,ISTC,IENDC,Z_LEVEL)
+Z_LEVEL (:,:,1) = YD_JB_STRUCT%JB_DATA%GPBUF_JBVCOORD (:,                          1:  YDGEOMETRY%YRDIMV%NFLEVG, 1+(KSTGLO-1)/YDGEOMETRY%YRDIM%NPROMA)
+Z_LEVEL (:,:,2) = YD_JB_STRUCT%JB_DATA%GPBUF_JBVCOORD (:, YDGEOMETRY%YRDIMV%NFLEVG+1:2*YDGEOMETRY%YRDIMV%NFLEVG, 1+(KSTGLO-1)/YDGEOMETRY%YRDIM%NPROMA)
+
 
 !       Interpolate all fields in PGP3JB
 
@@ -133,3 +134,4 @@ END SUBROUTINE TE_INTERP
 
 !     ------------------------------------------------------------------
 END SUBROUTINE JBVCOORD_INTERPOLATE
+

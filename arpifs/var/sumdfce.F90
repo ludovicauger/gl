@@ -67,7 +67,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "gatherbdy.intfb.h"
-#include "sc2rdg.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -122,7 +121,8 @@ ELSE
   MESSP_LOOP : DO JKGLO=1,NGPTOT,NPROMA
     ISTC=1
     IENDC=MIN(NPROMA,NGPTOT-JKGLO+1)
-    CALL SC2RDG(YDGEOMETRY%YRDIM,YD_JB_STRUCT%JB_DATA%FCEBUF,JKGLO,ISTC,IENDC,ZFCE)
+    ZFCE = YD_JB_STRUCT%JB_DATA%FCEBUF (:, :, 1+(JKGLO-1)/YDGEOMETRY%YRDIM%NPROMA)
+
 
 !--- LOOP OVER NPROMA PACKAGE (Message Passing version)
 
@@ -177,3 +177,4 @@ END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUMDFCE',1,ZHOOK_HANDLE)
 END SUBROUTINE SUMDFCE
+

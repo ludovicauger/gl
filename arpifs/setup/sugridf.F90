@@ -1,11 +1,12 @@
-SUBROUTINE SUGRIDF(YDGEOMETRY,YDSURF,KFILE,PSPOR,LDSPOR,PBLH)
+SUBROUTINE SUGRIDF(YDGEOMETRY,YDSURF,KFILE,PSPOR,LDSPOR,PBLH,LDCLI,LDRESET)
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE SURFACE_FIELDS_MIX , ONLY : TSURF, GPOPER
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : N3DINI, LARPEGEF, LCANARI
+USE YOMCT0   , ONLY : N3DINI, LCANARI
+USE YOMARG   , ONLY : NGRIBFILE
 USE YOMDYNCORE, ONLY: LAQUA
 
 !**** *SUGRIDF*  - Routine to initialize the gridpoint fields
@@ -30,6 +31,8 @@ USE YOMDYNCORE, ONLY: LAQUA
 !        PSPOR
 !        LDSPOR
 !        PBLH
+!        LDCLI : Monthly climatology required
+!        LDRESET : (re)set fields to default values at start
 
 !        Implicit arguments :
 !        --------------------
@@ -64,6 +67,8 @@ USE YOMDYNCORE, ONLY: LAQUA
 !      G.Balsamo     13-Jun-2013 Add lake model fields
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
+!      R. El Khatib 08-Dec-2015 Interoperability GRIB2 vs FA
+!      R. El Khatib 25-Mar-2016 LDCLI, LDRESET
 !     ----------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -74,11 +79,13 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KFILE
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPOR(:) 
 LOGICAL           ,INTENT(OUT)   :: LDSPOR 
 REAL(KIND=JPRB)   ,OPTIONAL,INTENT(OUT)   :: PBLH(YDGEOMETRY%YRGEM%NGPTOT) 
+LOGICAL           ,OPTIONAL,INTENT(IN)   :: LDCLI
+LOGICAL           ,OPTIONAL,INTENT(IN)   :: LDRESET
 !     ----------------------------------------------------------------------
 INTEGER(KIND=JPIM) :: JV, ICLI  
 INTEGER(KIND=JPIM) :: JBL
 
-LOGICAL :: LLINT
+LOGICAL :: LLINT, LLCLI, LLRESET
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ----------------------------------------------------------------------
@@ -111,17 +118,29 @@ ASSOCIATE(NGPBLKS=>YDDIM%NGPBLKS, &
 
 CALL GSTATS(26,0)
 
-DO JBL=1,NGPBLKS
-  CALL GPOPER(YDGEOMETRY%YRDIM,'SETDEFAULT',YDSURF,KBL=JBL)
-ENDDO
+IF (PRESENT(LDRESET)) THEN
+  LLRESET=LDRESET
+ELSE
+  LLRESET=.TRUE.
+ENDIF
+IF (LLRESET) THEN
+  DO JBL=1,NGPBLKS
+    CALL GPOPER(YDGEOMETRY%YRDIM,'SETDEFAULT',YDSURF,KBL=JBL)
+  ENDDO
+ENDIF
 !     ------------------------------------------------------------------
 !*       3.    READ IN FIELDS FROM ARPEGE FILE.
 !              -------------------------------
 
-IF (LARPEGEF.AND.(N3DINI == 0 .OR. N3DINI == 3 )) THEN
+IF ((NGRIBFILE /= 1).AND.(N3DINI == 0 .OR. N3DINI == 3 )) THEN
   IF (KFILE /= 6) THEN
     CALL SUGRIDA(YDGEOMETRY,YDSURF,KFILE)
-    IF (YSD_VXD%NUMFLDS > 0) THEN
+    IF (PRESENT(LDCLI)) THEN
+      LLCLI=LDCLI.AND.(YSD_VXD%NUMFLDS > 0)
+    ELSE
+      LLCLI=(YSD_VXD%NUMFLDS > 0)
+    ENDIF
+    IF (LLCLI) THEN
       LLINT=LCANARI 
       CALL SUGRCLIA(YDGEOMETRY,YDSURF,LLINT,ICLI)
       IF ((LLINT .AND. ICLI /=2).AND..NOT.LCANARI) THEN
@@ -139,7 +158,7 @@ ENDIF
 !*       4.    READ IN FIELDS FROM GRIB FILE.
 !              -----------------------------
 
-IF (.NOT.LARPEGEF.AND.(N3DINI == 0 .OR. N3DINI == 3 )) THEN
+IF ((NGRIBFILE == 1).AND.(N3DINI == 0 .OR. N3DINI == 3 )) THEN
   IF (PRESENT(PBLH)) THEN
     CALL SUGRIDG(YDGEOMETRY,YDSURF,KFILE,LDSPOR,PBLH=PBLH)
   ELSE

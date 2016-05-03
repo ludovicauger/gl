@@ -100,7 +100,7 @@ ELSE
 ! - ICNT3 =  N : N-th iteration 
 ! - ICNT3 = -1 : stop now 
 
-    CALL CNT3_WAIT (ICNT3)
+    CALL CNT3_WAIT (YDGEOMETRY, ICNT3)
 
 ! Stop 
 

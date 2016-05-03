@@ -1,4 +1,4 @@
-SUBROUTINE STEPO_FPOS(YDGEOMETRY,YDFIELDS,CDV,CDH,CDL,CDW)
+SUBROUTINE STEPO_FPOS(YDGEOMETRY,YDFIELDS,CDV,CDH,CDL)
 
 !**** *STEPO_FPOS*  - Controls Fullpos job at lowest level
 
@@ -8,14 +8,13 @@ SUBROUTINE STEPO_FPOS(YDGEOMETRY,YDFIELDS,CDV,CDH,CDL,CDW)
 
 !**   Interface.
 !     ----------
-!        *CALL* *STEPO_FPOS(CDV,CDH,CDL,CDW)
+!        *CALL* *STEPO_FPOS(CDV,CDH,CDL)
 
 !        Explicit arguments :
 !        --------------------
 !         CDV : configuration of vertical post-processing (in)
 !         CDH : configuration of horizontal post-processing (in)
 !         CDL : configuration of lagged vertical post-processing (in)
-!         CDW : configuration of I/Os for post-processing (in)
 
 !        Implicit arguments :
 !        --------------------
@@ -43,6 +42,7 @@ SUBROUTINE STEPO_FPOS(YDGEOMETRY,YDFIELDS,CDV,CDH,CDL,CDW)
 !      R. El Khatib 17-Jul-2013 FABEC post-processing
 !      R. El Khatib 27-Sep-2013 Boyd periodization in Fullpos-2
 !      R. El Khatib & D. Salmond 03-Jun-2014 Fix deallocate issues
+!      R. El Khatib 08-Dec-2015 Move out I/Os.
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -52,7 +52,7 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE YOMOMPDIST,ONLY : GPP
-USE YOMFPC   , ONLY : NFPDOM, LTRACEFP, LALLOFP, NFPBOYD,&
+USE YOMFPC   , ONLY : NFPDOM, LTRACEFP, LALLOFP, NFPBOYD, &
   & LRAW_BIPER, LFITBETWEEN, LSATURCAP
 USE YOMFPG   , ONLY : LFPEZO, NFPDISTRIB
 USE YOMFPDIM , ONLY : NFPAUXB, NFPDYNB, NFPGT0B, NFPGT1, NFPUVMN,&
@@ -72,7 +72,6 @@ TYPE(FIELDS), INTENT(INOUT)      :: YDFIELDS
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDV
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDH
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDL
-CHARACTER(LEN=1)  ,INTENT(IN)    :: CDW
 CHARACTER(LEN=1) :: CLBIP   ! config for biperiodicization
 ! CLCONF(character*9) :
 ! configuration of post-processing computation built from dimensionning and arguments
@@ -85,7 +84,10 @@ CHARACTER(LEN=1) :: CLBIP   ! config for biperiodicization
 ! 7  : output direct Legendre / North/South Fourier transforms
 ! 8  : spectral filters in output spectral space
 ! 9  : output inverse Legendre / East/West Fourier transforms
-CHARACTER(LEN=9) :: CLCONF
+
+!     ZAVEG,ZMING,ZMAXG  : global norms of the fields (mean val, min val, max val)
+
+CHARACTER(LEN=9)  :: CLCONF
 CHARACTER(LEN=35) :: CLFMT1='(1X,''ARRAY '',A10,'' ALLOCATED '',8I8)'
 CHARACTER(LEN=33) :: CLFMT0='(1X,''ARRAY '',A10,'' DEALLOCATED '')'
 
@@ -122,8 +124,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "cpvpospr.intfb.h"
 #include "sufpfit.intfb.h"
 #include "suvfpos.intfb.h"
-#include "suvfposl.intfb.h"
-#include "iofpos.intfb.h"
 
 !      -----------------------------------------------------------
 
@@ -144,7 +144,7 @@ ASSOCIATE(NGPBLKS=>YDDIM%NGPBLKS, NPROMA=>YDDIM%NPROMA)
 !              ----------------------
 
 CLCONF(1:9)='000000000'
-IF (LTRACEFP) CALL PRINT_DIMS(CDV,CDH,CDW)
+IF (LTRACEFP) CALL PRINT_DIMS(CDV,CDH)
 LLBOYD=(NFPBOYD /= 0)
 
 !     ------------------------------------------------------------------
@@ -407,7 +407,7 @@ IF ((CDL == 'Z').OR.(CDL == 'E').OR.(CDL == 'L').OR.(CDL == 'D')) THEN
   CALL SUVFPOS(YDDIMV,CDL,NFPGT1,NFPAUXB,NFPSPD,NFPSPB,NFPVEC,NFPSCA,&
    & NFPGT0B,NFPDYNB,NFPVECG,NFPSCAG,NFPIVEC,NFPISCA,NFPIVECG,NFPISCAG,&
    & NFPUVMN)
-  IF (LTRACEFP) CALL PRINT_DIMS(CDH,CDL,CDW)
+  IF (LTRACEFP) CALL PRINT_DIMS(CDH,CDL)
   CALL CPVPOSPR(CDL)
   CALL SUFPFIT(CDL,IFIT)
   NFPBFIN =0
@@ -545,63 +545,18 @@ IF (NFPGT0B > 0 .AND. IFIT==2) THEN
 
 ENDIF
 
-!     ------------------------------------------------------------------
+WRITE(NULOUT,'('' STEPO_FPOS WAS : '',A9)') CLCONF
 
-!*       8.    IO
-!              --
-
-! Allocate and initialize descriptors
-CALL SUVFPOSL(.TRUE.)
-! Physical I/O
-CALL IOFPOS(YDGEOMETRY,YDSURF,CDW)
-! Deallocate descriptors
-CALL SUVFPOSL(.FALSE.)
-  
-IF (ALLOCATED(SPBFP)) THEN
-  DEALLOCATE(SPBFP,UMEAN,VMEAN)
-  IF (LALLOFP) WRITE(NULOUT,CLFMT0) 'SPBFP    '
-  IF (LALLOFP) WRITE(NULOUT,CLFMT0) 'UMEAN    '
-  IF (LALLOFP) WRITE(NULOUT,CLFMT0) 'VMEAN    '
-ENDIF
-
-IF (NFPDISTRIB > 0) THEN
-  IF (ASSOCIATED(HFPBUF)) THEN      
-    DEALLOCATE(HFPBUF)
-    NULLIFY(HFPBUF)
-    IF (LALLOFP) WRITE(NULOUT,CLFMT0) 'HFPBUF   '
-  ENDIF
-ELSE
-  IF (ALLOCATED(HFPBUF_DEP)) THEN      
-    DEALLOCATE(HFPBUF_DEP)
-    NULLIFY(HFPBUF)
-    IF (LALLOFP) WRITE(NULOUT,CLFMT0) 'HFPBUF_DEP'
-  ELSE
-    IF (ASSOCIATED(HFPBUF)) THEN      
-      DEALLOCATE(HFPBUF)
-      NULLIFY(HFPBUF)
-      IF (LALLOFP) WRITE(NULOUT,CLFMT0) 'HFPBUF   '
-    ENDIF
-  ENDIF
-ENDIF
-
-
-WRITE(NULOUT,'('' STEPO_FPOS WAS : '',A10)') CLCONF//CDW
-!     ------------------------------------------------------------------
-! Check nothing still ALLOCATED
+! Deallocate local arrays
 !
 IF(ALLOCATED(GPP))DEALLOCATE(GPP)
-IF(ASSOCIATED(HFPBUF)) THEN
-  NULLIFY(HFPBUF)
-ENDIF
 IF(ALLOCATED(ZSPSCA))DEALLOCATE(ZSPSCA,ZSPVOR,ZSPDIV)
 IF(ALLOCATED(ZMEANU))DEALLOCATE(ZMEANU,ZMEANV)
-IF(ALLOCATED(SPBFP))DEALLOCATE(SPBFP,UMEAN,VMEAN)
 IF(ALLOCATED(ZFPBUF1))DEALLOCATE(ZFPBUF1)
 IF(ALLOCATED(ZABUF_DEP))DEALLOCATE(ZABUF_DEP)
 IF(ASSOCIATED(ZABUF)) THEN
   NULLIFY(ZABUF)
 ENDIF
-IF(ALLOCATED(HFPBUF_DEP))DEALLOCATE(HFPBUF_DEP)
 
 END ASSOCIATE
 END ASSOCIATE
@@ -609,17 +564,15 @@ IF (LHOOK) CALL DR_HOOK('STEPO_FPOS',1,ZHOOK_HANDLE)
 
 CONTAINS
 
-SUBROUTINE PRINT_DIMS(CD1,CD2,CD3)
+SUBROUTINE PRINT_DIMS(CD1,CD2)
 
 CHARACTER(LEN=1),INTENT(IN) :: CD1
 CHARACTER(LEN=1),INTENT(IN) :: CD2
-CHARACTER(LEN=1),INTENT(IN) :: CD3
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('STEPO_FPOS:PRINT_DIMS',0,ZHOOK_HANDLE)
 
-  WRITE(UNIT=NULOUT,FMT='('' FULLPOS DIMENSIONNING FOR CONFIGURATION '',3A1)')&
-   & CD1,CD2,CD3
+  WRITE(UNIT=NULOUT,FMT='(/,'' FULLPOS DIMENSIONNING FOR CONFIGURATION '',2A1)') CD1,CD2
   WRITE(UNIT=NULOUT,FMT='('' NFPGT1 = '',I4,'' NFPAUXB = '',I4,'' NFPSPD = '',I4,&
    & '' NFPSPB = '',I4,'' NFPVEC = '',I4,'' NFPSCA = '',I4,'' NFPGT0B = '',I4,&
    & '' NFPDYNB = '',I4)') NFPGT1,NFPAUXB,NFPSPD,NFPSPB,NFPVEC,NFPSCA,NFPGT0B,NFPDYNB

@@ -53,6 +53,7 @@ SUBROUTINE STEPOAD(YDGEOMETRY,YDFIELDS,YDMTRAJ,CDCONF, YDSPEC,YDVARBC)
 !   K. Yessad (July 2014): Move some variables.
 !     F. Vana  05-Mar-2015  Support for single precision
 !      A. Geer       27 Jul 2015 More OOPS cleaning: VARBC encapsulated in an object
+!      R. El khatib 22-Feb-2016 NSTEP passed to opdis
 
 ! End Modifications
 !------------------------------------------------------------------------------
@@ -156,7 +157,7 @@ IF(NSTEP-NSTART <= 10.OR.MOD(NSTEP,IJUM) == 0)THEN
   WRITE(NULOUT,'('' NSTEP ='',I6,'' STEPOAD '',A9)') NSTEP,CDCONF
 ENDIF
 IF (LOPDIS) THEN
-  CALL OPDIS(CDCONF,'STEPOAD ',ZCT,ZVT,ZWT,RSTART,RTIMEF)
+  CALL OPDIS(CDCONF,'STEPOAD ',ZCT,ZVT,ZWT,RSTART,RTIMEF,NSTEP)
 ENDIF
 
 !        0.1   Define configurations for coupling LBC in LAM

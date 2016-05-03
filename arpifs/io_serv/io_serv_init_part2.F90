@@ -1,0 +1,64 @@
+SUBROUTINE IO_SERV_INIT_PART2 (YDIOS, KCOMM_WORLD)
+
+!**** *IO_SERV_INIT_PART2*  - Open io_serv
+
+!     Author. 
+!     ------- 
+!      Philippe Marguinaud *METEO-FRANCE*
+!      Original : 01-01-2011
+
+!      Modifications :
+!      P.Marguinaud : 11-Sep-2012 : Cleaning
+!      P.Marguinaud : 10-Oct-2014 : More namelist parameters
+!      O.Marsden    : 01-Sep-2015 : changes to IO_SERV_SUIOSCTMPL
+
+
+
+USE YOMIO_SERV,   ONLY : IO_SERV
+USE PARKIND1,     ONLY : JPRB, JPIM
+USE YOMHOOK,      ONLY : LHOOK, DR_HOOK
+USE MPL_MODULE,   ONLY : LMPLUSERCOMM, MPLUSERCOMM
+
+IMPLICIT NONE
+
+TYPE (IO_SERV),      INTENT (INOUT) :: YDIOS
+INTEGER (KIND=JPIM), INTENT (INOUT) :: KCOMM_WORLD
+
+#include "io_serv_new.intfb.h"
+
+LOGICAL            :: LLHOOK
+
+REAL (KIND=JPRB) :: ZHOOK_HANDLE
+
+#define LHOOK .FALSE.
+IF (LHOOK) CALL DR_HOOK ('IO_SERV_INIT_PART2',0,ZHOOK_HANDLE)
+#undef LHOOK
+
+! DrHook is disabled during IO server setup
+LLHOOK = LHOOK
+LHOOK  = .FALSE.
+
+IF (YDIOS%NPROC_IO /= 0) THEN
+
+  CALL IO_SERV_NEW (YDIOS, KCOMM_WORLD)
+
+! Set MPL comm
+
+  LMPLUSERCOMM = .TRUE.
+
+  IF (YDIOS%LIO_SERVER) THEN
+    MPLUSERCOMM  = YDIOS%NCOMM_IO
+  ELSE
+    MPLUSERCOMM  = YDIOS%NCOMM_WR
+  ENDIF
+
+ENDIF
+
+LHOOK = LLHOOK
+
+#define LHOOK .FALSE.
+IF (LHOOK) CALL DR_HOOK ('IO_SERV_INIT_PART2',1,ZHOOK_HANDLE)
+#undef LHOOK
+
+END SUBROUTINE IO_SERV_INIT_PART2
+

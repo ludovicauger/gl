@@ -55,7 +55,7 @@ CHARACTER CDPREF*(*), CDSUFF*(*), CDNOMA*(*)
 INTEGER (KIND=JPLIKB) IREP, ILPRFU, ILSUFU, ILNOMU
 INTEGER (KIND=JPLIKB) IRANG, INIMES
 INTEGER (KIND=JPLIKB) ILPREF, ILSUFF, ILCDNO, IRANGC
-INTEGER (KIND=JPLIKB) IB1PAR (FA%JPLB1P)
+INTEGER (KIND=JPLIKB) IB1PAR (FA%JPLB1P), INGRIB
 !
 LOGICAL LLVERF, LLRLFI, LDCOSP, LLNOMU, LLNOPA, LDUNDF
 !
@@ -182,10 +182,25 @@ IF (FA%FICHIER(IRANG)%NFGRIB.EQ.3) THEN
     LLNOPA = .TRUE.
     GOTO 500
   ENDIF
+ELSEIF (FALGRA (FA%FICHIER(IRANG)%NFGRIB)) THEN
+! Cas d'un champ qu'il faut "griber" avec GRIB_API
+  IF (LDCOSP .AND. (FALGRA_SP (FA%FICHIER(IRANG)%NFGRIB) == 102)) THEN
+    INGRIB = FA%FICHIER(IRANG)%NFGRIB
+    FA%FICHIER(IRANG)%NFGRIB = 2_JPLIKB
+    CALL FACINE_MT64                                             &
+&                   (FA,  IREP, IRANG, CDNOMA(1:ILNOMU), PCHAMP, &
+&                    LDCOSP, PVALCO, KLONGD, IB1PAR,             &
+&                    LDUNDF, PUNDF)
+    FA%FICHIER(IRANG)%NFGRIB = INGRIB
+  ELSE
+    CALL FACGRA_MT64 (FA,  IREP, IRANG, CDPREF, KNIVAU, CDSUFF,  &
+                    & PCHAMP(1), LDCOSP, PVALCO, KLONGD,         &
+                    & LDUNDF, PUNDF)
+  ENDIF
 ELSEIF (FA%FICHIER(IRANG)%NFGRIB.EQ.4) THEN
   CALL FACCPL_MT64                                            &
 &                 (FA,  IREP, IRANG, CDPREF, KNIVAU, CDSUFF,  &
-&                  PCHAMP, LDCOSP, PVALCO, KLONGD)
+&                  PCHAMP, LDCOSP, PVALCO, KLONGD, IB1PAR)
 ELSE
   CALL FACINE_MT64                                             &
 &                 (FA,  IREP, IRANG, CDNOMA(1:ILNOMU), PCHAMP, &
@@ -260,6 +275,7 @@ CONTAINS
 
 #include "facom2.llmoer.h"
 #include "facom2.ixnvms.h"
+#include "falgra.h"
 
 END SUBROUTINE FACON1_MT64
 

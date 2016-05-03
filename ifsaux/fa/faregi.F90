@@ -92,6 +92,8 @@ IF (KOPT==1) THEN
     FA%NCODGRI(4)=0
     FA%NCODGRI(5)=0
     FA%NCODGRI(6)=0
+  ELSEIF (CDCLEF=='IDCEN'.OR.CDCLEF=='idcen') THEN
+    FA%NIDCEN = KVAL
 !
 !   Comme le "BASIC" avec une compression
 !   ligne a ligne pour les points de grille
@@ -299,6 +301,8 @@ ELSEIF (KOPT==0) THEN
     WRITE (UNIT=FA%NULOUT,FMT=*) 'FACDEC: calcul automatique du facteur decimal'
     WRITE (UNIT=FA%NULOUT,FMT=*) 'EXTERN: ecriture dans un fichier externe'
     WRITE (UNIT=FA%NULOUT,FMT=*)
+  ELSEIF (CDCLEF=='IDCEN'.OR.CDCLEF=='idcen') THEN
+    KVAL = FA%NIDCEN 
 !
 !   Lecture du nb de bits a utiliser dans le cadre
 !   de la compression avec nb de bits constant

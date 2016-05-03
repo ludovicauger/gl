@@ -47,6 +47,7 @@ SUBROUTINE SUFPCONF(KSCAN,CDVFP,CDHFP,CDLFP,CDWFP,LDHPOS)
 !      R. El Khatib 21-Aug 2012 LDHPOS
 !      R. El Khatib 17-Jul-2013 FABEC post-processing
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
+!      R. El Khatib 20-Nov-2015 simplify the configuration of I/O
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -78,7 +79,7 @@ IF (KSCAN == 1) THEN
     CDHFP='A'
   ENDIF
   CDLFP='0'
-  CDWFP='E'
+  CDWFP='P'
 ELSEIF (KSCAN == 2) THEN
 !        Post-processing on H levels :
   IF (.NOT.LDHPOS) THEN
@@ -90,7 +91,7 @@ ELSEIF (KSCAN == 2) THEN
     CDHFP='I'
     CDLFP='Z'
   ENDIF
-  CDWFP='U'
+  CDWFP='H'
 ELSEIF (KSCAN == 3) THEN
 !        Post-processing on PV levels :
   CDVFP='V'
@@ -100,7 +101,7 @@ ELSEIF (KSCAN == 3) THEN
     CDHFP='A'
   ENDIF
   CDLFP='0'
-  CDWFP='Y'
+  CDWFP='V'
 ELSEIF (KSCAN == 4) THEN
 !        Post-processing on TH levels :
   CDVFP='T'
@@ -110,7 +111,7 @@ ELSEIF (KSCAN == 4) THEN
     CDHFP='A'
   ENDIF
   CDLFP='0'
-  CDWFP='M'
+  CDWFP='T'
 ELSEIF (KSCAN == 5) THEN
 !        Post-processing on eta levels :
   IF (.NOT.LDHPOS) THEN
@@ -122,7 +123,7 @@ ELSEIF (KSCAN == 5) THEN
     CDHFP='I'
     CDLFP='E'
   ENDIF
-  CDWFP='Z'
+  CDWFP='S'
 ELSEIF (KSCAN == 6) THEN
 !        Post-processing on T levels :
   IF (.NOT.LDHPOS) THEN
@@ -146,7 +147,7 @@ ELSEIF (KSCAN == 7) THEN
     CDHFP='I'
     CDLFP='L'
   ENDIF
-  CDWFP='H'
+  CDWFP='F'
 ELSE
   CALL ABOR1 ('UNKNOWN VERTICAL LEVEL TYPE OF POST-PROCESSING !')
 ENDIF
@@ -154,4 +155,3 @@ ENDIF
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUFPCONF',1,ZHOOK_HANDLE)
 END SUBROUTINE SUFPCONF
-

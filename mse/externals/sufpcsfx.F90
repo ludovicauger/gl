@@ -1,12 +1,15 @@
-SUBROUTINE SUFPCSFX(YDGEOMETRY)
+SUBROUTINE SUFPCSFX(YDGEOMETRY, CLFILEPGD2)
 
 !**** *SUFPCSFX*  - Fill Fullpos namelist to take PREP fields into account
+
+!      CLFILEPGD2 : climatology filename
 
 !     Author. 
 !     ------- 
 !      Philippe Marguinaud *METEO FRANCE* 
 !      Original : 01-10-2014
 !      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+!      R. El Khatib 22-mar-2016 Climatology filename in argument
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1, ONLY : JPRB, JPIM
@@ -20,7 +23,9 @@ IMPLICIT NONE
 
 #include "prep_step0.h"
 
-TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
+TYPE (GEOMETRY), INTENT(IN) :: YDGEOMETRY
+CHARACTER(LEN=*),              INTENT(IN)     :: CLFILEPGD2(:)
+
 INTEGER (KIND=JPIM) :: JOFF, JFLD
 
 REAL (KIND=JPRB) :: ZHOOK_HANDLE
@@ -31,7 +36,7 @@ NSFXPRE_CNT = 0
 
 IF (NFPSURFEX == 2) THEN
 
-  CALL PREP_STEP0(YDGEOMETRY,YPREP_CTL)
+  CALL PREP_STEP0 (YPREP_CTL, YDGEOMETRY,CLFILEPGD2)
   CALL PREP_CTL_COUNT (YPREP_CTL, NSFXPRE_CNT)
 
 ! YPREP_CTL will be re-used in SUAFN, so we do not deallocate it
@@ -53,4 +58,3 @@ ENDIF
 IF (LHOOK) CALL DR_HOOK ('SUFPCSFX',1,ZHOOK_HANDLE)
 
 END SUBROUTINE SUFPCSFX
-

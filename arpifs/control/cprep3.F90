@@ -1,4 +1,4 @@
-SUBROUTINE CPREP3(YDGEOMETRY,YDFIELDS)
+SUBROUTINE CPREP3(YDGEOMETRY,YDFIELDS,KITER)
 
 !**** *CPREP3*  - Controls post-processing job at highest level
 
@@ -12,7 +12,7 @@ SUBROUTINE CPREP3(YDGEOMETRY,YDFIELDS)
 
 !        Explicit arguments :
 !        --------------------
-!        None
+!           KITER : final number of iteration 
 
 !        Implicit arguments :
 !        --------------------
@@ -35,38 +35,69 @@ SUBROUTINE CPREP3(YDGEOMETRY,YDFIELDS)
 !      Original : 03-Dec-2014
 
 !     Modifications.
-!     --------------
+!      R. El Khatib 08-Dec-2015 Comments ; KSTEP in argument to FILEDATE
+!      R. El khatib 22-Feb-2016 stepping/iteration management
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1  ,ONLY : JPIM,    JPRB, JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT, NINISH
-USE YOMCT0   , ONLY : LECFPOS, LSMSSIG, LARPEGEF, N3DINI
+USE YOMCT0   , ONLY : LECFPOS, LSMSSIG, LARPEGEF, N3DINI, NFRPOS, NPOSTS, CSCRIPT_PPSERVER
 USE YOMMP0   , ONLY : MYPROC,  NPRINTLEV
 USE YOMIO_SERV,ONLY : IO_SERV_C001
 USE YOMIO_SERV_HDR, ONLY : NIO_SERV_HDR_TYPE_CLO
-USE YOMCT3   , ONLY : NSTEP
 USE YOMCFU   , ONLY : YRCFU
 USE YOMXFU   , ONLY : YRXFU
 USE YOMRIP0  , ONLY : NINDAT, NSSSSS
-USE SUPPDATE_MOD, ONLY : IDATEF_CFNISH, IDATEF_CFNPL
+USE SUPPDATE_MOD, ONLY : IDATEF_CFNISH
 USE YOMOPH0   , ONLY : CFNISH, CFNIGG
 USE YOMSP,     ONLY : SPA3
 USE FIELDS_MOD , ONLY : FIELDS
 USE YOMFPC   , ONLY : NFPCLI, LFPMOIS
+USE YOMARG   , ONLY : NGRIBFILE, NFPSERVER
+USE MPL_MODULE, ONLY : MPL_BARRIER
 
 IMPLICIT NONE
 
 TYPE(GEOMETRY), INTENT(INOUT)   :: YDGEOMETRY
 TYPE(FIELDS), INTENT(INOUT)  :: YDFIELDS
+INTEGER(KIND=JPIM), INTENT(OUT) :: KITER
 
-LOGICAL :: LLTIMER, LLDATER, LLCFU, LLXFU
-INTEGER (KIND=JPIM) :: ICNT3, IFILETIME, INEW_MONTH, IOLD_MONTH
+! NFPSERVER : configuration of post-processing server.
+!             = 0 : disabled unless configured by an external script
+!                   (filename CSCRIPT_PPSERVER, defined in namelist NAMCT0)
+!                   In this case the external script should handle the input,
+!                   output, climatology and events files rotation.
+!             = 1 : automatic configuration :
+!                   input files and output files have the same suffix ("time
+!                   stamp") but different prefix.
+!                   The list of files is determined by the time stamps
+!                   controlled by the model variables LINC, NTIMEFMT for the
+!                   format ; and NFRPOS, NPOSTS for the number and values of
+!                   iterations.
+!                   The initial file (...INIT) is excluded.
+!             =-1 : same as NFPSERVER=1, but the initial file (...INIT) is included. 
+
+! abs(NPOSTS(0)) if /= 0 : number of files to be transformed, ignoring the initial one.
+!                     abs(NPOSTS(i)) for i from 1 to n are the value of each iteration 
+!                     If NPOSTS contains negative values then iterations are expressed in hours
+! NPOSTS(0) if == 0 : abs(NFRPOS+1) is the number of files to be transformed, ignoring the initial one.
+!                     The value of each iteration is equal to the iteration index minus 1.
+!                     If NFRPOS is negative then then iterations are expressed in hours
+
+INTEGER (KIND=JPIM) :: IDIGITS
+CHARACTER (LEN = 5) ::  CLABEL
+CHARACTER (LEN = 16) ::  CLFNIGGUA
+
+LOGICAL :: LLTIMER, LLDATER, LLCFU, LLXFU, LLEXIST, LLUPDCLI, LLUPDCLIA, LLRESET
+INTEGER (KIND=JPIM) :: ITER, IFILETIME, INEW_MONTH, IOLD_MONTH, IFILESTEP, IPPSTEP, ILOGSTEP
+INTEGER (KIND=JPIM) :: JI
+INTEGER (KIND=JPIM), ALLOCATABLE :: IPOSTS(:)
 CHARACTER (LEN = 1) ::  CLENV
 
 REAL(KIND=JPRD) :: ZT1, ZT2 ! jprd because of user_clock
-REAL(KIND=JPRB) :: ZFILETIME
+REAL(KIND=JPRB) :: ZFILETIME, ZLOGTIME
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "user_clock.h"
@@ -83,6 +114,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sucst.intfb.h"
 #include "sufpinif.intfb.h"
 #include "sufprfpbuf_clim.intfb.h"
+#include "suofname.intfb.h"
 
 #include "fcttim.func.h"
 
@@ -93,15 +125,14 @@ IF (LHOOK) CALL DR_HOOK('CPREP3',0,ZHOOK_HANDLE)
 !*       0.    Setup starts
 !              ------------
 
-NSTEP=0
-
 !*       1.    Initialize YOMCT1.
 !              ------------------
 
 CALL SUCT1
 
-!*       2.    Initialize YOMCT2
-!              -----------------
+
+!*       2.    Initialize monitoring
+!              ---------------------
 
 CALL GET_ENVIRONMENT_VARIABLE('EC_DATE_AND_TIME', CLENV)
 ! EC_DATE_AND_TIME =  0 : no date nor time
@@ -115,15 +146,55 @@ CALL GSTATS(1845,0)
 IF (MYPROC==1.AND.LSMSSIG.AND.IO_SERV_C001%NPROC_IO == 0) CALL SIGMASTER()
 CALL GSTATS(1845,1)
 
+
 !     ------------------------------------------------------------------
 
-!*       2.    Call level 3 control routine.
-!              -----------------------------
+!*       3.    Lauch post-processing server
+!              ----------------------------
 
-ICNT3 = 0
+IF(NFPSERVER /= 0) THEN
+! IO monitoring +/- like in the model :
+  IF (NPOSTS(0) == 0) THEN
+    IPPSTEP=ABS(NFRPOS)+1
+    ALLOCATE(IPOSTS(0:IPPSTEP))
+    IPOSTS(0)=IPPSTEP
+    DO JI=1,IPPSTEP
+      IPOSTS(JI)=JI-1
+    ENDDO
+  ELSE
+    IPPSTEP=ABS(NPOSTS(0))
+    ALLOCATE(IPOSTS(0:IPPSTEP))
+    IPOSTS(0)=IPPSTEP
+    DO JI=1,IPPSTEP
+      IPOSTS(JI)=ABS(NPOSTS(JI))
+    ENDDO
+  ENDIF
+ENDIF
 
+! - ITER =  0 : regular case : single iteration 
+! - ITER =  N : N-th iteration 
+! - ITER = -1 : stop now 
+
+IF(NFPSERVER==-1) THEN
+  ! Treat initial file (first iteration is 0)
+  ITER =-1
+ELSEIF(NFPSERVER==1) THEN
+  ! Skip initial file (first iteration is 1)
+  ITER =1
+ELSE
+  ! First iteration is 0
+  ITER = 0
+ENDIF
 
 DO
+
+  IF (NFPSERVER==-1) THEN
+    KITER=ITER+1
+  ELSEIF (NFPSERVER==1) THEN
+    KITER=ITER-1
+  ELSE
+    KITER=ITER
+  ENDIF
 
   ! Global Statistics (start)
   CALL GSTATS(1,0)
@@ -131,18 +202,59 @@ DO
   ! Timing (start)
   CALL USER_CLOCK(PTOTAL_CP=ZT1)
 
-  ! Wait for next file; ICNT3 is updated :
-  ! - ICNT3 =  0 : regular case : single iteration 
-  ! - ICNT3 =  N : N-th iteration 
-  ! - ICNT3 = -1 : stop now 
-  CALL CNT3_WAIT (ICNT3)
+  ! Synchronize before a new iteration :
+  IF (ITER > 0) CALL MPL_BARRIER (CDSTRING='CPREP3:')
+  IF(NFPSERVER==0) THEN
+    ! Wait for next file; ITER is updated :
+    CALL CNT3_WAIT (YDGEOMETRY,ITER)
+    IF (ITER < 0) EXIT
+  ELSE
+    ITER=ITER+1
+    IF (ITER > IPOSTS(0)) EXIT
+  ENDIF
 
-  ! Stop 
-  IF (ICNT3 < 0) EXIT
+  IF (NFPSERVER == 0) THEN
+    IPPSTEP=0
+  ELSEIF (NFPSERVER == 1 .OR. ITER >= 1) THEN
+    ! Recompute the input files names with the step stamp
+    IF(NFPSERVER==1) THEN
+      IPPSTEP=IPOSTS(ITER-1)
+    ELSEIF(NFPSERVER==-1) THEN
+      IPPSTEP=IPOSTS(ITER)
+    ENDIF
+    IF (NGRIBFILE==1) THEN
+      IDIGITS=6
+    ELSE
+      IDIGITS=4
+    ENDIF
+    CLABEL='ICMSH' ! to be put in namelist
+    CALL SUOFNAME(KSTEP=IPPSTEP,KDIGITS=IDIGITS,CDLABEL=CLABEL,CDOFNAME=CFNISH)
+    IF (NGRIBFILE==1) THEN
+      CLABEL='ICMGG' ! to be put in namelist
+      CALL SUOFNAME(KSTEP=IPPSTEP,KDIGITS=IDIGITS,CDLABEL=CLABEL,CDOFNAME=CFNIGG)
+      CLFNIGGUA=CFNIGG(1:12)//'UA' ! naughty ecmwf ;-) to be put in module ?
+    ENDIF
+!   Synchronize with the outside system
+    IF (MYPROC == 1) THEN
+      IF (CSCRIPT_PPSERVER /= ' ') THEN
+        INQUIRE(FILE=TRIM(CSCRIPT_PPSERVER),EXIST=LLEXIST)
+        IF (LLEXIST) THEN
+          CALL SYSTEM(TRIM(CSCRIPT_PPSERVER))
+        ENDIF
+      ENDIF
+    ENDIF
+    CALL MPL_BARRIER(CDSTRING='CPREP3:')
+  ELSE ! (=> NFPSERVER==-1 and ITER==0)
+    IPPSTEP=HUGE(1)
+  ENDIF
 
-  ZFILETIME=REAL(NSTEP,JPRB) ! For now
+  ! Fine-tuned request per input file, with a selection file
+  IF (NPOSTS(0) < 0 .OR. (NPOSTS(0) == 0 .AND. NFRPOS < 0)) THEN
+    ZFILETIME=REAL(IPPSTEP*3600,JPRB) ! in hours
+  ELSE
+    ZFILETIME=REAL(IPPSTEP,JPRB) ! in step
+  ENDIF
   IFILETIME=INT(ZFILETIME)
-  ! Will enable fine-tuned request per input file, with an appropriate value of IFILETIME
   CALL SU4FPOS(YDGEOMETRY,IFILETIME)
   ! The 2 lines below should be output from that one above !
   LLCFU=YRCFU%LREACFU.AND.YRCFU%LCUMFU
@@ -151,38 +263,63 @@ DO
   ! Time update
   IOLD_MONTH=NMM(NINDAT) 
   IF (N3DINI == 0) THEN 
-    CALL FILEDATE(CDFILESH=CFNISH,CDFILEGG=CFNIGG,KUNIT=NINISH,KUDATE=NINDAT,KUSSSS=NSSSSS)
+    CALL FILEDATE(CDFILESH=CFNISH,CDFILEGG=CFNIGG,KUNIT=NINISH,KUDATE=NINDAT,KUSSSS=NSSSSS,KSTEP=IFILESTEP)
     INEW_MONTH=NMM(NINDAT)
     CALL SUCST(NULOUT,NINDAT,NSSSSS,NPRINTLEV)
   ELSE
     INEW_MONTH=IOLD_MONTH
   ENDIF
+  ! Update climatology data under certain conditions
+  IF (INEW_MONTH == IOLD_MONTH .OR. LFPMOIS) THEN
+    ! Keep on the monthly climatology of the current (starting) date :
+    ! For the first iteration, the input climatology may be read, anyway
+    ! The output one was read in the setup, already (it should be better to move it away from the setup)
+    LLUPDCLIA=(KITER==0)
+    LLRESET=(KITER==0)
+    LLUPDCLI=.FALSE.
+  ELSE
+    LLUPDCLIA=.TRUE.
+    LLUPDCLI = (NFPCLI > 1)
+  ENDIF
 
   ! Read (and possibly preprocess) input data
-  CALL SUFPINIF(YDGEOMETRY,LLCFU,LLXFU,YDFIELDS,SPA3)
+  CALL SUFPINIF(YDGEOMETRY,LLCFU,LLXFU,LLUPDCLIA,LLRESET,YDFIELDS,SPA3)
 
-  ! What for ?
+  ! Reset date arrays to zero in order to force the recomputation of the date
+  ! from the input file in suppdate we should better compute if from filedate 
+  ! above and transfer it down to suppdate : it would avoid to re-open the file.
   IDATEF_CFNISH(:) = 0
-  IDATEF_CFNPL(:)  = 0
 
-  ! trichons un peu sur le mois :
-  !  if (icnt3==2) then ; NINDAT=NINDAT+100 ; INEW_MONTH=NMM(NINDAT) ; endif
-! Besides, I prefer to developp also a flexibility on the target clim filename (month included).
-  IF (NFPCLI == 3 .AND. .NOT.LFPMOIS .AND. INEW_MONTH /= IOLD_MONTH) THEN
-    CALL SUFPRFPBUF_CLIM(YDGEOMETRY%YRVAB,YDGEOMETRY%YRGEM)
+  IF (LLUPDCLI) THEN
+    ! this is the second initialization, already : the first one was in the setup
+    CALL SUFPRFPBUF_CLIM
   ENDIF
 
   ! Post-processing itself
-  CALL GRIDFPOS(YDGEOMETRY,YDFIELDS%YRSURF,LLCFU,LLXFU,.FALSE.)
-  CALL DYNFPOS(YDGEOMETRY,YDFIELDS)
+  IF (NFPSERVER == -1 .AND. ITER == 0) THEN
+    CALL GRIDFPOS(YDGEOMETRY,YDFIELDS%YRSURF,LLCFU,LLXFU,.FALSE.)
+    CALL DYNFPOS(YDGEOMETRY,YDFIELDS,ITER)
+  ELSE
+    CALL GRIDFPOS(YDGEOMETRY,YDFIELDS%YRSURF,LLCFU,LLXFU,.FALSE.,KSTEP=IPPSTEP)
+    CALL DYNFPOS(YDGEOMETRY,YDFIELDS,ITER,KSTEP=IPPSTEP)
+  ENDIF
 
+  ! Notice "INBARP" (number of expected records in ouput file) was lost during
+  ! the recoding of the I/O part, but its computation was not correct.
+  ! It might be re-tested later if it proves valuable for the performance of
+  ! FA. REK
+  
   ! Flush Grib I/Os
   IF (.NOT.LARPEGEF) THEN
     CALL GRIBIOFLUSH
   ENDIF
 
   ! Post signal of pp event
-  CALL SIGPOST(IFILETIME,LECFPOS)
+  IF (NFPSERVER == -1 .AND. ITER == 0) THEN
+    CALL SIGPOST(IFILETIME,LECFPOS)
+  ELSE
+    CALL SIGPOST(IFILETIME,LECFPOS,KSTEP=IPPSTEP)
+  ENDIF
 
   ! Send close signal to IO server tasks
   IF (IO_SERV_C001%LSENTFLD) THEN
@@ -194,20 +331,33 @@ DO
   CALL USER_CLOCK(PTOTAL_CP=ZT2)
 
   ! Display log of this step
-  CALL LOGDIS(NSTEP,ZFILETIME,ZT1,ZT2,LLTIMER,LLDATER)
+  IF (NFPSERVER == 1) THEN
+    ILOGSTEP=ITER-1
+  ELSEIF (NFPSERVER == -1) THEN
+    ILOGSTEP=ITER+1
+  ELSE
+    ILOGSTEP=ITER
+  ENDIF
+  IF (NFPSERVER == 0) THEN
+    ZLOGTIME=0._JPRB
+  ELSE
+    ZLOGTIME=REAL(NSSSSS,JPRB)
+  ENDIF
+  CALL LOGDIS(ILOGSTEP,ZLOGTIME,ZT1,ZT2,LLTIMER,LLDATER)
 
   ! Global statistics (end)
   CALL GSTATS(1,1)
 
   ! Next iteration
-  IF (ICNT3 == 0) THEN
-  ! Single iteration (usual case)
+  IF (NFPSERVER == 0 .AND. ITER == 0) THEN
+    ! Single iteration (usual case)
     EXIT
   ELSE
     WRITE(UNIT=NULOUT,FMT='('' RESTARTING IN CPREP3'')')
   ENDIF
 
 ENDDO
+
 
 IF (LHOOK) CALL DR_HOOK('CPREP3',1,ZHOOK_HANDLE)
 

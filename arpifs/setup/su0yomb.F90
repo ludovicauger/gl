@@ -140,6 +140,7 @@ USE YOMRCOEF , ONLY : YRRCOEF
 USE ELBC0B_MOD,ONLY : SUELBC0B
 USE ELBC0C_MOD,ONLY : SUELBC0C
 USE YOMIO_SERV,ONLY : IO_SERV_C001
+USE YOMFP_SERV,ONLY : FP_SERV_C001
 USE YOM_GRIB_CODES, ONLY : NGRBNOXLOG
 USE YOMGRIB  , ONLY : NGRBSP3, NGRBSP2
 USE SPNG_MOD  ,ONLY : SUSPNG
@@ -153,7 +154,6 @@ USE VARBC_CLASS, ONLY : CLASS_VARBC
 USE YOMSPJB  , ONLY : BACKGROUND, ALLOCATE_JB_REF_STATE
 USE MPL_MODULE, ONLY : MPL_END, MPL_BARRIER
 USE IOSTREAM_MIX,   ONLY : IOSTREAM_STATS
-USE VARIABLES_MOD , ONLY : VARIABLES
 
 !     ------------------------------------------------------------------
 
@@ -180,7 +180,6 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZGMV5S(:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZGFL5(:,:,:,:)
 
 TYPE(CONTROL_VECTOR) :: YLTEMP
-TYPE(VARIABLES), POINTER :: YL_VARS => NULL()
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
@@ -243,7 +242,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sumddh.intfb.h"
 #include "sumoderr.intfb.h"
 #include "sunddh.intfb.h"
-#include "suoph0.intfb.h"
 #include "suoph.intfb.h"
 #include "suphy.intfb.h"
 #include "supp.intfb.h"
@@ -268,7 +266,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suejbwavelet.intfb.h"
 #include "suejbwavelet_bmatrix.intfb.h"
 #include "io_serv_suiosctmpl.intfb.h"
-#include "sumpextra.intfb.h"
+#include "fp_serv_suiosctmpl.intfb.h"
+#include "fp_serv_cpfpfilter.intfb.h"
 #include "allocate_empty_trajectory.intfb.h"
 #include "suintflex.intfb.h"
 
@@ -610,8 +609,7 @@ WRITE(NULOUT,*) '---- Set up files : GRIB parameters -',CLINE
 CALL SUGRIB(YDDIM)
 
 !*    Initialize file handling
-WRITE(NULOUT,*) '---- Set up files : names, FA --',CLINE
-CALL SUOPH0
+WRITE(NULOUT,*) '---- Set up files handling, FA --',CLINE
 CALL SUOPH(YDGEOMETRY,YDFIELDS%YRSURF)
 
 !*    Full Post-processing (2nd part)
@@ -889,16 +887,19 @@ ENDIF
 !*    Create io server file templates
 !     provide optional GEOMETRY argument here, since these are MODEL processes rather than IO_SERV ones
   WRITE(NULOUT,*) '---- Create io server file templates --',CLINE
-  CALL IO_SERV_SUIOSCTMPL(YDGEOMETRY = YDGEOMETRY, YDIOS = IO_SERV_C001)
+  CALL IO_SERV_SUIOSCTMPL(IO_SERV_C001, YDGEOMETRY)
 
-CALL SUMPEXTRA(YDGEM)
 
 ! Set up gravity wave diagnostics
 CALL SETUP_GWDIAG(YDDIM)
-
 !    Set up flexible physics-dynamics interface
 WRITE(NULOUT,*) '---- Set up flexible physics-dynamics interface --',CLINE
 CALL SUINTFLEX
+
+IF (FP_SERV_C001%LFP_CLIENT .OR. FP_SERV_C001%LFP_SERVER) THEN
+  CALL FP_SERV_SUIOSCTMPL (FP_SERV_C001, YDGEOMETRY)
+  IF (.NOT. LELAM) CALL FP_SERV_CPFPFILTER (FP_SERV_C001, YDGEOMETRY)
+ENDIF
 
 WRITE(NULOUT,*) '-------------------------------------',CLINE
 WRITE(NULOUT,*) '------ END OF SETUPS at level 0 -----',CLINE

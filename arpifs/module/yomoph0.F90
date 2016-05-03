@@ -1,6 +1,6 @@
 MODULE YOMOPH0
 
-USE PARKIND1  ,ONLY : JPIM, JPRB
+USE PARKIND1  ,ONLY : JPIM
 
 IMPLICIT NONE
 
@@ -54,13 +54,15 @@ SAVE
 !                where the increments are added: spectral part.
 ! CFNBGHRGG    : pfn for the high resolution background at all times
 !                where the increments are added: gridpoint part.
+! CFNCLIMIN  : absolute pfn for input climatology file(s)
+! CFNCLIMOUT : absolute pfn for output climatology file(s)
 ! CNMCA    : name of standard frame of *FA*
 ! LINC     : incremental switch for files (true : hour, false : time step)
+! CCLIMINC : suffix in front of month value for climatology files (no month value if empty string)
 ! NTIMEFMT : time format in output files; 0: +HHHH, 1: +HHHH.mm
 ! LBCINC   : incremental switch for input LBC files (true : hour, false : number)
 ! LTIMEP0  : switch for time written out on FA files : .t. => like a forecast.
 ! CFPATH   : directory name (ending with a '/') of time-dependent output files
-! NLPATH   : length of CFPATH
 ! NCADFORM:format of *FA* frames in new limited area files
 !          0=old format, 1=new format
 
@@ -99,15 +101,18 @@ CHARACTER(LEN=16) :: CFNTRAJBG
 CHARACTER(LEN=16) :: CEFLS
 CHARACTER(LEN=200) :: CEFNLSH
 CHARACTER(LEN=5) :: CETSTAMP
-CHARACTER :: CFNBGHRSH*16
-CHARACTER :: CFNBGHRGG*16
+CHARACTER(LEN=16) :: CFNBGHRSH
+CHARACTER(LEN=16) :: CFNBGHRGG
+CHARACTER(LEN=256) :: CFNCLIMIN
+CHARACTER(LEN=256) :: CFNCLIMOUT
+CHARACTER(LEN=8) :: CCLIMINC
 
 LOGICAL :: LINC
 INTEGER(KIND=JPIM) :: NTIMEFMT = 0
 
+
 LOGICAL :: LBCINC
 INTEGER(KIND=JPIM) :: NFDBREF
-INTEGER(KIND=JPIM) :: NLPATH
 LOGICAL :: LTIMEP0
 
 INTEGER(KIND=JPIM) :: NCADFORM

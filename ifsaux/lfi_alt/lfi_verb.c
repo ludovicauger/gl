@@ -111,7 +111,7 @@ void lfi_verb (lfi_hndl_t * lfi, const char * func, ...)
           if (strcmp (argn, "KREP") == 0)
             if (*argv.K != 0)
               {
-                buf += snprintf (buf, buf_len, " */*/* %s, KREP=%lld", func, *argv.K);
+                buf += snprintf (buf, buf_len, " */*/* %s - KREP=%lld", func, *argv.K);
                 if (*argv.K < 0)
                   {
                     int im = - *argv.K;
@@ -121,10 +121,13 @@ void lfi_verb (lfi_hndl_t * lfi, const char * func, ...)
                   }
                 goto end;
               }
-          buf += snprintf (buf, buf_len, "///// %s", func);
+          buf += snprintf (buf, buf_len, " ///// %s - ", func);
         }
 
-      buf += snprintf (buf, buf_len, ", %s=", argn);
+      if (narg > 0)
+        buf += snprintf (buf, buf_len, ", ");
+
+      buf += snprintf (buf, buf_len, "%s=", argn);
 
       switch (argn[0])
         {

@@ -2,7 +2,7 @@
 ! Jan-2011 P. Marguinaud Thread-safe FA
 SUBROUTINE FACSIM_MT64                                    &
 &                     (FA,  KREP, KRANG, PCHAME, PCHAMS,  &
-&                      KPULAS, KSTRON )
+&                      KPULAS, KSTRON)
 USE FA_MOD, ONLY : FA_COM, JPNIIL
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
@@ -235,10 +235,10 @@ ENDIF
 !
 !        Calcul de l'erreur de compactage initiale.
 !
-CALL FAXION_MT64                                                  &
-&               (FA, PCHAME,IPUFLA,IDIMNC,ILCHAM,ZMIN,              &
-&             ZMAX,INBITS,LLARPE,ZERRXI,LLMLAM,FA%CADRE(IRANGC)%NOZPAR(1), &
-&             KSTRON,ITRONC,IXLOPA)
+CALL FAXION_MT64                                                              &
+&               (FA, PCHAME,IPUFLA,IDIMNC,ILCHAM,ZMIN,                        &
+&                ZMAX,INBITS,LLARPE,ZERRXI,LLMLAM,FA%CADRE(IRANGC)%NOZPAR(1), &
+&                KSTRON,ITRONC,IXLOPA)
 IMEILL=0
 ZECART(2,IMEILL)=ZERRXI
 !*
@@ -349,10 +349,10 @@ ENDIF
 !
 !        Calcul de la nouvelle erreur de compactage.
 !
-CALL FAXION_MT64                                                 &
-&               (FA, PCHAME,IPUISS,IDIMNC,ILCHAM,ZMIN,ZMAX,INBITS, &
-&             LLARPE,ZECART(IPOSEX,INDICE),LLMLAM,                 &
-&             FA%CADRE(IRANGC)%NOZPAR(1),KSTRON,ITRONC,IXLOPA)
+CALL FAXION_MT64                                                      &
+&               (FA, PCHAME,IPUISS,IDIMNC,ILCHAM,ZMIN,ZMAX,INBITS,    &
+&                LLARPE,ZECART(IPOSEX,INDICE),LLMLAM,                 &
+&                FA%CADRE(IRANGC)%NOZPAR(1),KSTRON,ITRONC,IXLOPA)
 !
 IF (ZECART(IPOSEX,INDICE).GE.ZECART(3-IPOSEX,INDICE)) THEN
 !
@@ -391,7 +391,7 @@ KPULAS=IPULAS(IMEILL)
 !
 IF (FA%LFAMOP) THEN
   ZERRXF=MIN (ZECART(1,IMEILL),ZECART(2,IMEILL))
-  WRITE (UNIT=FA%NULOUT,FMT=*)                              &
+  WRITE (UNIT=FA%NULOUT,FMT=*)                               &
 &         'FACSIM - Erreur Initiale (P=',IPUFLA,') ',ZERRXI, &
 &         ', Finale (P=',KPULAS,') ', ZERRXF
 ENDIF
@@ -580,85 +580,8 @@ CONTAINS
 
 #include "facom2.llmoer.h"
 
-END SUBROUTINE FACSIM_MT64
+END SUBROUTINE
 
-
-
-! Oct-2012 P. Marguinaud 64b LFI
-SUBROUTINE FACSIM64                                     &
-&           (KREP, KRANG, PCHAME, PCHAMS, KPULAS, KSTRON)
-USE FA_MOD, ONLY : FA => FA_COM_DEFAULT, &
-&                   FA_COM_DEFAULT_INIT,  &
-&                   NEW_FA_DEFAULT
-USE LFI_PRECISION
-IMPLICIT NONE
-! Arguments
-INTEGER (KIND=JPLIKB)  KREP                                   !   OUT
-INTEGER (KIND=JPLIKB)  KRANG                                  ! IN   
-REAL (KIND=JPDBLR)     PCHAME     (*)                         ! IN   
-REAL (KIND=JPDBLR)     PCHAMS     (*)                         !   OUT
-INTEGER (KIND=JPLIKB)  KPULAS                                 !   OUT
-INTEGER (KIND=JPLIKB)  KSTRON                                 ! IN   
-
-IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
-
-CALL FACSIM_MT64                                            &
-&           (FA, KREP, KRANG, PCHAME, PCHAMS, KPULAS, KSTRON)
-
-END SUBROUTINE FACSIM64
-
-SUBROUTINE FACSIM                                       &
-&           (KREP, KRANG, PCHAME, PCHAMS, KPULAS, KSTRON)
-USE FA_MOD, ONLY : FA => FA_COM_DEFAULT, &
-&                   FA_COM_DEFAULT_INIT,  &
-&                   NEW_FA_DEFAULT
-USE LFI_PRECISION
-IMPLICIT NONE
-! Arguments
-INTEGER (KIND=JPLIKM)  KREP                                   !   OUT
-INTEGER (KIND=JPLIKM)  KRANG                                  ! IN   
-REAL (KIND=JPDBLR)     PCHAME     (*)                         ! IN   
-REAL (KIND=JPDBLR)     PCHAMS     (*)                         !   OUT
-INTEGER (KIND=JPLIKM)  KPULAS                                 !   OUT
-INTEGER (KIND=JPLIKM)  KSTRON                                 ! IN   
-
-IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
-
-CALL FACSIM_MT                                              &
-&           (FA, KREP, KRANG, PCHAME, PCHAMS, KPULAS, KSTRON)
-
-END SUBROUTINE FACSIM
-
-SUBROUTINE FACSIM_MT                                        &
-&           (FA, KREP, KRANG, PCHAME, PCHAMS, KPULAS, KSTRON)
-USE FA_MOD, ONLY : FA_COM
-USE LFI_PRECISION
-IMPLICIT NONE
-! Arguments
-TYPE (FA_COM)          FA                                     ! INOUT
-INTEGER (KIND=JPLIKM)  KREP                                   !   OUT
-INTEGER (KIND=JPLIKM)  KRANG                                  ! IN   
-REAL (KIND=JPDBLR)     PCHAME     (*)                         ! IN   
-REAL (KIND=JPDBLR)     PCHAMS     (*)                         !   OUT
-INTEGER (KIND=JPLIKM)  KPULAS                                 !   OUT
-INTEGER (KIND=JPLIKM)  KSTRON                                 ! IN   
-! Local integers
-INTEGER (KIND=JPLIKB)  IREP                                   !   OUT
-INTEGER (KIND=JPLIKB)  IRANG                                  ! IN   
-INTEGER (KIND=JPLIKB)  IPULAS                                 !   OUT
-INTEGER (KIND=JPLIKB)  ISTRON                                 ! IN   
-! Convert arguments
-
-IRANG      = INT (     KRANG, JPLIKB)
-ISTRON     = INT (    KSTRON, JPLIKB)
-
-CALL FACSIM_MT64                                            &
-&           (FA, IREP, IRANG, PCHAME, PCHAMS, IPULAS, ISTRON)
-
-KREP       = INT (      IREP, JPLIKM)
-KPULAS     = INT (    IPULAS, JPLIKM)
-
-END SUBROUTINE FACSIM_MT
 
 !INTF KREP            OUT                               
 !INTF KRANG         IN                                  

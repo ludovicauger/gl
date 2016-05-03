@@ -9,194 +9,51 @@ SUBROUTINE IO_SERV_RUN (YDIOS)
 
 !     Modifications.
 !     --------------
-!      P. Marguinaud : 10-10-2014 : Use IO_SERV_RECV_IOS
+!      P. Marguinaud : 10-10-2014 : Use IO_SERV_RECV_REQ
 
 
-USE PARKIND1,       ONLY : JPIM, JPRB
+USE PARKIND1,       ONLY : JPRB, JPIM
 USE YOMHOOK,        ONLY : DR_HOOK, LHOOK
-USE IOFLDDESC_MOD,  ONLY : IOFLDDESC
-USE IOCPTDESC_MOD,  ONLY : IOCPTDESC
-USE YOMIO_SERV,     ONLY : IO_SERV,               &
-                         & NIO_SERV_PROCESS_RECV, &
-                         & NIO_SERV_PROCESS_COMP, &
-                         & NIO_SERV_PROCESS_WRIT, &
-                         & NUNIT
-USE YOMIO_SERV_FALFI,    ONLY : IO_SERV_FALFI
-USE YOMIO_SERV_HDR,      ONLY : IO_SERV_HDRG
-USE OML_MOD, ONLY : OML_NUM_THREADS, OML_MY_THREAD
-USE MPL_BUFFER_METHOD_MOD, ONLY : MPL_BUFFER_METHOD
-USE MPL_DATA_MODULE, ONLY : JP_BLOCKING_BUFFERED
-USE FDBSUBS_MOD, ONLY : ICLOSEFDBSUBS
+USE YOMIO_SERV,     ONLY : IO_SERV
+USE MPL_INIT_MOD,   ONLY : MPL_INIT
 
 IMPLICIT NONE
 
-TYPE(IO_SERV), INTENT (INOUT) :: YDIOS
+TYPE (IO_SERV), INTENT (INOUT) :: YDIOS
 
 #include "io_serv_recv_setup.intfb.h"
-#include "io_serv_recv_ios.intfb.h"
-#include "io_serv_compress.intfb.h"
-#include "io_serv_write.intfb.h"
-#include "io_serv_write_ec.intfb.h"
-#include "io_serv_close.intfb.h"
-#include "io_serv_create_fa.intfb.h"
-#include "io_serv_destroy_fa.intfb.h"
-
-TYPE (IO_SERV_FALFI)          :: YLFLW
-TYPE (IO_SERV_FALFI), POINTER :: YLFLC (:)
-REAL (KIND=JPRB),     POINTER :: ZFLBUFR (:)
-TYPE (IOFLDDESC),     POINTER :: YLFLDSC (:)
-TYPE (IOCPTDESC),     POINTER :: YLCPDSC (:)
-INTEGER (KIND=JPIM),  POINTER :: IFLDOFF (:)
-INTEGER (KIND=JPIM),  POINTER :: IFLDDOM (:)
-TYPE (IO_SERV_HDRG) :: YLHG
-INTEGER (KIND=JPIM) :: JFLD
-INTEGER (KIND=JPIM) :: IDOM
-INTEGER (KIND=JPIM) :: ITID, JTID
-INTEGER (KIND=JPIM) :: IERR,IRET
-LOGICAL :: LLCLOSE
-LOGICAL :: LLEXIT
+#include "io_serv_recv_cleanup.intfb.h"
+#include "io_serv_run_mf.intfb.h"
+#include "io_serv_run_ec.intfb.h"
+#include "io_serv_suiosctmpl.intfb.h"
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('IO_SERV_RUN',0,ZHOOK_HANDLE)
 
-CALL MPL_BUFFER_METHOD (JP_BLOCKING_BUFFERED, KMBX_SIZE=YDIOS%MODELPAR%MBX_SIZE)
+! Init MPL for the IO server
 
-! Setup
+CALL MPL_INIT (KOUTPUT=1, LDENV=.FALSE.)
 
-! Setup receive
+! Receive model parameters; the model call this very same routine when the setup 
+! is finished (end of su0yomb)
+! we call IO_SERV_SUIOSCTMPL without optional geometry argument, since IO_SERV_INIT_PART2 is called from MASTER
+CALL IO_SERV_SUIOSCTMPL (YDIOS)
+
 
 CALL IO_SERV_RECV_SETUP (YDIOS)
-  
-IF (YDIOS%MODELPAR%LARPEGEF) THEN
-
-! Setup compress
-  
-  JTID = OML_NUM_THREADS ()
-  ALLOCATE (YLFLC (JTID))
-  
-  DO ITID = 1, JTID
-    CALL IO_SERV_CREATE_FA (YLFLC (ITID), YDIOS%MODELPAR, .TRUE., &
-                          & IERR, YDFAGIOT_ARGS=YDIOS%MODELPAR%YFAGIOT_ARGS)
-  ENDDO
-  
-! Avoid duplication of big arrays in FA :
-
-! Initialize array of thread #1
-
-  CALL FAIXLA_MT (YLFLC (1)%YFA)
-  YLFLC (1)%YFA%LIXLAP = .FALSE.
-
-! Make all other thread use array of thread #1
-
-  DO ITID = 2, JTID
-    YLFLC (ITID)%YFA%XLAP1D  => YLFLC (1)%YFA%XLAP1D  
-    YLFLC (ITID)%YFA%XLAP1DA => YLFLC (1)%YFA%XLAP1DA 
-    YLFLC (ITID)%YFA%XLAP2D  => YLFLC (1)%YFA%XLAP2D  
-    YLFLC (ITID)%YFA%XLAP2DA => YLFLC (1)%YFA%XLAP2DA 
-    YLFLC (ITID)%YFA%LIXLAP = .FALSE.
-  ENDDO
-
-
-! Setup write
-  
-  CALL IO_SERV_CREATE_FA (YLFLW, YDIOS%MODELPAR, .FALSE., IERR)
-
-ENDIF
-
-! Receive loop
-
-IF (YDIOS%NPROCESS_LEVEL >= NIO_SERV_PROCESS_RECV) THEN
-
-  DO 
-
-    CALL IO_SERV_RECV_IOS (YDIOS, YLHG, LLEXIT, LLCLOSE,       &
-                         & IFLDDOM, IFLDOFF, YLFLDSC, ZFLBUFR, &
-                         & YLFLC)
-
-    IF (ASSOCIATED (ZFLBUFR)) THEN
-
-      IF (YDIOS%NPROCESS_LEVEL >= NIO_SERV_PROCESS_COMP) THEN
-
-        IF (YDIOS%MODELPAR%LARPEGEF) THEN
-
-          ALLOCATE (YLCPDSC (SIZE (YLFLDSC)))
-
-!$OMP PARALLEL PRIVATE (ITID, JFLD)
-
-          ITID = OML_MY_THREAD ()
-
-!$OMP DO
-          DO JFLD = 1, SIZE (YLFLDSC)
-            CALL IO_SERV_COMPRESS (YDIOS, YLFLC (ITID), YLHG%YH1, IFLDDOM (JFLD), &
-                                 & IFLDOFF (JFLD), YLFLDSC (JFLD), ZFLBUFR, YLCPDSC (JFLD))
-          ENDDO
-!$OMP END DO
-
-!$OMP END PARALLEL
-
-          IF (YDIOS%NPROCESS_LEVEL >= NIO_SERV_PROCESS_WRIT) THEN
-            CALL IO_SERV_WRITE (YDIOS, YLFLW, YLHG, IFLDDOM,    &
-                              & IFLDOFF, ZFLBUFR, YLCPDSC)
-          ENDIF
-
-          DEALLOCATE (YLCPDSC)
-          NULLIFY (YLCPDSC)
-
-        ENDIF
-
-
-        IF (YDIOS%MODELPAR%LECMWF) THEN
-          CALL IO_SERV_WRITE_EC (YDIOS, YLHG,  &
-           & IFLDOFF, ZFLBUFR, YLFLDSC)
-        ENDIF
-
-      ENDIF
-
-      DEALLOCATE (ZFLBUFR, YLFLDSC, IFLDOFF, IFLDDOM)
-      NULLIFY (ZFLBUFR, YLFLDSC, IFLDOFF, IFLDDOM)
-
-    ELSEIF (LLCLOSE) THEN
-      CALL IO_SERV_CLOSE (YDIOS, YLHG%YH1)
-    ELSEIF (LLEXIT) THEN
-      EXIT
-    ENDIF
-  
-  ENDDO
-
-ENDIF
-
-! Cleanup
 
 IF (YDIOS%MODELPAR%LARPEGEF) THEN
-
-! Cleanup compress
-
-  DO ITID = 2, JTID
-    YLFLC (ITID)%YFA%XLAP1D  => NULL ()
-    YLFLC (ITID)%YFA%XLAP1DA => NULL ()
-    YLFLC (ITID)%YFA%XLAP2D  => NULL ()
-    YLFLC (ITID)%YFA%XLAP2DA => NULL ()
-    YLFLC (ITID)%YFA%LIXLAP = .TRUE.
-  ENDDO
-
-  DO ITID = 1, JTID
-    DO IDOM = 0, YDIOS%MODELPAR%NFPDOM
-      CALL FAIRNO_MT (YLFLC (ITID)%YFA, IERR, NUNIT+IDOM, 'DELETE')
-    ENDDO
-    CALL IO_SERV_DESTROY_FA (YLFLC (ITID))
-  ENDDO
-
-! Cleanup write
-  
-  CALL IO_SERV_DESTROY_FA (YLFLW)
-
+  CALL IO_SERV_RUN_MF (YDIOS)
+ELSEIF (YDIOS%MODELPAR%LECMWF) THEN
+  CALL IO_SERV_RUN_EC (YDIOS)
+ELSE
+  CALL ABOR1 ('IO_SERV_RUN: LARPEGEF OR LECMWF SHOULD BE TRUE')
 ENDIF
 
-IF (YDIOS%MODELPAR%YECGRIB%LFDBOP) THEN
-  IRET = ICLOSEFDBSUBS(YDIOS%MODELPAR%YECGRIB%NFDBREF)
-ENDIF
+CALL IO_SERV_RECV_CLEANUP (YDIOS)
 
 IF (LHOOK) CALL DR_HOOK('IO_SERV_RUN',1,ZHOOK_HANDLE)
 
 END SUBROUTINE IO_SERV_RUN
+

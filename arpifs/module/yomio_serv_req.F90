@@ -13,21 +13,36 @@ MODULE YOMIO_SERV_REQ
 USE PARKIND1, ONLY : JPIM, JPRB
 
 USE YOMIO_SERV_HDR, ONLY : IO_SERV_HDRG
-USE IOFLDDESC_MOD, ONLY : IOFLDDESC
+USE IOFLDDESC_MOD,  ONLY : IOFLDDESC
+USE IOCPTDESC_MOD,  ONLY : IOCPTDESC
 
 IMPLICIT NONE
 
-INTEGER (KIND=JPIM), PARAMETER :: NREQIDSIZE = 4_JPIM
+INTEGER (KIND=JPIM), PARAMETER :: NREQIDSIZE            = 4_JPIM,     &
+                                & NIO_SERV_REQ_TYPE_IDX = 1_JPIM,     &
+                                & NIO_SERV_REQ_STEP_IDX = 2_JPIM,     &
+                                & NIO_SERV_REQ_TAG__IDX = 3_JPIM,     &
+                                & NIO_SERV_REQ_SET__IDX = 4_JPIM
+       
 
 TYPE IO_SERV_REQ
   TYPE (IO_SERV_HDRG) :: YHDR                                                    ! Header
   INTEGER (KIND=JPIM) :: ID (NREQIDSIZE) = (/ 0_JPIM, 0_JPIM, 0_JPIM, 0_JPIM /)  ! Request id
-  REAL (KIND=JPRB),    POINTER :: ZFLBUF (:) => NULL ()                          ! Packed field descriptors + field data
-  TYPE (IOFLDDESC),    POINTER :: YFLDSC (:) => NULL ()                          ! Field descriptors
-  INTEGER (KIND=JPIM), POINTER :: IFLOFF (:) => NULL ()                          ! Field offsets
+  LOGICAL             :: LARRAY2D = .FALSE.
+  REAL (KIND=JPRB),    POINTER :: ZFLBU1 (:)    => NULL ()                       ! Field data
+  REAL (KIND=JPRB),    POINTER :: ZFLBU2 (:, :) => NULL ()                       ! Field data
+  TYPE (IOFLDDESC),    POINTER :: YFLDSC (:)    => NULL ()                       ! Field descriptors
+  TYPE (IOCPTDESC),    POINTER :: YCPDSC (:)    => NULL ()                       ! Compressed field descriptors
+  INTEGER (KIND=JPIM), POINTER :: IFLOFF (:)    => NULL ()                       ! Field offsets
+  INTEGER (KIND=JPIM), POINTER :: IFLDOM (:)    => NULL ()                       ! Field domains
   INTEGER (KIND=JPIM) :: NSIZER = 0_JPIM                                         ! Number of points received
   INTEGER (KIND=JPIM) :: NSIZED = 0_JPIM                                         ! Number of 8-byte words received (including header data)
   LOGICAL             :: LHDROK = .FALSE.                                        ! Field header set 
+  LOGICAL             :: LLDONE = .FALSE.                                        ! Request has completed
+  REAL (KIND=JPRB)    :: ZTIME1 = 0._JPRB                                        ! Time at which the request was created, time at which the request has completed
+  REAL (KIND=JPRB)    :: ZTIME2 = 0._JPRB                                        ! Time at which the request has completed
+  INTEGER (KIND=JPIM) :: IREQ_CREAT = 0_JPIM                                     ! Rank of the request (creation order)
+  INTEGER (KIND=JPIM) :: IREQ_COMPL = 0_JPIM                                     ! Rank of the request (completion order)
 END TYPE IO_SERV_REQ
 
 TYPE IO_SERV_REQ_PTR

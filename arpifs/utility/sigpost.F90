@@ -1,4 +1,4 @@
-SUBROUTINE SIGPOST(KTIME,LDECFPOSEVENT)
+SUBROUTINE SIGPOST(KTIME,LDECFPOSEVENT,KSTEP)
 
 !**** *SIGPOST*  - Post events to signal completion of I/Os
 
@@ -14,6 +14,7 @@ SUBROUTINE SIGPOST(KTIME,LDECFPOSEVENT)
 !        --------------------
 !        KTIME : time of the model (in s.)
 !        LDECFPOSEVENT : signal Fullpos event (currently MF style)
+!        KSTEP : time step
 
 !        Implicit arguments :
 !        --------------------
@@ -37,6 +38,7 @@ SUBROUTINE SIGPOST(KTIME,LDECFPOSEVENT)
 
 ! Modifications
 ! -------------
+!      R. El Khatib 10-Dec-2015 KSTEP in argument (OOPS)
 ! End Modifications
 !      ----------------------------------------------------------------
 
@@ -52,6 +54,7 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM), INTENT(IN) :: KTIME
 LOGICAL, INTENT(IN) :: LDECFPOSEVENT
+INTEGER(KIND=JPIM), INTENT(IN), OPTIONAL :: KSTEP
 
 CHARACTER (LEN = 40) ::  CLSETEV
 CHARACTER (LEN = 256) ::  CLSMSNAME,CLECFNAME
@@ -104,7 +107,13 @@ IF(LSMSSIG) THEN
   CALL GSTATS(1940,1)
 ENDIF
 
-IF (.NOT.LDECFPOSEVENT) CALL FPWRNCF
+IF (.NOT.LDECFPOSEVENT) THEN
+  IF (PRESENT(KSTEP)) THEN
+    CALL FPWRNCF(KSTEP)
+  ELSE
+    CALL FPWRNCF
+  ENDIF
+ENDIF
 
 !      ----------------------------------------------------------------
 

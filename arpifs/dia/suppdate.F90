@@ -68,7 +68,7 @@ USE YOMRIP0  , ONLY : NINDAT, NSSSSS
 USE YOMRIP   , ONLY : YRRIP
 USE YOMCT3   , ONLY : NSTEP
 USE YOMINI   , ONLY : LDFI
-USE YOMOPH0  , ONLY : CFNISH, CFNPL, LTIMEP0, NTIMEFMT 
+USE YOMOPH0  , ONLY : CFNISH, LTIMEP0, NTIMEFMT 
 USE FA_MOD   , ONLY : &
                       & JD_YEA, JD_MON, JD_DAY, &  
                       & JD_HOU, JD_MIN, JD_TUN, &  
@@ -92,6 +92,9 @@ INTEGER(KIND=JPIM),INTENT(IN), OPTIONAL :: K1EVENT
 INTEGER(KIND=JPIM),INTENT(OUT)          :: KPPDATE(:) 
 
 !     ------------------------------------------------------------------
+#include "abor1.intfb.h"
+#include "monio_t.intfb.h"
+#include "fcttim.func.h"
 
 INTEGER(KIND=JPIM), ALLOCATABLE :: IEVENTS(:)
 
@@ -110,14 +113,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "abor1.intfb.h"
-#include "monio_t.intfb.h"
-#include "fcttim.func.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUPPDATE',0,ZHOOK_HANDLE)
-ASSOCIATE(NSTART=>YRRIP%NSTART, NSTOP=>YRRIP%NSTOP, RSTATI=>YRRIP%RSTATI, &
- & TSTEP=>YRRIP%TSTEP)
+
 !     ------------------------------------------------------------------
 
 IDATEP = 0
@@ -134,10 +133,10 @@ ELSE
 ENDIF
 IDATEM (JD_DEX) = 1
 IDATEM (JD_SEM) = NSSSSS
-IDATEM (JD_SET) = INT (RSTATI, JPIM)
+IDATEM (JD_SET) = INT (YRRIP%RSTATI, JPIM)
 IDATEM (JD_CE1) = 0
 IDATEM (JD_CE2) = 0
-IDATEM (JD_TST) = TSTEP
+IDATEM (JD_TST) = YRRIP%TSTEP
 IDATEM (JD_FMT) = NTIMEFMT
 
 ISTEP_NOW = NSTEP
@@ -174,7 +173,7 @@ END SELECT
 
 IF (KDTIME < 2) THEN
 
-  ZTT_NOW = REAL (ISTEP_NOW, JPRB) * TSTEP + REAL (ISS0, JPRB)
+  ZTT_NOW = REAL (ISTEP_NOW, JPRB) * YRRIP%TSTEP + REAL (ISS0, JPRB)
   ISS_NOW = NINT (ZTT_NOW)
   IHH_NOW = NINT (ZTT_NOW / 3600._JPRB)
 
@@ -240,7 +239,7 @@ IF (KDTIME < 2) THEN
 
     IDATEP (JD_SET) = ISS_NOW
 
-    IF (ISTEP_NOW <= NSTART) THEN
+    IF (ISTEP_NOW <= YRRIP%NSTART) THEN
 
       IF (KDTIME == 1) THEN
         IDATEP (JD_CU1) = IDATEF (JD_CU1)
@@ -257,20 +256,20 @@ IF (KDTIME < 2) THEN
     ELSEIF (PRESENT(KEVENTTS) .AND. PRESENT(K1EVENT) .AND. PRESENT(KFREVENT)) THEN
 
 !     Compute previous time of output since model start
-      ALLOCATE (IEVENTS (0:NSTOP/KFREVENT))
+      ALLOCATE (IEVENTS (0:YRRIP%NSTOP/KFREVENT))
       IEVENTS = 0
 
       CALL MONIO_T (IEVENTS, K1EVENT, KFREVENT, KEVENTTS, &
                   & KN___TSMIN=KEVENTTSMIN)
 
-      DO J = ISTEP_NOW/KFREVENT-1, NSTART/KFREVENT, -1
+      DO J = ISTEP_NOW/KFREVENT-1, YRRIP%NSTART/KFREVENT, -1
         IF (IEVENTS (J) /= 0) EXIT
       ENDDO
       ISTEP_PRE = J * KFREVENT
 
       DEALLOCATE (IEVENTS)
 
-      ZTT_PRE = REAL (ISTEP_PRE, JPRB) * TSTEP + REAL (ISS0, JPRB)
+      ZTT_PRE = REAL (ISTEP_PRE, JPRB) * YRRIP%TSTEP + REAL (ISS0, JPRB)
       ISS_PRE = NINT (ZTT_PRE)
       IHH_PRE = NINT (ZTT_PRE / 3600._JPRB)
 
@@ -306,7 +305,6 @@ WRITE(NULOUT,*) 'SUPPDATE WRITES OUT IDATEF = ',IDATEP
 
 KPPDATE = IDATEP (1:SIZE (KPPDATE))
 
-END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUPPDATE',1,ZHOOK_HANDLE)
 
 CONTAINS

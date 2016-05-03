@@ -52,17 +52,18 @@ SUBROUTINE SUOPH(YDGEOMETRY,YDSURF)
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      K. Yessad (July 2014): Move some variables.
 !      M.Hamrud  (Jan 2015) ! Remove FDB stuff from here
+!      R. El Khatib 08-Dec-2015 Interoperability GRIB2 vs FA
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : CNMEXP, NCONF, LARPEGEF, LELAM, LECMWF
+USE YOMCT0   , ONLY : LARPEGEF, LELAM
 USE YOMOPH0  , ONLY : CNMCA
 USE YOMOPH   , ONLY : MAXFIELD, VALHIO, VBHIO
 USE YOMVERT  , ONLY : VP00
-USE YOMLUN   , ONLY : NULNAM, NULOUT
+USE YOMLUN   , ONLY : NULOUT
 USE YOMVV1   , ONLY : DVALH, DVBH
 
 !     ------------------------------------------------------------------
@@ -71,8 +72,7 @@ IMPLICIT NONE
 
 TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
 TYPE(TSURF), INTENT(INOUT) :: YDSURF
-INTEGER(KIND=JPIM) :: IDMOPL, INBCSP, INBPDG, INGRIB, IPUILA,&
- & ILEN, JLEV ,ISTRON
+INTEGER(KIND=JPIM) :: IDMOPL, INBCSP, INBPDG, INGRIB, IPUILA, JLEV ,ISTRON
 
 INTEGER(KIND=JPIM), PARAMETER :: JPKS=KIND(VALHIO)
 
@@ -110,21 +110,22 @@ ASSOCIATE(NBZONG=>YDEDIM%NBZONG, NEDOM=>YDEDIM%NEDOM, NBZONL=>YDEDIM%NBZONL, &
 
 !     ------------------------------------------------------------------
 
-!     ------------------------------------------------------------------
+!*       0.    MISCELLANEOUS
+!              -------------
+
+ALLOCATE(VALHIO(0:NIOLEVG))
+ALLOCATE(VBHIO(0:NIOLEVG)) 
+WRITE(NULOUT,*) 'SHAPE VALHIO/VBHIO : ', SHAPE(VALHIO)
+
+DO JLEV=0,NIOLEVG
+  VALHIO(JLEV)=REAL(DVALH(JLEV),JPKS)/VP00
+  VBHIO(JLEV)=REAL(DVBH(JLEV),JPKS)
+ENDDO
 
 !*       1.    INITIALISE STANDARD FRAME OF *FA*
 !              ---------------------------------
 
 IF(LARPEGEF) THEN
-
-  ALLOCATE(VALHIO(0:NIOLEVG))
-  ALLOCATE(VBHIO(0:NIOLEVG)) 
-  WRITE(NULOUT,*) 'SHAPE VALHIO/VBHIO : ', SHAPE(VALHIO)
-
-  DO JLEV=0,NIOLEVG
-    VALHIO(JLEV)=REAL(DVALH(JLEV),JPKS)/VP00
-    VBHIO(JLEV)=REAL(DVBH(JLEV),JPKS)
-  ENDDO
 
 ! Old-style distibuted I/O setup still partly used
   MAXFIELD=MAX(YDSURF%NSURFL,1)

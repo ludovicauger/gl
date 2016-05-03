@@ -2,7 +2,7 @@
 ! Jan-2011 P. Marguinaud Thread-safe FA
 SUBROUTINE FACILO_MT64                                             &
 &                     (FA,  KREP, KNUMER, CDPREF, KNIVAU, CDSUFF,  &
-&                      PCHAMP, LDCOSP, LDUNDF, PUNDF, YDGR1TAB)
+&                      PCHAMP, LDCOSP, LDUNDF, PUNDF)
 USE FA_MOD, ONLY : FA_COM, FAGR1TAB
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
@@ -39,7 +39,6 @@ REAL (KIND=JPDBLR)     PCHAMP     (*)                         !   OUT
 LOGICAL                LDCOSP                                 ! IN   
 LOGICAL,               OPTIONAL :: LDUNDF                     !   OUT
 REAL (KIND=JPDBLR),    OPTIONAL :: PUNDF                      !   OUT
-TYPE (FAGR1TAB),       OPTIONAL :: YDGR1TAB                   !   OUT
 !
 REAL (KIND=JPDBLR), ALLOCATABLE :: ZCHAMP (:)
 INTEGER (KIND=JPLIKB) IRANG, IRANGC, INIMES
@@ -53,7 +52,6 @@ LOGICAL LLRLFI, LLFATA
 LOGICAL               :: LLUNDF
 REAL (KIND=JPDBLR)    :: ZUNDF 
 TYPE (FAGR1TAB)       :: YLGR1TAB
-
 !**
 !     1.  -  CONTROLES ET INITIALISATIONS.
 !-----------------------------------------------------------------------
@@ -65,7 +63,6 @@ LLUNDF = .FALSE.
 IF (PRESENT (LDUNDF )) LLUNDF = LDUNDF 
 ZUNDF  = 0._JPDBLR
 IF (PRESENT (PUNDF  )) ZUNDF  = PUNDF  
-IF (PRESENT (YDGR1TAB)) YLGR1TAB = YDGR1TAB
 
 IREP = 0
 LLRLFI=.FALSE.
@@ -93,12 +90,13 @@ IF (LLCOSP .NEQV. LDCOSP) THEN
 ENDIF
 
 IRANGC = FA%FICHIER(IRANG)%NUCADR
-LLREORD = LLCOSP .AND. (.NOT.(INGRIB==-1 .OR. INGRIB==3))
+LLREORD = LLCOSP .AND. (.NOT.(INGRIB==-1 .OR. INGRIB==3 .OR. FALGRA (INGRIB)))
 
 IF (LLREORD) THEN
   ISMAX  = FA%CADRE(IRANGC)%NSMAX     
   IMSMAX = FA%CADRE(IRANGC)%NMSMAX     
   ALLOCATE (ZCHAMP (4 * (IMSMAX+1) * (ISMAX+1))) ! Assez grand
+
   CALL FACIL1_MT64 (FA, IREP, KNUMER, CDPREF, KNIVAU, CDSUFF, ZCHAMP, LDCOSP, &
                   & LLUNDF, ZUNDF, YLGR1TAB)
   IF (IREP /= 0) GOTO 1001
@@ -121,6 +119,9 @@ ELSE
   INIMES=IXNVMS(IRANG)
 ENDIF
 
+IF (PRESENT (LDUNDF  )) LDUNDF   = LLUNDF 
+IF (PRESENT (PUNDF   )) PUNDF    = ZUNDF  
+
 IF (.NOT.LLFATA.AND.INIMES.NE.2)  THEN 
   IF (LHOOK) CALL DR_HOOK('FACILO_MT',1,ZHOOK_HANDLE)
   RETURN
@@ -137,27 +138,23 @@ CALL FAIPAR_MT64                                       &
 &               (FA, KNUMER,INIMES,KREP,LLFATA,CLMESS, &
 &                CLNSPR, '',LLRLFI)
 
-IF (PRESENT (LDUNDF  )) LDUNDF   = LLUNDF 
-IF (PRESENT (PUNDF   )) PUNDF    = ZUNDF  
-IF (PRESENT (YDGR1TAB)) YDGR1TAB = YLGR1TAB
-
 IF (LHOOK) CALL DR_HOOK('FACILO_MT',1,ZHOOK_HANDLE)
 
 CONTAINS
 
 #include "facom2.llmoer.h"
 #include "facom2.ixnvms.h"
+#include "falgra.h"
 
 END SUBROUTINE FACILO_MT64
 
 ! Oct-2012 P. Marguinaud 64b LFI
 SUBROUTINE FACILO64                                        &
 &           (KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, PCHAMP, &
-&           LDCOSP, LDUNDF, PUNDF, YDGR1TAB)
+&           LDCOSP, LDUNDF, PUNDF)
 USE FA_MOD, ONLY : FA => FA_COM_DEFAULT, &
 &                  FA_COM_DEFAULT_INIT,  &
-&                  NEW_FA_DEFAULT,       &
-&                  FAGR1TAB
+&                  NEW_FA_DEFAULT
 USE LFI_PRECISION
 IMPLICIT NONE
 ! Arguments
@@ -170,7 +167,6 @@ REAL (KIND=JPDBLR)     PCHAMP     (*)                         !   OUT
 LOGICAL                LDCOSP                                 ! IN   
 LOGICAL,               OPTIONAL :: LDUNDF                     !   OUT
 REAL (KIND=JPDBLR),    OPTIONAL :: PUNDF                      !   OUT
-TYPE (FAGR1TAB),       OPTIONAL :: YDGR1TAB                   !   OUT
 
 #include "facilo_mt64.h"
 
@@ -178,17 +174,16 @@ IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 
 CALL FACILO_MT64                                               &
 &           (FA, KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, PCHAMP, &
-&           LDCOSP, LDUNDF, PUNDF, YDGR1TAB)
+&           LDCOSP, LDUNDF, PUNDF)
 
 END SUBROUTINE FACILO64
 
 SUBROUTINE FACILO                                          &
 &           (KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, PCHAMP, &
-&           LDCOSP, LDUNDF, PUNDF, YDGR1TAB)
+&           LDCOSP, LDUNDF, PUNDF)
 USE FA_MOD, ONLY : FA => FA_COM_DEFAULT, &
 &                  FA_COM_DEFAULT_INIT,  &
-&                  NEW_FA_DEFAULT,       &
-&                  FAGR1TAB
+&                  NEW_FA_DEFAULT
 USE LFI_PRECISION
 IMPLICIT NONE
 ! Arguments
@@ -201,7 +196,6 @@ REAL (KIND=JPDBLR)     PCHAMP     (*)                         !   OUT
 LOGICAL                LDCOSP                                 ! IN   
 LOGICAL,               OPTIONAL :: LDUNDF                     !   OUT
 REAL (KIND=JPDBLR),    OPTIONAL :: PUNDF                      !   OUT
-TYPE (FAGR1TAB),       OPTIONAL :: YDGR1TAB                   !   OUT
 
 #include "facilo_mt.h"
 
@@ -209,14 +203,14 @@ IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 
 CALL FACILO_MT                                                 &
 &           (FA, KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, PCHAMP, &
-&            LDCOSP, LDUNDF, PUNDF, YDGR1TAB)
+&            LDCOSP, LDUNDF, PUNDF)
 
 END SUBROUTINE FACILO
 
 SUBROUTINE FACILO_MT                                           &
 &           (FA, KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, PCHAMP, &
-&           LDCOSP, LDUNDF, PUNDF, YDGR1TAB)
-USE FA_MOD, ONLY : FA_COM, FAGR1TAB
+&           LDCOSP, LDUNDF, PUNDF)
+USE FA_MOD, ONLY : FA_COM
 USE LFI_PRECISION
 IMPLICIT NONE
 ! Arguments
@@ -230,7 +224,6 @@ REAL (KIND=JPDBLR)     PCHAMP     (*)                         !   OUT
 LOGICAL                LDCOSP                                 ! IN   
 LOGICAL,               OPTIONAL :: LDUNDF                     !   OUT
 REAL (KIND=JPDBLR),    OPTIONAL :: PUNDF                      !   OUT
-TYPE (FAGR1TAB),       OPTIONAL :: YDGR1TAB                   !   OUT
 
 #include "facilo_mt64.h"
 
@@ -245,7 +238,7 @@ INIVAU     = INT (    KNIVAU, JPLIKB)
 
 CALL FACILO_MT64                                               &
 &           (FA, IREP, INUMER, CDPREF, INIVAU, CDSUFF, PCHAMP, &
-&            LDCOSP, LDUNDF, PUNDF, YDGR1TAB)
+&            LDCOSP, LDUNDF, PUNDF)
 
 KREP       = INT (      IREP, JPLIKM)
 
@@ -260,5 +253,4 @@ END SUBROUTINE FACILO_MT
 !INTF LDCOSP        IN                                                                 
 !INTF LDUNDF        INOUT                                                              
 !INTF PUNDF         INOUT                                                              
-!INTF YDGR1TAB        OUT                                                              
 

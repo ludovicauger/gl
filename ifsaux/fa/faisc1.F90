@@ -64,6 +64,9 @@ ELSE
     IF (FA%FICHIER(KRANG)%MADATE(9).EQ.1) FA%FICHIER(KRANG)%NSEC1(3) = 211
   ENDIF
 ENDIF
+
+FA%FICHIER(KRANG)%NIDCEN = FA%FICHIER(KRANG)%NSEC1(2)
+
 !  4: grid definition
 !     =255 for a non-catalogued grid (description follows in KSEC2)
 FA%FICHIER(KRANG)%NSEC1(4) = 255

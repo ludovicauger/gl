@@ -1,6 +1,6 @@
 MODULE YOMXFUB
 
-USE GRIDPOINT_BUFFERS_MIX , ONLY : GRIDPOINT_BUFFER
+USE PARKIND1, ONLY : JPRB
 
 IMPLICIT NONE
 
@@ -12,9 +12,10 @@ SAVE
 
 ! XFUBUF                : buffer
 
-TYPE(GRIDPOINT_BUFFER), POINTER :: XFUBUF => NULL()
+REAL (KIND=JPRB), POINTER :: XFUBUF (:,:,:) => NULL ()
 
 !      containing pointers
 
 !     ------------------------------------------------------------------
 END MODULE YOMXFUB
+

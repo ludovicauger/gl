@@ -40,6 +40,7 @@ SUBROUTINE SUFPRFPDS
 !      R. El Khatib : 03-04-17 Fullpos improvments
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      R. El Khatib : 18-Aug-2008 Limit interactions with physics
+!      R. El Khatib 08-Dec-2015 Interoperability GRIB2 vs FA
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -60,7 +61,7 @@ USE YOMRFPDS , ONLY : MOFPTR   ,MFPVSO   ,NFPVSO   ,NRFPOS   ,MFPGMO   , &
 USE YOMPHY   , ONLY : YRPHY
 USE YOEPHY   , ONLY : YREPHY
 USE YOMFPG   , ONLY : LFPOSHOR
-USE YOMCT0   , ONLY : LALLOPR  ,LARPEGEF
+USE YOMCT0   , ONLY : LALLOPR, LECMWF
 USE YOMARPHY , ONLY : YRARPHY
 
 IMPLICIT NONE
@@ -201,7 +202,7 @@ IF(LTRACEFP) THEN
   WRITE(UNIT=NULOUT,FMT='('' MODULE YOMRFPDS'')')
   WRITE(UNIT=NULOUT,FMT='('' NFPVSO = '',I2,'' NRFPOS = '',I2)') NFPVSO, NRFPOS
   IF (NFPVSO > 0) THEN
-    IF (LARPEGEF) THEN
+    IF (.NOT.LECMWF) THEN
       WRITE(NULOUT,FMT='(''(MOFPTR GFP_PHYDS%CLNAME)'')')
       WRITE(UNIT=NULOUT,FMT='(6('' ('',I2,1X,A16,'')''))') &
        & (MOFPTR(MFPVSO(JFLD)),GFP_PHYDS(MFPVSO(JFLD))%CLNAME, JFLD=1,NFPVSO)  

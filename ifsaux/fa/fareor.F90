@@ -223,7 +223,7 @@ INTEGER (KIND=JPLIKB)  INUMER                                 ! IN
 INUMER     = INT (    KNUMER, JPLIKB)
 
 CALL FAREOR_MT64                                             &
-&                     (FA, KREP, KNUMER, PCHAMM, PCHAMF, LDFTOM)
+&                     (FA, IREP, KNUMER, PCHAMM, PCHAMF, LDFTOM)
 
 KREP       = INT (      IREP, JPLIKM)
 
@@ -234,3 +234,4 @@ END SUBROUTINE FAREOR_MT
 !INTF PCHAMM        INOUT DIMS=*                         KIND=JPDBLR                   
 !INTF PCHAMF        INOUT DIMS=*                         KIND=JPDBLR                   
 !INTF LDCOSP        IN                                                                 
+

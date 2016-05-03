@@ -124,7 +124,7 @@ INUMOD     = INT (    KNUMOD, JPLIKB)
 IHCTPI     = INT (    KHCTPI, JPLIKB)
 
 CALL FAPRST_MT64                                               &
-&           (FA, IREP, INUMER, INUMOD, KHCTPI, CDOPER, LDPRGR)
+&           (FA, IREP, INUMER, INUMOD, IHCTPI, CDOPER, LDPRGR)
 
 KREP       = INT (      IREP, JPLIKM)
 

@@ -57,7 +57,6 @@ LOGICAL :: LLNORMALIZE
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "sc2rdg.intfb.h"
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('JGNRI',0,ZHOOK_HANDLE)
@@ -69,7 +68,8 @@ IEND  = KNUMB
 ISTC  = 1
 IENDC = KNUMB
 
-CALL SC2RDG(YDGEOMETRY%YRDIM,YD_JB_STRUCT%JB_DATA%FCEBUF,KSTGLO,ISTC,IENDC,ZFCE)
+ZFCE = YD_JB_STRUCT%JB_DATA%FCEBUF (:, :, 1+(KSTGLO-1)/YDGEOMETRY%YRDIM%NPROMA)
+
 
 ! -------------------------------------------------------------------
 
@@ -108,3 +108,4 @@ END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('JGNRI',1,ZHOOK_HANDLE)
 END SUBROUTINE JGNRI
+

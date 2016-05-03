@@ -51,14 +51,16 @@ INTEGER(KIND=JPIM) :: IVERBOSE ! Verbosity level (0 or 1)
 INTEGER(KIND=JPIM) :: IPROC ! Number of MPI tasks
 INTEGER(KIND=JPIM) :: IMYPROC ! current MPI task
 
-INTEGER(KIND=JPIM) :: IOPTVAL, GET_OPT
-
-CHARACTER(LEN=20) :: CLOPTP='o:a:t:l:g:n:v:f:h'
 CHARACTER(LEN=64) :: CLARG
-CHARACTER(LEN=1)  :: CLOPT
 CHARACTER(LEN=32) :: CLENV
 
+INTEGER(KIND=JPIM) :: ICOMMAND
 LOGICAL :: LLMPI=.TRUE. ! MPI is initialized
+! LLREAD and LLWRITE can be used for very high resolutions (>T10K)
+! to save on expensive recomputation of ZGR when simply experimenting with a different 
+! ALIAS value
+LOGICAL :: LLREAD=.FALSE. ! ZGR not read from file per task
+LOGICAL :: LLWRITE=.FALSE.! ZGR not written to file per task
 
 REAL(KIND=JPRB) :: ZALIAS, ZORTHO
 
@@ -93,36 +95,91 @@ IVERBOSE=0
 
 ! Crack options
 
-IOPTVAL=GET_OPT(CLOPTP,CLARG,LLMPI)
-DO WHILE(IOPTVAL > 0)
-  CLOPT=CHAR(IOPTVAL)
-  IF (CLOPT == 'o') THEN
+ICOMMAND=1
+DO
+  CALL GET_COMMAND_ARGUMENT(ICOMMAND,CLARG)
+  IF (LEN_TRIM(CLARG) == 0) EXIT
+  IF (CLARG(1:2) == '-o') THEN
 !   -o bsolute value of orthogonality exponent threshold
-    READ(UNIT=CLARG,FMT='(I2)') IORTHO
-  ELSEIF (CLOPT == 'a') THEN
+    IF (LEN_TRIM(CLARG) == 2) THEN
+      ICOMMAND=ICOMMAND+1
+      CALL GET_COMMAND_ARGUMENT(ICOMMAND,CLARG)
+      READ(UNIT=CLARG,FMT='(I2)') IORTHO
+    ELSE
+      READ(UNIT=CLARG(3:),FMT='(I2)') IORTHO
+    ENDIF
+  ELSEIF (CLARG(1:2) == '-a') THEN
 !   -a absolute value of aliasing exponent
-    READ(UNIT=CLARG,FMT='(I2)') IALIAS
-  ELSEIF (CLOPT == 'n') THEN
-  !   - numbers allowed (odd or even)
-    READ(UNIT=CLARG,FMT='(I2)') IODD
+    IF (LEN_TRIM(CLARG) == 2) THEN
+      ICOMMAND=ICOMMAND+1
+      CALL GET_COMMAND_ARGUMENT(ICOMMAND,CLARG)
+      READ(UNIT=CLARG,FMT='(I2)') IALIAS
+    ELSE
+      READ(UNIT=CLARG(3:),FMT='(I2)') IALIAS
+    ENDIF
+  ELSEIF (CLARG(1:2) == '-n') THEN
+!   - numbers allowed (odd or even)
+    IF (LEN_TRIM(CLARG) == 2) THEN
+      ICOMMAND=ICOMMAND+1
+      CALL GET_COMMAND_ARGUMENT(ICOMMAND,CLARG)
+      READ(UNIT=CLARG,FMT='(I2)') IODD 
+    ELSE
+      READ(UNIT=CLARG(3:),FMT='(I2)') IODD
+    ENDIF
     IODD=MAX(0,MIN(1,IODD))
-  ELSEIF (CLOPT == 't') THEN
+  ELSEIF (CLARG(1:2) == '-t') THEN
 !   -t nominal truncation
-    READ(UNIT=CLARG,FMT='(I5)') ISMAXG
-  ELSEIF (CLOPT == 'l') THEN
+    IF (LEN_TRIM(CLARG) == 2) THEN
+      ICOMMAND=ICOMMAND+1
+      CALL GET_COMMAND_ARGUMENT(ICOMMAND,CLARG)
+      READ(UNIT=CLARG,FMT='(I5)') ISMAXG 
+    ELSE
+      READ(UNIT=CLARG(3:),FMT='(I5)') ISMAXG
+    ENDIF
+  ELSEIF (CLARG(1:2) == '-l') THEN
 !   -l number of longitudes
-    READ(UNIT=CLARG,FMT='(I5)') IDLON
-  ELSEIF (CLOPT == 'g') THEN
+    IF (LEN_TRIM(CLARG) == 2) THEN
+      ICOMMAND=ICOMMAND+1
+      CALL GET_COMMAND_ARGUMENT(ICOMMAND,CLARG)
+      READ(UNIT=CLARG,FMT='(I5)') IDLON 
+    ELSE
+      READ(UNIT=CLARG(3:),FMT='(I5)') IDLON
+    ENDIF
+  ELSEIF (CLARG(1:2) == '-g') THEN
 !   -g number of Gaussian latitudes
-    READ(UNIT=CLARG,FMT='(I5)') IDGLG
-  ELSEIF (CLOPT == 'v') THEN
+    IF (LEN_TRIM(CLARG) == 2) THEN
+      ICOMMAND=ICOMMAND+1
+      CALL GET_COMMAND_ARGUMENT(ICOMMAND,CLARG)
+      READ(UNIT=CLARG,FMT='(I5)') IDGLG
+    ELSE
+      READ(UNIT=CLARG(3:),FMT='(I5)') IDGLG
+    ENDIF
+  ELSEIF (CLARG(1:2) == '-v') THEN
 !   -v verbosity
-    READ(UNIT=CLARG,FMT='(I4)') IVERBOSE
+    IF (LEN_TRIM(CLARG) == 2) THEN
+      ICOMMAND=ICOMMAND+1
+      CALL GET_COMMAND_ARGUMENT(ICOMMAND,CLARG)
+      READ(UNIT=CLARG,FMT='(I4)') IVERBOSE
+    ELSE
+      READ(UNIT=CLARG(3:),FMT='(I2)') IVERBOSE
+    ENDIF
     IVERBOSE=MAX(0,MIN(1,IVERBOSE))
-  ELSEIF (CLOPT == 'f') THEN
+  ELSEIF (CLARG(1:2) == '-f') THEN
 !   -f unit number of namelist file NAMRGRI
-    READ(UNIT=CLARG,FMT='(I4)') IULNAM
+    IF (LEN_TRIM(CLARG) == 2) THEN
+      ICOMMAND=ICOMMAND+1
+      CALL GET_COMMAND_ARGUMENT(ICOMMAND,CLARG)
+      READ(UNIT=CLARG,FMT='(I4)') IULNAM
+    ELSE
+      READ(UNIT=CLARG(3:),FMT='(I4)') IULNAM
+    ENDIF
     IULNAM=MAX(0,IULNAM)
+  ELSEIF (CLARG(1:2) == '-r') THEN
+!   -r read ZGR from file (i.e. do not compute ZGR)
+    LLREAD=.TRUE.
+  ELSEIF (CLARG(1:2) == '-w') THEN
+!   -w write ZGR to file (i.e. so that we can read it on a subsequent run)
+    LLWRITE=.TRUE.
   ELSE
     IF (IMYPROC == 1) THEN
       PRINT*, ' USAGE:'
@@ -134,9 +191,11 @@ DO WHILE(IOPTVAL > 0)
       PRINT*, ' -n odd numbers allowed (1) or not (0)        [',IODD,']'
       PRINT*, ' -v verbosity (0 or 1)                        [',IVERBOSE,']'
       PRINT*, ' -f unit number of namelist file NAMRGRI      [',IULNAM,']'
+      PRINT*, ' -r read ZGR from file per task               [',LLREAD,']'
+      PRINT*, ' -w write ZGR to file per task                [',LLWRITE,']'
       PRINT*, ' -h displays options and arguments'
     ENDIF
-    IF (CLOPT == 'h') THEN
+    IF (CLARG(1:2) == '-h') THEN
       CALL MPL_END
       IF (LHOOK) CALL DR_HOOK('RGRID',1,ZHOOK_HANDLE)
       STOP
@@ -144,8 +203,12 @@ DO WHILE(IOPTVAL > 0)
       CALL ABOR1('RGRID : ERROR IN COMMAND LINE ARGUMENTS')
     ENDIF
   ENDIF
-  IOPTVAL=GET_OPT(CLOPTP,CLARG,LLMPI)
+  ICOMMAND=ICOMMAND+1
 ENDDO
+
+CALL MPL_BARRIER(CDSTRING='RGRID:')
+
+IF (LLREAD.AND.LLWRITE) CALL ABOR1('RGRID : LLREAD AND LLWRITE ARE EXCLUSIVE')
 
 ZALIAS=10._JPRB**(-REAL(IALIAS,KIND=JPRB))
 IF (IORTHO==HUGE(IALIAS)) THEN
@@ -168,20 +231,10 @@ ELSE
   INMAX=MIN((IDLON-1)/3,IXMAX)
 ENDIF
 
-! For cross-checking:
-!  IF (ISMAXG > (IDLON+3)/3) THEN
-!   Linear grid : reproduce Meteo-France :
-!    IXMAX=ISMAXG
-!    INMAX=MIN((IDLON-1)/3,ISMAXG)
-!  ELSE
-!   Quadratic grid : reproduce ECMWF :
-!    IXMAX=2*ISMAXG
-!    INMAX=MIN((IDLON-1)/3,IXMAX)
-!  ENDIF
-
 ! Computation
 
-CALL REDUCED_GRID(IULOUT,IULERR,IDGLG,IDLON,ISMAXG,IXMAX,INMAX,ZORTHO,ZALIAS,IODD,IPROC,IMYPROC,IVERBOSE,IULNAM)
+CALL REDUCED_GRID(IULOUT,IULERR,IDGLG,IDLON,ISMAXG,IXMAX,INMAX,ZORTHO,ZALIAS, &
+ & IODD,IPROC,IMYPROC,IVERBOSE,IULNAM,LLREAD,LLWRITE)
 
 ! Finalize
 
@@ -193,7 +246,8 @@ STOP
 
 CONTAINS
 
-SUBROUTINE REDUCED_GRID(KULOUT,KULERR,KDGLG,KDLON,KSMAXG,KXMAX,KNMAX,PORTHO,PALIAS,KODD,KPROC,KMYPROC,KVERBOSE,KULNAM)
+SUBROUTINE REDUCED_GRID(KULOUT,KULERR,KDGLG,KDLON,KSMAXG,KXMAX,KNMAX,PORTHO,PALIAS, &
+ & KODD,KPROC,KMYPROC,KVERBOSE,KULNAM,LDREAD,LDWRITE)
 
 ! Purpose :
 ! -------
@@ -211,7 +265,12 @@ SUBROUTINE REDUCED_GRID(KULOUT,KULERR,KDGLG,KDLON,KSMAXG,KXMAX,KNMAX,PORTHO,PALI
 !   PALIAS : maximum allowed aliasing rate (exponent)
 !   KPROC  : number of MPI tasks
 !   KMYPROC : current MPI task
-
+!   KVERBOSE : verbosity option
+!   KULNAM : unit number for writing rtable file
+!   LDREAD : F - (default) compute ZGR, 
+!          : T - do not compute ZGR, read from save file per task
+!   LDWRITE: F - (default) do not write ZGR, 
+!          : T - write ZGR to a separate file per task
 
 ! Externals :
 ! ---------
@@ -250,6 +309,10 @@ SUBROUTINE REDUCED_GRID(KULOUT,KULERR,KDGLG,KDLON,KSMAXG,KXMAX,KNMAX,PORTHO,PALI
 ! -------------
 !   R. El Khatib 30-Nov-2012 Optimization, OPEN-MP parallelization, cleanings.
 !   R. El Khatib 29-Apr-2013 More cleanings and distribution, merge with ECMWF
+!   G. Mozdzynski Jan 2014   Optimization for reducing memory requirement
+!   G. Mozdzynski Jan 2014   Options -w and -r to tune the orthogonality
+!                            threshold without recomputing ZGR
+!   R. El Khatib 15-Feb-2016 Merge and finalization of G. Mozdzynski's mods
 
 ! End Modifications
 !-----------------------------------------------------------------------------
@@ -262,23 +325,22 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM), INTENT(IN)  :: KULOUT, KULERR, KDGLG, KSMAXG, KXMAX, KNMAX, KDLON
 REAL(KIND=JPRB),    INTENT(IN)  :: PORTHO, PALIAS
 INTEGER(KIND=JPIM), INTENT(IN)  :: KODD, KPROC, KMYPROC, KVERBOSE, KULNAM
+LOGICAL,            INTENT(IN)  :: LDREAD, LDWRITE
 
-INTEGER(KIND=JPIM) :: IOMAX, IDGNH, I1, INUMP, IM, IPRTRV
-INTEGER(KIND=JPIM) :: JOR, JM, JN1, JN2, JGL, J, I, I2, IADD, IGPTOT, IGPTOTS
+INTEGER(KIND=JPIM) :: IOMAX, IDGNH, INUMP, IM, IPRTRV
+INTEGER(KIND=JPIM) :: JOR, JM, JN1, JN2, JGL, J, IGPTOT, IGPTOTS
 INTEGER(KIND=JPIM) :: IPRGPNS, IPRGPEW, IPRTRW, IPROC, ITAG1, ITAG2, JROC, IMSGLEN
 
 REAL(KIND=JPRB) :: ZMAX(KDGLG)
 REAL(KIND=JPRB) :: ZGW(KDGLG), ZMU(KDGLG) ! Gaussian weights & sines of latitudes
 REAL(KIND=JPRB) :: Z2GW(KDGLG) ! Gaussian weights *2
+REAL(KIND=JPRB) :: ZUNITY(0:MAX(KXMAX,KNMAX)+MOD(MAX(KXMAX,KNMAX)+1,2))
+REAL(KIND=JPRB) :: ZORTH(0:MAX(KXMAX,KNMAX)+MOD(MAX(KXMAX,KNMAX)+1,2))
 
-REAL(KIND=JPRB), ALLOCATABLE :: ZPNM(:,:)  ! Legendre polynomials
 REAL(KIND=JPRB), ALLOCATABLE :: ZPNMT(:,:)  ! transposed Legendre polynomials
-REAL(KIND=JPRB), ALLOCATABLE :: ZORTH(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZGR(:,:,:)
-REAL(KIND=JPRB), ALLOCATABLE :: ZUNITY(:,:)
 
 INTEGER(KIND=JPIM) :: IFFTP0(KDLON), IPRCIDS(KPROC)
-INTEGER(KIND=JPIM), ALLOCATABLE :: IPMS(:) ! Adress in polynomials for given M
 INTEGER(KIND=JPIM), ALLOCATABLE :: ILOENG(:) ! number of longitudes for each latitude (global)
 INTEGER(KIND=JPIM), ALLOCATABLE :: ILOENS(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: IILOEN(:) ! number of longitudes for each latitude (local contrib)
@@ -286,8 +348,10 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: IMYMS(:) ! wave numbers on local task
 
 INTEGER(KIND=JPIM) :: ILEI3    ! First dimension of Legendre polynomials
 INTEGER(KIND=JPIM) :: ISPOLEG  ! Second dimension of Legendre polynomials
+INTEGER(KIND=JPIM) :: IULZGR   ! Logical unit number for ZGR
  
 CHARACTER(LEN=5) :: CLMODE
+CHARACTER(LEN=13) :: CFILE
 
 LOGICAL :: LLODD, LLINEAR
 
@@ -299,6 +363,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE2
 #include "setup_trans0.h"
 #include "setup_trans.h"
 #include "trans_inq.h"
+#include "trans_pnm.h"
 
 #include "sufftp.h"
 
@@ -325,13 +390,19 @@ DO JROC=1,IPRTRW
   IPRCIDS(JROC)=JROC
 ENDDO
 
+IULZGR=44
+IF (LDREAD .OR. LDWRITE) WRITE(CFILE,'("ZGR.TASK",I5.5)') KMYPROC
+IF (LDWRITE) OPEN(UNIT=IULZGR,FILE=CFILE,FORM='UNFORMATTED',STATUS='NEW')
+IF (LDREAD) OPEN(IULZGR,FILE=CFILE,FORM='UNFORMATTED',STATUS='OLD')
+
 ! 2. Compute Legendre polynomials
 !    ----------------------------
 
 CALL SETUP_TRANS0(KOUT=KULOUT,KERR=KULERR,LDMPOFF=.FALSE., &
  & KPRGPNS=IPRGPNS,KPRGPEW=IPRTRV,KPRTRW=IPRTRW)
-CALL SETUP_TRANS(KSMAX=KXMAX,KDGL=KDGLG, &
- & LDUSEFLT=.FALSE.,LDUSERPNM=.TRUE.,LDKEEPRPNM=.TRUE.)
+CALL SETUP_TRANS(KSMAX=KXMAX,KDGL=KDGLG,LDUSEFLT=.FALSE.,LDUSERPNM=.FALSE., &
+ & LDKEEPRPNM=.FALSE.,LDPNMONLY=.TRUE.)
+
 CALL TRANS_INQ(KLEI3=ILEI3,KSPOLEGL=ISPOLEG,KNUMP=INUMP)
 
 IF (KMYPROC == 1) THEN
@@ -339,123 +410,92 @@ IF (KMYPROC == 1) THEN
   WRITE(KULOUT,*) IPROC, ILEI3, ISPOLEG, INUMP, KXMAX, KNMAX, IDGNH
 ENDIF
 
-ALLOCATE(ZPNM(ILEI3,ISPOLEG),IPMS(0:KXMAX),IMYMS(INUMP))
+ALLOCATE(IMYMS(INUMP)) 
+CALL TRANS_INQ(KMYMS=IMYMS)
+ALLOCATE(ZGR(INUMP,IDGNH,2))
 
-CALL TRANS_INQ(PGW=ZGW,PMU=ZMU,PRPNM=ZPNM,KPMS=IPMS,KMYMS=IMYMS)
-CLMODE='FINAL'
-CALL TRANS_END(CLMODE)
+IF( .NOT. LDREAD ) THEN
 
-DO JGL=1,IDGNH
-  Z2GW(JGL)=2._JPRB*ZGW(JGL)
-ENDDO
-ALLOCATE(ZPNMT(ISPOLEG,ILEI3))
-IF (LHOOK) CALL DR_HOOK('RGRID:REDUCED_GRID>LOOP2',0,ZHOOK_HANDLE2)
-!$OMP PARALLEL DO PRIVATE(JM,JGL)
-DO JGL=1,ILEI3
-  DO JM=1,ISPOLEG
-    ZPNMT(JM,JGL)=ZPNM(JGL,JM)
+  CALL TRANS_INQ(PGW=ZGW,PMU=ZMU)
+  DO JGL=1,IDGNH
+    Z2GW(JGL)=2._JPRB*ZGW(JGL)
   ENDDO
-ENDDO
-!$OMP END PARALLEL DO
-IF (LHOOK) CALL DR_HOOK('RGRID:REDUCED_GRID>LOOP2',1,ZHOOK_HANDLE2)
-DEALLOCATE(ZPNM)
-
-IF (KVERBOSE == 1) THEN
-  IF (KMYPROC == 1) THEN
+  IF (KVERBOSE == 1 .AND. KMYPROC == 1) THEN
     WRITE(KULERR,'(A,E10.3)') ' Error in the sum of weights:',0.5_JPRB-SUM(ZGW(1:IDGNH))
-  ENDIF
-  DO JGL=IDGNH,1,-1
-    IF(KMYPROC == 1) THEN
+    DO JGL=IDGNH,1,-1
       WRITE(KULERR,*) ' Gaussian weight: ', JGL, ZGW(JGL)
       WRITE(KULERR,*) ' Gaussian latitude (degrees): ', JGL, (180._JPRB/3.14159_JPRB)*ASIN(ZMU(JGL))
-    ENDIF
-    DO JM=1,INUMP
-      IM=IMYMS(JM)
-      IF( IM >= 5400 ) THEN
-        DO JN1=IM,KNMAX
-          WRITE(KULERR,*) 'ZPNM ', IM, KXMAX+2-JN1, JGL, ZPNMT(IPMS(IM)+KXMAX+2-JN1,JGL)
-        ENDDO
-      ENDIF
     ENDDO
-  ENDDO
-  IF (KMYPROC == 1) THEN
     WRITE(KULOUT,*) ' STARTING COMPUTATIONS '
   ENDIF
-ENDIF
 
 ! 3. Control the polynomials orthogonality
 !    -------------------------------------
 
-ALLOCATE(ZGR(INUMP,IDGNH,2))
-
-ALLOCATE(ZUNITY(0:KXMAX,0:KXMAX))
-ZUNITY(:,:)=0._JPRB
-DO JM=0,KXMAX
-  ZUNITY(JM,JM)=1._JPRB
-ENDDO
-
-I=MAX(KXMAX,KNMAX)+MOD(MAX(KXMAX,KNMAX)+1,2)
-
-!$OMP PARALLEL PRIVATE(JM,JN1,JN2,JGL,ZORTH,ZMAX,I2,JOR,IOMAX,ZHOOK_HANDLE1,IADD,I1,IM)
-ALLOCATE(ZORTH(0:I,0:KNMAX))
-IF (LHOOK) CALL DR_HOOK('RGRID:REDUCED_GRID>LOOP1',0,ZHOOK_HANDLE1)
-!$OMP DO SCHEDULE(DYNAMIC,1)
-DO JM=1,INUMP
-  IM=IMYMS(JM)
-  IF (.NOT.LLINEAR .OR. IM <= KNMAX) THEN
-    IADD=IPMS(IM)+KXMAX+2
-    DO JOR=1,2
-      IF (JOR == 1) THEN
-        IOMAX=KXMAX
-      ELSE
-        IOMAX=KNMAX
-      ENDIF
-      DO JN1=IM,KNMAX
-        DO JN2=IM,IOMAX
-          ZORTH(JN2,JN1)=0._JPRB
-        ENDDO
-      ENDDO
-      DO JGL=1,IDGNH
-        ZMAX(JGL)=-1._JPRB
-      ENDDO
-      DO JGL=IDGNH,1,-1
-        DO JN1=IM,KNMAX
-          IF (MOD(JN1-IM,2) == 0) THEN
-            I1=IADD-JN1
-            DO JN2=IM,IOMAX,2
-              I2=IADD-JN2
-              ZORTH(JN2,JN1)=ZORTH(JN2,JN1)+ZPNMT(I1,JGL)*ZPNMT(I2,JGL)*Z2GW(JGL)
-              ZMAX(JGL)=MAX(ZMAX(JGL),ABS(ZORTH(JN2,JN1)-ZUNITY(JN2,JN1)))
-            ENDDO
-          ELSE
-            I1=IADD-JN1
-            DO JN2=IM+1,IOMAX,2
-              I2=IADD-JN2
-              ZORTH(JN2,JN1)=ZORTH(JN2,JN1)+ZPNMT(I1,JGL)*ZPNMT(I2,JGL)*Z2GW(JGL)
-              ZMAX(JGL)=MAX(ZMAX(JGL),ABS(ZORTH(JN2,JN1)-ZUNITY(JN2,JN1)))
-            ENDDO
-          ENDIF
-        ENDDO
-      ENDDO
-      DO JGL=1,IDGNH
-        ZGR(JM,JGL,JOR)=ZMAX(JGL)
-      ENDDO
-      IF (KVERBOSE == 1) THEN
-        IF(JOR == 2)THEN
-          WRITE(KULERR,*) 'Filling ZGR JGL==1 IM=', IM, JM, ZGR(JM,1,JOR)
-          WRITE(KULERR,*) 'Filling ZGR JGL==IDGNH/2 IM=', IM, JM, ZGR(JM,IDGNH/2,JOR)
+  ALLOCATE(ZPNMT(KXMAX+3,ILEI3))
+  IF (LHOOK) CALL DR_HOOK('RGRID:REDUCED_GRID>LOOP1',0,ZHOOK_HANDLE1)
+  DO JM=1,INUMP
+    IM=IMYMS(JM)
+    CALL TRANS_PNM(KM=IM,PRPNM=ZPNMT,LDTRANSPOSE=.TRUE.,LDCHEAP=.TRUE.)
+    IF (.NOT.LLINEAR .OR. IM <= KNMAX) THEN
+      DO JOR=1,2
+        IF (JOR == 1) THEN
+          IOMAX=KXMAX
+        ELSE
+          IOMAX=KNMAX
         ENDIF
-      ENDIF
-    ENDDO
-  ENDIF
-ENDDO
+        DO JGL=1,IDGNH
+          ZMAX(JGL)=-1._JPRB
+        ENDDO
+!$OMP PARALLEL PRIVATE(JN1,JN2,JGL,ZORTH,ZUNITY,ZHOOK_HANDLE2)
+        IF (LHOOK) CALL DR_HOOK('RGRID:REDUCED_GRID>LOOP2',0,ZHOOK_HANDLE2)
+!$OMP DO SCHEDULE(DYNAMIC,1)
+        DO JN1=IM,KNMAX
+          ZORTH(IM:IOMAX)=0._JPRB
+          ZUNITY(IM:IOMAX)=0._JPRB
+          DO JN2=IM,IOMAX
+            IF (JN2==JN1) THEN
+              ZUNITY(JN2)=1._JPRB
+            ENDIF
+          ENDDO
+          DO JGL=IDGNH,1,-1
+            IF (MOD(JN1-IM,2) == 0) THEN
+              DO JN2=IM,IOMAX,2
+                ZORTH(JN2)=ZORTH(JN2)+ZPNMT(KXMAX+2-JN1,JGL)*ZPNMT(KXMAX+2-JN2,JGL)*Z2GW(JGL)
+                ZMAX(JGL)=MAX(ZMAX(JGL),ABS(ZORTH(JN2)-ZUNITY(JN2)))
+              ENDDO
+            ELSE
+              DO JN2=IM+1,IOMAX,2
+                ZORTH(JN2)=ZORTH(JN2)+ZPNMT(KXMAX+2-JN1,JGL)*ZPNMT(KXMAX+2-JN2,JGL)*Z2GW(JGL)
+                ZMAX(JGL)=MAX(ZMAX(JGL),ABS(ZORTH(JN2)-ZUNITY(JN2)))
+              ENDDO
+            ENDIF
+          ENDDO
+        ENDDO
 !$OMP END DO
-IF (LHOOK) CALL DR_HOOK('RGRID:REDUCED_GRID>LOOP1',1,ZHOOK_HANDLE1)
-DEALLOCATE(ZORTH)
+        IF (LHOOK) CALL DR_HOOK('RGRID:REDUCED_GRID>LOOP2',1,ZHOOK_HANDLE2)
 !$OMP END PARALLEL
+        DO JGL=1,IDGNH
+          ZGR(JM,JGL,JOR)=ZMAX(JGL)
+        ENDDO
+        IF (KVERBOSE == 1) THEN
+          IF(JOR == 2)THEN
+            WRITE(KULERR,*) 'Filling ZGR JGL==1 IM=', IM, JM, ZGR(JM,1,JOR)
+            WRITE(KULERR,*) 'Filling ZGR JGL==IDGNH/2 IM=', IM, JM, ZGR(JM,IDGNH/2,JOR)
+          ENDIF
+        ENDIF
+      ENDDO
+    ENDIF
+  ENDDO
+  IF (LHOOK) CALL DR_HOOK('RGRID:REDUCED_GRID>LOOP1',1,ZHOOK_HANDLE1)
+  DEALLOCATE(ZPNMT)
+  IF (LDWRITE) WRITE(IULZGR) ZGR(:,:,:)
 
-DEALLOCATE(ZPNMT)
-DEALLOCATE(ZUNITY)
+ENDIF ! .NOT. LDREAD
+
+CLMODE='FINAL'
+CALL TRANS_END(CLMODE)
+
 
 ! 4. Compute the reduced grid
 !    ------------------------
@@ -465,6 +505,8 @@ IF (KVERBOSE == 1) THEN
     WRITE(KULERR,*) ' start checking ffts '
   ENDIF
 ENDIF
+
+IF( LDREAD ) READ(IULZGR) ZGR(:,:,:)
 
 LLODD=(KODD==1)
 CALL SUFFTP(KDLON,IFFTP0,LLODD)
@@ -589,6 +631,8 @@ ENDIF
 
 DEALLOCATE(ILOENG)
 DEALLOCATE(ILOENS)
+
+IF (LDREAD .OR. LDWRITE) CLOSE(IULZGR)
 
 !-----------------------------------------------------------------------------
 

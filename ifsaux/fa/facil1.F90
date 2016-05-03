@@ -56,7 +56,6 @@ CHARACTER(LEN=FA%JPXNOM) CLNOMA
 CHARACTER(LEN=FA%JPLMES) CLMESS 
 CHARACTER(LEN=FA%JPLSPX) CLNSPR
 LOGICAL                  LLFATA
-
 !**
 !     1.  -  CONTROLES ET INITIALISATIONS.
 !-----------------------------------------------------------------------
@@ -92,18 +91,18 @@ ENDIF
 !            ( controles de CDPREF, KNIVAU, CDSUFF inclus )
 !-----------------------------------------------------------------------
 !
-CALL FANFAR_MT64                                           &
+CALL FANFAR_MT64                                             &
 &               (FA, IREP,IRANG,CDPREF,KNIVAU,CDSUFF,CLNOMA, &
-&             IB1PAR(6),ILPRFU,ILSUFU,ILNOMU)
+&                IB1PAR(6),ILPRFU,ILSUFU,ILNOMU)
 IF (IREP.NE.0) GOTO 1001
 LLNOMU=.TRUE.
 !**
 !     3.  -  LECTURE DE L'ARTICLE SUR LE FICHIER
 !-----------------------------------------------------------------------
 !
-CALL LFINFO_MT64                                      &
+CALL LFINFO_MT64                                       &
 &               (FA%LFI, IREP,KNUMER,CLNOMA(1:ILNOMU), &
-&             ILONGA,IPOSEX)
+&                ILONGA,IPOSEX)
 !
 IF (IREP.NE.0) THEN
   LLRLFI=.TRUE.
@@ -116,9 +115,8 @@ ELSEIF (ILONGA.GT.FA%JPXCHA+2) THEN
   GOTO 1001
 ENDIF
 !
-!     ALLOCATE (IVALCO (2*ILONGA))
 ALLOCATE (IVALCO (ILONGA))
-CALL LFILEC_MT64                                      &
+CALL LFILEC_MT64                                       &
 &               (FA%LFI, IREP,KNUMER,CLNOMA(1:ILNOMU), &
 &               IVALCO,ILONGA)
 LLRLFI=IREP.NE.0
@@ -171,7 +169,14 @@ IF (LDCOSP) THEN
   ENDIF
 ENDIF
 !
-IF (IVALCO(1).EQ.3) THEN
+IF (FALGRA (IVALCO(1))) THEN
+! Cas d'un champ gribe avec GRIB_API
+  CALL FADGRA_MT64                             &
+&                 (FA, IREP,IRANG,CLNOMA,      &
+&                  IVALCO,ILONGA,KCHAMP,LDCOSP,&
+&                  CDPREF, KNIVAU, CDSUFF,     &
+&                  LDUNDF, PUNDF)
+ELSEIF (IVALCO(1).EQ.3) THEN
 ! Cas d'un champ gribe avec GRIBEX
   CALL FADECX_MT64                             &
 &                 (FA, IREP,IRANG,CLNOMA,      &
@@ -181,7 +186,8 @@ IF (IVALCO(1).EQ.3) THEN
 ELSEIF (IVALCO(1).EQ.4) THEN
   CALL FADCPL_MT64                             &
 &                 (FA, IREP,IRANG,CLNOMA,      &
-&                  IVALCO,ILONGA,KCHAMP,LDCOSP)
+&                  IVALCO,ILONGA,KCHAMP,LDCOSP,&
+&                  LDUNDF, PUNDF)
 ELSE
   CALL FADECI_MT64                             &
 &                 (FA, IREP,IRANG,CLNOMA,      &
@@ -251,6 +257,7 @@ CONTAINS
 
 #include "facom2.llmoer.h"
 #include "facom2.ixnvms.h"
+#include "falgra.h"
 
 END SUBROUTINE FACIL1_MT64
 

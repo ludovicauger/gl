@@ -60,6 +60,7 @@ SUBROUTINE SUPP(CDPATH)
 !      JJMorcrette 20130730 15-variable aerosol model
 !      F. Vana     12-Dec-2014  Fix for single precision
 !      R. Forbes   10-Jan-2015 Added FZRA freezing rain
+!      R. El Khatib : 07-Mar-2016 protection against simultaneous write of dirlst to disk
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     , JPRB
@@ -67,7 +68,7 @@ USE YOMHOOK  , ONLY : LHOOK    , DR_HOOK
 USE YOMCT0   , ONLY : CNPPATH  ,CFDIRLST ,LECFPOS    ,LECMWF
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NPPPSH
 USE YOMCST   , ONLY : ROMEGA   ,RA       ,RG
-USE YOMMP0   , ONLY : NSTROUT  ,NOUTTYPE
+USE YOMMP0   , ONLY : NPROC, MYPROC      ,NSTROUT  ,NOUTTYPE
 USE YOMGRIB  , ONLY : NGRBBV    ,NGRBZ    ,NGRBT    ,NGRBQ    ,&
  & NGRBW    ,NGRBTCW  ,NGRBTCWV ,NGRBTCLW ,NGRBTCIW ,&
  & NGRBTCRW ,NGRBTCSW ,NGRBTCSLW,NGRBVO   ,NGRBSTL1 ,&
@@ -122,6 +123,9 @@ CHARACTER(LEN=*)  ,INTENT(IN)    :: CDPATH
 
 !     ------------------------------------------------------------------
 
+CHARACTER :: CLSHELL*500
+
+INTEGER(KIND=JPIM) :: IEXIST,IIEXIST(NPROC)
 INTEGER(KIND=JPIM) :: IBL, IBUF2, IERR, ILAGO, INLAGO,&
  & IO3DSPM, IOP, IPAR, IPPFILES, J  
 
@@ -355,11 +359,29 @@ IF(CDPATH == ' ') THEN
     IF(CFDIRLST == ' ') THEN
       CFDIRLST = 'dirlst'
     ENDIF
-    INQUIRE(FILE=CFDIRLST,EXIST=LLEXIST)
-    IF(.NOT.LLEXIST) THEN
-      IBL = INDEX(CNPPATH,' ') -1
-      IF(IBL == 0) IBL = 120
-      CALL SYSTEM('/bin/ls '//CNPPATH(1:IBL)//'/* > '//CFDIRLST)
+    IF (MYPROC==1) THEN
+      INQUIRE(FILE=CFDIRLST,EXIST=LLEXIST)
+      IF(.NOT.LLEXIST) THEN
+        IBL=INDEX(CNPPATH,' ') -1
+        IF(IBL == 0) IBL=120
+        CLSHELL='/bin/ls '//CNPPATH(1:IBL)//'/* > '//CFDIRLST
+        CALL SYSTEM(CLSHELL)
+      ENDIF
+    ENDIF
+    IF (NPROC > 1) THEN
+!      Wait until all task gives the same answer
+       CHECK_EXIST : DO
+         IEXIST = 0
+         INQUIRE(FILE=CFDIRLST,EXIST=LLEXIST)
+         IF ( LLEXIST ) IEXIST=1
+         CALL MPL_ALLGATHERV(IEXIST,IIEXIST,CDSTRING='SUPP:')
+         IF ( ALL(IIEXIST==1) .OR. ALL(IIEXIST==0) ) THEN
+            LLEXIST = ( IIEXIST(1) == 1 )
+            EXIT CHECK_EXIST
+         ENDIF
+       ENDDO CHECK_EXIST
+    ELSE
+      INQUIRE(FILE=CFDIRLST,EXIST=LLEXIST)
     ENDIF
     LOPPCNT = .TRUE.
   ELSEIF(CFDIRLST /= ' ') THEN

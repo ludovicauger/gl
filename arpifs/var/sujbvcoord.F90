@@ -105,7 +105,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gpgeo.intfb.h"
 #include "gphpre.intfb.h"
 #include "gprcp.intfb.h"
-#include "sc2wrg.intfb.h"
 #include "get_jbvcoord_coeffs.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -326,7 +325,8 @@ ENDDO
 
 !       Write fractional model level to the buffer
 
-CALL SC2WRG(YDGEOMETRY%YRDIM,JB_STRUCT%JB_DATA%GPBUF_JBVCOORD,KSTGLO,ISTC,IENDC,ZBUF)
+JB_STRUCT%JB_DATA%GPBUF_JBVCOORD (:,                          1:  YDGEOMETRY%YRDIMV%NFLEVG, 1+(KSTGLO-1)/YDGEOMETRY%YRDIM%NPROMA) = ZBUF (:,:,1)
+JB_STRUCT%JB_DATA%GPBUF_JBVCOORD (:, YDGEOMETRY%YRDIMV%NFLEVG+1:2*YDGEOMETRY%YRDIMV%NFLEVG, 1+(KSTGLO-1)/YDGEOMETRY%YRDIM%NPROMA) = ZBUF (:,:,2)
 
 END ASSOCIATE
 END ASSOCIATE
@@ -391,3 +391,4 @@ IF (LHOOK) CALL DR_HOOK('SUJBVCOORD:T_INTERP',1,ZHOOK_HANDLE)
 END FUNCTION T_INTERP
 
 END SUBROUTINE SUJBVCOORD
+

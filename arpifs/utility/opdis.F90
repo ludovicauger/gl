@@ -1,4 +1,4 @@
-SUBROUTINE OPDIS(CDCONF,CDCALLER,PCP,PVCP,PRT,PACP,PART)
+SUBROUTINE OPDIS(CDCONF,CDCALLER,PCP,PVCP,PRT,PACP,PART,KSTEP)
 
 !***  *OPDIS* - SUBROUTINE TO GENERATE AN OPERATOR DISPLAY
 
@@ -40,13 +40,13 @@ SUBROUTINE OPDIS(CDCONF,CDCALLER,PCP,PVCP,PRT,PACP,PART)
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !        G.Mozdzynski  09-Dec-2004 Remove ifs.disp
 !      F. Vana  05-Mar-2015  Support for single precision
+!      R. El khatib 22-Feb-2016 argument KSTEP instead of module variable NSTEP
 
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB, JPIB, JPRD
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : CNDISPP
-USE YOMCT3   , ONLY : NSTEP
 USE YOMSPNRM , ONLY : AVNRMDIV
 USE YOMLUN   , ONLY : NULSTAT
 USE YOMMP0   , ONLY : MYPROC, NPROC
@@ -60,6 +60,7 @@ REAL(KIND=JPRD)   ,INTENT(IN)    :: PVCP
 REAL(KIND=JPRD)   ,INTENT(IN)    :: PRT 
 REAL(KIND=JPRD)   ,INTENT(IN)    :: PACP 
 REAL(KIND=JPRD)   ,INTENT(IN)    :: PART 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP
 !     CDCONF: current configuration flags
 !     CDCALLER: name of calling routine
 !     PCP:   cp time of last step
@@ -67,6 +68,7 @@ REAL(KIND=JPRD)   ,INTENT(IN)    :: PART
 !     PRT:   real time of last step
 !     PACP:  accumulated cp time
 !     PART:  accumulated real time
+!     KSTEP : model time step
 
 CHARACTER (LEN = 123) ::  CLMESS
 CHARACTER (LEN = 10) ::   CLCP,CLTIME
@@ -104,7 +106,7 @@ IF (MYPROC == 1) THEN
   ENDIF
 
   IF(IFIRST /= 0) THEN
-    JSTEP=NSTEP
+    JSTEP=KSTEP
   ELSE
     JSTEP=0
   ENDIF

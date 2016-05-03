@@ -1,6 +1,7 @@
 	SUBROUTINE PROLEC(KULA,KCHAAL,KNUL,KLON,KLAT,
      &                      KDATE,CDOMT,KCHALU,LLBAVE,
-     &     KSEC1,KSEC2,KFCC,CHOPER,KHCTPI,LDMASK,PMASK,KTUNIT)
+     &     KSEC1,KSEC2,KFCC,CHOPER,KHCTPI,LDMASK,PMASK,KTUNIT,
+     &     LDFA,CDONLY,KONLY,CDSKIP,KSKIP)
       USE PARKIND1, ONLY : JPRB, JPIM
 !
 !       BUT:
@@ -65,8 +66,10 @@
 !               ici ce sera une lat/lon
         INTEGER ::  KFCC
 !      Masque
-        LOGICAL :: LDMASK
+        LOGICAL :: LDMASK, LDFA
         REAL (KIND=JPRB) :: PMASK (KLON*KLAT)
+        INTEGER           :: KONLY, KSKIP
+        CHARACTER (LEN=*) :: CDONLY (KONLY), CDSKIP (KSKIP)
 !      Unite de temps
         INTEGER :: KTUNIT
 !        	Compactage KSEC4(2) parameter for GRIB data section 4
@@ -92,6 +95,7 @@
 !
 !       CHAMP LU ET ECRIT peut etre
         REAL(KIND=JPRB),ALLOCATABLE,DIMENSION(:) :: ZCHAMP
+        LOGICAL :: LLSKIP
 !
 !      0.0/ INITIALISATION
 !
@@ -106,11 +110,19 @@
 !
         ILONG=KLON*KLAT
         CALL LFICAS(IREP,KULA,CDNOMA,ILONG,KPOSEX,LDAVAN)
+ 
+        LLSKIP = .FALSE.
+        IF (KSKIP > 0) LLSKIP = LLSKIP .OR. ANY (CDNOMA == CDSKIP)
+        IF (KONLY > 0) LLSKIP = LLSKIP .OR. ALL (CDNOMA /= CDONLY)
+        
+
         IF(IREP.NE.0) THEN
           GO TO 1001
         ELSE IF(ILONG.EQ.0) THEN
           WRITE(KULOUT,*) ' FIN DU FICHIER ANORMAL'
           RETURN
+        ELSEIF (LLSKIP) THEN
+          CALL LFICAS(IREP,KULA,CDNOMA,ILONG,KPOSEX,.TRUE.)
         ELSE
 !
 !      1.1 / TEST DU CODE DE CHAMPS
@@ -171,7 +183,7 @@
             IINDIP=NINDIP
 	    CALL PROECR(KNUL,ZCHAMP,ZTAMP,KLON,KLAT,
      &                   LINDIP,IINDIP,KCHALU,LLBAVE,
-     &      KSEC1,KSEC2,KFCC,CHOPER,LDMASK,PMASK,CDNOMA)
+     &      KSEC1,KSEC2,KFCC,CHOPER,LDMASK,PMASK,CDNOMA,LDFA)
 !
            ENDIF
           ELSE

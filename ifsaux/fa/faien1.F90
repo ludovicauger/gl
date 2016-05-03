@@ -56,7 +56,7 @@ INTEGER (KIND=JPLIKB) ILPREF, ILSUFF
 INTEGER (KIND=JPDBLE), ALLOCATABLE :: IVALCO(:)
 INTEGER (KIND=JPLIKB) IB1PAR (FA%JPLB1P)
 !
-INTEGER (KIND=JPLIKB) IVALC1, IRANGC, ILCHAM
+INTEGER (KIND=JPLIKB) IVALC1, IRANGC, ILCHAM, INGRIB, IPFAOS
 !
 LOGICAL LLVERF, LLRLFI, LDCOSP, LLNOMU, LLMLAM, LLNOPA, LDUNDF
 !
@@ -133,9 +133,15 @@ ELSE
   ILCHAM=FA%CADRE(IRANGC)%NVAPDG
 ENDIF
 !
-ALLOCATE (IVALCO (ILCHAM+2))
-IVALCO = 0
 
+CALL FASGRA_MT64 (FA, IREP, FA%CADRE(IRANGC)%CNOMCA, IPFAOS)
+
+IF (IREP.NE.0) GOTO 1001
+
+ILONGA = ILCHAM+IPFAOS
+
+ALLOCATE (IVALCO (ILONGA))
+IVALCO = 0
 !**
 !     4.  -  FABRICATION DE L'ARTICLE A ECRIRE SUR LE FICHIER.
 !-----------------------------------------------------------------------
@@ -202,10 +208,25 @@ IF (FA%FICHIER(IRANG)%NFGRIB.EQ.3) THEN
     LLNOPA = .TRUE.
     GOTO 500
   ENDIF
+ELSEIF (FALGRA (FA%FICHIER(IRANG)%NFGRIB)) THEN
+! Cas d'un champ qu'il faut "griber" avec GRIB_API
+  IF (LDCOSP .AND. (FALGRA_SP (FA%FICHIER(IRANG)%NFGRIB) == 102)) THEN
+    INGRIB = FA%FICHIER(IRANG)%NFGRIB
+    FA%FICHIER(IRANG)%NFGRIB = 2_JPLIKB
+    CALL FACINE_MT64                                             &
+&                   (FA,  IREP, IRANG, CLNOMA(1:ILNOMU), PCHAMP, &
+&                    LDCOSP, IVALCO, ILONGA, IB1PAR,             &
+&                    LDUNDF, PUNDF)
+    FA%FICHIER(IRANG)%NFGRIB = INGRIB
+  ELSE
+    CALL FACGRA_MT64 (FA,  IREP, IRANG, CDPREF, KNIVAU, CDSUFF,  &
+                    & PCHAMP(1), LDCOSP, IVALCO, ILONGA,         &
+                    & LDUNDF, PUNDF)
+  ENDIF
 ELSEIF (FA%FICHIER(IRANG)%NFGRIB.EQ.4) THEN
   CALL FACCPL_MT64                                            &
 &                 (FA,  IREP, IRANG, CDPREF, KNIVAU, CDSUFF,  &
-&                  PCHAMP(1), LDCOSP, IVALCO, ILONGA)
+&                  PCHAMP(1), LDCOSP, IVALCO, ILONGA, IB1PAR)
 ELSE
   CALL FACINE_MT64                                             &
 &                 (FA,  IREP, IRANG, CLNOMA(1:ILNOMU), PCHAMP, &
@@ -288,6 +309,6 @@ CONTAINS
 
 #include "facom2.llmoer.h"
 #include "facom2.ixnvms.h"
+#include "falgra.h"
 
 END SUBROUTINE FAIEN1_MT64
-

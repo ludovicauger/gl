@@ -40,17 +40,25 @@ SUBROUTINE SUFPIOS
 !      R. El Khatib : 01-08-07 Pruning options
 !      R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib : 09-Dec-2015 NFPWRITE
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMFPIOS , ONLY : NFPXFLD
+USE YOMFPIOS , ONLY : NFPXFLD, NFPWRITE
 
 IMPLICIT NONE
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "posnam.intfb.h"
+
 #include "namfpios.nam.h"
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUFPIOS',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*       1.    I/O PARAMETERS UNDER USER CONTROL.
@@ -58,11 +66,9 @@ IMPLICIT NONE
 
 !*       1.1   SET DEFAULT VALUE (< 0 <=> max value)
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "posnam.intfb.h"
-IF (LHOOK) CALL DR_HOOK('SUFPIOS',0,ZHOOK_HANDLE)
 NFPXFLD=-999
+NFPWRITE=1
 
 !*       1.2   READ NAMELIST.
 
@@ -73,7 +79,8 @@ READ(NULNAM,NAMFPIOS)
 
 WRITE(UNIT=NULOUT,FMT='(A)') ' '
 WRITE(NULOUT,'('' SUFPIOS PRINTS OUT'')')
-WRITE(NULOUT,'('' NFPXFLD = '',I6)') NFPXFLD
+WRITE(NULOUT,'('' NFPXFLD = '',I6,'' NFPWRITE = '',I2)') NFPXFLD,NFPWRITE
 
 IF (LHOOK) CALL DR_HOOK('SUFPIOS',1,ZHOOK_HANDLE)
+
 END SUBROUTINE SUFPIOS

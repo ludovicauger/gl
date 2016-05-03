@@ -149,9 +149,10 @@ IF (IREP.EQ.0) THEN
 ELSEIF (IREP.NE.-21) THEN
   LLRLFI=.TRUE.
   GOTO 1001
-ELSEIF (IVALCO(1).LT.-1 .OR. IVALCO(1).GT.3 .OR.                   &
-&        IVALCO(2).LT.0  .OR. IVALCO(2).GT.1 .OR.                  &
-&  (IVALCO(1).GT.0 .AND. IVALCO(2).EQ.1 .AND. IVALCO(4).LT.0)) THEN
+ELSEIF ((IVALCO(1).LT.-1 .OR. IVALCO(1).GT.4 .OR.                   &
+&       (IVALCO(2).LT.0  .OR. IVALCO(2).GT.1 .OR.                   &
+&       (IVALCO(1).GT.0 .AND. IVALCO(2).EQ.1 .AND. IVALCO(4).LT.0)))&
+& .AND. (.NOT. FALGRA (IVALCO(1)))) THEN
   IREP=-91
   GOTO 1001
 ELSE
@@ -192,6 +193,9 @@ IF (KNGRIB.EQ.-1 .OR. KNGRIB.EQ.0) THEN
 ELSEIF (KNGRIB.EQ.4) THEN
   KNARG1=IVALCO(3)
   KNARG2=IVALCO(4)
+ELSEIF (FALGRA (KNGRIB)) THEN
+  LDCOSP=IVALCO(2).EQ.1
+  KNARG1=IVALCO(3)
 ELSE
 !
 !        Cas avec codage GRIB (standard ou non).
@@ -286,6 +290,7 @@ CONTAINS
 
 #include "facom2.llmoer.h"
 #include "facom2.ixnvms.h"
+#include "falgra.h"
 
 END SUBROUTINE FANION_MT64
 

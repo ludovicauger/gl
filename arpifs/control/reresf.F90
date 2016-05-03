@@ -155,7 +155,6 @@ REAL(KIND=JPRB), POINTER  :: GMASS0, GMASSI
 #include "abor1.intfb.h"
 #include "ddhrcv.intfb.h"
 #include "gpnorm3.intfb.h"
-#include "sc2wrg.intfb.h"
 #include "suorog.intfb.h"
 !#include "surand2.intfb.h"
 
@@ -400,7 +399,8 @@ IF (LLEXIST) THEN
         IST=1
         IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
         CALL IO_GET(YL_IOSTREAM,YL_IOREQUEST,PR2=ZBUF2)
-        CALL SC2WRG(YDDIM,GFUBUF,JSTGLO,IST,IEND,ZBUF2)
+        GFUBUF (:, :, 1+(JSTGLO-1)/YDDIM%NPROMA) = ZBUF2
+
       ENDDO
       DEALLOCATE(ZBUF2)
     ENDIF
@@ -418,7 +418,8 @@ IF (LLEXIST) THEN
         IST=1
         IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
         CALL IO_GET(YL_IOSTREAM,YL_IOREQUEST,PR2=ZBUF2)
-        CALL SC2WRG(YDDIM,XFUBUF,JSTGLO,IST,IEND,ZBUF2)
+        XFUBUF (:, :, 1+(JSTGLO-1)/YDDIM%NPROMA) = ZBUF2
+
       ENDDO
       DEALLOCATE(ZBUF2)
     ENDIF

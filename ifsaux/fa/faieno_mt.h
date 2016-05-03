@@ -1,8 +1,8 @@
 INTERFACE
 
 SUBROUTINE FAIENO_MT (FA, KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, PCHAMP, LDCOSP, &
-                    & LDUNDF, PUNDF, YDGR1TAB)
-USE FA_MOD, ONLY : FA_COM, FAGR1TAB
+                    & LDUNDF, PUNDF)
+USE FA_MOD, ONLY : FA_COM
 USE LFI_PRECISION
 IMPLICIT NONE
 ! Arguments
@@ -16,7 +16,6 @@ REAL (KIND=JPDBLR)     PCHAMP     (*)                         ! IN
 LOGICAL                LDCOSP                                 ! IN   
 LOGICAL,               OPTIONAL :: LDUNDF                     ! IN
 REAL (KIND=JPDBLR),    OPTIONAL :: PUNDF                      ! IN
-TYPE (FAGR1TAB),       OPTIONAL :: YDGR1TAB                   ! IN
 END SUBROUTINE
 
 END INTERFACE
