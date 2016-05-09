@@ -77,6 +77,20 @@ TYPE SURF_ATM_SSO_t
   REAL, DIMENSION(:), POINTER   :: XSIL_ZS        ! silhouette orography                    (m)
   REAL, DIMENSION(:), POINTER   :: XMAX_ZS        ! maximum subgrid orography               (m)
   REAL, DIMENSION(:), POINTER   :: XMIN_ZS        ! minimum subgrid orography               (m)
+  REAL, DIMENSION(:), POINTER   :: XAVG_SLO       ! averaged slope (rad)
+  REAL, DIMENSION(:), POINTER   :: XSLOPE         ! mesh-scale slope angle (rad)
+  REAL, DIMENSION(:), POINTER   :: XASPECT        ! mesh-scale slope aspect (rad)
+  REAL, DIMENSION(:,:), POINTER :: XSLOPE_DIR     ! averaged slope in each aspect section (direction) (rad)
+  REAL, DIMENSION(:,:), POINTER :: XFRAC_DIR      ! fraction of subrid scale pixels in each aspect section
+  REAL, DIMENSION(:), POINTER   :: XSVF           ! sky-view factor 
+  REAL, DIMENSION(:,:), POINTER :: XHMINS_DIR   ! minimum local horizon angle (sinus) in each aspect section
+  REAL, DIMENSION(:,:), POINTER :: XHMAXS_DIR   ! maximum local horizon angle (sinus) in each aspect section
+  REAL, DIMENSION(:,:), POINTER :: XSHA_DIR       ! A factor for local horizon angle in each aspect section
+  REAL, DIMENSION(:,:), POINTER :: XSHB_DIR       ! B factor for local horizon angle in each aspect section
+  INTEGER                       :: NSECTORS       ! number of aspect sectors
+  LOGICAL                       :: LDSV           ! switch for orographic shadowing, sky view factor
+  LOGICAL                       :: LDSH           ! switch for orographic shadowing, shadow factor
+  LOGICAL                       :: LDSL           ! switch for orographic shadowing, slope factor
 ! Zo threshold
   REAL   :: XFRACZ0                                ! Z0=Min(Z0, Href/XFRACZ0)
   REAL   :: XCOEFBE                                ! Beljaars coefficient         
@@ -122,9 +136,21 @@ IF (LHOOK) CALL DR_HOOK("MODD_SURF_ATM_SSO_N:SURF_ATM_SSO_INIT",0,ZHOOK_HANDLE)
   NULLIFY(YSURF_ATM_SSO%XSIL_ZS)
   NULLIFY(YSURF_ATM_SSO%XMAX_ZS)
   NULLIFY(YSURF_ATM_SSO%XMIN_ZS)
+  NULLIFY(YSURF_ATM_SSO%XAVG_SLO)
+  NULLIFY(YSURF_ATM_SSO%XSLOPE)
+  NULLIFY(YSURF_ATM_SSO%XASPECT)
+  NULLIFY(YSURF_ATM_SSO%XSLOPE_DIR)
+  NULLIFY(YSURF_ATM_SSO%XFRAC_DIR)
+  NULLIFY(YSURF_ATM_SSO%XSVF)
+  NULLIFY(YSURF_ATM_SSO%XHMINS_DIR)
+  NULLIFY(YSURF_ATM_SSO%XHMAXS_DIR)
 YSURF_ATM_SSO%CROUGH=' '
 YSURF_ATM_SSO%XFRACZ0=2.
 YSURF_ATM_SSO%XCOEFBE=2.
+YSURF_ATM_SSO%NSECTORS=0
+YSURF_ATM_SSO%LDSV=.FALSE.
+YSURF_ATM_SSO%LDSL=.FALSE.
+YSURF_ATM_SSO%LDSH=.FALSE.
 IF (LHOOK) CALL DR_HOOK("MODD_SURF_ATM_SSO_N:SURF_ATM_SSO_INIT",1,ZHOOK_HANDLE)
 END SUBROUTINE SURF_ATM_SSO_INIT
 

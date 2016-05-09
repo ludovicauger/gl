@@ -67,6 +67,7 @@ PRINT *, 'Existing programs today :'
 PRINT *, '  sfxfilter       Change the content of a SURFEX FA file'
 PRINT *, '  sfxfa2lfi       Convert a SURFEX file from FA to LFI'
 PRINT *, '  sfxlfi2fa       Convert a SURFEX file from LFI to FA'
+PRINT *, '  sfxconv         Convert a SURFEX file from LFI to FA; SURFEX reads and writes data'
 PRINT *, ' '
 PRINT *, '  --help to print this help again'
 

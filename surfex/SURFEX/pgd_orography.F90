@@ -47,7 +47,8 @@ USE MODD_SURF_ATM_SSO_n, ONLY : SURF_ATM_SSO_t
 !
 !
 USE MODD_PGD_GRID,       ONLY : NL, CGRID, XGRID_PAR
-USE MODD_PGDWORK,        ONLY : XSUMVAL, XSUMVAL2, NSIZE, XSSQO, LSSQO, NSSO
+USE MODD_PGDWORK,        ONLY : XSUMVAL, XSUMVAL2, NSIZE, &
+                                LORORAD, XRFSSO, XHALORADIUS, NFSSOMAX
 USE MODD_SURF_PAR,       ONLY : XUNDEF, NUNDEF
 !
 USE MODI_GET_LUOUT
@@ -60,6 +61,8 @@ USE MODI_READ_PGD_NETCDF
 USE MODI_INTERPOL_FIELD
 USE MODI_INI_SSOWORK
 USE MODI_SSO
+USE MODI_FSSO
+USE MODI_HORIZON_OROG
 USE MODI_SUBSCALE_AOS
 USE MODI_GET_SIZE_FULL_n
 USE MODI_TEST_NAM_VAR_SURF
@@ -142,6 +145,10 @@ REAL                     :: XENV        ! parameter for enveloppe orography:
 !                                       ! zs = avg_zs + XENV * SSO_STEDV
 LOGICAL                  :: LIMP_ZS     ! Imposed orography from another PGD file
 LOGICAL                  :: LEXPLICIT_SLOPE ! Slope is computed from explicit ZS field and not subgrid orography
+ CHARACTER(LEN=16)       :: CSVF         ! formula for SVF computation:
+!                                          'SENKOVA' = Senkova et al. 2007
+!                                          'MANNERS' = Manners et al. 2012
+LOGICAL                  :: LFSSOSVF     ! compute SVF on fractional slopes if possible
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
@@ -159,8 +166,10 @@ IF (LHOOK) CALL DR_HOOK('PGD_OROGRAPHY',0,ZHOOK_HANDLE)
 !             -------------------
 !
  CALL READ_NAM_PGD_OROGRAPHY(HPROGRAM, YZS, YFILETYPE, XUNIF_ZS, &
-                              COROGTYPE, XENV, LIMP_ZS , &
-                              YSLOPE, YSLOPEFILETYPE, LEXPLICIT_SLOPE)  
+                             COROGTYPE, XENV, LIMP_ZS , &
+                             LORORAD, USS%NSECTORS, XRFSSO, XHALORADIUS, NFSSOMAX, &
+                             CSVF, LFSSOSVF, &
+                             YSLOPE, YSLOPEFILETYPE, LEXPLICIT_SLOPE)  
 !
  CALL TEST_NAM_VAR_SURF(ILUOUT,'YSLOPEFILETYPE',YSLOPEFILETYPE,'      ','NETCDF')
 !
@@ -209,6 +218,27 @@ USS%XHO2IP    (:) = XUNDEF
 USS%XHO2IM    (:) = XUNDEF
 USS%XHO2JP    (:) = XUNDEF
 USS%XHO2JM    (:) = XUNDEF
+
+IF (LORORAD) THEN
+  ALLOCATE(USS%XAVG_SLO   (NL))
+  ALLOCATE(USS%XSLOPE     (NL))
+  ALLOCATE(USS%XASPECT    (NL))
+  ALLOCATE(USS%XSLOPE_DIR (NL, USS%NSECTORS))
+  ALLOCATE(USS%XFRAC_DIR  (NL, USS%NSECTORS))
+  ALLOCATE(USS%XSVF       (NL))
+  ALLOCATE(USS%XHMINS_DIR(NL, USS%NSECTORS))
+  ALLOCATE(USS%XHMAXS_DIR(NL, USS%NSECTORS))
+!
+  USS%XAVG_SLO  (:)   = XUNDEF
+  USS%XSLOPE    (:)   = XUNDEF
+  USS%XASPECT   (:)   = XUNDEF
+  USS%XSLOPE_DIR(:,:) = XUNDEF
+  USS%XFRAC_DIR (:,:) = XUNDEF
+  USS%XSVF      (:)   = XUNDEF
+  USS%XHMINS_DIR(:,:) = XUNDEF
+  USS%XHMAXS_DIR(:,:) = XUNDEF
+END IF
+
 !-------------------------------------------------------------------------------
 !
 !*    4.      Allocations of work arrays
@@ -276,6 +306,17 @@ IF (OZS) THEN
   DEALLOCATE(NSIZE    )
   DEALLOCATE(XSUMVAL  )
   DEALLOCATE(XSUMVAL2 )
+  
+  IF (LORORAD) THEN
+    USS%XAVG_SLO(:)   = 0.
+    USS%XSLOPE(:)     = 0.
+    USS%XASPECT(:)    = 0.
+    USS%XSLOPE_DIR(:,:)= 0.
+    USS%XFRAC_DIR(:,:)= 0.
+    USS%XSVF(:)       = 1.
+    USS%XHMINS_DIR(:,:)     = 0.
+    USS%XHMAXS_DIR(:,:)     = 0.
+  END IF
 
   IF (LHOOK) CALL DR_HOOK('PGD_OROGRAPHY',1,ZHOOK_HANDLE)
   RETURN
@@ -307,6 +348,17 @@ ELSE IF (XUNIF_ZS/=XUNDEF) THEN
   DEALLOCATE(NSIZE    )
   DEALLOCATE(XSUMVAL  )
   DEALLOCATE(XSUMVAL2 )
+
+  IF (LORORAD) THEN
+    USS%XAVG_SLO(:)   = 0.
+    USS%XSLOPE(:)     = 0.
+    USS%XASPECT(:)    = 0.
+    USS%XSLOPE_DIR(:,:) = 0.
+    USS%XFRAC_DIR(:,:)= 0.
+    USS%XSVF(:)       = 1.
+    USS%XHMINS_DIR(:,:)     = 0.
+    USS%XHMAXS_DIR(:,:)     = 0.
+  END IF
 
   IF (LHOOK) CALL DR_HOOK('PGD_OROGRAPHY',1,ZHOOK_HANDLE)
   RETURN
@@ -588,6 +640,38 @@ WHERE (PWATER(:)==1.)
 END WHERE
 !-------------------------------------------------------------------------------
 DEALLOCATE(NSIZE    )
+
+!-------------------------------------------------------------------------------
+!
+!*   14.      Fractional Subgrid scale orography
+!             ----------------------------------
+!
+
+IF (LORORAD) THEN
+  CALL FSSO(UG, USS)
+  WHERE(PSEA(:)==1.)
+    USS%XAVG_SLO(:) = 0.
+    USS%XSLOPE(:) = 0.
+  END WHERE
+  WHERE (USS%XAVG_SLO==XUNDEF) USS%XAVG_SLO = USS%XAVG_SLO + ZEPS
+  WHERE (USS%XSLOPE==XUNDEF) USS%XSLOPE = USS%XSLOPE + ZEPS
+  WHERE (USS%XASPECT==XUNDEF) USS%XASPECT = USS%XASPECT + ZEPS
+  WHERE (USS%XSLOPE_DIR==XUNDEF) USS%XSLOPE_DIR = USS%XSLOPE_DIR + ZEPS
+  WHERE (USS%XFRAC_DIR==XUNDEF) USS%XFRAC_DIR = USS%XFRAC_DIR + ZEPS
+ENDIF
+!
+!-------------------------------------------------------------------------------
+!
+!*   15.      Horizon and SkyView Factor
+!             --------------------------
+!
+IF (LORORAD) THEN
+  CALL HORIZON_OROG(UG, USS, CSVF, LFSSOSVF)
+  WHERE (USS%XSVF==XUNDEF) USS%XSVF = USS%XSVF + ZEPS
+  WHERE (USS%XHMINS_DIR==XUNDEF) USS%XHMINS_DIR = USS%XHMINS_DIR + ZEPS
+  WHERE (USS%XHMAXS_DIR==XUNDEF) USS%XHMAXS_DIR = USS%XHMAXS_DIR + ZEPS
+END IF
+
 IF (LHOOK) CALL DR_HOOK('PGD_OROGRAPHY',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------
 !
