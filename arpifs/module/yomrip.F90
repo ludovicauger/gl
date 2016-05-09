@@ -1,4 +1,4 @@
-MODULE YOMRIP
+MODULE YOMRIP 
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
@@ -18,6 +18,9 @@ TYPE :: TRIP
 
 !     NSTART : first timestep of model
 !     NSTOP  : last timestep of model
+
+!     NFOST  : NUMBER OF FIRST-ORDER TIME STEPS AT THE START OF THE RUN 
+!              IN ORDER TO AVOID TRAJECTORIES GOING OUT OF THE ATMOSPHERE.
 
 !     ------------------------------------------------------------------
 
@@ -96,6 +99,7 @@ INTEGER(KIND=JPIM) :: NSTART
 INTEGER(KIND=JPIM) :: NSTOP
 INTEGER(KIND=JPIM) :: NSTADD
 INTEGER(KIND=JPIM) :: NSTASS
+INTEGER(KIND=JPIM) :: NFOST
 REAL(KIND=JPRB) :: RSTATI
 REAL(KIND=JPRB) :: RTIMTR
 REAL(KIND=JPRB) :: RHGMT

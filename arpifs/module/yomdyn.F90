@@ -267,6 +267,14 @@ REAL(KIND=JPRB),ALLOCATABLE:: RCORDIF(:)
 REAL(KIND=JPRB) :: VMAX1
 REAL(KIND=JPRB) :: VMAX2
 
+!==== MAXIMUM D3 ALLOWED ======================================================
+
+! LBOUND_D3  : bound absolute value of D3
+! RMAX_D3    : maximum value allowed for absolute value of D3 when LBOUND_D3=.T.
+
+REAL(KIND=JPRB) :: RMAX_D3
+LOGICAL :: LBOUND_D3
+
 !==== RAYLEIGH FRICTION =======================================================
 
 ! RKRF(NFLEVG) : coefficient of Rayleigh friction
