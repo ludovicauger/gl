@@ -367,7 +367,17 @@ IF(LLOPEN .OR. .NOT. LLEXISTS) THEN
   KRETURNCODE=-999
 ENDIF
 
+! (Re)-init of libgfortran to enable big_endian file reading
+#ifdef __GFORTRAN__
+CALL INIT_GFORTRAN_BIG_ENDIAN()
+#endif
+
 call lfatest(INUMER, cdnomf, ldlfa)
+
+! (Re)-init of libgfortran to enable native endianess file reading
+#ifdef __GFORTRAN__
+CALL INIT_GFORTRAN_NATIVE_ENDIAN()
+#endif
 
 end subroutine wlfatest
 
