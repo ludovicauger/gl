@@ -139,6 +139,30 @@ USE YOELWRAD , ONLY : YRELWRAD
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT3   , ONLY : NSTEP
 
+!  Cloud liquid and ice optical properties (N{SW,LW}{LIQ,ICE}OPT
+!  Default values set in ../phys_radi/suecrad.F90,
+!  modified in namelist &NAERAD
+
+!  liquid water cloud 0: Fouquart    (SW), Smith-Shi   (LW)
+!                     1: Slingo      (SW), Savijarvi   (LW)
+!                     2: Slingo      (SW), Lindner-Li  (LW)
+!                     3: Nielsen     (SW), Smith-Shi   (LW)
+!  ice water cloud    0: Ebert-Curry (SW), Smith-Shi   (LW)
+!                     1: Ebert-Curry (SW), Ebert-Curry (LW)
+!                     2: Fu-Liou'93  (SW), Fu-Liou'93  (LW)
+!                     3: Fu'96       (SW), Fu et al'98 (LW)
+
+! Cloud liquid/ice effective radius/diameter (NRADLP, NRADIP)
+
+!  liquid water cloud 0: f(P) 10 to 45
+!                     1: 13: ocean; 10: land
+!                     2: Martin et al. CCN 50 over ocean, 900 over land
+!  ice water cloud    0: 40 microns
+!                     1: f(T) 40 to 130 microns
+!                     2: f(T) 30 to 60
+!                     3: f(T,IWC) Sun'01: 22.5 to 175 microns
+
+
 IMPLICIT NONE
 
 TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
