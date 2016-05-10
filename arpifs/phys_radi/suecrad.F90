@@ -91,6 +91,8 @@ SUBROUTINE SUECRAD(YDGEOMETRY,KULOUT, KLEV, PETAH )
 !        R J Hogan (15 Apr 2015) Added LMannersSwUpdate
 !        R J Hogan (24 Apr 2015) Added LAverageSZA
 !        R. El Khatib 27-Apr-2015 dummy init. if NWS==1
+!        2015-5, E.Gleeson, L. Rontu and K.P. Nielsen: Default settings + cleaning
+!        2016-4, L.Rontu: Further streamlining and cleaning
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -108,7 +110,7 @@ USE YOMPARAR , ONLY : YRPARAR
 USE YOEPHY   , ONLY : YREPHY
 USE YOERDI   , ONLY : YRERDI
 USE YOERAD   , ONLY : YRERAD
-USE YOESW    , ONLY : RSUN
+USE YOESW    , ONLY : RSUN,RSUN2
 USE YOERDU   , ONLY : NUAER, NTRAER, R10E,&
  & REPLOG, REPSC, REPSCA, REPSCO, REPSCQ, REPSCT, REPSCW, DIFF  
 USE YOEAERD  , ONLY : YREAERD
@@ -184,6 +186,7 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: IGLOBALINDEX(:)
 REAL(KIND=JPRB),ALLOCATABLE :: ZLATX(:)
 REAL(KIND=JPRB),ALLOCATABLE :: ZLONX(:)
 CHARACTER(LEN = 80) :: CLZZZ
+LOGICAL         :: LACR1, LACR6
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-------------------------------------------------------------------------------
@@ -290,7 +293,7 @@ ASSOCIATE(YO3=>YGFL%YO3, &
  & NPTRFLOFF=>YDMP%NPTRFLOFF, NPTRFRSTLAT=>YDMP%NPTRFRSTLAT, NSTA=>YDMP%NSTA, &
  & LERADLW2=>YRPHNC%LERADLW2, LERADN2=>YRPHNC%LERADN2, &
  & TSTEP=>YRRIP%TSTEP, NSWB_MNH=>YRPARAR%NSWB_MNH, LMPHYS=>YRPHY%LMPHYS, &
- & LRAY=>YRPHY%LRAY, LRAYFM=>YRPHY%LRAYFM, LRAYFM15=>YRPHY%LRAYFM15)
+ & LRAY=>YRPHY%LRAY, LRAYFM=>YRPHY%LRAYFM,LRAYFM15=>YRPHY%LRAYFM15,LHLRADUPD=>YRPHY%LHLRADUPD, RADGR=>YRPARAR%RADGR, RADSN=>YRPARAR%RADSN)
  
 ! Associate pointers for variables in namelist NAERAD
 LERAD1H         => YRERAD%LERAD1H
@@ -514,6 +517,10 @@ NSWLIQOPT=NLIQOPT   ! LW and SW options possible to separate
 NLWLIQOPT=NLIQOPT
 NSWICEOPT=NICEOPT
 NLWICEOPT=NICEOPT
+IF (LHLRADUPD) THEN
+   NLWLIQOPT=3
+   NSWLIQOPT=3
+ENDIF
 
 !- default setting of cloud effective radius/diameter
 !  liquid water cloud 0: f(P) 10 to 45
@@ -551,7 +558,14 @@ NMCICA = 2          !  2 for generalized overlap
 
 LLREDURAD=.FALSE.
 IF (LSRTM .AND. NMCICA /= 0) THEN
-  LLREDURAD=.TRUE.
+   LLREDURAD=.TRUE.
+ENDIF
+
+IF ((LSRTM.OR.LRAY).AND.(RADGR > 0 .OR. RADSN > 0)) THEN
+   WRITE(UNIT=KULOUT,&
+        & FMT='('' WITH LRAY OR LSRTM, AVOID RADGR, RADSN > 0'',&
+        & '' CALL ABORT'')')
+   CALL ABOR1(' ABOR1 CALLED SUECRAD')
 ENDIF
 
 !- Inhomogeneity factors in LW and SW (0=F, 1=0.7 in both, 2=Barker's, 3=Cairns)
@@ -559,6 +573,7 @@ NINHOM = 0          ! before 32R1 default=1
 NLAYINH= 0
 RLWINHF = 1.0_JPRB  ! before 32R1 default=0.7
 RSWINHF = 1.0_JPRB  ! before 32R1 default=0.7  
+
 !- Diffusivity correction a la Savijarvi
 LDIFFC = .FALSE.    ! before 32R1 default=.FALSE. no change
 
@@ -713,6 +728,10 @@ ELSE
   NTSW = 14
   NSW  = 6
 ENDIF
+IF ( LHLRADUPD ) THEN
+  NTSW = 14
+  NSW  = 6
+ENDIF
 NSWNL  = 6
 NSWTL  = 2
 
@@ -800,22 +819,24 @@ IF (NRPROMA==0) NRPROMA=IRPROMA  ! restore default nrproma
 !- reset some defaults if SW6 is used - AROME default
 !(revert to pre-CY3?R1 operational configuration)
 IF (.NOT.LSRTM) THEN
-  NMCICA = 0
-  LCCNL  = .FALSE. 
-  LCCNO  = .FALSE.
-  LDIFFC = .FALSE.
-  NICEOPT= 1
-  NLIQOPT= 0
-  NRADIP = 2
-  NRADLP = 2
-  RRE2DE = 0.5_JPRB
-  NINHOM = 1
-  RLWINHF= 0.7_JPRB
-  RSWINHF= 0.7_JPRB
-  NSWLIQOPT=NLIQOPT   
-  NLWLIQOPT=NLIQOPT
-  NSWICEOPT=NICEOPT
-  NLWICEOPT=NICEOPT
+     NMCICA = 0
+     LCCNL  = .FALSE.
+     LCCNO  = .FALSE.
+     LDIFFC = .FALSE.
+     IF (.NOT.LHLRADUPD) THEN   ! MF operational defaults
+        NICEOPT= 1
+        NLIQOPT= 0
+        NSWLIQOPT=NLIQOPT
+        NLWLIQOPT=NLIQOPT
+        NSWICEOPT=NICEOPT
+        NLWICEOPT=NICEOPT
+        NRADIP = 2
+        NRADLP = 2
+        RRE2DE = 0.5_JPRB
+        NINHOM = 1
+        RLWINHF= 0.7_JPRB
+        RSWINHF= 0.7_JPRB
+     ENDIF
 ENDIF
 
 !- if MACC-derived aerosol climatology is used, potential adjustments
@@ -831,16 +852,28 @@ READ (NULNAM,NAERAD)
 
 IF (NRPROMA==0) NRPROMA=IRPROMA  ! restore default nrproma
 
-!- for McICA computations, make sure these parameters are as follows ...
-IF (NMCICA /= 0) THEN
-  NINHOM = 0
-  RLWINHF= 1.0_JPRB
-  RSWINHF= 1.0_JPRB
-!-- read the XCW values for Raisanen-Cole-Barker cloud generator
-  CALL SU_MCICA
+IF (LHLRADUPD) THEN
+   IF (NRADIP /= 3) RRe2De = 0.5_JPRB
+   ! spherical crystals for non-default NRADIP
+   IF (NINHOM == 1 .AND. RSWINHF == 1.0_JPRB .AND. RLWINHF == 1.0_JPRB) THEN
+   ! old default LW/SW inhomogenity values if only NINHOM=1 requested
+      RLWINHF=0.7_JPRB
+      RSWINHF=0.7_JPRB
+   ENDIF
+ENDIF
+IF (NINHOM == 0) THEN
+   RLWINHF=1.0_JPRB
+   RSWINHF=1.0_JPRB
 ENDIF
 
-
+!- for McICA computations, make sure these parameters are as follows ...
+IF (NMCICA /= 0) THEN
+   NINHOM = 0
+   RLWINHF= 1.0_JPRB
+   RSWINHF= 1.0_JPRB
+!-- read the XCW values for Raisanen-Cole-Barker cloud generator
+   CALL SU_MCICA
+ENDIF
 
 IF( LLDEBUG )THEN
   WRITE(NULOUT,'("SUECRAD: NRADINT=",I2)')NRADINT
@@ -1621,6 +1654,10 @@ ELSE
 ENDIF
 
 CALL SULWN
+
+LACR1=LRAY.AND.(NSW == 1.AND.NSWB_MNH == 1)
+LACR6=LRAY.AND.(NSW == 6.AND.NSWB_MNH == 6).AND.LHLRADUPD
+
 IF(.NOT.LRAY) THEN
   CALL SUSWN(NTSW, NSW)
   CALL SUCLOPN (NTSW, NSW, KLEV)
@@ -1635,18 +1672,23 @@ IF (LSRTM) THEN
   CALL SUSRTAER
   CALL SUSRTCOP
   WRITE(UNIT=KULOUT,FMT='(''SRTM Configuration'',L8,3I4)')LSRTM,NTSW,ISW,JPGPT
+
+!-- other IFS radiation
 ELSEIF (.NOT.LRAY) THEN
   IF (.NOT.LONEWSW .OR. ((NSW /= 2).AND.(NSW /= 4).AND.(NSW /= 6)) ) THEN
     WRITE(UNIT=KULOUT,FMT='(''Wrong SW Configuration'',L8,I3)')LONEWSW,NSW
   ENDIF
   CALL SUSWN   (NTSW,NSW)
   CALL SUAERSN (NTSW,NSW)
-ELSEIF (NSW /= 1.OR.NSWB_MNH /= 1) THEN
+
+!-- acraneb
+ELSEIF (.NOT.(LACR1.OR.LACR6)) THEN
   WRITE(UNIT=KULOUT,FMT='(A)')&
-   & 'For LRAY=.T. number of solar intervals NSW and NSWB_MNH must be 1!'
+   & 'For LRAY=.T. number of solar intervals NSW and NSWB_MNH must be 1 or 6!'
   CALL ABOR1('SUECRAD: ABORT')
 ELSE
   CALL SUSWN(NTSW, NSW)
+
 ENDIF
 WRITE(UNIT=KULOUT,FMT='('' INBLW,NTSW,NSW SET EQUAL TO:'',3I3)') INBLW,NTSW,NSW
 
@@ -1992,12 +2034,14 @@ IF (LOUTPUT) THEN
    & LONEWSW,NRADIP,NRADLP,NICEOPT,NLIQOPT,LDIFFC
 
   WRITE(UNIT=KULOUT,FMT='(&
-   &  '' NLWICEOPT= '',I1&
+   &   '' NLWICEOPT= '',I1&
    &  ,'' NLWLIQOPT= '',I1&
    &  ,'' NSWICEOPT= '',I1&
    &  ,'' NSWLIQOPT= '',I1&
+   &  ,'' NSW      = '',I1 &
+   &  ,'' NSWB_MNH = '',I1 &
    &  )')&
-   & NLWICEOPT,NLWLIQOPT,NSWICEOPT,NSWLIQOPT
+   & NLWICEOPT,NLWLIQOPT,NSWICEOPT,NSWLIQOPT,NSW,NSWB_MNH
   WRITE(UNIT=KULOUT,FMT='('' NMINICE= '',I1&
    & ,'' NDECOLAT='',I3&
    & )')&
@@ -2026,7 +2070,10 @@ IF (LOUTPUT) THEN
    & )')&
    & NMCICA,NREDGLW,NREDGSW
 
-  WRITE(UNIT=KULOUT,FMT='('' RSUN FROM YOESW = '',6F10.5)')RSUN
+  IF (ALLOCATED(RSUN)) &
+   &  WRITE(UNIT=KULOUT,FMT='('' RSUN  FROM YOESW = '',6F10.5)')(RSUN(I),I=1,NSW)
+  IF (ALLOCATED(RSUN2)) &
+   &  WRITE(UNIT=KULOUT,FMT='('' RSUN2 FROM YOESW = '',6F10.5)')(RSUN2(I),I=1,NSW)
 
 ENDIF
 

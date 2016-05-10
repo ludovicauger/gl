@@ -15,6 +15,7 @@ SAVE
 ! CFNVAREPS : pfn for accumulated fields for VAREPS
 ! CFNGG : pfn for trajectory grid point data file
 ! CFNRF : pfn for background=first guess/reference spectral data file
+! CFNRFBDP : pfn for boundary pert in grid-point space
 ! CFNAN : pfn for analysis field during simulation spectral data file
 ! CFNGR : pfn for gradient field during simulation spectral data file
 ! CFNINSH : pfn for spectral part of increment field during simulation 
@@ -22,6 +23,7 @@ SAVE
 ! CFNISH : pfn for initial spectral data file
 ! CFNIGG : pfn for initial grid point data file
 ! CFNGSH : pfn for initial point of the minimization spectral data file
+! CFNGSHBDP : pfn for boundary pert in spectral space
 ! CFNGGG : pfn for initial point of the minimization grid point data file
 ! CFNDDH : pfn for files produced by the DDH diagnostics.
 ! CFNHWF : pfn for history witness file
@@ -74,6 +76,7 @@ CHARACTER(LEN=16) :: CFNPL
 CHARACTER(LEN=16) :: CFNVAREPS
 CHARACTER(LEN=16) :: CNMCA
 CHARACTER(LEN=16) :: CFNRF
+CHARACTER(LEN=16) :: CFNRFBDP
 CHARACTER(LEN=16) :: CFANS
 CHARACTER(LEN=16) :: CFNAN
 CHARACTER(LEN=16) :: CFNGR
@@ -81,6 +84,7 @@ CHARACTER(LEN=16) :: CFNINSH
 CHARACTER(LEN=16) :: CFNINGG
 CHARACTER(LEN=256):: CFNHWF
 CHARACTER(LEN=16) :: CFNGSH
+CHARACTER(LEN=16) :: CFNGSHBDP
 CHARACTER(LEN=16) :: CFNGGG
 CHARACTER(LEN=16) :: CFNDDH
 CHARACTER(LEN=200):: CFPATH

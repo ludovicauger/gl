@@ -41,6 +41,20 @@ SUBROUTINE SU0PHY(KULOUT)
 
 !     Modifications.
 !     --------------
+!      Modified by F. Bouyssel  : 2001-03-03 LRRMESSP
+!      Modified by J.M. Piriou  : 2001-11-27 LSRCONT
+!      Modified by J.M. Piriou  : 2002-11-15 LNEBNXR
+!      Modified by F. Bouyssel  : 2002-06-25 LCVPPLIS and LRRGUST
+!      R. El Khatib : 2001-08-07 Pruning options
+!      P. Marquet  : 02-02-14 YOMPHY
+!      P. Marquet  : 02-06-18 LBCCOND (Becht/Chab ACCOND)
+!      P. Marquet  : 02-08-30 LCVRAV3    (old ACCVIMP_V3)
+!      J.M. Piriou  : 2002-01-10 set default values to operational ones.
+!      Modified by A.Beljaars   : 2002-11-12 LECURR (Ocean current)
+!      Modified by Y. Bouteloup : 2002-03-05 LO3ABC
+!      Modified 08-2002 C. Smith : use "w" as prognostic variable in the
+!       semi-lag advection of vertical divergence in the NH model.
+!      Modified by F. Bouyssel  : 2002-12-18 Cleaning of LCVPPLIS
 !      Modified by E. Bazile      : 2003-02-13 LFPCOR
 !      Modified by E. Bazile      : 2003-02-18 LNOIAS
 !      Modified by M. Janiskova : 2003-05 set-up for ECMWF stat.cloud scheme
@@ -133,6 +147,8 @@ SUBROUTINE SU0PHY(KULOUT)
 !                           LCOMOD/LCAMOD replace GCOMOD of yomphy0
 !      J. Masek, Apr-2016: Exponential-random overlap and true direct flux
 !      for ACRANEB2 radiation.
+!      N. Gustafsson 13 Apr 2016: Add LOBSC1 to Minim and screening
+!             to enable surfex in trajectory run for 4D-Var
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -148,7 +164,7 @@ USE YOEWCOU  , ONLY : YREWCOU
 USE YOECLDP  , ONLY : YRECLDP
 USE YOPHLC   , ONLY : YRPHLC
 USE YOMCT0   , ONLY : LECMWF    ,NCONF    ,LR3D     ,LR2D     ,&
- & LRETCFOU ,LWRTCFOU, LAROME,LSCREEN,LSFXLSM ,LSLPHY
+ & LRETCFOU ,LWRTCFOU, LAROME,LOBSC1,LSCREEN,LSFXLSM ,LSLPHY
 USE YOMVRTL  , ONLY : L131TL
 USE YOPHNC   , ONLY : YRPHNC
 USE YOEPHLI  , ONLY : YREPHLI
@@ -367,7 +383,7 @@ LOGICAL , POINTER ::  LRTRUEBBC
 LOGICAL , POINTER ::  LRTRUEDIR
 LOGICAL , POINTER ::  LGLT
 LOGICAL , POINTER ::  LEDR
-
+LOGICAL , POINTER ::  LHLRADUPD
 INTEGER(KIND=JPIM), POINTER :: NLWFR, NLOOPLW, NCO2CLIMYY1, NCO2CLIMYY2, &
  & NCO2CLIMN1, NCO2CLIMN2, NCO2CLIMFRQ, NSTPW, NPRACCL, NPHYINT
 
@@ -647,6 +663,7 @@ LCVPPKF => YRPHY%LCVPPKF
 LSMOOTHMELT => YRPHY%LSMOOTHMELT
 LADJCLD => YRPHY%LADJCLD
 LGCHECKMV => YRPHY%LGCHECKMV
+LHLRADUPD => YRPHY%LHLRADUPD
 
 LRDUST => YRARPHY%LRDUST
 LBUFLUX => YRARPHY%LBUFLUX
@@ -964,6 +981,8 @@ LACDIFUS=.FALSE.
 LFLUSO=.FALSE.
 L2MICRO=.FALSE.
 
+!HIRLAM RADIATION SUGGESTIONS (SWITCH IN YOMPHY, NAMPHY)
+LHLRADUPD=.FALSE.
 LZ0HSREL=.FALSE.
 
 NBITER=2
@@ -1501,7 +1520,7 @@ ELSE
       LRDEPOS=.FALSE.
       LRCO2=.FALSE.
       NPHY = JPHYARO
-      IF (LSCREEN .OR. (NCONF == 131)) THEN
+      IF (LSCREEN .OR. (NCONF == 131) .OR. LOBSC1) THEN
         LSOLV=.TRUE.
         LFGEL=.TRUE.
       ENDIF
@@ -1532,7 +1551,7 @@ CALL POSNAM(NULNAM,'NAMARPHY')
 READ(NULNAM,NAMARPHY)
 ! Work-around for PGI compiler bug
 YRARPHY%CCOUPLING=CCOUPLING
-IF(LMSE) THEN
+IF(LMSE .AND. .NOT.(LSCREEN .OR. (NCONF == 131) .OR. LOBSC1)) THEN
   LSOLV=.FALSE.
   LFGEL=.FALSE.
   LSNV=.FALSE.
@@ -1795,9 +1814,9 @@ ENDIF
 IF(LMPA.AND.LSIMPH) THEN
   ! * Simplified physics is not consistent with AROME physics
   !   concerning most of the physical parameterizations.
-  IERR=IERR+1
-  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SU0PHY: ERROR NR ',IERR,' !!!'
-  WRITE(KULOUT,'(1X,A)') ' SU0PHY: LMPA and LSIMPH cannot be both to T.'
+!  IERR=IERR+1
+!  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SU0PHY: ERROR NR ',IERR,' !!!'
+  WRITE(KULOUT,'(1X,A)') ' SU0PHY: LMPA and LSIMPH both set to T.'
 ENDIF
 
 ! * Choice for shallow convection in Arome

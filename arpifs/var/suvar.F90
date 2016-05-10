@@ -78,7 +78,7 @@ USE YOMCOSJB , ONLY : LJBZERO, LJPZERO, LJLZERO, LJTZERO
 USE YOMVAR   , ONLY : JPNRFT   ,NREFTS   ,NANATS   ,NGRATS   ,&
  & CFNSIGB  ,CFNSIGA  ,CFNSIGF  ,CFNPCV,&
  & NITER    ,NSIMU    ,NINFRA   ,NITER_MIN,NMIMP    ,NSIM4D   ,NDIAG    ,&
- & NFRREF   ,NFRANA   ,NFRGRA   ,NSIM4DL  ,&
+ & NFRREF   ,NFRANA   ,NFRGRA   ,NSIM4DL  ,MSIME, LBGPERT, DELTA, &
  & NUPTRA   ,MUPTRA   ,NUPTRA_RANGE, NPCVECS  ,NBGVECS  ,NWRIEVEC ,&
  & NHEVECS  ,NSSBGV_COUNT       ,NSSHEV_COUNT       ,&
  & NFGFCLEN ,RDX      ,ALPHAG   ,ALPHAV, RXMIN ,EVBCGL   ,&
@@ -103,7 +103,7 @@ USE YOMVAR   , ONLY : JPNRFT   ,NREFTS   ,NANATS   ,NGRATS   ,&
  & LBACKGE, LBACKGECV,LBACKGERENORM, LUSEWAVRENORM, LCONSTANTZFCE, LFEMARSF, LFEMARSF_RAW, LFEMARSD, LFEMARSD_WRITERAW, &
  & LJBIMPACT, LJCIMPACT, &
  & LENDA, LMONITOR_OBSTATFC, LSLADREP, LVECADIN, &
- & LWRISB_VPROF, LTOY42, LSUSPQLIM, LSPINT, DATE_TIME_WINDOW_END
+ & LWRISB_VPROF, LTOY42, LSUSPQLIM, LSPINT, DATE_TIME_WINDOW_END, LCHRESINCR
 USE YOMVRTLX, ONLY : LMINI, L801TL
 !     -------------------------------------------------------------------------
 
@@ -140,6 +140,11 @@ IF (LHOOK) CALL DR_HOOK('SUVAR',0,ZHOOK_HANDLE)
 !        1.1 YOMJQ variables.
 
 LSTATMERR = .FALSE.
+!       random perturbations 
+LBGPERT = .FALSE.
+DELTA   = 1.
+MSIME   = 0
+
 
 !        1.2 TRAJECTORY_MOD variables.
 
@@ -411,6 +416,7 @@ LSUSPQLIM=(.NOT.LELAM)
 DATE_TIME_WINDOW_END=0 ! not DOCTOR compliant name, name must start by N
 LMONITOR_OBSTATFC=.FALSE.
 LENDA=.FALSE.
+LCHRESINCR = .FALSE.
 
 !      ----------------------------------------------------------------
 
@@ -481,6 +487,8 @@ IF (LTEST) THEN
   WRITE(KULOUT,'('' SUVAR: LTEST = T => LREFINC = F'')')
   LREFINC=.FALSE.
 ENDIF
+
+IF (NCONF == 131 .AND. LBGPERT) LBACKG=.TRUE.
 ! ky: one must choose between these two redundant testings.
 ! resetting
 IF (LECMWF .AND. LFCOBS) THEN
@@ -491,6 +499,12 @@ ENDIF
 IF (LECMWF .AND. LFCOBS .AND. (.NOT.LREFINC)) THEN
   CALL ABOR1(' SUVAR: LECMWF=T and LFCOBS requires LREFINC=T.')
 ENDIF
+
+IF (LBGPERT .AND. NCONF /= 131) CALL ABOR1('LBGPERT requires c131')
+
+IF (LBGPERT .AND. NBGVECS == 0)&
+ & CALL ABOR1('LBGPERT requires randomozation, but NBGVECS=0')
+
 
 ! resetting: make sure AN diagnostics switches don't interfere with other configurations.
 IF (NCONF/100 /= 1) THEN

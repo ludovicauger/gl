@@ -13,9 +13,11 @@
                       PRED2R3, PRED2THR3, PBLL_O_E, PETHETA,        &
                       PEMOIST, PREDTH1, PREDR1, PPHI3, PPSI3, PD,   &
                       PFWTH,PFWR,PFTH2,PFR2,PFTHR,                  &
-                      PTHLP,PRP,PSIGS                          )
+                      PTHLP,PRP,MFMOIST,PSIGS                  )
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+      USE MODD_CTURB, ONLY : LHARAT
+
 !     ###############################################################
 !
 !
@@ -25,13 +27,13 @@
 !!    PURPOSE
 !!    -------
 !       The purpose of this routine is to compute the vertical turbulent
-!     fluxes of the evolutive variables and give back the source
-!     terms to the main program.    In the case of large horizontal meshes,
+!     fluxes of the evolutive variables and give back the source 
+!     terms to the main program.	In the case of large horizontal meshes,
 !     the divergence of these vertical turbulent fluxes represent the whole
 !     effect of the turbulence but when the three-dimensionnal version of
 !     the turbulence scheme is activated (CTURBDIM="3DIM"), these divergences
-!     are completed in the next routine TURB_HOR.
-!         An arbitrary degree of implicitness has been implemented for the
+!     are completed in the next routine TURB_HOR. 
+!		  An arbitrary degree of implicitness has been implemented for the 
 !     temporal treatment of these diffusion terms.
 !       The vertical boundary conditions are as follows:
 !           *  at the bottom, the surface fluxes are prescribed at the same
@@ -39,8 +41,8 @@
 !           *  at the top, the turbulent fluxes are set to 0.
 !       It should be noted that the condensation has been implicitely included
 !     in this turbulence scheme by using conservative variables and computing
-!     the subgrid variance of a statistical variable s indicating the presence
-!     or not of condensation in a given mesh.
+!     the subgrid variance of a statistical variable s indicating the presence 
+!     or not of condensation in a given mesh. 
 !
 !!**  METHOD
 !!    ------
@@ -49,30 +51,30 @@
 !!      implicit scheme (a Crank-Nicholson type with coefficients different
 !!      than 0.5), which allows to vary the degree of implicitness of the
 !!      formulation.
-!!           The different prognostic variables are treated one by one.
-!!      The contributions of each turbulent fluxes are cumulated into the
-!!      tendency  PRvarS, and into the dynamic and thermal production of
+!!      	 The different prognostic variables are treated one by one. 
+!!      The contributions of each turbulent fluxes are cumulated into the 
+!!      tendency  PRvarS, and into the dynamic and thermal production of 
 !!      TKE if necessary.
-!!
-!!      In section 2 and 3, the thermodynamical fields are considered.
+!!        
+!!			 In section 2 and 3, the thermodynamical fields are considered.
 !!      Only the turbulent fluxes of the conservative variables
-!!      (Thetal and Rnp stored in PRx(:,:,:,1))  are computed.
-!!       Note that the turbulent fluxes at the vertical
+!!      (Thetal and Rnp stored in PRx(:,:,:,1))  are computed. 
+!!       Note that the turbulent fluxes at the vertical 
 !!      boundaries are given either by the soil scheme for the surface one
-!!      ( at the same instant as the others fluxes) and equal to 0 at the
-!!      top of the model. The thermal production is computed by vertically
+!!      ( at the same instant as the others fluxes) and equal to 0 at the 
+!!      top of the model. The thermal production is computed by vertically 
 !!      averaging the turbulent flux and multiply this flux at the mass point by
 !!      a function ETHETA or EMOIST, which preform the transformation from the
-!!      conservative variables to the virtual potential temperature.
-!!
-!!      In section 4, the variance of the statistical variable
-!!      s indicating presence or not of condensation, is determined in function
+!!      conservative variables to the virtual potential temperature. 
+!!     
+!! 	    In section 4, the variance of the statistical variable
+!!      s indicating presence or not of condensation, is determined in function 
 !!      of the turbulent moments of the conservative variables and its
-!!      squarred root is stored in PSIGS. This information will be completed in
-!!      the horizontal turbulence if the turbulence dimensionality is not
+!!      squarred root is stored in PSIGS. This information will be completed in 
+!!      the horizontal turbulence if the turbulence dimensionality is not 
 !!      equal to "1DIM".
 !!
-!!      In section 5, the x component of the stress tensor is computed.
+!!			 In section 5, the x component of the stress tensor is computed.
 !!      The surface flux <u'w'> is computed from the value of the surface
 !!      fluxes computed in axes linked to the orography ( i", j" , k"):
 !!        i" is parallel to the surface and in the direction of the maximum
@@ -80,53 +82,53 @@
 !!        j" is also parallel to the surface and in the normal direction of
 !!           the maximum slope
 !!        k" is the normal to the surface
-!!      In order to prevent numerical instability, the implicit scheme has
-!!      been extended to the surface flux regarding to its dependence in
-!!      function of U. The dependence in function of the other components
+!!      In order to prevent numerical instability, the implicit scheme has 
+!!      been extended to the surface flux regarding to its dependence in 
+!!      function of U. The dependence in function of the other components 
 !!      introduced by the different rotations is only explicit.
-!!      The turbulent fluxes are used to compute the dynamic production of
+!!      The turbulent fluxes are used to compute the dynamic production of 
 !!      TKE. For the last TKE level ( located at PDZZ(:,:,IKB)/2 from the
-!!      ground), an harmonic extrapolation from the dynamic production at
+!!      ground), an harmonic extrapolation from the dynamic production at 
 !!      PDZZ(:,:,IKB) is used to avoid an evaluation of the gradient of U
 !!      in the surface layer.
 !!
 !!         In section 6, the same steps are repeated but for the y direction
-!!      and in section 7, a diagnostic computation of the W variance is
+!!		  and in section 7, a diagnostic computation of the W variance is 
 !!      performed.
 !!
-!!         In section 8, the turbulent fluxes for the scalar variables are
+!!         In section 8, the turbulent fluxes for the scalar variables are 
 !!      computed by the same way as the conservative thermodynamical variables
 !!
-!!
+!!            
 !!    EXTERNAL
 !!    --------
-!!      GX_U_M, GY_V_M, GZ_W_M :  cartesian gradient operators
-!!      GX_U_UW,GY_V_VW          (X,Y,Z) represent the direction of the gradient
-!!                               _(M,U,...)_ represent the localization of the
+!!      GX_U_M, GY_V_M, GZ_W_M :  cartesian gradient operators 
+!!      GX_U_UW,GY_V_VW	         (X,Y,Z) represent the direction of the gradient
+!!                               _(M,U,...)_ represent the localization of the 
 !!                               field to be derivated
-!!                               _(M,UW,...) represent the localization of the
-!!                               field derivated
-!!
+!!                               _(M,UW,...) represent the localization of the 
+!!                               field	derivated
+!!                               
 !!
 !!      MXM,MXF,MYM,MYF,MZM,MZF
-!!                             :  Shuman functions (mean operators)
+!!                             :  Shuman functions (mean operators)     
 !!      DXF,DYF,DZF,DZM
-!!                             :  Shuman functions (difference operators)
-!!
+!!                             :  Shuman functions (difference operators)     
+!!                               
 !!      SUBROUTINE TRIDIAG     : to compute the splitted implicit evolution
 !!                               of a variable located at a mass point
 !!
 !!      SUBROUTINE TRIDIAG_WIND: to compute the splitted implicit evolution
 !!                               of a variable located at a wind point
 !!
-!!      FUNCTIONs ETHETA and EMOIST  :
+!!      FUNCTIONs ETHETA and EMOIST  :  
 !!            allows to compute:
 !!            - the coefficients for the turbulent correlation between
-!!            any variable and the virtual potential temperature, of its
-!!            correlations with the conservative potential temperature and
+!!            any variable and the virtual potential temperature, of its 
+!!            correlations with the conservative potential temperature and 
 !!            the humidity conservative variable:
 !!            -------              -------              -------
-!!            A' Thv'  =  ETHETA   A' Thl'  +  EMOIST   A' Rnp'
+!!            A' Thv'  =  ETHETA   A' Thl'  +  EMOIST   A' Rnp'  
 !!
 !!
 !!    IMPLICIT ARGUMENTS
@@ -145,7 +147,7 @@
 !!
 !!      Module MODD_PARAMETERS
 !!
-!!           JPVEXT_TURB     : number of vertical external points
+!!           JPVEXT     : number of vertical external points
 !!           JPHEXT     : number of horizontal external points
 !!
 !!
@@ -160,34 +162,34 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original       August   19, 1994
-!!      Modifications: February 14, 1995 (J.Cuxart and J.Stein)
+!!      Modifications: February 14, 1995 (J.Cuxart and J.Stein) 
 !!                                  Doctorization and Optimization
-!!      Modifications: March 21, 1995 (J.M. Carriere)
+!!      Modifications: March 21, 1995 (J.M. Carriere) 
 !!                                  Introduction of cloud water
-!!      Modifications: June  14, 1995 (J.Cuxart and J. Stein)
+!!      Modifications: June  14, 1995 (J.Cuxart and J. Stein) 
 !!                                 Phi3 and Psi3 at w-point + bug in the all
-!!                                 or nothing condens.
-!!      Modifications: Sept  15, 1995 (J.Cuxart and J. Stein)
+!!                                 or nothing condens. 
+!!      Modifications: Sept  15, 1995 (J.Cuxart and J. Stein) 
 !!                                 Change the DP computation at the ground
-!!      Modifications: October 10, 1995 (J.Cuxart and J. Stein)
+!!      Modifications: October 10, 1995 (J.Cuxart and J. Stein) 
 !!                                 Psi for scal var and LES tools
 !!      Modifications: November 10, 1995 (J. Stein)
-!!                                 change the surface relations
+!!                                 change the surface	relations 
 !!      Modifications: February 20, 1995 (J. Stein) optimization
-!!      Modifications: May 21, 1996 (J. Stein)
-!!                                  bug in the vertical flux of the V wind
+!!      Modifications: May 21, 1996 (J. Stein) 
+!!                                  bug in the vertical flux of the V wind 
 !!                                  component for explicit computation
-!!      Modifications: May 21, 1996 (N. wood)
+!!      Modifications: May 21, 1996 (N. wood) 
 !!                                  modify the computation of the vertical
 !!                                   part or the surface tangential flux
 !!      Modifications: May 21, 1996 (P. Jabouille)
 !!                                  same modification in the Y direction
-!!
+!!      
 !!      Modifications: Sept 17, 1996 (J. Stein) change the moist case by using
 !!                                  Pi instead of Piref + use Atheta and Amoist
 !!
-!!      Modifications: Nov  24, 1997 (V. Masson) removes the DO loops
-!!      Modifications: Mar  31, 1998 (V. Masson) splits the routine TURB_VER_THERMO_FLUX
+!!      Modifications: Nov  24, 1997 (V. Masson) removes the DO loops 
+!!      Modifications: Mar  31, 1998 (V. Masson) splits the routine TURB_VER_THERMO_FLUX 
 !!      Modifications: Oct  18, 2000 (V. Masson) LES computations
 !!      Modifications: Dec  01, 2000 (V. Masson) conservation of energy from
 !!                                               surface flux in 1DIM case
@@ -195,10 +197,11 @@
 !!                     Nov  06, 2002 (V. Masson) LES budgets
 !!                     October 2009 (G. Tanguy) add ILENCH=LEN(YCOMMENT) after
 !!                                              change of YCOMMENT
-!!                     2012-02 (Y. Seity) add possibility to run with reversed
+!!                     2012-02 (Y. Seity) add possibility to run with reversed 
 !!                                              vertical levels
+!!      Modifications  July 2015 (Wim de Rooy) LHARATU switch
 !!--------------------------------------------------------------------------
-!
+!       
 !*      0. DECLARATIONS
 !          ------------
 !
@@ -212,8 +215,8 @@ USE MODI_GRADIENT_U
 USE MODI_GRADIENT_V
 USE MODI_GRADIENT_W
 USE MODI_GRADIENT_M
-USE MODI_SHUMAN
-USE MODI_TRIDIAG
+USE MODI_SHUMAN 
+USE MODI_TRIDIAG 
 USE MODE_FMWRIT
 USE MODI_LES_MEAN_SUBGRID
 USE MODI_PRANDTL
@@ -227,14 +230,14 @@ IMPLICIT NONE
 !
 !
 !
-INTEGER,                INTENT(IN)   :: KKA           !near ground array index
+INTEGER,                INTENT(IN)   :: KKA           !near ground array index  
 INTEGER,                INTENT(IN)   :: KKU           !uppest atmosphere array index
 INTEGER,                INTENT(IN)   :: KKL           !vert. levels type 1=MNH -1=ARO
 INTEGER,                INTENT(IN)   :: KRR           ! number of moist var.
 INTEGER,                INTENT(IN)   :: KRRL          ! number of liquid water var.
 INTEGER,                INTENT(IN)   :: KRRI          ! number of ice water var.
 LOGICAL,                INTENT(IN)   ::  OCLOSE_OUT   ! switch for syncronous
-                                                      ! file opening
+                                                      ! file opening       
 LOGICAL,                INTENT(IN)   ::  OTURB_FLX    ! switch to write the
                                  ! turbulent fluxes in the syncronous FM-file
 CHARACTER*4,            INTENT(IN)   ::  HTURBDIM     ! dimensionality of the
@@ -242,7 +245,7 @@ CHARACTER*4,            INTENT(IN)   ::  HTURBDIM     ! dimensionality of the
 CHARACTER*4,            INTENT(IN)   ::  HTOM         ! type of Third Order Moment
 REAL,                   INTENT(IN)   ::  PIMPL, PEXPL ! Coef. for temporal disc.
 CHARACTER(LEN=*),       INTENT(IN)   ::  HFMFILE      ! Name of the output
-                                                      ! FM-file
+                                                      ! FM-file 
 CHARACTER(LEN=*),       INTENT(IN)   ::  HLUOUT       ! Output-listing name for
                                                       ! model n
 !
@@ -252,30 +255,33 @@ REAL, DIMENSION(:,:),   INTENT(IN)   ::  PDIRCOSZW    ! Director Cosinus of the
                                                       ! normal to the ground surface
 !
 REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PRHODJ       ! dry density * grid volum
-REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PTHVREF      ! ref. state Virtual
-                                                      ! Potential Temperature
+REAL, DIMENSION(:,:,:), INTENT(IN)   ::  MFMOIST      ! moist mass flux dual scheme
+
+REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PTHVREF      ! ref. state Virtual 
+                                                      ! Potential Temperature 
 !
 REAL, DIMENSION(:,:),   INTENT(IN)   ::  PSFTHM,PSFRM ! surface fluxes at time
-!                                                     ! t - deltat
+!                                                     ! t - deltat 
 !
 REAL, DIMENSION(:,:),   INTENT(IN)   ::  PSFTHP,PSFRP ! surface fluxes at time
-!                                                     ! t + deltat
+!                                                     ! t + deltat 
 !
-REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PWM
+REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PWM 
 ! Vertical wind
-REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PTHLM
+REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PTHLM 
 ! potential temperature at t-Delta t
-REAL, DIMENSION(:,:,:,:), INTENT(IN) ::  PRM          ! Mixing ratios
+REAL, DIMENSION(:,:,:,:), INTENT(IN) ::  PRM          ! Mixing ratios 
                                                       ! at t-Delta t
-REAL, DIMENSION(:,:,:,:), INTENT(IN) ::  PSVM         ! Mixing ratios
+REAL, DIMENSION(:,:,:,:), INTENT(IN) ::  PSVM         ! Mixing ratios 
 !
 REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PTKEM        ! TKE at time t
-REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PLM          ! Turb. mixing length
-REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PLEPS        ! dissipative length
+! In case LHARATU=TRUE, PLM already includes all stability corrections
+REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PLM          ! Turb. mixing length   
+REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PLEPS        ! dissipative length   
 REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PLOCPEXNM    ! Lv(T)/Cp/Exnref at time t-1
-REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PATHETA      ! coefficients between
+REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PATHETA      ! coefficients between 
 REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PAMOIST      ! s and Thetal and Rnp
-REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PSRCM        ! normalized
+REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PSRCM        ! normalized 
 ! 2nd-order flux s'r'c/2Sigma_s2 at t-1 multiplied by Lambda_3
 REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PBETA        ! buoyancy coefficient
 REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PSQRT_TKE    ! sqrt(e)
@@ -316,17 +322,23 @@ REAL, DIMENSION(SIZE(PTHLM,1),SIZE(PTHLM,2),SIZE(PTHLM,3))  ::  &
        ZF,       & ! Flux in dTh/dt =-dF/dz (evaluated at t-1)(or rt instead of Th)
        ZDFDDTDZ, & ! dF/d(dTh/dz)
        ZDFDDRDZ, & ! dF/d(dr/dz)
-       Z3RDMOMENT  ! 3 order term in flux or variance equation
-INTEGER             :: IRESP        ! Return code of FM routines
-INTEGER             :: IGRID        ! C-grid indicator in LFIFM file
+       Z3RDMOMENT, & ! 3 order term in flux or variance equation
+! Estimate of full level length and dissipation length scale in case LHARATU
+       PLMF,     & ! estimate full level length scale from half levels (sub optimal)
+       PLEPSF      ! estimate full level diss length scale from half levels (sub optimal)
+
+INTEGER             :: IRESP        ! Return code of FM routines 
+INTEGER             :: IGRID        ! C-grid indicator in LFIFM file 
 INTEGER             :: ILENCH       ! Length of comment string in LFIFM file
 INTEGER             :: IKB,IKE      ! I index values for the Beginning and End
+INTEGER             :: IKU  ! array sizes
+
                                     ! mass points of the domain in the 3 direct.
 INTEGER             :: I1,I2        ! For ZCOEFF allocation
 CHARACTER (LEN=100) :: YCOMMENT     ! comment string in LFIFM file
 CHARACTER (LEN=16)  :: YRECFM       ! Name of the desired field in LFIFM file
 REAL, DIMENSION(:,:,:),ALLOCATABLE  :: ZCOEFF
-                                    ! coefficients for the uncentred gradient
+                                    ! coefficients for the uncentred gradient 
                                     ! computation near the ground
 !
 REAL :: ZTIME1, ZTIME2
@@ -345,6 +357,7 @@ LOGICAL :: GFTHR    ! flag to use w'th'r'
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('TURB_VER_THERMO_CORR',0,ZHOOK_HANDLE)
 
+IKU=SIZE(PTKEM,3)
 IKB=KKA+JPVEXT_TURB*KKL
 IKE=KKU-JPVEXT_TURB*KKL
 I1=MIN(KKA+JPVEXT_TURB*KKL,KKA+JPVEXT_TURB*KKL+2*KKL)
@@ -354,7 +367,7 @@ ALLOCATE(ZCOEFF(SIZE(PDZZ,1),SIZE(PDZZ,2),I1:I2))
 !
 GUSERV = (KRR/=0)
 !
-!  compute the coefficients for the uncentred gradient computation near the
+!  compute the coefficients for the uncentred gradient computation near the 
 !  ground
 ZCOEFF(:,:,IKB+2*KKL)= - PDZZ(:,:,IKB+KKL) /      &
        ( (PDZZ(:,:,IKB+2*KKL)+PDZZ(:,:,IKB+KKL)) * PDZZ(:,:,IKB+2*KKL) )
@@ -363,7 +376,20 @@ ZCOEFF(:,:,IKB+KKL)=   (PDZZ(:,:,IKB+2*KKL)+PDZZ(:,:,IKB+KKL)) /      &
 ZCOEFF(:,:,IKB)= - (PDZZ(:,:,IKB+2*KKL)+2.*PDZZ(:,:,IKB+KKL)) /      &
        ( (PDZZ(:,:,IKB+2*KKL)+PDZZ(:,:,IKB+KKL)) * PDZZ(:,:,IKB+KKL) )
 !
+!
+IF (LHARAT) THEN
+PLMF=MZF(KKA,KKU,KKL,PLM)
+PLEPSF=PLMF
+!  function MZF produces -999 for level IKU (82 for 80 levels)
+!  so put these to normal value as this level (82) is indeed calculated
+PLMF(:,:,IKU)=0.001
+PLEPSF(:,:,IKU)=0.001
+ZKEFF(:,:,:) = PLM(:,:,:) * SQRT(PTKEM(:,:,:)) + 50*MFMOIST(:,:,:)
+ELSE
 ZKEFF(:,:,:) = MZM(KKA,KKU,KKL, PLM(:,:,:) * SQRT(PTKEM(:,:,:)) )
+ENDIF
+!
+
 !
 ! Flags for 3rd order quantities
 !
@@ -387,10 +413,15 @@ END IF
 !             --------------------------------------------------------
 !
 !
-!*       4.2  <THl THl>
+!*       4.2  <THl THl> 
 !
 ! Compute the turbulent variance F and F' at time t-dt.
+!
+IF (LHARAT) THEN
+  ZF      (:,:,:) = PLMF*PLEPSF*MZF(KKA,KKU,KKL,PDTH_DZ**2)
+ELSE
   ZF      (:,:,:) = XCTV*PLM*PLEPS*MZF(KKA,KKU,KKL,PPHI3*PDTH_DZ**2)
+ENDIF
   ZDFDDTDZ(:,:,:) = 0.     ! this term, because of discretization, is treated separately
   !
   ! Effect of 3rd order terms in temperature flux (at mass point)
@@ -445,28 +476,42 @@ END IF
         + PIMPL * ZDFDDTDZ * MZF(KKA,KKU,KKL,DZM(KKA,KKU,KKL,PTHLP - PTHLM) / PDZZ )
   !
   ! special case near the ground ( uncentred gradient )
-  ZFLXZ(:,:,IKB) = XCTV * PPHI3(:,:,IKB+KKL) * PLM(:,:,IKB)   &
-     * PLEPS(:,:,IKB)                                         &
+  IF (LHARAT) THEN
+  ZFLXZ(:,:,IKB) =  PLMF(:,:,IKB)   &
+     * PLEPSF(:,:,IKB)                                         &
   *( PEXPL *                                                  &
      ( ZCOEFF(:,:,IKB+2*KKL)*PTHLM(:,:,IKB+2*KKL)             &
-      +ZCOEFF(:,:,IKB+KKL  )*PTHLM(:,:,IKB+KKL  )             &
+      +ZCOEFF(:,:,IKB+KKL  )*PTHLM(:,:,IKB+KKL  )             & 
       +ZCOEFF(:,:,IKB      )*PTHLM(:,:,IKB  )   )**2          &
     +PIMPL *                                                  &
      ( ZCOEFF(:,:,IKB+2*KKL)*PTHLP(:,:,IKB+2*KKL)             &
       +ZCOEFF(:,:,IKB+KKL  )*PTHLP(:,:,IKB+KKL  )             &
       +ZCOEFF(:,:,IKB      )*PTHLP(:,:,IKB  )   )**2          &
-   )
+   ) 
+   ELSE
+  ZFLXZ(:,:,IKB) = XCTV * PPHI3(:,:,IKB+KKL) * PLM(:,:,IKB)   &
+     * PLEPS(:,:,IKB)                                         &
+  *( PEXPL *                                                  &
+     ( ZCOEFF(:,:,IKB+2*KKL)*PTHLM(:,:,IKB+2*KKL)             &
+      +ZCOEFF(:,:,IKB+KKL  )*PTHLM(:,:,IKB+KKL  )             & 
+      +ZCOEFF(:,:,IKB      )*PTHLM(:,:,IKB  )   )**2          &
+    +PIMPL *                                                  &
+     ( ZCOEFF(:,:,IKB+2*KKL)*PTHLP(:,:,IKB+2*KKL)             &
+      +ZCOEFF(:,:,IKB+KKL  )*PTHLP(:,:,IKB+KKL  )             &
+      +ZCOEFF(:,:,IKB      )*PTHLP(:,:,IKB  )   )**2          &
+   ) 
+   ENDIF
   !
-  ZFLXZ(:,:,KKA) = ZFLXZ(:,:,IKB)
+  ZFLXZ(:,:,KKA) = ZFLXZ(:,:,IKB) 
   !
   ZFLXZ = MAX(0., ZFLXZ)
   !
   IF (KRRL > 0)  THEN
-    PSIGS(:,:,:) = ZFLXZ(:,:,:) * PATHETA(:,:,:)**2
+    PSIGS(:,:,:) = ZFLXZ(:,:,:) * PATHETA(:,:,:)**2 
   END IF
   !
   !
-  ! stores <THl THl>
+  ! stores <THl THl>  
   IF ( OTURB_FLX .AND. OCLOSE_OUT ) THEN
     YRECFM  ='THL_VVAR'
     YCOMMENT='X_Y_Z_THL_VVAR (KELVIN**2)'
@@ -479,22 +524,26 @@ END IF
 !
   IF (LLES_CALL) THEN
     CALL SECOND_MNH(ZTIME1)
-    CALL LES_MEAN_SUBGRID( ZFLXZ, X_LES_SUBGRID_Thl2 )
+    CALL LES_MEAN_SUBGRID( ZFLXZ, X_LES_SUBGRID_Thl2 ) 
     CALL LES_MEAN_SUBGRID( MZF(KKA,KKU,KKL,PWM)*ZFLXZ, X_LES_RES_W_SBG_Thl2 )
-    CALL LES_MEAN_SUBGRID( -2.*XCTD*PSQRT_TKE*ZFLXZ/PLEPS, X_LES_SUBGRID_DISS_Thl2 )
-    CALL LES_MEAN_SUBGRID( PETHETA*ZFLXZ, X_LES_SUBGRID_ThlThv )
-    CALL LES_MEAN_SUBGRID( -XA3*PBETA*PETHETA*ZFLXZ, X_LES_SUBGRID_ThlPz, .TRUE. )
+    CALL LES_MEAN_SUBGRID( -2.*XCTD*PSQRT_TKE*ZFLXZ/PLEPS, X_LES_SUBGRID_DISS_Thl2 ) 
+    CALL LES_MEAN_SUBGRID( PETHETA*ZFLXZ, X_LES_SUBGRID_ThlThv ) 
+    CALL LES_MEAN_SUBGRID( -XA3*PBETA*PETHETA*ZFLXZ, X_LES_SUBGRID_ThlPz, .TRUE. ) 
     CALL SECOND_MNH(ZTIME2)
     XTIME_LES = XTIME_LES + ZTIME2 - ZTIME1
   END IF
 !
   IF ( KRR /= 0 ) THEN
 !
-!*       4.3  <THl Rnp>
+!*       4.3  <THl Rnp>    
 !
 !
     ! Compute the turbulent variance F and F' at time t-dt.
+IF (LHARAT) THEN
+    ZF      (:,:,:) = PLMF*PLEPSF*MZF(KKA,KKU,KKL,PDTH_DZ*PDR_DZ)
+ELSE
     ZF      (:,:,:) = XCTV*PLM*PLEPS*MZF(KKA,KKU,KKL,0.5*(PPHI3+PPSI3)*PDTH_DZ*PDR_DZ)
+ENDIF
     ZDFDDTDZ(:,:,:) = 0.     ! this term, because of discretization, is treated separately
     ZDFDDRDZ(:,:,:) = 0.     ! this term, because of discretization, is treated separately
     !
@@ -550,6 +599,17 @@ END IF
       & PD,PLEPS,PSQRT_TKE,PBLL_O_E,PEMOIST) * PFTHR
     END IF
     !
+    IF (LHARAT) THEN
+    ZFLXZ(:,:,:)   = ZF                                                     &
+        + PIMPL * PLMF*PLEPSF*0.5                                        &
+          * MZF(KKA,KKU,KKL, ( 2.  & 
+                 ) *PDR_DZ  *DZM(KKA,KKU,KKL,PTHLP - PTHLM       ) / PDZZ               &
+                +( 2.                                                    &
+                 ) *PDTH_DZ *DZM(KKA,KKU,KKL,PRP   - PRM(:,:,:,1)) / PDZZ               &
+               )                                                            &
+        + PIMPL * ZDFDDTDZ * MZF(KKA,KKU,KKL,DZM(KKA,KKU,KKL,PTHLP - PTHLM(:,:,:)) / PDZZ )         &
+        + PIMPL * ZDFDDRDZ * MZF(KKA,KKU,KKL,DZM(KKA,KKU,KKL,PRP   - PRM(:,:,:,1)) / PDZZ )
+    ELSE
     ZFLXZ(:,:,:)   = ZF                                                     &
         + PIMPL * XCTV*PLM*PLEPS*0.5                                        &
           * MZF(KKA,KKU,KKL, ( D_PHI3DTDZ_O_DDTDZ(PPHI3,PREDTH1,PREDR1,PRED2TH3,PRED2THR3,HTURBDIM,GUSERV) & ! d(phi3*dthdz)/ddthdz term
@@ -561,33 +621,58 @@ END IF
                )                                                            &
         + PIMPL * ZDFDDTDZ * MZF(KKA,KKU,KKL,DZM(KKA,KKU,KKL,PTHLP - PTHLM(:,:,:)) / PDZZ )         &
         + PIMPL * ZDFDDRDZ * MZF(KKA,KKU,KKL,DZM(KKA,KKU,KKL,PRP   - PRM(:,:,:,1)) / PDZZ )
+    ENDIF
     !
     ! special case near the ground ( uncentred gradient )
-    ZFLXZ(:,:,IKB) =                                            &
-    (XCHT1 * PPHI3(:,:,IKB+KKL) + XCHT2 * PPSI3(:,:,IKB+KKL))   &
+    IF (LHARAT) THEN
+    ZFLXZ(:,:,IKB) =                                            & 
+    (1. )   &
     *( PEXPL *                                                  &
        ( ZCOEFF(:,:,IKB+2*KKL)*PTHLM(:,:,IKB+2*KKL)             &
-        +ZCOEFF(:,:,IKB+KKL  )*PTHLM(:,:,IKB+KKL  )             &
+        +ZCOEFF(:,:,IKB+KKL  )*PTHLM(:,:,IKB+KKL  )             & 
         +ZCOEFF(:,:,IKB      )*PTHLM(:,:,IKB      ))            &
       *( ZCOEFF(:,:,IKB+2*KKL)*PRM(:,:,IKB+2*KKL,1)             &
-        +ZCOEFF(:,:,IKB+KKL  )*PRM(:,:,IKB+KKL,1  )             &
+        +ZCOEFF(:,:,IKB+KKL  )*PRM(:,:,IKB+KKL,1  )             & 
         +ZCOEFF(:,:,IKB      )*PRM(:,:,IKB  ,1    ))            &
       +PIMPL *                                                  &
        ( ZCOEFF(:,:,IKB+2*KKL)*PTHLP(:,:,IKB+2*KKL)             &
         +ZCOEFF(:,:,IKB+KKL  )*PTHLP(:,:,IKB+KKL  )             &
         +ZCOEFF(:,:,IKB      )*PTHLP(:,:,IKB      ))            &
       *( ZCOEFF(:,:,IKB+2*KKL)*PRP(:,:,IKB+2*KKL  )             &
-        +ZCOEFF(:,:,IKB+KKL  )*PRP(:,:,IKB+KKL    )             &
+        +ZCOEFF(:,:,IKB+KKL  )*PRP(:,:,IKB+KKL    )             & 
         +ZCOEFF(:,:,IKB      )*PRP(:,:,IKB        ))            &
-     )
-    !
-    ZFLXZ(:,:,KKA) = ZFLXZ(:,:,IKB)
+     ) 
+    ELSE 
+    ZFLXZ(:,:,IKB) =                                            & 
+    (XCHT1 * PPHI3(:,:,IKB+KKL) + XCHT2 * PPSI3(:,:,IKB+KKL))   &
+    *( PEXPL *                                                  &
+       ( ZCOEFF(:,:,IKB+2*KKL)*PTHLM(:,:,IKB+2*KKL)             &
+        +ZCOEFF(:,:,IKB+KKL  )*PTHLM(:,:,IKB+KKL  )             & 
+        +ZCOEFF(:,:,IKB      )*PTHLM(:,:,IKB      ))            &
+      *( ZCOEFF(:,:,IKB+2*KKL)*PRM(:,:,IKB+2*KKL,1)             &
+        +ZCOEFF(:,:,IKB+KKL  )*PRM(:,:,IKB+KKL,1  )             & 
+        +ZCOEFF(:,:,IKB      )*PRM(:,:,IKB  ,1    ))            &
+      +PIMPL *                                                  &
+       ( ZCOEFF(:,:,IKB+2*KKL)*PTHLP(:,:,IKB+2*KKL)             &
+        +ZCOEFF(:,:,IKB+KKL  )*PTHLP(:,:,IKB+KKL  )             &
+        +ZCOEFF(:,:,IKB      )*PTHLP(:,:,IKB      ))            &
+      *( ZCOEFF(:,:,IKB+2*KKL)*PRP(:,:,IKB+2*KKL  )             &
+        +ZCOEFF(:,:,IKB+KKL  )*PRP(:,:,IKB+KKL    )             & 
+        +ZCOEFF(:,:,IKB      )*PRP(:,:,IKB        ))            &
+     ) 
+    ENDIF
+    !    
+    ZFLXZ(:,:,KKA) = ZFLXZ(:,:,IKB) 
     !
       IF ( KRRL > 0 ) THEN
+!
+!   
+!  NB PATHETA is -b in Chaboureau Bechtold 2002 which explains the + sign here
+
       PSIGS(:,:,:) = PSIGS(:,:,:) +     &
                      2. * PATHETA(:,:,:) * PAMOIST(:,:,:) * ZFLXZ(:,:,:)
     END IF
-    ! stores <THl Rnp>
+    ! stores <THl Rnp>   
     IF ( OTURB_FLX .AND. OCLOSE_OUT ) THEN
       YRECFM  ='THLRCONS_VCOR'
       YCOMMENT='X_Y_Z_THLRCONS_VCOR (KELVIN*KG/KG)'
@@ -598,25 +683,29 @@ END IF
 !
 ! and we store in LES configuration
 !
-    IF (LLES_CALL) THEN
+IF (LLES_CALL) THEN
       CALL SECOND_MNH(ZTIME1)
-      CALL LES_MEAN_SUBGRID( ZFLXZ, X_LES_SUBGRID_THlRt )
+      CALL LES_MEAN_SUBGRID( ZFLXZ, X_LES_SUBGRID_THlRt ) 
       CALL LES_MEAN_SUBGRID( MZF(KKA,KKU,KKL,PWM)*ZFLXZ, X_LES_RES_W_SBG_ThlRt )
-      CALL LES_MEAN_SUBGRID( -2.*XCTD*PSQRT_TKE*ZFLXZ/PLEPS, X_LES_SUBGRID_DISS_ThlRt )
-      CALL LES_MEAN_SUBGRID( PETHETA*ZFLXZ, X_LES_SUBGRID_RtThv )
-      CALL LES_MEAN_SUBGRID( -XA3*PBETA*PETHETA*ZFLXZ, X_LES_SUBGRID_RtPz, .TRUE. )
-      CALL LES_MEAN_SUBGRID( PEMOIST*ZFLXZ, X_LES_SUBGRID_ThlThv , .TRUE. )
-      CALL LES_MEAN_SUBGRID( -XA3*PBETA*PEMOIST*ZFLXZ, X_LES_SUBGRID_ThlPz, .TRUE. )
+      CALL LES_MEAN_SUBGRID( -2.*XCTD*PSQRT_TKE*ZFLXZ/PLEPS, X_LES_SUBGRID_DISS_ThlRt ) 
+      CALL LES_MEAN_SUBGRID( PETHETA*ZFLXZ, X_LES_SUBGRID_RtThv ) 
+      CALL LES_MEAN_SUBGRID( -XA3*PBETA*PETHETA*ZFLXZ, X_LES_SUBGRID_RtPz, .TRUE. ) 
+      CALL LES_MEAN_SUBGRID( PEMOIST*ZFLXZ, X_LES_SUBGRID_ThlThv , .TRUE. ) 
+      CALL LES_MEAN_SUBGRID( -XA3*PBETA*PEMOIST*ZFLXZ, X_LES_SUBGRID_ThlPz, .TRUE. ) 
       CALL SECOND_MNH(ZTIME2)
       XTIME_LES = XTIME_LES + ZTIME2 - ZTIME1
-    END IF
-!
+END IF
+! 
 !
 !*       4.4  <Rnp Rnp>
 !
 !
     ! Compute the turbulent variance F and F' at time t-dt.
+IF (LHARAT) THEN
+    ZF      (:,:,:) = PLMF*PLEPSF*MZF(KKA,KKU,KKL,PDR_DZ**2)
+  ELSE
     ZF      (:,:,:) = XCTV*PLM*PLEPS*MZF(KKA,KKU,KKL,PPSI3*PDR_DZ**2)
+ENDIF
     ZDFDDRDZ(:,:,:) = 0.     ! this term, because of discretization, is treated separately
     !
     ! Effect of 3rd order terms in temperature flux (at mass point)
@@ -661,34 +750,56 @@ END IF
         ZDFDDRDZ = ZDFDDRDZ + D_M3_R2_WTHR_O_DDRDZ(KKA,KKU,KKL,PREDR1,PREDTH1,&
         & PD,PLEPS,PSQRT_TKE,PBLL_O_E,PETHETA,PDR_DZ) * PFTHR
       END IF
-
+  
     END IF
     !
+  IF (LHARAT) THEN
     ZFLXZ(:,:,:)   = ZF                                                              &
-          + PIMPL * XCTV*PLM*PLEPS                                                   &
+          + PIMPL * PLMF*PLEPSF                                                  &
+            *MZF(KKA,KKU,KKL,2.*PDR_DZ*    &
+                 DZM(KKA,KKU,KKL,PRP - PRM(:,:,:,1)) / PDZZ                                   ) &
+          + PIMPL * ZDFDDRDZ * MZF(KKA,KKU,KKL,DZM(KKA,KKU,KKL,PRP - PRM(:,:,:,1)) / PDZZ )
+   ELSE
+    ZFLXZ(:,:,:)   = ZF                                                              &
+          + PIMPL * XCTV*PLM*PLEPS                                                  &
             *MZF(KKA,KKU,KKL,D_PSI3DRDZ2_O_DDRDZ(PPSI3,PREDR1,PREDTH1,PRED2R3,PRED2THR3,PDR_DZ,HTURBDIM,GUSERV)    &
                  *DZM(KKA,KKU,KKL,PRP - PRM(:,:,:,1)) / PDZZ                                   ) &
           + PIMPL * ZDFDDRDZ * MZF(KKA,KKU,KKL,DZM(KKA,KKU,KKL,PRP - PRM(:,:,:,1)) / PDZZ )
+  ENDIF
     !
     ! special case near the ground ( uncentred gradient )
-    ZFLXZ(:,:,IKB) = XCHV * PPSI3(:,:,IKB+KKL) * PLM(:,:,IKB)   &
-        * PLEPS(:,:,IKB)                                        &
+  IF (LHARAT) THEN
+    ZFLXZ(:,:,IKB) =  PLMF(:,:,IKB)   &
+        * PLEPSF(:,:,IKB)                                        &
     *( PEXPL *                                                  &
        ( ZCOEFF(:,:,IKB+2*KKL)*PRM(:,:,IKB+2*KKL,1)             &
-        +ZCOEFF(:,:,IKB+KKL  )*PRM(:,:,IKB+KKL,1  )             &
+        +ZCOEFF(:,:,IKB+KKL  )*PRM(:,:,IKB+KKL,1  )             & 
         +ZCOEFF(:,:,IKB      )*PRM(:,:,IKB  ,1    ))**2         &
       +PIMPL *                                                  &
        ( ZCOEFF(:,:,IKB+2*KKL)*PRP(:,:,IKB+2*KKL)               &
         +ZCOEFF(:,:,IKB+KKL  )*PRP(:,:,IKB+KKL  )               &
         +ZCOEFF(:,:,IKB      )*PRP(:,:,IKB      ))**2           &
-     )
+     ) 
+   ELSE
+    ZFLXZ(:,:,IKB) = XCHV * PPSI3(:,:,IKB+KKL) * PLM(:,:,IKB)   &
+        * PLEPS(:,:,IKB)                                        &
+    *( PEXPL *                                                  &
+       ( ZCOEFF(:,:,IKB+2*KKL)*PRM(:,:,IKB+2*KKL,1)             &
+        +ZCOEFF(:,:,IKB+KKL  )*PRM(:,:,IKB+KKL,1  )             & 
+        +ZCOEFF(:,:,IKB      )*PRM(:,:,IKB  ,1    ))**2         &
+      +PIMPL *                                                  &
+       ( ZCOEFF(:,:,IKB+2*KKL)*PRP(:,:,IKB+2*KKL)               &
+        +ZCOEFF(:,:,IKB+KKL  )*PRP(:,:,IKB+KKL  )               &
+        +ZCOEFF(:,:,IKB      )*PRP(:,:,IKB      ))**2           &
+     ) 
+  ENDIF
     !
-    ZFLXZ(:,:,KKA) = ZFLXZ(:,:,IKB)
+    ZFLXZ(:,:,KKA) = ZFLXZ(:,:,IKB) 
     !
     IF ( KRRL > 0 ) THEN
       PSIGS(:,:,:) = PSIGS(:,:,:) + PAMOIST(:,:,:) **2 * ZFLXZ(:,:,:)
     END IF
-    ! stores <Rnp Rnp>
+    ! stores <Rnp Rnp>    
     IF ( OTURB_FLX .AND. OCLOSE_OUT ) THEN
       YRECFM  ='RTOT_VVAR'
       YCOMMENT='X_Y_Z_RTOT_VVAR (KG/KG **2)'
@@ -701,11 +812,11 @@ END IF
     !
     IF (LLES_CALL) THEN
       CALL SECOND_MNH(ZTIME1)
-      CALL LES_MEAN_SUBGRID( ZFLXZ, X_LES_SUBGRID_Rt2 )
+      CALL LES_MEAN_SUBGRID( ZFLXZ, X_LES_SUBGRID_Rt2 ) 
       CALL LES_MEAN_SUBGRID( MZF(KKA,KKU,KKL,PWM)*ZFLXZ, X_LES_RES_W_SBG_Rt2 )
-      CALL LES_MEAN_SUBGRID( PEMOIST*ZFLXZ, X_LES_SUBGRID_RtThv , .TRUE. )
+      CALL LES_MEAN_SUBGRID( PEMOIST*ZFLXZ, X_LES_SUBGRID_RtThv , .TRUE. ) 
       CALL LES_MEAN_SUBGRID( -XA3*PBETA*PEMOIST*ZFLXZ, X_LES_SUBGRID_RtPz, .TRUE. )
-      CALL LES_MEAN_SUBGRID( -2.*XCTD*PSQRT_TKE*ZFLXZ/PLEPS, X_LES_SUBGRID_DISS_Rt2 )
+      CALL LES_MEAN_SUBGRID( -2.*XCTD*PSQRT_TKE*ZFLXZ/PLEPS, X_LES_SUBGRID_DISS_Rt2 ) 
       CALL SECOND_MNH(ZTIME2)
       XTIME_LES = XTIME_LES + ZTIME2 - ZTIME1
     END IF
@@ -720,6 +831,9 @@ END IF
     PSIGS(:,:,KKA) = PSIGS(:,:,IKB)
     PSIGS(:,:,KKU) = PSIGS(:,:,IKE)
     PSIGS(:,:,:) =  SQRT( MAX (PSIGS(:,:,:) , 0.) )
+! Wim de Rooy: bug removal in MUSC by solution Laura Rontu
+!    PSIGS(:,:,:) =  MAX (PSIGS(:,:,:) , 1.E-12) 
+!    PSIGS(:,:,:) =  SQRT( PSIGS(:,:,:)  )
   END IF
 
 !

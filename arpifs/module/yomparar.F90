@@ -54,6 +54,7 @@ LOGICAL :: LOLSMC      ! Land/sea mask for cloud droplet number conc.
 LOGICAL :: LOTOWNC     ! Town mask for cloud droplet number conc.
 
 LOGICAL :: LOCND2      ! Separate solid and liquid phase
+LOGICAL :: LGRSN       ! Turn graupel to snow for high supersaturation wrt ice 
 REAL(KIND=JPRB) :: RADGR,RADSN  ! Tuning of ice for radiation, TO BE REMOVED
 
 REAL(KIND=JPRB) :: VSIGQSAT ! coeff applied to qsat variance contribution
@@ -131,6 +132,8 @@ INTEGER(KIND=JPIM) :: NDTCHEM
 LOGICAL :: LAROBU_ENABLE
 !* for turbulence scheme
 REAL(KIND=JPRB) :: XLINI ! minimum bl89 mixing length
+LOGICAL :: LHARATU !  if true RACMO turbulence is used
+                   !  (yet only to be used in combination with EDMFm convection (DUAL))
 !* Subgrid precipitation scheme
 CHARACTER (LEN=4) :: CSUBG_AUCV_RC ! type of rc->rr autoconversion scheme
 CHARACTER(LEN=80) :: CSUBG_RC_RR_ACCR ! type of rc rc autoconversion

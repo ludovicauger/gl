@@ -45,6 +45,7 @@ SUBROUTINE SAVMINI(YDGEOMETRY,YDVAZX,CDFILE)
 !      T.Wilhelmsson 26-Aug-2009 Move multiprocessor I/O to SAVMINI2
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      K. Yessad (July 2014): Move some variables.
+!      N. Gustafsson (April 2016) Adaption for LAM geometry
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -75,7 +76,7 @@ CHARACTER :: CLUPTRA*2
 CHARACTER :: CLFN*128
 REAL(KIND=JPRB), ALLOCATABLE :: ZBUF(:)
 
-INTEGER(KIND=JPIM) :: IDIMR, IOMASTER, ISTEP, IBUF(3)
+INTEGER(KIND=JPIM) :: IDIMR, IOMASTER, ISTEP, IBUF(4)
 TYPE(TYPE_IOSTREAM) :: YL_IOSTREAM
 TYPE(TYPE_IOREQUEST) :: YL_IOREQUEST
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -123,7 +124,8 @@ CALL SETUP_IOREQUEST(YL_IOREQUEST,'RAW')
 IF (MYPROC==IOMASTER) THEN
   IBUF(1) = YDVAZX%NSIZEG
   IBUF(2) = YDVAZX%NSMAX
-  IBUF(3) = YDVAZX%NSERR
+  IBUF(3) = YDVAZX%NMSMAX
+  IBUF(4) = YDVAZX%NSERR
   IDIMR   = YDVAZX%NSIZEG
 ELSE
   IDIMR=1

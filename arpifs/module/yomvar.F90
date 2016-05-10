@@ -171,6 +171,7 @@ SAVE
 !     2) IF NANATS(0)>0 NANATS(0) SIGNIFICANT NUMBERS IN
 ! NANATS ARE THEN CONSIDERED AND :
 !       ACTION FOR NSIM4D=NANATS(.)*NFRANA
+! MSIME   : number of the current emsemble member 
 
 !========= WRITES CURRENT GRADIENT ON FILES =================
 
@@ -217,6 +218,11 @@ SAVE
 ! LSPINT     : .T. = the low resolution fg and analyses will be directly read into
 !                    the high resolution run and padded with zeros (ECMWF only)
 ! DATE_TIME_WINDOW_END  integer date and time of 4dvar window end
+! LBGPERT  : .T. = RANDBG perturbations
+! DELTA : scaling factor of the size of random perturbations
+! LCHRESINCR : .F. : Read control vector, change resolution in control vector
+!                  space, transform to analysis incremnt, add to background
+!                  and write out (HIRLAM)
 INTEGER(KIND=JPIM), PARAMETER :: JPNRFT=40
 INTEGER(KIND=JPIM) :: NREFTS(0:JPNRFT)
 INTEGER(KIND=JPIM) :: NANATS(0:JPNRFT)
@@ -236,6 +242,7 @@ INTEGER(KIND=JPIM) :: NFRREF
 INTEGER(KIND=JPIM) :: NFRANA
 INTEGER(KIND=JPIM) :: NFRGRA
 INTEGER(KIND=JPIM) :: NSIM4DL
+INTEGER(KIND=JPIM) :: MSIME
 INTEGER(KIND=JPIM) :: NUPTRA
 INTEGER(KIND=JPIM) :: MUPTRA
 INTEGER(KIND=JPIM) :: NPCVECS
@@ -272,6 +279,7 @@ REAL(KIND=JPRB) :: CTOPBGE
 REAL(KIND=JPRB) :: CAMTBGE     
 REAL(KIND=JPRB) :: RCOEFCO2         ! Cooef. std. CO2 MACC
 REAL(KIND=JPRB) :: RCOEFCH4         ! Cooef. std. CH4 MACC
+REAL(KIND=JPRB) :: DELTA
 LOGICAL :: LFCOBS
 LOGICAL :: LFCOBSTEST
 LOGICAL :: LTEST
@@ -350,6 +358,8 @@ LOGICAL :: LJBIMPACT = .FALSE.
 LOGICAL :: LJCIMPACT = .FALSE.
 LOGICAL :: LMONITOR_OBSTATFC = .FALSE.
 LOGICAL :: LENDA = .FALSE.
+LOGICAL :: LBGPERT = .false.
+LOGICAL :: LCHRESINCR
 INTEGER(KIND=JPIM) :: NUPTRA_RANGE = 0
 INTEGER(KIND=JPIM) :: N_INFO_CONTENT_METHOD
 INTEGER(KIND=JPIM) :: N_INFO_CONTENT_SEED

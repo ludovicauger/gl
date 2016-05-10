@@ -2,15 +2,17 @@
       SUBROUTINE  ARO_TURB_MNH( KKA,KKU,KKL,KLON,KLEV,KRR,KRRL,KRRI,KSV, &
                 KTCOUNT, PTSTEP,                                      &
                 PZZ, PZZF, PZZTOP,                                    &
-                PRHODJ, PTHVREF,PRHODREF,HINST_SFU,                   &
+                PRHODJ, PTHVREF,PRHODREF,HINST_SFU,HMF_UPDRAFT,       &
                 PSFTH,PSFRV,PSFSV,PSFU,PSFV,                          &
                 PPABSM,PUM,PVM,PWM,PTKEM,PEPSM,PSVM,PSRCM,            &
                 PUT,PVT,PWT, PTHM,PRM,                                &
                 PRUS,PRVS,PRWS,PRTHS,PRRS,PRSVS,PRTKES,PREPSS,        &
                 PSIGS,OSUBG_COND,                                     &
+                PFLXZTHVMF,PLENGTHM,PLENGTHH,MFMOIST,                 &
                 PDRUS_TURB,PDRVS_TURB,                                &
                 PDRTHLS_TURB,PDRRTS_TURB,PDRSVS_TURB,                 &
-                PFLXZTHVMF,PDP,PTP,PTPMF,PTDIFF,PTDISS,PEDR)
+                PDP,PTP,PTPMF,PTDIFF,PTDISS,PEDR)
+
 
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
@@ -59,6 +61,7 @@
 !!    -------------
 !!      Original    10/03/03
 !!      2012-02 Y. Seity,  add possibility to run with reversed vertical levels
+!!      2015-07 Wim de Rooy  possibility to run with LHARATU=TRUE (Racmo turbulence scheme)
 !!
 !-------------------------------------------------------------------------------
 !
@@ -90,7 +93,7 @@ INTEGER,                  INTENT(IN)   :: KRRI      ! Number of ice variables
 INTEGER,                  INTENT(IN)   :: KSV     ! Number of passive scalar
 INTEGER,                  INTENT(IN)   :: KTCOUNT  ! Temporal loop counter
 
-
+CHARACTER (LEN=4), INTENT(IN)     :: HMF_UPDRAFT   ! Type of mass flux scheme
 REAL,                     INTENT(IN)   :: PTSTEP   ! Time step
 !
 !
@@ -99,6 +102,8 @@ REAL, DIMENSION(KLON,1,KLEV),   INTENT(IN)   :: PZZF    ! Height of level
 REAL, DIMENSION(KLON),          INTENT(IN)   :: PZZTOP  ! Height of highest level
 
 REAL, DIMENSION(KLON,1,KLEV),   INTENT(INOUT)   :: PRHODJ  !Dry density * Jacobian
+! MFMOIST used in case LHARATU=TRUE
+REAL, DIMENSION(KLON,1,KLEV),   INTENT(INOUT)   :: MFMOIST  !Moist mass flux from Dual scheme
 REAL, DIMENSION(KLON,1,KLEV), INTENT(INOUT)     ::  PTHVREF   ! Virtual Potential
                                         ! Temperature of the reference state
 REAL, DIMENSION(KLON,1,KLEV), INTENT(INOUT)     ::  PRHODREF  ! dry density of the
@@ -123,6 +128,10 @@ REAL, DIMENSION(KLON,1,KLEV),   INTENT(INOUT) ::  PSRCM       ! Second-order flu
                       ! s'rc'/2Sigma_s2 at time t-1 multiplied by Lambda_3
 !
 REAL, DIMENSION(KLON,1,KLEV), INTENT(INOUT)   ::  PUT,PVT,PWT ! Wind  at t
+!
+! PLENGTHM, PLENGTH used in case LHARATU=true
+REAL, DIMENSION(KLON,1,KLEV), INTENT(INOUT)   :: PLENGTHM, PLENGTHH  ! length scales vdfexcu
+
 !
 !   thermodynamical variables which are transformed in conservative var.
 REAL, DIMENSION(KLON,1,KLEV),   INTENT(INOUT) ::  PTHM       ! pot. temp.
@@ -216,7 +225,7 @@ REAL,DIMENSION(KLON,1,KLEV+2)         :: ZZZ        ! Local value of PZZ
 REAL,DIMENSION(KLON,1,KLEV+2)         :: ZRHODJ,ZTHVREF,ZRHODREF,ZPABSM,ZUM,&
   & ZVM,ZWM,ZTKEM,ZSRCM,ZUT,ZVT,ZWT,ZTHM,ZRUS,ZRVS,ZRWS,ZRTHS,ZRTKES,ZSIGS,&
   & ZDRUS_TURB,ZDRVS_TURB,ZDRTHLS_TURB,ZFLXZTHVMF,ZDRRTS_TURB,ZDP,ZTP,ZTPMF,&
-  & ZTDIFF,ZTDISS,ZEDR
+  & ZTDIFF,ZTDISS,ZEDR,ZLENGTHM,ZLENGTHH,ZMFMOIST
 REAL,DIMENSION(KLON,1,KLEV+2,KRR)     :: ZRM,ZRRS
 !
 !
@@ -352,6 +361,10 @@ CALL ADD_BOUNDS(1,KLON,KLEV,1,PRWS,ZRWS)
 CALL ADD_BOUNDS(1,KLON,KLEV,1,PRTHS,ZRTHS)
 CALL ADD_BOUNDS(1,KLON,KLEV,1,PRTKES,ZRTKES)
 CALL ADD_BOUNDS(1,KLON,KLEV,1,PFLXZTHVMF,ZFLXZTHVMF)
+CALL ADD_BOUNDS(1,KLON,KLEV,1,PLENGTHM,ZLENGTHM)
+CALL ADD_BOUNDS(1,KLON,KLEV,1,PLENGTHH,ZLENGTHH)
+CALL ADD_BOUNDS(1,KLON,KLEV,1,MFMOIST,ZMFMOIST)
+!PLENGTHM,PLENGTHH MFMOIST
 DO JRR=1,KRR
   CALL ADD_BOUNDS(1,KLON,KLEV,1,PRM(:,:,:,JRR),ZRM(:,:,:,JRR))
   CALL ADD_BOUNDS(1,KLON,KLEV,1,PRRS(:,:,:,JRR),ZRRS(:,:,:,JRR))
@@ -415,13 +428,15 @@ ZCOEF_AMPL_SAT=0.0
 
 CALL TURB (KLEV+2,1,KKL,IMI, KRR, KRRL, KRRI, HLBCX, HLBCY, ISPLIT,IMI, &
    & OCLOSE_OUT,OTURB_FLX,OTURB_DIAG,OSUBG_COND,ORMC01,    &
-   & HTURBDIM,HTURBLEN,'NONE','NONE', HINST_SFU,ZIMPL,     &
+   & HTURBDIM,HTURBLEN,'NONE','NONE', HINST_SFU,           &
+   & HMF_UPDRAFT,ZIMPL,                                    &
    & 2*PTSTEP, 2*PTSTEP, 2*PTSTEP,                         &
    & HFMFILE,HLUOUT,ZDXX,ZDYY,ZDZZ,ZDZX,ZDZY,ZZZ,          &
    & ZDIRCOSXW,ZDIRCOSYW,ZDIRCOSZW,ZCOSSLOPE,ZSINSLOPE,    &
    & ZRHODJ,ZTHVREF,ZRHODREF,                              &
    & PSFTH,PSFRV,PSFSV,PSFU,PSFV,                          &
    & ZPABSM,ZUM,ZVM,ZWM,ZTKEM,ZSVM,ZSRCM,                  &
+   & ZLENGTHM,ZLENGTHH,ZMFMOIST,                           &
    & ZBL_DEPTH,ZSBL_DEPTH,                                 &
    & ZUT,ZVT,ZWT,ZCEI,ZCEI_MIN,ZCEI_MAX,ZCOEF_AMPL_SAT,    &
    & ZTHM,ZRM, &
