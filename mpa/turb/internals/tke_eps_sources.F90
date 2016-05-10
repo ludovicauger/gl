@@ -5,7 +5,7 @@
                     & HTURBLEN,HTURBDIM,                               &
                     & HFMFILE,HLUOUT,OCLOSE_OUT,OTURB_DIAG,            &
                  & PTP,PRTKES,PRTHLS,PCOEF_DISS,PTDIFF,PTDISS, &
-                 & PEDR)
+                 & PEDR,YDDDH)
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##################################################################
@@ -135,6 +135,8 @@ USE MODI_BUDGET
 USE MODE_FMWRIT
 USE MODI_LES_MEAN_SUBGRID
 !
+USE DDH_MIX, ONLY  : TYP_DDH
+!
 !!!!!AROME!!USE MODE_ll
 !!!!!AROME!!USE MODD_ARGSLIST_ll, ONLY : LIST_ll
 !
@@ -179,6 +181,7 @@ REAL, DIMENSION(:,:,:),  INTENT(IN)   ::  PCOEF_DISS   ! 1/(Cph*Exner)
 REAL, DIMENSION(:,:,:),  INTENT(OUT)  ::  PTDIFF     ! Diffusion TKE term
 REAL, DIMENSION(:,:,:),  INTENT(OUT)  ::  PTDISS     ! Dissipation TKE term
 REAL, DIMENSION(:,:,:),  INTENT(OUT)   ::  PEDR         ! EDR 
+TYPE(TYP_DDH), INTENT(INOUT) :: YDDDH
 !
 !
 !
@@ -328,18 +331,18 @@ IF (LBUDGET_TKE) THEN
 ! add the dynamical production
 !
   PRTKES(:,:,:) = PRTKES(:,:,:) + PDP(:,:,:) * PRHODJ(:,:,:)
-  CALL BUDGET (PRTKES(:,:,:),5,'DP_BU_RTKE')
+  CALL BUDGET (PRTKES(:,:,:),5,'DP_BU_RTKE',YDDDH)
 !
 ! add the thermal production
 !
   PRTKES(:,:,:) = PRTKES(:,:,:) + PTP(:,:,:) * PRHODJ(:,:,:)
-  CALL BUDGET (PRTKES(:,:,:),5,'TP_BU_RTKE')
+  CALL BUDGET (PRTKES(:,:,:),5,'TP_BU_RTKE',YDDDH)
 !
 ! add the dissipation
 !
 PRTKES(:,:,:) = PRTKES(:,:,:) - XCED * SQRT(PTKEM(:,:,:)) / PLEPS(:,:,:) * &
                 (PEXPL*PTKEM(:,:,:) + PIMPL*ZRES(:,:,:)) * PRHODJ(:,:,:)
-CALL BUDGET (PRTKES(:,:,:),5,'DISS_BU_RTKE')
+CALL BUDGET (PRTKES(:,:,:),5,'DISS_BU_RTKE',YDDDH)
 END IF 
 !
 !*       2.5  computes the final RTKE and stores the whole turbulent transport
@@ -352,7 +355,7 @@ PRTKES(:,:,:) = ZRES(:,:,:) * PRHODJ(:,:,:) / PTSTEP
 !
 ! stores the whole turbulent transport
 !
-IF (LBUDGET_TKE) CALL BUDGET (PRTKES(:,:,:),5,'TR_BU_RTKE')
+IF (LBUDGET_TKE) CALL BUDGET (PRTKES(:,:,:),5,'TR_BU_RTKE',YDDDH)
 !
 !
 !----------------------------------------------------------------------------

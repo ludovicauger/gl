@@ -5,7 +5,7 @@
                                   PZZF, PRHODJ, PEXNREF,&
                                   PPABSM, PTHT, PRT, PSIGS, &
                                   PMFCONV, PRC_MF, PRI_MF, PCF_MF, &
-                                  PTHS, PRS,  PSRCS, PCLDFR)
+                                  PTHS, PRS,  PSRCS, PCLDFR,YDDDH)
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################################
@@ -85,6 +85,8 @@ USE MODD_BUDGET
 USE MODI_ICE_ADJUST
 USE MODI_BUDGET
 !
+USE DDH_MIX , ONLY : TYP_DDH
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of dummy arguments :
@@ -130,6 +132,7 @@ REAL, DIMENSION(KLON,1,KLEV),   INTENT(OUT)   :: PSRCS ! Second-order flux
                                                  ! multiplied by Lambda_3
 REAL, DIMENSION(KLON,1,KLEV), INTENT(INOUT)   :: PCLDFR! Cloud fraction
 !
+TYPE(TYP_DDH), INTENT(INOUT) :: YDDDH
 !
 !*       0.2   Declarations of local variables :
 
@@ -273,14 +276,14 @@ END SELECT
 !*       3.3  STORE THE BUDGET TERMS
 !            ----------------------
 !
-!IF (LBUDGET_RV) CALL BUDGET (PRS(:,:,:,1) * PRHODJ(:,:,:), 6,'NEGA_BU_RRV')
-!IF (LBUDGET_RC) CALL BUDGET (PRS(:,:,:,2) * PRHODJ(:,:,:), 7,'NEGA_BU_RRC')
-!IF (LBUDGET_RR) CALL BUDGET (PRS(:,:,:,3) * PRHODJ(:,:,:), 8,'NEGA_BU_RRR')
-!IF (LBUDGET_RI) CALL BUDGET (PRS(:,:,:,4) * PRHODJ(:,:,:) ,9,'NEGA_BU_RRI')
-!IF (LBUDGET_RS) CALL BUDGET (PRS(:,:,:,5) * PRHODJ(:,:,:),10,'NEGA_BU_RRS')
-!IF (LBUDGET_RG) CALL BUDGET (PRS(:,:,:,6) * PRHODJ(:,:,:),11,'NEGA_BU_RRG')
-!IF (LBUDGET_RH) CALL BUDGET (PRS(:,:,:,7) * PRHODJ(:,:,:),12,'NEGA_BU_RRH')
-!IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)  * PRHODJ(:,:,:), 4,'NEGA_BU_RTH')
+!IF (LBUDGET_RV) CALL BUDGET (PRS(:,:,:,1) * PRHODJ(:,:,:), 6,'NEGA_BU_RRV',YDDDH)
+!IF (LBUDGET_RC) CALL BUDGET (PRS(:,:,:,2) * PRHODJ(:,:,:), 7,'NEGA_BU_RRC',YDDDH)
+!IF (LBUDGET_RR) CALL BUDGET (PRS(:,:,:,3) * PRHODJ(:,:,:), 8,'NEGA_BU_RRR',YDDDH)
+!IF (LBUDGET_RI) CALL BUDGET (PRS(:,:,:,4) * PRHODJ(:,:,:) ,9,'NEGA_BU_RRI',YDDDH)
+!IF (LBUDGET_RS) CALL BUDGET (PRS(:,:,:,5) * PRHODJ(:,:,:),10,'NEGA_BU_RRS',YDDDH)
+!IF (LBUDGET_RG) CALL BUDGET (PRS(:,:,:,6) * PRHODJ(:,:,:),11,'NEGA_BU_RRG',YDDDH)
+!IF (LBUDGET_RH) CALL BUDGET (PRS(:,:,:,7) * PRHODJ(:,:,:),12,'NEGA_BU_RRH',YDDDH)
+!IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)  * PRHODJ(:,:,:),4,'NEGA_BU_RTH',YDDDH)
 
 
 !
@@ -308,7 +311,7 @@ END SELECT
         & PRCS=PRS(:,:,:,2), PTHS=PTHS,PSRCS=PSRCS, PCLDFR=PCLDFR, &
         & PRRT=PRT(:,:,:,3), PRRS=PRS(:,:,:,3), PRIT=PRT(:,:,:,4), &
         & PRIS=PRS(:,:,:,4), PRST=PRT(:,:,:,5), PRSS=PRS(:,:,:,5), &
-        & PRGT=PRT(:,:,:,6), PRGS=PRS(:,:,:,6) )
+        & PRGT=PRT(:,:,:,6), PRGS=PRS(:,:,:,6) ,YDDDH=YDDDH)
     ELSE
       CALL ICE_ADJUST ( KKA=KKA,KKU=KKU,KKL=KKL,KRR=KRR,KMI= KMI,&
         & HFMFILE= HFMFILE, HLUOUT= HLUOUT, &
@@ -323,8 +326,8 @@ END SELECT
         & PRCS=PRS(:,:,:,2), PTHS=PTHS,PSRCS=PSRCS, PCLDFR=PCLDFR, &
         & PRRT=PRT(:,:,:,3), PRRS=PRS(:,:,:,3), PRIT=PRT(:,:,:,4), &
         & PRIS=PRS(:,:,:,4), PRST=PRT(:,:,:,5), PRSS=PRS(:,:,:,5), &
-        & PRGT=PRT(:,:,:,6), PRGS=PRS(:,:,:,6), PRHT=PRT(:,:,:,7), &
-        & PRHS=PRS(:,:,:,7) )
+        & PRGT=PRT(:,:,:,6), PRGS=PRS(:,:,:,6), YDDDH=YDDDH,       &
+        & PRHT=PRT(:,:,:,7), PRHS=PRS(:,:,:,7) )
     ENDIF
 !
 !-------------------------------------------------------------------------------

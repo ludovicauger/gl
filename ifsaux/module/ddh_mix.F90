@@ -19,6 +19,11 @@
 USE PARKIND1, ONLY: JPIM, JPRB
 USE YOMHOOK,ONLY : LHOOK,DR_HOOK
 USE YOMLUN_IFSAUX,ONLY: NULOUT
+USE YOMLDDH, ONLY : YRLDDH !LDDH_OMP
+USE YOMMDDH, ONLY : YRMDDH !NDHIDH, NFIELDS3D_OFFSET, NFIELDS3D_AUTO, NFIELDS2D_AUTO, NFIELDS2D_OFFSET
+USE YOMTDDH, ONLY : YRTDDH !CFLDNAMES3D, CFLDTYPES3D, CFLDNAMES2D, CFLDTYPES2D
+USE OML_MOD  , ONLY : OML_MY_THREAD, OML_IN_PARALLEL
+
 
 IMPLICIT NONE
 
@@ -38,6 +43,56 @@ TYPE DDHFLEX
   REAL(KIND=JPRB),DIMENSION(:,:),POINTER:: RFIELD  ! value of retrieved field
   INTEGER(KIND=JPIM):: NFIELDIND! position of flux in ddh array
 END TYPE DDHFLEX
+
+
+! structure for vertical profile
+TYPE TYP_FIELD3D
+  REAL(KIND=JPRB), POINTER  :: RVAL(:,:)   ! values (domains x vertical)
+  CHARACTER(LEN=128)        :: CNAME     ! name
+  CHARACTER(LEN=1)          :: CTYPE     ! indicate wether it's a flux, variable or tendency
+END TYPE TYP_FIELD3D
+
+TYPE TYP_FIELD2D
+  REAL(KIND=JPRB), POINTER  :: RVAL(:)   ! values (domains)
+  CHARACTER(LEN=128)        :: CNAME     ! name
+  CHARACTER(LEN=1)          :: CTYPE     ! indicate wether it's a flux, variable or tendency
+END TYPE TYP_FIELD2D
+
+! structure containing fields, weights for horizontal averaging, etc.
+TYPE TYP_DDH
+  INTEGER(KIND=JPIM)          :: NLEV                  ! vertical dimension
+  INTEGER(KIND=JPIM)          :: NPROMA                ! horizontal dimension                                                    
+  INTEGER(KIND=JPIM)          :: KST                   ! first point
+  INTEGER(KIND=JPIM)          :: KEND                  ! last point
+
+  ! 3D field info
+  INTEGER(KIND=JPIM)          :: NFIELDS3D             ! number of fields
+  INTEGER(KIND=JPIM)          :: NFIELDS3D_OFFSET      ! offset value for the fields when 
+                                                       ! putting in the global arrays
+  INTEGER(KIND=JPIM)          :: NFIELDS3D_AUTO        ! number of fields that should be 
+                                                       ! automatically allocated 
+                                                       ! (maximum of cpg and cpglag)
+  TYPE(TYP_FIELD3D), POINTER  :: YFIELD3D(:)           ! array of fields
+  REAL(KIND=JPRB), POINTER    :: RVAL3D(:,:,:)         ! auxiliary array for fast 
+                                                       ! (automatic) allocation
+                                                       ! (vertical x fields x domains)
+  ! 2D field info
+  INTEGER(KIND=JPIM)          :: NFIELDS2D             ! number of fields
+  INTEGER(KIND=JPIM)          :: NFIELDS2D_OFFSET      ! offset value for the fields when 
+                                                       ! putting in the global arrays
+  INTEGER(KIND=JPIM)          :: NFIELDS2D_AUTO        ! number of fields that should be 
+                                                       ! automatically allocated 
+                                                       ! (maximum of cpg and cpglag)
+  TYPE(TYP_FIELD2D), POINTER  :: YFIELD2D(:)           ! array of fields
+  REAL(KIND=JPRB), POINTER    :: RVAL2D(:,:)           ! auxiliary array for fast 
+                                                       ! (automatic) allocation
+                                                       ! (vertical x fields x domains)
+  ! horizontal info
+  REAL(KIND=JPRB), POINTER    :: WEIGHT(:)             ! weights inside one NPROMA block
+  INTEGER(KIND=JPIM), POINTER :: NDDHI(:)              ! cfr. KDDHI in cpg_dia
+
+END TYPE TYP_DDH
+
 
 
 !*       2.   DECLARATIONS
@@ -100,10 +155,17 @@ REAL(KIND=JPRB),DIMENSION(:,:,:),ALLOCATABLE::ZDDH_FIELD_BKP
 INTEGER(KIND=JPIM)::IDIM1,IDIM2,IDIM3,ITEST
 TYPE(DDHFLEX),ALLOCATABLE,DIMENSION(:):: YLDDH_DESCR_BKP
 LOGICAL::LLSLFD
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 
-!IF (LHOOK) CALL DR_HOOK('ADD_FIELD_3D',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DDH_MIX:ADD_FIELD_3D',0,ZHOOK_HANDLE)
+
+IF (YRLDDH%LDDH_OMP) THEN
+  !WRITE (NULOUT,*) 'WARNING: ADD_FIELD_3D disabled for LDDH_OMP=.TRUE.'
+  IF (LHOOK) CALL DR_HOOK('DDH_MIX:ADD_FIELD_3D',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 
 IF (PRESENT(LDSLFD)) THEN
   LLSLFD=LDSLFD
@@ -210,10 +272,10 @@ ELSE
 ENDIF
 
 
-
 NFIELDDDH=NFIELDDDH+1
 
 !IF (LHOOK) CALL DR_HOOK('ADD_FIELD_3D',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DDH_MIX:ADD_FIELD_3D',1,ZHOOK_HANDLE)
 
 END SUBROUTINE ADD_FIELD_3D
 
@@ -243,8 +305,17 @@ LOGICAL,INTENT(IN)::LDINST,LDDH
 REAL(KIND=JPRB),DIMENSION(:,:,:),ALLOCATABLE::ZSDDH_FIELD_BKP
 INTEGER(KIND=JPIM)::IDIM1,IDIM2,IDIM3,ITEST
 TYPE(DDHFLEX),ALLOCATABLE,DIMENSION(:):: YSLDDH_DESCR_BKP
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
+
+IF (LHOOK) CALL DR_HOOK('DDH_MIX:ADD_FIELD_2D',0,ZHOOK_HANDLE)
+
+IF (YRLDDH%LDDH_OMP) THEN
+  !WRITE (NULOUT,*) 'WARNING: ADD_FIELD_2D disabled for LDDH_OMP=.TRUE.'
+  IF (LHOOK) CALL DR_HOOK('DDH_MIX:ADD_FIELD_2D',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 
 IF(LALLOCSURF) THEN
   ITEST=NSURFDDH+1
@@ -329,6 +400,8 @@ ENDIF
 
 NSURFDDH=NSURFDDH+1
 
+IF (LHOOK) CALL DR_HOOK('DDH_MIX:ADD_FIELD_2D',1,ZHOOK_HANDLE)
+
 END SUBROUTINE ADD_FIELD_2D
 
 
@@ -337,6 +410,10 @@ END SUBROUTINE ADD_FIELD_2D
 ! INITIALISE ET DESALLOUE LES STRUCTURES DDH
 
 SUBROUTINE RESET_DDHFLEX
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+IF (LHOOK) CALL DR_HOOK('DDH_MIX:RESET_DDHFLEX',0,ZHOOK_HANDLE)
 
 !IF (LHOOK) CALL DR_HOOK('RESET_DDHFLEX',0,ZHOOK_HANDLE)
 IF(ALLOCATED(RDDH_DESCR)) DEALLOCATE(RDDH_DESCR)
@@ -358,6 +435,7 @@ CNAMESURFINI='XXXXXXXXX'
 LALLOCSURF=.FALSE.
 
 !IF (LHOOK) CALL DR_HOOK('RESET_DDH_FLEX',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DDH_MIX:RESET_DDHFLEX',1,ZHOOK_HANDLE)
 
 END SUBROUTINE RESET_DDHFLEX
 
@@ -370,6 +448,9 @@ END SUBROUTINE RESET_DDHFLEX
 
 SUBROUTINE MK_MASK
 INTEGER(KIND=JPIM)::JFIELD
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+IF (LHOOK) CALL DR_HOOK('DDH_MIX:MK_MASK',0,ZHOOK_HANDLE)
 
 ALLOCATE(LMASKDDH((NTOTFIELD+NTOTVAR)*(NFLEVGDDH+1)))
 LMASKDDH(:)=.FALSE.
@@ -382,6 +463,8 @@ ENDDO
 ! variables at initial time
 LMASKDDH(NTOTFIELD*(NFLEVGDDH+1)+1:(NTOTFIELD+NTOTVAR)*(NFLEVGDDH+1))=.TRUE.
 
+IF (LHOOK) CALL DR_HOOK('DDH_MIX:MK_MASK',1,ZHOOK_HANDLE)
+
 END SUBROUTINE MK_MASK
 
 
@@ -393,6 +476,10 @@ END SUBROUTINE MK_MASK
 
 SUBROUTINE MK_MASKSURF
 INTEGER(KIND=JPIM)::JFIELD
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+IF (LHOOK) CALL DR_HOOK('DDH_MIX:MK_MASKSURF',0,ZHOOK_HANDLE)
 
 ! 2D surface fields
 ALLOCATE(LMASKDDHVAS(NTOTSURF))
@@ -414,6 +501,8 @@ ENDDO
 ! surface variables at initial time
 LMASKDDHSURF(NTOTSURF+1:NTOTSURF+NTOTSVAR)=.TRUE.
 
+IF (LHOOK) CALL DR_HOOK('DDH_MIX:MK_MASKSURF',1,ZHOOK_HANDLE)
+
 END SUBROUTINE MK_MASKSURF
 
 
@@ -423,11 +512,330 @@ END SUBROUTINE MK_MASKSURF
 
 SUBROUTINE SUDDHFLEX(KPROMA,KLEV)
 INTEGER(KIND=JPIM)::KPROMA,KLEV
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+IF (LHOOK) CALL DR_HOOK('DDH_MIX:SUDDHFLEX',0,ZHOOK_HANDLE)
 
 NFLEVGDDH=KLEV
 NPROMADDH=KPROMA
 
+IF (LHOOK) CALL DR_HOOK('DDH_MIX:SUDDHFLEX',1,ZHOOK_HANDLE)
+
 END SUBROUTINE SUDDHFLEX
 !------------------------------------------------
+
+
+!====================================================================
+!====================================================================
+!====================================================================
+
+SUBROUTINE NEW_ADD_FIELD_3D(PVAL,CDNAME,YDDDH,CDTYPE)
+
+  ! routine to add a single field to the DDH superstructure
+
+  IMPLICIT NONE
+
+  REAL(KIND=JPRB), INTENT(IN)    :: PVAL(:,:)          ! numerical values
+  CHARACTER(LEN=*), INTENT(IN)   :: CDNAME             ! name of the field
+  TYPE(TYP_DDH), INTENT(INOUT)   :: YDDDH              ! DDH superstructure
+  CHARACTER(LEN=1), OPTIONAL, INTENT(IN)   :: CDTYPE   ! type of the field (flux, tendency or variable)
+  TYPE(TYP_FIELD3D), ALLOCATABLE   :: YLFIELDS_BKP(:)  ! array of fields, necessary for reallocation
+  TYPE(TYP_FIELD3D), POINTER       :: YLFIELD          ! pointer to the added field
+
+  INTEGER(KIND=JPIM) :: JROF, JFLD
+
+  CHARACTER(LEN=1) :: CLTYPE
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+  IF (LHOOK) CALL DR_HOOK('DDH_MIX:NEW_ADD_FIELD_3D',0,ZHOOK_HANDLE)
+
+  YDDDH%NFIELDS3D=YDDDH%NFIELDS3D+1
+  JFLD=YDDDH%NFIELDS3D
+
+  ! reallocate metadata if necessary
+  IF (JFLD>SIZE(YDDDH%RVAL3D,3)) THEN
+    !WRITE (NULOUT,*) 'Warning: reallocating metadata'
+    ALLOCATE(YLFIELDS_BKP(JFLD-1)); YLFIELDS_BKP=YDDDH%YFIELD3D; DEALLOCATE(YDDDH%YFIELD3D)
+    ALLOCATE(YDDDH%YFIELD3D(JFLD)); YDDDH%YFIELD3D(1:JFLD-1)=YLFIELDS_BKP;DEALLOCATE(YLFIELDS_BKP)
+  ENDIF
+  YLFIELD=>YDDDH%YFIELD3D(JFLD)
+
+  ! allocate or point numerical data
+  IF (JFLD>SIZE(YDDDH%RVAL3D,3)) THEN
+    ! starting at 1 instead of 0 because pointers always start at 1 if
+    ! pointer bound mapping is not supported by the compiler
+    ALLOCATE(YLFIELD%RVAL(1:YDDDH%NLEV+1,YRMDDH%NDHIDH))
+  ELSE
+    YLFIELD%RVAL=>YDDDH%RVAL3D(:,:,JFLD)
+  ENDIF
+
+  ! set numerical data (average)
+  YLFIELD%RVAL(:,:)=0.
+  DO JROF=YDDDH%KST,YDDDH%KEND
+    YLFIELD%RVAL(1:SIZE(PVAL,2),YDDDH%NDDHI(JROF))=YLFIELD%RVAL(1:SIZE(PVAL,2),YDDDH%NDDHI(JROF)) &
+     & +PVAL(JROF,:)*YDDDH%WEIGHT(JROF)
+  ENDDO
+
+  IF (PRESENT(CDTYPE)) THEN
+    CLTYPE=CDTYPE
+  ELSE
+    CLTYPE=CDNAME(1:1)
+  ENDIF
+
+  ! set metadata
+  YLFIELD%CNAME=CDNAME
+  YLFIELD%CTYPE=CLTYPE
+
+  IF (LHOOK) CALL DR_HOOK('DDH_MIX:NEW_ADD_FIELD_3D',1,ZHOOK_HANDLE)
+
+END SUBROUTINE NEW_ADD_FIELD_3D
+
+
+!====================================================================
+
+SUBROUTINE NEW_ADD_FIELD_2D(PVAL,CDNAME,YDDDH,CDTYPE)
+
+  ! routine to add a single field to the DDH superstructure
+
+  IMPLICIT NONE
+
+  REAL(KIND=JPRB), INTENT(IN)    :: PVAL(:)            ! numerical values
+  CHARACTER(LEN=*), INTENT(IN)   :: CDNAME             ! name of the field
+  TYPE(TYP_DDH), INTENT(INOUT)   :: YDDDH              ! DDH superstructure
+  CHARACTER(LEN=1), OPTIONAL, INTENT(IN)  :: CDTYPE    ! type of the field (flux, tendency or variable)
+  TYPE(TYP_FIELD2D), ALLOCATABLE   :: YLFIELDS_BKP(:)  ! array of fields, necessary for reallocation
+  TYPE(TYP_FIELD2D), POINTER       :: YLFIELD          ! pointer to the added field
+
+  INTEGER(KIND=JPIM) :: JROF, JFLD
+
+  CHARACTER(LEN=1) :: CLTYPE
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+  IF (LHOOK) CALL DR_HOOK('DDH_MIX:NEW_ADD_FIELD_2D',0,ZHOOK_HANDLE)
+
+  YDDDH%NFIELDS2D=YDDDH%NFIELDS2D+1
+  JFLD=YDDDH%NFIELDS2D
+
+  ! reallocate metadata if necessary
+  IF (JFLD>SIZE(YDDDH%RVAL2D,2)) THEN
+    !WRITE (NULOUT,*) 'Warning: reallocating metadata'
+    ALLOCATE(YLFIELDS_BKP(JFLD-1)); YLFIELDS_BKP=YDDDH%YFIELD2D; DEALLOCATE(YDDDH%YFIELD2D)
+    ALLOCATE(YDDDH%YFIELD2D(JFLD)); YDDDH%YFIELD2D(1:JFLD-1)=YLFIELDS_BKP;DEALLOCATE(YLFIELDS_BKP)
+  ENDIF
+  YLFIELD=>YDDDH%YFIELD2D(JFLD)
+
+  ! allocate or point numerical data
+  IF (JFLD>SIZE(YDDDH%RVAL2D,2)) THEN
+    ALLOCATE(YLFIELD%RVAL(YRMDDH%NDHIDH))
+  ELSE
+    YLFIELD%RVAL=>YDDDH%RVAL2D(:,JFLD)
+  ENDIF
+
+
+  ! set numerical data (average)
+  YLFIELD%RVAL(:)=0.
+  DO JROF=YDDDH%KST,YDDDH%KEND
+    YLFIELD%RVAL(YDDDH%NDDHI(JROF))=YLFIELD%RVAL(YDDDH%NDDHI(JROF)) &
+     & +PVAL(JROF)*YDDDH%WEIGHT(JROF)
+  ENDDO
+
+  IF (PRESENT(CDTYPE)) THEN
+    CLTYPE=CDTYPE
+  ELSE
+    CLTYPE=CDNAME(1:1)
+  ENDIF
+
+  ! set metadata
+  YLFIELD%CNAME=CDNAME
+  YLFIELD%CTYPE=CLTYPE
+
+  IF (LHOOK) CALL DR_HOOK('DDH_MIX:NEW_ADD_FIELD_2D',1,ZHOOK_HANDLE)
+
+END SUBROUTINE NEW_ADD_FIELD_2D
+
+!====================================================================
+
+SUBROUTINE SETDDH(YDDDH,KST,KEND,KPROMA,KLEV,PXW,KDDHI,PAUX3D, PAUX2D)
+
+  ! initialize the DDH superstructure
+
+  IMPLICIT NONE
+
+  TYPE(TYP_DDH), INTENT(INOUT)    :: YDDDH       ! DDH superstructure
+  INTEGER(KIND=JPIM), INTENT(IN)  :: KST         ! index of first point in this NPROMA block
+  INTEGER(KIND=JPIM), INTENT(IN)  :: KEND        ! index of first point in this NPROMA block
+  INTEGER(KIND=JPIM), INTENT(IN)  :: KPROMA      ! horizontal dimension
+  INTEGER(KIND=JPIM), INTENT(IN)  :: KLEV        ! vertical dimension
+  REAL(KIND=JPRB), TARGET         :: PXW(KPROMA) ! averaging weights
+  INTEGER(KIND=JPIM), TARGET      :: KDDHI(:)    ! DDH domain index
+  REAL(KIND=JPRB), TARGET         :: PAUX3D(:,:,:)   ! automatically allocated array for 3d fields
+  REAL(KIND=JPRB), TARGET         :: PAUX2D(:,:)     ! automatically allocated array for 2d fields
+
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+  IF (LHOOK) CALL DR_HOOK('DDH_MIX:SETDDH',0,ZHOOK_HANDLE)
+
+  ! automatically allocated auxiliary array
+  YDDDH%RVAL3D=>PAUX3D
+  YDDDH%RVAL2D=>PAUX2D
+
+  ! start counting at zero ...
+  YDDDH%NFIELDS3D=0
+  YDDDH%NFIELDS2D=0
+
+  ! ... but with an offset
+  YDDDH%NFIELDS3D_OFFSET=YRMDDH%NFIELDS3D_OFFSET
+  YDDDH%NFIELDS2D_OFFSET=YRMDDH%NFIELDS2D_OFFSET
+
+  ! set weights
+  YDDDH%WEIGHT=>PXW
+
+  ! set domains
+  YDDDH%NDDHI=>KDDHI
+
+  ! set dimensions
+  YDDDH%NLEV=KLEV
+  YDDDH%NPROMA=KPROMA
+  YDDDH%KST=KST
+  YDDDH%KEND=KEND
+
+  ! allocate space for metadata
+  ALLOCATE(YDDDH%YFIELD3D(SIZE(PAUX3D,3)))
+  ALLOCATE(YDDDH%YFIELD2D(SIZE(PAUX2D,2)))
+
+  ! check dimensions of PAUX
+  IF ( SIZE(PAUX3D,1) /= KLEV+1 ) CALL ABOR1("dimension of PAUX should be 0:KLEV")
+
+  IF (LHOOK) CALL DR_HOOK('DDH_MIX:SETDDH',1,ZHOOK_HANDLE)
+
+END SUBROUTINE SETDDH
+
+!====================================================================
+
+SUBROUTINE CLEANDDH(YDDDH,KSTG)
+
+  ! clean the DDH superstructure
+
+  IMPLICIT NONE
+
+  TYPE(TYP_DDH), INTENT(INOUT) :: YDDDH      ! DDH superstructure
+  INTEGER(KIND=JPIM), INTENT(IN) :: KSTG     ! global index of first point
+  INTEGER(KIND=JPIM)           :: JFLD, ITHREAD
+
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+  IF (LHOOK) CALL DR_HOOK('DDH_MIX:CLEANDDH',0,ZHOOK_HANDLE)
+
+  ! store constant data (names and types)
+  IF (KSTG==1) THEN
+    DO JFLD=1,YDDDH%NFIELDS3D
+      YRTDDH%CFLDNAMES3D(YDDDH%NFIELDS3D_OFFSET+JFLD)=YDDDH%YFIELD3D(JFLD)%CNAME
+      YRTDDH%CFLDTYPES3D(YDDDH%NFIELDS3D_OFFSET+JFLD)=YDDDH%YFIELD3D(JFLD)%CTYPE
+    ENDDO
+    DO JFLD=1,YDDDH%NFIELDS2D
+      YRTDDH%CFLDNAMES2D(YDDDH%NFIELDS2D_OFFSET+JFLD)=YDDDH%YFIELD2D(JFLD)%CNAME
+      YRTDDH%CFLDTYPES2D(YDDDH%NFIELDS2D_OFFSET+JFLD)=YDDDH%YFIELD2D(JFLD)%CTYPE
+    ENDDO
+  ENDIF
+
+  ! deallocate manually allocated fields
+  DO JFLD=SIZE(YDDDH%RVAL3D,3)+1,YDDDH%NFIELDS3D
+    DEALLOCATE(YDDDH%YFIELD3D(JFLD)%RVAL)
+  ENDDO
+  DO JFLD=SIZE(YDDDH%RVAL2D,2)+1,YDDDH%NFIELDS2D
+    DEALLOCATE(YDDDH%YFIELD2D(JFLD)%RVAL)
+  ENDDO
+
+  ! deallocate array of fields
+  DEALLOCATE(YDDDH%YFIELD3D)
+  DEALLOCATE(YDDDH%YFIELD2D)
+
+  ! nullify pointers for safety
+  YDDDH%RVAL3D=>NULL()
+  YDDDH%YFIELD3D=>NULL()
+  YDDDH%RVAL2D=>NULL()
+  YDDDH%YFIELD2D=>NULL()
+
+  ! update number of fields from this routine
+  YDDDH%NFIELDS3D_AUTO=MAX(YDDDH%NFIELDS3D,YDDDH%NFIELDS3D_AUTO)
+  YDDDH%NFIELDS2D_AUTO=MAX(YDDDH%NFIELDS2D,YDDDH%NFIELDS2D_AUTO)
+
+  IF (LHOOK) CALL DR_HOOK('DDH_MIX:CLEANDDH',1,ZHOOK_HANDLE)
+
+END SUBROUTINE CLEANDDH
+
+!====================================================================
+
+SUBROUTINE STOREDDH(YDDDH)
+
+  ! store the constant features of the DDH superstructure in global variables
+  ! WARNING: this routine should not be called inside an OpenMP parallel region!
+
+  IMPLICIT NONE
+
+  TYPE(TYP_DDH), INTENT(INOUT) :: YDDDH      ! DDH superstructure
+  INTEGER(KIND=JPIM)           :: JFLD, IPLST, IPLEND
+
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+  IF (LHOOK) CALL DR_HOOK('DDH_MIX:STOREDDH',0,ZHOOK_HANDLE)
+
+  ! store total number of fields and variables
+  NTOTFIELD=YDDDH%NFIELDS3D_OFFSET+YDDDH%NFIELDS3D
+  NTOTVAR=COUNT(YRTDDH%CFLDTYPES3D(1:NTOTFIELD)=='V')
+  NTOTSURF=YDDDH%NFIELDS2D_OFFSET+YDDDH%NFIELDS2D
+  NTOTSVAR=COUNT(YRTDDH%CFLDTYPES2D(1:NTOTSURF)=='V')
+  NTOTSVFS=COUNT(YRTDDH%CFLDTYPES2D(1:NTOTSURF)=='S')
+
+  ! create variable mask
+  IF (ALLOCATED(LMASKDDH)) DEALLOCATE(LMASKDDH)
+  ALLOCATE(LMASKDDH((NTOTFIELD+NTOTVAR)*(YDDDH%NLEV+1)))
+  LMASKDDH=.FALSE.
+  DO JFLD=1,NTOTFIELD
+    IPLST =(1+YDDDH%NLEV)*(JFLD-1)+1
+    IPLEND=(1+YDDDH%NLEV)*(JFLD)
+    IF (YRTDDH%CFLDTYPES3D(JFLD)=='V') THEN
+      LMASKDDH(IPLST:IPLEND)=.TRUE.
+    ENDIF
+  ENDDO
+  LMASKDDH(IPLEND+1:(NTOTFIELD+NTOTVAR)*(YDDDH%NLEV+1))=.TRUE.
+  
+  ! create surface variable mask
+  IF (ALLOCATED(LMASKDDHSURF)) DEALLOCATE(LMASKDDHSURF)
+  IF (ALLOCATED(LMASKDDHVAS)) DEALLOCATE(LMASKDDHVAS)
+  IF (ALLOCATED(LMASKDDHVFS)) DEALLOCATE(LMASKDDHVFS)
+  ALLOCATE(LMASKDDHSURF((NTOTSURF+NTOTSVAR)))
+  ALLOCATE(LMASKDDHVAS((NTOTSURF)))
+  ALLOCATE(LMASKDDHVFS((NTOTSURF)))
+  LMASKDDHSURF=.FALSE.
+  LMASKDDHVAS=.FALSE.
+  LMASKDDHVFS=.FALSE.
+  DO JFLD=1,NTOTSURF
+    IF (YRTDDH%CFLDTYPES2D(JFLD)=='V') THEN
+      LMASKDDHVAS(JFLD)=.TRUE.
+    ELSEIF (YRTDDH%CFLDTYPES2D(JFLD)=='S') THEN
+      LMASKDDHVFS(JFLD)=.TRUE.
+    ENDIF
+    LMASKDDHSURF(JFLD)= LMASKDDHVAS(JFLD).OR.LMASKDDHVFS(JFLD)
+    !IF (YRTDDH%CFLDTYPES2D(JFLD)=='V') THEN
+    !  LMASKDDHSURF(JFLD)=.TRUE.
+    !ENDIF
+  ENDDO
+  LMASKDDHSURF(NTOTSURF+1:NTOTSURF+NTOTSVAR)=.TRUE.
+
+  ! set offset value before the second loop
+  YRMDDH%NFIELDS3D_OFFSET=NTOTFIELD
+  YRMDDH%NFIELDS2D_OFFSET=NTOTSURF
+
+  ! store number of fields that should be allocated automatically
+  YRMDDH%NFIELDS3D_AUTO=YDDDH%NFIELDS3D_AUTO
+  YRMDDH%NFIELDS2D_AUTO=YDDDH%NFIELDS2D_AUTO
+
+  IF (LHOOK) CALL DR_HOOK('DDH_MIX:STOREDDH',1,ZHOOK_HANDLE)
+
+END SUBROUTINE STOREDDH
+
+!------------------------------------------------
+
 END MODULE DDH_MIX
 

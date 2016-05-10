@@ -8,7 +8,7 @@
                                   OCND2,LGRSN, &
                                   PINPRR,PACPRR,PINPRS,PACPRS,                 &
                                   PINPRG,PACPRG,PINPRH,PFPR,     &
-                                  CSUBG_RC_RR_ACCR, CSUBG_RR_EVAP, CSUBG_RPR_PDF    )
+                                  CSUBG_RC_RR_ACCR, CSUBG_RR_EVAP, CSUBG_RPR_PDF, YDDDH )
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################################
@@ -90,6 +90,8 @@ USE MODI_BUDGET
 !
 USE MODI_RAIN_ICE
 !
+USE DDH_MIX , ONLY : TYP_DDH
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of dummy arguments :
@@ -154,6 +156,8 @@ REAL, DIMENSION(KLON,1,KLEV,KRR), INTENT(INOUT) :: PFPR ! upper-air precip
 CHARACTER*80, INTENT(IN) :: CSUBG_RC_RR_ACCR
 CHARACTER*80, INTENT(IN) :: CSUBG_RR_EVAP
 CHARACTER*80, INTENT(IN) :: CSUBG_RPR_PDF
+!
+TYPE(TYP_DDH), INTENT(INOUT) :: YDDDH
 !
 !
 !*       0.2   Declarations of local variables :
@@ -300,14 +304,14 @@ END SELECT
 !
 !*       3.3  STORE THE BUDGET TERMS
 !            ----------------------
-IF (LBUDGET_RV) CALL BUDGET (PRS(:,:,:,1) * PRHODJ(:,:,:), 6,'NEGA_BU_RRV')
-IF (LBUDGET_RC) CALL BUDGET (PRS(:,:,:,2) * PRHODJ(:,:,:), 7,'NEGA_BU_RRC')
-IF (LBUDGET_RR) CALL BUDGET (PRS(:,:,:,3) * PRHODJ(:,:,:), 8,'NEGA_BU_RRR')
-IF (LBUDGET_RI) CALL BUDGET (PRS(:,:,:,4) * PRHODJ(:,:,:) ,9,'NEGA_BU_RRI')
-IF (LBUDGET_RS) CALL BUDGET (PRS(:,:,:,5) * PRHODJ(:,:,:),10,'NEGA_BU_RRS')
-IF (LBUDGET_RG) CALL BUDGET (PRS(:,:,:,6) * PRHODJ(:,:,:),11,'NEGA_BU_RRG')
-IF (LBUDGET_RH) CALL BUDGET (PRS(:,:,:,7) * PRHODJ(:,:,:),12,'NEGA_BU_RRH')
-IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)  * PRHODJ(:,:,:), 4,'NEGA_BU_RTH')
+IF (LBUDGET_RV) CALL BUDGET (PRS(:,:,:,1) * PRHODJ(:,:,:), 6,'NEGA_BU_RRV',YDDDH)
+IF (LBUDGET_RC) CALL BUDGET (PRS(:,:,:,2) * PRHODJ(:,:,:), 7,'NEGA_BU_RRC',YDDDH)
+IF (LBUDGET_RR) CALL BUDGET (PRS(:,:,:,3) * PRHODJ(:,:,:), 8,'NEGA_BU_RRR',YDDDH)
+IF (LBUDGET_RI) CALL BUDGET (PRS(:,:,:,4) * PRHODJ(:,:,:) ,9,'NEGA_BU_RRI',YDDDH)
+IF (LBUDGET_RS) CALL BUDGET (PRS(:,:,:,5) * PRHODJ(:,:,:),10,'NEGA_BU_RRS',YDDDH)
+IF (LBUDGET_RG) CALL BUDGET (PRS(:,:,:,6) * PRHODJ(:,:,:),11,'NEGA_BU_RRG',YDDDH)
+IF (LBUDGET_RH) CALL BUDGET (PRS(:,:,:,7) * PRHODJ(:,:,:),12,'NEGA_BU_RRH',YDDDH)
+IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)  * PRHODJ(:,:,:), 4,'NEGA_BU_RTH',YDDDH)
 
 !
 !
@@ -342,7 +346,7 @@ IF (KRR==7) THEN
                  &  PSIGS=PSIGS, PSEA=PSEA, PTOWN=PTOWN, PRHT=PRT(:,:,:,7),&
                  &  PRHM=PRT(:,:,:,7),PRHS=PRS(:,:,:,7), PINPRH=PINPRH, PFPR=PFPR, &
                  &  HSUBG_RC_RR_ACCR=CSUBG_RC_RR_ACCR, HSUBG_RR_EVAP=CSUBG_RR_EVAP, &
-                 &  HSUBG_RPR_PDF=CSUBG_RPR_PDF    )
+                 &  HSUBG_RPR_PDF=CSUBG_RPR_PDF,YDDDH=YDDDH )
 ELSE
       CALL RAIN_ICE ( OSEDIC=OSEDIC, OCND2=OCND2, LGRSN=LGRSN, HSEDIM=CSEDIM, HSUBG_AUCV_RC=CSUBG_AUCV_RC, &
                  &  OWARM=OWARM,KKA=KKA,KKU=KKU,KKL=KKL,KSPLITR=KSPLITR, &
@@ -363,7 +367,7 @@ ELSE
                  &  PINPRS=PINPRS, PINPRG=PINPRG, &
                  &  PSIGS=PSIGS, PSEA=PSEA, PTOWN=PTOWN, PFPR=PFPR, &          
                  &  HSUBG_RC_RR_ACCR=CSUBG_RC_RR_ACCR, HSUBG_RR_EVAP=CSUBG_RR_EVAP, &
-                 &  HSUBG_RPR_PDF=CSUBG_RPR_PDF    )
+                 &  HSUBG_RPR_PDF=CSUBG_RPR_PDF,YDDDH=YDDDH )
 ENDIF
 !add ZINPRC in PINPRR
 PINPRR=PINPRR+ZINPRC

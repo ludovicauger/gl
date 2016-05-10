@@ -3,18 +3,19 @@
 !      ####################
 !
 INTERFACE
-      SUBROUTINE RAIN_ICE ( OSEDIC, OCND2, LGRSN, HSEDIM, HSUBG_AUCV_RC, OWARM,   &
-                            KKA, KKU, KKL,                                        &
-                            KSPLITR, PTSTEP, KMI, KRR,                            &
-                            PDZZ, PRHODJ, PRHODREF, PEXNREF, PPABST, PCIT, PCLDFR,&
-                            PRAINFR, PHLC_HCF, PHLC_LCF, PHLC_HRC, PHLC_LRC,      &
-                            PTHT, PRVT, PRCT, PRCM, PRRT, PRRM, PRIT, PRST, PRSM, &
-                            PRGT, PRGM, PTHS, PRVS, PRCS, PRRS, PRIS, PRSS, PRGS, &
-                            PINPRC, PINPRR, PINPRR3D, PEVAP3D,                    &
-                            PINPRS, PINPRG, PSIGS, PSEA, PTOWN,                   &
-                            HSUBG_RC_RR_ACCR, HSUBG_RR_EVAP, HSUBG_RPR_PDF,       &
+      SUBROUTINE RAIN_ICE ( OSEDIC, OCND2, LGRSN, HSEDIM, HSUBG_AUCV_RC, OWARM,    &
+                            KKA, KKU, KKL,                                         &
+                            KSPLITR, PTSTEP, KMI, KRR,                             &
+                            PDZZ, PRHODJ, PRHODREF, PEXNREF, PPABST, PCIT, PCLDFR, &
+                            PRAINFR, PHLC_HCF, PHLC_LCF, PHLC_HRC, PHLC_LRC,       &
+                            PTHT, PRVT, PRCT, PRCM, PRRT, PRRM, PRIT, PRST, PRSM,  &
+                            PRGT, PRGM, PTHS, PRVS, PRCS, PRRS, PRIS, PRSS, PRGS,  &
+                            PINPRC, PINPRR, PINPRR3D, PEVAP3D,                     &
+                            PINPRS, PINPRG, PSIGS, PSEA, PTOWN,                    &
+                            HSUBG_RC_RR_ACCR, HSUBG_RR_EVAP, HSUBG_RPR_PDF, YDDDH, &
                             PRHT, PRHM, PRHS, PINPRH, PFPR                        )
 !
+USE DDH_MIX, ONLY : TYP_DDH
 !
 LOGICAL,                  INTENT(IN)    :: OSEDIC ! Switch for droplet sedim.
 LOGICAL,                  INTENT(IN)    :: OCND2  ! Logical switch to separate liquid and ice
@@ -93,6 +94,7 @@ REAL, DIMENSION(:,:), INTENT(IN)        :: PTOWN! Fraction that is town
 CHARACTER*80, INTENT(IN) :: HSUBG_RC_RR_ACCR ! subgrid rc-rr accretion
 CHARACTER*80, INTENT(IN) :: HSUBG_RR_EVAP ! subgrid rr evaporation
 CHARACTER*80, INTENT(IN) :: HSUBG_RPR_PDF ! pdf for subgrid rain precipitation
+TYPE(TYP_DDH),                      INTENT(INOUT) :: YDDDH
 REAL, DIMENSION(:,:,:), OPTIONAL,  INTENT(IN)    :: PRHT    ! Hail m.r. at t
 REAL, DIMENSION(:,:,:), OPTIONAL,  INTENT(IN)    :: PRHM    ! Hail m.r. at t-dt
 REAL, DIMENSION(:,:,:), OPTIONAL,  INTENT(INOUT) :: PRHS    ! Hail m.r. source

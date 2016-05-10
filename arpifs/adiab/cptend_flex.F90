@@ -10,7 +10,8 @@ SUBROUTINE CPTEND_FLEX ( KPROMA, KSTART, KPROF, KFLEV,PGNORDL,PGNORDM,&
  ! 2D diagnostic output
  & PFHSCL , PFHSCN , PFHSSL , PFHSSN,&
  & PFHPCL , PFHPCN , PFHPSL , PFHPSN,&
- & PFHP   , PFP    , PFEPFP , PFCMPCQ, PFCMPSN, PFCMPSL)
+ & PFHP   , PFP    , PFEPFP , PFCMPCQ, PFCMPSN, PFCMPSL, &
+ & YDDDH)
 
 !     ------------------------------------------------------------------
 !     CALCULATION OF U, V, ENTHALPY AND GFL TENDENCIES FROM
@@ -34,10 +35,10 @@ USE YOMCST   , ONLY : RG       ,RV       ,&
   &RCPV     ,RETV     ,RCW      ,RCS      ,RLVTT    ,&
   &RLSTT    ,RTT      ,RALPW    ,RBETW    ,RGAMW    ,&
   &RALPS    ,RBETS    ,RGAMS    ,RALPD    ,RBETD    ,&
-  &RGAMD    ,RCPD
+  &RGAMD    ,RCPD     
 USE YOMPHY     , ONLY : YRPHY
 USE YOMLDDH    , ONLY : YRLDDH
-USE DDH_MIX    , ONLY : ADD_FIELD_3D
+USE DDH_MIX    , ONLY : ADD_FIELD_3D, NEW_ADD_FIELD_3D, TYP_DDH
 USE INTFLEX_MOD, ONLY : TYPE_INTPROCSET, TYPE_INTPROC
 USE YOM_YGFL   , ONLY : YGFL
 USE YOMLSFORC  , ONLY : LMUSCLFA,NMUSCLFA
@@ -87,6 +88,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFEPFP  (KPROMA,0:KFLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFCMPCQ(KPROMA,0:KFLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFCMPSN(KPROMA,0:KFLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFCMPSL(KPROMA,0:KFLEV)
+TYPE(TYP_DDH), INTENT(INOUT)     :: YDDDH
 
 !-----------------------------------------------------------------------
 
@@ -133,11 +135,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CPTEND_FLEX',0,ZHOOK_HANDLE)
+
 ASSOCIATE(NDIM=>YGFL%NDIM, NDIM1=>YGFL%NDIM1, NUMFLDS=>YGFL%NUMFLDS, &
  & YCOMP=>YGFL%YCOMP, YG=>YGFL%YG, YH=>YGFL%YH, YI=>YGFL%YI, YL=>YGFL%YL, &
  & YQ=>YGFL%YQ, YR=>YGFL%YR, YS=>YGFL%YS, &
- & LFLEXDIA=>YRLDDH%LFLEXDIA, LSDDH=>YRLDDH%LSDDH, &
+ & LFLEXDIA=>YRLDDH%LFLEXDIA, LSDDH=>YRLDDH%LSDDH, LDDH_OMP=>YRLDDH%LDDH_OMP, &
  & LPHSPSH=>YRPHY%LPHSPSH, NDPSFI=>YRPHY%NDPSFI)
+
 !-----------------------------------------------------------------------
 
 ! 
@@ -182,7 +186,11 @@ IF (LFLEXDIA) THEN
       ENDIF
       ! pass values to ddh
       ZVAR(KSTART:KPROF,1:KFLEV)= PDELP(KSTART:KPROF,1:KFLEV)*PGFL(KSTART:KPROF,1:KFLEV,IPGFL(JGFL))
-      CALL ADD_FIELD_3D(ZVAR,'V'//CLFLEXDIA(YCOMP(JGFL)%MP1),'V','ARP',.TRUE.,.TRUE.)
+      IF (LDDH_OMP) THEN
+        CALL NEW_ADD_FIELD_3D(ZVAR,'V'//CLFLEXDIA(YCOMP(JGFL)%MP1),YDDDH)
+      ELSE
+        CALL ADD_FIELD_3D(ZVAR,'V'//CLFLEXDIA(YCOMP(JGFL)%MP1),'V','ARP',.TRUE.,.TRUE.)
+      ENDIF
     ENDIF
   ENDDO
 
@@ -192,7 +200,11 @@ IF (LFLEXDIA) THEN
   ! enthalpy value
   ZVAR(KSTART:KPROF,1:KFLEV)= &
    & PDELP(KSTART:KPROF,1:KFLEV)*PCP(KSTART:KPROF,1:KFLEV)*PT(KSTART:KPROF,1:KFLEV)
-  CALL ADD_FIELD_3D(ZVAR,'VCT','V','ARP',.TRUE.,.TRUE.)
+  IF (LDDH_OMP) THEN
+    CALL NEW_ADD_FIELD_3D(ZVAR,'VCT',YDDDH)
+  ELSE
+    CALL ADD_FIELD_3D(ZVAR,'VCT','V','ARP',.TRUE.,.TRUE.)
+  ENDIF
   
   ! rotate wind to geographic north
   DO JLEV = 1, KFLEV
@@ -202,19 +214,34 @@ IF (LFLEXDIA) THEN
     ENDDO
   ENDDO
   
-  ! pass wind values to diagnostics
-  ZVAR(KSTART:KPROF,1:KFLEV)= &
-   & PDELP(KSTART:KPROF,1:KFLEV)*ZUZGEO(KSTART:KPROF,1:KFLEV)
-  CALL ADD_FIELD_3D(ZVAR,'VUU','V','ARP',.TRUE.,.TRUE.)
-  ZVAR(KSTART:KPROF,1:KFLEV)= &
-   & PDELP(KSTART:KPROF,1:KFLEV)*ZVMGEO(KSTART:KPROF,1:KFLEV)
-  CALL ADD_FIELD_3D(ZVAR,'VVV','V','ARP',.TRUE.,.TRUE.)
-  
-  ! kinetic energy value
-  ZVAR(KSTART:KPROF,1:KFLEV)= &
-   & PDELP(KSTART:KPROF,1:KFLEV)*0.5_JPRB*( &
-   & PU(KSTART:KPROF,1:KFLEV)**2+PV(KSTART:KPROF,1:KFLEV)**2)
-  CALL ADD_FIELD_3D(ZVAR,'VKK','V','ARP',.TRUE.,.TRUE.)
+! pass wind values to diagnostics
+  IF (LDDH_OMP) THEN
+    ZVAR(KSTART:KPROF,1:KFLEV)= &
+     & PDELP(KSTART:KPROF,1:KFLEV)*ZUZGEO(KSTART:KPROF,1:KFLEV)
+    CALL NEW_ADD_FIELD_3D(ZVAR,'VUU',YDDDH)
+    ZVAR(KSTART:KPROF,1:KFLEV)= &
+     & PDELP(KSTART:KPROF,1:KFLEV)*ZVMGEO(KSTART:KPROF,1:KFLEV)
+    CALL NEW_ADD_FIELD_3D(ZVAR,'VVV',YDDDH)
+
+    ! kinetic energy value
+    ZVAR(KSTART:KPROF,1:KFLEV)= &
+     & PDELP(KSTART:KPROF,1:KFLEV)*0.5_JPRB*( &
+     & PU(KSTART:KPROF,1:KFLEV)**2+PV(KSTART:KPROF,1:KFLEV)**2)
+    CALL NEW_ADD_FIELD_3D(ZVAR,'VKK',YDDDH)
+  ELSE
+    ZVAR(KSTART:KPROF,1:KFLEV)= &
+     & PDELP(KSTART:KPROF,1:KFLEV)*ZUZGEO(KSTART:KPROF,1:KFLEV)
+    CALL ADD_FIELD_3D(ZVAR,'VUU','V','ARP',.TRUE.,.TRUE.)
+    ZVAR(KSTART:KPROF,1:KFLEV)= &
+     & PDELP(KSTART:KPROF,1:KFLEV)*ZVMGEO(KSTART:KPROF,1:KFLEV)
+    CALL ADD_FIELD_3D(ZVAR,'VVV','V','ARP',.TRUE.,.TRUE.)
+
+    ! kinetic energy value
+    ZVAR(KSTART:KPROF,1:KFLEV)= &
+     & PDELP(KSTART:KPROF,1:KFLEV)*0.5_JPRB*( &
+     & PU(KSTART:KPROF,1:KFLEV)**2+PV(KSTART:KPROF,1:KFLEV)**2)
+    CALL ADD_FIELD_3D(ZVAR,'VKK','V','ARP',.TRUE.,.TRUE.)
+  ENDIF 
   
 ENDIF
 
@@ -338,8 +365,13 @@ DO JPROCESS=1,YDPROCSET%NPROCESS
                 ENDDO
               ENDDO
               ! U and V fluxes
-              CALL ADD_FIELD_3D(ZFLX,'FUU'//YLPROC%RFIELD(JFIELD)%CNAME,'F','ARP',.TRUE.,.TRUE.)
-              CALL ADD_FIELD_3D(ZFLX2,'FVV'//YLPROC%RFIELD(JFIELD)%CNAME,'F','ARP',.TRUE.,.TRUE.)
+              IF (LDDH_OMP) THEN
+                CALL NEW_ADD_FIELD_3D(ZFLX,'FUU'//YLPROC%RFIELD(JFIELD)%CNAME,YDDDH)
+                CALL NEW_ADD_FIELD_3D(ZFLX2,'FVV'//YLPROC%RFIELD(JFIELD)%CNAME,YDDDH)
+              ELSE
+                CALL ADD_FIELD_3D(ZFLX,'FUU'//YLPROC%RFIELD(JFIELD)%CNAME,'F','ARP',.TRUE.,.TRUE.)
+                CALL ADD_FIELD_3D(ZFLX2,'FVV'//YLPROC%RFIELD(JFIELD)%CNAME,'F','ARP',.TRUE.,.TRUE.)
+              ENDIF
               ! kinetic energy flux
               DO JLEV=1,KFLEV
                 DO JROF=KSTART,KPROF
@@ -348,7 +380,11 @@ DO JPROCESS=1,YDPROCSET%NPROCESS
                    & *(ZFLX2(JROF,JLEV)-ZFLX2(JROF,JLEV-1)) )
                 ENDDO
               ENDDO
-              CALL ADD_FIELD_3D(ZVAR,'TKK'//YLPROC%RFIELD(JFIELD)%CNAME,'T','ARP',.TRUE.,.TRUE.)
+              IF (LDDH_OMP) THEN
+                CALL NEW_ADD_FIELD_3D(ZVAR,'TKK'//YLPROC%RFIELD(JFIELD)%CNAME,YDDDH)
+              ELSE
+                CALL ADD_FIELD_3D(ZVAR,'TKK'//YLPROC%RFIELD(JFIELD)%CNAME,'T','ARP',.TRUE.,.TRUE.)
+              ENDIF
             ELSE
               WRITE (NULOUT,*) 'CPTEND_FLEX: did not find corresponding v-field'
             ENDIF
@@ -376,8 +412,13 @@ DO JPROCESS=1,YDPROCSET%NPROCESS
                 ENDDO
               ENDDO
               ! U and V tendencies
-              CALL ADD_FIELD_3D(ZVAR,'TUU'//YLPROC%RFIELD(JFIELD)%CNAME,'F','ARP',.TRUE.,.TRUE.)
-              CALL ADD_FIELD_3D(ZVAR2,'TVV'//YLPROC%RFIELD(JFIELD)%CNAME,'F','ARP',.TRUE.,.TRUE.)
+              IF (LDDH_OMP) THEN
+                CALL NEW_ADD_FIELD_3D(ZVAR,'TUU'//YLPROC%RFIELD(JFIELD)%CNAME,YDDDH)
+                CALL NEW_ADD_FIELD_3D(ZVAR2,'TVV'//YLPROC%RFIELD(JFIELD)%CNAME,YDDDH)
+              ELSE
+                CALL ADD_FIELD_3D(ZVAR,'TUU'//YLPROC%RFIELD(JFIELD)%CNAME,'F','ARP',.TRUE.,.TRUE.)
+                CALL ADD_FIELD_3D(ZVAR2,'TVV'//YLPROC%RFIELD(JFIELD)%CNAME,'F','ARP',.TRUE.,.TRUE.)
+              ENDIF
               ! kinetic energy tendency
               DO JLEV=1,KFLEV
                 DO JROF=KSTART,KPROF
@@ -385,7 +426,11 @@ DO JPROCESS=1,YDPROCSET%NPROCESS
                    & ZVMGEO(JROF,JLEV)*ZVAR2(JROF,JLEV) )
                  ENDDO
               ENDDO
-              CALL ADD_FIELD_3D(ZVAR,'TKK'//YLPROC%RFIELD(JFIELD)%CNAME,'T','ARP',.TRUE.,.TRUE.)
+              IF (LDDH_OMP) THEN
+                CALL NEW_ADD_FIELD_3D(ZVAR,'TKK'//YLPROC%RFIELD(JFIELD)%CNAME,YDDDH)
+              ELSE
+                CALL ADD_FIELD_3D(ZVAR,'TKK'//YLPROC%RFIELD(JFIELD)%CNAME,'T','ARP',.TRUE.,.TRUE.)
+              ENDIF
             ENDIF
           ENDIF
           
@@ -414,14 +459,26 @@ DO JPROCESS=1,YDPROCSET%NPROCESS
               ZFLUXH(JROF,JLEV)=ZFLUXH(JROF,JLEV)+ZVAL(JROF,JLEV)
             ENDDO
           ENDDO
-          IF (LFLEXDIA) CALL ADD_FIELD_3D(ZVAL,'FCT'//YLPROC%RFIELD(JFIELD)%CNAME,'F','ARP',.TRUE.,.TRUE.)
+          IF (LFLEXDIA) THEN
+            IF (LDDH_OMP) THEN
+              CALL NEW_ADD_FIELD_3D(ZVAL,'FCT'//YLPROC%RFIELD(JFIELD)%CNAME,YDDDH)
+            ELSE
+              CALL ADD_FIELD_3D(ZVAL,'FCT'//YLPROC%RFIELD(JFIELD)%CNAME,'F','ARP',.TRUE.,.TRUE.)
+            ENDIF
+          ENDIF 
         ELSE
           DO JLEV= 1, KFLEV
             DO JROF = KSTART, KPROF
               PTENDH(JROF,JLEV)=PTENDH(JROF,JLEV)+ZVAL(JROF,JLEV)
             ENDDO
           ENDDO
-          IF (LFLEXDIA) CALL ADD_FIELD_3D(ZVAL,'TCT'//YLPROC%RFIELD(JFIELD)%CNAME,'T','ARP',.TRUE.,.TRUE.)
+          IF (LFLEXDIA) THEN
+            IF (LDDH_OMP) THEN
+              CALL NEW_ADD_FIELD_3D(ZVAL,'TCT'//YLPROC%RFIELD(JFIELD)%CNAME,YDDDH)
+            ELSE
+              CALL ADD_FIELD_3D(ZVAL,'TCT'//YLPROC%RFIELD(JFIELD)%CNAME,'T','ARP',.TRUE.,.TRUE.)
+            ENDIF
+          ENDIF 
         ENDIF
 
 !
@@ -446,21 +503,41 @@ DO JPROCESS=1,YDPROCSET%NPROCESS
             ENDIF
             ZFLUXH(KSTART:KPROF,:)=ZFLUXH(KSTART:KPROF,:)+ZFLX(KSTART:KPROF,:)
 
-            IF (LFLEXDIA) CALL ADD_FIELD_3D(ZFLX,'FCT'//YLPROC%RFIELD(JFIELD)%CNAME,'F','ARP',.TRUE.,.TRUE.)
+            IF (LFLEXDIA) THEN
+              IF (LDDH_OMP) THEN
+                CALL NEW_ADD_FIELD_3D(ZFLX,'FCT'//YLPROC%RFIELD(JFIELD)%CNAME,YDDDH)
+              ELSE
+                CALL ADD_FIELD_3D(ZFLX,'FCT'//YLPROC%RFIELD(JFIELD)%CNAME,'F','ARP',.TRUE.,.TRUE.)
+              ENDIF
+            ENDIF
             
             ! influence on species tendency
             IF ( YCOMP(JGFL)%LT1 ) THEN
               ZFLUXGFL(KSTART:KPROF,:,YCOMP(JGFL)%MP1)=ZFLUXGFL(KSTART:KPROF,:,YCOMP(JGFL)%MP1)+ZVAL(KSTART:KPROF,:)
-              IF (LFLEXDIA) CALL ADD_FIELD_3D(ZVAL,'F'//CLFLEXDIA(YCOMP(JGFL)%MP1)//YLPROC%RFIELD(JFIELD)%CNAME, &
-               & 'F','ARP',.TRUE.,.TRUE.)
+              IF (LFLEXDIA) THEN
+                IF(LDDH_OMP) THEN
+                  CALL NEW_ADD_FIELD_3D(ZVAL,'F'//CLFLEXDIA(YCOMP(JGFL)%MP1)//YLPROC%RFIELD(JFIELD)%CNAME, &
+                   & YDDDH)
+                ELSE
+                  CALL ADD_FIELD_3D(ZVAL,'F'//CLFLEXDIA(YCOMP(JGFL)%MP1)//YLPROC%RFIELD(JFIELD)%CNAME, &
+                   & 'F','ARP',.TRUE.,.TRUE.)
+                ENDIF
+              ENDIF
             ENDIF
 
           CASE ('D','C')  ! diffusive flux or corrective flux
           
             IF ( YCOMP(JGFL)%LT1 ) THEN
               ZFLUXGFL(KSTART:KPROF,:,YCOMP(JGFL)%MP1)=ZFLUXGFL(KSTART:KPROF,:,YCOMP(JGFL)%MP1)+ZVAL(KSTART:KPROF,:)
-              IF (LFLEXDIA) CALL ADD_FIELD_3D(ZVAL,'F'//CLFLEXDIA(YCOMP(JGFL)%MP1)//YLPROC%RFIELD(JFIELD)%CNAME, &
-               & 'F','ARP',.TRUE.,.TRUE.)
+              IF (LFLEXDIA) THEN
+                IF(LDDH_OMP) THEN
+                  CALL NEW_ADD_FIELD_3D(ZVAL,'F'//CLFLEXDIA(YCOMP(JGFL)%MP1)//YLPROC%RFIELD(JFIELD)%CNAME, &
+                 & YDDDH)
+                ELSE
+                  CALL ADD_FIELD_3D(ZVAL,'F'//CLFLEXDIA(YCOMP(JGFL)%MP1)//YLPROC%RFIELD(JFIELD)%CNAME,&
+                 & 'F','ARP',.TRUE.,.TRUE.)
+                ENDIF
+              ENDIF
             ENDIF
 
           CASE ('S')  ! pseudoflux
@@ -470,8 +547,15 @@ DO JPROCESS=1,YDPROCSET%NPROCESS
             ! source species
             IF ( YCOMP(JGFL)%LT1 ) THEN
               ZFLUXGFL(KSTART:KPROF,:,YCOMP(JGFL)%MP1)=ZFLUXGFL(KSTART:KPROF,:,YCOMP(JGFL)%MP1)+ZVAL(KSTART:KPROF,:)
-              IF (LFLEXDIA) CALL ADD_FIELD_3D(ZVAL,'F'//CLFLEXDIA(YCOMP(JGFL)%MP1)//YLPROC%RFIELD(JFIELD)%CNAME, &
-               & 'F','ARP',.TRUE.,.TRUE.)
+              IF (LFLEXDIA) THEN
+                IF(LDDH_OMP) THEN
+                  CALL NEW_ADD_FIELD_3D(ZVAL,'F'//CLFLEXDIA(YCOMP(JGFL)%MP1)//YLPROC%RFIELD(JFIELD)%CNAME,&
+                 & YDDDH)
+                ELSE
+                  CALL ADD_FIELD_3D(ZVAL,'F'//CLFLEXDIA(YCOMP(JGFL)%MP1)//YLPROC%RFIELD(JFIELD)%CNAME,&
+                 & 'F','ARP',.TRUE.,.TRUE.)
+                ENDIF
+              ENDIF
             ENDIF
             
             ! target species
@@ -479,17 +563,28 @@ DO JPROCESS=1,YDPROCSET%NPROCESS
               ZFLUXGFL(KSTART:KPROF,:,YCOMP(JGFLTARGET)%MP1)=ZFLUXGFL(KSTART:KPROF,:,YCOMP(JGFLTARGET)%MP1) &
                & - ZVAL(KSTART:KPROF,:)
               IF (LFLEXDIA) THEN
-                ZFLX(KSTART:KPROF,:)=-ZVAL(KSTART:KPROF,:)
-                CALL ADD_FIELD_3D(ZFLX,'F'//CLFLEXDIA(YCOMP(JGFLTARGET)%MP1)//YLPROC%RFIELD(JFIELD)%CNAME, &
-                 & 'F','ARP',.TRUE.,.TRUE.)
+                IF(LDDH_OMP) THEN
+                  ZFLX(KSTART:KPROF,:)=-ZVAL(KSTART:KPROF,:)
+                  CALL NEW_ADD_FIELD_3D(ZFLX,'F'//CLFLEXDIA(YCOMP(JGFLTARGET)%MP1)//YLPROC%RFIELD(JFIELD)%CNAME,&
+                   & YDDDH)
+                 ELSE
+                  ZFLX(KSTART:KPROF,:)=-ZVAL(KSTART:KPROF,:)
+                  CALL ADD_FIELD_3D(ZFLX,'F'//CLFLEXDIA(YCOMP(JGFLTARGET)%MP1)//YLPROC%RFIELD(JFIELD)%CNAME,&
+                   & 'F','ARP',.TRUE.,.TRUE.)
+                ENDIF
               ENDIF
             ENDIF
             
             ! enthalpy
             ZFLX(KSTART:KPROF,:)=(YCOMP(JGFL)%RLZER-YCOMP(JGFLTARGET)%RLZER)*ZVAL(KSTART:KPROF,:)
             ZFLUXH(KSTART:KPROF,:)=ZFLUXH(KSTART:KPROF,:)+ZFLX(KSTART:KPROF,:)
-
-            IF (LFLEXDIA) CALL ADD_FIELD_3D(ZFLX,'FCT'//YLPROC%RFIELD(JFIELD)%CNAME,'F','ARP',.TRUE.,.TRUE.)
+            IF (LFLEXDIA) THEN
+              IF(LDDH_OMP) THEN
+               CALL NEW_ADD_FIELD_3D(ZFLX,'FCT'//YLPROC%RFIELD(JFIELD)%CNAME,YDDDH)
+              ELSE
+                CALL ADD_FIELD_3D(ZFLX,'FCT'//YLPROC%RFIELD(JFIELD)%CNAME,'F','ARP',.TRUE.,.TRUE.)
+              ENDIF
+            ENDIF 
 
           CASE ('T')  ! general GFL tendency
           
@@ -498,14 +593,29 @@ DO JPROCESS=1,YDPROCSET%NPROCESS
               PTENDGFL(KSTART:KPROF,:,YCOMP(JGFL)%MP1)=PTENDGFL(KSTART:KPROF,:,YCOMP(JGFL)%MP1) + &
                & ZVAL(KSTART:KPROF,:)
               ! diagnostic
-              IF (LFLEXDIA) CALL ADD_FIELD_3D(ZVAL,'T'//CLFLEXDIA(YCOMP(JGFL)%MP1)//YLPROC%RFIELD(JFIELD)%CNAME, &
-               & 'T','ARP',.TRUE.,.TRUE.)
+              IF (LFLEXDIA) THEN
+                IF(LDDH_OMP) THEN
+                  CALL NEW_ADD_FIELD_3D(ZVAL,'T'//CLFLEXDIA(YCOMP(JGFL)%MP1)//YLPROC%RFIELD(JFIELD)%CNAME,&
+                 & YDDDH)
+                ELSE
+                  CALL ADD_FIELD_3D(ZVAL,'T'//CLFLEXDIA(YCOMP(JGFL)%MP1)//YLPROC%RFIELD(JFIELD)%CNAME,&
+                 & 'T','ARP',.TRUE.,.TRUE.)
+                ENDIF
+              ENDIF
+  
               ! enthalpy contribution
               IF (YCOMP(JGFL)%LWATER) THEN
                 ZVAR(KSTART:KPROF,:)=YCOMP(JGFL)%RLZER*ZVAL(KSTART:KPROF,:)
                 PTENDH(KSTART:KPROF,:)=PTENDH(KSTART:KPROF,:)+ZVAR(KSTART:KPROF,:)
-                IF (LFLEXDIA) CALL ADD_FIELD_3D(ZVAR,'T'//CLFLEXDIA(YCOMP(JGFL)%MP1)//&
-                 &YLPROC%RFIELD(JFIELD)%CNAME,'T','ARP',.TRUE.,.TRUE.)
+                IF (LFLEXDIA) THEN
+                  IF(LDDH_OMP) THEN
+                    CALL NEW_ADD_FIELD_3D(ZVAR,'T'//CLFLEXDIA(YCOMP(JGFL)%MP1)//&
+                    &YLPROC%RFIELD(JFIELD)%CNAME,YDDDH)
+                  ELSE
+                    CALL ADD_FIELD_3D(ZVAR,'T'//CLFLEXDIA(YCOMP(JGFL)%MP1)//&
+                    &YLPROC%RFIELD(JFIELD)%CNAME,'T','ARP',.TRUE.,.TRUE.)
+                  ENDIF
+                ENDIF
               ENDIF
             ENDIF
             
@@ -513,8 +623,15 @@ DO JPROCESS=1,YDPROCSET%NPROCESS
             IF ( YCOMP(JGFL)%LT1 ) THEN
               ZFLUXGFL(KSTART:KPROF,:,YCOMP(JGFL)%MP1)=ZFLUXGFL(KSTART:KPROF,:,YCOMP(JGFL)%MP1) + &
                    & ZVAL(KSTART:KPROF,:)
-              IF (LFLEXDIA) CALL ADD_FIELD_3D(ZVAR,'F'//CLFLEXDIA(YCOMP(JGFL)%MP1)//&
-               &YLPROC%RFIELD(JFIELD)%CNAME,'F','ARP',.TRUE.,.TRUE.)
+              IF (LFLEXDIA) THEN
+                IF(LDDH_OMP) THEN
+                  CALL NEW_ADD_FIELD_3D(ZVAR,'F'//CLFLEXDIA(YCOMP(JGFL)%MP1)//&
+                   &YLPROC%RFIELD(JFIELD)%CNAME,YDDDH)
+                 ELSE
+                  CALL ADD_FIELD_3D(ZVAR,'F'//CLFLEXDIA(YCOMP(JGFL)%MP1)//&
+                   &YLPROC%RFIELD(JFIELD)%CNAME,'F','ARP',.TRUE.,.TRUE.)
+                ENDIF
+              ENDIF 
             ENDIF
             
           CASE DEFAULT
@@ -539,8 +656,15 @@ IF ( LLDPSFI ) THEN
     IF ( YCOMP(JGFL)%LWATER .AND. YCOMP(JGFL)%LT1 ) THEN
       ZFLX(KSTART:KPROF,:)=-ZQXH(KSTART:KPROF,:,YCOMP(JGFL)%MP)*ZLIFT(KSTART:KPROF,:)
       ZFLUXGFL(KSTART:KPROF,:,YCOMP(JGFL)%MP1)=ZFLUXGFL(KSTART:KPROF,:,YCOMP(JGFL)%MP1)+ZFLX(KSTART:KPROF,:)
-      IF (LFLEXDIA) CALL ADD_FIELD_3D(ZFLX,'F'//CLFLEXDIA(YCOMP(JGFL)%MP1)//&
-       &'LIFT','F','ARP',.TRUE.,.TRUE.)
+      IF (LFLEXDIA) THEN
+        IF(LDDH_OMP) THEN
+          CALL NEW_ADD_FIELD_3D(ZFLX,'F'//CLFLEXDIA(YCOMP(JGFL)%MP1)//&
+         &'LIFT',YDDDH)
+        ELSE
+          CALL ADD_FIELD_3D(ZFLX,'F'//CLFLEXDIA(YCOMP(JGFL)%MP1)//&
+         &'LIFT','F','ARP',.TRUE.,.TRUE.)
+        ENDIF
+      ENDIF
     ENDIF
   ENDDO
 ENDIF
