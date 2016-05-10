@@ -121,6 +121,7 @@ SUBROUTINE ACDRAGLAD (KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !      Oct 09 O.Riviere new option LGWDSPNL: retrieves ZRAPP from traj.
 !      2011-06: M. Jerczynski - some cleaning to meet norms
 !      Jan 12 F.Bouyssel bug correction with LGWDSPNL: ZNBVNO not initialized
+!      May 2016 C Loo : Numerical security also applied for LGWDSPNL
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -786,8 +787,6 @@ ENDIF
 !     Numerical security (use of an algorithm inspired by the one of the
 !     mass-flux type deep convection routines).
 
-!IF (.NOT.LGWDSPNL) THEN
-  !
   DO JLEV=KTDIA,KLEV
     DO JLON=KIDIA,KFDIA
       IF (JLEV == KTDIA) THEN
@@ -823,8 +822,6 @@ ENDIF
       ENDIF
     ENDDO
   ENDDO
-!ENDIF
-!*
 
 !     INITIALIZATION OF THE LOCAL VARIABLES
 
@@ -875,7 +872,6 @@ ZRAPPH(:,:)=0.0_JPRB
 !     NUMERICAL SECURITY (USE OF AN ALGORITHM INSPIRED BY THE ONE OF THE
 !     MASS-FLUX TYPE DEEP CONVECTION ROUTINES).
 
-IF (.NOT.LGWDSPNL) THEN
   DO JLEV=KLEV,KTDIA,-1
     DO JLON=KIDIA,KFDIA
       ZALPHA=0.0_JPRB
@@ -940,21 +936,6 @@ IF (.NOT.LGWDSPNL) THEN
       ENDIF
     ENDDO
   ENDDO
-ELSE
-  ZUSUR(:)=0.0_JPRB
-  ZVSUR(:)=0.0_JPRB
-  DO JLEV=KTDIA,KLEV
-    DO JLON=KIDIA,KFDIA
-      ZUSUR(JLON)=ZUSUR(JLON)+PSTRDU(JLON,JLEV)*PRAPTRAJ(JLON,JLEV)
-      ! PU(JLON,KLEV)=PU(JLON,KLEV)+PSTRDU(JLON,JLEV)*PRAPTRAJ(JLON,JLEV)
-      ZVSUR(JLON)=ZVSUR(JLON)+PSTRDV(JLON,JLEV)*PRAPTRAJ(JLON,JLEV)
-    ENDDO
-  ENDDO
-  !
-  PSTRDU(:,:)=0.0
-  PSTRDV(:,:)=0.0
-  !
-ENDIF
 
 IF(.NOT.LGWDSPNL) THEN
   !
@@ -1169,7 +1150,16 @@ IF(.NOT.LGWDSPNL) THEN
       ZVSUR(JLON)=ZVSUR(JLON)+0.5_JPRB*(ZV5(JLON,JLEV)+ZV5(JLON,JLEV+1))*ZAUSR
     ENDDO
   ENDDO
-  !
+ELSE
+  DO JLEV=KTDIA,KLEV
+    DO JLON=KIDIA,KFDIA
+      ZUSUR(JLON)=ZUSUR(JLON)+PSTRDU(JLON,JLEV)*PRAPTRAJ(JLON,JLEV)
+      ! PU(JLON,KLEV)=PU(JLON,KLEV)+PSTRDU(JLON,JLEV)*PRAPTRAJ(JLON,JLEV)
+      ZVSUR(JLON)=ZVSUR(JLON)+PSTRDV(JLON,JLEV)*PRAPTRAJ(JLON,JLEV)
+    ENDDO
+  ENDDO
+  PSTRDU(:,:)=0.0
+  PSTRDV(:,:)=0.0
 ENDIF
 
 !*
