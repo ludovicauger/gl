@@ -50,7 +50,6 @@
    BEDIFV=0.05,
    ECMNP=3000.,
    GCCSV=0.,
-   GCOMOD=1.,
    GCVADS=0.8,
    GCVALFA=4.5E-05,
    GCVBETA=0.2,

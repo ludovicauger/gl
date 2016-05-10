@@ -81,7 +81,6 @@
    NFRSDI=1,
    NFRGDI=1,
    NFRDHFZ=1,
-   NFRISP=1,
    LFBDAP=.TRUE.,
    NSPPR=0,
    LARPEGEF=.TRUE.,

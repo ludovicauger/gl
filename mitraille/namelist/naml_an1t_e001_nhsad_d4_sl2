@@ -95,7 +95,6 @@
  /
  &NAMCT1
    LRFILAF=.FALSE.,
-   N1ISP=0,
    N1POS=0,
    N1RES=0,
  /

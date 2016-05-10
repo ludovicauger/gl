@@ -18,10 +18,6 @@
  &NAM_SSOn
    CROUGH="Z01D",
    XFRACZ0=10.,
-   LORORAD=.FALSE.,
-   LDSV=.FALSE.,
-   LDSH=.FALSE.,
-   LDSL=.FALSE.,
  /
  &NAM_SURF_ATMn
    XRIMAX=0.2,

@@ -218,7 +218,6 @@
    NDHFZTS(9)=-96,
    NFRDHFZ=1,
    NFRHIS=1,
-   NFRISP=6,
    NFRPOS=1,
    NFRSDI=1,
    NHISTS(0)=-32,
@@ -254,7 +253,6 @@
    NHISTS(30)=-90,
    NHISTS(31)=-96,
    NHISTS(32)=-102,
-   NPISPS(0)=0,
    NSDITS(0)=-1,
    NSDITS(1)=0,
    NSPPR=0,
@@ -906,7 +904,6 @@
  &NAMPONG
  /
  &NAMPPC
-   LMOVPH=.TRUE.,
  /
  &NAMPPVI
  /

@@ -91,14 +91,10 @@
    NPOSTS(0)=1,
    NPOSTS(1)=1,
    NSPPR=0,
-   NFRISP=1,
-   NPISPS(0)=-1,
-   NPISPS(1)=-999,
    LALLOPR=.FALSE.,
    NUNDEFLD=-99999999,
  /
  &NAMCT1
-   N1ISP=0,
    LRFILAF=.FALSE.,
    N1RES=0,
  /

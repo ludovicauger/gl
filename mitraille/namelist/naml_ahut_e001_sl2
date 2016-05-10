@@ -92,7 +92,6 @@
    LSFORC=.TRUE.,
    LSFORCS=.TRUE.,
    NFRHIS=1,
-   NFRISP=1,
    NFRPOS=1,
    NFRSDI=1,
    NHISTS(0)=-30,
@@ -134,7 +133,6 @@
    N1POS=0,
    N1RES=0,
    N1SFXHIS=0,
-   N1ISP=0,
  /
  &NAMCUMF
  /
