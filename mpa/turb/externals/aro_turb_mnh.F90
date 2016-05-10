@@ -10,7 +10,7 @@
                 PSIGS,OSUBG_COND,                                     &
                 PDRUS_TURB,PDRVS_TURB,                                &
                 PDRTHLS_TURB,PDRRTS_TURB,PDRSVS_TURB,                 &
-                PFLXZTHVMF,PDP,PTP,PTPMF,PTDIFF,PTDISS,PEDR)
+                PFLXZTHVMF,PDP,PTP,PTPMF,PTDIFF,PTDISS,PEDR,YDDDH)
 
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
@@ -72,6 +72,8 @@ USE MODD_PARAMETERS
 !
 USE MODI_TURB
 USE MODI_ADD_BOUNDS
+!
+USE DDH_MIX, ONLY  : TYP_DDH
 !
 IMPLICIT NONE
 !
@@ -153,6 +155,7 @@ LOGICAL , INTENT(IN)                            ::  OSUBG_COND   ! switch
 REAL, DIMENSION(KLON,1,KLEV),  INTENT(OUT)   :: PDP, PTP, PTPMF, PTDIFF, PTDISS
 !                                                !for TKE DDH budgets
 !
+TYPE(TYP_DDH), INTENT(INOUT) :: YDDDH
 !
 !
 !*       0.2   Declarations of local variables :
@@ -429,7 +432,7 @@ CALL TURB (KLEV+2,1,KKL,IMI, KRR, KRRL, KRRI, HLBCX, HLBCY, ISPLIT,IMI, &
    & ZDRUS_TURB,ZDRVS_TURB,                                &
    & ZDRTHLS_TURB,ZDRRTS_TURB,ZDRSVS_TURB,                 &
   & ZFLXZTHVMF,ZWTH,ZWRC,ZWSV,ZDP,ZTP,ZTPMF,ZTDIFF,    &
-  & ZTDISS,ZEDR)
+  & ZTDISS,ZEDR,YDDDH)
 !
 !
 !------------------------------------------------------------------------------

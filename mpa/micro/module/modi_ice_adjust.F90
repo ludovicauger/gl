@@ -11,7 +11,9 @@ INTERFACE
                              PCF_MF,PRC_MF,PRI_MF,                             &
                              PRVT, PRCT, PRVS, PRCS, PTHS, PSRCS, PCLDFR ,     &
                              PRRT, PRRS, PRIT, PRIS, PRST,PRSS, PRGT, PRGS,    &
-                             PRHT, PRHS                                        )
+                             PRHT, PRHS, YDDDH                                        )
+!
+USE DDH_MIX, ONLY : TYP_DDH
 !
 INTEGER,                  INTENT(IN)    :: KKA   !near ground array index  
 INTEGER,                  INTENT(IN)    :: KKU   !uppest atmosphere array index
@@ -68,6 +70,7 @@ REAL, DIMENSION(:,:,:),   INTENT(IN)   ::  PRST ! Aggregate  m.r. at t
 REAL, DIMENSION(:,:,:),   INTENT(IN)   ::  PRGT ! Graupel    m.r. at t
 REAL, DIMENSION(:,:,:), OPTIONAL, INTENT(IN)   ::  PRHT ! Hail       m.r. at t
 REAL, DIMENSION(:,:,:), OPTIONAL, INTENT(IN)   ::  PRHS ! Hail       m.r. at t+1
+TYPE(TYP_DDH)                   , INTENT(INOUT) :: YDDDH
 !
 !
 END SUBROUTINE ICE_ADJUST

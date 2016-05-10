@@ -3,7 +3,7 @@ SUBROUTINE CP_FORCING(&
  & YDGEOMETRY, KST,KEND,PDT,PAPRS,PFORC,&
  & PUT0,PVT0,PTT0,PQT0,&
  ! --- INOUT -----------------------------------------------------------------
- & PATND,PATND_Q,PQT1 )
+ & PATND,PATND_Q,PQT1,YDDDH )
 
 !****CP_FORCING** -  Computes large scale forcing at time t from PFORC
 !                    and force u,v,T and/or q at t+1
@@ -63,6 +63,7 @@ SUBROUTINE CP_FORCING(&
 !        PATND     : adiabatic Lagrangian tendencies for GMV.
 !        PATND_Q   : adiabatic Lagrangian tendencies for "q".
 !        PQT1      : specific humidity at time t+dt
+!        YDDDH     : diagnostic superstructure
 
 !        Implicit arguments :   None.
 !        --------------------
@@ -101,7 +102,7 @@ USE YOMPHY2  , ONLY : YRPHY2
 USE YOMTOPH  , ONLY : YRTOPH
 USE INTDYN_MOD,ONLY : YYTTND
 USE YOMLSFORC
-USE DDH_MIX   , ONLY : ADD_FIELD_3D
+USE DDH_MIX   , ONLY : ADD_FIELD_3D, NEW_ADD_FIELD_3D, TYP_DDH
 USE YOMLDDH   , ONLY : YRLDDH
 USE YOMCST    , ONLY : RG
 
@@ -122,7 +123,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PQT0(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDI
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PATND(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG,YYTTND%NDIM)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PATND_Q(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQT1(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG)
-
+TYPE(TYP_DDH)     ,INTENT(INOUT) :: YDDDH
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JROF, JLEV,JT  
@@ -147,7 +148,7 @@ ASSOCIATE(NPROMA=>YDDIM%NPROMA, &
  & NFLEVG=>YDDIMV%NFLEVG, &
  & NTRELAXQ=>YRTOPH%NTRELAXQ, NTRELAXT=>YRTOPH%NTRELAXT, &
  & NTRELAXU=>YRTOPH%NTRELAXU, &
- & LFLEXDIA=>YRLDDH%LFLEXDIA, &
+ & LFLEXDIA=>YRLDDH%LFLEXDIA, LDDH_OMP=>YRLDDH%LDDH_OMP, &
  & RSTATI=>YRRIP%RSTATI, &
  & NGFL_FORC=>YGFL%NGFL_FORC)
 !     ------------------------------------------------------------------
@@ -878,7 +879,11 @@ IF(LQV_NUDG) THEN
         ZTMPVAR(JROF,JLEV)=PATND_Q(JROF,JLEV)*(PAPRS(JROF,JLEV)-PAPRS(JROF,JLEV-1))/RG
       ENDDO
     ENDDO
-    CALL ADD_FIELD_3D(ZTMPVAR,'TQVRELAX','T','ARP',.TRUE.,.TRUE.)
+    IF (LDDH_OMP) THEN
+      CALL NEW_ADD_FIELD_3D(ZTMPVAR,'TQVRELAX',YDDDH)
+    ELSE
+      CALL ADD_FIELD_3D(ZTMPVAR,'TQVRELAX','T','ARP',.TRUE.,.TRUE.)
+    ENDIF
   ENDIF
 ENDIF
 

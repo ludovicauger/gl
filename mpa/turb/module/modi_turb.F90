@@ -20,9 +20,11 @@ INTERFACE
               & PRUS,PRVS,PRWS,PRTHLS,PRRS,PRSVS,PRTKES,PSIGS,        &
               & PDRUS_TURB,PDRVS_TURB,                                &
               & PDRTHLS_TURB,PDRRTS_TURB,PDRSVS_TURB,                 &
-            & PFLXZTHVMF,PWTH,PWRC,PWSV,PDP,PTP,PTPMF,PTDIFF,     &
-            & PTDISS,PEDR)
+              & PFLXZTHVMF,PWTH,PWRC,PWSV,PDP,PTP,PTPMF,PTDIFF,       &
+              & PTDISS,PEDR,YDDDH)
 
+!
+USE DDH_MIX, ONLY : TYP_DDH
 !
 INTEGER,                INTENT(IN)   :: KKA           !near ground array index  
 INTEGER,                INTENT(IN)   :: KKU           !uppest atmosphere array index
@@ -136,6 +138,7 @@ REAL, DIMENSION(:,:,:), INTENT(OUT)  :: PTDISS     ! Dissipation TKE term
 
 REAL, DIMENSION(:,:,:),INTENT(INOUT) :: PEDR       ! eddy dissipation rate
 
+TYPE(TYP_DDH), INTENT(INOUT) :: YDDDH
 !
 !-------------------------------------------------------------------------------
 !

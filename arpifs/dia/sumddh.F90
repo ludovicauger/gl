@@ -106,7 +106,8 @@ USE YOM_PHYS_GRID ,ONLY : PHYS_GRID
 USE YOMCOAPHY, ONLY : YRCOAPHY
 USE YOMLDDH  , ONLY : YRLDDH
 USE YOMMDDH  , ONLY : YRMDDH, JPDHXPU, JPDHNOX
-USE YOMMP0   , ONLY : NPRINTLEV, MY_REGION_NS, MY_REGION_EW, N_REGIONS, N_REGIONS_NS, N_REGIONS_EW
+USE YOMMP0   , ONLY : NPRINTLEV, MY_REGION_NS, MY_REGION_EW, & 
+              &   N_REGIONS, N_REGIONS_NS, N_REGIONS_EW, MYPROC
 
 !     ------------------------------------------------------------------
 
@@ -295,7 +296,6 @@ IF ( LHDDOP ) THEN
 !     CALCUL (JLON,JGL)
 !     ------------------------------------------------------------------
     IF ( ITYPE == 1 ) THEN
-      LLFLAG(JBOX)=.TRUE.
       ILONG = NINT ( BDEDDH(3,JBOX) )
       ILATG = NINT ( BDEDDH(4,JBOX) )
 !fw
@@ -303,6 +303,11 @@ IF ( LHDDOP ) THEN
 !fw   !!!!!!   conversion from global ilon,ilat necessary
 !fw
       CALL GL2LL(YDGEOMETRY%YRMP,ILATG,ILONG,I_KPE,ILAT,ILON)
+
+!     checks only are necessary for proc that owns the point
+      IF ( I_KPE == MYPROC ) THEN
+        LLFLAG(JBOX)=.TRUE.
+
 !fw
 
 !     LE POINT EST-IL BIEN DANS LA GRILLE ?
@@ -385,7 +390,18 @@ IF ( LHDDOP ) THEN
            & ,' DE FAIT PAS ETE SAISI.'  
         ENDIF
       ENDIF
-
+      ELSE
+        ! daand: the point doesn't belong to the proc; just fill FNODDH with
+        ! dummy values
+        LLFLAG(JBOX)=.FALSE.
+        FNODDH(1,IDHNOM) = REAL(IMASK,JPRB)
+        FNODDH(3,IDHNOM) = 0.
+        FNODDH(4,IDHNOM) = 0.
+        FNODDH(5,IDHNOM) = 0.
+        FNODDH(6,IDHNOM) = 0.
+        FNODDH(11,IDHNOM) = REAL(ITYPE,JPRB)
+        IDHNOM = IDHNOM + 1
+      ENDIF
     ENDIF
 !fw   !!!!!   end conversion necessary
 !     ------------------------------------------------------------------

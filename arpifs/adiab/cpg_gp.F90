@@ -24,7 +24,7 @@ SUBROUTINE CPG_GP(YDGEOMETRY,YDGMV,YDSURF,&
  & PGMVT1,PGMVT1S,PGFLT1,&
  & PKOZO,PQS,PQICE,PQLI,PQRAIN,PQSNOW,&
  & PATND,PDBBC,PRDPHI,PGWT0,PGWT9,PGWS,PGWFL,PGWFM,&
- & PNHXT0,PNHXT9,PQCHA0L,PQCHA0M,PEXTRA)
+ & PNHXT0,PNHXT9,PQCHA0L,PQCHA0M,PEXTRA,YDDDH)
 
 !**** *CPG_GP* - Grid point calculations:
 !                initial part of not lagged grid-point calculations.
@@ -152,6 +152,7 @@ SUBROUTINE CPG_GP(YDGEOMETRY,YDGMV,YDSURF,&
 !        PQCHA0L   : zonal comp grad(log(pre/prehyd)).
 !        PQCHA0M   : merid comp grad(log(pre/prehyd)).
 !        PEXTRA    : additional quantity for diagnostics.
+!        YDDDH     : diagnostic superstructure
 
 !        Implicit arguments :
 !        --------------------
@@ -267,6 +268,7 @@ USE INTDYN_MOD,ONLY : YYTVC0, YYTVC, YYTTND, YYTHW0, YYTHW9,&
  & YYTCTY0, YYTXYBDER0, YYTRCP0, YYTRCP9, YYTXYB0, YYTXYB9
 USE ELBC0A_MOD,ONLY : LTENC
 USE SPNG_MOD , ONLY : YRSPNG
+USE DDH_MIX, ONLY   : TYP_DDH
 
 !     ------------------------------------------------------------------
 
@@ -357,6 +359,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PNHXT9(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YR
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQCHA0L(YDGEOMETRY%YRDIM%NPROMNH,YDGEOMETRY%YRDIMV%NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQCHA0M(YDGEOMETRY%YRDIM%NPROMNH,YDGEOMETRY%YRDIMV%NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEXTRA(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG,YRDPHY%NVEXTRDYN)
+TYPE(TYP_DDH)     ,INTENT(INOUT) :: YDDDH
 !     ------------------------------------------------------------------
 INTEGER(KIND=JPIM) :: IFLAG, INHFIELDS
 INTEGER(KIND=JPIM) :: JLEV, JROF, JGFL
@@ -1456,7 +1459,7 @@ IF (LSFORC) THEN
   CALL CP_FORCING(YDGEOMETRY,KST,KEND,PDT,PRE0,PGFL(1,1,YFORC(1)%MP),&
    & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),&
    & PGMV(1,1,YT0%MT),PGFL(1,1,YQ%MP),&
-   & PATND,ZATND_Q,PGFLT1(1,1,YQ%MP))
+   & PATND,ZATND_Q,PGFLT1(1,1,YQ%MP),YDDDH)
 ENDIF
 
 !     ------------------------------------------------------------------
