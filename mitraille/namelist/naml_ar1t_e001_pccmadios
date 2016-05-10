@@ -148,7 +148,6 @@
    NFPOS=1,
    LTWOTL=.TRUE.,
    NFRHIS=1,
-   NFRISP=2,
    NFRSDI=1,
    NHISTS(0)=-31,
    NHISTS(1)=-0,
@@ -198,7 +197,6 @@
    NSFXHISTS(0)=-2,
    NSFXHISTS(1)=-3,
    NSFXHISTS(2)=-9,
-   NPISPS(0)=0,
    LNHDYN=.TRUE.,
    LSPRT=.TRUE.,
    LAROME=.TRUE.,
@@ -210,7 +208,6 @@
    LRFILAF=.FALSE.,
    N1POS=1,
    N1RES=0,
-   N1ISP=0,
    N1SFXHIS=1,
    N1SDI=1,
    N1HIS=1,
@@ -634,7 +631,6 @@
    BEDIFV=0.05,
    ECMNP=3000.,
    GCCSV=0.,
-   GCOMOD=1.,
    GCVADS=0.8,
    GCVALFA=4.5E-05,
    GCVBETA=0.2,
@@ -701,7 +697,6 @@
  &NAMPONG
  /
  &NAMPPC
-   LMOVPH=.TRUE.,
  /
  &NAMPPVI
  /

@@ -79,7 +79,6 @@
    NFPOS=1,
    LTWOTL=.TRUE.,
    NFRHIS=1,
-   NFRISP=2,
    NFRSDI=1,
    NHISTS(0)=-31,
    NHISTS(1)=-0,
@@ -126,7 +125,6 @@
    NPOSTS(10)=-27,
    NPOSTS(11)=-30,
    NFRPOS=1,
-   NPISPS(0)=0,
    LNHDYN=.TRUE.,
    LSPRT=.TRUE.,
    CNPPATH='.',
@@ -137,7 +135,6 @@
    LRFILAF=.FALSE.,
    N1POS=1,
    N1RES=0,
-   N1ISP=0,
    N1SDI=1,
    N1HIS=1,
  /

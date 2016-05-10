@@ -98,7 +98,6 @@
    LSPRT=.TRUE.,
    LTWOTL=.TRUE.,
    NFRHIS=1,
-   NFRISP=2,
    NFRSDI=1,
    NHISTS(0)=-23,
    NHISTS(1)=-0,
@@ -124,7 +123,6 @@
    NHISTS(21)=-42,
    NHISTS(22)=-45,
    NHISTS(23)=-48,
-   NPISPS(0)=0,
    NFRGDI=1,
    NGDITS(0)=-1,
    NGDITS(1)=0,
@@ -502,7 +500,6 @@
  &NAMPONG
  /
  &NAMPPC
-   LMOVPH=.TRUE.,
  /
  &NAMPPVI
  /
