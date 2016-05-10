@@ -128,7 +128,7 @@ WRITE(NULOUT,'('' CFNCLIMIN = '',A,'' CFNCLIMOUT = '',A, '' CCLIMINC = '',A8)') 
 CFNSH=TRIM(CFPATH)//'ICMSH'//CDEXP(1:4)//'0000'//'   '
 CFNGG  ='ICMGG'//CDEXP(1:4)//'0000'//'   '
 CFNRF  ='ICMRF'//CDEXP(1:4)//'0000'//'   '
-CFNRFBDP = 'ICMRF'//CNMEXP(1:4)//'0000'//'   '
+CFNRFBDP = 'ICMRF'//CDEXP(1:4)//'0000'//'   '
 
 !*       1.2  DIAGNOSTIC OUTPUT FILE NAMES
 !*            PX: PRESSURE LEVEL, CONTROL VARIABLE
@@ -184,7 +184,7 @@ CFNDDH='DHFTT'//CDEXP(1:4)//'IMIN'//'   '
 CFNBS ='ICMSH'//CDEXP(1:4)//'BIAS'//'   '
 CFANS ='ICMSH'//CDEXP(1:4)//'SURF'//'   '
 
-CFNGSHBDP='ICMSH'//CNMEXP(1:4)//'IBDP'//'   '
+CFNGSHBDP='ICMSH'//CDEXP(1:4)//'IBDP'//'   '
 
 ! Initial condition file with accum fields for VAREPS
 CFNVAREPS ='ICVEP'//CDEXP(1:4)//'INIT'//'   '
