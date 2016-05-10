@@ -63,7 +63,7 @@ REAL(KIND=JPRB),ALLOCATABLE ::  ZVORSP(:,:), ZDIVSP(:,:)
 LOGICAL :: LLVOR,LLDIV,LLINOR
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-#include "abor1.intfb.h"
+
 #include "suspec.intfb.h"
 #include "sugridua.intfb.h"
 #include "einv_trans.h"

@@ -29,8 +29,6 @@ INTEGER(KIND=JPIM) :: IGRIB(YRDIMF%NS3D+YRDIMF%NS2D)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "stepo.intfb.h"
-#include "gpnorm_gfl.intfb.h"
-#include "spnorm.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('WRCHRES',0,ZHOOK_HANDLE)
 

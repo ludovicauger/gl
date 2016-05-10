@@ -42,7 +42,7 @@ REAL(KIND=JPRB) :: GMINV
 LOGICAL :: LLVOR,LLDIV,LLINOR
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-#include "abor1.intfb.h"
+
 #include "edir_trans.h"
 
 
