@@ -120,8 +120,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "commfce2.intfb.h"
 #include "gphpre.intfb.h"
-#include "sc2rdg.intfb.h"
-#include "sc2wrg.intfb.h"
+!#include "sc2rdg.intfb.h"
+!#include "sc2wrg.intfb.h"
 #include "suhifce.intfb.h"
 #include "suvifce.intfb.h"
 
@@ -402,7 +402,7 @@ VARIABLE_LOOP : DO JVAR=1,INVARS
   ALLOCATE (ZPRSFI(NPROMA,  INLEVS(JVAR)))
   ALLOCATE (ZVALH (NPROMA,0:INLEVS(JVAR)))
 
-  LLFILLED=YD_JB_STRUCT%JB_DATA%FCERENBUF%LFILLED
+  LLFILLED=YD_JB_STRUCT%JB_DATA%LFILLED_FCERENBUF
 
   MESSP_LOOP : DO JKGLO=1,NGPTOT,NPROMA
     ISTC=1
@@ -411,7 +411,7 @@ VARIABLE_LOOP : DO JVAR=1,INVARS
 
     IF(.NOT.LLFIRST) THEN
       IF(LLFILLED) THEN
-        CALL SC2RDG(YDGEOMETRY%YRDIM,YD_JB_STRUCT%JB_DATA%FCERENBUF,JKGLO,ISTC,IENDC,ZFCE)
+        !CALL SC2RDG(YDGEOMETRY%YRDIM,YD_JB_STRUCT%JB_DATA%FCERENBUF,JKGLO,ISTC,IENDC,ZFCE)
       ENDIF
     ELSE
       ZFCE(:,:) = 0.0_JPRB
@@ -672,7 +672,7 @@ ZAER_REL_ERR=0.2_JPRB ! 20% of aerosol background field
 !*    7.    SAVE THE INTERPOLATED VALUES IN FCERENBUF  (Message Passing)
 !           ---------------------------------------------------------
 
-    CALL SC2WRG(YDGEOMETRY%YRDIM,YD_JB_STRUCT%JB_DATA%FCERENBUF,JKGLO,ISTC,IENDC,ZFCE)
+    !CALL SC2WRG(YDGEOMETRY%YRDIM,YD_JB_STRUCT%JB_DATA%FCERENBUF,JKGLO,ISTC,IENDC,ZFCE)
     
   ENDDO MESSP_LOOP
 

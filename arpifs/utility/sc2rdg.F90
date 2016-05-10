@@ -1,4 +1,0 @@
-SUBROUTINE SC2RDG 
-! Obsolete; to be removed
-END SUBROUTINE SC2RDG 
-
