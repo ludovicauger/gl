@@ -2,6 +2,7 @@ SUBROUTINE GNHD3( &
  ! --- INPUT -----------------------------------------------------------------
  & KFLEV,KPROMA,KSTART,KEND, &
  & PDIV,PNHX,PDVER,PR, &
+ & PMAX_D3,LDBOUND_D3, &
  ! --- OUTPUT ----------------------------------------------------------------
  & P3DIVG, &
  ! --- OPTIONAL INPUT --------------------------------------------------------
@@ -30,6 +31,9 @@ SUBROUTINE GNHD3( &
 !   PNHX    - NHX-term at full levels.
 !   PDVER   - vertical divergence at full levels.
 !   PR      - R at full levels.
+!   PMAX_D3 - maximum value allowed for absolute value of D3 when LDBOUND_D3=.T.
+!   LDBOUND_D3 - bound absolute value of D3
+
 
 !   * OUTPUT:
 !   P3DIVG  - D3-term at full levels.
@@ -53,6 +57,7 @@ SUBROUTINE GNHD3( &
 ! Modifications
 ! -------------
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   M. Hortal (May 2015): Limit for increased stability
 ! End Modifications
 !---------------------------------------------------------------------
 
@@ -74,8 +79,10 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIV(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PNHX(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDVER(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PR(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PMAX_D3
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: P3DIVG(KPROMA,KFLEV) 
 REAL(KIND=JPRB),OPTIONAL,INTENT(IN)    :: PRDLR(KPROMA,0:KFLEV,JP_DIMR)
+LOGICAL,INTENT(IN) :: LDBOUND_D3
 
 ! -----------------------------------------------------------------------------
 
@@ -108,6 +115,14 @@ ELSE
     DO JROF=KSTART,KEND
       P3DIVG(JROF,JLEV)=PDIV(JROF,JLEV) &
        & +PNHX(JROF,JLEV)+PDVER(JROF,JLEV)*(RD/PR(JROF,JLEV))
+    ENDDO
+  ENDDO
+ENDIF
+
+IF (LDBOUND_D3) THEN
+  DO JLEV=1,KFLEV
+    DO JROF=KSTART,KEND
+      P3DIVG(JROF,JLEV)=SIGN(MIN(ABS(P3DIVG(JROF,JLEV)),PMAX_D3),P3DIVG(JROF,JLEV))
     ENDDO
   ENDDO
 ENDIF
