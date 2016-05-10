@@ -97,9 +97,17 @@ typedef struct lfi_alts_fh_idx_t
   character name[ARTNLEN]; /* Article name                                            */
 } lfi_alts_fh_idx_t;
 
+typedef enum lfi_alts_fh_kind_t
+{
+  FH_KIND_REGULAR = 0,
+  FH_KIND_STREAM  = 1,
+  FH_KIND_RECORD  = 2
+} lfi_alts_fh_kind_t;
+
 /* Open file descriptor */
 typedef struct lfi_alts_fh_t
 {
+  lfi_alts_fh_kind_t kind;
   FILE * fp;                         /* stdio file descriptor for this file */
   int fd;                            /* file descriptor                     */
   long offset;                       /* current offset                      */
@@ -138,7 +146,7 @@ static const int use_fd = 0;
 static const int buf_sz = 0;
 
 /* Open file; try various modes depending on Fortran status */
-static void fh_open (lfi_alts_fh_t * fh, char * cnomf, char * cstto, int stream, integer64 * KREP)
+static void fh_open (lfi_alts_fh_t * fh, char * cnomf, char * cstto, lfi_alts_fh_kind_t kind, integer64 * KREP)
 {
   FILE * fp = NULL;  
 
@@ -146,7 +154,11 @@ static void fh_open (lfi_alts_fh_t * fh, char * cnomf, char * cstto, int stream,
 
   *KREP = 0;
 
-  if (stream)
+  if (kind == FH_KIND_RECORD)
+    {
+      fp = NULL;
+    }
+  else if (kind == FH_KIND_STREAM)
     {  
       if ((cnomf[0] == '-') && (cnomf[1] == '\0'))
         fp = stdout;
@@ -183,8 +195,13 @@ static void fh_open (lfi_alts_fh_t * fh, char * cnomf, char * cstto, int stream,
 end:
 
   fh->fp = fp;
+  fh->kind = kind;
 
-  if (fp == NULL)
+  if (kind == FH_KIND_RECORD)
+    {
+      fh->fd = -1;
+    }
+  else if (fp == NULL)
     {
       *KREP = -9;
       fh->fd = -1;
@@ -205,15 +222,21 @@ end:
 
 static void fh_close (lfi_alts_fh_t * fh, integer64 * KREP)
 {
-  errno = 0;
-  *KREP = fclose (fh->fp);
-  if (fh->buf != NULL)
-    free ((void *)fh->buf);
-  fh->fp = NULL;
+  if (fh->kind != FH_KIND_RECORD)
+    {
+      errno = 0;
+      *KREP = fclose (fh->fp);
+      if (fh->buf != NULL)
+        free ((void *)fh->buf);
+      fh->fp = NULL;
+    }
 }
 
 static integer64 fh_seek (lfi_alts_fh_t * fh, integer64 pos, int whence)
 {
+  if (fh->kind != FH_KIND_REGULAR)
+    lfi_abor ("Cannot fseek unit %lld, `%s'", fh->inumer, fh->cnomf);
+
   if (use_fd)
     {    
       fh->offset = lseek (fh->fd, pos, whence);
@@ -230,12 +253,16 @@ static integer64 fh_seek (lfi_alts_fh_t * fh, integer64 pos, int whence)
 
 static void fh_flush (lfi_alts_fh_t * fh)
 {
+  if (fh->kind == FH_KIND_RECORD)
+    return;
   if (! use_fd)
     fflush (fh->fp);
 }
 
 static void fh_fstat (lfi_alts_fh_t * fh, struct stat * st)
 {
+  if (fh->kind == FH_KIND_RECORD)
+    memset (st, 0, sizeof (struct stat));
   fstat (fh->fd, st);
 }
 
@@ -244,6 +271,9 @@ static void fh_read (lfi_alts_fh_t * fh, void * ptr, integer64 pos, integer64 le
 {
   integer64 lenr = len;
   char * _ptr = (char *)ptr;
+
+  if (fh->kind != FH_KIND_REGULAR)
+    lfi_abor ("Cannot fseek unit %lld, `%s'", fh->inumer, fh->cnomf);
 
   errno = 0;
 
@@ -279,6 +309,14 @@ static void fh_write (lfi_alts_fh_t * fh, void * ptr, integer64 pos, integer64 l
 {
   char * _ptr;
   integer64 lenw = len;
+
+  if (fh->kind == FH_KIND_RECORD)
+    {
+      if (fh->offset != pos)
+        lfi_abor ("Cannot fseek unit %lld, `%s'", fh->inumer, fh->cnomf);
+      fh->offset += len;
+      return;
+    }
 
   errno = 0;
 
@@ -331,9 +369,9 @@ static void xgetdate (integer64 * YYYYMMDD, integer64 * HHmmss)
 }
 
 /* Write file header; a side effect is that some statistics are updated.
- * if stream is true, then it is assumed that these statistics are correct,
+ * if kind is true, then it is assumed that these statistics are correct,
  * and the file header is written without doing any fseeks */
-static void fh_write_hdr (lfi_alts_fh_t * fh, integer64 * KREP, int stream)
+static void fh_write_hdr (lfi_alts_fh_t * fh, integer64 * KREP)
 {
   int isize = fh->hdr->size;
   int ioffib = isize / 8 - fh->hdr->illdo;
@@ -350,7 +388,7 @@ static void fh_write_hdr (lfi_alts_fh_t * fh, integer64 * KREP, int stream)
   fh->hdr->iddmg = YYYYMMDD;
   fh->hdr->ihdmg =   HHmmss;
 
-  if (stream)
+  if (fh->kind == FH_KIND_STREAM || fh->kind == FH_KIND_RECORD)
     {
       fh_write (fh, &fh->hdr->ilpar, 0*isize, isize, 1);
     }
@@ -376,7 +414,7 @@ static void fh_write_hdr (lfi_alts_fh_t * fh, integer64 * KREP, int stream)
           isect3[iart*2+1] = fh->idx[iartx].pos;
           memcpy (&csect2[iart*ARTNLEN], fh->idx[iartx].name, ARTNLEN);
 
-          if ((! stream) && neqan (fh->idx[iartx].name, trou__index) && neqan (fh->idx[iartx].name, fin_d_index))
+          if ((fh->kind == FH_KIND_REGULAR) && neqan (fh->idx[iartx].name, trou__index) && neqan (fh->idx[iartx].name, fin_d_index))
             {
               if (fh->idx[iartx].len < fh->hdr->ilnal)
                 fh->hdr->ilnal = fh->idx[iartx].len;
@@ -389,7 +427,7 @@ static void fh_write_hdr (lfi_alts_fh_t * fh, integer64 * KREP, int stream)
       fh_write (fh, isect3, offsetx + isize, isize, 1);
     }
 
-  if (! stream)
+  if (fh->kind == FH_KIND_REGULAR)
     fh_write (fh, &fh->hdr->ilpar, 0*isize, isize, 1);
   
   return;
@@ -397,14 +435,14 @@ static void fh_write_hdr (lfi_alts_fh_t * fh, integer64 * KREP, int stream)
 
 /* If file size is not a multiple of physical article size, 
  * then pad file with zeroes */
-static void fh_write_pad (lfi_alts_fh_t * fh, integer64 * KREP, int stream)
+static void fh_write_pad (lfi_alts_fh_t * fh, integer64 * KREP)
 {
   integer64 nr;
   integer64 sz;
 
   *KREP = 0;
 
-  if (stream)
+  if (fh->kind == FH_KIND_STREAM || fh->kind == FH_KIND_RECORD)
   /* Assume we are already at EOF
    * we need this option in case we are writing to a fifo
    */
@@ -436,10 +474,14 @@ static void fh_modified (lfi_alts_fh_t * fh)
   integer64 flag = 1;
   integer64 IREP = 0;
 
+
+  if (fh->kind != FH_KIND_REGULAR)
+    return;
+
   if (fh->modified)
     return;
 
-  fh_write_hdr (fh, &IREP, 0);
+  fh_write_hdr (fh, &IREP);
   fh_write (fh, &flag, 16, 8, 1);
   fh_flush (fh);
 
@@ -614,8 +656,8 @@ static void fh_grow_idx (lfi_alts_fh_t * fh, integer64 alen, int * iartx)
 #define ART_DECL \
   int iart = lookup_rc (fh, CDNOMA, CDNOMA_len);
   
-/* Extended lfiouv; the extra stream argument tells that we are writing to a fifo or a socket */
-static void lfiouv_alts_ext (LFIOUV_ARGS_DECL, int stream)
+/* Extended lfiouv; the extra kind argument tells that we are writing to a fifo or a socket */
+static void lfiouv_alts_ext (LFIOUV_ARGS_DECL, lfi_alts_fh_kind_t kind)
 {
   ALS_DECL;
   FH_DECL (0);
@@ -649,7 +691,7 @@ static void lfiouv_alts_ext (LFIOUV_ARGS_DECL, int stream)
   fh = (lfi_alts_fh_t *)malloc (sizeof (lfi_alts_fh_t));
   memset (fh, 0, sizeof (*fh));
 
-  fh_open (fh, cnomf, cstto, stream, KREP);
+  fh_open (fh, cnomf, cstto, kind, KREP);
 
   if (*KREP != 0)
     {
@@ -838,8 +880,7 @@ again:
       fh->hdr->ihmng =      HHmmss;
       fh->hdr->inpir =           1;
 
-      if (! stream)
-        fh_modified (fh);
+      fh_modified (fh);
     }
 
 
@@ -862,7 +903,7 @@ end:
 static void lfiouv_alts (LFIOUV_ARGS_DECL)
 {
   DRHOOK_START ("lfiouv_alts");
-  lfiouv_alts_ext (LFIOUV_ARGS_LIST, 0);
+  lfiouv_alts_ext (LFIOUV_ARGS_LIST, FH_KIND_REGULAR);
   DRHOOK_END (0);
 }
 
@@ -887,10 +928,10 @@ static void lfifer_alts (LFIFER_ARGS_DECL)
 
   if (fh->modified)
     {
-      fh_write_hdr (fh, KREP, 0);
+      fh_write_hdr (fh, KREP);
       if (*KREP != 0)
         goto end;
-      fh_write_pad (fh, KREP, 0);
+      fh_write_pad (fh, KREP);
       if (*KREP != 0)
         goto end;
     }
@@ -1772,9 +1813,9 @@ lfi_hndl_t * lfi_get_alts_hndl (void * data)
   return lfi;
 }
 
-/* Pack a multi-file into a single regular LFI file */
-void lfi_alts_pack_ (integer64 * KREP, character * CDNOMF1, character * CDNOMF2, 
-                     character_len CDNOMF1_len, character_len CDNOMF2_len)
+static void lfi_alts_pack (integer64 * KREP, character * CDNOMF1, character * CDNOMF2, 
+                           character_len CDNOMF1_len, character_len CDNOMF2_len, 
+                           lfi_alts_fh_kind_t kind, long * offset)
 {
   lfi_grok_t islfi = lfi_grok (CDNOMF1, CDNOMF1_len);
   /* Multi-file is opened with lfi_altm */
@@ -1785,11 +1826,22 @@ void lfi_alts_pack_ (integer64 * KREP, character * CDNOMF1, character * CDNOMF2,
   integer64 INALDO;
 
   *KREP = 0;
+  *offset = 0;
 
   if (islfi != LFI_ALTM)
     {
-      if ((*KREP = lfi_fsmartcopy (CDNOMF1, CDNOMF2, 1, CDNOMF1_len, CDNOMF2_len)) != 0)
-        goto error;
+      struct stat st;
+      char path[CDNOMF1_len+1];
+
+      if (kind != FH_KIND_RECORD)
+        if ((*KREP = lfi_fsmartcopy (CDNOMF1, CDNOMF2, 1, CDNOMF1_len, CDNOMF2_len)) != 0)
+          goto error;
+
+      lfi_fstrdup (CDNOMF1, CDNOMF1_len, path);
+
+      if (stat (path, &st) == 0)
+        *offset = st.st_size;
+
       goto end;
     }
 
@@ -1839,7 +1891,8 @@ void lfi_alts_pack_ (integer64 * KREP, character * CDNOMF1, character * CDNOMF2,
 
     /* Open new file */
     lfiouv_alts_ext (lfs->data, KREP, &INUMER, &LLNOMM, CDNOMF2, CLSTTN, &LLERFA,
-                     &LLIMST, &INIMES, &INBARP, &INBARI, CDNOMF2_len, CLSTTN_len, 1);
+                     &LLIMST, &INIMES, &INBARP, &INBARI, CDNOMF2_len, CLSTTN_len, 
+                     kind);
     
     if (*KREP != 0)
       goto error;
@@ -1898,7 +1951,7 @@ void lfi_alts_pack_ (integer64 * KREP, character * CDNOMF1, character * CDNOMF2,
 
     /* Write header */
 
-    fh_write_hdr (fh, KREP, 1);
+    fh_write_hdr (fh, KREP);
     if (*KREP != 0)
       goto error;
 
@@ -1908,10 +1961,13 @@ void lfi_alts_pack_ (integer64 * KREP, character * CDNOMF1, character * CDNOMF2,
       {
         integer64 KTAB[fh->idx[iart].len];
 
-        lfm->cb->lfilec (lfm->data, KREP, &INUMER, fh->idx[iart].name, KTAB, &fh->idx[iart].len, ARTNLEN);
+        if (kind != FH_KIND_RECORD)
+          {
+            lfm->cb->lfilec (lfm->data, KREP, &INUMER, fh->idx[iart].name, KTAB, &fh->idx[iart].len, ARTNLEN);
 
-        if (*KREP != 0)
-          goto error;
+            if (*KREP != 0)
+              goto error;
+          }
 
         fh_write (fh, KTAB, (fh->idx[iart].pos-1) * 8, fh->idx[iart].len * 8, 1);
 
@@ -1919,10 +1975,12 @@ void lfi_alts_pack_ (integer64 * KREP, character * CDNOMF1, character * CDNOMF2,
 
     /* Pad file */
 
-    fh_write_pad (fh, KREP, 1);
+    fh_write_pad (fh, KREP);
 
     if (*KREP != 0)
       goto error;
+
+    *offset = fh->offset;
   }
 
   /* Close files */
@@ -1958,4 +2016,22 @@ error:
 
   return;
 
+}
+
+/* Pack a multi-file into a single regular LFI file */
+void lfi_alts_pack_ (integer64 * KREP, character * CDNOMF1, character * CDNOMF2, 
+                     character_len CDNOMF1_len, character_len CDNOMF2_len)
+{
+  long offset = 0;
+  lfi_alts_pack (KREP, CDNOMF1, CDNOMF2, CDNOMF1_len, CDNOMF2_len, FH_KIND_STREAM, &offset);
+
+}
+
+void lfi_alts_size_ (integer64 * KREP, character * CDNOMF1, integer64 * KSIZE, character_len CDNOMF1_len)
+{
+  long offset = 0;
+  character * CDNOMF2 = "";
+  character_len CDNOMF2_len = 0;
+  lfi_alts_pack (KREP, CDNOMF1, CDNOMF2, CDNOMF1_len, CDNOMF2_len, FH_KIND_RECORD, &offset);
+  *KSIZE = offset;
 }

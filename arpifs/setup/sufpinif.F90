@@ -1,4 +1,4 @@
-SUBROUTINE SUFPINIF(YDGEOMETRY,LDCFU,LDXFU,YDFIELDS,YDSPEC)
+SUBROUTINE SUFPINIF(YDGEOMETRY,LDCFU,LDXFU,LDCLI,LDRESET,YDFIELDS,YDSPEC)
 
 !**** *SUFPINIF*  - Routine to initialize the fields of the model for the
 !                   post-processing server (nconf=903)
@@ -16,6 +16,8 @@ SUBROUTINE SUFPINIF(YDGEOMETRY,LDCFU,LDXFU,YDFIELDS,YDSPEC)
 !        --------------------
 !        LDCFU : Cumulated fluxes required
 !        LDXFU : Cumulated fluxes required
+!        LDCLI : Monthly climatology required
+!        LDRESET : (re)set all surface fields to default values
 
 !        Implicit arguments :
 !        --------------------
@@ -38,6 +40,7 @@ SUBROUTINE SUFPINIF(YDGEOMETRY,LDCFU,LDXFU,YDFIELDS,YDSPEC)
 
 !     Modifications.
 !     --------------
+!        R. El Khatib 25-Mar-2016 LDCLI
 !     -----------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -59,6 +62,8 @@ IMPLICIT NONE
 TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
 LOGICAL, INTENT(IN) :: LDCFU
 LOGICAL, INTENT(IN) :: LDXFU
+LOGICAL, INTENT(IN) :: LDCLI
+LOGICAL, INTENT(IN) :: LDRESET
 TYPE(FIELDS), INTENT(INOUT) :: YDFIELDS
 TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: YDSPEC
 
@@ -109,7 +114,7 @@ CALL SUSPEC(YDGEOMETRY,YDFIELDS%YRGFL,YLMTRAJ%YRGFL5,YDSPEC,KFILE=IFILE,LDRDGRID
 !*       2.1   SURFACE
 
 IF(YRPHY%LREASUR) THEN
-  CALL SUGRIDF(YDGEOMETRY,YDFIELDS%YRSURF,IFILE,YDSPEC%OROG,LLSPOR)
+  CALL SUGRIDF(YDGEOMETRY,YDFIELDS%YRSURF,IFILE,YDSPEC%OROG,LLSPOR,LDCLI=LDCLI,LDRESET=LDRESET)
 ENDIF
 
 !*       2.2   OCEAN MIXED LAYER (KPP)

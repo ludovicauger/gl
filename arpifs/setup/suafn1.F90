@@ -119,6 +119,7 @@ SUBROUTINE SUAFN1(YDDIMV)
 !        P. Marguinaud: 01-Oct-2014 Setup of PREP fields to be interpolated
 !        P. Marguinaud: 10-Oct-2014 More fields
 !        S.Remy : 28/1/2015 Add injection height for bb emissions
+!      R. El Khatib 08-Dec-2015 Interoperability GRIB2 vs FA
 !     ------------------------------------------------------------------ 
 
 USE YOMDIMV  , ONLY : TDIMV
@@ -126,7 +127,7 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE PARFPOS  , ONLY : JPOSSCVA, JPOSVX2, JPOSFSU, JPOSAERO, JPOSGHG,&
  & JPOSTRAC, JPOSERA40, JPOSNOGW, JPOSAEROUT, JPOSUVP
-USE YOMCT0   , ONLY : LECMWF, LELAM, LARPEGEF, LNHDYN, NFPOS
+USE YOMCT0   , ONLY : LECMWF, LELAM, NCONF, LNHDYN, NFPOS
 USE YOMMSC   , ONLY : NREALEN
 USE YOMFA    , ONLY : NBITPG   ,YFAQ     ,YFAL     ,YFAI     ,&
  & YFALRAD  ,YFAIRAD  ,&
@@ -474,7 +475,7 @@ DO JGFL=1,JPOSSCVA
 ENDDO
 
 
-IF (LECMWF.AND..NOT.LARPEGEF) THEN
+IF (LECMWF.AND. NCONF /= 901) THEN
 
 !        1b. Upper air dynamic fields (other than GFL): ECMWF
 
@@ -1482,6 +1483,7 @@ GFP_XX2HU=GFP_SU(-9999,IG, 0,0,1,1,LLF,LLT,'CLSMAXI.HUMI.REL',CL)
 GFP_XN2HU=GFP_SU(-9999,IG, 0,0,1,1,LLF,LLT,'CLSMINI.HUMI.REL',CL)
 GFP_XTHW =GFP_SU(-9999,IG,12,0,0,0,LLF,LLT,'THETAPWP_FLUX',CL)
 GFP_XXDIAGH =GFP_SU(-9999,IG,12,0,0,0,LLF,LLT,'SURFDIAGHAIL',CL)
+GFP_ACCGREL =GFP_SU(-9999,IG,12,0,0,0,LLF,LLT,'SURFACCGRELE',CL)
 
 !     ------------------------------------------------------------------
 

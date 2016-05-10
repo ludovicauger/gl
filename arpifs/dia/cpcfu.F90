@@ -161,8 +161,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
-#include "sc2rdg.intfb.h"
-#include "sc2wrg.intfb.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CPCFU',0,ZHOOK_HANDLE)
@@ -179,7 +177,8 @@ ASSOCIATE(LREACFU=>YRCFU%LREACFU, NFDCFU=>YRCFU%NFDCFU, NFRRC=>YRCFU%NFRRC, &
 !*    1.1   READ IN FIELDS
 
 IF (.NOT.LDFSTEP .OR. LREACFU) THEN
-  CALL SC2RDG(YDGEOMETRY%YRDIM,GFUBUF,KSTGLO,KSTC,KENDC,ZGFU)
+  ZGFU = GFUBUF (:, :, 1+(KSTGLO-1)/YDGEOMETRY%YRDIM%NPROMA)
+
 ELSE
   ZGFU=0.0_JPRB
 ENDIF
@@ -422,7 +421,8 @@ ENDDO
 
 !*    3.1   WRITE OUT FIELDS
 
-CALL SC2WRG(YDGEOMETRY%YRDIM,GFUBUF,KSTGLO,KSTC,KENDC,ZGFU)
+GFUBUF (:, :, 1+(KSTGLO-1)/YDGEOMETRY%YRDIM%NPROMA) = ZGFU
+
 
 !     ------------------------------------------------------------------
 

@@ -71,6 +71,8 @@ SUBROUTINE SUFPC(YDGEOMETRY,CDPATH)
 !      R. El Khatib 16-May-2014 Fix the value of NFITI
 !      R. El Khatib 27-Jun-2014 Disable LRAW_BIPER=.T. (does not work properly)
 !      P. Towers    13-Nov-2014 Add logic for a concatenated namelist
+!      R. El Khatib : 07-Mar-2016 protection against simultaneous write of dirlst to disk
+!      R. El Khatib 08-Dec-2015 Interoperability GRIB2 vs FA
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -105,8 +107,11 @@ USE YOMFPC   , ONLY : CFPDIR   ,CFPFMT   ,CFPIDEN  ,CFPDOM    ,&
  & LFPCLSTOGMV, LCRITSNOWTEMP,NFPBOYD,NFPSLWIDE,NFPSFXINT,NFPSFXWRT,LFPPACKING,&
  & LWIDER_DOM, RWIDOM, LFITBETWEEN, LSATURCAP
 USE YOMCST   , ONLY : RG
-USE YOMCT0   , ONLY : LECMWF   ,CNPPATH  ,CFDIRLST ,LELAM    ,NFPOS, LARPEGEF
+USE YOMCT0   , ONLY : LECMWF   ,CNPPATH  ,CFDIRLST ,LELAM    ,NFPOS
+USE YOMMP0   , ONLY : NPROC, MYPROC
+USE YOMARG   , ONLY : NGRIBFILE, NSUPERSEDE
 USE YOMFA    , ONLY : NVGRIB
+USE MPL_MODULE, ONLY : MPL_ALLGATHERV
 
 !     ------------------------------------------------------------------
 
@@ -119,9 +124,11 @@ CHARACTER(LEN=*)  ,INTENT(IN)    :: CDPATH
 
 INTEGER(KIND=JPIM), PARAMETER    :: JCHAR=120
 CHARACTER(LEN=JCHAR) :: CLFILE
+CHARACTER(LEN=256) :: CLFILEPGD2(JPOSDOM)
 
 CHARACTER :: CLSHELL*500
 
+INTEGER(KIND=JPIM) :: IEXIST,IIEXIST(NPROC)
 INTEGER(KIND=JPIM) :: IBL, IERR, IWARN, J, JJ
 INTEGER(KIND=JPIM),SAVE :: I_NPPNAM
 
@@ -135,6 +142,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
+#include "sufpclifname.intfb.h"
 #include "sufpcsfx.h"
 
 !     ------------------------------------------------------------------
@@ -349,10 +357,10 @@ FPRHMIN=0.0_JPRB
 LCRITSNOWTEMP=.TRUE.
 
 LRAW_BIPER=.FALSE.
-LFPPACKING=LARPEGEF
+LFPPACKING=(NGRIBFILE==0)
 
 LWIDER_DOM=.FALSE.
-RWIDOM=-99999.0_JPRB
+RWIDOM=HUGE (RWIDOM)
 
 !*       2. READ NAMELIST
 !           -------------
@@ -364,12 +372,29 @@ IF(CDPATH == ' ') THEN
     IF(CFDIRLST == ' ') THEN
       CFDIRLST='dirlst'
     ENDIF
-    INQUIRE(FILE=CFDIRLST,EXIST=LLEXIST)
-    IF(.NOT.LLEXIST) THEN
-      IBL=INDEX(CNPPATH,' ') -1
-      IF(IBL == 0) IBL=120
-      CLSHELL='/bin/ls '//CNPPATH(1:IBL)//'/* > '//CFDIRLST
-      CALL SYSTEM(CLSHELL)
+    IF (MYPROC==1) THEN
+      INQUIRE(FILE=CFDIRLST,EXIST=LLEXIST)
+      IF(.NOT.LLEXIST) THEN
+        IBL=INDEX(CNPPATH,' ') -1
+        IF(IBL == 0) IBL=120
+        CLSHELL='/bin/ls '//CNPPATH(1:IBL)//'/* > '//CFDIRLST
+        CALL SYSTEM(CLSHELL)
+      ENDIF
+    ENDIF
+    IF (NPROC > 1) THEN
+!      Wait until all task gives the same answer
+       CHECK_EXIST : DO
+         IEXIST = 0
+         INQUIRE(FILE=CFDIRLST,EXIST=LLEXIST)
+         IF ( LLEXIST ) IEXIST=1
+         CALL MPL_ALLGATHERV(IEXIST,IIEXIST,CDSTRING='SUFPC:')
+         IF ( ALL(IIEXIST==1) .OR. ALL(IIEXIST==0) ) THEN
+            LLEXIST = ( IIEXIST(1) == 1 )
+            EXIT CHECK_EXIST
+         ENDIF
+       ENDDO CHECK_EXIST
+    ELSE
+      INQUIRE(FILE=CFDIRLST,EXIST=LLEXIST)
     ENDIF
     LFPCNT=.TRUE.
     CALL POSNAM(NULNAM,'NAMFPC')
@@ -403,7 +428,7 @@ ELSE
   IF(LLPPNAMELIST) THEN
     DO WHILE(LLPPNAMELIST)
       READ(I_NPPNAM,'(A)',END=900) CLFILE
-      IF(CLFILE.EQ.CDPATH) THEN
+      IF(CLFILE == CDPATH) THEN
         READ(I_NPPNAM,NAMFPC)
         GOTO 910
       ENDIF
@@ -422,8 +447,14 @@ ELSE
   LFPCNT=.TRUE.
 ENDIF
 
+IF (LFPMOIS .AND. NSUPERSEDE /= 1) THEN
+! A helpful restriction :
+  CALL ABOR1('SUFPC :LFPMOIS==T NEEDS NSUPERSEDE==1')
+ENDIF
+
 IF(.NOT.LECMWF)THEN
-  CALL SUFPCSFX(YDGEOMETRY)
+  CALL SUFPCLIFNAME(CLFILEPGD2,CDEXT='sfx.')
+  CALL SUFPCSFX(YDGEOMETRY,CLFILEPGD2)
 ENDIF
 
 !    first value flagged -99 means: generate all model levels
@@ -593,7 +624,7 @@ IF (NFPCAPE < 0.OR.NFPCAPE > 5.OR.NFPCAPE==4) THEN
   IERR=IERR+1
   WRITE(NULOUT,*) 'ILLEGAL VALUE NFPCAPE'
 ENDIF
-IF (NFPGRIB < -1 .OR.NFPGRIB > 3) THEN
+IF ((NFPGRIB < -1 .OR.NFPGRIB > 3) .AND. (NFPGRIB < 100 .OR. NFPGRIB > 200)) THEN
   IERR=IERR+1
   WRITE(NULOUT,*) 'ILLEGAL VALUE NFPGRIB'
 ENDIF

@@ -1,0 +1,162 @@
+SUBROUTINE EXTFPNORM(PGP,KDOM,KDOMPTR,KNFD,KFLDOFF,KNFG,KBFA,KIOMASTER,PAVE,PMIN,PMAX)
+
+!**** *EXTFPNORM*  - COMPUTE GRIDPOINT NORMS - FULLPOS
+
+!     PURPOSE.
+!     --------
+!        To compute  a set of gridpoint norms of the post-processed fields 
+!        and send the results to the processor in charge of outputs.
+
+!**   INTERFACE.
+!     ----------
+!       *CALL* *EXTFPNORM*
+
+!        EXPLICIT ARGUMENTS
+!        ------------------
+!     PGP(:,:,:) - gridpoint fields (input)
+!                  PGP is  dimensioned (NPROMA,IFIELDS,NGPBLKS) where
+!                  NPROMA is the blocking factor, IFIELDS the total number
+!                  of fields and NGPBLKS the number of NPROMA blocks.
+!     KNFD       - Number of fields in the current chunk for each task
+!     KFLDOFF    - Fields offset after distribution of chunk of fields among tasks.
+!     KNFG       - Total number of fields in the current chunk
+!     KBFA       - Absolute first field to be extracted
+!     KIOMASTER  - MPI task in charge of receiving the norms
+!     KDOM       - Number of subdomains for each field
+!     KDOMPTR    - subdomains pointers for each field
+!     PAVE       - average (output) dim 1 = domains ; dim 2 = fields
+!     PMIN       - minimum (output) dim 1 = domains ; dim 2 = fields
+!     PMAX       - maximum (output) dim 1 = domains ; dim 2 = fields
+
+!        IMPLICIT ARGUMENTS
+!        ------------------
+!        See modules above.
+
+!     METHOD.
+!     -------
+!        SEE DOCUMENTATION
+
+!     EXTERNALS.
+!     ----------
+
+!     REFERENCE.
+!     ----------
+!        ECMWF Research Department documentation of the IFS
+
+!     AUTHOR.
+!     -------
+!      RYAD EL KHATIB *METEO-FRANCE*
+!      ORIGINAL : 18-Nov-2015
+
+!     Modifications.
+!     --------------
+!     --------------------------------------------------------------------------
+
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+
+USE YOMMP0   , ONLY : NPROC, MYPROC, NPRCIDS
+USE YOMFPC   , ONLY : NFPDOM
+USE YOMFPD   , ONLY : NFPSIZEG
+USE YOMFPG   , ONLY : NFPRGPG
+USE YOMFPSC2 , ONLY : NFPEND
+USE YOMFPGIND, ONLY : NFPRGPNUM,NFPRGPIND
+USE MPL_MODULE, ONLY : MPL_SEND, MPL_RECV
+
+!     --------------------------------------------------------------------------
+
+IMPLICIT NONE
+
+REAL(KIND=JPRB),    INTENT(IN) :: PGP(:,:,:)
+INTEGER(KIND=JPIM), INTENT(IN) :: KDOM(:)
+INTEGER(KIND=JPIM), INTENT(IN) :: KDOMPTR(:,:)
+INTEGER(KIND=JPIM), INTENT(IN) :: KNFD(NPROC)
+INTEGER(KIND=JPIM), INTENT(IN) :: KFLDOFF(NPROC)
+INTEGER(KIND=JPIM), INTENT(IN) :: KNFG
+INTEGER(KIND=JPIM), INTENT(IN) :: KBFA
+INTEGER(KIND=JPIM), INTENT(IN) :: KIOMASTER
+REAL(KIND=JPRB),INTENT(OUT)  :: PAVE(:,:)
+REAL(KIND=JPRB),INTENT(OUT)  :: PMIN(:,:)
+REAL(KIND=JPRB),INTENT(OUT)  :: PMAX(:,:)
+
+!     --------------------------------------------------------------------------
+
+! IFLDG   : global field address
+
+INTEGER(KIND=JPIM) :: IDOM
+INTEGER(KIND=JPIM) :: JFLD, JD, JROC
+INTEGER(KIND=JPIM) :: IPTR(NFPDOM)
+INTEGER(KIND=JPIM) :: IFLDG
+REAL(KIND=JPRB) :: Z1SLEN(NFPDOM)
+REAL(KIND=JPRB) :: ZNORML(3,NFPDOM,SIZE(PGP,DIM=2))
+REAL(KIND=JPRB) :: ZREALG(NFPRGPG,KNFD(MYPROC))
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     --------------------------------------------------------------------------
+
+#include "extfpf.intfb.h"
+
+!     --------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('EXTFPNORM',0,ZHOOK_HANDLE)
+!     --------------------------------------------------------------------------
+
+IF (SIZE(KDOM) /= SIZE(PGP,DIM=2)) CALL ABOR1('FPNORMS: SIZES OF KDOM AND PGP(DIM=2) MISMATCH')
+IF (SIZE(KDOMPTR,DIM=1) /= NFPDOM) CALL ABOR1('EXTFPNORM: SIZES OF KDOMPTR(DIM=1) AND NFPDOM MISMATCH')
+IF (SIZE(KDOMPTR,DIM=2) /= SIZE(PGP,DIM=2)) CALL ABOR1('EXTFPNORM: SIZES OF KDOMPTR(DIM=2) AND PGP(DIM=2) MISMATCH')
+
+
+!*       2.2 TRANSPOSITION FROM GRIDPOINT DISTRIBUTION TO FIELD DISTRIBUTION
+
+CALL EXTFPF(KNFG,KNFD,KFLDOFF,KBFA,SIZE(PGP,DIM=1),SIZE(PGP,DIM=2),SIZE(PGP,DIM=3), &
+ & NFPEND,NFPRGPG,NFPRGPNUM,NFPRGPIND,PGP,ZREALG)
+
+
+!*       2.3 COMPUTE NORMS (DISTRIBUTED)
+
+DO JD=1,NFPDOM
+  Z1SLEN(JD)=1.0_JPRB/REAL(NFPSIZEG(JD),JPRB)
+ENDDO
+IPTR(1)=1
+DO JD=2,NFPDOM
+  IPTR(JD)=IPTR(JD-1)+NFPSIZEG(JD-1)
+ENDDO
+IF (MYPROC == KIOMASTER) THEN
+  DO JFLD=1,KNFD(MYPROC)
+    IFLDG=KBFA-1+KFLDOFF(MYPROC)+JFLD
+    DO JD=1,KDOM(IFLDG)
+      IDOM=KDOMPTR(JD,IFLDG)
+      PAVE(JD,KFLDOFF(MYPROC)+JFLD)=SUM   (ZREALG(IPTR(IDOM):IPTR(IDOM)+NFPSIZEG(IDOM)-1,JFLD))*Z1SLEN(IDOM)
+      PMIN(JD,KFLDOFF(MYPROC)+JFLD)=MINVAL(ZREALG(IPTR(IDOM):IPTR(IDOM)+NFPSIZEG(IDOM)-1,JFLD))
+      PMAX(JD,KFLDOFF(MYPROC)+JFLD)=MAXVAL(ZREALG(IPTR(IDOM):IPTR(IDOM)+NFPSIZEG(IDOM)-1,JFLD))
+    ENDDO
+  ENDDO
+  DO JROC=1,NPROC
+    IF (JROC /= KIOMASTER) THEN
+      CALL MPL_RECV(ZNORML,KTAG=1,KSOURCE=NPRCIDS(JROC),CDSTRING='EXTFPNORM:')  
+      DO JFLD=1,KNFD(JROC)
+        IFLDG=KBFA-1+KFLDOFF(JROC)+JFLD
+        DO JD=1,KDOM(IFLDG)
+          PAVE(JD,KFLDOFF(JROC)+JFLD)=ZNORML(1,JD,JFLD)
+          PMIN(JD,KFLDOFF(JROC)+JFLD)=ZNORML(2,JD,JFLD)
+          PMAX(JD,KFLDOFF(JROC)+JFLD)=ZNORML(3,JD,JFLD)
+        ENDDO
+      ENDDO
+    ENDIF
+  ENDDO
+ELSE
+  DO JFLD=1,KNFD(MYPROC)
+    IFLDG=KBFA-1+KFLDOFF(MYPROC)+JFLD
+    DO JD=1,KDOM(IFLDG)
+      IDOM=KDOMPTR(JD,IFLDG)
+      ZNORML(1,JD,JFLD)=SUM   (ZREALG(IPTR(IDOM):IPTR(IDOM)+NFPSIZEG(IDOM)-1,JFLD))*Z1SLEN(IDOM)
+      ZNORML(2,JD,JFLD)=MINVAL(ZREALG(IPTR(IDOM):IPTR(IDOM)+NFPSIZEG(IDOM)-1,JFLD))
+      ZNORML(3,JD,JFLD)=MAXVAL(ZREALG(IPTR(IDOM):IPTR(IDOM)+NFPSIZEG(IDOM)-1,JFLD))
+    ENDDO
+  ENDDO
+  CALL MPL_SEND(ZNORML,KTAG=1,KDEST=NPRCIDS(KIOMASTER),CDSTRING='EXTFPNORM:')
+ENDIF
+
+!     --------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('EXTFPNORM',1,ZHOOK_HANDLE)
+END SUBROUTINE EXTFPNORM

@@ -1260,6 +1260,10 @@
                KSEC1(6)=31
                KSEC1(1)=159
                KFCC=16
+!           bBz reflectivite  
+               KSEC1(6)=31
+               KSEC1(1)=159
+               KFCC=16
           ELSEIF(CDSUFF.EQ.'CLOUD_WATE'.OR.CDSUFF.EQ.'RAD_LIQUID')THEN
 !          Contenu en eau nuage
                KSEC1(6)=32

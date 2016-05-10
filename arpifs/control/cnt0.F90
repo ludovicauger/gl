@@ -54,6 +54,7 @@ SUBROUTINE CNT0
 !      R. El Khatib : 03-Dec-2014 skeleton of the configuration 903
 !      R. El Khatib : 01-Dec-2014 EC_DATE_AND_TIME + memory statistics control
 !      A. Geer      27-Jul-2015   VarBC is now an object, for OOPS
+!      R. El Khatib 10-Dec-2015 NSTEP  argument to opdis
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPRD, JPIM, JPRB, JPIB
@@ -84,6 +85,7 @@ INTEGER(KIND=JPIB), EXTERNAL :: GETHWM, GETRSS, GETCURHEAP, GETSTK, GETMAXSTK
 INTEGER(KIND=JPIB) :: IHWM, IRSS, ICURHEAP, ISTK, IMAXSTK
 
 INTEGER(KIND=JPIM) ::  ICONFI
+INTEGER(KIND=JPIM) ::  ITER
 
 LOGICAL :: LLFIRSTCALL=.TRUE.
 
@@ -224,7 +226,11 @@ ELSEIF(ICONFI == 9)THEN
   IF (NCONF < 950) THEN
     IF (NCONF == 903) THEN
       WRITE(UNIT=NULOUT,FMT='('' POST-PROCESSING JOB'',2I6)')ICONFI,NCONF
-      CALL CPREP3(YRGEOMETRY,YRFIELDS)
+!     Model step remains zero
+      NSTEP=0
+      CALL CPREP3(YRGEOMETRY,YRFIELDS,ITER)
+!     Use the model step to diagnose the computational cost at the end of the job
+      NSTEP=ITER
     ELSE
       WRITE(UNIT=NULOUT,FMT='('' SETTING UP INITIAL CONDITIONS''&
        & ,2I6)')ICONFI,NCONF
@@ -300,7 +306,7 @@ IF (LOPDIS) THEN
   RSTART=RSTART+ZCT
   RVSTART=RVSTART+ZVT
   RTIMEF=RTIMEF+ZWT
-  CALL OPDIS(CLCONF,'CNT0    ',ZCT,ZVT,ZWT,RSTART,RTIMEF)
+  CALL OPDIS(CLCONF,'CNT0    ',ZCT,ZVT,ZWT,RSTART,RTIMEF,NSTEP)
 ENDIF
 IF (LSLDEBUG) CALL UNUSED_HALO_STATS
 CALL IOSTREAM_STATS

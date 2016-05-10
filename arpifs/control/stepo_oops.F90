@@ -46,6 +46,7 @@ SUBROUTINE STEPO_OOPS(YDGEOMETRY,YDFIELDS,YDMTRAJ,CDCONF)
 !   R. El Khatib 02-Oct-2014 gp_model allocating large arrays on heap or stack
 !   K. Yessad (July 2014): Move some variables.
 !     F. Vana  05-Mar-2015  Support for single precision
+!      R. El khatib 22-Feb-2016 NSTEP passed to opdis
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -177,7 +178,7 @@ IF(NSTEP-NSTART <= 10.OR.MOD(NSTEP,IJUM) == 0.OR.(NCONF == 1.OR.NCONF == 302))TH
 ENDIF
 
 IF (LOPDIS) THEN
-  CALL OPDIS(CDCONF,'STEPO   ',ZCT,ZVT,ZWT,RSTART,RTIMEF)
+  CALL OPDIS(CDCONF,'STEPO   ',ZCT,ZVT,ZWT,RSTART,RTIMEF,NSTEP)
 ENDIF
 
 LLFGAT=(NCONF == 1.OR.NCONF == 302).AND.(NSTOP <= 1).AND.(YECVAR%NTSLOTNO > 1).AND.LOBSC1

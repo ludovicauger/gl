@@ -325,11 +325,11 @@ SUBROUTINE CHECKOPTIONS()
              BUF = "                                                     > "&
                    //TRIM(OPT_SEEN(I)%USE(1+(IS-1)*48:IS*48))
            ENDIF
-           WRITE( *, * ) BUF
+           WRITE( *, '(A120)' ) BUF
          ENDIF
        ENDDO
      ELSE
-       WRITE( *, * ) BUF
+       WRITE( *, '(A120)' ) BUF
        WRITE( *, * )
      ENDIF
 

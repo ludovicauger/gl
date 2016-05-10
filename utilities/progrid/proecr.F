@@ -1,6 +1,6 @@
 	SUBROUTINE PROECR(KULSOR,PCHAMP,PTAMP,KLON,KLAT,LINDIP,
      &                                  KINDIP,KCHALU,LLBAVE,
-     &              KSEC1,KSEC2,KFCC,HOPER,LDMASK,PMASK,CDNOMA)
+     &              KSEC1,KSEC2,KFCC,HOPER,LDMASK,PMASK,CDNOMA,LDFA)
       USE PARKIND1, ONLY : JPRB, JPIM
 !
 !       BUT:
@@ -83,7 +83,7 @@
         INTEGER (KIND=JPIM) :: KFCC 
         CHARACTER (LEN=1) :: HOPER ,HOPERV
 !       Masque
-        LOGICAL :: LDMASK
+        LOGICAL :: LDMASK, LDFA
         REAL (KIND=JPRB) :: PMASK (KLON,KLAT)
         REAL (KIND=JPRB) :: ZMISS
 !                pour dire ce que l'on fait du compactage    C ou K
@@ -104,7 +104,10 @@
         INTEGER (KIND=JPIM) :: J
         CHARACTER(LEN=2000) :: CLPR
         REAL    :: ZIG,ZMAX,ZMIN
+        LOGICAL :: LLSUM
 
+
+        LLSUM = .FALSE.
 !
 !      0.0/  INITIALISATION
 !
@@ -162,6 +165,7 @@
 !          IL FAUT EFFECTUER UN REGROUPAGE
 !
         IF(KSEC1(6).GT.9999000) THEN
+            LLSUM = .TRUE.
 !
             ITEST=KINDIP+1
             KSEC1(6)=KSEC1(6)-9999000
@@ -275,7 +279,7 @@
         DO J = 1, LEN (CLPR)
           IF (CLPR (J:J) == ' ') CLPR (J:J) = '*'
         ENDDO
-        WRITE (3, '(A32)') CLPR
+!       WRITE (3, '(A32)') CLPR
 
         IRET=0
 !                            test
@@ -303,7 +307,11 @@
 !
           IDERCZ=KSEC0(1)
 !
-          CALL PBWRITE(KULSOR,IARRAY(1),IDERCZ,IREPON)
+          IF (LDFA) THEN
+            CALL PROECRW
+          ELSE
+            CALL PBWRITE(KULSOR,IARRAY(1),IDERCZ,IREPON)
+          ENDIF
 !
           IF(IREPON.NE.IDERCZ) THEN
           WRITE(KULOUT,*) ' PROBLEME sur PBIO ',IREPON,'non = ',IDERCZ
@@ -313,5 +321,41 @@
 !
         ENDIF
         RETURN
+        CONTAINS 
+        SUBROUTINE PROECRW 
+        USE PARKIND1, ONLY : JPIA, JPIB
+        INTEGER (KIND=JPIA) :: IFP
+        INTEGER (KIND=JPIM) :: IERR4, ILEN, IREP
+        INTEGER (KIND=JPIB) :: IERR8
+        INTEGER (KIND=JPIB) :: IVALCO (3+(IDERCZ+7)/8)
+        CHARACTER (LEN=16)  :: CLNOMA
+
+        CLNOMA = CDNOMA
+
+        IF (LLSUM) THEN
+          SELECT CASE (CDNOMA)
+          CASE ('SURFFLU.LAT.MEVA', 'SURFFLU.LAT.MSUB') 
+            CLNOMA = 'SURFFLU.LAT.MTOT'
+          CASE ('SURFFLU.MEVAP.EA', 'SURFFLU.MSUBL.NE') 
+            CLNOMA = 'SURFFLU.MTOTA.NE'
+          CASE ('SURFTENS.DMOG.ZO', 'SURFTENS.TURB.ZO') 
+            CLNOMA = 'SURFTENS.TOTA.ZO'
+          CASE ('SURFTENS.DMOG.ME', 'SURFTENS.TURB.ME') 
+            CLNOMA = 'SURFTENS.TOTA.ME'
+          CASE DEFAULT 
+            STOP 1
+          END SELECT 
+        ENDIF
+
+        ILEN = 3+(IDERCZ+7)/8
+
+        IVALCO (1) = 3
+        IVALCO (2) = 0
+        IVALCO (3) = KFCC
+        IVALCO (4:ILEN) = TRANSFER (IARRAY (1:IDERCZ), IVALCO (4:ILEN))
+
+        CALL LFIECR (IREP, KULSOR, CLNOMA, IVALCO, ILEN)
+
+        END SUBROUTINE PROECRW
         ENDSUBROUTINE PROECR
 

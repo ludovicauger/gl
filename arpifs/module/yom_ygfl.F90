@@ -255,8 +255,8 @@ LOGICAL :: LINJ_CHEM      ! Use of injection height for bb emissions of GRG/GHG
 LOGICAL :: LAERODIU
 LOGICAL :: LTRCMFIX       ! Activates tracer mass fixer
 LOGICAL :: LTRCMFIX_PS    ! Adjust pressure to conserve dry mass in mass fixer calculations
-LOGICAL :: LAEROUT
-LOGICAL :: LUVPOUT
+LOGICAL :: LAEROUT  = .FALSE.
+LOGICAL :: LUVPOUT  = .FALSE.
 LOGICAL :: LCHEM
 
 INTEGER(KIND=JPIM) :: NGEMS   ! The total number of "GEMS" fields.

@@ -56,7 +56,7 @@ USE YOM_YGFL , ONLY : YGFL
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
+TYPE(GEOMETRY), INTENT(IN) :: YDGEOMETRY
 LOGICAL,INTENT(IN) :: LDMODEL_TO_FILE 
 
 !------------------------------------------------------------------------------

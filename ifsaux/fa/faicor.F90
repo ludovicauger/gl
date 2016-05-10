@@ -40,6 +40,15 @@ ENDIF
 
 FA%NBPARC = 0
 
+! 1 : Table                                                               
+! 2 : Parameter                                                           
+! 3 : LevelType                                                           
+! 4 : FirstLevel                                                          
+! 5 : SecondLevel                                                         
+! 6 : 2 => min/max, 4 => sum since last term, 8 => sum since the beginning
+! 7 : ScalingFactor                                                       
+! 8 : BitsPerValue (usual value)                                          
+
 CALL T ('PROF', 'TEMPERATURE ', (/   1,  11,   111,  10,   0, 0,  0,  12 /))
 CALL T ('PROF', 'RESERV.GLACE', (/   1, 152,   112,   0, 250, 0,  0,  16 /))
 CALL T ('PROF', 'RESERV.EAU' ,  (/   1, 153,   112,   0, 250, 0,  0,  16 /))
@@ -126,7 +135,7 @@ CALL T ('SURF', 'EVAPOTRANSPI', (/   1, 168,   1,     0,   0, 4,  0,  12 /))
 CALL T ('SURF', 'TRANSPIRATIO', (/ 149,  71,   1,     0,   0, 4,  0,  12 /))
 CALL T ('SURF', 'RUISS. INTER', (/ 149,  72,   1,     0,   0, 4,  0,  12 /))
 CALL T ('SURF', 'FLUX DE GEL ', (/ 149,  73,   1,     0,   0, 4,  0,  12 /))
-CALL T ('SURF', 'RAYT DIR SUR', (/ 128, 137,   1,     0,   0, 4,  0,  16 /))
+CALL T ('SURF', 'RAYT DIR SUR', (/ 128, 137,   1,     0,   0, 8,  0,  16 /))
 CALL T ('SURF', 'RAYT DIFF DE', (/ 149,  75,   1,     0,   0, 4,  0,  12 /))
 CALL T ('SURF', 'RAYT THER DE', (/ 149, 104,   1,     0,   0, 8,  0,  16 /))
 CALL T ('SURF', 'PROP.RMAX.EA', (/ 149,  77,   1,     0,   0, 0,  0,  12 /))
@@ -335,7 +344,7 @@ CALL T ('P', 'DYNSAL      ',    (/ 159, 189, 100,     0,   0, 0,  0,  12 /))
 CALL T ('P', 'PMANTH      ',    (/ 159, 201, 100,     0,   0, 0,  0,  12 /))
 CALL T ('P', 'PM25        ',    (/ 159, 207, 100,     0,   0, 0,  0,  12 /))
 CALL T ('P', 'PM10        ',    (/ 159, 209, 100,     0,   0, 0,  0,  12 /))
-CALL T ('P', 'EDR'         ,    (/ 128, 136, 100,     0,   0, 0,  0,  12 /))
+CALL T ('P', 'EDR         ',    (/ 128, 135, 100,     0,   0, 0,  0,  12 /))
 !
 !     2.2 -  Champs sur un niveau hauteur
 !
@@ -403,7 +412,7 @@ CALL T ('H', 'DYNSAL      ',      (/ 159, 189, 105,     0,   0, 0,  0,  12 /))
 CALL T ('H', 'PMANTH      ',      (/ 159, 201, 105,     0,   0, 0,  0,  12 /))
 CALL T ('H', 'PM25        ',      (/ 159, 207, 105,     0,   0, 0,  0,  12 /))
 CALL T ('H', 'PM10        ',      (/ 159, 209, 105,     0,   0, 0,  0,  12 /))
-CALL T ('H', 'EDR'         ,      (/ 128, 136, 105,     0,   0, 0,  0,  12 /))
+CALL T ('H', 'EDR         ',      (/ 128, 135, 105,     0,   0, 0,  0,  12 /))
 !
 !     2.3 -  Champs sur un niveau iso-tourbillon-potentiel
 !
@@ -511,6 +520,7 @@ CALL T ('S', 'CLOUD_FRACTI',    (/ 159,  36, 109,     1,   0, 0,  0,  16 /))
 CALL T ('S', 'TKE         ',    (/ 159,  37, 109,     1,   0, 0,  0,  16 /))
 CALL T ('S', 'THETA_VIRTUA',    (/ 159,  38, 109,     1,   0, 0,  0,  16 /))
 CALL T ('S', 'HAIL        ',    (/ 159, 100, 109,     1,   0, 0,  0,  12 /))
+CALL T ('S', 'RAYT THER CL',    (/ 128, 169, 109,     0,   0, 8,  0,  16 /))
 !
 CALL T ('SPEC', 'SURFGEOPOTEN', (/   1,   8, 109,     1,   0, 0,  0,  24 /), PMULTI=ZONOVG)
 !

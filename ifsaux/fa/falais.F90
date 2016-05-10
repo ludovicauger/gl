@@ -15,7 +15,7 @@ IMPLICIT NONE
 !    Arguments : KREP   (Sortie) ==> Code-reponse du sous-programme;
 !                KNUMER (Entree) ==> Numero de l'unite logique;
 !                CDNOMA (Entree) ==> Nom de l'article;
-!    ( Tableau ) PDONNE (Entree) ==> Donnees a ecrire;
+!    ( Tableau ) PDONNE (Sortie) ==> Donnees a ecrire;
 !                KLONGD (Entree) ==> Nombre de mots a ecrire.
 !
 !

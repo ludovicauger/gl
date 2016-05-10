@@ -95,6 +95,7 @@ SUBROUTINE SUAFN3
 !      K. Yessad (July 2014): Move some variables.
 !      R. Forbes :   10-Jan-2015 Add freezing rain FZRA
 !      S.Remy : 28-Jan-2015 Add injection height for bb emissions  
+!      R. El Khatib 08-Dec-2015 Interoperability GRIB2 vs FA
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -104,7 +105,7 @@ USE PARFPOS  , ONLY : JPOSSCVA, JPOSVX2, JPOSFSU, &
  & JPOSAERO, JPOSGHG, JPOSTRAC, JPOSCHEM
 USE YOMLUN   , ONLY : NULOUT
 USE YOMMP0   , ONLY : NPRINTLEV
-USE YOMCT0   , ONLY : LARPEGEF ,NFPOS, LECMWF
+USE YOMCT0   , ONLY : NFPOS, LECMWF
 USE YOMAFN
 USE FULLPOS_MIX,ONLY: FULLPOS_TYPE
 USE TYPE_FPDSPHYS, ONLY : FPDSPHY
@@ -786,6 +787,7 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_GFP('Increment to maxi rel. moisture...','GFP_INCHX',GFP_INCHX)
   CALL PRINT_GFP('Thetaprimwprim surface flux.......','GFP_XTHW',GFP_XTHW)
   CALL PRINT_GFP('Hail Diagnostic (AROME)...........','GFP_XXDIAGH',GFP_XXDIAGH)
+  CALL PRINT_GFP('Dummy hail field (AROME)..........','GFP_ACCGREL',GFP_ACCGREL)
   CALL PRINT_GFP('Min. Refractivity Gradient in TPL.','GFP_DNDZN',GFP_DNDZN)
   CALL PRINT_GFP('Mean Refractivity Gradient in TPL.','GFP_DNDZA',GFP_DNDZA)
   CALL PRINT_GFP('Duct Base Height..................','GFP_DCTB ',GFP_DCTB )
@@ -802,7 +804,7 @@ ENDIF
 !           ----------------------------------
 
 IERR=0
-IF (LARPEGEF) THEN
+IF (.NOT.LECMWF) THEN
 ! We should control that all the FA names are differents
   ISIZE=SIZE(TFP_DYNDS)
   DO J=1,ISIZE
@@ -901,7 +903,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('SUAFN3:PRINT_TFP',0,ZHOOK_HANDLE)
 
-IF (LARPEGEF) THEN
+IF (.NOT.LECMWF) THEN
   IF (PRESENT(CDTEXT).AND.PRESENT(CDNAME).AND.PRESENT(YD)) THEN
     WRITE(NULOUT,FMT='(1X,A25,'' : '',A12,1X,A16,3X,I2,5X,I2,4X,I4,4X,A8,  &
      & L1,4X,I2,2X,F4.1,2X,A10)')                                          &
@@ -932,4 +934,3 @@ IF (LHOOK) CALL DR_HOOK('SUAFN3:PRINT_TFP',1,ZHOOK_HANDLE)
 END SUBROUTINE PRINT_TFP
 
 END SUBROUTINE SUAFN3
-

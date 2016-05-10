@@ -1,3 +1,6 @@
+#ifdef RS6K
+@PROCESS NOCHECK
+#endif
 SUBROUTINE LAPINEA(&
  ! --- INPUT ------------------------------------------------------------------
  & YDGEOMETRY, KST,KPROF,YDSL,KIBL,PB1,PB2,&

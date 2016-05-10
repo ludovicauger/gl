@@ -59,6 +59,7 @@ SUBROUTINE SUSPEC(YDGEOMETRY,YDGFL,YDGFL5,YDSP,CDPATH,KFILE,LDRDGRIDSP,LDINOR,LD
 !      K. Yessad (July 2014): Move some variables.
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !      P.Marguinaud  10-Oct-2014 Use SUSPECA_GP
+!      R. El Khatib 08-Dec-2015 Interoperability GRIB2 vs FA
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -67,8 +68,8 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE YOMMP0   , ONLY : NPRINTLEV
-USE YOMCT0   , ONLY : LR2D, LARPEGEF, N3DINI, LRETCFOU, LECMWF
-USE YOM_YGFL , ONLY : YGFL
+USE YOMCT0   , ONLY : LR2D, N3DINI, LRETCFOU, LECMWF
+USE YOMARG   , ONLY : NGRIBFILE
 USE SPECTRAL_FIELDS_MOD, ONLY: SPECTRAL_FIELD, ASSIGNMENT(=)
 
 !     ------------------------------------------------------------------
@@ -145,7 +146,7 @@ IF (LR2D) THEN
 
 ELSE
 
-  IF (LARPEGEF.AND.(N3DINI == 0)) THEN
+  IF ((NGRIBFILE /= 1).AND.(N3DINI == 0)) THEN
 
 !*       2.1   INITIALIZE SPECTRAL FIELDS FROM *FA* FILE.
 

@@ -37,6 +37,7 @@ SUBROUTINE SUGRIDU(YDGEOMETRY,YDGFL,KFILE)
 !     Modifications.
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib 08-Dec-2015 Interoperability GRIB2 vs FA
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -44,13 +45,14 @@ USE YOMGFL   , ONLY : TGFL
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : N3DINI   ,LARPEGEF
+USE YOMCT0   , ONLY : N3DINI
+USE YOMARG   , ONLY : NGRIBFILE
 
 IMPLICIT NONE
 
 TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
 TYPE(TGFL) , INTENT(INOUT) :: YDGFL
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFILE 
+INTEGER(KIND=JPIM),INTENT(IN)           :: KFILE 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "sugridua.intfb.h"
@@ -67,7 +69,7 @@ CALL GSTATS(24,0)
 !*       1.    INITIALIZE UPPER AIR GRIDPOINT FIELD.
 !              -------------------------------------
 
-IF (LARPEGEF) THEN
+IF (NGRIBFILE /= 1) THEN
 
 !*      1.1   INITIALIZE FIELDS FROM *FA* FILE.
 

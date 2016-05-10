@@ -27,11 +27,7 @@ SAVE
 !     JPXLAT   : Maximim number of latitudes
 !     JPXNIV   : Maximum number of levels
 !     JPNXCA   : Maximum number of "cadres"
-!     NUMOD    : Model id for PROGRID
-!     LPROGRID : Enable Progrid compression settings
-!     COPER    : Progrid compression tuning parameter (K->normal, L->agressive, X->very agressive)
 !     LEXTERN  : Write GRIB1 fields in an external file
-!     NHCTPI   : ?
 
 INTEGER(KIND=JPIM) :: NVGRIB
 INTEGER(KIND=JPIM) :: NBITPG
@@ -39,11 +35,9 @@ INTEGER(KIND=JPIM) :: NBITCS
 INTEGER(KIND=JPIM) :: NSTRON
 INTEGER(KIND=JPIM) :: NPULAP
 INTEGER(KIND=JPIM) :: NVERBOSE
-INTEGER(KIND=JPIM) :: NUMOD  = 0
-INTEGER(KIND=JPIM) :: NHCTPI = 0
-CHARACTER          :: COPER  = 'L'
 LOGICAL            :: LSUPPDATE
-LOGICAL            :: LPROGRID = .TRUE.
+CHARACTER(LEN=64)  :: CMODEL   = ''
+INTEGER(KIND=JPIM) :: NIDCEN   = 85
 LOGICAL            :: LEXTERN  = .TRUE.
 
 

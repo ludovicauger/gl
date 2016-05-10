@@ -1,3 +1,6 @@
+#ifdef RS6K
+@PROCESS NOCHECK
+#endif
 SUBROUTINE LATTEX(YDGEOMETRY,YDGMV,&
  ! --- INPUT --------------------------------------------------
  & KST,KPROF,PDTS2,PBT,PBDT,PESGP,PESGM,&

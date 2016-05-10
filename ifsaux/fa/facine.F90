@@ -99,6 +99,7 @@ IVALC1=FA%FICHIER(KRANG)%NFGRIB
 LLARPE=IVALC1.EQ.2
 IRANGC=FA%FICHIER(KRANG)%NUCADR
 LLMLAM=FA%CADRE(IRANGC)%LIMLAM
+IB2PAR=0
 !
 !  Initialisation du nombre de valeurs du champ (ILCHAM)
 !                 du type de champ (IVALC2): spectral/pdg
@@ -228,10 +229,9 @@ ELSE
 !     laplacien du champ a la place du champ, de maniere a augmenter
 !     la precision du champ en "aplanissant" le spectre.
 !
-    CALL FACSIM_MT64                                              &
-&                   (FA, KREP,KRANG,PCHAMP,ZCHAMP,IPUILA,ICPACK)
+    CALL FACSIM_MT64 (FA, KREP,KRANG,PCHAMP,ZCHAMP,IPUILA,ICPACK)
     IF (FA%LFAMOP) THEN
-      PRINT *,'FACINE: puissance Dolby selectionnee ',IPUILA
+      print *,'FACINE: puissance Dolby selectionnee ',IPUILA
     ENDIF
     IF (KREP.NE.0) GOTO 1001
     IF (LLMLAM) THEN
@@ -242,14 +242,14 @@ ELSE
       IIND=0
 !
       DO JTRON=1,ITRONC
-      ILOW=2+2*JTRON+1
-      IADD=4* MAX(ICPACK+1-JTRON,1_JPLIKB )
+        ILOW=2+2*JTRON+1
+        IADD=4* MAX(ICPACK+1-JTRON,1_JPLIKB )
 !
-      DO J=FA%CADRE(IRANGC)%NOZPAR(ILOW)+IADD, &
-&                FA%CADRE(IRANGC)%NOZPAR(ILOW+1)
-      IIND=IIND+1
-      ZCHAUX(IIND)=ZCHAMP(J)
-      ENDDO
+        DO J=FA%CADRE(IRANGC)%NOZPAR(ILOW)+IADD, &
+&                    FA%CADRE(IRANGC)%NOZPAR(ILOW+1)
+          IIND=IIND+1
+          ZCHAUX(IIND)=ZCHAMP(J)
+        ENDDO
       ENDDO
 ! Number of elements in sub-triangle+axes:ISTRIA
       ISTRIA=ILCHAM-IIND
@@ -343,35 +343,35 @@ ELSE
 !-----------------------------------------------------------------------
 !        (et non traites par CODEGA) en fin d'article.
 !
-     IF (LLMLAM) THEN
+      IF (LLMLAM) THEN
 ! Copy nonpacked part of kchamp (sub-triangle+axes) into zchaux
-       IIND=0
+        IIND=0
 !
-       DO JTRON=0,ITRONC
-       IL=2+2*JTRON+1
-       ILOW=FA%CADRE(IRANGC)%NOZPAR(IL)
+        DO JTRON=0,ITRONC
+          IL=2+2*JTRON+1
+          ILOW=FA%CADRE(IRANGC)%NOZPAR(IL)
 !
-       IF (JTRON.EQ.0) THEN
-         IHIGH=FA%CADRE(IRANGC)%NOZPAR(IL+1)
-       ELSE
-         IHIGH=ILOW+4*(ICPACK+1-JTRON)-1
-         IF (IHIGH.LE.ILOW) IHIGH=ILOW+3
-       ENDIF
+          IF (JTRON.EQ.0) THEN
+            IHIGH=FA%CADRE(IRANGC)%NOZPAR(IL+1)
+          ELSE
+            IHIGH=ILOW+4*(ICPACK+1-JTRON)-1
+            IF (IHIGH.LE.ILOW) IHIGH=ILOW+3
+          ENDIF
 !
-       DO J=ILOW,IHIGH
-       IIND=IIND+1
-       ZCHAUX(IIND)=PCHAMP(J)
-       ENDDO
-       ENDDO
+          DO J=ILOW,IHIGH
+            IIND=IIND+1
+            ZCHAUX(IIND)=PCHAMP(J)
+          ENDDO
+        ENDDO
 !
-       DO J=1,ISTRIA
-       PVALCO(IDECAL+INMOCC+J)=ZCHAUX(J)
-       ENDDO
+        DO J=1,ISTRIA
+          PVALCO(IDECAL+INMOCC+J)=ZCHAUX(J)
+        ENDDO
 !
       ELSE
 !
         DO J=1,IDIMNC
-        PVALCO(IDECAL+INMOCC+J)=PCHAMP(J)
+          PVALCO(IDECAL+INMOCC+J)=PCHAMP(J)
         ENDDO
 !
       ENDIF
@@ -431,3 +431,4 @@ END SUBROUTINE FACINE_MT64
 !INTF KB1PAR        INOUT DIMS=FA%JPLB1P                                               
 !INTF LDUNDF        IN                                                                 
 !INTF PUNDF         IN                                                                 
+

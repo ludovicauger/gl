@@ -80,6 +80,7 @@ SUBROUTINE SUCT0(KULOUT)
 !   P. Marguinaud : 10-Oct-2014 Add LGRIB_API
 !   R. El Khatib : 03-Dec-2014 skeleton of the configuration 903
 !   R. El Khatib : 06-Mar-2015 script name for pp server and real time LAM coupling in namelist
+!      R. El Khatib 08-Dec-2015 Interoperability GRIB2 vs FA
 !   R. El Khatib 07-Mar-2016 Pruning of ISP
 ! End Modifications
 !      ----------------------------------------------------------------
@@ -89,7 +90,7 @@ USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
 USE YOMARG   , ONLY : NUCONF=>NCONF      ,NUSTOP             ,NUECMWF=>NECMWF, &
  &                    NUSLAG=>NSLAG      ,CUNMEXP=>CNMEXP    ,LUELAM=>LELAM  , &
- &                    UTSTEP             ,UGEMU              ,NSUPERSEDE
+ &                    UTSTEP             ,UGEMU              ,NSUPERSEDE, NGRIBFILE, NFPSERVER
 USE YOMCT0   , ONLY : JPNPST   ,NPOSTS   ,NHISTS   ,NGDITS   , &
  &                    NSDITS   ,NDHFGTS  ,NDHFZTS  ,NDHFDTS  ,NDHPTS   , &
  &                    NMASSCONS,CNMEXP   ,CFPNCF   ,CFCLASS  ,CTYPE    , &
@@ -564,7 +565,11 @@ LRGPTCNORM=.FALSE.
 
 !     1.5 Script files
 
-CSCRIPT_PPSERVER='cnt3_wait'
+IF (NFPSERVER == 0) THEN
+  CSCRIPT_PPSERVER='cnt3_wait'
+ELSE
+  CSCRIPT_PPSERVER=' '
+ENDIF
 CSCRIPT_LAMRTC='atcp'
 
 !      ----------------------------------------------------------------
@@ -584,7 +589,7 @@ IERR=0
 
 !     3.1 General 0-level control variables, control of outputs, assimilation
 
-IF (NSUPERSEDE > 0) THEN
+IF (NSUPERSEDE > 0 .AND. NCONF /= 903) THEN
   ZUNIT=3600._JPRB
   IF ((UTSTEP > 0.0_JPRB).AND.(NFRPOS < 0)) THEN
     NFRPOS=NINT((REAL(-NFRPOS,JPRB)*ZUNIT)/UTSTEP)
@@ -722,26 +727,13 @@ IF (LFDBOP) THEN
   LGRBOP=.TRUE.
 ENDIF
 
-! * Use LARPEGEF_TRAJHR=T when LARPEGEF=F?
-IF (LARPEGEF_TRAJHR.AND.(.NOT.LARPEGEF)) THEN
-  IERR=IERR+1
-  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUCT0: ERROR NR ',IERR,' !!!'
-  WRITE (KULOUT,*) ' If LARPEGEF_TRAJHR=.TRUE., LARPEGEF must be set to .TRUE.'
-ENDIF
-
-! * Use LARPEGEF_TRAJBG=T when LARPEGEF=F?
-IF (LARPEGEF_TRAJBG.AND.(.NOT.LARPEGEF)) THEN
-  IERR=IERR+1
-  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUCT0: ERROR NR ',IERR,' !!!'
-  WRITE (KULOUT,*) ' If LARPEGEF_TRAJBG=.TRUE., LARPEGEF must be set to .TRUE.'
-ENDIF
-
-! * Use LARPEGEF_RDGP=T when LARPEGEF=F?
-IF (LARPEGEF_RDGP_INIT.AND.(.NOT.LARPEGEF)) THEN
-  IERR=IERR+1
-  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUCT0: ERROR NR ',IERR,' !!!'
-  WRITE (KULOUT,*) ' If LARPEGEF_RDGP_INIT=.TRUE., LARPEGEF must be set to .TRUE.'
-ENDIF
+IF (NGRIBFILE == 1) THEN
+  LARPEGEF_TRAJHR=.FALSE.
+  LARPEGEF_TRAJBG=.FALSE.
+  LARPEGEF_RDGP_INIT=.FALSE.
+  LARPEGEF_RDGP_TRAJHR=.FALSE.
+  LARPEGEF_RDGP_TRAJBG=.FALSE.
+ENDIF  
 
 ! * Use LARPEGEF_RDGP_TRAJHR=T when LARPEGEF_TRAJHR=F?
 IF (LARPEGEF_RDGP_TRAJHR.AND.(.NOT.LARPEGEF_TRAJHR)) THEN

@@ -32,7 +32,7 @@ SUBROUTINE VEC2DERGP(YDGEOMETRY,CDCONF,PU,PV,PT,PQ,PDIV,PVOR,PSP)
 
 !   Reference.
 !   ----------
-!   See Michel (QJRMS 2013), Ménétrier et. al (QJRMS 2014), Michel and Legrand (TellusA 2014)
+!   See Michel (QJRMS 2013), Mntrier et. al (QJRMS 2014), Michel and Legrand (TellusA 2014)
 !   This is basically vec2gp (for standard variables), but:
 !   - fields are normalized by their standard deviations (which are stored in ANEBUF)
 !   - spatial derivatives are taken using spectral/inverse transforms
@@ -112,8 +112,6 @@ INTEGER(KIND=JPIM) :: ISTC,IENDC,JLEV,JROF,JKGLO,IBL
 REAL(KIND=JPRB) :: ZSIGN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-----------------------------------------------------------------------
-#include "sc2rdg.intfb.h"
-#include "sc2wrg.intfb.h"
 #include "reespe.intfb.h"
 #include "speree.intfb.h"
 !-----------------------------------------------------------------------
@@ -169,7 +167,8 @@ DO JKGLO=1,NGPTOT,NPROMA
    ISTC=1
    IENDC=MIN(NPROMA,NGPTOT-JKGLO+1)
    IBL=(JKGLO-1)/NPROMA+1
-   CALL SC2RDG(YDGEOMETRY%YRDIM,ANEBUF,JKGLO,ISTC,IENDC,ZANE(:,:,IBL))
+   ZANE(:,:,IBL) = ANEBUF (:, :, 1+(JKGLO-1)/YDGEOMETRY%YRDIM%NPROMA)
+
 ENDDO
 !WRITE (NULOUT,*) 'read buffers DERZANEBUF/DERMANEBUF/DERZMANEBUF'
 !--- read buffer for accumulationg squares of the derivatives 
@@ -178,9 +177,12 @@ DO JKGLO=1,NGPTOT,NPROMA
    ISTC=1
    IENDC=MIN(NPROMA,NGPTOT-JKGLO+1)
    IBL=(JKGLO-1)/NPROMA+1
-   CALL SC2RDG(YDGEOMETRY%YRDIM,DERZANEBUF,JKGLO,ISTC,IENDC,ZDERZANE(:,:,IBL))
-   CALL SC2RDG(YDGEOMETRY%YRDIM,DERMANEBUF,JKGLO,ISTC,IENDC,ZDERMANE(:,:,IBL))
-   CALL SC2RDG(YDGEOMETRY%YRDIM,DERZMANEBUF,JKGLO,ISTC,IENDC,ZDERZMANE(:,:,IBL))
+   ZDERZANE(:,:,IBL) = DERZANEBUF (:, :, 1+(JKGLO-1)/YDGEOMETRY%YRDIM%NPROMA)
+
+   ZDERMANE(:,:,IBL) = DERMANEBUF (:, :, 1+(JKGLO-1)/YDGEOMETRY%YRDIM%NPROMA)
+
+   ZDERZMANE(:,:,IBL) = DERZMANEBUF (:, :, 1+(JKGLO-1)/YDGEOMETRY%YRDIM%NPROMA)
+
 ENDDO
 !WRITE (NULOUT,*) 'NORMALIZE by sigmab and take from NPROMA blocks to NGPTOT'
 !--- NORMALIZE by sigmab and take from NPROMA blocks to NGPTOT
@@ -351,9 +353,12 @@ DO JKGLO=1,NGPTOT,NPROMA
    ISTC=1
    IENDC=MIN(NPROMA,NGPTOT-JKGLO+1)
    IBL=(JKGLO-1)/NPROMA+1
-   CALL SC2WRG(YDGEOMETRY%YRDIM,DERZANEBUF,JKGLO,ISTC,IENDC,ZDERZANE(:,:,IBL))
-   CALL SC2WRG(YDGEOMETRY%YRDIM,DERMANEBUF,JKGLO,ISTC,IENDC,ZDERMANE(:,:,IBL))
-   CALL SC2WRG(YDGEOMETRY%YRDIM,DERZMANEBUF,JKGLO,ISTC,IENDC,ZDERZMANE(:,:,IBL))
+   DERZANEBUF (:, :, 1+(JKGLO-1)/YDGEOMETRY%YRDIM%NPROMA) = ZDERZANE(:,:,IBL)
+
+   DERMANEBUF (:, :, 1+(JKGLO-1)/YDGEOMETRY%YRDIM%NPROMA) = ZDERMANE(:,:,IBL)
+
+   DERZMANEBUF (:, :, 1+(JKGLO-1)/YDGEOMETRY%YRDIM%NPROMA) = ZDERZMANE(:,:,IBL)
+
 ENDDO
 
 !-----------------------------------------------------------------------

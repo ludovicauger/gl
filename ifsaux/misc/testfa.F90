@@ -30,6 +30,7 @@ USE LFI_PRECISION
 !        Programme *TESTFA* - programme interactif de test
 !     des interfaces de fichier ARPEGE.
 !
+#include "facilo.h"
 !
 !
 ! Nombre maximal de valeurs dans un champ ARPEGE traite par testfa
@@ -85,19 +86,18 @@ USE LFI_PRECISION
 !
       INTEGER(KIND=JPIM) :: IARGC
       CHARACTER (LEN=256) :: CLINPUT
-
 !
 !
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('DOTESTFA',0,ZHOOK_HANDLE)
 
       INPUT=5
-
       IF (IARGC () >= 2) THEN
         CALL GETARG (2, CLINPUT)
-        CLOSE (INPUT)
+        CLOSE (INPUT) 
         OPEN (INPUT, FILE=TRIM (CLINPUT))
       ENDIF
+
 
       IDATEF = (/ 1990,  2, 15, 12,  0,   1,  0, 24,   1, 0, 0 /)
 
@@ -304,6 +304,13 @@ USE LFI_PRECISION
         READ (UNIT=INPUT,FMT=*,END=100)      &
      &    INUMER,CLPREF,INIVAU,CLSUFF,LLCOSP
         CALL FACILE (IREP,INUMER,CLPREF,INIVAU,CLSUFF,ZTAB,LLCOSP)
+!
+      ELSEIF (CLOPER.EQ.'CILO') THEN
+!
+        PRINT *,'INUMER, CLPREF, INIVAU, CLSUFF, LLCOSP ?'
+        READ (UNIT=INPUT,FMT=*,END=100)      &
+     &    INUMER,CLPREF,INIVAU,CLSUFF,LLCOSP
+        CALL FACILO (IREP,INUMER,CLPREF,INIVAU,CLSUFF,ZTAB,LLCOSP)
 !
       ELSEIF (CLOPER.EQ.'DECO') THEN
 !
@@ -683,7 +690,7 @@ USE LFI_PRECISION
         READ (UNIT=INPUT,FMT=*,END=100) I1, I2, I3
         I1=MAX (1, MIN (JPXVAL,I1))
         I2=MAX (1, MIN (JPXVAL,I2))
-        PRINT *,(ZTAB(J),J=I1,I2,I3)
+        PRINT '(E30.18)', (ZTAB(J),J=I1,I2,I3)
       ELSEIF (CLOPER.EQ.'INIT') THEN
         GOTO 10
 !

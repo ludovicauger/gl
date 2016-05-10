@@ -17,8 +17,6 @@ SUBROUTINE POSNAME(KULNAM,CDNAML,KSTAT)
 !        --------------------     CDNAML - namelist name    (input)
 !                                 KSTAT  - non-zero if namelist not found
 !                                          1 = namelist not found
-!                                          2 = error encountered while reading
-!                                                           (output)
 
 !      P.Marguinaud 22-Nov-2010
 !     --------------------------------------------------------------
@@ -31,6 +29,8 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULNAM 
 CHARACTER(LEN=*)  ,INTENT(IN)    :: CDNAML 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KSTAT
+
+#include "abor1.intfb.h"
 
 
 CHARACTER (LEN = 40) ::  CLINE
@@ -77,8 +77,7 @@ DO WHILE (ISTATUS==0 .AND. ISCAN==0)
       ENDIF
     ENDIF
   CASE (1:)
-    KSTAT=2
-    ISCAN=-1
+    CALL ABOR1 ('POSNAME: AN ERROR HAPPENED WHILE READING THE NAMELIST')
   END SELECT
 ENDDO
 BACKSPACE(KULNAM)

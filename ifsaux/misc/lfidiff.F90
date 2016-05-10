@@ -137,7 +137,7 @@ LF1:DO I1 = 1, SIZE (CLNOM1)
         IF ((IBUF2 (J) >= 32) .AND. (IBUF2 (J) <= 126)) &
           & CL2 = CHAR (IBUF2 (J))
 
-        WRITE (*, '(I6,2(" 0x",Z16.16," "),2(E20.13," "),2(A1," "))') &
+        WRITE (*, '(I6,2(" 0x",Z16.16," "),2(E24.17," "),2(A1," "))') &
        & J, IBUF1 (J), IBUF2 (J), Z1, Z2, CL1, CL2
 
       ENDDO
@@ -247,4 +247,5 @@ LALPHA = ((CDC >= 'a') .AND. (CDC <= 'z')) .OR. ((CDC >= 'A') .AND. (CDC <= 'Z')
 END FUNCTION LALPHA
 
 END SUBROUTINE LFIDIFF
+
 

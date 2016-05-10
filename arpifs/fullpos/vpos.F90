@@ -147,7 +147,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gphpre.intfb.h"
 #include "phymfpos.intfb.h"
 #include "pos.intfb.h"
-#include "sc2rdg.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -218,7 +217,8 @@ ELSE
 ENDIF
 
 IF (NFDXFU > 0) THEN
-  CALL SC2RDG(YDGEOMETRY%YRDIM,XFUBUF,KSTGLO,KST,KEND,ZXFU(1:NPROMA,1:NFDXFU))
+  ZXFU(1:NPROMA,1:NFDXFU) = XFUBUF (:, :, 1+(KSTGLO-1)/YDGEOMETRY%YRDIM%NPROMA)
+
 ENDIF
 
 IF (NCUFNR > 0) THEN

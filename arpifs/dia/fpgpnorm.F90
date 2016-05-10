@@ -1,36 +1,36 @@
-SUBROUTINE FPGPNORM(PREAL,KFLDS,KDIMG,KMASK,PAVE,PMIN,PMAX,KSTART,KLEN)
+SUBROUTINE FPGPNORM(PGP,LDSURF,CDPREF,PLEV,KDOM,KDOMPTR,CDNAME,KGRIB,CDCONF)
 
-!**** *FPGPNORM*  - Computation of gridpoint norms for a chunk of fields
+!**** *FPGPNORM*  - Fullpos gridpoint norms
 
 !     Purpose.
 !     --------
-!          Computation of gridpoint norms for a chunk of fields
+!        Compute and print norms of gridpoint post-processed fields
 
 !**   Interface.
 !     ----------
-!        *CALL* *FPGPNORM(...)*
+!        *CALL* *FPGPNORM(CDCONF)
 
 !        Explicit arguments :
 !        --------------------
-
-!            PREAL   : global fields to pack (dimension (KDIMG,KFLDS))
-!            KFLDS   : number of fields to pack
-!            KDIMG   : Size of fields in PREAL
-!            KMASK   : binary mask ; =0 to skip the field (no computation) ; else =1 
-!            PAVE    : mean value of fields
-!            PMIN    : min. value of fields
-!            PMAX    : max. value of fields
-!            KSTART  : actual start adress of fields in PREAL
-!            KLEN    : actual size of fields in PREAL
+!         PGP    : distributed data array
+!         LDSURF : .TRUE. if surface field (not 3D) for each field
+!         CDPREF : prefix / kind of level for each field
+!         PLEV   : level for each field
+!         KDOM   : number of subdomains for each field
+!         KDOMPTR: subdomains pointers for each field
+!         CDNAME : FA name for each field
+!         KGRIB  : GRIB code name for each field
+!         CDCONF : configuration of I/Os
 
 !        Implicit arguments :
 !        --------------------
+!        None
 
 !     Method.
 !     -------
 !        See documentation
 
-!     Externals.
+!     Externals.    see includes below.
 !     ----------
 
 !     Reference.
@@ -39,62 +39,228 @@ SUBROUTINE FPGPNORM(PREAL,KFLDS,KDIMG,KMASK,PAVE,PMIN,PMAX,KSTART,KLEN)
 
 !     Author.
 !     -------
-!      RYAD EL KHATIB *METEO-FRANCE*
-!      ORIGINAL : 95-10-05
+!      Ryad El Khatib  *Meteo-France*
+!      Original : 19-Nov-2015 from miscellaneous parts
 
-!     Modifications.
-!     --------------
-!      M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      P. Marguinaud 01-Jan-2011 Use implicit shape arguments
-!     ------------------------------------------------------------------
+! Modifications
+! -------------
+! End Modifications
+!------------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMLUN   , ONLY : NULOUT
+USE YOMFPC   , ONLY : NFPDOM, CFPDOM
+USE YOMFPTRANS,ONLY : NFPRESOL
+USE YOMMP0    ,ONLY : MYPROC, NPROC
+USE YOMFPIOS , ONLY : NFPXFLD
+!      -----------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDS 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDIMG 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PREAL(:,:) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KMASK(KFLDS) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAVE(KFLDS) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMIN(KFLDS) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMAX(KFLDS) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
-REAL(KIND=JPRB) :: ZFIELD(KLEN)
+REAL(KIND=JPRB),    INTENT(IN) :: PGP(:,:,:)
+LOGICAL,            INTENT(IN) :: LDSURF(:)
+CHARACTER(LEN=*),   INTENT(IN) :: CDPREF(:)
+REAL(KIND=JPRB),    INTENT(IN) :: PLEV(:)
+INTEGER(KIND=JPIM), INTENT(IN) :: KDOM(:)
+INTEGER(KIND=JPIM), INTENT(IN) :: KDOMPTR(:,:)
+CHARACTER(LEN=*),   OPTIONAL, INTENT(IN)  :: CDNAME(:)
+INTEGER(KIND=JPIM), OPTIONAL, INTENT(IN)  :: KGRIB(:)
+CHARACTER(LEN=*),   OPTIONAL, INTENT(IN)  :: CDCONF
 
-INTEGER(KIND=JPIM) :: JFLD
+INTEGER(KIND=JPIM), PARAMETER :: JPLEN=16
+CHARACTER(LEN=JPLEN) :: CLEVEL, CLNOMA
+INTEGER(KIND=JPIM) :: JFL, INCHIF, ILPRFU, ILSUFU, IOMASTER, ILEV, JDOM, JD, IFIELDS
+INTEGER(KIND=JPIM) :: IFLDSCH, ICHUNKS, INFG, IBFA, IEFA, JCH
+INTEGER(KIND=JPIM) :: INFD(NPROC), IFLDOFF(NPROC)
+! ZAVEG,ZMING,ZMAXG  : global norms of the fields (mean val, min val, max val)
+REAL(KIND=JPRB) :: ZAVEG(NFPDOM,SIZE(PLEV)),ZMING(NFPDOM,SIZE(PLEV)),ZMAXG(NFPDOM,SIZE(PLEV))
+REAL(KIND=JPRB) :: ZAVE(SIZE(PLEV)),ZMIN(SIZE(PLEV)),ZMAX(SIZE(PLEV))
+LOGICAL :: LLETRANS, LLAVE_ONLY
 
-REAL(KIND=JPRB) :: Z1SLEN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      -----------------------------------------------------------
 
-!*    0. LOOP ON FIELDS
+#include "gpnorm_trans.h"
+#include "egpnorm_trans.h"
+
+#include "abor1.intfb.h"
+#include "updtrans.intfb.h"
+#include "sumpioh.intfb.h"
+#include "extfpnorm.intfb.h"
+
+!      -----------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('FPGPNORM',0,ZHOOK_HANDLE)
-Z1SLEN=1.0_JPRB/REAL(KLEN,JPRB)
 
-DO JFLD=1,KFLDS
+!*       0. CONTROL
 
-  IF (KMASK(JFLD) == 1) THEN
+IF (SIZE(PGP,DIM=2) /= SIZE(PLEV)) CALL ABOR1('FPGPNORM: SIZES OF PGP(DIM=2) AND PLEV MISMATCH')
+IF (SIZE(LDSURF) /= SIZE(PLEV)) CALL ABOR1('FPGPNORM: SIZES OF LDSURF AND PLEV MISMATCH')
+IF (SIZE(CDPREF) /= SIZE(PLEV)) CALL ABOR1('FPGPNORM: SIZES OF CDPREF AND PLEV MISMATCH')
+IF (SIZE(KDOM) /= SIZE(PLEV)) CALL ABOR1('FPGPNORM: SIZES OF KDOM AND PLEV MISMATCH')
+IF (SIZE(KDOMPTR,DIM=1) /= NFPDOM) CALL ABOR1('FPGPNORM: SIZES OF KDOMPTR(DIM=1) AND NFPDOM MISMATCH')
+IF (SIZE(KDOMPTR,DIM=2) /= SIZE(PLEV)) CALL ABOR1('FPGPNORM: SIZES OF KDOMPTR(DIM=2) AND PLEV MISMATCH')
+IF (PRESENT(CDNAME)) THEN
+  IF (SIZE(CDNAME) /= SIZE(PLEV)) CALL ABOR1('FPGPNORM: SIZES OF CDNAME AND PLEV MISMATCH')
+ENDIF
+IF (PRESENT(KGRIB)) THEN
+  IF (SIZE(KGRIB) /= SIZE(PLEV)) CALL ABOR1('FPGPNORM: SIZES OF KGRIB AND PLEV MISMATCH')
+ENDIF
 
-!*        1. Extract a global field from global array
+!*       1. SETUP
 
-    ZFIELD(1:KLEN)=PREAL(KSTART:KSTART+KLEN-1,JFLD)
+IOMASTER=1 ! notice : it is hard-coded to 1 inside (e)gpnorm_trans
 
-!*        2. Compute norms
+IFIELDS=SIZE(ZAVEG,DIM=2)
 
-    PAVE(JFLD)=SUM(ZFIELD(1:KLEN))*Z1SLEN
-    PMIN(JFLD)=MINVAL(ZFIELD)
-    PMAX(JFLD)=MAXVAL(ZFIELD)
+IF (.FALSE.) THEN ! to be tested later
+CALL UPDTRANS(NFPRESOL(1),LLETRANS)
+LLAVE_ONLY=.FALSE.
+IF (LLETRANS) THEN
+  CALL EGPNORM_TRANS(PGP,IFIELDS,SIZE(PGP,DIM=1),ZAVE(:),ZMIN(:),ZMAX(:),LLAVE_ONLY,KRESOL=NFPRESOL(1))
+ELSE
+  CALL GPNORM_TRANS(PGP,IFIELDS,SIZE(PGP,DIM=1),ZAVE(:),ZMIN(:),ZMAX(:),LLAVE_ONLY,KRESOL=NFPRESOL(1))
+ENDIF
+DO JFL=1,IFIELDS
+  ZAVEG(1,JFL)=ZAVE(JFL)
+  ZMING(1,JFL)=ZMIN(JFL)
+  ZMAXG(1,JFL)=ZMAX(JFL)
+ENDDO
+ENDIF
 
-  ENDIF
+!     Maximum size of fields chunks :
+IF (NFPXFLD <= 0) THEN
+  IFLDSCH=IFIELDS
+ELSE
+  IFLDSCH=NFPXFLD
+ENDIF
+ICHUNKS=(IFIELDS-1)/IFLDSCH+1
+
+DO JCH=1,ICHUNKS
+
+!*       2.1 SETUP DISTRIBUTION AMONG PROCESSOR
+
+  IBFA=(JCH-1)*IFLDSCH+1
+  IEFA=MIN(JCH*IFLDSCH,IFIELDS)
+  INFG=IEFA-IBFA+1
+  CALL SUMPIOH(NPROC,NPROC,INFG,INFD,IFLDOFF)
+
+!*       2.2 EXTRACT A CHUNK OF NORMS
+
+  CALL EXTFPNORM(PGP,KDOM,KDOMPTR,INFD,IFLDOFF,INFG,IBFA,IOMASTER, &
+   & ZAVEG(:,IBFA:IEFA),ZMING(:,IBFA:IEFA),ZMAXG(:,IBFA:IEFA))
 
 ENDDO
 
-!     ------------------------------------------------------------------
+!*       3. PRINT OUT
+
+IF (MYPROC == IOMASTER)  THEN
+! Print title the first time : 
+  WRITE (NULOUT,FMT='(/,'' FULL-POS GPNORMS'')')
+  DO JDOM=1,NFPDOM
+    IF (JDOM==1) WRITE (NULOUT, FMT='(29X,3(6X,A7,9X))') 'AVERAGE','MINIMUM','MAXIMUM'
+    DO JFL= 1, IFIELDS
+      ILPRFU=LEN_TRIM(CDPREF(JFL))
+      IF (LDSURF(JFL)) THEN
+        ILEV=0
+        INCHIF=0
+      ELSEIF(PRESENT(CDCONF)) THEN
+        CALL FA_FIELD_FORMAT(PLEV(JFL),CDCONF,INCHIF,ILEV)
+      ELSE
+        IF (NINT(PLEV(JFL)) /= 0) THEN
+          ILEV=NINT(PLEV(JFL))
+        ELSE
+!         Most likely PV level => deci-PVU
+          ILEV=NINT(PLEV(JFL)*10000000._JPRB)
+        ENDIF
+        INCHIF=MAX(INT(LOG10(ABS(PLEV(JFL))))+1,3)
+      ENDIF
+      DO JD=1,KDOM(JFL)
+        IF (KDOMPTR(JD,JFL) == JDOM) THEN
+!         A security while comparing listings of two experiments :
+          IF (ABS(ZAVEG(JD,JFL)) < EPSILON(1._JPRB)) ZAVEG(JD,JFL) = 0._JPRB
+          IF (ABS(ZMING(JD,JFL)) < EPSILON(1._JPRB)) ZMING(JD,JFL) = 0._JPRB
+          IF (ABS(ZMAXG(JD,JFL)) < EPSILON(1._JPRB)) ZMAXG(JD,JFL) = 0._JPRB
+          IF (INCHIF /= 0) THEN
+            WRITE (UNIT=CLEVEL,FMT='(I8.8)') ILEV
+            IF (PRESENT(CDNAME)) THEN
+              ILSUFU=MIN(JPLEN-ILPRFU-INCHIF,LEN_TRIM(CDNAME(JFL)))
+              CLNOMA=CDPREF(JFL)(1:ILPRFU)//CLEVEL(9-INCHIF:8)//CDNAME(JFL)(1:ILSUFU)
+              WRITE (NULOUT, FMT='(1X,A16,''/'',A7,'' : '',3(E21.15,1X))') &
+               & CLNOMA, CFPDOM(JDOM), ZAVEG(JD,JFL), ZMING(JD,JFL), ZMAXG(JD,JFL)
+            ELSE
+              CLNOMA=CDPREF(JFL)(1:ILPRFU)//CLEVEL(9-INCHIF:8)
+              WRITE(NULOUT,FMT='(1X,A8,1X,I3.3,'' : '',3(E21.15,1X))') &
+               & ADJUSTL(CLNOMA), KGRIB(JFL), ZAVEG(JD,JFL), ZMING(JD,JFL), ZMAXG(JD,JFL)
+            ENDIF
+          ELSE
+            IF (PRESENT(CDNAME)) THEN
+              ILSUFU=MIN(JPLEN-ILPRFU-INCHIF,LEN_TRIM(CDNAME(JFL)))
+              CLNOMA=CDPREF(JFL)(1:ILPRFU)//CDNAME(JFL)(1:ILSUFU)
+              WRITE (NULOUT, FMT='(1X,A16,''/'',A7,'' : '',3(E21.15,1X))') &
+             & CLNOMA, CFPDOM(JDOM), ZAVEG(JD,JFL), ZMING(JD,JFL), ZMAXG(JD,JFL)
+            ELSE
+              WRITE (NULOUT, FMT='(1X,I3.3,'' : '',3(E21.15,1X))')  &
+               & KGRIB(JFL),ZAVEG(JD,JFL), ZMING(JD,JFL), ZMAXG(JD,JFL)
+            ENDIF
+          ENDIF
+        ENDIF
+      ENDDO ! JD
+    ENDDO ! JFL
+  ENDDO !JDOM
+ENDIF
 
 IF (LHOOK) CALL DR_HOOK('FPGPNORM',1,ZHOOK_HANDLE)
+
+CONTAINS
+
+SUBROUTINE FA_FIELD_FORMAT(PLEV,CDCONF,KNCHIF,KLEV)
+
+! Helper to define the format for printing the norms. Inspired from "fanfar".
+
+REAL(KIND=JPRB),    INTENT(IN)  :: PLEV
+CHARACTER(LEN=*),   INTENT(IN)  :: CDCONF
+INTEGER(KIND=JPIM), INTENT(OUT) :: KNCHIF
+INTEGER(KIND=JPIM), INTENT(OUT) :: KLEV
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+IF (LHOOK) CALL DR_HOOK('FPGPNORM:FA_FIELD_FORMAT',0,ZHOOK_HANDLE)
+
+! PLEV   : raw level
+! CDNAME : field name
+! CDCONF : configuration of I/Os (kind of level)
+ 
+! KNCHIF : number of digits for formatted level
+! KLEV   : formatted level as integer
+
+SELECT CASE (CDCONF)
+CASE ('V')
+!   Potential vorticity levels are written in deci-PVU :
+  KLEV=NINT(PLEV*10000000._JPRB)
+CASE ('K')
+  KLEV=NINT(PLEV)
+  IF (KLEV < 0) KLEV=-KLEV
+CASE DEFAULT
+  KLEV=NINT(PLEV)
+END SELECT
+IF (KLEV <= 0 ) THEN
+  KNCHIF=0
+ELSE
+  SELECT CASE (CDCONF)
+    CASE ('P','H')
+      KNCHIF=5
+    CASE ('F')
+      KNCHIF=4
+    CASE DEFAULT
+      KNCHIF=3
+  END SELECT
+ENDIF
+
+IF (LHOOK) CALL DR_HOOK('FPGPNORM:FA_FIELD_FORMAT',1,ZHOOK_HANDLE)
+
+END SUBROUTINE FA_FIELD_FORMAT
+
 END SUBROUTINE FPGPNORM

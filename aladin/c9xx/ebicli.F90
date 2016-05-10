@@ -51,6 +51,7 @@ SUBROUTINE EBICLI(YDGEOMETRY,KFLD,KNIV,CDPREF,CDSUFF,KNUM,PFLD,LDBIP,LDWRI,LDPAC
 !      R. El Khatib 17-Jul-2013 FABEC post-processing
 !      R. El Khatib 27-Sep-2013 Support for flexible location of biperiodicization
 !      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+!      R. El Khatib 08-Dec-2015 new interface to extfpf
 !      R. El Khatib 18-Avr-2016 fix a potential bounds violation with RFPBUF
 !     ------------------------------------------------------------------
 
@@ -415,8 +416,8 @@ IF ((NDGLG > NDGUXG .OR. NDLON > NDLUXG) .AND. ANY(LDBIP)) THEN
     IST=1
     CALL SUMPIOH(NPROC,NPROC,NFPBFOUT,INFD,IFLDOFF)
     ALLOCATE(ZREAL(NGPTOTG,NFPBFOUT))
-    CALL EXTFPF(NFPBFOUT,NFPBFOUT,NFPBFOUT,HFPBUF,IST,&
-     & ZREAL,NGPTOTG,INFD,IFLDOFF)  
+    CALL EXTFPF(NFPBFOUT,INFD,IFLDOFF,IST,NFPROMA,NFPBFOUT,NFPBLOCS,NFPEND, &
+     & NFPRGPG,NFPRGPNUM,NFPRGPIND,HFPBUF,ZREAL)
 
     ALLOCATE(ZTMP(NGPTOTG))
 

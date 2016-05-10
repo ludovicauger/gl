@@ -26,7 +26,7 @@ CHARACTER (LEN=8), PARAMETER :: CIOFLDDESC_MAGIC = "IOFLDDES"
 ! Field descriptor for IO
 
 TYPE IOFLDDESC
-  SEQUENCE ! To be embedded in io_serv_hdrf
+  SEQUENCE 
   CHARACTER (LEN=8)        :: CMAGIC = CIOFLDDESC_MAGIC
   CHARACTER (LEN=NPREFLEN) :: CPREF  = ''       ! Field prefix
   INTEGER (KIND=JPIM)      :: ILEVG  = 0_JPIM   ! Field level
@@ -38,8 +38,7 @@ TYPE IOFLDDESC
   INTEGER(KIND=JPIM)       :: NGRIBL = -1_JPIM  ! Grib level
   INTEGER(KIND=JPIB)       :: IFPMASK = 0       !  Fullpos mask
 ! Grid point field only
-  INTEGER (KIND=JPIM)      :: IBPDG  = -1_JPIM  ! Number of bits for packing
-  LOGICAL                  :: LBPDG  = .FALSE.  ! Number of bits not default, but IBPDG
+  INTEGER (KIND=JPIM)      :: JBITS  = -1_JPIM  ! Number of bits for packing
   LOGICAL                  :: LUNDF  = .FALSE.  ! Field contains UNDEF values
   REAL (KIND=JPRB)         :: XUNDF  = 0._JPRB  ! UNDEF value
 ! Grid point hollow fields
@@ -48,12 +47,13 @@ TYPE IOFLDDESC
 ! Spectral fields only 
   INTEGER (KIND=JPIM)      :: ILEVL  = 0_JPIM   ! Local level
   INTEGER (KIND=JPIM)      :: IVSET  = 0_JPIM   ! V-set
-  LOGICAL                  :: LSPPK  = .TRUE.   ! Field should be packed
 ! Upper air fields
   INTEGER (KIND=JPIM)      :: IOLEV  = 0_JPIM  
   LOGICAL                  :: LIOLV  = .FALSE.  ! use IO levels
+! Other
+  REAL (KIND=JPRB)         :: XAUX1  = 0._JPRB
 ! Grib codes
-  INTEGER (KIND=JPIM)      :: IGRIB  = 0_JPIM   ! GRIB code
+  INTEGER (KIND=JPIM)      :: IGRIB  = 0_JPIM   ! GRIB code  
   INTEGER (KIND=JPIM)      :: IPREVPP  = -1_JPIM   ! Prev PP step for field
 END TYPE IOFLDDESC
 
@@ -104,8 +104,6 @@ REAL (KIND=JPRB) :: ZHOOK_HANDLE
 #define LHOOK .FALSE.
 IF (LHOOK) CALL DR_HOOK('IOFLDDESC_MOD:IOFLDDESC_EQ',0,ZHOOK_HANDLE)
 
-ISIZE = NIOFLDDESC_SIZE
-
 ALLOCATE (I1 (ISIZE), I2 (ISIZE))
 
 I1 = TRANSFER (YDFLDSC1, I1)
@@ -151,9 +149,13 @@ TYPE (IOFLDDESC) FUNCTION IOFLDDESC_THAW (P)
 REAL (KIND=JPRB), INTENT (IN) :: P (NIOFLDDESC_SIZE)
 REAL (KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "abor1.intfb.h"
+
 #define LHOOK .FALSE.
 IF (LHOOK) CALL DR_HOOK('IOFLDDESC_MOD:IOFLDDESC_THAW',0,ZHOOK_HANDLE)
 IOFLDDESC_THAW = TRANSFER (P, IOFLDDESC_THAW)
+IF (IOFLDDESC_THAW%CMAGIC /= CIOFLDDESC_MAGIC) &
+  & CALL ABOR1 ('IOFLDDESC_MOD:IOFLDDESC_THAW: DETECTED CORRUPTED IOFLDDESC')
 IF (LHOOK) CALL DR_HOOK('IOFLDDESC_MOD:IOFLDDESC_THAW',1,ZHOOK_HANDLE)
 #undef LHOOK
 

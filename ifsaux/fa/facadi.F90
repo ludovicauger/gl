@@ -3,12 +3,12 @@
 ! Oct-2012 P. Marguinaud 64b LFI
 ! Jan-2011 P. Marguinaud Thread-safe FA
 SUBROUTINE FACADI_MT64                                           &
-&                     (FA,  KREP, CDNOMC, KTYPTR, PSLAPO, PCLOPO,  &
-&                    PSLOPO,                                       &
-&                    PCODIL, KTRONC, KNLATI, KNXLON, KNLOPA,       &
-&                    KNOZPA, PSINLA, KNIVER, PREFER, PAHYBR,       &
-&                    PBHYBR, LDMODC, LDREDF, KPHASE, KRANGC,       &
-&                    KLNOMC, KGARDE )
+&                   (FA, KREP, CDNOMC, KTYPTR, PSLAPO, PCLOPO,   &
+&                    PSLOPO,                                     &
+&                    PCODIL, KTRONC, KNLATI, KNXLON, KNLOPA,     &
+&                    KNOZPA, PSINLA, KNIVER, PREFER, PAHYBR,     &
+&                    PBHYBR, LDMODC, LDREDF, KPHASE, KRANGC,     &
+&                    KLNOMC, KGARDE)
 USE FA_MOD, ONLY : FA_COM, NEW_CADRE, FREE_CADRE, JPNIIL, JNGEOM, JNEXPL
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
@@ -108,7 +108,7 @@ INTEGER (KIND=JPLIKB) IKNTMP(0:FA%JPXTRO)
 INTEGER (KIND=JPLIKB) IKMTMP(0:FA%JPXTRO)
 INTEGER (KIND=JPLIKB) ICPL4N(0:FA%JPXTRO)
 !
-REAL (KIND=JPDBLR) ZMIN, ZPMIN, ZPMAX, ZPMINP, ZPMAXP, ZMSMAX
+REAL (KIND=JPDBLR) ZMIN, ZPMIN, ZPMAX, ZPMINP, ZPMAXP
 !
 LOGICAL LLMLAM
 CHARACTER(LEN=FA%JPXNOM) CLACTI 
@@ -420,7 +420,6 @@ IF (.NOT.LLMLAM) THEN
 ELSE
 ! *****  CALCULATION OF KNOZPA(), THEN ALSO SETTING OF FACOM1-TABLES  *****
 !
-   ZMSMAX=REAL(-KTYPTR, JPDBLR)
    IMSMAX = -KTYPTR
    ISFLAM = 0
    CALL ELLIPS64  (KTRONC,IMSMAX,IKNTMP,IKMTMP)

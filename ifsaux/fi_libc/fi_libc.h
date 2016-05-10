@@ -16,7 +16,7 @@ void fi_fileno_ (fi_integer4 * err, FILE ** fpp);
 void fi_fstat_ (fi_integer4 *err, fi_integer4 *fd, fi_integer8 buf[13]);
 void fi_ftruncate_ (fi_integer4* err, fi_integer4 *fd, fi_integer8 *length);
 void fi_mkdir_ (const char * path, int path_len);
-void fi_chdir_ (const char * path, int path_len);
+void fi_chdir_ (fi_integer4 * ierr, const char * path, int path_len);
 void fi_fflush_ (fi_integer4* err, FILE **fpp);
 
 #endif

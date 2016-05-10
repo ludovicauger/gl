@@ -137,7 +137,6 @@ REAL(KIND=JPRB), POINTER  :: GMASS0, GMASSI
 !     ------------------------------------------------------------------
 
 #include "ddhsnd.intfb.h"
-#include "sc2rdg.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -324,8 +323,8 @@ IF (LCUMFU) THEN
     DO JSTGLO=1,NGPTOT,NPROMA
       IST=1
       IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
-      CALL SC2RDG(YDDIM,GFUBUF,JSTGLO,IST,IEND,ZBUF2)
-      CALL IO_PUT(YDDIM,YL_IOSTREAM,YL_IOREQUEST,PR2=ZBUF2)
+      ZBUF2 = GFUBUF (:, :, 1+(JSTGLO-1)/YDDIM%NPROMA)
+
     ENDDO
     DEALLOCATE(ZBUF2)
   ENDIF
@@ -339,8 +338,8 @@ IF (LXFU) THEN
     DO JSTGLO=1,NGPTOT,NPROMA
       IST=1
       IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
-      CALL SC2RDG(YDDIM,XFUBUF,JSTGLO,IST,IEND,ZBUF2)
-      CALL IO_PUT(YDDIM,YL_IOSTREAM,YL_IOREQUEST,PR2=ZBUF2)
+      ZBUF2 = XFUBUF (:, :, 1+(JSTGLO-1)/YDDIM%NPROMA)
+
     ENDDO
     DEALLOCATE(ZBUF2)
   ENDIF

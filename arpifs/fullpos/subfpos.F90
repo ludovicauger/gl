@@ -177,7 +177,7 @@ CALL GSTATS(2001,0)
 !   _geom contains the allocation of the buffer. Should better make 2 buffer,
 !   one for each
     CALL SUFPRFPBUF_GEOM
-    CALL SUFPRFPBUF_CLIM(YDGEOMETRY%YRVAB,YDGEOMETRY%YRGEM)
+    CALL SUFPRFPBUF_CLIM
   ENDIF
   CALL SUFPWFPBUF(YDGEOMETRY)
 

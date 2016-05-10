@@ -21,7 +21,7 @@ USE YOMIO_SERV, ONLY : IO_SERV
 USE YOMIO_SERV_HDR, ONLY : IO_SERV_HDR1
 USE YOMCT3,     ONLY : NSTEP
 USE YOMRIP,     ONLY : YRRIP
-
+USE YOMMP0,     ONLY : MYPROC
 ! ------------------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -46,7 +46,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! ------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK ('IO_SERV_HDR1_INIT',0,ZHOOK_HANDLE)
-ASSOCIATE(TSTEP=>YRRIP%TSTEP)
+
 ! ------------------------------------------------------------------------------
 
 ZTIME = 0._JPRB
@@ -63,7 +63,7 @@ IF (LLSDAT) THEN
   
   YLHDRS%IDATEF = YDIOS%IDATEF
   
-  ZTIME = REAL (NSTEP, JPRB) * TSTEP + ZTIME
+  ZTIME = REAL (NSTEP, JPRB) * YRRIP%TSTEP + ZTIME
   
   SELECT CASE (YDIOS%MODELPAR%NTIMEFMT)
     CASE (0)
@@ -84,12 +84,14 @@ IF (LLSDAT) THEN
 
 ENDIF
 
+YLHDRS%MYPROC = MYPROC
+
 
 IF (PRESENT (YDHDRS)) YDHDRS = YLHDRS
 IF (PRESENT (YDHDRA)) YDHDRA = YLHDRS
 
 ! ------------------------------------------------------------------------------
-END ASSOCIATE
+
 IF (LHOOK) CALL DR_HOOK ('IO_SERV_HDR1_INIT',1,ZHOOK_HANDLE)
 
 END SUBROUTINE IO_SERV_HDR1_INIT

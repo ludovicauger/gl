@@ -579,6 +579,7 @@ TYPE(FPDSPHY) :: GFP_INCHX !Increment to maxi relative moisture (ECMWF)
 TYPE(FPDSPHY) :: GFP_INCHN !Increment to mini relative moisture (ECMWF)
 TYPE(FPDSPHY) :: GFP_XTHW  ! Theta'w' surface flux (AROME)
 TYPE(FPDSPHY) :: GFP_XXDIAGH! Hail diagnostic (AROME)
+TYPE(FPDSPHY) :: GFP_ACCGREL! 
 
 !     ------------------------------------------------------------------
 

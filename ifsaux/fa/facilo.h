@@ -2,11 +2,10 @@ INTERFACE
 
 SUBROUTINE FACILO                                          &
 &           (KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, PCHAMP, &
-&           LDCOSP, LDUNDF, PUNDF, YDGR1TAB)
+&           LDCOSP, LDUNDF, PUNDF)
 USE FA_MOD, ONLY : FA => FA_COM_DEFAULT, &
 &                  FA_COM_DEFAULT_INIT,  &
-&                  NEW_FA_DEFAULT,       &
-&                  FAGR1TAB
+&                  NEW_FA_DEFAULT
 USE LFI_PRECISION
 IMPLICIT NONE
 ! Arguments
@@ -19,7 +18,6 @@ REAL (KIND=JPDBLR)     PCHAMP     (*)                         !   OUT
 LOGICAL                LDCOSP                                 ! IN   
 LOGICAL,               OPTIONAL :: LDUNDF                     !   OUT
 REAL (KIND=JPDBLR),    OPTIONAL :: PUNDF                      !   OUT
-TYPE (FAGR1TAB),       OPTIONAL :: YDGR1TAB                   !   OUT
 END SUBROUTINE
 
 END INTERFACE

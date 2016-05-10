@@ -282,7 +282,9 @@ IF (KOPT==1) THEN
 &   '!!  ERREUR  !! Valeur incorrecte, non prise en compte: ',KVAL
       GOTO 1001
     ENDIF
-    FA%FICHIER(IRANG)%NSEC1(2)=KVAL
+    FA%FICHIER(IRANG)%NSEC1(2) = KVAL
+    FA%FICHIER(IRANG)%NIDCEN   = KVAL
+
 !
 !   Specification de l'identificateur de modele.
 !   FAISC1 initialise automatiquement a
@@ -301,6 +303,8 @@ IF (KOPT==1) THEN
       GOTO 1001
     ENDIF
     FA%FICHIER(IRANG)%NSEC1(3)=KVAL
+  ELSEIF (CDCLEF (1:MIN (7, LEN (CDCLEF)))=='CMODEL=') THEN
+    FA%FICHIER(IRANG)%CMODEL = CDCLEF (8:)
 !
 !   Facteur decimal; calcul automatique
 !
@@ -360,6 +364,8 @@ ELSEIF (KOPT==0) THEN
     WRITE (UNIT=FA%NULOUT,FMT=*) '       centre meteo'
     WRITE (UNIT=FA%NULOUT,FMT=*) 'IDMOD: lect/ecriture de l''identificateur du'
     WRITE (UNIT=FA%NULOUT,FMT=*) '       modele'
+    WRITE (UNIT=FA%NULOUT,FMT=*) 'CMODEL: lect/ecriture de l''identificateur du'
+    WRITE (UNIT=FA%NULOUT,FMT=*) '        modele'
     WRITE (UNIT=FA%NULOUT,FMT=*) 'FACDEC: calcul automatique du facteur decimal'
     WRITE (UNIT=FA%NULOUT,FMT=*) 'EXTERN: ecriture dans un fichier externe'
     WRITE (UNIT=FA%NULOUT,FMT=*)
@@ -393,12 +399,14 @@ ELSEIF (KOPT==0) THEN
 !   KSEC1(2), le 2ieme elt de la section 1 de GRIBEX
 !
   ELSEIF (CDCLEF=='IDCEN'.OR.CDCLEF=='idcen') THEN
-    KVAL=FA%FICHIER(IRANG)%NSEC1(2)
+    KVAL=FA%FICHIER(IRANG)%NIDCEN
 !
 !   Lecture de l'identificateur du modele
 !
   ELSEIF (CDCLEF=='IDMOD'.OR.CDCLEF=='idmod') THEN
     KVAL=FA%FICHIER(IRANG)%NSEC1(3)
+  ELSEIF (CDCLEF (1:MIN (7, LEN (CDCLEF)))=='CMODEL=') THEN
+    CDCLEF (8:) = FA%FICHIER(IRANG)%CMODEL
 !
 !   Facteur decimal; calcul automatique
 !
@@ -542,3 +550,4 @@ END SUBROUTINE FAREGU_MT
 !INTF CDCLEF        IN                                                                 
 !INTF KVAL          INOUT IN_IF=KOPT==1                  OUT_IF=KOPT==0                
 !INTF KOPT          IN                                                                 
+

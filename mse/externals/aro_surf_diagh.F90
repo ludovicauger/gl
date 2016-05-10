@@ -80,7 +80,6 @@ INTEGER(KIND=JPIM) :: INC,JLON,JF,IENDC,JKGLO,IE,JA
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "aro_surf_diag.h"
-#include "sc2rdg.intfb.h"
 #include "wrmlppa.intfb.h"
 
 !initialisations
@@ -97,7 +96,8 @@ IF ((NGPAR /= 0) .AND. (.NOT. LMPA)) THEN
 !lecture du buffer
   DO JKGLO=1,NGPTOT,NPROMA
     IENDC=MIN(NPROMA,NGPTOT-JKGLO+1)
-    CALL SC2RDG(YDGEOMETRY%YRDIM,GPARBUF,JKGLO,1 ,IENDC , ZGPAR2)
+     ZGPAR2 = GPARBUF (:, :, 1+(JKGLO-1)/YDGEOMETRY%YRDIM%NPROMA)
+
     DO JF=1,NGPAR
       DO JLON=1,IENDC
         ZGPAR(JKGLO+JLON-1,JF)=ZGPAR2(JLON,JF)

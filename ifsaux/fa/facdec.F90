@@ -50,8 +50,7 @@ IF (KNBIT.LE.0 .OR. KNBIT.GT.64) THEN
   WRITE (UNIT=FA%NULOUT,FMT=*)                                   &
 &         '**** ! Optimal decimal scale factor is not computed !'
   WRITE (UNIT=FA%NULOUT,FMT=*)'****'
-  IF (LHOOK) CALL DR_HOOK('FACDEC_MT',1,ZHOOK_HANDLE)
-  RETURN
+  GOTO 1001
 ENDIF
 IF (ABS(PA) .LT. TINY(PA)) THEN
   KREP = 0
@@ -63,9 +62,9 @@ IF (ABS(PA) .LT. TINY(PA)) THEN
 &                        PA
     WRITE (UNIT=FA%NULOUT,FMT=*)'////'
   ENDIF
-  IF (LHOOK) CALL DR_HOOK('FACDEC_MT',1,ZHOOK_HANDLE)
-  RETURN
+  GOTO 1001
 ENDIF
+
 KREP    = 0
 INUMAX  = 0
 IDECMIN = -15
@@ -78,7 +77,6 @@ XNBINT  = REAL (INBINT, JPDBLR)
 JDEC    = 0
 CALL FACTEC_MT64                                    &
 &              (FA, KREP, PA, KNBIT, JDEC, IE0, INU0)
-
 !
 !**
 !     2.  -  BOUCLE TESTANT LES FACTEURS DECIMAUX
@@ -133,8 +131,7 @@ IF (INUMAX.EQ.0) THEN
   WRITE (UNIT=FA%NULOUT,FMT=*) &
 &         '****'
   WRITE (UNIT=FA%NULOUT,FMT=*)'****'
-  IF (LHOOK) CALL DR_HOOK('FACDEC_MT',1,ZHOOK_HANDLE)
-  RETURN
+  GOTO 1001
 ENDIF
 IF (FA%LFAMOP) THEN
   WRITE (UNIT=FA%NULOUT,FMT=*)                                 &
@@ -156,6 +153,8 @@ IF (FA%LFAMOP) THEN
 &   REAL (INU0, JPDBLR)*100._JPDBLR/XNBINT,                   &
 &   ' % et une precision de ',2._JPDBLR**(IE0-1)
 ENDIF
+!
+1001 CONTINUE
 !
 IF (LHOOK) CALL DR_HOOK('FACDEC_MT',1,ZHOOK_HANDLE)
 END SUBROUTINE FACDEC_MT64

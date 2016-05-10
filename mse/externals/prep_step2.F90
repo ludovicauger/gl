@@ -1,28 +1,32 @@
-SUBROUTINE PREP_STEP2(YDGEOMETRY,YDCTL)
+SUBROUTINE PREP_STEP2 (YDCTL, YDGEOMETRY,CDFILE)
 
 !**** *PREP_STEP2*  - PREP part 2 : pass interpolated fields to PREP
+
+!         CDFILE : climatology filenames
 
 !     Author. 
 !     ------- 
 !      Philippe Marguinaud *METEO FRANCE* 
 !      Original : 01-10-2014
 !      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+!      R. El Khatib 22-mar-2016 Climatology filenames in argument
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1, ONLY : JPIM, JPRB
 USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 
 USE MODD_IO_SURF_ARO, ONLY :&
-                           & YSCCA => YSURFEX_CACHE_IN_AUX_IO_SURF,&
-                           & YSCCI => YSURFEX_CACHE_IN_IO_SURF
+                            & YSCCA => YSURFEX_CACHE_IN_AUX_IO_SURF, &
+                            & YSCCI => YSURFEX_CACHE_IN_IO_SURF
 
 USE YOMFPG, ONLY : NFPRGPL
 USE MODD_PREP_CTL, ONLY : PREP_CTL
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT)      :: YDGEOMETRY
 TYPE (PREP_CTL), INTENT (INOUT) :: YDCTL
+TYPE (GEOMETRY), INTENT (IN)    :: YDGEOMETRY
+CHARACTER(LEN=*), INTENT(IN) :: CDFILE(:)
 
 #include "prep1_dumm.h"
 #include "prep2_real.h"
@@ -39,11 +43,11 @@ JGLAT = 1
 
 ! Origin PGD is dummy
 
-CALL PREP1_DUMM(YDGEOMETRY,YSCCA, JGLON, JGLAT)
+CALL PREP1_DUMM (YSCCA, YDGEOMETRY, JGLON, JGLAT)
 
 ! Target PGD is real
 
-CALL PREP2_REAL(YDGEOMETRY,YSCCI)
+CALL PREP2_REAL (YSCCI, YDGEOMETRY,CDFILE)
 
 ! Run PREP part 2
 
@@ -62,4 +66,3 @@ CALL PREP_STEPX (YDCTL, JGLON, JGLAT, LDPGDFWR=.FALSE., LDHISFWR=.TRUE.)
 IF (LHOOK) CALL DR_HOOK ('PREP_STEP2',1,ZHOOK_HANDLE)
 
 END SUBROUTINE PREP_STEP2
-

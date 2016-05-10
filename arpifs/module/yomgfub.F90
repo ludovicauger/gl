@@ -1,6 +1,6 @@
 MODULE YOMGFUB
 
-USE GRIDPOINT_BUFFERS_MIX , ONLY : GRIDPOINT_BUFFER
+USE PARKIND1, ONLY : JPRB
 
 IMPLICIT NONE
 
@@ -12,9 +12,10 @@ SAVE
 
 ! GFUBUF                : buffer
 
-TYPE(GRIDPOINT_BUFFER), POINTER :: GFUBUF => NULL()
+REAL (KIND=JPRB), POINTER :: GFUBUF (:,:,:)
 
 !      containing pointers
 
 !     ------------------------------------------------------------------
 END MODULE YOMGFUB
+

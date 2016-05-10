@@ -25,7 +25,7 @@ INTEGER(KIND=JPIM) :: NSURFEXCTLMAX = 3_JPIM
 INTEGER(KIND=JPIM) :: NSURFEXCTL = 3_JPIM
 
 CHARACTER(LEN=4) :: CPREFIX_SFX1 = 'SFX.', &
-                             & CPREFIX_SFX2 = 'X'
+                  & CPREFIX_SFX2 = 'X'
 
 REAL (KIND=JPRB) :: XZSEPS = 1.E-2_JPRB ! Admitted relative difference between model and SURFEX orography
 
@@ -36,3 +36,4 @@ TYPE(TMSE), POINTER :: YRMSE => NULL()
 SAVE
 
 END MODULE YOMMSE
+

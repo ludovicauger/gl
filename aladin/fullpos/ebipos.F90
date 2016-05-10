@@ -150,7 +150,7 @@ IF (INFG > 0) THEN
       ENDDO
 !       Receive back biperiodicized fields :
       DO JF=1,INFG
-        CALL DISGRID_RECV(YDGEOMETRY%YRGEM,IPROC,1,ZGPL(1,JF),JF)
+        CALL DISGRID_RECV(YDGEOMETRY,IPROC,1,ZGPL(1,JF),JF)
       ENDDO
     ELSE
 !       Processor IPROC receives fields 
@@ -192,3 +192,4 @@ ENDIF
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('EBIPOS',1,ZHOOK_HANDLE)
 END SUBROUTINE EBIPOS
+

@@ -61,7 +61,7 @@ IF (PRESENT (CDMESS)) THEN
     WRITE (CLIO_SERV_LOG, '("io_serv.",I6.6,".xml")') YDIOS%MYPROC_WRIO
     OPEN (NUIO_SERV_LOG, FILE=TRIM(YDIOS%COXMLDIR)//'/'//CLIO_SERV_LOG, FORM='FORMATTED')
 
-    IF (YDIOS%LIO_SERV) THEN
+    IF (YDIOS%LIO_SERVER) THEN
       WRITE (NUIO_SERV_LOG, '("<io_serv type=""io"" rank=""",I6.6,"""'//                            &
                            & ' level=""'//TRIM(CIO_SERV_PROCESS_LABL(YDIOS%NPROCESS_LEVEL))//'""'// &
                            & ' basetime=""'//TRIM(CLBTIME)//'""'//                                  &

@@ -183,11 +183,10 @@ IF (LDCOSP .AND. LLMLAM) THEN
 &         ((REAL(JN**2+JM**2, JPDBLR))**ZPULAP)
     ENDDO
   ENDDO
+
 ! Number of elements in sub-triangle+axes:IDIMNC
   IDIMNC=ILCHAM-IILCHAM
 ! Recherche de l'amplitude et du min du champ
-  ZMIN=ZSEC4(1)
-  ZA=0._JPDBLR
   ZMIN = MINVAL(ZSEC4(1:IILCHAM))
   ZA   = MAXVAL(ZSEC4(1:IILCHAM)) - ZMIN
 ! Recherche du facteur decimal optimal pour utiliser

@@ -1,7 +1,7 @@
 ! Oct-2012 P. Marguinaud 64b LFI
 ! Jan-2011 P. Marguinaud Thread-safe FA
 SUBROUTINE FAPULA_MT64                                 &
-&                     (FA,  KREP, KRANG, PSPEC, KPULAP )
+&                     (FA,  KREP, KRANG, PSPEC, KPULAP)
 USE FA_MOD, ONLY : FA_COM, JPNIIL
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
@@ -94,7 +94,7 @@ REAL (KIND=JPDBLR) PSPEC(*)
 !     Local arguments
 !
 INTEGER (KIND=JPLIKB) IRANGC, ITRONC, IMTRONC, INMAX, INMIN
-INTEGER (KIND=JPLIKB) IKMAX, IDEB, IFIN, JN, JM, JK, IK, IN
+INTEGER (KIND=JPLIKB) IKMAX, IDEB, IFIN, JN, JM, JK, IK, IN, IM
 INTEGER (KIND=JPLIKB) IMLIM, JIND, IOFF, INUMER
 INTEGER (KIND=JPLIKB) INIMES, ISTRON
 INTEGER (KIND=JPLIKB), DIMENSION(:), ALLOCATABLE :: ITAB1
@@ -207,7 +207,7 @@ ENDIF
 !     2.  -  CALCUL DES NORMES ET DES POIDS
 !-----------------------------------------------------------------------
 !
-ALLOCATE ( ZW(INMAX), ZNORM(INMAX) )
+ALLOCATE ( ZW(0:INMAX), ZNORM(0:INMAX) )
 ZNORM = 0.0_JPDBLR
 !
 IF (LLMLAM) THEN
@@ -232,10 +232,14 @@ IF (LLMLAM) THEN
 !
 ELSE
 !
-  DO JN = INMIN , INMAX
-    IDEB = JN**2+1
-    IFIN = (1+JN)**2
-    DO JIND = IDEB , IFIN
+  DO JN=0,INMAX
+    DO JM=-JN,JN
+      IM=ABS(JM)
+      IF (JM < 0) THEN
+        JIND=FA%CADRE(IRANGC)%NDIM0GG(IM)+(JN-IM)*2 +1
+      ELSE
+        JIND=FA%CADRE(IRANGC)%NDIM0GG(IM)+(JN-IM)*2
+      ENDIF
       ZNORM(JN) = MAX(ZNORM(JN), ABS(PSPEC(JIND)))
     ENDDO
   ENDDO
@@ -320,12 +324,12 @@ IF (FA%LFAMOP.OR.LLFATA) THEN
   INIMES=2
   CLNSPR='FAPULA'
   INUMER=JPNIIL
-  WRITE (UNIT=CLMESS,FMT='(''KREP='',I4,'', KRANG='',I4, &
+  WRITE (UNIT=CLMESS,FMT='(''KREP='',I4,'', KRANG='',I4,  &
 &         '', ISTRON='',I4,'', KPULAP='',I6)')            &
-&     KREP,KRANG,ISTRON,KPULAP
-  CALL FAIPAR_MT64                                      &
+&         KREP,KRANG,ISTRON,KPULAP
+  CALL FAIPAR_MT64                                        &
 &                 (FA, INUMER,INIMES,KREP,.FALSE.,CLMESS, &
-&               CLNSPR,CLNSPR,.FALSE.)
+&                  CLNSPR,CLNSPR,.FALSE.)
 ENDIF
 !
 IF (LHOOK) CALL DR_HOOK('FAPULA_MT',1,ZHOOK_HANDLE)
@@ -334,79 +338,10 @@ CONTAINS
 
 #include "facom2.llmoer.h"
 
-END SUBROUTINE FAPULA_MT64
-
-
-
-! Oct-2012 P. Marguinaud 64b LFI
-SUBROUTINE FAPULA64                    &
-&           (KREP, KRANG, PSPEC, KPULAP)
-USE FA_MOD, ONLY : FA => FA_COM_DEFAULT, &
-&                   FA_COM_DEFAULT_INIT,  &
-&                   NEW_FA_DEFAULT
-USE LFI_PRECISION
-IMPLICIT NONE
-! Arguments
-INTEGER (KIND=JPLIKB)  KREP                                   !   OUT
-INTEGER (KIND=JPLIKB)  KRANG                                  ! IN   
-REAL (KIND=JPDBLR)     PSPEC      (*)                         ! IN   
-INTEGER (KIND=JPLIKB)  KPULAP                                 !   OUT
-
-IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
-
-CALL FAPULA_MT64                           &
-&           (FA, KREP, KRANG, PSPEC, KPULAP)
-
-END SUBROUTINE FAPULA64
-
-SUBROUTINE FAPULA                      &
-&           (KREP, KRANG, PSPEC, KPULAP)
-USE FA_MOD, ONLY : FA => FA_COM_DEFAULT, &
-&                   FA_COM_DEFAULT_INIT,  &
-&                   NEW_FA_DEFAULT
-USE LFI_PRECISION
-IMPLICIT NONE
-! Arguments
-INTEGER (KIND=JPLIKM)  KREP                                   !   OUT
-INTEGER (KIND=JPLIKM)  KRANG                                  ! IN   
-REAL (KIND=JPDBLR)     PSPEC      (*)                         ! IN   
-INTEGER (KIND=JPLIKM)  KPULAP                                 !   OUT
-
-IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
-
-CALL FAPULA_MT                             &
-&           (FA, KREP, KRANG, PSPEC, KPULAP)
-
-END SUBROUTINE FAPULA
-
-SUBROUTINE FAPULA_MT                       &
-&           (FA, KREP, KRANG, PSPEC, KPULAP)
-USE FA_MOD, ONLY : FA_COM
-USE LFI_PRECISION
-IMPLICIT NONE
-! Arguments
-TYPE (FA_COM)          FA                                     ! INOUT
-INTEGER (KIND=JPLIKM)  KREP                                   !   OUT
-INTEGER (KIND=JPLIKM)  KRANG                                  ! IN   
-REAL (KIND=JPDBLR)     PSPEC      (*)                         ! IN   
-INTEGER (KIND=JPLIKM)  KPULAP                                 !   OUT
-! Local integers
-INTEGER (KIND=JPLIKB)  IREP                                   !   OUT
-INTEGER (KIND=JPLIKB)  IRANG                                  ! IN   
-INTEGER (KIND=JPLIKB)  IPULAP                                 !   OUT
-! Convert arguments
-
-IRANG      = INT (     KRANG, JPLIKB)
-
-CALL FAPULA_MT64                           &
-&           (FA, IREP, IRANG, PSPEC, IPULAP)
-
-KREP       = INT (      IREP, JPLIKM)
-KPULAP     = INT (    IPULAP, JPLIKM)
-
-END SUBROUTINE FAPULA_MT
+END SUBROUTINE
 
 !INTF KREP            OUT                               
 !INTF KRANG         IN                                  
 !INTF PSPEC         IN    DIMS=*                        
 !INTF KPULAP          OUT                               
+

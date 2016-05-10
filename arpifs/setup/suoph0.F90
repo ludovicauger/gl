@@ -1,4 +1,4 @@
-SUBROUTINE SUOPH0
+SUBROUTINE SUOPH0(CDEXP,KCONF)
 
 !**** *SUOPH0* - Routine to prepare input/output handling
 
@@ -8,9 +8,12 @@ SUBROUTINE SUOPH0
 !**   Interface.
 !     ----------
 !        *CALL* *SUOPH*
+!           CDEXP : name of the experiment
+!           KCONF : configuration of work
 
-!        Explicit arguments :  None.
+!        Explicit arguments : 
 !        --------------------
+!           CDEXP : name of experiment (expected 4 letters long) - input
 
 !        Implicit arguments :
 !        --------------------
@@ -52,15 +55,16 @@ SUBROUTINE SUOPH0
 !      K. Yessad (July 2014): Move some variables.
 !      M.Hamrud  (Jan 2015) ! Remove FDB stuff from here
 !      R. El Khatib : 03-Dec-2014 skeleton of the configuration 903
+!      R. El Khatib 08-Dec-2015 CDEXP and KCONF as argument ; remove LECMWF (useless)
+!      R. El Khatib 22-mar-2016  CFNCLIMIN, CFNCLIMOUT, CCLIMINC
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : CNMEXP, NCONF, LECMWF
-USE YOMOPH0  , ONLY : CFNSH, CFNGG, CFNISH, CFNIGG, CFNPL, CFNVAREPS, CNMCA, &
+USE YOMOPH0  , ONLY : CFNSH, CFNGG, CFNISH, CFNIGG, CFNPL, CFNVAREPS, &
  & CFNRF, CFNAN, CFNGR, CFNINSH, CFNINGG, CFNHWF, CFNGSH, CFNGGG, CFNDDH, &
  & CFPATH, CFNBS, CFNBGV, CFNCGL, CFNFGI, CFNANI, CFNFGIG, CFNANIG, LINC, NTIMEFMT, &
- & NFDBREF, NLPATH, CFANS, LTIMEP0, NCADFORM, CEFLS, CEFNLSH, LBCINC, &
+ & CFANS, LTIMEP0, NCADFORM, CEFLS, CEFNLSH, LBCINC, CFNCLIMIN, CFNCLIMOUT, CCLIMINC, &
  & CFNTRAJHRGRID, CFNTRAJHRSPEC, CFNTRAJHRSURF, CFNTRAJHR, &
  & CFNTRAJBGGRID, CFNTRAJBGSPEC, CFNTRAJBG, CFNBGHRSH, CFNBGHRGG
 USE YOMLUN   , ONLY : NULNAM, NULOUT
@@ -69,7 +73,8 @@ USE YOMLUN   , ONLY : NULNAM, NULOUT
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM) :: ILEN
+CHARACTER(LEN=*),   INTENT(IN) :: CDEXP
+INTEGER(KIND=JPIM), INTENT(IN) :: KCONF
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -88,29 +93,29 @@ IF (LHOOK) CALL DR_HOOK('SUOPH0',0,ZHOOK_HANDLE)
 
 !        0.1 Set implicit default values
 
-CFPATH='./ '
+CFPATH='./'
 LINC=.FALSE.
-LBCINC=.FALSE.
-LTIMEP0 = (NCONF == 1.OR.NCONF == 302.OR.NCONF == 903)
+LBCINC=(KCONF == 903)
+LTIMEP0 = (KCONF == 1.OR.KCONF == 302.OR.KCONF == 903)
 NCADFORM=1
-CEFNLSH='ELSCF'//CNMEXP(1:4)//'ALBC'
+NTIMEFMT=0
+CFNHWF='hiwif'
+CEFNLSH='ELSCF'//CDEXP(1:4)//'ALBC'
+CFNCLIMIN='Const.Clim'
+CFNCLIMOUT='const.clim.'
+CCLIMINC=' '
 
 CALL POSNAM(NULNAM,'NAMOPH')
 READ(NULNAM,NAMOPH)
 
-NLPATH=INDEX(CFPATH,' ')-1
-IF (NLPATH >=1) THEN
-  CFNHWF=CFPATH(1:NLPATH)//'hiwif'
-ELSE
-  CFNHWF='hiwif'
-ENDIF
+IF (KCONF == 903) LINC=.FALSE. ! because .T. would need the time step, which is meaningless
 
-
-WRITE(NULOUT,'('' LINC = '',L2,'' CFNHWF = '',A12,'' LTIMEP0 = '',L2,&
- & '' LBCINC = '',L2)') LINC, CFNHWF, LTIMEP0, LBCINC
-WRITE(NULOUT,'('' NCADFORM = '',I2)') NCADFORM
-ILEN=INDEX(CEFNLSH,' ')-1
-WRITE(NULOUT,'('' CEFNLSH = '',A)') CEFNLSH(1:ILEN)
+WRITE(NULOUT,'('' LINC = '',L2,'' CFNHWF = '',A,'' LTIMEP0 = '',L2,'' LBCINC = '',L2)') &
+ & LINC, TRIM(CFNHWF), LTIMEP0, LBCINC
+WRITE(NULOUT,'('' NCADFORM = '',I2, '' NTIMEFMT = '',I2)') NCADFORM, NTIMEFMT
+WRITE(NULOUT,'('' CEFNLSH = '',A)') TRIM(CEFNLSH)
+WRITE(NULOUT,'('' CFNCLIMIN = '',A,'' CFNCLIMOUT = '',A, '' CCLIMINC = '',A8)') &
+ & TRIM(CFNCLIMIN), TRIM(CFNCLIMOUT), TRIM(CCLIMINC)
 
 !     ------------------------------------------------------------------
 
@@ -119,13 +124,9 @@ WRITE(NULOUT,'('' CEFNLSH = '',A)') CEFNLSH(1:ILEN)
 
 !*       1.1  WORK FILES AND DIAGNOSTIC OUTPUT
 
-IF (NLPATH >=1) THEN
-  CFNSH=CFPATH(1:NLPATH)//'ICMSH'//CNMEXP(1:4)//'0000'//'   '
-ELSE
-  CFNSH ='ICMSH'//CNMEXP(1:4)//'0000'//'   '
-ENDIF
-CFNGG  ='ICMGG'//CNMEXP(1:4)//'0000'//'   '
-CFNRF  ='ICMRF'//CNMEXP(1:4)//'0000'//'   '
+CFNSH=TRIM(CFPATH)//'ICMSH'//CDEXP(1:4)//'0000'//'   '
+CFNGG  ='ICMGG'//CDEXP(1:4)//'0000'//'   '
+CFNRF  ='ICMRF'//CDEXP(1:4)//'0000'//'   '
 
 !*       1.2  DIAGNOSTIC OUTPUT FILE NAMES
 !*            PX: PRESSURE LEVEL, CONTROL VARIABLE
@@ -134,36 +135,25 @@ CFNRF  ='ICMRF'//CNMEXP(1:4)//'0000'//'   '
 !*            MD: MODEL LEVEL, DEPARTURES (for 151)
 !*            MB: MODEL LEVEL, RANDOM BACKGROUND VECTOR
 !*            ME: MODEL LEVEL, (SCALED) EIGENVECTOR OF THE HESSIAN
-CFNPL ='PX'//CNMEXP(1:4)//'000'//'+'//'0000'
-CFNAN ='MX'//CNMEXP(1:4)//'000'//'+'//'0000'
-CFNGR ='MG'//CNMEXP(1:4)//'000'//'+'//'0000'
-CFNINSH ='MISH'//CNMEXP(1:4)//'000'//'+'//'0000'
-CFNINGG ='MIGG'//CNMEXP(1:4)//'000'//'+'//'0000'
-CFNBGV='MB'//CNMEXP(1:4)//'000'
-CFNCGL='ME'//CNMEXP(1:4)//'000'
+CFNPL ='PX'//CDEXP(1:4)//'000'//'+'//'0000'
+CFNAN ='MX'//CDEXP(1:4)//'000'//'+'//'0000'
+CFNGR ='MG'//CDEXP(1:4)//'000'//'+'//'0000'
+CFNINSH ='MISH'//CDEXP(1:4)//'000'//'+'//'0000'
+CFNINGG ='MIGG'//CDEXP(1:4)//'000'//'+'//'0000'
+CFNBGV='MB'//CDEXP(1:4)//'000'
+CFNCGL='ME'//CDEXP(1:4)//'000'
 
 !*       1.4 HIGH RESOLUTION TRAJECTORY FILE NAME
 
-IF (LECMWF) THEN
-  CFNTRAJHRGRID='TRAJHR00/trajgrid'
-  CFNTRAJHRSPEC='TRAJHR00/trajspec'
-  CFNTRAJHRSURF='TRAJHR00/trajsurf000'
-ELSE
-  CFNTRAJHRGRID='TRAJHR00_trajgrid'
-  CFNTRAJHRSPEC='TRAJHR00_trajspec'
-  CFNTRAJHRSURF='TRAJHR00_trajsurf000'
-ENDIF
-CFNTRAJHR='TRAJ'//CNMEXP(1:4)//'0000    '
+CFNTRAJHRGRID='TRAJHR00/trajgrid'
+CFNTRAJHRSPEC='TRAJHR00/trajspec'
+CFNTRAJHRSURF='TRAJHR00/trajsurf000'
+CFNTRAJHR='TRAJ'//CDEXP(1:4)//'0000    '
 
 !*       1.5 BACKGROUND FILE NAME
 
-IF (LECMWF) THEN
-  CFNTRAJBGGRID='TRAJBG00/bckggrid'
-  CFNTRAJBGSPEC='TRAJBG00/bckgspec'
-ELSE
-  CFNTRAJBGGRID='TRAJBG00_bckggrid'
-  CFNTRAJBGSPEC='TRAJBG00_bckgspec'
-ENDIF
+CFNTRAJBGGRID='TRAJBG00/bckggrid'
+CFNTRAJBGSPEC='TRAJBG00/bckgspec'
 
 ! ky: I am not yet sure of the name of this file, to be validated
 !     and maybe fixed later according to the validations we expect to
@@ -174,8 +164,8 @@ CFNTRAJBG=CFNRF
 !            The high resolution background is needed at all times
 !            where the increments are added.
 
-CFNBGHRSH='ICMSH'//CNMEXP(1:4)//'BGHR'//'   '
-CFNBGHRGG='ICMGG'//CNMEXP(1:4)//'BGHR'//'   '
+CFNBGHRSH='ICMSH'//CDEXP(1:4)//'BGHR'//'   '
+CFNBGHRGG='ICMGG'//CDEXP(1:4)//'BGHR'//'   '
 
 
 
@@ -184,25 +174,25 @@ CFNBGHRGG='ICMGG'//CNMEXP(1:4)//'BGHR'//'   '
 !*       2.    PREPARE INITIAL DATA UNITS.
 !              ----------------------------
 
-CFNISH='ICMSH'//CNMEXP(1:4)//'INIT'//'   '
-CFNIGG='ICMGG'//CNMEXP(1:4)//'INIT'//'   '
-CFNGSH='ICMSH'//CNMEXP(1:4)//'IMIN'//'   '
-CFNGGG='ICMGG'//CNMEXP(1:4)//'IMIN'//'   '
-CFNDDH='DHFTT'//CNMEXP(1:4)//'IMIN'//'   '
-CFNBS ='ICMSH'//CNMEXP(1:4)//'BIAS'//'   '
-CFANS ='ICMSH'//CNMEXP(1:4)//'SURF'//'   '
+CFNISH='ICMSH'//CDEXP(1:4)//'INIT'//'   '
+CFNIGG='ICMGG'//CDEXP(1:4)//'INIT'//'   '
+CFNGSH='ICMSH'//CDEXP(1:4)//'IMIN'//'   '
+CFNGGG='ICMGG'//CDEXP(1:4)//'IMIN'//'   '
+CFNDDH='DHFTT'//CDEXP(1:4)//'IMIN'//'   '
+CFNBS ='ICMSH'//CDEXP(1:4)//'BIAS'//'   '
+CFANS ='ICMSH'//CDEXP(1:4)//'SURF'//'   '
 
 ! Initial condition file with accum fields for VAREPS
-CFNVAREPS ='ICVEP'//CNMEXP(1:4)//'INIT'//'   '
+CFNVAREPS ='ICVEP'//CDEXP(1:4)//'INIT'//'   '
 
-CFNFGI ='ICMSH'//CNMEXP(1:4)//'FGIN'//'   '
-CFNANI ='ICMSH'//CNMEXP(1:4)//'ANIN'//'   '
-CFNFGIG='ICMGG'//CNMEXP(1:4)//'FGIN'//'   '
-CFNANIG='ICMGG'//CNMEXP(1:4)//'ANIN'//'   '
+CFNFGI ='ICMSH'//CDEXP(1:4)//'FGIN'//'   '
+CFNANI ='ICMSH'//CDEXP(1:4)//'ANIN'//'   '
+CFNFGIG='ICMGG'//CDEXP(1:4)//'FGIN'//'   '
+CFNANIG='ICMGG'//CDEXP(1:4)//'ANIN'//'   '
 
 ! Lateral Boundary coupling data units
 
-CEFLS='ELSCF'//CNMEXP(1:4)//'COMP'//'    '
+CEFLS='ELSCF'//CDEXP(1:4)//'COMP'//'    '
 
 ! -------------------------------------------------------------------
 

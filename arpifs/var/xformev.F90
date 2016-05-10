@@ -120,8 +120,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "ppflush.intfb.h"
 #include "savmini.intfb.h"
 #include "savmini2.intfb.h"
-#include "sc2rdg.intfb.h"
-#include "sc2wrg.intfb.h"
 #include "stepo.intfb.h"
 #include "stepotl.intfb.h"
 #include "supp.intfb.h"
@@ -265,7 +263,8 @@ IF (LDANERR .AND. LBGM) THEN
   DO JKGLO=1,NGPTOT,NPROMA
     ISTC=1
     IENDC=MIN(NPROMA,NGPTOT-JKGLO+1)
-    CALL SC2RDG(YDDIM,ANEBUF,JKGLO,ISTC,IENDC,ZANE)
+    ZANE = ANEBUF (:, :, 1+(JKGLO-1)/YDDIM%NPROMA)
+
     DO JKG=JKGLO-1+ISTC,JKGLO-1+IENDC
       IKL = JKG-JKGLO+1
       ZBGE(JKG,:) = ZANE(IKL,:)
@@ -528,12 +527,14 @@ IF (LDANERR .AND. LBGM) THEN
   DO JKGLO=1,NGPTOT,NPROMA
     ISTC=1
     IENDC=MIN(NPROMA,NGPTOT-JKGLO+1)
-    CALL SC2RDG(YDDIM,ANEBUF,JKGLO,ISTC,IENDC,ZANE)
+    ZANE = ANEBUF (:, :, 1+(JKGLO-1)/YDDIM%NPROMA)
+
     DO JKG=JKGLO-1+ISTC,JKGLO-1+IENDC
       IKL = JKG-JKGLO+1
       ZANE(IKL,:) = MAX(ZA2BMIN_RATIO*ZBGE(JKG,:),ZANE(IKL,:))
     ENDDO
-    CALL SC2WRG(YDDIM,ANEBUF,JKGLO,ISTC,IENDC,ZANE)
+    ANEBUF (:, :, 1+(JKGLO-1)/YDDIM%NPROMA) = ZANE
+
   ENDDO
 !$OMP END PARALLEL DO
   CALL GSTATS(1238,1)

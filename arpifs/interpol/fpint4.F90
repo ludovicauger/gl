@@ -122,7 +122,7 @@ INTEGER(KIND=JPIM) :: IADD(KFPROMA), INRST(KFPROMA)
 INTEGER(KIND=JPIM) :: IADDFLD, IMAX0(KFPROMA,1)
 
 INTEGER(KIND=JPIM) :: JDER, JF, JI, IPW, IFLDBUF
-LOGICAL :: LLINTP, LLIZNA
+LOGICAL :: LLIZNA
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     -----------------------------------------------------------------------
@@ -196,25 +196,27 @@ DO JF = 1, KFIELDS
     !*  3.2 COMPUTE OUTPUT POINT
 
     IF (.NOT.LDNRST(JF)) THEN
-      DO JI=KGPST,KGPEND
-
-        IF (LLIZNA) THEN
-          LLINTP = ANY (PWXX(JI,1:4) > 0._JPRB)
-        ELSE
-          LLINTP = .TRUE.
-        ENDIF
-
-        IF (LLINTP) THEN
+      IF (LLIZNA) THEN
+        DO JI=KGPST,KGPEND
+          IF (ANY (PWXX(JI,1:4) > 0._JPRB)) THEN
+            PROW(JI,JF)=&
+             & ( PWXX(JI, 1)*PBUF(IADD(JI)+KL0(JI,2)+1)&
+             & + PWXX(JI, 2)*PBUF(IADD(JI)+KL0(JI,2)+2)&
+             & + PWXX(JI, 3)*PBUF(IADD(JI)+KL0(JI,3)+1)&
+             & + PWXX(JI, 4)*PBUF(IADD(JI)+KL0(JI,3)+2) )  
+          ELSE
+            PROW(JI,JF)=PUNDEF
+          ENDIF
+        ENDDO
+      ELSE
+        DO JI=KGPST,KGPEND
           PROW(JI,JF)=&
            & ( PWXX(JI, 1)*PBUF(IADD(JI)+KL0(JI,2)+1)&
            & + PWXX(JI, 2)*PBUF(IADD(JI)+KL0(JI,2)+2)&
            & + PWXX(JI, 3)*PBUF(IADD(JI)+KL0(JI,3)+1)&
            & + PWXX(JI, 4)*PBUF(IADD(JI)+KL0(JI,3)+2) )  
-        ELSE
-          PROW(JI,JF)=PUNDEF
-        ENDIF
-
-      ENDDO
+        ENDDO
+      ENDIF
       IF (LDML) THEN
         DO JI=KGPST,KGPEND
           PROW(JI,JF)=PROW(JI,JF) &
@@ -250,4 +252,3 @@ ENDDO
 !     -----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('FPINT4',1,ZHOOK_HANDLE)
 END SUBROUTINE FPINT4
-

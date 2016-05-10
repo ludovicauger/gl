@@ -244,7 +244,7 @@ INTEGER (KIND=JPLIKB)  KNUMER                                 ! IN
 CHARACTER (LEN=*)      CDPREF                                 ! IN   
 INTEGER (KIND=JPLIKB)  KNIVAU                                 ! IN   
 CHARACTER (LEN=*)      CDSUFF                                 ! IN   
-INTEGER (KIND=JPLIKB)  KNIPAR     (7)                         !   OUT
+INTEGER (KIND=JPLIKB)  KNIPAR     (8)                         !   OUT
 TYPE (FAGR1TAB)        YDGR1TAB                               ! INOUT
 
 IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()

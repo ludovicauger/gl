@@ -1,4 +1,4 @@
-SUBROUTINE IO_SERV_MAP_RECV_PART1(YDGEOMETRY,YDIOS, YDFLDSC, KTAG, YDIOSMPP, KDOM_TYPE, PIOPROC1, PIOPROC2, PTIME)
+SUBROUTINE IO_SERV_MAP_RECV_PART1 (YDIOS, YDGEOMETRY, YDFLDSC, KTAG, YDIOSMPP, KDOM_TYPE, PIOPROC1, PIOPROC2, PTIME)
 
 !**** *IO_SERV_MAP_RECV_PART1*  - Prepare field distributions on IO tasks
 
@@ -14,18 +14,18 @@ USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 
 USE YOMIO_SERV_MAP_PLAN, ONLY : IO_SERV_RECV_PLAN
 
-USE IOFLDDESC_MOD, ONLY : IOFLDDESC,&
-                        & NIOFLDDESC_SIZE,&
+USE IOFLDDESC_MOD, ONLY : IOFLDDESC,          &
+                        & NIOFLDDESC_SIZE,    &
                         & IOFLDDESC_FREEZE
 
 USE YOMIO_SERV, ONLY : IO_SERV
 
 USE IOMULTIBUF_MOD, ONLY : IOMULTIBUF
 
-USE YOMIO_SERV_HDR, ONLY : NIO_SERV_HDRG_SIZE,&
-                         & NIO_SERV_HDR_IDOM_MDL,&
-                         & NIO_SERV_HDR_TYPE_RFL,&
-                         & IO_SERV_FREEZE_HDRG,&
+USE YOMIO_SERV_HDR, ONLY : NIO_SERV_HDRG_SIZE,     &
+                         & NIO_SERV_HDR_IDOM_MDL,  &
+                         & NIO_SERV_HDR_TYPE_RFL,  &
+                         & IO_SERV_FREEZE_HDRG,    &
                          & IO_SERV_HDRG
 
 USE YOMMP0, ONLY : MYPROC, NPRINTLEV
@@ -35,8 +35,8 @@ USE MPL_MPIF, ONLY : MPI_REQUEST_NULL
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT)                          :: YDGEOMETRY
 TYPE (IO_SERV),               INTENT (INOUT)           :: YDIOS           ! IO server
+TYPE (GEOMETRY),              INTENT (IN)              :: YDGEOMETRY
 TYPE (IOFLDDESC),             INTENT (IN)              :: YDFLDSC (:)     ! Field descriptors
 INTEGER (KIND=JPIM),          INTENT (IN)              :: KTAG            ! Tag
 TYPE (IO_SERV_RECV_PLAN),     INTENT (INOUT)           :: YDIOSMPP        ! Distribution plan
@@ -102,7 +102,7 @@ YLHDR%YH1%IDOM  = IDOM_TYPE
 
 ! Init header 2
 
-CALL IO_SERV_HDR2_INIT(YDGEOMETRY,YDIOS, YDFLDSC(1)%LSPEC, &
+CALL IO_SERV_HDR2_INIT (YDIOS, YDGEOMETRY, YDFLDSC(1)%LSPEC, &
                       & YLHDR%YH1%IDOM, YLHDR%YH2)
 
 YLHDR%YH2%IHASFLDSC = 1
