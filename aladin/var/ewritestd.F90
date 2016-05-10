@@ -1,10 +1,10 @@
 SUBROUTINE EWRITESTD(YDGEOMETRY,K3D,K2D,KGRB3,KGRB2,PGP3,PGP2,CDFILE)
 !-----------------------------------------------------------------------
-!*** *WRITESTD* ***
+!*** *EWRITESTD* ***
 !
 !   Purpose.
 !   --------
-!      Write standard deviations
+!      Write field in LAM geometry, using GRIB_API
 ! 
 !   Interface.
 !   ----------
@@ -30,7 +30,7 @@ SUBROUTINE EWRITESTD(YDGEOMETRY,K3D,K2D,KGRB3,KGRB2,PGP3,PGP2,CDFILE)
 !
 !   Modifications.
 !   --------------
-!
+!      21th April 2016: Y. Michel. Debug vertical levels
 !-----------------------------------------------------------------------
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
@@ -61,7 +61,7 @@ INTEGER(KIND=JPIM) :: JKGLO,IBL
 INTEGER(KIND=JPIM) :: ILUN,IRET,IGRB,ICEND
 REAL(KIND=JPRB) :: ZLON0,ZLON1
 REAL(KIND=JPRB) :: ZSEC2(512)
-REAL(KIND=JPRB),ALLOCATABLE :: ZGP(:),ZGPTOT(:)
+REAL(KIND=JPRB),ALLOCATABLE :: ZGP(:),ZGPTOT(:),ZPV(:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-----------------------------------------------------------------------
 #include "su_grib_api.intfb.h"
@@ -81,6 +81,7 @@ ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG, &
 !* Allocation
 ALLOCATE(ZGP(NGPTOT))
 ALLOCATE(ZGPTOT(NGPTOTG))
+ALLOCATE(ZPV(2*(YDDIMV%NFLEVG+1)))
 
 !* Setup GRIB_API
 CALL SU_GRIB_API(YDGEOMETRY)
@@ -134,13 +135,14 @@ CALL GRIB_SET(IGRB,'earthIsOblate',0)
 CALL GRIB_SET(IGRB,'uvRelativeToGrid',0)
 
 ! Define vertical coordinate (hybrid model levels)
-CALL GRIB_SET(IGRB,'numberOfVerticalCoordinateValues',2*(NFLEVG+1))
-ZSEC2(:) = 0.
-ZSEC2(2) = 1.
-DO ILEV=0,NFLEVG
-   ZSEC2(ILEV+11)=UVALH(ILEV)
-   ZSEC2(ILEV+11+NFLEVG+1)=UVBH(ILEV)
+CALL GRIB_SET(IGRB,'typeOfLevel','hybrid')
+CALL GRIB_SET(IGRB,'level',2)
+DO ILEV=1,NFLEVG+1
+   ZPV(ILEV)=UVALH(ILEV)
+   ZPV(NFLEVG+1+ILEV)=UVBH(ILEV)
 ENDDO
+CALL GRIB_SET(IGRB,'PVPresent',1)
+CALL GRIB_SET(IGRB,'pv',ZPV)
 
 ! Define field values
 CALL GRIB_SET(IGRB,'bitsPerValue',24)
