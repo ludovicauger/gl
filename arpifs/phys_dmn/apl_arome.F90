@@ -1519,7 +1519,11 @@ ENDDO
 
   IF (LFLEXDIA) THEN
     ZTMPAF(:,:)=(PTENDT(:,:)-ZTENDBKP(:,:))*PDELPM(:,:)*ZINVG*ZCPM(:,:)
-    CALL ADD_FIELD_3D(ZTMPAF(:,:),'TCTADJU','T','ARP',.TRUE.,.TRUE.)
+    IF (LDDH_OMP) THEN
+      CALL NEW_ADD_FIELD_3D(ZTMPAF,'TCTADJU',YDDDH)
+    ELSE
+      CALL ADD_FIELD_3D(ZTMPAF(:,:),'TCTADJU','T','ARP',.TRUE.,.TRUE.)
+    ENDIF
   ENDIF
 
   !inversion niveaux tendances des ri et conversion en qi en multipliant par qd 
@@ -1536,9 +1540,17 @@ ENDDO
     IF (LFLEXDIA) THEN
       CLNAME='T'//CLVARNAME(JR)//'ADJU'
       ZTMPAF(:,:)=(PTENDR(:,:,JR)-ZTENDBKP(:,:))*PDELPM(:,:)*ZINVG
-      CALL ADD_FIELD_3D(ZTMPAF(:,:),CLNAME,'T','ARP',.TRUE.,.TRUE.)
+      IF (LDDH_OMP) THEN
+        CALL NEW_ADD_FIELD_3D(ZTMPAF,CLNAME,YDDDH)
+      ELSE
+        CALL ADD_FIELD_3D(ZTMPAF(:,:),CLNAME,'T','ARP',.TRUE.,.TRUE.)
+      ENDIF
       ZTMPAF(:,:)=PCLFS(:,:)*PDELPM(:,:)
-      CALL ADD_FIELD_3D(ZTMPAF,'VNT','V','ARP',.TRUE.,.TRUE.)
+      IF (LDDH_OMP) THEN
+        CALL NEW_ADD_FIELD_3D(ZTMPAF,'VNT',YDDDH)
+      ELSE
+        CALL ADD_FIELD_3D(ZTMPAF,'VNT','V','ARP',.TRUE.,.TRUE.)
+      ENDIF
     ENDIF
   ENDDO
 
