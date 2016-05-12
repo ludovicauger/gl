@@ -28,30 +28,32 @@ USE YOMLUN  , ONLY : NULOUT
   character(len=3) :: cmb
   character(len=3) :: clev
   character(len=16) :: clevtype
-  character(len=16),DIMENSION(NVAR) :: CVAR=(/'TEMPERATURE '&
-                            &,'WIND.U.PHYS '&
-                            &,'WIND.V.PHYS '&
-                            &,'SURFPRESSION'&
-                            &,'HUMI.SPECIFI'&
-                            &,'SURFGEOPOTEN'&
-                            &,'SURFTEMPERATURE'&
+  character(len=16),DIMENSION(NVAR) :: CVAR= &
+                           &(/'TEMPERATURE     '&
+                            &,'WIND.U.PHYS     '&
+                            &,'WIND.V.PHYS     '&
+                            &,'SURFPRESSION    '&
+                            &,'HUMI.SPECIFI    '&
+                            &,'SURFGEOPOTEN    '&
+                            &,'SURFTEMPERATURE '&
                             &,'SURFRESERV.NEIGE'&
-                            &,'PRESS.DEPART'&
-                            &,'VERTIC.DIVER'&
-                            &,'TKE'&
-                            &,'GRAUPEL'&
-                            &,'SNOW'&
-                            &,'RAIN'&
-                            &,'ICE_CRYSTAL'&
-                            &,'CLOUD_WATER'/)
-  character(len=20),DIMENSION(NVCLIM) :: CVCLIM=(/'SURFIND.TERREMER'&
-                                        &,'SURFAEROS.SEA'&
-                                        &,'SURFAEROS.LAND'&
-                                        &,'SURFAEROS.SOOT'&
+                            &,'PRESS.DEPART    '&
+                            &,'VERTIC.DIVER    '&
+                            &,'TKE             '&
+                            &,'GRAUPEL         '&
+                            &,'SNOW            '&
+                            &,'RAIN            '&
+                            &,'ICE_CRYSTAL     '&
+                            &,'CLOUD_WATER     '/)
+  character(len=16),DIMENSION(NVCLIM) :: CVCLIM= &
+                                       &(/'SURFIND.TERREMER'&
+                                        &,'SURFAEROS.SEA   '&
+                                        &,'SURFAEROS.LAND  '&
+                                        &,'SURFAEROS.SOOT  '&
                                         &,'SURFAEROS.DESERT'&
-                                        &,'SURFA.OF.OZONE'&
-                                        &,'SURFB.OF.OZONE'&
-                                        &,'SURFC.OF.OZONE'/)
+                                        &,'SURFA.OF.OZONE  '&
+                                        &,'SURFB.OF.OZONE  '&
+                                        &,'SURFC.OF.OZONE  '/)
   character(len=30) :: cfldname
   logical :: lspectral,lexists,lprt
 
@@ -181,7 +183,7 @@ USE YOMLUN  , ONLY : NULOUT
   jlev=1
   DO jvar=1,NVCLIM
     clevtype=CVCLIM(jvar)(1:4)
-    cfldname=CVCLIM(jvar)(5:20)
+    cfldname=CVCLIM(jvar)(5:16)
     WRITE(NULOUT,*) 'Write grid-point field '&
        & ,trim(clevtype),jlev,trim(cfldname)
     do jj=1,NBPERT       

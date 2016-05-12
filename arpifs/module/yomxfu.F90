@@ -64,6 +64,7 @@ LOGICAL :: LTXQLI                            ! total liquid water content at all
 LOGICAL :: LXICV                             ! activates indices of convection
                                              ! (CAPE and moisture convergence) XFU at all levels if .T.
 LOGICAL :: LXCLP                             ! activates height (in meters) of PBL XFU at all levels if .T.
+LOGICAL :: LXVEIN                            ! activates ventilation index
 LOGICAL :: LXTGST                            ! activates gusts as U and V components XFU at all levels if .T.
 LOGICAL :: LXXGST                            ! activates extreme gusts as U and V components XFU at all levels if .T.
 LOGICAL :: LXQCLS                            ! activates specific moisture at 2 meters
