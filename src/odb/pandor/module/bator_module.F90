@@ -27,6 +27,9 @@ MODULE BATOR_MODULE
 !          02/10/2012 Guidard V.   : adding TS_CRIS declaration
 !          20/09/2012 Berre L. Desroziers G. : adding LPERTOBS, NMEMBER
 !          04/09/2013 Meunier LF.  : add threshold for satellite altitude SATMINALTI
+!          15/01/2015 Guillaume F. : adding NbMinLevelHr
+!          31/03/2015 F. Guillaume : adding ElimTemp0 and ElimPilot0
+!          08/04/2015 F.Guillaume  : adding LPacome and Origine
 !**************************************************************************************************
 
 USE PARKIND1, ONLY : JPIM, JPRB, JPIB
@@ -120,8 +123,12 @@ LOGICAL            :: llignore_tpd, ll_applyqc1, ll_applyqc2, ll_applyqc3
 INTEGER(KIND=jpim) :: NbMaxLevels
 
 ! for tempomm data
-INTEGER(KIND=jpim) :: NbTempMaxLevels
-LOGICAL            :: TempSondOrTraj
+INTEGER(KIND=jpim) :: NbTempMaxLevels, NbMinLevelHr, NFREQVERT_TPHR
+LOGICAL            :: TempSondOrTraj, TempSondSplit, ElimTemp0, ElimPilot0
+
+! for solomm data
+LOGICAL                          :: LPacome
+INTEGER(KIND=jpim),DIMENSION(20) :: Origine
 
 ! passif/actif
 INTEGER(KIND=JPIM),DIMENSION(JPMXVNM) :: IPACTIF, IPPASSIF

@@ -4,16 +4,16 @@ USE PARKIND1, ONLY     : JPIM, JPRB, JPIB
 USE YOMHOOK, ONLY      : LHOOK, DR_HOOK
 USE BATOR_MODULE, ONLY : TS_SSMIS, TS_IASI, TS_SSMI, TS_AMSUA, TS_GEOWIND, TS_CRIS, &
                        & TS_AMSUB, TS_HIRS, TS_AIRS, TS_ATMS, TS_SEVIRI, SATOBSSEL, &
-                       & SATOBSSID, SATOBSSURF, SATOBSSENS, SATOBSWIND,nmxsat, &
+                       & SATOBSSID, SATOBSSURF, SATOBSSENS, SATOBSWIND, nmxsat, &
                        & inbobs, zdataloc, inbpool, nciotp, zsampl_radar, &
                        & abor1,&
                        & INbTypeObs, tconfig, TS_Gpssol,INbAllowedGpssol,GpssolMethod,&
                        & zent, ncinlv, ncioch, zwagon, ncivnm, &
                        & batnam, batout, it_date_slot, inbslot, ndate, CenterSlots, &
                        & idatdeb, idatfin, nreso, ncietm, ncidat, itnbopo, &
-                       & inbotp, sigmao_coef, NScaWSolMax_DcdAscat, NReadMode_SatobFreq,LSCAT_REORDER,&
-                       & llprint, nbsaut, ectero, nfreq_sev, nlon_grib, nlat_grib, &
-                       & lscat_uvbycell, ecterr_ascat25_uvbycell, ecterr_oscat50_uvbycell, &
+                       & inbotp, sigmao_coef, NScaWSolMax_DcdAscat, NReadMode_SatobFreq, LSCAT_REORDER,&
+                       & llprint, nbsaut, ectero, nfreq_sev, nfreqvert_tphr, nlon_grib, nlat_grib, &
+                       & lscat_uvbycell, ecterr_ascat25_uvbycell, ecterr_oscat50_uvbycell, & 
                        & nulobi, nulfln, ipactif, ippassif, nabsi, rabsi, ratmsz, ratmsz, &
                        & rdtdz, ncisid, ncilon, ncilat, ncirln, ncilbo, ncilet, nabso, rabso, &
                        & radians, rcoef, ratmst, ratmsp, prpaob, ncialt, ncirfl, ncistd, &
@@ -22,7 +22,9 @@ USE BATOR_MODULE, ONLY : TS_SSMIS, TS_IASI, TS_SSMI, TS_AMSUA, TS_GEOWIND, TS_CR
                        & idx_aeolus_1b, idx_aeolus_2b, idx_aeolus_auxmet, naeolus_variable, &
                        & naeolus_spectrometer, naeolus_tripod_corr, &
                        & llignore_tpd, ll_applyqc1, ll_applyqc2, ll_applyqc3, NbMaxLevels, &
-                       & NbTempMaxLevels,TempSondOrTraj,LMFBUFR, &
+                       & NbTempMaxLevels,TempSondOrTraj,TempSondSplit, NbMinLevelHr, &
+                       & ElimTemp0, ElimPilot0, LPacome, Origine,&
+                       & LMFBUFR, &
                        & LPERTOBS, NMEMBER, SATMINALTI
 USE BATOR_IMPR_MOD, ONLY : BATOR_IMPRINIT
 USE YOMCOCTP, ONLY     : NSYNOP, NDRIBU, NSATOB, NAIREP, NTEMP, NPILOT, NPAOB, NSCATT, &
@@ -64,6 +66,9 @@ SUBROUTINE bator_initloc
 !  07/12/1999 : Ph. Caille  util. PILOTMOBILs
 !  22/02/1999 : Puech D. : modif init ECTERO airep/tempe  temp/tempe
 !  30/03/2010 F. GUILLAUME : initialisation de NULNAM
+!  15/01/2015 Guillaume F. : adding NbMinLevelHr
+!  31/03/2015 F. Guillaume : addin ElimTemp0 and ElimPilot0
+!  08/04/2015 F.Guillaume  : adding LPacome and Origine
 !-------------------------------------------------------------
 ! Modifications  ODB
 !  18/01/2000 : Puech D. : utilisation des yom arpege
@@ -416,8 +421,18 @@ SUBROUTINE bator_initloc
   ll_applyqc3  = .TRUE.    ! see SUBROUTINE Gpsro in bator_decodbufr_mod.F90
   NbMaxLevels  = 300       ! (gpsro max number of levels)
 
-  NbTempMaxLevels = 4000   ! tempomm max number of levels
+  NbTempMaxLevels = 6000   ! tempomm max number of levels
   TempSondOrTraj  = .TRUE. ! true = sondage vertical, false = trajectoire
+  TempSondSplit   = .FALSE.! true = on coupe le radiosondage/timeslot, false = profil simple
+                           ! si TempSondOrTraj = false, n'a aucun effet.
+  ElimTemp0       = .TRUE. ! suppression des TEMP sans delta lat/lon/time si .TRUE.
+  ElimPilot0      = .TRUE. ! suppression des PILOT sans delat lat/lon/time si .TRUE.
+  NFREQVERT_TPHR  = 100
+  NbMinLevelHr    = 200    ! nombre minimum de niveaux pour un temp HR
+
+  LPacome         = .FALSE.! autorise les radome francais si .TRUE.
+  Origine(1:20)   = -1     ! on rejette tous les radome francais par defaut
+
 
 ! ----->> structure initialisation for each satellite sensor
 !         default : no data will be extracted
@@ -781,9 +796,13 @@ SUBROUTINE bator_initloc
   IF (LLPRINT) CALL bator_imprinit
   LLPRINT=.FALSE.
 
-  WRITE(BATOUT,'(''ZSAMPL_RADAR = '',F14.5)') ZSAMPL_RADAR
-  WRITE(BATOUT,'("NbTempMaxLevels = ", I5)') NbTempMaxLevels
-  WRITE(BATOUT, '("TempSondOrTraj = ", L8)') TempSondOrTraj
+  WRITE(BATOUT,'("*** INFO - BATOR : ZSAMPL_RADAR    = ",F11.5)') ZSAMPL_RADAR
+  WRITE(BATOUT,'("*** INFO - BATOR : NbTempMaxLevels = ", I5)') NbTempMaxLevels
+  WRITE(BATOUT,'("*** INFO - BATOR : TempSondOrTraj  = ", L8)') TempSondOrTraj
+  WRITE(BATOUT,'("*** INFO - BATOR : TempSondSplit   = ",L8)') TempSondSplit
+  WRITE(BATOUT,'("*** INFO - BATOR : NbMinLevelHr    = ",I3.3)') NbMinLevelHr
+  WRITE(BATOUT,'("*** INFO - BATOR : LPacome         = ",L8)') LPacome
+  WRITE(BATOUT,'("*** INFO - BATOR : Origine         = ",20(I3,1x))') Origine
 
   IF (LHOOK) CALL DR_HOOK('BATOR_INITLOC',1,ZHOOK_HANDLE)
   RETURN
@@ -904,8 +923,8 @@ SUBROUTINE bator_initdate
 !  D. Puech   CNRM/GMAP/AAD    03/2005
 !       initialisation des dates
 !  F. Guillaume : fichier ficdate obligatoire
-!                 rajout de la diff�rence de temps du centre
-!                 du slot / d�but du slot en secondes
+!                 rajout de la difference de temps du centre
+!                 du slot / debut du slot en secondes
 !-------------------------------------------------------------
 
   INTEGER(KIND=JPIM) :: j, iret
@@ -1083,13 +1102,17 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
       CASE ('synop')
         knbw = 13
         kilsup = 1
-      CASE ('buoyomm')
+      CASE ('buoyomm','moored','buoy')
         knbw = 6
         kilsup = 0
-      CASE ('temp')
+      CASE ('drift')
+        knbw = 4
+        kilsup = 0
+      CASE ('temp','temptac')
         IF (TempSondOrTraj) THEN
           knbw = 6 * NbTempMaxLevels
           kilsup = 0
+          IF (TempSondSplit) kcoobs = inbslot
         ELSE
           kcoobs = NbTempMaxLevels
           knbw = 6
@@ -1156,5 +1179,4 @@ END SUBROUTINE bator_initlong
 
 END MODULE BATOR_INIT_MOD
 !=============================================================
-
 
