@@ -123,7 +123,8 @@ PUBLIC :: TYPE_JB_STRUCT, TYPE_JB_CONFIG, TYPE_JB_CONFIG2, &
 !                       statistics file.
 !     SPJB_VARS_INFO : information about the fields in SPA3JB/SPA2JB.
 
-!     FCEBUF          : buffer for forecast error variances
+!     FCEBUF          : buffer for forecast error standard deviations
+!     FCERENBUF       : buffer for optional fce normalisation factors
 !     GPBUF_JBVCOORD  : buffer to hold Jb vertical levels
 !     BLTOP           : pressure at the top of the boundary layer
 
