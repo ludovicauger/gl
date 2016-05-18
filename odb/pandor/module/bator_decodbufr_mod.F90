@@ -9872,18 +9872,15 @@ SUBROUTINE DriftBuoy(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     IF (NINT(values(j*kel+tconfig%iindice(012101)+jump1+1)) == 1) THEN  ! position par rapport a T2m
       dd = rabso
       ff = rabso
-      IF (values(j*kel+tconfig%iindice(011001)+jump1) /= rabsi) THEN
+      IF (values(j*kel+tconfig%iindice(011001)+jump1) /= rabsi .AND. values(j*kel+tconfig%iindice(011002)+jump1) /= rabsi) THEN
         dd = values(j*kel+tconfig%iindice(011001)+jump1)
+        ff = values(j*kel+tconfig%iindice(011002)+jump1)
         kw = kw + 1
         zwagon(kw,1) = 41
         zwagon(kw,2) = Pres
-        zwagon(kw,3) = rabso
+        zwagon(kw,3) = ff
         zwagon(kw,4) = dd
         zwagon(kw,5) = 2048
-      ENDIF
-      IF (values(j*kel+tconfig%iindice(011002)+jump1) /= rabsi) THEN
-        ff = values(j*kel+tconfig%iindice(011002)+jump1)
-        zwagon(kw,3) = ff
       ENDIF
     ENDIF
 
@@ -10043,18 +10040,15 @@ SUBROUTINE Moored(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
 ! --- recuperation et controle de DD et FF
     dd = rabso
     ff = rabso
-    IF (values(j*kel+tconfig%iindice(011001)) /= rabsi) THEN
+    IF (values(j*kel+tconfig%iindice(011001)) /= rabsi .AND. values(j*kel+tconfig%iindice(011002)) /= rabsi) THEN
       dd = values(j*kel+tconfig%iindice(011001))
+      ff = values(j*kel+tconfig%iindice(011002))
       kw = kw + 1
       zwagon(kw,1) = 41
       zwagon(kw,2) = Pres
-      zwagon(kw,3) = rabso
+      zwagon(kw,3) = ff
       zwagon(kw,4) = dd
       zwagon(kw,5) = 2048
-    ENDIF
-    IF (values(j*kel+tconfig%iindice(011002)) /= rabsi) THEN
-      ff = values(j*kel+tconfig%iindice(011002))
-      zwagon(kw,3) = ff
     ENDIF
 
     ZENT(kobs,NCINLV) = kw - iw0
