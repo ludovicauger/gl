@@ -13,6 +13,8 @@ Workdir $WDIR
 
 trap "Trapbody $WDIR ; exit 1" 0
 
+if [ "$DTG" -eq $DTGEND ]; then
+
 #########################################
 
 # Get the domain properties
@@ -61,6 +63,8 @@ $MPPEXEC $BINDIR/FESTAT || exit
 $MKDIR $EXTRARCH
 gzip $FILA $FILB $FILC
 mv $FILA.gz $FILB.gz $FILC.gz $EXTRARCH/. || exit 
+
+fi
 
 cd ..
 rm -fr $WDIR
