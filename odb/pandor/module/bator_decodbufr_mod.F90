@@ -6252,28 +6252,28 @@ SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_
         zwagon(kw,3) = rabso
         zwagon(kw,4) = 0
         zwagon(kw,5) = 2048
-      ELSE IF (valt /= rabso .AND. Pres /= rabso) THEN
+!      ELSE IF (valt /= rabso .AND. Pres /= rabso) THEN
+!        kw = kw + 1
+!        zwagon(kw,1) = 1
+!        zwagon(kw,2) = Pres
+!        zwagon(kw,3) = rabso
+!        zwagon(kw,4) = valt * RG
+!        zwagon(kw,5) = 2048
+      ENDIF
+    CASE (.FALSE.)
+      IF (valt /= rabso .AND. Pres /= rabso) THEN
         kw = kw + 1
         zwagon(kw,1) = 1
         zwagon(kw,2) = Pres
         zwagon(kw,3) = rabso
         zwagon(kw,4) = valt * RG
         zwagon(kw,5) = 2048
-      ENDIF
-    CASE (.FALSE.)
-      IF (Pmer /= rabso .AND. valt /= rabso .AND. valt <=500.) THEN
+      ELSE IF (Pmer /= rabso .AND. valt /= rabso .AND. valt <=500.) THEN
         kw = kw + 1
         zwagon(kw,1) = 1
         zwagon(kw,2) = -Pmer
         zwagon(kw,3) = rabso
         zwagon(kw,4) = 0
-        zwagon(kw,5) = 2048
-      ELSE IF (valt /= rabso .AND. Pres /= rabso) THEN
-        kw = kw + 1
-        zwagon(kw,1) = 1
-        zwagon(kw,2) = Pres
-        zwagon(kw,3) = rabso
-        zwagon(kw,4) = valt * RG
         zwagon(kw,5) = 2048
       ELSE IF (values(j*kel+tconfig%iindice(007004)) /=rabsi .AND. &
              & values(j*kel+tconfig%iindice(010009)) /=rabsi .AND. valt /= rabso) THEN
@@ -6285,6 +6285,16 @@ SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_
         zwagon(kw,5) = 2048
       ENDIF
     END SELECT
+
+! --- recuperation de la Pmer (-> fcqodb)
+    IF (Pmer /= rabso .AND. valt /= rabso .AND. valt <=500.) THEN
+      kw = kw + 1
+      zwagon(kw,1) = 108
+      zwagon(kw,2) = Pres
+      zwagon(kw,3) = rabso
+      zwagon(kw,4) = Pmer
+      zwagon(kw,5) = 2048
+    ENDIF
 
 ! --- recuperation et controle de T et TD
     T2m = rabso
