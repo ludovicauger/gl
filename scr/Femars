@@ -22,15 +22,63 @@ NN=0
 FILES=""
 DATE=$DTG_START
 
+LCLOUDFRACTI=${LCLOUDFRACTI-.FALSE.}
+ICLOUDFRACTI=${ICLOUDFRACTI-"-1"}
+ITKE=${ITKE-"-1"}
+
+# Forecast settings shared between Forecast, Femars and 4DV[screen|minim|traj]
+. ${HM_LIB}/scr/forecast_model_settings.sh
+
+## selective namelists
+NFPOS=0
+NPOSTS=0
+if [ "$POSTP" = inline ]; then
+  NFPOS=1
+  NPOSTS=$( perl -S Output_freq.pl NPOSTS )
+fi
+NCONF=001               # IFS configuration
+LL1=06
+LSLAG=".TRUE."          # SL Advection
+NFOST=6                 # Setings for Linear/Quadratic grid
+GRID_TYPE_LCQ=".FALSE." # Switch  to enable quadratic grid computations
+case $GRID_TYPE in
+  "LINEAR" )
+;;
+  "QUADRATIC" )
+  NFOST=6
+  GRID_TYPE_LCQ=".TRUE."
+;;
+  "CUBIC" )
+  NFOST=6
+  GRID_TYPE_LCQ=".TRUE."
+;;
+*)
+  echo "Wrong grid type"$GRID_TYPE
+  exit 1
+;;
+esac
+
 #  Get namelist name
 NAMELIST=$WRK/$WDIR/namelist_femars
 Get_namelist femars $NAMELIST
+CCEXP=STAT
 
 sed -e "s/NBPROC/$NPROC/g" \
     -e "s/NPROCX/$NPROCX/g" \
     -e "s/NPROCY/$NPROCY/g" \
     -e "s/=LGRADSP/=$lgradsp/g" \
     -e "s/=LUNBC/=$lunbc/g" \
+    -e "s/NCONF=NCONF/NCONF=$NCONF/g" \
+    -e "s/CNMEXP=CNMEXP/CNMEXP=\"$CCEXP\"/g" \
+    -e "s/CUSTOP=CUSTOP/CUSTOP=\"h$LL1\"/g" \
+    -e "s/TSTEP=TSTEP/TSTEP=$TSTEP/g" \
+    -e "s/LSLAG=LSLAG/LSLAG=$LSLAG/g" \
+    -e "s/ICLOUDFRACTI/$ICLOUDFRACTI/g" \
+    -e "s/LCLOUDFRACTI/$LCLOUDFRACTI/g" \
+    -e "s/ITKE/$ITKE/g" \
+    -e "s/LSPBDC=.FALSE./LSPBDC=${lspbdc}/g" \
+    -e "s/NFOST=0/NFOST=$NFOST/g" \
+
     $NAMELIST > fort.4
 
 while [ $DATE -le $DTG_END ];do
@@ -54,21 +102,22 @@ set -e
 
  I=1
  while [ $I -le $NMEM ] ; do
-
+  II=$(( $I - 1 ))
   I3=`perl -e "printf('%3.3i', '$I')"`
-  ln -s $ARCHIVE/mbr$I3/$INFILE ELSCFSTATALBC$I3
+  II3=`perl -e "printf('%3.3i', '$II')"`
+  ln -s $ARCHIVE/mbr$I3/$INFILE ELSCFSTATALBC$II3
   I=$(( $I + 1 ))
 
  done
 
  M=1
  while [ $M -le $NMEM ] ; do
+   MM=$(( $M - 1 ))
+   N=$(( $MM + 1 ))
+   [[ $N -gt $NMEM1 ]] && N=1
 
-   N=$(( $M + 1 ))
-   [[ $N -gt $NMEM ]] && N=1
-
-    ln -sf ELSCFSTATALBC00$M ICMSHSTATINIT
-    ln -sf ELSCFSTATALBC00$M ICMSHSTATFGIN
+    ln -sf ELSCFSTATALBC00$MM ICMSHSTATINIT
+    ln -sf ELSCFSTATALBC00$MM ICMSHSTATFGIN
     ln -sf ELSCFSTATALBC00$N ICMSHSTATANIN
 
     NN=$(( $NN + 1 ))
