@@ -40,14 +40,16 @@ TYPE IO_SERV_HDR1
                                                     !  NIO_SERV_HDR_TYPE_RFL (read field)
                                                     !  NIO_SERV_HDR_TYPE_STO (stop)
                                                     !  NIO_SERV_HDR_TYPE_CLO (close)
-  INTEGER(KIND=JPIM) :: ISTEP                       !  Model step
-  INTEGER(KIND=JPIM) :: IDATEF (22)                 !  Date
-  INTEGER(KIND=JPIM) :: IDOM    = 0                 !  Domain, 0=model, 99=Fullpos domains
-  INTEGER(KIND=JPIM) :: IHH     = 0                 !  Hour   (for output file)
-  INTEGER(KIND=JPIM) :: IMM     = 0                 !  Minute (for output file)
-  INTEGER(KIND=JPIM) :: ISS     = 0                 !  Second (for output file)
-  INTEGER(KIND=JPIM) :: MYPROC  = 0                 !  Origin task rank
-  INTEGER(KIND=JPIM) :: IPAD    = 0
+  INTEGER(KIND=JPIM) :: ISTEP   = 0_JPIM            !  Model step
+  INTEGER(KIND=JPIM) :: IDATEF (22) = &             !  Date
+& (/ 0_JPIM, 0_JPIM, 0_JPIM, 0_JPIM, 0_JPIM, 0_JPIM, 0_JPIM, 0_JPIM, 0_JPIM, 0_JPIM, 0_JPIM, &
+&    0_JPIM, 0_JPIM, 0_JPIM, 0_JPIM, 0_JPIM, 0_JPIM, 0_JPIM, 0_JPIM, 0_JPIM, 0_JPIM, 0_JPIM /)
+  INTEGER(KIND=JPIM) :: IDOM    = 0_JPIM            !  Domain, 0=model, 99=Fullpos domains
+  INTEGER(KIND=JPIM) :: IHH     = 0_JPIM            !  Hour   (for output file)
+  INTEGER(KIND=JPIM) :: IMM     = 0_JPIM            !  Minute (for output file)
+  INTEGER(KIND=JPIM) :: ISS     = 0_JPIM            !  Second (for output file)
+  INTEGER(KIND=JPIM) :: MYPROC  = 0_JPIM            !  Origin task rank
+  INTEGER(KIND=JPIM) :: IPAD    = 0_JPIM
 END TYPE IO_SERV_HDR1
 
 TYPE IO_SERV_HDR2
