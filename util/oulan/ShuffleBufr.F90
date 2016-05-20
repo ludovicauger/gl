@@ -796,8 +796,8 @@
             CASE(5087)    !--- High density unified format satellite winds
 
             NSATOB=NSATOB+1
-            NSATO6=NSATO6+1
-            KTYPE=15
+            NSATO6=NSATO7+1
+            KTYPE=16
  
             CASE(5089)    !--- GEOSTATIONARY CLEAR SKY RADIANCES
 
@@ -817,7 +817,7 @@
             NTROPC= NTROPC+ 1
             SKIPTHISMES=.TRUE.
  
-            CASE(3010)    !--- High density unified format satwind
+            CASE(5010)    !--- High density unified format satwind
 
             NSATOB=NSATOB+1
             NSATO7=NSATO7+1
@@ -873,28 +873,28 @@
                 & .and. ISATID .le. 10 ) THEN
                         KTYPE=18        
                         NMHS=NMHS+1
-		ELSEIF (ISENSOR .eq. 11 .and. ISATID .ge. 3 & 	! METOP-MHS
-		& .and. ISATID .le. 10 ) THEN
-			KTYPE=18	
-			NMHS=NMHS+1
-        ELSEIF (ISENSOR .eq. 15 .and. ISATID .ge. 206 &  ! ATOVS-MHS
-        & .and. ISATID .le. 224 ) THEN
-            KTYPE=18
-            NMHS=NMHS+1
-        ELSEIF (ISENSOR .eq. 11 .and. ISATID .ge. 206 &  ! ATOVS-MHS
-        & .and. ISATID .le. 224 ) THEN
-            KTYPE=18
-            NMHS=NMHS+1
-                ELSE                                             ! SKIP
-                        NATOTHER=NATOTHER+1
-                        SKIPTHISMES=.TRUE.
+                ELSEIF (ISENSOR .eq. 11 .and. ISATID .ge. 3 &   ! METOP-MHS
+                & .and. ISATID .le. 10 ) THEN
+                        KTYPE=18
+                        NMHS=NMHS+1
+                ELSEIF (ISENSOR .eq. 15 .and. ISATID .ge. 206 & ! ATOVS-MHS
+                & .and. ISATID .le. 224 ) THEN
+                    KTYPE=18
+                    NMHS=NMHS+1
+                ELSEIF (ISENSOR .eq. 11 .and. ISATID .ge. 206 & ! ATOVS-MHS
+                & .and. ISATID .le. 224 ) THEN
+                    KTYPE=18
+                    NMHS=NMHS+1
+                ELSE                                            ! SKIP
+                    NATOTHER=NATOTHER+1
+                    SKIPTHISMES=.TRUE.
                 END IF
-        IF (ISENSOR .eq. 0 .and. ICHANNR .eq. 15) THEN
-           KTYPE=18
-           NMHS=NMHS+1
-        ENDIF
+                IF (ISENSOR .eq. 0 .and. ICHANNR .eq. 15) THEN
+                   KTYPE=18
+                   NMHS=NMHS+1
+                ENDIF
 
-                IF (      (ISATID .ne. 4 ) .and. &        ! METOP-A has number 4 !
+                IF((ISATID .ne. 4 ) .and. &        ! METOP-A has number 4 !
                 &  (ISATID .ne. 3 ) .and. &        ! METOP-B has number 3 !
                 &  (ISATID .ne. 5 ) .and. &        ! METOP-C
                 &  (ISATID .ne.200) .and. &        ! NOAA-8
