@@ -365,14 +365,14 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
         if [ "$AMV_OBS" -eq 1 ]; then
           echo "geow     BUFR     geowind          ${YMD} ${HH}">>refdata
           ln -sf "$WRK"/oulan/sato7 ./BUFR.geow
-          cp "${HM_LIB}"/nam/param_bator.cfg.geow ./param.cfg
+          cat "${HM_LIB}"/nam/param_bator.cfg.geow >> ./param.cfg
         fi
     
         # GPS-RO 
         if [ "$LIMB_OBS" -eq 1 ]; then
           echo "gpsro    BUFR     gpsro            ${YMD} ${HH}">>refdata
           ln -sf "$WRK"/oulan/gpsro ./BUFR.gpsro
-          cp "${HM_LIB}"/nam/param_bator.cfg.gpsro ./param.cfg
+          cat "${HM_LIB}"/nam/param_bator.cfg.gpsro >> ./param.cfg
         fi
 
       # ASCAT observations 
