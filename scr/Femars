@@ -15,6 +15,7 @@ DTG_END=$DTG
 INT_HH=12
 FC_LEN=06
 NMEM=${ENSSIZE-4}
+NMEM1=$(( $NMEM -1 ))
 
 ln -sf $HM_LIB/const/rrtm_const/* .
 
