@@ -233,16 +233,21 @@ SUBROUTINE output_2_netcdf(inkey,         &
      ENDIF
    ENDIF
 
-   CALL find_nc(readkey(j)%name,t)
-
-   IF ( t%ncname == '#' ) THEN
-     CALL print_gribkey('No NETCDF conversion for:',readkey(j))
-     CYCLE
-   ENDIF
-
    IF (luse_full_name) THEN
-     fld_name  = t%full_name
+     IF ( readkey(j)%name == '#' ) THEN
+       WRITE(6,*)'No FA name to be used for NETCDF conversion'
+       CYCLE
+     ENDIF
+     fld_name  = readkey(j)%name
+     fld_units = '-'
+     fld_sname = '-'
+     fld_lname = '-'
    ELSE
+     CALL find_nc(readkey(j)%name,t)
+     IF ( t%ncname == '#' ) THEN
+       CALL print_gribkey('No NETCDF conversion for:',readkey(j))
+       CYCLE
+     ENDIF
      fld_name  = t%ncname
    ENDIF
 
@@ -251,17 +256,22 @@ SUBROUTINE output_2_netcdf(inkey,         &
    fld_lname  = t%l_name
 
    ! outfile name
-   write(strtmp,'(i4,i2.2)')inkey%yy,inkey%mm
+   IF ( inkey%yy > 1 ) THEN
+     WRITE(strtmp,'(i4,i2.2)')inkey%yy,inkey%mm
+   ELSE
+     strtmp =''
+   ENDIF
+ 
 
    IF ( t%lev_type == 'P' .OR. t%lev_type == 'H') THEN
-       outfile = trim(fld_name) // "_" // trim(t%lev_type) // t%full_name(2:6) //  "_" // strtmp // ".nc"
+       outfile = trim(fld_name) // "_" // trim(t%lev_type) // t%full_name(2:6) //  "_" // TRIM(strtmp) // ".nc"
    ELSE IF ( t%lev_type == 'S') THEN
-       outfile = trim(fld_name) // "_" // trim(t%lev_type) // t%full_name(2:4) //  "_" // strtmp // ".nc"
+       outfile = trim(fld_name) // "_" // trim(t%lev_type) // t%full_name(2:4) //  "_" // TRIM(strtmp) // ".nc"
    ELSE IF ( t%full_name(1:2) == 'X0' ) THEN
        ! Patch fields
-       outfile = trim(fld_name) // "_P" // trim(t%full_name(3:4)) // "_" // strtmp // ".nc"
+       outfile = trim(fld_name) // "_P" // trim(t%full_name(3:4)) // "_" // TRIM(strtmp) // ".nc"
    ELSE
-       outfile = trim(fld_name) // "_" // strtmp // ".nc"
+       outfile = trim(fld_name) // "_" // TRIM(strtmp) // ".nc"
    ENDIF
 
    IF ( ALL(readkey(1:nreadkey)%pos == -1 )) THEN
