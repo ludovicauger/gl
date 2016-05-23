@@ -178,7 +178,8 @@ INTEGER(KIND=JPIM) :: JLON
 
 REAL(KIND=JPRB) :: ZBD, ZBH, ZBN, ZBNH, ZCORS, ZCORU, ZCPVMD,&
  & ZDELTA, ZEW, ZIV, ZLOGS, ZLOGU, ZRS, ZRU, ZAH, ZSECU, ZDBHX, ZDBHN,&
- & ZCORSG, ZCORSK, ZCORSI, ZIDZDBH, ZWEIGHT, ZEPS1, ZDS, ZGL, ZGZ0H
+ & ZCORSG, ZCORSK, ZCORSI, ZIDZDBH, ZWEIGHT,&
+ & ZAUX, ZEPS1, ZEPS2, ZDS, ZGL, ZGZ0H
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
@@ -200,8 +201,9 @@ ASSOCIATE(VKARMN=>YRPHY0%VKARMN, C3TKEFREE=>YRPHY0%C3TKEFREE, &
 
 ZCPVMD=RCPV-RCPD
 
-ZEPS1=1.E-80_JPRB  ! protection against division by zero
-ZSECU=400._JPRB    ! maximum argument of EXP() function
+ZEPS1=1.E-80_JPRB             ! protection against division by zero
+ZEPS2=SQRT(EPSILON(1._JPRB))  ! protection of LOG(1 + X)
+ZSECU=400._JPRB               ! maximum argument of EXP() function
 
 ZAH=35.0_JPRB
 ZDBHN=400._JPRB
@@ -249,12 +251,13 @@ DO JLON=KIDIA,KFDIA
   ELSE
     ! stable case: revised Kullmann 2009 solution
     ZDS=PCP(JLON,KLEV)*PT(JLON,KLEV)+PDPHI(JLON)-PCPS(JLON)*PTS(JLON)
-    ZGL=PCPS(JLON)*PTS(JLON)*PCD(JLON)*SQRT(PCD(JLON))*                  &
-     & (PU(JLON,KLEV)*PU(JLON,KLEV)+PV(JLON,KLEV)*PV(JLON,KLEV))/        &
-     & (VKARMN*PCH(JLON)*SIGN(MAX(ABS(ZDS),ZEPS1),ZDS))  ! g.L
-    ZGZ0H=PDPHI(JLON)/(EXP(ZBNH)-1._JPRB)                ! g.z_0H
-    ZCORSI=(ZBNH-ZBH)*LOG(1._JPRB+ACLS_HS*PDPHIT(JLON)/(ACLS_HS*ZGZ0H+ZGL))/ &
-     &                LOG(1._JPRB+ACLS_HS*PDPHI (JLON)/(ACLS_HS*ZGZ0H+ZGL))
+    ZGL=PCPS(JLON)*PTS(JLON)*PCD(JLON)*SQRT(PCD(JLON))*             &
+     & (PU(JLON,KLEV)*PU(JLON,KLEV)+PV(JLON,KLEV)*PV(JLON,KLEV))/   &
+     & (VKARMN*PCH(JLON)*MAX(ZDS,ZEPS1))   ! g.L
+    ZGZ0H=PDPHI(JLON)/(EXP(ZBNH)-1._JPRB)  ! g.z_0H
+    ZAUX=MAX(ZEPS2,PDPHI(JLON)*ACLS_HS/(ACLS_HS*ZGZ0H+ZGL))
+    ZCORSI=(ZBNH-ZBH)*                                              &
+     & LOG(1._JPRB+ZAUX*PDPHIT(JLON)/PDPHI(JLON))/LOG(1._JPRB+ZAUX)
   ENDIF
   ZCORS=PSTAB(JLON)*ZCORSI+(1.0_JPRB-PSTAB(JLON))*LOG(1.0_JPRB+ZRS &
    & *(EXP(MAX(0.0_JPRB,ZBNH-ZBH))-1.0_JPRB))
