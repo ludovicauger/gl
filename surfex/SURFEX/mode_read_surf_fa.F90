@@ -433,8 +433,8 @@ IF (HDIR=='A') THEN  ! no distribution on other tasks
 #endif
   ENDIF
 ELSEIF (HDIR=='-') THEN ! distribution of the total field on other tasks
-!$OMP SINGLE
 #ifdef SFX_MPI
+!$OMP SINGLE
   IF (NPROC>1) THEN
     XTIME0 = MPI_WTIME()
     CALL MPI_BCAST(NFULL,KIND(NFULL)/4,MPI_INTEGER,NPIO,NCOMM,INFOMPI)
@@ -442,8 +442,8 @@ ELSEIF (HDIR=='-') THEN ! distribution of the total field on other tasks
     CALL MPI_BCAST(XWORKD2(1:KL1,1:KL2),KL1*KL2*KIND(XWORKD2)/4,MPI_REAL,NPIO,NCOMM,INFOMPI)
     XTIME_COMM_READ = XTIME_COMM_READ + (MPI_WTIME() - XTIME0)
   ENDIF
-#endif
 !$OMP END SINGLE
+#endif
   PFIELD(:,:) = XWORKD2(1:KL1,1:KL2)
 ELSE
   CALL READ_AND_SEND_MPI(XWORKD2,PFIELD,NMASK)
@@ -658,8 +658,8 @@ IF (HDIR=='A') THEN  ! no distribution on other tasks
 #endif
   ENDIF
 ELSEIF (HDIR=='-') THEN ! distribution of the total field on other tasks
-!$OMP SINGLE
 #ifdef SFX_MPI
+!$OMP SINGLE
   IF (NPROC>1) THEN
     XTIME0 = MPI_WTIME()
     CALL MPI_BCAST(NFULL,KIND(NFULL)/4,MPI_INTEGER,NPIO,NCOMM,INFOMPI)
@@ -667,8 +667,8 @@ ELSEIF (HDIR=='-') THEN ! distribution of the total field on other tasks
     CALL MPI_BCAST(NWORKD(1:KL),KL*KIND(NWORKD)/4,MPI_INTEGER,NPIO,NCOMM,INFOMPI)
     XTIME_COMM_READ = XTIME_COMM_READ + (MPI_WTIME() - XTIME0)
   ENDIF
-#endif
 !$OMP END SINGLE
+#endif
   KFIELD(:) = NWORKD(1:KL)
 ELSE
   CALL READ_AND_SEND_MPI(NWORKD,KFIELD,NMASK)

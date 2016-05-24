@@ -105,6 +105,7 @@ interface
 
 end interface
 
+  NAMELIST/NAMCLUST/NBRLEVEL,NBRPARA,NBRTIME,NBRMB,NBRCLUST
 
   WRITE(NULOUT,*) 'WELCOME to hclust fortran program -----'
 
@@ -112,7 +113,6 @@ end interface
 
   !-------------- Read namelists ---------------------------------
 
-  NAMELIST/NAMCLUST/NBRLEVEL,NBRPARA,NBRTIME,NBRMB,NBRCLUST
 
   OPEN(4,FILE='nampert')
   REWIND(4)
@@ -241,7 +241,7 @@ end interface
 
   enddo  ! memb
 
-  WRITE(NULOUT,*),'END of the reading :  --------------------------------------------------------' 
+  WRITE(NULOUT,*) 'END of the reading :  --------------------------------------------------------' 
 
   deallocate(cgriblist)
   deallocate(zt)

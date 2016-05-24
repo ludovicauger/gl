@@ -2734,7 +2734,7 @@ IMPLICIT NONE
               !
               ! T^u = T_l = theta_l * (T/theta)
                ZZW2(JK) =  ZTHLT(JK) * ZZT(JK) / ZTHT(JK) ! ZZW2 = Temperature
-               ZZW(JK) = AA2W(ZZW2(JK)) + ZBB3W(ZZW2(JK))*ZPRES(JK) ! ZZW = Droplet function
+               ZZW(JK) = AA2W(ZZW2(JK)) + ZBB3W(INT(ZZW2(JK)))*ZPRES(JK) ! ZZW = Droplet function
                ZARTMP(JK)= ESATW(ZZW2(JK)) ! saturation pressure, water
             ENDIF
          ENDDO

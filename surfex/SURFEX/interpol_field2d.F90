@@ -44,6 +44,7 @@ USE MODI_GET_GRID_COORD
 USE MODI_INTERPOL_NPTS
 USE MODI_SUM_ON_ALL_PROCS
 USE MODI_ABOR1_SFX
+USE MODI_GET_INTERP_HALO
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -160,7 +161,7 @@ IF (IERR2>0) THEN
   !
   IF (.NOT.PRESENT(PDEF) .OR. (INEAR_NBR<U%NDIM_FULL .AND. IERR2/=IERR0)) &
           CALL ABOR1_SFX('Some points lack data and are too far away from other points. &
-                Please define a higher halo value in NAM_IO_OFFLINE.')
+                &Please define a higher halo value in NAM_IO_OFFLINE.')
   !
 ENDIF
 !

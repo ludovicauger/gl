@@ -5,6 +5,9 @@ subroutine rttov_integrate(addcosmic, opts, maxnstreams, chanprof, &! in
                            transmission_aux, transmission_scatt_ir_stream, &!in
                            profiles, aux_prof, coef, raytracing, ircld, &! in
                            rad, rad2, auxrad, auxrad_stream)      ! inout
+#if defined(__INTEL_COMPILER) && defined(__AVX2__)
+!DEC$ OPTIMIZE:1
+#endif
 
 ! Description:
 ! To perform integration of radiative transfer equation

@@ -360,15 +360,15 @@ IF (HDIR=='A') THEN  ! no distribution on other tasks
 #endif
   ENDIF
 ELSEIF (HDIR=='-') THEN ! distribution of the total field on other tasks
-!$OMP SINGLE
 #ifdef SFX_MPI
+!$OMP SINGLE
   IF (NPROC>1) THEN
     XTIME0 = MPI_WTIME()
     CALL MPI_BCAST(XWORKD,SIZE(XWORKD)*KIND(XWORKD)/4,MPI_REAL,NPIO,NCOMM,INFOMPI)   
     XTIME_COMM_READ = XTIME_COMM_READ + (MPI_WTIME() - XTIME0)
   ENDIF
-#endif
 !$OMP END SINGLE
+#endif
   PFIELD(:) = XWORKD(1:SIZE(PFIELD))
 ELSE
   IF (LMASK) THEN
@@ -547,15 +547,15 @@ IF (HDIR=='A') THEN  ! no distribution on other tasks
 #endif
   ENDIF
 ELSEIF (HDIR=='-') THEN ! distribution of the total field on other tasks
-!$OMP SINGLE
 #ifdef SFX_MPI
+!$OMP SINGLE
   IF (NPROC>1) THEN
     XTIME0 = MPI_WTIME()
     CALL MPI_BCAST(XWORKD2,SIZE(XWORKD2)*KIND(XWORKD2)/4,MPI_REAL,NPIO,NCOMM,INFOMPI)   
     XTIME_COMM_READ = XTIME_COMM_READ + (MPI_WTIME() - XTIME0)
   ENDIF
-#endif
 !$OMP END SINGLE
+#endif
   PFIELD(:,:) = XWORKD2(:,1:SIZE(PFIELD,2))
 ELSE
   IF (LMASK) THEN
@@ -786,15 +786,15 @@ IF (HDIR=='A') THEN  ! no distribution on other tasks
 #endif
   ENDIF
 ELSEIF (HDIR=='-') THEN ! distribution of the total field on other tasks
-!$OMP SINGLE
 #ifdef SFX_MPI
+!$OMP SINGLE
   IF (NPROC>1) THEN
     XTIME0 = MPI_WTIME()
     CALL MPI_BCAST(NWORKD,SIZE(NWORKD)*KIND(NWORKD)/4,MPI_INTEGER,NPIO,NCOMM,INFOMPI)   
     XTIME_COMM_READ = XTIME_COMM_READ + (MPI_WTIME() - XTIME0)
   ENDIF
-#endif
 !$OMP END SINGLE
+#endif
   KFIELD(:) = NWORKD(1:SIZE(KFIELD))
 ELSE
   IF (LMASK) THEN
@@ -956,15 +956,15 @@ IF (HDIR=='A') THEN  ! no distribution on other tasks
 #endif
   ENDIF
 ELSEIF (HDIR=='-') THEN ! distribution of the total field on other tasks
-!$OMP SINGLE
 #ifdef SFX_MPI
+!$OMP SINGLE
   IF (NPROC>1) THEN
     XTIME0 = MPI_WTIME()
     CALL MPI_BCAST(NWORKD2,SIZE(NWORKD2)*KIND(NWORKD2)/4,MPI_INTEGER,NPIO,NCOMM,INFOMPI)   
     XTIME_COMM_READ = XTIME_COMM_READ + (MPI_WTIME() - XTIME0)
   ENDIF
-#endif
 !$OMP END SINGLE
+#endif
   KFIELD(:,:) = NWORKD2(:,:)
 ELSE
   IF (LMASK) THEN

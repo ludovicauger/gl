@@ -345,7 +345,7 @@ subroutine genpat(px,knx,kny,cdtag,krad,kiter,pclip)
   logical, parameter :: lplot=.true.              ! activates ascii pattern writing for plots
 
   ! generate white noise pattern
-  WRITE(NULOUT,*),'genpat: smoother radius=',krad,'  iteration=',kiter
+  WRITE(NULOUT,*) 'genpat: smoother radius=',krad,'  iteration=',kiter
 
   ! allocate random noise canvas with suitable overdimensioning
   if(allocated(zbuf)) deallocate(zbuf)

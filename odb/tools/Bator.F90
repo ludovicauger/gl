@@ -104,25 +104,25 @@ IMPLICIT NONE
  CALL get_environment_variable('ODB_CMA',DbName,STATUS=iret,TRIM_NAME=.TRUE.)
  IF (iret == 2) CALL Abor1('** ERROR - BATOR : cannot get ODB_CMA.')
  IF (DbName /= 'CCMA' .OR. DbName /= 'ECMA') DbName = 'ECMA'
- WRITE(batout,'("*** INFO - BATOR : ODB_CMA is ",A4)'), DbName
+ WRITE(batout,'("*** INFO - BATOR : ODB_CMA is ",A4)') DbName
 
  CALL get_environment_variable('TO_ODB_DEBUG',Env1,STATUS=iret,TRIM_NAME=.TRUE.)
  IF (iret == 2) CALL Abor1('** ERROR - BATOR : cannot get ODB_DEBUG.')
  IF (iret == -1 .OR. iret == 1) Env1 = '0'
  L_debug = (Env1 /= '0')
- WRITE(batout,'("*** INFO - BATOR : TO_ODB_DEBUG is .",L1,".")'), L_debug
+ WRITE(batout,'("*** INFO - BATOR : TO_ODB_DEBUG is .",L1,".")') L_debug
 
  CALL get_environment_variable('ODB_ANALYSIS_DATE',EnvDate,STATUS=iret,TRIM_NAME=.TRUE.)
  IF (iret == 2) CALL Abor1('** ERROR - BATOR : cannot get ODB_ANALYSIS_DATE.')
  IF (iret == -1 .OR. len(trim(EnvDate)) /= 8) CALL Abor1('** ERROR - BATOR : ODB_ANALYSIS_DATE must be as YYYYMMDD.')
  IF (iret == 1) CALL Abor1('** ERROR - BATOR : ODB_ANALYSIS_DATE is missing')
- WRITE(batout,'("*** INFO - BATOR : ODB_ANALYSIS_DATE is ",A8)'), EnvDate
+ WRITE(batout,'("*** INFO - BATOR : ODB_ANALYSIS_DATE is ",A8)') EnvDate
 
  CALL get_environment_variable('ODB_ANALYSIS_TIME',EnvTime,STATUS=iret,TRIM_NAME=.TRUE.)
  IF (iret == 2) CALL Abor1('** ERROR - BATOR : cannot get ODB_ANALYSIS_TIME.')
  IF (iret == -1 .OR. len(trim(EnvTime)) /= 6) CALL Abor1('** ERROR - BATOR : ODB_ANALYSIS_TIME must be as hhmmss.')
  IF (iret == 1) CALL Abor1('** ERROR - BATOR : ODB_ANALYSIS_TIME is missing')
- WRITE(batout,'("*** INFO - BATOR : ODB_ANALYSIS_TIME is ",A6)'), EnvTime
+ WRITE(batout,'("*** INFO - BATOR : ODB_ANALYSIS_TIME is ",A6)') EnvTime
 
  CALL get_environment_variable('BATOR_NBSLOT',Env4,STATUS=iret,TRIM_NAME=.TRUE.)
  IF (iret == 2) CALL Abor1('** ERROR - BATOR : cannot get BATOR_NBSLOT.')
@@ -130,35 +130,35 @@ IMPLICIT NONE
  IF (iret == 1) CALL Abor1('** ERROR - BATOR : BATOR_NBSLOT is missing.')
  READ(Env4,*) inbslot
  IF (inbslot <=0) CALL Abor1('** ERROR - BATOR : value of BATOR_NBSLOT must be >0.')
- WRITE(batout,'("*** INFO - BATOR : BATOR_NBSLOT is ",A4)'), Env4
+ WRITE(batout,'("*** INFO - BATOR : BATOR_NBSLOT is ",A4)') Env4
 
  CALL get_environment_variable('BATOR_WINDOW_LEN',Env4,STATUS=iret,TRIM_NAME=.TRUE.)
  IF (iret == 2) CALL Abor1('** ERROR - BATOR : cannot get BATOR_WINDOW_LEN.')
  IF (iret == -1) CALL Abor1('** ERROR - BATOR : length of BATOR_WINDOW_LEN > 4 characters.')
  IF (iret == 1) CALL Abor1('** ERROR - BATOR : BATOR_WINDOW_LEN is missing.')
  READ(Env4,*) WinLen
- WRITE(batout,'("*** INFO - BATOR : BATOR_WINDOW_LEN is ",A4)'), Env4
+ WRITE(batout,'("*** INFO - BATOR : BATOR_WINDOW_LEN is ",A4)') Env4
 
  CALL get_environment_variable('BATOR_WINDOW_SHIFT',Env5,STATUS=iret,TRIM_NAME=.TRUE.)
  IF (iret == 2) CALL Abor1('** ERROR - BATOR : cannot get BATOR_WINDOW_SHIFT.')
  IF (iret == -1) CALL Abor1('** ERROR - BATOR : length of BATOR_WINDOW_SHIFT > 5 characters.')
  IF (iret == 1) CALL Abor1('** ERROR - BATOR : BATOR_WINDOW_SHIFT is missing.')
  READ(Env5,*) WinShift
- WRITE(batout,'("*** INFO - BATOR : BATOR_WINDOW_SHIFT is ",A5)'), Env5
+ WRITE(batout,'("*** INFO - BATOR : BATOR_WINDOW_SHIFT is ",A5)') Env5
 
  CALL get_environment_variable('BATOR_SLOT_LEN',Env4,STATUS=iret,TRIM_NAME=.TRUE.)
  IF (iret == 2) CALL Abor1('** ERROR - BATOR : cannot get BATOR_SLOT_LEN.')
  IF (iret == -1) CALL Abor1('** ERROR - BATOR : length of BATOR_SLOT_LEN > 4 characters.')
  IF (iret == 1) CALL Abor1('** ERROR - BATOR : BATOR_SLOT_LEN is missing.')
  READ(Env4,*) SlotLen
- WRITE(batout,'("*** INFO - BATOR : BATOR_SLOT_LEN is ",A4)'), Env4
+ WRITE(batout,'("*** INFO - BATOR : BATOR_SLOT_LEN is ",A4)') Env4
 
  CALL get_environment_variable('BATOR_CENTER_LEN',Env4,STATUS=iret,TRIM_NAME=.TRUE.)
  IF (iret == 2) CALL Abor1('** ERROR - BATOR : cannot get BATOR_CENTER_LEN.')
  IF (iret == -1) CALL Abor1('** ERROR - BATOR : length of BATOR_CENTER_LEN > 4 characters.')
  IF (iret == 1) CALL Abor1('** ERROR - BATOR : BATOR_CENTER_LEN is missing.')
  READ(Env4,*) CenterLen
- WRITE(batout,'("*** INFO - BATOR : BATOR_CENTER_LEN is ",A4)'), Env4
+ WRITE(batout,'("*** INFO - BATOR : BATOR_CENTER_LEN is ",A4)') Env4
 
  CALL get_environment_variable('BATOR_NBPOOL',Env4,STATUS=iret,TRIM_NAME=.TRUE.)
  IF (iret == 2) CALL Abor1('** ERROR - BATOR : cannot get BATOR_NBPOOL.')
@@ -166,20 +166,20 @@ IMPLICIT NONE
  IF (iret == 1) CALL Abor1('** ERROR - BATOR : BATOR_NBPOOL is missing.')
  READ(Env4,*) NbPoolTotal
  IF (NbPoolTotal <=0) CALL Abor1('** ERROR - BATOR : value of BATOR_NBPOOL must be >0.')
- WRITE(batout,'("*** INFO - BATOR : BATOR_NBPOOL is ",A4)'), Env4
+ WRITE(batout,'("*** INFO - BATOR : BATOR_NBPOOL is ",A4)') Env4
 
  CALL get_environment_variable('BATOR_BASE',TypeOpen,STATUS=iret,TRIM_NAME=.TRUE.)
  IF (iret == 2) CALL Abor1('** ERROR - BATOR : cannot get BATOR_BASE.')
  ipool0 = 0
  IF ( iret == -1 .OR. iret == 1 .OR. TypeOpen /= 'OLD') TypeOpen = 'NEW'
  IF (TypeOpen == 'OLD') ipool0 = -1
- WRITE(batout,'("*** INFO - BATOR : BATOR_BASE is ",A3)'), TypeOpen
+ WRITE(batout,'("*** INFO - BATOR : BATOR_BASE is ",A3)') TypeOpen
 
  CALL get_environment_variable('BATOR_LAMFLAG',Env1,STATUS=iret,TRIM_NAME=.TRUE.)
  IF (iret == 2) CALL Abor1('** ERROR - BATOR : cannot get BATOR_LAMFLAG.')
  IF (iret == -1 .OR. iret == 1) Env1 = '0'
  LAMFLAG = (Env1 /= '0')
- WRITE(batout,'("*** INFO - BATOR : BATOR_LAMFLAG is .",L1,".")'), LAMFLAG
+ WRITE(batout,'("*** INFO - BATOR : BATOR_LAMFLAG is .",L1,".")') LAMFLAG
 
  AnalysisDate = NewDate(EnvDate,Envtime)
  ALLOCATE(TabSlots(inbslot+1),STAT=iretalloc)

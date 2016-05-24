@@ -539,14 +539,14 @@ IF (CenterLen==0 .AND. NbSlots>0 .AND. WinLen>0 .AND. (WinShift>-WinLen .AND. Wi
     DO i = 2, NbSlots+1
       TabSlots(i) = AddDate(TabSlots(1),(i-1)*StdLen)
     ENDDO
-    WRITE(*,'("*** INFO - BATOR : ",I4," Timeslot(s) de ",I6," sec. generes")'),NbSlots,StdLen
+    WRITE(*,'("*** INFO - BATOR : ",I4," Timeslot(s) de ",I6," sec. generes")') NbSlots,StdLen
   ELSE
     LastLen = WinLen*60 - (NbSlots-1)*StdLen
     DO i = 2, NbSlots
       TabSlots(i) = AddDate(TabSlots(1),(i-1)*StdLen)
     ENDDO
     TabSlots(NbSlots+1) = AddDate(TabSlots(NbSlots),LastLen)
-    WRITE(*,'("*** INFO - BATOR : ",I4," Timeslot(s) de ",I6," sec. + 1 de ",I6," sec. generes")'),NbSlots-1,StdLen,LastLen
+    WRITE(*,'("*** INFO - BATOR : ",I4," Timeslot(s) de ",I6," sec. + 1 de ",I6," sec. generes")') NbSlots-1,StdLen,LastLen
   ENDIF
 ELSEIF (Winlen>0 .AND. NbSlots>0 .AND. CenterLen>0 .AND. SlotLen>0 .AND. WinLen>SlotLen .AND. WinLen>CenterLen &
       & .AND. WinShift<=-NINT(REAL(CenterLen)/2.) .AND. WinShift>(NINT(REAL(CenterLen)/2.)-WinLen)) THEN
@@ -572,7 +572,7 @@ ELSEIF (Winlen>0 .AND. NbSlots>0 .AND. CenterLen>0 .AND. SlotLen>0 .AND. WinLen>
     TabSlots(NbSlots+1) = WinEnd
     WRITE(*,'("*** INFO - BATOR : Timeslots centres generes")')
   ELSE
-    WRITE(*,'("*** INFO - BATOR : ",I4," Timeslots demandes<>",I4," impossibles avec les parametres fournis" )'),NbSlots, &
+    WRITE(*,'("*** INFO - BATOR : ",I4," Timeslots demandes<>",I4," impossibles avec les parametres fournis" )') NbSlots, &
           & NbSlotsBefore+ReliquatBefore+NbSlotsAfter+ReliquatAfter+1
     iret = -1
   ENDIF
