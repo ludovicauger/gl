@@ -19,29 +19,25 @@
 ##    value of this &Env call.
 
 %env = (
-   'ANAATMO'  => { 0 => '3DVAR', 1 => '3DVAR' },
-   'HWRITUPTIMES' => { 0 => '00-21:3,24-60:6', 1 => '00-21:3,24-60:6' },
-   'HH_LIST' => { 0 => '00-18:6', 1 => '00-18:6' },
-   'LSMIXBC'  => { 0 => 'yes', 1 => 'yes' },
-   'ANASURF'  => { 0 => 'CANARI_OI_MAIN', 1 => 'CANARI_OI_MAIN' },
-   'ENSBDMBR' => [ 0, 0, 1..20 ],
-   'PHYSICS'  => [ 'arome','alaro','alaro','arome' ],
-   'ENSCTL'   => [ '000',  '001',  '001',  '000' ],
-   'TSTEP'    => [ '75',  '80',  '80',  '75' ],
-# START Example of SLAF setup
+   'ANAATMO'  => { 0 => '3DVAR' },
+   'HWRITUPTIMES' => { 0 => '00-21:3,24-60:6' },
+   'HH_LIST' => { 0 => '00-21:3' },
+   'LL_LIST' => { 0 => '36,3' },
+   'LSMIXBC'  => { 0 => 'yes' },
+   'ANASURF'  => { 0 => 'CANARI_OI_MAIN' },
+   'ENSCTL'   => [ '000' ],
+   'OBSMONITOR' => [ obstat ],
 # SLAFLAG: Forecast length to pick your perturbation end point from
 # SLAFDIFF: Hours difference to pick your perturbation start point from
 # SLAFLAG=24, SLAFDIFF=6 will use +24 - +18
-# SLAFDIFF=SLAFLAF will retain the original SLAF construction
+# SLAFDIFF=SLAFLAG will retain the original SLAF construction
 # SLAFK should be tuned so that all members have the same perturbation size
-#   'ENSBDMBR' => [ 0 ],
-#   'PHYSICS'  => ['arome'],
-#   'ENSCTL'   => ['000'],
-#   'TSTEP'    => ['60'],
-#   'SLAFLAG'  => [    0,    6,     6,    12,     12,   18,    18,    24,    24],
-#   'SLAFDIFF' => [    0,    6,     6,     6,      6,     6,    6,     6,     6],
-#   'SLAFK' => ['0.0','1.75','-1.75','1.5','-1.5','1.2','-1.2','1.0','-1.0'],
-# END Example of SLAF setup
+   'ENSBDMBR' => [ 0 ],
+   'SLAFLAG'  => [    0,    6,     6,    12,    12,  18,     18,   24,    24,    30,    30],
+   'SLAFDIFF' => [    0,    6,     6,     6,     6,    6,     6,    6,     6,     6,     6],
+   'SLAFK'    => ['0.0','1.75','-1.75','1.5','-1.5','1.2','-1.2','1.0','-1.0','0.9','-0.9'],
+# When using ECMWF ENS the members should be defined
+   # 'ENSBDMBR' => [ 0, 1..10 ],
 
 ### Normally NO NEED to change the settings below
    'ARCHIVE' => '${ARCHIVE}/mbr@EEE@/',

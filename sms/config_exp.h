@@ -194,14 +194,14 @@ BDSTRATEGY=simulate_operational # Which boundary strategy to follow
 
 BDINT=1                         # Boundary interval in hours
 
-SURFEX_PREP="yes"                # Use offline surfex prep facility (Alt. gl + Fullpos + prep )
+SURFEX_PREP="yes"               # Use offline surfex prep facility (Alt. gl + Fullpos + prep )
 
 # *** Ensemble mode general settings. ***
 # *** For member specific settings use msms/harmonie.pm ***
 ENSMSEL=                                # Ensemble member selection, comma separated list, and/or range(s):
                                         # m1,m2,m3-m4,m5-m6:step    mb-me == mb-me:1 == mb,mb+1,mb+2,...,me
                                         # 0=control. ENSMFIRST, ENSMLAST, ENSSIZE derived automatically from ENSMSEL.
-ENSINIPERT=                             # Ensemble perturbation method (bnd). Not yet implemented: etkf, hmsv, slaf.
+ENSINIPERT=                             # Ensemble perturbation method (bnd). Not yet implemented: etkf, hmsv.
 ENSCTL=                                 # Which member is my control member? Needed for ENSINIPERT=bnd. See harmonie.pm.
 ENSBDMBR=                               # Which host member is used for my boundaries? Use harmonie.pm to set.
 ENSMFAIL=0                              # Failure tolerance for all members.
@@ -209,16 +209,17 @@ ENSMDAFAIL=0                            # Failure tolerance for members doing ow
 SLAFK=1.0                               # best set in harmonie.pm
 SLAFLAG=0                               # --- " ---
 SLAFDIFF=0                              # --- " ---
+
 # *** This part is for EDA with observations perturbation
-PERTATMO=none   		    	# ECMAIN  : In-line observation perturbation using the default IFS way.
-					# CCMA    : Perturbation of the active observations only (CCMA content)
-					#           before the Minimization, using the PERTCMA executable.
-					# none    : no perturbation of upper-air observations
+PERTATMO=none                           # ECMAIN  : In-line observation perturbation using the default IFS way.
+                            			# CCMA    : Perturbation of the active observations only (CCMA content)
+	                            		#           before the Minimization, using the PERTCMA executable.
+                            			# none    : no perturbation of upper-air observations
 
 PERTSURF=none                           # ECMA    : perturb also the surface observation before Canari (recommended
-					#         : for EDA to have full perturbation of the initial state).
+                            			#         : for EDA to have full perturbation of the initial state).
                                         # model   : perturb surface fields in grid-point space (recursive filter)
-					# none    : no perturbation for surface observations.
+			                            # none    : no perturbation for surface observations.
 
 FESTAT=no                               # Extract differences and do Jb calculations (no|yes)
 
@@ -253,9 +254,20 @@ TFLAG="h"                               # Time flag for model output. (h|min)
 # Comma separated list, and/or range(s):
 # t1,t2,t3-t4,t5-t6:step    tb-te == tb-te:1 == tb,tb+1,tb+2,...,te
 
-HWRITUPTIMES="00-21:3,24-60:6"          # History file output times
-VERITIMES="00-60:1"                     # Verification output times, may change PWRITUPTIMES
-SWRITUPTIMES="00-06:3"                  # Surfex ouput times
+if [ $ENSMSEL = "" ] ; then
+  HWRITUPTIMES="00-21:3,24-60:6"          # History file output times
+  VERITIMES="00-60:1"                     # Verification output times, may change PWRITUPTIMES
+  SWRITUPTIMES="00-06:3"                  # Surfex ouput times
+  PWRITUPTIMES="00-60:3"                  # Postprocessing times 
+else
+  # EPS settings
+  HH_LIST="00-18:6"                       # Which cycles to run, replaces FCINT
+  LL_LIST="36"                            # Forecast lengths for the cycles [h], replaces LL, LLMAIN
+  HWRITUPTIMES="00-06:3"                  # History file output times
+  VERITIMES="00-60:3"                     # Verification output times, may change PWRITUPTIMES
+  SWRITUPTIMES="00-06:3"                  # Surfex ouput times
+  PWRITUPTIMES="00-60:3"                  # Postprocessing times 
+fi
 
 
 SURFEX_OUTPUT_FORMAT=fa                 # Output format for surfex (fa|lfi)
@@ -274,8 +286,6 @@ POSTP="inline"                          # Postprocessing by Fullpos (inline|offl
                                         # See Setup_postp.pl for selection of fields.
                                         # inline: this is run inside of the forecast
                                         # offline: this is run in parallel to the forecast in a separate task
-# Postprocessing times 
-PWRITUPTIMES="00-21:3,24-60:6"
 
 FREQ_RESET=3                            # Reset frequency of max/min values in hours, controls NRAZTS
 

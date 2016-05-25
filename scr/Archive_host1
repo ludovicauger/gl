@@ -53,6 +53,8 @@ if [ $THIS_ARCH == "main" ] ; then
        F=PREP.lfi
      fi
      Access_lpfs -to $F $EARK/$F
+     F=ICMSHANAL+0000.sfx_before_PertSFC
+     [[ -s $F ]] && Access_lpfs -to $F $EARK/$F
    fi
  fi 
 

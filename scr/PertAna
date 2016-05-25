@@ -98,7 +98,26 @@ export DR_HOOK_NOT_MPI=1
 
 $BINDIR/ADDPERT || exit 1
 
-rm FILE1 FILE2 FILE3  #symbolic links
+# Calculate some diagnostics of the perturbation size
+cat > naminterp << EOF
+&naminterp
+READKEY%NAME='SNNNTEMPERATURE','SNNNHUMI.SPECIFI',
+             'SNNNWIND.U.PHYS','SNNNWIND.V.PHYS',
+             'SURFPRESSION',
+ISTOP=-$EZONE
+JSTOP=-$EZONE
+/
+EOF
+
+echo "Start check pertana perturbations for member $ENSMBR"
+echo " SLAFLAG=$SLAFLAG"
+echo " SLAFDIFF=$SLAFDIFF"
+echo " SLAFK=$SLAFK"
+$MPPGL $BINDIR/xtool -f -f1 FILE4 -f2 FILE1 -of SCREEN -s -n naminterp
+echo "End check pertana perturbations for member $ENSMBR"
+echo
+
+rm FILE1 FILE2 FILE3  #symbolic links or temporary copies
 
 mv -f FILE4 $ARCHIVE/PERTANA1999+0000
 
