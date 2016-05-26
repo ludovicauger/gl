@@ -349,6 +349,7 @@ LOGICAL :: GFWTH    ! flag to use w'2th'
 LOGICAL :: GFR2     ! flag to use w'r'2
 LOGICAL :: GFWR     ! flag to use w'2r'
 LOGICAL :: GFTHR    ! flag to use w'th'r'
+
 !----------------------------------------------------------------------------
 !
 !*       1.   PRELIMINARIES
@@ -830,10 +831,8 @@ ENDIF
     ! Extrapolate PSIGS at the ground and at the top
     PSIGS(:,:,KKA) = PSIGS(:,:,IKB)
     PSIGS(:,:,KKU) = PSIGS(:,:,IKE)
-    PSIGS(:,:,:) =  SQRT( MAX (PSIGS(:,:,:) , 0.) )
-! Wim de Rooy: bug removal in MUSC by solution Laura Rontu
-!    PSIGS(:,:,:) =  MAX (PSIGS(:,:,:) , 1.E-12) 
-!    PSIGS(:,:,:) =  SQRT( PSIGS(:,:,:)  )
+    PSIGS(:,:,:) =   MAX (PSIGS(:,:,:) , 0.)
+    PSIGS(:,:,:) =  SQRT(PSIGS(:,:,:))
   END IF
 
 !
