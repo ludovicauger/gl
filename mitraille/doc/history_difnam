@@ -1,8 +1,8 @@
 
  ============================================================
- | HISTORY OF NAMELIST MODIFICATIONS FROM CY36 TO CY43      |
+ | HISTORY OF NAMELIST MODIFICATIONS FROM CY36 TO CY43T1    |
  |----------------------------------------------------------|
- | Last update of this file: 17 February 2016               |
+ | Last update of this file: 11 May 2016                    |
  ============================================================
 
  This content gives information in order to adapt namelists to a new cycle.
@@ -1059,6 +1059,99 @@
                         addvar: LGHGRTTOV (coming from NAMGFL)
 
   NAMTRANS0           : addvar: LALLOPERM
+
+ *** Elements ajoutes/added elements:
+
+  none
+
+ *** Elements supprimes/removed elements:
+
+  none
+
+ *** Elements renommes/renamed elements:
+
+  none
+
+ =======================================================================================================================
+
+ NAMELIST MODIFICATIONS CY43 -> CY43T1 (V02)
+
+
+ *** Elements modifies/modified elements:
+
+  NAMAFN              : addvar: GFP_XVEIN, TFP_VEIN
+
+  NAMARG              : addvar: NFPSERVER
+
+  NAMCA               : addvar: RCADELX
+
+  NAMCT0              : delvar: NFRISP, NPISPS
+
+  NAMCT1              : delvar: N1ISP
+
+  NAMDDH              : addvar: LDDH_OMP
+
+  NAMDYN              : addvar: LBOUND_D3, RMAX_D3
+
+  NAMEMIS_CONF        : addvar: LATLAS_MWHS2, LDYN_MWHS2, LSKIN_MWHS2, LICE_MWHS2
+
+  NAMFA               : delvar: COPER, NUMOD, LPROGRID, NHCTPI 
+                        addvar: CMODEL, NIDCEN
+
+  NAMFPC              : addvar: FPRHMAX
+
+  NAMFPIOS            : addvar: NFPWRITE
+
+  NAMIOS              : delvar: CIOISPRF
+
+  NAMLSFORC           : delvar: NT_NUDG, NQV_NUDG, NU_NUDG, NV_NUDG
+                        addvar: NL_T_NUDG_TIME, NL_QV_NUDG_TIME, NL_UV_NUDG_TIME
+                        addvar: NT_NUDG_FREQ, NQV_NUDG_FREQ, NUV_NUDG_FREQ
+                        addvar: NT_NUDG_DEB, NQV_NUDG_DEB, NU_NUDG_DEB, NV_NUDG_DEB
+                        addvar: NT_NUDG_NUM, NQV_NUDG_NUM, NUV_NUDG_NUM
+
+  NAMOPH              : addvar: CFNCLIMIN, CFNCLIMOUT, CCLIMINC
+
+  NAMPARAR            : addvar: LLCRIT
+                        addvar: LHARATU, LGRSN
+
+  NAMPHY0             : delvar: GCOMOD, LFLSMO
+                        addvar: RDECRD1, RDECRD2, RDECRD3, RDECRD4
+                        addvar: QXRCDIL, HUCREDRA, GDDFXM
+                        addvar: GCVALBU,GCVENDY1,GCVENDY2,GCVENDYMX,GCVIDPBAS
+                        addvar: GCVTAUSIG,GCVKSKV
+                        addvar: GCVCATAU,GCATHRCAP,GCATHRMOC,GCATHRCND,GCAOMCND
+                        addvar: GTRGDPMIX,GTRGDPHIMN,GTRGPUSLMN,GTRGKCK9
+                        addvar: GTRGAIN,GTRTHRS,GTRTHCK,GTRBRC
+                        addvar: GTRKGAIN,GTRKTHRS,GTRKTHCK
+                        addvar: GDDALBU,GDDENDYMX,GDDFP,GDDFRAC,GDDFREVS,GDDINHOM,GDDTAUSIG
+                        addvar: GCVIMPT
+                        addvar: NCVQLI,GCVUV,GCHECKMV_TMIN,GCHECKMV_TMAX,GCHECKMV_QVMIN,GCHECKMV_QVMAX
+
+  NAMPHY1             : addvar: LCLS_HS, ACLS_HS
+
+  NAMPHY3             : addvar: RMIXD, RMIXP0
+
+  NAMPHY              : addvar: LCVSHCU, LCVGQ
+                        addvar: LPEC, LUDEVOL
+                        addvar: LRNUEXP, LRTRUEBBC, LRTRUEDIR, LCLSATUR
+                        addvar: LCDDCSD
+                        addvar: CGTRG, LCVCSD, LNSDO
+                        addvar: LUSL, LCAMOD, LCOMOD
+                        addvar: NCLOMIX, NFSIG
+                        addvar: LHLRADUPD
+
+  NAMPPC              : delvar: LMOVPH
+
+  NAMRES              : delvar: COPY
+
+  NAMRIP              : addvar: NFOST
+
+  NAMVAR              : delvar: LSLADREP, LVECADIN, RCOEFCO2, RCOEFCH4
+                        addvar: LBACKGERENORM, LUSEWAVRENORM, LCONSTANTZFCE, LJCIMPACT
+                        addvar: LBGPERT, LCHRESINCR, DELTA
+
+  NAMXFU              : addvar: LGUSTBYPOS
 
  *** Elements ajoutes/added elements:
 
