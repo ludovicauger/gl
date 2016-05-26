@@ -26,7 +26,7 @@ REAL(KIND=JPRB),DIMENSION(30)    :: r_obsvalue
 INTEGER(KIND=JPIM)               :: info(2), I_NBOBS, jobs, jw, ip, idecod, ictyp(6), jdata
 INTEGER(KIND=JPIM)               :: idatobs, iheurobs, ipass, i
 INTEGER(KIND=JPIM)               :: ivnm, iflg, idsta, idev1, icln, icql, icu 
-INTEGER(KIND=jpim)               :: SiteDep, Press
+INTEGER(KIND=jpim)               :: SiteDep, Pmer
 REAL(KIND=JPRB)                  :: zinfo(0), zlat, zlon, Alti
 CHARACTER(LEN=74)                :: CL_CENTETE
 CHARACTER(LEN=8)                 :: clindic
@@ -73,7 +73,7 @@ boucle_data : do jdata=1,6
     SiteDep    = NINT(ROBHDR(jobs,MDBSTD))
     i_varno    = 0
     r_obsvalue = rmdi
-    Press      = 999999
+    Pmer      = 999999
 
     boucle_wagon : do jw=MLNKH2B(jobs),MLNKH2B(jobs+1)-1
       ivnm = ROBODY(jw,MDBVNM)
@@ -137,7 +137,7 @@ boucle_data : do jdata=1,6
       endif
 
 ! recuperation de la pmer
-      if (ivnm == 1 .and. SiteDep == 0) Press = NINT(ROBODY(jw,MDBPPP))
+      if (ivnm == VARNO%PMSL) Pmer = NINT(ROBODY(jw,MDBVAR))
 
 ! varno=88 - ip=11   ip /= 20  -> ilela(12) ==0 dans tous les cas
       if ((ivnm == VARNO%RR).and.(ilela(14) == 0)) then  ! if (ivnm == VARNO%RR) 
@@ -161,7 +161,7 @@ boucle_data : do jdata=1,6
       icq(1:4)   = 99
       ilela(1:4) = -1
     endif
-    write(CL_CENTETE,301) zlat, zlon, idatobs, iheurobs, clindic, ictyp(jdata), Alti, Press
+    write(CL_CENTETE,301) zlat, zlon, idatobs, iheurobs, clindic, ictyp(jdata), Alti, Pmer
     301 format(2(f11.5,1x),1x,'''',i8.8,i6.6,''' ''',a8,'  '' ',I3.3,1x,f7.1,1x,I6.6,1x)
     write (NULCQ,FMT='(a74)',ADVANCE='NO') CL_CENTETE
         DO i=1,ipass

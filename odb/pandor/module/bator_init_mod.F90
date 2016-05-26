@@ -880,7 +880,7 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
         knbw   = naeolus_variable !* kcoobs !TOCH
         kilsup = 3
       CASE ('synop')
-        knbw = 13
+        knbw = 14
         kilsup = 1
       CASE ('buoyomm','moored')
         knbw = 6

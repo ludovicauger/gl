@@ -117,6 +117,7 @@ type odb_varno
    integer(kind=jpim) :: lidar_cloud_backscatter              = 237 !  lidar cloud backscatter
    integer(kind=jpim) :: lidar_cloud_extinction               = 238 !  lidar cloud extinction
    integer(kind=jpim) :: cloud_radar_reflectivity             = 239 !  cloud radar reflectivity
+   integer(kind=jpim) :: pmsl                                 = 108 !  Mean sea-level pressure (Pa)
 end type
 type(odb_varno)    :: varno
 

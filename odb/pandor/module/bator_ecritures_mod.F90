@@ -1144,6 +1144,12 @@ SUBROUTINE bator_ecrbody(kpool)
         ROBODY(iwagon,MDBPRL) = ZWAGON(iw0+jw,NCIPRL) !3 height above geoid
         ROBODY(iwagon,MDBVAR) = ZWAGON(iw0+jw,NCIVAR) !4 observation (bending angle)
 
+! - 4.12b - Pmer (land synop & radomeh) only used in fcqodb
+!---------------------------------------------------------
+      ELSEIF (iovnm == VARNO%PMSL) THEN ! Pmer
+        ROBODY(iwagon,MDBVAR) = ZWAGON(iw0+jw,NCIVAR)
+        ROBODY(iwagon,MDBPRL) = ZWAGON(iw0+jw,NCIPRL)
+
 ! - 4.13 - Autre parametre
 !----------------------------------------------------
       ELSE
