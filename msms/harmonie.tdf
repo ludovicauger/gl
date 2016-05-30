@@ -464,21 +464,20 @@ endif
                     ( ( ../Postprocessing:YMD >= $ENV{EndDate}     ) and \
                                     ( Hour:HH >  $ENV{EndHour}     ) ) )
       family Cycle
-!   if ( '@EEE@' eq '-1' )
+loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
+  if( $ENV{ENSMSELX} =~ /@EEE@\b/ )
+    if ( '@EEE@' eq '-1' )
          trigger ( ( ../../Date == complete ) or \
                    ( ../../Date:YMD >  ../../Postprocessing:YMD ) or \
                  ( ( ../../Date:YMD == ../../Postprocessing:YMD ) and \
                    ( ../../Date/Hour:HH > ../Hour:HH ) ) )
-!    endif
-loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
-  if( $ENV{ENSMSELX} =~ /@EEE@\b/ )
-    if( '@EEE@' ne '-1' )
+    else
          edit _mSMS_maxfailed $ENV{ENSMFAIL}
          family Mbr@EEE@
-!           trigger ( ( ../../../Date/Hour/Cycle/Mbr@EEE@ == complete ) or \
-!                     ( ../../../Date:YMD >  ../../../Postprocessing:YMD ) or \
-!                   ( ( ../../../Date:YMD == ../../../Postprocessing:YMD ) and \
-!                     ( ../../../Date/Hour:HH > ../../Hour:HH ) ) )
+            trigger ( ( ../../../Date/Hour/Cycle/Mbr@EEE@ == complete ) or \
+                      ( ../../../Date:YMD >  ../../../Postprocessing:YMD ) or \
+                    ( ( ../../../Date:YMD == ../../../Postprocessing:YMD ) and \
+                      ( ../../../Date/Hour:HH > ../../Hour:HH ) ) )
     endif
             edit ENSMBR @EEE@
 
