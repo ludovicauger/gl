@@ -1,0 +1,65 @@
+ARCH=AEMET.nimbus.ifort.mpi
+
+BASIC=-xAVX -DBULL -DUSE_MATMUL -DINTEL_BUG_MPOBSEQ
+
+# CPP
+MACHINECPP :=
+CPP        := /lib/cpp -E -traditional
+
+DEBUGFLAGS := -check all -O0 -ftrapuv  -align all -g
+
+# C
+CC      :=  mpiicc
+CCFLAGS :=  $(BASIC) -O2 -g  $(MACHINECPP) 
+
+# Fortran
+FC := mpiifort
+MYFCFLAGS := $(BASIC) -fpic -convert big_endian  -assume byterecl -fp-model precise -O2  -DLITTLE_ENDIAN -convert big_endian -DINTEGER_IS_INT -DREAL_8 -DREAL_BIGGER_THAN_INTEGER
+
+
+# Modules
+MODNAME = $(shell echo $(*F) | tr "[:upper:]" "[:lower:]")
+MODEXT := mod
+
+# Link
+LD          := $(FC)
+LDFLAGS     := -fp-stack-check                
+
+# AR
+AR      := ar
+ARFLAGS := rv
+MV      := mv
+RM      := rm -f
+MKDIR   := mkdir
+RMDIR   := rmdir
+
+#
+# ALADIN libraries 
+# To compile without aladin functionality set ALADINFLAG empty
+#
+
+ALADINFLAG := -DALADIN
+
+ifeq ($(ALADINFLAG),-DALADIN)
+FAPATH  := $(ROOTPACK)/$(REVISION)_$(BRANCH).$(VERSION).$(LIBFRT).$(OPTION)
+
+include $(ROOTDIR)/config/mod_inc_list
+
+FALIB   := -L$(FAPATH)/lib -Xlinker -\( -lbip.local -larp.local -ltal.local -ltfl.local -lxla.local -lxrd.local -lsurfex.local -lmse.local -Xlinker -\)  -lunsxref-verbose.local
+
+
+endif
+
+# Flags
+FCFLAGS := $(MYFCFLAGS) $(FAMOD) $(FAINC) -I$(ROOTDIR)/inc -module $(ROOTDIR)/$(ARCH)/mod
+CPPFLAGS := $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC) -DLITTLE_ENDIAN
+
+# depf90mod.x search extensions ( -f is default )
+MODEXTS=-E F90 -E F -E f90
+
+# EMOSLIB
+EMOSLIB := $(EMOSLIB)
+
+# MPI
+MPILIB = -L/opt/intel/mkl/lib/intel64 -lmkl_intel_thread -lmkl_core -lmkl_sequential
+
