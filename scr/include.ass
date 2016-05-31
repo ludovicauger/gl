@@ -131,20 +131,29 @@ elif [ "$DOMAIN" = DKA ]; then
       JBDIR=${JBDIR-"ec:/nhz/strfun/dka_enda8/"}
    fi
 elif [ "$DOMAIN" = NEA ]; then
-   # strfun derived by downscaling 
-   #f_JBCV=stab_NEA_2012010100_120.cv
-   #f_JBBAL=stab_NEA_2012010100_120.bal
-   #JBDIR=${JBDIR-"ec:/nhz/strfun/NEA/201604"}
-   f_JBCV=stab_NEA_EDA_CUB_2013081500_164.cv
-   f_JBBAL=stab_NEA_EDA_CUB_2013081500_164.bal
-   JBDIR=${JBDIR-"ec:/nhz/strfun/NEA/CUBIC"}
+   if [ "$GRID_TYPE" = CUBIC ]; then
+      f_JBCV=stab_NEA_EDA_CUB_2013081500_164.cv
+      f_JBBAL=stab_NEA_EDA_CUB_2013081500_164.bal
+      JBDIR=${JBDIR-"ec:/nhz/strfun/NEA/CUBIC"}
+   else
+      # strfun derived by downscaling, also for cubic grid 
+      f_JBCV=stab_NEA_2012010100_120.cv
+      f_JBBAL=stab_NEA_2012010100_120.bal
+      JBDIR=${JBDIR-"ec:/nhz/strfun/NEA/201604"}
+   fi 
 elif [ "$DOMAIN" = IGA ]; then
-   #f_JBCV=stab_IGA_JB1_EXP1_2012010106_152.cv
-   #f_JBBAL=stab_IGA_JB1_EXP1_2012010106_152.bal
-   #JBDIR=${JBDIR-"ec:/nhz/strfun/IGA/20160417"}
-   f_JBCV=stab_IGA_EDA_EXP_2013081500_360.cv
-   f_JBBAL=stab_IGA_EDA_EXP_2013081500_360.bal
-   JBDIR=${JBDIR-"ec:/nhz/strfun/IGA/20160517"}
+   if [ "$GRID_TYPE" = QUADRATIC ]; then
+      f_JBCV=stab_IGA_EDA_EXP2_2013081500_328.cv
+      f_JBBAL=stab_IGA_EDA_EXP2_2013081500_328.bal
+      JBDIR=${JBDIR-"ec:/nhz/strfun/IGA/QUADRATIC/"}
+   else
+      #f_JBCV=stab_IGA_JB1_EXP1_2012010106_152.cv
+      #f_JBBAL=stab_IGA_JB1_EXP1_2012010106_152.bal
+      #JBDIR=${JBDIR-"ec:/nhz/strfun/IGA/20160417"}
+      f_JBCV=stab_IGA_EDA_EXP_2013081500_360.cv
+      f_JBBAL=stab_IGA_EDA_EXP_2013081500_360.bal
+      JBDIR=${JBDIR-"ec:/nhz/strfun/IGA/20160517"}
+   fi
 elif [ "$DOMAIN" = SCANDINAVIA_5.5 ]; then
    JBDIR=${JBDIR-"ec:/hirlam/harmonie_jbdata"}
    if [ "$VLEV" = HIRLAM_60 ]; then
