@@ -364,7 +364,7 @@
   'LNEBPAR' => '.FALSE.,',
  },
  NAMCT0=>{
-  'LSPRT'     =>'.TRUE.',
+  'LSPRT'     =>'.FALSE.',
  },
  NAMDDH=>{
   'LHDDOP' => '.FALSE.,',
@@ -375,6 +375,7 @@
   'TAUS' => 'TAUS,',
   'TAUC' => 'TAUC,',
   'RTDFI' => 'RTDFI,',
+  'LDIVONLY' => 'LDIVONLY,',
   'NSTDFI' => 'NSTDFI,',
  },
  NAMINI=>{
@@ -410,6 +411,16 @@
   'NOVLP' => '6,',
   'NOZOCL' => '2,',
   'NRADFR' => 'ZNRADFR,',
+  'NSW' => '6,',
+  'NSWLIQOPT' => '3,',
+  'NLWLIQOPT' => '2,',
+  'NSWICEOPT' => '3,',
+  'NLWICEOPT' => '3,',
+  'NRADIP' => '3,',
+  'NRADLP' => '2,',
+  'NINHOM' => '0,',
+  'RSWINHF' => '1.0,',
+  'RLWINHF' => '1.0,',
  },
  NAMAFN=>{
   'TFP_U%CLNAME' => '\'WIND.U.PHYS\',',
@@ -558,7 +569,7 @@
   'CMF_UPDRAFT' => '\'DUAL\'',
   'CMF_CLOUD'   => '\'STAT\'',
   'LMIXUV'      => '.TRUE.',
-  'LLCRIT'      => '.FALSE.',
+  'LLCRIT'      => '.TRUE.',
   'LOLSMC' => '.TRUE.,',
   'LOTOWNC' => '.TRUE.,',
   'LOSEDIC' => '.TRUE.',

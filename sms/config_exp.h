@@ -65,7 +65,7 @@ SIMULATION_TYPE=nwp                     # Type of simulation (nwp|climate)
 
 # **** Model geometry ****
 DOMAIN=DKCOEXP                          # See definitions in scr/Harmonie_domains.pm
-TOPO_SOURCE=gtopo30                     # Input source for orography. Available are (gtopo30|gmted2010)
+TOPO_SOURCE=gmted2010                   # Input source for orography. Available are (gtopo30|gmted2010)
                                         # For usage of gmted2010 check the documentation first
 GRID_TYPE=LINEAR                        # Type of grid (LINEAR|QUADRATIC|CUBIC)
 VLEV=65                                 # Vertical level definition.
@@ -104,7 +104,7 @@ MASS_FLUX_SCHEME=edmfm                  # Version of EDMF scheme (edkf|edmfm)
                                         # Only applicable if PHYSICS=arome
                                         # edkf is the AROME-MF version
                                         # edmfm is the KNMI implementation of Eddy Diffusivity Mass Flux scheme for Meso-scale
-HARATU="no"                             # Switch for HARATU turbulence scheme (no|yes)
+HARATU="yes"                            # Switch for HARATU turbulence scheme (no|yes)
 ALARO_VERSION=0                         # Alaro version (1|0)
 
 # **** Assimilation ****
