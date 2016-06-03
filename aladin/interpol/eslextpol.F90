@@ -136,7 +136,7 @@ IF (KTYP == 1) THEN
   !        required at start/finish for interpolation star.
 
 !$OMP  PARALLEL&
-!$OMP& PRIVATE(JGLLOC,JFLD,IST,IEND)
+!$OMP& PRIVATE(JGLLOC,JFLD,IST,IEND,IENDE)
 
 !$OMP DO SCHEDULE(STATIC)
   DO JGLLOC=ILSB,ILFB
