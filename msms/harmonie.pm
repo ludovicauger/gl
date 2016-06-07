@@ -21,6 +21,7 @@
 %env = (
    'ANAATMO'  => { 0 => '3DVAR' },
    'HWRITUPTIMES' => { 0 => '00-21:3,24-60:6' },
+   'SWRITUPTIMES' => { 0 => '00-06:3' },
    'HH_LIST' => { 0 => '00-21:3' },
    'LL_LIST' => { 0 => '36,3' },
    'LSMIXBC'  => { 0 => 'yes' },
