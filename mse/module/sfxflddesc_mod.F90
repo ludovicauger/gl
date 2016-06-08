@@ -36,7 +36,7 @@ INTEGER (KIND=JPIM), PARAMETER :: INAMEI1 =   2_JPIM, INAMEI2 =  17_JPIM, &
                                 & IMASKI1 = 106_JPIM, IMASKI2 = 113_JPIM
 
 
-CHARACTER (LEN=128) :: CDESC (694)
+CHARACTER (LEN=128) :: CDESC (716)
 INTEGER (KIND=JPIM) :: I
 
 
@@ -968,6 +968,31 @@ DATA (CDESC (I), I = 670, 692) / &
 ".SOLAR_PANEL.......0..N0.......................................................................................................",&
 ".MEB_PATCH.........4..L1.......................................................................................................",&
 ".GWKEY.............0..N0......................................................................................................."/
+
+! update CY43t1+V8
+DATA (CDESC (I), I = 693, 716) / &
+".LCPL_GCM..........4..L0.......................................................................................................",&
+".HANDLE_SIC........4..L0.......................................................................................................",&
+".SSS...............4..X1.......................................................................................................",&
+".VEGTYPE1..........4..X2..fraction.of.each.vegetation.type.for.each.patch.(-)..................................................",&
+".VEGTYPE2..........4..X2..fraction.of.each.vegetation.type.for.each.patch.(-)..................................................",&
+".VEGTYPE3..........4..X2..fraction.of.each.vegetation.type.for.each.patch.(-)..................................................",&
+".VEGTYPE4..........4..X2..fraction.of.each.vegetation.type.for.each.patch.(-)..................................................",&
+".VEGTYPE5..........4..X2..fraction.of.each.vegetation.type.for.each.patch.(-)..................................................",&
+".VEGTYPE6..........4..X2..fraction.of.each.vegetation.type.for.each.patch.(-)..................................................",&
+".VEGTYPE7..........4..X2..fraction.of.each.vegetation.type.for.each.patch.(-)..................................................",&
+".VEGTYPE8..........4..X2..fraction.of.each.vegetation.type.for.each.patch.(-)..................................................",&
+".VEGTYPE9..........4..X2..fraction.of.each.vegetation.type.for.each.patch.(-)..................................................",&
+".VEGTYPE10.........4..X2..fraction.of.each.vegetation.type.for.each.patch.(-)..................................................",&
+".VEGTYPE11.........4..X2..fraction.of.each.vegetation.type.for.each.patch.(-)..................................................",&
+".VEGTYPE12.........4..X2..fraction.of.each.vegetation.type.for.each.patch.(-)..................................................",&
+".VEGTYPE13.........4..X2..fraction.of.each.vegetation.type.for.each.patch.(-)..................................................",&
+".VEGTYPE14.........4..X2..fraction.of.each.vegetation.type.for.each.patch.(-)..................................................",&
+".VEGTYPE15.........4..X2..fraction.of.each.vegetation.type.for.each.patch.(-)..................................................",&
+".VEGTYPE16.........4..X2..fraction.of.each.vegetation.type.for.each.patch.(-)..................................................",&
+".VEGTYPE17.........4..X2..fraction.of.each.vegetation.type.for.each.patch.(-)..................................................",&
+".VEGTYPE18.........4..X2..fraction.of.each.vegetation.type.for.each.patch.(-)..................................................",&
+".VEGTYPE19.........4..X2..fraction.of.each.vegetation.type.for.each.patch.(-).................................................."/
 
 SAVE
 
