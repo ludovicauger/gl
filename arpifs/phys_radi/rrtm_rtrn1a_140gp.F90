@@ -29,6 +29,7 @@ SUBROUTINE RRTM_RTRN1A_140GP(YDDIMV,KIDIA,KFDIA,KLEV,K_ISTART,K_IEND,K_ICLDLYR,P
 !      P.Marguinaud  05-Jul-2011 Fix array bounds + Cleaning
 !     JJMorcrette 20110613 flexible number of g-points
 !      Y.Seity       23-Mar-2015 Fix array bounds problem
+!      R. El Khatib  19-may-2016 Optimization for Intel compiler
 ! ---------------------------------------------------------------------------
 
 USE YOMDIMV  , ONLY : TDIMV
@@ -108,7 +109,7 @@ INTEGER(KIND=JPIM) :: ISTCLD(KIDIA:KFDIA,YDDIMV%NFLEVG+1),ISTCLDD(KIDIA:KFDIA,0:
 !REAL_B :: ZPLVL(JPGPT+1,NFLEVG)  ,ZPLAY(JPGPT+1,NFLEVG)
 !REAL_B :: ZTRNCLD(JPGPT+1,NFLEVG),ZTAUCLD(JPGPT+1,NFLEVG)
 
-INTEGER(KIND=JPIM) :: JBAND, ICLDDN_(KIDIA:KFDIA), IENT, INDBOUND(KIDIA:KFDIA), INDEX, JI, JLEV, I_NBI, ILEV
+INTEGER(KIND=JPIM) :: JBAND, ICLDDN_(KIDIA:KFDIA), IENT, INDBOUND(KIDIA:KFDIA), INDX, JI, JLEV, I_NBI, ILEV
 INTEGER(KIND=JPIM) :: JLON
 
 REAL(KIND=JPRB) :: Z_BBD, Z_BBDTOT, Z_BGLAY, Z_CLDSRC, Z_DBDTLAY, Z_DBDTLEV,&
@@ -603,7 +604,7 @@ ENDDO
 
 !cdir outerunroll=4
   DO JI = 1, JPGPT
-    INDEX = IENT + JI
+    INDX = IENT + JI
 !cdir on_adb(K_ICLDLYR)
 !cdir on_adb(ISTCLD)
 !cdir on_adb(ICLDDN_)
@@ -616,6 +617,7 @@ ENDDO
 !cdir on_adb(Z_FACCMB2D)
 !cdir on_adb(Z_FACCLR2D)
 !cdir on_adb(Z_FACCLD2D)
+!DEC$ VECTOR ALWAYS
       DO JLON = KIDIA, KFDIA
 
         !--DS            
@@ -623,7 +625,7 @@ ENDDO
         Z_BGLAY = PFRAC(JLON,JI,JLEV) * Z_PLAY(JLON,NGB(JI),JLEV)
         !----            
         Z_DELBGUP     = Z_BGLEV(JLON,JI) - Z_BGLAY
-        Z_BBU1(JLON,INDEX) = Z_BGLAY + P_TAUSF1(JLON,JI,JLEV) * Z_DELBGUP
+        Z_BBU1(JLON,INDX) = Z_BGLAY + P_TAUSF1(JLON,JI,JLEV) * Z_DELBGUP
         !--DS            
         Z_BGLEV(JLON,JI) = PFRAC(JLON,JI,JLEV) * Z_PLVL(JLON,NGB(JI),JLEV-1)
         !----            
@@ -645,13 +647,13 @@ ENDDO
         !- total-sky downward flux          
         Z_ODSM = P_OD(JLON,JI,JLEV) + P_TAUCLD(JLON,JLEV,NGB(JI))
         Z_FACTOT1 = Z_ODSM / (BPADE + Z_ODSM)
-        Z_BBUTOT1(JLON,INDEX) = Z_BGLAY + Z_FACTOT1 * Z_DELBGUP
-        Z_ATOT1(JLON,INDEX) = P_ABSS1(JLON,JI,JLEV) + (1.0_JPRB - Z_TRNCLD(JLON,JLEV,NGB(JI)))&
+        Z_BBUTOT1(JLON,INDX) = Z_BGLAY + Z_FACTOT1 * Z_DELBGUP
+        Z_ATOT1(JLON,INDX) = P_ABSS1(JLON,JI,JLEV) + (1.0_JPRB - Z_TRNCLD(JLON,JLEV,NGB(JI)))&
          & - P_ABSS1(JLON,JI,JLEV) * (1.0_JPRB - Z_TRNCLD(JLON,JLEV,NGB(JI)))  
         Z_BBDTOT = Z_BGLAY + Z_FACTOT1 * Z_DELBGDN
         Z_GASSRC = Z_BBD * P_ABSS1(JLON,JI,JLEV)
-        Z_TTOT = 1.0_JPRB - Z_ATOT1(JLON,INDEX)
-        Z_CLDSRC = Z_BBDTOT * Z_ATOT1(JLON,INDEX)
+        Z_TTOT = 1.0_JPRB - Z_ATOT1(JLON,INDX)
+        Z_CLDSRC = Z_BBDTOT * Z_ATOT1(JLON,INDX)
       
         ! Separate RT equations for clear and cloudy streams      
         Z_CLDRADD(JLON,JI) = Z_CLDRADD(JLON,JI) * Z_TTOT + P_CLDFRAC(JLON,JLEV) * Z_CLDSRC
@@ -800,7 +802,7 @@ ENDDO
     IENT = JPGPT * (JLEV-1)
 !cdir outerunroll=2
     DO JI = 1, JPGPT
-      INDEX = IENT + JI
+      INDX = IENT + JI
 !cdir on_adb(K_ICLDLYR)
 !cdir on_adb(ISTCLD)
 !cdir on_adb(P_CLDFRAC)
@@ -812,6 +814,7 @@ ENDDO
 !cdir on_adb(Z_FACCMB2D)
 !cdir on_adb(Z_FACCLR2D)
 !cdir on_adb(Z_FACCLD2D)
+!DEC$ VECTOR ALWAYS
      DO JLON = KIDIA, KFDIA
       ! Check flag for cloud in current layer
       IF (K_ICLDLYR(JLON,JLEV) == 1) THEN
@@ -826,13 +829,13 @@ ENDDO
 
       !- *** Cloudy layer
         !- total-sky upward flux          
-        Z_GASSRC = Z_BBU1(JLON,INDEX) * P_ABSS1(JLON,JI,JLEV)
+        Z_GASSRC = Z_BBU1(JLON,INDX) * P_ABSS1(JLON,JI,JLEV)
 
         !- If first cloudy layer in sequence, split up radiance into clear and
         !    cloudy streams depending on cloud fraction
-        Z_TTOT = 1.0_JPRB - Z_ATOT1(JLON,INDEX)
+        Z_TTOT = 1.0_JPRB - Z_ATOT1(JLON,INDX)
         Z_TRNS = 1.0_JPRB - P_ABSS1(JLON,JI,JLEV)
-        Z_CLDSRC = Z_BBUTOT1(JLON,INDEX) * Z_ATOT1(JLON,INDEX)
+        Z_CLDSRC = Z_BBUTOT1(JLON,INDX) * Z_ATOT1(JLON,INDX)
 
         !- Separate RT equations for clear and cloudy streams      
         Z_CLDRADU(JLON,JI) = Z_CLDRADU(JLON,JI) * Z_TTOT + P_CLDFRAC(JLON,JLEV) * Z_CLDSRC
@@ -844,7 +847,7 @@ ENDDO
         Z_URAD1__(JLON) = Z_URAD1__(JLON) + Z_RADLU1(JLON,JI)
       
         !- clear-sky upward flux
-        Z_RADCLRU1(JLON,JI) = Z_RADCLRU1(JLON,JI) + (Z_BBU1(JLON,INDEX)-Z_RADCLRU1(JLON,JI))&
+        Z_RADCLRU1(JLON,JI) = Z_RADCLRU1(JLON,JI) + (Z_BBU1(JLON,INDX)-Z_RADCLRU1(JLON,JI))&
          & *P_ABSS1(JLON,JI,JLEV)  
         Z_URADCL1__(JLON) = Z_URADCL1__(JLON) + Z_RADCLRU1(JLON,JI)
 
@@ -873,14 +876,14 @@ ENDDO
         !- *** Clear layer
         !- total-sky upward flux          
         Z_RADLU1(JLON,JI) = &
-       &Z_RADLU1(JLON,JI)+(Z_BBU1(JLON,INDEX)-Z_RADLU1(JLON,JI))*P_ABSS1(JLON,JI,JLEV)
+       &Z_RADLU1(JLON,JI)+(Z_BBU1(JLON,INDX)-Z_RADLU1(JLON,JI))*P_ABSS1(JLON,JI,JLEV)
         Z_URAD1__(JLON) = &
        &Z_URAD1__(JLON) + Z_RADLU1(JLON,JI)
         !- clear-sky upward flux
         !   Upward clear and total sky streams must be separate because surface
         !   reflectance is different for each.
         Z_RADCLRU1(JLON,JI) = &
-       &Z_RADCLRU1(JLON,JI)+(Z_BBU1(JLON,INDEX)-Z_RADCLRU1(JLON,JI))*P_ABSS1(JLON,JI,JLEV)
+       &Z_RADCLRU1(JLON,JI)+(Z_BBU1(JLON,INDX)-Z_RADCLRU1(JLON,JI))*P_ABSS1(JLON,JI,JLEV)
         Z_URADCL1__(JLON) = &
        &Z_URADCL1__(JLON) + Z_RADCLRU1(JLON,JI)
       ENDIF

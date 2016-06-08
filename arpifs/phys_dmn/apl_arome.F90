@@ -1033,12 +1033,12 @@ DO JCHA = 1, 6
   ENDDO
 ENDDO
 
+ZINVG=1._JPRB/RG 
 !    ------------------------------------------------------------------
 !     2 - CHANGEMENTS DE VARIABLES ET INVERSION DES NIVEAUX 
 !     --------------------------------------------------------------------
 IF (LMICRO.OR.LTURB.OR.LLMSE.OR.LKFBCONV) THEN
 
-  ZINVG=1._JPRB/RG 
   !initialisation de ZZZ
   DO JLEV = 1,KLEV
     DO JLON = KIDIA,KFDIA
@@ -2718,7 +2718,7 @@ IF (LTURB) THEN
   ENDIF
 
   ! 10.2 calcul TURB
-  ZZTOP(:)=ZZI_APHIM(:,0)*ZINVG
+  ZZTOP(KIDIA:KFDIA)=ZZI_APHIM(KIDIA:KFDIA,0)*ZINVG
 
   CALL ARO_TURB_MNH(KKA=IKA,KKU=IKU,KKL=IKL,KLON=ILONMNH,KLEV=KLEV,&
    & KRR=NRR, KRRL=NRRL,KRRI= NRRI,&
