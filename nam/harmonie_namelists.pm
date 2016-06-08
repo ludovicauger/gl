@@ -375,7 +375,6 @@
   'TAUS' => 'TAUS,',
   'TAUC' => 'TAUC,',
   'RTDFI' => 'RTDFI,',
-  'LDIVONLY' => 'LDIVONLY,',
   'NSTDFI' => 'NSTDFI,',
  },
  NAMINI=>{
