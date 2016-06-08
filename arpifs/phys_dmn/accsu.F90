@@ -1688,7 +1688,6 @@ IF (LLPROSIG) THEN ! COMPUTE sigma+ with sigss, before omu+
    ENDDO
    DO JLON=KIDIA,KFDIA
       ZS10(JLON)=ZS10(JLON)*ZTPHY
-!-      ZSUM1(JLON)=MAX(0._JPRB,(ZS6(JLON)+ZS4(JLON))-0.5_JPRB*ZS10(JLON))
 ! Use zsigm to compare to absolute ud condensation in zs10
       ZSUM1(JLON)=MAX(0._JPRB,ZS6(JLON)/ZSIGE(JLON)+ZS4(JLON))
    ENDDO
@@ -1696,7 +1695,7 @@ IF (LLPROSIG) THEN ! COMPUTE sigma+ with sigss, before omu+
       ZSUM(KIDIA:KFDIA)=PCUCONVCA(KIDIA:KFDIA)*ZTSCATAU/ZLIVES
       ZSUM2=1._JPRB+ZTSCATAU
    ELSE
-      ZSUM=1._JPRB
+      ZSUM=0._JPRB
       ZSUM2=1._JPRB
    ENDIF
 !----------------------------------------------------------
@@ -1706,7 +1705,7 @@ IF (LLPROSIG) THEN ! COMPUTE sigma+ with sigss, before omu+
    DO JLON=KIDIA,KFDIA
        ZSIGSS=ZSIGB(JLON)
        ZC=ZS10(JLON)
-       ZA=ZSIG9(JLON)*ZSUM1(JLON)*ZSUM(JLON) ! use zsig9*insca
+       ZA=(ZSIG9(JLON)+ZSUM(JLON))*ZSUM1(JLON)
        ZD=ZSUM1(JLON)*ZSUM2(JLON)+ZS10(JLON)
        ZZ2=MAX(0._JPRB, SIGN(1._JPRB, ZD-ZEPS7))
        IF (LCVGQM) THEN ! multiply zc by a reduction coefficient alpha
