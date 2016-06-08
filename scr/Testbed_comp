@@ -176,7 +176,7 @@ done
 
  # Compare EPS and EPS_COMP
 
- for I in  1 2 ; do
+ for I in  1 ; do
   case $I in
 
    1)
@@ -184,10 +184,9 @@ done
     EXP2=HarmonEPS
     MBR=mbr000
     ;;
-   2)
-    EXP1=ALARO_EPS_COMP
-    EXP2=HarmonEPS
-    MBR=mbr001
+   *)
+    echo "No handle for this internal check"
+    exit 1
     ;;
   esac
 

@@ -381,7 +381,7 @@ export TESTBED_LIST="AROME_3DVAR AROME_1D AROME AROME_MUSC \
                      ALARO_3DVAR_OLD ALARO_OLD_MUSC \
                      ALARO1_3DVAR_OLD \
                      HarmonEPS \
-                     AROME_EPS_COMP ALARO_EPS_COMP" 
+                     AROME_EPS_COMP" 
 #                    AROME_CLIMSIM \
 
 # Let the testbed continue when a child fails
