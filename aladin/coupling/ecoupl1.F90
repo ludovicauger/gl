@@ -138,7 +138,7 @@ ENDIF
 !*     1.2 Compute linear terms, add them to (ZGT3GMV, ZGT3GMVS, ZGT3GFL).
 
 ! ky: non-externalisable part of coupling.
-IF(NCONF /= 701) CALL ESEIMPLS(YDGEOMETRY,YRELBC0B%GMGT3,ZGT3GMV,ZGT3GMVS)
+IF(NCONF /= 701) CALL ESEIMPLS(YDGEOMETRY,YRGEOLBC%NEDLST,YRELBC0B%GMGT3,ZGT3GMV,ZGT3GMVS)
 
 !------------------------------------------------------------------------------
 

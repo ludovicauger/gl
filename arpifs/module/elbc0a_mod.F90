@@ -141,6 +141,12 @@ INTEGER(KIND=JPIM), PARAMETER :: JPALFNM=10
 LOGICAL :: LESPCPL
 LOGICAL :: LSPTENC
 
+!      2.4   Upper nesting boundary conditions
+
+!   LUNBC    : controls upper nesting boundary conditions
+
+LOGICAL :: LUNBC
+
 !=============================================================================
 
 CONTAINS
@@ -235,6 +241,9 @@ ENDIF
 LESPCPL=.FALSE.
 LSPTENC=.FALSE.
 
+! * Upper nesting boundary conditions
+LUNBC=.FALSE.
+
 
 !--------------------------------------------------------------------------
 
@@ -286,6 +295,7 @@ IF (LELAM) THEN
   WRITE(NULOUT,*) ' NLSGTS =  ',NLSGTS(0),(NLSGTS(J),J=1,ABS(NLSGTS(0)))
   WRITE(NULOUT,FMT='('' LRDLSG = '',L2)') LRDLSG
   WRITE(NULOUT,*) 'LESPCPL = ',LESPCPL
+  WRITE(NULOUT,*) 'LUNBC = ',LUNBC
   WRITE(NULOUT,*) ' '
 ENDIF
 
