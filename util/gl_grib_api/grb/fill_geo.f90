@@ -146,10 +146,14 @@ SUBROUTINE fill_geo(gid)
 
     CASE('polar_stereographic')
 
-      CALL grib_get(igr,'LoVInDegrees',geo%projlon )
-      CALL grib_get(igr,'Latin1InDegrees',geo%projlat )
-      CALL grib_get(igr,'DiInMetres',geo%dlon )
-      CALL grib_get(igr,'DjInMetres',geo%dlat )
+      CALL grib_get(igr,'LoVInDegrees',geo%projlon, ierr )
+      IF( ierr /= 0 ) CALL grib_get(igr,'orientationOfTheGridInDegrees',geo%projlon )
+      CALL grib_get(igr,'Latin1InDegrees',geo%projlat, ierr )
+      IF( ierr /= 0 ) CALL grib_get(igr,'LaDInDegrees',geo%projlat )
+      CALL grib_get(igr,'DiInMetres',geo%dlon, ierr )
+      IF( ierr /= 0 ) CALL grib_get(igr,'DxInMetres',geo%dlon )
+      CALL grib_get(igr,'DjInMetres',geo%dlat, ierr )
+      IF( ierr /= 0 ) CALL grib_get(igr,'DyInMetres',geo%dlat )
 
     CASE('lambert')
 

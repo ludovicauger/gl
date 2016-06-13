@@ -74,14 +74,21 @@ SUBROUTINE prep_grib1(gid,key,geo)
       CALL grib_set(gid,'latitudeOfSouthernPoleInDegrees'   ,geo%polat)
       CALL grib_set(gid,'longitudeOfSouthernPoleInDegrees'  ,geo%polon)
 
-    CASE('polar_stereographic','lambert')
+    CASE('polar_stereographic')
+      CALL grib_set(gid,'orientationOfTheGridInDegrees',geo%projlon )
+      IF( geo%projlat /= 60. ) THEN
+         WRITE(6,*)'Cannot handle non-standard LaDinDegrees=',geo%projlat
+         CALL abort
+      END IF
+      !CALL grib_set(gid,'LaDInDegrees',geo%projlat ) Hardcoded LaDinDegrees == 60.
+      CALL grib_set(gid,'DxInMetres',geo%dlon )
+      CALL grib_set(gid,'DyInMetres',geo%dlat )
+    CASE('lambert')
 
       CALL grib_set(gid,'LoVInDegrees',geo%projlon )
       CALL grib_set(gid,'Latin1InDegrees',geo%projlat )
       CALL grib_set(gid,'DxInMetres',geo%dlon )
       CALL grib_set(gid,'DyInMetres',geo%dlat )
-
-      IF ( geo%gridtype == 'lambert' ) &
       CALL grib_set(gid,'Latin2InDegrees',geo%projlat2 )
 
     CASE DEFAULT

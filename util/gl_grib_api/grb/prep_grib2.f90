@@ -65,7 +65,12 @@ SUBROUTINE prep_grib2(gid,key,geo)
       CALL grib_set(gid,'latitudeOfSouthernPoleInDegrees'   ,geo%polat)
       CALL grib_set(gid,'longitudeOfSouthernPoleInDegrees'  ,geo%polon)
 
-    CASE('polar_stereographic','lambert')
+    CASE('polar_stereographic')
+      CALL grib_set(gid,'orientationOfTheGridInDegrees',geo%projlon )
+      CALL grib_set(gid,'LaDInDegrees',geo%projlat )
+      CALL grib_set(gid,'DxInMetres',geo%dlon )
+      CALL grib_set(gid,'DyInMetres',geo%dlat )
+    CASE('lambert')
 
       CALL grib_set(gid,'LoVInDegrees',geo%projlon )
       CALL grib_set(gid,'Latin1InDegrees',geo%projlat )
