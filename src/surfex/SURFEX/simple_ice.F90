@@ -914,7 +914,7 @@ MODULE SIMPLE_ICE
             
             Z_BETA  =                                                           &
                         1./(FORC%TSTEP*ZCT)*ICE%T(:M,1)                         &
-                      + ( 1. - ZICE_ALBEDO )*(FORC%SW - Z_Q_Z(:,1))             &
+                      + ( 1. - ZICE_ALBEDO )*FORC%SW - Z_Q_Z(:,1)               &
                       + FORC%LW                                                 &
                       + 3.*ZICE_EMISS*XSTEFAN*ICE%T(:M,1)**4                    &
                       - XLSTT*FORC%RHOA*Z_CH*Z_VMOD*( Z_QSAT - Z_DQSAT*ICE%T(:M,1) )
