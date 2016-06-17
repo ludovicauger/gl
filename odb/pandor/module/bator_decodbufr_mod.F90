@@ -8670,8 +8670,9 @@ SUBROUTINE Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,
 
 ! --- recuperation WMO number ou de l'identifiant
     Message%Head%identifiant = ""
-    IF (Message%Head%STypeMessage == 7) THEN
-      s_nom_brut = ADJUSTL(CVALS(NINT(values(j*kel+tconfig%iindice(001011)))/1000))
+
+    IF (Message%Head%STypeMessage == 135) THEN
+      s_nom_brut = ADJUSTL(CVALS(NINT(values(j*kel+tconfig%iindice(001006)))/1000))
       Pos_null = INDEX(s_nom_brut,ACHAR(0))
       IF (Pos_null > 1) THEN
         Message%Head%identifiant(1:Pos_null-1) = s_nom_brut(1:Pos_null-1)
@@ -8689,8 +8690,14 @@ SUBROUTINE Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,
           Message%Head%identifiant(1:MIN(LEN_TRIM(s_nom_brut),8)) = s_nom_brut(1:MIN(LEN_TRIM(s_nom_brut),8))
         ENDIF
       ELSE
-        WRITE(Message%Head%identifiant,'(3x,i5.5)')  NINT(values(j*kel+tconfig%iindice(001001)))*1000 &
+        IF (values(j*kel+tconfig%iindice(001001)) == rabsi .OR. values(j*kel+tconfig%iindice(001002)) == rabsi) THEN
+          DEALLOCATE(Message%Bodies,STAT=iretalloc)
+          IF (iretalloc /=0) CALL Abor1("** ERROR : Temp() cannot deallocate Message%Bodies(:)")
+          CYCLE
+        ELSE  
+          WRITE(Message%Head%identifiant,'(3x,i5.5)')  NINT(values(j*kel+tconfig%iindice(001001)))*1000 &
                                                  & + NINT(values(j*kel+tconfig%iindice(001002)))
+        ENDIF
       ENDIF
     ENDIF
 
