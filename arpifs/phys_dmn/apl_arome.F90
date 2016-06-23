@@ -357,7 +357,6 @@ USE YOMLSFORC, ONLY : LMUSCLFA, NMUSCLFA, REMIS_FORC, RALB_FORC
 USE INTFLEX_MOD, ONLY : LINTFLEX, LRADFLEX,&
                       & TYPE_INTPROC, TYPE_INTPROCSET,&
                       & NEWINTFIELD, NEWINTPROC
-USE MODD_CTURB , ONLY : XTKEMIN
 
 !     --------------------------------------------------------------------------
 
@@ -537,7 +536,7 @@ INTEGER(KIND=JPIM) :: IMODE,JCHA,&
 INTEGER(KIND=JPIM) :: ILONMNH   ! useful size of klon arrays for mesonh physics
 ! Check TKE for LHARATU similar to CBR but in apl_arome
 LOGICAL,DIMENSION(SIZE(PTKEM,1),SIZE(PTKEM,2)) :: GTKENEG
-                   ! 3D mask .T. if TKE < XTKEMIN
+                   ! 3D mask .T. if TKE < ZTKEMIN
 
 !       Real
 REAL(KIND=JPRB) :: ZAEO, ZAEN
@@ -688,6 +687,15 @@ LOGICAL :: LLRAD
 TYPE(TYPE_INTPROC), POINTER :: YLRADPROC
 
 REAL(KIND=JPRB)   :: ZCD(KLON)
+
+!
+! Phaser team note from CY43T1:
+! there was a USE MODD_CTURB for accessing XTKEMIN here, but that created a forbidden
+! dependence of APL_AROME (in "ifsarp") to the Méso-NH/Arome interfaces (in "mpa").
+! There should be no USE MODD_* in APL_*.
+! We decided to change the variable here to a local one, with the classical initial value for TKE.
+!
+REAL(KIND=JPRB) :: ZTKEMIN = 1.E-6
 
 !     --------------------------------------------------------------------------
 
@@ -2534,9 +2542,9 @@ IF (LMFSHAL) THEN
 
 ! TKE must be greater than its minimum value
 !
-GTKENEG =  PTKEEDMF <= XTKEMIN 
+GTKENEG =  PTKEEDMF <= ZTKEMIN 
 WHERE ( GTKENEG ) 
-  PTKEEDMF = XTKEMIN
+  PTKEEDMF = ZTKEMIN
 END WHERE
 
     !  tendtup, tendqvup  tendencies for non-conserved AROME
