@@ -102,7 +102,6 @@ SUBROUTINE VDFEXCUHL(KIDIA  , KFDIA  , KLON   , KLEV   , PTMST  , &
 
 USE PARKIND1,  ONLY : JPIM, JPRB
 
-USE MODD_CTURB  , ONLY : XCMFS, XCSHF  ! constant used in Harmonie for eddy diff
 USE YOMCST   , ONLY : &  !setup/sucst.F90
    & RG      , &  ! = 9.80665_JPR
    & RD      , &  ! = 1000._JPRB*R/RMD =287.0597 
