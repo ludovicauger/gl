@@ -41,10 +41,13 @@ USE YOMMP0,             ONLY : MYPROC
 USE YOMHOOK,            ONLY : LHOOK,DR_HOOK
 USE PARKIND1,           ONLY : JPRB
 !
+USE MODE_EKF
+!
 USE MODI_ABOR1_SFX
 USE MODI_ADD_FORECAST_TO_DATE_SURF
-!
-USE MODE_EKF
+USE MODI_CHOLDC
+USE MODI_CHOLSL
+USE MODI_INVERSE_MATRIX
 !
 ! -----------------------------------------------------------
 !
