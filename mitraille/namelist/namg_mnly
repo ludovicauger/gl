@@ -108,7 +108,6 @@
  &NAMCVER
    LVERTFE=cl_lvertfe,
    NVSCH=cl_nvsch,
-   LRNHC1=cl_lrnhc1,
    LVFE_INT_ECMWF=cl_lvfe_int_ecmwf,
    LVFE_CENTRI=.FALSE.,
    LVFE_APPROX=cl_lvfe_approx,

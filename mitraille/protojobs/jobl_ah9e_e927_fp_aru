@@ -67,7 +67,6 @@ echo ""
 set -x
 
 $ECP ${FILE_PATH}/F7982011011312L.C024.L70bb.operprod ICMSH${CNMEXP}INIT
-$ECP ${FILE_PATH}/PGDFILE.fa PGDFILE.fa
 $ECP ${FILE_PATH}/clim_arpege.tl798.02.m01 Const.Clim
 $ECP ${FILE_PATH}/clim_arome.m01 const.clim.FRANGP
 

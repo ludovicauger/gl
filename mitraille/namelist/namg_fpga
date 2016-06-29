@@ -37,7 +37,7 @@
  /
  &NAMARG
    CNMEXP='FPGA',
-   NCONF=1,
+   NCONF=903,
    LELAM=.FALSE.,
    LECMWF=.FALSE.,
    CUSTOP='h00',

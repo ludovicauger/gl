@@ -1,5 +1,6 @@
-Version MITRAILLETTE: january 2016 (v012016)
-physics cf. oper cy41t1_op1
+ Version MITRAILLETTE: july 2016 (v072016)
+ physics cf. oper cy41t1_op1
+ Compliant with V8.0 of SURFEX
 
 ===================================================================
 *** LAM model ***
@@ -99,12 +100,12 @@ namelists with same elements as "vide" (all naml_..)
  naml_ah9e_e927_fp_aru
  naml_ah9e_e927_fp_cou
  naml_ah9e_ee927_fp_arunes
- naml_ahfe_e001_fp_gri1
- naml_ahfe_e001_fp_gri2
- naml_ahfe_e001_fp_lal
- naml_ahfe_e001_fp_lam1
- naml_ahfe_e001_fp_lam2
- naml_ahfe_e001_fp_mod
+ naml_ahfe_e903_fp_gri1
+ naml_ahfe_e903_fp_gri2
+ naml_ahfe_e903_fp_lal
+ naml_ahfe_e903_fp_lam1
+ naml_ahfe_e903_fp_lam2
+ naml_ahfe_e903_fp_mod
  naml_ahfe_e001_fp_ope2
  naml_ahfe_e001_fp_opex
  naml_ahfe_e001_inl_fp
@@ -287,9 +288,13 @@ done
 
 ===================================================================
 
-Modifications since v032015:
-- Use only initial and coupling files with log(Pi_s).
-- Update according to cy41t1_op1 environment (AROME physics).
-- All conf 601 now run with L_USE_CONGRAD=T
+Modifications since v012016:
+- Compliancy with V8.0 of SURFEX
+- Increase some values in file 'config'
+- Make 'config' cycle-dependent in order to allow change of versions for RRTM and ECOCLIMAP files.
+- Remove references to variable LRNHC1, and remove some obsolete or useless NH configurations.
+- Use conf 903 for some off-line FULLPOS configurations.
+- Run FPFA and FPFB with LSLAG=F.
+- Use a more recent file (Dx=1300m) for AHME and AR1T.
 
 ===================================================================

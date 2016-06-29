@@ -119,9 +119,9 @@ done
 # Files for SURFEX:
 $ECP ${FILE_PATH}/FRAN_20111015r0_TEST.fa ICMSH${CNMEXP}INIT.sfx
 $CP ICMSH${CNMEXP}INIT.sfx Const.Clim.sfx
-$ECP ${FILE_PATH}/ecoclimapI_covers_param.bin ecoclimapI_covers_param.bin
-$ECP ${FILE_PATH}/ecoclimapII_af_covers_param.bin ecoclimapII_af_covers_param.bin
-$ECP ${FILE_PATH}/ecoclimapII_eu_covers_param.bin ecoclimapII_eu_covers_param.bin
+$ECP ${FILE_PATH_ECOCLIMAP}/ecoclimapI_covers_param.bin ecoclimapI_covers_param.bin
+$ECP ${FILE_PATH_ECOCLIMAP}/ecoclimapII_af_covers_param.bin ecoclimapII_af_covers_param.bin
+$ECP ${FILE_PATH_ECOCLIMAP}/ecoclimapII_eu_covers_param.bin ecoclimapII_eu_covers_param.bin
 
 # Constants for RRTM radiation scheme:
 $ECP ${FILE_PATH_RRTMCST}/* .

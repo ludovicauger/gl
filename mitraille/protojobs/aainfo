@@ -1,6 +1,7 @@
- Protojobs for MITRAILLETTE validation from January 2016
+ Protojobs for MITRAILLETTE validation from July 2016
  Basis: cy41t1_op1
- Designate to validate CY43
+ Compliant with V8.0 of SURFEX
+ Designate to validate CY43T1, CY44
 
  ===== LAM regular, with small files =====
 
@@ -66,12 +67,12 @@
   jobl_ah9e_ee927_fp_arunes
 
  AHFE:
-  jobl_ahfe_e001_fp_mod
-  jobl_ahfe_e001_fp_gri1
-  jobl_ahfe_e001_fp_gri2
-  jobl_ahfe_e001_fp_lal
-  jobl_ahfe_e001_fp_lam1
-  jobl_ahfe_e001_fp_lam2
+  jobl_ahfe_e903_fp_mod
+  jobl_ahfe_e903_fp_gri1
+  jobl_ahfe_e903_fp_gri2
+  jobl_ahfe_e903_fp_lal
+  jobl_ahfe_e903_fp_lam1
+  jobl_ahfe_e903_fp_lam2
   jobl_ahfe_e001_fp_ope2
   jobl_ahfe_e001_fp_opex
   jobl_ahfe_e001_inl
@@ -201,10 +202,14 @@
 
  ======================================================================================
 
- Modifications since v032015:
- - Use only initial and coupling files with log(Pi_s).
- - Update according to cy41t1_op1 environment (AROME physics).
- - All conf 601 now run with L_USE_CONGRAD=T
+ Modifications since v012016:
+ - Compliancy with V8.0 of SURFEX
+ - Increase some values in file 'config'
+ - Make 'config' cycle-dependent in order to allow change of versions for RRTM and ECOCLIMAP files.
+ - Remove references to variable LRNHC1, and remove some obsolete or useless NH configurations.
+ - Use conf 903 for some off-line FULLPOS configurations.
+ - Run FPFA and FPFB with LSLAG=F.
+ - Use a more recent file (Dx=1300m) for AHME and AR1T.
 
  ======================================================================================
 

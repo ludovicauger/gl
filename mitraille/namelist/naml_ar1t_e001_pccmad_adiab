@@ -40,7 +40,7 @@
    NCONF=1,
    LELAM=.TRUE.,
    LECMWF=.FALSE.,
-   CUSTOP='h4',
+   CUSTOP='h6',
    UTSTEP=50.,
    LSLAG=.TRUE.,
    NSUPERSEDE=1,

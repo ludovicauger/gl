@@ -2,10 +2,8 @@
 #
 
 #=============================================================================
-#|            PORTABLE MITRAILLETTE. VERSION January 2016                    |
-#|            May be used for cycles CY41T1, CY42, CY43                      |
-#|            This is the version used for porting                           |
-#|             from BEAUFIX to PROLIX2 and BEAUFIX2                          |
+#|            PORTABLE MITRAILLETTE. VERSION July 2016                       |
+#|            May be used for cycles CY43T1, CY44                            |
 #=============================================================================
 
 # Specifiy and store the current directory
@@ -19,8 +17,17 @@ MTR_LOC_FILE=$MITRA_HOME/mitra_home_location
 ## HOST=`uname -n | tr -d "[:digit:]"`
 HOST=$STATION
 
+# Copy arguments
+
+CYCLE=$1
+PRO_FILE=$2
+CLOPTIONDM=$3
+
+# Which MITRAILLETTE version?
+VERSIONMIT=v072016
+
 # Get the configuration
-. ${SHOME}/mitraille/protojobs_v012016/$HOST/config
+. ${HOME}/mitraille/protojobs_${VERSIONMIT}/$HOST/config_${CYCLE}
 
 MONOHEADER=$REF_JOBSDIR/$HOST/monoheader
 MULTIHEADER=$REF_JOBSDIR/$HOST/multiheader
@@ -66,9 +73,6 @@ echo " ********************************************************\n" | tee -a ${LO
 #
 # directories - cycle - information
 #
-CYCLE=$1
-PRO_FILE=$2
-CLOPTIONDM=$3
 WHOAMI=`logname`
 
 if [ "$CLOPTIONDM" = multi ] ; then
@@ -206,6 +210,7 @@ cat << EOCAT | tee -a ${LOG_MIT}
 #   december 2014 revision
 #   march 2015 revision
 #   january 2016 revision
+#   july 2016 revision
 #*****************
 #
 #  Usage :  mitraillette.x CYCLE PRO_FILE mono|multi|all
@@ -244,7 +249,7 @@ cat << EOCAT | tee -a ${LOG_MIT}
 #    Namelists may contain some character chains which can be substituted by scripts.
 #
 #----------------------------------------
-#  * Protojobs scripts : ~yessad/mitraille/protojobs_v012016
+#  * Protojobs scripts : ~yessad/mitraille/protojobs_[VERSIONMIT]
 #
 #---------------------------------------------------------------------------
 #  Nomenclature of output names: O[A][B][n][C][iii] for LAM models:
@@ -389,7 +394,7 @@ for AB in $strLIST ; do
   [ $NBPROCS = 1 ] && JOBHEADER=$MONOHEADER   || JOBHEADER=$MULTIHEADER
   getmem job_maxmem $strJOB_NAME $NBPROCS
   gettime job_walltime job_cputime $strJOB_NAME
-  cat $JOBHEADER $REF_JOBSDIR/$HOST/config $MTR_LOC_FILE $JOB $JOBTRAILER | \
+  cat $JOBHEADER $REF_JOBSDIR/$HOST/config_${CYCLE} $MTR_LOC_FILE $JOB $JOBTRAILER | \
   sed  -e "s/jobname/O${strCODE_NAME}/" -e "s/seqn/$seqn/" \
        -e "s/nb_procs/${NBPROCS}/" -e "s/nb_proct/${NBPROCT}/" -e "s/nb_proca/${NBPROCA}/" -e "s/nb_procb/${NBPROCB}/" \
        -e "s/nb_nodes/${NBNODES}/" \
@@ -548,22 +553,23 @@ echo "\n **M_INFO   ** Making scripts for validation \n" | tee -a ${LOG_MIT}
 # NB_THREADS with 2 char
 if [ $CLOPTIONDM = multi ] ; then
   cllist1=""                      # used for tasks validated with 1 proc only
-  cllistab="00080206"
-  cllistabbig="00321612"
-  cllistabiobig="04321612"        # used for tasks validated with several procs only
+  cllistab="00080210"
+  cllistabbig="00641610"
+  cllistabiobig="04641610"        # used for tasks validated with several procs only
 elif [ $CLOPTIONDM = mono ] ; then
-  cllist1="00010124"              # used for tasks validated with 1 proc only
-  cllistab="00010124"
-  cllistabbig="00010124"
+  cllist1="00010140"              # used for tasks validated with 1 proc only
+  cllistab="00010140"
+  cllistabbig="00010140"
   cllistabiobig=""                # used for tasks validated with several procs only
 elif [ $CLOPTIONDM = all ] ; then
-  cllist1="00010124"              # used for tasks validated with 1 proc only
-  cllistab="00010124 00080206"
-  cllistabbig="00010124 00321612"
-  cllistabiobig="04321612"        # used for tasks validated with several procs only
+  cllist1="00010140"              # used for tasks validated with 1 proc only
+  cllistab="00010140 00080210"
+  cllistabbig="00010140 00641610"
+  cllistabiobig="04641610"        # used for tasks validated with several procs only
 fi
+### ..321620 ou 641610 ou 801608?
 
-nam_path=$(echo ${REF_NAMDIR}/$cycle | sed -e 's/\//\\\//g' -e 's/\$/\\\$/g')
+nam_path=$(echo ${REF_NAMDIR}/${cycle}_${VERSIONMIT} | sed -e 's/\//\\\//g' -e 's/\$/\\\$/g')
 #
 echo "\n **M_INFO   ** Chaining validation jobs for cycle $CYCLE \n" | tee -a ${LOG_MIT}
 #
@@ -695,22 +701,16 @@ fi
 # 2.AN1T non-hydrostatic adiabatic E001 with semi-lagrangian 2 time-level advection scheme and PC iteration
 #
 if [ "$CODE_JOB" = 'an1t' ] ; then
- for extension in settls std dlr_settls dlr rdbbc rdbbc_pcc rdbbc_s2 rdbbc_vfe dlr_rdbbc gwadv gwadv_pcc gwadv_s2 gwadv_vfe dlr_gwadv dlr_gwadv_vfe ; do
-   strExtension=`echo "" | awk 'BEGIN { TLab["settls"]="Thin-layer; FullPCiter; d4; Settls; FD";\
-					TLab["std"]="Thin-layer; FullPCiter; d4; Nesc; FD";\
-					TLab["dlr_settls"]="Deep-layer; FullPCiter; d4; Settls; FD";\
-					TLab["dlr"]="Deep-layer; FullPCiter; d4; Nesc; FD";\
-					TLab["rdbbc"]="Thin-layer; FullPCiter; d4; Nesc; RDbbc; FD";\
+ for extension in rdbbc rdbbc_pcc rdbbc_s2 dlr_rdbbc gwadv gwadv_pcc gwadv_s2 gwadv_vfe dlr_gwadv ; do
+   strExtension=`echo "" | awk 'BEGIN { TLab["rdbbc"]="Thin-layer; FullPCiter; d4; Nesc; RDbbc; FD";\
 					TLab["rdbbc_pcc"]="Thin-layer; CheapPCiter; d4; Nesc; RDbbc; FD";\
 					TLab["rdbbc_s2"]="Thin-layer; FullPCiter; d4; Nesc; RDbbc; FD; ND4SYS=2";\
-					TLab["rdbbc_vfe"]="Thin-layer; FullPCiter; d4; Nesc; RDbbc; VFE";\
 					TLab["dlr_rdbbc"]="Deep-layer; FullPCiter; d4; Nesc; RDbbc; FD";\
 					TLab["gwadv"]="Thin-layer; FullPCiter; d4; Nesc; GWadv; FD";\
 					TLab["gwadv_pcc"]="Thin-layer; CheapPCiter; d4; Nesc; GWadv; FD; ND4SYS=2";\
 					TLab["gwadv_s2"]="Thin-layer; FullPCiter; d4; Nesc; GWadv; FD; ND4SYS=2";\
 					TLab["gwadv_vfe"]="Thin-layer; FullPCiter; d4; Nesc; GWadv; VFE";\
 					TLab["dlr_gwadv"]="Deep-layer; FullPCiter; d4; Nesc; GWadv; FD";\
-					TLab["dlr_gwadv_vfe"]="Deep-layer; FullPCiter; d4; Nesc; GWadv; VFE";\
 			  } { print TLab["'$extension'"];}'`
    set_job jobl_an1t_e001_nhsad_d4_sl2 AN1T "Conf 001NH sl2tl; DFI; ${strExtension}" "$cllistab" 'Conf 001 nh3dm d4 2tlsl pc'
  done
@@ -790,24 +790,24 @@ fi
 #
 # 2.AHFE  Full-POS tests:
 #
-#       - "jobl_ahfe_e001_fp_mod"    - basic ARPEGE fullpos CFPFMT='MODEL'
-#       - "jobl_ahfe_e001_fp_gri1"   - basic ALADIN fullpos CFPFMT='LELAM', subgrid without E-zone
-#       - "jobl_ahfe_e001_fp_gri2"   - basic ALADIN fullpos CFPFMT='LELAM', native grid without E-zone
-#       - "jobl_ahfe_e001_fp_lal"    - basic ALADIN fullpos CFPFMT='LALON'
-#       - "jobl_ahfe_e001_fp_lam1"   - basic ALADIN fullpos CFPFMT='LELAM' with E-zone
-#       - "jobl_ahfe_e001_fp_lam2"   - basic ARPEGE fullpos CFPFMT='LELAM' with E-zone
+#       - "jobl_ahfe_e903_fp_mod"    - basic ARPEGE fullpos CFPFMT='MODEL'
+#       - "jobl_ahfe_e903_fp_gri1"   - basic ALADIN fullpos CFPFMT='LELAM', subgrid without E-zone
+#       - "jobl_ahfe_e903_fp_gri2"   - basic ALADIN fullpos CFPFMT='LELAM', native grid without E-zone
+#       - "jobl_ahfe_e903_fp_lal"    - basic ALADIN fullpos CFPFMT='LALON'
+#       - "jobl_ahfe_e903_fp_lam1"   - basic ALADIN fullpos CFPFMT='LELAM' with E-zone
+#       - "jobl_ahfe_e903_fp_lam2"   - basic ARPEGE fullpos CFPFMT='LELAM' with E-zone
 #       - "jobl_ahfe_e001_fp_ope2"   - operational fullpos, CFPFMT='LALON'
 #       - "jobl_ahfe_e001_fp_opex"   - export-like fullpos CFPFMT='LELAM' (extraction of C+I)
 #       - "jobl_ahfe_e001_inl"       - basic fullpos in-line
 #        
 #
 if [ "$CODE_JOB" = 'ahfe' ] ; then
- set_job jobl_ahfe_e001_fp_mod AHFE "Conf 001HYD FPOS MOD; LELAM=T; CFPFMT=MODEL; OFF-LINE" "$cllistabbig" 'fullpos model'
- set_job jobl_ahfe_e001_fp_gri1 AHFE "Conf 001HYD FPOS GRI1; LELAM=T; CFPFMT=LELAM; C+I; OFF-LINE" "$cllistabbig" 'fullpos subgrid'
- set_job jobl_ahfe_e001_fp_gri2 AHFE "Conf 001HYD FPOS GRI2; LELAM=T; CFPFMT=LELAM; C+I; OFF-LINE" "$cllistabbig" 'fullpos extract'
- set_job jobl_ahfe_e001_fp_lal AHFE "Conf 001HYD FPOS LAL; LELAM=T; CFPFMT=LALON; OFF-LINE" "$cllistabbig" 'fullpos lalon'
- set_job jobl_ahfe_e001_fp_lam1 AHFE "Conf 001HYD FPOS LAM1; LELAM=T; CFPFMT=LELAM; C+I+E; OFF-LINE" "$cllistabbig" 'ALADIN fullpos + E zone'
- set_job jobl_ahfe_e001_fp_lam2 AHFE "Conf 001HYD FPOS LAM2=E927; LELAM=F; CFPFMT=LELAM; C+I+E; OFF-LINE" "$cllistab" 'ARPEGE fullpos + E zone'
+ set_job jobl_ahfe_e903_fp_mod AHFE "Conf 903HYD FPOS MOD; LELAM=T; CFPFMT=MODEL; OFF-LINE" "$cllistabbig" 'fullpos model'
+ set_job jobl_ahfe_e903_fp_gri1 AHFE "Conf 903HYD FPOS GRI1; LELAM=T; CFPFMT=LELAM; C+I; OFF-LINE" "$cllistabbig" 'fullpos subgrid'
+ set_job jobl_ahfe_e903_fp_gri2 AHFE "Conf 903HYD FPOS GRI2; LELAM=T; CFPFMT=LELAM; C+I; OFF-LINE" "$cllistabbig" 'fullpos extract'
+ set_job jobl_ahfe_e903_fp_lal AHFE "Conf 903HYD FPOS LAL; LELAM=T; CFPFMT=LALON; OFF-LINE" "$cllistabbig" 'fullpos lalon'
+ set_job jobl_ahfe_e903_fp_lam1 AHFE "Conf 903HYD FPOS LAM1; LELAM=T; CFPFMT=LELAM; C+I+E; OFF-LINE" "$cllistabbig" 'ALADIN fullpos + E zone'
+ set_job jobl_ahfe_e903_fp_lam2 AHFE "Conf 903HYD FPOS LAM2=E927; LELAM=F; CFPFMT=LELAM; C+I+E; OFF-LINE" "$cllistab" 'ARPEGE fullpos + E zone'
  set_job jobl_ahfe_e001_fp_ope2 AHFE "Conf 001HYD FPOS OPE2; LELAM=T; CFPFMT=LALON; OFF-LINE" "$cllistabbig" 'operational fullpos'
  set_job jobl_ahfe_e001_fp_opex AHFE "Conf 001HYD FPOS OPEX; LELAM=T; CFPFMT=LELAM; C+I; OFF-LINE" "$cllistabbig" 'export-like fullpos'
  set_job jobl_ahfe_e001_inl AHFE "Conf 001HYD FPOS INL; LELAM=T; CFPFMT=MODEL; IN-LINE" "$cllistabbig" 'fullpos in-line'
@@ -1137,14 +1137,14 @@ fi
 # 2.FPSA/ Off-line FULL-POS, "MODEL"
 #
 if [ "$CODE_JOB" = 'fpsa' ] ; then
- set_job jobg_fpsa FPSA 'Conf 001HYD FPOS; CFPFMT=MODEL; OFF-LINE' "$cllistabbig" 'Conf 001 fullpos model'
+ set_job jobg_fpsa FPSA 'Conf 903HYD FPOS; CFPFMT=MODEL; OFF-LINE' "$cllistabbig" 'Conf 903 fullpos model'
 fi
 
 #
 # 2.FPGA/ Off-line FULL-POS, "GAUSS"
 #
 if [ "$CODE_JOB" = 'fpga' ] ; then
- set_job jobg_fpga FPGA 'Conf 001HYD FPOS; CFPFMT=GAUSS; OFF-LINE' "$cllistabbig" 'Conf 001 fullpos gauss'
+ set_job jobg_fpga FPGA 'Conf 903HYD FPOS; CFPFMT=GAUSS; OFF-LINE' "$cllistabbig" 'Conf 903 fullpos gauss'
 fi
 
 #

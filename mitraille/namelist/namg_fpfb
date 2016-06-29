@@ -47,7 +47,7 @@
    LECMWF=.FALSE.,
    CUSTOP='h00',
    UTSTEP=900.,
-   LSLAG=.TRUE.,
+   LSLAG=.FALSE.,
    NSUPERSEDE=1,
  /
  &NAMARPHY

@@ -14,7 +14,7 @@ CYCLE='v_cycle'
 CNMEXP="FPLA"
 
 #------------------------------------------------------------
-# TEST CONF 001 + OFF-LINE 'LALON' FULL-POS: RECENT OPER ARP GEOMETRY
+# TEST OFF-LINE 'LALON' FULL-POS: RECENT OPER ARP GEOMETRY
 # Complete physics
 #------------------------------------------------------------
 

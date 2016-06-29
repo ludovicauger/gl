@@ -60,12 +60,12 @@
                    jobl_ah9e_e927_fp_aru 50000Mb	9999Mb	9999Mb	65000Mb
                jobl_ah9e_ee927_fp_arunes 5500Mb	9999Mb	9999Mb	11000Mb
 # ---     AHFE (2 and 3 procs not yet updated):
-                    jobl_ahfe_e001_fp_mod 5500Mb	9999Mb	9999Mb	11000Mb
-                   jobl_ahfe_e001_fp_gri1 5500Mb	9999Mb	9999Mb	11000Mb
-                   jobl_ahfe_e001_fp_gri2 5500Mb	9999Mb	9999Mb	11000Mb
-                    jobl_ahfe_e001_fp_lal 5500Mb	9999Mb	9999Mb	11000Mb
-                   jobl_ahfe_e001_fp_lam1 5500Mb	9999Mb	9999Mb	9000Mb
-                   jobl_ahfe_e001_fp_lam2 2500Mb	9999Mb	9999Mb	7000Mb
+                    jobl_ahfe_e903_fp_mod 5500Mb	9999Mb	9999Mb	11000Mb
+                   jobl_ahfe_e903_fp_gri1 5500Mb	9999Mb	9999Mb	11000Mb
+                   jobl_ahfe_e903_fp_gri2 5500Mb	9999Mb	9999Mb	11000Mb
+                    jobl_ahfe_e903_fp_lal 5500Mb	9999Mb	9999Mb	11000Mb
+                   jobl_ahfe_e903_fp_lam1 5500Mb	9999Mb	9999Mb	9000Mb
+                   jobl_ahfe_e903_fp_lam2 2500Mb	9999Mb	9999Mb	7000Mb
                    jobl_ahfe_e001_fp_ope2 8000Mb	9999Mb	9999Mb	13000Mb
                    jobl_ahfe_e001_fp_opex 5500Mb	9999Mb	9999Mb	11000Mb
                       jobl_ahfe_e001_inl 15000Mb	9999Mb	9999Mb	28000Mb

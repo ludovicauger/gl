@@ -45,33 +45,27 @@ echo " Get input files "
 echo ""
 set -x
 
-$CP ${FILE_PATH_PGD}/clay_fao.dir.gz        clay_fao.dir.gz
-gzip -d clay_fao.dir.gz
-$CP ${FILE_PATH_PGD}/clay_fao.hdr           clay_fao.hdr
+# * clay, sand
 
-$CP ${FILE_PATH_PGD}/sand_fao.dir.gz        sand_fao.dir.gz
-gzip -d sand_fao.dir.gz
-$CP ${FILE_PATH_PGD}/sand_fao.hdr           sand_fao.hdr
+$ECP ${FILE_PATH_PGD}/SAND_HWSD_MOY.dir      sand.dir
+$ECP ${FILE_PATH_PGD}/SAND_HWSD_MOY.hdr      sand.hdr
 
-$CP ${FILE_PATH_PGD}/ecoclimats_v2.dir.gz   ecoclimap.dir.gz
-gzip -d ecoclimap.dir.gz
-$CP ${FILE_PATH_PGD}/ecoclimats_v2.hdr      ecoclimap.hdr
+$ECP ${FILE_PATH_PGD}/CLAY_HWSD_MOY.dir      clay.dir
+$ECP ${FILE_PATH_PGD}/CLAY_HWSD_MOY.hdr      clay.hdr
 
-$CP ${FILE_PATH_PGD}/gtopo30.dir.gz         gtopo30.dir.gz
-gzip -d gtopo30.dir.gz
-$CP ${FILE_PATH_PGD}/gtopo30.hdr            gtopo30.hdr
+# * orography
 
-$CP ${FILE_PATH_PGD}/SAND_HWSD_MOY.dir.gz   SAND_HWSD_MOY.dir.gz
-gzip -d SAND_HWSD_MOY.dir.gz
-$CP ${FILE_PATH_PGD}/SAND_HWSD_MOY.hdr      SAND_HWSD_MOY.hdr
+$ECP ${FILE_PATH_PGD}/GMTED2010_075.EHdr.dir     gmted075.dir
+$ECP ${FILE_PATH_PGD}/GMTED2010_075.EHdr.hdr     gmted075.hdr
 
-$CP ${FILE_PATH_PGD}/CLAY_HWSD_MOY.dir.gz   CLAY_HWSD_MOY.dir.gz
-gzip -d CLAY_HWSD_MOY.dir.gz
-$CP ${FILE_PATH_PGD}/CLAY_HWSD_MOY.hdr      CLAY_HWSD_MOY.hdr
+# * ecoclimap
 
-$ECP ${FILE_PATH}/ecoclimapI_covers_param.bin ecoclimapI_covers_param.bin
-$ECP ${FILE_PATH}/ecoclimapII_af_covers_param.bin ecoclimapII_af_covers_param.bin
-$ECP ${FILE_PATH}/ecoclimapII_eu_covers_param.bin ecoclimapII_eu_covers_param.bin
+$ECP ${FILE_PATH_PGD}/ECOCLIMAP_I_GLOBAL_V1.3_BIELO.dir      ecoclimap.dir
+$ECP ${FILE_PATH_PGD}/ECOCLIMAP_I_GLOBAL_V1.3_BIELO.hdr      ecoclimap.hdr
+
+$ECP ${FILE_PATH_ECOCLIMAP}/ecoclimapI_covers_param.bin ecoclimapI_covers_param.bin
+$ECP ${FILE_PATH_ECOCLIMAP}/ecoclimapII_af_covers_param.bin ecoclimapII_af_covers_param.bin
+$ECP ${FILE_PATH_ECOCLIMAP}/ecoclimapII_eu_covers_param.bin ecoclimapII_eu_covers_param.bin
 
 #      ***************
 #      *  Execution  *

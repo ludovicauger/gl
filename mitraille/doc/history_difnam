@@ -2,7 +2,7 @@
  ============================================================
  | HISTORY OF NAMELIST MODIFICATIONS FROM CY36 TO CY43T1    |
  |----------------------------------------------------------|
- | Last update of this file: 11 May 2016                    |
+ | Last update of this file: 23 June 2016                   |
  ============================================================
 
  This content gives information in order to adapt namelists to a new cycle.
@@ -1074,7 +1074,7 @@
 
  =======================================================================================================================
 
- NAMELIST MODIFICATIONS CY43 -> CY43T1 (V02)
+ NAMELIST MODIFICATIONS CY43 -> CY43T1
 
 
  *** Elements modifies/modified elements:
@@ -1151,7 +1151,13 @@
                         addvar: LBACKGERENORM, LUSEWAVRENORM, LCONSTANTZFCE, LJCIMPACT
                         addvar: LBGPERT, LCHRESINCR, DELTA
 
-  NAMXFU              : addvar: LGUSTBYPOS
+  NAMXFU              : addvar: LGUSTBYPOS, LXVEIN
+
+  NEMCT0              : addvar: L_GPQ_BDIFF
+
+  NEMELBC0A           : addvar: LRFIRST, LUNBC
+
+  NEMVAR              : addvar: LPERTRELAX
 
  *** Elements ajoutes/added elements:
 

@@ -1,5 +1,5 @@
 
-TEMPLATE=jobl_ahfe_e001_fp_lal
+TEMPLATE=jobl_ahfe_e903_fp_gri2
 echo TEMPLATE=$TEMPLATE
 
 echo "@@ `date`"
@@ -17,7 +17,8 @@ CYCLE='v_cycle'
 CNMEXP="AHFE"
 
 #------------------------------------------------------------
-# SCRIPT TO RUN BASIC FULL-POS WITH CFPFMT='LALON'
+# SCRIPT TO RUN BASIC FULL-POS WITH CFPFMT='LELAM'
+# NATIVE GRID WITHOUT E-ZONE
 # Adiabatic
 #------------------------------------------------------------
 
@@ -34,7 +35,7 @@ set -x
 VERSION=`echo $CYCLE | tr [A-Z] [a-z]`
 echo $VERSION
 NAM_PATH=nam_path
-$CP ${NAM_PATH}/naml_ahfe_e001_fp_lal naml_ahfe_e001_fp_lal
+$CP ${NAM_PATH}/naml_ahfe_e903_fp_gri2 naml_ahfe_e903_fp_gri2
 
 sed \
  -e "s/XNCOMBFLEN/$NCOMBFLEN/" \
@@ -42,7 +43,7 @@ sed \
  -e "s/XLOPT_SCALAR/$LOPT_SCALAR/" \
  -e "s/substr6/$MBX_SIZE/" \
  -e "s/substrA/nb_proca/" -e "s/substrB/nb_procb/" -e "s/substrC/nb_proct/" \
-naml_ahfe_e001_fp_lal > namprovi
+naml_ahfe_e903_fp_gri2 > namprovi
 
 ## for increased output level     ##
 ## sed -e "s/NPRINTLEV=0/NPRINTLEV=1/" namprovi > namprovi_prov
@@ -142,8 +143,8 @@ echo " Save post-processing files "
 echo ""
 set -x
 
-OUTNAME="${CNMEXP}_LAL"
-$CP PF${CNMEXP}FRANX01+0000 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/${OUTNAME}
+OUTNAME="${CNMEXP}_GRI2"
+$CP PF${CNMEXP}BELG+0000 ${WORKDIR}/OUTPUT_FILES/${CYCLE}/${OUTNAME}
 
 set +x
 echo ""

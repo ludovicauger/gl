@@ -111,7 +111,7 @@ echo ""
 set -x
 
 # Initial conditions:
-$ECP ${FILE_PATH}/AROM_20091102r0_INIT ICMSH${CNMEXP}INIT
+$ECP ${FILE_PATH}/AROMALP1300_20160604r12_INIT ICMSH${CNMEXP}INIT
 
 # LBC:
 for iech in 00 01 02 03 04 05 06
@@ -125,7 +125,7 @@ do
    05) icoupl='005' ;;
    06) icoupl='006' ;;
  esac
- $ECP ${FILE_PATH}/AROM_20091102r0_COUPL00${iech}  ELSCF${CNMEXP}ALBC${icoupl}
+ $ECP ${FILE_PATH}/AROMALP1300_20160604r12_COUPL00${iech}  ELSCF${CNMEXP}ALBC${icoupl}
 done
 ## for iech in 00 01 02 03 04 05 06 07 08 09 10 11 12
 ## do
@@ -144,21 +144,21 @@ done
 ##    11) icoupl='011' ;;
 ##    12) icoupl='012' ;;
 ##  esac
-##  $ECP ${FILE_PATH}/AROM_20091102r0_COUPL00${iech}  ELSCF${CNMEXP}ALBC${icoupl}
+##  $ECP ${FILE_PATH}/AROMALP1300_20160604r12_COUPL00${iech}  ELSCF${CNMEXP}ALBC${icoupl}
 ## done
 
 # departure climatology for in-line FULL-POS:
-$ECP ${FILE_PATH}/clim_arome.m11 Const.Clim
+$ECP ${FILE_PATH}/clim_arome_ALP1300.m06 Const.Clim
 
 # arrival climatology for in-line FULL-POS:
-$ECP ${FILE_PATH}/clim_dap.franxl0025.m11 const.clim.FRANXL0025
+$ECP ${FILE_PATH}/clim_dap.franxl0013.m06 const.clim.FRANXL0013
 
 # Files for SURFEX:
-$ECP ${FILE_PATH}/AROM_20091102r0_TEST.fa ICMSH${CNMEXP}INIT.sfx
-$CP ICMSH${CNMEXP}INIT.sfx Const.Clim.sfx
-$ECP ${FILE_PATH}/ecoclimapI_covers_param.bin ecoclimapI_covers_param.bin
-$ECP ${FILE_PATH}/ecoclimapII_af_covers_param.bin ecoclimapII_af_covers_param.bin
-$ECP ${FILE_PATH}/ecoclimapII_eu_covers_param.bin ecoclimapII_eu_covers_param.bin
+$ECP ${FILE_PATH}/AROMALP1300_20160604r12_SURF ICMSH${CNMEXP}INIT.sfx
+$ECP ${FILE_PATH}/PGDFILE_lalon_ALP1300.fa Const.Clim.sfx
+$ECP ${FILE_PATH_ECOCLIMAP}/ecoclimapI_covers_param.bin ecoclimapI_covers_param.bin
+$ECP ${FILE_PATH_ECOCLIMAP}/ecoclimapII_af_covers_param.bin ecoclimapII_af_covers_param.bin
+$ECP ${FILE_PATH_ECOCLIMAP}/ecoclimapII_eu_covers_param.bin ecoclimapII_eu_covers_param.bin
 
 # Constants for RRTM radiation scheme:
 $ECP ${FILE_PATH_RRTMCST}/* .
@@ -256,14 +256,14 @@ done
 
 for iech in 03
 do
-  $CP PF${CNMEXP}FRANXL0025+00${iech} ${WORKDIR}/OUTPUT_FILES/${CYCLE}/${OUTNAME}_ech00${iech}.FRANXL0025
+  $CP PF${CNMEXP}FRANXL0013+00${iech} ${WORKDIR}/OUTPUT_FILES/${CYCLE}/${OUTNAME}_ech00${iech}.FRANXL0013
 done
 
-for iech in 03
-do
-  $CP AROMOUT_.00${iech}.des ${WORKDIR}/OUTPUT_FILES/${CYCLE}/${OUTNAME}_ech00${iech}.AROMOUT.des
-  $CP AROMOUT_.00${iech}.fa ${WORKDIR}/OUTPUT_FILES/${CYCLE}/${OUTNAME}_ech00${iech}.AROMOUT.fa
-done
+## for iech in 03
+## do
+##   $CP AROMOUT_.00${iech}.des ${WORKDIR}/OUTPUT_FILES/${CYCLE}/${OUTNAME}_ech00${iech}.AROMOUT.des
+##   $CP AROMOUT_.00${iech}.fa ${WORKDIR}/OUTPUT_FILES/${CYCLE}/${OUTNAME}_ech00${iech}.AROMOUT.fa
+## done
 
 set +x
 echo ""
