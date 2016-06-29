@@ -13,7 +13,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
  USE glkind,           ONLY: jpim,jprb
  USE griblist,         ONLY: glist,soft_check_key,print_gribkey
  USE namelist_control, ONLY: readkey,outgeo,rmisval, &
-                             printlev,iforce
+                             printlev,iforce,cape_version
  USE rotations
 
  IMPLICIT NONE
@@ -400,15 +400,39 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld)
        ! Check first if CAPE is already read from file
        inkey = readkey(j)
        CALL soft_check_key(inkey,readkey(1:nreadkey),nreadkey)
-       IF ( inkey%pos /= -1 .AND. inkey%pos /= j ) THEN
-         IF ( printlev > 0 ) WRITE(*,*) 'CAPE found in file'
-         allfld(:,:,j)=allfld(:,:,inkey%pos)
-       ELSE
+       
+       !IF ( inkey%pos /= -1 .AND. inkey%pos /= j ) THEN
+       !  IF ( printlev > 0 ) WRITE(*,*) 'CAPE found in file'
+       !  allfld(:,:,j)=allfld(:,:,inkey%pos)
+       !ELSE
          ! Calculate CAPE
          IF ( printlev > 0 ) WRITE(*,*) 'Enabling CAPE computation' 
-         CALL cape(j,nreadkey,readkey(1:nreadkey),outgeo, &
+
+         IF(cape_version == 0) THEN
+          CALL cape(j,nreadkey,readkey(1:nreadkey),outgeo, &
                  glist%afull,glist%bfull,allfld)
-       ENDIF
+         ELSEIF(cape_version == 1) THEN
+           CALL cape_ec(j,nreadkey,readkey(1:nreadkey),outgeo, &
+                 glist%afull,glist%bfull,glist%ahalf,&
+                 glist%bhalf,allfld)
+         ELSE
+           CALL ABORT
+         ENDIF
+      ! ENDIF
+
+     CASE(165)
+       ! Calculate CIN
+       inkey = readkey(j)
+       CALL soft_check_key(inkey,readkey(1:nreadkey),nreadkey)
+
+       IF ( printlev > 0 ) WRITE(*,*) 'Enabling CIN computation'
+
+       CALL cin_ec(j,nreadkey,readkey(1:nreadkey),outgeo, &
+                 glist%afull,glist%bfull,glist%ahalf,&
+                 glist%bhalf,allfld)
+
+   
+     
 
      CASE DEFAULT
 

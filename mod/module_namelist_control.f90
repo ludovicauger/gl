@@ -37,6 +37,7 @@ MODULE namelist_control
  CHARACTER(LEN=200) :: outfile = ' '
 
  INTEGER(KIND=jpim) :: time_unit                      ! Time unit according to GRIB1 table 4
+ INTEGER(KIND=jpim) :: cape_version                   ! Method of CAPE to be computed
 
  REAL(KIND=jprb)    :: afull(maxl),bfull(maxl),    &
             ahalf(maxl),bhalf(maxl),               &
@@ -164,7 +165,7 @@ MODULE namelist_control
            change_keys,do_shp,sfis,                &
            user_trans,                             &
            mlevlist,iforce,fstart,maxfl,           &
-           infile,outfile
+           infile,outfile,cape_version
  
  ! --------------------------------------------------------
  ! --------------------------------------------------------
@@ -280,6 +281,9 @@ MODULE namelist_control
   start_date = -1
   end_date   = -1
   out_int    = 1
+
+  !Default CAPE version
+  cape_version=0
 
   RETURN
 
