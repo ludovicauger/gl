@@ -120,11 +120,11 @@ $serial_cca_aprun_job{'ZSNPLAUNCH'} = 'module load cray-snplauncher' ;
 
 # Number of processors, OpenMP threads and pools
 if ( $job eq 'Forecast' or $job eq 'Dfi' ) {
- $nprocx=12;
- $nprocy=24;
+ $nprocx=16;
+ $nprocy=18;
 } else {
  $nprocx=12;
- $nprocy=16;
+ $nprocy=18;
 }
 
 if ( $ENV{IO_SERVER} eq "yes" ){
@@ -135,18 +135,18 @@ if ( $ENV{IO_SERVER} eq "yes" ){
 $nproc = $nprocx * $nprocy ;
 $nproc_fc=$nproc+$nproc_io;
 $ompthr_fc = 1 ;
-$taskspn = 24 / $ompthr_fc;
+$taskspn = 36 / $ompthr_fc;
 
 # Forecast and less memory consuming tasks
 $nodes_low = int(($nproc_fc-1) / $taskspn ) + 1 ;
 $tasks_low = $nproc_fc / $nodes_low ;
-$memory_low = int(64000/$tasks_low)-50 ;
+$memory_low = int(128000/$tasks_low)-50 ;
 
 # Assimilation and more memory consuming tasks
-$nodes_high = int(($nproc_fc-1) / 18) + 1 ;
+$nodes_high = int(($nproc_fc-1) / 36) + 1 ;
 $tasks_high = int( $nproc_fc / $nodes_high ) ;
 $nproc_high =  $nodes_high * $tasks_high ;
-$memory_high = int(64000/$tasks_high)-50 ;
+$memory_high = int(128000/$tasks_high)-50 ;
 $npools= $nproc_high ;
 
 # Canari pools, could be different
@@ -155,17 +155,17 @@ $npools_canari= 4;
 # OpenMP thread settings
 $ompthr_oim = 12;    # OI_main/SODA
 $ompthr_gl  = 8;     # gl_grib_api
-$ompthr_pis = 24;    # Prep_ini_surfex
+$ompthr_pis = 36;    # Prep_ini_surfex
 
 #4DVAR low resolution jobs
 $nprocx4 = $nprocx ;
 $nprocy4 = $nprocy / 2 ;
 $nproc4  = $nprocx4 * $nprocy4 ;
 
-$nodes_high4 = int(($nproc4-1) / 12) + 1 ;
+$nodes_high4 = int(($nproc4-1) / 24) + 1 ;
 $tasks_high4 = int( $nproc4 / $nodes_high4 ) ;
 $nproc4 = $nodes_high4 * $tasks_high4 ;
-$memory_high4 = int(64000/$tasks_high4)-50 ;
+$memory_high4 = int(128000/$tasks_high4)-50 ;
 
 # Copy the serial cca job
 %par_job = %serial_cca_job ;
@@ -311,10 +311,10 @@ $job_list{'Dfi'}{'ZZENV'}         = 'export XLSMPOPTS="STACK=134217728"';
 $job_list{'Dfi'}{'ZZMPI1'}        = 'export MP_TASK_AFFINITY=MCM';
 $job_list{'Dfi'}{'ZNPROC_IO'}     = 'export NPROC_IO='.$nproc_io;
 
-$job_list{'Forecast'}{'TASK_PER_NODE'} = $submit_type.'-l EC_tasks_per_node='.$tasks_low ;
-$job_list{'Forecast'}{'TOTAL_TASKS'}   = $submit_type.'-l EC_total_tasks='.$nproc_fc ;
+$job_list{'Forecast'}{'TASK_PER_NODE'} = $submit_type.'-l EC_tasks_per_node=1:'.$tasks_low ;
+$job_list{'Forecast'}{'TOTAL_TASKS'}   = $submit_type.'-l EC_total_tasks=1:'.$nproc_fc ;
 $job_list{'Forecast'}{'RESOURCES'}     = $submit_type.'-l EC_memory_per_task='.$memory_low.'MB' ;
-$job_list{'Forecast'}{'ENV'}           = $submit_type.'-v OMP_NUM_THREADS='.$ompthr_fc ;
+$job_list{'Forecast'}{'ENV'}           = $submit_type.'-v OMP_NUM_THREADS=1:'.$ompthr_fc ;
 if ( $ompthr_fc > 1 ){
 $job_list{'Forecast'}{'ZZOMPNES'}         = 'export OMP_NESTED=false';
 $job_list{'Forecast'}{'ZZOMPDYN'}         = 'export OMP_DYNAMIC=false';
