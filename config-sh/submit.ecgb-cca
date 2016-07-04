@@ -366,6 +366,7 @@ for $task ( 'Prep_ini_surfex','4DVprolog_surfex'){
  $job_list{$task}{'ZOMP_NUM_THREADS'} = 'export OMP_NUM_THREADS='.$ompthr_pis;
  $job_list{$task}{'ZOMP_STACKSIZE'}   = 'export OMP_STACKSIZE=128m';
  $job_list{$task}{'CLASS'}            = $submit_type.'-q nf';
+ $job_list{$task}{'ZDR_HOOK_NOT_MPI'} = 'export DR_HOOK_NOT_MPI=-1' ;
 }
 
 # gl_bd,Fldextr runs with OpenMP
@@ -386,6 +387,7 @@ for $task ( 'Prepare_pgd_lfi','Prepare_pgd_fa',
             'Prepare_pgd_lfi_Lowres','Prepare_pgd_fa_Lowres',
             'Femars'  ) {
   $job_list{$task}{'RESOURCES'} = $submit_type.'-l EC_memory_per_task=16000MB' ;
+  $job_list{$task}{'ZDR_HOOK_NOT_MPI'} = 'export DR_HOOK_NOT_MPI=-1' ;
 }
 $job_list{'Prepare_pgd_lfi'}{'ZZMODULE_LOAD'} = 'module load gdal/1.11.1 ';
 $job_list{'Prepare_pgd_fa'}{'ZZMODULE_LOAD'} = 'module load gdal/1.11.1 '; 

@@ -137,7 +137,7 @@ else
     [[ -s $FILE ]] || { echo "Could not find $FILE" ; exit 1 ; }
     ln -s $FILE .
   done
-  export DR_HOOK_NOT_MPI=1
+#  export DR_HOOK_NOT_MPI=1
   $MPPGL $BINDIR/CONVERT_ECOCLIMAP_PARAM || exit
   cp ecoclimap*.bin $ECODIR/. || exit
 fi
@@ -165,7 +165,7 @@ sed -e "s/CSURF_FILETYPE=CSURF_FILETYPE/CSURF_FILETYPE=\"$CSURF_FILETYPE\"/" \
 
 Cat_logs OPTIONS.nam
 
-export DR_HOOK_NOT_MPI=1
+#export DR_HOOK_NOT_MPI=1
 $MPPGL $BINDIR/PGD || exit
 
 if [[ ! -s $CPGDFILE.$TYPE ]]

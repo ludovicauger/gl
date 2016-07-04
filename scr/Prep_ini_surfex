@@ -77,7 +77,7 @@ if [ "$SURFEX_PREP" == yes ]; then
       "$NAMELIST" > OPTIONS.nam 
 
   # Run PREP
-  export DR_HOOK_NOT_MPI=1
+#  export DR_HOOK_NOT_MPI=1
   $MPPGL "$BINDIR"/PREP || exit
 
   # Cat logs

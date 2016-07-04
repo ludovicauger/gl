@@ -38,7 +38,8 @@ function conv {
   FA=$2
   LFI=$3
 
-  export DR_HOOK_NOT_MPI=1
+  DR_HOOK_NOT_MPI=${DR_HOOK_NOT_MPI:1}
+  export DR_HOOK_NOT_MPI=$DR_HOOK_NOT_MPI
   MPPEXEC_CONV=${MPPEXEC_CONV-$MPPEXEC}
 
   case $CONV_MODE in
