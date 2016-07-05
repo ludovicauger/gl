@@ -562,7 +562,7 @@ character(len=1) colon_char
 INTEGER(KIND=JPIM) :: icolon_len
 INTEGER(KIND=JPIM), parameter :: jpfirst = 6
 !!character(len=ilen) cline(jpfirst+nrows+1)
-character(len=ilen), allocatable :: cline(:)
+character(len=ilen), pointer :: cline(:)
 INTEGER(KIND=JPIM) :: nlines, trace_info(6), len_statbuf, size_statbuf
 logical, allocatable :: LLskip_this(:)
 INTEGER(KIND=JPIM), parameter :: iprint_mdi_def = 1 ! print NULL=1 (def), print the value itself=0
@@ -989,7 +989,7 @@ if (LLio .and. .not.LLprint_imm) then
 endif
 
 if (allocated(LLskip_this)) deallocate(LLskip_this)
-if (allocated(cline)) deallocate(cline)
+if (associated(cline)) deallocate(cline) ; nullify(cline)
 if (allocated(poolnos)) deallocate(poolnos)
 if (allocated(rownums)) deallocate(rownums)
 
