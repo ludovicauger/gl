@@ -340,7 +340,6 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
         # SYNOPS
         if [[ $SYNOP_OBS -eq 1 || $AIRCRAFT_OBS -eq 1 || \
                $BUOY_OBS -eq 1 || $TEMP_OBS -eq 1     || $PILOT_OBS -eq 1 ]]; then
-
       if [[ $USEOBSOUL -eq 1 ]]; then
           echo "conv     OBSOUL   conv             ${YMD} ${HH}">> refdata
           ln -sf "$OBSOUL" ./OBSOUL.conv
@@ -365,7 +364,7 @@ if [[ $ANAATMO = 3DVAR || $ANAATMO = 4DVAR ]]; then
         if [ "$AMV_OBS" -eq 1 ]; then
           echo "geow     BUFR     geowind          ${YMD} ${HH}">>refdata
           ln -sf "$WRK"/oulan/sato7 ./BUFR.geow
-          cat "${HM_LIB}"/nam/param_bator.cfg.geow >> ./param.cfg
+          cat "${HM_LIB}"/nam/param_bator.cfg.geow.${AMV_SOURCE} >> ./param.cfg
         fi
     
         # GPS-RO 

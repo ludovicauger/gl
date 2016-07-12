@@ -112,7 +112,7 @@ elif [ $OFORMAT = "BUFR" ]; then
     fi
 
     if [ $AMV_OBS -eq 1 ];then
-      OBSLIST_SAT="$OBSLIST_SAT/SLS"
+      OBSLIST_SAT="$OBSLIST_SAT/SAT7"
     fi
 
     if [ $AMSUA_OBS -eq 1 ] || [ $AMSUB_OBS -eq 1 ] ;then

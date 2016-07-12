@@ -430,12 +430,13 @@ export NBZONVAR_EW
 export SYNOP_OBS=1             # All SYNOP including SHIP
 export AIRCRAFT_OBS=1          # AMDAR, AIREP, ACARS
 export BUOY_OBS=1              # BUOY
-export AMV_OBS=0               # Satob geowind
 export TEMP_OBS=1              # TEMP, TEMPSHIP
 export PILOT_OBS=1             # Pilot, Europrofiler
 export CONV_SOURCE=mars        # mars: data from mars 
                                # gts: "raw" GTS BUFR, 
                                # local: DIY -- good luck!
+export AMV_OBS=0               # Satob geowind
+export AMV_SOURCE=mars         # ears:EUMETCast|mars:MARS|local:NWCSAF (N/A)
 export SEVIRI_OBS=0            # Seviri radiances
 export AMSUA_OBS=0             # AMSU-A
 export AMSUB_OBS=0             # AMSU-B, MHS
