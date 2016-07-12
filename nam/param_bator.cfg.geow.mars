@@ -1,0 +1,375 @@
+
+#  MARS AMV 1
+BEGIN geowind
+57 0 4 21
+codage       1  310195
+codage       2  222000
+codage       3  236000
+codage       4  101103
+codage       5  031031
+codage       6  001031
+codage       7  001032
+codage       8  101004
+codage       9  033007
+codage      10  222000
+codage      11  237000
+codage      12  001031
+codage      13  001032
+codage      14  101004
+codage      15  033252
+codage      16  222000
+codage      17  237000
+codage      18  001031
+codage      19  001032
+codage      20  101004
+codage      21  033253
+codage      22  222000
+codage      23  237000
+codage      24  001031
+codage      25  001032
+codage      26  101004
+codage      27  033007
+codage      28  222000
+codage      29  237000
+codage      30  001031
+codage      31  001032
+codage      32  101004
+codage      33  033252
+codage      34  222000
+codage      35  237000
+codage      36  001031
+codage      37  001032
+codage      38  101004
+codage      39  033253
+codage      40  222000
+codage      41  237000
+codage      42  001031
+codage      43  001032
+codage      44  101004
+codage      45  033007
+codage      46  222000
+codage      47  237000
+codage      48  001031
+codage      49  001032
+codage      50  101004
+codage      51  033252
+codage      52  222000
+codage      53  237000
+codage      54  001031
+codage      55  001032
+codage      56  101004
+codage      57  033253
+offset       1      24  offset for QI_3 (eumetsat & tokyo)
+offset       2      28  offset for QI_1 (NOAA)
+offset       3      14  offset for QI_2 (NOAA)
+offset       4      48  offset for QI_2 (eumetsat & tokyo)
+values       1  001007  SATELLITE IDENTIFIER
+values       2  001031  IDENTIFICATION OF ORIGINATING/GENERATING CENTRE (SEE NOTE 10)
+values       3  002196  SATELLITE CLASSIFICATION
+values       4  002221  SEGMENT SIZE AT NADIR IN X DIRECTION
+values       5  002222  SEGMENT SIZE AT NADIR IN Y DIRECTION
+values       6  004001  YEAR
+values      12  005001  LATITUDE (HIGH ACCURACY)
+values      13  006001  LONGITUDE (HIGH ACCURACY)
+values      14  002252  SATELLITE INSTRUMENT DATA USED IN PROCESSING
+values      15  002023  SATELLITE DERIVED WIND COMPUTATION METHOD
+values      16  007004  PRESSURE
+values      17  011001  WIND DIRECTION
+values      18  011002  WIND SPEED
+values      19  002197  SATELLITE CHANNEL CENTRE FREQUENCY
+values      20  002198  SATELLITE CHANNEL BAND WIDTH
+values      21  012193  COLDEST CLUSTER TEMPERATURE
+values      22  002231  HEIGHT ASSIGNMENT METHOD
+values      23  002232  TRACER CORRELATION METHOD
+values      24  008012  LAND/SEA QUALIFIER
+values      25  007024  SATELLITE ZENITH ANGLE
+values     211  033007  % CONFIDENCE
+END geowind
+
+#  MARS AMV 2
+BEGIN geowind
+27 0 4 21
+codage       1  310195
+codage       2  222000
+codage       3  236000
+codage       4  101103
+codage       5  031031
+codage       6  001031
+codage       7  001032
+codage       8  101010
+codage       9  033007
+codage      10  222000
+codage      11  237000
+codage      12  001031
+codage      13  001032
+codage      14  101010
+codage      15  033007
+codage      16  222000
+codage      17  237000
+codage      18  001031
+codage      19  001032
+codage      20  101010
+codage      21  033007
+codage      22  222000
+codage      23  237000
+codage      24  001031
+codage      25  001032
+codage      26  101010
+codage      27  033007
+offset       1      24  offset for QI_3 (eumetsat & tokyo)
+offset       2      28  offset for QI_1 (NOAA)
+offset       3      14  offset for QI_2 (NOAA)
+offset       4      48  offset for QI_2 (eumetsat & tokyo)
+values       1  001007  SATELLITE IDENTIFIER
+values       2  001031  IDENTIFICATION OF ORIGINATING/GENERATING CENTRE (SEE NOTE 10)
+values       3  002196  SATELLITE CLASSIFICATION
+values       4  002221  SEGMENT SIZE AT NADIR IN X DIRECTION
+values       5  002222  SEGMENT SIZE AT NADIR IN Y DIRECTION
+values       6  004001  YEAR
+values      12  005001  LATITUDE (HIGH ACCURACY)
+values      13  006001  LONGITUDE (HIGH ACCURACY)
+values      14  002252  SATELLITE INSTRUMENT DATA USED IN PROCESSING
+values      15  002023  SATELLITE DERIVED WIND COMPUTATION METHOD
+values      16  007004  PRESSURE
+values      17  011001  WIND DIRECTION
+values      18  011002  WIND SPEED
+values      19  002197  SATELLITE CHANNEL CENTRE FREQUENCY
+values      20  002198  SATELLITE CHANNEL BAND WIDTH
+values      21  012193  COLDEST CLUSTER TEMPERATURE
+values      22  002231  HEIGHT ASSIGNMENT METHOD
+values      23  002232  TRACER CORRELATION METHOD
+values      24  008012  LAND/SEA QUALIFIER
+values      25  007024  SATELLITE ZENITH ANGLE
+values     211  033007  % CONFIDENCE
+END geowind
+
+#  MARS AMV 3
+BEGIN geowind
+39 0 4 21
+codage       1  310195
+codage       2  222000
+codage       3  236000
+codage       4  101103
+codage       5  031031
+codage       6  001031
+codage       7  001032
+codage       8  101004
+codage       9  033007
+codage      10  222000
+codage      11  237000
+codage      12  001031
+codage      13  001032
+codage      14  101004
+codage      15  033252
+codage      16  222000
+codage      17  237000
+codage      18  001031
+codage      19  001032
+codage      20  101004
+codage      21  033253
+codage      22  222000
+codage      23  237000
+codage      24  001031
+codage      25  001032
+codage      26  101004
+codage      27  033007
+codage      28  222000
+codage      29  237000
+codage      30  001031
+codage      31  001032
+codage      32  101004
+codage      33  033252
+codage      34  222000
+codage      35  237000
+codage      36  001031
+codage      37  001032
+codage      38  101004
+codage      39  033253
+offset       1      24  offset for QI_3 (eumetsat & tokyo)
+offset       2      28  offset for QI_1 (NOAA)
+offset       3      14  offset for QI_2 (NOAA)
+offset       4      48  offset for QI_2 (eumetsat & tokyo)
+values       1  001007  SATELLITE IDENTIFIER
+values       2  001031  IDENTIFICATION OF ORIGINATING/GENERATING CENTRE (SEE NOTE 10)
+values       3  002196  SATELLITE CLASSIFICATION
+values       4  002221  SEGMENT SIZE AT NADIR IN X DIRECTION
+values       5  002222  SEGMENT SIZE AT NADIR IN Y DIRECTION
+values       6  004001  YEAR
+values      12  005001  LATITUDE (HIGH ACCURACY)
+values      13  006001  LONGITUDE (HIGH ACCURACY)
+values      14  002252  SATELLITE INSTRUMENT DATA USED IN PROCESSING
+values      15  002023  SATELLITE DERIVED WIND COMPUTATION METHOD
+values      16  007004  PRESSURE
+values      17  011001  WIND DIRECTION
+values      18  011002  WIND SPEED
+values      19  002197  SATELLITE CHANNEL CENTRE FREQUENCY
+values      20  002198  SATELLITE CHANNEL BAND WIDTH
+values      21  012193  COLDEST CLUSTER TEMPERATURE
+values      22  002231  HEIGHT ASSIGNMENT METHOD
+values      23  002232  TRACER CORRELATION METHOD
+values      24  008012  LAND/SEA QUALIFIER
+values      25  007024  SATELLITE ZENITH ANGLE
+values     211  033007  % CONFIDENCE
+END geowind
+
+#  MARS AMV 4
+BEGIN geowind
+74 0 4 21
+codage       1  001007
+codage       2  001031
+codage       3  002020
+codage       4  002028
+codage       5  002029
+codage       6  004001
+codage       7  004002
+codage       8  004003
+codage       9  004004
+codage      10  004005
+codage      11  004006
+codage      12  005001
+codage      13  006001
+codage      14  002152
+codage      15  002023
+codage      16  007004
+codage      17  011001
+codage      18  011002
+codage      19  002153
+codage      20  002154
+codage      21  012071
+codage      22  002163
+codage      23  002164
+codage      24  008012
+codage      25  007024
+codage      26  002057
+codage      27  008021
+codage      28  004001
+codage      29  004002
+codage      30  004003
+codage      31  004004
+codage      32  008021
+codage      33  004024
+codage      34  110004
+codage      35  008021
+codage      36  004004
+codage      37  004005
+codage      38  004006
+codage      39  008021
+codage      40  004004
+codage      41  004005
+codage      42  004006
+codage      43  011001
+codage      44  011002
+codage      45  103010
+codage      46  002163
+codage      47  007004
+codage      48  012001
+codage      49  222000
+codage      50  236000
+codage      51  101103
+codage      52  031031
+codage      53  001031
+codage      54  001032
+codage      55  101010
+codage      56  033007
+codage      57  222000
+codage      58  237000
+codage      59  001031
+codage      60  001032
+codage      61  101010
+codage      62  033007
+codage      63  222000
+codage      64  237000
+codage      65  001031
+codage      66  001032
+codage      67  101010
+codage      68  033007
+codage      69  222000
+codage      70  237000
+codage      71  001031
+codage      72  001032
+codage      73  101010
+codage      74  033007
+offset       1      24  offset for QI_3 (eumetsat & tokyo)
+offset       2      28  offset for QI_1 (NOAA)
+offset       3      14  offset for QI_2 (NOAA)
+offset       4      48  offset for QI_2 (eumetsat & tokyo)
+values       1  001007  SATELLITE IDENTIFIER
+values       2  001031  IDENTIFICATION OF ORIGINATING/GENERATING CENTRE
+values       3  002020  SATELLITE CLASSIFICATION
+values       4  002028  SEGMENT SIZE AT NADIR IN X-DIRECTION
+values       5  002029  SEGMENT SIZE AT NADIR IN Y-DIRECTION
+values       6  004001  YEAR
+values      12  005001  LATITUDE (HIGH ACCURACY)
+values      13  006001  LONGITUDE (HIGH ACCURACY)
+values      14  002152  SATELLITE INSTRUMENT USED IN DATA PROCESSING
+values      15  002023  SATELLITE-DERIVED WIND COMPUTATION METHOD
+values      16  007004  PRESSURE
+values      17  011001  WIND DIRECTION
+values      18  011002  WIND SPEED
+values      19  002153  SATELLITE CHANNEL CENTRE FREQUENCY
+values      20  002154  SATELLITE CHANNEL BAND WIDTH
+values      21  012071  COLDEST CLUSTER TEMPERATURE
+values      22  002163  HEIGHT ASSIGNMENT METHOD
+values      23  002164  TRACER CORRELATION METHOD
+values      24  008012  LAND/SEA QUALIFIER
+values      25  007024  SATELLITE ZENITH ANGLE
+values     211  033007  % CONFIDENCE
+END geowind
+
+#  MARS AMV 5
+BEGIN geowind
+27 0 4 21
+codage       1  310014
+codage       2  222000
+codage       3  236000
+codage       4  101103
+codage       5  031031
+codage       6  001031
+codage       7  001032
+codage       8  101010
+codage       9  033007
+codage      10  222000
+codage      11  237000
+codage      12  001031
+codage      13  001032
+codage      14  101010
+codage      15  033007
+codage      16  222000
+codage      17  237000
+codage      18  001031
+codage      19  001032
+codage      20  101010
+codage      21  033007
+codage      22  222000
+codage      23  237000
+codage      24  001031
+codage      25  001032
+codage      26  101010
+codage      27  033007
+offset       1      24  offset for QI_3 (eumetsat & tokyo)
+offset       2      28  offset for QI_1 (NOAA)
+offset       3      14  offset for QI_2 (NOAA)
+offset       4      48  offset for QI_2 (eumetsat & tokyo)
+values       1  001007  SATELLITE IDENTIFIER
+values       2  001031  IDENTIFICATION OF ORIGINATING/GENERATING CENTRE (SEE NOTE 10)
+values       3  002020  SATELLITE CLASSIFICATION
+values       4  002028  SEGMENT SIZE AT NADIR IN X DIRECTION
+values       5  002029  SEGMENT SIZE AT NADIR IN Y DIRECTION
+values       6  004001  YEAR
+values      12  005001  LATITUDE (HIGH ACCURACY)
+values      13  006001  LONGITUDE (HIGH ACCURACY)
+values      14  002152  SATELLITE INSTRUMENT USED IN DATA PROCESSING(6)
+values      15  002023  SATELLITE DERIVED WIND COMPUTATION METHOD
+values      16  007004  PRESSURE
+values      17  011001  WIND DIRECTION
+values      18  011002  WIND SPEED
+values      19  002153  SATELLITE CHANNEL CENTRE FREQUENCY
+values      20  002154  SATELLITE CHANNEL BAND WIDTH
+values      21  012071  COLDEST CLUSTER TEMPERATURE
+values      22  002163  HEIGHT ASSIGNMENT METHOD
+values      23  002164  TRACER CORRELATION METHOD
+values      24  008012  LAND/SEA QUALIFIER
+values      25  007024  SATELLITE ZENITH ANGLE
+values     211  033007  % CONFIDENCE
+END geowind
+
