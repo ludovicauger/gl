@@ -59,6 +59,8 @@ sub get_job
 
    # Job specific changes
 
+   $job_list{'Climate'}{'ZDR_HOOK_NOT_MPI'} = 'export DR_HOOK_NOT_MPI=1' ;
+
    $job_list{'Bator'}{'ZNPOOLS_CANARI'} = 'export NPOOLS_CANARI='.$nproc ;
 
    $job_list{'Canari'}{'ZNPROCX'} = 'export NPROCX=1' ;
