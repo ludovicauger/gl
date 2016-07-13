@@ -350,6 +350,16 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
          family PostAnalysis
                trigger ( Analysis == complete )
            task Archive_odb
+           family MakeODB2
+              complete [ $ENV{MAKEODB2} eq "no" ]
+              if (( $ENV{SYNOP_OBS} == 1 || $ENV{BUOY_OBS} == 1 ) and ( &Env('ANASURF','@EEE@') ne "none" ))
+                 task makeodb2_conv_sfc
+                     edit ARGS sfc ECMA conv
+              endif
+              if ( &Env('ANAATMO','@EEE@') =~ /[34]DVAR/ ) 
+                include makeodb2.inc
+              endif
+           endfamily MakeODB2
     if($ENV{CONVERTFA} eq 'yes' and $ENV{ARCHIVE_FORMAT} eq 'grib' )
              task Makegrib_an
     endif

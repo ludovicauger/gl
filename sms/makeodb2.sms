@@ -1,0 +1,14 @@
+%include <sms.h>
+%include <hosts.h>
+
+%manual
+odb2 file generation
+%end
+
+%ENVT% MakeODB2 %ARGS%
+
+%include <end.h>
+
+%comment
+$Id$
+%end

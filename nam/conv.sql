@@ -53,4 +53,5 @@ SELECT
     mf_vertco_type@body        ,
     mf_log_p@body              ,
     mf_stddev@body
-FROM desc,timeslot_index,hdr,modsurf,conv,body,errstat;
+FROM desc,timeslot_index,hdr,modsurf,conv,body,errstat
+WHERE obstype>=1 AND obstype<=6;

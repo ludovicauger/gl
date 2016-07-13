@@ -17,40 +17,6 @@ if [ "${ARSTRATEGY-medium}" != minimum ]; then
          tar cvf $ODB.tar $ODB
          mv -f $ODB.tar $ARCHIVE/.
       done
-      if [ "${MAKEODB2-no}" = yes ]; then
-         export ODB_FEBINPATH=${BINDIR}
-         mkdir -p ODB2wrk
-         cd ODB2wrk/
-         echo "Creating ODB2 files"
-# CANARI ODB2 file
-         if [ $ANASURF != none ] ; then
-            cp -r ../odb_can .
-            cd odb_can/ECMA.conv/
-            $HM_LIB/src/odb/scripts/dcagen
-            cd ../..
-            odb_migrator odb_can/ECMA.conv "${HM_LIB}"/nam/surf.sql canECMAconv${DTG}.odb 2>&1
-            mv -f canECMAconv${DTG}.odb $ARCHIVE/.
-         fi
-# 3DVAR Conventional ECMA ODB2 file
-         if [ $ANAATMO = 3DVAR ] ; then
-            cp -r ../odbvar .
-            cd odbvar/ECMA.conv/
-            $HM_LIB/src/odb/scripts/dcagen
-            cd ../..
-            odb_migrator odbvar/ECMA.conv "${HM_LIB}"/nam/conv.sql 3dvECMAconv${DTG}.odb 2>&1
-            mv -f 3dvECMAconv${DTG}.odb $ARCHIVE/.
-# 3DVAR Conventional CCMA ODB2 file
-            cp -r ../odb_ccma .
-            cd odb_ccma/CCMA/
-            $HM_LIB/src/odb/scripts/dcagen
-            cd ../..
-            odb_migrator odb_ccma/CCMA "${HM_LIB}"/nam/conv.sql 3dvCCMAconv${DTG}.odb 2>&1
-            mv -f 3dvCCMAconv${DTG}.odb $ARCHIVE/.
-         fi
-         cd ..
-         rm -rf ODB2wrk
-         echo "Created ODB2 files"
-      fi
    fi
 fi
 trap 0
