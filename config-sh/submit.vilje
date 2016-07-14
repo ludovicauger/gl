@@ -273,6 +273,8 @@ $job_list{'Prepare_pgd_lfi'}{'ZDR_HOOK_NOT_MPI'} = 'export DR_HOOK_NOT_MPI=1' ;
 $job_list{'Prepare_pgd_lfi'}{'ZMPPGL'} = 'export MPPGL="mpiexec_mpt -np 1"';
 $job_list{'Prepare_pgd_fa'}{'ZDR_HOOK_NOT_MPI'} = 'export DR_HOOK_NOT_MPI=1' ;
 $job_list{'Prepare_pgd_fa'}{'ZMPPGL'} = 'export MPPGL="mpiexec_mpt -np 1"';
+$job_list{'Prep_ini_surfex'}{'ZDR_HOOK_NOT_MPI'} = 'export DR_HOOK_NOT_MPI=1' ;
+$job_list{'Prep_ini_surfex'}{'ZMPPGL'} = 'export MPPGL="mpiexec_mpt -np 1"';
 
 # CANARI
 $job_list{'Canari'}{'WALLTIME'} = $submit_type.' -l walltime=00:20:00';
