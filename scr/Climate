@@ -116,7 +116,7 @@ EOF
 
 env | grep GRIB
 
- $ZMPPGL $BINDIR/gl_grib_api -n namgl || exit 1
+ $MPPGL $BINDIR/gl_grib_api -n namgl || exit 1
 
  mv PGD.lfi $LCLIMDIR/PGD.lfi
 
