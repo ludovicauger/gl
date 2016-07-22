@@ -49,7 +49,7 @@ endif
    include build.inc
 
    task Wrapup
-      trigger ( CollectLogs == complete && InitRun == complete )
+      trigger ( CollectLogs == complete && InitRun == complete && Build == complete )
 
 endsuite
 
