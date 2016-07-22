@@ -537,7 +537,7 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
 
             family Extract4ver
                task FetchOBS
-                  complete [ $ENV{OBSEXTR} eq 'none' or &Env('ENSCTL','@EEE@') ne '@EEE@' ]
+                  complete [ $ENV{OBSEXTR} eq 'none' or ( ( &Env('ENSCTL','@EEE@') ne '@EEE@' ) and ( '@EEE@' ne '-1' )) ]
               family Fldextr_all
                   complete [ $ENV{FLDEXTR} eq 'no' ]
     loop(N,1,$ENV{FLDEXTR_TASKS})
