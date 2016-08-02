@@ -131,7 +131,7 @@ TYPE TYPE_GOM_INTERP
   INTEGER(KIND=JPIM) :: SET_LON               ! Returns the longitude to interpolate to     
 END TYPE
 
-INTEGER(KIND=JPIM), PARAMETER :: NGOMVAR = 67 ! Number of GOM variables (GOM**1)
+INTEGER(KIND=JPIM), PARAMETER :: NGOMVAR = 69 ! Number of GOM variables (GOM**1)
  
 TYPE TYPE_GVAR
   CHARACTER(LEN=10)  :: VAR_NAME
@@ -228,7 +228,8 @@ TYPE(TYPE_GOM_INTERP), PARAMETER :: GINTERP=TYPE_GOM_INTERP(1,2,3,4,5,6,7,8,9,10
 TYPE TYPE_GOM_ID
   INTEGER(KIND=JPIM) :: LAT, LON, U, V, T, Q, O3, L, I, A, GHG,  AERO, PHYS, S, R, G,  &
     & UL, VL, TL, QL, SP, OROG, CORI, GNORDL, GNORDM, SB_Q, SG_F, RR_T, RR_W, RR_IC, CL_TCLS, &
-    & CL_HUCLS, X2_PRWA, X2_PRSN, VF_Z0F, VF_ALBF, VF_EMISF, VF_LSM, VF_VEG, VF_CVL, &
+    & CL_HUCLS, CL_UCLS, CL_VCLS, CL_NUCLS, CL_NVCLS, &
+    & X2_PRWA, X2_PRSN, VF_Z0F, VF_ALBF, VF_EMISF, VF_LSM, VF_VEG, VF_CVL, &
     & VF_CVH, VF_TVL, VF_TVH, VF_CI, VF_UCUR, VF_VCUR, VV_ARG, VV_SAB, VV_HV, VV_Z0H, &
     & WS_CHAR, VD_10NU, VD_10NV, VD_UPD, VD_Z0F, VX_ORO, VX_TSC, VX_SNO, EST, ESN, ET2, EH2, &
     & EV1, EZ, EH, RR_T_OCEAN, CHEM_ASSIM
@@ -238,7 +239,7 @@ END TYPE
 ! in the type definition above, e.g. u=1, v=2 etc. which would be better)
 TYPE(TYPE_GOM_ID), PARAMETER :: GID=TYPE_GOM_ID(1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,&
   & 16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,&
-  & 43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67)
+  & 43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69)
 
 ! GOM**4 GOM names and number of dimensions
 ! NOTE: due to Fortran 90 rules, each string here must be padded to 10 characters.
@@ -286,6 +287,10 @@ TYPE(TYPE_GVAR), PARAMETER :: GVAR(NGOMVAR) = (/&
   ! Group CL
   & TYPE_GVAR('cl_tcls   ',1),&! 2m temperature (group CL=CLS)
   & TYPE_GVAR('cl_hucls  ',1),&! 2m humidity (group CL=CLS)
+  & TYPE_GVAR('cl_ucls   ',1),&! 10m u-wind (group CL=CLS)
+  & TYPE_GVAR('cl_vcls  ',1),&! 10m v-wind (group CL=CLS)
+  & TYPE_GVAR('cl_nucls   ',1),&! 10m neutral u-wind (group CL=CLS)
+  & TYPE_GVAR('cl_nvcls  ',1),&! 10m neutral v-wind (group CL=CLS)
   ! Group X2
   & TYPE_GVAR('x2_prwa   ',1),&! Liquid precipitation fields in CANARI (group X2=XTRP2)
   & TYPE_GVAR('x2_prsn   ',1),&! Solid precipitation fields in CANARI (group X2=XTRP2)

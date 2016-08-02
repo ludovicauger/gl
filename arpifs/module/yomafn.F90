@@ -555,6 +555,8 @@ TYPE(FPDSPHY) :: GFP_XTCC    ! Total Cloud cover
 TYPE(FPDSPHY) :: GFP_X10U    ! 10 meters U-component of wind
 TYPE(FPDSPHY) :: GFP_X10V    ! 10 meters V-component of wind
 TYPE(FPDSPHY) :: GFP_X10FF   ! 10 meters wind
+TYPE(FPDSPHY) :: GFP_X10NU   ! 10 meters U-neutral wind
+TYPE(FPDSPHY) :: GFP_X10NV   ! 10 meters V-neutral wind
 TYPE(FPDSPHY) :: GFP_X2T     ! 2 meters Temerature
 TYPE(FPDSPHY) :: GFP_X2SH    ! 2 meters Specific Humidity
 TYPE(FPDSPHY) :: GFP_X2RH    ! 2 meters Relative Humidity

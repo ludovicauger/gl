@@ -986,7 +986,7 @@ if (OBSTYP = satem) then
 
     if (SENSOR = msg) then
 
-        if PRESS in (1) then fail(CONSTANT); endif;
+        if PRESS in (1 ) then fail(CONSTANT); endif;
 
         if (RLSMASK >= 0.1) then  ! terre
            if PRESS in (4,5,6,7,8) then fail(CONSTANT); endif;

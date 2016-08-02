@@ -785,6 +785,11 @@ ENDIF
 !     Numerical security (use of an algorithm inspired by the one of the
 !     mass-flux type deep convection routines).
 
+<<<<<<< HEAD
+=======
+!IF (.NOT.LGWDSPNL) THEN
+  !
+>>>>>>> modifs pour assim globale surfex
   DO JLEV=KTDIA,KLEV
     DO JLON=KIDIA,KFDIA
       IF (JLEV == KTDIA) THEN
@@ -820,6 +825,11 @@ ENDIF
       ENDIF
     ENDDO
   ENDDO
+<<<<<<< HEAD
+=======
+!ENDIF
+!*
+>>>>>>> modifs pour assim globale surfex
 
 !     INITIALIZATION OF THE LOCAL VARIABLES
 
@@ -870,6 +880,10 @@ ZRAPPH(:,:)=0.0_JPRB
 !     NUMERICAL SECURITY (USE OF AN ALGORITHM INSPIRED BY THE ONE OF THE
 !     MASS-FLUX TYPE DEEP CONVECTION ROUTINES).
 
+<<<<<<< HEAD
+=======
+!IF (.NOT.LGWDSPNL) THEN
+>>>>>>> modifs pour assim globale surfex
   DO JLEV=KLEV,KTDIA,-1
     DO JLON=KIDIA,KFDIA
       ZALPHA=0.0_JPRB
@@ -1148,6 +1162,7 @@ IF(.NOT.LGWDSPNL) THEN
       ZVSUR(JLON)=ZVSUR(JLON)+0.5_JPRB*(ZV5(JLON,JLEV)+ZV5(JLON,JLEV+1))*ZAUSR
     ENDDO
   ENDDO
+<<<<<<< HEAD
 ELSE
   DO JLEV=KTDIA,KLEV
     DO JLON=KIDIA,KFDIA
@@ -1158,6 +1173,21 @@ ELSE
   ENDDO
   PSTRDU(:,:)=0.0
   PSTRDV(:,:)=0.0
+=======
+  !
+ELSE
+   DO JLEV=KTDIA,KLEV
+     DO JLON=KIDIA,KFDIA
+       ZUSUR(JLON)=ZUSUR(JLON)+PSTRDU(JLON,JLEV)*PRAPTRAJ(JLON,JLEV)
+       ! PU(JLON,KLEV)=PU(JLON,KLEV)+PSTRDU(JLON,JLEV)*PRAPTRAJ(JLON,JLEV)
+       ZVSUR(JLON)=ZVSUR(JLON)+PSTRDV(JLON,JLEV)*PRAPTRAJ(JLON,JLEV)
+     ENDDO
+   ENDDO
+   !
+   PSTRDU(:,:)=0.0
+   PSTRDV(:,:)=0.0
+
+>>>>>>> modifs pour assim globale surfex
 ENDIF
 
 !*

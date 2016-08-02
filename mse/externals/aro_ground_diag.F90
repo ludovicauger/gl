@@ -1,9 +1,9 @@
 SUBROUTINE ARO_GROUND_DIAG( KBL, KGPCOMP, KLON, KST, KEND, &
      & KLEV, KORDER, KDGUNG, KDGUXG,KDLUNG, KDLUXG,OSURFEX_KFROM,&
-     & PZS, PFEV, PUN, PVN, PHEIGHT, PLWNET, PSWNET,PINDX, PINDY, &
-     & PQS, PGZ0, PGZ0H, PT2M, PQ2M, PRH2M, PU10M, PV10M, PFCLL, PFCLN, &
-     & PFEVL, PFEVN, PSSO_STDEV, PTWSNOW , PBUDLW, PBUDSW, PLE, PTOWN, &
-     & PCD                                                             )
+     & PZS, PFEV, PUM, PVM, PHEIGHT, PLWNET, PSWNET,PINDX, PINDY, &
+     & PQS, PGZ0, PGZ0H, PT2M, PQ2M, PRH2M, PU10M, PV10M, PU10N, PV10N, &
+     & PFCLL, PFCLN, PFEVL, PFEVN, PSSO_STDEV, PTWSNOW , PBUDLW, PBUDSW, &
+     & PLE, PTOWN, PCD )
 
 USE PARKIND1, ONLY : JPRB, JPIM
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
@@ -50,7 +50,7 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !               ------------
 
 USE MODD_SURF_PAR,     ONLY :  XUNDEF
-USE MODD_CSTS,         ONLY : XG, XTT
+USE MODD_CSTS,         ONLY : XG, XTT, XKARMAN
 USE MODD_PREP,         ONLY : XT_CLIM_GRAD
 USE MODD_FROMMPA,      ONLY : CPROGRAM_MSE
 USE MODD_SURFEX_ARO,   ONLY : YSURFEX_ARO_ALL, YSURFEX_ARO_CUR
@@ -79,21 +79,23 @@ INTEGER(KIND=JPIM),                 INTENT(IN)  :: KDGUNG, KDGUXG,KDLUNG, KDLUXG
 LOGICAL,                 INTENT(IN)  :: OSURFEX_KFROM  ! for communications
 REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(IN)  :: PZS       ! orography (of atmospheric model)
 REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(IN)  :: PFEV      ! surface flux of water vapor (m/s*kg/kg)
-REAL(KIND=JPRB), DIMENSION(KLON,KLEV),   INTENT(IN)  :: PUN  ! zonal wind at lowest model level
-REAL(KIND=JPRB), DIMENSION(KLON,KLEV),   INTENT(IN)  :: PVN  ! meridional wind at lowest model level
+REAL(KIND=JPRB), DIMENSION(KLON,KLEV),   INTENT(IN)  :: PUM  ! zonal wind at model levels
+REAL(KIND=JPRB), DIMENSION(KLON,KLEV),   INTENT(IN)  :: PVM  ! meridional wind at model levels
 REAL(KIND=JPRB), DIMENSION(KLON,KLEV),   INTENT(IN)  :: PHEIGHT ! height of U and V levels
 REAL(KIND=JPRB), DIMENSION(KLON),        INTENT(IN)  :: PLWNET  ! atmospheric net thermic flux
 REAL(KIND=JPRB), DIMENSION(KLON),        INTENT(IN)  :: PSWNET  ! atmospheric net shortwave flux
 REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(IN)  :: PINDX     ! x coordinate on the plane
 REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(IN)  :: PINDY     ! y coordinate on the plane
 REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PQS       ! surface humidity
-REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PGZ0      ! rougness lenght for momentum
-REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PGZ0H     ! rouhness length for heat
+REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PGZ0      ! roughness length for momentum
+REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PGZ0H     ! roughness length for heat
 REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PT2M      ! temperature at 2m
 REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PQ2M      ! specific humidity at 2m
 REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PRH2M     ! relative humidity at 2m
 REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PU10M     ! zonal wind at 10m
 REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PV10M     ! meridional wind at 10m
+REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PU10N     ! zonal neutral wind at 10m
+REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PV10N     ! meridional neutral wind at 10m
 REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PFCLL     ! flux de chaleur latente (liquide)
 REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PFCLN     ! flux de chaleur latente (solide)
 REAL(KIND=JPRB), DIMENSION(KLON),   INTENT(OUT) :: PFEVL     ! flux de vapeur d'eau sur eau liq.
@@ -142,7 +144,7 @@ REAL, DIMENSION(KLON)    :: Z0EFF
 REAL, DIMENSION(KLON)    :: ZDELT
 REAL, DIMENSION(KLON)    :: ZU10M
 REAL, DIMENSION(KLON)    :: ZV10M
-REAL, DIMENSION(KLON)    :: ZVMODN
+REAL, DIMENSION(KLON)    :: ZVMODM
 REAL, DIMENSION(KLON)    :: ZVMOD10
 REAL, DIMENSION(KLON)    :: ZSURFLWNET
 REAL, DIMENSION(KLON)    :: ZSURFSWNET
@@ -245,65 +247,94 @@ PGZ0H = XG * PGZ0H
 !  look for the model level just below 10m and we interpolate linearly the
 !  model wind field.
 
-  !Bottom and top levels
-  IF(KORDER==1) THEN
-    IBOT=1
-    ITOP=KLEV
-  ELSE
-    IBOT=KLEV
-    ITOP=1
-  ENDIF
+!Bottom and top levels
+IF(KORDER==1) THEN
+  IBOT=1
+  ITOP=KLEV
+ELSE !must be KORDER=-1
+  IBOT=KLEV
+  ITOP=1
+ENDIF
 
-  ILEVEL=IBOT
-  !While there are XUNDEF values and we aren't at model's top
-  DO WHILE(ILEVEL/=ITOP)
+ILEVEL=IBOT
+!While there are XUNDEF values and we aren't at model's top
+DO WHILE(ANY(ZU10M==XUNDEF) .AND. ILEVEL/=ITOP)
 
-    !Where interpolation is needed and possible
-    !(10m is between ILEVEL and ILEVEL+KORDER or 10m is below the bottom level)
-     WHERE(PHEIGHT(:,ILEVEL)<=10. .AND. &
-                                  PHEIGHT(:,ILEVEL+KORDER)>10.)
+  !Where interpolation is needed and possible
+  !(10m is between ILEVEL and ILEVEL+KORDER or 10m is below the bottom level)
+  WHERE(PHEIGHT(:,ILEVEL)<=10. .AND. &
+                                PHEIGHT(:,ILEVEL+KORDER)>10.)
 
-      !Interpolation between ILEVEL and ILEVEL+KORDER
-      ZU10M=PUN(:,ILEVEL) + &
-            (PUN(:,ILEVEL+KORDER)-PUN(:,ILEVEL)) * &
-            (10.-PHEIGHT(:,ILEVEL)) / &
-            (PHEIGHT(:,ILEVEL+KORDER)-PHEIGHT(:,ILEVEL))
-      ZV10M=PVN(:,ILEVEL) + &
-            (PVN(:,ILEVEL+KORDER)-PVN(:,ILEVEL)) * &
-            (10.-PHEIGHT(:,ILEVEL)) / &
-            (PHEIGHT(:,ILEVEL+KORDER)-PHEIGHT(:,ILEVEL))
-    END WHERE
-    ILEVEL=ILEVEL+KORDER !level just higher
-  END DO
-
-  ZVMOD10=SQRT(ZU10M**2 + ZV10M**2)
-  ZVMODN = &
-            SQRT(PUN(:,IBOT)**2 + PVN(:,IBOT)**2)
-
-  WHERE (ZVMODN>0.)
-    PU10M = PUN(:,IBOT) * &
-                           ZVMOD10 / ZVMODN
-    PV10M = PVN(:,IBOT) * &
-                           ZVMOD10 / ZVMODN
-  ELSE WHERE
-    PU10M = 0.
-    PV10M = 0.
+    !Interpolation between ILEVEL and ILEVEL+KORDER
+    ZU10M=PUM(:,ILEVEL) + &
+          (PUM(:,ILEVEL+KORDER)-PUM(:,ILEVEL)) * &
+          (10.-PHEIGHT(:,ILEVEL)) / &
+          (PHEIGHT(:,ILEVEL+KORDER)-PHEIGHT(:,ILEVEL))
+    ZV10M=PVM(:,ILEVEL) + &
+          (PVM(:,ILEVEL+KORDER)-PVM(:,ILEVEL)) * &
+          (10.-PHEIGHT(:,ILEVEL)) / &
+          (PHEIGHT(:,ILEVEL+KORDER)-PHEIGHT(:,ILEVEL))
   END WHERE
+  ILEVEL=ILEVEL+KORDER !level just higher
+END DO
+
+ZVMOD10=SQRT(ZU10M**2 + ZV10M**2)
+ZVMODM = &
+          SQRT(PUM(:,IBOT)**2 + PVM(:,IBOT)**2)
+
+WHERE (ZVMODM>0.)
+  PU10M = PUM(:,IBOT) * &
+                         ZVMOD10 / ZVMODM
+  PV10M = PVM(:,IBOT) * &
+                         ZVMOD10 / ZVMODM
+ELSE WHERE
+  PU10M = 0.
+  PV10M = 0.
+END WHERE
+
+! Neutral wind computation
+!CP For scatterometry purposes (cy42_op)
+!CP Must be moved on SURFEX routines later (PARAM_CLS/CLS_WIND routines), cy43?
+!CP Computation here with Z0, instead of ZBN
+!CP ZIV result may be higher than 1 (model bottom height lower than 10m)
+ZBD(:)=XKARMAN/SQRT(PCD(:))
+ZHG(:)=10._JPRB * XG
+ZRU(:)=ZHG(:)/PGZ0(:)
+ZLOGU(:)=LOG(1.+ZRU(:))
+!CP test ZIV(:)=MAX(0._JPRB,MIN(1.0_JPRB,ZLOGU(:)/ZBD(:)))
+ZIV(:)=MAX(0._JPRB,ZLOGU(:)/ZBD(:))
+ZU10N(:)=PUM(:,IBOT)*ZIV(:)
+ZV10N(:)=PVM(:,IBOT)*ZIV(:)
+
+!Same trick as for real wind
+!CP warning: ZVMOD10 reused for the neutral case
+ZVMOD10=SQRT(ZU10N**2 + ZV10N**2)
+!CP ZVMODM: already done for real wind
+
+WHERE (ZVMODM>0._JPRB)
+  PU10N = PUM(:,IBOT) * &
+                         ZVMOD10 / ZVMODM
+  PV10N = PVM(:,IBOT) * &
+                         ZVMOD10 / ZVMODM
+ELSE WHERE
+  PU10N = 0._JPRB
+  PV10N = 0._JPRB
+END WHERE
+! End neutral wind computation
 
 !  PGZ0  = XG * PGZ0
 !  PGZ0H = XG * PGZ0H
 
 ! Radiative budget between ARP and SURFEX
-  PBUDLW = ZSURFLWNET - PLWNET
-  PBUDSW = ZSURFSWNET - PSWNET
+PBUDLW = ZSURFLWNET - PLWNET
+PBUDSW = ZSURFSWNET - PSWNET
 
 
-  ZDELT = MAX(0.0, SIGN(1.0,XTT-PT2M) )
-  PFCLL = - ZLE * ( 1.0 - ZDELT )
-  PFCLN = - ZLE * ZDELT
-  PFEVL = - PFEV * ( 1.0 - ZDELT )
-  PFEVN = - PFEV * ZDELT
-
+ZDELT = MAX(0.0, SIGN(1.0,XTT-PT2M) )
+PFCLL = - ZLE * ( 1.0 - ZDELT )
+PFCLN = - ZLE * ZDELT
+PFEVL = - PFEV * ( 1.0 - ZDELT )
+PFEVN = - PFEV * ZDELT
 
 IF (LELAM) THEN
 !  In E zone
@@ -327,6 +358,8 @@ IF (LELAM) THEN
     PRH2M(:) = 0.0
     PU10M(:) = 0.0
     PV10M(:) = 0.0
+    PU10N(:) = 0.0
+    PV10N(:) = 0.0
     PFCLL(:) = 0.0
     PFCLN(:) = 0.0
     PSSO_STDEV(:) = 0.0

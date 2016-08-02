@@ -20,6 +20,7 @@ TYPE :: TXFU
 TYPE(FLUXES_DESCRIPTOR) :: TYPE_XFU(JPMXXFU) ! contains the fluxes descriptor for the XFU
 
 REAL(KIND=JPRB),ALLOCATABLE:: RMWINDCALC(:)  ! needed for mean wind calculation
+REAL(KIND=JPRB),ALLOCATABLE:: RMNWINDCALC(:) ! needed for mean neutral wind calculation
 INTEGER(KIND=JPIM) :: MEANPERIOD             ! period (in seconds) for the mean calculation
 INTEGER(KIND=JPIM) :: NMEANSTEPS             ! number of timesteps involved in mean calculation
 INTEGER(KIND=JPIM) :: NXGSTPERIOD            ! period for maximum gusts
