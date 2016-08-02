@@ -38,6 +38,7 @@ NAMELIST/NAMAFN/ &
 & GFP_NEE   ,GFP_GPP   ,GFP_REC   ,GFP_INEE  ,GFP_IGPP  ,GFP_IREC  , &
 & GFP_TCW   ,GFP_TCWV  ,GFP_TSN   ,GFP_TSR   ,GFP_TTR   ,GFP_PSRHU , &
 & GFP_PADOU ,GFP_PADOV ,GFP_PCAAG ,GFP_VEG   ,GFP_X10U  ,GFP_X10V  , &
+& GFP_X10NU ,GFP_X10NV , &
 & GFP_X2RH  ,GFP_X2SH  ,GFP_X2T   ,GFP_XCCC  ,GFP_XCSG  ,GFP_XCSH  , &
 & GFP_XGDU  ,GFP_XGDV  ,GFP_XHCC  ,GFP_XLCC  ,GFP_XLSG  ,GFP_XLSH  , &
 & GFP_XLSP  ,GFP_XLSS  ,GFP_XMCC  ,GFP_PCAPG , &
@@ -89,5 +90,3 @@ NAMELIST/NAMAFN/ &
 & TFP_EDR      ,TFP_MSLNH    ,TFP_SPNH
 
 !    -----------------------------------------------------------------
-
-
