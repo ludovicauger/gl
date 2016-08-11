@@ -79,7 +79,6 @@ sed -e "s/NBPROC/$NPROC/g" \
     -e "s/ITKE/$ITKE/g" \
     -e "s/LSPBDC=.FALSE./LSPBDC=${lspbdc}/g" \
     -e "s/NFOST=0/NFOST=$NFOST/g" \
-
     $NAMELIST > fort.4
 
 while [ $DATE -le $DTG_END ];do
