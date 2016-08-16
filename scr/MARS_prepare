@@ -57,7 +57,7 @@ if [ $MODE == "STAGE" ] ; then
 fi
 
 HH=$( mandtg -hour $DTG ) 
-MAXDIFF=$(( 24 - $HH ))
+MAXDIFF=$(( 24 - 10#$HH ))
 SDTG=$DTG
 DIFF=0
 LWRK=$WRK

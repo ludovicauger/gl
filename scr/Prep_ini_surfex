@@ -65,7 +65,7 @@ if [ "$SURFEX_PREP" == yes ]; then
   NMONTH=$(mandtg -month "$DTG")
   NDAY=$(mandtg -day "$DTG")
   XTIME=$(mandtg -hour "$DTG")
-  XTIME=$(( XTIME * 3600 ))
+  XTIME=$(( 10#$XTIME * 3600 ))
 
   # Substitute namelist
   sed -e "s/CFILETYPE=CFILETYPE/CFILETYPE=\"${CFILETYPE}\"/g" \
