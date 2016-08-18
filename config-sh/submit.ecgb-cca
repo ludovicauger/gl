@@ -76,6 +76,7 @@ $backg_cca_job{'ZPERM'} =~ s/(hpc|c2a)\///g ;
 'ZMPPEXEC'         => 'export MPPEXEC="mpiexec -n 1"' ,
 'ZMPPEXEC_CONV'    => 'export MPPEXEC_CONV="mpiexec -n 1"' ,
 'ZMPPGL'           => 'export MPPGL="mpiexec -n 1"' ,
+'ZHUGEPAGES'       => 'export LOADHUGEPAGES="no"' ,
 'ZZEMPTY'           => ''
 );
 if ( $ENV{SCHEDULER} eq 'ECFLOW' ) {
@@ -90,7 +91,6 @@ if ( $ENV{SCHEDULER} eq 'ECFLOW' ) {
 #
 
 %serial_cca_aprun_job = %serial_cca_job ;
-$serial_cca_aprun_job{'ZSNPLAUNCH'} = 'module load cray-snplauncher' ;
 
 #
 # Define the default serial batch job for ecgate
@@ -183,6 +183,7 @@ $par_job{'ZNPOOLS'}       = 'export NPOOLS='.$npools;
 $par_job{'ZMPPEXEC'}      = 'export MPPEXEC="aprun -n '.$nproc_fc.'"' ;
 $par_job{'ZZOMP'}         = 'export OMP_NUM_THREADS=1' ;
 $par_job{'ZMPPGL'}        = 'export MPPGL="aprun -q -n 1"' ;
+$par_job{'ZHUGEPAGES'}    = 'export LOADHUGEPAGES="yes"' ;
 #
 # Build list of jobs 
 #
@@ -366,7 +367,7 @@ for $task ( 'Prep_ini_surfex','4DVprolog_surfex'){
  $job_list{$task}{'ZOMP_NUM_THREADS'} = 'export OMP_NUM_THREADS='.$ompthr_pis;
  $job_list{$task}{'ZOMP_STACKSIZE'}   = 'export OMP_STACKSIZE=128m';
  $job_list{$task}{'CLASS'}            = $submit_type.'-q nf';
- $job_list{$task}{'ZDR_HOOK_NOT_MPI'} = 'export DR_HOOK_NOT_MPI=-1' ;
+ $job_list{$task}{'ZDR_HOOK_NOT_MPI'} = 'export DR_HOOK_NOT_MPI=0' ;
 }
 
 # gl_bd,Fldextr runs with OpenMP
@@ -387,7 +388,7 @@ for $task ( 'Prepare_pgd_lfi','Prepare_pgd_fa',
             'Prepare_pgd_lfi_Lowres','Prepare_pgd_fa_Lowres',
             'Femars'  ) {
   $job_list{$task}{'RESOURCES'} = $submit_type.'-l EC_memory_per_task=16000MB' ;
-  $job_list{$task}{'ZDR_HOOK_NOT_MPI'} = 'export DR_HOOK_NOT_MPI=-1' ;
+  $job_list{$task}{'ZDR_HOOK_NOT_MPI'} = 'export DR_HOOK_NOT_MPI=0' ;
 }
 $job_list{'Prepare_pgd_lfi'}{'ZZMODULE_LOAD'} = 'module load gdal/1.11.1 ';
 $job_list{'Prepare_pgd_fa'}{'ZZMODULE_LOAD'} = 'module load gdal/1.11.1 '; 

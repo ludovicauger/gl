@@ -44,7 +44,9 @@ if [[ $# -eq 1 ]] ; then
         eval $($module_cmd load perl/5.18.1)
         eval $($module_cmd load python/2.7.5-01)
         eval $($module_cmd load cray-snplauncher)
-        eval $($module_cmd load craype-hugepages2M) 
+        if [[ $LOADHUGEPAGES = "yes" ]] ; then
+          eval $($module_cmd load craype-hugepages2M) 
+        fi
         $module_cmd -l list
             if [[ $newenv = intel ]] ; then
                 if [[ ${LD_LIBRARY_PATH:+1} ]] ; then
