@@ -26,16 +26,16 @@ COPT=-O2 -rdynamic
 
 CDEFS=-DLINUX -DCNL -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DNO_CURSES
 FDEFS=-DLINUX -DCNL -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DNO_CURSES \
-      -DFA=fa -DLFI=lfi -DARO=aro -DOL=ol -DASC=asc -DTXT=txt -DGRIB_API_1 -DODB_MONITOR -DUSE_HDF5
+-Din_surfex -DSFX_ARO -DSFX_ASC -DSFX_OL -DSFX_TXT -DSFX_FA -DSFX_LFI -DGRIB_API_1 -DODB_MONITOR -DUSE_HDF5
 
-CC=cc -m64 -g -fopenmp
+CC=cc -m64 -g -fopenmp -fpic
 CCFLAGS=$(COPT) $(CDEFS) -dynamic
 CCFLAGS += -DBFDLIB
 
-FC=ftn -m64 -g -fopenmp
+FC=ftn -m64 -g -fopenmp -fpic
 FCFLAGS=$(FOPT) $(FDEFS) $(BYTESWAPIO) -dynamic
 
-FCFREE=-ffree-form
+FCFREE=-ffree-form -ffree-line-length-512
 FCFIXED=-ffixed-form
 AUTODBL=-fdefault-real-8 -fdefault-double-8 -DREAL_8
 AUTODBLSFX=$(AUTODBL)
@@ -50,8 +50,8 @@ SYSLIBS += -L$(NETCDF_DIR)/lib -lnetcdff -lnetcdf
 SYSLIBS += -L$(HDF5_DIR)/lib -lhdf5
 SYSLIBS += -lhugetlbfs
 
-BUILD_BINUTILS=no
-BINUTILS_ROOT=/project/hirlam/harmonie/auxlibs/binutils/gnu
+BUILD_BINUTILS=yes
+BINUTILS_ROOT=$(INSTALL_DIR)/gnu
 SYSLIBS += -L$(BINUTILS_ROOT)/bfd -lbfd
 SYSLIBS += -L$(BINUTILS_ROOT)/libiberty -liberty
 SYSLIBS += -lz
@@ -88,12 +88,15 @@ GRIBEX_CCFLAGS=-DPOINTER_64 -DINTEGER_IS_INT -DLITTLE_ENDIAN -DTABLE_PATH=\"emos
 BUFR_FCFLAGS=$(AUTODBL) $(BYTESWAPIO) -DUSE_NO_POINTERS -DPOINTER_64 -DINTEGER_IS_INT -Dlinux -DLITTLE_ENDIAN -DTABLE_PATH=\"emos\"
 BUFR_CCFLAGS=-DPOINTER_64 -DINTEGER_IS_INT -DLITTLE_ENDIAN -DTABLE_PATH=\"emos\" -Dlinux -DFOPEN64
 
+SFX_FCFLAGS=-DARO -DOL -DASC -DTXT -DFA=fa -DLFI
+
 AUXSOURCES=sources.crayxt
 
 # comma-separated list of external module references
-EXTMODS=grib_api,netcdf,hdf5,sqlite
+EXTMODS=grib_api,netcdf,hdf5,sqlite,iso_c_binding,globvar1
 
 NPES=12
 
 # Root cause for SIGFPE : compile sufpf.o w/o optimization -- also helps OpenMP -- needs 256MB STACKSIZE & OMP_STACKSIZE
 sufpf.o:  FCFLAGS := $(subst -O2,-O0,$(FCFLAGS))
+ngenada.o:  FCFLAGS := $(subst -O2,-O2 -fno-range-check,$(FCFLAGS))

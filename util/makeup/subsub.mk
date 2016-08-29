@@ -188,6 +188,10 @@ FCFLAGS += $(BUFR_FCFLAGS)
 CCFLAGS += $(BUFR_CCFLAGS)
 endif
 
+ifeq ($(PROJ),surfex)
+FCFLAGS += $(SFX_FCFLAGS)
+endif
+
 # These main programs do not have KIND declarations
 driver_off_omp.o:   FCFLAGS += $(AUTODBLSFX)
 ncpost.o:           FCFLAGS += $(AUTODBLSFX)

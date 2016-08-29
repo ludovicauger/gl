@@ -550,6 +550,12 @@ CRACK:    {
             if(/^[^\w]++THEN\b/) {
               $content="IF_construct";
             }
+#RJ: workaround for case "IF (lverbose) INFO("end of write coefficient")" in rrtov, it better to handle this one here
+#RJ: since INFO()/WARN() are macros in throw.h header and is hard to predict what they might contain w/o running fpp first
+#RJ: handling these in study_exec should be avoided, cause nothing in Fortran standard prevents using 'INFO' as a an array
+            elsif(/^(INFO|WARN)\b(?:[(][^()]++(?:[(][^)]++[)])?[^)]*[)])?[^\=\&\n]*[\n]/) {
+                  $content2="cpp_sat";
+                }
             else {
               die "Bailout[STUDY]: failed to detect content2 for $_";
             }
@@ -833,7 +839,7 @@ CRACK:    {
             }
           }
 #RJ: throw.h others, simple
-          elsif(/^(CATCH|CATCH_L|PCATCH)\b[^\=\&\n]*[\n]/) {
+          elsif(/^(CATCH|CATCH_L|CATCH_C|PCATCH)\b[^\=\&\n]*[\n]/) {
             $exec=1;
             $decl=0;
             $content='cpp_sat';

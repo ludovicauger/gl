@@ -106,7 +106,11 @@ my $cpp_undef='';
       }
       &cont_lines (\@interface_block,\@lines,\@line_hash);
 
-      my $int_block_fname = lc($ftemp);
+      my $int_block_fname = $ftemp;
+      if ($int_block_fname !~ /predict_psd_F07/) {
+      $int_block_fname = lc($int_block_fname);
+      }
+
       unless ($int_block_fname =~ /^[\w]/) {
         warn "Warning[mkintfbl]: get unit name failed - ".$int_block_fname."\n";
         next;

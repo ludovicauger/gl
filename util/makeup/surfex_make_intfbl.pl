@@ -7,6 +7,7 @@ use Fortran90_stuff qw( slurpfile slurp_fpp slurp_split
                         setup_parse expcont study $study_called cont_lines
                         writefile readfile );
 use Data::Dumper;
+use File::Basename;
 
 $Data::Dumper::Indent = 1;
 use IO::Handle;
@@ -37,7 +38,7 @@ my $cpp_undef='';
 
 #RJ: fpp only needed to fully parse all cy40 harmonie F90 sources without modifications,
 #RJ  NEW_MAGICS define in src/odb/lib/Magics_dummy.F90, should be removed there
-    $cpp_def.='SCALAR';
+    $cpp_def.='SCALAR|in_surfex';
     $cpp_undef='NEW_MAGICS|ODB_API_SUPPORT|RS6K|NECSX|REALHUGE';
 
 {
@@ -118,6 +119,7 @@ my $cpp_undef='';
         next;
       }
       $int_block_fname="modi_".$int_block_fname.".F90";
+#NS      $int_block_fname="modi_".$int_block_fname if ($int_block_fname eq basename($fname)); 	 
       my $ofname = "$intfbldir/$int_block_fname";
       my $remake = 1;
       my $slurpout="";
@@ -174,7 +176,7 @@ use Fortran90_stuff qw( create_intfb $f90s_ALLOW_DIRTY_MOD_REGEX
     ${f90s_ALLOW_DIRTY_MOD_REGEX}.='|SPECTRAL_COLUMNS_MIX|GRIDPOINT_FIELDS_MIX|SPECTRAL_FIELDS_MOD';
     ${f90s_ALLOW_DIRTY_MOD_REGEX}.='|CONTROL_VECTORS|RANDOM_NUMBERS_MIX|JB_CONTROL_VECTORS_MOD'; #as usual
     ${f90s_ALLOW_DIRTY_MOD_REGEX}.='|MODD_BUDGET|MODD_CH_INIT_JVALUES'; #from mpa
-    ${f90s_ALLOW_DIRTY_MOD_REGEX}.='|MODD_FMDECLAR|MODD_TYPE_DATE_SURF|MODD_TYPE_SNOW|MODD_TYPE_EFUTIL'; #from surfex
+    ${f90s_ALLOW_DIRTY_MOD_REGEX}.='|MODD_FMDECLAR|MODD_TYPE_DATE_SURF|MODD_TYPE_SNOW|MODD_TYPE_EFUTIL|MODD_TYPES_GLT'; #from surfex
     ${f90s_ALLOW_DIRTY_MOD_REGEX}.='|YOMCMEMTYPES|YOAMSU|MOD_KFGRID'; #from sat
     ${f90s_ALLOW_DIRTY_MOD_REGEX}.='|ODB_MODULE|ISO_C_BINDING|EXTR_MODULE_1C|RAD_BIAS_1C_UTI'; #from odb
   }
