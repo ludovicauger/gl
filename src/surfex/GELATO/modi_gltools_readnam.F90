@@ -1,3 +1,15 @@
+!depfile:modi_gltools_readnam.F90
+MODULE MODI_gltools_readnam
+INTERFACE
+SUBROUTINE gltools_readnam(hmandatory,kluout)
+LOGICAL, INTENT(IN),OPTIONAL           :: &
+  hmandatory         ! Is a gltpar file mandatory ?
+INTEGER, INTENT(IN),OPTIONAL           :: &
+ kluout              ! imposed output logical unit ?
+END SUBROUTINE gltools_readnam
+
+END INTERFACE
+END MODULE MODI_gltools_readnam
 !GLT_LIC The GELATO model is a seaice model used in stand-alone or embedded mode. 
 !GLT_LIC  It has been developed by Meteo-France. The holder of GELATO is Meteo-France.
 !GLT_LIC  

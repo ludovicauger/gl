@@ -1,3 +1,24 @@
+!depfile:modi_glt_icetrans_r.F90
+MODULE MODI_glt_icetrans_r
+INTERFACE
+SUBROUTINE glt_icetrans_r( tpblki,tpmxl,tptfl,tpsit,tpdia,pswtra )
+  USE modd_types_glt
+  TYPE(t_blk), DIMENSION(nt,np), INTENT(in) ::   &
+        tpblki
+  TYPE(t_mxl), DIMENSION(np), INTENT(in) ::  &
+        tpmxl
+  TYPE(t_tfl), DIMENSION(np), INTENT(inout) ::  &
+        tptfl
+  TYPE(t_sit), DIMENSION(nt,np), INTENT(in) ::  &
+        tpsit
+  TYPE(t_dia), DIMENSION(np), INTENT(inout) ::  &
+        tpdia
+  REAL, DIMENSION(nl,nt,np), INTENT(out) ::  &
+        pswtra 
+END SUBROUTINE glt_icetrans_r
+
+END INTERFACE
+END MODULE MODI_glt_icetrans_r
 !GLT_LIC The GELATO model is a seaice model used in stand-alone or embedded mode. 
 !GLT_LIC  It has been developed by Meteo-France. The holder of GELATO is Meteo-France.
 !GLT_LIC  

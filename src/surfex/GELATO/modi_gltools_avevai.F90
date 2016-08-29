@@ -1,3 +1,23 @@
+!depfile:modi_gltools_avevai.F90
+MODULE MODI_gltools_avevai
+INTERFACE
+SUBROUTINE gltools_avevai  &
+        ( tpind,tpnam,pfield,pcumdia,pwgt )
+  USE modd_types_glt
+  TYPE(t_ind), INTENT(inout) ::  &
+        tpind
+  TYPE(t_def), INTENT(in) ::  &
+        tpnam
+  REAL, DIMENSION(:,:), INTENT(in) ::   &
+        pfield 
+  REAL, DIMENSION(:,:,:), INTENT(inout) ::  &
+        pcumdia
+  REAL, DIMENSION(:,:), OPTIONAL, INTENT(inout) ::  &
+        pwgt
+    END SUBROUTINE gltools_avevai
+
+END INTERFACE
+END MODULE MODI_gltools_avevai
 !GLT_LIC The GELATO model is a seaice model used in stand-alone or embedded mode. 
 !GLT_LIC  It has been developed by Meteo-France. The holder of GELATO is Meteo-France.
 !GLT_LIC  

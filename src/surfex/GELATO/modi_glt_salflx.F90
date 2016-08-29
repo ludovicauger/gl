@@ -1,3 +1,20 @@
+!depfile:modi_glt_salflx.F90
+MODULE MODI_glt_salflx
+INTERFACE
+SUBROUTINE glt_salflx( pqsalt,tpmxl,tptfl,pdmass,psalt )
+  USE modd_types_glt
+  REAL, DIMENSION(nt,nx,ny), INTENT(in) ::  &
+        pqsalt
+  TYPE(t_mxl), DIMENSION(nx,ny), INTENT(in) ::  &
+        tpmxl
+  TYPE(t_tfl), DIMENSION(nx,ny), INTENT(inout) ::  &
+        tptfl
+  REAL, DIMENSION(nt,nx,ny),OPTIONAL, INTENT(in) ::  &
+        pdmass,psalt
+END SUBROUTINE glt_salflx
+
+END INTERFACE
+END MODULE MODI_glt_salflx
 !GLT_LIC The GELATO model is a seaice model used in stand-alone or embedded mode. 
 !GLT_LIC  It has been developed by Meteo-France. The holder of GELATO is Meteo-France.
 !GLT_LIC  

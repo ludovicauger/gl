@@ -1,3 +1,23 @@
+!depfile:modi_glt_updice_mix_r.F90
+MODULE MODI_glt_updice_mix_r
+INTERFACE
+SUBROUTINE glt_updice_mix_r  &
+  ( kinit,intype, omsg,tpdom,tzsit,psalt_a,pice_a)
+  USE modd_types_glt
+  INTEGER, INTENT(in) ::  &
+         kinit, intype
+  CHARACTER(*), INTENT(in) ::  &
+        omsg
+  TYPE(t_dom), DIMENSION(np), INTENT(in) ::  &
+        tpdom
+  TYPE(t_sit), DIMENSION(intype,nt,np), INTENT(in) ::  &
+        tzsit
+  REAL, INTENT(inout) :: &
+        psalt_a,pice_a
+END SUBROUTINE glt_updice_mix_r
+
+END INTERFACE
+END MODULE MODI_glt_updice_mix_r
 !GLT_LIC The GELATO model is a seaice model used in stand-alone or embedded mode. 
 !GLT_LIC  It has been developed by Meteo-France. The holder of GELATO is Meteo-France.
 !GLT_LIC  

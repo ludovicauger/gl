@@ -1,3 +1,14 @@
+!depfile:modi_gltools_dealloc.F90
+MODULE MODI_gltools_dealloc
+INTERFACE
+SUBROUTINE gltools_dealloc(tpglt)
+USE modd_types_glt 
+TYPE(t_glt), INTENT(inout) ::  &
+    tpglt
+END SUBROUTINE gltools_dealloc
+
+END INTERFACE
+END MODULE MODI_gltools_dealloc
 !GLT_LIC The GELATO model is a seaice model used in stand-alone or embedded mode. 
 !GLT_LIC  It has been developed by Meteo-France. The holder of GELATO is Meteo-France.
 !GLT_LIC  
