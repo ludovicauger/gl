@@ -118,7 +118,7 @@ program hdf2prorad
   product = "NONE"
   noelevs = 0
 
-  write(*,*) myname, "$Rev$"
+  write(*,*) myname, "$Rev: 11219 $"
   ! Read input and output filenames from command line:
   !write(*,*) myname, "Parsing command line args..."
   numarg = iargc()

@@ -123,7 +123,7 @@ contains
     COUT=conradSettings%COUT
     CERR=conradSettings%CERR
 
-    write(COUT,*) modname,subname, "This is conrad_mfbufr $Rev$"
+    write(COUT,*) modname,subname, "This is conrad_mfbufr $Rev: 11219 $"
 
     if (isInitialized) then
        write(COUT,*) modname,subname,&

@@ -80,7 +80,7 @@ program conrad_custom
   integer(kind=kindOfByteInt) ::legacywind
   logical::debugmode=.false.    !< debug mode flag
 
-  write(*,*) myname, "$Rev$"
+  write(*,*) myname, "$Rev: 11219 $"
   ! Read input and output filenames from command line:
   write(*,*) myname, "Parsing command line args..."
   numarg = iargc() 

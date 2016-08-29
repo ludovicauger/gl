@@ -104,7 +104,7 @@ program prorad2prorad
 
   debugmode=.false.
 
-  write(*,*) myname, "$Rev$"
+  write(*,*) myname, "$Rev: 11219 $"
   ! Read input and output filenames from command line:
   !write(*,*) myname, "Parsing command line args..."
   numarg = iargc()

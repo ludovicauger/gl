@@ -115,7 +115,7 @@ program testreshape
 !!$  cpcverbosity=verbosity
   cpwverbosity=verbosity
 
-  write(*,*) myname, "$Rev$"
+  write(*,*) myname, "$Rev: 11219 $"
 
   ! Setup conrad
   conradSettings%verbosity    = verbosity

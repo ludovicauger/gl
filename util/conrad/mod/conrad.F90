@@ -317,7 +317,7 @@ contains
     CERR = conradSettings%CERR
     CWRN = conradSettings%CWRN
 
-    write(COUT,*) modname,subname, "This is conrad-core $Rev$"
+    write(COUT,*) modname,subname, "This is conrad-core $Rev: 11219 $"
     if (isInitialized) then
        write(CERR,*) modname,subname,&
             & "ERROR: Module already initialized!"

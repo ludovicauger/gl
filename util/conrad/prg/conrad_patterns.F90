@@ -68,7 +68,7 @@ program conrad_patterns
   integer::datetime(6)
   integer(kind=kindOfInt)::wmoid
   real(kind=kindOfReal)::latsphere,lonsphere,basealt
-  write(*,*) myname, "$Rev$"
+  write(*,*) myname, "$Rev: 13216 $"
 
   ! *** Parse command line options
   write(*,*) myname, "Parsing command line args..."

@@ -109,7 +109,7 @@ program proradpol2bufrpol
 !!$  cpcverbosity=verbosity
   cpwverbosity=verbosity
 
-  write(*,*) myname, "$Rev$"
+  write(*,*) myname, "$Rev: 11219 $"
   ! Read input and output filenames from command line:
   !write(*,*) myname, "Parsing command line args..."
   numarg = iargc()

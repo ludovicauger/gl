@@ -195,7 +195,7 @@ module conrad_mfbufr_conv
   end interface
 
   !> Subversion revision number
-  character(len=30),parameter,private:: revision = "$Rev$"
+  character(len=30),parameter,private:: revision = "$Rev: 11219 $"
   !> Module name
   character(LEN=20),private        ::modname='CONRAD_MFBUFR_CONV'
   integer,public::cmcverbosity = INFO !< verbose output (set outside)
