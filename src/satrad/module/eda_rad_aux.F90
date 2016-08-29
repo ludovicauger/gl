@@ -32,6 +32,7 @@ TYPE rad_request
   INTEGER(KIND=jpim)  :: nchan      ! Number of channels per instrument to simulate
   INTEGER(KIND=jpim), DIMENSION(maxchans) :: channel ! Channels to simulate
   INTEGER(KIND=jpim), DIMENSION(maxchans) :: outchannel ! Number in output file
+  REAL(KIND=jprb), DIMENSION(maxchans) :: default_scale ! Default scale for ES -> SES conversion
   INTEGER(KIND=jpim)  :: ntoplevs   
   LOGICAL             :: lcloud
   LOGICAL             :: laerosol
@@ -43,7 +44,7 @@ CONTAINS
 !==========================================================
 SUBROUTINE read_data_frame(filename, dat)
 
-CHARACTER(LEN=256), INTENT(IN)  :: filename
+CHARACTER(LEN=*), INTENT(IN)  :: filename
 TYPE(data_frame), INTENT(INOUT) :: dat
 
 ! Local variables

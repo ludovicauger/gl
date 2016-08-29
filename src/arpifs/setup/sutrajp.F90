@@ -40,6 +40,7 @@ SUBROUTINE SUTRAJP
 
 !     Modifications.
 !     --------------
+!      1997-1999  M. Janiskova (set-up for Meteo-France adjoint physics)
 !      2002-10-30 M. Janiskova (3D fields for cloud parameters)
 !      2003-12-10 P. Lopez     (3D fields for convective parameters)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
@@ -50,36 +51,32 @@ SUBROUTINE SUTRAJP
 !                          for LGWDSPNL in simpl physics.
 !      2010-05-18 M. Janiskova (updated set-up when lemwave)
 !      O.Riviere Feb 11 Additional storage of QL/QI and tend. for MF's setting
+!      2012-05-03 M. Janiskova (updated set-up when lesurf2)
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMIOP   , ONLY :  NPCKFTS5 ,NEXPBTS5 ,&
- & NPCKFPH5 ,NEXPBPH5 ,NG3D95   ,NG3P95   ,NG3DT95 ,&
- & NG3PR95  ,NG3S95   ,NG2D95   ,&
- & NG2T95   ,NG2DSF5  ,NG2DS5  
+USE PARKIND1 , ONLY : JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMIOP   , ONLY : NG3D95, NG3P95, NG3DT95, NG3PR95, NG3S95, NG2D95, &
+ & NG2T95, NG2DSF5, NG2DS5  
 USE YOMIOPNH , ONLY : NG3NH95
-USE YOMSIMPHL, ONLY : LTRAJPS  ,LTRAJPST ,LPROCLDTL,&
- & LTRAJRAIN,LTRAJCOND,LNEBCVPPKF
-USE YOPHNC   , ONLY : LETRAJPT ,LERADSW2 ,LERADN2, LERADLW2, LENCLD2, LEGWWMS2
-USE YOEPHY   , ONLY : LEMWAVE
+USE YOMSIMPHL, ONLY : YRSIMPHL
+USE YOPHNC   , ONLY : YRPHNC
+USE YOEPHY   , ONLY : YREPHY
 
 IMPLICIT NONE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-!*       1.    Set-default values for trajectory storage at t-dt
-!              --------------------------------------------------
-
-!*       1.2  Packing parameters
-!        -----------------------
-
 IF (LHOOK) CALL DR_HOOK('SUTRAJP',0,ZHOOK_HANDLE)
-NPCKFTS5 = 1
-NEXPBTS5 = 6
-NPCKFPH5 = 1
-NEXPBPH5 = 6
+ASSOCIATE(LEMWAVE=>YREPHY%LEMWAVE, &
+ & LEGWWMS2=>YRPHNC%LEGWWMS2, LENCLD2=>YRPHNC%LENCLD2, &
+ & LERADLW2=>YRPHNC%LERADLW2, LERADN2=>YRPHNC%LERADN2, &
+ & LERADSW2=>YRPHNC%LERADSW2, LESURF2=>YRPHNC%LESURF2, &
+ & LETRAJPT=>YRPHNC%LETRAJPT, LNEBCVPPKF=>YRSIMPHL%LNEBCVPPKF, &
+ & LPROCLDTL=>YRSIMPHL%LPROCLDTL, LTRAJCOND=>YRSIMPHL%LTRAJCOND, &
+ & LTRAJPS=>YRSIMPHL%LTRAJPS, LTRAJPST=>YRSIMPHL%LTRAJPST, &
+ & LTRAJRAIN=>YRSIMPHL%LTRAJRAIN)
 
 !     ------------------------------------------------------------------
 
@@ -90,7 +87,7 @@ NEXPBPH5 = 6
 
 NG3D95 = 9
 NG3P95 = 2
-NG3S95 = 3
+NG3S95 = 0
 NG2D95 = 11
 NG2T95 = 5
 NG2DS5 = 0
@@ -115,11 +112,21 @@ ENDIF
 IF (LEGWWMS2) THEN
   NG3DT95 =  NG3DT95 + 2
 ENDIF
+IF (LESURF2) THEN
+  NG3S95 = NG3S95+3
+  IF (.NOT. (LENCLD2 .AND. LEMWAVE)) THEN
+    NG2DS5 = NG2DS5+6
+  ELSE
+    NG2DS5 = NG2DS5+4
+  ENDIF
+ENDIF
 
 IF (.NOT. LETRAJPT) THEN
   NG3DT95 = 0
   NG3PR95 = 0
   NG2DSF5 = 0
+  NG3S95 = 0
+  NG2DS5 = 0
   IF (LERADN2.OR.LERADSW2.OR.LERADLW2) THEN
     NG3PR95 =  NG3PR95 + 2
   ENDIF
@@ -164,5 +171,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUTRAJP',1,ZHOOK_HANDLE)
 END SUBROUTINE SUTRAJP

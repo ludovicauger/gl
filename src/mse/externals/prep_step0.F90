@@ -1,0 +1,59 @@
+SUBROUTINE PREP_STEP0 (YDCTL, YDGEOMETRY,CLFILEPGD2)
+
+!**** *PREP_STEP0*  - Start PREP with dummy PGDs to get the list of fields
+!                     involved in the interpolation
+
+!      CLFILEPGD2 : climatology filename
+
+!     Author. 
+!     ------- 
+!      Philippe Marguinaud *METEO FRANCE* 
+!      Original : 01-10-2014
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+!      R. El Khatib 22-mar-2016 Climatology filename in argument
+
+
+USE GEOMETRY_MOD , ONLY : GEOMETRY
+USE PARKIND1, ONLY : JPIM, JPRB
+USE YOMHOOK, ONLY : LHOOK, DR_HOOK
+
+USE MODD_IO_SURF_ARO, ONLY :&
+                           & YSCCA => YSURFEX_CACHE_IN_AUX_IO_SURF,&
+                           & YSCCI => YSURFEX_CACHE_IN_IO_SURF
+
+USE MODD_PREP_CTL, ONLY : PREP_CTL
+
+IMPLICIT NONE
+
+TYPE (PREP_CTL), INTENT (INOUT) :: YDCTL
+TYPE (GEOMETRY), INTENT (IN)    :: YDGEOMETRY
+CHARACTER(LEN=*),              INTENT(IN)     :: CLFILEPGD2(:)
+
+INTEGER (KIND=JPIM), PARAMETER :: JGLON = 2, JGLAT = 2
+
+#include "prep1_dumm.h"
+#include "prep2_dumm.h"
+#include "prep_stepx.h"
+
+REAL (KIND=JPRB) :: ZHOOK_HANDLE
+
+IF (LHOOK) CALL DR_HOOK ('PREP_STEP0',0,ZHOOK_HANDLE)
+
+CALL PREP1_DUMM (YSCCA, YDGEOMETRY, JGLON, JGLAT)
+CALL PREP2_DUMM (YSCCI, YDGEOMETRY, JGLON, JGLAT,CLFILEPGD2)
+
+YDCTL%LSTEP0=.TRUE.
+YDCTL%LSTEP1=.FALSE.
+YDCTL%LSTEP2=.FALSE.
+YDCTL%LPART1=.TRUE.
+YDCTL%LPART2=.TRUE.
+YDCTL%LPART3=.FALSE.
+YDCTL%LPART4=.FALSE.
+YDCTL%LPART5=.FALSE.
+YDCTL%LPART6=.FALSE.
+
+CALL PREP_STEPX (YDCTL, JGLON, JGLAT, .FALSE., .FALSE.)
+
+IF (LHOOK) CALL DR_HOOK ('PREP_STEP0',1,ZHOOK_HANDLE)
+
+END SUBROUTINE PREP_STEP0

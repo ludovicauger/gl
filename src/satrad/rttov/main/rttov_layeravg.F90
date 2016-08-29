@@ -5,7 +5,8 @@ SUBROUTINE RTTOV_LAYERAVG( &
             & KN2,    &
             & PZ,     &
             & kstart, &
-            & kend)
+            & kend,   &
+            & interp_mode)
 ! Copyright:
 !    This software was developed within the context of
 !    the EUMETSAT Satellite Application Facility on
@@ -145,7 +146,10 @@ SUBROUTINE RTTOV_LAYERAVG( &
 !--------------------------------------------------------------------
 !
   USE parkind1, ONLY : jpim, jprb
-!
+!INTF_OFF
+  USE rttov_const, ONLY : &
+    interp_loglinear
+!INTF_ON
   IMPLICIT NONE
 !
 ! --- Subroutine arguments -------------------
@@ -154,6 +158,7 @@ SUBROUTINE RTTOV_LAYERAVG( &
   REAL   (KIND=jprb), INTENT(IN)  :: PX1   (KN1     ), PX2 (KN2)
   REAL   (KIND=jprb), INTENT(OUT) :: PZ    (KN2, KN1)
   INTEGER(KIND=jpim), INTENT(OUT) :: kstart(KN1     ), kend(KN1)
+  INTEGER(KIND=jpim), INTENT(IN)  :: interp_mode
 !INTF_END
 #include "rttov_sublayer.intfb.h"
 !
@@ -164,6 +169,46 @@ SUBROUTINE RTTOV_LAYERAVG( &
   REAL   (KIND=jprb) :: zz(kn2)
   REAL   (KIND=jprb) :: y1  , y2  , d, w10      , w20    , dz12, dz32, dx, dy, dzd12, dzd32, dxd(kn2), dzddy
   INTEGER(KIND=jpim) :: ibot, itop
+  INTEGER(KIND=jpim) :: jthis
+
+IF (interp_mode == interp_loglinear) THEN
+
+!-----------------------------------------------------------------------------
+! Log-linear interpolation
+!-----------------------------------------------------------------------------
+
+  jthis = 1
+
+  DO KI = 1, KN1
+
+    DO WHILE (px2(jthis) < px1(ki))         ! Find next input level equal or below current output level
+      IF (jthis == kn2) EXIT                ! Don't go beyond bottom of input profile
+      jthis = jthis + 1
+    ENDDO
+
+    IF (jthis == 1 .AND. px1(ki) <= px2(jthis)) THEN         ! Top of input profile - output higher than input
+      kstart(ki) = jthis                                     ! Extrapolate with constant value
+      kend(ki) = jthis
+      pz(jthis, ki) = 1._jprb
+    ELSE IF (jthis == kn2 .AND. px1(ki) >= px2(jthis)) THEN  ! Bottom of input profile - output lower than input
+      kstart(ki) = jthis                                     ! Extrapolate with constant value
+      kend(ki) = jthis
+      pz(jthis, ki) = 1._jprb
+    ELSE
+      kstart(ki) = jthis - 1                                 ! Log-linear interpolation using jthis-1 and jthis
+      kend(ki) = jthis
+      pz(jthis-1, ki) = (px2(jthis) - px1(ki)) / (px2(jthis) - px2(jthis-1))
+      pz(jthis, ki) = 1._jprb - pz(jthis-1, ki)
+    ENDIF
+
+  ENDDO
+
+ELSE
+
+!-----------------------------------------------------------------------------
+! Rochon interpolation
+!-----------------------------------------------------------------------------
+
 ! -----------------
 ! 1. Initialization
 ! -----------------
@@ -385,4 +430,7 @@ SUBROUTINE RTTOV_LAYERAVG( &
     kstart(ki) = istart
     kend(ki)   = iend
   ENDDO
+
+ENDIF ! Interpolation mode
+
 END SUBROUTINE RTTOV_LAYERAVG

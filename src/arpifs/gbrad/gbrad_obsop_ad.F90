@@ -1,4 +1,4 @@
-subroutine gbrad_obsop_ad (kstart, kend, kproma, klev, &         ! in    : dimensions       
+SUBROUTINE GBRAD_OBSOP_AD (KSTART, KEND, KPROMA, KLEV, &         ! in    : dimensions       
                          & yd_gbrad_phys_fw, yd_gbrad_phys_ad, &
                          & yd_gbrad_rr)                          ! in/out: 2d/3d fields, FW, AD
 
@@ -15,64 +15,64 @@ subroutine gbrad_obsop_ad (kstart, kend, kproma, klev, &         ! in    : dimen
 !**** MODULES      
 
 !* KIND     
-use parkind1, only: jpim, jprb
-use yomhook , only: lhook, dr_hook
+USE PARKIND1, ONLY: JPIM, JPRB
+USE YOMHOOK , ONLY: LHOOK, DR_HOOK
 
 !* IFS
-use yomgbrad, only: gbrad_phys_type, gbrad_rr_type, &
-                  & gbrad_ok, repslog  
-use yoephy  , only: npraccl
+USE YOMGBRAD, ONLY: GBRAD_PHYS_TYPE, GBRAD_RR_TYPE, &
+                  & GBRAD_OK, REPSLOG  
+USE YOEPHY  , ONLY: YREPHY
 
-implicit none
+IMPLICIT NONE
           
 !* Common variables
-integer (kind=jpim), intent    (in)    :: kstart, kend, kproma, klev
+INTEGER (KIND=JPIM), INTENT    (IN)    :: KSTART, KEND, KPROMA, KLEV
 
-type (gbrad_phys_type), intent (inout) :: yd_gbrad_phys_fw (kproma)
-type (gbrad_phys_type), intent (inout) :: yd_gbrad_phys_ad (kproma)
-type (gbrad_rr_type)  , intent (inout) :: yd_gbrad_rr      (kproma)
+TYPE (GBRAD_PHYS_TYPE), INTENT (INOUT) :: YD_GBRAD_PHYS_FW (KPROMA)
+TYPE (GBRAD_PHYS_TYPE), INTENT (INOUT) :: YD_GBRAD_PHYS_AD (KPROMA)
+TYPE (GBRAD_RR_TYPE)  , INTENT (INOUT) :: YD_GBRAD_RR      (KPROMA)
 
 ! Local variables
-real    (kind=jprb) :: zconv, zprec_mmh_fw, zprec_mmh_ad
-integer (kind=jpim) :: iprof, inprof, i
-integer (kind=jpim), dimension (kproma) :: jprof
+REAL    (KIND=JPRB) :: ZCONV, ZPREC_MMH_FW, ZPREC_MMH_AD
+INTEGER (KIND=JPIM) :: IPROF, INPROF, I
+INTEGER (KIND=JPIM), DIMENSION (KPROMA) :: JPROF
 
 ! adjustment variables
-real (kind=jprb) :: zhook_handle
+REAL (KIND=JPRB) :: ZHOOK_HANDLE
     
 
-if (lhook) call dr_hook ('GBRAD_OBSOP_AD',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK ('GBRAD_OBSOP_AD',0,ZHOOK_HANDLE)
   
 ! Conversion factor from mm over accumulation period to mm/h
-zconv=3600._jprb/float(npraccl)
+ZCONV=3600._JPRB/FLOAT(YREPHY%NPRACCL)
 
 !* Extract active profiles
-inprof    = 0
-jprof (:) = 0
-do i = kstart, kend
-  if ( gbrad_ok(yd_gbrad_rr (i) % screen) ) then 
-    inprof = inprof + 1
-    jprof (inprof) = i
-  endif
-enddo
+INPROF    = 0
+JPROF (:) = 0
+DO I = KSTART, KEND
+  IF ( GBRAD_OK(YD_GBRAD_RR (I) % SCREEN) ) THEN 
+    INPROF = INPROF + 1
+    JPROF (INPROF) = I
+  ENDIF
+ENDDO
 
 ! Define first-guess and adjoint of surface precipitation (log-space)
-do iprof = 1, inprof
-  i = jprof (iprof) 
+DO IPROF = 1, INPROF
+  I = JPROF (IPROF) 
 
   ! Trajectory
-  zprec_mmh_fw = yd_gbrad_phys_fw (i) % precs * zconv
-  yd_gbrad_rr (i) % fw = log(zprec_mmh_fw + repslog)
+  ZPREC_MMH_FW = YD_GBRAD_PHYS_FW (I) % PRECS * ZCONV
+  YD_GBRAD_RR (I) % FW = LOG(ZPREC_MMH_FW + REPSLOG)
 
   ! Adjoint of forward operator
-  zprec_mmh_ad = yd_gbrad_rr (i) % ad / (zprec_mmh_fw + repslog)
-  yd_gbrad_rr (i) % ad = 0.0_jprb
+  ZPREC_MMH_AD = YD_GBRAD_RR (I) % AD / (ZPREC_MMH_FW + REPSLOG)
+  YD_GBRAD_RR (I) % AD = 0.0_JPRB
 
-  yd_gbrad_phys_ad (i) % precs = yd_gbrad_phys_ad (i) % precs + zprec_mmh_ad * zconv
-  zprec_mmh_ad = 0.0_jprb
+  YD_GBRAD_PHYS_AD (I) % PRECS = YD_GBRAD_PHYS_AD (I) % PRECS + ZPREC_MMH_AD * ZCONV
+  ZPREC_MMH_AD = 0.0_JPRB
    
-enddo
+ENDDO
 
-if (lhook) call dr_hook ('GBRAD_OBSOP_AD',1,zhook_handle) 
+IF (LHOOK) CALL DR_HOOK ('GBRAD_OBSOP_AD',1,ZHOOK_HANDLE) 
 
-end subroutine gbrad_obsop_ad
+END SUBROUTINE GBRAD_OBSOP_AD

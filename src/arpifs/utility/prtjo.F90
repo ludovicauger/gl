@@ -2,7 +2,7 @@
 ! Fujitsu compiler bug 9606
 !OCL SCALAR
 #endif
-SUBROUTINE PRTJO
+SUBROUTINE PRTJO(YDDIM)
 
 !**** *PRTJO* - PRINT DIFFERENT TERMS OF THE COST FUNCTION FROM THE
 !****            DIAGNOSTIC JO-TABLE
@@ -31,10 +31,10 @@ SUBROUTINE PRTJO
 !      A. Geer          22-Nov-2010 Event summary table 
 !     ------------------------------------------------------------------
 
+USE YOMDIM   , ONLY : TDIM
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE PARDIMO  , ONLY : JPXVAR
-USE YOMDIM   , ONLY : NSMAX
 USE YOMANCS  , ONLY : RMDI
 USE YOMCMA   , ONLY : NMXOTP
 USE YOMLUN   , ONLY : NULOUT, RESERVE_LUN, FREE_LUN
@@ -47,9 +47,10 @@ USE YOMCHEV  , ONLY : CH1EVENT
 USE YOMMP0   , ONLY : MYPROC
 IMPLICIT NONE
 
+TYPE(TDIM) , INTENT(INOUT) :: YDDIM
 REAL(KIND=JPRB)    :: ZJOSUM,ZCOST,ZRMS_OBSERR,ZRMS_BGERR,ZJOTOT
 REAL(KIND=JPRB)    :: ZSTATUS(JPST), ZEVENT1(NODEV1)
-INTEGER(KIND=JPIM) :: JOTP, JCTP, JVAR, IJOSUM,ICOUNT,IJOTOT,jbin,ISTAT
+INTEGER(KIND=JPIM) :: JOTP, JCTP, JVAR, IJOSUM,ICOUNT,IJOTOT,JBIN,ISTAT
 INTEGER(KIND=JPIM) :: IEV(NODEV1), IULTMP
 CHARACTER(LEN=16) ::  CLJOB
 LOGICAL :: LLEMPTY
@@ -57,6 +58,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PRTJO',0,ZHOOK_HANDLE)
+ASSOCIATE(NSMAX=>YDDIM%NSMAX)
 !     ------------------------------------------------------------------
 
 ! Prepare event number list for printing later
@@ -74,9 +76,9 @@ ELSE
 ENDIF
 
 IF (NPRTBINS>1) THEN
-  DO jbin=NPRTBINS,1,-1
+  DO JBIN=NPRTBINS,1,-1
     WRITE(NULOUT,'(/,A,I2,A,A,A,I4.4,3(A,I4))') &
-     & ' Jo sub-table (sub-window ',jbin,'),',CLJOB,' T',NSMAX,&
+     & ' Jo sub-table (sub-window ',JBIN,'),',CLJOB,' T',NSMAX,&
      & ' NCONF= ',NCONF,' NSIM4D= ',NSIM4D,' NUPTRA= ',NUPTRA  
     WRITE(NULOUT,*) &
      & '====================================================================='//&
@@ -90,24 +92,24 @@ IF (NPRTBINS>1) THEN
       IJOSUM=0
       WRITE(NULOUT,*)
       WRITE(NULOUT,'(8X,A,I5,A,A32)') &
-       & 'Obstype ',JOTP,' === ',JOT(JOTP)%name  
+       & 'Obstype ',JOTP,' === ',JOT(JOTP)%NAME  
       WRITE(NULOUT,'(8X,A)') &
        & '--------------------------------------------------'  
     
-      DO JCTP=1,JOT(JOTP)%size
-        IF(ANY(JOT(JOTP)%jost(JCTP)%count(:,jbin) /= 0)) THEN
+      DO JCTP=1,JOT(JOTP)%SIZE
+        IF(ANY(JOT(JOTP)%JOST(JCTP)%COUNT(:,JBIN) /= 0)) THEN
           WRITE(NULOUT,'(12X,A,I5,A,A32)') &
-           & 'Codetype ',JOT(JOTP)%jost(JCTP)%codetype,' === ',&
-           & JOT(JOTP)%jost(JCTP)%sname  
+           & 'Codetype ',JOT(JOTP)%JOST(JCTP)%CODETYPE,' === ',&
+           & JOT(JOTP)%JOST(JCTP)%SNAME  
           WRITE(NULOUT,'(16X,2A)') &
            & 'Variable          DataCount          Jo_Costfunction'&
            & ,'         JO/n       ObsErr      BgErr'  
         ENDIF
         DO JVAR=1,JPXVAR
-          ICOUNT  =     JOT(JOTP)%jost(JCTP)%count(JVAR,jbin)
-          ZCOST   =     JOT(JOTP)%jost(JCTP)%cost(JVAR,jbin)
-          ZRMS_OBSERR = JOT(JOTP)%jost(JCTP)%obserr(JVAR)
-          IF(LGUESS) ZRMS_BGERR  = JOT(JOTP)%jost(JCTP)%bgerr(JVAR)
+          ICOUNT  =     JOT(JOTP)%JOST(JCTP)%COUNT(JVAR,JBIN)
+          ZCOST   =     JOT(JOTP)%JOST(JCTP)%COST(JVAR,JBIN)
+          ZRMS_OBSERR = JOT(JOTP)%JOST(JCTP)%OBSERR(JVAR)
+          IF(LGUESS) ZRMS_BGERR  = JOT(JOTP)%JOST(JCTP)%BGERR(JVAR)
           IF(ICOUNT /= 0) THEN
             IF(ZRMS_OBSERR /= 0) &
              & ZRMS_OBSERR = SQRT(ZRMS_OBSERR/ICOUNT)
@@ -139,10 +141,10 @@ IF (NPRTBINS>1) THEN
      & ' ---------------------------------------------------------------------------'  
     IF (IJOTOT > 0) THEN
       WRITE(NULOUT,'(13X,A,I2,A,I10,3X,G27.13,3X,F8.2)') &
-       & 'Jo Part ',jbin,' : ',IJOTOT,ZJOTOT,ZJOTOT/IJOTOT  
+       & 'Jo Part ',JBIN,' : ',IJOTOT,ZJOTOT,ZJOTOT/IJOTOT  
     ELSE
       WRITE(NULOUT,'(13X,A,I2,A,I10,3X,G27.13,3X,A8)') &
-       & 'Jo Part ',jbin,' : ',IJOTOT,ZJOTOT,'********'  
+       & 'Jo Part ',JBIN,' : ',IJOTOT,ZJOTOT,'********'  
     ENDIF
     WRITE(NULOUT,*) &
      & ' ==========================================================================='  
@@ -167,24 +169,24 @@ DO JOTP=1,NMXOTP
   IJOSUM=0
   WRITE(NULOUT,*)
   WRITE(NULOUT,'(6X,A,I5,A,A32)') &
-   & 'Obstype ',JOTP,' === ',JOT(JOTP)%name  
+   & 'Obstype ',JOTP,' === ',JOT(JOTP)%NAME  
   WRITE(NULOUT,'(6X,A)') &
    & '--------------------------------------------------'  
 
-  DO JCTP=1,JOT(JOTP)%size
-    IF(ANY(JOT(JOTP)%jost(JCTP)%count(:,:) /= 0)) THEN
+  DO JCTP=1,JOT(JOTP)%SIZE
+    IF(ANY(JOT(JOTP)%JOST(JCTP)%COUNT(:,:) /= 0)) THEN
       WRITE(NULOUT,'(8X,A,I5,A,A32)') &
-       & 'Codetype ',JOT(JOTP)%jost(JCTP)%codetype,' === ',&
-       & JOT(JOTP)%jost(JCTP)%sname  
+       & 'Codetype ',JOT(JOTP)%JOST(JCTP)%CODETYPE,' === ',&
+       & JOT(JOTP)%JOST(JCTP)%SNAME  
       WRITE(NULOUT,'(10X,2A)') &
        & 'Variable          DataCount          Jo_Costfunction'&
        & ,'         JO/n       ObsErr      BgErr'  
     ENDIF
     DO JVAR=1,JPXVAR
-      ICOUNT  = SUM(JOT(JOTP)%jost(JCTP)%count(JVAR,:))
-      ZCOST   = SUM(JOT(JOTP)%jost(JCTP)%cost(JVAR,:))
-      ZRMS_OBSERR = JOT(JOTP)%jost(JCTP)%obserr(JVAR)
-      IF(LGUESS) ZRMS_BGERR  = JOT(JOTP)%jost(JCTP)%bgerr(JVAR)
+      ICOUNT  = SUM(JOT(JOTP)%JOST(JCTP)%COUNT(JVAR,:))
+      ZCOST   = SUM(JOT(JOTP)%JOST(JCTP)%COST(JVAR,:))
+      ZRMS_OBSERR = JOT(JOTP)%JOST(JCTP)%OBSERR(JVAR)
+      IF(LGUESS) ZRMS_BGERR  = JOT(JOTP)%JOST(JCTP)%BGERR(JVAR)
       IF(ICOUNT /= 0) THEN
         IF(ZRMS_OBSERR /= 0) &
          & ZRMS_OBSERR = SQRT(ZRMS_OBSERR/ICOUNT)
@@ -247,8 +249,8 @@ IF (LSCREEN) THEN
   DO JOTP=1,NMXOTP
 
     LLEMPTY = .TRUE.
-    DO JCTP=1,JOT(JOTP)%size
-      IF(ANY(JOT(JOTP)%jost(JCTP)%count(:,:) /= 0)) THEN
+    DO JCTP=1,JOT(JOTP)%SIZE
+      IF(ANY(JOT(JOTP)%JOST(JCTP)%COUNT(:,:) /= 0)) THEN
         LLEMPTY = .FALSE.
       ENDIF
     ENDDO
@@ -256,7 +258,7 @@ IF (LSCREEN) THEN
 
     WRITE(NULOUT,*)
     WRITE(NULOUT,'(8X,A,I5,A,A32)') &
-     & 'Obstype ',JOTP,' === ',JOT(JOTP)%name  
+     & 'Obstype ',JOTP,' === ',JOT(JOTP)%NAME  
     WRITE(NULOUT,'(8X,A)') &
      & '--------------------------------------------------' 
     WRITE(NULOUT,'(2A)') &
@@ -266,23 +268,23 @@ IF (LSCREEN) THEN
      & 'Codetype                         Variable      DataCount    Activ  Pass   Rej Black   ',&
      & IEV  
 
-    DO JCTP=1,JOT(JOTP)%size
-      IF(ANY(JOT(JOTP)%jost(JCTP)%count(:,:) /= 0)) THEN
+    DO JCTP=1,JOT(JOTP)%SIZE
+      IF(ANY(JOT(JOTP)%JOST(JCTP)%COUNT(:,:) /= 0)) THEN
         WRITE(NULOUT,*)
       ENDIF
       DO JVAR=1,JPXVAR
-        ICOUNT  = SUM(JOT(JOTP)%jost(JCTP)%count(JVAR,:))
+        ICOUNT  = SUM(JOT(JOTP)%JOST(JCTP)%COUNT(JVAR,:))
         IF(ICOUNT /= 0) THEN
           DO ISTAT = 1, JPST
-            ZSTATUS(ISTAT) = 100.0_JPRB * REAL(JOT(JOTP)%jost(JCTP)%status(JVAR,ISTAT),JPRB) &
+            ZSTATUS(ISTAT) = 100.0_JPRB * REAL(JOT(JOTP)%JOST(JCTP)%STATUS(JVAR,ISTAT),JPRB) &
                          & / REAL(ICOUNT,JPRB)
           ENDDO
           DO ISTAT = 1, NODEV1
-            ZEVENT1(ISTAT) = 100.0_JPRB * REAL(JOT(JOTP)%jost(JCTP)%event1(JVAR,ISTAT),JPRB) &
+            ZEVENT1(ISTAT) = 100.0_JPRB * REAL(JOT(JOTP)%JOST(JCTP)%EVENT1(JVAR,ISTAT),JPRB) &
                          & / REAL(ICOUNT,JPRB)
           ENDDO
           WRITE(NULOUT,'(I4,X,A30,X,A10,I10,3X,4F6.1,3X,32I4)') &
-           & JOT(JOTP)%jost(JCTP)%codetype, JOT(JOTP)%jost(JCTP)%sname, &
+           & JOT(JOTP)%JOST(JCTP)%CODETYPE, JOT(JOTP)%JOST(JCTP)%SNAME, &
            & CVAR_NAME(JVAR),ICOUNT,ZSTATUS,CEILING(ZEVENT1)
         ENDIF
       ENDDO
@@ -305,5 +307,6 @@ IF (LSCREEN) THEN
 
 ENDIF
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('PRTJO',1,ZHOOK_HANDLE)
 END SUBROUTINE PRTJO

@@ -1,4 +1,4 @@
-SUBROUTINE WRMODERR(CDFILE,YDSPERR,YDGPERR,kcomp)
+SUBROUTINE WRMODERR(YDGEOMETRY,CDFILE,YDSPERR,YDGPERR,KCOMP)
 
 !   Purpose.
 !   --------
@@ -7,37 +7,46 @@ SUBROUTINE WRMODERR(CDFILE,YDSPERR,YDGPERR,kcomp)
 !   Author.
 !   -------
 !     Y. Tremolet
+!     Original   03-01-16
 
 !   Modifications.
 !   --------------
-!     Original   03-01-16
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !        Y.Tremolet    18-Mar-2004 Re-write
 !        Y.Tremolet    15-Jul-2004 Add prints for diagnostics
 !        Y.Tremolet    22-Aug-2005 One component at a time
+!        K. Yessad (July 2014): Move some variables.
 ! ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPRB, JPIM
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : CTYPE
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDYN   , ONLY : TSTEP
+USE YOMRIP   , ONLY : YRRIP
 USE YOMMODERR ,ONLY : NCOMP_MODERR, LSCALERR, TSTEP_ERR, SPCTLMODERR, SPGPMODERR
 USE GRIDPOINT_FIELDS_MIX, ONLY : ASSIGNMENT(=), GRIDPOINT_FIELD
 USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_FIELD, SELF_MUL, SPECTRAL_NORM_LEVS
 
+! ------------------------------------------------------------------
+
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT)   :: YDGEOMETRY
 CHARACTER(LEN=*), INTENT(IN) :: CDFILE
-TYPE(spectral_field) , INTENT(IN) :: YDSPERR
-TYPE(gridpoint_field), INTENT(IN) :: YDGPERR
-INTEGER(KIND=JPIM), INTENT(IN), OPTIONAL :: kcomp
+TYPE(SPECTRAL_FIELD) , INTENT(IN) :: YDSPERR
+TYPE(GRIDPOINT_FIELD), INTENT(IN) :: YDGPERR
+INTEGER(KIND=JPIM), INTENT(IN), OPTIONAL :: KCOMP
 
-INTEGER(KIND=JPIM) :: icomp
-REAL(KIND=JPRB) :: zh
+! ------------------------------------------------------------------
+
+INTEGER(KIND=JPIM) :: ICOMP
+REAL(KIND=JPRB) :: ZH
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 CHARACTER(LEN=2) :: CLTYPE
+
+! ------------------------------------------------------------------
 
 #include "write_spec_grib.intfb.h"
 #include "grid2spec.intfb.h"
@@ -45,41 +54,46 @@ CHARACTER(LEN=2) :: CLTYPE
 #include "abor1.intfb.h"
 
 ! ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('WRMODERR',0,ZHOOK_HANDLE)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(TSTEP=>YRRIP%TSTEP)
+! ------------------------------------------------------------------
 
 IF (NCOMP_MODERR>1) THEN
-  IF (PRESENT(kcomp)) THEN
-    icomp=kcomp
+  IF (PRESENT(KCOMP)) THEN
+    ICOMP=KCOMP
   ELSE
     CALL ABOR1('WRMODERR: kcomp required when NCOMP_MODERR>1')
   ENDIF
 ELSE
-  icomp=1
-  IF (PRESENT(kcomp)) icomp=kcomp
+  ICOMP=1
+  IF (PRESENT(KCOMP)) ICOMP=KCOMP
 ENDIF
-IF (icomp>NCOMP_MODERR) CALL ABOR1('WRMODERR: icomp>NCOMP_MODERR')
+IF (ICOMP>NCOMP_MODERR) CALL ABOR1('WRMODERR: icomp>NCOMP_MODERR')
 
 ! If forcing is time-step dependant, it needs to be normalised.
 IF (LSCALERR) THEN
   IF (TSTEP_ERR==0.0_JPRB) THEN
-    zh=3600.0_JPRB/TSTEP
+    ZH=3600.0_JPRB/TSTEP
   ELSE
-    zh=3600.0_JPRB/TSTEP_ERR
+    ZH=3600.0_JPRB/TSTEP_ERR
   ENDIF
 ENDIF
 
-CALL GRID2SPEC(YDGPERR,SPGPMODERR)
+CALL GRID2SPEC(YDGEOMETRY,YDGPERR,SPGPMODERR)
 CALL SPEC_CONCAT(YDSPERR,SPGPMODERR,SPCTLMODERR)
 
-write(nulout,*)'WRMODERR: Writing model error to file ',CDFILE
+WRITE(NULOUT,*)'WRMODERR: Writing model error to file ',CDFILE
 CALL SPECTRAL_NORM_LEVS(SPCTLMODERR,'WRMODERR')
-IF (LSCALERR) CALL SELF_MUL(SPCTLMODERR,zh)
+IF (LSCALERR) CALL SELF_MUL(SPCTLMODERR,ZH)
 
 CLTYPE=CTYPE
 CTYPE='me'
-CALL WRITE_SPEC_GRIB(CDFILE,SPCTLMODERR)
+CALL WRITE_SPEC_GRIB(YDGEOMETRY,CDFILE,SPCTLMODERR)
 CTYPE=CLTYPE
 
+! ------------------------------------------------------------------
+END ASSOCIATE
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('WRMODERR',1,ZHOOK_HANDLE)
 END SUBROUTINE WRMODERR

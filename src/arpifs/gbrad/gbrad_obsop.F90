@@ -1,4 +1,4 @@
-subroutine gbrad_obsop (kstart, kend, kproma, klev, &  ! in    : dimensions       
+SUBROUTINE GBRAD_OBSOP (KSTART, KEND, KPROMA, KLEV, &  ! in    : dimensions       
                       & yd_gbrad_phys, yd_gbrad_rr)    ! in/out: 2d/3d fields, FW
 
 !**** Observation operator for 4D-Var with radar rain observations
@@ -14,79 +14,79 @@ subroutine gbrad_obsop (kstart, kend, kproma, klev, &  ! in    : dimensions
 !**** MODULES      
 
 !* KIND     
-use parkind1, only: jpim, jprb
-use yomhook , only: lhook, dr_hook
+USE PARKIND1, ONLY: JPIM, JPRB
+USE YOMHOOK , ONLY: LHOOK, DR_HOOK
 
 !* IFS
-use yomgbrad, only: gbrad_phys_type, gbrad_rr_type, &
-                  & gbrad_ok, gbrad_sea, gbrad_rr_low, &
-                  & repslog, rr_min 
-use yomvar  , only: nsim4d
-use yomct0  , only: nconf, lifstraj, lscreen
-use yoephy  , only: npraccl
+USE YOMGBRAD, ONLY: GBRAD_PHYS_TYPE, GBRAD_RR_TYPE, &
+                  & GBRAD_OK, GBRAD_SEA, GBRAD_RR_LOW, &
+                  & REPSLOG, RR_MIN 
+USE YOMVAR  , ONLY: NSIM4D
+USE YOMCT0  , ONLY: NCONF, LIFSTRAJ, LSCREEN
+USE YOEPHY  , ONLY: YREPHY
 
-implicit none
+IMPLICIT NONE
           
 !* Common variables
-integer (kind=jpim), intent    (in)    :: kstart, kend, kproma, klev
+INTEGER (KIND=JPIM), INTENT    (IN)    :: KSTART, KEND, KPROMA, KLEV
 
-type (gbrad_phys_type), intent (inout) :: yd_gbrad_phys (kproma)
-type (gbrad_rr_type)  , intent (inout) :: yd_gbrad_rr   (kproma)
+TYPE (GBRAD_PHYS_TYPE), INTENT (INOUT) :: YD_GBRAD_PHYS (KPROMA)
+TYPE (GBRAD_RR_TYPE)  , INTENT (INOUT) :: YD_GBRAD_RR   (KPROMA)
 
 ! Local variables
-real    (kind=jprb) :: zconv, zprec_mmh, zlogrr_min
-integer (kind=jpim) :: iprof, inprof, i
-integer (kind=jpim), dimension (kproma) :: jprof
+REAL    (KIND=JPRB) :: ZCONV, ZPREC_MMH, ZLOGRR_MIN
+INTEGER (KIND=JPIM) :: IPROF, INPROF, I
+INTEGER (KIND=JPIM), DIMENSION (KPROMA) :: JPROF
 
 ! adjustment variables
-real (kind=jprb) :: zhook_handle
+REAL (KIND=JPRB) :: ZHOOK_HANDLE
     
 
-if (lhook) call dr_hook ('GBRAD_OBSOP',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK ('GBRAD_OBSOP',0,ZHOOK_HANDLE)
   
 ! Conversion factor from mm over accumulation period to mm/h
-zconv=3600._jprb/float(npraccl)
+ZCONV=3600._JPRB/FLOAT(YREPHY%NPRACCL)
 ! Equivalent of rr_min in log-space
-zlogrr_min=log(rr_min + repslog)
+ZLOGRR_MIN=LOG(RR_MIN + REPSLOG)
 
 !* Land/sea mask screening in first high res. trajectory or at beginning of minimization
-if ( (lscreen .and. lifstraj) .or. (nconf == 131 .and. nsim4d == 0) ) then
+IF ( (LSCREEN .AND. LIFSTRAJ) .OR. (NCONF == 131 .AND. NSIM4D == 0) ) THEN
 ! print*,'Rejecting sea points'
-  do i = kstart, kend
+  DO I = KSTART, KEND
     !* Reject sea points (resolution dependent) 
-    if (yd_gbrad_phys (i) % lsm < 0.5_JPRB) &
-      & yd_gbrad_rr (i) % screen = ibset (yd_gbrad_rr (i) % screen, gbrad_sea)
-  enddo
-endif
+    IF (YD_GBRAD_PHYS (I) % LSM < 0.5_JPRB) &
+      & YD_GBRAD_RR (I) % SCREEN = IBSET (YD_GBRAD_RR (I) % SCREEN, GBRAD_SEA)
+  ENDDO
+ENDIF
 
 !* Screening in low resolution trajectory at beginning of minimization
-if ( nconf == 131 .and. nsim4d == 0 ) then
+IF ( NCONF == 131 .AND. NSIM4D == 0 ) THEN
 ! print*,'Rejecting too low rain values'
-  do i = kstart, kend
+  DO I = KSTART, KEND
     !* Screen out low precipitation points (mean obs in log-space is used here)
-    if ( yd_gbrad_phys (i) % precs * zconv < rr_min .or. &
-        & yd_gbrad_rr (i) % obs < zlogrr_min ) &
-        & yd_gbrad_rr (i) % screen = ibset (yd_gbrad_rr (i) % screen, gbrad_rr_low)
-  enddo
-endif
+    IF ( YD_GBRAD_PHYS (I) % PRECS * ZCONV < RR_MIN .OR. &
+        & YD_GBRAD_RR (I) % OBS < ZLOGRR_MIN ) &
+        & YD_GBRAD_RR (I) % SCREEN = IBSET (YD_GBRAD_RR (I) % SCREEN, GBRAD_RR_LOW)
+  ENDDO
+ENDIF
 
 !* Extract active profiles
-inprof    = 0
-jprof (:) = 0
-do i = kstart, kend
-  if ( gbrad_ok(yd_gbrad_rr (i) % screen) ) then 
-    inprof = inprof + 1
-    jprof (inprof) = i
-  endif
-enddo
+INPROF    = 0
+JPROF (:) = 0
+DO I = KSTART, KEND
+  IF ( GBRAD_OK(YD_GBRAD_RR (I) % SCREEN) ) THEN 
+    INPROF = INPROF + 1
+    JPROF (INPROF) = I
+  ENDIF
+ENDDO
 
 ! Define first-guess surface precipitation (log-space)
-do iprof = 1, inprof
-  i = jprof (iprof) 
-  zprec_mmh = yd_gbrad_phys (i) % precs * zconv
-  yd_gbrad_rr (i) % fw = log(zprec_mmh + repslog)
-enddo
+DO IPROF = 1, INPROF
+  I = JPROF (IPROF) 
+  ZPREC_MMH = YD_GBRAD_PHYS (I) % PRECS * ZCONV
+  YD_GBRAD_RR (I) % FW = LOG(ZPREC_MMH + REPSLOG)
+ENDDO
 
-if (lhook) call dr_hook ('GBRAD_OBSOP',1,zhook_handle) 
+IF (LHOOK) CALL DR_HOOK ('GBRAD_OBSOP',1,ZHOOK_HANDLE) 
 
-end subroutine gbrad_obsop
+END SUBROUTINE GBRAD_OBSOP

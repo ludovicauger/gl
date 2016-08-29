@@ -74,10 +74,12 @@ SUBROUTINE SUAERV &
 !     MODIFICATIONS
 !     -------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      JJMorcrette   20120815    scale heights by aerosol types
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOERAD   , ONLY : YRERAD
 
 IMPLICIT NONE
 
@@ -101,6 +103,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAEROS
 !     ------------------------------------------------------------------
 INTEGER(KIND=JPIM) :: JK
 
+
 REAL(KIND=JPRB) :: ZHSD, ZHSL, ZHSS, ZHSU
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -108,6 +111,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !*         1.     COMPUTATIONS.
 !                 -------------
+
+!-- the variable defining the tropospheric
+!-- background as read from the namelist (or default in suecrad)
+!-- YRERAD%LTRBKG
+
 
 IF (LHOOK) CALL DR_HOOK('SUAERV',0,ZHOOK_HANDLE)
 ZHSS=MAX(1.0_JPRB,8434._JPRB/1000._JPRB)
@@ -130,7 +138,7 @@ DO JK=2,KLEV+1
   PVDAEU(JK)=PETAH(JK)**ZHSU
   PVDAED(JK)=PETAH(JK)**ZHSD
 ENDDO
-PTRBGA= 0.03_JPRB/(101325._JPRB-19330._JPRB)
+PTRBGA= YRERAD%LTRBKG/(101325._JPRB-19330._JPRB)
 PVOBGA= 0.007_JPRB/19330._JPRB
 PSTBGA= 0.045_JPRB/19330._JPRB
 PAEOPS= 0.05_JPRB

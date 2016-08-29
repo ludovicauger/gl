@@ -1,4 +1,4 @@
-SUBROUTINE SUMCUF
+SUBROUTINE SUMCUF(YDDIM)
 
 ! Purpose:
 ! --------
@@ -31,13 +31,14 @@ SUBROUTINE SUMCUF
 !  Ryad El Khatib 27-Feb-2008 Bugfix
 !  O.Spaniel 27-Sep-2010 Bugfix - size for the declaration of arrays 
 !  K. Yessad (Aug 2013): merge PARMCUF and YOMMCUF into YOMMCUF.
+!  K. Yessad (July 2014): Move some variables.
 ! End Modifications
 !------------------------------------------------------------------
 
+USE YOMDIM   , ONLY : TDIM
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
-USE YOMDIM    ,ONLY : NSPEC2
-USE YOMDYN    ,ONLY : TSTEP
+USE YOMRIP   , ONLY : YRRIP
 USE YOMMCUF   ,ONLY : JPMFNR   ,JPMFOR   ,NCUFNR   ,NCUFOR   ,&
  & RMCUFA   ,RMCUFB   ,RMCUFSP  ,RMCUFFP  ,LMCUF  ,LREACUF  ,RMCUFI
 USE YOMLUN    ,ONLY : NULOUT   ,NULNAM
@@ -47,14 +48,15 @@ USE YOMCST    ,ONLY : RPI
 
 IMPLICIT NONE
 
+TYPE(TDIM) , INTENT(INOUT) :: YDDIM
 INTEGER(KIND=JPIM)              :: JOR      ,JNR      ,JA
 INTEGER(KIND=JPIM)              :: IN       ,ICI      ,ICII
 INTEGER(KIND=JPIM), ALLOCATABLE :: ICFC(:)  ,IBI(:)
 REAL(KIND=JPRB)                 :: ZHOOK_HANDLE
-REAL(KIND=JPRB)                 :: ZAMAX    ,ZF       ,ZOMC     ,ZARG     , &
-                                &  ZD       ,ZTR      ,ZTI      ,ZTTR     , &
+REAL(KIND=JPRB)                 :: ZAMAX    ,ZF       ,ZOMC     ,ZARG     ,&
+                                &  ZD       ,ZTR      ,ZTI      ,ZTTR     ,&
                                 &  ZQ
-REAL(KIND=JPRB),    ALLOCATABLE :: ZPOLER(:),ZPOLEI(:),ZPOLEN(:),ZFAC(:)  , &
+REAL(KIND=JPRB),    ALLOCATABLE :: ZPOLER(:),ZPOLEI(:),ZPOLEN(:),ZFAC(:)  ,&
                                 &  ZBR(:)   ,ZBI(:)
 LOGICAL                         :: LLCONT   ,LLJ
 
@@ -67,6 +69,8 @@ LOGICAL                         :: LLCONT   ,LLJ
 
 !------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUMCUF',0,ZHOOK_HANDLE)
+ASSOCIATE(NSPEC2=>YDDIM%NSPEC2, &
+ & TSTEP=>YRRIP%TSTEP)
 !------------------------------------------------------------------
 
 ! 1. Defaults and namelist:
@@ -207,5 +211,6 @@ IF (LMCUF) THEN
 ENDIF
 
 !------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUMCUF',1,ZHOOK_HANDLE)
 END SUBROUTINE SUMCUF

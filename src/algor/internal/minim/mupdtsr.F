@@ -1,4 +1,4 @@
-      subroutine mupdtsr (sscale,inmemo,n,m,nrz)
+      SUBROUTINE MUPDTSR (SSCALE,INMEMO,N,M,NRZ)
 !AUTOPROMOTE
       USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
@@ -7,11 +7,11 @@
 !
       IMPLICIT NONE
 !
-      INTEGER(KIND=JPIM) :: nrz
-      INTEGER(KIND=JPIM) :: n
-      INTEGER(KIND=JPIM) :: m
-      LOGICAL :: sscale
-      LOGICAL :: inmemo
+      INTEGER(KIND=JPIM) :: NRZ
+      INTEGER(KIND=JPIM) :: N
+      INTEGER(KIND=JPIM) :: M
+      LOGICAL :: SSCALE
+      LOGICAL :: INMEMO
 !----
 !
 !     This routine has to return:
@@ -26,7 +26,7 @@
 !
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('MUPDTSR',0,ZHOOK_HANDLE)
-      m=(nrz-4*n)/(2*n+1)
-      inmemo=.true.
+      M=(NRZ-4*N)/(2*N+1)
+      INMEMO=.TRUE.
       IF (LHOOK) CALL DR_HOOK('MUPDTSR',1,ZHOOK_HANDLE)
-      endsubroutine mupdtsr
+      ENDSUBROUTINE MUPDTSR

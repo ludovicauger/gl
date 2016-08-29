@@ -10,15 +10,15 @@
                       PSFTHM,PSFRM,PSFSVM,PSFTHP,PSFRP,PSFSVP,      &
                       PCDUEFF,PTAU11M,PTAU12M,PTAU33M,              &
                       PUM,PVM,PWM,PUSLOPEM,PVSLOPEM,PTHLM,PRM,PSVM, &
-                      PTKEM,PLM,PLENGTHM,PLENGTHH,PLEPS,            &
+                      PTKEM,PLM,PLENGTHM,PLENGTHH,PLEPS,MFMOIST,    &
                       PLOCPEXNM,PATHETA,PAMOIST,PSRCM,PFRAC_ICE,    &
                       PFWTH,PFWR,PFTH2,PFR2,PFTHR,PBL_DEPTH,        &
                       PSBL_DEPTH,PLMO,                              &
                       PRUS,PRVS,PRWS,PRTHLS,PRRS,PRSVS,             &
-                      PDP,PTP,PSIGS,PWTH,PWRC,PWSV,MFMOIST          )
+                      PDP,PTP,PSIGS,PWTH,PWRC,PWSV)
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
-      USE YOMPARAR, ONLY : LHARATU
+      USE MODD_CTURB, ONLY : LHARAT
 !     ###############################################################
 !
 !
@@ -422,7 +422,7 @@ IF (KRR>0) ZDR_DZ  = GZ_M_W(KKA,KKU,KKL,PRM(:,:,:,1),PDZZ)
 !
 ! Denominator factor in 3rd order terms
 !
-IF (.NOT. LHARATU) THEN
+IF (.NOT. LHARAT) THEN
 ZD(:,:,:) = (1.+ZREDTH1+ZREDR1) * (1.+0.5*(ZREDTH1+ZREDR1))
 ELSE
 ZD(:,:,:) = 1.
@@ -468,7 +468,7 @@ END IF
 !             ----------------------------------------------------------------
 !
 
-IF (LHARATU) THEN
+IF (LHARAT) THEN
 ZLM=PLENGTHH
 ELSE
 ZLM=PLM
@@ -488,8 +488,9 @@ ENDIF
                         ZBETA, ZSQRT_TKE, ZDTH_DZ, ZDR_DZ, ZRED2TH3,  &
                         ZRED2R3, ZRED2THR3, ZBLL_O_E, ZETHETA,        &
                         ZEMOIST, ZREDTH1, ZREDR1, ZPHI3, ZPSI3, ZD,   &
-                        PFWTH,PFWR,PFTH2,PFR2,PFTHR,PBL_DEPTH,ZWTHV,  &
-                        PRTHLS,PRRS,ZTHLP,ZRP,PTP,PWTH,PWRC,MFMOIST   )
+                        PFWTH,PFWR,PFTH2,PFR2,PFTHR,                  &
+                        MFMOIST,PBL_DEPTH,ZWTHV,                      &
+                        PRTHLS,PRRS,ZTHLP,ZRP,PTP,PWTH,PWRC )
 !
 !
 !
@@ -509,7 +510,7 @@ ENDIF
                         ZRED2R3, ZRED2THR3, ZBLL_O_E, ZETHETA,        &
                         ZEMOIST, ZREDTH1, ZREDR1, ZPHI3, ZPSI3, ZD,   &
                         PFWTH,PFWR,PFTH2,PFR2,PFTHR,                  &
-                        ZTHLP,ZRP,PSIGS,MFMOIST                  )
+                        ZTHLP,ZRP,MFMOIST,PSIGS                  )
 !
 !----------------------------------------------------------------------------
 !
@@ -525,7 +526,7 @@ ENDIF
 !             -----------------------------------------------
 !
 !
-IF (LHARATU) THEN
+IF (LHARAT) THEN
 ZLM=PLENGTHM
 ENDIF
 
@@ -539,9 +540,9 @@ CALL  TURB_VER_DYN_FLUX(KKA,KKU,KKL,                                &
                       PRHODJ,                                       &
                       PCDUEFF,PTAU11M,PTAU12M,PTAU33M,              &
                       PTHLM,PRM,PSVM,PUM,PVM,PWM,PUSLOPEM,PVSLOPEM, &
-                      PTKEM,ZLM,ZWU,ZWV,                       &
+                      PTKEM,ZLM,MFMOIST,ZWU,ZWV,                    &
                       PRUS,PRVS,PRWS,                               &
-                      PDP,PTP,MFMOIST                               )
+                      PDP,PTP                               )
 !
 !----------------------------------------------------------------------------
 !
@@ -549,7 +550,7 @@ CALL  TURB_VER_DYN_FLUX(KKA,KKU,KKL,                                &
 !*       8.   SOURCES OF PASSIVE SCALAR VARIABLES
 !             -----------------------------------
 !
-IF (LHARATU) THEN
+IF (LHARAT) THEN
 ZLM=PLENGTHH
 ENDIF
 
@@ -563,8 +564,8 @@ CALL  TURB_VER_SV_FLUX(KKA,KKU,KKL,                                 &
                       PRHODJ,PWM,                                   &
                       PSFSVM,PSFSVP,                                &
                       PSVM,                                         &
-                      PTKEM,ZLM,ZPSI_SV,                       &
-                      PRSVS,PWSV,MFMOIST                            )
+                      PTKEM,ZLM,MFMOIST,ZPSI_SV,                    &
+                      PRSVS,PWSV                                    )
 !
 !
 IF (SIZE(PSVM,4)>0 .AND. LLES_CALL)                                 &
@@ -590,7 +591,7 @@ IF (SIZE(PSBL_DEPTH)>0) CALL SBL_DEPTH(IKB,IKE,PZZ,ZWU,ZWV,ZWTHV,PLMO,PSBL_DEPTH
 !             ------
 !
 !
-IF ( OTURB_FLX .AND. OCLOSE_OUT .AND. .NOT. LHARATU) THEN
+IF ( OTURB_FLX .AND. OCLOSE_OUT .AND. .NOT. LHARAT) THEN
 !
 ! stores the Turbulent Prandtl number
 ! 

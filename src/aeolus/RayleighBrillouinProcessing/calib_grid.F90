@@ -33,6 +33,10 @@ PROGRAM CALIB_GRID
   !                          and updated interfaces
   !  31-Jan-2013  M. Rennie  Ensure internal reference is correct for
   !                          with new FSR, USR.
+  !  16-Apr-2013  M. Rennie  Centre the frequency arrays on zero
+  !  04-Sep-2013  J. de Kloe change allocatable array for pointer array
+  !                          to make the code more portable
+  !  27-Feb-2014  J. de Kloe adapt to changes in DirectBinary module
   !
   !  #]
   !  #[ modules used
@@ -40,7 +44,7 @@ PROGRAM CALIB_GRID
   USE Numerics, only: r8_
   USE ErrorHandler, only: no_error
   USE Logging, only: program_abort
-  USE Arraytools, only: fcalcn,farray1
+  USE Arraytools, only: fcalcn,farray1,FCENTRED_ARRAY,FCENTRED_ARRAY_NUM
   USE Interp1, only: finterp1
   USE RBC_Table_Dimensions, only: FSR,USR,df,dRR,RRmin,RRmax
 
@@ -50,20 +54,20 @@ PROGRAM CALIB_GRID
   !  #[ variables
   implicit none
 
-  integer :: i,j,nP,nT,nfr,nisr,nfreq,nfd,iP,iT,nRR, error_flag,nfd2
+  integer :: i,j,nP,nT,nfr,nisr,nfreq,nfd,iP,iT,nRR, error_flag
   real(r8_), dimension(:),     allocatable :: Pgrid,Tgrid,freqtmp,T1isr,T2isr,&
-                                              fisr,freq,ff,T1,T2, &
+                                              fisr,ff,T1,T2, &
                                               fd,RR0,Na,Nb,RR,Fcalib0,Na1,Nb1, &
-                                              Fint_R,Rint_FSR,Rint_USR,fd2
+                                              Fint_R,Rint_FSR,Rint_USR
+  real(r8_), dimension(:), pointer :: freq
   real(r8_), dimension(:,:),   allocatable :: K,inctab,K1,onetab,spec2,S1
   real(r8_), dimension(:,:,:), allocatable :: spec,Fcalib,Na_F,Nb_F
   character(len=100)                       :: filename_spec,filename_trans, &
                                               filename_grid,filename_transi
   real(r8_) :: tab1(1)  !, RRmin, RRmax
-  
+
   logical :: Model_Tenti ! Switch to select Tenti or Gauss model
-  logical :: standalone_version
-  logical, dimension(:), allocatable       :: mask_fd2  
+  logical, dimension(:), allocatable       :: mask_fd
 
 ! never used
 !  integer,dimension(:),    allocatable :: invmask
@@ -72,9 +76,8 @@ PROGRAM CALIB_GRID
   Model_Tenti = .false. ! .true. for Tenti, .false. for Gauss
                              ! TODO: accept as command line option?
   error_flag = no_error
-  ! a setting needed by the Buffering module, 
-  ! called by the DirectBinaryIO module
-  standalone_version = .true.
+
+  nullify(freq)
 
 !  filename_spec=''
   if(Model_Tenti) then
@@ -82,13 +85,11 @@ PROGRAM CALIB_GRID
   else
       filename_spec='GAUSS_SPECTRUM.dat'
   endif
-  call read_TentiSpectrum(standalone_version, &
-                          nP,nT,nfr,.true.,error_flag,filename=filename_spec)
+  call read_TentiSpectrum(nP,nT,nfr,.true.,error_flag,filename=filename_spec)
   if (error_flag .ne. no_error) &
        call program_abort(error_flag,"read_TentiSpectrum")
   allocate(Pgrid(nP),Tgrid(nT),freqtmp(nfr),spec(nP,nT,nfr))
-  call read_TentiSpectrum(standalone_version,&
-                          nP,nT,nfr,.false.,error_flag,Pgrid=Pgrid,&
+  call read_TentiSpectrum(nP,nT,nfr,.false.,error_flag,Pgrid=Pgrid,&
                           Tgrid=Tgrid, freqtmp=freqtmp, spec=spec, &
                           filename=filename_spec)
   if (error_flag .ne. no_error) &
@@ -113,40 +114,40 @@ PROGRAM CALIB_GRID
   if (error_flag .ne. no_error) &
        call program_abort(error_flag,"read_trans")
 
-  nfreq=fcalcn(-FSR,df,FSR+df*0.9_r8_)
-  allocate(freq(nfreq),ff(nfreq))
-  freq=farray1(-FSR,df,nfreq)
-  ff=freq-FSR*floor(freq/FSR+0.5_r8_)
+  ! new way to create frequency grid centred on zero
+  nfreq=FCENTRED_ARRAY_NUM(df,FSR)
 
+  !nfreq=fcalcn(-FSR,df,FSR+df*0.9_r8_)
+  allocate(freq(nfreq),ff(nfreq))
+  !freq=farray1(-FSR,df,nfreq)
+  
+  freq=>FCENTRED_ARRAY(df,FSR)
+  !print *,'freq:',freq
+  ff=freq-FSR*floor(freq/FSR+0.5_r8_)
+  !print *, 'ff:', ff
+  
+  do i=1, nfreq
+    print *, 'freq(i)',freq(i)
+    print *, 'ff(i)',ff(i)
+  enddo
+
+ 
   allocate(T1(nfreq),T2(nfreq))
   T1=finterp1(fisr,T1isr,ff,flag_extrapolate=.TRUE.)
   T2=finterp1(fisr,T2isr,ff,flag_extrapolate=.TRUE.)
 
-  nfd=fcalcn(-USR/2._r8_,df,USR/2._r8_+df*0.9_r8_)
+  !nfd=fcalcn(-USR/2._r8_,df,USR/2._r8_+df*0.9_r8_)
 
   !find number of frequencies in USR range
-  allocate(mask_fd2(nfreq))
-  mask_fd2 = (freq .ge. -USR/2._r8_ .and. freq .le. USR/2._r8_) 
-  nfd2=count(mask_fd2)
+  allocate(mask_fd(nfreq))
+  mask_fd = (freq .ge. -USR/2._r8_ .and. freq .le. USR/2._r8_) 
+  nfd=count(mask_fd)
   print *,'nfd',nfd
 
-  allocate(Rint_FSR(nfreq),Rint_USR(nfd2))
+  allocate(Rint_FSR(nfreq),Rint_USR(nfd))
   Rint_FSR=(T1-T2)/(T1+T2)
 
-  Rint_USR = PACK(Rint_FSR, mask=mask_fd2)
-!  j=0
-!  print *, 'freq(:)',freq(:)
-!  do i=1,nfreq
-!    IF (freq(i) .ge. -USR/2._r8_-df*0.1_r8_ .and. &
-!      & freq(i) .le.  USR/2._r8_+df*0.1_r8_) THEN
-!      j=j+1
-!      Rint_USR(j)=Rint_FSR(i)
-!    ENDIF
-!  enddo
-!  if (j.ne.nfd) then
-!     print *,'problem!!! j <> nfd',j,nfd
-!     stop
-!  endif
+  Rint_USR = PACK(Rint_FSR, mask=mask_fd)
 
   filename_transi=''
   if(Model_Tenti) then
@@ -161,7 +162,9 @@ PROGRAM CALIB_GRID
   !print '(f10.4)',T2
 
   allocate(fd(nfd))
-  fd=farray1(-USR/2._r8_,df,nfd)
+  !fd=farray1(-USR/2._r8_,df,nfd)
+  fd = PACK(freq, mask=mask_fd)  
+
   allocate(K(nfd,1),inctab(1,nfreq),K1(nfd,nfreq),onetab(1,nfreq), &
            Na_F(nP,nT,nfd),Nb_F(nP,nT,nfd))
   K=reshape(farray1(1._r8_,1._r8_,nfd),shape(K))
@@ -187,23 +190,19 @@ PROGRAM CALIB_GRID
 !    invmask(i)=nfd-i+1
 !  enddo
 
-  allocate(fd2(nfd2))
-  fd2=PACK(freq, mask=mask_fd2)
   allocate(Fint_R(nRR))
-!  RRmin=minval(Rint_USR)
-!  RRmax=maxval(Rint_USR)
   do i=1,nRR
   print *,'RRmin/max',RRmin,RRmax,RR0(i),i,size(Fint_R)
      IF (RR0(i) .lt. RRmin) THEN
-        Fint_R(i)=fd2(1)
+        Fint_R(i)=fd(1)
      ELSEIF (RR0(i) .gt. RRmax) THEN
-        Fint_R(i)=fd2(nfd)
+        Fint_R(i)=fd(nfd)
      ELSE
-        tab1=finterp1(Rint_USR,fd2,(/RR0(i)/),flag_extrapolate=.TRUE.)
+        tab1=finterp1(Rint_USR,fd,(/RR0(i)/),flag_extrapolate=.TRUE.)
         Fint_R(i)=tab1(1)
      ENDIF
   enddo
-  print *,'Rint_USR',nfd2,Rint_USR
+  print *,'Rint_USR',nfd,Rint_USR
   print *,'Fint_R',Fint_R
 
   do iP=1,nP
@@ -224,6 +223,14 @@ PROGRAM CALIB_GRID
       do i=1,nfd
         do j=1,nfreq
           spec2(i,j)=spec(iP,iT,int(K1(i,j)))
+          if ((iP .eq. 1).and.(iT .eq. 1)) then 
+            print *, 'i',i
+            print *, 'fd(i), GHz', fd(i)/1.0E9
+            print *, 'freq(j),GHz', freq(j)/1.0E9
+            print *, 'int(K1(i,j))',int(K1(i,j))
+            print *, 'freqtmp(int(K1(i,j))), GHz',freqtmp(int(K1(i,j)))/1.0E9
+            print *, 'spec(iP,iT,int(K1(i,j)))',spec(iP,iT,int(K1(i,j)))
+          end if
         enddo
       enddo
       Na=reshape(matmul(spec2,reshape(T1,(/nfreq,1/))),shape(Na))

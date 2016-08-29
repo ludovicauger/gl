@@ -1,5 +1,5 @@
 !****************************************************************
-SUBROUTINE limb_plane(plat,plon,pazim1,kobtype,kprof,plat_2d,plon_2d,kerror)
+SUBROUTINE LIMB_PLANE(PLAT,PLON,PAZIM1,KOBTYPE,KPROF,PLAT_2D,PLON_2D,KERROR)
 
 ! Routine to calculate a series of points to define the viewing
 ! plane for a limb instrument, given the latitude and longitude
@@ -22,37 +22,37 @@ SUBROUTINE limb_plane(plat,plon,pazim1,kobtype,kprof,plat_2d,plon_2d,kerror)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMLIMB   ,ONLY : dtheta
+USE YOMLIMB   ,ONLY : DTHETA, INUM_TRAJ
 USE YOMCST   , ONLY : RPI
 
 IMPLICIT NONE
 
-REAL(KIND=JPRB), INTENT(IN)     :: plat      ! Lat of sub-tangent pt [deg]
-REAL(KIND=JPRB), INTENT(IN)     :: plon      ! Lon of sub-tangent pt [deg]
-REAL(KIND=JPRB), INTENT(IN)     :: pazim1    ! Angle [deg to north] of 
+REAL(KIND=JPRB), INTENT(IN)     :: PLAT      ! Lat of sub-tangent pt [deg]
+REAL(KIND=JPRB), INTENT(IN)     :: PLON      ! Lon of sub-tangent pt [deg]
+REAL(KIND=JPRB), INTENT(IN)     :: PAZIM1    ! Angle [deg to north] of 
                                              ! viewing plane, positive
                                              ! is eastward
-INTEGER(KIND=JPIM), INTENT(IN)  :: kobtype   ! Number of points 
-INTEGER(KIND=JPIM), INTENT(IN)  :: kprof     ! Number of points to calculate
-REAL(KIND=JPRB), INTENT(OUT)    :: plat_2d(kprof)   ! Lats of points [deg] 
-REAL(KIND=JPRB), INTENT(OUT)    :: plon_2d(kprof)   ! Lons of points [deg]
-INTEGER(KIND=JPIM), INTENT(OUT) :: kerror ! Error code
+INTEGER(KIND=JPIM), INTENT(IN)  :: KOBTYPE   ! Number of points 
+INTEGER(KIND=JPIM), INTENT(IN)  :: KPROF     ! Number of points to calculate
+REAL(KIND=JPRB), INTENT(OUT)    :: PLAT_2D(KPROF)   ! Lats of points [deg] 
+REAL(KIND=JPRB), INTENT(OUT)    :: PLON_2D(KPROF)   ! Lons of points [deg]
+INTEGER(KIND=JPIM), INTENT(OUT) :: KERROR ! Error code
 
 ! local
 
-REAL(KIND=JPRB)          :: ztheta(kprof)
-REAL(KIND=JPRB)          :: zcos_pazim
-REAL(KIND=JPRB)          :: zcos_plon
-REAL(KIND=JPRB)          :: zcos_plat
-REAL(KIND=JPRB)          :: zsin_plon
-REAL(KIND=JPRB)          :: zsin_plat
-REAL(KIND=JPRB)          :: zsin_theta
-REAL(KIND=JPRB)          :: zcos_theta
-REAL(KIND=JPRB)          :: zsin_plat_2d
-REAL(KIND=JPRB)          :: zcos_delta
-REAL(KIND=JPRB)          :: zrplat
-REAL(KIND=JPRB)          :: zazim
-INTEGER(KIND=JPIM)       :: i,imid
+REAL(KIND=JPRB)          :: ZTHETA(KPROF)
+REAL(KIND=JPRB)          :: ZCOS_PAZIM
+REAL(KIND=JPRB)          :: ZCOS_PLON
+REAL(KIND=JPRB)          :: ZCOS_PLAT
+REAL(KIND=JPRB)          :: ZSIN_PLON
+REAL(KIND=JPRB)          :: ZSIN_PLAT
+REAL(KIND=JPRB)          :: ZSIN_THETA
+REAL(KIND=JPRB)          :: ZCOS_THETA
+REAL(KIND=JPRB)          :: ZSIN_PLAT_2D
+REAL(KIND=JPRB)          :: ZCOS_DELTA
+REAL(KIND=JPRB)          :: ZRPLAT
+REAL(KIND=JPRB)          :: ZAZIM,ZDTHETA_USE
+INTEGER(KIND=JPIM)       :: I,IMID
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 
@@ -61,20 +61,23 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('LIMB_PLANE',0,ZHOOK_HANDLE)
 
 
+! scales the separation for inner loop
+
+ZDTHETA_USE = REAL(INUM_TRAJ-1)/REAL(KPROF-1)*DTHETA
 
 ! set the initial theta values
 
-imid = kprof/2 + 1  ! the central profile
+IMID = KPROF/2 + 1  ! the central profile
 
 ! calculate the theta values in the plane
 
-DO i = 1, kprof
-   ztheta(i) = REAL(i-imid)*dtheta  ! dtheta in radians
+DO I = 1, KPROF
+   ZTHETA(I) = REAL(I-IMID)*ZDTHETA_USE  ! dtheta in radians
 ENDDO   
 
-kerror = 0
-IF ( ABS(plat) == 0.5_JPRB*RPI ) THEN
-  kerror = 1
+KERROR = 0
+IF ( ABS(PLAT) == 0.5_JPRB*RPI ) THEN
+  KERROR = 1
 
   IF (LHOOK) CALL DR_HOOK('LIMB_PLANE',1,ZHOOK_HANDLE)
   RETURN
@@ -82,44 +85,44 @@ ENDIF
 
 
  
-zazim = pazim1
-IF (pazim1 > RPI ) zazim =  pazim1 - 2.0_JPRB*RPI  
+ZAZIM = PAZIM1
+IF (PAZIM1 > RPI ) ZAZIM =  PAZIM1 - 2.0_JPRB*RPI  
   
-zcos_pazim = COS(zazim)
-zcos_plon  = COS(plon)
-zcos_plat  = COS(plat)
-zsin_plon  = SIN(plon)
-zsin_plat  = SIN(plat)
+ZCOS_PAZIM = COS(ZAZIM)
+ZCOS_PLON  = COS(PLON)
+ZCOS_PLAT  = COS(PLAT)
+ZSIN_PLON  = SIN(PLON)
+ZSIN_PLAT  = SIN(PLAT)
 
-DO i = 1, kprof
+DO I = 1, KPROF
 
-  zsin_theta = SIN(ztheta(i))  ! dtheta in radians
-  zcos_theta = COS(ztheta(i))
+  ZSIN_THETA = SIN(ZTHETA(I))  ! dtheta in radians
+  ZCOS_THETA = COS(ZTHETA(I))
 
-  zsin_plat_2d = zsin_theta * zcos_pazim * zcos_plat + zsin_plat * zcos_theta
+  ZSIN_PLAT_2D = ZSIN_THETA * ZCOS_PAZIM * ZCOS_PLAT + ZSIN_PLAT * ZCOS_THETA
   
-  zrplat = ASIN(zsin_plat_2d)
+  ZRPLAT = ASIN(ZSIN_PLAT_2D)
 
-  IF( ABS(zrplat) == RPI/2.0_jprb ) THEN
-    zcos_delta = 1.0_jprb
+  IF( ABS(ZRPLAT) == RPI/2.0_JPRB ) THEN
+    ZCOS_DELTA = 1.0_JPRB
   ELSE
-    zcos_delta = ( zcos_theta - zsin_plat * zsin_plat_2d ) / ( zcos_plat * COS(zrplat) )
-    IF( zcos_delta > 1.0_JPRB)  zcos_delta = 1.0_JPRB
-    IF( zcos_delta < -1.0_JPRB) zcos_delta = -1.0_JPRB
+    ZCOS_DELTA = ( ZCOS_THETA - ZSIN_PLAT * ZSIN_PLAT_2D ) / ( ZCOS_PLAT * COS(ZRPLAT) )
+    IF( ZCOS_DELTA > 1.0_JPRB)  ZCOS_DELTA = 1.0_JPRB
+    IF( ZCOS_DELTA < -1.0_JPRB) ZCOS_DELTA = -1.0_JPRB
   ENDIF
   
-  IF( SIGN(1.0_JPRB,ztheta(i)) == SIGN(1.0_JPRB,zazim) ) THEN
-    plon_2d(i) = plon + ACOS(zcos_delta)
+  IF( SIGN(1.0_JPRB,ZTHETA(I)) == SIGN(1.0_JPRB,ZAZIM) ) THEN
+    PLON_2D(I) = PLON + ACOS(ZCOS_DELTA)
   ELSE
-    plon_2d(i) = plon - ACOS(zcos_delta)
+    PLON_2D(I) = PLON - ACOS(ZCOS_DELTA)
   ENDIF
 
-  plat_2d(i) = zrplat 
+  PLAT_2D(I) = ZRPLAT 
   
-  plon_2d(i) = MODULO(plon_2d(i)+RPI,2.0_JPRB*RPI) - RPI
+  PLON_2D(I) = MODULO(PLON_2D(I)+RPI,2.0_JPRB*RPI) - RPI
   
 ENDDO
 
 IF (LHOOK) CALL DR_HOOK('LIMB_PLANE',1,ZHOOK_HANDLE)
 
-END SUBROUTINE limb_plane
+END SUBROUTINE LIMB_PLANE

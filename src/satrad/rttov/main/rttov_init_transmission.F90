@@ -49,4 +49,8 @@ SUBROUTINE rttov_init_transmission( transmission )
 !INTF_END
   transmission%tau_total  = 0._jprb
   transmission%tau_levels = 0._jprb
+  transmission%tausun_total_path2  = 0._jprb
+  transmission%tausun_levels_path2 = 0._jprb
+  transmission%tausun_total_path1  = 0._jprb
+  transmission%tausun_levels_path1 = 0._jprb
 END SUBROUTINE 

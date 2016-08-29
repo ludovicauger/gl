@@ -1,4 +1,4 @@
-SUBROUTINE CAMELO
+SUBROUTINE CAMELO(YDGEM)
 !--------------------------------------------------------------------
 !    CAMELO : Preparation des observations
 !    ------
@@ -27,6 +27,7 @@ SUBROUTINE CAMELO
 !                  S.Saarinen   06/11  Fixed deadlock (in CARACO), when some empty pools
 !------------------------------------------------------------------
 
+USE YOMGEM   , ONLY : TGEM
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -35,6 +36,7 @@ USE YOMLUN   , ONLY : NULOUT   ,NULERR
 
 IMPLICIT NONE
 
+TYPE(TGEM) , INTENT(INOUT) :: YDGEM
 INTEGER(KIND=JPIM) :: INFO(1), IRET
 REAL(KIND=JPRB) :: ZINFO(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -76,7 +78,7 @@ ENDIF
 
 !  - 2.2 -  mise a jour donnees sur observations
 
-CALL CARACO
+CALL CARACO(YDGEM)
 
 !  - 2.3 -  saisie ecart-types d'erreur d'obs (+ autres donnees parametres)
 

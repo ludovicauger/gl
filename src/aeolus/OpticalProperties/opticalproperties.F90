@@ -91,7 +91,12 @@ module OpticalProperties
   !                          replace by using the copies in workingdata
   !   04-Jan-2012 J. de Kloe adapted to changes in the workingdata structure
   !   12-Jan-2012 J. de Kloe PrintClass switch is no longer optional
-  !   18-Jan-2021 J. de Kloe add _from_geoid to altitude field names
+  !   18-Jan-2012 J. de Kloe add _from_geoid to altitude field names
+  !   06-Feb-2014 M. Rennie  Tried to tidy up the prints using scientific_debug
+  !   10-Feb-2014 J. de Kloe make method types consistent
+  !   17-Mar-2014 J. de Kloe clean-up to prevent lots of gfortran warnings
+  !   16-Apr-2014 J. de Kloe adapt to rename satRange=>satRange_bottom
+  !   29-Apr-2014 J. de Kloe rename IncAngle to IncAngle_bottom
   !
   !  #]
   !  #[ Modules used:
@@ -134,6 +139,7 @@ module OpticalProperties
                               SetFAdoFull_or_Missing, FAdoxy
   USE rbc_datastructure, only: RBC_DataType
   USE AeolusConstants, only: N_range_gates
+  USE L2B_Proc_Settings, only: scientific_debug
 
   !  #]
   !  #[ Parameter/Variable/Type declarations
@@ -144,12 +150,24 @@ module OpticalProperties
   ! actual value is not very important
   real(r8_), parameter :: Rayleigh_signal_level_too_low = 1.0e-30_r8_
 
+  ! a small epsilon value for the near_zero test
+  real(r8_), parameter :: eps = 1.e-20_r8_
   !  #]
 contains
   !------------------------------------------
+  function near_zero(x) result(almost_zero)
+    !  #[
+    real(r8_), intent(in) :: x
+    logical :: almost_zero ! result
+
+    almost_zero = .false.
+    if (abs(x) .lt. eps) almost_zero = .true.
+
+  end function near_zero
+    !  #]
   subroutine InitOpticalProperties(PartExt_Method, error_flag, RBC)
     !  #[
-    integer,            intent(in)  :: PartExt_Method   ! input
+    integer(IntAuc),    intent(in)  :: PartExt_Method   ! input
     integer,            intent(out) :: error_flag       ! output
     TYPE(RBC_DataType), optional, intent(in)  :: RBC    ! optional input
 
@@ -390,20 +408,22 @@ contains
           IF ( abs(Rayleigh_alt_bottom - Mie_alt_bottom) .gt. eps) THEN
              IF (Num_Printed_Errors .lt. Max_Num_Printed_Errors) THEN
                 Num_Printed_Errors = Num_Printed_Errors+1
-                print *,"ERROR: rangebins seem not aligned !!!"
-                print *,"REALACC(6)"
-                print *,"Rayleigh_alt_bottom=",Rayleigh_alt_bottom,&
+                IF (scientific_debug) THEN
+                  print *,"ERROR: rangebins seem not aligned !!!"
+                  print *,"REALACC(6)"
+                  print *,"Rayleigh_alt_bottom=",Rayleigh_alt_bottom,&
                      " Rayleigh_alt_top=",Rayleigh_alt_top
-                print *,"first_mie_rangebin = ",&
+                  print *,"first_mie_rangebin = ",&
                      WD_RayleighRangeGate%first_mie_rangebin,&
                      " last_mie_rangebin = ",&
                      WD_RayleighRangeGate%last_mie_rangebin
-                print *,"Mie_alt_bottom = ",Mie_alt_bottom,&
+                  print *,"Mie_alt_bottom = ",Mie_alt_bottom,&
                         " Mie_alt_top = ",Mie_alt_top
-                print *,"ENDREALACC"
+                  print *,"ENDREALACC"
                 
                 ! our L1B testfile seems to fail this test, so disable it
-                print *,"ignoring this problem for now ..."
+                  print *,"ignoring this problem for now ..."
+                END IF
                 !error_flag = error_reading_file
                 !return
              END IF
@@ -414,20 +434,22 @@ contains
           IF ( abs(Rayleigh_alt_top - Mie_alt_top) .gt. eps) THEN
              IF (Num_Printed_Errors .lt. Max_Num_Printed_Errors) THEN
                 Num_Printed_Errors = Num_Printed_Errors+1
-                print *,"ERROR: rangebins seem not aligned !!!"
-                print *,"REALACC(6)"
-                print *,"Rayleigh_alt_bottom=",Rayleigh_alt_bottom,&
+                IF (scientific_debug) THEN
+                  print *,"ERROR: rangebins seem not aligned !!!"
+                  print *,"REALACC(6)"
+                  print *,"Rayleigh_alt_bottom=",Rayleigh_alt_bottom,&
                      " Rayleigh_alt_top=",Rayleigh_alt_top
-                print *,"first_mie_rangebin = ",&
+                  print *,"first_mie_rangebin = ",&
                      WD_RayleighRangeGate%first_mie_rangebin,&
                      " last_mie_rangebin = ",&
                      WD_RayleighRangeGate%last_mie_rangebin
-                print *,"Mie_alt_bottom = ",Mie_alt_bottom,&
+                  print *,"Mie_alt_bottom = ",Mie_alt_bottom,&
                         " Mie_alt_top = ",Mie_alt_top
-                print *,"ENDREALACC"
+                  print *,"ENDREALACC"
                 
-                ! our L1B testfile seems to fail this test, so disable it
-                print *,"ignoring this problem for now ..."
+                  ! our L1B testfile seems to fail this test, so disable it
+                  print *,"ignoring this problem for now ..."
+                END IF
                 !error_flag = error_reading_file
                 !return
              END IF
@@ -506,20 +528,22 @@ contains
        IF (.not. tests_passed) THEN
           IF (Num_Printed_Errors .lt. Max_Num_Printed_Errors) THEN
              Num_Printed_Errors = Num_Printed_Errors+1
-             print *,"ERROR: rangebins seem not aligned !!!"
-             print *,"REALACC(6)"
-             print *,"Mie_alt_bottom = ",Mie_alt_bottom,&
+             IF (scientific_debug) THEN
+               print *,"ERROR: rangebins seem not aligned !!!"
+               print *,"REALACC(6)"
+               print *,"Mie_alt_bottom = ",Mie_alt_bottom,&
                      " Mie_alt_top = ",Mie_alt_top
-             print *,"first_rayleigh_rangebin = ",&
+               print *,"first_rayleigh_rangebin = ",&
                   WD_MieRangeGate%first_rayleigh_rangebin,&
                   " last_rayleigh_rangebin = ",&
                   WD_MieRangeGate%last_rayleigh_rangebin
-             print *,"Rayleigh_alt_bottom=",Rayleigh_alt_bottom,&
+               print *,"Rayleigh_alt_bottom=",Rayleigh_alt_bottom,&
                   " Rayleigh_alt_top=",Rayleigh_alt_top
-             print *,"ENDREALACC"
+               print *,"ENDREALACC"
              
-             ! our L1B testfile seems to fail this test, so disable it
-             print *,"ignoring this problem for now ..."
+               ! our L1B testfile seems to fail this test, so disable it
+               print *,"ignoring this problem for now ..."
+             END IF
              !error_flag = error_reading_file
              !return
           END IF
@@ -542,8 +566,8 @@ contains
     !  #[
     TYPE(WorkingDataType),intent(inout) :: WorkingData        ! input/output
     integer,              intent(in)    :: m                  ! input
-    integer,              intent(in)    :: MolExt_Method      ! input
-    integer,              intent(in)    :: PartExt_Method     ! input
+    integer(IntAuc),      intent(in)    :: MolExt_Method      ! input
+    integer(IntAuc),      intent(in)    :: PartExt_Method     ! input
     integer,              intent(out)   :: error_flag         ! output
     logical,     intent(in)    :: calibr_on_upper_bin         ! input
     real(r8_),   intent(in)    :: calibration_and_solid_angle ! input
@@ -553,9 +577,11 @@ contains
 
     select case(PartExt_Method)
     case(PartExt_Method_Undefined)
-       print *,"WARNING: the Method for determining particle extinction"
-       print *,"WARNING: is still set to undefined !"
-       print *,"WARNING: this probably points to a programming error !!!"
+       IF (scientific_debug) THEN
+         print *,"WARNING: the Method for determining particle extinction"
+         print *,"WARNING: is still set to undefined !"
+         print *,"WARNING: this probably points to a programming error !!!"
+       END IF
        error_flag = error_programming
        return
     case(PartExt_Method_Old)
@@ -576,9 +602,11 @@ contains
 
        call Copy_Ext_From_Iterative_Method(WorkingData, m, error_flag)
     case default
-       print *,"WARNING: this Method for determining particle extinction"
-       print *,"WARNING: is not defined !"
-       print *,"WARNING: this probably points to a programming error !!!"
+       IF (scientific_debug) THEN
+         print *,"WARNING: this Method for determining particle extinction"
+         print *,"WARNING: is not defined !"
+         print *,"WARNING: this probably points to a programming error !!!"
+       END IF
        error_flag = error_programming
        return
     end select
@@ -593,7 +621,7 @@ contains
     TYPE(WorkingDataType), intent(inout) :: WorkingData      ! input/output
     integer,            intent(in)    :: m                   ! input
     integer,            intent(out)   :: error_flag          ! output
-    integer,            intent(in)    :: MolExt_Method       ! input
+    integer(IntAuc),    intent(in)    :: MolExt_Method       ! input
     logical,            intent(in)    :: calibr_on_upper_bin ! input
     real(r8_),          intent(in)    :: calibration_and_solid_angle ! input
 
@@ -655,9 +683,11 @@ contains
     IF (error_flag .ne. no_error) return
     
     IF (calibration_and_solid_angle .le. 0._r8_) THEN
-       print *,"error in Calc_Extinction():"
-       print *,"invalid value for calibration_and_solid_angle: ",&
+       IF (scientific_debug) THEN
+         print *,"error in Calc_Extinction():"
+         print *,"invalid value for calibration_and_solid_angle: ",&
             calibration_and_solid_angle
+       END IF
        error_flag = error_programming
        return
     END IF
@@ -678,9 +708,10 @@ contains
     
     !print *,"detected cross-talk:"
     !print *,"Xtalk_detect = ",Xtalk_detect
-    print *,"result of Feature_Detect_FP_Only:"
-    print *,"tau_particle_rangegate = ",tau_particle_rangegate
-    
+    IF (scientific_debug) THEN
+      print *,"result of Feature_Detect_FP_Only:"
+      print *,"tau_particle_rangegate = ",tau_particle_rangegate
+    END IF
     ! =======  5. Compute aerosol transmission in remaining (non-feature) bins
     
     ! Determine aerosol (non(-detected)-features) transmission
@@ -719,11 +750,13 @@ contains
     
     IF (FP_Xtalk_factor .lt. 0._r8_) THEN
        ! This is physically not realistic
-       print *,"ERROR in Calc_Extinction_Iterative:"
-       print *,"Negative cross-talk calibration factor!"
-       print *,"reset this calibration value"
+       IF (scientific_debug) THEN
+         print *,"ERROR in Calc_Extinction_Iterative:"
+         print *,"Negative cross-talk calibration factor!"
+         print *,"reset this calibration value"
+       END IF
        error_flag = error_programming
-    ELSE IF (FP_Xtalk_factor .eq. 0._r8_) THEN
+    ELSE IF (near_zero(FP_Xtalk_factor)) THEN
        ! No cross-talk: The FP signal is not contaminated with signals from
        ! particles Particle transmission in the layer bins can be determined
        ! directly from the lidar equation.
@@ -839,16 +872,16 @@ contains
             scatratio(r),part_scat(r),lidar_Ratio(r), &
             Layer_loc(r,1),Layer_loc(r,2)
        
-       IF (Layer_loc(r,1) .eq. missing_indicator_real) THEN
+       IF (missing_real(Layer_loc(r,1))) THEN
           Layer_loc(r,1) = -1._r8_
        END IF
-       IF (Layer_loc(r,2) .eq. missing_indicator_real) THEN
+       IF (missing_real(Layer_loc(r,2))) THEN
           Layer_loc(r,2) = -1._r8_
        END IF
-       IF (tau_thisbin .eq. missing_indicator_real) THEN
+       IF (missing_real(tau_thisbin)) THEN
           tau_thisbin = -1._r8_
        END IF
-       IF (scatratio(r) .eq. missing_indicator_real) THEN
+       IF (missing_real(scatratio(r))) THEN
           scatratio(r) = -1._r8_
        END IF
        IF (ABS(scatratio_L1B-missing_indicator_real)/missing_indicator_real .lt. 0.001_r8_) THEN
@@ -905,7 +938,7 @@ contains
 ! currently not used    
 !    TYPE(L1B_BRC_DataType), intent(in)    :: L1B                 ! input
 
-    integer               , intent(in)    :: MolExt_Method       ! input
+    integer(IntAuc)       , intent(in)    :: MolExt_Method       ! input
     TYPE(WorkingDataType) , intent(inout) :: WorkingData         ! input/output
     integer               , intent(out)   :: error_flag          ! output
     real(r8_)             , intent(out)   :: &
@@ -969,9 +1002,11 @@ contains
                  RayleighMeas%RangeGate(1)%obs_signal_level
           
        IF (missing_real(FP_obs_signal_level)) THEN
-          print*,'Warning: Calibration_FP_On_Upper_Bin'
-          print*,'Missing upper bin FP signal in measurement ',m
-          print*,'Calibration computation not possible'
+          IF (scientific_debug) THEN
+            print*,'Warning: Calibration_FP_On_Upper_Bin'
+            print*,'Missing upper bin FP signal in measurement ',m
+            print*,'Calibration computation not possible'
+          END IF
           GOTO 100
        END IF
        FP_obs_signal_mean = FP_obs_signal_mean + FP_obs_signal_level
@@ -995,9 +1030,9 @@ contains
     rangeGateCenter = (rangeGateTop+rangeGateBot)/2._r8_
 
     satRange = WorkingData%Meas_Level_Data(mc)%&
-                           RayleighMeas%RangeGate(1)%satRange
+                           RayleighMeas%RangeGate(1)%satRange_bottom
     incAngle = WorkingData%Meas_Level_Data(mc)%&
-                           RayleighMeas%RangeGate(1)%IncAngle
+                           RayleighMeas%RangeGate(1)%IncAngle_bottom
     aziAngle = WorkingData%Meas_Level_Data(mc)%&
                            RayleighMeas%RangeGate(1)%AziAngle
     
@@ -1006,7 +1041,7 @@ contains
     ! so assume a value to be able to continue
 
     ! Check the input value
-    if (incAngle .eq. 0._r8_) then
+    if (near_zero(incAngle)) then
        !print*,'Assuming incidence angle of 37.56 degrees'
        incAngle = 37.56_r8_    
     endif
@@ -1018,7 +1053,7 @@ contains
     sin_incidence_angle = sin(incAngle)
        
     ! Check the input value
-    if (aziAngle .eq. 0._r8_) then
+    if (near_zero(aziAngle)) then
        !print*,'Assuming azimuth angle of 90 degrees'
        aziAngle = 90._r8_
     endif
@@ -1048,9 +1083,11 @@ contains
 
     select case (MolExt_Method)
     case(MolExt_Method_Undefined)
-       print *,"ERROR in calc_FP_Molecules_Only:"
-       print *,"MolExt_Method is still set to MolExt_Method_Undefined!"
-       print *,"don't know what to do ....."
+       IF (scientific_debug) THEN
+         print *,"ERROR in calc_FP_Molecules_Only:"
+         print *,"MolExt_Method is still set to MolExt_Method_Undefined!"
+         print *,"don't know what to do ....."
+       END IF
        error_flag = error_programming
        return
     case(MolExt_Method_Parametrised)
@@ -1074,12 +1111,14 @@ contains
           mol_sigma = missing_indicator_real
        END IF
     case default
-       print *,"ERROR in calc_FP_Molecules_Only:"
-       print *,"MolExt_Method is set to an unknown type!!!"
-       print *,"please update the calc_FP_Molecules_Only if you just"
-       print *,"added a new way of calculation molecular extinction."
-       print *,"If you didn't add a new algorithm this points to"
-       print *,"a programming error ....."
+       IF (scientific_debug) THEN
+         print *,"ERROR in calc_FP_Molecules_Only:"
+         print *,"MolExt_Method is set to an unknown type!!!"
+         print *,"please update the calc_FP_Molecules_Only if you just"
+         print *,"added a new way of calculation molecular extinction."
+         print *,"If you didn't add a new algorithm this points to"
+         print *,"a programming error ....."
+       END IF
        error_flag = error_programming
        return
     end select
@@ -1142,16 +1181,20 @@ contains
 
     ! Some extra sanity checks.
     IF (FP_exp_signal_level .le. 0._r8_) THEN
-       print *,"error in Calibration_FP_On_Upper_Bin():"
-       print *,"invalid value for FP_exp_signal_level: ",&
+       IF (scientific_debug) THEN
+         print *,"error in Calibration_FP_On_Upper_Bin():"
+         print *,"invalid value for FP_exp_signal_level: ",&
             FP_exp_signal_level
+       END IF
        error_flag = error_programming
        return
     END IF
 
     IF (rangegate_size .le. 0._r8_) THEN
-       print *,"error in Calibration_FP_On_Upper_Bin():"
-       print *,"invalid value for rangegate_size: ",rangegate_size
+       IF (scientific_debug) THEN
+         print *,"error in Calibration_FP_On_Upper_Bin():"
+         print *,"invalid value for rangegate_size: ",rangegate_size
+       END IF
        error_flag = error_programming
        return
     END IF
@@ -1165,9 +1208,11 @@ contains
 
     ! Sanity check          
     IF (calibration_and_solid_angle .le. 0._r8_) THEN
-       print *,"error in Calibration_FP_On_Upper_Bin():"
-       print *,"invalid value for calibration_and_solid_angle: ",&
+       IF (scientific_debug) THEN
+         print *,"error in Calibration_FP_On_Upper_Bin():"
+         print *,"invalid value for calibration_and_solid_angle: ",&
                 calibration_and_solid_angle
+       END IF
        error_flag = error_programming
        return
     END IF
@@ -1215,7 +1260,7 @@ contains
     integer                , intent(in)    :: m                   ! input
     real(r8_)              , intent(in)    :: &
          calibration_and_solid_angle                              ! input
-    integer                , intent(in)    :: MolExt_Method       ! input
+    integer(IntAuc)        , intent(in)    :: MolExt_Method       ! input
     real(r8_),dimension(24), intent(out)   :: FP_Molecules_Only   ! output
     integer                , intent(out)   :: error_flag          ! output
 
@@ -1250,10 +1295,12 @@ contains
     ! ==== 2.  Check input
     
     IF (missing_real(calibration_and_solid_angle)) THEN
-       print *,"ERROR in calc_FP_Molecules_Only:"
-       print *,"Missing FP calibration factor calibration_and_solid_angle!"
-       print *,"This factor should have determined in Calibration_FP_On_Upper_Bin()"
-       print *,"stop"
+       IF (scientific_debug) THEN
+         print *,"ERROR in calc_FP_Molecules_Only:"
+         print *,"Missing FP calibration factor calibration_and_solid_angle!"
+         print *,"This factor should have determined in Calibration_FP_On_Upper_Bin()"
+         print *,"stop"
+       END IF
        error_flag = error_programming
     END IF
     
@@ -1293,9 +1340,9 @@ contains
        rangeGateCenter = (rangeGateTop+rangeGateBot)/2._r8_
    
        satRange = WorkingData%Meas_Level_Data(m)%&
-                         RayleighMeas%RangeGate(r)%satRange
+                         RayleighMeas%RangeGate(r)%satRange_bottom
        incAngle = WorkingData%Meas_Level_Data(m)%&
-                         RayleighMeas%RangeGate(r)%IncAngle
+                         RayleighMeas%RangeGate(r)%IncAngle_bottom
        aziAngle = WorkingData%Meas_Level_Data(m)%&
                          RayleighMeas%RangeGate(r)%AziAngle
        
@@ -1305,7 +1352,7 @@ contains
        ! so assume a value to be able to continue
 
        ! Check the input value
-       if (incAngle .eq. 0._r8_) then
+       if (near_zero(incAngle)) then
           !print*,'Assuming incidence angle of 37.56 degrees'
           incAngle = 37.56_r8_
        endif
@@ -1317,7 +1364,7 @@ contains
        sin_incidence_angle = sin(incAngle)
           
        ! Check the input value
-       if (aziAngle .eq. 0._r8_) then
+       if (near_zero(aziAngle)) then
           !print*,'Assuming azimuth angle of 90 degrees'
           aziAngle = 90._r8_
        endif
@@ -1345,9 +1392,11 @@ contains
 
        select case (MolExt_Method)
        case(MolExt_Method_Undefined)
-          print *,"ERROR in calc_FP_Molecules_Only:"
-          print *,"MolExt_Method is still set to MolExt_Method_Undefined!"
-          print *,"don't know what to do ....."
+          IF (scientific_debug) THEN
+            print *,"ERROR in calc_FP_Molecules_Only:"
+            print *,"MolExt_Method is still set to MolExt_Method_Undefined!"
+            print *,"don't know what to do ....."
+          END IF
           error_flag = error_programming
           return
        case(MolExt_Method_Parametrised)
@@ -1376,12 +1425,14 @@ contains
              mol_sigma = missing_indicator_real
           END IF
        case default
-          print *,"ERROR in calc_FP_Molecules_Only:"
-          print *,"MolExt_Method is set to an unknown type!!!"
-          print *,"please update the calc_FP_Molecules_Only if you just"
-          print *,"added a new way of calculation molecular extinction."
-          print *,"If you didn't add a new algorithm this points to"
-          print *,"a programming error ....."
+          IF (scientific_debug) THEN
+            print *,"ERROR in calc_FP_Molecules_Only:"
+            print *,"MolExt_Method is set to an unknown type!!!"
+            print *,"please update the calc_FP_Molecules_Only if you just"
+            print *,"added a new way of calculation molecular extinction."
+            print *,"If you didn't add a new algorithm this points to"
+            print *,"a programming error ....."
+          END IF
           error_flag = error_programming
           return
        end select
@@ -1433,16 +1484,20 @@ contains
 
        ! Some extra sanity checks.
        IF (FP_exp_signal_level .le. 0._r8_) THEN
-          print *,"error in calc_FP_Molecules_Only():"
-          print *,"invalid value for FP_exp_signal_level: ",&
+          IF (scientific_debug) THEN
+            print *,"error in calc_FP_Molecules_Only():"
+            print *,"invalid value for FP_exp_signal_level: ",&
                FP_exp_signal_level
+          END IF
           error_flag = error_programming
           return
        END IF
 
        IF (rangegate_size .le. 0._r8_) THEN
-          print *,"error in calc_FP_Molecules_Only():"
-          print *,"invalid value for rangegate_size: ",rangegate_size
+          IF (scientific_debug) THEN
+            print *,"error in calc_FP_Molecules_Only():"
+            print *,"invalid value for rangegate_size: ",rangegate_size
+          END IF
           error_flag = error_programming
           return
        END IF
@@ -1465,16 +1520,20 @@ contains
        ! catch div by zero errors
        ! probably not needed, but you never know ...
        IF (attenuation_above .lt. 0._r8_) THEN
-          print *,"error in Calc_Extinction():"
-          print *,"invalid value for attenuation_above: ",&
+          IF (scientific_debug) THEN
+            print *,"error in Calc_Extinction():"
+            print *,"invalid value for attenuation_above: ",&
                attenuation_above
+          END IF
           error_flag = error_programming
           return
        END IF
        IF (calibration_and_solid_angle .le. 0._r8_) THEN
-          print *,"error in Calc_Extinction():"
-          print *,"invalid value for calibration_and_solid_angle: ",&
+          IF (scientific_debug) THEN
+            print *,"error in Calc_Extinction():"
+            print *,"invalid value for calibration_and_solid_angle: ",&
                calibration_and_solid_angle
+          END IF
           error_flag = error_programming
           return
        END IF
@@ -1492,9 +1551,11 @@ contains
        IF (attenuation_above .gt. 0._r8_) THEN
           tau_this_rangegate = tau_this_rangegate_mol  
        ELSE
-          print *,"warning in calc_FP_Molecules_Only()"
-          print *,"attenuation_above seems 0, i.e. no signal left here ...."
-          print *,"so no information available on this rangegate"
+          IF (scientific_debug) THEN
+            print *,"warning in calc_FP_Molecules_Only()"
+            print *,"attenuation_above seems 0, i.e. no signal left here ...."
+            print *,"so no information available on this rangegate"
+          END IF
           tau_this_rangegate = missing_indicator_real
        END IF
        
@@ -1668,8 +1729,8 @@ contains
     
        ! Incidence angle (in degrees) needed for bin size
        incAngle = WorkingData%Meas_Level_Data(m)%&
-                         RayleighMeas%RangeGate(r)%IncAngle
-       if (incAngle .eq. 0._r8_) then
+                         RayleighMeas%RangeGate(r)%IncAngle_bottom
+       if (near_zero(incAngle)) then
           !print*,'Assuming incidence angle of 37.56 degrees'
           incAngle = 37.56_r8_  
        endif
@@ -1707,9 +1768,11 @@ contains
        END IF
        
        IF (FP_molOnly_exp_signal_level .le. 0._r8_) THEN
-           print *,"error in opticalproperties -> Feature_Detect_FP_Only():"
-           print *,"invalid negative value for FP_molOnly_exp_signal_level: ",&
+           IF (scientific_debug) THEN
+             print *,"error in opticalproperties -> Feature_Detect_FP_Only():"
+             print *,"invalid negative value for FP_molOnly_exp_signal_level: ",&
                   FP_molOnly_exp_signal_level
+           END IF
            error_flag = error_programming
            return
        END IF      
@@ -1729,11 +1792,13 @@ contains
        ELSE
           tau_part_bin_and_Xtalk(r) = 1._r8_
        END IF
-       
-       print*,'X-talk criterium ',r,tau_part_total_and_Xtalk(r) &
+      
+       IF (scientific_debug) THEN 
+         print*,'X-talk criterium ',r,tau_part_total_and_Xtalk(r) &
                                  ,tau_part_bin_and_Xtalk(r) &
                                  ,cross_talk_margin_factor,FP_molOnly_exp_signal_level &
                                  ,FP_obs_signal_level
+       END IF
       
        ! ====  4.  Cross-talk detection
       
@@ -1773,7 +1838,7 @@ contains
     !       and subsequently determine the particle layer top.
     !
     
-    print*,'Xtalk_detect ',Xtalk_detect(:)
+    IF (scientific_debug) print *,'Xtalk_detect ',Xtalk_detect(:)
     
     cross_talk_extinction = .false.
     call Layer_Top_Detect(Xtalk_detect,cross_talk_extinction,error_flag &
@@ -1786,13 +1851,16 @@ contains
                                    ,tau_part_bin_and_Xtalk &
                                    ,sign_loss_margin_factor)
     END IF
-    
-    print*,'cross_talk '
-    print*,'====  Feature detection binary table'
+    IF (scientific_debug) THEN 
+      print *,'cross_talk '
+      print *,'====  Feature detection binary table'
+    END IF
     Rangegateloop3: DO r=1,N_range_gates
-       write(*,"(I4,I2,2(1X,F5.2))") r,Xtalk_detect(r), &
+       IF (scientific_debug) THEN
+         write(*,"(I4,I2,2(1X,F5.2))") r,Xtalk_detect(r), &
                                      tau_part_total_and_Xtalk(r), &
                                      tau_part_bin_and_Xtalk(r)
+       END IF
     END DO Rangegateloop3
     
     !
@@ -1806,7 +1874,7 @@ contains
                               ,error_flag)
     END IF   
 
-    print*,'detected X-talk ',Xtalk_detect
+    IF (scientific_debug) print*,'detected X-talk ',Xtalk_detect
   
   end subroutine Feature_Detect_FP_Only
 
@@ -1933,7 +2001,7 @@ contains
     END IF
     
     IF (feature_detect(r) .eq. 0) THEN       
-       IF (q_profile(r) .ne. missing_indicator_real) THEN
+       IF (missing_real(q_profile(r))) THEN
           ! q_profile may be missing if part of the bottom bin 
           ! is below the surface.
           r=r+1
@@ -1945,10 +2013,12 @@ contains
 50  continue    
     free_bot_bin_be = r-1   
 
-    print*,'free_top_bin_ab,free_bot_bin_ab  ',free_top_bin_ab,free_bot_bin_ab
-    print*,'layer_top_bin,layer_bot_bin ',layer_top_bin,layer_bot_bin
-    print*,'free_top_bin_be,free_bot_bin_be  ',free_top_bin_be,free_bot_bin_be
-       
+    IF (scientific_debug) THEN
+      print*,'free_top_bin_ab,free_bot_bin_ab  ',free_top_bin_ab,free_bot_bin_ab
+      print*,'layer_top_bin,layer_bot_bin ',layer_top_bin,layer_bot_bin
+      print*,'free_top_bin_be,free_bot_bin_be  ',free_top_bin_be,free_bot_bin_be
+    END IF    
+
     IF ( (layer_top_bin .eq. missing_indicator_integer) .OR. &
          (layer_bot_bin .eq. missing_indicator_integer) .OR. &
          (free_top_bin_ab  .eq. missing_indicator_integer) .OR. &
@@ -1956,8 +2026,10 @@ contains
          (free_top_bin_be  .eq. missing_indicator_integer) .OR. &
          (free_bot_bin_be  .eq. missing_indicator_integer) ) THEN
 
-       print *,"error in Layer_Transmission():"
-       print *,"missing layer top or bottom : "
+       IF (scientific_debug) THEN
+         print *,"error in Layer_Transmission():"
+         print *,"missing layer top or bottom : "
+       ENDIF
        error_flag = error_programming
        return
     END IF
@@ -2007,7 +2079,7 @@ contains
     
        sign_quot_ab = 0._r8_
        FreeRangeLoop1: DO r=free_top_bin_ab,free_bot_bin_ab
-          IF (q_profile(r) .eq. missing_indicator_real) THEN
+          IF (missing_real(q_profile(r))) THEN
              ! Invalid value, layer transmission cannot be determined.
              goto 90
           ELSE   
@@ -2056,7 +2128,7 @@ contains
     
     sign_quot_be = 0._r8_
     FreeRangeLoop2: DO r=free_top_bin_be,free_bot_bin_be
-        IF (q_profile(r) .eq. missing_indicator_real) THEN
+        IF (missing_real(q_profile(r))) THEN
            ! Invalid value, layer transmission cannot be determined.
            goto 90
         ELSE
@@ -2075,12 +2147,13 @@ contains
        ! invalid transmission
        goto 90      ! => layer bin transmission is not determined.
     END IF
-    
-    print*,'free_top_bin_ab,free_bot_bin_ab update ',free_top_bin_ab,free_bot_bin_ab
-    print*,'layer_top_bin,layer_bot_bin update ',layer_top_bin,layer_bot_bin
-    print*,'free_top_bin_be,free_bot_bin_be update ',free_top_bin_be,free_bot_bin_be
-    print*,'2-way layer transmission: ',trans_particle_layer_2way
-
+   
+    IF (scientific_debug) THEN 
+      print *,'free_top_bin_ab,free_bot_bin_ab update ',free_top_bin_ab,free_bot_bin_ab
+      print *,'layer_top_bin,layer_bot_bin update ',layer_top_bin,layer_bot_bin
+      print *,'free_top_bin_be,free_bot_bin_be update ',free_top_bin_be,free_bot_bin_be
+      print *,'2-way layer transmission: ',trans_particle_layer_2way
+    END IF
     !  =====  8. 1-way particle transmission for bins in particle layer
     !
     !            trans_particle_layer_1way is the one-way particle  
@@ -2098,8 +2171,10 @@ contains
 
     ! Validity check
     if (nbins_layer .lt. 1) then
-       print *,"error in Layer_Transmission():"
-       print *,"invalid number of particle layers : ",nbins_layer
+       IF (scientific_debug) THEN
+         print *,"error in Layer_Transmission():"
+         print *,"invalid number of particle layers : ",nbins_layer
+       END IF
        error_flag = error_programming
        return
     endif
@@ -2266,8 +2341,8 @@ contains
        goto 100 ! => end of particle detection
     END IF
     
-    IF ( (s_profile(r) .eq. missing_indicator_real) .OR. &
-         (q_profile(r) .eq. missing_indicator_real) ) THEN
+    IF ( missing_real(s_profile(r)) .OR. &
+         missing_real(q_profile(r))       ) THEN
        ! We can do nothing anymore
        goto 100
     END IF
@@ -2430,8 +2505,10 @@ contains
     ! First estimate of bin with layer bottom.
     layer_bot_bin = r-1
     IF (layer_bot_bin .le. 0) THEN
-       print *,"error in opticalproperties -> Layer_Bottom_Detect():"
-       print *,"invalid index: ",layer_bot_bin
+       IF (scientific_debug) THEN
+         print *,"error in opticalproperties -> Layer_Bottom_Detect():"
+         print *,"invalid index: ",layer_bot_bin
+       END IF
        error_flag = error_programming
        return
     END IF
@@ -2452,7 +2529,7 @@ contains
        goto 100   ! => end of feature detection
     END IF
     
-    IF (q_profile(r) .eq. missing_indicator_real) THEN
+    IF (.not. missing_real(q_profile(r))) THEN
        ! We can do nothing anymore
        goto 200
     END IF
@@ -2469,8 +2546,10 @@ contains
     ! Second estimate of bin with layer bottom.
     layer_bot_bin = r-1
     IF (layer_bot_bin .le. 0) THEN
-       print *,"error in opticalproperties -> Layer_Bottom_Detect():"
-       print *,"invalid index: ",layer_bot_bin
+       IF (scientific_debug) THEN
+         print *,"error in opticalproperties -> Layer_Bottom_Detect():"
+         print *,"invalid index: ",layer_bot_bin
+       END IF
        error_flag = error_programming
        return
     END IF
@@ -2488,7 +2567,7 @@ contains
        goto 100   ! => end of feature detection
     END IF
     
-    IF (q_profile(r) .eq. missing_indicator_real) THEN
+    IF (missing_real(q_profile(r))) THEN
        ! We can do nothing anymore
        goto 200
     END IF
@@ -2592,12 +2671,12 @@ contains
        ELSE
           ! 1-way transmission from top of atmosphere 
           ! to the top of the current bin from earlier detected particle layers.
-          IF (tau_particle_rangegate(r-1) .ne. missing_indicator_real) &
+          IF (.not. missing_real(tau_particle_rangegate(r-1))) &
                trans_part_layers_above = trans_part_layers_above &
                                          * tau_particle_rangegate(r-1)
           ! 1-way aerosol transmission from top of atmosphere 
           ! to the top of the current bin.
-          IF (tau_aerosol_rangegate(r-1) .ne. missing_indicator_real) &
+          IF (.not. missing_real(tau_aerosol_rangegate(r-1))) &
                trans_aer_above = trans_aer_above * tau_aerosol_rangegate(r-1)
        END IF
 
@@ -2616,7 +2695,7 @@ contains
        ! below the particle layer could be detected (e.g. close to the surface)
        ! then the aerosol optical properties should be determined here.
        IF ( (Xtalk_detect(r) .eq. 1) .AND. &
-            (tau_particle_rangegate(r) .ne. missing_indicator_real) ) &
+            (.not. missing_real(tau_particle_rangegate(r))) ) &
             goto 100
 
        ! ====  2.1 Determine the FP expected signal assuming no particles 
@@ -2628,9 +2707,11 @@ contains
        !  this was determined by calling calc_FP_Molecules_Only()
        FP_molOnly_exp_signal_level = FP_Molecules_Only(r)
        IF (FP_molOnly_exp_signal_level .le. 0._r8_) THEN
-           print *,"error in Calc_Extinction():"
-           print *,"invalid value for FP_molOnly_exp_signal_level: ",&
+           IF (scientific_debug) THEN
+             print *,"error in Calc_Extinction():"
+             print *,"invalid value for FP_molOnly_exp_signal_level: ",&
                 FP_molOnly_exp_signal_level
+           END IF
            error_flag = error_programming
            return
        END IF
@@ -2824,8 +2905,8 @@ contains
        
        ! Incidence angle (in degrees) needed for bin size
        incAngle = WorkingData%Meas_Level_Data(m)%&
-                      RayleighMeas%RangeGate(r)%IncAngle
-       if (incAngle .eq. 0._r8_) then
+                      RayleighMeas%RangeGate(r)%IncAngle_bottom
+       if (near_zero(incAngle)) then
           !print*,'Assuming incidence angle of 37.56 degrees'
           incAngle = 37.56_r8_
        endif
@@ -2881,9 +2962,11 @@ contains
                cycle Rangegateloop1
 
           IF (FP_molOnly_exp_signal_level .le. 0._r8_) THEN
-             print *,"error in Calc_Extinction():"
-             print *,"invalid value for FP_molOnly_exp_signal_level: ",&
+             IF (scientific_debug) THEN
+               print *,"error in Calc_Extinction():"
+               print *,"invalid value for FP_molOnly_exp_signal_level: ",&
                       FP_molOnly_exp_signal_level
+             END IF
              error_flag = error_programming
              return
           END IF
@@ -3067,7 +3150,7 @@ contains
     Rangegateloop1: DO r=1,N_range_gates
     
        IF ( (Xtalk_detect(r) .eq. 1) .AND. &
-            (tau_particle_rangegate(r) .ne. missing_indicator_real) ) THEN
+            (.not. missing_real(tau_particle_rangegate(r))) ) THEN
           IF (.not. Layer_found) THEN
              ! bin containing layer top found
              Layer_found = .true.
@@ -3227,8 +3310,10 @@ contains
        IF (tau_thisbin .gt. Xtalk_thresh) THEN
           ! Cross-talk detected but not expected!!
           ! Stop further processing
-          print *,"warning in Atmos_OptProp_FP_Only_No_Xtalk():"
-          print *,"Cross-talk detected but not expected "
+          IF (scientific_debug) THEN
+            print *,"warning in Atmos_OptProp_FP_Only_No_Xtalk():"
+            print *,"Cross-talk detected but not expected "
+          END IF
           goto 100
        END IF
     
@@ -3241,8 +3326,8 @@ contains
        
        ! Incidence angle (in degrees) needed for bin size
        incAngle = WorkingData%Meas_Level_Data(m)%&
-                         RayleighMeas%RangeGate(r)%IncAngle
-       if (incAngle .eq. 0._r8_) then
+                         RayleighMeas%RangeGate(r)%IncAngle_bottom
+       if (near_zero(incAngle)) then
           !print*,'Assuming incidence angle of 37.56 degrees'
           incAngle = 37.56_r8_
        endif
@@ -3274,8 +3359,10 @@ contains
             nuo_bins = bin2-bin1+1
 
             IF (nuo_bins .le. 0) THEN
-               print *,"error in Atmos_OptProp_FP_Only_No_Xtalk():"
-               print *,"programming error, nuo_bins le 0 ",nuo_bins
+               IF (scientific_debug) THEN
+                 print *,"error in Atmos_OptProp_FP_Only_No_Xtalk():"
+                 print *,"programming error, nuo_bins le 0 ",nuo_bins
+               END IF
                error_flag = error_programming
                return
             ELSE IF (nuo_bins .eq. 1) THEN
@@ -3325,8 +3412,8 @@ contains
        
                ! Incidence angle (in degrees) needed for bin size
                incAngle = WorkingData%Meas_Level_Data(m)%&
-                             RayleighMeas%RangeGate(bin1_1)%IncAngle
-               if (incAngle .eq. 0._r8_) then
+                             RayleighMeas%RangeGate(bin1_1)%IncAngle_bottom
+               if (near_zero(incAngle)) then
                   !print*,'Assuming incidence angle of 37.56 degrees'
                   incAngle = 37.56_r8_
                endif
@@ -3356,8 +3443,8 @@ contains
        
                ! Incidence angle (in degrees) needed for bin size
                incAngle = WorkingData%Meas_Level_Data(m)%&
-                             RayleighMeas%RangeGate(bin2_1)%IncAngle
-               if (incAngle .eq. 0._r8_) then
+                             RayleighMeas%RangeGate(bin2_1)%IncAngle_bottom
+               if (near_zero(incAngle)) then
                   !print*,'Assuming incidence angle of 37.56 degrees'
                   incAngle = 37.56_r8_
                endif
@@ -3527,6 +3614,9 @@ contains
     
     ! init to prevent compilers from complaining about uninitialized variables
     tau_mol_above = 0._r8_
+    tau_layer = 0._r8_
+    f1_opt = 0._r8_
+    f2_opt = 0._r8_
 
     S_FP_conv(:) = missing_indicator_real
     RangeSize(:) = missing_indicator_real
@@ -3562,7 +3652,7 @@ contains
        ! ====  3.1 Length of laser beam through atmosphere
     
        incAngle = WorkingData%Meas_Level_Data(m)%&
-                      RayleighMeas%RangeGate(r)%IncAngle
+                      RayleighMeas%RangeGate(r)%IncAngle_bottom
        IF ( missing_real(incAngle)) goto 500
 
        incAngle = incAngle*pi/180._r8_
@@ -3672,7 +3762,7 @@ contains
        ! ====  3.1 Length of laser beam through atmosphere
     
        incAngle = WorkingData%Meas_Level_Data(m)%&
-                        RayleighMeas%RangeGate(r)%IncAngle
+                        RayleighMeas%RangeGate(r)%IncAngle_bottom
        IF ( missing_real(incAngle)) goto 500
 
        incAngle = incAngle*pi/180._r8_
@@ -3731,7 +3821,7 @@ contains
        ! ====  5. Determine the calibration factor
        
        satRange = WorkingData%Meas_Level_Data(m)%&
-                      RayleighMeas%RangeGate(r)%satRange
+                      RayleighMeas%RangeGate(r)%satRange_bottom
        call LUT_RBC_Intpol(Temp,PresshPa,0._r8_,RayCal,error_flag)
        calib_bin = calibration_and_solid_angle * RayCal & 
                    * rangegate_size/satRange**2
@@ -3883,7 +3973,7 @@ contains
              ! One-way molecular transmission in layer part of bin
              tau_i2 = tau_mol_bin**f2
              ! Particle backscatter inside particle layer
-             IF (f2 .eq. 0._r8_) THEN
+             IF (near_zero(f2)) THEN
                 bs_layer = 0._r8_
              ELSE
                 bs_layer = bs_Xtalk/f2
@@ -3897,13 +3987,17 @@ contains
              f3 = 1._r8_ - (f1+f2)
              ! CHECK
              IF (f3 .lt. -1.E-8_r8_) THEN
-                print *,"error in OptProp_FP_Only():"
-                print *,"f3: ", f3
+                IF (scientific_debug) THEN
+                  print *,"error in OptProp_FP_Only():"
+                  print *,"f3: ", f3
+                END IF
                 error_flag = error_programming
              END IF
              IF ( ABS(f1+f2+f3-1._r8_) .gt. 1.E-4_r8_) THEN
-                print *,"error in OptProp_FP_Only():"
-                print *,"f1+f2+f3: ", f1+f2+f3
+                IF (scientific_debug) THEN
+                  print *,"error in OptProp_FP_Only():"
+                  print *,"f1+f2+f3: ", f1+f2+f3
+                END IF
                 error_flag = error_programming
              END IF
 
@@ -3915,7 +4009,7 @@ contains
 
              ! error between measure and expected signal
              err = ABS(S_i - (S_i1+S_i2+S_i3))
-             write(*,"(3(F3.1,1X),5(E10.4,1X))") f1,f2,f3,S_i,S_i1,S_i2,S_i3,err
+             IF (scientific_debug) write(*,"(3(F3.1,1X),5(E10.4,1X))") f1,f2,f3,S_i,S_i1,S_i2,S_i3,err
              IF (err .lt. err_Mn) THEN
                 err_Mn = err
                 f1_opt = f1
@@ -3924,12 +4018,13 @@ contains
              END IF
 
           END DO Fractionloop2
-          print*,'f1_opt,f2_opt,f3_opt,err_Mn ',f1_opt,f2_opt,f3_opt,err_Mn
+
+          IF (scientific_debug) print *,'f1_opt,f2_opt,f3_opt,err_Mn ',f1_opt,f2_opt,f3_opt,err_Mn
        END DO Fractionloop1
        
        !  ....... END OF EXHAUSTIVE SEARCH
        
-       print*,'f1_opt,f2_opt,f3_opt,err_Mn ',f1_opt,f2_opt,f3_opt,err_Mn
+       IF (scientific_debug) print*,'f1_opt,f2_opt,f3_opt,err_Mn ',f1_opt,f2_opt,f3_opt,err_Mn
 
 250    continue
     
@@ -4048,7 +4143,7 @@ contains
        END DO Fractionloop3
        
        ! Sanity check
-       IF (err .eq. err_Mn) THEN
+       IF (near_zero(err-err_Mn)) THEN
           ! No valid solution found. There is something wrong.
           ! Take the safe solution, i.e. assume the complete bin
           ! covererd with particles
@@ -4119,7 +4214,7 @@ contains
           !error_flag = error_programming
        END IF
     
-       print*,'f1_opt,f2_opt,bs_Xtalk,err_Mn ',f1_opt,f2_opt,bs_Xtalk,err_Mn
+       IF (scientific_debug) print *,'f1_opt,f2_opt,bs_Xtalk,err_Mn ',f1_opt,f2_opt,bs_Xtalk,err_Mn
     
        ! ===  8.1  Determine remaining optical properties
     
@@ -4182,9 +4277,11 @@ contains
     
        ! CHECK
        IF ( ABS(tau_estimate - tau_layer)/tau_layer .gt. 1.E-4_r8_) THEN
-           print *,"error in OptProp_FP_Only():"
-           print *,"tau_estimate,tau_layer: " &
+           IF (scientific_debug) THEN
+             print *,"error in OptProp_FP_Only():"
+             print *,"tau_estimate,tau_layer: " &
                   , tau_estimate,tau_layer
+           END IF
            error_flag = error_programming
        END IF
     
@@ -4241,7 +4338,7 @@ contains
        Layer_Loc(bin2,1) = WorkingData%Meas_Level_Data(m)%&
                            RayleighMeas%RangeGate(bin2)%alt_top_from_geoid 
        Layer_Loc(bin2,2) = layer_bottom
-       print*,'layer_top,layer_bottom ',layer_top,layer_bottom
+       IF (scientific_debug) print*,'layer_top,layer_bottom ',layer_top,layer_bottom
     
     END IF ! nuo_bins
 
@@ -4455,8 +4552,8 @@ contains
           ! store the results
           IF (       .not. missing_real(tau_in_and_above_mie) &
                .and. .not. missing_real(tau_above_mie)        &
-               .and. .not. (tau_in_and_above_mie .eq. 0._r8_) &
-               .and. .not. (tau_above_mie        .eq. 0._r8_)  ) THEN
+               .and. .not. near_zero(tau_in_and_above_mie)    &
+               .and. .not. near_zero(tau_above_mie)            ) THEN
              
              IF (approximated_log) THEN
  
@@ -4615,15 +4712,19 @@ contains
           !  #[ catch div by zero errors
           ! probably not needed, but you never know ...
           IF (Rayleigh_exp_signal_level .le. 0._r8_) THEN
-             print *,"error in Calc_Extinction():"
-             print *,"invalid value for Rayleigh_exp_signal_level: ",&
+             IF (scientific_debug) THEN
+               print *,"error in Calc_Extinction():"
+               print *,"invalid value for Rayleigh_exp_signal_level: ",&
                   Rayleigh_exp_signal_level
+             END IF
              error_flag = error_programming
              return
           END IF
           IF (rangegate_size .le. 0._r8_) THEN
-             print *,"error in Calc_Extinction():"
-             print *,"invalid value for rangegate_size: ",rangegate_size
+             IF (scientific_debug) THEN
+               print *,"error in Calc_Extinction():"
+               print *,"invalid value for rangegate_size: ",rangegate_size
+             END IF
              error_flag = error_programming
              return
           END IF
@@ -4662,16 +4763,20 @@ contains
           !  #[ catch div by zero errors
           ! probably not needed, but you never know ...
           IF (attenuation_above .lt. 0._r8_) THEN
-             print *,"error in Calc_Extinction():"
-             print *,"invalid value for attenuation_above: ",&
+             IF (scientific_debug) THEN
+               print *,"error in Calc_Extinction():"
+               print *,"invalid value for attenuation_above: ",&
                   attenuation_above
+             END IF
              error_flag = error_programming
              return
           END IF
           IF (calibration_and_solid_angle .le. 0._r8_) THEN
-             print *,"error in Calc_Extinction():"
-             print *,"invalid value for calibration_and_solid_angle: ",&
+             IF (scientific_debug) THEN
+               print *,"error in Calc_Extinction():"
+               print *,"invalid value for calibration_and_solid_angle: ",&
                   calibration_and_solid_angle
+             END IF
              error_flag = error_programming
              return
           END IF
@@ -4759,9 +4864,11 @@ contains
 
     select case(Method)
     case(Scat_Ratio_Undefined)
-       print *,"WARNING: the Method for determining BackscatterRatio"
-       print *,"WARNING: is still set to undefined !"
-       print *,"WARNING: this probably points to a programming error !!!"
+       IF (scientific_debug) THEN
+         print *,"WARNING: the Method for determining BackscatterRatio"
+         print *,"WARNING: is still set to undefined !"
+         print *,"WARNING: this probably points to a programming error !!!"
+       END IF
        error_flag = error_programming
        return
     case(Scat_Ratio_from_L1B,Scat_Ratio_from_L1B_refined)
@@ -4782,16 +4889,20 @@ contains
                                           meas_nr, error_flag)
        if (error_flag .ne. no_error) return
     case(Scat_Ratio_One_If_No_Mie)
-       print *,"WARNING: this Method for determining BackscatterRatio"
-       print *,"WARNING: is only allowed as backup method !!!"
+       IF (scientific_debug) THEN
+         print *,"WARNING: this Method for determining BackscatterRatio"
+         print *,"WARNING: is only allowed as backup method !!!"
+       END IF
        error_flag = error_reading_file
        return
     case(Scat_Ratio_Dont_Use)
        ! do nothing
     case default
-       print *,"WARNING: this Method for determining BackscatterRatio"
-       print *,"WARNING: is not defined !"
-       print *,"WARNING: this probably points to a programming error !!!"
+       IF (scientific_debug) THEN
+         print *,"WARNING: this Method for determining BackscatterRatio"
+         print *,"WARNING: is not defined !"
+         print *,"WARNING: this probably points to a programming error !!!"
+       END IF
        error_flag = error_programming
        return
     end select
@@ -4805,19 +4916,23 @@ contains
 
     ! sanity check
     IF (Method .eq. FallbackMethod) THEN
-       print *,"WARNING: Method and FallbackMethod are both set to the"
-       print *,"WARNING: same value. This is not usefull to fill missing"
-       print *,"WARNING: values, so skipping the FallbackMethod to"
-       print *,"WARNING: to prevent double calculations"
+       IF (scientific_debug) THEN
+         print *,"WARNING: Method and FallbackMethod are both set to the"
+         print *,"WARNING: same value. This is not usefull to fill missing"
+         print *,"WARNING: values, so skipping the FallbackMethod to"
+         print *,"WARNING: to prevent double calculations"
+       END IF
        error_flag = error_reading_file
        return
     END IF
 
     select case(FallbackMethod)
     case(Scat_Ratio_Undefined)
-       print *,"WARNING: the FallbackMethod for determining BackscatterRatio"
-       print *,"WARNING: is still set to undefined !"
-       print *,"WARNING: this probably points to a programming error !!!"
+       IF (scientific_debug) THEN
+         print *,"WARNING: the FallbackMethod for determining BackscatterRatio"
+         print *,"WARNING: is still set to undefined !"
+         print *,"WARNING: this probably points to a programming error !!!"
+       END IF
        error_flag = error_programming
        return
     case(Scat_Ratio_from_L1B,Scat_Ratio_from_L1B_refined)
@@ -4847,9 +4962,11 @@ contains
     case(Scat_Ratio_Dont_Use)
        ! do nothing
     case default
-       print *,"WARNING: this FallbackMethod for determining BackscatterRatio"
-       print *,"WARNING: is not defined !"
-       print *,"WARNING: this probably points to a programming error !!!"
+       IF (scientific_debug) THEN
+         print *,"WARNING: this FallbackMethod for determining BackscatterRatio"
+         print *,"WARNING: is not defined !"
+         print *,"WARNING: this probably points to a programming error !!!"
+       END IF
        error_flag = error_programming
        return
     end select

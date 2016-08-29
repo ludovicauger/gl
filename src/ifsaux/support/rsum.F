@@ -1,19 +1,19 @@
-      function rsum(n,x,incx)
+      FUNCTION RSUM(N,X,INCX)
       USE PARKIND1, ONLY : JPIM, JPRB
       IMPLICIT NONE
       INTEGER(KIND=JPIM) :: N
       INTEGER(KIND=JPIM) :: INCX
-      REAL(KIND=JPRB) :: x(n*incx)
+      REAL(KIND=JPRB) :: X(N*INCX)
       REAL(KIND=JPRB) :: RSUM
       INTEGER(KIND=JPIM) :: I, J
       REAL(KIND=JPRB) :: ZSUM
 !
-      zsum=0.0_JPRB
-      i=1
-      do j=1,n
-        zsum=zsum+x(i)
-        i=i+incx
-      enddo
-      rsum=zsum
-      return
-      endfunction rsum
+      ZSUM=0.0_JPRB
+      I=1
+      DO J=1,N
+        ZSUM=ZSUM+X(I)
+        I=I+INCX
+      ENDDO
+      RSUM=ZSUM
+      RETURN
+      ENDFUNCTION RSUM

@@ -1,28 +1,27 @@
 !     ######spl
       SUBROUTINE TURB(KKA,KKU,KKL,KMI,KRR,KRRL,KRRI,HLBCX,HLBCY,      &
-                KSPLIT,KMODEL_CL,                                     &
-                OCLOSE_OUT,OTURB_FLX,OTURB_DIAG,OSUBG_COND,ORMC01,    &
-                HTURBDIM,HTURBLEN,HTOM,HTURBLEN_CL,HINST_SFU,PIMPL,   &
-                PTSTEP_UVW, PTSTEP_MET,PTSTEP_SV,                     &
-                HFMFILE,HLUOUT,PDXX,PDYY,PDZZ,PDZX,PDZY,PZZ,          &
-                PDIRCOSXW,PDIRCOSYW,PDIRCOSZW,PCOSSLOPE,PSINSLOPE,    &
-                PRHODJ,PTHVREF,PRHODREF,                              &
-                PSFTH,PSFRV,PSFSV,PSFU,PSFV,                          &
-                PPABSM,PUM,PVM,PWM,PTKEM,PSVM,PSRCM,                  &
-                PBL_DEPTH,PSBL_DEPTH,                                 &
-                PUT,PVT,PWT,PCEI,PCEI_MIN,PCEI_MAX,PCOEF_AMPL_SAT,    &
-                PTHLM,PRM,                                            &
-                PRUS,PRVS,PRWS,PRTHLS,PRRS,PRSVS,PRTKES,PSIGS,        &
-                PDRUS_TURB,PDRVS_TURB,                                &
-                PDRTHLS_TURB,PDRRTS_TURB,PDRSVS_TURB,                 &
-                PFLXZTHVMF,PWTH,PWRC,PWSV,                            &
-                PLENGTHM,PLENGTHH,HMF_UPDRAFT,            &
-                MFMOIST  )
-
+              & KSPLIT,KMODEL_CL,                                     &
+              & OCLOSE_OUT,OTURB_FLX,OTURB_DIAG,OSUBG_COND,ORMC01,    &
+              & HTURBDIM,HTURBLEN,HTOM,HTURBLEN_CL,HINST_SFU,         &
+              & HMF_UPDRAFT,PIMPL,PTSTEP_UVW, PTSTEP_MET,PTSTEP_SV,   &
+              & HFMFILE,HLUOUT,PDXX,PDYY,PDZZ,PDZX,PDZY,PZZ,          &
+              & PDIRCOSXW,PDIRCOSYW,PDIRCOSZW,PCOSSLOPE,PSINSLOPE,    &
+              & PRHODJ,PTHVREF,PRHODREF,                              &
+              & PSFTH,PSFRV,PSFSV,PSFU,PSFV,                          &
+              & PPABSM,PUM,PVM,PWM,PTKEM,PSVM,PSRCM,                  &
+              & PLENGTHM,PLENGTHH,MFMOIST,                            &
+              & PBL_DEPTH,PSBL_DEPTH,                                 &
+              & PUT,PVT,PWT,PCEI,PCEI_MIN,PCEI_MAX,PCOEF_AMPL_SAT,    &
+              & PTHLM,PRM,                                            &
+              & PRUS,PRVS,PRWS,PRTHLS,PRRS,PRSVS,PRTKES,PSIGS,        &
+              & PDRUS_TURB,PDRVS_TURB,                                &
+              & PDRTHLS_TURB,PDRRTS_TURB,PDRSVS_TURB,                 &
+              & PFLXZTHVMF,PWTH,PWRC,PWSV,PDP,PTP,PTPMF,PTDIFF,     &
+              & PTDISS,PEDR,YDDDH)
 
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
-      USE YOMPARAR, ONLY : LHARATU
+      USE MODD_CTURB, ONLY : LHARAT
 !     #################################################################
 !
 !
@@ -210,8 +209,9 @@
 !!                     06/2011 (J.escobar ) Bypass Bug with ifort11/12 on  HLBCX,HLBC
 !!                     2012-02 Y. Seity,  add possibility to run with reversed
 !!                                          vertical levels
+!!                     2014-11 Y. Seity,  add output terms for TKE DDHs budgets
 !!                     July 2015 (Wim de Rooy)  modifications to run with RACMO
-!!                                              turbulence (LHARATU=TRUE)
+!!                                              turbulence (LHARAT=TRUE)
 !! --------------------------------------------------------------------------
 !       
 !*      0. DECLARATIONS
@@ -245,6 +245,8 @@ USE MODE_FMWRIT
 !
 USE MODI_EMOIST
 USE MODI_ETHETA
+!
+USE DDH_MIX, ONLY  : TYP_DDH
 !
 IMPLICIT NONE
 !
@@ -362,6 +364,18 @@ REAL, DIMENSION(:,:,:), INTENT(IN)      ::  PFLXZTHVMF
 REAL, DIMENSION(:,:,:), INTENT(OUT)  :: PWTH       ! heat flux
 REAL, DIMENSION(:,:,:), INTENT(OUT)  :: PWRC       ! cloud water flux
 REAL, DIMENSION(:,:,:,:),INTENT(OUT) :: PWSV       ! scalar flux
+REAL, DIMENSION(:,:,:), INTENT(OUT)  :: PTP        ! Thermal TKE production
+                                                   ! MassFlux + turb
+REAL, DIMENSION(:,:,:), INTENT(OUT)  :: PTPMF      ! Thermal TKE production
+                                                   ! MassFlux Only
+REAL, DIMENSION(:,:,:), INTENT(OUT)  :: PDP        ! Dynamic TKE production
+REAL, DIMENSION(:,:,:), INTENT(OUT)  :: PTDIFF     ! Diffusion TKE term
+REAL, DIMENSION(:,:,:), INTENT(OUT)  :: PTDISS     ! Dissipation TKE term
+
+
+REAL, DIMENSION(:,:,:),   INTENT(INOUT) ::  PEDR       ! EDR
+
+TYPE(TYP_DDH), INTENT(INOUT) :: YDDDH
 !
 ! length scale from vdfexcu
 REAL, DIMENSION(:,:,:), INTENT(IN)    :: PLENGTHM, PLENGTHH
@@ -379,7 +393,7 @@ REAL, DIMENSION(SIZE(PTHLM,1),SIZE(PTHLM,2),SIZE(PTHLM,3)) ::     &
           ZLOCPEXNM,                  &  ! Lv/Cp/EXNREF at t-1
           ZLM,                        &  ! Turbulent mixing length
           ZLEPS,                      &  ! Dissipative length
-          ZDP,ZTP, ZTRH,              &  ! Dynamic and Thermal Production of TKE
+          ZTRH,                       &  ! 
           ZATHETA,ZAMOIST,            &  ! coefficients for s = f (Thetal,Rnp)
           ZCOEF_DISS,                 &  ! 1/(Cph*Exner) for dissipative heating
           ZFRAC_ICE,                  &  ! ri fraction of rc+ri
@@ -435,10 +449,10 @@ REAL :: ZTIME1, ZTIME2
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('TURB',0,ZHOOK_HANDLE)
-IF (LHARATU .AND. HTURBDIM /= '1DIM') THEN
+IF (LHARAT .AND. HTURBDIM /= '1DIM') THEN
   CALL ABOR1('LHARATU only implemented for option HTURBDIM=1DIM!')
 ENDIF
-IF (LHARATU .AND. LLES_CALL) THEN
+IF (LHARAT .AND. LLES_CALL) THEN
   CALL ABOR1('LHARATU not implemented for option LLES_CALL')
 ENDIF
 
@@ -579,7 +593,7 @@ PDRSVS_TURB  = PRSVS
 !          -----------------------------------------
 !
 !
-IF (.NOT. LHARATU) THEN
+IF (.NOT. LHARAT) THEN
 
 SELECT CASE (HTURBLEN)
 !
@@ -635,7 +649,7 @@ ENDIF  !
 !*      3.6 Dissipative length
 !           ------------------
 
-IF (LHARATU) THEN
+IF (LHARAT) THEN
 ZLEPS=PLENGTHM*(3.75**2.)
 ELSE
 ZLEPS=ZLM
@@ -788,42 +802,42 @@ CALL TURB_VER(KKA,KKU,KKL,KRR, KRRL, KRRI,               &
           PSFTH,PSFRV,PSFSV,PSFTH,PSFRV,PSFSV,           &
           ZCDUEFF,ZTAU11M,ZTAU12M,ZTAU33M,               &
           PUM,PVM,PWM,ZUSLOPE,ZVSLOPE,PTHLM,PRM,PSVM,    &
-          PTKEM,ZLM,PLENGTHM,PLENGTHH,ZLEPS,             &
+          PTKEM,ZLM,PLENGTHM,PLENGTHH,ZLEPS,MFMOIST,     &
           ZLOCPEXNM,ZATHETA,ZAMOIST,PSRCM,ZFRAC_ICE,     &
           ZFWTH,ZFWR,ZFTH2,ZFR2,ZFTHR,PBL_DEPTH,         &
           PSBL_DEPTH,ZLMO,                               &
           PRUS,PRVS,PRWS,PRTHLS,PRRS,PRSVS,              &
-          ZDP,ZTP,PSIGS,PWTH,PWRC,PWSV,MFMOIST                   )
+          PDP,PTP,PSIGS,PWTH,PWRC,PWSV                   )
 !
 
-IF (LBUDGET_U) CALL BUDGET (PRUS,1,'VTURB_BU_RU')
-IF (LBUDGET_V) CALL BUDGET (PRVS,2,'VTURB_BU_RV')
-IF (LBUDGET_W) CALL BUDGET (PRWS,3,'VTURB_BU_RW')
+IF (LBUDGET_U) CALL BUDGET (PRUS,1,'VTURB_BU_RU',YDDDH)
+IF (LBUDGET_V) CALL BUDGET (PRVS,2,'VTURB_BU_RV',YDDDH)
+IF (LBUDGET_W) CALL BUDGET (PRWS,3,'VTURB_BU_RW',YDDDH)
 IF (LBUDGET_TH)  THEN
   IF ( KRRI >= 1 .AND. KRRL >= 1 ) THEN
-    CALL BUDGET (PRTHLS+ ZLVOCPEXNM * PRRS(:,:,:,2) + ZLSOCPEXNM * PRRS(:,:,:,4),4,'VTURB_BU_RTH')
+    CALL BUDGET (PRTHLS+ ZLVOCPEXNM * PRRS(:,:,:,2) + ZLSOCPEXNM * PRRS(:,:,:,4),4,'VTURB_BU_RTH',YDDDH)
   ELSE IF ( KRRL >= 1 ) THEN
-    CALL BUDGET (PRTHLS+ ZLOCPEXNM * PRRS(:,:,:,2),4,'VTURB_BU_RTH')
+    CALL BUDGET (PRTHLS+ ZLOCPEXNM * PRRS(:,:,:,2),4,'VTURB_BU_RTH',YDDDH)
   ELSE
-    CALL BUDGET (PRTHLS,4,'VTURB_BU_RTH')
+    CALL BUDGET (PRTHLS,4,'VTURB_BU_RTH',YDDDH)
   END IF
 END IF
 IF (LBUDGET_SV) THEN
   DO JSV = 1,NSV
-    CALL BUDGET (PRSVS(:,:,:,JSV),JSV+12,'VTURB_BU_RSV')
+    CALL BUDGET (PRSVS(:,:,:,JSV),JSV+12,'VTURB_BU_RSV',YDDDH)
   END DO
 END IF
 IF (LBUDGET_RV) THEN
   IF ( KRRI >= 1 .AND. KRRL >= 1) THEN
-    CALL BUDGET (PRRS(:,:,:,1)-PRRS(:,:,:,2)-PRRS(:,:,:,4),6,'VTURB_BU_RRV')
+    CALL BUDGET (PRRS(:,:,:,1)-PRRS(:,:,:,2)-PRRS(:,:,:,4),6,'VTURB_BU_RRV',YDDDH)
   ELSE IF ( KRRL >= 1 ) THEN
-    CALL BUDGET (PRRS(:,:,:,1)-PRRS(:,:,:,2),6,'VTURB_BU_RRV')
+    CALL BUDGET (PRRS(:,:,:,1)-PRRS(:,:,:,2),6,'VTURB_BU_RRV',YDDDH)
   ELSE 
-    CALL BUDGET (PRRS(:,:,:,1),6,'VTURB_BU_RRV')
+    CALL BUDGET (PRRS(:,:,:,1),6,'VTURB_BU_RRV',YDDDH)
   END IF
 END IF  
-IF (LBUDGET_RC) CALL BUDGET (PRRS(:,:,:,2),7,'VTURB_BU_RRC')
-IF (LBUDGET_RI) CALL BUDGET (PRRS(:,:,:,4),9,'VTURB_BU_RRI')
+IF (LBUDGET_RC) CALL BUDGET (PRRS(:,:,:,2),7,'VTURB_BU_RRC',YDDDH)
+IF (LBUDGET_RI) CALL BUDGET (PRRS(:,:,:,4),9,'VTURB_BU_RRI',YDDDH)
 !
 !
 IF (HTURBDIM=='3DIM') THEN
@@ -847,34 +861,34 @@ IF (HTURBDIM=='3DIM') THEN
 END IF
 !
 !
-IF (LBUDGET_U) CALL BUDGET (PRUS,1,'HTURB_BU_RU')
-IF (LBUDGET_V) CALL BUDGET (PRVS,2,'HTURB_BU_RV')
-IF (LBUDGET_W) CALL BUDGET (PRWS,3,'HTURB_BU_RW')
+IF (LBUDGET_U) CALL BUDGET (PRUS,1,'HTURB_BU_RU',YDDDH)
+IF (LBUDGET_V) CALL BUDGET (PRVS,2,'HTURB_BU_RV',YDDDH)
+IF (LBUDGET_W) CALL BUDGET (PRWS,3,'HTURB_BU_RW',YDDDH)
 IF (LBUDGET_TH)  THEN
   IF ( KRRI >= 1 .AND. KRRL >= 1 ) THEN
-    CALL BUDGET (PRTHLS+ ZLVOCPEXNM * PRRS(:,:,:,2) + ZLSOCPEXNM * PRRS(:,:,:,4),4,'HTURB_BU_RTH')
+    CALL BUDGET (PRTHLS+ ZLVOCPEXNM * PRRS(:,:,:,2) + ZLSOCPEXNM * PRRS(:,:,:,4),4,'HTURB_BU_RTH',YDDDH)
   ELSE IF ( KRRL >= 1 ) THEN
-    CALL BUDGET (PRTHLS+ ZLOCPEXNM * PRRS(:,:,:,2),4,'HTURB_BU_RTH')
+    CALL BUDGET (PRTHLS+ ZLOCPEXNM * PRRS(:,:,:,2),4,'HTURB_BU_RTH',YDDDH)
   ELSE
-    CALL BUDGET (PRTHLS,4,'HTURB_BU_RTH')
+    CALL BUDGET (PRTHLS,4,'HTURB_BU_RTH',YDDDH)
   END IF
 END IF
 IF (LBUDGET_SV) THEN
   DO JSV = 1,NSV
-    CALL BUDGET (PRSVS(:,:,:,JSV),JSV+12,'HTURB_BU_RSV')
+    CALL BUDGET (PRSVS(:,:,:,JSV),JSV+12,'HTURB_BU_RSV',YDDDH)
   END DO
 END IF
 IF (LBUDGET_RV) THEN
   IF ( KRRI >= 1 .AND. KRRL >= 1) THEN
-    CALL BUDGET (PRRS(:,:,:,1)-PRRS(:,:,:,2)-PRRS(:,:,:,4),6,'HTURB_BU_RRV')
+    CALL BUDGET (PRRS(:,:,:,1)-PRRS(:,:,:,2)-PRRS(:,:,:,4),6,'HTURB_BU_RRV',YDDDH)
   ELSE IF ( KRRL >= 1 ) THEN
-    CALL BUDGET (PRRS(:,:,:,1)-PRRS(:,:,:,2),6,'HTURB_BU_RRV')
+    CALL BUDGET (PRRS(:,:,:,1)-PRRS(:,:,:,2),6,'HTURB_BU_RRV',YDDDH)
   ELSE 
-    CALL BUDGET (PRRS(:,:,:,1),6,'HTURB_BU_RRV')
+    CALL BUDGET (PRRS(:,:,:,1),6,'HTURB_BU_RRV',YDDDH)
   END IF
 END IF  
-IF (LBUDGET_RC) CALL BUDGET (PRRS(:,:,:,2),7,'HTURB_BU_RRC')
-IF (LBUDGET_RI) CALL BUDGET (PRRS(:,:,:,4),9,'HTURB_BU_RRI')
+IF (LBUDGET_RC) CALL BUDGET (PRRS(:,:,:,2),7,'HTURB_BU_RRC',YDDDH)
+IF (LBUDGET_RI) CALL BUDGET (PRRS(:,:,:,4),9,'HTURB_BU_RRI',YDDDH)
 !
 !----------------------------------------------------------------------------
 !
@@ -884,25 +898,28 @@ IF (LBUDGET_RI) CALL BUDGET (PRRS(:,:,:,4),9,'HTURB_BU_RRI')
 !  6.1 Contribution of mass-flux in the TKE buoyancy production if 
 !      cloud computation is not statistical 
 
-       ZTP = ZTP + XG / PTHVREF * MZF(KKA,KKU,KKL, PFLXZTHVMF )
+       PTP = PTP + XG / PTHVREF * MZF(KKA,KKU,KKL, PFLXZTHVMF )
+       PTPMF=XG / PTHVREF * MZF(KKA,KKU,KKL, PFLXZTHVMF )
 
 !  6.2 TKE evolution equation
 
-IF (.NOT. LHARATU) THEN
+IF (.NOT. LHARAT) THEN
 
-CALL TKE_EPS_SOURCES(KKA,KKU,KKL,KMI,PTKEM,ZLM,ZLEPS,ZDP,ZTRH,       &
-                     PRHODJ,PDZZ,PDXX,PDYY,PDZX,PDZY,PZZ,            &
-                     PTSTEP_MET,PIMPL,ZEXPL,                         &
-                     HTURBLEN,HTURBDIM,                              &
-                     HFMFILE,HLUOUT,OCLOSE_OUT,OTURB_DIAG,           &
-                     ZTP,PRTKES,PRTHLS,ZCOEF_DISS                    )
+
+CALL TKE_EPS_SOURCES(KKA,KKU,KKL,KMI,PTKEM,ZLM,ZLEPS,PDP,ZTRH,       &
+                   & PRHODJ,PDZZ,PDXX,PDYY,PDZX,PDZY,PZZ,            &
+                   & PTSTEP_MET,PIMPL,ZEXPL,                         &
+                   & HTURBLEN,HTURBDIM,                              &
+                   & HFMFILE,HLUOUT,OCLOSE_OUT,OTURB_DIAG,           &
+                & PTP,PRTKES,PRTHLS,ZCOEF_DISS,PTDIFF,     &
+                & PTDISS,PEDR,YDDDH)
 IF (LBUDGET_TH)  THEN
   IF ( KRRI >= 1 .AND. KRRL >= 1 ) THEN
-    CALL BUDGET (PRTHLS+ ZLVOCPEXNM * PRRS(:,:,:,2) + ZLSOCPEXNM * PRRS(:,:,:,4),4,'DISSH_BU_RTH')
+    CALL BUDGET (PRTHLS+ ZLVOCPEXNM * PRRS(:,:,:,2) + ZLSOCPEXNM * PRRS(:,:,:,4),4,'DISSH_BU_RTH',YDDDH)
   ELSE IF ( KRRL >= 1 ) THEN
-    CALL BUDGET (PRTHLS+ ZLOCPEXNM * PRRS(:,:,:,2),4,'DISSH_BU_RTH')
+    CALL BUDGET (PRTHLS+ ZLOCPEXNM * PRRS(:,:,:,2),4,'DISSH_BU_RTH',YDDDH)
   ELSE
-    CALL BUDGET (PRTHLS,4,'DISSH_BU_RTH')
+    CALL BUDGET (PRTHLS,4,'DISSH_BU_RTH',YDDDH)
   END IF
 END IF
 

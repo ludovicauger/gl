@@ -23,6 +23,7 @@ SUBROUTINE CMEM_INIT (cmem_var, kproma)
 !                               v1.4 November 2008
 !                               v2.0 December 2008 (Grib API option added: default option instead of grib)
 !   Joaquin Munoz Sabater ECMWF     Feb 2010 --> IFS interface
+!   Joaquin Munoz Sabater ECMWF     Nov 2012 --> Avoid failing over sea using Wtexture for roughness
 !------------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM, JPRB
@@ -97,7 +98,7 @@ REAL(KIND=JPRB) :: xlc
   REAL(KIND = JPRB),POINTER :: fwater(:)
   REAL(KIND = JPRB),POINTER :: fh(:)
   REAL(KIND = JPRB),POINTER :: ftau_atm(:)
-  INTEGER(KIND = JPIM)      :: JJ
+!  INTEGER(KIND = JPIM)      :: JJ
 
 #include "vegtable.h"
 #include "cmem_atm.h"
@@ -140,7 +141,7 @@ REAL(KIND=JPRB) :: xlc
      fwater => cmem_var % fwater
          fh => cmem_var % fh 
    ftau_atm => cmem_var % ftau_atm 
-         JJ =  cmem_var % JJ
+!         JJ =  cmem_var % JJ
 
 !------------------------------------------------------------------------------
 ! 1. ATMOSPHERIC MODULE
@@ -287,6 +288,7 @@ SELECT CASE (CIRGHR)
     wt(:) = 0.49_JPRB * fwp(:) + 0.165_JPRB
     fc(:) = wt + 0.10_JPRB * fclay(:) / 100._JPRB
     fh(:) = hr_min
+    WHERE ( fc(:) == wt(:) )  fc(:) = wt(:) + 0.000001_JPRB ! Avoid to fail when dividing by zero at sea points
     WHERE ( fwc(:) < fc(:) )  fh(:) = hr - (hr-hr_min)*((fwc(:)-wt(:))/(fc(:)-wt(:)))
     WHERE ( fwc(:) < wt(:) )  fh(:) = hr
     fhrmodel(:,1) = fh(:)  ! on low veg
@@ -315,7 +317,7 @@ IF (LGPRINT) WRITE(NULOUT,*) 'Roughness parameter h', fhrmodel(1,:)
     !cmem_var % soils % sal_sea  = sal_sea
     !cmem_var % soils % sal_soil = sal_soil
 
-    cmem_var % JJ = JJ
+!    cmem_var % JJ = JJ
 
        
 END SUBROUTINE CMEM_INIT

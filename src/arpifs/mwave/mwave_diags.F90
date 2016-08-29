@@ -1,5 +1,5 @@
-subroutine mwave_diags ( &
- & klev,            &  ! in: dimensions   
+SUBROUTINE MWAVE_DIAGS ( &
+ & KLEV,            &  ! in: dimensions   
  & ksat,            &  ! in: satellite ID (for mwave) 
  & yd_mwave_phys,   &  ! in: 2d/3d fields, FW
  & pdiag            )  ! inout: diagnostics array
@@ -16,68 +16,105 @@ subroutine mwave_diags ( &
 !     04-Aug-2009    Alan Geer  New error formulation (eventually may mean 
 !                               errors part of this function will be pointless)
 !     07-Apr-2010    Alan Geer  Changed routine name and removed old error stuff
+!     21-Oct-2014    Alan Geer  UTH diagnostic (for 183 GHz studies)
 
 !**** MODULES      
 
 !* KIND     
-use parkind1, only: jpim, jprb
-use yomhook , only: lhook, dr_hook
+USE PARKIND1, ONLY: JPIM, JPRB
+USE YOMHOOK , ONLY: LHOOK, DR_HOOK
 
 !* IFS
-use yommwave, only: mwave_phys_type
-use parmwave, only: imwave_rain_sfc, imwave_snow_sfc, &
-  & imwave_tcwv, imwave_tclw, imwave_tciw, imwave_rwp, imwave_swp, & 
-  & nmwave_diag 
-use yomcst  , only: rg, rd
+USE YOMMWAVE, ONLY: MWAVE_PHYS_TYPE
+USE PARMWAVE, ONLY: IMWAVE_RAIN_SFC, IMWAVE_SNOW_SFC, &
+  & IMWAVE_TCWV, IMWAVE_TCLW, IMWAVE_TCIW, IMWAVE_RWP, IMWAVE_SWP, IMWAVE_UTH, & 
+  & NMWAVE_DIAG, IMWAVE_THETA700, IMWAVE_THETASFC
+USE YOMCST  , ONLY: RG, RD, RCPD
 
-implicit none
+IMPLICIT NONE
           
 !* Common variables
-integer (kind=jpim), intent    (in) :: klev, ksat
-type (mwave_phys_type), intent (in) :: yd_mwave_phys 
-real (kind=jprb), intent    (inout) :: pdiag(nmwave_diag)
+INTEGER (KIND=JPIM), INTENT    (IN) :: KLEV, KSAT
+TYPE (MWAVE_PHYS_TYPE), INTENT (IN) :: YD_MWAVE_PHYS 
+REAL (KIND=JPRB), INTENT    (INOUT) :: PDIAG(NMWAVE_DIAG)
 
 !* OTHER
-integer (kind=jpim) :: ilev
+INTEGER (KIND=JPIM) :: ILEV
 
-real    (kind=jprb), dimension (klev) :: zdp, zdlnp, zdz, zrhoair_rain, zrhoair_snow
-real    (kind=jprb) :: zconv_rain (2), zconv_snow (2)
-real    (kind=jprb), parameter :: zem3 = 0.001_jprb
+INTEGER (KIND=JPIM) :: JP
+INTEGER (KIND=JPIM), DIMENSION(1)     :: JJ
+INTEGER (KIND=JPIM) :: IMIN(1), IUTH_TOP, IUTH_BOT
+
+REAL    (KIND=JPRB), DIMENSION (KLEV) :: ZRH, ZPES
+REAL    (KIND=JPRB), DIMENSION (KLEV) :: ZDP, ZDLNP, ZDZ, ZRHOAIR_RAIN, ZRHOAIR_SNOW
+REAL    (KIND=JPRB) :: ZCONV_RAIN (2), ZCONV_SNOW (2)
+REAL    (KIND=JPRB), PARAMETER :: ZEM3 = 0.001_JPRB
 
 ! adjustment variables
-real (kind=jprb) :: zhook_handle
+REAL (KIND=JPRB) :: ZHOOK_HANDLE
 
-if (lhook) call dr_hook ('MWAVE_DIAGS',0,zhook_handle)
+#include "gprh.intfb.h"
 
-call mwave_share_rtcoeff (zconv_rain, zconv_snow, ksat) 
+IF (LHOOK) CALL DR_HOOK ('MWAVE_DIAGS',0,ZHOOK_HANDLE)
+
+CALL MWAVE_SHARE_RTCOEFF (ZCONV_RAIN, ZCONV_SNOW, KSAT) 
 
 !* Calculate condensate paths 
-zdlnp (1) = 0.0_JPRB
-do ilev = 1, klev
-  zdp (ilev) = yd_mwave_phys % ph (ilev+1) - yd_mwave_phys % ph (ilev)
-  if (ilev > 1) zdlnp (ilev) = log (yd_mwave_phys % ph (ilev+1) / yd_mwave_phys % ph (ilev))  
-  zdz (ilev) = yd_mwave_phys % t (ilev) * zdlnp (ilev) * rd / rg 
-enddo 
+ZDLNP (1) = 0.0_JPRB
+DO ILEV = 1, KLEV
+  ZDP (ILEV) = YD_MWAVE_PHYS % PH (ILEV+1) - YD_MWAVE_PHYS % PH (ILEV)
+  IF (ILEV > 1) ZDLNP (ILEV) = LOG (YD_MWAVE_PHYS % PH (ILEV+1) / YD_MWAVE_PHYS % PH (ILEV))  
+  ZDZ (ILEV) = YD_MWAVE_PHYS % T (ILEV) * ZDLNP (ILEV) * RD / RG 
+ENDDO 
 
-pdiag (imwave_rain_sfc) =      yd_mwave_phys % rfl (klev) + yd_mwave_phys % crfl (klev) 
-pdiag (imwave_snow_sfc) =      yd_mwave_phys % sfl (klev) + yd_mwave_phys % csfl (klev)
-pdiag (imwave_tcwv)     = sum (yd_mwave_phys % q   (1:klev) * zdp / rg)
-pdiag (imwave_tclw)     = sum (yd_mwave_phys % cwc (1:klev) * zdp / rg)
-pdiag (imwave_tciw)     = sum (yd_mwave_phys % cic (1:klev) * zdp / rg)
+PDIAG (IMWAVE_RAIN_SFC) =      YD_MWAVE_PHYS % RFL (KLEV) + YD_MWAVE_PHYS % CRFL (KLEV) 
+PDIAG (IMWAVE_SNOW_SFC) =      YD_MWAVE_PHYS % SFL (KLEV) + YD_MWAVE_PHYS % CSFL (KLEV)
+PDIAG (IMWAVE_TCWV)     = SUM (YD_MWAVE_PHYS % Q   (1:KLEV) * ZDP / RG)
+PDIAG (IMWAVE_TCLW)     = SUM (YD_MWAVE_PHYS % CWC (1:KLEV) * ZDP / RG)
+PDIAG (IMWAVE_TCIW)     = SUM (YD_MWAVE_PHYS % CIC (1:KLEV) * ZDP / RG)
    
-zrhoair_rain (:) = 0.0_JPRB
-zrhoair_snow (:) = 0.0_JPRB
+! Katrin Lonitz
+! compute potential temperature in 700hPa and at surface
+! if the surface pressure smaller equals 700hPa then set t700 to t at surface, t(klev)
+JJ = MAXLOC(YD_MWAVE_PHYS % P,MASK=YD_MWAVE_PHYS % P .LE. 70000.0_JPRB)
+JP = JJ(1)  
+
+IF ( JP .EQ. KLEV ) THEN
+  PDIAG (IMWAVE_THETA700) = YD_MWAVE_PHYS % T(KLEV) * (100000.0_JPRB/YD_MWAVE_PHYS % P(KLEV)) ** (2.0_JPRB/7.0_JPRB) ! (rd/rcpd) = 2/7
+ELSE
+  PDIAG (IMWAVE_THETA700) = (YD_MWAVE_PHYS % T (JP) + (70000.0_JPRB - YD_MWAVE_PHYS % P (JP))/(YD_MWAVE_PHYS % P (JP+1) - YD_MWAVE_PHYS % P (JP)) &
+    & * (YD_MWAVE_PHYS % T (JP+1) - YD_MWAVE_PHYS % T (JP))) * (100000.0_JPRB/70000.0_JPRB) ** (2.0_JPRB/7.0_JPRB) ! (rd/rcpd) = 2/7
+END IF
+
+PDIAG (IMWAVE_THETASFC) = YD_MWAVE_PHYS % T(KLEV) * (100000.0_JPRB/YD_MWAVE_PHYS % P(KLEV)) ** (2.0_JPRB/7.0_JPRB) ! (rd/rcpd) = 2/7
+
+
+ZRHOAIR_RAIN (:) = 0.0_JPRB
+ZRHOAIR_SNOW (:) = 0.0_JPRB
      
-where (yd_mwave_phys % rfl + yd_mwave_phys % crfl > 0.0_JPRB) &
-  & zrhoair_rain = zem3 * (((yd_mwave_phys % rfl + yd_mwave_phys % crfl) &
-  &                            * zconv_rain (1)) ** zconv_rain (2))
-where (yd_mwave_phys % sfl + yd_mwave_phys % csfl > 0.0_JPRB) &
-  & zrhoair_snow = zem3 * (((yd_mwave_phys % sfl + yd_mwave_phys % csfl) &
-  &                            * zconv_snow (1)) ** zconv_snow (2))
+WHERE (YD_MWAVE_PHYS % RFL + YD_MWAVE_PHYS % CRFL > 0.0_JPRB) &
+  & ZRHOAIR_RAIN = ZEM3 * (((YD_MWAVE_PHYS % RFL + YD_MWAVE_PHYS % CRFL) &
+  &                            * ZCONV_RAIN (1)) ** ZCONV_RAIN (2))
+WHERE (YD_MWAVE_PHYS % SFL + YD_MWAVE_PHYS % CSFL > 0.0_JPRB) &
+  & ZRHOAIR_SNOW = ZEM3 * (((YD_MWAVE_PHYS % SFL + YD_MWAVE_PHYS % CSFL) &
+  &                            * ZCONV_SNOW (1)) ** ZCONV_SNOW (2))
 
-pdiag (imwave_rwp) = sum (zdz (1:klev) * zrhoair_rain (1:klev))
-pdiag (imwave_swp) = sum (zdz (1:klev) * zrhoair_snow (1:klev))
+PDIAG (IMWAVE_RWP) = SUM (ZDZ (1:KLEV) * ZRHOAIR_RAIN (1:KLEV))
+PDIAG (IMWAVE_SWP) = SUM (ZDZ (1:KLEV) * ZRHOAIR_SNOW (1:KLEV))
 
-if (lhook) call dr_hook ('MWAVE_DIAGS',1,zhook_handle) 
+! Upper tropopshere humidity (UTH) as DZ-weighted average water-relative RH from 200-500hPa
+CALL GPRH(.TRUE., 1, 1, 1, KLEV, 1.2_JPRB, 0.0_JPRB, YD_MWAVE_PHYS % Q (1:KLEV), &
+  & YD_MWAVE_PHYS % T (1:KLEV), YD_MWAVE_PHYS % P (1:KLEV), ZPES(1:KLEV), ZRH(1:KLEV))
+IMIN = MINLOC(ABS(YD_MWAVE_PHYS % P (:) - 20000.0_JPRB))
+IUTH_TOP = IMIN(1)
+IMIN = MINLOC(ABS(YD_MWAVE_PHYS % P (:) - 50000.0_JPRB))
+IUTH_BOT = IMIN(1)
+IF (IUTH_TOP < IUTH_BOT) THEN  
+  PDIAG (IMWAVE_UTH) = SUM (ZDZ (IUTH_TOP:IUTH_BOT) * ZRH (IUTH_TOP:IUTH_BOT)) / SUM (ZDZ (IUTH_TOP:IUTH_BOT)) 
+ELSE
+  PDIAG (IMWAVE_UTH) = 0.0_JPRB
+ENDIF
 
-end subroutine mwave_diags
+IF (LHOOK) CALL DR_HOOK ('MWAVE_DIAGS',1,ZHOOK_HANDLE) 
+
+END SUBROUTINE MWAVE_DIAGS

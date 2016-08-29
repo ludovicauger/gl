@@ -4,7 +4,7 @@
 #                                                           #
 #    Written by:  Jos de Kloe                               #
 #    created:     01-Aug-2006                               #
-#    last change: 31-Oct-2012                               #
+#    last change: 04-Mar-2014                               #
 #-----------------------------------------------------------#
 
 # implemented tests:
@@ -40,22 +40,19 @@ EXPECTEDOUTPUTFILE_DBL = $(OUTPUTFILE_DBL).expected
 EXPECTEDOUTPUTFILE_TXT = $(OUTPUTFILE_TXT).expected
 
 TESTOUTPUT1          = testoutput.$(EXECUTABLE1)
-TESTOUTPUT2a         = testoutput.$(EXECUTABLE2).unbuffered
-TESTOUTPUT2b         = testoutput.$(EXECUTABLE2).buffered
+TESTOUTPUT2          = testoutput.$(EXECUTABLE2)
 TESTOUTPUT3          = testoutput.$(EXECUTABLE3)
 EXPECTEDTESTOUTPUT1  = $(TESTOUTPUT1).expected
-EXPECTEDTESTOUTPUT2a = $(TESTOUTPUT2a).expected
-EXPECTEDTESTOUTPUT2b = $(TESTOUTPUT2b).expected
+EXPECTEDTESTOUTPUT2  = $(TESTOUTPUT2).expected
 EXPECTEDTESTOUTPUT3  = $(TESTOUTPUT3).expected
 
 TEST1a = test1a.done
 TEST1b = test1b.done
-TEST2a = test2a.done
-TEST2b = test2b.done
+TEST2  = test2.done
 TEST3a = test3a.done
 TEST3b = test3b.done
 
-all: $(TEST1a) $(TEST1b) $(TEST2a) $(TEST2b) $(TEST3a) $(TEST3b)
+all: $(TEST1a) $(TEST1b) $(TEST2) $(TEST3a) $(TEST3b)
 
 #--------------------------------------------------------------------
 # compare the new testresult with the expected testresult
@@ -82,15 +79,10 @@ $(TEST1b): $(OUTPUTFILE_HDR) $(EXPECTEDOUTPUTFILE_HDR) $(EXPECTEDOUTPUTFILE_DBL)
 	@../compare_result $(OUTPUTFILE_HDR).tmp \
             $(EXPECTEDOUTPUTFILE_HDR).tmp 1b; touch $(TEST1b)
 
-# test TestReadAuxClimData without using buffering
-$(TEST2a): $(TESTOUTPUT2a)
-	@../compare_result_reals $(TESTOUTPUT2a) \
-            $(EXPECTEDTESTOUTPUT2a) 2a; touch $(TEST2a)
-
-# test TestReadAuxClimData with use of the buffering module
-$(TEST2b): $(TESTOUTPUT2b)
-	@../compare_result_reals $(TESTOUTPUT2b) \
-            $(EXPECTEDTESTOUTPUT2b) 2b; touch $(TEST2b)
+# test TestReadAuxClimData
+$(TEST2): $(TESTOUTPUT2)
+	@../compare_result_reals $(TESTOUTPUT2) \
+            $(EXPECTEDTESTOUTPUT2) 2; touch $(TEST2)
 
 # test Write_AuxClim_Text_Product
 $(TEST3a): $(TESTOUTPUT3)
@@ -117,13 +109,9 @@ $(TESTOUTPUT1) $(OUTPUTFILE_DBL) $(OUTPUTFILE_HDR): $(EXECUTABLE1)
 	@-./$(EXECUTABLE1) > $(TESTOUTPUT1).tmp
 	@-../simplify_logging_lines $(TESTOUTPUT1).tmp $(TESTOUTPUT1) > /dev/null
 
-$(TESTOUTPUT2a): $(EXECUTABLE2) $(OUTPUTFILE_HDR) $(OUTPUTFILE_DBL)
-	@-./$(EXECUTABLE2) $(OUTPUTFILE) > $(TESTOUTPUT2a).tmp
-	@-../simplify_logging_lines $(TESTOUTPUT2a).tmp $(TESTOUTPUT2a) > /dev/null
-
-$(TESTOUTPUT2b): $(EXECUTABLE2) $(OUTPUTFILE_HDR) $(OUTPUTFILE_DBL)
-	@-./$(EXECUTABLE2) $(OUTPUTFILE) -buffering true > $(TESTOUTPUT2b).tmp
-	@-../simplify_logging_lines $(TESTOUTPUT2b).tmp $(TESTOUTPUT2b) > /dev/null
+$(TESTOUTPUT2): $(EXECUTABLE2) $(OUTPUTFILE_HDR) $(OUTPUTFILE_DBL)
+	@-./$(EXECUTABLE2) $(OUTPUTFILE) > $(TESTOUTPUT2).tmp
+	@-../simplify_logging_lines $(TESTOUTPUT2).tmp $(TESTOUTPUT2) > /dev/null
 
 $(TESTOUTPUT3) $(OUTPUTFILE_TXT): $(EXECUTABLE3) $(OUTPUTFILE_HDR) $(OUTPUTFILE_DBL)
 	@-./$(EXECUTABLE3) $(OUTPUTFILE) > $(TESTOUTPUT3).tmp
@@ -162,13 +150,13 @@ $(EXPECTEDOUTPUTFILE_DBL):
 .PHONY : clean
 clean:
 	@$(RM) $(RMFLAGS) $(TESTOUTPUT1)
-	@$(RM) $(RMFLAGS) $(TESTOUTPUT2a) $(TESTOUTPUT2b)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT2)
 	@$(RM) $(RMFLAGS) $(TESTOUTPUT3)
 	@$(RM) $(RMFLAGS) $(OUTPUTFILE_HDR)
 	@$(RM) $(RMFLAGS) $(OUTPUTFILE_DBL)
 	@$(RM) $(RMFLAGS) $(OUTPUTFILE_TXT)
 	@$(RM) $(RMFLAGS) $(TEST1a) $(TEST1b)
-	@$(RM) $(RMFLAGS) $(TEST2a) $(TEST2b)
+	@$(RM) $(RMFLAGS) $(TEST2)
 	@$(RM) $(RMFLAGS) $(TEST3a) $(TEST3b)
 	@$(RM) $(RMFLAGS) $(EXECUTABLE1)
 	@$(RM) $(RMFLAGS) $(EXECUTABLE2)

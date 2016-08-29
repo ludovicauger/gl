@@ -5,13 +5,13 @@ PROGRAM INVERSION_MASTER
   ! *********************************************************************************************** 
 
   ! <date>25/11/03</date>
-  ! <author>F. Crépin-K.Maynard</author>
+  ! <author>F. Crï¿½pin-K.Maynard</author>
 
   ! Compilation : utiliser GMKPACK
 
   ! Objet : <subject>inverser un champ de tourbillon potentiel avec conditions aux limites prescrites.</subject>
 
-  ! Opérations effectuées : lecture des données, lecture des paramètres, calculs en points de grille
+  ! Opï¿½rations effectuï¿½es : lecture des donnï¿½es, lecture des paramï¿½tres, calculs en points de grille
   !
   ! Modifications effectuees lors du passage au SX9
   !-----------------------------------------------
@@ -37,9 +37,9 @@ PROGRAM INVERSION_MASTER
   IMPLICIT NONE
 
   !**************************************************************************************************
-  !     Déclarations des variables locales
+  !     Dï¿½clarations des variables locales
   !**************************************************************************************************
-  ! paramètres d'entrée
+  ! paramï¿½tres d'entrï¿½e
   INTEGER   :: ITYPEXP,ITER,IHOMO,ILIMIT,ITYPETROPO,ICORR_PS
   REAL(KIND=JPRB)    :: RCOEFM_PS
   REAL(KIND=JPRB)    :: RCOEFB_PS
@@ -65,18 +65,11 @@ PROGRAM INVERSION_MASTER
   REAL(KIND=JPRB)    :: PSLAPO, PCLOPO, PSLOPO, PCODIL, PREFER, ALPHA
   LOGICAL   :: LDGARD
   INTEGER   :: NFLEVL
-  ! arguments des transformées spectrales
+  ! arguments des transformï¿½es spectrales
 
   ! Coefficients pour la multiplication par GM**2 dans l'espace spectral
   
   REAL(KIND=JPRB), DIMENSION(:,:), ALLOCATABLE :: SCGMAP
-  REAL(KIND=JPRB), DIMENSION(:,:), ALLOCATABLE :: ZBP
-  REAL(KIND=JPRB), DIMENSION(:,:), ALLOCATABLE :: ZE
-  REAL(KIND=JPRB), DIMENSION(:,:), ALLOCATABLE :: ZF
-  REAL(KIND=JPRB), DIMENSION(:,:), ALLOCATABLE :: ZES
-  REAL(KIND=JPRB), DIMENSION(:,:), ALLOCATABLE :: ZFS
-  REAL(KIND=JPRB), DIMENSION(:,:,:), ALLOCATABLE :: SIHEG1
-  REAL(KIND=JPRB), DIMENSION(:,:,:), ALLOCATABLE :: SIHEG3
   REAL(KIND=JPRB), DIMENSION(:,:,:,:), ALLOCATABLE :: PGPFIELD !tous les champs sur tous les niveaux en points de grille 
   REAL(KIND=JPRB), DIMENSION(:,:,:,:), ALLOCATABLE :: PGPFIELD3
   REAL(KIND=JPRB), DIMENSION(:,:,:)  , ALLOCATABLE :: PGPBUFF  ! buffer pour transfo d'un champ sur un niveau
@@ -101,37 +94,32 @@ PROGRAM INVERSION_MASTER
   REAL(KIND=JPRB), DIMENSION(:,:),   ALLOCATABLE :: PSPT_ANO_AVANT
   REAL(KIND=JPRB), DIMENSION(:,:),   ALLOCATABLE :: PSPPV
   REAL(KIND=JPRB), DIMENSION(:)  ,   ALLOCATABLE :: PSPSP  ! pression de surface
-  REAL(KIND=JPRB), DIMENSION(:,:),   ALLOCATABLE :: PSPPRE ! pression
-  REAL(KIND=JPRB), DIMENSION(:,:),   ALLOCATABLE :: PSPSP_L! pression aux limites des couches
   ! champs point de grille
-  REAL(KIND=JPRB), DIMENSION(:,:),   ALLOCATABLE :: PGPVOR
   REAL(KIND=JPRB), DIMENSION(:,:),   ALLOCATABLE :: PGPPRE
   REAL(KIND=JPRB), DIMENSION(:,:),   ALLOCATABLE :: PGPT
   REAL(KIND=JPRB), DIMENSION(:,:),   ALLOCATABLE :: PGPSI
   REAL(KIND=JPRB), DIMENSION(:,:),   ALLOCATABLE :: PGPPV  ! tourbillon potentiel tableau 2D
   REAL(KIND=JPRB), DIMENSION(:,:),   ALLOCATABLE :: PGPTROPO ! Tropopause 2D 
-  REAL(KIND=JPRB), DIMENSION(:,:),   ALLOCATABLE :: PGPGEO ! géopotentiel tableau 2D
+  REAL(KIND=JPRB), DIMENSION(:,:),   ALLOCATABLE :: PGPGEO ! gï¿½opotentiel tableau 2D
   REAL(KIND=JPRB), DIMENSION(:,:),   ALLOCATABLE :: ZPS    ! pression de surface
-  REAL(KIND=JPRB), DIMENSION(:,:),   ALLOCATABLE :: ZPS_MASK
   REAL(KIND=JPRB), DIMENSION(:,:),   ALLOCATABLE :: ZPS_ANO_B! anomalie de pression de surface(terme de balance)
   REAL(KIND=JPRB), DIMENSION(:,:),   ALLOCATABLE :: ZPS_ANO_M!anomalie de pression de surface (terme de conservation de la masse
   REAL(KIND=JPRB), DIMENSION(:,:),   ALLOCATABLE :: ZDIFF  ! anomalie de condition aux limites
   REAL(KIND=JPRB), DIMENSION(:,:,:), ALLOCATABLE :: ZPRE   ! pression
-  REAL(KIND=JPRB), DIMENSION(:,:,:), ALLOCATABLE :: ZGEO   ! géopotentiel
+  REAL(KIND=JPRB), DIMENSION(:,:,:), ALLOCATABLE :: ZGEO   ! gï¿½opotentiel
   REAL(KIND=JPRB), DIMENSION(:,:),   ALLOCATABLE :: ZTROPO   ! tropopause
   REAL(KIND=JPRB), DIMENSION(:,:),   ALLOCATABLE :: PGPPMER ! Pmer tableau 2D
   REAL(KIND=JPRB), DIMENSION(:,:),   ALLOCATABLE :: ZPMERO ! pmer
-  REAL(KIND=JPRB), DIMENSION(:,:,:), ALLOCATABLE :: ZVOR   ! tourbillon
-  REAL(KIND=JPRB), DIMENSION(:,:,:), ALLOCATABLE :: ZT     ! température
-  REAL(KIND=JPRB), DIMENSION(:,:,:), ALLOCATABLE :: ZT_ANO ! anomalie de température
+  REAL(KIND=JPRB), DIMENSION(:,:,:), ALLOCATABLE :: ZT     ! tempï¿½rature
+  REAL(KIND=JPRB), DIMENSION(:,:,:), ALLOCATABLE :: ZT_ANO ! anomalie de tempï¿½rature
   REAL(KIND=JPRB), DIMENSION(:,:,:), ALLOCATABLE :: ZPSI_ANO
-  REAL(KIND=JPRB), DIMENSION(:,:,:), ALLOCATABLE :: ZTHETA ! théta
-  REAL(KIND=JPRB), DIMENSION(:),     ALLOCATABLE :: ZSTAM  ! stabilité moyenne par niveau
+  REAL(KIND=JPRB), DIMENSION(:,:,:), ALLOCATABLE :: ZTHETA ! thï¿½ta
+  REAL(KIND=JPRB), DIMENSION(:),     ALLOCATABLE :: ZSTAM  ! stabilitï¿½ moyenne par niveau
   ! arguments de TROPO
   REAL(KIND=JPRB)    :: ZCOEF
-  REAL(KIND=JPRB), DIMENSION(:,:,:), ALLOCATABLE :: ZPVO         ! PV modifié
-  REAL(KIND=JPRB), DIMENSION(:,:,:), ALLOCATABLE :: ZPVO0        ! anomalie de PV sur la verticale / situation avant et après modif
-  ! coordonnées de calcul
+  REAL(KIND=JPRB), DIMENSION(:,:,:), ALLOCATABLE :: ZPVO         ! PV modifiï¿½
+  REAL(KIND=JPRB), DIMENSION(:,:,:), ALLOCATABLE :: ZPVO0        ! anomalie de PV sur la verticale / situation avant et aprï¿½s modif
+  ! coordonnï¿½es de calcul
   REAL(KIND=JPRB)    :: latmin,latmax,lonmin,lonmax,latmin_surv,latmax_surv,lonmin_surv,lonmax_surv
   INTEGER   ::  nb_lev
   CHARACTER (len=4),DIMENSION(:),ALLOCATABLE :: tablev_nom
@@ -150,6 +138,8 @@ PROGRAM INVERSION_MASTER
 #include "dir_trans.h"
 #include "chien.h"
 
+
+
   !**************************************************************************************************
   !     Initialisations : lectures des fichiers de configuration
   !**************************************************************************************************
@@ -159,9 +149,9 @@ PROGRAM INVERSION_MASTER
   OPEN(UNIT=81, file="OUTPUT_INVOLIVE",FORM='FORMATTED',ACCESS='SEQUENTIAL')
 
 
-  CALL AFFICHE("INVERSION DU TOURBILLON POTENTIEL VERSION 2.5, voir http://lxrecyf10/ pour de plus amples détails")
+  CALL AFFICHE("INVERSION DU TOURBILLON POTENTIEL VERSION 2.5, voir http://lxrecyf10/ pour de plus amples dï¿½tails")
 
-  ! Lecture du fichier de paramètres généraux
+  ! Lecture du fichier de paramï¿½tres gï¿½nï¿½raux
   CALL AFFICHE("LECTURE DES PARAMETRES")
   READ(61,*) ITYPEXP
   READ(61,*) ITER
@@ -188,18 +178,18 @@ PROGRAM INVERSION_MASTER
   CALL LIRE_COOR(latmin,latmax,lonmin,lonmax,latmin_surv,latmax_surv,lonmin_surv,lonmax_surv)
   WRITE(81,*) "latmin,latmax,lonmin,lonmax,latmin_surv,latmax_surv,lonmin_surv,lonmax_surv : ",  &
      &   latmin,latmax,lonmin,lonmax,latmin_surv,latmax_surv,lonmin_surv,lonmax_surv
-  ! lecture des niveaux utilisés
+  ! lecture des niveaux utilisï¿½s
   OPEN(UNIT=80, file="levels.txt",FORM='FORMATTED',ACCESS='SEQUENTIAL')
   READ(80, *) nb_lev
-  ALLOCATE(tablev(nb_lev))
-  ALLOCATE(tablev_nom(nb_lev))
-  DO J=1, nb_lev
-     READ(80, *) tablev(J)
-     WRITE(car_temp,FMT='(1I4)') tablev(J)
-     tablev_nom(J)=TRIM(car_temp)
-  ENDDO
+!  ALLOCATE(tablev(nb_lev))
+!  ALLOCATE(tablev_nom(nb_lev))
+!  DO J=1, nb_lev
+!     READ(80, *) tablev(J)
+!     WRITE(car_temp,FMT='(1I4)') tablev(J)
+!     tablev_nom(J)=TRIM(car_temp)
+!  ENDDO
   CLOSE(80)
-  WRITE(81,*) "niveaux utilisés : ",tablev(:)
+  WRITE(81,*) "niveaux utilisï¿½s : ",tablev(:)
   WRITE(81,*) "niveaux ecrits : ",tablev_nom(:)
 
   !**************************************************************************************************
@@ -219,7 +209,7 @@ PROGRAM INVERSION_MASTER
   !     Fabrication du plan de bataille des TFL
   !**************************************************************************************************
 
-  ! Préparation du passage en point de grille
+  ! Prï¿½paration du passage en point de grille
   ALLOCATE(PMU(KNLATI))
   ALLOCATE(NDIM0G(0:KTRONC))
   LSTATS=.FALSE.
@@ -227,7 +217,7 @@ PROGRAM INVERSION_MASTER
   LBARRIER_STATS=.FALSE.
   CALL AFFICHE("CREATION DES INFORMATIONS TFL")
   CALL TRANS_INIT(KTRONC,NSPEC2,NGPTOT,KNLOPA,KNLATI,NDIM0G,PMU)
-  ! affichage pour contrôle de la fabrication de la grille réduite
+  ! affichage pour contrï¿½le de la fabrication de la grille rï¿½duite
   IF (0==1) THEN
      WRITE(81,*) "TRONCATURE=",KTRONC,"NSPEC2=",NSPEC2
      DO J=1,KNLATI
@@ -243,138 +233,62 @@ PROGRAM INVERSION_MASTER
   ! Allocation des tableaux
   ALLOCATE(PLONG     (KNXLON,KNLATI))
   ALLOCATE(PLATI     (KNXLON,KNLATI))
-  ALLOCATE(PGPFIELD  (NGPTOT,NFLEVL,1,NFIELD))
-  ALLOCATE(PGPFIELD3 (NGPTOT,NFLEVL,1,1))
-  ALLOCATE(PGPBUFF   (NGPTOT,1,1))
   ALLOCATE(PSPFIELD  (NFLEVL,NSPEC2,NFIELD))
   ALLOCATE(PSPFIELD2 (NFLEVL,NSPEC2,NFIELD))
-  ALLOCATE(PSPFIELD3 (NFLEVL,NSPEC2,1))
-  ALLOCATE(PSPBUFF   (1,NSPEC2,1))
-  ALLOCATE(PSPVOR_ANO(NFLEVL,NSPEC2))
-  ALLOCATE(PSI_ANO(NFLEVL,NSPEC2))
-  ALLOCATE(PSPT_ANO  (NFLEVL,NSPEC2))
-  ALLOCATE(PSI_ANO_AVANT(NFLEVL,NSPEC2))
-  ALLOCATE(PSPT_ANO_AVANT  (NFLEVL,NSPEC2))
-  ALLOCATE(PSPT      (NFLEVL,NSPEC2))
   ALLOCATE(PSPPV     (NFLEVL,NSPEC2))
   ALLOCATE(PSPSP     (NSPEC2))
-  ALLOCATE(PSPPRE    (NFLEVL,NSPEC2))
-  ALLOCATE(PSPSP_L   (0:NFLEVL,NSPEC2))
-  ALLOCATE(PGPVOR    (NGPTOT,NFLEVL))
   ALLOCATE(PGPPRE    (NGPTOT,NFLEVL))
   ALLOCATE(PGPT      (NGPTOT,NFLEVL))
-  ALLOCATE(PGPSI      (NGPTOT,NFLEVL))
-  ALLOCATE(PGPPV     (NGPTOT,NFLEVL))
-  ALLOCATE(PGPTROPO  (NGPTOT,1))
-  ALLOCATE(PGPGEO    (NGPTOT,NFLEVL))
-  ALLOCATE(ZPS       (KNXLON,KNLATI))
-  ALLOCATE(ZPS_MASK  (KNXLON,KNLATI))
-  ALLOCATE(ZPS_ANO_B   (KNXLON,KNLATI))
-  ALLOCATE(ZPS_ANO_M (KNXLON,KNLATI))
-  ALLOCATE(ZPSI_ANO    (KNXLON,KNLATI,NFLEVL))
   ALLOCATE(ZDIFF     (KNXLON,KNLATI))
   ALLOCATE(ZPRE      (KNXLON,KNLATI,NFLEVL))
   ALLOCATE(ZGEO      (KNXLON,KNLATI,NFLEVL))
-  ALLOCATE(ZTROPO    (KNXLON,KNLATI))
-  ALLOCATE(PGPPMER   (NGPTOT,NFLEVL))
-  ALLOCATE(ZPMERO    (KNXLON,KNLATI))
-  ALLOCATE(ZVOR      (KNXLON,KNLATI,NFLEVL))
-  ALLOCATE(ZT        (KNXLON,KNLATI,NFLEVL))
-  ALLOCATE(ZT_ANO    (KNXLON,KNLATI,NFLEVL))
-  ALLOCATE(ZTHETA    (KNXLON,KNLATI,NFLEVL))
   ALLOCATE(ZSTAM     (0:NFLEVL))
-  ALLOCATE(ZPVO      (KNXLON,KNLATI,NFLEVL))
-  ALLOCATE(ZPVO0     (KNXLON,KNLATI,NFLEVL))
   ALLOCATE(NVALUE    (NSPEC2))
-  ALLOCATE(SCGMAP    ((KTRONC+1)*(KTRONC+2)/2,3))
-  ALLOCATE(NSEO      (0:KTRONC))
-  ALLOCATE(ZBP       (NFLEVL,0:KTRONC))
-  ALLOCATE(ZE        (NFLEVL,0:KTRONC))
-  ALLOCATE(ZF        (NFLEVL,0:KTRONC))         
-  ALLOCATE(ZES        (NFLEVL,0:KTRONC))
-  ALLOCATE(ZFS        (NFLEVL,0:KTRONC))
-  ALLOCATE(SIHEG1    (NFLEVL,(KTRONC+1)*(KTRONC+2)/2,3))
-  ALLOCATE(SIHEG3    (NFLEVL,KTRONC+1,2:3))
   ALLOCATE(IVSETSC(NFLEVL))
   ! initialisation des tableaux
   IVSETSC1(:)=1_JPIM
   IVSETSC(:)=1_JPIM
   PLONG(:,:)=0._JPRB
   PLATI(:,:)=0._JPRB
-  PGPFIELD(:,:,:,:)=0._JPRB
-  PGPFIELD3(:,:,:,:)=0._JPRB
-  PGPBUFF(:,:,:)=0._JPRB
   PSPFIELD(:,:,:)=0._JPRB
   PSPFIELD2(:,:,:)=0._JPRB
-  PSPFIELD3(:,:,:)=0._JPRB
-  PSPBUFF(:,:,:)=0._JPRB
-  PSPVOR_ANO(:,:)=0._JPRB
-  PSI_ANO_AVANT(:,:)=0._JPRB
-  PSPT_ANO_AVANT(:,:)=0._JPRB
-  PSI_ANO(:,:)=0._JPRB
-  PSPT_ANO(:,:)=0._JPRB
-  PSPT(:,:)=0._JPRB
   PSPPV(:,:)=0._JPRB
   PSPSP(:)=0._JPRB
-  PSPSP_L(:,:)=0._JPRB
-  PSPPRE(:,:)=0._JPRB
-  PGPVOR(:,:)=0._JPRB
   PGPPRE(:,:)=0._JPRB
   PGPT(:,:)=0._JPRB
-  PGPSI(:,:)=0._JPRB
   PGPPV(:,:)=0._JPRB
-  PGPTROPO(:,:)=0._JPRB
-  PGPGEO(:,:)=0._JPRB
-  ZPS(:,:)=0._JPRB
-  ZPS_MASK(:,:)=0._JPRB
-  ZPS_ANO_M(:,:)=0._JPRB
-  ZPS_ANO_B(:,:)=0._JPRB
-  ZPSI_ANO(:,:,:)=0._JPRB
   ZDIFF(:,:)=0._JPRB
   ZPRE(:,:,:)=0._JPRB
-  ZVOR(:,:,:)=0._JPRB
   ZGEO(:,:,:)=0._JPRB
-  ZTROPO(:,:)=0._JPRB
-  PGPPMER(:,:)=0._JPRB
-  ZPMERO(:,:)=0._JPRB
-  ZT(:,:,:)=0._JPRB
-  ZT_ANO(:,:,:)=0._JPRB
-  ZTHETA(:,:,:)=0._JPRB
   ZSTAM(:)=0._JPRB
-  ZPVO(:,:,:)=0._JPRB
-  ZPVO0(:,:,:)=0._JPRB
   NVALUE(:)=0
-  SCGMAP(:,:)=0._JPRB
-  NSEO(:)=0
-  ZBP(:,:)=0._JPRB
-  ZE(:,:)=0._JPRB
-  ZF(:,:)=0._JPRB
-  ZES(:,:)=0._JPRB
-  ZFS(:,:)=0._JPRB
-  SIHEG1(:,:,:)=0._JPRB
-  SIHEG3(:,:,:)=0._JPRB
   !**************************************************************************************************
-  !     Création des grilles
+  !     Crï¿½ation des grilles
   !**************************************************************************************************
   CALL AFFICHE("CREATION DES GRILLES")
-  ! Création de la grille horizontale
+  ! Crï¿½ation de la grille horizontale
   IF(PCODIL.EQ.1.) THEN
      CALL CREER_GRILLE_HORI(KNLATI,KNXLON,PSINLA,KNLOPA,LONDEP,PLONG,PLATI)
   ELSE
      CALL CREER_GRILLE_HORI_ETIREE(PSLOPO,PCLOPO,PCODIL,PSLAPO,KNLATI,KNXLON,PSINLA,KNLOPA,LONDEP,PMU,PLONG,PLATI)
   ENDIF
-  ! création du masque
+
+  !
+  DEALLOCATE(PMU)
+  ! crï¿½ation du masque
   IF (ITYPETROPO==0) THEN 
      CALL AFFICHE("CREATION DU MASQUE") 
      CALL CREER_MASQUE("masque_etire",KNLOPA,PLONG,PLATI,latmin,latmax,lonmin,lonmax)
   ELSE
 
      !**************************************************************************************************
-     !      Lecture des données
+     !      Lecture des donnï¿½es
      !**************************************************************************************************
 
      CALL AFFICHE("LECTURE DES DONNEES")
      CALL LIRE_DONNEES(NFIELD,CFIELD,PSPFIELD,PSPFIELD2,"INPUT",KTRONC,NFLEVL,NGPTOT,NSPEC2,NDIM0G)
+     DEALLOCATE(PSPFIELD)
+
 
      !**************************************************************************************************
      !      Calcul du tourbillon
@@ -382,41 +296,43 @@ PROGRAM INVERSION_MASTER
 
      CALL AFFICHE("PASSAGE EN VARIABLE TOURBILLON")
 ! initalisation du tableau contenant les nombres d'onde totaux correspondant
-! à un coefficient spectral donné
+! ï¿½ un coefficient spectral donnï¿½
      CALL INITIALISE_NVALUE(NVALUE,KTRONC)
-
-! NSE0: Index array to find the first element of the non zero diagonals of these operators for each zonal wave number m
-     DO JSP=0,KTRONC
-        NSEO(JSP)=(KTRONC+1)*(KTRONC+2)/2-(KTRONC+1-JSP)*(KTRONC+2-JSP)/2
-     ENDDO
-     CALL CTPINI_SUSMAP(NULOUT,KTRONC,PCODIL,NSEO,SCGMAP(1,1),SCGMAP(1,2),SCGMAP(1,3))
-
 
      !**************************************************************************************************
      !      Transformation spectral -> points de grille
      !**************************************************************************************************
 
      CALL AFFICHE("TRANSFORMATION SPECTRAL -> POINTS DE GRILLE")
-     ! affectation des tableaux de températures et pression
-     DO JLEV=1,NFLEVL
+     ! affectation des tableaux de tempï¿½ratures et pression
+
+     ALLOCATE(PSPT      (NFLEVL,NSPEC2))
+     PSPT(:,:)=0._JPRB
+
         DO JSP=1,NSPEC2
+          DO JLEV=1,NFLEVL
            PSPT(JLEV,JSP)       =PSPFIELD2(JLEV,JSP,3)
+          ENDDO
         ENDDO
-     ENDDO
      ! on initialise la pression mer
      PSPSP(:)=PSPFIELD2(NFLEVL,:,1)
-     ! transformation spectral -> points de grille (toute la verticale en même temps!)
+     ! transformation spectral -> points de grille (toute la verticale en mï¿½me temps!)
+     ALLOCATE(PGPFIELD  (NGPTOT,NFLEVL,1,NFIELD))
+     PGPFIELD(:,:,:,:)=0._JPRB
+
      DO J=1,NFIELD
         CALL INV_TRANS(PSPSCALAR=PSPFIELD2(:,:,J),KPROMA=NGPTOT, &
                       & PGP=PGPFIELD(:,:,:,J),KVSETSC=IVSETSC)
      ENDDO
+     DO JLEV=1,NFLEVL
      DO J=1,NGPTOT
-        DO JLEV=1,NFLEVL
            PGPPRE(J,JLEV)=PGPFIELD(J,JLEV,1,1)
            PGPT  (J,JLEV)=PGPFIELD(J,JLEV,1,3)
         ENDDO
      ENDDO
-     ! affiche pour contrôle
+     DEALLOCATE(PGPFIELD)
+
+     ! affiche pour contrï¿½le
      WRITE(81,*) "PGPT sur Z=",PGPT(500,:)
 
      !**************************************************************************************************
@@ -430,30 +346,42 @@ PROGRAM INVERSION_MASTER
      !**************************************************************************************************
 
      CALL AFFICHE("TABLEAUX : 1D -> 2D")
+
+     ALLOCATE(ZPS       (KNXLON,KNLATI))
+     ALLOCATE(ZT        (KNXLON,KNLATI,NFLEVL))
+     ZPS(:,:)=0._JPRB
+     ZT(:,:,:)=0._JPRB
+
      DO JLEV=1,NFLEVL
         ILIT=0
         DO JGL=1,KNLATI
            DO JLON=1,KNLOPA(JGL)
               ILIT=ILIT+1
               ZPS (JLON,JGL)     =EXP(PGPPRE(ILIT,NFLEVL))
-!!!!!!!!!!!!!!!!!!              ZVOR(JLON,JGL,JLEV)=PGPVOR(ILIT,JLEV)
               ZT  (JLON,JGL,JLEV)=PGPT  (ILIT,JLEV)  
            ENDDO
         ENDDO
      ENDDO
 
-     ! affichage de la pression de surface pour contrôle
+
+     DEALLOCATE(PGPPRE)
+     DEALLOCATE(PGPT)
+
+     ! affichage de la pression de surface pour contrï¿½le
      !WRITE(81,*) "Pression de surface : ",  PGPPRE(2000:2500,NFLEVL)
 
      !**************************************************************************************************
-     !      Calculs en points de grille : stabilité moyenne et anomalie de PV
+     !      Calculs en points de grille : stabilitï¿½ moyenne et anomalie de PV
      !**************************************************************************************************
-     ! Calcul de la stabilité moyenne
+     ! Calcul de la stabilitï¿½ moyenne
      CALL AFFICHE("APPEL DE CALSTAB")
+     ALLOCATE(ZTHETA    (KNXLON,KNLATI,NFLEVL))
+     ZTHETA(:,:,:)=0._JPRB 
      CALL CALSTAB(NFLEVL,ZSTAM,ZT,ZTHETA,ZPRE,PLONG,PLATI,KNLOPA,LVERBOSE)
+     DEALLOCATE(ZTHETA)
 
      !**************************************************************************************************     
-     !      Lecture de PV et GEOP en point de grille modèle et niveaux modèle
+     !      Lecture de PV et GEOP en point de grille modï¿½le et niveaux modï¿½le
      !**************************************************************************************************
 
      CALL AFFICHE("LECTURE DE PV ET DU GEOPOTENTIEL")
@@ -485,26 +413,44 @@ PROGRAM INVERSION_MASTER
  &          KNXLON,KNLOPA,KNOZPA,PSINLA, &
  &          NHTYP,NFLEVL,PREFER,PAHYBR,PBHYBR,NQUAD,IINF,NDGSAG,NDGENG,ZEPS,LLPOLE,NULOUT) 
 
-     ! affichage des données contenues dans le fichier
+     ! affichage des donnï¿½es contenues dans le fichier
      !CALL LFILAF ( IREP, 112, .TRUE. )
+      ALLOCATE(PGPPV     (NGPTOT,NFLEVL))
+      ALLOCATE(PGPGEO    (NGPTOT,NFLEVL))
+      ALLOCATE(PGPTROPO  (NGPTOT,1))
+      ALLOCATE(ZTROPO    (KNXLON,KNLATI))
+      ALLOCATE(PGPPMER   (NGPTOT,NFLEVL))
+      ALLOCATE(ZPMERO    (KNXLON,KNLATI))
+      ALLOCATE(ZPVO      (KNXLON,KNLATI,NFLEVL))
+       
+      PGPPV(:,:)=0._JPRB
+      PGPGEO(:,:)=0._JPRB
+      PGPTROPO(:,:)=0._JPRB
+      ZTROPO(:,:)=0._JPRB
+      PGPPMER(:,:)=0._JPRB
+      ZPMERO(:,:)=0._JPRB
+      ZPVO(:,:,:)=0._JPRB
+
+
+      
      ! boucle sur les niveaux
      DO JLEV=1,NFLEVL
-        ! création du nom du champ à lire
+        ! crï¿½ation du nom du champ ï¿½ lire
         WRITE(cnum,'(i3.3)') jlev
         cpref='S'//cnum
         cnom='GEOPOTENTIEL'
         cfi=cpref//TRIM(ADJUSTL(cnom))
         IF (LVERBOSE) WRITE(81,*) "Lecture de ",cfi 
-        ! lecture du champ (déjà en points de grille)
+        ! lecture du champ (dï¿½jï¿½ en points de grille)
         CALL FACILE(irep,112,cpref,JLEV,cnom,PGPGEO(:,JLEV),.FALSE.)
-        ! création du nom du champ à lire
+        ! crï¿½ation du nom du champ ï¿½ lire
         cpref='S'//cnum
         cnom='POT_VORTICIT'
         cfi=cpref//TRIM(ADJUSTL(cnom))
         IF (LVERBOSE) WRITE(81,*) "Lecture de ",cfi 
-        ! lecture du champ (déjà en points de grille)
+        ! lecture du champ (dï¿½jï¿½ en points de grille)
         CALL FACILE(irep,112,cpref,JLEV,cnom,PGPPV(:,JLEV),.FALSE.)
-        ! écriture du champ en "3D"
+        ! ï¿½criture du champ en "3D"
         ILIT=0
         DO JGL=1,KNLATI
            DO JLON=1,KNLOPA(JGL)
@@ -547,7 +493,7 @@ PROGRAM INVERSION_MASTER
            ZPMERO(JLON,JGL)=PGPPMER (ILIT,JLEV)
         ENDDO
      ENDDO
-     ! Fermeture du fichier arpège d'entrée
+     ! Fermeture du fichier arpï¿½ge d'entrï¿½e
      CALL FAIRME(irep,112,'UNKNOWN') 
      WRITE(81,*) "MAX de PVO :",MAXVAL(ZPVO)
      WRITE(81,*) "PVO sur z :",ZPVO(50,50,:)
@@ -555,11 +501,18 @@ PROGRAM INVERSION_MASTER
      WRITE(81,*) "GEO sur z :",ZGEO(50,50,:)
      
      WRITE(81,*) "2) GEO sur z:",ZGEO(120,120,:)
+     DEALLOCATE(PGPTROPO)
+     DEALLOCATE(PGPPMER)
+     DEALLOCATE(PGPPV)
+     DEALLOCATE(PGPGEO)
 
      !**************************************************************************************************     
-     !           Calcul de l'anomalie de PV à la tropo
+     !           Calcul de l'anomalie de PV ï¿½ la tropo
      !**************************************************************************************************
      CALL AFFICHE("APPEL DE TROPO")
+     ALLOCATE(ZPVO0     (KNXLON,KNLATI,NFLEVL))
+     ZPVO0(:,:,:)=0._JPRB
+
 
      IF(ZCOEF==1) THEN
      SELECT CASE(ITYPETROPO)
@@ -598,23 +551,23 @@ PROGRAM INVERSION_MASTER
      ENDIF
 
 
-     ! on n'effectue le reste (sauf fin) que pour les itérations > 0
+     ! on n'effectue le reste (sauf fin) que pour les itï¿½rations > 0
      !IF(ZCOEF > 0.0) THEN
 
      !**************************************************************************************************
-     !      Calcul de l'anomalie par rapport à la condition limite
+     !      Calcul de l'anomalie par rapport ï¿½ la condition limite
      !**************************************************************************************************
      ! lecture et corrections de conditions aux limites
      CALL AFFICHE("APPEL DE TLIMIT")
-     ! on passe le bon paramètre en condition limite
+     ! on passe le bon paramï¿½tre en condition limite
 
      IF (ITYPETROPO == 1) THEN
         ! On lit la condition limites sur les niveaux du modeles
         IF( ILIMIT == 1 ) THEN
-           ! on a une condition en bas en température
+           ! on a une condition en bas en tempï¿½rature
            CALL TLIMIT2_NM(ILIMIT,ZPRE,ZCOEF,ZT,ZDIFF,ZPMERO,PLONG,PLATI,KNLOPA,LVERBOSE)
         ELSEIF (ILIMIT == 0 ) THEN
-           ! on a une condition en bas en géopotentiel (Psi/f0)
+           ! on a une condition en bas en gï¿½opotentiel (Psi/f0)
            CALL TLIMIT2_NM(ILIMIT,ZPRE,ZCOEF,ZGEO,ZDIFF,ZPMERO,PLONG,PLATI,KNLOPA,LVERBOSE)
         END IF
      ELSE
@@ -627,13 +580,23 @@ PROGRAM INVERSION_MASTER
            CALL TLIMIT2(NFLEVL,ILIMIT,ZCOEF,ZPRE,ZPMERO,ZGEO,ZDIFF,PLONG,PLATI,KNLOPA,LVERBOSE)
         END IF
      END IF
-  
+
+! On dï¿½salloue des tableaux
+     DEALLOCATE(ZGEO)
+     DEALLOCATE(ZPMERO)
+     DEALLOCATE(ZPVO)
+     DEALLOCATE(ZTROPO)
 
      !**************************************************************************************************
      !      On passe des tableaux 2D aux tableaux 1D (en points de grille) dans un buffer
      !**************************************************************************************************
 
      CALL AFFICHE("TABLEAUX : 2D -> 1D")
+
+     ALLOCATE(PGPBUFF   (NGPTOT,1,1))
+     PGPBUFF(:,:,:)=0._JPRB
+
+
      ILIT=0
      DO JGL=1,KNLATI
         DO JLON=1,KNLOPA(JGL)
@@ -642,7 +605,15 @@ PROGRAM INVERSION_MASTER
         ENDDO
      ENDDO
 
-     ! Passage de PV à PV/g/f0**2 : le chgt de variable est arbitraire mais il faut s'en rappeler!!!
+! On dï¿½salloue des tableaux
+    DEALLOCATE(ZDIFF)
+!
+
+     ! Passage de PV ï¿½ PV/g/f0**2 : le chgt de variable est arbitraire mais il faut s'en rappeler!!!
+
+     ALLOCATE(PGPFIELD  (NGPTOT,NFLEVL,1,NFIELD))
+     PGPFIELD(:,:,:,:)=0._JPRB
+
      DO JLEV=1,NFLEVL
         ILIT=0
         DO JGL=1,KNLATI
@@ -652,38 +623,92 @@ PROGRAM INVERSION_MASTER
            ENDDO
         ENDDO
      ENDDO
-     
+     DEALLOCATE(ZPVO0) 
      !**************************************************************************************************
      !      Transformation points de grille -> spectral
      !**************************************************************************************************
 
      CALL AFFICHE("TRANSFORMATION POINTS DE GRILLE -> SPECTRAL")
+     ALLOCATE(PSPBUFF   (1,NSPEC2,1))
+     PSPBUFF(:,:,:)=0._JPRB
+
      ! Passage de la condition limite  en spectral, seule l'une ou l'autre des variables
-     ! température ou vorticité sert en entrée dans l'inversion. On passe donc le même tableau pour les
-     ! deux arguments d'entrée : ce n'est pas très homogène physiquement mais bon...
+     ! tempï¿½rature ou vorticitï¿½ sert en entrï¿½e dans l'inversion. On passe donc le mï¿½me tableau pour les
+     ! deux arguments d'entrï¿½e : ce n'est pas trï¿½s homogï¿½ne physiquement mais bon...
      CALL DIR_TRANS(PSPSCALAR=PSPBUFF(:,:,1),PGP=PGPBUFF,KVSETSC=IVSETSC1)
+     DEALLOCATE(PGPBUFF)
+     CALL AFFICHE(" INV PROG")
      CALL DIR_TRANS(PSPSCALAR=PSPPV,PGP=PGPFIELD(:,:,:,1),KVSETSC=IVSETSC)
+     CALL AFFICHE(" INV PROG 1")
+
+     ALLOCATE(PSPVOR_ANO(NFLEVL,NSPEC2))
+     ALLOCATE(PSI_ANO(NFLEVL,NSPEC2))
+     ALLOCATE(PSPT_ANO  (NFLEVL,NSPEC2))
+     PSPVOR_ANO(:,:)=0._JPRB
+     PSI_ANO(:,:)=0._JPRB
+     PSPT_ANO(:,:)=0._JPRB
 
      DO JNM=1,NSPEC2
-        PSPVOR_ANO(NFLEVL,JNM)=-PSPBUFF(1,JNM,1) ! multiplication par -1 avant et après qginv INDISPENSABLE
-        PSPT_ANO(NFLEVL-1,JNM)=-PSPBUFF(1,JNM,1) ! pour la cohérence avec PVano sortant de tropo!!!
+        PSPVOR_ANO(NFLEVL,JNM)=-PSPBUFF(1,JNM,1) ! multiplication par -1 avant et aprï¿½s qginv INDISPENSABLE
+        PSPT_ANO(NFLEVL-1,JNM)=-PSPBUFF(1,JNM,1) ! pour la cohï¿½rence avec PVano sortant de tropo!!!
 
      ENDDO
+     DEALLOCATE(PSPBUFF)
+     DEALLOCATE(PGPFIELD)
 
 
      !**************************************************************************************************
      !      Inversion en spectral
      !**************************************************************************************************
 
-     ! Inversion : résolution de l'équation en nombre d'onde
+     ! Inversion : rï¿½solution de l'ï¿½quation en nombre d'onde
+
+     ! NSE0: Index array to find the first element of the non zero diagonals of
+     ! these operators for each zonal wave number m
+
+     ALLOCATE(SCGMAP    ((KTRONC+1)*(KTRONC+2)/2,3))
+     ALLOCATE(NSEO      (0:KTRONC))
+
+     SCGMAP(:,:)=0._JPRB
+     NSEO(:)=0
+
+     !$OMP PARALLEL DO
+     DO JSP=0,KTRONC
+        NSEO(JSP)=(KTRONC+1)*(KTRONC+2)/2-(KTRONC+1-JSP)*(KTRONC+2-JSP)/2
+     ENDDO
+     !$OMP END PARALLEL DO
+
+     CALL CTPINI_SUSMAP(NULOUT,KTRONC,PCODIL,NSEO,SCGMAP(1,1),SCGMAP(1,2),SCGMAP(1,3))
+
      CALL AFFICHE("APPEL DE QGINV")
 
-     CALL QGINV2(NSEO,SCGMAP,NSPEC2,KTRONC,NFLEVL,ZSTAM,PSI_ANO,PSPVOR_ANO,PSPT_ANO,PSPPV,ILIMIT,PAHYBR,PBHYBR,NVALUE)   
-     PSPT_ANO(:,:)=-PSPT_ANO(:,:)                ! multiplication par -1 avant et après qginv INDISPENSABLE
-     PSPVOR_ANO(:,:)=-PSPVOR_ANO(:,:)            ! pour la cohérence avec PVano sortant de tropo!!!
+     CALL QGINV2(NSEO,SCGMAP,NSPEC2,KTRONC,NFLEVL,ZSTAM,PSI_ANO,PSPVOR_ANO,PSPT_ANO,PSPPV,ILIMIT,PAHYBR,PBHYBR,NVALUE) 
+
+     ! On desalloue les tableaux qui ne servent plus pour gagner de la mï¿½moire
+      DEALLOCATE(NVALUE)
+      DEALLOCATE(SCGMAP)
+      DEALLOCATE(NSEO)
+      DEALLOCATE(PSPPV)
+      DEALLOCATE(ZSTAM)
+
+
+     !
+     ALLOCATE(PSI_ANO_AVANT(NFLEVL,NSPEC2))
+     ALLOCATE(PSPT_ANO_AVANT  (NFLEVL,NSPEC2))
+
+     PSI_ANO_AVANT(:,:)=0._JPRB
+     PSPT_ANO_AVANT(:,:)=0._JPRB
+
+
+      
+     PSPT_ANO(:,:)=-PSPT_ANO(:,:)                ! multiplication par -1 avant et aprï¿½s qginv INDISPENSABLE
+     PSPVOR_ANO(:,:)=-PSPVOR_ANO(:,:)            ! pour la cohï¿½rence avec PVano sortant de tropo!!!
      PSI_ANO(:,:)=-PSI_ANO(:,:)
+
+
+     DEALLOCATE(PSPVOR_ANO)
      !**************************************************************************************************
-     !      Ajout du résultat à l'état d'entrée
+     !      Ajout du rï¿½sultat ï¿½ l'ï¿½tat d'entrï¿½e
      !**************************************************************************************************
 
      CALL AFFICHE("AJOUT DE LA PERTURBATION AUX DONNEES D ENTREE")
@@ -694,23 +719,66 @@ PROGRAM INVERSION_MASTER
      !**************************************************************************************************
 
      CALL AFFICHE("CORRECTION DE LA PRESSION DE SURFACE")
+
+     ALLOCATE(PSPFIELD3 (NFLEVL,NSPEC2,1))
+     PSPFIELD3(:,:,:)=0._JPRB
+     
      IF( ILIMIT == 0 ) THEN
-!!     IF (ICORR_PS == 1) THEN
-        ! On passe les anomalies de tempé en points de grille
+        ! On passe les anomalies de tempï¿½ en points de grille
         CALL AFFICHE("TRANSFORMATION SPECTRAL -> POINTS DE GRILLE")
-        ! affectation des tableaux de températures et pression
+        ! affectation des tableaux de tempï¿½ratures et pression
         PSPFIELD2(:,:,1)=PSPT_ANO(:,:)*(1._JPRB-ALPHA)+ALPHA*PSPT_ANO_AVANT(:,:)
         PSPFIELD3(:,:,1)=PSI_ANO(:,:)*(1._JPRB-ALPHA)+ALPHA*PSI_ANO_AVANT(:,:) 
 ! On garde en memoire la valeur des perturbations precedentes
         PSPT_ANO_AVANT(:,:)=PSPT_ANO(:,:)
         PSI_ANO_AVANT(:,:)=PSI_ANO(:,:)
-        ! transformation spectral -> points de grille (toute la verticale en même temps!)
-        CALL INV_TRANS(PSPSCALAR=PSPFIELD2(:,:,1),PGP=PGPFIELD(:,:,:,1))
+
+
+         DEALLOCATE(PSPT_ANO)
+         DEALLOCATE(PSPT_ANO_AVANT)
+         DEALLOCATE(PSI_ANO)
+         DEALLOCATE(PSI_ANO_AVANT)
+
+        ! transformation spectral -> points de grille (toute la verticale en mï¿½me temps!)
+
+
+        ALLOCATE(PGPFIELD3 (NGPTOT,NFLEVL,1,1))
+        PGPFIELD3(:,:,:,:)=0._JPRB
+
         CALL INV_TRANS(PSPSCALAR=PSPFIELD3(:,:,1),PGP=PGPFIELD3(:,:,:,1))
-        PGPT(:,:)=PGPFIELD(:,:,1,1)
+        DEALLOCATE(PSPFIELD3)
+
+        ALLOCATE(PGPSI      (NGPTOT,NFLEVL))
+        PGPSI(:,:)=0._JPRB
+!
         PGPSI(:,:)=PGPFIELD3(:,:,1,1)
+
+!
+! On dï¿½salloue
+        DEALLOCATE(PGPFIELD3)
+! 
+!
+
+       ALLOCATE(PGPFIELD  (NGPTOT,NFLEVL,1,NFIELD))
+       PGPFIELD(:,:,:,:)=0._JPRB
+
+        CALL INV_TRANS(PSPSCALAR=PSPFIELD2(:,:,1),PGP=PGPFIELD(:,:,:,1))
+        ALLOCATE(PGPT      (NGPTOT,NFLEVL))
+        PGPT(:,:)=0._JPRB
+        PGPT(:,:)=PGPFIELD(:,:,1,1)
+        DEALLOCATE(PGPFIELD)
+
+! 
+!
+
         ! transformation en tableau 2D
         CALL AFFICHE("TABLEAUX : 1D -> 2D")
+
+        ALLOCATE(ZPSI_ANO    (KNXLON,KNLATI,NFLEVL))
+        ALLOCATE(ZT_ANO    (KNXLON,KNLATI,NFLEVL))
+        ZT_ANO(:,:,:)=0._JPRB
+        ZPSI_ANO(:,:,:)=0._JPRB
+
         DO JLEV=1,NFLEVL
            ILIT=0
            DO JGL=1,KNLATI
@@ -721,50 +789,80 @@ PROGRAM INVERSION_MASTER
               ENDDO
            ENDDO
         ENDDO
+! On desalloue
+        DEALLOCATE(PGPSI)
+        DEALLOCATE(PGPT)
         ! calcul de la nouvelle pression de surface
+
+        ALLOCATE(ZPS_ANO_B   (KNXLON,KNLATI))
+        ALLOCATE(ZPS_ANO_M (KNXLON,KNLATI))
+
+        ZPS_ANO_M(:,:)=0._JPRB
+        ZPS_ANO_B(:,:)=0._JPRB
+
+
         CALL CALCUL_PRESSION(NFLEVL,ZPRE,ZT,ZT_ANO,ZPSI_ANO,ZPS,ZPS_ANO_M,ZPS_ANO_B,PAHYBR,PBHYBR,KNLOPA,PLONG,PLATI,PREFER) 
 
-        ! on repasse en logarithme pour respecter le format d'entrée du fichier arpège
+        DEALLOCATE(ZT_ANO)
+        DEALLOCATE(ZPSI_ANO)
 
+        ! on repasse en logarithme pour respecter le format d'entrï¿½e du fichier arpï¿½ge
+
+        !$OMP PARALLEL DO
         DO JGL=1,KNLATI
            DO JLON=1,KNLOPA(JGL)
-              IF(PLATI(JLON,JGL) < latmax) THEN
-                IF(PLATI(JLON,JGL) > latmin) THEN
-                   IF(PLONG(JLON,JGL) < lonmax) THEN
-                      IF(PLONG(JLON,JGL) > lonmin) THEN
-                         ZPS_MASK(JLON,JGL)=RCOEFM_PS*ZPS_ANO_M(JLON,JGL)+RCOEFB_PS*ZPS_ANO_B(JLON,JGL)
-                      ENDIF
-                   ENDIF
-                ENDIF
-              ENDIF
-                         ZPS(JLON,JGL)=ZPS(JLON,JGL)+RCOEFM_PS*ZPS_ANO_M(JLON,JGL)+RCOEFB_PS*ZPS_ANO_B(JLON,JGL)
-              IF(PLATI(JLON,JGL) < latmax_surv) THEN
-                IF(PLATI(JLON,JGL) > latmin_surv) THEN
-                   IF(PLONG(JLON,JGL) < lonmax_surv) THEN
-                      IF(PLONG(JLON,JGL) > lonmin_surv) THEN
-                        WRITE(81,*) 'PLONG,PLATI,ZPS=',PLONG(JLON,JGL),PLATI(JLON,JGL),ZPS(JLON,JGL)
-                      ENDIF
-               ENDIF
-             ENDIF
-           ENDIF
+              ZPS(JLON,JGL)=ZPS(JLON,JGL)+RCOEFM_PS*ZPS_ANO_M(JLON,JGL)+RCOEFB_PS*ZPS_ANO_B(JLON,JGL)
+!              IF(PLATI(JLON,JGL) < latmax_surv) THEN
+!                IF(PLATI(JLON,JGL) > latmin_surv) THEN
+!                   IF(PLONG(JLON,JGL) < lonmax_surv) THEN
+!                      IF(PLONG(JLON,JGL) > lonmin_surv) THEN
+!                        WRITE(81,*) 'PLONG,PLATI,ZPS=',PLONG(JLON,JGL),PLATI(JLON,JGL),ZPS(JLON,JGL)
+!                      ENDIF
+!               ENDIF
+!             ENDIF
+!           ENDIF
 
               ZPS(JLON,JGL)=LOG(ZPS(JLON,JGL))
 
            ENDDO
         ENDDO
+        !$OMP END PARALLEL DO
+        DEALLOCATE(PLONG)
+        DEALLOCATE(PLATI)
+
         ! on repasse en spectral
+
+        ALLOCATE(PGPBUFF   (NGPTOT,1,1))
+        ALLOCATE(PSPBUFF   (1,NSPEC2,1))
+        PGPBUFF(:,:,:)=0._JPRB
+        PSPBUFF(:,:,:)=0._JPRB
+
         WRITE(81,*) "Passage de la pression en spectral"
         ILIT=0
         DO JGL=1,KNLATI
            DO JLON=1,KNLOPA(JGL)
               ILIT=ILIT+1
+         
               PGPBUFF  (ILIT,1,1)=ZPS(JLON,JGL) ! c'est juste un intermediaire
            ENDDO
         ENDDO
         CALL DIR_TRANS(PSPSCALAR=PSPBUFF(:,:,1),PGP=PGPBUFF)
         PSPSP(:)=PSPBUFF(1,:,1)
-!     ELSE
-!        WRITE(81,*) "Non demandée"
+
+        DEALLOCATE(ZPS_ANO_B)
+        DEALLOCATE(ZPS_ANO_M)
+        DEALLOCATE(PSPBUFF)
+        DEALLOCATE(PGPBUFF)
+     ELSE
+        DEALLOCATE(PSPT_ANO)
+        DEALLOCATE(PSPT_ANO_AVANT)
+        DEALLOCATE(PSI_ANO)
+        DEALLOCATE(PSI_ANO_AVANT)
+        DEALLOCATE(PSPFIELD3)
+        DEALLOCATE(PLONG)
+        DEALLOCATE(PLATI)
+ 
+!        WRITE(81,*) "Non demandï¿½e"
 !        ! On garde en memoire la valeur des perturbations precedentes
 !        PSPT_ANO_AVANT(:,:)=PSPT_ANO(:,:)
 !        PSI_ANO_AVANT(:,:)=PSI_ANO(:,:)
@@ -772,21 +870,25 @@ PROGRAM INVERSION_MASTER
      ENDIF
 
      !**************************************************************************************************
-     !      Ecriture du résultat
+     !      Ecriture du rï¿½sultat
      !**************************************************************************************************
 
      CALL AFFICHE("CALCUL DE LA FONCTION DE COURANT")
+
+
+     ALLOCATE(PSPFIELD(NFLEVL,NSPEC2,NFIELD))
+
      PSPFIELD (:,:,:)=0._JPRB
 
      ! calcul des variables pronostiques du modÃ¨le Ã  partir du tourbillon
 
-    DO JLEV=1,NFLEVL
         DO JSP=1,NSPEC2
+           DO JLEV=1,NFLEVL
            PSPFIELD(NFLEVL,JSP,1)=PSPSP(JSP)
            PSPFIELD(JLEV,JSP,2)=PSPFIELD2(JLEV,JSP,2)
            PSPFIELD(JLEV,JSP,3)=PSPT(JLEV,JSP)
+           ENDDO
         ENDDO
-     ENDDO
 
      PSPFIELD2(:,:,:)=0._JPRB
 
@@ -797,57 +899,19 @@ PROGRAM INVERSION_MASTER
   ENDIF
 
   !**************************************************************************************************
-  !     Désallocation des tableaux
+  !     Dï¿½sallocation des tableaux
   !**************************************************************************************************
 
   CALL AFFICHE("DESALLOCATION DES TABLEAUX")
   ! Desallocation des tableaux
-  DEALLOCATE(PLONG)
-  DEALLOCATE(PLATI)
-  DEALLOCATE(PGPFIELD)
-  DEALLOCATE(PGPFIELD3)
-  DEALLOCATE(PGPBUFF)
   DEALLOCATE(PSPFIELD)
-  DEALLOCATE(PSPBUFF)
   DEALLOCATE(PSPFIELD2)
-  DEALLOCATE(PSPFIELD3)
-  DEALLOCATE(PSPVOR_ANO)
-  DEALLOCATE(PSPT_ANO)
-  DEALLOCATE(PSPT_ANO_AVANT)
-  DEALLOCATE(PSI_ANO_AVANT)
-  DEALLOCATE(PSI_ANO)
   DEALLOCATE(PSPT)
-  DEALLOCATE(PSPPV)
-  DEALLOCATE(PSPPRE)
-  DEALLOCATE(PSPSP_L)
   DEALLOCATE(PSPSP) 
-  DEALLOCATE(PGPVOR)
-  DEALLOCATE(PGPPRE)
-  DEALLOCATE(PGPT)
-  DEALLOCATE(PGPPV)
   DEALLOCATE(ZPS)
-  DEALLOCATE(ZPS_MASK)
-  DEALLOCATE(ZPS_ANO_B)
-  DEALLOCATE(ZPS_ANO_M)
-  DEALLOCATE(ZDIFF)
   DEALLOCATE(ZPRE)
-  DEALLOCATE(ZVOR)
   DEALLOCATE(ZT)
-  DEALLOCATE(ZT_ANO)
-  DEALLOCATE(ZTHETA)
-  DEALLOCATE(ZSTAM)
-  DEALLOCATE(ZPVO)
-  DEALLOCATE(ZPVO0)
-  DEALLOCATE(NVALUE)
-  DEALLOCATE(SCGMAP)
-  DEALLOCATE(NSEO)
-  DEALLOCATE(ZBP)
-  DEALLOCATE(ZE)
-  DEALLOCATE(ZF)
-  DEALLOCATE(ZES)
-  DEALLOCATE(ZFS)
-  DEALLOCATE(SIHEG1)
-  DEALLOCATE(SIHEG3)
+  DEALLOCATE(NDIM0G)
 
 
 END PROGRAM INVERSION_MASTER

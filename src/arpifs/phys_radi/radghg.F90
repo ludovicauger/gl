@@ -46,20 +46,22 @@ SUBROUTINE RADGHG ( KIDIA, KFDIA, KLON, KLEV, &
 !     --------------
 !      M.Hamrud    ECMWF 2003-10-01  CY28 Cleaning
 !      JJMorcrette ECMWF 20090217    vertical interpolation from 91 lev climatol.
+!      K. Yessad (July 2014): Move some variables.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM ,   JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMCT0    ,ONLY : NPRINTLEV, NSTART
+USE YOMMP0    ,ONLY : NPRINTLEV
+USE YOMRIP    ,ONLY : YRRIP
 USE YOERADGHG , ONLY : RSINCL ,RCLCO2, RCLCH4, RCLN2O, RCLNO2, &
   & RCLC11, RCLC12, RCLOZO, RCLC22, RCLCCL4, RCLPR
-USE YOERAD    , ONLY : NGHGRAD
+USE YOERAD    , ONLY : YRERAD
 USE YOMCT3    , ONLY : NSTEP
 USE YOMLUN    , ONLY : NULOUT
 
-IMPLICIT NONE
-
 !     -----------------------------------------------------------------
+
+IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
@@ -94,9 +96,11 @@ REAL(KIND=JPRB) :: ZDP, ZINT, ZSIN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
+
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('RADGHG',0,ZHOOK_HANDLE)
-
+ASSOCIATE(NGHGRAD=>YRERAD%NGHGRAD, &
+ & NSTART=>YRRIP%NSTART)
 !     ------------------------------------------------------------------
 
 !*         1.     LATITUDE INDEX WITHIN OZONE CLIMATOLOGY
@@ -116,7 +120,6 @@ DO JI=KIDIA,KFDIA
   IF (INLA == 0) THEN
     CALL ABOR1(' Problem with lat. interpolation in radozc!')
   ENDIF
-  ZSINLAT(JI)=(ZSIN-RSINCL(INLA))/(RSINCL(INLA+1)-RSINCL(INLA))
 
 !     ------------------------------------------------------------------
 
@@ -136,6 +139,8 @@ DO JI=KIDIA,KFDIA
       ZCL4(JI,JC)=RCLCCL4(INLA,JC)
     ENDDO
   ELSE
+    ! interpolation weight
+    ZSINLAT(JI)=(ZSIN-RSINCL(INLA))/(RSINCL(INLA+1)-RSINCL(INLA))
     DO JC=0,91
       ZCO2(JI,JC)=RCLCO2(INLA,JC)+ZSINLAT(JI)*(RCLCO2(INLA+1,JC)-RCLCO2(INLA,JC))
       ZCH4(JI,JC)=RCLCH4(INLA,JC)+ZSINLAT(JI)*(RCLCH4(INLA+1,JC)-RCLCH4(INLA,JC))
@@ -273,5 +278,6 @@ IF (NSTEP == NSTART.AND.NPRINTLEV>0) THEN
 ENDIF
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('RADGHG',1,ZHOOK_HANDLE)
 END SUBROUTINE RADGHG

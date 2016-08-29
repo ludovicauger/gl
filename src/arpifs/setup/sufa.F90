@@ -1,26 +1,5 @@
 SUBROUTINE SUFA
 
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NSCRTCH  ,NINISH   ,NPPPSH
-USE YOMCT0   , ONLY : LARPEGEF ,NCONF    ,LAROME   ,LECMWF
-USE YOMFA    , ONLY : NVGRIB,   NBITPG   ,NBITCS   ,NSTRON   ,NPULAP   , &
- & YFAOROG  ,YFASP    ,YFAPSI   ,YFAKHI   ,YFAUGEO  ,YFAVGEO  , &
- & YFAT     ,YFAPD    ,YFAVD    ,YFAQ     ,YFAL     ,YFALCONV ,YFAICONV , &
- & YFARCONV ,YFASCONV ,YFAI     ,NVERBOSE , &
- & YFAO3    ,YFACLF   ,YFAS     ,YFAR     ,YFAG     ,YFAH     ,YFATKE   , &
- & YFAEFB1  ,YFAEFB2  ,YFAEFB3,&
- & YFACPF   ,YFASPF   ,YFAFSP1  ,YFAFSP2  ,YFAFSP3  ,YFAFSP4  , &
- & YFAFSP5  ,YFASRC   ,YFASDSAT ,YFACVV   ,YFACVGQ  ,YFAQVA   , &
- & YFAUOM   ,YFAUAL   ,YFADOM   ,YFADAL   ,YFAUEN   ,YFAUNEBH , &
- & YFARKTH  ,YFARKTQV ,YFARKTQC ,YFALRAD  ,YFAIRAD  ,YFATTE   , &
- & YFAMXL   ,YFASHTUR  ,YFAFQTUR, YFAFSTUR
-USE YOMARG   , ONLY : NSUPERSEDE,CUNMEXP=>CNMEXP
-USE YOMFPCT0 , ONLY : NFPCT0
-USE YOMOPH   , ONLY : CFNPL
-USE TYPE_FADS, ONLY : YSUFAD
-
-
 !**** *SUFA*  - Initialize characteristics for GRIB packing
 !               in FA files (to do before FA files opening)
 !               Sous-programme de definition de quelques caracteristiques
@@ -72,6 +51,30 @@ USE TYPE_FADS, ONLY : YSUFAD
 !           and MAC scheme (coded by L. Gerard 09-Mar-2005)
 !      Y. Bouteloup  : 01-05-2009 Add Total (radiative) cloud water and ice
 !      R. El Khatib 30-Mar-2012 fanmsg
+!      R. El Khatib 07-Aug-2014 change default value of LSUPPDATE.
+!      R. El Khatib 05-May-2015 change default value of LPROGRID+LEXTERN
+!      R. El Khatib 08-Dec-2015 Interoperability GRIB2 vs FA
+!     ------------------------------------------------------------------
+
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NSCRTCH  ,NINISH
+USE YOMCT0   , ONLY : LARPEGEF ,LAROME   ,LECMWF   ,CNMEXP
+USE YOMFA    , ONLY : NVGRIB,   NBITPG   ,NBITCS   ,NSTRON   ,NPULAP   , &
+ & YFAOROG  ,YFASP    ,YFAPSI   ,YFAKHI   ,YFAUGEO  ,YFAVGEO  , &
+ & YFAT     ,YFAPD    ,YFAVD    ,YFAQ     ,YFAL     ,YFALCONV ,YFAICONV , &
+ & YFARCONV ,YFASCONV ,YFAI     ,NVERBOSE , LSUPPDATE, &
+ & YFAO3    ,YFACLF   ,YFAS     ,YFAR     ,YFAG     ,YFAH     ,YFATKE   , &
+ & YFAEFB1  ,YFAEFB2  ,YFAEFB3,&
+ & YFACPF   ,YFASPF   ,YFAFSP1  ,YFAFSP2  ,YFAFSP3  ,YFAFSP4  , &
+ & YFAFSP5  ,YFASRC   ,YFASDSAT ,YFACVV   ,YFACVGQ  ,YFAQVA   , &
+ & YFAUOM   ,YFAUAL   ,YFADOM   ,YFADAL   ,YFAUEN   ,YFAUNEBH , &
+ & YFARKTH  ,YFARKTQV ,YFARKTQC ,YFALRAD  ,YFAIRAD  ,YFATTE   , &
+ & YFAMXL ,CMODEL , NIDCEN, &
+ & LEXTERN  ,YFASHTUR  ,YFAFQTUR, YFAFSTUR
+USE YOMARG   , ONLY : NSUPERSEDE, NGRIBFILE
+USE TYPE_FADS, ONLY : YSUFAD
+
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -102,7 +105,7 @@ IF (LHOOK) CALL DR_HOOK('SUFA',0,ZHOOK_HANDLE)
 !*       1. SET DEFAULT VALUES
 !           -------------------
 
-IF (LARPEGEF) THEN
+IF (NGRIBFILE==0.OR.LARPEGEF) THEN
 
 ! FAVORI gives implicit options of GRIB packing for *FA* files
   CALL FAVORI (NVGRIB, NBITPG, NBITCS, NSTRON, NPULAP, IDMOPL)
@@ -237,6 +240,11 @@ ENDIF
 
 NVERBOSE=0
 
+CMODEL   = ''
+NIDCEN   = 85
+LEXTERN  = .FALSE.
+LSUPPDATE=.FALSE. ! And if somebody complains about that, please come to me. REK
+
 !     ------------------------------------------------------------------
 
 !*       2. READ NAMELIST
@@ -246,16 +254,19 @@ CALL POSNAM(NULNAM,'NAMFA')
 READ(NULNAM,NAMFA)
 WRITE(UNIT=NULOUT,FMT='(/,'' NAMELIST NAMFA'')')
 WRITE(NULOUT,'(''   NVGRIB ='',I2,''   NBITPG ='',I3,''   NBITCS ='',I3, &
- & ''   NSTRON ='',I4,''   NPULAP ='',I2, ''  NVERBOSE ='', I2)') NVGRIB,&
- & NBITPG, NBITCS, NSTRON, NPULAP, NVERBOSE 
+ & ''   NSTRON ='',I4,''   NPULAP ='',I2, ''  NVERBOSE ='', I2,'' LSUPPDATE = '',L2,&
+ & '' CMODEL = '',A,'' LEXTERN = '',L2,'' NIDCEN = '',I3)') &
+ & NVGRIB, NBITPG, NBITCS, NSTRON, NPULAP, NVERBOSE, LSUPPDATE, CMODEL, LEXTERN, NIDCEN
 
 !     ------------------------------------------------------------------
 
 !*       3. Control and set up of GRIB packing parameters for files ARPEGE/ALADIN
 !           ---------------------------------------------------------------------
 
-IF (LARPEGEF) THEN
+IF (NGRIBFILE==0.OR.LARPEGEF) THEN
+  CALL FANMSG(NVERBOSE,NULOUT)
   CALL FAGIOT ( NVGRIB, NBITPG, NBITCS, NSTRON, NPULAP, IDMOPL )
+  CALL FAREGI ('IDCEN', NIDCEN, 1_JPIM)
   
   IF (YFAL%NBITS    < 0) YFAL%NBITS=NBITPG
   IF (YFAI%NBITS    < 0) YFAI%NBITS=NBITPG
@@ -276,14 +287,9 @@ IF (LARPEGEF) THEN
   
 ! Try to find out which values are used  : to achieve this : one should 
 ! create a new file environement
-  IF (NCONF /= 901 .AND. (NSUPERSEDE==1.OR.NFPCT0==0)) THEN
-    IF (NFPCT0 /= 0) THEN
-      CLFNISH='ICMSH'//CUNMEXP//'INIT'
-      IUNTIN=NINISH
-    ELSE
-      CLFNISH=CFNPL
-      IUNTIN=NPPPSH
-    ENDIF
+  IF (NGRIBFILE == 0 .AND. NSUPERSEDE==1) THEN
+    CLFNISH='ICMSH'//TRIM(CNMEXP)//'INIT'
+    IUNTIN=NINISH
     INQUIRE(FILE=CLFNISH,EXIST=LLEXIST)
     IF (LLEXIST) THEN
       CLLEC='CADRE LECTURE   '
@@ -318,10 +324,6 @@ WRITE(UNIT=NULOUT,FMT='(3(''( '',A16,1X,I3,'') ''))') &
  & YFASDSAT ,YFACVV   ,YFAQVA   , &
  & YFAUOM   ,YFAUAL   ,YFADOM   ,YFADAL   ,YFAUEN   ,YFAUNEBH , &
  & YFARKTH  ,YFARKTQV ,YFARKTQC
-
-IF (LARPEGEF) THEN
-  CALL FANMSG(NVERBOSE,NULOUT)
-ENDIF
 
 !     ------------------------------------------------------------------
 

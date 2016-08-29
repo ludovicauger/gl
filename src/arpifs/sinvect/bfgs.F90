@@ -1,4 +1,4 @@
-subroutine bfgs (YD_PIN,YD_POUT,YD_PSY,kpdim,kp,kip)
+SUBROUTINE BFGS (YD_PIN,YD_POUT,YD_PSY,KPDIM,KP,KIP)
 
 !-----------------------------------------------------------------------
 
@@ -66,9 +66,9 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KIP
 TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_PIN 
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_POUT 
 TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_PSY(KPDIM,2) 
-REAL(KIND=JPRB)    :: zr
-INTEGER(KIND=JPIM) :: i,j
-REAL(KIND=JPRB), DIMENSION(kp) :: zalpha
+REAL(KIND=JPRB)    :: ZR
+INTEGER(KIND=JPIM) :: I,J
+REAL(KIND=JPRB), DIMENSION(KP) :: ZALPHA
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "precond.intfb.h"
@@ -76,24 +76,24 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('BFGS',0,ZHOOK_HANDLE)
 YD_POUT = YD_PIN
 
-i=kip
-do j=kp,1,-1
-  zr = DOT_PRODUCT(YD_PSY(i,1),YD_POUT)
-  YD_POUT%data = YD_POUT%data - zr * YD_PSY(i,2)%data
-  zalpha(j) = zr
-  i=i-1
-  if (i == 0) i=kpdim
-enddo
+I=KIP
+DO J=KP,1,-1
+  ZR = DOT_PRODUCT(YD_PSY(I,1),YD_POUT)
+  YD_POUT%DATA = YD_POUT%DATA - ZR * YD_PSY(I,2)%DATA
+  ZALPHA(J) = ZR
+  I=I-1
+  IF (I == 0) I=KPDIM
+ENDDO
 
-if (lmpcgl) then
-  call precond(YD_POUT,-1)
-endif
+IF (LMPCGL) THEN
+  CALL PRECOND(YD_POUT,-1)
+ENDIF
 
-do j=1,kp
-  i = 1+mod(i,kpdim)
-  zr = zalpha(j)-DOT_PRODUCT(YD_POUT,YD_PSY(i,2))
-  YD_POUT%data = YD_POUT%data + zr * YD_PSY(i,1)%data
-enddo
+DO J=1,KP
+  I = 1+MOD(I,KPDIM)
+  ZR = ZALPHA(J)-DOT_PRODUCT(YD_POUT,YD_PSY(I,2))
+  YD_POUT%DATA = YD_POUT%DATA + ZR * YD_PSY(I,1)%DATA
+ENDDO
 
 IF (LHOOK) CALL DR_HOOK('BFGS',1,ZHOOK_HANDLE)
-END SUBROUTINE bfgs
+END SUBROUTINE BFGS

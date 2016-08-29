@@ -52,10 +52,12 @@ module L2B_Mie_MDS
   !  16-Feb-2012 J. de kloe simplify Get_ByteSize* functions
   !  01-Mar-2012 J. de Kloe clean-up use of logical1 from DirectBinaryIO
   !  05-Mar-2012 J. de Kloe added new N_Meas_in_class field
-  !
+  !  03-Mar-2014 J. de Kloe move to buffering file IO for binary files
+  ! 
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
+  USE DirectBinaryIO, only: DirectBinaryIO_fileunit_type
   USE EE_CFI_Datatypes, only: &
        IntAuc, maxlen_IntAuc, SetIntAuc_or_missing, c_bytelen_IntAuc, &
        IntAc,  &
@@ -241,7 +243,8 @@ contains
     !  #]
   subroutine Write_L2B_MieWindResult(fileunit, MieWindResult, error_flag)
     !  #[
-    integer,                      intent(in)  :: fileunit
+    !integer,                      intent(in)  :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L2B_MieWindResult_type), intent(in)  :: MieWindResult
     integer,                      intent(out) :: error_flag
 
@@ -292,7 +295,8 @@ contains
     !  #]
   subroutine Read_L2B_MieWindResult(fileunit, MieWindResult, error_flag)
     !  #[
-    integer,                      intent(in)    :: fileunit
+    !integer,                      intent(in)    :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L2B_MieWindResult_type), intent(inout) :: MieWindResult
     integer,                      intent(out)   :: error_flag
 
@@ -421,7 +425,8 @@ contains
     !  #]
   subroutine Write_L2B_Mie_MDS(fileunit, Mie_MDS, error_flag)
     !  #[
-    integer,                intent(in)  :: fileunit   ! input
+    !integer,                intent(in)  :: fileunit   ! input
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L2B_Mie_MDS_type), intent(in)  :: Mie_MDS    ! input
     integer,                intent(out) :: error_flag ! output
 
@@ -455,7 +460,8 @@ contains
     !  #]
   subroutine Read_L2B_Mie_MDS(fileunit,Mie_MDS,error_flag)
     !  #[
-    integer,                intent(in)  :: fileunit
+    !integer,                intent(in)  :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L2B_Mie_MDS_type), intent(out) :: Mie_MDS
     integer,                intent(out) :: error_flag
 

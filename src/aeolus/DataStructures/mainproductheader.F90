@@ -98,6 +98,9 @@ module MainProductHeader
   !    01-Jun-2011 J. de Kloe rename 'value' variable to kvt_value or mph_value
   !    03-Nov-2011 J. de Kloe remove remaining workaround related code
   !    27-Nov-2012 J. de Kloe remove no longer needed init_KVT_module routine
+  !    14-Mar-2014 J. de Kloe use eps to compare 2 reals
+  !    04-Nov-2014 J. de Kloe add baseline field, as required by AE-IPF-178
+  !    09-Jun-2015 J. de kloe adapt to changed missing_datetime handling
   !
   !  #] 
   !  #[ Modules used
@@ -106,7 +109,7 @@ module MainProductHeader
   USE XML_module, only: max_str_len, xml_node_type, xml_node_get_string, &
                         xml_tree_add_child, &
                         ee_vh_name, ee_mph_name, check_length_xml_item, &
-                        delete_xml_tree, xml_check_node_exists, xml_load_file
+                        delete_xml_tree, xml_load_file
   USE KVT_module, only: read_kvt_string, read_spare_kvt_string, &
                         write_kvt_string, write_spare_kvt_string
   USE DirectBinaryIO, only: DirectBinaryIO_fileunit_type, &
@@ -137,7 +140,8 @@ module MainProductHeader
   USE DataSetDescriptor, only: GetByteSize_DSD_KVT
 
   ! support modules
-  USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
+  USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,&
+       log_error,CheckIfFatalErrorOccurred,GetFatalError
   USE c_support, only: get_filesize
   USE ErrorHandler, only: no_error, error_allocate, error_programming, &
                           error_reading_file, error_writing_file
@@ -149,16 +153,20 @@ module MainProductHeader
   !  #[ Type definitions and parameters
 
   implicit none
-  !                                          L2B    L1B
-  integer, parameter :: maxlen_Product      = 62!56! 62  ! string
-  integer, parameter :: maxlen_Proc_Stage   =  1!4 !  1  ! enum
-  integer, parameter :: maxlen_Ref_Doc      = 23!32! 23  ! string
-  integer, parameter :: maxlen_Acq_Stat     = 20   !dito ! string
-  integer, parameter :: maxlen_Proc_Center  =  6   !dito ! string
-  integer, parameter :: maxlen_Software_Ver = 14   !dito ! string
-  integer, parameter :: maxlen_Phase        =  1   !dito ! enum
-  integer, parameter :: maxlen_Vecor_Src    =  2   !dito ! string ! not used 
   
+  integer, parameter :: maxlen_Product      = 62 ! string
+  integer, parameter :: maxlen_Proc_Stage   =  1 ! enum
+  integer, parameter :: maxlen_Ref_Doc      = 23 ! string
+  integer, parameter :: maxlen_Acq_Stat     = 20 ! string
+  integer, parameter :: maxlen_Proc_Center  =  6 ! string
+  integer, parameter :: maxlen_Software_Ver = 14 ! string
+  integer, parameter :: maxlen_Baseline     = 29 ! string
+  ! the size of 29 is choosen to fill the old Spare_2 field (of 40 blanks)
+  ! this was confirmed by email by Fabio (28-11-2014)
+  ! and copied into the AR: AE-IPF-178
+  integer, parameter :: maxlen_Phase        =  1 ! enum
+  integer, parameter :: maxlen_Vecor_Src    =  2 ! string ! not used 
+
   ! note: Phase is a one digit number, but may also hold the character
   ! 'X' according to L1B IODD v3.11, section 3.3.2.1. So technically the
   ! datatype is Enum. This is confirmed now by ESA (see Herberts email
@@ -184,7 +192,11 @@ module MainProductHeader
      character(len=maxlen_Proc_Center) :: Proc_Center
      character(len=maxlen_DateTime_KVT):: Proc_Time
      character(len=maxlen_Software_Ver):: Software_Ver
-     ! Spare 2
+     !
+     ! Spare 2 is replaced by the Baseline field (see AE-IPF-178)
+     !
+     character(len=maxlen_Baseline)    :: Baseline
+     !
      character(len=maxlen_DateTime_KVT):: Sensing_Start
      character(len=maxlen_DateTime_KVT):: Sensing_Stop
      ! Spare 3
@@ -294,7 +306,7 @@ contains
     MPH%Proc_Center(:)         = ' '
     MPH%Proc_Time              = missing_DateTime_KVT
     MPH%Software_Ver(:)        = ' '
-    ! Spare_2
+    MPH%Baseline(:)            = ' ' ! replaces Spare_2
     MPH%Sensing_Start          = missing_DateTime_KVT
     MPH%Sensing_Stop           = missing_DateTime_KVT
     ! Spare_3
@@ -431,7 +443,11 @@ contains
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Software_Ver        = "//trim(txt)
 
-    ! Spare_2
+    ! Spare_2 is replaced by
+    txt = MPH%Baseline
+    IF (len_trim(txt).eq.0) txt = "[empty]"
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Baseline            = "//trim(txt)
 
     txt = MPH%Sensing_Start
     IF (trim(txt) .eq. trim(missing_DateTime_KVT)) THEN
@@ -624,7 +640,8 @@ contains
          len("Proc_Center")         + 1 + maxlen_Proc_Center  + 2    + 1 + &
          len("Proc_Time")           + 1 + maxlen_DateTime_KVT + 2    + 1 + &
          len("Software_Ver")        + 1 + maxlen_Software_Ver + 2    + 1 + &
-         40+1+& ! spare_2
+         len("Baseline")            + 1 + maxlen_Baseline     + 2    + 1 + &
+         ! replaces: 40+1+& ! spare_2  ! 8+1+29+2+1 = 41
          len("Sensing_Start")       + 1 + maxlen_DateTime_KVT + 2    + 1 + &
          len("Sensing_Stop")        + 1 + maxlen_DateTime_KVT + 2    + 1 + &
          40+1+& ! spare_3
@@ -666,13 +683,16 @@ contains
 
   end function GetByteSize_MPH_KVT
     !  #]
-  subroutine Get_MPH_from_xml_tree(xml_tree, path_in, MPH, error_flag)
+  subroutine Get_MPH_from_xml_tree(xml_tree, path_in, MPH, error_flag, &
+                                   workaround_no_baseline)
     !  #[ extract the MPH data from the parsed xml file
 
     TYPE(xml_node_type), pointer     :: xml_tree    ! input
     character(len=*),    intent(in)  :: path_in     ! input
     TYPE(MPH_type),      pointer     :: MPH         ! result
     integer,             intent(out) :: error_flag  ! output
+    ! temporary workaround
+    logical, optional, intent(in) :: workaround_no_baseline
 
     ! local variables
     character(len=max_str_len)  :: path
@@ -687,10 +707,17 @@ contains
     integer(IntAul) :: value_IntAul
     integer(IntAd)  :: value_IntAd
     real(FAdoxy)    :: value_FAdoxy
+    ! temporary workaround
+    logical :: do_workaround_no_baseline
+
 
     ! init
     error_flag = no_error
     path_MPH = trim(path_in)//"/"//ee_vh_name//"/"//ee_mph_name
+
+    do_workaround_no_baseline = .false.
+    if (present(workaround_no_baseline)) &
+         do_workaround_no_baseline = workaround_no_baseline
 
     IF (.not. associated(MPH)) THEN
        call logmsg(log_error,"ERROR in Get_MPH_from_xml_tree(): "//&
@@ -714,19 +741,19 @@ contains
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     MPH%Product = check_length_xml_item(text,path,maxlen_Product,&
-         "Get_MPH_from_xml_tree")
+                                        "Get_MPH_from_xml_tree")
 
     path  =trim(path_MPH)//"/Proc_Stage"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     MPH%Proc_Stage = check_length_xml_item(text,path,maxlen_Proc_Stage,&
-         "Get_MPH_from_xml_tree")
+                                           "Get_MPH_from_xml_tree")
 
     path  =trim(path_MPH)//"/Ref_Doc"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     MPH%Ref_Doc = check_length_xml_item(text,path,maxlen_Ref_Doc,&
-         "Get_MPH_from_xml_tree")
+                                        "Get_MPH_from_xml_tree")
 
     ! Spare 1
 
@@ -735,42 +762,62 @@ contains
     IF (error_flag .ne. no_error) return
 
     MPH%Acquisition_Station = check_length_xml_item(text,path,maxlen_Acq_Stat,&
-         "Get_MPH_from_xml_tree")
+                                                    "Get_MPH_from_xml_tree")
 
     path  =trim(path_MPH)//"/Proc_Center"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     MPH%Proc_Center = check_length_xml_item(text,path,maxlen_Proc_Center,&
-         "Get_MPH_from_xml_tree")
+                                            "Get_MPH_from_xml_tree")
 
     path  =trim(path_MPH)//"/Proc_Time"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     text = check_length_xml_item(text,path,maxlen_DateTime_XML,&
-         "Get_MPH_from_xml_tree")
-    MPH%Proc_Time = Convert_XML_to_KVT_DateTime(text)
+                                 "Get_MPH_from_xml_tree")
+    MPH%Proc_Time = Convert_XML_to_KVT_DateTime(text,path)
+    if (CheckIfFatalErrorOccurred()) then
+       error_flag = GetFatalError()
+       return
+    end if
 
     path  =trim(path_MPH)//"/Software_Ver"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     MPH%Software_Ver = check_length_xml_item(text,path,maxlen_Software_Ver,&
-         "Get_MPH_from_xml_tree")
+                                             "Get_MPH_from_xml_tree")
 
-    ! Spare 2
+    if (do_workaround_no_baseline) then
+       ! Spare 2 (nothing to do)
+    else
+       path  =trim(path_MPH)//"/Baseline"
+       call xml_node_get_string(xml_tree,path,text,error_flag)
+       IF (error_flag .ne. no_error) return
+       MPH%Baseline = check_length_xml_item(text,path,maxlen_Baseline,&
+                                            "Get_MPH_from_xml_tree")
+    end if
 
     path  =trim(path_MPH)//"/Sensing_Start"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     text = check_length_xml_item(text,path,maxlen_DateTime_XML,&
-         "Get_MPH_from_xml_tree")
-    MPH%Sensing_Start = Convert_XML_to_KVT_DateTime(text)
+                                 "Get_MPH_from_xml_tree")
+    MPH%Sensing_Start = Convert_XML_to_KVT_DateTime(text,path)
+    if (CheckIfFatalErrorOccurred()) then
+       error_flag = GetFatalError()
+       return
+    end if
 
     path  =trim(path_MPH)//"/Sensing_Stop"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     text = check_length_xml_item(text,path,maxlen_DateTime_XML,&
-         "Get_MPH_from_xml_tree")
-    MPH%Sensing_Stop = Convert_XML_to_KVT_DateTime(text)
+                                 "Get_MPH_from_xml_tree")
+    MPH%Sensing_Stop = Convert_XML_to_KVT_DateTime(text,path)
+    if (CheckIfFatalErrorOccurred()) then
+       error_flag = GetFatalError()
+       return
+    end if
 
     ! Spare 3
 
@@ -778,7 +825,7 @@ contains
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     MPH%Phase = check_length_xml_item(text,path,maxlen_Phase,&
-         "Get_MPH_from_xml_tree")
+                                      "Get_MPH_from_xml_tree")
 
     ! check to ensure Phase is inside the allowed range
     if (verify(trim(MPH%Phase),allowed_Phase_values) .ne. 0) then
@@ -794,7 +841,7 @@ contains
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     MPH%Cycle = check_length_xml_item(text,path,maxlen_IntAuc,&
-         "Get_MPH_from_xml_tree")
+                                      "Get_MPH_from_xml_tree")
     ! try to convert the number, to check its validity
     call GetIntAuc(MPH%Cycle,value_IntAuc,error_flag)
     IF (error_flag .ne. no_error) return
@@ -803,7 +850,7 @@ contains
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     MPH%Rel_Orbit = check_length_xml_item(text,path,maxlen_IntAs,&
-         "Get_MPH_from_xml_tree")
+                                          "Get_MPH_from_xml_tree")
     ! try to convert the number, to check its validity
     call GetIntAs(MPH%Rel_Orbit,value_IntAs,error_flag)
     IF (error_flag .ne. no_error) return
@@ -812,7 +859,7 @@ contains
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     MPH%Abs_Orbit = check_length_xml_item(text,path,maxlen_IntAus,&
-         "Get_MPH_from_xml_tree")
+                                          "Get_MPH_from_xml_tree")
     ! try to convert the number, to check its validity
     call GetIntAus(MPH%Abs_Orbit,value_IntAus,error_flag)
     IF (error_flag .ne. no_error) return
@@ -821,14 +868,18 @@ contains
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     text = check_length_xml_item(text,path,maxlen_DateTime_XML,&
-         "Get_MPH_from_xml_tree")
-    MPH%State_Vector_Time = Convert_XML_to_KVT_DateTime(text)
+                                 "Get_MPH_from_xml_tree")
+    MPH%State_Vector_Time = Convert_XML_to_KVT_DateTime(text,path)
+    if (CheckIfFatalErrorOccurred()) then
+       error_flag = GetFatalError()
+       return
+    end if
 
     path  =trim(path_MPH)//"/Delta_UT1"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     MPH%Delta_UT1 = check_length_xml_item(text,path,maxlen_FAdo06,&
-         "Get_MPH_from_xml_tree")
+                                          "Get_MPH_from_xml_tree")
     ! try to convert the number, to check its validity
     call GetFAdoxy(MPH%Delta_UT1,value_FAdoxy,error_flag)
     IF (error_flag .ne. no_error) return
@@ -843,7 +894,7 @@ contains
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     MPH%X_Position = check_length_xml_item(text,path,maxlen_FAdo73,&
-         "Get_MPH_from_xml_tree")
+                                           "Get_MPH_from_xml_tree")
     ! try to convert the number, to check its validity
     call GetFAdoxy(MPH%X_Position,value_FAdoxy,error_flag)
     IF (error_flag .ne. no_error) return
@@ -858,7 +909,7 @@ contains
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     MPH%Y_Position = check_length_xml_item(text,path,maxlen_FAdo73,&
-         "Get_MPH_from_xml_tree")
+                                           "Get_MPH_from_xml_tree")
     ! try to convert the number, to check its validity
     call GetFAdoxy(MPH%Y_Position,value_FAdoxy,error_flag)
     IF (error_flag .ne. no_error) return
@@ -873,7 +924,7 @@ contains
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     MPH%Z_Position = check_length_xml_item(text,path,maxlen_FAdo73,&
-         "Get_MPH_from_xml_tree")
+                                           "Get_MPH_from_xml_tree")
     ! try to convert the number, to check its validity
     call GetFAdoxy(MPH%Z_Position,value_FAdoxy,error_flag)
     IF (error_flag .ne. no_error) return
@@ -888,7 +939,7 @@ contains
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     MPH%X_Velocity = check_length_xml_item(text,path,maxlen_FAdo46,&
-         "Get_MPH_from_xml_tree")
+                                           "Get_MPH_from_xml_tree")
     ! try to convert the number, to check its validity
     call GetFAdoxy(MPH%X_Velocity,value_FAdoxy,error_flag)
     IF (error_flag .ne. no_error) return
@@ -903,7 +954,7 @@ contains
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     MPH%Y_Velocity = check_length_xml_item(text,path,maxlen_FAdo46,&
-         "Get_MPH_from_xml_tree")
+                                           "Get_MPH_from_xml_tree")
     ! try to convert the number, to check its validity
     call GetFAdoxy(MPH%Y_Velocity,value_FAdoxy,error_flag)
     IF (error_flag .ne. no_error) return
@@ -918,7 +969,7 @@ contains
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     MPH%Z_Velocity = check_length_xml_item(text,path,maxlen_FAdo46,&
-         "Get_MPH_from_xml_tree")
+                                           "Get_MPH_from_xml_tree")
     ! try to convert the number, to check its validity
     call GetFAdoxy(MPH%Z_Velocity,value_FAdoxy,error_flag)
     IF (error_flag .ne. no_error) return
@@ -933,7 +984,7 @@ contains
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     MPH%Vector_Source = check_length_xml_item(text,path,maxlen_Vecor_Src,&
-         "Get_MPH_from_xml_tree")
+                                              "Get_MPH_from_xml_tree")
 
     ! Spare 4
 
@@ -941,14 +992,18 @@ contains
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     text = check_length_xml_item(text,path,maxlen_DateTime_XML,&
-         "Get_MPH_from_xml_tree")
-    MPH%Utc_Sbt_Time = Convert_XML_to_KVT_DateTime(text)
+                                 "Get_MPH_from_xml_tree")
+    MPH%Utc_Sbt_Time = Convert_XML_to_KVT_DateTime(text,path)
+    if (CheckIfFatalErrorOccurred()) then
+       error_flag = GetFatalError()
+       return
+    end if
 
     path  =trim(path_MPH)//"/Sat_Binary_Time" ! not used by ADM_Aeolus
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     MPH%Sat_Binary_Time = check_length_xml_item(text,path,maxlen_IntAul,&
-         "Get_MPH_from_xml_tree")
+                                                "Get_MPH_from_xml_tree")
     ! try to convert the number, to check its validity
     call GetIntAul(MPH%Sat_Binary_Time,value_IntAul,error_flag)
     IF (error_flag .ne. no_error) return
@@ -957,7 +1012,7 @@ contains
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     MPH%Clock_Step = check_length_xml_item(text,path,maxlen_IntAul,&
-         "Get_MPH_from_xml_tree")
+                                           "Get_MPH_from_xml_tree")
     ! try to convert the number, to check its validity
     call GetIntAul(MPH%Clock_Step,value_IntAul,error_flag)
     IF (error_flag .ne. no_error) return
@@ -974,14 +1029,18 @@ contains
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     text = check_length_xml_item(text,path,maxlen_DateTime_XML,&
-         "Get_MPH_from_xml_tree")
-    MPH%Leap_Utc = Convert_XML_to_KVT_DateTime(text)
+                                 "Get_MPH_from_xml_tree")
+    MPH%Leap_Utc = Convert_XML_to_KVT_DateTime(text,path)
+    if (CheckIfFatalErrorOccurred()) then
+       error_flag = GetFatalError()
+       return
+    end if
 
     path  =trim(path_MPH)//"/Leap_Sign"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     MPH%Leap_Sign = check_length_xml_item(text,path,maxlen_IntAc,&
-         "Get_MPH_from_xml_tree")
+                                          "Get_MPH_from_xml_tree")
     ! try to convert the number, to check its validity
     call GetIntAc(MPH%Leap_Sign,value_IntAc,error_flag)
     IF (error_flag .ne. no_error) return
@@ -991,7 +1050,7 @@ contains
     IF (error_flag .ne. no_error) return
 
     text = check_length_xml_item(text,path,maxlen_BoolXML,&
-         "Get_MPH_from_xml_tree")
+                                 "Get_MPH_from_xml_tree")
 
     ! convert from XML to KVT 
     select case (trim(to_lowercase(text)))
@@ -1017,7 +1076,7 @@ contains
     IF (error_flag .ne. no_error) return
 
     text = check_length_xml_item(text,path,maxlen_BoolXML,&
-         "Get_MPH_from_xml_tree")
+                                 "Get_MPH_from_xml_tree")
 
     ! convert from XML to KVT 
     select case (trim(to_lowercase(text)))
@@ -1040,7 +1099,7 @@ contains
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     MPH%Tot_Size = check_length_xml_item(text,path,maxlen_IntAd,&
-         "Get_MPH_from_xml_tree")
+                                         "Get_MPH_from_xml_tree")
     ! try to convert the number, to check its validity
     call GetIntAd(MPH%Tot_Size,value_IntAd,error_flag)
     IF (error_flag .ne. no_error) return
@@ -1055,7 +1114,7 @@ contains
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     MPH%Sph_Size = check_length_xml_item(text,path,maxlen_IntAl,&
-         "Get_MPH_from_xml_tree")
+                                         "Get_MPH_from_xml_tree")
     ! try to convert the number, to check its validity
     call GetIntAl(MPH%Sph_Size,value_IntAl,error_flag)
     IF (error_flag .ne. no_error) return
@@ -1070,7 +1129,7 @@ contains
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     MPH%Num_Dsd = check_length_xml_item(text,path,maxlen_IntAl,&
-         "Get_MPH_from_xml_tree")
+                                        "Get_MPH_from_xml_tree")
     ! try to convert the number, to check its validity
     call GetIntAl(MPH%Num_Dsd,value_IntAl,error_flag)
     IF (error_flag .ne. no_error) return
@@ -1079,7 +1138,7 @@ contains
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     MPH%Dsd_Size = check_length_xml_item(text,path,maxlen_IntAl,&
-         "Get_MPH_from_xml_tree")
+                                         "Get_MPH_from_xml_tree")
     ! try to convert the number, to check its validity
     call GetIntAl(MPH%Dsd_Size,value_IntAl,error_flag)
     IF (error_flag .ne. no_error) return
@@ -1094,7 +1153,7 @@ contains
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     MPH%Num_Data_Sets = check_length_xml_item(text,path,maxlen_IntAl,&
-         "Get_MPH_from_xml_tree")
+                                              "Get_MPH_from_xml_tree")
     ! try to convert the number, to check its validity
     call GetIntAl(MPH%Num_Data_Sets,value_IntAl,error_flag)
     IF (error_flag .ne. no_error) return
@@ -1107,7 +1166,8 @@ contains
 
     !  #]
   subroutine Fill_MPH_items(MPH, product, proc_stage, ref_doc, proc_center, &
-                            software_version, product_err, tot_size, &
+                            software_version, baseline, &
+                            product_err, tot_size, &
                             sph_size, num_DSD, num_data_sets, &
                             DateTimeStart, DateTimeStop, error_flag)
      !  #[ fill the MPH data structure with values
@@ -1117,6 +1177,7 @@ contains
     character(len=*), intent(in)  :: ref_doc
     character(len=*), intent(in)  :: proc_center
     character(len=*), intent(in)  :: software_version
+    character(len=*), intent(in)  :: baseline
     logical,          intent(in)  :: product_err
     integer(IntAd),   intent(in)  :: tot_size
     integer(IntAl),   intent(in)  :: sph_size
@@ -1142,16 +1203,16 @@ contains
     END IF
 
     ! this is the filename
-    MPH%Product             = check_length_xml_item(product,"Product",&
+    MPH%Product = check_length_xml_item(product,"Product",&
                                  maxlen_Product,"Fill_MPH_items")
 
     ! this may be N/R/B/T/S/X (near-real-time, reprocess, backlog-processing,
     ! test, standard-processing or unused)
-    MPH%Proc_Stage          = check_length_xml_item(proc_stage,"Proc_Stage",&
+    MPH%Proc_Stage = check_length_xml_item(proc_stage,"Proc_Stage",&
                                  maxlen_Proc_Stage,"Fill_MPH_items")
 
     ! for L2B this reference is imported from the AuxPar default MPH fields
-    MPH%Ref_Doc             = check_length_xml_item(ref_doc,"Ref_Doc",&
+    MPH%Ref_Doc = check_length_xml_item(ref_doc,"Ref_Doc",&
                                  maxlen_Ref_Doc,"Fill_MPH_items")
 
     ! Spare 1
@@ -1162,24 +1223,26 @@ contains
     !MPH%ACQUISITION_STATION = ...
 
     ! the location where this file was produced
-    MPH%Proc_Center         = check_length_xml_item(proc_center,"Proc_Center",&
+    MPH%Proc_Center = check_length_xml_item(proc_center,"Proc_Center",&
                                  maxlen_Proc_Center,"Fill_MPH_items")
 
     ! the current time at which this file was produced
-    DateTime_KVT            = Construct_KVT_DateTime(GetCurrentDateTime())
+    DateTime_KVT = Construct_KVT_DateTime(GetCurrentDateTime())
 
     ! the check for this item is a bit weird, because the allowed length
     ! is different in the XML and the KVT part.
     ! Since we use the KVT part for storage (which has higher accuracy)
     ! we must check the length as expected for the KVT DateTimes, but
     ! we use the xml check routine to do this for now .....
-    MPH%Proc_Time           = check_length_xml_item(DateTime_KVT, &
+    MPH%Proc_Time = check_length_xml_item(DateTime_KVT, &
                          "Proc_Time",maxlen_DateTime_KVT,"Fill_MPH_items")
 
-    MPH%Software_Ver         = check_length_xml_item(software_version,&
+    MPH%Software_Ver = check_length_xml_item(software_version,&
                          "Software_ver",maxlen_Software_Ver,"Fill_MPH_items")
 
-    ! Spare_2
+    ! Spare_2 is replaced by
+    MPH%Baseline = check_length_xml_item(baseline,&
+                         "Baseline",maxlen_Baseline,"Fill_MPH_items")
 
     ! test the validity if the provided datetimes
     call TestDateTime(DateTimeStart,error_flag)
@@ -1314,7 +1377,13 @@ contains
     IF (error_flag .ne. no_error) return
 
     ! Spare 2
-    call add_xml_item(xml_tree, path, "Spare_2", newline, error_flag)
+    !call add_xml_item(xml_tree, path, "Spare_2", newline, error_flag)
+    !IF (error_flag .ne. no_error) return
+
+    ! Spare_2 is replaced by:
+
+    call add_xml_item(xml_tree, path, "Baseline", &
+                      MPH%Baseline, error_flag )
     IF (error_flag .ne. no_error) return
 
     ! convert DateTime from KVT to XML format
@@ -1515,7 +1584,7 @@ contains
   !  #]
   !---------------------------------------------
   subroutine Read_MPH_from_KVT_gen(MPH, fileunit, error_flag, CompareOnly, &
-                                   Compare)
+                                   Compare, workaround_no_baseline)
     !  #[ 
     ! read the main product header (KVT values)
 
@@ -1534,6 +1603,8 @@ contains
     integer,           intent(out) :: error_flag
     logical, optional, intent(in)  :: CompareOnly
     logical, optional, intent(in)  :: Compare
+    ! temporary workaround
+    logical, optional, intent(in)  :: workaround_no_baseline
 
     ! local variables
     character(len=max_str_len) :: exp_name
@@ -1546,6 +1617,8 @@ contains
     character(len=256)         :: actual_filename
     character(len=20)          :: actual_product_size_txt
     character(len=20)          :: total_product_size_txt
+    ! temporary workaround
+    logical                    :: do_workaround_no_baseline
 
     !------------------------------
     ! reading the MPH KVT elements
@@ -1553,6 +1626,10 @@ contains
 
     ! init
     error_flag = no_error
+
+    do_workaround_no_baseline = .false.
+    if (present(workaround_no_baseline)) &
+         do_workaround_no_baseline = workaround_no_baseline
 
     IF (.not. associated(MPH)) THEN
        call logmsg(log_error,"ERROR in Read_MPH_KVT(): "//&
@@ -1676,10 +1753,19 @@ contains
          "MPH%Software_Ver",do_CompareOnly, do_Compare, error_flag)
     IF (error_flag .ne. no_error) return
 
-    ! Spare_2: this is a spare value without content
-    exp_val_length = 40
-    call read_spare_kvt_string(fileunit,exp_val_length,error_flag)
-    IF (error_flag .ne. no_error) return
+    IF (do_workaround_no_baseline) then
+       ! Spare_2: this is a spare value without content
+       exp_val_length = 40
+       call read_spare_kvt_string(fileunit,exp_val_length,error_flag)
+       IF (error_flag .ne. no_error) return
+    ELSE
+       ! read the Baseline string
+       exp_val_length = len(MPH%Baseline)
+       exp_name       = "BASELINE"
+       call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
+            expected_value_length=exp_val_length,expect_quotes=.true.)
+       IF (error_flag .ne. no_error) return
+    END IF
 
     ! read the start time of sensing
     exp_val_length = len(MPH%Sensing_Start)
@@ -2139,13 +2225,15 @@ contains
   end subroutine Read_MPH_from_KVT_gen
     !  #]
   subroutine Read_MPH_from_KVT_unbuff(MPH, fileunit, error_flag, CompareOnly, &
-                                      Compare)
+                                      Compare, workaround_no_baseline)
     !  #[ 
     TYPE(MPH_type),    pointer     :: MPH
     integer,           intent(in)  :: fileunit
     integer,           intent(out) :: error_flag
     logical, optional, intent(in)  :: CompareOnly
     logical, optional, intent(in)  :: Compare
+    ! temporary workaround
+    logical, optional, intent(in)  :: workaround_no_baseline
 
     ! local variable
     TYPE(DirectBinaryIO_fileunit_type) :: local_fileunit
@@ -2157,18 +2245,20 @@ contains
     local_fileunit%fileunit      = fileunit
 
     call Read_MPH_from_KVT_gen(MPH, local_fileunit, error_flag, CompareOnly, &
-                               Compare)
+                               Compare, workaround_no_baseline)
 
   end subroutine Read_MPH_from_KVT_unbuff
     !  #]
   subroutine Read_MPH_from_KVT_buff(MPH, fileunit, error_flag, CompareOnly, &
-                                    Compare)
+                                    Compare, workaround_no_baseline)
     !  #[ 
     TYPE(MPH_type),    pointer       :: MPH
     TYPE(BufferedFile_type), pointer :: fileunit
     integer,           intent(out)   :: error_flag
     logical, optional, intent(in)  :: CompareOnly
     logical, optional, intent(in)  :: Compare
+    ! temporary workaround
+    logical, optional, intent(in)  :: workaround_no_baseline
 
     ! local variable
     TYPE(DirectBinaryIO_fileunit_type) :: local_fileunit
@@ -2180,25 +2270,20 @@ contains
     local_fileunit%buffered_fileunit => fileunit
 
     call Read_MPH_from_KVT_gen(MPH, local_fileunit, error_flag, CompareOnly, &
-                               Compare)
+                               Compare, workaround_no_baseline)
      
   end subroutine Read_MPH_from_KVT_buff
     !  #]
-  subroutine Write_MPH_to_KVT_gen(MPH, fileunit, error_flag)
+  subroutine Write_MPH_to_KVT_gen(MPH, fileunit, error_flag, &
+                                  workaround_no_baseline)
     !  #[ 
-
     ! Writes the main product header (KVT values)
-    ! 28-11-2005 P. Poli Original code. From L1B IODD v2.2 dated 09-09-2005
-    ! 09-02-2006 P. Poli Added switch_AMD to write AMD MPH
-    ! 21-02-2006 J. de Kloe removed switch_AMD
-    ! reason: the MPH has a fixed format for all ee_cfi files, so there should
-    !         not be exceptions in it for specific file types.
-    !         If we need an offset to be exported to the calling routine
-    !         it should be added to the parameter list.
 
     TYPE(MPH_type),    pointer       :: MPH
     TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit
     integer,           intent(out)   :: error_flag
+    ! temporary workaround
+    logical, optional, intent(in)  :: workaround_no_baseline
 
     ! local variables
     character(len=max_str_len) :: varname
@@ -2208,6 +2293,8 @@ contains
     integer(IntAuc)            :: Cycle1
     integer(i8_)               :: filepos_end,filepos_start
     integer(i8_)               :: nbytes_written, nbytes_expected
+    ! temporary workaround
+    logical                    :: do_workaround_no_baseline
 
     ! a switch that allows using the missing indicator for a given
     ! numerical type, in case the MPH item is still empty
@@ -2229,7 +2316,12 @@ contains
     ! writing the MPH KVT elements
     !------------------------------
 
+    ! init
     error_flag = no_error
+
+    do_workaround_no_baseline = .false.
+    if (present(workaround_no_baseline)) &
+         do_workaround_no_baseline = workaround_no_baseline
 
     IF (.not. associated(MPH)) THEN
        call logmsg(log_error,"ERROR in Write_MPH_to_KVT_gen(): "//&
@@ -2307,11 +2399,21 @@ contains
                           error_flag,use_quotes=.true.)
     IF (error_flag .ne. no_error) goto 998
     
-    ! Spare_2: this is a spare value without content
-    max_value_length = 40
-    call write_spare_kvt_string(fileunit,max_value_length,error_flag)
-    IF (error_flag .ne. no_error) goto 998
-    
+    IF (do_workaround_no_baseline) then
+       ! Spare_2: this is a spare value without content
+       max_value_length = 40
+       call write_spare_kvt_string(fileunit,max_value_length,error_flag)
+       IF (error_flag .ne. no_error) goto 998
+    ELSE
+       ! Spare_2 is replaced by: 
+       varname="BASELINE"
+       mph_value=MPH%Baseline
+       max_value_length=len(MPH%Baseline)
+       call write_kvt_string(fileunit,varname,mph_value,max_value_length,&
+                             error_flag,use_quotes=.true.)
+       IF (error_flag .ne. no_error) goto 998
+    END IF
+
     varname="SENSING_START"
     mph_value=MPH%Sensing_Start
     max_value_length=len(MPH%Sensing_Start)
@@ -2868,12 +2970,15 @@ contains
 
   end subroutine Write_MPH_to_KVT_gen
     !  #]
-  subroutine Write_MPH_to_KVT_unbuff(MPH, fileunit, error_flag)
+  subroutine Write_MPH_to_KVT_unbuff(MPH, fileunit, error_flag, &
+                                     workaround_no_baseline)
     !  #[ 
     TYPE(MPH_type),    pointer       :: MPH
     integer,           intent(in)    :: fileunit
     integer,           intent(out)   :: error_flag
-
+    ! temporary workaround
+    logical, optional, intent(in)  :: workaround_no_baseline
+ 
     ! local variable
     TYPE(DirectBinaryIO_fileunit_type) :: local_fileunit
 
@@ -2883,16 +2988,20 @@ contains
     local_fileunit%use_buffering = .false.
     local_fileunit%fileunit      = fileunit
 
-    call Write_MPH_to_KVT_gen(MPH, local_fileunit, error_flag)
+    call Write_MPH_to_KVT_gen(MPH, local_fileunit, error_flag, &
+                              workaround_no_baseline)
 
   end subroutine Write_MPH_to_KVT_unbuff
     !  #]
-  subroutine Write_MPH_to_KVT_buff(MPH, fileunit, error_flag)
+  subroutine Write_MPH_to_KVT_buff(MPH, fileunit, error_flag, &
+                                   workaround_no_baseline)
     !  #[ 
     TYPE(MPH_type),    pointer       :: MPH
     TYPE(BufferedFile_type), pointer :: fileunit
     integer,           intent(out)   :: error_flag
-
+    ! temporary workaround
+    logical, optional, intent(in)  :: workaround_no_baseline
+ 
     ! local variable
     TYPE(DirectBinaryIO_fileunit_type) :: local_fileunit
 
@@ -2902,7 +3011,8 @@ contains
     local_fileunit%use_buffering = .true.
     local_fileunit%buffered_fileunit => fileunit
 
-     call Write_MPH_to_KVT_gen(MPH, local_fileunit, error_flag)
+     call Write_MPH_to_KVT_gen(MPH, local_fileunit, error_flag, &
+                               workaround_no_baseline)
 
    end subroutine Write_MPH_to_KVT_buff
     !  #]
@@ -2935,7 +3045,12 @@ contains
     !L2B_MPH%Proc_Center(:)         = ' ' ! is set by MPH_Default_Fields
     !L2B_MPH%Proc_Time(:)           = ' ' ! filled using computer clock
     !L2B_MPH%Software_Ver(:)        = ' ' ! is set by MPH_Default_Fields
-    ! Spare_2
+
+    ! Spare_2 is replaced by Baseline
+
+    ! the baseline is defined in the JobOrder file and should NOT
+    ! be copied from the L1BP product (see AE-IPF-178)
+    !L2B_MPH%Baseline(:)        = ' '
 
     ! these 2 cannot be copied from L1B, because the L2BP may not 
     ! process all BRC's, in which case the start/stop times will differ
@@ -3077,6 +3192,8 @@ contains
     real(FAdoxy)   :: Temp_KVT_FAdoxy ! temporary real*8
     real(FAdoxy)   :: Temp_MPH_FAdoxy ! temporary real*8
 
+    real(FAdoxy), parameter :: eps = 1.e-12_FAdoxy
+
     ! initialise, to prevent the from being uninitialised
     ! when a read statement fails without reporting an error.
     ! (seems to happen with g95)
@@ -3118,10 +3235,10 @@ contains
           read(MPH_value,*,iostat=ios) Temp_MPH_FAdoxy
           IF (ios .ne. 0) goto 993
 
-          IF (Temp_KVT_FAdoxy .ne. Temp_MPH_FAdoxy) THEN
+          IF (abs(Temp_KVT_FAdoxy-Temp_MPH_FAdoxy) .lt. eps) THEN
              ! this is an exception at the moment that occurs when
              ! an attempt is made to read a value from an empty MPH item
-             IF (Temp_MPH_FAdoxy .ne. 0.) ValuesDiffer = .true.
+             IF (abs(Temp_MPH_FAdoxy) .lt. eps) ValuesDiffer = .true.
           END IF
        ELSE IF (do_CompareAsDate) THEN
           ! real KVT dates have the precision for seconds upto the microsecond

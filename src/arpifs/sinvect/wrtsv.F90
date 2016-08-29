@@ -1,4 +1,4 @@
-SUBROUTINE WRTSV(YD_PVEIG,KEIG)
+SUBROUTINE WRTSV(YDGEOMETRY,YDFIELDS,YDMTRAJ,YD_PVEIG,KEIG,YDVARBC)
 
 !**** *WRTSV*
 
@@ -34,23 +34,34 @@ SUBROUTINE WRTSV(YD_PVEIG,KEIG)
 !     --------------
 !        Original   : 98-02    
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        A. Geer       27 Jul 2015 More OOPS cleaning: VARBC encapsulated in an object
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
+USE FIELDS_MOD , ONLY : FIELDS
+USE MTRAJ_MOD  , ONLY : MTRAJ
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMVAR   , ONLY : NSIM4D, LTWLCZ, LTWGRA
+USE YOMSP    , ONLY : SPA3
 USE CONTROL_VECTORS
+USE VARBC_CLASS,ONLY: CLASS_VARBC
 
 IMPLICIT NONE
 
 !     ------------------------------------------------------------------
 
+TYPE(GEOMETRY), INTENT(INOUT)      :: YDGEOMETRY
+TYPE(FIELDS), INTENT(INOUT)        :: YDFIELDS
+TYPE(MTRAJ), INTENT(INOUT)         :: YDMTRAJ
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_PVEIG 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEIG 
+TYPE(CLASS_VARBC), INTENT(INOUT) :: YDVARBC
+
 REAL(KIND=JPRB) :: ZNORM
-INTEGER(KIND=JPIM) :: idum
+INTEGER(KIND=JPIM) :: IDUM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "cain.intfb.h"
@@ -60,16 +71,16 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('WRTSV',0,ZHOOK_HANDLE)
-idum=-999
+IDUM=-999
 WRITE(NULOUT,'('' >> Sub WRTSV <<'')')
 WRITE(NULOUT,*) "wrtsv : ecriture en fic ARPEGE"
-call SCAAS(idum,YD_PVEIG,YD_PVEIG,ZNORM)
-write(nulout,*) "wrtsv : norme initiale = ",znorm
-call CAIN(YD_PVEIG)
+CALL SCAAS(IDUM,YD_PVEIG,YD_PVEIG,ZNORM)
+WRITE(NULOUT,*) "wrtsv : norme initiale = ",ZNORM
+CALL CAIN(YDGEOMETRY,YDFIELDS%YRGFL,YD_PVEIG,YDVARBC)
 LTWLCZ=.TRUE.
 LTWGRA=.FALSE.
 NSIM4D=KEIG
-call STEPO("A00000000")
+CALL STEPO(YDGEOMETRY,YDFIELDS,YDMTRAJ,"A00000000", SPA3,YDVARBC)
 LTWLCZ=.FALSE.
 
 !     -----------------------------------------------------------------

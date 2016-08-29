@@ -2,7 +2,7 @@
 !   variations  of output variables: pbp
 !   with respect to input variables: pbetal
 
-SUBROUTINE KERNEL_PBP_TL(kis, ppsl, pbetal, pbetald, pxpl, pbp, pbpd)
+SUBROUTINE KERNEL_PBP_TL(KIS, PPSL, PBETAL, PBETALD, PXPL, PBP, PBPD)
 
   USE PARKIND1  ,ONLY : JPIM     ,JPRB
   USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -43,20 +43,20 @@ USE RT6SVALUES, ONLY: KNT, KNANG, KMU, ZEPS
 !     MODEL PARAMETERS
 !     ----------------
 !--------------------------------------------------------------------------------------
-  INTEGER(KIND=JPIM), INTENT(IN) :: kis
-  REAL(KIND=JPRB), INTENT(IN) :: pbetal(0:knt, 0:knang)
-  REAL(KIND=JPRB), INTENT(IN) :: pbetald(0:knt, 0:knang)
-  REAL(KIND=JPRB), INTENT(IN) :: ppsl(0:knang, -1:knang, -kmu:kmu)
-  REAL(KIND=JPRB), INTENT(OUT) :: pxpl(-kmu:kmu)
-  REAL(KIND=JPRB), INTENT(OUT) :: pbp(0:knt, 0:kmu, -kmu:kmu)
-  REAL(KIND=JPRB), INTENT(OUT) :: pbpd(0:knt, 0:kmu, -kmu:kmu)
+  INTEGER(KIND=JPIM), INTENT(IN) :: KIS
+  REAL(KIND=JPRB), INTENT(IN) :: PBETAL(0:KNT, 0:KNANG)
+  REAL(KIND=JPRB), INTENT(IN) :: PBETALD(0:KNT, 0:KNANG)
+  REAL(KIND=JPRB), INTENT(IN) :: PPSL(0:KNANG, -1:KNANG, -KMU:KMU)
+  REAL(KIND=JPRB), INTENT(OUT) :: PXPL(-KMU:KMU)
+  REAL(KIND=JPRB), INTENT(OUT) :: PBP(0:KNT, 0:KMU, -KMU:KMU)
+  REAL(KIND=JPRB), INTENT(OUT) :: PBPD(0:KNT, 0:KMU, -KMU:KMU)
 ! LOCAL VARIABLES
 ! ---------------
-  INTEGER(KIND=JPIM) :: j, jj, jjj, jlev
-  REAL(KIND=JPRB) :: zsbp, zbt
-  REAL(KIND=JPRB) :: zsbpd, zbtd
+  INTEGER(KIND=JPIM) :: J, JJ, JJJ, JLEV
+  REAL(KIND=JPRB) :: ZSBP, ZBT
+  REAL(KIND=JPRB) :: ZSBPD, ZBTD
   INTRINSIC ABS
-  REAL(KIND=JPRB) :: z_abs1(0:knt, 0:kmu, -kmu:kmu)
+  REAL(KIND=JPRB) :: Z_ABS1(0:KNT, 0:KMU, -KMU:KMU)
 
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -65,37 +65,37 @@ USE RT6SVALUES, ONLY: KNT, KNANG, KMU, ZEPS
 ! INITIALIZATION OF VARIABLES
 ! ---------------------------
 
-  pxpl(:) = 0.0_JPRB
-  pbpd(:, :, :) = 0._JPRB
-  pbp(:, :, :) = 0.0_JPRB
-  DO j=-kmu,kmu
-    pxpl(j) = ppsl(kis, 2, j)
+  PXPL(:) = 0.0_JPRB
+  PBPD(:, :, :) = 0._JPRB
+  PBP(:, :, :) = 0.0_JPRB
+  DO J=-KMU,KMU
+    PXPL(J) = PPSL(KIS, 2, J)
   ENDDO
-  pbpd(0:knt, 0:kmu, -kmu:kmu) = 0._JPRB
-  DO jlev=0,knt
-    DO j=0,kmu
-      DO jj=-kmu,kmu
-        zsbp = 0.0_JPRB
-        zsbpd = 0._JPRB
-        DO jjj=kis,knang
-          zbtd = pbetald(jlev, jjj)
-          zbt = pbetal(jlev, jjj)
-          zsbpd = zsbpd + ppsl(kis, jjj, j)*ppsl(kis, jjj, jj)*zbtd
-          zsbp = zsbp + ppsl(kis, jjj, j)*ppsl(kis, jjj, jj)*zbt
+  PBPD(0:KNT, 0:KMU, -KMU:KMU) = 0._JPRB
+  DO JLEV=0,KNT
+    DO J=0,KMU
+      DO JJ=-KMU,KMU
+        ZSBP = 0.0_JPRB
+        ZSBPD = 0._JPRB
+        DO JJJ=KIS,KNANG
+          ZBTD = PBETALD(JLEV, JJJ)
+          ZBT = PBETAL(JLEV, JJJ)
+          ZSBPD = ZSBPD + PPSL(KIS, JJJ, J)*PPSL(KIS, JJJ, JJ)*ZBTD
+          ZSBP = ZSBP + PPSL(KIS, JJJ, J)*PPSL(KIS, JJJ, JJ)*ZBT
         ENDDO
-        pbpd(jlev, j, jj) = zsbpd
-        pbp(jlev, j, jj) = zsbp
+        PBPD(JLEV, J, JJ) = ZSBPD
+        PBP(JLEV, J, JJ) = ZSBP
       ENDDO
     ENDDO
   ENDDO
-  WHERE (pbp(:, :, :) >=  0.0) 
-    z_abs1 = pbp(:, :, :)
+  WHERE (PBP(:, :, :) >=  0.0) 
+    Z_ABS1 = PBP(:, :, :)
   ELSEWHERE
-    z_abs1 = -pbp(:, :, :)
+    Z_ABS1 = -PBP(:, :, :)
   ENDWHERE
-  WHERE (z_abs1   <  zeps) 
-    pbpd(:, :, :) = 0._JPRB
-    pbp(:, :, :) = 0.0_JPRB
+  WHERE (Z_ABS1   <  ZEPS) 
+    PBPD(:, :, :) = 0._JPRB
+    PBP(:, :, :) = 0.0_JPRB
   ENDWHERE
 
  IF (LHOOK) CALL DR_HOOK('KERNEL_PBP_TL',1,ZHOOK_HANDLE)

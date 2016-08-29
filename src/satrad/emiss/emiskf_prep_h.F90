@@ -7,13 +7,12 @@
 
 !**   Interface.
 !     ----------
-!        *CALL* *EMISKF_PREP_H (SENSOR_ID, CHAN, SCANPOS, M, N, H, ERR)
+!        *CALL* *EMISKF_PREP_H (POL, ZENITH, M, N, H, ERR)
 
 !        Explicit arguments :
 !        --------------------
-!        SENSOR_ID - sensor ID (as defined in ifs/module/yomsats.F90) (IN)
-!        CHAN      - channel number (IN)
-!        SCANPOS   - scan position (relevant for cross-track instruments) (IN)
+!        POL       - polarization (IN)
+!        ZENITH    - zenith angle (deg) (IN)
 !        M         - size of observation space (IN)
 !        N         - size of state space (IN)
 !        H         - forward operator (OUT)
@@ -47,25 +46,29 @@
 !     --------------
 !       Original : 08-02-10
 !
+!     28 Jan 2014  Niels Bormann    Revised Kalman Filter atlas
+!
 !     ------------------------------------------------------------------
 
 
-SUBROUTINE EMISKF_PREP_H (SENSOR_ID, CHAN, SCANPOS, M, N, H, ERR)
+SUBROUTINE EMISKF_PREP_H (POL, ZENITH, M, N, H, ERR)
 
   USE PARKIND1, ONLY: JPIM, JPRB
   USE YOMANCS, ONLY: RMDI
-  USE YOMSATS
   USE YOMHOOK, ONLY: LHOOK, DR_HOOK
 
   IMPLICIT NONE
 
-  INTEGER (KIND=JPIM), INTENT (IN)  :: SENSOR_ID
-  INTEGER (KIND=JPIM), INTENT (IN)  :: CHAN
-  INTEGER (KIND=JPIM), INTENT (IN)  :: SCANPOS
+  CHARACTER(LEN=*), INTENT(IN)      :: POL
+  REAL (KIND=JPRB), INTENT (IN)     :: ZENITH
   INTEGER (KIND=JPIM), INTENT (IN)  :: M, N
   REAL    (KIND=JPRB), INTENT (OUT) :: H(M,N)
   LOGICAL,             INTENT (OUT) :: ERR
 
+  REAL(KIND=JPRB), PARAMETER  :: DEG2RAD = 2.0_JPRB*ASIN(1.0_JPRB)/180.0_JPRB
+  REAL(KIND=JPRB), PARAMETER  :: RATOE=(825000.0_JPRB+6371229._JPRB)/6371229._JPRB
+
+  REAL(KIND=JPRB) :: SCANANG
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
   IF (LHOOK) CALL DR_HOOK('EMISKF_PREP_H',0,ZHOOK_HANDLE)
@@ -73,46 +76,53 @@ SUBROUTINE EMISKF_PREP_H (SENSOR_ID, CHAN, SCANPOS, M, N, H, ERR)
   ERR = .FALSE.
 
   H(:,:) = 0.0_JPRB
+  SCANANG= ABS(ASIN( SIN(ZENITH*DEG2RAD)/RATOE))
+  IF (ABS(ZENITH) < 65.0_JPRB .AND. M==1 .AND. N==5) THEN
+    SELECT CASE (TRIM(POL))
 
-  SELECT CASE (SENSOR_ID)
+      CASE ("qv")
 
-    CASE (MSENSOR_AMSUA)
-
-      !----------------------------------------------------------------------
-      ! Some explanation:
-      !   H is constructed from predictors, in this case predictors are:
-      !     - a constant (1.0)
-      !     - square of (centered and within valid range) scan position
-      !     - fourth power of (centered and within valid range) scan position
-      !   Predictors are normalized here (for example mean value of
-      !   centered_scan_position**2 is substracted, and it is divided by the
-      !   standard deviation of the centered_scan_postion**2
-      !----------------------------------------------------------------------
-
-      IF (SCANPOS >= 4_JPIM .AND. SCANPOS <= 27_JPIM .AND. M==1 .AND. N==3) THEN
         H(1,1) = 1.0_JPRB
-        H(1,2) = ((SCANPOS-15.5_JPRB)**2_JPIM - 47.917_JPRB) / 43.665_JPRB
-        H(1,3) = ((SCANPOS-15.5_JPRB)**4_JPIM - 4123.2_JPRB) / 5575.2_JPRB
-      ELSE
-        ERR = .TRUE.
-      ENDIF
+        H(1,2) = (ZENITH/45.0_JPRB)**2 * COS(SCANANG)**2
+        H(1,3) = (ZENITH/45.0_JPRB)**4 * COS(SCANANG)**2
+        H(1,4) = (ZENITH/45.0_JPRB)**2 * SIN(SCANANG)**2
+        H(1,5) = (ZENITH/45.0_JPRB)**4 * SIN(SCANANG)**2
+!        H(1,2) = (ABS(ZENITH)/45.0_JPRB)**2_JPIM
+!        H(1,3) = (ABS(ZENITH)/45.0_JPRB)**4_JPIM
 
-    CASE (MSENSOR_AMSUB : MSENSOR_MHS)
+ 
+      CASE ("qh")
 
-      IF (SCANPOS >= 10_JPIM .AND. SCANPOS <= 81_JPIM .AND. M==1 .AND. N==3) THEN
         H(1,1) = 1.0_JPRB
-        H(1,2) = ((SCANPOS-45.5_JPRB)**2_JPIM - 431.92_JPRB) / 388.92_JPRB
-        H(1,3) = ((SCANPOS-45.5_JPRB)**4_JPIM - 3.3571E+05_JPRB) / 4.5039E+05_JPRB
-      ELSE
+        H(1,2) = (ZENITH/45.0_JPRB)**2 * SIN(SCANANG)**2
+        H(1,3) = (ZENITH/45.0_JPRB)**4 * SIN(SCANANG)**2
+        H(1,4) = (ZENITH/45.0_JPRB)**2 * COS(SCANANG)**2
+        H(1,5) = (ZENITH/45.0_JPRB)**4 * COS(SCANANG)**2
+!        H(1,4) = (ABS(ZENITH)/45.0_JPRB)**2_JPIM
+!        H(1,5) = (ABS(ZENITH)/45.0_JPRB)**4_JPIM
+
+      CASE ("v")
+
+        H(1,1) = 1.0_JPRB
+        H(1,2) = (ZENITH/45.0_JPRB)**2
+        H(1,3) = (ZENITH/45.0_JPRB)**4
+ 
+      CASE ("h")
+
+        H(1,1) = 1.0_JPRB
+        H(1,4) = (ZENITH/45.0_JPRB)**2
+        H(1,5) = (ZENITH/45.0_JPRB)**4
+
+      CASE DEFAULT
+
+        CALL EMISKF_MSG ('EMISKF_PREP_H(): WARNING: UNSUPPORTED POLARISATION!')
         ERR = .TRUE.
-      ENDIF
 
-    CASE DEFAULT
+    END SELECT
 
-      CALL EMISKF_MSG ('EMISKF_PREP_H(): WARNING: UNSUPPORTED SENSOR!')
-      ERR = .TRUE.
-
-  END SELECT
+  ELSE
+    ERR = .TRUE.
+  ENDIF
 
   IF (LHOOK) CALL DR_HOOK('EMISKF_PREP_H',1,ZHOOK_HANDLE)
 

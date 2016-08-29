@@ -14,6 +14,9 @@ module screening_rbc_data
   ! 29-Apr-2009 D. Tan      fix some other typos in logmsgs
   ! 31-Jan-2013 M. Rennie   Modify screening based on Alain Dabas'
   !                         new AUX_RBC file
+  ! 10-Feb-2014 J. de Kloe  adapt floor/ceiling statements to F90 standard
+  ! 30-Apr-2014 J. de Kloe  prevent comparing 2 reals
+  ! 27-Jun-2014 J. de Kloe  add several realacc_precision switches
   !
   !  #]
   !  #[ Modules used:
@@ -42,8 +45,8 @@ module screening_rbc_data
 
   ! activate this switch for now, if you wish to use 
   ! the RBC files cerated by the ACMF for the GSOV testing work
-  !logical, parameter :: gsov_workaround = .true.
-  logical, parameter :: gsov_workaround = .false.
+  logical, parameter :: gsov_workaround = .true.
+  !logical, parameter :: gsov_workaround = .false.
 
   !  #]
   !  #[ Module interface
@@ -101,7 +104,8 @@ contains
                "actual content of data array P_Grid! "//&
                "P_min= "//trim(adjustl(RBC_SPH%P_min))//" [Pa] "//&
                "P_max= "//trim(adjustl(RBC_SPH%P_max))//" [Pa] "//&
-               "but P_grid(i)= "//trim(adjustl(txtval_P_grid))//" [Pa]")
+               "but P_grid(i)= "//trim(adjustl(txtval_P_grid))//" [Pa]", &
+               realacc_precision=5)
           error_flag = error_reading_file
           return
        end if
@@ -114,7 +118,8 @@ contains
        call logmsg(log_warn,"RBC_SPH%P_min inconsistent with actual "//&
             "content of data array P_Grid!"//&
             " P_min= "//trim(adjustl(RBC_SPH%P_min))//&
-            " [Pa] but P_grid(1)= "//trim(adjustl(txtval_P_grid))//" [Pa]")
+            " [Pa] but P_grid(1)= "//trim(adjustl(txtval_P_grid))//" [Pa]", &
+            realacc_precision=5)
     end if
 
     ! check last element with max value given in SPH 
@@ -124,7 +129,8 @@ contains
        call logmsg(log_warn,"RBC_SPH%P_max inconsistent with actual "//&
             "content of data array P_Grid!"//&
             " P_max= "//trim(adjustl(RBC_SPH%P_max))//&
-            " [Pa] but P_grid(num_P)= "//trim(adjustl(txtval_P_grid))//" [Pa]")
+            " [Pa] but P_grid(num_P)= "//trim(adjustl(txtval_P_grid))//&
+            " [Pa]", realacc_precision=5)
     end if
 
     ! check stepping to be non-zero and all negative or all positive
@@ -156,7 +162,8 @@ contains
           call logmsg(log_error,"stepping in array P_grid is inconsistent! "//&
                "positive/negative steps are mixed or a zero step did "//&
                "occur. step= "//trim(adjustl(txtval_step))//&
-               " prev_Step= "//trim(adjustl(txtval_prev_step)))
+               " prev_Step= "//trim(adjustl(txtval_prev_step)), &
+               realacc_precision=5)
           error_flag = error_reading_file
           return
        end if
@@ -216,7 +223,8 @@ contains
                "actual content of data array T_Grid! "//&
                "T_min= "//trim(adjustl(RBC_SPH%T_min))//" [10-2K] "//&
                "T_max= "//trim(adjustl(RBC_SPH%T_max))//" [10-2K] "//&
-               "but T_grid(i)= "//trim(adjustl(txtval_T_grid))//" [10-2K]")
+               "but T_grid(i)= "//trim(adjustl(txtval_T_grid))//" [10-2K]", &
+               realacc_precision=5)
           error_flag = error_reading_file
           return
        end if
@@ -230,7 +238,8 @@ contains
             "content of data array T_Grid!"//&
             " T_min= "//trim(adjustl(RBC_SPH%T_min))//&
             " [10-2K] but T_grid(1)= "//&
-            trim(adjustl(txtval_T_grid))//" [10-2K]")
+            trim(adjustl(txtval_T_grid))//" [10-2K]", &
+            realacc_precision=5)
     end if
 
     ! check last element with max value given in SPH 
@@ -241,7 +250,8 @@ contains
             "content of data array T_Grid!"//&
             " T_max= "//trim(adjustl(RBC_SPH%T_max))//&
             " [10-2K] but T_grid(num_T)= "//&
-            trim(adjustl(txtval_T_grid))//" [10-2K]")
+            trim(adjustl(txtval_T_grid))//" [10-2K]", &
+            realacc_precision=5)
     end if
 
     ! check stepping to be non-zero and all negative or all positive
@@ -273,7 +283,8 @@ contains
           call logmsg(log_error,"stepping in array T_grid is inconsistent! "//&
                "positive/negative steps are mixed or a zero step did "//&
                "occur. step= "//trim(adjustl(txtval_step))//&
-               " prev_Step= "//trim(adjustl(txtval_prev_step)))
+               " prev_Step= "//trim(adjustl(txtval_prev_step)), &
+               realacc_precision=5)
           error_flag = error_reading_file
           return
        end if
@@ -311,8 +322,15 @@ contains
 
     ! min/max value for F_grid are not stored in the RBC file
     ! but are derived from FSR and USR stored in rbc_table_dimensions.F90
-    value_F_min = floor(  -1._r8_ * FSR - 0.5_r8_*USR - 0.5_r8_*df,IntAd)
-    value_F_max = ceiling(          FSR + 0.5_r8_*USR + 0.5_r8_*df,IntAd)
+    ! Note:
+    ! The multiplications by 1e-4 are needed to prevent integer overflow
+    ! in the floor/ceiling operations
+    value_F_min = int(floor(  -1.0_r8_ * FSR*1.e-4_r8_ - &
+                               0.5_r8_ * USR*1.e-4_r8_ - &
+                               0.5_r8_ * df *1.e-4_r8_   ),IntAd)*10000_IntAd
+    value_F_max = int(ceiling(           FSR*1.e-4_r8_ + &
+                               0.5_r8_ * USR*1.e-4_r8_ + &
+                               0.5_r8_ * df *1.e-4_r8_    ),IntAd)*10000_IntAd
 
     ! integrety check of the datastructure itself
     if (size(F_Grid) .ne. value_Num_F) then
@@ -338,7 +356,8 @@ contains
                "actual content of data array F_Grid! "//&
                "F_min= "//trim(adjustl(txtval_F_min))//" [Hz] "//&
                "F_max= "//trim(adjustl(txtval_F_max))//" [Hz] "//&
-               "but F_Gridtmp(i)= "//trim(adjustl(txtval_F_grid))//" [Hz]")
+               "but F_Gridtmp(i)= "//trim(adjustl(txtval_F_grid))//" [Hz]", &
+               realacc_precision=5)
           error_flag = error_reading_file
           return
        end if
@@ -354,7 +373,8 @@ contains
        call logmsg(log_warn,"F_min inconsistent with actual "//&
             "content of data array F_Grid!"//&
             " F_min= "//trim(adjustl(txtval_F_min))//&
-            " [Hz] but F_Gridtmp(1)= "//trim(adjustl(txtval_F_grid))//" [Hz]")
+            " [Hz] but F_Gridtmp(1)= "//trim(adjustl(txtval_F_grid))//&
+            " [Hz]", realacc_precision=5)
     end if
 
     ! check last element with max value given in SPH 
@@ -367,7 +387,8 @@ contains
        call logmsg(log_warn,"F_max inconsistent with actual "//&
             "content of data array F_Grid!"//&
             " F_max= "//trim(adjustl(txtval_F_max))//&
-            " [Hz] but F_Gridtmp(num_F)= "//trim(adjustl(txtval_F_grid))//" [Hz]")
+            " [Hz] but F_Gridtmp(num_F)= "//trim(adjustl(txtval_F_grid))//&
+            " [Hz]", realacc_precision=5)
     end if
 
     ! check stepping to be non-zero and all negative or all positive
@@ -399,7 +420,8 @@ contains
           call logmsg(log_error,"stepping in array F_grid is inconsistent! "//&
                "positive/negative steps are mixed or a zero step did "//&
                "occur. step= "//trim(adjustl(txtval_step))//&
-               " prev_Step= "//trim(adjustl(txtval_prev_step)))
+               " prev_Step= "//trim(adjustl(txtval_prev_step)), &
+               realacc_precision=5)
           error_flag = error_reading_file
           return
        end if
@@ -557,8 +579,13 @@ contains
 
     ! min/max value for F_FP are not stored in the RBC file
     ! but are derived from FSR stored in rbc_table_dimensions.F90
-    value_F_FP_min = floor(  -1._r8_*FSR - df,IntAd)
-    value_F_FP_max = ceiling(        FSR + df,IntAd)
+    ! Note:
+    ! The multiplications by 1e-4 are needed to prevent integer overflow
+    ! in the floor/ceiling operations
+    value_F_FP_min = int(floor(  -1._r8_*FSR*1.e-4_r8_ - &
+                                         df *1.e-4_r8_    ),IntAd)*10000_IntAd
+    value_F_FP_max = int(ceiling(        FSR*1.e-4_r8_ + &
+                                         df *1.e-4_r8_    ),IntAd)*10000_IntAd
 
     ! integrety check of the datastructure itself
     if (size(F_FP) .ne. value_Num_FP) then
@@ -590,7 +617,7 @@ contains
           if (gsov_workaround) then
              if (error_count .eq. 1) call logmsg(log_warn,msg)
           else
-             call logmsg(log_error,msg)
+             call logmsg(log_error,msg, realacc_precision=5)
              error_flag = error_reading_file
              return
           end if
@@ -617,7 +644,8 @@ contains
        call logmsg(log_warn,"F_FP_min inconsistent with actual "//&
             "content of data array F_FP! F_FP_min="//&
             trim(adjustl(txtval_F_FP_min))//&
-            " [Hz] but F_FP(1)="//trim(adjustl(txtval_F_FP))//" [Hz]")
+            " [Hz] but F_FP(1)="//trim(adjustl(txtval_F_FP))//" [Hz]", &
+            realacc_precision=5)
     end if
 
     ! check last element with max value given in SPH 
@@ -630,7 +658,8 @@ contains
        call logmsg(log_warn,"F_FP_max inconsistent with actual "//&
             "content of data array F_FP!"//&
             " F_FP_max= "//trim(adjustl(txtval_F_FP_max))//&
-            " [Hz] but F_FP(num_FP)= "//trim(adjustl(txtval_F_FP))//" [Hz]")
+            " [Hz] but F_FP(num_FP)= "//trim(adjustl(txtval_F_FP))//" [Hz]", &
+            realacc_precision=5)
     end if
 
     ! check stepping to be non-zero and all negative or all positive
@@ -667,9 +696,10 @@ contains
                 "occur. step= "//trim(adjustl(txtval_step))//&
                 " prev_Step= "//trim(adjustl(txtval_prev_step))
           if (gsov_workaround) then
-             if (error_count .eq. 1) call logmsg(log_warn,msg)
+             if (error_count .eq. 1) &
+                  call logmsg(log_warn,msg, realacc_precision=5)
           else
-             call logmsg(log_error,msg)
+             call logmsg(log_error,msg, realacc_precision=5)
              error_flag = error_reading_file
              return
           end if
@@ -856,8 +886,8 @@ contains
 
     ! min/max value for Fd are not stored in the RBC file
     ! but are derived from USR stored in rbc_table_dimensions.F90
-    value_Fd_min = floor(  -0.5_r8_*USR-0.5_r8_*df,IntAd)
-    value_Fd_max = ceiling( 0.5_r8_*USR+0.5_r8_*df,IntAd)
+    value_Fd_min = int(floor(  -0.5_r8_*USR-0.5_r8_*df),IntAd)
+    value_Fd_max = int(ceiling( 0.5_r8_*USR+0.5_r8_*df),IntAd)
 
     ! integrety check of the datastructure itself
     if (size(Fd) .ne. value_Num_Fd) then
@@ -883,7 +913,8 @@ contains
                "actual content of data array Fd! "//&
                "Fd_min= "//trim(adjustl(txtval_Fd_min))//" [Hz] "//&
                "Fd_max= "//trim(adjustl(txtval_Fd_max))//" [Hz] "//&
-               "but Fd(i)= "//trim(adjustl(txtval_Fd))//" [Hz]")
+               "but Fd(i)= "//trim(adjustl(txtval_Fd))//" [Hz]", &
+               realacc_precision=5)
           error_flag = error_reading_file
           return
        end if
@@ -899,7 +930,8 @@ contains
        call logmsg(log_warn,"Fd_min inconsistent with actual "//&
             "content of data array Fd!"//&
             " Fd_min= "//trim(adjustl(txtval_Fd_min))//&
-            " [Hz] but Fd(1)= "//trim(adjustl(txtval_Fd))//" [Hz]")
+            " [Hz] but Fd(1)= "//trim(adjustl(txtval_Fd))//" [Hz]", &
+            realacc_precision=5)
     end if
 
     ! check last element with max value given in SPH 
@@ -912,7 +944,8 @@ contains
        call logmsg(log_warn,"Fd_max inconsistent with actual "//&
             "content of data array Fd!"//&
             " Fd_max= "//trim(adjustl(txtval_Fd_max))//&
-            " [Hz] but Fd(num_Fd)= "//trim(adjustl(txtval_Fd))//" [Hz]")
+            " [Hz] but Fd(num_Fd)= "//trim(adjustl(txtval_Fd))//" [Hz]", &
+            realacc_precision=5)
     end if
 
     ! check stepping to be non-zero and all negative or all positive
@@ -944,7 +977,8 @@ contains
           call logmsg(log_error,"stepping in array F_Fd is inconsistent! "//&
                "positive/negative steps are mixed or a zero step did "//&
                "occur. step= "//trim(adjustl(txtval_step))//&
-               " prev_Step= "//trim(adjustl(txtval_prev_step)))
+               " prev_Step= "//trim(adjustl(txtval_prev_step)), &
+               realacc_precision=5)
           !print *,"TESTJOS: Fd(:) = ",1.e-6_r8_*Fd(:)
           error_flag = error_reading_file
           return
@@ -974,7 +1008,8 @@ contains
 
     real(r8_), parameter :: expected_RR_min = -0.6_r8_
     real(r8_), parameter :: expected_RR_max =  0.6_r8_
-    real(r8_), parameter :: eps    = 1.e-6_r8_
+    real(r8_), parameter :: eps             = 1.e-6_r8_
+    real(r8_), parameter :: eps_zero_check  = 1.e-30_r8_
 
     ! init
     error_flag = no_error
@@ -1063,7 +1098,7 @@ contains
     prev_step = missing_indicator_IntAus
     do i=1,value_Num_RR-1
        step = RR(i+1)-RR(i)
-       if (step .eq. 0) then
+       if (abs(step) .lt. eps_zero_check) then
           error_found = .true.
        end if
        if (step .lt. 0) then
@@ -1432,7 +1467,8 @@ contains
           !call logmsg(log_error,"stepping in array Fint_R is inconsistent!"//&
                " positive/negative steps are mixed or a zero step did"//&
                " occur. step= "//trim(adjustl(txtval_step))//&
-               " prev_Step= "//trim(adjustl(txtval_prev_step)))
+               " prev_Step= "//trim(adjustl(txtval_prev_step)), &
+               realacc_precision=5)
           !error_flag = error_reading_file
           !return
           end if

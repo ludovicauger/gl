@@ -111,7 +111,7 @@
 #else
       psfile = 'ps'
 #endif
-      call getenv('MAGICS_DEVICE',device)
+      call get_environment_variable('MAGICS_DEVICE',device)
       if (device == ' ') device = 'PS_COL'
 !      if (device == ' ') device = 'PNG'
       
@@ -181,7 +181,7 @@
          else if (param == '-z') then
             zero_marker = .TRUE.
          else if (param == '-s') then
-            call getenv('DISPLAY',display)
+            call get_environment_variable('DISPLAY',display)
             show_plot = (display /= ' ')
          else if (param(1:2) == '-a') then
             param = trim(adjustl(param(3:)))
@@ -487,9 +487,9 @@
       write(0,*) nobs,' pixels read in.'
       if (nobs <= 0) goto 9999
 
-      call getenv('TEXT_LINE_1',cline)
+      call get_environment_variable('TEXT_LINE_1',cline)
       if (cline /= ' ') headers(1) = cline
-      call getenv('TEXT_LINE_2',cline)
+      call get_environment_variable('TEXT_LINE_2',cline)
       if (cline /= ' ') headers(2) = cline
 
       do j=1,size(headers)

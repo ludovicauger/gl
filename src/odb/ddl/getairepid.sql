@@ -9,8 +9,8 @@ READONLY;
 
 CREATE VIEW getairepid AS
      SELECT DISTINCT statid@hdr, codetype
-      FROM hdr, conv, body
-      WHERE obstype==$airep and (codetype==144 or codetype==145) and
+      FROM hdr, body
+      WHERE obstype==$airep and codetype IN (144, 145, 148, 149) and
             varno==$t and obsvalue IS NOT NULL
       ORDERBY codetype, statid@hdr
 ;

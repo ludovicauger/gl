@@ -6,21 +6,23 @@ SUBROUTINE rttov_tl( &
             & profiles,          &
             & profiles_tl,       &
             & coefs,             &
-            & calcemis,          &
-            & emissivity,        &
-            & emissivity_tl,     &
-            & emissivity_out,    &
-            & emissivity_out_tl, &
             & transmission,      &
             & transmission_tl,   &
             & radiancedata,      &
             & radiancedata_tl,   &
+            & calcemis,          &
+            & emissivity,        &
+            & emissivity_tl,     &
+            & calcrefl,          &
+            & reflectance,       &
+            & reflectance_tl,    &
+            & aer_opt_param,     &
+            & cld_opt_param,     &
             & traj,              &
             & traj_tl,           &
             & pccomp,            &
             & pccomp_tl,         &
             & channels_rec)
-!DEC$ OPTIMIZE: 1
 !
 ! Description:
 ! Tangent Linear of rttov_direct
@@ -137,15 +139,19 @@ SUBROUTINE rttov_tl( &
        & rttov_coefs,       &
        & rttov_pccomp,      &
        & rttov_chanprof,    &
+       & rttov_emissivity,  &
+       & rttov_reflectance, &
+       & rttov_opt_param,   &
        & rttov_traj
-  USE parkind1, ONLY : jpim, jprb, jplm
+  USE parkind1, ONLY : jpim, jplm
 !INTF_OFF
+  USE parkind1, ONLY : jprb
   USE rttov_const, ONLY :  &
-       & sensor_id_mw, &
-       & sensor_id_ir, &
-       & sensor_id_hi, &
-       & sensor_id_po, &
-       & ncldtyp
+         sensor_id_mw, &
+         sensor_id_ir, &
+         sensor_id_po, &
+         sensor_id_hi, &
+         ncldtyp
   USE yomhook, ONLY : LHOOK, DR_HOOK
 #ifdef NECSX
 use rttov_options_default_mod
@@ -156,28 +162,33 @@ use rttov_options_default_mod
 !INTF_ON
   IMPLICIT NONE
 !subroutine arguments:
-  TYPE(profile_Type)     , INTENT(IN)                           :: profiles   (:)
-  INTEGER(KIND=jpim)     , INTENT(OUT)                          :: errorstatus
-  TYPE(rttov_chanprof)   , INTENT(IN)                           :: chanprof   (:)
-  TYPE(rttov_options )   , INTENT(IN)                           :: opts
-  TYPE(profile_Type  )   , INTENT(INOUT)                        :: profiles_tl(size(profiles))
-  TYPE(rttov_coefs   )   , INTENT(IN)   , TARGET                :: coefs
-  LOGICAL(KIND=jplm)     , INTENT(IN)                           :: calcemis         (size(chanprof))
-  REAL(KIND=jprb)        , INTENT(IN)                           :: emissivity       (size(chanprof))
-  REAL(KIND=jprb)        , INTENT(IN)                           :: emissivity_tl    (size(chanprof))
-  REAL(KIND=jprb)        , INTENT(OUT)                          :: emissivity_out   (size(chanprof))
-  REAL(KIND=jprb)        , INTENT(OUT)                          :: emissivity_out_tl(size(chanprof))
-  TYPE(transmission_Type), INTENT(INOUT)                        :: transmission                     ! in because of meme allocation
-  TYPE(transmission_Type), INTENT(INOUT)                        :: transmission_tl                  ! in because of meme allocation
-  TYPE(radiance_Type    ), INTENT(INOUT)                        :: radiancedata                     ! in because of meme allocation
-  TYPE(radiance_Type    ), INTENT(INOUT)                        :: radiancedata_tl                  ! in because of meme allocation
-  TYPE(rttov_traj       ), INTENT(INOUT), OPTIONAL     , TARGET :: traj           , traj_tl         ! target is needed here
-  TYPE(rttov_pccomp     ), OPTIONAL     , INTENT(INOUT)         :: pccomp
-  TYPE(rttov_pccomp     ), OPTIONAL     , INTENT(INOUT)         :: pccomp_tl
-  INTEGER(KIND=jpim)     , OPTIONAL     , INTENT(IN)            :: channels_rec(:)
+  INTEGER(KIND=jpim)     , INTENT(OUT)                     :: errorstatus
+  TYPE(profile_Type)     , INTENT(IN)                      :: profiles(:)
+  TYPE(rttov_chanprof)   , INTENT(IN)                      :: chanprof(:)
+  TYPE(rttov_options )   , INTENT(IN)                      :: opts
+  TYPE(profile_Type  )   , INTENT(IN)                      :: profiles_tl(size(profiles))
+  TYPE(rttov_coefs   )   , INTENT(IN)   , TARGET           :: coefs
+  TYPE(transmission_Type), INTENT(INOUT)                   :: transmission     ! in because of mem allocation
+  TYPE(transmission_Type), INTENT(INOUT)                   :: transmission_tl  ! in because of mem allocation
+  TYPE(radiance_Type    ), INTENT(INOUT)                   :: radiancedata     ! in because of mem allocation
+  TYPE(radiance_Type    ), INTENT(INOUT)                   :: radiancedata_tl  ! in because of mem allocation
+  LOGICAL(KIND=jplm)     , INTENT(IN)   , OPTIONAL         :: calcemis(size(chanprof))
+  TYPE(rttov_emissivity) , INTENT(INOUT), OPTIONAL         :: emissivity(size(chanprof))
+  TYPE(rttov_emissivity) , INTENT(INOUT), OPTIONAL         :: emissivity_tl(size(chanprof))
+  LOGICAL(KIND=jplm)     , INTENT(IN)   , OPTIONAL         :: calcrefl(size(chanprof))
+  TYPE(rttov_reflectance), INTENT(INOUT), OPTIONAL         :: reflectance(size(chanprof))
+  TYPE(rttov_reflectance), INTENT(INOUT), OPTIONAL         :: reflectance_tl(size(chanprof))
+  TYPE(rttov_opt_param)  , INTENT(IN)   , OPTIONAL         :: aer_opt_param
+  TYPE(rttov_opt_param)  , INTENT(IN)   , OPTIONAL         :: cld_opt_param
+  TYPE(rttov_traj       ), INTENT(INOUT), OPTIONAL, TARGET :: traj, traj_tl    ! target is needed here
+  TYPE(rttov_pccomp     ), INTENT(INOUT), OPTIONAL         :: pccomp
+  TYPE(rttov_pccomp     ), INTENT(INOUT), OPTIONAL         :: pccomp_tl
+  INTEGER(KIND=jpim)     , INTENT(IN)   , OPTIONAL         :: channels_rec(:)
 !INTF_END
+#include "rttov_errorreport.intfb.h"
 #include "rttov_checkinput_tl.intfb.h"
 #include "rttov_calcemis_ir_tl.intfb.h"
+#include "rttov_calcsurfrefl_tl.intfb.h"
 #include "rttov_profaux_tl.intfb.h"
 #include "rttov_setgeometry_tl.intfb.h"
 #include "rttov_setpredictors_7_tl.intfb.h"
@@ -208,17 +219,22 @@ use rttov_options_default_mod
 #include "rttov_copy_aux_prof.intfb.h"
 #include "rttov_copy_opdp_path.intfb.h"
 #include "rttov_init_opdp_path.intfb.h"
-#include "rttov_init_aux_prof.intfb.h"
 #include "rttov_alloc_traj_dyn.intfb.h"
 #include "rttov_alloc_traj_sta.intfb.h"
 #include "rttov_direct.intfb.h"
+#include "rttov_nlte_bias_correction_tl.intfb.h"
+#include "rttov_calcbt_tl.intfb.h"
+#include "rttov_calcsatrefl_tl.intfb.h"
+
 !local variables:
-  INTEGER(KIND=jpim)               :: nlevels
+  INTEGER(KIND=jpim) :: nlevels
   LOGICAL(KIND=jplm) :: addcosmic! switch for adding temp of cosmic background
 
   TYPE(rttov_traj_dyn) :: traj0_dyn
   TYPE(rttov_traj_sta) :: traj0_sta
   TYPE(rttov_traj_dyn) :: traj0_tl_dyn
+
+  LOGICAL(KIND=jplm)   :: ltraj_tl_dyn_dealloc
 
   TYPE(rttov_traj), TARGET  :: traj1
   TYPE(rttov_traj), POINTER :: traj0
@@ -243,15 +259,17 @@ use rttov_options_default_mod
   call rttov_options_default(opts_COEF)
 #endif
 
-  nprofiles           = size(profiles)
-  nchannels           = size(chanprof)
-  nlevels             = profiles(1)%nlevels
-  opts_COEF           = opts
-  opts_COEF%addclouds = .FALSE.
-  opts_COEF%addaerosl = .FALSE.
-  errorstatus         = errorstatus_success
+  nprofiles                 = size(profiles)
+  nchannels                 = size(chanprof)
+  nlevels                   = profiles(1)%nlevels
+  opts_COEF                 = opts
+  opts_COEF%rt_ir%addclouds = .FALSE.
+  opts_COEF%rt_ir%addaerosl = .FALSE.
+  errorstatus               = errorstatus_success
 
-  IF (opts%addpc) THEN
+  ltraj_tl_dyn_dealloc = .FALSE.
+
+  IF (opts%rt_ir%pc%addpc) THEN
     npcscores = size(pccomp%pcscores)
   ENDIF
 
@@ -278,29 +296,39 @@ use rttov_options_default_mod
   THROWM( ERR .NE. 0 , "rttov_check_traj fatal error")
 
   CALL rttov_direct( &
-            & errorstatus,               &
-            & chanprof,                  &
-            & opts,                      &
-            & profiles,                  &
-            & coefs,                     &
-            & calcemis,                  &
-            & emissivity,                &
-            & emissivity_out,            &
-            & transmission,              &
-            & radiancedata,              &
-            & traj         = traj0,      &
-            & traj_dyn     = traj0_dyn,  &
-            & traj_sta     = traj0_sta,  &
-            & pccomp       = pccomp,     &
-            & channels_rec = channels_rec)
-  
-  IF (errorstatus == errorstatus_fatal) THEN
-    err = errorstatus_fatal
-    THROW(err.ne.0)
-  ENDIF
-
-  CALL rttov_alloc_traj_dyn (err, traj0_tl_dyn, opts, nchannels, profiles(1)%nlayers, traj0_dyn%nstreams, ncldtyp, 1_jpim)
+            & err,                           &
+            & chanprof,                      &
+            & opts,                          &
+            & profiles,                      &
+            & coefs,                         &
+            & transmission,                  &
+            & radiancedata,                  &
+            & calcemis      = calcemis,      &
+            & emissivity    = emissivity,    &
+            & calcrefl      = calcrefl,      &
+            & reflectance   = reflectance,   &
+            & aer_opt_param = aer_opt_param, &
+            & cld_opt_param = cld_opt_param, &
+            & traj          = traj0,         &
+            & traj_dyn      = traj0_dyn,     &
+            & traj_sta      = traj0_sta,     &
+            & pccomp        = pccomp,        &
+            & channels_rec  = channels_rec)
   THROW(err.ne.0)
+
+  IF (traj0_sta%dothermal .AND. .NOT. PRESENT(emissivity_tl)) THEN
+    err = errorstatus_fatal
+    THROWM(err.ne.0, "emissivity_tl parameter required")
+  END IF
+  IF (traj0_sta%dosolar .AND. .NOT. PRESENT(reflectance_tl)) THEN
+    err = errorstatus_fatal
+    THROWM(err.ne.0, "reflectance_tl parameter required")
+  END IF
+
+  CALL rttov_alloc_traj_dyn (err, traj0_tl_dyn, opts, nchannels, profiles(1)%nlayers, &
+                             traj0_dyn%nstreams, ncldtyp, 1_jpim)
+  THROW(err.ne.0)
+  ltraj_tl_dyn_dealloc = .TRUE.
 !
 ! Tangent Linear
 !----------------
@@ -311,7 +339,7 @@ use rttov_options_default_mod
   CALL rttov_init_prof(traj0_tl%profiles_COEF)
 ! intvar logical array set by direct code
 
-  IF (opts%addinterp) THEN
+  IF (opts%interpolation%addinterp) THEN
     CALL rttov_intavg_prof_tl( &
           & opts,                           &
           & nlevels,                        &
@@ -319,7 +347,8 @@ use rttov_options_default_mod
           & profiles,                       &
           & profiles_tl,                    &
           & traj0%profiles_COEF,            &
-          & traj0_tl%profiles_COEF)!inout  target variables
+          & traj0_tl%profiles_COEF,         &
+          & coefs%coef)!inout  target variables
   ELSE
     CALL rttov_copy_prof( &
           & traj0_tl%profiles_COEF, &
@@ -339,7 +368,7 @@ use rttov_options_default_mod
 !2. check input data is within suitable physical limits - COEF levs
 !------------------------------------------------------------------
 
-  IF (opts%apply_reg_limits) THEN
+  IF (opts%config%apply_reg_limits) THEN
 
     CALL rttov_checkinput_tl( &
           & opts,                       &
@@ -352,43 +381,52 @@ use rttov_options_default_mod
 
 !------------------------------------------------------------------------
 !3. determine cloud top, surface levels, ice cloud parameters
-!------------------------------------------------------------------------
-!3.1 USER levs
-!-------------
-  CALL rttov_init_aux_prof(traj0_tl%aux_prof)
-  CALL rttov_profaux_tl( &
-        & opts,              &
-        & profiles,          &
-        & profiles_tl,       &
-        & coefs%coef,        &
-        & traj0%aux_prof,    &
-        & traj0_tl%aux_prof)
-  CALL rttov_init_aux_prof(traj0_tl%aux_prof_COEF)
-
-  THROW(err.ne.0)
-
+!-----------------------------------------------------------------------
 !3.2 COEF levs
 !-------------
+!   CALL rttov_init_aux_prof(traj0_tl%aux_prof_COEF)
+  CALL rttov_profaux_tl( &
+    & opts_COEF,              &
+    & traj0%profiles_COEF,    &
+    & traj0_tl%profiles_COEF, &
+    & coefs%coef,             &
+    & traj0%aux_prof_COEF,    &
+    & traj0_tl%aux_prof_COEF)
 
-  IF (opts%addinterp) THEN
-    CALL rttov_profaux_tl( &
-          & opts_COEF,              &
-          & traj0%profiles_COEF,    &
-          & traj0_tl%profiles_COEF, &
-          & coefs%coef,             &
-          & traj0%aux_prof_COEF,    &
-          & traj0_tl%aux_prof_COEF)
-  ELSE
-    CALL rttov_copy_aux_prof(traj0_tl%aux_prof_COEF, traj0_tl%aux_prof)
-  ENDIF
+!3.1 USER levs
+!-------------
+  IF (opts%interpolation%addinterp .or. opts%rt_ir%addclouds) THEN
+   CALL rttov_profaux_tl( &
+     & opts,              &
+     & profiles,          &
+     & profiles_tl,       &
+     & coefs%coef,        &
+     & traj0%aux_prof,    &
+     & traj0_tl%aux_prof)
+ ELSE
+   CALL rttov_copy_aux_prof(traj0_tl%aux_prof, traj0_tl%aux_prof_COEF)
+ ENDIF
 
 ! TL on geometry
 !------------------------------------------------------------------------
 !4. set up common geometric variables for the RT integration
 !------------------------------------------------------------------------
+!4.2 COEF levs
+!-------------
+ CALL rttov_setgeometry_tl( &
+   & opts,                     &
+   & traj0%profiles_COEF,      &
+   & traj0_tl%profiles_COEF,   &
+   & traj0%aux_prof_COEF,      &
+   & coefs%coef,               &
+   & traj0_sta%angles_COEF,    &
+   & traj0%raytracing_COEF,    &
+   & traj0_tl%raytracing_COEF)
+
 !4.1 USER levs
 !-------------
-  CALL rttov_setgeometry_tl( &
+  IF (opts%interpolation%addinterp) THEN
+    CALL rttov_setgeometry_tl( &
         & opts,                &
         & profiles,            &
         & profiles_tl,         &
@@ -397,22 +435,10 @@ use rttov_options_default_mod
         & traj0_sta%angles,    &
         & traj0%raytracing,    &
         & traj0_tl%raytracing)
-!4.2 COEF levs
-!-------------
-
-  IF (opts%addinterp) THEN
-    CALL rttov_setgeometry_tl( &
-          & opts,                     &
-          & traj0%profiles_COEF,      &
-          & traj0_tl%profiles_COEF,   &
-          & traj0%aux_prof_COEF,      &
-          & coefs%coef,               &
-          & traj0_sta%angles_COEF,    &
-          & traj0%raytracing_COEF,    &
-          & traj0_tl%raytracing_COEF)
   ELSE
-    traj0_sta%angles_COEF = traj0_sta%angles
-    CALL rttov_copy_raytracing(traj0_tl%raytracing_COEF, traj0_tl%raytracing)
+    traj0_sta%angles = traj0_sta%angles_COEF
+    ! copy raytracing_COEF *in to* raytracing_USER
+    CALL rttov_copy_raytracing(traj0_tl%raytracing, traj0_tl%raytracing_COEF)
   ENDIF
 
 ! TL of predictors
@@ -422,49 +448,52 @@ use rttov_options_default_mod
 
   IF (coefs%coef%fmv_model_ver == 7) THEN
     CALL rttov_setpredictors_7_tl( &
-          & opts,                     &
-          & traj0%profiles_COEF,      &
-          & traj0_tl%profiles_COEF,   &
-          & traj0_sta%angles_COEF,    &
-          & coefs%coef,               &
-          & traj0%aux_prof_COEF,      &
-          & traj0%predictors,         &
-          & traj0_tl%predictors,      &
-          & traj0%raytracing_COEF,    &
+          & opts,                      &
+          & traj0%profiles_COEF,       &
+          & traj0_tl%profiles_COEF,    &
+          & traj0_sta%angles_COEF,     &
+          & coefs%coef,                &
+          & traj0%aux_prof_COEF,       &
+          & traj0_tl%aux_prof_COEF,    &
+          & traj0%predictors%path1,    &
+          & traj0_tl%predictors%path1, &
+          & traj0%raytracing_COEF,     &
           & traj0_tl%raytracing_COEF)
   ELSE IF (coefs%coef%fmv_model_ver == 8) THEN
     CALL rttov_setpredictors_8_tl( &
-          & opts,                     &
-          & traj0%profiles_COEF,      &
-          & traj0_tl%profiles_COEF,   &
-          & traj0_sta%angles_COEF,    &
-          & coefs%coef,               &
-          & traj0%aux_prof_COEF,      &
-          & traj0%predictors,         &
-          & traj0_tl%predictors,      &
-          & traj0%raytracing_COEF,    &
+          & opts,                      &
+          & traj0%profiles_COEF,       &
+          & traj0_tl%profiles_COEF,    &
+          & traj0_sta%angles_COEF,     &
+          & coefs%coef,                &
+          & traj0%aux_prof_COEF,       &
+          & traj0%predictors%path1,    &
+          & traj0_tl%predictors%path1, &
+          & traj0%raytracing_COEF,     &
           & traj0_tl%raytracing_COEF)
   ELSE IF (coefs%coef%fmv_model_ver == 9) THEN
-    CALL rttov_setpredictors_9_tl( &
-          & opts,                     &
-          & traj0%profiles_COEF,      &
-          & traj0_tl%profiles_COEF,   &
-          & traj0_sta%angles_COEF,    &
-          & coefs%coef_pccomp,        &
-          & coefs%coef,               &
-          & traj0%predictors,         &
-          & traj0_tl%predictors,      &
-          & traj0%raytracing_COEF,    &
-          & traj0_tl%raytracing_COEF)
-    IF (opts%addsolar) THEN
+    IF (traj0_sta%dothermal) THEN
+      CALL rttov_setpredictors_9_tl( &
+            & opts,                      &
+            & traj0%profiles_COEF,       &
+            & traj0_tl%profiles_COEF,    &
+            & traj0_sta%angles_COEF,     &
+            & coefs%coef_pccomp,         &
+            & coefs%coef,                &
+            & traj0%predictors%path1,    &
+            & traj0_tl%predictors%path1, &
+            & traj0%raytracing_COEF,     &
+            & traj0_tl%raytracing_COEF)
+    ENDIF
+    IF (traj0_sta%dosolar) THEN
       CALL rttov_setpredictors_9_solar_tl( &
-            & opts,                     &
-            & traj0%profiles_COEF,      &
-            & traj0_tl%profiles_COEF,   &
-            & coefs%coef,               &
-            & traj0%predictors,         &
-            & traj0_tl%predictors,      &
-            & traj0%raytracing_COEF,    &
+            & opts,                      &
+            & traj0%profiles_COEF,       &
+            & traj0_tl%profiles_COEF,    &
+            & coefs%coef,                &
+            & traj0%predictors%path2,    &
+            & traj0_tl%predictors%path2, &
+            & traj0%raytracing_COEF,     &
             & traj0_tl%raytracing_COEF)
     ENDIF
   ENDIF
@@ -473,56 +502,66 @@ use rttov_options_default_mod
 !--------------------------------------------------------------------
 !6. predict atmospheric and solar optical depths - atm/sol COEF levs
 !--------------------------------------------------------------------
-  CALL rttov_init_opdp_path(traj0_tl%opdp_path)
-  CALL rttov_init_opdp_path(traj0_tl%opdp_path_COEF)
+  CALL rttov_init_opdp_path(opts, traj0_tl%opdp_path)
+  CALL rttov_init_opdp_path(opts, traj0_tl%opdp_path_COEF)
 
   IF (coefs%coef%fmv_model_ver == 9) THEN
-    CALL rttov_opdep_9_tl( &
-          & coefs%coef%nlayers,      &
-          & chanprof,                &
-          & traj0%predictors,        &
-          & traj0_tl%predictors,     &
-          & traj0%aux_prof_COEF,     &
-          & traj0_tl%aux_prof_COEF,  &
-          & coefs%coef,              &
-          & traj0%opdp_path_COEF,    &
-          & traj0_tl%opdp_path_COEF, &
-          & traj0_sta%opdp_ref_COEF)
-    IF (opts%addsolar) THEN
+    IF (traj0_sta%dothermal) THEN
+      ! Calculate thermal path1 optical depths for all thermal channels
+      CALL rttov_opdep_9_tl( &
+            & coefs%coef%nlayers,        &
+            & chanprof,                  &
+            & traj0_sta%thermal,         &
+            & traj0%predictors,          &
+            & traj0%predictors%path1,    &
+            & traj0_tl%predictors%path1, &
+            & traj0%aux_prof_COEF,       &
+            & traj0_tl%aux_prof_COEF,    &
+            & coefs%coef,                &
+            & coefs%coef%thermal,        &
+            & traj0%opdp_path_COEF%atm_level,      &
+            & traj0_tl%opdp_path_COEF%atm_level,   &
+            & traj0_sta%thermal_path1%opdp_ref_COEF)
+    ENDIF
+    IF (traj0_sta%dosolar) THEN
+      ! Calculate solar path2 optical depths for all solar channels
       CALL rttov_opdep_9_solar_tl( &
-            & coefs%coef%nlayers,      &
-            & chanprof,                &
-            & profiles,                &
-            & traj0_sta%sun,           &
-            & traj0%predictors,        &
-            & traj0_tl%predictors,     &
-            & coefs%coef,              &
-            & traj0%opdp_path_COEF,    &
-            & traj0_tl%opdp_path_COEF, &
-            & traj0_sta%opdpsun_ref_COEF)
+            & coefs%coef%nlayers,        &
+            & chanprof,                  &
+            & traj0_sta%solar,           &
+            & traj0%predictors%path2,    &
+            & traj0_tl%predictors%path2, &
+            & coefs%coef,                &
+            & coefs%coef%solar,          &
+            & traj0%opdp_path_COEF,      &
+            & traj0_tl%opdp_path_COEF,   &
+            & traj0_sta%solar_path2%opdp_ref_COEF)
     ENDIF
   ELSE
     CALL rttov_opdep_tl( &
-          & coefs%coef%nlayers,      &
-          & chanprof,                &
-          & traj0%predictors,        &
-          & traj0_tl%predictors,     &
-          & traj0%aux_prof_COEF,     &
-          & traj0_tl%aux_prof_COEF,  &
-          & coefs%coef,              &
-          & traj0%opdp_path_COEF,    &
-          & traj0_tl%opdp_path_COEF, &
-          & traj0_sta%opdp_ref_COEF)
+          & coefs%coef%nlayers,        &
+          & chanprof,                  &
+          & traj0%predictors,          &
+          & traj0%predictors%path1,    &
+          & traj0_tl%predictors%path1, &
+          & traj0%aux_prof_COEF,       &
+          & traj0_tl%aux_prof_COEF,    &
+          & coefs%coef,                &
+          & coefs%coef%thermal,        &
+          & traj0%opdp_path_COEF,      &
+          & traj0_tl%opdp_path_COEF,   &
+          & traj0_sta%thermal_path1%opdp_ref_COEF)
   ENDIF
 
 !--------------------------------------------------------------------------
 !7. interpolator second  call - optical depths from COEF levs to USER levs
 !--------------------------------------------------------------------------
 
-  IF (opts%addinterp) THEN
+  IF (opts%interpolation%addinterp) THEN
     CALL rttov_intavg_chan_tl( &
-          & opts%lgradp,                    &
-          & traj0_sta%sun,                  &
+          & opts,                           &
+          & traj0_sta%thermal,              &
+          & traj0_sta%solar,                &
           & coefs%coef%nlevels,             &
           & nlevels,                        &
           & chanprof,                       &
@@ -534,11 +573,15 @@ use rttov_options_default_mod
           & traj0%opdp_path,                &
           & traj0_tl%opdp_path)
   ELSE
-    CALL rttov_copy_opdp_path(traj0_tl%opdp_path, traj0_tl%opdp_path_COEF)
+    CALL rttov_copy_opdp_path(opts, traj0_tl%opdp_path, traj0_tl%opdp_path_COEF)
   ENDIF
 
-  if(opts%SpaceTop) traj0_tl%opdp_path%atm_level(1,:) = 0._jprb
-  if(opts%SpaceTop) traj0_tl%opdp_path%sun_level(1,:) = 0._jprb
+  IF (opts%interpolation%spacetop) THEN
+    traj0_tl%opdp_path%atm_level(1,:) = 0._jprb
+    IF (opts%rt_ir%addsolar) THEN
+      traj0_tl%opdp_path%sun_level_path2(1,:) = 0._jprb
+    ENDIF
+  ENDIF
 
 !! testop omitted
 ! TL of ircld
@@ -547,8 +590,9 @@ use rttov_options_default_mod
 !   the cloud distribution  in each stream - remains on USER levs
 !--------------------------------------------------------------------
 
-  IF (opts%addclouds) THEN
+  IF (opts%rt_ir%addclouds) THEN
     CALL rttov_cldstr_tl( &
+          & opts,           &
           & profiles,       &
           & profiles_tl,    &
           & traj0%ircld,    &
@@ -563,8 +607,7 @@ use rttov_options_default_mod
 !9. Calculate optical depths of aerosols and/or clouds - USER levs
 !----------------------------------------------------------------------------
 
-  IF (opts%addaerosl .OR. opts%addclouds) THEN
-
+  IF (opts%rt_ir%addaerosl .OR. opts%rt_ir%addclouds) THEN
     CALL rttov_opdpscattir_tl( &
           & profiles(1)%nlayers,                           &
           & chanprof,                                      &
@@ -573,7 +616,9 @@ use rttov_options_default_mod
           & traj0_tl%aux_prof,                             &
           & profiles,                                      &
           & profiles_tl,                                   &
-          & traj0_sta%sun,                                 &
+          & aer_opt_param,                                 &
+          & cld_opt_param,                                 &
+          & traj0_sta%solar,                               &
           & coefs%coef,                                    &
           & coefs%coef_scatt_ir,                           &
           & traj0%raytracing,                              &
@@ -593,136 +638,169 @@ use rttov_options_default_mod
 !----------------------------------------
 
 !TL of optical depths and transmittances
-  CALL rttov_transmit_tl( &
-        & opts%addaerosl,                                 &
-        & opts%addclouds,                                 &
-        & profiles(1)%nlayers,                            &
-        & chanprof,                                       &
-        & traj0%aux_prof,                                 &
-        & traj0_tl%aux_prof,                              &
-        & coefs%coef,                                     &
-        & traj0%ircld,                                    &
-        & traj0%opdp_path,                                &
-        & traj0_tl%opdp_path,                             &
-        & traj0_sta%od_level,                             &
-        & transmission,                                   &
-        & transmission_tl,                                &
-        & traj0_dyn%transmission_aux,                     &
-        & traj0_tl_dyn%transmission_aux,                  &
-        & traj0_dyn%transmission_scatt_ir_stream,         &
-        & traj0_tl_dyn%transmission_scatt_ir_stream,      &
-        & traj0_sta%tau_ref,                              &
-        & traj0_sta%tau_ref_surf,                         &
-        & traj0_sta%tau_surf,                             &
-        & traj0_sta%tau_level)
+  IF (traj0_sta%dothermal) THEN
+    CALL rttov_transmit_tl( &
+          & opts%rt_ir%addaerosl,                           &
+          & opts%rt_ir%addclouds,                           &
+          & traj0_sta%do_lambertian,                        &
+          & profiles(1)%nlayers,                            &
+          & chanprof,                                       &
+          & traj0_sta%thermal,                              &
+          & traj0%aux_prof,                                 &
+          & traj0_tl%aux_prof,                              &
+          & coefs%coef,                                     &
+          & traj0%ircld,                                    &
+          & traj0_sta%angles,                               &
+          & traj0%opdp_path%atm_level,                      &
+          & traj0_tl%opdp_path%atm_level,                   &
+          & traj0_sta%thermal_path1%od_level,               &
+          & transmission%tau_levels,                        &
+          & transmission%tau_total,                         &
+          & transmission_tl%tau_levels,                     &
+          & transmission_tl%tau_total,                      &
+          & traj0_dyn%transmission_aux,                     &
+          & traj0_dyn%transmission_aux%thermal_path1,       &
+          & traj0_tl_dyn%transmission_aux%thermal_path1,    &
+          & traj0_dyn%transmission_scatt_ir_stream,         &
+          & traj0_tl_dyn%transmission_scatt_ir_stream,      &
+          & traj0_sta%thermal_path1%tau_ref,                &
+          & traj0_sta%thermal_path1%tau_ref_surf,           &
+          & traj0_sta%thermal_path1%tau_surf,               &
+          & traj0_sta%thermal_path1%tau_level)
+  ENDIF
+  
+  IF (traj0_sta%dosolar) THEN
+    CALL rttov_transmit_9_solar_tl( &
+          & opts%rt_ir%addaerosl,                          &
+          & opts%rt_ir%addclouds,                          &
+          & profiles(1)%nlayers,                           &
+          & nprofiles,                                     &
+          & chanprof,                                      &
+          & traj0_sta%solar,                               &
+          & traj0%aux_prof,                                &
+          & traj0_tl%aux_prof,                             &
+          & coefs%coef,                                    &
+          & traj0%raytracing,                              &
+          & traj0_tl%raytracing,                           &
+          & traj0%ircld,                                   &
+          & traj0%opdp_path,                               &
+          & traj0_tl%opdp_path,                            &
+          & traj0_sta%solar_path2,                         &
+          & traj0_sta%solar_path1,                         &
+          & transmission,                                  &
+          & transmission_tl,                               &
+          & traj0_dyn%transmission_aux,                    &
+          & traj0_tl_dyn%transmission_aux,                 &
+          & traj0_dyn%transmission_scatt_ir_stream,        &
+          & traj0_tl_dyn%transmission_scatt_ir_stream)
 
-  IF (coefs%coef%fmv_model_ver == 9) THEN
-    IF (opts%addsolar) THEN
-      CALL rttov_transmit_9_solar_tl( &
-            & opts%addaerosl,                                &
-            & opts%addclouds,                                &
-            & profiles(1)%nlayers,                           &
-            & chanprof,                                      &
-            & profiles,                                      &
-            & traj0_sta%sun,                                 &
-            & traj0%aux_prof,                                &
-            & traj0_tl%aux_prof,                             &
-            & coefs%coef,                                    &
-            & traj0%raytracing,                              &
-            & traj0_tl%raytracing,                           &
-            & traj0%ircld,                                   &
-            & traj0%opdp_path,                               &
-            & traj0_tl%opdp_path,                            &
-            & traj0_sta%odsun_level,                         &
-            & traj0_sta%odsun_singlelayer,                   &
-            & traj0_sta%od_frac,                             &
-            & traj0_dyn%transmission_aux,                    &
-            & traj0_tl_dyn%transmission_aux,                 &
-            & traj0_dyn%transmission_scatt_ir_stream,        &
-            & traj0_tl_dyn%transmission_scatt_ir_stream,     &
-            & traj0_sta%tausun_ref,                          &
-            & traj0_sta%tausun_ref_surf,                     &
-            & traj0_sta%tausun_level,                        &
-            & traj0_sta%tausun_surf)
-    ENDIF
   ENDIF
 
 ! TL of emissivity
 !-------------------------------------------------
 !11. calculate channel emissivity values - SURFACE
 !-------------------------------------------------
-! Where( .not. calcemis )
-!   emissivity_out_tl = emissivity_tl
-! ElseWhere
-!   emissivity_out_tl = 0._jprb
-! End Where
-  emissivity_out_tl = emissivity_tl
 
-  WHERE (.NOT. calcemis)
-    traj0_tl%reflectivity(1:nchannels) =  - emissivity_out_tl(:)
-  ENDWHERE
+  IF (traj0_sta%dothermal) THEN
 
+    emissivity_tl%emis_out = emissivity_tl%emis_in
+  
+    traj0_tl%thermrefl =  - emissivity_tl%emis_out
+  
+    IF (ANY(calcemis) .OR. opts%rt_ir%pc%addpc) THEN
+      ! Calculate surface emissivity and traj0%thermrefl for selected channels
+  
+      IF (coefs%coef%id_sensor == sensor_id_ir) THEN
+        ! Infrared
+        traj0_tl%thermrefl(:) =  - emissivity_tl(:)%emis_out
+      ELSE IF (coefs%coef%id_sensor == sensor_id_mw .OR. coefs%coef%id_sensor == sensor_id_po) THEN
+        ! Microwave
+        CALL rttov_calcemis_mw_tl( &
+              & opts,                             &
+              & profiles,                         &
+              & profiles_tl,                      &
+              & traj0_sta%angles,                 &
+              & coefs%coef,                       &
+              & chanprof,                         &
+              & traj0_dyn%transmission_aux,       &
+              & traj0_tl_dyn%transmission_aux,    &
+              & calcemis,                         &
+              & emissivity_tl%emis_out,           &
+              & traj0_tl%thermrefl)
+      ELSE
+        ! Hires
+        CALL rttov_calcemis_ir_tl(    &
+              & profiles,             &
+              & profiles_tl,          &
+              & coefs%coef,           &
+              & opts%rt_ir%pc%addpc,  &
+              & coefs%coef_pccomp,    &
+              & traj0_sta%thermal,    &
+              & chanprof,             &
+              & calcemis,             &
+              & emissivity_tl%emis_out)
+        traj0_tl%thermrefl(:) =  - emissivity_tl(:)%emis_out
+      ENDIF
 
-  IF (Any(calcemis)) THEN
-! calculate surface emissivity for selected channels
-! and traj0%reflectivity
-
-    IF (coefs%coef%id_sensor == sensor_id_ir) THEN
-!Infrared
-! nothing to do
-      traj0_tl%reflectivity(1:nchannels) =  - emissivity_out_tl(:)
-    ELSE IF (coefs%coef%id_sensor == sensor_id_mw .OR. coefs%coef%id_sensor == sensor_id_po) THEN
-!Microwave
-      CALL rttov_calcemis_mw_tl( &
-            & profiles,                         &
-            & profiles_tl,                      &
-            & traj0_sta%angles,                 &
-            & coefs%coef,                       &
-            & chanprof,                         &
-            & traj0_dyn%transmission_aux,       &
-            & traj0_tl_dyn%transmission_aux,    &
-            & calcemis,                         &
-            & emissivity_out_tl,                &
-            & traj0_tl%reflectivity)
-    ELSE
-! Hires
-      CALL rttov_calcemis_ir_tl( &
-            & profiles,          &
-            & profiles_tl,       &
-            & coefs%coef,        &
-            & opts%addpc,        &
-            & coefs%coef_pccomp, &
-            & chanprof,          &
-            & calcemis,          &
-            & emissivity_out_tl)
-      traj0_tl%reflectivity(1:nchannels) =  - emissivity_out_tl(:)
     ENDIF
+
+  ELSE IF (PRESENT(emissivity_tl)) THEN
+
+    emissivity_tl%emis_out = 0._jprb
 
   ENDIF
 
-! TL of reflectance and sun glint
+! TL of reflectance
 !-------------------------------------------------------
-!12. Compute Fresnel reflectance and sun glint - SURFACE
+!12. Compute surface reflectance
 !-------------------------------------------------------
 
-  IF (coefs%coef%id_sensor == sensor_id_hi .AND. coefs%coef%fmv_model_ver == 9 .AND. opts%addsolar) THEN
-    CALL rttov_refsun_tl( &
-          & profiles,            &
-          & profiles_tl,         &
-          & coefs%coef,          &
-          & traj0%aux_prof,      &
-          & traj0%sunglint,      &
-          & traj0_tl%sunglint,   &
-          & traj0%raytracing,    &
-          & traj0_tl%raytracing)
-    CALL rttov_fresnel_tl( &
-          & chanprof,           &
-          & profiles,           &
-          & coefs%coef,         &
-          & traj0%sunglint,     &
-          & traj0_tl%sunglint,  &
-          & traj0%fresnrefl,    &
-          & traj0_tl%fresnrefl)
+  IF (traj0_sta%dosolar) THEN
+  
+    reflectance_tl%refl_out = reflectance_tl%refl_in
+    
+    IF (ANY(calcrefl)) THEN
+    
+      CALL rttov_refsun_tl( &
+            & profiles,            &
+            & profiles_tl,         &
+            & coefs%coef,          &
+            & traj0%aux_prof,      &
+            & traj0%sunglint,      &
+            & traj0_tl%sunglint,   &
+            & traj0%raytracing,    &
+            & traj0_tl%raytracing)
+      CALL rttov_fresnel_tl( &
+            & chanprof,           &
+            & profiles,           &
+            & traj0_sta%solar,    &
+            & coefs%coef,         &
+            & traj0%sunglint,     &
+            & traj0_tl%sunglint,  &
+            & traj0%fresnrefl,    &
+            & traj0_tl%fresnrefl)
+
+      CALL rttov_calcsurfrefl_tl(     &
+            & coefs%coef,             &
+            & profiles,               &
+            & traj0%sunglint,         &
+            & traj0_tl%sunglint,      &
+            & traj0%fresnrefl,        &
+            & traj0_tl%fresnrefl,     &
+            & traj0_sta%solar,        &
+            & chanprof,               &
+            & traj0_sta%refl_norm,    &
+            & calcrefl,               &
+            & emissivity,             &
+            & emissivity_tl,          &
+            & reflectance_tl%refl_out)
+
+    ENDIF
+
+  ELSE IF (PRESENT(reflectance_tl)) THEN
+
+    reflectance_tl%refl_out = 0._jprb
+
   ENDIF
 
 ! TL of RTE
@@ -736,15 +814,19 @@ use rttov_options_default_mod
         & opts,                                         &
         & traj0_dyn%nstreams,                           &
         & chanprof,                                     &
-        & emissivity_out,                               &
-        & emissivity_out_tl,                            &
-        & traj0%reflectivity,                           &
-        & traj0_tl%reflectivity,                        &
-        & traj0%fresnrefl,                              &
-        & traj0_tl%fresnrefl,                           &
-        & traj0%sunglint,                               &
-        & traj0_tl%sunglint,                            &
-        & traj0_sta%sun,                                &
+        & emissivity,                                   &
+        & emissivity_tl,                                &
+        & reflectance,                                  &
+        & reflectance_tl,                               &
+        & traj0_sta%refl_norm,                          &
+        & traj0%thermrefl,                              &
+        & traj0_tl%thermrefl,                           &
+        & traj0_sta%do_lambertian,                      &
+        & traj0_sta%thermal,                            &
+        & traj0_sta%dothermal,                          &
+        & traj0_sta%solar,                              &
+        & traj0_sta%dosolar,                            &
+        & traj0_sta%solar_spec_esd,                     &
         & traj0_dyn%transmission_aux,                   &
         & traj0_tl_dyn%transmission_aux,                &
         & traj0_dyn%transmission_scatt_ir_stream,       &
@@ -764,7 +846,12 @@ use rttov_options_default_mod
         & traj0_tl_dyn%auxrad_stream,                   &
         & radiancedata_tl)
 
-  IF (opts%addpc) THEN
+
+!---------------------------------------------------------
+! 14. Calculate output BTs/reflectances/PCscores
+!---------------------------------------------------------
+
+  IF (opts%rt_ir%pc%addpc) THEN
     CALL rttov_pcscores_tl(          &
           & opts,                    &
           & chanprof,                &
@@ -774,55 +861,100 @@ use rttov_options_default_mod
           & coefs%coef_pccomp,       &
           & radiancedata_tl)
 
-    IF (opts%addradrec) THEN
+    IF (opts%rt_ir%pc%addradrec) THEN
       CALL rttov_reconstruct_tl(     &
+            & opts,                  &
             & traj0_sta%chanprof_in, &
             & traj0_sta%chanprof_pc, &
             & pccomp,                &
             & pccomp_tl,             &
             & coefs%coef_pccomp)
-      CALL rttov_calcbt_pc_tl(       &
-            & traj0_sta%chanprof_in, &
-            & coefs%coef_pccomp,     &
-            & pccomp,                &
-            & pccomp_tl)
     ENDIF
+  ENDIF
 
+! Do NLTE bias correction for hyperspectral instruments (not PC-RTTOV)
+  IF (.NOT. opts%rt_ir%pc%addpc) THEN
+    IF (coefs%coef%nltecoef) THEN
+      IF (opts%rt_ir%do_nlte_correction .AND. &
+          coefs%coef%id_sensor == sensor_id_hi) THEN
+        CALL rttov_nlte_bias_correction_tl(coefs%coef, profiles, profiles_tl, &
+                                           traj0_sta%angles, chanprof, radiancedata_tl)
+      ENDIF
+    ENDIF
+  ENDIF
+
+  IF (opts%rt_ir%pc%addpc) THEN
+
+    IF (opts%rt_ir%pc%addradrec) &
+      CALL rttov_calcbt_pc_tl(&
+           traj0_sta%chanprof_in, &
+           coefs%coef_pccomp,     &
+           pccomp,                &
+           pccomp_tl)
+
+  ELSE
+
+    IF (traj0_sta%dothermal) THEN
+      CALL rttov_calcbt_tl(chanprof, coefs%coef, traj0_sta%thermal, radiancedata, radiancedata_tl)
+    ELSE
+      radiancedata_tl%bt_clear(:) = 0._jprb
+      radiancedata_tl%bt(:) = 0._jprb
+    ENDIF
+    IF (traj0_sta%dosolar) THEN
+      CALL rttov_calcsatrefl_tl(chanprof, profiles, traj0_sta%solar_spec_esd, traj0_sta%solar, radiancedata_tl)
+    ELSE
+      radiancedata_tl%refl_clear(:) = 0._jprb
+      radiancedata_tl%refl(:) = 0._jprb
+    ENDIF
   ENDIF
 
 !--------------------
-!14. deallocate memory
+!15. deallocate memory
 !--------------------
 
-  CALL rttov_alloc_traj_dyn (err, traj0_dyn, opts, nchannels, profiles(1)%nlayers, traj0_dyn%nstreams, ncldtyp, 0_jpim)
-  THROW(err.ne.0)
-!
-  CALL rttov_alloc_traj_dyn (err, traj0_tl_dyn, opts, nchannels, profiles(1)%nlayers, traj0_dyn%nstreams, ncldtyp, 0_jpim)
-  THROW(err.ne.0)
-!
-  CALL rttov_alloc_traj_sta (err, traj0_sta, opts, coefs%coef, nlevels, nchannels, nprofiles, 0_jpim, npcscores, channels_rec)
-  THROW(err.ne.0)
-!
-
-  CALL rttov_check_traj( &
-        & ERR,                 &
-        & nprofiles,           &
-        & nchannels,           &
-        & opts,                &
-        & nlevels,             &
-        & coefs,               &
-        & 0_jpim,              &
-        & traj0 = traj0,       &
-        & traj0_tl = traj0_tl, &
-        & traj1 = traj1,       &
-        & traj1_tl = traj1_tl, &
-        & traj2 = traj,        &
-        & traj2_tl = traj_tl)
-
-  THROWM( ERR .NE. 0 , "deallocation check_traj")
+  CALL cleanup()
 
   IF (LHOOK) CALL DR_HOOK('RTTOV_TL', 1_jpim, ZHOOK_HANDLE)
-  CATCH
+  CATCH_C
   errorstatus = ERR
   IF (LHOOK) CALL DR_HOOK('RTTOV_TL', 1_jpim, ZHOOK_HANDLE)
+
+CONTAINS
+
+  SUBROUTINE cleanup()
+    INTEGER(KIND=jpim) :: error
+
+    IF ( ASSOCIATED(traj0_dyn%transmission_aux%fac1) ) THEN
+      CALL rttov_alloc_traj_dyn (error, traj0_dyn, opts, nchannels, profiles(1)%nlayers, &
+                                 traj0_dyn%nstreams, ncldtyp, 0_jpim)
+    ENDIF
+
+    IF ( ltraj_tl_dyn_dealloc ) THEN
+      CALL rttov_alloc_traj_dyn (error, traj0_tl_dyn, opts, nchannels, profiles(1)%nlayers, &
+                                 traj0_dyn%nstreams, ncldtyp, 0_jpim)
+    ENDIF
+
+    IF ( ASSOCIATED(traj0_sta%thermal) ) THEN
+      CALL rttov_alloc_traj_sta (error, traj0_sta, opts, coefs%coef, nlevels, nchannels, nprofiles, &
+                                 0_jpim, npcscores, channels_rec)
+    ENDIF
+
+    IF ( ASSOCIATED(traj0) ) THEN
+      CALL rttov_check_traj( &
+            & error,               &
+            & nprofiles,           &
+            & nchannels,           &
+            & opts,                &
+            & nlevels,             &
+            & coefs,               &
+            & 0_jpim,              &
+            & traj0 = traj0,       &
+            & traj0_tl = traj0_tl, &
+            & traj1 = traj1,       &
+            & traj1_tl = traj1_tl, &
+            & traj2 = traj,        &
+            & traj2_tl = traj_tl)
+    ENDIF
+  END SUBROUTINE cleanup
+
 END SUBROUTINE rttov_tl

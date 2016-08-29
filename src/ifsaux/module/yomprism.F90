@@ -21,33 +21,34 @@
 !
 !     Modifications.
 !     --------------
+!      F. Vana  05-Mar-2015  Support for single precision
 
 !**************************************************************************
 
 MODULE YOMPRISM
 
-USE PARKIND1 , ONLY : JPIM , JPRB  
+USE PARKIND1 , ONLY : JPRD, JPIM
 IMPLICIT NONE
 SAVE
   
-   TYPE PRISM_Time_Struct
-      REAL(KIND=JPRB)   :: second
-      INTEGER(KIND=JPIM)            :: minute
-      INTEGER(KIND=JPIM)            :: hour
-      INTEGER(KIND=JPIM)            :: day
-      INTEGER(KIND=JPIM)            :: month
-      INTEGER(KIND=JPIM)            :: year
-   END TYPE PRISM_Time_Struct
+   TYPE PRISM_TIME_STRUCT
+      REAL(KIND=JPRD)   :: SECOND
+      INTEGER(KIND=JPIM)            :: MINUTE
+      INTEGER(KIND=JPIM)            :: HOUR
+      INTEGER(KIND=JPIM)            :: DAY
+      INTEGER(KIND=JPIM)            :: MONTH
+      INTEGER(KIND=JPIM)            :: YEAR
+   END TYPE PRISM_TIME_STRUCT
 
  
-   TYPE(PRISM_Time_Struct) :: PRISM_Initial_date
-   TYPE(PRISM_Time_Struct) :: PRISM_Jobstart_date
-   TYPE(PRISM_Time_Struct) :: PRISM_Jobend_date
+   TYPE(PRISM_TIME_STRUCT) :: PRISM_INITIAL_DATE
+   TYPE(PRISM_TIME_STRUCT) :: PRISM_JOBSTART_DATE
+   TYPE(PRISM_TIME_STRUCT) :: PRISM_JOBEND_DATE
 
-   INTEGER(KIND=JPIM), PARAMETER :: PRISM_Gridless                = 8
-   INTEGER(KIND=JPIM), PARAMETER :: PRISM_Gaussreduced_regvrt   = 9
-   INTEGER(KIND=JPIM), PARAMETER :: PRISM_Double_Precision =  5
-   INTEGER(KIND=JPIM), PARAMETER :: PRISM_Undefined = -65535
+   INTEGER(KIND=JPIM), PARAMETER :: PRISM_GRIDLESS                = 8
+   INTEGER(KIND=JPIM), PARAMETER :: PRISM_GAUSSREDUCED_REGVRT   = 9
+   INTEGER(KIND=JPIM), PARAMETER :: PRISM_DOUBLE_PRECISION =  5
+   INTEGER(KIND=JPIM), PARAMETER :: PRISM_UNDEFINED = -65535
 
 END MODULE YOMPRISM
 

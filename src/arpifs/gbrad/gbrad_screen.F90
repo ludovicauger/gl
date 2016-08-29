@@ -1,4 +1,4 @@
-subroutine gbrad_screen (kstart, kend, kproma, klev, &   ! in    : dimensions        
+SUBROUTINE GBRAD_SCREEN (KSTART, KEND, KPROMA, KLEV, &   ! in    : dimensions        
                        & yd_gbrad_phys, yd_gbrad_rr)     ! in/out: 2d/3d fields
 
 
@@ -15,90 +15,90 @@ subroutine gbrad_screen (kstart, kend, kproma, klev, &   ! in    : dimensions
 !**** MODULES      
 
 !* KIND     
-use parkind1, only: jpim, jprb
-use yomhook , only: lhook, dr_hook
+USE PARKIND1, ONLY: JPIM, JPRB
+USE YOMHOOK , ONLY: LHOOK, DR_HOOK
 
 !* IFS
-use yomgbrad, only: gbrad_phys_type, gbrad_rr_type, gbrad_no_obs, &
-                  & gbrad_obs_rr, gbrad_snow, gbrad_sea, &
-                  & gbrad_anaprop, gbrad_fg_depar, gbrad_active   
-use yomcst  , only: rtt
+USE YOMGBRAD, ONLY: GBRAD_PHYS_TYPE, GBRAD_RR_TYPE, GBRAD_NO_OBS, &
+                  & GBRAD_OBS_RR, GBRAD_SNOW, GBRAD_SEA, &
+                  & GBRAD_ANAPROP, GBRAD_FG_DEPAR, GBRAD_ACTIVE   
+USE YOMCST  , ONLY: RTT
    
-implicit none
+IMPLICIT NONE
          
 !* Common variables
-integer (kind=jpim), intent (in)       :: kstart, kend, kproma, klev
+INTEGER (KIND=JPIM), INTENT (IN)       :: KSTART, KEND, KPROMA, KLEV
 
-type (gbrad_phys_type), intent (inout) :: yd_gbrad_phys (kproma)
-type (gbrad_rr_type)  , intent (inout) :: yd_gbrad_rr   (kproma)
+TYPE (GBRAD_PHYS_TYPE), INTENT (INOUT) :: YD_GBRAD_PHYS (KPROMA)
+TYPE (GBRAD_RR_TYPE)  , INTENT (INOUT) :: YD_GBRAD_RR   (KPROMA)
 
 !* Local variables
-integer (kind=jpim) :: i
-real (kind=jprb)    :: zdndz_min(kproma)
-real (kind=jprb)    :: zrefrac(kproma,klev)
+INTEGER (KIND=JPIM) :: I
+REAL (KIND=JPRB)    :: ZDNDZ_MIN(KPROMA)
+REAL (KIND=JPRB)    :: ZREFRAC(KPROMA,KLEV)
 
 ! Adjustment variables
-real (kind=jprb) :: zhook_handle
+REAL (KIND=JPRB) :: ZHOOK_HANDLE
     
 !* INTERFACES
 #include "gbrad_obsop.intfb.h"
 #include "gbrad_refrac.intfb.h"
 
-if (lhook) call dr_hook ('GBRAD_SCREEN',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK ('GBRAD_SCREEN',0,ZHOOK_HANDLE)
 
 !* Loop over active profiles
-do i = kstart, kend
+DO I = KSTART, KEND
 
   !* Skip grid points that are not related to an observation
-  if ( btest( yd_gbrad_rr (i) % screen, gbrad_no_obs ) ) cycle
+  IF ( BTEST( YD_GBRAD_RR (I) % SCREEN, GBRAD_NO_OBS ) ) CYCLE
 
   !* RR limits (in log[RR+repslog] space)
-  if (yd_gbrad_rr (i) % obs < 0.0_JPRB .or. yd_gbrad_rr (i) % obs > 5.0_JPRB) &
-    & yd_gbrad_rr (i) % screen = ibset (yd_gbrad_rr (i) % screen, gbrad_obs_rr)
+  IF (YD_GBRAD_RR (I) % OBS < 0.0_JPRB .OR. YD_GBRAD_RR (I) % OBS > 5.0_JPRB) &
+    & YD_GBRAD_RR (I) % SCREEN = IBSET (YD_GBRAD_RR (I) % SCREEN, GBRAD_OBS_RR)
 
   !* Check for sea points
-  if (yd_gbrad_phys (i) % lsm < 0.5_JPRB) &
-    & yd_gbrad_rr (i) % screen = ibset (yd_gbrad_rr (i) % screen, gbrad_sea)
+  IF (YD_GBRAD_PHYS (I) % LSM < 0.5_JPRB) &
+    & YD_GBRAD_RR (I) % SCREEN = IBSET (YD_GBRAD_RR (I) % SCREEN, GBRAD_SEA)
 
   !* Reject points where ground snowfall is likely to occur (T2m < +1 deg C)
-  if (yd_gbrad_phys (i) % t2m < (rtt + 1.0_jprb)) &
-    & yd_gbrad_rr (i) % screen = ibset (yd_gbrad_rr (i) % screen, gbrad_snow)
+  IF (YD_GBRAD_PHYS (I) % T2M < (RTT + 1.0_JPRB)) &
+    & YD_GBRAD_RR (I) % SCREEN = IBSET (YD_GBRAD_RR (I) % SCREEN, GBRAD_SNOW)
 
-enddo  ! i-loop
+ENDDO  ! i-loop
 
 !* Refractivity check to identify anomalous propagation conditions.
 !* Compute atmospheric refractivity profile and its minimum gradient
 !  inside the lower troposphere.
-call gbrad_refrac (kstart, kend, kproma, klev, &
-                 & yd_gbrad_phys, zrefrac, zdndz_min)
+CALL GBRAD_REFRAC (KSTART, KEND, KPROMA, KLEV, &
+                 & YD_GBRAD_PHYS, ZREFRAC, ZDNDZ_MIN)
 
-do i = kstart, kend
+DO I = KSTART, KEND
 
   ! Reject ducting occurrence
-  if (zdndz_min (i) <= -0.157_jprb) &
-    & yd_gbrad_rr (i) % screen = ibset (yd_gbrad_rr (i) % screen, gbrad_anaprop)
+  IF (ZDNDZ_MIN (I) <= -0.157_JPRB) &
+    & YD_GBRAD_RR (I) % SCREEN = IBSET (YD_GBRAD_RR (I) % SCREEN, GBRAD_ANAPROP)
 
   !* Set active flag    
 !LLL  if (yd_gbrad_rr (i) % screen == 0) &
 !LLL    & yd_gbrad_rr (i) % screen = ibset (yd_gbrad_rr (i) % screen, gbrad_active)
 
-enddo  ! i-loop
+ENDDO  ! i-loop
 
-if ( any( btest(yd_gbrad_rr (kstart:kend) % screen, gbrad_active) ) ) then
+IF ( ANY( BTEST(YD_GBRAD_RR (KSTART:KEND) % SCREEN, GBRAD_ACTIVE) ) ) THEN
 
   !* Call forward operator
-  call gbrad_obsop (kstart, kend, kproma, klev, yd_gbrad_phys, yd_gbrad_rr)
+  CALL GBRAD_OBSOP (KSTART, KEND, KPROMA, KLEV, YD_GBRAD_PHYS, YD_GBRAD_RR)
 
   !* Check whether FG-departures are not too large
-  do i = kstart, kend
-    if ( btest(yd_gbrad_rr (i) % screen, gbrad_active) ) then    
-      if (abs (yd_gbrad_rr (i) % obs  - yd_gbrad_rr (i) % fw ) > 1.5_jprb ) &
-        &   yd_gbrad_rr (i) % screen = ibset (yd_gbrad_rr (i) % screen, gbrad_fg_depar)
-    endif 
-  enddo
+  DO I = KSTART, KEND
+    IF ( BTEST(YD_GBRAD_RR (I) % SCREEN, GBRAD_ACTIVE) ) THEN    
+      IF (ABS (YD_GBRAD_RR (I) % OBS  - YD_GBRAD_RR (I) % FW ) > 1.5_JPRB ) &
+        &   YD_GBRAD_RR (I) % SCREEN = IBSET (YD_GBRAD_RR (I) % SCREEN, GBRAD_FG_DEPAR)
+    ENDIF 
+  ENDDO
 
-endif
+ENDIF
 
-if (lhook) call dr_hook ('GBRAD_SCREEN',1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK ('GBRAD_SCREEN',1,ZHOOK_HANDLE)
 
-end subroutine gbrad_screen 
+END SUBROUTINE GBRAD_SCREEN 

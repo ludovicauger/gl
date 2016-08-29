@@ -1,0 +1,394 @@
+SUBROUTINE EINFLCALC(YDGEOMETRY,YDGFL,YDGFL5,YDSURF)
+
+!**** *EINFLCALC*
+
+!     Purpose.
+!     --------
+!        Calculate inflation factor (LAM)
+
+!     Interface
+!     ----------
+!        *CALL* *EINFLCALC
+
+!     Explicit arguments
+!     ------------------
+
+!     Implicit arguments
+!     ------------------
+
+!     Method
+!     ------
+!     Compare rms in the ensemble mean to the ensemble spread
+
+!     Externals
+!     ---------
+
+!     Reference
+!     ---------
+
+!     Author
+!     ------
+!     Y. Michel, 10-21-2015. 
+
+!     Modifications.
+!     --------------
+!     Y. Michel, 11-27-2015 : deal with famous LSPRT key (T<->Tv conversion)
+!     Y. Michel, 02-03-2016 : phasing to cy41, then to cy43 (geometry and setup refactoring)
+!     -------------------------------------------------------------------------
+USE GEOMETRY_MOD , ONLY : GEOMETRY
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
+USE PARKIND1 , ONLY : JPIM,JPRB
+USE YOMHOOK  , ONLY : LHOOK,DR_HOOK
+USE YOMLUN   , ONLY : NULOUT
+USE YOMSP    , ONLY : SPA3
+USE YOMJG    , ONLY : JB_STRUCT
+USE YOMVERT  , ONLY : YRVAB
+USE YOMGFL   , ONLY : TGFL
+USE YOM_YGFL , ONLY : YGFL
+USE YOMCT0   , ONLY : LSPRT
+!   ---------------------------------------------------------------------------
+
+IMPLICIT NONE
+
+TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
+TYPE(TGFL),     INTENT(INOUT) :: YDGFL
+TYPE(TGFL),     INTENT(INOUT) :: YDGFL5
+TYPE(TSURF),    INTENT(INOUT) :: YDSURF
+
+!   ---------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+REAL(KIND=JPRB), ALLOCATABLE :: ZGP3_MEAN(:,:,:,:),ZGP2_MEAN(:,:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZGP3_VAR(:,:,:,:),ZGP2_VAR(:,:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZU(:), ZV(:),ZSP2R(:,:),ZGPVARINIT(:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZGP3(:,:,:,:),ZSP3_TMP(:,:,:),ZGP2(:,:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZINFL(:,:),ZINFLFIL1(:,:),ZINFLFIL2(:,:)
+
+REAL(KIND=JPRB) :: ZINFL_LNPS
+REAL(KIND=JPRB) :: ZAVG_VARIANCE, ZAVG_SQERROR
+REAL(KIND=JPRB) :: ZBGMEMBERS
+
+! Discrete Gaussian kernels for filtering
+REAL(KIND=JPRB), PARAMETER, DIMENSION(3) :: ZWG5=(/0.38774,0.24477,0.06136/)
+REAL(KIND=JPRB), PARAMETER, DIMENSION(2) :: ZWG3=(/0.44198,0.27901/)
+!* Tropopause and bottom pressures
+REAL(KIND=JPRB), PARAMETER :: ZPTOP=20000._JPRB
+REAL(KIND=JPRB), PARAMETER :: ZPREF=101325._JPRB
+
+! Numbers of variables, hardcoded
+INTEGER(KIND=JPIM), PARAMETER :: I3D=6, I2D=1
+
+INTEGER(KIND=JPIM) :: JLEV,JMEMBER,IGPBLKS,IBL,&
+     &                JL,IM,JKGLO,ISTC,IENDC,JROF,JVAR
+
+INTEGER(KIND=JPIM), ALLOCATABLE :: IVSETSC2(:)
+
+CHARACTER (LEN = 25) ::  CLFILE
+
+#include "sueinif.intfb.h"
+#include "einv_trans.h"
+#include "horiz_avg.intfb.h"
+#include "especrt.intfb.h"
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('EINFLCALC',0,ZHOOK_HANDLE)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,&
+     & YDGEM=>YDGEOMETRY%YRGEM,YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG,&
+     & NPROMA=>YDDIM%NPROMA,NSPEC2=>YDDIM%NSPEC2,NGPBLKS=>YDDIM%NGPBLKS,&
+     & GFL=>YDGFL%GFL,YQ=>YGFL%YQ,&
+     & NGPTOT=>YDGEM%NGPTOT,&
+     & NPSP=>YDMP%NPSP,NBSETLEV=>YDMP%NBSETLEV,NBSETSP=>YDMP%NBSETSP)
+!     ------------------------------------------------------------------
+WRITE(NULOUT,*)'BEING IN EINFLCALC'
+
+!*    1.    INITIALIZE
+!           ------------------------------------------
+
+! SIMPLE ALIAS
+ZBGMEMBERS = REAL(JB_STRUCT%WJBCONF%N_BGMEMBERS,JPRB)
+IGPBLKS=(NGPTOT-1)/NPROMA+1
+! Indicating which 'b-set' in spectral space owns a scalar field
+ALLOCATE(IVSETSC2(1:1))
+IVSETSC2(:)=NBSETSP
+
+!* Allocate and initialize ensemble mean arrays
+ALLOCATE(ZGP3_MEAN(NPROMA,NFLEVG,I3D,IGPBLKS))
+ALLOCATE(ZGP2_MEAN(NPROMA,I2D,IGPBLKS))
+ZGP3_MEAN=0.0_JPRB
+ZGP2_MEAN=0.0_JPRB
+!* Allocate and initialize ensemble variance arrays
+ALLOCATE(ZGP3_VAR(NPROMA,NFLEVG,I3D,IGPBLKS))
+ALLOCATE(ZGP2_VAR(NPROMA,I2D,IGPBLKS))
+ZGP3_VAR=0.0_JPRB
+ZGP2_VAR=0.0_JPRB
+!* Allocate and initialize mean wind
+ALLOCATE(ZU(NFLEVG))
+ALLOCATE(ZV(NFLEVG))
+ALLOCATE(ZSP2R(I2D,NSPEC2))
+ZU=0.0_JPRB
+ZV=0.0_JPRB
+ZSP2R=0.0_JPRB
+!* Allocate and initialize working arrays
+ALLOCATE(ZGP3(NPROMA,NFLEVG,I3D,IGPBLKS))
+ALLOCATE(ZGP2(NPROMA,I2D,IGPBLKS))
+ZGP3=0.0_JPRB
+ZGP2=0.0_JPRB
+ALLOCATE(ZSP3_TMP(NFLEVG,NSPEC2,1))
+ZSP3_TMP=0.0_JPRB
+
+!*    2.    CALCULATE ENSEMBLE MEAN AND VARIANCE IN GP
+!           WITH SINGLE PASS ALGO AND VOR,DIV->U,V
+!           ------------------------------------------
+
+!*    2.1 COMPUTE
+DO JMEMBER=1,JB_STRUCT%WJBCONF%N_BGMEMBERS
+   !*   read a background state
+   WRITE (NULOUT,*) 'reading member ',JMEMBER
+   CALL SUEINIF(YDGEOMETRY,YDGFL,YDGFL5,YDSURF,JMEMBER+1,.FALSE.,SPA3)
+   !*   Convert TV to T if necessary.
+   IF (LSPRT) CALL ESPECRT(YDGEOMETRY,YDGFL,YDGFL5,1)
+   DO IM=1,NSPEC2
+      IF(NPSP==1) ZSP2R(1:I2D,IM)=SPA3%SP2D(IM,1:I2D)
+   ENDDO
+   !*   transform to vor,div,t to gp and compute wind
+   ZSP3_TMP(:,:,1)=SPA3%T(:,:)
+   CALL EINV_TRANS(PSPVOR=SPA3%VOR,PSPDIV=SPA3%DIV, &
+        & PSPSC3A=ZSP3_TMP, &
+        & PSPSC2=ZSP2R, &
+        & LDVORGP=.TRUE.,LDDIVGP=.TRUE., &
+        & KPROMA=NPROMA,KVSETUV=NBSETLEV, &
+        & KVSETSC3A=NBSETLEV,KVSETSC2=IVSETSC2, &
+        & PGPUV=ZGP3(:,:,1:4,:), &
+        & PGP3A=ZGP3(:,:,5:5,:), &
+        & PGP2=ZGP2, &
+        & PMEANU=SPA3%SP1D(:,1),PMEANV=SPA3%SP1D(:,2))
+
+   ! specific humidity
+   ZGP3(:,:,6,:)=GFL(:,:,YQ%MP,:)
+   !* Update mean, variance
+   IF (JMEMBER>1) THEN
+      !* Variance
+      ZGP3_VAR=ZGP3_VAR+REAL(JMEMBER-1,JPRB)/REAL(JMEMBER,JPRB)*(ZGP3-ZGP3_MEAN)**2
+      ZGP2_VAR=ZGP2_VAR+REAL(JMEMBER-1,JPRB)/REAL(JMEMBER,JPRB)*(ZGP2-ZGP2_MEAN)**2
+   ENDIF
+   !* Update the mean
+   ZGP3_MEAN=ZGP3_MEAN+(ZGP3-ZGP3_MEAN)/REAL(JMEMBER,JPRB)
+   ZGP2_MEAN=ZGP2_MEAN+(ZGP2-ZGP2_MEAN)/REAL(JMEMBER,JPRB)
+ENDDO !members
+
+!* Normalize variances
+ZGP3_VAR=ZGP3_VAR/ZBGMEMBERS
+ZGP2_VAR=ZGP2_VAR/ZBGMEMBERS
+
+!*    3.    READ ERROR IN THE ENSEMBLE MEAN
+!           ------------------------------------------
+
+!*    3.1     LOAD AND TRANSFORM ENSEMBLE MEAN
+ZGP3_MEAN=0.0_JPRB
+ZGP2_MEAN=0.0_JPRB
+CALL SUEINIF(YDGEOMETRY,YDGFL,YDGFL5,YDSURF,JB_STRUCT%WJBCONF%N_BGMEMBERS+2,.FALSE.,SPA3)
+!*   Convert TV to T if necessary.
+IF (LSPRT) CALL ESPECRT(YDGEOMETRY,YDGFL,YDGFL5,1)
+DO IM=1,NSPEC2
+   IF(NPSP==1) ZSP2R(1:I2D,IM)=SPA3%SP2D(IM,1:I2D)
+ENDDO
+!*   transform to vor,div,t to gp and compute wind
+ZSP3_TMP(:,:,1)=SPA3%T(:,:)
+CALL EINV_TRANS(PSPVOR=SPA3%VOR,PSPDIV=SPA3%DIV, &
+     & PSPSC3A=ZSP3_TMP, &
+     & PSPSC2=ZSP2R, &
+     & LDVORGP=.TRUE.,LDDIVGP=.TRUE., &
+     & KPROMA=NPROMA,KVSETUV=NBSETLEV, &
+     & KVSETSC3A=NBSETLEV,KVSETSC2=IVSETSC2, &
+     & PGPUV=ZGP3_MEAN(:,:,1:4,:), &
+     & PGP3A=ZGP3_MEAN(:,:,5:5,:), &
+     & PGP2=ZGP2_MEAN, &
+     & PMEANU=SPA3%SP1D(:,1),PMEANV=SPA3%SP1D(:,2))
+! specific humidity
+ZGP3_MEAN(:,:,6,:)=GFL(:,:,YQ%MP,:)
+
+!*    3.2     LOAD AND TRANSFORM REFERENCE (UNPERTURBED VERIFYING ANALYSIS)
+ZGP3=0.0_JPRB
+ZGP2=0.0_JPRB
+CALL SUEINIF(YDGEOMETRY,YDGFL,YDGFL5,YDSURF,JB_STRUCT%WJBCONF%N_BGMEMBERS+3,.FALSE.,SPA3) 
+!*   Convert FG-HR TV to T if necessary.
+IF (LSPRT) CALL ESPECRT(YDGEOMETRY,YDGFL,YDGFL5,1)
+DO IM=1,NSPEC2
+   IF(NPSP==1) ZSP2R(1:I2D,IM)=SPA3%SP2D(IM,1:I2D)
+ENDDO
+!*   transform to vor,div,t to gp and compute wind
+ZSP3_TMP(:,:,1)=SPA3%T(:,:)
+CALL EINV_TRANS(PSPVOR=SPA3%VOR,PSPDIV=SPA3%DIV, &
+     & PSPSC3A=ZSP3_TMP, &
+     & PSPSC2=ZSP2R, &
+     & LDVORGP=.TRUE.,LDDIVGP=.TRUE., &
+     & KPROMA=NPROMA,KVSETUV=NBSETLEV, &
+     & KVSETSC3A=NBSETLEV,KVSETSC2=IVSETSC2, &
+     & PGPUV=ZGP3(:,:,1:4,:), &
+     & PGP3A=ZGP3(:,:,5:5,:), &
+     & PGP2=ZGP2, &
+     & PMEANU=SPA3%SP1D(:,1),PMEANV=SPA3%SP1D(:,2))
+! specific humidity
+ZGP3(:,:,6,:)=GFL(:,:,YQ%MP,:)
+
+!*    3.3    (SKILL) ERROR IS THE DIFFERENCE ENSMEAN-REF
+ZGP3 = ZGP3_MEAN-ZGP3
+ZGP2 = ZGP2_MEAN-ZGP2
+
+!*    4.    COMPUTE RAW INFLATION FACTORS
+!           ------------------------------------------
+ALLOCATE(ZINFL(1:I3D,NFLEVG))
+ALLOCATE(ZGPVARINIT(NGPTOT))
+ZINFL(:,:)=1.0_JPRB
+ZINFL_LNPS=1.0_JPRB
+
+!*   loop over 3D variables
+DO JVAR=1,I3D
+   WRITE(NULOUT,*) 'EINFLCALC: VARIABLE=',JVAR
+   !*   loop over vertical levels
+   DO JLEV=1,NFLEVG
+      !* horizontal average of squared error in the ensemble mean
+      DO JKGLO=1,NGPTOT,NPROMA
+         ISTC=1
+         IENDC=MIN(NPROMA,NGPTOT-JKGLO+1)
+         IBL=(JKGLO-1)/NPROMA+1
+         DO JROF=ISTC,IENDC
+            ZGPVARINIT(JKGLO-1+JROF)=ZGP3(JROF,JLEV,JVAR,IBL)
+         ENDDO
+      ENDDO
+      CALL HORIZ_AVG(YDGEOMETRY,ZGPVARINIT(:)**2,ZAVG_SQERROR)
+      !* horizontal average of ensemble variance
+      DO JKGLO=1,NGPTOT,NPROMA
+         ISTC=1
+         IENDC=MIN(NPROMA,NGPTOT-JKGLO+1)
+         IBL=(JKGLO-1)/NPROMA+1
+         DO JROF=ISTC,IENDC
+            ZGPVARINIT(JKGLO-1+JROF)=ZGP3_VAR(JROF,JLEV,JVAR,IBL)
+         ENDDO
+      ENDDO
+      CALL HORIZ_AVG(YDGEOMETRY,ZGPVARINIT(:),ZAVG_VARIANCE)
+      IF (ZAVG_VARIANCE>0) ZINFL(JVAR,JLEV)=SQRT(ZAVG_SQERROR/ZAVG_VARIANCE)
+      WRITE(NULOUT,'(I3,2(A,E14.6),A,F14.6)') JLEV,' SKILL=',SQRT(ZAVG_SQERROR),&
+           & ' SPREAD=',SQRT(ZAVG_VARIANCE),' INFL=',ZINFL(JVAR,JLEV)
+   ENDDO
+ENDDO
+!*   loop over 2D variables
+DO JVAR=1,I2D
+   WRITE(NULOUT,*) 'EINFLCALC: VARIABLE=',JVAR
+   !* horizontal average of squared error in the ensemble mean
+   DO JKGLO=1,NGPTOT,NPROMA
+      ISTC=1
+      IENDC=MIN(NPROMA,NGPTOT-JKGLO+1)
+      IBL=(JKGLO-1)/NPROMA+1
+      DO JROF=ISTC,IENDC
+         ZGPVARINIT(JKGLO-1+JROF)=ZGP2(JROF,JVAR,IBL)
+      ENDDO
+   ENDDO
+   CALL HORIZ_AVG(YDGEOMETRY,ZGPVARINIT(:)**2,ZAVG_SQERROR)
+   !* horizontal average of ensemble variance
+   DO JKGLO=1,NGPTOT,NPROMA
+      ISTC=1
+      IENDC=MIN(NPROMA,NGPTOT-JKGLO+1)
+      IBL=(JKGLO-1)/NPROMA+1
+      DO JROF=ISTC,IENDC
+         ZGPVARINIT(JKGLO-1+JROF)=ZGP2_VAR(JROF,JVAR,IBL)
+      ENDDO
+   ENDDO
+   CALL HORIZ_AVG(YDGEOMETRY,ZGPVARINIT(:),ZAVG_VARIANCE)
+   IF (JVAR==1) THEN
+      IF (ZAVG_VARIANCE>0) ZINFL_LNPS=SQRT(ZAVG_SQERROR/ZAVG_VARIANCE)
+      WRITE(NULOUT,'(2(A,E14.6),A,F14.6)') 'SKILL=',SQRT(ZAVG_SQERROR),&
+           & ' SPREAD=',SQRT(ZAVG_VARIANCE),' INFL=',ZINFL_LNPS
+   ENDIF
+ENDDO
+
+!* write raw results for diagnosis (warning hardcoded I3D=6)
+CLFILE='inflation_factor_raw'
+OPEN(UNIT=60,FILE=TRIM(CLFILE),FORM='FORMATTED')
+WRITE(60,*)'INFLATION vor div u v T q'
+!*   loop over vertical levels
+DO JLEV=1,NFLEVG
+   WRITE(60,'(6(F22.14,X))') (ZINFL(JVAR,JLEV),JVAR=1,6)
+ENDDO
+WRITE(60,*)'INFLATION LNPS'
+WRITE(60,'(F22.14)') ZINFL_LNPS
+CLOSE(60)
+
+!*    5.    VERTICAL FILTER OF INFLATION FACTORS
+!           ------------------------------------------
+
+ALLOCATE(ZINFLFIL1(3,NFLEVG))
+ALLOCATE(ZINFLFIL2(3,NFLEVG))
+ZINFLFIL1(:,:)=1.0_JPRB
+
+!* change indices from vor,div,u,v,T,q to wind,T,q
+ZINFLFIL1(1,:)=0.5_JPRB*(ZINFL(3,:)+ZINFL(4,:))
+ZINFLFIL1(2,:)=ZINFL(5,:)
+ZINFLFIL1(3,:)=ZINFL(6,:)
+
+!* set stratospheric inflation to 1.0
+DO JLEV=1,NFLEVG
+   IF((YRVAB%VAH(JLEV)+YRVAB%VBH(JLEV)*ZPREF) <= ZPTOP) THEN
+      ZINFLFIL1(:,JLEV)=1.0
+   ENDIF
+ENDDO
+
+!* vertical filter
+ZINFLFIL2(:,:)=ZINFLFIL1(:,:)
+DO JL=1,6 !* passes
+   DO JLEV=1,NFLEVG
+      IF (JLEV==1) THEN
+         ZINFLFIL2(:,JLEV)=0.5_JPRB*(ZINFLFIL1(:,JLEV)+ZINFLFIL1(:,JLEV+1))
+      ELSEIF (JLEV==NFLEVG) THEN
+         ZINFLFIL2(:,JLEV)=0.5_JPRB*(ZINFLFIL1(:,JLEV)+ZINFLFIL1(:,JLEV-1))
+      ELSEIF (JLEV==2 .OR. JLEV==NFLEVG-1) THEN
+         ZINFLFIL2(:,JLEV)=ZWG3(1)*ZINFLFIL1(:,JLEV)+ZWG3(2)*(ZINFLFIL1(:,JLEV+1)+ZINFLFIL1(:,JLEV-1))
+      ELSE
+         ZINFLFIL2(:,JLEV)=ZWG5(1)*ZINFLFIL1(:,JLEV)+ZWG5(2)*(ZINFLFIL1(:,JLEV+1)+ZINFLFIL1(:,JLEV-1))+&
+              & ZWG5(3)*(ZINFLFIL1(:,JLEV+2)+ZINFLFIL1(:,JLEV-2))
+      ENDIF
+   ENDDO
+   ZINFLFIL1(:,:)=ZINFLFIL2(:,:)
+ENDDO
+
+!* output mean inflation factors
+WRITE(NULOUT,*)'MEAN INFLATION FACTOR FOR (U,V)=',SUM(ZINFLFIL1(1,:))/REAL(NFLEVG,JPRB)
+WRITE(NULOUT,*)'MEAN INFLATION FACTOR FOR T=',SUM(ZINFLFIL1(2,:))/REAL(NFLEVG,JPRB)
+WRITE(NULOUT,*)'MEAN INFLATION FACTOR FOR Q=',SUM(ZINFLFIL1(3,:))/REAL(NFLEVG,JPRB)
+WRITE(NULOUT,*)'INFLATION FACTOR FOR LNPS=',ZINFL_LNPS
+
+!* write filtered results for inflation tasks
+CLFILE='inflation_factor_fil'
+OPEN(UNIT=60,FILE=TRIM(CLFILE),FORM='FORMATTED')
+WRITE(60,*)'INFLATION Wind T q'
+!*   loop over vertical levels
+DO JLEV=1,NFLEVG
+   WRITE(60,'(3(F22.14,X))') (ZINFLFIL1(JVAR,JLEV),JVAR=1,3)
+ENDDO
+WRITE(60,*)'INFLATION LNPS'
+WRITE(60,'(F22.14)') ZINFL_LNPS
+CLOSE(60)
+
+!*    6.    DEALLOCATE
+!           ------------------------------------------
+DEALLOCATE(ZSP3_TMP)
+DEALLOCATE(ZGP3_MEAN)
+DEALLOCATE(ZGP2_MEAN)
+DEALLOCATE(ZGP3_VAR)
+DEALLOCATE(ZGP2_VAR)
+DEALLOCATE(ZU)
+DEALLOCATE(ZV)
+DEALLOCATE(ZSP2R)
+DEALLOCATE(ZGP3)
+DEALLOCATE(ZGP2)
+DEALLOCATE(ZINFL)
+DEALLOCATE(ZINFLFIL1)
+DEALLOCATE(ZINFLFIL2)
+!     ------------------------------------------------------------------
+END ASSOCIATE
+END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('EINFLCALC',1,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
+END SUBROUTINE EINFLCALC

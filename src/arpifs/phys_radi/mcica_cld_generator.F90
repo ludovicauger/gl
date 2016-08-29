@@ -13,20 +13,30 @@ SUBROUTINE MCICA_CLD_GENERATOR &
 ! columns for large-scale models,
 ! Quart. J. Roy. Meteorol. Soc., 2004 , 130 , 2047-2068
 ! Input profiles must be from top of the model to the bottom as is the output.
+
+!  Original:
+!  ---------
+!   ???
+
+!  Modifications:
+!  --------------
+!      K. Yessad (July 2014): Move some variables.
 ! --------------------------------------------------------------------   
 
 USE PARKIND1, ONLY : JPIM, JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
-USE YOE_McICA,ONLY : NMcI1, NMcI2, XCW
+USE YOE_MCICA,ONLY : YREMCICA
 
 !-- Mike's random number generator
 USE YOMCT3  , ONLY : NSTEP
-USE YOMDYN  , ONLY : TSTEP
-USE YOMRIP  , ONLY : NINDAT
+USE YOMRIP0 , ONLY : NINDAT
+USE YOMRIP  , ONLY : YRRIP
 
 USE RANDOM_NUMBERS_MIX  , ONLY : RANDOMNUMBERSTREAM, UNIFORM_DISTRIBUTION
 !TYPE(randomNumberStream) :: YL_RANDOM_STREAM
+
+! --------------------------------------------------------------------   
 
 IMPLICIT NONE
 
@@ -67,7 +77,7 @@ INTEGER(KIND=JPIM), INTENT(IN) :: & ! Counters and array sizes
   & KLEV                   ! Number of layers
 
 REAL(KIND=JPRB), INTENT(IN) :: &
-  & PZF(KLON,KLEV),        & ! Full-level (layer midpoint) altitude  (km)
+  & PZF(KLON,KLEV),        & ! Layer depth                           (km)
   & PAVG_CF(KLON,KLEV),    & ! Cloud fraction for each layer         (unitless)
   & PAVG_QLW(KLON,KLEV),   & ! Cloud mean liquid water mixing ratio  (g/m^3)
   & PAVG_QIW(KLON,KLEV),   & ! Cloud mean ice mixing ratio           (g/m^3)
@@ -128,7 +138,7 @@ REAL(KIND=JPRB) :: & ! Random number vectors
 
 LOGICAL :: LL_CLD(KLON)  ! Flag if cloudy subcolumn was generated
 
-TYPE(randomNumberStream) :: YL_RANDOM_STREAM(KLON)
+TYPE(RANDOMNUMBERSTREAM) :: YL_RANDOM_STREAM(KLON)
 INTEGER(KIND=JPIM) :: ISEED, ITIM, IDAY
 
 REAL(KIND=JPRB) :: ZTMP1, ZTMP2
@@ -136,10 +146,16 @@ INTEGER(KIND=JPIM) :: ISTOP
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+! --------------------------------------------------------------------   
+
 #include "fcttim.func.h"
 #include "setran.intfb.h"
-!---------------------------------------------------------
+
+! --------------------------------------------------------------------   
 IF (LHOOK) CALL DR_HOOK('MCICA_CLD_GENERATOR',0,ZHOOK_HANDLE)
+ASSOCIATE(NMCI1=>YREMCICA%NMCI1, NMCI2=>YREMCICA%NMCI2, XCW=>YREMCICA%XCW, &
+ & TSTEP=>YRRIP%TSTEP)
+! --------------------------------------------------------------------   
 
 ! Create the relevant seed from date and time
 ! get the starting day and number of minutes since start
@@ -186,28 +202,20 @@ ZRCORR=0.0_JPRB
 DO IL = KIDIA, KFDIA
   DO JK=I_TOP(IL),I_BASE(IL)-1
     IF (PRLC_CF(IL,JK) > 0.0) THEN
-      ZTMP1 = (PZF(IL,JK) - PZF(IL,JK+1)) / PRLC_CF(IL,JK)
-!      IF (ZTMP1 < 0._JPRB .OR. ZTMP1 > 200._JPRB) THEN
-!        ISTOP=ISTOP+1
-!      ENDIF
-!      ZALPHA(IL,JK) = EXP(-(PZF(IL,JK) - PZF(IL,JK+1)) / PRLC_CF(IL,JK))
+      ZTMP1 = PZF(IL,JK) / PRLC_CF(IL,JK)
       ZALPHA(IL,JK) = EXP(-ZTMP1)
     ELSE
       ZALPHA(IL,JK) = 0.0
     ENDIF
     IF (PRLC_CW(IL,JK) > 0.0) THEN
-      ZTMP2 = (PZF(IL,JK) - PZF(IL,JK+1)) / PRLC_CW(IL,JK)
-!      IF (ZTMP2 < 0._JPRB .OR. ZTMP2 > 200._JPRB) THEN
-!        ISTOP=ISTOP+1
-!      ENDIF
-!      ZRCORR(IL,JK) = EXP(-(PZF(IL,JK) - PZF(IL,JK+1)) / PRLC_CW(IL,JK))
+      ZTMP2 = PZF(IL,JK) / PRLC_CW(IL,JK)
       ZRCORR(IL,JK) = EXP(-ZTMP2)
     ELSE
       ZRCORR(IL,JK) = 0.0
     ENDIF
 !    IF (ISTOP > 0) THEN
 !      PRINT 9002,ISTOP,IL,JK,ZTMP1,ZTMP2,PZF(IL,JK),PZF(IL,JK+1),PRLC_CF(IL,JK),PRLC_CW(IL,JK),ZALPHA(IL,JK),ZRCORR(IL,K)
-9002  FORMAT(1x,'CldGen:',3I4,10E12.5)
+9002  FORMAT(1X,'CldGen:',3I4,10E12.5)
 !    ENDIF
   ENDDO ! JK
 ENDDO ! IL
@@ -296,11 +304,11 @@ DO IL=KIDIA,KFDIA
 ! Take care that the definition of ZRIND2 is consistent with subroutine
 ! TABULATE_XCW
 
-          ZRIND1 = ZY(IL) * (NMcI1 - 1) + 1.0_JPRB
-          IND1  = MAX(1, MIN(INT(ZRIND1), NMcI1-1))
+          ZRIND1 = ZY(IL) * (NMCI1 - 1) + 1.0_JPRB
+          IND1  = MAX(1, MIN(INT(ZRIND1), NMCI1-1))
           ZRIND1 = ZRIND1 - IND1
           ZRIND2 = 40.0_JPRB * PSIGMA_QCW(IL,JK) - 3.0_JPRB
-          IND2  = MAX(1, MIN(INT(ZRIND2), NMcI2-1))
+          IND2  = MAX(1, MIN(INT(ZRIND2), NMCI2-1))
           ZRIND2 = ZRIND2 - IND2
 
           ZCW = (1.0-ZRIND1) * (1.0_JPRB - ZRIND2) * XCW(IND1,IND2) &
@@ -343,16 +351,17 @@ DO IL = KIDIA, KFDIA
 ENDDO ! IL
 
 !print 9701,KNX_LOC,(KNCLDY(IL),IL=KIDIA,KFDIA)
-9701 format(1x,'mcgen1 ',I6,1X,50I4)
+9701 FORMAT(1X,'mcgen1 ',I6,1X,50I4)
 !IL=KIDIA
 !do JK=I_TOP(IL),I_BASE(IL)
 !  print 9702,(PLIQWCIN_S(IL,JK,I),I=1,KNX_LOC,8)
 !  print 9703,(PICEWCIN_S(IL,JK,I),I=1,KNX_LOC,8)
-9702 format(1x,'mcgen2 ',20E12.4)
-9703 format(1x,'mcgen3 ',20E12.4)
+9702 FORMAT(1X,'mcgen2 ',20E12.4)
+9703 FORMAT(1X,'mcgen3 ',20E12.4)
 !enddo
 
 
 !---------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('MCICA_CLD_GENERATOR',1,ZHOOK_HANDLE)
 END SUBROUTINE MCICA_CLD_GENERATOR

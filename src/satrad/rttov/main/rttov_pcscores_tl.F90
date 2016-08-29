@@ -33,6 +33,7 @@ SUBROUTINE rttov_pcscores_tl( &
 !     1           02/12/2009   Original version: Marco Matricardi. ECMWF.
 !
 ! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
+! 2011/11 Introduced PC multiple band and cloudy computations, Marco Matricardi, ECMWF
 !
 !     Code description:
 !       Language:              Fortran 90.
@@ -60,10 +61,13 @@ SUBROUTINE rttov_pcscores_tl( &
   TYPE(rttov_coef_pccomp), INTENT(IN)    :: coef_pccomp
   TYPE(radiance_Type    ), INTENT(INOUT) :: radiancedata_tl
 !INTF_END
-  INTEGER(KIND=jpim) :: i, j, k, chan, chan_pc, prof, prof_pc
-  INTEGER(KIND=jpim) :: nchannels                                 ! Number of radiances computed (channels used * profiles)
-  INTEGER(KIND=jpim) :: npcscores
+  INTEGER(KIND=jpim) :: i, j, chan, chan_pc, prof
+  INTEGER(KIND=jpim) :: nchannels, nchannels_p             ! Number of radiances computed (channels used * profiles)
+  INTEGER(KIND=jpim) :: npcscores, npcscores_p
   INTEGER(KIND=jpim) :: nprofiles
+
+  REAL   (KIND=JPRB) :: noise_r(size(coef_pccomp%noise_r))
+
   REAL   (KIND=JPRB) :: ZHOOK_HANDLE
 !-----End of header-------------------------------------------------------------
 !-------------------------------------------------------------------------------
@@ -73,18 +77,27 @@ SUBROUTINE rttov_pcscores_tl( &
   nchannels = size(chanprof)
   npcscores = size(chanprof_pc)
   nprofiles = chanprof(nchannels)%prof
+
+! nchannels now no. simulated channels per prof
+  nchannels_p = nchannels / nprofiles 
+  npcscores_p = npcscores / nprofiles
   
-  pccomp_tl%pcscores = 0._jprb
-  k = 1
+! DAR: pre-calculate required channel noise
+  DO i = 1, nchannels_p
+    chan = chanprof(i)%chan
+    noise_r(i) = coef_pccomp%noise_r(chan)
+  ENDDO
+
+! DAR: RTTOV 11.2 - Improve pcscores performance by reducing memory access and
+! by improving use of vectorisation
   DO prof = 1, nprofiles
-    DO i = 1, nchannels/nprofiles
-      chan = chanprof(i)%chan
-      DO j = 1 + (prof-1) * npcscores/nprofiles, prof * npcscores/nprofiles
-        chan_pc = chanprof_pc(j)%chan
-        pccomp_tl%pcscores(j) = pccomp_tl%pcscores(j) +      &
-          & coef_pccomp%pcreg(opts%ipcreg)%coefficients(i, chan_pc) * radiancedata_tl%clear(k) / coef_pccomp%noise(chan)
-      ENDDO
-      k = k + 1
+    DO j = (prof-1) * npcscores_p + 1, prof * npcscores_p
+      chan_pc = chanprof_pc(j)%chan
+      pccomp_tl%pcscores(j) = DOT_PRODUCT( &
+        coef_pccomp%pcreg(opts%rt_ir%pc%ipcbnd, opts%rt_ir%pc%ipcreg)% &
+        coefficients(1:nchannels_p, chan_pc), &
+        radiancedata_tl%total((prof-1)*nchannels_p + 1 : prof*nchannels_p) * &
+        noise_r(1:nchannels_p))
     ENDDO
   ENDDO
 

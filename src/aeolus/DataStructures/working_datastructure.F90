@@ -83,6 +83,11 @@ module Working_DataStructure
   !  19-Apr-2012 J. de Kloe remove some no longer used constants
   !  19-Apr-2012 J. de Kloe add surface_range_bin_* fields
   !  04-May-2012 J. de Kloe add Mie_Core_Pars_To_Use, and reorganise a bit
+  !  16-Apr-2014 J. de Kloe expand SatRange variables to bottom/top/cog
+  !  10-Apr-2014 M. Rennie  Include Ray int ref SNR values in workingdata
+  !  29-Apr-2014 J. de Kloe rename IncAngle to IncAngle_bottom/vcog/top
+  !  13-Nov-2014 M. Rennie  Increased list of possible AMD errors
+  !  13-May-2015 M. Rennie  Include radiometric gains
   !
   !  #]
   !  #[ modules used
@@ -177,6 +182,10 @@ module Working_DataStructure
      real(FAdoxy) :: Ref_Pulse_Mean_Sensitivity
      real(FAdoxy) :: Meas_Mean_Sensitivity
 
+     ! Radiometric gain factors copied from L1B CAL ADS
+     real(FAdoxy) :: Mie_Radiometric_Gain
+     real(FAdoxy) :: Ray_Radiometric_Gain
+     
      ! actual Mie Core parameters used
      TYPE(Mie_Core_Pars_Type) :: Mie_Core_Pars_To_Use
      !  #]
@@ -192,6 +201,10 @@ module Working_DataStructure
   ! possible AMD problems to be reported as flags in the L2B product
   integer, parameter :: AMD_no_problem_detected         = 0
   integer, parameter :: AMD_missingdata_halfway_profile = 1
+  integer, parameter :: AMD_T_out_of_bounds_off_nadir   = 2
+  integer, parameter :: AMD_T_out_of_bounds_nadir       = 3
+  integer, parameter :: AMD_P_out_of_bounds_off_nadir   = 4
+  integer, parameter :: AMD_P_out_of_bounds_nadir       = 5
   !                     1234567890123456789012345678901
 
      !  #]
@@ -227,17 +240,21 @@ module Working_DataStructure
      !  #]
 
   TYPE MieRangeGateType ! meas. level range bin data
-     !  #[
-     ! copied L1B items (or missing if they failed InputScreening)
+     !  #[ copied L1B items (or missing if they failed InputScreening)
+     ! 
+     !copied L1B Geoloc items
      !
-     real(FAdoxy) :: SatRange   ! [m]   value in the centre of the range-bin
-     real(FAdoxy) :: IncAngle   ! [deg] value in the centre of the range-bin
+     real(FAdoxy) :: SatRange_bottom ! [m] value at range-bin bottom
+     real(FAdoxy) :: SatRange_top    ! [m] value at range-bin top
+     real(FAdoxy) :: IncAngle_bottom ! [deg] value at range-bin bottom
+     real(FAdoxy) :: IncAngle_top    ! [deg] value at range-bin top
      real(FAdoxy) :: AziAngle   ! [deg] value in the centre of the range-bin
      real(FAdoxy) :: lat        ! [deg] latitude
      real(FAdoxy) :: lon        ! [deg] longitude
      real(FAdoxy) :: alt_bottom_from_geoid ! [m] bottom alt of this range gate
      real(FAdoxy) :: alt_top_from_geoid    ! [m]    top alt of this range gate
-! obsolete?
+
+! obsolete? (only used in inactive optical properties code)
      real(FAdoxy) :: obs_signal_level ! signal level as observed
 
      ! copied L1B US items
@@ -275,6 +292,8 @@ module Working_DataStructure
      integer(IntAs) :: last_rayleigh_rangebin
      !
      real(FAdoxy) :: alt_vcog_from_geoid
+     real(FAdoxy) :: satrange_vcog
+     real(FAdoxy) :: IncAngle_vcog
      real(FAdoxy) :: attenuation_above
      real(FAdoxy) :: attenuation_this_bin
      real(FAdoxy) :: extinction
@@ -305,16 +324,21 @@ module Working_DataStructure
      !  #]
 
   TYPE RayleighRangeGateType ! meas. level range bin data
-     !  #[
-     ! copied L1B items (or missing if they failed InputScreening)
+     !  #[ copied L1B items (or missing if they failed InputScreening)
      !
-     real(FAdoxy) :: SatRange   ! [m]   value in the centre of the range-bin
-     real(FAdoxy) :: IncAngle   ! [deg] value in the centre of the range-bin
+     ! copied L1B Geoloc items
+     !
+     real(FAdoxy) :: SatRange_bottom ! [m] value at range-bin bottom
+     real(FAdoxy) :: SatRange_top    ! [m] value at range-bin top
+     real(FAdoxy) :: IncAngle_bottom ! [deg] value at range-bin bottom
+     real(FAdoxy) :: IncAngle_top    ! [deg] value at range-bin top
      real(FAdoxy) :: AziAngle   ! [deg] value in the centre of the range-bin
      real(FAdoxy) :: lat        ! [deg] latitude 
      real(FAdoxy) :: lon        ! [deg] longitude
      real(FAdoxy) :: alt_bottom_from_geoid ! [m] bottom alt of this range gate
      real(FAdoxy) :: alt_top_from_geoid    ! [m]    top alt of this range gate
+
+     ! obsolete ? (seems not used)
      real(FAdoxy) :: obs_signal_level ! signal level as observed
 
      ! copied L1B US items
@@ -346,6 +370,8 @@ module Working_DataStructure
      integer(IntAs) :: last_mie_rangebin
      !
      real(FAdoxy) :: alt_vcog_from_geoid
+     real(FAdoxy) :: satrange_vcog
+     real(FAdoxy) :: IncAngle_vcog
      real(FAdoxy) :: calc_mol_backscatter ! can be calculated from P and T
      real(FAdoxy) :: calc_mol_extinction  ! can be calculated from P and T
      real(FAdoxy) :: attenuation_above
@@ -374,6 +400,9 @@ module Working_DataStructure
      TYPE(RayleighRangeGateType), dimension(N_range_gates) :: RangeGate
      real(FAdoxy) :: ref_pulses_A_spectr_count ! as defined in L1B Meas ADS
      real(FAdoxy) :: ref_pulses_B_spectr_count ! as defined in L1B Meas ADS
+     real(FAdoxy) :: ref_pulses_A_SNR
+     real(FAdoxy) :: ref_pulses_B_SNR
+
      !
   END TYPE RayleighMeasurementType
      !  #]
@@ -442,6 +471,10 @@ module Working_DataStructure
      real(FAdoxy) :: alt_vcog_from_geoid   ! [m] vert. center of gravity 
      real(FAdoxy) :: alt_top_from_geoid    ! [m] top alt. of this range gate
      !
+     real(FAdoxy) :: satrange_bottom ! [m] satellite-to-rangebin
+     real(FAdoxy) :: satrange_vcog   ! [m] satellite-to-rangebin
+     real(FAdoxy) :: satrange_top    ! [m] satellite-to-rangebin
+     
      ! horizontal/time properties
      real(FAdoxy) :: lat_start  ! [deg]
      real(FAdoxy) :: lat_cog    ! [deg]
@@ -463,7 +496,9 @@ module Working_DataStructure
 
      ! these are averages or cog values for the current obs
      real(FAdoxy) :: AziAngle
-     real(FAdoxy) :: IncAngle
+     real(FAdoxy) :: IncAngle_Bottom
+     real(FAdoxy) :: IncAngle_VCOG
+     real(FAdoxy) :: IncAngle_Top
      real(FAdoxy) :: LOS_Sat_Velocity
      real(FAdoxy) :: hlos_error ! = ?? Mie_Error_Quantifier
      real(FAdoxy) :: SNR
@@ -539,6 +574,10 @@ module Working_DataStructure
      real(FAdoxy) :: alt_vcog_from_geoid   ! [m] vert. center of gravity 
      real(FAdoxy) :: alt_top_from_geoid    ! [m] top alt. of this range gate
      !
+     real(FAdoxy) :: satrange_bottom ! [m] satellite-to-rangebin
+     real(FAdoxy) :: satrange_vcog   ! [m] satellite-to-rangebin
+     real(FAdoxy) :: satrange_top    ! [m] satellite-to-rangebin
+
      ! horizontal/time properties
      real(FAdoxy) :: lat_start  ! [deg]
      real(FAdoxy) :: lat_cog    ! [deg]
@@ -560,7 +599,9 @@ module Working_DataStructure
 
      ! these are averages or center values for the current obs
      real(FAdoxy) :: AziAngle
-     real(FAdoxy) :: IncAngle
+     real(FAdoxy) :: IncAngle_Bottom
+     real(FAdoxy) :: IncAngle_VCOG
+     real(FAdoxy) :: IncAngle_Top
      real(FAdoxy) :: LOS_Sat_Velocity
      real(FAdoxy) :: hlos_error ! = ?? Rayleigh_Error_Quantifier
      real(FAdoxy) :: dhlos_dp
@@ -1286,8 +1327,10 @@ contains
     !  #[
     TYPE(MieRangeGateType), intent(out) :: MieRangegate
 
-    MieRangegate%SatRange         = missing_indicator_FAdoxy
-    MieRangegate%IncAngle         = missing_indicator_FAdoxy
+    MieRangegate%SatRange_bottom  = missing_indicator_FAdoxy
+    MieRangegate%SatRange_top     = missing_indicator_FAdoxy
+    MieRangegate%IncAngle_bottom  = missing_indicator_FAdoxy
+    MieRangegate%IncAngle_top     = missing_indicator_FAdoxy
     MieRangegate%AziAngle         = missing_indicator_FAdoxy
     MieRangegate%lat              = missing_indicator_FAdoxy
     MieRangegate%lon              = missing_indicator_FAdoxy
@@ -1314,6 +1357,8 @@ contains
     MieRangegate%last_rayleigh_rangebin    = -1
     !
     MieRangegate%alt_vcog_from_geoid  = missing_indicator_FAdoxy
+    MieRangegate%satrange_vcog        = missing_indicator_FAdoxy
+    MieRangegate%IncAngle_vcog        = missing_indicator_FAdoxy
     MieRangegate%attenuation_above    = missing_indicator_FAdoxy
     MieRangegate%attenuation_this_bin = missing_indicator_FAdoxy
     MieRangegate%extinction           = missing_indicator_FAdoxy
@@ -1362,15 +1407,28 @@ contains
 
     write(fileunit,"(a)",err=999) "REALACC(12)"
 
-    call SetFAdoFull_or_Missing(MieRangegate%SatRange,str_FAdoxy,error_flag)
+    call SetFAdoFull_or_Missing(MieRangegate%SatRange_bottom,&
+                                str_FAdoxy,error_flag)
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%SatRange                  = "//trim(str_FAdoxy)
+         trim(prefix)//"%SatRange_bottom           = "//trim(str_FAdoxy)
 
-    call SetFAdoFull_or_Missing(MieRangegate%IncAngle,str_FAdoxy,error_flag)
+    call SetFAdoFull_or_Missing(MieRangegate%SatRange_top,&
+                                str_FAdoxy,error_flag)
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%IncAngle                  = "//trim(str_FAdoxy)
+         trim(prefix)//"%SatRange_top              = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(MieRangegate%IncAngle_bottom,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%IncAngle_bottom           = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(MieRangegate%IncAngle_top,str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%IncAngle_top              = "//trim(str_FAdoxy)
 
     call SetFAdoFull_or_Missing(MieRangegate%AziAngle,str_FAdoxy,error_flag)
     if (error_flag .ne. no_error) return
@@ -1505,6 +1563,18 @@ contains
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%alt_vcog_from_geoid       = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(MieRangegate%satrange_vcog,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%satrange_vcog             = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(MieRangegate%IncAngle_vcog,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%IncAngle_vcog             = "//trim(str_FAdoxy)
 
     call SetFAdoFull_or_Missing(MieRangegate%attenuation_above,str_FAdoxy,&
                                 error_flag)
@@ -1733,8 +1803,10 @@ contains
 
     TYPE(RayleighRangeGateType), intent(out) :: RayleighRangegate
 
-    RayleighRangegate%SatRange = missing_indicator_FAdoxy
-    RayleighRangegate%IncAngle = missing_indicator_FAdoxy
+    RayleighRangegate%SatRange_bottom = missing_indicator_FAdoxy
+    RayleighRangegate%SatRange_top    = missing_indicator_FAdoxy
+    RayleighRangegate%IncAngle_bottom = missing_indicator_FAdoxy
+    RayleighRangegate%IncAngle_top    = missing_indicator_FAdoxy
     RayleighRangegate%AziAngle = missing_indicator_FAdoxy
     RayleighRangegate%lat      = missing_indicator_FAdoxy
     RayleighRangegate%lon      = missing_indicator_FAdoxy
@@ -1758,6 +1830,8 @@ contains
     RayleighRangegate%last_mie_rangebin  = -1
     !
     RayleighRangegate%alt_vcog_from_geoid  = missing_indicator_FAdoxy
+    RayleighRangegate%satrange_vcog        = missing_indicator_FAdoxy
+    RayleighRangegate%IncAngle_vcog        = missing_indicator_FAdoxy
     RayleighRangegate%calc_mol_backscatter = missing_indicator_FAdoxy
     RayleighRangegate%calc_mol_extinction  = missing_indicator_FAdoxy
     RayleighRangegate%attenuation_above    = missing_indicator_FAdoxy
@@ -1805,17 +1879,29 @@ contains
 
     write(fileunit,"(a)",err=999) "REALACC(12)"
 
-    call SetFAdoFull_or_Missing(RayleighRangegate%SatRange,str_FAdoxy,&
+    call SetFAdoFull_or_Missing(RayleighRangegate%SatRange_bottom,str_FAdoxy,&
                                 error_flag)
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%SatRange                    = "//trim(str_FAdoxy)
+         trim(prefix)//"%SatRange_bottom             = "//trim(str_FAdoxy)
 
-    call SetFAdoFull_or_Missing(RayleighRangegate%IncAngle,str_FAdoxy,&
+    call SetFAdoFull_or_Missing(RayleighRangegate%SatRange_top,str_FAdoxy,&
                                 error_flag)
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%IncAngle                    = "//trim(str_FAdoxy)
+         trim(prefix)//"%SatRange_top                = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(RayleighRangegate%IncAngle_bottom,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%IncAngle_bottom             = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(RayleighRangegate%IncAngle_top,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%IncAngle_top                = "//trim(str_FAdoxy)
 
     call SetFAdoFull_or_Missing(RayleighRangegate%AziAngle,str_FAdoxy,&
                                 error_flag)
@@ -1909,6 +1995,18 @@ contains
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%alt_vcog_from_geoid         = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(RayleighRangegate%satrange_vcog,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%satrange_vcog               = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(RayleighRangegate%IncAngle_vcog,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%IncAngle_vcog               = "//trim(str_FAdoxy)
 
     call SetFAdoFull_or_Missing(RayleighRangegate%calc_mol_backscatter,&
                                 str_FAdoxy,error_flag)
@@ -2082,6 +2180,8 @@ contains
 
     RayleighMeas%ref_pulses_A_spectr_count = missing_indicator_FAdoxy
     RayleighMeas%ref_pulses_B_spectr_count = missing_indicator_FAdoxy
+    RayleighMeas%ref_pulses_A_SNR = missing_indicator_FAdoxy
+    RayleighMeas%ref_pulses_B_SNR = missing_indicator_FAdoxy
 
   end subroutine InitRayleighMeasurement
     !  #]
@@ -2144,6 +2244,24 @@ contains
          trim(prefix)//"%ref_pulses_B_spectr_count = "//trim(str_FAdoxy)
 
     write(fileunit,"(a)",err=999) "ENDREALACC"
+
+
+    write(fileunit,"(a)",err=999) "REALACC(12)"
+
+    call SetFAdoFull_or_Missing(RayleighMeas%ref_pulses_A_SNR,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%ref_pulses_A_SNR = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(RayleighMeas%ref_pulses_B_SNR,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%ref_pulses_B_SNR = "//trim(str_FAdoxy)
+
+    write(fileunit,"(a)",err=999) "ENDREALACC"
+
 
     return
 
@@ -2377,6 +2495,10 @@ contains
     MieWindResult%alt_vcog_from_geoid   = missing_indicator_FAdoxy
     MieWindResult%alt_top_from_geoid    = missing_indicator_FAdoxy
 
+    MieWindResult%satrange_bottom = missing_indicator_FAdoxy
+    MieWindResult%satrange_vcog   = missing_indicator_FAdoxy
+    MieWindResult%satrange_top    = missing_indicator_FAdoxy
+
     MieWindResult%lat_start  = missing_indicator_FAdoxy
     MieWindResult%lat_cog    = missing_indicator_FAdoxy
     MieWindResult%lat_stop   = missing_indicator_FAdoxy
@@ -2394,7 +2516,9 @@ contains
     MieWindResult%Geoid_Separation                = missing_indicator_FAdoxy
 
     MieWindResult%AziAngle               = missing_indicator_FAdoxy
-    MieWindResult%IncAngle               = missing_indicator_FAdoxy
+    MieWindResult%IncAngle_Bottom        = missing_indicator_FAdoxy
+    MieWindResult%IncAngle_VCOG          = missing_indicator_FAdoxy
+    MieWindResult%IncAngle_Top           = missing_indicator_FAdoxy
     MieWindResult%LOS_Sat_Velocity       = missing_indicator_FAdoxy
     MieWindResult%hlos_error             = missing_indicator_FAdoxy
     MieWindResult%SNR                    = missing_indicator_FAdoxy
@@ -2490,7 +2614,25 @@ contains
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%alt_top_from_geoid     = "//trim(str_FAdoxy)
+    
+    call SetFAdoFull_or_Missing(MieWindResult%satrange_bottom,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%satrange_bottom        = "//trim(str_FAdoxy)
 
+    call SetFAdoFull_or_Missing(MieWindResult%satrange_vcog,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%satrange_vcog          = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(MieWindResult%satrange_top,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%satrange_top           = "//trim(str_FAdoxy)
+    
     call SetFAdoFull_or_Missing(MieWindResult%lat_start,str_FAdoxy,&
                                 error_flag)
     if (error_flag .ne. no_error) return
@@ -2574,11 +2716,23 @@ contains
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%AziAngle               = "//trim(str_FAdoxy)
 
-    call SetFAdoFull_or_Missing(MieWindResult%IncAngle,str_FAdoxy,&
+    call SetFAdoFull_or_Missing(MieWindResult%IncAngle_Bottom,str_FAdoxy,&
                                 error_flag)
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%IncAngle               = "//trim(str_FAdoxy)
+         trim(prefix)//"%IncAngle_Bottom        = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(MieWindResult%IncAngle_VCOG,str_FAdoxy,&
+                                error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%IncAngle_VCOG          = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(MieWindResult%IncAngle_Top,str_FAdoxy,&
+                                error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%IncAngle_Top           = "//trim(str_FAdoxy)
 
     call SetFAdoFull_or_Missing(MieWindResult%LOS_Sat_Velocity,str_FAdoxy,&
                                 error_flag)
@@ -2878,6 +3032,10 @@ contains
     RayleighWindResult%alt_vcog_from_geoid   = missing_indicator_FAdoxy
     RayleighWindResult%alt_top_from_geoid    = missing_indicator_FAdoxy
 
+    RayleighWindResult%satrange_bottom = missing_indicator_FAdoxy
+    RayleighWindResult%satrange_vcog   = missing_indicator_FAdoxy
+    RayleighWindResult%satrange_top    = missing_indicator_FAdoxy
+
     ! horizontal/time
     RayleighWindResult%lat_start  = missing_indicator_FAdoxy
     RayleighWindResult%lat_cog    = missing_indicator_FAdoxy
@@ -2897,7 +3055,9 @@ contains
     RayleighWindResult%Geoid_Separation        = missing_indicator_FAdoxy
 
     RayleighWindResult%AziAngle           = missing_indicator_FAdoxy
-    RayleighWindResult%IncAngle           = missing_indicator_FAdoxy
+    RayleighWindResult%IncAngle_Bottom    = missing_indicator_FAdoxy
+    RayleighWindResult%IncAngle_VCOG           = missing_indicator_FAdoxy
+    RayleighWindResult%IncAngle_Top           = missing_indicator_FAdoxy
     RayleighWindResult%LOS_Sat_Velocity   = missing_indicator_FAdoxy
     RayleighWindResult%hlos_error         = missing_indicator_FAdoxy
     RayleighWindResult%dhlos_dp           = missing_indicator_FAdoxy
@@ -2979,7 +3139,25 @@ contains
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%alt_vcog_from_geoid      = "//trim(str_FAdoxy)
+    
+    call SetFAdoFull_or_Missing(RayleighWindResult%satrange_bottom,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%satrange_bottom          = "//trim(str_FAdoxy)
 
+   call SetFAdoFull_or_Missing(RayleighWindResult%satrange_vcog,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%satrange_vcog            = "//trim(str_FAdoxy)
+
+   call SetFAdoFull_or_Missing(RayleighWindResult%satrange_top,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%satrange_top             = "//trim(str_FAdoxy)
+    
     call SetFAdoFull_or_Missing(RayleighWindResult%alt_top_from_geoid,&
          str_FAdoxy,error_flag)
     if (error_flag .ne. no_error) return
@@ -3070,11 +3248,23 @@ contains
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%AziAngle           = "//trim(str_FAdoxy)
 
-    call SetFAdoFull_or_Missing(RayleighWindResult%IncAngle,str_FAdoxy,&
+    call SetFAdoFull_or_Missing(RayleighWindResult%IncAngle_Bottom,str_FAdoxy,&
                                 error_flag)
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%IncAngle           = "//trim(str_FAdoxy)
+         trim(prefix)//"%IncAngle_Bottom    = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(RayleighWindResult%IncAngle_VCOG,str_FAdoxy,&
+                                error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%IncAngle_VCOG      = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(RayleighWindResult%IncAngle_Top,str_FAdoxy,&
+                                error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%IncAngle_Top       = "//trim(str_FAdoxy)
 
     call SetFAdoFull_or_Missing(RayleighWindResult%LOS_Sat_Velocity,str_FAdoxy,&
                                 error_flag)

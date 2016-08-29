@@ -13,10 +13,10 @@
                       PRED2R3, PRED2THR3, PBLL_O_E, PETHETA,        &
                       PEMOIST, PREDTH1, PREDR1, PPHI3, PPSI3, PD,   &
                       PFWTH,PFWR,PFTH2,PFR2,PFTHR,                  &
-                      PTHLP,PRP,PSIGS,MFMOIST                  )
+                      PTHLP,PRP,MFMOIST,PSIGS                  )
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
-      USE YOMPARAR, ONLY : LHARATU
+      USE MODD_CTURB, ONLY : LHARAT
 
 !     ###############################################################
 !
@@ -349,6 +349,7 @@ LOGICAL :: GFWTH    ! flag to use w'2th'
 LOGICAL :: GFR2     ! flag to use w'r'2
 LOGICAL :: GFWR     ! flag to use w'2r'
 LOGICAL :: GFTHR    ! flag to use w'th'r'
+
 !----------------------------------------------------------------------------
 !
 !*       1.   PRELIMINARIES
@@ -377,7 +378,7 @@ ZCOEFF(:,:,IKB)= - (PDZZ(:,:,IKB+2*KKL)+2.*PDZZ(:,:,IKB+KKL)) /      &
        ( (PDZZ(:,:,IKB+2*KKL)+PDZZ(:,:,IKB+KKL)) * PDZZ(:,:,IKB+KKL) )
 !
 !
-IF (LHARATU) THEN
+IF (LHARAT) THEN
 PLMF=MZF(KKA,KKU,KKL,PLM)
 PLEPSF=PLMF
 !  function MZF produces -999 for level IKU (82 for 80 levels)
@@ -417,7 +418,7 @@ END IF
 !
 ! Compute the turbulent variance F and F' at time t-dt.
 !
-IF (LHARATU) THEN
+IF (LHARAT) THEN
   ZF      (:,:,:) = PLMF*PLEPSF*MZF(KKA,KKU,KKL,PDTH_DZ**2)
 ELSE
   ZF      (:,:,:) = XCTV*PLM*PLEPS*MZF(KKA,KKU,KKL,PPHI3*PDTH_DZ**2)
@@ -476,7 +477,7 @@ ENDIF
         + PIMPL * ZDFDDTDZ * MZF(KKA,KKU,KKL,DZM(KKA,KKU,KKL,PTHLP - PTHLM) / PDZZ )
   !
   ! special case near the ground ( uncentred gradient )
-  IF (LHARATU) THEN
+  IF (LHARAT) THEN
   ZFLXZ(:,:,IKB) =  PLMF(:,:,IKB)   &
      * PLEPSF(:,:,IKB)                                         &
   *( PEXPL *                                                  &
@@ -539,7 +540,7 @@ ENDIF
 !
 !
     ! Compute the turbulent variance F and F' at time t-dt.
-IF (LHARATU) THEN
+IF (LHARAT) THEN
     ZF      (:,:,:) = PLMF*PLEPSF*MZF(KKA,KKU,KKL,PDTH_DZ*PDR_DZ)
 ELSE
     ZF      (:,:,:) = XCTV*PLM*PLEPS*MZF(KKA,KKU,KKL,0.5*(PPHI3+PPSI3)*PDTH_DZ*PDR_DZ)
@@ -599,7 +600,7 @@ ENDIF
       & PD,PLEPS,PSQRT_TKE,PBLL_O_E,PEMOIST) * PFTHR
     END IF
     !
-    IF (LHARATU) THEN
+    IF (LHARAT) THEN
     ZFLXZ(:,:,:)   = ZF                                                     &
         + PIMPL * PLMF*PLEPSF*0.5                                        &
           * MZF(KKA,KKU,KKL, ( 2.  & 
@@ -624,7 +625,7 @@ ENDIF
     ENDIF
     !
     ! special case near the ground ( uncentred gradient )
-    IF (LHARATU) THEN
+    IF (LHARAT) THEN
     ZFLXZ(:,:,IKB) =                                            & 
     (1. )   &
     *( PEXPL *                                                  &
@@ -701,7 +702,7 @@ END IF
 !
 !
     ! Compute the turbulent variance F and F' at time t-dt.
-IF (LHARATU) THEN
+IF (LHARAT) THEN
     ZF      (:,:,:) = PLMF*PLEPSF*MZF(KKA,KKU,KKL,PDR_DZ**2)
   ELSE
     ZF      (:,:,:) = XCTV*PLM*PLEPS*MZF(KKA,KKU,KKL,PPSI3*PDR_DZ**2)
@@ -753,7 +754,7 @@ ENDIF
   
     END IF
     !
-  IF (LHARATU) THEN
+  IF (LHARAT) THEN
     ZFLXZ(:,:,:)   = ZF                                                              &
           + PIMPL * PLMF*PLEPSF                                                  &
             *MZF(KKA,KKU,KKL,2.*PDR_DZ*    &
@@ -768,7 +769,7 @@ ENDIF
   ENDIF
     !
     ! special case near the ground ( uncentred gradient )
-  IF (LHARATU) THEN
+  IF (LHARAT) THEN
     ZFLXZ(:,:,IKB) =  PLMF(:,:,IKB)   &
         * PLEPSF(:,:,IKB)                                        &
     *( PEXPL *                                                  &
@@ -830,10 +831,8 @@ ENDIF
     ! Extrapolate PSIGS at the ground and at the top
     PSIGS(:,:,KKA) = PSIGS(:,:,IKB)
     PSIGS(:,:,KKU) = PSIGS(:,:,IKE)
-    PSIGS(:,:,:) =  SQRT( MAX (PSIGS(:,:,:) , 0.) )
-! Wim de Rooy: bug removal in MUSC by solution Laura Rontu
-!    PSIGS(:,:,:) =  MAX (PSIGS(:,:,:) , 1.E-12) 
-!    PSIGS(:,:,:) =  SQRT( PSIGS(:,:,:)  )
+    PSIGS(:,:,:) =   MAX (PSIGS(:,:,:) , 0.)
+    PSIGS(:,:,:) =  SQRT(PSIGS(:,:,:))
   END IF
 
 !

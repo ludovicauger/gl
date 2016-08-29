@@ -1,5 +1,6 @@
 SUBROUTINE mwave_emis_rttov (kflevg, kproma, kchannels, & ! in: levels, profiles, max/ #channels 
   &  ksat        , &  ! in: satellite index
+  &  lrevised_azimuth, & ! in: M. Kazumori revised rwd for FASTEM-5
   &  phys_p_fw   , &  ! in: pressure
   &  phys_ph_fw  , &  ! in: pressure half levels
   &  phys_t_fw   , &  ! in: temperature
@@ -19,6 +20,7 @@ SUBROUTINE mwave_emis_rttov (kflevg, kproma, kchannels, & ! in: levels, profiles
   &  pcfrac_fw   , &  ! in: cloud fraction 
   &  phys_lsm    , &  ! in: land fraction
   &  phys_lat    , &  ! in: latitude (degrees)
+  &  phys_lon    , &  ! in: longitude (degrees)
   &  phys_elevation, & ! in: elevation (metres)     
   &  prad_zen, &      ! in: satellite zenith angle
   &  prad_azi,        & ! in: satellite azimuth angle
@@ -27,6 +29,8 @@ SUBROUTINE mwave_emis_rttov (kflevg, kproma, kchannels, & ! in: levels, profiles
   &  prad_ee_in,      & ! in: rttov emissivity in
   &  prad_ee_out,     & ! out: rttov emissivity out
   &  prad_ee_ret,     & ! out: emissivity retrieved over land
+  &  prad_ee_atlas,   & ! out: emissivity ocver land from atlas
+  &  prad_tausfc_clr, & ! out: trasmittance from surface clear column
   &  prad_tb_fw, &    ! out: TB's
   &  prad_tb_clr)      ! out: clear sky TB's - diagnostic, forward only
 
@@ -52,6 +56,10 @@ SUBROUTINE mwave_emis_rttov (kflevg, kproma, kchannels, & ! in: levels, profiles
 !     07-Apr-2010   Alan Geer   Cloud / precip fraction consistent with physics 
 !     08-Mar-2011   Niels Bormann RTTOV-10
 !     01-Feb-2013   F Baordo       Emis estimation calling rttov_scatt
+!     01-Apr-2013   F Baordo       Emis estimation from TELSEM Atlas
+!     05-Jun-2013   Alan Geer   RTTOV-11
+!     19-Nove-2014  C. Lupu   Updates to sensors and platform lists from rttov_consts
+
 
 !**** MODULES
 use yomlun     , only: nulout, nulerr      
@@ -60,6 +68,9 @@ use yomlun     , only: nulout, nulerr
 use parkind1   , only: jpim, jprb, jplm
 use yomhook    , only: lhook,   dr_hook
 use yomancs    , only: RMDI
+use yommwave   , only: mwave_id
+use rttov_const    , only: inst_id_ssmis
+
 
 !* IFS
 use mwave_const, only: fastem_ocean, fastem_land_coeff, &
@@ -72,6 +83,8 @@ use rttov_const, only: errorstatus_success , errorstatus_fatal, &
                       & q_mixratio_to_ppmv  , watertype_ocean_water
 
 use rttov_types, only: rttov_coefs         , &
+                      & rttov_options_scatt , &
+                      & rttov_emissivity    , &
                       & rttov_scatt_coef    , &
                       & profile_type        , &
                       & profile_cloud_type  , &
@@ -94,7 +107,7 @@ real    (kind=jprb), intent    (in), dimension (kproma,kflevg)    :: phys_p_fw  
                                                                   &  phys_cic_fw , phys_cc_fw    
 real    (kind=jprb), intent    (in), dimension (kproma)           :: phys_t2m_fw , phys_q2m_fw, &
                                                                   &  phys_u10_fw , phys_v10_fw, phys_lsm , &
-                                                                  &  phys_tsfc_fw, phys_lat, phys_elevation       
+                                                                  &  phys_tsfc_fw, phys_lat, phys_lon, phys_elevation       
 real    (kind=jprb), intent    (in), dimension (kproma)           :: prad_zen, prad_azi  
 real    (kind=jprb), intent   (out), dimension (kproma,kchannels) :: prad_tb_fw, prad_tb_clr 
 real    (kind=jprb), intent   (inout), dimension (kproma,kchannels) :: prad_ee_in 
@@ -102,10 +115,13 @@ real    (kind=jprb), intent   (in), dimension (kproma)             :: pcfrac_fw
 real    (kind=jprb), intent   (in), dimension (kproma,kchannels)  :: prad_obs 
 real    (kind=jprb), intent   (out), dimension (kproma,kchannels) :: prad_ee_out
 real    (kind=jprb), intent   (out), dimension (kproma,kchannels) :: prad_ee_ret
+real    (kind=jprb), intent   (out), dimension (kproma,kchannels) :: prad_ee_atlas
+real    (kind=jprb), intent   (out), dimension (kproma,kchannels) :: prad_tausfc_clr
 logical (kind=jplm), intent   (in), dimension (kproma,kchannels)  :: llret_em
-
+logical (kind=jplm), intent   (in)                                :: lrevised_azimuth
 
 !* RTTOV/RTTOVSCATT   
+type (rttov_options_scatt)       :: opts_scatt
 type (profile_type)              :: profiles_fw     (kproma)
 type (profile_cloud_type)        :: cld_profiles_fw (kproma)
 type (radiance_type)             :: radiance_fw   
@@ -128,10 +144,11 @@ real (Kind=jprb), target :: cp__sp   (kflevg,kproma)
 
 integer (kind=jpim) :: nchannels, nchannels_ret
 
-real    (kind=jprb), allocatable :: emissivity_in(:) 
+type (rttov_emissivity), allocatable :: emissivity_fw(:) 
 real    (kind=jprb), allocatable :: obs_value(:) 
-real    (kind=jprb), allocatable :: emissivity_out(:) 
 real    (kind=jprb), allocatable :: emissivity_ret(:) 
+real    (kind=jprb), allocatable :: emissivity_atlas(:) 
+real    (kind=jprb), allocatable :: tausfc(:) 
 integer (kind=jpim), allocatable :: frequencies(:)
 logical            , allocatable :: calcemiss(:)
 
@@ -146,6 +163,7 @@ real (kind=jprb) :: zhook_handle
 #include "rttov_scatt.intfb.h"
 #include "rttov_alloc_rad.intfb.h"
 #include "rttov_scatt_setupindex.intfb.h"
+#include "rttov_get_emis.intfb.h"
 
 if (lhook) call dr_hook ('MWAVE_EMIS_RTTOV',0,zhook_handle)
 
@@ -204,7 +222,7 @@ do i_proma = 1, kproma
   profiles_fw (i_proma) % sunazangle = rmdi       ! Unused (solar computations only)
 
   profiles_fw (i_proma) % latitude   = phys_lat(i_proma)
-  profiles_fw (i_proma) % longitude  = 0.0_JPRB
+  profiles_fw (i_proma) % longitude  = phys_lon(i_proma)
   profiles_fw (i_proma) % elevation  = phys_elevation(i_proma)/1000.0_JPRB ! km
 
   profiles_fw (i_proma) % snow_frac  = 0.0_JPRB
@@ -235,9 +253,9 @@ do i_chan = 1, kchannels
   end do
 end do
     
-allocate( emissivity_in(nchannels), frequencies(nchannels), calcemiss  (nchannels), &
-        &  chanprof(nchannels), emissivity_out(nchannels), emissivity_ret(nchannels), &
-        &  obs_value(nchannels))
+allocate( emissivity_fw(nchannels), frequencies(nchannels), calcemiss  (nchannels), &
+        &  chanprof(nchannels), emissivity_ret(nchannels), &
+        &  emissivity_atlas(nchannels), obs_value(nchannels), tausfc(nchannels))
 
 call rttov_scatt_setupindex (kproma, kchannels, coef_pointer % coef, &
                             & nchannels, chanprof, frequencies, llret_em)  
@@ -251,16 +269,19 @@ do i_btout = 1, nchannels
     obs_value(i_btout) = prad_obs(i_proma,i_chan)
   endif
     
-  emissivity_in(i_btout) = prad_ee_in (i_proma,i_chan)
-  emissivity_out(i_btout) = rmdi
+  emissivity_fw(i_btout) % emis_in  = prad_ee_in (i_proma,i_chan)
+  emissivity_fw(i_btout) % emis_out = rmdi
+
   emissivity_ret(i_btout) = rmdi
+  emissivity_atlas(i_btout)  = rmdi
+  tausfc(i_btout)            = rmdi
 
 end do    
 
 Do jj = 1,nchannels
   calcemiss(jj) = .false.
-  If( emissivity_in(jj)  > 1.5_JPRB ) calcemiss(jj) = .true.
-  If( emissivity_in(jj)  < .01_JPRB ) calcemiss(jj) = .true.
+  If( emissivity_fw(jj) % emis_in  > 1.5_JPRB ) calcemiss(jj) = .true.
+  If( emissivity_fw(jj) % emis_in  < .01_JPRB ) calcemiss(jj) = .true.
 End Do
 
 ! Allocate radiance results arrays
@@ -272,7 +293,17 @@ endif
 !* RTTOVSCATT
 errorstatus = errorstatus_success
 
+! EMIS FROM TELSEM ATLAS 
+call rttov_get_emis(errorstatus,                     & ! out
+                      & chanprof,                    & ! in
+                      & profiles_fw,                 & ! in
+                      & coef_pointer % coef,         & ! in
+                      & emissivity=emissivity_atlas)   ! out
+
+opts_scatt%lusercfrac=.true.
+opts_scatt%revised_azimuth = lrevised_azimuth
 call rttov_scatt (errorstatus,            & ! out 
+                    & opts_scatt,           &! in
                     & kflevg,               & ! in
                     & chanprof,             & ! in
                     & frequencies,          & ! in
@@ -281,12 +312,11 @@ call rttov_scatt (errorstatus,            & ! out
                     & coef_pointer      ,   & ! in
                     & scatt_coef_pointer,   & ! in
                     & calcemiss,            & ! in
-                    & emissivity_in,        & ! in
-                    & emissivity_out,       & ! out
+                    & emissivity_fw,        & ! inout
                     & radiance_fw,          & ! inout 
-                    & lusercfrac = .true.,  & ! in (we'll supply the cfrac via cld_profiles_fw)
                     & obs_tb = obs_value,   &  !in optional, obs value for emissivity retrieval over land
-                    & emis_retr = emissivity_ret) !out optional emissivity retrieval over land    
+                    & emis_retr = emissivity_ret, & ! out optional emissivity retrieval over land    
+                    & tausfc_clr = tausfc)          ! out optional trasmittance from surface Clear Column
 
 if (errorstatus == errorstatus_fatal) then
   write (nulerr,*) 'MWAVE_OBSOP_RTTOV: rttov_scatt error'
@@ -300,14 +330,15 @@ do i_btout = 1, nchannels
   prad_tb_fw  (i_proma,i_chan) = radiance_fw % bt (i_btout)    
   prad_tb_clr (i_proma,i_chan) = radiance_fw % bt_clear (i_btout)  
   
-  prad_ee_in  (i_proma,i_chan) = emissivity_in(i_btout)
-  prad_ee_out (i_proma,i_chan) = emissivity_out(i_btout)          
+  prad_ee_in  (i_proma,i_chan) = emissivity_fw (i_btout) % emis_in
+  prad_ee_out (i_proma,i_chan) = emissivity_fw (i_btout) % emis_out          
   prad_ee_ret (i_proma,i_chan) = emissivity_ret(i_btout)
-    
+  prad_ee_atlas (i_proma,i_chan)   = emissivity_atlas(i_btout) 
+  prad_tausfc_clr (i_proma,i_chan) = tausfc(i_btout)    
+
 end do    
-        
-emissivity_in (1:nchannels) = 0.0_jprb
-deallocate( emissivity_in, frequencies, calcemiss, chanprof, emissivity_out, emissivity_ret, obs_value)
+
+deallocate( emissivity_fw, frequencies, calcemiss, chanprof, emissivity_ret, emissivity_atlas, obs_value, tausfc)
 
 ! De-allocate radiance results arrays 
 call rttov_alloc_rad ( erroralloc, nchannels, radiance_fw, kflevg-1, ideallocate)

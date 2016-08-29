@@ -22,6 +22,12 @@ SAVE
 !     NPULAP  :  Laplacian power
 !                Puissance de Laplacien
 !     NVERBOSE:  FA software verbosiry (0,1 or 2)
+!     LSUPPDATE: Read input file date each time suppdate is called
+!     JPXTRO   : Maximum truncation
+!     JPXLAT   : Maximim number of latitudes
+!     JPXNIV   : Maximum number of levels
+!     JPNXCA   : Maximum number of "cadres"
+!     LEXTERN  : Write GRIB1 fields in an external file
 
 INTEGER(KIND=JPIM) :: NVGRIB
 INTEGER(KIND=JPIM) :: NBITPG
@@ -29,6 +35,11 @@ INTEGER(KIND=JPIM) :: NBITCS
 INTEGER(KIND=JPIM) :: NSTRON
 INTEGER(KIND=JPIM) :: NPULAP
 INTEGER(KIND=JPIM) :: NVERBOSE
+LOGICAL            :: LSUPPDATE
+CHARACTER(LEN=64)  :: CMODEL   = ''
+INTEGER(KIND=JPIM) :: NIDCEN   = 85
+LOGICAL            :: LEXTERN  = .TRUE.
+
 
 !     Fields descriptors
 
@@ -80,8 +91,8 @@ TYPE(FAD) :: YFAEFB2 ! Second variable for EFB turbulent paramterization
 TYPE(FAD) :: YFAEFB3 ! Third variable for EFB turbulent paramterization
 
 ! TOUCANS variables
-TYPE(FAD) :: YFATTE  ! Total turbulent energy   
-TYPE(FAD) :: YFAMXL  ! Prognostic mixing length 
+TYPE(FAD) :: YFATTE   ! Total turbulent energy   
+TYPE(FAD) :: YFAMXL   ! Prognostic mixing length 
 TYPE(FAD) :: YFASHTUR ! Shear source term for turbulence
 TYPE(FAD) :: YFAFQTUR ! Flux form source term for turbulence -moisture
 TYPE(FAD) :: YFAFSTUR ! Flux form source term for turbulence -enthalpy
@@ -91,4 +102,7 @@ TYPE(FAD) :: YFAFSP1  ,YFAFSP2  ,YFAFSP3  ,YFAFSP4  ,YFAFSP5
 TYPE(FAD) :: YFASRC  ! Second order flux for Arome Turb. Scheme
 TYPE(FAD) :: YFAQVA  ! Total humidity amplitude variation of Q+L+I
 !     ------------------------------------------------------------------
+
+INTEGER (KIND=JPIM) :: JPXTRO, JPXLAT, JPXNIV, JPNXFA, JPNXCA
+
 END MODULE YOMFA

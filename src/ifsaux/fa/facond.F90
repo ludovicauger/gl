@@ -1,10 +1,10 @@
 ! Oct-2012 P. Marguinaud 64b LFI
 ! Jan-2011 P. Marguinaud Thread-safe FA
-SUBROUTINE FACOND_MT64                                            &
+SUBROUTINE FACOND_MT64                                              &
 &                     (FA,  KREP,   KNUMER, CDPREF, KNIVAU, CDSUFF, &
-&                    PCHAMP, LDCOSP, CDNOMA, KLNOMA, PVALCO,        &
-&                    KLONGD )
-USE FA_MOD, ONLY : FA_COM
+&                      PCHAMP, LDCOSP, CDNOMA, KLNOMA, PVALCO,      &
+&                      KLONGD)
+USE FA_MOD, ONLY : FA_COM, FAGR1TAB
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 USE LFI_PRECISION
@@ -43,7 +43,7 @@ IMPLICIT NONE
 TYPE(FA_COM) :: FA
 INTEGER (KIND=JPLIKB) KREP, KNUMER, KNIVAU, KLNOMA, KLONGD
 !
-REAL (KIND=JPDBLR) PCHAMP (*), PVALCO (*)
+REAL (KIND=JPDBLR) PCHAMP (*), PVALCO (*), ZUNDF
 !
 CHARACTER CDPREF*(*), CDSUFF*(*), CDNOMA*(*)
 !
@@ -52,13 +52,14 @@ INTEGER (KIND=JPLIKB) IRANG, INIMES
 INTEGER (KIND=JPLIKB) ILPREF, ILSUFF, ILCDNO, IRANGC
 INTEGER (KIND=JPLIKB) IB1PAR (FA%JPLB1P)
 !
-LOGICAL LLVERF, LLRLFI, LDCOSP, LLNOMU, LLNOPA
+LOGICAL LLVERF, LLRLFI, LDCOSP, LLNOMU, LLNOPA, LLUNDF
 !
 CHARACTER CLPREF*(FA%JPXNOM), CLSUFF*(FA%JPXSUF)
 !
 CHARACTER(LEN=FA%JPLMES) CLMESS 
 CHARACTER(LEN=FA%JPLSPX) CLNSPR
 LOGICAL                  LLFATA
+TYPE (FAGR1TAB)          YLGR1TAB
 
 !**
 !     1.  -  CONTROLES ET INITIALISATIONS.
@@ -66,205 +67,25 @@ LOGICAL                  LLFATA
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('FACOND_MT',0,ZHOOK_HANDLE)
-LLVERF=.FALSE.
-LLRLFI=.FALSE.
-LLNOMU=.FALSE.
-LLNOPA=.FALSE.
-ILPRFU=INT (LEN (CDPREF), JPLIKB)
-ILSUFU=INT (LEN (CDSUFF), JPLIKB)
-ILCDNO=INT (LEN (CDNOMA), JPLIKB)
-KLNOMA=0
-CALL FANUMU_MT64                 &
-&               (FA, KNUMER,IRANG)
-!
-IF (IRANG.EQ.0) THEN
-  IREP=-51
-  GOTO 1001
-ELSEIF (ILCDNO.LT.FA%JPXNOM) THEN
-  IREP=-65
-  GOTO 1001
-ELSE
-  CDNOMA=' '
-ENDIF
-!
-!         Verrouillage eventuel du fichier.
-!
-IF (FA%LFAMUL) CALL LFIVER_MT64                               &
-&                              (FA%LFI, FA%FICHIER(IRANG)%VRFICH,'ON')
-LLVERF=FA%LFAMUL
-!
-IF (FA%FICHIER(IRANG)%LCREAF) THEN
-  IREP=-85
-  GOTO 1001
-ENDIF
-!**
-!     2.  -  FABRICATION DU NOM D'ARTICLE VIA LE SOUS-PROGRAMME "FANFAR"
-!            ( controles de CDPREF, KNIVAU, CDSUFF inclus )
-!-----------------------------------------------------------------------
-!
-CALL FANFAR_MT64                                           &
-&               (FA, IREP,IRANG,CDPREF,KNIVAU,CDSUFF,CDNOMA, &
-&                IB1PAR(6),ILPRFU,ILSUFU,ILNOMU)
-IF (IREP.NE.0) GOTO 1001
-LLNOMU=.TRUE.
-KLNOMA=ILNOMU
-!**
-!     3.  -  FABRICATION DE L'ARTICLE A ECRIRE SUR LE FICHIER.
-!-----------------------------------------------------------------------
-!
-!
-!  Controle de l'homogeneite du type de rangement des coeff. spectraux
-!  parmi les champs lus/ecrits: ces champs compactes avec
-!  FA%NIGRIB=-1 ou 3 doivent etre ranges comme dans le modele ("verticalement"
-!  soit selon des colonnes JM=cst consecutives) et contrairement si compactes
-!  avec FA%NIGRIB= 0,1 ou 2.
-! 
-IRANGC=FA%FICHIER(IRANG)%NUCADR
-IF (LDCOSP) THEN
-  IF (FA%FICHIER(IRANG)%NFGRIB.EQ.-1.OR.FA%FICHIER(IRANG)%NFGRIB.EQ.3) THEN
-    FA%FICHIER(IRANG)%NRASVE=FA%FICHIER(IRANG)%NRASVE+1
-    IF (FA%FICHIER(IRANG)%NRASVE.EQ.1.AND.FA%FICHIER(IRANG)%NRASHO.GT.0) THEN
-      WRITE(FA%NULOUT,*)                                 &
-&      '------------------------------------------------'
-      WRITE(FA%NULOUT,*)' FACOND :  WARNING !!!!!           '
-      WRITE(FA%NULOUT,*)' Un champ de coeff. spectraux avec'
-      WRITE(FA%NULOUT,*)                               &
-&      ' rangement type modele va etre ecrit alors que'
-      WRITE(FA%NULOUT,*)                                &
-&      ' d''autres champs spec. ont un rangt different.'
-      WRITE(FA%NULOUT,*)                                 &
-&      '------------------------------------------------'
-    ENDIF
-  ELSEIF (FA%FICHIER(IRANG)%NFGRIB.GE.0.AND.FA%FICHIER(IRANG)%NFGRIB.LE.2) THEN
-    FA%FICHIER(IRANG)%NRASHO=FA%FICHIER(IRANG)%NRASHO+1
-    IF (FA%FICHIER(IRANG)%NRASHO.EQ.1.AND.FA%FICHIER(IRANG)%NRASVE.GT.0) THEN
-      WRITE(FA%NULOUT,*)                                 &
-&      '------------------------------------------------'
-      WRITE(FA%NULOUT,*)                    &
-&      ' FACOND :  WARNING !!!!!           '
-      WRITE(FA%NULOUT,*)                   &
-&      ' Un champ de coeff. spectraux avec'
-      WRITE(FA%NULOUT,*)                               &
-&      ' rangt autre que celui du modele va etre ecrit'
-      WRITE(FA%NULOUT,*)                                &
-&      ' alors que d''autres champs ont le rangt modele'
-      WRITE(FA%NULOUT,*)                                 &
-&      '------------------------------------------------'
-    ENDIF
-  ENDIF
-ENDIF
-!
-500 CONTINUE
-!
-IF (FA%FICHIER(IRANG)%NFGRIB.EQ.3) THEN
-! Cas d'un champ qu'il faut "griber" avec GRIBEX
-  CALL FACODX_MT64                                            &
-&                 (FA,  IREP, IRANG, CDPREF, KNIVAU, CDSUFF,  &
-&                  PCHAMP, LDCOSP, PVALCO, KLONGD)
-!
-! Cas particulier de l'erreur GRIBEX num 710: OUTPUT ARRAY TOO SMALL
-! On s'en sert pour detecter un probleme de compactage lie a ce que
-! le champ compacte + les descripteurs prennent plus de place que le
-! champ non compacte...
-! On sort donc du compactage (FACODX) pour demander un codage sans
-! compactage (FACINE) avec rangement des valeurs selon le modele:
-! FA%NFGRIB=-1.
-!
-  IF (IREP==-1710) THEN
-    IREP = 0
-    FA%FICHIER(IRANG)%NFGRIB = -1
-    LLNOPA = .TRUE.
-    GOTO 500
-  ENDIF
-ELSEIF (FA%FICHIER(IRANG)%NFGRIB.EQ.4) THEN
-  CALL FACCPL_MT64                                            &
-&                 (FA,  IREP, IRANG, CDPREF, KNIVAU, CDSUFF,  &
-&                  PCHAMP, LDCOSP, PVALCO, KLONGD)
-ELSE
-  CALL FACINE_MT64                                             &
-&                 (FA,  IREP, IRANG, CDNOMA(1:ILNOMU), PCHAMP, &
-&                  LDCOSP, PVALCO, KLONGD, IB1PAR )
-  IF (LLNOPA) FA%FICHIER(IRANG)%NFGRIB = 3
-!  Le codage num 3 avait ete demande mais se revelait etre
-!  plus gourmand en place que le num -1: on avait donc force
-!  l'absence de compactage (-1). On revient maintenant au codage
-!  num 3 pour ce cadre IRANG et les eventuels codages suivants.
-!
-ENDIF
-!**
-!    10.  -  PHASE TERMINALE : MESSAGERIE, AVEC "ABORT" EVENTUEL,
-!            VIA LE SOUS-PROGRAMME "FAIPAR" .
-!-----------------------------------------------------------------------
-!
-1001 CONTINUE
-KREP=IREP
-LLFATA=LLMOER (IREP,IRANG)
-!
-!        Deverrouillage eventuel du fichier.
-!
-IF (LLVERF) CALL LFIVER_MT64                                &
-&                           (FA%LFI, FA%FICHIER(IRANG)%VRFICH,'OFF')
-!
-IF (LLFATA) THEN
-  INIMES=2
-ELSE
-  INIMES=IXNVMS(IRANG)
-ENDIF
-!
-IF (.NOT.LLFATA.AND.INIMES.NE.2)  THEN 
-  IF (LHOOK) CALL DR_HOOK('FACOND_MT',1,ZHOOK_HANDLE)
-  RETURN
-ENDIF
-!
-CLNSPR='FACOND'
-!
-IF (ILPRFU.GE.1) THEN
-  ILPREF=MIN (ILPRFU,INT (LEN (CLPREF), JPLIKB))
-  CLPREF(1:ILPREF)=CDPREF(1:ILPREF)
-ELSE
-  ILPREF=8
-  CLPREF(1:ILPREF)=FA%CHAINC(:ILPREF)
-ENDIF
-!
-IF (ILSUFU.GE.1) THEN
-  ILSUFF=MIN (ILSUFU,INT (LEN (CLSUFF), JPLIKB))
-  CLSUFF(1:ILSUFF)=CDSUFF(1:ILSUFF)
-ELSE
-  ILSUFF=8
-  CLSUFF(1:ILSUFF)=FA%CHAINC(:ILSUFF)
-ENDIF
-!
-IF (.NOT.LLNOMU) THEN
-  ILNOMU=MIN (ILPREF,FA%NCPCAD)
-  CDNOMA(1:ILNOMU)=CLPREF(1:ILPREF)
-ENDIF
-!
-WRITE (UNIT=CLMESS,FMT='(''KREP='',I4,'', KNUMER='',I3,        &
-&       '', CDPREF='''''',A,'''''', KNIVAU='',I6,               &
-&       '', CDSUFF='''''',A,'''''', LDCOSP= '',L1)')            &
-&   KREP,KNUMER,CLPREF(1:ILPREF),KNIVAU,CLSUFF(1:ILSUFF),LDCOSP
-CALL FAIPAR_MT64                                     &
-&               (FA, KNUMER,INIMES,IREP,LLFATA,CLMESS, &
-&                CLNSPR,CDNOMA(1:ILNOMU),LLRLFI)
-!
+
+LLUNDF = .FALSE.
+ZUNDF  = 0._JPDBLR
+KLONGD = 0
+CALL FACON1_MT64 (FA,  KREP,   KNUMER, CDPREF, KNIVAU, CDSUFF, &
+&                 PCHAMP, LDCOSP, CDNOMA, KLNOMA, PVALCO,      &
+&                 KLONGD, LLUNDF, ZUNDF, YLGR1TAB)
+
 IF (LHOOK) CALL DR_HOOK('FACOND_MT',1,ZHOOK_HANDLE)
 
-CONTAINS
-
-#include "facom2.llmoer.h"
-#include "facom2.ixnvms.h"
-
-END SUBROUTINE
-
-
+END SUBROUTINE FACOND_MT64
 
 ! Oct-2012 P. Marguinaud 64b LFI
-SUBROUTINE FACOND64                                      &
+SUBROUTINE FACOND64                                       &
 &           (KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, PCHAMP, &
-&           LDCOSP, CDNOMA, KLNOMA, PVALCO, KLONGD)
+&            LDCOSP, CDNOMA, KLNOMA, PVALCO, KLONGD)
 USE FA_MOD, ONLY : FA => FA_COM_DEFAULT, &
-&                   FA_COM_DEFAULT_INIT,  &
-&                   NEW_FA_DEFAULT
+&                  FA_COM_DEFAULT_INIT,  &
+&                  NEW_FA_DEFAULT
 USE LFI_PRECISION
 IMPLICIT NONE
 ! Arguments
@@ -282,18 +103,18 @@ INTEGER (KIND=JPLIKB)  KLONGD                                 !   OUT
 
 IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 
-CALL FACOND_MT64                                             &
+CALL FACOND_MT64                                               &
 &           (FA, KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, PCHAMP, &
 &           LDCOSP, CDNOMA, KLNOMA, PVALCO, KLONGD)
 
-END SUBROUTINE
+END SUBROUTINE FACOND64
 
-SUBROUTINE FACOND                                        &
+SUBROUTINE FACOND                                          &
 &           (KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, PCHAMP, &
 &           LDCOSP, CDNOMA, KLNOMA, PVALCO, KLONGD)
 USE FA_MOD, ONLY : FA => FA_COM_DEFAULT, &
-&                   FA_COM_DEFAULT_INIT,  &
-&                   NEW_FA_DEFAULT
+&                  FA_COM_DEFAULT_INIT,  &
+&                  NEW_FA_DEFAULT
 USE LFI_PRECISION
 IMPLICIT NONE
 ! Arguments
@@ -311,15 +132,15 @@ INTEGER (KIND=JPLIKM)  KLONGD                                 !   OUT
 
 IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 
-CALL FACOND_MT                                               &
+CALL FACOND_MT                                                 &
 &           (FA, KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, PCHAMP, &
-&           LDCOSP, CDNOMA, KLNOMA, PVALCO, KLONGD)
+&            LDCOSP, CDNOMA, KLNOMA, PVALCO, KLONGD)
 
-END SUBROUTINE
+END SUBROUTINE FACOND
 
-SUBROUTINE FACOND_MT                                         &
+SUBROUTINE FACOND_MT                                           &
 &           (FA, KREP, KNUMER, CDPREF, KNIVAU, CDSUFF, PCHAMP, &
-&           LDCOSP, CDNOMA, KLNOMA, PVALCO, KLONGD)
+&            LDCOSP, CDNOMA, KLNOMA, PVALCO, KLONGD)
 USE FA_MOD, ONLY : FA_COM
 USE LFI_PRECISION
 IMPLICIT NONE
@@ -347,15 +168,15 @@ INTEGER (KIND=JPLIKB)  ILONGD                                 !   OUT
 INUMER     = INT (    KNUMER, JPLIKB)
 INIVAU     = INT (    KNIVAU, JPLIKB)
 
-CALL FACOND_MT64                                             &
+CALL FACOND_MT64                                               &
 &           (FA, IREP, INUMER, CDPREF, INIVAU, CDSUFF, PCHAMP, &
-&           LDCOSP, CDNOMA, ILNOMA, PVALCO, ILONGD)
+&            LDCOSP, CDNOMA, ILNOMA, PVALCO, ILONGD)
 
 KREP       = INT (      IREP, JPLIKM)
 KLNOMA     = INT (    ILNOMA, JPLIKM)
 KLONGD     = INT (    ILONGD, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE FACOND_MT
 
 !INTF KREP            OUT                               
 !INTF KNUMER        IN                                  
@@ -368,3 +189,4 @@ END SUBROUTINE
 !INTF KLNOMA          OUT                               
 !INTF PVALCO          OUT DIMS=*                        
 !INTF KLONGD          OUT                               
+

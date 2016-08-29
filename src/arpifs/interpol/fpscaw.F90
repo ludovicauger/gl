@@ -74,6 +74,7 @@ SUBROUTINE FPSCAW(KLEN,KSTART,KEND,KL0,KBLOCK)
 !      R. El Khatib 28-Jul-2006 Porting to NEC
 !      K. Yessad: 28-02-2007 DM-features optimisations in FULL-POS
 !      G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
+!      P.Marguinaud (Oct 2014): Allow a wider halo
 !     ----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -128,7 +129,7 @@ IF (YRFP%NSLWIDE  == 0) THEN
 
   ENDDO
 
-ELSEIF (YRFP%NSLWIDE  == 3) THEN
+ELSEIF (YRFP%NSLWIDE  >= 3) THEN
 
   !      2.2  Pointer for 12 points interpolations and bilinear interpolation.
 

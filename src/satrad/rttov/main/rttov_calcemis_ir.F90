@@ -5,6 +5,7 @@ SUBROUTINE rttov_calcemis_ir( &
             & coef,        &
             & addpc,       &
             & coef_pccomp, &
+            & thermal,     &
             & chanprof,    &
             & calcemis,    &
             & emissivity,  &
@@ -80,6 +81,7 @@ SUBROUTINE rttov_calcemis_ir( &
   TYPE(geometry_Type    ), INTENT(IN)    :: geometry(:)
   TYPE(rttov_coef       ), INTENT(IN)    :: coef
   TYPE(rttov_coef_pccomp), INTENT(IN)    :: coef_pccomp
+  LOGICAL(KIND=jplm)     , INTENT(IN)    :: thermal(size(chanprof))
   LOGICAL(KIND=jplm)     , INTENT(IN)    :: calcemis  (size(chanprof))
   REAL(KIND=jprb)        , INTENT(INOUT) :: emissivity(size(chanprof))
   INTEGER(KIND=jpim)     , INTENT(OUT)   :: err
@@ -100,6 +102,9 @@ SUBROUTINE rttov_calcemis_ir( &
   nchannels = size(chanprof)
   ! Loop on all channels
   DO j = 1, nchannels
+    
+    IF (.NOT. thermal(j)) CYCLE
+    
     chan  = chanprof(j)%chan
     iprof = chanprof(j)%prof
 

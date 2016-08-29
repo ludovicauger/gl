@@ -25,31 +25,42 @@ SUBROUTINE UPDOBS(KSLOT)
 
 !**   MODIFICATIONS
 !     -------------
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : CNMEXP   ,NCONF    ,NSTOP    ,LOBSC1   ,LOBSREF
+USE YOMCT0   , ONLY : CNMEXP   ,NCONF    ,LOBSC1   ,LOBSREF
+USE YOMRIP   , ONLY : YRRIP
 USE YOMVAR   , ONLY : NSIM4D   ,NDIAG    ,NSIM4DL  ,NUPTRA
 USE YOMOBA   , ONLY : MOBDD1   ,MOBDD2   ,COBDD1
-USE YOMCMDDR , ONLY : NCD1NUP  ,NCD1CON  ,NCD1NST  ,NCD1EN1  ,&
- & NCD1EN16 ,NCD2NS  
+USE YOMCMDDR , ONLY : NCD1NUP  ,NCD1CON  ,NCD1NST  ,NCD1EN1  ,NCD1EN16 ,NCD2NS  
 USE YOMANCS  , ONLY : NMDI
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSLOT 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: ISLOT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "fcobs.func.h"
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('UPDOBS',0,ZHOOK_HANDLE)
+ASSOCIATE(NSTOP=>YRRIP%NSTOP)
 !     ------------------------------------------------------------------
 
 !        1.       FIRST DDR.
 !                 ----------
 
-IF (LHOOK) CALL DR_HOOK('UPDOBS',0,ZHOOK_HANDLE)
 ISLOT=KSLOT
 !*          1.1  NO. OF UPDATES 
 
@@ -84,6 +95,8 @@ IF(MOBDD2(NCD2NS) /= NMDI)                  THEN
   ENDIF
 ENDIF
 
+!     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('UPDOBS',1,ZHOOK_HANDLE)
 END SUBROUTINE UPDOBS
 

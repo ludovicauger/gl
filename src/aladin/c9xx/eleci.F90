@@ -1,4 +1,4 @@
-SUBROUTINE ELECI (KREP,KNUM,CDPREF,KNIVAU,CDSUFF,PS,KULOUT)
+SUBROUTINE ELECI(YDDIM,KREP,KNUM,CDPREF,KNIVAU,CDSUFF,PS,KULOUT)
 
 !**** *ELECI*
 
@@ -37,35 +37,41 @@ SUBROUTINE ELECI (KREP,KNUM,CDPREF,KNIVAU,CDSUFF,PS,KULOUT)
 !     MODIFICATIONS
 !     -------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !---------------------------------------------------------------------
 
+USE YOMDIM   , ONLY : TDIM
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG
 
 !---------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TDIM) , INTENT(INOUT) :: YDDIM
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KREP
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNUM
 CHARACTER,INTENT(IN)             :: CDPREF*(*)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNIVAU
 CHARACTER,INTENT(IN)             :: CDSUFF*(*)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PS((NDLUXG-NDLUNG+1)*(NDGUXG-NDGUNG+1)) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PS((YDDIM%NDLUXG-YDDIM%NDLUNG+1)*(YDDIM%NDGUXG-YDDIM%NDGUNG+1)) 
 INTEGER(KIND=JPIM)               :: KULOUT ! Argument NOT used
 
 !---------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZEXT(NDGLG*NDLON)
+REAL(KIND=JPRB) :: ZEXT(YDDIM%NDGLG*YDDIM%NDLON)
 LOGICAL :: LLCOSP
 
 INTEGER(KIND=JPIM) :: INC, INDEX1, INDEX2, INX, INY, ISHFT, JX, JY, IREP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !---------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('ELECI',0,ZHOOK_HANDLE)
+
+ASSOCIATE(NDGLG=>YDDIM%NDGLG, NDLON=>YDDIM%NDLON, NDGUNG=>YDDIM%NDGUNG, &
+  & NDGUXG=>YDDIM%NDGUXG, NDLUNG=>YDDIM%NDLUNG, NDLUXG=>YDDIM%NDLUXG )
 !---------------------------------------------------------------------
 
 LLCOSP=.FALSE.
@@ -95,5 +101,6 @@ IF (IREP == 0) THEN
 ENDIF
 
 !---------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ELECI',1,ZHOOK_HANDLE)
 END SUBROUTINE ELECI

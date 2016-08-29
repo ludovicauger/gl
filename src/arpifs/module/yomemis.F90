@@ -2,7 +2,7 @@
 
  USE PARKIND1 , ONLY : JPIM, JPRB
  USE PARCMA   , ONLY : JPMXTOCH
- USE YOMSATS  , ONLY : MXSENSOR
+ USE RTTOV_CONST  , ONLY : NINST
 
  IMPLICIT NONE
  
@@ -25,6 +25,9 @@
 !! LF. Meunier add LCHECK_DYNEMIS and update MF atlases
 !! E. Di Tomaso, N. Bormann, emis. channel over seaice, thresholds for land/sea/seaice discrimination, Feb 2013
 !! LF. Meunier P. Chambon add SAPHIR, Nov 2013
+!! C. Lupu        Updates to sensors and platform lists from rttov_consts, Nov 2014
+!! P. Chambon, add GMI, Sept 2015
+!! F. Suzat, add MWHS2, Fev 2016
 
  LOGICAL :: LATLAS_AMSU
  LOGICAL :: LATLAS_PARAM_AMSU
@@ -45,9 +48,19 @@
  LOGICAL :: LATLAS_MWTS
  LOGICAL :: LDYN_MWTS
  LOGICAL :: LSKIN_MWTS
+ LOGICAL :: LICE_MWTS
  LOGICAL :: LATLAS_MWHS
  LOGICAL :: LDYN_MWHS
  LOGICAL :: LSKIN_MWHS
+ LOGICAL :: LICE_MWHS
+ LOGICAL :: LATLAS_MWTS2
+ LOGICAL :: LDYN_MWTS2
+ LOGICAL :: LSKIN_MWTS2
+ LOGICAL :: LICE_MWTS2
+ LOGICAL :: LATLAS_MWHS2
+ LOGICAL :: LDYN_MWHS2
+ LOGICAL :: LSKIN_MWHS2
+ LOGICAL :: LICE_MWHS2
  LOGICAL :: LATLAS_MWRI
  LOGICAL :: LDYN_MWRI
  LOGICAL :: LSKIN_MWRI
@@ -60,6 +73,9 @@
  LOGICAL :: LATLAS_SAPHIR
  LOGICAL :: LDYN_SAPHIR
  LOGICAL :: LSKIN_SAPHIR
+ LOGICAL :: LATLAS_GMI
+ LOGICAL :: LDYN_GMI
+ LOGICAL :: LSKIN_GMI
  LOGICAL :: LICE_AMSU
  LOGICAL :: LICE_SSMI
  LOGICAL :: LICE_SSMIS
@@ -68,21 +84,23 @@
  LOGICAL :: LICE_WINDSAT
  LOGICAL :: LICE_ATMS
  LOGICAL :: LICE_SAPHIR
- LOGICAL :: LDYN_EMIS(0:MXSENSOR)
- LOGICAL :: LDYN_TSKIN(0:MXSENSOR)
- LOGICAL :: LATLAS_EMIS(0:MXSENSOR)
- LOGICAL :: LDYN_ICE(0:MXSENSOR)
+ LOGICAL :: LICE_GMI
+ LOGICAL :: LDYN_EMIS(0:NINST-1)
+ LOGICAL :: LDYN_TSKIN(0:NINST-1)
+ LOGICAL :: LATLAS_EMIS(0:NINST-1)
+ LOGICAL :: LDYN_ICE(0:NINST-1)
  LOGICAL :: LCHECK_DYNEMIS
+ LOGICAL :: LUSE_TELSEM
 ! Now for IR
  LOGICAL :: LATLAS_SEV
  LOGICAL :: LSKIN_SEV
  LOGICAL :: LDYN_SEV
 
- INTEGER(KIND=JPIM) :: MEMIS_CHAN(0:MXSENSOR,JPMXTOCH)
+ INTEGER(KIND=JPIM) :: MEMIS_CHAN(0:NINST-1,JPMXTOCH)
 ! Channel used for emissivity retrieval over seaice
- INTEGER(KIND=JPIM) :: MEMIS_CHAN_ICE(0:MXSENSOR,JPMXTOCH)
+ INTEGER(KIND=JPIM) :: MEMIS_CHAN_ICE(0:NINST-1,JPMXTOCH)
 ! Channel used for skin temperature retrieval 
- INTEGER(KIND=JPIM) :: MTSKIN_CHAN(0:MXSENSOR)
+ INTEGER(KIND=JPIM) :: MTSKIN_CHAN(0:NINST-1)
 
 ! Threshold used for land/sea discrimination
  REAL(KIND=JPRB), PARAMETER  :: RLSTH=0.5_JPRB
@@ -90,20 +108,20 @@
 
 ! Emissivity atlases grid description (regular lat_lon grid)
 TYPE ATLAS_GRIDDEF
-  INTEGER(KIND=JPIM)  :: n_cols ! Number of cols
-  INTEGER(KIND=JPIM)  :: n_rows ! Number of rows
-  INTEGER(KIND=JPIM)  :: n_lat  ! Number of latitude in the grid
-  INTEGER(KIND=JPIM)  :: n_lon  ! Number of longitude in the grid
-  REAL(KIND=JPRB)     :: d_lat  ! Grid resolution for latitude
-  REAL(KIND=JPRB)     :: d_lon  ! Grid resolution for longitude
-  REAL(KIND=JPRB)     :: f_lat  ! First latitude point of the grid
-  REAL(KIND=JPRB)     :: f_lon  ! First longitude point of the grid
-  REAL(KIND=JPRB)     :: f_lat_0! First latitude point of the grid as read in
+  INTEGER(KIND=JPIM)  :: N_COLS ! Number of cols
+  INTEGER(KIND=JPIM)  :: N_ROWS ! Number of rows
+  INTEGER(KIND=JPIM)  :: N_LAT  ! Number of latitude in the grid
+  INTEGER(KIND=JPIM)  :: N_LON  ! Number of longitude in the grid
+  REAL(KIND=JPRB)     :: D_LAT  ! Grid resolution for latitude
+  REAL(KIND=JPRB)     :: D_LON  ! Grid resolution for longitude
+  REAL(KIND=JPRB)     :: F_LAT  ! First latitude point of the grid
+  REAL(KIND=JPRB)     :: F_LON  ! First longitude point of the grid
+  REAL(KIND=JPRB)     :: F_LAT_0! First latitude point of the grid as read in
                                 ! the file
-  REAL(KIND=JPRB)     :: f_lon_0! First longitude point of the grid as read in
+  REAL(KIND=JPRB)     :: F_LON_0! First longitude point of the grid as read in
                                 ! the file
-  INTEGER(KIND=JPIM),POINTER  :: index(:,:) ! lat:lon
-  REAL(KIND=JPRB),POINTER     :: atlas(:,:)
+  INTEGER(KIND=JPIM),POINTER  :: INDEX(:,:) ! lat:lon
+  REAL(KIND=JPRB),POINTER     :: ATLAS(:,:)
 END TYPE ATLAS_GRIDDEF
 ! Threshold used for land/sea discrimination in the assignment of dy emissivity
  REAL(KIND=JPRB), PARAMETER  :: RLSTH_EMIS=0.01_JPRB

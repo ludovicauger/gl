@@ -1,6 +1,5 @@
-!     ######spl
 SUBROUTINE AROINI_SURFC (KSV, KSWB, PCO2, PMU0, PDIR_ALB, PSCA_ALB, PEMIS, &
-                       & PTSRAD, PSW_BANDS, OMCC03, PITM, LDOUT, CDINIT)
+                       & PTSRAD, PSW_BANDS, OMCC03, PITM, LDOUT)
 USE PARKIND1, ONLY : JPRB, JPIM
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
@@ -58,34 +57,30 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !
 !
+USE MODD_SURFEX_ARO, ONLY : YSURFEX_ARO_ALL, YSURFEX_ARO_CUR
 USE MODD_SURF_PAR,   ONLY   : XUNDEF, NUNDEF
 !
 USE MODD_IO_SURF_ARO, ONLY : NGPTOT, NPROMA, NBLOCKTOT, NGPTOT_CAP, &
                            & SURFEX_FIELD_BUF_RESET,                &
                            & SURFEX_FIELD_BUF_DEALLOC,              &
-                           & SURFEX_FIELD_BUF_DUMP,                 &
-                           & YSURFEX_CACHE_IN, COUT,                &
-                           & LFMWRIT, LFMREAD, CFILE, CFILEPGD,     &
-                           & NDATE_IN, XTIME_IN,CFILETYPE,CFILE,MYPROC,CFILEPGD
+                           & YSURFEX_CACHE_IN,                      &
+                           & NDATE_IN, XTIME_IN,          MYPROC
 USE MODD_FROMMPA,  ONLY   : CSV_MSE, NSV_CHEMBEG_MSE, NSV_CHEMEND_MSE, &
                             NSV_AERBEG_MSE, NSV_AEREND_MSE,            &
                             NSV_SLTBEG_MSE, NSV_SLTEND_MSE,            &
                             NSV_DSTBEG_MSE, NSV_DSTEND_MSE,            &
                             NSV_DSTDEPBEG_MSE, NSV_DSTDEPEND_MSE,      &
                             NSV_CO2_MSE
+#ifdef USE_SODA
 USE MODD_ASSIM,      ONLY : LASSIM,CASSIM_ISBA,XF,YF_PATCH,&
                           & INCV,NVAR,NOBSTYPE,XAT2M_ISBA,&
                           & XAHU2M_ISBA,XVAR,XOBS
-USE MODD_SURF_ATM_N, ONLY : NSIZE_NATURE
-USE MODD_ISBA_n,     ONLY : NPATCH,XWG,XTG
-USE MODD_SURF_ATM,   ONLY : LCPL_ESM
-USE MODI_GET_FRAC_n
+#endif
+USE MODI_GET_FRAC_N
 USE MODI_READ_ALL_NAMELISTS
 USE MODI_INI_CSTS
-USE MODI_GOTO_SURFEX
-USE MODI_INIT_SURF_ATM_n
+USE MODI_INIT_SURF_ATM_N
 USE MODD_IO_SURF_FA,  ONLY : NUNIT_FA
-USE MODD_IO_SURF_ARO, ONLY : COUT
 !
 USE MODI_INI_SUN
 USE MODI_INI_SW_SETUP
@@ -108,7 +103,6 @@ REAL(KIND=JPRB),     INTENT(IN),  OPTIONAL, TARGET :: PSW_BANDS (:)   !   (KSWB)
 REAL(KIND=JPRB),     INTENT(OUT), OPTIONAL         :: PITM      (:)   !   (NGPTOT)      ! land-sea mask
 LOGICAL,             INTENT(IN),  OPTIONAL         :: OMCC03                            ! Oceanic variables are given by the coupler
 LOGICAL,             INTENT(IN),  OPTIONAL         :: LDOUT
-CHARACTER (LEN=*),   INTENT(IN),  OPTIONAL         :: CDINIT
 
 !
 !*       0.2   Declarations of local variables
@@ -116,11 +110,11 @@ CHARACTER (LEN=*),   INTENT(IN),  OPTIONAL         :: CDINIT
 !
 INTEGER            :: IGPCOMP        ! DIM of array excepted upper E aladin zone
 
-REAL, DIMENSION(:), ALLOCATABLE  :: ZCO2
-REAL, DIMENSION(:), ALLOCATABLE  :: ZRHODREF
-REAL, DIMENSION(:), ALLOCATABLE  :: ZZENITH
-REAL, DIMENSION(:), ALLOCATABLE  :: ZAZIM
-REAL, DIMENSION(:), ALLOCATABLE  :: ZSEA, ZTOWN, ZWATER, ZNATURE
+REAL, DIMENSION(NGPTOT) :: ZCO2
+REAL, DIMENSION(NGPTOT) :: ZRHODREF
+REAL, DIMENSION(NGPTOT) :: ZZENITH
+REAL, DIMENSION(NGPTOT) :: ZAZIM
+REAL, DIMENSION(NGPTOT) :: ZSEA, ZTOWN, ZWATER, ZNATURE
 CHARACTER(LEN=6), DIMENSION(:) , ALLOCATABLE  :: YSV
 INTEGER :: JLAYER
 LOGICAL :: LLOUT,LLAND_USE
@@ -133,7 +127,6 @@ REAL, POINTER :: ZSW_BANDS (:)
 REAL, TARGET  :: ZSW_BANDS0 (1)
 REAL, POINTER :: ZMU0 (:)
 REAL, TARGET  :: ZMU00 (NGPTOT)
-LOGICAL       :: LLOMCC03
 REAL          :: ZCO20
 INTEGER,SAVE  :: ZIVAR=0 
 INTEGER       :: IRESP
@@ -168,12 +161,6 @@ ELSE
   ZMU0 => ZMU00
 ENDIF
 
-IF (PRESENT (OMCC03)) THEN
-  LLOMCC03 = OMCC03
-ELSE
-  LLOMCC03 = .FALSE.
-ENDIF
-
 IF (PRESENT (PCO2)) THEN
   ZCO20 = PCO2
 ELSE
@@ -184,10 +171,6 @@ IGPCOMP=MIN(NGPTOT,NGPTOT_CAP)
 
 ALLOCATE(YSV(ISV))
 
-ALLOCATE(ZCO2(NGPTOT))
-ALLOCATE(ZRHODREF(NGPTOT))
-ALLOCATE(ZZENITH (NGPTOT))
-ALLOCATE(ZAZIM   (NGPTOT))
 !
 ! ZRHODREF used only for chemistry, not used in AROME prototype
 ZRHODREF(:)=1.16
@@ -201,10 +184,6 @@ ZZENITH (:) = ACOS( ZMU0 (:) )
 !
 ZAZIM   (:) = 0. !Azimuthal angle is not used in SURFEX
 !
-! Earth System Model key initialisation
-!
-LCPL_ESM=LLOMCC03
-
 ! Externalised Surface Initialisation
 !
 ! fixed options : SIZE(CSV_MSE,1) passive scalar
@@ -243,11 +222,6 @@ ENDIF
 !init LLAND_USE
 LLAND_USE=.FALSE.
 !
-ALLOCATE(ZSEA   (NGPTOT))
-ALLOCATE(ZNATURE(NGPTOT))
-ALLOCATE(ZWATER (NGPTOT))
-ALLOCATE(ZTOWN  (NGPTOT))
-!
 ZSEA    = 0.
 ZNATURE = 0.
 ZWATER  = 0.
@@ -267,25 +241,7 @@ IF (LLOUT .AND. PRESENT (PITM)) &
 
 DEALLOCATE(YSV)
 
-DEALLOCATE(ZCO2)
-DEALLOCATE(ZRHODREF)
-DEALLOCATE(ZZENITH)
-DEALLOCATE(ZAZIM)
-DEALLOCATE(ZSEA          )
-DEALLOCATE(ZWATER        )
-DEALLOCATE(ZNATURE       )
-DEALLOCATE(ZTOWN         )
-
-IF (.FALSE.) CALL SURFEX_FIELD_BUF_DUMP (YSURFEX_CACHE_IN, LDVAL=.TRUE., &
-                                       & KUNIT=20, LDREADONLY=.TRUE.)
-IF (LFMREAD) CALL SURFEX_FIELD_BUF_DEALLOC (YSURFEX_CACHE_IN)
-
-CALL GOTO_SURFEX(1,.TRUE.)
-
-IF (LFMREAD) THEN
-  IF (CFILE /= '') CALL FMCLOS (CFILE, 'KEEP', COUT, IREP)
-  CALL FMCLOS (CFILEPGD, 'KEEP', COUT, IREP)
-ENDIF
+YSURFEX_ARO_CUR => YSURFEX_ARO_ALL (1)
 
 IF (LHOOK) CALL DR_HOOK('AROINI_SURFC',1,ZHOOK_HANDLE)
 
@@ -293,51 +249,45 @@ CONTAINS
 
 SUBROUTINE PROCESS_SURFEX_BLOCK(IBLOCK)
 USE MODD_IO_SURF_ARO, ONLY :  NINDX1, NINDX2, NKPROMA, NBLOCK
+USE MODE_MODELN_SURFEX_HANDLER, ONLY : ICURRENT_MODEL
 INTEGER, INTENT(IN) :: IBLOCK
 !
-REAL, DIMENSION(:,:), ALLOCATABLE :: ZW1, ZW2
-REAL, DIMENSION(:),   ALLOCATABLE :: ZW3, ZW4
-CHARACTER (LEN=3)                 :: CLINIT
+REAL, DIMENSION(NPROMA,ISWB) :: ZW1, ZW2
+REAL, DIMENSION(NPROMA)      :: ZW3, ZW4, ZW5
 INTEGER                           :: IIVAR
 INTEGER                           :: IOBS
+
+  ICURRENT_MODEL = NBLOCK
 
   NBLOCK   = IBLOCK
   NINDX1   = 1+(NBLOCK-1)*NPROMA
   NINDX2   = MIN(NBLOCK*NPROMA,IGPCOMP)
   NKPROMA  = NINDX2-NINDX1+1
 
-  CALL GOTO_SURFEX(NBLOCK,.TRUE.)
+  YSURFEX_ARO_CUR => YSURFEX_ARO_ALL (NBLOCK)
 
-  ALLOCATE (ZW1(NKPROMA,ISWB), ZW2(NKPROMA,ISWB), ZW3(NKPROMA), ZW4(NKPROMA))
-
-  IF (PRESENT (CDINIT)) THEN
-    CLINIT = CDINIT
-  ELSEIF (CFILE == '') THEN
-    CLINIT = 'PGD'
-  ELSE
-    CLINIT = 'ALL'
-  ENDIF
-
-  CALL INIT_SURF_ATM_n ('AROME ', CLINIT, LLAND_USE, NKPROMA, ISV, ISWB,         &
-                      & YSV, ZCO2(NINDX1:NINDX2), ZRHODREF(NINDX1:NINDX2),       &
-                      & ZZENITH(NINDX1:NINDX2), ZAZIM(NINDX1:NINDX2), ZSW_BANDS, &
-                      & ZW1, ZW2, ZW3, ZW4,                                      &
-                      & NDATE_IN(1), NDATE_IN(2), NDATE_IN(3), XTIME_IN,         &
+  CALL INIT_SURF_ATM_N (YSURFEX_ARO_CUR, 'AROME ', 'ALL', LLAND_USE, NKPROMA, ISV, ISWB,            &
+                      & YSV, ZCO2(NINDX1:NINDX2), ZRHODREF(NINDX1:NINDX2),                          &
+                      & ZZENITH(NINDX1:NINDX2), ZAZIM(NINDX1:NINDX2), ZSW_BANDS,                    &
+                      & ZW1(1:NKPROMA,1:ISWB), ZW2(1:NKPROMA,1:ISWB),                               &
+                      & ZW3(1:NKPROMA),        ZW4(1:NKPROMA),        ZW5(1:NKPROMA),               &
+                      & NDATE_IN(1), NDATE_IN(2), NDATE_IN(3), XTIME_IN,                            &
                       & '                            ','      ',  'OK')
 
   IF (LLOUT) THEN
     DO JLAYER =1, ISWB
-      IF (PRESENT (PDIR_ALB)) PDIR_ALB(NINDX1:NINDX2,JLAYER) = ZW1(:,JLAYER)
-      IF (PRESENT (PSCA_ALB)) PSCA_ALB(NINDX1:NINDX2,JLAYER) = ZW2(:,JLAYER)
-      IF (PRESENT (PEMIS   )) PEMIS (NINDX1:NINDX2) = ZW3(:)
-      IF (PRESENT (PTSRAD  )) PTSRAD(NINDX1:NINDX2) = ZW4(:)
+      IF (PRESENT (PDIR_ALB)) PDIR_ALB(NINDX1:NINDX2,JLAYER) = ZW1(1:NKPROMA,JLAYER)
+      IF (PRESENT (PSCA_ALB)) PSCA_ALB(NINDX1:NINDX2,JLAYER) = ZW2(1:NKPROMA,JLAYER)
+      IF (PRESENT (PEMIS   )) PEMIS (NINDX1:NINDX2) = ZW3(1:NKPROMA)
+      IF (PRESENT (PTSRAD  )) PTSRAD(NINDX1:NINDX2) = ZW4(1:NKPROMA)
     END DO
 
   ENDIF
 
-  CALL GET_FRAC_n('AROME ',NKPROMA,ZSEA   (NINDX1:NINDX2),ZWATER(NINDX1:NINDX2), &
-                                   ZNATURE(NINDX1:NINDX2),ZTOWN (NINDX1:NINDX2)  )
+  CALL GET_FRAC_N(YSURFEX_ARO_CUR%U, 'AROME ',NKPROMA,ZSEA   (NINDX1:NINDX2),ZWATER(NINDX1:NINDX2), &
+                  ZNATURE(NINDX1:NINDX2),ZTOWN (NINDX1:NINDX2)  )
 
+#ifdef USE_SODA
   ! Assign the control/perturbed state vectors if running EKF
   IF ( LASSIM .AND. CASSIM_ISBA == "EKF" ) THEN
     IF (SUM(INCV) /= NVAR) THEN
@@ -346,8 +296,8 @@ INTEGER                           :: IOBS
     ENDIF
 
     IF ( ZIVAR == 0 ) THEN   
-      ALLOCATE(XF(NSIZE_NATURE,NPATCH,NVAR+1,NVAR))
-      ALLOCATE(YF_PATCH(NSIZE_NATURE,NPATCH,NVAR+1,NOBSTYPE))
+      ALLOCATE(XF(YSURFEX_ARO_CUR%U%NSIZE_NATURE,YSURFEX_ARO_CUR%IM%I%NPATCH,NVAR+1,NVAR))
+      ALLOCATE(YF_PATCH(YSURFEX_ARO_CUR%U%NSIZE_NATURE,YSURFEX_ARO_CUR%IM%I%NPATCH,NVAR+1,NOBSTYPE))
     ENDIF
     IF (( ZIVAR > 0 ) .AND. (ZIVAR <= (NVAR + 1) ))  THEN
       ! Set the global state values for this control value
@@ -359,7 +309,7 @@ INTEGER                           :: IOBS
           CASE("HU2M")
             YF_PATCH(:,:,ZIVAR,IOBS) = XAHU2M_ISBA(:,:)
           CASE("WG1")
-            YF_PATCH(:,:,ZIVAR,IOBS) = XWG(:,1,:)
+            YF_PATCH(:,:,ZIVAR,IOBS) = YSURFEX_ARO_CUR%IM%I%XWG(:,1,:)
           CASE DEFAULT
             CALL ABOR1_SFX("Mapping of "//XOBS(IOBS)//" is not defined in AROINI_SURFC!")
         END SELECT
@@ -369,13 +319,13 @@ INTEGER                           :: IOBS
       DO IIVAR = 1,NVAR
         SELECT CASE (TRIM(XVAR(IIVAR)))
           CASE("TG1")
-            XF(:,:,ZIVAR,IIVAR) = XTG(:,1,:)
+            XF(:,:,ZIVAR,IIVAR) = YSURFEX_ARO_CUR%IM%I%XTG(:,1,:)
           CASE("TG2")
-            XF(:,:,ZIVAR,IIVAR) = XTG(:,2,:)
+            XF(:,:,ZIVAR,IIVAR) = YSURFEX_ARO_CUR%IM%I%XTG(:,2,:)
           CASE("WG1")
-            XF(:,:,ZIVAR,IIVAR) = XWG(:,1,:)
+            XF(:,:,ZIVAR,IIVAR) = YSURFEX_ARO_CUR%IM%I%XWG(:,1,:)
           CASE("WG2")
-            XF(:,:,ZIVAR,IIVAR) = XWG(:,2,:)
+            XF(:,:,ZIVAR,IIVAR) = YSURFEX_ARO_CUR%IM%I%XWG(:,2,:)
           CASE DEFAULT
             CALL ABOR1_SFX("Mapping of "//TRIM(XVAR(IIVAR))//" is not defined in AROINI_SURFC!")
         END SELECT
@@ -383,8 +333,7 @@ INTEGER                           :: IOBS
     ENDIF
     ZIVAR=ZIVAR+1
   ENDIF  
-
-  DEALLOCATE (ZW1, ZW2, ZW3, ZW4)
+#endif
 
 END SUBROUTINE PROCESS_SURFEX_BLOCK
 

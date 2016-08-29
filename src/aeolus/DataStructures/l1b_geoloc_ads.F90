@@ -36,6 +36,11 @@ module L1B_Geoloc_ADS
   !                         consistent with the other datasets
   !  07-Jul-2011 J. de Kloe remove workarounds to read old L1B file versions
   !  16-Feb-2012 J. de kloe simplify Get_ByteSize* functions
+  !  15-Jan-2014 J. de Kloe adapted to L1B v6.02
+  !  10-Feb-2014 J. de Kloe adapt case statements to F90 standard
+  !  06-Mar-2014 J. de Kloe move to buffering file IO for binary files
+  !  17-Mar-2014 J. de Kloe add workaround_allow_nonzerocontent in 2 more calls
+  !  08-Apr-2014 J. de Kloe remove workaround_allow_nonzerocontent
   !
   !  #]
   !  #[ Modules used
@@ -58,7 +63,7 @@ module L1B_Geoloc_ADS
        SetIntAl_or_missing, SetIntAs_or_missing, &
        c_bytelen_DateTime, c_bytelen_FAdoxy, c_bytelen_IntAl, &
        c_bytelen_IntAs, c_bytelen_IntAus, DateTimeMissing
-  USE DirectBinaryIO, only: SetFilePointer
+  USE DirectBinaryIO, only: SetFilePointer, DirectBinaryIO_fileunit_type
   USE LunManager, only: fileunit_stdout
   USE Logging, only: Init_Logging, logmsg, &
                      log_debug,log_info,log_progress,log_warn,log_error
@@ -68,7 +73,7 @@ module L1B_Geoloc_ADS
   !  #[ type definitions
   implicit none
 
-  TYPE Obs_AOCS_type ! see sec. 5.3.1, table 5-19, of L1B_iodd v3.10
+  TYPE Obs_AOCS_type ! see sec. 5.3.1, table 5-4, of L1B_iodd v4.02
      type(DateTimeType) :: obs_centroid_datetime ! UTC
      real(FAdoxy)       :: X_Position        ! m
      real(FAdoxy)       :: Y_Position        ! m
@@ -82,7 +87,7 @@ module L1B_Geoloc_ADS
      ! spare 8 bytes
   END TYPE Obs_AOCS_type
 
-  TYPE Meas_AOCS_type ! see sec. 5.3.1, table and 5-20, of L1B_iodd v3.10
+  TYPE Meas_AOCS_type ! see sec. 5.3.1, table and 5-5, of L1B_iodd v4.02
      type(DateTimeType) :: meas_centroid_datetime ! UTC
      real(FAdoxy)       :: X_Position        ! m
      real(FAdoxy)       :: Y_Position        ! m
@@ -96,7 +101,7 @@ module L1B_Geoloc_ADS
      ! spare 8 bytes
   END TYPE Meas_AOCS_type
 
-  ! see sec. 5.3.1, table 5-24, of L1B_iodd v3.10
+  ! see sec. 5.3.1, table 5-9, of L1B_iodd v4.02
   TYPE Rangebin_Obs_Geoloc_type
      integer(IntAl) :: lon_of_height_bin ! 10^-6 deg E
      integer(IntAl) :: lat_of_height_bin ! 10^-6 deg N
@@ -108,8 +113,7 @@ module L1B_Geoloc_ADS
      real(FAdoxy)   :: satellite_range_of_height_bin ! m
   END TYPE Rangebin_Obs_Geoloc_type
 
-  ! introduced in files of L1B v.1.11, 
-  ! see sec. 5.3.1, table 5-25, of L1B_iodd v3.10
+  ! see sec. 5.3.1, table 5-10, of L1B_iodd v4.02
   TYPE Geoloc_of_DEM_Intersect_type
      integer(IntAl) :: lat_of_DEM_intersection     ! 10^-6 deg N
      integer(IntAl) :: lon_of_DEM_intersection     ! 10^-6 deg E
@@ -117,14 +121,14 @@ module L1B_Geoloc_ADS
      integer(IntAl) :: arg_of_lat_DEM_intersection ! 10^-6 deg N, w.r.t. ANX
   END TYPE Geoloc_of_DEM_Intersect_type
 
-  ! see sec. 5.3.1, table 5-29, of L1B_iodd v3.10
+  ! see sec. 5.3.1, table 5-14, of L1B_iodd v4.02
   TYPE Rangebin_Meas_Geoloc_type
      integer(IntAl) :: lon_of_height_bin ! 10^-6 deg E
      integer(IntAl) :: lat_of_height_bin ! 10^-6 deg N
      real(FAdoxy)   :: alt_of_height_bin ! m
   END TYPE Rangebin_Meas_Geoloc_type
 
-  ! see sec. 5.3.1, tables 5-21+5-22+5-23, of L1B_iodd v3.10
+  ! see sec. 5.3.1, tables 5-6+5-7+5-8, of L1B_iodd v4.02
   TYPE Obs_Geolocation_type 
      TYPE(Rangebin_Obs_Geoloc_type), &
           dimension(:),pointer:: Mie_Rangebin_Geoloc
@@ -137,7 +141,7 @@ module L1B_Geoloc_ADS
      ! spare: 8 bytes 
   END TYPE Obs_Geolocation_type
 
-  ! see sec. 5.3.1, tables 5-26+5-27+5-28, of L1B_iodd v3.10
+  ! see sec. 5.3.1, tables 5-11+5-12+5-13, of L1B_iodd v4.02
   TYPE Meas_Geolocation_type  
      TYPE(Rangebin_Meas_Geoloc_type), &
           dimension(:),pointer:: Mie_Rangebin_Geoloc
@@ -149,7 +153,7 @@ module L1B_Geoloc_ADS
      ! spare: 8 bytes 
   END TYPE Meas_Geolocation_type
 
-  ! see sec. 5.3.1, table 5-18, of L1B_iodd v3.10
+  ! see sec. 5.3.1, table 5-3, of L1B_iodd v4.02
   TYPE L1B_Geoloc_ADS_type
      type(DateTimeType)                          :: start_of_obs_datetime ! UTC
      integer(IntAus)                             :: Raw_Instrument_Function
@@ -296,7 +300,8 @@ contains
   subroutine Write_Obs_AOCS(Obs_AOCS, fileunit, error_flag)
     !  #[
     TYPE(Obs_AOCS_type), intent(in)  :: Obs_AOCS     ! input
-    integer,             intent(in)  :: fileunit     ! input
+    !integer,             intent(in)  :: fileunit     ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     integer,             intent(out) :: error_flag   ! output
 
     error_flag = no_error
@@ -350,7 +355,8 @@ contains
     !  #]
   subroutine Read_Obs_AOCS(fileunit,Obs_AOCS,error_flag)
     !  #[
-    integer,             intent(in)  :: fileunit     ! input
+    !integer,             intent(in)  :: fileunit     ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     TYPE(Obs_AOCS_type), intent(out) :: Obs_AOCS     ! result
     integer,             intent(out) :: error_flag   ! result
 
@@ -551,7 +557,8 @@ contains
   subroutine Write_Meas_AOCS(Meas_AOCS, fileunit, error_flag)
     !  #[
     TYPE(Meas_AOCS_type), intent(in)  :: Meas_AOCS    ! input
-    integer,              intent(in)  :: fileunit     ! input
+    !integer,              intent(in)  :: fileunit     ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     integer,              intent(out) :: error_flag   ! output
 
     error_flag = no_error
@@ -605,7 +612,8 @@ contains
     !  #]
   subroutine Read_Meas_AOCS(fileunit,Meas_AOCS,error_flag)
     !  #[
-    integer,             intent(in)  :: fileunit     ! input
+    !integer,             intent(in)  :: fileunit     ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     TYPE(Meas_AOCS_type), intent(out) :: Meas_AOCS     ! result
     integer,             intent(out) :: error_flag   ! result
 
@@ -758,9 +766,9 @@ contains
     if (error_flag .ne. no_error) return
 
     select case(Rangebin_Obs_Geoloc%Target_to_Sun_Visib_Flag)
-    case(-1)
+    case(-1_IntAs)
        txt = " [sun center NOT visible]"
-    case(1)
+    case(1_IntAs)
        txt = " [sun center visible]"
     case(missing_indicator_IntAs)
        txt = ""
@@ -810,7 +818,8 @@ contains
   subroutine Write_Rangebin_Obs_Geoloc(Rangebin_Geoloc,fileunit,error_flag)
     !  #[
     TYPE(Rangebin_Obs_Geoloc_type), intent(in)  :: Rangebin_Geoloc ! input
-    integer,                        intent(in)  :: fileunit        ! input
+    !integer,                        intent(in)  :: fileunit        ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     integer,                        intent(out) :: error_flag      ! output
     
     error_flag = no_error
@@ -858,7 +867,8 @@ contains
     !  #]
   subroutine Read_Rangebin_Obs_Geoloc(fileunit,Rangebin_Geoloc,error_flag)
     !  #[
-    integer,                        intent(in)  :: fileunit        ! input
+    !integer,                        intent(in)  :: fileunit        ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     TYPE(Rangebin_Obs_Geoloc_type), intent(out) :: Rangebin_Geoloc ! result
     integer,                        intent(out) :: error_flag      ! result
     
@@ -1004,7 +1014,8 @@ contains
     !  #[
     TYPE(Geoloc_of_DEM_Intersect_type), &
              intent(in)  :: Geoloc_of_DEM_Intersect ! input
-    integer, intent(in)  :: fileunit                ! input
+    !integer, intent(in)  :: fileunit                ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     integer, intent(out) :: error_flag              ! output
     
     error_flag = no_error
@@ -1038,7 +1049,8 @@ contains
   subroutine Read_Geoloc_of_DEM_Intersect(fileunit,Geoloc_of_DEM_Intersect,&
                                           error_flag)
     !  #[
-    integer,                            intent(in)  :: fileunit        ! input
+    !integer,                            intent(in)  :: fileunit        ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     TYPE(Geoloc_of_DEM_Intersect_type), intent(out) :: Geoloc_of_DEM_Intersect ! result
     integer,                            intent(out) :: error_flag      ! result
     
@@ -1154,7 +1166,8 @@ contains
   subroutine Write_Rangebin_Meas_Geoloc(Rangebin_Geoloc, fileunit, error_flag)
     !  #[
     TYPE(Rangebin_Meas_Geoloc_type), intent(in)  :: Rangebin_Geoloc ! input
-    integer,                         intent(in)  :: fileunit        ! input
+    !integer,                         intent(in)  :: fileunit        ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     integer,                         intent(out) :: error_flag      ! output
     
     error_flag = no_error
@@ -1178,7 +1191,8 @@ contains
     !  #]
   subroutine Read_Rangebin_Meas_Geoloc(fileunit,Rangebin_Geoloc,error_flag)
     !  #[
-    integer,                         intent(in)  :: fileunit        ! input
+    !integer,                         intent(in)  :: fileunit        ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     TYPE(Rangebin_Meas_Geoloc_type), intent(out) :: Rangebin_Geoloc ! result
     integer,                         intent(out) :: error_flag      ! result
     
@@ -1405,15 +1419,16 @@ contains
                  8_IntAl ! spare bytes
 
     ! typical sizes:
-    ! memory size = 25*42 + 25*42 + (20) + 2*8     = 2136 bytes
-    ! file   size = 25*42 + 25*42 + (20) + 2*8 + 8 = 2144 bytes
+    ! memory size = 25*42 + 25*42 + 20 + 2*8     = 2136 bytes
+    ! file   size = 25*42 + 25*42 + 20 + 2*8 + 8 = 2144 bytes
     
   end function GetByteSize_Obs_Geolocation
     !  #]
   subroutine Write_Obs_Geolocation(Obs_Geoloc, fileunit, error_flag)
     !  #[
     TYPE(Obs_Geolocation_type), intent(in)  :: Obs_Geoloc          ! input
-    integer,                    intent(in)  :: fileunit            ! input
+    !integer,                    intent(in)  :: fileunit            ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     integer,                    intent(out) :: error_flag          ! result
 
     ! local variables
@@ -1468,7 +1483,8 @@ contains
   subroutine Read_Obs_Geolocation(fileunit, Obs_Geoloc, N_range_gates, &
                                   error_flag)
     !  #[
-    integer,                    intent(in)    :: fileunit            ! input
+    !integer,                    intent(in)    :: fileunit            ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     TYPE(Obs_Geolocation_type), intent(inout) :: Obs_Geoloc          ! result
     integer,                    intent(in)    :: N_range_gates       ! input
     !                           (used for checking validity of the dataset !)
@@ -1738,15 +1754,16 @@ contains
                  8 ! spare bytes
 
     ! typical sizes:
-    ! memory size = 25*16 + 25*16 + (20) + 1*8     = 828 bytes
-    ! file   size = 25*16 + 25*16 + (20) + 1*8 + 8 = 836 bytes
+    ! memory size = 25*16 + 25*16 + 20 + 1*8     = 828 bytes
+    ! file   size = 25*16 + 25*16 + 20 + 1*8 + 8 = 836 bytes
     
   end function GetByteSize_Meas_Geolocation
     !  #]
   subroutine Write_Meas_Geolocation(Meas_Geoloc, fileunit, error_flag)
     !  #[
     TYPE(Meas_Geolocation_type), intent(inout) :: Meas_Geoloc    ! input
-    integer,                     intent(in)    :: fileunit       ! input
+    !integer,                     intent(in)    :: fileunit       ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     integer,                     intent(out)   :: error_flag     ! output
     
     ! local variables
@@ -1795,7 +1812,8 @@ contains
   subroutine Read_Meas_Geolocation(fileunit, Meas_Geoloc, N_range_gates, &
                                    error_flag)
     !  #[
-    integer,                     intent(in)    :: fileunit       ! input
+    !integer,                     intent(in)    :: fileunit       ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     TYPE(Meas_Geolocation_type), intent(inout) :: Meas_Geoloc    ! result
     integer,                     intent(in)    :: N_range_gates  ! input
     !                            (used for checking validity of the dataset !)
@@ -2109,20 +2127,17 @@ contains
             s * GetByteSize_Meas_Geolocation(Geoloc_ADS%Meas_Geoloc(1))
     end if
 
-    ! typical sizes (for file versions 1.10 and before)
-    ! memory size = 1*12 +       84 + 20*84 + 2132 + 20*824 = 20388
-    ! file   size = 1*12 +       92 + 20*92 + 2140 + 20*832 = 20724
-
-    ! typical sizes (for file versions 1.11 and later)
-    ! memory size = 1*12 + 1*4 + 84 + 20*84 + 2136 + 20*828 = 20476
-    ! file   size = 1*12 + 1*2 + 92 + 20*92 + 2144 + 20*836 = 20810
+    ! typical sizes
+    ! memory size = 1*12 + 1*4 + 84 + 30*84 + 2136 + 30*828 = 29596
+    ! file   size = 1*12 + 1*2 + 92 + 30*92 + 2144 + 30*836 = 30090
     
   end function GetByteSize_L1B_Geoloc_ADS
     !  #]
   subroutine Write_L1B_Geoloc_ADS(Geoloc_ADS, fileunit, error_flag)
     !  #[
     TYPE(L1B_Geoloc_ADS_type), pointer     :: Geoloc_ADS    ! input
-    integer,                   intent(in)  :: fileunit      ! input
+    !integer,                   intent(in)  :: fileunit      ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     integer,                   intent(out) :: error_flag    ! result
 
     ! local variables
@@ -2188,7 +2203,8 @@ contains
   subroutine Read_L1B_Geoloc_ADS(fileunit, N_Meas_Max,&
                                  N_range_gates, Geoloc_ADS, error_flag)
     !  #[
-    integer,                   intent(in)  :: fileunit      ! input
+    !integer,                   intent(in)  :: fileunit      ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     integer,                   intent(in)  :: N_Meas_Max    ! input
     !                       (used for checking validity of the dataset !)
     integer,                   intent(in)  :: N_range_gates ! input

@@ -10,14 +10,16 @@ program TestL2B_AMD_PCD_ADS
   !   07-Mar-2012 J. de Kloe adapted to changes in l2b_amd_pcd_ads
   !   22-Mar-2012 J. de Kloe remove some obsolete variables
   !   02-Nov-2012 J. de Kloe remove unused use imports
+  !   27-Feb-2014 J. de Kloe adapt to changes in DirectBinary module
+  !   03-Mar-2014 J. de Kloe move to buffering file IO for binary files
   !
   !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L2B_AMD_PCD_ADS
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module, &
-       Close_DirectBinaryIO_module, &
-       OpenDirectBinaryFile, CloseDirectBinaryFile, BigEndian
+       OpenDirectBinaryFile, CloseDirectBinaryFile, BigEndian, &
+       DirectBinaryIO_fileunit_type
   USE EE_CFI_Datatypes, only: IntAus, IntAl
   ! support modules
   USE ErrorHandler, only: no_error !, error_opening_file, error_deleting_file
@@ -29,7 +31,8 @@ program TestL2B_AMD_PCD_ADS
   implicit none
   TYPE(L2B_AMD_Screening_Type) :: test_L2B_AMD_Screening
   TYPE(L2B_AMD_PCD_ADS_type) :: test_L2B_AMD_PCD_ADS
-  integer :: fileunit, error_flag, s_actual, s
+  integer :: error_flag, s_actual, s
+  TYPE(DirectBinaryIO_fileunit_type) :: fileunit
   character(len=*), parameter :: filename_test = "testfile_L2B_AMD_pcd.bin"
   !  #]
   print *,"testing l2b_amd_pcd_ads module"
@@ -39,8 +42,7 @@ program TestL2B_AMD_PCD_ADS
   error_flag = no_error
 
   ! this automatically selects the proper byteswapping to be used if needed
-  call Init_DirectBinaryIO_module(standalone_version=.true.,&
-                                  FileByteOrder=BigEndian,&
+  call Init_DirectBinaryIO_module(FileByteOrder=BigEndian,&
                                   error_flag=error_flag)
   call catch_error(error_flag,"Init_DirectBinaryIO_module")
   !  #]
@@ -60,7 +62,8 @@ program TestL2B_AMD_PCD_ADS
                                error_flag=error_flag)
   call catch_error(error_flag,"Write_L2B_AMD_Screening")
   
-  call CloseDirectBinaryFile(fileunit)
+  call CloseDirectBinaryFile(fileunit, error_flag)
+  call catch_error(error_flag, "CloseDirectBinaryFile")
 
   ! init again 
   print *,"=== test init"
@@ -74,7 +77,9 @@ program TestL2B_AMD_PCD_ADS
   call Read_L2B_AMD_Screening(fileunit, test_L2B_AMD_Screening, error_flag)
   call catch_error(error_flag,"Read_L2B_AMD_Screening")
   
-  call CloseDirectBinaryFile(fileunit)
+  call CloseDirectBinaryFile(fileunit, error_flag)
+  call catch_error(error_flag, "CloseDirectBinaryFile")
+
   ! print test
   print *,"=== test print"
   call Print_L2B_AMD_Screening(test_L2B_AMD_Screening,&
@@ -110,7 +115,8 @@ program TestL2B_AMD_PCD_ADS
   call Write_L2B_AMD_PCD_ADS(fileunit,test_L2B_AMD_PCD_ADS, error_flag)
   call catch_error(error_flag,"Write_L2B_AMD_PCD_ADS")
   
-  call CloseDirectBinaryFile(fileunit)
+  call CloseDirectBinaryFile(fileunit, error_flag)
+  call catch_error(error_flag, "CloseDirectBinaryFile")
 
   ! init again 
   print *,"=== test init"
@@ -124,7 +130,9 @@ program TestL2B_AMD_PCD_ADS
   call Read_L2B_AMD_PCD_ADS(fileunit,test_L2B_AMD_PCD_ADS,error_flag)
   call catch_error(error_flag,"Read_L2B_AMD_PCD_ADS")
   
-  call CloseDirectBinaryFile(fileunit)
+  call CloseDirectBinaryFile(fileunit, error_flag)
+  call catch_error(error_flag, "CloseDirectBinaryFile")
+
   ! print test
   print *,"=== test print"
   call Print_L2B_AMD_PCD_ADS(test_L2B_AMD_PCD_ADS, &
@@ -155,11 +163,6 @@ program TestL2B_AMD_PCD_ADS
   call catch_error(error_flag,"remove_file")
 
   print *,"Done testing type: AMD_PCD_ADS_Type"
-  !  #]
-  !  #[ close down
-  call Close_DirectBinaryIO_module(standalone_version=.true.,&
-                                   error_flag=error_flag)
-  call catch_error(error_flag,"Close_DirectBinaryIO_module")
   !  #]
   print *,"test ended succesfull"
 

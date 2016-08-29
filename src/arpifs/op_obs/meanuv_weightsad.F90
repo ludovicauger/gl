@@ -59,9 +59,9 @@ SUBROUTINE MEANUV_WEIGHTSAD(KDLEN,KLEN,KDCOUNT,KLEV,CD_COBS_OPER,PTAU,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE yomlun   , ONLY : NULERR
+USE YOMLUN   , ONLY : NULERR
 
-IMPLICIT none
+IMPLICIT NONE
 
 ! Arguments
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN ! 1st dimension, Max number of members in set
@@ -163,8 +163,8 @@ CASE ('Boxcar average')
          &        SUM(- ZW5(JOBS,:) / (2.0_JPRB*ZPDELTA5)**2 * PW(JOBS,:))
 
       ELSE
-        WRITE(nulerr,*) 'WARNING meanuv_weigthsad: Detected zero weights for box average.'
-        WRITE(nulerr,*) PW5(JOBS,:)
+        WRITE(NULERR,*) 'WARNING meanuv_weigthsad: Detected zero weights for box average.'
+        WRITE(NULERR,*) PW5(JOBS,:)
       ENDIF   
 
       IF ( PPRESF5(JOBS,ILEV) > ZPAMVBOT ) THEN

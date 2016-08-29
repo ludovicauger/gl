@@ -8,33 +8,33 @@ USE BATOR_MODULE
 USE BATOR_INIT_MOD
 USE BATOR_DECODBUFR_MOD
 USE BATOR_DECODGRIB_MOD
-USE BATOR_UTIL_MOD
+USE BATOR_DECODNETCDF_MOD
 USE BATOR_SAISIES_MOD
-
-#ifdef USE_HDF5
-USE HDF5
-USE BATOR_DECODHDF5_MOD
-#endif
+USE NETCDF
+USE BATOR_DATETIME_MOD
 
 IMPLICIT NONE
 
 !=============================================================
 !  D. Puech   CNRM/GMAP/AAD    01/2000
-!
+!  F. Guillaume                07/2015
 !  Sous-programmes 
 !     bator_lecobsoul, bator_lecobsoul0
-!     bator_lecbufr, bator_lecbufr0
-!     bator_lecgrib
+!     bator_lecbufr0
+!     bator_lecgrib, bator_lecgrib0
 !     bator_leclndiap   : lecture liste noire
 !     bator_leclloc : lecture liste locale  LISTE_LOC
 !     bator_leclnchaine
-!     ReadBufrConfig : lecture de param.cfg
+!     bator_lecnetcdf0
+!     ReadBatormap : lecture du fichier batormap
+!     ReadBufrConfig : lecture de param.cfg for BUFR files
 !     ReadGpssolWhiteList : lecture de liste blanche GPSSOL
+!     ReadNetcdfConfig : lecture de param.cfg for NETCDF files
 !=============================================================
 
 CONTAINS
 
-SUBROUTINE bator_lecobsoul(kfic,kobs,kw)
+SUBROUTINE bator_lecobsoul(kfic,nomfic,kobs,kw,TabSlots)
 
 !-------------------------------------------------------------
 !  D. Puech   CNRM/GMAP/AAD    01/2000
@@ -49,6 +49,7 @@ SUBROUTINE bator_lecobsoul(kfic,kobs,kw)
 !        F. Guillaume  18/06/2010 call Abor1 instead using STOP
 !-------------------------------------------------------------
 
+  TYPE(TDate),DIMENSION(:),INTENT(IN) :: TabSlots
   INTEGER(KIND=JPIM), INTENT(IN)    :: kfic              
   INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs
   INTEGER(KIND=JPIB), INTENT(INOUT) :: kw
@@ -58,17 +59,19 @@ SUBROUTINE bator_lecobsoul(kfic,kobs,kw)
   INTEGER(KIND=JPIM),DIMENSION(6)   :: itdate
   REAL(KIND=JPRB), ALLOCATABLE      :: ztempo(:,:) 
   REAL(KIND=JPRB)                   :: ZHOOK_HANDLE
-  CHARACTER(LEN=15)                 :: nomfic
+  CHARACTER(LEN=*),intent(in)                 :: nomfic
   CHARACTER(LEN=256)                :: cl_error
+!FGFG
+  REAL(KIND=JPRB)                   :: rtrash
 
 ! - 1 - initialisations
 !--------------------------------------
   IF (LHOOK) CALL DR_HOOK('BATOR_LECOBSOUL',0,ZHOOK_HANDLE)
-  IF (TREF_FICOBS(kfic)%nomfic /= '') THEN
-    WRITE(nomfic,'(''OBSOUL.'',a8)') TREF_FICOBS(kfic)%nomfic
-  ELSE
-    nomfic = 'OBSOUL'
-  ENDIF
+!  IF (TREF_FICOBS(kfic)%nomfic /= '') THEN
+!    WRITE(nomfic,'(''OBSOUL.'',a8)') TREF_FICOBS(kfic)%nomfic
+!  ELSE
+!    nomfic = 'OBSOUL'
+!  ENDIF
 
 ! - 2 - initialisations
 !--------------------------
@@ -82,7 +85,7 @@ SUBROUTINE bator_lecobsoul(kfic,kobs,kw)
 ! - 3 - ouverture du fichier issu de l'extraction
 !       lectures initiales
 !-------------------------------------------------------------
-  OPEN (NULOBI,FILE=nomfic,FORM='FORMATTED',STATUS='OLD',ERR=901)
+  OPEN (NULOBI,FILE=trim(nomfic),FORM='FORMATTED',STATUS='OLD',ERR=901)
  
   READ (NULOBI,*,ERR=902) ival,ival
 
@@ -92,13 +95,13 @@ SUBROUTINE bator_lecobsoul(kfic,kobs,kw)
     WRITE(BATOUT,*) 'Lecture historique - sans bloc 200'
     DO jobs=1,TREF_FICOBS(kfic)%nbobs
       READ (NULOBI,*,ERR=902,END=100) &
-          & ZENT(kobs+1,NCIRLN),ZENT(kobs+1,NCIOTP),ZENT(kobs+1,NCIOCH), &
+!         & ZENT(kobs+1,NCIRLN),ZENT(kobs+1,NCIOTP),ZENT(kobs+1,NCIOCH), &
+          & rtrash,ZENT(kobs+1,NCIOTP),ZENT(kobs+1,NCIOCH), &
           & ZENT(kobs+1,NCILAT),ZENT(kobs+1,NCILON),CLSID(kobs+1),       &
           & ZENT(kobs+1,NCIDAT),ZENT(kobs+1,NCIETM),ZENT(kobs+1,NCIALT), &
           & ZENT(kobs+1,NCINLV),ZENT(kobs+1,NCIRFL),ZENT(kobs+1,NCISTD), &
           & ((ztempo(jw,j),j=1,ilw),jw=1,INT(ZENT(kobs+1,NCINLV)))
-      CALL bator_formdate(INT(ZENT(kobs+1,NCIDAT)),INT(ZENT(kobs+1,NCIETM)),itdate)
-      IF (.NOT.(VerifDate(itdate))) THEN
+      IF (.NOT.(VerifDate(ReturnDateArray(NewDate(INT(ZENT(kobs+1,NCIDAT)),INT(ZENT(kobs+1,NCIETM)))),TabSlots))) THEN
         ierr = ierr+1
         CYCLE
       ENDIF
@@ -116,14 +119,14 @@ SUBROUTINE bator_lecobsoul(kfic,kobs,kw)
     WRITE(BATOUT,*) 'Lecture historique - avec bloc 200 en nombre variable'
     DO jobs=1,TREF_FICOBS(kfic)%nbobs
       READ (NULOBI,*,ERR=902,END=100) &
-          & ZENT(kobs+1,NCIRLN),ZENT(kobs+1,NCIOTP),ZENT(kobs+1,NCIOCH), &
+!         & ZENT(kobs+1,NCIRLN),ZENT(kobs+1,NCIOTP),ZENT(kobs+1,NCIOCH), &
+          & rtrash,ZENT(kobs+1,NCIOTP),ZENT(kobs+1,NCIOCH), &
           & ZENT(kobs+1,NCILAT),ZENT(kobs+1,NCILON),CLSID(kobs+1),       &
           & ZENT(kobs+1,NCIDAT),ZENT(kobs+1,NCIETM),ZENT(kobs+1,NCIALT), &
           & ZENT(kobs+1,NCINLV),ZENT(kobs+1,NCIRFL),ZENT(kobs+1,NCISTD), &
           & ((ztempo(jw,j),j=1,ilw),jw=1,INT(ZENT(kobs+1,NCINLV)))
       ii = 0
-      CALL bator_formdate(INT(ZENT(kobs+1,NCIDAT)),INT(ZENT(kobs+1,NCIETM)),itdate)
-      IF (.NOT.(VerifDate(itdate))) THEN
+      IF (.NOT.(VerifDate(ReturnDateArray(NewDate(INT(ZENT(kobs+1,NCIDAT)),INT(ZENT(kobs+1,NCIETM)))),TabSlots))) THEN
         ierr = ierr+1
         CYCLE
       ENDIF
@@ -149,13 +152,13 @@ SUBROUTINE bator_lecobsoul(kfic,kobs,kw)
     WRITE(BATOUT,*) 'Lecture historique - avec bloc 200 en nombre fixe'
     DO jobs=1,TREF_FICOBS(kfic)%nbobs
       READ (NULOBI,*,ERR=902,END=100) &
-          & ZENT(kobs+1,NCIRLN),ZENT(kobs+1,NCIOTP),ZENT(kobs+1,NCIOCH), &
+!         & ZENT(kobs+1,NCIRLN),ZENT(kobs+1,NCIOTP),ZENT(kobs+1,NCIOCH), &
+          & rtrash,ZENT(kobs+1,NCIOTP),ZENT(kobs+1,NCIOCH), &
           & ZENT(kobs+1,NCILAT),ZENT(kobs+1,NCILON),CLSID(kobs+1),       &
           & ZENT(kobs+1,NCIDAT),ZENT(kobs+1,NCIETM),ZENT(kobs+1,NCIALT), &
           & ZENT(kobs+1,NCINLV),ZENT(kobs+1,NCIRFL),ZENT(kobs+1,NCISTD), &
           & ((ztempo(jw,j),j=1,ilw),jw=1,INT(ZENT(kobs+1,NCINLV)))
-      CALL bator_formdate(INT(ZENT(kobs+1,NCIDAT)),INT(ZENT(kobs+1,NCIETM)),itdate)
-      IF (.NOT.(VerifDate(itdate))) THEN
+      IF (.NOT.(VerifDate(ReturnDateArray(NewDate(INT(ZENT(kobs+1,NCIDAT)),INT(ZENT(kobs+1,NCIETM)))),TabSlots))) THEN
         ierr = ierr+1
         CYCLE
       ENDIF
@@ -180,14 +183,14 @@ SUBROUTINE bator_lecobsoul(kfic,kobs,kw)
     WRITE(BATOUT,*) 'Lecture historique - 1 bloc 200 de taille variable'
     DO jobs=1,TREF_FICOBS(kfic)%nbobs
       READ (NULOBI,*,ERR=902,END=100) &
-          & ZENT(kobs+1,NCIRLN),ZENT(kobs+1,NCIOTP),ZENT(kobs+1,NCIOCH), &
+!         & ZENT(kobs+1,NCIRLN),ZENT(kobs+1,NCIOTP),ZENT(kobs+1,NCIOCH), &
+          & rtrash,ZENT(kobs+1,NCIOTP),ZENT(kobs+1,NCIOCH), &
           & ZENT(kobs+1,NCILAT),ZENT(kobs+1,NCILON),CLSID(kobs+1),       &
           & ZENT(kobs+1,NCIDAT),ZENT(kobs+1,NCIETM),ZENT(kobs+1,NCIALT), &
           & ZENT(kobs+1,NCINLV),ZENT(kobs+1,NCIRFL),ZENT(kobs+1,NCISTD), &
           & (ZENTSUP(kobs+1,j),j=1,ilnsup+1),                        &
           & ((ZWAGON(kw+jw,j),j=1,ilw),jw=1,INT(ZENT(kobs+1,NCINLV)))
-      CALL bator_formdate(INT(ZENT(kobs+1,NCIDAT)),INT(ZENT(kobs+1,NCIETM)),itdate)
-      IF (.NOT.(VerifDate(itdate))) THEN
+      IF (.NOT.(VerifDate(ReturnDateArray(NewDate(INT(ZENT(kobs+1,NCIDAT)),INT(ZENT(kobs+1,NCIETM)))),TabSlots))) THEN
         ierr = ierr+1
         CYCLE
       ENDIF
@@ -251,7 +254,7 @@ SUBROUTINE bator_lecobsoul0(kfic)
   INTEGER(KIND=JPIM),DIMENSION(0:3) :: itb
   INTEGER(KIND=JPIM)                :: ilnsup, iretalloc
   CHARACTER(LEN=8)                  :: cval
-  CHARACTER(LEN=15)                 :: nomfic
+  CHARACTER(LEN=17)                 :: nomfic
   CHARACTER(LEN=256)                :: cl_error
   REAL(KIND=JPRB)                   :: zval
   REAL(KIND=JPRB), ALLOCATABLE      :: ztval(:)
@@ -262,8 +265,8 @@ SUBROUTINE bator_lecobsoul0(kfic)
 !-------------------------------------------------------------
   IF (LHOOK) CALL DR_HOOK('BATOR_LECOBSOUL0',0,ZHOOK_HANDLE)
 
-  IF (TREF_FICOBS(kfic)%nomfic /= '') THEN
-    WRITE(nomfic,'(''OBSOUL.'',a8)') TREF_FICOBS(kfic)%nomfic
+  IF (TRIM(TREF_FICOBS(kfic)%nomfic) /= '') THEN
+    WRITE(nomfic,'(A,".",A)') TRIM(TREF_FICOBS(kfic)%format),TRIM(TREF_FICOBS(kfic)%nomfic)
   ELSE
     nomfic='OBSOUL'
   ENDIF
@@ -279,7 +282,7 @@ SUBROUTINE bator_lecobsoul0(kfic)
     ilw=TREF_FICOBS(kfic)%ilwag
     ALLOCATE (ztval(ilw),STAT=iretalloc)
     IF (iretalloc /= 0) CALL Abor1('** ERROR : bator_lecobsoul0() cannot allocate memory for ztval(:)')
-    OPEN (NULOBI,FILE=nomfic,FORM='FORMATTED',STATUS='OLD',ERR=901)
+    OPEN (NULOBI,FILE=trim(nomfic),FORM='FORMATTED',STATUS='OLD',ERR=901)
     READ (NULOBI,*,ERR=902,END=200) ival,ival
 100 continue
     READ (NULOBI,*,ERR=902,END=200) &
@@ -314,16 +317,11 @@ SUBROUTINE bator_lecobsoul0(kfic)
     TREF_FICOBS(kfic)%ilsup=ilnsup
 
   ENDIF
-  WRITE(BATOUT,601) nomfic,TREF_FICOBS(kfic)%nbobs, &
-                  & TREF_FICOBS(kfic)%nbwag
 
   CLOSE(NULOBI)
 
   IF (LHOOK) CALL DR_HOOK('BATOR_LECOBSOUL0',1,ZHOOK_HANDLE)
   RETURN
-
-! ----- formats
-601 format(/,'fichier ',a15,' : INBOBS = ',i8,' INBWAG = ',i8)
 
 !---------- Gestion des erreurs -------------------------------
 901  continue
@@ -338,34 +336,6 @@ END SUBROUTINE bator_lecobsoul0
 
 !===============================================================================
 
-SUBROUTINE bator_lecbufr(kfic,kobs,kw)
-
-!-------------------------------------------------------------
-!  D. Puech   CNRM/GMAP/OBS    06/2004
-!  Objet : appel du programme de decodage ad-hoc
-!        F. Guillaume  18/06/2010 call Abor1 instead using STOP
-!        F. Guillaume  08/07/2010 call ExpandBufrModule
-!-------------------------------------------------------------
-
-  INTEGER(KIND=JPIM), INTENT(IN)    :: kfic    
-  INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs
-  INTEGER(KIND=JPIB), INTENT(INOUT) :: kw
-  CHARACTER(len=13)                 :: nomfic
-  REAL(KIND=JPRB)                   :: ZHOOK_HANDLE
-  INTEGER(KIND=jpim)                :: iret
-
-  IF (LHOOK) CALL DR_HOOK('BATOR_LECBUFR',0,ZHOOK_HANDLE)
-
-  WRITE(nomfic,'(''BUFR.'',a8)') TREF_FICOBS(kfic)%nomfic
-  write(batout, *) 'nomfic = ', nomfic
-  CALL ExpandBufrFile(TRIM(nomfic),kobs,kw,kfic,iret)
-
-  IF (LHOOK) CALL DR_HOOK('BATOR_LECBUFR',1,ZHOOK_HANDLE)
-
-END SUBROUTINE bator_lecbufr
-
-!===============================================================================
-
 SUBROUTINE bator_lecbufr0(kfic)
 
 !-------------------------------------------------------------
@@ -377,13 +347,8 @@ SUBROUTINE bator_lecbufr0(kfic)
   INTEGER(KIND=JPIM), INTENT(IN) :: kfic
   INTEGER(KIND=JPIM)             :: iret, iword, inbloc, nulbufr
   REAL(KIND=JPRB)                :: ZHOOK_HANDLE
-  CHARACTER(LEN=13)              :: nomfic
+  CHARACTER(LEN=17)              :: nomfic
   CHARACTER(LEN=256)             :: cl_error
-
-! Ridal: New variables
-  integer                        :: iskip, idum(100), irad
-  integer                        :: iveclength, isubsets
-  integer                        :: iveclength_fin, isubsets_fin
 
   IF (LHOOK) CALL DR_HOOK('BATOR_LECBUFR0',0,ZHOOK_HANDLE)
  
@@ -391,11 +356,7 @@ SUBROUTINE bator_lecbufr0(kfic)
 !----------------------------------
   inbloc = 0
   iret   = 0
-  iveclength_fin = 0
-  isubsets_fin   = 0
-
-  WRITE(nomfic,'(''BUFR.'',a8)') TREF_FICOBS(kfic)%nomfic
-  write(batout,*) ' nomfic0  = ', nomfic
+  WRITE(nomfic,'(A,".",A)') TRIM(TREF_FICOBS(kfic)%format),TRIM(TREF_FICOBS(kfic)%nomfic)
   CALL pbopen(nulbufr,TRIM(nomfic),'r',iret)
   IF (iret /= 0) CALL Abor1('ERR : lecbufr0  Pb ouverture ')
   iret = 0
@@ -409,34 +370,6 @@ SUBROUTINE bator_lecbufr0(kfic)
   IF (iret /= 0) CALL Abor1('ERR : lecbufr0  Pb lecture bus012 ')
   iret   = 0
   inbloc = inbloc+ksup(6)
-
-! Ridal: Added reading of the field size
-! The final field size is determined by the 
-! maximum sizes (only veclength should differ)
-! This is only done for files created by the harmonie version of conrad.
-if((nomfic(11:12) == 'zh') .or. (nomfic(11:12) == 'vr')) then
-  IF (TREF_FICOBS(kfic)%type == 'radarv') THEN
-!    IF(KSEC1(3).EQ.85.AND.KSEC1(6).EQ.6) THEN
-       ISKIP=8*8
-       CALL GBYTES(kbuff,IDUM,ISKIP,24,0,1)
-       WRITE(6,*)'EW: LENGTH OF SEC1 = ', IDUM(1)
-       IRAD=IDUM(1)-16
-       WRITE(6,*)'EW: IRAD = ', IRAD
-       ISKIP=25*8
-       CALL GBYTES(kbuff,IDUM(1),ISKIP,16,0,1)
-       IVECLENGTH=IDUM(1)
-       WRITE(6,*)'EW: IVECLENGTH = ', IVECLENGTH
-       ISKIP=27*8
-       CALL GBYTES(kbuff,IDUM(1),ISKIP,16,0,1)
-       ISUBSETS=IDUM(1)
-       WRITE(6,*)'EW: ISUBSETS = ', ISUBSETS
-
-       if(IVECLENGTH > iveclength_fin) iveclength_fin=IVECLENGTH
-       if(ISUBSETS > isubsets_fin) isubsets_fin=ISUBSETS
-!    ENDIF
-  ENDIF
-endif
-
   GO TO 100
 200 continue
   CALL pbclose(nulbufr,iret)
@@ -447,17 +380,7 @@ endif
   ENDIF
   TREF_FICOBS(kfic)%nbsubset = 1
   IF (TREF_FICOBS(kfic)%type == 'radarv') THEN
-! Ridal: A first data thinning if the data has too high resolution.
-! In the first attempt we only thin in x-direction (not azimuth angles). 
-! It is assumed that many data points means high horizontal resolution.
-! Corresponding changes need to be made in bator_lbufr_radar_harm
-! Again only done for harmonie bufr-files
-    if((nomfic(11:12) == 'zh') .or. (nomfic(11:12) == 'vr')) then
-      if (iveclength_fin > 800) iveclength_fin=iveclength_fin/8
-      TREF_FICOBS(kfic)%coobs = iveclength_fin*isubsets_fin  ! Ridal: Calculation of coobs
-    endif
-!    IF (ksup(6) > 1) inbloc = inbloc/512 ! cas des BUFR avec 512 subsets
-    IF (ksup(6) > 1) inbloc = inbloc/ksup(6) !Ridal: Removed hard coded value
+    IF (ksup(6) > 1) inbloc = inbloc/ksup(6) ! cas des BUFR avec multiples subsets
     TREF_FICOBS(kfic)%nbsubset = inbloc
     inbloc                     = 1
   ENDIF
@@ -469,20 +392,19 @@ endif
   inbloc                  = inbloc*TREF_FICOBS(kfic)%coobs
   TREF_FICOBS(kfic)%nbobs = inbloc
   TREF_FICOBS(kfic)%nbwag = inbloc*TREF_FICOBS(kfic)%nbwag*TREF_FICOBS(kfic)%nbsubset
-  WRITE(BATOUT,601) nomfic,inbloc,TREF_FICOBS(kfic)%nbwag
 
   IF (LHOOK) CALL DR_HOOK('BATOR_LECBUFR0',1,ZHOOK_HANDLE)
   RETURN
 
 ! formats
 !---------------------------------
-601 format(/,'fichier ',a15,' : INBOBS = ',i8,' INBWAG = ',i8)
+702 format(/,'ERR : nb de wagon trop grand ',/)
 
 END SUBROUTINE bator_lecbufr0
 
 !===============================================================================
 
-SUBROUTINE bator_lecgrib(kfic,kobs,kw)
+SUBROUTINE bator_lecgrib(kfic,nomfic,kobs,kw,AnalysisDate)
 
 !-------------------------------------------------------------
 !  D. Puech   CNRM/GMAP/OBS    07/2004
@@ -490,10 +412,12 @@ SUBROUTINE bator_lecgrib(kfic,kobs,kw)
 !  F. Guillaume  18/06/2010 call Abor1 instead using STOP
 !-------------------------------------------------------------
 
+  TYPE(TDate),INTENT(IN)            :: AnalysisDate
   INTEGER(KIND=JPIM), INTENT(IN)    :: kfic
   INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs
   INTEGER(KIND=JPIB), INTENT(INOUT) :: kw
   CHARACTER(LEN=256)                :: cl_error
+  CHARACTER(LEN=*),intent(in)              :: nomfic
   REAL(KIND=JPRB)                   :: ZHOOK_HANDLE
 
   IF (LHOOK) CALL DR_HOOK('BATOR_LECGRIB',0,ZHOOK_HANDLE)
@@ -502,9 +426,9 @@ SUBROUTINE bator_lecgrib(kfic,kobs,kw)
 !---------------------
   SELECT CASE (TREF_FICOBS(kfic)%type)
     CASE ('sev')
-      CALL bator_lgrib_sev(kobs,kw)
+      CALL bator_lgrib_sev(kobs,kw,AnalysisDate)
     CASE ('sevb')
-      CALL bator_lgrib_sevb(kobs,kw)
+      CALL bator_lgrib_sevb(kobs,kw,AnalysisDate)
     CASE DEFAULT
       WRITE(cl_error,'("ERR : type grib inconnu   cf refdata : ",A8)') TREF_FICOBS(kfic)%type
       CALL Abor1(TRIM(cl_error))
@@ -536,7 +460,7 @@ SUBROUTINE bator_lecgrib0(kfic)
   inbsaut = 1
 
   IF (TREF_FICOBS(kfic)%nbwag < 0) THEN
-    WRITE(cl_error,'("ERR : type grib inconnu   cf refdata : ",A8)') TREF_FICOBS(kfic)%type
+    WRITE(cl_error,'("ERR : type GRIB inconnu   cf refdata : ",A8)') TREF_FICOBS(kfic)%type
     CALL Abor1(TRIM(cl_error))
   ENDIF
   SELECT CASE (TREF_FICOBS(kfic)%type)
@@ -582,124 +506,80 @@ RETURN
 
 END SUBROUTINE bator_lecgrib0
 
-!===============================================================================
-#ifdef USE_HDF5
-SUBROUTINE bator_lechdf5(kfic,kobs,kw)
-
-!-------------------------------------------------------------
-!  M. Ridal    03/2012
-!          
-!-------------------------------------------------------------
-
-  INTEGER(KIND=JPIM), INTENT(IN)    :: kfic
-  INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs
-  INTEGER(KIND=JPIB), INTENT(INOUT) :: kw
-  CHARACTER(len=13)                 :: nomfic
-  REAL(KIND=JPRB)                   :: ZHOOK_HANDLE
-
-  IF (LHOOK) CALL DR_HOOK('BATOR_LECHDF5',0,ZHOOK_HANDLE)
- 
-! Decode HDF5 files
-!---------------------
-  WRITE(nomfic,'(''HDF5.'',a8)') TREF_FICOBS(kfic)%nomfic
-  write(batout, *) 'nomfic = ', nomfic,kobs,kw
-
-  SELECT CASE (TREF_FICOBS(kfic)%type)
-    CASE ('radarv')
-      CALL bator_lhdf5_radar(trim(nomfic),kobs,kw,kfic)
-    CASE DEFAULT
-      WRITE(BATOUT,701) TREF_FICOBS(kfic)%type
-      STOP 1
-  END SELECT
-
-  IF (LHOOK) CALL DR_HOOK('BATOR_LECHDF5',1,ZHOOK_HANDLE)
-  RETURN
-
-! formats
-!---------------------------------
-701 format(/,'ERR : type bufr inconnu   cf refdata : ',a8,/)
-
-END SUBROUTINE bator_lechdf5
-#endif
-
-!===============================================================================
-#ifdef USE_HDF5
-SUBROUTINE bator_lechdf50(kfic)
-
-!-------------------------------------------------------------
-!  M. Ridal       03/2012
-!  Objet : lecture preliminaire 
-!-------------------------------------------------------------
-
+!**************************************************************************************************
+! Subroutine/Function | bator_lecnetcdf0
+! Source Filename     | bator_lecture_mod.F90
+! Author              | F. Guillaume (CNRM/GMAP/OBS)
+! Creation Date       | 31/07/2015
+!--------------------------------------------------------------------------------------------------
+! Description : 
+!--------------------------------------------------------------------------------------------------
+! Global Variables : 
+!                    
+!--------------------------------------------------------------------------------------------------
+! History :
+!          -
+!**************************************************************************************************
+SUBROUTINE bator_lecnetcdf0(kfic)
   INTEGER(KIND=JPIM), INTENT(IN) :: kfic
-  INTEGER(KIND=JPIM)             :: tmpxsize, tmpysize
-  INTEGER(KIND=JPIM)             :: datasets,qualitysets, elevnumber
-  INTEGER(KIND=JPIM)             :: tmpxsize_fin, tmpysize_fin
-  CHARACTER(LEN=13)              :: nomfic  
-  character(len=16)              :: elevnamewhere
+  INTEGER(KIND=JPIM)             :: iret, i, j, inbloc, ncid, DimId, Dimlength, satid
+  CHARACTER(LEN=nf90_max_name)   :: sat
+  CHARACTER(LEN=12)              :: cgrid
+  CHARACTER(LEN=256)             :: cl_error
+  CHARACTER(LEN=17)              :: nomfic
   REAL(KIND=JPRB)                :: ZHOOK_HANDLE
 
-  IF (LHOOK) CALL DR_HOOK('BATOR_LECHDF50',0,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('BATOR_LECNETCDF0',0,ZHOOK_HANDLE)
 
-  IF (TREF_FICOBS(kfic)%nbwag < 0) THEN
-    WRITE(BATOUT,701) TREF_FICOBS(kfic)%type
-    STOP 1
+  WRITE(nomfic,'(A,".",A)') TRIM(TREF_FICOBS(kfic)%format),TRIM(TREF_FICOBS(kfic)%nomfic)
+  iret = nf90_open(path=trim(nomfic),ncid=ncid,mode=NF90_NOWRITE)
+  IF (iret /= nf90_noerr) CALL Abor1('ERR : lecnetcdf0  Pb ouverture ')
+
+  inbloc = 1
+  i      = 1
+
+  DO WHILE (TRIM(netconfig(i)%ssensor) /= TRIM(TREF_FICOBS(kfic)%type) .and. i <= INbTypeNetcdf)
+    i = i + 1
+  ENDDO
+
+  IF (i <= INbTypeNetcdf) THEN
+    SELECT CASE (TRIM(netconfig(i)%ssensor))
+    CASE ('seviri')
+      iret = nf90_get_att(ncid,nf90_global,'satid',sat)
+      IF (iret /= nf90_noerr) THEN
+        cl_error = "ERR : lecnetcdf0/missing satid general attribute."
+        CALL Abor1(cl_error)
+      ENDIF
+      sat = TRIM(sat)
+      READ(sat,*) satid
+      DO j=1, SIZE(netconfig(i)%dim_name(:))
+        iret = nf90_inq_dimid(ncid,netconfig(i)%dim_name(j),DimId)
+        IF (iret /= nf90_noerr) THEN
+          WRITE(cl_error,'("ERR : lecnetcdf0/missing dimension ",A)') TRIM(netconfig(i)%dim_name(j))
+          CALL Abor1(cl_error)
+        ENDIF
+        iret = nf90_inquire_dimension(ncid,DimId,len=Dimlength)
+        IF (Dimlength <= 0) THEN
+          WRITE(cl_error,'("ERR : lecnetcdf0/incorrect length for dimension ",A)') TRIM(netconfig(i)%dim_name(j))
+          CALL Abor1(cl_error)
+        ENDIF
+        inbloc = inbloc * (Dimlength/NFTS_SEVIRI(satid)%saut)
+      ENDDO
+    END SELECT
+  ELSE
+    WRITE(cl_error,'("ERR : lecnetcdf0/unknown data type ",A," in param.cfg")') TRIM(TREF_FICOBS(kfic)%type)
+    CALL Abor1(cl_error)
   ENDIF
-  SELECT CASE (TREF_FICOBS(kfic)%type)
-  CASE ('radarv')
-     WRITE(nomfic,'(''HDF5.'',a8)') TREF_FICOBS(kfic)%nomfic
-
-     datasets     = 0
-     qualitysets  = 0
-     tmpxsize_fin = 0
-     tmpysize_fin = 0
-     tmpxsize     = 0
-     tmpysize     = 0
-
-     ! Get information about number of elevations in the file
-     call read_hdf5_elevationinfo(trim(nomfic),"/",datasets,qualitysets)
-
-! MDA added this in an effort to fix the problem with polish radar data! tmp fix
-!     if (datasets .ge. 10) then
-!      datasets=9
-!     end if     
-     
-     ! Get the largest number of bins and rays
-     do elevnumber=1,datasets
-        if(elevnumber .lt. 10) then
-           write(elevnamewhere,1114) elevnumber
-        else
-           write(elevnamewhere,1124) elevnumber
-        end if
-        
-        call read_hdf5_attribute_int(trim(nomfic),elevnamewhere,"nbins", 1, tmpxsize)
-        call read_hdf5_attribute_int(trim(nomfic),elevnamewhere,"nrays", 1, tmpysize)
-        
-        if(tmpxsize > tmpxsize_fin) tmpxsize_fin=tmpxsize
-        if(tmpysize > tmpysize_fin) tmpysize_fin=tmpysize
-     enddo
-!     TREF_FICOBS(kfic)%ilwag = datasets
-  END SELECT
-
-  TREF_FICOBS(kfic)%coobs = tmpxsize_fin*tmpysize_fin
-  TREF_FICOBS(kfic)%nbobs = tmpxsize_fin*tmpysize_fin
-  TREF_FICOBS(kfic)%nbsubset = datasets
-  TREF_FICOBS(kfic)%nbwag = tmpxsize_fin*tmpysize_fin*TREF_FICOBS(kfic)%nbwag*TREF_FICOBS(kfic)%nbsubset
-
-  WRITE(BATOUT,601) nomfic,tmpxsize_fin*tmpysize_fin,TREF_FICOBS(kfic)%nbwag
-
-IF (LHOOK) CALL DR_HOOK('BATOR_LECHDF50',1,ZHOOK_HANDLE)
+  iret = nf90_close(ncid)
+  
+  inbloc                  = inbloc * TREF_FICOBS(kfic)%coobs
+  TREF_FICOBS(kfic)%nbobs = inbloc
+  TREF_FICOBS(kfic)%nbwag = inbloc * TREF_FICOBS(kfic)%nbwag
+!
+IF (LHOOK) CALL DR_HOOK('BATOR_LECNETCDF0',1,ZHOOK_HANDLE)
 RETURN
 
-!  formats
-!---------------------------------
-601 format(/,'fichier hdf5 ',a15,' : INBOBS = ',i8,' INBWAG = ',i8)
-701 format(/,'ERR : type hdf5 inconnu   cf refdata : ',a8,/)
-1114 format('dataset',i1.0,'/where')
-1124 format('dataset',i2.0,'/where')
-
-END SUBROUTINE bator_lechdf50
-#endif
+END SUBROUTINE bator_lecnetcdf0
 
 !===============================================================================
 
@@ -715,11 +595,12 @@ SUBROUTINE bator_leclndiap
 !   champ 1 : type d'observation                   : LN_DIAP(x)%iotp
 !   champ 2 : code message format lettre simplifie : pas lu
 !   champ 3 : code message                         : LN_DIAP(x)%icodmes
-!   champ 4 : numero de variable "NVNUMB"          : LN_DIAP(x)%ivarno
-!   champ 5 : indicatif                            : LN_DIAP(x)%cident
-!   champ 6 : date - non utilise                   : pas lu
+!   chanp 4  :format du message                    : LN_DIAP(x)%ifmt_mes
+!   champ 5 : numero de variable "NVNUMB"          : LN_DIAP(x)%ivarno
+!   champ 6 : indicatif                            : LN_DIAP(x)%cident
+!   champ 7 : date - non utilise                   : pas lu
 ! facultatif
-!   champ 7 : code indicatif de ce qui suit
+!   champ 8 : code indicatif de ce qui suit
 !     PROF2 definition de 3 couches avec 2 niveaux de pression
 !   suite des infos
 !     PROF2 -> xxxx xxxx x x x xxxx=pression x=1 (action) Hxx
@@ -728,55 +609,79 @@ SUBROUTINE bator_leclndiap
 ! Modifications 
 !    09/02/2000 : D. Puech : changement liste noire 
 !        ajout de la valeur du code message dans LISTE_NOIRE_DIAP
+!    18/12/2014 : F. Guillaume : ajout du format de message
+!        dans LISTE_NOIRE_DIAP
 !-------------------------------------------------------------
 
-  INTEGER(KIND=JPIM) :: ivg, j, il
+  INTEGER(KIND=JPIM) :: ivg, j, il, iversion
   CHARACTER(LEN=180) :: chaine
+  CHARACTER(LEN=250) :: chain0
   REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
   IF (LHOOK) CALL DR_HOOK('BATOR_LECLNDIAP',0,ZHOOK_HANDLE)
   NBLNDIAP(:)        = 0
-  LN_DIAP(:)%iaction = 0 ! blacklistage
+  LN_DIAP(:)%iaction  = 0 ! blacklistage
+  LN_DIAP(:)%ifmt_mes = -1
   LN_DIAP(:)%code    = ''
   LN_DIAP(:)%cident  = ''
   DO j=1,20
     LN_DIAP(:)%vref(j) = -1
   ENDDO
   il = 0
+  iversion = 0
 
 ! - 1 - ouverture/lecture du fichier LISTE_NOIRE_DIAP
 !-------------------------------------------------------------
   OPEN (NULFLN,FILE='LISTE_NOIRE_DIAP',FORM='FORMATTED',STATUS='OLD',IOSTAT=ivg)
  
   IF (ivg /= 0) THEN
-    WRITE (BATOUT,801) ivg
+    WRITE (BATOUT,*) ' Warning : Ouverture LISTE_NOIRE_DIAP impossible.'
   ELSE
-    DO
+!FGFG
+    DO WHILE (ivg == 0) ! lecture du fichier
+      READ (NULFLN,'(250a)',IOSTAT=ivg) chain0
+      IF ( ivg /= 0 ) CYCLE
+      IF (il == 0 .AND. iversion == 0) THEN
+        IF (chain0(1:8) == 'LNDIAP V') THEN
+          READ(chain0(9:11),'(I3)') iversion
+          WRITE(BATOUT,'("*** INFO - BATOR : LISTE_NOIRE_DIAP version ",I3)') iversion
+          CYCLE
+        ELSE
+          WRITE(BATOUT,'("*** INFO - BATOR : LISTE_NOIRE_DIAP ancienne version")')
+          REWIND(NULFLN)
+        ENDIF
+      ENDIF
       il=il+1
-    2     continue
-      READ (NULFLN,FMT=100,ERR=2,END=1)    &
-          & LN_DIAP(il)%iotp,                 &! type d'observation (NCMOTP)
-          & LN_DIAP(il)%icodmes,              &! code message (NCMOCH)
-          & LN_DIAP(il)%ivarno,               &! numero de variable (NCMVNM)
-          & LN_DIAP(il)%cident,               &! indicatif 
-          & chaine  
+      SELECT CASE (iversion)
+      CASE (0)  ! ancienne version
+        READ (chain0,'(i2,1x,10x,1x,i3,1x,i3,1x,a8,1x,8x,1x,180a)',IOSTAT=ivg) &
+            & LN_DIAP(il)%iotp,                 &! type d'observation (NCMOTP)
+            & LN_DIAP(il)%icodmes,              &! code message (NCMOCH)
+            & LN_DIAP(il)%ivarno,               &! numero de variable (NCMVNM)
+            & LN_DIAP(il)%cident,               &! indicatif 
+            & chaine  
+      CASE(1)   ! nouvelle version (40_op2)
+        READ (chain0,'(i2,1x,10x,1x,i3,1x,i2,1x,i3,1x,a8,1x,8x,1x,180a)',IOSTAT=ivg) &
+            & LN_DIAP(il)%iotp,                 &! type d'observation (NCMOTP)
+            & LN_DIAP(il)%icodmes,              &! code message (NCMOCH)
+            & LN_DIAP(il)%ifmt_mes,             &! format de message
+            & LN_DIAP(il)%ivarno,               &! numero de variable (NCMVNM)
+            & LN_DIAP(il)%cident,               &! indicatif 
+            & chaine
+      CASE DEFAULT
+        CALL Abor1(' ERR : Unknown version for LISTE_NOIRE_DIAP.')
+      END SELECT
+      IF (ivg /= 0) CYCLE
       NBLNDIAP(LN_DIAP(il)%iotp) = NBLNDIAP(LN_DIAP(il)%iotp) + 1
-      IF ((chaine(1:1) /= '').AND.(chaine(1:1) /= '!')) &
-         & CALL bator_leclnchaine(chaine,il,0)  
+      IF ((chaine(1:1) /= '').AND.(chaine(1:1) /= '!')) CALL bator_leclnchaine(chaine,il,0)  
     ENDDO
+    IF ( ivg > 0 ) CALL Abor1(' ERR : pb de format sur LISTE_NOIRE_DIAP.')
   ENDIF
-1 continue
   CLOSE (NULFLN)
+!FGFG
 
   IF (LHOOK) CALL DR_HOOK('BATOR_LECLNDIAP',1,ZHOOK_HANDLE)
   RETURN
-
-!---------- Formats -------------------------------------------
-100 format(i2,1x,10x,1x,i3,1x,i3,1x,a8,1x,8x,1x,180a)
-801 format(/,' Warning : Ouverture LISTE_NOIRE_DIAP impossible :  ' &
- & ,'Code : ',I13,/)  
-
-!---------- Gestion des erreurs -------------------------------
 
 END SUBROUTINE bator_leclndiap
 
@@ -828,8 +733,8 @@ SUBROUTINE bator_leclloc
       READ (NULFLN,'(250a)',IOSTAT=ivg) chain0
       IF ( ivg /= 0 ) CYCLE
       IF (chain0(1:6) == 'LLOC V') THEN
-        WRITE(BATOUT,*) 'Lecture LISTE_LOC version >36t1_op2.'
         READ(chain0(7:9),'(I3)') iversion
+        WRITE(BATOUT,'("*** INFO - BATOR : LISTE_LOC version ",I3)') iversion
         CYCLE
       ENDIF
       IF ((chain0(1:1)=="!").OR.(chain0(1:1)=="x")) CYCLE
@@ -952,95 +857,57 @@ SUBROUTINE bator_leclnchaine(chaine,kl,ktype)
   RETURN
 END SUBROUTINE bator_leclnchaine
 
-!===============================================================================
+!**************************************************************************************************
+! Subroutine/Function | ReadBatormap
+! Source Filename     | bator_lecture_mod.F90
+! Author              | F. Guillaume (CNRM/GMAP/OBS)
+! Creation Date       | 04/04/2016
+!--------------------------------------------------------------------------------------------------
+! Description : read batormap file to get observational files to read.
+!--------------------------------------------------------------------------------------------------
+! Global Variables : 
+!                    
+!--------------------------------------------------------------------------------------------------
+! History :
+!          -
+!**************************************************************************************************
 
-SUBROUTINE bator_lecrefdata(knbfic)
+SUBROUTINE ReadBatormap(inbfic)
+  INTEGER(KIND=jpim), INTENT(OUT)  :: inbfic
+  INTEGER(KIND=jpim)               :: iret
+  CHARACTER(LEN=8)                 :: poub
+  CHARACTER(LEN=256)               :: cl_error
+  REAL(KIND=jprb)                  :: ZHOOK_HANDLE
 
-!--------------------------------------------------------------------------------------
-!  D. Puech   CNRM/GMAP/AAD    06/2002
-! 
-!    decodage fichier refdata
-!    initialisation TREF_FICOBS 
-!    initialisations complementaires 
-!--------------------------------------------------------------------------------------
-! Modifications  
-!        F. Guillaume  18/06/2010 call Abor1 instead using STOP
-!--------------------------------------------------------------------------------------
+  IF (LHOOK) CALL DR_HOOK('BATOR_ReadBatormap',0,ZHOOK_HANDLE)
+  inbfic = 0
 
-  INTEGER(KIND=JPIM), INTENT(OUT)  :: knbfic
-  INTEGER(KIND=JPIM)               :: j, iret, inbgrib
-  CHARACTER(len=256)               :: cl_env
-  CHARACTER(len=200),DIMENSION(160) :: chaine
-  REAL(KIND=JPRB)                  :: ZHOOK_HANDLE
+  OPEN(NULOBI,FILE='batormap',FORM='FORMATTED',STATUS='OLD',IOSTAT=iret)
+  IF (iret /=0) CALL Abor1('** ERROR - BATOR : cannot open batormap file')
 
-  IF (LHOOK) CALL DR_HOOK('BATOR_LECREFDATA',0,ZHOOK_HANDLE)
-  TREF_FICOBS(:)%nomfic = ""
-  TREF_FICOBS(:)%type   = ""
-  chaine(:)             = ""
-  knbfic                = 1
-  j                     = 1
-  inbgrib               = 0 
-
-  OPEN(NULOBI,FILE='refdata',FORM='FORMATTED',STATUS='OLD',IOSTAT=iret)
-  READ(NULOBI,'(a8,1x,a8,1x,a16,1x,i8,1x,i2,1x,a200)',IOSTAT=iret) &
-      & TREF_FICOBS(j)%nomfic,TREF_FICOBS(j)%format,TREF_FICOBS(j)%type, &
-      & TREF_FICOBS(j)%date,TREF_FICOBS(j)%heure,chaine(j)
-  IF (TREF_FICOBS(j)%type(1:3) == "200") THEN   ! test ancien format  
-    REWIND(NULOBI)
-    READ(NULOBI,'(a8,1x,a8,1x,i8,1x,i2,1x,a200)',IOSTAT=iret) &
-       & TREF_FICOBS(j)%type,TREF_FICOBS(j)%format,TREF_FICOBS(j)%date, &
-       & TREF_FICOBS(j)%heure,chaine(j)
-    TREF_FICOBS(j)%nomfic = TREF_FICOBS(j)%type
-  ENDIF
-  IF (iret /= 0) THEN   ! seul cas possible = obsoul -> init implicite
-    TREF_FICOBS(j)%format = 'OBSOUL' 
-    CALL getenv('ODB_ANALYSIS_DATE', cl_env)
-    READ(cl_env(1:8),'(i8)') NDATE
-    CALL getenv('ODB_ANALYSIS_TIME', cl_env)
-    READ(cl_env(1:8),'(i8)') NRESO
-    NRESO = NRESO/10000
-    knbfic = 1
-  ELSE  ! possibilite plusieurs fichiers 
-    DO WHILE (iret == 0 .AND. j < SIZE(tref_ficobs))
-      j = j+1
-      READ(NULOBI,'(a8,1x,a8,1x,a16,1x,i8,1x,i2,1x,a200)',IOSTAT=iret) &
-         & TREF_FICOBS(j)%nomfic,TREF_FICOBS(j)%format,TREF_FICOBS(j)%type, &
-         & TREF_FICOBS(j)%date,TREF_FICOBS(j)%heure,chaine(j)
-      IF (iret == 0) THEN
-        IF ((TREF_FICOBS(j)%date /= TREF_FICOBS(1)%date).OR. &
-        &   (TREF_FICOBS(j)%heure /= TREF_FICOBS(1)%heure)) THEN
-          WRITE(BATOUT,801) j,TREF_FICOBS(j)%date,TREF_FICOBS(j)%heure
-          j = j-1
-        ENDIF
-      ENDIF
-    ENDDO
-    knbfic = j-1
-    NDATE = TREF_FICOBS(1)%date
-    NRESO = TREF_FICOBS(1)%heure   
-  ENDIF
-  CLOSE(NULOBI)
-  DO j=1,knbfic
-    IF (chaine(j) /= '') THEN ! nbwag = nb total de wagon 
-      READ (chaine(j),*) TREF_FICOBS(j)%nbobs,TREF_FICOBS(j)%nbwag, &
-          & TREF_FICOBS(j)%ilwag,TREF_FICOBS(j)%ilsup
-    ELSE
-      TREF_FICOBS(j)%nbobs = -999  ! nbwag = nb wagon/obs pour bufr ou grib  
-      CALL bator_initlong(TREF_FICOBS(j)%format,TREF_FICOBS(j)%type, &
-                        & TREF_FICOBS(j)%coobs,TREF_FICOBS(j)%nbwag, &    ! "dim1" des tableaux Z*
-                        & TREF_FICOBS(j)%ilwag,TREF_FICOBS(j)%ilsup)  ! dim2 des tableaux 
-    ENDIF
-    IF (TREF_FICOBS(j)%format == 'GRIB') inbgrib = inbgrib+1
+  DO WHILE (iret == 0 .AND. inbfic <=30)
+    inbfic = inbfic + 1
+    READ(NULOBI,*,IOSTAT=iret) poub, TREF_FICOBS(inbfic)%nomfic, &
+                                                     & TREF_FICOBS(inbfic)%format,TREF_FICOBS(inbfic)%type
+    SELECT CASE (iret)
+    CASE (:-1)
+      inbfic = inbfic - 1
+    CASE (1:)
+      WRITE(cl_error,'("** ERROR - BATOR : ReadBatormap() ",I2," line incorrect.")') inbfic
+      CALL Abor1(TRIM(cl_error))
+    CASE DEFAULT
+      CALL bator_initlong(TREF_FICOBS(inbfic)%format,TREF_FICOBS(inbfic)%type, &
+                        & TREF_FICOBS(inbfic)%coobs,TREF_FICOBS(inbfic)%nbwag, &    ! "dim1" des tableaux Z*
+                        & TREF_FICOBS(inbfic)%ilwag,TREF_FICOBS(inbfic)%ilsup)  ! dim2 des tableaux 
+      IF (COUNT(TREF_FICOBS(:)%format == 'GRIB') > 1)  CALL Abor1('** ERROR - BATOR : Only one GRIB file is allowed.')
+    END SELECT
   ENDDO
-  IF (inbgrib > 1) CALL Abor1('ERR : lecrefdata  un seul fichier grib par sous-base')
+  CLOSE(NULOBI)
 
-  IF (LHOOK) CALL DR_HOOK('BATOR_LECREFDATA',1,ZHOOK_HANDLE)
-  RETURN
 
-! formats
-!------------
-801 format('ERR : lecrefdata  incoherence de date  ligne ',i2,3x,i8,'-',i2)
+  IF (LHOOK) CALL DR_HOOK('BATOR_ReadBatormap',1,ZHOOK_HANDLE)
 
-END SUBROUTINE bator_lecrefdata
+END SUBROUTINE ReadBatormap
 
 !=============================================================
 !  D. Puech   CNRM/GMAP/AAD    11/2005
@@ -1135,6 +1002,136 @@ boucle_obs : DO jobs=1,INBOBS
 
 IF (LHOOK) CALL DR_HOOK('BATOR_ELIM',1,ZHOOK_HANDLE)
 END SUBROUTINE bator_elim
+
+!**************************************************************************************************
+! Subroutine/Function | ReadNetcdfConfig
+! Source Filename     | bator_lecture_mod.F90
+! Author              | F. Guillaume (CNRM/GMAP/OBS)
+! Creation Date       | 31/07/2015
+!--------------------------------------------------------------------------------------------------
+! Description : read configuration file 'param.cfg' allowing a correct decoding for NETCDF files.
+!               (Lines in 'param.cfg' file can be up to 255 characters long)
+!--------------------------------------------------------------------------------------------------
+! Global Variables : 
+!                    
+!--------------------------------------------------------------------------------------------------
+! History :
+!          -
+!**************************************************************************************************
+SUBROUTINE ReadNetcfdConfig()
+
+  REAL(KIND=jprb)                               :: zhook_handle
+  INTEGER(KIND=jpim)                            :: i_Bloc
+  INTEGER(KIND=jpim),PARAMETER                  :: iunitficfg = 15
+  INTEGER(KIND=jpim)                            :: iret, iretalloc, i
+  INTEGER(KIND=jpim)                            :: idim_dim, idim_gatt, idim_var, inb_chan
+  INTEGER(KIND=jpim)                            :: ictrlnbdim, ictrlnbgatt, ictrlnbvar, ictrlnbchan
+  CHARACTER(LEN=15)                             :: cquoi
+  CHARACTER(LEN=nf90_max_name)                  :: cqui
+  CHARACTER(LEN=255)                            :: crecord
+  CHARACTER(LEN=249)                            :: csensor
+  CHARACTER(LEN=256)                            :: cl_error
+
+  IF (lhook) CALL Dr_Hook('ReadNetcdfConfig',0,zhook_handle)
+
+  iret    = 0
+  crecord = ""
+  i_Bloc  = 0
+
+  OPEN(iunitficfg,FILE='param.cfg',ACTION='read',FORM='formatted',STATUS='old',IOSTAT=iret)
+  IF (iret /= 0) CALL abor1("** ERROR : ReadNetcdfConfig() can't find param.cfg file")
+
+  DO WHILE (iret == 0 .AND. i_Bloc < INbTypeNetcdf)
+    READ(iunitficfg,FMT='(a255)',IOSTAT=iret) crecord
+    IF (crecord(1:6) == 'NETCDF') THEN
+      csensor = TRIM(ADJUSTL(crecord(7:255)))
+      i_Bloc  = i_Bloc + 1
+      READ(iunitficfg,*,IOSTAT=iret) idim_dim, idim_gatt, idim_var, inb_chan
+      IF (iret /= 0 .OR. idim_dim <= 0 .OR. idim_gatt < 0 .OR. idim_var <= 0 .OR. inb_chan < 0) THEN
+        WRITE(cl_error,'("** ERROR : ReadNetcdfConfig() ",I3," description block is incorrect.")') i_Bloc
+        CALL Abor1(TRIM(cl_error))
+      ENDIF
+      ALLOCATE(netconfig(i_Bloc)%dim_name(idim_dim),STAT=iretalloc)
+      IF (iretalloc /=0) CALL Abor1("** ERROR : ReadNetcdfConfig() can't allocate netconfig%dim_name(:)")
+      netconfig(i_Bloc)%dim_name(:) = ''
+      IF (idim_gatt > 0) THEN
+        ALLOCATE(netconfig(i_Bloc)%gatt_name(idim_gatt),STAT=iretalloc)
+        IF (iretalloc /=0) CALL Abor1("** ERROR : ReadNetcdfConfig() can't allocate netconfig%gatt_name(:)")
+        netconfig(i_Bloc)%gatt_name(:) = ''
+      ENDIF
+      ALLOCATE(netconfig(i_Bloc)%var_name(idim_var+inb_chan),STAT=iretalloc)
+      IF (iretalloc /=0) CALL Abor1("** ERROR : ReadNetcdfConfig() can't allocate netconfig%var_name(:)")
+      netconfig(i_Bloc)%var_name(:) = ''
+
+      ictrlnbdim                      = 0
+      ictrlnbgatt                     = 0
+      ictrlnbvar                      = 0
+      ictrlnbchan                     = 0
+      netconfig(i_Bloc)%ssensor(1:16) = csensor(1:16)
+      netconfig(i_bloc)%NbChannels    = inb_chan
+
+      DO i=1,(idim_dim+idim_gatt+idim_var+inb_chan)
+        READ(iunitficfg,FMT='(a255)',IOSTAT=iret) crecord
+        IF (iret /=0 .OR. crecord(1:7) == '/NETCDF') THEN
+          WRITE(cl_error,'("** ERROR : ReadNetcdfConfig() description block incorrect for ",I3)') i_Bloc
+          CALL Abor1(TRIM(cl_error))
+        ENDIF
+        READ(crecord,*) cquoi,cqui
+        SELECT CASE (TRIM(ADJUSTL(cquoi)))
+        CASE('dimension')
+          ictrlnbdim = ictrlnbdim + 1
+          IF (ictrlnbdim > idim_dim) THEN
+            WRITE(cl_error,'("** ERROR :  ReadNetcdfConfig() nombre de dimensions incorrect pour ",I3)') i_Bloc
+            CALL Abor1(TRIM(cl_error))
+          ENDIF
+          netconfig(i_Bloc)%dim_name(ictrlnbdim) = cqui
+        CASE('gen_attri')
+          ictrlnbgatt = ictrlnbgatt + 1
+          IF (ictrlnbgatt > idim_gatt) THEN
+            WRITE(cl_error,'("** ERROR :  ReadNetcdfConfig() nombre d''attributs generaux incorrect pour ",I3)') i_Bloc
+            CALL Abor1(TRIM(cl_error))
+          ENDIF
+          netconfig(i_Bloc)%gatt_name(ictrlnbgatt) = cqui
+        CASE('variable')
+          ictrlnbvar = ictrlnbvar + 1
+          IF (ictrlnbvar > idim_var) THEN
+            WRITE(cl_error,'("** ERROR :  ReadNetcdfConfig() nombre de variables incorrect pour ",I3)') i_Bloc
+            CALL Abor1(TRIM(cl_error))
+          ENDIF
+          netconfig(i_Bloc)%var_name(ictrlnbvar+ictrlnbchan) = cqui
+        CASE('channel')
+          ictrlnbchan = ictrlnbchan + 1
+          IF (ictrlnbchan > inb_chan) THEN
+            WRITE(cl_error,'("** ERROR :  ReadNetcdfConfig() nombre de canaux incorrect pour ",I3)') i_Bloc
+            CALL Abor1(TRIM(cl_error))
+          ENDIF
+          netconfig(i_Bloc)%var_name(ictrlnbvar+ictrlnbchan) = cqui
+        CASE DEFAULT
+          WRITE(cl_error,'("** ERROR : ReadNetcdfConfig() unknown key in description block for ",I3)') i_Bloc
+          CALL Abor1(TRIM(cl_error))
+        END SELECT
+      ENDDO
+      READ(iunitficfg,FMT='(a255)',IOSTAT=iret) crecord
+      IF (iret >0 .OR. crecord(1:7) /= '/NETCDF') THEN
+        WRITE(cl_error,'("** ERROR : ReadNetcdfConfig() description block incorrect for ",I3)') i_Bloc
+        CALL Abor1(TRIM(cl_error))
+      ENDIF
+      IF (ictrlnbdim /= idim_dim .OR. ictrlnbgatt /= idim_gatt .OR. ictrlnbvar /= idim_var .OR. ictrlnbchan /= inb_chan) THEN
+        WRITE(cl_error,'("** ERROR : ReadBufrConfig() description block incorrect for ",I3)') i_Bloc
+        CALL Abor1(TRIM(cl_error))
+      ENDIF
+    ENDIF
+  ENDDO
+
+  CLOSE(iunitficfg)
+  WRITE(batout, '("*** INFO - BATOR : template NETCDF prevus = ",I3,", lus = ",i3)') INbTypeNetcdf, i_Bloc
+  INbTypeNetcdf = i_Bloc
+  WRITE(batout,'("*** INFO - BATOR : Lecture de param.cfg pour NETCDF OK.")')
+
+  IF (lhook) CALL Dr_Hook('ReadNetcdfConfig',1,zhook_handle)
+
+END SUBROUTINE ReadNetcfdConfig
+
 
 !**************************************************************************************************
 ! Subroutine/Function | ReadBufrConfig
@@ -1273,9 +1270,9 @@ SUBROUTINE ReadBufrConfig()
     ENDDO
     
     CLOSE(iunitficfg)
-    print *, "template BUFR prevus :",INbTypeObs," lus :",i_Bloc
+    WRITE(batout,'("*** INFO - BATOR : template BUFR prevus = ",I3,", lus = ",i3)') INbTypeObs, i_Bloc
     INbTypeObs = i_Bloc
-    print *, "Lecture de param.cfg OK."
+    WRITE(batout,'("*** INFO - BATOR : Lecture de param.cfg pour BUFR OK.")')
 
   IF (lhook) CALL Dr_Hook('ReadBufrConfig',1,zhook_handle)
 
@@ -1314,7 +1311,6 @@ SUBROUTINE ReadGpssolWhiteList(INbAllowedGpssol,TS_Gpssol,GpssolMethod)
   IF (lhook) CALL Dr_Hook('ReadGpssolWhiteList',0,zhook_handle)
 
   i = 0
-  
   OPEN(iunitficfg,FILE='list_gpssol',ACTION='read',FORM='formatted',STATUS='old',IOSTAT=iret)
   IF (iret /= 0) CALL abor1("** ERROR : ReadGpssolWhiteList() can't find list_gpssol file")
 
@@ -1347,18 +1343,19 @@ SUBROUTINE ReadGpssolWhiteList(INbAllowedGpssol,TS_Gpssol,GpssolMethod)
     CASE DEFAULT
       IF (LEN_TRIM(TS_Gpssol(i)%WhiteList%statid) /= 8) i = i - 1
       IF (TS_Gpssol(i)%WhiteList%bias < -1.e6 .OR. TS_Gpssol(i)%WhiteList%bias > 1.e6) TS_Gpssol(i)%WhiteList%bias = 0.
+      IF (LVARBC_APD) TS_Gpssol(i)%WhiteList%bias = 0.
       ALLOCATE(TS_Gpssol(i)%SlotList(inbslot),STAT=iretalloc)
       IF (iretalloc /= 0) CALL Abor1("** ERROR : ReadGpssolWhiteList() can't allocate TS_Gpssol(:)%SlotList")
     END SELECT
   ENDDO
   CLOSE(iunitficfg)
-  PRINT *, "Waited gpssol :",INbAllowedGpssol
+  WRITE(batout, '("*** INFO - BATOR : Waited gpssol = ",I5)') INbAllowedGpssol
   INbAllowedGpssol = i
-  PRINT *, "list_gpssol reading OK."
+  WRITE(batout,'("*** INFO - BATOR : list_gpssol reading OK.")')
   IF (ANY(GpssolMethod == (/'CENT','MEAN'/))) THEN 
-    PRINT *, "Selection Method activated : ",GpssolMethod
+    WRITE(batout,'("*** INFO - BATOR : Selection Method activated -> ",A4)') GpssolMethod
   ELSE
-    PRINT *, "** WARNING : Selection Method unknown !"
+    WRITE(batout,'("** WARNING : Selection Method unknown !")')
   ENDIF
 
   IF (lhook) CALL Dr_Hook('ReadGpssolWhiteList',1,zhook_handle)

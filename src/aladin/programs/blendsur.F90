@@ -15,7 +15,7 @@ PROGRAM BLENDSUR
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMRIP   , ONLY : RTIMST
+USE YOMRIP0  , ONLY : RTIMST
 USE YOMCST   , ONLY : RDAY
 USE YOMLUN   , ONLY : NULOUT, NULNAM
 
@@ -26,14 +26,14 @@ IMPLICIT NONE
 CHARACTER (LEN = 14) ::  CL_FNAME1,CL_FNAME2,CL_FNAME3
 INTEGER(KIND=JPIM), PARAMETER      ::   JPMXLEV=200
 INTEGER(KIND=JPIM) :: IDATEF1(11),IDATEF2(11),IDATEF3(11),ILMO(12)
-INTEGER(KIND=JPIM) :: inlopa(322)
+INTEGER(KIND=JPIM) :: INLOPA(322)
 INTEGER(KIND=JPIM) :: ILEN,IREP,INMAX
 INTEGER(KIND=JPIM) ::    ITYPTR, ITRONC
 INTEGER(KIND=JPIM) :: INLATI, INXLON, INIVER
 INTEGER(KIND=JPIM) :: ISSSS, IUSSSS, ISHOUR, ISDAY, INC, IUDATE
 INTEGER(KIND=JPIM) :: IA, IM, ID, JVARA
 REAL(KIND=JPRB) ::   ZREF
-REAL(KIND=JPRB) :: zsinla(322),zvalh(0:100),zvbh(0:100)     
+REAL(KIND=JPRB) :: ZSINLA(322),ZVALH(0:100),ZVBH(0:100)     
 REAL(KIND=JPRB) :: ZSIGNL,ZSIGNS
 REAL(KIND=JPRB) :: Z_RINC, ZVT1, ZVT2, ZVT3
 REAL(KIND=JPRB), ALLOCATABLE :: ZSUR1(:),ZSUR2(:),ZSUR3(:)
@@ -46,7 +46,7 @@ CHARACTER (LEN = 12) ::  CL_CVARA
 INTEGER(KIND=JPIM) :: I_NVARB, I_NVARC, I_NDEBUG
 LOGICAL :: LLERR,LLMAP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-namelist/namblendsur/ CL_FNAME1,CL_FNAME2,CL_FNAME3,ZSIGNL,ZSIGNS,CL_CVARB,CL_CVARC,&
+NAMELIST/NAMBLENDSUR/ CL_FNAME1,CL_FNAME2,CL_FNAME3,ZSIGNL,ZSIGNS,CL_CVARB,CL_CVARC,&
  & I_NVARB, I_NVARC, I_NDEBUG  
 
 !      -----------------------------------------------------------------
@@ -111,43 +111,43 @@ CL_CVARC(20)='SURFB.OF.OZONE  '
 CL_CVARC(21)='SURFC.OF.OZONE  '
 ISHOUR=3600
 ISDAY=3600*24
-ZPEPS=REAL(1.e-07,JPRB)
-!  reading namelist (file names and zsign to have adding or subtracting) 
-read (4,namblendsur)
-write(*,*) "FILE NAMES"
-write(*,*) CL_FNAME1,' ',CL_FNAME2,' ',CL_FNAME3
+ZPEPS=REAL(1.E-07,JPRB)
+!  reading namel ist (file names and zsign to have adding or subtracting) 
+READ (4,NAMBLENDSUR)
+WRITE(*,*) "FILE NAMES"
+WRITE(*,*) CL_FNAME1,' ',CL_FNAME2,' ',CL_FNAME3
 IF(I_NVARB > 30.OR.I_NVARC > 30 ) THEN
   WRITE(*,*) ' Increase dimension of I_NVARB or I_NVARC'
   CALL ABOR1('BLENDSUR : INCREASE DIMENSION OF I_NVARB OR I_NVARC')
 ENDIF
 !  opening fa files
-inmax=1
-call faitou(irep,11,.true.,CL_FNAME1,'OLD',&
- & .true.,.false.,0,inmax,inmax,'CADRE LECTURE   ')  
-if (irep /= 0) then
-  write(*,*) 'pb with opening ',CL_FNAME1,' error code:',irep
-  stop
-endif 
-inmax=1
-call faitou(irep,12,.true.,CL_FNAME2,'OLD',    &
- & .true.,.false.,0,inmax,inmax,'CADRE LECTURE1  ')  
-if (irep /= 0) then
-  write(*,*) 'pb with opening ',CL_FNAME2,' error code:',irep
-  stop
-endif
-inmax=1
-call faitou(irep,13,.true.,CL_FNAME3,'OLD',    &
- & .true.,.false.,0,inmax,inmax,'CADRE LECTURE2  ')  
-if (irep /= 0) then
-  write(*,*) 'pb with opening ',CL_FNAME3,' error code:',irep
-  stop
-endif
+INMAX=1
+CALL FAITOU(IREP,11,.TRUE.,CL_FNAME1,'OLD',&
+ & .TRUE.,.FALSE.,0,INMAX,INMAX,'CADRE LECTURE   ')  
+IF (IREP /= 0) THEN
+  WRITE(*,*) 'pb with opening ',CL_FNAME1,' error code:',IREP
+  STOP
+ENDIF 
+INMAX=1
+CALL FAITOU(IREP,12,.TRUE.,CL_FNAME2,'OLD',    &
+ & .TRUE.,.FALSE.,0,INMAX,INMAX,'CADRE LECTURE1  ')  
+IF (IREP /= 0) THEN
+  WRITE(*,*) 'pb with opening ',CL_FNAME2,' error code:',IREP
+  STOP
+ENDIF
+INMAX=1
+CALL FAITOU(IREP,13,.TRUE.,CL_FNAME3,'OLD',    &
+ & .TRUE.,.FALSE.,0,INMAX,INMAX,'CADRE LECTURE2  ')  
+IF (IREP /= 0) THEN
+  WRITE(*,*) 'pb with opening ',CL_FNAME3,' error code:',IREP
+  STOP
+ENDIF
 !      checking validity time of files
 CALL FADIES(IREP,11,IDATEF1)
-if (irep /= 0) then
-  write(*,*) 'pb with fadies ',CL_FNAME1,' error code:',irep
-  stop
-endif
+IF (IREP /= 0) THEN
+  WRITE(*,*) 'pb with fadies ',CL_FNAME1,' error code:',IREP
+  STOP
+ENDIF
 ISSSS=IDATEF1(7)*ISHOUR+IDATEF1(4)*ISHOUR+IDATEF1(5)*60
 IUSSSS=MOD(ISSSS,ISDAY)
 Z_RINC=REAL(ISSSS,JPRB)/REAL(ISDAY,JPRB)
@@ -173,11 +173,11 @@ CLOSE(NULNAM)
 
 CALL SUCST_IFSAUX
 ZVT1 = RTIMST
-call fadies(irep,12,idatef2)
-if (irep /= 0) then
-  write(*,*) 'pb with fadies ',CL_FNAME2,' error code:',irep
-  stop
-endif
+CALL FADIES(IREP,12,IDATEF2)
+IF (IREP /= 0) THEN
+  WRITE(*,*) 'pb with fadies ',CL_FNAME2,' error code:',IREP
+  STOP
+ENDIF
 ISSSS=IDATEF2(7)*ISHOUR+IDATEF2(4)*ISHOUR+IDATEF2(5)*60
 IUSSSS=MOD(ISSSS,ISDAY)
 Z_RINC=REAL(ISSSS,JPRB)/REAL(ISDAY,JPRB)
@@ -191,11 +191,11 @@ ID=NDD(IUDATE)
 IM=NMM(IUDATE)
 IA=NCCAA(IUDATE)
 ZVT2 = RTIME(IA,IM,ID,IUSSSS,RDAY)
-call fadies(irep,13,idatef3)
-if (irep /= 0) then
-  write(*,*) 'pb with fadies ',CL_FNAME3,' error code:',irep
-  stop
-endif
+CALL FADIES(IREP,13,IDATEF3)
+IF (IREP /= 0) THEN
+  WRITE(*,*) 'pb with fadies ',CL_FNAME3,' error code:',IREP
+  STOP
+ENDIF
 ISSSS=IDATEF3(7)*ISHOUR+IDATEF3(4)*ISHOUR+IDATEF3(5)*60
 IUSSSS=MOD(ISSSS,ISDAY)
 Z_RINC=REAL(ISSSS,JPRB)/REAL(ISDAY,JPRB)
@@ -209,26 +209,26 @@ ID=NDD(IUDATE)
 IM=NMM(IUDATE)
 IA=NCCAA(IUDATE)
 ZVT3 = RTIME(IA,IM,ID,IUSSSS,RDAY)
-write(*,*) 'validity times:'
-write(*,*) ZVT1
-write(*,*) ZVT2
-write(*,*) ZVT3
-if (ZVT1 /= ZVT2.or.ZVT1 /= ZVT3) then
-  write(*,*) 'validity times are not the same'
-  stop
-endif
+WRITE(*,*) 'validity times:'
+WRITE(*,*) ZVT1
+WRITE(*,*) ZVT2
+WRITE(*,*) ZVT3
+IF (ZVT1 /= ZVT2.OR.ZVT1 /= ZVT3) THEN
+  WRITE(*,*) 'validity times are not the same'
+  STOP
+ENDIF
 !      checking cadre
-iniver=JPMXLEV
-call echien('CADRE LECTURE   ',ityptr,llmap,itronc,inlati,inxlon,inlopa,zsinla,&
- & iniver,ZREF,zvalh,zvbh,1,ZPEPS,6)  
+INIVER=JPMXLEV
+CALL ECHIEN('CADRE LECTURE   ',ITYPTR,LLMAP,ITRONC,INLATI,INXLON,INLOPA,ZSINLA,&
+ & INIVER,ZREF,ZVALH,ZVBH,1,ZPEPS,6)  
 
 WRITE(*,*) ' NDGL = ',INLATI,' NDLON = ',INXLON
 ILEN = INLATI * INXLON
 
-call echien('CADRE LECTURE1  ',ityptr,llmap,itronc,inlati,inxlon,inlopa,zsinla,&
- & iniver,ZREF,zvalh,zvbh,0,ZPEPS,6)  
-call echien('CADRE LECTURE2  ',ityptr,llmap,itronc,inlati,inxlon,inlopa,zsinla,&
- & iniver,ZREF,zvalh,zvbh,0,ZPEPS,6)  
+CALL ECHIEN('CADRE LECTURE1  ',ITYPTR,LLMAP,ITRONC,INLATI,INXLON,INLOPA,ZSINLA,&
+ & INIVER,ZREF,ZVALH,ZVBH,0,ZPEPS,6)  
+CALL ECHIEN('CADRE LECTURE2  ',ITYPTR,LLMAP,ITRONC,INLATI,INXLON,INLOPA,ZSINLA,&
+ & INIVER,ZREF,ZVALH,ZVBH,0,ZPEPS,6)  
 
 ! Dimension and allocation
 ALLOCATE(ZSUR1 (ILEN))
@@ -255,25 +255,25 @@ DO JVARA = 1,I_NVARB
   IF(I_NDEBUG > 0) THEN
     WRITE(*,*) 'blending variable: ',CL_CPREF,CL_CVARA
   ENDIF
-  zsur1=0.
-  zsur2=0.
-  zsur3=0.
-  call facile(IREP,11,CL_CPREF,1,CL_CVARA,zsur1,.FALSE.)
-  if (irep /= 0) then
-    write(*,*) 'pb in reading variable', CL_CPREF,CL_CVARA,' in file1',irep
-    stop
-  endif
- ! call facile(IREP,12,CL_CPREF,1,CL_CVARA,zsur2,.FALSE.)
- ! if (irep /= 0) then
- !   write(*,*) 'pb in reading variable', CL_CPREF,CL_CVARA,' in file2',irep
- !   stop
- ! endif
-  zsur3(:)=zsur1(:)  !+ZSIGN(:)*zsur2(:)
-  call faienc(IREP,13,CL_CPREF,1,CL_CVARA,zsur3,.FALSE.)
-  if (irep /= 0) then
-    write(*,*) 'pb in writing variable', CL_CPREF,CL_CVARA,' in file3',irep
-    stop
-  endif
+  ZSUR1=0.
+  ZSUR2=0.
+  ZSUR3=0.
+  CALL FACILE(IREP,11,CL_CPREF,1,CL_CVARA,ZSUR1,.FALSE.)
+  IF (IREP /= 0) THEN
+    WRITE(*,*) 'pb in reading variable', CL_CPREF,CL_CVARA,' in file1',IREP
+    STOP
+  ENDIF
+ ! CALL FACILE(IREP,12,CL_CPREF,1,CL_CVARA,ZSUR2,.FALSE.)
+ ! IF (IREP /= 0) THEN
+ !   WRITE(*,*) 'pb in reading variable', CL_CPREF,CL_CVARA,' in file2',IREP
+ !   STOP
+ ! ENDIF
+  ZSUR3(:)=ZSUR1(:)  !+ZSIGN(:)*ZSUR2(:)
+  CALL FAIENC(IREP,13,CL_CPREF,1,CL_CVARA,ZSUR3,.FALSE.)
+  IF (IREP /= 0) THEN
+    WRITE(*,*) 'pb in writing variable', CL_CPREF,CL_CVARA,' in file3',IREP
+    STOP
+  ENDIF
 ENDDO
 !      COPY the SURFACE CONSTANTS FROM FILE 2 TO FILE 3 !
 DO JVARA = 1,I_NVARC
@@ -283,27 +283,27 @@ DO JVARA = 1,I_NVARC
   IF(I_NDEBUG > 0) THEN
     WRITE(*,*) 'copying variable: ',CL_CPREF,CL_CVARA
   ENDIF
-  zsur2=0.
-  zsur3=0.
-  call facile(IREP,12,CL_CPREF,1,CL_CVARA,zsur2,.FALSE.)
-  if (irep /= 0) then
-    write(*,*) 'pb in reading variable', CL_CPREF,CL_CVARA,' in file2',irep
-    stop
-  endif
-  zsur3(:)=zsur2(:)
-  call faienc(IREP,13,CL_CPREF,1,CL_CVARA,zsur3,.FALSE.)
-  if (irep /= 0) then
-    write(*,*) 'pb in writing variable', CL_CPREF,CL_CVARA,' in file3',irep
-    stop
-  endif
+  ZSUR2=0.
+  ZSUR3=0.
+  CALL FACILE(IREP,12,CL_CPREF,1,CL_CVARA,ZSUR2,.FALSE.)
+  IF (IREP /= 0) THEN
+    WRITE(*,*) 'pb in reading variable', CL_CPREF,CL_CVARA,' in file2',IREP
+    STOP
+  ENDIF
+  ZSUR3(:)=ZSUR2(:)
+  CALL FAIENC(IREP,13,CL_CPREF,1,CL_CVARA,ZSUR3,.FALSE.)
+  IF (IREP /= 0) THEN
+    WRITE(*,*) 'pb in writing variable', CL_CPREF,CL_CVARA,' in file3',IREP
+    STOP
+  ENDIF
 ENDDO
 !      close file
-call fairme(irep,11,'KEEP')
-call fairme(irep,12,'KEEP')
-call fairme(irep,13,'KEEP')
-write(*,*) 'all files are closed'
-stop
+CALL FAIRME(IREP,11,'KEEP')
+CALL FAIRME(IREP,12,'KEEP')
+CALL FAIRME(IREP,13,'KEEP')
+WRITE(*,*) 'all files are closed'
+STOP
 
 !      -----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('BLENDSUR',1,ZHOOK_HANDLE)
-end
+END PROGRAM BLENDSUR

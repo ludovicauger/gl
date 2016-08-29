@@ -40,12 +40,16 @@ module XML_module
   !   28-Apr-2011 J. de Kloe adapt to use on 64-bit platforms
   !   08-Sep-2011 J. de Kloe make all integers default to let it work on 64-bit
   !   10-Apr-2012 J. de Kloe make fully portable to 64-bit systems
+  !   25-Feb-2014 J. de Kloe remove private declarations since these
+  !                          generate warnings for some fortran compilers
+  !                          (it is not allowed according to F90 standard)
+  !   17-Mar-2014 J. de Kloe phase out verbosity module
+  !   02-Dec-2014 J. de Kloe implement xml_tree_set_schema_version
+  !   24-Feb-2015 J. de Kloe implement reading of schemaversion attribute
   !
   !  #]
   !  #[ Modules used:
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
-                              VerbosityReport, print_verbosity_setting
   USE ErrorHandler, only: no_error, error_xml, error_reading_file, &
                           error_programming, error_opening_file,&
                           error_allocate, error_c_interface
@@ -57,7 +61,8 @@ module XML_module
   implicit none
 
   ! make all module contents private, unless explicitely stated otherwise
-  private
+  !seems not to work correctly for Fortran90
+  !private
 
   ! some constant parameters
   integer, parameter :: max_str_len    = 512
@@ -81,10 +86,11 @@ module XML_module
      integer                    :: x
      character(len=max_str_len) :: xml_schema_ref
      character(len=max_str_len) :: xml_namespace_uri
+     character(len=max_str_len) :: schemaversion
   end type xml_node_type
 
-  ! the default verbosity setting is Error (as silent as possible)
-  integer, private, save :: LocalVerbosity = VerbosityError
+  ! debug output or not
+  logical, save :: debug = .false.
 
   logical, save :: module_is_initialised = .false.
   !  #]
@@ -564,10 +570,10 @@ module XML_module
 contains
   !------------------------------------------
   ! public functions/subroutines
-  subroutine Init_XML(error_flag, ChoosenVerbosity)
+  subroutine Init_XML(error_flag, debugoutput)
     !  #[
     integer,           intent(out) :: error_flag
-    integer, optional, intent(in)  :: ChoosenVerbosity
+    logical, optional, intent(in)  :: debugoutput
 
     ! local variables
     integer(i2_) :: longsize
@@ -579,11 +585,7 @@ contains
     error_flag = no_error
     longsize = get_size_of_long()
 
-    IF (present(ChoosenVerbosity)) LocalVerbosity = ChoosenVerbosity
-
-    if (LocalVerbosity >= VerbosityWarn) &
-         call print_verbosity_setting(LocalVerbosity,&
-                                      ModuleName="Classification")
+    IF (present(debugoutput)) debug = debugoutput
 
     if (longsize .eq. nbytes_i4_) then
        exp_xml_no_c_error       = int(get_xf_cfi_ok_c4())
@@ -675,7 +677,8 @@ contains
 
     xml_tree%xml_schema_ref(:) = ' '
     xml_tree%xml_namespace_uri(:) = ' '
-
+    xml_tree%schemaversion(:) = ' '
+    
   end subroutine create_xml_tree
     !  #]
   subroutine delete_xml_tree(xml_tree, error_flag)
@@ -724,8 +727,7 @@ contains
     END IF
 
     deallocate(xml_tree)
-    IF (LocalVerbosity .ge. VerbosityReport) &
-         print *,"xml_tree has been deleted"
+    IF (debug) print *,"xml_tree has been deleted"
 
   end subroutine delete_xml_tree
     !  #]
@@ -1534,6 +1536,135 @@ contains
 ! have not yet been implemented. They are available for testing in the
 ! simple_xml module. When needed I will implement them here as well.
 
+  subroutine xml_tree_set_schema_version(xml_tree, schemaversion, error_flag,&
+                                         xml_scope_name)
+    !  #[ ! set the schemaversion attribute in the root element
+    type(xml_node_type), pointer     :: xml_tree
+    character(len=*),    intent(in)  :: schemaversion
+    integer,             intent(out) :: error_flag
+    character(len=*),    intent(in), optional :: xml_scope_name
+
+    ! the scope may be missing, in which case the global
+    ! namespace xmlns="" will be set,
+    ! if present it should be for example a string like "xsi"
+    ! and the namespace xmlns:xsi="" will be set
+
+    ! local variables
+    integer(i2_) :: longsize
+    character(len=max_str_len) :: xml_root_name
+    character(len=max_str_len) :: attr_name
+    character(len=max_str_len) :: c_string_value
+    integer :: c_error
+    integer(i4_) :: c_error_c4
+    integer(i8_) :: c_error_c8
+    integer(i4_) :: x_node_c4
+    integer(i8_) :: x_node_c8
+
+    ! init
+    error_flag = no_error
+    longsize = get_size_of_long()
+    c_string_value(:) = ' '
+    c_string_value(1:1) = achar(0)
+    
+    ! rewind the xml pointer to the root tag
+    c_error = xml_no_c_error ! init to be sure
+    if (longsize .eq. nbytes_i4_) then
+       x_node_c4 = int(xml_tree%x,i4_)
+       call xf_tree_rewind_c4(x_node_c4,c_error_c4)
+       c_error = int(c_error_c4)
+    else
+       x_node_c8 = int(xml_tree%x,i8_)
+       call xf_tree_rewind_c8(x_node_c8,c_error_c8)
+       c_error = int(c_error_c8)
+    end if
+    IF (c_error .lt. xml_no_c_error) THEN
+       print *,"ERROR in xml_tree_set_schema_version: "
+       print *,"c_error = ",c_error
+       print *,"occurred when calling: xf_tree_rewind()"
+       call xml_print_error(c_error)
+       error_flag = error_xml
+       return
+    END IF
+
+    ! get the name of the root-tag 
+    c_error = xml_no_c_error ! init to be sure
+    if (longsize .eq. nbytes_i4_) then
+       x_node_c4 = int(xml_tree%x,i4_)
+       call xf_tree_get_curr_elem_name_c4(x_node_c4,c_string_value,c_error_c4)
+       c_error = int(c_error_c4)
+    else
+       x_node_c8 = int(xml_tree%x,i8_)
+       call xf_tree_get_curr_elem_name_c8(x_node_c8,c_string_value,c_error_c8)
+       c_error = int(c_error_c8)
+    end if
+    IF (c_error .lt. xml_no_c_error) THEN
+       print *,"ERROR in xml_tree_set_schema_version: "
+       print *,"c_error = ",c_error
+       print *,"occurred when calling: xf_tree_get_curr_elem_name()"
+       call xml_print_error(c_error)
+       error_flag = error_xml
+       return
+    END IF
+
+    xml_root_name = "/"//trim(string_c_to_f90(c_string_value))
+    if (present(xml_scope_name))then
+       if (len_trim(xml_scope_name) .eq. 0) then
+          print *,"ERROR in xml_tree_set_schema_version: "
+          print *,"xml_scope_name is present but seems empty!"
+          print *,"this is not allowed."
+          error_flag = error_xml
+          return
+       end if
+       attr_name = trim(xml_scope_name)//":schemaversion"
+    else
+       attr_name = "schemaversion"
+    end if
+
+    if (len_trim(schemaversion) .eq. 0) then
+       print *,"ERROR in xml_tree_set_schema_version: "
+       print *,"schemaversion seems empty!"
+       print *,"this is not allowed."
+       error_flag = error_xml
+       return
+    end if
+
+    call xml_tree_add_and_set_attribute(xml_tree,xml_root_name,&
+         attr_name,schemaversion,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    xml_tree%schemaversion = schemaversion
+
+  end subroutine xml_tree_set_schema_version
+    !  #]
+  subroutine xml_tree_get_schema_version(xml_tree, schemaversion, error_flag,&
+                                         xml_scope_name)
+    !  #[ ! return the xmlns attribute from the root element
+    type(xml_node_type), pointer     :: xml_tree          ! input
+    character(len=*),    intent(out) :: schemaversion     ! result
+    integer,             intent(out) :: error_flag        ! output
+    character(len=*),    intent(in), optional :: xml_scope_name ! input
+
+    error_flag = no_error
+
+    if (present(xml_scope_name)) then
+       print *,"Usage of scope is not yet implemented in subroutine "//&
+               "xml_tree_get_schema_version() ..."
+       error_flag = error_reading_file
+       return
+    end if
+
+    if (len_trim(xml_tree%schemaversion) .gt. 0) then
+       schemaversion = xml_tree%schemaversion
+       return
+    else
+       ! no schemaversion tag seems present, so return an error
+       error_flag = error_reading_file
+       return
+    end if
+
+  end subroutine xml_tree_get_schema_version
+    !  #]
+
   !------------------------------------------
   subroutine xml_tree_set_string_node_value(xml_tree,path,text,error_flag)
     !  #[ add a text value to a node
@@ -1641,7 +1772,7 @@ contains
        end if
        IF (c_error .eq. exp_c_error) THEN
           ! exception: in case of an empty node, just issue a warning, no error
-          IF (LocalVerbosity .ge. VerbosityWarn) THEN
+          IF (debug) THEN
              print *,"WARNING: this node seems to be empty !!!!!!!"
              print *,"Are you sure this is alright ???"
              print *,"path = ",trim(path)
@@ -1921,10 +2052,14 @@ contains
 
     ! needed for the xmlns workaround
     integer :: fileunit, pos
-    logical :: attr_found
+    integer :: pos_xmlns
+    integer :: pos_schemaversion
     character(len=512) :: line
-    character(len=*), parameter :: search_string = " xmlns="
-    integer, parameter :: len_search_string = len(search_string)
+    character(len=512) :: line_xmlns
+    character(len=512) :: line_schemaversion
+
+    logical :: attr_found_xmlns
+    logical :: attr_found_schemaversion
     integer :: startquote_pos, endquote_pos
 
     error_flag = no_error
@@ -1947,43 +2082,74 @@ contains
     ! workaround: 
     ! Currently it seems impossible to use the ee_cfi library to read
     ! the value of the xmlns attribute in the root tag of the xml
-    ! document, do use a simple fortran workaround for this
+    ! document, so use a simple fortran workaround for this
 
     ! remark: opening a file from within fortran seems not always 
     !         possible after the c-code inside xf_tree_init_parser()
     !         has parsed the file. Therefore we have to inspect the
-    !         file first for the xmlns attribute in the root tag.
+    !         file first for the xmlns and schemaversion attributes
+    !         in the root tag.
     fileunit = get_lun()
     open(unit=fileunit,file=filename,status="old",&
          action="read",form="FORMATTED",ERR=999)
 
-    attr_found = .false.
-    search_xmlns_loop: do
+    attr_found_xmlns = .false.
+    attr_found_schemaversion = .false.
+    pos_xmlns = -1
+    pos_schemaversion = -1
+    search_attr_loop: do
        read(fileunit,"(a)",end=997,err=998) line
-       ! search the string " xmlns="
-       ! the string after that attribute is the one we wan
+       !print *,'debug: line='//trim(line)
+       
+       ! search the string " xmlns=" and " schemaversion="
+       ! the string after that attribute is the one we want
        pos=1
        charloop: do
-          if (line(pos:pos+len_search_string-1) .eq. search_string) then
-             attr_found = .true.
-             exit search_xmlns_loop
-          else
-             if (pos+len_search_string-1 .lt. len_trim(line)) then
+          if (pos+len("xmlns=")-1 .lt. len_trim(line)) then
+             if ( line(pos:pos+len("xmlns=")-1) .eq. "xmlns=") then
+                attr_found_xmlns = .true.
+                line_xmlns = line
+                pos_xmlns = pos
+             end if
+          end if
+
+          if (pos+len("schemaversion=")-1 .lt. len_trim(line)) then
+             if ( line(pos:pos+len("schemaversion=")-1) .eq. &
+                  "schemaversion=") then
+                attr_found_schemaversion = .true.
+                line_schemaversion = line
+                pos_schemaversion = pos
+             end if
+          end if
+          
+          if (attr_found_xmlns .and. attr_found_schemaversion) &
+               exit search_attr_loop
+
+          ! continue searching
+          if (pos .lt. len_trim(line)) then
                 pos=pos+1
              else
                 exit charloop
              end if
-          end if
        end do charloop
-    end do search_xmlns_loop
 
-    ! end of file found, but no xmlns attribute found, 
-    ! this is a valid condition for now.
+    end do search_attr_loop
+
+    ! note: it is a valid condition for now to have xml files without
+    ! xmlns or schemaversion attribute. This happens for example
+    ! for our JobOrder files.
+
+    ! EOF jump point
 997 continue
 
-    if (attr_found) then
-       !print *,"attribute: "//search_string//" found"
-       startquote_pos = pos+len_search_string
+    !print *,"debug: attr_found_xmlns = ",attr_found_xmlns
+    !print *,"debug: attr_found_schemaversion = ", attr_found_schemaversion
+    !print *,"debug: line_xmlns = "//trim(line_xmlns)
+    !print *,"debug: line_schemaversion = "//trim(line_schemaversion)
+
+    if (attr_found_xmlns) then
+       !print *,"attribute: xmlns found"
+       startquote_pos = pos_xmlns+len("xmlns=")
        !print *,"test: "//trim(line(startquote_pos:))
        endquote_pos = -1
        pos=startquote_pos+1
@@ -2008,15 +2174,56 @@ contains
           return
        end if
     else
-    !   print *,"attribute: "//search_string//" NOT found !!!"
+    !   print *,"attribute: "//search_string_xmlns//" NOT found !!!"
        xml_tree%xml_namespace_uri(:) = ' '
+    end if
+
+    if (attr_found_schemaversion) then
+       !print *,"attribute: schemaversion found"
+       startquote_pos = pos_schemaversion+len("schemaversion=")
+       !print *,"test: "//trim(line(startquote_pos:))
+       endquote_pos = -1
+       pos=startquote_pos+1
+       findendquote_loop2: do
+          if (line(pos:pos) .eq. '"') then
+             endquote_pos = pos
+             exit findendquote_loop2
+          else
+             if (pos .lt. len_trim(line)) then
+                pos=pos+1
+             else
+                exit findendquote_loop2
+             end if
+          end if
+       end do findendquote_loop2
+
+       if (endquote_pos .ne. -1) then
+          xml_tree%schemaversion = line(startquote_pos+1:endquote_pos-1)
+       else
+          print *,"ERROR: end quote of schemaversion attribute not found!!!"
+          error_flag = error_reading_file
+          return
+       end if
+    else
+    !   print *,"attribute: schemaversion NOT found !!!"
+       xml_tree%schemaversion(:) = ' '
+
+       !print *,"DEBUG: filename="//trim(filename)
+       !print *,"DEBUG: xml_tree%xml_namespace_uri = ["//&
+       !     trim(xml_tree%xml_namespace_uri)//"]"
+       !print *,"DEBUG: xml_tree%schemaversion = ["//&
+       !     trim(xml_tree%schemaversion)//"]"
+       
     end if
 
     close(unit=fileunit)
     call free_lun(fileunit)
 
-    !print *,"TESTJOS: xml_tree%xml_namespace_uri = ["//&
+    !print *,"DEBUG: xml_tree%xml_namespace_uri = ["//&
     !     trim(xml_tree%xml_namespace_uri)//"]"
+    !print *,"DEBUG: xml_tree%schemaversion = ["//&
+    !     trim(xml_tree%schemaversion)//"]"
+    !stop 1
 
     c_error = xml_no_c_error ! init to be sure
     if (longsize .eq. nbytes_i4_) then

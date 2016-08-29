@@ -52,7 +52,7 @@ SUBROUTINE GPPWCTL(KPROMA,KSTART,KPROF,KFLEV,PWCH,PQ,PRXP,PQ5,PRXP5)
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIMF  , ONLY : NPPM
+USE YOMDIMF  , ONLY : YRDIMF
 USE YOMCST   , ONLY : RG
 
 !     ------------------------------------------------------------------
@@ -65,9 +65,9 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWCH(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRXP(KPROMA,0:KFLEV,NPPM) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRXP(KPROMA,0:KFLEV,YRDIMF%NPPM) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ5(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRXP5(KPROMA,0:KFLEV,NPPM) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRXP5(KPROMA,0:KFLEV,YRDIMF%NPPM) 
 
 !     ------------------------------------------------------------------
 
@@ -78,6 +78,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('GPPWCTL',0,ZHOOK_HANDLE)
+ASSOCIATE(NPPM=>YRDIMF%NPPM)
 !     ------------------------------------------------------------------
 
 !*       1.    COMPUTES HALF LEVEL PWC
@@ -99,5 +100,6 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('GPPWCTL',1,ZHOOK_HANDLE)
 END SUBROUTINE GPPWCTL

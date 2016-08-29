@@ -46,7 +46,7 @@ CREATE TABLE hdr AS (
 
 // why do we have datastream, gen_centre + gen_subcentre in sat table??? They should be here, no?
   sitedep                pk1int,             // site dependent
-  source                 string,             // Source ID of obs. (CHARACTER*8) : Re-analysis purposes
+  source                 string,             // Source ID of obs. (CHARACTER*8) : Reanalysis purposes
 
   lat                    pk9real,            // LATITUDE
   lon                    pk9real,            // LONGITUDE

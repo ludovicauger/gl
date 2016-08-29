@@ -1,4 +1,4 @@
-SUBROUTINE SUEJKNORM
+SUBROUTINE SUEJKNORM(YDDIMV,YD_JB_STRUCT)
 
 !**** *SUEJKNORM* - Input covariances for the large scale 
 !                   constraint Jk for Aladin
@@ -30,34 +30,37 @@ SUBROUTINE SUEJKNORM
 !       Original :    01-Apr-2004
 !       K. Yessad (Jan 2010): remove useless variables.
 !       B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
+!       O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !    ------------------------------------------------------------------
 
+USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIMV  , ONLY : NFLEVG   ,NFLEVL
-USE YOMCT0   , ONLY : NPROC
 USE YOMLUN   , ONLY : NULOUT   ,RESERVE_LUN, FREE_LUN
-USE YOMMP0   , ONLY : MYPROC
+USE YOMMP0   , ONLY : NPROC    ,MYPROC
 
 USE YEMJK    , ONLY : FJKNORM2 ,FJKNORM3,NSMAXJK
+USE YOMJG    , ONLY : TYPE_JB_STRUCT
 
 !    ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 !  file-specific data
-REAL(KIND=JPRB) :: ZPDAT(NFLEVG+1)
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
+TYPE(TYPE_JB_STRUCT), INTENT(IN) :: YD_JB_STRUCT
+REAL(KIND=JPRB) :: ZPDAT(YDDIMV%NFLEVG+1)
 REAL(KIND=JPRB),ALLOCATABLE :: ZFCOVTPS(:,:,:) , ZFCOVQ(:,:,:),&
  & ZFCOVP  (:,:,:) , ZFCOVD(:,:,:)  
-REAL(KIND=JPRB) :: ZDUM(NFLEVG,NFLEVG,0:NSMAXJK)
+REAL(KIND=JPRB) :: ZDUM(YDDIMV%NFLEVG,YDDIMV%NFLEVG,0:NSMAXJK)
 
 !  GSA file-specific data
 CHARACTER :: CLID*10,CLCOM*70
 
-INTEGER(KIND=JPIM) :: ICHKWD, IDATE, IDIM1, IDIM2, ILENDEF, &
- & INBMAT, INBSET, IORIG, IPAR1, IPAR2, ISETDIST, &
- & ITIME, ITRUNC, ITYPDI1, ITYPDI2, ITYPMAT, &
+INTEGER(KIND=JPIM) :: ICHKWD, IDATE, IDIM1, IDIM2, ILENDEF,&
+ & INBMAT, INBSET, IORIG, IPAR1, IPAR2, ISETDIST,&
+ & ITIME, ITRUNC, ITYPDI1, ITYPDI2, ITYPMAT,&
  & IWEIGHT, JJ, JK, JN, IOMASTER, IULTMP
 
 REAL(KIND=JPRB) :: ZDUMMY
@@ -69,7 +72,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "commjbdat.intfb.h"
 
 !    -----------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('SUEJKNORM',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG, NFLEVL=>YDDIMV%NFLEVL)
 !    -----------------------------------------------------------------
 
 !  1. Read raw data
@@ -178,7 +183,7 @@ IF (MYPROC==IOMASTER) THEN
 ENDIF
 IF (NPROC > 1) THEN
   CALL COMMJBDAT('STABAL96  ',NFLEVG,ITRUNC,ZPDAT,&
-   & ZFCOVTPS,ZFCOVQ,ZFCOVD,ZFCOVP,ZDUM)
+   & ZFCOVTPS,ZFCOVQ,ZFCOVD,ZFCOVP,ZDUM,YD_JB_STRUCT)
 ENDIF
 
 !    2.0 Initialize JKNORM*
@@ -202,5 +207,6 @@ IF (ALLOCATED(ZFCOVQ)) DEALLOCATE(ZFCOVQ)
 IF (ALLOCATED(ZFCOVP)) DEALLOCATE(ZFCOVP)
 
 !    -----------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUEJKNORM',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEJKNORM

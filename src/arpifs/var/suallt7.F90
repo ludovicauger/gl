@@ -1,4 +1,4 @@
-SUBROUTINE SUALLT7
+SUBROUTINE SUALLT7(YDGEOMETRY)
 
 !**** *SUALLT7* - Allocate additional space for reference.
 
@@ -36,26 +36,39 @@ SUBROUTINE SUALLT7
 !      Modified : 03-09-30 C. Fischer - introduce Aladin mean wind
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : NSTART, NSTOP, LELAM
-USE YOMDIM   , ONLY : NSPEC2
-USE YOMDIMV  , ONLY : NFLSUR, NFLEVL
-USE YOMDIMF  , ONLY : NS3D, NS2D
+USE YOMCT0   , ONLY : LELAM
+USE YOMRIP   , ONLY : YRRIP
+USE YOMDIMF  , ONLY : YRDIMF
 USE YOMLUN   , ONLY : NULOUT
 USE YOMSPT7  , ONLY : SPA3T7, SPA2T7, SPA1T7
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT)   :: YDGEOMETRY
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SUALLT7',0,ZHOOK_HANDLE)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(NSPEC2=>YDDIM%NSPEC2, &
+ & NS2D=>YRDIMF%NS2D, NS3D=>YRDIMF%NS3D, &
+ & NFLEVL=>YDDIMV%NFLEVL, NFLSUR=>YDDIMV%NFLSUR, &
+ & NSTART=>YRRIP%NSTART, NSTOP=>YRRIP%NSTOP)
+
 !     ------------------------------------------------------------------
 
 !*       1.    ALLOCATE SPACE FOR ARRAYS.
 !              --------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUALLT7',0,ZHOOK_HANDLE)
 WRITE(NULOUT,'('' SUALLT7 PRINTOUTS '')')
 
 ALLOCATE(SPA3T7(NFLSUR,NSPEC2,NS3D,NSTART:NSTOP))
@@ -70,8 +83,10 @@ WRITE(NULOUT,9990) 'SPA3T7   ',SIZE(SPA3T7   ),SHAPE(SPA3T7   )
 WRITE(NULOUT,9990) 'SPA2T7   ',SIZE(SPA2T7   ),SHAPE(SPA2T7   )
 WRITE(NULOUT,9990) 'SPA1T7   ',SIZE(SPA1T7   ),SHAPE(SPA1T7   )
 
-!     ------------------------------------------------------------------
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
+!     ------------------------------------------------------------------
+END ASSOCIATE
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUALLT7',1,ZHOOK_HANDLE)
 END SUBROUTINE SUALLT7

@@ -59,9 +59,9 @@ SUBROUTINE MEANUV_WEIGHTSTL(KDLEN,KLEN,KDCOUNT,KLEV,CD_COBS_OPER,PTAU,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE yomlun   , ONLY : NULOUT, NULERR
+USE YOMLUN   , ONLY : NULOUT, NULERR
 
-IMPLICIT none
+IMPLICIT NONE
 
 ! Arguments
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN ! 1st dimension, Max number of members in set
@@ -131,8 +131,8 @@ CASE ('Gauss average')
     IF(SUM(PW5(JOBS,:))> 0.0_JPRB)THEN
       PW5(JOBS,:) = PW5(JOBS,:) / SUM(PW5(JOBS,:))
     ELSE
-      WRITE(nulout,*) 'WARNING meanuv_weigthstl: Detected zero weights.'
-      WRITE(nulout,*) PW5(JOBS,:)
+      WRITE(NULOUT,*) 'WARNING meanuv_weigthstl: Detected zero weights.'
+      WRITE(NULOUT,*) PW5(JOBS,:)
     ENDIF   
   ENDDO
 
@@ -263,8 +263,8 @@ CASE ('Boxcar average')
          &           - PW5(JOBS,:) / (2.0_JPRB*ZPDELTA5)**2 * 2.0_JPRB*ZPDELTA
         PW5(JOBS,:) = PW5(JOBS,:) / (2.0_JPRB*ZPDELTA5)
       ELSE
-        WRITE(nulout,*) 'WARNING meanuv_weigthstl: Detected zero weights for box average.'
-        WRITE(nulout,*) PW5(JOBS,:)
+        WRITE(NULOUT,*) 'WARNING meanuv_weigthstl: Detected zero weights for box average.'
+        WRITE(NULOUT,*) PW5(JOBS,:)
       ENDIF   
     ENDIF
   ENDDO

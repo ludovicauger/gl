@@ -1,4 +1,4 @@
-SUBROUTINE BCASTCOV(klev,ksmax,pcovt,pcovv,pcovd,k3d,pcov3,kproc)
+SUBROUTINE BCASTCOV(KLEV,KSMAX,PCOVT,PCOVV,PCOVD,K3D,PCOV3,KPROC)
 
 !     Purpose:
 !     --------
@@ -20,15 +20,15 @@ USE YOMTAG  , ONLY: MTAGFCE
 USE MPL_MODULE
 
 IMPLICIT NONE
-INTEGER(KIND=JPIM), INTENT(IN) :: klev,ksmax,k3d,kproc
-REAL(KIND=JPRB), INTENT(INOUT) :: pcovt(klev+1,klev+1,0:ksmax)
-REAL(KIND=JPRB), INTENT(INOUT) :: pcovv(klev,klev,0:ksmax)
-REAL(KIND=JPRB), INTENT(INOUT) :: pcovd(klev,klev,0:ksmax)
-REAL(KIND=JPRB), INTENT(INOUT) :: pcov3(klev,klev,0:ksmax,k3d)
+INTEGER(KIND=JPIM), INTENT(IN) :: KLEV,KSMAX,K3D,KPROC
+REAL(KIND=JPRB), INTENT(INOUT) :: PCOVT(KLEV+1,KLEV+1,0:KSMAX)
+REAL(KIND=JPRB), INTENT(INOUT) :: PCOVV(KLEV,KLEV,0:KSMAX)
+REAL(KIND=JPRB), INTENT(INOUT) :: PCOVD(KLEV,KLEV,0:KSMAX)
+REAL(KIND=JPRB), INTENT(INOUT) :: PCOV3(KLEV,KLEV,0:KSMAX,K3D)
 
-REAL(KIND=JPRB), ALLOCATABLE :: zbuf(:)
-INTEGER(KIND=JPIM) :: ii,ioff,ilen,itag,j3d
-INTEGER(KIND=JPIM) :: ish1(1),ish3(3)
+REAL(KIND=JPRB), ALLOCATABLE :: ZBUF(:)
+INTEGER(KIND=JPIM) :: II,IOFF,ILEN,ITAG,J3D
+INTEGER(KIND=JPIM) :: ISH1(1),ISH3(3)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
@@ -37,73 +37,73 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('BCASTCOV',0,ZHOOK_HANDLE)
 
-ilen=((2+k3d)*klev*klev+(klev+1)*(klev+1))*(ksmax+1)
-ALLOCATE(zbuf(ilen))
+ILEN=((2+K3D)*KLEV*KLEV+(KLEV+1)*(KLEV+1))*(KSMAX+1)
+ALLOCATE(ZBUF(ILEN))
 
 ! Pack data
 ! ---------
 CALL GSTATS(1876,0)
-IF (MYPROC==kproc) THEN
-  ioff=0
-  ii=(klev+1)*(klev+1)*(ksmax+1)
-  ish1(1)=ii
-  zbuf(ioff+1:ioff+ii)=RESHAPE(pcovt(:,:,:),ish1)
-  ioff=ioff+ii
+IF (MYPROC==KPROC) THEN
+  IOFF=0
+  II=(KLEV+1)*(KLEV+1)*(KSMAX+1)
+  ISH1(1)=II
+  ZBUF(IOFF+1:IOFF+II)=RESHAPE(PCOVT(:,:,:),ISH1)
+  IOFF=IOFF+II
 
-  ii=klev*klev*(ksmax+1)
-  ish1(1)=ii
-  zbuf(ioff+1:ioff+ii)=RESHAPE(pcovv(:,:,:),ish1)
-  ioff=ioff+ii
-  zbuf(ioff+1:ioff+ii)=RESHAPE(pcovd(:,:,:),ish1)
-  ioff=ioff+ii
-  DO j3d=1,k3d
-    zbuf(ioff+1:ioff+ii)=RESHAPE(pcov3(:,:,:,j3d),ish1)
-    ioff=ioff+ii
+  II=KLEV*KLEV*(KSMAX+1)
+  ISH1(1)=II
+  ZBUF(IOFF+1:IOFF+II)=RESHAPE(PCOVV(:,:,:),ISH1)
+  IOFF=IOFF+II
+  ZBUF(IOFF+1:IOFF+II)=RESHAPE(PCOVD(:,:,:),ISH1)
+  IOFF=IOFF+II
+  DO J3D=1,K3D
+    ZBUF(IOFF+1:IOFF+II)=RESHAPE(PCOV3(:,:,:,J3D),ISH1)
+    IOFF=IOFF+II
   ENDDO
 
-  IF (ioff/=ilen) CALL ABOR1('BCASTCOV: Error packing')
+  IF (IOFF/=ILEN) CALL ABOR1('BCASTCOV: Error packing')
 ENDIF
 CALL GSTATS(1876,1)
 
 ! Broadcast data on all PEs
 ! -------------------------
-itag=MTAGFCE+1
+ITAG=MTAGFCE+1
 CALL GSTATS_BARRIER(921)
 CALL GSTATS(920,0)
-CALL MPL_BROADCAST(ZBUF,KROOT=kproc,KTAG=itag,CDSTRING='BCASTCOV:')
+CALL MPL_BROADCAST(ZBUF,KROOT=KPROC,KTAG=ITAG,CDSTRING='BCASTCOV:')
 CALL GSTATS(920,1)
 CALL GSTATS_BARRIER2(921)
 
 ! Unpack data
 ! -----------
 CALL GSTATS(1876,0)
-IF (MYPROC/=kproc) THEN
-  ioff=0
-  ii=(klev+1)*(klev+1)*(ksmax+1)
-  ish3(1)=klev+1
-  ish3(2)=klev+1
-  ish3(3)=ksmax+1
-  pcovt(:,:,:)=RESHAPE(zbuf(ioff+1:ioff+ii),ish3)
-  ioff=ioff+ii
+IF (MYPROC/=KPROC) THEN
+  IOFF=0
+  II=(KLEV+1)*(KLEV+1)*(KSMAX+1)
+  ISH3(1)=KLEV+1
+  ISH3(2)=KLEV+1
+  ISH3(3)=KSMAX+1
+  PCOVT(:,:,:)=RESHAPE(ZBUF(IOFF+1:IOFF+II),ISH3)
+  IOFF=IOFF+II
 
-  ii=klev*klev*(ksmax+1)
-  ish3(1)=klev
-  ish3(2)=klev
-  ish3(3)=ksmax+1
-  pcovv(:,:,:)=RESHAPE(zbuf(ioff+1:ioff+ii),ish3)
-  ioff=ioff+ii
-  pcovd(:,:,:)=RESHAPE(zbuf(ioff+1:ioff+ii),ish3)
-  ioff=ioff+ii
-  DO j3d=1,k3d
-    pcov3(:,:,:,j3d)=RESHAPE(zbuf(ioff+1:ioff+ii),ish3)
-    ioff=ioff+ii
+  II=KLEV*KLEV*(KSMAX+1)
+  ISH3(1)=KLEV
+  ISH3(2)=KLEV
+  ISH3(3)=KSMAX+1
+  PCOVV(:,:,:)=RESHAPE(ZBUF(IOFF+1:IOFF+II),ISH3)
+  IOFF=IOFF+II
+  PCOVD(:,:,:)=RESHAPE(ZBUF(IOFF+1:IOFF+II),ISH3)
+  IOFF=IOFF+II
+  DO J3D=1,K3D
+    PCOV3(:,:,:,J3D)=RESHAPE(ZBUF(IOFF+1:IOFF+II),ISH3)
+    IOFF=IOFF+II
   ENDDO
 
-  IF (ioff/=ilen) CALL ABOR1('BCASTCOV: Error unpacking')
+  IF (IOFF/=ILEN) CALL ABOR1('BCASTCOV: Error unpacking')
 ENDIF
 CALL GSTATS(1876,1)
 
-DEALLOCATE(zbuf)
+DEALLOCATE(ZBUF)
 
 IF (LHOOK) CALL DR_HOOK('BCASTCOV',1,ZHOOK_HANDLE)
 END SUBROUTINE BCASTCOV

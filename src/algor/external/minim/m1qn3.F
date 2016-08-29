@@ -1,6 +1,7 @@
-      subroutine m1qn3 (simul,prosca,ctonb,ctcab,n,x,f,g,dxmin,df1,     &
-     &                  epsg,impres,io,mode,niter,nsim,iz,m,mmemo,      &
-     &                  rzdiag, ybar,sbar)
+      SUBROUTINE M1QN3 (YDGEOMETRY,YDFIELDS,YDMTRAJ,SIMUL,PROSCA,CTONB, &
+     &                  CTCAB,N,X,F,G,DXMIN,DF1,                        &
+     &                  EPSG,IMPRES,IO,MODE,NITER,NSIM,IZ,M,MMEMO,      &
+     &                  RZDIAG,YBAR,SBAR,YDVARBC)
 !AUTOPROMOTE
       USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
@@ -71,134 +72,143 @@
 !
 !
 !----
-      use control_vectors
-      implicit none
+      USE GEOMETRY_MOD , ONLY : GEOMETRY
+      USE FIELDS_MOD , ONLY : FIELDS
+      USE MTRAJ_MOD  , ONLY : MTRAJ
+      USE VARBC_CLASS,ONLY: CLASS_VARBC
+      USE CONTROL_VECTORS
+!
+      IMPLICIT NONE
 !
 !         arguments
 !
-      INTEGER(KIND=JPIM) :: n
-      INTEGER(KIND=JPIM) :: impres
-      INTEGER(KIND=JPIM) :: io
-      INTEGER(KIND=JPIM) :: mode
-      INTEGER(KIND=JPIM) :: niter
-      INTEGER(KIND=JPIM) :: nsim
-      INTEGER(KIND=JPIM) :: iz(5)
-      INTEGER(KIND=JPIM) :: m
-      INTEGER(KIND=JPIM) :: mmemo
-      REAL(KIND=JPRB) :: f
-      REAL(KIND=JPRB) :: dxmin
-      REAL(KIND=JPRB) :: df1
-      REAL(KIND=JPRB) :: epsg
-      EXTERNAL :: simul,prosca,ctonb,ctcab
-      type (control_vector) :: x
-      type (control_vector) :: g
-      type (control_vector),dimension(mmemo) :: ybar
-      type (control_vector),dimension(mmemo) :: sbar
-      type (control_vector) :: rzdiag
+      INTEGER(KIND=JPIM) :: N
+      INTEGER(KIND=JPIM) :: IMPRES
+      INTEGER(KIND=JPIM) :: IO
+      INTEGER(KIND=JPIM) :: MODE
+      INTEGER(KIND=JPIM) :: NITER
+      INTEGER(KIND=JPIM) :: NSIM
+      INTEGER(KIND=JPIM) :: IZ(5)
+      INTEGER(KIND=JPIM) :: M
+      INTEGER(KIND=JPIM) :: MMEMO
+      REAL(KIND=JPRB) :: F
+      REAL(KIND=JPRB) :: DXMIN
+      REAL(KIND=JPRB) :: DF1
+      REAL(KIND=JPRB) :: EPSG
+      EXTERNAL :: SIMUL,PROSCA,CTONB,CTCAB
+      TYPE(GEOMETRY),   INTENT(INOUT) :: YDGEOMETRY
+      TYPE(FIELDS),     INTENT(INOUT) :: YDFIELDS
+      TYPE(MTRAJ),      INTENT(INOUT) :: YDMTRAJ
+      TYPE(CLASS_VARBC),INTENT(INOUT) :: YDVARBC
+      TYPE (CONTROL_VECTOR) :: X
+      TYPE (CONTROL_VECTOR) :: G
+      TYPE (CONTROL_VECTOR),DIMENSION(MMEMO) :: YBAR
+      TYPE (CONTROL_VECTOR),DIMENSION(MMEMO) :: SBAR
+      TYPE (CONTROL_VECTOR) :: RZDIAG
 !
 !         variables locales
 !
-      type (control_vector) :: rzd,rzgg,rzaux
-      REAL(KIND=JPRB) :: alpha(m)
-      LOGICAL :: inmemo
-      LOGICAL :: sscale
-      INTEGER(KIND=JPIM) :: id,igg,idiag,iaux,ialpha,iybar,isbar,j,jfin
-      REAL(KIND=JPRB) :: r1,r2
-      REAL(KIND=JPRB) :: ps
+      TYPE (CONTROL_VECTOR) :: RZD,RZGG,RZAUX
+      REAL(KIND=JPRB) :: ALPHA(M)
+      LOGICAL :: INMEMO
+      LOGICAL :: SSCALE
+      INTEGER(KIND=JPIM) :: ID,IGG,IDIAG,IAUX,IALPHA,IYBAR,ISBAR,J,JFIN
+      REAL(KIND=JPRB) :: R1,R2
+      REAL(KIND=JPRB) :: PS
 !
 !---- impressions initiales et controle des arguments
 !
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('M1QN3',0,ZHOOK_HANDLE)
-      if (impres.ge.1)                                                  &
-     &    write (io,900) n,m,dxmin,df1,epsg,niter,nsim,impres
-900   format (/" M1QN3 (Version 2.0b, December 1993): entry point"/     &
-     &    5x,"dimension of the problem (n):",i9/                        &
-     &    5x,"number of updates (m):",i9/                               &
-     &    5x,"absolute precision on x (dxmin):",e9.2/                   &
-     &    5x,"expected decrease for f (df1):",e9.2/                     &
-     &    5x,"relative precision on g (epsg):",e9.2/                    &
-     &    5x,"maximal number of iterations (niter):",i6/                &
-     &    5x,"maximal number of simulations (nsim):",i6/                &
-     &    5x,"printing level (impres):",i4)
-      if (n.le.0.or.niter.le.0.or.nsim.le.0.or.dxmin.le.0.0_JPRB        &
-     &    .or.epsg.le.0.0_JPRB                                          &
-     &    .or.epsg.gt.1.0_JPRB .or.mode.lt.0.or.mode.gt.3) then
-          mode=2
-          if (impres.ge.1) write (io,901)
-901       format (/" >>> m1qn3: inconsistent call")
+      IF (IMPRES.GE.1)                                                  &
+     &    WRITE (IO,900) N,M,DXMIN,DF1,EPSG,NITER,NSIM,IMPRES
+900   FORMAT (/" M1QN3 (Version 2.0b, December 1993): entry point"/     &
+     &    5X,"dimension of the problem (n):",I9/                        &
+     &    5X,"number of updates (m):",I9/                               &
+     &    5X,"absolute precision on x (dxmin):",E9.2/                   &
+     &    5X,"expected decrease for f (df1):",E9.2/                     &
+     &    5X,"relative precision on g (epsg):",E9.2/                    &
+     &    5X,"maximal number of iterations (niter):",I6/                &
+     &    5X,"maximal number of simulations (nsim):",I6/                &
+     &    5X,"printing level (impres):",I4)
+      IF (N.LE.0.OR.NITER.LE.0.OR.NSIM.LE.0.OR.DXMIN.LE.0.0_JPRB        &
+     &    .OR.EPSG.LE.0.0_JPRB                                          &
+     &    .OR.EPSG.GT.1.0_JPRB .OR.MODE.LT.0.OR.MODE.GT.3) THEN
+          MODE=2
+          IF (IMPRES.GE.1) WRITE (IO,901)
+901       FORMAT (/" >>> m1qn3: inconsistent call")
           IF (LHOOK) CALL DR_HOOK('M1QN3',1,ZHOOK_HANDLE)
-          return
-      endif
+          RETURN
+      ENDIF
 !
 !---- what method
 !
-      if (mod(mode,2).eq.0) then
-          if (impres.ge.1) write (io,920)
-  920     format (/" m1qn3: Diagonal Initial Scaling mode")
-          sscale=.false.
-      else
-          if (impres.ge.1) write (io,921)
-  921     format (/" m1qn3: Scalar Initial Scaling mode")
-          sscale=.true.
-      endif
+      IF (MOD(MODE,2).EQ.0) THEN
+          IF (IMPRES.GE.1) WRITE (IO,920)
+  920     FORMAT (/" m1qn3: Diagonal Initial Scaling mode")
+          SSCALE=.FALSE.
+      ELSE
+          IF (IMPRES.GE.1) WRITE (IO,921)
+  921     FORMAT (/" m1qn3: Scalar Initial Scaling mode")
+          SSCALE=.TRUE.
+      ENDIF
 !
 !     --- Check the value of m (if (y,s) pairs in core, m will be >= 1)
 !
-      if (m.lt.1) then
-          mode=2
-          if (impres.ge.1) write (io,9020)
- 9020     format (/" >>> m1qn3: m is set too small in mupdts")
+      IF (M.LT.1) THEN
+          MODE=2
+          IF (IMPRES.GE.1) WRITE (IO,9020)
+ 9020     FORMAT (/" >>> m1qn3: m is set too small in mupdts")
           IF (LHOOK) CALL DR_HOOK('M1QN3',1,ZHOOK_HANDLE)
-          return
-      endif
+          RETURN
+      ENDIF
 !
 !     --- mmemo = number of (y,s) pairs in core memory
 !
-      call allocate_ctlvec(rzd,  x)
-      call allocate_ctlvec(rzgg, x)
-      call allocate_ctlvec(rzaux,x)
+      CALL ALLOCATE_CTLVEC(RZD,  X)
+      CALL ALLOCATE_CTLVEC(RZGG, X)
+      CALL ALLOCATE_CTLVEC(RZAUX,X)
 !
-      if(m.eq.mmemo) then
-        inmemo=.true.
-      else
-        inmemo=.false.
-      endif
-      if (impres.ge.1) then
-          if (inmemo) then
-              write (io,907)
-          else
-              write (io,908)
-          endif
-      endif
-907   format (5x,"(y,s) pairs are stored in core memory")
-908   format (5x,"(y,s) pairs are stored by the user")
+      IF(M.EQ.MMEMO) THEN
+        INMEMO=.TRUE.
+      ELSE
+        INMEMO=.FALSE.
+      ENDIF
+      IF (IMPRES.GE.1) THEN
+          IF (INMEMO) THEN
+              WRITE (IO,907)
+          ELSE
+              WRITE (IO,908)
+          ENDIF
+      ENDIF
+907   FORMAT (5X,"(y,s) pairs are stored in core memory")
+908   FORMAT (5X,"(y,s) pairs are stored by the user")
 !
 !---- cold start or warm restart ?
 !     check iz: iz(1)=n, iz(2)=(0 if DIS, 1 if SIS),
 !               iz(3)=m, iz(4)=jmin, iz(5)=jmax
 !
-      if (mode/2.eq.0) then
-          if (impres.ge.1) write (io,922)
-      else
-          iaux=0
-          if (sscale) iaux=1
-          if (iz(1).ne.n.or.iz(2).ne.iaux.or.iz(3).ne.m.or.iz(4).lt.1   &
-     &        .or.iz(5).lt.1.or.iz(4).gt.iz(3).or.iz(5).gt.iz(3)) then
-              mode=2
-              if (impres.ge.1) write (io,923)
+      IF (MODE/2.EQ.0) THEN
+          IF (IMPRES.GE.1) WRITE (IO,922)
+      ELSE
+          IAUX=0
+          IF (SSCALE) IAUX=1
+          IF (IZ(1).NE.N.OR.IZ(2).NE.IAUX.OR.IZ(3).NE.M.OR.IZ(4).LT.1   &
+     &        .OR.IZ(5).LT.1.OR.IZ(4).GT.IZ(3).OR.IZ(5).GT.IZ(3)) THEN
+              MODE=2
+              IF (IMPRES.GE.1) WRITE (IO,923)
               IF (LHOOK) CALL DR_HOOK('M1QN3',1,ZHOOK_HANDLE)
-              return
-          endif
-          if (impres.ge.1) write (io,924)
-      endif
-  922 format (/" m1qn3: cold start"/)
-  923 format (/" >>> m1qn3: inconsistent iz for a warm restart")
-  924 format (/" m1qn3: warm restart"/)
-      iz(1)=n
-      iz(2)=0
-      if (sscale) iz(2)=1
-      iz(3)=m
+              RETURN
+          ENDIF
+          IF (IMPRES.GE.1) WRITE (IO,924)
+      ENDIF
+  922 FORMAT (/" m1qn3: cold start"/)
+  923 FORMAT (/" >>> m1qn3: inconsistent iz for a warm restart")
+  924 FORMAT (/" m1qn3: warm restart"/)
+      IZ(1)=N
+      IZ(2)=0
+      IF (SSCALE) IZ(2)=1
+      IZ(3)=M
 !
 !---- split the working zone rz
 !
@@ -242,10 +252,11 @@
 !
 !---- call the optimization code
 !
-      call m1qn3a (simul,prosca,ctonb,ctcab,n,x,f,g,dxmin,df1,epsg,     &
-     &             impres,io,mode,niter,nsim,inmemo,iz(3),iz(4),iz(5),  &
-     &             rzd,rzgg,rzdiag,rzaux,alpha,                         &
-     &             ybar,sbar)
+      CALL M1QN3A (YDGEOMETRY,YDFIELDS,YDMTRAJ,SIMUL,PROSCA,CTONB,      &
+     &             CTCAB,N,X,F,G,DXMIN,DF1,EPSG,                        &
+     &             IMPRES,IO,MODE,NITER,NSIM,INMEMO,IZ(3),IZ(4),IZ(5),  &
+     &             RZD,RZGG,RZDIAG,RZAUX,ALPHA,                         &
+     &             YBAR,SBAR,YDVARBC)
 
 !=========== uncomment the following if you require m1qn3 to
 !=========== input and output the (y,s) pairs w.r.t. the prosca inner
@@ -278,26 +289,26 @@
 !
 !---- impressions finales
 !
-      if (impres.ge.1) write (io,905) mode,niter,nsim,epsg
-905   format (/,1x,79("-")/                                             &
-     &        /" m1qn3: output mode is ",i2                             &
-     &        /5x,"number of iterations: ",i4                           &
-     &        /5x,"number of simulations: ",i6                          &
-     &        /5x,"realized relative precision on g: ",e9.2)
-      call prosca (n,x,x,ps)
-      r1=sqrt(ps)
-      call prosca (n,g,g,ps)
-      r2=sqrt(ps)
-      if (impres.ge.1) write (io,906) r1,f,r2
-906   format (5x,"norm of x = ",e15.8                                   &
-     &       /5x,"f         = ",e15.8                                   &
-     &       /5x,"norm of g = ",e15.8)
+      IF (IMPRES.GE.1) WRITE (IO,905) MODE,NITER,NSIM,EPSG
+905   FORMAT (/,1X,79("-")/                                             &
+     &        /" m1qn3: output mode is ",I2                             &
+     &        /5X,"number of iterations: ",I4                           &
+     &        /5X,"number of simulations: ",I6                          &
+     &        /5X,"realized relative precision on g: ",E9.2)
+      CALL PROSCA (N,X,X,PS)
+      R1=SQRT(PS)
+      CALL PROSCA (N,G,G,PS)
+      R2=SQRT(PS)
+      IF (IMPRES.GE.1) WRITE (IO,906) R1,F,R2
+906   FORMAT (5X,"norm of x = ",E15.8                                   &
+     &       /5X,"f         = ",E15.8                                   &
+     &       /5X,"norm of g = ",E15.8)
 
-      call deallocate_ctlvec(rzd)
-      call deallocate_ctlvec(rzgg)
-      call deallocate_ctlvec(rzaux)
+      CALL DEALLOCATE_CTLVEC(RZD)
+      CALL DEALLOCATE_CTLVEC(RZGG)
+      CALL DEALLOCATE_CTLVEC(RZAUX)
       IF (LHOOK) CALL DR_HOOK('M1QN3',1,ZHOOK_HANDLE)
-      endsubroutine m1qn3
+      ENDSUBROUTINE M1QN3
 !
 !-----------------------------------------------------------------------
 !

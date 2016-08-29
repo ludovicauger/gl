@@ -47,7 +47,7 @@ SUBROUTINE rttov_alloc_traj( &
        & rttov_coefs,    &
        & rttov_traj
 !INTF_OFF
-  USE rttov_const, ONLY : ncldtyp, sensor_id_hi
+  USE rttov_const, ONLY : ncldtyp, sensor_id_hi, sensor_id_ir
 #ifdef NECSX
 use rttov_options_default_mod
 #endif
@@ -64,6 +64,7 @@ use rttov_options_default_mod
   INTEGER(KIND=jpim)  , INTENT(IN)                 :: asw
 !INTF_END
 
+#include "rttov_errorreport.intfb.h"
 
 
   TRY
@@ -103,7 +104,7 @@ use rttov_options_default_mod
   IF (Present(traj_k)) THEN
     CALL alloc_traj( &
           & ERR,       &
-          & nprofiles, &
+          & nchannels, &
           & nchannels, &
           & opts,      &
           & nlevels,   &
@@ -151,8 +152,8 @@ CONTAINS
     nlayers   = nlevels - 1
     IF (asw .EQ. 1_jpim) THEN
       opts_COEF           = opts
-      opts_COEF%addclouds = .FALSE.
-      opts_COEF%addaerosl = .FALSE.
+      opts_COEF%rt_ir%addclouds = .FALSE.
+      opts_COEF%rt_ir%addaerosl = .FALSE.
       ALLOCATE (traj%profiles_COEF(nprofiles), STAT = ERR)
       THROWM( ERR .NE. 0 , "allocation of traj%profiles_COEF")
 ! ON LEVELS
@@ -164,8 +165,7 @@ CONTAINS
             & coefs%coef%nlevels,             &
             & opts_COEF,                      &
             & 1_jpim,                         &
-            & coefs = coefs,                  &
-            & blob = traj%profiles_COEF_blob)
+            & coefs = coefs)
       THROW( ERR .NE. 0 )
       CALL rttov_alloc_raytracing( &
             & ERR,                  &
@@ -183,6 +183,7 @@ CONTAINS
       THROW( ERR .NE. 0 )
       CALL rttov_alloc_opdp_path( &
             & ERR,            &
+            & opts,           &
             & traj%opdp_path, &
             & nlevels,        &
             & nchannels,      &
@@ -190,6 +191,7 @@ CONTAINS
       THROW( ERR .NE. 0 )
       CALL rttov_alloc_opdp_path( &
             & ERR,                 &
+            & opts,                &
             & traj%opdp_path_COEF, &
             & coefs%coef%nlevels,  &
             & nchannels,           &
@@ -205,19 +207,18 @@ CONTAINS
             & traj%predictors, &
             & coefs%coef,      &
             & 1_jpim,          &
-            & opts%addsolar)
+            & opts%rt_ir%addsolar)
       THROW( ERR .NE. 0 )
       CALL rttov_alloc_ircld( &
             & ERR,            &
+            & opts,           &
             & nprofiles,      &
             & traj%ircld,     &
             & nlayers,        &
-            & 1_jpim,         &
-            & opts%addaerosl, &
-            & opts%addclouds)
+            & 1_jpim)
       THROW( ERR .NE. 0 )
-      ALLOCATE (traj%reflectivity(nchannels), STAT = err)
-      THROWM(err.ne.0,"Allocation of reflectivity failed")
+      ALLOCATE (traj%thermrefl(nchannels), STAT = err)
+      THROWM(err.ne.0,"Allocation of thermrefl failed")
       ALLOCATE (traj%fresnrefl(nchannels), STAT = err)
       THROWM(err.ne.0,"Allocation of fresnrefl failed")
       CALL rttov_alloc_aux_prof( &
@@ -227,7 +228,8 @@ CONTAINS
             & coefs%coef%id_sensor, &
             & traj%aux_prof,        &
             & opts,                 &
-            & 1_jpim)
+            & 1_jpim, &
+            alloc_layer_vars = .FALSE.)
       THROW(err.ne.0)
       CALL rttov_alloc_aux_prof( &
             & err,                  &
@@ -236,11 +238,13 @@ CONTAINS
             & coefs%coef%id_sensor, &
             & traj%aux_prof_COEF,   &
             & opts_COEF,            &
-            & 1_jpim)
+            & 1_jpim, &
+            alloc_layer_vars = .TRUE.)
       THROW(err.ne.0)
-      IF (opts%addaerosl .OR. opts%addclouds) THEN
+      IF (opts%rt_ir%addaerosl .OR. opts%rt_ir%addclouds) THEN
         CALL rttov_alloc_trans_scatt_ir( &
               & err,                        &
+              & opts,                       &
               & traj%transmission_scatt_ir, &
               & nchannels,                  &
               & ncldtyp,                    &
@@ -248,13 +252,15 @@ CONTAINS
               & 1_jpim)
         THROWM( ERR .NE. 0 , "allocation of trans_scatt_ir")
       ENDIF
-      IF (coefs%coef%id_sensor == sensor_id_hi .AND. coefs%coef%fmv_model_ver == 9 .AND. opts%addsolar) THEN
+      IF ((coefs%coef%id_sensor == sensor_id_hi .OR. coefs%coef%id_sensor == sensor_id_ir) .AND. &
+          coefs%coef%fmv_model_ver == 9 .AND. opts%rt_ir%addsolar) THEN
         CALL rttov_alloc_sunglint( &
               & err,                  &
               & traj%sunglint,        &
               & nprofiles,            &
               & coefs%coef%ws_nomega, &
-              & 1_jpim)
+              & 1_jpim,               &
+              & init = .TRUE.)
         THROW(err.ne.0)
       ENDIF
       traj%coefs => coefs
@@ -263,7 +269,8 @@ CONTAINS
       traj%nlevels   = nlevels
       traj%nlayers   = traj%nlevels - 1
     ELSE
-      IF (coefs%coef%id_sensor == sensor_id_hi .AND. coefs%coef%fmv_model_ver == 9 .AND. opts%addsolar) THEN
+      IF ((coefs%coef%id_sensor == sensor_id_hi .OR. coefs%coef%id_sensor == sensor_id_ir) .AND. &
+          coefs%coef%fmv_model_ver == 9 .AND. opts%rt_ir%addsolar) THEN
         CALL rttov_alloc_sunglint( &
               & err,                  &
               & traj%sunglint,        &
@@ -272,9 +279,10 @@ CONTAINS
               & 0_jpim)
         THROW(err.ne.0)
       ENDIF
-      IF (opts%addaerosl .OR. opts%addclouds) THEN
+      IF (opts%rt_ir%addaerosl .OR. opts%rt_ir%addclouds) THEN
         CALL rttov_alloc_trans_scatt_ir( &
               & err,                        &
+              & opts,                       &
               & traj%transmission_scatt_ir, &
               & nchannels,                  &
               & ncldtyp,                    &
@@ -289,7 +297,8 @@ CONTAINS
             & coefs%coef%id_sensor, &
             & traj%aux_prof_COEF,   &
             & opts_COEF,            &
-            & 0_jpim)
+            & 0_jpim, &
+            alloc_layer_vars = .TRUE.)
       THROW(err.ne.0)
       CALL rttov_alloc_aux_prof( &
             & err,                  &
@@ -298,26 +307,27 @@ CONTAINS
             & coefs%coef%id_sensor, &
             & traj%aux_prof,        &
             & opts,                 &
-            & 0_jpim)
+            & 0_jpim, &
+            alloc_layer_vars = .FALSE.)
       THROW(err.ne.0)
       DEALLOCATE (traj%fresnrefl, STAT = err)
       THROWM(err.ne.0,"DeAllocation of fresnrefl failed")
-      DEALLOCATE (traj%reflectivity, STAT = err)
-      THROWM(err.ne.0,"DeAllocation of reflectivity failed")
+      DEALLOCATE (traj%thermrefl, STAT = err)
+      THROWM(err.ne.0,"DeAllocation of thermrefl failed")
 ! ON LAYERS
 ! ---------
 !
       CALL rttov_alloc_ircld( &
             & ERR,            &
+            & opts,           &
             & nprofiles,      &
             & traj%ircld,     &
             & nlayers,        &
-            & 0_jpim,         &
-            & opts%addaerosl, &
-            & opts%addclouds)
+            & 0_jpim)
       THROW( ERR .NE. 0 )
       CALL rttov_alloc_opdp_path( &
             & ERR,                 &
+            & opts,                &
             & traj%opdp_path_COEF, &
             & coefs%coef%nlayers,  &
             & nchannels,           &
@@ -325,6 +335,7 @@ CONTAINS
       THROW( ERR .NE. 0 )
       CALL rttov_alloc_opdp_path( &
             & ERR,            &
+            & opts,           &
             & traj%opdp_path, &
             & nlayers,        &
             & nchannels,      &
@@ -336,7 +347,7 @@ CONTAINS
             & traj%predictors, &
             & coefs%coef,      &
             & 0_jpim,          &
-            & opts%addsolar)
+            & opts%rt_ir%addsolar)
       THROW( ERR .NE. 0 )
 !
 ! ON LEVELS
@@ -363,8 +374,7 @@ CONTAINS
             & traj%profiles_COEF,             &
             & coefs%coef%nlevels,             &
             & opts_COEF,                      &
-            & 0_jpim,                         &
-            & blob = traj%profiles_COEF_blob)
+            & 0_jpim)
       THROW( ERR .NE. 0 )
       DEALLOCATE (traj%profiles_COEF, STAT = ERR)
       THROWM( ERR .NE. 0 , "deallocation of traj%profiles_COEF")

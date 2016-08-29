@@ -174,17 +174,17 @@ CATCH
   !                       DIMENSION:  Scale
   !                       ATTRIBUTES: INTENT(IN)
   !
-  !   sensor_aziang:      sensor azimuth angle (starts from East, 
-  !                                             positive counterclockwise)
+  !   sensor_aziang:      sensor azimuth angle (starts from North,
+  !                                             positive clockwise)
   !                       UNITS:      Degree
   !                       TYPE:       real(JPRB)
   !                       DIMENSION:  Scale
   !                       ATTRIBUTES: INTENT(IN)
   !
   ! sensor_relative_aziang: sensor azimuth angle relative to the sun azimuth
-  !                         angle.  
-  !    Sun_azimuth_angle - from north, East positive                                     
-  !    sensor_relative_aziang = 90 - (sun_azimuth_angle + Sensor_aziang)          
+  !                         angle
+  !    Sun_azimuth_angle - from north, East positive
+  !    sensor_relative_aziang = sun_azimuth_angle - Sensor_aziang
   !                       UNITS:      degree
   !                       TYPE:       real(JPRB)
   !                       DIMENSION:  Scale
@@ -363,9 +363,9 @@ CATCH
     ! Compute Solar azimuth angle
     Call Solar_ZA_AZ(lat,lon, Real(julian_day, JPRB), utc_time, &                     
                      Solar_ZA, Solar_AZ)
-    ! Compute satellite azimuth angle (starts from East, positive counterclockwise)
-    sensor_aziang = sensor_relative_aziang + solar_AZ
-    sensor_aziang = 90.0_JPRB - sensor_aziang
+    ! Compute satellite azimuth angle (zero north, east +90)
+    ! NB relative azimuth is measured as (sun_aziang - sensor_aziang)
+    sensor_aziang = solar_AZ - sensor_relative_aziang
 
     ! compute for cos_bkangle, cos_baziangle
     Call Compute_kb_Angles(Bx, By, Bz, sensor_zenang, sensor_aziang,  &  ! Input
@@ -418,7 +418,7 @@ CATCH
 !                       ATTRIBUTES: INTENT(IN)
 !    
 !   sensor_aziang :     sensor zenith angle defined as the
-!                       angle from the East towards North.
+!                       angle from North, positive clockwise.
 !                       UNITS:      Degree
 !                       TYPE:       Real(JPRB)
 !                       DIMENSION:  Scalar
@@ -457,13 +457,16 @@ CATCH
     REAL(JPRB), INTENT(OUT) :: cos_bkang, cos_baziang
 
     ! Local
-    REAL(JPRB) :: B, B_v, B_h, B_p, kx, ky, kz, &
+    REAL(JPRB) :: B, B_v, B_h, B_p, kx, ky, kz, azi, &
                   SIN_SenZA, COS_SenAZ, SIN_SenAZ, COS_SenZA 
+
+    ! Input azimuth is zero north, east +90. The code below expects zero east, north +90
+    azi = 90._JPRB - sensor_aziang
 
     SIN_SenZA = SIN(sensor_zenang*DEGREES_TO_RADIANS)
     COS_SenZA = COS(sensor_zenang*DEGREES_TO_RADIANS)
-    SIN_SenAZ = SIN(sensor_aziang*DEGREES_TO_RADIANS)
-    COS_SenAZ = COS(sensor_aziang*DEGREES_TO_RADIANS)
+    SIN_SenAZ = SIN(azi*DEGREES_TO_RADIANS)
+    COS_SenAZ = COS(azi*DEGREES_TO_RADIANS)
 
     ! compute k directional vector from satellite's zenith and azimuth angles 
     kx = SIN_SenZA*COS_SenAZ

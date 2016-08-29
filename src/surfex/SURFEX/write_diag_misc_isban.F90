@@ -1,5 +1,6 @@
 !     #########
-      SUBROUTINE WRITE_DIAG_MISC_ISBA_n(HPROGRAM)
+      SUBROUTINE WRITE_DIAG_MISC_ISBA_n (DTCO, DGU, U, DGI, DGMI, I, &
+                                         HPROGRAM)
 !     #################################
 !
 !!****  *WRITE_DIAG_MISC_ISBA* - writes the ISBA diagnostic fields
@@ -17,7 +18,7 @@
 !!
 !!    AUTHOR
 !!    ------
-!!	P. Le Moigne   *Meteo France*	
+!!      P. Le Moigne   *Meteo France*
 !!
 !!    MODIFICATIONS
 !!    -------------
@@ -36,43 +37,28 @@
 !!                           swi, wg and wgi comparable to ISBA-FR-DG2 and DG3 layers
 !!                           active layer thickness over permafrost
 !!                           frozen layer thickness over non-permafrost
+!!      B. Decharme  06/13   All snow outputs noted SN
+!!                           XTSRAD_NAT instead of XAVG_TSRAD
+!!                           delete NWG_SIZE
+!!                           water table depth
 !!
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
 !              ------------
 !
-USE MODD_SURFEX_MPI, ONLY : NWG_SIZE
+USE MODD_DATA_COVER_n, ONLY : DATA_COVER_t
+USE MODD_DIAG_SURF_ATM_n, ONLY : DIAG_SURF_ATM_t
+USE MODD_SURF_ATM_n, ONLY : SURF_ATM_t
+USE MODD_DIAG_ISBA_n, ONLY : DIAG_ISBA_t
+USE MODD_DIAG_MISC_ISBA_n, ONLY : DIAG_MISC_ISBA_t
+USE MODD_ISBA_n, ONLY : ISBA_t
 !
 USE MODD_SURF_PAR,        ONLY :   NUNDEF, XUNDEF
-USE MODD_ISBA_n,          ONLY :   NGROUND_LAYER,       &
-                                   CRUNOFF, CRAIN, CISBA, LTR_ML,  &
-                                   XMUF, NWG_LAYER,                &
-                                   CPHOTO, CRESPSL, LFLOOD,        &
-                                   XFFLOOD, XPIFLOOD, TSNOW  
-!                                 
-USE MODD_DIAG_ISBA_n,     ONLY :   LPATCH_BUDGET, XTS, XAVG_TS,    &
-                                   XTSRAD, XAVG_TSRAD  
+!
+USE MODD_ASSIM, ONLY : LASSIM, CASSIM_ISBA, NVAR
 !                                 
 USE MODD_AGRI,            ONLY :   LAGRIP
-USE MODD_DIAG_MISC_ISBA_n,ONLY :   LSURF_MISC_BUDGET, LSURF_MISC_DIF,   &
-                                   XHV, XAVG_HV, XSWI, XAVG_SWI,        &
-                                   XTSWI, XAVG_TSWI, XDPSNG, XAVG_PSNG, &
-                                   XDPSNV, XAVG_PSNV, XDPSN, XAVG_PSN,  &
-                                   XSEUIL, XSOIL_TSWI, XALBT, XAVG_ALBT,&                                   
-                                   XTWSNOW, XAVG_TWSNOW, XTDSNOW,       &
-                                   XAVG_TDSNOW,XTTSNOW, XAVG_TTSNOW,    &
-                                   XDFFG, XAVG_FFG, XDFFV, XAVG_FFV,    &
-                                   XDFF, XAVG_FF, XSOIL_TWG, XSOIL_TWGI,&
-                                   XDFSAT , XAVG_FSAT,                  &
-                                   XSURF_TSWI, XSURF_TWG, XSURF_TWGI,   &
-                                   XROOT_TSWI, XROOT_TWG, XROOT_TWGI,   &
-                                   XFRD2_TSWI, XFRD2_TWG, XFRD2_TWGI,   &
-                                   XFRD3_TSWI, XFRD3_TWG, XFRD3_TWGI,   &                                   
-                                   XSNOWLIQ, XSNOWTEMP, XDLAI_EFFC,     &
-                                   XFAPAR, XFAPIR, XDFAPARC, XDFAPIRC,  &
-                                   XFAPAR_BS, XFAPIR_BS, XALT, XAVG_ALT,&
-                                   XFLT, XAVG_FLT, XAVG_LAI
 !
 USE MODI_INIT_IO_SURF_n
 USE MODI_WRITE_SURF
@@ -86,18 +72,27 @@ IMPLICIT NONE
 !*       0.1   Declarations of arguments
 !              -------------------------
 !
+!
+TYPE(DATA_COVER_t), INTENT(INOUT) :: DTCO
+TYPE(DIAG_SURF_ATM_t), INTENT(INOUT) :: DGU
+TYPE(SURF_ATM_t), INTENT(INOUT) :: U
+TYPE(DIAG_ISBA_t), INTENT(INOUT) :: DGI
+TYPE(DIAG_MISC_ISBA_t), INTENT(INOUT) :: DGMI
+TYPE(ISBA_t), INTENT(INOUT) :: I
+!
  CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
 INTEGER           :: IRESP          ! IRESP  : return-code if a problem appears
+ CHARACTER(LEN=1) :: YVAR
  CHARACTER(LEN=12) :: YRECFM         ! Name of the article to be read
  CHARACTER(LEN=100):: YCOMMENT       ! Comment string
  CHARACTER(LEN=2)  :: YLVL
  CHARACTER(LEN=20) :: YFORM
 !
-INTEGER           :: JLAYER, IWORK, JJ, IDEPTH
+INTEGER           :: JLAYER, JJ, IDEPTH, JVAR
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
@@ -106,11 +101,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !         Initialisation for IO
 !
 IF (LHOOK) CALL DR_HOOK('WRITE_DIAG_MISC_ISBA_N',0,ZHOOK_HANDLE)
- CALL INIT_IO_SURF_n(HPROGRAM,'NATURE','ISBA  ','WRITE')
+CALL INIT_IO_SURF_n(DTCO, DGU, U, &
+                     HPROGRAM,'NATURE','ISBA  ','WRITE')
 !
 !-------------------------------------------------------------------------------
 !
-IF (LSURF_MISC_BUDGET) THEN
+IF (DGMI%LSURF_MISC_BUDGET) THEN
   !
   !*       2.     Miscellaneous fields :
   !
@@ -121,63 +117,65 @@ IF (LSURF_MISC_BUDGET) THEN
   !
   YRECFM='HV_ISBA'
   YCOMMENT='Halstead coefficient averaged over tile nature (-)'
-  CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_HV(:),IRESP,HCOMMENT=YCOMMENT)
+  CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,DGMI%XAVG_HV(:),IRESP,HCOMMENT=YCOMMENT)
   !
   !        2.2    Snow fractions
   !               --------------
   !
   YRECFM='PSNG_ISBA'
   YCOMMENT='snow fraction over ground averaged over tile nature (-)'
-  CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_PSNG(:),IRESP,HCOMMENT=YCOMMENT)
+  CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,DGMI%XAVG_PSNG(:),IRESP,HCOMMENT=YCOMMENT)
   !
   YRECFM='PSNV_ISBA'
   YCOMMENT='snow fraction over vegetation averaged over tile nature (-)'
-  CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_PSNV(:),IRESP,HCOMMENT=YCOMMENT)
+  CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,DGMI%XAVG_PSNV(:),IRESP,HCOMMENT=YCOMMENT)
   !
   YRECFM='PSN_ISBA'
   YCOMMENT='total snow fraction averaged over tile nature (-)'
-  CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_PSN(:),IRESP,HCOMMENT=YCOMMENT)
+  CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,DGMI%XAVG_PSN(:),IRESP,HCOMMENT=YCOMMENT)
   !
   !        2.3    Total Albedo and surface temperature
   !               ------------------------------------
   !
   YRECFM='TALB_ISBA'
   YCOMMENT='total albedo over tile nature (-)'
-  CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_ALBT(:),IRESP,HCOMMENT=YCOMMENT)
+  CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,DGMI%XAVG_ALBT(:),IRESP,HCOMMENT=YCOMMENT)
   !
-  IF (TSNOW%SCHEME=='3-L' .OR. TSNOW%SCHEME=='CRO') THEN
+  IF (I%TSNOW%SCHEME=='3-L' .OR. I%TSNOW%SCHEME=='CRO') THEN
     !        
     YRECFM='TS_ISBA'
     YCOMMENT='total surface temperature (isba+snow) over tile nature'
-    CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_TS(:),IRESP,HCOMMENT=YCOMMENT)
+    CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,DGI%XAVG_TS(:),IRESP,HCOMMENT=YCOMMENT)
     !
     YRECFM='TSRAD_ISBA'
     YCOMMENT='total radiative surface temperature (isba+snow) over tile nature'
-    CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_TSRAD(:),IRESP,HCOMMENT=YCOMMENT)
+    CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,I%XTSRAD_NAT(:),IRESP,HCOMMENT=YCOMMENT)
     !
   END IF
   !
   !        2.4    Soil Wetness Index, Water content and active layer depth
   !               --------------------------------------------------------
   !  
-  IF(CISBA=='DIF')THEN
-    !
-    IWORK = NWG_SIZE
-    !          
-    DO JLAYER = 1,NGROUND_LAYER
-     DO JJ=1,SIZE(NWG_LAYER,1)
-        IDEPTH=MAXVAL(NWG_LAYER(JJ,:),NWG_LAYER(JJ,:)/=NUNDEF)
+  IF(I%CISBA=='DIF')THEN
+    DO JLAYER = 1,I%NGROUND_LAYER
+     DO JJ=1,SIZE(I%NWG_LAYER,1)
+        IDEPTH=MAXVAL(I%NWG_LAYER(JJ,:),I%NWG_LAYER(JJ,:)/=NUNDEF)
         IF(JLAYER>IDEPTH)THEN  
-          XAVG_SWI (JJ,JLAYER) = XUNDEF
-          XAVG_TSWI(JJ,JLAYER) = XUNDEF
+          DGMI%XAVG_SWI (JJ,JLAYER) = XUNDEF
+          DGMI%XAVG_TSWI(JJ,JLAYER) = XUNDEF
         ENDIF
       ENDDO 
     ENDDO
-  ELSE
-    IWORK = NGROUND_LAYER    
   ENDIF         
   !
-  DO JLAYER=1,IWORK
+  DO JLAYER=1,I%NGROUND_LAYER
     !
     WRITE(YLVL,'(I2)') JLAYER
     !
@@ -186,171 +184,202 @@ IF (LSURF_MISC_BUDGET) THEN
     YFORM='(A29,I1.1,A4)'
     IF (JLAYER >= 10)  YFORM='(A29,I2.2,A4)'
     WRITE(YCOMMENT,FMT=YFORM) 'soil wetness index for layer ',JLAYER,' (-)'
-    CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_SWI(:,JLAYER),IRESP,HCOMMENT=YCOMMENT)
+    CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,DGMI%XAVG_SWI(:,JLAYER),IRESP,HCOMMENT=YCOMMENT)
     !
     YRECFM='TSWI'//ADJUSTL(YLVL(:LEN_TRIM(YLVL)))
     YRECFM=YRECFM(:LEN_TRIM(YRECFM))//'_ISBA'
     YFORM='(A29,I1.1,A4)'
     IF (JLAYER >= 10)  YFORM='(A29,I2.2,A4)'
     WRITE(YCOMMENT,FMT=YFORM) 'total swi (liquid+solid) for layer ',JLAYER,' (-)'
-    CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_TSWI(:,JLAYER),IRESP,HCOMMENT=YCOMMENT)
+    CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,DGMI%XAVG_TSWI(:,JLAYER),IRESP,HCOMMENT=YCOMMENT)
     !
   END DO
   !
+  YRECFM='SWI_T_ISBA'
+  YCOMMENT='soil wetness index over the soil column (-)'
+  CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,DGMI%XSOIL_SWI(:),IRESP,HCOMMENT=YCOMMENT)
+  !
   YRECFM='TSWI_T_ISBA'
   YCOMMENT='total soil wetness index over the soil column (-)'
-  CALL WRITE_SURF(HPROGRAM,YRECFM,XSOIL_TSWI(:),IRESP,HCOMMENT=YCOMMENT)
+  CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,DGMI%XSOIL_TSWI(:),IRESP,HCOMMENT=YCOMMENT)
   !
   YRECFM='WGTOT_T_ISBA'
   YCOMMENT='total water content (liquid+solid) over the soil column (kg/m2)'
-  CALL WRITE_SURF(HPROGRAM,YRECFM,XSOIL_TWG(:),IRESP,HCOMMENT=YCOMMENT)
+  CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,DGMI%XSOIL_TWG(:),IRESP,HCOMMENT=YCOMMENT)
   !
   YRECFM='WGI_T_ISBA'
   YCOMMENT='total ice content (solid) over the soil column (kg/m2)'
-  CALL WRITE_SURF(HPROGRAM,YRECFM,XSOIL_TWGI(:),IRESP,HCOMMENT=YCOMMENT)
+  CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,DGMI%XSOIL_TWGI(:),IRESP,HCOMMENT=YCOMMENT)
   !
-  IF(CISBA=='DIF') THEN
+  YRECFM='WGTOT_ISBA'
+  YCOMMENT='total volumetric water content (liquid+solid) over the soil column (m3/m3)'
+  CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,DGMI%XSOIL_WG(:),IRESP,HCOMMENT=YCOMMENT)
+  !
+  YRECFM='WGI_ISBA'
+  YCOMMENT='total volumetric ice content (solid) over the soil column (m3/m3)'
+  CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,DGMI%XSOIL_WGI(:),IRESP,HCOMMENT=YCOMMENT)
+  !
+  IF(I%CISBA=='DIF') THEN
     !
-    IF (LSURF_MISC_DIF)THEN
-      !
-      YRECFM='TSWI_R_ISBA'
-      YCOMMENT='total soil wetness index over the root zone (-)'
-      CALL WRITE_SURF(HPROGRAM,YRECFM,XROOT_TSWI(:),IRESP,HCOMMENT=YCOMMENT)
-      !
-      YRECFM='WGTOT_R_ISBA'
-      YCOMMENT='total water content (liquid+solid) over the root zone (kg/m2)'
-      CALL WRITE_SURF(HPROGRAM,YRECFM,XROOT_TWG(:),IRESP,HCOMMENT=YCOMMENT)
-      !
-      YRECFM='WGI_R_ISBA'
-      YCOMMENT='total ice content (solid) over the root zone (kg/m2)'
-      CALL WRITE_SURF(HPROGRAM,YRECFM,XROOT_TWGI(:),IRESP,HCOMMENT=YCOMMENT)  
-      !    
-      YRECFM='TSWI_S_ISBA'
-      YCOMMENT='total soil wetness index over the surface (-)'
-      CALL WRITE_SURF(HPROGRAM,YRECFM,XSURF_TSWI(:),IRESP,HCOMMENT=YCOMMENT)
-      !
-      YRECFM='WG_S_ISBA'
-      YCOMMENT='liquid water content over the surface (m3/m3)'
-      CALL WRITE_SURF(HPROGRAM,YRECFM,XSURF_TWG(:),IRESP,HCOMMENT=YCOMMENT)
-      !
-      YRECFM='WGI_S_ISBA'
-      YCOMMENT='ice content over the surface (m3/m3)'
-      CALL WRITE_SURF(HPROGRAM,YRECFM,XSURF_TWGI(:),IRESP,HCOMMENT=YCOMMENT)  
+    IF (DGMI%LSURF_MISC_DIF)THEN
       !
       YRECFM='TSWI_D2_ISBA'
       YCOMMENT='total soil wetness index over comparable FR-DG2 reservoir (-)'
-      CALL WRITE_SURF(HPROGRAM,YRECFM,XFRD2_TSWI(:),IRESP,HCOMMENT=YCOMMENT)
+      CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,DGMI%XFRD2_TSWI(:),IRESP,HCOMMENT=YCOMMENT)
       !
       YRECFM='WG_D2_ISBA'
       YCOMMENT='liquid water content over comparable FR-DG2 reservoir (m3/m3)'
-      CALL WRITE_SURF(HPROGRAM,YRECFM,XFRD2_TWG(:),IRESP,HCOMMENT=YCOMMENT)
+      CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,DGMI%XFRD2_TWG(:),IRESP,HCOMMENT=YCOMMENT)
       !
       YRECFM='WGI_D2_ISBA'
       YCOMMENT='ice content over comparable FR-DG2 reservoir (m3/m3)'
-      CALL WRITE_SURF(HPROGRAM,YRECFM,XFRD2_TWGI(:),IRESP,HCOMMENT=YCOMMENT)  
+      CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,DGMI%XFRD2_TWGI(:),IRESP,HCOMMENT=YCOMMENT)  
       !
       YRECFM='TSWI_D3_ISBA'
       YCOMMENT='total soil wetness index over comparable FR-DG3 reservoir (-)'
-      CALL WRITE_SURF(HPROGRAM,YRECFM,XFRD3_TSWI(:),IRESP,HCOMMENT=YCOMMENT)
+      CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,DGMI%XFRD3_TSWI(:),IRESP,HCOMMENT=YCOMMENT)
       !
       YRECFM='WG_D3_ISBA'
       YCOMMENT='liquid water content over comparable FR-DG3 reservoir (m3/m3)'
-      CALL WRITE_SURF(HPROGRAM,YRECFM,XFRD3_TWG(:),IRESP,HCOMMENT=YCOMMENT)
+      CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,DGMI%XFRD3_TWG(:),IRESP,HCOMMENT=YCOMMENT)
       !
       YRECFM='WGI_D3_ISBA'
       YCOMMENT='ice content over comparable FR-DG3 reservoir (m3/m3)'
-      CALL WRITE_SURF(HPROGRAM,YRECFM,XFRD3_TWGI(:),IRESP,HCOMMENT=YCOMMENT)  
+      CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,DGMI%XFRD3_TWGI(:),IRESP,HCOMMENT=YCOMMENT)  
       !
     ENDIF
     !
     YRECFM='ALT_ISBA'
     YCOMMENT='active layer thickness over permafrost (m)'
-    CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_ALT(:),IRESP,HCOMMENT=YCOMMENT)
+    CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,DGMI%XAVG_ALT(:),IRESP,HCOMMENT=YCOMMENT)
     !
     YRECFM='FLT_ISBA'
     YCOMMENT='frozen layer thickness over non-permafrost (m)'
-    CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_FLT(:),IRESP,HCOMMENT=YCOMMENT)
+    CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,DGMI%XAVG_FLT(:),IRESP,HCOMMENT=YCOMMENT)
     !
   ENDIF
   !
   !        2.5    Snow outputs
   !               -------------
   !
-  YRECFM='WSNOW_T_ISBA'
+  YRECFM='WSN_T_ISBA'
   YCOMMENT='Total_snow_reservoir (kg/m2)'
-  CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_TWSNOW(:),IRESP,HCOMMENT=YCOMMENT)
+  CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,DGMI%XAVG_TWSNOW(:),IRESP,HCOMMENT=YCOMMENT)
   !
-  YRECFM='DSNOW_T_ISBA'
+  YRECFM='DSN_T_ISBA'
   YCOMMENT='Total_snow_depth (m)'
-  CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_TDSNOW(:),IRESP,HCOMMENT=YCOMMENT)
+  CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,DGMI%XAVG_TDSNOW(:),IRESP,HCOMMENT=YCOMMENT)
   !
-  YRECFM='TSNOW_T_ISBA'
+  YRECFM='TSN_T_ISBA'
   YCOMMENT='Total_snow_temperature (K)'
-  CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_TTSNOW(:),IRESP,HCOMMENT=YCOMMENT)
+  CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,DGMI%XAVG_TTSNOW(:),IRESP,HCOMMENT=YCOMMENT)
   !
   !        2.6    SGH scheme
   !               ----------
   !
-  IF(CRUNOFF=='SGH '.OR.CRUNOFF=='DT92')THEN     
+  IF(I%CRUNOFF=='SGH '.OR.I%CRUNOFF=='DT92')THEN     
     YRECFM='FSAT_ISBA'
     YCOMMENT='Soil saturated fraction (-)'
-    CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_FSAT(:),IRESP,HCOMMENT=YCOMMENT)
+    CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,DGMI%XAVG_FSAT(:),IRESP,HCOMMENT=YCOMMENT)
   ENDIF
   !
-  IF(CRAIN=='SGH ')THEN
+  IF(I%CRAIN=='SGH ')THEN
     YRECFM='MUF_ISBA'
     YCOMMENT='fraction of the grid cell reached by the rainfall (-)'
-    CALL WRITE_SURF(HPROGRAM,YRECFM,XMUF(:),IRESP,HCOMMENT=YCOMMENT)
+    CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,I%XMUF(:),IRESP,HCOMMENT=YCOMMENT)
   ENDIF
   !
   !        2.7    Flooding scheme
   !               ---------------
   !
-  IF(LFLOOD)THEN
+  IF(I%LFLOOD)THEN
     !
     YRECFM='FFG_ISBA'
     YCOMMENT='flood fraction over ground averaged over tile nature (-)'
-    CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_FFG(:),IRESP,HCOMMENT=YCOMMENT)
+    CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,DGMI%XAVG_FFG(:),IRESP,HCOMMENT=YCOMMENT)
     !
     YRECFM='FFV_ISBA'
     YCOMMENT='flood fraction over vegetation averaged over tile nature (-)'
-    CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_FFV(:),IRESP,HCOMMENT=YCOMMENT)
+    CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,DGMI%XAVG_FFV(:),IRESP,HCOMMENT=YCOMMENT)
     !
     YRECFM='FF_ISBA'
     YCOMMENT='total flood fraction averaged over tile nature (-)'
-    CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_FF(:),IRESP,HCOMMENT=YCOMMENT)
+    CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,DGMI%XAVG_FF(:),IRESP,HCOMMENT=YCOMMENT)
     !
     YRECFM='FFLOOD_ISBA'
     YCOMMENT='Grdi-cell potential flood fraction (-)'
-    CALL WRITE_SURF(HPROGRAM,YRECFM,XFFLOOD(:),IRESP,HCOMMENT=YCOMMENT)
+    CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,I%XFFLOOD(:),IRESP,HCOMMENT=YCOMMENT)
     !
     YRECFM='PIFLOOD_ISBA'
-    YCOMMENT='Grdi-cell Potential_floodplain_infiltration (kg/m2s)'
-    CALL WRITE_SURF(HPROGRAM,YRECFM,XPIFLOOD(:),IRESP,HCOMMENT=YCOMMENT)
+    YCOMMENT='Grdi-cell Potential_floodplain_infiltration (kg/m2/s)'
+    CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,I%XPIFLOOD(:),IRESP,HCOMMENT=YCOMMENT)
     !
   ENDIF
   !
   !        2.8    Total LAI
   !               ---------
   !
-  IF(CPHOTO/='NON')THEN        
+  IF(I%CPHOTO/='NON'.OR.I%NPATCH>1)THEN        
     YRECFM='LAI_ISBA'
     YCOMMENT='leaf area index (m2/m2)'
-    CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_LAI(:),IRESP,HCOMMENT=YCOMMENT)
+    CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,DGMI%XAVG_LAI(:),IRESP,HCOMMENT=YCOMMENT)
   ENDIF
-  !  
+  !
+  !        2.9    Water table depth
+  !               -----------------
+  !
+  IF(I%LWTD)THEN
+    !
+    YRECFM='FWTD_ISBA'
+    YCOMMENT='grid-cell fraction of water table to rise'
+    CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,I%XFWTD(:),IRESP,HCOMMENT=YCOMMENT)
+    !
+    YRECFM='WTD_ISBA'
+    YCOMMENT='water table depth from RRM model or observation (m)'
+    CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,I%XWTD(:),IRESP,HCOMMENT=YCOMMENT)
+    !
+  ENDIF
   !*       3.     Miscellaneous fields for each patch :
   !               -------------------------------------
   !
   !----------------------------------------------------------------------------
   !User wants (or not) patch output
-  IF(LPATCH_BUDGET)THEN
+  IF(DGI%LPATCH_BUDGET)THEN
     !----------------------------------------------------------------------------
     !
     !        3.1    Soil Wetness Index and active layer depth
     !               -----------------------------------------   
     !
-    DO JLAYER=1,IWORK
+    DO JLAYER=1,I%NGROUND_LAYER
       !
       WRITE(YLVL,'(I2)') JLAYER
       !
@@ -358,68 +387,79 @@ IF (LSURF_MISC_BUDGET) THEN
       YFORM='(A39,I1.1,A4)'
       IF (JLAYER >= 10)  YFORM='(A39,I2.2,A4)'
       WRITE(YCOMMENT,FMT=YFORM) 'soil wetness index per patch for layer ',JLAYER,' (-)'
-      CALL WRITE_SURF(HPROGRAM,YRECFM,XSWI(:,JLAYER,:),IRESP,HCOMMENT=YCOMMENT)
+      CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,DGMI%XSWI(:,JLAYER,:),IRESP,HCOMMENT=YCOMMENT)
       !
       YRECFM='TSWI'//ADJUSTL(YLVL(:LEN_TRIM(YLVL)))
       YFORM='(A39,I1.1,A4)'
       IF (JLAYER >= 10)  YFORM='(A39,I2.2,A4)'
       WRITE(YCOMMENT,FMT=YFORM) 'total swi (liquid+solid) per patch for layer ',JLAYER,' (-)'
-      CALL WRITE_SURF(HPROGRAM,YRECFM,XTSWI(:,JLAYER,:),IRESP,HCOMMENT=YCOMMENT)
+      CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,DGMI%XTSWI(:,JLAYER,:),IRESP,HCOMMENT=YCOMMENT)
       !
     END DO
     !
-    IF(CISBA=='DIF')THEN
+    IF(I%CISBA=='DIF')THEN
       !
       YRECFM='ALT_P'
       YCOMMENT='active layer thickness over permafrost per patch (m)'
-      CALL WRITE_SURF(HPROGRAM,YRECFM,XALT(:,:),IRESP,HCOMMENT=YCOMMENT)
+      CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,DGMI%XALT(:,:),IRESP,HCOMMENT=YCOMMENT)
       !
       YRECFM='FLT_P'
       YCOMMENT='frozen layer thickness over non-permafrost per patch (m)'
-      CALL WRITE_SURF(HPROGRAM,YRECFM,XFLT(:,:),IRESP,HCOMMENT=YCOMMENT) 
+      CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,DGMI%XFLT(:,:),IRESP,HCOMMENT=YCOMMENT) 
       !
     ENDIF
     !    
     !        3.2    Snow fractions
     !               --------------
     !
-    YRECFM='PSNG'
+    YRECFM='PSNG_P'
     YCOMMENT='snow fraction per patch over ground '
-    CALL WRITE_SURF(HPROGRAM,YRECFM,XDPSNG(:,:),IRESP,HCOMMENT=YCOMMENT)
+    CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,DGMI%XDPSNG(:,:),IRESP,HCOMMENT=YCOMMENT)
     !
-    YRECFM='PSNV'
+    YRECFM='PSNV_P'
     YCOMMENT='snow fraction per patch over vegetation'
-    CALL WRITE_SURF(HPROGRAM,YRECFM,XDPSNV(:,:),IRESP,HCOMMENT=YCOMMENT)
+    CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,DGMI%XDPSNV(:,:),IRESP,HCOMMENT=YCOMMENT)
     !
-    YRECFM='PSN'
+    YRECFM='PSN_P'
     YCOMMENT='total snow fraction per patch'
-    CALL WRITE_SURF(HPROGRAM,YRECFM,XDPSN(:,:),IRESP,HCOMMENT=YCOMMENT)
+    CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,DGMI%XDPSN(:,:),IRESP,HCOMMENT=YCOMMENT)
     !
     !        3.3    SGH scheme
     !               ----------
     !
-    IF(CRUNOFF=='DT92')THEN     
+    IF(I%CRUNOFF=='DT92')THEN     
       YRECFM='FSAT_P'
       YCOMMENT='Soil saturated fraction per patch (-)'
-      CALL WRITE_SURF(HPROGRAM,YRECFM,XDFSAT(:,:),IRESP,HCOMMENT=YCOMMENT)
+      CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,DGMI%XDFSAT(:,:),IRESP,HCOMMENT=YCOMMENT)
     ENDIF
     !
     !        3.3    Flood fractions
     !               --------------
     !
-    IF(LFLOOD)THEN
+    IF(I%LFLOOD)THEN
       !        
       YRECFM='FFG_P'
       YCOMMENT='flood fraction per patch over ground '
-      CALL WRITE_SURF(HPROGRAM,YRECFM,XDFFG(:,:),IRESP,HCOMMENT=YCOMMENT)
+      CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,DGMI%XDFFG(:,:),IRESP,HCOMMENT=YCOMMENT)
       !
       YRECFM='FFV_P'
       YCOMMENT='flood fraction per patch over vegetation'
-      CALL WRITE_SURF(HPROGRAM,YRECFM,XDFFV(:,:),IRESP,HCOMMENT=YCOMMENT)
+      CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,DGMI%XDFFV(:,:),IRESP,HCOMMENT=YCOMMENT)
       !
       YRECFM='FF_P'
       YCOMMENT='total flood fraction per patch'
-      CALL WRITE_SURF(HPROGRAM,YRECFM,XDFF(:,:),IRESP,HCOMMENT=YCOMMENT)
+      CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,DGMI%XDFF(:,:),IRESP,HCOMMENT=YCOMMENT)
       !
     ENDIF
     !
@@ -429,15 +469,18 @@ IF (LSURF_MISC_BUDGET) THEN
     YRECFM='TALB'
     YCOMMENT='total albedo per patch'
     !
-    CALL WRITE_SURF(HPROGRAM,YRECFM,XALBT(:,:),IRESP,HCOMMENT=YCOMMENT)
+    CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,DGMI%XALBT(:,:),IRESP,HCOMMENT=YCOMMENT)
     !
-    IF (TSNOW%SCHEME=='3-L' .OR. TSNOW%SCHEME=='CRO') THEN
+    IF (I%TSNOW%SCHEME=='3-L' .OR. I%TSNOW%SCHEME=='CRO') THEN
       YRECFM='TS_P'
       YCOMMENT='total surface temperature (isba+snow) per patch'
-      CALL WRITE_SURF(HPROGRAM,YRECFM,XTS(:,:),IRESP,HCOMMENT=YCOMMENT)
+      CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,DGI%XTS(:,:),IRESP,HCOMMENT=YCOMMENT)
       YRECFM='TSRAD_P'
       YCOMMENT='total radiative surface temperature (isba+snow) per patch'
-      CALL WRITE_SURF(HPROGRAM,YRECFM,XTSRAD(:,:),IRESP,HCOMMENT=YCOMMENT)
+      CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,DGI%XTSRAD(:,:),IRESP,HCOMMENT=YCOMMENT)
     ENDIF
     !
     !        3.5    Halstead coefficient
@@ -445,26 +488,30 @@ IF (LSURF_MISC_BUDGET) THEN
     !
     YRECFM='HV'
     YCOMMENT='Halstead coefficient per patch'
-    CALL WRITE_SURF(HPROGRAM,YRECFM,XHV(:,:),IRESP,HCOMMENT=YCOMMENT)
+    CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,DGMI%XHV(:,:),IRESP,HCOMMENT=YCOMMENT)
     !
     !        3.6  Snow outputs 
     !        -----------------
     !
-    YRECFM='WSNOW_VEGT'
-    YCOMMENT='X_Y_WSNOW_VEG_TOT (kg/m2) per patch'
-    CALL WRITE_SURF(HPROGRAM,YRECFM,XTWSNOW(:,:),IRESP,HCOMMENT=YCOMMENT)
+    YRECFM='WSN_T_P'
+    YCOMMENT='X_Y_WSNOW_TOT (kg/m2) per patch'
+    CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,DGMI%XTWSNOW(:,:),IRESP,HCOMMENT=YCOMMENT)
     !
-    YRECFM='DSNOW_VEGT'
-    YCOMMENT='X_Y_DSNOW_VEG_TOT (m) per patch'
-    CALL WRITE_SURF(HPROGRAM,YRECFM,XTDSNOW(:,:),IRESP,HCOMMENT=YCOMMENT)
+    YRECFM='DSN_T_P'
+    YCOMMENT='X_Y_DSNOW_TOT (m) per patch'
+    CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,DGMI%XTDSNOW(:,:),IRESP,HCOMMENT=YCOMMENT)
     !
-    YRECFM='TSNOW_VEGT'
-    YCOMMENT='X_Y_TSNOW_VEG_TOT (k) per patch'
-    CALL WRITE_SURF(HPROGRAM,YRECFM,XTTSNOW(:,:),IRESP,HCOMMENT=YCOMMENT)
+    YRECFM='TSN_T_P'
+    YCOMMENT='X_Y_TSNOW_TOT (k) per patch'
+    CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,DGMI%XTTSNOW(:,:),IRESP,HCOMMENT=YCOMMENT)
     !
-    IF (TSNOW%SCHEME=='3-L' .OR. TSNOW%SCHEME=='CRO') THEN
+    IF (I%TSNOW%SCHEME=='3-L' .OR. I%TSNOW%SCHEME=='CRO') THEN
       !
-      DO JLAYER=1,TSNOW%NLAYER
+      DO JLAYER=1,I%TSNOW%NLAYER
         !
         WRITE(YLVL,'(I2)') JLAYER
         !
@@ -472,13 +519,15 @@ IF (LSURF_MISC_BUDGET) THEN
         YFORM='(A17,I1.1,A4)'
         IF (JLAYER >= 10)  YFORM='(A17,I2.2,A4)'
         WRITE(YCOMMENT,FMT=YFORM) 'snow liquid water',JLAYER,' (m)'
-        CALL WRITE_SURF(HPROGRAM,YRECFM,XSNOWLIQ(:,JLAYER,:),IRESP,HCOMMENT=YCOMMENT)
+        CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,DGMI%XSNOWLIQ(:,JLAYER,:),IRESP,HCOMMENT=YCOMMENT)
         !
         YRECFM='SNOWTEMP'//ADJUSTL(YLVL(:LEN_TRIM(YLVL)))
         YFORM='(A16,I1.1,A4)'
         IF (JLAYER >= 10)  YFORM='(A16,I2.2,A4)'
         WRITE(YCOMMENT,FMT=YFORM) 'snow temperature',JLAYER,' (K)'
-        CALL WRITE_SURF(HPROGRAM,YRECFM,XSNOWTEMP(:,JLAYER,:),IRESP,HCOMMENT=YCOMMENT)
+        CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,DGMI%XSNOWTEMP(:,JLAYER,:),IRESP,HCOMMENT=YCOMMENT)
         !
       END DO
       !        
@@ -493,42 +542,62 @@ IF (LSURF_MISC_BUDGET) THEN
     !
     YRECFM='IRRISEUIL'
     YCOMMENT='irrigation threshold per patch'
-    CALL WRITE_SURF(HPROGRAM,YRECFM,XSEUIL(:,:),IRESP,HCOMMENT=YCOMMENT)
+    CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,DGMI%XSEUIL(:,:),IRESP,HCOMMENT=YCOMMENT)
     !
   ENDIF
   !
-  IF (LTR_ML) THEN
+  IF (I%LTR_ML) THEN
     !
     YRECFM='FAPAR'
     YCOMMENT='FAPAR (-)'
-    CALL WRITE_SURF(HPROGRAM,YRECFM,XFAPAR(:,:),IRESP,HCOMMENT=YCOMMENT)
+    CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,DGMI%XFAPAR(:,:),IRESP,HCOMMENT=YCOMMENT)
     !
     YRECFM='FAPIR'
     YCOMMENT='FAPIR (-)'
-    CALL WRITE_SURF(HPROGRAM,YRECFM,XFAPIR(:,:),IRESP,HCOMMENT=YCOMMENT)
+    CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,DGMI%XFAPIR(:,:),IRESP,HCOMMENT=YCOMMENT)
     !
     YRECFM='FAPAR_BS'
     YCOMMENT='FAPAR_BS (-)'
-    CALL WRITE_SURF(HPROGRAM,YRECFM,XFAPAR_BS(:,:),IRESP,HCOMMENT=YCOMMENT)
+    CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,DGMI%XFAPAR_BS(:,:),IRESP,HCOMMENT=YCOMMENT)
     !
     YRECFM='FAPIR_BS'
     YCOMMENT='FAPIR_BS (-)'
-    CALL WRITE_SURF(HPROGRAM,YRECFM,XFAPIR_BS(:,:),IRESP,HCOMMENT=YCOMMENT)
+    CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,DGMI%XFAPIR_BS(:,:),IRESP,HCOMMENT=YCOMMENT)
     !
     YRECFM='DFAPARC'
     YCOMMENT='DFAPARC (-)'
-    CALL WRITE_SURF(HPROGRAM,YRECFM,XDFAPARC(:,:),IRESP,HCOMMENT=YCOMMENT)
+    CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,DGMI%XDFAPARC(:,:),IRESP,HCOMMENT=YCOMMENT)
     !
     YRECFM='DFAPIRC'
     YCOMMENT='DFAPIRC (-)'
-    CALL WRITE_SURF(HPROGRAM,YRECFM,XDFAPIRC(:,:),IRESP,HCOMMENT=YCOMMENT)
+    CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,DGMI%XDFAPIRC(:,:),IRESP,HCOMMENT=YCOMMENT)
     !
     YRECFM='DLAI_EFFC'
     YCOMMENT='DLAI_EFFC (m2/m2)'
-    CALL WRITE_SURF(HPROGRAM,YRECFM,XDLAI_EFFC(:,:),IRESP,HCOMMENT=YCOMMENT)
+    CALL WRITE_SURF(DGU, U, &
+                  HPROGRAM,YRECFM,DGMI%XDLAI_EFFC(:,:),IRESP,HCOMMENT=YCOMMENT)
     !
   ENDIF
-  !  
+  ! 
+  IF (LASSIM .AND. CASSIM_ISBA=="EKF  ") THEN
+    !
+    DO JVAR = 1,NVAR
+      WRITE(YVAR,FMT='(I1.1)') JVAR
+      YRECFM="ANAL_INCR"//YVAR
+      YCOMMENT="by patch"
+      CALL WRITE_SURF(DGU, U, &
+                      HPROGRAM,YRECFM,I%XINCR(:,I%NPATCH*(JVAR-1)+1:I%NPATCH*JVAR),IRESP,HCOMMENT=YCOMMENT)
+    ENDDO
+    !
+  ENDIF
+  !
 ENDIF
 !         End of IO
 !

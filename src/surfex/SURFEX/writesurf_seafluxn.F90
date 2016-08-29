@@ -1,5 +1,7 @@
 !     #########
-      SUBROUTINE WRITESURF_SEAFLUX_n(HPROGRAM)
+      SUBROUTINE WRITESURF_SEAFLUX_n (DGU, U, &
+                                       O, OR, S, &
+                                      HPROGRAM)
 !     ########################################
 !
 !!****  *WRITE_SEAFLUX_n* - writes SEAFLUX fields
@@ -28,20 +30,29 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    01/2003 
-!!      Y. Batrak   04/2014 Write sea ice prognostics to output files.
+!!      Modified    01/2014 : S. Senesi : handle seaice scheme
+!!      S. Belamari 03/2014   Include sea surface salinity XSSS
+!!      R. Séférian 01/2015 : introduce interactive ocean surface albedo
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
 !              ------------
 !
-USE MODD_SEAFLUX_n,      ONLY : XSST, XZ0, TTIME,        &
-                                LINTERPOL_SST, XSST_MTH, &
-                                CSEA_ICE, NICE_LAYER, XICE, XSIC, LHANDLE_SIC, LSIC_FROM_FILE
+!
+!
+!
+!
+!
+USE MODD_DIAG_SURF_ATM_n, ONLY : DIAG_SURF_ATM_t
+USE MODD_SURF_ATM_n, ONLY : SURF_ATM_t
+!
+USE MODD_OCEAN_n, ONLY : OCEAN_t
+USE MODD_OCEAN_REL_n, ONLY : OCEAN_REL_t
+USE MODD_SEAFLUX_n, ONLY : SEAFLUX_t
 !
 USE MODI_WRITE_SURF
 USE MODI_WRITESURF_OCEAN_n
-
-USE ABSTRACT_MODEL, ONLY: MODEL_FIELD
+USE MODI_WRITESURF_SEAICE_N
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -51,60 +62,75 @@ IMPLICIT NONE
 !*       0.1   Declarations of arguments
 !              -------------------------
 !
+!
+!
+TYPE(DIAG_SURF_ATM_t), INTENT(INOUT) :: DGU
+TYPE(SURF_ATM_t), INTENT(INOUT) :: U
+!
+TYPE(OCEAN_t), INTENT(INOUT) :: O
+TYPE(OCEAN_REL_t), INTENT(INOUT) :: OR
+TYPE(SEAFLUX_t), INTENT(INOUT) :: S
+!
  CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling
 
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
-INTEGER           :: JMTH, INMTH, JLAYER
+INTEGER           :: JMTH, INMTH
  CHARACTER(LEN=2 ) :: YMTH
 !
 INTEGER           :: IRESP          ! IRESP  : return-code if a problem appears
  CHARACTER(LEN=12) :: YRECFM         ! Name of the article to be read
  CHARACTER(LEN=100):: YCOMMENT       ! Comment string
-CHARACTER(LEN=4 ) :: YLVL
-CHARACTER(LEN=25) :: YFORM          ! Writing format
-
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
 !
 IF (LHOOK) CALL DR_HOOK('WRITESURF_SEAFLUX_N',0,ZHOOK_HANDLE)
- CALL WRITESURF_OCEAN_n(HPROGRAM)
+!
+CALL WRITESURF_OCEAN_n(DGU, U, &
+                       O, OR, &
+                       HPROGRAM)
+!
+!*       2.     Sea-ice prognostic fields:
+!               --------------------------
+!
+!* flag to tell if Sea Ice model is used
+!
+YCOMMENT='flag to handle sea ice cover'
+CALL WRITE_SURF(DGU, U, &
+                HPROGRAM,'HANDLE_SIC',S%LHANDLE_SIC,IRESP,YCOMMENT)
+!
+IF (S%LHANDLE_SIC) CALL WRITESURF_SEAICE_n(DGU, U, &
+                                           S, &
+                                           HPROGRAM)
+!
 !
 !*       3.     Prognostic fields:
 !               -----------------
 !
 !* water temperature
 !
-IF(LINTERPOL_SST)THEN
+IF(S%LINTERPOL_SST)THEN
 !
-  INMTH=SIZE(XSST_MTH,2)
+  INMTH=SIZE(S%XSST_MTH,2)
 !
   DO JMTH=1,INMTH
      WRITE(YMTH,'(I2)') (JMTH-1)
      YRECFM='SST_MTH'//ADJUSTL(YMTH(:LEN_TRIM(YMTH)))
-     YCOMMENT='SST month t'//ADJUSTL(YMTH(:LEN_TRIM(YMTH)))
-     CALL WRITE_SURF(HPROGRAM,YRECFM,XSST_MTH(:,JMTH),IRESP,HCOMMENT=YCOMMENT)
+     YCOMMENT='SST at month t'//ADJUSTL(YMTH(:LEN_TRIM(YMTH)))
+     CALL WRITE_SURF(DGU, U, &
+                HPROGRAM,YRECFM,S%XSST_MTH(:,JMTH),IRESP,HCOMMENT=YCOMMENT)
   ENDDO
 !
 ENDIF
-
-IF (LHANDLE_SIC .AND. LSIC_FROM_FILE) THEN
-  YRECFM   = 'SIC'
-  YCOMMENT = 'SIC'
-  CALL WRITE_SURF(HPROGRAM,YRECFM,XSIC(:),IRESP,HCOMMENT = YCOMMENT)
-END IF
-
 !
-YRECFM   = 'SST'
-YCOMMENT = 'SST'
- CALL WRITE_SURF(HPROGRAM,YRECFM,XSST(:),IRESP,HCOMMENT=YCOMMENT)  
-!
-!* Sea ice temperature
-CALL XICE%IO( XICE%MF, HPROGRAM )
+YRECFM='SST'
+YCOMMENT='SST'
+CALL WRITE_SURF(DGU, U, &
+                HPROGRAM,YRECFM,S%XSST(:),IRESP,HCOMMENT=YCOMMENT)  
 !
 !-------------------------------------------------------------------------------
 !
@@ -115,7 +141,47 @@ CALL XICE%IO( XICE%MF, HPROGRAM )
 !
 YRECFM='Z0SEA'
 YCOMMENT='Z0SEA (m)'
- CALL WRITE_SURF(HPROGRAM,YRECFM,XZ0(:),IRESP,HCOMMENT=YCOMMENT)
+CALL WRITE_SURF(DGU, U, &
+                HPROGRAM,YRECFM,S%XZ0(:),IRESP,HCOMMENT=YCOMMENT)
+!
+!
+!* sea surface salinity
+!
+IF(S%LINTERPOL_SSS)THEN
+   !
+   INMTH=SIZE(S%XSSS_MTH,2)
+   !
+   DO JMTH=1,INMTH
+      WRITE(YMTH,'(I2)') (JMTH-1)
+      YRECFM='SSS_MTH'//ADJUSTL(YMTH(:LEN_TRIM(YMTH)))
+      YCOMMENT='Sea Surface Salinity at month t'//ADJUSTL(YMTH(:LEN_TRIM(YMTH)))
+      CALL WRITE_SURF(DGU, U, &
+                HPROGRAM,YRECFM,S%XSSS_MTH(:,JMTH),IRESP,HCOMMENT=YCOMMENT)
+   ENDDO
+!
+ENDIF
+!
+YRECFM='SSS'
+YCOMMENT='Sea Surface Salinity'
+CALL WRITE_SURF(DGU, U, &
+                HPROGRAM,YRECFM,S%XSSS(:),IRESP,HCOMMENT=YCOMMENT)  
+!
+!
+!* ocean surface albedo (direct and diffuse fraction)
+!
+IF(S%CSEA_ALB=='RS14')THEN
+!
+  YRECFM='OSA_DIR'
+  YCOMMENT='direct ocean surface albedo (-)'
+  CALL WRITE_SURF(DGU, U, &
+                HPROGRAM,YRECFM,S%XDIR_ALB(:),IRESP,HCOMMENT=YCOMMENT)
+!
+  YRECFM='OSA_SCA'
+  YCOMMENT='diffuse ocean surface albedo (-)'
+  CALL WRITE_SURF(DGU, U, &
+                HPROGRAM,YRECFM,S%XSCA_ALB(:),IRESP,HCOMMENT=YCOMMENT)
+!
+ENDIF
 !
 !-------------------------------------------------------------------------------
 !
@@ -124,7 +190,8 @@ YCOMMENT='Z0SEA (m)'
 !
 YRECFM='DTCUR'
 YCOMMENT='s'
- CALL WRITE_SURF(HPROGRAM,YRECFM,TTIME,IRESP,HCOMMENT=YCOMMENT)
+ CALL WRITE_SURF(DGU, U, &
+                HPROGRAM,YRECFM,S%TTIME,IRESP,HCOMMENT=YCOMMENT)
 IF (LHOOK) CALL DR_HOOK('WRITESURF_SEAFLUX_N',1,ZHOOK_HANDLE)
 !
 !

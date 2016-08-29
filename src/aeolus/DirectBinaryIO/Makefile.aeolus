@@ -6,17 +6,14 @@
 #    Written by:  Jos de Kloe/David Tan    #
 #    split from the KVT_module: 12-07-2005 #
 #                                          #
-#    last change: 19-Jul-2011              #
+#    last change: 27-Feb-2014              #
 #------------------------------------------#
 
 # General settings and compiler options
 include  ../Makeoptions
 
-# this Systemsettings file defines whether
-# the dummy mpi, the ecmwf mpi or the mpi mpi module should be used
-# it defines the MPI_INTERFACE variable
+# this Systemsettings file defines the EE_DIR variable
 include ../Systemsettings
-
 # include a little file defining which support objects to use
 include ../support/Objects.txt
 
@@ -33,7 +30,6 @@ EXECUTABLE1 = TestDirectBinaryIO
 EXECUTABLE2 = WriteSomeNumbers
 EXECUTABLE3 = TestUnformattedIO
 EXECUTABLE4 = TestBuffering
-EXECUTABLE5 = TestMpiBuffering
 
 DATAFILE1 = test_file.bin
 DATAFILE2 = SomeNumbers.bin
@@ -50,18 +46,15 @@ OUTPUTFILE4d = testfile.localcopy4
 
 # objects needed by the executable
 OBJECTS1     = directbinaryio.o buffering.o \
-               $(OBJECTS_SUPPORT) aeolus_mpi.o
+               $(OBJECTS_SUPPORT)
 #OBJECTS2     = no F90 objects
 OBJECTS3     = unformattedio.o directbinaryio.o buffering.o \
-               $(OBJECTS_SUPPORT) aeolus_mpi.o
+               $(OBJECTS_SUPPORT)
 OBJECTS4     = buffering.o directbinaryio.o \
-               $(OBJECTS_SUPPORT) aeolus_mpi.o
-OBJECTS5     = buffering.o directbinaryio.o \
-               $(OBJECTS_SUPPORT) aeolus_mpi.o
+               $(OBJECTS_SUPPORT)
 
 # make all test programs when make is used without options
-all: $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3) \
-     $(EXECUTABLE4) $(EXECUTABLE5)
+all: $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3) $(EXECUTABLE4)
 
 # link the first executable
 $(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS1)
@@ -85,11 +78,6 @@ $(EXECUTABLE4): $(EXECUTABLE4).o $(OBJECTS4)
 	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE4) \
                 $(EXECUTABLE4).o $(OBJECTS4) $(LIBS_DIR) $(LIBS)
 
-$(EXECUTABLE5): $(EXECUTABLE5).o $(OBJECTS5)
-	@echo linking the program
-	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE5) \
-                $(EXECUTABLE5).o $(OBJECTS5) $(LIBS_DIR) $(LIBS)
-
 # make all needed object files
 $(EXECUTABLE1).o: $(EXECUTABLE1).F90 $(OBJECTS1)
 
@@ -99,16 +87,12 @@ $(EXECUTABLE3).o: $(EXECUTABLE3).F90 $(OBJECTS3)
 
 $(EXECUTABLE4).o: $(EXECUTABLE4).F90 $(OBJECTS4)
 
-$(EXECUTABLE5).o: $(EXECUTABLE5).F90 $(OBJECTS5)
-
 directbinaryio.o: directbinaryio.F90 buffering.o $(OBJECTS_SUPPORT)
 
 unformattedio.o: unformattedio.F90 directbinaryio.o buffering.o \
                  $(OBJECTS_SUPPORT)
 
-buffering.o: buffering.F90 aeolus_mpi.o $(OBJECTS_SUPPORT)
-
-aeolus_mpi.o: aeolus_mpi.F90 $(OBJECTS_SUPPORT)
+buffering.o: buffering.F90 $(OBJECTS_SUPPORT)
 
 $(OBJECTS_SUPPORT):
 	cd $(DEP_SUPPORT); $(MAKE) -f Makefile.aeolus
@@ -116,12 +100,6 @@ $(OBJECTS_SUPPORT):
 #$(INPUTFILE4):
 #	@echo linking test datafile
 #	$(LN) $(LNFLAGS) ../RayleighBrillouinProcessing/$(INPUTFILE4)
-
-#--------------------------------------------------------------------
-# generate the symlink to aeolus_mpi.F90
-#--------------------------------------------------------------------
-aeolus_mpi.F90:
-	$(LN) $(LNFLAGS) aeolus_mpi_$(MPI_INTERFACE).F90 aeolus_mpi.F90
 
 #--------------------------------------------------------------------
 # generate the Makeoptions include file, in case it is not yet present
@@ -145,9 +123,8 @@ clean:
 	@-$(RM) $(RMFLAGS) *.o
 	@-$(RM) $(RMFLAGS) *~
 	@-$(RM) $(RMFLAGS) uf.bin
-	@-$(RM) $(RMFLAGS) aeolus_mpi.F90
 	@-$(RM) $(RMFLAGS) $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3)
-	@-$(RM) $(RMFLAGS) $(EXECUTABLE4) $(EXECUTABLE5)
+	@-$(RM) $(RMFLAGS) $(EXECUTABLE4)
 	@-$(RM) $(RMFLAGS) $(DATAFILE1) $(DATAFILE2)
 	@-$(RM) $(RMFLAGS) $(OUTPUTFILE4a) $(OUTPUTFILE4b)
 	@-$(RM) $(RMFLAGS) $(OUTPUTFILE4c) $(OUTPUTFILE4d)

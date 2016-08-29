@@ -4,9 +4,6 @@ module Buffering
   !     A module to:
   !     -a module to provide buffering in memory to hopefully
   !      increase the speed of file access by the DirectAccess module
-  !     -on a multi processor system, to allow reading a file as
-  !      an unformatted character buffer on one processor, and broadcast
-  !      the buffer using mpi commands to all other processors.
   !
   !     -remark: byteswapping is not possible at this level, since 
   !              then you need to be sure that the file only contains
@@ -35,34 +32,25 @@ module Buffering
   !   12-Mar-2008 J. de Kloe added standalone_version switch to
   !                          init and close subroutines
   !   09-May-2008 J. de Kloe removed the only keyword from the use mpi command
+  !   26-Feb-2014 J. de kloe remove MPI code since we don't use it
+  !   12-Mar-2014 J. de Kloe bugfix in ReadFileRemainderIntoBuffer: replace
+  !                          startpos by remainder_startpos in several places
+  !                          and phase out use of verbosity module
   !
   !  #]
   !  #[ Modules used: 
 
-  ! NOTE: for some unknown reason, the MPI_Bcast command seems not included 
-  !       in the interface definition of some (or all?) Fortran90 mpi 
-  !       implementations, even though you can still use the routine.
-  !       Therefore, the only way to get this module compiled on all
-  !       our machines, with and without dummy mpi module,
-  !       is to use a plain use mpi here, without only ....
-
-  USE aeolus_mpi
-  !USE mpi, only: MPI_Comm_size, MPI_Comm_rank, MPI_Error_string, &
-  !               MPI_Init, MPI_Finalize, MPI_Bcast, &
-  !               MPI_COMM_WORLD, MPI_SUCCESS, &
-  !               MPI_INTEGER, MPI_CHARACTER, MPI_MAX_ERROR_STRING
-                 
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Numerics, only: i8_, i4_, r8_
   USE LunManager, only: get_lun, free_lun
   USE c_support, only: get_filesize
   USE ErrorHandler, only: no_error, error_programming, &
                           error_reading_file, error_writing_file, &
-                          error_opening_file, error_allocate, &
-                          error_mpi
+                          error_opening_file, error_allocate
   ! to be phased out:
-  USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
-                              VerbosityReport, print_verbosity_setting
+  !USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
+  !                            VerbosityReport, print_verbosity_setting
+
   ! and to be replaced by:
   USE logging, only:  logmsg, log_debug, log_info, & 
                       log_progress, log_warn, log_error
@@ -81,13 +69,14 @@ module Buffering
      integer            :: action ! read or write?
      logical            :: file_is_open
      character(len=256) :: filename
-     integer            :: BufferStartPos 
-     integer            :: BufferEndPos 
      ! pos. in file that matches with byte 1 of the buffer
-     integer            :: LastDataByte
+     integer            :: BufferStartPos 
+     ! pos. in file that matches with last byte of the buffer
+     integer            :: BufferEndPos 
      ! last byte in buffer that contains data from the file
      ! (needed in case the buffer is at the end of the file, and
      !  not completely filled)
+     integer            :: LastDataByte
      logical            :: BufferFilled
      ! the size of the buffer to be used (in bytes)
      integer            :: BufferSize
@@ -96,9 +85,6 @@ module Buffering
      integer            :: count_writes
      ! the actual buffer holding copied data from the file
      character(len=1), dimension(:), pointer :: buffer
-     ! MPI specific variables
-     logical            :: use_mpi_common_io
-     integer            :: processor_id ! or rank in MPI jargon
   END TYPE BufferedFile_type
 
   integer, private, parameter :: undefined_action = -1
@@ -112,22 +98,8 @@ module Buffering
   integer, parameter :: SmallestBuffersize = 16
 
   ! the default verbosity setting is Error (as silent as possible)
-  integer, private, save :: LocalVerbosity = VerbosityError
+  !integer, private, save :: LocalVerbosity = VerbosityError
 
-  logical, save :: Buffering_Module_Initialised = .false.
-  logical, save :: MPI_Initialised              = .false.
-  
-  ! MPI specific constants
-
-  ! this number identifies the master process, which does the actual
-  ! file IO and then broadcasts the buffer to all slaves.
-  integer, parameter :: mpi_master_id = 0
-
-  ! MPI specific saved variables
-  integer, save :: mpi_num_procs            = -1
-  integer, save :: mpi_id                   = -1
-  logical, save :: mpi_capabilities_present = .false.
-  
   !  #]
   !  #[ Module interface
   !  keep the following routines private to this module
@@ -139,123 +111,6 @@ module Buffering
   !  #]
 contains
   !------------------------------------------
-  subroutine InitBuffering(standalone_version,error_flag)
-    !  #[
-    logical, intent(in)  :: standalone_version
-    integer, intent(out) :: error_flag
-
-    ! local variables
-    character(len=30)  :: txt_mpi_num_procs
-    character(len=30)  :: txt_mpi_id
-    integer            :: mpi_error
-
-    error_flag = no_error
-    
-    if (Buffering_Module_Initialised) then
-       if (standalone_version .and. MPI_Initialised) then
-          call logmsg(log_debug,"InitBuffering called twice! The buffering "//&
-               "module was already initialised, not initialising it again...")
-          return
-       end if
-    end if
-
-    ! remark: when these buffering routines are used in a larger mpi
-    ! application, like inside an IFS system, the MPI_Init call is most
-    ! probably already done somewhere else (in the main IFS program)
-    ! So then it should NOT be called here.
-    ! However, when running the standalone L2BP on an mpi
-    ! capable system (and most linux machines are) this is needed.
-    ! so a switch is needed to turn this on/off....
-    if (standalone_version) call MPI_Init(mpi_error)
-    
-    ! NOTE: when a proper mpi library is linked to the software
-    !       then MPI_Comm_rank will return with a valid rank 
-    !       number >= 0.
-    !       However, our dummympi module will return the value -1
-    !       This is used below to decide at runtime if mpi
-    !       capability is present or not.
-
-    ! Get the number of processes.
-    call MPI_Comm_size(MPI_COMM_WORLD, mpi_num_procs, mpi_error)
-    if (mpi_error .ne. MPI_SUCCESS) then
-       call Handle_MPI_Error(mpi_error,"InitBuffering",&
-                             "MPI_Comm_size",error_flag)
-       return
-    end if
-
-    ! Get the process ID
-    call MPI_Comm_rank(MPI_COMM_WORLD, mpi_id, mpi_error)
-    if (mpi_error .ne. MPI_SUCCESS) then
-       call Handle_MPI_Error(mpi_error,"InitBuffering",&
-                             "MPI_Comm_rank",error_flag)
-       return
-    end if
-
-    if (mpi_id .ge. 0) mpi_capabilities_present = .true.
-
-    ! possible TODO:
-    ! of mpi_num_procs.eq.1 switch off use of mpi
-
-    if (mpi_capabilities_present) then
-       write(txt_mpi_num_procs,*,err=998) mpi_num_procs
-       write(txt_mpi_id,       *,err=999) mpi_id
-       call logmsg(log_info,"InitBuffering: mpi are capabilities available")
-       call logmsg(log_info,"InitBuffering: mpi number of processors = "//&
-            trim(adjustl(txt_mpi_num_procs)))
-       call logmsg(log_info,"InitBuffering: mpi processor id = "//&
-            trim(adjustl(txt_mpi_id)))
-    else
-       call logmsg(log_debug,"InitBuffering: no mpi capabilities available")
-    end if
-
-    Buffering_Module_Initialised = .true.
-    MPI_Initialised = .true.
-
-    return
-
-998 call logmsg(log_error,"InitBuffering: could not convert mpi_num_procs "//&
-                          "to a proper integer string.")
-    error_flag = error_programming
-    return
-
-999 call logmsg(log_error,"InitBuffering: could not convert mpi_id "//&
-                          "to a proper integer string.")
-    error_flag = error_programming
-    return
-
-  end subroutine InitBuffering
-    !  #]
-  subroutine CloseBuffering(standalone_version,error_flag)
-    !  #[
-    logical, intent(in)  :: standalone_version
-    integer, intent(out) :: error_flag
-
-    ! local variables
-    integer :: mpi_error
-
-    error_flag = no_error
-
-    ! WARNING: shutting down MPI is probably not something we should
-    !          do inside the IFS.
-    !          However, when running the standalone L2BP on an mpi
-    !          capable system (and most linux machines are) this
-    !          is needed, so a switch is needed to turn this on/off.
-    if (standalone_version .and. mpi_capabilities_present) then
-       !Shut down MPI.
-       call MPI_Finalize(mpi_error)
-       if (mpi_error .ne. MPI_SUCCESS) then
-          call Handle_MPI_Error(mpi_error,"CloseBuffering",&
-                                "MPI_Finalize",error_flag)
-          return
-       end if
-    !else
-    !   print *,"TESTJOS: no MPI present, so nothing needs to be closed"
-    end if
-
-    Buffering_Module_Initialised = .false.
-
-  end subroutine CloseBuffering
-    !  #]
   subroutine DoOpenFile(BufferedFile,filename,action,&
                         fileunit, filesize, actiontype, error_flag)
     !  #[
@@ -289,11 +144,6 @@ contains
             recl=BufferedFile%BufferSize,form="UNFORMATTED",ERR=998)
        actiontype = open_for_reading
     case("write","WRITE")
-       if (BufferedFile%use_mpi_common_io) then
-          print *,"ERROR: mpi writing not yet implemented"
-          error_flag = error_programming
-          return
-       end if
        open(unit=fileunit,file=filename,status="replace",&
             action="write",access="direct",&
             recl=BufferedFile%BufferSize,form="UNFORMATTED",ERR=999)
@@ -343,7 +193,7 @@ contains
   end subroutine DoOpenFile
     !  #]
   subroutine OpenBufferedFile(BufferedFile,filename,action,error_flag, &
-                              BufferSize,use_mpi_common_io)
+                              BufferSize)
     !  #[
 
     TYPE(BufferedFile_type), pointer     :: BufferedFile ! result
@@ -351,23 +201,13 @@ contains
     character(len=*),        intent(in)  :: action   ! can be: read/write
     integer,                 intent(out) :: error_flag
     integer,       optional, intent(in)  :: BufferSize
-    logical,       optional, intent(in)  :: use_mpi_common_io
 
     ! local variables
-    integer :: fileunit, filesize, actiontype, AllocStatus,mpi_error
-    integer, dimension(:), allocatable :: databuffer
-    integer :: databuffersize
+    integer :: fileunit, filesize, actiontype, AllocStatus
 
     error_flag        = no_error
     actiontype        = undefined_action
     filesize          = -1
-
-    if (.not. Buffering_Module_Initialised) then
-       call logmsg(log_error,"the buffering module should be initialised "//&
-            "before use !")
-       error_flag = error_programming
-       return
-    end if
 
     IF (.not. associated(BufferedFile)) THEN
        print *,"ERROR in OpenBufferedFile:"
@@ -385,81 +225,13 @@ contains
     BufferedFile%BufferSize = DefaultBuffersize
     IF (present(BufferSize)) BufferedFile%BufferSize = BufferSize
 
-    BufferedFile%use_mpi_common_io = .false.
-    IF (present(use_mpi_common_io)) THEN
-       if (mpi_capabilities_present) then
-          BufferedFile%use_mpi_common_io = use_mpi_common_io
-       else
-          BufferedFile%use_mpi_common_io = .false.
-          call logmsg(log_warn,"OpenBufferedFile: opening a file using mpi "//&
-               "for doing common io on the master is not possible, since "//&
-               "the current system seems to have no mpi capability.")
-       end if
-    END IF
-
-    UseMpi: IF (BufferedFile%use_mpi_common_io) then
-
-       ! allocate a small databuffer for MPI communication
-       databuffersize=2
-       allocate(databuffer(databuffersize),STAT=AllocStatus)
-       if (AllocStatus .ne. 0) then
-          error_flag = error_allocate
-          return
-       end if
-
-       BufferedFile%processor_id = mpi_id
-
-       if (mpi_id .eq. mpi_master_id) then
-          ! ok, this is the master process
-          ! actually open the file, and return with the fileunit 
-          ! and when reading with the filesize
-          call DoOpenFile(BufferedFile,filename,action,&
-                          fileunit, filesize, actiontype, error_flag)
-          BufferedFile%fileunit = fileunit
-          BufferedFile%filesize = filesize
-          BufferedFile%action   = actiontype
-
-          ! for the master process, 
-          ! fill the buffer with data
-          databuffer(1) = BufferedFile%filesize
-          databuffer(2) = BufferedFile%action
-       else
-          ! this is a slave process. Don't actually open the file,
-          ! just do nothing and wait untill the master is done
-          print *,"skipping opening this file, mpi_id: ",mpi_id
-          ! todo:
-          ! communicate to get the filesize and actiontype from the master
-       end if
-
-       ! communicate filesize from master to slave (type: default integer)
-       call MPI_Bcast(databuffer,databuffersize,MPI_INTEGER,&
-                      mpi_master_id,MPI_Comm_World,mpi_error)
-       if (mpi_error .ne. MPI_SUCCESS) then
-          call Handle_MPI_Error(mpi_error,"OpenBufferedFile",&
-                               "MPI_Bcast",error_flag)
-          return
-       end if
-
-       if (mpi_id .ne. mpi_master_id) then
-          ! for slave processes, transfer the data from the
-          ! databuffer to the appropriate variables
-          BufferedFile%filesize = databuffer(1) 
-          BufferedFile%action   = databuffer(2)
-       end if
-
-       ! deallocate the databuffer to clean up memory
-       deallocate(databuffer)
-
-    ELSE ! don't use MPI
-       ! actually open the file, and return with the fileunit 
-       ! and when reading with the filesize
-       call DoOpenFile(BufferedFile,filename,action,&
-                       fileunit, filesize, actiontype, error_flag)
-       BufferedFile%fileunit = fileunit
-       BufferedFile%filesize = filesize
-       BufferedFile%action   = actiontype
-    END IF UseMpi
-
+    ! open the file, and return with the fileunit 
+    ! and when reading with the filesize
+    call DoOpenFile(BufferedFile,filename,action,&
+                    fileunit, filesize, actiontype, error_flag)
+    BufferedFile%fileunit = fileunit
+    BufferedFile%filesize = filesize
+    BufferedFile%action   = actiontype
        
     ! request a block of memory for the buffer
     allocate(BufferedFile%buffer(BufferedFile%BufferSize),stat=AllocStatus)
@@ -480,15 +252,14 @@ contains
     ! needed.
 
     ! for debugging:
-    !print *,"BufferedFile properties for mpi_id=",mpi_id
     !call PrintBufferedFileProperties(BufferedFile)
     !stop
 
-    IF (LocalVerbosity .ge. VerbosityReport) THEN
-       print *,"Successfuly opened buffered file: ",trim(filename)
-       print *,"with the following properties:"
-       call PrintBufferedFileProperties(BufferedFile)
-    END IF
+    !IF (LocalVerbosity .ge. VerbosityReport) THEN
+    !   print *,"Successfuly opened buffered file: ",trim(filename)
+    !   print *,"with the following properties:"
+    !   call PrintBufferedFileProperties(BufferedFile)
+    !END IF
     
   end subroutine OpenBufferedFile
   !  #]
@@ -499,7 +270,7 @@ contains
     integer,                 intent(out) :: error_flag
 
     ! local variable
-    character(len=256) :: filename
+    !character(len=256) :: filename
 
     error_flag = no_error
     IF (.not. associated(BufferedFile)) THEN
@@ -511,34 +282,16 @@ contains
 
     ! if the buffer was used for writing, flush the changed buffer
     IF (BufferedFile%action .eq. open_for_writing) THEN
-       if (BufferedFile%use_mpi_common_io) then
-          print *,"ERROR: mpi writing not yet implemented"
-          error_flag = error_programming
-          return
-       else       
-          call Flush_Buffer(BufferedFile,error_flag,remainder=.true.)
-       end if
+       call Flush_Buffer(BufferedFile,error_flag,remainder=.true.)
     END IF
     
     ! copy the name to be able to print it later
-    filename = BufferedFile%filename
+    !filename = BufferedFile%filename
 
-    if (BufferedFile%use_mpi_common_io) then
-       if (mpi_id .eq. mpi_master_id) then
-          ! this is the master, so close the file
-          close(unit=BufferedFile%fileunit)
-          ! free the fileunit number
-          IF (BufferedFile%fileunit .ge. 0) call free_lun(BufferedFile%fileunit)
-       else
-          ! this is a slave, so no closing needed
-          print *,"skipping closing  this file, mpi_id: ",mpi_id
-       end if
-    else
-       ! close the file
-       close(unit=BufferedFile%fileunit)
-       ! free the fileunit number
-       IF (BufferedFile%fileunit .ge. 0) call free_lun(BufferedFile%fileunit)
-    end if
+    ! close the file
+    close(unit=BufferedFile%fileunit)
+    ! free the fileunit number
+    IF (BufferedFile%fileunit .ge. 0) call free_lun(BufferedFile%fileunit)
 
     ! free the allocated memory used by the buffer
     IF (associated(BufferedFile%buffer)) deallocate(BufferedFile%buffer)
@@ -548,9 +301,9 @@ contains
     ! dont do this for know, to be able to report the
     ! nrs of reads and counts
 
-    IF (LocalVerbosity .ge. VerbosityReport) THEN
-       print *,"Successfuly closed buffered file: ",trim(filename)
-    END IF
+    !IF (LocalVerbosity .ge. VerbosityReport) THEN
+    !   print *,"Successfuly closed buffered file: ",trim(filename)
+    !END IF
 
   end subroutine CloseBufferedFile
     !  #]
@@ -683,8 +436,8 @@ contains
           !     print *,"ok, data is complete"
           exit dataloop
        ELSE
-          IF (LocalVerbosity .ge. VerbosityReport) &
-               print *,"data is not yet complete"
+          !IF (LocalVerbosity .ge. VerbosityReport) &
+          !     print *,"data is not yet complete"
           tmp_startpos = tmp_endpos+1          
        END IF
     END DO dataloop
@@ -839,8 +592,6 @@ contains
     BufferedFile%BufferSize        = -1
     BufferedFile%count_reads       = 0
     BufferedFile%count_writes      = 0
-    BufferedFile%use_mpi_common_io = .false.
-    BufferedFile%processor_id      = -1
     nullify(BufferedFile%buffer)
        
   end subroutine InitBufferedFile
@@ -878,8 +629,6 @@ contains
        print *,"buffer               = [not associated]"
     END IF
     !     character(len=1), dimension(:), pointer :: buffer
-    print *,"use_mpi_common_io = ",BufferedFile%use_mpi_common_io
-    print *,"processor_id      = ",BufferedFile%processor_id
     
   end subroutine PrintBufferedFileProperties
     !  #]
@@ -890,7 +639,7 @@ contains
     integer,                 intent(out) :: error_flag
 
     ! local variables
-    integer :: record, record_startpos, record_endpos, ios, mpi_error
+    integer :: record, record_startpos, record_endpos, ios
 
     error_flag = no_error
     IF (.not. associated(BufferedFile)) THEN
@@ -924,8 +673,8 @@ contains
     IF (BufferedFile%BufferFilled) THEN
        IF ( (startpos .ge. BufferedFile%BufferStartPos) .and. &
             (startpos .le. BufferedFile%LastDataByte)         ) THEN
-          IF (LocalVerbosity .ge. VerbosityReport) &
-               print *,"not reading data, since it is already in the buffer"
+          !IF (LocalVerbosity .ge. VerbosityReport) &
+          !     print *,"not reading data, since it is already in the buffer"
           return
        END IF
     END IF
@@ -935,44 +684,15 @@ contains
     record_endpos   =    record   *BufferedFile%BufferSize
 
     IF (record_endpos .gt. BufferedFile%filesize) THEN
-       if (BufferedFile%use_mpi_common_io) then
-          print *,"ERROR: when using mpi_common_io the buffersize should be"
-          print *,"ERROR: equal to the filzesize !!!!!"
-          error_flag = error_programming
-          return
-       end if
        call ReadFileRemainderIntoBuffer(BufferedFile,startpos,error_flag)
        IF (error_flag .ne. no_error) return
     ELSE
        !  #[ read blocks of buffersize bytes at once,
-       if ( (BufferedFile%use_mpi_common_io .and. &
-            (mpi_id .eq. mpi_master_id)           ) .or. &
-            (.not. BufferedFile%use_mpi_common_io )      ) then
-          ! since this gives a huge improvement in performance
-          ! compared to reading bytes one at a time
-          read(BufferedFile%fileunit,rec=record,iostat=ios) BufferedFile%buffer
-          IF (ios .ne. 0) goto 999
-          BufferedFile%count_reads = BufferedFile%count_reads + 1
-       else
-          if ( BufferedFile%use_mpi_common_io .and. &
-               (mpi_id .ne. mpi_master_id)          ) then
-             print *,"NOT reading data from file for mpi_id=",mpi_id
-             print *,"BUT using Bcast to retrieve the data"
-             
-          end if
-       end if
-       !  #]
-       !  #[ communicate the buffer from the master to all slaves
-       if (BufferedFile%use_mpi_common_io) then
-          call MPI_Bcast(BufferedFile%buffer, BufferedFile%BufferSize, &
-                         MPI_CHARACTER,  mpi_master_id, &
-                         MPI_Comm_World, mpi_error)
-          if (mpi_error .ne. MPI_SUCCESS) then
-             call Handle_MPI_Error(mpi_error,"ReadDataIntoBuffer",&
-                                   "MPI_Bcast",error_flag)
-             return
-          end if
-       end if
+       ! since this gives a huge improvement in performance
+       ! compared to reading bytes one at a time
+       read(BufferedFile%fileunit,rec=record,iostat=ios) BufferedFile%buffer
+       IF (ios .ne. 0) goto 999
+       BufferedFile%count_reads = BufferedFile%count_reads + 1
        !  #]
        !  #[ do some bookkeeping
        BufferedFile%BufferStartPos = record_startpos
@@ -1033,12 +753,7 @@ contains
        switch_to_smaller_buffersize = .false.
        switch_to_byte_reading = .false.
        
-       endpos = startpos+local_offset+local_BufferSize-1
-       !print *,"Reading fileremainder into buffer:"
-       !print *,"startpos+local_offset = ",startpos+local_offset,&
-       !     " endpos = ",endpos
-       !print *,"BufferedFile%filesize = ",BufferedFile%filesize
-       !print *,"local_Buffersize = ",local_BufferSize
+       endpos = remainder_startpos+local_offset+local_BufferSize-1
 
        ! fill buffer partially, with the remainder of the file
        !  #[ determine new buffersize or bytereading
@@ -1046,7 +761,7 @@ contains
           IF (local_buffersize .ge. 2*SmallestBuffersize) THEN
              ! halve the buffersize, and try again if it fits
              local_buffersize = local_buffersize/2
-             endpos = startpos+local_offset+local_buffersize-1
+             endpos = remainder_startpos+local_offset+local_buffersize-1
              IF (endpos .le. BufferedFile%filesize) THEN
                 ! ok, the new buffersize seems to be usable for reading
                 ! some of the remaining bytes
@@ -1070,7 +785,7 @@ contains
           ! close the file
           close(unit=BufferedFile%fileunit)
           
-          ! reopen the file
+          ! reopen the file with a smaller record length
           open(unit=BufferedFile%fileunit,&
                file=BufferedFile%filename,status="old",&
                action="read",access="direct",&
@@ -1105,14 +820,14 @@ contains
           ! close the file
           close(unit=BufferedFile%fileunit)
           
-          ! reopen the file
+          ! reopen the file with record length of 1
           open(unit=BufferedFile%fileunit,&
                file=BufferedFile%filename,status="old",&
                action="read",access="direct",recl=1,form="UNFORMATTED",ERR=998)
           
-          DO i=startpos+local_offset,endpos
+          DO i=remainder_startpos+local_offset,endpos
              
-             pos=i-startpos+1
+             pos=i-remainder_startpos+1
              read(BufferedFile%fileunit,rec=i,iostat=ios) &
                   BufferedFile%buffer(pos:pos)
              IF (ios .ne. 0) goto 999
@@ -1129,12 +844,12 @@ contains
           !  #[ read blocks of local_buffersize bytes at once
           ! since this gives a huge improvement in performance
           ! compared to reading bytes one at a time
-          record=1+(startpos+local_offset-1)/local_BufferSize
+          record=1+(remainder_startpos+local_offset-1)/local_BufferSize
           read(BufferedFile%fileunit,rec=record,iostat=ios) local_buffer
           IF (ios .ne. 0) goto 999
           !print *,"reading record: ",record
-          !print *,"startpos = ",startpos+local_offset," endpos = ",&
-          !     startpos+local_offset+local_BufferSize-1
+          !print *,"startpos = ",remainder_startpos+local_offset," endpos = ",&
+          !     remainder_startpos+local_offset+local_BufferSize-1
           BufferedFile%count_reads = BufferedFile%count_reads + 1
 
           ! copy the data into the main Buffer
@@ -1286,41 +1001,6 @@ contains
     return
 
   end subroutine Flush_Buffer
-    !  #]
-  subroutine Handle_MPI_Error(mpi_error,routine_name,mpi_routine_name,&
-                              error_flag)
-    !  #[
-    integer,          intent(in)  :: mpi_error
-    character(len=*), intent(in)  :: routine_name
-    character(len=*), intent(in)  :: mpi_routine_name
-    integer,          intent(out) :: error_flag
-
-    ! see for example
-    ! http://www-rocq.inria.fr/~kern/MPI/www3/Constants.html
-    ! for a list of possible error codes that MPI may return
-
-    ! local variables
-    character(len=30)                   :: txt_mpi_error
-    character(len=MPI_MAX_ERROR_STRING) :: mpi_error_text
-    integer                             :: mpi_error_text_len
-    integer                             :: mpi_error2
-
-    call MPI_Error_string(mpi_error,mpi_error_text,&
-                          mpi_error_text_len,mpi_error2)
-    write(txt_mpi_error,*,err=999) mpi_error
-    call logmsg(log_error,"in "//trim(routine_name)//": call to "//&
-         trim(mpi_routine_name)//" returned "//&
-         "with mpi error code: "//trim(adjustl(txt_mpi_error))//&
-         " which corresponds to: "//trim(mpi_error_text))
-    error_flag = error_mpi
-    return
-
-999 call logmsg(log_error,"InitBuffering: could not convert mpi_error "//&
-                          "to a proper integer string.")
-    error_flag = error_programming
-    return
-
-  end subroutine Handle_MPI_Error
     !  #]
   !------------------------------------------
 end module Buffering

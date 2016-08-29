@@ -1,53 +1,53 @@
-module yomgbrad
+MODULE YOMGBRAD
       
-use parkind1, only: jpim, jprb
+USE PARKIND1, ONLY: JPIM, JPRB
 
-implicit none
+IMPLICIT NONE
 
-save
+SAVE
 
-real (kind=jprb) :: rlimit_sd  ! obs-grid search distance limit  [m]
-real (kind=jprb) :: repslog    ! offset in rain rate log transform
-real (kind=jprb) :: rr_min     ! threshold minimum RR [mm/h]
+REAL (KIND=JPRB) :: RLIMIT_SD  ! obs-grid search distance limit  [m]
+REAL (KIND=JPRB) :: REPSLOG    ! offset in rain rate log transform
+REAL (KIND=JPRB) :: RR_MIN     ! threshold minimum RR [mm/h]
 
-logical :: legbrad_active
+LOGICAL :: LEGBRAD_ACTIVE
 
-integer (kind=jpim), allocatable :: ob_from    (:,:)
-integer (kind=jpim), allocatable :: ob_jobs    (:,:)
-integer (kind=jpim), allocatable :: ob_jrof_gp (:,:)
-integer (kind=jpim), allocatable :: ob_index   (:)
-integer (kind=jpim), allocatable :: gp_count   (:)
-integer (kind=jpim), allocatable :: ob_count   (:)
+INTEGER (KIND=JPIM), ALLOCATABLE :: OB_FROM    (:,:)
+INTEGER (KIND=JPIM), ALLOCATABLE :: OB_JOBS    (:,:)
+INTEGER (KIND=JPIM), ALLOCATABLE :: OB_JROF_GP (:,:)
+INTEGER (KIND=JPIM), ALLOCATABLE :: OB_INDEX   (:)
+INTEGER (KIND=JPIM), ALLOCATABLE :: GP_COUNT   (:)
+INTEGER (KIND=JPIM), ALLOCATABLE :: OB_COUNT   (:)
 
-type gbrad_phys_type
-  integer (kind=jpim) :: nlevels             ! number of atmospheric levels
-  integer (kind=jpim) :: nprofiles           ! number of profiles
-  real    (kind=jprb), pointer :: p   (:)    ! full-level model pressure (hPa)
-  real    (kind=jprb), pointer :: ph  (:)    ! half-level model pressure (hPa)
-  real    (kind=jprb), pointer :: t   (:)    ! temperature (K)
-  real    (kind=jprb), pointer :: q   (:)    ! specific humidity (kg/kg)
-  real    (kind=jprb) :: precs               ! accumulated surface precipitation (mm/s)
-  real    (kind=jprb) :: t2m                 ! 2m temperature (K)
-  real    (kind=jprb) :: lsm                 ! land-sea mask ()
-  real    (kind=jprb) :: sdo                 ! orography standard deviation (m)
-  real    (kind=jprb) :: slat                ! sin (latitude) ()
-  real    (kind=jprb) :: slon                ! sin (longitude) ()
-  real    (kind=jprb) :: clon                ! cos (longitude) ()
-end type gbrad_phys_type  
+TYPE GBRAD_PHYS_TYPE
+  INTEGER (KIND=JPIM) :: NLEVELS             ! number of atmospheric levels
+  INTEGER (KIND=JPIM) :: NPROFILES           ! number of profiles
+  REAL    (KIND=JPRB), POINTER :: P   (:)    ! full-level model pressure (hPa)
+  REAL    (KIND=JPRB), POINTER :: PH  (:)    ! half-level model pressure (hPa)
+  REAL    (KIND=JPRB), POINTER :: T   (:)    ! temperature (K)
+  REAL    (KIND=JPRB), POINTER :: Q   (:)    ! specific humidity (kg/kg)
+  REAL    (KIND=JPRB) :: PRECS               ! accumulated surface precipitation (mm/s)
+  REAL    (KIND=JPRB) :: T2M                 ! 2m temperature (K)
+  REAL    (KIND=JPRB) :: LSM                 ! land-sea mask ()
+  REAL    (KIND=JPRB) :: SDO                 ! orography standard deviation (m)
+  REAL    (KIND=JPRB) :: SLAT                ! sin (latitude) ()
+  REAL    (KIND=JPRB) :: SLON                ! sin (longitude) ()
+  REAL    (KIND=JPRB) :: CLON                ! cos (longitude) ()
+END TYPE GBRAD_PHYS_TYPE  
 
-type gbrad_rr_type
-  integer (kind=jpim) :: screen  ! screening flag
-  real    (kind=jprb) :: obs     ! observed precipitation [log(mm/h +repslog)]
-  real    (kind=jprb) :: fw      ! modelled precipitation [log(mm/h +repslog)], forward
-  real    (kind=jprb) :: tl      ! modelled precipitation [log(mm/h +repslog)], perturbation 
-  real    (kind=jprb) :: ad      ! modelled precipitation [log(mm/h +repslog)], gradient
-  real    (kind=jprb) :: oerr    ! observation error [log(mm/h +repslog)]
-  real    (kind=jprb) :: bias    ! observation bias  [log(mm/h +repslog)]
-end type gbrad_rr_type  
+TYPE GBRAD_RR_TYPE
+  INTEGER (KIND=JPIM) :: SCREEN  ! screening flag
+  REAL    (KIND=JPRB) :: OBS     ! observed precipitation [log(mm/h +repslog)]
+  REAL    (KIND=JPRB) :: FW      ! modelled precipitation [log(mm/h +repslog)], forward
+  REAL    (KIND=JPRB) :: TL      ! modelled precipitation [log(mm/h +repslog)], perturbation 
+  REAL    (KIND=JPRB) :: AD      ! modelled precipitation [log(mm/h +repslog)], gradient
+  REAL    (KIND=JPRB) :: OERR    ! observation error [log(mm/h +repslog)]
+  REAL    (KIND=JPRB) :: BIAS    ! observation bias  [log(mm/h +repslog)]
+END TYPE GBRAD_RR_TYPE  
 
 ! Status code bitfield.  
-integer (kind=jpim), parameter :: &
- & gbrad_active        = 0 , & ! Observation active if no other bits set
+INTEGER (KIND=JPIM), PARAMETER :: &
+ & GBRAD_ACTIVE        = 0 , & ! Observation active if no other bits set
  & gbrad_obs_rr        = 1 , & ! Observed TB out of bounds
  & gbrad_anaprop       = 2 , & ! Anomalous propagation in model
  & gbrad_sea           = 3 , & ! Sea or lake point in model
@@ -58,26 +58,23 @@ integer (kind=jpim), parameter :: &
  & gbrad_rr_low        = 8 , & ! FG or OBS rain rate below rr_min
  & gbrad_passive       = 9     ! Passive observation
 
-! Global array to transfer trajectory accumulated precipitation from TL to AD
-real (kind=jprb), allocatable :: traj_gbrad_rr (:,:,:)
-
-contains
+CONTAINS
  
 ! ---------------------------------------------------------------------
 
-function gbrad_ok (kstatus) 
+FUNCTION GBRAD_OK (KSTATUS) 
 
 ! Test status flag to see if observation is OK to process.
 ! Function works for scalar
      
-integer (kind=jpim), intent (in) :: kstatus
-logical                          :: gbrad_ok
+INTEGER (KIND=JPIM), INTENT (IN) :: KSTATUS
+LOGICAL                          :: GBRAD_OK
 
-gbrad_ok = kstatus == ibset(0,gbrad_active)  &
-   &  .or. kstatus == ibset(ibset(0,gbrad_active),gbrad_passive) 
+GBRAD_OK = KSTATUS == IBSET(0,GBRAD_ACTIVE)  &
+   &  .OR. KSTATUS == IBSET(IBSET(0,GBRAD_ACTIVE),GBRAD_PASSIVE) 
 
-end function gbrad_ok 
+END FUNCTION GBRAD_OK 
 
 ! ---------------------------------------------------------------------
 
-end module yomgbrad
+END MODULE YOMGBRAD

@@ -20,7 +20,8 @@ INTEGER(KIND=JPIM), intent(out) :: kret    ! return code
 
 INTEGER(KIND=JPIM)              :: io_method, jt, j, jj, ntables, iret, maxbytes
 INTEGER(KIND=JPIM)              :: nw, nwmax, nbytes, nrows, ncols, npad, igrpsize, ipoolno, npools
-INTEGER(KIND=JPIM)              :: itag, itag_offset, pe, destPE, io, isendreq, max_iope, iprev, idx
+INTEGER(KIND=JPIM)              :: itag, pe, destPE, io, isendreq, max_iope, iprev, idx
+INTEGER(KIND=JPIM), allocatable :: itags(:,:)
 INTEGER(KIND=JPIM)              :: iexpect_len
 INTEGER(KIND=JPIM), allocatable :: iope_map(:,:)
 character(len=maxvarlen), allocatable :: cltable(:)
@@ -51,7 +52,7 @@ INTEGER(KIND=JPIM)              :: jmin, jmax, it, is_compressed
 INTEGER(KIND=JPIM), allocatable :: istat(:,:,:) ! nstat x npools x nactive_tables
 INTEGER(KIND=JPIM), parameter   :: NHDR = 6
 INTEGER(KIND=JPIM)              :: ihdr(NHDR), idum(1), this_io_grpsize, itables, cur_io_grpsize
-INTEGER(KIND=JPIM)              :: nactive_tables, jtact, iope, iscale, icnt_not_active
+INTEGER(KIND=JPIM)              :: nactive_tables, jtact, iope, icnt_not_active
 INTEGER(KIND=JPIM)              :: itime(8),imsgpass_Time,imsgpass_Date,i_consider,jsta, i_write
 INTEGER(KIND=JPIM), pointer     :: incore(:)
 !J---Start---
@@ -81,8 +82,6 @@ real(KIND=JPRB), allocatable    :: tbar(:), ttable(:), ttcomm(:)
 real(KIND=JPRB), allocatable    :: sendmb(:),recvmb(:)
 integer(kind=JPIM), allocatable :: sendcnt(:),recvcnt(:)
 integer(kind=JPIM)              :: JWRITE=0
-
-
 
 fast_physproc(xfast) = mod(xfast-1,ODBMP_nproc)+1
 IF (LHOOK) CALL DR_HOOK('MSGPASS_STOREDATA',0,ZHOOK_HANDLE)
@@ -277,14 +276,6 @@ endif
 
 allocate(data_bytes(nactive_tables))
 
-!-- Scaling factor for itag_offset used in send/recv's
-!   itag_offset = table_iterator x iscale
-!   for example, if npools = 128, then iscale will be 1000
-!                   npools =  64, then iscale will be  100
-!   table_iterator is jtact
-iscale = log10(dble(max(1,npools))) + 1
-iscale = 10**iscale
-
 !-- Get current status of incore items
 istat(:,:,:) = 0
 jtact = 0
@@ -317,6 +308,47 @@ njmax=MJNCORE
 ! msgoff = 0
 !J---End---
 
+
+
+!-- Predefine message tags for all used table,pools combinations 
+!  (global not local - as need to tags of incoming messages from other tasks)
+! Loop through all table/pool combinations and determine if a message will need to be sent,
+!   if so, then define a tag for the send/recv to use. 
+allocate(itags(npools+1,ntables))
+itags(:,:) = -1
+itag = 0
+jtact =0
+TABLE_LOOP: do jt=1,ntables
+  if (.not.LL_include_tbl(jt)) cycle TABLE_LOOP
+  if (.not.LL_write_tbl(jt)) cycle TABLE_LOOP ! do not proceed if table is not writable
+  jtact = jtact + 1
+
+  if (MAXVAL(istat(ISTAT_UPDATED,1:npools,jtact)) <= 0) then
+    cycle TABLE_LOOP
+  endif
+
+  maxbytes = MAXVAL(istat(ISTAT_NBYTES,1:npools,jtact))
+  if (.not. LL_write_empty .AND. maxbytes <= 0) then
+    cycle TABLE_LOOP
+  endif
+
+  j2=0
+  jreset=0
+  STORE_WHILE0: do while (j2.lt.npools)
+   j1=j2+1
+   STORE_SEND_LOOP0: do j=j1,npools    ! Send Loop
+
+    nbytes = istat(ISTAT_NBYTES,j,jtact)
+    nrows = istat(ISTAT_NROWS,j,jtact)
+    if ((nbytes > 0 .and. (iwrite_empty /= 2 .or. nrows > 0)) .OR. (nbytes <= 0 .AND. LL_write_empty)) then
+   itags(j,jt) = itag
+        itag = itag + 1
+    endif
+    j2=j  ! Last j successfully completed
+   enddo STORE_SEND_LOOP0
+  enddo STORE_WHILE0
+enddo TABLE_LOOP
+
 !-- A procedure for storing data to disk (horizontal concatenation; io_method=4)
 jtact = 0
 if(JWRITE>0) then
@@ -334,6 +366,7 @@ if(JWRITE>0) then
   ttab=timef()
   tpostbar=timef()
 endif
+
 STORE_TABLE: do jt=1,ntables
   if(JWRITE>0) then
     tprebar=timef()
@@ -436,7 +469,6 @@ STORE_TABLE: do jt=1,ntables
   nfileno = 0
   io = -1
   CALL codb_strblank(filename)
-  itag_offset = jtact * iscale
 
   if(JWRITE>1)  then
     if(trim(CLtbl).eq."body") then
@@ -458,7 +490,9 @@ STORE_TABLE: do jt=1,ntables
 !  STORE_SEND_LOOP: do j=1,npools    ! Send Loop
    STORE_SEND_LOOP: do j=j1,npools    ! Send Loop
 !J---End---
-    itag = itag_offset + j
+
+    itag = itags(j,jt)
+
     iope = fast_physproc(iope_map(j,1))
     pe = fast_physproc(j)
     nw = 0
@@ -519,6 +553,7 @@ STORE_TABLE: do jt=1,ntables
             sendmb(jt)=sendmb(jt)+4.0d-6*nw
             sendcnt(jt)=sendcnt(jt)+1
           endif
+          if (itag == -1) CALL ODB_abort('MSGPASS_STOREDATA', 'Aborting : itag not set correctly for mpl_send ',iret)
           CALL mpl_send(jncore(msgoff+1:msgoff+nw), KDEST=destPE, KTAG=itag, &
              & KMP_TYPE=imp_type,KREQUEST=JSENDREQ(msgsnd), &
              & CDSTRING='STORE: Send data to I/O-PE; table=@'//trim(CLtbl)) 
@@ -543,7 +578,9 @@ STORE_TABLE: do jt=1,ntables
 
 ! STORE_RECV_LOOP: do j=1,npools ! Recv loop
   STORE_RECV_LOOP: do j=j1,j2                                ! Recv
-    itag = itag_offset + j
+
+    itag = itags(j,jt)
+
     iope = fast_physproc(iope_map(j,1))
     pe = fast_physproc(j)
     nw = 0
@@ -558,6 +595,7 @@ STORE_TABLE: do jt=1,ntables
           & write(0,'(i5,a,i5,a,2i12)') &
           & ODBMP_myproc,':STORE: Receiving from ',pe,', tag,nw(max)=',itag,size(incore)
         if(JWRITE>0) t0=timef()
+        if (itag == -1) CALL ODB_abort('MSGPASS_STOREDATA', 'Aborting: itag not set correctly for mpl_recv ',iret)
         CALL mpl_recv(incore, KSOURCE=pe, KTAG=itag, KOUNT=nw, &
          & CDSTRING='STORE: Recv data for I/O-PE; table=@'//trim(CLtbl)) 
         if(JWRITE>0) then
@@ -707,6 +745,7 @@ endif
 
 99999 continue
 
+
 if (allocated(iope_map))           deallocate(iope_map)
 if (allocated(LL_has_backup))      deallocate(LL_has_backup)
 if (allocated(LL_mypool))          deallocate(LL_mypool)
@@ -720,6 +759,7 @@ if (allocated(istat))              deallocate(istat)
 if (allocated(data_bytes))         deallocate(data_bytes)
 if (allocated(cltable))            deallocate(cltable)
 if (allocated(global_pool_offset)) deallocate(global_pool_offset)
+if (allocated(itags))              deallocate(itags)
 
 nullify(ioaid)
 if (ODBMP_myproc == 1) write(0,*)'=== MSGPASS_STOREDATA : End'

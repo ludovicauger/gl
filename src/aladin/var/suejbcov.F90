@@ -1,4 +1,4 @@
-SUBROUTINE SUEJBCOV
+SUBROUTINE SUEJBCOV(YDGEOMETRY,YDFIELDS,YDMTRAJ,YD_JB_STRUCT)
 
 !**** *SUEJBCOV* - Setup of the background error constraint Jb for ALADIN
 
@@ -34,15 +34,20 @@ SUBROUTINE SUEJBCOV
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      T. Montmerle: May 2011      oopsimization
 !      B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
+USE FIELDS_MOD , ONLY : FIELDS
+USE MTRAJ_MOD  , ONLY : MTRAJ
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NSMAX
-USE YOMDIMV  , ONLY : NFLEVG
-USE YOMJG    , ONLY : JB_STRUCT ! NJBVERB, LJBTEST
+USE YOMJG, ONLY : TYPE_JB_STRUCT
 USE YOMLUN   , ONLY : NULOUT
+USE YOMTRAJ  , ONLY : TRAJ_TYPE
+USE VARBC_CLASS, ONLY : CLASS_VARBC
 
 !     ------------------------------------------------------------------
 
@@ -50,6 +55,11 @@ IMPLICIT NONE
 
 !       Type of Jb setup (use it to maintain self-consistent options !)
 !       Shall depend only on namelist variables
+TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
+TYPE(FIELDS), INTENT(INOUT)  :: YDFIELDS
+TYPE(MTRAJ), INTENT(INOUT)   :: YDMTRAJ
+TYPE(TYPE_JB_STRUCT), INTENT(IN) :: YD_JB_STRUCT
+
 CHARACTER :: CLJBTYPE*10
 !       Covariance matrices for each parameter :
 REAL(KIND=JPRB),ALLOCATABLE :: ZCOVTPS(:,:,:)    ! (T,Ps)
@@ -64,10 +74,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suejbcor.intfb.h"
 #include "suejbdat96.intfb.h"
 #include "suejbstd.intfb.h"
-#include "suejbtest.intfb.h"
+!#include "suejbtest.intfb.h"
 
 !     ------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('SUEJBCOV',0,ZHOOK_HANDLE)
+
+ASSOCIATE(NSMAX=>YDGEOMETRY%YRDIM%NSMAX, &
+ & NFLEVG=>YDGEOMETRY%YRDIMV%NFLEVG)
 !     ------------------------------------------------------------------
 
 !        1. Set up parameters and data
@@ -103,17 +117,17 @@ CALL GSTATS(1887,1)
 !     Also compute the P->(T,Ps) operator when converting covTPs into covP
 
 IF (CLJBTYPE == 'STABAL96') THEN
-  CALL SUEJBDAT96(CLJBTYPE,JB_STRUCT%CONFIG%NJBVERB,ZCOVTPS,ZCOVP,ZCOVD,&
-   & ZCOVQ,SIZE(ZCOVP,1),SIZE(ZCOVP,3))  
+  CALL SUEJBDAT96(YDGEOMETRY,CLJBTYPE,YD_JB_STRUCT%CONFIG%NJBVERB,ZCOVTPS,ZCOVP,ZCOVD,&
+   & ZCOVQ,SIZE(ZCOVP,1),SIZE(ZCOVP,3),YD_JB_STRUCT)  
 ENDIF
 
 !        2. Set up error covariance operator
 
 !     Set up main correlation operator (spectral)
-CALL SUEJBCOR(CLJBTYPE,JB_STRUCT%CONFIG%NJBVERB,ZCOVTPS,ZCOVP,ZCOVD,ZCOVQ,&
+CALL SUEJBCOR(YDGEOMETRY,CLJBTYPE,YD_JB_STRUCT%CONFIG%NJBVERB,ZCOVTPS,ZCOVP,ZCOVD,ZCOVQ,&
  & SIZE(ZCOVP,1),SIZE(ZCOVP,3))  
 !     Set up standard error profiles
-CALL SUEJBSTD(CLJBTYPE,JB_STRUCT%CONFIG%NJBVERB,ZCOVTPS,ZCOVP,ZCOVD,ZCOVQ,&
+CALL SUEJBSTD(YDGEOMETRY,YDFIELDS,YDMTRAJ,CLJBTYPE,YD_JB_STRUCT%CONFIG%NJBVERB,ZCOVTPS,ZCOVP,ZCOVD,ZCOVQ,&
  & SIZE(ZCOVP,1),SIZE(ZCOVP,3))  
 
 !  4 routines bellow are NOT DEVELOPPED for ALADIN yet !
@@ -141,8 +155,13 @@ WRITE(NULOUT,*) ' '
 
 !        4. Debugging
 !     Test the correctness of Jb code (activate by hand)
-IF (JB_STRUCT%CONFIG%LJBTEST) CALL SUEJBTEST(JB_STRUCT%CONFIG%NJBVERB)
+
+CALL ABOR1('SUEJBCOV : Test the correctness of Jb code disabled. Do we really need it ? REK')
+!IF (YD_JB_STRUCT%CONFIG%LJBTEST) CALL SUEJBTEST(YDGEOMETRY,YDMTRAJ,YDFIELDS%YRGFL,YDFIELDS%YRGMV,&
+!    & YD_JB_STRUCT%CONFIG%NJBVERB,YDVARBC)
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
+
 IF (LHOOK) CALL DR_HOOK('SUEJBCOV',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEJBCOV

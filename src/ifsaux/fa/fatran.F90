@@ -231,7 +231,7 @@ CONTAINS
 #include "facom2.llmoer.h"
 #include "facom2.ixnvms.h"
 
-END SUBROUTINE
+END SUBROUTINE FATRAN_MT64
 
 
 
@@ -255,7 +255,7 @@ IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 CALL FATRAN_MT64                                    &
 &           (FA, KREP, KNUMER, PCHAME, PCHAMS, LDOPT)
 
-END SUBROUTINE
+END SUBROUTINE FATRAN64
 
 SUBROUTINE FATRAN                               &
 &           (KREP, KNUMER, PCHAME, PCHAMS, LDOPT)
@@ -276,7 +276,7 @@ IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 CALL FATRAN_MT                                      &
 &           (FA, KREP, KNUMER, PCHAME, PCHAMS, LDOPT)
 
-END SUBROUTINE
+END SUBROUTINE FATRAN
 
 SUBROUTINE FATRAN_MT                                &
 &           (FA, KREP, KNUMER, PCHAME, PCHAMS, LDOPT)
@@ -302,7 +302,7 @@ CALL FATRAN_MT64                                    &
 
 KREP       = INT (      IREP, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE FATRAN_MT
 
 !INTF KREP            OUT                               
 !INTF KNUMER        IN                                  

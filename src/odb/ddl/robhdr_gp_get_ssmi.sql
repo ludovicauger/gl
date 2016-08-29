@@ -15,7 +15,7 @@ CREATE VIEW robhdr_gp_get_ssmi AS
          sensor@hdr,             // MDBSSIA (sensor ID number)
          zenith,            // MDB_ZENITH_AT_SAT (satellite zenith  angle in degrees)
          azimuth,           // MDB_AZIMUTH_AT_SAT (satellite azimuth angle in degrees)
-  FROM   timeslot_index, index, hdr, sat, radiance, ssmi
+  FROM   timeslot_index, index, hdr, sat, radiance
   WHERE  timeslot@timeslot_index == $tslot AND obstype == 7 AND codetype == 215 AND (sensor == 6 OR sensor == 10
 OR sensor == 9 OR sensor == 17)
 ;

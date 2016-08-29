@@ -40,7 +40,7 @@ SUBROUTINE SUCOM (KULOUT)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCOM, ONLY : NVCOM    ,LOMLDTH
+USE YOMCOM, ONLY : YRCOM
 USE YOMLUN, ONLY : NULNAM
 
 !-----------------------------------------------------------------------
@@ -55,11 +55,20 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 
+INTEGER(KIND=JPIM), POINTER :: NVCOM
+LOGICAL, POINTER :: LOMLDTH
+
 #include "namcom.nam.h"
 #include "posnam.intfb.h"
 
 !-----------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('SUCOM',0,ZHOOK_HANDLE)
+
+! Associate pointers for variables in namelist
+NVCOM   => YRCOM%NVCOM
+LOMLDTH => YRCOM%LOMLDTH
+
 !-----------------------------------------------------------------------
 
 !*     1.   SET DEFAULT VALUES.

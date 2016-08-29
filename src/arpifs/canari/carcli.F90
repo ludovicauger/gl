@@ -1,4 +1,4 @@
-SUBROUTINE CARCLI
+SUBROUTINE CARCLI(YDGEOMETRY,YDSURF)
 !****-------------------------------------------------------------------
 !****  CARCLI : Reactualisation des champs de constantes de surface 
 !****  ------    pour ISBA (cycle annuel)
@@ -10,26 +10,34 @@ SUBROUTINE CARCLI
 !**               - disponiblite du fichier clim du mois courant
 !****-------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMCT0   , ONLY : CNMEXP
-USE YOMRIP   , ONLY : NINDAT
+USE YOMRIP0  , ONLY : NINDAT
+
+!-------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
+TYPE(TSURF), INTENT(INOUT) :: YDSURF
 CHARACTER (LEN = 13) ::  CLCLIM
 LOGICAL :: LLEX
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!-------------------------------------------------------------------
 
 #include "fcttim.func.h"
 
 #include "sugridva.intfb.h"
 
 !-------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('CARCLI',0,ZHOOK_HANDLE)
+!-------------------------------------------------------------------
 
 ! Condition 1 : premier jour et premier reseau du mois courant
 
@@ -43,7 +51,7 @@ IF (NDD(NINDAT) <= 1) THEN
     WRITE(UNIT=NULOUT,FMT='(&
      & '' MISE A JOUR DES CHAMPS DESCRIPTIFS DE LA VEGETATION'',/,&
      & '' ---------------------------------------------------'')')
-    CALL SUGRIDVA
+    CALL SUGRIDVA(YDGEOMETRY,YDSURF)
     WRITE(UNIT=NULOUT,FMT='('' Mise a jour terminee '',/)')  
   ELSE
     WRITE(UNIT=NULOUT,FMT='(/,&
@@ -55,9 +63,10 @@ IF (NDD(NINDAT) <= 1) THEN
     WRITE(UNIT=NULERR,FMT='(/,&
      & '' Pas de mise a jour des champs descriptifs'',&
      & '' de la vegetation !'',/)')  
+!'',/)')  
   ENDIF
 ENDIF
 
+!-------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CARCLI',1,ZHOOK_HANDLE)
-
 END SUBROUTINE CARCLI

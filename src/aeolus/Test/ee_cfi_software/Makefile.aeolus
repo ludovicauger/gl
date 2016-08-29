@@ -6,7 +6,7 @@
 #                                                      #
 #    Written by:  Jos de Kloe/David Tan                #
 #    created:     28-Jul-2005                          #
-#    last change: 11-Apr-2012                          #
+#    last change: 07-Nov-2014                          #
 #------------------------------------------------------#
 
 # implemented tests
@@ -71,12 +71,9 @@ $(TEST3):
 # dummy code, to enable skipping the tests
 #--------------------------------------------------------------------
 dummy:
-	@echo "TEST 1 SKIPPED in directory ${PWD}"
-	@echo "TEST 1 SKIPPED in directory ${PWD}" >> ${RESULTFILE}
-	@echo "TEST 2 SKIPPED in directory ${PWD}"
-	@echo "TEST 2 SKIPPED in directory ${PWD}" >> ${RESULTFILE}
-	@echo "TEST 3 SKIPPED in directory ${PWD}"
-	@echo "TEST 3 SKIPPED in directory ${PWD}" >> ${RESULTFILE}
+	@../skip_test 1
+	@../skip_test 2
+	@../skip_test 3
 	@touch dummy
 
 #--------------------------------------------------------------------

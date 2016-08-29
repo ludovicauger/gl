@@ -37,6 +37,7 @@
 !
 !     Modifications.
 !     --------------
+!      F. Vana  05-Mar-2015  Support for single precision
 
 
 
@@ -45,76 +46,76 @@
 
 MODULE PRISM_DUMMY_MOD
 
-USE PARKIND1 , ONLY : JPIM , JPRB  
+USE PARKIND1 , ONLY : JPRD, JPIM
 USE YOMPRISM 
-USE MPL_ABORT_MOD
+USE MPL_MODULE, ONLY : MPL_ABORT
 IMPLICIT NONE
 SAVE
 
-INTERFACE prism_set_points
-MODULE PROCEDURE prism_dummy_set_points_gridless,prism_dummy_set_points_3d_dble
+INTERFACE PRISM_SET_POINTS
+MODULE PROCEDURE PRISM_DUMMY_SET_POINTS_GRIDLESS,PRISM_DUMMY_SET_POINTS_3D_DBLE
 END INTERFACE
 
-INTERFACE prism_put
-MODULE PROCEDURE prism_dummy_put
+INTERFACE PRISM_PUT
+MODULE PROCEDURE PRISM_DUMMY_PUT
 END INTERFACE 
 
 
-INTERFACE prism_get
-MODULE PROCEDURE prism_dummy_get
+INTERFACE PRISM_GET
+MODULE PROCEDURE PRISM_DUMMY_GET
 END INTERFACE 
 
 
-INTERFACE prism_initialized
-MODULE PROCEDURE prism_dummy_initialized
+INTERFACE PRISM_INITIALIZED
+MODULE PROCEDURE PRISM_DUMMY_INITIALIZED
 END INTERFACE
 
  
-INTERFACE  prism_init 
-MODULE PROCEDURE prism_dummy_init
+INTERFACE  PRISM_INIT 
+MODULE PROCEDURE PRISM_DUMMY_INIT
 END INTERFACE
 
-INTERFACE prism_init_comp 
-MODULE PROCEDURE prism_dummy_init_comp
+INTERFACE PRISM_INIT_COMP 
+MODULE PROCEDURE PRISM_DUMMY_INIT_COMP
 END INTERFACE
 
-INTERFACE   prism_enddef
-MODULE PROCEDURE prism_dummy_enddef
+INTERFACE   PRISM_ENDDEF
+MODULE PROCEDURE PRISM_DUMMY_ENDDEF
 END INTERFACE
 
-INTERFACE prism_terminate
-MODULE PROCEDURE prism_dummy_terminate
+INTERFACE PRISM_TERMINATE
+MODULE PROCEDURE PRISM_DUMMY_TERMINATE
 END INTERFACE
 
-INTERFACE prism_get_localcomm
-MODULE PROCEDURE prism_dummy_get_localcomm
+INTERFACE PRISM_GET_LOCALCOMM
+MODULE PROCEDURE PRISM_DUMMY_GET_LOCALCOMM
 END INTERFACE
 
-INTERFACE  prism_def_var
-MODULE PROCEDURE prism_dummy_def_var
+INTERFACE  PRISM_DEF_VAR
+MODULE PROCEDURE PRISM_DUMMY_DEF_VAR
 END INTERFACE
 
-INTERFACE prism_def_grid
-MODULE PROCEDURE prism_dummy_def_grid
-END INTERFACE
-
-
-INTERFACE prism_def_partition
-MODULE PROCEDURE prism_dummy_def_partition
+INTERFACE PRISM_DEF_GRID
+MODULE PROCEDURE PRISM_DUMMY_DEF_GRID
 END INTERFACE
 
 
-INTERFACE prism_reducedgrid_map
-MODULE PROCEDURE prism_dummy_reducedgrid_map
-END INTERFACE
-
-INTERFACE prism_set_corners
-MODULE PROCEDURE prism_dummy_set_corners
+INTERFACE PRISM_DEF_PARTITION
+MODULE PROCEDURE PRISM_DUMMY_DEF_PARTITION
 END INTERFACE
 
 
-INTERFACE prism_calc_newdate
-MODULE PROCEDURE prism_dummy_calc_newdate
+INTERFACE PRISM_REDUCEDGRID_MAP
+MODULE PROCEDURE PRISM_DUMMY_REDUCEDGRID_MAP
+END INTERFACE
+
+INTERFACE PRISM_SET_CORNERS
+MODULE PROCEDURE PRISM_DUMMY_SET_CORNERS
+END INTERFACE
+
+
+INTERFACE PRISM_CALC_NEWDATE
+MODULE PROCEDURE PRISM_DUMMY_CALC_NEWDATE
 END INTERFACE
 
 
@@ -123,200 +124,200 @@ END INTERFACE
 !**************************************************************************
 CONTAINS
 
-SUBROUTINE prism_dummy_set_points_gridless (method_id, point_name, grid_id, &
-                                 &          new_points, ierror)
-       CHARACTER (len=*), INTENT(In)                   :: point_name
-       INTEGER(KIND=JPIM),           INTENT(In)                   :: grid_id
-       LOGICAL,           INTENT(In)                   :: new_points
-       INTEGER(KIND=JPIM),           INTENT(InOut)                :: method_id
-       INTEGER(KIND=JPIM),           INTENT(Out)                  :: ierror
+SUBROUTINE PRISM_DUMMY_SET_POINTS_GRIDLESS (METHOD_ID, POINT_NAME, GRID_ID, &
+                                 &          NEW_POINTS, IERROR)
+       CHARACTER (LEN=*), INTENT(IN)                   :: POINT_NAME
+       INTEGER(KIND=JPIM),           INTENT(IN)                   :: GRID_ID
+       LOGICAL,           INTENT(IN)                   :: NEW_POINTS
+       INTEGER(KIND=JPIM),           INTENT(INOUT)                :: METHOD_ID
+       INTEGER(KIND=JPIM),           INTENT(OUT)                  :: IERROR
 
        CALL MPL_ABORT('ABORT PRISM_DUMMY')
 
 
-END SUBROUTINE prism_dummy_set_points_gridless
+END SUBROUTINE PRISM_DUMMY_SET_POINTS_GRIDLESS
 
 !**************************************************************************
 
-SUBROUTINE  prism_dummy_set_points_3d_dble(method_id, point_name, grid_id, & 
-                  &        points_actual_shape, points_1st_array, points_2nd_array, & 
-                  &        points_3rd_array, new_points, ierror)
-       CHARACTER (len=*), INTENT(In)                   :: point_name
-       INTEGER(KIND=JPIM),           INTENT(In)                   :: grid_id
-       INTEGER(KIND=JPIM),           INTENT(InOut)                :: method_id
-       REAL(KIND=JPRB),  INTENT(In), DIMENSION (:)    :: points_1st_array, points_2nd_array, points_3rd_array
-       INTEGER(KIND=JPIM),           INTENT(In)                   :: points_actual_shape (2, *)
-       LOGICAL,           INTENT(In)                   :: new_points
-       INTEGER(KIND=JPIM),           INTENT(Out)                  :: ierror
+SUBROUTINE  PRISM_DUMMY_SET_POINTS_3D_DBLE(METHOD_ID, POINT_NAME, GRID_ID, & 
+                  &        POINTS_ACTUAL_SHAPE, POINTS_1ST_ARRAY, POINTS_2ND_ARRAY, & 
+                  &        POINTS_3RD_ARRAY, NEW_POINTS, IERROR)
+       CHARACTER (LEN=*), INTENT(IN)                   :: POINT_NAME
+       INTEGER(KIND=JPIM),           INTENT(IN)                   :: GRID_ID
+       INTEGER(KIND=JPIM),           INTENT(INOUT)                :: METHOD_ID
+       REAL(KIND=JPRD),  INTENT(IN), DIMENSION (:)    :: POINTS_1ST_ARRAY, POINTS_2ND_ARRAY, POINTS_3RD_ARRAY
+       INTEGER(KIND=JPIM),           INTENT(IN)                   :: POINTS_ACTUAL_SHAPE (2, *)
+       LOGICAL,           INTENT(IN)                   :: NEW_POINTS
+       INTEGER(KIND=JPIM),           INTENT(OUT)                  :: IERROR
 
        CALL MPL_ABORT('ABORT PRISM_DUMMY')
 
-END SUBROUTINE prism_dummy_set_points_3d_dble
+END SUBROUTINE PRISM_DUMMY_SET_POINTS_3D_DBLE
 
 !**************************************************************************
 
-SUBROUTINE prism_dummy_init ( appl_name, ierror )
-       CHARACTER (len=*), INTENT(In) :: appl_name
-       INTEGER(KIND=JPIM), INTENT (Out)         :: ierror
+SUBROUTINE PRISM_DUMMY_INIT ( APPL_NAME, IERROR )
+       CHARACTER (LEN=*), INTENT(IN) :: APPL_NAME
+       INTEGER(KIND=JPIM), INTENT (OUT)         :: IERROR
 
         STOP 'ABORT PRISM_DUMMY'
 
-END SUBROUTINE prism_dummy_init
+END SUBROUTINE PRISM_DUMMY_INIT
 
 !**************************************************************************
 
-SUBROUTINE prism_dummy_init_comp ( comp_id, comp_name, ierror )  
-       CHARACTER (len=*), INTENT(In) :: comp_name
-       INTEGER(KIND=JPIM), INTENT (Out) :: comp_id, ierror
+SUBROUTINE PRISM_DUMMY_INIT_COMP ( COMP_ID, COMP_NAME, IERROR )  
+       CHARACTER (LEN=*), INTENT(IN) :: COMP_NAME
+       INTEGER(KIND=JPIM), INTENT (OUT) :: COMP_ID, IERROR
 
        CALL MPL_ABORT('ABORT PRISM_DUMMY')
 
-END SUBROUTINE prism_dummy_init_comp
+END SUBROUTINE PRISM_DUMMY_INIT_COMP
 
 !**************************************************************************
 
-SUBROUTINE prism_dummy_enddef ( ierror )
-       INTEGER(KIND=JPIM), INTENT (Out) :: ierror
+SUBROUTINE PRISM_DUMMY_ENDDEF ( IERROR )
+       INTEGER(KIND=JPIM), INTENT (OUT) :: IERROR
 
        CALL MPL_ABORT('ABORT PRISM_DUMMY')
 
-END SUBROUTINE prism_dummy_enddef
+END SUBROUTINE PRISM_DUMMY_ENDDEF
 
 !**************************************************************************
 
-SUBROUTINE prism_dummy_terminate ( ierror )
-      INTEGER(KIND=JPIM), INTENT (Out) :: ierror
+SUBROUTINE PRISM_DUMMY_TERMINATE ( IERROR )
+      INTEGER(KIND=JPIM), INTENT (OUT) :: IERROR
 
       CALL MPL_ABORT('ABORT PRISM_DUMMY')
 
-END SUBROUTINE prism_dummy_terminate
+END SUBROUTINE PRISM_DUMMY_TERMINATE
 
 !**************************************************************************
 
-SUBROUTINE prism_dummy_get_localcomm ( comp_id, local_comm, ierror )
-       INTEGER(KIND=JPIM), INTENT (In)  :: comp_id
-       INTEGER(KIND=JPIM), INTENT (Out) :: local_comm, ierror
+SUBROUTINE PRISM_DUMMY_GET_LOCALCOMM ( COMP_ID, LOCAL_COMM, IERROR )
+       INTEGER(KIND=JPIM), INTENT (IN)  :: COMP_ID
+       INTEGER(KIND=JPIM), INTENT (OUT) :: LOCAL_COMM, IERROR
 
        CALL MPL_ABORT('ABORT PRISM_DUMMY')
 
-END SUBROUTINE prism_dummy_get_localcomm
+END SUBROUTINE PRISM_DUMMY_GET_LOCALCOMM
 
 !**************************************************************************
 
-SUBROUTINE prism_dummy_def_var (var_id, name, grid_id, method_id, mask_id, &
-                     &      var_nodims, var_actual_shape, var_type, ierror )
-       INTEGER(KIND=JPIM), INTENT(Out)         :: var_id
-       CHARACTER (len=*), INTENT(In) :: name
-       INTEGER(KIND=JPIM), INTENT(In)          :: grid_id
-       INTEGER(KIND=JPIM), INTENT(In)          :: method_id
-       INTEGER(KIND=JPIM), INTENT(In)          :: mask_id
-       INTEGER(KIND=JPIM), INTENT(In)          :: var_nodims(2)
-       INTEGER(KIND=JPIM), INTENT(In)          :: var_actual_shape(1:2, 1:var_nodims(1)+var_nodims(2))
-       INTEGER(KIND=JPIM), INTENT(In)          :: var_type
-       INTEGER(KIND=JPIM), INTENT(Out)         :: ierror 
+SUBROUTINE PRISM_DUMMY_DEF_VAR (VAR_ID, NAME, GRID_ID, METHOD_ID, MASK_ID, &
+                     &      VAR_NODIMS, VAR_ACTUAL_SHAPE, VAR_TYPE, IERROR )
+       INTEGER(KIND=JPIM), INTENT(OUT)         :: VAR_ID
+       CHARACTER (LEN=*), INTENT(IN) :: NAME
+       INTEGER(KIND=JPIM), INTENT(IN)          :: GRID_ID
+       INTEGER(KIND=JPIM), INTENT(IN)          :: METHOD_ID
+       INTEGER(KIND=JPIM), INTENT(IN)          :: MASK_ID
+       INTEGER(KIND=JPIM), INTENT(IN)          :: VAR_NODIMS(2)
+       INTEGER(KIND=JPIM), INTENT(IN)          :: VAR_ACTUAL_SHAPE(1:2, 1:VAR_NODIMS(1)+VAR_NODIMS(2))
+       INTEGER(KIND=JPIM), INTENT(IN)          :: VAR_TYPE
+       INTEGER(KIND=JPIM), INTENT(OUT)         :: IERROR 
 
        CALL MPL_ABORT('ABORT PRISM_DUMMY')
-     END SUBROUTINE prism_dummy_def_var
+     END SUBROUTINE PRISM_DUMMY_DEF_VAR
 
 !**************************************************************************  
 
-SUBROUTINE prism_dummy_def_grid ( grid_id, grid_name, comp_id, grid_valid_shape, &
-                              &     grid_type, ierror)
-       CHARACTER(len=*), INTENT(In) :: grid_name
-       INTEGER(KIND=JPIM), INTENT(In)          :: comp_id
-       INTEGER(KIND=JPIM), INTENT(In)          :: grid_valid_shape (2, *)
-       INTEGER(KIND=JPIM), INTENT(In)          :: grid_type
-       INTEGER(KIND=JPIM), INTENT(Out)         :: grid_id, ierror
+SUBROUTINE PRISM_DUMMY_DEF_GRID ( GRID_ID, GRID_NAME, COMP_ID, GRID_VALID_SHAPE, &
+                              &     GRID_TYPE, IERROR)
+       CHARACTER(LEN=*), INTENT(IN) :: GRID_NAME
+       INTEGER(KIND=JPIM), INTENT(IN)          :: COMP_ID
+       INTEGER(KIND=JPIM), INTENT(IN)          :: GRID_VALID_SHAPE (2, *)
+       INTEGER(KIND=JPIM), INTENT(IN)          :: GRID_TYPE
+       INTEGER(KIND=JPIM), INTENT(OUT)         :: GRID_ID, IERROR
 
        CALL MPL_ABORT('ABORT PRISM_DUMMY')
 
-END SUBROUTINE prism_dummy_def_grid
+END SUBROUTINE PRISM_DUMMY_DEF_GRID
 
 !**************************************************************************
 
-SUBROUTINE prism_dummy_def_partition ( grid_id, nbr_blocks, &
-                      &           partition_array, extent_array, ierror )
-       INTEGER(KIND=JPIM), INTENT (In)                :: grid_id
-       INTEGER(KIND=JPIM), INTENT (In)                :: nbr_blocks
-       INTEGER(KIND=JPIM), INTENT (In)                :: partition_array(1:nbr_blocks,*)
-       INTEGER(KIND=JPIM), INTENT (In)                :: extent_array(1:nbr_blocks,*)
-       INTEGER(KIND=JPIM), INTENT (Out)               :: ierror
+SUBROUTINE PRISM_DUMMY_DEF_PARTITION ( GRID_ID, NBR_BLOCKS, &
+                      &           PARTITION_ARRAY, EXTENT_ARRAY, IERROR )
+       INTEGER(KIND=JPIM), INTENT (IN)                :: GRID_ID
+       INTEGER(KIND=JPIM), INTENT (IN)                :: NBR_BLOCKS
+       INTEGER(KIND=JPIM), INTENT (IN)                :: PARTITION_ARRAY(1:NBR_BLOCKS,*)
+       INTEGER(KIND=JPIM), INTENT (IN)                :: EXTENT_ARRAY(1:NBR_BLOCKS,*)
+       INTEGER(KIND=JPIM), INTENT (OUT)               :: IERROR
 
        CALL MPL_ABORT('ABORT PRISM_DUMMY')
 
-END SUBROUTINE prism_dummy_def_partition
+END SUBROUTINE PRISM_DUMMY_DEF_PARTITION
 
 !**************************************************************************
 
-SUBROUTINE prism_dummy_reducedgrid_map( grid_id,  nbr_latitudes, &
-             &    nbr_points_per_lat, ierror )
-       INTEGER(KIND=JPIM), INTENT (In)                :: grid_id
-       INTEGER(KIND=JPIM), INTENT (In)                :: nbr_latitudes
-       INTEGER(KIND=JPIM), INTENT (In)                :: nbr_points_per_lat(nbr_latitudes)
-       INTEGER(KIND=JPIM), INTENT (Out)               :: ierror
+SUBROUTINE PRISM_DUMMY_REDUCEDGRID_MAP( GRID_ID,  NBR_LATITUDES, &
+             &    NBR_POINTS_PER_LAT, IERROR )
+       INTEGER(KIND=JPIM), INTENT (IN)                :: GRID_ID
+       INTEGER(KIND=JPIM), INTENT (IN)                :: NBR_LATITUDES
+       INTEGER(KIND=JPIM), INTENT (IN)                :: NBR_POINTS_PER_LAT(NBR_LATITUDES)
+       INTEGER(KIND=JPIM), INTENT (OUT)               :: IERROR
 
        CALL MPL_ABORT('ABORT PRISM_DUMMY')
 
-END SUBROUTINE prism_dummy_reducedgrid_map
+END SUBROUTINE PRISM_DUMMY_REDUCEDGRID_MAP
 
 !**************************************************************************
 
-SUBROUTINE prism_dummy_set_corners(grid_id, nbr_corners, corners_actual_shape, &
-        &    corners_1st_array, corners_2nd_array, corners_3rd_array, ierror)
-       INTEGER(KIND=JPIM), INTENT (In)                :: grid_id
-       INTEGER(KIND=JPIM), INTENT (In)                :: nbr_corners
-       REAL(KIND=JPRB), INTENT (In)       :: corners_1st_array (:,:)
-       REAL(KIND=JPRB), INTENT (In)       :: corners_2nd_array (:,:)
-       REAL(KIND=JPRB), INTENT (In)       :: corners_3rd_array (:,:)
-       INTEGER(KIND=JPIM), INTENT (In)                :: corners_actual_shape (1:2, *)
-       INTEGER(KIND=JPIM), INTENT(Out)                :: ierror
+SUBROUTINE PRISM_DUMMY_SET_CORNERS(GRID_ID, NBR_CORNERS, CORNERS_ACTUAL_SHAPE, &
+        &    CORNERS_1ST_ARRAY, CORNERS_2ND_ARRAY, CORNERS_3RD_ARRAY, IERROR)
+       INTEGER(KIND=JPIM), INTENT (IN)                :: GRID_ID
+       INTEGER(KIND=JPIM), INTENT (IN)                :: NBR_CORNERS
+       REAL(KIND=JPRD), INTENT (IN)       :: CORNERS_1ST_ARRAY (:,:)
+       REAL(KIND=JPRD), INTENT (IN)       :: CORNERS_2ND_ARRAY (:,:)
+       REAL(KIND=JPRD), INTENT (IN)       :: CORNERS_3RD_ARRAY (:,:)
+       INTEGER(KIND=JPIM), INTENT (IN)                :: CORNERS_ACTUAL_SHAPE (1:2, *)
+       INTEGER(KIND=JPIM), INTENT(OUT)                :: IERROR
 
        CALL MPL_ABORT('ABORT PRISM_DUMMY')
-END SUBROUTINE prism_dummy_set_corners
+END SUBROUTINE PRISM_DUMMY_SET_CORNERS
 
 !**************************************************************************
 
-SUBROUTINE prism_dummy_calc_newdate ( date, date_incr, ierror )
-       REAL(KIND=JPRB), INTENT(In)                     :: date_incr
-       TYPE (PRISM_Time_struct), INTENT(InOut) :: date
-       INTEGER(KIND=JPIM), INTENT(Out)                    :: ierror
+SUBROUTINE PRISM_DUMMY_CALC_NEWDATE ( DATE, DATE_INCR, IERROR )
+       REAL(KIND=JPRD), INTENT(IN)                     :: DATE_INCR
+       TYPE (PRISM_TIME_STRUCT), INTENT(INOUT) :: DATE
+       INTEGER(KIND=JPIM), INTENT(OUT)                    :: IERROR
 
        CALL MPL_ABORT('ABORT PRISM_DUMMY')
-END SUBROUTINE prism_dummy_calc_newdate
+END SUBROUTINE PRISM_DUMMY_CALC_NEWDATE
 
 !**************************************************************************
 
-SUBROUTINE prism_dummy_put ( field_id, date, date_bounds, data_array, info, ierror )
-      INTEGER(KIND=JPIM), INTENT (In)                 :: field_id
-      TYPE(PRISM_Time_Struct), INTENT (In) :: date
-      TYPE(PRISM_Time_Struct), INTENT (In) :: date_bounds(2)
-      DOUBLE PRECISION, INTENT (In)        :: data_array(:,:)
-      INTEGER(KIND=JPIM), INTENT (Out)               :: info
-      INTEGER(KIND=JPIM), INTENT (Out)               :: ierror
+SUBROUTINE PRISM_DUMMY_PUT ( FIELD_ID, DATE, DATE_BOUNDS, DATA_ARRAY, INFO, IERROR )
+      INTEGER(KIND=JPIM), INTENT (IN)                 :: FIELD_ID
+      TYPE(PRISM_TIME_STRUCT), INTENT (IN) :: DATE
+      TYPE(PRISM_TIME_STRUCT), INTENT (IN) :: DATE_BOUNDS(2)
+      DOUBLE PRECISION, INTENT (IN)        :: DATA_ARRAY(:,:)
+      INTEGER(KIND=JPIM), INTENT (OUT)               :: INFO
+      INTEGER(KIND=JPIM), INTENT (OUT)               :: IERROR
 
       CALL MPL_ABORT('ABORT PRISM_DUMMY')
 
-END   SUBROUTINE prism_dummy_put
+END   SUBROUTINE PRISM_DUMMY_PUT
 
 !**************************************************************************
 
-SUBROUTINE prism_dummy_get ( field_id, date, date_bounds, data_array, info, ierror )
-      INTEGER(KIND=JPIM), INTENT (In)                 :: field_id
-      TYPE(PRISM_Time_Struct), INTENT (In) :: date
-      TYPE(PRISM_Time_Struct), INTENT (In) :: date_bounds(2)
-      DOUBLE PRECISION, INTENT (Out)        :: data_array(:,:)
-      INTEGER(KIND=JPIM), INTENT (Out)               :: info
-      INTEGER(KIND=JPIM), INTENT (Out)               :: ierror
+SUBROUTINE PRISM_DUMMY_GET ( FIELD_ID, DATE, DATE_BOUNDS, DATA_ARRAY, INFO, IERROR )
+      INTEGER(KIND=JPIM), INTENT (IN)                 :: FIELD_ID
+      TYPE(PRISM_TIME_STRUCT), INTENT (IN) :: DATE
+      TYPE(PRISM_TIME_STRUCT), INTENT (IN) :: DATE_BOUNDS(2)
+      DOUBLE PRECISION, INTENT (OUT)        :: DATA_ARRAY(:,:)
+      INTEGER(KIND=JPIM), INTENT (OUT)               :: INFO
+      INTEGER(KIND=JPIM), INTENT (OUT)               :: IERROR
 
        CALL MPL_ABORT('ABORT PRISM_DUMMY')
-END   SUBROUTINE prism_dummy_get
+END   SUBROUTINE PRISM_DUMMY_GET
 
 !**************************************************************************
 
-SUBROUTINE prism_dummy_initialized ( flag, ierror )
-       LOGICAL, INTENT (Out) :: flag
-       INTEGER(KIND=JPIM), INTENT (Out) :: ierror
+SUBROUTINE PRISM_DUMMY_INITIALIZED ( FLAG, IERROR )
+       LOGICAL, INTENT (OUT) :: FLAG
+       INTEGER(KIND=JPIM), INTENT (OUT) :: IERROR
       
         CALL MPL_ABORT('ABORT PRISM_DUMMY')
-END SUBROUTINE prism_dummy_initialized
+END SUBROUTINE PRISM_DUMMY_INITIALIZED
 END MODULE PRISM_DUMMY_MOD

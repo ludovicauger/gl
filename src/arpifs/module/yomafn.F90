@@ -1,8 +1,9 @@
 MODULE YOMAFN
 
+USE PARKIND1, ONLY : JPIM, JPRB
 USE PARFPOS, ONLY : JPOSDYN, JPOSSCVA, JPOSPHY, JPOSVX2, JPOSFSU, &
- & JPOSAERO, JPOSGHG, JPOSGRG ,JPOSCHEM, JPOSTRAC, JPOSERA40, JPOSNOGW, &
- & JPOSAEROUT, JPOSUVP
+ & JPOSAERO, JPOSGHG, JPOSCHEM, JPOSTRAC, JPOSERA40, JPOSNOGW, &
+ & JPOSAEROUT, JPOSUVP, JPOSSFX
 USE FULLPOS_MIX, ONLY : FULLPOS_TYPE
 USE TYPE_FPDSPHYS, ONLY : FPDSPHY
 
@@ -80,17 +81,16 @@ TYPE(FULLPOS_TYPE) :: TFP_MXL   ! Prognostic mixing length
 TYPE(FULLPOS_TYPE) :: TFP_SHTUR ! Shear source term for turbulence           
 TYPE(FULLPOS_TYPE) :: TFP_FQTUR ! Flux form source term for turbulence -moisture 
 TYPE(FULLPOS_TYPE) :: TFP_FSTUR ! Flux form source term for turbulence -enthalpy 
+TYPE(FULLPOS_TYPE) :: TFP_EDR   ! 3D Phys diagnostic of EDR
 !----------------------
 
 TYPE(FULLPOS_TYPE) :: TFP_FUA(JPOSVX2)  ! Free upper air fields
 TYPE(FULLPOS_TYPE) :: TFP_EXT(JPOSSCVA) ! Extra-GFL variables (passive scalars)
 TYPE(FULLPOS_TYPE) :: TFP_GHG(JPOSGHG) ! Greenhouse Gases
 TYPE(FULLPOS_TYPE) :: TFP_TRAC(JPOSTRAC) ! tracers
-TYPE(FULLPOS_TYPE) :: TFP_GRG(JPOSGRG) ! Reactive Gases
 TYPE(FULLPOS_TYPE) :: TFP_CHEM(JPOSCHEM) ! Chemistry fields 
 TYPE(FULLPOS_TYPE) :: TFP_AERO(JPOSAERO) ! Aerosols
 TYPE(FULLPOS_TYPE) :: TFP_LRCH4 ! CH4 loss rate
-TYPE(FULLPOS_TYPE) :: TFP_CH4S  ! CH4 atm. sink
 
 !----------------------
 
@@ -131,14 +131,17 @@ TYPE(FULLPOS_TYPE) :: TFP_UGST  ! U gusts
 TYPE(FULLPOS_TYPE) :: TFP_VGST  ! V gusts
 TYPE(FULLPOS_TYPE) :: TFP_FGST  ! module of gusts
 TYPE(FULLPOS_TYPE) :: TFP_HCLP  ! Height of the PBL
+TYPE(FULLPOS_TYPE) :: TFP_VEIN  ! ventilation index in PBL
 TYPE(FULLPOS_TYPE) :: TFP_UJET  ! ICAO jet U
 TYPE(FULLPOS_TYPE) :: TFP_VJET  ! ICAO jet V
 TYPE(FULLPOS_TYPE) :: TFP_PJET  ! ICAO jet pressure
 TYPE(FULLPOS_TYPE) :: TFP_TCAO  ! ICAO tropopause temperature
 TYPE(FULLPOS_TYPE) :: TFP_PCAO  ! ICAO tropopause pressure
 TYPE(FULLPOS_TYPE) :: TFP_HTPW  ! altitude of iso-T'w=0 Kelvin, from bottom
+TYPE(FULLPOS_TYPE) :: TFP_HTPW1 ! altitude of iso-T'w=1 Celsius
 TYPE(FULLPOS_TYPE) :: TFP_HUX   ! Recomputed maximum relative moisture at 2 meters
 TYPE(FULLPOS_TYPE) :: TFP_HUN   ! Recomputed minimum relative moisture at 2 meters
+TYPE(FULLPOS_TYPE) :: TFP_SREX   ! Recomputed maximum simulated reflectivities
 TYPE(FULLPOS_TYPE) :: TFP_IET   ! Isobaric equivalent temperature (for ALARO)
 TYPE(FULLPOS_TYPE) :: TFP_SMC   ! Surface moisture convergence
 TYPE(FULLPOS_TYPE) :: TFP_ASMC  ! Analysed surface moisture convergence
@@ -169,11 +172,22 @@ TYPE(FULLPOS_TYPE) :: TFP_NOGW(JPOSNOGW) ! noro gwd scheme fields
 TYPE(FULLPOS_TYPE) :: TFP_AEROUT(JPOSAEROUT)! aerosol output fields
 TYPE(FULLPOS_TYPE) :: TFP_UVP(JPOSUVP)   ! UV-processor output fields
 
+TYPE(FULLPOS_TYPE) :: TFP_MSK
+TYPE(FULLPOS_TYPE) :: TFP_MSLNH
+TYPE(FULLPOS_TYPE) :: TFP_SPNH
+
 ! ERA40 diagnostic fields
 
 TYPE(FULLPOS_TYPE) :: TFP_ERA40(JPOSERA40) 
 
 !  All fields for physics :
+
+INTEGER(KIND=JPIM) :: MSTARTGFP_PHY! Start index for physical fields in GFP_PHYDS
+INTEGER(KIND=JPIM) :: MSTARTGFP_CFU! Start index for cumulated fluxes in GFP_PHYDS
+INTEGER(KIND=JPIM) :: MSTARTGFP_XFU! Start index for instantaneous fluxes in GFP_PHYDS
+INTEGER(KIND=JPIM) :: MENDGFP_PHY! End index for physical fields in GFP_PHYDS
+INTEGER(KIND=JPIM) :: MENDGFP_CFU! End index for cumulated fluxes in GFP_PHYDS
+INTEGER(KIND=JPIM) :: MENDGFP_XFU! End index for instantaneous fluxes in GFP_PHYDS
 
 TYPE(FPDSPHY) :: GFP_PHYDS(JPOSPHY)
 
@@ -188,6 +202,8 @@ TYPE(FPDSPHY) :: GFP_CO2NBF  !CO2 surface flux - biosphere
 TYPE(FPDSPHY) :: GFP_CO2OF  !CO2 surface flux - ocean
 TYPE(FPDSPHY) :: GFP_CO2APF  !CO2 surface flux - anthropogenic emission
 TYPE(FPDSPHY) :: GFP_CO2FIRE  !CO2 surface flux - fire emissions
+TYPE(FPDSPHY) :: GFP_CGPP  ! GPP flux adjustment coefficient
+TYPE(FPDSPHY) :: GFP_CREC  ! REC flux adjustment coefficient
 TYPE(FPDSPHY) :: GFP_CH4AG   !CH4 surface fluxes - all sources aggregated except fire emissions
 TYPE(FPDSPHY) :: GFP_CH4F    !CH4 surface fluxes - fire emissions
 TYPE(FPDSPHY) :: GFP_LSM   !Land/sea mask
@@ -212,6 +228,15 @@ TYPE(FPDSPHY) :: GFP_SDOG  !Standart deviation of orography (times g)
 TYPE(FPDSPHY) :: GFP_VEG   !percentage of vegetation
 TYPE(FPDSPHY) :: GFP_SOTY  !soil type 
 TYPE(FPDSPHY) :: GFP_LAN   !percentage of land
+TYPE(FPDSPHY) :: GFP_CLK   !lake cover
+TYPE(FPDSPHY) :: GFP_DL    !lake depth
+TYPE(FPDSPHY) :: GFP_LMLT  !lake mix layer temperature
+TYPE(FPDSPHY) :: GFP_LMLD  !lake mix layer depth
+TYPE(FPDSPHY) :: GFP_LBLT  !lake bottom layer temperature
+TYPE(FPDSPHY) :: GFP_LTLT  !lake total layer temperature
+TYPE(FPDSPHY) :: GFP_LSHF  !lake shape factor
+TYPE(FPDSPHY) :: GFP_LICT  !lake ice temperature
+TYPE(FPDSPHY) :: GFP_LICD  !lake ice thickness
 TYPE(FPDSPHY) :: GFP_ACOT  !Anisotropy coefficient of topography
 TYPE(FPDSPHY) :: GFP_DPAT  !Direction of the principal axis of the topography
 TYPE(FPDSPHY) :: GFP_IVEG  !Stomatal minimum resistance
@@ -258,6 +283,7 @@ TYPE(FPDSPHY) :: GFP_LSP   !Large scale precipitation (ECMWF)
 TYPE(FPDSPHY) :: GFP_CP    !Convective precipitation (ECMWF)
 TYPE(FPDSPHY) :: GFP_TP    !Total precipitation (ECMWF)
 TYPE(FPDSPHY) :: GFP_SF    !Snowfall (ECMWF)
+TYPE(FPDSPHY) :: GFP_FZRA  !Freezing rain (ECMWF)
 TYPE(FPDSPHY) :: GFP_BLD   !Boundary layer dissipation (ECMWF)
 TYPE(FPDSPHY) :: GFP_SSHF  !Surface sensible heat flux (ECMWF)
 TYPE(FPDSPHY) :: GFP_SLHF  !Surface latent heat flux (ECMWF)
@@ -278,6 +304,7 @@ TYPE(FPDSPHY) :: GFP_TTR   !Top thermal radiation (ECMWF)
 TYPE(FPDSPHY) :: GFP_EWSS  !U-wind stress (ECMWF)
 TYPE(FPDSPHY) :: GFP_NSSS  !Instantaneous surface meridian component of stress.
 TYPE(FPDSPHY) :: GFP_E     !Water evaporation (ECMWF)
+TYPE(FPDSPHY) :: GFP_PEV   !Potential water evaporation (ECMWF)
 TYPE(FPDSPHY) :: GFP_CCC   !Convective cloud cover (ECMWF)
 TYPE(FPDSPHY) :: GFP_LCC   !Low cloud cover (ECMWF)
 TYPE(FPDSPHY) :: GFP_MCC   !Medium cloud cover (ECMWF)
@@ -291,6 +318,18 @@ TYPE(FPDSPHY) :: GFP_MX2T3 !Maximum temperature at 2 m since last 3 hours (ECMWF
 TYPE(FPDSPHY) :: GFP_MN2T3 !Minimum temperature at 2 m since last 3 hours (ECMWF)
 TYPE(FPDSPHY) :: GFP_MX2T6 !Maximum temperature at 2 m since last 6 hours (ECMWF)
 TYPE(FPDSPHY) :: GFP_MN2T6 !Minimum temperature at 2 m since last 6 hours (ECMWF)
+TYPE(FPDSPHY) :: GFP_MXTPR  !Maximum total precip since last p.p. (ECMWF)    
+TYPE(FPDSPHY) :: GFP_MNTPR  !Minimum total precip since last p.p. (ECMWF)    
+TYPE(FPDSPHY) :: GFP_MXTPR3 !Maximum total precip since last 3 hours (ECMWF) 
+TYPE(FPDSPHY) :: GFP_MNTPR3 !Minimum total precip since last 3 hours (ECMWF) 
+TYPE(FPDSPHY) :: GFP_MXTPR6 !Maximum total precip since last 6 hours (ECMWF) 
+TYPE(FPDSPHY) :: GFP_MNTPR6 !Minimum total precip since last 6 hours (ECMWF) 
+TYPE(FPDSPHY) :: GFP_LSRR !Large-scale rainfall rate (ECMWF)
+TYPE(FPDSPHY) :: GFP_CRR !Convective rainfall rate (ECMWF)
+TYPE(FPDSPHY) :: GFP_LSSFR !Large-scale snowfall rate (ECMWF)
+TYPE(FPDSPHY) :: GFP_CSFR !Convective snowfall rate (ECMWF)
+TYPE(FPDSPHY) :: GFP_PTYPE !Precipitation type (ECMWF)
+TYPE(FPDSPHY) :: GFP_ILSPF !Large-scale precipitation fraction (ECMWF)
 TYPE(FPDSPHY) :: GFP_RO    !Runoff (total) (ECMWF)
 TYPE(FPDSPHY) :: GFP_SRO   !Surface Runoff (ECMWF)
 TYPE(FPDSPHY) :: GFP_SSRO  !Sub-Surface Runoff (ECMWF)
@@ -314,7 +353,6 @@ TYPE(FPDSPHY) :: GFP_SSRDC !Clear-sky downward surface solar radiation (ECMWF)
 TYPE(FPDSPHY) :: GFP_STRDC !Clear-sky downward surface thermic radiation (ECMWF)
 TYPE(FPDSPHY) :: GFP_TCO3  !Total ozone content in a vertical column (ECMWF)
 TYPE(FPDSPHY) :: GFP_TCGHG(JPOSGHG) ! Total column greenhouse Gases
-TYPE(FPDSPHY) :: GFP_TCGRG(JPOSGRG) ! Total column reactive Gases
 TYPE(FPDSPHY) :: GFP_TCCHEM(JPOSCHEM) ! Total column chemical fields
 TYPE(FPDSPHY) :: GFP_TCTRAC(JPOSTRAC) ! Total column tracers
 TYPE(FPDSPHY) :: GFP_SUND  !Sunshine duration (ECMWF)
@@ -325,6 +363,7 @@ TYPE(FPDSPHY) :: GFP_TCLW  !Total column liquid water
 TYPE(FPDSPHY) :: GFP_TCIW  !Total column ice water
 TYPE(FPDSPHY) :: GFP_TCRW  !Total column rain water
 TYPE(FPDSPHY) :: GFP_TCSW  !Total column snow water
+TYPE(FPDSPHY) :: GFP_TCSLW !Total column snow water
 TYPE(FPDSPHY) :: GFP_VX2(JPOSVX2) ! Extra surface fields
 TYPE(FPDSPHY) :: GFP_FSU(JPOSFSU) ! Free surface fields
 TYPE(FPDSPHY) :: GFP_CVL   !Low vegetation cover
@@ -351,6 +390,7 @@ TYPE(FPDSPHY) :: GFP_LSPF  !large scale precipitation fraction
 TYPE(FPDSPHY) :: GFP_10FG  !Wind gust at 10 m (max since previous p.p.)
 TYPE(FPDSPHY) :: GFP_10FG3 !Wind gust at 10 m (max since last 3 hours)
 TYPE(FPDSPHY) :: GFP_10FG6 !Wind gust at 10 m (max since last 6 hours)
+TYPE(FPDSPHY) :: GFP_I10FG !Wind gust at 10 m ("instantaneous")
 TYPE(FPDSPHY) :: GFP_ASEA  !Marine aerosols
 TYPE(FPDSPHY) :: GFP_ALAN  !Continental aerosols
 TYPE(FPDSPHY) :: GFP_ASOO  !Carbone aerosols
@@ -376,6 +416,7 @@ TYPE(FPDSPHY) :: GFP_KINDEX!Convective K-Index
 TYPE(FPDSPHY) :: GFP_TTINDEX!Convective TT-Index
 
 TYPE(FPDSPHY) :: GFP_BCBF  ! Black carbon biogenic flux        (ECMWF)
+TYPE(FPDSPHY) :: GFP_INJF  ! Biomass burning emissions injection height        (ECMWF)
 TYPE(FPDSPHY) :: GFP_BCFF  ! Black carbon fossil fuel flux     (ECMWF)
 TYPE(FPDSPHY) :: GFP_OMBF  ! Organic matter biogenic flux      (ECMWF)
 TYPE(FPDSPHY) :: GFP_OMFF  ! Organic matter fossil fuel flux   (ECMWF)
@@ -391,13 +432,15 @@ TYPE(FPDSPHY) :: GFP_ODDU  ! Optical depth dust aerosols       (ECMWF)
 TYPE(FPDSPHY) :: GFP_ODOM  ! Optical depth organic m. aerosols (ECMWF)
 TYPE(FPDSPHY) :: GFP_ODBC  ! Optical depth black C aerosols    (ECMWF)
 TYPE(FPDSPHY) :: GFP_ODSU  ! Optical depth sulphate aerosols   (ECMWF)
+TYPE(FPDSPHY) :: GFP_ODVFA ! Optical depth volc.fly ash aeros. (ECMWF)
+TYPE(FPDSPHY) :: GFP_ODVSU ! Optical depth volc.sulphate aeros.(ECMWF)
 TYPE(FPDSPHY) :: GFP_AEPM1 ! Partic.Matter le 1 um             (ECMWF)
 TYPE(FPDSPHY) :: GFP_AEPM25! Partic.Matter le 2.5 um           (ECMWF)
 TYPE(FPDSPHY) :: GFP_AEPM10! Partic.Matter le 10 um            (ECMWF)
-TYPE(FPDSPHY) :: GFP_GRGFLX(JPOSGRG) ! surface flux reactive Gases (ECMWF)
 TYPE(FPDSPHY) :: GFP_TRACFLX(JPOSTRAC) ! surface flux flexible tracers (ECMWF)
 TYPE(FPDSPHY) :: GFP_OMGF  ! Organic matter GFED flux          (ECMWF)
 TYPE(FPDSPHY) :: GFP_SOGF  ! Sulphate GFED flux                (ECMWF)
+TYPE(FPDSPHY) :: GFP_DMSO  ! Oceanic DMS                       (ECMWF)
 TYPE(FPDSPHY) :: GFP_AERDEP! Dust emission potential           (ECMWF)
 TYPE(FPDSPHY) :: GFP_AERLTS! Lifting threshold speed           (ECMWF)
 TYPE(FPDSPHY) :: GFP_AERSCC! Soil clay content                 (ECMWF)
@@ -444,10 +487,14 @@ TYPE(FPDSPHY) :: GFP_CMCC  !Medium Cloud ;over
 TYPE(FPDSPHY) :: GFP_CLCC  !Low Cloud Cover
 TYPE(FPDSPHY) :: GFP_CUGW  !U-Gravity-Wave Stress
 TYPE(FPDSPHY) :: GFP_CVGW  !V-Gravity-Wave Stress
+TYPE(FPDSPHY) :: GFP_CUTO  !U-Total Stress = U-stress + U-Gravity-Wave Stress
+TYPE(FPDSPHY) :: GFP_CVTO  !V-Total Stress = V-stress + V-Gravity-Wave Stress
 TYPE(FPDSPHY) :: GFP_CE    !Water Evaporation
 TYPE(FPDSPHY) :: GFP_CS    !Snow Sublimation
+TYPE(FPDSPHY) :: GFP_CT    !Water & Snow Sublimation
 TYPE(FPDSPHY) :: GFP_CLHE  !Latent Heat Evaporation
 TYPE(FPDSPHY) :: GFP_CLHS  !Latent Heat Sublimation
+TYPE(FPDSPHY) :: GFP_CLHT  !Total Latent Heat 
 TYPE(FPDSPHY) :: GFP_CWS   !Soil Moisture
 TYPE(FPDSPHY) :: GFP_CSNS  !Snow mass
 TYPE(FPDSPHY) :: GFP_CQTO  !Total precipitable water
@@ -520,6 +567,7 @@ TYPE(FPDSPHY) :: GFP_XTTR  !Top Thermal radiation
 TYPE(FPDSPHY) :: GFP_XCAPE !CAPE out of the model
 TYPE(FPDSPHY) :: GFP_XMOCO !MOCON out of the model
 TYPE(FPDSPHY) :: GFP_XCLPH !Height (in meters) of the PBL out of the model
+TYPE(FPDSPHY) :: GFP_XVEIN !Ventilation index in PBL
 TYPE(FPDSPHY) :: GFP_XGUST !Gusts out of the model
 TYPE(FPDSPHY) :: GFP_XUGST !U-momentum of gusts out of the model
 TYPE(FPDSPHY) :: GFP_XVGST !V-momentum of gusts out of the model
@@ -531,6 +579,28 @@ TYPE(FPDSPHY) :: GFP_INCHX !Increment to maxi relative moisture (ECMWF)
 TYPE(FPDSPHY) :: GFP_INCHN !Increment to mini relative moisture (ECMWF)
 TYPE(FPDSPHY) :: GFP_XTHW  ! Theta'w' surface flux (AROME)
 TYPE(FPDSPHY) :: GFP_XXDIAGH! Hail diagnostic (AROME)
+TYPE(FPDSPHY) :: GFP_ACCGREL! 
 
 !     ------------------------------------------------------------------
+
+! PREP maski numbers, start from 101 to 104
+
+INTEGER (KIND=JPIM), PARAMETER :: NSFXMSK_BAS = 100, NSFXMSK_CNT = 4
+
+! PREP undef value
+
+REAL (KIND=JPRB), PARAMETER :: RSFXUNDEF = 1.E+20_JPRB
+
+! Number of PREP fields, and offset in Fullpos field list
+
+INTEGER (KIND=JPIM) :: NSFXPRE_CNT = 0, NSFXPRE_OFF = 10000000
+
+! PREP field descriptors
+
+TYPE(FPDSPHY) :: GFP_SFXPRE (JPOSSFX) 
+
+! PREP masks
+
+CHARACTER (LEN=8), PARAMETER :: CLSFXMASK (NSFXMSK_CNT) = (/ 'NATURE  ', 'SEA     ', 'WATER   ', 'TOWN    ' /)
+
 END MODULE YOMAFN

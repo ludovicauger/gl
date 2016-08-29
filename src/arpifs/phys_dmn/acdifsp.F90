@@ -128,14 +128,14 @@ SUBROUTINE ACDIFSP (KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMPHY   , ONLY : LNEIGE
+USE YOMPHY   , ONLY : YRPHY
 USE YOMCST   , ONLY : RPI      ,RDAY     ,RG       ,RV       ,&
  & RCPD     ,RCPV     ,RETV     ,RCW      ,RCS      ,&
  & RLVTT    ,RLSTT    ,RTT      ,RALPW    ,RBETW    ,&
  & RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,RALPD    ,&
  & RBETD    ,RGAMD  
-USE YOMPHY1  , ONLY : TMERGL
-USE YOMPHY2  , ONLY : TSPHY
+USE YOMPHY1  , ONLY : YRPHY1
+USE YOMPHY2  , ONLY : YRPHY2
 
 !-----------------------------------------------------------------------
 
@@ -205,6 +205,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACDIFSP',0,ZHOOK_HANDLE)
+ASSOCIATE(TMERGL=>YRPHY1%TMERGL, &
+ & TSPHY=>YRPHY2%TSPHY, &
+ & LNEIGE=>YRPHY%LNEIGE)
 !-----------------------------------------------------------------------
 
 !*
@@ -553,5 +556,6 @@ DO JLON=KIDIA,KFDIA
 ENDDO
 
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACDIFSP',1,ZHOOK_HANDLE)
 END SUBROUTINE ACDIFSP

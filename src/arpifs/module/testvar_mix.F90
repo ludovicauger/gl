@@ -7,18 +7,21 @@ MODULE TESTVAR_MIX
 !     Author.
 !     -------
 !       Y. Tremolet
+!       Original    20-11-03
 
 !     Modifications.
 !     --------------
-!       Original    20-11-03
 !        Y.Tremolet    18-Feb-2005 Identical twin experiments
 !        Y.Tremolet    30-Mar-2005 Improve incremental 4D-Var test
+!        A.Geer        27-Jun-2013 Per-observation adjoint test for radiances
+!        K. Yessad (July 2014): Move some variables.
+!        A.Geer        20-Aug-2015 Switches in support of offline HOP_DRIVER
+!        A. Geer       10-Sep-2015 Use checksums for bit-reproducibility tracing
 ! ------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
 USE YOMHOOK , ONLY: LHOOK, DR_HOOK
-USE YOMDYN  , ONLY: TSTEP
-USE YOMCT0  , ONLY: NSTART, NSTOP
+USE YOMRIP  , ONLY: YRRIP
 USE YOMLUN  , ONLY: NULOUT, NULERR, NULNAM
 USE IOSTREAM_MIX, ONLY: SETUP_IOSTREAM,SETUP_IOREQUEST,IO_INQUIRE, &
  & CLOSE_IOSTREAM, TYPE_IOSTREAM, TYPE_IOREQUEST, CLOSE_IOREQUEST
@@ -28,52 +31,62 @@ SAVE
 
 PRIVATE
 PUBLIC SETUP_TESTVAR, &
- & ntestvar,lintest,ltltest,ladtest,lgrtest,lcvtest, &
- & nstop_tltest, nphys_tltest, ltestadjm, ltestadjh, ltestadjb, &
- & ltestinc, lstep_testinc, interp_test, ngrb_testinc, ltestsppa, &
- & ltwintruth, ltwinexp, twindepart
+ & NTESTVAR,LINTEST,LTLTEST,LADTEST,LGRTEST, &
+ & NSTOP_TLTEST, NPHYS_TLTEST, LTESTADJM, LTESTADJH, LTESTANY, &
+ & LTESTINC, LSTEP_TESTINC, INTERP_TEST, NGRB_TESTINC, LTESTSPPA, &
+ & LTWINTRUTH, LTWINEXP, TWINDEPART, LRTTOV_ADTEST, &
+ & LGOM_PLUS_DUMP, LHOP_RESULTS, LGOM_CHECKSUM
 
-LOGICAL :: ltltest   ! Test of tangent linear model
-LOGICAL :: lintest   ! Test linearity of tangent linear model
-LOGICAL :: ladtest   ! Test of adjoint
-LOGICAL :: lgrtest   ! Gradient test
-LOGICAL :: lcvtest   ! Test change of variable (inverse and adjoint)
+LOGICAL :: LTLTEST   ! Test of tangent linear model
+LOGICAL :: LINTEST   ! Test linearity of tangent linear model
+LOGICAL :: LADTEST   ! Test of adjoint
+LOGICAL :: LGRTEST   ! Gradient test
 
-INTEGER(KIND=JPIM) :: ntestvar       ! Controls when tests are performed:
+LOGICAL :: LRTTOV_ADTEST ! Per-observation adjoint test for RTTOV_EC inside RADTR_ML_TL
+                         ! This can be run independently or during 4D-Var adjoint test (LADTEST)
+
+INTEGER(KIND=JPIM) :: NTESTVAR       ! Controls when tests are performed:
                             ! 0 - No tests
                             ! 1 - Tests run before minimisation
                             ! 2 - Tests run after  minimisation
                             ! 3 - Tests run before and after minimisation
 
-INTEGER(KIND=JPIM) :: nstop_tltest   ! Number of time-steps to run TL test for
-INTEGER(KIND=JPIM) :: nphys_tltest   ! Type of physics used in TL test:
+INTEGER(KIND=JPIM) :: NSTOP_TLTEST   ! Number of time-steps to run TL test for
+INTEGER(KIND=JPIM) :: NPHYS_TLTEST   ! Type of physics used in TL test:
                             ! 0 - No physics in NL or TL models
                             ! 1 - Only physics available in TL model is used
                             !     NL model
                             ! 2 - All physics available in each model is used
 LOGICAL :: LTESTADJM        ! Test of M adjoint is being run (internal switch)
 LOGICAL :: LTESTADJH        ! Test of H adjoint is being run (internal switch)
-LOGICAL :: LTESTADJB        ! Save "b" term for test of H adjoint (internal switch)
-
-LOGICAL :: ltestinc                  ! Save data for test of incremental 4D-Var
-REAL(KIND=JPRB) :: tstep_testinc     ! Interval (seconds) for incr. 4D-Var test
+LOGICAL :: LTESTANY         ! Any of the tests is being run
+LOGICAL :: LTESTINC                  ! Save data for test of incremental 4D-Var
+REAL(KIND=JPRB) :: TSTEP_TESTINC     ! Interval (seconds) for incr. 4D-Var test
                                      ! save for initial time only if set to 0
-REAL(KIND=JPRB) :: tstep_testbgn     ! Interval of additional incr. 4D-Var test
-REAL(KIND=JPRB) :: tstop_testbgn     ! Stop time   additional incr. 4D-Var test
-INTEGER(KIND=JPIM) :: interp_test    ! Interpolation algo for incr. 4D-Var test
-LOGICAL, ALLOCATABLE :: lstep_testinc(:)   ! Active steps for incr. 4D-Var test
-INTEGER(KIND=JPIM) :: ngrb_testinc
-LOGICAL :: ltestsppa                 ! Surf pressure in Pa (LNSP otherwise)
+REAL(KIND=JPRB) :: TSTEP_TESTBGN     ! Interval of additional incr. 4D-Var test
+REAL(KIND=JPRB) :: TSTOP_TESTBGN     ! Stop time   additional incr. 4D-Var test
+INTEGER(KIND=JPIM) :: INTERP_TEST    ! Interpolation algo for incr. 4D-Var test
+LOGICAL, ALLOCATABLE :: LSTEP_TESTINC(:)   ! Active steps for incr. 4D-Var test
+INTEGER(KIND=JPIM) :: NGRB_TESTINC
+LOGICAL :: LTESTSPPA                 ! Surf pressure in Pa (LNSP otherwise)
 
-LOGICAL :: ltwintruth          ! Running "truth" for identical twin experiment
-LOGICAL :: ltwinexp            ! Running identical twin experiment
-REAL(KIND=JPRB) :: twindepart  ! Obs departure from truth in twin exp
+LOGICAL :: LTWINTRUTH          ! Running "truth" for identical twin experiment
+LOGICAL :: LTWINEXP            ! Running identical twin experiment
+REAL(KIND=JPRB) :: TWINDEPART  ! Obs departure from truth in twin exp
+
+! For use with the HOP_DRIVER offline test harness for the observation operator
+LOGICAL :: LGOM_PLUS_DUMP  ! Dump GOM plus to file (model fields at obs locations)
+LOGICAL :: LHOP_RESULTS    ! Write text files containing the HOP output     
+
+! Compute & print a checksum for all GOM variables, useful for trakcing bit-reproducility issues:
+LOGICAL :: LGOM_CHECKSUM       
 
 ! ------------------------------------------------------------------
-NAMELIST/NAMTESTVAR/ntestvar,lintest,ltltest,ladtest,lgrtest,lcvtest, &
-                  & nstop_tltest,nphys_tltest, ltestinc, &
-                  & interp_test,tstep_testinc,tstep_testbgn,tstop_testbgn, &
-                  & ltwintruth, ltwinexp, twindepart
+NAMELIST/NAMTESTVAR/NTESTVAR,LINTEST,LTLTEST,LADTEST,LGRTEST, &
+                  & NSTOP_TLTEST,NPHYS_TLTEST, LTESTINC, &
+                  & INTERP_TEST,TSTEP_TESTINC,TSTEP_TESTBGN,TSTOP_TESTBGN, &
+                  & LTWINTRUTH, LTWINEXP, TWINDEPART, LRTTOV_ADTEST, &
+                  & LGOM_PLUS_DUMP, LHOP_RESULTS, LGOM_CHECKSUM
 ! ------------------------------------------------------------------
 
 #include "posnam.intfb.h"
@@ -84,92 +97,103 @@ CONTAINS
 
 SUBROUTINE SETUP_TESTVAR
 
-INTEGER(KIND=JPIM) :: istep_testinc, istep_testbgn, istop_testbgn, ii, jj
-CHARACTER(LEN=12) :: clfile
+INTEGER(KIND=JPIM) :: ISTEP_TESTINC, ISTEP_TESTBGN, ISTOP_TESTBGN, II, JJ
+CHARACTER(LEN=12) :: CLFILE
 TYPE(TYPE_IOSTREAM) :: YL_IOSTREAM
 TYPE(TYPE_IOREQUEST) :: YL_IOREQUEST
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('TESTVAR_MIX:SETUP_TESTVAR',0,ZHOOK_HANDLE)
+ASSOCIATE(NSTART=>YRRIP%NSTART, NSTOP=>YRRIP%NSTOP, TSTEP=>YRRIP%TSTEP)
 
 ! Internal consistency tests (inner loop)
-ntestvar=0
-ltltest =.false.
-lintest =.false.
-ladtest =.false.
-lgrtest =.false.
-lcvtest =.false.
-nstop_tltest=-1
-nphys_tltest=0
+NTESTVAR=0
+LTLTEST =.FALSE.
+LINTEST =.FALSE.
+LADTEST =.FALSE.
+LGRTEST =.FALSE.
+LRTTOV_ADTEST =.FALSE.
+NSTOP_TLTEST=-1
+NPHYS_TLTEST=0
 
 ! Incremental 4D-Var tests (inner vs. outer loops)
-ltestinc=.false.
-tstep_testinc=0.0_JPRB
-tstep_testbgn=0.0_JPRB
-tstop_testbgn=0.0_JPRB
-interp_test=2          ! 3 for conserving interpolation
-ltestsppa=.true.
+LTESTINC=.FALSE.
+TSTEP_TESTINC=0.0_JPRB
+TSTEP_TESTBGN=0.0_JPRB
+TSTOP_TESTBGN=0.0_JPRB
+INTERP_TEST=1          ! 3 for conserving interpolation
+LTESTSPPA=.TRUE.
 
 ! Identical twin experiments
-ltwintruth=.false.
-ltwinexp=.false.
-twindepart=0.0_JPRB
+LTWINTRUTH=.FALSE.
+LTWINEXP=.FALSE.
+TWINDEPART=0.0_JPRB
+
+! Offline hop_driver support
+LGOM_PLUS_DUMP=.FALSE.
+LHOP_RESULTS=.FALSE.
+
+LGOM_CHECKSUM=.FALSE.
 
 CALL POSNAM(NULNAM,'NAMTESTVAR')
 READ(NULNAM,NAMTESTVAR)
 
 WRITE(NULOUT,*)'TESTVAR_MIX: NTESTVAR=',NTESTVAR
-WRITE(NULOUT,*)'TESTVAR_MIX: LCVTEST, LINTEST, LTLTEST, LADTEST, LGRTEST= ', &
-                           & LCVTEST, LINTEST, LTLTEST, LADTEST, LGRTEST  
-
-IF (ltltest) THEN
+WRITE(NULOUT,*)'TESTVAR_MIX: LINTEST, LTLTEST, LADTEST, LGRTEST= ', &
+                           & LINTEST, LTLTEST, LADTEST, LGRTEST  
+WRITE(NULOUT,*)'TESTVAR_MIX: LRTTOV_ADTEST= ', LRTTOV_ADTEST 
+WRITE(NULOUT,*)'TESTVAR_MIX: LGOM_PLUS_DUMP, LHOP_RESULTS= ', LGOM_PLUS_DUMP, LHOP_RESULTS 
+WRITE(NULOUT,*)'TESTVAR_MIX: LGOM_CHECKSUM= ', LGOM_CHECKSUM
+IF (LTLTEST) THEN
   WRITE(NULOUT,*)'TESTVAR_MIX: NSTOP_TLTEST=',nstop_tltest, &
                            & ' NPHYS_TLTEST=',nphys_tltest
 ENDIF
 
 WRITE(NULOUT,*)'TESTVAR_MIX: LTESTINC=',LTESTINC
-IF (ltestinc) THEN
-  ALLOCATE(lstep_testinc(nstart:nstop))
-  lstep_testinc(:)=.false.
-  IF (tstep_testinc==0.0_JPRB) lstep_testinc(nstart)=.true.
-  istep_testinc=NINT(tstep_testinc/TSTEP)
-  IF (istep_testinc>0) THEN
-    DO jj=nstart,nstop
-      ii=jj-nstart
-      lstep_testinc(jj)=(MOD(ii,istep_testinc)==0)
+IF (LTESTINC) THEN
+  ALLOCATE(LSTEP_TESTINC(NSTART:NSTOP))
+  LSTEP_TESTINC(:)=.FALSE.
+  IF (TSTEP_TESTINC==0.0_JPRB) LSTEP_TESTINC(NSTART)=.TRUE.
+  ISTEP_TESTINC=NINT(TSTEP_TESTINC/TSTEP)
+  IF (ISTEP_TESTINC>0) THEN
+    DO JJ=NSTART,NSTOP
+      II=JJ-NSTART
+      LSTEP_TESTINC(JJ)=(MOD(II,ISTEP_TESTINC)==0)
     ENDDO
   ENDIF
-  istep_testbgn=NINT(tstep_testbgn/TSTEP)
-  istop_testbgn=NINT(tstop_testbgn/TSTEP)
-  IF (istep_testbgn>0 .AND. istop_testbgn>0) THEN
-    DO jj=nstart,nstart+istop_testbgn
-      ii=jj-nstart
-      lstep_testinc(jj)=lstep_testinc(jj).OR.(MOD(ii,istep_testbgn)==0)
+  ISTEP_TESTBGN=NINT(TSTEP_TESTBGN/TSTEP)
+  ISTOP_TESTBGN=NINT(TSTOP_TESTBGN/TSTEP)
+  IF (ISTEP_TESTBGN>0 .AND. ISTOP_TESTBGN>0) THEN
+    DO JJ=NSTART,NSTART+ISTOP_TESTBGN
+      II=JJ-NSTART
+      LSTEP_TESTINC(JJ)=LSTEP_TESTINC(JJ).OR.(MOD(II,ISTEP_TESTBGN)==0)
     ENDDO
   ENDIF
   WRITE(NULOUT,*)'TESTVAR_MIX: TSTEP_TESTINC=',tstep_testinc
   WRITE(NULOUT,*)'TESTVAR_MIX: TSTEP_TESTBGN, TSTOP_TESTBGN=', &
                          & TSTEP_TESTBGN, TSTOP_TESTBGN
   WRITE(NULOUT,*)'TESTVAR_MIX: LSTEP_TESTINC=',lstep_testinc(:)
-  clfile='test4dinc_gg'
+  CLFILE='test4dinc_gg'
   CALL SETUP_IOSTREAM(YL_IOSTREAM,'CIO',CLFILE,'r',KIOMASTER=1)
   CALL SETUP_IOREQUEST(YL_IOREQUEST,'GRIDPOINT_FIELDS',LDGRIB=.TRUE.,&
    & LDINTONLY=.TRUE.,KCHUNKSIZE=1)
-  CALL IO_INQUIRE(YL_IOSTREAM,YL_IOREQUEST,KGRIB_HANDLE=ngrb_testinc)
+  CALL IO_INQUIRE(YL_IOSTREAM,YL_IOREQUEST,KGRIB_HANDLE=NGRB_TESTINC)
   CALL CLOSE_IOREQUEST(YL_IOREQUEST)
   CALL CLOSE_IOSTREAM(YL_IOSTREAM)
 ENDIF
 
 WRITE(NULOUT,*)'TESTVAR_MIX: LTWINTRUTH= ',LTWINTRUTH,', LTWINEXP= ',LTWINEXP
 WRITE(NULOUT,*)'TESTVAR_MIX: TWINDEPART=',twindepart
-IF (twindepart/=0.0_JPRB) THEN
+IF (TWINDEPART/=0.0_JPRB) THEN
   WRITE(NULOUT,*)'TESTVAR_MIX: WARNING: non zero departure specified'
   WRITE(NULERR,*)'TESTVAR_MIX: WARNING: non zero departure specified'
 ENDIF
 
-LTESTADJM=.false.
-LTESTADJH=.false.
+LTESTADJM=.FALSE.
+LTESTADJH=.FALSE.
+LTESTANY=.FALSE.
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('TESTVAR_MIX:SETUP_TESTVAR',1,ZHOOK_HANDLE)
 END SUBROUTINE SETUP_TESTVAR
 

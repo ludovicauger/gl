@@ -54,6 +54,12 @@ module ReadL2BCdata
   !   30-Nov-2011 M. Rennie   Added CloseReadL2BCfileModule
   !   10-May-2012 J. de Kloe  adapt to changed interfaces
   !   27-Nov-2012 J. de Kloe  remove no longer needed init_KVT_module routine
+  !   27-Feb-2014 J. de Kloe  adapt to changes in DirectBinary module
+  !   03-Mar-2014 J. de Kloe  move to buffering file IO for binary files
+  !   02-Dec-2014 J. de Kloe  split schema namespace and version
+  !                           as required by AE-IPF-191
+  !   05-Mar-2015 J. de Kloe  bug fix in error_flag handling
+  !   08-Jul-2015 J. de Kloe  add cross_check_fh_mph_datetimes
   !
   !  #]
   !  #[ Modules used:
@@ -63,6 +69,7 @@ module ReadL2BCdata
                          file_type_L2B_N, file_type_L2C_N
   USE MainProductHeader, only: Print_MPH, &
                                Get_MPH_from_xml_tree, Read_MPH_from_KVT
+  USE cross_check_fh_mph, only: cross_check_fh_mph_datetimes
   USE DataSetDescriptor, only: verify_dataset_nbytes, seek_dataset ! Print_DSD
   USE L2BC_DataStructure, only: L2BC_HDR_DataType, L2BC_BRC_DataType
   USE L2BC_SPH, only: Init_L2BC_SPH, Get_L2BC_SPH_from_xml_tree, &
@@ -106,12 +113,14 @@ module ReadL2BCdata
 
   USE XML_module, only: xml_node_type, Init_XML, xml_load_file, &
                         xml_tree_print, delete_xml_tree, ee_h_name, &
-                        uri_ns_header, xml_tree_get_namespace
+                        uri_ns_header, xml_tree_get_namespace, &
+                        xml_tree_get_schema_version
 
   USE KVT_module, only: max_str_len
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module, BigEndian, &
                             OpenDirectBinaryFile, CloseDirectBinaryFile,&
-                            SetFilePointer, Close_DirectBinaryIO_module
+                            SetFilePointer, DirectBinaryIO_fileunit_type, &
+                            GetFilePointer
   USE EE_CFI_Datatypes, only: IntAuc, IntAus, IntAs, IntAd, IntAul, &
                               GetIntAuc, GetIntAus
   USE Logging, only: logmsg, & ! for debugging only: init_logging, 
@@ -124,7 +133,7 @@ module ReadL2BCdata
                              N_Range_Gates
 !  USE c_support, only: get_filesize
   USE StringTools, only: Split_path_and_filename
-
+  USE numerics, only: i8_
   !  #]  
   !  #[ Parameter/Variable/Type declarations
 
@@ -138,19 +147,17 @@ module ReadL2BCdata
 
   !  #]
   !  #[ Module interface
-  public :: ReadL2BCfile, InitReadL2BCfileModule, CloseReadL2BCfileModule
+  public :: ReadL2BCfile, InitReadL2BCfileModule
   !  #]
 contains
   !---------------------------------
-  subroutine InitReadL2BCfileModule(standalone_version, error_flag)
+  subroutine InitReadL2BCfileModule(error_flag)
     !  #[
-    logical,           intent(in)  :: standalone_version
     integer,           intent(out) :: error_flag
 
     error_flag = no_error
 
     call Init_DirectBinaryIO_module(FileByteOrder=BigEndian,&
-                                    standalone_version=standalone_version,&
                                     error_flag=error_flag)
     if (error_flag .ne. no_error) return
 
@@ -291,6 +298,8 @@ contains
     character(len=3)             :: L2BC_string
     character(len=256)           :: xml_namespace_L2BC
     character(len=256)           :: xml_namespace_uri
+    character(len=256)           :: schemaversion
+    character(len=256)           :: exp_schemaversion
 
     ! init
     error_flag = no_error
@@ -316,14 +325,14 @@ contains
     !file_type_L2B_N  ! defined in FixedHeader
     !iodd_version_L2B ! defined in AeolusConstants
     IF (L2C_flag) THEN
-       xml_namespace_L2BC = trim(uri_ns_header)//trim(file_type_L2C_N)//&
-                            "_"//trim(iodd_version_L2C_N)
+       xml_namespace_L2BC = trim(uri_ns_header)//trim(file_type_L2C_N)
+       exp_schemaversion = iodd_version_L2C_N
     ELSE
-       xml_namespace_L2BC = trim(uri_ns_header)//trim(file_type_L2B_N)//&
-                            "_"//trim(iodd_version_L2B_N)
+       xml_namespace_L2BC = trim(uri_ns_header)//trim(file_type_L2B_N)
+       exp_schemaversion = iodd_version_L2B_N
     END IF
 
-    ! check whether this namespace is really present in the input file
+    ! retrieve the namespace attribute
     xml_namespace_uri(:) = ' '
     call xml_tree_get_namespace(xml_tree,xml_namespace_uri,error_flag)
     if (error_flag .ne. no_error) then
@@ -335,12 +344,33 @@ contains
 
     ! check whether this namespace is what we expect
     if (trim(xml_namespace_L2BC) .ne. trim(xml_namespace_uri)) then
-       call logmsg(log_warn,"WARNING in ReadL2BCfile_HDR: "//&
+       error_flag = error_reading_file
+       call logmsg(log_error,"ERROR in ReadL2BCfile_HDR: "//&
             "expected an xmlns attribute with content: "//&
             trim(xml_namespace_L2BC)//", but found an "//&
             "xmlns attribute with content: "//&
-            trim(xml_namespace_uri)//". This input file may "//&
-            "not be compatible with the current software!")
+            trim(xml_namespace_uri)//". This input file is "//&
+            "not compatible with the current software!")
+       return
+    end if
+
+    ! retrieve the schemaversion attribute
+    call xml_tree_get_schema_version(xml_tree, schemaversion, error_flag)
+    if (error_flag .ne. no_error) then
+       call logmsg(log_error,"ERROR in ReadL2BCfile_HDR: "//&
+                   "could not find schemaversion attribute in the root tag "//&
+                   "of file: "//trim(filename_hdr))
+       return
+    end if
+
+    ! check whether the schemaversion is what we expect
+    if (trim(schemaversion) .ne. trim(exp_schemaversion)) then
+       call logmsg(log_warn,"WARNING in ReadL2BCfile_HDR: "//&
+                   "expected a schemaversion attribute with content: "//&
+                   trim(exp_schemaversion)//", but found a "//&
+                   "schemaversion attribute with content: "//&
+                   trim(schemaversion)//". This input file may "//&
+                   "not be compatible with the current software!")
     end if
 
     call logmsg(log_debug,"ReadL2BCfile_HDR: the xml file was "//&
@@ -376,6 +406,11 @@ contains
     call Get_MPH_from_xml_tree(xml_tree, path, L2BC_Headers%MPH, error_flag)
     IF (error_flag .ne. no_error) return
 
+    call cross_check_fh_mph_datetimes(L2BC_Headers%FH, L2BC_Headers%MPH, &
+                                      filename_hdr, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    
     !------------------------------
     ! copying the SPH XML elements (with DSD's)
     !------------------------------
@@ -448,12 +483,13 @@ contains
     logical, optional, intent(in)    :: ReadRaylVecWind      ! L2C only
 
     ! local variables
-    integer :: fileunit, AllocStatus, i
-    integer :: nbytes_expected
+    integer :: AllocStatus, i
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit
+    integer :: nbytes_expected, error_flag2
     integer :: NumMeasurements, NumMieGroups, NumRayleighGroups
     integer :: NumMieWindResults, NumRayleighWindResults
     integer :: NumMieProfiles, NumRayleighProfiles, NumAMDprofiles
-    integer :: pos_start, pos_end
+    integer(i8_) :: pos_start, pos_end
     integer(IntAus) :: tmp_IntAus
     integer(IntAul) :: tmp_IntAul
     character(len=3)   :: L2BC_string
@@ -841,13 +877,17 @@ contains
                       trim(adjustl(dsr_txt)))
 
           ! store the reading start location
-          inquire(unit=fileunit,nextrec=pos_start)
-          
+          !inquire(unit=fileunit,nextrec=pos_start)
+          call GetFilePointer(fileunit, pos_start, error_flag)
+          if (error_flag .ne. no_error) goto 999 ! abort writing the file
+
           call Read_L2B_Meas_Map_ADS(fileunit,L2BC%Meas_Map_ADS(i),error_flag)
           IF (error_flag .ne. no_error) goto 999
 
           ! store the reading stop location
-          inquire(unit=fileunit,nextrec=pos_end)
+          !inquire(unit=fileunit,nextrec=pos_end)
+          call GetFilePointer(fileunit, pos_end, error_flag)
+          if (error_flag .ne. no_error) goto 999 ! abort writing the file
 
           nbytes_expected = Get_ByteSize_L2B_Meas_Map_ADS()
           call verify_dataset_nbytes(L2BC_Headers%SPH%Meas_Map_DSD,&
@@ -897,14 +937,18 @@ contains
                       trim(adjustl(dsr_txt)))
 
           ! store the reading start location
-          inquire(unit=fileunit,nextrec=pos_start)
+          !inquire(unit=fileunit,nextrec=pos_start)
+          call GetFilePointer(fileunit, pos_start, error_flag)
+          if (error_flag .ne. no_error) goto 999 ! abort writing the file
           
           call Read_L2B_Grouping_ADS(fileunit,L2BC%Mie_Grouping_ADS(i),&
                                      error_flag)
           IF (error_flag .ne. no_error) goto 999
 
           ! store the reading stop location
-          inquire(unit=fileunit,nextrec=pos_end)
+          !inquire(unit=fileunit,nextrec=pos_end)
+          call GetFilePointer(fileunit, pos_end, error_flag)
+          if (error_flag .ne. no_error) goto 999 ! abort writing the file
 
           nbytes_expected = Get_ByteSize_L2B_Grouping_ADS()
           call verify_dataset_nbytes(L2BC_Headers%SPH%Mie_Grouping_DSD,&
@@ -955,14 +999,18 @@ contains
                       trim(adjustl(dsr_txt)))
 
           ! store the reading start location
-          inquire(unit=fileunit,nextrec=pos_start)
+          !inquire(unit=fileunit,nextrec=pos_start)
+          call GetFilePointer(fileunit, pos_start, error_flag)
+          if (error_flag .ne. no_error) goto 999 ! abort writing the file
           
           call Read_L2B_Grouping_ADS(fileunit,L2BC%Rayleigh_Grouping_ADS(i),&
                                      error_flag)
           IF (error_flag .ne. no_error) goto 999
 
           ! store the reading stop location
-          inquire(unit=fileunit,nextrec=pos_end)
+          !inquire(unit=fileunit,nextrec=pos_end)
+          call GetFilePointer(fileunit, pos_end, error_flag)
+          if (error_flag .ne. no_error) goto 999 ! abort writing the file
 
           nbytes_expected = Get_ByteSize_L2B_Grouping_ADS()
           call verify_dataset_nbytes(L2BC_Headers%SPH%Rayleigh_Grouping_DSD,&
@@ -1011,13 +1059,17 @@ contains
                trim(adjustl(dsr_txt)))
 
           ! store the reading start location
-          inquire(unit=fileunit,nextrec=pos_start)
+          !inquire(unit=fileunit,nextrec=pos_start)
+          call GetFilePointer(fileunit, pos_start, error_flag)
+          if (error_flag .ne. no_error) goto 999 ! abort writing the file
           
           call Read_L2B_Geoloc_ADS(fileunit,L2BC%Mie_Geoloc_ADS(i),error_flag)
           IF (error_flag .ne. no_error) goto 999
           
           ! store the reading stop location
-          inquire(unit=fileunit,nextrec=pos_end)
+          !inquire(unit=fileunit,nextrec=pos_end)
+          call GetFilePointer(fileunit, pos_end, error_flag)
+          if (error_flag .ne. no_error) goto 999 ! abort writing the file
           
           nbytes_expected = GetByteSize_L2B_Geoloc_ADS()
           call verify_dataset_nbytes(L2BC_Headers%SPH%Mie_Geolocation_DSD,&
@@ -1070,14 +1122,18 @@ contains
                trim(adjustl(dsr_txt)))
 
           ! store the reading start location
-          inquire(unit=fileunit,nextrec=pos_start)
+          !inquire(unit=fileunit,nextrec=pos_start)
+          call GetFilePointer(fileunit, pos_start, error_flag)
+          if (error_flag .ne. no_error) goto 999 ! abort writing the file
           
           call Read_L2B_Geoloc_ADS(fileunit,L2BC%Rayleigh_Geoloc_ADS(i),&
                                    error_flag)
           IF (error_flag .ne. no_error) goto 999
           
           ! store the reading stop location
-          inquire(unit=fileunit,nextrec=pos_end)
+          !inquire(unit=fileunit,nextrec=pos_end)
+          call GetFilePointer(fileunit, pos_end, error_flag)
+          if (error_flag .ne. no_error) goto 999 ! abort writing the file
           
           nbytes_expected = GetByteSize_L2B_Geoloc_ADS()
           call verify_dataset_nbytes(L2BC_Headers%SPH%Rayleigh_Geolocation_DSD,&
@@ -1127,12 +1183,16 @@ contains
                trim(adjustl(dsr_txt)))
 
           ! store the reading start location
-          inquire(unit=fileunit,nextrec=pos_start)
+          !inquire(unit=fileunit,nextrec=pos_start)
+          call GetFilePointer(fileunit, pos_start, error_flag)
+          if (error_flag .ne. no_error) goto 999 ! abort writing the file
           
           call Read_L2B_AMD_PCD_ADS(fileunit,L2BC%AMD_PCD_ADS(i),error_flag)
           IF (error_flag .ne. no_error) goto 999
           
-          inquire(unit=fileunit,nextrec=pos_end)
+          !inquire(unit=fileunit,nextrec=pos_end)
+          call GetFilePointer(fileunit, pos_end, error_flag)
+          if (error_flag .ne. no_error) goto 999 ! abort writing the file
           
           nbytes_expected = GetByteSize_L2B_AMD_PCD_ADS()
           call verify_dataset_nbytes(L2BC_Headers%SPH%AMD_PCD_DSD,&
@@ -1182,12 +1242,16 @@ contains
                trim(adjustl(dsr_txt)))
 
           ! store the reading start location
-          inquire(unit=fileunit,nextrec=pos_start)
+          !inquire(unit=fileunit,nextrec=pos_start)
+          call GetFilePointer(fileunit, pos_start, error_flag)
+          if (error_flag .ne. no_error) goto 999 ! abort writing the file
           
           call Read_L2B_Meas_PCD_ADS(fileunit,L2BC%Meas_PCD_ADS(i),error_flag)
           IF (error_flag .ne. no_error) goto 999
 
-          inquire(unit=fileunit,nextrec=pos_end)
+          !inquire(unit=fileunit,nextrec=pos_end)
+          call GetFilePointer(fileunit, pos_end, error_flag)
+          if (error_flag .ne. no_error) goto 999 ! abort writing the file
           
           nbytes_expected = GetByteSize_L2B_Meas_PCD_ADS()
           call verify_dataset_nbytes(L2BC_Headers%SPH%Meas_PCD_DSD,&
@@ -1237,13 +1301,17 @@ contains
                    trim(adjustl(dsr_txt)))
 
           ! store the reading start location
-          inquire(unit=fileunit,nextrec=pos_start)
+          !inquire(unit=fileunit,nextrec=pos_start)
+          call GetFilePointer(fileunit, pos_start, error_flag)
+          if (error_flag .ne. no_error) goto 999 ! abort writing the file
 
           call Read_L2B_Mie_Wind_PCD_ADS(fileunit,L2BC%Mie_Wind_PCD_ADS(i),&
                                          error_flag)
           IF (error_flag .ne. no_error) goto 999
           
-          inquire(unit=fileunit,nextrec=pos_end)
+          !inquire(unit=fileunit,nextrec=pos_end)
+          call GetFilePointer(fileunit, pos_end, error_flag)
+          if (error_flag .ne. no_error) goto 999 ! abort writing the file
           
           nbytes_expected = GetByteSize_L2B_MieWind_PCD_ADS()
           call verify_dataset_nbytes(L2BC_Headers%SPH%Mie_Wind_PCD_DSD,&
@@ -1295,13 +1363,17 @@ contains
                       trim(adjustl(dsr_txt)))
 
           ! store the reading start location
-          inquire(unit=fileunit,nextrec=pos_start)
+          !inquire(unit=fileunit,nextrec=pos_start)
+          call GetFilePointer(fileunit, pos_start, error_flag)
+          if (error_flag .ne. no_error) goto 999 ! abort writing the file
 
           call Read_L2B_Rayleigh_Wind_PCD_ADS(fileunit,&
                     L2BC%Rayleigh_Wind_PCD_ADS(i),error_flag)
           IF (error_flag .ne. no_error) goto 999
           
-          inquire(unit=fileunit,nextrec=pos_end)
+          !inquire(unit=fileunit,nextrec=pos_end)
+          call GetFilePointer(fileunit, pos_end, error_flag)
+          if (error_flag .ne. no_error) goto 999 ! abort writing the file
           
           nbytes_expected = GetByteSize_L2BRaylWind_PCDADS()
           call verify_dataset_nbytes(L2BC_Headers%SPH%Rayleigh_Wind_PCD_DSD,&
@@ -1351,13 +1423,17 @@ contains
                       trim(adjustl(dsr_txt)))
 
           ! store the reading start location
-          inquire(unit=fileunit,nextrec=pos_start)
+          !inquire(unit=fileunit,nextrec=pos_start)
+          call GetFilePointer(fileunit, pos_start, error_flag)
+          if (error_flag .ne. no_error) goto 999 ! abort writing the file
           
           call Read_L2B_Mie_MDS(fileunit,L2BC%Mie_Wind_MDS(i),error_flag)
           IF (error_flag .ne. no_error) goto 999
  
           ! store the reading stop location
-          inquire(unit=fileunit,nextrec=pos_end)
+          !inquire(unit=fileunit,nextrec=pos_end)
+          call GetFilePointer(fileunit, pos_end, error_flag)
+          if (error_flag .ne. no_error) goto 999 ! abort writing the file
 
           nbytes_expected = Get_ByteSize_L2B_Mie_MDS()
           call verify_dataset_nbytes(L2BC_Headers%SPH%Mie_Wind_DSD,&
@@ -1408,14 +1484,18 @@ contains
                       trim(adjustl(dsr_txt)))
 
           ! store the reading start location
-          inquire(unit=fileunit,nextrec=pos_start)
+          !inquire(unit=fileunit,nextrec=pos_start)
+          call GetFilePointer(fileunit, pos_start, error_flag)
+          if (error_flag .ne. no_error) goto 999 ! abort writing the file
           
           call Read_L2B_Rayleigh_MDS(fileunit,&
                                      L2BC%Rayleigh_Wind_MDS(i),error_flag)
           IF (error_flag .ne. no_error) goto 999
 
           ! store the reading stop location
-          inquire(unit=fileunit,nextrec=pos_end)
+          !inquire(unit=fileunit,nextrec=pos_end)
+          call GetFilePointer(fileunit, pos_end, error_flag)
+          if (error_flag .ne. no_error) goto 999 ! abort writing the file
           
           nbytes_expected = Get_ByteSize_L2B_Rayleigh_MDS()
 
@@ -1468,14 +1548,18 @@ contains
                       trim(adjustl(dsr_txt)))
 
           ! store the reading start location
-          inquire(unit=fileunit,nextrec=pos_start)
+          !inquire(unit=fileunit,nextrec=pos_start)
+          call GetFilePointer(fileunit, pos_start, error_flag)
+          if (error_flag .ne. no_error) goto 999 ! abort writing the file
           
           call Read_L2B_Wind_Profile_MDS(fileunit,&
                     L2BC%Mie_Wind_Profile_MDS(i),error_flag)
           IF (error_flag .ne. no_error) goto 999
  
           ! store the reading stop location
-          inquire(unit=fileunit,nextrec=pos_end)
+          !inquire(unit=fileunit,nextrec=pos_end)
+          call GetFilePointer(fileunit, pos_end, error_flag)
+          if (error_flag .ne. no_error) goto 999 ! abort writing the file
 
           nbytes_expected = GetByteSize_L2B_WindProfile_MDS()
           call verify_dataset_nbytes(L2BC_Headers%SPH%Mie_Profile_DSD,&
@@ -1528,14 +1612,18 @@ contains
                       trim(adjustl(dsr_txt)))
 
           ! store the reading start location
-          inquire(unit=fileunit,nextrec=pos_start)
+          !inquire(unit=fileunit,nextrec=pos_start)
+          call GetFilePointer(fileunit, pos_start, error_flag)
+          if (error_flag .ne. no_error) goto 999 ! abort writing the file
           
           call Read_L2B_Wind_Profile_MDS(fileunit,&
                     L2BC%Rayleigh_Wind_Profile_MDS(i),error_flag)
           IF (error_flag .ne. no_error) goto 999
  
           ! store the reading stop location
-          inquire(unit=fileunit,nextrec=pos_end)
+          !inquire(unit=fileunit,nextrec=pos_end)
+          call GetFilePointer(fileunit, pos_end, error_flag)
+          if (error_flag .ne. no_error) goto 999 ! abort writing the file
 
           nbytes_expected = GetByteSize_L2B_WindProfile_MDS()
           call verify_dataset_nbytes(L2BC_Headers%SPH%Rayleigh_Profile_DSD,&
@@ -1588,14 +1676,18 @@ contains
                       trim(adjustl(dsr_txt)))
 
           ! store the reading start location
-          inquire(unit=fileunit,nextrec=pos_start)
+          !inquire(unit=fileunit,nextrec=pos_start)
+          call GetFilePointer(fileunit, pos_start, error_flag)
+          if (error_flag .ne. no_error) goto 999 ! abort writing the file
           
           call Read_L2C_Mie_AssimPCD_ADS(fileunit,&
                             L2BC%Mie_Assim_PCD_ADS(i), error_flag)
           IF (error_flag .ne. no_error) goto 999
           
           ! store the reading stop location
-          inquire(unit=fileunit,nextrec=pos_end)
+          !inquire(unit=fileunit,nextrec=pos_end)
+          call GetFilePointer(fileunit, pos_end, error_flag)
+          if (error_flag .ne. no_error) goto 999 ! abort writing the file
           
           nbytes_expected = GetByteSize_L2C_Mie_AssPCD_ADS()
           call verify_dataset_nbytes(L2BC_Headers%SPH%Mie_Assim_PCD_DSD,&
@@ -1648,14 +1740,18 @@ contains
                       trim(adjustl(dsr_txt)))
 
           ! store the reading start location
-          inquire(unit=fileunit,nextrec=pos_start)
+          !inquire(unit=fileunit,nextrec=pos_start)
+          call GetFilePointer(fileunit, pos_start, error_flag)
+          if (error_flag .ne. no_error) goto 999 ! abort writing the file
           
           call Read_L2C_Rayleigh_AssimPCD_ADS(fileunit,&
                             L2BC%Rayleigh_Assim_PCD_ADS(i), error_flag)
           IF (error_flag .ne. no_error) goto 999
           
           ! store the reading stop location
-          inquire(unit=fileunit,nextrec=pos_end)
+          !inquire(unit=fileunit,nextrec=pos_end)
+          call GetFilePointer(fileunit, pos_end, error_flag)
+          if (error_flag .ne. no_error) goto 999 ! abort writing the file
           
           nbytes_expected = GetByteSize_L2C_RaylAssPCD_ADS()
           call verify_dataset_nbytes(L2BC_Headers%SPH%Rayleigh_Assim_PCD_DSD,&
@@ -1705,14 +1801,18 @@ contains
                trim(adjustl(dsr_txt)))
 
           ! store the reading start location
-          inquire(unit=fileunit,nextrec=pos_start)
+          !inquire(unit=fileunit,nextrec=pos_start)
+          call GetFilePointer(fileunit, pos_start, error_flag)
+          if (error_flag .ne. no_error) goto 999 ! abort writing the file
           
           call Read_L2C_MieVec_MDS(fileunit,L2BC%Mie_VecWind_MDS(i),&
                                    error_flag)
           IF (error_flag .ne. no_error) goto 999
 
           ! store the reading stop location
-          inquire(unit=fileunit,nextrec=pos_end)
+          !inquire(unit=fileunit,nextrec=pos_end)
+          call GetFilePointer(fileunit, pos_end, error_flag)
+          if (error_flag .ne. no_error) goto 999 ! abort writing the file
           
           nbytes_expected = Get_ByteSize_L2C_MieVec_MDS()
           call verify_dataset_nbytes(L2BC_Headers%SPH%Mie_VecWind_DSD,&
@@ -1764,14 +1864,18 @@ contains
                    trim(adjustl(dsr_txt)))
 
           ! store the reading start location
-          inquire(unit=fileunit,nextrec=pos_start)
+          !inquire(unit=fileunit,nextrec=pos_start)
+          call GetFilePointer(fileunit, pos_start, error_flag)
+          if (error_flag .ne. no_error) goto 999 ! abort writing the file
           
           call Read_L2C_RayleighVec_MDS(fileunit,L2BC%Rayleigh_VecWind_MDS(i),&
                                      error_flag)
           IF (error_flag .ne. no_error) goto 999
           
           ! store the reading stop location
-          inquire(unit=fileunit,nextrec=pos_end)
+          !inquire(unit=fileunit,nextrec=pos_end)
+          call GetFilePointer(fileunit, pos_end, error_flag)
+          if (error_flag .ne. no_error) goto 999 ! abort writing the file
           
           nbytes_expected = Get_ByteSize_L2C_RaylVec_MDS()
           call verify_dataset_nbytes(L2BC_Headers%SPH%Rayleigh_VecWind_DSD,&
@@ -1784,7 +1888,8 @@ contains
        !  #]
     END IF ! do_ReadRaylvecWind
 
-    call CloseDirectBinaryFile(fileunit)
+    call CloseDirectBinaryFile(fileunit, error_flag)
+    IF (error_flag .ne. no_error) return
     call logmsg(log_progress,&
          "done reading "//trim(L2BC_string)//" datafile")
 
@@ -1796,23 +1901,15 @@ contains
     return
 
 999 call logmsg(log_error,"ABORTING subroutine ReadL2BCfile_DBL")
-    call CloseDirectBinaryFile(fileunit)
+
+    ! note that we already have an error here that should be reported!
+    ! calling CloseDirectBinaryFile may actually yield no_error
+    ! and thus mask the error to be reported. Therefore a different
+    ! error_flag variable is used in this next call.
+    call CloseDirectBinaryFile(fileunit, error_flag2)
     return
 
   end subroutine ReadL2BCfile_DBL
-    !  #]
-  subroutine CloseReadL2BCfileModule(standalone_version, error_flag)
-    !  #[
-    logical,           intent(in)  :: standalone_version
-    integer,           intent(out) :: error_flag
-
-    error_flag = no_error
-
-    call Close_DirectBinaryIO_module(standalone_version=standalone_version,&
-                                     error_flag=error_flag)
-    if (error_flag .ne. no_error) return
-
-  end subroutine CloseReadL2BCfileModule
     !  #]
   !---------------------------------
 end module ReadL2BCdata

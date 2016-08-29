@@ -47,6 +47,10 @@ program TestWriteAMDdata
   !  08-May-2009  D. Tan       Increase num_expected_L1B_obs
   !  23-Feb-2012  J. de Kloe   adapt to interface changes
   !  02-Nov-2012  J. de Kloe   remove unused use imports
+  !  27-Feb-2014  J. de Kloe   adapt to changes in DirectBinary module
+  !  04-Nov-2014  J. de Kloe   adapt to new baseline field in mph
+  !  03-Jun-2015  J. de Kloe   adapt no changes in print and init routines
+  !  09-Jun-2015  J. de Kloe   adapt to changed missing_datetime handling
   !
   !  #]
   !  #[ Modules used
@@ -71,6 +75,7 @@ program TestWriteAMDdata
                               Convert_XML_to_Num_DateTime, &
                               InitDateTime, DateTimeMissing
   USE FixedHeader, only: maxlen_System, systemstr_LOCAL_MET_INST
+  USE MainProductHeader, only: maxlen_Baseline
   USE DataSetDescriptor, only: maxlen_dsd_filename=>maxlen_filename
 
   ! define a module to hold the AMD_DataStructure
@@ -86,7 +91,8 @@ program TestWriteAMDdata
   USE AMD_Met_MDS,      only: Init_AMD_Met_MDS
   USE L2B_AMD_SPH, only: maxlen_ref_nwp_suite
   USE WriteAMDdata,     only: InitWriteAMDfileModule, WriteAMDfile
-  USE Logging, only: program_abort
+  USE Logging, only: program_abort, &
+       CheckIfFatalErrorOccurred,GetFatalError
   !  #]
   !  #[ local variables and parameters
 
@@ -133,6 +139,8 @@ program TestWriteAMDdata
   character(maxlen_dsd_filename), dimension(10) :: input_dsd_filenames
   !TODO: generalize 10 to max_amd_input_dsds
 
+  character(len=maxlen_Baseline)      :: Baseline
+
   ! Variables related to output EE file
 
   integer            :: error_flag, AllocStatus
@@ -163,16 +171,17 @@ program TestWriteAMDdata
   END DO
   count_input_dsd_filenames = 0
 
+  Baseline         = '0001'
+
   ! init to missing
   call InitDateTime(FakeAnDate)
   FakeYear=0 ! Only used if set to positive via commandline option
 
-  call InitWriteAMDfileModule(standalone_version=.true.,&
-                              error_flag=error_flag)
+  call InitWriteAMDfileModule(error_flag=error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitWriteAMDfileModule()")
 
-  call InitAuxiliaryModule(standalone_version=.true.,error_flag=error_flag)
+  call InitAuxiliaryModule(error_flag=error_flag)
   if (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitAuxiliaryModule")
 
@@ -198,16 +207,16 @@ program TestWriteAMDdata
 
   ! handle commandline arguments
   ! TODO: more commandline arguments
-    nr_of_arguments = iargc_aeolus()
-    !print *,'Debug: nr_of_arguments = ', nr_of_arguments
-    current_argument_nr = 0
-    argloop: DO WHILE (current_argument_nr .lt. nr_of_arguments)
-       !  #[ process the given commandline arguments
-       current_argument_nr = current_argument_nr+1
-       call getarg_aeolus(current_argument_nr,current_argument)
-
-       SELECT CASE (trim(current_argument))
-       CASE ("-NumModelLayers")
+  nr_of_arguments = iargc_aeolus()
+  !print *,'Debug: nr_of_arguments = ', nr_of_arguments
+  current_argument_nr = 0
+  argloop: DO WHILE (current_argument_nr .lt. nr_of_arguments)
+     !  #[ process the given commandline arguments
+     current_argument_nr = current_argument_nr+1
+     call getarg_aeolus(current_argument_nr,current_argument)
+     
+     SELECT CASE (trim(current_argument))
+     CASE ("-NumModelLayers")
         !  #[
         current_argument_nr = current_argument_nr+1
         IF (current_argument_nr .gt. nr_of_arguments) THEN
@@ -219,11 +228,11 @@ program TestWriteAMDdata
         END IF
         call getarg_aeolus(current_argument_nr,txt_count)
         read(txt_count,"(i6)",err=998) num_model_layers
-
+        
         print *,'setting num_model_layers to: ',num_model_layers
-         !  #]
-
-       CASE ("-NumEcmwfProfiles")
+        !  #]
+        
+     CASE ("-NumEcmwfProfiles")
         !  #[
         current_argument_nr = current_argument_nr+1
         IF (current_argument_nr .gt. nr_of_arguments) THEN
@@ -235,11 +244,11 @@ program TestWriteAMDdata
         END IF
         call getarg_aeolus(current_argument_nr,txt_count)
         read(txt_count,"(i6)",err=998) num_ecmwf_profiles
-
+        
         print *,'setting num_ecmwf_profiles to: ',num_ecmwf_profiles
-         !  #]
-
-       CASE ("-ColWidthStd")
+        !  #]
+        
+     CASE ("-ColWidthStd")
         !  #[
         current_argument_nr = current_argument_nr+1
         IF (current_argument_nr .gt. nr_of_arguments) THEN
@@ -251,11 +260,11 @@ program TestWriteAMDdata
         END IF
         call getarg_aeolus(current_argument_nr,txt_count)
         read(txt_count,"(i6)",err=998) col_width_std
-
+        
         print *,'setting col_width_std to: ',col_width_std
-         !  #]
-
-       CASE ("-ColWidthDate")
+        !  #]
+        
+     CASE ("-ColWidthDate")
         !  #[
         current_argument_nr = current_argument_nr+1
         IF (current_argument_nr .gt. nr_of_arguments) THEN
@@ -267,11 +276,11 @@ program TestWriteAMDdata
         END IF
         call getarg_aeolus(current_argument_nr,txt_count)
         read(txt_count,"(i6)",err=998) col_width_date
-
+        
         print *,'setting col_width_date to: ',col_width_date
-         !  #]
-
-       CASE ("-ColWidthTime")
+        !  #]
+        
+     CASE ("-ColWidthTime")
         !  #[
         current_argument_nr = current_argument_nr+1
         IF (current_argument_nr .gt. nr_of_arguments) THEN
@@ -283,11 +292,11 @@ program TestWriteAMDdata
         END IF
         call getarg_aeolus(current_argument_nr,txt_count)
         read(txt_count,"(i6)",err=998) col_width_time
-
+        
         print *,'setting col_width_time to: ',col_width_time
-         !  #]
-
-       CASE ("-ColWidthHdrflag")
+        !  #]
+        
+     CASE ("-ColWidthHdrflag")
         !  #[
         current_argument_nr = current_argument_nr+1
         IF (current_argument_nr .gt. nr_of_arguments) THEN
@@ -299,11 +308,11 @@ program TestWriteAMDdata
         END IF
         call getarg_aeolus(current_argument_nr,txt_count)
         read(txt_count,"(i6)",err=998) col_width_hdrflag
-
+        
         print *,'setting col_width_hdrflag to: ',col_width_hdrflag
-         !  #]
-
-       CASE ("-FakeAnDate")
+        !  #]
+        
+     CASE ("-FakeAnDate")
         !  #[
         ! read a datetime from the commandline and store in FakeAnDate
         ! fill the time part with zeros, since that part is not used
@@ -318,10 +327,15 @@ program TestWriteAMDdata
         call getarg_aeolus(current_argument_nr,arg_value)
         print *,"Using fake Date: "//trim(arg_value)
         FakeAnDate = Convert_XML_to_Num_DateTime(&
-                              "UTC="//trim(arg_value)//"T00:00:00.000000")
-         !  #]
-
-       CASE ("-FakeYear")
+             "UTC="//trim(arg_value)//"T00:00:00.000000",&
+             'commandline arg: FakeAnDate')
+        if (CheckIfFatalErrorOccurred()) then
+           error_flag = GetFatalError()
+           call program_abort(error_flag,"Convert_XML_to_Num_DateTime()")
+        end if
+        !  #]
+        
+     CASE ("-FakeYear")
         !  #[
         ! read a year from the commandline and store in FakeYear
         current_argument_nr = current_argument_nr + 1
@@ -332,85 +346,97 @@ program TestWriteAMDdata
            print *,"============================================"
            goto 999
         END IF
-
+        
         ! read a year from the commandline and store in FakeYear
         call getarg_aeolus(current_argument_nr,arg_value)
         print *,"Using fake DateYear: "//trim(arg_value)
         read(arg_value,*,iostat=ios) FakeYear
         if (ios .ne. 0) then
            print *,"ERROR: could not convert string: ["//trim(arg_value)//&
-                   "] to a valid year..."
+                "] to a valid year..."
            goto 999
            !call PrintUsage_TestWriteAMDdata
            !call program_abort(error_cmdline_options,"TestWriteAMDdata")
         end if
-         !  #]
-
-       CASE ("-ForceDateTimeStart")
+        !  #]
+        
+     CASE ("-ForceDateTimeStart")
         !  #[
         ! read a datetime from the commandline and store in ForceDateTimeStart
         current_argument_nr = current_argument_nr + 1
         IF (current_argument_nr .gt. nr_of_arguments) THEN
            print *,"============================================"
-           print *,"ForceDateTimeStart <yyyy-mm-ddThh:mm:ss.uuuuuu> is missing after "//&
-                trim(current_argument)//" option !!!"
+           print *,"ForceDateTimeStart <yyyy-mm-ddThh:mm:ss.uuuuuu> "//&
+                "is missing after "//trim(current_argument)//" option !!!"
            print *,"============================================"
            goto 999
         END IF
         call getarg_aeolus(current_argument_nr,arg_value)
         print *,"Using DateTimeStart: "//trim(arg_value)
-        ForceDateTimeStart = Convert_XML_to_Num_DateTime("UTC="//trim(arg_value))
-         !  #]
-
-       CASE ("-ForceDateTimeStop")
+        ForceDateTimeStart = Convert_XML_to_Num_DateTime(&
+             "UTC="//trim(arg_value),'commandline arg: ForceDateTimeStart')
+        if (CheckIfFatalErrorOccurred()) then
+           error_flag = GetFatalError()
+           call program_abort(error_flag,"Convert_XML_to_Num_DateTime()")
+        end if
+        !  #]
+        
+     CASE ("-ForceDateTimeStop")
         !  #[
         ! read a datetime from the commandline and store in ForceDateTimeStop
         current_argument_nr = current_argument_nr + 1
         IF (current_argument_nr .gt. nr_of_arguments) THEN
            print *,"============================================"
-           print *,"ForceDateTimeStop <yyyy-mm-ddThh:mm:ss.uuuuuu> is missing after "//&
-                trim(current_argument)//" option !!!"
+           print *,"ForceDateTimeStop <yyyy-mm-ddThh:mm:ss.uuuuuu> "//&
+                "is missing after "//trim(current_argument)//" option !!!"
            print *,"============================================"
            goto 999
         END IF
         call getarg_aeolus(current_argument_nr,arg_value)
         print *,"Using DateTimeStop: "//trim(arg_value)
-        ForceDateTimeStop = Convert_XML_to_Num_DateTime("UTC="//trim(arg_value))
-         !  #]
-
-       CASE ("-ForceRef_NWP_Suite_txt")
+        ForceDateTimeStop = Convert_XML_to_Num_DateTime(&
+             "UTC="//trim(arg_value),'commandline arg: ForceDateTimeStop')
+        if (CheckIfFatalErrorOccurred()) then
+           error_flag = GetFatalError()
+           call program_abort(error_flag,"Convert_XML_to_Num_DateTime()")
+        end if
+        !  #]
+        
+     CASE ("-ForceRef_NWP_Suite_txt")
         !  #[
-        ! read a datetime from the commandline and store in ForceRef_NWP_Suite_txt
+        ! read a datetime from the commandline and store 
+        ! in ForceRef_NWP_Suite_txt
         current_argument_nr = current_argument_nr + 1
         IF (current_argument_nr .gt. nr_of_arguments) THEN
            print *,"============================================"
-           print *,"ForceRef_NWP_Suite_txt <string_without_spaces> is missing after "//&
-                trim(current_argument)//" option !!!"
+           print *,"ForceRef_NWP_Suite_txt <string_without_spaces> "//&
+                "is missing after "//trim(current_argument)//" option !!!"
            print *,"============================================"
            goto 999
         END IF
         call getarg_aeolus(current_argument_nr,arg_value)
-        print *,"Using ForceRef_NWP_Suite_txt: "//trim(arg_value(1:maxlen_Ref_NWP_suite))
+        print *,"Using ForceRef_NWP_Suite_txt: "//&
+             trim(arg_value(1:maxlen_Ref_NWP_suite))
         ForceRef_NWP_Suite_txt = trim(arg_value(1:maxlen_Ref_NWP_suite))
-         !  #]
-
-       CASE ("-ForceSystemString")
+        !  #]
+        
+     CASE ("-ForceSystemString")
         !  #[
         ! read a datetime from the commandline and store in ForceSystemString
         current_argument_nr = current_argument_nr + 1
         IF (current_argument_nr .gt. nr_of_arguments) THEN
            print *,"============================================"
-           print *,"ForceSystemString <string_without_spaces> is missing after "//&
-                trim(current_argument)//" option !!!"
+           print *,"ForceSystemString <string_without_spaces> "//&
+                "is missing after "//trim(current_argument)//" option !!!"
            print *,"============================================"
            goto 999
         END IF
         call getarg_aeolus(current_argument_nr,arg_value)
         print *,"Using ForceSystemString: "//trim(arg_value(1:maxlen_System))
         ForceSystemString = trim(arg_value(1:maxlen_System))
-         !  #]
-
-       CASE ("-InputDSDfilename")
+        !  #]
+        
+     CASE ("-InputDSDfilename")
         !  #[
         ! read a filename from the commandline and store in input_dsd_filenames
         current_argument_nr = current_argument_nr + 1
@@ -423,38 +449,38 @@ program TestWriteAMDdata
         END IF
         call getarg_aeolus(current_argument_nr,arg_value)
         count_input_dsd_filenames = count_input_dsd_filenames + 1
-        if ( count_input_dsd_filenames <= 10 ) then ! TODO: 10 -> max_amd_input_dsds
+        if ( count_input_dsd_filenames <= 10 ) then
+           ! TODO: 10 -> max_amd_input_dsds
            print *,"Using InputDSDfilename(",count_input_dsd_filenames,"): "//&
-                   trim(arg_value(1:maxlen_dsd_filename))
+                trim(arg_value(1:maxlen_dsd_filename))
            input_dsd_filenames(count_input_dsd_filenames) = &
-                              trim(arg_value(1:maxlen_dsd_filename))
+                trim(arg_value(1:maxlen_dsd_filename))
         else
            print *,"Limit exceeded, ignoring InputDSDfilename "//&
-                   trim(arg_value(1:maxlen_dsd_filename))
+                trim(arg_value(1:maxlen_dsd_filename))
         endif
-
-         !  #]
-
-       CASE DEFAULT
-          !  #[
-          CALL Print_Usage_TestWriteAMDdata;
-          print *,"============================================"
-          print *,"unrecognised commandline option: ",trim(current_argument)
-          IF (current_argument(1:1) .ne. '-') THEN
-             print *,"This argument does not start with: -"
-             print *,"Maybe you forgot the - character to indicate that this"
-             print *,"is an option, or maybe you supplied the wrong number"
-             print *,"of items to an option."
-          END IF
-          print *,"============================================"
-          error_flag = error_cmdline_options
-          call program_abort(error_flag,"TestWriteAMDdata")
-          !  #]
-       END SELECT
-
-       !  #]
-    END DO argloop
-
+        !  #]
+        
+     CASE DEFAULT
+        !  #[
+        CALL Print_Usage_TestWriteAMDdata;
+        print *,"============================================"
+        print *,"unrecognised commandline option: ",trim(current_argument)
+        IF (current_argument(1:1) .ne. '-') THEN
+           print *,"This argument does not start with: -"
+           print *,"Maybe you forgot the - character to indicate that this"
+           print *,"is an option, or maybe you supplied the wrong number"
+           print *,"of items to an option."
+        END IF
+        print *,"============================================"
+        error_flag = error_cmdline_options
+        call program_abort(error_flag,"TestWriteAMDdata")
+        !  #]
+     END SELECT
+     
+     !  #]
+  END DO argloop
+  
   print *,"-------------------------------------"
   print *,'TestWriteAMDdata: assuming ',Num_model_layers,' model layers'
   print *,'TestWriteAMDdata: assuming ',Num_ecmwf_profiles,' ecmwf profiles'
@@ -559,10 +585,7 @@ program TestWriteAMDdata
      ! The not used one will just contain missing values.
 
      !if ( i .le. Num_DSR1 ) then
-        call Init_AMD_Geoloc_ADS(AMD(i)%Geoloc_ADS_off_nadir, &
-                                 error_flag)
-        if (error_flag .ne. no_error) &
-           call Program_Abort(error_flag,"Init_AMD_Geoloc_ADS(offnadir)")
+        call Init_AMD_Geoloc_ADS(AMD(i)%Geoloc_ADS_off_nadir)
 
         call Init_AMD_Met_MDS(AMD(i)%Met_MDS_off_nadir, &
                               Num_Model_Layers, error_flag)
@@ -571,10 +594,7 @@ program TestWriteAMDdata
      !end if
 
      !if ( i .le. Num_DSR2 ) then
-        call Init_AMD_Geoloc_ADS(AMD(i)%Geoloc_ADS_nadir, &
-                                 error_flag)
-        if (error_flag .ne. no_error) &
-           call Program_Abort(error_flag,"Init_AMD_Geoloc_ADS(nadir)")
+        call Init_AMD_Geoloc_ADS(AMD(i)%Geoloc_ADS_nadir)
 
         call Init_AMD_Met_MDS(AMD(i)%Met_MDS_nadir, &
                               Num_Model_Layers, error_flag)
@@ -621,7 +641,11 @@ program TestWriteAMDdata
 
      ! Print after conversion has been applied
      print *,"Post-conversion result:"
-     call Print_AMD_BRC_DataStructure(AMD(dsr_for_filling), error_flag)
+     call Print_AMD_BRC_DataStructure(AMD(dsr_for_filling), prefix="AMD", &
+          PrintAll=.false., &
+          WriteGeoloc_offnadir=.true., WriteGeoloc_nadir=.true., &
+          WriteMet_offnadir=.true., WriteMet_nadir=.true., &
+          error_flag=error_flag)
      IF (error_flag .ne. no_error) &
           & call program_abort(error_flag,"Print_AMD_BRC_DataStructure")
 
@@ -641,6 +665,7 @@ program TestWriteAMDdata
      call Handle_AMDHeaders(AMD_Headers, &
 !          AMD(1), &
           error_flag, &
+          Baseline, &
           int(profiles(1)%nlevels,IntAus), &
           int(num_DSR1,IntAl), &
           int(num_DSR2,IntAl), &

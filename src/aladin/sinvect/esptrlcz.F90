@@ -1,4 +1,4 @@
-SUBROUTINE ESPTRLCZ(YD_PVIN,KWTRMIN,KWTRMAX)
+SUBROUTINE ESPTRLCZ(YDGEOMETRY,YD_PVIN,KWTRMIN,KWTRMAX)
 
 !**** *ESPTRLCZ*
 
@@ -41,76 +41,82 @@ SUBROUTINE ESPTRLCZ(YD_PVIN,KWTRMIN,KWTRMAX)
 !     --------------
 !        Original : 03-03-26
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        C.Soci     07-Oct-2004 CY29 number of arguments in allocate_spec updated
+!        C.Soci     07-Oct-2004 CY29 number of arguments in allocate_spec updated 
 !        B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
 !                               and renamed function
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCVA, ONLY: CVA_DATA 
-USE YOMLAP, ONLY: YRLAP
-USE YEMLAP, ONLY: YRLEP
 USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_FIELD, DEALLOCATE_SPEC, ALLOCATE_SPEC
 USE CONTROL_VECTORS
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
+TYPE(GEOMETRY), INTENT(INOUT)      :: YDGEOMETRY
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_PVIN
-INTEGER(KIND=JPIM),INTENT(IN)      :: KWTRMIN
-INTEGER(KIND=JPIM),INTENT(IN)      :: KWTRMAX
+INTEGER(KIND=JPIM),INTENT(IN)      :: KWTRMIN 
+INTEGER(KIND=JPIM),INTENT(IN)      :: KWTRMAX 
 
 !     ------------------------------------------------------------------
 
-TYPE(spectral_field) :: YL_ZSPEC
-INTEGER(KIND=JPIM) :: jf, im, jnm, in, ikstar
+TYPE(SPECTRAL_FIELD) :: YL_ZSPEC
+INTEGER(KIND=JPIM) :: JF, IM, JNM, IN, IKSTAR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 #include "fkstar.func.h"
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ESPTRLCZ',0,ZHOOK_HANDLE)
+ASSOCIATE(YRLAP=>YDGEOMETRY%YRLAP,YRLEP=>YDGEOMETRY%YRELAP)
 !     ------------------------------------------------------------------
 
-CALL allocate_spec(YL_ZSPEC,YD_PVIN%nsmax,YD_PVIN%nmsmax,YD_PVIN%ns3d,YD_PVIN%ns2d,YD_PVIN%ns1d,CVA_DATA%NGRBVAR)
-YL_ZSPEC=YD_PVIN%initcv%data(:)
+CALL ALLOCATE_SPEC(YL_ZSPEC, YD_PVIN%STRUCT%NFLEVL, YD_PVIN%STRUCT%NFLEVG, &
+ & YD_PVIN%STRUCT%NUMP, YD_PVIN%STRUCT%MYMS, YD_PVIN%NSMAX, YD_PVIN%NMSMAX, &
+ & YD_PVIN%STRUCT%NALLMS,YD_PVIN%STRUCT%NPTRMS,YD_PVIN%STRUCT%NUMLL, &
+ & YD_PVIN%STRUCT%NPTRLL, YD_PVIN%STRUCT%NPSURF,YD_PVIN%NS3D,YD_PVIN%NS2D, &
+ & YD_PVIN%STRUCT%NGRB)
+YL_ZSPEC=YD_PVIN%INITCV%DATA(:)
 
 !     ------------------------------------------------------------------
 
-DO jf=1,YL_ZSPEC%ns3d
-  DO jnm=1,YL_ZSPEC%nspec2
-    im=YRLEP%MVALUE(jnm)
-    in=YRLAP%NVALUE(jnm)
-    ikstar=FKSTAR(in,im,YL_ZSPEC%nsmax,YL_ZSPEC%nmsmax)
-    IF (ikstar>=KWTRMIN .AND. ikstar<=KWTRMAX) THEN
-      YL_ZSPEC%sp3d(:,jnm,jf) = 0.0_JPRB
+DO JF=1,YL_ZSPEC%NS3D
+  DO JNM=1,YL_ZSPEC%NSPEC2
+    IM=YRLEP%MVALUE(JNM)
+    IN=YRLAP%NVALUE(JNM)
+    IKSTAR=FKSTAR(IN,IM,YL_ZSPEC%NSMAX,YL_ZSPEC%NMSMAX)
+    IF (IKSTAR>=KWTRMIN .AND. IKSTAR<=KWTRMAX) THEN
+      YL_ZSPEC%SP3D(:,JNM,JF) = 0.0_JPRB
     ENDIF
   ENDDO
 ENDDO
 
-DO jf=1,YL_ZSPEC%ns2d
-  DO jnm=1,YL_ZSPEC%nspec2
-    im=YRLEP%MVALUE(jnm)
-    in=YRLAP%NVALUE(jnm)
-    ikstar=FKSTAR(in,im,YL_ZSPEC%nsmax,YL_ZSPEC%nmsmax)
-    IF (ikstar>=KWTRMIN .AND. ikstar<=KWTRMAX) THEN
-      YL_ZSPEC%sp2d(jnm,jf) = 0.0_JPRB
+DO JF=1,YL_ZSPEC%NS2D
+  DO JNM=1,YL_ZSPEC%NSPEC2
+    IM=YRLEP%MVALUE(JNM)
+    IN=YRLAP%NVALUE(JNM)
+    IKSTAR=FKSTAR(IN,IM,YL_ZSPEC%NSMAX,YL_ZSPEC%NMSMAX)
+    IF (IKSTAR>=KWTRMIN .AND. IKSTAR<=KWTRMAX) THEN
+      YL_ZSPEC%SP2D(JNM,JF) = 0.0_JPRB
     ENDIF
   ENDDO
 ENDDO
 
-YD_PVIN%initcv%data(:)=YL_ZSPEC
+YD_PVIN%INITCV%DATA(:)=YL_ZSPEC
 
 IF (KWTRMIN > 0) THEN
-  DO jf=1,YL_ZSPEC%ns1d
-    YL_ZSPEC%sp1d(:,jf) = 0.0_JPRB
+  DO JF=1,YL_ZSPEC%NS1D
+    YL_ZSPEC%SP1D(:,JF) = 0.0_JPRB
   ENDDO
-  IF (YD_PVIN%lam1d) YD_PVIN%lamcv(:) = 0.0_JPRB
+  IF (YD_PVIN%LAM1D) YD_PVIN%LAMCV(:) = 0.0_JPRB
 ENDIF
 
 CALL DEALLOCATE_SPEC(YL_ZSPEC)
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ESPTRLCZ',1,ZHOOK_HANDLE)
 END SUBROUTINE ESPTRLCZ

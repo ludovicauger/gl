@@ -16,6 +16,6 @@ CREATE VIEW robhdr_grid_distribute AS
          gp_number UPDATED,             // MDB_GP_NUMBER hdr
          distribtype,
   FROM   hdr
-  WHERE  distribtype > 0                // only observations on the model grid
+  WHERE  distribtype IS NOT NULL AND distribtype > 0 // only observations on the model grid
 ;
 

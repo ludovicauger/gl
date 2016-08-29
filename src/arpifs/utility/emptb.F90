@@ -1,4 +1,4 @@
-SUBROUTINE EMPTB(KWRDS,POUT,PBUF,KSTA,KEXPAND,KEXPB)
+SUBROUTINE EMPTB(KWRDS,POUT,PBUF,KSTA)
 
 !**** *EMPTB  *  - Unpack ot just copy from buffer
 
@@ -16,9 +16,6 @@ SUBROUTINE EMPTB(KWRDS,POUT,PBUF,KSTA,KEXPAND,KEXPB)
 !                             PBUF    - buffer containing (packed) data
 !                             KSTA    - start adress in buffer,
 !                                       updated by routine
-!                             KEXPAND - packing factor (1 to 4)
-!                             KEXPB   - number of bits for exponent in
-!                                       packed data
 
 !        Implicit arguments : None
 !        --------------------
@@ -53,8 +50,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KWRDS
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: POUT(KWRDS) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBUF(:) 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KSTA 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KEXPAND 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KEXPB 
 
 INTEGER(KIND=JPIM) :: J
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -66,19 +61,10 @@ IF (LHOOK) CALL DR_HOOK('EMPTB',0,ZHOOK_HANDLE)
 !*       1.    UNPACK DATA.
 !              ------------
 
-!*       1.1   NO PACKING
-IF(KEXPAND == 1) THEN
-  DO J=1,KWRDS
-    POUT(J)=PBUF(KSTA+J-1)
-  ENDDO
-  KSTA=KSTA+KWRDS
-
-!*       1.2   PACKING 2 TO 1
-ELSEIF(KEXPAND == 2) THEN
-  CALL EXPAND21(KWRDS,PBUF(KSTA),POUT,KEXPB,1)
-  KSTA=KSTA+(KWRDS+1)/2
-
-ENDIF
+DO J=1,KWRDS
+  POUT(J)=PBUF(KSTA+J-1)
+ENDDO
+KSTA=KSTA+KWRDS
 
 !     ------------------------------------------------------------------
 

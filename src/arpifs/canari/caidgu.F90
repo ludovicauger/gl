@@ -1,4 +1,4 @@
-SUBROUTINE CAIDGU
+SUBROUTINE CAIDGU(YDDIMV)
 !****-------------------------------------------------------------------
 !****   CAIDGU : Impression des moyennes, ecart-types et extrema
 !****   ------
@@ -28,39 +28,49 @@ SUBROUTINE CAIDGU
 !**      R. El Khatib 08-Aug-2011 Ensure bit-reproductibility with MPI.
 !    R. El Khatib 08-Aug-20011 : management of relative extrema : we select the
 !                 smallest pair (lat,lon) in order to ensure bit-reproductibility
+!    T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!    K. Yessad (July 2014): Rename some variables.
 !****-------------------------------------------------------------------
 
+USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-USE YOMDIMV  , ONLY : NFLEVG
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NTASKS   ,NPROC
-USE YOMMP0   , ONLY : MYPROC
+USE YOMCT0   , ONLY : NTASKS_CANARI
+USE YOMMP0   , ONLY : MYPROC, NPROC
 USE YOMTAG   , ONLY : MTAGGSUM
 USE YOMANCS  , ONLY : RDEGREES
 USE QAPDGU   , ONLY : JPNUMAX  ,NBPOINT  ,RMOY1    ,RMOY2    ,&
  & RMIN     ,RMAX     ,RPLACE   ,NBNIV    ,CNAME  
 USE MPL_MODULE, ONLY : MPL_SEND, MPL_RECV
 
+!-----------------------------------------------------------------------
+
 IMPLICIT NONE
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 INTEGER(KIND=JPIM) :: IPOIN(JPNUMAX), IZPOIN(JPNUMAX)
-REAL(KIND=JPRB) ::    ZMOY1(NFLEVG,JPNUMAX), ZMOY2(NFLEVG,JPNUMAX)
-REAL(KIND=JPRB) ::    ZMIN(NFLEVG,JPNUMAX), ZMAX(NFLEVG,JPNUMAX)
-REAL(KIND=JPRB) ::    ZLACE(NFLEVG,JPNUMAX,4), ZZLACE(NFLEVG,JPNUMAX,4)
-REAL(KIND=JPRB) ::    ZZMOY1(NFLEVG,JPNUMAX), ZZMOY2(NFLEVG,JPNUMAX)
-REAL(KIND=JPRB) ::    ZZMIN(NFLEVG,JPNUMAX), ZZMAX(NFLEVG,JPNUMAX)
+REAL(KIND=JPRB) ::    ZMOY1(YDDIMV%NFLEVG,JPNUMAX), ZMOY2(YDDIMV%NFLEVG,JPNUMAX)
+REAL(KIND=JPRB) ::    ZMIN(YDDIMV%NFLEVG,JPNUMAX), ZMAX(YDDIMV%NFLEVG,JPNUMAX)
+REAL(KIND=JPRB) ::    ZLACE(YDDIMV%NFLEVG,JPNUMAX,4), ZZLACE(YDDIMV%NFLEVG,JPNUMAX,4)
+REAL(KIND=JPRB) ::    ZZMOY1(YDDIMV%NFLEVG,JPNUMAX), ZZMOY2(YDDIMV%NFLEVG,JPNUMAX)
+REAL(KIND=JPRB) ::    ZZMIN(YDDIMV%NFLEVG,JPNUMAX), ZZMAX(YDDIMV%NFLEVG,JPNUMAX)
 
 INTEGER(KIND=JPIM) :: IERR, ITAG1,ITAG2, ITAG3, ITAG4, ITAG5, ITAG6, IROC
 INTEGER(KIND=JPIM) :: JROC, JTASK, JZ, JNUM, ITAG7, ITAG8, ITAG9 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!-----------------------------------------------------------------------
+
 #include "abor1.intfb.h"
+
+!-----------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CAIDGU',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG)
+!-----------------------------------------------------------------------
 
 !**---------------------------------------------------------------------
 !**  - 1 - Globalisation des resultats si memoire non distribuee.
 !**        -----------------------------------------------------
-
-IF (LHOOK) CALL DR_HOOK('CAIDGU',0,ZHOOK_HANDLE)
 
 !*     2.1   initialisations
 
@@ -73,7 +83,7 @@ IF (LHOOK) CALL DR_HOOK('CAIDGU',0,ZHOOK_HANDLE)
 
 !*     2.2   nombre de donnees
 
-  DO JTASK = 1 , NTASKS
+  DO JTASK = 1 , NTASKS_CANARI
     DO JNUM = 1 , JPNUMAX
       IPOIN(JNUM) = IPOIN(JNUM) + NBPOINT(JNUM,JTASK)
     ENDDO
@@ -81,7 +91,7 @@ IF (LHOOK) CALL DR_HOOK('CAIDGU',0,ZHOOK_HANDLE)
 
 !*     2.3   moments du premier et second ordre + extrema et localisation en radians
 
-  DO JTASK = 1 , NTASKS
+  DO JTASK = 1 , NTASKS_CANARI
     DO JNUM = 1 , JPNUMAX
 !DIR$ SHORTLOOP
       DO JZ = 1 , NBNIV(JNUM)
@@ -260,18 +270,20 @@ IF (MYPROC == 1) THEN
 ENDIF
 
 901 FORMAT(/,' Renseignements fournis par CAIDGU pour le champ ',&
- & A16,' sur ',I6, ' points')  
+ & A16,' sur ',I7, ' points')  
 902 FORMAT('  ----------------------------------------------',&
  & '------------------------------------------------',/,&
  & ' | niv.     moyenne    ecart-type     minimum   ',&
  & '  lat.     lon.      maximum     lat.     lon.  |',/,&
  & '  ----------------------------------------------',&
  & '------------------------------------------------')  
-903 FORMAT(' |  ',I2,'  | ',E10.4,' | ',E10.4,' | ',E10.4,' | ',&
+903 FORMAT(' | ',I3,'  | ',E10.4,' | ',E10.4,' | ',E10.4,' | ',&
  & F6.2,' | ',F6.2,' | ',E10.4,' | ',F6.2,' | ',F6.2,' |')  
 904 FORMAT('  ----------------------------------------------',&
  & '------------------------------------------------')  
 
 !**---------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('CAIDGU',1,ZHOOK_HANDLE)
 END SUBROUTINE CAIDGU
+

@@ -1,14 +1,15 @@
 #ifdef ODB_API_SUPPORT
+#include "Odb2Odb1.h"
+
 #include <iostream>
 #include <sstream>
-#include "Odb2Odb1.h"
-#include "oda.h"
-#include "odbcapi.h"
-#include "MetaDataReaderIterator.h"
-#include "MetaDataReader.h"
 
+#include "odb_api/Select.h"
+#include "odb_api/MetaDataReaderIterator.h"
+#include "odb_api/MetaDataReader.h"
 
 using namespace std;
+using namespace eckit;
 
 extern "C" {
 //=================================
@@ -175,7 +176,7 @@ void Odb2Odb1::computeBodyCount(const PathName &db)
     MDR::iterator end = mdReader.end();
     for (; it != end; ++it)
     {
-        MetaData &md = it->columns();
+        const MetaData &md = it->columns();
         n += md.rowsNumber();
     }
     bodylen_.resize(n,0);
@@ -232,8 +233,8 @@ void Odb2Odb1::create()
    PathName inputfile;
    std::stringstream out;
    out << np;
-   inputfile = prefixInputfile_  + "_" + out.str() + ".odb";  
-   if (inputfile.exist()) {
+   inputfile = prefixInputfile_  + "." + out.str() + ".odb";  
+   if (inputfile.exists()) {
      Log::info() << " Processing pools : " << np << " with file " << inputfile << endl;
      computeHdrCount(inputfile);
      computeBodyCount(inputfile);
@@ -244,7 +245,7 @@ void Odb2Odb1::create()
      c_bodylen.len=bodylen_.size();
      c_bodylen.array = &bodylen_[0];
 
-     odb_fill_f90(handle_, inputfile.c_str(), &c_hdrlen,&c_bodylen, tableList_, masterKey_.c_str(), masterKey_.size(), np);
+     odb_fill_f90(handle_, string(inputfile).c_str(), &c_hdrlen,&c_bodylen, tableList_, masterKey_.c_str(), masterKey_.size(), np);
      // update links for this pool
      map<string, int>::const_iterator it;
      for(it = tableList_.begin(); it != tableList_.end(); ++it)

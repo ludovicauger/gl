@@ -6,7 +6,7 @@
 # fortran language at that time)
 # For more details see: see http://www.gnu.org/s/autoconf/
 # Maybe later (if someone in the L2BP team finds time to do so) we
-# can change this first attempt into a proper configure script.
+# can change this.
 #
 # However, to make life easy for installers of this software, a script
 # with similar name and functionality is provided to allow easy
@@ -15,9 +15,13 @@
 # This makes it possible to use the default sequence:
 #   ./configure
 #   make
-#   make install [uses default location "../install" for now]
+#   make install
 #
-# J. de Kloe, 11-Nov-2011.
+# To display possible switches that control all sorts of compilation
+# and installation settings, issue this command:
+#   ./configure --help
+#
+# J. de Kloe, 23-Jun-2014.
 #
 ##############################################################################
 #
@@ -27,6 +31,11 @@
 # 06-Nov-2012 J. de Kloe  add commandline options for both the datapacks
 # 14-Nov-2012 J. de Kloe  fix small status check bug reported by Matic
 # 28-Nov-2012 J. de Kloe  extra check on success of datapack installation
+# 27-Jan-2014 J. de Kloe  add option to set dir for eecfi library
+# 11-Mar-2014 M. Rennie   add extra check on USEEECFI
+# 09-Apr-2014 J. de Kloe  add --debugflags/--nodebugflags option
+# 05-Jun-2014 J. de Kloe  add else clause to instruct the user what to do
+#                         in case the getopt command is not present.
 #
 ##############################################################################
 
@@ -47,12 +56,29 @@ set FORTRANCOMPILER   = gfortran
 set BINARYDATAPACKDIR = defaultlocation
 set TESTDATAPACKDIR   = defaultlocation
 set GETOPTCMD         = getopt
+set EECFIDIR          = ../../ee_cfi_software/
+set USEDEBUGFLAGS     = True
 
 # first make sure getopt is installed
 set USEGETOPT = False
 $GETOPTCMD --version > /dev/null
 if ( $status == 0 ) then
     set USEGETOPT = True
+else
+  set LineNumberOfFirstExit =  `grep -n 'exit 1' configure | cut -d':' -f1 | head -2|tail -1`
+  echo "Error: the getopt command: [${GETOPTCMD}]"
+  echo "       could not be found on this system."
+  echo ""
+  echo "       If you wish to be able to modify the default settings, "
+  echo "       you must provide a working getopt command."
+  echo ""
+  echo "       As alternative you can modify the defaults defined in"
+  echo "       this configure script manually using some text editor."
+  echo ""
+  echo "       To enable installation using default settings only,"
+  echo "       or with manually edited defaults, disable the exit command"
+  echo "       on line ${LineNumberOfFirstExit} of this script."
+  exit 1
 endif
 
 # inspect the current OS
@@ -74,8 +100,8 @@ endif
 if ( "$USEGETOPT" == "True" ) then
   echo 'using getopt'
 
-  set SHORTOPTS = "b:ef:hp:st:"
-  set LONGOPTS  = "binarydatapackdir:,eecfi,fc:,fortrancompiler:,help,prefix:,simple,testdatapackdir:"
+  set SHORTOPTS = "b:ef:hp:st:i:dn"
+  set LONGOPTS  = "binarydatapackdir:,eecfi,fc:,fortrancompiler:,help,prefix:,simple,testdatapackdir:,eecfidir:,debugflags,nodebugflags"
 
   # TODO: other options to implement:
   # --buildonly-ee-to-bufr-converter
@@ -137,6 +163,21 @@ if ( "$USEGETOPT" == "True" ) then
       set TESTDATAPACKDIR = $2:q
       shift ; shift
       breaksw
+    case -i:
+    case --eecfidir:
+      set EECFIDIR = $2:q
+      shift ; shift
+      breaksw
+    case -d:
+    case --debugflags:
+      set USEDEBUGFLAGS = True
+      shift
+      breaksw
+    case -n:
+    case --nodebugflags:
+      set USEDEBUGFLAGS = False
+      shift
+      breaksw
     case --:
       # -- signals the end of the list of arguments
       shift
@@ -156,12 +197,13 @@ echo USEEECFI          = $USEEECFI
 echo FORTRANCOMPILER   = $FORTRANCOMPILER
 echo BINARYDATAPACKDIR = $BINARYDATAPACKDIR
 echo TESTDATAPACKDIR   = $TESTDATAPACKDIR
+echo EECFIDIR          = $EECFIDIR
+echo USEDEBUGFLAGS     = $USEDEBUGFLAGS
 
 #TODO:
 #export choices to a file for later use by the install script
 
 # make sure all scripts that we might need are executable
-# to check later which of these can/should be moved into the Scripts dir
 chmod u+x ./Scripts/*
 
 # make symlinks from Makefile.aeolus to Makefile in all directories
@@ -189,6 +231,10 @@ case xlf90:
   # use xlf90 on ecgate
   source ./Scripts/use_xlf90
   breaksw
+case crayftn:
+  # use crayftn on cray
+  source ./Scripts/use_crayftn
+  breaksw
 default:
   echo ""
   echo "ERROR: the selected fortran compiler: $FORTRANCOMPILER"
@@ -204,6 +250,26 @@ if ( "$USEEECFI" == "True" ) then
   ./Scripts/use_ee_cfi_software.sc
 else
   ./Scripts/use_simple_xml.sc
+endif
+
+# try to symlink to the ee_cfi dir provided by the user
+#set EECFIDIR          = ../../ee_cfi_software/
+if ( "$USEEECFI" == "True" ) then
+   if (!(-e "ee_cfi_software")) then
+      if (-e "${EECFIDIR}") then
+         ln -s ${EECFIDIR} ee_cfi_software
+      else
+         echo "ee_cfi_software directory not found\!"
+         echo "Could not find: ${EECFIDIR}"
+         echo "Please use: configure -e --eecfidir=<dir>"
+         echo "to point to the correct location,"
+         echo "If you wish to compile without this library,"
+         echo "please don't use the -e, --eecfi, -i and -eecfidir options"
+         exit 1
+      endif
+   else
+      echo "symlink to ${EECFIDIR} already exists"
+   endif
 endif
 
 # try to symlink the binary datapack, assuming it is available next to the
@@ -222,7 +288,7 @@ if (!(-e "${datapackname}")) then
       echo "Binary datapack not found\!"
       echo "Could not find: ${DIR_TO_USE}/${datapackname}"
       echo "Compilation is not possible without this datapack\!"
-      echo" Please use: configure --binarydatapackdir=<dir>"
+      echo "Please use: configure --binarydatapackdir=<dir>"
       echo "to point to the correct location."
       exit 1
    endif
@@ -275,6 +341,8 @@ else
   echo "skipping installation of installtest"
 endif
 
+setenv AEOLUS2B_USEDEBUGFLAGS $USEDEBUGFLAGS
+
 ./Set_Makeoptions.sc
 
 echo '-----------------------------'
@@ -283,20 +351,24 @@ echo '-----------------------------'
 echo ''
 echo 'Now you can issue the usual commands:'
 echo ''
-echo '    make -f Makefile.aeolus'
-echo '    make -f Makefile.aeolus test'
-echo '    make -f Makefile.aeolus install'
+echo '    make'
+echo '    make test'
+echo '    make install'
 echo ''
 echo 'to build, test and install the L2BP software'
 echo ''
 echo 'In case you wish to save the screen outputs to file, issue commands'
 echo 'like these (for csh users):'
 echo ''
-echo '   (make -f Makefile.aeolus > build_L2BP.log) > & build_L2BP.stderrlog'
+echo '   (make         > build_L2BP.log  ) > & build_L2BP.stderrlog'
+echo '   (make test    > test_L2BP.log   ) > & test_L2BP.stderrlog'
+echo '   (make install > install_L2BP.log) > & install_L2BP.stderrlog'
 echo ''
 echo 'or like these (for sh/bash users):'
 echo ''
-echo '   t.b.d.'
+echo '   make         > build_L2BP.log   2>  build_L2BP.stderrlog'
+echo '   make test    > test_L2BP.log    2>  test_L2BP.stderrlog'
+echo '   make install > install_L2BP.log 2>  install_L2BP.stderrlog'
 echo ''
 echo '-----------------------------'
 
@@ -330,6 +402,11 @@ usage:
   echo "                      use ee-cfi library in stead of its simple"
   echo "                      fortran replacement. Default is simple."
   echo ""
+  echo "    -i              :"
+  echo "    --eecfidir=<dir>:"
+  echo "                      indicate in which dir the ee-cfi library"
+  echo "                      to be used is installed."
+  echo ""
   echo "    -s              :"
   echo "    --simple        :"
   echo "                      use simple fortran library in stead of"
@@ -346,10 +423,16 @@ usage:
   echo "                      can be found."
   echo "                      Default is ../../<installtest.tar.gz>"
   echo ""
+  echo "    -d <dir>        :"
+  echo "    --debugflags    :"
+  echo "                      use debug flags during the compilation stage"
+  echo "                      to generate warnings about the fortran and"
+  echo "                      c code (for development purposes)"
+  echo ""
+  echo "    -n <dir>        :"
+  echo "    --nodebugflags  :"
+  echo "                      disable all debug flags during the compilation"
+  echo "                      stage"
+  echo ""
   exit 1
 
-
-t:
-b:
---testdatapack
---binarydatapack

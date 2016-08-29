@@ -43,6 +43,9 @@ module L2B_AuxPar_DataStructure
   ! 22-Sep-2011 J. de Kloe added BRC_Grouping_Params
   ! 22-Sep-2011 J. de Kloe remove warmup_pulse_min_height switch
   ! 05-Jan-2012 J. de Kloe small reorder of constant parameters
+  ! 15-Aug-2013 M. Rennie  Add new option for Mie error quantifier
+  ! 10-Feb-2014 J. de Kloe adapt case statements to F90 standard
+  ! 02-Jul-2015 J. de Kloe add Max_Analysis_Time_Diff parameter
   !
   !  #]
   !  #[ modules used
@@ -211,15 +214,15 @@ module L2B_AuxPar_DataStructure
   integer(IntAuc), parameter :: Scat_Ratio_Dont_Use         = 99
   
   ! posible sources for extinction by particles
-  integer, parameter :: PartExt_Method_Undefined   = 0
-  integer, parameter :: PartExt_Method_Old         = 1
-  integer, parameter :: PartExt_Method_Iterative   = 2
+  integer(IntAuc), parameter :: PartExt_Method_Undefined   = 0
+  integer(IntAuc), parameter :: PartExt_Method_Old         = 1
+  integer(IntAuc), parameter :: PartExt_Method_Iterative   = 2
 
   ! posible sources for extinction by molecules (and also backscatter
   ! which only has the added factor 8*pi/3)
-  integer, parameter :: MolExt_Method_Undefined    = 0
-  integer, parameter :: MolExt_Method_Parametrised = 1
-  integer, parameter :: MolExt_Method_Proper       = 2
+  integer(IntAuc), parameter :: MolExt_Method_Undefined    = 0
+  integer(IntAuc), parameter :: MolExt_Method_Parametrised = 1
+  integer(IntAuc), parameter :: MolExt_Method_Proper       = 2
 
   TYPE Error_Quantifier_Params_type
      integer(IntAuc) :: ErrorQuantMethod_Mie
@@ -233,6 +236,7 @@ module L2B_AuxPar_DataStructure
   integer(IntAuc), parameter :: ErrorQuantMethod_Mie_undefined  = 0
   integer(IntAuc), parameter :: ErrorQuantMethod_Mie_1Bweighted = 1
   integer(IntAuc), parameter :: ErrorQuantMethod_Mie_core_sens  = 2
+  integer(IntAuc), parameter :: ErrorQuantMethod_Mie_core_sens2 = 3
   !                             1234567890123456789012345678901
 
   ! allowed enum values for ErrorQuantMethod_Rayleigh
@@ -347,10 +351,12 @@ module L2B_AuxPar_DataStructure
      integer(IntAuc) :: Matchup_Method
      integer(IntAul) :: Max_Allowed_Time_Diff ! in [s]
      integer(IntAul) :: Max_Allowed_Distance  ! in [km]
+     integer(IntAul) :: Max_Analysis_Time_Diff ! in [s] ! not used if zero
   END TYPE AMD_Matchup_Params_type
 
   character(len=*), parameter :: unit_Coll_Dist_Thresh = "km"
   character(len=*), parameter :: unit_Coll_Time_Diff   = "s"
+  character(len=*), parameter :: unit_An_Time_Diff     = "s"
 
   ! allowed enum values for Matchup_Method
   integer(IntAuc), parameter :: Matchup_Method_undefined  = 0
@@ -1931,6 +1937,8 @@ contains
        ErrorQuantMethod_Mie_Text = "ErrorQuantMethod_Mie_1Bweighted"
     case(ErrorQuantMethod_Mie_core_sens)
        ErrorQuantMethod_Mie_Text = "ErrorQuantMethod_Mie_core_sens"
+    case(ErrorQuantMethod_Mie_core_sens2)
+       ErrorQuantMethod_Mie_Text = "ErrorQuantMethod_Mie_core_sens2"
     case default
        call logmsg(log_error,"ERROR in Get_ErrorQuantMethod_Mie_Text "//&
                    "unknown enum value for ErrorQuantMethod_Mie")
@@ -1992,6 +2000,8 @@ contains
        ErrorQuantMethod_Mie = ErrorQuantMethod_Mie_1Bweighted
     case("ErrorQuantMethod_Mie_core_sens")
        ErrorQuantMethod_Mie = ErrorQuantMethod_Mie_core_sens
+    case("ErrorQuantMethod_Mie_core_sens2")
+       ErrorQuantMethod_Mie = ErrorQuantMethod_Mie_core_sens2
     case default
        call logmsg(log_error,"ERROR in Get_ErrorQuantMethodMie_Code: "//&
             "invalid setting for ErrorQuantMethod_Mie: ["//&
@@ -3327,10 +3337,11 @@ contains
     !  #[
     TYPE(AMD_Matchup_Params_type), intent(out) :: AMD_Matchup_Params
 
-    AMD_Matchup_Params%Matchup_Method        = Matchup_Method_undefined
-    AMD_Matchup_Params%Max_Allowed_Time_Diff = 0
-    AMD_Matchup_Params%Max_Allowed_Distance  = 0
-
+    AMD_Matchup_Params%Matchup_Method         = Matchup_Method_undefined
+    AMD_Matchup_Params%Max_Allowed_Time_Diff  = 0
+    AMD_Matchup_Params%Max_Allowed_Distance   = 0
+    AMD_Matchup_Params%Max_Analysis_Time_Diff = 0
+    
   end subroutine Init_AMD_Matchup_Params
     !  #]
 
@@ -3366,6 +3377,13 @@ contains
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Max_Allowed_Distance  = "//trim(str_IntAul)//&
          " ["//trim(unit_Coll_Dist_Thresh)//"]"
+
+    call SetIntAul_or_Missing(AMD_Matchup_Params%Max_Analysis_Time_Diff,&
+                              str_IntAul,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Max_Analysis_Time_Diff = "//trim(str_IntAul)//&
+         " ["//trim(unit_An_Time_Diff)//"]"
 
     return
 
@@ -3420,6 +3438,12 @@ contains
     call GetIntAul_from_xml_tree(xml_tree,path,&
          AMD_Matchup_Params%Max_Allowed_Distance,error_flag,&
          unit=unit_Coll_Dist_Thresh)
+    IF (error_flag .ne. no_error) return
+
+    path = trim(xml_path)//"/Max_Analysis_Time_Diff"
+    call GetIntAul_from_xml_tree(xml_tree,path,&
+         AMD_Matchup_Params%Max_Analysis_Time_Diff,error_flag,&
+         unit=unit_An_Time_Diff)
     IF (error_flag .ne. no_error) return
 
     return

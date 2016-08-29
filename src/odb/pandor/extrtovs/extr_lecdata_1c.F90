@@ -44,6 +44,7 @@ USE EXTR_MODULE_1C
 USE YOMCOCTP, ONLY : NGTHRB
 USE YOMVNMB, ONLY : NVNUMB
 USE YOMDB
+USE VARNO_MODULE, ONLY : VARNO
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
       IMPLICIT NONE
@@ -232,7 +233,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
         lecwagon : DO JW=MLNKH2B(JOBS),MLNKH2B(JOBS+1)-1
           IVNM=INT(ROBODY(JW,MDBVNM))    ! type d'obs
-          IF(IVNM == NVNUMB(50)) THEN      ! type d'obs
+          IF(IVNM == VARNO%RAWBT) THEN      ! type d'obs
             IC=INT(ROBODY(JW,MDBPPP))    ! channel number
             IF(IC /= 0) THEN
               ROBUTI(JO,200+IC-1)=ROBODY(JW,MDBVAR)                     ! observed Tb

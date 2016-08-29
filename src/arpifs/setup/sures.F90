@@ -39,6 +39,8 @@ SUBROUTINE SURES(KULOUT)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      Modified by R. El Khatib : 04-08-12 : print LFASTRES
 !      Modified by R. El Khatib : 04-10-12 : path for cp in movies restart
+!      K. Yessad (July 2014): Move some variables.
+!      R. El Khatib 07-Mar-2016 Pruning of ISP
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -46,21 +48,31 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULNAM
 USE YOMCT0   , ONLY : LSMSSIG, LECMWF
 USE YOMMP0   , ONLY : MYPROC
-USE YOMDYN   , ONLY : TSTEP
+USE YOMRIP   , ONLY : YRRIP
 USE YOMRES   , ONLY : JPNWST, NRESTS, N1RFS, N2RFS, NFRRES, &
- & NFLSTOP, NFLREST, LSDHM, COPY, LDELRES
+ & NFLSTOP, NFLREST, LSDHM, LDELRES
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: J
 
 REAL(KIND=JPRB) :: ZUNIT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "posnam.intfb.h"
+!     ------------------------------------------------------------------
 
+#include "posnam.intfb.h"
 #include "namres.nam.h"
+
+!      ----------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SURES',0,ZHOOK_HANDLE)
+ASSOCIATE(TSTEP=>YRRIP%TSTEP)
 !      ----------------------------------------------------------------
 
 !*       1.    SET DEFAULT VALUES.
@@ -69,7 +81,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !        1.1 Set implicit default values
 
 !     ZUNIT  : NUMBER OF SECONDS IN TIME UNIT
-IF (LHOOK) CALL DR_HOOK('SURES',0,ZHOOK_HANDLE)
 ZUNIT=3600._JPRB
 
 NFRRES=-48
@@ -80,7 +91,6 @@ DO J=0,JPNWST
 ENDDO
 LSDHM=.TRUE.
 LDELRES=.FALSE.
-COPY="cp"
 
 !        1.2 Modify default values according to LECMWF
 
@@ -124,7 +134,6 @@ WRITE(UNIT=KULOUT,FMT='('' NRESTS = '',40(1X,I1,1X))')NRESTS
 WRITE(UNIT=KULOUT,FMT='('' NFRRES = '',1X,I6)')NFRRES
 WRITE(UNIT=KULOUT,FMT='('' LSDHM = '',L2)') LSDHM
 WRITE(UNIT=KULOUT,FMT='('' LDELRES = '',L2)') LDELRES
-WRITE(UNIT=KULOUT,FMT='('' COPY = '',A10)') COPY
 
 !      -----------------------------------------------------------
 
@@ -137,5 +146,6 @@ IF(LSMSSIG) CALL IFSSIG(NFLSTOP,NFLREST,MYPROC)
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SURES',1,ZHOOK_HANDLE)
 END SUBROUTINE SURES

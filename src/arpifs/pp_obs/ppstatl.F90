@@ -28,9 +28,6 @@ SUBROUTINE PPSTATL(CDATM,KPROMA,KSTART,KPROF,KLEVP,KLOLEV,&
 
 !        PRPRES5(KPROMA,KLEVP)     - LIST OF PRESSURES                 (INPUT-T)
 
-!        Implicit arguments :
-!        --------------------
-!        Common YOMSTA
 
 !     Method.
 !     -------
@@ -51,27 +48,23 @@ SUBROUTINE PPSTATL(CDATM,KPROMA,KSTART,KPROF,KLEVP,KLOLEV,&
 !     --------------
 !        Original : 82-04-10
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCST   , ONLY : RG, RD
-USE YOMVERT  , ONLY : YRVAB
-USE YOMSTA   , ONLY : RZTROP   ,RZSTRA   ,RZSTR2   ,RZSTPO   ,&
- & RZMESO   ,RZMES2   ,RZMEPO   ,RZABOV   ,RTSUR    ,&
- & RTTROP   ,RTSTRA   ,RTSTR2   ,RTSTPO   ,RTMESO   ,&
- & RTMES2   ,RTMEPO   ,RTABOV   ,RPTROP   ,RPSTRA   ,&
- & RPSTR2   ,RPSTPO   ,RPMESO   ,RPMES2   ,RPMEPO   ,&
- & RPABOV   ,RDTDZ1   ,RDTDZ2   ,RDTDZ3   ,RDTDZ4   ,&
- & RDTDZ5   ,RDTDZ6   ,RDTDZ7   ,RDTDZ8   ,RDTDZ9   ,&
- & VZTROP   ,VZSTRA   ,VZSTR2   ,VZSTPO   ,VZMESO   ,&
- & VZMES2   ,VZMEPO   ,VZABOV   ,VTSUR    ,VTTROP   ,&
- & VTSTRA   ,VTSTR2   ,VTSTPO   ,VTMESO   ,VTMES2   ,&
- & VTMEPO   ,VTABOV   ,VPTROP   ,VPSTRA   ,VPSTR2   ,&
- & VPSTPO   ,VPMESO   ,VPMES2   ,VPMEPO   ,VPABOV   ,&
- & VDTDZ1   ,VDTDZ2   ,VDTDZ3   ,VDTDZ4   ,VDTDZ5   ,&
- & VDTDZ6   ,VDTDZ7   ,VDTDZ8   ,VDTDZ9  
-
+USE YOMVERT  , ONLY : VP00
+USE YOMSTA   , ONLY : TSTA,RDTDZ1, RDTDZ2, RDTDZ3, RDTDZ4, &
+ & RDTDZ5, RDTDZ6, RDTDZ7, RDTDZ8, RDTDZ9, RPABOV, RPMEPO, &
+ & RPMES2, RPMESO, RPSTPO, RPSTR2, RPSTRA, RPTROP, RTABOV, &
+ & RTMEPO, RTMES2, RTMESO, RTSTPO, RTSTR2, RTSTRA, RTSUR, &
+ & RTTROP, RZABOV, RZMEPO, RZMES2, RZMESO, RZSTPO, RZSTR2, &
+ & RZSTRA, RZTROP, VDTDZ1, VDTDZ2, VDTDZ3, VDTDZ4, VDTDZ5, &
+ & VDTDZ6, VDTDZ7, VDTDZ8, VDTDZ9, VPABOV, VPMEPO, VPMES2, &
+ & VPMESO, VPSTPO, VPSTR2, VPSTRA, VPTROP, VTABOV, VTMEPO, &
+ & VTMES2, VTMESO, VTSTPO, VTSTR2, VTSTRA, VTSUR , VTTROP, &
+ & VZABOV, VZMEPO, VZMES2, VZMESO, VZSTPO, VZSTR2, VZSTRA, VZTROP
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -107,6 +100,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PPSTATL',0,ZHOOK_HANDLE)
+
 !     ------------------------------------------------------------------
 
 !*       1.    Initialize
@@ -124,7 +118,7 @@ DO JJPR=1,JPPRO
     IF(JJPR == 1) THEN
       ZZ(1)=0.0_JPRB
       ZT(1)=RTSUR
-      ZP(1)=YRVAB%VP00
+      ZP(1)=VP00
       ZDTDZ(1)=RDTDZ1
     ELSEIF(JJPR == 2) THEN
       ZZ(2)=RZTROP
@@ -171,7 +165,7 @@ DO JJPR=1,JPPRO
     IF(JJPR == 1) THEN
       ZZ(1)=0.0_JPRB
       ZT(1)=VTSUR
-      ZP(1)=YRVAB%VP00
+      ZP(1)=VP00
       ZDTDZ(1)=VDTDZ1
     ELSEIF(JJPR == 2) THEN
       ZZ(2)=VZTROP
@@ -272,6 +266,5 @@ DO JLEV=KLOLEV,KLEVP
 ENDDO
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('PPSTATL',1,ZHOOK_HANDLE)
 END SUBROUTINE PPSTATL

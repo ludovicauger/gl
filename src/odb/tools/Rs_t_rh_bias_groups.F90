@@ -192,7 +192,7 @@ IF(lprint) WRITE(kout,*)'DONE read_country'
 
 ! Loop over all outstat files and read them
 
-FILE_LOOP : DO lunoutstat=100,200
+FILE_LOOP : DO lunoutstat=200,300
 
 ! Clear arrays and flags
 
@@ -773,7 +773,7 @@ CHARACTER(LEN=*) :: CQC   ! quality control information
 CHARACTER(LEN=*), DIMENSION (NXDG,NXCG) :: CNTRY ! names of categories
 CHARACTER(LEN=*), DIMENSION (NXCG) :: CDG
 CHARACTER(LEN=64) :: BLANK
-
+CHARACTER(LEN=8)  :: FILENAM
 INTEGER(4), DIMENSION (NXAL,NXLV) :: NUM     ! sample number for each angl. and level.
 
 INTEGER(4), DIMENSION (NXCG) :: NSMP,NCCC
@@ -790,10 +790,11 @@ READ_STATUS = 0
 
 write(kout,'('' open file: '',i10)') LUNIN
 call flush(kout)
-
-OPEN(LUNIN,STATUS='OLD',IOSTAT=IERR)
+WRITE(FILENAM,'(a5,I3.3)') 'fort.',LUNIN
+OPEN(LUNIN,FILE=FILENAM,STATUS='OLD',IOSTAT=IERR)
 
 IF(IERR.NE.0) THEN
+  write(kout,*) 'file not found, unit no:',LUNIN,'file= ',FILENAM
   READ_STATUS = -1
   RETURN
 ENDIF
@@ -804,11 +805,11 @@ IERR = 0
 
 READ(LUNIN,'(A32,I12,12X,A12,3X,I1)') CEXP,NCTG,CQC,IHOMO
 READ(LUNIN,'(4I12)') MINSQ,MAXSQ,ISLL,IOCR
-
 DO N=1,NCTG  ! number of station groups
 
   NCCC(N) = 1
   NN    = 1
+ 
   READ(LUNIN,*,IOSTAT=IERR)
 
   IF (IERR /= 0 ) EXIT

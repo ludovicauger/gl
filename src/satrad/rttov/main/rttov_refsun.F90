@@ -71,12 +71,10 @@ SUBROUTINE rttov_refsun( &
        & sunglint_type,   &
        & rttov_coef
 !INTF_OFF
-  USE rttov_const, ONLY :  &
-       & deg2rad,      &
-       & pi,           &
-       & gravity,      &
-       & surftype_sea, &
-       & max_sol_zen
+  USE rttov_const, ONLY : deg2rad, pi,           &
+       gravity, &
+       surftype_sea, &
+       max_sol_zen, min_exponent, max_exp_exponent
   USE yomhook, ONLY : LHOOK, DR_HOOK
   USE parkind1, ONLY : jpim, jprb
 !INTF_ON
@@ -92,6 +90,7 @@ SUBROUTINE rttov_refsun( &
   TYPE(rttov_coef     ), INTENT(IN)    :: coef
 !INTF_END
 !     End of subroutine arguments
+#include "rttov_erfcx.intfb.h"
 !       Local arrays
   REAL   (KIND=jprb) :: ff      (coef%ws_nomega)                            ! Working space
   REAL   (KIND=jprb) :: q_shad_a(size(profiles))
@@ -112,12 +111,13 @@ SUBROUTINE rttov_refsun( &
   REAL   (KIND=jprb) :: bb, aa, hinc, s2, s4     , sa     , sb, fac
   INTEGER(KIND=jpim) :: nprofiles                                           ! Number of profiles
   REAL   (KIND=JPRB) :: ZHOOK_HANDLE
+
+  REAL   (KIND=JPRB) :: beta_exponent
+
 !      real  (Kind=jprb) :: RTTOV_ERFCX
-
-#include "rttov_erfcx.intfb.h"
-
 !-----End of header-------------------------------------------------------------
   IF (LHOOK) CALL DR_HOOK('RTTOV_REFSUN', 0_jpim, ZHOOK_HANDLE)
+
   nprofiles           = size(profiles)
   fac = sqrt(2_jpim * pi)
   sunglint%s(:)%glint = 0._jprb
@@ -137,17 +137,19 @@ SUBROUTINE rttov_refsun( &
           sunglint%s(j)%wangl = 2._jprb * pi + atan(profiles(j)%s2m%v / profiles(j)%s2m%u)
         ELSE IF (profiles(j)%s2m%u == 0._jprb .AND. profiles(j)%s2m%v > 0._jprb) THEN! N.B. This doesn't work
 !sunglint(j)%wangl = atan(profiles(j)%s2m%v/profiles(j)%s2m%u)   ! when u = 0.0
-          sunglint%s(j)%wangl = 0._jprb
+          sunglint%s(j)%wangl = 0.5_jprb * pi
         ELSE IF (profiles(j)%s2m%u == 0._jprb .AND. profiles(j)%s2m%v < 0._jprb) THEN
 !sunglint(j)%wangl    =2*pi+atan(profiles(j)%s2m%v/profiles(j)%s2m%u)
-          sunglint%s(j)%wangl = 0._jprb
+          sunglint%s(j)%wangl = 1.5_jprb * pi
         ELSE
           sunglint%s(j)%wangl = 0._jprb
         ENDIF
 !-----------Compute the difference between the sun azimuth angle and the-------
 !           azimuth angle of the direction formed by the projection on the
 !           mean water surface of the surface-to-sun direction
-        sunglint%s(j)%dazng = profiles(j)%sunazangle - profiles(j)%azangle
+! Note defn of azangle in appendix V of user guide.
+!         sunglint%s(j)%dazng = profiles(j)%sunazangle - profiles(j)%azangle
+        sunglint%s(j)%dazng = profiles(j)%azangle - profiles(j)%sunazangle
         IF (sunglint%s(j)%dazng < 0) THEN
           sunglint%s(j)%dazng = sunglint%s(j)%dazng + 360._jprb
         ENDIF
@@ -185,12 +187,12 @@ SUBROUTINE rttov_refsun( &
         sunglint%s(j)%zensun = acos(1._jprb / raytracing%pathsun(ilevsur - 1, j))
         IF (sunglint%s(j)%windsp == 0._jprb) THEN
 !-----------In absence of wind the water surface is a mirror-like surface-------
-          IF (sunglint%s(j)%zensat == sunglint%s(j)%zensun .AND. sunglint%s(j)%dazng == pi) THEN
+          IF (sunglint%s(j)%zensat == sunglint%s(j)%zensun .AND. sunglint%s(j)%dazng == 180.0_jprb) THEN
             sunglint%s(j)%glint = 1._jprb
           ELSE
             sunglint%s(j)%glint = 0._jprb
           ENDIF
-        ELSE IF (sunglint%s(j)%windsp /= 0._jprb) THEN
+        ELSE
 !-----------Set up some parameters used to define the JONSWAP frequency -------
 !           spectrum of the surface wave                                       |
 !------------------------------------------------------------------------------
@@ -248,21 +250,32 @@ SUBROUTINE rttov_refsun( &
             omega_1 = (i - 1) / 10._jprb
             IF (omega_1 <= sunglint%s(j)%omega_m) sigma               = sigma_a
             IF (omega_1 > sunglint%s(j)%omega_m ) sigma               = sigma_b
-            sunglint%beta(i, j) = exp( -      &
-              & (omega_1 - sunglint%s(j)%omega_m) ** 2_jpim / (2._jprb * sigma ** 2_jpim * sunglint%s(j)%omega_m ** 2_jpim))
+
+            beta_exponent = min(&
+                 (omega_1 - sunglint%s(j)%omega_m) ** 2_jpim / &
+                 (2._jprb * sigma ** 2_jpim * sunglint%s(j)%omega_m ** 2_jpim), &
+                 max_exp_exponent)
+            sunglint%beta(i, j) = exp(-beta_exponent)
+
             IF (i == 1) THEN
-              sunglint%psi(i, j) = 0._jprb
+               sunglint%psi(i, j) = 0._jprb
             ELSE
-              sunglint%psi(i, j) = (sunglint%s(j)%alfa1 * gravity ** 2_jpim / omega_1 ** 5_jpim) *      &
-                & (exp( - (5._jprb / 4._jprb) * (sunglint%s(j)%omega_m / omega_1) ** 4_jpim)) * (k ** sunglint%beta(i, j))
+               if(sunglint%s(j)%omega_m ** 4_jpim < max_exp_exponent * omega_1 ** 4_jpim) then ! stop exp overflow
+                  sunglint%psi(i, j) = (sunglint%s(j)%alfa1 * gravity ** 2_jpim / omega_1 ** 5_jpim) * &
+                       (exp( - (5._jprb / 4._jprb) * (sunglint%s(j)%omega_m / omega_1) ** 4_jpim))
+                  ! stop beta underflow
+                  if(sunglint%beta(i, j) > min_exponent) sunglint%psi(i, j) = sunglint%psi(i, j) * (k ** sunglint%beta(i, j)) 
+               else
+                  sunglint%psi(i, j) = 0._jprb
+               endif
             ENDIF
             FF(i) = sunglint%psi(i, j) * coef%ws_k_omega(i) ** 2_jpim
           ENDDO
 !-----------Compute the Simpson's integral--------------------------------------
           bb   = 301._jprb
           aa   = 0._jprb
-          np   = 1501
-          hinc = (bb - aa) / float(2 * np)
+          np   = 1501_jpim
+          hinc = (bb - aa) / REAL(2 * np, jprb)
           sa   = ff(1)
           sb   = ff(coef%ws_nomega)
           s4   = 0._jprb
@@ -280,7 +293,9 @@ SUBROUTINE rttov_refsun( &
 !-----------Compute the rms of the slope of the facet along the X (gamma_O)----
 !           and Y (gamma_P) axis.                                              |
 !------------------------------------------------------------------------------
-          sunglint%s(j)%wangl    = sunglint%s(j)%wangl - profiles(j)%azangle * deg2rad
+! Note defn of azangle in appendix V of user guide.
+!           sunglint%s(j)%wangl    = sunglint%s(j)%wangl - profiles(j)%azangle * deg2rad
+          sunglint%s(j)%wangl    = sunglint%s(j)%wangl - mod(90.0_jprb-profiles(j)%azangle, 360.0_jprb) * deg2rad
           IF (sunglint%s(j)%wangl < 0._jprb) THEN
             sunglint%s(j)%wangl = sunglint%s(j)%wangl + 2._jprb * pi
           ENDIF
@@ -295,19 +310,25 @@ SUBROUTINE rttov_refsun( &
 !------------------------------------------------------------------------------
 !-----------First order shadowing (the slope of the facet is negative)---------
           sunglint%s(j)%gammax  = tan((sunglint%s(j)%csi - sunglint%s(j)%zensat) / 2._jprb)
-          IF (                                                                                                               &
-            & (1 / tan(abs(sunglint%s(j)%zensat)) - sunglint%s(j)%gammax * sunglint%s(j)%zensat / abs(sunglint%s(j)%zensat)) &
-            &  >= 0._jprb) THEN
+          IF (abs(sunglint%s(j)%zensat) > 0._jprb) THEN
+            IF ((1._jprb / tan(abs(sunglint%s(j)%zensat)) - &
+                sunglint%s(j)%gammax * sunglint%s(j)%zensat / abs(sunglint%s(j)%zensat)) >= 0._jprb) THEN
+              theta_fi = 1._jprb
+            ELSE
+              theta_fi = 0._jprb
+            ENDIF
+          ELSE
             theta_fi = 1._jprb
-          ELSE
-            theta_fi = 0._jprb
           ENDIF
-          IF (                                                                                                            &
-            & (1._jprb / tan(abs(sunglint%s(j)%csi)) + sunglint%s(j)%gammax * sunglint%s(j)%csi / abs(sunglint%s(j)%csi)) &
-            &  >= 0._jprb) THEN
-            theta_csi = 1._jprb
+          IF (abs(sunglint%s(j)%csi) > 0._jprb) THEN
+            IF ((1._jprb / tan(abs(sunglint%s(j)%csi)) + &
+                sunglint%s(j)%gammax * sunglint%s(j)%csi / abs(sunglint%s(j)%csi)) >= 0._jprb) THEN
+              theta_csi = 1._jprb
+            ELSE
+              theta_csi = 0._jprb
+            ENDIF
           ELSE
-            theta_csi = 0._jprb
+            theta_csi = 1._jprb
           ENDIF
           IF (abs(sunglint%s(j)%csi) > PI / 2._jprb) theta_csi = 0._jprb
 !-----------Second order shadowing (the facet cannot be seen)-------------------
@@ -329,7 +350,7 @@ SUBROUTINE rttov_refsun( &
               Q_shad_B(j)            = 1._jprb / (1._jprb + sunglint%s(j)%lambda_b)
               sunglint%s(j)%Q_shad   = Q_shad_B(j) * theta_csi
             ENDIF
-          ELSE IF ((sunglint%s(j)%ZENSAT * sunglint%s(j)%csi) > 0._jprb) THEN
+          ELSE
             sunglint%s(j)%a_shad   = (1._jprb / tan(sunglint%s(j)%ZENSAT)) / sunglint%s(j)%gamma_O
             sunglint%s(j)%b_shad   = (1._jprb / tan(abs(sunglint%s(j)%csi))) / sunglint%s(j)%gamma_O
             sunglint%s(j)%lambda_a =                                                                           &

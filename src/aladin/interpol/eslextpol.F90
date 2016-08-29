@@ -1,7 +1,7 @@
 #ifdef RS6K
 @PROCESS STRICT
 #endif
-SUBROUTINE ESLEXTPOL(YDSL,KFLDSLB,KFIXFLD,KTYP,PB1A,KMASK2)
+SUBROUTINE ESLEXTPOL(YDDIM,YDSL,KFLDSLB,KFIXFLD,KTYP,PB1A,KMASK2)
 
 !****-------------------------------------------------------------------
 !**** *ESLEXTPOL* - Communication for horizontal interpolations: 
@@ -71,13 +71,14 @@ SUBROUTINE ESLEXTPOL(YDSL,KFLDSLB,KFIXFLD,KTYP,PB1A,KMASK2)
 !        R. El Khatib  16-Feb-2012 Bugfix for B-level distribution : 
 !                      extra SL-row on the left side starts at 0, not 1.
 !        A. Bogatchev 15-04-2013 LSLDEBUG => YOMMP0
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMDIM   , ONLY : TDIM
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 !! arp/ifs dependencies to be solved later (a copy of NSTENCILWIDE and LSLDEBUG could go in structure SL_STRUCT)
-USE YOMDIM   , ONLY : NSTENCILWIDE
 USE YOMMP0   , ONLY : LSLDEBUG
 
 USE EINT_MOD , ONLY : SL_STRUCT
@@ -86,16 +87,17 @@ USE EINT_MOD , ONLY : SL_STRUCT
 
 IMPLICIT NONE
 
+TYPE(TDIM) , INTENT(INOUT) :: YDDIM
 TYPE(SL_STRUCT),   INTENT(INOUT) :: YDSL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDSLB 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFIXFLD(2) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTYP
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1A(YDSL%NASLB1,KFLDSLB,1) 
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(OUT)   :: KMASK2(YDSL%NASLB1+NSTENCILWIDE*2) 
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(OUT)   :: KMASK2(YDSL%NASLB1+YDDIM%NSTENCILWIDE*2) 
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: IEND, ILFB, ILSB, IST, JFLD, JGLLOC
+INTEGER(KIND=JPIM) :: IEND, ILFB, ILSB, IST, JFLD, JGLLOC, IENDE, JEXT
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -105,7 +107,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "check_sl_struct.intfb.h"
 
 !     ------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('ESLEXTPOL',0,ZHOOK_HANDLE)
+
+ASSOCIATE(NSTENCILWIDE=>YDDIM%NSTENCILWIDE )
 !     ------------------------------------------------------------------
 
 IF (NSTENCILWIDE==3) THEN
@@ -131,17 +136,19 @@ IF (KTYP == 1) THEN
   !        required at start/finish for interpolation star.
 
 !$OMP  PARALLEL&
-!$OMP& PRIVATE(JGLLOC,JFLD,IST,IEND)
+!$OMP& PRIVATE(JGLLOC,JFLD,IST,IEND,IENDE)
 
 !$OMP DO SCHEDULE(STATIC)
   DO JGLLOC=ILSB,ILFB
     IF (YDSL%NLOENG(JGLLOC+YDSL%NFRSTLOFF) == YDSL%NSLONL(JGLLOC)) THEN
       IST =YDSL%NSLOFF(JGLLOC)-1
       IEND=YDSL%NSLOFF(JGLLOC)+YDSL%NDLUXG
+      IENDE=YDSL%NSLOFF(JGLLOC)+YDSL%NSLONL(JGLLOC)
       DO JFLD=1,KFLDSLB
         PB1A(IST +1,JFLD,1)=PB1A(IST+2 ,JFLD,1)
-        PB1A(IEND+1,JFLD,1)=PB1A(IEND,JFLD,1)
-        PB1A(IEND+2,JFLD,1)=PB1A(IEND,JFLD,1)
+        DO JEXT=IEND,IENDE+1
+           PB1A(JEXT+1,JFLD,1)=PB1A(IEND,JFLD,1)
+        ENDDO
       ENDDO
     ELSEIF (YDSL%NSLSTA(JGLLOC) <= 0) THEN
       ! b-level modifs below /MJ+GR/
@@ -286,5 +293,6 @@ IF( LSLDEBUG) CALL CHECK_SL_STRUCT(YDSL,'ESLEXTPOL')
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ESLEXTPOL',1,ZHOOK_HANDLE)
 END SUBROUTINE ESLEXTPOL

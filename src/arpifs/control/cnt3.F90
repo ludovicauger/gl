@@ -1,4 +1,4 @@
-SUBROUTINE CNT3
+SUBROUTINE CNT3(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
 
 !**** *CNT3*  - Controls integration job at level 3
 
@@ -52,94 +52,75 @@ SUBROUTINE CNT3
 !      K. Yessad: Sep 2010: merge CMAC and CNMI + cleanings.
 !      R. El Khatib : 16-Jul-2012 Fullpos move away from STEPO
 !      H. Varella: July 2012: Read in ARPEGE format and write in RAW format
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      P. Brousseau (Apr 2014) IAU
+!      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
+!      K. Yessad (July 2014): Move some variables.
+!     F. Vana  05-Mar-2015  Support for single precision
+!      B. Bochenek (Apr 2015): Phasing: update
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+!      A. Geer      27 Jul 2015  More OOPS cleaning: VARBC by argument
+!      R. El khatib 22-Feb-2016 NSTEP passed to opdis
+
 !     ------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM, JPRB
+USE GEOMETRY_MOD , ONLY : GEOMETRY
+USE FIELDS_MOD , ONLY : FIELDS
+USE MTRAJ_MOD  , ONLY : MTRAJ
+USE PARKIND1 , ONLY : JPRD, JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NSPEC2 ,NSMAX, NPROMA
-USE YOMDIMV  , ONLY : NFLEVG, NFLEVL
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LFPART2, NCONF, NSTOP, LNF, LOBSC1, LELAM, NPROC, LECMWF
-USE YEMCT0   , ONLY : LEQLIMSAT
+USE YOMCT0   , ONLY : NCONF, LELAM
 USE YOMCT3   , ONLY : NSTEP
-USE YOMINI   , ONLY : LDFI
 USE YOMTIM   , ONLY : RSTART, RVSTART, RTIMEF
-USE YOMVAR   , ONLY : LTEST    ,LINITCV, LFEMARSF, LFEMARSF_RAW, LFEMARSD, &
-                    & LFEMARSD_WRITERAW
-USE YOMMP    , ONLY : NBSETLEV
-USE YOEPHY   , ONLY : LEO3CH, LEPCLD, LEPHYS
-USE YOERAD   , ONLY : LECO2VAR, LHGHG
-USE YOMPHY   , ONLY : LREASUR
-USE YOMSP    , ONLY : SPA3, SPA2, SPVOR, SPDIV, SPT, SPQ, SPSP, SPOR, &
-                    & SPUB, SPVB
-USE YOMVERT  , ONLY : YRVAB
-USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
-USE STOPH_MIX, ONLY : LFORCENL 
-USE YOMMCC   , ONLY : LNEMOCOUP
+USE YOMVAR   , ONLY : LFEMARSF, LFEMARSD
+USE YOEPHY   , ONLY : YREPHY
 USE GFL_SUBS_MOD, ONLY : DEACT_CLOUD_GFL, REACT_CLOUD_GFL
-USE YOMGFL  , ONLY : GFL
-USE YOM_YGFL , ONLY : YQ
+USE YOMFP_SERV, ONLY : FP_SERV_C001
+USE VARBC_CLASS, ONLY : CLASS_VARBC
 
 !      -----------------------------------------------------------
 
 IMPLICIT NONE
 
-LOGICAL :: LLOVER
 
-REAL(KIND=JPRB) :: ZCT, ZVT, ZWT
-REAL(KIND=JPRB), ALLOCATABLE :: ZSPA3(:,:,:), ZSPA2(:,:)
-REAL(KIND=JPRB), ALLOCATABLE :: ZSP3D(:,:,:), ZSP2D(:,:)
-REAL(KIND=JPRB), ALLOCATABLE :: ZSPQ1(:,:),ZSPQ2(:,:), ZSPQ(:,:)
-REAL(KIND=JPRB), ALLOCATABLE :: ZPUB(:,:),ZPVB(:,:)
+TYPE(GEOMETRY), INTENT(INOUT)   :: YDGEOMETRY
+TYPE(FIELDS), INTENT(INOUT)  :: YDFIELDS
+TYPE(MTRAJ), INTENT(INOUT)   :: YDMTRAJ
+TYPE(CLASS_VARBC), INTENT(INOUT) :: YDVARBC
 
-INTEGER(KIND=JPIM) :: JLEV
+REAL(KIND=JPRD) :: ZCT, ZVT, ZWT
 
-CHARACTER (LEN = 9) ::  CLCONF
+CHARACTER (LEN=9)   :: CLCONF
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      -----------------------------------------------------------
 
 #include "user_clock.h"
 
-#include "edir_trans.h"
 #include "cnt4.intfb.h"
-#include "pertsekf_v2.intfb.h"
-#include "cprep4.intfb.h"
-#include "csta.intfb.h"
-#include "dfi.intfb.h"
-#include "elsac.intfb.h"
 #include "opdis.intfb.h"
-#include "reresf.intfb.h"
-#include "spnorm.intfb.h"
 #include "su3yom.intfb.h"
-#include "su4fpos.intfb.h"
-#include "sueqlimsat.intfb.h"
-#include "suforce.intfb.h"
-#include "supong.intfb.h"
-#include "swap73.intfb.h"
-#include "updo3ch.intfb.h"
-#include "updrgas.intfb.h"
-#include "upspec.intfb.h"
-#include "grbspa.intfb.h"
-#include "grbspa_mf.intfb.h"
-#include "suinif.intfb.h"
-#include "ininemo.intfb.h"
-#include "writetmp.intfb.h"
+#include "cnt3_femars.intfb.h"
+#include "cnt3_glo.intfb.h"
+#include "cnt3_lam.intfb.h"
 
 !      -----------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CNT3',0,ZHOOK_HANDLE)
-!      -----------------------------------------------------------
 
+!      -----------------------------------------------------------
+  
 !*       1.    Initialize LEVEL 3 COMMONS.
 !              ---------------------------
-
+  
 WRITE(UNIT=NULOUT,FMT='('' START CNT3'')')
 CALL SU3YOM
-IF (LEPHYS) THEN
-  IF (LEPCLD) THEN
-    CALL REACT_CLOUD_GFL
+IF (YREPHY%LEPHYS) THEN
+  IF (YREPHY%LEPCLD) THEN
+    CALL REACT_CLOUD_GFL(YDGEOMETRY%YRDIMV)
   ELSE
-    CALL DEACT_CLOUD_GFL
+    CALL DEACT_CLOUD_GFL(YDGEOMETRY%YRDIMV)
   ENDIF
 ENDIF
 
@@ -155,223 +136,20 @@ IF(NCONF == 1.OR.NCONF == 302) THEN
   ZCT=ZCT-RSTART
   ZVT=ZVT-RVSTART
   ZWT=ZWT-RTIMEF
-  CALL OPDIS(CLCONF,'CNT3    ',ZCT,ZVT,ZWT,RSTART,RTIMEF)
+  CALL OPDIS(CLCONF,'CNT3    ',ZCT,ZVT,ZWT,RSTART,RTIMEF,NSTEP)
 ENDIF
 
-!      -----------------------------------------------------------
-
-!*       3.    TASKS BEFORE INTEGRATION
-!              -------------------------
-
-IF (.NOT.LELAM) THEN
-
-  !*     3.1   Spherical geometry
-
-  ! * restart and some other operations:
-  IF ((NCONF == 1.OR.NCONF == 302).AND..NOT.LFPART2) THEN
-    CALL RERESF
-    ! SETUP OZONE CHEMISTRY IN CASE OF RESTART
-    IF(.NOT.LNF.AND.LEO3CH) THEN
-      CALL UPDO3CH
-    ENDIF
-    IF(.NOT.LNF.AND.(LECO2VAR.OR.LHGHG)) THEN
-      CALL UPDRGAS
-    ENDIF
-  ELSE
-    LNF=.TRUE.
-  ENDIF
-
-  ! * start:
-  IF (LNF) THEN
-    IF (LFORCENL) CALL SUFORCE
-    CALL CSTA
-  ENDIF
-
-  ! * perturb initial conditions for the SEKF run:
-  IF (NCONF == 302) THEN
-    CALL PERTSEKF_V2
-  ENDIF
-
-  ! * OASIS3 check:
-#ifdef WITH_OASIS
-  CALL SETOASIS3
-#endif
-
-  !* NEMO initialization.
-  IF (LNEMOCOUP) CALL ININEMO
-
-  ! * update spectral array:
-  IF (.NOT.LFPART2) THEN
-    IF (LOBSC1.AND.LINITCV) CALL UPSPEC
-  ENDIF
-
-  IF (.NOT.LFPART2) THEN
-
-    ! * Jc computation: all computation in CNT3AD.
-
-    IF(LNF) CALL SPNORM(0)
-
-    ! * Jg computation: all computation in CNT3AD.
-
-    ! * digital filter initialisation:
-    IF (LNF.AND.LDFI) CALL DFI
-
-  ENDIF
-
+IF (FP_SERV_C001%LFP_SERVER) THEN
+ELSEIF (LELAM) THEN
+  CALL CNT3_LAM(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
 ELSE
-
-  !*     3.2   LAM geometry
-
-  ! * LAM initial state:
-  IF (NCONF/100 == 0.OR.NCONF/100 == 2.OR.NCONF == 801.OR.&
-     & NCONF == 302.OR.NCONF == 501.OR.NCONF == 401.OR.&
-     & ((NCONF/100==1).AND.(NSTOP>0)).OR.&
-     & NCONF == 601) THEN  
-    IF(LTEST.AND.NCONF == 801) CALL SWAP73
-    CALL ELSAC
-    IF(LTEST.AND.NCONF == 801) CALL SWAP73
-  ENDIF
-
-  IF (.NOT. LFPART2 .AND. LEQLIMSAT) CALL SUEQLIMSAT
-
-  ! * sponge setup:
-  IF ( NFLEVG > 1 ) THEN
-    CALL SUPONG
-  ENDIF
-
+  CALL CNT3_GLO(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
 ENDIF
-
-!      -----------------------------------------------------------
-
-!*       4. Read in ARPEGE format and write in GRIB/RAW format
-!           ----------------------------------------------
 
 IF (LFEMARSF.OR.LFEMARSD) THEN
-  IF (NPROC /= 1) THEN
-    WRITE (NULOUT,*)'CNT3: must run conf CNT3 with LFEMARSF or LFEMARSD with one proc only !'
-    CALL ABOR1('CNT3: ABOR1 CALLED')
-  ENDIF
-!
-! Read first file
-! Note that SPA3,SPA2 seem to be already initialized somewhere before (via ICMSHFCSTINIT)
-! so that "CALL SUINIF(6)" could be avoided in a future version
-  LREASUR=.FALSE.
-  CALL SUINIF(6)
-!
-  ALLOCATE (ZSPQ(NFLEVL,NSPEC2))
-!*  Transform grid point to spectral
-
-  IF (YQ%LGP) THEN
-    ALLOCATE (ZSPQ1(NFLEVL,NSPEC2))
-    CALL EDIR_TRANS(PSPSCALAR=ZSPQ1,&
-      & KPROMA=NPROMA,KVSETSC=NBSETLEV,PGP=GFL(:,:,YQ%MP,:))
-  ENDIF
-
-  IF (LFEMARSD) THEN
-    ALLOCATE (ZSPA3(SIZE(SPA3,1),SIZE(SPA3,2),SIZE(SPA3,3)))
-    ALLOCATE (ZSPA2(SIZE(SPA2,1),SIZE(SPA2,2)))
-    ALLOCATE (ZPUB(SIZE(SPUB,1),2),ZPVB(SIZE(SPVB,1),2))
-    ZSPA3(:,:,:)=SPA3(:,:,:)
-    ZSPA2(:,:)=SPA2(:,:)
-    ZPUB(:,1)=SPUB(:)
-    ZPVB(:,1)=SPVB(:)
-
-    ! Read second file and make the difference
-    CALL SUINIF(7)
-    SPA3(:,:,:)=SPA3(:,:,:)-ZSPA3(:,:,:)
-    SPA2(:,:)=SPA2(:,:)-ZSPA2(:,:)
-    ZPUB(:,2)=SPUB(:)
-    ZPVB(:,2)=SPVB(:)
-
-    ZPUB(:,1)=ZPUB(:,2)-ZPUB(:,1)
-    ZPVB(:,1)=ZPVB(:,2)-ZPVB(:,1)
-
-    DEALLOCATE (ZSPA3)
-    DEALLOCATE (ZSPA2)
-
-!*  Transform grid point to spectral
-
-    IF (YQ%LGP) THEN
-      ALLOCATE (ZSPQ2(NFLEVL,NSPEC2))
-      CALL EDIR_TRANS(PSPSCALAR=ZSPQ2,&
-        & KPROMA=NPROMA,KVSETSC=NBSETLEV,PGP=GFL(:,:,YQ%MP,:))
-    ENDIF
-
-  ENDIF
-
-  WRITE(NULOUT,*) 'norms of increments at date ',NINDAT
-  NSTEP = 0
-  CALL SPNORM(0)
-
-  IF (YQ%LGP) THEN
-    IF ( LFEMARSD ) THEN
-      ZSPQ(:,:)=ZSPQ2(:,:)-ZSPQ1(:,:)
-    ELSE
-      ZSPQ(:,:)=ZSPQ1(:,:)
-    ENDIF
-    DEALLOCATE(ZSPQ1,ZSPQ2)
-  ELSE
-    ZSPQ(:,:)=SPQ(:,:)
-  ENDIF
-
-  ! Write in GRIB format
-IF(LECMWF)THEN
-  CALL GRBSPA(NFLEVL,NSMAX,NSPEC2,SPVOR,SPDIV,SPT,SPQ,SPSP,SPOR)
+  CALL CNT3_FEMARS(YDGEOMETRY,YDFIELDS%YRGFL,YDMTRAJ%YRGFL5,YDFIELDS%YRSURF)
 ELSE
-  CALL GRBSPA_MF(NFLEVL,NSMAX,NSPEC2,YRVAB%VAH,YRVAB%VBH,SPVOR,SPDIV,SPT,ZSPQ,SPSP,&
-   & SPOR,NINDAT,NSSSSS)
-
-  IF ( LFEMARSD .AND. LFEMARSD_WRITERAW ) THEN
-
-    ! Write the differences in a raw binary format
-    OPEN(UNIT=95,FORM='UNFORMATTED')
-
-    DO JLEV=1,NFLEVL
-      WRITE(95) SPVOR(JLEV,1:NSPEC2)
-      WRITE(95) SPDIV(JLEV,1:NSPEC2)
-      WRITE(95) SPT(JLEV,1:NSPEC2)
-      WRITE(95) ZSPQ(JLEV,1:NSPEC2)
-    ENDDO
-
-    WRITE(95) SPSP(1:NSPEC2)
-    WRITE(95) ZPUB(1:NFLEVL,1)
-    WRITE(95) ZPVB(1:NFLEVL,1)
-    CLOSE(95)
-
-  ENDIF
-
-  DEALLOCATE (ZSPQ)
-  
-ENDIF
-
-  IF (LFEMARSF_RAW) THEN
-    ! Write in RAW format
-    ALLOCATE (ZSP3D(NFLEVL,NSPEC2,4))
-    ALLOCATE (ZSP2D(NSPEC2,1))
-    ZSP3D(:,:,1)=SPVOR(:,:)
-    ZSP3D(:,:,2)=SPDIV(:,:)
-    ZSP3D(:,:,3)=SPT(:,:)
-    ZSP3D(:,:,4)=SPQ(:,:)
-    ZSP2D(:,1)=SPSP(:)
-    CALL WRITETMP(0,ZSP3D,ZSP2D)
-    DEALLOCATE (ZSP3D)
-    DEALLOCATE (ZSP2D)
-  ENDIF
-
-ENDIF
-
-!      -----------------------------------------------------------
-
-!*       5.    INTEGRATION.
-!              ------------
-
-IF (.NOT.(LFEMARSF.OR.LFEMARSD)) THEN
-  IF (.NOT.LFPART2) THEN
-    CALL CNT4
-  ELSE
-    CALL SU4FPOS(0)
-    CALL CPREP4(LLOVER)
-  ENDIF
+  CALL CNT4(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
 ENDIF
 
 WRITE(UNIT=NULOUT,FMT='('' END CNT3'')')

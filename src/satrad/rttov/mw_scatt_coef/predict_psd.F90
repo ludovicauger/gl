@@ -1,68 +1,71 @@
-subroutine predict_psd(iwc,tk,Dcm,d_dia_froz,nd,dens)
+subroutine predict_psd(i_type,iwc,tk,Dcm,nd,mass,dens,f_ghz,ll_liu_dda,liu_habit,ll_variable_d)
 
-! Copyright:
-!    This software was developed within the context of
-!    the EUMETSAT Satellite Application Facility on
-!    Numerical Weather Prediction (NWP SAF), under the
-!    Cooperation Agreement dated 25 November 1998, between
-!    EUMETSAT and the Met Office, UK, by one or more partners
-!    within the NWP SAF. The partners in the NWP SAF are
-!    the Met Office, ECMWF, KNMI and MeteoFrance.
+! Description:
+!   Subroutine copied from Paul fields pvwave code compute_psd.pro
+!   This routine uses the second moment and temperature to predict the
+!   ice PSD.
+!   The moment relations use the 2nd moment as a reference moment. If
+!   IWC is computed using a different moment then the second moment 
+!   needs to be estimated first.
+!   (To avoid this step the moment relations could be found for a different
+!   reference moment - requires reanalysis of the original data)
+!   See 'Parametrization of ice particle size
+!   distributions for mid-latitude stratiform cloud' by Field et al.
+!   for more details (submitted to QJRMS August 2004)
 !
-!    Copyright 2002, EUMETSAT, All Rights Reserved.
-
-! Subroutine copied from Paul fields pvwave code compute_psd.pro
-! This routine uses the second moment and temperature to predict the
-! ice PSD.
-! The moment relations use the 2 nd moment as a reference moment.If
-! IWC is computed using a different moment then the second moment 
-! needs to be estimated first.
-! (To avoid this step the moment relations could be found for a different
-! reference moment - requires reanalysis of the original data)
-! See 'Parametrization of ice particle size
-! distributions for mid-latitude stratiform cloud' by Field et al.
-! for more details (submitted to QJRMS August 2004)
-
-! d_dia_froz and nd are variables required by create_tables_spectra and 
-! calculated by set_spectra, so if I am using this subroutine instead of
-! set_spectra for snow then I will need to calculate them as well.
+! Copyright:
+!   This software was developed within the context of
+!   the EUMETSAT Satellite Application Facility on
+!   Numerical Weather Prediction (NWP SAF), under the
+!   Cooperation Agreement dated 25 November 1998, between
+!   EUMETSAT and the Met Office, UK, by one or more partners
+!   within the NWP SAF. The partners in the NWP SAF are
+!   the Met Office, ECMWF, KNMI and MeteoFrance.
+!
+!   Copyright 2002, EUMETSAT, All Rights Reserved.
+!
 ! Current Code Owner: SAF NWP
 
 ! History:
 ! Version   Date        Comment
 ! -------   ----        -------
-!           04/09/2008   transferred to fcm (Amy Doherty)
+!           04/09/2008  transferred to fcm (Amy Doherty)
+!           02/03/2011  normalise (Alan Geer)
+!           12/05/2011  Corrected density parameters. Andrew Smith
+!           13/03/2013  Fully-flexible PSD, density and shape (Alan Geer)
+!
+! Code Description: 
+!   Language:           Fortran 90. 
+!   Software Standards: "European Standards for Writing and 
+!     Documenting Exchangeable Fortran 90 Code".
 
-! Input 
-! tk in K
-! iwc in g/m3
-! x, y [refactor and exponent in mass-size relation m=xD^y
-! for the UM x = 0.069, y = 2.0 (SI units)
-
-! Output
-! Dcm - particle size in centimeters
-! nd - size distribution
-! d_dia_froz - the increment from one diameter to the next
-
-use parkind1, only: jprb, jpim
+use parkind1, only: jprb, jpim, jplm
 use mod_mie,  only: n_dia
+!INTF_OFF
+use mod_mie,  only: not_available
+!INTF_ON
 
 implicit none
 
-real (kind=jprb), intent(in) :: iwc
-real (kind=jprb), intent(in) :: tk
+integer (kind=jpim), intent(in) :: i_type ! Hydrometeor type
+real (kind=jprb),    intent(in) :: iwc   ! IWC (g/m^3)
+real (kind=jprb),    intent(in) :: tk    ! Temperature (K)
+integer (kind=jpim), intent(in) :: dens  ! Density id (1 or 3)
 
-integer (kind=jpim), intent(in)     :: dens
+real (kind=jprb), intent(inout) :: Dcm(n_dia)  ! Particle diameter (cm)
+real (kind=jprb), intent(out) :: nd(n_dia)     ! Size distribution
+real (kind=jprb), intent(out) :: mass(n_dia)
 
-real (kind=jprb), intent(out)       :: Dcm (n_dia)
-real (kind=jprb), intent(out)       :: nd (n_dia)
-real (kind=jprb), intent(out) :: d_dia_froz
+integer  (kind=jpim), intent(in) :: liu_habit
+logical,              intent(in) :: ll_liu_dda
+real    (kind=jprb), intent ( in) :: f_ghz  ! Frequency, [GHz]
+logical (kind=jplm), intent ( in) :: ll_variable_d
 
 !INTF_END
 
 ! local variables
 
-real    (kind=jprb) :: D (n_dia)
+! real    (kind=jprb) :: D (n_dia)
 real    (kind=jprb) :: dN_dD (n_dia)
 real    (kind=jprb) :: xx (n_dia)
 real    (kind=jprb) :: phi (n_dia)
@@ -72,22 +75,17 @@ real    (kind=jprb) :: a1, a2, a3, a4, a5, a6, a7, a8, a9, a10
 real    (kind=jprb) :: b1, b2, b3, b4, b5, b6, b7, b8, b9, b10
 integer (kind=jpim) :: n, i
 
-!----------------------------------------
-! end of header
+#include "density_all.intfb.h"
 
-if (dens ==1) then
-  ! set x and y to be values used in UM
-  x = 0.069_jprb
-  y = 2.0_jprb
-else if (dens == 3) then
-  ! set x and y to values used in Brown and Francis
-  x = 0.067_jprb
-  y = 1.9_jprb
-else
-  ! nothing else valid at present, Jones cannot be used
-  print *,'error in density selection'
+!-------------------------------------------------------------------------------
+
+! Set refactor and exponent x, y in mass-size relation m=xD^y
+call density_all(i_type, ll_liu_dda, liu_habit, dens, f_ghz, a=x, b=y)
+
+if (x == not_available) then
+  write(*,*) 'Invalid density treatment selected for use with Field (2005) PSD'
   stop
-end if
+endif
 
 ! define constants for moment relations based on second moment as reference
 !----------------------------------------------------------
@@ -166,35 +164,38 @@ a_=10**loga_
 b_=b1+b2*tc+b3*n+b4*tc*n+b5*tc**2+b6*n**2+b7*tc**2*n+b8*tc*n**2+b9*tc**3+b10*n**3
 M3=a_*M2**b_
 
+!define dimensionless sizes
+do i = 1,n_dia
+  if (.not.ll_variable_d) then
 
-!xx=(findgen(500)+1)/40. !dimensionless size
+    ! Work with existing size ranges
+    xx(i) = (m2/m3) * Dcm(i) / 1e2_jprb
+
+  else
+
+    ! Variable size ranges used for totalice
+    xx(i) = i/8.0_jprb
+
+  endif
+enddo
 
 do i = 1,n_dia
-
-  !  xx(i) = i/40.0
-  xx(i) = i/8.0_jprb
 
   phi(i)=490.6_jprb*exp(-20.78_jprb*xx(i))+17.46_jprb*xx(i)**0.6357_jprb*exp(-3.29_jprb*xx(i)) !universal distribution
 
   !;;scale universal psd;;;;;
-  !  write(*,*) 'xx',xx(i)
-  !  write(*,*) 'm2',m2
-  !  write(*,*) 'm3',m3
-  !  write(*,*) 'i',i
-  D(i)=1e6_jprb*xx(i)*(m3/m2) !particle sizes in microns
-  Dcm(i)=1e2_jprb*xx(i)*(m3/m2) !particle sizes in cm to match rest of code
-  !create_tables_lib and spectra
-  !write(*,*) 'calculated D',D(i)
   dN_dD(i)=phi(i)*m2**4/m3**3 !psd m^-4
+
+  ! Overwrite size ranges 
+  Dcm(i)=1e2_jprb*xx(i)*(m3/m2) !particle sizes in cm to match rest of code
 
 enddo
 
-!  write(*,*) 'end of do loop'
-d_dia_froz = Dcm(5) - Dcm(4)
-!  write(*,*) 'd_dia_froz cal'
+! Mass distribution [g] (x and y are for SI units)
+do i = 1, n_dia
+  mass(i) = 1e3_jprb * x * (Dcm(i)/100.0_jprb) ** y
+enddo
 
-!nd = dN_dD*d_dia_froz*1E-8
-!write(*,*) 'nd in predict_psd', nd
 nd = dN_dD*1E-8_jprb ! convert from m^-4 to cm^-4
 
 end subroutine predict_psd

@@ -1,4 +1,4 @@
-module yomcmemtypes
+MODULE YOMCMEMTYPES
 
 ! This module contains all variables needed to run CMEM
 ! organized as
@@ -14,6 +14,7 @@ module yomcmemtypes
  
 ! ftair : Air temperature at screen level (2m) (K)
 ! ftskin : skin temperature
+! ftlake : mixed-layer lake temperature (K)
 ! ftveg : Canopy temperature (K)
 ! ftskin : Skin Temperature (K)
 ! ftsurf : Surface Temperature 0-10cm (K)
@@ -168,163 +169,167 @@ module yomcmemtypes
  
 !---------------------------------------------------------------------------------
       
-use parkind1, only: jpim, jprb
-use yomcmempar
+USE PARKIND1, ONLY: JPIM, JPRB
+USE YOMCMEMPAR
 
-implicit none
+IMPLICIT NONE
 
-save
+SAVE
 
-type cmem_soils
-  real(kind = jprb) :: tb_soil(2) 
-  real(kind = jprb), pointer :: tsoil(:) 
-  real(kind = jprb) :: tsoildeep
-  real(kind = jprb) :: tc 
-  real(kind = jprb), pointer :: zsoil(:)
-  real(kind = jprb) :: z1 
-  real(kind = jprb) :: z2 
-  real(kind = jprb) :: z3 
-  real(kind = jprb) :: wc1 
-  real(kind = jprb), pointer  :: wcsoil(:) 
-  real(kind = jprb) :: wc 
-  real(kind = jprb) :: t_eff(2)  
-  real(kind = jprb) :: surf_emis(2)
-  real(kind = jprb) :: r_r(2)
-  real(kind = jprb) :: r_s(2)
-  real(kind = jprb) :: tsd(2)
-  real(kind = jprb) :: XMV
-  real(kind = jprb) :: p
-  real(kind = jprb) :: rho_b
-  real(kind = jprb) :: rho_s
-  real(kind = jprb) :: sand
-  real(kind = jprb) :: clay
-  real(kind = jprb) :: wp
-  real(kind = jprb) :: alpha
-  real(kind = jprb) :: sal_soil
-  real(kind = jprb) :: sal_sea
-  real(kind = jprb) :: sal_wat
-  real(kind = jprb) :: Nrv
-  real(kind = jprb) :: Nrh
-  real(kind = jprb) :: hrmodel
-  real(kind = jprb) :: w0
-  real(kind = jprb) :: bw 
-  real(kind = jprb) :: eps0
-  real(kind = jprb) :: bh
-  real(kind = jprb) :: eps_winf
-  real(kind = jprb) :: eps_0
-  complex(kind = jprb) :: eps
-  complex(kind = jprb), pointer :: eps_soil(:)
-  complex(kind = jprb) :: ea
-  complex(kind = jprb) :: er
-  complex(kind = jprb) :: ef
-  integer(kind = jpim) :: JLAYER
-end type cmem_soils
-
-
-type cmem_veget
-  real(kind = jprb) :: t_veg
-  real(kind = jprb) :: wc_veg
-  real(kind = jprb) :: sal_vw
-  real(kind = jprb) :: bj
-  real(kind = jprb) :: w_eff(2)
-  real(kind = jprb) :: w_effL(2)
-  real(kind = jprb) :: w_effH(2)
-  real(kind = jprb) :: a_geo(2)
-  real(kind = jprb) :: a_geoL(2)
-  real(kind = jprb) :: a_geoH(2)
-  real(kind = jprb) :: tau_veg(2)
-  real(kind = jprb) :: tauN
-  real(kind = jprb) :: ttv
-  real(kind = jprb) :: tth
-  real(kind = jprb) :: tb_veg(2)
-  complex(kind = jprb) :: eps_vw
-end type cmem_veget
-
-type cmem_atmos
-  real(kind = jprb) :: tb_toa(2)
-  real(kind = jprb) :: tb_tov(2)
-  real(kind = jprb) :: tb_au
-  real(kind = jprb) :: tb_ad
-  real(kind = jprb) :: tau_atm
-  real(kind = jprb) :: tair
-  real(kind = jprb) :: spres
-  real(kind = jprb) :: Z
-  real(kind = jprb) :: twv
-  real(kind = jprb) :: to2
-  real(kind = jprb), pointer  :: fZ (:) 
-  real(kind = jprb), pointer  :: fs_tatm (:,:) 
-  real(kind = jprb), pointer  :: fs_spres (:)
-  real(kind = jprb), pointer  :: fs_R (:,:) 
-  real(kind = jprb), pointer  :: r_atm (:)
-  real(kind = jprb), pointer  :: z_atm (:)
-  real(kind = jprb), pointer  :: p_atm (:)
-  real(kind = jprb), pointer  :: t_atm (:)
-  real(kind = jprb) :: tc_atm
-  real(kind = jprb), pointer  :: rh_atm (:)
-  real(kind = jprb), pointer  :: ah (:)
-  real(kind = jprb) :: t_sky
-  real(kind = jprb) :: rw
-end type cmem_atmos
+TYPE CMEM_SOILS
+  REAL(KIND = JPRB) :: TB_SOIL(2) 
+  REAL(KIND = JPRB), POINTER :: TSOIL(:) 
+  REAL(KIND = JPRB) :: TSOILDEEP
+  REAL(KIND = JPRB) :: TC 
+  REAL(KIND = JPRB), POINTER :: ZSOIL(:)
+  REAL(KIND = JPRB) :: Z1 
+  REAL(KIND = JPRB) :: Z2 
+  REAL(KIND = JPRB) :: Z3 
+  REAL(KIND = JPRB) :: WC1 
+  REAL(KIND = JPRB), POINTER  :: WCSOIL(:) 
+  REAL(KIND = JPRB) :: WC 
+  REAL(KIND = JPRB) :: T_EFF(2)  
+  REAL(KIND = JPRB) :: SURF_EMIS(2)
+  REAL(KIND = JPRB) :: R_R(2)
+  REAL(KIND = JPRB) :: R_S(2)
+  REAL(KIND = JPRB) :: TSD(2)
+  REAL(KIND = JPRB) :: XMV
+  REAL(KIND = JPRB) :: P
+  REAL(KIND = JPRB) :: RHO_B
+  REAL(KIND = JPRB) :: RHO_S
+  REAL(KIND = JPRB) :: SAND
+  REAL(KIND = JPRB) :: CLAY
+  REAL(KIND = JPRB) :: WP
+  REAL(KIND = JPRB) :: ALPHA
+  REAL(KIND = JPRB) :: SAL_SOIL
+  REAL(KIND = JPRB) :: SAL_SEA
+  REAL(KIND = JPRB) :: SAL_WAT
+  REAL(KIND = JPRB) :: NRV
+  REAL(KIND = JPRB) :: NRH
+  REAL(KIND = JPRB) :: HRMODEL
+  REAL(KIND = JPRB) :: W0
+  REAL(KIND = JPRB) :: BW 
+  REAL(KIND = JPRB) :: EPS0
+  REAL(KIND = JPRB) :: BH
+  REAL(KIND = JPRB) :: EPS_WINF
+  REAL(KIND = JPRB) :: EPS_0
+  COMPLEX(KIND = JPRB) :: EPS
+  COMPLEX(KIND = JPRB), POINTER :: EPS_SOIL(:)
+  COMPLEX(KIND = JPRB) :: EA
+  COMPLEX(KIND = JPRB) :: ER
+  COMPLEX(KIND = JPRB) :: EF
+  INTEGER(KIND = JPIM) :: JLAYER
+END TYPE CMEM_SOILS
 
 
+TYPE CMEM_VEGET
+  REAL(KIND = JPRB) :: T_VEG
+  REAL(KIND = JPRB) :: WC_VEG
+  REAL(KIND = JPRB) :: SAL_VW
+  REAL(KIND = JPRB) :: BJ
+  REAL(KIND = JPRB) :: W_EFF(2)
+  REAL(KIND = JPRB) :: W_EFFL(2)
+  REAL(KIND = JPRB) :: W_EFFH(2)
+  REAL(KIND = JPRB) :: A_GEO(2)
+  REAL(KIND = JPRB) :: A_GEOL(2)
+  REAL(KIND = JPRB) :: A_GEOH(2)
+  REAL(KIND = JPRB) :: TAU_VEG(2)
+  REAL(KIND = JPRB) :: TAUN
+  REAL(KIND = JPRB) :: TTV
+  REAL(KIND = JPRB) :: TTH
+  REAL(KIND = JPRB) :: TB_VEG(2)
+  COMPLEX(KIND = JPRB) :: EPS_VW
+END TYPE CMEM_VEGET
 
-type cmem_fields
+TYPE CMEM_ATMOS
+  REAL(KIND = JPRB) :: TB_TOA(2)
+  REAL(KIND = JPRB) :: TB_TOV(2)
+  REAL(KIND = JPRB) :: TB_AU
+  REAL(KIND = JPRB) :: TB_AD
+  REAL(KIND = JPRB) :: TAU_ATM
+  REAL(KIND = JPRB) :: TAIR
+  REAL(KIND = JPRB) :: SPRES
+  REAL(KIND = JPRB) :: Z
+  REAL(KIND = JPRB) :: TWV
+  REAL(KIND = JPRB) :: TO2
+  REAL(KIND = JPRB), POINTER  :: FZ (:) 
+  REAL(KIND = JPRB), POINTER  :: FS_TATM (:,:) 
+  REAL(KIND = JPRB), POINTER  :: FS_SPRES (:)
+  REAL(KIND = JPRB), POINTER  :: FS_R (:,:) 
+  REAL(KIND = JPRB), POINTER  :: R_ATM (:)
+  REAL(KIND = JPRB), POINTER  :: Z_ATM (:)
+  REAL(KIND = JPRB), POINTER  :: P_ATM (:)
+  REAL(KIND = JPRB), POINTER  :: T_ATM (:)
+  REAL(KIND = JPRB) :: TC_ATM
+  REAL(KIND = JPRB), POINTER  :: RH_ATM (:)
+  REAL(KIND = JPRB), POINTER  :: AH (:)
+  REAL(KIND = JPRB) :: T_SKY
+  REAL(KIND = JPRB) :: RW
+END TYPE CMEM_ATMOS
 
-  real(kind = jprb),pointer :: ftair(:) 
-  real(kind = jprb),pointer :: ftveg(:) 
-  real(kind = jprb),pointer :: ftskin(:) 
-  real(kind = jprb),pointer :: ftsurf(:) 
-  real(kind = jprb),pointer :: ftl2(:) 
-  real(kind = jprb),pointer :: ftdeep(:) 
-  real(kind = jprb),pointer :: fwc(:)    
-  real(kind = jprb),pointer :: fwc2(:)  
-  real(kind = jprb),pointer :: fwc3(:)  
-  real(kind = jprb),pointer :: ftb_soil(:,:)      
-  real(kind = jprb),pointer :: ftb_toa(:,:)       
-  real(kind = jprb),pointer :: fsurf_emis(:,:)    
-  real(kind = jprb),pointer :: fsand(:)    
-  real(kind = jprb),pointer :: fclay(:)    
-  real(kind = jprb),pointer :: frho_b(:)   
-  real(kind = jprb),pointer :: fp(:)   
-  real(kind = jprb),pointer :: fWP(:)  
-  real(kind = jprb),pointer :: falpha(:)  
-  real(kind = jprb),pointer :: fteffC(:,:)  
-  real(kind = jprb),pointer :: ftau_atm(:)  
-  real(kind = jprb),pointer :: ftb_au(:)  
-  real(kind = jprb),pointer :: ftb_ad(:)  
-  real(kind = jprb),pointer :: fsnowd(:) 
-  real(kind = jprb),pointer :: frsnow(:) 
-  real(kind = jprb),pointer :: fLSM(:)   
-  integer(kind=jpim),pointer :: fTVL(:)    
-  integer(kind=jpim),pointer :: fTVH(:)    
-  integer(kind=jpim),pointer :: mask(:)    
-  real(kind = jprb),pointer :: ftfrac(:,:)  
-  real(kind = jprb),pointer :: fwater(:)    
-  real(kind = jprb),pointer :: fs_laiL(:)  
+
+
+TYPE CMEM_FIELDS
+
+  REAL(KIND = JPRB),POINTER :: FTAIR(:) 
+  REAL(KIND = JPRB),POINTER :: FTVEG(:) 
+  REAL(KIND = JPRB),POINTER :: FTSKIN(:) 
+  REAL(KIND = JPRB),POINTER :: FTLAKE(:)
+  REAL(KIND = JPRB),POINTER :: FTSURF(:) 
+  REAL(KIND = JPRB),POINTER :: FTL2(:) 
+  REAL(KIND = JPRB),POINTER :: FTDEEP(:) 
+  REAL(KIND = JPRB),POINTER :: FWC(:)    
+  REAL(KIND = JPRB),POINTER :: FWC2(:)  
+  REAL(KIND = JPRB),POINTER :: FWC3(:)  
+  REAL(KIND = JPRB),POINTER :: FTB_SOIL(:,:)      
+  REAL(KIND = JPRB),POINTER :: FTB_TOA(:,:)       
+  REAL(KIND = JPRB),POINTER :: FSURF_EMIS(:,:)    
+  REAL(KIND = JPRB),POINTER :: FSAND(:)    
+  REAL(KIND = JPRB),POINTER :: FCLAY(:)    
+  REAL(KIND = JPRB),POINTER :: FRHO_B(:)   
+  REAL(KIND = JPRB),POINTER :: FP(:)   
+  REAL(KIND = JPRB),POINTER :: FWP(:)  
+  REAL(KIND = JPRB),POINTER :: FALPHA(:)  
+  REAL(KIND = JPRB),POINTER :: FTEFFC(:,:)  
+  REAL(KIND = JPRB),POINTER :: FTAU_ATM(:)  
+  REAL(KIND = JPRB),POINTER :: FTB_AU(:)  
+  REAL(KIND = JPRB),POINTER :: FTB_AD(:)  
+  REAL(KIND = JPRB),POINTER :: FSNOWD(:) 
+  REAL(KIND = JPRB),POINTER :: FRSNOW(:) 
+  REAL(KIND = JPRB),POINTER :: FLSM(:)   
+  INTEGER(KIND=JPIM),POINTER :: FTVL(:)    
+  INTEGER(KIND=JPIM),POINTER :: FTVH(:)    
+  INTEGER(KIND=JPIM),POINTER :: MASK(:)    
+  REAL(KIND = JPRB),POINTER :: FTFRAC(:,:)  
+  REAL(KIND = JPRB),POINTER :: FWATER(:)    
+  REAL(KIND = JPRB),POINTER :: FS_LAIL(:)  
   !real(kind = jprb),pointer :: fs_laiH(:)  
-  real(kind = jprb),pointer :: fNrh_L(:)
-  real(kind = jprb),pointer :: fNrh_H(:)
-  real(kind = jprb),pointer :: fNrv_L(:)
-  real(kind = jprb),pointer :: fNrv_H(:)
-  real(kind = jprb),pointer :: ftau_veg(:,:)  
-  real(kind = jprb),pointer :: ftth(:,:)
-  real(kind = jprb),pointer :: fttv(:,:)
-  real(kind = jprb),pointer :: fw_effL(:,:)
-  real(kind = jprb),pointer :: fw_effH(:,:)
-  real(kind = jprb),pointer :: fhrmodel(:,:)
-  real(kind = jprb),pointer :: fwc_veg(:,:) 
-  real(kind = jprb),pointer :: fh(:) 
-  real(kind = jprb),pointer :: fb(:,:) 
-  real(kind = jprb),pointer :: ftauN(:,:) 
-  real(kind = jprb),pointer :: fsal_wat(:) 
-  integer(kind=jpim) :: N
-  integer(kind=jpim) :: JJ
-  integer(kind=jpim) :: JCMEMTILE
-  character(len=80)  :: clname
-     type(cmem_soils):: soils
-     type(cmem_veget):: veget
-     type(cmem_atmos):: atmos
-end type cmem_fields
+  REAL(KIND = JPRB),POINTER :: FNRH_L(:)
+  REAL(KIND = JPRB),POINTER :: FNRH_H(:)
+  REAL(KIND = JPRB),POINTER :: FNRV_L(:)
+  REAL(KIND = JPRB),POINTER :: FNRV_H(:)
+  REAL(KIND = JPRB),POINTER :: FTAU_VEG(:,:)  
+  REAL(KIND = JPRB),POINTER :: FTTH(:,:)
+  REAL(KIND = JPRB),POINTER :: FTTV(:,:)
+  REAL(KIND = JPRB),POINTER :: FW_EFFL(:,:)
+  REAL(KIND = JPRB),POINTER :: FW_EFFH(:,:)
+  REAL(KIND = JPRB),POINTER :: FHRMODEL(:,:)
+  REAL(KIND = JPRB),POINTER :: FWC_VEG(:,:) 
+  REAL(KIND = JPRB),POINTER :: FH(:) 
+  REAL(KIND = JPRB),POINTER :: FB(:,:) 
+  REAL(KIND = JPRB),POINTER :: FTAUN(:,:) 
+  REAL(KIND = JPRB),POINTER :: FSAL_WAT(:) 
+  REAL(KIND = JPRB),POINTER :: FTHETA(:) 
+  REAL(KIND = JPRB),POINTER :: FCOSTHETA(:) 
+  REAL(KIND = JPRB),POINTER :: FSINTHETA(:)
+  INTEGER(KIND=JPIM) :: N
+  INTEGER(KIND=JPIM) :: JJ
+  INTEGER(KIND=JPIM) :: JCMEMTILE
+  CHARACTER(LEN=80)  :: CLNAME
+     TYPE(CMEM_SOILS):: SOILS
+     TYPE(CMEM_VEGET):: VEGET
+     TYPE(CMEM_ATMOS):: ATMOS
+END TYPE CMEM_FIELDS
 
 
-end module yomcmemtypes
+END MODULE YOMCMEMTYPES

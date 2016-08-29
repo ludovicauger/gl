@@ -39,11 +39,11 @@ SUBROUTINE CHEM_DRYDEP &
 
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMCST    ,ONLY : RG 
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCST   , ONLY : RG 
 USE YOMLUN   , ONLY : NULOUT
-USE YOM_YGFL , ONLY : YCHEM
+USE YOM_YGFL , ONLY : YGFL
 
 IMPLICIT NONE
 
@@ -74,6 +74,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CHEM_DRYDEP',0,ZHOOK_HANDLE)
+ASSOCIATE(YCHEM=>YGFL%YCHEM)
 
 ! Euler forward
 ! CLNUM='FWD'
@@ -101,9 +102,9 @@ DO JT=1,KCHEM
 
      DO JL=KIDIA,KFDIA
         ZHGT= PGEOH(JL,KLEV-1) * ZRRG 
-         IF (PCHEMDV(JL,IDRYDEP) < 0.0_JPRB .OR. ZHGT < 0.0_JPRB ) then
+         IF (PCHEMDV(JL,IDRYDEP) < 0.0_JPRB .OR. ZHGT < 0.0_JPRB ) THEN
           WRITE (NULOUT,*) JL, JT, IDRYDEP,PCHEMDV(JL,IDRYDEP),ZHGT 
-          call abor1( " sign error drydep")
+          CALL ABOR1( " sign error drydep")
          ENDIF  
      ENDDO
     IF (CLNUM == 'FWD' ) THEN
@@ -146,5 +147,6 @@ ENDDO
 !!!!! debug undo anything  
 !!!!! PTENC1(KIDIA:KFDIA,1:KLEV,1:KCHEM) =PTENC0(KIDIA:KFDIA,1:KLEV,1:KCHEM)
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('CHEM_DRYDEP',1,ZHOOK_HANDLE)
 END SUBROUTINE CHEM_DRYDEP 

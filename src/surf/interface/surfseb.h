@@ -1,8 +1,8 @@
 INTERFACE
-SUBROUTINE SURFSEB   (KIDIA,KFDIA,KLON,KTILES,&
- & PSSKM1M,PTSKM1M,PQSKM1M,PDQSDT,PRHOCHU,PRHOCQU,&
+SUBROUTINE SURFSEB   (YDSURF,KIDIA,KFDIA,KLON,KTILES,KTVL,KTVH,&
+ & PTMST,PSSKM1M,PTSKM1M,PQSKM1M,PDQSDT,PRHOCHU,PRHOCQU,&
  & PALPHAL,PALPHAS,PSSRFL,PFRTI,PTSRF,&
- & PHLICE, & ! ENDUTRA 
+ & PSNS,PRSN,PHLICE, &
  & PSLRFL,PTSKRAD,PEMIS,PASL,PBSL,PAQL,PBQL,&
  & PTHKICE,PSNTICE,&
  !out
@@ -10,8 +10,8 @@ SUBROUTINE SURFSEB   (KIDIA,KFDIA,KLON,KTILES,&
  & PSL,PQL,&
  & LNEMOLIMTHK)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-
+USE PARKIND1, ONLY : JPIM, JPRB
+USE, INTRINSIC :: ISO_C_BINDING
 
 !------------------------------------------------------------------------
 
@@ -46,8 +46,11 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 !      KFDIA   :    End point in arrays
 !      KLON    :    Length of arrays
 !      KTILES  :    Number of tiles
+!      KTVL    :    Dominant low vegetation type
+!      KTVH    :    Dominant high vegetation type
 
 !    Reals with tile index (In): 
+!      PTMST   :    Time Step
 !      PSSKM1M :    Dry static energy of skin at T-1           (J/kg)
 !      PTSKM1M :    Skin temperature at T-1                    (K)
 !      PQSKM1M :    Saturation specific humidity at PTSKM1M    (kg/kg)
@@ -59,6 +62,9 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 !      PSSRFL  :    Net short wave radiation at the surface    (W/m2)
 !      PFRTI   :    Fraction of surface area of each tile      (-)
 !      PTSRF   :    Surface temp. below skin (e.g. Soil or SST)  (K) 
+!      PSNS    :    Snow mass per unit area                    (kg/m2)
+!      PSNS    :    Snow density                               (kg/m3)
+!      PHLICE  :    Lake ice thickness                         (m) 
 
 !    Reals independent of tiles (In):
 !      PSLRFL  :    Net long wave radiation at the surface     (W/m2) 
@@ -98,10 +104,15 @@ IMPLICIT NONE
 
 ! Declaration of arguments
 
+TYPE(C_PTR)       ,INTENT(IN)    :: YDSURF
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTILES 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTVL(KLON) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTVH(KLON)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTMST
+
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSSKM1M(:,:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSKM1M(:,:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQSKM1M(:,:) 
@@ -120,7 +131,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PASL(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBSL(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAQL(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBQL(:) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PHLICE(:) ! ENDUTRA 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSNS(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRSN(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PHLICE(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTHKICE(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSNTICE(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PJS(:,:) 

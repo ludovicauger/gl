@@ -133,12 +133,10 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
                     & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,&
                     & R5ALSCP  ,RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,&
                     & RTICECU  ,RTWAT_RTICE_R      ,RTWAT_RTICECU_R
-
-
-USE YOEVDF   , ONLY : RKAP    
-USE YOECUMF  , ONLY : RTAUMEL
-USE YOMPARAR , ONLY : LHARATU
-
+USE YOEVDF   , ONLY : RKAP
+USE YOECUMF  , ONLY : YRECUMF
+USE YOMPARAR , ONLY : YRPARAR
+USE YOEPHY   , ONLY : YREPHY
 
 IMPLICIT NONE
 
@@ -296,6 +294,8 @@ REAL(KIND=JPRB) ::    ZHOOK_HANDLE
 !                 --------------
 
 IF (LHOOK) CALL DR_HOOK('VDFHGHTNHL',0,ZHOOK_HANDLE)
+ASSOCIATE(RTAUMEL=>YRECUMF%RTAUMEL, &
+ & YSURF=>YREPHY%YSURF,LHARATU=>YRPARAR%LHARATU )
 
 
 ZPRES_0 = 100000._JPRB     ! standard pressure consistent with vdfexcu
@@ -324,7 +324,7 @@ ZCLDDEPTHDP = 4000._JPRB ! threshold cloud thickness used in shallow/deep decisi
 ZSTABTHRESH = 20._JPRB     ! threshold stability (Klein & Hartmann criteria) [K]
 ZBIRTHRESH  = 0.1_JPRB     ! threshold BIR (TKE decoupling criteria) [1]
 
-CALL SURF_INQ(PREPUST=ZREPUST)
+CALL SURF_INQ(YSURF,PREPUST=ZREPUST)
                  
 ! optimization
 ZRG         = 1.0_JPRB/RG
@@ -834,7 +834,7 @@ END SELECT
 
     IF ( KPBLTYPE(JL)==2 .OR. KPBLTYPE(JL)==3) THEN
 
-      IF (  PZPLCL(JL,3) < 0._JPRB .OR. KPLCL(JL,3)<KPTOP(JL,3) .or. KPLCL(JL,3)==0  .or. KPTOP(JL,3)==0 ) THEN
+      IF (  PZPLCL(JL,3) < 0._JPRB .OR. KPLCL(JL,3)<KPTOP(JL,3) .OR. KPLCL(JL,3)==0  .OR. KPTOP(JL,3)==0 ) THEN
         KPBLTYPE(JL) = 1
         ZFRACB(JL,2) = ZFRACMAX 
 ZFRACB(JL,3) = 0._JPRB
@@ -1257,6 +1257,7 @@ CALL VDFEXCUHL(KIDIA  , KFDIA  , KLON   , KLEV   , PTMST  , &
 
 ENDIF ! LHARATU
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('VDFHGHTNHL',1,ZHOOK_HANDLE)
 
 END SUBROUTINE VDFHGHTNHL

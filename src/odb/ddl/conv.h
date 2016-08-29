@@ -10,11 +10,14 @@ CREATE TABLE conv AS (
   station_type           pk1int,             // SYNOP/SHIPs (needed to find out if DRIBU)
   sonde_type             pk1int,             // In order to do bias corr. of TEMPs
   collection_identifier  pk1int,             // Identifier for a collection within a specific source        
+  country                pk1int,             // WMO State Identifier (Code Table 0 01 101). Used if statid is national id rather than WMO station id.
+  unique_identifier      pk1int,             // Unique record identifier for a given date and time and source : Reanalysis purpose
+  timeseries_index       pk1int,             // Index to uniquely identify data timeseries from station/ship/buoy/radiosonde/etc.: Reanalysis purpose
   conv_body              @LINK,             
 );
 
 CREATE TABLE conv_body AS (
   ppcode                pk1int,              // PRESSURE CODE
   level                 LEVEL_t,             // PILOT LEVEL ID.
-  datum_qcflag          pk9real,             // quality flag coming from BUFR for windprofiler
+  datum_qcflag          pk1int,              // quality flag coming from BUFR for windprofiler
 );

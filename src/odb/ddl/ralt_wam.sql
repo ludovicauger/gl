@@ -1,7 +1,7 @@
 //
-//-- ODB/SQL file 'ralt_robhdr_1.sql'
+//-- ODB/SQL file 'ralt_wam.sql'
 //
-//   Last updated:  11-Jul-2011
+//   Last updated:  10-Feb-2015
 //
 
 CREATE VIEW ralt_wam AS
@@ -17,7 +17,15 @@ CREATE VIEW ralt_wam AS
          satellite_identifier,         // r/o
          fg_depar,                     // possibly updated
          an_depar,                     // possibly updated
-         gp_number                     // r/o
+         gp_number,                    // r/o
+         report_status,
+         report_event1,
+         report_event2,
+         datum_status,
+         datum_event1,
+         datum_event2,
+         distribtype,                  // type of distribution - default is 0 i.e. no redistribution
+         sensor@hdr,
   FROM   hdr, sat, body, errstat
   WHERE         obstype = $ralt
 ;

@@ -1,4 +1,4 @@
-SUBROUTINE MODEL2MODERR(KDIR,YDSPEC,YDGRID)
+SUBROUTINE MODEL2MODERR(YDGEOMETRY,YDGFL,YDGMV,KDIR,YDSPEC,YDGRID)
 !     Purpose.
 !     --------
 !      Copy from/to model-state/model-error 
@@ -12,64 +12,70 @@ SUBROUTINE MODEL2MODERR(KDIR,YDSPEC,YDGRID)
 !        Original : 
 !        G. Radnoti: 27-Nov-2006
 !     ------------------------------------------------------------------
+USE GEOMETRY_MOD , ONLY : GEOMETRY
+USE YOMGFL   , ONLY : TGFL
+USE YOMGMV   , ONLY : TGMV
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMSP    , ONLY : SPA3, SPA2
-USE YOMGMV   , ONLY : GMV, GMVS
-USE YOMGFL   , ONLY : GFL
-USE YOMDIM   , ONLY : NSPEC2, NPROMA, NGPBLKS
-USE YOMDIMV  , ONLY : NFLEVL, NFLEVG
-USE YOMGEM   , ONLY : NGPTOT
+USE YOMSP    , ONLY : SPA3
 USE YOMMODERR, ONLY : MERRSP3, MERRSP2, MERRGFL, MERRGMV, MERRGMVS 
 USE GRIDPOINT_FIELDS_MIX, ONLY : ASSIGNMENT(=), GRIDPOINT_FIELD
 USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_FIELD
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
+TYPE(TGFL) , INTENT(INOUT) :: YDGFL
+TYPE(TGMV) , INTENT(INOUT) :: YDGMV
 TYPE(GRIDPOINT_FIELD), INTENT(INOUT) :: YDGRID
 TYPE(SPECTRAL_FIELD),  INTENT(INOUT) :: YDSPEC
 INTEGER(KIND=JPIM)  ,  INTENT(IN)    :: KDIR 
-
-INTEGER(KIND=JPIM) :: jj,jf,jl,jb,jg,ilen
+INTEGER(KIND=JPIM) :: JJ,JF,JL,JB,JG,ILEN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('MODEL2MODERR',0,ZHOOK_HANDLE)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(NGPBLKS=>YDDIM%NGPBLKS, NPROMA=>YDDIM%NPROMA, NSPEC2=>YDDIM%NSPEC2, &
+ & NFLEVG=>YDDIMV%NFLEVG, NFLEVL=>YDDIMV%NFLEVL, &
+ & NGPTOT=>YDGEM%NGPTOT, &
+ & GFL=>YDGFL%GFL, &
+ & GMV=>YDGMV%GMV, GMVS=>YDGMV%GMVS)
 
 IF (KDIR == 1) THEN
-    DO jf=1,YDSPEC%NS3D
-      jg=MERRSP3(jf)
-      DO jj=1,NSPEC2
-        DO jl=1,NFLEVL
-          YDSPEC%SP3D(jl,jj,jf) = SPA3(jl,jj,jg)
+    DO JF=1,YDSPEC%NS3D
+      JG=MERRSP3(JF)
+      DO JJ=1,NSPEC2
+        DO JL=1,NFLEVL
+          YDSPEC%SP3D(JL,JJ,JF) = SPA3%SP3D(JL,JJ,JG)
         ENDDO
       ENDDO
     ENDDO
 
-    DO jf=1,YDSPEC%NS2D
-      jg=MERRSP2(jf)
-      DO jj=1,NSPEC2
-        YDSPEC%SP2D(jj,jf) = SPA2(jj,jg)
+    DO JF=1,YDSPEC%NS2D
+      JG=MERRSP2(JF)
+      DO JJ=1,NSPEC2
+        YDSPEC%SP2D(JJ,JF) = SPA3%SP2D(JJ,JG)
       ENDDO
     ENDDO
 
-    DO jb=1,NGPBLKS
-      ilen=MIN(NPROMA, NGPTOT-(jb-1)*NPROMA)
+    DO JB=1,NGPBLKS
+      ILEN=MIN(NPROMA, NGPTOT-(JB-1)*NPROMA)
 
-      DO jf=1,YDGRID%NG3D
-        IF (MERRGMV(jf)>0) THEN
-          jg=MERRGMV(jf)
-          DO jl=1,NFLEVG
-            DO jj=1,ilen
-              YDGRID%GP3D(jj,jl,jf,jb) = GMV(jj,jl,jg,jb)
+      DO JF=1,YDGRID%NG3D
+        IF (MERRGMV(JF)>0) THEN
+          JG=MERRGMV(JF)
+          DO JL=1,NFLEVG
+            DO JJ=1,ILEN
+              YDGRID%GP3D(JJ,JL,JF,JB) = GMV(JJ,JL,JG,JB)
             ENDDO
           ENDDO
-        ELSEIF (MERRGFL(jf)>0) THEN
-          jg=MERRGFL(jf)
-          DO jl=1,NFLEVG
-            DO jj=1,ilen
-              YDGRID%GP3D(jj,jl,jf,jb) = GFL(jj,jl,jg,jb)
+        ELSEIF (MERRGFL(JF)>0) THEN
+          JG=MERRGFL(JF)
+          DO JL=1,NFLEVG
+            DO JJ=1,ILEN
+              YDGRID%GP3D(JJ,JL,JF,JB) = GFL(JJ,JL,JG,JB)
             ENDDO
           ENDDO
         ELSE
@@ -77,11 +83,11 @@ IF (KDIR == 1) THEN
         ENDIF
       ENDDO
 
-      DO jf=1,YDGRID%NG2D
-        IF (MERRGMVS(jf)>0) THEN
-          jg=MERRGMVS(jf)
-          DO jj=1,ilen
-            YDGRID%GP2D(jj,jf,jb) = GMVS(jj,jg,jb)
+      DO JF=1,YDGRID%NG2D
+        IF (MERRGMVS(JF)>0) THEN
+          JG=MERRGMVS(JF)
+          DO JJ=1,ILEN
+            YDGRID%GP2D(JJ,JF,JB) = GMVS(JJ,JG,JB)
           ENDDO
         ELSE
           CALL ABOR1('MODEL2MODERR: Field not found in GMVS')
@@ -89,38 +95,38 @@ IF (KDIR == 1) THEN
       ENDDO
     ENDDO
 ELSEIF (KDIR == -1) THEN
-    DO jf=1,YDSPEC%NS3D
-      jg=MERRSP3(jf)
-      DO jj=1,NSPEC2
-        DO jl=1,NFLEVL
-          SPA3(jl,jj,jg) = YDSPEC%SP3D(jl,jj,jf)
+    DO JF=1,YDSPEC%NS3D
+      JG=MERRSP3(JF)
+      DO JJ=1,NSPEC2
+        DO JL=1,NFLEVL
+          SPA3%SP3D(JL,JJ,JG) = YDSPEC%SP3D(JL,JJ,JF)
         ENDDO
       ENDDO
     ENDDO
 
-    DO jf=1,YDSPEC%NS2D
-      jg=MERRSP2(jf)
-      DO jj=1,NSPEC2
-        SPA2(jj,jg) = YDSPEC%SP2D(jj,jf)
+    DO JF=1,YDSPEC%NS2D
+      JG=MERRSP2(JF)
+      DO JJ=1,NSPEC2
+        SPA3%SP2D(JJ,JG) = YDSPEC%SP2D(JJ,JF)
       ENDDO
     ENDDO
 
-    DO jb=1,NGPBLKS
-      ilen=MIN(NPROMA, NGPTOT-(jb-1)*NPROMA)
+    DO JB=1,NGPBLKS
+      ILEN=MIN(NPROMA, NGPTOT-(JB-1)*NPROMA)
 
-      DO jf=1,YDGRID%NG3D
-        IF (MERRGMV(jf)>0) THEN
-          jg=MERRGMV(jf)
-          DO jl=1,NFLEVG
-            DO jj=1,ilen
-              GMV(jj,jl,jg,jb) = YDGRID%GP3D(jj,jl,jf,jb)
+      DO JF=1,YDGRID%NG3D
+        IF (MERRGMV(JF)>0) THEN
+          JG=MERRGMV(JF)
+          DO JL=1,NFLEVG
+            DO JJ=1,ILEN
+              GMV(JJ,JL,JG,JB) = YDGRID%GP3D(JJ,JL,JF,JB)
             ENDDO
           ENDDO
-        ELSEIF (MERRGFL(jf)>0) THEN
-          jg=MERRGFL(jf)
-          DO jl=1,NFLEVG
-            DO jj=1,ilen
-              GFL(jj,jl,jg,jb) = YDGRID%GP3D(jj,jl,jf,jb)
+        ELSEIF (MERRGFL(JF)>0) THEN
+          JG=MERRGFL(JF)
+          DO JL=1,NFLEVG
+            DO JJ=1,ILEN
+              GFL(JJ,JL,JG,JB) = YDGRID%GP3D(JJ,JL,JF,JB)
             ENDDO
           ENDDO
         ELSE
@@ -128,11 +134,11 @@ ELSEIF (KDIR == -1) THEN
         ENDIF
       ENDDO
 
-      DO jf=1,YDGRID%NG2D
-        IF (MERRGMVS(jf)>0) THEN
-          jg=MERRGMVS(jf)
-          DO jj=1,ilen
-            GMVS(jj,jg,jb) = YDGRID%GP2D(jj,jf,jb)
+      DO JF=1,YDGRID%NG2D
+        IF (MERRGMVS(JF)>0) THEN
+          JG=MERRGMVS(JF)
+          DO JJ=1,ILEN
+            GMVS(JJ,JG,JB) = YDGRID%GP2D(JJ,JF,JB)
           ENDDO
         ELSE
           CALL ABOR1('MODEL2MODERR: Field not found in GMVS')
@@ -142,5 +148,7 @@ ELSEIF (KDIR == -1) THEN
 ELSE
     CALL ABOR1('MODEL2MODERR: UNKNOWN DIRECTION')
 ENDIF 
+END ASSOCIATE
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('MODEL2MODERR',1,ZHOOK_HANDLE)
 END SUBROUTINE MODEL2MODERR       

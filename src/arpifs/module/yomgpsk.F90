@@ -1,6 +1,6 @@
 MODULE YOMGPSK
 
-USE GRIDPOINT_BUFFERS_MIX , ONLY : gridpoint_buffer
+USE PARKIND1, ONLY : JPRB
 
 IMPLICIT NONE
 
@@ -13,8 +13,9 @@ SAVE
 ! GPSCFBUF(:)      : buffer for cumulated fluxes
 ! GPSXFBUF(:)      : buffer for instantaneous fluxes
 
-TYPE(gridpoint_buffer) :: GPSCFBUF
-TYPE(gridpoint_buffer) :: GPSXFBUF
+REAL (KIND=JPRB), ALLOCATABLE :: GPSCFBUF (:,:,:)
+REAL (KIND=JPRB), ALLOCATABLE :: GPSXFBUF (:,:,:)
 
 !     ------------------------------------------------------------------
 END MODULE YOMGPSK
+

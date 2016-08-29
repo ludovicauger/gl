@@ -15,7 +15,7 @@ IMPLICIT NONE
 !    Arguments : KREP   (Sortie) ==> Code-reponse du sous-programme;
 !                KNUMER (Entree) ==> Numero de l'unite logique;
 !                CDNOMA (Entree) ==> Nom de l'article;
-!    ( Tableau ) PDONNE (Entree) ==> Donnees a ecrire;
+!    ( Tableau ) PDONNE (Sortie) ==> Donnees a ecrire;
 !                KLONGD (Entree) ==> Nombre de mots a ecrire.
 !
 !
@@ -137,7 +137,7 @@ CONTAINS
 #include "facom2.llmoer.h"
 #include "facom2.ixnvms.h"
 
-END SUBROUTINE
+END SUBROUTINE FALAIS_MT64
 
 
 
@@ -161,7 +161,7 @@ IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 CALL FALAIS_MT64                                     &
 &           (FA, KREP, KNUMER, CDNOMA, PDONNE, KLONGD)
 
-END SUBROUTINE
+END SUBROUTINE FALAIS64
 
 SUBROUTINE FALAIS                                &
 &           (KREP, KNUMER, CDNOMA, PDONNE, KLONGD)
@@ -182,7 +182,7 @@ IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 CALL FALAIS_MT                                       &
 &           (FA, KREP, KNUMER, CDNOMA, PDONNE, KLONGD)
 
-END SUBROUTINE
+END SUBROUTINE FALAIS
 
 SUBROUTINE FALAIS_MT                                 &
 &           (FA, KREP, KNUMER, CDNOMA, PDONNE, KLONGD)
@@ -210,7 +210,7 @@ CALL FALAIS_MT64                                     &
 
 KREP       = INT (      IREP, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE FALAIS_MT
 
 !INTF KREP            OUT                               
 !INTF KNUMER        IN                                  

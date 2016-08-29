@@ -123,9 +123,9 @@ USE YOMCST   , ONLY : RTT      ,RV       ,RCS      ,RCW      ,RCPV     ,&
  &                    RLVTT    ,RLSTT    ,RETV     ,RALPW    ,RALPS    ,&
  &                    RALPD    ,RBETW    ,RBETS    ,RBETD    ,RGAMW    ,&
  &                    RGAMS    ,RGAMD
-USE YOMPHY   , ONLY : LA0MPS   ,LARPMPS, LAB12
-USE YOMPHY0  , ONLY : EVAP     ,FONT     ,RNINTR   ,RNINTS   ,REVASX, RGELSFON
-USE YOMPHY2  , ONLY : TSPHY
+USE YOMPHY   , ONLY : YRPHY
+USE YOMPHY0  , ONLY : YRPHY0
+USE YOMPHY2  , ONLY : YRPHY2
 
 !-----------------------------------------------------------------------
 
@@ -185,6 +185,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACEVMEL',0,ZHOOK_HANDLE)
+ASSOCIATE(REVASX=>YRPHY0%REVASX, EVAP=>YRPHY0%EVAP, RNINTS=>YRPHY0%RNINTS, &
+ & RNINTR=>YRPHY0%RNINTR, FONT=>YRPHY0%FONT, RGELSFON=>YRPHY0%RGELSFON, &
+ & TSPHY=>YRPHY2%TSPHY, &
+ & LA0MPS=>YRPHY%LA0MPS, LARPMPS=>YRPHY%LARPMPS, LAB12=>YRPHY%LAB12)
 !-----------------------------------------------------------------------
 
 LLEVAPX=.FALSE.
@@ -390,6 +394,7 @@ DO JLON=KIDIA,KFDIA
 ENDDO
 
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACEVMEL',1,ZHOOK_HANDLE)
 END SUBROUTINE ACEVMEL
 

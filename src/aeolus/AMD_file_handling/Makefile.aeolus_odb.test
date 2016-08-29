@@ -5,7 +5,7 @@
 #                                          #
 #    Written by:  Jos de Kloe/David Tan    #
 #    created:     02-Feb-2006              #
-#    last change: 19-Jul-2011              #
+#    last change: 05-Sep-2013              #
 #------------------------------------------#
 
 # General settings and compiler options
@@ -38,16 +38,21 @@ include ../KVT_module/Objects.txt
 # Definition of the objects for the odb2 module
 include ../ODB2_file_handling/Objects_odb2.txt
 
+# include definitions for KNMI ASCII file handling
+include ../KNMI_ASCII_data_file_handling/Objects.txt
+
+# include definitions for MolScat
+include ../MolScat/Objects.txt
+
 # include the dependency to the support and other modules 
 # in the compiler options
 
 # needed to create ODB-2 files, ECMWF local settings, make sure up-to-date
-ODBFLAGS1  = -I/usr/local/lib/metaps/lib/odalib/current/include
-ODBFLAGS2  = -L/usr/local/lib/metaps/lib/odalib/current/lib -lEc -lOdb -lOdb_fortran
+ODBFLAGS1  = ${ODB_FORTRAN_INCLUDE}
+ODBFLAGS2  = ${ODB_FORTRAN_LIB}
 
 ODBFLAGS  = $(ODBFLAGS1) \
             $(ODBFLAGS2)
-
 
 MYF90FLAGS  = $(ODBFLAGS) \
               $(MODINCFLAG)$(DEP_SUPPORT) \
@@ -56,7 +61,10 @@ MYF90FLAGS  = $(ODBFLAGS) \
               $(MODINCFLAG)$(DEP_DIRECTBINARYIO) \
               $(MODINCFLAG)$(DEP_KVT_MODULE) \
               $(MODINCFLAG)$(DEP_AUXILIARY) \
-              $(MODINCFLAG)$(DEP_ODB2_FILE_HANDLING)
+              $(MODINCFLAG)$(DEP_ODB2_FILE_HANDLING) \
+	      $(MODINCFLAG)$(DEP_KNMI_ASCII_DATA_FILE_HANDLING) \
+          $(MODINCFLAG)$(DEP_MOLSCAT_MODULE)
+
 
 MYLINKFLAGS = $(MYF90FLAGS)
 
@@ -64,6 +72,8 @@ MYLINKFLAGS = $(MYF90FLAGS)
 EXECUTABLE1 = ODB_to_AMDdata
 EXECUTABLE2 = TestReadAMDdata
 EXECUTABLE3 = ConvertKnmiAscToAMD
+EXECUTABLE4 = TestWriteAMDdata
+EXECUTABLE5 = ConvertAMDtoKnmiAsc
 
 # objects needed by the executables
 DEP_OBJECTS = $(OBJECTS_SUPPORT) \
@@ -72,14 +82,19 @@ DEP_OBJECTS = $(OBJECTS_SUPPORT) \
               $(OBJECTS_DIRECTBINARYIO) \
               $(OBJECTS_KVT_MODULE) \
               $(OBJECTS_AUXILIARY) \
-              $(OBJECTS_ODB2_FILE_HANDLING)
+              $(OBJECTS_ODB2_FILE_HANDLING) \
+              $(OBJECTS_KNMI_ASCII_DATA_FILE_HANDLING) \
+              $(OBJECTS_MOLSCAT_MODULE)
+
 
 OBJECTS1    = writeamddata.o $(DEP_OBJECTS)
 OBJECTS2    = readamddata.o  $(DEP_OBJECTS)
 OBJECTS3    = writeamddata.o $(DEP_OBJECTS)
+OBJECTS4    = writeamddata.o $(DEP_OBJECTS)
+OBJECTS5    = readamddata.o  $(DEP_OBJECTS)
 
 # make all test programs when make is used without options
-all: $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3)
+all: $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3) $(EXECUTABLE4) $(EXECUTABLE5)
 
 # link the first executable
 $(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS1)
@@ -99,12 +114,28 @@ $(EXECUTABLE3): $(EXECUTABLE3).o $(OBJECTS3)
 	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE3) \
                 $(EXECUTABLE3).o $(OBJECTS3) $(LIBS_DIR) $(LIBS)
 
+# link the fourth executable
+$(EXECUTABLE4): $(EXECUTABLE4).o $(OBJECTS4)
+	@echo linking the program
+	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE4) \
+                $(EXECUTABLE4).o $(OBJECTS4) $(LIBS_DIR) $(LIBS)
+
+# link the fifth executable
+$(EXECUTABLE5): $(EXECUTABLE5).o $(OBJECTS5)
+	@echo linking the program
+	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE5) \
+                $(EXECUTABLE5).o $(OBJECTS5) $(LIBS_DIR) $(LIBS)
+
 # make all needed object files
 $(EXECUTABLE1).o: $(EXECUTABLE1).F90 $(OBJECTS1)
 
 $(EXECUTABLE2).o: $(EXECUTABLE2).F90 $(OBJECTS2)
 
 $(EXECUTABLE3).o: $(EXECUTABLE3).F90 $(OBJECTS3)
+
+$(EXECUTABLE4).o: $(EXECUTABLE4).F90 $(OBJECTS4)
+
+$(EXECUTABLE5).o: $(EXECUTABLE5).F90 $(OBJECTS5)
 
 # make the Write_AMD_module module
 writeamddata.o: writeamddata.F90 $(DEP_OBJECTS)
@@ -132,6 +163,11 @@ $(OBJECTS_AUXILIARY):
 $(OBJECTS_KVT_MODULE):
 	cd $(DEP_KVT_MODULE); $(MAKE) -f Makefile.aeolus
 
+$(OBJECTS_KNMI_ASCII_DATA_FILE_HANDLING):
+	cd $(DEP_KNMI_ASCII_DATA_FILE_HANDLING); $(MAKE) -f Makefile.aeolus
+
+$(OBJECTS_MOLSCAT_MODULE):
+	cd $(DEP_MOLSCAT_MODULE); $(MAKE) -f Makefile.aeolus
 #--------------------------------------------------------------------
 # some code to clean up and build again
 #--------------------------------------------------------------------
@@ -148,5 +184,6 @@ clean:
 	$(RM) $(RMFLAGS) *.o
 	$(RM) $(RMFLAGS) *~
 	$(RM) $(RMFLAGS) $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3)
+	$(RM) $(RMFLAGS) $(EXECUTABLE4) $(EXECUTABLE5)
 #--------------------------------------------------------------------
 

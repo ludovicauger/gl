@@ -145,14 +145,13 @@ SUBROUTINE ACCVIMPDGY( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMPHY   , ONLY : NBITER   ,LNEIGE   
+USE YOMPHY   , ONLY : YRPHY
 USE YOMCST   , ONLY : RG       ,RD       ,RV       ,RCPD     ,&
  & RCPV     ,RETV     ,RCW      ,RCS      ,RLVTT    ,&
  & RLSTT    ,RTT      ,RALPW    ,RBETW    ,RGAMW    ,&
  & RALPS    ,RBETS    ,RGAMS    ,RALPD    ,RBETD    ,&
  & RGAMD  
-USE YOMPHY0  , ONLY :     TENTR    ,TENTRX    ,&
- & GDDSDE   ,TDDGP    ,GCVADS   ,GAMAP1   ,RKDN
+USE YOMPHY0  , ONLY : YRPHY0
 
 ! -----------------------------------------------------------------------
 
@@ -223,6 +222,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! -----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACCVIMPDGY',0,ZHOOK_HANDLE)
+ASSOCIATE(GAMAP1=>YRPHY0%GAMAP1, TENTR=>YRPHY0%TENTR, GCVADS=>YRPHY0%GCVADS, &
+ & GDDSDE=>YRPHY0%GDDSDE, RKDN=>YRPHY0%RKDN, TENTRX=>YRPHY0%TENTRX, &
+ & TDDGP=>YRPHY0%TDDGP, &
+ & NBITER=>YRPHY%NBITER, LNEIGE=>YRPHY%LNEIGE)
 ! -----------------------------------------------------------------------
 
 ! *
@@ -677,5 +680,6 @@ DO JLEV=KTDIA+1,KLEV
 ENDDO
 
 ! -----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACCVIMPDGY',1,ZHOOK_HANDLE)
 END SUBROUTINE ACCVIMPDGY

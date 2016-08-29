@@ -11,14 +11,16 @@ program Test_L2b_Wind_Profiles_MDS
   !  18-Apr-2012 J. de Kloe rename num_valid_winds_in_profile variable
   !                         to num_winds_in_profile
   !  02-Nov-2012 J. de Kloe remove unused use imports
+  !  27-Feb-2014 J. de Kloe adapt to changes in DirectBinary module
+  !  03-Mar-2014 J. de Kloe move to buffering file IO for binary files
   !
   !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE l2b_wind_profiles_mds
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module, &
-       Close_DirectBinaryIO_module, &
-       OpenDirectBinaryFile, CloseDirectBinaryFile, BigEndian
+       OpenDirectBinaryFile, CloseDirectBinaryFile, BigEndian, &
+       DirectBinaryIO_fileunit_type
 !  USE EE_CFI_Datatypes, only: IntAus, IntAl
   ! support modules
   USE ErrorHandler, only: no_error !, error_opening_file, error_deleting_file
@@ -30,7 +32,8 @@ program Test_L2b_Wind_Profiles_MDS
   implicit none
   TYPE(L2B_Wind_Profile_type)     :: test_L2B_Wind_Profile
   TYPE(L2B_Wind_Profile_MDS_type) :: test_L2B_Wind_Profile_MDS
-  integer :: fileunit, error_flag, s_actual, s
+  integer :: error_flag, s_actual, s
+  TYPE(DirectBinaryIO_fileunit_type) :: fileunit
   character(len=*), parameter :: filename_test = &
        "testfile_L2B_wind_profile_MDS.bin"
   !  #]
@@ -41,8 +44,7 @@ program Test_L2b_Wind_Profiles_MDS
   error_flag = no_error
 
   ! this automatically selects the proper byteswapping to be used if needed
-  call Init_DirectBinaryIO_module(standalone_version=.true.,&
-                                  FileByteOrder=BigEndian,&
+  call Init_DirectBinaryIO_module(FileByteOrder=BigEndian,&
                                   error_flag=error_flag)
   call catch_error(error_flag,"Init_DirectBinaryIO_module")
   !  #]
@@ -79,7 +81,8 @@ program Test_L2b_Wind_Profiles_MDS
   call Write_L2B_Wind_Profile(fileunit, test_L2B_Wind_Profile, error_flag)
   call catch_error(error_flag,"Write_L2B_Wind_Profile")
 
-  call CloseDirectBinaryFile(fileunit)
+  call CloseDirectBinaryFile(fileunit, error_flag)
+  call catch_error(error_flag, "CloseDirectBinaryFile")
 
   ! init again 
   print *,"=== test init"
@@ -93,7 +96,8 @@ program Test_L2b_Wind_Profiles_MDS
   call Read_L2B_Wind_Profile(fileunit, test_L2B_Wind_Profile, error_flag)
   call catch_error(error_flag,"Read_L2B_Wind_Profile")
   
-  call CloseDirectBinaryFile(fileunit)
+  call CloseDirectBinaryFile(fileunit, error_flag)
+  call catch_error(error_flag, "CloseDirectBinaryFile")
 
   print *,"=== test AsciiWrite"
   call AsciiWrite_L2B_Wind_Profile(test_L2B_Wind_Profile,&
@@ -130,7 +134,8 @@ program Test_L2b_Wind_Profiles_MDS
                                   error_flag)
   call catch_error(error_flag,"Write_L2B_Wind_Profile_MDS")
   
-  call CloseDirectBinaryFile(fileunit)
+  call CloseDirectBinaryFile(fileunit, error_flag)
+  call catch_error(error_flag, "CloseDirectBinaryFile")
 
   ! init again 
   print *,"=== test init"
@@ -145,7 +150,8 @@ program Test_L2b_Wind_Profiles_MDS
                                  error_flag)
   call catch_error(error_flag,"Read_L2B_Wind_Profile_MDS")
 
-  call CloseDirectBinaryFile(fileunit)
+  call CloseDirectBinaryFile(fileunit, error_flag)
+  call catch_error(error_flag, "CloseDirectBinaryFile")
 
   print *,"=== test AsciiWrite"
   call AsciiWrite_L2B_Wind_Profile_MDS(test_L2B_Wind_Profile_MDS,&
@@ -178,11 +184,6 @@ program Test_L2b_Wind_Profiles_MDS
   call catch_error(error_flag,"remove_file")
 
   print *,"Done testing type: L2B_Wind_Profile_MDS_Type"
-  !  #]
-  !  #[ close down
-  call Close_DirectBinaryIO_module(standalone_version=.true.,&
-                                   error_flag=error_flag)
-  call catch_error(error_flag,"Close_DirectBinaryIO_module")
   !  #]
   print *,"test ended succesfull"
 

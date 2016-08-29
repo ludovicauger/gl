@@ -2,7 +2,7 @@
 ! Jan-2011 P. Marguinaud Thread-safe FA
 SUBROUTINE FAICOR_MT64           &
 &                     (FA)
-USE FA_MOD, ONLY : FA_COM
+USE FA_MOD, ONLY : FA_COM, FAGR1TAB
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 USE LFI_PRECISION
@@ -16,7 +16,10 @@ IMPLICIT NONE
 !**
 !
 TYPE(FA_COM) :: FA
-INTEGER (KIND=JPLIKB) J, INB, INBPAR
+INTEGER (KIND=JPLIKB) I, J
+REAL (KIND=JPDBLR), PARAMETER :: ZONOVG = 1.0_JPDBLR / 9.80665_JPDBLR, &
+                               & Z100   = 100._JPDBLR
+LOGICAL :: LLALLOC
 
 !**
 !     1.  -  TRAITEMENT DES CHAMPS MONO NIVEAU
@@ -26,784 +29,565 @@ INTEGER (KIND=JPLIKB) J, INB, INBPAR
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('FAICOR_MT',0,ZHOOK_HANDLE)
-INBPAR = 0
-FA%NBPARC = INBPAR + 7
-IF (FA%NBPARC.GT.FA%JPXPAR) GOTO 1001
-DO J=INBPAR+1,FA%NBPARC
-  FA%CIPREF(J) = 'PROF'
-ENDDO
-FA%CISUFF(INBPAR+1 ) = 'TEMPERATURE'
-FA%CISUFF(INBPAR+2 ) = 'RESERV.GLACE'
-FA%CISUFF(INBPAR+3 ) = 'RESERV.EAU'
-FA%CISUFF(INBPAR+4 ) = 'RUISSELLEMEN'
-FA%CISUFF(INBPAR+5 ) = 'FLUX DE GEL'
-FA%CISUFF(INBPAR+6 ) = 'PROP.RMAX.EA'
-FA%CISUFF(INBPAR+7 ) = 'XRUISSELLEME'
-FA%NCODPA(INBPAR+1 ,1:6) = (/   1_JPLIKB ,  11_JPLIKB ,   &
-&      111_JPLIKB ,  10_JPLIKB ,   0_JPLIKB , 0_JPLIKB  /)
-FA%NCODPA(INBPAR+2 ,1:6) = (/   1_JPLIKB , 152_JPLIKB ,   &
-&      112_JPLIKB ,   0_JPLIKB , 250_JPLIKB , 0_JPLIKB  /)
-FA%NCODPA(INBPAR+3 ,1:6) = (/   1_JPLIKB ,  86_JPLIKB ,   &
-&      112_JPLIKB ,   0_JPLIKB , 250_JPLIKB , 0_JPLIKB  /)
-FA%NCODPA(INBPAR+4 ,1:6) = (/ 149_JPLIKB ,   2_JPLIKB ,   &
-&      112_JPLIKB ,  10_JPLIKB , 300_JPLIKB , 4_JPLIKB  /)
-FA%NCODPA(INBPAR+5 ,1:6) = (/ 149_JPLIKB ,  73_JPLIKB ,   &
-&      112_JPLIKB ,  10_JPLIKB , 300_JPLIKB , 4_JPLIKB  /)
-FA%NCODPA(INBPAR+6 ,1:6) = (/ 149_JPLIKB ,  77_JPLIKB ,   &
-&      112_JPLIKB ,  10_JPLIKB , 300_JPLIKB , 0_JPLIKB  /)
-FA%NCODPA(INBPAR+7 ,1:6) = (/ 149_JPLIKB ,  85_JPLIKB ,   &
-&      112_JPLIKB ,  10_JPLIKB , 300_JPLIKB , 0_JPLIKB  /)
+
+DO I = 1, 2
+
+LLALLOC = I == 2
+
+IF (LLALLOC) THEN
+  ALLOCATE (FA%YGR1TAB (FA%NBPARC))
+ENDIF
+
+FA%NBPARC = 0
+
+! 1 : Table                                                               
+! 2 : Parameter                                                           
+! 3 : LevelType                                                           
+! 4 : FirstLevel                                                          
+! 5 : SecondLevel                                                         
+! 6 : 2 => min/max, 4 => sum since last term, 8 => sum since the beginning
+! 7 : ScalingFactor                                                       
+! 8 : BitsPerValue (usual value)                                          
+
+CALL T ('PROF', 'TEMPERATURE ', (/   1,  11,   111,  10,   0, 0,  0,  12 /))
+CALL T ('PROF', 'RESERV.GLACE', (/   1, 152,   112,   0, 250, 0,  0,  16 /))
+CALL T ('PROF', 'RESERV.EAU' ,  (/   1, 153,   112,   0, 250, 0,  0,  16 /))
+CALL T ('PROF', 'RUISSELLEMEN', (/ 149,   2,   112,  10, 300, 4,  0,  12 /))
+CALL T ('PROF', 'FLUX DE GEL ', (/ 149,  73,   112,  10, 300, 4,  0,  12 /))
+CALL T ('PROF', 'PROP.RMAX.EA', (/ 149,  77,   112,  10, 300, 0,  0,  12 /))
+CALL T ('PROF', 'XRUISSELLEME', (/ 149,  85,   112,  10, 300, 0,  0,  12 /))
 
 !
 !     1.2 -  Champs de surface
 !
-INBPAR = FA%NBPARC
-FA%NBPARC = INBPAR + 83
-IF (FA%NBPARC.GT.FA%JPXPAR) GOTO 1001
-DO J=INBPAR+1,FA%NBPARC
-  FA%CIPREF(J) = 'SURF'
-ENDDO
-FA%CISUFF(INBPAR+1 ) = 'PRESSION'
-FA%CISUFF(INBPAR+2 ) = 'GEOPOTENTIEL'
-FA%CISUFF(INBPAR+3 ) = 'TEMPERATURE'
-FA%CISUFF(INBPAR+4 ) = 'FLU.MSUBL.NE'
-FA%CISUFF(INBPAR+5 ) = 'FLU.MEVAP.EA'
-FA%CISUFF(INBPAR+6 ) = 'PREC.EAU.GEC'
-FA%CISUFF(INBPAR+7 ) = 'PREC.EAU.CON'
-FA%CISUFF(INBPAR+8 ) = 'RESERV.NEIGE'
-FA%CISUFF(INBPAR+9 ) = 'NEBUL.TOTALE'
-FA%CISUFF(INBPAR+10) = 'NEBUL.CONVEC'
-FA%CISUFF(INBPAR+11) = 'NEBUL.BASSE'
-FA%CISUFF(INBPAR+12) = 'NEBUL.MOYENN'
-FA%CISUFF(INBPAR+13) = 'NEBUL.HAUTE'
-FA%CISUFF(INBPAR+14) = 'PREC.NEI.CON'
-FA%CISUFF(INBPAR+15) = 'PREC.NEI.GEC'
-FA%CISUFF(INBPAR+16) = 'IND.TERREMER'
-FA%CISUFF(INBPAR+17) = 'Z0.FOIS.G'
-FA%CISUFF(INBPAR+18) = 'ALBEDO'
-FA%CISUFF(INBPAR+19) = 'PROP.VEGETAT'
-FA%CISUFF(INBPAR+20) = 'FLU.RAY.SOLA'
-FA%CISUFF(INBPAR+21) = 'FLU.RAY.THER'
-FA%CISUFF(INBPAR+22) = 'FLU.LAT.MEVA'
-FA%CISUFF(INBPAR+23) = 'FLU.LAT.MSUB'
-FA%CISUFF(INBPAR+24) = 'FLU.CHA.SENS'
-FA%CISUFF(INBPAR+25) = 'ETA.GEOPOTEN'
-FA%CISUFF(INBPAR+26) = 'ETP.GEOPOTEN'
-FA%CISUFF(INBPAR+27) = 'TENS.DMOG.ZO'
-FA%CISUFF(INBPAR+28) = 'TENS.TURB.ZO'
-FA%CISUFF(INBPAR+29) = 'TENS.DMOG.ME'
-FA%CISUFF(INBPAR+30) = 'TENS.TURB.ME'
-FA%CISUFF(INBPAR+31) = 'RESERV.GLACE'
-FA%CISUFF(INBPAR+32) = 'RESERV.EAU'
-FA%CISUFF(INBPAR+33) = 'RAYT.LUNE.DE'
-FA%CISUFF(INBPAR+34) = 'CAPE.MOD.XFU'
-FA%CISUFF(INBPAR+35) = 'TOT.WAT.VAPO'
+CALL T ('SURF', 'PRESSION    ', (/   1,   1,   1,     0,   0, 0,  0,  16 /))
+CALL T ('SURF', 'GEOPOTENTIEL', (/   1,   8,   1,     0,   0, 0,  0,  24 /), PMULTI=ZONOVG)
+CALL T ('SURF', 'TEMPERATURE ', (/   1,  11,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'FLU.MSUBL.NE', (/   1,  57,   1,     0,   0, 8,  0,  16 /))
+CALL T ('SURF', 'FLU.MEVAP.EA', (/   1,  57,   1,     0,   0, 8,  0,  16 /))
+CALL T ('SURF', 'FLU.MTOTA.NE', (/   1,  57,   1,     0,   0, 8,  0,  16 /))
+CALL T ('SURF', 'PREC.EAU.GEC', (/   1,  62,   1,     0,   0, 8,  0,  16 /))
+CALL T ('SURF', 'PREC.EAU.CON', (/   1,  63,   1,     0,   0, 8,  0,  16 /))
+CALL T ('SURF', 'RESERV.NEIGE', (/   1,  65,   1,     0,   0, 0,  0,  16 /))
+CALL T ('SURF', 'NEBUL.TOTALE', (/   1,  71,   1,     0,   0, 0, -2,   8 /), PMULTI=Z100)
+CALL T ('SURF', 'NEBUL.CONVEC', (/   1,  72,   1,     0,   0, 0, -2,   8 /), PMULTI=Z100)
+CALL T ('SURF', 'NEBUL.BASSE ', (/   1,  73,   1,     0,   0, 0, -2,   8 /), PMULTI=Z100)
+CALL T ('SURF', 'NEBUL.MOYENN', (/   1,  74,   1,     0,   0, 0, -2,   8 /), PMULTI=Z100)
+CALL T ('SURF', 'NEBUL.HAUTE ', (/   1,  75,   1,     0,   0, 0, -2,   8 /), PMULTI=Z100)
+CALL T ('SURF', 'PREC.NEI.CON', (/   1,  78,   1,     0,   0, 8,  0,  16 /))
+CALL T ('SURF', 'PREC.NEI.GEC', (/   1,  79,   1,     0,   0, 8,  0,  16 /))
+CALL T ('SURF', 'IND.TERREMER', (/   1,  81,   1,     0,   0, 0,  0,   1 /))
+CALL T ('SURF', 'Z0.FOIS.G   ', (/   1,  83,   1,     0,   0, 0,  0,  24 /), PMULTI=ZONOVG)
+CALL T ('SURF', 'ALBEDO      ', (/   1,  84,   1,     0,   0, 0, -2,  12 /), PMULTI=Z100)
+CALL T ('SURF', 'PROP.VEGETAT', (/   1,  87,   1,     0,   0, 0, -2,  12 /), PMULTI=Z100)
+CALL T ('SURF', 'FLU.RAY.SOLA', (/ 128, 111,   1,     0,   0, 8,  0,  16 /))
+CALL T ('SURF', 'FLU.RAY.THER', (/ 128, 112,   1,     0,   0, 8,  0,  16 /))
+CALL T ('SURF', 'FLU.LAT.MEVA', (/ 128, 121,   1,     0,   0, 8,  0,  16 /))
+CALL T ('SURF', 'FLU.LAT.MSUB', (/ 128, 121,   1,     0,   0, 8,  0,  16 /))
+CALL T ('SURF', 'FLU.LAT.MTOT', (/ 128, 121,   1,     0,   0, 8,  0,  16 /))
+CALL T ('SURF', 'FLU.CHA.SENS', (/ 128, 122,   1,     0,   0, 8,  0,  16 /))
+CALL T ('SURF', 'ETA.GEOPOTEN', (/   1, 128,   1,     0,   0, 0,  0,  16 /))
+CALL T ('SURF', 'ETP.GEOPOTEN', (/   1, 129,   1,     0,   0, 0,  0,  16 /))
+CALL T ('SURF', 'TENS.DMOG.ZO', (/   1, 130,   1,     0,   0, 8,  0,  16 /))
+CALL T ('SURF', 'TENS.TURB.ZO', (/   1, 130,   1,     0,   0, 8,  0,  16 /))
+CALL T ('SURF', 'TENS.TOTA.ZO', (/   1, 130,   1,     0,   0, 8,  0,  16 /))
+CALL T ('SURF', 'TENS.DMOG.ME', (/   1, 131,   1,     0,   0, 8,  0,  16 /))
+CALL T ('SURF', 'TENS.TURB.ME', (/   1, 131,   1,     0,   0, 8,  0,  16 /))
+CALL T ('SURF', 'TENS.TOTA.ME', (/   1, 131,   1,     0,   0, 8,  0,  16 /))
+CALL T ('SURF', 'RESERV.GLACE', (/   1, 152, 112,     0,   1, 0,  0,  16 /))
+CALL T ('SURF', 'RESERV.EAU  ', (/   1, 153, 112,     0,   1, 0,  0,  16 /))
+CALL T ('SURF', 'RAYT.LUNE.DE', (/   1, 158,   1,     0,   0, 8,  0,  16 /))
+CALL T ('SURF', 'CAPE.MOD.XFU', (/ 159, 154,   1,     0,   0, 0,  0,  16 /))
+CALL T ('SURF', 'TOT.WAT.VAPO', (/   1, 167,   1,     0,   0, 0,  0,  12 /))
 ! Debut des champs pour Mocage :
 !DP: champ TCO3 remplace par O3_TOT le 18 oct 2004 par coherence
 ! avec la BDAP qui venait de proceder au changement.
-FA%CISUFF(INBPAR+36) = 'O3_TOT'
-FA%CISUFF(INBPAR+37) = 'CH4_TOT'
-FA%CISUFF(INBPAR+38) = 'NO_TOT'
-FA%CISUFF(INBPAR+39) = 'NO2_TOT'
-FA%CISUFF(INBPAR+40) = 'CO_TOT'
+CALL T ('SURF', 'O3_TOT      ', (/   1,  10,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'CH4_TOT     ', (/ 159,  21,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'NO_TOT      ', (/ 159,  22,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'NO2_TOT     ', (/ 159,  23,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'CO_TOT      ', (/ 159,  24,   1,     0,   0, 0,  0,  12 /))
 ! Fin des champs pour Mocage
-FA%CISUFF(INBPAR+41) = 'ALBEDO NEIGE'
-FA%CISUFF(INBPAR+42) = 'ALBEDO HISTO'
-FA%CISUFF(INBPAR+43) = 'ALBEDO.SOLNU'
-FA%CISUFF(INBPAR+44) = 'ALBEDO.VEG'
-FA%CISUFF(INBPAR+45) = 'EMISSIVITE'
-FA%CISUFF(INBPAR+46) = 'ET.GEOPOTENT'
-FA%CISUFF(INBPAR+47) = 'VAR.GEOP.ANI'
-FA%CISUFF(INBPAR+48) = 'VAR.GEOP.DIR'
-FA%CISUFF(INBPAR+49) = 'IND.VEG.DOMI'
-FA%CISUFF(INBPAR+50) = 'RESI.STO.MIN'
-FA%CISUFF(INBPAR+51) = 'PROP.ARGILE'
-FA%CISUFF(INBPAR+52) = 'PROP.SABLE'
-FA%CISUFF(INBPAR+53) = 'EPAIS.SOL'
-FA%CISUFF(INBPAR+54) = 'IND.FOLIAIRE'
-FA%CISUFF(INBPAR+55) = 'RES.EVAPOTRA'
-FA%CISUFF(INBPAR+56) = 'GZ0.THERM'
-FA%CISUFF(INBPAR+57) = 'RESERV.INTER'
-FA%CISUFF(INBPAR+58) = 'FL.Q TURBUL'
-FA%CISUFF(INBPAR+59) = 'FL.CT TURBUL'
-FA%CISUFF(INBPAR+60) = 'FONTE NEIGE'
-FA%CISUFF(INBPAR+61) = 'CHAL. DS SOL'
-FA%CISUFF(INBPAR+62) = 'EAU DANS SOL'
-FA%CISUFF(INBPAR+63) = 'RUISSELLEMEN'
-FA%CISUFF(INBPAR+64) = 'EVAPOTRANSPI'
-FA%CISUFF(INBPAR+65) = 'TRANSPIRATIO'
-FA%CISUFF(INBPAR+66) = 'RUISS. INTER'
-FA%CISUFF(INBPAR+67) = 'FLUX DE GEL'
-FA%CISUFF(INBPAR+68) = 'RAYT DIR SUR'
-FA%CISUFF(INBPAR+69) = 'RAYT DIFF DE'
-FA%CISUFF(INBPAR+70) = 'RAYT THER DE'
-FA%CISUFF(INBPAR+71) = 'PROP.RMAX.EA'
-FA%CISUFF(INBPAR+72) = 'DENSIT.NEIGE'
-FA%CISUFF(INBPAR+73) = 'CFU.Q.TURBUL'
-FA%CISUFF(INBPAR+74) = 'CFU.CT.TURBU'
-FA%CISUFF(INBPAR+75) = 'TIME.PREC.TO'
-FA%CISUFF(INBPAR+76) = 'XFONTE NEIGE'
-FA%CISUFF(INBPAR+77) = 'XCHAL. DS SO'
-FA%CISUFF(INBPAR+78) = 'XEAU DANS SO'
-FA%CISUFF(INBPAR+79) = 'XFLU.MEVAP.E'
-FA%CISUFF(INBPAR+80) = 'XRUISSELLEME'
-FA%CISUFF(INBPAR+81) = 'XEVAPOTRANSP'
-FA%CISUFF(INBPAR+82) = 'XTRANSPIRATI'
-FA%CISUFF(INBPAR+83) = 'XRUISS. INTE'
-FA%NCODPA(INBPAR+1 ,1:6) = (/   1_JPLIKB ,   1_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+2 ,1:6) = (/   1_JPLIKB ,   8_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+3 ,1:6) = (/   1_JPLIKB ,  11_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+4 ,1:6) = (/ 149_JPLIKB ,  45_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   4_JPLIKB  /)
-FA%NCODPA(INBPAR+5 ,1:6) = (/ 149_JPLIKB ,  46_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   4_JPLIKB  /)
-FA%NCODPA(INBPAR+6 ,1:6) = (/   1_JPLIKB ,  62_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   4_JPLIKB  /)
-FA%NCODPA(INBPAR+7 ,1:6) = (/   1_JPLIKB ,  63_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   4_JPLIKB  /)
-FA%NCODPA(INBPAR+8 ,1:6) = (/   1_JPLIKB ,  65_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+9 ,1:6) = (/   1_JPLIKB ,  71_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+10,1:6) = (/   1_JPLIKB ,  72_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+11,1:6) = (/   1_JPLIKB ,  73_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+12,1:6) = (/   1_JPLIKB ,  74_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+13,1:6) = (/   1_JPLIKB ,  75_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+14,1:6) = (/   1_JPLIKB ,  78_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   4_JPLIKB  /)
-FA%NCODPA(INBPAR+15,1:6) = (/   1_JPLIKB ,  79_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   4_JPLIKB  /)
-FA%NCODPA(INBPAR+16,1:6) = (/   1_JPLIKB ,  81_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+17,1:6) = (/ 149_JPLIKB ,  47_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+18,1:6) = (/   1_JPLIKB ,  84_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+19,1:6) = (/   1_JPLIKB ,  87_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+20,1:6) = (/ 128_JPLIKB , 111_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   4_JPLIKB  /)
-FA%NCODPA(INBPAR+21,1:6) = (/ 128_JPLIKB , 112_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   4_JPLIKB  /)
-FA%NCODPA(INBPAR+22,1:6) = (/ 149_JPLIKB ,  52_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   4_JPLIKB  /)
-FA%NCODPA(INBPAR+23,1:6) = (/ 149_JPLIKB ,  53_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   4_JPLIKB  /)
-FA%NCODPA(INBPAR+24,1:6) = (/ 128_JPLIKB , 122_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   4_JPLIKB  /)
-FA%NCODPA(INBPAR+25,1:6) = (/ 149_JPLIKB ,  54_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+26,1:6) = (/ 149_JPLIKB ,  55_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+27,1:6) = (/ 149_JPLIKB ,  56_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   4_JPLIKB  /)
-FA%NCODPA(INBPAR+28,1:6) = (/ 149_JPLIKB ,  57_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   4_JPLIKB  /)
-FA%NCODPA(INBPAR+29,1:6) = (/ 149_JPLIKB ,  58_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   4_JPLIKB  /)
-FA%NCODPA(INBPAR+30,1:6) = (/ 149_JPLIKB ,  59_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   4_JPLIKB  /)
-FA%NCODPA(INBPAR+31,1:6) = (/   1_JPLIKB , 152_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+32,1:6) = (/   1_JPLIKB ,  86_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+33,1:6) = (/   1_JPLIKB , 158_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   4_JPLIKB  /)
-FA%NCODPA(INBPAR+34,1:6) = (/   1_JPLIKB , 160_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+35,1:6) = (/   1_JPLIKB , 167_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+36,1:6) = (/   1_JPLIKB ,  10_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+37,1:6) = (/ 159_JPLIKB ,  21_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+38,1:6) = (/ 159_JPLIKB ,  22_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+39,1:6) = (/ 159_JPLIKB ,  23_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+40,1:6) = (/ 159_JPLIKB ,  24_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+41,1:6) = (/ 149_JPLIKB ,   5_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+42,1:6) = (/ 149_JPLIKB ,  48_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+43,1:6) = (/ 149_JPLIKB ,  49_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+44,1:6) = (/ 149_JPLIKB ,  50_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+45,1:6) = (/ 149_JPLIKB ,  60_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+46,1:6) = (/ 149_JPLIKB ,  93_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+47,1:6) = (/ 128_JPLIKB , 161_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+48,1:6) = (/ 128_JPLIKB , 162_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+49,1:6) = (/ 149_JPLIKB ,  61_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+50,1:6) = (/ 149_JPLIKB ,  62_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+51,1:6) = (/ 149_JPLIKB ,  63_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+52,1:6) = (/ 149_JPLIKB ,  64_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+53,1:6) = (/ 149_JPLIKB ,  51_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+54,1:6) = (/ 149_JPLIKB ,  65_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+55,1:6) = (/ 149_JPLIKB ,  66_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+56,1:6) = (/ 149_JPLIKB ,  67_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+57,1:6) = (/ 149_JPLIKB ,  68_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+58,1:6) = (/ 149_JPLIKB ,  69_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   4_JPLIKB  /)
-FA%NCODPA(INBPAR+59,1:6) = (/ 149_JPLIKB ,  70_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   4_JPLIKB  /)
-FA%NCODPA(INBPAR+60,1:6) = (/   1_JPLIKB ,  99_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   4_JPLIKB  /)
-FA%NCODPA(INBPAR+61,1:6) = (/ 149_JPLIKB ,   8_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   4_JPLIKB  /)
-FA%NCODPA(INBPAR+62,1:6) = (/   1_JPLIKB , 150_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   4_JPLIKB  /)
-FA%NCODPA(INBPAR+63,1:6) = (/ 149_JPLIKB ,   2_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   4_JPLIKB  /)
-FA%NCODPA(INBPAR+64,1:6) = (/   1_JPLIKB , 168_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   4_JPLIKB  /)
-FA%NCODPA(INBPAR+65,1:6) = (/ 149_JPLIKB ,  71_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   4_JPLIKB  /)
-FA%NCODPA(INBPAR+66,1:6) = (/ 149_JPLIKB ,  72_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   4_JPLIKB  /)
-FA%NCODPA(INBPAR+67,1:6) = (/ 149_JPLIKB ,  73_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   4_JPLIKB  /)
-FA%NCODPA(INBPAR+68,1:6) = (/ 149_JPLIKB ,  74_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   4_JPLIKB  /)
-FA%NCODPA(INBPAR+69,1:6) = (/ 149_JPLIKB ,  75_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   4_JPLIKB  /)
-FA%NCODPA(INBPAR+70,1:6) = (/ 149_JPLIKB ,  76_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   4_JPLIKB  /)
-FA%NCODPA(INBPAR+71,1:6) = (/ 149_JPLIKB ,  77_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+72,1:6) = (/ 149_JPLIKB ,   3_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+73,1:6) = (/ 149_JPLIKB ,  78_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   4_JPLIKB  /)
-FA%NCODPA(INBPAR+74,1:6) = (/ 149_JPLIKB ,  79_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   4_JPLIKB  /)
-FA%NCODPA(INBPAR+75,1:6) = (/ 149_JPLIKB ,  80_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   4_JPLIKB  /)
-FA%NCODPA(INBPAR+76,1:6) = (/ 149_JPLIKB ,  81_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+77,1:6) = (/ 149_JPLIKB ,  82_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+78,1:6) = (/ 149_JPLIKB ,  83_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+79,1:6) = (/ 149_JPLIKB ,  84_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+80,1:6) = (/ 149_JPLIKB ,  85_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+81,1:6) = (/ 149_JPLIKB ,  86_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+82,1:6) = (/ 149_JPLIKB ,  87_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+83,1:6) = (/ 149_JPLIKB ,  88_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
+CALL T ('SURF', 'ALBEDO NEIGE', (/ 149,   5,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'ALBEDO HISTO', (/ 149,  48,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'ALBEDO.SOLNU', (/ 149,  49,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'ALBEDO.VEG  ', (/ 149,  50,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'EMISSIVITE  ', (/ 149,  60,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'ET.GEOPOTENT', (/ 149,  93,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'VAR.GEOP.ANI', (/ 128, 161,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'VAR.GEOP.DIR', (/ 128, 162,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'IND.VEG.DOMI', (/ 149,  61,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'RESI.STO.MIN', (/ 149,  62,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'PROP.ARGILE ', (/ 149,  63,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'PROP.SABLE  ', (/ 149,  64,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'EPAIS.SOL   ', (/ 149,  51,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'IND.FOLIAIRE', (/ 149,  65,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'RES.EVAPOTRA', (/ 149,  66,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'GZ0.THERM   ', (/ 149,  67,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'RESERV.INTER', (/ 149,  68,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'FL.Q TURBUL ', (/ 149,  69,   1,     0,   0, 4,  0,  12 /))
+CALL T ('SURF', 'FL.CT TURBUL', (/ 149,  70,   1,     0,   0, 4,  0,  12 /))
+CALL T ('SURF', 'FONTE NEIGE ', (/   1,  99,   1,     0,   0, 4,  0,  12 /))
+CALL T ('SURF', 'CHAL. DS SOL', (/ 149,   8,   1,     0,   0, 4,  0,  12 /))
+CALL T ('SURF', 'EAU DANS SOL', (/   1, 150,   1,     0,   0, 4,  0,  12 /))
+CALL T ('SURF', 'RUISSELLEMEN', (/ 149,   2,   1,     0,   0, 4,  0,  12 /))
+CALL T ('SURF', 'EVAPOTRANSPI', (/   1, 168,   1,     0,   0, 4,  0,  12 /))
+CALL T ('SURF', 'TRANSPIRATIO', (/ 149,  71,   1,     0,   0, 4,  0,  12 /))
+CALL T ('SURF', 'RUISS. INTER', (/ 149,  72,   1,     0,   0, 4,  0,  12 /))
+CALL T ('SURF', 'FLUX DE GEL ', (/ 149,  73,   1,     0,   0, 4,  0,  12 /))
+CALL T ('SURF', 'RAYT DIR SUR', (/ 128, 137,   1,     0,   0, 8,  0,  16 /))
+CALL T ('SURF', 'RAYT DIFF DE', (/ 149,  75,   1,     0,   0, 4,  0,  12 /))
+CALL T ('SURF', 'RAYT THER DE', (/ 149, 104,   1,     0,   0, 8,  0,  16 /))
+CALL T ('SURF', 'PROP.RMAX.EA', (/ 149,  77,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'DENSIT.NEIGE', (/ 149,   3,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'CFU.Q.TURBUL', (/ 149,  78,   1,     0,   0, 4,  0,  12 /))
+CALL T ('SURF', 'CFU.CT.TURBU', (/ 149,  79,   1,     0,   0, 4,  0,  12 /))
+CALL T ('SURF', 'TIME.PREC.TO', (/ 149,  80,   1,     0,   0, 4,  0,  12 /))
+CALL T ('SURF', 'XFONTE NEIGE', (/ 149,  81,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'XCHAL. DS SO', (/ 149,  82,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'XEAU DANS SO', (/ 149,  83,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'XFLU.MEVAP.E', (/ 149,  84,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'XRUISSELLEME', (/ 149,  85,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'XEVAPOTRANSP', (/ 149,  86,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'XTRANSPIRATI', (/ 149,  87,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'XRUISS. INTE', (/ 149,  88,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'ISOTPW0.MALT', (/ 128,   8,  20, 27315,   0, 0,  0,  16 /))
+CALL T ('SURF', 'ISOTPW1.MALT', (/ 128,   8,  20, 27415,   0, 0,  0,  16 /))
+CALL T ('SURF', 'CAPE.POS.F00', (/   1, 160,   1,     0,   0, 0,  0,  16 /))
+CALL T ('SURF', 'CAPE.POS.F04', (/ 159, 154,   1,     0,   0, 0,  0,  16 /))
+CALL T ('SURF', 'HUMI.RELATIV', (/   1,  52,   1,     0,   0, 0, -2,  12 /), PMULTI=Z100)
+CALL T ('SURF', 'HUMI.SPECIFI', (/   1,  51,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'ISOT0.MALTIT', (/ 128,   8, 115, 27315,   0, 0,  0,  16 /))
+CALL T ('SURF', 'ISOTM10.MALT', (/ 128,   8, 115, 26315,   0, 0,  0,  16 /))
+CALL T ('SURF', 'EQUILIBRLEV ', (/ 159, 155,   1,     0,   0, 0,  0,  16 /))
+CALL T ('SURF', 'RAYT SOL CL ', (/ 128, 168,   1,     0,   0, 8,  0,  16 /))
+CALL T ('SURF', 'RAYT THER CL', (/ 128, 169,   1,     0,   0, 8,  0,  16 /))
+CALL T ('SURF', 'WIND_VELOC  ', (/   1,  32,   1,     0,   0, 0,  0,  24 /))
+CALL T ('SURF', 'TCO3        ', (/   1,  10,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'TCNOX       ', (/ 159,  22,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'TCCO        ', (/ 159,  24,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'TCCH4       ', (/ 159,  21,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'TCPAN       ', (/ 159,  21,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'TC_DUST     ', (/ 159,  94,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'OD_DUST     ', (/ 159,  95,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'DSEC_DUST   ', (/ 159,  96,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'DHUM_DUST   ', (/ 159,  97,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'DSEDI_DUST  ', (/ 159,  98,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'EMISS_DUST  ', (/ 159,  99,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'ANAMOCON    ', (/   1, 166,   1,     0,   0, 0,  0,  16 /))
+CALL T ('SURF', 'RAYT SOLA DE', (/ 149, 105,   1,     0,   0, 8,  0,  16 /))
+CALL T ('SURF', 'ACCPLUIE    ', (/   2, 150,   1,     0,   0, 8,  0,  16 /))
+CALL T ('SURF', 'INSPLUIE    ', (/   2, 150,   1,     0,   0, 0,  0,  16 /))
+CALL T ('SURF', 'ACCNEIGE    ', (/   1,  99,   1,     0,   0, 8,  0,  16 /))
+CALL T ('SURF', 'INSNEIGE    ', (/   1,  99,   1,     0,   0, 0,  0,  16 /))
+CALL T ('SURF', 'ACCGRAUPEL  ', (/ 159,  29,   1,     0,   0, 8,  0,  16 /))
+CALL T ('SURF', 'INSGRAUPEL  ', (/ 159,  29,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'ACCGRELE    ', (/ 159,  30,   1,     0,   0, 8,  0,  16 /))
+CALL T ('SURF', 'INSGRELE    ', (/ 159,  30,   1,     0,   0, 0,  0,  16 /))
+CALL T ('SURF', 'DIAGHAIL    ', (/ 159, 248,   1,     0,   0, 0,  0,  16 /))
+CALL T ('SURF', 'VERT.VELOC  ', (/   1,  40,   1,     0,   0, 0,  0,  16 /))
+CALL T ('SURF', 'TC_BLACKC   ', (/ 159, 196,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'EMISS_BLACKC', (/ 159, 200,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'DHUM_BLACKC ', (/ 159, 198,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'DSEC_BLACKC ', (/ 159, 197,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'DSEDI_BLACKC', (/ 159, 199,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'TC_DYNSAL   ', (/ 159, 190,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'EMISS_DYNSAL', (/ 159, 194,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'DHUM_DYNSAL ', (/ 159, 192,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'DSEC_DYNSAL ', (/ 159, 191,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'DSEDI_DYNSAL', (/ 159, 193,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'TC_PMANTH   ', (/ 159, 202,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'EMISS_BLACKC', (/ 159, 200,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'DHUM_BLACKC ', (/ 159, 198,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'DSEC_BLACKC ', (/ 159, 197,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'DSEDI_BLACKC', (/ 159, 199,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'TC_DYNSAL   ', (/ 159, 190,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'TC_BLACKC   ', (/ 159, 196,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'EMISS_PMANTH', (/ 159, 206,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'DHUM_PMANTH ', (/ 159, 204,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'DSEC_PMANTH ', (/ 159, 203,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'DSEDI_PMANTH', (/ 159, 205,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'TC_PM25     ', (/ 159, 208,   1,     0,   0, 0,  0,  12 /))
+CALL T ('SURF', 'TC_PM10     ', (/ 159, 210,   1,     0,   0, 0,  0,  12 /))
 !
 !  Geopotentiel de surface en spectral (relief)
 !
-INBPAR = FA%NBPARC
-FA%NBPARC = INBPAR + 1
-IF (FA%NBPARC.GT.FA%JPXPAR) GOTO 1001
-DO J=INBPAR+1,FA%NBPARC
-  FA%CIPREF(J) = 'SPECSURF'
-ENDDO
-FA%CISUFF(INBPAR+1) = 'GEOPOTEN'
-FA%NCODPA(INBPAR+1 ,1:6) = (/   1_JPLIKB ,   8_JPLIKB ,    &
-&        1_JPLIKB ,   0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
+CALL T ('SPECSURF', 'GEOPOTEN', (/   1,   8,   1,     0,   0, 0,  0,  12 /), PMULTI=ZONOVG)
 !
 !     1.3 -  Champs au sommet
 !
-INBPAR = FA%NBPARC
-FA%NBPARC = INBPAR + 2
-IF (FA%NBPARC.GT.FA%JPXPAR) GOTO 1001
-DO J=INBPAR+1,FA%NBPARC
-  FA%CIPREF(J) = 'SOMM'
-ENDDO
-FA%CISUFF(INBPAR+1 ) = 'FLU.RAY.SOLA'
-FA%CISUFF(INBPAR+2 ) = 'FLU.RAY.THER'
-FA%NCODPA(INBPAR+1 ,1:6) = (/ 128_JPLIKB , 113_JPLIKB ,    &
-&        8_JPLIKB , 0_JPLIKB ,   0_JPLIKB ,   4_JPLIKB  /)
-FA%NCODPA(INBPAR+2 ,1:6) = (/ 128_JPLIKB , 114_JPLIKB ,    &
-&        8_JPLIKB , 0_JPLIKB ,   0_JPLIKB ,   4_JPLIKB  /)
+CALL T ('SOMM', 'FLU.RAY.SOLA', (/ 128, 113,   8,     0,   0, 8,  0,  16 /))
+CALL T ('SOMM', 'FLU.RAY.THER', (/ 128, 114,   8,     0,   0, 8,  0,  16 /))
+CALL T ('SOMM', 'TB_OZ_CLEAR ', (/   1, 170,   8,     0,   0, 0,  0,  12 /))
+CALL T ('SOMM', 'TB_OZ_CLOUDY', (/   1, 171,   8,     0,   0, 0,  0,  12 /))
+CALL T ('SOMM', 'TB_IR_CLEAR ', (/   1, 172,   8,     0,   0, 0,  0,  12 /))
+CALL T ('SOMM', 'TB_IR_CLOUDY', (/   1, 173,   8,     0,   0, 0,  0,  12 /))
+CALL T ('SOMM', 'TB_WV_CLEAR ', (/   1, 174,   8,     0,   0, 0,  0,  12 /))
+CALL T ('SOMM', 'TB_WV_CLOUDY', (/   1, 175,   8,     0,   0, 0,  0,  12 /))
 !
 !     1.4 -  Champs de la Couche Limite de Surface
 !
-INBPAR = FA%NBPARC
-FA%NBPARC = INBPAR + 11
-IF (FA%NBPARC.GT.FA%JPXPAR) GOTO 1001
-DO J=INBPAR+1,FA%NBPARC
-  FA%CIPREF(J) = 'CLS'
-ENDDO
-FA%CISUFF(INBPAR+1 ) = 'TEMPERATURE'
-FA%CISUFF(INBPAR+2 ) = 'MAXI.TEMPERAT'
-FA%CISUFF(INBPAR+3 ) = 'MINI.TEMPERAT'
-FA%CISUFF(INBPAR+4 ) = 'VENT.ZONAL'
-FA%CISUFF(INBPAR+5 ) = 'VENT.MERIDIEN'
-FA%CISUFF(INBPAR+6 ) = 'HUMI.SPECIFIQ'
-FA%CISUFF(INBPAR+7 ) = 'HUMI.RELATIVE'
-FA%CISUFF(INBPAR+8 ) = 'MAXI.HUMI.REL'
-FA%CISUFF(INBPAR+9 ) = 'MINI.HUMI.REL'
-FA%CISUFF(INBPAR+10) = 'U.RAF.MOD.XFU'
-FA%CISUFF(INBPAR+11) = 'V.RAF.MOD.XFU'
-FA%NCODPA(INBPAR+1 ,1:6) = (/   1_JPLIKB ,  11_JPLIKB ,   &
-&       105_JPLIKB ,  2_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+2 ,1:6) = (/   1_JPLIKB ,  15_JPLIKB ,   &
-&       105_JPLIKB ,  2_JPLIKB , 0_JPLIKB ,   2_JPLIKB  /)
-FA%NCODPA(INBPAR+3 ,1:6) = (/   1_JPLIKB ,  16_JPLIKB ,   &
-&       105_JPLIKB ,  2_JPLIKB , 0_JPLIKB ,   2_JPLIKB  /)
-FA%NCODPA(INBPAR+4 ,1:6) = (/   1_JPLIKB ,  33_JPLIKB ,   &
-&       105_JPLIKB ,  1_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+5 ,1:6) = (/   1_JPLIKB ,  34_JPLIKB ,   &
-&       105_JPLIKB ,  1_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+6 ,1:6) = (/   1_JPLIKB ,  51_JPLIKB ,   &
-&       105_JPLIKB ,  2_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+7 ,1:6) = (/   1_JPLIKB ,  52_JPLIKB ,   &
-&       105_JPLIKB ,  2_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+8 ,1:6) = (/ 149_JPLIKB ,  90_JPLIKB ,   &
-&       105_JPLIKB ,  2_JPLIKB , 0_JPLIKB ,   2_JPLIKB  /)
-FA%NCODPA(INBPAR+9 ,1:6) = (/ 149_JPLIKB ,  91_JPLIKB ,   &
-&       105_JPLIKB ,  2_JPLIKB , 0_JPLIKB ,   2_JPLIKB  /)
-FA%NCODPA(INBPAR+10,1:6) = (/   1_JPLIKB , 163_JPLIKB ,   &
-&       105_JPLIKB ,  1_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+11,1:6) = (/   1_JPLIKB , 164_JPLIKB ,   &
-&       105_JPLIKB ,  1_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
+CALL T ('CLS', 'TEMPERATURE  ', (/   1,  11, 105,     2,   0, 0,  0,  12 /))
+CALL T ('CLS', 'MAXI.TEMPERAT', (/   1,  15, 105,     2,   0, 2,  0,  12 /))
+CALL T ('CLS', 'MINI.TEMPERAT', (/   1,  16, 105,     2,   0, 2,  0,  12 /))
+CALL T ('CLS', 'VENT.ZONAL   ', (/   1,  33, 105,    10,   0, 0,  0,  12 /))
+CALL T ('CLS', 'VENT.MERIDIEN', (/   1,  34, 105,    10,   0, 0,  0,  12 /))
+CALL T ('CLS', 'HUMI.SPECIFIQ', (/   1,  51, 105,     2,   0, 0,  0,  12 /))
+CALL T ('CLS', 'HUMI.RELATIVE', (/   1,  52, 105,     2,   0, 0, -2,  12 /), PMULTI=Z100)
+CALL T ('CLS', 'MAXI.HUMI.REL', (/ 149,  90, 105,     2,   0, 2,  0,  12 /))
+CALL T ('CLS', 'MINI.HUMI.REL', (/ 149,  91, 105,     2,   0, 2,  0,  12 /))
+CALL T ('CLS', 'U.RAF.MOD.XFU', (/   1, 163, 105,    10,   0, 0,  0,  12 /))
+CALL T ('CLS', 'V.RAF.MOD.XFU', (/   1, 164, 105,    10,   0, 0,  0,  12 /))
 !
 !     1.5 -  Champs au niveau tropopause
 !
-INBPAR = FA%NBPARC
-FA%NBPARC = INBPAR + 2
-IF (FA%NBPARC.GT.FA%JPXPAR) GOTO 1001
-DO J=INBPAR+1,FA%NBPARC
-  FA%CIPREF(J) = 'ICAO'
-ENDDO
-FA%CISUFF(INBPAR+1 ) = 'TROP.PRESSUR'
-FA%CISUFF(INBPAR+2 ) = 'TROP.TEMPERA'
-FA%NCODPA(INBPAR+1 ,1:6) = (/   1_JPLIKB ,   1_JPLIKB ,    &
-&         7_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+2 ,1:6) = (/   1_JPLIKB ,  11_JPLIKB ,    &
-&         7_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
+CALL T ('ICAO', 'TROP.PRESSUR', (/   1,   1,   7,     0,   0, 0,  0,  16 /))
+CALL T ('ICAO', 'TROP.TEMPERA', (/   1,  11,   7,     0,   0, 0,  0,  12 /))
 !
 !     1.6 -  Champs au niveau jet
 !
-INBPAR = FA%NBPARC
-FA%NBPARC = INBPAR + 3
-IF (FA%NBPARC.GT.FA%JPXPAR) GOTO 1001
-DO J=INBPAR+1,FA%NBPARC
-  FA%CIPREF(J) = 'JET'
-ENDDO
-FA%CISUFF(INBPAR+1 ) = 'PRESSURE'
-FA%CISUFF(INBPAR+2 ) = 'VENT_ZONAL'
-FA%CISUFF(INBPAR+3 ) = 'VENT_MERIDIEN'
-FA%NCODPA(INBPAR+1 ,1:6) = (/   1_JPLIKB ,   1_JPLIKB ,    &
-&         6_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+2 ,1:6) = (/   1_JPLIKB ,  33_JPLIKB ,    &
-&         6_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+3 ,1:6) = (/   1_JPLIKB ,  34_JPLIKB ,    &
-&         6_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
+CALL T ('JET', 'PRESSURE     ', (/   1,   1,   6,     0,   0, 0,  0,  16 /))
+CALL T ('JET', 'VENT_ZONAL   ', (/   1,  33,   6,     0,   0, 0,  0,  12 /))
+CALL T ('JET', 'VENT_MERIDIEN', (/   1,  34,   6,     0,   0, 0,  0,  12 /))
 !
 !     1.7 -  Champs pour la Couche Limite Planetaire
 !
-INBPAR = FA%NBPARC
-FA%NBPARC = INBPAR + 2
-IF (FA%NBPARC.GT.FA%JPXPAR) GOTO 1001
-DO J=INBPAR+1,FA%NBPARC
-  FA%CIPREF(J) = 'CLP'
-ENDDO
-FA%CISUFF(INBPAR+1 ) = 'MHAUT.MOD.XFU'
-FA%CISUFF(INBPAR+2 ) = 'MOCON.MOD.XFU'
-FA%NCODPA(INBPAR+1 ,1:6) = (/   1_JPLIKB , 165_JPLIKB ,    &
-&         1_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+2 ,1:6) = (/   1_JPLIKB , 166_JPLIKB ,    &
-&         1_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
+CALL T ('CLP', 'MHAUT.MOD.XFU', (/   1, 165,   1,     0,   0, 0,  0,  16 /))
+CALL T ('CLP', 'MOCON.MOD.XFU', (/   1, 166,   1,     0,   0, 0,  0,  16 /))
+CALL T ('CLP', 'GEOPO.MOD.XFU', (/   1, 165,   1,     0,   0, 0,  0,  16 /))
 !
 !     1.8 -  Champs au niveau mer
 !
-INBPAR = FA%NBPARC
-FA%NBPARC = INBPAR + 1
-IF (FA%NBPARC.GT.FA%JPXPAR) GOTO 1001
-DO J=INBPAR+1,FA%NBPARC
-  FA%CIPREF(J) = 'MSL'
-ENDDO
-FA%CISUFF(INBPAR+1 ) = 'PRESSURE'
-FA%NCODPA(INBPAR+1 ,1:6) = (/   1_JPLIKB ,   2_JPLIKB ,   &
-&       102_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
+CALL T ('MSL', 'PRESSURE',      (/   1,   2, 102,     0,   0, 0,  0,  12 /))
 !
 !     1.9 - Relief
 !
-INBPAR = FA%NBPARC
-FA%NBPARC = INBPAR + 1
-IF (FA%NBPARC.GT.FA%JPXPAR) GOTO 1001
-DO J=INBPAR+1,FA%NBPARC
-  FA%CIPREF(J) = 'INT'
-ENDDO
-FA%CISUFF(INBPAR+1 ) = 'SURFGEOPOTENT'
-FA%NCODPA(INBPAR+1 ,1:6) = (/   1_JPLIKB ,   8_JPLIKB ,    &
-&         1_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
+CALL T ('INT', 'SURFGEOPOTENT', (/   1,   8,   1,     0,   0, 0,  0,  16 /), PMULTI=ZONOVG)
 !
 !     1.10- ATMO
 !
-INBPAR = FA%NBPARC
-FA%NBPARC = INBPAR + 4
-IF (FA%NBPARC.GT.FA%JPXPAR) GOTO 1001
-DO J=INBPAR+1,FA%NBPARC
-  FA%CIPREF(J) = 'ATMO'
-ENDDO
-FA%CISUFF(INBPAR+1 ) = 'NEBUL.CONVEC'
-FA%CISUFF(INBPAR+2 ) = 'NEBUL.BASSE'
-FA%CISUFF(INBPAR+3 ) = 'NEBUL.MOYENN'
-FA%CISUFF(INBPAR+4 ) = 'NEBUL.HAUTE'
-FA%NCODPA(INBPAR+1 ,1:6) = (/ 128_JPLIKB ,  72_JPLIKB ,    &
-&         1_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   4_JPLIKB  /)
-FA%NCODPA(INBPAR+2 ,1:6) = (/ 128_JPLIKB ,  73_JPLIKB ,    &
-&         1_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   4_JPLIKB  /)
-FA%NCODPA(INBPAR+3 ,1:6) = (/ 128_JPLIKB ,  74_JPLIKB ,    &
-&         1_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   4_JPLIKB  /)
-FA%NCODPA(INBPAR+4 ,1:6) = (/ 128_JPLIKB ,  75_JPLIKB ,    &
-&         1_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   4_JPLIKB  /)
+CALL T ('ATMO', 'NEBUL.CONVEC', (/ 128,  72,   1,     0,   0, 4,  0,  12 /))
+CALL T ('ATMO', 'NEBUL.BASSE ', (/ 128,  73,   1,     0,   0, 4,  0,  12 /))
+CALL T ('ATMO', 'NEBUL.MOYENN', (/ 128,  74,   1,     0,   0, 4,  0,  12 /))
+CALL T ('ATMO', 'NEBUL.HAUTE ', (/ 128,  75,   1,     0,   0, 4,  0,  12 /))
 !
 !     1.11- TOP
 !
-INBPAR = FA%NBPARC
-FA%NBPARC = INBPAR + 1
-IF (FA%NBPARC.GT.FA%JPXPAR) GOTO 1001
-DO J=INBPAR+1,FA%NBPARC
-  FA%CIPREF(J) = 'TOP'
-ENDDO
-FA%CISUFF(INBPAR+1 ) = 'RAYT DIR SOM'
-FA%NCODPA(INBPAR+1 ,1:6) = (/ 149_JPLIKB , 174_JPLIKB ,    &
-&         8_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   4_JPLIKB  /)
+CALL T ('TOP', 'RAYT DIR SOM',  (/ 149, 174,   8,     0,   0, 4,  0,  12 /))
 !**
 !     2.  -  TRAITEMENT DES CHAMPS SUR NIVEAUX
 !-----------------------------------------------------------------------
 !
 !     2.1 -  Champs sur un niveau isobare
 !
-!  ATTENTION: comme les champs HAUTEUR sont tres proches
-!             des champs ISOBARE, un copier-coller sera fait
-!             pour les INB champs suivants:
-!             Revoir la methode si un champ PRESSION ne suivait
-!             pas cette regle !!
-INB = 32
-INBPAR = FA%NBPARC
-FA%NBPARC = INBPAR + INB
-IF (FA%NBPARC.GT.FA%JPXPAR) GOTO 1001
-DO J=INBPAR+1,FA%NBPARC
-  FA%CIPREF(J) = 'P'
-ENDDO
-FA%CISUFF(INBPAR+1 ) = 'POT_VORTIC'
-FA%CISUFF(INBPAR+2 ) = 'GEOPOTENTI'
-FA%CISUFF(INBPAR+3 ) = 'TEMPERATUR'
-FA%CISUFF(INBPAR+4 ) = 'TEMPE_POTE'
-FA%CISUFF(INBPAR+5 ) = 'THETA_PRIM'
-FA%CISUFF(INBPAR+6 ) = 'VENT_ZONAL'
-FA%CISUFF(INBPAR+7 ) = 'VENT_MERID'
-FA%CISUFF(INBPAR+8 ) = 'VITESSE_VE'
-FA%CISUFF(INBPAR+9 ) = 'ABS_VORTIC'
-FA%CISUFF(INBPAR+10) = 'DIVERGENCE'
-FA%CISUFF(INBPAR+11) = 'HUMI.SPECI'
-FA%CISUFF(INBPAR+12) = 'HUMI_RELAT'
+CALL T ('P', 'POT_VORTICIT',    (/   1,   4, 100,     0,   0, 0,  0,  16 /))
+CALL T ('P', 'GEOPOTENTIEL',    (/   1,   6, 100,     0,   0, 0,  0,  16 /))
+CALL T ('P', 'TEMPERATURE ',    (/   1,  11, 100,     0,   0, 0,  0,  12 /))
+CALL T ('P', 'TEMPE_POTENT',    (/   1,  13, 100,     0,   0, 0,  0,  12 /))
+CALL T ('P', 'THETA_PRIM_W',    (/   1,  14, 100,     0,   0, 0,  0,  12 /))
+CALL T ('P', 'VENT_ZONAL  ',    (/   1,  33, 100,     0,   0, 0,  0,  12 /))
+CALL T ('P', 'VENT_MERIDIE',    (/   1,  34, 100,     0,   0, 0,  0,  12 /))
+CALL T ('P', 'VITESSE_VERT',    (/   1,  39, 100,     0,   0, 0,  0,  16 /))
+CALL T ('P', 'ABS_VORTICIT',    (/   1,  41, 100,     0,   0, 0,  0,  16 /))
+CALL T ('P', 'DIVERGENCE  ',    (/   1,  44, 100,     0,   0, 0,  0,  16 /))
+CALL T ('P', 'HUMI.SPECIFI',    (/   1,  51, 100,     0,   0, 0,  0,  12 /))
+CALL T ('P', 'HUMI_RELATIV',    (/   1,  52, 100,     0,   0, 0, -2,  12 /), PMULTI=Z100)
+CALL T ('P', 'PRESSURE    ',    (/   1,   1, 105,     0,   0, 0,  0,  12 /))
+CALL T ('P', 'WIND_VELOCIT',    (/   1,  32, 100,     0,   0, 0,  0,  24 /))
+CALL T ('P', 'VORTICITY   ',    (/   1,  43, 100,     0,   0, 0,  0,  16 /))
+CALL T ('P', 'FONC.COURANT',    (/   1,  35, 100,     0,   0, 0,  0,  24 /))
+CALL T ('P', 'POT.VITESSE ',    (/   1,  36, 100,     0,   0, 0,  0,  24 /))
 ! Debut des champs pour Mocage :
-FA%CISUFF(INBPAR+13) = 'O3'
-FA%CISUFF(INBPAR+14) = 'NO2'
-FA%CISUFF(INBPAR+15) = 'NO'
-FA%CISUFF(INBPAR+16) = 'PAN'
-FA%CISUFF(INBPAR+17) = 'HNO3'
-FA%CISUFF(INBPAR+18) = 'SO2'
-FA%CISUFF(INBPAR+19) = 'CO'
-FA%CISUFF(INBPAR+20) = 'CH4'
-FA%CISUFF(INBPAR+21) = 'C2H6'
-FA%CISUFF(INBPAR+22) = 'NC4H10'
-FA%CISUFF(INBPAR+23) = 'C2H4'
-FA%CISUFF(INBPAR+24) = 'C3H6'
-FA%CISUFF(INBPAR+25) = 'OXYL'
-FA%CISUFF(INBPAR+26) = 'C5H8'
-FA%CISUFF(INBPAR+27) = 'APINEN'
-FA%CISUFF(INBPAR+28) = 'HCHO'
-FA%CISUFF(INBPAR+29) = 'CH3CHO'
-FA%CISUFF(INBPAR+30) = 'GLYOX'
-FA%CISUFF(INBPAR+31) = 'MGLYOX'
-FA%CISUFF(INBPAR+32) = 'CH3COE'
+CALL T ('P', 'O3        ',      (/ 159,   1, 100,     0,   0, 0,  0,  12 /))
+CALL T ('P', 'NO2       ',      (/ 159,   2, 100,     0,   0, 0,  0,  12 /))
+CALL T ('P', 'NO        ',      (/ 159,   3, 100,     0,   0, 0,  0,  12 /))
+CALL T ('P', 'PAN       ',      (/ 159,   4, 100,     0,   0, 0,  0,  12 /))
+CALL T ('P', 'HNO3      ',      (/ 159,   5, 100,     0,   0, 0,  0,  12 /))
+CALL T ('P', 'SO2       ',      (/ 159,   6, 100,     0,   0, 0,  0,  12 /))
+CALL T ('P', 'CO        ',      (/ 159,   7, 100,     0,   0, 0,  0,  12 /))
+CALL T ('P', 'CH4       ',      (/ 159,   8, 100,     0,   0, 0,  0,  12 /))
+CALL T ('P', 'C2H6      ',      (/ 159,   9, 100,     0,   0, 0,  0,  12 /))
+CALL T ('P', 'NC4H10    ',      (/ 159,  10, 100,     0,   0, 0,  0,  12 /))
+CALL T ('P', 'C2H4      ',      (/ 159,  11, 100,     0,   0, 0,  0,  12 /))
+CALL T ('P', 'C3H6      ',      (/ 159,  12, 100,     0,   0, 0,  0,  12 /))
+CALL T ('P', 'OXYL      ',      (/ 159,  13, 100,     0,   0, 0,  0,  12 /))
+CALL T ('P', 'C5H8      ',      (/ 159,  14, 100,     0,   0, 0,  0,  12 /))
+CALL T ('P', 'APINEN    ',      (/ 159,  15, 100,     0,   0, 0,  0,  12 /))
+CALL T ('P', 'HCHO      ',      (/ 159,  16, 100,     0,   0, 0,  0,  12 /))
+CALL T ('P', 'CH3CHO    ',      (/ 159,  17, 100,     0,   0, 0,  0,  12 /))
+CALL T ('P', 'GLYOX     ',      (/ 159,  18, 100,     0,   0, 0,  0,  12 /))
+CALL T ('P', 'MGLYOX    ',      (/ 159,  19, 100,     0,   0, 0,  0,  12 /))
+CALL T ('P', 'CH3COE    ',      (/ 159,  20, 100,     0,   0, 0,  0,  12 /))
 ! Fin des champs pour Mocage
-FA%NCODPA(INBPAR+1 ,1:6) = (/   1_JPLIKB ,   4_JPLIKB ,   &
-&       100_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+2 ,1:6) = (/   1_JPLIKB ,   6_JPLIKB ,   &
-&       100_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+3 ,1:6) = (/   1_JPLIKB ,  11_JPLIKB ,   &
-&       100_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+4 ,1:6) = (/   1_JPLIKB ,  13_JPLIKB ,   &
-&       100_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+5 ,1:6) = (/   1_JPLIKB ,  15_JPLIKB ,   &
-&       100_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+6 ,1:6) = (/   1_JPLIKB ,  33_JPLIKB ,   &
-&       100_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+7 ,1:6) = (/   1_JPLIKB ,  34_JPLIKB ,   &
-&       100_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+8 ,1:6) = (/   1_JPLIKB ,  39_JPLIKB ,   &
-&       100_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+9 ,1:6) = (/   1_JPLIKB ,  41_JPLIKB ,   &
-&       100_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+10,1:6) = (/   1_JPLIKB ,  44_JPLIKB ,   &
-&       100_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+11,1:6) = (/   1_JPLIKB ,  51_JPLIKB ,   &
-&       100_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+12,1:6) = (/   1_JPLIKB ,  52_JPLIKB ,   &
-&       100_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+13,1:6) = (/ 159_JPLIKB ,   1_JPLIKB ,   &
-&       100_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+14,1:6) = (/ 159_JPLIKB ,   2_JPLIKB ,   &
-&       100_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+15,1:6) = (/ 159_JPLIKB ,   3_JPLIKB ,   &
-&       100_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+16,1:6) = (/ 159_JPLIKB ,   4_JPLIKB ,   &
-&       100_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+17,1:6) = (/ 159_JPLIKB ,   5_JPLIKB ,   &
-&       100_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+18,1:6) = (/ 159_JPLIKB ,   6_JPLIKB ,   &
-&       100_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+19,1:6) = (/ 159_JPLIKB ,   7_JPLIKB ,   &
-&       100_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+20,1:6) = (/ 159_JPLIKB ,   8_JPLIKB ,   &
-&       100_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+21,1:6) = (/ 159_JPLIKB ,   9_JPLIKB ,   &
-&       100_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+22,1:6) = (/ 159_JPLIKB ,  10_JPLIKB ,   &
-&       100_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+23,1:6) = (/ 159_JPLIKB ,  11_JPLIKB ,   &
-&       100_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+24,1:6) = (/ 159_JPLIKB ,  12_JPLIKB ,   &
-&       100_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+25,1:6) = (/ 159_JPLIKB ,  13_JPLIKB ,   &
-&       100_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+26,1:6) = (/ 159_JPLIKB ,  14_JPLIKB ,   &
-&       100_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+27,1:6) = (/ 159_JPLIKB ,  15_JPLIKB ,   &
-&       100_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+28,1:6) = (/ 159_JPLIKB ,  16_JPLIKB ,   &
-&       100_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+29,1:6) = (/ 159_JPLIKB ,  17_JPLIKB ,   &
-&       100_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+30,1:6) = (/ 159_JPLIKB ,  18_JPLIKB ,   &
-&       100_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+31,1:6) = (/ 159_JPLIKB ,  19_JPLIKB ,   &
-&       100_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+32,1:6) = (/ 159_JPLIKB ,  20_JPLIKB ,   &
-&       100_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
+CALL T ('P', 'RAD_LIQUID_W',    (/ 159,  32, 100,     0,   0, 0,  0,  16 /))
+CALL T ('P', 'RAD_SOLID_WA',    (/ 128, 247, 100,     0,   0, 0,  0,  16 /))
+CALL T ('P', 'CLOUD_FRACTI',    (/ 159,  36, 100,     0,   0, 0,  0,  16 /))
+CALL T ('P', 'TKE         ',    (/ 159,  37, 100,     0,   0, 0,  0,  16 /))
+CALL T ('P', 'SURFMOCON   ',    (/   1, 166,   1,     0,   0, 0,  0,  16 /), LDNIVA=.TRUE.)
+CALL T ('P', 'MAX_O3      ',    (/ 159,  23, 100,     0,   0, 0,  0,  12 /))
+CALL T ('P', 'MAX_NO      ',    (/ 159,  25, 100,     0,   0, 0,  0,  12 /))
+CALL T ('P', 'MAX_NO2     ',    (/ 159,  26, 100,     0,   0, 0,  0,  12 /))
+CALL T ('P', 'MAX_IUVCC   ',    (/ 159,  27, 100,     0,   0, 0,  0,  12 /))
+CALL T ('P', 'MAX_IUVCN   ',    (/ 159,  28, 100,     0,   0, 0,  0,  12 /))
+CALL T ('P', 'VERT.VELOCIT',    (/   1,  40, 100,     0,   0, 0,  0,  16 /))
+CALL T ('P', 'SIM_REFLECTI',    (/ 159,  31, 100,     0,   0, 0,  0,  16 /))
+CALL T ('P', 'CLOUD_WATER ',    (/ 159,  32, 100,     0,   0, 0,  0,  16 /))
+CALL T ('P', 'RAIN        ',    (/ 159,  33, 100,     0,   0, 0,  0,  16 /))
+CALL T ('P', 'ICE_CRYSTAL ',    (/ 128, 247, 100,     0,   0, 0,  0,  16 /))
+CALL T ('P', 'SNOW        ',    (/ 159,  34, 100,     0,   0, 0,  0,  16 /))
+CALL T ('P', 'GRAUPEL     ',    (/ 159,  35, 100,     0,   0, 0,  0,  16 /))
+CALL T ('P', 'THETA_VIRTUA',    (/ 159,  38, 100,     0,   0, 0,  0,  16 /))
+CALL T ('P', 'DUST        ',    (/ 159,  93, 100,     0,   0, 0,  0,  12 /))
+CALL T ('P', 'HAIL        ',    (/ 159, 100, 100,     0,   0, 0,  0,  12 /))
+CALL T ('P', 'BLACKC      ',    (/ 159, 195, 100,     0,   0, 0,  0,  12 /))
+CALL T ('P', 'DYNSAL      ',    (/ 159, 189, 100,     0,   0, 0,  0,  12 /))
+CALL T ('P', 'PMANTH      ',    (/ 159, 201, 100,     0,   0, 0,  0,  12 /))
+CALL T ('P', 'PM25        ',    (/ 159, 207, 100,     0,   0, 0,  0,  12 /))
+CALL T ('P', 'PM10        ',    (/ 159, 209, 100,     0,   0, 0,  0,  12 /))
+CALL T ('P', 'EDR         ',    (/ 128, 135, 100,     0,   0, 0,  0,  12 /))
 !
 !     2.2 -  Champs sur un niveau hauteur
 !
-!   ATTENTION: on reprend les INB definitions du niveau ISOBARE!!
-!
-INBPAR = FA%NBPARC
-FA%NBPARC = INBPAR + INB
-IF (FA%NBPARC.GT.FA%JPXPAR) GOTO 1001
-DO J=INBPAR+1,FA%NBPARC
-  FA%CIPREF(J) = 'H'
-  FA%CISUFF(J) = FA%CISUFF(J-INB)
-  FA%NCODPA(J,1:2) = FA%NCODPA(J-INB,1:2)
-  FA%NCODPA(J,3) = 105
-  FA%NCODPA(J,4:6) = FA%NCODPA(J-INB,4:6)
-ENDDO
+CALL T ('H', 'POT_VORTICIT',    (/   1,   4, 105,     0,   0, 0,  0,  16 /))
+CALL T ('H', 'GEOPOTENTIEL',    (/   1,   6, 105,     0,   0, 0,  0,  12 /))
+CALL T ('H', 'TEMPERATURE ',    (/   1,  11, 105,     0,   0, 0,  0,  12 /))
+CALL T ('H', 'TEMPE_POTENT',    (/   1,  13, 105,     0,   0, 0,  0,  12 /))
+CALL T ('H', 'THETA_PRIM_W',    (/   1,  14, 105,     0,   0, 0,  0,  12 /))
+CALL T ('H', 'VENT_ZONAL  ',    (/   1,  33, 105,     0,   0, 0,  0,  12 /))
+CALL T ('H', 'VENT_MERIDIE',    (/   1,  34, 105,     0,   0, 0,  0,  12 /))
+CALL T ('H', 'VITESSE_VERT',    (/   1,  39, 105,     0,   0, 0,  0,  16 /))
+CALL T ('H', 'ABS_VORTICIT',    (/   1,  41, 105,     0,   0, 0,  0,  16 /))
+CALL T ('H', 'DIVERGENCE  ',    (/   1,  44, 105,     0,   0, 0,  0,  16 /))
+CALL T ('H', 'HUMI.SPECIFI',    (/   1,  51, 105,     0,   0, 0,  0,  12 /))
+CALL T ('H', 'HUMI_RELATIV',    (/   1,  52, 105,     0,   0, 0, -2,  12 /), PMULTI=Z100)
+CALL T ('H', 'PRESSURE    ',    (/   1,   1, 105,     0,   0, 0,  0,  16 /))
+CALL T ('H', 'WIND_VELOCIT',    (/   1,  32, 105,     0,   0, 0,  0,  24 /))
+CALL T ('H', 'VORTICITY   ',    (/   1,  43, 105,     0,   0, 0,  0,  16 /))
+CALL T ('H', 'FONC.COURANT',    (/   1,  35, 105,     0,   0, 0,  0,  24 /))
+CALL T ('H', 'POT.VITESSE ',    (/   1,  36, 105,     0,   0, 0,  0,  24 /))
+! Debut des champs pour Mocage :
+CALL T ('H', 'O3        ',      (/ 159,   1, 105,     0,   0, 0,  0,  12 /))
+CALL T ('H', 'NO2       ',      (/ 159,   2, 105,     0,   0, 0,  0,  12 /))
+CALL T ('H', 'NO        ',      (/ 159,   3, 105,     0,   0, 0,  0,  12 /))
+CALL T ('H', 'PAN       ',      (/ 159,   4, 105,     0,   0, 0,  0,  12 /))
+CALL T ('H', 'HNO3      ',      (/ 159,   5, 105,     0,   0, 0,  0,  12 /))
+CALL T ('H', 'SO2       ',      (/ 159,   6, 105,     0,   0, 0,  0,  12 /))
+CALL T ('H', 'CO        ',      (/ 159,   7, 105,     0,   0, 0,  0,  12 /))
+CALL T ('H', 'CH4       ',      (/ 159,   8, 105,     0,   0, 0,  0,  12 /))
+CALL T ('H', 'C2H6      ',      (/ 159,   9, 105,     0,   0, 0,  0,  12 /))
+CALL T ('H', 'NC4H10    ',      (/ 159,  10, 105,     0,   0, 0,  0,  12 /))
+CALL T ('H', 'C2H4      ',      (/ 159,  11, 105,     0,   0, 0,  0,  12 /))
+CALL T ('H', 'C3H6      ',      (/ 159,  12, 105,     0,   0, 0,  0,  12 /))
+CALL T ('H', 'OXYL      ',      (/ 159,  13, 105,     0,   0, 0,  0,  12 /))
+CALL T ('H', 'C5H8      ',      (/ 159,  14, 105,     0,   0, 0,  0,  12 /))
+CALL T ('H', 'APINEN    ',      (/ 159,  15, 105,     0,   0, 0,  0,  12 /))
+CALL T ('H', 'HCHO      ',      (/ 159,  16, 105,     0,   0, 0,  0,  12 /))
+CALL T ('H', 'CH3CHO    ',      (/ 159,  17, 105,     0,   0, 0,  0,  12 /))
+CALL T ('H', 'GLYOX     ',      (/ 159,  18, 105,     0,   0, 0,  0,  12 /))
+CALL T ('H', 'MGLYOX    ',      (/ 159,  19, 105,     0,   0, 0,  0,  12 /))
+CALL T ('H', 'CH3COE    ',      (/ 159,  20, 105,     0,   0, 0,  0,  12 /))
+! Fin des champs pour Mocage
+CALL T ('H', 'RAD_LIQUID_W',      (/ 159,  32, 105,     0,   0, 0,  0,  16 /))
+CALL T ('H', 'RAD_SOLID_WA',      (/ 128, 247, 105,     0,   0, 0,  0,  16 /))
+CALL T ('H', 'CLOUD_FRACTI',      (/ 159,  36, 105,     0,   0, 0,  0,  16 /))
+CALL T ('H', 'TKE         ',      (/ 159,  37, 105,     0,   0, 0,  0,  16 /))
+CALL T ('H', 'SURFMOCON   ',      (/   1, 166, 105,     0,   0, 0,  0,  12 /), LDNIVA=.TRUE.)
+CALL T ('H', 'MAX_O3      ',      (/ 159,  23, 105,     0,   0, 0,  0,  12 /))
+CALL T ('H', 'MAX_NO      ',      (/ 159,  25, 105,     0,   0, 0,  0,  12 /))
+CALL T ('H', 'MAX_NO2     ',      (/ 159,  26, 105,     0,   0, 0,  0,  12 /))
+CALL T ('H', 'MAX_IUVCC   ',      (/ 159,  27, 105,     0,   0, 0,  0,  12 /))
+CALL T ('H', 'MAX_IUVCN   ',      (/ 159,  28, 105,     0,   0, 0,  0,  12 /))
+CALL T ('H', 'VERT.VELOCIT',      (/   1,  40, 105,     0,   0, 0,  0,  16 /))
+CALL T ('H', 'SIM_REFLECTI',      (/ 159,  31, 105,     0,   0, 0,  0,  16 /))
+CALL T ('H', 'CLOUD_WATER ',      (/ 159,  32, 105,     0,   0, 0,  0,  16 /))
+CALL T ('H', 'RAIN        ',      (/ 159,  33, 105,     0,   0, 0,  0,  16 /))
+CALL T ('H', 'ICE_CRYSTAL ',      (/ 128, 247, 105,     0,   0, 0,  0,  16 /))
+CALL T ('H', 'SNOW        ',      (/ 159,  34, 105,     0,   0, 0,  0,  16 /))
+CALL T ('H', 'GRAUPEL     ',      (/ 159,  35, 105,     0,   0, 0,  0,  16 /))
+CALL T ('H', 'THETA_VIRTUA',      (/ 159,  38, 105,     0,   0, 0,  0,  16 /))
+CALL T ('H', 'DUST        ',      (/ 159,  93, 105,     0,   0, 0,  0,  12 /))
+CALL T ('H', 'HAIL        ',      (/ 159, 100, 105,     0,   0, 0,  0,  12 /))
+CALL T ('H', 'BLACKC      ',      (/ 159, 195, 105,     0,   0, 0,  0,  12 /))
+CALL T ('H', 'DYNSAL      ',      (/ 159, 189, 105,     0,   0, 0,  0,  12 /))
+CALL T ('H', 'PMANTH      ',      (/ 159, 201, 105,     0,   0, 0,  0,  12 /))
+CALL T ('H', 'PM25        ',      (/ 159, 207, 105,     0,   0, 0,  0,  12 /))
+CALL T ('H', 'PM10        ',      (/ 159, 209, 105,     0,   0, 0,  0,  12 /))
+CALL T ('H', 'EDR         ',      (/ 128, 135, 105,     0,   0, 0,  0,  12 /))
 !
 !     2.3 -  Champs sur un niveau iso-tourbillon-potentiel
 !
-!  ATTENTION: comme les champs ISENTROPE sont tres proches
-!             des champs ISO-PV, un copier-coller sera fait
-!             pour les INB champs suivants:
-!             Revoir la methode si un champ ISO-PV ne suivait
-!             pas cette regle !!
-INB = 10
-INBPAR = FA%NBPARC
-FA%NBPARC = INBPAR + INB
-IF (FA%NBPARC.GT.FA%JPXPAR) GOTO 1001
-DO J=INBPAR+1,FA%NBPARC
-  FA%CIPREF(J) = 'V'
-ENDDO
-FA%CISUFF(INBPAR+1 ) = 'GEOPOTENTIEL'
-FA%CISUFF(INBPAR+2 ) = 'TEMPERATURE'
-FA%CISUFF(INBPAR+3 ) = 'TEMPE_POTENT'
-FA%CISUFF(INBPAR+4 ) = 'VENT_ZONAL'
-FA%CISUFF(INBPAR+5 ) = 'VENT_MERIDIE'
-FA%CISUFF(INBPAR+6 ) = 'VITESSE_VE'
-FA%CISUFF(INBPAR+7 ) = 'ABS_VORTICIT'
-FA%CISUFF(INBPAR+8 ) = 'DIVERGENCE'
-FA%CISUFF(INBPAR+9 ) = 'HUMI.SPECI'
-FA%CISUFF(INBPAR+10) = 'HUMI_RELAT'
-FA%NCODPA(INBPAR+1 ,1:6) = (/   1_JPLIKB ,   6_JPLIKB ,   &
-&       117_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+2 ,1:6) = (/   1_JPLIKB ,  11_JPLIKB ,   &
-&       117_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+3 ,1:6) = (/   1_JPLIKB ,  13_JPLIKB ,   &
-&       117_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+4 ,1:6) = (/   1_JPLIKB ,  33_JPLIKB ,   &
-&       117_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+5 ,1:6) = (/   1_JPLIKB ,  34_JPLIKB ,   &
-&       117_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+6 ,1:6) = (/   1_JPLIKB ,  39_JPLIKB ,   &
-&       117_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+7 ,1:6) = (/   1_JPLIKB ,  41_JPLIKB ,   &
-&       117_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+8 ,1:6) = (/   1_JPLIKB ,  44_JPLIKB ,   &
-&       117_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+9 ,1:6) = (/   1_JPLIKB ,  51_JPLIKB ,   &
-&       117_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+10,1:6) = (/   1_JPLIKB ,  52_JPLIKB ,   &
-&       117_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-
+CALL T ('V', 'POT_VORTICIT',    (/   1,   4, 117,     0,   0, 0,  0,  16 /))
+CALL T ('V', 'GEOPOTENTIEL',    (/   1,   6, 117,     0,   0, 0,  0,  16 /))
+CALL T ('V', 'TEMPERATURE ',    (/   1,  11, 117,     0,   0, 0,  0,  12 /))
+CALL T ('V', 'TEMPE_POTENT',    (/   1,  13, 117,     0,   0, 0,  0,  12 /))
+CALL T ('V', 'THETA_PRIM_W',    (/   1,  14, 117,  1500,   0, 0,  0,  12 /))
+CALL T ('V', 'VENT_ZONAL  ',    (/   1,  33, 117,     0,   0, 0,  0,  12 /))
+CALL T ('V', 'VENT_MERIDIE',    (/   1,  34, 117,     0,   0, 0,  0,  12 /))
+CALL T ('V', 'VITESSE_VERT',    (/   1,  39, 117,  1500,   0, 0,  0,  16 /))
+CALL T ('V', 'ABS_VORTICIT',    (/   1,  41, 117,     0,   0, 0,  0,  16 /))
+CALL T ('V', 'DIVERGENCE  ',    (/   1,  44, 117,     0,   0, 0,  0,  16 /))
+CALL T ('V', 'HUMI.SPECIFI',    (/   1,  51, 117,     0,   0, 0,  0,  12 /))
+CALL T ('V', 'HUMI_RELATIV',    (/   1,  52, 117,  1500,   0, 0, -2,  12 /), PMULTI=Z100)
+CALL T ('V', 'PRESSURE    ',    (/   1,   1, 117,  1500,   0, 0,  0,  16 /))
+CALL T ('V', 'WIND_VELOCIT',    (/   1,  32, 117,  1500,   0, 0,  0,  24 /))
+CALL T ('V', 'VORTICITY   ',    (/   1,  43, 117,     0,   0, 0,  0,  16 /))
+CALL T ('V', 'FONC.COURANT',    (/   1,  35, 117,     0,   0, 0,  0,  24 /))
+CALL T ('V', 'POT.VITESSE ',    (/   1,  36, 117,     0,   0, 0,  0,  24 /))
+CALL T ('V', 'TKE         ',    (/ 159,  37, 117,  1500,   0, 0,  0,  16 /))
+CALL T ('V', 'CLOUD_FRACTI',    (/ 159,  36, 117,  1500,   0, 0,  0,  16 /))
+CALL T ('V', 'CLOUD_WATER ',    (/ 159,  32, 117,  1500,   0, 0,  0,  16 /))
+CALL T ('V', 'RAD_LIQUID_W',    (/ 159,  32, 117,  1500,   0, 0,  0,  16 /))
+CALL T ('V', 'ICE_CRYSTAL ',    (/ 128, 247, 117,  1500,   0, 0,  0,  16 /))
+CALL T ('V', 'RAD_SOLID_WA',    (/ 128, 247, 117,  1500,   0, 0,  0,  16 /))
 !
 !     2.4 -  Champs sur un niveau isentrope
 !
-!   ATTENTION: on reprend les INB definitions du niveau ISO-PV!!
-!
-INBPAR = FA%NBPARC
-FA%NBPARC = INBPAR + INB
-IF (FA%NBPARC.GT.FA%JPXPAR) GOTO 1001
-DO J=INBPAR+1,FA%NBPARC
-  FA%CIPREF(J) = 'T'
-  FA%CISUFF(J) = FA%CISUFF(J-INB)
-  FA%NCODPA(J,1:2) = FA%NCODPA(J-INB,1:2)
-  FA%NCODPA(J,3) = 113
-  FA%NCODPA(J,4:6) = FA%NCODPA(J-INB,4:6)
-ENDDO
-! Champs suppl differents de ceux d'ISO-PV
-INBPAR = FA%NBPARC
-FA%NBPARC = INBPAR + 1
-IF (FA%NBPARC.GT.FA%JPXPAR) GOTO 1001
-DO J=INBPAR+1,FA%NBPARC
-  FA%CIPREF(J) = 'T'
-ENDDO
-FA%CISUFF(INBPAR+1) = 'POT_VORTICIT'
-FA%NCODPA(INBPAR+1 ,1:6) = (/   1_JPLIKB ,   4_JPLIKB ,   &
-&       113_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
+CALL T ('T', 'POT_VORTICIT',    (/   1,   4, 107,     0,   0, 0,  0,  16 /))
+CALL T ('T', 'GEOPOTENTIEL',    (/   1,   6, 107,     0,   0, 0,  0,  16 /))
+CALL T ('T', 'TEMPERATURE ',    (/   1,  11, 107,     0,   0, 0,  0,  12 /))
+CALL T ('T', 'TEMPE_POTENT',    (/   1,  13, 107,     0,   0, 0,  0,  12 /))
+CALL T ('T', 'THETA_PRIM_W',    (/   1,  14, 107,  1500,   0, 0,  0,  12 /))
+CALL T ('T', 'VENT_ZONAL  ',    (/   1,  33, 107,     0,   0, 0,  0,  12 /))
+CALL T ('T', 'VENT_MERIDIE',    (/   1,  34, 107,     0,   0, 0,  0,  12 /))
+CALL T ('T', 'VITESSE_VERT',    (/   1,  39, 107,     0,   0, 0,  0,  16 /))
+CALL T ('T', 'ABS_VORTICIT',    (/   1,  41, 107,     0,   0, 0,  0,  12 /))
+CALL T ('T', 'DIVERGENCE  ',    (/   1,  44, 107,     0,   0, 0,  0,  16 /))
+CALL T ('T', 'HUMI.SPECIFI',    (/   1,  51, 107,     0,   0, 0,  0,  12 /))
+CALL T ('T', 'HUMI_RELATIV',    (/   1,  52, 107,     0,   0, 0, -2,  12 /), PMULTI=Z100)
+CALL T ('T', 'PRESSURE    ',    (/   1,   1, 107,  1500,   0, 0,  0,  16 /))
+CALL T ('T', 'WIND_VELOCIT',    (/   1,  32, 107,  1500,   0, 0,  0,  12 /))
+CALL T ('T', 'VORTICITY   ',    (/   1,  43, 107,     0,   0, 0,  0,  16 /))
+CALL T ('T', 'FONC.COURANT',    (/   1,  35, 107,     0,   0, 0,  0,  24 /))
+CALL T ('T', 'POT.VITESSE ',    (/   1,  36, 107,     0,   0, 0,  0,  24 /))
+CALL T ('T', 'TKE         ',    (/ 159,  37, 107,  1500,   0, 0,  0,  12 /))
+CALL T ('T', 'CLOUD_FRACTI',    (/ 159,  36, 107,  1500,   0, 0,  0,  12 /))
+CALL T ('T', 'CLOUD_WATER ',    (/ 159,  32, 107,  1500,   0, 0,  0,  12 /))
+CALL T ('T', 'RAD_LIQUID_W',    (/ 159,  32, 107,  1500,   0, 0,  0,  12 /))
+CALL T ('T', 'ICE_CRYSTAL ',    (/ 128, 247, 107,  1500,   0, 0,  0,  12 /))
+CALL T ('T', 'RAD_SOLID_WA',    (/ 128, 247, 107,  1500,   0, 0,  0,  12 /))
 !
 !     2.5 -  Champs sur un niveau modele
 !
 !
-INBPAR = FA%NBPARC
-FA%NBPARC = INBPAR + 12
-IF (FA%NBPARC.GT.FA%JPXPAR) GOTO 1001
-DO J=INBPAR+1,FA%NBPARC
-  FA%CIPREF(J) = 'S'
+CALL T ('S', 'TEMPERATURE ',    (/   1,  11, 109,     0,   0, 0,  0,  12 /))
+CALL T ('S', 'WIND.U.PHYS ',    (/   1,  33, 109,     0,   0, 0,  0,  12 /))
+CALL T ('S', 'VENT_ZONAL  ',    (/   1,  33, 109,     0,   0, 0,  0,  12 /))
+CALL T ('S', 'WIND.V.PHYS ',    (/   1,  34, 109,     0,   0, 0,  0,  12 /))
+CALL T ('S', 'VENT_MERIDIE',    (/   1,  34, 109,     0,   0, 0,  0,  12 /))
+CALL T ('S', 'FONC.COURANT',    (/   1,  35, 109,     0,   0, 0,  0,  24 /))
+CALL T ('S', 'POT.VITESSE ',    (/   1,  36, 109,     0,   0, 0,  0,  24 /))
+CALL T ('S', 'VORTICITY   ',    (/   1,  43, 109,     0,   0, 0,  0,  16 /))
+CALL T ('S', 'DIVERGENCE  ',    (/   1,  44, 109,     0,   0, 0,  0,  16 /))
+CALL T ('S', 'HUMI.SPECIFI',    (/   1,  51, 109,     0,   0, 0,  0,  12 /))
+CALL T ('S', 'VERTIC.DIVER',    (/ 149,  91, 109,     0,   0, 0,  0,  12 /))
+CALL T ('S', 'PRESS.DEPART',    (/ 149,  92, 109,     0,   0, 0,  0,  12 /))
+CALL T ('S', 'PRESSURE    ',    (/   1,   1, 109,     1,   0, 0,  0,  16 /))
+CALL T ('S', 'GEOPOTENTIEL',    (/   1,   8, 109,     1,   0, 0,  0,  24 /), PMULTI=ZONOVG)
+CALL T ('S', 'HUMI_RELATIV',    (/   1,  52, 109,     1,   0, 0, -2,  12 /), PMULTI=Z100)
+CALL T ('S', 'VITESSE_VERT',    (/   1,  39, 109,     1,   0, 0,  0,  16 /))
+CALL T ('S', 'O3          ',    (/ 159,   1, 109,     1,   0, 0,  0,  12 /))
+CALL T ('S', 'NO2         ',    (/ 159,   2, 109,     1,   0, 0,  0,  12 /))
+CALL T ('S', 'NO          ',    (/ 159,   3, 109,     1,   0, 0,  0,  12 /))
+CALL T ('S', 'PAN         ',    (/ 159,   4, 109,     1,   0, 0,  0,  12 /))
+CALL T ('S', 'HNO3        ',    (/ 159,   5, 109,     1,   0, 0,  0,  12 /))
+CALL T ('S', 'SO2         ',    (/ 159,   6, 109,     1,   0, 0,  0,  12 /))
+CALL T ('S', 'CO          ',    (/ 159,   7, 109,     1,   0, 0,  0,  12 /))
+CALL T ('S', 'CH4         ',    (/ 159,   8, 109,     1,   0, 0,  0,  12 /))
+CALL T ('S', 'C2H6        ',    (/ 159,   9, 109,     1,   0, 0,  0,  12 /))
+CALL T ('S', 'NC4H10      ',    (/ 159,  10, 109,     1,   0, 0,  0,  12 /))
+CALL T ('S', 'C2H4        ',    (/ 159,  11, 109,     1,   0, 0,  0,  12 /))
+CALL T ('S', 'C3H6        ',    (/ 159,  12, 109,     1,   0, 0,  0,  12 /))
+CALL T ('S', 'OXYL        ',    (/ 159,  13, 109,     1,   0, 0,  0,  12 /))
+CALL T ('S', 'C5H8        ',    (/ 159,  14, 109,     1,   0, 0,  0,  12 /))
+CALL T ('S', 'APINEN      ',    (/ 159,  15, 109,     1,   0, 0,  0,  12 /))
+CALL T ('S', 'HCHO        ',    (/ 159,  16, 109,     1,   0, 0,  0,  12 /))
+CALL T ('S', 'CH3CHO      ',    (/ 159,  17, 109,     1,   0, 0,  0,  12 /))
+CALL T ('S', 'GLYOX       ',    (/ 159,  18, 109,     1,   0, 0,  0,  12 /))
+CALL T ('S', 'MGLYOX      ',    (/ 159,  19, 109,     1,   0, 0,  0,  12 /))
+CALL T ('S', 'CH3COE      ',    (/ 159,  20, 109,     1,   0, 0,  0,  12 /))
+CALL T ('S', 'PLUIE STRATI',    (/   1,  62,   1,     0,   0, 0,  0,  16 /), LDNIVA=.TRUE.)
+CALL T ('S', 'PLUIE CONVEC',    (/   1,  63,   1,     0,   0, 0,  0,  16 /), LDNIVA=.TRUE.)
+CALL T ('S', 'VERT.VELOCIT',    (/   1,  40, 109,     1,   0, 0,  0,  16 /))
+CALL T ('S', 'SIM_REFLECTI',    (/ 159,  31, 109,     1,   0, 0,  0,  16 /))
+CALL T ('S', 'CLOUD_WATER ',    (/ 159,  32, 109,     1,   0, 0,  0,  16 /))
+CALL T ('S', 'RAD_LIQUID  ',    (/ 159,  32, 109,     1,   0, 0,  0,  16 /))
+CALL T ('S', 'RAIN        ',    (/ 159,  33, 109,     1,   0, 0,  0,  16 /))
+CALL T ('S', 'ICE_CRYSTA  ',    (/ 128, 247, 109,     1,   0, 0,  0,  16 /))
+CALL T ('S', 'RAD_SOLID_WA',    (/ 128, 247, 109,     1,   0, 0,  0,  16 /))
+CALL T ('S', 'SNOW        ',    (/ 159,  34, 109,     1,   0, 0,  0,  16 /))
+CALL T ('S', 'GRAUPEL     ',    (/ 159,  35, 109,     1,   0, 0,  0,  16 /))
+CALL T ('S', 'CLOUD_FRACTI',    (/ 159,  36, 109,     1,   0, 0,  0,  16 /))
+CALL T ('S', 'TKE         ',    (/ 159,  37, 109,     1,   0, 0,  0,  16 /))
+CALL T ('S', 'THETA_VIRTUA',    (/ 159,  38, 109,     1,   0, 0,  0,  16 /))
+CALL T ('S', 'HAIL        ',    (/ 159, 100, 109,     1,   0, 0,  0,  12 /))
+CALL T ('S', 'RAYT THER CL',    (/ 128, 169, 109,     0,   0, 8,  0,  16 /))
+!
+CALL T ('SPEC', 'SURFGEOPOTEN', (/   1,   8, 109,     1,   0, 0,  0,  24 /), PMULTI=ZONOVG)
+!
+CALL T ('KT', 'ISOT_ALTIT ',    (/ 128,   8, 115,     0,   0, 0,  0,  16 /))
+CALL T ('KT', 'ISOT_PRESS ',    (/ 254,   1, 115, 27315,   0, 0,  0,  16 /)) 
+CALL T ('KB', 'ISOT_ALTIT ',    (/ 128,   8, 115, 27315,   0, 0,  0,  16 /)) 
+CALL T ('KB', 'ISOT_PRESS ',    (/ 254,   1, 115, 27315,   0, 0,  0,  16 /)) 
+!
+CALL T ('C001', '_METEOSAT_07', (/ 129,   1, 100,    64,   0, 0,  0,  12 /))
+CALL T ('C002', '_METEOSAT_07', (/ 129,   1, 100,   115,   0, 0,  0,  12 /))
+!
+CALL T ('C001', '_METEOSAT_09', (/ 129,   1, 100,    39,   0, 0,  0,  12 /))
+CALL T ('C002', '_METEOSAT_09', (/ 129,   1, 100,    62,   0, 0,  0,  12 /))
+CALL T ('C003', '_METEOSAT_09', (/ 129,   1, 100,    73,   0, 0,  0,  12 /))
+CALL T ('C004', '_METEOSAT_09', (/ 129,   1, 100,    87,   0, 0,  0,  12 /))
+CALL T ('C005', '_METEOSAT_09', (/ 129,   1, 100,    97,   0, 0,  0,  12 /))
+CALL T ('C006', '_METEOSAT_09', (/ 129,   1, 100,   108,   0, 0,  0,  12 /))
+CALL T ('C007', '_METEOSAT_09', (/ 129,   1, 100,   120,   0, 0,  0,  12 /))
+CALL T ('C008', '_METEOSAT_09', (/ 129,   1, 100,   134,   0, 0,  0,  12 /))
+!
+CALL T ('C001', '_GOES_11_IMA', (/ 129,   1, 100,    39,   0, 0,  0,  12 /))
+CALL T ('C002', '_GOES_11_IMA', (/ 129,   1, 100,    67,   0, 0,  0,  12 /))
+CALL T ('C003', '_GOES_11_IMA', (/ 129,   1, 100,   107,   0, 0,  0,  12 /))
+CALL T ('C004', '_GOES_11_IMA', (/ 129,   1, 100,   110,   0, 0,  0,  12 /))
+!
+CALL T ('C001', '_GOES_12_IMA', (/ 129,   1, 100,    39,   0, 0,  0,  12 /))
+CALL T ('C002', '_GOES_12_IMA', (/ 129,   1, 100,    67,   0, 0,  0,  12 /))
+CALL T ('C003', '_GOES_12_IMA', (/ 129,   1, 100,   107,   0, 0,  0,  12 /))
+CALL T ('C004', '_GOES_12_IMA', (/ 129,   1, 100,   110,   0, 0,  0,  12 /))
+!
+CALL T ('C001', '_MTSAT_01_IM', (/ 129,   1, 100,    39,   0, 0,  0,  12 /))
+CALL T ('C002', '_MTSAT_01_IM', (/ 129,   1, 100,    67,   0, 0,  0,  12 /))
+CALL T ('C003', '_MTSAT_01_IM', (/ 129,   1, 100,   107,   0, 0,  0,  12 /))
+CALL T ('C004', '_MTSAT_01_IM', (/ 129,   1, 100,   110,   0, 0,  0,  12 /))
+!
+
 ENDDO
-FA%CISUFF(INBPAR+1 ) = 'TEMPERATURE'
-FA%CISUFF(INBPAR+2 ) = 'WIND.U.PHYS'
-FA%CISUFF(INBPAR+3 ) = 'VENT_ZONAL'
-FA%CISUFF(INBPAR+4 ) = 'WIND.V.PHYS'
-FA%CISUFF(INBPAR+5 ) = 'VENT_MERIDIE'
-FA%CISUFF(INBPAR+6 ) = 'FONC.COURANT'
-FA%CISUFF(INBPAR+7 ) = 'POT.VITESSE'
-FA%CISUFF(INBPAR+8 ) = 'VORTICITY'
-FA%CISUFF(INBPAR+9 ) = 'DIVERGENCE'
-FA%CISUFF(INBPAR+10) = 'HUMI.SPECIFI'
-FA%CISUFF(INBPAR+11) = 'VERTIC.DIVER'
-FA%CISUFF(INBPAR+12) = 'PRESS.DEPART'
-FA%NCODPA(INBPAR+1 ,1:6) = (/   1_JPLIKB ,  11_JPLIKB ,   &
-&       109_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+2 ,1:6) = (/   1_JPLIKB ,  33_JPLIKB ,   &
-&       109_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+3 ,1:6) = (/   1_JPLIKB ,  33_JPLIKB ,   &
-&       109_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+4 ,1:6) = (/   1_JPLIKB ,  34_JPLIKB ,   &
-&       109_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+5 ,1:6) = (/   1_JPLIKB ,  34_JPLIKB ,   &
-&       109_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+6 ,1:6) = (/   1_JPLIKB ,  35_JPLIKB ,   &
-&       109_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+7 ,1:6) = (/   1_JPLIKB ,  36_JPLIKB ,   &
-&       109_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+8 ,1:6) = (/   1_JPLIKB ,  43_JPLIKB ,   &
-&       109_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+9 ,1:6) = (/   1_JPLIKB ,  44_JPLIKB ,   &
-&       109_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+10,1:6) = (/   1_JPLIKB ,  51_JPLIKB ,   &
-&       109_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+11,1:6) = (/ 149_JPLIKB ,  91_JPLIKB ,   &
-&       109_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-FA%NCODPA(INBPAR+12,1:6) = (/ 149_JPLIKB ,  92_JPLIKB ,   &
-&       109_JPLIKB ,  0_JPLIKB , 0_JPLIKB ,   0_JPLIKB  /)
-!
-!**
-!    10.  -  PHASE TERMINALE
-!-----------------------------------------------------------------------
-!
+
 IF (LHOOK) CALL DR_HOOK('FAICOR_MT',1,ZHOOK_HANDLE)
-RETURN
-!
-1001 CONTINUE
-WRITE (UNIT=FA%NULOUT,FMT=*)                                      &
-&            'FAICOR: ERROR, ',FA%NBPARC,' fields are initialized'
-WRITE (UNIT=FA%NULOUT,FMT=*)                               &
-&            '        but only ',FA%JPXPAR,' are possible.'
-WRITE (UNIT=FA%NULOUT,FMT=*)'        Change FA%JPXPAR in famodu.F'
-STOP
-!
-END SUBROUTINE
 
+CONTAINS
 
+SUBROUTINE T (CDPREF, CDSUFF, KCODPA, LDNIVA, PMULTI)
 
-! Oct-2012 P. Marguinaud 64b LFI
-SUBROUTINE FAICOR64           &
-&           ()
-USE FA_MOD, ONLY : FA => FA_COM_DEFAULT, &
-&                   FA_COM_DEFAULT_INIT,  &
-&                   NEW_FA_DEFAULT
-USE LFI_PRECISION
-IMPLICIT NONE
-! Arguments
+CHARACTER (LEN=*),              INTENT (IN) :: CDPREF, CDSUFF
+INTEGER,                        INTENT (IN) :: KCODPA (8)
+LOGICAL,            OPTIONAL,   INTENT (IN) :: LDNIVA
+REAL (KIND=JPDBLR), OPTIONAL,   INTENT (IN) :: PMULTI
 
-IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
+LOGICAL :: LLNIVA
 
-CALL FAICOR_MT64           &
-&           (FA)
+LLNIVA = .FALSE.
+IF (PRESENT (LDNIVA)) LLNIVA = LDNIVA
 
-END SUBROUTINE
+FA%NBPARC = FA%NBPARC + 1
 
-SUBROUTINE FAICOR             &
-&           ()
-USE FA_MOD, ONLY : FA => FA_COM_DEFAULT, &
-&                   FA_COM_DEFAULT_INIT,  &
-&                   NEW_FA_DEFAULT
-USE LFI_PRECISION
-IMPLICIT NONE
-! Arguments
+IF (LLALLOC) THEN
+  FA%YGR1TAB (FA%NBPARC)%CIPREF = CDPREF
+  FA%YGR1TAB (FA%NBPARC)%CISUFF = CDSUFF
+  FA%YGR1TAB (FA%NBPARC)%NCODPA = INT (KCODPA, JPLIKB)
+  FA%YGR1TAB (FA%NBPARC)%LFNIVA = LLNIVA
+  IF (PRESENT (PMULTI)) THEN
+    FA%YGR1TAB (FA%NBPARC)%FMULTI = PMULTI
+    FA%YGR1TAB (FA%NBPARC)%LMULTI = .TRUE.
+  ENDIF
+ENDIF
 
-IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
-
-CALL FAICOR_MT             &
-&           (FA)
-
-END SUBROUTINE
-
-SUBROUTINE FAICOR_MT             &
-&           (FA)
-USE FA_MOD, ONLY : FA_COM
-USE LFI_PRECISION
-IMPLICIT NONE
-! Arguments
-TYPE (FA_COM)          FA                                     ! INOUT
-! Local integers
-! Convert arguments
-
-
-CALL FAICOR_MT64           &
-&           (FA)
-
-
-END SUBROUTINE
+END SUBROUTINE T
+! 
+END SUBROUTINE FAICOR_MT64

@@ -39,6 +39,14 @@ module JobOrder_DataStructure
   !                         (used to define the file_class field in the FH in
   !                         our product files)
   ! 11-Jun-2011 J. de Kloe  make handling of TaskNames more flexible
+  ! 20-Mar-2014 J. de Kloe  add new Taskname for L2B-to-BUFR converter
+  ! 15-Apr-2014 J. de Kloe  add Regexp based filename matching
+  ! 01-May-2014 J. de Kloe  ensure dir listing is sorted in
+  !                         jo_get_input_path_and_filename
+  ! 03-Nov-2014 J. de Kloe  implement new baseline, as required by AE-IPF-178
+  ! 02-Dec-2014 J. de Kloe  ensure baseline field can hold upto 29 characters
+  !                         as is added as changed requirement to AE-IPF-178
+  ! 24-Jun-2015 J. de kloe  disable some debug prints
   !
   !  #]
   !  #[ Modules used:
@@ -47,9 +55,10 @@ module JobOrder_DataStructure
                         xml_node_get_string, check_length_xml_item, &
                         xml_tree_read_string_attribute
 
-  USE StringTools, only: to_lowercase, Split_filename_and_extension
+  USE StringTools, only: to_lowercase, Split_filename_and_extension, &
+                         Split_path_and_filename
   USE AeolusConstants, only: software_TaskName_L2BP, software_version, &
-                             software_TaskName_SBRC
+                             software_TaskName_L2B_EE2BUFR
   USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
   USE Numerics, only: r8_
   USE ErrorHandler, only: no_error, error_xml, error_programming, &
@@ -58,6 +67,12 @@ module JobOrder_DataStructure
   USE LunManager, only: fileunit_stdout
   USE DateTimeMod, only: date_type, init_date, test_date, &
                          time_type, init_time, test_time
+  USE c_support, only: open_dir_for_listing_sorted, &
+                       get_next_direntry_sorted, &
+                       close_dir_for_listing_sorted, &
+                       regexp_compile, &
+                       regexp_search, regexp_closesearch
+
   !  #]
   !  #[ Parameter/Variable/Type declarations
 
@@ -90,6 +105,9 @@ module JobOrder_DataStructure
   integer, parameter :: maxlen_jobdatetime  = 21
   ! format "YYYYMMDD_HHMMSSSSSSSS"
   ! (remark: this differs from the XML and the KVT datetime definition ...)
+  integer, parameter :: maxlen_baseline     =  29
+  ! 29 is the max. length allowed by the KVT field in all the MPH sections
+  ! See AR: AE-IPF-178
 
   TYPE Global_Configuration_type
      character(len=maxlen_proc_name)    :: Processor_Name
@@ -105,6 +123,8 @@ module JobOrder_DataStructure
      ! Config_Files: since we don't intent to use multiple config spaces
      character(len=maxlen_jobdatetime)  :: Sensing_Time_Start
      character(len=maxlen_jobdatetime)  :: Sensing_Time_Stop
+     ! new baseline as required by AE-IPF-178
+     character(len=maxlen_baseline)     :: Baseline
   END TYPE Global_Configuration_type
   !  #]
   !  #[ declarations needed for Proc_Instructions
@@ -229,7 +249,8 @@ contains
     Global_Configuration%Processing_Station(:)  = ' '
     Global_Configuration%Sensing_Time_Start(:)  = ' '
     Global_Configuration%Sensing_Time_Stop(:)   = ' '
-    
+    Global_Configuration%Baseline(:)            = ' '
+
   end subroutine Init_Global_Configuration
 
     !  #]
@@ -304,6 +325,11 @@ contains
     IF (len_trim(txt).eq.0) txt = "[empty]"
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Sensing_Time_Stop   = "//trim(txt)
+
+    txt = Global_Configuration%Baseline
+    IF (len_trim(txt).eq.0) txt = "[empty]"
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Baseline            = "//trim(txt)
 
     return
 
@@ -407,6 +433,25 @@ contains
     text = check_length_xml_item(text,path,&
                       maxlen_jobdatetime,"Get_Global_Config_from_xml_tree")
     Global_Configuration%Sensing_Time_Stop = text(1:maxlen_jobdatetime)
+
+    path = trim(xml_path)//&
+         "/Dynamic_Processing_Parameters/Processing_Parameter/Name"
+    call xml_node_get_string(xml_tree,path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+    text = check_length_xml_item(text,path,&
+                      len("Baseline"),"Get_Global_Config_from_xml_tree")
+    if (trim(text) .ne. "Baseline") then
+       error_flag = error_xml
+       return
+    end if
+
+    path = trim(xml_path)//&
+         "/Dynamic_Processing_Parameters/Processing_Parameter/Value"
+    call xml_node_get_string(xml_tree,path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+    text = check_length_xml_item(text,path,&
+                      maxlen_baseline,"Get_Global_Config_from_xml_tree")
+    Global_Configuration%Baseline = text(1:maxlen_baseline)
 
   end subroutine Get_Global_Config_from_xml_tree
     !  #]
@@ -569,6 +614,8 @@ contains
 
 !    IF (problem_found) error_flag = error_reading_file
 
+    ! how to check the baseline value?
+
   end subroutine Check_Global_Configuration
     !  #]
   !-------------------------------------------------
@@ -628,8 +675,6 @@ contains
     ! local variables
     character(len=max_str_len)  :: text
     character(len=max_str_len)  :: path
-    character(len=max_str_len)  :: filename
-    character(len=max_str_len)  :: extension
 
     ! init
     error_flag = no_error
@@ -655,14 +700,10 @@ contains
     text = check_length_xml_item(text,path,&
                       maxlen_file_name,"Get_Time_Interv_from_xml_tree")
 
-    filename(:)=' '
-    extension(:)=' '
-    call Split_filename_and_extension(text,filename,extension)
-    if (trim(extension) .eq. "EEF") then
-       Time_Interval%File_Name = text(1:maxlen_file_name)
-    else
-       Time_Interval%File_Name = filename(1:maxlen_file_name)
-    end if
+    ! remove the extension for HDR/DBL file pairs,
+    ! but not for EEF files, or for regexp patterns like .*FNTYPE.*
+    call remove_HDR_DBL_from_filename(filename_in=text,&
+                                      filename_out=Time_Interval%File_Name)
 
   end subroutine Get_Time_Interv_from_xml_tree
     !  #]
@@ -779,8 +820,6 @@ contains
     character(len=max_str_len) :: text
     character(len=max_str_len) :: path
     character(len=max_str_len) :: attr_name, attr_value
-    character(len=max_str_len) :: filename
-    character(len=max_str_len) :: extension
     character(len=3)           :: count_string
     integer                    :: file_count, ios, i, j, AllocStatus
     integer                    :: time_int_count
@@ -836,15 +875,10 @@ contains
        text = check_length_xml_item(text,path,&
             maxlen_file_name,"Get_Input_from_xml_tree")
 
-       ! remove the extension for HDR/DBL file pairs, but not for EEF files
-       filename(:)=' '
-       extension(:)=' '
-       call Split_filename_and_extension(text,filename,extension)
-       if (trim(extension) .eq. "EEF") then
-          Input%File_Name(i) = text(1:maxlen_file_name)
-       else
-          Input%File_Name(i) = filename(1:maxlen_file_name)
-       end if
+       ! remove the extension for HDR/DBL file pairs,
+       ! but not for EEF files, or for regexp patterns like .*FNTYPE.*
+       call remove_HDR_DBL_from_filename(filename_in=text,&
+                                         filename_out=Input%File_Name(i))
 
     END DO
 
@@ -972,8 +1006,7 @@ contains
        ! this type is probably not used for the L2BP
        type_problem_found = .true.
     case("Regexp")
-       ! do we use this?
-       type_problem_found = .true.
+       ! ok, needed for chaining tasks like L2BP=>L2B_EE2BUFR
     case default
        ! unknown type
        call logmsg(log_error,"ERROR in Check_Input():"//&
@@ -1064,8 +1097,6 @@ contains
     ! local variables
     character(len=max_str_len)  :: text
     character(len=max_str_len)  :: path
-    character(len=max_str_len)  :: filename
-    character(len=max_str_len)  :: extension
 
     ! init
     error_flag = no_error
@@ -1096,15 +1127,10 @@ contains
        ! L2BP and will generate an error 
        ! when the outputs  are checked with the Check_Output() routine
 
-       ! remove the extension for HDR/DBL file pairs, but not for EEF files
-       filename(:)=' '
-       extension(:)=' '
-       call Split_filename_and_extension(text,filename,extension)
-       if (trim(extension) .eq. "EEF") then
-          Output%File_Name = text(1:maxlen_file_name)
-       else
-          Output%File_Name = filename(1:maxlen_file_name)
-       end if
+       ! remove the extension for HDR/DBL file pairs,
+       ! but not for EEF files, or for regexp patterns like .*FNTYPE.*
+       call remove_HDR_DBL_from_filename(filename_in=text,&
+                                         filename_out=Output%File_Name)
     ELSE
        ! in case Output%File_Name_Type is not Physical (and especially when
        ! it is Directory!) no splitting should be done, because it is
@@ -1146,7 +1172,7 @@ contains
        ! this type is probably not used for the L2BP output
        type_problem_found = .true.
     case("Regexp")
-       ! do we use this?
+       ! we do not use this anywhere as output type!
        type_problem_found = .true.
     case("Directory")
        ! this is the expected setting, since the filenames for the
@@ -1438,13 +1464,13 @@ contains
 
     ! check the Task_Name as defined in the TaskTable file
     IF ( (trim(Proc_Instructions%Task_Name) .ne. software_TaskName_L2BP) .and. &
-         (trim(Proc_Instructions%Task_Name) .ne. software_TaskName_SBRC) ) THEN
+         (trim(Proc_Instructions%Task_Name) .ne. software_TaskName_L2B_EE2BUFR) ) THEN
        call logmsg(log_error,"ERROR in Check_Proc_Instructions():"//&
             " this JobOrder requests use of a processor executable Task"//&
             " named: ["//trim(Proc_Instructions%Task_Name)//&
             "] but currently only these Task names are defined: "//&
             " ["//software_TaskName_L2BP//"] and ["//&
-            software_TaskName_SBRC//"]")
+            software_TaskName_L2B_EE2BUFR//"]")
        problem_found = .true.
     END IF
 
@@ -1650,7 +1676,7 @@ contains
     !  #]
   subroutine Get_JobOrderData_from_xml(xml_tree, TaskName, &
                                        JobOrderData, Task_Number, error_flag)
-    !  #[
+    !  #[ for 1 task only, and get task id number from TaskName
     TYPE(xml_node_type),     pointer     :: xml_tree ! input
     character(len=*),        intent(in)  :: TaskName ! input
     TYPE(JobOrderData_type), intent(out) :: JobOrderData ! output
@@ -1688,8 +1714,11 @@ contains
     IF (ios .ne. 0) goto 999
 
     Task_Number = -1
-    print *,"test: this JobOrder file calls proc_count = ", proc_count,&
-         " programs (or Tasks)"
+
+    ! debug:
+    !print *,"test: this JobOrder file calls proc_count = ", proc_count,&
+    !     " programs (or Tasks)"
+    
     DO i=1,proc_count
        write(count_string,"(i3)",err=998) i
        path = trim(xml_path)//"/Ipf_Proc["//trim(adjustl(count_string))//&
@@ -1699,8 +1728,10 @@ contains
        text = check_length_xml_item(text,path,&
                               maxlen_task_name,"Get_JobOrderData_from_xml")
 
+       ! debug:
        !print *,"path = ",trim(path)
-       print *,"Task_Name = ["//trim(text)//"]"
+       !print *,"Task_Name = ["//trim(text)//"]"
+       
        IF (trim(text) .eq. TaskName) THEN
           IF (Task_Number .eq. -1) THEN
              Task_Number = i
@@ -1723,9 +1754,10 @@ contains
             " Task name, which is: ["//trim(TaskName)//"]")
        error_flag = error_reading_file
        return
-    ELSE
-       print *,"loading settings for task nr. ",Task_Number,&
-            " named: ",TaskName
+    !ELSE
+       ! debug
+       !print *,"loading settings for task nr. ",Task_Number,&
+       !     " named: ",TaskName
     END IF
 
     write(count_string,"(i3)",err=997) Task_Number
@@ -1886,6 +1918,96 @@ contains
     END IF
 
   end subroutine Check_JobOrder_Version
+    !  #]
+  subroutine remove_HDR_DBL_from_filename(filename_in,filename_out)
+    !  #[ remove the extension for HDR/DBL file pairs,
+    !     but not for EEF files, or for regexp patterns like .*FNTYPE.*
+    character(len=*), intent(in)  :: filename_in
+    character(len=*), intent(out) :: filename_out
+
+    character(len=max_str_len)  :: bare_filename
+    character(len=max_str_len)  :: extension
+
+    filename_out(:) = ' '
+    extension(:)    = ' '
+    call Split_filename_and_extension(filename_in,bare_filename,extension)
+    if ( (trim(extension) .eq. "HDR") .or. &
+         (trim(extension) .eq. "DBL")      ) then
+       filename_out = bare_filename
+    else
+       filename_out = filename_in
+    end if
+
+  end subroutine remove_HDR_DBL_from_filename
+    !  #]
+  !-------------------------------------------------
+  ! routines to request data
+  !-------------------------------------------------
+  subroutine jo_get_input_path_and_filename(JobOrderData,input,path,filename,&
+                                            error_flag)
+    !  #[
+    TYPE(JobOrderData_type),         intent(in)  :: JobOrderData
+    integer,                         intent(in)  :: input
+    character(len=maxlen_file_name), intent(out) :: filename
+    character(len=maxlen_file_name), intent(out) :: path
+    integer,                         intent(out) :: error_flag
+
+    ! local variables
+    character(len=256) :: path_and_filename, direntry
+    logical            :: end_reached, matches
+
+    error_flag = no_error
+    path_and_filename = JobOrderData%Proc_Instructions%&
+                                     Input(input)%File_Name(1)
+    
+    call Split_path_and_filename(path_and_filename=path_and_filename,&
+                                 path=path, filename=filename)
+
+    if (trim(path) .eq. '') path = './'
+
+    if ( trim(JobOrderData%Proc_Instructions%Input(1)%File_Name_Type) .eq. &
+         "Regexp") then
+       print *,"Regexp detected! pattern = "//trim(filename)
+
+       call regexp_compile(pattern=filename,error_flag=error_flag)
+       if (error_flag .ne. no_error) return
+
+       call open_dir_for_listing_sorted(path,error_flag)
+       IF (error_flag .ne. no_error) return
+       end_reached = .false.
+       
+       search_input_file: do while (.not. end_reached)
+          call get_next_direntry_sorted(direntry, end_reached, error_flag)
+          IF (error_flag .ne. no_error) return
+          IF (.not. end_reached) THEN
+             !print *,"applying regex pattern to direntry: ",trim(direntry)
+             call regexp_search(direntry, matches, error_flag)
+             IF (error_flag .ne. no_error) return
+             IF (matches) THEN
+                exit search_input_file
+             END IF
+          END IF
+       end do search_input_file
+       
+       IF (matches) THEN
+          print *,"matching direntry found: ",trim(direntry)
+          call remove_HDR_DBL_from_filename(filename_in=direntry,&
+                                            filename_out=filename)
+       END IF
+
+       call close_dir_for_listing_sorted(error_flag)
+       IF (error_flag .ne. no_error) return
+
+       call regexp_closesearch(error_flag)
+       if (error_flag .ne. no_error) return
+       
+    end if
+
+    !print *,"DEBUG: path = ["//trim(path)//"]"
+    !print *,"DEBUG: filename = ["//trim(filename)//"]"
+    !stop 1
+
+  end subroutine jo_get_input_path_and_filename
     !  #]
   !-------------------------------------------------
 end module JobOrder_DataStructure

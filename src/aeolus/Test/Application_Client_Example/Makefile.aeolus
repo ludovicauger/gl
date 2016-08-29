@@ -13,6 +13,7 @@
 #    J. de Kloe    31-Oct-2012 new location for AuxClim files              #
 #    J. de Kloe    21-Nov-2012 extract wind velocity results in test #3    #
 #                              after changing verbosity of the processor   #
+#    J. de Kloe    15-Jan-2014 adapted to new L1B filenames                #
 #                                                                          #
 #--------------------------------------------------------------------------#
 
@@ -36,7 +37,7 @@ EXECUTABLE3           = Write_L2BC_Text_Product
 
 # L1B testfile with 4 BRC's
 DATADIR_L1B           = ../../input_data/l1b_current_version/Test_TN3_1_0027_Pauls_4BRC_case/
-DATAFILE_L1B          = AE_TEST_ALD_U_N_1B_20101002T000000059_000036000_017071_0001
+DATAFILE_L1B          = AE_TEST_ALD_U_N_1B_20101002T000000059_000131999_017071_0001
 DATAFILE_L1B_HDR      = $(DATAFILE_L1B).HDR
 DATAFILE_L1B_DBL      = $(DATAFILE_L1B).DBL
 

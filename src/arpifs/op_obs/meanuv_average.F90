@@ -1,4 +1,4 @@
-SUBROUTINE MEANUV_AVERAGE(KDLEN,KLEN,KDCOUNT,KLEV,PUV,PW,PXPP)
+SUBROUTINE MEANUV_AVERAGE(KDLEN,KDCOUNT,KLEV,PUV,PW,PXPP)
 
 !**** *MEANUV_AVERAGE*   Calculate weighted mean for U and V
 
@@ -12,9 +12,8 @@ SUBROUTINE MEANUV_AVERAGE(KDLEN,KLEN,KDCOUNT,KLEV,PUV,PW,PXPP)
 
 !**   INTERFACE
 !     ---------
-!     *CALL* *MEANUV_AVERAGE(KDLEN,KLEN,KDCOUNT,KLEV,PUV,PW,PXPP)*
+!     *CALL* *MEANUV_AVERAGE(KDLEN,KDCOUNT,KLEV,PUV,PW,PXPP)*
 !     WHERE KDLEN = First dimension: Max number of members in set
-!           KLEN  = Actual number of members
 !           KDCOUNT = Second dimension (Data per observations)
 !           KLEV  = Number of levels data is given on
 !           PUV   = U and V on given levels
@@ -45,7 +44,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN ! First dimension: Max number of members in set
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN ! 1st dimension, number of obs
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDCOUNT ! Data per observations
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV ! Number of levels data is given on
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUV(KDLEN,KLEV,2) ! U and V on given levels
@@ -66,8 +64,8 @@ IF (LHOOK) CALL DR_HOOK('MEANUV_AVERAGE',0,ZHOOK_HANDLE)
 IF(KDCOUNT > 1)&
  & CALL ABOR1('MEANUV_AVERAGE: MULTISPECTRAL WINDS NOT YET IMPLEMENTED')  
 
-PXPP(1:KLEN,1,1) = SUM(PW(1:KLEN,:) * PUV(1:KLEN,:,1), DIM=2)
-PXPP(1:KLEN,1,2) = SUM(PW(1:KLEN,:) * PUV(1:KLEN,:,2), DIM=2)
+PXPP(:,1,1) = SUM(PW(:,:) * PUV(:,:,1), DIM=2)
+PXPP(:,1,2) = SUM(PW(:,:) * PUV(:,:,2), DIM=2)
 
 !-----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('MEANUV_AVERAGE',1,ZHOOK_HANDLE)

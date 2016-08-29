@@ -1,11 +1,11 @@
 ! Library:phys $Id$
 
-module yhlconst
+MODULE YHLCONST
 
-use parkind1,  only : jprb
+USE PARKIND1,  ONLY : JPRB
 
-implicit none
-save
+IMPLICIT NONE
+SAVE
 
 !*
 !     ------------------------------------------------------------------
@@ -48,22 +48,22 @@ save
 !               :
 !       cpv     :
 
-real(kind=jprb) :: pi
-real(kind=jprb) :: latvap
-real(kind=jprb) :: rair
-real(kind=jprb) :: cpair
-real(kind=jprb) :: ccpq
-real(kind=jprb) :: epsilo
-real(kind=jprb) :: gravit
-real(kind=jprb) :: tmelt
-real(kind=jprb) :: latice
-real(kind=jprb) :: rhowater
-real(kind=jprb) :: solar
-real(kind=jprb) :: stebol
-real(kind=jprb) :: carman
-real(kind=jprb) :: rearth
-real(kind=jprb) :: omega
-real(kind=jprb) :: cpv
+REAL(KIND=JPRB) :: PI
+REAL(KIND=JPRB) :: LATVAP
+REAL(KIND=JPRB) :: RAIR
+REAL(KIND=JPRB) :: CPAIR
+REAL(KIND=JPRB) :: CCPQ
+REAL(KIND=JPRB) :: EPSILO
+REAL(KIND=JPRB) :: GRAVIT
+REAL(KIND=JPRB) :: TMELT
+REAL(KIND=JPRB) :: LATICE
+REAL(KIND=JPRB) :: RHOWATER
+REAL(KIND=JPRB) :: SOLAR
+REAL(KIND=JPRB) :: STEBOL
+REAL(KIND=JPRB) :: CARMAN
+REAL(KIND=JPRB) :: REARTH
+REAL(KIND=JPRB) :: OMEGA
+REAL(KIND=JPRB) :: CPV
 
 
-end module yhlconst
+END MODULE YHLCONST

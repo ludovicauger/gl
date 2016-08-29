@@ -1,4 +1,4 @@
-SUBROUTINE SUENHHEG
+SUBROUTINE SUENHHEG(YDGEOMETRY)
 
 !**** *SUENHHEG*   - Initialize the solver of the Helmholz equation
 !                   for Aladin NH model.
@@ -8,7 +8,7 @@ SUBROUTINE SUENHHEG
 !                 use of geographical divergence in Aladin (LESIDG=.T.).
 !                 For NH model.
 !                 This code is valid only for elliptic truncation.
-!                 (the condition "n is in [0,NSMAX/NMSMAX*sqrt(NMSMAX**2-m**2)]"
+!                 (the condition "n is in [0,YRDIM%NSMAX/NMSMAX*sqrt(NMSMAX**2-m**2)]"
 !                 is explicitly used).
 
 !**   Interface.
@@ -40,33 +40,30 @@ SUBROUTINE SUENHHEG
 !     Modifications.
 !     --------------
 !      K. Yessad and A. Mary (Feb 2012): new SPGEOM_MOD; optimisations.
-!      A.Bogatchev 15-04-2013 NFLEVG => YODIMV, YRLAP at YOMLAP
+!      A.Bogatchev 15-04-2013 YRDIMV%NFLEVG => YODIMV, YRLAP at YOMLAP
+!      B. Bochenek (Apr 2015): Phasing: move some variables.
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NSMAX    ,NSPEC    ,NUMP
-USE YOMDIMV  , ONLY : NFLEVG 
-USE YEMDIM   , ONLY : NISNAX
-USE YOMDYN   , ONLY : SIVP     ,SIHEG    ,SIHEG2   ,&
- & SIHEGB   ,SIHEGB2  ,SITR     ,RBTS2    ,SITIME
-USE YEMDYN   , ONLY : LESIDG
-USE YOMLAP   , ONLY : YRLAP
-USE YEMLAP   , ONLY : YRLEP
+USE YOMDYN   , ONLY : YRDYN
+USE YEMDYN   , ONLY : YREDYN
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCST   , ONLY : RD       ,RCPD     ,RCVD
-USE SPGEOM_MOD, ONLY : ESCGMAP
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-REAL(KIND=JPRB) :: ZD(NFLEVG,0:NSMAX)
-REAL(KIND=JPRB) :: ZE(NFLEVG,0:NSMAX)
-REAL(KIND=JPRB) :: ZF(NFLEVG,0:NSMAX)
-REAL(KIND=JPRB) :: ZES(NFLEVG,0:NSMAX)
-REAL(KIND=JPRB) :: ZFS(NFLEVG,0:NSMAX)
+TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
+REAL(KIND=JPRB) ::  ZD(YDGEOMETRY%YRDIMV%NFLEVG,0:YDGEOMETRY%YRDIM%NSMAX)
+REAL(KIND=JPRB) ::  ZE(YDGEOMETRY%YRDIMV%NFLEVG,0:YDGEOMETRY%YRDIM%NSMAX)
+REAL(KIND=JPRB) ::  ZF(YDGEOMETRY%YRDIMV%NFLEVG,0:YDGEOMETRY%YRDIM%NSMAX)
+REAL(KIND=JPRB) :: ZES(YDGEOMETRY%YRDIMV%NFLEVG,0:YDGEOMETRY%YRDIM%NSMAX)
+REAL(KIND=JPRB) :: ZFS(YDGEOMETRY%YRDIMV%NFLEVG,0:YDGEOMETRY%YRDIM%NSMAX)
 
 REAL(KIND=JPRB) :: ZCDEU,ZMUL,ZBDT2
 
@@ -82,6 +79,23 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUENHHEG',0,ZHOOK_HANDLE)
+
+ASSOCIATE( &
+ & SIVP=>YRDYN%SIVP, &
+ & SIHEG=>YRDYN%SIHEG, &
+ & SIHEG2=>YRDYN%SIHEG2, &
+ & SIHEGB=>YRDYN%SIHEGB, &
+ & SIHEGB2=>YRDYN%SIHEGB2, &
+ & SITR=>YRDYN%SITR, &
+ & RBTS2=>YRDYN%RBTS2, &
+ & SITIME=>YRDYN%SITIME, &
+ & LESIDG=>YREDYN%LESIDG, &
+ & NISNAX=>YDGEOMETRY%YREDIM%NISNAX, &
+ & NFLEVG=>YDGEOMETRY%YRDIMV%NFLEVG, &
+ & NSMAX=>YDGEOMETRY%YRDIM%NSMAX, NSPEC=>YDGEOMETRY%YRDIM%NSPEC, NUMP=>YDGEOMETRY%YRDIM%NUMP, &
+ & YRLAP=>YDGEOMETRY%YRLAP, &
+ & YRLEP=>YDGEOMETRY%YRELAP, &
+ & ESCGMAP=>YDGEOMETRY%YSPGEOM%ESCGMAP )
 
 !     ------------------------------------------------------------------
 
@@ -250,5 +264,6 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUENHHEG',1,ZHOOK_HANDLE)
 END SUBROUTINE SUENHHEG

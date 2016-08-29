@@ -1,8 +1,10 @@
-SUBROUTINE gpscalc_refrac2d(KLEV,  &
+SUBROUTINE GPSCALC_REFRAC2D(KLEV,  &
  & KHORIZ, &
- & pres, &
+ & PRES, &
  & P_TEMP, &
  & P_Q,    &
+ & PZ_DRY,    &
+ & PZ_WET,   &  
  & P_REFRAC)  
 
 !**** *gpscalc_refrac* - part of the GPSRO observation operator.
@@ -45,8 +47,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMANCS, ONLY : RMDI
 
-USE YOMCST, ONLY : rmv, &
- & rmd   
+USE YOMCST, ONLY : RMV, &
+ & RMD   
 
 IMPLICIT NONE
 
@@ -55,42 +57,50 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KHORIZ
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRES(KLEV,KHORIZ) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P_TEMP(KLEV,KHORIZ) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P_Q(KLEV,KHORIZ) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PZ_DRY(KLEV,KHORIZ) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PZ_WET(KLEV,KHORIZ) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_REFRAC(KLEV,KHORIZ) 
+
 ! local variables
 
-REAL(KIND=JPRB), PARAMETER :: aval = 0.776_JPRB
-REAL(KIND=JPRB), PARAMETER :: bval = 3.73E3_JPRB
+REAL(KIND=JPRB), PARAMETER :: Z_AVAL = 0.77643_JPRB
+REAL(KIND=JPRB), PARAMETER :: Z_BVAL = 3.75463E3_JPRB
+REAL(KIND=JPRB), PARAMETER :: Z_CVAL = 0.712952_JPRB
 
-INTEGER(KIND=JPIM) :: i,j              ! counters
+INTEGER(KIND=JPIM) :: I,J              ! counters
 REAL(KIND=JPRB)    :: Z_NDRY,Z_NWET    ! dry and wet refractivity
 REAL(KIND=JPRB)    :: Z_EPS            ! ratio of water vapour/ dry molecular weights   
+REAL(KIND=JPRB)    :: Z_PW             ! water vapour pressure 
+REAL(KIND=JPRB)    :: Z_PD 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! set the ratio of molecular weights (vapour/dry)
 
 IF (LHOOK) CALL DR_HOOK('GPSCALC_REFRAC2D',0,ZHOOK_HANDLE)
-Z_EPS = rmv/rmd
+Z_EPS = RMV/RMD
 
 ! initialise the refractivity to missing
 
 P_REFRAC(:,:)  = RMDI
 
-DO j = 1, KHORIZ
+DO J = 1, KHORIZ
 
-   DO i = 1, KLEV
+   DO I = 1, KLEV
 
-      Z_NDRY = aval*pres(i,j)/P_TEMP(i,j)
+      Z_PW = PRES(I,J)*P_Q(I,J)/(Z_EPS+(1.0_JPRB-Z_EPS)*P_Q(I,J))
+
+      Z_PD = PRES(I,J) - Z_PW
+  
+      Z_NDRY = Z_AVAL*Z_PD/P_TEMP(I,J)
    
-      Z_NWET = bval*pres(i,j)*P_Q(i,j)/ &
-   &  (P_TEMP(i,j)*P_TEMP(i,j)*(Z_EPS+(1.0_JPRB-Z_EPS)*P_Q(i,j)))  
+      Z_NWET = Z_PW/P_TEMP(I,J)*(Z_BVAL/P_TEMP(I,J)+ Z_CVAL)  
    
-      P_REFRAC(i,j) = Z_NDRY + Z_NWET
-      
-            
+      P_REFRAC(I,J) = Z_NDRY*PZ_DRY(I,J) + Z_NWET*PZ_WET(I,J)
+           
    ENDDO
 
 ENDDO
 
 IF (LHOOK) CALL DR_HOOK('GPSCALC_REFRAC2D',1,ZHOOK_HANDLE)
 
-END SUBROUTINE gpscalc_refrac2d
+END SUBROUTINE GPSCALC_REFRAC2D

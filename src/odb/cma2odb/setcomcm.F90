@@ -24,7 +24,7 @@ SUBROUTINE SETCOMCM(KOUT)
 !-----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE PARCMA   , ONLY : JPMXVAR  ,JPMXOTP
+USE PARCMA   , ONLY : JPMXVAR  ,JPMXOTP  ,JPMXOCT
 USE YOMCMA   , ONLY : NMXDEP   ,NMXUPD   ,&
             &NMXNVO   ,NMXVPL   ,NMXOTP   ,NMXOCT   ,&
             &NMXTOCH  ,NMXATOCH ,NMXSSMCH ,NMXMSUCH ,&
@@ -69,7 +69,7 @@ NMXOTP  =  JPMXOTP
 
 !*          1.6   MAX. NO. OF OBS. CODE TYPES
 
-NMXOCT  =       13
+NMXOCT  =  JPMXOCT
 
 !*          1.7   MAX. NO. TOVS/ATOVS(LEVEL 1C/GEOS)/SSMI/TRMM CHANNELS
 

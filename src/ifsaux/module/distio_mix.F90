@@ -1,5 +1,5 @@
 !OPTIONS NOOPT
-MODULE distio_mix
+MODULE DISTIO_MIX
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
@@ -12,7 +12,7 @@ IMPLICIT NONE
 PRIVATE
 
 INTERFACE COMM_ARRAY
-MODULE PROCEDURE real_COMM_ARRAY, int_COMM_ARRAY
+MODULE PROCEDURE REAL_COMM_ARRAY, INT_COMM_ARRAY
 END INTERFACE
 
 PUBLIC ::&
@@ -22,24 +22,24 @@ PUBLIC ::&
      &GET_NEXT_UNIT, GET_MRFSDIR, GET_DIST_MAXFILESIZE,&
      &MRFSFILE
 
-INTEGER(KIND=JPIM) :: myproc, nproc
-INTEGER(KIND=JPIM) :: iret, ilen, iroot, itag, icomm, iwords
+INTEGER(KIND=JPIM) :: MYPROC, NPROC
+INTEGER(KIND=JPIM) :: IRET, ILEN, IROOT, ITAG, ICOMM, IWORDS
 
-INTEGER(KIND=JPIM), parameter :: jpe_byte    = 0
-INTEGER(KIND=JPIM), parameter :: jpe_integer = 1
-INTEGER(KIND=JPIM), parameter :: jpe_real    = 2
-INTEGER(KIND=JPIM), parameter :: jpintbyt    = 4
-INTEGER(KIND=JPIM), parameter :: jpreabyt    = 8
+INTEGER(KIND=JPIM), PARAMETER :: JPE_BYTE    = 0
+INTEGER(KIND=JPIM), PARAMETER :: JPE_INTEGER = 1
+INTEGER(KIND=JPIM), PARAMETER :: JPE_REAL    = 2
+INTEGER(KIND=JPIM), PARAMETER :: JPINTBYT    = 4
+INTEGER(KIND=JPIM), PARAMETER :: JPREABYT    = 8
 
-character(len=*), parameter :: notdef = 'NOT DEFINED'
-character(len=255), save :: MRFSDIR          = notdef
-character(len=12),  save :: DIST_MAXFILESIZE = notdef
+CHARACTER(LEN=*), PARAMETER :: NOTDEF = 'NOT DEFINED'
+CHARACTER(LEN=255), SAVE :: MRFSDIR          = NOTDEF
+CHARACTER(LEN=12),  SAVE :: DIST_MAXFILESIZE = NOTDEF
 
-logical, save :: LL_has_MRFSDIR = .FALSE.
-INTEGER(KIND=JPIM), save :: maxfilesize    = 8 * 1024 * 1024 ! 8MB
+LOGICAL, SAVE :: LL_HAS_MRFSDIR = .FALSE.
+INTEGER(KIND=JPIM), SAVE :: MAXFILESIZE    = 8 * 1024 * 1024 ! 8MB
 
-INTEGER(KIND=JPIM), parameter :: jp_maxunit = 99
-INTEGER(KIND=JPIM), parameter :: jp_minunit =  0
+INTEGER(KIND=JPIM), PARAMETER :: JP_MAXUNIT = 99
+INTEGER(KIND=JPIM), PARAMETER :: JP_MINUNIT =  0
 
 CONTAINS
 
@@ -47,130 +47,130 @@ CONTAINS
 !---- Public routines ----
 !=======================================================================
 
-SUBROUTINE DIST_CLOSE(unit, file, status, iostat)
+SUBROUTINE DIST_CLOSE(UNIT, FILE, STATUS, IOSTAT)
 
-INTEGER(KIND=JPIM), intent(in)                    :: unit
-character(len=*), intent(in), optional :: file, status
-INTEGER(KIND=JPIM), intent(out),         optional :: iostat
+INTEGER(KIND=JPIM), INTENT(IN)                    :: UNIT
+CHARACTER(LEN=*), INTENT(IN), OPTIONAL :: FILE, STATUS
+INTEGER(KIND=JPIM), INTENT(OUT),         OPTIONAL :: IOSTAT
 
-INTEGER(KIND=JPIM) :: ierr, i
-logical opened
-character(len=255) cl_file
-character(len=80)  cl_status
+INTEGER(KIND=JPIM) :: IERR, I
+LOGICAL OPENED
+CHARACTER(LEN=255) CL_FILE
+CHARACTER(LEN=80)  CL_STATUS
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:DIST_CLOSE',0,ZHOOK_HANDLE)
-ierr = 0
+IERR = 0
 
-if (present(status)) then
-  cl_status = adjustl(status)
-  call TOUPPER(cl_status)
-else
-  cl_status = 'KEEP'
-endif
+IF (PRESENT(STATUS)) THEN
+  CL_STATUS = ADJUSTL(STATUS)
+  CALL TOUPPER(CL_STATUS)
+ELSE
+  CL_STATUS = 'KEEP'
+ENDIF
 
-inquire(unit=unit, opened=opened)
+INQUIRE(UNIT=UNIT, OPENED=OPENED)
 
-if (opened) then
-  if (present(file) .and. .not. present(status)) then
+IF (OPENED) THEN
+  IF (PRESENT(FILE) .AND. .NOT. PRESENT(STATUS)) THEN
 !--   Try to remove the "file" if in MRFSDIR to conserve MRFS-space 
 !     (after all, the "file" was supposed to be a tmp-file)
 
     CALL GET_MRFSDIR()
-    if (LL_has_MRFSDIR) then
-      cl_file = adjustl(file)
-      i = index(trim(cl_file), trim(MRFSDIR))
-      if (i > 0) cl_status = 'DELETE'
-    endif
-  endif
+    IF (LL_HAS_MRFSDIR) THEN
+      CL_FILE = ADJUSTL(FILE)
+      I = INDEX(TRIM(CL_FILE), TRIM(MRFSDIR))
+      IF (I > 0) CL_STATUS = 'DELETE'
+    ENDIF
+  ENDIF
 
-  close(unit, status=trim(cl_status), iostat=ierr)
-endif
+  CLOSE(UNIT, STATUS=TRIM(CL_STATUS), IOSTAT=IERR)
+ENDIF
 
-if (present(iostat)) then
-  iostat = ierr
-endif
+IF (PRESENT(IOSTAT)) THEN
+  IOSTAT = IERR
+ENDIF
 IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:DIST_CLOSE',1,ZHOOK_HANDLE)
 END SUBROUTINE DIST_CLOSE
 
 !=======================================================================
 
-SUBROUTINE DIST_PBCLOSE(unit, file, status, iostat)
+SUBROUTINE DIST_PBCLOSE(UNIT, FILE, STATUS, IOSTAT)
 
-INTEGER(KIND=JPIM), intent(inout)                 :: unit
-character(len=*), intent(in), optional :: file, status
-INTEGER(KIND=JPIM), intent(out),         optional :: iostat
+INTEGER(KIND=JPIM), INTENT(INOUT)                 :: UNIT
+CHARACTER(LEN=*), INTENT(IN), OPTIONAL :: FILE, STATUS
+INTEGER(KIND=JPIM), INTENT(OUT),         OPTIONAL :: IOSTAT
 
-INTEGER(KIND=JPIM) :: ierr, i
-character(len=255) cl_file
-character(len=80)  cl_status
+INTEGER(KIND=JPIM) :: IERR, I
+CHARACTER(LEN=255) CL_FILE
+CHARACTER(LEN=80)  CL_STATUS
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:DIST_PBCLOSE',0,ZHOOK_HANDLE)
-ierr = 0
+IERR = 0
 
-if (present(status)) then
-  cl_status = adjustl(status)
-  call TOUPPER(cl_status)
-else
-  cl_status = 'KEEP'
-endif
+IF (PRESENT(STATUS)) THEN
+  CL_STATUS = ADJUSTL(STATUS)
+  CALL TOUPPER(CL_STATUS)
+ELSE
+  CL_STATUS = 'KEEP'
+ENDIF
 
-call PBCLOSE(unit, ierr)
+CALL PBCLOSE(UNIT, IERR)
 
-if (ierr == 0.and. present(file)) then
+IF (IERR == 0.AND. PRESENT(FILE)) THEN
 !--   Remove "file" if in MRFSDIR to conserve MRFS-space 
 !     (after all, the "file" was supposed to be a tmp-file)
 
-  cl_file = adjustl(file)
+  CL_FILE = ADJUSTL(FILE)
 
-  if (.not. present(status)) then
+  IF (.NOT. PRESENT(STATUS)) THEN
     CALL GET_MRFSDIR()
-    if (LL_has_MRFSDIR) then
-      i = index(trim(cl_file), trim(MRFSDIR))
-      if (i > 0) cl_status = 'DELETE'
-    endif
-  endif
+    IF (LL_HAS_MRFSDIR) THEN
+      I = INDEX(TRIM(CL_FILE), TRIM(MRFSDIR))
+      IF (I > 0) CL_STATUS = 'DELETE'
+    ENDIF
+  ENDIF
 
-  if (cl_status == 'DELETE') call util_remove_file(trim(cl_file), ierr)
-endif
+  IF (CL_STATUS == 'DELETE') CALL UTIL_REMOVE_FILE(TRIM(CL_FILE), IERR)
+ENDIF
 
-if (present(iostat)) then
-  iostat = ierr
-endif
+IF (PRESENT(IOSTAT)) THEN
+  IOSTAT = IERR
+ENDIF
 IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:DIST_PBCLOSE',1,ZHOOK_HANDLE)
 END SUBROUTINE DIST_PBCLOSE
 
 !=======================================================================
 
-SUBROUTINE DIST_INQUIRE(file, exist)
+SUBROUTINE DIST_INQUIRE(FILE, EXIST)
 
-character(len=*), intent(in)   :: file
-logical,          intent(out)  :: exist
-INTEGER(KIND=JPIM) :: i_exist
+CHARACTER(LEN=*), INTENT(IN)   :: FILE
+LOGICAL,          INTENT(OUT)  :: EXIST
+INTEGER(KIND=JPIM) :: I_EXIST
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:DIST_INQUIRE',0,ZHOOK_HANDLE)
-i_exist = 0
-nproc  = MPL_NUMPROC
-myproc = MPL_RANK
+I_EXIST = 0
+NPROC  = MPL_NUMPROC
+MYPROC = MPL_RANK
 
-if (myproc == 1) then
-  inquire(file=file, exist=exist)
-  if (exist) i_exist = 1
-endif
+IF (MYPROC == 1) THEN
+  INQUIRE(FILE=FILE, EXIST=EXIST)
+  IF (EXIST) I_EXIST = 1
+ENDIF
 
-if (nproc > 1) then
+IF (NPROC > 1) THEN
 !--   Broadcast the file existence status
-  ilen  = 1
-  iroot = 1
-  itag  = 500
-  icomm = 0
-  call MPL_BROADCAST(i_exist,KROOT=iroot,KTAG=itag, &
+  ILEN  = 1
+  IROOT = 1
+  ITAG  = 500
+  ICOMM = 0
+  CALL MPL_BROADCAST(I_EXIST,KROOT=IROOT,KTAG=ITAG, &
    & CDSTRING='DIST_INQUIRE:')
-endif
+ENDIF
 
-exist = (i_exist == 1)
+EXIST = (I_EXIST == 1)
 IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:DIST_INQUIRE',1,ZHOOK_HANDLE)
 END SUBROUTINE DIST_INQUIRE
 
@@ -229,10 +229,10 @@ SUBROUTINE DIST_OPEN(&
 
 
 !--   unit : I/O-channel
-INTEGER(KIND=JPIM), intent(in), optional       :: unit
+INTEGER(KIND=JPIM), INTENT(IN), OPTIONAL       :: UNIT
 
 !--   file: Target file, that processor#1 reads
-character(len=*), intent(in), optional :: file
+CHARACTER(LEN=*), INTENT(IN), OPTIONAL :: FILE
 
 !--   iostat: An error code from the latest I/O operation
 !             OR internal error from the DISTIO_MIX-routine (iostat < -10000)
@@ -244,163 +244,163 @@ character(len=*), intent(in), optional :: file
 !     -10032 : Format error
 !     or combination of internal errors; find out via "mod(-ierr,10000)"
 
-INTEGER(KIND=JPIM), intent(out), optional :: iostat
+INTEGER(KIND=JPIM), INTENT(OUT), OPTIONAL :: IOSTAT
 
 !--   status, form, action, access, recl: FORTRAN-OPEN's keywords
-character(len=*), intent(in), optional :: status, form, action, access
-INTEGER(KIND=JPIM), intent(in), optional :: recl
+CHARACTER(LEN=*), INTENT(IN), OPTIONAL :: STATUS, FORM, ACTION, ACCESS
+INTEGER(KIND=JPIM), INTENT(IN), OPTIONAL :: RECL
 
 !--   fmt: The possible format to be used when reading an ARRAY/IARRAY
-character(len=*), intent(in), optional :: fmt
+CHARACTER(LEN=*), INTENT(IN), OPTIONAL :: FMT
 
 !--   ARRAY: Real array
-REAL(KIND=JPRB), intent(out), optional :: ARRAY(:)
+REAL(KIND=JPRB), INTENT(OUT), OPTIONAL :: ARRAY(:)
 
 !--   IARRAY: Integer array
-INTEGER(KIND=JPIM), intent(out), optional :: IARRAY(:)
+INTEGER(KIND=JPIM), INTENT(OUT), OPTIONAL :: IARRAY(:)
 
 !--   localfile: The actual file name where the handle 'unit' (possibly)  refers to
 !              An output parameter that (usually) has a value $MRFSDIR/file
-character(len=*), intent(out), optional :: localfile
+CHARACTER(LEN=*), INTENT(OUT), OPTIONAL :: LOCALFILE
 
 
 ! === END OF INTERFACE BLOCK ===
-INTEGER(KIND=JPIM) :: ierr, itmp
-INTEGER(KIND=JPIM) :: i_unit, i_recl
-logical LL_open, LL_close, LL_has_been_communicated
-logical LL_read_only, LL_formatted, LL_direct_access
-logical LL_real_array, LL_has_ARRAY
-character(len=255) cl_file, cl_tmpname
-character(len= 80) cl_status, cl_action, cl_form, cl_access, cl_fmt
+INTEGER(KIND=JPIM) :: IERR, ITMP
+INTEGER(KIND=JPIM) :: I_UNIT, I_RECL
+LOGICAL LL_OPEN, LL_CLOSE, LL_HAS_BEEN_COMMUNICATED
+LOGICAL LL_READ_ONLY, LL_FORMATTED, LL_DIRECT_ACCESS
+LOGICAL LL_REAL_ARRAY, LL_HAS_ARRAY
+CHARACTER(LEN=255) CL_FILE, CL_TMPNAME
+CHARACTER(LEN= 80) CL_STATUS, CL_ACTION, CL_FORM, CL_ACCESS, CL_FMT
 
 !234567890-234567890-234567890-234567890-234567890-234567890-234567890--
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:DIST_OPEN',0,ZHOOK_HANDLE)
-ierr = 0
-nproc  = MPL_NUMPROC
-myproc = MPL_RANK
+IERR = 0
+NPROC  = MPL_NUMPROC
+MYPROC = MPL_RANK
 
-LL_open  = .FALSE.
-LL_close = .FALSE.
+LL_OPEN  = .FALSE.
+LL_CLOSE = .FALSE.
 
 !--   unit
-if (present(unit)) then
-  i_unit = unit
-else
-  call GET_NEXT_UNIT(i_unit)
-  LL_close = .TRUE.
-endif
+IF (PRESENT(UNIT)) THEN
+  I_UNIT = UNIT
+ELSE
+  CALL GET_NEXT_UNIT(I_UNIT)
+  LL_CLOSE = .TRUE.
+ENDIF
 
 !--   file
-if (present(file)) then
-  cl_file = adjustl(file)
-else
-  if (i_unit >= jp_minunit .and. i_unit <= jp_maxunit) then
-    write(cl_file,"('fort.',i4)") i_unit
-    call STRIP(cl_file,' ') ! File became "fort.<unit>"
-  else
-    cl_file = notdef
-    ierr = ierr + 1
-  endif
-endif
+IF (PRESENT(FILE)) THEN
+  CL_FILE = ADJUSTL(FILE)
+ELSE
+  IF (I_UNIT >= JP_MINUNIT .AND. I_UNIT <= JP_MAXUNIT) THEN
+    WRITE(CL_FILE,"('fort.',i4)") I_UNIT
+    CALL STRIP(CL_FILE,' ') ! File became "fort.<unit>"
+  ELSE
+    CL_FILE = NOTDEF
+    IERR = IERR + 1
+  ENDIF
+ENDIF
 
 !--   status
-if (present(status)) then
-  cl_status = adjustl(status)
-  call TOUPPER(cl_status)
-else
-  cl_status = 'OLD'
-endif
+IF (PRESENT(STATUS)) THEN
+  CL_STATUS = ADJUSTL(STATUS)
+  CALL TOUPPER(CL_STATUS)
+ELSE
+  CL_STATUS = 'OLD'
+ENDIF
 
 !--   action
-if (present(action)) then
-  cl_action = adjustl(action)
-  call TOUPPER(cl_action)
-else
-  cl_action = 'READ'
-endif
+IF (PRESENT(ACTION)) THEN
+  CL_ACTION = ADJUSTL(ACTION)
+  CALL TOUPPER(CL_ACTION)
+ELSE
+  CL_ACTION = 'READ'
+ENDIF
 
-LL_read_only = (&
-     &(cl_status == 'OLD' .or. cl_status == 'UNKNOWN')&
-     &.and. &
-     &(cl_action == 'READ') )
+LL_READ_ONLY = (&
+     &(CL_STATUS == 'OLD' .OR. CL_STATUS == 'UNKNOWN')&
+     &.AND. &
+     &(CL_ACTION == 'READ') )
 
-if (.not. LL_read_only) then
-  ierr = ierr + 2
-endif
+IF (.NOT. LL_READ_ONLY) THEN
+  IERR = IERR + 2
+ENDIF
 
 !--   fmt
-if (present(fmt)) then
-  cl_fmt = fmt
-else
-  cl_fmt = '*'
-endif
+IF (PRESENT(FMT)) THEN
+  CL_FMT = FMT
+ELSE
+  CL_FMT = '*'
+ENDIF
 
 !--   form
-if (present(form)) then
-  cl_form = adjustl(form)
-  call TOUPPER(cl_form)
-else
-  cl_form = 'FORMATTED'
-endif
+IF (PRESENT(FORM)) THEN
+  CL_FORM = ADJUSTL(FORM)
+  CALL TOUPPER(CL_FORM)
+ELSE
+  CL_FORM = 'FORMATTED'
+ENDIF
 
-LL_formatted = (cl_form == 'FORMATTED')
+LL_FORMATTED = (CL_FORM == 'FORMATTED')
 
-if (LL_formatted) then
-  if (cl_fmt /= '*') then
-    itmp = len_trim(cl_fmt)
-    if (itmp <= 2) then
-      ierr = ierr + 32
-    else if (cl_fmt(1:1) /= '(' .and. cl_fmt(itmp:itmp) /= ')') then
-      ierr = ierr + 32
-    endif
-  endif
-endif
+IF (LL_FORMATTED) THEN
+  IF (CL_FMT /= '*') THEN
+    ITMP = LEN_TRIM(CL_FMT)
+    IF (ITMP <= 2) THEN
+      IERR = IERR + 32
+    ELSE IF (CL_FMT(1:1) /= '(' .AND. CL_FMT(ITMP:ITMP) /= ')') THEN
+      IERR = IERR + 32
+    ENDIF
+  ENDIF
+ENDIF
 
 !--   access
-if (present(access)) then
-  cl_access = adjustl(access)
-  call TOUPPER(cl_access)
-else
-  cl_access = 'SEQUENTIAL'
-endif
+IF (PRESENT(ACCESS)) THEN
+  CL_ACCESS = ADJUSTL(ACCESS)
+  CALL TOUPPER(CL_ACCESS)
+ELSE
+  CL_ACCESS = 'SEQUENTIAL'
+ENDIF
 
-LL_direct_access = (cl_access == 'DIRECT')
+LL_DIRECT_ACCESS = (CL_ACCESS == 'DIRECT')
 
-if ( LL_direct_access .and. LL_formatted .and. cl_fmt == '*') then
-  ierr = ierr + 4
-endif
+IF ( LL_DIRECT_ACCESS .AND. LL_FORMATTED .AND. CL_FMT == '*') THEN
+  IERR = IERR + 4
+ENDIF
 
 !--   recl
-if (present(recl)) then
-  i_recl = recl
-else
-  i_recl = 0
-endif
+IF (PRESENT(RECL)) THEN
+  I_RECL = RECL
+ELSE
+  I_RECL = 0
+ENDIF
 
-if (LL_direct_access .and. i_recl <= 0) then
-  ierr = ierr + 8
-endif
+IF (LL_DIRECT_ACCESS .AND. I_RECL <= 0) THEN
+  IERR = IERR + 8
+ENDIF
 
 !--   ARRAY or IARRAY
-LL_real_array = .TRUE.
+LL_REAL_ARRAY = .TRUE.
 
-if (present(ARRAY)) then
-  LL_real_array = .TRUE.
-else if (present(IARRAY)) then
-  LL_real_array = .FALSE.
-endif
+IF (PRESENT(ARRAY)) THEN
+  LL_REAL_ARRAY = .TRUE.
+ELSE IF (PRESENT(IARRAY)) THEN
+  LL_REAL_ARRAY = .FALSE.
+ENDIF
 
-LL_has_ARRAY = (present(ARRAY) .or. present(IARRAY))
+LL_HAS_ARRAY = (PRESENT(ARRAY) .OR. PRESENT(IARRAY))
 
-if (.not. LL_has_array .and. .not. present(unit)) then
-  ierr = ierr + 16
-endif
+IF (.NOT. LL_HAS_ARRAY .AND. .NOT. PRESENT(UNIT)) THEN
+  IERR = IERR + 16
+ENDIF
 
 !=======================================================================
-if (ierr /= 0) ierr = -(ierr + 10000)
-if (ierr < 0) goto 9999
+IF (IERR /= 0) IERR = -(IERR + 10000)
+IF (IERR < 0) GOTO 9999
 !=======================================================================
 
 !--   Is the memory resident file system available ?
@@ -410,101 +410,101 @@ CALL GET_MRFSDIR()
 CALL GET_DIST_MAXFILESIZE()
 
 !=======================================================================
-if (.not. LL_has_ARRAY) then
+IF (.NOT. LL_HAS_ARRAY) THEN
 !--   Communicate the file over the network
-  call COMM_FILE(cl_file, LL_has_been_communicated)
-  LL_open = .TRUE.
-else
-  LL_has_been_communicated = .FALSE.
-  LL_open  = (myproc == 1)
-  LL_close = LL_open
-endif
+  CALL COMM_FILE(CL_FILE, LL_HAS_BEEN_COMMUNICATED)
+  LL_OPEN = .TRUE.
+ELSE
+  LL_HAS_BEEN_COMMUNICATED = .FALSE.
+  LL_OPEN  = (MYPROC == 1)
+  LL_CLOSE = LL_OPEN
+ENDIF
 !=======================================================================
 
-if (LL_has_been_communicated) then
-  call MAKE_LOCAL_FILENAME(cl_tmpname, cl_file)
-  cl_file = cl_tmpname
-endif
+IF (LL_HAS_BEEN_COMMUNICATED) THEN
+  CALL MAKE_LOCAL_FILENAME(CL_TMPNAME, CL_FILE)
+  CL_FILE = CL_TMPNAME
+ENDIF
 
-if (present(localfile)) then
-  if (scan(cl_file,'/') > 0) then
-    localfile = adjustl(cl_file)
-  else
-    localfile = './'//adjustl(cl_file)
-  endif
-endif
+IF (PRESENT(LOCALFILE)) THEN
+  IF (SCAN(CL_FILE,'/') > 0) THEN
+    LOCALFILE = ADJUSTL(CL_FILE)
+  ELSE
+    LOCALFILE = './'//ADJUSTL(CL_FILE)
+  ENDIF
+ENDIF
 
-if (LL_open) then
+IF (LL_OPEN) THEN
 !--   Open the file via Fortran-OPEN
 
-  if (LL_formatted) then
+  IF (LL_FORMATTED) THEN
 
 !--   Formatted file
-    if (LL_direct_access) then
+    IF (LL_DIRECT_ACCESS) THEN
 !---  .. Direct access
-      OPEN(unit=i_unit, file=trim(cl_file),&
-       &status=trim(cl_status), form='FORMATTED',&
-       &access='DIRECT', recl=i_recl, action='READ',&
-       &iostat=ierr, err=9999)
-    else
+      OPEN(UNIT=I_UNIT, FILE=TRIM(CL_FILE),&
+       &STATUS=TRIM(CL_STATUS), FORM='FORMATTED',&
+       &ACCESS='DIRECT', RECL=I_RECL, ACTION='READ',&
+       &IOSTAT=IERR, ERR=9999)
+    ELSE
 !---  .. Sequential
-      OPEN(unit=i_unit, file=trim(cl_file),&
-       &status=trim(cl_status), form='FORMATTED',&
-       &access='SEQUENTIAL', action='READ',&
-       &position='REWIND',&
-       &iostat=ierr, err=9999)
-    endif
+      OPEN(UNIT=I_UNIT, FILE=TRIM(CL_FILE),&
+       &STATUS=TRIM(CL_STATUS), FORM='FORMATTED',&
+       &ACCESS='SEQUENTIAL', ACTION='READ',&
+       &POSITION='REWIND',&
+       &IOSTAT=IERR, ERR=9999)
+    ENDIF
 
-  else
+  ELSE
 
 !--   Unformatted file
-    if (LL_direct_access) then
+    IF (LL_DIRECT_ACCESS) THEN
 !---  .. Direct access
-      OPEN(unit=i_unit, file=trim(cl_file),&
-       &status=trim(cl_status), form='UNFORMATTED',&
-       &access='DIRECT', recl=i_recl, action='READ',&
-       &iostat=ierr, err=9999)
-    else
+      OPEN(UNIT=I_UNIT, FILE=TRIM(CL_FILE),&
+       &STATUS=TRIM(CL_STATUS), FORM='UNFORMATTED',&
+       &ACCESS='DIRECT', RECL=I_RECL, ACTION='READ',&
+       &IOSTAT=IERR, ERR=9999)
+    ELSE
 !---  .. Sequential
-      OPEN(unit=i_unit, file=trim(cl_file),&
-       &status=trim(cl_status), form='UNFORMATTED',&
-       &access='SEQUENTIAL', action='READ',&
-       &position='REWIND',&
-       &iostat=ierr, err=9999)
-    endif
+      OPEN(UNIT=I_UNIT, FILE=TRIM(CL_FILE),&
+       &STATUS=TRIM(CL_STATUS), FORM='UNFORMATTED',&
+       &ACCESS='SEQUENTIAL', ACTION='READ',&
+       &POSITION='REWIND',&
+       &IOSTAT=IERR, ERR=9999)
+    ENDIF
 
-  endif
+  ENDIF
 
-endif
+ENDIF
 
 !=======================================================================
-if (LL_has_ARRAY) then
-  if (LL_real_array) then
-    call COMM_ARRAY(i_unit, ARRAY,&
-     &trim(adjustl(cl_fmt)), ierr,&
-     &LL_direct_access, LL_formatted)
-  else
-    call COMM_ARRAY(i_unit, IARRAY,&
-     &trim(adjustl(cl_fmt)), ierr,&
-     &LL_direct_access, LL_formatted)
-  endif
-endif
+IF (LL_HAS_ARRAY) THEN
+  IF (LL_REAL_ARRAY) THEN
+    CALL COMM_ARRAY(I_UNIT, ARRAY,&
+     &TRIM(ADJUSTL(CL_FMT)), IERR,&
+     &LL_DIRECT_ACCESS, LL_FORMATTED)
+  ELSE
+    CALL COMM_ARRAY(I_UNIT, IARRAY,&
+     &TRIM(ADJUSTL(CL_FMT)), IERR,&
+     &LL_DIRECT_ACCESS, LL_FORMATTED)
+  ENDIF
+ENDIF
 
-if (ierr /= 0) goto 9999
+IF (IERR /= 0) GOTO 9999
 !=======================================================================
 
-if (LL_close) CLOSE(i_unit, iostat=ierr, err=9999)
+IF (LL_CLOSE) CLOSE(I_UNIT, IOSTAT=IERR, ERR=9999)
 
-9999 continue
-if (present(iostat)) then
-  iostat = ierr
-endif
+9999 CONTINUE
+IF (PRESENT(IOSTAT)) THEN
+  IOSTAT = IERR
+ENDIF
 IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:DIST_OPEN',1,ZHOOK_HANDLE)
-END SUBROUTINE dist_open
+END SUBROUTINE DIST_OPEN
 
 !=======================================================================
 
-SUBROUTINE DIST_PBOPEN(unit, file, iostat,ARRAY, IARRAY,localfile)
+SUBROUTINE DIST_PBOPEN(UNIT, FILE, IOSTAT,ARRAY, IARRAY,LOCALFILE)
 !--   Optional parameters (FORTRAN-OPEN style) --
 !--   Optional ARRAYs (real ARRAY has presedence over the integer ARRAY)
 !--   The actual filename on which the I/O is (was) applied to
@@ -554,10 +554,10 @@ SUBROUTINE DIST_PBOPEN(unit, file, iostat,ARRAY, IARRAY,localfile)
 
 
 !--   unit : I/O-channel
-INTEGER(KIND=JPIM), intent(inout) , optional      :: unit
+INTEGER(KIND=JPIM), INTENT(INOUT) , OPTIONAL      :: UNIT
 
 !--   file: Target file, that processor#1 reads
-character(len=*), intent(in) , optional:: file
+CHARACTER(LEN=*), INTENT(IN) , OPTIONAL:: FILE
 
 !--   iostat: An error code from the latest I/O operation
 !             OR internal error from the DISTIO_MIX-routine (iostat < -10000)
@@ -565,68 +565,68 @@ character(len=*), intent(in) , optional:: file
 !     -10064 : File name was not given
 !     or combination of internal errors; find out via "mod(-ierr,10000)"
 
-INTEGER(KIND=JPIM), intent(out), optional :: iostat
+INTEGER(KIND=JPIM), INTENT(OUT), OPTIONAL :: IOSTAT
 
 !--   ARRAY: Real array
-REAL(KIND=JPRB), intent(out), optional :: ARRAY(:)
+REAL(KIND=JPRB), INTENT(OUT), OPTIONAL :: ARRAY(:)
 
 !--   IARRAY: Integer array
-INTEGER(KIND=JPIM), intent(out), optional :: IARRAY(:)
+INTEGER(KIND=JPIM), INTENT(OUT), OPTIONAL :: IARRAY(:)
 
 !--   localfile: The actual file name where the handle 'unit' (possibly)  refers to
 !              An output parameter that (usually) has a value $MRFSDIR/file
-character(len=*), intent(out), optional :: localfile
+CHARACTER(LEN=*), INTENT(OUT), OPTIONAL :: LOCALFILE
 
 
 ! === END OF INTERFACE BLOCK ===
-INTEGER(KIND=JPIM) :: ierr, i_unit
-logical LL_open, LL_close, LL_has_been_communicated
-logical LL_real_array, LL_has_ARRAY
-character(len=255) cl_file, cl_tmpname
+INTEGER(KIND=JPIM) :: IERR, I_UNIT
+LOGICAL LL_OPEN, LL_CLOSE, LL_HAS_BEEN_COMMUNICATED
+LOGICAL LL_REAL_ARRAY, LL_HAS_ARRAY
+CHARACTER(LEN=255) CL_FILE, CL_TMPNAME
 
 !234567890-234567890-234567890-234567890-234567890-234567890-234567890--
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:DIST_PBOPEN',0,ZHOOK_HANDLE)
-ierr = 0
+IERR = 0
 
-nproc  = MPL_NUMPROC
-myproc = MPL_RANK
+NPROC  = MPL_NUMPROC
+MYPROC = MPL_RANK
 
-LL_open  = .FALSE.
-LL_close = .FALSE.
+LL_OPEN  = .FALSE.
+LL_CLOSE = .FALSE.
 
 !--   unit
-if (.not. present(unit)) then
-  LL_close = .TRUE.
-endif
+IF (.NOT. PRESENT(UNIT)) THEN
+  LL_CLOSE = .TRUE.
+ENDIF
 
 !--   file
-if (present(file)) then
-  cl_file = adjustl(file)
-else
-  cl_file = notdef
-  ierr = ierr + 64
-endif
+IF (PRESENT(FILE)) THEN
+  CL_FILE = ADJUSTL(FILE)
+ELSE
+  CL_FILE = NOTDEF
+  IERR = IERR + 64
+ENDIF
 
 !--   ARRAY or IARRAY
-LL_real_array = .TRUE.
+LL_REAL_ARRAY = .TRUE.
 
-if (present(ARRAY)) then
-  LL_real_array = .TRUE.
-else if (present(IARRAY)) then
-  LL_real_array = .FALSE.
-endif
+IF (PRESENT(ARRAY)) THEN
+  LL_REAL_ARRAY = .TRUE.
+ELSE IF (PRESENT(IARRAY)) THEN
+  LL_REAL_ARRAY = .FALSE.
+ENDIF
 
-LL_has_ARRAY = (present(ARRAY) .or. present(IARRAY))
+LL_HAS_ARRAY = (PRESENT(ARRAY) .OR. PRESENT(IARRAY))
 
-if (.not. LL_has_array .and. .not. present(unit)) then
-  ierr = ierr + 16
-endif
+IF (.NOT. LL_HAS_ARRAY .AND. .NOT. PRESENT(UNIT)) THEN
+  IERR = IERR + 16
+ENDIF
 
 !=======================================================================
-if (ierr /= 0) ierr = -(ierr + 10000)
-if (ierr < 0) goto 9999
+IF (IERR /= 0) IERR = -(IERR + 10000)
+IF (IERR < 0) GOTO 9999
 !=======================================================================
 
 !--   Is the memory resident file system available ?
@@ -636,148 +636,148 @@ CALL GET_MRFSDIR()
 CALL GET_DIST_MAXFILESIZE()
 
 !=======================================================================
-if (.not. LL_has_ARRAY) then
+IF (.NOT. LL_HAS_ARRAY) THEN
 !--   Communicate the file over the network
-  call COMM_FILE(cl_file, LL_has_been_communicated)
-  LL_open = .TRUE.
-else
-  LL_has_been_communicated = .FALSE.
-  LL_open  = (myproc == 1)
-  LL_close = LL_open
-endif
+  CALL COMM_FILE(CL_FILE, LL_HAS_BEEN_COMMUNICATED)
+  LL_OPEN = .TRUE.
+ELSE
+  LL_HAS_BEEN_COMMUNICATED = .FALSE.
+  LL_OPEN  = (MYPROC == 1)
+  LL_CLOSE = LL_OPEN
+ENDIF
 !=======================================================================
 
-if (LL_has_been_communicated) then
-  call MAKE_LOCAL_FILENAME(cl_tmpname, cl_file)
-  cl_file = cl_tmpname
-endif
+IF (LL_HAS_BEEN_COMMUNICATED) THEN
+  CALL MAKE_LOCAL_FILENAME(CL_TMPNAME, CL_FILE)
+  CL_FILE = CL_TMPNAME
+ENDIF
 
-if (present(localfile)) then
-  if (scan(cl_file,'/') > 0) then
-    localfile = adjustl(cl_file)
-  else
-    localfile = './'//adjustl(cl_file)
-  endif
-endif
+IF (PRESENT(LOCALFILE)) THEN
+  IF (SCAN(CL_FILE,'/') > 0) THEN
+    LOCALFILE = ADJUSTL(CL_FILE)
+  ELSE
+    LOCALFILE = './'//ADJUSTL(CL_FILE)
+  ENDIF
+ENDIF
 
-if (LL_open) then
+IF (LL_OPEN) THEN
 !--   Open the file via PB I/O's PBOPEN
-  call PBOPEN(i_unit, trim(cl_file), 'r', ierr)
-endif
+  CALL PBOPEN(I_UNIT, TRIM(CL_FILE), 'r', IERR)
+ENDIF
 
 !=======================================================================
-if (LL_has_ARRAY) then
-  if (LL_real_array) then
-    call COMM_ARRAY(i_unit, ARRAY, 'PBIO', ierr)
-  else
-    call COMM_ARRAY(i_unit, IARRAY, 'PBIO', ierr)
-  endif
-endif
+IF (LL_HAS_ARRAY) THEN
+  IF (LL_REAL_ARRAY) THEN
+    CALL COMM_ARRAY(I_UNIT, ARRAY, 'PBIO', IERR)
+  ELSE
+    CALL COMM_ARRAY(I_UNIT, IARRAY, 'PBIO', IERR)
+  ENDIF
+ENDIF
 
-if (ierr /= 0) goto 9999
+IF (IERR /= 0) GOTO 9999
 !=======================================================================
 
-if (LL_close) then
-  call PBCLOSE(i_unit, ierr)
-else
-  if (LL_open .and. present(unit)) unit = i_unit
-endif
+IF (LL_CLOSE) THEN
+  CALL PBCLOSE(I_UNIT, IERR)
+ELSE
+  IF (LL_OPEN .AND. PRESENT(UNIT)) UNIT = I_UNIT
+ENDIF
 
-9999 continue
-if (present(iostat)) then
-  iostat = ierr
-endif
+9999 CONTINUE
+IF (PRESENT(IOSTAT)) THEN
+  IOSTAT = IERR
+ENDIF
 IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:DIST_PBOPEN',1,ZHOOK_HANDLE)
-END SUBROUTINE dist_pbopen
+END SUBROUTINE DIST_PBOPEN
 
-SUBROUTINE GET_NEXT_UNIT(kunit)
+SUBROUTINE GET_NEXT_UNIT(KUNIT)
 
-INTEGER(KIND=JPIM), intent(out) :: kunit
-INTEGER(KIND=JPIM) :: j
-logical Lopened
+INTEGER(KIND=JPIM), INTENT(OUT) :: KUNIT
+INTEGER(KIND=JPIM) :: J
+LOGICAL LOPENED
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:GET_NEXT_UNIT',0,ZHOOK_HANDLE)
-kunit = -1
-do j=jp_maxunit, jp_minunit, -1
-  INQUIRE(unit=j, opened=Lopened)
-  if (.not.Lopened) then
-    kunit = j
+KUNIT = -1
+DO J=JP_MAXUNIT, JP_MINUNIT, -1
+  INQUIRE(UNIT=J, OPENED=LOPENED)
+  IF (.NOT.LOPENED) THEN
+    KUNIT = J
     IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:GET_NEXT_UNIT',1,ZHOOK_HANDLE)
-    return
-  endif
-enddo
+    RETURN
+  ENDIF
+ENDDO
 IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:GET_NEXT_UNIT',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_NEXT_UNIT
 
-SUBROUTINE GET_MRFSDIR(kout, cdout)
+SUBROUTINE GET_MRFSDIR(KOUT, CDOUT)
 !--   Look for MRFSDIR (memory resident file system) environment variable
 
-INTEGER(KIND=JPIM), intent(in)          , optional :: kout
-character(len=*), intent(out), optional :: cdout
-INTEGER(KIND=JPIM) :: i
+INTEGER(KIND=JPIM), INTENT(IN)          , OPTIONAL :: KOUT
+CHARACTER(LEN=*), INTENT(OUT), OPTIONAL :: CDOUT
+INTEGER(KIND=JPIM) :: I
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:GET_MRFSDIR',0,ZHOOK_HANDLE)
-if (MRFSDIR == notdef) then
-  call EC_GETENV('DIST_MRFSPATH', MRFSDIR)
-  MRFSDIR = adjustl(MRFSDIR)
-  i = len_trim(MRFSDIR)
-  LOOP: do while (i > 0)
+IF (MRFSDIR == NOTDEF) THEN
+  CALL GET_ENVIRONMENT_VARIABLE('DIST_MRFSPATH', MRFSDIR)
+  MRFSDIR = ADJUSTL(MRFSDIR)
+  I = LEN_TRIM(MRFSDIR)
+  LOOP: DO WHILE (I > 0)
 !     Remove any trailing slashes '/'
-    if (MRFSDIR(i:i) /= '/') exit LOOP
-    MRFSDIR(i:i) = ' '
-    i = i - 1
-  enddo LOOP
-  if (MRFSDIR == '.') MRFSDIR = ' '
-  LL_has_MRFSDIR = (MRFSDIR /= ' ')
+    IF (MRFSDIR(I:I) /= '/') EXIT LOOP
+    MRFSDIR(I:I) = ' '
+    I = I - 1
+  ENDDO LOOP
+  IF (MRFSDIR == '.') MRFSDIR = ' '
+  LL_HAS_MRFSDIR = (MRFSDIR /= ' ')
 
-  if (present(kout)) then
-    myproc = MPL_RANK
-    if (myproc == 1) then
-      if (LL_has_MRFSDIR) then
-        write(kout,*)'GET_MRFSDIR: MRFSDIR="'//trim(MRFSDIR)//'"'
-      else
-        write(kout,*)'GET_MRFSDIR: MRFSDIR not present'
-      endif
-    endif
-  endif
-endif
-if (present(cdout)) then
-  cdout = MRFSDIR
-endif
+  IF (PRESENT(KOUT)) THEN
+    MYPROC = MPL_RANK
+    IF (MYPROC == 1) THEN
+      IF (LL_HAS_MRFSDIR) THEN
+        WRITE(KOUT,*)'GET_MRFSDIR: MRFSDIR="'//TRIM(MRFSDIR)//'"'
+      ELSE
+        WRITE(KOUT,*)'GET_MRFSDIR: MRFSDIR not present'
+      ENDIF
+    ENDIF
+  ENDIF
+ENDIF
+IF (PRESENT(CDOUT)) THEN
+  CDOUT = MRFSDIR
+ENDIF
 IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:GET_MRFSDIR',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_MRFSDIR
 
-SUBROUTINE GET_DIST_MAXFILESIZE(kout, kmaxsize)
+SUBROUTINE GET_DIST_MAXFILESIZE(KOUT, KMAXSIZE)
 !--   Get the maximum permissible size of the file to be communicated
 !     This option is to avoid excessively large files dealt
 !     with this concept
 
-INTEGER(KIND=JPIM), intent(in) , optional :: kout
-INTEGER(KIND=JPIM), intent(out), optional :: kmaxsize
+INTEGER(KIND=JPIM), INTENT(IN) , OPTIONAL :: KOUT
+INTEGER(KIND=JPIM), INTENT(OUT), OPTIONAL :: KMAXSIZE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:GET_DIST_MAXFILESIZE',0,ZHOOK_HANDLE)
-if (DIST_MAXFILESIZE == notdef) then
-  call EC_GETENV('DIST_MAXFILESIZE', DIST_MAXFILESIZE)
-  if (DIST_MAXFILESIZE /= ' ') then
-    DIST_MAXFILESIZE = trim(adjustl(DIST_MAXFILESIZE))
-    read(DIST_MAXFILESIZE,'(i12)',err=9999) maxfilesize
-  endif
-  9999 continue
-  maxfilesize = max(-1,maxfilesize)
+IF (DIST_MAXFILESIZE == NOTDEF) THEN
+  CALL GET_ENVIRONMENT_VARIABLE('DIST_MAXFILESIZE', DIST_MAXFILESIZE)
+  IF (DIST_MAXFILESIZE /= ' ') THEN
+    DIST_MAXFILESIZE = TRIM(ADJUSTL(DIST_MAXFILESIZE))
+    READ(DIST_MAXFILESIZE,'(i12)',ERR=9999) MAXFILESIZE
+  ENDIF
+  9999 CONTINUE
+  MAXFILESIZE = MAX(-1,MAXFILESIZE)
 
-  if (present(kout)) then
-    myproc = MPL_RANK
-    if (myproc == 1) then
-      write(kout,'(1x,2a,i12,a)')&
+  IF (PRESENT(KOUT)) THEN
+    MYPROC = MPL_RANK
+    IF (MYPROC == 1) THEN
+      WRITE(KOUT,'(1x,2a,i12,a)')&
        &'GET_DIST_MAXFILESIZE: ',&
        &'Largest file to be distributed: ',&
-       &maxfilesize,' bytes'
-    endif
-  endif
-endif
-if (present(kmaxsize)) then
-  kmaxsize = maxfilesize
-endif
+       &MAXFILESIZE,' bytes'
+    ENDIF
+  ENDIF
+ENDIF
+IF (PRESENT(KMAXSIZE)) THEN
+  KMAXSIZE = MAXFILESIZE
+ENDIF
 IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:GET_DIST_MAXFILESIZE',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_DIST_MAXFILESIZE
 
@@ -785,292 +785,292 @@ END SUBROUTINE GET_DIST_MAXFILESIZE
 !---- Private routines ----
 !=======================================================================
 
-SUBROUTINE toupper(cds)
+SUBROUTINE TOUPPER(CDS)
 
 !--   Converts lowercase letters to uppercase
-character(len=*), intent(inout) :: cds
-INTEGER(KIND=JPIM), parameter :: ich_A = ichar('A')
-INTEGER(KIND=JPIM), parameter :: icha  = ichar('a')
-INTEGER(KIND=JPIM), parameter :: ichz  = ichar('z')
-INTEGER(KIND=JPIM) :: i, ich, new_ich, ilen
-character(len=1) ch
+CHARACTER(LEN=*), INTENT(INOUT) :: CDS
+INTEGER(KIND=JPIM), PARAMETER :: ICH_A = ICHAR('A')
+INTEGER(KIND=JPIM), PARAMETER :: ICHA  = ICHAR('a')
+INTEGER(KIND=JPIM), PARAMETER :: ICHZ  = ICHAR('z')
+INTEGER(KIND=JPIM) :: I, ICH, NEW_ICH, ILEN
+CHARACTER(LEN=1) CH
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:TOUPPER',0,ZHOOK_HANDLE)
-ilen = len_trim(cds)
-do i=1,ilen
-  ch = cds(i:i)
-  ich = ichar(ch)
-  if ( ich >= icha .and. ich <= ichz ) then
-    new_ich = ich + (ich_A - icha)
-    ch = char(new_ich)
-    cds(i:i) = ch
-  endif
-enddo
+ILEN = LEN_TRIM(CDS)
+DO I=1,ILEN
+  CH = CDS(I:I)
+  ICH = ICHAR(CH)
+  IF ( ICH >= ICHA .AND. ICH <= ICHZ ) THEN
+    NEW_ICH = ICH + (ICH_A - ICHA)
+    CH = CHAR(NEW_ICH)
+    CDS(I:I) = CH
+  ENDIF
+ENDDO
 IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:TOUPPER',1,ZHOOK_HANDLE)
-END SUBROUTINE toupper
+END SUBROUTINE TOUPPER
 
-SUBROUTINE strip(cds,cdwhat)
+SUBROUTINE STRIP(CDS,CDWHAT)
 
 !--   Strips off all possible characters 'cdwhat'
-character(len=*), intent(inout) :: cds
-character(len=1), intent(in)    :: cdwhat
-character(len=len(cds)) cls
-INTEGER(KIND=JPIM) :: i, j, ilen
-character(len=1) ch
+CHARACTER(LEN=*), INTENT(INOUT) :: CDS
+CHARACTER(LEN=1), INTENT(IN)    :: CDWHAT
+CHARACTER(LEN=LEN(CDS)) CLS
+INTEGER(KIND=JPIM) :: I, J, ILEN
+CHARACTER(LEN=1) CH
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:STRIP',0,ZHOOK_HANDLE)
-cls = ' '
-j = 0
-ilen = len_trim(cds)
-do i=1,ilen
-  ch = cds(i:i)
-  if (ch /= cdwhat) then
-    j = j + 1
-    cls(j:j) = ch
-  endif
-enddo
-cds = trim(adjustl(cls))
+CLS = ' '
+J = 0
+ILEN = LEN_TRIM(CDS)
+DO I=1,ILEN
+  CH = CDS(I:I)
+  IF (CH /= CDWHAT) THEN
+    J = J + 1
+    CLS(J:J) = CH
+  ENDIF
+ENDDO
+CDS = TRIM(ADJUSTL(CLS))
 IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:STRIP',1,ZHOOK_HANDLE)
-END SUBROUTINE strip
+END SUBROUTINE STRIP
 
-SUBROUTINE make_local_filename(clfile, cdfile)
+SUBROUTINE MAKE_LOCAL_FILENAME(CLFILE, CDFILE)
 
-character(len=*), intent(out) :: clfile
-character(len=*), intent(in)  :: cdfile
-logical, parameter :: LL_reverse = .TRUE.
-INTEGER(KIND=JPIM) :: i
+CHARACTER(LEN=*), INTENT(OUT) :: CLFILE
+CHARACTER(LEN=*), INTENT(IN)  :: CDFILE
+LOGICAL, PARAMETER :: LL_REVERSE = .TRUE.
+INTEGER(KIND=JPIM) :: I
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:MAKE_LOCAL_FILENAME',0,ZHOOK_HANDLE)
-clfile = adjustl(cdfile)
-i = scan(clfile,'/',LL_reverse) ! The basename after the path
-if (i > 0) clfile(1:i) = ' '
-clfile = trim(adjustl(clfile))
-clfile = trim(adjustl(MRFSDIR))//"/"//clfile ! $MRFSDIR/filename
-write(clfile,"(a,'.',i4.4)") trim(adjustl(clfile)),myproc
+CLFILE = ADJUSTL(CDFILE)
+I = SCAN(CLFILE,'/',LL_REVERSE) ! The basename after the path
+IF (I > 0) CLFILE(1:I) = ' '
+CLFILE = TRIM(ADJUSTL(CLFILE))
+CLFILE = TRIM(ADJUSTL(MRFSDIR))//"/"//CLFILE ! $MRFSDIR/filename
+WRITE(CLFILE,"(a,'.',i4.4)") TRIM(ADJUSTL(CLFILE)),MYPROC
 IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:MAKE_LOCAL_FILENAME',1,ZHOOK_HANDLE)
-END SUBROUTINE make_local_filename
+END SUBROUTINE MAKE_LOCAL_FILENAME
 
-SUBROUTINE COMM_FILE(cdfile, ldstatus)
+SUBROUTINE COMM_FILE(CDFILE, LDSTATUS)
 !--   Communicate the file
 
-character(len=*), intent(in) :: cdfile
-logical, intent(out)         :: ldstatus
+CHARACTER(LEN=*), INTENT(IN) :: CDFILE
+LOGICAL, INTENT(OUT)         :: LDSTATUS
 
-INTEGER(KIND=JPIM) :: ifilesize
-INTEGER(KIND=JPIM), allocatable :: file_contents(:)
-logical LL_has_been_communicated
-character(len=255) cl_tmpname
-character(len=4)   cl_procid
+INTEGER(KIND=JPIM) :: IFILESIZE
+INTEGER(KIND=JPIM), ALLOCATABLE :: FILE_CONTENTS(:)
+LOGICAL LL_HAS_BEEN_COMMUNICATED
+CHARACTER(LEN=255) CL_TMPNAME
+CHARACTER(LEN=4)   CL_PROCID
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:COMM_FILE',0,ZHOOK_HANDLE)
-LL_has_been_communicated = .FALSE.
+LL_HAS_BEEN_COMMUNICATED = .FALSE.
 
-if (nproc <= 1) goto 9999
+IF (NPROC <= 1) GOTO 9999
 
-ifilesize = 0
+IFILESIZE = 0
 
-if (LL_has_MRFSDIR) then
-  if (myproc == 1) then
-    call UTIL_FILESIZE(trim(cdfile), ifilesize)
-    if (maxfilesize /= -1) then
-      if (ifilesize > maxfilesize) ifilesize = -ifilesize
-    endif
-  endif
-endif
+IF (LL_HAS_MRFSDIR) THEN
+  IF (MYPROC == 1) THEN
+    CALL UTIL_FILESIZE(TRIM(CDFILE), IFILESIZE)
+    IF (MAXFILESIZE /= -1) THEN
+      IF (IFILESIZE > MAXFILESIZE) IFILESIZE = -IFILESIZE
+    ENDIF
+  ENDIF
+ENDIF
 
-iroot = 1
-itag  = 100
-icomm = 0
-call MPL_BROADCAST(ifilesize,KROOT=iroot,KTAG=itag, &
+IROOT = 1
+ITAG  = 100
+ICOMM = 0
+CALL MPL_BROADCAST(IFILESIZE,KROOT=IROOT,KTAG=ITAG, &
    & CDSTRING='COMM_FILE:')
 
-if (ifilesize > 0) then
-  iwords = (ifilesize + jpintbyt - 1)/jpintbyt
-  ALLOCATE(file_contents(iwords))
+IF (IFILESIZE > 0) THEN
+  IWORDS = (IFILESIZE + JPINTBYT - 1)/JPINTBYT
+  ALLOCATE(FILE_CONTENTS(IWORDS))
 
 !--   Only processor#1 reads it
-  if (myproc == 1) then
-    call UTIL_READRAW(trim(cdfile), file_contents, ifilesize, iret)
-    if (iret /= ifilesize) then
-      call MPL_MESSAGE(LDABORT=.TRUE., &
-        & CDMESSAGE='File "'//trim(cdfile)//'" read error at proc#1', &
+  IF (MYPROC == 1) THEN
+    CALL UTIL_READRAW(TRIM(CDFILE), FILE_CONTENTS, IFILESIZE, IRET)
+    IF (IRET /= IFILESIZE) THEN
+      CALL MPL_MESSAGE(LDABORT=.TRUE., &
+        & CDMESSAGE='File "'//TRIM(CDFILE)//'" read error at proc#1', &
         & CDSTRING='** Problems with UTIL_READRAW **')
-    endif
-  endif
+    ENDIF
+  ENDIF
 
 !--   ... and then broadcasts to all
 
-  ilen  = iwords
-  iroot = 1
-  itag  = 200
-  icomm = 0
-  call MPL_BROADCAST(file_contents(1:ilen),KROOT=iroot,KTAG=itag, &
+  ILEN  = IWORDS
+  IROOT = 1
+  ITAG  = 200
+  ICOMM = 0
+  CALL MPL_BROADCAST(FILE_CONTENTS(1:ILEN),KROOT=IROOT,KTAG=ITAG, &
    & CDSTRING='COMM_FILE:')
 
 !--   ... and finally store it into the *local* MRFSDIR
 
-  call MAKE_LOCAL_FILENAME(cl_tmpname, cdfile)
+  CALL MAKE_LOCAL_FILENAME(CL_TMPNAME, CDFILE)
 
-  call UTIL_WRITERAW(trim(cl_tmpname), file_contents, ifilesize, iret)
-  if (iret /= ifilesize) then
-    write(cl_procid,'(i4)') myproc
-    call MPL_MESSAGE(LDABORT=.TRUE., &
-      & CDMESSAGE='File "'//trim(cl_tmpname)//'" write error at proc#'&
-      &//trim(adjustl(cl_procid)), &
+  CALL UTIL_WRITERAW(TRIM(CL_TMPNAME), FILE_CONTENTS, IFILESIZE, IRET)
+  IF (IRET /= IFILESIZE) THEN
+    WRITE(CL_PROCID,'(i4)') MYPROC
+    CALL MPL_MESSAGE(LDABORT=.TRUE., &
+      & CDMESSAGE='File "'//TRIM(CL_TMPNAME)//'" write error at proc#'&
+      &//TRIM(ADJUSTL(CL_PROCID)), &
       & CDSTRING='** Problems with UTIL_WRITERAW **')
-  endif
+  ENDIF
 
-  DEALLOCATE(file_contents)
-  LL_has_been_communicated = .TRUE.
-endif
+  DEALLOCATE(FILE_CONTENTS)
+  LL_HAS_BEEN_COMMUNICATED = .TRUE.
+ENDIF
 
-9999 continue
-ldstatus = LL_has_been_communicated
+9999 CONTINUE
+LDSTATUS = LL_HAS_BEEN_COMMUNICATED
 IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:COMM_FILE',1,ZHOOK_HANDLE)
 END SUBROUTINE COMM_FILE
 
-SUBROUTINE real_COMM_ARRAY(i_unit, ARRAY,&
-           &cdfmt, ierr,&
-           &LL_direct_access, LL_formatted)
+SUBROUTINE REAL_COMM_ARRAY(I_UNIT, ARRAY,&
+           &CDFMT, IERR,&
+           &LL_DIRECT_ACCESS, LL_FORMATTED)
 
-INTEGER(KIND=JPIM), intent(in) :: i_unit
-REAL(KIND=JPRB), intent(inout) :: ARRAY(:)
-logical, intent(in), optional ::LL_direct_access, LL_formatted
-character(len=*), intent(in) :: cdfmt
-INTEGER(KIND=JPIM), intent(out) :: ierr
+INTEGER(KIND=JPIM), INTENT(IN) :: I_UNIT
+REAL(KIND=JPRB), INTENT(INOUT) :: ARRAY(:)
+LOGICAL, INTENT(IN), OPTIONAL ::LL_DIRECT_ACCESS, LL_FORMATTED
+CHARACTER(LEN=*), INTENT(IN) :: CDFMT
+INTEGER(KIND=JPIM), INTENT(OUT) :: IERR
 
-logical LL_free_format, LL_pbio
-INTEGER(KIND=JPIM) :: i_size
+LOGICAL LL_FREE_FORMAT, LL_PBIO
+INTEGER(KIND=JPIM) :: I_SIZE
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:REAL_COMM_ARRAY',0,ZHOOK_HANDLE)
-LL_free_format = (cdfmt == '*')
-LL_pbio        = (cdfmt == 'PBIO')
-i_size = size(ARRAY)
+LL_FREE_FORMAT = (CDFMT == '*')
+LL_PBIO        = (CDFMT == 'PBIO')
+I_SIZE = SIZE(ARRAY)
 
-if (myproc == 1) then
-  if (LL_pbio) then
-    call PBREAD(i_unit, ARRAY, i_size*jpreabyt, ierr)
-    if (ierr == i_size*jpreabyt) ierr = 0
-  else
-    if (LL_formatted) then
-      if (LL_direct_access) then
-        read(i_unit, fmt=cdfmt, iostat=ierr, err=9999,rec=1) ARRAY
-      else
-        if (LL_free_format) then
-          read(i_unit, fmt=*, iostat=ierr, err=9999,end=9999) ARRAY
-        else
-          read(i_unit, fmt=cdfmt, iostat=ierr, err=9999,end=9999) ARRAY
-        endif
-      endif
-    else
-      if (LL_direct_access) then
-        read(i_unit, iostat=ierr, err=9999, rec=1) ARRAY
-      else
-        read(i_unit, iostat=ierr, err=9999,end=9999) ARRAY
-      endif
-    endif
-  endif
-endif
+IF (MYPROC == 1) THEN
+  IF (LL_PBIO) THEN
+    CALL PBREAD(I_UNIT, ARRAY, I_SIZE*JPREABYT, IERR)
+    IF (IERR == I_SIZE*JPREABYT) IERR = 0
+  ELSE
+    IF (LL_FORMATTED) THEN
+      IF (LL_DIRECT_ACCESS) THEN
+        READ(I_UNIT, FMT=CDFMT, IOSTAT=IERR, ERR=9999,REC=1) ARRAY
+      ELSE
+        IF (LL_FREE_FORMAT) THEN
+          READ(I_UNIT, FMT=*, IOSTAT=IERR, ERR=9999,END=9999) ARRAY
+        ELSE
+          READ(I_UNIT, FMT=CDFMT, IOSTAT=IERR, ERR=9999,END=9999) ARRAY
+        ENDIF
+      ENDIF
+    ELSE
+      IF (LL_DIRECT_ACCESS) THEN
+        READ(I_UNIT, IOSTAT=IERR, ERR=9999, REC=1) ARRAY
+      ELSE
+        READ(I_UNIT, IOSTAT=IERR, ERR=9999,END=9999) ARRAY
+      ENDIF
+    ENDIF
+  ENDIF
+ENDIF
 
-9999 continue
+9999 CONTINUE
 
-if (nproc > 1) then
+IF (NPROC > 1) THEN
 
 !--   Broadcast the error code
-  iroot = 1
-  itag  = 300
-  icomm = 0
-  call MPL_BROADCAST(ierr,KROOT=iroot,KTAG=itag, &
+  IROOT = 1
+  ITAG  = 300
+  ICOMM = 0
+  CALL MPL_BROADCAST(IERR,KROOT=IROOT,KTAG=ITAG, &
    & CDSTRING='REAL_COMM_ARRAY:')
 
-  if (ierr == 0) then
+  IF (IERR == 0) THEN
 !--   Broadcast the data itself if no errors
-    ilen  = i_size
-    iroot = 1
-    itag  = 301
-    icomm = 0
-    call MPL_BROADCAST(ARRAY(1:ilen),KROOT=iroot,KTAG=itag, &
+    ILEN  = I_SIZE
+    IROOT = 1
+    ITAG  = 301
+    ICOMM = 0
+    CALL MPL_BROADCAST(ARRAY(1:ILEN),KROOT=IROOT,KTAG=ITAG, &
      & CDSTRING='REAL_COMM_ARRAY:')
-  endif
+  ENDIF
 
-endif
+ENDIF
 
 IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:REAL_COMM_ARRAY',1,ZHOOK_HANDLE)
-END SUBROUTINE real_COMM_ARRAY
+END SUBROUTINE REAL_COMM_ARRAY
 
 
-SUBROUTINE int_COMM_ARRAY(i_unit, IARRAY,&
-           &cdfmt, ierr,&
-           &LL_direct_access, LL_formatted)
+SUBROUTINE INT_COMM_ARRAY(I_UNIT, IARRAY,&
+           &CDFMT, IERR,&
+           &LL_DIRECT_ACCESS, LL_FORMATTED)
 
-INTEGER(KIND=JPIM), intent(in) :: i_unit
-INTEGER(KIND=JPIM), intent(inout) :: IARRAY(:)
-logical, intent(in), optional :: LL_direct_access, LL_formatted
-character(len=*), intent(in) :: cdfmt
-INTEGER(KIND=JPIM), intent(out) :: ierr
+INTEGER(KIND=JPIM), INTENT(IN) :: I_UNIT
+INTEGER(KIND=JPIM), INTENT(INOUT) :: IARRAY(:)
+LOGICAL, INTENT(IN), OPTIONAL :: LL_DIRECT_ACCESS, LL_FORMATTED
+CHARACTER(LEN=*), INTENT(IN) :: CDFMT
+INTEGER(KIND=JPIM), INTENT(OUT) :: IERR
 
-logical LL_free_format, LL_pbio
-INTEGER(KIND=JPIM) :: i_size
+LOGICAL LL_FREE_FORMAT, LL_PBIO
+INTEGER(KIND=JPIM) :: I_SIZE
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:INT_COMM_ARRAY',0,ZHOOK_HANDLE)
-LL_free_format = (cdfmt == '*')
-LL_pbio        = (cdfmt == 'PBIO')
-i_size = size(IARRAY)
+LL_FREE_FORMAT = (CDFMT == '*')
+LL_PBIO        = (CDFMT == 'PBIO')
+I_SIZE = SIZE(IARRAY)
 
-if (myproc == 1) then
-  if (LL_pbio) then
-    call PBREAD(i_unit, IARRAY, i_size*jpintbyt, ierr)
-    if (ierr == i_size*jpintbyt) ierr = 0
-  else
-    if (LL_formatted) then
-      if (LL_direct_access) then
-        read(i_unit, fmt=cdfmt, iostat=ierr, err=9999,rec=1) IARRAY
-      else
-        if (LL_free_format) then
-          read(i_unit, fmt=*, iostat=ierr, err=9999,end=9999) IARRAY
-        else
-          read(i_unit, fmt=cdfmt, iostat=ierr, err=9999,end=9999) IARRAY
-        endif
-      endif
-    else
-      if (LL_direct_access) then
-        read(i_unit, iostat=ierr, err=9999, rec=1) IARRAY
-      else
-        read(i_unit, iostat=ierr, err=9999,end=9999) IARRAY
-      endif
-    endif
-  endif
-endif
+IF (MYPROC == 1) THEN
+  IF (LL_PBIO) THEN
+    CALL PBREAD(I_UNIT, IARRAY, I_SIZE*JPINTBYT, IERR)
+    IF (IERR == I_SIZE*JPINTBYT) IERR = 0
+  ELSE
+    IF (LL_FORMATTED) THEN
+      IF (LL_DIRECT_ACCESS) THEN
+        READ(I_UNIT, FMT=CDFMT, IOSTAT=IERR, ERR=9999,REC=1) IARRAY
+      ELSE
+        IF (LL_FREE_FORMAT) THEN
+          READ(I_UNIT, FMT=*, IOSTAT=IERR, ERR=9999,END=9999) IARRAY
+        ELSE
+          READ(I_UNIT, FMT=CDFMT, IOSTAT=IERR, ERR=9999,END=9999) IARRAY
+        ENDIF
+      ENDIF
+    ELSE
+      IF (LL_DIRECT_ACCESS) THEN
+        READ(I_UNIT, IOSTAT=IERR, ERR=9999, REC=1) IARRAY
+      ELSE
+        READ(I_UNIT, IOSTAT=IERR, ERR=9999,END=9999) IARRAY
+      ENDIF
+    ENDIF
+  ENDIF
+ENDIF
 
-9999 continue
+9999 CONTINUE
 
-if (nproc > 1) then
+IF (NPROC > 1) THEN
 
 !--   Broadcast the error code
-  iroot = 1
-  itag  = 400
-  icomm = 0
-  call MPL_BROADCAST(ierr,KROOT=iroot,KTAG=itag,KERROR=ierr)
+  IROOT = 1
+  ITAG  = 400
+  ICOMM = 0
+  CALL MPL_BROADCAST(IERR,KROOT=IROOT,KTAG=ITAG,KERROR=IERR)
 
-  if (ierr == 0) then
+  IF (IERR == 0) THEN
 !--   Broadcast the data itself if no errors
-    ilen  = i_size
-    iroot = 1
-    itag  = 401
-    icomm = 0
-    call MPL_BROADCAST(IARRAY(1:ilen),KROOT=iroot,KTAG=itag, &
+    ILEN  = I_SIZE
+    IROOT = 1
+    ITAG  = 401
+    ICOMM = 0
+    CALL MPL_BROADCAST(IARRAY(1:ILEN),KROOT=IROOT,KTAG=ITAG, &
      & CDSTRING='INT_COMM_ARRAY:')
-  endif
+  ENDIF
 
-endif
+ENDIF
 
 IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:INT_COMM_ARRAY',1,ZHOOK_HANDLE)
-END SUBROUTINE int_COMM_ARRAY
+END SUBROUTINE INT_COMM_ARRAY
 
-SUBROUTINE mrfsfile(file_in, file_out)
+SUBROUTINE MRFSFILE(FILE_IN, FILE_OUT)
 
 !     A routine to prepend the "$MRFSDIR" in the front of the filename
 !     If $MRFSDIR is not defined, then return original filename w/o changes.
@@ -1081,35 +1081,35 @@ SUBROUTINE mrfsfile(file_in, file_out)
 
 
 
-character(len=*), intent(in)  :: file_in
-character(len=*), intent(out) :: file_out
+CHARACTER(LEN=*), INTENT(IN)  :: FILE_IN
+CHARACTER(LEN=*), INTENT(OUT) :: FILE_OUT
 
 ! === END OF INTERFACE BLOCK ===
-character(len=255), save :: mrfsdir = ' '
-logical, save :: already_called = .FALSE.
-logical, save :: has_mrfsdir    = .FALSE.
+CHARACTER(LEN=255), SAVE :: MRFSDIR = ' '
+LOGICAL, SAVE :: ALREADY_CALLED = .FALSE.
+LOGICAL, SAVE :: HAS_MRFSDIR    = .FALSE.
 
 !--   Cache the $MRFSDIR to avoid any further calls to GET_MRFSDIR()
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:MRFSFILE',0,ZHOOK_HANDLE)
-if (.not. already_called) then
-  CALL GET_MRFSDIR(cdout = mrfsdir)
-  has_mrfsdir = (mrfsdir /= ' ')
-  already_called = .TRUE.
-endif
+IF (.NOT. ALREADY_CALLED) THEN
+  CALL GET_MRFSDIR(CDOUT = MRFSDIR)
+  HAS_MRFSDIR = (MRFSDIR /= ' ')
+  ALREADY_CALLED = .TRUE.
+ENDIF
 
-if (has_mrfsdir) then
+IF (HAS_MRFSDIR) THEN
 !--   Prepend "${MRFSDIR}/" and remove any leading/trailing blanks present
-  file_out = trim(adjustl(mrfsdir))//'/'//trim(adjustl(file_in))
-else
+  FILE_OUT = TRIM(ADJUSTL(MRFSDIR))//'/'//TRIM(ADJUSTL(FILE_IN))
+ELSE
 !--   No change
-  file_out = file_in
-endif
+  FILE_OUT = FILE_IN
+ENDIF
 
 IF (LHOOK) CALL DR_HOOK('DISTIO_MIX:MRFSFILE',1,ZHOOK_HANDLE)
-END SUBROUTINE mrfsfile
+END SUBROUTINE MRFSFILE
 
-END MODULE distio_mix
+END MODULE DISTIO_MIX
 
 
 

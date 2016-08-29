@@ -1,4 +1,4 @@
-SUBROUTINE SUGFL
+SUBROUTINE SUGFL(YDDIMV)
 
 !**** *SUGFL*  - Initialize definition of unified_treatment grid_point fields
 
@@ -44,13 +44,13 @@ SUBROUTINE SUGFL
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M. Tudor : 2003-10-17 introduce YCPF and YSPF in GFL
 !        A. Untch : 2005-03-11 introduce aerosols
-!        J. Flemming : 2005-04-11 replace aerosols with GRG
+!        J. Flemming : 2005-04-11 replace aerosols with reactive gases
 !        Y. Seity  : 2004-11-16 AROME GFL fields
 !        C. Fischer: 23-May-2005 No Ozone in the Meteo-France control variable
 !        Y. Bouteloup: 13-Oct-2005 introduce YCVGQ (Moisture convergence for French physics)
 !        J. Haseler : 2005-10-11 introduce LTRAJIO
 !        JJMorcrette  20060512 GEMS variables in cy31
-!        S. Serrar    20060907 tracers used for diagnostics only (in GFL between GHG and GRG)
+!        S. Serrar    20060907 tracers used for diagnostics only 
 !        A. Alias : 2006-10-13 introduction of YSDSAT and YCVV
 !        B. Sass :  HIRLAM pseudo-prognostic field YQVA
 !        M. Bellus : 27-Sep-2006 introduce YUOM, YUAL, YDOM, YDAL, YUEN and
@@ -66,6 +66,7 @@ SUBROUTINE SUGFL
 !        K. YESSAD (Nov 2011) gather all GFL set-up
 !     ------------------------------------------------------------------
 
+USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 
@@ -73,6 +74,7 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 
 IMPLICIT NONE
 
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-------------------------------------------------------------------------
@@ -92,7 +94,7 @@ CALL SUGFL1
 CALL SUGFL2
 
 ! former content of SUDYN_SETGFLATTR
-CALL SUGFL3
+CALL SUGFL3(YDDIMV)
 
 !-------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUGFL',1,ZHOOK_HANDLE)

@@ -1,7 +1,10 @@
-      subroutine m1qn3ar (simulr,proscar,ctonbr,ctcabr,n,x,f,g,dxmin,   &
-     &                    df1,epsg,impres,io,mode,niter,nsim,inmemo,m,  &
-     &                    jmin,jmax,d,gg,diag,aux,alpha,ybar,sbar)
+      SUBROUTINE M1QN3AR (YDGEOMETRY,                                   &
+     &                    SIMULR,PROSCAR,CTONBR,CTCABR,N,X,F,G,DXMIN,   &
+     &                    DF1,EPSG,IMPRES,IO,MODE,NITER,NSIM,INMEMO,M,  &
+     &                    JMIN,JMAX,D,GG,DIAG,AUX,ALPHA,YBAR,SBAR)
 !AUTOPROMOTE
+
+      USE GEOMETRY_MOD , ONLY : GEOMETRY
       USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !----
@@ -14,155 +17,157 @@
 !
       IMPLICIT NONE
 
-      LOGICAL :: inmemo
-      INTEGER(KIND=JPIM) :: n
-      INTEGER(KIND=JPIM) :: impres
-      INTEGER(KIND=JPIM) :: io
-      INTEGER(KIND=JPIM) :: mode
-      INTEGER(KIND=JPIM) :: niter
-      INTEGER(KIND=JPIM) :: nsim
-      INTEGER(KIND=JPIM) :: m
-      INTEGER(KIND=JPIM) :: jmin
-      INTEGER(KIND=JPIM) :: jmax
+      TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
+      LOGICAL :: INMEMO
+      INTEGER(KIND=JPIM) :: N
+      INTEGER(KIND=JPIM) :: IMPRES
+      INTEGER(KIND=JPIM) :: IO
+      INTEGER(KIND=JPIM) :: MODE
+      INTEGER(KIND=JPIM) :: NITER
+      INTEGER(KIND=JPIM) :: NSIM
+      INTEGER(KIND=JPIM) :: M
+      INTEGER(KIND=JPIM) :: JMIN
+      INTEGER(KIND=JPIM) :: JMAX
       INTEGER(KIND=JPIM) :: IPRINT
-      REAL(KIND=JPRB) :: x(n)
-      REAL(KIND=JPRB) :: f
-      REAL(KIND=JPRB) :: g(n)
-      REAL(KIND=JPRB) :: dxmin
-      REAL(KIND=JPRB) :: df1
-      REAL(KIND=JPRB) :: epsg
-      REAL(KIND=JPRB) :: d(n)
-      REAL(KIND=JPRB) :: gg(n)
-      REAL(KIND=JPRB) :: diag(n)
-      REAL(KIND=JPRB) :: aux(n)
-      REAL(KIND=JPRB) :: alpha(m)
-      REAL(KIND=JPRB) :: ybar(n,1)
-      REAL(KIND=JPRB) :: sbar(n,1)
-      EXTERNAL :: simulr,proscar,ctonbr,ctcabr
+      REAL(KIND=JPRB) :: X(N)
+      REAL(KIND=JPRB) :: F
+      REAL(KIND=JPRB) :: G(N)
+      REAL(KIND=JPRB) :: DXMIN
+      REAL(KIND=JPRB) :: DF1
+      REAL(KIND=JPRB) :: EPSG
+      REAL(KIND=JPRB) :: D(N)
+      REAL(KIND=JPRB) :: GG(N)
+      REAL(KIND=JPRB) :: DIAG(N)
+      REAL(KIND=JPRB) :: AUX(N)
+      REAL(KIND=JPRB) :: ALPHA(M)
+      REAL(KIND=JPRB) :: YBAR(N,1)
+      REAL(KIND=JPRB) :: SBAR(N,1)
+      EXTERNAL :: SIMULR,PROSCAR,CTONBR,CTCABR
 !
 !         variables locales
 !
-      LOGICAL :: sscale,cold,warm
-      INTEGER(KIND=JPIM) :: i,itmax,moderl,isim,jcour,indic
-      REAL(KIND=JPRB) :: r1,t,tmin,tmax,gnorm,eps1,ff
-      REAL(KIND=JPRB) :: preco,precos,ys,den,dk,dk1
-      REAL(KIND=JPRB) :: ps,ps2,hp0
+      LOGICAL :: SSCALE,COLD,WARM
+      INTEGER(KIND=JPIM) :: I,ITMAX,MODERL,ISIM,JCOUR,INDIC
+      REAL(KIND=JPRB) :: R1,T,TMIN,TMAX,GNORM,EPS1,FF
+      REAL(KIND=JPRB) :: PRECO,PRECOS,YS,DEN,DK,DK1
+      REAL(KIND=JPRB) :: PS,PS2,HP0
 !
 !         parametres
 !
-      REAL(KIND=JPRB),PARAMETER :: rm1=0.0001_JPRB
-      REAL(KIND=JPRB),PARAMETER :: rm2=0.9_JPRB
-      REAL(KIND=JPRB),PARAMETER :: pi=3.1415927_JPRB
-      REAL(KIND=JPRB) :: rmin
+      REAL(KIND=JPRB),PARAMETER :: RM1=0.0001_JPRB
+      REAL(KIND=JPRB),PARAMETER :: RM2=0.9_JPRB
+      REAL(KIND=JPRB),PARAMETER :: PI=3.1415927_JPRB
+      REAL(KIND=JPRB) :: RMIN
 !
 !---- initialisation
 !
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('M1QN3AR',0,ZHOOK_HANDLE)
-      rmin=1.e-20_JPRB
+      ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM)
+      RMIN=1.E-20_JPRB
 !
-      sscale=.true.
-      if (mod(mode,2).eq.0) sscale=.false.
+      SSCALE=.TRUE.
+      IF (MOD(MODE,2).EQ.0) SSCALE=.FALSE.
 !
-      warm=.false.
-      if (mode/2.eq.1) warm=.true.
-      cold=.not.warm
+      WARM=.FALSE.
+      IF (MODE/2.EQ.1) WARM=.TRUE.
+      COLD=.NOT.WARM
 !
-      itmax=niter
-      niter=0
-      isim=1
-      eps1=1.
+      ITMAX=NITER
+      NITER=0
+      ISIM=1
+      EPS1=1.
 !
-      call proscar (n,g,g,ps)
-      gnorm=sqrt(ps)
-      if (impres.ge.1) write (io,900) f,gnorm
-  900 format (5x,"f         = ",e15.8                                   &
-     &       /5x,"norm of g = ",e15.8)
-      if (gnorm.lt.rmin) then
-          mode=2
-          if (impres.ge.1) write (io,901)
-          goto 1000
-      endif
-  901 format (/" >>> m1qn3ar: initial gradient is too small")
+      CALL PROSCAR (YDDIM,N,G,G,PS)
+      GNORM=SQRT(PS)
+      IF (IMPRES.GE.1) WRITE (IO,900) F,GNORM
+  900 FORMAT (5X,"f         = ",E15.8                                   &
+     &       /5X,"norm of g = ",E15.8)
+      IF (GNORM.LT.RMIN) THEN
+          MODE=2
+          IF (IMPRES.GE.1) WRITE (IO,901)
+          GOTO 1000
+      ENDIF
+  901 FORMAT (/" >>> m1qn3ar: initial gradient is too small")
 !
 !     --- initialisation pour dd
 !
-      if (cold) then
-          jmin=1
-          jmax=0
-      endif
-      jcour=1
-      if (inmemo) jcour=jmax
+      IF (COLD) THEN
+          JMIN=1
+          JMAX=0
+      ENDIF
+      JCOUR=1
+      IF (INMEMO) JCOUR=JMAX
 !
 !     --- mise a l'echelle de la premiere direction de descente
 !
-      if (cold) then
+      IF (COLD) THEN
 !
 !         --- use Fletcher's scaling and initialize diag to 1.
 !
-          precos=2.*df1/gnorm**2
-          do 10 i=1,n
-              d(i)=-g(i)*precos
-              diag(i)=1.
-   10     continue
-          if (impres.ge.5) write(io,902) precos
-  902     format (/" m1qn3ar: descent direction -g: precon = ",e10.3)
-      else
+          PRECOS=2.*DF1/GNORM**2
+          DO 10 I=1,N
+              D(I)=-G(I)*PRECOS
+              DIAG(I)=1.
+   10     CONTINUE
+          IF (IMPRES.GE.5) WRITE(IO,902) PRECOS
+  902     FORMAT (/" m1qn3ar: descent direction -g: precon = ",E10.3)
+      ELSE
 !
 !         --- use the matrix stored in [diag and] the (y,s) pairs
 !
-          if (sscale) then
-              call proscar (n,ybar(1,jcour),ybar(1,jcour),ps)
-              precos=1./ps
-          endif
-          do 11 i=1,n
-              d(i)=-g(i)
-  11      continue
-          if (inmemo) then
-              call ddr(proscar,ctonbr,ctcabr,n,sscale,m,d,aux,jmin,     &
-     &                 jmax,precos,diag,alpha,ybar,sbar)
-          else
-              call ddsr(proscar,ctonbr,ctcabr,n,sscale,m,d,aux,jmin,    &
-     &                  jmax,precos,diag,alpha,ybar,sbar)
-          endif
-      endif
+          IF (SSCALE) THEN
+              CALL PROSCAR (YDDIM,N,YBAR(1,JCOUR),YBAR(1,JCOUR),PS)
+              PRECOS=1./PS
+          ENDIF
+          DO 11 I=1,N
+              D(I)=-G(I)
+  11      CONTINUE
+          IF (INMEMO) THEN
+              CALL DDR(YDDIM,PROSCAR,CTONBR,CTCABR,N,SSCALE,M,D,AUX,    &
+     &                 JMIN,JMAX,PRECOS,DIAG,ALPHA,YBAR,SBAR)
+          ELSE
+              CALL DDSR(YDDIM,PROSCAR,CTONBR,CTCABR,N,SSCALE,M,D,AUX,   &
+     &                  JMIN,JMAX,PRECOS,DIAG,ALPHA,YBAR,SBAR)
+          ENDIF
+      ENDIF
 !
-      if (impres.eq.3) then
-          write(io,903)
-          write(io,904)
-      endif
-      if (impres.eq.4) write(io,903)
-  903 format (/1x,79("-"))
-  904 format (1x)
+      IF (IMPRES.EQ.3) THEN
+          WRITE(IO,903)
+          WRITE(IO,904)
+      ENDIF
+      IF (IMPRES.EQ.4) WRITE(IO,903)
+  903 FORMAT (/1X,79("-"))
+  904 FORMAT (1X)
 !
 !     --- initialisation pour mlis0
 !
-      tmax=1.e+20_JPRB
-      call proscar (n,d,g,hp0)
-      if (hp0.ge.0.0_JPRB) then
-          mode=7
-          if (impres.ge.1) write (io,905) niter,hp0
-          goto 1000
-      endif
-  905 format (/" >>> m1qn3r (iteration ",i2,"): "                       &
-     &        /5x," the search direction d is not a ",                  &
-     &         "descent direction: (g,d) = ",d12.5)
+      TMAX=1.E+20_JPRB
+      CALL PROSCAR (YDDIM,N,D,G,HP0)
+      IF (HP0.GE.0.0_JPRB) THEN
+          MODE=7
+          IF (IMPRES.GE.1) WRITE (IO,905) NITER,HP0
+          GOTO 1000
+      ENDIF
+  905 FORMAT (/" >>> m1qn3r (iteration ",I2,"): "                       &
+     &        /5X," the search direction d is not a ",                  &
+     &         "descent direction: (g,d) = ",D12.5)
 !
 !     --- compute the angle (-g,d)
 !
-      if (warm.and.impres.ge.5) then
-          call proscar (n,g,g,ps)
-          ps=sqrt(ps)
-          call proscar (n,d,d,ps2)
-          ps2=sqrt(ps2)
-          ps=hp0/ps/ps2
-          ps=min(-ps,1.0_JPRB)
-          ps=acos(ps)
-          r1=ps*180.0_JPRB/pi
-          write (io,906) r1
-      endif
-  906 format (/" m1qn3r: descent direction d: ",                        &
-     &        "angle(-g,d) = ",f5.1," degrees")
+      IF (WARM.AND.IMPRES.GE.5) THEN
+          CALL PROSCAR (YDDIM,N,G,G,PS)
+          PS=SQRT(PS)
+          CALL PROSCAR (YDDIM,N,D,D,PS2)
+          PS2=SQRT(PS2)
+          PS=HP0/PS/PS2
+          PS=MIN(-PS,1.0_JPRB)
+          PS=ACOS(PS)
+          R1=PS*180.0_JPRB/PI
+          WRITE (IO,906) R1
+      ENDIF
+  906 FORMAT (/" m1qn3r: descent direction d: ",                        &
+     &        "angle(-g,d) = ",F5.1," degrees")
 !
 !---- Debut de l'iteration. on cherche x(k+1) de la forme x(k) + t*d,
 !     avec t > 0. On connait d.
@@ -170,292 +175,293 @@
 !         Debut de la boucle: etiquette 100,
 !         Sortie de la boucle: goto 1000.
 !
-100   niter=niter+1
-      if (impres.lt.0) then
-          if (mod(niter,-impres).eq.0) then
-              indic=1
-              call simulr (indic,n,x,f,g,niter)
-              goto 100
-          endif
-      endif
-      if (impres.ge.5) write(io,903)
-      if (impres.ge.4) write(io,904)
-      if (impres.ge.3) write (io,910) niter,isim,f,hp0
-  910 format (" m1qn3r: iter ",i3,", simulr ",i3,                       &
-     &        ", f=",e15.8,", h'(0)=",d12.5)
-      do 101 i=1,n
-          gg(i)=g(i)
-101   continue
-      ff=f
+100   NITER=NITER+1
+      IF (IMPRES.LT.0) THEN
+          IF (MOD(NITER,-IMPRES).EQ.0) THEN
+              INDIC=1
+              CALL SIMULR (YDGEOMETRY,INDIC,N,X,F,G,NITER)
+              GOTO 100
+          ENDIF
+      ENDIF
+      IF (IMPRES.GE.5) WRITE(IO,903)
+      IF (IMPRES.GE.4) WRITE(IO,904)
+      IF (IMPRES.GE.3) WRITE (IO,910) NITER,ISIM,F,HP0
+  910 FORMAT (" m1qn3r: iter ",I3,", simulr ",I3,                       &
+     &        ", f=",E15.8,", h'(0)=",D12.5)
+      DO 101 I=1,N
+          GG(I)=G(I)
+101   CONTINUE
+      FF=F
 !
 !     --- recherche lineaire et nouveau point x(k+1)
 !
-      if (impres.ge.5) write (io,911)
-  911 format (/" m1qn3r: line search")
+      IF (IMPRES.GE.5) WRITE (IO,911)
+  911 FORMAT (/" m1qn3r: line search")
 !
 !         --- calcul de tmin
 !
-      tmin=0.
-      do 200 i=1,n
-          tmin=max(tmin,abs(d(i)))
-200   continue
-      tmin=dxmin/tmin
-      t=1.
-      r1=hp0
+      TMIN=0.
+      DO 200 I=1,N
+          TMIN=MAX(TMIN,ABS(D(I)))
+200   CONTINUE
+      TMIN=DXMIN/TMIN
+      T=1.
+      R1=HP0
 !
-      call mlis0r (n,simulr,proscar,x,f,r1,t,tmin,tmax,d,g,rm2,rm1,     &
-     &             impres,io,moderl,isim,nsim,aux,niter)
+      CALL MLIS0R (YDGEOMETRY,N,SIMULR,PROSCAR,X,F,R1,T,TMIN,TMAX,D,G,   &
+     &             RM2,RM1,IMPRES,IO,MODERL,ISIM,NSIM,AUX,NITER)
 !
 !         --- mlis0r renvoie les nouvelles valeurs de x, f et g
 !
-      if (moderl.ne.0) then
-          if (moderl.lt.0) then
+      IF (MODERL.NE.0) THEN
+          IF (MODERL.LT.0) THEN
 !
 !             --- calcul impossible
 !                 t, g: ou les calculs sont impossibles
 !                 x, f: ceux du t_gauche (donc f <= ff)
 !
-              mode=moderl
-          elseif (moderl.eq.1) then
+              MODE=MODERL
+          ELSEIF (MODERL.EQ.1) THEN
 !
 !             --- descente bloquee sur tmax
 !                 [sortie rare (!!) d'apres le code de mlis0]
 !
-              mode=3
-              if (impres.ge.1) write(io,912) niter
-  912         format (/" >>> m1qn3r (iteration ",i3,                    &
+              MODE=3
+              IF (IMPRES.GE.1) WRITE(IO,912) NITER
+  912         FORMAT (/" >>> m1qn3r (iteration ",I3,                    &
      &                "): line search blocked on tmax: ",               &
      &                "decrease the scaling")
-          elseif (moderl.eq.4) then
+          ELSEIF (MODERL.EQ.4) THEN
 !
 !             --- nsim atteint
 !                 x, f: ceux du t_gauche (donc f <= ff)
 !
-              mode=5
-          elseif (moderl.eq.5) then
+              MODE=5
+          ELSEIF (MODERL.EQ.5) THEN
 !
 !             --- arret demande par l'utilisateur (indic = 0)
 !                 x, f: ceux en sortie du simulateur
 !
-              mode=0
-          elseif (moderl.eq.6) then
+              MODE=0
+          ELSEIF (MODERL.EQ.6) THEN
 !
 !             --- arret sur dxmin ou appel incoherent
 !                 x, f: ceux du t_gauche (donc f <= ff)
 !
-              mode=6
-          endif
-          goto 1000
-      endif
+              MODE=6
+          ENDIF
+          GOTO 1000
+      ENDIF
 !
 ! NOTE: stopping tests are now done after having updated the matrix, so
 ! that update information can be stored in case of a later warm restart
 !
 !     --- mise a jour de la matrice
 !
-      if (m.gt.0) then
+      IF (M.GT.0) THEN
 !
 !         --- mise a jour des pointeurs
 !
-          jmax=jmax+1
-          if (jmax.gt.m) jmax=jmax-m
-          if ((cold.and.niter.gt.m).or.(warm.and.jmin.eq.jmax)) then
-              jmin=jmin+1
-              if (jmin.gt.m) jmin=jmin-m
-          endif
-          if (inmemo) jcour=jmax
+          JMAX=JMAX+1
+          IF (JMAX.GT.M) JMAX=JMAX-M
+          IF ((COLD.AND.NITER.GT.M).OR.(WARM.AND.JMIN.EQ.JMAX)) THEN
+              JMIN=JMIN+1
+              IF (JMIN.GT.M) JMIN=JMIN-M
+          ENDIF
+          IF (INMEMO) JCOUR=JMAX
 !
 !         --- y, s et (y,s)
 !
-          do 400 i=1,n
-              sbar(i,jcour)=t*d(i)
-              ybar(i,jcour)=g(i)-gg(i)
-400       continue
-          if (impres.ge.5) then
-              call proscar (n,sbar(1,jcour),sbar(1,jcour),ps)
-              dk1=sqrt(ps)
-              if (niter.gt.1) write (io,930) dk1/dk
-  930         format (/" m1qn3r: convergence rate, s(k)/s(k-1) = ",     &
-     &                e12.5)
-              dk=dk1
-          endif
-          call proscar (n,ybar(1,jcour),sbar(1,jcour),ps)
-          ys=ps
-          if (ys.le.0.) then
-              mode=7
-              if (impres.ge.1) write (io,931) niter,ys
-  931         format (/" >>> m1qn3r (iteration ",i2,                    &
-     &                "): the scalar product (y,s) = ",e12.5            &
-     &                /27x,"is not positive")
-              goto 1000
-          endif
+          DO 400 I=1,N
+              SBAR(I,JCOUR)=T*D(I)
+              YBAR(I,JCOUR)=G(I)-GG(I)
+400       CONTINUE
+          IF (IMPRES.GE.5) THEN
+              CALL PROSCAR (YDDIM,N,SBAR(1,JCOUR),SBAR(1,JCOUR),PS)
+              DK1=SQRT(PS)
+              IF (NITER.GT.1) WRITE (IO,930) DK1/DK
+  930         FORMAT (/" m1qn3r: convergence rate, s(k)/s(k-1) = ",     &
+     &                E12.5)
+              DK=DK1
+          ENDIF
+          CALL PROSCAR (YDDIM,N,YBAR(1,JCOUR),SBAR(1,JCOUR),PS)
+          YS=PS
+          IF (YS.LE.0.) THEN
+              MODE=7
+              IF (IMPRES.GE.1) WRITE (IO,931) NITER,YS
+  931         FORMAT (/" >>> m1qn3r (iteration ",I2,                    &
+     &                "): the scalar product (y,s) = ",E12.5            &
+     &                /27X,"is not positive")
+              GOTO 1000
+          ENDIF
 !
 !         --- ybar et sbar
 !
-          r1=sqrt(1./ys)
-          do 410 i=1,n
-              sbar(i,jcour)=r1*sbar(i,jcour)
-              ybar(i,jcour)=r1*ybar(i,jcour)
-  410     continue
-          if (.not.inmemo) call ystblr (.true.,ybar,sbar,n,jmax)
+          R1=SQRT(1./YS)
+          DO 410 I=1,N
+              SBAR(I,JCOUR)=R1*SBAR(I,JCOUR)
+              YBAR(I,JCOUR)=R1*YBAR(I,JCOUR)
+  410     CONTINUE
+          IF (.NOT.INMEMO) CALL YSTBLR (.TRUE.,YBAR,SBAR,N,JMAX)
 !
 !         --- compute the scalar or diagonal preconditioner
 !
-          if (impres.ge.5) write(io,932)
-  932     format (/" m1qn3r: matrix update:")
+          IF (IMPRES.GE.5) WRITE(IO,932)
+  932     FORMAT (/" m1qn3r: matrix update:")
 !
 !             --- Here is the Oren-Spedicato factor, for scalar scaling
 !
-          if (sscale) then
-              call proscar (n,ybar(1,jcour),ybar(1,jcour),ps)
-              precos=1./ps
+          IF (SSCALE) THEN
+              CALL PROSCAR (YDDIM,N,YBAR(1,JCOUR),YBAR(1,JCOUR),PS)
+              PRECOS=1./PS
 !
-              if (impres.ge.5) write (io,933) precos
-  933         format (5x,"Oren-Spedicato factor = ",e10.3)
+              IF (IMPRES.GE.5) WRITE (IO,933) PRECOS
+  933         FORMAT (5X,"Oren-Spedicato factor = ",E10.3)
 !
 !             --- Scale the diagonal to Rayleigh's ellipsoid.
 !                 Initially (niter.eq.1) and for a cold start, this is
 !                 equivalent to an Oren-Spedicato scaling of the
 !                 identity matrix.
 !
-          else
-              call ctonbr (n,ybar(1,jcour),aux)
-              ps=0.0
-              do 420 i=1,n
-                  ps=ps+(diag(i)*aux(i)*aux(i))
-  420         continue
-              r1=1.0/ps
-              if (impres.ge.5) then
-                  write (io,934) r1
-  934             format(5x,"fitting the ellipsoid: factor = ",e10.3)
-              endif
-              do 421 i=1,n
-                  diag(i)=diag(i)*r1
-  421         continue
+          ELSE
+              CALL CTONBR (N,YBAR(1,JCOUR),AUX)
+              PS=0.0
+              DO 420 I=1,N
+                  PS=PS+(DIAG(I)*AUX(I)*AUX(I))
+  420         CONTINUE
+              R1=1.0/PS
+              IF (IMPRES.GE.5) THEN
+                  WRITE (IO,934) R1
+  934             FORMAT(5X,"fitting the ellipsoid: factor = ",E10.3)
+              ENDIF
+              DO 421 I=1,N
+                  DIAG(I)=DIAG(I)*R1
+  421         CONTINUE
 !
 !             --- update the diagonal
 !                 (gg is used as an auxiliary vector)
 !
-              call ctonbr (n,sbar(1,jcour),gg)
-              ps=0.0
-              do 430 i=1,n
-                  ps=ps+(gg(i)*gg(i)/diag(i))
-  430         continue
-              den=ps
+              CALL CTONBR (N,SBAR(1,JCOUR),GG)
+              PS=0.0
+              DO 430 I=1,N
+                  PS=PS+(GG(I)*GG(I)/DIAG(I))
+  430         CONTINUE
+              DEN=PS
               IPRINT=0
-              do 431 i=1,n
-                  diag(i)=1.0_JPRB/                                     &
-     &               (1.0_JPRB/diag(i)+aux(i)**2-(gg(i)/diag(i))**2/den)
-                  if (diag(i).le.0.0_JPRB) then
+              DO 431 I=1,N
+                  DIAG(I)=1.0_JPRB/                                     &
+     &               (1.0_JPRB/DIAG(I)+AUX(I)**2-(GG(I)/DIAG(I))**2/DEN)
+                  IF (DIAG(I).LE.0.0_JPRB) THEN
 !EA                      if (impres.ge.5) write (io,935) i,diag(i),rmin
-                      diag(i)=rmin
+                      DIAG(I)=RMIN
                       IPRINT=I
-                  endif
-  431         continue
+                  ENDIF
+  431         CONTINUE
               IF(IPRINT.NE.0) THEN
-                if (impres.ge.5) write (io,935) IPRINT,diag(IPRINT),rmin
+                IF (IMPRES.GE.5) WRITE (IO,935) IPRINT,DIAG(IPRINT),RMIN
               ENDIF
-  935         format (/" >>> m1qn3r-WARNING: diagonal element ",i8,     &
-     &                 " is negative (",e10.3,"), reset to ",e10.3)
+  935         FORMAT (/" >>> m1qn3r-WARNING: diagonal element ",I8,     &
+     &                 " is negative (",E10.3,"), reset to ",E10.3)
 !
-              if (impres.ge.5) then
-                  ps=0.
-                  do 440 i=1,n
-                      ps=ps+diag(i)
-  440             continue
-                  ps=ps/n
-                  preco=ps
+              IF (IMPRES.GE.5) THEN
+                  PS=0.
+                  DO 440 I=1,N
+                      PS=PS+DIAG(I)
+  440             CONTINUE
+                  PS=PS/N
+                  PRECO=PS
 !
-                  ps2=0.
-                  do 441 i=1,n
-                      ps2=ps2+(diag(i)-ps)**2
-  441             continue
-                  ps2=sqrt(ps2/n)
-                  write (io,936) preco,ps2
-  936             format (5x,"updated diagonal: average value = ",e10.3,&
-     &                   ", sqrt(variance) = ",e10.3)
-              endif
-          endif
-      endif
+                  PS2=0.
+                  DO 441 I=1,N
+                      PS2=PS2+(DIAG(I)-PS)**2
+  441             CONTINUE
+                  PS2=SQRT(PS2/N)
+                  WRITE (IO,936) PRECO,PS2
+  936             FORMAT (5X,"updated diagonal: average value = ",E10.3,&
+     &                   ", sqrt(variance) = ",E10.3)
+              ENDIF
+          ENDIF
+      ENDIF
 !
 !     --- tests d'arret
 !
-      call proscar(n,g,g,ps)
-      eps1=sqrt(ps)/gnorm
+      CALL PROSCAR(YDDIM,N,G,G,PS)
+      EPS1=SQRT(PS)/GNORM
 !
-      if (impres.ge.5) write (io,940) eps1
-  940 format (/" m1qn3r: stopping criterion on g: ",e12.5)
-      if (eps1.lt.epsg) then
-          mode=1
-          goto 1000
-      endif
-      if (niter.eq.itmax) then
-          mode=4
-          if (impres.ge.1) write (io,941) niter
-  941     format (/" >>> m1qn3r (iteration ",i3,                        &
+      IF (IMPRES.GE.5) WRITE (IO,940) EPS1
+  940 FORMAT (/" m1qn3r: stopping criterion on g: ",E12.5)
+      IF (EPS1.LT.EPSG) THEN
+          MODE=1
+          GOTO 1000
+      ENDIF
+      IF (NITER.EQ.ITMAX) THEN
+          MODE=4
+          IF (IMPRES.GE.1) WRITE (IO,941) NITER
+  941     FORMAT (/" >>> m1qn3r (iteration ",I3,                        &
      &            "): maximal number of iterations")
-          goto 1000
-      endif
-      if (isim.gt.nsim) then
-          mode=5
-          if (impres.ge.1) write (io,942) niter,isim
-  942     format (/" >>> m1qn3r (iteration ",i3,"): ",i6,               &
+          GOTO 1000
+      ENDIF
+      IF (ISIM.GT.NSIM) THEN
+          MODE=5
+          IF (IMPRES.GE.1) WRITE (IO,942) NITER,ISIM
+  942     FORMAT (/" >>> m1qn3r (iteration ",I3,"): ",I6,               &
      &            " simulations (maximal number reached)")
-          goto 1000
-      endif
+          GOTO 1000
+      ENDIF
 !
 !     --- calcul de la nouvelle direction de descente d = - H.g
 !
-      if (m.eq.0) then
-          preco=2.0_JPRB*(ff-f)/(eps1*gnorm)**2
-          do 500 i=1,n
-              d(i)=-g(i)*preco
-  500     continue
-      else
-          do 510 i=1,n
-              d(i)=-g(i)
-  510     continue
-          if (inmemo) then
-              call ddr(proscar,ctonbr,ctcabr,n,sscale,m,d,aux,jmin,     &
-     &                 jmax,precos,diag,alpha,ybar,sbar)
-          else
-              call ddsr(proscar,ctonbr,ctcabr,n,sscale,m,d,aux,jmin,    &
-     &                  jmax,precos,diag,alpha,ybar,sbar)
-          endif
-      endif
+      IF (M.EQ.0) THEN
+          PRECO=2.0_JPRB*(FF-F)/(EPS1*GNORM)**2
+          DO 500 I=1,N
+              D(I)=-G(I)*PRECO
+  500     CONTINUE
+      ELSE
+          DO 510 I=1,N
+              D(I)=-G(I)
+  510     CONTINUE
+          IF (INMEMO) THEN
+              CALL DDR(YDDIM,PROSCAR,CTONBR,CTCABR,N,SSCALE,M,D,AUX,    &
+     &                 JMIN,JMAX,PRECOS,DIAG,ALPHA,YBAR,SBAR)
+          ELSE
+              CALL DDSR(YDDIM,PROSCAR,CTONBR,CTCABR,N,SSCALE,M,D,AUX,   &
+     &                  JMIN,JMAX,PRECOS,DIAG,ALPHA,YBAR,SBAR)
+          ENDIF
+      ENDIF
 !
 !         --- test: la direction d est-elle de descente ?
 !             hp0 sera utilise par mlis0
 !
-      call proscar (n,d,g,hp0)
-      if (hp0.ge.0.0) then
-          mode=7
-          if (impres.ge.1) write (io,905) niter,hp0
-          goto 1000
-      endif
-      if (impres.ge.5) then
-          call proscar (n,g,g,ps)
-          ps=sqrt(ps)
-          call proscar (n,d,d,ps2)
-          ps2=sqrt(ps2)
-          ps=hp0/ps/ps2
-          ps=min(-ps,1.0)
-          ps=acos(ps)
-          r1=ps*180.0_JPRB/pi
-          write (io,906) r1
-      endif
+      CALL PROSCAR (YDDIM,N,D,G,HP0)
+      IF (HP0.GE.0.0) THEN
+          MODE=7
+          IF (IMPRES.GE.1) WRITE (IO,905) NITER,HP0
+          GOTO 1000
+      ENDIF
+      IF (IMPRES.GE.5) THEN
+          CALL PROSCAR (YDDIM,N,G,G,PS)
+          PS=SQRT(PS)
+          CALL PROSCAR (YDDIM,N,D,D,PS2)
+          PS2=SQRT(PS2)
+          PS=HP0/PS/PS2
+          PS=MIN(-PS,1.0)
+          PS=ACOS(PS)
+          R1=PS*180.0_JPRB/PI
+          WRITE (IO,906) R1
+      ENDIF
 !
 !---- on poursuit les iterations
 !
-      goto 100
+      GOTO 100
 !
 !---- retour
 !
- 1000 continue
-      nsim=isim
-      epsg=eps1
+ 1000 CONTINUE
+      NSIM=ISIM
+      EPSG=EPS1
+
+      END ASSOCIATE
       IF (LHOOK) CALL DR_HOOK('M1QN3AR',1,ZHOOK_HANDLE)
-      endsubroutine m1qn3ar
+      ENDSUBROUTINE M1QN3AR
 !
 !-----------------------------------------------------------------------
-!

@@ -106,9 +106,9 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RTT
-USE YOMPHY   , ONLY : LA0MPS, LARPMPS, LAB12
-USE YOMPHY0  , ONLY : EFFCOLL  ,RACCEF   ,RAGGEF   ,RRIMEF
-USE YOMPHY2  , ONLY : TSPHY
+USE YOMPHY   , ONLY : YRPHY
+USE YOMPHY0  , ONLY : YRPHY0
+USE YOMPHY2  , ONLY : YRPHY2
 
 !-----------------------------------------------------------------------
 
@@ -148,6 +148,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACCOLL',0,ZHOOK_HANDLE)
+ASSOCIATE(RACCEF=>YRPHY0%RACCEF, RRIMEF=>YRPHY0%RRIMEF, RAGGEF=>YRPHY0%RAGGEF, &
+ & EFFCOLL=>YRPHY0%EFFCOLL, &
+ & TSPHY=>YRPHY2%TSPHY, &
+ & LA0MPS=>YRPHY%LA0MPS, LARPMPS=>YRPHY%LARPMPS, LAB12=>YRPHY%LAB12)
 !-----------------------------------------------------------------------
 
 IF (LA0MPS) THEN
@@ -225,5 +229,6 @@ IF (LARPMPS) THEN
 ENDIF
 
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACCOLL',1,ZHOOK_HANDLE)
 END SUBROUTINE ACCOLL

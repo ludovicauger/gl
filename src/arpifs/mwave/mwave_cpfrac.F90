@@ -1,5 +1,5 @@
-subroutine mwave_cpfrac ( &
- & klev,             & ! in: dimensions   
+SUBROUTINE MWAVE_CPFRAC ( &
+ & KLEV,             & ! in: dimensions   
  & ksat,             & ! in: satellite ID (for mwave) 
  & yd_mwave_phys_fw, & ! in: 2d/3d fields, FW
  & pcfrac_fw,        & ! out: weighted cloud/precip fraction FW
@@ -19,239 +19,257 @@ subroutine mwave_cpfrac ( &
 !**** MODULES      
 
 !* KIND     
-use parkind1, only: jpim, jprb
-use yomhook , only: lhook, dr_hook
+USE PARKIND1, ONLY: JPIM, JPRB
+USE YOMHOOK , ONLY: LHOOK, DR_HOOK
 
 !* IFS
-use yommwave, only: mwave_phys_type
-use yomcst  , only: rg, rd
+USE YOMMWAVE, ONLY: MWAVE_PHYS_TYPE
+USE YOMCST  , ONLY: RG, RD
+USE PARMWAVE, ONLY: RMOSTLY_LAND
 
-implicit none
+IMPLICIT NONE
           
 !* Common variables
-integer (kind=jpim), intent    (in) :: klev, ksat
-type (mwave_phys_type), intent (in) :: yd_mwave_phys_fw 
-real (kind=jprb), intent      (out) :: pcfrac_fw
+INTEGER (KIND=JPIM), INTENT    (IN) :: KLEV, KSAT
+TYPE (MWAVE_PHYS_TYPE), INTENT (IN) :: YD_MWAVE_PHYS_FW 
+REAL (KIND=JPRB), INTENT      (OUT) :: PCFRAC_FW
 
 !* Optional variables for TL/AD behaviour
-type (mwave_phys_type), optional, intent(in)    :: yd_mwave_phys_tl
-type (mwave_phys_type), optional, intent(inout) :: yd_mwave_phys_ad
-real (kind=jprb), optional, intent(out)   :: pcfrac_tl
-real (kind=jprb), optional, intent(inout) :: pcfrac_ad
+TYPE (MWAVE_PHYS_TYPE), OPTIONAL, INTENT(IN)    :: YD_MWAVE_PHYS_TL
+TYPE (MWAVE_PHYS_TYPE), OPTIONAL, INTENT(INOUT) :: YD_MWAVE_PHYS_AD
+REAL (KIND=JPRB), OPTIONAL, INTENT(OUT)   :: PCFRAC_TL
+REAL (KIND=JPRB), OPTIONAL, INTENT(INOUT) :: PCFRAC_AD
 
 !* OTHER
-integer (kind=jpim) :: ilev
+INTEGER (KIND=JPIM) :: ILEV
 
-real (kind=jprb), dimension (klev) :: zdp_fw, zdp_tl, zdp_ad, zdlnp_fw, zdlnp_tl, zdlnp_ad
-real (kind=jprb), dimension (klev) :: zdz_fw, zdz_tl, zdz_ad
-real (kind=jprb), dimension (klev) :: zrhoair_lrain_fw, zrhoair_lrain_tl, zrhoair_lrain_ad
-real (kind=jprb), dimension (klev) :: zrhoair_lsnow_fw, zrhoair_lsnow_tl, zrhoair_lsnow_ad
-real (kind=jprb), dimension (klev) :: zrhoair_crain_fw, zrhoair_crain_tl, zrhoair_crain_ad
-real (kind=jprb), dimension (klev) :: zrhoair_csnow_fw, zrhoair_csnow_tl, zrhoair_csnow_ad
+REAL (KIND=JPRB), DIMENSION (KLEV) :: ZDP_FW, ZDP_TL, ZDP_AD, ZDLNP_FW, ZDLNP_TL, ZDLNP_AD
+REAL (KIND=JPRB), DIMENSION (KLEV) :: ZDZ_FW, ZDZ_TL, ZDZ_AD
+REAL (KIND=JPRB), DIMENSION (KLEV) :: ZRHOAIR_LRAIN_FW, ZRHOAIR_LRAIN_TL, ZRHOAIR_LRAIN_AD
+REAL (KIND=JPRB), DIMENSION (KLEV) :: ZRHOAIR_LSNOW_FW, ZRHOAIR_LSNOW_TL, ZRHOAIR_LSNOW_AD
+REAL (KIND=JPRB), DIMENSION (KLEV) :: ZRHOAIR_CRAIN_FW, ZRHOAIR_CRAIN_TL, ZRHOAIR_CRAIN_AD
+REAL (KIND=JPRB), DIMENSION (KLEV) :: ZRHOAIR_CSNOW_FW, ZRHOAIR_CSNOW_TL, ZRHOAIR_CSNOW_AD
 
-real (kind=jprb) :: zhydro_column_fw, zhydro_column_tl, zhydro_column_ad
-real (kind=jprb) :: zcfrac_sum_fw, zcfrac_sum_tl, zcfrac_sum_ad
+REAL (KIND=JPRB) :: ZHYDRO_COLUMN_FW, ZHYDRO_COLUMN_TL, ZHYDRO_COLUMN_AD
+REAL (KIND=JPRB) :: ZCFRAC_SUM_FW, ZCFRAC_SUM_TL, ZCFRAC_SUM_AD
 
-logical :: lltl, llad
+LOGICAL :: LLTL, LLAD
 
 ! adjustment variables
-real (kind=jprb) :: zhook_handle
+REAL (KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "mwave_flux_to_mmr.intfb.h"
 
-if (lhook) call dr_hook ('MWAVE_CPFRAC',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK ('MWAVE_CPFRAC',0,ZHOOK_HANDLE)
 
 ! Decide if TL or AD behaviour
-lltl = present(yd_mwave_phys_tl) .and. present(pcfrac_tl)
-llad = present(yd_mwave_phys_ad) .and. present(pcfrac_ad)
+LLTL = PRESENT(YD_MWAVE_PHYS_TL) .AND. PRESENT(PCFRAC_TL)
+LLAD = PRESENT(YD_MWAVE_PHYS_AD) .AND. PRESENT(PCFRAC_AD)
 
-zdlnp_fw (1) = 0.0_JPRB
-zdlnp_tl (1) = 0.0_JPRB
-do ilev = 1, klev
+! LAND CASE TEST: CONSIDERING CMAX 
+IF (YD_MWAVE_PHYS_FW % LSM > RMOSTLY_LAND) THEN
+
+  PCFRAC_FW = MAXVAL(YD_MWAVE_PHYS_FW % CC)
+
+  IF ( (PCFRAC_FW < 0.0_JPRB) .OR. (PCFRAC_FW > 1.0_JPRB) ) THEN
+   PCFRAC_FW = 0.0_JPRB
+  ENDIF 
+
+  IF (LLTL) PCFRAC_TL = 0.0_JPRB
+
+  IF (LLAD) PCFRAC_AD = 0.0_JPRB
+
+ELSE
+
+ZDLNP_FW (1) = 0.0_JPRB
+ZDLNP_TL (1) = 0.0_JPRB
+DO ILEV = 1, KLEV
 
   ! (1) Delta pressure and delta z, for the vertical integrals
-  zdp_fw (ilev) = (yd_mwave_phys_fw % ph (ilev+1) - yd_mwave_phys_fw % ph (ilev)) / rg
-  if (ilev > 1) then
-    zdlnp_fw (ilev) = log (yd_mwave_phys_fw % ph (ilev+1) / yd_mwave_phys_fw % ph (ilev)) 
-  endif 
-  zdz_fw (ilev) =  yd_mwave_phys_fw % t (ilev) * zdlnp_fw (ilev) * rd / rg 
+  ZDP_FW (ILEV) = (YD_MWAVE_PHYS_FW % PH (ILEV+1) - YD_MWAVE_PHYS_FW % PH (ILEV)) / RG
+  IF (ILEV > 1) THEN
+    ZDLNP_FW (ILEV) = LOG (YD_MWAVE_PHYS_FW % PH (ILEV+1) / YD_MWAVE_PHYS_FW % PH (ILEV)) 
+  ENDIF 
+  ZDZ_FW (ILEV) =  YD_MWAVE_PHYS_FW % T (ILEV) * ZDLNP_FW (ILEV) * RD / RG 
 
-  if (lltl) then
+  IF (LLTL) THEN
 
-    zdp_tl (ilev) = (yd_mwave_phys_tl % ph (ilev+1) - yd_mwave_phys_tl % ph (ilev)) / rg
-    if (ilev > 1) then
-      zdlnp_tl (ilev) = (1.0_JPRB / yd_mwave_phys_fw % ph (ilev+1)) * yd_mwave_phys_tl % ph (ilev+1) &
-                &     - (1.0_JPRB / yd_mwave_phys_fw % ph (ilev  )) * yd_mwave_phys_tl % ph (ilev  )
-    endif 
-    zdz_tl (ilev) = (yd_mwave_phys_tl % t (ilev) * zdlnp_fw (ilev) &
-                & +  yd_mwave_phys_fw % t (ilev) * zdlnp_tl (ilev)) * rd / rg
+    ZDP_TL (ILEV) = (YD_MWAVE_PHYS_TL % PH (ILEV+1) - YD_MWAVE_PHYS_TL % PH (ILEV)) / RG
+    IF (ILEV > 1) THEN
+      ZDLNP_TL (ILEV) = (1.0_JPRB / YD_MWAVE_PHYS_FW % PH (ILEV+1)) * YD_MWAVE_PHYS_TL % PH (ILEV+1) &
+                &     - (1.0_JPRB / YD_MWAVE_PHYS_FW % PH (ILEV  )) * YD_MWAVE_PHYS_TL % PH (ILEV  )
+    ENDIF 
+    ZDZ_TL (ILEV) = (YD_MWAVE_PHYS_TL % T (ILEV) * ZDLNP_FW (ILEV) &
+                & +  YD_MWAVE_PHYS_FW % T (ILEV) * ZDLNP_TL (ILEV)) * RD / RG
 
-  endif
-enddo 
+  ENDIF
+ENDDO 
 
 ! (2) Density of hydrometeors in kg/m3
-if (lltl) then
+IF (LLTL) THEN
 
-  call mwave_flux_to_mmr(klev, ksat, ldrain=.true., ldensity=.true., &
-    & pflux_fw = yd_mwave_phys_fw % rfl, pcont_fw = zrhoair_lrain_fw, &
-    & pflux_tl = yd_mwave_phys_tl % rfl, pcont_tl = zrhoair_lrain_tl)
+  CALL MWAVE_FLUX_TO_MMR(KLEV, KSAT, LDRAIN=.TRUE., LDENSITY=.TRUE., &
+    & PFLUX_FW = YD_MWAVE_PHYS_FW % RFL, PCONT_FW = ZRHOAIR_LRAIN_FW, &
+    & PFLUX_TL = YD_MWAVE_PHYS_TL % RFL, PCONT_TL = ZRHOAIR_LRAIN_TL)
 
-  call mwave_flux_to_mmr(klev, ksat, ldrain=.false., ldensity=.true., &
-    & pflux_fw = yd_mwave_phys_fw % sfl, pcont_fw = zrhoair_lsnow_fw, &
-    & pflux_tl = yd_mwave_phys_tl % sfl, pcont_tl = zrhoair_lsnow_tl)
+  CALL MWAVE_FLUX_TO_MMR(KLEV, KSAT, LDRAIN=.FALSE., LDENSITY=.TRUE., &
+    & PFLUX_FW = YD_MWAVE_PHYS_FW % SFL, PCONT_FW = ZRHOAIR_LSNOW_FW, &
+    & PFLUX_TL = YD_MWAVE_PHYS_TL % SFL, PCONT_TL = ZRHOAIR_LSNOW_TL)
 
-  call mwave_flux_to_mmr(klev, ksat, ldrain=.true., ldensity=.true., &
-    & pflux_fw = yd_mwave_phys_fw % crfl, pcont_fw = zrhoair_crain_fw, &
-    & pflux_tl = yd_mwave_phys_tl % crfl, pcont_tl = zrhoair_crain_tl)
+  CALL MWAVE_FLUX_TO_MMR(KLEV, KSAT, LDRAIN=.TRUE., LDENSITY=.TRUE., &
+    & PFLUX_FW = YD_MWAVE_PHYS_FW % CRFL, PCONT_FW = ZRHOAIR_CRAIN_FW, &
+    & PFLUX_TL = YD_MWAVE_PHYS_TL % CRFL, PCONT_TL = ZRHOAIR_CRAIN_TL)
 
-  call mwave_flux_to_mmr(klev, ksat, ldrain=.false., ldensity=.true., &
-    & pflux_fw = yd_mwave_phys_fw % csfl, pcont_fw = zrhoair_csnow_fw, &
-    & pflux_tl = yd_mwave_phys_tl % csfl, pcont_tl = zrhoair_csnow_tl)
+  CALL MWAVE_FLUX_TO_MMR(KLEV, KSAT, LDRAIN=.FALSE., LDENSITY=.TRUE., &
+    & PFLUX_FW = YD_MWAVE_PHYS_FW % CSFL, PCONT_FW = ZRHOAIR_CSNOW_FW, &
+    & PFLUX_TL = YD_MWAVE_PHYS_TL % CSFL, PCONT_TL = ZRHOAIR_CSNOW_TL)
 
-else
+ELSE
 
-  call mwave_flux_to_mmr(klev, ksat, ldrain=.true., ldensity=.true., &
-    & pflux_fw = yd_mwave_phys_fw % rfl, pcont_fw = zrhoair_lrain_fw)
+  CALL MWAVE_FLUX_TO_MMR(KLEV, KSAT, LDRAIN=.TRUE., LDENSITY=.TRUE., &
+    & PFLUX_FW = YD_MWAVE_PHYS_FW % RFL, PCONT_FW = ZRHOAIR_LRAIN_FW)
 
-  call mwave_flux_to_mmr(klev, ksat, ldrain=.false., ldensity=.true., &
-    & pflux_fw = yd_mwave_phys_fw % sfl, pcont_fw = zrhoair_lsnow_fw)
+  CALL MWAVE_FLUX_TO_MMR(KLEV, KSAT, LDRAIN=.FALSE., LDENSITY=.TRUE., &
+    & PFLUX_FW = YD_MWAVE_PHYS_FW % SFL, PCONT_FW = ZRHOAIR_LSNOW_FW)
 
-  call mwave_flux_to_mmr(klev, ksat, ldrain=.true., ldensity=.true., &
-    & pflux_fw = yd_mwave_phys_fw % crfl, pcont_fw = zrhoair_crain_fw)
+  CALL MWAVE_FLUX_TO_MMR(KLEV, KSAT, LDRAIN=.TRUE., LDENSITY=.TRUE., &
+    & PFLUX_FW = YD_MWAVE_PHYS_FW % CRFL, PCONT_FW = ZRHOAIR_CRAIN_FW)
 
-  call mwave_flux_to_mmr(klev, ksat, ldrain=.false., ldensity=.true., &
-    & pflux_fw = yd_mwave_phys_fw % csfl, pcont_fw = zrhoair_csnow_fw)
+  CALL MWAVE_FLUX_TO_MMR(KLEV, KSAT, LDRAIN=.FALSE., LDENSITY=.TRUE., &
+    & PFLUX_FW = YD_MWAVE_PHYS_FW % CSFL, PCONT_FW = ZRHOAIR_CSNOW_FW)
 
-endif
+ENDIF
 
 ! (3) Total hydrometeor column
-zhydro_column_fw = sum( &
-  &   (yd_mwave_phys_fw % cwc + yd_mwave_phys_fw % cic) * zdp_fw &
-  & + (zrhoair_crain_fw + zrhoair_csnow_fw + zrhoair_lrain_fw + zrhoair_lsnow_fw) * zdz_fw ) 
+ZHYDRO_COLUMN_FW = SUM( &
+  &   (YD_MWAVE_PHYS_FW % CWC + YD_MWAVE_PHYS_FW % CIC) * ZDP_FW &
+  & + (ZRHOAIR_CRAIN_FW + ZRHOAIR_CSNOW_FW + ZRHOAIR_LRAIN_FW + ZRHOAIR_LSNOW_FW) * ZDZ_FW ) 
 
-if (lltl) then
-  zhydro_column_tl = sum( &
-    &   (yd_mwave_phys_tl % cwc + yd_mwave_phys_tl % cic) * zdp_fw &
-    & + (yd_mwave_phys_fw % cwc + yd_mwave_phys_fw % cic) * zdp_tl &
-    & + (zrhoair_crain_tl + zrhoair_csnow_tl + zrhoair_lrain_tl + zrhoair_lsnow_tl) * zdz_fw &
-    & + (zrhoair_crain_fw + zrhoair_csnow_fw + zrhoair_lrain_fw + zrhoair_lsnow_fw) * zdz_tl )
-endif
+IF (LLTL) THEN
+  ZHYDRO_COLUMN_TL = SUM( &
+    &   (YD_MWAVE_PHYS_TL % CWC + YD_MWAVE_PHYS_TL % CIC) * ZDP_FW &
+    & + (YD_MWAVE_PHYS_FW % CWC + YD_MWAVE_PHYS_FW % CIC) * ZDP_TL &
+    & + (ZRHOAIR_CRAIN_TL + ZRHOAIR_CSNOW_TL + ZRHOAIR_LRAIN_TL + ZRHOAIR_LSNOW_TL) * ZDZ_FW &
+    & + (ZRHOAIR_CRAIN_FW + ZRHOAIR_CSNOW_FW + ZRHOAIR_LRAIN_FW + ZRHOAIR_LSNOW_FW) * ZDZ_TL )
+ENDIF
 
-if ( zhydro_column_fw > 1E-12_JPRB ) then
+IF ( ZHYDRO_COLUMN_FW > 1E-12_JPRB ) THEN
 
   ! (4) Weighted average of cloud, convective precip, and large-scale precip fraction
-  zcfrac_sum_fw = sum( &
-    &   yd_mwave_phys_fw % cc   * (yd_mwave_phys_fw % cwc + yd_mwave_phys_fw % cic) * zdp_fw &
-    & + 0.05                    * (zrhoair_crain_fw + zrhoair_csnow_fw) * zdz_fw &
-    & + yd_mwave_phys_fw % pfrc * (zrhoair_lrain_fw + zrhoair_lsnow_fw) * zdz_fw )
-  pcfrac_fw = zcfrac_sum_fw / zhydro_column_fw
+  ZCFRAC_SUM_FW = SUM( &
+    &   YD_MWAVE_PHYS_FW % CC   * (YD_MWAVE_PHYS_FW % CWC + YD_MWAVE_PHYS_FW % CIC) * ZDP_FW &
+    & + 0.05                    * (ZRHOAIR_CRAIN_FW + ZRHOAIR_CSNOW_FW) * ZDZ_FW &
+    & + YD_MWAVE_PHYS_FW % PFRC * (ZRHOAIR_LRAIN_FW + ZRHOAIR_LSNOW_FW) * ZDZ_FW )
+  PCFRAC_FW = ZCFRAC_SUM_FW / ZHYDRO_COLUMN_FW
 
-  if (lltl) then
-    zcfrac_sum_tl = sum( &
-      &   yd_mwave_phys_tl % cc   * (yd_mwave_phys_fw % cwc + yd_mwave_phys_fw % cic) * zdp_fw &
-      & + yd_mwave_phys_fw % cc   * (yd_mwave_phys_tl % cwc + yd_mwave_phys_tl % cic) * zdp_fw &
-      & + yd_mwave_phys_fw % cc   * (yd_mwave_phys_fw % cwc + yd_mwave_phys_fw % cic) * zdp_tl &
-      & + 0.05                    * (zrhoair_crain_tl + zrhoair_csnow_tl) * zdz_fw & ! AJGDB 0.05
+  IF (LLTL) THEN
+    ZCFRAC_SUM_TL = SUM( &
+      &   YD_MWAVE_PHYS_TL % CC   * (YD_MWAVE_PHYS_FW % CWC + YD_MWAVE_PHYS_FW % CIC) * ZDP_FW &
+      & + YD_MWAVE_PHYS_FW % CC   * (YD_MWAVE_PHYS_TL % CWC + YD_MWAVE_PHYS_TL % CIC) * ZDP_FW &
+      & + YD_MWAVE_PHYS_FW % CC   * (YD_MWAVE_PHYS_FW % CWC + YD_MWAVE_PHYS_FW % CIC) * ZDP_TL &
+      & + 0.05                    * (ZRHOAIR_CRAIN_TL + ZRHOAIR_CSNOW_TL) * ZDZ_FW & ! AJGDB 0.05
       & + 0.05                    * (zrhoair_crain_fw + zrhoair_csnow_fw) * zdz_tl &
       & + yd_mwave_phys_tl % pfrc * (zrhoair_lrain_fw + zrhoair_lsnow_fw) * zdz_fw &
       & + yd_mwave_phys_fw % pfrc * (zrhoair_lrain_tl + zrhoair_lsnow_tl) * zdz_fw &
       & + yd_mwave_phys_fw % pfrc * (zrhoair_lrain_fw + zrhoair_lsnow_fw) * zdz_tl )
-    pcfrac_tl = zcfrac_sum_tl / zhydro_column_fw - zhydro_column_tl * zcfrac_sum_fw / (zhydro_column_fw ** 2)
-  endif
+    PCFRAC_TL = ZCFRAC_SUM_TL / ZHYDRO_COLUMN_FW - ZHYDRO_COLUMN_TL * ZCFRAC_SUM_FW / (ZHYDRO_COLUMN_FW ** 2)
+  ENDIF
 
-else
-  pcfrac_fw = 0.0_JPRB
-  if (lltl) pcfrac_tl = 0.0_JPRB
-endif
+ELSE
+  PCFRAC_FW = 0.0_JPRB
+  IF (LLTL) PCFRAC_TL = 0.0_JPRB
+ENDIF
 
-if (llad) then
+IF (LLAD) THEN
   
-  zdp_ad           = 0.0_JPRB
-  zdz_ad           = 0.0_JPRB
-  zrhoair_crain_ad = 0.0_JPRB
-  zrhoair_csnow_ad = 0.0_JPRB
-  zrhoair_lrain_ad = 0.0_JPRB
-  zrhoair_lsnow_ad = 0.0_JPRB
+  ZDP_AD           = 0.0_JPRB
+  ZDZ_AD           = 0.0_JPRB
+  ZRHOAIR_CRAIN_AD = 0.0_JPRB
+  ZRHOAIR_CSNOW_AD = 0.0_JPRB
+  ZRHOAIR_LRAIN_AD = 0.0_JPRB
+  ZRHOAIR_LSNOW_AD = 0.0_JPRB
 
-  if ( zhydro_column_fw > 1E-12_JPRB ) then
+  IF ( ZHYDRO_COLUMN_FW > 1E-12_JPRB ) THEN
 
-    zcfrac_sum_ad    = pcfrac_ad / zhydro_column_fw
-    zhydro_column_ad = pcfrac_ad * (-1.0_JPRB) * zcfrac_sum_fw / (zhydro_column_fw ** 2) 
+    ZCFRAC_SUM_AD    = PCFRAC_AD / ZHYDRO_COLUMN_FW
+    ZHYDRO_COLUMN_AD = PCFRAC_AD * (-1.0_JPRB) * ZCFRAC_SUM_FW / (ZHYDRO_COLUMN_FW ** 2) 
 
-    yd_mwave_phys_ad % cc  = yd_mwave_phys_ad % cc  + &
-      & zcfrac_sum_ad * (yd_mwave_phys_fw % cwc + yd_mwave_phys_fw % cic) * zdp_fw 
-    yd_mwave_phys_ad % cwc = yd_mwave_phys_ad % cwc + &
-      & zcfrac_sum_ad *  yd_mwave_phys_fw % cc                            * zdp_fw 
-    yd_mwave_phys_ad % cic = yd_mwave_phys_ad % cic + &
-      & zcfrac_sum_ad *  yd_mwave_phys_fw % cc                            * zdp_fw 
-    zdp_ad = zdp_ad + &
-      & zcfrac_sum_ad * yd_mwave_phys_fw % cc * (yd_mwave_phys_fw % cwc + yd_mwave_phys_fw % cic) 
+    YD_MWAVE_PHYS_AD % CC  = YD_MWAVE_PHYS_AD % CC  + &
+      & ZCFRAC_SUM_AD * (YD_MWAVE_PHYS_FW % CWC + YD_MWAVE_PHYS_FW % CIC) * ZDP_FW 
+    YD_MWAVE_PHYS_AD % CWC = YD_MWAVE_PHYS_AD % CWC + &
+      & ZCFRAC_SUM_AD *  YD_MWAVE_PHYS_FW % CC                            * ZDP_FW 
+    YD_MWAVE_PHYS_AD % CIC = YD_MWAVE_PHYS_AD % CIC + &
+      & ZCFRAC_SUM_AD *  YD_MWAVE_PHYS_FW % CC                            * ZDP_FW 
+    ZDP_AD = ZDP_AD + &
+      & ZCFRAC_SUM_AD * YD_MWAVE_PHYS_FW % CC * (YD_MWAVE_PHYS_FW % CWC + YD_MWAVE_PHYS_FW % CIC) 
 
-    zrhoair_crain_ad = zrhoair_crain_ad + zcfrac_sum_ad * 0.05 * zdz_fw
-    zrhoair_csnow_ad = zrhoair_csnow_ad + zcfrac_sum_ad * 0.05 * zdz_fw
-    zdz_ad = zdz_ad + zcfrac_sum_ad * 0.05 * (zrhoair_crain_fw + zrhoair_csnow_fw)
+    ZRHOAIR_CRAIN_AD = ZRHOAIR_CRAIN_AD + ZCFRAC_SUM_AD * 0.05 * ZDZ_FW
+    ZRHOAIR_CSNOW_AD = ZRHOAIR_CSNOW_AD + ZCFRAC_SUM_AD * 0.05 * ZDZ_FW
+    ZDZ_AD = ZDZ_AD + ZCFRAC_SUM_AD * 0.05 * (ZRHOAIR_CRAIN_FW + ZRHOAIR_CSNOW_FW)
 
-    zrhoair_lrain_ad = zrhoair_lrain_ad + zcfrac_sum_ad * yd_mwave_phys_fw % pfrc * zdz_fw
-    zrhoair_lsnow_ad = zrhoair_lsnow_ad + zcfrac_sum_ad * yd_mwave_phys_fw % pfrc * zdz_fw
-    yd_mwave_phys_ad % pfrc = yd_mwave_phys_ad % pfrc + &
-      & zcfrac_sum_ad * (zrhoair_lrain_fw + zrhoair_lsnow_fw) * zdz_fw
-    zdz_ad = zdz_ad + zcfrac_sum_ad * yd_mwave_phys_fw % pfrc * (zrhoair_lrain_fw + zrhoair_lsnow_fw)
+    ZRHOAIR_LRAIN_AD = ZRHOAIR_LRAIN_AD + ZCFRAC_SUM_AD * YD_MWAVE_PHYS_FW % PFRC * ZDZ_FW
+    ZRHOAIR_LSNOW_AD = ZRHOAIR_LSNOW_AD + ZCFRAC_SUM_AD * YD_MWAVE_PHYS_FW % PFRC * ZDZ_FW
+    YD_MWAVE_PHYS_AD % PFRC = YD_MWAVE_PHYS_AD % PFRC + &
+      & ZCFRAC_SUM_AD * (ZRHOAIR_LRAIN_FW + ZRHOAIR_LSNOW_FW) * ZDZ_FW
+    ZDZ_AD = ZDZ_AD + ZCFRAC_SUM_AD * YD_MWAVE_PHYS_FW % PFRC * (ZRHOAIR_LRAIN_FW + ZRHOAIR_LSNOW_FW)
 
-  else
-    zhydro_column_ad = 0.0_JPRB
-  endif
-  pcfrac_ad = 0.0_JPRB
+  ELSE
+    ZHYDRO_COLUMN_AD = 0.0_JPRB
+  ENDIF
+  PCFRAC_AD = 0.0_JPRB
 
-  yd_mwave_phys_ad % cwc = yd_mwave_phys_ad % cwc + zhydro_column_ad * zdp_fw 
-  yd_mwave_phys_ad % cic = yd_mwave_phys_ad % cic + zhydro_column_ad * zdp_fw 
-  zdp_ad = zdp_ad + zhydro_column_ad * (yd_mwave_phys_fw % cwc + yd_mwave_phys_fw % cic) 
-  zrhoair_crain_ad = zrhoair_crain_ad + zhydro_column_ad * zdz_fw 
-  zrhoair_csnow_ad = zrhoair_csnow_ad + zhydro_column_ad * zdz_fw 
-  zrhoair_lrain_ad = zrhoair_lrain_ad + zhydro_column_ad * zdz_fw 
-  zrhoair_lsnow_ad = zrhoair_lsnow_ad + zhydro_column_ad * zdz_fw 
-  zdz_ad = zdz_ad + zhydro_column_ad * (zrhoair_crain_fw + zrhoair_csnow_fw + zrhoair_lrain_fw + zrhoair_lsnow_fw) 
-  zhydro_column_ad = 0.0_JPRB
+  YD_MWAVE_PHYS_AD % CWC = YD_MWAVE_PHYS_AD % CWC + ZHYDRO_COLUMN_AD * ZDP_FW 
+  YD_MWAVE_PHYS_AD % CIC = YD_MWAVE_PHYS_AD % CIC + ZHYDRO_COLUMN_AD * ZDP_FW 
+  ZDP_AD = ZDP_AD + ZHYDRO_COLUMN_AD * (YD_MWAVE_PHYS_FW % CWC + YD_MWAVE_PHYS_FW % CIC) 
+  ZRHOAIR_CRAIN_AD = ZRHOAIR_CRAIN_AD + ZHYDRO_COLUMN_AD * ZDZ_FW 
+  ZRHOAIR_CSNOW_AD = ZRHOAIR_CSNOW_AD + ZHYDRO_COLUMN_AD * ZDZ_FW 
+  ZRHOAIR_LRAIN_AD = ZRHOAIR_LRAIN_AD + ZHYDRO_COLUMN_AD * ZDZ_FW 
+  ZRHOAIR_LSNOW_AD = ZRHOAIR_LSNOW_AD + ZHYDRO_COLUMN_AD * ZDZ_FW 
+  ZDZ_AD = ZDZ_AD + ZHYDRO_COLUMN_AD * (ZRHOAIR_CRAIN_FW + ZRHOAIR_CSNOW_FW + ZRHOAIR_LRAIN_FW + ZRHOAIR_LSNOW_FW) 
+  ZHYDRO_COLUMN_AD = 0.0_JPRB
 
-  call mwave_flux_to_mmr(klev, ksat, ldrain=.true., ldensity=.true., &
-    & pflux_fw = yd_mwave_phys_fw % rfl, pcont_fw = zrhoair_lrain_fw, &
-    & pflux_ad = yd_mwave_phys_ad % rfl, pcont_ad = zrhoair_lrain_ad)
+  CALL MWAVE_FLUX_TO_MMR(KLEV, KSAT, LDRAIN=.TRUE., LDENSITY=.TRUE., &
+    & PFLUX_FW = YD_MWAVE_PHYS_FW % RFL, PCONT_FW = ZRHOAIR_LRAIN_FW, &
+    & PFLUX_AD = YD_MWAVE_PHYS_AD % RFL, PCONT_AD = ZRHOAIR_LRAIN_AD)
 
-  call mwave_flux_to_mmr(klev, ksat, ldrain=.false., ldensity=.true., &
-    & pflux_fw = yd_mwave_phys_fw % sfl, pcont_fw = zrhoair_lsnow_fw, &
-    & pflux_ad = yd_mwave_phys_ad % sfl, pcont_ad = zrhoair_lsnow_ad)
+  CALL MWAVE_FLUX_TO_MMR(KLEV, KSAT, LDRAIN=.FALSE., LDENSITY=.TRUE., &
+    & PFLUX_FW = YD_MWAVE_PHYS_FW % SFL, PCONT_FW = ZRHOAIR_LSNOW_FW, &
+    & PFLUX_AD = YD_MWAVE_PHYS_AD % SFL, PCONT_AD = ZRHOAIR_LSNOW_AD)
 
-  call mwave_flux_to_mmr(klev, ksat, ldrain=.true., ldensity=.true., &
-    & pflux_fw = yd_mwave_phys_fw % crfl, pcont_fw = zrhoair_crain_fw, &
-    & pflux_ad = yd_mwave_phys_ad % crfl, pcont_ad = zrhoair_crain_ad)
+  CALL MWAVE_FLUX_TO_MMR(KLEV, KSAT, LDRAIN=.TRUE., LDENSITY=.TRUE., &
+    & PFLUX_FW = YD_MWAVE_PHYS_FW % CRFL, PCONT_FW = ZRHOAIR_CRAIN_FW, &
+    & PFLUX_AD = YD_MWAVE_PHYS_AD % CRFL, PCONT_AD = ZRHOAIR_CRAIN_AD)
 
-  call mwave_flux_to_mmr(klev, ksat, ldrain=.false., ldensity=.true., &
-    & pflux_fw = yd_mwave_phys_fw % csfl, pcont_fw = zrhoair_csnow_fw, &
-    & pflux_ad = yd_mwave_phys_ad % csfl, pcont_ad = zrhoair_csnow_ad)
+  CALL MWAVE_FLUX_TO_MMR(KLEV, KSAT, LDRAIN=.FALSE., LDENSITY=.TRUE., &
+    & PFLUX_FW = YD_MWAVE_PHYS_FW % CSFL, PCONT_FW = ZRHOAIR_CSNOW_FW, &
+    & PFLUX_AD = YD_MWAVE_PHYS_AD % CSFL, PCONT_AD = ZRHOAIR_CSNOW_AD)
 
-  zdlnp_ad = 0.0_JPRB
-  do ilev = klev, 1, -1
+  ZDLNP_AD = 0.0_JPRB
+  DO ILEV = KLEV, 1, -1
 
-    yd_mwave_phys_ad % t (ilev) = yd_mwave_phys_ad % t (ilev) + &
-      & zdz_ad(ilev) * zdlnp_fw (ilev) * rd / rg
-    zdlnp_ad (ilev) = zdlnp_ad (ilev) + &
-      & zdz_ad(ilev) * yd_mwave_phys_fw % t (ilev) * rd / rg
+    YD_MWAVE_PHYS_AD % T (ILEV) = YD_MWAVE_PHYS_AD % T (ILEV) + &
+      & ZDZ_AD(ILEV) * ZDLNP_FW (ILEV) * RD / RG
+    ZDLNP_AD (ILEV) = ZDLNP_AD (ILEV) + &
+      & ZDZ_AD(ILEV) * YD_MWAVE_PHYS_FW % T (ILEV) * RD / RG
 
-    if (ilev > 1) then
+    IF (ILEV > 1) THEN
       
-      yd_mwave_phys_ad % ph (ilev+1) = yd_mwave_phys_ad % ph (ilev+1) + &
-        & zdlnp_ad (ilev) * (1.0_JPRB / yd_mwave_phys_fw % ph (ilev+1))
-      yd_mwave_phys_ad % ph (ilev  ) = yd_mwave_phys_ad % ph (ilev  ) - &
-        & zdlnp_ad (ilev) * (1.0_JPRB / yd_mwave_phys_fw % ph (ilev  ))
+      YD_MWAVE_PHYS_AD % PH (ILEV+1) = YD_MWAVE_PHYS_AD % PH (ILEV+1) + &
+        & ZDLNP_AD (ILEV) * (1.0_JPRB / YD_MWAVE_PHYS_FW % PH (ILEV+1))
+      YD_MWAVE_PHYS_AD % PH (ILEV  ) = YD_MWAVE_PHYS_AD % PH (ILEV  ) - &
+        & ZDLNP_AD (ILEV) * (1.0_JPRB / YD_MWAVE_PHYS_FW % PH (ILEV  ))
 
-    endif
+    ENDIF
 
-    yd_mwave_phys_ad % ph (ilev+1) = yd_mwave_phys_ad % ph (ilev+1) + zdp_ad (ilev) / rg
-    yd_mwave_phys_ad % ph (ilev  ) = yd_mwave_phys_ad % ph (ilev  ) - zdp_ad (ilev) / rg
+    YD_MWAVE_PHYS_AD % PH (ILEV+1) = YD_MWAVE_PHYS_AD % PH (ILEV+1) + ZDP_AD (ILEV) / RG
+    YD_MWAVE_PHYS_AD % PH (ILEV  ) = YD_MWAVE_PHYS_AD % PH (ILEV  ) - ZDP_AD (ILEV) / RG
 
-  enddo 
+  ENDDO 
 
-endif
+ENDIF
 
-if (lhook) call dr_hook ('MWAVE_CPFRAC',1,zhook_handle) 
+ENDIF !LAND/OCEAN CASE
 
-end subroutine mwave_cpfrac
+IF (LHOOK) CALL DR_HOOK ('MWAVE_CPFRAC',1,ZHOOK_HANDLE) 
+
+END SUBROUTINE MWAVE_CPFRAC

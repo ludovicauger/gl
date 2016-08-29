@@ -1,8 +1,6 @@
 SUBROUTINE rttov_make_pccomp_inc( &
             & pccomp_inc,       &
             & opts)
-  USE parkind1, ONLY : jpim, jprb
-  USE rttov_types, ONLY : rttov_pccomp, rttov_options
 ! Description:
 !   Computes a sensible reconstructed radiance variation, either
 !   in brightness temperature or in radiance, or as pcscore
@@ -33,20 +31,24 @@ SUBROUTINE rttov_make_pccomp_inc( &
 !     Documenting Exchangeable Fortran 90 Code".
 !
 !
+  USE rttov_types, ONLY : rttov_pccomp, rttov_options
+!INTF_OFF
+  USE parkind1, ONLY : jpim, jprb
+!INTF_ON
   IMPLICIT NONE
   TYPE(rttov_pccomp),  INTENT(INOUT) :: pccomp_inc
   TYPE(rttov_options), INTENT(IN)    :: opts
 !INTF_END
   INTEGER(KIND=jpim) :: i
 
-  If(opts%addradrec)Then
-    If (opts%switchrad) Then
+  If(opts%rt_ir%pc%addradrec)Then
+    If (opts%rt_all%switchrad) Then
       Do i = 1, Size(pccomp_inc%bt_pccomp)
         pccomp_inc%bt_pccomp(i) = 0.01_jprb*(Modulo(i,113_jpim)+1)
       End Do
     Else
-      Do i = 1, Size(pccomp_inc%clear_pccomp)
-        pccomp_inc%clear_pccomp(i) = 0.01_jprb*(Modulo(i,113_jpim)+1)
+      Do i = 1, Size(pccomp_inc%total_pccomp)
+        pccomp_inc%total_pccomp(i) = 0.01_jprb*(Modulo(i,113_jpim)+1)
       End Do
     End If
   Else

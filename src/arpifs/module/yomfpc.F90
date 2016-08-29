@@ -85,8 +85,6 @@ SAVE
 !     NFP3S  : useful dimension of NRFP3S
 !     NFP3I  : useful dimension of NRFP3I
 !     NFPXLEV: max. number of pp. levels
-!     MFP3DYN : max. number of 3D-dynamic fields neeeded for LFPART2
-!     MFP2DYN : max. number of 2D-dynamic fields neeeded for LFPART2
 !     NFPDPHY : maximum number of physical fields
 !     NFPCHKDAT: date control of an existing post-precessing file
 !                =0 no abort if date differs
@@ -113,6 +111,11 @@ SAVE
 !     NFITF  : Flight levels
 !     NFITH  : height levels
 !     NFITS  : eta levels
+
+!     LFITBETWEEN : Spectral fit between horizontal and lagged vertical interpolation
+!                   which was implicitly done in the old 927 configuration.
+!     LSATURCAP : Cap humididy to saturation between horizontal and lagged vertical interpolation
+!                 which was done for ECMWF in the old 927 configuration.
 
 !     NFPCLI : usage level for climatology
 !              =0 no climatology
@@ -147,7 +150,6 @@ SAVE
 !     LFPMOIS: Month allowed for climatology usage :
 !               .F. => month of the model (forecast)
 !               .T. => month of the file
-!     NFPINCR : Bogussing indicator ; =0 for no bogussing ; =1 for bogussing
 !     NFPLAKE : To overwrite created lakes or islands by specific data :
 !               0 => do not overwrite
 !              -1 => overwrite with rhoughly interpolated data
@@ -175,40 +177,33 @@ SAVE
 !     LFPML_STD  : multi-linear interpolations if T for interpolations using weights WSTD...
 !     LFPML_LAN  : multi-linear interpolations if T for interpolations using weights WLAN...
 !     LFPML_SEA  : multi-linear interpolations if T for interpolations using weights WSEA...
+!     LFPML_SFX  : multi-linear interpolations if T for interpolations using weights for SURFEX...
 !     RFPCR_STD  : coefficients for the ratio of mesh-sizes used if LFPML_STD=T
 !     RFPCR_LAN  : coefficients for the ratio of mesh-sizes used if LFPML_LAN=T
 !     RFPCR_SEA  : coefficients for the ratio of mesh-sizes used if LFPML_SEA=T
+!     RFPCR_SFX  : coefficients for the ratio of mesh-sizes used if LFPML_SFX=T
 !     LCRITSNOWTEMP: Use a critical surface temperature (0 C) to remove existing snow in input field
 !
 !
 ! Options for Boyd biperiodization (daand, 02/2012)
 !     NFPBOYD    : periodization with Boyd's windowing method
 !                  0 = splines
-!                  -1 = old implementation of Boyd's windowing method
-!                  +1 = new implementation of Boyd's windowing method
+!                  1 = Boyd's windowing method
 !
 ! Options to validate the move of the biperiodicization code :
-!     LAGGED_BIPER : temporary key to decided whether the biperiodicization
-!                  should be lagged (ie performed as late as possible, which is
-!                  : after the vertical interpolations in any case) or not (ie performed 
-!                  as early as possible, which is : after the horizontal interpolations for
-!                  terrain-following coordinates,and after the vertical interpolations for the
-!                  surface-independent coordinates.
-!                  Historically, the code has been developped as if LAGGED_BIPER was
-!                  .FALSE. for nfpos=927 and .TRUE. for the other configurations (928,1,2)
-!                  But from cycle 40t1 onwards this behaviour is changed to .FALSE. for all cases.
-!                  This key is here for validation against the previous cycles for npos=1 or nfpos=2
-!                  only. nfpos=2 should be validated against nfpos=928, anyway.
-!                  This change is important for the implementation of the Boyd biperiodicization
-!                  in Fullpos-2 as well as its use with climatological datasets.
 !     LRAW_BIPER : temporary key to decided whether the biperiodicization should be applied 
 !                  on raw data or on modified data.
 !                  Historically, the code has been developped as if LRAW_BIPER was .FALSE.
 !                  But from cycle 40t1 onwards this behaviour is changed to .TRUE. for nfpos /= 927
 !                  and for nconf /= 923.
 !                  This key is here for validation against the previous cycles for npos=1, 2 and 928.
-!                  The use of this key is meaningless if LAGGED_BIPER=.TRUE.
-
+!     NFPSLWIDE  : Halo width for Fullpos
+!     NFPSFXINT  : 0 = 4 point interpolation for PREP fields, 1 = boxed average
+!     NFPSFXWRT  : 0 = Write PREP fields; 1 = write interpolated fields
+!     LFPPACKING : Enable/disable packing/unpacking of model fields before doing inline post-processing
+!     LWIDER_DOM : key in order to allow post-processing over wider arrival domains
+!                  than the departure domain. 
+!     RWIDOM
 
 CHARACTER (LEN = JPOSDIR) ::  CFPDIR
 CHARACTER (LEN = 5) ::  CFPFMT
@@ -280,9 +275,6 @@ INTEGER(KIND=JPIM) :: NFP3S
 INTEGER(KIND=JPIM) :: NFP3F
 INTEGER(KIND=JPIM) :: NFPGRIB
 INTEGER(KIND=JPIM) :: NFPCLI
-INTEGER(KIND=JPIM) :: MFP3DYN
-INTEGER(KIND=JPIM) :: MFP2DYN
-INTEGER(KIND=JPIM) :: NFPINCR
 INTEGER(KIND=JPIM) :: NFPINDYN
 INTEGER(KIND=JPIM) :: NFPINPHY
 INTEGER(KIND=JPIM) :: NFPCAPE
@@ -305,6 +297,8 @@ INTEGER(KIND=JPIM) :: NFITI
 INTEGER(KIND=JPIM) :: NFITF
 INTEGER(KIND=JPIM) :: NFITH
 INTEGER(KIND=JPIM) :: NFITS
+LOGICAL :: LFITBETWEEN
+LOGICAL :: LSATURCAP
 LOGICAL :: LFPQ
 LOGICAL :: LTRACEFP
 LOGICAL :: LALLOFP
@@ -322,14 +316,17 @@ LOGICAL :: LFPCAPEX
 LOGICAL :: LFPML_STD
 LOGICAL :: LFPML_LAN
 LOGICAL :: LFPML_SEA
+LOGICAL :: LFPML_SFX
 LOGICAL :: LFPCLSTOGMV
 INTEGER(KIND=JPIM) :: NFPBOYD
-LOGICAL :: LAGGED_BIPER
 LOGICAL :: LRAW_BIPER
 LOGICAL :: LCRITSNOWTEMP
+LOGICAL            :: LWIDER_DOM
+REAL(KIND=JPRB)    :: RWIDOM
 REAL(KIND=JPRB) :: RFPCR_STD(2)
 REAL(KIND=JPRB) :: RFPCR_LAN(2)
 REAL(KIND=JPRB) :: RFPCR_SEA(2)
+REAL(KIND=JPRB) :: RFPCR_SFX(2,4)
 INTEGER(KIND=JPIM) :: NFPLAKE
 INTEGER(KIND=JPIM) :: NFPXLEV
 INTEGER(KIND=JPIM) :: NFPDPHY
@@ -337,6 +334,11 @@ INTEGER(KIND=JPIM) :: NFPSURFEX
 INTEGER(KIND=JPIM) :: NFPMASK
 INTEGER(KIND=JPIM) :: NFPCHKDAT
 INTEGER(KIND=JPIM) :: NITERPV
+INTEGER(KIND=JPIM) :: NFPSLWIDE = 3
+INTEGER(KIND=JPIM) :: NFPSFXINT = 0
+INTEGER(KIND=JPIM) :: NFPSFXWRT = 0
+LOGICAL            :: LFPPACKING
+
 
 !     ------------------------------------------------------------------
 END MODULE YOMFPC

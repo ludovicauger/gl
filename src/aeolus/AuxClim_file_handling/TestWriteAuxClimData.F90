@@ -14,6 +14,7 @@ program TestWriteAuxClimData
   !     25-Feb-2008 J. de Kloe  merged in comments for same fix
   !     12-Mar-2008 J. de Kloe  adapted to changed interface of DirectBinaryIO
   !     02-Nov-2012 J. de Kloe  remove unused use imports
+  !     27-Feb-2014 J. de Kloe  adapt to changes in DirectBinary module
   !
   !  #]
   !  #[ Modules used
@@ -66,8 +67,7 @@ program TestWriteAuxClimData
   !*** initialisations ***
   error_flag = no_error
 
-  call InitWriteAuxClimFileModule(standalone_version=.true.,&
-                                  error_flag=error_flag)
+  call InitWriteAuxClimFileModule(error_flag=error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitWriteAuxClimFileModule()")
 

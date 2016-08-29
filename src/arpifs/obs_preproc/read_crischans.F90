@@ -23,13 +23,17 @@ SUBROUTINE READ_CRISCHANS(KERR)
 !     MODIFICATIONS
 !     -------------
 !     12/12/06   Original version   A. Collard
+!     T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!     19/11/14  C. Lupu  Updates to sensors and platform lists from rttov_consts
+!-----------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : NPROC, LECMWF
-USE YOMSATS  , ONLY : MSENSOR_CRIS, M__MaxCRISChans, M__NumCRISChans, &
+USE YOMCT0   , ONLY : LECMWF
+USE YOMSATS  , ONLY : M__MAXCRISCHANS, M__NUMCRISCHANS, &
  & CRISCHAN, MSENSOR_CHANCOUNT
-USE YOMMP0   , ONLY : MYPROC 
+USE RTTOV_CONST  , ONLY : INST_ID_CRIS
+USE YOMMP0   , ONLY : MYPROC, NPROC
 USE YOMLUN   , ONLY : NULOUT ,NULUSR3
 USE MPL_MODULE
 
@@ -39,12 +43,12 @@ INTEGER(KIND=JPIM),INTENT(OUT)    :: KERR
 
 INTEGER(KIND=JPIM) :: ICHAN
 INTEGER(KIND=JPIM) :: INIU1, IOMASTER, ITAG, IOS
-INTEGER(KIND=JPIM) :: I__Number_of_channels, I__Channels(M__MaxCRISChans)
-INTEGER(KIND=JPIM) :: I__Chans_Pack(0:M__MaxCRISChans)
+INTEGER(KIND=JPIM) :: I__NUMBER_OF_CHANNELS, I__CHANNELS(M__MAXCRISCHANS)
+INTEGER(KIND=JPIM) :: I__CHANS_PACK(0:M__MAXCRISCHANS)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-NAMELIST /CHANNELS2LOAD/ I__number_of_channels, I__channels
+NAMELIST /CHANNELS2LOAD/ I__NUMBER_OF_CHANNELS, I__CHANNELS
 
 IF (LHOOK) CALL DR_HOOK('READ_CRISCHANS',0,ZHOOK_HANDLE)
 
@@ -54,22 +58,22 @@ IF (LHOOK) CALL DR_HOOK('READ_CRISCHANS',0,ZHOOK_HANDLE)
   IOMASTER=1
   IF(MYPROC == IOMASTER .OR. .NOT.LECMWF) THEN
      ! Default values
-     I__number_of_channels = 0
-     DO IChan = 1, M__MaxCRISChans
-        I__channels(IChan) = IChan
+     I__NUMBER_OF_CHANNELS = 0
+     DO ICHAN = 1, M__MAXCRISCHANS
+        I__CHANNELS(ICHAN) = ICHAN
      ENDDO
-     I__Chans_Pack(0) = I__number_of_channels
-     I__Chans_Pack(1:M__MaxCRISChans) = I__channels
+     I__CHANS_PACK(0) = I__NUMBER_OF_CHANNELS
+     I__CHANS_PACK(1:M__MAXCRISCHANS) = I__CHANNELS
      ! Open file
      INIU1=NULUSR3
      WRITE(NULOUT,*)'READING CRISchans namelist file:'
      OPEN(INIU1,STATUS='OLD',FORM='FORMATTED',FILE='crischannels',IOSTAT=IOS)
      IF (IOS == 0) THEN
-        read(INIU1,NML=CHANNELS2LOAD,IOSTAT=IOS)
+        READ(INIU1,NML=CHANNELS2LOAD,IOSTAT=IOS)
         IF (IOS == 0) THEN
            WRITE(NULOUT,*)'CRISchannels READ OK'
-           I__Chans_Pack(0) = I__number_of_channels
-           I__Chans_Pack(1:M__MaxCRISChans) = I__channels
+           I__CHANS_PACK(0) = I__NUMBER_OF_CHANNELS
+           I__CHANS_PACK(1:M__MAXCRISCHANS) = I__CHANNELS
         ELSE
            WRITE(NULOUT,*)'ERROR reading CRISchans namelist file'
            KERR = 1
@@ -79,15 +83,15 @@ IF (LHOOK) CALL DR_HOOK('READ_CRISCHANS',0,ZHOOK_HANDLE)
   ENDIF
   IF(NPROC > 1 .AND. LECMWF) THEN
      ITAG=5555
-     CALL MPL_BROADCAST(I__Chans_Pack,KROOT=IOMASTER,KTAG=ITAG,&
+     CALL MPL_BROADCAST(I__CHANS_PACK,KROOT=IOMASTER,KTAG=ITAG,&
           & CDSTRING='READ_CRISCHANS:')
   ENDIF
-  I__number_of_channels = I__Chans_Pack(0)
-  I__channels = I__Chans_Pack(1:M__MaxCRISChans)
-  ALLOCATE(CRISCHAN(I__number_of_channels))
-  M__NumCRISChans = I__number_of_channels
-  CRISCHAN(:) = I__channels(1:I__number_of_channels)
-  MSENSOR_CHANCOUNT(MSENSOR_CRIS) = M__NumCRISChans
+  I__NUMBER_OF_CHANNELS = I__CHANS_PACK(0)
+  I__CHANNELS = I__CHANS_PACK(1:M__MAXCRISCHANS)
+  ALLOCATE(CRISCHAN(I__NUMBER_OF_CHANNELS))
+  M__NUMCRISCHANS = I__NUMBER_OF_CHANNELS
+  CRISCHAN(:) = I__CHANNELS(1:I__NUMBER_OF_CHANNELS)
+  MSENSOR_CHANCOUNT(INST_ID_CRIS) = M__NUMCRISCHANS
 
 IF (LHOOK) CALL DR_HOOK('READ_CRISCHANS',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_CRISCHANS

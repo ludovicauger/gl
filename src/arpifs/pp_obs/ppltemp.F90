@@ -1,4 +1,4 @@
-SUBROUTINE PPLTEMP(KPROMA,KST,KND,KFLEV,PGEO,PT,PXTEMP,LDTOP,PXGEO)
+SUBROUTINE PPLTEMP(YDSTA,KPROMA,KST,KND,KFLEV,PGEO,PT,PXTEMP,LDTOP,PXGEO)
 
 !**** *PPLTEMP* Compute the geopotential for a given temperature in a vertical profile
 
@@ -12,6 +12,7 @@ SUBROUTINE PPLTEMP(KPROMA,KST,KND,KFLEV,PGEO,PT,PXTEMP,LDTOP,PXGEO)
 
 !           EXPLICITE ARGUMENTS.
 !           --------------------
+!           YDSTA    : replaces YOMSTA%YRSTA                  (INPUT)
 !           KPROMA   : horizontal dimension.                  (INPUT)
 !           KST      : start of work.                         (INPUT)
 !           KND      : depth of work.                         (INPUT)
@@ -50,17 +51,18 @@ SUBROUTINE PPLTEMP(KPROMA,KST,KND,KFLEV,PGEO,PT,PXTEMP,LDTOP,PXGEO)
 !     --------------
 !        ORIGINAL : 2000-12-04
 !    R. El Khatib : 03-04-17 Extrapolation below surface.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!    M.Hamrud      01-Oct-2003 CY28 Cleaning
+!    T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !      -----------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMSTA   , ONLY : RDTDZ1   ,RZTROP   ,STZ      ,NLEXTRAP
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMSTA   , ONLY : TSTA,NLEXTRAP, RDTDZ1, RZTROP
 USE YOMCST   , ONLY : RG
 
 IMPLICIT NONE
 
+TYPE(TSTA), INTENT(IN)           :: YDSTA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
@@ -85,6 +87,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !              ---------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('PPLTEMP',0,ZHOOK_HANDLE)
+ASSOCIATE(STZ=>YDSTA%STZ)
 DO JLEV=2,KFLEV
   IF (STZ(JLEV) < RZTROP) THEN
     ILEVTOP=JLEV-1
@@ -143,11 +146,13 @@ DO JROF=KST,KND
     ENDIF
     PXGEO(JROF)=PGEO(JROF,ILEVB(JROF))+ZINCT*ZDP/ZDT
   ELSE
-    PXGEO(JROF)=PGEO(JROF,NLEXTRAP)+(PXTEMP-PT(JROF,NLEXTRAP))*RG/RDTDZ1
+    PXGEO(JROF)=PGEO(JROF,NLEXTRAP)+ &
+             & (PXTEMP-PT(JROF,NLEXTRAP))*RG/RDTDZ1
   ENDIF
 ENDDO
 
 !     -----------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('PPLTEMP',1,ZHOOK_HANDLE)
 END SUBROUTINE PPLTEMP

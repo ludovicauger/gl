@@ -1,5 +1,5 @@
 SUBROUTINE FPINTPHY(KFIELDS,KGPST,KGPEND,PROW,PBUF,KL0, &
- & KFPROMA,KFLDBUF,LDCLI,LDNIL,LDONE,KBLOCK)
+ & KS0,KFPROMA,KFLDBUF,LDCLI,LDNIL,LDONE,KBLOCK)
 
 !**** *FPINTPHY*  - FULL-POS horizontal interpolations of physical fields
 
@@ -20,6 +20,8 @@ SUBROUTINE FPINTPHY(KFIELDS,KGPST,KGPEND,PROW,PBUF,KL0, &
 !         PBUF     : buffer which contain the fields to interpolate.
 !         KL0      : indexes of the western points, from north to south :
 !                    4 points (nr13,7,9,15)
+!         KS0      : indexes of a column from north to south (KS0 is supposed to 
+!                    contains KL0, but extends over the whole halo height).
 !         KFPROMA  : length of the output row.
 !         KFLDBUF  : number of fields in input buffer
 !         LDCLI    : .T. if the field is overwritten by the climatology
@@ -63,6 +65,7 @@ SUBROUTINE FPINTPHY(KFIELDS,KGPST,KGPEND,PROW,PBUF,KL0, &
 !      K. Yessad: 28-02-2007 DM-features optimisations in FULL-POS
 !      K. Yessad (oct 2010): multi-linear interpolations.
 !      G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
+!      P.Marguinaud (Oct 2014): Interpolation of PREP fields
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -70,13 +73,17 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN    ,ONLY : NULOUT
 
-USE YOMAFN   , ONLY : GFP_PHYDS
+USE YOMAFN   , ONLY : GFP_PHYDS, NSFXMSK_BAS, NSFXMSK_CNT, RSFXUNDEF
 USE PTRFP4   , ONLY : YRQGFP
-USE YOMWFPDS , ONLY : LWSTD12  ,LWSTD04  ,LWLAN12  ,LWLAN04  , &
- & LWSEA12  ,LWSEA04
-USE YOMFPC   , ONLY : NFPINPHY ,NFPMASK  ,LFPML_STD,LFPML_LAN,LFPML_SEA
+USE YOMWFPDS , ONLY : LWSTD12  ,LWSTD04, &
+                    & LWLAN12  ,LWLAN04, &
+                    & LWSEA12  ,LWSEA04, &
+                    & NPSLSFX
+USE YOMFPC   , ONLY : NFPINPHY ,NFPMASK  ,LFPML_STD,LFPML_LAN,LFPML_SEA,NFPSFXINT
 USE YOMWFPB  , ONLY : WSTD12   ,WSTD04   ,WSTDML   , &
- & WLAN12   ,WLAN04   ,WLANML   ,WSEA12   ,WSEA04   ,WSEAML
+                    & WLAN12   ,WLAN04   ,WLANML   , &
+                    & WSEA12   ,WSEA04   ,WSEAML   , &
+                    & WSFXPS   ,SFXMSK
 USE YOMFPSC2 , ONLY : NFPBLOFF_DEP
 USE EINT_MOD , ONLY : YRFP
 
@@ -92,6 +99,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KGPEND
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PROW(KFPROMA,KFIELDS) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBUF(YRFP%NASLB1*KFLDBUF) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KL0(KFPROMA,YRFP%NSLWIDE+1) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KS0(KFPROMA,YRFP%NSLWIDE*2) 
 LOGICAL           ,INTENT(IN)    :: LDCLI(KFIELDS) 
 LOGICAL           ,INTENT(IN)    :: LDNIL(KFIELDS) 
 LOGICAL           ,INTENT(OUT)   :: LDONE(KFIELDS) 
@@ -125,6 +133,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "fpint12.intfb.h"
 #include "fpint4.intfb.h"
+#include "fpint4x.intfb.h"
+#include "fpavg.intfb.h"
+#include "fpnear.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -140,7 +151,12 @@ DO JF=1,KFIELDS
   LLINT (JF)=.NOT.(LDCLI(JF).OR.LDNIL(JF))
   LLMONO(JF)=GFP_PHYDS(ICOD)%LLMON
   LLMNMX(JF)=(GFP_PHYDS(ICOD)%INTER == 0).OR.(NFPINPHY == 0)
-  IMASK (JF)=MIN(GFP_PHYDS(ICOD)%IMASK,NFPMASK) ! a security
+  IF ((NSFXMSK_BAS+1 <= GFP_PHYDS(ICOD)%IMASK) .AND. (GFP_PHYDS(ICOD)%IMASK <= NSFXMSK_BAS+NSFXMSK_CNT)) THEN
+! This is a PREP field
+    IMASK (JF)=GFP_PHYDS(ICOD)%IMASK
+  ELSE
+    IMASK (JF)=MIN(GFP_PHYDS(ICOD)%IMASK,NFPMASK) ! a security
+  ENDIF
   IDER  (JF)=1
   IBOX  (JF)=1
 ENDDO
@@ -236,6 +252,41 @@ IF (ANY(LLDO)) THEN
   ENDIF
 ENDIF
 ! Signal SUPPLEMENTARY event
+DO JF=1,KFIELDS
+  LDONE(JF)=LDONE(JF).OR.LLDO(JF)
+ENDDO
+
+!*       4.2 INTERPOLATIONS WITH SURFEX MASKS
+
+! Fields that will be computed now :
+
+
+DO JF=1,KFIELDS
+  LLDO(JF)=(NSFXMSK_BAS+1 <= IMASK(JF)) .AND. (IMASK(JF) <= NSFXMSK_BAS+NSFXMSK_CNT).AND. LLINT(JF)
+ENDDO
+DO JF=1,KFIELDS
+  LLSKIP(JF)=.NOT.LLDO(JF)
+ENDDO
+
+IF (ANY (LLDO)) THEN
+  SELECT CASE (NFPSFXINT)
+    CASE (0)
+      IF (KBLOCK==1) WRITE (NULOUT,*) ' FPINTPHY: FPINT4 is called'
+      CALL FPINT4X(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDBUF,&
+       & KL0,WSFXPS (ISTB:IENB,1:4,1:16),NPSLSFX,LLSKIP,PBUF,PROW,RSFXUNDEF)
+    CASE (1)
+      IF (KBLOCK==1) WRITE (NULOUT,*) ' FPINTPHY: FPAVG is called'
+      CALL FPAVG(KFIELDS,NSFXMSK_CNT,KGPST,KGPEND,KFPROMA,KFLDBUF,IMASK-NSFXMSK_BAS,&
+                &KS0,LLSKIP,PBUF,SFXMSK(:,:,KBLOCK),RSFXUNDEF,PROW)
+    CASE (2)
+      IF (KBLOCK==1) WRITE (NULOUT,*) ' FPINTPHY: FPNEAR is called'
+      CALL FPNEAR(KFIELDS,NSFXMSK_CNT,KGPST,KGPEND,KFPROMA,KFLDBUF,IMASK-NSFXMSK_BAS,&
+                 &KS0,LLSKIP,PBUF,SFXMSK(:,:,KBLOCK),RSFXUNDEF,PROW)
+    CASE DEFAULT
+      CALL ABOR1('FPINTPHY: NO INTERPOLATOR FOUND - 1 !')
+  END SELECT
+ENDIF
+
 DO JF=1,KFIELDS
   LDONE(JF)=LDONE(JF).OR.LLDO(JF)
 ENDDO

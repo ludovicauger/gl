@@ -86,7 +86,7 @@
        INTEGER(KIND=JPIM) :: ix,ilength , ktdlen, kdlen
        REAL(KIND=JPRB) :: r, eps, rvind                               ! random number
        INTEGER(KIND=JPIM) :: iunit,iunit1,iret,ierr,iword
-       INTEGER(KIND=JPIM) :: nbytpw,kbufl,ioff,istart,iargc
+       INTEGER(KIND=JPIM) :: nbytpw,kbufl,ioff,istart
 
        CHARACTER(LEN=256) :: cfin, cfout
        CHARACTER(LEN=256), dimension(10)   :: carg
@@ -94,7 +94,7 @@
        CHARACTER(LEN=24), dimension(kelem) :: cunits
        CHARACTER(LEN=80), dimension(kvals) :: cvals
 
-       EXTERNAL :: bus012,pbbufr,pbwrite,iargc,getarg
+       EXTERNAL :: bus012,pbbufr,pbwrite,getarg
 
 
 
@@ -103,7 +103,7 @@
 
       cfin=' '
       cfout=' '
-      narg=iargc()
+      narg=COMMAND_ARGUMENT_COUNT()
 
       if(narg < 4) then
          print*,'Usage -- bufr_merge -i inputfile -o outputfile'

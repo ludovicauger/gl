@@ -42,91 +42,168 @@ program rttov_scatt_make_coef
 !   1.2     23/04/2009   changed field PSD treatement to Field '07 instead of Field '05
 !                        giving choice between tropical and mid latitude regime (Amy Doherty)
 !   1.3     12/03/2010   Optimisation and restructuring (Alan Geer)
+!   1.4     02/03/2011   More of the above + extra choices for snow (Alan Geer)
+!   1.5     15/03/2013   Fully-flexible PSD, shape and density options (Alan Geer)
 
 !**************************************************************************
 
 use parkind1, only: jprb, jpim, jplm
 
-use mod_mie, only: n_temp, n_type, n_lwc, n_dia, &
-                  pi, density_air, density_ice, cm2km,&
-                  i_totalice, temp_offset, &
-                  i_snow, i_graupel, i_aggregate, get_lwc, lmax
+use mod_mie, only: n_temp, n_type, n_lwc, n_dia, pi, &
+                   temp_offset, lmax, i_snow
 
 implicit none
 
 real (kind=jprb)    :: f_ghz, fc_ghz, df_ghz
-real (kind=jprb)    :: temp, lwc
+real (kind=jprb)    :: temp
 real (kind=jprb)    :: perm_re, perm_im
 real (kind=jprb)    :: wavelength, znorm
-real (kind=jprb)    :: ext, sct, asm, bsct
-integer (kind=jpim) :: i_freq, j_freq, i_type, i_mtype, i_temp, i_lwc, i_dia, n_band, i_band
+real (kind=jprb)    :: tq_ext, tq_sct, tq_asm, tq_bsct ! Not used except to help loading Liu(2008) parameters
+integer :: nargs
+integer (kind=jpim) :: i_freq, j_freq, i_type, i_mtype, i_temp, i_dia, n_band, i_band
 integer (kind=jpim) :: n_freq, n_sensor
-integer (kind=jpim) :: dens, psd
+integer (kind=jpim) :: is_loaded
 complex (kind=jprb) :: k, perm_wat
-logical (kind=jplm) :: ll_melt, ll_dsd
-character :: regime
-character (len=lmax) :: cin
-!
+logical (kind=jplm) :: ll_melt, ll_dsd, ll_liu_dda
+
+character(len=lmax) :: line
+character(len=lmax) :: output_dir
+character(len=lmax) :: arg
+character(len=lmax) :: input_file
+
 integer (kind=jpim) :: m_type 
 integer (kind=jpim), allocatable, dimension (:) :: id_type 
+character, allocatable, dimension (:) :: regime
+integer (kind=jpim), allocatable, dimension (:) :: dens, psd, liu_habit
 
-real (kind=jprb), dimension (:,:,:,:), allocatable :: ext_tab    , ssa_tab    , asm_tab    , zef_tab
-real (kind=jprb), dimension (n_type,n_temp,n_lwc)  :: ext_tab_bnd, ssa_tab_bnd, asm_tab_bnd, zef_tab_bnd
+real (kind=jprb), dimension (:,:,:,:), allocatable :: ext_tab, ssa_tab, asm_tab, zef_tab
+real (kind=jprb), dimension (:), allocatable :: ext_wc, ssa_wc, asm_wc, zef_wc
 
 !* Interface blocks
 #include "convert_mietable.intfb.h"
-#include "mie_one_wc.intfb.h"
+#include "mie_one_temp.intfb.h"
 #include "perm_water.intfb.h"
+#include "liu_dda.intfb.h"
 
-!*Open input file
-open (10, file = './channels.dat', status = 'old')
+!-------------------------------------------------------------------------------
 
-do ! Find header
-  read (10,*) cin
-  if ( trim(cin) == 'HEADER' ) exit
+!------------------------
+! Read configuration file
+!------------------------
+
+! Use default file name 'channels.dat' unless one is specified on the command
+! line.
+
+nargs = command_argument_count()
+if ( nargs > 0 ) then
+  call get_command_argument(1,input_file)
+else
+  input_file = 'channels.dat'
+end if
+
+open(10, file = input_file, status = 'old')
+
+print '(a)', 'Reading configuration file ' // trim(input_file) // '...'
+
+! Look for the header
+
+do
+  read (10,*) line
+  if ( line == 'HEADER' ) exit
 enddo
-read (10,*) cin
-read (10,*) cin
+
+read (10,*)
+read (10,'(a500)') output_dir
 read (10,*) n_freq
 read (10,*) n_sensor
-read (10,*) m_type 
+read (10,*) m_type
 allocate(id_type(m_type))
+allocate(liu_habit(m_type))
+allocate(dens(m_type))
+allocate(psd(m_type))
+allocate(regime(m_type))
 read (10,*) id_type 
-read (10,*) cin
-read (10,*) cin
+read (10,*)
+read (10,*)
 read (10,*) ll_melt 
-read (10,*) cin
-read (10,*) cin
-read (10,*) cin
-read (10,*) cin
 read (10,*) ll_dsd
-read (10,*) cin
+read (10,*) 
+read (10,*) 
+read (10,*) liu_habit
+read (10,*)
+read (10,*) 
+read (10,*) 
+read (10,*) 
 read (10,*) dens
+read (10,*) 
 read (10,*) psd
+read (10,*) 
 read (10,*) regime
 
-allocate (ext_tab(n_freq,n_type,n_temp,n_lwc)) 
-allocate (ssa_tab(n_freq,n_type,n_temp,n_lwc)) 
-allocate (asm_tab(n_freq,n_type,n_temp,n_lwc))
-allocate (zef_tab(n_freq,n_type,n_temp,n_lwc))
+print '(a)', 'Config:'
+print '(a)', ' Output dir = ' // trim(output_dir)
+print '(a,i0)', ' Number of frequencies = ', n_freq
+print '(a,i0)', ' Number of sensors = ', n_sensor
+print '(a,i0)', ' Number of hydrometeor types = ', m_type
+print '(a,l1)', ' Melting layer = ', ll_melt
+print '(a,l1)', ' Parameterized n0 = ', ll_dsd
+print '(a,12(i0,1x))', ' Hydrometeor IDs = ', id_type
+print '(a,12(i0,1x))', ' Liu habits = ', liu_habit
+print '(a,12(i0,1x))', ' Density scheme = ', dens
+print '(a,12(i0,1x))', ' PSD = ', psd
+print '(a,12(a1,1x))', ' PSD Regime = ', regime
 
-do ! Find frequencies
-  read (10,*) cin
-  if ( trim(cin) == 'FREQUENCIES' ) exit
-enddo
-read (10,*) cin
+! Find frequencies
 
-! loop (1) over frequencies 
+do
+  read (10,*) line
+  if ( line == 'FREQUENCIES' ) exit
+end do
+
+read (10,*)
+
+
+!---------------------
+! Calculate Mie tables
+!---------------------
+
+print '(a)', 'Calculating Mie tables...'
+
+! Initialize Mie table arrays
+
+allocate(ext_tab(n_freq,m_type,n_temp,n_lwc)) 
+allocate(ssa_tab(n_freq,m_type,n_temp,n_lwc)) 
+allocate(asm_tab(n_freq,m_type,n_temp,n_lwc))
+allocate(zef_tab(n_freq,m_type,n_temp,n_lwc))
+ssa_tab = 0.0
+ext_tab = 0.0
+asm_tab = 0.0
+zef_tab = 0.0
+
+! Initialize arrays over water content
+
+allocate(ext_wc(n_lwc)) 
+allocate(ssa_wc(n_lwc)) 
+allocate(asm_wc(n_lwc))
+allocate(zef_wc(n_lwc))
+
+is_loaded = 0_jpim
+
+! Force Liu DDA parameters to be read into memory (not threadsafe, so should not be done later)
+if ( any(liu_habit >= 0) ) then
+  call liu_dda(100.0_jprb, 250.0_jprb, 0_jpim, 1e-3_jprb, tq_ext, tq_sct, tq_asm, tq_bsct, is_loaded)
+end if
+
+! Loop (1) over frequencies
+
 do i_freq = 1, n_freq
 
-  ! read in from channels.dat
+  ! read next line of frequency data from configuration file
   read (10,*) j_freq, fc_ghz, n_band, df_ghz
-   
-  ssa_tab_bnd (:,:,:) = 0.0_jprb
-  ext_tab_bnd (:,:,:) = 0.0_jprb
-  asm_tab_bnd (:,:,:) = 0.0_jprb
-  zef_tab_bnd (:,:,:) = 0.0_jprb
-   
+
+  write(*,'(a,i0,a,i0,a,f8.3,a)') &
+    'Freq ', i_freq, ' of ', n_freq, ': ', fc_ghz, ' GHz'
+
   !* radar reflectivity norm. factor
   wavelength = 29.997_jprb / fc_ghz  
   call perm_water (fc_ghz, 273.0_jprb, perm_re, perm_im)
@@ -134,68 +211,75 @@ do i_freq = 1, n_freq
   k        = (perm_wat - 1.0_jprb) / (perm_wat + 2.0_jprb)
   znorm    = 1.0e+12 * wavelength ** 4.0_jprb / (pi ** 5.0_jprb * abs (k) ** 2.0_jprb)
 
-  !  loop (2) over bands
-  do i_band = 1, n_band 
+  ! Loop (2) over bands
 
-    ! if the instrument channel has side bands calculate freqs of these based on info read in from channels.dat
-    ! then calculate the scattering coefs for each band add them together and divide by number of bands to get
-    ! coefs for channel.
+  do i_band = 1, n_band
+
+    ! If the instrument channel has side bands, calculate freqs of these based
+    ! on info read in from channels.dat then calculate the scattering coefs for
+    ! each band add them together and divide by number of bands to get coefs
+    ! for channel.
+
     if (n_band > 1) then
       f_ghz = fc_ghz + (2 * i_band - 3) * df_ghz
+      write(*,'(2(a,i0),a,f8.3)') ' Band ', i_band, ' of ', n_band, ': ', f_ghz
     else
       f_ghz = fc_ghz
+      write(*,'(a)') ' Band 1 of 1'
     end if
 
-    ! loop (3) over hydrometeor types 
+    ! Loop (3) over hydrometeor types
+
     do i_mtype = 1, m_type
+
       i_type = id_type(i_mtype)
 
-      write(*,*) i_freq, ' freq of ', n_freq, ';', i_band, ' band of ', n_band, ';', i_type, ' type of ', n_type
-      
-      ! loop (4) over temperatures 
+      write(*,'(2(a,i0))') '  Hydrometeor type ', i_type, ' of ', n_type
+
+      ! Loop (4) over temperatures. Allow this loop to use multiple threads to
+      ! speed computation.
+
+      !$OMP PARALLEL DO PRIVATE( temp ) 
       do i_temp = 1, n_temp
 
         temp = temp_offset(i_type) + i_temp
 
-        !$OMP PARALLEL DO PRIVATE( lwc, ext, sct, asm, bsct ) 
-        do i_lwc = 1, n_lwc
+        ! Compute scattering parameters for this temperature, hydrometeor type and frequency
+        call mie_one_temp (temp, wavelength, f_ghz, i_type, dens(i_mtype), psd(i_mtype), regime(i_mtype), &
+          & ll_melt, ll_dsd, liu_habit(i_mtype), is_loaded, &
+          & ext_wc, ssa_wc, asm_wc, zef_wc)
 
-          lwc = get_lwc(i_lwc)
-
-          call mie_one_wc( lwc, temp, wavelength, f_ghz, i_type, psd, dens, regime, &
-            & (ll_melt .and. i_temp == 70), ll_dsd, ext, sct, asm, bsct)
-
-          ssa_tab_bnd (i_type,i_temp,i_lwc) = ssa_tab_bnd (i_type,i_temp,i_lwc) + sct / ext 
-          ext_tab_bnd (i_type,i_temp,i_lwc) = ext_tab_bnd (i_type,i_temp,i_lwc) + ext * cm2km
-          asm_tab_bnd (i_type,i_temp,i_lwc) = asm_tab_bnd (i_type,i_temp,i_lwc) + asm
-          zef_tab_bnd (i_type,i_temp,i_lwc) = zef_tab_bnd (i_type,i_temp,i_lwc) + bsct
- 
-        end do 
-        !$OMP END PARALLEL DO 
+        ssa_tab(i_freq,i_mtype,i_temp,:) = ssa_tab(i_freq,i_mtype,i_temp,:) + ssa_wc
+        ext_tab(i_freq,i_mtype,i_temp,:) = ext_tab(i_freq,i_mtype,i_temp,:) + ext_wc
+        asm_tab(i_freq,i_mtype,i_temp,:) = asm_tab(i_freq,i_mtype,i_temp,:) + asm_wc
+        zef_tab(i_freq,i_mtype,i_temp,:) = zef_tab(i_freq,i_mtype,i_temp,:) + zef_wc
 
       end do !(4)
+      !$OMP END PARALLEL DO
 
     end do !(3)
 
-    write (*,*) ' Side-band Frequency: ', f_ghz
   end do !(2)
-  ssa_tab (i_freq,:,:,:) =  ssa_tab_bnd (:,:,:) / n_band
-  ext_tab (i_freq,:,:,:) =  ext_tab_bnd (:,:,:) / n_band
-  asm_tab (i_freq,:,:,:) =  asm_tab_bnd (:,:,:) / n_band
-  zef_tab (i_freq,:,:,:) =  10.0_jprb * log10 (znorm * zef_tab_bnd (:,:,:) / n_band)
 
-   
-  write (*,*) ' Center Frequency: ', fc_ghz 
+  ! Divide arrays by number of sidebands
+
+  ssa_tab(i_freq,:,:,:) =  ssa_tab(i_freq,:,:,:) / n_band
+  ext_tab(i_freq,:,:,:) =  ext_tab(i_freq,:,:,:) / n_band
+  asm_tab(i_freq,:,:,:) =  asm_tab(i_freq,:,:,:) / n_band
+  where( zef_tab(i_freq,:,:,:) > 0.0 )
+    zef_tab(i_freq,:,:,:) =  10.0_jprb * log10 (znorm * zef_tab(i_freq,:,:,:) / n_band)
+  end where
+
 end do !(1)
 
 close(10)
 
-call convert_mietable( ext_tab, ssa_tab, asm_tab, dens, psd, regime )
+!---------------------------
+! Write Mie table data files
+!---------------------------
 
-deallocate(asm_tab)
-deallocate(ssa_tab)
-deallocate(ext_tab)
-deallocate(zef_tab)
+call convert_mietable(input_file, ext_tab, ssa_tab, asm_tab)
 
-stop
+deallocate(asm_tab, ssa_tab, ext_tab, zef_tab, id_type, liu_habit, psd, dens, regime)
+
 end program rttov_scatt_make_coef

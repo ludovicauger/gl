@@ -2,7 +2,9 @@
 MODULE getval_module
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
+#ifndef B2O_STANDALONE
 USE odb_module
+#endif
 
  implicit none
 
@@ -47,8 +49,8 @@ USE odb_module
  INTEGER(KIND=JPIM)   :: g_rawra
  INTEGER(KIND=JPIM)   :: g_cllqw
  INTEGER(KIND=JPIM)   :: g_scatss
- INTEGER(KIND=JPIM)   :: g_scatff
- INTEGER(KIND=JPIM)   :: g_scatdd
+ INTEGER(KIND=JPIM)   :: g_scatu
+ INTEGER(KIND=JPIM)   :: g_scatv
  INTEGER(KIND=JPIM)   :: g_o3lay
  INTEGER(KIND=JPIM)   :: g_height
  INTEGER(KIND=JPIM)   :: g_apdss
@@ -66,11 +68,11 @@ USE odb_module
  INTEGER(KIND=JPIM)   :: g_tsts
  INTEGER(KIND=JPIM)   :: g_bend_angle
  INTEGER(KIND=JPIM)   :: g_aerod
- INTEGER(KIND=JPIM)   :: g_grg1
- INTEGER(KIND=JPIM)   :: g_grg2
- INTEGER(KIND=JPIM)   :: g_grg3
- INTEGER(KIND=JPIM)   :: g_grg4
- INTEGER(KIND=JPIM)   :: g_grg5
+ INTEGER(KIND=JPIM)   :: g_chem1
+ INTEGER(KIND=JPIM)   :: g_chem2
+ INTEGER(KIND=JPIM)   :: g_chem3
+ INTEGER(KIND=JPIM)   :: g_chem4
+ INTEGER(KIND=JPIM)   :: g_chem5
  INTEGER(KIND=JPIM)   :: g_ghg1
  INTEGER(KIND=JPIM)   :: g_ghg2
  INTEGER(KIND=JPIM)   :: g_ghg3
@@ -91,6 +93,9 @@ USE odb_module
  INTEGER(KIND=JPIM)   :: g_ralt_swh
  INTEGER(KIND=JPIM)   :: g_ralt_sws
  INTEGER(KIND=JPIM)   :: g_binary_snow_cover
+ INTEGER(KIND=JPIM)   :: g_humidity_mixing_ratio
+ INTEGER(KIND=JPIM)   :: g_airframe_icing
+ INTEGER(KIND=JPIM)   :: g_turbulence_index
 
 contains 
 
@@ -102,6 +107,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 INTEGER(KIND=JPIM), intent(in) :: h
 
+#ifndef B2O_STANDALONE
 g_gpheight=ODB_getval(h,'$gpheight')
 g_pressure=ODB_getval(h,'$pressure')
 g_tovs_cha=ODB_getval(h,'$tovs_cha')
@@ -140,8 +146,8 @@ g_rawbt=ODB_getval(h,'$rawbt')
 g_rawra=ODB_getval(h,'$rawra')
 g_cllqw=ODB_getval(h,'$cllqw')
 g_scatss=ODB_getval(h,'$scatss')
-g_scatff=ODB_getval(h,'$scatff')
-g_scatdd=ODB_getval(h,'$scatdd')
+g_scatu=ODB_getval(h,'$scatu')
+g_scatv=ODB_getval(h,'$scatv')
 g_o3lay=ODB_getval(h,'$o3lay')
 g_height=ODB_getval(h,'$height')
 g_ww=ODB_getval(h,'$ww')
@@ -159,11 +165,11 @@ g_vv=ODB_getval(h,'$vv')
 g_apdss=ODB_getval(h,'$apdss')
 g_bend_angle=ODB_getval(h,'$bend_angle')
 g_aerod=ODB_getval(h,'$aerod')
-g_grg1=ODB_getval(h,'$grg1')
-g_grg2=ODB_getval(h,'$grg2')
-g_grg3=ODB_getval(h,'$grg3')
-g_grg4=ODB_getval(h,'$grg4')
-g_grg5=ODB_getval(h,'$grg5')
+g_chem1=ODB_getval(h,'$chem1')
+g_chem2=ODB_getval(h,'$chem2')
+g_chem3=ODB_getval(h,'$chem3')
+g_chem4=ODB_getval(h,'$chem4')
+g_chem5=ODB_getval(h,'$chem5')
 g_ghg1=ODB_getval(h,'$ghg1')
 g_ghg2=ODB_getval(h,'$ghg2')
 g_ghg3=ODB_getval(h,'$ghg3')
@@ -186,8 +192,102 @@ g_ralt_sws=ODB_getval(h,'$ralt_sws')
 g_rawbt_clear=ODB_getval(h,'$rawbt_clear')
 g_rawbt_cloudy=ODB_getval(h,'$rawbt_cloudy') 
 g_binary_snow_cover=ODB_getval(h,'$binary_snow_cover') 
+g_humidity_mixing_ratio=ODB_getval(h, '$humidity_mixing_ratio')
+g_airframe_icing=ODB_getval(h, '$airframe_icing')
+g_turbulence_index=ODB_getval(h, '$turbulence_index')
 
-return
+#else
+
+g_pressure = 1
+g_gpheight = 2
+g_tovs_cha = 3
+g_scat_cha = 4
+g_imp_param = 6
+g_cha_number = 7
+g_cha_wavelength = 8
+g_cha_frequency = 9
+
+g_u  =  3
+g_v  =  4
+g_z  =  1
+g_dz  =  57
+g_rh  =  29
+g_pwc  =  9
+g_rh2m  =  58
+g_t  =  2
+g_td  =  59
+g_t2m  =  39
+g_td2m  =  40
+g_ptend  =  30
+g_w  =  60
+g_ww  =  61
+g_vv  =  62
+g_ch  =  63
+g_cm  =  64
+g_cl  =  65
+g_nh  =  66
+g_nn  =  67
+g_sdepth  =  71
+g_trtr  =  79
+g_rr  =  80
+g_vs  =  82
+g_ds  =  83
+g_n  =  91
+g_sfall  =  92
+g_ps  =  110
+g_dd  =  111
+g_ff  =  112
+g_rawbt  =  119
+g_rawra  =  120
+g_scatss  =  122
+g_u10m  =  41
+g_v10m  =  42
+g_cllqw  =  123
+g_scatv  =  124
+g_scatu  =  125
+g_q  =  7
+g_vt  =  56
+g_o3lay  =  206
+g_height  =  156
+g_w2  =  160
+g_cpt  =  130
+g_tsts  =  12
+g_apdss  =  128
+g_bend_angle  =  162
+g_los  =  187
+g_aerod  =  174
+g_chem1  =  181
+g_chem2  =  182
+g_chem3  =  183
+g_chem4  =  184
+g_chem5  =  185
+g_cod  =  175
+g_rao  =  176
+g_od  =  177
+g_rfltnc  =  178
+g_nsoilm  =  179
+g_soilm  =  180
+#ifdef BOM
+g_flgt_phase  =  201
+#endif
+g_ghg1  =  186
+g_ghg2  =  188
+g_ghg3  =  189
+g_bt_real  =  190
+g_bt_imaginary  =  191
+g_prc  =  202
+g_lnprc  =  203
+g_libksc  =  222
+g_ralt_swh  =  220
+g_ralt_sws  =  221
+g_rawbt_clear  =  193
+g_rawbt_cloudy  =  194
+g_binary_snow_cover = 223
+g_humidity_mixing_ratio = 226
+g_airframe_icing = 227
+g_turbulence_index = 228
+
+#endif
 
 end subroutine getval
 END MODULE getval_module

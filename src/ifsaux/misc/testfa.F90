@@ -1,5 +1,6 @@
 ! Jan-2011 P. Marguinaud Interface to thread-safe FA
 ! R. El Khatib 30-Mar-2012 2nd argument to FANMSG + changed into S/P
+! P. Marguinaud Nov-2014  Add OP action
 SUBROUTINE TESTFA
 USE FA_MOD, ONLY : NEW_FA_DEFAULT, FA_COM_DEFAULT, FREE_FA, JPNIIL
 USE LFIMOD, ONLY : LFICOM_DEFAULT, FREE_LFI
@@ -29,6 +30,7 @@ USE LFI_PRECISION
 !        Programme *TESTFA* - programme interactif de test
 !     des interfaces de fichier ARPEGE.
 !
+#include "facilo.h"
 !
 !
 ! Nombre maximal de valeurs dans un champ ARPEGE traite par testfa
@@ -53,7 +55,8 @@ USE LFI_PRECISION
       INTEGER ILNOMA, IDECAL, IAUXIL, IFACTM, IFACMD, IRANGC, IVAL, IOPT
 !
       INTEGER INLOPA (FA%JPXPAH), INOZPA (FA%JPXIND), IDATEF (FA%JPLDAT)
-      INTEGER ICODPA (6)
+      INTEGER ICODPA (8)
+      INTEGER IUNIT
       INTEGER (KIND=JPDBLE) IVALCO (2+JPXVAL)
 !
       REAL (KIND=JPDBLR) ZPIS2, ZSLAPO, ZCLOPO, ZSLOPO, ZCODIL, ZPREFE
@@ -77,18 +80,30 @@ USE LFI_PRECISION
 !
       EQUIVALENCE (IVALCO,ZVALCO)
       CHARACTER(LEN=FA%JPXNOM) CLNOMA
-
+!
+      REAL (KIND=JPDBLR) ZOP1, ZOP2
+      CHARACTER (LEN=32)  CLOP1, CLOP, CLOP2
+!
+      INTEGER(KIND=JPIM) :: IARGC
+      CHARACTER (LEN=256) :: CLINPUT
 !
 !
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('DOTESTFA',0,ZHOOK_HANDLE)
+
+      INPUT=5
+      IF (IARGC () >= 2) THEN
+        CALL GETARG (2, CLINPUT)
+        CLOSE (INPUT) 
+        OPEN (INPUT, FILE=TRIM (CLINPUT))
+      ENDIF
+
 
       IDATEF = (/ 1990,  2, 15, 12,  0,   1,  0, 24,   1, 0, 0 /)
 
       ZPIS2=ASIN (1.)
       IREP=JPNIIL
       FA%NFIOUV=0
-      INPUT=5
 !
    10 CONTINUE
 !
@@ -104,6 +119,43 @@ USE LFI_PRECISION
      &  '/// ARRET D''EXECUTION DU PROGRAMME DE TEST PAR ORDRE ''STOP'''
         GOTO 1000
 !
+      ELSEIF (CLOPER.EQ.'GRTW') THEN
+        PRINT *,'Numero d''unite logique'
+        READ (UNIT=INPUT,FMT=*,END=100) IUNIT
+        CALL FAGRTW (IREP, IUNIT)
+        CLOSE (IUNIT)
+      ELSEIF (CLOPER.EQ.'GRTR') THEN
+        PRINT *,'Numero d''unite logique'
+        READ (UNIT=INPUT,FMT=*,END=100) IUNIT
+        CALL FAGRTR (IREP, IUNIT)
+        CLOSE (IUNIT)
+      ELSEIF (CLOPER.EQ.'OP') THEN
+        READ (UNIT=INPUT,FMT=*,END=100) CLOP1, CLOP, CLOP2
+        IF (CLOP1 == 'ZTAB') THEN
+          READ (CLOP2, *) ZOP2
+          SELECT CASE (CLOP)
+            CASE ('+')
+              ZTAB = ZTAB + ZOP2
+            CASE ('-')
+              ZTAB = ZTAB - ZOP2
+            CASE ('*')
+              ZTAB = ZTAB * ZOP2
+            CASE ('/')
+              ZTAB = ZTAB / ZOP2
+          END SELECT
+        ELSEIF (CLOP2 == 'ZTAB') THEN
+          READ (CLOP1, *) ZOP1
+          SELECT CASE (CLOP)
+            CASE ('+')
+              ZTAB = ZOP1 + ZTAB
+            CASE ('-')
+              ZTAB = ZOP1 - ZTAB
+            CASE ('*')
+              ZTAB = ZOP1 * ZTAB
+            CASE ('/')
+              ZTAB = ZOP1 / ZTAB
+          END SELECT
+        ENDIF
       ELSEIF (CLOPER.EQ.'CLOS') THEN
   101   PRINT *,'Numero d''unite logique ?'
         READ (UNIT=INPUT,FMT=*,END=100) INULOG
@@ -252,6 +304,13 @@ USE LFI_PRECISION
         READ (UNIT=INPUT,FMT=*,END=100)      &
      &    INUMER,CLPREF,INIVAU,CLSUFF,LLCOSP
         CALL FACILE (IREP,INUMER,CLPREF,INIVAU,CLSUFF,ZTAB,LLCOSP)
+!
+      ELSEIF (CLOPER.EQ.'CILO') THEN
+!
+        PRINT *,'INUMER, CLPREF, INIVAU, CLSUFF, LLCOSP ?'
+        READ (UNIT=INPUT,FMT=*,END=100)      &
+     &    INUMER,CLPREF,INIVAU,CLSUFF,LLCOSP
+        CALL FACILO (IREP,INUMER,CLPREF,INIVAU,CLSUFF,ZTAB,LLCOSP)
 !
       ELSEIF (CLOPER.EQ.'DECO') THEN
 !
@@ -631,7 +690,7 @@ USE LFI_PRECISION
         READ (UNIT=INPUT,FMT=*,END=100) I1, I2, I3
         I1=MAX (1, MIN (JPXVAL,I1))
         I2=MAX (1, MIN (JPXVAL,I2))
-        PRINT *,(ZTAB(J),J=I1,I2,I3)
+        PRINT '(E30.18)', (ZTAB(J),J=I1,I2,I3)
       ELSEIF (CLOPER.EQ.'INIT') THEN
         GOTO 10
 !
@@ -740,5 +799,3 @@ USE LFI_PRECISION
 END SUBROUTINE DOTESTFA
 
 END SUBROUTINE TESTFA
-
-

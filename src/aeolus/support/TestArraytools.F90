@@ -19,6 +19,7 @@ program TestArraytools
   ! 21-Mar-2012 J. de Kloe  convert a REALACC into a REALABSACC
   !                         for the 3rd matrix inversion test
   ! 20-Jun_2012 J. de Kloe  move to finvert_simple
+  ! 25-Feb-2014 J. de Kloe  add explicit r8_ type kind to cmplx() call
 
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   Use Arraytools
@@ -158,8 +159,8 @@ program TestArraytools
   teststr = write_complex_number(c1)
   print *,"c1 = ",trim(teststr)
   r2 = r1 - 0.5_r8_
-  c1=cmplx(r1,r2) ! this converts to default kind complex i.e. r4_ !!!
-                  ! even though the result is stored in a r8_ type complex
+  c1=cmplx(r1,r2,r8_) ! this converts to default kind complex i.e. r4_ !!!
+                      ! even though the result is stored in a r8_ type complex
   print *,"r2 = ",r2
   print *,"ENDREALACC"
   print *,"REALACC(6)"

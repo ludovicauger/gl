@@ -28,7 +28,9 @@ SUBROUTINE rttov_init_pccomp( pccomp )
 !   Software Standards: "European Standards for Writing and
 !     Documenting Exchangeable Fortran 90 Code".
   USE rttov_types, ONLY : rttov_pccomp
+!INTF_OFF
   USE parkind1, ONLY : jprb
+!INTF_ON
   IMPLICIT NONE
   TYPE(rttov_pccomp), INTENT(INOUT) :: pccomp
 !INTF_END
@@ -38,7 +40,7 @@ SUBROUTINE rttov_init_pccomp( pccomp )
     IF (Associated(pccomp%bt_pccomp)) THEN
       pccomp%bt_pccomp = 0._jprb
     ENDIF
-    IF (Associated(pccomp%clear_pccomp)) THEN
-      pccomp%clear_pccomp = 0._jprb
+    IF (Associated(pccomp%total_pccomp)) THEN
+      pccomp%total_pccomp = 0._jprb
     ENDIF
 END SUBROUTINE 

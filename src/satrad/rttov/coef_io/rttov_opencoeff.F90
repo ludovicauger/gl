@@ -65,6 +65,7 @@ Subroutine rttov_opencoeff (&
 
 !INTF_END
 
+#include "rttov_errorreport.intfb.h"
 
 
 
@@ -154,7 +155,7 @@ TRY
      ! -- If data file does not exist, return an error
 
      If ( .Not. existence ) err = errorstatus_fatal
-     THROWM( ERR .NE. 0, "Coefficient file "//TRIM(coeffname)//" not found" )
+     THROWM( ERR .NE. 0, "Coefficient file"//TRIM(coeffname)//" not found" )
 
      ! -- Set OPEN keywords for reading
      file_status = 'OLD   '
@@ -164,7 +165,7 @@ TRY
 
      ! -- If data file does exist, output a warning message
      If ( existence ) Then
-        INFO( "Coefficient file "//TRIM(coeffname)//" overwrite")
+        INFO( "Coefficient file"//TRIM(coeffname)//" will be overwritten")
      End If
 
      ! -- Set OPEN keywords for writing

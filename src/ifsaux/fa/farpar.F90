@@ -1,8 +1,8 @@
 ! Oct-2012 P. Marguinaud 64b LFI
 ! Jan-2011 P. Marguinaud Thread-safe FA
 SUBROUTINE FARPAR_MT64                                         &
-&                     (FA,  KREP, CDPREF, CDSUFF, KCODPA, KNUM )
-USE FA_MOD, ONLY : FA_COM, JPNIIL
+&                     (FA,  KREP, CDPREF, CDSUFF, KCODPA, KNUM)
+USE FA_MOD, ONLY : FA_COM, JPNIIL, FAGR1TAB
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 USE LFI_PRECISION
@@ -33,11 +33,13 @@ IMPLICIT NONE
 !
 TYPE(FA_COM) :: FA
 INTEGER (KIND=JPLIKB) KREP, KNUM
-INTEGER (KIND=JPLIKB) KCODPA(KNUM,6)
+INTEGER (KIND=JPLIKB) KCODPA(KNUM,8)
 !
 CHARACTER (LEN=*) CDPREF(KNUM), CDSUFF(KNUM)
 !
-INTEGER (KIND=JPLIKB) J, JJ, INUMER, INIMES, JMEM
+TYPE (FAGR1TAB), POINTER :: YLGR1TAB (:)
+!
+INTEGER (KIND=JPLIKB) J, JJ, INUMER, INIMES, JMEM, IMEM (KNUM), IADD
 CHARACTER(LEN=FA%JPLMES) CLMESS 
 CHARACTER(LEN=FA%JPLSPX) CLNSPR
 
@@ -60,21 +62,21 @@ IF (KNUM.LT.1) THEN
 ENDIF
 DO J = 1,KNUM
   IF ( INT (LEN_TRIM(CDPREF(J)), JPLIKB).LE.0 .OR.           &
-&       INT (LEN_TRIM(CDPREF(J)), JPLIKB).GT.FA%JPXPRF ) THEN
+&      INT (LEN_TRIM(CDPREF(J)), JPLIKB).GT.FA%JPXPRF ) THEN
     KREP=-129
     IF (FA%LFAMOP) THEN
-      WRITE (UNIT=FA%NULOUT,FMT=*)                               &
+      WRITE (UNIT=FA%NULOUT,FMT=*)                                &
 &              'FARPAR: Longueur du prefixe ',CDPREF(J),          &
 &              ' incorrecte : ',INT (LEN_TRIM(CDPREF(J)), JPLIKB)
     ENDIF
     GOTO 1001
   ENDIF
   IF ( INT (LEN_TRIM(CDSUFF(J)), JPLIKB).LE.0 .OR.     &
-&       INT (LEN_TRIM(CDSUFF(J)), JPLIKB).GT.FA%JPXNOM- &
-&       INT (LEN_TRIM(CDPREF(J)), JPLIKB) ) THEN
+&      INT (LEN_TRIM(CDSUFF(J)), JPLIKB).GT.FA%JPXNOM- &
+&      INT (LEN_TRIM(CDPREF(J)), JPLIKB) ) THEN
     KREP=-129
     IF (FA%LFAMOP) THEN
-      WRITE (UNIT=FA%NULOUT,FMT=*)                               &
+      WRITE (UNIT=FA%NULOUT,FMT=*)                                &
 &              'FARPAR: Longueur du suffixe ',CDSUFF(J),          &
 &              ' incorrecte : ',INT (LEN_TRIM(CDSUFF(J)), JPLIKB)
     ENDIF
@@ -84,7 +86,7 @@ DO J = 1,KNUM
     IF (KCODPA(J,JJ).LT.1 .OR. KCODPA(J,JJ).GT.255) THEN
       KREP=-129
       IF (FA%LFAMOP) THEN
-        WRITE (UNIT=FA%NULOUT,FMT=*)                    &
+        WRITE (UNIT=FA%NULOUT,FMT=*)                     &
 &                'FARPAR: descripteur GRIB num ',JJ,     &
 &                ' pour le parametre num ',J,' ( ',      &
 &                CDPREF(J)//CDSUFF(J),' ) incorrect : ', &
@@ -96,7 +98,7 @@ DO J = 1,KNUM
   IF (KCODPA(J,6).LT.0 .OR. KCODPA(J,6).GT.124) THEN
     KREP=-129
     IF (FA%LFAMOP) THEN
-      WRITE (UNIT=FA%NULOUT,FMT=*)                    &
+      WRITE (UNIT=FA%NULOUT,FMT=*)                     &
 &              'FARPAR: descripteur GRIB, KSEC1(18),', &
 &              ' pour le parametre num ',J,' ( ',      &
 &              CDPREF(J)//CDSUFF(J),' ) incorrect : ', &
@@ -122,49 +124,53 @@ ENDDO
 !---------------------------------------------------------
 !
 !
+
+IADD=0
+
 DO J = 1,KNUM
 ! Recherche prealable de l'eventuelle existence de la definition
 ! de ce parametre (il faudra alors l'ecraser).
   JMEM = 0
   DO JJ = 1,FA%NBPARC
-    IF (CDPREF(J )(1:INT (LEN_TRIM(CDPREF(J )), JPLIKB)).EQ.     &
-&    FA%CIPREF(JJ)(1:INT (LEN_TRIM(FA%CIPREF(JJ)), JPLIKB)) .AND. &
-&    CDSUFF(J )(1:INT (LEN_TRIM(CDSUFF(J )), JPLIKB)).EQ.         &
-&    FA%CISUFF(JJ)(1:INT (LEN_TRIM(FA%CISUFF(JJ)), JPLIKB))) THEN
+    IF (CDPREF(J )(1:INT (LEN_TRIM(CDPREF(J )), JPLIKB)).EQ.FA%YGR1TAB(JJ)%CIPREF(1:INT (LEN_TRIM(FA%YGR1TAB(JJ)%CIPREF), JPLIKB)) .AND. &
+&       CDSUFF(J )(1:INT (LEN_TRIM(CDSUFF(J )), JPLIKB)).EQ.FA%YGR1TAB(JJ)%CISUFF(1:INT (LEN_TRIM(FA%YGR1TAB(JJ)%CISUFF), JPLIKB))) THEN
       JMEM = JJ
       EXIT
     ENDIF
   ENDDO
   IF (JMEM==0) THEN
-    IF (FA%NBPARC+1.GT.FA%JPXPAR) THEN
-      KREP=-129
-      IF (FA%LFAMOP) THEN
-        WRITE (UNIT=FA%NULOUT,FMT=*)                              &
-&                'FARPAR: le nb lim de parametres definissables ', &
-&                FA%JPXPAR
-        WRITE (UNIT=FA%NULOUT,FMT=*)                          &
-&                '        est depasse avec la definition de ', &
-&                KNUM,' nouveaux parametres'
-      ENDIF
-      GOTO 1001
-    ENDIF
-    JMEM = FA%NBPARC + 1
-    FA%NBPARC = FA%NBPARC + 1
+    IADD = IADD + 1
+    IMEM (J) = FA%NBPARC + IADD
+  ELSE
+    IMEM (J) = JMEM
   ENDIF
-  FA%CIPREF(JMEM)     =                                 &
-&         CDPREF(J)(1:INT (LEN_TRIM(CDPREF(J)), JPLIKB))
-  FA%CISUFF(JMEM)     =                                 &
-&         CDSUFF(J)(1:INT (LEN_TRIM(CDSUFF(J)), JPLIKB))
-  FA%NCODPA(JMEM,1:6) = KCODPA(J,1:6)
+ENDDO
+
+IF (IADD > 0) THEN
+  YLGR1TAB => FA%YGR1TAB
+  ALLOCATE (FA%YGR1TAB (FA%NBPARC+IADD))
+  FA%YGR1TAB (1:FA%NBPARC) = YLGR1TAB (1:FA%NBPARC)
+  FA%NBPARC = FA%NBPARC+IADD
+  DEALLOCATE (YLGR1TAB)
+ENDIF
+
+DO J = 1, KNUM
+  
+  JMEM = IMEM (J)
+
+  FA%YGR1TAB(JMEM)%CIPREF      = CDPREF(J)(1:INT (LEN_TRIM(CDPREF(J)), JPLIKB))
+  FA%YGR1TAB(JMEM)%CISUFF      = CDSUFF(J)(1:INT (LEN_TRIM(CDSUFF(J)), JPLIKB))
+  FA%YGR1TAB(JMEM)%NCODPA(1:8) = KCODPA(J,1:8)
+
   IF (FA%LFAMOP) THEN
     WRITE (UNIT=FA%NULOUT,FMT=*)                              &
 &           'FARPAR: Prise en compte de ',CDPREF(J)//CDSUFF(J)
-    WRITE (UNIT=FA%NULOUT,FMT=*)                      &
+    WRITE (UNIT=FA%NULOUT,FMT=*)                       &
 &           '        associe a KSEC1(1,6:9 et 18) = ', &
-&           FA%NCODPA(JMEM,1:6)
+&           FA%YGR1TAB(JMEM)%NCODPA(1:8)
   ENDIF
+
 ENDDO
-KNUM = FA%JPXPAR - FA%NBPARC
 !
 !**
 !    10.  -  PHASE TERMINALE : MESSAGERIE, AVEC "ABORT" EVENTUEL,
@@ -179,13 +185,13 @@ IF (FA%LFAMOP) THEN
   INUMER=JPNIIL
 !
   WRITE (UNIT=CLMESS,FMT='(''KREP='',I4)') KREP
-  CALL FAIPAR_MT64                                      &
+  CALL FAIPAR_MT64                                        &
 &                 (FA, INUMER,INIMES,KREP,.FALSE.,CLMESS, &
 &                  CLNSPR,CLNSPR,.FALSE.)
 ENDIF
 !
 IF (LHOOK) CALL DR_HOOK('FARPAR_MT',1,ZHOOK_HANDLE)
-END SUBROUTINE
+END SUBROUTINE FARPAR_MT64
 
 
 
@@ -193,44 +199,44 @@ END SUBROUTINE
 SUBROUTINE FARPAR64                            &
 &           (KREP, CDPREF, CDSUFF, KCODPA, KNUM)
 USE FA_MOD, ONLY : FA => FA_COM_DEFAULT, &
-&                   FA_COM_DEFAULT_INIT,  &
-&                   NEW_FA_DEFAULT
+&                  FA_COM_DEFAULT_INIT,  &
+&                  NEW_FA_DEFAULT
 USE LFI_PRECISION
 IMPLICIT NONE
 ! Arguments
 INTEGER (KIND=JPLIKB)  KREP                                   !   OUT
-INTEGER (KIND=JPLIKB)  KNUM                                   ! INOUT
+INTEGER (KIND=JPLIKB)  KNUM                                   ! IN
 CHARACTER (LEN=*)      CDPREF     (KNUM)                      ! IN   
 CHARACTER (LEN=*)      CDSUFF     (KNUM)                      ! IN   
-INTEGER (KIND=JPLIKB)  KCODPA     (KNUM,6)                    ! IN   
+INTEGER (KIND=JPLIKB)  KCODPA     (KNUM,7)                    ! IN   
 
 IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 
 CALL FARPAR_MT64                                   &
 &           (FA, KREP, CDPREF, CDSUFF, KCODPA, KNUM)
 
-END SUBROUTINE
+END SUBROUTINE FARPAR64
 
 SUBROUTINE FARPAR                              &
 &           (KREP, CDPREF, CDSUFF, KCODPA, KNUM)
 USE FA_MOD, ONLY : FA => FA_COM_DEFAULT, &
-&                   FA_COM_DEFAULT_INIT,  &
-&                   NEW_FA_DEFAULT
+&                  FA_COM_DEFAULT_INIT,  &
+&                  NEW_FA_DEFAULT
 USE LFI_PRECISION
 IMPLICIT NONE
 ! Arguments
 INTEGER (KIND=JPLIKM)  KREP                                   !   OUT
-INTEGER (KIND=JPLIKM)  KNUM                                   ! INOUT
+INTEGER (KIND=JPLIKM)  KNUM                                   ! IN
 CHARACTER (LEN=*)      CDPREF     (KNUM)                      ! IN   
 CHARACTER (LEN=*)      CDSUFF     (KNUM)                      ! IN   
-INTEGER (KIND=JPLIKM)  KCODPA     (KNUM,6)                    ! IN   
+INTEGER (KIND=JPLIKM)  KCODPA     (KNUM,7)                    ! IN   
 
 IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 
 CALL FARPAR_MT                                     &
 &           (FA, KREP, CDPREF, CDSUFF, KCODPA, KNUM)
 
-END SUBROUTINE
+END SUBROUTINE FARPAR
 
 SUBROUTINE FARPAR_MT                               &
 &           (FA, KREP, CDPREF, CDSUFF, KCODPA, KNUM)
@@ -240,13 +246,13 @@ IMPLICIT NONE
 ! Arguments
 TYPE (FA_COM)          FA                                     ! INOUT
 INTEGER (KIND=JPLIKM)  KREP                                   !   OUT
-INTEGER (KIND=JPLIKM)  KNUM                                   ! INOUT
+INTEGER (KIND=JPLIKM)  KNUM                                   ! IN
 CHARACTER (LEN=*)      CDPREF     (KNUM)                      ! IN   
 CHARACTER (LEN=*)      CDSUFF     (KNUM)                      ! IN   
-INTEGER (KIND=JPLIKM)  KCODPA     (KNUM,6)                    ! IN   
+INTEGER (KIND=JPLIKM)  KCODPA     (KNUM,7)                    ! IN   
 ! Local integers
 INTEGER (KIND=JPLIKB)  IREP                                   !   OUT
-INTEGER (KIND=JPLIKB)  ICODPA     (KNUM,6)                    ! IN   
+INTEGER (KIND=JPLIKB)  ICODPA     (KNUM,7)                    ! IN   
 INTEGER (KIND=JPLIKB)  INUM                                   ! INOUT
 ! Convert arguments
 
@@ -257,12 +263,12 @@ CALL FARPAR_MT64                                   &
 &           (FA, IREP, CDPREF, CDSUFF, ICODPA, INUM)
 
 KREP       = INT (      IREP, JPLIKM)
-KNUM       = INT (      INUM, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE FARPAR_MT
 
 !INTF KREP            OUT                               
 !INTF CDPREF        IN    DIMS=KNUM                     
 !INTF CDSUFF        IN    DIMS=KNUM                     
-!INTF KCODPA        IN    DIMS=KNUM,6                   
-!INTF KNUM          INOUT                               
+!INTF KCODPA        IN    DIMS=KNUM,7                   
+!INTF KNUM          IN
+

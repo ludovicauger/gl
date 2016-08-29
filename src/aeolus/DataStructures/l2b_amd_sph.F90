@@ -13,37 +13,41 @@ module L2B_AMD_SPH
   ! Written by J. de Kloe (KNMI)
   !
   ! Modifications:
-  !  Poli       09-Feb-2006 Update in line with TN 2.1 v2.0
-  !                         Added routines Delete_L2B_AMD_SPH and
-  !                         Write_L2B_AMD_SPH_to_KVT
-  !  J. de Kloe 02-Mar-2006 adapted to changes in the XML_module
-  !  J. de Kloe 13-Mar-2006 added prefix/error_flag to the routine print_DSD
-  !  D. Tan     25-Apr-2006 Add Num_Input_Files and Input DSDs 
-  !                         (IODD draft v1.0C)
-  !  D. Tan     12-May-2006 Null use of ParKind1 module
-  !  P. Poli    17-Aug-2006 Removed obsolete variables
-  !  P. Poli    18-Sep-2006 Complete routine Fill_L2B_AMD_SPH_items
-  !  J. de Kloe 10-Nov-2006 moved Read_AMD_SPH_KVT routine from readamddata.F90
-  !                         into this file
-  !  J. de Kloe 02-Mar-2007 replaced subroutine add_L2B_AMD_SPH_item() by the
-  !                         more generic xml_add_SPH_item defined in 
-  !                         xml_module.F90
-  !  D. Tan     09-Mar-2007 Use ee_sph_name.
-  !  J. de Kloe 24-Apr-2007 added function GetByteSize_AMD_SPH_KVT
-  !  J. de Kloe 24-Apr-2007 phase out the SummaryVars code
-  !  J. de Kloe 07-Jun-2007 adapted to changed xml interface
-  !  J. de Kloe 14-Nov-2007 fixed xml format for Fcst_Initial_Time,
-  !                         added AMD_DS_Type_Input parameter, and 
-  !                         some small clean-ups.
-  !  J. de Kloe 16-Jan-2008 phase out integer kind i_ 
-  !  J. de Kloe 01-Oct-2008 make a number of string truncations 
-  !                         explicit to avoid warnings with gfortran
-  !  D. Tan     02-Apr-2009 Shift Input_DSD filling from WriteAMDtoBinaryFile
-  !  D. Tan     13-May-2009 Update setting of L2B_AMD_SPH%Num_Input_Files and
-  !                         L2B_AMD_SPH%Num_Files_Predict_Orbit
-  !  J. de Kloe 23-Mar-2011 phase out DSDs_are_available variable
-  !  J. de Kloe 01-Jun-2011 rename 'value' variable to kvt_value or mph_value
-  !  J. de Kloe 27-Nov-2012 use uppercase KVT tagnames
+  !  09-Feb-2006 P. Poli     Update in line with TN 2.1 v2.0
+  !                          Added routines Delete_L2B_AMD_SPH and
+  !                          Write_L2B_AMD_SPH_to_KVT
+  !  02-Mar-2006 J. de Kloe  adapted to changes in the XML_module
+  !  13-Mar-2006 J. de Kloe  added prefix/error_flag to the routine print_DSD
+  !  25-Apr-2006 D. Tan      Add Num_Input_Files and Input DSDs 
+  !                          (IODD draft v1.0C)
+  !  12-May-2006 D. Tan      Null use of ParKind1 module
+  !  17-Aug-2006 P. Poli     Removed obsolete variables
+  !  18-Sep-2006 P. Poli     Complete routine Fill_L2B_AMD_SPH_items
+  !  10-Nov-2006 J. de Kloe  moved Read_AMD_SPH_KVT routine from readamddata.F90
+  !                          into this file
+  !  02-Mar-2007 J. de Kloe  replaced subroutine add_L2B_AMD_SPH_item() by the
+  !                          more generic xml_add_SPH_item defined in 
+  !                          xml_module.F90
+  !  09-Mar-2007 D. Tan      Use ee_sph_name.
+  !  24-Apr-2007 J. de Kloe  added function GetByteSize_AMD_SPH_KVT
+  !  24-Apr-2007 J. de Kloe  phase out the SummaryVars code
+  !  07-Jun-2007 J. de Kloe  adapted to changed xml interface
+  !  14-Nov-2007 J. de Kloe  fixed xml format for Fcst_Initial_Time,
+  !                          added AMD_DS_Type_Input parameter, and 
+  !                          some small clean-ups.
+  !  16-Jan-2008 J. de Kloe  phase out integer kind i_ 
+  !  01-Oct-2008 J. de Kloe  make a number of string truncations 
+  !                          explicit to avoid warnings with gfortran
+  !  02-Apr-2009 D. Tan      Shift Input_DSD filling from WriteAMDtoBinaryFile
+  !  13-May-2009 D. Tan      Update setting of L2B_AMD_SPH%Num_Input_Files and
+  !                          L2B_AMD_SPH%Num_Files_Predict_Orbit
+  !  23-Mar-2011 J. de Kloe  phase out DSDs_are_available variable
+  !  01-Jun-2011 J. de Kloe  rename 'value' variable to kvt_value or mph_value
+  !  27-Nov-2012 J. de Kloe  use uppercase KVT tagnames
+  !  24-Jan-2014 J. de Kloe  remove workaround for lowercase KVT tag names
+  !  04-Mar-2014 J. de Kloe  move to buffering file IO for binary files
+  !  03-Jun-2015 J. de Kloe  implement AsciiWrite routines
+  !  09-Jun-2015 J. de Kloe  adapt to changed missing_datetime handling
   !
   !  #] 
   !  #[ Modules used
@@ -70,7 +74,7 @@ module L2B_AMD_SPH
                               Convert_KVT_to_XML_DateTime, &
                               maxlen_DateTime_XML
 
-  USE DataSetDescriptor, only: DSD_type, Init_DSD, Print_DSD, &
+  USE DataSetDescriptor, only: DSD_type, Init_DSD, AsciiWrite_DSD, &
                                Add_DSD_to_xml_SPH, Write_DSD_to_KVT, &
                                GetByteSize_DSD_KVT, &
                                Fill_DSD_items, &
@@ -79,13 +83,17 @@ module L2B_AMD_SPH
 
   USE KVT_module, only: write_kvt_string, write_spare_kvt_string, &
                         read_kvt_string, read_spare_kvt_string
- 
+  USE DirectBinaryIO, only: DirectBinaryIO_fileunit_type, &
+                            GetFilePointer
+
   ! support modules
   USE ErrorHandler, only: no_error, error_allocate, error_programming, &
                           error_reading_file, error_writing_file
   USE Compiler_Features, only: newline
-  USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
-
+  USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,&
+       log_error,CheckIfFatalErrorOccurred,GetFatalError
+  USE Numerics, only: i8_
+  USE LunManager, only: fileunit_stdout
   !  #]
   !  #[ Type definitions and parameters
   implicit none
@@ -295,9 +303,11 @@ contains
 
   end subroutine Init_L2B_AMD_SPH
     !  #]
-  subroutine Print_L2B_AMD_SPH(L2B_AMD_SPH,error_flag)
+  subroutine AsciiWrite_L2B_AMD_SPH(L2B_AMD_SPH,fileunit,prefix,error_flag)
     !  #[
     TYPE(L2B_AMD_SPH_type), pointer     :: L2B_AMD_SPH
+    integer,                intent(in)  :: fileunit
+    character(len=*),       intent(in)  :: prefix
     integer,                intent(out) :: error_flag
 
     ! local variable
@@ -306,116 +316,145 @@ contains
     integer            :: p, s
     TYPE(DSD_Type), pointer :: dsd_ptr
 
+    ! init
     error_flag = no_error
 
     IF (.not. associated(L2B_AMD_SPH)) THEN
-       print *,"[pointer to L2B_AMD_SPH is not associated so nothing to print]"
+       write(fileunit,"(a)",err=999) trim(prefix)//"[seems not associated]"
        return
     END IF
 
     txt = L2B_AMD_SPH%SPH_Descriptor(:)
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%SPH_Descriptor                = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%SPH_Descriptor                = "//trim(txt)
 
     ! Spare_1
 
     txt = L2B_AMD_SPH%Ref_NWP_Suite(:)
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%Ref_NWP_Suite                 = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Ref_NWP_Suite                 = "//trim(txt)
 
     txt = L2B_AMD_SPH%Fcst_Initial_Time(:)
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%Fcst_Initial_Time             = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Fcst_Initial_Time             = "//trim(txt)
 
     txt = L2B_AMD_SPH%Model_Timestep(:)
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%Model_Timestep                = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Model_Timestep                = "//trim(txt)
 
     txt = L2B_AMD_SPH%Model_Grid_Type(:)
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%Model_Grid_Type               = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Model_Grid_Type               = "//trim(txt)
 
     txt = L2B_AMD_SPH%Model_Resol_Par1(:)
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%Model_Resol_Par1              = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Model_Resol_Par1              = "//trim(txt)
 
     txt = L2B_AMD_SPH%Model_Resol_Par2(:)
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%Model_Resol_Par2              = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Model_Resol_Par2              = "//trim(txt)
 
     txt = L2B_AMD_SPH%Num_of_Model_Layers(:)
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%Num_of_Model_Layers           = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Num_of_Model_Layers           = "//trim(txt)
 
     txt = L2B_AMD_SPH%Num_Records_in_DS1(:)
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%Num_Records_in_DS1            = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Num_Records_in_DS1            = "//trim(txt)
 
     txt = L2B_AMD_SPH%Num_Records_in_DS2(:)
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%Num_Records_in_DS2            = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Num_Records_in_DS2            = "//trim(txt)
 
     txt = L2B_AMD_SPH%Num_Avail_L1B_Obs(:)
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%Num_Avail_L1B_Obs             = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Num_Avail_L1B_Obs             = "//trim(txt)
 
     txt = L2B_AMD_SPH%Num_Missing_L1B_Obs(:)
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%Num_Missing_L1B_Obs           = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Num_Missing_L1B_Obs           = "//trim(txt)
 
     txt = L2B_AMD_SPH%Num_Computed_Locations(:)
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%Num_Computed_Locations        = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Num_Computed_Locations        = "//trim(txt)
 
      ! Spare_2
 
     txt = L2B_AMD_SPH%Num_Input_Files(:)
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%Num_Input_Files               = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Num_Input_Files               = "//trim(txt)
 
     txt = L2B_AMD_SPH%Num_Files_Predict_Orbit(:)
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,"...%Num_Files_Predict_Orbit       = ",trim(txt)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Num_Files_Predict_Orbit       = "//trim(txt)
 
     ! Spare_3
 
     ! the list of 4 DSD's
-    print *,"L2B_AMD_SPH%GeoADS1_DSD%..."
-    call Print_DSD(L2B_AMD_SPH%GeoADS1_DSD,"...",error_flag)
+    ! (AsciiWrite_DSD does its own associated check on the input pointer)
+    call AsciiWrite_DSD(L2B_AMD_SPH%GeoADS1_DSD,fileunit,&
+         trim(prefix)//"%GeoADS1_DSD",error_flag)
     if (error_flag .ne. no_error) return
-    print *,"L2B_AMD_SPH%GeoADS2_DSD%..."
-    call Print_DSD(L2B_AMD_SPH%GeoADS2_DSD,"...",error_flag)
+    call AsciiWrite_DSD(L2B_AMD_SPH%GeoADS2_DSD,fileunit,&
+         trim(prefix)//"%GeoADS2_DSD",error_flag)
     if (error_flag .ne. no_error) return
-    print *,"L2B_AMD_SPH%MDS1_DSD%..."
-    call Print_DSD(L2B_AMD_SPH%MDS1_DSD,"...",error_flag)
+    call AsciiWrite_DSD(L2B_AMD_SPH%MDS1_DSD,fileunit,&
+         trim(prefix)//"%MDS1_DSD",error_flag)
     if (error_flag .ne. no_error) return
-    print *,"L2B_AMD_SPH%MDS2_DSD%..."
-    call Print_DSD(L2B_AMD_SPH%MDS2_DSD,"...",error_flag)
+    call AsciiWrite_DSD(L2B_AMD_SPH%MDS2_DSD,fileunit,&
+         trim(prefix)//"%MDS2_DSD",error_flag)
     if (error_flag .ne. no_error) return
-
+    
     IF (associated(L2B_AMD_SPH%Input_DSD)) THEN
        s = size(L2B_AMD_SPH%Input_DSD)
        DO p=1,s
 
           write(prefix_string, &
-               "('L2B_AMD_SPH%Input_DSD(',i2.2,')')", err=999) p
+               "('%Input_DSD(',i2.2,')')", err=999) p
 
           dsd_ptr => L2B_AMD_SPH%Input_DSD(p)
-          call print_dsd(dsd_ptr, prefix=prefix_string, &
-                         error_flag=error_flag)
+          call AsciiWrite_DSD(dsd_ptr, fileunit,&
+               prefix=trim(prefix)//prefix_string, &
+               error_flag=error_flag)
           IF (error_flag .ne. no_error) return
 
        END DO
     ELSE
-       print *,"L2B_AMD_SPH%Input_DSD(:) = [NOT ASSOCIATED]"
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//"%Input_DSD(:) [is not associated]"
     END IF
 
     return
 
-999 print *,"ERROR in Print_L2B_AMD_SPH:"
-    print *,"Conversion from type Integer to string failed for value: ",p
+999 call logmsg(log_error,"ERROR in AsciiWrite_L2B_AMD_SPH: "//&
+         "Conversion from type Integer to string failed for variable p")
     error_flag = error_programming
     return
+
+  end subroutine AsciiWrite_L2B_AMD_SPH
+    !  #]
+  subroutine Print_L2B_AMD_SPH(L2B_AMD_SPH,prefix,error_flag)
+    !  #[
+    TYPE(L2B_AMD_SPH_type), pointer     :: L2B_AMD_SPH
+    character(len=*),       intent(in)  :: prefix
+    integer,                intent(out) :: error_flag
+
+    call AsciiWrite_L2B_AMD_SPH(L2B_AMD_SPH,fileunit_stdout,prefix,error_flag)
 
   end subroutine Print_L2B_AMD_SPH
     !  #]
@@ -497,7 +536,11 @@ contains
     IF (error_flag .ne. no_error) return
     text = check_length_xml_item(text,path,maxlen_DateTime_XML,&
                                  "Get_L2B_AMD_SPH_from_xml_tree")
-    L2B_AMD_SPH%Fcst_Initial_Time= Convert_XML_to_KVT_DateTime(text)        
+    L2B_AMD_SPH%Fcst_Initial_Time= Convert_XML_to_KVT_DateTime(text,path)
+    if (CheckIfFatalErrorOccurred()) then
+       error_flag = GetFatalError()
+       return
+    end if
 
     path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
          "/Model_Timestep"
@@ -867,14 +910,16 @@ contains
     !     09-02-2006   P. Poli  Original code. From TN2.1 v2.0
 
     TYPE(L2B_AMD_SPH_type), pointer     :: L2B_AMD_SPH
-    integer,                intent(in)  :: fileunit
+    !integer,                intent(in)  :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit
     integer,                intent(out) :: error_flag
 
     ! local variables
     character(len=64) :: varname
     character(len=64) :: kvt_value
     character(len=64) :: phys_unit
-    integer           :: max_value_length,begpos,endpos
+    integer           :: max_value_length
+    integer(i8_)      :: begpos,endpos
     integer(IntAl)    :: size_SPH_calc
     integer           :: p
     TYPE(DSD_Type), pointer :: dsd_ptr
@@ -891,8 +936,10 @@ contains
     END IF
 
     ! save start position
-    inquire(unit=fileunit,nextrec=begpos)
-       
+    !inquire(unit=fileunit,nextrec=begpos)
+    call GetFilePointer(fileunit,begpos,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+
     !SPH_Descriptor
     varname="SPH_DESCRIPTOR"
     kvt_value=L2B_AMD_SPH%SPH_Descriptor
@@ -1059,7 +1106,9 @@ contains
     END IF
 
     ! save end position
-    inquire(unit=fileunit,nextrec=endpos)
+    !inquire(unit=fileunit,nextrec=endpos)
+    call GetFilePointer(fileunit,endpos,error_flag)
+    IF (error_flag .ne. no_error) goto 998
 
     ! calculate AMD SPH Size
     size_SPH_calc = int(endpos-begpos,IntAl)
@@ -1092,7 +1141,8 @@ contains
     ! lines 340-620    
 
     TYPE(L2B_AMD_SPH_type), pointer     :: SPH
-    integer,                intent(in)  :: fileunit
+    !integer,                intent(in)  :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit
     integer,                intent(out) :: error_flag
 
     ! local variables
@@ -1117,8 +1167,7 @@ contains
     exp_val_length = len(SPH%Sph_Descriptor)
     exp_name       = "SPH_DESCRIPTOR"
     call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
-         expected_value_length=exp_val_length,expect_quotes=.true.,&
-         case_insensitive_name=.true.)
+         expected_value_length=exp_val_length,expect_quotes=.true.)
     IF (error_flag .ne. no_error) return
 
 !    call Fill_or_Compare_MPH_item(SPH%Sph_Descriptor, kvt_value, &
@@ -1136,8 +1185,7 @@ contains
     exp_val_length = len(SPH%Ref_NWP_Suite)
     exp_name       = "REF_NWP_SUITE"
     call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
-         expected_value_length=exp_val_length,expect_quotes=.true.,&
-         case_insensitive_name=.true.)
+         expected_value_length=exp_val_length,expect_quotes=.true.)
     IF (error_flag .ne. no_error) return
 
 !    call Fill_or_Compare_MPH_item(SPH%Ref_NWP_Suite, kvt_value, &
@@ -1150,8 +1198,7 @@ contains
     exp_val_length = len(SPH%Fcst_Initial_Time)
     exp_name       = "FCST_INITIAL_TIME"
     call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
-         expected_value_length=exp_val_length,expect_quotes=.true.,&
-         case_insensitive_name=.true.)
+         expected_value_length=exp_val_length,expect_quotes=.true.)
     IF (error_flag .ne. no_error) return
 
 !    call Fill_or_Compare_MPH_item(SPH%Fcst_Initial_Time, kvt_value, &
@@ -1167,8 +1214,7 @@ contains
     exp_phys_unit  = "s"
     call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.,&
-         expected_phys_unit=exp_phys_unit,&
-         case_insensitive_name=.true.)
+         expected_phys_unit=exp_phys_unit)
     IF (error_flag .ne. no_error) return
 
 !    call Fill_or_Compare_MPH_item(SPH%Model_Timestep, kvt_value, &
@@ -1181,8 +1227,7 @@ contains
     exp_val_length = len(SPH%Model_Grid_Type)
     exp_name       = "MODEL_GRID_TYPE"
     call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
-         expected_value_length=exp_val_length,&
-         case_insensitive_name=.true.) !,expect_quotes=.true.)
+         expected_value_length=exp_val_length) !,expect_quotes=.true.)
     IF (error_flag .ne. no_error) return
 
 !    call Fill_or_Compare_MPH_item(SPH%Model_Grid_Type, kvt_value, &
@@ -1195,8 +1240,7 @@ contains
     exp_val_length = len(SPH%Model_Resol_Par1)
     exp_name       = "MODEL_RESOL_PAR1"
     call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.,&
-         case_insensitive_name=.true.)
+         expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) return
 
 !    call Fill_or_Compare_MPH_item(SPH%Model_Resol_Par1, kvt_value, &
@@ -1209,8 +1253,7 @@ contains
     exp_val_length = len(SPH%Model_Resol_Par2)
     exp_name       = "MODEL_RESOL_PAR2"
     call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.,&
-         case_insensitive_name=.true.)
+         expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) return
 
 !    call Fill_or_Compare_MPH_item(SPH%Model_Resol_Par2, kvt_value, &
@@ -1223,8 +1266,7 @@ contains
     exp_val_length = len(SPH%Num_of_Model_Layers)
     exp_name       = "NUM_OF_MODEL_LAYERS"
     call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.,&
-         case_insensitive_name=.true.)
+         expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) return
 
 !    call Fill_or_Compare_MPH_item(SPH%Num_of_Model_Layers, kvt_value, &
@@ -1237,8 +1279,7 @@ contains
     exp_val_length = len(SPH%Num_Records_in_DS1)
     exp_name       = "NUM_RECORDS_IN_DS1"
     call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.,&
-         case_insensitive_name=.true.)
+         expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) return
 
 !    call Fill_or_Compare_MPH_item(SPH%Num_Records_in_DS1, kvt_value, &
@@ -1251,8 +1292,7 @@ contains
     exp_val_length = len(SPH%Num_Records_in_DS2)
     exp_name       = "NUM_RECORDS_IN_DS2"
     call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.,&
-         case_insensitive_name=.true.)
+         expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) return
 
 !    call Fill_or_Compare_MPH_item(SPH%Num_Records_in_DS2, kvt_value, &
@@ -1265,8 +1305,7 @@ contains
     exp_val_length = len(SPH%Num_Avail_L1B_Obs)
     exp_name       = "NUM_AVAIL_L1B_OBS"
     call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.,&
-         case_insensitive_name=.true.)
+         expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) return
 
 !    call Fill_or_Compare_MPH_item(SPH%Num_Avail_L1B_Obs, kvt_value, &
@@ -1279,8 +1318,7 @@ contains
     exp_val_length = len(SPH%Num_Missing_L1B_Obs)
     exp_name       = "NUM_MISSING_L1B_OBS"
     call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.,&
-         case_insensitive_name=.true.)
+         expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) return
 
 !    call Fill_or_Compare_MPH_item(SPH%Num_Missing_L1B_Obs, kvt_value, &
@@ -1293,8 +1331,7 @@ contains
     exp_val_length = len(SPH%Num_Computed_Locations)
     exp_name       = "NUM_COMPUTED_LOCATIONS"
     call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.,&
-         case_insensitive_name=.true.)
+         expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) return
 
 !    call Fill_or_Compare_MPH_item(SPH%Num_Computed_Locations, kvt_value, &
@@ -1312,8 +1349,7 @@ contains
     exp_val_length = len(SPH%Num_Input_Files)
     exp_name       = "NUM_INPUT_FILES"
     call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.,&
-         case_insensitive_name=.true.)
+         expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) return
 
 !    call Fill_or_Compare_MPH_item(SPH%Num_Input_Files, kvt_value, &
@@ -1326,8 +1362,7 @@ contains
     exp_val_length = len(SPH%Num_Files_Predict_Orbit)
     exp_name       = "NUM_FILES_PREDICT_ORBIT"
     call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.,&
-         case_insensitive_name=.true.)
+         expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) return
 
 !    call Fill_or_Compare_MPH_item(SPH%Num_Files_Predict_Orbit, kvt_value, &

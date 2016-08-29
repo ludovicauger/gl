@@ -39,11 +39,12 @@
 ! ======================================================================
 
 #ifdef RS6K
-@process OPT(3),STRICT
+@PROCESS OPT(3),STRICT
 #endif
 
 SUBROUTINE JFH_VMOD(PF,PC,KN)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !     USE XLF_FP_UTIL
 !     ------------------------------------------------------------------
 IMPLICIT NONE
@@ -56,14 +57,18 @@ REAL(KIND=JPRB) :: ZT,ZX
 
 REAL(KIND=JPRB) :: PPRND
 PARAMETER(PPRND=2.0_JPRB**52+2.0_JPRB**51)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 !     MODE=SET_ROUND_MODE(FP_RND_RN)
+IF (LHOOK) CALL DR_HOOK('JFH_VMOD',0,ZHOOK_HANDLE)
 DO JI=1,KN
   ZT=PF(JI)*(1.0_JPRB/PC)
   ZX=ZT-SIGN(0.5_JPRB,ZT)
   ZT=ZT-((PPRND+ZX)-PPRND)
   PF(JI)=PC*ZT
 ENDDO
+IF (LHOOK) CALL DR_HOOK('JFH_VMOD',1,ZHOOK_HANDLE)
+
 !     MODE=SET_ROUND_MODE(MODE)
 !     ------------------------------------------------------------------
 END SUBROUTINE JFH_VMOD
@@ -71,7 +76,7 @@ END SUBROUTINE JFH_VMOD
 ! ======================================================================
 
 #ifdef RS6K
-@process OPT(3),NOSTRICT
+@PROCESS OPT(3),NOSTRICT
 #endif
 SUBROUTINE JFH_VIF2(PA,KN)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

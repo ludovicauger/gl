@@ -44,7 +44,8 @@ SUBROUTINE SUFPCIP(PLSMIN,PLSMOUT,KL0)
 !   K. Yessad: 28-Feb-2007: optimisation of distributed memory in FULL-POS.
 !   G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !   R. El Khatib  24-Jul-2012 LFPDISTRIB replaced by NFPDISTRIB
-!      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
+!   R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
+!   T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !   R. El Khatib 27-Sep-2013 Differentiation between input grid and output grid
 ! End Modifications
 !-----------------------------------------------------------------------
@@ -52,7 +53,8 @@ SUBROUTINE SUFPCIP(PLSMIN,PLSMOUT,KL0)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : NPROC    ,LALLOPR
+USE YOMCT0   , ONLY : LALLOPR
+USE YOMMP0   , ONLY : NPROC
 USE YOMLUN   , ONLY : NULOUT
 USE YOMFPG   , ONLY : NFPRGPL  ,NFPRGPL_DEP        ,NFPDISTRIB
 USE YOMWFPB  , ONLY : MWIC     ,MWIC_DEP

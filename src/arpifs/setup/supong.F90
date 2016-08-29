@@ -1,4 +1,4 @@
-SUBROUTINE SUPONG
+SUBROUTINE SUPONG(YDGEOMETRY)
 
 ! SUPONG - initialize sponge
 
@@ -52,52 +52,55 @@ SUBROUTINE SUPONG
 !   25-Nov-2004 Y. Seity   Add new variables for GPRCP
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad (Nov 2012): call GPHPRE.
+!   T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!   K. Yessad (July 2014): Move some variables.
 ! End Modifications
 !------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCST   , ONLY : RPI, RG
-USE YOMCT0   , ONLY : LNHDYN, LTWOTL, NPROC
-USE YOMDIM   , ONLY : NPROMA, NDGLG, NMSMAX
-USE YOMDIMV  , ONLY : NFLEVG
-USE YOMDIMF  , ONLY : LSPT
+USE YOMCT0   , ONLY : LNHDYN, LTWOTL, LELAM
+USE YOMMP0   , ONLY : NPROC
+USE YOMDIMF  , ONLY : YRDIMF
 USE YOMDYNA  , ONLY : NPDVAR
-USE YOMDYN   , ONLY : TSTEP
-USE YOMVERT  , ONLY : YRVAB
+USE YOMRIP   , ONLY : YRRIP
 USE YOMLUN   , ONLY : NULNAM, NULOUT
-USE YOMPONG  , ONLY : NSPONGE, REPONBT, REPONTP, REPONTAU, REPONGF, &
+USE YOMPONG  , ONLY : NSPONGE, REPONBT, REPONTP, REPONTAU, REPONGF,&
  & REPONGH, RT_SPNG, RU_SPNG, RV_SPNG
-USE YOMSP    , ONLY : SPOR, SPSP, SPT, SPQ, SPL, SPI, SPSPD, SPUB, SPVB  
-USE YOM_YGFL , ONLY : YQ, YL, YI
+USE YOMSP    , ONLY : SPA3
+USE YOM_YGFL , ONLY : YGFL
 USE INTDYN_MOD,ONLY : YYTXYB
+USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 
 ! -----------------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
 INTEGER(KIND=JPIM) :: JLEV
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 REAL(KIND=JPRB) :: ZARG, ZPIS, ZTSTEP
 
-REAL(KIND=JPRB) :: ZQ     (NFLEVG)  ! specific humidity q
-REAL(KIND=JPRB) :: ZL     (NFLEVG)  ! specific mass of liquid water qw
-REAL(KIND=JPRB) :: ZI     (NFLEVG)  ! specific mass of ice qi
-REAL(KIND=JPRB) :: ZRR    (NFLEVG)  ! specific mass of rain qr
-REAL(KIND=JPRB) :: ZS     (NFLEVG)  ! specific mass of snow qs
-REAL(KIND=JPRB) :: ZG     (NFLEVG)  ! specific mass of graupel qg
-REAL(KIND=JPRB) :: ZPIF   (NFLEVG)  ! pi at full levels
-REAL(KIND=JPRB) :: ZXYB   (NFLEVG,YYTXYB%NDIM)  ! XYB structure
-REAL(KIND=JPRB) :: ZPD    (NFLEVG)  ! NH pressure departure (depends on NPDVAR)
-REAL(KIND=JPRB) :: ZPPI   (NFLEVG)  ! p/pi
-REAL(KIND=JPRB) :: ZR     (NFLEVG)  ! R, resp. R*(pi/p) for NH
-REAL(KIND=JPRB) :: ZCP    (NFLEVG)  ! cp
-REAL(KIND=JPRB) :: ZKAP   (NFLEVG)  ! R/cp
-REAL(KIND=JPRB) :: ZALTF  (NFLEVG)  ! full level altitude / geopotential
+REAL(KIND=JPRB) :: ZQ     (YDGEOMETRY%YRDIMV%NFLEVG)  ! specific humidity q
+REAL(KIND=JPRB) :: ZL     (YDGEOMETRY%YRDIMV%NFLEVG)  ! specific mass of liquid water qw
+REAL(KIND=JPRB) :: ZI     (YDGEOMETRY%YRDIMV%NFLEVG)  ! specific mass of ice qi
+REAL(KIND=JPRB) :: ZRR    (YDGEOMETRY%YRDIMV%NFLEVG)  ! specific mass of rain qr
+REAL(KIND=JPRB) :: ZS     (YDGEOMETRY%YRDIMV%NFLEVG)  ! specific mass of snow qs
+REAL(KIND=JPRB) :: ZG     (YDGEOMETRY%YRDIMV%NFLEVG)  ! specific mass of graupel qg
+REAL(KIND=JPRB) :: ZPIF   (YDGEOMETRY%YRDIMV%NFLEVG)  ! pi at full levels
+REAL(KIND=JPRB) :: ZXYB   (YDGEOMETRY%YRDIMV%NFLEVG,YYTXYB%NDIM)  ! XYB structure
+REAL(KIND=JPRB) :: ZPD    (YDGEOMETRY%YRDIMV%NFLEVG)  ! NH pressure departure (depends on NPDVAR)
+REAL(KIND=JPRB) :: ZPPI   (YDGEOMETRY%YRDIMV%NFLEVG)  ! p/pi
+REAL(KIND=JPRB) :: ZR     (YDGEOMETRY%YRDIMV%NFLEVG)  ! R, resp. R*(pi/p) for NH
+REAL(KIND=JPRB) :: ZCP    (YDGEOMETRY%YRDIMV%NFLEVG)  ! cp
+REAL(KIND=JPRB) :: ZKAP   (YDGEOMETRY%YRDIMV%NFLEVG)  ! R/cp
+REAL(KIND=JPRB) :: ZALTF  (YDGEOMETRY%YRDIMV%NFLEVG)  ! full level altitude / geopotential
 
-REAL(KIND=JPRB) :: ZPIH (0:NFLEVG)  ! hydrostatic pressure pi on half levels
-REAL(KIND=JPRB) :: ZALTH(0:NFLEVG)  ! half level altitude / geopotential
+REAL(KIND=JPRB) :: ZPIH (0:YDGEOMETRY%YRDIMV%NFLEVG)  ! hydrostatic pressure pi on half levels
+REAL(KIND=JPRB) :: ZALTH(0:YDGEOMETRY%YRDIMV%NFLEVG)  ! half level altitude / geopotential
 
 CHARACTER(LEN = 80) :: CLFMT
 
@@ -113,6 +116,13 @@ CHARACTER(LEN = 80) :: CLFMT
 
 !---------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUPONG',0,ZHOOK_HANDLE)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, &
+  & YDMP=>YDGEOMETRY%YRMP, YDVAB=>YDGEOMETRY%YRVAB, YDVETA=>YDGEOMETRY%YRVETA, YDVFE=>YDGEOMETRY%YRVFE)
+ASSOCIATE(YI=>YGFL%YI, YL=>YGFL%YL, YQ=>YGFL%YQ, &
+ & NDGLG=>YDDIM%NDGLG, NMSMAX=>YDDIM%NMSMAX, NPROMA=>YDDIM%NPROMA, &
+ & LSPT=>YRDIMF%LSPT, &
+ & NFLEVG=>YDDIMV%NFLEVG, &
+ & TSTEP=>YRRIP%TSTEP)
 ! -----------------------------------------------------------------------------
 
 ! -----
@@ -218,34 +228,39 @@ ELSEIF ( NSPONGE == 2 ) THEN
   ! -----
 
   ! surface pressure
-  ZPIS = EXP(SPSP(1))
+  ZPIS = EXP(SPA3%SP(1))
 
   DO JLEV = 1, NFLEVG
 
     ! temperature
-    RT_SPNG(JLEV) = SPT(JLEV, 1)
+    RT_SPNG(JLEV) = SPA3%T(JLEV, 1)
 
     ! U-wind and V-wind
-    RU_SPNG(JLEV) = SPUB(JLEV)
-    RV_SPNG(JLEV) = SPVB(JLEV)
+    IF (LELAM) THEN
+      RU_SPNG(JLEV) = SPA3%UB(JLEV)
+      RV_SPNG(JLEV) = SPA3%VB(JLEV)
+    ELSE
+      RU_SPNG(JLEV) = 0.0_JPRB
+      RV_SPNG(JLEV) = 0.0_JPRB
+    ENDIF
 
     ! specific humidity
     IF ( YQ%LSP ) THEN
-      ZQ(JLEV) = SPQ(JLEV, 1)
+      ZQ(JLEV) = SPA3%Q(JLEV, 1)
     ELSE
       ZQ(JLEV) = 0.0_JPRB
     ENDIF
 
     ! liquid water
     IF ( YL%LSP ) THEN
-      ZL(JLEV) = SPL(JLEV, 1)
+      ZL(JLEV) = SPA3%L(JLEV, 1)
     ELSE
       ZL(JLEV) = 0.0_JPRB
     ENDIF
 
     ! ice
     IF ( YI%LSP ) THEN
-      ZI(JLEV) = SPI(JLEV, 1)
+      ZI(JLEV) = SPA3%I(JLEV, 1)
     ELSE
       ZI(JLEV) = 0.0_JPRB
     ENDIF
@@ -257,7 +272,7 @@ ELSEIF ( NSPONGE == 2 ) THEN
 
     ! NH pressure departure
     IF ( LNHDYN ) THEN
-      ZPD(JLEV) = SPSPD(JLEV, 1)
+      ZPD(JLEV) = SPA3%SPD(JLEV, 1)
     ENDIF
 
   ENDDO
@@ -269,7 +284,7 @@ ELSEIF ( NSPONGE == 2 ) THEN
   ! ky: call to GPPREH+GPXYB+GPPREF must be replaced by:
   ! compute upper air pressures
   ZPIH(NFLEVG) = ZPIS
-  CALL GPHPRE(1,NFLEVG,1,1,YRVAB,ZPIH,PXYB=ZXYB,PRESF=ZPIF)
+  CALL GPHPRE(1,NFLEVG,1,1,YDVAB,ZPIH,PXYB=ZXYB,PRESF=ZPIF)
 
   ! compute R, cp, kappa
   CALL GPRCP(1,1,1,NFLEVG,PQ=ZQ, &
@@ -300,7 +315,7 @@ ELSEIF ( NSPONGE == 2 ) THEN
   ! ky: this is OK for NPDVAR=2, not for NPDVAR=3 or 4
   ! compute geopotential
   IF ( NPDVAR == 2 ) THEN
-    ZALTH(NFLEVG) = SPOR(1)
+    ZALTH(NFLEVG) = SPA3%OROG(1)
     CALL GPGEO(1,1,1,NFLEVG,ZALTH,ZALTF, &
      & RT_SPNG,ZR,ZXYB(1,YYTXYB%M_LNPR),ZXYB(1,YYTXYB%M_ALPH))
 
@@ -399,7 +414,8 @@ ENDIF
 
 ! -----------------------------------------------------------------------------
 
+END ASSOCIATE
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUPONG',1,ZHOOK_HANDLE)
-
 END SUBROUTINE SUPONG
 

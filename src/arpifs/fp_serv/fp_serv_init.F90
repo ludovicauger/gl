@@ -1,0 +1,3 @@
+SUBROUTINE FP_SERV_INIT 
+! Obsolete; to be removed
+END SUBROUTINE

@@ -40,24 +40,31 @@ SUBROUTINE SUFPPHY(LDNOFIL,CDYFILE)
 !      R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !      R. El Khatib : 03-04-17 Fullpos improvments
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad (July 2014): Move some variables.
+!      R. El Khatib 27-Nov-2014 Discriminate PHY/CFU/XFU by start/end index
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULNAM   ,NULOUT
-USE PARFPOS  , ONLY : JPOSDOM  ,JPOSLEN  ,JPOSPHY  ,JPOSCFU  ,JPOSXFU  , &
- & JPOSSGP  
+USE PARFPOS  , ONLY : JPOSDOM  ,JPOSLEN  ,JPOSCFU  ,JPOSXFU  ,JPOSSGP  
 USE YOMFPC   , ONLY : CFPDOM   ,NFPDOM   ,CFPPHY   ,CFPCFU   ,CFPXFU   , &
  & NFPPHY   ,NFPCFU   ,NFPXFU   ,LTRACEFP ,NFPDPHY  
 USE YOM4FPOS , ONLY : NCPHYFP  ,NAPHYFP  ,NIPHYFP  ,NFPOSPHY
-USE YOMAFN   , ONLY : GFP_PHYDS
-USE YOMCT0   , ONLY : NPRINTLEV
+USE YOMAFN   , ONLY : GFP_PHYDS, MSTARTGFP_PHY, MSTARTGFP_CFU, MSTARTGFP_XFU, &
+ & MENDGFP_PHY, MENDGFP_CFU, MENDGFP_XFU
+USE YOMMP0   , ONLY : NPRINTLEV
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 LOGICAL           ,INTENT(IN)    :: LDNOFIL 
 CHARACTER(LEN=*)  ,INTENT(IN)    :: CDYFILE 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM), PARAMETER :: JPSIZE=JPOSDOM*(JPOSLEN+1)-1
 
 CHARACTER(LEN=1)      :: CLBLANK=' '
@@ -67,13 +74,18 @@ CHARACTER(LEN=JPSIZE) :: CLDPHY(JPOSSGP), CLDCFU(JPOSCFU), CLDXFU(JPOSXFU)
 INTEGER(KIND=JPIM) :: I, ICFU, IERR, IPHY, IXD, IXFU, J, JD, JF, IN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 #include "sufpdom.intfb.h"
 
 #include "namfpphy.nam.h"
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUFPPHY',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 IXD=JPOSDOM
 
 IERR=0
@@ -88,10 +100,10 @@ CASE (.TRUE.)
 !   Physical fields :
   DO JF=1,NFPPHY
     I=I+1
-    DO J=1, JPOSPHY
+    DO J=MSTARTGFP_PHY,MENDGFP_PHY
       IF (CFPPHY(JF) == GFP_PHYDS(J)%CLNAME) EXIT
     ENDDO
-    IF (J > JPOSPHY) THEN
+    IF (J > MENDGFP_PHY) THEN
       WRITE(NULOUT,*) ' UNKNOWN REQUESTED FIELD ',CFPPHY(JF)
       IERR=IERR+1
     ELSE
@@ -101,10 +113,10 @@ CASE (.TRUE.)
 !   Cumulated fluxes :
   DO JF=1,NFPCFU
     I=I+1
-    DO J=1, JPOSPHY
+    DO J=MSTARTGFP_CFU,MENDGFP_CFU
       IF (CFPCFU(JF) == GFP_PHYDS(J)%CLNAME) EXIT
     ENDDO
-    IF (J > JPOSPHY) THEN
+    IF (J > MENDGFP_CFU) THEN
       WRITE(NULOUT,*) ' UNKNOWN REQUESTED FIELD ',CFPCFU(JF)
       IERR=IERR+1
     ELSE
@@ -114,10 +126,10 @@ CASE (.TRUE.)
 !   Instantaneous fluxes/diagnostics :
   DO JF=1,NFPXFU
     I=I+1
-    DO J=1, JPOSPHY
+    DO J=MSTARTGFP_XFU,MENDGFP_XFU
       IF (CFPXFU(JF) == GFP_PHYDS(J)%CLNAME) EXIT
     ENDDO
-    IF (J > JPOSPHY) THEN
+    IF (J > MENDGFP_XFU) THEN
       WRITE(NULOUT,*) ' UNKNOWN REQUESTED FIELD ',CFPXFU(JF)
       IERR=IERR+1
     ELSE
@@ -171,10 +183,10 @@ CASE (.FALSE.)
       IN=IN+1
     ENDDO
     I=I+1
-    DO J=1, JPOSPHY
+    DO J=MSTARTGFP_PHY,MENDGFP_PHY
       IF (CLPHY(IN) == GFP_PHYDS(J)%CLNAME) EXIT
     ENDDO
-    IF (J > JPOSPHY) THEN
+    IF (J > MENDGFP_PHY) THEN
       WRITE(NULOUT,*) ' UNKNOWN SELECTED FIELD ',CLPHY(IN)
       IERR=IERR+1
     ELSEIF (ANY(CFPPHY(1:NFPPHY)==CLPHY(IN))) THEN
@@ -192,10 +204,10 @@ CASE (.FALSE.)
       IN=IN+1
     ENDDO
     I=I+1
-    DO J=1, JPOSPHY
+    DO J=MSTARTGFP_CFU,MENDGFP_CFU
       IF (CLCFU(IN) == GFP_PHYDS(J)%CLNAME) EXIT
     ENDDO
-    IF (J > JPOSPHY) THEN
+    IF (J > MENDGFP_CFU) THEN
       WRITE(NULOUT,*) ' UNKNOWN SELECTED FIELD ',CLCFU(IN)
       IERR=IERR+1
     ELSEIF (ANY(CFPCFU(1:NFPCFU)==CLCFU(IN))) THEN
@@ -213,10 +225,10 @@ CASE (.FALSE.)
       IN=IN+1
     ENDDO
     I=I+1
-    DO J=1, JPOSPHY
+    DO J=MSTARTGFP_XFU,MENDGFP_XFU
       IF (CLXFU(IN) == GFP_PHYDS(J)%CLNAME) EXIT
     ENDDO
-    IF (J > JPOSPHY) THEN
+    IF (J > MENDGFP_XFU) THEN
       WRITE(NULOUT,*) ' UNKNOWN SELECTED FIELD ',CLXFU(IN)
       IERR=IERR+1
     ELSEIF (ANY(CFPXFU(1:NFPXFU)==CLXFU(IN))) THEN
@@ -240,5 +252,6 @@ IF (LTRACEFP .AND. NPRINTLEV >= 2 .AND. NFPOSPHY > 0) THEN
   ENDDO
 ENDIF
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUFPPHY',1,ZHOOK_HANDLE)
 END SUBROUTINE SUFPPHY

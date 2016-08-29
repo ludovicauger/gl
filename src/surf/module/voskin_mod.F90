@@ -1,10 +1,11 @@
 MODULE VOSKIN_MOD
 CONTAINS
-SUBROUTINE VOSKIN(KIDIA,KFDIA,KLON,&
- & PTMST,&
- & PSSRFL ,PSLRFL ,PAHFS, PAHFL, PUSTR, PVSTR, &
- & PUMLEV,PVMLEV,PTSKM1M,PSST,PUSTOKES, PVSTOKES,  &
- & PTSK,PRPLRG)
+SUBROUTINE VOSKIN(KIDIA,KFDIA,KLON, &
+ & PTMST, &
+ & PSSRFL, PSLRFL, PAHFS, PAHFL, PUSTR, PVSTR, &
+ & PUMLEV, PVMLEV, PTSKM1M, PSST, PUSTOKES, PVSTOKES,  &
+ & YDCST, YDEXC, & 
+ & PTSK, PRPLRG)  
 !     ------------------------------------------------------------------
 
 !**   *VOSKIN* - COMPUTES WARM AND COLD SKIN EFFECTS OVER THE OCEAN
@@ -36,8 +37,8 @@ SUBROUTINE VOSKIN(KIDIA,KFDIA,KLON,&
 !     *PAHFL*        SURFACE LATENT HEAT FLUX
 !     *PUSTR*        SURFACE STRESS X-DIRECTION
 !     *PVSTR*        SURFACE STRESS Y-DIRECTION
-!     *PUMLEV*       X-VELOCITY COMPONENT, lowest atmospheric level   m/s
-!     *PVMLEV*       Y-VELOCITY COMPONENT, lowest atmospheric level   m/s
+!     *PUMLEV*       X-VELOCITY COMPONENT, lowest atmospheric level   m/s 
+!     *PVMLEV*       Y-VELOCITY COMPONENT, lowest atmospheric level   m/s 
 !     *PTSKM1M*      SKIN TEMPERATURE AT PREVIOUS TIME LEVEL
 !     *PSST*         SST
 !     *PUSTOKES*     SURFACE STOKES VELOCITY X-DIRECTION
@@ -45,58 +46,59 @@ SUBROUTINE VOSKIN(KIDIA,KFDIA,KLON,&
 
 !     OUTPUT PARAMETERS (REAL):
 
-!     *PTSK*         NEW SKIN TEMPERATURE
+!     *PTSK*         NEW SKIN TEMPERATURE 
 
 !     METHOD
 !     ------
 
-!     The cool skin formulation follows Fairall et al. (1996) and
-!     depends ON surface energy balance and wind speed. The warm skin
-!     model uses the skin temperature as a prognostic variable for the
+!     The cool skin formulation follows Fairall et al. (1996) and  
+!     depends ON surface energy balance and wind speed. The warm skin 
+!     model uses the skin temperature as a prognostic variable for the 
 !     top ocean layer. Two formulations exist:
 !     Formulation A follows she diagnostic form by Webster et al. (1996)
-!       cast into a empirical prognostic form.
+!       cast into a empirical prognostic form. 
 !     Formulation C is based on derivation by Xubin Zeng
 
-!     For more details see Beljaars (1997): Air-sea interaction in the
-!     ECMWF model, in Seminar on Atmospher-surface interaction,
-!     8-12 September 1997.
+!     For more details see Beljaars (1997): Air-sea interaction in the 
+!     ECMWF model, in Seminar on Atmospher-surface interaction, 
+!     8-12 September 1997. 
 
-!     Both formulations can be activated independently by
-!     switches.
+!     Both formulations can be activated independently by 
+!     switches. 
 
 !     Takaya et al. (2009)
-!     Modification of the stability function for stable condition and
-!     Langmuir circulation effect
+!     Modification of the stability function for stable condition and 
+!     Langmuir circulation effect 
 !     N.Semane+P.Bechtold 04-10-2012 Add PRPLRG factor for small planet
 
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOS_EXC  , ONLY : RKAP   ,LEOCWA   ,LEOCCO  ,LEOCLA
-USE YOS_CST  , ONLY : RG     ,RCPD     ,RETV    ,RLVTT
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOS_CST  , ONLY : TCST
+USE YOS_EXC  , ONLY : TEXC
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
-INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTMST
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSSRFL(:)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLRFL(:)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PAHFS(:)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PAHFL(:)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PUSTR(:)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVSTR(:)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PUMLEV(:)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVMLEV(:)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSKM1M(:)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSST(:)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA  
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTMST 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSSRFL(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLRFL(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAHFS(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAHFL(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUSTR(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVSTR(:)  
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUMLEV(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVMLEV(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSKM1M(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSST(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUSTOKES(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVSTOKES(:)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTSK(:)
+TYPE(TCST)        ,INTENT(IN)    :: YDCST
+TYPE(TEXC)        ,INTENT(IN)    :: YDEXC
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTSK(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPLRG
 
 INTEGER(KIND=JPIM) :: JL
@@ -118,6 +120,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     1.1 General
 
 IF (LHOOK) CALL DR_HOOK('VOSKIN_MOD:VOSKIN',0,ZHOOK_HANDLE)
+ASSOCIATE(RCPD=>YDCST%RCPD, RETV=>YDCST%RETV, RG=>YDCST%RG, RLVTT=>YDCST%RLVTT, &
+ & LEOCCO=>YDEXC%LEOCCO, LEOCLA=>YDEXC%LEOCLA, LEOCWA=>YDEXC%LEOCWA, &
+ & RKAP=>YDEXC%RKAP)
 
 CHVER="C"          !    formulation A,B, or C
 ZNUW=1.E-6_JPRB    !    kinematic viscosity of water        (m2/s)
@@ -168,12 +173,12 @@ ZCON2=16._JPRB*ZG*ZROC*ZNUW**3/(ZKW**2)
 ZEPS=1.0E-8_JPRB
 ZM23=-2.0_JPRB/3.0_JPRB
 
-!     2. General
+!     2. General 
 
 IF (LEOCWA .OR. LEOCCO) THEN
   ZDCOOL(KIDIA:KFDIA)=0.0_JPRB
   ZDWARM(KIDIA:KFDIA)=0.0_JPRB
-
+  
   DO JL=KIDIA,KFDIA
 
 !     Atmospheric buoyancy and wind
@@ -192,7 +197,7 @@ IF (LEOCWA .OR. LEOCCO) THEN
     ZUST2=ZUST2*((ZDU2+ZWST2)/ZDU2)
     ZUST(JL)=MAX(SQRT(ZUST2),ZEPUST)
 
-!     Ocean buoyancy
+!     Ocean buoyancy 
     ZALPHA(JL)=MAX(1.E-5_JPRB,1.E-5_JPRB*(PSST(JL)-273._JPRB))
   ENDDO
 ENDIF
@@ -213,7 +218,7 @@ IF (LEOCCO) then
 !          Solar absorption
 
     ZFC=0.065_JPRB+11._JPRB*ZDELTA&
-     & -(6.6E-5_JPRB/ZDELTA)*(1.0_JPRB-EXP(-ZDELTA/8.E-4_JPRB))
+     & -(6.6E-5_JPRB/ZDELTA)*(1.0_JPRB-EXP(-ZDELTA/8.E-4_JPRB))  
     ZFC=MAX(ZFC,0.01_JPRB)
     ZQ2=MAX(1.0_JPRB,-ZFC*PSSRFL(JL)+ZQ)
     ZDCOOL(JL)=-ZDELTA*ZQ2/ZKW
@@ -221,7 +226,7 @@ IF (LEOCCO) then
 ENDIF
 
 IF (LEOCWA) then
-  IF (CHVER == "A") THEN
+  IF (CHVER == "A") THEN 
 
 !     2.2 Warm layer; formulation A (empirical adapted from Webster al. 1996)
 
@@ -236,7 +241,7 @@ IF (LEOCWA) then
       ZZ=1.0_JPRB+PTMST/(ZGU*ZROC*ZDZ)
       ZDWARM(JL)=MAX(0.0_JPRB,(ZDSST+ZSRD*PTMST/(ZDZ*ZROC))/ZZ)
     ENDDO
-  ELSEIF (CHVER == "C") THEN
+  ELSEIF (CHVER == "C") THEN 
 !
 !     2.2 Warm layer; formulation C (Xubin Zeng)
 !
@@ -245,16 +250,16 @@ IF (LEOCWA) then
 
         ZSRD=(PSSRFL(JL)*ZFI+PSLRFL(JL)+PAHFS(JL)+PAHFL(JL))/ZROC
 
-         IF (ZDSST > 0.0_JPRB .AND. ZSRD < 0.0_JPRB) THEN
+         IF (ZDSST > 0.0_JPRB .AND. ZSRD < 0.0_JPRB) THEN 
            ZDL=ZUST(JL)**2*(ZROA/ZROW)&
-               &   *SQRT(ZDSST/(5._JPRB*ZDZC*RG*ZALPHA(JL)/ZAN))
+               &   *SQRT(ZDSST/(5._JPRB*ZDZC*RG*ZALPHA(JL)/ZAN))       
          ELSE
            ZDL=ZSRD
          ENDIF
         ZDL=ZCON3*ZALPHA(JL)*ZDL/ZUST(JL)**3
 
         IF (ZDL > 0.0_JPRB) THEN
-          ZDL2=ZDL*ZDL
+          ZDL2=ZDL*ZDL 
 !         ZPHI=1._JPRB+5._JPRB*ZDL                           ! Large et al. 1994
 !         ZPHI=1._JPRB+5.0*(ZDL+ZDL**2)/(1.0+3.0*ZDL+ZDL**2) ! SHEBA, Grachev et al. 2007
           ZPHI=1._JPRB+(5._JPRB*ZDL+4._JPRB*ZDL2)/(1._JPRB+3._JPRB*ZDL+0.25_JPRB*ZDL2) ! Takaya et al.
@@ -262,18 +267,18 @@ IF (LEOCWA) then
           IF(LEOCLA) THEN
 !           Langmuir number
             ZLA=( (ZROADRW*(ZUST(JL)**2)) / MAX(PUSTOKES(JL)**2+PVSTOKES(JL)**2,ZEPS) )**0.25_JPRB
-            ZSCALE=MIN(MAX(ZLA**ZM23,1.0_JPRB),10.0_JPRB)   ! Grant and Belcher(2009)
+            ZSCALE=MIN(MAX(ZLA**ZM23,1.0_JPRB),10.0_JPRB)   ! Grant and Belcher(2009) 
           ELSE
             ZSCALE=1.0_JPRB
           ENDIF
         ELSE
           ZPHI=1._JPRB/SQRT(1._JPRB-16._JPRB*ZDL)
           ZSCALE=1.0_JPRB
-        ENDIF
-
+        ENDIF 
+	
         ZZ=1.0_JPRB+ZCON4*PTMST*ZUST(JL)*ZSCALE/ZPHI
         ZDWARM(JL)=MAX(0.0_JPRB,(ZDSST+ZCON5*ZSRD*PTMST)/ZZ)
-
+	
     ENDDO
   ENDIF
 ENDIF
@@ -282,6 +287,7 @@ ENDIF
 
 PTSK(KIDIA:KFDIA)=PSST(KIDIA:KFDIA)+ZDWARM(KIDIA:KFDIA)+ZDCOOL(KIDIA:KFDIA)
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('VOSKIN_MOD:VOSKIN',1,ZHOOK_HANDLE)
 END SUBROUTINE VOSKIN
 END MODULE VOSKIN_MOD

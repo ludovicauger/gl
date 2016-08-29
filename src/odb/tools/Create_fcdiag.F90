@@ -32,7 +32,7 @@ PROGRAM create_fcdiag
   mdi = abs(ODB_getval(h, '$mdi'))
   nmxfcdiag = ODB_getval(h, '$nmxfcdiag')
 
-  CALL getenv('NFCDIAG', clenv)
+  CALL get_environment_variable('NFCDIAG', clenv)
   if (clenv /= ' ') then
      read(clenv,*) ifcdiag
   else

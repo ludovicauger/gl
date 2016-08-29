@@ -6,34 +6,30 @@ SUBROUTINE CAREDO
 
 !*    PURPOSE
 !     -------
-
 !        FIND REDUNDANT DRIBU REPORTS (SEVERAL IDENTICAL OBS IN THE SAME TIMESLOT).
 !        CODE MAINLY FROM THE ROUTINE REDGL.
 
 !**   INTERFACE
 !     ---------
-
 !        CALL CAREDO
-
 !        CAREDO IS CALLED BY SUBROUTINE CAMELO IN CASE OF ECMA ODB
 
 !*    METHOD
 !     ------
-
 !        REDUNDANT REPORTS ARE SEARCHED AMONG ALL THE DRIBUs.
-!     THE WORK IS DONE BY PROCESSOR 1, IT TAKES INTO MEMORY ALL
-!     THE OBSERVATIONS FROM THE ODB.
-!     ONLY THE REPORT CLOSEST TO THE ANALYSIS TIME IS RETAINED
-!     AND THE REST ARE REDUNDANT, THEY ARE BLACKLISTED.
+!        THE WORK IS DONE BY PROCESSOR 1, IT TAKES INTO MEMORY ALL
+!        THE OBSERVATIONS FROM THE ODB.
+!        ONLY THE REPORT CLOSEST TO THE ANALYSIS TIME IS RETAINED
+!        AND THE REST ARE REDUNDANT, THEY ARE BLACKLISTED.
 
 !*    EXTERNALS
 !     ---------
-
 !        REFTIM  - GET REFERENCE TIME
 
 !**   MODIFICATIONS
 !     -------------
-!        F. Taillefer  01-2014 : add selection among SYNOP codetype 14,done by CP on 40t1.bf
+!        F. Taillefer : 03/2014  add redundant NATSCD search
+!        K. Yessad (July 2014): Move some variables.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -45,10 +41,12 @@ USE YOMDIMO  , ONLY : NOBTOTG
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMANA   , ONLY : NANDAT   ,NANTIM
 USE YOMANCS  , ONLY : RDEGREES
-USE YOMCT0   , ONLY : NPRINTLEV
+USE YOMMP0   , ONLY : NPRINTLEV
 USE YOMDB
 USE ECSORT_MIX , ONLY : KEYSORT
 USE QAKEKI   , ONLY : NCLNIN
+
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -70,6 +68,8 @@ INTEGER(KIND=JPIM) :: I_MKEY(2)
 REAL(KIND=JPRB) :: Z_ST, Z_ST_JOBS, ZOBLAT, ZOBLON, ZRFLAT, ZRFLON, ZS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE, ZINFO(1)
 
+!-----------------------------------------------------------------------
+
 #include "getdb.h"
 #include "putdb.h"
 
@@ -81,10 +81,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE, ZINFO(1)
 #include "openmp_obs.h"
 
 !-----------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CAREDO',0,ZHOOK_HANDLE)
+!-----------------------------------------------------------------------
 !        1.       INITIALIZE
 !                 ----------
-
-IF (LHOOK) CALL DR_HOOK('CAREDO',0,ZHOOK_HANDLE)
 
 CALL REFTIM(NANDAT,NANTIM,IAN)
 
@@ -202,7 +202,7 @@ I_MKEY(1) = 2
 I_MKEY(2) = 3
 ISIZE = INGLSEA
 
-CALL KEYSORT(IRET, ZGLSEA, ISIZE, multikey=I_MKEY, transposed=.TRUE.)
+CALL KEYSORT(IRET, ZGLSEA, ISIZE, MULTIKEY=I_MKEY, TRANSPOSED=.TRUE.)
 
 !     ------------------------------------------------------------------
 !        5.       INITIALISE SEARCH
@@ -352,6 +352,7 @@ DEALLOCATE(JSTA)
 DEALLOCATE(JEND)
 DEALLOCATE(ZGLSEA)
 
+!-----------------------------------------------------------------------
 100 CONTINUE
 !-----------------------------------------------------------------------
 !   WORK on the NATSCDs
@@ -374,7 +375,7 @@ I_MKEY(1) = 2
 I_MKEY(2) = 3
 ISIZE = INGLSCD
 
-CALL KEYSORT(IRET, ZGLSCD, ISIZE, multikey=I_MKEY, transposed=.TRUE.)
+CALL KEYSORT(IRET, ZGLSCD, ISIZE, MULTIKEY=I_MKEY, TRANSPOSED=.TRUE.)
 
 !     ------------------------------------------------------------------
 !        5.       INITIALISE SEARCH
@@ -493,6 +494,7 @@ SEQUENCE_LOOP_SCD: DO JSEQ = 1,INSQ
         ROBHDR(IREFPO,MDBRBLE)=1.0_JPRB
         LLEXIT_INNER_LOOP = .TRUE.
       ENDIF
+
 !           6.6   PRINT WHILE TESTING
 
       IF (NPRINTLEV >= 1) WRITE(NULOUT,'('' REDUNDANT '',A5,'' ID '',A8,'' AT '',&
@@ -533,9 +535,6 @@ DEALLOCATE(ZGLSCD)
 CALL PUTDB('CAREDO',0,IRET,INFO,0,ZINFO,0)
 
 !-----------------------------------------------------------------------
-!        11.      RETURN
-!                 ------
-
 IF (LHOOK) CALL DR_HOOK('CAREDO',1,ZHOOK_HANDLE)
 
 #include "openmp_obs_undef.h"

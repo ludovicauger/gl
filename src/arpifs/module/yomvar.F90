@@ -11,6 +11,12 @@ SAVE
 !*    Switches for variational assimilation
 ! LTEST    : .T. = TEST OF THE GRADIENT BEFORE THE MINIMIZATION
 ! LREPRO4DVAR: .T. = Runs 4D-Var in bit reproducible mode (slower)
+! LSLADREP   : CONTROL BIT REPRODUCIBILITY
+!            : T - SLAD IS BIT REPRODUCIBLE WHEN NUMBER OF PROCESSORS
+!            :     OR PARTITITIONING IS CHANGED
+!            : F - SLAD IS NOT BIT REPRODUCIBLE WHEN NUMBER OF PROCESSORS
+!            :     OR PARTITITIONING IS CHANGED
+! LVECADIN   : CONTROL VECTOR/SCALAR FOR ADJOINT INTERPOLATION
 ! L_CHECK_CONVERGENCE : .T. = ABORT IF THE MINIMIZATION FAILS
 ! R_NORM_REDUCTION_ABORT_LEVEL: = ABORT IF THE RATIO OF FINAL/INITIAL
 !                            GRADIENT NORM SQUARED EXCEEDS THIS FACTOR
@@ -165,6 +171,7 @@ SAVE
 !     2) IF NANATS(0)>0 NANATS(0) SIGNIFICANT NUMBERS IN
 ! NANATS ARE THEN CONSIDERED AND :
 !       ACTION FOR NSIM4D=NANATS(.)*NFRANA
+! MSIME   : number of the current emsemble member 
 
 !========= WRITES CURRENT GRADIENT ON FILES =================
 
@@ -198,6 +205,9 @@ SAVE
 ! LAEOLUSAMD  : .F. = include Aeolus production of auxiliary met data
 ! LBACKGE    : .T. = compute background error variance from an ensemble for full variables
 ! LBACKGECV  : .T. = compute background error variance from an ensemble for control variables
+! LBACKGERENORM : .F. = compute renormalisation coefficients induced by C matrix in wavelet space 
+! LCONSTANTZFCE : .F. = specify that the variance is constant (and equal to 1) when doing a randomisation of B matrix 
+! LUSEWAVRENORM : .F. = use renormalisation coefficients to renormalise the correlation matrix
 ! LWRISB_VPROF:.T. = write vertical profile of sigmab from writesd/fltbgerr (in bgvecs and bgevecs)
 ! LFEMARSF   : .T. = write ARPEGE full field in GRIB format (to be used in femars)
 ! LFEMARSF_RAW:.T. = write ARPEGE full field in RAW  format (to be used in femars)
@@ -210,6 +220,9 @@ SAVE
 ! DATE_TIME_WINDOW_END  integer date and time of 4dvar window end
 ! LBGPERT  : .T. = RANDBG perturbations
 ! DELTA : scaling factor of the size of random perturbations
+! LCHRESINCR : .F. : Read control vector, change resolution in control vector
+!                  space, transform to analysis incremnt, add to background
+!                  and write out (HIRLAM)
 INTEGER(KIND=JPIM), PARAMETER :: JPNRFT=40
 INTEGER(KIND=JPIM) :: NREFTS(0:JPNRFT)
 INTEGER(KIND=JPIM) :: NANATS(0:JPNRFT)
@@ -229,6 +242,7 @@ INTEGER(KIND=JPIM) :: NFRREF
 INTEGER(KIND=JPIM) :: NFRANA
 INTEGER(KIND=JPIM) :: NFRGRA
 INTEGER(KIND=JPIM) :: NSIM4DL
+INTEGER(KIND=JPIM) :: MSIME
 INTEGER(KIND=JPIM) :: NUPTRA
 INTEGER(KIND=JPIM) :: MUPTRA
 INTEGER(KIND=JPIM) :: NPCVECS
@@ -262,12 +276,16 @@ REAL(KIND=JPRB) :: FILTERFACTOR
 REAL(KIND=JPRB) :: FILTEREXPO
 REAL(KIND=JPRB) :: FILTERRESOL
 REAL(KIND=JPRB) :: CTOPBGE     
-REAL(KIND=JPRB) :: CAMTBGE 
-REAL(KIND=JPRB) :: DELTA    
+REAL(KIND=JPRB) :: CAMTBGE     
+REAL(KIND=JPRB) :: RCOEFCO2         ! Cooef. std. CO2 MACC
+REAL(KIND=JPRB) :: RCOEFCH4         ! Cooef. std. CH4 MACC
+REAL(KIND=JPRB) :: DELTA
 LOGICAL :: LFCOBS
 LOGICAL :: LFCOBSTEST
 LOGICAL :: LTEST
 LOGICAL :: LREPRO4DVAR
+LOGICAL :: LSLADREP
+LOGICAL :: LVECADIN
 LOGICAL :: LTRREF
 LOGICAL :: LREFINC
 LOGICAL :: LZOWA
@@ -324,7 +342,11 @@ LOGICAL :: LPROPTL
 LOGICAL :: LAEOLUSAMD
 LOGICAL :: LBACKGE
 LOGICAL :: LBACKGECV
+LOGICAL :: LBACKGERENORM
+LOGICAL :: LUSEWAVRENORM
+LOGICAL :: LCONSTANTZFCE
 LOGICAL :: LWRISB_VPROF
+LOGICAL :: LDIAG_LCT
 LOGICAL :: LFEMARSF
 LOGICAL :: LFEMARSF_RAW
 LOGICAL :: LFEMARSD
@@ -332,12 +354,12 @@ LOGICAL :: LFEMARSD_WRITERAW
 LOGICAL :: LTOY42
 LOGICAL :: LSUSPQLIM
 LOGICAL :: LSPINT
-LOGICAL :: LJBIMPACT = .false.
-LOGICAL :: LJCIMPACT = .false.
-LOGICAL :: LMONITOR_OBSTATFC = .false.
-LOGICAL :: LENDA = .false.
-LOGICAL :: LBGPERT = .false. 
-LOGICAL :: LODB_UPD_END_TRAJ = .TRUE.
+LOGICAL :: LJBIMPACT = .FALSE.
+LOGICAL :: LJCIMPACT = .FALSE.
+LOGICAL :: LMONITOR_OBSTATFC = .FALSE.
+LOGICAL :: LENDA = .FALSE.
+LOGICAL :: LBGPERT = .false.
+LOGICAL :: LCHRESINCR
 INTEGER(KIND=JPIM) :: NUPTRA_RANGE = 0
 INTEGER(KIND=JPIM) :: N_INFO_CONTENT_METHOD
 INTEGER(KIND=JPIM) :: N_INFO_CONTENT_SEED

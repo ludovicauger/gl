@@ -1,4 +1,4 @@
-SUBROUTINE ADD3TO5
+SUBROUTINE ADD3TO5(YDMP)
 
 !**** *ADD5TO3* - ROUTINE TO ADD SP5 AND SP3 SPECTRAL ARRAYS
 
@@ -34,17 +34,19 @@ SUBROUTINE ADD3TO5
 !     ------------------------------------------------------------------
 !        O.Riviere     23-Nov-10 Sum on SPGFL done only if pointer allocated
 
+USE YOMMP    , ONLY : TMP
 USE PARKIND1 , ONLY : JPRB
 USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
-USE YOMDIMF  , ONLY : NFD2D
-USE YOMMP    , ONLY : NPSP
-USE YOMSP    , ONLY : SPA2, SPVOR, SPDIV, SPT, SPGFL, SPA1
-USE YOMSP5   , ONLY : SP5A2, SP5VOR, SP5DIV, SP5T, SP5GFL, SP5A1  
+USE YOMDIMF  , ONLY : YRDIMF
+USE YOMSP    , ONLY : SPA3
+USE YOMSP5   , ONLY : SPA5
 USE YOMCT0   , ONLY : LELAM
 USE YOM_YGFL , ONLY : YGFL
+USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 
 IMPLICIT NONE
 
+TYPE(TMP)  , INTENT(INOUT) :: YDMP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
@@ -52,19 +54,24 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !           ------------------
 
 IF (LHOOK) CALL DR_HOOK('ADD3TO5',0,ZHOOK_HANDLE)
-SP5VOR(:,:) = SPVOR(:,:) + SP5VOR(:,:)
-SP5DIV(:,:) = SPDIV(:,:) + SP5DIV(:,:)
-SP5T(:,:)   = SPT(:,:)   + SP5T(:,:)
-IF (YGFL%NUMSPFLDS>0) THEN
-  SP5GFL(:,:,:)   = SPGFL(:,:,:)   + SP5GFL(:,:,:)
-ENDIF
-IF(NPSP == 1) THEN
-  SP5A2(:,1:NFD2D) = SPA2(:,1:NFD2D) + SP5A2(:,1:NFD2D)
+ASSOCIATE(NUMSPFLDS=>YGFL%NUMSPFLDS, &
+ & NFD2D=>YRDIMF%NFD2D, &
+ & NPSP=>YDMP%NPSP)
+SPA5%VOR(:,:) = SPA3%VOR(:,:) + SPA5%VOR(:,:)
+SPA5%DIV(:,:) = SPA3%DIV(:,:) + SPA5%DIV(:,:)
+SPA5%T(:,:)   = SPA3%T(:,:)   + SPA5%T(:,:)
+IF (NUMSPFLDS>0) THEN
+  SPA5%GFL(:,:,:)   = SPA3%GFL(:,:,:)   + SPA5%GFL(:,:,:)
 ENDIF
 
-IF (LELAM) SP5A1(:,:) = SPA1(:,:) + SP5A1(:,:)
+IF(NPSP == 1) THEN
+  SPA5%SP2D(:,1:NFD2D) = SPA3%SP2D(:,1:NFD2D) + SPA5%SP2D(:,1:NFD2D)
+ENDIF
+
+IF (LELAM) SPA5%SP1D(:,:) = SPA3%SP1D(:,:) + SPA5%SP1D(:,:)
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ADD3TO5',1,ZHOOK_HANDLE)
 END SUBROUTINE ADD3TO5

@@ -47,6 +47,8 @@ SUBROUTINE CMOCTMAP(CDMAP  ,KOUT   ,KOBTYP ,KCDTYP ,KOTSQNO,KCDSQNO )
 !        Saleh Abdalla  16/06/2011 Add new codetype for RADAR ALTIMETER data
 !        Antje Inness   22/09/2011 Add new observation type for in-situ atm. composition data (ISAC)
 !        A. Geer        03-Jan-2012 New obstype for all-sky satellite radiances
+!        T. Kral        28-Jan-2014 New codetypes for TAMDAR, ACARS with mixing ratio,
+!                       BUFR PILOT and BUFR SYNOP
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -65,7 +67,8 @@ USE YOMCOCTP , ONLY : NSYNOP   ,NSYNOPSQ ,NSRSCD   ,NSRSCDSQ ,&
  & NDERS1   ,NDERS1SQ ,NTEMP    ,NTEMPSQ  ,NLDTCD   ,&
  & NLDTCDSQ ,NSHTCD   ,NSHTCDSQ ,NTDROP   ,NTDROPSQ ,&
  & NROCOB   ,NROCOBSQ ,NROCSH   ,NROCSHSQ ,NMBTMP   ,&
- & NMBTMPSQ ,NSIMTE   ,NSIMTESQ ,NPILOT   ,NPILOTSQ ,&
+ & NMBTMPSQ ,NSIMTE   ,NSIMTESQ ,NLBTEM   ,NLBTEMSQ ,&
+ & NSBTEM   ,NSBTEMSQ ,NPILOT   ,NPILOTSQ ,&
  & NLDPCD   ,NLDPCDSQ ,NSHPCD   ,NSHPCDSQ ,NWPPCD   ,&
  & NWPPCDSQ ,&
  & NSATEM   ,NSATEMSQ ,NSTMCD   ,NSTMCDSQ ,&
@@ -93,7 +96,11 @@ USE YOMCOCTP , ONLY : NSYNOP   ,NSYNOPSQ ,NSRSCD   ,NSRSCDSQ ,&
  & NRALT2SQ ,NRALT3   ,NRALT3SQ ,NRALT4   ,NRALT4SQ ,&
  & NRALT5   ,NRALT5SQ ,NALLSKY  ,NALLSKYSQ          ,&
  & NIMSIMS  ,NIMSIMSSQ                              ,&
- & NRAINGG  ,NRAINGGSQ
+ & NRAINGG  ,NRAINGGSQ,&
+ & NTAMDAR  ,NTAMDARSQ,NACARSMR ,NACARSMRSQ,&
+ & NBLDPCD  ,NBLDPCDSQ,NBSHPCD  ,NBSHPCDSQ ,&
+ & NBLSCD   ,NBLSCDSQ ,NBSSCD   ,NBSSCDSQ  ,&
+ & NWAMDAR  ,NWAMDARSQ
 
 IMPLICIT NONE
 
@@ -176,7 +183,17 @@ IF(CDMAP == 'CODETOSQ' )       THEN
     ELSEIF(KCDTYP == NADSCD)      THEN
       KCDSQNO = NADSCDSQ
 
-!*          1.1.12  UNKNOWN CMA CODE TYPE
+!*          1.1.12  BUFR LAND SYNOP REPORT
+
+    ELSEIF(KCDTYP == NBLSCD)      THEN
+      KCDSQNO = NBLSCDSQ
+
+!*          1.1.13  BUFR Ship SYNOP REPORT
+
+    ELSEIF(KCDTYP == NBSSCD)      THEN
+      KCDSQNO = NBSSCDSQ
+
+!*          1.1.14  UNKNOWN CMA CODE TYPE
 
     ELSE
       WRITE(KOUT,'(''0ERROR IN SUBROUTINE CMOCTMAP'')')
@@ -221,7 +238,22 @@ IF(CDMAP == 'CODETOSQ' )       THEN
     ELSEIF(KCDTYP == NSIMAI)       THEN
       KCDSQNO = NSIMAISQ
 
-!*          1.2.9  UNKNOWN CMA CODE TYPE
+!*          1.2.7  TAMDAR AIRCRAFT REPORT
+
+    ELSEIF(KCDTYP == NTAMDAR)      THEN
+      KCDSQNO = NTAMDARSQ
+
+!*          1.2.8  ACARS WITH MIXING RATIO
+
+    ELSEIF(KCDTYP == NACARSMR)     THEN
+      KCDSQNO = NACARSMRSQ
+
+!*          1.2.9  WIGOS AMDAR AIRCRAFT REPORT
+
+    ELSEIF(KCDTYP == NWAMDAR)     THEN
+      KCDSQNO = NWAMDARSQ
+
+!*          1.2.10 UNKNOWN CMA CODE TYPE
 
     ELSE
       WRITE(KOUT,'(''0ERROR IN SUBROUTINE CMOCTMAP'')')
@@ -341,7 +373,17 @@ IF(CDMAP == 'CODETOSQ' )       THEN
     ELSEIF(KCDTYP == NSIMTE)       THEN
       KCDSQNO = NSIMTESQ
 
-!*          1.5.9  UNKNOWN CMA CODE TYPE
+!*          1.5.8  BUFR Land TEMP
+
+    ELSEIF(KCDTYP == NLBTEM)       THEN
+      KCDSQNO = NLBTEMSQ
+
+!*          1.5.9  BUFR Ship TEMP
+
+    ELSEIF(KCDTYP == NSBTEM)       THEN
+      KCDSQNO = NSBTEMSQ
+
+!*          1.5.10 UNKNOWN CMA CODE TYPE
 
     ELSE
       WRITE(KOUT,'(''0ERROR IN SUBROUTINE CMOCTMAP'')')
@@ -380,6 +422,16 @@ IF(CDMAP == 'CODETOSQ' )       THEN
 
     ELSEIF(KCDTYP == NJWPPCD)       THEN
       KCDSQNO = NJWPPCDSQ
+
+!*          1.6.6  BUFR LAND PILOT REPORT
+
+    ELSEIF(KCDTYP == NBLDPCD)       THEN
+      KCDSQNO = NBLDPCDSQ
+
+!*          1.6.7  BUFR SHIP PILOT REPORT
+
+    ELSEIF(KCDTYP == NBSHPCD)       THEN
+      KCDSQNO = NBSHPCDSQ
 
 !*          1.6.6a  MOBILE WIND PILOT - OBSOLETE
 
@@ -456,7 +508,7 @@ IF(CDMAP == 'CODETOSQ' )       THEN
       KCDSQNO = NGTHR2SQ
 
 !*          1.7.11 RETRIEVED ATMOSPHERIC PARAMETER REPORT
-!*                 INCLUDES: Ozone, GRG variables,
+!*                 INCLUDES: Ozone, CHEM variables,
 !*                 AEROSOL observations (AOD, RAO, RFA, ODA) and
 !*                 CLOUD OPTICAL DEPTH 
 

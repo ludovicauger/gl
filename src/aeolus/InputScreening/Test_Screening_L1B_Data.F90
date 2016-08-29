@@ -31,6 +31,7 @@ program Test_Screening_L1B_Data
   !    26-Jan-2012  J. de Kloe  adapted to workingdata changes
   !    08-Mar-2012  J. de Kloe  adapted to l2b_pcd changes
   !    14-Nov-2012  J. de Kloe  remove unused use imports
+  !    27-Feb-2014  J. de Kloe  adapt to changes in DirectBinary module
   !
   !  #]
   !  #[ Modules used
@@ -96,7 +97,7 @@ program Test_Screening_L1B_Data
   if (status .ne. 0) call program_abort(error_flag,"allocation error")
   call Init_L1B_BRC_DataStructure(L1B(1))
 
-  call InitReadL1BfileModule(standalone_version=.true.,error_flag=error_flag)
+  call InitReadL1BfileModule(error_flag=error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitReadL1BfileModule")
 

@@ -16,6 +16,7 @@ module LatLon_Handling
   ! 10-Aug-2009 J. de Kloe   added ensure_lon_range_180_180
   ! 19-Jul-2011 J. de Kloe   made interface identical to latlon_handling_eecfi
   ! 11-Nov-2011 J. de Kloe   added error_flag to InitLatLonhandlingModule
+  ! 25-Feb-2014 J. de Kloe   add eps tests to prevent some gfortran warnings
   !
   !---------------------------------------------------
 
@@ -58,7 +59,7 @@ module LatLon_Handling
      module procedure get_distance_grcircle
   end interface
 
-  private :: get_angle_distance_grcircle, get_distance_flat
+  private :: get_angle_distance_grcircle !, get_distance_flat
   ! these are basically internal as well, but I wish to test them in
   ! the Test program, so they cannot be made private here
   ! latlon2xyz_radius1, xyz2latlon_radius1
@@ -108,6 +109,7 @@ contains ! routines to handle the data in this module
     real(r8_) :: x_mid,y_mid,z_mid
     real(r8_) :: norm_factor
     real(r8_) :: length_sq_mid_vector
+    real(r8_), parameter :: eps = 1.e-12_r8_
 
     ! if any of the inputs is missing, return with missing
     if ( missing_real(lat1) .or. missing_real(lon1) .or. &
@@ -128,7 +130,7 @@ contains ! routines to handle the data in this module
 
     length_sq_mid_vector = x_mid*x_mid + y_mid*y_mid + z_mid*z_mid
 
-    IF (length_sq_mid_vector .eq. 0._r8_) THEN
+    IF (abs(length_sq_mid_vector) .lt. eps) THEN
        ! this exception might happen if you ask for the midpoint of 
        ! 2 locations that are exactly opposite on the globe.
        ! Since no proper midpoint can be defined on this case
@@ -216,30 +218,30 @@ contains ! routines to handle the data in this module
 
   end function Get_distance_grcircle
     !  #]
-  function get_distance_flat(lat1,lon1,lat2,lon2) result(distance)
+  !function get_distance_flat(lat1,lon1,lat2,lon2) result(distance)
     !  #[
     ! this function converts the angle-distance between 
     ! 2 latlon pairs to a km distance
 
-    real(r8_) :: lat1,lon1,lat2,lon2 ! input
-    real(r8_) :: distance            ! result [km]
+!    real(r8_) :: lat1,lon1,lat2,lon2 ! input
+!    real(r8_) :: distance            ! result [km]
 
     ! local variables
-    real(r8_) :: angle_distance
+!    real(r8_) :: angle_distance
 
     ! if any of the inputs is missing, return with missing
-    if ( missing_real(lat1) .or. missing_real(lon1) .or. &
-         missing_real(lat2) .or. missing_real(lon2) ) then
-       distance = missing_indicator_real_r8
-       return
-    end if
+!    if ( missing_real(lat1) .or. missing_real(lon1) .or. &
+!         missing_real(lat2) .or. missing_real(lon2) ) then
+!       distance = missing_indicator_real_r8
+!       return
+!    end if
 
     ! since angle_distance will always yield a non-negative
     ! number, distance will always be non-negative as well
-    angle_distance = get_angle_distance_flat(lat1,lon1,lat2,lon2) 
-    distance = 2._r8_*pi*R_earth_equatorial*angle_distance/360._r8_
+!    angle_distance = get_angle_distance_flat(lat1,lon1,lat2,lon2) 
+!    distance = 2._r8_*pi*R_earth_equatorial*angle_distance/360._r8_
     
-  end function get_distance_flat
+!  end function get_distance_flat
     !  #]
   !--------------------------------
   function ensure_lon_range_180_180(lon) result(norm_lon)
@@ -387,6 +389,7 @@ contains ! routines to handle the data in this module
 
     ! local variable
     real(r8_) :: cos_lat
+    real(r8_), parameter :: eps = 1.e-12_r8_
 
     ! calculate the latitude
     cos_lat   = sqrt(x*x+y*y)
@@ -397,7 +400,7 @@ contains ! routines to handle the data in this module
     end if
 
     ! calculate the longitude
-    if ((y .eq. 0._r8_) .and. (x .eq. 0._r8_)) then
+    if ((abs(y) .lt. eps) .and. (abs(x) .lt. eps)) then
        ! on the pole longitude has no meaning, so set it to 0
        lon = 0._r8_
     else

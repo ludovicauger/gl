@@ -1,8 +1,7 @@
 //
-//-- ODB/SQL file 'black_robhdr_7.sql'
+//   Blacklisting default header query + sat default + resat
 //
-//   Last updated:  02-Feb-2005
-//   A. Dethof 15/8/2001: add cloud top pressure
+//   == ALWAYS keep black*1.sql to black*10.sql consistent! ==
 //
 
 READONLY; // Except entries those marked with  UPDATED
@@ -11,35 +10,44 @@ SET $kset = 0;
 SET $tslot = -1;
 
 CREATE VIEW black_robhdr_7 AS
-  SELECT seqno,                        // r/o; MUST BECOME FIRST
-         abnob, mapomm,                // r/o
-         body.len,                     // r/o
-	     obstype,                      // r/o
-         codetype,                     // r/o
-         instrument_type@hdr,                 // r/o
-         retrsource,                   // r/o
-         retrtype,                     // r/o
-         areatype,                     // r/o
-	     date,                         // r/o
-	     time,                         // r/o
-         report_status  UPDATED,              // possibly updated (in ECMA)
-         report_blacklist  UPDATED,           // possibly updated (in ECMA)
-         instrument_type@resat,         // r/o
-         product_type,                 // r/o
-         scanpos@resat,                 // r/o
-         quality_retrieval,            // r/o
-         solar_elevation,              // r/o
-         cloud_cover,                  // r/o
-         cloud_top_press,              // r/o
-         surface_type_indicator,       // r/o
-         stalt,                        // r/o
-         lat, lon,                     // r/o
-         orography,                       // r/o
-         statid,                       // r/o
+  SELECT seqno, // BLACKLIST CORE HDR START. SEQNO MUST COME FIRST
+         abnob,
+         mapomm,
+         body.len,
+         obstype,
+         codetype,
+         instrument_type@hdr,
+         retrtype,
+         areatype,
+         date,
+         time,
+         report_status  UPDATED,
+         report_blacklist  UPDATED,
+         stalt,
+         lat,
+         lon,
+         orography,
+         statid,
          reportype,
-         satellite_identifier,         // r/o
-         source,                       // r/o
-  FROM   timeslot_index, index, hdr, sat, resat, modsurf
+         source,
+         sensor, // BLACKLIST CORE HDR END
+         satellite_identifier@sat, // SAT CORE HDR START
+         zenith@sat,
+         azimuth@sat,
+         gen_centre@sat,
+         gen_subcentre@sat,
+         datastream@sat,
+         solar_zenith@sat, // SAT CORE HDR END
+         retrsource@resat,
+         instrument_type@resat,
+         product_type@resat,
+         scanpos@resat,
+         quality_retrieval@resat,
+         solar_elevation@resat,
+         cloud_cover@resat,
+         cloud_top_press@resat,
+         surface_type_indicator@resat,
+  FROM   timeslot_index, index, hdr, modsurf, sat, resat
   WHERE	 (obstype = $satem)
     AND  (codetype = $resat)
     AND  (kset = $kset)

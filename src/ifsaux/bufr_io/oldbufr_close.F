@@ -1,8 +1,8 @@
-      SUBROUTINE oldBUFR_CLOSE(kunit, kret)
+      SUBROUTINE OLDBUFR_CLOSE(KUNIT, KRET)
       USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
-      implicit none
+      IMPLICIT NONE
 
 !
 !***  SUBROUTINE BUFR_CLOSE(kunit, kret)
@@ -22,9 +22,9 @@
 !     Coded in Fortran-90
 !
 !***  Input variables
-      INTEGER(KIND=JPIM), intent(in) :: kunit ! PBIO file pointer
+      INTEGER(KIND=JPIM), INTENT(IN) :: KUNIT ! PBIO file pointer
 !*** Output variables
-      INTEGER(KIND=JPIM), intent(out):: kret  ! Return code
+      INTEGER(KIND=JPIM), INTENT(OUT):: KRET  ! Return code
                                    !  0 = OK
                                    ! -1 = File handling error
 !-----------------------------------------------------------------------
@@ -32,8 +32,8 @@
 
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('OLDBUFR_CLOSE',0,ZHOOK_HANDLE)
-      call UTIL_FREE_IOBUF(kunit, kret)
-      call PBCLOSE(kunit, kret)
+      CALL UTIL_FREE_IOBUF(KUNIT, KRET)
+      CALL PBCLOSE(KUNIT, KRET)
 
       IF (LHOOK) CALL DR_HOOK('OLDBUFR_CLOSE',1,ZHOOK_HANDLE)
-      END SUBROUTINE oldBUFR_CLOSE
+      END SUBROUTINE OLDBUFR_CLOSE

@@ -99,7 +99,7 @@ ELSE
 ENDIF
 !
 CLNSPR='LFINAF'
-WRITE (UNIT=CLMESS,FMT='(''KREP='',I4,'', KNUMER='',I3,            &
+WRITE (UNIT=CLMESS,FMT='(''KREP='',I4,'', KNUMER='',I3,             &
 &       '', KNALDO='',I6,'', KNTROU='',I6,'', KNARES='',I6,         &
 &       '', KNAMAX='',I6)') KREP,KNUMER,KNALDO,KNTROU,KNARES,KNAMAX
 CALL LFIEMS_FORT                                 &
@@ -114,7 +114,7 @@ CONTAINS
 #include "lficom2.ixnims.h"
 #include "lficom2.llmoer.h"
 
-END SUBROUTINE
+END SUBROUTINE LFINAF_FORT
 
 
 
@@ -122,8 +122,8 @@ END SUBROUTINE
 SUBROUTINE LFINAF64                                      &
 &           (KREP, KNUMER, KNALDO, KNTROU, KNARES, KNAMAX)
 USE LFIMOD, ONLY : LFI => LFICOM_DEFAULT, &
-&                   LFICOM_DEFAULT_INIT,   &
-&                   NEW_LFI_DEFAULT
+&                  LFICOM_DEFAULT_INIT,   &
+&                  NEW_LFI_DEFAULT
 USE LFI_PRECISION
 IMPLICIT NONE
 ! Arguments
@@ -139,13 +139,13 @@ IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 CALL LFINAF_MT64                                               &
 &           (LFI, KREP, KNUMER, KNALDO, KNTROU, KNARES, KNAMAX)
 
-END SUBROUTINE
+END SUBROUTINE LFINAF64
 
 SUBROUTINE LFINAF                                        &
 &           (KREP, KNUMER, KNALDO, KNTROU, KNARES, KNAMAX)
 USE LFIMOD, ONLY : LFI => LFICOM_DEFAULT, &
-&                   LFICOM_DEFAULT_INIT,   &
-&                   NEW_LFI_DEFAULT
+&                  LFICOM_DEFAULT_INIT,   &
+&                  NEW_LFI_DEFAULT
 USE LFI_PRECISION
 IMPLICIT NONE
 ! Arguments
@@ -161,7 +161,7 @@ IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 CALL LFINAF_MT                                                &
 &           (LFI, KREP, KNUMER, KNALDO, KNTROU, KNARES, KNAMAX)
 
-END SUBROUTINE
+END SUBROUTINE LFINAF
 
 SUBROUTINE LFINAF_MT                                          &
 &           (LFI, KREP, KNUMER, KNALDO, KNTROU, KNARES, KNAMAX)
@@ -196,7 +196,7 @@ KNTROU     = INT (    INTROU, JPLIKM)
 KNARES     = INT (    INARES, JPLIKM)
 KNAMAX     = INT (    INAMAX, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE LFINAF_MT
 
 !INTF KREP            OUT 
 !INTF KNUMER        IN    

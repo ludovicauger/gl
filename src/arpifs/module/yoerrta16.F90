@@ -9,17 +9,21 @@ SAVE
 !     -----------------------------------------------------------------
 !*    ** *YOERRTA16* - RRTM COEFFICIENTS FOR INTERVAL 16
 !     BAND 16:  2600-3000 cm-1 (low - H2O,CH4; high - nothing)
+!     ABozzo 201306 updated to rrtmg v4.85
+!     band 16:  2600-3250 cm-1 (low key- h2o,ch4; high key - ch4)
 !     -----------------------------------------------------------------
 
 INTEGER(KIND=JPIM), PARAMETER :: NG16 = 2
 
 REAL(KIND=JPRB) :: FRACREFA(NG16,9)
+REAL(KIND=JPRB) , DIMENSION(NG16) :: FRACREFB
 
 REAL(KIND=JPRB) :: KA(9,5,13,NG16) ,ABSA(585,NG16)
+REAL(KIND=JPRB) :: KB(5,13:59,NG16), ABSB(235,NG16)
 REAL(KIND=JPRB) :: SELFREF(10,NG16)
-REAL(KIND=JPRB) :: STRRAT
+REAL(KIND=JPRB) :: FORREF(4,NG16)
 
-EQUIVALENCE (KA(1,1,1,1),ABSA(1,1))
+EQUIVALENCE (KA(1,1,1,1),ABSA(1,1)), (KB(1,13,1),ABSB(1,1))
 
 !     -----------------------------------------------------------------
 !        * E.C.M.W.F. PHYSICS PACKAGE ** RRTM LW RADIATION **

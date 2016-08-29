@@ -5,7 +5,7 @@
 #                                                      #
 #    Written by:  Jos de Kloe/David Tan                #
 #    created:     02-Sep-2005                          #
-#    last change: 06-Apr-2007                          #
+#    last change: 27-Feb-2015                          #
 #------------------------------------------------------#
 
 # implemented tests:
@@ -48,7 +48,9 @@ TESTOUTPUT2         = testoutput.$(EXECUTABLE2)
 EXPECTEDTESTOUTPUT1 = $(TESTOUTPUT1).expected
 EXPECTEDTESTOUTPUT2 = $(TESTOUTPUT2).expected
 
-TEST1 = test1.done
+# disabled:
+# TEST1 = test1.done
+
 TEST2 = test2.done
 
 all: $(TEST2)
@@ -57,7 +59,9 @@ all: $(TEST2)
 # compare the new testresult with the expected testresult
 #--------------------------------------------------------------------
 $(TEST2): $(TESTOUTPUT2)
-	@-../compare_result_reals $(TESTOUTPUT2) $(EXPECTEDTESTOUTPUT2) 2; \
+	@-../simplify_logging_lines $(TESTOUTPUT2) $(TESTOUTPUT2).tmp
+	@-../simplify_logging_lines $(EXPECTEDTESTOUTPUT2) $(EXPECTEDTESTOUTPUT2).tmp
+	@-../compare_result_reals $(TESTOUTPUT2).tmp $(EXPECTEDTESTOUTPUT2).tmp 2; \
             touch $(TEST2)
 
 #--------------------------------------------------------------------

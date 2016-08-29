@@ -12,11 +12,25 @@ MODULE ARRAYTOOLS
   ! 08-Feb-2012 J. de Kloe  implement finvert_simple as replacement for
   !                         FINVERT to avoid possible copyright issues
   ! 20-Jun-2012 J. de Kloe  delete all numerical recipes code
-  !
+  ! 16-Apr-2013 M. Rennie   Add FCENTRED_ARRAY and FCENTRED_ARRAY_NUM
+  !                         for symmetrical arrays around zero
+  ! 15-Aug-2013 M. Rennie   Modify finvert_simple to not 'stop' if
+  !                         problem occurs, but to fill matrix
+  !                         with missing values
+  ! 04-Sep-2013 J. de Kloe  change allocatable array for pointer array
+  !                         to make the code more portable  
+  ! 21-Jan-2014 J. de Kloe  add missing DIFFTOOLIGNORE commands
+  ! 25-Feb-2014 J. de Kloe  relax zero test a little to allow ifort to
+  !                         pass test107 in main as well
+  ! 20-Nov-2014 M. Rennie   Give a warning message if matrix inversion
+  !                         fails
+  ! 16-Feb-2015 M. Rennie   To allow consistent results between gfortran
+  !                         and pgf90, need to relax eps2
   !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE Numerics, only: r8_
+  USE Numerics, only: r8_, missing_indicator_real_r8, missing_real
+  USE Logging, only: logmsg, log_warn
   !  #]
   !  #[ variables
   implicit none
@@ -68,6 +82,86 @@ CONTAINS
     deallocate(tabi)
     
   END FUNCTION FARRAY1
+  !  #]
+  FUNCTION FCENTRED_ARRAY(step,max_val) result(array_out)
+    !  #[ Create a real*8 array of size TBD, centred on zero
+    ! and symmetrical either side of zero, in steps of step
+
+    ! M. Rennie 16/04/13  Useful for AUX_BRC freq. arrays
+
+    ! I/O variables
+    real (r8_),                  intent (in)  :: step, max_val
+    real (r8_),    dimension(:), pointer      :: array_out
+
+    ! local variables
+    integer :: i, n_half, n_total
+    real (r8_) :: temp_val    
+
+    nullify(array_out)
+
+    !1.  count how many elements in the array
+    n_half=0
+    temp_val=step
+    !top half of array
+    do while(temp_val .le. max_val)
+      n_half=n_half+1
+      temp_val=temp_val+step
+    end do
+
+    n_total=2*n_half + 1
+
+    allocate(array_out(n_total))
+
+    !create symmetric array of with centre value 0.0
+    array_out(:)=-9999.9_r8_  !missing value for safety
+    array_out(n_half+1)=0.0_r8_  !centre value
+    i=1
+    temp_val=step
+    !fill top half
+    do while(temp_val .le. max_val)
+      array_out(i+n_half+1)=temp_val
+      !update
+      i=i+1
+      temp_val=temp_val+step
+    end do
+
+    i=0
+    temp_val=-step
+    !fill bottom half
+    do while(temp_val .ge. -max_val)
+      array_out(n_half-i)=temp_val
+      !update
+      i=i+1
+      temp_val=temp_val-step
+    end do
+
+  END FUNCTION FCENTRED_ARRAY
+  !  #]
+  FUNCTION FCENTRED_ARRAY_NUM(step,max_val) result(n_total)
+    !  #[ Find size of array centred on zero
+    ! and symmetrical either side of zero, in steps of step
+
+    ! M. Rennie 16/04/13  Useful for AUX_BRC freq. arrays
+
+    ! I/O variables
+    real (r8_),                  intent (in)  :: step, max_val
+
+    ! local variables
+    integer :: n_half, n_total
+    real (r8_) :: temp_val
+
+    !1.  count how many elements in the array
+    n_half=0
+    temp_val=step
+    !top half of array
+    do while(temp_val .le. max_val)
+      n_half=n_half+1
+      temp_val=temp_val+step
+    end do
+
+    n_total=2*n_half + 1
+
+  END FUNCTION FCENTRED_ARRAY_NUM
   !  #]
   FUNCTION FCALCN (miny,stepy,maxy) result (n)
     !  #[ Calculate the size of a matlab-like array [miny:stepy:maxy]
@@ -226,7 +320,10 @@ CONTAINS
     integer :: i, j, largest_i !, i2, j2
     integer :: n ! size of m and m_inv
 
-    real(r8_), parameter :: eps = 1.e-99_r8_
+    ! used in almost zero check on input matrix elements
+    real(r8_), parameter :: eps1 = 1.e-99_r8_
+    ! used inalmost zero check on m*m_inv result
+    real(r8_), parameter :: eps2 = 1.e-5_r8_
 
     ! 1) assumes input matrix is square
     ! 2) assumes input matrix can be inverted
@@ -252,12 +349,12 @@ CONTAINS
     do i=1,n
 
        ! double check
-       if (vector_almost_zero(m_copy(i,:),eps)) then
+       if (vector_almost_zero(m_copy(i,:),eps1)) then
           print *,'ERROR in finvert_simple: solving not possible'
           stop 1
        end if
 
-       if (almost_zero(m_copy(i,i), eps)) then
+       if (almost_zero(m_copy(i,i), eps1)) then
           ! replace with a lower row
           ! switch rows if the largest is not at location i
           largest_i = i-1+maxloc(m_copy(i:n,i),1)
@@ -273,7 +370,7 @@ CONTAINS
        end if
 
        ! double check to ensure m_copy(i,i) is not zero now
-       if (almost_zero(m_copy(i,i),eps)) then
+       if (almost_zero(m_copy(i,i),eps1)) then
           print *,'ERROR in finvert_simple: solving not possible'
           stop 1
        end if
@@ -284,7 +381,7 @@ CONTAINS
 
        ! subtract this row from all rows below if needed
        do j=i+1,n
-          if (m_copy(j,i) .ne. 0._r8_) then
+          if (.not. almost_zero(m_copy(j,i),eps1)) then
              factor = m_copy(j,i)/m_copy(i,i)
              m_copy(j,:) = m_copy(j,:) - factor*m_copy(i,:)
              m_inv(j,:)  = m_inv(j,:)  - factor*m_inv(i,:)
@@ -300,14 +397,14 @@ CONTAINS
 
     ! now do back-substitution to find the inverse
     do i=n,1,-1
-       if (almost_zero(m_copy(i,i), eps)) then
+       if (almost_zero(m_copy(i,i), eps1)) then
           print *,'ERROR in finvert_simple: solving not possible'
           stop 1
        end if
 
        ! subtract this row from all rows above if needed
        do j=1,i-1
-          if (m_copy(j,i) .ne. 0._r8_) then
+          if (.not. almost_zero(m_copy(j,i),eps1)) then
              factor = m_copy(j,i)/m_copy(i,i)
              m_copy(j,:) = m_copy(j,:) - factor*m_copy(i,:)
              m_inv(j,:) = m_inv(j,:) - factor*m_inv(i,:)
@@ -327,15 +424,48 @@ CONTAINS
           s = sum(m(i,:)*m_inv(:,j))
           if (i .eq. j) then
              ! verify 1
-             if (.not. almost_zero(s-1._r8_,1.e-12_r8_)) then
-                print *,"Matrix inversion failed ..."
-                stop 1
+             if (.not. almost_zero(s-1._r8_,eps2)) then
+                ! numerical output here may be anything
+                ! (numbers in a wide range of order of magnitudes may
+                ! occur here. Values pf 1.6e-10 upto 4.5e43 have been
+                ! observed to occur sometimes!)
+                ! so it is absolutely not usefull to try and compare this
+                ! to some expected value.
+                !print *,"DIFFTOOLIGNORE"
+                !print *,"s-1._r8_",s-1._r8_
+                !print *,"Matrix inversion failed ..."
+                !print *,"diagonal element of m*m_inv is not close to one:"
+                !print *,"i,j,value = ",i,j,s
+                !print *,"Filling with missing values"
+                !print *,"DIFFTOOLENDIGNORE"
+                call logmsg(log_warn,"Matrix inversion failed (verify 1), "//&
+                     "returning a missing value")
+
+                m_inv(:,:)=missing_indicator_real_r8
+                return
              end if
           else
              ! verify 0
-             if (.not. almost_zero(s,1.e-12_r8_)) then
-                print *,"Matrix inversion failed ..."
-                stop 1
+             if (.not. almost_zero(s,eps2)) then
+                ! numerical output here may be anything
+                ! (numbers in a wide range of order of magnitudes may
+                ! occur here. Values pf 1.6e-10 upto 4.5e43 have been
+                ! observed to occur sometimes!)
+                ! so it is absolutely not usefull to try and compare this
+                ! to some expected value.
+                !print *,"DIFFTOOLIGNORE"
+                !print *,"s",s
+                !print *,"Matrix inversion failed ..."
+                !print *,"(non-diagonal element of m*m_inv is not close to zero"
+                !print *,"i,j,value = ",i,j,s
+                !print *,"Filling with missing values"
+                !print *,"DIFFTOOLENDIGNORE"
+
+                call logmsg(log_warn,"Matrix inversion failed (verify 0), "//&
+                     "returning a missing value")
+
+                m_inv(:,:)=missing_indicator_real_r8
+                return
              end if
           end if
        end do

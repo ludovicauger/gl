@@ -3,6 +3,7 @@
 //
 //   Last updated:  08/04/2010 A. Fouilloux Remove tcwv_fg
 //
+// Yannick: hardcoded 3 in obs_diags_*
 
 READONLY;
 
@@ -26,6 +27,7 @@ CREATE VIEW robody_rad AS
 
          obs_diags_1@update[1:$NMXUPD] UPDATED,
          obs_diags_2@update[1:$NMXUPD] UPDATED,
+         obs_diags_3@update[1:$NMXUPD] UPDATED,
 
 	     obsvalue,                     // r/o
 	     final_obs_error,              // r/o

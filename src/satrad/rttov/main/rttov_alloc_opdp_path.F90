@@ -1,6 +1,7 @@
 !
 SUBROUTINE rttov_alloc_opdp_path( &
             & ERR,       &
+            & opts,      &
             & opdp_path, &
             & nlevels,   &
             & nchannels, &
@@ -47,21 +48,20 @@ SUBROUTINE rttov_alloc_opdp_path( &
 #include "throw.h"
 !INTF_ON
 ! Imported Type Definitions:
-  USE rttov_types, ONLY : opdp_path_Type
+  USE rttov_types, ONLY : rttov_options, opdp_path_Type
   USE parkind1, ONLY : jpim, jplm
-!INTF_OFF
-  USE parkind1, ONLY : jprb
-!INTF_ON
   IMPLICIT NONE
 ! subroutine arguments
 ! scalar arguments with intent(out):
   INTEGER(KIND=jpim)  , INTENT(OUT)             :: ERR      ! return code
+  TYPE(rttov_options) , INTENT(IN)              :: opts
   INTEGER(KIND=jpim)  , INTENT(IN)              :: nlevels
   INTEGER(KIND=jpim)  , INTENT(IN)              :: nchannels
   TYPE(opdp_path_Type), INTENT(INOUT)           :: opdp_path
   INTEGER(KIND=jpim)  , INTENT(IN)              :: asw      ! 1=allocate, 0=deallocate
   LOGICAL(KIND=jplm)  , INTENT(IN)   , OPTIONAL :: init
 !INTF_END
+#include "rttov_errorreport.intfb.h"
 #include "rttov_init_opdp_path.intfb.h"
 ! Local Arrays and Scalars:
   LOGICAL(KIND=jplm) :: init1
@@ -71,26 +71,34 @@ SUBROUTINE rttov_alloc_opdp_path( &
   IF (Present(init)) init1 = init
   IF (asw .EQ. 1) THEN
     NULLIFY (opdp_path%atm_level)
-    NULLIFY (opdp_path%sun_level)
+    IF (opts%rt_ir%addsolar) THEN
+      NULLIFY (opdp_path%sun_level_path2)
+    ENDIF
   ENDIF
   IF (asw .EQ. 1) THEN
     ALLOCATE (opdp_path%atm_level(nlevels, nchannels), STAT = ERR)
     THROWM( ERR .NE. 0 , "allocation of opdp_path%atm_level")
-    ALLOCATE (opdp_path%sun_level(nlevels, nchannels), STAT = ERR)
-    THROWM( ERR .NE. 0 , "allocation of opdp_path%sun_level")
+    IF (opts%rt_ir%addsolar) THEN
+      ALLOCATE (opdp_path%sun_level_path2(nlevels, nchannels), STAT = ERR)
+      THROWM( ERR .NE. 0 , "allocation of opdp_path%sun_level_path2")
+    ENDIF
   ENDIF
   IF (asw .EQ. 0) THEN
     DEALLOCATE (opdp_path%atm_level, STAT = ERR)
     THROWM( ERR .NE. 0 , "deallocation of opdp_path%atm_level")
-    DEALLOCATE (opdp_path%sun_level, STAT = ERR)
-    THROWM( ERR .NE. 0 , "deallocation of opdp_path%sun_level")
+    IF (opts%rt_ir%addsolar) THEN
+      DEALLOCATE (opdp_path%sun_level_path2, STAT = ERR)
+      THROWM( ERR .NE. 0 , "deallocation of opdp_path%sun_level_path2")
+    ENDIF
   ENDIF
   IF (init1 .AND. (asw .EQ. 1)) THEN
-    CALL rttov_init_opdp_path(opdp_path)
+    CALL rttov_init_opdp_path(opts, opdp_path)
   ENDIF
   IF (asw .EQ. 0) THEN
     NULLIFY (opdp_path%atm_level)
-    NULLIFY (opdp_path%sun_level)
+    IF (opts%rt_ir%addsolar) THEN
+      NULLIFY (opdp_path%sun_level_path2)
+    ENDIF
   ENDIF
   CATCH
 END SUBROUTINE rttov_alloc_opdp_path

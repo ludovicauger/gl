@@ -1,12 +1,9 @@
-SUBROUTINE TRANSDIRHAD(CDCONF)
+SUBROUTINE TRANSDIRHAD(YDGEOMETRY,YDGFL,YDGMV,CDCONF, YDSP)
 
 !**** *TRANSDIRHAD * - Direct transforms adjoint
 
 !     Purpose.  Perform direct transform (gridpoint to spectral)
 !     --------
-
-!**   Interface.  CALL TRANSDIRHAD(CDCONF)
-!     ---------- 
 
 !     Explicit arguments :
 !     --------------------
@@ -32,11 +29,19 @@ SUBROUTINE TRANSDIRHAD(CDCONF)
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
+USE YOMGFL   , ONLY : TGFL
+USE YOMGMV   , ONLY : TGMV
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 
 IMPLICIT NONE
+TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
+TYPE(TGFL) , INTENT(INOUT) :: YDGFL
+TYPE(TGMV) , INTENT(INOUT) :: YDGMV
 CHARACTER(LEN=1),INTENT(IN)  :: CDCONF
+TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: YDSP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "transdir_mdlad.intfb.h"
@@ -44,7 +49,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('TRANSDIRHAD',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
-CALL TRANSDIR_MDLAD(CDCONF)
+CALL TRANSDIR_MDLAD(YDGEOMETRY,YDGFL,YDGMV,CDCONF, YDSP)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('TRANSDIRHAD',1,ZHOOK_HANDLE)

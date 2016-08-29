@@ -1,4 +1,4 @@
-SUBROUTINE ELISLAP(P,KLATG,KLONG,KPDG,POCE,PGM,PSPCM,PORTEE)
+SUBROUTINE ELISLAP(YDEGEO,P,KLATG,KLONG,KPDG,POCE,PGM,PSPCM,PORTEE)
 
 !**** *ELISLAP*
 
@@ -58,12 +58,13 @@ SUBROUTINE ELISLAP(P,KLATG,KLONG,KPDG,POCE,PGM,PSPCM,PORTEE)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YEMGEO   , ONLY : EDELX    ,EDELY
+USE YEMGEO   , ONLY : TEGEO
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TEGEO)       ,INTENT(INOUT) :: YDEGEO
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPDG 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: P(KPDG) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLATG 
@@ -84,7 +85,11 @@ REAL(KIND=JPRB) :: ZDELTA, ZDX2, ZDY2, ZPO2, ZSF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('ELISLAP',0,ZHOOK_HANDLE)
+
+ASSOCIATE( &
+ & EDELX=>YDEGEO%EDELX, EDELY=>YDEGEO%EDELY)
 !     ------------------------------------------------------------------
 !*
 !     1.  SET INITIAL VALUES
@@ -126,5 +131,7 @@ DO JJ=2,KLATG-1
 ENDDO
 
 !     ------------------------------------------------------------------
+
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ELISLAP',1,ZHOOK_HANDLE)
 END SUBROUTINE ELISLAP

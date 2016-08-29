@@ -1,6 +1,6 @@
 ! AJGDB
-subroutine onedvar_adjoint_test ( ksat, k1d_x, k1d_y, k1d_z, &
- & p1d_x, p1d_xt, p1d_x_tl, p1d_xt_tl)
+SUBROUTINE ONEDVAR_ADJOINT_TEST(YDVAB,YDDIMV, KSAT, K1D_X, K1D_Y, K1D_Z,&
+ & P1D_X, P1D_XT, P1D_X_TL, P1D_XT_TL)
 
 !**** Adjoint test of observation operator for 
 !     1D-Var in clouds/precipitation for microwave radiances over land or ocean
@@ -14,103 +14,107 @@ subroutine onedvar_adjoint_test ( ksat, k1d_x, k1d_y, k1d_z, &
 !**** MODULES      
 
 !* KIND     
-use parkind1, only: jpim, jprb
-use yomhook , only: lhook, dr_hook
+USE YOMVERT , ONLY : TVAB, TVETA, TVFE
+USE YOMDIMV , ONLY : TDIMV
+USE PARKIND1, ONLY: JPIM, JPRB
+USE YOMHOOK , ONLY: LHOOK, DR_HOOK
 
 !* IFS
-use yomlun,  only : nulerr 
-use yomdimv, only : nflevg ! number of levels
+USE YOMLUN,  ONLY : NULERR 
 
-implicit none
+IMPLICIT NONE
          
 !* Common variables
-integer(kind=jpim), intent(in) :: ksat, k1d_x, k1d_y, k1d_z ! in: dimensions
-real(kind=jprb), intent(in), dimension(k1d_x) :: p1d_x  ! Input control vector
-real(kind=jprb), intent(in), dimension(k1d_z) :: p1d_xt ! Extra stuff vector
-real(kind=jprb), intent(in), dimension(k1d_x) :: p1d_x_tl ! perturbations to control vector
-real(kind=jprb), intent(in), dimension(k1d_z) :: p1d_xt_tl ! perturbations to extra vector
+TYPE(TVAB) , INTENT(INOUT) :: YDVAB
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
+INTEGER(KIND=JPIM), INTENT(IN) :: KSAT, K1D_X, K1D_Y, K1D_Z ! in: dimensions
+REAL(KIND=JPRB), INTENT(IN), DIMENSION(K1D_X) :: P1D_X  ! Input control vector
+REAL(KIND=JPRB), INTENT(IN), DIMENSION(K1D_Z) :: P1D_XT ! Extra stuff vector
+REAL(KIND=JPRB), INTENT(IN), DIMENSION(K1D_X) :: P1D_X_TL ! perturbations to control vector
+REAL(KIND=JPRB), INTENT(IN), DIMENSION(K1D_Z) :: P1D_XT_TL ! perturbations to extra vector
 
 !* Local variables
-real(kind=jprb), dimension(1,k1d_x) :: z1d_x, z1d_x_tl, zz1d_x_tl, z1d_x_ad
-real(kind=jprb), dimension(1,k1d_z) :: z1d_xt, z1d_xt_tl, zz1d_xt_tl, z1d_xt_ad
-real(kind=jprb), dimension(1,k1d_y) :: z1d_y2, z1d_y3, z1d_y_tl, z1d_y_ad
+REAL(KIND=JPRB), DIMENSION(1,K1D_X) :: Z1D_X, Z1D_X_TL, ZZ1D_X_TL, Z1D_X_AD
+REAL(KIND=JPRB), DIMENSION(1,K1D_Z) :: Z1D_XT, Z1D_XT_TL, ZZ1D_XT_TL, Z1D_XT_AD
+REAL(KIND=JPRB), DIMENSION(1,K1D_Y) :: Z1D_Y2, Z1D_Y3, Z1D_Y_TL, Z1D_Y_AD
              
-real(kind=jprb) :: zip_tl, zip_ad, zz
-integer(kind=jpim) :: iy, ix, iz
-integer(kind=jpim), parameter :: jpks = kind (zz)
-real (kind=jprb) :: zhook_handle
+REAL(KIND=JPRB) :: ZIP_TL, ZIP_AD, ZZ
+INTEGER(KIND=JPIM) :: IY, IX, IZ
+INTEGER(KIND=JPIM), PARAMETER :: JPKS = KIND (ZZ)
+REAL (KIND=JPRB) :: ZHOOK_HANDLE
     
 !* INTERFACES
 #include "onedvar_obsop_tl.intfb.h"
 #include "onedvar_obsop_gr.intfb.h"
 
-if (lhook) call dr_hook ('ONEDVAR_ADJOINT_TEST',0,zhook_handle)
-
-z1d_x(1,:) = p1d_x(:)
-z1d_xt(1,:) = p1d_xt(:)
-z1d_x_tl(1,:) = 0.0_jprb
-z1d_xt_tl(1,:) = 0.0_jprb
-z1d_y_tl(1,:) = 0.0_jprb
+IF (LHOOK) CALL DR_HOOK ('ONEDVAR_ADJOINT_TEST',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG)
+Z1D_X(1,:) = P1D_X(:)
+Z1D_XT(1,:) = P1D_XT(:)
+Z1D_X_TL(1,:) = 0.0_JPRB
+Z1D_XT_TL(1,:) = 0.0_JPRB
+Z1D_Y_TL(1,:) = 0.0_JPRB
 
 ! control vector perturbations
-z1d_x_tl(1,:) = p1d_x_tl(:) ! perturb T & q
+Z1D_X_TL(1,:) = P1D_X_TL(:) ! perturb T & q
 
 ! extra vector perturbations (these really should be zero)
-z1d_xt_tl(1,1:2*nflevg) = p1d_xt_tl(1:2*nflevg) ! perturb Tten and qten
-z1d_xt_tl(1,7*nflevg+1:7*nflevg+10) = p1d_xt_tl(7*nflevg+1:7*nflevg+10) ! perturb surface parameters
+Z1D_XT_TL(1,1:2*NFLEVG) = P1D_XT_TL(1:2*NFLEVG) ! perturb Tten and qten
+Z1D_XT_TL(1,7*NFLEVG+1:7*NFLEVG+10) = P1D_XT_TL(7*NFLEVG+1:7*NFLEVG+10) ! perturb surface parameters
 
 !* Save for use in 2nd scalar product
-zz1d_x_tl(:,:) = z1d_x_tl(:,:) 
-zz1d_xt_tl(:,:) = z1d_xt_tl(:,:)
+ZZ1D_X_TL(:,:) = Z1D_X_TL(:,:) 
+ZZ1D_XT_TL(:,:) = Z1D_XT_TL(:,:)
 
-call onedvar_obsop_tl (ksat, 1_jpim, k1d_x, k1d_y, k1d_z, &
-  & z1d_x, z1d_xt, z1d_y2, z1d_x_tl, z1d_xt_tl, z1d_y_tl)
+CALL ONEDVAR_OBSOP_TL(YDVAB,YDDIMV,KSAT, 1_JPIM, K1D_X, K1D_Y, K1D_Z,&
+  & Z1D_X, Z1D_XT, Z1D_Y2, Z1D_X_TL, Z1D_XT_TL, Z1D_Y_TL)
 
 ! remove any possible changes to input parameters
-z1d_x(1,:) = p1d_x(:)
-z1d_xt(1,:) = p1d_xt(:)
+Z1D_X(1,:) = P1D_X(:)
+Z1D_XT(1,:) = P1D_XT(:)
 
 !* Initialise perturbations
-z1d_x_ad(1,:) = 0.0_jprb
-z1d_xt_ad(1,:) = 0.0_jprb
-z1d_y_ad(1,:) = 0.0_jprb
+Z1D_X_AD(1,:) = 0.0_JPRB
+Z1D_XT_AD(1,:) = 0.0_JPRB
+Z1D_Y_AD(1,:) = 0.0_JPRB
 
 !* Produce RTTOVSCATT_AD input: TB's, tendencies and surface precip
-z1d_y_ad(1,:) = z1d_y_tl(1,:)
+Z1D_Y_AD(1,:) = Z1D_Y_TL(1,:)
 
 ! Call adjoint.  Currently we only get perturbations wrt CONTROL VECTOR PARAMETERS!
 ! can only accept adjoint perturbations to y
-call onedvar_obsop_gr (ksat, 1_jpim, k1d_x, k1d_y, k1d_z, &
-    &   z1d_x, z1d_xt, z1d_y3, z1d_y_ad, z1d_x_ad) 
+CALL ONEDVAR_OBSOP_GR(YDVAB,YDDIMV,KSAT, 1_JPIM, K1D_X, K1D_Y, K1D_Z,&
+    &   Z1D_X, Z1D_XT, Z1D_Y3, Z1D_Y_AD, Z1D_X_AD)
 
-zip_tl = 0.0_jprb
-zip_ad = 0.0_jprb
+ZIP_TL = 0.0_JPRB
+ZIP_AD = 0.0_JPRB
 
 !* 1st scalar product: operator output
-do iy = 1, k1d_y
-   zip_tl = zip_tl + z1d_y_tl(1,iy) * z1d_y_tl(1,iy)
-enddo
+DO IY = 1, K1D_Y
+   ZIP_TL = ZIP_TL + Z1D_Y_TL(1,IY) * Z1D_Y_TL(1,IY)
+ENDDO
 
 !* 2nd scalar product: operator input  
-do ix = 1, k1d_x 
-   zip_ad = zip_ad + z1d_x_ad(1,ix) * zz1d_x_tl(1,ix)
-enddo
+DO IX = 1, K1D_X 
+   ZIP_AD = ZIP_AD + Z1D_X_AD(1,IX) * ZZ1D_X_TL(1,IX)
+ENDDO
 
-do iz = 1, k1d_z
-   zip_ad = zip_ad + z1d_xt_ad(1,iz) * zz1d_xt_tl(1,iz)
-enddo
+DO IZ = 1, K1D_Z
+   ZIP_AD = ZIP_AD + Z1D_XT_AD(1,IZ) * ZZ1D_XT_TL(1,IZ)
+ENDDO
 
 !* Evaluate vs. machine precision
-if (zip_tl == 0.0_jprb) then
-   zz = 1.0_jprb
-else
-   zz = zip_tl
-endif
+IF (ZIP_TL == 0.0_JPRB) THEN
+   ZZ = 1.0_JPRB
+ELSE
+   ZZ = ZIP_TL
+ENDIF
 
-write (nulerr,"('ONEDVAR_OBSOP_ADTEST AD: ', 2e22.12, f20.2)") zip_tl, zip_ad, &
-& abs(real(real(zip_tl,jpks)-real(zip_ad,jpks),jpks)/epsilon(zz)/zz)  
+WRITE (NULERR,"('ONEDVAR_OBSOP_ADTEST AD: ', 2e22.12, f20.2)") ZIP_TL, ZIP_AD,&
+& ABS(REAL(REAL(ZIP_TL,JPKS)-REAL(ZIP_AD,JPKS),JPKS)/EPSILON(ZZ)/ZZ)  
 
-if (lhook) call dr_hook ('ONEDVAR_ADJOINT_TEST',1,zhook_handle) 
+END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK ('ONEDVAR_ADJOINT_TEST',1,ZHOOK_HANDLE) 
 
-end subroutine onedvar_adjoint_test
+END SUBROUTINE ONEDVAR_ADJOINT_TEST
 

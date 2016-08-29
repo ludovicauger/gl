@@ -599,7 +599,7 @@ DO JN = 1, NSV_AER
                           (PTSTEP * ZDEN2MOL * ZRHODREF(JI,1,JK))
    END DO
  END DO
-IF (NDIAG .GE. JPMODE) THEN
+IF (NDIAG .GE. JPMODE*2) THEN
 ZPEZDIAG(:,:,:) = 0.
 ZMASS(:,:) = 0.
 DO JN = 1, JPMODE

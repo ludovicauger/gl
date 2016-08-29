@@ -1,7 +1,7 @@
 MODULE YOMGRIB
 
 USE PARKIND1 , ONLY : JPIM
-USE YOM_YGFL , ONLY : JPGHG, JPGRG, JPTRAC, JPCHEM_ASSIM
+USE YOM_YGFL , ONLY : JPGHG, JPTRAC, JPCHEM_ASSIM
 USE YOM_GRIB_CODES
 
 IMPLICIT NONE
@@ -25,7 +25,7 @@ SAVE
 ! NMFR    - FOR MULTI_ANALYSIS STREAM
 ! NNCEP   - FOR MULTI_ANALYSIS STREAM
 ! NUKM   - FOR MULTI_ANALYSIS STREAM
-! NSTEPLPP(II) - STEP FOR PREVIOUS P.P. OF VARIABLE WITH GRIB CODE II
+! NSTEPLPP - STEP FOR PREVIOUS P.P. OF VARIABLE WITH GRIB CODE II
 ! NSMAXNP - SUBTRUNCTATION FOR COMPLEX PACKING OF SPECTRAL COEFF
 ! NBITSSH - NUMBER OF BITS FOR PACKING SPECTRAL COEFF.
 ! NJDIAG  - SENSITIVITY DIAGNOSTIC NUMBER (1=>J1, 2=>J2, 3=>J3, 4=>J4)
@@ -55,34 +55,14 @@ SAVE
 ! NGRBCH4FIRE      - 210082 CH4 - fire emissions
 !
 !---------------------------------------------------
-! NGRBGRG(JPGRG)   - 210129 GRG1: NOx Nitrogen oxides
-!                  - (210121 GRG1: NO2 Nitrogen dioxide)
-!                  - 210122 GRG2: SO2 Sulphur dioxide
-!                  - 210123 GRG3: CO Carbon monoxide
-!                  - 210124 GRG4: HCHO Formaldehyde
-!                  - 210203 GRG5: GO3 GEMS Ozone
-
-! NGRBTCGRG(JPGRG) - 210130 Total column GRG1: Nitrogen oxides
-!                  - (210125 Total column GRG1: Nitrogen dioxide)
-!                  - 210126 Total column GRG2: Sulphur dioxide
-!                  - 210127 Total column GRG3: Carbon monoxide
-!                  - 210128 Total column GRG4: Formaldehyde
-!                  - 210206 Total column GRG5: GEMS Ozone
-! NGRBGRGSFC(JPGRG)   - 210101 GRG1: NOx Nitrogen oxides SFC flux
-!                     - 210102 GRG2: SO2 Sulphur dioxide SFC flux
-!                  - 210103 GRG3: CO Carbon monoxide SFC flux 
-!                  - 210104 GRG4: HCHO Formaldehyde SFC flux
-!                  - 210105 GRG5: GO3 GEMS Ozone SFC flux
 ! NGRBCHEM(JPCHEM_ASSIM) - Gribcodes of assimilated CHEM fields
 
 
+INTEGER(KIND=JPIM),PARAMETER :: JPNUMLPP=5
+INTEGER(KIND=JPIM) :: NSTEPLPP(JPNUMLPP,2)
 
-INTEGER(KIND=JPIM), PARAMETER :: JPN3SP=10
-INTEGER(KIND=JPIM), PARAMETER :: JPN2SP=4
-
-INTEGER(KIND=JPIM) :: NGRBS3(0:JPN3SP)
-INTEGER(KIND=JPIM) :: NGRBS2(0:JPN2SP)
-INTEGER(KIND=JPIM) :: NSTEPLPP(255)
+INTEGER(KIND=JPIM), PARAMETER :: JPMAXSFLEVS=12
+INTEGER(KIND=JPIM) :: NSFLEVS(JPMAXSFLEVS,3) = -1
 
 INTEGER(KIND=JPIM), ALLOCATABLE :: NGRBSP2(:), NGRBSP3(:)
 
@@ -121,12 +101,7 @@ INTEGER(KIND=JPIM), DIMENSION(JPTRAC) :: NGRBTCTRAC
 
 INTEGER(KIND=JPIM), DIMENSION(JPTRAC) :: NGRBTRACSFC
 
-INTEGER(KIND=JPIM), DIMENSION(JPGRG) :: NGRBGRG 
-
-INTEGER(KIND=JPIM), DIMENSION(JPGRG) :: NGRBTCGRG 
-
-INTEGER(KIND=JPIM), DIMENSION(JPGRG) :: NGRBGRGSFC
-
 INTEGER(KIND=JPIM), DIMENSION(JPCHEM_ASSIM) :: NGRBCHEM
+
 !     ------------------------------------------------------------------
 END MODULE YOMGRIB

@@ -1,4 +1,4 @@
-SUBROUTINE REESPE(KFLSUR,KFIELD,PSPEC,PREEL)
+SUBROUTINE REESPE(YDGEOMETRY,KFLSUR,KFIELD,PSPEC,PREEL)
 
 !**** *REESPE* -Direct transform to Spherical harmonics
 
@@ -40,23 +40,23 @@ SUBROUTINE REESPE(KFLSUR,KFIELD,PSPEC,PREEL)
 !     Modifications.
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NSPEC2 
-USE YOMCT0   , ONLY : NPRTRV
-USE YOMGEM   , ONLY : NGPTOT
-USE YOMMP0   , ONLY : MYSETV
+USE YOMMP0   , ONLY : MYSETV, NPRTRV
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY),    INTENT(IN)    :: YDGEOMETRY
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLSUR 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELD 
-REAL(KIND=JPRB),INTENT(OUT)      :: PSPEC(KFLSUR,NSPEC2)
-REAL(KIND=JPRB),INTENT(IN)       :: PREEL(NGPTOT,KFIELD,1)
+REAL(KIND=JPRB),INTENT(OUT)      :: PSPEC(KFLSUR,YDGEOMETRY%YRDIM%NSPEC2)
+REAL(KIND=JPRB),INTENT(IN)       :: PREEL(YDGEOMETRY%YRGEM%NGPTOT,KFIELD,1)
 
 !     ------------------------------------------------------------------
 
@@ -71,6 +71,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('REESPE',0,ZHOOK_HANDLE)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(NRESOL=>YDDIM%NRESOL, NSPEC2=>YDDIM%NSPEC2, &
+ & NGPTOT=>YDGEM%NGPTOT)
 !     ------------------------------------------------------------------
 
 !  Initialisation
@@ -100,10 +103,13 @@ ELSE
 ENDIF
 IGF = ISTG-1
 
-CALL DIR_TRANS(PSPSCALAR=PSPEC(1:ILF,:),KPROMA=NGPTOT,KVSETSC=IVSETSC(1:IGF),&
- & PGP=PREEL)  
+CALL DIR_TRANS(PSPSCALAR=PSPEC(1:ILF,:),KRESOL=NRESOL,KPROMA=NGPTOT,&
+ & KVSETSC=IVSETSC(1:IGF),PGP=PREEL)  
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('REESPE',1,ZHOOK_HANDLE)
 END SUBROUTINE REESPE
+

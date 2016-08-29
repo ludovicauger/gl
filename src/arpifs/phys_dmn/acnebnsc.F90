@@ -103,15 +103,12 @@ SUBROUTINE ACNEBNSC ( KIDIA,KFDIA,KLON,KTDIA,KLEV,KSTEP,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMPHY   , ONLY : LNEIGE   
+USE YOMPHY   , ONLY : YRPHY
 USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,&
             &RCW      ,RCS      ,RLVTT    ,RLSTT    ,RTT      ,&
             &RALPW    ,RBETW    ,RGAMW    ,RALPS    ,RBETS    ,&
             &RGAMS    ,RALPD    ,RBETD    ,RGAMD    ,RDT
-USE YOMPHY0  , ONLY : QSSUSS, &
- & QSSC     ,QSUSXS   ,QSSUSV   ,RPHI0    , RPHIR    ,&
- & RDTFAC   ,&
- & QXRAL   ,QXRTGH   ,QXRR     , QXRDEL
+USE YOMPHY0  , ONLY : YRPHY0
 
 !-----------------------------------------------------------------------
 
@@ -173,6 +170,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACNEBNSC',0,ZHOOK_HANDLE)
+ASSOCIATE(RPHI0=>YRPHY0%RPHI0, RDTFAC=>YRPHY0%RDTFAC, QXRAL=>YRPHY0%QXRAL, &
+ & QXRTGH=>YRPHY0%QXRTGH, QXRDEL=>YRPHY0%QXRDEL, QSSC=>YRPHY0%QSSC, &
+ & QSUSXS=>YRPHY0%QSUSXS, RPHIR=>YRPHY0%RPHIR, QXRR=>YRPHY0%QXRR, &
+ & QSSUSS=>YRPHY0%QSSUSS, QSSUSV=>YRPHY0%QSSUSV, &
+ & LNEIGE=>YRPHY%LNEIGE)
 !-----------------------------------------------------------------------
 
 !     ------------------------------------------------------------------
@@ -479,5 +481,6 @@ ENDIF
 
 
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACNEBNSC',1,ZHOOK_HANDLE)
 END SUBROUTINE ACNEBNSC

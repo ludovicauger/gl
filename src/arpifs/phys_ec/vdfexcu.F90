@@ -1,11 +1,11 @@
 #ifdef RS6K
 @PROCESS NOSTRICT
 #endif
-SUBROUTINE VDFEXCU(KIDIA  , KFDIA  , KLON   , KLEV   , PTMST  , PZ0MM  , &
+SUBROUTINE VDFEXCU(KIDIA  , KFDIA  , KLON   , KLEV   , PZ0MM  , &
                   &PHRLW  , PHRSW  , PUM1   , PVM1   , PTM1   , PQM1   , &
-                  &PAPHM1 , PGEOM1 , PGEOH  , PCPTGZ , &
+                  &PAPHM1 , PGEOM1 , PGEOH  , PGELAT , PCPTGZ , &
                   &PKMFL  , PKHFL  , PKQFL  , PCFM   , PCFH   , &
-                  &PZINV  , PKH    , PZCLDBASE , PTROPOPP     , KPBLTYPE )
+                  &PZINV  , PKH    , PZCLDBASE , KPBLTYPE )
 !     ------------------------------------------------------------------
 
 !**   *VDFEXCU* - DETERMINES THE EXCHANGE COEFFICIENTS BETWEEN THE
@@ -31,7 +31,6 @@ SUBROUTINE VDFEXCU(KIDIA  , KFDIA  , KLON   , KLEV   , PTMST  , PZ0MM  , &
 
 !     INPUT PARAMETERS (REAL):
 
-!     *PTMST*        DOUBLE TIME STEP (SINGLE AT 1TH STEP)
 !     *PUM1*         X-VELOCITY COMPONENT AT T-1
 !     *PVM1*         Y-VELOCITY COMPONENT AT T-1
 !     *PTM1*         TEMPERATURE AT T-1
@@ -44,7 +43,6 @@ SUBROUTINE VDFEXCU(KIDIA  , KFDIA  , KLON   , KLEV   , PTMST  , PZ0MM  , &
 !     *PKQFL*        KINEMATIC MOISTURE FLUX
 !     *PZINV*        INVERSION HEIGHT                  [M]
 !     *PKH*          TURB. DIFF. COEFF. FOR HEAT ABOVE SURF. LAY.  (M2/S)
-!     *PTROPOPP*     PRESSURE AT TROPOPAUSE (Pa)
 
 !     OUTPUT PARAMETERS (REAL):
 
@@ -79,19 +77,19 @@ SUBROUTINE VDFEXCU(KIDIA  , KFDIA  , KLON   , KLEV   , PTMST  , PZ0MM  , &
 !                              LTG functions allover, asymptotic mixing length proportional to PBL
 !                              height within stable boundary layers and equal to 30m in free-shear layers,
 !                              removed non-resolved shear term
+!      F. Vana  05-Mar-2015  Support for single precision
 !     -----------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RETV
-USE YOEVDF   , ONLY : RKAP     ,RVDIFTS  ,REPDU2
-USE YOEVDFS  , ONLY : RCHBA    ,&
-                    & RCHBB    ,RCHBD    ,RCHB23A  ,RCHBBCD  ,RCHBCD   ,&
-                    & RCHETA   ,RCHETB   ,RCDHALF  ,RCDHPI2
-USE YOEGWD    ,ONLY : LRDIFF_STRATO
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCST   , ONLY : RG, RD, RCPD, RETV
+USE YOEVDF   , ONLY : RKAP, REPDU2, RLAM
+USE YOEVDFS  , ONLY : RCHBA, RCHBB, RCHBD, RCHB23A, RCHBBCD, RCHBCD, &
+ & RCHETA, RCHETB, RCDHALF, RCDHPI2
+USE YOEGWD   , ONLY : YREGWD
+USE YOEPHY   , ONLY : YREPHY
 USE YOMJFH   , ONLY : N_VMASS
-USE YOMDYNCORE  , ONLY : RPLRG,RPLDARE
+USE YOMDYNCORE,ONLY : RPLRG, RPLDARE
 
 IMPLICIT NONE
 
@@ -99,7 +97,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTMST 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PZ0MM(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PHRLW(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PHRSW(KLON,KLEV) 
@@ -110,6 +107,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PQM1(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHM1(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEOM1(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEOH(KLON,0:KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGELAT(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCPTGZ(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKMFL(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKHFL(KLON) 
@@ -119,13 +117,12 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCFH(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PZINV(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKH(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PZCLDBASE(KLON) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTROPOPP(KLON) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPBLTYPE(KLON) 
 
 REAL(KIND=JPRB) ::    ZRI(KLON),ZMGEOM(KLON),ZUST(KLON),&
                     & ZDTV(KLON),ZKHVFL(KLON),ZL(KLON),ZPHIM(KLON),&
                     & ZPHIH(KLON)  
-REAL(KIND=JPRB) ::    ZDU2(KLON+N_VMASS)
+REAL(KIND=JPRB) ::    ZDU2(KLON+MAX(N_VMASS,0))
 
 INTEGER(KIND=JPIM) :: JK, JL, JLEN
 INTEGER(KIND=JPIM) :: INDX(KFDIA-KIDIA+1), JJ, JJJ
@@ -135,7 +132,7 @@ REAL(KIND=JPRB) ::    ZENTRSFC, ZENTRRAD, ZKLEN2, &
                     & ZPHIKH, ZPHIKM, ZSCF, &
                     & ZZ, ZWTVENTR, ZKH, ZCFHNEW, &
                     & ZML, ZBASE, ZVSC, ZKCLD, ZDRADFLX(KLON), &
-                    & ZREPUST,ZRA
+                    & ZREPUST,ZRA, ZLAT
 REAL(KIND=JPRB) ::    ZZH, ZIFLTGM, ZIFLTGH, ZIFMOM(KLON), ZIFMOH(KLON), ZDUDZ(KLON)
 LOGICAL ::            LLDONE(KLON)
 REAL(KIND=JPRB) ::    ZPBLHEIGHT(KLON),ZRIB(KLON),ZSVBOT(KLON),ZRILEV,&
@@ -144,6 +141,8 @@ REAL(KIND=JPRB) ::    ZPBLHEIGHT(KLON),ZRIB(KLON),ZSVBOT(KLON),ZRILEV,&
 REAL(KIND=JPRB) ::    ZTMP2(KFDIA-KIDIA+1)
 REAL(KIND=JPRB) ::    ZTMP4(KFDIA-KIDIA+1)
 REAL(KIND=JPRB) ::    ZTMP5(KFDIA-KIDIA+1)
+REAL(KIND=JPRB) ::    ZEPSILON
+
 REAL(KIND=JPRB) ::    ZHOOK_HANDLE
 
 #include "surf_inq.h"
@@ -158,6 +157,8 @@ REAL(KIND=JPRB) ::    ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('VDFEXCU',0,ZHOOK_HANDLE)
 
+ZEPSILON=100._JPRB*EPSILON(ZEPSILON)
+
 ZENTRSFC  = 0.2_JPRB       ! factor for surface based top entrainment 
 ZENTRRAD  = 0.2_JPRB       ! factor for radiative based top entrainment 
 ZCD       = 1.0_JPRB
@@ -165,7 +166,7 @@ ZCB       = 5.0_JPRB
 ZEPS      = 1.E-10_JPRB
 ZRICRI   = 0.25_JPRB
 
-CALL SURF_INQ(PREPUST=ZREPUST)
+CALL SURF_INQ(YREPHY%YSURF,PREPUST=ZREPUST)
 
 ! optimization
 ZRG       = 1.0_JPRB/RG
@@ -215,7 +216,7 @@ ZDRADFLX(:) = 0.0_JPRB
         IF ( PZCLDBASE(JL) < PGEOH(JL,JK+1)*ZRG .AND. JK < KLEV-1 ) THEN 
           ZDRADFLX(JL) = ZDRADFLX(JL) - PHRSW(JL,JK+2)   * (PGEOH(JL,JK+1)-PGEOH(JL,JK+2))*ZRG
         ENDIF
-        ZDRADFLX(JL) = MAX( ZDRADFLX(JL)/RPLDARE, 0.0_JPRB )    !safety against rad. heating cases
+        ZDRADFLX(JL) = MAX( ZDRADFLX(JL)/(RPLRG*RPLDARE), 0.0_JPRB )    !safety against rad. heating cases
       ENDIF
 !   ENDIF
   ENDDO
@@ -354,7 +355,7 @@ DO JK = KLEV-1, 1, -1
 
     ELSE
 !     ASYMPTOTIC MIXING LENGTH FOR UNSTABLE SITUATIONS
-    ZKLENT(JL,JK)=150.0_JPRB/RPLRG
+    ZKLENT(JL,JK)=RLAM
     ZKLEN2  = RKAP * ZZH * ZKLENT(JL,JK) / ( RKAP * ZZH + ZKLENT(JL,JK) )
 
 !          COMPUTE STABILITY FUNCTIONS
@@ -420,7 +421,7 @@ DO JK = KLEV-1, 1, -1
       ENDIF
       ZWTVENTR = MAX(0.0_JPRB,ZWTVENTR)
 
-      ZKH     = ZWTVENTR * ZMGEOM(JL) / ( RG * ZDTV(JL) )
+      ZKH     = ZWTVENTR * ZMGEOM(JL) / SIGN(MAX(ABS(RG*ZDTV(JL)),ZEPSILON),RG*ZDTV(JL))
       ZKH     = MAX(0.0_JPRB,ZKH)
       ZCFHNEW = ZKH
 
@@ -434,14 +435,67 @@ DO JK = KLEV-1, 1, -1
     PCFH(JL,JK) = MIN( PCFH(JL,JK), 1000000.0_JPRB )
     PCFM(JL,JK) = MIN( PCFM(JL,JK), 1000000.0_JPRB )
 
-!          Reduced diffusion above tropopause 
-    IF(LRDIFF_STRATO) THEN
-      IF (ZRI(JL) > 0.0_JPRB) THEN
-        ZRA=MIN(1.0_JPRB,(PAPHM1(JL,JK)/PTROPOPP(JL))**3)
-        PCFH(JL,JK) = PCFH(JL,JK)*ZRA
-        PCFM(JL,JK) = PCFM(JL,JK)*ZRA
+
+    IF(YREGWD%LRDIFF_STRATO) THEN
+      IF(YREGWD%NDIFF_STRATO.EQ.1) THEN
+! Reduced diffusion in stratosphere just a function of pressure (quadratic from 80-120hPa)
+        IF (ZRI(JL) > 0.25_JPRB) THEN
+          IF(PAPHM1(JL,JK)>8000.0_JPRB) THEN
+            ZRA=(PAPHM1(JL,JK)-8000.0_JPRB)*(PAPHM1(JL,JK)-8000.0_JPRB)/16.0E6_JPRB
+            ZRA=MAX(MIN(1.0_JPRB,ZRA),0.002_JPRB)
+          ELSE
+            ZRA=0.002_JPRB
+          ENDIF
+          PCFH(JL,JK) = PCFH(JL,JK)*ZRA
+          PCFM(JL,JK) = PCFM(JL,JK)*ZRA
+        ENDIF
+      ELSEIF(YREGWD%NDIFF_STRATO.EQ.2) THEN
+! Reduced diffusion in stratosphere only in tropical lower stratosphere
+        IF(ABS(PGELAT(JL))<0.5_JPRB) THEN
+        IF (ZRI(JL) > 0.25_JPRB) THEN
+          IF(PAPHM1(JL,JK)>8000.0_JPRB) THEN
+            ZRA=(PAPHM1(JL,JK)-8000.0_JPRB)*(PAPHM1(JL,JK)-8000.0_JPRB)/16.0E6_JPRB
+          ELSEIF(PAPHM1(JL,JK)>1200.0_JPRB) THEN
+            ZRA=0.0_JPRB
+          ELSEIF(PAPHM1(JL,JK)>800.0_JPRB) THEN
+            ZRA=(PAPHM1(JL,JK)-1200.0_JPRB)*(PAPHM1(JL,JK)-1200.0_JPRB)/16.0E4_JPRB
+          ELSE
+            ZRA=1.0_JPRB
+          ENDIF
+          ZRA=MAX(MIN(1.0_JPRB,ZRA),(1.0_JPRB+ZRI(JL))**(-4))
+          PCFH(JL,JK) = PCFH(JL,JK)*ZRA
+          PCFM(JL,JK) = PCFM(JL,JK)*ZRA
+        ENDIF
+        ENDIF
+      ELSEIF(YREGWD%NDIFF_STRATO.EQ.5) THEN
+! Reduced diffusion in tropical lower stratosphere, smooth function of latitude
+        IF (ZRI(JL) > 0.25_JPRB) THEN
+          IF(PAPHM1(JL,JK)>12000.0_JPRB) THEN
+            ZRA=1.0_JPRB
+          ELSEIF(PAPHM1(JL,JK)>8000.0_JPRB) THEN
+            ZRA=(PAPHM1(JL,JK)-8000.0_JPRB)*(PAPHM1(JL,JK)-8000.0_JPRB)/16.0E6_JPRB
+          ELSEIF(PAPHM1(JL,JK)>1200.0_JPRB) THEN
+            ZRA=0.0_JPRB
+          ELSEIF(PAPHM1(JL,JK)>800.0_JPRB) THEN
+            ZRA=(PAPHM1(JL,JK)-1200.0_JPRB)*(PAPHM1(JL,JK)-1200.0_JPRB)/16.0E4_JPRB
+          ELSE
+            ZRA=1.0_JPRB
+          ENDIF
+! Restrict reduction to tropics (in extratropics, shear associated with wave activity and noise)
+          ZLAT=ABS(PGELAT(JL))*57.296_JPRB
+          IF(ZLAT.LT.20.0_JPRB) THEN
+            ZRA=ZRA
+          ELSEIF(ZLAT.LT.30.0_JPRB) THEN
+            ZRA=1.0_JPRB-(1.0_JPRB-0.01_JPRB*(ZLAT-20.0_JPRB)*(ZLAT-20.0_JPRB))*(1.0_JPRB-ZRA)
+          ELSE
+            ZRA=1.0
+          ENDIF
+          ZRA=MAX(ZRA,(1.0_JPRB+ZRI(JL))**(-4))
+          PCFH(JL,JK) = PCFH(JL,JK)*ZRA
+          PCFM(JL,JK) = PCFM(JL,JK)*ZRA
+        ENDIF
+      ENDIF
     ENDIF
-   ENDIF
 
 !          DIFFUSION COEFFICIENT FOR HEAT FOR POSTPROCESSING ONLY IN (M2/S)
 
@@ -449,7 +503,7 @@ DO JK = KLEV-1, 1, -1
 
 !          SCALE DIFFUSION COEFFICIENTS FOR USE IN VDFDIFH/M
 
-    ZCFNC1 = RVDIFTS*PTMST*RG**2 * PAPHM1(JL,JK)&
+    ZCFNC1 = RG * PAPHM1(JL,JK)&
          & /( 0.5_JPRB*RD * ZMGEOM(JL)&
          &    *( PTM1(JL,JK  )*(1.0_JPRB+RETV*PQM1(JL,JK  ))&
          &    +  PTM1(JL,JK+1)*(1.0_JPRB+RETV*PQM1(JL,JK+1)))) 

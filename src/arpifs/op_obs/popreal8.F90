@@ -1,4 +1,4 @@
-      SUBROUTINE POPREAL8(px)
+      SUBROUTINE POPREAL8(PX)
  
       USE PARKIND1  ,ONLY : JPIM, JPRB
       USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -7,26 +7,26 @@
 
       IMPLICIT NONE
 
-      REAL(KIND=JPRB), INTENT(OUT) :: px
+      REAL(KIND=JPRB), INTENT(OUT) :: PX
 
-      INTEGER(KIND=JPIM) :: i_adr8ilbuf 
-      LOGICAL :: ll_adr8inlbuf 
+      INTEGER(KIND=JPIM) :: I_ADR8ILBUF 
+      LOGICAL :: LL_ADR8INLBUF 
 
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
       IF (LHOOK) CALL DR_HOOK('POPREAL8',0,ZHOOK_HANDLE)
 
-      IF (i_adr8ilbuf /= -1) THEN
-         i_adr8ilbuf = -1
-         ll_adr8inlbuf = .FALSE.
+      IF (I_ADR8ILBUF /= -1) THEN
+         I_ADR8ILBUF = -1
+         LL_ADR8INLBUF = .FALSE.
       ENDIF
-      IF (adr8ibuf <= 1) THEN
-         CALL POPREAL8ARRAY(adr8buf, 512)
-         adr8ibuf = 512
-         px = adr8buf(512)
+      IF (ADR8IBUF <= 1) THEN
+         CALL POPREAL8ARRAY(ADR8BUF, 512)
+         ADR8IBUF = 512
+         PX = ADR8BUF(512)
       ELSE
-         adr8ibuf = adr8ibuf-1
-         px = adr8buf(adr8ibuf)
+         ADR8IBUF = ADR8IBUF-1
+         PX = ADR8BUF(ADR8IBUF)
       ENDIF
 
       IF (LHOOK) CALL DR_HOOK('POPREAL8',1,ZHOOK_HANDLE)

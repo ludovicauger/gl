@@ -83,6 +83,17 @@ module ReadL1Bdata
   !   06-Jan-2012 M. Rennie    Added CloseReadL1BfileModule
   !   20-Jun-2012 J. de Kloe   adapt to changed interfaces
   !   27-Nov-2012 J. de Kloe   remove no longer needed init_KVT_module routine
+  !   27-Feb-2014 J. de Kloe   adapt to changes in DirectBinary module
+  !   06-Mar-2014 J. de Kloe   move to buffering file IO for binary files
+  !   04-Nov-2014 J. de Kloe   add workaround for new baseline field in MPH
+  !   04-Dec-2014 J. de Kloe   split schema namespace and version
+  !                            as required by AE-IPF-191
+  !   23-Feb-2015 M. Rennie    set workaround_no_baseline to false
+  !   05-Mar-2015 J. de Kloe   bug fix in error_flag handling
+  !   25-Jun-2015 J. de Kloe   bugfix in handling of CAL and MieCorePars DSRs
+  !   06-Jul-2015 J. de Kloe   remove no longer needed switch
+  !                            Allow_Old_L1B_FileFormats
+  !   08-Jul-2015 J. de Kloe   add cross_check_fh_mph_datetimes
   !
   !  #]
   !  #[ Modules used:
@@ -117,17 +128,20 @@ module ReadL1Bdata
   USE MainProductHeader, only: Print_MPH, MPH_type, &
                                Get_MPH_from_xml_tree, &
                                Read_MPH_from_KVT
+  USE cross_check_fh_mph, only: cross_check_fh_mph_datetimes
+  
   USE XML_module, only: Init_XML, xml_load_file, delete_xml_tree, &
                         xml_tree_print, xml_node_type, xml_node_get_string, &
                         xml_check_node_exists, ee_h_name, &
-                        xml_tree_get_namespace, uri_ns_header
+                        xml_tree_get_namespace, uri_ns_header, &
+                        xml_tree_get_schema_version
   USE KVT_module, only: max_str_len, read_kvt_string, read_spare_kvt_string
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module, &
                             OpenDirectBinaryFile, CloseDirectBinaryFile, &
                             read_int1_from_bin_file, &
-                            read_logical1_from_bin_file, &
+                            read_logical1_from_bin_file, GetFilePointer, &
                             SetFilePointer, AdvanceFilePointer, &
-                            BigEndian, Close_DirectBinaryIO_module
+                            BigEndian, DirectBinaryIO_fileunit_type
 
   USE EE_CFI_Datatypes, only: GetIntAl, DateTimeType,&
                             read_DateTime_from_bin_file, &
@@ -148,7 +162,7 @@ module ReadL1Bdata
   USE AeolusConstants, only: iodd_version_L1B_N
   USE Logging, only: logmsg, &
                      log_debug,log_info,log_progress,log_warn,log_error
-
+  USE numerics, only: i8_
   !  #]  
   !  #[ Parameter/Variable/Type declarations
 
@@ -162,23 +176,19 @@ module ReadL1Bdata
   ! remember the initialisation state of the module
   logical, save :: module_is_initialised = .false.
 
-  logical, save :: do_Allow_Old_L1B_FileFormats = .false.
-
   !  #]
   !  #[ Module interface
-  public :: ReadL1Bfile, InitReadL1BfileModule, CloseReadL1BfileModule
+  public :: ReadL1Bfile, InitReadL1BfileModule
   !  #]
 contains
   !---------------------------------
-  subroutine InitReadL1BfileModule(standalone_version, error_flag)
+  subroutine InitReadL1BfileModule(error_flag)
     !  #[
-    logical,           intent(in)  :: standalone_version
     integer,           intent(out) :: error_flag
 
     error_flag = no_error
 
     call Init_DirectBinaryIO_module(FileByteOrder=BigEndian,&
-                                    standalone_version=standalone_version,&
                                     error_flag=error_flag)
     if (error_flag .ne. no_error) return
 
@@ -191,7 +201,7 @@ contains
     !  #]
   subroutine ReadL1Bfile(L1B_Headers, filename, error_flag, L1B, Which_DSR, &
        ReadAll, ReadHeaders, ReadGeoloc, ReadPCD, ReadGWD, ReadMeas, &
-       ReadMieCorePars, ReadCal, ReadUS, ReadWV, Allow_Old_L1B_FileFormats)
+       ReadMieCorePars, ReadCal, ReadUS, ReadWV)
     !  #[
 
     TYPE(L1B_HDR_DataType),intent(inout) :: L1B_Headers
@@ -209,7 +219,6 @@ contains
     logical,     optional, intent(in)    :: ReadCal
     logical,     optional, intent(in)    :: ReadUS
     logical,     optional, intent(in)    :: ReadWV
-    logical,     optional, intent(in)    :: Allow_Old_L1B_FileFormats
 
     ! local variables
     character(len=max_str_len)         :: filename_hdr
@@ -232,9 +241,6 @@ contains
     ! call Init_Logging(Stdout_Log_Level_txt="DEBUG",&
     !                   Stderr_Log_Level_txt="NOOP",&
     !                   error_flag=error_flag)
-
-    if (present(Allow_Old_L1B_FileFormats)) &
-         do_Allow_Old_L1B_FileFormats = Allow_Old_L1B_FileFormats
 
     filename_hdr = trim(filename)//".HDR"
     filename_dbl = trim(filename)//".DBL"
@@ -292,6 +298,8 @@ contains
     type(xml_node_type), pointer :: xml_tree
     character(len=256)           :: xml_namespace_L1B
     character(len=256)           :: xml_namespace_uri
+    character(len=256)           :: schemaversion
+    character(len=256)           :: exp_schemaversion
 
     ! init
     error_flag = no_error
@@ -316,9 +324,9 @@ contains
     !iodd_version_L2B ! defined in AeolusConstants
 
     ! assume the current xmlns string
-    xml_namespace_L1B = trim(uri_ns_header)//trim(file_type_L1B_N)//&
-                        "_"//trim(iodd_version_L1B_N)
-
+    xml_namespace_L1B = trim(uri_ns_header)//trim(file_type_L1B_N)
+    exp_schemaversion = iodd_version_L1B_N
+    
     ! retrieve the xml namespace string
     xml_namespace_uri(:) = ' '
     call xml_tree_get_namespace(xml_tree,xml_namespace_uri,error_flag)
@@ -331,14 +339,35 @@ contains
 
     ! check whether this namespace is what we expect
     if (trim(xml_namespace_L1B) .ne. trim(xml_namespace_uri)) then
-       call logmsg(log_warn,"WARNING in ReadL1Bfile_HDR: "//&
+       error_flag = error_reading_file
+       call logmsg(log_error,"ERROR in ReadL1Bfile_HDR: "//&
             "expected an xmlns attribute with content: "//&
             trim(xml_namespace_L1B)//", but found an "//&
             "xmlns attribute with content: "//&
-            trim(xml_namespace_uri)//". This input file may "//&
-            "not be compatible with the current software!")
+            trim(xml_namespace_uri)//". This input file is "//&
+            "not compatible with the current software!")
+       return
     end if
 
+    ! retrieve the schemaversion attribute
+    call xml_tree_get_schema_version(xml_tree, schemaversion, error_flag)
+    if (error_flag .ne. no_error) then
+       call logmsg(log_error,"ERROR in ReadL1Bfile_HDR: "//&
+                   "could not find schemaversion attribute in the root tag "//&
+                   "of file: "//trim(filename_hdr))
+       return
+    end if
+
+    ! check whether the schemaversion is what we expect
+    if (trim(schemaversion) .ne. trim(exp_schemaversion)) then
+       call logmsg(log_warn,"WARNING in ReadL1Bfile_HDR: "//&
+                   "expected a schemaversion attribute with content: "//&
+                   trim(exp_schemaversion)//", but found a "//&
+                   "schemaversion attribute with content: "//&
+                   trim(schemaversion)//". This input file may "//&
+                   "not be compatible with the current software!")
+    end if
+    
     call logmsg(log_debug,"ReadL1Bfile_HDR: the xml file was "//&
                           "successfully read")
     
@@ -370,9 +399,15 @@ contains
        return
     ENDIF
 
-    call Get_MPH_from_xml_tree(xml_tree, path, L1B_Headers%MPH, error_flag)
+    call Get_MPH_from_xml_tree(xml_tree, path, L1B_Headers%MPH, error_flag,&
+                               workaround_no_baseline=.false.)
     IF (error_flag .ne. no_error) return
 
+    call cross_check_fh_mph_datetimes(L1B_Headers%FH, L1B_Headers%MPH, &
+                                      filename_hdr, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    
     !------------------------------
     ! copying the SPH XML elements (with DSD's)
     !------------------------------
@@ -428,11 +463,13 @@ contains
     logical,     optional, intent(in)    :: ReadWV
 
     ! local variables
-    integer            :: fileunit, AllocStatus
+    integer            :: AllocStatus, error_flag2
+    !integer            :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit
     integer            :: N_Meas_Max, NF_Order_Max
     integer            :: DataSetRecord_to_read
     character(len=30)  :: dsr_txt
-    integer            :: pos_start, pos_end
+    integer(i8_)       :: pos_start, pos_end
     integer            :: nbytes_expected
 
     ! switches to copy the optional input switches to
@@ -549,7 +586,8 @@ contains
        ! read the KVT values anyway, and compare them to what was
        ! read from the XML file, then replace the values from XML
        call Read_MPH_from_KVT(L1B_Headers%MPH, fileunit, error_flag, &
-                              compare=.true.)
+                              compare=.true., &
+                              workaround_no_baseline=.false.)
        IF (error_flag .ne. no_error) return
        
        ! an extra consistency check
@@ -678,7 +716,9 @@ contains
                    trim(adjustl(dsr_txt)))
 
        ! store the reading start location
-       inquire(unit=fileunit,nextrec=pos_start)
+       !inquire(unit=fileunit,nextrec=pos_start)
+       call GetFilePointer(fileunit, pos_start, error_flag)
+       if (error_flag .ne. no_error) goto 999 ! abort writing the file
 
        call logmsg(log_debug,"ReadL1Bfile_DBL: calling Read_L1B_Geoloc_ADS")
        call Read_L1B_Geoloc_ADS(fileunit, N_Meas_Max, int(N_range_gates+1),&
@@ -686,7 +726,9 @@ contains
        IF (error_flag .ne. no_error) return
 
        ! store the reading stop location
-       inquire(unit=fileunit,nextrec=pos_end)
+       !inquire(unit=fileunit,nextrec=pos_end)
+       call GetFilePointer(fileunit, pos_end, error_flag)
+       if (error_flag .ne. no_error) goto 999 ! abort writing the file
 
        nbytes_expected = GetByteSize_L1B_Geoloc_ADS(L1B%Geoloc_ADS)
        call verify_dataset_nbytes(L1B_Headers%SPH%Geolocation_DSD,&
@@ -734,7 +776,9 @@ contains
                    trim(adjustl(dsr_txt)))
 
        ! store the reading start location
-       inquire(unit=fileunit,nextrec=pos_start)
+       !inquire(unit=fileunit,nextrec=pos_start)
+       call GetFilePointer(fileunit, pos_start, error_flag)
+       if (error_flag .ne. no_error) goto 999 ! abort writing the file
 
        call Read_L1B_PCD_ADS(L1B_Headers%SPH%Product_Conf_Data_DSD,&
                              fileunit, N_Meas_Max, &
@@ -742,7 +786,9 @@ contains
        IF (error_flag .ne. no_error) return
 
        ! store the reading stop location
-       inquire(unit=fileunit,nextrec=pos_end)
+       !inquire(unit=fileunit,nextrec=pos_end)
+       call GetFilePointer(fileunit, pos_end, error_flag)
+       if (error_flag .ne. no_error) goto 999 ! abort writing the file
        
        nbytes_expected     = GetByteSize_L1B_PCD_ADS(L1B%PCD_ADS)
        call verify_dataset_nbytes(L1B_Headers%SPH%Product_Conf_Data_DSD,&
@@ -792,13 +838,17 @@ contains
                    trim(adjustl(dsr_txt)))
 
        ! store the reading start location
-       inquire(unit=fileunit,nextrec=pos_start)
+       !inquire(unit=fileunit,nextrec=pos_start)
+       call GetFilePointer(fileunit, pos_start, error_flag)
+       if (error_flag .ne. no_error) goto 999 ! abort writing the file
 
        call Read_L1B_GWD_ADS(fileunit, N_Meas_Max, L1B%GWD_ADS, error_flag)
        IF (error_flag .ne. no_error) return
 
        ! store the reading stop location
-       inquire(unit=fileunit,nextrec=pos_end)
+       !inquire(unit=fileunit,nextrec=pos_end)
+       call GetFilePointer(fileunit, pos_end, error_flag)
+       if (error_flag .ne. no_error) goto 999 ! abort writing the file
 
        nbytes_expected = Get_ByteSize_L1B_GWD_ADS(L1B%GWD_ADS)
        call verify_dataset_nbytes(L1B_Headers%SPH%Ground_Wind_Detection_DSD,&
@@ -849,14 +899,18 @@ contains
                    trim(adjustl(dsr_txt)))
        
        ! store the reading start location
-       inquire(unit=fileunit,nextrec=pos_start)
+       !inquire(unit=fileunit,nextrec=pos_start)
+       call GetFilePointer(fileunit, pos_start, error_flag)
+       if (error_flag .ne. no_error) goto 999 ! abort writing the file
 
        call Read_L1B_Meas_ADS(fileunit, N_Meas_Max, int(N_range_gates), &
                               L1B%Meas_ADS, error_flag)
        IF (error_flag .ne. no_error) return
 
        ! store the reading stop location
-       inquire(unit=fileunit,nextrec=pos_end)
+       !inquire(unit=fileunit,nextrec=pos_end)
+       call GetFilePointer(fileunit, pos_end, error_flag)
+       if (error_flag .ne. no_error) goto 999 ! abort writing the file
 
        nbytes_expected = GetByteSize_L1B_Meas_ADS(L1B%Meas_ADS)
        call verify_dataset_nbytes(L1B_Headers%SPH%Measurement_DSD,&
@@ -876,12 +930,14 @@ contains
 
        if (DataSetRecord_to_read .gt. 1) then
           ! warn on the hardcoded exception for this DSR
-          call logmsg(log_warn,"WARNING in ReadL1Bfile_DBL: "//&
+          call logmsg(log_error,"ERROR in ReadL1Bfile_DBL: "//&
                "reading MieCorePars_ADS is only possible for DSR=1 "//&
                "since there will just be one copy of this DS "//&
                "in any L1B product file. "//&
-               "(Re)reading first MieCorePars_ADS for DSR 1 in stead of DSR "//&
+               "Current requested dsr number is "//&
                trim(adjustl(dsr_txt)))
+          error_flag = error_reading_file
+          return
        end if
 
        IF (associated(L1B%MieCorePars_ADS)) THEN
@@ -915,13 +971,17 @@ contains
        call logmsg(log_info,"reading L1B%MieCorePars_ADS")
 
        ! store the reading start location
-       inquire(unit=fileunit,nextrec=pos_start)
+       !inquire(unit=fileunit,nextrec=pos_start)
+       call GetFilePointer(fileunit, pos_start, error_flag)
+       if (error_flag .ne. no_error) goto 999 ! abort writing the file
 
        call Read_L1B_MieCorePars_ADS(L1B%MieCorePars_ADS, fileunit, error_flag)
        IF (error_flag .ne. no_error) return
 
        ! store the reading stop location
-       inquire(unit=fileunit,nextrec=pos_end)
+       !inquire(unit=fileunit,nextrec=pos_end)
+       call GetFilePointer(fileunit, pos_end, error_flag)
+       if (error_flag .ne. no_error) goto 999 ! abort writing the file
 
        nbytes_expected = GetByteSize_L1B_MieCorePars_ADS()
        call verify_dataset_nbytes(L1B_Headers%SPH%Mie_Core_Params_DSD,&
@@ -941,12 +1001,14 @@ contains
 
        if (DataSetRecord_to_read .gt. 1) then
           ! warn on the hardcoded exception for this DSR
-          call logmsg(log_warn,"WARNING in ReadL1Bfile_DBL: "//&
+          call logmsg(log_error,"ERROR in ReadL1Bfile_DBL: "//&
                "reading Cal_ADS is only possible for DSR=1 "//&
                "since there will just be one copy of this DS "//&
                "in any L1B product file. "//&
-               "(Re)reading first Cal_ADS for DSR 1 in stead of DSR "//&
+               "Current requested dsr number is "//&
                trim(adjustl(dsr_txt)))
+          error_flag = error_reading_file
+          return
        end if
 
        IF (associated(L1B%Cal_ADS)) THEN
@@ -983,7 +1045,9 @@ contains
                    trim(adjustl(dsr_txt)))
 
        ! store the reading start location
-       inquire(unit=fileunit,nextrec=pos_start)
+       !inquire(unit=fileunit,nextrec=pos_start)
+       call GetFilePointer(fileunit, pos_start, error_flag)
+       if (error_flag .ne. no_error) goto 999 ! abort writing the file
 
        call Read_L1B_Cal_ADS(L1B_Headers%SPH%Cal_DSD,fileunit,&
                              int(NF_Order_Max,IntAul), &
@@ -991,7 +1055,9 @@ contains
        IF (error_flag .ne. no_error) return
 
        ! store the reading stop location
-       inquire(unit=fileunit,nextrec=pos_end)
+       !inquire(unit=fileunit,nextrec=pos_end)
+       call GetFilePointer(fileunit, pos_end, error_flag)
+       if (error_flag .ne. no_error) goto 999 ! abort writing the file
 
        nbytes_expected = GetByteSize_L1B_Cal_ADS(L1B%Cal_ADS)
        call verify_dataset_nbytes(L1B_Headers%SPH%Cal_DSD,&
@@ -1038,14 +1104,20 @@ contains
                    trim(adjustl(dsr_txt)))
 
        ! store the reading start location
-       inquire(unit=fileunit,nextrec=pos_start)
+       !inquire(unit=fileunit,nextrec=pos_start)
+       call GetFilePointer(fileunit, pos_start, error_flag)
+       if (error_flag .ne. no_error) goto 999 ! abort writing the file
+
        call Read_L1B_US_MDS(L1B_Headers%SPH%Useful_Signal_DSD,fileunit,&
                             N_Meas_Max,&
                             int(N_range_gates),L1B%US_MDS,error_flag)
        IF (error_flag .ne. no_error) return
 
        ! store the reading stop location
-       inquire(unit=fileunit,nextrec=pos_end)
+       !inquire(unit=fileunit,nextrec=pos_end)
+       call GetFilePointer(fileunit, pos_end, error_flag)
+       if (error_flag .ne. no_error) goto 999 ! abort writing the file
+
        nbytes_expected = GetByteSize_L1B_US_MDS(L1B%US_MDS)
        call verify_dataset_nbytes(L1B_Headers%SPH%Useful_Signal_DSD,&
                                   pos_start, pos_end, nbytes_expected, &
@@ -1090,7 +1162,9 @@ contains
                    trim(adjustl(dsr_txt)))
 
        ! store the reading start location
-       inquire(unit=fileunit,nextrec=pos_start)
+       !inquire(unit=fileunit,nextrec=pos_start)
+       call GetFilePointer(fileunit, pos_start, error_flag)
+       if (error_flag .ne. no_error) goto 999 ! abort writing the file
 
        call Read_L1B_WV_MDS(L1B_Headers%SPH%Wind_Velocity_DSD,fileunit,&
                             N_Meas_Max,&
@@ -1098,7 +1172,9 @@ contains
        IF (error_flag .ne. no_error) return
 
         ! store the reading stop location
-       inquire(unit=fileunit,nextrec=pos_end)
+       !inquire(unit=fileunit,nextrec=pos_end)
+       call GetFilePointer(fileunit, pos_end, error_flag)
+       if (error_flag .ne. no_error) goto 999 ! abort writing the file
 
        nbytes_expected = GetByteSize_L1B_WV_MDS(L1B%WV_MDS)
        call verify_dataset_nbytes(L1B_Headers%SPH%Wind_Velocity_DSD,&
@@ -1110,34 +1186,25 @@ contains
        !  #]
     END IF ! do_ReadWV
 
-    call CloseDirectBinaryFile(fileunit)
+    call CloseDirectBinaryFile(fileunit, error_flag)
+    if (error_flag .ne. no_error) goto 999
     call logmsg(log_progress,"done reading L1B datafile")
 
     return
 
 998 call logmsg(log_error,"Error in ReadL1Bfile_DBL: could not convert "//&
          "Which_DSR integer into a string")
-    return
 
 999 call logmsg(log_error,"ABORTING subroutine ReadL1Bfile_DBL")
-    call CloseDirectBinaryFile(fileunit)
+
+    ! note that we already have an error here that should be reported!
+    ! calling CloseDirectBinaryFile may actually yield no_error
+    ! and thus mask the error to be reported. Therefore a different
+    ! error_flag variable is used in this next call.
+    call CloseDirectBinaryFile(fileunit, error_flag2)
     return
 
   end subroutine ReadL1Bfile_DBL
     !  #]
-  subroutine CloseReadL1BfileModule(standalone_version, error_flag)
-    !  #[
-    logical,           intent(in)  :: standalone_version
-    integer,           intent(out) :: error_flag
-
-    error_flag = no_error
-
-    call Close_DirectBinaryIO_module(standalone_version=standalone_version,&
-                                     error_flag=error_flag)
-    if (error_flag .ne. no_error) return
-
-  end subroutine CloseReadL1BfileModule
-    !  #]
-
   !---------------------------------
 end module ReadL1Bdata

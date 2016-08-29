@@ -1,5 +1,5 @@
-subroutine mwave_flux_to_mmr ( &
- & klev,      & ! in:  dimensions   
+SUBROUTINE MWAVE_FLUX_TO_MMR ( &
+ & KLEV,      & ! in:  dimensions   
  & ksat,      & ! in:  satellite ID (for mwave) 
  & ldrain,    & ! in:  true: this is rain; false: this is snow
  & pflux_fw,  & ! in:  hydrometeor flux profile [kg/m2/s]
@@ -26,104 +26,104 @@ subroutine mwave_flux_to_mmr ( &
 !**** MODULES      
 
 !* KIND     
-use parkind1, only: jpim, jprb
-use yomhook , only: lhook, dr_hook
+USE PARKIND1, ONLY: JPIM, JPRB
+USE YOMHOOK , ONLY: LHOOK, DR_HOOK
 
 !* IFS
-use yomcst  , only: rd
+USE YOMCST  , ONLY: RD
 
-implicit none
+IMPLICIT NONE
           
 !* Common variables
-integer (kind=jpim),        intent (in)  :: klev, ksat
-logical,                    intent (in)  :: ldrain
-real (kind=jprb),           intent (in)  :: pflux_fw(klev)
-real (kind=jprb),           intent (out) :: pcont_fw(klev)
-real (kind=jprb), optional, intent (in)  :: ppres_fw(klev)
-real (kind=jprb), optional, intent (in)  :: ptemp_fw(klev)
-real (kind=jprb), optional, intent (in)  :: pflux_tl(klev)
-real (kind=jprb), optional, intent (out) :: pcont_tl(klev)
-real (kind=jprb), optional, intent (in)  :: ppres_tl(klev)
-real (kind=jprb), optional, intent (in)  :: ptemp_tl(klev)
-real (kind=jprb), optional, intent (inout) :: pflux_ad(klev)
-real (kind=jprb), optional, intent (inout) :: pcont_ad(klev)
-real (kind=jprb), optional, intent (inout) :: ppres_ad(klev)
-real (kind=jprb), optional, intent (inout) :: ptemp_ad(klev)
-logical, optional, intent(in) :: ldensity
+INTEGER (KIND=JPIM),        INTENT (IN)  :: KLEV, KSAT
+LOGICAL,                    INTENT (IN)  :: LDRAIN
+REAL (KIND=JPRB),           INTENT (IN)  :: PFLUX_FW(KLEV)
+REAL (KIND=JPRB),           INTENT (OUT) :: PCONT_FW(KLEV)
+REAL (KIND=JPRB), OPTIONAL, INTENT (IN)  :: PPRES_FW(KLEV)
+REAL (KIND=JPRB), OPTIONAL, INTENT (IN)  :: PTEMP_FW(KLEV)
+REAL (KIND=JPRB), OPTIONAL, INTENT (IN)  :: PFLUX_TL(KLEV)
+REAL (KIND=JPRB), OPTIONAL, INTENT (OUT) :: PCONT_TL(KLEV)
+REAL (KIND=JPRB), OPTIONAL, INTENT (IN)  :: PPRES_TL(KLEV)
+REAL (KIND=JPRB), OPTIONAL, INTENT (IN)  :: PTEMP_TL(KLEV)
+REAL (KIND=JPRB), OPTIONAL, INTENT (INOUT) :: PFLUX_AD(KLEV)
+REAL (KIND=JPRB), OPTIONAL, INTENT (INOUT) :: PCONT_AD(KLEV)
+REAL (KIND=JPRB), OPTIONAL, INTENT (INOUT) :: PPRES_AD(KLEV)
+REAL (KIND=JPRB), OPTIONAL, INTENT (INOUT) :: PTEMP_AD(KLEV)
+LOGICAL, OPTIONAL, INTENT(IN) :: LDENSITY
 
-real (kind=jprb) :: zconv_rain (2), zconv_snow (2), zconv (2)
-real (kind=jprb) :: zde2mr_fw(klev), zde2mr_tl(klev), zde2mr_ad(klev), zdens_fw(klev)
-real (kind=jprb), parameter :: zem3 = 0.001_jprb
-logical :: lltl, llad, llmmr
+REAL (KIND=JPRB) :: ZCONV_RAIN (2), ZCONV_SNOW (2), ZCONV (2)
+REAL (KIND=JPRB) :: ZDE2MR_FW(KLEV), ZDE2MR_TL(KLEV), ZDE2MR_AD(KLEV), ZDENS_FW(KLEV)
+REAL (KIND=JPRB), PARAMETER :: ZEM3 = 0.001_JPRB
+LOGICAL :: LLTL, LLAD, LLMMR
 
 ! adjustment variables
-real (kind=jprb) :: zhook_handle
+REAL (KIND=JPRB) :: ZHOOK_HANDLE
 
-if (lhook) call dr_hook ('MWAVE_FLUX_TO_MMR',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK ('MWAVE_FLUX_TO_MMR',0,ZHOOK_HANDLE)
 
 ! Decide if TL or AD behaviour
-lltl = present(pflux_tl) .and. present(pcont_tl)
-llad = present(pflux_ad) .and. present(pcont_ad)
+LLTL = PRESENT(PFLUX_TL) .AND. PRESENT(PCONT_TL)
+LLAD = PRESENT(PFLUX_AD) .AND. PRESENT(PCONT_AD)
 
 ! Decide if mmr (default) or density output
-llmmr = .true.
-if (present(ldensity)) llmmr = .not.ldensity
+LLMMR = .TRUE.
+IF (PRESENT(LDENSITY)) LLMMR = .NOT.LDENSITY
 
-call mwave_share_rtcoeff (zconv_rain, zconv_snow, ksat) 
-if (ldrain) then
-  zconv = zconv_rain
-else
-  zconv = zconv_snow
-endif
+CALL MWAVE_SHARE_RTCOEFF (ZCONV_RAIN, ZCONV_SNOW, KSAT) 
+IF (LDRAIN) THEN
+  ZCONV = ZCONV_RAIN
+ELSE
+  ZCONV = ZCONV_SNOW
+ENDIF
 
 ! Convert from flux [kg/m2/s] to density [kg/m3] using old RTTOV-SCATT 
 ! fall speed and size distribution assumptions 
-pcont_fw           = 0.0_JPRB
-if (lltl) pcont_tl = 0.0_JPRB
+PCONT_FW           = 0.0_JPRB
+IF (LLTL) PCONT_TL = 0.0_JPRB
 
-where (pflux_fw > 0.0_JPRB) &
-  & pcont_fw = zem3 * ((pflux_fw * zconv (1)) ** zconv (2))
-if (lltl) where (pflux_fw > 0.0_JPRB) &
-  & pcont_tl = zem3 * ((pflux_fw * zconv (1)) ** (zconv (2) - 1.0_JPRB)) &
-  &          * zconv (1) * zconv (2) * pflux_tl  
+WHERE (PFLUX_FW > 0.0_JPRB) &
+  & PCONT_FW = ZEM3 * ((PFLUX_FW * ZCONV (1)) ** ZCONV (2))
+IF (LLTL) WHERE (PFLUX_FW > 0.0_JPRB) &
+  & PCONT_TL = ZEM3 * ((PFLUX_FW * ZCONV (1)) ** (ZCONV (2) - 1.0_JPRB)) &
+  &          * ZCONV (1) * ZCONV (2) * PFLUX_TL  
 
-if (llmmr) then
+IF (LLMMR) THEN
  
   ! Save for adjoint and tl
-  if(lltl .or. llad) zdens_fw = pcont_fw
+  IF(LLTL .OR. LLAD) ZDENS_FW = PCONT_FW
 
   ! Convert density to mixing ratio [kg/kg] 
-  zde2mr_fw  = rd * ptemp_fw / ppres_fw
-  pcont_fw   = pcont_fw * zde2mr_fw
-  if (lltl) then
-    zde2mr_tl = rd / ppres_fw * ptemp_tl - rd * ptemp_fw / (ppres_fw**2) * ppres_tl
-    pcont_tl  = zdens_fw * zde2mr_tl + pcont_tl * zde2mr_fw
-  endif
+  ZDE2MR_FW  = RD * PTEMP_FW / PPRES_FW
+  PCONT_FW   = PCONT_FW * ZDE2MR_FW
+  IF (LLTL) THEN
+    ZDE2MR_TL = RD / PPRES_FW * PTEMP_TL - RD * PTEMP_FW / (PPRES_FW**2) * PPRES_TL
+    PCONT_TL  = ZDENS_FW * ZDE2MR_TL + PCONT_TL * ZDE2MR_FW
+  ENDIF
 
-endif
+ENDIF
 
 ! Adjoint part
-if (llad) then
+IF (LLAD) THEN
 
-  if (llmmr) then
+  IF (LLMMR) THEN
     ! Convert density to mixing ratio [kg/kg] 
-    zde2mr_ad = zdens_fw * pcont_ad 
-    pcont_ad  = pcont_ad * zde2mr_fw
-    ptemp_ad  = ptemp_ad + rd / ppres_fw * zde2mr_ad
-    ppres_ad  = ppres_ad - rd * ptemp_fw / (ppres_fw**2) * zde2mr_ad
-    zde2mr_ad = 0.0_JPRB
-  endif
+    ZDE2MR_AD = ZDENS_FW * PCONT_AD 
+    PCONT_AD  = PCONT_AD * ZDE2MR_FW
+    PTEMP_AD  = PTEMP_AD + RD / PPRES_FW * ZDE2MR_AD
+    PPRES_AD  = PPRES_AD - RD * PTEMP_FW / (PPRES_FW**2) * ZDE2MR_AD
+    ZDE2MR_AD = 0.0_JPRB
+  ENDIF
 
   ! Convert from flux [kg/m2/s] to density [kg/m3]
-  where (pflux_fw > 0.0_JPRB) 
-    pflux_ad  = pflux_ad + &
-      & pcont_ad * zem3 * zconv (1) * zconv (2) * &
-      & ((pflux_fw * zconv (1)) ** (zconv (2) - 1.0_JPRB)) 
-  endwhere
-  pcont_ad = 0.0_JPRB
+  WHERE (PFLUX_FW > 0.0_JPRB) 
+    PFLUX_AD  = PFLUX_AD + &
+      & PCONT_AD * ZEM3 * ZCONV (1) * ZCONV (2) * &
+      & ((PFLUX_FW * ZCONV (1)) ** (ZCONV (2) - 1.0_JPRB)) 
+  ENDWHERE
+  PCONT_AD = 0.0_JPRB
 
-endif
+ENDIF
             
-if (lhook) call dr_hook ('MWAVE_FLUX_TO_MMR',1,zhook_handle) 
+IF (LHOOK) CALL DR_HOOK ('MWAVE_FLUX_TO_MMR',1,ZHOOK_HANDLE) 
 
-end subroutine mwave_flux_to_mmr
+END SUBROUTINE MWAVE_FLUX_TO_MMR

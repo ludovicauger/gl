@@ -20,23 +20,23 @@ SUBROUTINE SUMTS
 !     AUTHOR.
 !     -------
 !        R. El Khatib *METEO-FRANCE*
+!        ORIGINAL : 04-08-19
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 04-08-19
 !       V. Guidard: 21-Mar-2011  Add LISP_HYBRID
 !       Z. SASSI  : 07-Mar-2013  INITIALIZE THE CONTROL OF POST-PROCESS OF PHYSICAL QUANTITIES 
+!       K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPRB, JPIM
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMCT0   , ONLY : NSTOP, NFPOS
-USE YOMMTS   , ONLY : NSAT   ,NTYPE  ,LMTS ,LMTSCL ,NHLIM ,LUBIQUITAIRE,&
-                    & LISP_HYBRID
+USE PARKIND1 , ONLY : JPRB, JPIM
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCT0   , ONLY : NFPOS
+USE YOMRIP   , ONLY : YRRIP
+USE YOMMTS   , ONLY : NTYPE, LMTS, LMTSCL, LUBIQUITAIRE, LISP_HYBRID
 USE YOMLUN   , ONLY : NULNAM ,NULOUT, NULERR
-USE YOM_YGFL , ONLY : YIRAD_NL, YI_NL, YL_NL, YLRAD_NL, YA_NL
-
-USE YOMAFN    ,ONLY : TFP_MSAT7C1,TFP_MSAT7C2,&
+USE YOM_YGFL , ONLY : YGFL
+USE YOMAFN   , ONLY : TFP_MSAT7C1,TFP_MSAT7C2,&
  & TFP_MSAT8C1,TFP_MSAT8C2,TFP_MSAT8C3,TFP_MSAT8C4,&
  & TFP_MSAT8C5,TFP_MSAT8C6,TFP_MSAT8C7,TFP_MSAT8C8,&
  & TFP_MSAT9C1,TFP_MSAT9C2,TFP_MSAT9C3,TFP_MSAT9C4,&
@@ -44,23 +44,29 @@ USE YOMAFN    ,ONLY : TFP_MSAT7C1,TFP_MSAT7C2,&
  & TFP_GOES11C1,TFP_GOES11C2,TFP_GOES11C3,TFP_GOES11C4,&
  & TFP_GOES12C1,TFP_GOES12C2,TFP_GOES12C3,TFP_GOES12C4,&
  & TFP_MTSAT1C1,TFP_MTSAT1C2,TFP_MTSAT1C3,TFP_MTSAT1C4
-USE YOMFPC    ,ONLY : CFP2DF, NFP2DF
+USE YOMFPC   , ONLY : CFP2DF, NFP2DF
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 INTEGER(KIND=JPIM) :: JFLD
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "nammts.nam.h"
 #include "posnam.intfb.h"
 #include "abor1.intfb.h"
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUMTS',0,ZHOOK_HANDLE)
+ASSOCIATE(YA_NL=>YGFL%YA_NL, YIRAD_NL=>YGFL%YIRAD_NL, YI_NL=>YGFL%YI_NL, &
+ & YLRAD_NL=>YGFL%YLRAD_NL, YL_NL=>YGFL%YL_NL, &
+ & NSTOP=>YRRIP%NSTOP)
+!     ------------------------------------------------------------------
 
-! For only one satellite NSAT = 1
-! This reflects the order in which coefficients are loaded in RTTVI
-NSAT=1
 NTYPE=7
-NHLIM=-9999
+
 !default value for LUBIQUITAIRE and LISP_HYBRID
 LUBIQUITAIRE=.FALSE.
 LISP_HYBRID=.FALSE.
@@ -122,8 +128,9 @@ ENDIF
    
 WRITE(UNIT=NULOUT,FMT=*) 'LMTS = ',LMTS, 'LMTSCL = ',LMTSCL,&
  & 'LUBIQUITAIRE = ',LUBIQUITAIRE, 'LISP_HYBRID = ',LISP_HYBRID,&
- & 'NSAT = ',NSAT, 'NTYPE = ',NTYPE, 'NHLIM = ',NHLIM
+ & 'NTYPE = ',NTYPE
 
+!     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUMTS',1,ZHOOK_HANDLE)
-
 END SUBROUTINE SUMTS

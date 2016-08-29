@@ -60,8 +60,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHYDER ,ONLY : DIMENSION_TYPE, STATE_TYPE, AUX_TYPE, &
   &  FLUX_TYPE, MASK_GFL_TYPE, AUX_DIAG_LOCAL_TYPE, AUX_DIAG_TYPE
-USE YOMPHY2  , ONLY : TSPHY
-USE YOECLDP  , ONLY : NCLDQL, NCLDQR, NCLDQI, NCLDQS
+USE YOMPHY2  , ONLY : YRPHY2
+USE YOECLDP  , ONLY : YRECLDP, NCLDQR, NCLDQS, NCLDQI, NCLDQL
 
 !-----------------------------------------------------------------------
 
@@ -71,12 +71,12 @@ TYPE (DIMENSION_TYPE)          , INTENT (IN)   :: KDIM
 LOGICAL                        , INTENT (IN)   :: LDRAIN1D
 TYPE (MASK_GFL_TYPE)           , INTENT (IN)   :: KEYMASK
 TYPE (AUX_TYPE)                , INTENT (IN)   :: PAUX
-TYPE (STATE_TYPE)              , INTENT (IN)   :: state
-TYPE (STATE_TYPE)              , INTENT (IN)   :: tendency
+TYPE (STATE_TYPE)              , INTENT (IN)   :: STATE
+TYPE (STATE_TYPE)              , INTENT (IN)   :: TENDENCY
 TYPE (AUX_DIAG_LOCAL_TYPE)     , INTENT(INOUT) :: AUXL
 TYPE (FLUX_TYPE)               , INTENT(INOUT) :: FLUX
 TYPE (AUX_DIAG_TYPE)           , INTENT(INOUT) :: PDIAG
-TYPE (STATE_TYPE)              , INTENT (OUT)  :: tendency_loc
+TYPE (STATE_TYPE)              , INTENT (OUT)  :: TENDENCY_LOC
 
 !-----------------------------------------------------------------------
 
@@ -89,6 +89,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CLOUD_S_LAYER',0,ZHOOK_HANDLE)
+ASSOCIATE(TSPHY=>YRPHY2%TSPHY)
 
 !     ------------------------------------------------------------------
 
@@ -98,20 +99,21 @@ IF (LHOOK) CALL DR_HOOK('CLOUD_S_LAYER',0,ZHOOK_HANDLE)
 CALL CLOUDST &
   & (KDIM%KIDIA  , KDIM%KFDIA , KDIM%KLON , KDIM%KTDIA , KDIM%KLEV, LDRAIN1D, &
   & TSPHY  , &
-  & PAUX%PAPRS  , PAUX%PAPRSF, state%q   , PDIAG%PQSAT , state%T, &
-  & AUXL%ZLUDE  , AUXL%ZLU   , &
-  & tendency_loc%T, tendency%T, tendency_loc%q, tendency%q, &
+  & PAUX%PAPRS  , PAUX%PAPRSF, STATE%Q   , PDIAG%PQSAT , STATE%T, &
+  & PDIAG%ZLUDE , PDIAG%ZLU   , &
+  & TENDENCY_LOC%T, TENDENCY%T, TENDENCY_LOC%Q, TENDENCY%Q, &
   & AUXL%ZPATMP , AUXL%ZPLSMP, AUXL%ZPLTMP,FLUX%PFPLSL  , FLUX%PFPLSN, &
   & FLUX%PFHPSL, FLUX%PFHPSN, PDIAG%PCOVPTOT )
 
 
 ! Set other tendencis of more sophisticated cloud schemes to be zero
-IF (KEYMASK%a ) tendency_loc%a(:,:)         =0.0_JPRB
-IF (KEYMASK%ql) tendency_loc%cld(:,:,NCLDQL)=0.0_JPRB
-IF (KEYMASK%qi) tendency_loc%cld(:,:,NCLDQI)=0.0_JPRB
-IF (KEYMASK%qr) tendency_loc%cld(:,:,NCLDQR)=0.0_JPRB
-IF (KEYMASK%qs) tendency_loc%cld(:,:,NCLDQS)=0.0_JPRB
+IF (KEYMASK%A ) TENDENCY_LOC%A(:,:)         =0.0_JPRB
+IF (KEYMASK%QL) TENDENCY_LOC%CLD(:,:,NCLDQL)=0.0_JPRB
+IF (KEYMASK%QI) TENDENCY_LOC%CLD(:,:,NCLDQI)=0.0_JPRB
+IF (KEYMASK%QR) TENDENCY_LOC%CLD(:,:,NCLDQR)=0.0_JPRB
+IF (KEYMASK%QS) TENDENCY_LOC%CLD(:,:,NCLDQS)=0.0_JPRB
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('CLOUD_S_LAYER',1,ZHOOK_HANDLE)
 END SUBROUTINE CLOUD_S_LAYER

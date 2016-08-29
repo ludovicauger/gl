@@ -30,6 +30,14 @@
 #                           and added an overal DEBUG switch
 #   13-Apr-2012 J. de Kloe  add a workaround for older gfortran versions
 #   13-Jul-2012 J. de Kloe  small clean-up for HP-UX case
+#   24-Jan-2014 J. de Kloe  adjust ifort settings
+#   24-Jan-2014 C. Payan    add notes on mpifort settings on MF BULL machine
+#   19-Feb-2014 J. de Kloe  add -ansi flag for gcc
+#   09-Apr-2014 J. de Kloe  add AEOLUS2B_USEDEBUGFLAGS env setting
+#   24-Feb-2015 J. de Kloe  replace -ansi by -std=c99 to enable compilation
+#                           of ee-cfi v4.7 header files
+#   05-Mar-2015 J. de Kloe  use -std=gnu99
+#   25-Jun-2015 J. de Kloe  add a remark on gfortran default options
 #
 ##############################################################
 
@@ -124,9 +132,6 @@ set LN     = ln
 # if 1st argument of this script equals "-h" the print some help
 ##############################################################
 
-#
-# TODO: add a DEBUG switch as well
-#
 if ("$1" == "-h") then
   echo ""
   echo ""
@@ -144,7 +149,7 @@ if ("$1" == "-h") then
   echo "  AEOLUS2B_RM      defines which rm command is used (default: $RM)"
   echo "  AEOLUS2B_AR      defines which ar command is used (default: $AR)"
   echo "  AEOLUS2B_LN      defines which ln command is used (default: $LN)"
-  echo ""
+  echo "  AEOLUS2B_USEDEBUGFLAGS defines if debug flags are used during compilation (default: True)"
   echo ""
   echo ""
   echo ""
@@ -152,10 +157,18 @@ if ("$1" == "-h") then
   exit
 endif
 
-set DEBUG = "true"
+# set default
+set DEBUG = "True"
 
-if ( ${DEBUG} == "true") then
+# if defined, copy the value of AEOLUS2B_USEDEBUGFLAGS
+if ( $?AEOLUS2B_USEDEBUGFLAGS ) then
+  set DEBUG = "${AEOLUS2B_USEDEBUGFLAGS}"
+endif
+
+if ( ${DEBUG} == "True") then
   echo "Fortran debugging options are enabled"
+else
+  echo "Fortran debugging options are disabled"
 endif
 
 # flags used by the commands used in the make system
@@ -268,18 +281,38 @@ case "LINUX":
   set F77FLAGS = ""
   set CFLAGS   = ""
 
-  if ( ${DEBUG} == "true") then
+  if ( ${DEBUG} == "True") then
     # set Fortran flags for debuggable code if needed
     set F90FLAGS = "-g -O1 "
     set F77FLAGS = "-g -O1 "
     set CFLAGS   = "-O "
   endif
 
+  # settings specific for the gcc compiler
+  if ( ${CC} == "gcc") then
+     # set CFLAGS   = "${CFLAGS} -std=c99"
+     set CFLAGS   = "${CFLAGS} -std=gnu99"
+     # std=c99 generates a warning on the gethostname() function in c
+     # since that strictly is not part of the c99 standard. To suppress
+     # this use -std=gnu99.
+     # See this discussion for details:
+     # http://stackoverflow.com/questions/3355298/unistd-h-and-c99-on-linux
+  endif
+
   # settings specific for the pgf90 compiler
   if ( ${F90} == "pgf90" ) then
-    if (${DEBUG} == "true") then
+    if (${DEBUG} == "True") then
       # set the check bounds flag
       set F90FLAGS = "${F90FLAGS} -C"
+    endif
+  endif
+
+  # settings specific for the crayftn compiler
+  if ( ${F90} == "ftn" ) then
+    if (${DEBUG} == "True") then
+      # set the check bounds flag
+      set F90FLAGS = "-g "
+      set F77FLAGS = "-g "
     endif
   endif
 
@@ -289,7 +322,7 @@ case "LINUX":
     # switch it of for easier compatibility
     set F90FLAGS = "${F90FLAGS} -fno-second-underscore "
 
-    if ( ${DEBUG} == "true") then
+    if ( ${DEBUG} == "True") then
       # also switch on all available warnings, just to be sure
       # and set the check bounds flag
       set F90FLAGS = "${F90FLAGS} -Wall -C "
@@ -315,7 +348,7 @@ case "LINUX":
     # -C -fbounds-check
     # [note that this gives a huge amount of warnings currently, 20070905]
     
-    if ( ${DEBUG} == "true") then
+    if ( ${DEBUG} == "True") then
       # some experimental debugging additions
       set F90FLAGS = "${F90FLAGS} -fbounds-check -freal=nan -ftrace=full "
       set F90FLAGS = "${F90FLAGS} -Wuninitialized "
@@ -331,7 +364,20 @@ case "LINUX":
 
     set F90FLAGS = "${F90FLAGS} -std=f95 -fall-intrinsics "
 
-    if ( ${DEBUG} == "true") then
+    # NOTE:
+    # gfortran currently (April 2014) produces many warnings like these:
+    #    warning: ‘id_array.dim[0].ubound’ may be used uninitialized 
+    #    in this function [-Wmaybe-uninitialized]
+    # this seems to be an internal compiler bug/problem. We should not try
+    # to implement workarounds to fix this.
+    # See for example this discussion:
+    # https://groups.google.com/forum/#!topic/comp.lang.fortran/RRYoulcSR1k
+    # and this bug-report:
+    # http://gcc.gnu.org/bugzilla/show_bug.cgi?id=58410
+    # If ESA/other users have a problem with these warnings we should
+    # probably just set the DEBUG switch to false in this script.
+
+    if ( ${DEBUG} == "True") then
       # set several debug switches
 
       # restore the path to allow running gfortran, head and cut
@@ -374,12 +420,20 @@ case "LINUX":
     if ( ${PROC_BITS} == "64" ) then
 	set F90FLAGS = "${F90FLAGS} -fdefault-integer-8"
     endif
+
+    # warning: dont use -fdefault-real-8 without -fdefault-double-8
+    # for gfortran versions 4.6 and newer. This will cause software-emulated
+    # 128-bit precision floating point operations and this is very slow.
+    # see: https://software.ecmwf.int/wiki/display/SUP/2015/05/11/Building+ECMWF+software+with+gfortran
+    # and: http://glennklockwood.blogspot.co.uk/2014/02/linux-perf-libquadmath-and-gfortrans.html
+    # for details
+    
   endif
 
   # some flags used by the NAGware f95 compiler  
   if ( ${F90} == "f95" ) then
     set F90FLAGS = "${F90FLAGS} -std=f95 -ieee=full -fasymmetric_integers "
-    if ( ${DEBUG} == "true") then
+    if ( ${DEBUG} == "True") then
       set F90FLAGS = "${F90FLAGS} -C "
     endif
   endif
@@ -389,20 +443,24 @@ case "LINUX":
     # to increase portability of the code 
     # (-e95 could be used for fortran95)
 
-    # remark: the -e90 options seem to be removed from the latest ifort
-    # version 8.1. It is no longer mentioned in the help output.
-    # The compiler still accepts it, but issues nonsense errors in for
-    # some of the formats used in the cersat module. Therefore I replaced
-    # it here with the -w90 warning flag (which issues NO warnings
-    # for the same cersat code !!)
-    set F90FLAGS = "${F90FLAGS} -w90 "
+    # remark1: the -e90 options seems to be removed from the ifort
+    # version 8.1. Replaced it here with the -w90 warning flag.
+    # remark2: -w90 also is obsoleted now in ifort 12.1.4,
+    # so try to use -std90 in stead (or its alias "-stand f90")
+    #set F90FLAGS = "${F90FLAGS} -w90 "
+    set F90FLAGS = "${F90FLAGS} -std90 "
+
+    # CPnote: compiling options used on MF's BULL machine, with mpifort,
+    # in an optimized way (w/o MACRO instructions):
+    #   -c -convert big_endian -assume byterecl -align array64byte \
+    #   -traceback -fpic -openmp -openmp-threadprivate compat \
+    #   -openmp-report2 -fp-model source -free -g -O2 -xAVX \
+    #   -finline-functions -finline-limit=500 -Winline -list 
 
     # exception for the 64 bit linux machine bgaxhpc
     if ($PROCTYPE == "AI64") then
-      if ($F90 == "ifort") then
-        set CC     = icc
-        set CLINK  = icc
-      endif
+      set CC     = icc
+      set CLINK  = icc
     endif
 
     # -CB : runtime checks for out-of-bounds array subscript/substring refs
@@ -432,7 +490,7 @@ case "LINUX":
     # disable this switch.
     set F90FLAGS = "${F90FLAGS} -assume buffered_io"
 
-    if ( ${DEBUG} == "true") then
+    if ( ${DEBUG} == "True") then
       # no specific debug options added yet for this compiler
     endif
   endif
@@ -464,7 +522,7 @@ case "LINUX":
     set F90FLAGS = "-C hopt -dwW -Wf,-xint -Wf,-P,nh "
     set CFLAGS   = "-C vopt -xint "
 
-    if ( ${DEBUG} == "true") then
+    if ( ${DEBUG} == "True") then
       # no specific debug options added yet for this compiler
     endif
 
@@ -478,7 +536,7 @@ case "OSF1":
   set F90FLAGS = "-O "
   set F77FLAGS = "-O "
   set CFLAGS   = "-O "
-  if ( ${DEBUG} == "true") then
+  if ( ${DEBUG} == "True") then
     # no specific debug options added yet for this compiler
   endif
   breaksw
@@ -489,7 +547,7 @@ case "HP-UX":
   set F77FLAGS = "-O "
   set CFLAGS   = "-O "
 
-  if ( ${DEBUG} == "true") then
+  if ( ${DEBUG} == "True") then
     # no specific debug options added yet for this compiler
   endif
 
@@ -508,7 +566,7 @@ case "IRIX64":
   set F77FLAGS = "-O -cpp "
   set CFLAGS   = "-O "
 
-  if ( ${DEBUG} == "true") then
+  if ( ${DEBUG} == "True") then
     # no specific debug options added yet for this compiler
   endif
   breaksw
@@ -530,7 +588,7 @@ case "SUNOS":
   # the shared option is named -G for the sun compiler !!
   set SHLINKFLAGS = '-G $(LIB) '
 
-  if ( ${DEBUG} == "true") then
+  if ( ${DEBUG} == "True") then
     # no specific debug options added yet for this compiler
   endif
   breaksw
@@ -548,7 +606,7 @@ case "AIX":
   # this in his makefile
   set CPPDEF = " -WF,-D" 
 
-  if ( ${DEBUG} == "true") then
+  if ( ${DEBUG} == "True") then
     # no specific debug options added yet for this compiler
   endif
   breaksw
@@ -558,7 +616,7 @@ case default
   set F77FLAGS = "-O "
   set CFLAGS   = "-O "
 
-  if ( ${DEBUG} == "true") then
+  if ( ${DEBUG} == "True") then
     # no specific debug options added yet for this compiler
   endif
   breaksw
@@ -603,6 +661,11 @@ case "LINUX":
   # note that mpif90 is just a modified gfortran, so using the
   # gfortran compiler features is just fine in this case.
   set CMP_EXT=gfortran
+  breaksw
+  case "ftn":
+  # compiler for Cray HPC but compiles on the front-end
+  # so under OSNAME=LINUX
+  set CMP_EXT=crayftn
   breaksw
   case "sxf90":
   # compiler for NEC SUPER-UX but compiles on the front-end

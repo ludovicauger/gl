@@ -9,16 +9,18 @@ SAVE
 !     -----------------------------------------------------------------
 !*    ** *YOERRTA2* - RRTM COEFFICIENTS FOR INTERVAL 2
 !     BAND 2:  250-500 cm-1 (low - H2O; high - H2O)
+! ABozzo May 2013 updated to the last rrtmg
+!     band 2:  350-500 cm-1 (low key - h2o; high key - h2o)
 !     -----------------------------------------------------------------
 
-INTEGER(KIND=JPIM), PARAMETER :: NG2  = 14
+INTEGER(KIND=JPIM), PARAMETER :: NG2  = 12
 
 !     The ith set of reference fractions are from the ith reference
 !     pressure level.
-REAL(KIND=JPRB) :: FRACREFA(NG2,13), FRACREFB(NG2), REFPARAM(13)
+REAL(KIND=JPRB) :: FRACREFA(NG2), FRACREFB(NG2)
 REAL(KIND=JPRB) :: KA(5,13,NG2)   , ABSA(65,NG2)
 REAL(KIND=JPRB) :: KB(5,13:59,NG2), ABSB(235,NG2)
-REAL(KIND=JPRB) :: SELFREF(10,NG2), FORREF(NG2)
+REAL(KIND=JPRB) :: SELFREF(10,NG2), FORREF(4,NG2)
 
 EQUIVALENCE (KA(1,1,1),ABSA(1,1)),(KB(1,13,1),ABSB(1,1))
 

@@ -1,8 +1,8 @@
-SUBROUTINE BACKSCATTER_LAYER( &
+SUBROUTINE BACKSCATTER_LAYER(&
  ! Input quantities
- &  KDIM, PAUX, AUXL, state_t0, state_tmp, PPERT, &
+ &  YDDIM, KDIM, PAUX, STATE_T0, STATE_TMP, PPERT,&
  ! Input/Output quantities
- &  PPERT2, PERTL, PDIAG, PSURF, tendency)
+ &  PPERT2, PERTL, PDIAG, PSURF, TENDENCY)
 
 !**** *BACKSCATTER_LAYER* - Layer routine calling the backscatter scheme
 
@@ -17,7 +17,6 @@ SUBROUTINE BACKSCATTER_LAYER( &
 !     ==== INPUTS ===
 ! KDIM     : Derived variable for dimensions
 ! PAUX     : Derived variable for general auxiliary quantities
-! AUXL     : Derived variable for local auxiliary quantities
 ! state_t0 : Derived variable for model state at t0
 ! state_tmp: Derived variable for model state entering the convection scheme
 ! PPERT    : Derived variable for perturbartions
@@ -54,28 +53,29 @@ SUBROUTINE BACKSCATTER_LAYER( &
 
 !-----------------------------------------------------------------------
 
+USE YOMDIM   , ONLY : TDIM
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMPHYDER ,ONLY : DIMENSION_TYPE, STATE_TYPE, AUX_TYPE, AUX_DIAG_LOCAL_TYPE, &
-  &  PERTURB_IN_TYPE, PERTURB_INOUT_TYPE, PERTURB_LOCAL_TYPE, SURF_AND_MORE_TYPE, &
+USE YOMPHYDER ,ONLY : DIMENSION_TYPE, STATE_TYPE, AUX_TYPE,&
+  &  PERTURB_IN_TYPE, PERTURB_INOUT_TYPE, PERTURB_LOCAL_TYPE, SURF_AND_MORE_TYPE,&
   &  AUX_DIAG_TYPE
 
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TDIM) , INTENT(INOUT) :: YDDIM
 TYPE (DIMENSION_TYPE)          , INTENT (IN)   :: KDIM
 TYPE (AUX_TYPE)                , INTENT (IN)   :: PAUX
-TYPE (aux_diag_local_type)     , INTENT (IN)   :: AUXL
-TYPE (STATE_TYPE)              , INTENT (IN)   :: state_t0
-TYPE (STATE_TYPE)              , INTENT (IN)   :: state_tmp
+TYPE (STATE_TYPE)              , INTENT (IN)   :: STATE_T0
+TYPE (STATE_TYPE)              , INTENT (IN)   :: STATE_TMP
 TYPE (PERTURB_IN_TYPE)         , INTENT (IN)   :: PPERT
 TYPE (PERTURB_INOUT_TYPE)      , INTENT(INOUT) :: PPERT2
 TYPE (PERTURB_LOCAL_TYPE)      , INTENT(INOUT) :: PERTL
 TYPE (AUX_DIAG_TYPE)           , INTENT(INOUT) :: PDIAG
 TYPE (SURF_AND_MORE_TYPE)      , INTENT(INOUT) :: PSURF
-TYPE (STATE_TYPE)              , INTENT(INOUT) :: tendency
+TYPE (STATE_TYPE)              , INTENT(INOUT) :: TENDENCY
 
 
 !-----------------------------------------------------------------------
@@ -94,11 +94,11 @@ IF (LHOOK) CALL DR_HOOK('BACKSCATTER_LAYER',0,ZHOOK_HANDLE)
 
 !*         1.     UNROLL THE DERIVED STRUCTURES AND CALL CUCALLN
 
-CALL SPBSGPUPD(KDIM%KIDIA,KDIM%KFDIA,KDIM%KLON,KDIM%KLEV,PPERT%PVORTGRADX,PPERT%PVORTGRADY, &
-         & PPERT%PVORT,tendency%u,tendency%v,PAUX%PAPRSF,state_t0%T,PDIAG%PMFUDE_RATE,PDIAG%PMFU,PERTL%ZWMEAN, &
-         & state_tmp%T,state_tmp%q,PAUX%PRSF1,PPERT2%PSTREAM,PPERT2%PTEMP,PPERT%PSTOPHCA, &
-         & PPERT2%PTOTDISS,PPERT%PTOTDISS_SMOOTH, PERTL%ZDISSGW,PSURF%PSD_XA,PSURF%PSD_X2, &
-         & KDIM%KLEVX,KDIM%KFLDX,KDIM%KFLDX2,PAUX%PGEMU,state_t0%u,state_t0%v,PAUX%PAPRS,AUXL%ITYPE)
+CALL SPBSGPUPD(YDDIM,KDIM%KIDIA,KDIM%KFDIA,KDIM%KLON,KDIM%KLEV,PPERT%PVORTGRADX,PPERT%PVORTGRADY, &
+         & PPERT%PVORT,TENDENCY%U,TENDENCY%V,PAUX%PAPRSF,STATE_T0%T,PDIAG%PMFUDE_RATE,PDIAG%PMFU,PERTL%ZWMEAN,&
+         & STATE_TMP%T,STATE_TMP%Q,PAUX%PRSF1,PPERT2%PSTREAM,PPERT2%PTEMP,PPERT%PSTOPHCA,&
+         & PPERT2%PTOTDISS,PPERT%PTOTDISS_SMOOTH, PERTL%ZDISSGW, PERTL%ZDISSCU, PSURF%PSD_XA,PSURF%PSD_X2,&
+         & KDIM%KLEVX,KDIM%KFLDX,KDIM%KFLDX2,PAUX%PGEMU,STATE_T0%U,STATE_T0%V,PAUX%PAPRS,PDIAG%ITYPE)
 
 
 !     ------------------------------------------------------------------

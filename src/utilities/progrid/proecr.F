@@ -1,6 +1,7 @@
-      SUBROUTINE PROECR(KULSOR,PCHAMP,PTAMP,KLON,KLAT,LINDIP,           &
-     &                                  KINDIP,KCHALU,LLBAVE,           &
-     &              KSEC1,KSEC2,KFCC,HOPER)
+	SUBROUTINE PROECR(KULSOR,PCHAMP,PTAMP,KLON,KLAT,LINDIP,
+     &                                  KINDIP,KCHALU,LLBAVE,
+     &              KSEC1,KSEC2,KFCC,HOPER,LDMASK,PMASK,CDNOMA,LDFA)
+      USE PARKIND1, ONLY : JPRB, JPIM
 !
 !       BUT:
 !       -----
@@ -46,8 +47,6 @@
 !      JMA 08/03/05 re modif  blindage table omn et francaise
 !---------------------------------------------------------------------------
 !
-      USE PARKIND1  ,ONLY : JPIM     ,JPRB
-!
       IMPLICIT NONE
       LOGICAL :: LLBAVE
       INTEGER(KIND=JPIM) :: KULSOR
@@ -60,6 +59,7 @@
       INTEGER(KIND=JPIM) :: KCHALU
       REAL(KIND=JPRB),DIMENSION(KLON,KLAT,KINDIP) :: PTAMP
       LOGICAL,DIMENSION(KINDIP) ::  LINDIP
+      CHARACTER (LEN=*) :: CDNOMA
 !
       INTEGER(KIND=JPIM),DIMENSION(2) ::  KSEC0
 !                parameter n octet et GRIB edition
@@ -80,21 +80,34 @@
       INTEGER(KIND=JPIM) :: IFUN
       INTEGER(KIND=JPIM),DIMENSION(42) ::  KSEC4=(/(0*IFUN,IFUN=1,42)/)
 !               parameter for GRIB data section 4
-      INTEGER(KIND=JPIM) :: KFCC
-      CHARACTER (LEN=1) :: HOPER
-      CHARACTER (LEN=1) :: HOPERV
+        INTEGER (KIND=JPIM) :: KFCC 
+        CHARACTER (LEN=1) :: HOPER ,HOPERV
+!       Masque
+        LOGICAL :: LDMASK, LDFA
+        REAL (KIND=JPRB) :: PMASK (KLON,KLAT)
+        REAL (KIND=JPRB) :: ZMISS
 !                pour dire ce que l'on fait du compactage    C ou K
 !                                                           ou X ou L
       INTEGER(KIND=JPIM),DIMENSION(KLON*KLAT) :: IARRAY
 !              tableau d entier contenant le champ compacte
-      REAL(KIND=JPRB),DIMENSION(KLON,KLAT) ::   PSEC4
-      INTEGER(KIND=JPIM) :: KULOUT=6
-      INTEGER(KIND=JPIM) :: ITEST
-      INTEGER(KIND=JPIM) :: IWORD
-      INTEGER(KIND=JPIM) :: ILENP, ILENG,IARG
-      INTEGER(KIND=JPIM) :: IBAV, IRET ,IREPON, IDERCZ
-      REAL(KIND=JPRB) :: ZIG,ZMAX,ZMIN
+        REAL (KIND=JPRB),DIMENSION(KLON,KLAT) ::   PSEC4
+        REAL (KIND=JPRB),DIMENSION(KLON,KLAT) ::   PSEC4A
+        REAL (KIND=JPRB),DIMENSION(KLON,KLAT) ::   PSEC4B
+        REAL :: ZDIFF
+        LOGICAL, DIMENSION(KLON,KLAT) :: LLMASK
+        INTEGER :: KULOUT=6 
+        INTEGER :: ITEST
+        INTEGER :: IWORD
+        INTEGER :: ILAT, ILON
+        INTEGER :: ILENP, ILENG,IARG
+        INTEGER :: IBAV, IRET ,IREPON, IDERCZ
+        INTEGER (KIND=JPIM) :: J
+        CHARACTER(LEN=2000) :: CLPR
+        REAL    :: ZIG,ZMAX,ZMIN
+        LOGICAL :: LLSUM
 
+
+        LLSUM = .FALSE.
 !
 !      0.0/  INITIALISATION
 !
@@ -113,8 +126,8 @@
 
 !          pour les nebuls et les humidites, Albedo,vegetation
 !
-        IF(KSEC1(6).EQ.52.OR.                                           &
-     &     KSEC1(6).EQ.84.OR.KSEC1(6).EQ.87.OR.                         &
+	IF(KSEC1(6).EQ.52.OR.
+     &     KSEC1(6).EQ.84.OR.KSEC1(6).EQ.87.OR.
      &       (KSEC1(6).GE.71.AND.KSEC1(6).LE.75)) THEN
               ZIG=100.
               KSEC1(23)=-2
@@ -122,20 +135,19 @@
 !
 !           pour le relief
 !
-        IF (KSEC1(6).EQ. 8.OR.KSEC1(6).EQ. 83)                          &
-     &               ZIG=1.0_JPRB/9.80665_JPRB
+        IF (KSEC1(6).EQ. 8.OR.KSEC1(6).EQ. 83)
+     &               ZIG=1./9.80665
 
       ENDIF
 !
-         PSEC4(:,:)= ZIG* ( PCHAMP(:,KLAT:1:-1) )
 !
 ! on rajoute un masque pour le modele 178
 !    et pour au niveau cls temperature et humidite relative
 !          et  au niveau surf  CAPE
 !
-        IF (KSEC1(3).EQ.178.AND.(                                       &
-     &  (KSEC1(7).EQ.105.AND.                                           &
-     &  (KSEC1(6).EQ.11.OR.KSEC1(6).EQ.52)).OR.                         &
+        IF (KSEC1(3).EQ.178.AND.(
+     &  (KSEC1(7).EQ.105.AND.
+     &  (KSEC1(6).EQ.11.OR.KSEC1(6).EQ.52)).OR.
      &   (KSEC1(7).EQ.1.AND.KSEC1(6).EQ.160))) THEN
          KSEC1(5)=192
 !    pour dire  autres sections
@@ -144,11 +156,16 @@
          KSEC3(2)=-500
          PSEC3(2)=-500.000_JPRB
          ENDIF
+
+         PSEC4(:,:)= ZIG* ( PCHAMP(:,KLAT:1:-1) )
+
+
 !
 !      2.0 POUR CERTAINS CHAMPS FLUX / TENSION
 !          IL FAUT EFFECTUER UN REGROUPAGE
 !
         IF(KSEC1(6).GT.9999000) THEN
+            LLSUM = .TRUE.
 !
             ITEST=KINDIP+1
             KSEC1(6)=KSEC1(6)-9999000
@@ -169,6 +186,28 @@
               GO TO 300
               ENDIF
          ENDIF
+
+         IF (LDMASK) THEN
+
+           LLMASK = PMASK (:,KLAT:1:-1) > 0
+
+           KSEC1(5)=192
+           KSEC3(1)=0
+
+           ZMIN = MINVAL (PSEC4, MASK=LLMASK) 
+           ZMAX = MAXVAL (PSEC4, MASK=LLMASK) 
+
+           ZMISS = 10 * MAX(1., ZMAX - ZMIN) + ZMIN
+
+           KSEC3(2)=INT (ZMISS)
+           PSEC3(2)=ZMISS
+
+           WHERE (.NOT. LLMASK)
+             PSEC4 = ZMISS
+           ENDWHERE
+
+         ENDIF
+
 !
 !      3.0 COMPACTAGE
 !
@@ -236,24 +275,30 @@
 !       4.2/ APPEL DU GRIBAGE
 !
 !
+        WRITE (CLPR, '(A16,I16)') CDNOMA, KSEC4 (2)
+        DO J = 1, LEN (CLPR)
+          IF (CLPR (J:J) == ' ') CLPR (J:J) = '*'
+        ENDDO
+!       WRITE (3, '(A32)') CLPR
+
         IRET=0
 !                            test
         CALL GRSDBG(IBAV)
 !                        appel debranchement test controle du CEP
         CALL GRSVCK(IARG)
 !                        appel gribex proprement dit
-        CALL GRIBEX(KSEC0,KSEC1,KSEC2,PSEC2,KSEC3,PSEC3,                &
+        CALL GRIBEX(KSEC0,KSEC1,KSEC2,PSEC2,KSEC3,PSEC3,
      &      KSEC4,PSEC4,ILENP,IARRAY,ILENG,IWORD,HOPERV,IRET)
 !
            IF(IRET.NE.0) THEN
-           WRITE(KULOUT,*) ' ERREUR DANS LE COMPACTAGE GRIB',           &
+           WRITE(KULOUT,*) ' ERREUR DANS LE COMPACTAGE GRIB',
      &      ' pour ', KSEC1(6),KSEC1(7),KSEC1(8)
            RETURN
            ENDIF
 !--------------------------------- a remettre si besoin
            IF(LLBAVE) THEN
-           WRITE(KULOUT,*) 'IWORD =',IWORD ,' pour ',                   &
-     &                  KSEC0(1),KSEC1(6),KSEC1(7),KSEC1(8),            &
+           WRITE(KULOUT,*) 'IWORD =',IWORD ,' pour ',
+     &                  KSEC0(1),KSEC1(6),KSEC1(7),KSEC1(8),
      &                 ' Compactage ',KSEC4(2)
            ENDIF
 !--------------------------------------
@@ -262,7 +307,11 @@
 !
           IDERCZ=KSEC0(1)
 !
-          CALL PBWRITE(KULSOR,IARRAY(1),IDERCZ,IREPON)
+          IF (LDFA) THEN
+            CALL PROECRW
+          ELSE
+            CALL PBWRITE(KULSOR,IARRAY(1),IDERCZ,IREPON)
+          ENDIF
 !
           IF(IREPON.NE.IDERCZ) THEN
           WRITE(KULOUT,*) ' PROBLEME sur PBIO ',IREPON,'non = ',IDERCZ
@@ -272,4 +321,41 @@
 !
         ENDIF
         RETURN
+        CONTAINS 
+        SUBROUTINE PROECRW 
+        USE PARKIND1, ONLY : JPIA, JPIB
+        INTEGER (KIND=JPIA) :: IFP
+        INTEGER (KIND=JPIM) :: IERR4, ILEN, IREP
+        INTEGER (KIND=JPIB) :: IERR8
+        INTEGER (KIND=JPIB) :: IVALCO (3+(IDERCZ+7)/8)
+        CHARACTER (LEN=16)  :: CLNOMA
+
+        CLNOMA = CDNOMA
+
+        IF (LLSUM) THEN
+          SELECT CASE (CDNOMA)
+          CASE ('SURFFLU.LAT.MEVA', 'SURFFLU.LAT.MSUB') 
+            CLNOMA = 'SURFFLU.LAT.MTOT'
+          CASE ('SURFFLU.MEVAP.EA', 'SURFFLU.MSUBL.NE') 
+            CLNOMA = 'SURFFLU.MTOTA.NE'
+          CASE ('SURFTENS.DMOG.ZO', 'SURFTENS.TURB.ZO') 
+            CLNOMA = 'SURFTENS.TOTA.ZO'
+          CASE ('SURFTENS.DMOG.ME', 'SURFTENS.TURB.ME') 
+            CLNOMA = 'SURFTENS.TOTA.ME'
+          CASE DEFAULT 
+            STOP 1
+          END SELECT 
+        ENDIF
+
+        ILEN = 3+(IDERCZ+7)/8
+
+        IVALCO (1) = 3
+        IVALCO (2) = 0
+        IVALCO (3) = KFCC
+        IVALCO (4:ILEN) = TRANSFER (IARRAY (1:IDERCZ), IVALCO (4:ILEN))
+
+        CALL LFIECR (IREP, KULSOR, CLNOMA, IVALCO, ILEN)
+
+        END SUBROUTINE PROECRW
         ENDSUBROUTINE PROECR
+

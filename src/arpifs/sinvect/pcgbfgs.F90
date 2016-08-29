@@ -1,4 +1,4 @@
-subroutine pcgbfgs (YD_PX,YD_PRHS,kmaxiter,pgreduc,YD_PSY,kpdim,knp,kip)
+SUBROUTINE PCGBFGS(YDGEOMETRY,YDFIELDS,YDMTRAJ,YD_PX,YD_PRHS,KMAXITER,PGREDUC,YD_PSY,KPDIM,KNP,KIP,YDVARBC)
 
 !-----------------------------------------------------------------------
 
@@ -8,11 +8,6 @@ subroutine pcgbfgs (YD_PX,YD_PRHS,kmaxiter,pgreduc,YD_PSY,kpdim,knp,kip)
 !  -------
 !      To solve OPM(px)=prhs using preconditioned conjugate gradients.
 !      Preconditioning is done using the BFGS method.
-
-!  Interface
-!  ---------
-!      CALL pcgbfgs (px,prhs,kmaxiter,pgreduc,
-!    +               psy,kpdim,knp,kip)
 
 !  Explicit Arguments
 !   ------------------
@@ -58,30 +53,40 @@ subroutine pcgbfgs (YD_PX,YD_PRHS,kmaxiter,pgreduc,YD_PSY,kpdim,knp,kip)
 !        Y.Tremolet   02-08-08  Use control_vectors.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!      A. Geer      27-Jul-2015   VarBC is now an object passed by argument, for OOPS
+
 !-----------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
+USE FIELDS_MOD , ONLY : FIELDS
+USE MTRAJ_MOD  , ONLY : MTRAJ
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE CONTROL_VECTORS
+USE VARBC_CLASS, ONLY : CLASS_VARBC
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPDIM 
+TYPE(GEOMETRY)      ,INTENT(INOUT) :: YDGEOMETRY
+TYPE(FIELDS)        ,INTENT(INOUT) :: YDFIELDS
+TYPE(MTRAJ)         ,INTENT(INOUT) :: YDMTRAJ
+INTEGER(KIND=JPIM)  ,INTENT(IN)    :: KPDIM 
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_PX 
 TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_PRHS 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KMAXITER 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGREDUC 
+INTEGER(KIND=JPIM)  ,INTENT(IN)    :: KMAXITER 
+REAL(KIND=JPRB)     ,INTENT(IN)    :: PGREDUC 
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_PSY(KPDIM,2) 
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KNP 
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KIP
- 
-TYPE(control_vector) :: YL_ZR,YL_ZW
-TYPE(control_vector), DIMENSION(0:kmaxiter) :: YL_ZD,YL_ZG
+INTEGER(KIND=JPIM)  ,INTENT(INOUT) :: KNP 
+INTEGER(KIND=JPIM)  ,INTENT(INOUT) :: KIP
+TYPE(CLASS_VARBC)    ,INTENT(INOUT) :: YDVARBC
 
-INTEGER(KIND=JPIM) :: j,iter
-REAL(KIND=JPRB)    :: zrok,zdot,zalpha,zps,zbeta
-REAL(KIND=JPRB)    :: zgamma(0:kmaxiter)
+TYPE(CONTROL_VECTOR) :: YL_ZR,YL_ZW
+TYPE(CONTROL_VECTOR), DIMENSION(0:KMAXITER) :: YL_ZD,YL_ZG
+
+INTEGER(KIND=JPIM) :: J,ITER
+REAL(KIND=JPRB)    :: ZROK,ZDOT,ZALPHA,ZPS,ZBETA
+REAL(KIND=JPRB)    :: ZGAMMA(0:KMAXITER)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
@@ -89,76 +94,76 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "opm.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('PCGBFGS',0,ZHOOK_HANDLE)
-call ALLOCATE_CTLVEC(YL_ZD(0))
-call ALLOCATE_CTLVEC(YL_ZG(0))
-call ALLOCATE_CTLVEC(YL_ZR)
-call ALLOCATE_CTLVEC(YL_ZW)
+CALL ALLOCATE_CTLVEC(YL_ZD(0))
+CALL ALLOCATE_CTLVEC(YL_ZG(0))
+CALL ALLOCATE_CTLVEC(YL_ZR)
+CALL ALLOCATE_CTLVEC(YL_ZW)
 
-if (DOT_PRODUCT (YD_PX,YD_PX)  /=  0.0_JPRB) then
-  call opm (YD_PX,YL_ZR)
-  YL_ZR%data = YL_ZR%data - YD_PRHS%data
-else
-  YL_ZR%data = -YD_PRHS%data
-endif
+IF (DOT_PRODUCT (YD_PX,YD_PX)  /=  0.0_JPRB) THEN
+  CALL OPM(YDGEOMETRY,YDFIELDS,YDMTRAJ,YD_PX,YL_ZR,YDVARBC)
+  YL_ZR%DATA = YL_ZR%DATA - YD_PRHS%DATA
+ELSE
+  YL_ZR%DATA = -YD_PRHS%DATA
+ENDIF
 
-zrok = DOT_PRODUCT(YL_ZR,YL_ZR)
-write (NULOUT,*) 'pcgbfgs: initial residual=',zrok
-zrok = pgreduc*pgreduc*zrok
+ZROK = DOT_PRODUCT(YL_ZR,YL_ZR)
+WRITE (NULOUT,*) 'pcgbfgs: initial residual=',ZROK
+ZROK = PGREDUC*PGREDUC*ZROK
 
-YL_ZD(0)%data = -YL_ZR%data
+YL_ZD(0)%DATA = -YL_ZR%DATA
 
-iter=1
-iter_loop: DO
-  call opm(YL_ZD(iter-1),YL_ZG(iter-1))
-  zgamma(iter-1) = DOT_PRODUCT(YL_ZD(iter-1),YL_ZG(iter-1))
+ITER=1
+ITER_LOOP: DO
+  CALL OPM(YDGEOMETRY,YDFIELDS,YDMTRAJ,YL_ZD(ITER-1),YL_ZG(ITER-1),YDVARBC)
+  ZGAMMA(ITER-1) = DOT_PRODUCT(YL_ZD(ITER-1),YL_ZG(ITER-1))
 
-  zalpha = -DOT_PRODUCT(YL_ZR,YL_ZD(iter-1))/zgamma(iter-1)
+  ZALPHA = -DOT_PRODUCT(YL_ZR,YL_ZD(ITER-1))/ZGAMMA(ITER-1)
 
-  knp = min(kpdim,knp+1)
-  kip = 1+mod(kip,kpdim)
-  YD_PSY(kip,1) = YD_PX
-  YD_PSY(kip,2) = YL_ZR
+  KNP = MIN(KPDIM,KNP+1)
+  KIP = 1+MOD(KIP,KPDIM)
+  YD_PSY(KIP,1) = YD_PX
+  YD_PSY(KIP,2) = YL_ZR
 
-  YD_PX%data = YD_PX%data + zalpha*YL_ZD(iter-1)%data
-  YL_ZR%data = YL_ZR%data + zalpha*YL_ZG(iter-1)%data
+  YD_PX%DATA = YD_PX%DATA + ZALPHA*YL_ZD(ITER-1)%DATA
+  YL_ZR%DATA = YL_ZR%DATA + ZALPHA*YL_ZG(ITER-1)%DATA
 
-  zdot = DOT_PRODUCT(YL_ZR,YL_ZR)
-  write (NULOUT,*) 'pcgbfgs: iteration ',iter,' residual=',zdot
+  ZDOT = DOT_PRODUCT(YL_ZR,YL_ZR)
+  WRITE (NULOUT,*) 'pcgbfgs: iteration ',ITER,' residual=',ZDOT
 
-  YD_PSY(kip,1)%data = YD_PX%data - YD_PSY(kip,1)%data
-  YD_PSY(kip,2)%data = YL_ZR%data - YD_PSY(kip,2)%data
-  zps = DOT_PRODUCT(YD_PSY(kip,1),YD_PSY(kip,2))
-  if (zps <= 0.0_JPRB) then
-    write (NULOUT,*) 'pcgbfgs error: zps=',zps
-    call ABOR1('pcgbfgs: negative zps')
-  endif
-  zps = 1.0_JPRB/SQRT(zps)
-  YD_PSY(kip,1)%data = zps*YD_PSY(kip,1)%data
-  YD_PSY(kip,2)%data = zps*YD_PSY(kip,2)%data
+  YD_PSY(KIP,1)%DATA = YD_PX%DATA - YD_PSY(KIP,1)%DATA
+  YD_PSY(KIP,2)%DATA = YL_ZR%DATA - YD_PSY(KIP,2)%DATA
+  ZPS = DOT_PRODUCT(YD_PSY(KIP,1),YD_PSY(KIP,2))
+  IF (ZPS <= 0.0_JPRB) THEN
+    WRITE (NULOUT,*) 'pcgbfgs error: zps=',ZPS
+    CALL ABOR1('pcgbfgs: negative zps')
+  ENDIF
+  ZPS = 1.0_JPRB/SQRT(ZPS)
+  YD_PSY(KIP,1)%DATA = ZPS*YD_PSY(KIP,1)%DATA
+  YD_PSY(KIP,2)%DATA = ZPS*YD_PSY(KIP,2)%DATA
 
-  if (iter >= kmaxiter .or. DOT_PRODUCT(YL_ZR,YL_ZR)  <=  zrok) EXIT
+  IF (ITER >= KMAXITER .OR. DOT_PRODUCT(YL_ZR,YL_ZR)  <=  ZROK) EXIT
 
-  call bfgs (YL_ZR,YL_ZW,YD_PSY,kpdim,knp,kip)
+  CALL BFGS (YL_ZR,YL_ZW,YD_PSY,KPDIM,KNP,KIP)
 
-  call ALLOCATE_CTLVEC(YL_ZD(iter))
-  call ALLOCATE_CTLVEC(YL_ZG(iter))
+  CALL ALLOCATE_CTLVEC(YL_ZD(ITER))
+  CALL ALLOCATE_CTLVEC(YL_ZG(ITER))
 
-  YL_ZD(iter)%data = -YL_ZW%data
+  YL_ZD(ITER)%DATA = -YL_ZW%DATA
 
-  do j=0,iter-1
-    zbeta = DOT_PRODUCT(YL_ZW,YL_ZG(j))/zgamma(j)
-    YL_ZD(iter)%data = YL_ZD(iter)%data + zbeta*YL_ZD(j)%data
-  enddo
+  DO J=0,ITER-1
+    ZBETA = DOT_PRODUCT(YL_ZW,YL_ZG(J))/ZGAMMA(J)
+    YL_ZD(ITER)%DATA = YL_ZD(ITER)%DATA + ZBETA*YL_ZD(J)%DATA
+  ENDDO
 
-  iter = iter+1
-ENDDO iter_loop
+  ITER = ITER+1
+ENDDO ITER_LOOP
 
-do j=iter-1,0,-1
-  call DEALLOCATE_CTLVEC(YL_ZG(j))
-  call DEALLOCATE_CTLVEC(YL_ZD(j))
-enddo
-call DEALLOCATE_CTLVEC(YL_ZW)
-call DEALLOCATE_CTLVEC(YL_ZR)
+DO J=ITER-1,0,-1
+  CALL DEALLOCATE_CTLVEC(YL_ZG(J))
+  CALL DEALLOCATE_CTLVEC(YL_ZD(J))
+ENDDO
+CALL DEALLOCATE_CTLVEC(YL_ZW)
+CALL DEALLOCATE_CTLVEC(YL_ZR)
 
 IF (LHOOK) CALL DR_HOOK('PCGBFGS',1,ZHOOK_HANDLE)
-END SUBROUTINE pcgbfgs
+END SUBROUTINE PCGBFGS

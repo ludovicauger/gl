@@ -19,6 +19,7 @@
 # 01-Mar-2012 J. de Kloe  add l2b_grouping_ads module               #
 # 08-Mar-2012 J. de Kloe  rename l2b_brc_pcd_ads to l2b_brc_pcd_ads #
 # 26-Mar-2012 J. de Kloe  add some dependencies to working datastr. #
+# 08-Jul-2015 J. de Kloe  added cross_check_fh_mph.F90              #
 #                                                                   #
 #-------------------------------------------------------------------#
 
@@ -165,11 +166,20 @@ OBJECTS23   = $(DEP_OBJECTS) $(OBJ_HEADERS) l2b_amd_pcd_ads.o \
               l2b_auxpar_datastructure.o l2b_auxpar_sph.o 
 OBJECTS24   = $(DEP_OBJECTS) $(OBJECTS_XML) l2b_geoloc_ads.o
 OBJECTS25   = $(DEP_OBJECTS) amd_datastructure.o l2b_amd_sph.o \
-              amd_geoloc_ads.o amd_met_mds.o  $(OBJECTS_L1B) $(OBJ_HEADERS)
+              amd_geoloc_ads.o amd_met_mds.o \
+	      l2b_auxpar_datastructure.o l2b_auxpar_sph.o \
+	      l2b_proc_settings.o joborder_datastructure.o \
+              $(OBJECTS_L1B) $(OBJ_HEADERS)
 OBJECTS26   = $(DEP_OBJECTS) $(OBJECTS_XML) datasetdescriptor.o \
-              $(OBJECTS_KVT_MODULE) amd_geoloc_ads.o 
+              $(OBJECTS_KVT_MODULE) amd_geoloc_ads.o \
+              fixedheader.o mainproductheader.o \
+	      l2b_auxpar_sph.o l2b_auxpar_datastructure.o \
+              l2b_proc_settings.o joborder_datastructure.o
 OBJECTS27   = $(DEP_OBJECTS) $(OBJECTS_XML) datasetdescriptor.o \
-              $(OBJECTS_KVT_MODULE) amd_met_mds.o
+              $(OBJECTS_KVT_MODULE) amd_met_mds.o \
+              fixedheader.o mainproductheader.o \
+	      l2b_auxpar_sph.o l2b_auxpar_datastructure.o \
+              l2b_proc_settings.o joborder_datastructure.o
 OBJECTS28   = $(DEP_OBJECTS) l1b_cal_ads.o $(OBJ_HEADERS)
 OBJECTS29   = $(DEP_OBJECTS) \
               rbc_datastructure.o rbc_sph.o $(OBJ_HEADERS)
@@ -208,7 +218,7 @@ OBJECTS44   = $(DEP_OBJECTS) $(OBJECTS_XML) \
               l2b_wind_profiles_mds.o l2b_parameters.o
 OBJECTS45   = $(DEP_OBJECTS) $(OBJECTS_XML) l2b_grouping_ads.o
 
-OBJECTS_MISC= virtual_das.o
+OBJECTS_MISC= virtual_das.o cross_check_fh_mph.o
 
 # make the executable programs when make is used without options
 all: $(EXECUTABLE1)  $(EXECUTABLE2)  $(EXECUTABLE3)  $(EXECUTABLE4)  \
@@ -818,6 +828,9 @@ l2b_wind_profiles_mds.o: l2b_wind_profiles_mds.F90 l2b_parameters.o \
 
 l2b_grouping_ads.o: l2b_grouping_ads.F90 \
            $(DEP_OBJECTS) $(OBJECTS_XML)
+
+cross_check_fh_mph.o: cross_check_fh_mph.F90 fixedheader.o mainproductheader.o \
+           $(DEP_OBJECTS)
 
 $(OBJECTS_SUPPORT):
 	cd $(DEP_SUPPORT); $(MAKE) -f Makefile.aeolus

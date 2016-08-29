@@ -47,7 +47,8 @@ SUBROUTINE RAD1CIN(KTSP ,&
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning 
 !        V.Guidard     23-Feb-2007 Add IASI (after A.Collard)
-!        Tony Mc       10-Oct-2011 Add CRIS                                
+!        Tony Mc       10-Oct-2011 Add CRIS  
+!        C. Lupu       19-Nov-2014 Updates to sensors and platform lists from rttov_consts                              
 
 !-----------------------------------------------------------------------
 
@@ -56,12 +57,12 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDB
 USE YOMANCS  , ONLY : NMDI, RMDI, RDEGREES, RADIANS, EPSMAC, RUPMLIM, RDWMLIM  
 USE YOMCST   , ONLY : RTT      
-USE YOMVNMB  , ONLY : NVNUMB
 USE YOMNMCOD , ONLY : NTOVCVC
-USE YOMMKODB , ONLY : NMKCMVSE, LTOTREM
+USE YOMMKODB , ONLY : LTOTREM
 USE YOETHF   , ONLY : RTICE, RTWAT, R2ES, R3IES, R3LES, R4IES, R4LES  
 USE YOMLUN   , ONLY : NULOUT
-USE YOMSATS  , ONLY : MSENSOR_AIRS, MSENSOR_IASI, MSENSOR_CRIS
+USE VARNO_MODULE, ONLY : VARNO
+USE RTTOV_CONST  , ONLY : INST_ID_AIRS, INST_ID_IASI, INST_ID_CRIS
 
 !-----------------------------------------------------------------------
 
@@ -190,7 +191,7 @@ ENDIF
 !*          3.3.1       WE ACCEPT: RADIANCE
 
 ALL_DATA_LOOP: DO JALL = MLNKH2B(KTSP),MLNKH2B(KTSP+1)-1
-  IF(ROBODY(JALL  ,MDBVNM) == NVNUMB( 50))        GO TO 332
+  IF(ROBODY(JALL  ,MDBVNM) == VARNO%RAWBT)        GO TO 332
 
 !*          3.3.1.0     UNEXPECTED VARIABLE
 
@@ -291,9 +292,9 @@ ZWEIGHT = 1.0_JPRB
 
 ICHAOUT = 0
 T_LOOP: DO JT    = MLNKH2B(KTSP ),MLNKH2B(KTSP +1)-1
-  IF(ROBODY(JT   ,MDBVNM) == NVNUMB( 50)) THEN
+  IF(ROBODY(JT   ,MDBVNM) == VARNO%RAWBT) THEN
     ITEMP   = JT
-    IVNM    = NVNUMB( 50)
+    IVNM    = VARNO%RAWBT
     ICHAOUT = ICHAOUT + 1
 
 !*          4.2.0       SET/GET
@@ -317,7 +318,7 @@ T_LOOP: DO JT    = MLNKH2B(KTSP ),MLNKH2B(KTSP +1)-1
       CALL ABOR1('RAD1CIN: EXPECTED CHANNEL')
     ENDIF
 
-    IF (ISENSOR /= MSENSOR_AIRS .AND. ISENSOR /= MSENSOR_IASI .AND. ISENSOR /= MSENSOR_CRIS) THEN 
+    IF (ISENSOR /= INST_ID_AIRS .AND. ISENSOR /= INST_ID_IASI .AND. ISENSOR /= INST_ID_CRIS) THEN 
          ! All, but AIRS and IASI and CrIS: re-create channel numbers ;-(
 
       IF(ICHAIN /= ICHAOUT) THEN
@@ -341,9 +342,6 @@ T_LOOP: DO JT    = MLNKH2B(KTSP ),MLNKH2B(KTSP +1)-1
 
 !*          4.2.4       STATUS, EVENTS, FLAGS
 
-    IF(NMKCMVSE( 50,KCDSQNO,KOBSQNO) == 0)  THEN
-      ITTSTAT = ICHSTAT_REJECT( ITTSTAT )
-    ENDIF
     CALL PPVAFL(ITTPFLG,ITTFLG,ITTRDBFL)
 
 !*          4.2.5       DEPARTURES

@@ -13,11 +13,11 @@
                       PBETA, PSQRT_TKE, PDTH_DZ, PDR_DZ, PRED2TH3,  &
                       PRED2R3, PRED2THR3, PBLL_O_E, PETHETA,        &
                       PEMOIST, PREDTH1, PREDR1, PPHI3, PPSI3, PD,   &
-                      PFWTH,PFWR,PFTH2,PFR2,PFTHR,PBL_DEPTH,        &
-                      PWTHV,PRTHLS,PRRS,PTHLP,PRP,PTP,PWTH,PWRC,MFMOIST)
+                      PFWTH,PFWR,PFTH2,PFR2,PFTHR,MFMOIST,PBL_DEPTH,&
+                      PWTHV,PRTHLS,PRRS,PTHLP,PRP,PTP,PWTH,PWRC)
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
-      USE YOMPARAR, ONLY : LHARATU
+      USE MODD_CTURB, ONLY : LHARAT
 !     ###############################################################
 !
 !
@@ -205,7 +205,7 @@
 !!                                              change of YCOMMENT
 !!                     2012-02 (Y. Seity) add possibility to run with reversed
 !!                                             vertical levels
-!!      Modifications  July 2015 (Wim de Rooy) LHARATU switch
+!!      Modifications  July 2015 (Wim de Rooy) LHARAT switch
 !!--------------------------------------------------------------------------
 !       
 !*      0. DECLARATIONS
@@ -284,7 +284,7 @@ REAL, DIMENSION(:,:,:,:), INTENT(IN) ::  PSVM         ! Mixing ratios
 !
 REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PTKEM        ! TKE at time t
 !
-! In case LHARATU=TRUE, PLM already includes all stability corrections
+! In case LHARAT=TRUE, PLM already includes all stability corrections
 REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PLM          ! Turb. mixing length   
 REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PLEPS        ! dissipative length   
 REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PLOCPEXNM    ! Lv(T)/Cp/Exnref at time t-1
@@ -377,8 +377,8 @@ GUSERV = (KRR/=0)
 !  compute the coefficients for the uncentred gradient computation near the 
 !  ground
 !
-IF (LHARATU) THEN
-! LHARATU so TKE and length scales at half levels!
+IF (LHARAT) THEN
+! LHARAT so TKE and length scales at half levels!
 ZKEFF(:,:,:) =  PLM(:,:,:) * SQRT(PTKEM(:,:,:)) +50.*MFMOIST(:,:,:)
 ELSE
 ZKEFF(:,:,:) = MZM(KKA,KKU,KKL, PLM(:,:,:) * SQRT(PTKEM(:,:,:)) )
@@ -410,7 +410,7 @@ END IF
 !
 ! Compute the turbulent flux F and F' at time t-dt.
 !
-IF (LHARATU) THEN
+IF (LHARAT) THEN
 ZF      (:,:,:) = -ZKEFF*DZM(KKA,KKU,KKL,PTHLM)/PDZZ
 ZDFDDTDZ(:,:,:) = -ZKEFF
 ELSE
@@ -586,7 +586,7 @@ IF (HTOM=='TM06') CALL TM06_H(IKB,IKTB,IKTE,PTSTEP,PZZ,ZFLXZ,PBL_DEPTH)
 IF (KRR /= 0) THEN
   ! Compute the turbulent flux F and F' at time t-dt.
   !
- IF (LHARATU) THEN
+ IF (LHARAT) THEN
   ZF      (:,:,:) = -ZKEFF*DZM(KKA,KKU,KKL,PRM(:,:,:,1))/PDZZ
   ZDFDDRDZ(:,:,:) = -ZKEFF
  ELSE
@@ -746,9 +746,9 @@ END IF
 IF ( ((OTURB_FLX .AND. OCLOSE_OUT) .OR. LLES_CALL) .AND. (KRRL > 0) ) THEN
 !  
 ! recover the Conservative potential temperature flux : 
-! With LHARATU is true tke and length scales at half levels
+! With LHARAT is true tke and length scales at half levels
 ! yet modify to use length scale and tke at half levels from vdfexcuhl
- IF (LHARATU) THEN
+ IF (LHARAT) THEN
   ZA(:,:,:)   = DZM(KKA,KKU,KKL,PIMPL * PTHLP + PEXPL * PTHLM) / PDZZ *       &
                   (-PLM*PSQRT_TKE) 
  ELSE

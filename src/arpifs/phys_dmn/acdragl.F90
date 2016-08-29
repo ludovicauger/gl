@@ -102,10 +102,10 @@ USE YOMCST   , ONLY : RPI      ,RG       ,RD       ,RV       ,&
  & RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
  & RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
  & RALPD    ,RBETD    ,RGAMD  
-USE YOMPHY   , ONLY : LCVPP    ,LNEIGE
-USE YOMPHY0  , ONLY : GWDBC    ,GWDCD    ,GWDSE    ,HOBST
-USE YOMPHY2  , ONLY : TSPHY
-USE YOMSIMPHL, ONLY : LSMOOTHB
+USE YOMPHY   , ONLY : YRPHY
+USE YOMPHY0  , ONLY : YRPHY0
+USE YOMPHY2  , ONLY : YRPHY2
+USE YOMSIMPHL, ONLY : YRSIMPHL
 
 !-----------------------------------------------------------------------
 
@@ -165,6 +165,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACDRAGL',0,ZHOOK_HANDLE)
+ASSOCIATE(HOBST=>YRPHY0%HOBST, GWDBC=>YRPHY0%GWDBC, GWDCD=>YRPHY0%GWDCD, &
+ & GWDSE=>YRPHY0%GWDSE, &
+ & TSPHY=>YRPHY2%TSPHY, &
+ & LSMOOTHB=>YRSIMPHL%LSMOOTHB, &
+ & LNEIGE=>YRPHY%LNEIGE, LCVPP=>YRPHY%LCVPP)
 !-----------------------------------------------------------------------
 
 !*
@@ -569,5 +574,6 @@ DO JLEV=KTDIA,KLEV
 ENDDO
 
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACDRAGL',1,ZHOOK_HANDLE)
 END SUBROUTINE ACDRAGL

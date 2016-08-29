@@ -1,4 +1,4 @@
-SUBROUTINE PRSPL2(KN,PA,PB,PS)
+SUBROUTINE PRSPL2(YDDIM,KN,PA,PB,PS)
 
 !**** *PRSPL2*
 
@@ -36,14 +36,15 @@ SUBROUTINE PRSPL2(KN,PA,PB,PS)
 !      F. Taillefer : 05-03-25  back to old formulation (CY15)
 !     ------------------------------------------------------------------
 
+USE YOMDIM   , ONLY : TDIM
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NSMAX
 USE YOMCT0   , ONLY : LELAM
 
 IMPLICIT NONE
 
+TYPE(TDIM) , INTENT(INOUT) :: YDDIM
 INTEGER(KIND=JPIM),INTENT(IN)    :: KN 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PA(KN) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PB(KN) 
@@ -56,6 +57,7 @@ INTEGER(KIND=JPIM) :: IJ, J
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('PRSPL2',0,ZHOOK_HANDLE)
+ASSOCIATE(NSMAX=>YDDIM%NSMAX)
 
 PS= 0.0_JPRB
 
@@ -73,5 +75,6 @@ ELSE
   ENDDO
 ENDIF
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('PRSPL2',1,ZHOOK_HANDLE)
 END SUBROUTINE PRSPL2

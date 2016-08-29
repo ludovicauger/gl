@@ -192,7 +192,7 @@ TEST_ARRAY_LENGTH: IF (IN>0) THEN
 
 !--- Take appropriate action if ZRES cannot be sufficiently refined.
 
-    IF (ZERR >= ZOLDERR) then
+    IF (ZERR >= ZOLDERR) THEN
       INMSG=INMSG+1
 
       IF (INMSG<=100) THEN
@@ -389,7 +389,7 @@ K_LOOP: DO
     ZBUFFL(3) = 0.0_JPRB
   ENDIF
 
-  IF (INPROC>1) then
+  IF (INPROC>1) THEN
 !-- could use MPL_ALLGATHER here, if it existed!
 
     IRECVCOUNTS(:) = SIZE(ZBUFFL)
@@ -437,7 +437,7 @@ K_LOOP: DO
 
 !--- Take appropriate action if ZRES cannot be sufficiently refined.
 
-  IF (ZERR >= ZOLDERR) then
+  IF (ZERR >= ZOLDERR) THEN
     INMSG=INMSG+1
 
     IF (INMSG<=100) THEN
@@ -833,7 +833,7 @@ ENDIF
 
 IN = SIZE(PIN)
 
-IF (INPROC==1) then
+IF (INPROC==1) THEN
   POUT(:)=PIN(:)
 ELSE
   ITAG=1234
@@ -1112,7 +1112,7 @@ K_LOOP: DO
     ZBUFFL(3) = 0.0_JPRB
   ENDIF
 
-  IF (INPROC>1) then
+  IF (INPROC>1) THEN
 !-- could use MPL_ALLGATHER here, if it existed!
 
     IRECVCOUNTS(:) = SIZE(ZBUFFL)
@@ -1160,7 +1160,7 @@ K_LOOP: DO
 
 !--- Take appropriate action if ZRES cannot be sufficiently refined.
 
-  IF (ZERR >= ZOLDERR) then
+  IF (ZERR >= ZOLDERR) THEN
     INMSG=INMSG+1
 
     IF (INMSG<=100) THEN

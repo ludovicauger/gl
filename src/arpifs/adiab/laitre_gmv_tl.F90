@@ -1,7 +1,7 @@
 SUBROUTINE LAITRE_GMV_TL( &
  ! --- INPUT ---------------------------------------------------------
  & KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX, &
- & LDSLHD,LDADV5,KL0,PLSCAW,PRSCAW,PLSCAW5,PRSCAW5, &
+ & LDSLHD,LDMOM,LDADV5,KL0,PLSCAW,PRSCAW,PLSCAW5,PRSCAW5, &
  & PXSL,PXSL5, &
  ! --- OUTPUT --------------------------------------------------------
  & POUT,POUT5)
@@ -24,6 +24,7 @@ SUBROUTINE LAITRE_GMV_TL( &
 !          KFLDX      - number of the last field
 !          LDSLHD     - switch: .T. = diffusive interpolation (SLHD)
 !                               .F. = normal interpolation
+!          LDMOM      - specifies whether variable is momentum or scalar like quantity.
 !          LDADV5     - field advected without wind increments
 !          KL0        - indices of the four western points of the 16 point 
 !                       interpolation grid
@@ -57,12 +58,13 @@ SUBROUTINE LAITRE_GMV_TL( &
 !      Modifications :
 !      -------------
 !      K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
+!      F. Vana  13-Feb-2014 Distinguish between momentum and heat SLHD.
 !      End modifications
 !-------------------------------------------------------------------------------
 
 USE PARKIND1  , ONLY : JPIM     ,JPRB
 USE YOMHOOK   , ONLY : LHOOK    ,DR_HOOK
-USE INTDYN_MOD, ONLY : YYTRSCAW ,YYTLSCAW
+USE INTDYNSL_MOD, ONLY : YYTRSCAW ,YYTLSCAW
 
 !    -----------------------------------------------------------------------
 
@@ -76,6 +78,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDX
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 LOGICAL           ,INTENT(IN)    :: LDSLHD
+LOGICAL           ,INTENT(IN)    :: LDMOM
 LOGICAL           ,INTENT(IN)    :: LDADV5
 INTEGER(KIND=JPIM),INTENT(IN)    :: KL0(KPROMA,KFLEV,0:3)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSCAW(KPROMA,KFLEV,YYTLSCAW%NDIM)
@@ -104,14 +107,25 @@ IF (LHOOK) CALL DR_HOOK('LAITRE_GMV_TL',0,ZHOOK_HANDLE)
 !    --------------------------------------------------------------------
 
 IF (LDSLHD) THEN
-  CALL LAITRITL(KASLB1,KPROMA,KSTART,KPROF,KFLEV, &
-   & KFLDN,KFLDX,LDADV5, &
-   & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PRSCAW(1,1,YYTRSCAW%M_WCLASLD(1)), &
-   & PLSCAW(1,1,YYTLSCAW%M_WDLO),PRSCAW(1,1,YYTRSCAW%M_WCLOSLD(1)), &
-   & PLSCAW5(1,1,YYTLSCAW%M_WDLAT),PRSCAW5(1,1,YYTRSCAW%M_WCLASLD(1)), &
-   & PLSCAW5(1,1,YYTLSCAW%M_WDLO),PRSCAW5(1,1,YYTRSCAW%M_WCLOSLD(1)), &
-   & KL0,PRSCAW(1,1,YYTRSCAW%M_WVINTWSLD),PRSCAW5(1,1,YYTRSCAW%M_WVINTWSLD), &
-   & PXSL,PXSL5,POUT,POUT5)  
+  IF (LDMOM) THEN
+    CALL LAITRITL(KASLB1,KPROMA,KSTART,KPROF,KFLEV, &
+     & KFLDN,KFLDX,LDADV5, &
+     & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PRSCAW(1,1,YYTRSCAW%M_WCLASLD(1)), &
+     & PLSCAW(1,1,YYTLSCAW%M_WDLO),PRSCAW(1,1,YYTRSCAW%M_WCLOSLD(1)), &
+     & PLSCAW5(1,1,YYTLSCAW%M_WDLAT),PRSCAW5(1,1,YYTRSCAW%M_WCLASLD(1)), &
+     & PLSCAW5(1,1,YYTLSCAW%M_WDLO),PRSCAW5(1,1,YYTRSCAW%M_WCLOSLD(1)), &
+     & KL0,PRSCAW(1,1,YYTRSCAW%M_WVINTWSLD),PRSCAW5(1,1,YYTRSCAW%M_WVINTWSLD), &
+     & PXSL,PXSL5,POUT,POUT5)  
+  ELSE
+    CALL LAITRITL(KASLB1,KPROMA,KSTART,KPROF,KFLEV, &
+     & KFLDN,KFLDX,LDADV5, &
+     & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PRSCAW(1,1,YYTRSCAW%M_WCLASLT), &
+     & PLSCAW(1,1,YYTLSCAW%M_WDLO),PRSCAW(1,1,YYTRSCAW%M_WCLOSLT), &
+     & PLSCAW5(1,1,YYTLSCAW%M_WDLAT),PRSCAW5(1,1,YYTRSCAW%M_WCLASLT), &
+     & PLSCAW5(1,1,YYTLSCAW%M_WDLO),PRSCAW5(1,1,YYTRSCAW%M_WCLOSLT), &
+     & KL0,PRSCAW(1,1,YYTRSCAW%M_WVINTWSLT),PRSCAW5(1,1,YYTRSCAW%M_WVINTWSLT), &
+     & PXSL,PXSL5,POUT,POUT5)  
+  ENDIF
 ELSE
   CALL LAITRITL(KASLB1,KPROMA,KSTART,KPROF,KFLEV, &
    & KFLDN,KFLDX,LDADV5, &

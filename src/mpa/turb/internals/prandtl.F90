@@ -12,7 +12,7 @@
                          PETHETA, PEMOIST                      )
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
-      USE YOMPARAR, ONLY : LHARATU
+      USE MODD_CTURB, ONLY : LHARAT
 !     ###########################################################
 !
 !
@@ -111,7 +111,7 @@
 !!                                              change of YCOMMENT
 !!                     2012-02 Y. Seity,  add possibility to run with reversed 
 !!                                               vertical levels
-!!      Modifications: July 2015    (Wim de Rooy) LHARATU (Racmo turbulence) switch
+!!      Modifications: July 2015    (Wim de Rooy) LHARAT (Racmo turbulence) switch
 !! --------------------------------------------------------------------------
 !       
 !*      0. DECLARATIONS
@@ -211,7 +211,7 @@ REAL    :: ZMINVAL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('PRANDTL',0,ZHOOK_HANDLE)
 
-IF (LHARATU) THEN
+IF (LHARAT) THEN
 PREDTH1(:,:,:)=0.
 PREDR1(:,:,:)=0.
 PRED2TH3(:,:,:)=0.
@@ -234,7 +234,7 @@ PETHETA(:,:,KKA) = 2.*PETHETA(:,:,IKB) - PETHETA(:,:,IKB+KKL)
 PEMOIST(:,:,KKA) = 2.*PEMOIST(:,:,IKB) - PEMOIST(:,:,IKB+KKL)
 !
 !---------------------------------------------------------------------------
-IF (.NOT. LHARATU) THEN
+IF (.NOT. LHARAT) THEN
 !
 !          1.3 1D Redelsperger numbers
 !
@@ -495,7 +495,7 @@ IF ( OTURB_DIAG .AND. OCLOSE_OUT ) THEN
 END IF
 !
 !---------------------------------------------------------------------------
-ENDIF ! (Done only if LHARATU is FALSE)
+ENDIF ! (Done only if LHARAT is FALSE)
 !
 IF (LHOOK) CALL DR_HOOK('PRANDTL',1,ZHOOK_HANDLE)
 END SUBROUTINE PRANDTL

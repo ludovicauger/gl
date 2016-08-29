@@ -1,3 +1,0 @@
-SUBROUTINE WRDISTIO 
-! Obsolete; to be removed
-END SUBROUTINE WRDISTIO

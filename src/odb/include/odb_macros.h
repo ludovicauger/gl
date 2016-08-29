@@ -70,7 +70,7 @@ ODBScatterPutBits(int k1, int k2, const int *Index, void *Var, const double d[],
   if (P->Var.d != Ptr || !Ptr || P->Var.dlen < Count) { \
     fprintf(stderr,\
     "***Error in CopyGet_TABLE(%s, col#%d, @%s, d=%p, LdimD=%d, var=%s, Ptr=%p," \
-    " Var.d=%p, dlen=%d, Count=%d, type=(%p,%s))\n", \
+    " Var.d=%p, dlen=%d, Count=%d, type=(%d,%s))\n", \
     #Dbase, Num, #Table, D, LdimD, P->Var.name, Ptr, P->Var.d, P->Var.dlen, \
     Count, DataType, #Type); RAISE(SIGABRT); \
   } \
@@ -87,7 +87,7 @@ ODBScatterPutBits(int k1, int k2, const int *Index, void *Var, const double d[],
   if (P->Var.d + Offset != Ptr || !Ptr || P->Var.nalloc < Count) { \
     fprintf(stderr,\
     "***Error in CopyPut_TABLE(%s, col#%d, @%s, d=%p, LdimD=%d, var=%s, Ptr=%p," \
-    " Var.d+%d=%p, nalloc=%d, Count=%d, type=(%p,%s))\n", \
+    " Var.d+%d=%p, nalloc=%d, Count=%d, type=(%d,%s))\n", \
     #Dbase, Num, #Table, D, LdimD, P->Var.name, Ptr, Offset, P->Var.d + Offset, P->Var.nalloc, \
     Count, DataType, #Type); RAISE(SIGABRT); \
   } \

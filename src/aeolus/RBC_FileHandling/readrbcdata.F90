@@ -29,6 +29,14 @@ module ReadRBCdata
   !                              namespace, to allow testing new RBC file
   !                              format versions.
   !     27-Nov-2012 J. de Kloe   remove no longer needed init_KVT_module routine
+  !     27-Feb-2014 J. de Kloe   adapt to changes in buffering module
+  !     04-Mar-2014 J. de Kloe   move to buffering file IO for binary files
+  !     04-Nov-2014 J. de Kloe   adapt to new baseline field in mph
+  !     02-Dec-2014 J. de Kloe   split schema namespace and version
+  !                              as required by AE-IPF-191
+  !     23-Feb-2015 M. Rennie    workaround_no_baseline set to .false.
+  !     27-Feb-2015 J. de Kloe   small bugfix in error handling
+  !     08-Jul-2015 J. de Kloe   add cross_check_fh_mph_datetimes
   !
   !  #]
   !  #[ Modules used:
@@ -37,6 +45,8 @@ module ReadRBCdata
                          file_type_AuxRBC
   USE MainProductHeader, only: Init_MPH, Get_MPH_from_xml_tree, Print_MPH, &
                                Read_MPH_from_KVT
+  USE cross_check_fh_mph, only: cross_check_fh_mph_datetimes
+ 
   USE RBC_SPH, only: Init_RBC_SPH, Get_RBC_SPH_from_xml_tree, Print_RBC_SPH,&
                      Read_RBC_SPH_from_KVT
   USE RBC_DataStructure, only: RBC_DataType, Init_RBC_DS, Read_RBC_DS, &
@@ -44,13 +54,15 @@ module ReadRBCdata
   USE EE_CFI_DataTypes, only: IntAs, GetIntAs, IntAd
   USE XML_module, only: xml_node_type, Init_XML, xml_load_file, &
                         xml_tree_print, delete_xml_tree, ee_h_name,&
-                        xml_tree_get_namespace, uri_ns_header
+                        xml_tree_get_namespace, uri_ns_header, &
+                        xml_tree_get_schema_version
   USE KVT_module, only: max_str_len
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module, BigEndian , &
                             OpenDirectBinaryFile,CloseDirectBinaryFile, &
-                            OpenBuffDirectBinaryFile,&
-                            CloseBuffDirectBinaryFile,BufferedFile_type,&
-                            SetFilePointer,GetFilePointer
+                            OpenBuffDirectBinaryFile, &
+                            CloseBuffDirectBinaryFile, &
+                            SetFilePointer,GetFilePointer, &
+                            DirectBinaryIO_fileunit_type
   USE ErrorHandler, only: no_error, error_xml, error_programming, &
                           error_opening_file, error_reading_file,&
                           error_allocate
@@ -76,16 +88,14 @@ module ReadRBCdata
   !  #]
 contains
   !---------------------------------
-  subroutine InitReadRBCfileModule(standalone_version, error_flag)
+  subroutine InitReadRBCfileModule(error_flag)
 
     !  #[
-    logical,           intent(in)  :: standalone_version
     integer,           intent(out) :: error_flag
 
     error_flag = no_error
 
     call Init_DirectBinaryIO_module(FileByteOrder=BigEndian,&
-                                    standalone_version=standalone_version,&
                                     error_flag=error_flag)
     if (error_flag .ne. no_error) return
 
@@ -98,6 +108,7 @@ contains
     !  #]
   subroutine ReadRBCfile(RBC, filename, error_flag,Only_DBL)
     !  #[
+
     type(RBC_DataType), intent(inout)  :: RBC
     character(len=*),   intent(in)     :: filename ! without extension
     integer,            intent(out)    :: error_flag
@@ -131,6 +142,7 @@ contains
     IF (error_flag .ne. no_error) return
 
   end subroutine ReadRBCfile
+
     !  #]
   subroutine ReadRBCfile_HDR(RBC, filename_hdr, error_flag)
     !  #[
@@ -144,6 +156,8 @@ contains
     character(len=256)           :: path
     character(len=256)           :: xml_namespace_RBC
     character(len=256)           :: xml_namespace_uri
+    character(len=256)           :: schemaversion
+    character(len=256)           :: exp_schemaversion
 
     ! init
     error_flag = no_error
@@ -161,19 +175,46 @@ contains
     !uri_ns_header    ! defined in xml_module
     !file_type_L2B_N  ! defined in FixedHeader
     !iodd_version_L2B ! defined in AeolusConstants
-    xml_namespace_RBC = trim(uri_ns_header)//trim(file_type_AuxRBC)//&
-                        "_"//trim(iodd_version_AuxRBC)
+    xml_namespace_RBC = trim(uri_ns_header)//trim(file_type_AuxRBC)
+    exp_schemaversion = iodd_version_AuxRBC
 
-    ! check whether this namespace is really present in the input file
+    ! retrieve the namespace attribute
     call xml_tree_get_namespace(xml_tree,xml_namespace_uri,error_flag)
-    IF (error_flag .ne. no_error) return
+     if (error_flag .ne. no_error) then
+       call logmsg(log_error,"ERROR in ReadRBCfile_HDR: "//&
+                   "could not find xmlns attribute in the root tag "//&
+                   "of file: "//trim(filename_hdr))
+       return
+    end if
 
+    ! check whether this namespace is what we expect
     if (trim(xml_namespace_RBC) .ne. trim(xml_namespace_uri)) then
-       call logmsg(log_warn,"WARNING in ReadRBCfile_HDR: "//&
+       call logmsg(log_error,"ERROR in ReadRBCfile_HDR: "//&
                    "expected an xmlns attribute with content: "//&
                    trim(xml_namespace_RBC)//", but found an "//&
                    "xmlns attribute with content: "//&
-                   trim(xml_namespace_uri)//". This input file may "//&
+                   trim(xml_namespace_uri)//". This input file is "//&
+                   "not compatible with the current software!")
+       error_flag = error_reading_file
+       return
+    end if
+
+    ! retrieve the schemaversion attribute
+    call xml_tree_get_schema_version(xml_tree, schemaversion, error_flag)
+    if (error_flag .ne. no_error) then
+       call logmsg(log_error,"ERROR in ReadRBCfile_HDR: "//&
+                   "could not find schemaversion attribute in the root tag "//&
+                   "of file: "//trim(filename_hdr))
+       return
+    end if
+
+    ! check whether the schemaversion is what we expect
+    if (trim(schemaversion) .ne. trim(exp_schemaversion)) then
+       call logmsg(log_warn,"WARNING in ReadRBCfile_HDR: "//&
+                   "expected a schemaversion attribute with content: "//&
+                   trim(exp_schemaversion)//", but found a "//&
+                   "schemaversion attribute with content: "//&
+                   trim(schemaversion)//". This input file may "//&
                    "not be compatible with the current software!")
        !error_flag = error_reading_file
        !return
@@ -208,7 +249,7 @@ contains
     !------------------------------
     ! copying the FH XML elements
     !------------------------------
-    print *,"copying items to the FH datastructure"
+    call logmsg(log_info,"copying items to the FH datastructure")
     path = "/"//ee_h_name
     call Get_FH_from_xml_tree(xml_tree, path, RBC%FH, error_flag)
     IF (error_flag .ne. no_error) return
@@ -216,14 +257,18 @@ contains
     !------------------------------
     ! copying the MPH XML elements
     !------------------------------
-    print *,"copying items to the MPH datastructure"
+    call logmsg(log_info,"copying items to the MPH datastructure")
     call Get_MPH_from_xml_tree(xml_tree, path, RBC%MPH, error_flag)
     IF (error_flag .ne. no_error) return
 
+    call cross_check_fh_mph_datetimes(RBC%FH, RBC%MPH, &
+                                      filename_hdr, error_flag)
+    IF (error_flag .ne. no_error) return
+    
     !------------------------------
     ! copying the SPH XML elements (with DSD's)
     !------------------------------
-    print *,"copying items to the SPH datastructure"
+    call logmsg(log_info,"copying items to the SPH datastructure")
     call Get_RBC_SPH_from_xml_tree(xml_tree, path, RBC%SPH, error_flag)
     IF (error_flag .ne. no_error) return
 
@@ -258,23 +303,18 @@ contains
     integer,            intent(out)    :: error_flag
 
     ! local variables
-    integer        :: fileunit, AllocStatus
+    integer        :: AllocStatus
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit
     integer(IntAs) :: Num_P, Num_T, Num_F, Num_FP, Num_fd, Num_RR
     integer(IntAd) :: pos_start, pos_end
-    integer        :: nbytes_read, nbytes_expected
-
-    TYPE(BufferedFile_type), pointer :: BufferedFile
+    integer        :: nbytes_read, nbytes_expected, error_flag2
 
     ! on my laptop at home, runtime of TestReadRBCdata:
     ! without buffering: 170 s
     ! with buffering:     25 s
 
-!    logical, parameter :: use_buffered_io = .false.
-    logical, parameter :: use_buffered_io = .true.
-
     ! init
     error_flag = no_error
-    nullify(BufferedFile)
 
     call logmsg(log_debug,"Reading RBC binary file: "//trim(filename_dbl))
 
@@ -296,12 +336,14 @@ contains
        call Init_MPH(RBC%MPH,error_flag)
        IF (error_flag .ne. no_error) goto 999
 
-       call Read_MPH_from_KVT(RBC%MPH, fileunit, error_flag)
+       call Read_MPH_from_KVT(RBC%MPH, fileunit, error_flag, &
+                              workaround_no_baseline=.false.)
        IF (error_flag .ne. no_error) goto 999
     ELSE
        ! read the KVT values anyway, and compare them to what was
        ! read from the XML file, then replace the values from XML
-        call Read_MPH_from_KVT(RBC%MPH, fileunit, error_flag,Compare=.true.)
+        call Read_MPH_from_KVT(RBC%MPH, fileunit, error_flag,Compare=.true., &
+                               workaround_no_baseline=.false.)
        IF (error_flag .ne. no_error) goto 999
 
     END IF
@@ -358,46 +400,18 @@ contains
     call Init_RBC_DS(RBC%RBC_DS,Num_P, Num_T, Num_F, Num_FP, &
                      Num_fd, Num_RR, error_flag)
     IF (error_flag .ne. no_error) goto 999
-    
+
     call GetFilePointer(fileunit,pos_start,error_flag)
-    IF (error_flag .ne. no_error) goto 998
+    IF (error_flag .ne. no_error) goto 999
+    
+    call Read_RBC_DS(fileunit,RBC%RBC_DS,error_flag)
+    IF (error_flag .ne. no_error) goto 999
+    
+    call GetFilePointer(fileunit,pos_end,error_flag)
+    IF (error_flag .ne. no_error) goto 999
 
-    IF (use_buffered_io) THEN
-       allocate(BufferedFile,STAT=AllocStatus)
-       IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine ReadRBCfile_DBL"
-          error_flag = error_allocate
-          goto 998
-       END IF
-
-       call CloseDirectBinaryFile(fileunit)
-
-       call OpenBuffDirectBinaryFile(filename_dbl,"read",&
-            BufferedFile,error_flag,BufferSize=8192)
-       IF (error_flag .ne. no_error) goto 998
-
-       call SetFilePointer(BufferedFile,pos_start,error_flag)
-       IF (error_flag .ne. no_error) goto 998
-
-       call Read_RBC_DS_Buff(BufferedFile,RBC%RBC_DS,error_flag)
-       IF (error_flag .ne. no_error) goto 999
-
-       call GetFilePointer(BufferedFile,pos_end,error_flag)
-       IF (error_flag .ne. no_error) goto 998
-
-       call CloseBuffDirectBinaryFile(BufferedFile, error_flag)
-       IF (error_flag .ne. no_error) goto 998
-
-       deallocate(BufferedFile)
-    ELSE
-       call Read_RBC_DS(fileunit,RBC%RBC_DS,error_flag)
-       IF (error_flag .ne. no_error) goto 999
-
-       call GetFilePointer(fileunit,pos_end,error_flag)
-       IF (error_flag .ne. no_error) goto 998
-
-       call CloseDirectBinaryFile(fileunit)
-    END IF
+    call CloseDirectBinaryFile(fileunit, error_flag)
+    IF (error_flag .ne. no_error) goto 999
 
     nbytes_read     = int(pos_end-pos_start)
     nbytes_expected = GetByteSize_RBC_DS(RBC%RBC_DS)
@@ -411,11 +425,7 @@ contains
        print *,"something went wrong when reading the RBC_DS from the"
        print *,"binary file, probably a programming error ..."
        error_flag = error_programming
-       IF (use_buffered_io) THEN
-          goto 998
-       ELSE
-          goto 999
-       END IF
+       goto 999
     END IF
 
     call logmsg(log_debug,"done with reading RBC binary file")
@@ -425,12 +435,13 @@ contains
     !------------------------------
     return
 
-998 print *,"ABORTING subroutine ReadRBCfile_DBL (buffered_io problem)"
-    call CloseBuffDirectBinaryFile(BufferedFile, error_flag)
-    return
+999 call logmsg(log_error,"ABORTING subroutine ReadRBCfile_DBL")
 
-999 print *,"ABORTING subroutine ReadRBCfile_DBL"
-    call CloseDirectBinaryFile(fileunit)
+    ! note that we already have an error here that should be reported!
+    ! calling CloseDirectBinaryFile may actually yield no_error
+    ! and thus mask the error to be reported. Therefore a different
+    ! error_flag variable is used in this next call.
+    call CloseDirectBinaryFile(fileunit, error_flag2)
     return
 
   end subroutine ReadRBCfile_DBL

@@ -15,8 +15,9 @@ SAVE
 ! TRLXTE: coefficient for temperature.
 ! TRLXDI: coefficient for divergence.
 ! TRLXVO: coefficient for vorticity.
-! TRLXVO: coefficient for specific huumidity.
+! TRLXQ : coefficient for specific humidity.
 ! TRLXLP: coefficient for log(prehyds).
+! TRLXVO3: coefficient for ozone .
 
 REAL(KIND=JPRB),ALLOCATABLE:: XPRLXG(:)
 
@@ -27,6 +28,7 @@ REAL(KIND=JPRB),ALLOCATABLE:: TRLXQ(:,:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: TRLXQI(:,:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: TRLXQL(:,:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: TRLXQC(:,:,:,:)
+REAL(KIND=JPRB),ALLOCATABLE:: TRLXO3(:,:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: TRLXLP(:,:)
 
 ! -----------------------------------------------------------------------------

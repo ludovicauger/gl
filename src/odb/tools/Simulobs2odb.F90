@@ -5,6 +5,7 @@ PROGRAM Simulobs2odb
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 use odb_module
+use odbmap_reportype
 use mpl_module
 implicit none
 
@@ -264,7 +265,7 @@ IO_LOOP: do jf=1,nfiles
     endif
     do j=1,ncols
       jcol = abs(colmap(j))
-      !if (LL_removeblanks) z(j)=transfer(adjustl(transfer(z(j),cblank8)),rblank8)
+      if (LL_removeblanks) z(j)=transfer(adjustl(transfer(z(j),cblank8)),rblank8)
       x(i,jcol) = z(j)
     enddo
   enddo
@@ -374,7 +375,7 @@ if (tblname == "@hdr") then
     do i=1,nrows
        isatid=0
        do k=1,nmhdr ; mhdr(k)=x(i,imindx(k)) ; enddo
-       call map_reportype(mhdr(1),isatid,mhdr(2),mhdr(3),mhdr(4),mhdr(5),mhdr(6),mhdr(7),isatinst)
+       call find_reportype(mhdr(1),isatid,mhdr(2),mhdr(3),mhdr(4),mhdr(5),mhdr(6),mhdr(7),isatinst)
        do k=1,nmhdr ; x(i,imindx(k))=mhdr(k) ; enddo
     enddo
 endif

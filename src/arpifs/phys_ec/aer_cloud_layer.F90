@@ -47,14 +47,13 @@ SUBROUTINE AER_CLOUD_LAYER( &
 
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMPHYDER ,ONLY : DIMENSION_TYPE, STATE_TYPE, AUX_TYPE, &
+USE PARKIND1 , ONLY : JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMPHYDER, ONLY : DIMENSION_TYPE, STATE_TYPE, AUX_TYPE, &
   &  AUX_DIAG_TYPE, AUX_DIAG_LOCAL_TYPE, GEMS_LOCAL_TYPE
-USE YOMPHY2  , ONLY : TSPHY
-USE YOM_YGFL , ONLY : NACTAERO
-USE YOECLDP  , ONLY : NCLDQL, NCLDQI
+USE YOMPHY2  , ONLY : YRPHY2
+USE YOM_YGFL , ONLY : YGFL
+USE YOECLDP  , ONLY : NCLDQI, NCLDQL
 
 !-----------------------------------------------------------------------
 
@@ -62,7 +61,7 @@ IMPLICIT NONE
 
 TYPE (DIMENSION_TYPE)          , INTENT (IN)   :: KDIM
 TYPE (AUX_TYPE)                , INTENT (IN)   :: PAUX
-TYPE (STATE_TYPE)              , INTENT (IN)   :: state
+TYPE (STATE_TYPE)              , INTENT (IN)   :: STATE
 TYPE (AUX_DIAG_TYPE)           , INTENT (IN)   :: PDIAG
 TYPE (GEMS_LOCAL_TYPE)         , INTENT (IN)   :: GEMSL
 TYPE (AUX_DIAG_LOCAL_TYPE)     , INTENT(INOUT) :: AUXL
@@ -79,6 +78,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('AER_CLOUD_LAYER',0,ZHOOK_HANDLE)
+ASSOCIATE(TSPHY=>YRPHY2%TSPHY, &
+ & NACTAERO=>YGFL%NACTAERO)
 
 !     ------------------------------------------------------------------
 
@@ -119,5 +120,6 @@ ELSE  ! NACTAERO /= 0
 ENDIF
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('AER_CLOUD_LAYER',1,ZHOOK_HANDLE)
 END SUBROUTINE AER_CLOUD_LAYER

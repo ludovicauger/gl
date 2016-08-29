@@ -36,6 +36,9 @@ SUBROUTINE FPFILTER(KRESOL,KFPCMAX)
 
 !     MODIFICATIONS.
 !     --------------
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El khatib 03-03-15 read/write filtering matrixes
+!      K. Yessad (Nov 2010): minor cleanings
 !    P.Marguinaud : 10-Oct-2013 : Fix INI3WRFP arguments
 !     ------------------------------------------------------------------
 

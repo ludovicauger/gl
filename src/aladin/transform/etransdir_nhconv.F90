@@ -1,5 +1,5 @@
 !OCL NOEVAL
-SUBROUTINE ETRANSDIR_NHCONV(LDMODEL_TO_FILE,PSPD,PSVD,PSNHX)
+SUBROUTINE ETRANSDIR_NHCONV(YDGEOMETRY,LDMODEL_TO_FILE,PSPD,PSVD,PSNHX)
 
 !* ETRANSDIR_NHCONV - Conversion of NH variables (model to file and vice-versa)
 !                     Direct spectral transforms (ALADIN)
@@ -33,24 +33,25 @@ SUBROUTINE ETRANSDIR_NHCONV(LDMODEL_TO_FILE,PSPD,PSVD,PSNHX)
 ! -------------
 !   17-Jul-2005 R. Brozkova     : old VDAUX => "X" term variable
 !   13-Oct-2005 K. Yessad       : B-level parallelisation.
+!   O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! End Modifications
 !------------------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-USE YOMDIMV  , ONLY : NFLSUR   ,NFLEVG
 USE YOMDYNA  , ONLY : LNHX
-USE YOMGEM   , ONLY : NGPTOT
-USE YOMSP    , ONLY : SPSPD    ,SPSVD    ,SPNHX
+USE YOMSP    , ONLY : SPA3
 
 !------------------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(IN) :: YDGEOMETRY
 LOGICAL,INTENT(IN)         :: LDMODEL_TO_FILE
-REAL(KIND=JPRB),INTENT(IN) :: PSPD(NGPTOT,NFLEVG)
-REAL(KIND=JPRB),INTENT(IN) :: PSVD(NGPTOT,NFLEVG)
-REAL(KIND=JPRB),INTENT(IN) :: PSNHX(NGPTOT,NFLEVG)
+REAL(KIND=JPRB),INTENT(IN) :: PSPD(YDGEOMETRY%YRGEM%NGPTOT,YDGEOMETRY%YRDIMV%NFLEVG)
+REAL(KIND=JPRB),INTENT(IN) :: PSVD(YDGEOMETRY%YRGEM%NGPTOT,YDGEOMETRY%YRDIMV%NFLEVG)
+REAL(KIND=JPRB),INTENT(IN) :: PSNHX(YDGEOMETRY%YRGEM%NGPTOT,YDGEOMETRY%YRDIMV%NFLEVG)
 
 !------------------------------------------------------------------------------
 
@@ -61,8 +62,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "ereespe.intfb.h"
 
 !------------------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('ETRANSDIR_NHCONV',0,ZHOOK_HANDLE)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE( &
+ & NFLSUR=>YDDIMV%NFLSUR, NFLEVG=>YDDIMV%NFLEVG, &
+ & NGPTOT=>YDGEM%NGPTOT)
 
 !------------------------------------------------------------------------------
 
@@ -70,20 +74,22 @@ IF (LHOOK) CALL DR_HOOK('ETRANSDIR_NHCONV',0,ZHOOK_HANDLE)
 !     ------------------------------------------
 
 ! * pressure departure variable
-CALL EREESPE(NFLSUR,NFLEVG,SPSPD,PSPD)
+CALL EREESPE(YDGEOMETRY,NFLSUR,NFLEVG,SPA3%SPD,PSPD)
 
 ! * pseudo vertical divergence variable
-CALL EREESPE(NFLSUR,NFLEVG,SPSVD,PSVD)
+CALL EREESPE(YDGEOMETRY,NFLSUR,NFLEVG,SPA3%SVD,PSVD)
  
 ! * transform only if transformation
 !   from file to model (to initialize NHX variable)
 IF ( LNHX.AND.(.NOT.LDMODEL_TO_FILE) ) THEN
   ! "X" part of the total divergence
-  CALL EREESPE(NFLSUR,NFLEVG,SPNHX,PSNHX)
+  CALL EREESPE(YDGEOMETRY,NFLSUR,NFLEVG,SPA3%NHX,PSNHX)
 ENDIF
 
 !------------------------------------------------------------------------------
 
+END ASSOCIATE
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ETRANSDIR_NHCONV',1,ZHOOK_HANDLE)
-
 END SUBROUTINE ETRANSDIR_NHCONV
+

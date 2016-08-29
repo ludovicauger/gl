@@ -77,9 +77,11 @@ FUNCTION TIWMX_TAB(P,T,QR,FICE,QRSN,RS,EPS)
   DO ITER=1,10
      ZES = ESATI(T2)*FICE + ESATW(T2)*(1.-FICE)
      ZDESDT= DESDTI(T2)*FICE + DESDTW(T2)*(1.-FICE)
-     IF(ZES >= P)THEN
-        QSN = 1.
-        DQSDT = 0.
+     IF(ZES >= P*0.61)THEN ! Do not to compute when condensation 
+        QRSN = 1.          ! not possible and avoid mixing ratio > 1  
+        TIWMX_TAB = T2
+        IF (LHOOK) CALL DR_HOOK('TIWMX_TAB',1,ZHOOK_HANDLE)
+        RETURN 
      ELSE
         QSN = XEPSILO*ZES/(P-ZES)
         DQSDT = QSN*ZDESDT*( 1.0/ZES + 1.0/(P-ZES) )

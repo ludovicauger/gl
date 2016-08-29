@@ -52,7 +52,9 @@ PROGRAM BLEND
 !                              modularized blending part, date manipulations
 !                              without functions from fcttim.h, added
 !                              possibility to copy fields
-!   01-Mars-2011 O.Riviere  -  initialization of Pi inside yomcst_ifsaux for echien
+!   01-Mars-2011 O.Riviere   - initialization of Pi inside yomcst_ifsaux for echien
+!   25-Nov-2014  Y.Bouteloup - PCMT variables
+!
 ! End Modifications
 !-----------------------------------------------------------------------------
 
@@ -74,7 +76,7 @@ INTEGER(KIND=JPIM),PARAMETER :: JPXGEO    = 18  ! FA software parameters
 INTEGER(KIND=JPIM),PARAMETER :: JPXPAH    =  8  ! FA software parameters 
 INTEGER(KIND=JPIM),PARAMETER :: JPLENDATE = 11  ! FA software parameters
 
-INTEGER(KIND=JPIM),PARAMETER :: JPX_YLFA  =  5  ! dimension of YLFA structure
+INTEGER(KIND=JPIM),PARAMETER :: JPX_YLFA  =  6  ! dimension of YLFA structure
 
 INTEGER(KIND=JPIM) :: IYEAR,IMONTH,IDAY,IHOUR,IMIN,INC
 INTEGER(KIND=JPIM) :: IREP,INGRIB,INBITS,INBPDG,INBCSP
@@ -101,7 +103,7 @@ REAL(KIND=JPRB),ALLOCATABLE :: ZGP1(:),ZGP2(:),ZGP3(:)
 REAL(KIND=JPRB),ALLOCATABLE :: ZSPEC1(:),ZSPEC2(:),ZSPEC3(:)
 
 LOGICAL :: LLCOPY,LLMAP
-LOGICAL :: L_HYDRO,L_NH,L_Q,L_LOPEZ,L_AROME,L_TKE,L_3MT,L_NOCHKDAT, &
+LOGICAL :: L_HYDRO,L_NH,L_Q,L_LOPEZ,L_AROME,L_TKE,L_3MT,L_NOCHKDAT,L_PCMT, &
          & L_CLOUD_FRACTI
 
 CHARACTER(LEN=        16) :: CLVT(JPFILES)
@@ -118,7 +120,7 @@ TYPE(FA_FIELD) :: YLFA(JPX_YLFA)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 NAMELIST/NAMBLEND/ CLFNAME,Z_NSIGN, &
- & L_HYDRO,L_NH,L_Q,L_LOPEZ,L_AROME,L_TKE,L_3MT,L_NOCHKDAT, &
+ & L_HYDRO,L_NH,L_Q,L_LOPEZ,L_AROME,L_TKE,L_3MT,L_NOCHKDAT,L_PCMT, &
  & L_CLOUD_FRACTI
 
 !-----------------------------------------------------------------------------
@@ -176,6 +178,7 @@ L_TKE     =.FALSE.
 L_CLOUD_FRACTI =.FALSE.
 L_3MT     =.FALSE.
 L_NOCHKDAT=.FALSE.
+L_PCMT    =.FALSE.
 
 ! read namelist (file names, sign, groups of fields to be blended)
 CALL POSNAM(JPULNAM,'NAMBLEND')
@@ -190,6 +193,7 @@ WRITE(JPULOUT,*) 'L_AROME=',L_AROME
 WRITE(JPULOUT,*) 'L_TKE  =',L_TKE
 WRITE(JPULOUT,*) 'L_CLOUD_FRACTI  =',L_CLOUD_FRACTI
 WRITE(JPULOUT,*) 'L_3MT  =',L_3MT
+WRITE(JPULOUT,*) 'L_3MT  =',L_PCMT
 
 ! check namelist settings
 IF (L_LOPEZ.AND.L_AROME) THEN
@@ -453,6 +457,30 @@ IF (L_3MT) THEN
 
 ENDIF
 
+IF (L_PCMT) THEN
+
+  YLFA(1)%CLPREF='S'
+  YLFA(1)%CLSUFF='QL_CONV'
+
+  YLFA(2)%CLPREF='S'
+  YLFA(2)%CLSUFF='QI_CONV'
+
+  YLFA(3)%CLPREF='S'
+  YLFA(3)%CLSUFF='QR_CONV'
+
+  YLFA(4)%CLPREF='S'
+  YLFA(4)%CLSUFF='QS_CONV'
+
+  YLFA(5)%CLPREF='S'
+  YLFA(5)%CLSUFF='UD_OMEGA'
+
+  YLFA(6)%CLPREF='S'
+  YLFA(6)%CLSUFF='UD_MESH_FRAC'
+
+  CALL BLEND_FIELD(6)
+
+ENDIF
+
 !-----------------------------------------------------------------------------
 
 !*       4.  Close all files / Deallocate
@@ -500,7 +528,6 @@ LOOP_FIELDS: DO JFLD=1,KFLD
     ILEV1=0
     ILEV2=0
   ENDIF
-
   LOOP_LEVELS: DO JLEV=ILEV1,ILEV2
 
     ! determine record name
@@ -537,17 +564,21 @@ LOOP_FIELDS: DO JFLD=1,KFLD
 
     ! initialize fields to zero
     IF (LLCOSP) THEN
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(J)
       DO J=1,ISPEC2G
         ZSPEC1(J)=0._JPRB
         ZSPEC2(J)=0._JPRB
         ZSPEC3(J)=0._JPRB
       ENDDO
+!$OMP END PARALLEL DO
     ELSE
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(J)
       DO J=1,IGPTOTG
         ZGP1(J)=0._JPRB
         ZGP2(J)=0._JPRB
         ZGP3(J)=0._JPRB
       ENDDO
+!$OMP END PARALLEL DO
     ENDIF
 
     ! read 1st field if needed
@@ -585,13 +616,17 @@ LOOP_FIELDS: DO JFLD=1,KFLD
     ! blend or copy fields (when LLCOPY is true, 1st field is zero
     ! and Z_NSIGN is reset to one)
     IF (LLCOSP) THEN
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(J)
       DO J=1,ISPEC2G
-        ZSPEC3(J)=ZSPEC1(J)+Z_NSIGN*ZSPEC2(J)
+        ZSPEC3(J)=ZSPEC2(J)
       ENDDO
+!$OMP END PARALLEL DO
     ELSE
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(J)
       DO J=1,IGPTOTG
-        ZGP3(J)=ZGP1(J)+Z_NSIGN*ZGP2(J)
+        ZGP3(J)=ZGP2(J)
       ENDDO
+!$OMP END PARALLEL DO
     ENDIF
 
     ! transfer packing info

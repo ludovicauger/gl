@@ -1,13 +1,13 @@
-SUBROUTINE m7_wetdep &
+SUBROUTINE M7_WETDEP &
   &( KIDIA , KFDIA , KLON , KLEV, KTOP,  & ! dimensions
-  &  pxtp10, pxtp1c,                     & ! mixing ratios (ambient, in-cloud, downdraft)
-  &  pmfu  , pmfuxt, prhou,              & ! convective properties (not needed for stratiform)
-  &  pxtm1 ,                             & ! stratiform properties (not needed for convective)
-  &  pmlwc , pmiwc , pmratepr, pmrateps, & ! cloud properties
-  &  pfrain, pfsnow, pfevapr,  pfsubls,  & !   "       "
-  &  paclc , pmsnowacl, LDSTRAT,         & !   "       "
-  &  ptm1  , pdpg  , plfrac,             & ! thermodynamic quantities
-  &  pxtte ,                             & ! mixing ratio tendency
+  &  PXTP10, PXTP1C,                     & ! mixing ratios (ambient, in-cloud, downdraft)
+  &  PMFU  , PMFUXT, PRHOU,              & ! convective properties (not needed for stratiform)
+  &  PXTM1 ,                             & ! stratiform properties (not needed for convective)
+  &  PMLWC , PMIWC , PMRATEPR, PMRATEPS, & ! cloud properties
+  &  PFRAIN, PFSNOW, PFEVAPR,  PFSUBLS,  & !   "       "
+  &  PACLC , PMSNOWACL, LDSTRAT,         & !   "       "
+  &  PTM1  , PDPG  , PLFRAC,             & ! thermodynamic quantities
+  &  PXTTE ,                             & ! mixing ratio tendency
   &  PTSPHY                              &
   &)
 
@@ -71,10 +71,10 @@ USE YOMHOOK   ,ONLY : LHOOK , DR_HOOK
 !  USE mo_aero_mem,     ONLY: wdep_conv, wdep_strat
 !  USE mo_constants,    ONLY: tmelt
 
-USE YO_AERO_M7,ONLY : nmod, nmode, ntrac, cphas, ctrac, &
-  &                   lwetd                    , &
-  &                   csr_strat_wat, csr_strat_mix, csr_strat_ice, &
-  &                   csr_conv, rbcr, rbcs, rwu
+USE YO_AERO_M7,ONLY : NMOD, NMODE, NTRAC, CPHAS, CTRAC, &
+  &                   LWETD                    , &
+  &                   CSR_STRAT_WAT, CSR_STRAT_MIX, CSR_STRAT_ICE, &
+  &                   CSR_CONV, RBCR, RBCS, RWU
 USE YOMCST    ,ONLY : RTT
 USE YOMLUN    ,ONLY : NULOUT
   
@@ -85,50 +85,50 @@ LOGICAL,INTENT(IN) :: LDSTRAT ! Indicates stratiform clouds (call from cloud)
 !  INTEGER :: kbdim,     kproma,       klev,     ktop,  krow
 INTEGER(KIND=JPIM),INTENT(IN) :: KIDIA, KFDIA, KLON, KLEV, KTOP
 
-REAL(KIND=JPRB),INTENT(IN) :: pmlwc(klon ,klev),       pmiwc(klon ,klev),        &
-  &                           pmratepr(klon ,klev),    pmrateps(klon ,klev),     &
-  &                           pfrain(klon ,klev),      pfsnow(klon ,klev),       &
-  &                           pfevapr(klon ,klev),     pfsubls(klon ,klev),      &
-  &                           paclc(klon ,klev),       pmsnowacl(klon ,klev),    &
-  &                           ptm1(klon ,klev),        pdpg(klon ,klev),         &
-  &                           pmfu(klon ,klev),        prhou(klon ,klev),        &
-  &                           plfrac(klon ,klev),      pxtm1(klon ,klev,ntrac)
+REAL(KIND=JPRB),INTENT(IN) :: PMLWC(KLON ,KLEV),       PMIWC(KLON ,KLEV),        &
+  &                           PMRATEPR(KLON ,KLEV),    PMRATEPS(KLON ,KLEV),     &
+  &                           PFRAIN(KLON ,KLEV),      PFSNOW(KLON ,KLEV),       &
+  &                           PFEVAPR(KLON ,KLEV),     PFSUBLS(KLON ,KLEV),      &
+  &                           PACLC(KLON ,KLEV),       PMSNOWACL(KLON ,KLEV),    &
+  &                           PTM1(KLON ,KLEV),        PDPG(KLON ,KLEV),         &
+  &                           PMFU(KLON ,KLEV),        PRHOU(KLON ,KLEV),        &
+  &                           PLFRAC(KLON ,KLEV),      PXTM1(KLON ,KLEV,NTRAC)
 
 REAL(KIND=JPRB),INTENT(IN) :: PTSPHY
 
-REAL(KIND=JPRB),INTENT(INOUT) :: pxtp1c(klon ,klev,ntrac), pxtp10(klon ,klev,ntrac), &
-  &                              pmfuxt(klon ,klev,ntrac), pxtte(klon ,klev,ntrac)
+REAL(KIND=JPRB),INTENT(INOUT) :: PXTP1C(KLON ,KLEV,NTRAC), PXTP10(KLON ,KLEV,NTRAC), &
+  &                              PMFUXT(KLON ,KLEV,NTRAC), PXTTE(KLON ,KLEV,NTRAC)
 
 
   !--- Local variables:
 
 LOGICAL :: LLAEROSOL,  LLGAS
 
-INTEGER(KIND=JPIM) :: jl, jk, jt, imod
+INTEGER(KIND=JPIM) :: JL, JK, JT, IMOD
 
-REAL(KIND=JPRB):: ztmst,     zqtmst
+REAL(KIND=JPRB):: ZTMST,     ZQTMST
 
-REAL(KIND=JPRB):: zilwc, zxtice, zxtwat, zxtp1, zmprec, zfprec, zeps, &
-  &               zdxtwat, zdxtice, zdxtcol, zdxtevap, zdep, zmin, zmin2
+REAL(KIND=JPRB):: ZILWC, ZXTICE, ZXTWAT, ZXTP1, ZMPREC, ZFPREC, ZEPS, &
+  &               ZDXTWAT, ZDXTICE, ZDXTCOL, ZDXTEVAP, ZDEP, ZMIN, ZMIN2
 
-REAL(KIND=JPRB):: zxtfracwat,              zxtfracice,           &
-  &               zxtte_strat,             zxtte_conv                
+REAL(KIND=JPRB):: ZXTFRACWAT,              ZXTFRACICE,           &
+  &               ZXTTE_STRAT,             ZXTTE_CONV                
 
-REAL(KIND=JPRB):: zsump(klon ),            zsumclcp(klon ),      &
-  &               zdepint(klon )
+REAL(KIND=JPRB):: ZSUMP(KLON ),            ZSUMCLCP(KLON ),      &
+  &               ZDEPINT(KLON )
 
-REAL(KIND=JPRB):: zmlwc(klon ,klev),       zmiwc(klon ,klev),    &
-  &               zice(klon ,klev),        zclceff(klon ,klev),  &
-  &               zeffice(klon ,klev),     zeffwat(klon ,klev),  &
-  &               zrevap(klon ,klev),      zaclc(klon ,klev)
+REAL(KIND=JPRB):: ZMLWC(KLON ,KLEV),       ZMIWC(KLON ,KLEV),    &
+  &               ZICE(KLON ,KLEV),        ZCLCEFF(KLON ,KLEV),  &
+  &               ZEFFICE(KLON ,KLEV),     ZEFFWAT(KLON ,KLEV),  &
+  &               ZREVAP(KLON ,KLEV),      ZACLC(KLON ,KLEV)
 
-REAL(KIND=JPRB):: zxtfracwat_dif(klon ,klev),                    &
-  &               zxtfracwat_nuc(klon ,klev),                    &
-  &               zxtfracwat_imp(klon ,klev),                    &
-  &               zxtfracice_dif(klon ,klev),                    &
-  &               zxtfracice_nuc(klon ,klev),                    &
-  &               zxtfracice_imp(klon ,klev),                    &
-  &               zxtfrac_col(klon ,klev)
+REAL(KIND=JPRB):: ZXTFRACWAT_DIF(KLON ,KLEV),                    &
+  &               ZXTFRACWAT_NUC(KLON ,KLEV),                    &
+  &               ZXTFRACWAT_IMP(KLON ,KLEV),                    &
+  &               ZXTFRACICE_DIF(KLON ,KLEV),                    &
+  &               ZXTFRACICE_NUC(KLON ,KLEV),                    &
+  &               ZXTFRACICE_IMP(KLON ,KLEV),                    &
+  &               ZXTFRAC_COL(KLON ,KLEV)
 
 
   !--- Diagnostic stream:
@@ -151,61 +151,61 @@ IF (LHOOK) CALL DR_HOOK('M7_WETDEP',0,ZHOOK_HANDLE)
   !--- 0) Initializations:
 
 !  IF (nmod /= 7) CALL finish('xt_wetdep',' incompatible number of modes')
-  IF (nmod /= 7) CALL ABOR1('xt_wetdep : incompatible number of modes')
+  IF (NMOD /= 7) CALL ABOR1('xt_wetdep : incompatible number of modes')
 
 
-  zmin =1.e-10_JPRB
-  zmin2=1.e-20_JPRB
+  ZMIN =1.E-10_JPRB
+  ZMIN2=1.E-20_JPRB
 
 !!  zeps=EPSILON(1.0_JPRB)
 !  zeps=100._JPRB*TINY(1.0_JPRB)
-  zeps=1.E-32_JPRB
+  ZEPS=1.E-32_JPRB
 
-  ztmst=PTSPHY
-  zqtmst=1._JPRB/ztmst
+  ZTMST=PTSPHY
+  ZQTMST=1._JPRB/ZTMST
 
-  zsumclcp(:) = 0._JPRB
-  zsump(:)    = 0._JPRB
+  ZSUMCLCP(:) = 0._JPRB
+  ZSUMP(:)    = 0._JPRB
 
-  zaclc(:,:)  = 0._JPRB 
+  ZACLC(:,:)  = 0._JPRB 
 
 
 
   !--- 1) Calculate hydrological parameters:
 
-  DO jk=ktop,klev
-     DO jl=kidia, kfdia
+  DO JK=KTOP,KLEV
+     DO JL=KIDIA, KFDIA
 
         !--- 1.1) Calculate ice mass-fraction of the total water:
 
-        zmiwc(jl,jk)=MAX(pmiwc(jl,jk),0._JPRB)
-        zmlwc(jl,jk)=MAX(pmlwc(jl,jk),0._JPRB)
+        ZMIWC(JL,JK)=MAX(PMIWC(JL,JK),0._JPRB)
+        ZMLWC(JL,JK)=MAX(PMLWC(JL,JK),0._JPRB)
 
-        zaclc(jl,jk)=paclc(jl,jk)
+        ZACLC(JL,JK)=PACLC(JL,JK)
 
-        zilwc=zmiwc(jl,jk)+zmlwc(jl,jk)
+        ZILWC=ZMIWC(JL,JK)+ZMLWC(JL,JK)
 
-        IF(zilwc > zmin) THEN
-           zice(jl,jk)=zmiwc(jl,jk)/zilwc
+        IF(ZILWC > ZMIN) THEN
+           ZICE(JL,JK)=ZMIWC(JL,JK)/ZILWC
         ELSE
-           zaclc(jl,jk)=0._JPRB
-           zice(jl,jk)=0._JPRB
+           ZACLC(JL,JK)=0._JPRB
+           ZICE(JL,JK)=0._JPRB
         ENDIF
 
         !--- 1.2) Calculate autoconversion rate:
 
-        IF(pmiwc(jl,jk) > zmin) THEN
-           zeffice(jl,jk)=pmrateps(jl,jk)/zmiwc(jl,jk)
-           zeffice(jl,jk)=MAX(0._JPRB,MIN(1._JPRB,zeffice(jl,jk)))
+        IF(PMIWC(JL,JK) > ZMIN) THEN
+           ZEFFICE(JL,JK)=PMRATEPS(JL,JK)/ZMIWC(JL,JK)
+           ZEFFICE(JL,JK)=MAX(0._JPRB,MIN(1._JPRB,ZEFFICE(JL,JK)))
         ELSE
-           zeffice(jl,jk)=0._JPRB
+           ZEFFICE(JL,JK)=0._JPRB
         ENDIF
 
-        IF(pmlwc(jl,jk) > zmin) THEN
-           zeffwat(jl,jk)=(pmratepr(jl,jk)+pmsnowacl(jl,jk))/zmlwc(jl,jk)
-           zeffwat(jl,jk)=MAX(0._JPRB,MIN(1._JPRB,zeffwat(jl,jk)))
+        IF(PMLWC(JL,JK) > ZMIN) THEN
+           ZEFFWAT(JL,JK)=(PMRATEPR(JL,JK)+PMSNOWACL(JL,JK))/ZMLWC(JL,JK)
+           ZEFFWAT(JL,JK)=MAX(0._JPRB,MIN(1._JPRB,ZEFFWAT(JL,JK)))
         ELSE
-           zeffwat(jl,jk)=0._JPRB
+           ZEFFWAT(JL,JK)=0._JPRB
         ENDIF
 
         !--- 1.3) Calculate the effective grid-box fraction 
@@ -213,7 +213,7 @@ IF (LHOOK) CALL DR_HOOK('M7_WETDEP',0,ZHOOK_HANDLE)
 
         !--- Precipitation formation:
 
-        zmprec=pmratepr(jl,jk)+pmrateps(jl,jk)+pmsnowacl(jl,jk)
+        ZMPREC=PMRATEPR(JL,JK)+PMRATEPS(JL,JK)+PMSNOWACL(JL,JK)
 
         !--- Store for diagnostics [kg m-2 s-1]:
 
@@ -225,13 +225,13 @@ IF (LHOOK) CALL DR_HOOK('M7_WETDEP',0,ZHOOK_HANDLE)
 
            !--- Precipitaion-formation weighted averaging:
 
-           zsumclcp(jl)=zsumclcp(jl)+zaclc(jl,jk)*zmprec
-           zsump(jl)=zsump(jl)+zmprec
+           ZSUMCLCP(JL)=ZSUMCLCP(JL)+ZACLC(JL,JK)*ZMPREC
+           ZSUMP(JL)=ZSUMP(JL)+ZMPREC
 
-           IF(zsump(jl) > zmin2) THEN
-              zclceff(jl,jk)=zsumclcp(jl)/zsump(jl)
+           IF(ZSUMP(JL) > ZMIN2) THEN
+              ZCLCEFF(JL,JK)=ZSUMCLCP(JL)/ZSUMP(JL)
            ELSE
-              zclceff(jl,jk)=0._JPRB
+              ZCLCEFF(JL,JK)=0._JPRB
            ENDIF
 
         !--- 1.3.2) Convective clouds:
@@ -244,7 +244,7 @@ IF (LHOOK) CALL DR_HOOK('M7_WETDEP',0,ZHOOK_HANDLE)
            !    Estimate updraft area from prescribed updraft
            !    velocities
 
-           zclceff(jl,jk)=pmfu(jl,jk)/(rwu*prhou(jl,jk))
+           ZCLCEFF(JL,JK)=PMFU(JL,JK)/(RWU*PRHOU(JL,JK))
 
 !           uparfrac(jl,jk,krow)=zclceff(jl,jk)
 
@@ -252,15 +252,15 @@ IF (LHOOK) CALL DR_HOOK('M7_WETDEP',0,ZHOOK_HANDLE)
 
         !--- 1.4) Re-evaporation
 
-        zfprec=pfrain(jl,jk)+pfsnow(jl,jk)
+        ZFPREC=PFRAIN(JL,JK)+PFSNOW(JL,JK)
 
-        IF(zfprec > zmin) THEN
-           zrevap(jl,jk)=(pfevapr(jl,jk)+pfsubls(jl,jk))/zfprec
+        IF(ZFPREC > ZMIN) THEN
+           ZREVAP(JL,JK)=(PFEVAPR(JL,JK)+PFSUBLS(JL,JK))/ZFPREC
         ELSE
-           zrevap(jl,jk)=0._JPRB
+           ZREVAP(JL,JK)=0._JPRB
         ENDIF
 
-        zrevap(jl,jk)=MAX(0._JPRB,MIN(1._JPRB,zrevap(jl,jk)))
+        ZREVAP(JL,JK)=MAX(0._JPRB,MIN(1._JPRB,ZREVAP(JL,JK)))
 
         !--- Store re-evaporatio + sublimation for diagnostics:
         
@@ -272,45 +272,45 @@ IF (LHOOK) CALL DR_HOOK('M7_WETDEP',0,ZHOOK_HANDLE)
 
   !--- 2) Scavenging:
 
-  tracer : DO jt=1, ntrac
+  TRACER : DO JT=1, NTRAC
 
      !--- Initialization:
 
 !     imod    =trlist%ti(jt)%mode
 !     LLAEROSOL=(trlist%ti(jt)%nphase==AEROSOLMASS .OR. trlist%ti(jt)%nphase==AEROSOLNUMBER)
 !     LLGAS    =trlist%ti(jt)%nphase==GAS
-     imod = nmode(jt)
-     LLAEROSOL=.false.
-     LLGAS    =.false.
-     IF (cphas(jt) == 'AMS' .OR. cphas(jt) == 'ANU') then
-       LLAEROSOL=.true.
+     IMOD = NMODE(JT)
+     LLAEROSOL=.FALSE.
+     LLGAS    =.FALSE.
+     IF (CPHAS(JT) == 'AMS' .OR. CPHAS(JT) == 'ANU') THEN
+       LLAEROSOL=.TRUE.
      ENDIF
-     IF (cphas(jt) == 'GAS') then
-       LLGAS=.true.
+     IF (CPHAS(JT) == 'GAS') THEN
+       LLGAS=.TRUE.
      ENDIF
 
-     zdepint(kidia:kfdia)    = 0._JPRB
+     ZDEPINT(KIDIA:KFDIA)    = 0._JPRB
 
-     zxtfracwat           = 0._JPRB
-     zxtfracice           = 0._JPRB
+     ZXTFRACWAT           = 0._JPRB
+     ZXTFRACICE           = 0._JPRB
 
-     zxtfracwat_nuc(:,:)  = 0._JPRB
-     zxtfracwat_imp(:,:)  = 0._JPRB
-     zxtfracwat_dif(:,:)  = 0._JPRB
-     zxtfracice_nuc(:,:)  = 0._JPRB
-     zxtfracice_imp(:,:)  = 0._JPRB
-     zxtfracice_dif(:,:)  = 0._JPRB
-     zxtfrac_col(:,:)     = 0._JPRB
+     ZXTFRACWAT_NUC(:,:)  = 0._JPRB
+     ZXTFRACWAT_IMP(:,:)  = 0._JPRB
+     ZXTFRACWAT_DIF(:,:)  = 0._JPRB
+     ZXTFRACICE_NUC(:,:)  = 0._JPRB
+     ZXTFRACICE_IMP(:,:)  = 0._JPRB
+     ZXTFRACICE_DIF(:,:)  = 0._JPRB
+     ZXTFRAC_COL(:,:)     = 0._JPRB
 
 !     nwetdep :IF (trlist%ti(jt)%nwetdep>0) THEN
-     nwetdep :IF (lwetd(jt)) THEN
+     NWETDEP :IF (LWETD(JT)) THEN
 
         !--- Consistency check:
 
 !        IF(.NOT.(LLAEROSOL .OR. &
 !                 trlist%ti(jt)%fullname=='SO2'.OR.trlist%ti(jt)%fullname=='SO4_gas')) THEN
 !           CALL finish('xt_wetdep',' scavenging parameters not defined for '//trlist%ti(jt)%fullname)
-        IF (.NOT. (LLAEROSOL .OR. ctrac(jt) == 'SO2' .OR. (ctrac(jt) == 'SO4' .AND. cphas(jt) == 'GAS') ) ) THEN
+        IF (.NOT. (LLAEROSOL .OR. CTRAC(JT) == 'SO2' .OR. (CTRAC(JT) == 'SO4' .AND. CPHAS(JT) == 'GAS') ) ) THEN
            WRITE(NULOUT,FMT='(''xt_wetdep: scavenging parameters not defined for JT='',I3)') JT
            CALL ABOR1('xt_wetdep: scavenging parameters not defined') 
         ENDIF
@@ -334,24 +334,24 @@ IF (LHOOK) CALL DR_HOOK('M7_WETDEP',0,ZHOOK_HANDLE)
 
            !--- Nucleation and impaction in water clouds:
 
-           WHERE(ptm1(kidia:kfdia,:)> RTT)
+           WHERE(PTM1(KIDIA:KFDIA,:)> RTT)
 
-              zxtfracwat_nuc(kidia:kfdia,:)=csr_strat_wat(imod)
-              zxtfracice_nuc(kidia:kfdia,:)=csr_strat_wat(imod)
+              ZXTFRACWAT_NUC(KIDIA:KFDIA,:)=CSR_STRAT_WAT(IMOD)
+              ZXTFRACICE_NUC(KIDIA:KFDIA,:)=CSR_STRAT_WAT(IMOD)
 
            !--- Nucleation and impaction in mixed clouds:
 
-           ELSEWHERE(ptm1(kidia:kfdia,:)>238.15_JPRB)
+           ELSEWHERE(PTM1(KIDIA:KFDIA,:)>238.15_JPRB)
 
-              zxtfracwat_nuc(kidia:kfdia,:)=csr_strat_mix(imod)
-              zxtfracice_nuc(kidia:kfdia,:)=csr_strat_mix(imod)
+              ZXTFRACWAT_NUC(KIDIA:KFDIA,:)=CSR_STRAT_MIX(IMOD)
+              ZXTFRACICE_NUC(KIDIA:KFDIA,:)=CSR_STRAT_MIX(IMOD)
 
            ELSEWHERE
 
            !--- Nucleation and impaction in cold clouds:
 
-              zxtfracwat_nuc(kidia:kfdia,:)=csr_strat_wat(imod)
-              zxtfracice_nuc(kidia:kfdia,:)=csr_strat_ice(imod)
+              ZXTFRACWAT_NUC(KIDIA:KFDIA,:)=CSR_STRAT_WAT(IMOD)
+              ZXTFRACICE_NUC(KIDIA:KFDIA,:)=CSR_STRAT_ICE(IMOD)
 
            ENDWHERE
 
@@ -360,14 +360,14 @@ IF (LHOOK) CALL DR_HOOK('M7_WETDEP',0,ZHOOK_HANDLE)
            !    dM/M = -C dt where the mean scavenging coefficient C = Cn x R where Cn is normalized 
            !    scavenging coefficient (above) and R is the rain-rate kg m-2 s-1, dt is the timestep
 
-           WHERE(zaclc(kidia:kfdia,:) < zmin)
+           WHERE(ZACLC(KIDIA:KFDIA,:) < ZMIN)
 
-              zxtfrac_col(kidia:kfdia,:)=ztmst*(rbcr(imod)*pfrain(kidia:kfdia,:)+rbcs(imod)*pfsnow(kidia:kfdia,:))
-              zxtfrac_col(kidia:kfdia,:)=MAX(0._JPRB,zxtfrac_col(kidia:kfdia,:))
+              ZXTFRAC_COL(KIDIA:KFDIA,:)=ZTMST*(RBCR(IMOD)*PFRAIN(KIDIA:KFDIA,:)+RBCS(IMOD)*PFSNOW(KIDIA:KFDIA,:))
+              ZXTFRAC_COL(KIDIA:KFDIA,:)=MAX(0._JPRB,ZXTFRAC_COL(KIDIA:KFDIA,:))
 
            ELSEWHERE
 
-              zxtfrac_col(kidia:kfdia,:)=0._JPRB
+              ZXTFRAC_COL(KIDIA:KFDIA,:)=0._JPRB
 
            ENDWHERE
 
@@ -376,31 +376,31 @@ IF (LHOOK) CALL DR_HOOK('M7_WETDEP',0,ZHOOK_HANDLE)
         ELSEIF (LLGAS) THEN
 
 !           IF(trlist%ti(jt)%basename=='SO2') THEN
-           IF (ctrac(jt) == 'SO2') THEN 
+           IF (CTRAC(JT) == 'SO2') THEN 
 
               !--- Gas phase scavenging utilizing the liquid fraction of total SO2 
               !    calculated from Henry's law in xt_chemistry:
 
-              zxtfracwat_dif(kidia:kfdia,:)=plfrac(kidia:kfdia,:)
-              zxtfracice_dif(kidia:kfdia,:)=0._JPRB
+              ZXTFRACWAT_DIF(KIDIA:KFDIA,:)=PLFRAC(KIDIA:KFDIA,:)
+              ZXTFRACICE_DIF(KIDIA:KFDIA,:)=0._JPRB
                  
 !           ELSEIF(trlist%ti(jt)%fullname=='SO4_gas') THEN
-           ELSEIF (ctrac(jt) == 'SO4' .AND. cphas(jt) == 'GAS') THEN
+           ELSEIF (CTRAC(JT) == 'SO4' .AND. CPHAS(JT) == 'GAS') THEN
 
-              zxtfracwat_dif(kidia:kfdia,:)=1.0_JPRB
-              zxtfracice_dif(kidia:kfdia,:)=0._JPRB
+              ZXTFRACWAT_DIF(KIDIA:KFDIA,:)=1.0_JPRB
+              ZXTFRACICE_DIF(KIDIA:KFDIA,:)=0._JPRB
 
            ENDIF
 
         ENDIF
 
-        DO  jk=ktop,klev
-           DO jl=kidia, kfdia
+        DO  JK=KTOP,KLEV
+           DO JL=KIDIA, KFDIA
 
            !--- Weight mixing ratios with cloud fraction:
 
-           pxtp1c(jl,jk,jt)=pxtp1c(jl,jk,jt)*zaclc(jl,jk)
-           pxtp10(jl,jk,jt)=pxtp10(jl,jk,jt)*(1._JPRB-zaclc(jl,jk))
+           PXTP1C(JL,JK,JT)=PXTP1C(JL,JK,JT)*ZACLC(JL,JK)
+           PXTP10(JL,JK,JT)=PXTP10(JL,JK,JT)*(1._JPRB-ZACLC(JL,JK))
 
 
            !--- 2.2) Partitioning between ice and liquid phase:
@@ -408,85 +408,85 @@ IF (LHOOK) CALL DR_HOOK('M7_WETDEP',0,ZHOOK_HANDLE)
            !--- Associate tracer masses in the cloud fraction to water phase
            !    and ice phase according to the respective mass fractions:
 
-           zxtice=pxtp1c(jl,jk,jt)*zice(jl,jk)
-           zxtwat=pxtp1c(jl,jk,jt)*(1._JPRB-zice(jl,jk))
+           ZXTICE=PXTP1C(JL,JK,JT)*ZICE(JL,JK)
+           ZXTWAT=PXTP1C(JL,JK,JT)*(1._JPRB-ZICE(JL,JK))
 
 
            !--- 2.3) Calculate the scavenging parameter as sum over the processes:
 
-           zxtfracwat=zxtfracwat_nuc(jl,jk)+zxtfracwat_imp(jl,jk)+zxtfracwat_dif(jl,jk)
-           zxtfracice=zxtfracice_nuc(jl,jk)+zxtfracice_imp(jl,jk)+zxtfracice_dif(jl,jk)
+           ZXTFRACWAT=ZXTFRACWAT_NUC(JL,JK)+ZXTFRACWAT_IMP(JL,JK)+ZXTFRACWAT_DIF(JL,JK)
+           ZXTFRACICE=ZXTFRACICE_NUC(JL,JK)+ZXTFRACICE_IMP(JL,JK)+ZXTFRACICE_DIF(JL,JK)
 
            !--- Confine the fraction between 0% and 100% :
               
-           zxtfracwat=MAX(0._JPRB,MIN(1._JPRB,zxtfracwat))
-           zxtfracice=MAX(0._JPRB,MIN(1._JPRB,zxtfracice))
+           ZXTFRACWAT=MAX(0._JPRB,MIN(1._JPRB,ZXTFRACWAT))
+           ZXTFRACICE=MAX(0._JPRB,MIN(1._JPRB,ZXTFRACICE))
 
 
            !---  2.4) Calculate the changes in concentration and the deposition flux
            !          (R:Rain S:Snow 0:out of cloud)
 
-           zdxtwat=0._JPRB
-           zdxtice=0._JPRB
+           ZDXTWAT=0._JPRB
+           ZDXTICE=0._JPRB
 
            !--- 3.1) In-cloud scavenging:
 
            !--- Change in in-cloud tracer concentration:
 
-           IF(zaclc(jl,jk) > zmin) THEN
-              zdxtwat=zxtwat*zxtfracwat*zeffwat(jl,jk)
-              zdxtice=zxtice*zxtfracice*zeffice(jl,jk)
+           IF(ZACLC(JL,JK) > ZMIN) THEN
+              ZDXTWAT=ZXTWAT*ZXTFRACWAT*ZEFFWAT(JL,JK)
+              ZDXTICE=ZXTICE*ZXTFRACICE*ZEFFICE(JL,JK)
            ENDIF
 
            !--- In-cloud tracer concentration:
 
-           zxtwat = zxtwat - zdxtwat
-           zxtice = zxtice - zdxtice
+           ZXTWAT = ZXTWAT - ZDXTWAT
+           ZXTICE = ZXTICE - ZDXTICE
 
-           pxtp1c(jl,jk,jt)=zxtwat+zxtice
+           PXTP1C(JL,JK,JT)=ZXTWAT+ZXTICE
 
            !--- Local deposition mass-flux [grid-box mean kg m-2 s-1]:
 
-           zdep=(zdxtwat+zdxtice)*pdpg(jl,jk) / ztmst
+           ZDEP=(ZDXTWAT+ZDXTICE)*PDPG(JL,JK) / ZTMST
 
            !--- Integrated deposition mass flux:
 
-           zdepint(jl) = zdepint(jl) + zdep
+           ZDEPINT(JL) = ZDEPINT(JL) + ZDEP
 
 
            !--- 3.2) Below cloud scavenging:
 
-           IF(LLAEROSOL .AND. zclceff(jl,jk) > zmin) THEN
+           IF(LLAEROSOL .AND. ZCLCEFF(JL,JK) > ZMIN) THEN
 
-              zdxtcol=pxtp10(jl,jk,jt)*zclceff(jl,jk)*zxtfrac_col(jl,jk)
+              ZDXTCOL=PXTP10(JL,JK,JT)*ZCLCEFF(JL,JK)*ZXTFRAC_COL(JL,JK)
 
-              pxtp10(jl,jk,jt)=pxtp10(jl,jk,jt)-zdxtcol
+              PXTP10(JL,JK,JT)=PXTP10(JL,JK,JT)-ZDXTCOL
 
-              zdepint(jl)=zdepint(jl)+zdxtcol*pdpg(jl,jk)/ztmst
+              ZDEPINT(JL)=ZDEPINT(JL)+ZDXTCOL*PDPG(JL,JK)/ZTMST
 
            ENDIF
 
 
            !--- 3.3) Re-evaporation:
 
-           zdxtevap=zdepint(jl)*zrevap(jl,jk)
+           ZDXTEVAP=ZDEPINT(JL)*ZREVAP(JL,JK)
 
            !--- Reduce integrated deposition mass flux:
 
-           zdepint(jl)=zdepint(jl)-zdxtevap
+           ZDEPINT(JL)=ZDEPINT(JL)-ZDXTEVAP
 
            !--- Stratiform: attribute evaporated mass to ambient air:
 
-           pxtp10(jl,jk,jt)=pxtp10(jl,jk,jt)+zdxtevap/pdpg(jl,jk)*ztmst
+           PXTP10(JL,JK,JT)=PXTP10(JL,JK,JT)+ZDXTEVAP/PDPG(JL,JK)*ZTMST
 
 
            !--- 3.4) Total tendency:
 
-           zxtp1=pxtm1(jl,jk,jt)+pxtte(jl,jk,jt)*ztmst
+           ZXTP1=PXTM1(JL,JK,JT)+PXTTE(JL,JK,JT)*ZTMST
 
-           zxtte_strat=((pxtp10(jl,jk,jt)+pxtp1c(jl,jk,jt))-zxtp1) / ztmst
+           ZXTTE_STRAT=((PXTP10(JL,JK,JT)+PXTP1C(JL,JK,JT))-ZXTP1) / ZTMST
 
-           pxtte(jl,jk,jt)=pxtte(jl,jk,jt)+zxtte_strat
+           PXTTE(JL,JK,JT)=PXTTE(JL,JK,JT)+ZXTTE_STRAT
 
            ENDDO
         ENDDO
@@ -506,22 +506,22 @@ IF (LHOOK) CALL DR_HOOK('M7_WETDEP',0,ZHOOK_HANDLE)
 
            !--- Nucleation and impaction:
 
-           zxtfracwat_nuc(kidia:kfdia,:)=csr_conv(imod)
-           zxtfracice_nuc(kidia:kfdia,:)=csr_conv(imod)
+           ZXTFRACWAT_NUC(KIDIA:KFDIA,:)=CSR_CONV(IMOD)
+           ZXTFRACICE_NUC(KIDIA:KFDIA,:)=CSR_CONV(IMOD)
 
            !--- Below-cloud scavenging:
            !    Calculate fraction of below cloud scavenged tracer
            !    dM/M = -C dt where the mean scavenging coefficient C = Cn x R where Cn is normalized 
            !    scavenging coefficient (above) and R is the rain-rate kg m-2 s-1, dt is the timestep
 
-           WHERE(zaclc(kidia:kfdia,:) < zmin)
+           WHERE(ZACLC(KIDIA:KFDIA,:) < ZMIN)
 
-              zxtfrac_col(kidia:kfdia,:)=ztmst*(rbcr(imod)*pfrain(kidia:kfdia,:)+rbcs(imod)*pfsnow(kidia:kfdia,:))
-              zxtfrac_col(kidia:kfdia,:)=MAX(0._JPRB,zxtfrac_col(kidia:kfdia,:))
+              ZXTFRAC_COL(KIDIA:KFDIA,:)=ZTMST*(RBCR(IMOD)*PFRAIN(KIDIA:KFDIA,:)+RBCS(IMOD)*PFSNOW(KIDIA:KFDIA,:))
+              ZXTFRAC_COL(KIDIA:KFDIA,:)=MAX(0._JPRB,ZXTFRAC_COL(KIDIA:KFDIA,:))
 
            ELSEWHERE
 
-              zxtfrac_col(kidia:kfdia,:)=0._JPRB
+              ZXTFRAC_COL(KIDIA:KFDIA,:)=0._JPRB
 
            ENDWHERE
 
@@ -530,114 +530,114 @@ IF (LHOOK) CALL DR_HOOK('M7_WETDEP',0,ZHOOK_HANDLE)
         ELSEIF (LLGAS) THEN
 
 !           IF(trlist%ti(jt)%basename=='SO2') THEN
-           IF (ctrac(jt) == 'SO2') THEN 
+           IF (CTRAC(JT) == 'SO2') THEN 
 
               !--- Gas phase scavenging utilizing the liquid fraction of total SO2 
               !    calculated from Henry's law in xt_chemistry:
 
-              zxtfracwat_dif(kidia:kfdia,:)=plfrac(kidia:kfdia,:)
-              zxtfracice_dif(kidia:kfdia,:)=0._JPRB
+              ZXTFRACWAT_DIF(KIDIA:KFDIA,:)=PLFRAC(KIDIA:KFDIA,:)
+              ZXTFRACICE_DIF(KIDIA:KFDIA,:)=0._JPRB
                  
 !           ELSEIF(trlist%ti(jt)%fullname=='SO4_gas') THEN
-           ELSEIF (ctrac(jt) == 'SO4' .AND. cphas(jt) == 'GAS') THEN
+           ELSEIF (CTRAC(JT) == 'SO4' .AND. CPHAS(JT) == 'GAS') THEN
 
-              zxtfracwat_dif(kidia:kfdia,:)=1.0_JPRB
-              zxtfracice_dif(kidia:kfdia,:)=0._JPRB
+              ZXTFRACWAT_DIF(KIDIA:KFDIA,:)=1.0_JPRB
+              ZXTFRACICE_DIF(KIDIA:KFDIA,:)=0._JPRB
 
            ENDIF
 
         ENDIF
 
-        DO  jk=ktop,klev
-           DO jl=kidia, kfdia
+        DO  JK=KTOP,KLEV
+           DO JL=KIDIA, KFDIA
 
               !--- 2.2) Partitioning between ice and liquid phase:
 
               !--- Associate tracer masses in the cloud fraction to water phase
               !    and ice phase according to the respective mass fractions:
 
-              zxtice=pxtp1c(jl,jk,jt)*zice(jl,jk)
-              zxtwat=pxtp1c(jl,jk,jt)*(1._JPRB-zice(jl,jk))
+              ZXTICE=PXTP1C(JL,JK,JT)*ZICE(JL,JK)
+              ZXTWAT=PXTP1C(JL,JK,JT)*(1._JPRB-ZICE(JL,JK))
 
 
               !--- 2.3) Calculate the scavenging parameter as sum over the processes:
 
-              zxtfracwat=zxtfracwat_nuc(jl,jk)+zxtfracwat_imp(jl,jk)+zxtfracwat_dif(jl,jk)
-              zxtfracice=zxtfracice_nuc(jl,jk)+zxtfracice_imp(jl,jk)+zxtfracice_dif(jl,jk)
+              ZXTFRACWAT=ZXTFRACWAT_NUC(JL,JK)+ZXTFRACWAT_IMP(JL,JK)+ZXTFRACWAT_DIF(JL,JK)
+              ZXTFRACICE=ZXTFRACICE_NUC(JL,JK)+ZXTFRACICE_IMP(JL,JK)+ZXTFRACICE_DIF(JL,JK)
 
               !--- Confine the fraction between 0% and 100% :
               
-              zxtfracwat=MAX(0._JPRB,MIN(1._JPRB,zxtfracwat))
-              zxtfracice=MAX(0._JPRB,MIN(1._JPRB,zxtfracice))
+              ZXTFRACWAT=MAX(0._JPRB,MIN(1._JPRB,ZXTFRACWAT))
+              ZXTFRACICE=MAX(0._JPRB,MIN(1._JPRB,ZXTFRACICE))
 
 
               !---  2.4) Calculate the changes in concentration and the deposition flux
               !          (R:Rain S:Snow 0:out of cloud)
 
-              zdxtwat=0._JPRB
-              zdxtice=0._JPRB
+              ZDXTWAT=0._JPRB
+              ZDXTICE=0._JPRB
 
               !--- 3.1) In-cloud scavenging:
 
               !--- Change in updraft tracer concentration:
 
-              IF(zaclc(jl,jk) > zmin) THEN
-                 zdxtwat=zxtwat*zxtfracwat*zeffwat(jl,jk)
-                 zdxtice=zxtice*zxtfracice*zeffice(jl,jk)
+              IF(ZACLC(JL,JK) > ZMIN) THEN
+                 ZDXTWAT=ZXTWAT*ZXTFRACWAT*ZEFFWAT(JL,JK)
+                 ZDXTICE=ZXTICE*ZXTFRACICE*ZEFFICE(JL,JK)
               ENDIF
 
 
               !--- Update updraft tracer concentration:
 
-              zxtwat = zxtwat - zdxtwat
-              zxtice = zxtice - zdxtice
+              ZXTWAT = ZXTWAT - ZDXTWAT
+              ZXTICE = ZXTICE - ZDXTICE
 
-              pxtp1c(jl,jk,jt)=zxtwat+zxtice
+              PXTP1C(JL,JK,JT)=ZXTWAT+ZXTICE
 
               !--- Local deposition mass-flux [grid-box mean kg m-2 s-1]:
 
-              zdep=(zdxtwat+zdxtice)*pmfu(jl,jk)
+              ZDEP=(ZDXTWAT+ZDXTICE)*PMFU(JL,JK)
 
               !--- Integrated deposition mass flux:
 
-              zdepint(jl) = zdepint(jl) + zdep
+              ZDEPINT(JL) = ZDEPINT(JL) + ZDEP
 
               !--- Update updraft mass flux:
 
-              pmfuxt(jl,jk,jt)=pxtp1c(jl,jk,jt)*pmfu(jl,jk)
+              PMFUXT(JL,JK,JT)=PXTP1C(JL,JK,JT)*PMFU(JL,JK)
 
               !--- Local tendency:
 
-              zxtte_conv=-zdep/pdpg(jl,jk)
+              ZXTTE_CONV=-ZDEP/PDPG(JL,JK)
 
               !--- 3.2) Below cloud scavenging:
 
-              IF(LLAEROSOL .AND. zclceff(jl,jk) > zmin) THEN
+              IF(LLAEROSOL .AND. ZCLCEFF(JL,JK) > ZMIN) THEN
 
-                 zdxtcol=pxtp10(jl,jk,jt)*zclceff(jl,jk)*zxtfrac_col(jl,jk)
+                 ZDXTCOL=PXTP10(JL,JK,JT)*ZCLCEFF(JL,JK)*ZXTFRAC_COL(JL,JK)
 
-                 zxtte_conv=zxtte_conv-zdxtcol/ztmst
+                 ZXTTE_CONV=ZXTTE_CONV-ZDXTCOL/ZTMST
 
-                 zdepint(jl)=zdepint(jl)+zdxtcol/ztmst*pdpg(jl,jk)
+                 ZDEPINT(JL)=ZDEPINT(JL)+ZDXTCOL/ZTMST*PDPG(JL,JK)
 
               ENDIF
 
               !--- 3.3) Re-evaporation:
 
-              zdxtevap=zdepint(jl)*zrevap(jl,jk)
+              ZDXTEVAP=ZDEPINT(JL)*ZREVAP(JL,JK)
 
               !--- Reduce integrated deposition mass flux:
 
-              zdepint(jl)=zdepint(jl)-zdxtevap
+              ZDEPINT(JL)=ZDEPINT(JL)-ZDXTEVAP
 
               !--- Convective: change local tendency:
 
-              zxtte_conv=zxtte_conv+zdxtevap/pdpg(jl,jk)
+              ZXTTE_CONV=ZXTTE_CONV+ZDXTEVAP/PDPG(JL,JK)
 
 
               !--- 4.4) Total tendency:
 
-              pxtte(jl,jk,jt)=pxtte(jl,jk,jt)+zxtte_conv
+              PXTTE(JL,JK,JT)=PXTTE(JL,JK,JT)+ZXTTE_CONV
 
            ENDDO
         ENDDO
@@ -652,10 +652,10 @@ IF (LHOOK) CALL DR_HOOK('M7_WETDEP',0,ZHOOK_HANDLE)
 
      ENDIF
 
-     ENDIF nwetdep
+     ENDIF NWETDEP
 
-  ENDDO tracer
+  ENDDO TRACER
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('M7_WETDEP',1,ZHOOK_HANDLE)
-END SUBROUTINE m7_wetdep
+END SUBROUTINE M7_WETDEP

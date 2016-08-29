@@ -1,0 +1,153 @@
+SUBROUTINE SUDEFO_TSTEP(YDDIM)
+
+!------------------------------------------------------------------------------
+!**** *SUDEFO_TSTEP*   - Initialize default value for timestep
+
+!     Purpose.
+!     --------
+!           Initialize default value for TSTEP
+
+!**   Interface.
+!     ----------
+!        *CALL* *SUDEFO_TSTEP
+
+!        Explicit arguments :
+!        --------------------
+
+!        Implicit arguments :
+!        --------------------
+
+!     Method.
+!     -------
+!        See documentation
+
+!     Externals.
+!     ----------
+
+!     Reference.
+!     ----------
+!        ECMWF Research Department documentation of the IFS
+
+!     Author.
+!     -------
+!      Mats Hamrud and Philippe Courtier  *ECMWF*
+!      Original : 87-10-15 (SUDYN)
+
+! Modifications
+! -------------
+!   K. Yessad (Jan 2014): put code in SUDEFO_TSTEP.
+! End Modifications
+!------------------------------------------------------------------------------
+
+USE YOMDIM   , ONLY : TDIM
+USE PARKIND1  ,ONLY : JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMARG   , ONLY : NSUPERSEDE,UTSTEP
+USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL
+USE YOMRIP   , ONLY : YRRIP
+
+!     ------------------------------------------------------------------
+
+IMPLICIT NONE
+
+TYPE(TDIM) , INTENT(INOUT) :: YDDIM
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUDEFO_TSTEP',0,ZHOOK_HANDLE)
+ASSOCIATE(NSMAX=>YDDIM%NSMAX, &
+ & TSTEP=>YRRIP%TSTEP)
+!     ------------------------------------------------------------------
+
+IF (NSUPERSEDE>0 .AND. UTSTEP > 0) THEN
+  TSTEP=UTSTEP
+ELSE
+  IF(NSMAX == 639) THEN
+    IF(LSLAG) THEN
+      IF (LTWOTL) THEN
+        TSTEP=600._JPRB
+      ELSE
+        TSTEP=300._JPRB
+      ENDIF
+    ELSE
+      TSTEP=100._JPRB
+    ENDIF
+  ELSEIF(NSMAX == 319) THEN
+    IF(LSLAG) THEN
+      IF (LTWOTL) THEN
+        TSTEP=1200._JPRB
+      ELSE
+        TSTEP=600._JPRB
+      ENDIF
+    ELSE
+      TSTEP=300._JPRB
+    ENDIF
+  ELSEIF(NSMAX == 213) THEN
+    IF(LSLAG) THEN
+      IF (LTWOTL) THEN
+        TSTEP=1200._JPRB
+      ELSE
+        TSTEP=600._JPRB
+      ENDIF
+    ELSE
+      TSTEP=300._JPRB
+    ENDIF
+  ELSEIF(NSMAX == 159) THEN
+    IF(LSLAG) THEN
+      IF (LTWOTL) THEN
+        TSTEP=3600._JPRB
+      ELSE
+        TSTEP=1800._JPRB
+      ENDIF
+    ELSE
+      TSTEP=600._JPRB
+    ENDIF
+  ELSEIF(NSMAX == 106) THEN
+    IF(LSLAG) THEN
+      IF (LTWOTL) THEN
+        TSTEP=3600._JPRB
+      ELSE
+        TSTEP=1800._JPRB
+      ENDIF
+    ELSE
+      TSTEP=900._JPRB
+    ENDIF
+  ELSEIF(NSMAX == 95) THEN
+    IF(LSLAG) THEN
+      IF (LTWOTL) THEN
+        TSTEP=3600._JPRB
+      ELSE
+        TSTEP=1800._JPRB
+      ENDIF
+    ELSE
+      TSTEP=1350._JPRB
+    ENDIF
+  ELSEIF(NSMAX == 63) THEN
+    IF(LSLAG) THEN
+      IF (LTWOTL) THEN
+        TSTEP=3600._JPRB
+      ELSE
+        TSTEP=1800._JPRB
+      ENDIF
+    ELSE
+      TSTEP=1350._JPRB
+    ENDIF
+  ELSEIF(NSMAX < 63) THEN
+    IF(LSLAG) THEN
+      IF (LTWOTL) THEN
+        TSTEP=3600._JPRB
+      ELSE
+        TSTEP=1800._JPRB
+      ENDIF
+    ELSE
+      TSTEP=1800._JPRB
+    ENDIF
+  ENDIF
+  IF (NCONF > 899) TSTEP=1._JPRB
+ENDIF
+
+!     ------------------------------------------------------------------
+END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUDEFO_TSTEP',1,ZHOOK_HANDLE)
+END SUBROUTINE SUDEFO_TSTEP

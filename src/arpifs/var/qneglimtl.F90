@@ -1,5 +1,5 @@
-subroutine qneglimtl (pq,pq5,k1dim1,k1dim2,k2dim1,k2dim2,&
- & k1ist,k1end,k2ist,k2end)  
+SUBROUTINE QNEGLIMTL (PQ,PQ5,K1DIM1,K1DIM2,K2DIM1,K2DIM2,&
+ & K1IST,K1END,K2IST,K2END)  
 
 ! *QNEGLIM* - limits specific humidity - tangent linear and adjoint
 
@@ -67,26 +67,26 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: K2IST
 INTEGER(KIND=JPIM),INTENT(IN)    :: K2END 
 !--- locals
 
-INTEGER(KIND=JPIM) :: j1,j2
-REAL(KIND=JPRB) ::    zq5
+INTEGER(KIND=JPIM) :: J1,J2
+REAL(KIND=JPRB) ::    ZQ5
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('QNEGLIMTL',0,ZHOOK_HANDLE)
-do j2=k2ist,k2end
-  do j1=k1ist,k1end
-    zq5 = QNLCURV*(pq5(j1,j2)-QNLMINQ)
+DO J2=K2IST,K2END
+  DO J1=K1IST,K1END
+    ZQ5 = QNLCURV*(PQ5(J1,J2)-QNLMINQ)
 
-    if      (zq5 >  17._JPRB) then
-      pq(j1,j2) = pq(j1,j2)
-    ELSEIF (zq5 < -17._JPRB) then
-      pq(j1,j2) = 0.0_JPRB
-    else
-      pq(j1,j2) = 0.5_JPRB*( tanh(zq5) + 1.0_JPRB )*pq(j1,j2)
-    endif
-  enddo
-enddo
+    IF      (ZQ5 >  17._JPRB) THEN
+      PQ(J1,J2) = PQ(J1,J2)
+    ELSEIF (ZQ5 < -17._JPRB) THEN
+      PQ(J1,J2) = 0.0_JPRB
+    ELSE
+      PQ(J1,J2) = 0.5_JPRB*( TANH(ZQ5) + 1.0_JPRB )*PQ(J1,J2)
+    ENDIF
+  ENDDO
+ENDDO
 
 IF (LHOOK) CALL DR_HOOK('QNEGLIMTL',1,ZHOOK_HANDLE)
-end subroutine qneglimtl
+END SUBROUTINE QNEGLIMTL

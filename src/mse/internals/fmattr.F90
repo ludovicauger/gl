@@ -76,6 +76,7 @@ INTEGER,              INTENT(OUT)::KRESP   ! return-code if problems araised
 !
 INTEGER::IRESP=0,J,ILOGIQ=0,ILUPRI
 CHARACTER(LEN=JPFINL)::YLOCFN,YLOCFN2
+LOGICAL :: LLOPEN
 !
 !*      0.3   Taskcommon for logical units
 !
@@ -116,9 +117,12 @@ ENDIF
 
 DO J=1,JPNXLU
     IF (CNAMFI(J).EQ.CPUDFN) THEN
-       ILOGIQ=J
-       CNAMFI(J)=YLOCFN
-       EXIT
+       INQUIRE (J, OPENED=LLOPEN)
+       IF (.NOT. LLOPEN) THEN
+         ILOGIQ=J
+         CNAMFI(J)=YLOCFN
+         EXIT
+       ENDIF
     ENDIF
 ENDDO
 IF (ILOGIQ.EQ.0) THEN

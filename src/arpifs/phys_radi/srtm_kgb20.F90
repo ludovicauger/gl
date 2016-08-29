@@ -5,17 +5,18 @@ SUBROUTINE SRTM_KGB20
 !     BAND 20:  5150-6150 cm-1 (low - H2O; high - H2O)
 !     Reformatted for F90 by JJMorcrette, ECMWF
 !     G.Mozdzynski March 2011 read constants from files
-
+!     T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      F. Vana  05-Mar-2015  Support for single precision
 !     ------------------------------------------------------------------
 
 USE PARKIND1  , ONLY : JPRB
 USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
 USE YOMLUN    , ONLY : NULRAD
-USE YOMCT0    , ONLY : NPROC
-USE YOMMP0    , ONLY : MYPROC
+USE YOMMP0    , ONLY : NPROC, MYPROC
 USE MPL_MODULE, ONLY : MPL_BROADCAST
 USE YOMTAG    , ONLY : MTAGRAD
-USE YOESRTA20 , ONLY : KA, KB, SELFREF, FORREF, SFLUXREF, RAYL, ABSCH4, LAYREFFR  
+USE YOESRTA20 , ONLY : KA, KB, SELFREF, FORREF, SFLUXREF, RAYL, ABSCH4, LAYREFFR  ,&
+  & KA_D, KB_D
 
 !     ------------------------------------------------------------------
 
@@ -29,7 +30,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SRTM_KGB20',0,ZHOOK_HANDLE)
 
 IF( MYPROC==1 )THEN
-  READ(NULRAD,ERR=1001) KA,KB
+  READ(NULRAD,ERR=1001) KA_D,KB_D
+  KA = REAL(KA_D,JPRB)
+  KB = REAL(KB_D,JPRB)
 ENDIF
 IF( NPROC>1 )THEN
   CALL MPL_BROADCAST (KA,MTAGRAD,1,CDSTRING='SRTM_KGB20:')
@@ -161,6 +164,7 @@ SELFREF(:,16) = (/ &
  & 0.599065E-01_JPRB, 0.548058E-01_JPRB, 0.501394E-01_JPRB, 0.458704E-01_JPRB, 0.419648E-01_JPRB /)  
      
 !     -----------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('SRTM_KGB20',1,ZHOOK_HANDLE)
 RETURN
 

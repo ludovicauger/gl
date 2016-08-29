@@ -8,7 +8,7 @@ SUBROUTINE rttov_get_pc_predictindex( &
             & file_id_pccoef,& 
             & instrument)
 ! Description:
-!   Read channel indices of PC predictor set
+!   Read channel indices of selected PC predictor set
 !
 ! Copyright:
 !    This software was developed within the context of
@@ -21,181 +21,221 @@ SUBROUTINE rttov_get_pc_predictindex( &
 !
 !    Copyright 2010, EUMETSAT, All Rights Reserved.
 !
-! Method:
-!
 ! Current Code Owner: SAF NWP
-!
-! History:
-! Version   Date     Comment
-! -------   ----     -------
-! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
-!
 !
 ! Code Description:
 !   Language:           Fortran 90.
 !   Software Standards: "European Standards for Writing and
 !     Documenting Exchangeable Fortran 90 Code".
-! Imported Parameters:
-#include "throw.h"
-! Imported Type Definitions:
-  USE rttov_types, ONLY : rttov_options
 
+#include "throw.h"
+
+  USE rttov_types, ONLY : rttov_options
   USE parkind1, ONLY : jpim
 !INTF_OFF
   USE rttov_const, ONLY :    & 
        & rttov_magic_string, &
        & rttov_magic_number, &
-       & lensection
+       & lensection,         &
+       & errorstatus_fatal  ! PGI v2013 complains if this is not explicitly USEd
   USE parkind1, ONLY : jprb, jplm
-  use rttov_coef_io_mod, Only : getlun, closelun
+  USE rttov_coef_io_mod, ONLY : getlun, closelun
+!#ifdef _RTTOV_HDF
+!  USE RTTOV_HDF_MOD
+!#endif
 !INTF_ON
   IMPLICIT NONE
-! subroutine arguments
-Integer(Kind=jpim), Intent(out) :: err
-Type(rttov_options),Intent(in)  :: opts
-Integer (Kind=jpim), Pointer    ::predictindex(:)
-Character(len=*),   Intent(in), Optional :: form_pccoef
-Character(len=*),   Intent(in), Optional :: file_pccoef
-Integer(Kind=jpim), Intent(in), Optional :: file_id_pccoef
-Integer(Kind=jpim), Intent(in), Optional :: instrument(3)
-
+INTEGER(KIND=jpim),  INTENT(OUT)          :: err
+TYPE(rttov_options), INTENT(IN)           :: opts
+INTEGER(KIND=jpim),  POINTER              :: predictindex(:)
+CHARACTER(LEN=*),    INTENT(IN), OPTIONAL :: form_pccoef
+CHARACTER(LEN=*),    INTENT(IN), OPTIONAL :: file_pccoef
+INTEGER(KIND=jpim),  INTENT(IN), OPTIONAL :: file_id_pccoef
+INTEGER(KIND=jpim),  INTENT(IN), OPTIONAL :: instrument(3)
 !INTF_END
+
+#include "rttov_errorreport.intfb.h"
 #include "rttov_skipcommentline.intfb.h"
-#include "rttov_findnextsection.intfb.h"
 #include "rttov_cmpuc.intfb.h"
+#include "rttov_findnextsection.intfb.h"
 
-! Local Scalars:
+!#ifdef _RTTOV_HDF
+!#include "rttov_hdf_load.intfb.h"
+!#endif
 
-
-  Integer(Kind=jpim) :: file_id_pccoef1
-  character(len=32)  :: form_pccoef1
+  INTEGER(KIND=jpim) :: file_id_pccoef1
+  CHARACTER(LEN=32)  :: form_pccoef1
+  CHARACTER(LEN=256) :: file_pccoef1
 
   INTEGER(KIND=jpim) :: io_status
-  INTEGER(KIND=jpim) :: i, n
+  INTEGER(KIND=jpim) :: i, m, n
 
-  CHARACTER(LEN = 16) :: bin_check_string
-  REAL(KIND=jprb)     :: bin_check_number
-  REAL(KIND=jprb)     :: bin_check_value
+  CHARACTER(LEN=16)  :: bin_check_string
+  REAL(KIND=jprb)    :: bin_check_number
+  REAL(KIND=jprb)    :: bin_check_value
 
-  INTEGER(KIND=jpim) ::fmv_pc_comp_pc
-  INTEGER(KIND=jpim) ::fmv_pc_sets
-  INTEGER(KIND=jpim) ::fmv_pc_npred
+  INTEGER(KIND=jpim) :: fmv_pc_comp_pc, fmv_pc_cld
+  INTEGER(KIND=jpim) :: fmv_pc_bands, fmv_pc_msets
+  INTEGER(KIND=jpim) :: fmv_pc_mnum, fmv_pc_mchn
+  INTEGER(KIND=jpim) :: fmv_pc_sets, fmv_pc_npred
 
-
-  CHARACTER(LEN = lensection) :: section
+  CHARACTER(LEN=64)  :: dname
+  CHARACTER(LEN=lensection) :: section
 !- End of header --------------------------------------------------------
+
   TRY
 
-  call getlun(err, file_id_pccoef1, form_pccoef1, .false._jplm, "pccoef", file_id_pccoef, file_pccoef, form_pccoef, &
-    instrument )
-  THROW(err.ne.0)
+  IF (opts%rt_ir%addclouds) THEN
+    CALL getlun(err, file_id_pccoef1, file_pccoef1, form_pccoef1, .FALSE._jplm, "pccoefcld",&
+      & file_id_pccoef, file_pccoef, form_pccoef, instrument )
+  ELSE
+    CALL getlun(err, file_id_pccoef1, file_pccoef1, form_pccoef1, .FALSE._jplm, "pccoef",&
+      & file_id_pccoef, file_pccoef, form_pccoef, instrument )
+  ENDIF
+  THROW(err .NE. 0)
 
-!read the file
-  if (rttov_cmpuc(form_pccoef1,"formatted")) then
-  readascii : DO
-    CALL rttov_findnextsection(file_id_pccoef1, io_status, section)
-    IF (io_status < 0) EXIT!end-of-file
+! Read the file
+  IF (rttov_cmpuc(form_pccoef1, "formatted")) THEN
+    readascii : DO
+      CALL rttov_findnextsection(file_id_pccoef1, io_status, section)
+      IF (io_status < 0) EXIT ! end-of-file
 
-    SELECT CASE (Trim(section))
-    CASE ('PRINCOMP_PREDICTORS')
-      CALL rttov_skipcommentline(file_id_pccoef1, ERR)
+      SELECT CASE (TRIM(section))
+      CASE ('PRINCOMP_PREDICTORS')
+        CALL rttov_skipcommentline(file_id_pccoef1, err)
+        THROWM(err .NE. 0, 'io status while reading section '//section)
 
-      THROWM( ERR .NE. 0, 'io status while reading section '//section)
+        READ (file_id_pccoef1, *, iostat=err)fmv_pc_comp_pc
+        THROWM(err .NE. 0, 'io status while reading section '//section)
 
-      READ (file_id_pccoef1,  * , iostat=ERR)fmv_pc_comp_pc
+        READ (file_id_pccoef1, *, iostat=err)fmv_pc_cld
+        THROWM(err .NE. 0, 'io status while reading section '//section)
 
-      THROWM( ERR .NE. 0, 'io status while reading section '//section)
+        READ (file_id_pccoef1, *, iostat=err)fmv_pc_bands
+        THROWM(err .NE. 0, 'io status while reading section '//section)
 
-      READ (file_id_pccoef1,  * , iostat=ERR)fmv_pc_sets
+        READ (file_id_pccoef1, *, iostat=err)fmv_pc_msets
+        THROWM(err .NE. 0, 'io status while reading section '//section)
 
-      THROWM( ERR .NE. 0, 'io status while reading section '//section)
+        READ (file_id_pccoef1, *, iostat=err)fmv_pc_mnum
+        THROWM(err .NE. 0, 'io status while reading section '//section)
 
-! loop on predictor sets
+        READ (file_id_pccoef1, *, iostat=err)fmv_pc_mchn
+        THROWM(err .NE. 0, 'io status while reading section '//section)
 
-      DO n = 1, fmv_pc_sets
+        ! Loop on bands
+        DO m = 1, fmv_pc_bands
+          READ (file_id_pccoef1, *, iostat=err)fmv_pc_sets
+          THROWM(err .NE. 0, 'io status while reading section '//section)
 
-        READ (file_id_pccoef1,  * , iostat=ERR) fmv_pc_npred
+          ! Loop on predictor sets
+          DO n = 1,  fmv_pc_sets
+            READ (file_id_pccoef1, *, iostat=err)fmv_pc_npred
+            THROWM(err .NE. 0, 'io status while reading section '//section)
 
-        THROWM( ERR .NE. 0, 'io status while reading section '//section)
+            CALL rttov_skipcommentline(file_id_pccoef1, err)
+            THROWM(err .NE. 0, 'io status while reading section '//section)
 
-        CALL rttov_skipcommentline(file_id_pccoef1, ERR)
+            ALLOCATE (predictindex(fmv_pc_npred), STAT = err)
+            THROWM(err .NE. 0, "allocation of predictindex array")
 
-        THROWM( ERR .NE. 0, 'io status while reading section '//section)
+            READ (file_id_pccoef1, *, iostat=err)(predictindex(i), i = 1, fmv_pc_npred)
+            THROWM(err .NE. 0, "io status while reading predictindex array")
 
-        ALLOCATE (predictindex(fmv_pc_npred), STAT = ERR)
+            IF (opts%rt_ir%pc%ipcreg == n .AND. opts%rt_ir%pc%ipcbnd == m) EXIT readascii
 
-        THROWM( ERR .NE. 0, "allocation of predictindex arrays")
+            DEALLOCATE (predictindex, STAT = err)
+            THROW(err .NE. 0)
+          ENDDO
+        ENDDO
+        EXIT readascii
 
-        READ (file_id_pccoef1,  * , iostat=ERR)(predictindex(i), i = 1, fmv_pc_npred)
-        THROW(err.ne.0)
+      CASE ('END')
+        EXIT readascii
+      CASE DEFAULT
+        CYCLE readascii
+      END SELECT
 
-        if ( opts%ipcreg == n ) EXIT readascii
+    ENDDO readascii
 
-        DEALLOCATE (predictindex, STAT = ERR)
-        THROW(err.ne.0)
-
-      ENDDO
-      EXIT readascii
-
-    CASE ('END')
-      EXIT readascii
-    CASE DEFAULT
-      CYCLE readascii
-    END SELECT
-
-  ENDDO readascii
-
-  Else
-
-    READ (file_id_pccoef1, iostat=ERR)bin_check_string, bin_check_number
-    THROW( ERR .NE. 0)
+  ELSE IF (rttov_cmpuc(form_pccoef1,"unformatted")) THEN
+    READ (file_id_pccoef1, iostat=err)bin_check_string, bin_check_number
+    THROW(err .NE. 0)
 
     ! Verification of header string
     IF (bin_check_string /= rttov_magic_string) err = errorstatus_fatal
-    THROWM( ERR .NE. 0,'Wrong header string in file')
+    THROWM(err .NE. 0, 'Wrong header string in file')
 
     ! Verification of single/double precision using a 5 digit number
-    ! with exponent 12, which is always Ok for single precision
-    bin_check_value = 1._JPRB - abs(bin_check_number - rttov_magic_number)
+    ! with exponent 12, which is always OK for single precision
+    bin_check_value = 1._JPRB - ABS(bin_check_number - rttov_magic_number)
     IF (bin_check_value > 1.01_JPRB .OR. bin_check_value < 0.99_JPRB) err = errorstatus_fatal
+    THROWM(err .NE. 0, 'File created with a different real precision (R4<->R8)')
 
-    THROWM( ERR .NE. 0,'File created with a different real precision (R4<->R8)')
+    READ (file_id_pccoef1, iostat=err)fmv_pc_comp_pc
+    THROWM(err .NE. 0, "reading fmv_pc_comp_pc")
 
+    READ (file_id_pccoef1, iostat=err)fmv_pc_cld
+    THROWM(err .NE. 0, "reading fmv_pc_cld")
 
-    READ (file_id_pccoef1, iostat=ERR)fmv_pc_comp_pc
+    READ (file_id_pccoef1, iostat=err)fmv_pc_bands
+    THROWM(err .NE. 0, "reading fmv_pc_bands")
 
-    THROWM( ERR .NE. 0, "reading coef_pccomp % fmv_pc_comp_pc")
+    READ (file_id_pccoef1, iostat=err)fmv_pc_msets
+    THROWM(err .NE. 0, "reading fmv_pc_msets")
 
-    READ (file_id_pccoef1, iostat=ERR) fmv_pc_sets
+    READ (file_id_pccoef1, iostat=err)fmv_pc_mnum
+    THROWM(err .NE. 0, "reading fmv_pc_mnum")
 
-    THROWM( ERR .NE. 0, "reading coef_pccomp % fmv_pc_sets")
+    READ (file_id_pccoef1, iostat=err)fmv_pc_mchn
+    THROWM(err .NE. 0, "reading fmv_pc_mchn")
 
-    readbin: DO n = 1, fmv_pc_sets
-      READ (file_id_pccoef1, iostat=ERR) fmv_pc_npred
+    ! Loop on bands
+    readbin: DO m = 1, fmv_pc_bands
+      READ (file_id_pccoef1, iostat=err)fmv_pc_sets
+      THROWM(err .NE. 0, "reading fmv_pc_sets")
 
-      THROWM(err.ne.0,"reading fmv_pc_npred")
+      ! Loop on predictor sets
+      DO n = 1, fmv_pc_sets
+        READ (file_id_pccoef1, iostat=err)fmv_pc_npred
+        THROWM(err .NE. 0, "reading fmv_pc_npred")
 
-      ALLOCATE ( predictindex(fmv_pc_npred), STAT = ERR)
+        ALLOCATE (predictindex(fmv_pc_npred), STAT = err)
+        THROWM(err .NE. 0, "allocation of predictindex array")
 
-      THROWM( ERR .NE. 0, "allocation of predictindex")
+        READ (file_id_pccoef1, iostat=err)(predictindex(i), i = 1, fmv_pc_npred)
+        THROWM(err .NE. 0, "reading predictindex")
 
-      READ (file_id_pccoef1, iostat=ERR)(predictindex(i), i = 1, fmv_pc_npred)
+        IF (opts%rt_ir%pc%ipcreg == n .AND. opts%rt_ir%pc%ipcbnd == m) EXIT readbin
 
-      THROWM(err.ne.0,"reading predictindex")
-
-      if ( opts%ipcreg == n ) Exit readbin
-
-      DEALLOCATE (predictindex, STAT = ERR)
-      THROW(err.ne.0)
+        DEALLOCATE (predictindex, STAT = err)
+        THROW(err .NE. 0)
+      ENDDO
     ENDDO readbin
 
-  EndIf
+  ELSE IF (rttov_cmpuc(form_pccoef1,"hdf5")) THEN
+#ifndef _RTTOV_HDF
+    err = errorstatus_fatal
+    THROWM(err .NE. 0, "This program is not compiled with HDF5 capability; use RTTOV_HDF=1 with Makefile.PL")
+#else
+    CALL OPEN_HDF(.FALSE., err) ! 32 bits - doesn't matter here
+    THROW(err .NE. 0)
+    WRITE(dname,"('/PC/PCREG/',i2.2,'/',i2.2)") opts%rt_ir%pc%ipcbnd, opts%rt_ir%pc%ipcreg
+    CALL RTTOV_HDF_LOAD(err, file_pccoef1, TRIM(dname), PI1 = predictindex, SNAME = 'PREDICTINDEX')
+    THROW(err .NE. 0)
+    CALL CLOSE_HDF( err )
+    THROW(err .NE. 0)
+#endif
+  ELSE
+    err = errorstatus_fatal
+    THROWM(err .NE. 0, "Unknown format "//TRIM(form_pccoef1))
+  ENDIF
 
-  call closelun(err, file_id_pccoef1, file_id_pccoef)
-  THROW(err.ne.0)
+  CALL closelun(err, file_id_pccoef1, file_id_pccoef)
+  THROW(err .NE. 0)
 
-  If(.not. Associated( predictindex ) ) ERR = errorstatus_fatal
-  THROWM(err.ne.0,"PC regression set not found")
+  IF (.NOT. ASSOCIATED(predictindex)) err = errorstatus_fatal
+  THROWM(err .NE. 0, "PC regression set not found")
 
   CATCH
-END SUBROUTINE
+END SUBROUTINE rttov_get_pc_predictindex

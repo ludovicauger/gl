@@ -2,8 +2,6 @@ SUBROUTINE rttov_scale_pccomp_inc( &
             & pccomp_inc,       &
             & factor,           &
             & opts)
-  USE parkind1, ONLY : jpim, jprb
-  USE rttov_types, ONLY : rttov_pccomp, rttov_options
 ! Description:
 !   Scales pcscore, radiance or brightness temperature
 !   increment
@@ -34,18 +32,19 @@ SUBROUTINE rttov_scale_pccomp_inc( &
 !   Software Standards: "European Standards for Writing and
 !     Documenting Exchangeable Fortran 90 Code".
 !
+  USE parkind1, ONLY : jprb
+  USE rttov_types, ONLY : rttov_pccomp, rttov_options
   IMPLICIT NONE
   TYPE(rttov_pccomp),  INTENT(INOUT) :: pccomp_inc
   Real(Kind=jprb)   ,  INTENT(IN)    :: factor
   TYPE(rttov_options), INTENT(IN)    :: opts
 !INTF_END
-  INTEGER(KIND=jpim) :: i
 
-  If(opts%addradrec)Then
-    If (opts%switchrad) Then
+  If(opts%rt_ir%pc%addradrec)Then
+    If (opts%rt_all%switchrad) Then
       pccomp_inc%bt_pccomp    = pccomp_inc%bt_pccomp  * factor
     Else
-      pccomp_inc%clear_pccomp = pccomp_inc%clear_pccomp * factor
+      pccomp_inc%total_pccomp = pccomp_inc%total_pccomp * factor
     End If
   Else
     pccomp_inc%pcscores = pccomp_inc%pcscores * factor

@@ -1,10 +1,11 @@
 !     ######spl
       SUBROUTINE TKE_EPS_SOURCES(KKA,KKU,KKL,KMI,PTKEM,PLM,PLEPS,PDP,  &
-                      PTRH,PRHODJ,PDZZ,PDXX,PDYY,PDZX,PDZY,PZZ,        &
-                      PTSTEP,PIMPL,PEXPL,                              &
-                      HTURBLEN,HTURBDIM,                               &
-                      HFMFILE,HLUOUT,OCLOSE_OUT,OTURB_DIAG,            &
-                      PTP,PRTKES,PRTHLS,PCOEF_DISS                     )
+                    & PTRH,PRHODJ,PDZZ,PDXX,PDYY,PDZX,PDZY,PZZ,        &
+                    & PTSTEP,PIMPL,PEXPL,                              &
+                    & HTURBLEN,HTURBDIM,                               &
+                    & HFMFILE,HLUOUT,OCLOSE_OUT,OTURB_DIAG,            &
+                 & PTP,PRTKES,PRTHLS,PCOEF_DISS,PTDIFF,PTDISS, &
+                 & PEDR,YDDDH)
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##################################################################
@@ -109,6 +110,7 @@
 !!                                              change of YCOMMENT
 !!                     2012-02 Y. Seity,  add possibility to run with reversed 
 !!                                    vertical levels
+!!                     2014-11 Y. Seity,  add output terms for TKE DDHs budgets
 !! --------------------------------------------------------------------------
 !
 !*       0.   DECLARATIONS
@@ -132,6 +134,8 @@ USE MODI_TRIDIAG_TKE
 USE MODI_BUDGET
 USE MODE_FMWRIT
 USE MODI_LES_MEAN_SUBGRID
+!
+USE DDH_MIX, ONLY  : TYP_DDH
 !
 !!!!!AROME!!USE MODE_ll
 !!!!!AROME!!USE MODD_ARGSLIST_ll, ONLY : LIST_ll
@@ -174,6 +178,10 @@ REAL, DIMENSION(:,:,:),  INTENT(INOUT)::  PRTKES       ! RHOD * Jacobian *
                                                        ! TKE at t+deltat
 REAL, DIMENSION(:,:,:),  INTENT(INOUT)::  PRTHLS       ! Source of Theta_l
 REAL, DIMENSION(:,:,:),  INTENT(IN)   ::  PCOEF_DISS   ! 1/(Cph*Exner)
+REAL, DIMENSION(:,:,:),  INTENT(OUT)  ::  PTDIFF     ! Diffusion TKE term
+REAL, DIMENSION(:,:,:),  INTENT(OUT)  ::  PTDISS     ! Dissipation TKE term
+REAL, DIMENSION(:,:,:),  INTENT(OUT)   ::  PEDR         ! EDR 
+TYPE(TYP_DDH), INTENT(INOUT) :: YDDDH
 !
 !
 !
@@ -288,6 +296,8 @@ GTKENEG =  ZRES <= XTKEMIN
 WHERE ( GTKENEG ) 
   ZRES = XTKEMIN
 END WHERE
+
+PTDISS(:,:,:) = - ZFLX(:,:,:)*(PEXPL*PTKEM(:,:,:) + PIMPL*ZRES(:,:,:))
 !
 IF ( LLES_CALL .OR.                         &
      (OTURB_DIAG .AND. OCLOSE_OUT)  ) THEN
@@ -321,27 +331,31 @@ IF (LBUDGET_TKE) THEN
 ! add the dynamical production
 !
   PRTKES(:,:,:) = PRTKES(:,:,:) + PDP(:,:,:) * PRHODJ(:,:,:)
-  CALL BUDGET (PRTKES(:,:,:),5,'DP_BU_RTKE')
+  CALL BUDGET (PRTKES(:,:,:),5,'DP_BU_RTKE',YDDDH)
 !
 ! add the thermal production
 !
   PRTKES(:,:,:) = PRTKES(:,:,:) + PTP(:,:,:) * PRHODJ(:,:,:)
-  CALL BUDGET (PRTKES(:,:,:),5,'TP_BU_RTKE')
+  CALL BUDGET (PRTKES(:,:,:),5,'TP_BU_RTKE',YDDDH)
 !
 ! add the dissipation
 !
 PRTKES(:,:,:) = PRTKES(:,:,:) - XCED * SQRT(PTKEM(:,:,:)) / PLEPS(:,:,:) * &
                 (PEXPL*PTKEM(:,:,:) + PIMPL*ZRES(:,:,:)) * PRHODJ(:,:,:)
-CALL BUDGET (PRTKES(:,:,:),5,'DISS_BU_RTKE')
+CALL BUDGET (PRTKES(:,:,:),5,'DISS_BU_RTKE',YDDDH)
 END IF 
 !
 !*       2.5  computes the final RTKE and stores the whole turbulent transport
 !
+PTDIFF(:,:,:) =  ZRES(:,:,:) / PTSTEP - PRTKES(:,:,:)/PRHODJ(:,:,:) &
+ & - PDP(:,:,:)- PTP(:,:,:) - PTDISS(:,:,:)
+
 PRTKES(:,:,:) = ZRES(:,:,:) * PRHODJ(:,:,:) / PTSTEP
+
 !
 ! stores the whole turbulent transport
 !
-IF (LBUDGET_TKE) CALL BUDGET (PRTKES(:,:,:),5,'TR_BU_RTKE')
+IF (LBUDGET_TKE) CALL BUDGET (PRTKES(:,:,:),5,'TR_BU_RTKE',YDDDH)
 !
 !
 !----------------------------------------------------------------------------
@@ -357,6 +371,10 @@ PRTHLS(:,:,:) = PRTHLS(:,:,:) + XCED * SQRT(PTKEM(:,:,:)) / PLEPS(:,:,:) * &
 !*       4.   STORES SOME DIAGNOSTICS
 !             -----------------------
 !
+PEDR(:,:,:)=XCED * (PTKEM(:,:,:)**1.5) / PLEPS(:,:,:)
+
+
+
 IF ( OTURB_DIAG .AND. OCLOSE_OUT ) THEN
 !
 ! stores the dynamic production 

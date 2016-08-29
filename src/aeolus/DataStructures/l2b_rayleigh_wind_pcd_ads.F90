@@ -11,11 +11,13 @@ module L2B_Rayleigh_Wind_PCD_ADS
   !                          from l2b_mie_wind_pcd_ads.F90
   !  29-Mar-2012 J. de Kloe  Implement AsciiWrite_Flags_Rayl_Wind_QC
   !  09-May-2012 J. de Kloe  define an additional QC flag
+  !  03-Mar-2014 J. de Kloe  move to buffering file IO for binary files
   !
   !  #]
   !  #[ Modules used
   USE l2b_auxpar_datastructure, only: get_scat_ratio_method_text, &
                                       Scat_Ratio_Undefined
+  USE DirectBinaryIO, only: DirectBinaryIO_fileunit_type
   USE EE_CFI_Datatypes, only: &
        ee_bit_set, ee_bit_clear, ee_bit_test, &
        FAdoxy, c_bytelen_FAdoxy,   SetFAdoFull_or_Missing, &
@@ -376,7 +378,8 @@ return
   subroutine Write_Rayleigh_Wind_QC(fileunit, &
                                     Rayleigh_Wind_QC, error_flag)
     !  #[
-    integer,                     intent(in)  :: fileunit
+    !integer,                     intent(in)  :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(Rayleigh_Wind_QC_Type), intent(in)  :: Rayleigh_Wind_QC
     integer,                     intent(out) :: error_flag 
 
@@ -440,7 +443,8 @@ return
   subroutine Read_Rayleigh_Wind_QC(fileunit, &
                                    Rayleigh_Wind_QC, error_flag)
     !  #[
-    integer,                     intent(in)    :: fileunit
+    !integer,                     intent(in)    :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(Rayleigh_Wind_QC_Type), intent(inout) :: Rayleigh_Wind_QC
     integer,                     intent(out)   :: error_flag 
 
@@ -586,7 +590,8 @@ return
   subroutine Write_L2B_Rayleigh_Wind_PCD_ADS(fileunit,&
                                 L2B_Rayleigh_Wind_PCD_ADS,error_flag)
     !  #[
-    integer, intent(in)  :: fileunit                  ! input
+    !integer, intent(in)  :: fileunit                  ! input
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L2B_Rayleigh_Wind_PCD_ADS_type), &
              intent(in)  :: L2B_Rayleigh_Wind_PCD_ADS ! input
     integer, intent(out) :: error_flag                ! output
@@ -624,7 +629,8 @@ return
   subroutine Read_L2B_Rayleigh_Wind_PCD_ADS(fileunit,&
                                 L2B_Rayleigh_Wind_PCD_ADS,error_flag)
     !  #[
-    integer, intent(in)  :: fileunit                  ! input
+    !integer, intent(in)  :: fileunit                  ! input
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L2B_Rayleigh_Wind_PCD_ADS_type), &
              intent(out) :: L2B_Rayleigh_Wind_PCD_ADS ! output
     integer, intent(out) :: error_flag                ! output

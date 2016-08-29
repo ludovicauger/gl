@@ -1,4 +1,4 @@
-SUBROUTINE PRESPFPOS
+SUBROUTINE PRESPFPOS(YDGEOMETRY,YDGFL,YDGFL5,YDSPEC)
 
 !**** *PRESPFPOS*  - Prepare before dynamic post-processing
 
@@ -55,53 +55,61 @@ SUBROUTINE PRESPFPOS
 !      R. El Khatib 22-Mar-2012 Fix uninitialized variables
 !      R. El Khatib 16-Jul-2012 Fullpos move away from STEPO.
 !      R. El Khatib 31-Jul-2012 Split into PREDYNFPOS + PRESPFPOS
+!      R. El khatib 16-May-2014 Optimization of in-line/off-line post-processing reproducibility
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMSP    , ONLY : SPA2     ,SPA3
-USE YOMDIM   , ONLY : NSPEC2
-USE YOMDIMV  , ONLY : NFLEVL
-USE YOMDIMF  , ONLY : NS2D     ,NS3D
+USE GEOMETRY_MOD , ONLY : GEOMETRY
+USE YOMGFL   , ONLY : TGFL
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMDIMF  , ONLY : YRDIMF
 USE YOMMP0   , ONLY : MYSETV
-USE YOMMP    , ONLY : NBSETSP
-USE SURFACE_FIELDS_MIX  , ONLY : YSP_RRD  ,SP_RR
+USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 
 IMPLICIT NONE
 
 !     ------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZSPEC(NSPEC2,NFLEVL*NS3D+NS2D)
+TYPE(GEOMETRY),       INTENT(INOUT) :: YDGEOMETRY
+TYPE(TGFL) ,          INTENT(INOUT) :: YDGFL
+TYPE(TGFL),           INTENT(INOUT) :: YDGFL5
+TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: YDSPEC
+
+
+REAL(KIND=JPRB) :: ZSPEC(YDGEOMETRY%YRDIM%NSPEC2,YDGEOMETRY%YRDIMV%NFLEVL*YRDIMF%NS3D+YRDIMF%NS2D)
 
 INTEGER(KIND=JPIM) :: IFLD, JF, JLEV, JS
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "pksurfa.intfb.h"
 #include "pkspeca.intfb.h"
 #include "spaconvert.intfb.h"
 
 !      -----------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('PRESPFPOS',0,ZHOOK_HANDLE)
-
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(NSPEC2=>YDDIM%NSPEC2, &
+ & NS2D=>YRDIMF%NS2D, NS3D=>YRDIMF%NS3D, &
+ & NFLEVL=>YDDIMV%NFLEVL, &
+ & NBSETSP=>YDMP%NBSETSP)
 !      -----------------------------------------------------------
 
 !*       1.    VARIOUS INITIALIZATION
 !              ----------------------
 
-CALL GSTATS(1776,0)
-
 !   Convert spectral field before packing
-    CALL SPACONVERT(.TRUE.)
+    CALL SPACONVERT(YDGEOMETRY,YDGFL,YDGFL5,.TRUE.,YDSPEC)
+
 !   Packing
     IFLD=0
     DO JF=1,NS3D
       DO JLEV=1,NFLEVL
         IFLD=IFLD+1
         DO JS=1,NSPEC2
-          ZSPEC(JS,IFLD)=SPA3(JLEV,JS,JF)
+          ZSPEC(JS,IFLD)=YDSPEC%SP3D(JLEV,JS,JF)
         ENDDO
       ENDDO
     ENDDO
@@ -109,17 +117,19 @@ CALL GSTATS(1776,0)
       DO JF=1,NS2D
         IFLD=IFLD+1
         DO JS=1,NSPEC2
-          ZSPEC(JS,IFLD)=SPA2(JS,JF)
+          ZSPEC(JS,IFLD)=YDSPEC%SP2D(JS,JF)
         ENDDO
       ENDDO
     ENDIF
-      CALL PKSPECA(ZSPEC,IFLD)
+
+    CALL PKSPECA(YDGEOMETRY,ZSPEC,IFLD)
+
     IFLD=0
     DO JF=1,NS3D
       DO JLEV=1,NFLEVL
         IFLD=IFLD+1
         DO JS=1,NSPEC2
-          SPA3(JLEV,JS,JF)=ZSPEC(JS,IFLD)
+          YDSPEC%SP3D(JLEV,JS,JF)=ZSPEC(JS,IFLD)
         ENDDO
       ENDDO
     ENDDO
@@ -130,18 +140,16 @@ CALL GSTATS(1776,0)
       DO JF=1,NS2D
         IFLD=IFLD+1
         DO JS=1,NSPEC2
-          SPA2(JS,JF)=ZSPEC(JS,IFLD)
+          YDSPEC%SP2D(JS,JF)=ZSPEC(JS,IFLD)
         ENDDO
       ENDDO
     ENDIF
+
 !   Revert conversion of spectral fields
-    CALL SPACONVERT(.FALSE.)
-    IF (YSP_RRD%NUMFLDS > 0) THEN
-      CALL PKSURFA(KN=YSP_RRD%NUMFLDS,P2=SP_RR)
-    ENDIF
+    CALL SPACONVERT(YDGEOMETRY,YDGFL,YDGFL5,.FALSE.,YDSPEC)
 
-CALL GSTATS(1776,1)
-
+END ASSOCIATE
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('PRESPFPOS',1,ZHOOK_HANDLE)
 
 END SUBROUTINE PRESPFPOS

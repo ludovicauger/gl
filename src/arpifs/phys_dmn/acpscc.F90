@@ -82,9 +82,9 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG
-USE YOMPHY   , ONLY : L3MT  ,LSTRAPRO
-USE YOMPHY0  , ONLY : ETKE_GAMD, ETKE_TALPH,ETKE_ALPH0
-USE YOMPHY2  , ONLY : TSPHY
+USE YOMPHY   , ONLY : YRPHY
+USE YOMPHY0  , ONLY : YRPHY0
+USE YOMPHY2  , ONLY : YRPHY2
 
 !-----------------------------------------------------------------------
 
@@ -137,6 +137,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACPSCC',0,ZHOOK_HANDLE)
+ASSOCIATE(ETKE_GAMD=>YRPHY0%ETKE_GAMD, ETKE_TALPH=>YRPHY0%ETKE_TALPH, &
+ & ETKE_ALPH0=>YRPHY0%ETKE_ALPH0, &
+ & TSPHY=>YRPHY2%TSPHY, &
+ & L3MT=>YRPHY%L3MT, LSTRAPRO=>YRPHY%LSTRAPRO)
 !     ------------------------------------------------------------------
 
 ! * Initialization of constants
@@ -238,5 +242,6 @@ DO JLEV=KTDIA,KLEV
 ENDDO
 !     -----------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACPSCC',1,ZHOOK_HANDLE)
 END SUBROUTINE ACPSCC

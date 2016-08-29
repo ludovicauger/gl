@@ -10,7 +10,7 @@ SUBROUTINE ctxgetdb(khandle, kctxid, cdhook, &
  & khdr_min, khdr_max, kall, kpes, &
  & kretcode, &
  & kset_v, ktslot_v, kpoolno_v, kobstype_v, kcodetype_v, ksensor_v, &
- & ksonde_type)
+ & ksonde_type, kang_min, kang_max)
 
 !
 !--- Please note: The use of "kpoolno_v" is not yet implemented
@@ -48,6 +48,7 @@ INTEGER(KIND=JPIM), intent(in)  :: khdr_min, khdr_max, kall, kpes
 INTEGER(KIND=JPIM), intent(out) :: kretcode
 INTEGER(KIND=JPIM), intent(in),OPTIONAL :: kset_v(:), ktslot_v(:), kpoolno_v(:), kobstype_v(:), kcodetype_v(:), ksensor_v(:)
 INTEGER(KIND=JPIM), intent(in),OPTIONAL :: ksonde_type
+REAL(KIND=JPRB), intent(in),OPTIONAL :: kang_min, kang_max
 
 INTEGER(KIND=JPIM) :: j, jloop, jref, imaxview, ireplicate_PE, ich, imaster, ighost
 INTEGER(KIND=JPIM) :: inumview, irows, icols,icase, ira, iret, ipa, istart_col
@@ -140,6 +141,8 @@ if (first_time) then ! outer
   CL_setvars(12) = '$kcodetype_v'
   CL_setvars(13) = '$ksensor_v'
   CL_setvars(14) = '$sonde_type'
+  CL_setvars(15) = '$kang_min'
+  CL_setvars(16) = '$kang_max'
 
   first_time = .FALSE.
 !$OMP FLUSH(first_time)
@@ -373,6 +376,19 @@ if (present(ksonde_type)) then
   idxvar(inumvar) = 8 + ioff + 1 ! Index to CL_setvars, where '$sonde_type' is situated
   zvalues(inumvar) = ksonde_type
 endif
+
+if (present(kang_min)) then
+  inumvar = inumvar + 1
+  idxvar(inumvar) = 8 + ioff + 2! Index to CL_setvars, where '$kang_min' is situated
+  zvalues(inumvar) = kang_min
+endif
+
+if (present(kang_max)) then
+  inumvar = inumvar + 1
+  idxvar(inumvar) = 8 + ioff + 3 ! Index to CL_setvars, where '$kang_max' is situated
+  zvalues(inumvar) = kang_max
+endif
+
 
 !== Perform SELECT ==
 

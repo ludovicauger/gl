@@ -56,6 +56,9 @@ module L1B_SPH
   ! 03-Nov-2011  J. de Kloe   remove workarounds
   ! 16-Feb-2012  J. de kloe   simplify Get_ByteSize* functions
   ! 27-Nov-2012  J. de Kloe   remove no longer needed init_KVT_module routine
+  ! 06-Mar-2014  J. de Kloe   move to buffering file IO for binary files
+  ! 08-Apr-2014  J. de Kloe   adapt to L1B v6.03 file format
+  ! 20-Feb-2015  M. Rennie    adapt to L1B v6.04 file format
   !
   !  #] 
   !  #[ Modules used
@@ -83,9 +86,11 @@ module L1B_SPH
                         read_kvt_string, read_spare_kvt_string, &
                         Compare_XML_to_KVT_item_Repl, write_kvt_string, &
                         write_spare_kvt_string
+  USE DirectBinaryIO, only: DirectBinaryIO_fileunit_type, &
+                            GetFilePointer
   USE ErrorHandler, only: no_error, error_allocate, error_programming, &
                           error_reading_file, error_writing_file
-  USE Numerics, only: i8_, i4_
+  USE Numerics, only: i8_
   USE Compiler_Features, only: newline
   !  #]
   !  #[ Type definitions and parameters
@@ -129,6 +134,15 @@ module L1B_SPH
   character(len=maxlen_DS_Name) ,parameter :: L1B_DS_Name_Geoid_Model=&
                                               "Geoid_Model"
 
+  !  These reference DSD are introduced in L1B v6.04
+  character(len=maxlen_DS_Name) ,parameter :: L1B_DS_Name_HBE=&
+                                              "Harmonic_Bias_Estimation"
+  character(len=maxlen_DS_Name) ,parameter :: L1B_DS_Name_RDB=&
+                                              "Range_Dependent_Bias"
+  character(len=maxlen_DS_Name) ,parameter :: L1B_DS_Name_DCMZ=&
+                                              "Dark_Current_Memory_Zone"
+  
+
   ! Types (Annotation/Measurement) of attached datasets in L1B products
   character(len=maxlen_DS_Type) ,parameter :: L1B_DS_Type_Geolocation_ADS     = "A"
   character(len=maxlen_DS_Type) ,parameter :: L1B_DS_Type_Prod_Conf_Data_ADS  = "A"
@@ -147,13 +161,16 @@ module L1B_SPH
   character(len=maxlen_DS_Type) ,parameter :: L1B_DS_Type_Orbit_Scenario_File = "R"
   character(len=maxlen_DS_Type) ,parameter :: L1B_DS_Type_DEM                 = "R"
   character(len=maxlen_DS_Type) ,parameter :: L1B_DS_Type_Geoid_Model         = "R"
+  character(len=maxlen_DS_Type) ,parameter :: L1B_DS_Type_HBE                 = "R"
+  character(len=maxlen_DS_Type) ,parameter :: L1B_DS_Type_RDB                 = "R"
+  character(len=maxlen_DS_Type) ,parameter :: L1B_DS_Type_DCMZ                = "R"
 
   integer,          parameter :: maxlen_SPH_Descriptor = 28
   ! these next 2 seem to be FAdo76
   integer,          parameter :: maxlen_Sat_Track = 15
   integer,          parameter :: maxlen_Base_Laser_Frequency = 15
-  character(len=2), parameter :: Num_DSD_string_L1B = "17"
-  integer,          parameter :: Num_DSD_L1B = 17
+  character(len=2), parameter :: Num_DSD_string_L1B = "20"
+  integer,          parameter :: Num_DSD_L1B = 20
   integer,          parameter :: Num_DS_L1B = 8 ! used by the l1b writer
 
   TYPE L1B_SPH_type ! see section 6.2 of the L1B_iodd_2.1
@@ -188,11 +205,11 @@ module L1B_SPH
      ! this one was renamed in v5.02. Old name: Num_of_Rayleigh_Grnd_Echo_Bins
      character(len=maxlen_IntAl)          :: Num_Rayl_Meas_Ground_Echo_Det
      ! Spare 4 (KVT length 100)
-     character(len=maxlen_IntAl)          :: Tnum_of_Meas_Laser_Fr_Unlocked
-     character(len=maxlen_IntAl)          :: Tnum_of_Ref_Pls_Lsr_Fr_Unlocked
+     character(len=maxlen_IntAl)          :: Tnum_of_Meas_Invalid
+     character(len=maxlen_IntAl)          :: Tnum_of_Pls_valid_st_flag_false
      character(len=maxlen_IntAl)          :: Tnum_of_Sat_Not_on_Target_Meas
-     character(len=maxlen_IntAl)          :: Tnum_of_Corrupt_Mie_Meas
-     character(len=maxlen_IntAl)          :: Tnum_of_Corrupt_Rayleigh_Meas
+     character(len=maxlen_IntAl)          :: Tnum_of_Corrupt_Mie_Meas_Bins
+     character(len=maxlen_IntAl)          :: Tnum_of_Corrupt_Rayl_Meas_Bins
      character(len=maxlen_IntAl)          :: Tnum_of_Corrupt_Mie_Ref_Pulses
      character(len=maxlen_IntAl)          :: Tnum_of_Corr_Rayleigh_Ref_Pulss
      ! added in L1B v1.04:
@@ -218,6 +235,10 @@ module L1B_SPH
      TYPE(DSD_type), pointer :: Orbit_Scenario_File_DSD
      TYPE(DSD_type), pointer :: Digital_Elevation_Model_DSD ! added in v1.06
      TYPE(DSD_type), pointer :: Geoid_Model_DSD
+     TYPE(DSD_type), pointer :: HBE_DSD ! added in v6.04
+     TYPE(DSD_type), pointer :: RDB_DSD ! added in v6.04
+     TYPE(DSD_type), pointer :: DCMZ_DSD ! added in v6.04
+
      !
   END TYPE L1B_SPH_type
     !  #]
@@ -339,11 +360,11 @@ contains
     ! Spare 4
 
     call SetIntAl(missing_indicator_IntAl,&
-                  L1B_SPH%Tnum_of_Meas_Laser_Fr_Unlocked,error_flag)
+                  L1B_SPH%Tnum_of_Meas_Invalid,error_flag)
     IF (error_flag .ne. no_error) goto 999
 
     call SetIntAl(missing_indicator_IntAl,&
-                  L1B_SPH%Tnum_of_Ref_Pls_Lsr_Fr_Unlocked,error_flag)
+                  L1B_SPH%Tnum_of_Pls_valid_st_flag_false,error_flag)
     IF (error_flag .ne. no_error) goto 999
 
     call SetIntAl(missing_indicator_IntAl,&
@@ -351,11 +372,11 @@ contains
     IF (error_flag .ne. no_error) goto 999
 
     call SetIntAl(missing_indicator_IntAl,&
-                  L1B_SPH%Tnum_of_Corrupt_Mie_Meas,error_flag)
+                  L1B_SPH%Tnum_of_Corrupt_Mie_Meas_Bins,error_flag)
     IF (error_flag .ne. no_error) goto 999
 
     call SetIntAl(missing_indicator_IntAl,&
-                  L1B_SPH%Tnum_of_Corrupt_Rayleigh_Meas,error_flag)
+                  L1B_SPH%Tnum_of_Corrupt_Rayl_Meas_Bins,error_flag)
     IF (error_flag .ne. no_error) goto 999
 
     call SetIntAl(missing_indicator_IntAl,&
@@ -372,7 +393,7 @@ contains
 
     ! Spare 5
 
-    ! the list of 14 DSD's
+    ! the list of 20 DSD's
     nullify(L1B_SPH%Geolocation_DSD)
     nullify(L1B_SPH%Product_Conf_Data_DSD)
     nullify(L1B_SPH%Ground_Wind_Detection_DSD)
@@ -390,6 +411,9 @@ contains
     nullify(L1B_SPH%Orbit_Scenario_File_DSD)
     nullify(L1B_SPH%Digital_Elevation_Model_DSD)
     nullify(L1B_SPH%Geoid_Model_DSD)
+    nullify(L1B_SPH%HBE_DSD)
+    nullify(L1B_SPH%RDB_DSD)
+    nullify(L1B_SPH%DCMZ_DSD)
     
     return
 
@@ -551,30 +575,30 @@ contains
 
     ! Spare 4
 
-    txt = L1B_SPH%Tnum_of_Meas_Laser_Fr_Unlocked
+    txt = L1B_SPH%Tnum_of_Meas_Invalid
     IF (len_trim(txt).eq.0) txt = "[empty]"
      write(fileunit,"(a)",err=999) &
-          trim(prefix)//"%Tnum_of_Meas_Laser_Fr_Unlocked  = "//trim(txt)
+          trim(prefix)//"%Tnum_of_Meas_Invalid            = "//trim(txt)
 
-    txt = L1B_SPH%Tnum_of_Ref_Pls_Lsr_Fr_Unlocked
+    txt = L1B_SPH%Tnum_of_Pls_valid_st_flag_false
     IF (len_trim(txt).eq.0) txt = "[empty]"
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Tnum_of_Ref_Pls_Lsr_Fr_Unlocked  = "//trim(txt)
+         trim(prefix)//"%Tnum_of_Pls_valid_st_flag_false  = "//trim(txt)
 
     txt = L1B_SPH%Tnum_of_Sat_Not_on_Target_Meas
     IF (len_trim(txt).eq.0) txt = "[empty]"
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Tnum_of_Sat_Not_on_Target_Meas   = "//trim(txt)
 
-    txt = L1B_SPH%Tnum_of_Corrupt_Mie_Meas
+    txt = L1B_SPH%Tnum_of_Corrupt_Mie_Meas_Bins
     IF (len_trim(txt).eq.0) txt = "[empty]"
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Tnum_of_Corrupt_Mie_Meas         = "//trim(txt)
+         trim(prefix)//"%Tnum_of_Corrupt_Mie_Meas_Bins    = "//trim(txt)
 
-    txt = L1B_SPH%Tnum_of_Corrupt_Rayleigh_Meas
+    txt = L1B_SPH%Tnum_of_Corrupt_Rayl_Meas_Bins
     IF (len_trim(txt).eq.0) txt = "[empty]"
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Tnum_of_Corrupt_Rayleigh_Meas    = "//trim(txt)
+         trim(prefix)//"%Tnum_of_Corrupt_Rayl_Meas_Bins   = "//trim(txt)
 
     txt = L1B_SPH%Tnum_of_Corrupt_Mie_Ref_Pulses
     IF (len_trim(txt).eq.0) txt = "[empty]"
@@ -663,6 +687,18 @@ contains
 
     call AsciiWrite_DSD(L1B_SPH%Geoid_Model_DSD,fileunit,&
          trim(prefix)//"%Geoid_Model_DSD",error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call AsciiWrite_DSD(L1B_SPH%HBE_DSD,fileunit,&
+         trim(prefix)//"%HBE_DSD",error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call AsciiWrite_DSD(L1B_SPH%RDB_DSD,fileunit,&
+         trim(prefix)//"%RDB_DSD",error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call AsciiWrite_DSD(L1B_SPH%DCMZ_DSD,fileunit,&
+         trim(prefix)//"%DCMZ_DSD",error_flag)
     IF (error_flag .ne. no_error) return
 
     return
@@ -763,6 +799,21 @@ contains
        nullify(L1B_SPH%Geoid_Model_DSD)
     END IF
 
+    IF (associated(L1B_SPH%HBE_DSD)) THEN
+       deallocate(L1B_SPH%HBE_DSD)
+       nullify(L1B_SPH%HBE_DSD)
+    END IF
+
+    IF (associated(L1B_SPH%RDB_DSD)) THEN
+       deallocate(L1B_SPH%RDB_DSD)
+       nullify(L1B_SPH%RDB_DSD)
+    END IF
+
+    IF (associated(L1B_SPH%DCMZ_DSD)) THEN
+       deallocate(L1B_SPH%DCMZ_DSD)
+       nullify(L1B_SPH%DCMZ_DSD)
+    END IF
+
   end subroutine Delete_L1B_SPH
     !  #]
   subroutine fill_L1B_SPH_items(L1B_SPH,&
@@ -775,9 +826,9 @@ contains
        Num_of_Rayleigh_Meas_Used, Num_of_Mie_Ref_Pulses_Used,&
        Num_of_Rayleigh_Ref_Pulses_Used, Num_of_Mie_Zero_Wind_Detected,&
        Num_of_Rayleigh_Zero_Wind_Det, Num_Mie_Meas_Ground_Echo_Det,&
-       Num_Rayl_Meas_Ground_Echo_Det, Tnum_of_Meas_Laser_Fr_Unlocked,&
-       Tnum_of_Ref_Pls_Lsr_Fr_Unlocked, Tnum_of_Sat_Not_on_Target_Meas,&
-       Tnum_of_Corrupt_Mie_Meas, Tnum_of_Corrupt_Rayleigh_Meas,&
+       Num_Rayl_Meas_Ground_Echo_Det, Tnum_of_Meas_Invalid,&
+       Tnum_of_Pls_valid_st_flag_false, Tnum_of_Sat_Not_on_Target_Meas,&
+       Tnum_of_Corrupt_Mie_Meas_Bins, Tnum_of_Corrupt_Rayl_Meas_Bins,&
        Tnum_of_Corrupt_Mie_Ref_Pulses, Tnum_of_Corr_Rayleigh_Ref_Pulss,&
        NF_Order, error_flag)
     !  #[
@@ -805,11 +856,11 @@ contains
     integer(IntAl),  intent(in)          :: Num_of_Rayleigh_Zero_Wind_Det
     integer(IntAl),  intent(in)          :: Num_Mie_Meas_Ground_Echo_Det
     integer(IntAl),  intent(in)          :: Num_Rayl_Meas_Ground_Echo_Det
-    integer(IntAl),  intent(in)          :: Tnum_of_Meas_Laser_Fr_Unlocked
-    integer(IntAl),  intent(in)          :: Tnum_of_Ref_Pls_Lsr_Fr_Unlocked
+    integer(IntAl),  intent(in)          :: Tnum_of_Meas_Invalid
+    integer(IntAl),  intent(in)          :: Tnum_of_Pls_valid_st_flag_false
     integer(IntAl),  intent(in)          :: Tnum_of_Sat_Not_on_Target_Meas
-    integer(IntAl),  intent(in)          :: Tnum_of_Corrupt_Mie_Meas
-    integer(IntAl),  intent(in)          :: Tnum_of_Corrupt_Rayleigh_Meas
+    integer(IntAl),  intent(in)          :: Tnum_of_Corrupt_Mie_Meas_Bins
+    integer(IntAl),  intent(in)          :: Tnum_of_Corrupt_Rayl_Meas_Bins
     integer(IntAl),  intent(in)          :: Tnum_of_Corrupt_Mie_Ref_Pulses
     integer(IntAl),  intent(in)          :: Tnum_of_Corr_Rayleigh_Ref_Pulss
     integer(IntAl),  intent(in)          :: NF_Order
@@ -925,24 +976,24 @@ contains
          L1B_SPH%Num_Rayl_Meas_Ground_Echo_Det,error_flag)
     IF (error_flag .ne. no_error) return
 
-    call SetIntAl(Tnum_of_Meas_Laser_Fr_Unlocked,&
-         L1B_SPH%Tnum_of_Meas_Laser_Fr_Unlocked,error_flag)
+    call SetIntAl(Tnum_of_Meas_Invalid,&
+         L1B_SPH%Tnum_of_Meas_Invalid,error_flag)
     IF (error_flag .ne. no_error) return
 
-    call SetIntAl(Tnum_of_Ref_Pls_Lsr_Fr_Unlocked,&
-         L1B_SPH%Tnum_of_Ref_Pls_Lsr_Fr_Unlocked,error_flag)
+    call SetIntAl(Tnum_of_Pls_valid_st_flag_false,&
+         L1B_SPH%Tnum_of_Pls_valid_st_flag_false,error_flag)
     IF (error_flag .ne. no_error) return
 
     call SetIntAl(Tnum_of_Sat_Not_on_Target_Meas,&
          L1B_SPH%Tnum_of_Sat_Not_on_Target_Meas,error_flag)
     IF (error_flag .ne. no_error) return
 
-    call SetIntAl(Tnum_of_Corrupt_Mie_Meas,&
-         L1B_SPH%Tnum_of_Corrupt_Mie_Meas,error_flag)
+    call SetIntAl(Tnum_of_Corrupt_Mie_Meas_Bins,&
+         L1B_SPH%Tnum_of_Corrupt_Mie_Meas_Bins,error_flag)
     IF (error_flag .ne. no_error) return
 
-    call SetIntAl(Tnum_of_Corrupt_Rayleigh_Meas,&
-         L1B_SPH%Tnum_of_Corrupt_Rayleigh_Meas,error_flag)
+    call SetIntAl(Tnum_of_Corrupt_Rayl_Meas_Bins,&
+         L1B_SPH%Tnum_of_Corrupt_Rayl_Meas_Bins,error_flag)
     IF (error_flag .ne. no_error) return
 
     call SetIntAl(Tnum_of_Corrupt_Mie_Ref_Pulses,&
@@ -1110,14 +1161,14 @@ contains
     IF (error_flag .ne. no_error) return
 
     call xml_add_SPH_item(xml_tree, path_in, &
-                          "Total_Num_of_Measurement_Laser_Freq_Unlocked",&
-                          Remove_Plus_Sign(L1B_SPH%Tnum_of_Meas_Laser_Fr_Unlocked),&
+                          "Total_Num_of_Measurement_Invalid",&
+                          Remove_Plus_Sign(L1B_SPH%Tnum_of_Meas_Invalid),&
                           error_flag )
     IF (error_flag .ne. no_error) return
 
     call xml_add_SPH_item(xml_tree, path_in, &
-                          "Total_Num_of_Reference_Pulse_Laser_Freq_Unlocked",&
-                          Remove_Plus_Sign(L1B_SPH%Tnum_of_Ref_Pls_Lsr_Fr_Unlocked),&
+                          "Total_Num_of_Pulse_Validity_Status_Flag_False",&
+                          Remove_Plus_Sign(L1B_SPH%Tnum_of_Pls_valid_st_flag_false),&
                           error_flag )
     IF (error_flag .ne. no_error) return
 
@@ -1129,14 +1180,14 @@ contains
 
 
     call xml_add_SPH_item(xml_tree, path_in, &
-                          "Total_Num_of_Corrupt_Mie_Measurements",&
-                          Remove_Plus_Sign(L1B_SPH%Tnum_of_Corrupt_Mie_Meas),&
+                          "Total_Num_of_Corrupt_Mie_Measurement_Bins",&
+                          Remove_Plus_Sign(L1B_SPH%Tnum_of_Corrupt_Mie_Meas_Bins),&
                           error_flag )
     IF (error_flag .ne. no_error) return
 
     call xml_add_SPH_item(xml_tree, path_in, &
-                          "Total_Num_of_Corrupt_Rayleigh_Measurements",&
-                          Remove_Plus_Sign(L1B_SPH%Tnum_of_Corrupt_Rayleigh_Meas),&
+                          "Total_Num_of_Corrupt_Rayleigh_Measurement_Bins",&
+                          Remove_Plus_Sign(L1B_SPH%Tnum_of_Corrupt_Rayl_Meas_Bins),&
                           error_flag )
     IF (error_flag .ne. no_error) return
 
@@ -1256,6 +1307,21 @@ contains
 
     which_DSD = which_DSD + 1
     call Add_DSD_to_xml_SPH(xml_tree, path_in,L1B_SPH%Geoid_Model_DSD, &
+                            which_DSD, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    which_DSD = which_DSD + 1
+    call Add_DSD_to_xml_SPH(xml_tree, path_in,L1B_SPH%HBE_DSD, &
+                            which_DSD, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    which_DSD = which_DSD + 1
+    call Add_DSD_to_xml_SPH(xml_tree, path_in,L1B_SPH%RDB_DSD, &
+                            which_DSD, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    which_DSD = which_DSD + 1
+    call Add_DSD_to_xml_SPH(xml_tree, path_in,L1B_SPH%DCMZ_DSD, &
                             which_DSD, error_flag)
     IF (error_flag .ne. no_error) return
 
@@ -1510,18 +1576,18 @@ contains
     ! Spare_4: no need to read this one
 
     path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Total_Num_of_Measurement_Laser_Freq_Unlocked"
+         "/Total_Num_of_Measurement_Invalid"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
-    L1B_SPH%Tnum_of_Meas_Laser_Fr_Unlocked = &
+    L1B_SPH%Tnum_of_Meas_Invalid = &
          check_length_xml_item(text,path,maxlen_IntAl,&
                                "Get_L1B_SPH_from_xml_tree")
 
     path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Total_Num_of_Reference_Pulse_Laser_Freq_Unlocked"
+         "/Total_Num_of_Pulse_Validity_Status_Flag_False"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
-    L1B_SPH%Tnum_of_Ref_Pls_Lsr_Fr_Unlocked = &
+    L1B_SPH%Tnum_of_Pls_valid_st_flag_false = &
          check_length_xml_item(text,path,maxlen_IntAl,&
                                "Get_L1B_SPH_from_xml_tree")
 
@@ -1534,18 +1600,18 @@ contains
                                "Get_L1B_SPH_from_xml_tree")
 
     path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Total_Num_of_Corrupt_Mie_Measurements"
+         "/Total_Num_of_Corrupt_Mie_Measurement_Bins"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
-    L1B_SPH%Tnum_of_Corrupt_Mie_Meas = &
+    L1B_SPH%Tnum_of_Corrupt_Mie_Meas_Bins = &
          check_length_xml_item(text,path,maxlen_IntAl,&
                                "Get_L1B_SPH_from_xml_tree")
 
     path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
-         "/Total_Num_of_Corrupt_Rayleigh_Measurements"
+         "/Total_Num_of_Corrupt_Rayleigh_Measurement_Bins"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
-    L1B_SPH%Tnum_of_Corrupt_Rayleigh_Meas = &
+    L1B_SPH%Tnum_of_Corrupt_Rayl_Meas_Bins = &
          check_length_xml_item(text,path,maxlen_IntAl,&
                                "Get_L1B_SPH_from_xml_tree")
 
@@ -1576,7 +1642,7 @@ contains
     ! Spare_5: no need to read this one
 
     ! check the count arribute for the List_of_Dsds tag
-    expected_dsd_count = "17"
+    expected_dsd_count = "20"
     path = trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//"/List_of_Dsds"
 
     call xml_tree_read_string_attribute(xml_tree,path,"count",attr_value,&
@@ -1949,6 +2015,69 @@ contains
                                error_flag)
     IF (error_flag .ne. no_error) return
     !  #]
+    !  #[ DSD 18 HBE_DSD
+    which_DSD = which_DSD + 1
+    IF (.not.associated(L1B_SPH%HBE_DSD)) THEN
+       allocate(L1B_SPH%HBE_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          error_flag = error_allocate
+          return
+       END IF
+
+       call Init_DSD(L1B_SPH%HBE_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
+
+    ! get the DSD from the xml_tree structure
+    call Get_DSD_from_xml_tree(xml_tree,path_in,&
+                               L1B_SPH%HBE_DSD,which_DSD,&
+                               L1B_DS_Name_HBE, &
+                               L1B_DS_Type_HBE, &
+                               error_flag)
+    IF (error_flag .ne. no_error) return
+    !  #]
+    !  #[ DSD 19 RDB_DSD
+    which_DSD = which_DSD + 1
+    IF (.not.associated(L1B_SPH%RDB_DSD)) THEN
+       allocate(L1B_SPH%RDB_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          error_flag = error_allocate
+          return
+       END IF
+  
+       call Init_DSD(L1B_SPH%RDB_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
+    
+    ! get the DSD from the xml_tree structure
+    call Get_DSD_from_xml_tree(xml_tree,path_in,&
+                               L1B_SPH%RDB_DSD,which_DSD,&
+                               L1B_DS_Name_RDB, &
+                               L1B_DS_Type_RDB, &
+                               error_flag)
+    IF (error_flag .ne. no_error) return
+    !  #]
+    !  #[ DSD 20 DCMZ_DSD
+    which_DSD = which_DSD + 1
+    IF (.not.associated(L1B_SPH%DCMZ_DSD)) THEN
+       allocate(L1B_SPH%DCMZ_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          error_flag = error_allocate
+          return 
+       END IF
+  
+       call Init_DSD(L1B_SPH%DCMZ_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
+    
+    ! get the DSD from the xml_tree structure
+    call Get_DSD_from_xml_tree(xml_tree,path_in,&   
+                               L1B_SPH%DCMZ_DSD,which_DSD,&
+                               L1B_DS_Name_DCMZ, &
+                               L1B_DS_Type_DCMZ, &
+                               error_flag)
+    IF (error_flag .ne. no_error) return
+    !  #]
 
     return
 
@@ -1958,14 +2087,16 @@ contains
   subroutine Write_L1B_SPH_to_KVT(L1B_SPH, fileunit, error_flag)
     !  #[ write the specific product header (KVT values)
     TYPE(L1B_SPH_type), pointer     :: L1B_SPH      ! input
-    integer,            intent(in)  :: fileunit     ! input
+    !integer,            intent(in)  :: fileunit     ! input
+    TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit
     integer,            intent(out) :: error_flag   ! output
 
     ! local variables
     character(len=64) :: var_name
     character(len=64) :: var_value
     character(len=64) :: phys_unit
-    integer           :: max_value_length,begpos,endpos
+    integer           :: max_value_length
+    integer(i8_)      :: begpos,endpos
     integer(IntAl)    :: size_SPH_calc
     !integer(IntAl)    :: num_value_IntAl
     !real(FAdoxy)      :: num_value_FAdoxy
@@ -1990,7 +2121,9 @@ contains
     END IF
 
     ! save start position
-    inquire(unit=fileunit,nextrec=begpos)
+    !inquire(unit=fileunit,nextrec=begpos)
+    call GetFilePointer(fileunit,begpos,error_flag)
+    IF (error_flag .ne. no_error) goto 998
 
     !  #[ SPH_Descriptor 
     var_name="SPH_DESCRIPTOR"
@@ -2264,22 +2397,22 @@ contains
     IF (error_flag .ne. no_error) goto 998
     !  #]
 
-    !  #[ Tnum_of_Meas_Laser_Fr_Unlocked
-    var_name="TOTAL_NUM_OF_MEASUREMENT_LASER_FREQ_UNLOCKED"
+    !  #[ Tnum_of_Meas_Invalid
+    var_name="TOTAL_NUM_OF_MEASUREMENT_INVALID"
     max_value_length=maxlen_IntAl  ! =11
-    call verify_correct_kvt_format(L1B_SPH%Tnum_of_Meas_Laser_Fr_Unlocked,&
-         'IntAl','L1B_SPH%Tnum_of_Meas_Laser_Fr_Unlocked',&
+    call verify_correct_kvt_format(L1B_SPH%Tnum_of_Meas_Invalid,&
+         'IntAl','L1B_SPH%Tnum_of_Meas_Invalid',&
          verified_str_value_IntAl,error_flag)
     IF (error_flag .ne. no_error) goto 998
     call write_kvt_string(fileunit,var_name,verified_str_value_IntAl, &
                           max_value_length,error_flag)
     IF (error_flag .ne. no_error) goto 998
     !  #]
-    !  #[ Tnum_of_Ref_Pls_Lsr_Fr_Unlocked
-    var_name="TOTAL_NUM_OF_REFERENCE_PULSE_LASER_FREQ_UNLOCKED"
+    !  #[ Tnum_of_Pls_valid_st_flag_false
+    var_name="TOTAL_NUM_OF_PULSE_VALIDITY_STATUS_FLAG_FALSE"
     max_value_length=maxlen_IntAl  ! =11
-    call verify_correct_kvt_format(L1B_SPH%Tnum_of_Ref_Pls_Lsr_Fr_Unlocked,&
-         'IntAl','L1B_SPH%Tnum_of_Ref_Pls_Lsr_Fr_Unlocked',&
+    call verify_correct_kvt_format(L1B_SPH%Tnum_of_Pls_valid_st_flag_false,&
+         'IntAl','L1B_SPH%Tnum_of_Pls_valid_st_flag_false',&
          verified_str_value_IntAl,error_flag)
     IF (error_flag .ne. no_error) goto 998
     call write_kvt_string(fileunit,var_name,verified_str_value_IntAl, &
@@ -2297,22 +2430,22 @@ contains
                           max_value_length,error_flag)
     IF (error_flag .ne. no_error) goto 998
     !  #]
-    !  #[ Tnum_of_Corrupt_Mie_Meas
-    var_name="TOTAL_NUM_OF_CORRUPT_MIE_MEASUREMENTS"
+    !  #[ Tnum_of_Corrupt_Mie_Meas_Bins
+    var_name="TOTAL_NUM_OF_CORRUPT_MIE_MEASUREMENT_BINS"
     max_value_length=maxlen_IntAl  ! =11
-    call verify_correct_kvt_format(L1B_SPH%Tnum_of_Corrupt_Mie_Meas,&
-         'IntAl','L1B_SPH%Tnum_of_Corrupt_Mie_Meas',&
+    call verify_correct_kvt_format(L1B_SPH%Tnum_of_Corrupt_Mie_Meas_Bins,&
+         'IntAl','L1B_SPH%Tnum_of_Corrupt_Mie_Meas_Bins',&
          verified_str_value_IntAl,error_flag)
     IF (error_flag .ne. no_error) goto 998
     call write_kvt_string(fileunit,var_name,verified_str_value_IntAl, &
                           max_value_length,error_flag)
     IF (error_flag .ne. no_error) goto 998
     !  #]
-    !  #[ Tnum_of_Corrupt_Rayleigh_Meas
-    var_name="TOTAL_NUM_OF_CORRUPT_RAYLEIGH_MEASUREMENTS"
+    !  #[ Tnum_of_Corrupt_Rayl_Meas_Bins
+    var_name="TOTAL_NUM_OF_CORRUPT_RAYLEIGH_MEASUREMENT_BINS"
     max_value_length=maxlen_IntAl  ! =11
-    call verify_correct_kvt_format(L1B_SPH%Tnum_of_Corrupt_Rayleigh_Meas,&
-         'IntAl','L1B_SPH%Tnum_of_Corrupt_Rayleigh_Meas',&
+    call verify_correct_kvt_format(L1B_SPH%Tnum_of_Corrupt_Rayl_Meas_Bins,&
+         'IntAl','L1B_SPH%Tnum_of_Corrupt_Rayl_Meas_Bins',&
          verified_str_value_IntAl,error_flag)
     IF (error_flag .ne. no_error) goto 998
     call write_kvt_string(fileunit,var_name,verified_str_value_IntAl, &
@@ -2426,9 +2559,23 @@ contains
     ! Write Geoid_Model_DSD
     call Write_DSD_to_KVT(L1B_SPH%Geoid_Model_DSD,fileunit,error_flag)
     IF (error_flag .ne. no_error) goto 998
+
+    ! Write HBE_DSD
+    call Write_DSD_to_KVT(L1B_SPH%HBE_DSD,fileunit,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+
+    ! Write RDB_DSD
+    call Write_DSD_to_KVT(L1B_SPH%RDB_DSD,fileunit,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+
+    ! Write DCMZ_DSD
+    call Write_DSD_to_KVT(L1B_SPH%DCMZ_DSD,fileunit,error_flag)
+    IF (error_flag .ne. no_error) goto 998
     
     ! save end position
-    inquire(unit=fileunit,nextrec=endpos)
+    !inquire(unit=fileunit,nextrec=endpos)
+    call GetFilePointer(fileunit,endpos,error_flag)
+    IF (error_flag .ne. no_error) goto 998
 
     ! calculate L1B SPH Size
     size_SPH_calc = int(endpos-begpos,IntAl)
@@ -2475,7 +2622,8 @@ contains
     ! lines 340-620    
 
     TYPE(L1B_SPH_type), pointer     :: SPH
-    integer,            intent(in)  :: fileunit
+    !integer,            intent(in)  :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit
     integer,            intent(out) :: error_flag
     logical, optional,  intent(in)  :: Compare
 
@@ -2486,7 +2634,7 @@ contains
     logical                    :: order_as_expected
     logical                    :: distance_check_ok
     integer(i8_)               :: DS_distance
-    integer                    :: filepos
+    integer(i8_)               :: filepos
     character(len=max_str_len) :: value
     integer                    :: exp_val_length
     integer                    :: which_DSD, AllocStatus
@@ -2905,37 +3053,37 @@ contains
     !  #]
 
     !  #[ read the total nr of meas. with laser transm. freq. unlocked
-    exp_val_length = len(SPH%Tnum_of_Meas_Laser_Fr_Unlocked)
-    exp_name       = "TOTAL_NUM_OF_MEASUREMENT_LASER_FREQ_UNLOCKED"
+    exp_val_length = len(SPH%Tnum_of_Meas_Invalid)
+    exp_name       = "TOTAL_NUM_OF_MEASUREMENT_INVALID"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) return
 
     IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(SPH%Tnum_of_Meas_Laser_Fr_Unlocked, value, &
-            "L1B%SPH%Tnum_of_Meas_Laser_Fr_Unlocked",error_flag,&
+       call Compare_XML_to_KVT_item_Repl(SPH%Tnum_of_Meas_Invalid, value, &
+            "L1B%SPH%Tnum_of_Meas_Invalid",error_flag,&
             CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        ! store the result
-       SPH%Tnum_of_Meas_Laser_Fr_Unlocked = value(1:maxlen_IntAl)
+       SPH%Tnum_of_Meas_Invalid = value(1:maxlen_IntAl)
     END IF
     !  #]
     !  #[ read the total nr of ref. pulses with laser transm. freq. unlocked
-    exp_val_length = len(SPH%Tnum_of_Ref_Pls_Lsr_Fr_Unlocked)
-    exp_name       = "TOTAL_NUM_OF_REFERENCE_PULSE_LASER_FREQ_UNLOCKED"
+    exp_val_length = len(SPH%Tnum_of_Pls_valid_st_flag_false)
+    exp_name       = "TOTAL_NUM_OF_PULSE_VALIDITY_STATUS_FLAG_FALSE"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) return
 
     IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(SPH%Tnum_of_Ref_Pls_Lsr_Fr_Unlocked, value, &
-            "L1B%SPH%Tnum_of_Ref_Pls_Lsr_Fr_Unlocked",error_flag,&
+       call Compare_XML_to_KVT_item_Repl(SPH%Tnum_of_Pls_valid_st_flag_false, value, &
+            "L1B%SPH%Tnum_of_Pls_valid_st_flag_false",error_flag,&
             CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        ! store the result
-       SPH%Tnum_of_Ref_Pls_Lsr_Fr_Unlocked = value(1:maxlen_IntAl)
+       SPH%Tnum_of_Pls_valid_st_flag_false = value(1:maxlen_IntAl)
     END IF
     !  #]
     !  #[ read the total nr of meas.with sat. not on target status
@@ -2956,37 +3104,37 @@ contains
     END IF
     !  #]
     !  #[ read the total nr of corrupt Mie measurements
-    exp_val_length = len(SPH%Tnum_of_Corrupt_Mie_Meas)
-    exp_name       = "TOTAL_NUM_OF_CORRUPT_MIE_MEASUREMENTS"
+    exp_val_length = len(SPH%Tnum_of_Corrupt_Mie_Meas_Bins)
+    exp_name       = "TOTAL_NUM_OF_CORRUPT_MIE_MEASUREMENT_BINS"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) return
 
     IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(SPH%Tnum_of_Corrupt_Mie_Meas, value, &
-            "L1B%SPH%Tnum_of_Corrupt_Mie_Meas",error_flag,&
+       call Compare_XML_to_KVT_item_Repl(SPH%Tnum_of_Corrupt_Mie_Meas_Bins, value, &
+            "L1B%SPH%Tnum_of_Corrupt_Mie_Meas_Bins",error_flag,&
             CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        ! store the result
-       SPH%Tnum_of_Corrupt_Mie_Meas = value(1:maxlen_IntAl)
+       SPH%Tnum_of_Corrupt_Mie_Meas_Bins = value(1:maxlen_IntAl)
     END IF
     !  #]
     !  #[ read the total nr of corrupt Rayleigh measurements
-    exp_val_length = len(SPH%Tnum_of_Corrupt_Rayleigh_Meas)
-    exp_name       = "TOTAL_NUM_OF_CORRUPT_RAYLEIGH_MEASUREMENTS"
+    exp_val_length = len(SPH%Tnum_of_Corrupt_Rayl_Meas_Bins)
+    exp_name       = "TOTAL_NUM_OF_CORRUPT_RAYLEIGH_MEASUREMENT_BINS"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) return
 
     IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(SPH%Tnum_of_Corrupt_Rayleigh_Meas, value, &
-            "L1B%SPH%Tnum_of_Corrupt_Rayleigh_Meas",error_flag,&
+       call Compare_XML_to_KVT_item_Repl(SPH%Tnum_of_Corrupt_Rayl_Meas_Bins, value, &
+            "L1B%SPH%Tnum_of_Corrupt_Rayl_Meas_Bins",error_flag,&
             CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        ! store the result
-       SPH%Tnum_of_Corrupt_Rayleigh_Meas = value(1:maxlen_IntAl)
+       SPH%Tnum_of_Corrupt_Rayl_Meas_Bins = value(1:maxlen_IntAl)
     END IF
     !  #]
     !  #[ read the total nr of corrupt Mie reference pulses
@@ -3499,7 +3647,86 @@ contains
        IF (error_flag .ne. no_error) goto 998
     END IF
     !  #]       
-    
+    !  #[ DSD 18 HBE
+    which_DSD = which_DSD + 1
+    IF (.not. associated(SPH%HBE_DSD)) THEN
+       allocate(SPH%HBE_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          call logmsg(log_error,"Allocation failure in "//&
+               "subroutine Read_L1B_SPH_KVT")
+          error_flag = error_allocate
+          return
+       END IF
+       call Init_DSD(SPH%HBE_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+
+       ! Read the HBE_DSD without comparing
+       call Read_DSD_from_KVT(SPH%HBE_DSD, fileunit, &
+            L1B_DS_Name_HBE, L1B_DS_Type_HBE, &
+            error_flag)
+       IF (error_flag .ne. no_error) goto 998
+    ELSE
+       ! Read the Sat_Characterisation_DSD and compare if needed
+       call Read_DSD_from_KVT(SPH%HBE_DSD,fileunit,&
+            L1B_DS_Name_HBE, L1B_DS_Type_HBE, &
+            error_flag,Compare=.true.)
+       IF (error_flag .ne. no_error) goto 998
+    END IF
+    !  #]   
+    !  #[ DSD 19 RDB
+    which_DSD = which_DSD + 1
+    IF (.not. associated(SPH%RDB_DSD)) THEN
+       allocate(SPH%RDB_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          call logmsg(log_error,"Allocation failure in "//&
+               "subroutine Read_L1B_SPH_KVT")
+          error_flag = error_allocate
+          return
+       END IF
+       call Init_DSD(SPH%RDB_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+         
+       ! Read the RDB_DSD without comparing
+       call Read_DSD_from_KVT(SPH%RDB_DSD, fileunit, &
+            L1B_DS_Name_RDB, L1B_DS_Type_RDB, &
+            error_flag)
+       IF (error_flag .ne. no_error) goto 998
+    ELSE 
+       ! Read the Sat_Characterisation_DSD and compare if needed
+       call Read_DSD_from_KVT(SPH%RDB_DSD,fileunit,&
+            L1B_DS_Name_RDB, L1B_DS_Type_RDB, &
+            error_flag,Compare=.true.)
+       IF (error_flag .ne. no_error) goto 998
+    END IF
+    !  #] 
+    !  #[ DSD 20 DCMZ
+    which_DSD = which_DSD + 1
+    IF (.not. associated(SPH%DCMZ_DSD)) THEN
+       allocate(SPH%DCMZ_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          call logmsg(log_error,"Allocation failure in "//&
+               "subroutine Read_L1B_SPH_KVT")
+          error_flag = error_allocate
+          return
+       END IF
+       call Init_DSD(SPH%DCMZ_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+
+       ! Read the DCMZ_DSD without comparing
+       call Read_DSD_from_KVT(SPH%DCMZ_DSD, fileunit, &
+            L1B_DS_Name_DCMZ, L1B_DS_Type_DCMZ, &
+            error_flag)
+       IF (error_flag .ne. no_error) goto 998
+    ELSE
+       ! Read the Sat_Characterisation_DSD and compare if needed
+       call Read_DSD_from_KVT(SPH%DCMZ_DSD,fileunit,&
+            L1B_DS_Name_DCMZ, L1B_DS_Type_DCMZ, &
+            error_flag,Compare=.true.)
+       IF (error_flag .ne. no_error) goto 998
+    END IF
+    !  #] 
+ 
+
     !  #[ check if the DS's are in the expected order
     order_as_expected = .true.
     IF ( get_start_of_ds(SPH%Geolocation_DSD) .gt. &
@@ -3545,6 +3772,10 @@ contains
     !     Orbit_Scenario_File_DSD
     !     Digital_Elevation_Model_DSD
     !     Geoid_Model_DSD
+    !     HBE
+    !     RDB
+    !     DCMZ
+
     
     IF (order_as_expected) THEN
        call logmsg(log_debug,"DSD order is OK")
@@ -3558,7 +3789,10 @@ contains
        
     ! request a filepointer pointing to the first byte AFTER
     ! the last byte of the KVT header
-    inquire(unit=fileunit,nextrec=filepos)
+    !inquire(unit=fileunit,nextrec=filepos)
+    call GetFilePointer(fileunit,filepos,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+
     DS_distance = filepos - get_start_of_ds(SPH%Geolocation_DSD)
     IF ( DS_distance .ne. 0) THEN
        write(txt1,*,err=990) DS_distance
@@ -3658,6 +3892,9 @@ contains
     !     Orbit_Scenario_File_DSD
     !     Digital_Elevation_Model_DSD
     !     Geoid_Model_DSD
+    !     HBE
+    !     RDB
+    !     DCMZ
 
     IF (distance_check_ok) THEN
        call logmsg(log_debug,"DS distance check OK")
@@ -3674,7 +3911,10 @@ contains
        call logmsg(log_error,"--------------------------------------------")
        
        ! retrieve filepos
-       inquire(unit=fileunit,nextrec=filepos)
+       !inquire(unit=fileunit,nextrec=filepos)
+    call GetFilePointer(fileunit,filepos,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+
        write(txt1,*,err=991) filepos
        call logmsg(log_error,"filepos = "//trim(adjustl(txt1)))
        
@@ -3811,18 +4051,18 @@ contains
 
     KVT_bytesize = KVT_bytesize + &
          100+1+& ! spare_4
-         len("Total_num_of_Measurement_Laser_Freq_Unlocked")     + 1 + maxlen_IntAl             + 1 + &
-         len("Total_num_of_Reference_Pulse_Laser_Freq_Unlocked") + 1 + maxlen_IntAl             + 1 + &
-         len("Total_num_of_Sat_Not_on_Target_Measurements")      + 1 + maxlen_IntAl             + 1 + &
-         len("Total_num_of_Corrupt_Mie_Measurements")            + 1 + maxlen_IntAl             + 1 + &
-         len("Total_num_of_Corrupt_Rayleigh_Measurements")       + 1 + maxlen_IntAl             + 1 + &
-         len("Total_num_of_Corrupt_Mie_Reference_Pulses")        + 1 + maxlen_IntAl             + 1 + &
-         len("Total_num_of_Corrupt_Rayleigh_Reference_Pulses")   + 1 + maxlen_IntAl             + 1 + &
-         len("NF_Order")                                         + 1 + maxlen_IntAl             + 1
+         len("Total_num_of_Measurement_Invalid")               + 1 + maxlen_IntAl             + 1 + &
+         len("Total_Num_of_Pulse_Validity_Status_Flag_False")  + 1 + maxlen_IntAl             + 1 + &
+         len("Total_num_of_Sat_Not_on_Target_Measurements")    + 1 + maxlen_IntAl             + 1 + &
+         len("Total_num_of_Corrupt_Mie_Measurement_Bins")      + 1 + maxlen_IntAl             + 1 + &
+         len("Total_num_of_Corrupt_Rayleigh_Measurement_Bins") + 1 + maxlen_IntAl             + 1 + &
+         len("Total_num_of_Corrupt_Mie_Reference_Pulses")      + 1 + maxlen_IntAl             + 1 + &
+         len("Total_num_of_Corrupt_Rayleigh_Reference_Pulses") + 1 + maxlen_IntAl             + 1 + &
+         len("NF_Order")                                       + 1 + maxlen_IntAl             + 1
 
     KVT_bytesize = KVT_bytesize + &
          100+1+& ! spare_5
-         Num_DSD_L1B*GetByteSize_DSD_KVT() ! the 17 L1B DSD's
+         Num_DSD_L1B*GetByteSize_DSD_KVT() ! the 20 L1B DSD's
 
   end function GetByteSize_L1B_SPH_KVT
     !  #]

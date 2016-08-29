@@ -8,6 +8,7 @@ program TestMolScat
   !
   !    Modifications:
   !     12-May-2006  D. Tan       Null use of ParKind1 module
+  !     03-Mar-2015  J. de Kloe   change eps to adapt to changed lambda
   !
   !---------------------------------------------------
   !  #]
@@ -26,7 +27,7 @@ program TestMolScat
   implicit none
 
   ! local parameter 
-  real(r8_), parameter :: eps = 1.e-3 ! allowed rel. diff. while comparing
+  real(r8_), parameter :: eps = 4.e-3 ! allowed rel. diff. while comparing
 
   ! local variables
   real(r8_) :: sigma_m1, beta_m1, RMA_sigma_m1, RMA_beta_m1, p, t, z

@@ -17,7 +17,6 @@ CREATE VIEW obsort_collocated_imager_information AS
     FROM index, hdr, sat, radiance, collocated_imager_information
    WHERE obstype = $satem
      AND codetype = $atovs
-     AND sensor = $iasi
      AND (   ($all = 1)
 	  OR ($all = 0 AND report_status.active = 1) )
      AND  paral($pe, target)

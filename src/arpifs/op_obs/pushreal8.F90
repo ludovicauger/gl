@@ -10,7 +10,7 @@
 !      DATA adr8inlbuf/.FALSE./
 !      END
 
-     SUBROUTINE PUSHREAL8(px)
+     SUBROUTINE PUSHREAL8(PX)
 
       USE PARKIND1  ,ONLY : JPIM, JPRB
       USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -19,26 +19,26 @@
 
       IMPLICIT NONE
 
-      REAL(KIND=JPRB), INTENT(IN) ::  px
+      REAL(KIND=JPRB), INTENT(IN) ::  PX
 
-      INTEGER(KIND=JPIM) :: i_adr8ilbuf
-      LOGICAL :: ll_adr8inlbuf
+      INTEGER(KIND=JPIM) :: I_ADR8ILBUF
+      LOGICAL :: LL_ADR8INLBUF
 
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
       IF (LHOOK) CALL DR_HOOK('PUSHREAL8',0,ZHOOK_HANDLE)
 
-      IF (i_adr8ilbuf /= -1) THEN
-         i_adr8ilbuf = -1
-         ll_adr8inlbuf = .FALSE.
+      IF (I_ADR8ILBUF /= -1) THEN
+         I_ADR8ILBUF = -1
+         LL_ADR8INLBUF = .FALSE.
       ENDIF
-      IF (adr8ibuf >= 512) THEN
-         adr8buf(512) = px
-         CALL PUSHREAL8ARRAY(adr8buf, 512)
-         adr8ibuf = 1
+      IF (ADR8IBUF >= 512) THEN
+         ADR8BUF(512) = PX
+         CALL PUSHREAL8ARRAY(ADR8BUF, 512)
+         ADR8IBUF = 1
       ELSE
-         adr8buf(adr8ibuf) = px
-         adr8ibuf = adr8ibuf+1
+         ADR8BUF(ADR8IBUF) = PX
+         ADR8IBUF = ADR8IBUF+1
       ENDIF
 
       IF (LHOOK) CALL DR_HOOK('PUSHREAL8',1,ZHOOK_HANDLE)

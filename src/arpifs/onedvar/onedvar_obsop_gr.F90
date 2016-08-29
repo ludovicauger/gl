@@ -1,5 +1,5 @@
-subroutine onedvar_obsop_gr (ksat, kproma, k1d_x, k1d_y, k1d_z, &
-                           &   p1d_x5, p1d_x_xt5, p1d_y, pdj_o, pdj_ox)
+SUBROUTINE ONEDVAR_OBSOP_GR(YDVAB,YDDIMV,KSAT, KPROMA, K1D_X, K1D_Y, K1D_Z, &
+                           &   P1D_X5, P1D_X_XT5, P1D_Y, PDJ_O, PDJ_OX)
 
 !**** Gradient of observation operator for 
 !     1D-Var in clouds/precipitation for SSM/I radiances 
@@ -21,44 +21,46 @@ subroutine onedvar_obsop_gr (ksat, kproma, k1d_x, k1d_y, k1d_z, &
 !**** MODULES      
 
 !* KIND     
-use parkind1, only: jpim, jprb
-use yomhook , only: lhook,   dr_hook
+USE YOMVERT , ONLY : TVAB, TVETA, TVFE
+USE YOMDIMV , ONLY : TDIMV
+USE PARKIND1, ONLY: JPIM, JPRB
+USE YOMHOOK , ONLY: LHOOK,   DR_HOOK
 
 !* IFS
-use yomdimv , only: nflevg                      
-use yomvert , only: yrvab
 
-implicit none
+IMPLICIT NONE
          
 !**** VARIABLES
 !* IN/OUTPUT
-integer (kind=jpim), intent    (in)                           :: ksat, kproma
-integer (kind=jpim), intent    (in)                           :: k1d_x, k1d_y, k1d_z
-real    (kind=jprb), intent    (in), dimension (kproma,k1d_x) :: p1d_x5
-real    (kind=jprb), intent (inout), dimension (kproma,k1d_z) :: p1d_x_xt5
-real    (kind=jprb), intent    (in), dimension (kproma,k1d_y) :: pdj_o   
-real    (kind=jprb), intent (inout), dimension (kproma,k1d_y) :: p1d_y  
-real    (kind=jprb), intent   (out), dimension (kproma,k1d_x) :: pdj_ox  
+TYPE(TVAB) , INTENT(INOUT) :: YDVAB
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
+INTEGER (KIND=JPIM), INTENT    (IN)                           :: KSAT, KPROMA
+INTEGER (KIND=JPIM), INTENT    (IN)                           :: K1D_X, K1D_Y, K1D_Z
+REAL    (KIND=JPRB), INTENT    (IN), DIMENSION (KPROMA,K1D_X) :: P1D_X5
+REAL    (KIND=JPRB), INTENT (INOUT), DIMENSION (KPROMA,K1D_Z) :: P1D_X_XT5
+REAL    (KIND=JPRB), INTENT    (IN), DIMENSION (KPROMA,K1D_Y) :: PDJ_O   
+REAL    (KIND=JPRB), INTENT (INOUT), DIMENSION (KPROMA,K1D_Y) :: P1D_Y  
+REAL    (KIND=JPRB), INTENT   (OUT), DIMENSION (KPROMA,K1D_X) :: PDJ_OX  
 
 !* OTHER                      
-integer (kind=jpim) :: i_lev, i_print, i_flevg, i_proma
-integer (kind=jpim) :: ichannels
+INTEGER (KIND=JPIM) :: I_LEV, I_PRINT, I_FLEVG, I_PROMA
+INTEGER (KIND=JPIM) :: ICHANNELS
     
-real    (kind=jprb), dimension (kproma,k1d_x) :: z1d_x
-real    (kind=jprb), dimension (kproma,k1d_z) :: z1d_x_xt
+REAL    (KIND=JPRB), DIMENSION (KPROMA,K1D_X) :: Z1D_X
+REAL    (KIND=JPRB), DIMENSION (KPROMA,K1D_Z) :: Z1D_X_XT
     
-real    (kind=jprb), dimension (kproma,nflevg+1) :: zphys_ph5, zphys_ph
+REAL    (KIND=JPRB), DIMENSION (KPROMA,YDDIMV%NFLEVG+1) :: ZPHYS_PH5, ZPHYS_PH
     
-real    (kind=jprb), dimension (kproma,nflevg) :: zphys_rfl5, zphys_sfl5, zphys_tet5, zphys_teq5  
-real    (kind=jprb), dimension (kproma,nflevg) :: zphys_rfl , zphys_sfl , zphys_tet , zphys_teq  
-real    (kind=jprb), dimension (kproma,nflevg) :: zphys_cwc5, zphys_cic5, zphys_cc5, zphys_t5, zphys_q5, zphys_p5  
-real    (kind=jprb), dimension (kproma,nflevg) :: zphys_cwc , zphys_cic , zphys_cc , zphys_t , zphys_q , zphys_p
-real    (kind=jprb), dimension (kproma)        :: zphys_ps5 , zphys_sh5 , zphys_lh5, zphys_us5, zphys_vs5   
-real    (kind=jprb), dimension (kproma)        :: zphys_ps  , zphys_sh  , zphys_lh , zphys_us , zphys_vs
-real    (kind=jprb), dimension (kproma)        :: zphys_srf5, zphys_crf5,  z_sfc
-real    (kind=jprb), dimension (kproma)        :: zphys_srf , zphys_crf  
+REAL    (KIND=JPRB), DIMENSION (KPROMA,YDDIMV%NFLEVG) :: ZPHYS_RFL5, ZPHYS_SFL5, ZPHYS_TET5, ZPHYS_TEQ5  
+REAL    (KIND=JPRB), DIMENSION (KPROMA,YDDIMV%NFLEVG) :: ZPHYS_RFL , ZPHYS_SFL , ZPHYS_TET , ZPHYS_TEQ  
+REAL    (KIND=JPRB), DIMENSION (KPROMA,YDDIMV%NFLEVG) :: ZPHYS_CWC5, ZPHYS_CIC5, ZPHYS_CC5, ZPHYS_T5, ZPHYS_Q5, ZPHYS_P5  
+REAL    (KIND=JPRB), DIMENSION (KPROMA,YDDIMV%NFLEVG) :: ZPHYS_CWC , ZPHYS_CIC , ZPHYS_CC , ZPHYS_T , ZPHYS_Q , ZPHYS_P
+REAL    (KIND=JPRB), DIMENSION (KPROMA)        :: ZPHYS_PS5 , ZPHYS_SH5 , ZPHYS_LH5, ZPHYS_US5, ZPHYS_VS5   
+REAL    (KIND=JPRB), DIMENSION (KPROMA)        :: ZPHYS_PS  , ZPHYS_SH  , ZPHYS_LH , ZPHYS_US , ZPHYS_VS
+REAL    (KIND=JPRB), DIMENSION (KPROMA)        :: ZPHYS_SRF5, ZPHYS_CRF5,  Z_SFC
+REAL    (KIND=JPRB), DIMENSION (KPROMA)        :: ZPHYS_SRF , ZPHYS_CRF  
 
-real (kind=jprb) :: zhook_handle
+REAL (KIND=JPRB) :: ZHOOK_HANDLE
 
 !* INTERFACES
 #include "phys_nl.intfb.h"
@@ -66,86 +68,86 @@ real (kind=jprb) :: zhook_handle
 !#include "onedvar_obsop_rttov.intfb.h"
 !#include "onedvar_obsop_grad_rttov.intfb.h"
 
-if (lhook) call dr_hook ('ONEDVAR_OBSOP_GR',0,zhook_handle)
-
+IF (LHOOK) CALL DR_HOOK ('ONEDVAR_OBSOP_GR',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG)
 !* START 
 
-pdj_ox (:,:) = 0.0_JPRB
-i_print      = 0     
-i_flevg      = nflevg
+PDJ_OX (:,:) = 0.0_JPRB
+I_PRINT      = 0     
+I_FLEVG      = NFLEVG
         
 !* Control variable 
-zphys_t5   (1:kproma,1:nflevg) = p1d_x5   (1:kproma,       1:  nflevg)
-zphys_q5   (1:kproma,1:nflevg) = p1d_x5   (1:kproma,nflevg+1:2*nflevg)
+ZPHYS_T5   (1:KPROMA,1:NFLEVG) = P1D_X5   (1:KPROMA,       1:  NFLEVG)
+ZPHYS_Q5   (1:KPROMA,1:NFLEVG) = P1D_X5   (1:KPROMA,NFLEVG+1:2*NFLEVG)
     
 !* Others
-zphys_tet5 (1:kproma,1:nflevg) = p1d_x_xt5 (1:kproma,       1:  nflevg)
-zphys_teq5 (1:kproma,1:nflevg) = p1d_x_xt5 (1:kproma,nflevg+1:2*nflevg)
+ZPHYS_TET5 (1:KPROMA,1:NFLEVG) = P1D_X_XT5 (1:KPROMA,       1:  NFLEVG)
+ZPHYS_TEQ5 (1:KPROMA,1:NFLEVG) = P1D_X_XT5 (1:KPROMA,NFLEVG+1:2*NFLEVG)
     
-zphys_ps5  (1:kproma) = p1d_x_xt5 (1:kproma,7*nflevg+9)
-zphys_sh5  (1:kproma) = p1d_x_xt5 (1:kproma,7*nflevg+6)
-zphys_lh5  (1:kproma) = p1d_x_xt5 (1:kproma,7*nflevg+7)
-zphys_us5  (1:kproma) = p1d_x_xt5 (1:kproma,7*nflevg+4)
-zphys_vs5  (1:kproma) = p1d_x_xt5 (1:kproma,7*nflevg+5)
+ZPHYS_PS5  (1:KPROMA) = P1D_X_XT5 (1:KPROMA,7*NFLEVG+9)
+ZPHYS_SH5  (1:KPROMA) = P1D_X_XT5 (1:KPROMA,7*NFLEVG+6)
+ZPHYS_LH5  (1:KPROMA) = P1D_X_XT5 (1:KPROMA,7*NFLEVG+7)
+ZPHYS_US5  (1:KPROMA) = P1D_X_XT5 (1:KPROMA,7*NFLEVG+4)
+ZPHYS_VS5  (1:KPROMA) = P1D_X_XT5 (1:KPROMA,7*NFLEVG+5)
 
 !* Set up pressure at ML
-do i_proma = 1, kproma
-   z_sfc (i_proma) = p1d_x_xt5 (i_proma,7*nflevg+9)
-   zphys_ph5 (i_proma,1:nflevg+1) = yrvab%vbh (0:nflevg) * z_sfc (i_proma) + yrvab%vah (0:nflevg)
-enddo
+DO I_PROMA = 1, KPROMA
+   Z_SFC (I_PROMA) = P1D_X_XT5 (I_PROMA,7*NFLEVG+9)
+   ZPHYS_PH5 (I_PROMA,1:NFLEVG+1) = YDVAB%VBH (0:NFLEVG) * Z_SFC (I_PROMA) + YDVAB%VAH (0:NFLEVG)
+ENDDO
     
-do i_lev =  nflevg, 1, -1
-  zphys_p5 (1:kproma,i_lev) = 0.5_JPRB * (zphys_ph5 (1:kproma,i_lev) + zphys_ph5 (1:kproma,i_lev+1))
-enddo
+DO I_LEV =  NFLEVG, 1, -1
+  ZPHYS_P5 (1:KPROMA,I_LEV) = 0.5_JPRB * (ZPHYS_PH5 (1:KPROMA,I_LEV) + ZPHYS_PH5 (1:KPROMA,I_LEV+1))
+ENDDO
                 
 !* Initialize for safety
-zphys_rfl5 (:,:) = 0.0_JPRB
-zphys_sfl5 (:,:) = 0.0_JPRB
-zphys_cwc5 (:,:) = 0.0_JPRB
-zphys_cic5 (:,:) = 0.0_JPRB
-zphys_cc5  (:,:) = 0.0_JPRB
-zphys_crf5 (:)   = 0.0_JPRB
-zphys_srf5 (:)   = 0.0_JPRB
+ZPHYS_RFL5 (:,:) = 0.0_JPRB
+ZPHYS_SFL5 (:,:) = 0.0_JPRB
+ZPHYS_CWC5 (:,:) = 0.0_JPRB
+ZPHYS_CIC5 (:,:) = 0.0_JPRB
+ZPHYS_CC5  (:,:) = 0.0_JPRB
+ZPHYS_CRF5 (:)   = 0.0_JPRB
+ZPHYS_SRF5 (:)   = 0.0_JPRB
 
 !* Moist physics
-call phys_nl (i_flevg, kproma, &
- &   zphys_t5                  , &            ! in:  T
- &   zphys_q5                  , &            ! in:  q, rh'
- &   zphys_p5                  , &            ! in:  p
- &   zphys_ph5                 , &            ! in:  ph
- &   zphys_tet5                , &            ! in:  ten_t
- &   zphys_teq5                , &            ! in:  ten_q
- &   zphys_sh5                 , &            ! in:  sh_sfc
- &   zphys_lh5                 , &            ! in:  lh_sfc
- &   zphys_us5                 , &            ! in:  u_star
- &   zphys_vs5                 , &            ! in:  v_star
- &   zphys_rfl5                , &            ! out: rain flux
- &   zphys_sfl5                , &            ! out: snow flux
- &   zphys_cwc5                , &            ! out: cloud water
- &   zphys_cic5                , &            ! out: cloud ice
- &   zphys_cc5                 , &            ! out: cloud cover
- &   zphys_srf5                , &            ! out: strt. rain flux at sfc
- &   zphys_crf5)                              ! out: conv. rain flux at sfc
+CALL PHYS_NL (I_FLEVG, KPROMA, &
+ &   ZPHYS_T5                  , &            ! in:  T
+ &   ZPHYS_Q5                  , &            ! in:  q, rh'
+ &   ZPHYS_P5                  , &            ! in:  p
+ &   ZPHYS_PH5                 , &            ! in:  ph
+ &   ZPHYS_TET5                , &            ! in:  ten_t
+ &   ZPHYS_TEQ5                , &            ! in:  ten_q
+ &   ZPHYS_SH5                 , &            ! in:  sh_sfc
+ &   ZPHYS_LH5                 , &            ! in:  lh_sfc
+ &   ZPHYS_US5                 , &            ! in:  u_star
+ &   ZPHYS_VS5                 , &            ! in:  v_star
+ &   ZPHYS_RFL5                , &            ! out: rain flux
+ &   ZPHYS_SFL5                , &            ! out: snow flux
+ &   ZPHYS_CWC5                , &            ! out: cloud water
+ &   ZPHYS_CIC5                , &            ! out: cloud ice
+ &   ZPHYS_CC5                 , &            ! out: cloud cover
+ &   ZPHYS_SRF5                , &            ! out: strt. rain flux at sfc
+ &   ZPHYS_CRF5)                              ! out: conv. rain flux at sfc
 
                         
-p1d_x_xt5 (1:kproma,2*nflevg+1:3*nflevg) = zphys_rfl5 (1:kproma,1:nflevg)
-p1d_x_xt5 (1:kproma,3*nflevg+1:4*nflevg) = zphys_sfl5 (1:kproma,1:nflevg)
-p1d_x_xt5 (1:kproma,4*nflevg+1:5*nflevg) = zphys_cwc5 (1:kproma,1:nflevg)
-p1d_x_xt5 (1:kproma,5*nflevg+1:6*nflevg) = zphys_cic5 (1:kproma,1:nflevg)
-p1d_x_xt5 (1:kproma,6*nflevg+1:7*nflevg) = zphys_cc5  (1:kproma,1:nflevg)
+P1D_X_XT5 (1:KPROMA,2*NFLEVG+1:3*NFLEVG) = ZPHYS_RFL5 (1:KPROMA,1:NFLEVG)
+P1D_X_XT5 (1:KPROMA,3*NFLEVG+1:4*NFLEVG) = ZPHYS_SFL5 (1:KPROMA,1:NFLEVG)
+P1D_X_XT5 (1:KPROMA,4*NFLEVG+1:5*NFLEVG) = ZPHYS_CWC5 (1:KPROMA,1:NFLEVG)
+P1D_X_XT5 (1:KPROMA,5*NFLEVG+1:6*NFLEVG) = ZPHYS_CIC5 (1:KPROMA,1:NFLEVG)
+P1D_X_XT5 (1:KPROMA,6*NFLEVG+1:7*NFLEVG) = ZPHYS_CC5  (1:KPROMA,1:NFLEVG)
 
-p1d_x_xt5 (1:kproma,7*nflevg+11) = zphys_srf5 (1:kproma)                  
-p1d_x_xt5 (1:kproma,7*nflevg+12) = zphys_crf5 (1:kproma)
+P1D_X_XT5 (1:KPROMA,7*NFLEVG+11) = ZPHYS_SRF5 (1:KPROMA)                  
+P1D_X_XT5 (1:KPROMA,7*NFLEVG+12) = ZPHYS_CRF5 (1:KPROMA)
 
-z1d_x    (:,:) = 0.0_JPRB
-z1d_x_xt (:,:) = 0.0_JPRB                       
+Z1D_X    (:,:) = 0.0_JPRB
+Z1D_X_XT (:,:) = 0.0_JPRB                       
 
-ichannels = k1d_y * kproma
+ICHANNELS = K1D_Y * KPROMA
 
-call onedvar_obsop_grad_rttov (ksat, &
- &  k1d_x, k1d_y, k1d_z, &        
- &  ichannels           , &
- &  i_flevg, kproma     , &            ! in: levels, profiles
+CALL ONEDVAR_OBSOP_GRAD_RTTOV (KSAT, &
+ &  K1D_X, K1D_Y, K1D_Z, &        
+ &  ICHANNELS           , &
+ &  I_FLEVG, KPROMA     , &            ! in: levels, profiles
  &  p1d_x5              , &
  &  p1d_x_xt5           , &
  &  z1d_x               , &
@@ -155,93 +157,94 @@ call onedvar_obsop_grad_rttov (ksat, &
  &  p1d_y               , &
  &  pdj_o)
 
-zphys_t   (1:kproma,1:nflevg) = z1d_x      (1:kproma,       1:  nflevg)
-zphys_q   (1:kproma,1:nflevg) = z1d_x      (1:kproma,nflevg+1:2*nflevg)
+ZPHYS_T   (1:KPROMA,1:NFLEVG) = Z1D_X      (1:KPROMA,       1:  NFLEVG)
+ZPHYS_Q   (1:KPROMA,1:NFLEVG) = Z1D_X      (1:KPROMA,NFLEVG+1:2*NFLEVG)
     
-zphys_rfl (1:kproma,1:nflevg) = z1d_x_xt (1:kproma,2*nflevg+1:3*nflevg)
-zphys_sfl (1:kproma,1:nflevg) = z1d_x_xt (1:kproma,3*nflevg+1:4*nflevg)
-zphys_cwc (1:kproma,1:nflevg) = z1d_x_xt (1:kproma,4*nflevg+1:5*nflevg)
-zphys_cic (1:kproma,1:nflevg) = z1d_x_xt (1:kproma,5*nflevg+1:6*nflevg)
-zphys_cc  (1:kproma,1:nflevg) = z1d_x_xt (1:kproma,6*nflevg+1:7*nflevg)
+ZPHYS_RFL (1:KPROMA,1:NFLEVG) = Z1D_X_XT (1:KPROMA,2*NFLEVG+1:3*NFLEVG)
+ZPHYS_SFL (1:KPROMA,1:NFLEVG) = Z1D_X_XT (1:KPROMA,3*NFLEVG+1:4*NFLEVG)
+ZPHYS_CWC (1:KPROMA,1:NFLEVG) = Z1D_X_XT (1:KPROMA,4*NFLEVG+1:5*NFLEVG)
+ZPHYS_CIC (1:KPROMA,1:NFLEVG) = Z1D_X_XT (1:KPROMA,5*NFLEVG+1:6*NFLEVG)
+ZPHYS_CC  (1:KPROMA,1:NFLEVG) = Z1D_X_XT (1:KPROMA,6*NFLEVG+1:7*NFLEVG)
 
 !* Reset Reset local trajectory fields to input
-zphys_tet5 (1:kproma,1:nflevg) = p1d_x_xt5 (1:kproma,       1:  nflevg)
-zphys_teq5 (1:kproma,1:nflevg) = p1d_x_xt5 (1:kproma,nflevg+1:2*nflevg)
+ZPHYS_TET5 (1:KPROMA,1:NFLEVG) = P1D_X_XT5 (1:KPROMA,       1:  NFLEVG)
+ZPHYS_TEQ5 (1:KPROMA,1:NFLEVG) = P1D_X_XT5 (1:KPROMA,NFLEVG+1:2*NFLEVG)
     
-zphys_ps5  (1:kproma) = p1d_x_xt5 (1:kproma,7*nflevg+9)
-zphys_sh5  (1:kproma) = p1d_x_xt5 (1:kproma,7*nflevg+6)
-zphys_lh5  (1:kproma) = p1d_x_xt5 (1:kproma,7*nflevg+7)
-zphys_us5  (1:kproma) = p1d_x_xt5 (1:kproma,7*nflevg+4)
-zphys_vs5  (1:kproma) = p1d_x_xt5 (1:kproma,7*nflevg+5)
+ZPHYS_PS5  (1:KPROMA) = P1D_X_XT5 (1:KPROMA,7*NFLEVG+9)
+ZPHYS_SH5  (1:KPROMA) = P1D_X_XT5 (1:KPROMA,7*NFLEVG+6)
+ZPHYS_LH5  (1:KPROMA) = P1D_X_XT5 (1:KPROMA,7*NFLEVG+7)
+ZPHYS_US5  (1:KPROMA) = P1D_X_XT5 (1:KPROMA,7*NFLEVG+4)
+ZPHYS_VS5  (1:KPROMA) = P1D_X_XT5 (1:KPROMA,7*NFLEVG+5)
 
 !* Set up pressure at ML
-do i_proma = 1, kproma
-   z_sfc (i_proma) = p1d_x_xt5 (i_proma,7*nflevg+9)
-   zphys_ph5 (i_proma,1:nflevg+1) = yrvab%vbh (0:nflevg) * z_sfc (i_proma) + yrvab%vah (0:nflevg)
-enddo
+DO I_PROMA = 1, KPROMA
+   Z_SFC (I_PROMA) = P1D_X_XT5 (I_PROMA,7*NFLEVG+9)
+   ZPHYS_PH5 (I_PROMA,1:NFLEVG+1) = YDVAB%VBH (0:NFLEVG) * Z_SFC (I_PROMA) + YDVAB%VAH (0:NFLEVG)
+ENDDO
     
-do i_lev =  nflevg, 1, -1
-  zphys_p5 (1:kproma,i_lev) = 0.5_JPRB * (zphys_ph5 (1:kproma,i_lev) + zphys_ph5 (1:kproma,i_lev+1))
-enddo
+DO I_LEV =  NFLEVG, 1, -1
+  ZPHYS_P5 (1:KPROMA,I_LEV) = 0.5_JPRB * (ZPHYS_PH5 (1:KPROMA,I_LEV) + ZPHYS_PH5 (1:KPROMA,I_LEV+1))
+ENDDO
                 
 !* Reset increments that are not output from RTTOV_SCATT_AD
-zphys_p   (:,:) = 0.0_JPRB           
-zphys_ph  (:,:) = 0.0_JPRB   
-zphys_tet (:,:) = 0.0_JPRB    
-zphys_teq (:,:) = 0.0_JPRB   
-zphys_ps  (:)   = 0.0_JPRB 
-zphys_sh  (:)   = 0.0_JPRB 
-zphys_lh  (:)   = 0.0_JPRB    
-zphys_us  (:)   = 0.0_JPRB   
-zphys_vs  (:)   = 0.0_JPRB    
-zphys_srf (:)   = 0.0_JPRB  
-zphys_crf (:)   = 0.0_JPRB            
+ZPHYS_P   (:,:) = 0.0_JPRB           
+ZPHYS_PH  (:,:) = 0.0_JPRB   
+ZPHYS_TET (:,:) = 0.0_JPRB    
+ZPHYS_TEQ (:,:) = 0.0_JPRB   
+ZPHYS_PS  (:)   = 0.0_JPRB 
+ZPHYS_SH  (:)   = 0.0_JPRB 
+ZPHYS_LH  (:)   = 0.0_JPRB    
+ZPHYS_US  (:)   = 0.0_JPRB   
+ZPHYS_VS  (:)   = 0.0_JPRB    
+ZPHYS_SRF (:)   = 0.0_JPRB  
+ZPHYS_CRF (:)   = 0.0_JPRB            
 
-zphys_rfl5 (:,:) = 0.0_JPRB
-zphys_sfl5 (:,:) = 0.0_JPRB
-zphys_cwc5 (:,:) = 0.0_JPRB
-zphys_cic5 (:,:) = 0.0_JPRB
-zphys_cc5  (:,:) = 0.0_JPRB
-zphys_crf5 (:)   = 0.0_JPRB
-zphys_srf5 (:)   = 0.0_JPRB
+ZPHYS_RFL5 (:,:) = 0.0_JPRB
+ZPHYS_SFL5 (:,:) = 0.0_JPRB
+ZPHYS_CWC5 (:,:) = 0.0_JPRB
+ZPHYS_CIC5 (:,:) = 0.0_JPRB
+ZPHYS_CC5  (:,:) = 0.0_JPRB
+ZPHYS_CRF5 (:)   = 0.0_JPRB
+ZPHYS_SRF5 (:)   = 0.0_JPRB
 
 !* Moist physics, AD
-call phys_ad (i_flevg, kproma, &
- &   zphys_t5                  , &            ! in:  T
- &   zphys_q5                  , &            ! in:  q, rh'
- &   zphys_p5                  , &            ! in:  p
- &   zphys_ph5                 , &            ! in:  ph
- &   zphys_tet5                , &            ! in:  ten_t
- &   zphys_teq5                , &            ! in:  ten_q
- &   zphys_sh5                 , &            ! in:  sh_sfc
- &   zphys_lh5                 , &            ! in:  lh_sfc
- &   zphys_rfl5                , &            ! inout: rain flux
- &   zphys_sfl5                , &            ! inout: snow flux
- &   zphys_cwc5                , &            ! inout: cloud water
- &   zphys_cic5                , &            ! inout: cloud ice
- &   zphys_cc5                 , &            ! inout: cloud cover
- &   zphys_srf5                , &            ! inout: strt. rain flux at sfc
- &   zphys_crf5                , &            ! inout: conv. rain flux at sfc            
- &   zphys_t                   , &            ! out: T, inc.
- &   zphys_q                   , &            ! out: q, rh', inc.
- &   zphys_p                   , &            ! out: p, inc.
- &   zphys_ph                  , &            ! out: ph, rh', inc.
- &   zphys_tet                 , &            ! out: ten_t, inc.
- &   zphys_teq                 , &            ! out: ten_q, inc.
- &   zphys_sh                  , &            ! out: sh_sfc, inc.
- &   zphys_lh                  , &            ! out: lh_sfc, inc.
- &   zphys_rfl                 , &            ! out: rain flux, inc.
- &   zphys_sfl                 , &            ! out: snow flux, inc.
- &   zphys_cwc                 , &            ! out: cloud water, inc.
- &   zphys_cic                 , &            ! out: cloud ice, inc.
- &   zphys_cc                  , &            ! out: cloud cover, inc.
- &   zphys_srf                 , &            ! out: strt. rain flux at sfc, inc.
- &   zphys_crf)                                ! out: conv. rain flux at sfc, inc.            
+CALL PHYS_AD (I_FLEVG, KPROMA, &
+ &   ZPHYS_T5                  , &            ! in:  T
+ &   ZPHYS_Q5                  , &            ! in:  q, rh'
+ &   ZPHYS_P5                  , &            ! in:  p
+ &   ZPHYS_PH5                 , &            ! in:  ph
+ &   ZPHYS_TET5                , &            ! in:  ten_t
+ &   ZPHYS_TEQ5                , &            ! in:  ten_q
+ &   ZPHYS_SH5                 , &            ! in:  sh_sfc
+ &   ZPHYS_LH5                 , &            ! in:  lh_sfc
+ &   ZPHYS_RFL5                , &            ! inout: rain flux
+ &   ZPHYS_SFL5                , &            ! inout: snow flux
+ &   ZPHYS_CWC5                , &            ! inout: cloud water
+ &   ZPHYS_CIC5                , &            ! inout: cloud ice
+ &   ZPHYS_CC5                 , &            ! inout: cloud cover
+ &   ZPHYS_SRF5                , &            ! inout: strt. rain flux at sfc
+ &   ZPHYS_CRF5                , &            ! inout: conv. rain flux at sfc            
+ &   ZPHYS_T                   , &            ! out: T, inc.
+ &   ZPHYS_Q                   , &            ! out: q, rh', inc.
+ &   ZPHYS_P                   , &            ! out: p, inc.
+ &   ZPHYS_PH                  , &            ! out: ph, rh', inc.
+ &   ZPHYS_TET                 , &            ! out: ten_t, inc.
+ &   ZPHYS_TEQ                 , &            ! out: ten_q, inc.
+ &   ZPHYS_SH                  , &            ! out: sh_sfc, inc.
+ &   ZPHYS_LH                  , &            ! out: lh_sfc, inc.
+ &   ZPHYS_RFL                 , &            ! out: rain flux, inc.
+ &   ZPHYS_SFL                 , &            ! out: snow flux, inc.
+ &   ZPHYS_CWC                 , &            ! out: cloud water, inc.
+ &   ZPHYS_CIC                 , &            ! out: cloud ice, inc.
+ &   ZPHYS_CC                  , &            ! out: cloud cover, inc.
+ &   ZPHYS_SRF                 , &            ! out: strt. rain flux at sfc, inc.
+ &   ZPHYS_CRF)                                ! out: conv. rain flux at sfc, inc.            
 
-pdj_ox (1:kproma,       1:  nflevg) = zphys_t (1:kproma,1:nflevg)       
-pdj_ox (1:kproma,nflevg+1:2*nflevg) = zphys_q (1:kproma,1:nflevg)
-pdj_ox (1:kproma,       2*nflevg+1) = z1d_x   (1:kproma,2*nflevg+1) ! u10
-pdj_ox (1:kproma,       2*nflevg+2) = z1d_x   (1:kproma,2*nflevg+2) ! v10
+PDJ_OX (1:KPROMA,       1:  NFLEVG) = ZPHYS_T (1:KPROMA,1:NFLEVG)       
+PDJ_OX (1:KPROMA,NFLEVG+1:2*NFLEVG) = ZPHYS_Q (1:KPROMA,1:NFLEVG)
+PDJ_OX (1:KPROMA,       2*NFLEVG+1) = Z1D_X   (1:KPROMA,2*NFLEVG+1) ! u10
+PDJ_OX (1:KPROMA,       2*NFLEVG+2) = Z1D_X   (1:KPROMA,2*NFLEVG+2) ! v10
               
-if (lhook) call dr_hook ('ONEDVAR_OBSOP_GR',1,zhook_handle)
-end subroutine onedvar_obsop_gr
+END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK ('ONEDVAR_OBSOP_GR',1,ZHOOK_HANDLE)
+END SUBROUTINE ONEDVAR_OBSOP_GR

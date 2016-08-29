@@ -1,4 +1,4 @@
-SUBROUTINE SIGAMAD(KLEV,KLON,PD,PT,PSP,KNLON,KFLEVG)
+SUBROUTINE SIGAMAD(YDVETA,KLEV,KLON,PD,PT,PSP,KNLON,KFLEVG)
 
 !**** *SIGAMAD* - Solve hydrostatic operator in semi-implicit,ADJOINT
 
@@ -51,17 +51,18 @@ SUBROUTINE SIGAMAD(KLEV,KLON,PD,PT,PSP,KNLON,KFLEVG)
 !      S. Ivatek-S. 10-Apr-2007 Initialisation NEC
 !     ------------------------------------------------------------------
 
+USE YOMVERT  , ONLY : TVAB, TVETA, TVFE
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCST   , ONLY : RD
-USE YOMDYN   , ONLY : SIALPH, SILNPR, SIRPRG
-USE YOMVERT  , ONLY : YRVETA
+USE YOMDYN   , ONLY : YRDYN
 USE YOMCVER  , ONLY : LVERTFE
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TVETA), INTENT(INOUT) :: YDVETA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNLON 
@@ -84,7 +85,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SIGAMAD',0,ZHOOK_HANDLE)
-
+ASSOCIATE(SIALPH=>YRDYN%SIALPH, SILNPR=>YRDYN%SILNPR, SIRPRG=>YRDYN%SIRPRG)
 !     ------------------------------------------------------------------
 
 !*       1.    SUM GEOPOTENTIAL, COMPUTES P AND PUT IT IN PD.
@@ -115,7 +116,7 @@ IF(LVERTFE) THEN
 !$OMP DO
     DO JLON=1,KNLON
       IDT=1+(JLEV-1)*KLEV+(JLON-1)*KLON
-      PT(IDT)=PT(IDT)-RD*ZSPHI(JLON,JLEV)*SILNPR(JLEV)*YRVETA%VFE_RDETAH(JLEV)
+      PT(IDT)=PT(IDT)-RD*ZSPHI(JLON,JLEV)*SILNPR(JLEV)*YDVETA%VFE_RDETAH(JLEV)
     ENDDO
 !$OMP END DO
   ENDDO
@@ -145,5 +146,6 @@ ENDIF
 
 !      -----------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SIGAMAD',1,ZHOOK_HANDLE)
 END SUBROUTINE SIGAMAD

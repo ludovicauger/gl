@@ -1,4 +1,4 @@
-SUBROUTINE SUGWWMS(KSMAX)
+SUBROUTINE SUGWWMS(YDSTA,YDDIMV,KSMAX)
 
 ! INITIALZE YOEGWWMS, THE MODULE THAT CONTROLS THE WARNER MCINTYRE GW PARAMETRIZATION
 
@@ -15,94 +15,171 @@ SUBROUTINE SUGWWMS(KSMAX)
 !        N.Semane+P.Bechtold    04-10-2012 replace 3600s by RHOUR for small planet
 !          T. Stockdale+P. Bechtold, ECMWF (November 2012) Variable (reduced) launch flux 
 !                              for Tropics (NGAUSS=2)
+!          T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!          K. Yessad (July 2014): Move some variables.
+!--------------------------------------------------------------------------------
 
+USE YOMSTA   , ONLY : TSTA
+USE YOMDIMV  , ONLY : TDIMV
+USE PARKIND1 , ONLY : JPIM, JPRB 
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCT0   , ONLY : NCONF
+USE YOMDYNA  , ONLY : LRFRIC
+USE YOMRIP   , ONLY : YRRIP
+USE YOMLUN   , ONLY : NULOUT, NULNAM
+USE YOEGWWMS , ONLY : YREGWWMS
+USE YOMCST   , ONLY : RHOUR
 
 !--------------------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM, JPRB 
-USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIMV  , ONLY : NFLEVG
-USE YOMSTA   , ONLY : STPRE
-USE YOMCT0   , ONLY : NCONF, LRFRIC
-USE YOMDYN   , ONLY : TSTEP
-USE YOMLUN   , ONLY : NULOUT, NULNAM
-USE YOEGWWMS , ONLY : NLAUNCH, GFLUXLAUN, GCSTAR, GPTWO, NSLOPE, &
- & LOZPR, LGACALC, GGAUSSA, GGAUSSB, NGAUSS, GCOEFF, GTPHYGWWMS
-USE YOMCST   , ONLY : RHOUR
-USE YOMDYNCORE, ONLY : RPLRADI
-
 IMPLICIT NONE
 
+TYPE(TSTA) , INTENT(INOUT) :: YDSTA
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 INTEGER(KIND=JPIM),INTENT(IN):: KSMAX ! horizontal (spectral) resolution of host model
 
 ! internal
-INTEGER(KIND=JPIM) :: JK
-REAL(KIND=JPRB)    :: ZLAUNCHP        ! launch height of gw spectrum in Pa
+INTEGER(KIND=JPIM) :: JK,IL
+INTEGER(KIND=JPIM),PARAMETER :: ILN=3
+REAL(KIND=JPRB)    :: ZLAUNCHP(ILN)   ! launch height of gw spectrum in Pa
+REAL(KIND=JPRB)    :: ZFLUXLAUN(ILN)  ! launch flux before adjustment for height
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !--------------------------------------------------------------------------------
 
-#include "posnam.intfb.h"
+INTEGER(KIND=JPIM), POINTER :: NLAUNCHLEV, NSLOPE, NGAUSS
+REAL(KIND=JPRB), POINTER :: GFLUXLAUN, GFLUXLAUNL(:), GCSTAR,&
+ & GPTWO, GGAUSSA, GGAUSSB(:), GCOEFF, GTPHYGWWMS, GMSTAR_L(:)
+LOGICAL, POINTER :: LOZPR, LGACALC, LGSATL, LGINDL
+
 #include "namgwwms.nam.h"
+
+#include "posnam.intfb.h"
+
+!--------------------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SUGWWMS',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG, &
+ & NLAUNCH=>YREGWWMS%NLAUNCH, NLAUNCHL=>YREGWWMS%NLAUNCHL, &
+ & TSTEP=>YRRIP%TSTEP, &
+ & STPRE=>YDSTA%STPRE)
+! Associate pointers for variables in namelist
+NLAUNCHLEV => YREGWWMS%NLAUNCHLEV
+NSLOPE     => YREGWWMS%NSLOPE
+NGAUSS     => YREGWWMS%NGAUSS
+GFLUXLAUN  => YREGWWMS%GFLUXLAUN
+GFLUXLAUNL => YREGWWMS%GFLUXLAUNL
+GCSTAR     => YREGWWMS%GCSTAR
+GPTWO      => YREGWWMS%GPTWO
+GGAUSSA    => YREGWWMS%GGAUSSA
+GGAUSSB    => YREGWWMS%GGAUSSB
+GCOEFF     => YREGWWMS%GCOEFF
+GTPHYGWWMS => YREGWWMS%GTPHYGWWMS
+GMSTAR_L   => YREGWWMS%GMSTAR_L
+LOZPR      => YREGWWMS%LOZPR
+LGACALC    => YREGWWMS%LGACALC
+LGSATL     => YREGWWMS%LGSATL
+LGINDL     => YREGWWMS%LGINDL
 
 !--------------------------------------------------------------------------------
 
 !             Set values of parameters/switches
 !              --------------------------------
 
-    
-IF (LHOOK) CALL DR_HOOK('SUGWWMS',0,ZHOOK_HANDLE)
-
 !*  SPECIFICATION OF SOURCE SPECTRUM
-!*  --------------------------------
+!*  -------------------------------
+NLAUNCHLEV=1   ! number of launch levels (maximum 3)
 
-ZLAUNCHP=45000.0_JPRB   !launch height (Pa)
 GFLUXLAUN=3.75E-3_JPRB  !total launch momentum flux in each azimuth (rho_o x F_o)
+! resolution scaling for wavenumber>700
+!GFLUXLAUN=GFLUXLAUN*(1.0_JPRB-MIN(1.0_JPRB,(MAX(KSMAX,700)-700)/REAL(6000-700)))
+GFLUXLAUN=GFLUXLAUN*(1.0_JPRB-MIN(1.0_JPRB,ATAN((MAX(KSMAX,700)-700)/REAL(6000-700))))
+
+GFLUXLAUNL(1)=GFLUXLAUN 
+GFLUXLAUNL(2)=0.0_JPRB
+GFLUXLAUNL(3)=0.0_JPRB
+
+ZLAUNCHP(1)=45000.0_JPRB  ! launch level in Pa
+ZLAUNCHP(2)=70000.0_JPRB
+ZLAUNCHP(3)=20000.0_JPRB
+
+GCSTAR=1.0_JPRB         !C* (see McLandress and Scinocca 2005)
+
+GMSTAR_L(1)=2000.0_JPRB    !m* (given as length, in m)
 NSLOPE=1                !s (1,0,-1 are valid values) s is the slope at small-m 
                         !end of the launch spectrum 
 GPTWO=2.0_JPRB          !2*p (3 or 2 are valid values) p is the exponent of omega 
                         !in the expression of the launch spectrum
-GCSTAR=1.0_JPRB         !C* (see McLandress and Scinocca 2005)
 
-!* Extra parameters to introduce some latitudinal/seasonal variation of the launch spectrum.   
-!* If LOZPR=TRUE and GGAUSS=1 then launch momentum flux is proportional to total precipitation  
-!* If LOZPR=TRUE and GGAUSS=2 then launch momentum flux has a gaussian distribution
+!* Extra parameters to introduce spatial variation of the launch spectrum, if LOZPR=TRUE
+!* NGAUSS=1  - launch momentum flux is proportional to total precipitation  
+!* NGAUSS=2  - launch momentum flux is background plus extra gaussian distribution at equator
 
 LOZPR=.TRUE.            !If .TRUE. then variable launch momemtum flux
 NGAUSS=2                
-GGAUSSA=20.0_JPRB       !gaussian distribution half-width in degrees (used if GGAUSS=2)
-GGAUSSB=-0.25_JPRB      !height of gaussian distribution (used if GGAUSS=2)
-GCOEFF=2000.0_JPRB      !multiplicative factor (used if GGAUSS=1) 
+
+GGAUSSA=20.0_JPRB       !gaussian distribution half-width in degrees (used if NGAUSS=2)
+GGAUSSB(1)=-0.25_JPRB   !relative height of gaussian distribution at equator (used if NGAUSS=2)
+GGAUSSB(2)=-0.25_JPRB
+GGAUSSB(3)=-0.25_JPRB
+
+GCOEFF=2000.0_JPRB      !multiplicative factor (used if NGAUSS=1) 
 LGACALC=.FALSE.         !If .TRUE. then recompute equidistant bin spacing
-
-
-!*  COMPUTE MODEL LEVEL LAUNCH HEIGHT OF GW SPECTRUM
-!*  ------------------------------------------------
-
-NLAUNCH=NFLEVG-1
-DO JK=NFLEVG,2,-1
-  IF(STPRE(JK) > ZLAUNCHP)NLAUNCH=JK
-ENDDO
+LGSATL=.FALSE.          !If .TRUE. then spectrum saturated up to m* at launch
+LGINDL=.FALSE.          !If .TRUE. then saturation and launch spectrum independent of launch location
 
 !*  SETUP TIME FREQUENCY CALL OF SCHEME AS FUNCTION OF MODEL RESOLUTION
 !*  -------------------------------------------------------------------
 
 GTPHYGWWMS=RHOUR
-IF (KSMAX == 255) THEN
-   GTPHYGWWMS=5400.0_JPRB
-ELSEIF (REAL(KSMAX)/RPLRADI < 255) THEN
-   GTPHYGWWMS=2.0_JPRB*RHOUR
+IF(TSTEP>=RHOUR) THEN
+  GTPHYGWWMS=2.0_JPRB*TSTEP
 ENDIF
 
 IF (NCONF == 131.OR.NCONF == 401.OR.NCONF == 501.OR.NCONF == 601 &
  & .OR.NCONF == 801) THEN
-!  GTPHYGWWMS=3600.0_JPRB
   GTPHYGWWMS=2.0_JPRB*TSTEP
 ENDIF
 
 CALL POSNAM(NULNAM,'NAMGWWMS')
 READ (NULNAM,NAMGWWMS)
 GTPHYGWWMS=INT(GTPHYGWWMS/TSTEP)*TSTEP
+
+!*  ADJUST SPECTRUM FOR MULTI_LEVEL LAUNCHES
+!*  ----------------------------------------
+! Adjust spectrum and amplitude such that each neutrally propogating saturated spectrum
+! has same spectral peak at a standard level, and that amplitudes are given as 
+! measured at this standard level. Adjustment is valid analytically, but
+! discretization and truncation of the spectrum gives errors up to 1 percent.
+
+IF(NLAUNCHLEV>1) THEN
+  ZFLUXLAUN(:)=GFLUXLAUNL(:)
+  IF(NSLOPE==1) THEN
+    GMSTAR_L(2)=GMSTAR_L(1)*(ZLAUNCHP(1)/ZLAUNCHP(2))**0.25
+    GMSTAR_L(3)=GMSTAR_L(1)*(ZLAUNCHP(1)/ZLAUNCHP(3))**0.25
+    GFLUXLAUNL(2)=GFLUXLAUNL(2)*(ZLAUNCHP(2)/ZLAUNCHP(1))**0.5
+    GFLUXLAUNL(3)=GFLUXLAUNL(3)*(ZLAUNCHP(3)/ZLAUNCHP(1))**0.5
+  ELSEIF(NSLOPE==2) THEN
+    GMSTAR_L(2)=GMSTAR_L(1)*(ZLAUNCHP(1)/ZLAUNCHP(2))**0.2
+    GMSTAR_L(3)=GMSTAR_L(1)*(ZLAUNCHP(1)/ZLAUNCHP(3))**0.2
+    GFLUXLAUNL(2)=GFLUXLAUNL(2)*(ZLAUNCHP(2)/ZLAUNCHP(1))**0.6
+    GFLUXLAUNL(3)=GFLUXLAUNL(3)*(ZLAUNCHP(3)/ZLAUNCHP(1))**0.6
+  ENDIF
+ELSE
+  GFLUXLAUNL(1)=GFLUXLAUN
+ENDIF
+
+
+!*  COMPUTE MODEL LEVEL LAUNCH HEIGHT OF GW SPECTRUM
+!*  ------------------------------------------------
+
+NLAUNCHL(:)=NFLEVG-1
+DO JK=NFLEVG,2,-1
+ DO IL=1,ILN
+   IF(STPRE(JK) > ZLAUNCHP(IL)) NLAUNCHL(IL)=JK
+ ENDDO
+ENDDO
+NLAUNCH=NLAUNCHL(1)
 
 !*  SET RAYLEIGH FRICTION TO FALSE IF NFLEVG>100 AND PTOP<1hPa
 !*  ----------------------------------------------------------
@@ -112,14 +189,23 @@ IF (LRFRIC.AND.NFLEVG==137) THEN
 ENDIF
 
 WRITE(UNIT=NULOUT,FMT='('' SUGWWMS: ZLAUNCHP = '',F7.1,'' GFLUXLAUN = '',F7.5,&
-      & '' GCSTAR = '',F5.1,'' GTPHYGWWMS = '',F6.0)') ZLAUNCHP,GFLUXLAUN,GCSTAR,GTPHYGWWMS
+      & '' GCSTAR = '',F5.1,'' GTPHYGWWMS = '',F6.0)') ZLAUNCHP(1),GFLUXLAUN,GCSTAR,GTPHYGWWMS
 IF (LOZPR) THEN
    WRITE(UNIT=NULOUT,FMT='('' SUGWWMS: LOZPR = '',L1,'' NGAUSS = '',I1,&
-      & '' GGAUSSA = '',F7.1,'' GGAUSSB = '',F7.1)') LOZPR,NGAUSS,GGAUSSA,GGAUSSB
+      & '' GGAUSSA = '',F7.1,'' GGAUSSB = '',F7.2)') LOZPR,NGAUSS,GGAUSSA,GGAUSSB(1)
+ENDIF
+IF(NLAUNCHLEV > 1) THEN
+   WRITE(UNIT=NULOUT,FMT='('' SUGWWMS: Multiple launch levels NLAUNCHLEV = '',I1)') NLAUNCHLEV
+   WRITE(UNIT=NULOUT,FMT='('' ZLAUNCHPL = '',3F9.1)')  ZLAUNCHP(:)
+   WRITE(UNIT=NULOUT,FMT='('' Specified GFLUXLAUNL = '',3F9.5)') ZFLUXLAUN(:)
+   WRITE(UNIT=NULOUT,FMT='('' Specified GMSTAR_L = '',F8.1)') GMSTAR_L(1)
+   WRITE(UNIT=NULOUT,FMT='('' Adjusted GFLUXLAUNL = '',3F9.5)') GFLUXLAUNL(:)
+   WRITE(UNIT=NULOUT,FMT='('' Adjusted GMSTAR_L = '',3F8.1)') GMSTAR_L(:)
+   WRITE(UNIT=NULOUT,FMT='('' GGAUSSB = '',3F7.2)') GGAUSSB(:)
 ENDIF
 !--------------------------------------------------------------------------- 
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUGWWMS',1,ZHOOK_HANDLE)
-
 END SUBROUTINE SUGWWMS
 

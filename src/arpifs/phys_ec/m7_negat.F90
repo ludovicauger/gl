@@ -50,7 +50,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG
-USE YOEAERATM, ONLY : REPSCAER
+USE YOEAERATM, ONLY : YREAERATM
 
 IMPLICIT NONE
 
@@ -82,6 +82,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('M7_NEGAT',0,ZHOOK_HANDLE)
+ASSOCIATE(REPSCAER=>YREAERATM%REPSCAER)
 
 !*    COMPUTATIONAL CONSTANTS.
 !     ------------- ----------
@@ -162,5 +163,6 @@ DO JT=1,KTRAC
 
 ENDDO
 !-------------------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('M7_NEGAT',1,ZHOOK_HANDLE)
 END SUBROUTINE M7_NEGAT

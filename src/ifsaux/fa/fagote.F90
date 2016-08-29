@@ -79,7 +79,7 @@ IF (IRANG.EQ.0) THEN
   GOTO 1001
 ENDIF
 
-IF ((KNGRIB >= -1) .AND. (KNGRIB <= 3)) THEN
+IF (((KNGRIB >= -1) .AND. (KNGRIB <= 3)) .OR. FALGRA (KNGRIB)) THEN
 
   IMINIM=MIN (2+KNGRIB,2+KNARG1,2+KNARG2,2+KNARG3,1+KNARG5)
   
@@ -89,7 +89,7 @@ IF ((KNGRIB >= -1) .AND. (KNGRIB <= 3)) THEN
   ELSEIF (KNARG1*KNARG2.EQ.0 .AND. KNGRIB.GT.0) THEN
     IREP=-124
     GOTO 1001
-  ELSEIF (MAX (KNARG1,KNARG2).GT.FA%NBIMAX) THEN
+  ELSEIF ((MAX (KNARG1,KNARG2).GT.FA%NBIMAX) .AND. (.NOT. FALGRA (KNGRIB)) .AND. (KNGRIB /= 0)) THEN
     IREP=-97
     GOTO 1001
   ELSEIF (ABS (KNARG4).GT.2**15-1) THEN
@@ -235,8 +235,9 @@ CONTAINS
 
 #include "facom2.llmoer.h"
 #include "facom2.ixnvms.h"
+#include "falgra.h"
 
-END SUBROUTINE
+END SUBROUTINE FAGOTE_MT64
 
 
 
@@ -263,13 +264,13 @@ IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 
 CALL FAGOTE_MT64                                               &
 &           (FA, KREP, KNUMER, KNGRIB, KNARG1, KNARG2, KNARG3, &
-&           KNARG4, KNARG5)
+&            KNARG4, KNARG5)
 
-END SUBROUTINE
+END SUBROUTINE FAGOTE64
 
 SUBROUTINE FAGOTE                                          &
 &           (KREP, KNUMER, KNGRIB, KNARG1, KNARG2, KNARG3, &
-&           KNARG4, KNARG5)
+&            KNARG4, KNARG5)
 USE FA_MOD, ONLY : FA => FA_COM_DEFAULT, &
 &                  FA_COM_DEFAULT_INIT,  &
 &                  NEW_FA_DEFAULT
@@ -289,13 +290,13 @@ IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 
 CALL FAGOTE_MT                                                 &
 &           (FA, KREP, KNUMER, KNGRIB, KNARG1, KNARG2, KNARG3, &
-&           KNARG4, KNARG5)
+&            KNARG4, KNARG5)
 
-END SUBROUTINE
+END SUBROUTINE FAGOTE
 
 SUBROUTINE FAGOTE_MT                                           &
 &           (FA, KREP, KNUMER, KNGRIB, KNARG1, KNARG2, KNARG3, &
-&           KNARG4, KNARG5)
+&            KNARG4, KNARG5)
 USE FA_MOD, ONLY : FA_COM
 USE LFI_PRECISION
 IMPLICIT NONE
@@ -330,11 +331,11 @@ IDMOPL     = INT (    KNARG5, JPLIKB)
 
 CALL FAGOTE_MT64                                               &
 &           (FA, IREP, INUMER, INGRIB, INBPDG, INBCSP, ISTRON, &
-&           IPUILA, IDMOPL)
+&            IPUILA, IDMOPL)
 
 KREP       = INT (      IREP, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE FAGOTE_MT
 
 !INTF KREP            OUT 
 !INTF KNUMER        IN    

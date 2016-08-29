@@ -4,7 +4,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE oml_mod
 USE yomdb
 USE odbmp, only : ODBMP_myproc
-USE odb, only : ODB_open
+USE odb, only : ODB_open, ODB_init
 USE odbutil, only : ODB_getval
 USE yomlun, only : NULOUT
 USE odbshared, only : dummy_load
@@ -23,7 +23,7 @@ character(len=*), intent(in) :: cdstat
 character(len=len(cdname)) :: CLname
 character(len=len(cdname)+len(cdstat)+9) clhook
 INTEGER(KIND=JPIM) :: ilen_clhook
-INTEGER(KIND=JPIM) :: j, jj, jjj, inpools, ihandle, idebug, iopenload
+INTEGER(KIND=JPIM) :: j, jj, jjj, inpools, ihandle, irc, idebug, iopenload
 INTEGER(KIND=JPIM), parameter :: jpdef_debug = 0 ! Default debugging : 0=OFF, 1=ON
 INTEGER(KIND=JPIM), parameter :: jpdef_openload = 0 ! Default for load WHOLE database upon OPENDB
 INTEGER(KIND=JPIM), external :: isopendb
@@ -69,6 +69,7 @@ if (NUMSIMDB < JPMAXSIMDB) then
     inpools = NPOOLSDB(j)
   else
     CLname = cdname
+    irc = ODB_init()
     ihandle = ODB_open(dbname=CLname, status=cdstat, npools=inpools)
 !   call getmemstat(0,'In OPENDB after ODB_open() of '//trim(CLname))
     LOOP: do j=1,JPMAXSIMDB

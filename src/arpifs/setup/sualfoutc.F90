@@ -1,4 +1,4 @@
-SUBROUTINE SUALFOUTC
+SUBROUTINE SUALFOUTC(YDGEOMETRY)
 
 !**** *SUALFOUTC - Allocations of arrays used for transmission coefficients.
 
@@ -29,25 +29,29 @@ SUBROUTINE SUALFOUTC
 !     Author.
 !     -------
 !        K. YESSAD (CNRM/GMAP).
+!        Original : FEB 1999
 
 !     Modifications.
 !     --------------
-!        Original : FEB 1999
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K.Yessad (Feb 2010): use array RFORADTC
+!        T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!        K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : NPRINTLEV, LALLOPR
+USE YOMCT0   , ONLY : LALLOPR
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NTCMAX
-USE YOMDIMV  , ONLY : NFLEVG
-USE MODULE_RADTC_MIX, ONLY : YM_RADTC ,RFORADTC ,RFOAC
-USE YOMMP    , ONLY : MY_REGION_NS ,NFRSTLAT ,NLSTLAT
+USE MODULE_RADTC_MIX, ONLY : YM_RADTC, RFORADTC, RFOAC
+USE YOMMP0   , ONLY : NPRINTLEV, MY_REGION_NS
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
 INTEGER(KIND=JPIM) :: IFLEVG, INDGLL, IU
 LOGICAL :: LLP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -58,6 +62,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUALFOUTC',0,ZHOOK_HANDLE)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(NTCMAX=>YDDIM%NTCMAX, &
+ & NFLEVG=>YDDIMV%NFLEVG, &
+ & NFRSTLAT=>YDMP%NFRSTLAT, NLSTLAT=>YDMP%NLSTLAT)
 !     ------------------------------------------------------------------
 
 !*  1. ALLOCATIONS.
@@ -95,5 +103,7 @@ ENDIF
 
 ! ------------------------------------------------------------------
 
+END ASSOCIATE
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUALFOUTC',1,ZHOOK_HANDLE)
 END SUBROUTINE SUALFOUTC

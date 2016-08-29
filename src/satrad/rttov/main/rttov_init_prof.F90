@@ -56,6 +56,7 @@ SUBROUTINE rttov_init_prof(profiles, p)
     IF (associated(profiles(j)%aerosols)) profiles(j)%aerosols = 0._jprb
     IF (associated(profiles(j)%cloud)   ) profiles(j)%cloud    = 0._jprb
     IF (associated(profiles(j)%cfrac)   ) profiles(j)%cfrac    = 0._jprb
+    IF (associated(profiles(j)%icede)   ) profiles(j)%icede    = 0._jprb
     profiles(j)%id             = " "
     profiles(j)%date           = (/ 1950_jpim, 1_jpim, 1_jpim /)
     profiles(j)%time           = (/ 0_jpim, 0_jpim, 0_jpim /)
@@ -79,8 +80,8 @@ SUBROUTINE rttov_init_prof(profiles, p)
     profiles(j)%s2m%wfetc      = 0._jprb
     profiles(j)%skin%t         = 0._jprb
     profiles(j)%skin%fastem    = 0._jprb
-    profiles(j)%skin%surftype  = 0._jprb
-    profiles(j)%skin%watertype = 0._jprb 
+    profiles(j)%skin%surftype  = 0_jpim
+    profiles(j)%skin%watertype = 0_jpim
     profiles(j)%skin%salinity  = 0._jprb
     profiles(j)%idg            =  - 1_jpim
     profiles(j)%ish            =  - 1_jpim

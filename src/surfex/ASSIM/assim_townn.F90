@@ -1,5 +1,6 @@
 !     ###############################################################################
-SUBROUTINE ASSIM_TOWN_n(HPROGRAM,KI,PT2M_O,HTEST)
+SUBROUTINE ASSIM_TOWN_n (U, T, TOP, &
+                         HPROGRAM,KI,PT2M_O,HTEST)
 
 !     ###############################################################################
 !
@@ -24,10 +25,17 @@ SUBROUTINE ASSIM_TOWN_n(HPROGRAM,KI,PT2M_O,HTEST)
 !!      Original    04/2012
 !!--------------------------------------------------------------------
 !
+!
+!
+USE MODD_SURF_ATM_n, ONLY : SURF_ATM_t
+USE MODD_TEB_n, ONLY : TEB_t
+USE MODD_TEB_OPTION_n, ONLY : TEB_OPTIONS_t
+!
+USE MODD_SURFEX_MPI, ONLY : NRANK, NPIO
+!
 USE MODD_CSTS,          ONLY : XPI
 USE MODN_IO_OFFLINE,    ONLY : CSURF_FILETYPE
 !
-USE MODD_SURF_ATM_n,    ONLY : CTOWN
 !
 USE YOMHOOK,            ONLY : LHOOK,   DR_HOOK
 USE PARKIND1,           ONLY : JPRB
@@ -38,6 +46,11 @@ USE MODI_ASSIM_TEB_n
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
+!
+!
+TYPE(SURF_ATM_t), INTENT(INOUT) :: U
+TYPE(TEB_t), INTENT(INOUT) :: T
+TYPE(TEB_OPTIONS_t), INTENT(INOUT) :: TOP
 !
 CHARACTER(LEN=6),   INTENT(IN) :: HPROGRAM  ! program calling surf. schemes
 INTEGER,            INTENT(IN) :: KI
@@ -56,10 +69,11 @@ IF (HTEST/='OK') THEN
   CALL ABOR1_SFX('ASSIM_TOWN_n: FATAL ERROR DURING ARGUMENT TRANSFER')
 END IF
 
-IF (CTOWN=='TEB   ') THEN
-  CALL ASSIM_TEB_n(HPROGRAM,KI,PT2M_O,HTEST)
+IF (U%CTOWN=='TEB   ') THEN
+  CALL ASSIM_TEB_n(U, T, TOP, &
+                   HPROGRAM,KI,PT2M_O,HTEST)
 ELSE
-  WRITE(*,*) 'No assimilation done for scheme: ',TRIM(CTOWN)
+  IF (NRANK==NPIO) WRITE(*,*) 'No assimilation done for scheme: ',TRIM(U%CTOWN)
 END IF
 
 IF (LHOOK) CALL DR_HOOK('ASSIM_TOWN_N',1,ZHOOK_HANDLE)

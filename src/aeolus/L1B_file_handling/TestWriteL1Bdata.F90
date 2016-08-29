@@ -11,6 +11,9 @@ program TestWriteL1Bdata
   !   16-May-2011 J. de Kloe tiny compatibility fix in timestep definition
   !   20-Jun-2012 J. de Kloe adapt to changed interfaces
   !   22-Aug-2012 J. de Kloe remove no longer needed use statement
+  !   27-Feb-2014 J. de Kloe adapt to changes in DirectBinary module
+  !   23-Feb-2015 M. Rennie  small change for v6.04 file format
+  !   03-Mar-2015 J. de Kloe  adapt to changed DSD list in L1B v6.04
   !
   !  #]
   !  #[ Modules used
@@ -104,8 +107,7 @@ program TestWriteL1Bdata
 
   ! Initialize the WriteL1Bdata module 
   error_flag = no_error
-  call InitWriteL1BfileModule(standalone_version=.true.,&
-                              error_flag=error_flag)
+  call InitWriteL1BfileModule(error_flag=error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitWriteL1BfileModule")
 
@@ -139,7 +141,7 @@ program TestWriteL1Bdata
         ! the writer double checks this value with the one defined in the sph
         ! for consistency, so make sure this one is defined, even if we
         ! leave all other fields undefined/missing for now.
-        L1B(iBRC)%Cal_ADS%L1B_Char_Data%Sat_Char_Data%NF_Order = NF_Order
+        L1B(iBRC)%Cal_ADS%L1B_Char_Data%HBE_Char_Data%NF_Order = NF_Order
      end if
 
      print *,'TestWriteL1Bdata: initialized L1B(',iBRC,')'
@@ -273,6 +275,9 @@ program TestWriteL1Bdata
                     OrbitScenfilename  = "[Undefined]", &
                     DEMfilename        = "[Undefined]", &
                     GeoidModelfilename = "[Undefined]", &
+                    HBEfilename        = "[Undefined]", &
+                    RDBfilename        = "[Undefined]", &
+                    DCMZfilename       = "[Undefined]", &
                     error_flag         = error_flag)
   IF (error_flag .ne. no_error) call program_abort(error_flag,"WriteL1Bfile")
 

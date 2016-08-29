@@ -33,7 +33,7 @@ SUBROUTINE SLTEND( KIDIA, KFDIA, KLON, KLEV, KTEND,&
 ! KLON       : HORIZONTAL DIMENSION
 ! KLEV       : END OF VERTICAL LOOP AND VERTICAL DIMENSION
 ! KTEND      : NUMBER OF PARAMETERS IN PSAVTEND
-! KTRAC      : NUMBER OF ACTIVE TRACERS IN PVFC: NGHG+NTRAC+NGRG+NAER+NGFL_EXT
+! KTRAC      : NUMBER OF ACTIVE TRACERS IN PVFC: NGHG+NTRAC+NAER+NGFL_EXT
 
 ! PT         : TEMPERATURE AT TIME t
 ! PQ         : HUMIDITY AT TIME t
@@ -86,6 +86,14 @@ SUBROUTINE SLTEND( KIDIA, KFDIA, KLON, KLEV, KTEND,&
 
 !-----------------------------------------------------------------------
 !     Method. See documentation.
+!   
+!       This subroutine returns the following difference of slow physics tendencies for a field X:
+!              PTENX=0.5*[-(dX^(+)/dt)_slowPhys+(dX^(-)/dt)_slowphys|D] where D denotes interpolation
+!                                                                       to the departure point.
+!       The above quantity is added in total (cummulative) tendency PCENX when update_state() which is 
+!       called immediately after to return the required tendency when LSLPHY=T:
+!              PTENX+PCENX=(dX^(+)/dt)_fastPhys + 0.5*[(dX^(+)/dt)_slowPhys + (dX^(-)/dt)_slowphys|D]   
+!
 !     -------
 !     Modifications.
 !     --------------
@@ -96,7 +104,7 @@ SUBROUTINE SLTEND( KIDIA, KFDIA, KLON, KLEV, KTEND,&
 !     M.Ko"hler   : 03-12-2004 VDF cloud tendency added for moist
 !                              advection-diffusion PBL
 !     A.Untch     : 12-03-2005 Aerosols as named GFL fields
-!     J.Flemming  : 11-04-2005 Aerosols replaced with GEMS GRG 
+!     J.Flemming  : 11-04-2005 Aerosols replaced with reactive gases
 !     A.Tompkins  : CY31R2     Changes for supersaturation code
 !     P.Bechtold  : 11-12-2005 Reorganize GFL/Tracer part
 !     M.Janiskova : 21-12-2005 Modified condition for using cloud tendency
@@ -106,25 +114,26 @@ SUBROUTINE SLTEND( KIDIA, KFDIA, KLON, KLEV, KTEND,&
 !     A.Tompkins/R.Forbes : 15-03-2010  New CLV cloud variables added
 !     R.Forbes    : 01-03-2011 Changed supersat liquid temperature threshold
 !     R.Forbes    : 01-10-2011 Limited supersaturation to avoid excessive values
+!     K. Yessad (July 2014): Move some variables.
+!     M.Diamantakis/F. Vana  : 18-10-2013 More freedom to use GFL attributes and LSLPHY independently
+!     J.Hague : 21-10-2014 Vector Optimisation for Cray
+!      F. Vana  05-Mar-2015  Support for single precision
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMPHY2  , ONLY : TSPHY
-USE YOECLDP  , ONLY : RAMIN, NCLDTOP, NSSOPT ,&
- & RKOOPTAU, RTHOMO
-USE YOMSLPHY , ONLY : RSLWX, MSAT_SAVTEND
-USE YOMCST   , ONLY : RG       ,RLVTT    ,RLSTT    ,RTT
-USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
- & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
- & RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  ,&
- & RTWAT_RTICE_R      ,RTWAT_RTICECU_R,&
- & RKOOP1   ,RKOOP2  
-USE YOMCT0   , ONLY : NSTART
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMPHY2  , ONLY : YRPHY2
+USE YOECLDP  , ONLY : YRECLDP
+USE YOMSLPHY , ONLY : YRSLPHY, RSLWX
+USE YOMCST   , ONLY : RG, RLVTT, RLSTT, RTT
+USE YOETHF   , ONLY : R2ES, R3LES, R3IES, R4LES, R4IES, R5LES, R5IES, &
+ & R5ALVCP, R5ALSCP, RALVDCP, RALSDCP, RTWAT, RTICE, RTICECU, &
+ & RTWAT_RTICE_R, RTWAT_RTICECU_R, RKOOP1, RKOOP2  
+USE YOMRIP   , ONLY : YRRIP
 USE YOMCT3   , ONLY : NSTEP
+USE YOM_YGFL , ONLY : YGFL
 
-USE YOM_YGFL , ONLY : YGFL, YA, YQ, YO3
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -189,7 +198,16 @@ REAL(KIND=JPRB) :: ZQOLD(KLON),ZPP(KLON),ZQAD(KLON)
 REAL(KIND=JPRB) :: ZCONS,ZCONS2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 REAL(KIND=JPRB) :: ZFAC, ZFACCC, ZEPSEC, ZCCICETAU, &
-                 & ZRG_R, ZGDPH_R, ZQP1ENV
+                 & ZRG_R, ZQP1ENV
+
+REAL(KIND=JPRB) :: ZZZFAC(KLON), ZZFAC(KLON), ZPT(KLON), ZZSUBA(KLON)
+
+REAL(KIND=JPRB) :: ZEPSILON
+
+INTEGER(KIND=JPIM) :: JX(KLON)
+INTEGER(KIND=JPIM) :: JJ, JJJ
+
+!-----------------------------------------------------------------------
 
 #include "cuadjtq.intfb.h"
 #include "fcttre.func.h"
@@ -198,6 +216,16 @@ REAL(KIND=JPRB) :: ZFAC, ZFACCC, ZEPSEC, ZCCICETAU, &
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SLTEND',0,ZHOOK_HANDLE)
+ASSOCIATE(NDIMSLP=>YGFL%NDIMSLP, NUMFLDS=>YGFL%NUMFLDS, YA=>YGFL%YA, &
+ & YO3=>YGFL%YO3, YQ=>YGFL%YQ, &
+ & NCLDTOP=>YRECLDP%NCLDTOP, NSSOPT=>YRECLDP%NSSOPT, RAMIN=>YRECLDP%RAMIN, &
+ & RKOOPTAU=>YRECLDP%RKOOPTAU, RTHOMO=>YRECLDP%RTHOMO, &
+ & NSTART=>YRRIP%NSTART, &
+ & MSAT_SAVTEND=>YRSLPHY%MSAT_SAVTEND, TSPHY=>YRPHY2%TSPHY)
+
+!     ------------------------------------------------------------------
+
+ZEPSILON=100._JPRB*EPSILON(ZEPSILON)
 ZEPSEC=1.E-14_JPRB
 ZCONS=1.0_JPRB/TSPHY
 ZCCICETAU=(1.0_JPRB-EXP(-TSPHY/RKOOPTAU)) ! factor for CC supersat adjustment
@@ -250,8 +278,14 @@ DO JK=NCLDTOP,KLEV
        & TSPHY*(1.0_JPRB-RSLWX)*(PVFT(JL,JK)+PDYNT(JL,JK))+PPHTENT(JL,JK)  
       ZSUBQ(JL)=PQ(JL,JK)+RSLWX*TSPHY*PCENQ(JL,JK)+&
        & TSPHY*(1.0_JPRB-RSLWX)*(PVFQ(JL,JK)+PDYNQ(JL,JK))+PPHTENGFL(JL,JK,YQ%MP9_PH)  
-      ZSUBA(JL)=PA(JL,JK)+RSLWX*TSPHY*PCENA(JL,JK)+&
-       & TSPHY*(1.0_JPRB-RSLWX)*(PVFA(JL,JK)+PDYNA(JL,JK))+PPHTENGFL(JL,JK,YA%MP9_PH)  
+! MD When Yxx%LPHY false no memory is allocated for that part of the array and is not
+!    needed by gpaddslphy()
+      IF (YA%LPHY) THEN
+        ZSUBA(JL)=PA(JL,JK)+RSLWX*TSPHY*PCENA(JL,JK)+&
+         & TSPHY*(1.0_JPRB-RSLWX)*(PVFA(JL,JK)+PDYNA(JL,JK))+PPHTENGFL(JL,JK,YA%MP9_PH)  
+      ELSE
+        ZSUBA(JL)=PA(JL,JK)+TSPHY*PCENA(JL,JK)
+      ENDIF
     ENDIF
 
     ZQOLD(JL)=ZSUBQ(JL)
@@ -264,26 +298,53 @@ DO JK=NCLDTOP,KLEV
   CALL CUADJTQ &
    & (KIDIA,    KFDIA,    KLON,     1,        IK,&
    &  ZPP,      ZSUBT,    ZSUBQ,    LLFLAG,   ICALL)  
+
+!J---Vectorised code start----
+! Gather Loop
+  JJJ=0
+  DO JL=KIDIA,KFDIA
+    IF (PT(JL,JK) < RTT .AND. NSSOPT /= 0) THEN
+      JJJ=JJJ+1
+      JX(JJJ)=JL
+      ZPT(JJJ)=PT(JL,JK)
+      ZZSUBA(JJJ)=ZSUBA(JL)
+    ENDIF
+  ENDDO
+! Vector Loop
+  DO JJ=1,JJJ
+    ZZFAC(JJ)=ZZSUBA(JJ)+FOKOOP(ZPT(JJ))*(1.0_JPRB-ZZSUBA(JJ))
+  ENDDO
+! Scatter Loop
+  ZZZFAC(:)=1.0_JPRB
+  DO JJ=1,JJJ
+    JL=JX(JJ)
+    ZZZFAC(JL)=ZZFAC(JJ)
+  ENDDO
+!J---Vectorised code end ----
+
   
   DO JL=KIDIA,KFDIA
-    ZGDPH_R=-ZRG_R*(PRS1(JL,JK+1)-PRS1(JL,JK))
     !----------------------------
     ! supersaturation adjustments
     !----------------------------
     IF (PT(JL,JK)>=RTT .OR. NSSOPT==0) THEN
-      ZFAC=1.0_JPRB
+! Moved above
+!J    ZFAC=1.0_JPRB
       ZFACCC=1.0_JPRB
     ELSE
-      ZFAC=ZSUBA(JL)+FOKOOP(PT(JL,JK))*(1.0_JPRB-ZSUBA(JL))
+! Moved above
+!J    ZFAC=ZSUBA(JL)+FOKOOP(PT(JL,JK))*(1.0_JPRB-ZSUBA(JL))
       ZFACCC=ZCCICETAU
     ENDIF
+    ZFAC=ZZZFAC(JL)
 
     ! Calculate supersaturation to add to cloud
     IF (ZSUBA(JL) > 1.0_JPRB-RAMIN) THEN
       ZQAD(JL)=ZCONS*MAX(ZQOLD(JL)-ZFAC*ZSUBQ(JL),0.0_JPRB)
     ELSE
       ! Calculate environmental humidity supersaturation
-      ZQP1ENV = (ZQOLD(JL) - ZSUBA(JL)*ZSUBQ(JL))/(1.0_JPRB-ZSUBA(JL))
+      ZQP1ENV = (ZQOLD(JL) - ZSUBA(JL)*ZSUBQ(JL))/ &
+       & SIGN(MAX(ABS(1.0_JPRB-ZSUBA(JL)),ZEPSILON),1.0_JPRB-ZSUBA(JL))
       ZQAD(JL)=ZCONS*MAX((1.0_JPRB-ZSUBA(JL))*(ZQP1ENV-ZFAC*ZSUBQ(JL)),0.0_JPRB)
     ENDIF 
 
@@ -331,14 +392,22 @@ DO JK=1,KLEV
      & +ZCONS*PPHTENT(JL,JK)  
     PTENQ(JL,JK)=-ZCONS2*PGFLSLP(JL,JK,YQ%MPSLP)-ZADJQ(JL,JK)&
      & +ZCONS*PPHTENGFL(JL,JK,YQ%MP9_PH)  
+! Need to reset cloud fraction to avoid incorrect accumulation 
+! when PTENA updated by update_state()
     IF(YA%LPHY) THEN
       PTENA(JL,JK)=-ZCONS2*PGFLSLP(JL,JK,YA%MPSLP)+ZCONS*PPHTENGFL(JL,JK,YA%MP9_PH)
+    ELSE
+      PTENA(JL,JK)=0.0_JPRB
     ENDIF
     IF(YO3%LPHY) THEN
       PTENO3(JL,JK)=-ZCONS2*PGFLSLP(JL,JK,YO3%MPSLP)+ZCONS*PPHTENGFL(JL,JK,YO3%MP9_PH)
+    ELSE
+      PTENO3(JL,JK)=0.0_JPRB
     ENDIF
   ENDDO
 ENDDO
 
+!     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SLTEND',1,ZHOOK_HANDLE)
 END SUBROUTINE SLTEND

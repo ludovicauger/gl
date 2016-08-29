@@ -1,13 +1,14 @@
 !     ######spl
-      SUBROUTINE RAIN_ICE ( OSEDIC, OCND2, HSEDIM, HSUBG_AUCV, OWARM,KKA,KKU,KKL, &
+      SUBROUTINE RAIN_ICE ( OSEDIC, OCND2, LGRSN, HSEDIM, HSUBG_AUCV, OWARM,      &
+                            KKA,KKU,KKL,                                          &
                             KSPLITR, PTSTEP, KMI, KRR,                            &
-                            PDZZ, PRHODJ, PRHODREF, PEXNREF, PPABST, PCIT, PCLDFR, &
+                            PDZZ, PRHODJ, PRHODREF, PEXNREF, PPABST, PCIT, PCLDFR,&
                             PRAINFR, PHLC_HCF, PHLC_LCF, PHLC_HRC, PHLC_LRC,      &
                             PTHT, PRVT, PRCT, PRCM, PRRT, PRRM, PRIT, PRST, PRSM, &
                             PRGT, PRGM, PTHS, PRVS, PRCS, PRRS, PRIS, PRSS, PRGS, &
                             PINPRC, PINPRR, PINPRR3D, PEVAP3D,                    &
                             PINPRS, PINPRG, PSIGS, PSEA, PTOWN,                   &
-                            HSUBG_RC_RR_ACCR, HSUBG_RR_EVAP, HSUBG_PR_PDF,        &
+                            HSUBG_RC_RR_ACCR, HSUBG_RR_EVAP, HSUBG_PR_PDF, YDDDH, &
                             PRHT, PRHM, PRHS, PINPRH, PFPR                        )
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
@@ -157,7 +158,6 @@
 !*       0.    DECLARATIONS
 !              ------------
 !
-USE YOMPARAR, ONLY : LGRSN
 USE MODD_PARAMETERS
 USE MODD_CST
 USE MODD_CONF
@@ -171,6 +171,7 @@ USE MODI_GAMMA
 USE MODD_TIWMX
 USE MODI_ICECLOUD
 USE MODI_TIWMX
+USE DDH_MIX, ONLY  : TYP_DDH
 !
 IMPLICIT NONE
 !
@@ -180,6 +181,7 @@ IMPLICIT NONE
 !
 LOGICAL,                  INTENT(IN)    :: OSEDIC ! Switch for droplet sedim.
 LOGICAL,                  INTENT(IN)    :: OCND2  ! Logical switch to separate liquid and ice
+LOGICAL,                  INTENT(IN)    :: LGRSN
 CHARACTER(LEN=4),         INTENT(IN)    :: HSEDIM ! Sedimentation scheme
 CHARACTER(LEN=4),         INTENT(IN)    :: HSUBG_AUCV
                                         ! Kind of Subgrid autoconversion method
@@ -251,6 +253,7 @@ REAL, DIMENSION(:,:), INTENT(IN)        :: PTOWN! Fraction that is town
 CHARACTER*80, INTENT(IN) :: HSUBG_RC_RR_ACCR ! subgrid rc-rr accretion
 CHARACTER*80, INTENT(IN) :: HSUBG_RR_EVAP ! subgrid rr evaporation
 CHARACTER*80, INTENT(IN) :: HSUBG_PR_PDF ! pdf for subgrid precipitation
+TYPE(TYP_DDH), INTENT(INOUT) :: YDDDH
 REAL, DIMENSION(:,:,:), OPTIONAL,  INTENT(IN)    :: PRHT    ! Hail m.r. at t
 REAL, DIMENSION(:,:,:), OPTIONAL,  INTENT(IN)    :: PRHM    ! Hail m.r. at t-dt
 REAL, DIMENSION(:,:,:), OPTIONAL,  INTENT(INOUT) :: PRHS    ! Hail m.r. source
@@ -315,6 +318,7 @@ REAL,    DIMENSION(SIZE(PRHODREF,1),SIZE(PRHODREF,2),SIZE(PRHODREF,3)) ::  &
                                      ZCONC3D,&  !  droplet concentration m-3
                                      ZZZZ,&! geometric height
                                      ZZZT  ! tempoary value for geometric height
+
 REAL, DIMENSION(:), ALLOCATABLE :: ZRVT    ! Water vapor m.r. at t
 REAL, DIMENSION(:), ALLOCATABLE :: ZRCT    ! Cloud water m.r. at t
 REAL, DIMENSION(:), ALLOCATABLE :: ZRRT    ! Rain water m.r. at t
@@ -400,23 +404,22 @@ REAL, DIMENSION(:), ALLOCATABLE &
                   ZCI2S,    & ! factor to turn cloud ice with few lagre crystals into snow
                   ZCOLF,    & ! collision factor cloud liquid to snow / graupel
                   ZACRF,    & ! collision factor cloud liquid to rain
-                  ZCONCM,   & ! Same as ZCONC3D but GMICRO-array only and cm-3 instead of m-3                   
+                  ZCONCM,   & ! Same as ZCONC3D but GMICRO-array only and cm-3 instead of m-3
+                  ZESI,     & ! saturation pressure over ice
+                  ZESW,     & ! saturation pressure over water 
                   ZAA2,     & ! Part of ZAI used for optimized code
                   ZBB3,     & ! Part of ZAI used for optimized code
                   ZAA2W,    & ! as ZAA2 but for liquid
                   ZBB3W,    & ! as ZBB3 but for liquid
                   ZAM3,     & ! Meyers IN concentration function
                   ZREDIN,   & ! Reduction of IN concentration between 0 and -25 C
-
                   ZARTMP,   & ! temporary work array
 !                          *******  end logical switch OCND2 *******
                   ZCC,      & ! terminal velocity
                   ZFSEDC1D, & ! For cloud sedimentation
                   ZWLBDC,   & ! Slope parameter of the droplet  distribution
                   ZCONC,    & ! Concentration des aerosols
-                  ZRAY1D,   & ! Mean radius 
-                  ZESI,     & ! saturation pressure over ice
-                  ZESW,     & ! saturation pressure over water
+                  ZRAY1D,   & ! Mean radius
                   ZWLBDA      ! Libre parcours moyen
 REAL, DIMENSION(:,:), ALLOCATABLE :: ZZW1 ! Work arrays
 REAL            :: ZTIMAUTIC,XDUMMY6,XDUMMY7
@@ -489,6 +492,7 @@ IF(OCND2) THEN
    ZREDGR  = 0.25 ! Tuning factor, may be /= 1. 
    ZREDSN  = 0.1  ! Tuning factor, may be /= 1.
 ENDIF
+
 !
 !*       1.3    COMPUTE THE DROPLET NUMBER CONCENTRATION 
 !   	        ----------------------------------------
@@ -510,7 +514,7 @@ IF (OSEDIC.OR.OCND2) THEN
    END DO
 
    ZRAY(:,:,:)      = MAX(1.,ZRAY(:,:,:))
-   ZLBC(:,:,:)      = MAX(MIN(XLBC(1),XLBC(2)),ZLBC(:,:,:))
+   ZLBC(:,:,:)      = MAX(MIN(XLBC(1),XLBC(2)),ZLBC(:,:,:)) 
 
    DO JK=IKTE-1,IKTB,-1
      ZZZT(:,:,JK) = ZZZT(:,:,JK+1) + PDZZ(:,:,JK) 
@@ -580,8 +584,6 @@ IF( IMICRO >= 0 ) THEN
   ALLOCATE(ZHLC_LRCLOCAL(IMICRO))
   ALLOCATE(ZCOLF(IMICRO))
   ALLOCATE(ZACRF(IMICRO))
-  ALLOCATE(ZESI(IMICRO))
-  ALLOCATE(ZESW(IMICRO))
   ALLOCATE(ZCONCM(IMICRO))
   IF (OCND2) THEN
      ALLOCATE(ZZZ(IMICRO))
@@ -598,7 +600,10 @@ IF( IMICRO >= 0 ) THEN
      ALLOCATE(ZBB3(IMICRO))
      ALLOCATE(ZAA2W(IMICRO))
      ALLOCATE(ZBB3W(IMICRO))
+     ALLOCATE(ZESI(IMICRO))
+     ALLOCATE(ZESW(IMICRO))
   ENDIF
+
   DO JL=1,IMICRO
     ZRVT(JL) = PRVT(I1(JL),I2(JL),I3(JL))
     ZRCT(JL) = PRCT(I1(JL),I2(JL),I3(JL))
@@ -630,7 +635,6 @@ IF( IMICRO >= 0 ) THEN
     ZCOLF(JL)=1. ! No change from orignal when  OCND2 = .FALSE.
     ZACRF(JL)=1. !    "      "       "            "       "
     ZCONCM(JL)=ZCONC3D(I1(JL),I2(JL),I3(JL))*0.000001 ! From m-3 to cm-3
-
     IF (OCND2) THEN
        ZESI(JL) = ESATI(ZZT(JL))
        ZESW(JL) = ESATW(ZZT(JL))
@@ -638,14 +642,13 @@ IF( IMICRO >= 0 ) THEN
        ZBB3(JL) = BB3(ZZT(JL))
        ZAA2W(JL)= AA2W(ZZT(JL))
        ZBB3W(JL)= BB3W(ZZT(JL))
-       ZZZ(JL) = ZZZZ(I1(JL),I2(JL),I3(JL))
+       ZZZ(JL) = ZZZZ(I1(JL),I2(JL),I3(JL))       
        ZDZ(JL) = PDZZ(I1(JL),I2(JL),I3(JL))
        ZCOLF(JL)=0.00001
        ZACRF(JL)=0.00001
        IF(ZRCT(JL)>1.0E-10)THEN
           ! mean cloud droplet radius in cm
           ZRCW =  0.1*(0.75*ZRCT(JL)*ZRHODREF(JL)/(XPI*ZCONCM(JL)))**0.333 
-!          ZRCW =  0.1*(0.75*ZRCT(JL)*ZRHODREF(JL)/(XPI*200.))**0.333 
           ! fall speed for mean cloud droplet with cloud droplet radius in cm/s
           IF(ZRCW < 0.0065 )THEN
              ZVT   =  1.19E6*ZRCW**2
@@ -661,9 +664,7 @@ IF( IMICRO >= 0 ) THEN
           ENDIF
 
        ENDIF
-    ELSE
-       ZESI(JL) = EXP( XALPI - XBETAI/ZZT(JL) - XGAMI*ALOG(ZZT(JL) ) )
-       ZESW(JL) = EXP( XALPW - XBETAW/ZZT(JL) - XGAMW*ALOG(ZZT(JL) ) )
+
     ENDIF
   ENDDO
   ALLOCATE(ZZW(IMICRO))
@@ -678,8 +679,13 @@ IF( IMICRO >= 0 ) THEN
     ZLVFACT(:) = (XLVTT+(XCPV-XCL)*(ZZT(:)-XTT))/ZZW(:) ! L_v/(Pi_ref*C_ph)
   ALLOCATE(ZUSW(IMICRO))
   ALLOCATE(ZSSI(IMICRO))
-   ZSSI(:) = ZRVT(:)*( ZPRES(:)-ZESI(:) ) / ( XEPSILO * ZESI(:) ) - 1.0
+    IF(OCND2)THEN
+      ZSSI(:) = ZRVT(:)*( ZPRES(:)-ZESI(:) ) / ( XEPSILO * ZESI(:) ) - 1.0
+    ELSE                                                  ! Supersaturation over ice
+      ZZW(:) = EXP( XALPI - XBETAI/ZZT(:) - XGAMI*ALOG(ZZT(:) ) )
+      ZSSI(:) = ZRVT(:)*( ZPRES(:)-ZZW(:) ) / ( XEPSILO * ZZW(:) ) - 1.0
                                                       ! Supersaturation over ice
+    ENDIF
 !
   ALLOCATE(ZLBDAR(IMICRO))
   ALLOCATE(ZLBDAR_RF(IMICRO))
@@ -971,7 +977,8 @@ IF( IMICRO >= 0 ) THEN
      DO JL=1,IMICRO
         ZRSA=ZRIS(JL)+ZRSS(JL) +ZRGS(JL) ! total solid
         ZRSTS=ZRIT(JL)+ZRST(JL) +ZRGT(JL) ! total solid timestep t
-        IF(ZZT(JL)<XTT .AND. ABS(ZRSA*PTSTEP-ZRSTS)> 1.0E-12)THEN
+        IF(ZZT(JL)<XTT .AND. ABS(ZRSA*PTSTEP-ZRSTS)> 1.0E-12 .AND. &
+              &  ZESI(JL) < ZPRES(JL)*0.5 )THEN
            ZTSP = TIWMX_TAB(ZPRES(JL),ZZT(JL), ZRVS(JL)*PTSTEP,1._JPRB,ZRSP,ZRSI,0.1_JPRB)
            ZRVSOLD =ZRVS(JL)
            ZRISOLD =ZRIS(JL)
@@ -1113,22 +1120,23 @@ IF( IMICRO >= 0 ) THEN
   DEALLOCATE(ZCOLF)
   DEALLOCATE(ZACRF)
   DEALLOCATE(ZCONCM)
-  DEALLOCATE(ZESI)
-  DEALLOCATE(ZESW)
   IF (OCND2) THEN
+     DEALLOCATE(ZARTMP)
      DEALLOCATE(ZZZ)
      DEALLOCATE(ZDZ)
      DEALLOCATE(ZSIFRC)
      DEALLOCATE(ZSSIO)
      DEALLOCATE(ZSSIU)
+     DEALLOCATE(ZZWC)
      DEALLOCATE(ZW2D)
      DEALLOCATE(ZCRYSHA)
-     DEALLOCATE(ZCI2S)
-     DEALLOCATE(ZZWC)
+     DEALLOCATE(ZCI2S) 
      DEALLOCATE(ZAA2)
      DEALLOCATE(ZBB3)
      DEALLOCATE(ZAA2W)
      DEALLOCATE(ZBB3W)
+     DEALLOCATE(ZESI)
+     DEALLOCATE(ZESW)
   ENDIF
 
 !
@@ -1139,87 +1147,87 @@ IF( IMICRO >= 0 ) THEN
 ! Reordered for compability with flexible structures like in AROME
 
  ! rain_ice_slow
- IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'HON_BU_RTH')
- IF (LBUDGET_RC) CALL BUDGET (PRCS(:,:,:)*PRHODJ(:,:,:),7,'HON_BU_RRC')
- IF (LBUDGET_RI) CALL BUDGET (PRIS(:,:,:)*PRHODJ(:,:,:),9,'HON_BU_RRI')
- IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'SFR_BU_RTH')
- IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8,'SFR_BU_RRR')
- IF (LBUDGET_RG) CALL BUDGET (PRGS(:,:,:)*PRHODJ(:,:,:),11,'SFR_BU_RRG')
- IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'DEPS_BU_RTH')
- IF (LBUDGET_RV) CALL BUDGET (PRVS(:,:,:)*PRHODJ(:,:,:),6,'DEPS_BU_RRV')
- IF (LBUDGET_RS) CALL BUDGET (PRSS(:,:,:)*PRHODJ(:,:,:),10,'DEPS_BU_RRS')
- IF (LBUDGET_RI) CALL BUDGET (PRIS(:,:,:)*PRHODJ(:,:,:),9,'AGGS_BU_RRI')
- IF (LBUDGET_RS) CALL BUDGET (PRSS(:,:,:)*PRHODJ(:,:,:),10,'AGGS_BU_RRS')
- IF (LBUDGET_RI) CALL BUDGET (PRIS(:,:,:)*PRHODJ(:,:,:),9,'AUTS_BU_RRI')
- IF (LBUDGET_RS) CALL BUDGET (PRSS(:,:,:)*PRHODJ(:,:,:),10,'AUTS_BU_RRS')
- IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'DEPG_BU_RTH')
- IF (LBUDGET_RV) CALL BUDGET (PRVS(:,:,:)*PRHODJ(:,:,:),6,'DEPG_BU_RRV')
- IF (LBUDGET_RG) CALL BUDGET (PRGS(:,:,:)*PRHODJ(:,:,:),11,'DEPG_BU_RRG')
+ IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'HON_BU_RTH',YDDDH)
+ IF (LBUDGET_RC) CALL BUDGET (PRCS(:,:,:)*PRHODJ(:,:,:),7,'HON_BU_RRC',YDDDH)
+ IF (LBUDGET_RI) CALL BUDGET (PRIS(:,:,:)*PRHODJ(:,:,:),9,'HON_BU_RRI',YDDDH)
+ IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'SFR_BU_RTH',YDDDH)
+ IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8,'SFR_BU_RRR',YDDDH)
+ IF (LBUDGET_RG) CALL BUDGET (PRGS(:,:,:)*PRHODJ(:,:,:),11,'SFR_BU_RRG',YDDDH)
+ IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'DEPS_BU_RTH',YDDDH)
+ IF (LBUDGET_RV) CALL BUDGET (PRVS(:,:,:)*PRHODJ(:,:,:),6,'DEPS_BU_RRV',YDDDH)
+ IF (LBUDGET_RS) CALL BUDGET (PRSS(:,:,:)*PRHODJ(:,:,:),10,'DEPS_BU_RRS',YDDDH)
+ IF (LBUDGET_RI) CALL BUDGET (PRIS(:,:,:)*PRHODJ(:,:,:),9,'AGGS_BU_RRI',YDDDH)
+ IF (LBUDGET_RS) CALL BUDGET (PRSS(:,:,:)*PRHODJ(:,:,:),10,'AGGS_BU_RRS',YDDDH)
+ IF (LBUDGET_RI) CALL BUDGET (PRIS(:,:,:)*PRHODJ(:,:,:),9,'AUTS_BU_RRI',YDDDH)
+ IF (LBUDGET_RS) CALL BUDGET (PRSS(:,:,:)*PRHODJ(:,:,:),10,'AUTS_BU_RRS',YDDDH)
+ IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'DEPG_BU_RTH',YDDDH)
+ IF (LBUDGET_RV) CALL BUDGET (PRVS(:,:,:)*PRHODJ(:,:,:),6,'DEPG_BU_RRV',YDDDH)
+ IF (LBUDGET_RG) CALL BUDGET (PRGS(:,:,:)*PRHODJ(:,:,:),11,'DEPG_BU_RRG',YDDDH)
 
  IF (OWARM) THEN ! rain_ice_warm
-   IF (LBUDGET_RC) CALL BUDGET (PRCS(:,:,:)*PRHODJ(:,:,:),7,'AUTO_BU_RRC')
-   IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8,'AUTO_BU_RRR')
-   IF (LBUDGET_RC) CALL BUDGET (PRCS(:,:,:)*PRHODJ(:,:,:),7,'ACCR_BU_RRC')
-   IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8,'ACCR_BU_RRR')
-   IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'REVA_BU_RTH')
-   IF (LBUDGET_RV) CALL BUDGET (PRVS(:,:,:)*PRHODJ(:,:,:),6,'REVA_BU_RRV')
-   IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8,'REVA_BU_RRR')
+   IF (LBUDGET_RC) CALL BUDGET (PRCS(:,:,:)*PRHODJ(:,:,:),7,'AUTO_BU_RRC',YDDDH)
+   IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8,'AUTO_BU_RRR',YDDDH)
+   IF (LBUDGET_RC) CALL BUDGET (PRCS(:,:,:)*PRHODJ(:,:,:),7,'ACCR_BU_RRC',YDDDH)
+   IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8,'ACCR_BU_RRR',YDDDH)
+   IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'REVA_BU_RTH',YDDDH)
+   IF (LBUDGET_RV) CALL BUDGET (PRVS(:,:,:)*PRHODJ(:,:,:),6,'REVA_BU_RRV',YDDDH)
+   IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8,'REVA_BU_RRR',YDDDH)
  ENDIF
 
  !rain_ice_fast_rs
- IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'RIM_BU_RTH')
- IF (LBUDGET_RC) CALL BUDGET (PRCS(:,:,:)*PRHODJ(:,:,:),7,'RIM_BU_RRC')
- IF (LBUDGET_RS) CALL BUDGET (PRSS(:,:,:)*PRHODJ(:,:,:),10,'RIM_BU_RRS')
- IF (LBUDGET_RG) CALL BUDGET (PRGS(:,:,:)*PRHODJ(:,:,:),11,'RIM_BU_RRG')
- IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'ACC_BU_RTH')
- IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8,'ACC_BU_RRR')
- IF (LBUDGET_RS) CALL BUDGET (PRSS(:,:,:)*PRHODJ(:,:,:),10,'ACC_BU_RRS')
- IF (LBUDGET_RG) CALL BUDGET (PRGS(:,:,:)*PRHODJ(:,:,:),11,'ACC_BU_RRG')
- IF (LBUDGET_RS) CALL BUDGET (PRSS(:,:,:)*PRHODJ(:,:,:),10,'CMEL_BU_RRS')
- IF (LBUDGET_RG) CALL BUDGET (PRGS(:,:,:)*PRHODJ(:,:,:),11,'CMEL_BU_RRG')
+ IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'RIM_BU_RTH',YDDDH)
+ IF (LBUDGET_RC) CALL BUDGET (PRCS(:,:,:)*PRHODJ(:,:,:),7,'RIM_BU_RRC',YDDDH)
+ IF (LBUDGET_RS) CALL BUDGET (PRSS(:,:,:)*PRHODJ(:,:,:),10,'RIM_BU_RRS',YDDDH)
+ IF (LBUDGET_RG) CALL BUDGET (PRGS(:,:,:)*PRHODJ(:,:,:),11,'RIM_BU_RRG',YDDDH)
+ IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'ACC_BU_RTH',YDDDH)
+ IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8,'ACC_BU_RRR',YDDDH)
+ IF (LBUDGET_RS) CALL BUDGET (PRSS(:,:,:)*PRHODJ(:,:,:),10,'ACC_BU_RRS',YDDDH)
+ IF (LBUDGET_RG) CALL BUDGET (PRGS(:,:,:)*PRHODJ(:,:,:),11,'ACC_BU_RRG',YDDDH)
+ IF (LBUDGET_RS) CALL BUDGET (PRSS(:,:,:)*PRHODJ(:,:,:),10,'CMEL_BU_RRS',YDDDH)
+ IF (LBUDGET_RG) CALL BUDGET (PRGS(:,:,:)*PRHODJ(:,:,:),11,'CMEL_BU_RRG',YDDDH)
 
  !rain_ice_fast_rg
- IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'CFRZ_BU_RTH')
- IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8,'CFRZ_BU_RRR')
- IF (LBUDGET_RI) CALL BUDGET (PRIS(:,:,:)*PRHODJ(:,:,:),9,'CFRZ_BU_RRI')
- IF (LBUDGET_RG) CALL BUDGET (PRGS(:,:,:)*PRHODJ(:,:,:),11,'CFRZ_BU_RRG')
- IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'WETG_BU_RTH')
- IF (LBUDGET_RC) CALL BUDGET (PRCS(:,:,:)*PRHODJ(:,:,:),7,'WETG_BU_RRC')
- IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8,'WETG_BU_RRR')
- IF (LBUDGET_RI) CALL BUDGET (PRIS(:,:,:)*PRHODJ(:,:,:),9,'WETG_BU_RRI')
- IF (LBUDGET_RS) CALL BUDGET (PRSS(:,:,:)*PRHODJ(:,:,:),10,'WETG_BU_RRS')
- IF (LBUDGET_RG) CALL BUDGET (PRGS(:,:,:)*PRHODJ(:,:,:),11,'WETG_BU_RRG')
- IF (LBUDGET_RH) CALL BUDGET (PRHS(:,:,:)*PRHODJ(:,:,:),12,'WETG_BU_RRH')
- IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'DRYG_BU_RTH')
- IF (LBUDGET_RC) CALL BUDGET (PRCS(:,:,:)*PRHODJ(:,:,:),7,'DRYG_BU_RRC')
- IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8,'DRYG_BU_RRR')
- IF (LBUDGET_RI) CALL BUDGET (PRIS(:,:,:)*PRHODJ(:,:,:),9,'DRYG_BU_RRI')
- IF (LBUDGET_RS) CALL BUDGET (PRSS(:,:,:)*PRHODJ(:,:,:),10,'DRYG_BU_RRS')
- IF (LBUDGET_RG) CALL BUDGET (PRGS(:,:,:)*PRHODJ(:,:,:),11,'DRYG_BU_RRG')
- IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'GMLT_BU_RTH')
- IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8,'GMLT_BU_RRR')
- IF (LBUDGET_RG) CALL BUDGET (PRGS(:,:,:)*PRHODJ(:,:,:),11,'GMLT_BU_RRG')
+ IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'CFRZ_BU_RTH',YDDDH)
+ IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8,'CFRZ_BU_RRR',YDDDH)
+ IF (LBUDGET_RI) CALL BUDGET (PRIS(:,:,:)*PRHODJ(:,:,:),9,'CFRZ_BU_RRI',YDDDH)
+ IF (LBUDGET_RG) CALL BUDGET (PRGS(:,:,:)*PRHODJ(:,:,:),11,'CFRZ_BU_RRG',YDDDH)
+ IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'WETG_BU_RTH',YDDDH)
+ IF (LBUDGET_RC) CALL BUDGET (PRCS(:,:,:)*PRHODJ(:,:,:),7,'WETG_BU_RRC',YDDDH)
+ IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8,'WETG_BU_RRR',YDDDH)
+ IF (LBUDGET_RI) CALL BUDGET (PRIS(:,:,:)*PRHODJ(:,:,:),9,'WETG_BU_RRI',YDDDH)
+ IF (LBUDGET_RS) CALL BUDGET (PRSS(:,:,:)*PRHODJ(:,:,:),10,'WETG_BU_RRS',YDDDH)
+ IF (LBUDGET_RG) CALL BUDGET (PRGS(:,:,:)*PRHODJ(:,:,:),11,'WETG_BU_RRG',YDDDH)
+ IF (LBUDGET_RH) CALL BUDGET (PRHS(:,:,:)*PRHODJ(:,:,:),12,'WETG_BU_RRH',YDDDH)
+ IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'DRYG_BU_RTH',YDDDH)
+ IF (LBUDGET_RC) CALL BUDGET (PRCS(:,:,:)*PRHODJ(:,:,:),7,'DRYG_BU_RRC',YDDDH)
+ IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8,'DRYG_BU_RRR',YDDDH)
+ IF (LBUDGET_RI) CALL BUDGET (PRIS(:,:,:)*PRHODJ(:,:,:),9,'DRYG_BU_RRI',YDDDH)
+ IF (LBUDGET_RS) CALL BUDGET (PRSS(:,:,:)*PRHODJ(:,:,:),10,'DRYG_BU_RRS',YDDDH)
+ IF (LBUDGET_RG) CALL BUDGET (PRGS(:,:,:)*PRHODJ(:,:,:),11,'DRYG_BU_RRG',YDDDH)
+ IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'GMLT_BU_RTH',YDDDH)
+ IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8,'GMLT_BU_RRR',YDDDH)
+ IF (LBUDGET_RG) CALL BUDGET (PRGS(:,:,:)*PRHODJ(:,:,:),11,'GMLT_BU_RRG',YDDDH)
 
  IF(KRR==7) THEN ! rain_ice_fast_rh
-   IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'WETH_BU_RTH')
-   IF (LBUDGET_RC) CALL BUDGET (PRCS(:,:,:)*PRHODJ(:,:,:),7,'WETH_BU_RRC')
-   IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8,'WETH_BU_RRR')
-   IF (LBUDGET_RI) CALL BUDGET (PRIS(:,:,:)*PRHODJ(:,:,:),9,'WETH_BU_RRI')
-   IF (LBUDGET_RS) CALL BUDGET (PRSS(:,:,:)*PRHODJ(:,:,:),10,'WETH_BU_RRS')
-   IF (LBUDGET_RG) CALL BUDGET (PRGS(:,:,:)*PRHODJ(:,:,:),11,'WETH_BU_RRG')
-   IF (LBUDGET_RH) CALL BUDGET (PRHS(:,:,:)*PRHODJ(:,:,:),12,'WETH_BU_RRH')
-   IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'HMLT_BU_RTH')
-   IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8,'HMLT_BU_RRR')
-   IF (LBUDGET_RH) CALL BUDGET (PRHS(:,:,:)*PRHODJ(:,:,:),12,'HMLT_BU_RRH')
+   IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'WETH_BU_RTH',YDDDH)
+   IF (LBUDGET_RC) CALL BUDGET (PRCS(:,:,:)*PRHODJ(:,:,:),7,'WETH_BU_RRC',YDDDH)
+   IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8,'WETH_BU_RRR',YDDDH)
+   IF (LBUDGET_RI) CALL BUDGET (PRIS(:,:,:)*PRHODJ(:,:,:),9,'WETH_BU_RRI',YDDDH)
+   IF (LBUDGET_RS) CALL BUDGET (PRSS(:,:,:)*PRHODJ(:,:,:),10,'WETH_BU_RRS',YDDDH)
+   IF (LBUDGET_RG) CALL BUDGET (PRGS(:,:,:)*PRHODJ(:,:,:),11,'WETH_BU_RRG',YDDDH)
+   IF (LBUDGET_RH) CALL BUDGET (PRHS(:,:,:)*PRHODJ(:,:,:),12,'WETH_BU_RRH',YDDDH)
+   IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'HMLT_BU_RTH',YDDDH)
+   IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8,'HMLT_BU_RRR',YDDDH)
+   IF (LBUDGET_RH) CALL BUDGET (PRHS(:,:,:)*PRHODJ(:,:,:),12,'HMLT_BU_RRH',YDDDH)
  ENDIF
 
  !rain_ice_fast_ri
- IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'IMLT_BU_RTH')
- IF (LBUDGET_RC) CALL BUDGET (PRCS(:,:,:)*PRHODJ(:,:,:),7,'IMLT_BU_RRC')
- IF (LBUDGET_RI) CALL BUDGET (PRIS(:,:,:)*PRHODJ(:,:,:),9,'IMLT_BU_RRI')
- IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'BERFI_BU_RTH')
- IF (LBUDGET_RC) CALL BUDGET (PRCS(:,:,:)*PRHODJ(:,:,:),7,'BERFI_BU_RRC')
- IF (LBUDGET_RI) CALL BUDGET (PRIS(:,:,:)*PRHODJ(:,:,:),9,'BERFI_BU_RRI')
+ IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'IMLT_BU_RTH',YDDDH)
+ IF (LBUDGET_RC) CALL BUDGET (PRCS(:,:,:)*PRHODJ(:,:,:),7,'IMLT_BU_RRC',YDDDH)
+ IF (LBUDGET_RI) CALL BUDGET (PRIS(:,:,:)*PRHODJ(:,:,:),9,'IMLT_BU_RRI',YDDDH)
+ IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'BERFI_BU_RTH',YDDDH)
+ IF (LBUDGET_RC) CALL BUDGET (PRCS(:,:,:)*PRHODJ(:,:,:),7,'BERFI_BU_RRC',YDDDH)
+ IF (LBUDGET_RI) CALL BUDGET (PRIS(:,:,:)*PRHODJ(:,:,:),9,'BERFI_BU_RRI',YDDDH)
 !
 END IF
 !
@@ -1705,13 +1713,13 @@ IF (KRR == 7 .AND. (ILENALLOCH .GT. 0 )) DEALLOCATE(ZRHODREFH,ZRHS,ILISTH)
 !*       2.3     budget storage
 !
 IF (LBUDGET_RC .AND. OSEDIC) &
-                CALL BUDGET (PRCS(:,:,:)*PRHODJ(:,:,:),7 ,'SEDI_BU_RRC')
-IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8 ,'SEDI_BU_RRR')
-IF (LBUDGET_RI) CALL BUDGET (PRIS(:,:,:)*PRHODJ(:,:,:),9 ,'SEDI_BU_RRI')
-IF (LBUDGET_RS) CALL BUDGET (PRSS(:,:,:)*PRHODJ(:,:,:),10,'SEDI_BU_RRS')
-IF (LBUDGET_RG) CALL BUDGET (PRGS(:,:,:)*PRHODJ(:,:,:),11,'SEDI_BU_RRG')
+                CALL BUDGET (PRCS(:,:,:)*PRHODJ(:,:,:),7 ,'SEDI_BU_RRC',YDDDH)
+IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8 ,'SEDI_BU_RRR',YDDDH)
+IF (LBUDGET_RI) CALL BUDGET (PRIS(:,:,:)*PRHODJ(:,:,:),9 ,'SEDI_BU_RRI',YDDDH)
+IF (LBUDGET_RS) CALL BUDGET (PRSS(:,:,:)*PRHODJ(:,:,:),10,'SEDI_BU_RRS',YDDDH)
+IF (LBUDGET_RG) CALL BUDGET (PRGS(:,:,:)*PRHODJ(:,:,:),11,'SEDI_BU_RRG',YDDDH)
 IF ( KRR == 7 .AND. LBUDGET_RH) &
-                CALL BUDGET (PRHS(:,:,:)*PRHODJ(:,:,:),12,'SEDI_BU_RRH')
+                CALL BUDGET (PRHS(:,:,:)*PRHODJ(:,:,:),12,'SEDI_BU_RRH',YDDDH)
 !
   IF (LHOOK) CALL DR_HOOK('RAIN_ICE:RAIN_ICE_SEDIMENTATION_SPLIT',1,ZHOOK_HANDLE)
   END SUBROUTINE RAIN_ICE_SEDIMENTATION_SPLIT
@@ -2155,13 +2163,13 @@ END DO
 !*       2.3     budget storage
 !
 IF (LBUDGET_RC .AND. OSEDIC) &
-                CALL BUDGET (PRCS(:,:,:)*PRHODJ(:,:,:),7 ,'SEDI_BU_RRC')
-IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8 ,'SEDI_BU_RRR')
-IF (LBUDGET_RI) CALL BUDGET (PRIS(:,:,:)*PRHODJ(:,:,:),9 ,'SEDI_BU_RRI')
-IF (LBUDGET_RS) CALL BUDGET (PRSS(:,:,:)*PRHODJ(:,:,:),10,'SEDI_BU_RRS')
-IF (LBUDGET_RG) CALL BUDGET (PRGS(:,:,:)*PRHODJ(:,:,:),11,'SEDI_BU_RRG')
+                CALL BUDGET (PRCS(:,:,:)*PRHODJ(:,:,:),7 ,'SEDI_BU_RRC',YDDDH)
+IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8 ,'SEDI_BU_RRR',YDDDH)
+IF (LBUDGET_RI) CALL BUDGET (PRIS(:,:,:)*PRHODJ(:,:,:),9 ,'SEDI_BU_RRI',YDDDH)
+IF (LBUDGET_RS) CALL BUDGET (PRSS(:,:,:)*PRHODJ(:,:,:),10,'SEDI_BU_RRS',YDDDH)
+IF (LBUDGET_RG) CALL BUDGET (PRGS(:,:,:)*PRHODJ(:,:,:),11,'SEDI_BU_RRG',YDDDH)
 IF ( KRR == 7 .AND. LBUDGET_RH) &
-                CALL BUDGET (PRHS(:,:,:)*PRHODJ(:,:,:),12,'SEDI_BU_RRH')
+                CALL BUDGET (PRHS(:,:,:)*PRHODJ(:,:,:),12,'SEDI_BU_RRH',YDDDH)
 
 !
   IF (LHOOK) CALL DR_HOOK('RAIN_ICE:RAIN_ICE_SEDIMENTATION_STAT',1,ZHOOK_HANDLE)
@@ -2202,8 +2210,6 @@ IF( INEGT >= 1 ) THEN
   ALLOCATE(ZRVT(INEGT)) ;
   ALLOCATE(ZCIT(INEGT)) ;
   ALLOCATE(ZZT(INEGT))  ;
-  ALLOCATE(ZESI(INEGT)) ;
-  ALLOCATE(ZESW(INEGT)) ;
   ALLOCATE(ZPRES(INEGT));
   IF (OCND2) THEN
      ALLOCATE(ZZZ(INEGT))
@@ -2216,6 +2222,8 @@ IF( INEGT >= 1 ) THEN
      ALLOCATE(ZAM3(INEGT)) 
      ALLOCATE(ZARTMP(INEGT))
      ALLOCATE(ZREDIN(INEGT))
+     ALLOCATE(ZESI(INEGT)) 
+     ALLOCATE(ZESW(INEGT))
   ENDIF
   DO JL=1,INEGT
     ZRVT(JL) = PRVT(I1(JL),I2(JL),I3(JL))
@@ -2230,14 +2238,12 @@ IF( INEGT >= 1 ) THEN
        ZESW(JL) = ESATW(ZZT(JL))
        ZAM3(JL) = AM3(ZZT(JL))
        ZREDIN(JL) = REDIN(ZZT(JL))
-    ELSE
-       ZESI(JL) = EXP( XALPI - XBETAI/ZZT(JL) - XGAMI*ALOG(ZZT(JL) ) )
-       ZESW(JL) = EXP( XALPW - XBETAW/ZZT(JL) - XGAMW*ALOG(ZZT(JL) ) )
     ENDIF
   ENDDO
   ALLOCATE(ZZW(INEGT))
   ALLOCATE(ZUSW(INEGT))
   ALLOCATE(ZSSI(INEGT))
+  IF(OCND2)THEN ! try to do some optimazation :
     ZZW(:) = MIN(ZPRES(:)/2., ZESI(:))             ! safety limitation  es_i
     ZZW(:) = MIN(ZPRES(:)/2., ZZW(:))             ! safety limitation
     ZSSI(:) = ZRVT(:)*( ZPRES(:)-ZZW(:) ) / ( XEPSILO * ZZW(:) ) - 1.0
@@ -2245,6 +2251,16 @@ IF( INEGT >= 1 ) THEN
     ZUSW(:) = MIN(ZPRES(:)/2.,ZESW(:))            ! safety limitation   es_w
     ZUSW(:) = ( ZUSW(:)/ZZW(:) )*( (ZPRES(:)-ZZW(:))/(ZPRES(:)-ZUSW(:)) ) - 1.0
                              ! Supersaturation of saturated water vapor over ice
+  ELSE
+    ZZW(:) = EXP( XALPI - XBETAI/ZZT(:) - XGAMI*ALOG(ZZT(:) ) )           ! es_i
+    ZZW(:) = MIN(ZPRES(:)/2., ZZW(:))             ! safety limitation
+    ZSSI(:) = ZRVT(:)*( ZPRES(:)-ZZW(:) ) / ( XEPSILO * ZZW(:) ) - 1.0
+                                                      ! Supersaturation over ice
+    ZUSW(:) = EXP( XALPW - XBETAW/ZZT(:) - XGAMW*ALOG(ZZT(:) ) )          ! es_w
+    ZUSW(:) = MIN(ZPRES(:)/2.,ZUSW(:))            ! safety limitation
+    ZUSW(:) = ( ZUSW(:)/ZZW(:) )*( (ZPRES(:)-ZZW(:))/(ZPRES(:)-ZUSW(:)) ) - 1.0
+                             ! Supersaturation of saturated water vapor over ice
+  ENDIF
 !
 !*       3.1     compute the heterogeneous nucleation source: RVHENI
 !
@@ -2304,8 +2320,6 @@ IF( INEGT >= 1 ) THEN
   DEALLOCATE(ZZT)
   DEALLOCATE(ZCIT)
   DEALLOCATE(ZRVT)
-  DEALLOCATE(ZESI)
-  DEALLOCATE(ZESW)
   IF (OCND2) THEN
      DEALLOCATE(ZZZ)
      DEALLOCATE(ZDZ)
@@ -2317,14 +2331,16 @@ IF( INEGT >= 1 ) THEN
      DEALLOCATE(ZAM3)
      DEALLOCATE(ZREDIN)     
      DEALLOCATE(ZARTMP)
+     DEALLOCATE(ZESI)
+     DEALLOCATE(ZESW)
   ENDIF
 END IF
 !
 !*       3.1.3   budget storage
 !
-IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'HENU_BU_RTH')
-IF (LBUDGET_RV) CALL BUDGET (PRVS(:,:,:)*PRHODJ(:,:,:),6,'HENU_BU_RRV')
-IF (LBUDGET_RI) CALL BUDGET (PRIS(:,:,:)*PRHODJ(:,:,:),9,'HENU_BU_RRI')
+IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'HENU_BU_RTH',YDDDH)
+IF (LBUDGET_RV) CALL BUDGET (PRVS(:,:,:)*PRHODJ(:,:,:),6,'HENU_BU_RRV',YDDDH)
+IF (LBUDGET_RI) CALL BUDGET (PRIS(:,:,:)*PRHODJ(:,:,:),9,'HENU_BU_RRI',YDDDH)
 !
   IF (LHOOK) CALL DR_HOOK('RAIN_ICE:RAIN_ICE_NUCLEATION',1,ZHOOK_HANDLE)
   END SUBROUTINE RAIN_ICE_NUCLEATION
@@ -2357,13 +2373,13 @@ IMPLICIT NONE
 !
   IF (LBUDGET_TH) CALL BUDGET (                                                &
                  UNPACK(ZTHS(:),MASK=GMICRO(:,:,:),FIELD=PTHS)*PRHODJ(:,:,:),  &
-                                                              4,'HON_BU_RTH')
+                                                              4,'HON_BU_RTH',YDDDH)
   IF (LBUDGET_RC) CALL BUDGET (                                                &
                      UNPACK(ZRCS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),   &
-                                                              7,'HON_BU_RRC')
+                                                              7,'HON_BU_RRC',YDDDH)
   IF (LBUDGET_RI) CALL BUDGET (                                                &
                      UNPACK(ZRIS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),   &
-                                                              9,'HON_BU_RRI')
+                                                              9,'HON_BU_RRI',YDDDH)
 !
 !*       3.3     compute the spontaneous freezing source: RRHONG
 !
@@ -2377,16 +2393,16 @@ IMPLICIT NONE
 !
   IF (LBUDGET_TH) CALL BUDGET (                                                &
                  UNPACK(ZTHS(:),MASK=GMICRO(:,:,:),FIELD=PTHS)*PRHODJ(:,:,:),  &
-                                                              4,'SFR_BU_RTH')
+                                                              4,'SFR_BU_RTH',YDDDH)
   IF (LBUDGET_RR) CALL BUDGET (                                                &
                      UNPACK(ZRRS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),   &
-                                                              8,'SFR_BU_RRR')
+                                                              8,'SFR_BU_RRR',YDDDH)
   IF (LBUDGET_RG) CALL BUDGET (                                                &
                      UNPACK(ZRGS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),   &
-                                                             11,'SFR_BU_RRG')
+                                                             11,'SFR_BU_RRG',YDDDH)
 !
 !*       3.4    compute the deposition, aggregation and autoconversion sources
-!
+!.4
   ZKA(:) = 2.38E-2 + 0.0071E-2 * ( ZZT(:) - XTT )          ! k_a
   ZDV(:) = 0.211E-4 * (ZZT(:)/XTT)**1.94 * (XP00/ZPRES(:)) ! D_v
 !
@@ -2396,10 +2412,10 @@ IMPLICIT NONE
   IF(OCND2)THEN
      ZAI(:) = ZAA2(:) + ZBB3(:)*ZPRES(:)
   ELSE
+     ZAI(:) = EXP( XALPI - XBETAI/ZZT(:) - XGAMI*ALOG(ZZT(:) ) ) ! es_i
      ZAI(:) = ( XLSTT + (XCPV-XCI)*(ZZT(:)-XTT) )**2 / (ZKA(:)*XRV*ZZT(:)**2) &
-          + ( XRV*ZZT(:) ) / (ZDV(:)*ZESI(:))
+                                 + ( XRV*ZZT(:) ) / (ZDV(:)*ZAI(:))
   ENDIF
-
   ZCJ(:) = XSCFAC * ZRHODREF(:)**0.3 / SQRT( 1.718E-5+0.0049E-5*(ZZT(:)-XTT) )
 !
 !*       3.4.2  compute the riming-conversion of r_c for r_i production: RCAUTI
@@ -2445,13 +2461,13 @@ IMPLICIT NONE
 
   IF (LBUDGET_TH) CALL BUDGET (                                                &
                  UNPACK(ZTHS(:),MASK=GMICRO(:,:,:),FIELD=PTHS)*PRHODJ(:,:,:),  &
-                                                              4,'DEPS_BU_RTH')
+                                                              4,'DEPS_BU_RTH',YDDDH)
   IF (LBUDGET_RV) CALL BUDGET (                                                &
                  UNPACK(ZRVS(:),MASK=GMICRO(:,:,:),FIELD=PRVS)*PRHODJ(:,:,:),  &
-                                                              6,'DEPS_BU_RRV')
+                                                              6,'DEPS_BU_RRV',YDDDH)
   IF (LBUDGET_RS) CALL BUDGET (                                                &
                      UNPACK(ZRSS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),   &
-                                                             10,'DEPS_BU_RRS')
+                                                             10,'DEPS_BU_RRS',YDDDH)
 !
 !*       3.4.4  compute the aggregation on r_s: RIAGGS
 !
@@ -2466,10 +2482,10 @@ IMPLICIT NONE
   END WHERE
   IF (LBUDGET_RI) CALL BUDGET (                                                 &
                      UNPACK(ZRIS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),    &
-                                                              9,'AGGS_BU_RRI')
+                                                              9,'AGGS_BU_RRI',YDDDH)
   IF (LBUDGET_RS) CALL BUDGET (                                                 &
                      UNPACK(ZRSS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),    &
-                                                             10,'AGGS_BU_RRS')
+                                                             10,'AGGS_BU_RRS',YDDDH)
 !
 !*       3.4.5  compute the autoconversion of r_i for r_s production: RIAUTS
 !
@@ -2505,43 +2521,59 @@ IMPLICIT NONE
   DEALLOCATE(ZCRIAUTI)
   IF (LBUDGET_RI) CALL BUDGET (                                                 &
                      UNPACK(ZRIS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),    &
-                                                              9,'AUTS_BU_RRI')
+                                                              9,'AUTS_BU_RRI',YDDDH)
   IF (LBUDGET_RS) CALL BUDGET (                                                 &
                      UNPACK(ZRSS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),    &
-                                                             10,'AUTS_BU_RRS')
+                                                             10,'AUTS_BU_RRS',YDDDH)
 !
 !*       3.4.6  compute the deposition on r_g: RVDEPG
 !
 !
+
   ZZW2(:) = 0.0
   IF(LGRSN) ZZW2(:) = MAX(0., MIN(1., (1.0E-7 - ZRGS(:))/1.0E-7))* &
-       &	MAX(0.,MIN(1.,ZSSI(:)/0.15))
-
+        &       MAX(0.,MIN(1.,ZSSI(:)/0.15))
+  
   WHERE ( ZRGT(:)>0.0 )
     ZLBDAG(:)  = XLBG*( ZRHODREF(:)*MAX( ZRGT(:),XRTMIN(6) ) )**XLBEXG
   END WHERE
   ZZW(:) = 0.0
-  WHERE ( (ZRGT(:)>XRTMIN(6)) .AND. (ZRGS(:)>0.0) )
+  
+  IF(LGRSN)THEN
+   WHERE ( (ZRGT(:)>XRTMIN(6)) .AND. (ZRGS(:)>0.0) )
     ZZW(:) = ( ZSSI(:)/(ZRHODREF(:)*ZAI(:)) ) *                               &
              ( X0DEPG*ZLBDAG(:)**XEX0DEPG + X1DEPG*ZCJ(:)*ZLBDAG(:)**XEX1DEPG )
     ZZW(:) =         MIN( ZRVS(:),ZZW(:)      )*(0.5+SIGN(0.5,ZZW(:))) &
                    - MIN( ZRGS(:),ABS(ZZW(:)) )*(0.5-SIGN(0.5,ZZW(:)))
     ZZW(:)  = ZZW(:)*ZREDGR
-!    ZRGS(:) = ZRGS(:) + ZZW(:)
-    ZRSS(:) = (ZZW(:) + ZRGS(:))* ZZW2(:) + ZRSS(:)     
+    ZRSS(:) = (ZZW(:) + ZRGS(:))* ZZW2(:) + ZRSS(:)
     ZRGS(:) = (ZZW(:) + ZRGS(:))*(1. - ZZW2(:))
     ZRVS(:) = ZRVS(:) - ZZW(:)
     ZTHS(:) = ZTHS(:) + ZZW(:)*ZLSFACT(:)
-  END WHERE
+   END WHERE
+  ELSE
+   WHERE ( (ZRGT(:)>XRTMIN(6)) .AND. (ZRGS(:)>0.0) )
+    ZZW(:) = ( ZSSI(:)/(ZRHODREF(:)*ZAI(:)) ) *                               &
+             ( X0DEPG*ZLBDAG(:)**XEX0DEPG + X1DEPG*ZCJ(:)*ZLBDAG(:)**XEX1DEPG )
+    ZZW(:) =         MIN( ZRVS(:),ZZW(:)      )*(0.5+SIGN(0.5,ZZW(:))) &
+                   - MIN( ZRGS(:),ABS(ZZW(:)) )*(0.5-SIGN(0.5,ZZW(:)))
+    ZZW(:)  = ZZW(:)*ZREDGR
+    ZRGS(:) = ZRGS(:) + ZZW(:)                                                                                                                                                                                    
+    ZRVS(:) = ZRVS(:) - ZZW(:)
+    ZTHS(:) = ZTHS(:) + ZZW(:)*ZLSFACT(:)
+   END WHERE
+  END IF
+ 
+
   IF (LBUDGET_TH) CALL BUDGET (                                                 &
                  UNPACK(ZTHS(:),MASK=GMICRO(:,:,:),FIELD=PTHS)*PRHODJ(:,:,:),   &
-                                                              4,'DEPG_BU_RTH')
+                                                              4,'DEPG_BU_RTH',YDDDH)
   IF (LBUDGET_RV) CALL BUDGET (                                                 &
                  UNPACK(ZRVS(:),MASK=GMICRO(:,:,:),FIELD=PRVS)*PRHODJ(:,:,:),   &
-                                                              6,'DEPG_BU_RRV')
+                                                              6,'DEPG_BU_RRV',YDDDH)
   IF (LBUDGET_RG) CALL BUDGET (                                                 &
                      UNPACK(ZRGS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),    &
-                                                             11,'DEPG_BU_RRG')
+                                                             11,'DEPG_BU_RRG',YDDDH)
 !
   IF (LHOOK) CALL DR_HOOK('RAIN_ICE:RAIN_ICE_SLOW',1,ZHOOK_HANDLE)
   END SUBROUTINE RAIN_ICE_SLOW
@@ -2561,12 +2593,12 @@ IMPLICIT NONE
 !
 !*       4.2    compute the autoconversion of r_c for r_r production: RCAUTR
 !
-    REAL :: ZINHOMFACT
-
+    REAL :: ZINHOMFACT 
     REAL(KIND=JPRB) :: ZHOOK_HANDLE
     IF (LHOOK) CALL DR_HOOK('RAIN_ICE:RAIN_ICE_WARM',0,ZHOOK_HANDLE)
 
     ZINHOMFACT=10.
+
     IF(OCND2)THEN
        WHERE( ZRCT(:) >  1.0E-8) ! Closely following Kogan autoconversion
           ZZW(:) = 1350.0*ZINHOMFACT* ZCONCM(:)**(-1.79) * ZRCT(:)**2.47
@@ -2581,15 +2613,14 @@ IMPLICIT NONE
           ZRCS(:) = ZRCS(:) - ZZW(:)
           ZRRS(:) = ZRRS(:) + ZZW(:)
        END WHERE
-    ENDIF
-
+    ENDIF 
 !
       IF (LBUDGET_RC) CALL BUDGET (                                               &
                        UNPACK(ZRCS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),    &
-                                                                7,'AUTO_BU_RRC')
+                                                                7,'AUTO_BU_RRC',YDDDH)
       IF (LBUDGET_RR) CALL BUDGET (                                               &
                        UNPACK(ZRRS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),    &
-                                                                8,'AUTO_BU_RRR')
+                                                                8,'AUTO_BU_RRR',YDDDH)
 !
 !*       4.3    compute the accretion of r_c for r_r production: RCACCR
 !
@@ -2640,10 +2671,10 @@ IMPLICIT NONE
 
     IF (LBUDGET_RC) CALL BUDGET (                                               &
                      UNPACK(ZRCS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),    &
-                                                              7,'ACCR_BU_RRC')
+                                                              7,'ACCR_BU_RRC',YDDDH)
     IF (LBUDGET_RR) CALL BUDGET (                                               &
                      UNPACK(ZRRS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),    &
-                                                              8,'ACCR_BU_RRR')
+                                                              8,'ACCR_BU_RRR',YDDDH)
 !
 !*       4.4    compute the evaporation of r_r: RREVAV
 !
@@ -2668,12 +2699,12 @@ IMPLICIT NONE
              ZUSW(:) = 1.0 - ZRVT(:)*( ZPRES(:)-ZZW(:) ) / ( XEPSILO * ZZW(:) )
                                                         ! Undersaturation over water
              ZZW(:) = ( XLVTT+(XCPV-XCL)*(ZZT(:)-XTT) )**2 / ( ZKA(:)*XRV*ZZT(:)**2 ) &
-                  + ( XRV*ZZT(:) ) / ( ZDV(:)*ZZW(:) )
+               + ( XRV*ZZT(:) ) / ( ZDV(:)*ZZW(:) )
              ZZW(:) = MIN( ZRRS(:),( MAX( 0.0,ZUSW(:) )/(ZRHODREF(:)*ZZW(:)) ) *      &
-                  ( X0EVAR*ZLBDAR(:)**XEX0EVAR+X1EVAR*ZCJ(:)*ZLBDAR(:)**XEX1EVAR ) )
+            ( X0EVAR*ZLBDAR(:)**XEX0EVAR+X1EVAR*ZCJ(:)*ZLBDAR(:)**XEX1EVAR ) )
              ZRRS(:) = ZRRS(:) - ZZW(:)
              ZRVS(:) = ZRVS(:) + ZZW(:)
-             ZTHS(:) = ZTHS(:) - ZZW(:)*ZLVFACT(:)
+            ZTHS(:) = ZTHS(:) - ZZW(:)*ZLVFACT(:)
           END WHERE
        ENDIF
     ELSEIF (HSUBG_RR_EVAP=='CLFR' .OR. HSUBG_RR_EVAP=='PRFR') THEN
@@ -2688,12 +2719,13 @@ IMPLICIT NONE
         ZZW4(:)=ZRF(:) !Precipitation fraction
         ZZW3(:)=ZLBDAR_RF(:)
       ENDIF
-      
+
       !ATTENTION
       !Il faudrait recalculer les variables ZKA, ZDV, ZCJ en tenant compte de la température T^u
       !Ces variables devraient être sorties de rain_ice_slow et on mettrait le calcul de T^u, T^s
       !et plusieurs versions (comme actuellement, en ciel clair, en ciel nuageux) de ZKA, ZDV, ZCJ dans rain_ice
       !On utiliserait la bonne version suivant l'option NONE, CLFR... dans l'évaporation et ailleurs
+
       IF(OCND2.AND.LTEST) THEN
          DO JK= 1,IMICRO
             IF((ZRRT(JK)>XRTMIN(3)) .AND. ( ZZW4(JK) > ZCF(JK)) )THEN 
@@ -2702,7 +2734,7 @@ IMPLICIT NONE
               !
               ! T^u = T_l = theta_l * (T/theta)
                ZZW2(JK) =  ZTHLT(JK) * ZZT(JK) / ZTHT(JK) ! ZZW2 = Temperature
-               ZZW(JK) = AA2W(ZZW2(JK)) + BB3W(ZZW2(JK))*ZPRES(JK) ! ZZW = Droplet function
+               ZZW(JK) = AA2W(ZZW2(JK)) + ZBB3W(INT(ZZW2(JK)))*ZPRES(JK) ! ZZW = Droplet function
                ZARTMP(JK)= ESATW(ZZW2(JK)) ! saturation pressure, water
             ENDIF
          ENDDO
@@ -2755,13 +2787,13 @@ IMPLICIT NONE
 
     IF (LBUDGET_TH) CALL BUDGET (                                               &
                  UNPACK(ZTHS(:),MASK=GMICRO(:,:,:),FIELD=PTHS)*PRHODJ(:,:,:),   &
-                                                              4,'REVA_BU_RTH')
+                                                              4,'REVA_BU_RTH',YDDDH)
     IF (LBUDGET_RV) CALL BUDGET (                                               &
                  UNPACK(ZRVS(:),MASK=GMICRO(:,:,:),FIELD=PRVS)*PRHODJ(:,:,:),   &
-                                                              6,'REVA_BU_RRV')
+                                                              6,'REVA_BU_RRV',YDDDH)
     IF (LBUDGET_RR) CALL BUDGET (                                               &
                      UNPACK(ZRRS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),    &
-                                                              8,'REVA_BU_RRR')
+                                                              8,'REVA_BU_RRR',YDDDH)
     ZW(:,:,:)=PEVAP3D(:,:,:)
     PEVAP3D(:,:,:)=UNPACK(ZZW(:),MASK=GMICRO(:,:,:),FIELD=ZW(:,:,:))
 !
@@ -2823,15 +2855,27 @@ IMPLICIT NONE
 !
 !        5.1.4  riming of the small sized aggregates
 !
-    WHERE ( GRIM(:) )
-      ZZW1(:,1) = MIN( ZRCS(:),                                &
+    IF(OCND2)THEN
+      WHERE ( GRIM(:) )
+        ZZW1(:,1) = MIN( ZRCS(:),                                &
                      XCRIMSS * ZZW(:) * ZRCT(:)*ZCOLF(:)       & ! RCRIMSS
                                       *   ZLBDAS(:)**XEXCRIMSS &
                                       * ZRHODREF(:)**(-XCEXVT) )
-      ZRCS(:) = ZRCS(:) - ZZW1(:,1)
-      ZRSS(:) = ZRSS(:) + ZZW1(:,1)
-      ZTHS(:) = ZTHS(:) + ZZW1(:,1)*(ZLSFACT(:)-ZLVFACT(:)) ! f(L_f*(RCRIMSS))
-    END WHERE
+        ZRCS(:) = ZRCS(:) - ZZW1(:,1)
+        ZRSS(:) = ZRSS(:) + ZZW1(:,1)
+        ZTHS(:) = ZTHS(:) + ZZW1(:,1)*(ZLSFACT(:)-ZLVFACT(:)) ! f(L_f*(RCRIMSS))
+        END WHERE 
+    ELSE
+      WHERE ( GRIM(:) )
+        ZZW1(:,1) = MIN( ZRCS(:),                                &
+                     XCRIMSS * ZZW(:) * ZRCT(:)                  & ! RCRIMSS
+                                      *   ZLBDAS(:)**XEXCRIMSS &
+                                      * ZRHODREF(:)**(-XCEXVT) )
+        ZRCS(:) = ZRCS(:) - ZZW1(:,1)
+        ZRSS(:) = ZRSS(:) + ZZW1(:,1)
+        ZTHS(:) = ZTHS(:) + ZZW1(:,1)*(ZLSFACT(:)-ZLVFACT(:)) ! f(L_f*(RCRIMSS))
+      END WHERE
+    ENDIF
 !
 !        5.1.5  perform the linear interpolation of the normalized
 !               "XBS"-moment of the incomplete gamma function
@@ -2843,20 +2887,37 @@ IMPLICIT NONE
 !        5.1.6  riming-conversion of the large sized aggregates into graupeln
 !
 !
-    WHERE ( GRIM(:) .AND. (ZRSS(:)>0.0) )
-      ZZW1(:,2) = MIN( ZRCS(:),                     &
+    IF(OCND2)THEN
+      WHERE ( GRIM(:) .AND. (ZRSS(:)>0.0) )
+        ZZW1(:,2) = MIN( ZRCS(:),                     &
                    XCRIMSG * ZRCT(:)*ZCOLF(:)       & ! RCRIMSG
                            *  ZLBDAS(:)**XEXCRIMSG  &
                            * ZRHODREF(:)**(-XCEXVT) &
                            - ZZW1(:,1)              )
-      ZZW1(:,3) = MIN( ZRSS(:),                         &
+        ZZW1(:,3) = MIN( ZRSS(:),                         &
                        XSRIMCG * ZLBDAS(:)**XEXSRIMCG   & ! RSRIMCG
                                * (1.0 - ZZW(:) )/(PTSTEP*ZRHODREF(:)) )
-      ZRCS(:) = ZRCS(:) - ZZW1(:,2)
-      ZRSS(:) = ZRSS(:) - ZZW1(:,3)
-      ZRGS(:) = ZRGS(:) + ZZW1(:,2)+ZZW1(:,3)
-      ZTHS(:) = ZTHS(:) + ZZW1(:,2)*(ZLSFACT(:)-ZLVFACT(:)) ! f(L_f*(RCRIMSG))
-    END WHERE
+        ZRCS(:) = ZRCS(:) - ZZW1(:,2)
+        ZRSS(:) = ZRSS(:) - ZZW1(:,3)
+        ZRGS(:) = ZRGS(:) + ZZW1(:,2)+ZZW1(:,3)
+        ZTHS(:) = ZTHS(:) + ZZW1(:,2)*(ZLSFACT(:)-ZLVFACT(:)) ! f(L_f*(RCRIMSG))
+      END WHERE
+    ELSE
+      WHERE ( GRIM(:) .AND. (ZRSS(:)>0.0) )
+        ZZW1(:,2) = MIN( ZRCS(:),                     &
+                   XCRIMSG * ZRCT(:)                  & ! RCRIMSG
+                           *  ZLBDAS(:)**XEXCRIMSG  &
+                           * ZRHODREF(:)**(-XCEXVT) &
+                           - ZZW1(:,1)              )
+        ZZW1(:,3) = MIN( ZRSS(:),                         &
+                       XSRIMCG * ZLBDAS(:)**XEXSRIMCG   & ! RSRIMCG
+                               * (1.0 - ZZW(:) )/(PTSTEP*ZRHODREF(:)) )
+        ZRCS(:) = ZRCS(:) - ZZW1(:,2)
+        ZRSS(:) = ZRSS(:) - ZZW1(:,3)
+        ZRGS(:) = ZRGS(:) + ZZW1(:,2)+ZZW1(:,3)
+       ZTHS(:) = ZTHS(:) + ZZW1(:,2)*(ZLSFACT(:)-ZLVFACT(:)) ! f(L_f*(RCRIMSG))
+      END WHERE
+    ENDIF
     DEALLOCATE(IVEC2)
     DEALLOCATE(IVEC1)
     DEALLOCATE(ZVEC2)
@@ -2864,16 +2925,16 @@ IMPLICIT NONE
   END IF
   IF (LBUDGET_TH) CALL BUDGET (                                               &
                UNPACK(ZTHS(:),MASK=GMICRO(:,:,:),FIELD=PTHS)*PRHODJ(:,:,:),   &
-                                                             4,'RIM_BU_RTH')
+                                                             4,'RIM_BU_RTH',YDDDH)
   IF (LBUDGET_RC) CALL BUDGET (                                               &
                    UNPACK(ZRCS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),    &
-                                                             7,'RIM_BU_RRC')
+                                                             7,'RIM_BU_RRC',YDDDH)
   IF (LBUDGET_RS) CALL BUDGET (                                               &
                    UNPACK(ZRSS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),    &
-                                                            10,'RIM_BU_RRS')
+                                                            10,'RIM_BU_RRS',YDDDH)
   IF (LBUDGET_RG) CALL BUDGET (                                               &
                    UNPACK(ZRGS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),    &
-                                                            11,'RIM_BU_RRG')
+                                                            11,'RIM_BU_RRG',YDDDH)
   DEALLOCATE(GRIM)
 !
 !*       5.2    rain accretion onto the aggregates
@@ -2993,16 +3054,16 @@ IMPLICIT NONE
   DEALLOCATE(GACC)
   IF (LBUDGET_TH) CALL BUDGET (                                               &
                UNPACK(ZTHS(:),MASK=GMICRO(:,:,:),FIELD=PTHS)*PRHODJ(:,:,:),   &
-                                                             4,'ACC_BU_RTH')
+                                                             4,'ACC_BU_RTH',YDDDH)
   IF (LBUDGET_RR) CALL BUDGET (                                               &
                    UNPACK(ZRRS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),    &
-                                                             8,'ACC_BU_RRR')
+                                                             8,'ACC_BU_RRR',YDDDH)
   IF (LBUDGET_RS) CALL BUDGET (                                               &
                    UNPACK(ZRSS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),    &
-                                                            10,'ACC_BU_RRS')
+                                                            10,'ACC_BU_RRS',YDDDH)
   IF (LBUDGET_RG) CALL BUDGET (                                               &
                    UNPACK(ZRGS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),    &
-                                                            11,'ACC_BU_RRG')
+                                                            11,'ACC_BU_RRG',YDDDH)
 !
 !*       5.3    Conversion-Melting of the aggregates
 !
@@ -3030,10 +3091,10 @@ IMPLICIT NONE
   END WHERE
   IF (LBUDGET_RS) CALL BUDGET (                                                 &
                      UNPACK(ZRSS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),    &
-                                                             10,'CMEL_BU_RRS')
+                                                             10,'CMEL_BU_RRS',YDDDH)
   IF (LBUDGET_RG) CALL BUDGET (                                                 &
                      UNPACK(ZRGS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),    &
-                                                             11,'CMEL_BU_RRG')
+                                                             11,'CMEL_BU_RRG',YDDDH)
 !
   IF (LHOOK) CALL DR_HOOK('RAIN_ICE:RAIN_ICE_FAST_RS',1,ZHOOK_HANDLE)
   END SUBROUTINE RAIN_ICE_FAST_RS
@@ -3070,16 +3131,16 @@ IMPLICIT NONE
   END WHERE
   IF (LBUDGET_TH) CALL BUDGET (                                                 &
                  UNPACK(ZTHS(:),MASK=GMICRO(:,:,:),FIELD=PTHS)*PRHODJ(:,:,:),   &
-                                                              4,'CFRZ_BU_RTH')
+                                                              4,'CFRZ_BU_RTH',YDDDH)
   IF (LBUDGET_RR) CALL BUDGET (                                                 &
                      UNPACK(ZRRS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),    &
-                                                              8,'CFRZ_BU_RRR')
+                                                              8,'CFRZ_BU_RRR',YDDDH)
   IF (LBUDGET_RI) CALL BUDGET (                                                 &
                      UNPACK(ZRIS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),    &
-                                                              9,'CFRZ_BU_RRI')
+                                                              9,'CFRZ_BU_RRI',YDDDH)
   IF (LBUDGET_RG) CALL BUDGET (                                                 &
                      UNPACK(ZRGS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),    &
-                                                             11,'CFRZ_BU_RRG')
+                                                             11,'CFRZ_BU_RRG',YDDDH)
 !
 !*       6.2    compute the Dry growth case
 !
@@ -3297,26 +3358,26 @@ IMPLICIT NONE
  END IF
   IF (LBUDGET_TH) CALL BUDGET (                                                 &
                  UNPACK(ZTHS(:),MASK=GMICRO(:,:,:),FIELD=PTHS)*PRHODJ(:,:,:),   &
-                                                              4,'WETG_BU_RTH')
+                                                              4,'WETG_BU_RTH',YDDDH)
   IF (LBUDGET_RC) CALL BUDGET (                                                 &
                      UNPACK(ZRCS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),    &
-                                                              7,'WETG_BU_RRC')
+                                                              7,'WETG_BU_RRC',YDDDH)
   IF (LBUDGET_RR) CALL BUDGET (                                                 &
                      UNPACK(ZRRS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),    &
-                                                              8,'WETG_BU_RRR')
+                                                              8,'WETG_BU_RRR',YDDDH)
   IF (LBUDGET_RI) CALL BUDGET (                                                 &
                      UNPACK(ZRIS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),    &
-                                                              9,'WETG_BU_RRI')
+                                                              9,'WETG_BU_RRI',YDDDH)
   IF (LBUDGET_RS) CALL BUDGET (                                                 &
                      UNPACK(ZRSS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),    &
-                                                             10,'WETG_BU_RRS')
+                                                             10,'WETG_BU_RRS',YDDDH)
   IF (LBUDGET_RG) CALL BUDGET (                                                 &
                      UNPACK(ZRGS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),    &
-                                                             11,'WETG_BU_RRG')
+                                                             11,'WETG_BU_RRG',YDDDH)
   IF ( KRR == 7 ) THEN
     IF (LBUDGET_RH) CALL BUDGET (                                                 &
                      UNPACK(ZRHS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),    &
-                                                             12,'WETG_BU_RRH')
+                                                             12,'WETG_BU_RRH',YDDDH)
   END IF
 
 !
@@ -3333,22 +3394,22 @@ IMPLICIT NONE
   END WHERE
   IF (LBUDGET_TH) CALL BUDGET (                                                    &
                  UNPACK(ZTHS(:),MASK=GMICRO(:,:,:),FIELD=PTHS)*PRHODJ(:,:,:),   &
-                                                              4,'DRYG_BU_RTH')
+                                                              4,'DRYG_BU_RTH',YDDDH)
   IF (LBUDGET_RC) CALL BUDGET (                                                 &
                      UNPACK(ZRCS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),    &
-                                                              7,'DRYG_BU_RRC')
+                                                              7,'DRYG_BU_RRC',YDDDH)
   IF (LBUDGET_RR) CALL BUDGET (                                                 &
                      UNPACK(ZRRS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),    &
-                                                              8,'DRYG_BU_RRR')
+                                                              8,'DRYG_BU_RRR',YDDDH)
   IF (LBUDGET_RI) CALL BUDGET (                                                 &
                      UNPACK(ZRIS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),    &
-                                                              9,'DRYG_BU_RRI')
+                                                              9,'DRYG_BU_RRI',YDDDH)
   IF (LBUDGET_RS) CALL BUDGET (                                                 &
                      UNPACK(ZRSS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),    &
-                                                             10,'DRYG_BU_RRS')
+                                                             10,'DRYG_BU_RRS',YDDDH)
   IF (LBUDGET_RG) CALL BUDGET (                                                 &
                      UNPACK(ZRGS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),    &
-                                                             11,'DRYG_BU_RRG')
+                                                             11,'DRYG_BU_RRG',YDDDH)
 !
 !      WHERE ( ZZT(:) > XTT ) ! RSWETG case only
 !        ZRSS(:) = ZRSS(:) - ZZW1(:,6)
@@ -3378,13 +3439,13 @@ IMPLICIT NONE
   END WHERE
     IF (LBUDGET_TH) CALL BUDGET (                                                 &
                    UNPACK(ZTHS(:),MASK=GMICRO(:,:,:),FIELD=PTHS)*PRHODJ(:,:,:),   &
-                                                                4,'GMLT_BU_RTH')
+                                                                4,'GMLT_BU_RTH',YDDDH)
     IF (LBUDGET_RR) CALL BUDGET (                                                 &
                        UNPACK(ZRRS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),    &
-                                                                8,'GMLT_BU_RRR')
+                                                                8,'GMLT_BU_RRR',YDDDH)
     IF (LBUDGET_RG) CALL BUDGET (                                                 &
                        UNPACK(ZRGS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),    &
-                                                               11,'GMLT_BU_RRG')
+                                                               11,'GMLT_BU_RRG',YDDDH)
   IF (LHOOK) CALL DR_HOOK('RAIN_ICE:RAIN_ICE_FAST_RG',1,ZHOOK_HANDLE)
 !
   END SUBROUTINE RAIN_ICE_FAST_RG
@@ -3595,25 +3656,25 @@ IMPLICIT NONE
   END IF
     IF (LBUDGET_TH) CALL BUDGET (                                                 &
                    UNPACK(ZTHS(:),MASK=GMICRO(:,:,:),FIELD=PTHS)*PRHODJ(:,:,:),&
-                                                                4,'WETH_BU_RTH')
+                                                                4,'WETH_BU_RTH',YDDDH)
     IF (LBUDGET_RC) CALL BUDGET (                                                 &
                        UNPACK(ZRCS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0), &
-                                                                7,'WETH_BU_RRC')
+                                                                7,'WETH_BU_RRC',YDDDH)
     IF (LBUDGET_RR) CALL BUDGET (                                                 &
                        UNPACK(ZRRS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0), &
-                                                                8,'WETH_BU_RRR')
+                                                                8,'WETH_BU_RRR',YDDDH)
     IF (LBUDGET_RI) CALL BUDGET (                                                 &
                        UNPACK(ZRIS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0), &
-                                                                9,'WETH_BU_RRI')
+                                                                9,'WETH_BU_RRI',YDDDH)
     IF (LBUDGET_RS) CALL BUDGET (                                                 &
                        UNPACK(ZRSS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0), &
-                                                               10,'WETH_BU_RRS')
+                                                               10,'WETH_BU_RRS',YDDDH)
     IF (LBUDGET_RG) CALL BUDGET (                                                 &
                        UNPACK(ZRGS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0), &
-                                                               11,'WETH_BU_RRG')
+                                                               11,'WETH_BU_RRG',YDDDH)
     IF (LBUDGET_RH) CALL BUDGET (                                                 &
                        UNPACK(ZRHS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0), &
-                                                               12,'WETH_BU_RRH')
+                                                               12,'WETH_BU_RRH',YDDDH)
 !
 !
 ! ici LRECONVH et un flag pour autoriser une reconversion partielle de
@@ -3669,13 +3730,13 @@ IMPLICIT NONE
   DEALLOCATE(GHAIL)
     IF (LBUDGET_TH) CALL BUDGET (                                                 &
                    UNPACK(ZTHS(:),MASK=GMICRO(:,:,:),FIELD=PTHS)*PRHODJ(:,:,:),&
-                                                                4,'HMLT_BU_RTH')
+                                                                4,'HMLT_BU_RTH',YDDDH)
     IF (LBUDGET_RR) CALL BUDGET (                                                 &
                        UNPACK(ZRRS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0), &
-                                                                8,'HMLT_BU_RRR')
+                                                                8,'HMLT_BU_RRR',YDDDH)
     IF (LBUDGET_RH) CALL BUDGET (                                                 &
                        UNPACK(ZRHS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0), &
-                                                               12,'HMLT_BU_RRH')
+                                                               12,'HMLT_BU_RRH',YDDDH)
 !
   IF (LHOOK) CALL DR_HOOK('RAIN_ICE:RAIN_ICE_FAST_RH',1,ZHOOK_HANDLE)
   END SUBROUTINE RAIN_ICE_FAST_RH
@@ -3706,13 +3767,13 @@ IMPLICIT NONE
   END WHERE
   IF (LBUDGET_TH) CALL BUDGET (                                                 &
                  UNPACK(ZTHS(:),MASK=GMICRO(:,:,:),FIELD=PTHS)*PRHODJ(:,:,:),   &
-                                                              4,'IMLT_BU_RTH')
+                                                              4,'IMLT_BU_RTH',YDDDH)
   IF (LBUDGET_RC) CALL BUDGET (                                                 &
                      UNPACK(ZRCS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),    &
-                                                              7,'IMLT_BU_RRC')
+                                                              7,'IMLT_BU_RRC',YDDDH)
   IF (LBUDGET_RI) CALL BUDGET (                                                 &
                      UNPACK(ZRIS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),    &
-                                                              9,'IMLT_BU_RRI')
+                                                              9,'IMLT_BU_RRI',YDDDH)
 !
 !*       7.2    Bergeron-Findeisen effect: RCBERI
 !
@@ -3744,7 +3805,7 @@ IMPLICIT NONE
 
 
      ENDDO
-     WHERE( ZRIT(:)>XRTMIN(4) .AND. ZCIT(:)>0.0 )
+     WHERE( ZRIT(:)>XRTMIN(4) .AND. ZCIT(:)>0.0 .AND. ZESI(:) < ZPRES(:)*0.5  )
         ZZWC(:)=ZCRYSHA(:)*0.878/ZAI(:)*(ZCIT(:)/ZRHODREF(:))**0.667 &
              &*(ZRIS(:)*PTSTEP*ZW2D(:))**0.333
 !     Ice supersaturated part of grid box:
@@ -3779,13 +3840,13 @@ IMPLICIT NONE
 
   IF (LBUDGET_TH) CALL BUDGET (                                                 &
                  UNPACK(ZTHS(:),MASK=GMICRO(:,:,:),FIELD=PTHS)*PRHODJ(:,:,:),   &
-                                                             4,'BERFI_BU_RTH')
+                                                             4,'BERFI_BU_RTH',YDDDH)
   IF (LBUDGET_RC) CALL BUDGET (                                                 &
                      UNPACK(ZRCS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),    &
-                                                             7,'BERFI_BU_RRC')
+                                                             7,'BERFI_BU_RRC',YDDDH)
   IF (LBUDGET_RI) CALL BUDGET (                                                 &
                      UNPACK(ZRIS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),    &
-                                                             9,'BERFI_BU_RRI')
+                                                             9,'BERFI_BU_RRI',YDDDH)
 !
   IF (LHOOK) CALL DR_HOOK('RAIN_ICE:RAIN_ICE_FAST_RI',1,ZHOOK_HANDLE)
   END SUBROUTINE RAIN_ICE_FAST_RI

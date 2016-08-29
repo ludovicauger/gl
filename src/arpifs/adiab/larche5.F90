@@ -123,15 +123,15 @@ SUBROUTINE LARCHE5(KPROMA,KSTART,KPROF,KFLEV,KLEV,&
 !        K. Yessad (Aug 2009): always use root (QX,QY) for (p,q) variables names
 !        K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
 !        G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TGSGEOM and TCSGEOM
+!        T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMGC    , ONLY : TGSGEOM
-USE YOMGEM   , ONLY : TCSGEOM
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCSGEOM, ONLY : TCSGEOM
+USE YOMGSGEOM, ONLY : TGSGEOM
 USE YOMJFH   , ONLY : N_VMASS
-USE INTDYN_MOD,ONLY : YYTCCO   ,YYTSCO
+USE INTDYNSL_MOD,ONLY : YYTCCO, YYTSCO
 
 !     ------------------------------------------------------------------
 

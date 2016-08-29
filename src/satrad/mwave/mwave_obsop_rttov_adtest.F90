@@ -1,5 +1,6 @@
     SUBROUTINE mwave_obsop_rttov_adtest (kflevg, kproma, kchannels, & ! in: levels, profiles, max/ #channels        
       &  luse_channel, &  ! in: which channels to do computations for
+      &  lrevised_azimuth, & ! in: M. Kazumori revised rwd for FASTEM-5
       &  ksat,         &  ! in: satellite index
       &  phys_p_fw   , &  ! in: pressure
       &  phys_ph_fw  , &  ! in: pressure half levels
@@ -67,7 +68,7 @@
     use yomlun     , only: nulout, nulerr      
 
 !* KIND     
-    use parkind1   , only: jpim, jprb
+    use parkind1   , only: jpim, jprb, jplm
     use yomhook    , only: lhook,   dr_hook
 
 !* IFS
@@ -104,8 +105,9 @@
     real    (kind=jprb), intent    (in), dimension (kproma)           :: pcfrac_fw, pcfrac_tl
 
     real    (kind=jprb), intent    (in), dimension (kproma,kchannels)           :: prad_ee_fw  
-   
-!* LOCAL								          
+    logical (kind=jplm), intent   (in)                                 :: lrevised_azimuth
+  
+!* LOCAL       
     real    (kind=jprb), dimension (kproma,kflevg+1)  :: zphys_ph_ad
     real    (kind=jprb), dimension (kproma,kflevg)    :: zphys_p_ad   , zphys_t_ad  , zphys_q_ad   , &
                                                       &  zphys_snow_ad , zphys_rain_ad, &
@@ -115,7 +117,8 @@
                                                       &  zphys_u10_ad , zphys_v10_ad, &
                                                       &  zphys_tsfc_ad, zcfrac_ad           
     real    (kind=jprb), dimension (kproma,kchannels) :: zrad_tb_fw, zrad_tb_tl, zrad_tb_ad
-   
+ 
+
 !* OTHER 
     real    (kind=jprb) :: zdelta1, zdelta2, zz
     
@@ -133,6 +136,7 @@
  
     call mwave_obsop_rttov_tl (kflevg, kproma, kchannels,  & ! in: levels, profiles, max/ #channels        
       &  luse_channel, &  ! in: which channels to do computations for
+      &  lrevised_azimuth, & 
       &  ksat         , & ! in: satellite ID
       &  phys_p_fw    , & ! in: pressure
       &  phys_ph_fw   , & ! in: pressure half levels
@@ -207,6 +211,7 @@
     
     call mwave_obsop_rttov_ad (kflevg, kproma, kchannels,    & ! in: levels, profiles, max/ #channels        
       &  luse_channel, &  ! in: which channels to do computations for
+      &  lrevised_azimuth, & 
       &  ksat         , & ! in: satellite/sensor
       &  phys_p_fw    , & ! in: pressure
       &  phys_ph_fw   , & ! in: pressure half levels

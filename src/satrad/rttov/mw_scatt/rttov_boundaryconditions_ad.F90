@@ -1,5 +1,6 @@
 !
 Subroutine rttov_boundaryconditions_ad (& 
+     & nmaxdim,       &! in
      & nlevels,       &! in
      & nchannels,     &! in
      & nprofiles,     &! in
@@ -78,6 +79,7 @@ Subroutine rttov_boundaryconditions_ad (&
   Implicit none
 
 !* Subroutine arguments:
+  Integer (Kind=jpim), Intent (in) :: nmaxdim               ! Number of levels
   Integer (Kind=jpim), Intent (in) :: nlevels               ! Number of levels
   Integer (Kind=jpim), Intent (in) :: nprofiles             ! Number of profiles
   Integer (Kind=jpim), Intent (in) :: nprofilesad           ! Number of profiles in adjoint variables
@@ -96,32 +98,34 @@ Subroutine rttov_boundaryconditions_ad (&
 
 !INTF_END
 
+Integer (Kind=jpim) :: kl, ku, iband, uband, ldab
+#ifdef _RTTOV_ECMWF
+#define _RTTOV_UBAND uband+15
+#else
+#define _RTTOV_UBAND uband
+#endif
+  parameter(kl=2, ku=2, iband=kl+ku, uband=2*kl+ku+1, ldab=_RTTOV_UBAND)
+#undef _RTTOV_UBAND
+
 !* Local variables
   Real    (Kind=jprb), dimension (nchannels,nlevels) :: lh_p   , lh_m   , bh
   Real    (Kind=jprb), dimension (nchannels,nlevels) :: lh_p_ad, lh_m_ad, bh_ad
-  Real    (Kind=jprb), allocatable :: b (:)
-  Real    (Kind=jprb), allocatable :: dx_ad (:)
-#ifdef _RTTOV_ECMWF 
-  Real    (Kind=jprb), allocatable :: dx (:)
-  Real    (Kind=jprb), allocatable :: b_ad (:)
-#else
-  Double Precision,    allocatable :: dx (:)
-  Double Precision,    allocatable :: b_ad (:)
-#endif
+  Real    (Kind=jprb) :: b     (     nmaxdim)
+  Real    (Kind=jprb) :: dx_ad (     nmaxdim)
+  Real    (Kind=jprb) :: dx    (     nmaxdim) 
+  Real    (Kind=jprb) :: b_ad  (     nmaxdim)
+  Real    (Kind=jprb) :: ab    (ldab,nmaxdim)
+  Real    (Kind=jprb) :: tab   (ldab,nmaxdim)
+  Real    (Kind=jprb) :: ab_ad (ldab,nmaxdim)
+  Integer (Kind=jpim) :: ipiv  (     nmaxdim) 
+
   Real    (Kind=jprb)              :: ztmp, ztmp_ad
-  Integer (Kind=jpim)              :: ilayer, jlayer, klayer, ilin, icol, iband, uband
-  Integer (Kind=jpim)              :: ndim, nmaxdim, iprof, ichan, jj, ii, mcly
+  Integer (Kind=jpim)              :: ilayer, jlayer, klayer, ilin, icol
+  Integer (Kind=jpim)              :: ndim, iprof, ichan, jj, ii, mcly
   Integer (Kind=jpim)              :: iprofad, adk
   
 !* Lapack/ESSL
-#ifdef _RTTOV_ECMWF 
-  Real      (Kind=jprb), allocatable :: ab (:, :), tab (:, :)
-#else
-  Double Precision,      allocatable :: ab (:, :), tab (:, :)
-#endif
-  Real      (Kind=jprb), allocatable :: ab_ad (:, :)
-  Integer   (Kind=jpim), allocatable :: ipiv (:)          
-  Integer   (Kind=jpim)              :: kl, ku, ldab, info, nrhs                   
+  Integer   (Kind=jpim)              :: info, nrhs
   Character (len=1)                  :: trans                                                 
 
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -137,29 +141,29 @@ Subroutine rttov_boundaryconditions_ad (&
   endif 
 
   !* Indices for band matrix representation for lapack/essl
-  kl = 2
-  ku = 2
-  iband = kl + ku 
-  uband = 2 * kl + ku + 1
-#ifdef _RTTOV_ECMWF 
-  ldab = uband + 15    
-#else
-  ldab = uband 
-#endif          
+!   kl = 2 
+!   ku = 2
+!   iband = kl + ku 
+!   uband = 2 * kl + ku + 1
+! #ifdef _RTTOV_ECMWF 
+!   ldab = uband + 15    
+! #else
+!   ldab = uband 
+! #endif          
   trans = 'N'
   nrhs  = 1
   info  = 0
 
-  nmaxdim = 2 * (nlevels - minval(scatt_aux % mclayer (:)) + 1)
+! nmaxdim = 2 * (nlevels - minval(scatt_aux % mclayer (:)) + 1)
 
-  allocate (b     (nmaxdim     ))
-  allocate (b_ad  (nmaxdim     ))
-  allocate (dx    (nmaxdim     ))
-  allocate (dx_ad (nmaxdim     ))
-  allocate (tab   (ldab,nmaxdim))
-  allocate (ab    (ldab,nmaxdim))
-  allocate (ab_ad (ldab,nmaxdim))
-  allocate (ipiv  (nmaxdim     ))
+! allocate (b     (nmaxdim     ))
+! allocate (b_ad  (nmaxdim     ))
+! allocate (dx    (nmaxdim     ))
+! allocate (dx_ad (nmaxdim     ))
+! allocate (tab   (ldab,nmaxdim))
+! allocate (ab    (ldab,nmaxdim))
+! allocate (ab_ad (ldab,nmaxdim))
+! allocate (ipiv  (nmaxdim     ))
 
 !* FORWARD PART
 !* Reset      
@@ -464,8 +468,8 @@ Subroutine rttov_boundaryconditions_ad (&
   dp_ad (:,:) = 0.0_JPRB
   dm_ad (:,:) = 0.0_JPRB
 
-  deallocate (b , dx , b_ad, dx_ad)
-  deallocate (ab, ab_ad, tab, ipiv)
+! deallocate (b , dx , b_ad, dx_ad)
+! deallocate (ab, ab_ad, tab, ipiv)
 
   if (lhook) call dr_hook('RTTOV_BOUNDARYCONDITIONS_AD',1_jpim,zhook_handle)
 

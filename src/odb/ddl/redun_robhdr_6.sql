@@ -1,7 +1,7 @@
 //
 //-- ODB/SQL file 'redun_robhdr_6.sql'
 //
-//   Last updated:  02-Feb-2005
+//   Last updated:  10-Apr-2014
 //
 
 READONLY;
@@ -16,6 +16,7 @@ CREATE VIEW redun_robhdr_6 AS
          time,                         // r/o
          obstype,                      // r/o
          codetype,                     // r/o
+         bufrtype@hdr,                 // r/o
          instrument_type,                     // r/o
          retrtype,                     // r/o
          areatype,                     // r/o
@@ -25,6 +26,7 @@ CREATE VIEW redun_robhdr_6 AS
          trlat,                        // r/o
          trlon,                        // r/o
 	 lat, lon,                     // r/o
+ 	 numlev,                       // r/o
   FROM   timeslot_index, index, hdr
   WHERE	 obstype IN ($temp, $pilot)
     AND  (($tslot == -1 AND timeslot@timeslot_index > 0) OR

@@ -1,9 +1,12 @@
 
 program odb2_to_odb1_era
+! Hans Hersbach ECMWF October 2011
+! Convert a set of odb2 input files into an IFS odb1 data base
 #ifdef ODB_API_SUPPORT
 
   use odb1
   use odb2
+  use mpl_module, only : mpl_init, mpl_end
   implicit none
 
   integer,parameter     :: nmaxsopt=1000 ! Quite generous, but please adapt if required
@@ -24,6 +27,8 @@ program odb2_to_odb1_era
 ! ----------------
 
   data options/'i:r:l:s:w:f:o:'/
+
+  call mpl_init()
 
 ! Set default values
   npools=1; nsetval=0
@@ -55,7 +60,7 @@ program odb2_to_odb1_era
 
   if (nodb2==0) then
      write(6,*)'Usage: odb2_to_odb1_era -i odb2file [-l dbname -r @mytableroot -s npools -o iseqno_offset -w column@table=my_value ]'
-     return
+     call abort()
   endif
 
   write(6,*)       "Welcome to odb2_to_odb1_era:"
@@ -70,7 +75,7 @@ program odb2_to_odb1_era
 ! 2. Process
 ! ----------
 
-! Open ODB-1, read schema and place its contents in sch1
+! Open ODB-1, read schema as defined in IFS and place its contents in sch1
   call odb1_open(sch1,dbname,npools,iproc,nproc)
   write(6,'(A,I4 )')"Number of procs :",nproc
   write(6,'(A,I4 )')"Index  of proc  :",iproc
@@ -83,16 +88,19 @@ program odb2_to_odb1_era
 ! Do the work
   allocate(ioff(npools))
   do ipool=iproc,npools,nproc           ! my pools only
+     if(ipool==1) call odb1_header(sch1)! Print summary of IFS schema only once
+
      ioff(ipool)= iseqfirst + (ipool-1)*iseqoff
      do iodb2=ipool,nodb2,npools        ! my files only, if any
 
      ! Read ODB-2 file and place contents in db2
        call odb2_read_all(db2,odb2file(iodb2))
-     ! call odb2_header(db2)  ! Print summary
 
+     ! Fill part of ODB1 schema sch1 that appears in the odb2 columns
        call odb22odb1(sch2,db2,sch1,croot)
-     ! call odb1_header(sch2)  ! Print summary
+       call odb1_header(sch2)  ! Print summary
 
+     ! Merge the sch2 schema into the bigger IFS odb1 schema
        call odb1_merge(sch2,sch1)
 
      ! Overwrite some columns, if any
@@ -109,6 +117,7 @@ program odb2_to_odb1_era
 ! Close the ODB-1 database
   call odb1_close(sch1)
   deallocate(ioff)
+  call mpl_end()
 
 contains
 

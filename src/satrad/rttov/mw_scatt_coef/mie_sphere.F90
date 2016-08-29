@@ -24,10 +24,12 @@ subroutine mie_sphere (x, m, q_sct, q_ext, g, q_bsct)
 !           28/04/2010   fixed "kind" bug which used to require "-r8" 
 !                        compile to prevent convergence failures (Alan Geer)
 
-use parkind1, only: jprb, jpim
-
+use parkind1, only: jprb
+!INTF_OFF
+use parkind1, only: jpim
+!INTF_ON
 implicit none
-      
+
 !* common variables
 real    (kind=jprb), intent ( in) :: x
 complex (kind=jprb), intent ( in) :: m

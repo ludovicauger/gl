@@ -90,16 +90,19 @@ SUBROUTINE O3CHEM ( KIDIA,KFDIA,KLON,KTDIA,KLEV,KVCLIS,PGEMU,PMU0,&
 !                             by D. Cariolle)
 !      N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !      A. Untch (Oct 2008): Mods for chemistry version 2.9
+!      B. Monge-Sanz (Feb 2015): Switching to BMS coefficients for new O3 scheme, based 
+!                                on method from Monge-Sanz et al. (2011, ACP)
+!
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG,RPI
-USE YOMPHY2  , ONLY : TSPHY
-USE YOMRIP   , ONLY : RDECLI
-USE YOMOZO   , ONLY : TEECL2
-USE YOEPHY   , ONLY : LO3CH_OLDVER
+USE YOMPHY2  , ONLY : YRPHY2
+USE YOMRIP   , ONLY : YRRIP
+USE YOMOZO   , ONLY : YROZO
+USE YOEPHY   , ONLY : YREPHY
 
 !     ------------------------------------------------------------------
 
@@ -133,6 +136,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('O3CHEM',0,ZHOOK_HANDLE)
+ASSOCIATE(LO3CH_BMS=>YREPHY%LO3CH_BMS, LO3CH_OLDVER=>YREPHY%LO3CH_OLDVER, &
+ & TEECL2=>YROZO%TEECL2, &
+ & RDECLI=>YRRIP%RDECLI, TSPHY=>YRPHY2%TSPHY)
 
 !     ------------------------------------------------------------------
 
@@ -202,12 +208,21 @@ DO JLEV=KTDIA,KLEV
        & *PAPRSF(JLON,JLEV)*ZRPREF &
        & *TEECL2*PKOZO(JLON,JLEV,8) )
     ELSE
+!    When using BMS coeffs (7 coeffs with het. chem. embedded)
+      IF (LO3CH_BMS) THEN
+        ZRAPP=1.0_JPRB&
+       & -TSPHY&
+       & *( PKOZO(JLON,JLEV,3)&
+       & +PKOZO(JLON,JLEV,7)*ZDELPS(JLON,JLEV)/RG)
+      ELSE
+!     When using Cariolle's coeffs --> use additional heterogeneous term (8th coeff)
       ZRAPP=1.0_JPRB&
        & -TSPHY&
        & *( PKOZO(JLON,JLEV,3)&
        & +PKOZO(JLON,JLEV,7)*ZDELPS(JLON,JLEV)/RG&
        & - ZLIGHT(JLON)*(0.5_JPRB+SIGN(0.5_JPRB,ZTEMP-PT(JLON,JLEV)))&
        & *TEECL2*PKOZO(JLON,JLEV,8) ) 
+      ENDIF
     ENDIF
 
     ZANEX(JLON,JLEV)=ZANEX(JLON,JLEV)/ZRAPP
@@ -228,5 +243,6 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('O3CHEM',1,ZHOOK_HANDLE)
 END SUBROUTINE O3CHEM

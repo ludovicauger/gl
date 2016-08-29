@@ -44,16 +44,12 @@ SUBROUTINE rttov_copy_rad( radiance1, radiance2 )
   TYPE(radiance_Type), INTENT(IN)    :: radiance2 ! radiances
 !INTF_END
 !
-  radiance1%clear      = radiance2%clear
-  radiance1%cloudy     = radiance2%cloudy
-  radiance1%total      = radiance2%total
-  radiance1%bt         = radiance2%bt
-  radiance1%bt_clear   = radiance2%bt_clear
-  radiance1%upclear    = radiance2%upclear
-  radiance1%dnclear    = radiance2%dnclear
-  radiance1%reflclear  = radiance2%reflclear
-  radiance1%overcast   = radiance2%overcast
-  radiance1%up         = radiance2%up
-  radiance1%down       = radiance2%down
-  radiance1%surf       = radiance2%surf
-END SUBROUTINE 
+  radiance1%clear       = radiance2%clear
+  radiance1%total       = radiance2%total
+  radiance1%bt_clear    = radiance2%bt_clear
+  radiance1%bt          = radiance2%bt
+  radiance1%refl_clear  = radiance2%refl_clear
+  radiance1%refl        = radiance2%refl
+  radiance1%cloudy      = radiance2%cloudy
+  radiance1%overcast    = radiance2%overcast
+END SUBROUTINE

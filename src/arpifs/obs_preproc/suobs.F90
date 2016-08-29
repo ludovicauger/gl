@@ -1,4 +1,4 @@
-SUBROUTINE SUOBS
+SUBROUTINE SUOBS(YDGEOMETRY)
 
 !**** SUBROUTINE SUOBS - SET-UP OBSERVATION PROCESSING
 
@@ -52,50 +52,46 @@ SUBROUTINE SUOBS
 !     G. De Chiara 22/02/2012:Introduce call to SUSCAT 
 !     M. Rennie  13/04/2012 : Remove SUAEOLUS call
 !     P. Lopez   17/08/2012 : Introduce call to RAINGG_SETUP (rain gauges).
+!     T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!     Y.Tremolet 13/10/2014 : Split into SUOBS and SUOBSB
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIMO  , ONLY : NACTIM, NOBTOT
-USE YOMDIM   , ONLY : NGPBLKS
+USE YOMDIMO  , ONLY : NACTIM
 USE YOMCMA   , ONLY : LECFIO
 USE YOMLUN   , ONLY : NULOUT   
-USE YOMCT0   , ONLY : LCANARI, LSCREEN, NPROC, L_SPLIT_SCREEN, L_SCREEN_CALL
+USE YOMCT0   , ONLY : LCANARI, LSCREEN, L_SPLIT_SCREEN, L_SCREEN_CALL
 USE YOMANA   , ONLY : NANDAT
 USE YOMCST   , ONLY : RPI, RG
-USE YOMVAR   , ONLY : LAVCGL, LMPCGL
-USE YOMVCGL  , ONLY : NVCGLPC
-USE YOMECTAB , ONLY : YECVAR, NTSLTOB, NTSLTOBOFF, NTSLTOV, &
- & NTSLTOVOFF, NTSLNTV, NTSLNTVOFF, NTSLSCA, NTSLSCAOFF
+USE YOMVAR   , ONLY : LAVCGL
 USE YOMSCC   , ONLY : LSRERUN
-USE YOMOBS   , ONLY : LMKCMARPL, LMKCMARPLO, LRPLSWAPOUT, LMKCMARPL_OPENMP, &
-  & LRSTBIAS_ODB, LAIREP_DpDt
-USE YOMMP0   , ONLY : MYPROC
-USE YOMMKODB , ONLY : LSCATINT, L_SCAT_BIASSIG, NBIASCOR, &
+USE YOMOBS   , ONLY : LMKCMARPL, LMKCMARPLO, LRPLSWAPOUT, LMKCMARPL_OPENMP,&
+  & LRSTBIAS_ODB, LAIREP_DPDT
+USE YOMMP0   , ONLY : MYPROC, NPROC
+USE YOMMKODB , ONLY : LSCATINT, L_SCAT_BIASSIG, NBIASCOR,&
  & L_NEW_T_BIAS, L_NEW_RH_BIAS, LASCATSM
 USE MPL_MODULE,ONLY : MPL_END
 USE OML_MOD  , ONLY : OML_INIT_LOCK
-USE YOMCOSJO , ONLY : LOBSCOR,LOBSCORDIAG
-USE YOEPHY   , ONLY : LEGBRAD, LERAINGG
-USE YOMVRTL  , ONLY : LOBSTL 
+USE YOEPHY   , ONLY : YREPHY
 USE YOMRAINGG, ONLY : RACCPR3
-USE GOM_MOD  , ONLY : GOM, GOM5
 USE YOMDB
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM) :: IANCDY &
- & ,ITSLOTNO,IOBTOT,IOFFTOT,IOBTOV,IOFFTOV &
- & ,IOBNTV,IOFFNTV,IOBSCA,IOFFSCA &
+TYPE(GEOMETRY), INTENT(INOUT)   :: YDGEOMETRY
+INTEGER(KIND=JPIM), EXTERNAL :: IYMD2CD
+INTEGER(KIND=JPIM) :: IANCDY&
  & ,JTSLOT, JSLOT, ITSLOT,JPOOLNO, IPOOLNO  
-REAL(KIND=JPRB) :: ZHOUPDAY,ZDAYPYEA
-INTEGER(KIND=JPIM) :: IYMD2CD,IRET
-INTEGER(KIND=JPIM) :: itime(8),imkcmarpl_Time,imkcmarpl_Date
+REAL(KIND=JPRB) :: ZHOUPDAY,ZDAYPYEA, ZHOOK_TS_LOOP
+INTEGER(KIND=JPIM) :: IRET
+INTEGER(KIND=JPIM) :: ITIME(8),IMKCMARPL_TIME,IMKCMARPL_DATE
 CHARACTER(LEN=1) :: CLSTAR
 INTEGER(KIND=JPIM) :: JSWEEP, I_NSWEEP, JS1, JS2
-INTEGER(KIND=JPIM) :: NPOOLS_ECMA
+INTEGER(KIND=JPIM) :: I_NPOOLS_ECMA
 INTEGER(KIND=JPIM), ALLOCATABLE :: ISWEEP(:)
-REAL(KIND=JPRB) :: ZHOOK_HANDLE, ZHOOK_TS_LOOP
 LOGICAL :: LLMKCMARPL
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "swapoutdb.h"
 #include "getactivedb.h"
@@ -106,15 +102,12 @@ LOGICAL :: LLMKCMARPL
 #include "depererr.intfb.h"
 #include "iniersca.intfb.h"
 #include "mkcmarpl.intfb.h"
-#include "obatabs.intfb.h"
+#include "obsprep.intfb.h"
 #include "preamb.intfb.h"
-#include "preppcm.intfb.h"
 #include "readoba.intfb.h"
 #include "reini.intfb.h"
 #include "setcom.intfb.h"
-#include "setup_tovscv.intfb.h"
 #include "suamv.intfb.h"
-#include "sugoms.intfb.h"
 #include "suanct.intfb.h"
 #include "su_errors.intfb.h"
 #include "sulevlay.intfb.h"
@@ -132,19 +125,21 @@ LOGICAL :: LLMKCMARPL
 #include "ascatsm_cdfpar.intfb.h"
 #include "gbrad_setup.intfb.h"
 #include "raingg_setup.intfb.h"
-#include "suobscor.intfb.h"
 #include "airep_flight_phase.intfb.h"
 
 #include "openmp_obs.h"
-
 
 !     ------------------------------------------------------------------
 !*       1.       PRE-SET OBSERVATION PROCESSING
 !                 ------------------------------
 
-!*       1.0  set-up analysis constants
-
 IF (LHOOK) CALL DR_HOOK('SUOBS',0,ZHOOK_HANDLE)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM, &
+  & YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP, YDSTA=>YDGEOMETRY%YRSTA)
+ASSOCIATE(NGPBLKS=>YDDIM%NGPBLKS, &
+ & LEGBRAD=>YREPHY%LEGBRAD, LERAINGG=>YREPHY%LERAINGG)
+
+!*       1.0  set-up analysis constants
 CALL SUANCT
 
 !*       1.1   define formats/constants/limits etc.
@@ -155,7 +150,7 @@ CALL SUSATRET
 
 !*       1.2   define run
 
-CALL DEFRUN
+CALL DEFRUN(YDSTA,YDGEOMETRY%YRDIMV)
 
 !*       1.2.1  set-up obs. (cma) array variables' numbers
 
@@ -189,7 +184,7 @@ ENDIF
 
 LLMKCMARPL=ANY(LMKCMARPL)
 WRITE(NULOUT,'('' SUOBS; INITIALIZE ANY(LMKCMARPL): '',L1,1X,&
-              &'',LSCATINT: '',L1,'', L_SCAT_BIASSIG: '',L1,'', NBIASCOR: '',I1)') &
+              &'',LSCATINT: '',L1,'', L_SCAT_BIASSIG: '',L1,'', NBIASCOR: '',I1)')&
               & LLMKCMARPL,LSCATINT,L_SCAT_BIASSIG,NBIASCOR
 IF(ANY(LMKCMARPL))  THEN
   WRITE(NULOUT,'(''        OBS ERRORS '')')
@@ -198,7 +193,7 @@ IF(ANY(LMKCMARPL))  THEN
     WRITE(NULOUT,'(''        SCAT PROCESSING '')')
     CALL INIERSCA(NBIASCOR)
     !*        1.4.1 before getting into the ODB, read parameters for the ASCAT soil moisture transformation
-    IF (LASCATSM) CALL ascatsm_cdfpar
+    IF (LASCATSM) CALL ASCATSM_CDFPAR
   ENDIF
 ENDIF
 
@@ -240,11 +235,11 @@ IF (LECFIO) THEN
     ELSE
       IF(ANY(LMKCMARPL))  THEN
         WRITE(NULOUT,'('' ** RUN MAKECMA REPLACEMENT '')')
-        CALL DATE_AND_TIME (values=ITIME)
-        imkcmarpl_Time=ITIME(5)*10000+ITIME(6)*100+ITIME(7)
-        imkcmarpl_Date=ITIME(1)*10000+ITIME(2)*100+ITIME(3)
-        WRITE(NULOUT,'(1X,A,I8.8,2X,I6.6)') &
-         & 'MAKECMA REPLACEMENT started on ',imkcmarpl_Date,imkcmarpl_Time  
+        CALL DATE_AND_TIME (VALUES=ITIME)
+        IMKCMARPL_TIME=ITIME(5)*10000+ITIME(6)*100+ITIME(7)
+        IMKCMARPL_DATE=ITIME(1)*10000+ITIME(2)*100+ITIME(3)
+        WRITE(NULOUT,'(1X,A,I8.8,2X,I6.6)')&
+         & 'MAKECMA REPLACEMENT started on ',IMKCMARPL_DATE,IMKCMARPL_TIME  
 
 !*          2.1.2.1 GET RS T BIAS CORRECTION COEFFICIENTS IF they are
 !                   in ODB type db
@@ -259,8 +254,8 @@ IF (LECFIO) THEN
         ENDIF
         
         IF (LRPLSWAPOUT) THEN
-         NPOOLS_ECMA = GETPOOLSDB()
-          POOLNO_LOOP: DO JPOOLNO = MYPROC, NPOOLS_ECMA, NPROC
+         I_NPOOLS_ECMA = GETPOOLSDB()
+          POOLNO_LOOP: DO JPOOLNO = MYPROC, I_NPOOLS_ECMA, NPROC
             TIMESLOT_LOOP: DO JSLOT = 1, NACTIM
               ITSLOT = JSLOT
               IPOOLNO = JPOOLNO
@@ -307,15 +302,15 @@ IF (LECFIO) THEN
           ENDDO SWEEP_LOOP
           DEALLOCATE(ISWEEP)
         ENDIF
-        CALL DATE_AND_TIME (values=ITIME)
-        imkcmarpl_Time=ITIME(5)*10000+ITIME(6)*100+ITIME(7)
-        imkcmarpl_Date=ITIME(1)*10000+ITIME(2)*100+ITIME(3)
-        WRITE(NULOUT,'(1X,A,I8.8,2X,I6.6)') &
-         & 'MAKECMA REPLACEMENT finishd on ',imkcmarpl_Date,imkcmarpl_Time  
+        CALL DATE_AND_TIME (VALUES=ITIME)
+        IMKCMARPL_TIME=ITIME(5)*10000+ITIME(6)*100+ITIME(7)
+        IMKCMARPL_DATE=ITIME(1)*10000+ITIME(2)*100+ITIME(3)
+        WRITE(NULOUT,'(1X,A,I8.8,2X,I6.6)')&
+         & 'MAKECMA REPLACEMENT finishd on ',IMKCMARPL_DATE,IMKCMARPL_TIME  
 
 !*          2.3.2    CALCULATE Dp/Dt for AIREPs; all time slots(-1) and all pools(-1)
 
-        if(LAIREP_DpDt) then
+        IF(LAIREP_DPDT) THEN
           CALL AIREP_FLIGHT_PHASE(-1,-1)
         ENDIF
 
@@ -323,10 +318,10 @@ IF (LECFIO) THEN
 
         IF (LRPLSWAPOUT) THEN
           WRITE(NULOUT,'('' * SAVE MAKECMA REPLACEMENT PRODUCTS '')')
-          LSCREEN=.false. ! prevents from accidental CCMA-creation
-          LAVCGL=.false.  ! keeps LLSAVE definitely .true. in WRITEOBA
-          CALL WRITEOBA
-          IF (.NOT.LMKCMARPLO) CALL READOBA          
+          LSCREEN=.FALSE. ! prevents from accidental CCMA-creation
+          LAVCGL=.FALSE.  ! keeps LLSAVE definitely .true. in WRITEOBA
+          CALL WRITEOBA(YDGEOMETRY)
+          IF (.NOT.LMKCMARPLO) CALL READOBA(YDGEOMETRY)
         ENDIF
 
 !*          2.3.4    CLOSE DB
@@ -334,9 +329,9 @@ IF (LECFIO) THEN
         IF (LMKCMARPLO)  THEN
           WRITE(NULOUT,'('' * MAKECMA REPLACEMENT RUN ONLY; CLOSE DB '')')
           IF (.NOT.LRPLSWAPOUT) THEN
-            LSCREEN=.false. ! prevents from accidental CCMA-creation
-            LAVCGL=.false.  ! keeps LLSAVE definitely .true. in WRITEOBA
-            CALL WRITEOBA
+            LSCREEN=.FALSE. ! prevents from accidental CCMA-creation
+            LAVCGL=.FALSE.  ! keeps LLSAVE definitely .true. in WRITEOBA
+            CALL WRITEOBA(YDGEOMETRY)
           ENDIF
           WRITE(NULOUT,'('' * STOP '')')
           CALL MPL_END()
@@ -353,22 +348,7 @@ ENDIF
 !*             FROM OBSVAD AND EVCOST MAY BE UN-NECESSARY.
 
 DO JTSLOT=1,NACTIM
-  YECVAR%NTSLOTNO=JTSLOT
-  ITSLOTNO=JTSLOT
-! IADDR   = NTSLPT(YECVAR%NTSLOTNO)
-  IOBTOT  = NTSLTOB(YECVAR%NTSLOTNO)
-  IOFFTOT = NTSLTOBOFF(YECVAR%NTSLOTNO)
-  IOBTOV  = NTSLTOV(YECVAR%NTSLOTNO)
-  IOFFTOV = NTSLTOVOFF(YECVAR%NTSLOTNO)
-  IOBNTV  = NTSLNTV(YECVAR%NTSLOTNO)
-  IOFFNTV = NTSLNTVOFF(YECVAR%NTSLOTNO)
-  IOBSCA  = NTSLSCA(YECVAR%NTSLOTNO)
-  IOFFSCA = NTSLSCAOFF(YECVAR%NTSLOTNO)
-  IF(IOBTOT /= 0) THEN
-    CALL OBATABS(ITSLOTNO,&
-     & IOBTOT ,IOBTOV ,IOBNTV ,IOBSCA ,&
-     & IOFFTOT,IOFFTOV,IOFFNTV,IOFFSCA)  
-  ENDIF
+  CALL OBSPREP(YDGEOMETRY,JTSLOT)
 ENDDO
 
 !*       2.2      Set-up for AMV/SATOBs
@@ -387,36 +367,9 @@ CALL SULIMB
 
 CALL SUOBAREA(-1)
 
-!*       2.6   Make the GOM arrays (model-to-observation space interpolation)
-IF(LECFIO) THEN
-  IF(.NOT.LOBSTL) THEN
-    CALL SUGOMS(GOM,.FALSE.)    ! Direct (Traj) setup everything
-  ELSE
-    CALL SUGOMS(GOM5,.FALSE.)   ! TL (Min) setup everything
-    CALL SUGOMS(GOM,.TRUE.)     ! TL (Min) setup partial
-  ENDIF
-ENDIF
-
-!*       2.6.1 TOVS CONTROL VARIABLE
-
-IF(LECFIO) CALL SETUP_TOVSCV
-
-!     Preconditioner for minimization, etc.
-
-NVCGLPC=0
-IF (LMPCGL) THEN
-  WRITE(NULOUT,*) '---- Set up Preconditioner Matrix ---'
-  CALL PREPPCM
-ENDIF
-
 !*       2.7      Set-up for ozone bias correction
 
 CALL SUREO3
-
-!*       2.8      Set-up for observation error correlation
-
-IF (LOBSCOR .OR. LOBSCORDIAG) CALL SUOBSCOR
-
 
 !*       2.9     Set-up for ground-based radars
 
@@ -425,19 +378,18 @@ IF (LEGBRAD) CALL GBRAD_SETUP
 !*       2.10     Set-up for rain gauges
 
 IF (LERAINGG) THEN
-  CALL RAINGG_SETUP
+  CALL RAINGG_SETUP(YDGEOMETRY%YRDIM)
 ELSE
-  ALLOCATE (RACCPR3(1,1,NGPBLKS))
+  ALLOCATE(RACCPR3(1,1,NGPBLKS))
 ENDIF
 
 !*       2.11      Set-up for SCATT observations
 
 CALL SUSCAT
 
-
 !     ------------------------------------------------------------------
+END ASSOCIATE
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUOBS',1,ZHOOK_HANDLE)
-
-#include "openmp_obs_undef.h"
 
 END SUBROUTINE SUOBS

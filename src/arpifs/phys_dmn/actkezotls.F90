@@ -102,7 +102,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCST   , ONLY : RD       ,RV       ,&
  & RCPD     ,RCPV     ,RKAPPA
-USE YOMPHY0  , ONLY : VKARMN, C3TKEFREE
+USE YOMPHY0  , ONLY : YRPHY0
 
 !-----------------------------------------------------------------------
 
@@ -140,6 +140,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACTKEZOTLS',0,ZHOOK_HANDLE)
+ASSOCIATE(VKARMN=>YRPHY0%VKARMN, C3TKEFREE=>YRPHY0%C3TKEFREE)
 !-----------------------------------------------------------------------
 
 !*
@@ -219,5 +220,6 @@ ENDDO
 
 #undef FZH
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACTKEZOTLS',1,ZHOOK_HANDLE)
 END SUBROUTINE ACTKEZOTLS

@@ -1,4 +1,4 @@
-SUBROUTINE GPHLUV(KPROMA,KSTART,KPROF,PU,PV,PUVH)
+SUBROUTINE GPHLUV(YDDIMV,KPROMA,KSTART,KPROF,PU,PV,PUVH)
 
 !**** *GPHLUV* - wind components calculation in half-levels
 
@@ -60,21 +60,22 @@ SUBROUTINE GPHLUV(KPROMA,KSTART,KPROF,PU,PV,PUVH)
 ! End Modifications
 !------------------------------------------------------------------
 
+USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIMV  , ONLY : NFLEVG
 USE INTDYN_MOD,ONLY : YYTHW
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TDIMV),       INTENT(IN)    :: YDDIMV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PU(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PV(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUVH(KPROMA,0:NFLEVG,YYTHW%NDIM) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PU(KPROMA,YDDIMV%NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PV(KPROMA,YDDIMV%NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUVH(KPROMA,0:YDDIMV%NFLEVG,YYTHW%NDIM) 
 
 !     ------------------------------------------------------------------
 
@@ -86,6 +87,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GPHLUV',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG)
 
 !     ------------------------------------------------------------------
 
@@ -115,5 +117,6 @@ PUVH(KSTART:KPROF,NFLEVG,YYTHW%M_VH) = PV(KSTART:KPROF,NFLEVG)
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('GPHLUV',1,ZHOOK_HANDLE)
 END SUBROUTINE GPHLUV

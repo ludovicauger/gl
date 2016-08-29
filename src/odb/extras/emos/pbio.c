@@ -319,7 +319,7 @@ char * namebuff, * modebuff;
       sizeSet = 1;
     }
 
-    if( DEBUG ) printf("PBIO_PBOPEN: file buffer size = %d\n", size);
+    if( DEBUG ) printf("PBIO_PBOPEN: file buffer size = %ld\n", size);
 
     if( fileBuffer[n] == NULL ) {
       fileBuffer[n] = (char *) malloc(size);
@@ -1148,7 +1148,7 @@ long offset, loop = 1;
     offset = (fortint) fileTell( CURRENT_FILE);
     if( DEBUG ) {
       printf("PBIO_SIZE: fptable slot = %d. ", *unit);
-      printf("Current file position = %d\n", offset);
+      printf("Current file position = %ld\n", offset);
     }
 
     *plen = BUFFLEN;
@@ -1191,7 +1191,7 @@ long offset, loop = 1;
 //  Put the file pointer back where it started
 */
     if( DEBUG ) {
-      printf("PBIO_SIZE: file pointer set back to: %d\n", offset);
+      printf("PBIO_SIZE: file pointer set back to: %ld\n", offset);
       printf("PBIO_SIZE: Product size = %d\n", *plen);
     }
     offset = (fortint) fileSeek( CURRENT_FILE, offset, SEEK_SET);

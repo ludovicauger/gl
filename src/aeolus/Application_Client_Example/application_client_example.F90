@@ -43,6 +43,11 @@ program application_client_example
   !   20-Mar-2012 J. de Kloe  update filling of WorkingData%*_Group_Results
   !   22-Mar-2012 J. de Kloe  remove some obsolete variables
   !   14-Nov-2012 J. de Kloe  remove unused use imports
+  !   11-Feb-2014 J. de Kloe  make method types consistent
+  !   14-Feb-2014 J. de Kloe  Call Classify,Select_And_Weigh_*_Meas once
+  !   15-Apr-2014 J. de Kloe  remove standalone_version parameter in call
+  !                           to L2BP_primary
+  !   13-Nov-2014 M. Rennie  Update AMD screening part
   !
   !  #]
   !  #[ modules used
@@ -105,6 +110,13 @@ program application_client_example
   USE OpticalProperties, only: Calc_BackscatterRatio, &
        Calc_Extinction, Calibration_FP_On_Upper_Bin, &
        Match_Mie_And_Rayleigh_Bins
+
+  USE Classification, only: CloseClassification, Classify
+  USE Select_And_Weigh_Measurements, only: Select_And_Weigh_Rayleigh_Meas,&
+                                           Select_And_Weigh_Mie_Meas,&
+                                           LogWrite_RayleighSelectionMap,&
+                                           LogWrite_MieSelectionMap
+
   USE Construct_Obs, only: Print_Constr_Obs_Mie, Print_Constr_Obs_Rayleigh
 
   ! support modules
@@ -112,8 +124,8 @@ program application_client_example
        error_no_data_selected
   USE LunManager, only: fileunit_stdout
   USE AeolusConstants, only:signal_unused_file
-  USE logging, only: catch_error, logmsg, log_info, log_error, program_abort
-  ! log_progress, log_warn, , log_debug
+  USE logging, only: catch_error, logmsg, log_info, log_error, &
+                     log_debug, program_abort ! log_progress, log_warn
   !  #]
   !  #[ Variables
 
@@ -176,6 +188,7 @@ program application_client_example
   integer :: NumAMDprofiles
   integer :: NumMieGroups, NumRayleighGroups
   integer :: first_meas, last_meas
+  integer :: DSR_info(3)
   !  #]
   !  #[ Main Program code
 
@@ -224,7 +237,7 @@ program application_client_example
      ! vdas should be used as input in stead
      call aeolus_l2bp_import_AMD_Headers (AMD_Headers, &
           Num_AMD_profiles, error_flag, &
-          iAMD_file=AMD_file)
+          iAMD_file=AMD_file, DSR_info=DSR_info)
      call catch_error(error_flag,"aeolus_l2bp_import_AMD_Headers")
 
      ! allocate AMD structure array
@@ -247,8 +260,11 @@ program application_client_example
         call catch_error(error_flag,"aeolus_l2bp_import_one_AMD_BRC")
 
         ! screen the AMD input information
-        call Screen_AMD_Data(AMD(AMD_profile_nr), &
-             WorkingData%AMD_InputScreening(AMD_profile_nr), error_flag)
+        call Screen_AMD_Data(AMD(AMD_profile_nr),AMD_Headers, &
+             L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L2B_AMD_Screening_Params, &
+             WorkingData%AMD_InputScreening(AMD_profile_nr), &
+             DSR_info,error_flag)
+
         call catch_error(error_flag,"Screen_AMD_Data")
      END DO amd_loop
 
@@ -480,15 +496,15 @@ program application_client_example
         ! ====  1.  FP calibration on upper bin
         calibration_and_solid_angle = missing_indicator_FAdoxy
         IF (calibr_on_upper_bin) THEN
-           IF (int(L2BP_Settings%L2B_AuxPar%Data%WVM_Params%&
-                Optical_Properties_Params%PartExt_Method) .eq. &
+           IF (L2BP_Settings%L2B_AuxPar%Data%WVM_Params%&
+                   Optical_Properties_Params%PartExt_Method .eq. &
                 PartExt_Method_Iterative)  THEN
 ! TODO: modify this one to take only a limited number of measurements
 ! (at the moment it uses all measurements available, so the full L1B file)
               call Calibration_FP_On_Upper_Bin( &
                    WorkingData, &
-                   int(L2BP_Settings%L2B_AuxPar%Data%WVM_Params%&
-                   Optical_Properties_Params%MolExt_Method),&
+                   L2BP_Settings%L2B_AuxPar%Data%WVM_Params%&
+                       Optical_Properties_Params%MolExt_Method,&
                    calibration_and_solid_angle, &
                    error_flag)
            END IF
@@ -502,10 +518,10 @@ program application_client_example
         
         meas_loop2: DO m=1,size(WorkingData%Meas_Level_Data)
            call Calc_Extinction(WorkingData, m, &
-                int(L2BP_Settings%L2B_AuxPar%Data%WVM_Params%&
-                        Optical_Properties_Params%MolExt_Method),&
-                int(L2BP_Settings%L2B_AuxPar%Data%WVM_Params%&
-                        Optical_Properties_Params%PartExt_Method),&
+                L2BP_Settings%L2B_AuxPar%Data%WVM_Params%&
+                        Optical_Properties_Params%MolExt_Method,&
+                L2BP_Settings%L2B_AuxPar%Data%WVM_Params%&
+                        Optical_Properties_Params%PartExt_Method,&
                 error_flag, &
                 calibr_on_upper_bin, calibration_and_solid_angle)
            if (error_flag .ne. no_error) then
@@ -547,6 +563,37 @@ program application_client_example
         end if
     end do meas_loop3
     !  #]
+
+     !Moved from L2BP_primary to here, only needs to run once
+     call logmsg(log_debug,"calling: Classify")
+     meas_loop4: DO m=1,size(WorkingData%Meas_Level_Data)
+        call Classify(WorkingData, m, &
+                      L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Classification_Params, &
+                      error_flag)
+        call catch_error(error_flag,"Classify")
+     END DO meas_loop4
+ 
+     call logmsg(log_debug,"calling: Select_And_Weigh_Rayleigh_Meas")
+     meas_loop5: DO m=1,size(WorkingData%Meas_Level_Data)
+        call Select_And_Weigh_Rayleigh_Meas(WorkingData, m, error_flag)
+        call catch_error(error_flag,"Select_And_Weigh_Rayleigh_Meas")
+     END DO meas_loop5
+ 
+     call LogWrite_RayleighSelectionMap(WorkingData, L2BP_Settings%L2B_AuxPar, &
+                                        "Rayleigh selection result",error_flag)
+     call catch_error(error_flag,"LogWrite_RayleighSelectionMap")
+ 
+ 
+     call logmsg(log_debug,"calling: Select_And_Weigh_Mie_Meas")
+     meas_loop6: DO m=1,size(WorkingData%Meas_Level_Data)
+        call Select_And_Weigh_Mie_Meas(WorkingData, m, error_flag)
+        call catch_error(error_flag,"Select_And_Weigh_Mie_Meas")
+     END DO meas_loop6
+ 
+     call LogWrite_MieSelectionMap(WorkingData, L2BP_Settings%L2B_AuxPar, &
+                                   "Mie selection result",error_flag)
+     call catch_error(error_flag,"LogWrite_MieSelectionMap")
+ 
 
      ! 2.2b construct the BRC grouping if required
      !      (in case the classic grouping method is used, each
@@ -651,7 +698,6 @@ program application_client_example
                           L2BP_Settings%L2B_Auxpar, &
                           channel=Mie_channel,&
                           group_nr=mie_group_count,&
-                          standalone_version=do_standalone_processing,&
                           error_flag=error_flag)
         call catch_error(error_flag,"L2BP_primary")
         
@@ -671,7 +717,6 @@ program application_client_example
                           L2BP_Settings%L2B_Auxpar, &
                           channel=Rayleigh_channel,&
                           group_nr=rayleigh_group_count,&
-                          standalone_version=do_standalone_processing,&
                           error_flag=error_flag)
         call catch_error(error_flag,"L2BP_primary")
         

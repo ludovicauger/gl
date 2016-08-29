@@ -1,6 +1,7 @@
 !
 Subroutine rttov_iniscatt_tl (&
       & errorstatus,       &! out
+      & opts,              &! in
       & nlevels,           &! in
       & nchannels,         &! in
       & nprofiles,         &! in
@@ -65,12 +66,7 @@ Subroutine rttov_iniscatt_tl (&
   ! Declaratiochannelsns:
   ! Modules used:
   ! Imported Type Definitions:
-  
-  USE YOMHOOK, ONLY: LHOOK , DR_HOOK
-#ifdef NECSX
-use rttov_options_default_mod
-#endif
-  
+
   Use rttov_types, Only :     &
        & rttov_coef          ,&
        & rttov_scatt_coef    ,&
@@ -79,24 +75,21 @@ use rttov_options_default_mod
        & profile_scatt_aux   ,&
        & profile_Type        ,&
        & profile_cloud_Type  ,&
-       & rttov_chanprof
+       & rttov_chanprof      ,&
+       & rttov_options 
 
   Use parkind1, Only : jpim, jplm
 !INTF_OFF
-  Use rttov_types, Only :     &
-       & transmission_type_aux  ,&
-       & rttov_options
-
+  Use rttov_types, Only :       &
+       & transmission_type_aux
+      
   Use rttov_const, Only:      &
        & errorstatus_success, &
        & errorstatus_fatal,   &
        & gravity,             &
        & pressure_top,        &
        & rgp,                 &
-       & rm,                  &
-       & rho_rain,            &
-       & rho_snow,            &
-       & ccthres
+       & rm
 
   Use parkind1, Only : jprb
 
@@ -110,6 +103,7 @@ use rttov_options_default_mod
   Integer (Kind=jpim), Intent (in) :: nprofiles  ! Number of profiles
   Integer (Kind=jpim), Intent (in) :: nchannels  ! Number of channels*profiles=radiances
   Integer (Kind=jpim), Intent(out) :: errorstatus             ! Error return code
+  Type(rttov_options), Intent(in)  ::  opts
   Integer (Kind=jpim), Intent (in) :: frequencies (nchannels) ! Frequency indices
   Type(rttov_chanprof), Intent(in) :: chanprof    (nchannels) ! Channel and profile indices
   Logical (Kind=jplm), Intent (in) :: calcemiss   (nchannels) ! Emissivity flags
@@ -131,7 +125,7 @@ use rttov_options_default_mod
 
 !* Local variables
   Integer (Kind=jpim) :: ilayer, iprof, ichan
-  Real    (Kind=jprb) :: p1, p2, pm, p1_tl, p2_tl, pm_tl, dp2dz, zccmax, zccmax_tl
+  Real    (Kind=jprb) :: p1, p2, pm, p1_tl, p2_tl, pm_tl, dp2dz
 
   Real (Kind=jprb), Dimension (nprofiles,nlevels)   :: presf  ! Pressure levels [hPa]
   Real (Kind=jprb), Dimension (nprofiles,nlevels+1) :: presfh ! Half-level pressure levels [hPa]
@@ -150,8 +144,7 @@ use rttov_options_default_mod
   Real (Kind=jprb), Dimension (nprofiles,nlevels+1) :: presfh_tl    ! Half-level pressure levels [hPa]
   Real (Kind=jprb), Dimension (nchannels)           :: zod_up_cld_tl    ! Optical depth from top of the atmosphere 
 
-  Type (transmission_Type_aux) :: transmissioncld, transmissioncld_tl             ! Clear+cloud transmittances with cloud
-  Type(rttov_options)  :: opts
+  Type (transmission_Type_aux) :: transmissioncld, transmissioncld_tl  
 
   Character (len=80) :: errMessage
   Character (len=18) :: NameOfRoutine = 'rttov_iniscatt_tl '
@@ -169,15 +162,12 @@ use rttov_options_default_mod
 
   if (lhook) call dr_hook('RTTOV_INISCATT_TL',0_jpim,zhook_handle)
 
-! Compiler workaround. REK (11-Apr-2012)
-#ifdef NECSX
-  call rttov_options_default(opts)
-#endif
-
   errorstatus = errorstatus_success
 
-  allocate (transmissioncld % tau_surf (0:0,nchannels))
-  allocate (transmissioncld_tl % tau_surf (0:0,nchannels))
+  allocate (transmissioncld    % thermal_path1)
+  allocate (transmissioncld    % thermal_path1 % tau_surf (0:0,nchannels))
+  allocate (transmissioncld_tl % thermal_path1)
+  allocate (transmissioncld_tl % thermal_path1 % tau_surf (0:0,nchannels))
 
   dp2dz = -1.0E-03_JPRB * rgp / gravity / rm 
 
@@ -212,7 +202,7 @@ use rttov_options_default_mod
 
 !* Geometric variables
   Call rttov_setgeometry ( &
-    & opts,       & ! in
+    & opts,            & ! in
     & profiles,        & ! in
     & coef=coef_rttov, & ! in
     & angles=angles)     ! out
@@ -363,7 +353,7 @@ use rttov_options_default_mod
             scatt_aux_tl % ext (ichan,ilayer) = 0.0_JPRB
             scatt_aux    % ext (ichan,ilayer) = 1.0e-10_JPRB
         Endif
-     Enddo 
+     Enddo
   Enddo
 
 !* Creation of the hydrometeor profiles
@@ -380,7 +370,7 @@ use rttov_options_default_mod
        & coef_scatt,        &! in
        & scatt_aux,         &! inout 
        & scatt_aux_tl)       ! inout 
-
+  
 !* Cloud/rain absorption/scattering parameters
   Call rttov_mieproc_tl (   &
        & nlevels,           &! in
@@ -422,35 +412,37 @@ use rttov_options_default_mod
          zod_up_cld_tl (ichan) =  0.0_JPRB              
      endif
      
-     transmissioncld    % tau_surf (0,ichan) = &
+     transmissioncld    % thermal_path1 % tau_surf (0,ichan) = &
                                          & Exp(-1.0_JPRB * zod_up_cld (ichan) / angles (iprof) % coszen)
-     transmissioncld_tl % tau_surf (0,ichan) = &
+     transmissioncld_tl % thermal_path1 % tau_surf (0,ichan) = &
                                          & -1.0_JPRB * zod_up_cld_tl (ichan)  / angles (iprof) % coszen &
-                                         & * transmissioncld % tau_surf (0,ichan)
+                                         & * transmissioncld % thermal_path1 % tau_surf (0,ichan)
   Enddo
 
   Call rttov_calcemis_mw(         &
+       & opts,                    &! in
        & profiles,                &! in
        & angles,                  &! in
        & coef_rttov,              &! in
-       & chanprof,               &! in
+       & chanprof,                &! in
        & transmissioncld,         &! in
        & calcemiss,               &! in
        & scatt_aux % ems_cld,     &! inout
        & scatt_aux % ref_cld,     &! out
-       & errorstatus          )    ! inout 
+       & errorstatus             ) ! inout
        
   Call rttov_calcemis_mw_tl(      &
+       & opts,                    &! in
        & profiles,                &! in
        & profiles_tl,             &! in
        & angles,                  &! in
        & coef_rttov,              &! in
-       & chanprof,               &! in
+       & chanprof,                &! in
        & transmissioncld,         &! in
        & transmissioncld_tl,      &! in
        & calcemiss,               &! in
        & scatt_aux_tl % ems_cld,  &! inout
-       & scatt_aux_tl % ref_cld)   ! out 
+       & scatt_aux_tl % ref_cld)   ! out
 
 !* Hemispheric emissivity (= Fastem's effective emissivity)
   scatt_aux_tl % ems_bnd (:) = scatt_aux_tl % ems_cld (:)
@@ -459,8 +451,10 @@ use rttov_options_default_mod
   scatt_aux    % ref_bnd (:) = scatt_aux    % ref_cld (:)
 
 !* Deallocate
-  Deallocate (transmissioncld    % tau_surf)
-  Deallocate (transmissioncld_tl % tau_surf)
+  Deallocate (transmissioncld    % thermal_path1 % tau_surf)
+  Deallocate (transmissioncld    % thermal_path1)
+  Deallocate (transmissioncld_tl % thermal_path1 % tau_surf)
+  Deallocate (transmissioncld_tl % thermal_path1)
 
   if (lhook) call dr_hook('RTTOV_INISCATT_TL',1_jpim,zhook_handle)
 

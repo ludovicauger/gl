@@ -1,5 +1,5 @@
-      function get_opt(clopt,clarg,llmpoff)
-      use mpl_arg_mod
+      FUNCTION GET_OPT(CLOPT,CLARG,LLMPOFF)
+      USE MPL_ARG_MOD
 !
 !     CRAY function
 !
@@ -11,88 +11,80 @@
 !     Author : Vijay Saravane *METEO-FRANCE*
 !
       USE PARKIND1, ONLY : JPIM
-!Disable because iargc() issue       IMPLICIT NONE
+      IMPLICIT NONE
       INTEGER(KIND=JPIM) :: GET_OPT
-      CHARACTER(LEN=*) :: clopt,clarg
-      CHARACTER(LEN=len(clarg)) :: copt
-      CHARACTER(LEN=1) :: copt1
-      LOGICAL :: llmpoff
-      INTEGER(KIND=JPIM) :: iarg, nbargs
-      data iarg /1/
-      save iarg
+      CHARACTER(LEN=*) :: CLOPT,CLARG
+      CHARACTER(LEN=LEN(CLARG)) :: COPT
+      CHARACTER(LEN=1) :: COPT1
+      LOGICAL :: LLMPOFF
+      INTEGER(KIND=JPIM) :: IARG, NBARGS
+      DATA IARG /1/
+      SAVE IARG
 !
 !-----------------------------------------------
 !
 #ifdef T3D
-      nbargs=IPXFARGC()
+      NBARGS=IPXFARGC()
 #else
-      if (llmpoff) then
-        nbargs=iargc()
-      else
-        nbargs=mpl_iargc()
-      endif
+      IF (LLMPOFF) THEN
+        NBARGS=COMMAND_ARGUMENT_COUNT()
+      ELSE
+        NBARGS=MPL_IARGC()
+      ENDIF
 #endif
 ! si on a lu tous les arguments on sort ...
-      if (iarg.gt.nbargs) then
-         get_opt = 0
-         return
-      endif
+      IF (IARG.GT.NBARGS) THEN
+         GET_OPT = 0
+         RETURN
+      ENDIF
 ! sinon on prend l'option en cours ...
 #ifdef T3D
-      call PXFGETARG(iarg,copt,ilen,ierr)
+      CALL PXFGETARG(IARG,COPT,ILEN,IERR)
 #else
-      if (llmpoff) then
-        call getarg(iarg,copt)
-      else
-        call mpl_getarg(iarg,copt)
-      endif
+      IF (LLMPOFF) THEN
+        CALL GETARG(IARG,COPT)
+      ELSE
+        CALL MPL_GETARG(IARG,COPT)
+      ENDIF
 #endif
-      copt1=copt(2:2)
+      COPT1=COPT(2:2)
 ! si c'est pas une bonne option on sort ...
-      if (index(clopt,copt1).eq.0) then
-         get_opt = 0
-         return
-      endif
+      IF (INDEX(CLOPT,COPT1).EQ.0) THEN
+         GET_OPT = 0
+         RETURN
+      ENDIF
 ! sinon on prend l'argument de l'option
 ! cet argument est utilise dans getvarg
-      if (len_trim(copt).ge.3) then  ! l argument est colle a l'option
-         clarg=copt(3:len_trim(copt))
-         iarg=iarg+1
-      else                           ! l argument est separe par un blanc
+      IF (LEN_TRIM(COPT).GE.3) THEN  ! l argument est colle a l'option
+         CLARG=COPT(3:LEN_TRIM(COPT))
+         IARG=IARG+1
+      ELSE                           ! l argument est separe par un blanc
 #ifdef T3D
-         call PXFGETARG(iarg+1,clarg,ilen,ierr)
+         CALL PXFGETARG(IARG+1,CLARG,ILEN,IERR)
 #else
-         if (llmpoff) then
-           call getarg(iarg+1,clarg)
-         else
-           call mpl_getarg(iarg+1,clarg)
-         endif
+         IF (LLMPOFF) THEN
+           CALL GETARG(IARG+1,CLARG)
+         ELSE
+           CALL MPL_GETARG(IARG+1,CLARG)
+         ENDIF
 #endif
-         iarg=iarg+2
-      endif
+         IARG=IARG+2
+      ENDIF
 !
 ! et on retourne la valeur du caractere de l'option
-      get_opt = iachar(copt1)
+      GET_OPT = IACHAR(COPT1)
 !
-      return
-      endfunction get_opt
+      RETURN
+      ENDFUNCTION GET_OPT
 !
 !
 #ifdef SV2
-      subroutine getarg(iarg, clarg)
+      SUBROUTINE GETARG(IARG, CLARG)
       USE PARKIND1, ONLY : JPIM
       IMPLICIT NONE
-      INTEGER(KIND=JPIM), intent(in) :: iarg
-      CHARACTER(LEN=*), intent(out) :: clarg
-      INTEGER(KIND=JPIM) :: ilen, ierr
-      call PXFGETARG(iarg,clarg,ilen,ierr)
-      endsubroutine getarg
-!
-!
-      function iargc()
-      USE PARKIND1, ONLY : JPIM
-      IMPLICIT NONE
-      INTEGER(KIND=JPIM) :: iargc
-      iargc = IPXFARGC()
-      endfunction iargc
+      INTEGER(KIND=JPIM), INTENT(IN) :: IARG
+      CHARACTER(LEN=*), INTENT(OUT) :: CLARG
+      INTEGER(KIND=JPIM) :: ILEN, IERR
+      CALL PXFGETARG(IARG,CLARG,ILEN,IERR)
+      ENDSUBROUTINE GETARG
 #endif

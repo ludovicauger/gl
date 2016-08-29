@@ -1,4 +1,4 @@
-SUBROUTINE LACDYNSHW(CDCONF,KPROMA,KSTART,KPROF,PDT,&
+SUBROUTINE LACDYNSHW(YDGEM,CDCONF,KPROMA,KSTART,KPROF,PDT,&
  & PUT9,PVT9,PSPT9,PDIVT9,PSPT9L,PSPT9M,&
  & PUT0,PVT0,PSPT0,PDIVT0,PSPT0L,PSPT0M,&
  & YDGSGEOM,YDOROG,&
@@ -6,15 +6,15 @@ SUBROUTINE LACDYNSHW(CDCONF,KPROMA,KSTART,KPROF,PDT,&
  & PUL9,PVL9,PSPL9,PUL0,PVL0,PSPL0,PUT1,PVT1,PSPT1,&
  & PURL0,PVRL0,PUSI,PVSI,PURL,PVRL)  
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCT0   , ONLY : LTWOTL   ,N2DINI
+USE YOMGEM   , ONLY : TGEM
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCT0   , ONLY : LTWOTL, N2DINI
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDYN   , ONLY : SIVP     ,NVLAG    ,NWLAG    ,BETADT   ,LSIDG    ,&
- & VESL     ,LADVF    ,LIMPF    ,RCMSLP0  ,LELTRA   ,LSETTLST ,LSETTLS  
-USE YOMGEM   , ONLY : RSTRET
-USE YOMGC    , ONLY : TGSGEOM  ,TOROG
+USE YOMDYNA  , ONLY : LELTRA, LSETTLS, LSETTLST
+USE YOMDYN   , ONLY : YRDYN
+USE YOMGSGEOM, ONLY : TGSGEOM
+USE YOMOROG  , ONLY : TOROG
 
 
 !**** *LACDYNSHW* - Semi-Lagrangian scheme. - 2-D shallow-water model.
@@ -122,10 +122,13 @@ USE YOMGC    , ONLY : TGSGEOM  ,TOROG
 !      N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !      K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TGSGEOM and TOROG
+!      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TGEM) , INTENT(INOUT) :: YDGEM
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
@@ -188,6 +191,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('LACDYNSHW',0,ZHOOK_HANDLE)
+ASSOCIATE(BETADT=>YRDYN%BETADT, LADVF=>YRDYN%LADVF, LIMPF=>YRDYN%LIMPF, &
+ & LSIDG=>YRDYN%LSIDG, NVLAG=>YRDYN%NVLAG, NWLAG=>YRDYN%NWLAG, &
+ & RCMSLP0=>YRDYN%RCMSLP0, SIVP=>YRDYN%SIVP, VESL=>YRDYN%VESL, &
+ & RSTRET=>YDGEM%RSTRET)
 
 !     ------------------------------------------------------------------
 
@@ -493,5 +500,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('LACDYNSHW',1,ZHOOK_HANDLE)
 END SUBROUTINE LACDYNSHW

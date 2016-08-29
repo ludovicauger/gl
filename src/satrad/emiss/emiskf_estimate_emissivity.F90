@@ -7,15 +7,16 @@
 
 !**   Interface.
 !     ----------
-!        *CALL* *EMISKF_ALLOC_READ_INPUT (MSENSOR,LON,LAT,CHAN,EMIS,FOV)
+!        *CALL* *EMISKF_ESTIMATE_EMISSIVITY (INST_ID,LON,LAT,CHAN,ZENITH,EMIS,EMIS_ERR)
 
 !        Explicit arguments :
 !        --------------------
-!          MSENSOR  - sensor ID            (IN)
+!          INST_ID  - sensor ID            (IN)
 !          LON, LAT - location (degrees)   (IN)
 !          CHAN     - channel number       (IN)
+!          ZENITH   - zenith angle in degrees (IN)
 !          EMIS     - estimated emissivity (OUT)
-!          FOV      - scan position (relevant for cross-track sensors) (IN)
+!          EMIS_ERR - error in estimated emissivity (OUT)
 
 !        Implicit arguments :
 !        --------------------
@@ -41,59 +42,65 @@
 !     --------------
 !        Original : 08-02-10
 !
+!      28 January 2014  Niels Bormann    Revised Kalman Filter atlas
+!      19 Nov 2014 C. Lupu        Updates to sensors and platform lists from rttov_consts
 !     ------------------------------------------------------------------
 
 
-SUBROUTINE EMISKF_ESTIMATE_EMISSIVITY (MSENSOR, LON, LAT, CHAN, EMIS, FOV)
+SUBROUTINE EMISKF_ESTIMATE_EMISSIVITY (INST_ID, LON, LAT, CHAN, ZENITH, EMIS, EMIS_ERR)
 
   USE PARKIND1, ONLY: JPIM, JPRB
   USE YOMLUN, ONLY: NULOUT
   USE YOMANCS, ONLY: RMDI
   USE MOD_EMISKF
-  USE YOMSATS, ONLY: MSENSOR_MHS, MSENSOR_AMSUB
   USE YOMHOOK, ONLY: LHOOK, DR_HOOK
 
   IMPLICIT NONE
 
-  INTEGER (KIND=JPIM), INTENT (IN) :: MSENSOR
+  INTEGER (KIND=JPIM), INTENT (IN) :: INST_ID
   REAL (KIND=JPRB),    INTENT(IN)  :: LON, LAT
   INTEGER (KIND=JPIM), INTENT(IN)  :: CHAN
+  REAL (KIND=JPRB),    INTENT(IN)  :: ZENITH
   REAL (KIND=JPRB),    INTENT(OUT) :: EMIS
-  INTEGER (KIND=JPIM), INTENT(IN)  :: FOV
+  REAL (KIND=JPRB),    INTENT(OUT) :: EMIS_ERR
 
-  TYPE (EMISKF_SENSOR_TYPE), POINTER :: SE
   REAL (KIND=JPRB), ALLOCATABLE :: EM(:)
+  REAL (KIND=JPRB), ALLOCATABLE :: EM_ERR(:,:)
   REAL (KIND=JPRB), ALLOCATABLE :: H(:,:)
-  INTEGER (KIND=JPIM) :: I, SENSORID, M, N
+  INTEGER (KIND=JPIM) :: I, M, N, IKF
+  CHARACTER(LEN=2)    :: POL
   LOGICAL :: ERR
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
   IF (LHOOK) CALL DR_HOOK('EMISKF_ESTIMATE_EMISSIVITY',0,ZHOOK_HANDLE)
 
-  IF (MSENSOR==MSENSOR_MHS) THEN
-    SENSORID=MSENSOR_AMSUB
-  ELSE
-    SENSORID=MSENSOR
-  ENDIF
+  IKF = EMISKF%C2I(INST_ID,CHAN)
+  POL = EMISKF%C2POL(INST_ID,CHAN)
 
-  SE => EMISKF(SENSORID)%P
-  I = SE%C2I(CHAN)
-  M = SE%KF(I)%M
-  N = SE%KF(I)%N
+  M = EMISKF%KF(IKF)%M
+  N = EMISKF%KF(IKF)%N
 
   ALLOCATE (H(M,N))
   ALLOCATE (EM(M))
+  ALLOCATE (EM_ERR(M,M))
 
   H(:,:) = 0.0_JPRB
-  CALL EMISKF_PREP_H (SENSORID, CHAN, FOV, M, N, H, ERR)
+  CALL EMISKF_PREP_H (POL, ZENITH, M, N, H, ERR)
   IF (ERR) THEN
     EMIS = RMDI
+    EMIS_ERR = RMDI
   ELSE
-    CALL KFGRID_GET (SE%KF(I), LON, LAT, H, EM)
+    CALL KFGRID_GET (EMISKF%KF(IKF), LON, LAT, H, EM, EM_ERR)
     EMIS = EM(1)
+    IF(EM_ERR(1,1) > 0.0_JPRB)THEN
+      EMIS_ERR = SQRT(EM_ERR(1,1))
+    ELSE
+      EMIS_ERR = RMDI
+    ENDIF
   ENDIF
 
   DEALLOCATE (EM)
+  DEALLOCATE (EM_ERR)
   DEALLOCATE (H)
 
   IF (LHOOK) CALL DR_HOOK('EMISKF_ESTIMATE_EMISSIVITY',1,ZHOOK_HANDLE)

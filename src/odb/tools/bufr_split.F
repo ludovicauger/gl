@@ -47,7 +47,7 @@
       USE PARKIND1  ,ONLY : JPIM     ,JPRB
       USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !      IMPLICIT LOGICAL(L,O,G), CHARACTER*8(C,H,Y)
-!Disable because iargc() issue       IMPLICIT NONE
+      IMPLICIT NONE
 !
       INTEGER(KIND=JPIM),PARAMETER :: KELEM=40000
       INTEGER(KIND=JPIM),PARAMETER :: KVALS=360000
@@ -147,7 +147,7 @@
 !
 !              1)  INPUT FILE NAME
 !
-      NARG=IARGC()
+      NARG=COMMAND_ARGUMENT_COUNT()
       IF(NARG.LT.2) THEN
          PRINT*,'USAGE -- bufr_split -i infiles '
          STOP

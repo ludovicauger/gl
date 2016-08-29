@@ -6,6 +6,7 @@ PROGRAM SFXTOOLS
 !     ------- 
 !      Philippe Marguinaud *METEO FRANCE*
 !      Original : 11-09-2012
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 USE PARKIND1, ONLY : JPIM, JPRB
 USE YOMHOOK, ONLY : LHOOK, DR_HOOK
@@ -40,8 +41,8 @@ ELSE
       CALL SFXFA2LFI
     CASE ('sfxlfi2fa','SFXLFI2FA')
       CALL SFXLFI2FA
-    CASE ('sfxconv','SFXCONV')
-      CALL SFXCONV
+    CASE ('sfxlist','SFXLIST')
+      CALL SFXLIST
     CASE DEFAULT
       PRINT *, 'Unknown program '//TRIM(CLNAME)
       CALL USAGE
@@ -71,3 +72,4 @@ PRINT *, '  --help to print this help again'
 END SUBROUTINE USAGE
 
 END PROGRAM SFXTOOLS
+

@@ -142,6 +142,7 @@ VIEWS=\
 	obsortca_hdr2body \
 	obsortca_index \
 	obsortca_update \
+	pertcma \
 	prtgom \
 	redun_robhdr_1 \
 	redun_robhdr_2 \

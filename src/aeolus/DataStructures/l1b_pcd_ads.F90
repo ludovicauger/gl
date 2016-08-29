@@ -62,6 +62,9 @@ module L1B_PCD_ADS ! L1B Product Confidence Data ADS
   !  07-Jul-2011 J. de Kloe remove workarounds to read old L1B file versions
   !  03-Nov-2011 J. de Kloe remove double consistency checks
   !  16-Feb-2012 J. de kloe simplify Get_ByteSize* functions
+  !  15-Jan-2014 J. de Kloe adapted to L1B v6.02
+  !  06-Mar-2014 J. de Kloe move to buffering file IO for binary files
+  !  08-Apr-2014 J. de Kloe remove workaround_allow_nonzerocontent
   !
   !  #]
   !  #[ Modules used
@@ -85,7 +88,7 @@ module L1B_PCD_ADS ! L1B Product Confidence Data ADS
        c_bytelen_IntAs, c_bytelen_IntAuc, c_bytelen_IntAl, c_bytelen_FAdoxy, &
        Write_IntAs_to_bin_file, Write_IntAuc_to_bin_file, &
        Write_IntAl_to_bin_file, Write_FAdoxy_to_bin_file, c_bytelen_Bool
-  USE DirectBinaryIO, only: SetFilePointer
+  USE DirectBinaryIO, only: SetFilePointer, DirectBinaryIO_fileunit_type
   USE ErrorHandler, only: no_error, error_programming, error_allocate, &
        error_reading_file, error_writing_file
   USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
@@ -99,14 +102,14 @@ module L1B_PCD_ADS ! L1B Product Confidence Data ADS
   !real(FAdoxy), parameter :: minus_one = -1._FAdoxy
   real(FAdoxy), parameter :: delta     =  1.e-10_FAdoxy
 
-  TYPE ErrorQuantifierType ! see sec. 6.3.2, table 6-115, of L1B_iodd v3.11
+  TYPE ErrorQuantifierType ! see sec. 6.3.2, table 6-6, of L1B_iodd v4.02
      real(FAdoxy) :: error_quant_Mie                ! [m/s]
      real(FAdoxy) :: error_quant_Rayleigh           ! [m/s]
      real(FAdoxy) :: error_quant_Rayleigh_channel_A ! [a.u.]
      real(FAdoxy) :: error_quant_Rayleigh_channel_B ! [a.u.]
   END TYPE ErrorQuantifierType
 
-  TYPE Mie_Core_Char_type  ! see sec. 6.3.2, table 6-121, of L1B_iodd v3.11
+  TYPE Mie_Core_Char_type  ! see sec. 6.3.2, table 6-9, of L1B_iodd v4.02
      real(FAdoxy)    :: Peak_Position   ! [ACCD pixel index]
      real(FAdoxy)    :: FWHM            ! [ACCD pixel] or [ACCD pixel index]?
      real(FAdoxy)    :: Amplitude       ! [ACCD counts]
@@ -116,7 +119,7 @@ module L1B_PCD_ADS ! L1B Product Confidence Data ADS
      integer(IntAuc) :: Num_Iterations
   END TYPE Mie_Core_Char_type
 
-  TYPE Obs_Alt_Bin_PCD_type ! see sec. 6.3.2, table 6-113, of L1B_iodd v3.11
+  TYPE Obs_Alt_Bin_PCD_type ! see sec. 6.3.2, table 6-5, of L1B_iodd v4.02
      TYPE(ErrorQuantifierType) :: error_quantifier
      real(FAdoxy) :: Mie_wind_velocity_std_dev      ! [m/s]
      real(FAdoxy) :: Rayleigh_wind_velocity_std_dev ! [m/s]
@@ -125,9 +128,9 @@ module L1B_PCD_ADS ! L1B Product Confidence Data ADS
      real(FAdoxy) :: Rayleigh_useful_signal_stdev_B ! [a.u.]
      TYPE(Mie_Core_Char_type) :: Mie_Core_Char
      real(FAdoxy) :: scattering_ratio               ! [a.u.]
-     real(FAdoxy) :: refined_scattering_ratio       ! [a.u.] added in L1B v5.0
+     real(FAdoxy) :: refined_scattering_ratio       ! [a.u.]
      real(FAdoxy) :: Mie_snr                        ! [a.u.]
-     real(FAdoxy) :: refined_Mie_snr                ! [a.u.] added in L1B v5.0
+     real(FAdoxy) :: refined_Mie_snr                ! [a.u.]
      real(FAdoxy) :: Rayleigh_snr_channel_A         ! [a.u.]
      real(FAdoxy) :: Rayleigh_snr_channel_B         ! [a.u.]
   END TYPE Obs_Alt_Bin_PCD_type
@@ -142,20 +145,20 @@ module L1B_PCD_ADS ! L1B Product Confidence Data ADS
   ! to enable translation to our missing_indicator_FAdoxy value
   real(FAdoxy), parameter :: missing_snr_ratio = -1.0_FAdoxy
 
-  TYPE Meas_Alt_Bin_PCD_type ! see sec. 6.3.2, table 6-119, of L1B_iodd v3.11
+  TYPE Meas_Alt_Bin_PCD_type ! see sec. 6.3.2, table 6-8, of L1B_iodd v4.02
      logical     :: Mie_meas_invalid
      logical     :: Rayleigh_meas_invalid
      logical     :: Invalid_Mie_peak
      TYPE(Mie_Core_Char_type) :: Mie_Core_Char
      real(FAdoxy):: scattering_ratio         ! [a.u.] set to -1.0 if missing
-     real(FAdoxy):: refined_scattering_ratio ! [a.u.] dito, added in L1B v5.0
+     real(FAdoxy):: refined_scattering_ratio ! [a.u.] dito
      real(FAdoxy):: Mie_snr                  ! [a.u.] set to -1.0 if missing
-     real(FAdoxy):: refined_Mie_snr          ! [a.u.] dito, added in L1B v5.0
+     real(FAdoxy):: refined_Mie_snr          ! [a.u.] dito
      real(FAdoxy):: Rayleigh_snr_channel_A   ! [a.u.] set to -1.0 if missing
      real(FAdoxy):: Rayleigh_snr_channel_B   ! [a.u.] set to -1.0 if missing
   END TYPE Meas_Alt_Bin_PCD_type
 
-  TYPE Observation_PCD_type ! see sec. 6.3.2, table 6-111, of L1B_iodd v3.11
+  TYPE Observation_PCD_type ! see sec. 6.3.2, table 6-4, of L1B_iodd v4.02
      integer(IntAl) :: nr_meas_laser_freq_unlocked
      integer(IntAl) :: nr_ref_laser_freq_unlocked
      integer(IntAl) :: nr_sat_not_on_target_meas
@@ -167,7 +170,15 @@ module L1B_PCD_ADS ! L1B Product Confidence Data ADS
      real(FAdoxy)   :: avg_UV_energy                   ! [mJ]
      real(FAdoxy)   :: laser_freq_offset_std_dev       ! [GHz]
      real(FAdoxy)   :: UV_energy_std_dev               ! [mJ]
+     real(FAdoxy)   :: Mie_Ref_Pulse_SNR
+     real(FAdoxy)   :: Mie_Ref_Pulse_Refined_SNR
+     real(FAdoxy)   :: Rayl_Ref_Pulse_SNR_Channel_A
+     real(FAdoxy)   :: Rayl_Ref_Pulse_SNR_Channel_B
+     ! this one is named num_mie_peak_invalid in the L1B IODD
      integer(IntAl) :: nr_invalid_mie_peak
+     logical        :: Polynomial_Fit_Data_Used 
+     real(FAdoxy)   :: Corr_Mie_Ref_Pulse_Response
+     real(FAdoxy)   :: Corr_Rayl_Ref_Pulse_Response
      TYPE(Obs_Alt_Bin_PCD_type), dimension(:), pointer :: Obs_Alt_Bin_PCD
      integer(IntAl) :: nr_mie_invalid_meas
      integer(IntAl) :: nr_mie_invalid_ref_pulses
@@ -181,20 +192,26 @@ module L1B_PCD_ADS ! L1B Product Confidence Data ADS
      ! 4-byte spare
   END TYPE Observation_PCD_type
 
-  TYPE Measurement_PCD_type ! see sec. 6.3.2, table 6-117, of L1B_iodd v3.11
+  TYPE Measurement_PCD_type ! see sec. 6.3.2, table 6-7, of L1B_iodd v4.02
      integer(IntAl) :: num_mie_invalid_ref_pulses
      integer(IntAl) :: num_rayleigh_invalid_ref_pulses
      !
-     ! the next 4 fields have been added with IODD v3.11 (L1B v5.06) 
      real(FAdoxy)   :: mie_ref_pulse_DCO
      real(FAdoxy)   :: rayleigh_ref_pulse_DCO
-     real(FAdoxy)   :: mie_meas_pulse_DCO
-     real(FAdoxy)   :: rayleigh_meas_pulse_DCO
+     real(FAdoxy)   :: mie_meas_pulse_DCO      ! to be renamed to mie_meas_DCO
+     real(FAdoxy)   :: rayleigh_meas_pulse_DCO ! and to rayleigh_meas_DCO
+     !                                         ! to reflect L1B IODD naming
      !
      real(FAdoxy)   :: avg_laser_freq_offset         ! [GHz]
      real(FAdoxy)   :: avg_UV_energy                 ! [mJ]
      real(FAdoxy)   :: laser_freq_offset_std_dev     ! [GHz]
      real(FAdoxy)   :: UV_energy_std_dev             ! [mJ]
+     !
+     real(FAdoxy)   :: Mie_Ref_Pulse_SNR
+     real(FAdoxy)   :: Mie_Ref_Pulse_Refined_SNR
+     real(FAdoxy)   :: Rayl_Ref_Pulse_SNR_Channel_A
+     real(FAdoxy)   :: Rayl_Ref_Pulse_SNR_Channel_B
+
      TYPE(Meas_Alt_Bin_PCD_type), dimension(:), pointer :: Meas_Alt_Bin_PCD
      real(FAdoxy)   :: vel_of_att_uncertainty_error  ! [m/s]
      real(FAdoxy)   :: mie_mean_emitted_freq         ! [GHz]
@@ -206,7 +223,7 @@ module L1B_PCD_ADS ! L1B Product Confidence Data ADS
      ! 8-byte spare
   END TYPE Measurement_PCD_type
 
-  TYPE L1B_PCD_ADS_type ! see sec. 6.3.2, table 6-109, of L1B_iodd v3.11
+  TYPE L1B_PCD_ADS_type ! see sec. 6.3.2, table 6-3, of L1B_iodd v4.02
      type(DateTimeType)    :: start_of_obs_datetime
      integer(IntAs)        :: nmeas
      integer(IntAs)        :: npulses
@@ -307,7 +324,8 @@ contains
     !  #]
   subroutine Write_ErrorQuantifier(fileunit, Error_Quantifier, error_flag)
     !  #[
-    integer,                   intent(in)  :: fileunit         ! input
+    !integer,                   intent(in)  :: fileunit         ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     TYPE(ErrorQuantifierType), intent(in)  :: Error_Quantifier ! input
     integer,                   intent(out) :: error_flag       ! result
 
@@ -338,7 +356,8 @@ contains
     !  #]
   subroutine Read_ErrorQuantifier(fileunit, Error_Quantifier, error_flag)
     !  #[
-    integer,                   intent(in)  :: fileunit
+    !integer,                   intent(in)  :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     TYPE(ErrorQuantifierType), intent(out) :: Error_Quantifier
     integer,                   intent(out) :: error_flag
 
@@ -478,7 +497,8 @@ contains
     !  #]
   subroutine Write_Mie_Core_Char(fileunit, Mie_Core_Char, error_flag)
     !  #[
-    integer,                  intent(in)  :: fileunit      ! input
+    !integer,                  intent(in)  :: fileunit      ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     TYPE(Mie_Core_Char_type), intent(in)  :: Mie_Core_Char ! input
     integer,                  intent(out) :: error_flag    ! result
 
@@ -521,7 +541,8 @@ contains
     !  #]
   subroutine Read_Mie_Core_Char(fileunit, Mie_Core_Char, error_flag)
     !  #[
-    integer,                  intent(in)  :: fileunit
+    !integer,                  intent(in)  :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     TYPE(Mie_Core_Char_type), intent(out) :: Mie_Core_Char
     integer,                  intent(out) :: error_flag
 
@@ -713,7 +734,8 @@ contains
     !  #]
   subroutine Write_Obs_Alt_Bin_PCD(fileunit, Obs_Alt_Bin_PCD, error_flag)
     !  #[
-    integer,                    intent(in)  :: fileunit        ! input
+    !integer,                    intent(in)  :: fileunit        ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     TYPE(Obs_Alt_Bin_PCD_type), intent(in)  :: Obs_Alt_Bin_PCD ! input
     integer,                    intent(out) :: error_flag      ! result
 
@@ -728,6 +750,7 @@ contains
     IF (error_flag .ne. no_error) goto 999
 
     call write_FAdoxy_to_bin_file(fileunit, &
+
          Obs_Alt_Bin_PCD%Rayleigh_wind_velocity_std_dev, error_flag)
     IF (error_flag .ne. no_error) goto 999
 
@@ -823,7 +846,8 @@ contains
   subroutine Read_Obs_Alt_Bin_PCD(fileunit, Obs_Alt_Bin_PCD, error_flag)
     !  #[
 
-    integer,                    intent(in)  :: fileunit        ! input
+    !integer,                    intent(in)  :: fileunit        ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     TYPE(Obs_Alt_Bin_PCD_type), intent(out) :: Obs_Alt_Bin_PCD ! result
     integer,                    intent(out) :: error_flag      ! result
 
@@ -1065,11 +1089,13 @@ contains
     ! typical sizes
     ! memory size = 3*4 + 44 + 6*8 = 104 bytes
     ! file   size = 3*1 + 42 + 6*8 =  93 bytes
+
   end function GetByteSize_Meas_Alt_Bin_PCD
     !  #]
   subroutine Write_Meas_Alt_Bin_PCD(fileunit,Meas_Alt_Bin_PCD, error_flag)
     !  #[
-    integer,                     intent(in)  :: fileunit            ! input
+    !integer,                     intent(in)  :: fileunit            ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     TYPE(Meas_Alt_Bin_PCD_type), intent(in)  :: Meas_Alt_Bin_PCD    ! input
     integer,                     intent(out) :: error_flag          ! result
 
@@ -1166,7 +1192,8 @@ contains
     !  #]
   subroutine Read_Meas_Alt_Bin_PCD(fileunit,Meas_Alt_Bin_PCD, error_flag)
     !  #[
-    integer,                     intent(in)  :: fileunit            ! input
+    !integer,                     intent(in)  :: fileunit            ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     TYPE(Meas_Alt_Bin_PCD_type), intent(out) :: Meas_Alt_Bin_PCD    ! result
     integer,                     intent(out) :: error_flag          ! result
 
@@ -1276,11 +1303,18 @@ contains
     Observation_PCD%nr_corrupt_rayleigh_meas       = missing_indicator_IntAl
     Observation_PCD%nr_corrupt_mie_ref_pulses      = missing_indicator_IntAl
     Observation_PCD%nr_corrupt_rayleigh_ref_pulses = missing_indicator_IntAl
-    Observation_PCD%avg_laser_freq_offset     = missing_indicator_FAdoxy
-    Observation_PCD%avg_UV_energy             = missing_indicator_FAdoxy
-    Observation_PCD%laser_freq_offset_std_dev = missing_indicator_FAdoxy
-    Observation_PCD%UV_energy_std_dev         = missing_indicator_FAdoxy
-    Observation_PCD%nr_invalid_mie_peak       = missing_indicator_IntAl
+    Observation_PCD%avg_laser_freq_offset          = missing_indicator_FAdoxy
+    Observation_PCD%avg_UV_energy                  = missing_indicator_FAdoxy
+    Observation_PCD%laser_freq_offset_std_dev      = missing_indicator_FAdoxy
+    Observation_PCD%UV_energy_std_dev              = missing_indicator_FAdoxy
+    Observation_PCD%Mie_Ref_Pulse_SNR              = missing_indicator_FAdoxy
+    Observation_PCD%Mie_Ref_Pulse_Refined_SNR      = missing_indicator_FAdoxy
+    Observation_PCD%Rayl_Ref_Pulse_SNR_Channel_A   = missing_indicator_FAdoxy
+    Observation_PCD%Rayl_Ref_Pulse_SNR_Channel_B   = missing_indicator_FAdoxy
+    Observation_PCD%nr_invalid_mie_peak            = missing_indicator_IntAl
+    Observation_PCD%Polynomial_Fit_Data_Used       = .false.
+    Observation_PCD%Corr_Mie_Ref_Pulse_Response    = missing_indicator_IntAl
+    Observation_PCD%Corr_Rayl_Ref_Pulse_Response   = missing_indicator_IntAl
 
     IF (N_range_gates .eq. 0) THEN
        ! init it to be empty
@@ -1423,6 +1457,30 @@ contains
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%UV_energy_std_dev              = "//trim(str_FAdoxy)
 
+    call SetFAdoFull_or_Missing(Observation_PCD%Mie_Ref_Pulse_SNR,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Mie_Ref_Pulse_SNR              = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(Observation_PCD%Mie_Ref_Pulse_Refined_SNR,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Mie_Ref_Pulse_Refined_SNR      = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(Observation_PCD%Rayl_Ref_Pulse_SNR_Channel_A,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Rayl_Ref_Pulse_SNR_Channel_A   = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(Observation_PCD%Rayl_Ref_Pulse_SNR_Channel_B,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Rayl_Ref_Pulse_SNR_Channel_B   = "//trim(str_FAdoxy)
+
     write(fileunit,"(a)",err=999) "ENDREALACC"
 
     call SetIntAl_or_missing(Observation_PCD%nr_invalid_mie_peak,&
@@ -1430,6 +1488,30 @@ contains
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%nr_invalid_mie_peak            = "//trim(str_IntAl)
+
+    if (Observation_PCD%Polynomial_Fit_Data_Used) then
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//"%Polynomial_Fit_Data_Used       = True"
+    else
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//"%Polynomial_Fit_Data_Used       = False"
+    end if
+
+    write(fileunit,"(a)",err=999) "REALACC(12)"
+
+    call SetFAdoFull_or_Missing(Observation_PCD%Corr_Mie_Ref_Pulse_Response,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Corr_Mie_Ref_Pulse_Response    = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(Observation_PCD%Corr_Rayl_Ref_Pulse_Response,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Corr_Rayl_Ref_Pulse_Response   = "//trim(str_FAdoxy)
+
+    write(fileunit,"(a)",err=999) "ENDREALACC"
 
     IF (associated(Observation_PCD%Obs_Alt_Bin_PCD)) THEN
        ! get the size of the array
@@ -1532,8 +1614,10 @@ contains
     integer :: c_bytesize ! result
 
     c_bytesize = 7*c_bytelen_IntAl  + &
-                 4*c_bytelen_FAdoxy + &
+                 8*c_bytelen_FAdoxy + &
                  1*c_bytelen_IntAl  + &
+                 1*c_bytelen_bool   + &
+                 2*c_bytelen_FAdoxy + &
                  size(Observation_PCD%Obs_Alt_Bin_PCD) * & ! 25
                     GetByteSize_Obs_Alt_Bin_PCD() + & ! 25*164/162=4100/4050
                  4*c_bytelen_IntAl  + &
@@ -1543,13 +1627,19 @@ contains
                  ! 22 items in total
 
     ! typical sizes
-    ! memory size = 7*4 + 4*8 + 1*4 + 4100 + 4*4 + 4*8 + 1*4     = 4216 bytes
-    ! file   size = 7*4 + 4*8 + 1*4 + 4050 + 4*4 + 4*8 + 1*1 + 4 = 4167 bytes
+    ! memory size = 7*4 + 8*8 + 1*4 + 1*4 + 2*8 +
+    !               4100 + 4*4 + 4*8 + 1*4        = 4268 bytes
+    !               (25*164)
+    ! file   size = 7*4 + 8*8 + 1*4 + 1*1 + 2*8 +
+    !               4050 + 4*4 + 4*8 + 1*1 + 4    = 4216 bytes
+    !               (25*162)
+
   end function GetByteSize_Observation_PCD
   !  #]
   subroutine Write_Observation_PCD(fileunit, Observation_PCD, error_flag)
     !  #[
-    integer,                    intent(in)  :: fileunit        ! input
+    !integer,                    intent(in)  :: fileunit        ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     TYPE(Observation_PCD_type), intent(in)  :: Observation_PCD ! input
     integer,                    intent(out) :: error_flag      ! result
 
@@ -1603,10 +1693,38 @@ contains
          Observation_PCD%UV_energy_std_dev, error_flag)
     IF (error_flag .ne. no_error) goto 999
 
+    call write_FAdoxy_to_bin_file(fileunit, &
+         Observation_PCD%Mie_Ref_Pulse_SNR, error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call write_FAdoxy_to_bin_file(fileunit, &
+         Observation_PCD%Mie_Ref_Pulse_Refined_SNR, error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call write_FAdoxy_to_bin_file(fileunit, &
+         Observation_PCD%Rayl_Ref_Pulse_SNR_Channel_A, error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call write_FAdoxy_to_bin_file(fileunit, &
+         Observation_PCD%Rayl_Ref_Pulse_SNR_Channel_B, error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
     call write_IntAl_to_bin_file(fileunit, &
          Observation_PCD%nr_invalid_mie_peak, error_flag)
     IF (error_flag .ne. no_error) goto 999
 
+    call write_Boolean_to_bin_file(fileunit, &
+         Observation_PCD%Polynomial_Fit_Data_Used, error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call write_FAdoxy_to_bin_file(fileunit, &
+         Observation_PCD%Corr_Mie_Ref_Pulse_Response, error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call write_FAdoxy_to_bin_file(fileunit, &
+         Observation_PCD%Corr_Rayl_Ref_Pulse_Response, error_flag)
+    IF (error_flag .ne. no_error) goto 999
+    
     IF (.not. associated(Observation_PCD%Obs_Alt_Bin_PCD)) THEN
        call logmsg(log_error,"ERROR in Write_Observation_PCD(): "//&
                    "the datastructure: Observation_PCD%Obs_Alt_Bin_PCD "//&
@@ -1674,7 +1792,8 @@ contains
                                   N_range_gates, error_flag)
     !  #[
 
-    integer,                    intent(in)    :: fileunit        ! input
+    !integer,                    intent(in)    :: fileunit        ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     TYPE(Observation_PCD_type), intent(inout) :: Observation_PCD ! result
     integer,                    intent(in)    :: N_range_gates   ! input
     integer,                    intent(out)   :: error_flag      ! result
@@ -1744,10 +1863,46 @@ contains
     IF (error_flag .ne. no_error) return
     Observation_PCD%UV_energy_std_dev = value_FAdoxy
 
+    ! read Mie_Ref_Pulse_SNR
+    call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
+    IF (error_flag .ne. no_error) return
+    Observation_PCD%Mie_Ref_Pulse_SNR = value_FAdoxy
+
+    ! read Mie_Ref_Pulse_Refined_SNR
+    call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
+    IF (error_flag .ne. no_error) return
+    Observation_PCD%Mie_Ref_Pulse_Refined_SNR = value_FAdoxy
+
+    ! read Rayl_Ref_Pulse_SNR_Channel_A
+    call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
+    IF (error_flag .ne. no_error) return
+    Observation_PCD%Rayl_Ref_Pulse_SNR_Channel_A = value_FAdoxy
+
+    ! read Rayl_Ref_Pulse_SNR_Channel_B
+    call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
+    IF (error_flag .ne. no_error) return
+    Observation_PCD%Rayl_Ref_Pulse_SNR_Channel_B = value_FAdoxy
+
     ! read nr_invalid_mie_peak
     call read_IntAl_from_bin_file(fileunit,value_IntAl,error_flag)
     IF (error_flag .ne. no_error) return
     Observation_PCD%nr_invalid_mie_peak = value_IntAl
+
+    ! read Polynomial_Fit_Data_Used
+    call read_Boolean_from_bin_file(fileunit,value_logical,error_flag,&
+                description="Polynomial_Fit_Data_Used")
+    IF (error_flag .ne. no_error) return
+    Observation_PCD%Polynomial_Fit_Data_Used = value_logical
+
+    ! read Corr_Mie_Ref_Pulse_Response
+    call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
+    IF (error_flag .ne. no_error) return
+    Observation_PCD%Corr_Mie_Ref_Pulse_Response = value_FAdoxy
+
+    ! read Corr_Rayl_Ref_Pulse_Response
+    call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
+    IF (error_flag .ne. no_error) return
+    Observation_PCD%Corr_Rayl_Ref_Pulse_Response = value_FAdoxy
 
     IF (.not. associated(Observation_PCD%Obs_Alt_Bin_PCD)) THEN
        call logmsg(log_error,"ERROR in Read_Observation_PCD(): "//&
@@ -1857,7 +2012,6 @@ contains
     Measurement_PCD%num_mie_invalid_ref_pulses      = missing_indicator_IntAl
     Measurement_PCD%num_rayleigh_invalid_ref_pulses = missing_indicator_IntAl
 
-    ! the next 4 fields have been added with IODD v3.11 (L1B v5.06) 
     Measurement_PCD%mie_ref_pulse_DCO               = missing_indicator_FAdoxy
     Measurement_PCD%rayleigh_ref_pulse_DCO          = missing_indicator_FAdoxy
     Measurement_PCD%mie_meas_pulse_DCO              = missing_indicator_FAdoxy
@@ -1867,6 +2021,11 @@ contains
     Measurement_PCD%avg_UV_energy                   = missing_indicator_FAdoxy
     Measurement_PCD%laser_freq_offset_std_dev       = missing_indicator_FAdoxy
     Measurement_PCD%UV_energy_std_dev               = missing_indicator_FAdoxy
+
+    Measurement_PCD%Mie_Ref_Pulse_SNR               = missing_indicator_FAdoxy
+    Measurement_PCD%Mie_Ref_Pulse_Refined_SNR       = missing_indicator_FAdoxy
+    Measurement_PCD%Rayl_Ref_Pulse_SNR_Channel_A    = missing_indicator_FAdoxy
+    Measurement_PCD%Rayl_Ref_Pulse_SNR_Channel_B    = missing_indicator_FAdoxy
 
     IF (N_range_gates .eq. 0) THEN
        ! init it to be empty
@@ -2011,6 +2170,34 @@ contains
          trim(prefix)//"%UV_energy_std_dev                      = "//&
          trim(str_FAdoxy)
 
+    call SetFAdoFull_or_Missing(Measurement_PCD%Mie_Ref_Pulse_SNR,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Mie_Ref_Pulse_SNR                      = "//&
+         trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(Measurement_PCD%Mie_Ref_Pulse_Refined_SNR,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Mie_Ref_Pulse_Refined_SNR              = "//&
+         trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(Measurement_PCD%Rayl_Ref_Pulse_SNR_Channel_A,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Rayl_Ref_Pulse_SNR_Channel_A           = "//&
+         trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(Measurement_PCD%Rayl_Ref_Pulse_SNR_Channel_B,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Rayl_Ref_Pulse_SNR_Channel_B           = "//&
+         trim(str_FAdoxy)
+
     write(fileunit,"(a)",err=999) "ENDREALACC"
 
     IF (associated(Measurement_PCD%Meas_Alt_Bin_PCD)) THEN
@@ -2110,7 +2297,7 @@ contains
     integer :: c_bytesize ! result
 
     c_bytesize = 2*c_bytelen_IntAl  + &
-                 8*c_bytelen_FAdoxy + &
+                 12*c_bytelen_FAdoxy + &
                  size(Measurement_PCD%Meas_Alt_Bin_PCD) * & ! 25
                      GetByteSize_Meas_Alt_Bin_PCD()     + & ! 25*104/93
                  6*c_bytelen_FAdoxy + &
@@ -2119,13 +2306,17 @@ contains
                  ! 18 items in total
 
     ! typical sizes
-    ! memory size = 2*4 + 8*8 + 25*104 + 6*8 + 1*4     = 2724 bytes
-    ! file   size = 2*4 + 8*8 + 25* 93 + 6*8 + 1*1 + 8 = 2454 bytes
+    ! memory size = 2*4 + 12*8 + 25*104 + 6*8 + 1*4     = 2756 bytes
+    !                            (2600)
+    ! file   size = 2*4 + 12*8 + 25* 93 + 6*8 + 1*1 + 8 = 2486 bytes
+    !                            (2325)
+
   end function GetByteSize_Measurement_PCD
   !  #]
   subroutine Write_Measurement_PCD(fileunit, Measurement_PCD, error_flag)
     !  #[
-    integer,                    intent(in)    :: fileunit        ! input
+    !integer,                    intent(in)    :: fileunit        ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     TYPE(Measurement_PCD_type), intent(in)    :: Measurement_PCD ! input
     integer,                    intent(out)   :: error_flag      ! result
 
@@ -2173,6 +2364,22 @@ contains
     
     call write_FAdoxy_to_bin_file(fileunit, &
          Measurement_PCD%UV_energy_std_dev, error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call write_FAdoxy_to_bin_file(fileunit, &
+         Measurement_PCD%Mie_Ref_Pulse_SNR, error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call write_FAdoxy_to_bin_file(fileunit, &
+         Measurement_PCD%Mie_Ref_Pulse_Refined_SNR, error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call write_FAdoxy_to_bin_file(fileunit, &
+         Measurement_PCD%Rayl_Ref_Pulse_SNR_Channel_A, error_flag)
+    IF (error_flag .ne. no_error) goto 999
+
+    call write_FAdoxy_to_bin_file(fileunit, &
+         Measurement_PCD%Rayl_Ref_Pulse_SNR_Channel_B, error_flag)
     IF (error_flag .ne. no_error) goto 999
 
     IF (.not. associated(Measurement_PCD%Meas_Alt_Bin_PCD)) THEN
@@ -2233,7 +2440,8 @@ contains
   subroutine Read_Measurement_PCD(fileunit, Measurement_PCD, &
                                   N_range_gates, error_flag)
     !  #[
-    integer,                    intent(in)    :: fileunit        ! input
+    !integer,                    intent(in)    :: fileunit        ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     TYPE(Measurement_PCD_type), intent(inout) :: Measurement_PCD ! result
     integer,                    intent(in)    :: N_range_gates   ! input
     integer,                    intent(out)   :: error_flag      ! result
@@ -2291,6 +2499,26 @@ contains
     call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
     IF (error_flag .ne. no_error) return
     Measurement_PCD%UV_energy_std_dev = value_FAdoxy
+
+    ! read 
+    call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
+    IF (error_flag .ne. no_error) return
+    Measurement_PCD%Mie_Ref_Pulse_SNR = value_FAdoxy
+
+    ! read 
+    call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
+    IF (error_flag .ne. no_error) return
+    Measurement_PCD%Mie_Ref_Pulse_Refined_SNR = value_FAdoxy
+
+    ! read 
+    call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
+    IF (error_flag .ne. no_error) return
+    Measurement_PCD%Rayl_Ref_Pulse_SNR_Channel_A = value_FAdoxy
+
+    ! read 
+    call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
+    IF (error_flag .ne. no_error) return
+    Measurement_PCD%Rayl_Ref_Pulse_SNR_Channel_B = value_FAdoxy
 
     IF (.not. associated(Measurement_PCD%Meas_Alt_Bin_PCD)) THEN
        call logmsg(log_error,"ERROR in Read_Measurement_PCD(): "//&
@@ -2555,21 +2783,25 @@ contains
     c_bytesize = c_bytelen_DateTime  + &
                  2*c_bytelen_IntAs + &
                  8 + & ! the first 8 spare bytes
-                 GetByteSize_Observation_PCD(PCD_ADS%Observation_PCD) + & ! 4216/4167
-                 size(PCD_ADS%Measurement_PCD) * & ! 67 * 2724/2454
+                 GetByteSize_Observation_PCD(PCD_ADS%Observation_PCD) + & ! 4268/4216
+                 size(PCD_ADS%Measurement_PCD) * & ! 30 * 2756/2486
                      GetByteSize_Measurement_PCD(PCD_ADS%Measurement_PCD(1)) + &
                  8 ! the last 8 spare bytes
                  ! 5 items in total
 
     ! typical sizes
-    ! memory size = 12 + 2*2 + 8 + 4216 + 67*2724 + 8 = 186756 bytes
-    ! file   size = 12 + 2*2 + 8 + 4167 + 67*2454 + 8 = 168617 bytes
+    ! memory size = 12 + 2*2 + 8 + 4268 + 30*2756 + 8 =  86980 bytes
+    !                                     (82680)
+    ! file   size = 12 + 2*2 + 8 + 4216 + 30*2486 + 8 =  78828 bytes
+    !                                     (74580)
+
   end function GetByteSize_L1B_PCD_ADS
   !  #]
   subroutine Write_L1B_PCD_ADS(PCD_ADS, fileunit, error_flag)
     !  #[
     TYPE(L1B_PCD_ADS_type), pointer     :: PCD_ADS    ! input
-    integer,                intent(in)  :: fileunit   ! input
+    !integer,                intent(in)  :: fileunit   ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     integer,                intent(out) :: error_flag ! result
 
     ! local variables
@@ -2634,7 +2866,8 @@ contains
     !  #[
 
     TYPE(DSD_type),         pointer     :: PCD_DSD    ! input
-    integer,                intent(in)  :: fileunit   ! input
+    !integer,                intent(in)  :: fileunit   ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     integer,                intent(in)  :: N_Meas_Max    ! input
     !                       (used for checking validity of the dataset !)
     integer,                intent(in)  :: N_range_gates ! input
@@ -2708,8 +2941,8 @@ contains
        return
     END IF
 
-    ! read the Measurement_PCD structure for the 67 measurements
-    DO m=1,N_Meas_Max ! 67
+    ! read the Measurement_PCD structure for upto 30 measurements
+    DO m=1,N_Meas_Max ! max. 30
        call Read_Measurement_PCD(fileunit,PCD_ADS%Measurement_PCD(m),&
                                  N_range_gates+1, error_flag)
        IF (error_flag .ne. no_error) return

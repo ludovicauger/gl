@@ -23,7 +23,7 @@ CONTAINS
 !!
 !!    AUTHOR
 !!    ------
-!!	V. Masson   *Meteo France*	
+!!      V. Masson   *Meteo France*
 !!
 !!    MODIFICATIONS
 !!    -------------
@@ -132,7 +132,7 @@ END SUBROUTINE PUT_GRIDTYPE_CONF_PROJ
 !!
 !!    AUTHOR
 !!    ------
-!!	V. Masson   *Meteo France*	
+!!      V. Masson   *Meteo France*
 !!
 !!    MODIFICATIONS
 !!    -------------
@@ -739,6 +739,7 @@ REAL                              :: ZCLAT0   ! cos(lat0)
 REAL                              :: ZSLAT0   ! sin(lat0)
 REAL                              :: ZRDSDG   ! pi/180
 LOGICAL                           :: GNORTHPROJ! T: projection from north pole
+INTEGER                           :: I
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
@@ -767,12 +768,16 @@ ZSLAT0 = SIN(ZRDSDG*ZLAT0)
 IF (ABS(ZCLAT0)<1.E-10 .AND. (ABS(ZRPK-1.)<1.E-10)) THEN
   PMAP(:) = (1.+ZSLAT0)/(1.+SIN(ZRDSDG*ZLAT(:)))
 ELSE
-  WHERE (ABS(COS(ZRDSDG*ZLAT(:)))>1.E-10)
-    PMAP(:) = ((ZCLAT0/COS(ZRDSDG*ZLAT(:)))**(1.-ZRPK))      &
-              * ((1.+ZSLAT0)/(1.+SIN(ZRDSDG*ZLAT(:))))**ZRPK  
-  ELSEWHERE
-    PMAP(:) = (1.+ZSLAT0)/(1.+SIN(ZRDSDG*ZLAT(:)))
-  ENDWHERE
+  DO I=1, SIZE(PMAP)
+    IF (ABS(COS(ZRDSDG*ZLAT(I)))>1.E-10) THEN
+      PMAP(I) = ((ZCLAT0/COS(ZRDSDG*ZLAT(I)))**(1.-ZRPK))      &
+              * ((1.+ZSLAT0)/(1.+SIN(ZRDSDG*ZLAT(I))))**ZRPK  
+    ELSEIF(SIGN(ZLAT(I),1.) == 1.) THEN
+      PMAP(I) = (1.+ZSLAT0)/(1.+SIN(ZRDSDG*ZLAT(I)))
+    ELSE
+      PMAP(I) = (1.+ZSLAT0)/1.E-10
+    ENDIF
+  ENDDO
 END IF
 IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_CONF_PROJ:MAP_FACTOR_CONF_PROJ',1,ZHOOK_HANDLE)
 !

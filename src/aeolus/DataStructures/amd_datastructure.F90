@@ -68,15 +68,18 @@ module AMD_DataStructure
   !  12-Apr-2011 J. de Kloe adapt to changed interface of Fill_FH_Items
   !  16-Feb-2012 J. de kloe simplify Get_ByteSize* functions
   !  23-Feb-2012 J. de kloe remove an unused subroutine argument
+  !  04-Nov-2014 J. de Kloe add baseline field (see AE-IPF-178)
+  !  03-Jun-2015 J. de Kloe implement AsciiWrite routines and some clean-ups
+  !  08-Jul-2015 J. de Kloe split datetime handling of FH and MPH in 2 cases
   !
   !  #]
   !  #[ modules used
 
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE FixedHeader, only: FH_type, Init_FH, &
+  USE FixedHeader, only: FH_type, Init_FH, AsciiWrite_FH, &
                          Fill_FH_items, systemstr_LOCAL_MET_INST, &
                          file_type_AMD, maxlen_System
-  USE MainProductHeader, only: MPH_type, Init_MPH, Print_MPH, &
+  USE MainProductHeader, only: MPH_type, Init_MPH, AsciiWrite_MPH, &
                                Fill_MPH_items, &
                                Fill_L2B_MPH_From_L1B_MPH, &
                                GetByteSize_MPH_KVT, maxlen_Ref_Doc, &
@@ -84,14 +87,14 @@ module AMD_DataStructure
                                maxlen_Proc_Center, maxlen_Software_Ver
   USE L2B_AMD_SPH, only: L2B_AMD_SPH_type, Init_L2B_AMD_SPH, &
                          Fill_L2B_AMD_SPH_items, &
-                         Delete_L2B_AMD_SPH, Print_L2B_AMD_SPH, &
+                         Delete_L2B_AMD_SPH, AsciiWrite_L2B_AMD_SPH, &
                          GetByteSize_AMD_SPH_KVT, &
                          maxlen_ref_nwp_suite
   USE AMD_Met_MDS, only: AMD_Met_MDS_type, Init_AMD_Met_MDS, &
-                         Delete_AMD_Met_MDS, Print_AMD_Met_MDS, &
+                         Delete_AMD_Met_MDS, AsciiWrite_AMD_Met_MDS, &
                          GetByteSize_AMD_Met_MDS
   USE AMD_Geoloc_ADS, only: AMD_Geoloc_ADS_type, Init_AMD_Geoloc_ADS, &
-                            Print_AMD_Geoloc_ADS, &
+                            AsciiWrite_AMD_Geoloc_ADS, &
                             GetByteSize_AMD_Geoloc_ADS
   USE L1B_DataStructure, only: L1B_HDR_DataType
   USE DataSetDescriptor, only: maxlen_dsd_filename=>maxlen_filename
@@ -103,11 +106,13 @@ module AMD_DataStructure
                               IncrementDateTime
                               ! Construct_KVT_DateTime, maxlen_DateTime_KVT
   USE numerics, only: r8_, missing_indicator_real
-  USE ErrorHandler, only: no_error, error_programming, error_allocate
+  USE ErrorHandler, only: no_error, error_programming, error_allocate, &
+       error_writing_file
+  USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
   USE Compiler_Features, only: newline
   USE AeolusConstants, only: software_version_L2BP => software_version,&
                              software_ProcName, Ref_Doc_AuxMet
-
+  USE LunManager, only: fileunit_stdout
   !  #]
   !  #[ Parameter and data type definitions
   implicit none
@@ -117,11 +122,8 @@ module AMD_DataStructure
   TYPE AMD_HDR_DataType
      !  #[
      !  the AMD headers
-     logical :: FH_is_available 
-     logical :: MPH_is_available 
-     logical :: SPH_is_available 
-     TYPE(FH_type),      pointer :: FH
-     TYPE(MPH_type),     pointer :: MPH
+     TYPE(FH_type),          pointer :: FH
+     TYPE(MPH_type),         pointer :: MPH
      TYPE(L2B_AMD_SPH_type), pointer :: SPH
   END TYPE AMD_HDR_DataType
      !  #]
@@ -174,11 +176,8 @@ contains
     !------------------------------------------------
     ! init the header dataset structures
     !------------------------------------------------
-    AMD_Headers%FH_is_available = .false.
     nullify(AMD_Headers%FH)
-    AMD_Headers%MPH_is_available = .false.
     nullify(AMD_Headers%MPH)
-    AMD_Headers%SPH_is_available = .false.
     nullify(AMD_Headers%SPH)
 
     !------------------------------
@@ -199,6 +198,58 @@ contains
 
   end subroutine Init_AMD_HDR_DataStructure
     !  #]
+  subroutine Delete_AMD_HDR_DataStructure(AMD_Headers)
+    !  #[
+
+    TYPE(AMD_HDR_DataType), intent(inout) :: AMD_Headers ! input/output
+    ! (contents will be deallocated after this routine)
+
+    ! clean up the header datastructures
+    IF (associated(AMD_Headers%SPH)) call Delete_L2B_AMD_SPH(AMD_Headers%SPH)
+
+    IF (associated(AMD_Headers%FH)) deallocate(AMD_Headers%FH)
+    IF (associated(AMD_Headers%MPH)) deallocate(AMD_Headers%MPH)
+    IF (associated(AMD_Headers%SPH)) deallocate(AMD_Headers%SPH)
+
+    nullify(AMD_Headers%FH, AMD_Headers%MPH, AMD_Headers%SPH)
+
+  end subroutine Delete_AMD_HDR_DataStructure
+    !  #]
+  subroutine AsciiWrite_AMD_HDR_DataStruct(AMD_Headers, fileunit, prefix, &
+                                           error_flag)
+    !  #[ ascii output to a file
+    TYPE(AMD_HDR_DataType), intent(in)  :: AMD_Headers ! input
+    integer,                intent(in)  :: fileunit    ! input
+    character(len=*),       intent(in)  :: prefix      ! input
+    integer,                intent(out) :: error_flag  ! output
+
+    ! init
+    error_flag = no_error
+    
+    call AsciiWrite_FH(AMD_Headers%FH, fileunit,&
+                       prefix=trim(prefix)//"%FH",error_flag=error_flag)
+    IF(error_flag .ne. no_error) return
+    call AsciiWrite_MPH(AMD_Headers%MPH,fileunit,&
+                        prefix=trim(prefix)//"%MPH",error_flag=error_flag)
+    IF(error_flag .ne. no_error) return
+    call AsciiWrite_L2B_AMD_SPH(AMD_Headers%SPH,fileunit,&
+                                trim(prefix)//"%SPH", error_flag)
+    IF(error_flag .ne. no_error) return
+
+  end subroutine AsciiWrite_AMD_HDR_DataStruct
+    !  #]
+  subroutine Print_AMD_HDR_DataStructure(AMD_Headers, prefix, error_flag)
+    !  #[ ascii output to screen
+    TYPE(AMD_HDR_DataType), intent(in)  :: AMD_Headers ! input
+    character(len=*),       intent(in)  :: prefix      ! input
+    integer,                intent(out) :: error_flag  ! output
+
+    call AsciiWrite_AMD_HDR_DataStruct(AMD_Headers, fileunit_stdout, &
+                                       prefix, error_flag)
+
+  end subroutine Print_AMD_HDR_DataStructure
+    !  #]
+  !---------------------------------------------
   subroutine Init_AMD_BRC_DataStructure(AMD, N_model_levels, &
                                     error_flag, Do_Init_with_N_model_levels)
     !  #[
@@ -237,9 +288,7 @@ contains
        ! memory is yet to be allocated. Allocation is only done after the
        ! SPH is read, because only then we know the nr of model levels
        ! in each profile
-       call Init_AMD_Geoloc_ADS(AMD%Geoloc_ADS_off_nadir, &
-       ! 0_IntAus, &
-                                error_flag)
+       call Init_AMD_Geoloc_ADS(AMD%Geoloc_ADS_off_nadir)
        IF (error_flag .ne. no_error) return
     ELSE
        nullify(AMD%Geoloc_ADS_off_nadir)
@@ -256,9 +305,7 @@ contains
        ! memory is yet to be allocated. Allocation is only done after the
        ! SPH is read, because only then we know the nr of model levels
        ! in each profile
-       call Init_AMD_Geoloc_ADS(AMD%Geoloc_ADS_nadir, &
-       ! 0_IntAus, &
-                                error_flag)
+       call Init_AMD_Geoloc_ADS(AMD%Geoloc_ADS_nadir)
        IF (error_flag .ne. no_error) return
     ELSE
        nullify(AMD%Geoloc_ADS_nadir)
@@ -300,25 +347,6 @@ contains
 
   end subroutine Init_AMD_BRC_DataStructure
     !  #]
-  subroutine Delete_AMD_HDR_DataStructure(AMD)
-    !  #[
-
-    TYPE(AMD_HDR_DataType), intent(inout) :: AMD ! input/output
-    ! (contents will be deallocated after this routine)
-
-    ! clean up the header datastructures
-    IF (associated(AMD%SPH)) call Delete_L2B_AMD_SPH(AMD%SPH)
-
-    IF (associated(AMD%FH)) deallocate(AMD%FH)
-    IF (associated(AMD%MPH)) deallocate(AMD%MPH)
-    IF (associated(AMD%SPH)) deallocate(AMD%SPH)
-
-    AMD%FH_is_available = .false.
-    AMD%MPH_is_available = .false.
-    AMD%SPH_is_available = .false.
-
-  end subroutine Delete_AMD_HDR_DataStructure
-    !  #]
   subroutine Delete_AMD_BRC_DataStructure(AMD)
     !  #[
 
@@ -348,65 +376,93 @@ contains
 
   end subroutine Delete_AMD_BRC_DataStructure
     !  #]
-  subroutine Print_AMD_HDR_DataStructure(AMD, error_flag)
-    !  #[ ascii output to screen
-    TYPE(AMD_HDR_DataType), intent(in)  :: AMD        ! input
-    integer,                intent(out) :: error_flag ! output
-
-    ! DT: 31 Jan 2006
-    !     This routine never called?
-    !     No equivalent L1B routine?
-    !     Is the equivalent L2B routine ever called?
-
-    error_flag = no_error
-    
-    print *,"=================================="
-    print *,"contents of AMD HDR datastructure:"
-    print *,"=================================="
-
-    print *,"...%FH_is_available    = ",AMD%FH_is_available 
-    print *,"...%MPH_is_available   = ",AMD%MPH_is_available 
-    print *,"...%SPH_is_available   = ",AMD%SPH_is_available 
-
-  end subroutine Print_AMD_HDR_DataStructure
-    !  #]
-  subroutine Print_AMD_BRC_DataStructure(AMD, error_flag)
-    !  #[ ascii output to screen
+  subroutine AsciiWrite_AMD_BRC_DataStruct(AMD, fileunit, prefix, PrintAll, &
+                                 WriteGeoloc_offnadir, WriteGeoloc_nadir, &
+                                 WriteMet_offnadir, WriteMet_nadir, error_flag)
+    !  #[ ascii output to a file
     TYPE(AMD_BRC_DataType), intent(in)  :: AMD        ! input
+    integer,                intent(in)  :: fileunit   ! input
+    character(len=*),       intent(in)  :: prefix     ! input
+    logical,                intent(in)  :: PrintAll   ! input
+    logical,                intent(in)  :: WriteGeoloc_offnadir ! input
+    logical,                intent(in)  :: WriteGeoloc_nadir    ! input
+    logical,                intent(in)  :: WriteMet_offnadir    ! input
+    logical,                intent(in)  :: WriteMet_nadir       ! input
     integer,                intent(out) :: error_flag ! output
-
-    ! DT: 31 Jan 2006
-    !     This routine never called?
-    !     No equivalent L1B routine?
-    !     Is the equivalent L2B routine ever called?
 
     error_flag = no_error
     
-    print *,"=================================="
-    print *,"contents of AMD BRC datastructure:"
-    print *,"=================================="
-
     ! the 4 attached datasets
 
-    print *,"...%Geoloc_ADS_off_nadir%..."
-    call Print_AMD_Geoloc_ADS(AMD%Geoloc_ADS_off_nadir, error_flag)
-    if (error_flag .ne. no_error) return
+    if (WriteGeoloc_offnadir) then
+       if (associated(AMD%Geoloc_ADS_off_nadir)) then
+          call AsciiWrite_AMD_Geoloc_ADS(AMD%Geoloc_ADS_off_nadir, fileunit, &
+               trim(prefix)//"%Geoloc_ADS_off_nadir", error_flag)
+       else
+          write(fileunit,*,err=999) &
+               trim(prefix)//"%Geoloc_ADS_off_nadir [is not associated]"
+       end if
+    end if
+    
+    if (WriteGeoloc_nadir) then
+       if (associated(AMD%Geoloc_ADS_nadir)) then
+          call AsciiWrite_AMD_Geoloc_ADS(AMD%Geoloc_ADS_nadir, fileunit, &
+               trim(prefix)//"%Geoloc_ADS_nadir", error_flag)
+       else
+          write(fileunit,*,err=999) &
+               trim(prefix)//"%Geoloc_ADS_nadir [is not associated]"
+       end if
+    end if
 
-    print *,"...%Geoloc_ADS_nadir%..."
-    call Print_AMD_Geoloc_ADS(AMD%Geoloc_ADS_nadir, error_flag)
-    if (error_flag .ne. no_error) return
+    if (WriteMet_offnadir) then
+       if (associated(AMD%Met_MDS_off_nadir)) then
+          call AsciiWrite_AMD_Met_MDS(AMD%Met_MDS_off_nadir, fileunit, &
+               trim(prefix)//"%Met_MDS_off_nadir", PrintAll, error_flag)
+       else
+          write(fileunit,*,err=999) &
+               trim(prefix)//"%Met_MDS_off_nadir [is not associated]"
+       end if
+    end if
 
-    print *,"...%Met_MDS_off_nadir%..."
-    call Print_AMD_Met_MDS(AMD%Met_MDS_off_nadir, error_flag)
-    if (error_flag .ne. no_error) return
+    if (WriteMet_nadir) then
+       if (associated(AMD%Met_MDS_nadir)) then
+          call AsciiWrite_AMD_Met_MDS(AMD%Met_MDS_nadir, fileunit, &
+               trim(prefix)//"%Met_MDS_nadir", PrintAll, error_flag)
+       else
+          write(fileunit,*,err=999) &
+               trim(prefix)//"%Met_MDS_nadir [is not associated]"
+       end if
+    end if
+    
+    return
+    
+999 call logmsg(log_error,"ERROR in AsciiWrite_AMD_BRC_DataStruct: "//&
+         "error while writing to outputfile")
+    error_flag = error_writing_file
+    return
 
-    print *,"...%Met_MDS_nadir%..."
-    call Print_AMD_Met_MDS(AMD%Met_MDS_nadir, error_flag)
-    if (error_flag .ne. no_error) return
+  end subroutine AsciiWrite_AMD_BRC_DataStruct
+    !  #]
+  subroutine Print_AMD_BRC_DataStructure(AMD, prefix, PrintAll, &
+                                 WriteGeoloc_offnadir, WriteGeoloc_nadir, &
+                                 WriteMet_offnadir, WriteMet_nadir, error_flag)
+    !  #[ ascii output to screen
+    TYPE(AMD_BRC_DataType), intent(in)  :: AMD        ! input
+    character(len=*),       intent(in)  :: prefix     ! input
+    logical,                intent(in)  :: PrintAll   ! input
+    logical,                intent(in)  :: WriteGeoloc_offnadir ! input
+    logical,                intent(in)  :: WriteGeoloc_nadir    ! input
+    logical,                intent(in)  :: WriteMet_offnadir    ! input
+    logical,                intent(in)  :: WriteMet_nadir       ! input
+    integer,                intent(out) :: error_flag ! output
+
+    call AsciiWrite_AMD_BRC_DataStruct(AMD, fileunit_stdout, prefix, PrintAll, &
+                                 WriteGeoloc_offnadir, WriteGeoloc_nadir, &
+                                 WriteMet_offnadir, WriteMet_nadir, error_flag)
 
   end subroutine Print_AMD_BRC_DataStructure
     !  #]
-          !1234567890123456789012345678901
+  !---------------------------------------------
   function GetByteSize_AMD_HDR_DataStruct(AMD) result(c_bytesize)
     !  #[
     TYPE(AMD_HDR_DataType), intent(in) :: AMD        ! input
@@ -483,18 +539,21 @@ contains
 !             Num_BRC, &
              error_flag, &
 !             POfilename, &
+             Baseline, &
              Num_of_Model_Layers, &
              Num_Records_in_DS1, Num_Records_in_DS2, &
              Num_Avail_L1B_Obs, Num_Missing_L1B_Obs, &
              Num_Computed_Locations, &
              L1B_Headers, switch_init, switch_update, &
              ForceDateTimeStart, ForceDateTimeStop,   &
-             ForceRef_NWP_Suite_txt, ForceSystemString )
+             ForceRef_NWP_Suite_txt, ForceResol, ForceTimeStep, &
+             ForceSystemString )
   !  #[
 
   !  07-02-2005  P. Poli    Original code. This routine fills in the FH, MPH,
   !                         and SPH as the L2B processor makes it way through
   !                         the succesive BRCs.
+  !  19-12-2014  M. Rennie  Include model resolution and timestep as arguments
   ! Note:
   ! (*) AMD_Header is the AMD datastructure which contains the Headers you want
   ! to modify.
@@ -505,6 +564,7 @@ contains
 !  integer,               intent(in)   :: Num_BRC
   integer,                intent(out)  :: error_flag
 !  character(len=*),  optional,intent(in)   :: POfilename
+  character(len=*),           intent(in) :: Baseline ! maxlen=4
   integer(IntAus),            intent(in)   :: Num_of_Model_Layers
   integer(IntAl),             intent(in)   :: Num_Records_in_DS1, Num_Records_in_DS2, &
                                               Num_Avail_L1B_Obs, Num_Missing_L1B_Obs, &
@@ -516,11 +576,14 @@ contains
   TYPE(DateTimeType), optional,intent(in)  :: ForceDateTimeStop  ! struct(YYYY,MM,DD)
   character(len=maxlen_Ref_NWP_Suite), optional,intent(in) :: ForceRef_NWP_Suite_txt
   character(len=maxlen_System),        optional,intent(in) :: ForceSystemString
+  integer(IntAs),                      optional,intent(in) :: ForceResol
+  integer(IntAl),                      optional,intent(in) :: ForceTimeStep
 
   ! local variables
   TYPE(DateTimeType) :: datetime_0    ! struct(YYYY,MM,DD)
   TYPE(DateTimeType) :: DateTimeStart ! struct(YYYY,MM,DD)
   TYPE(DateTimeType) :: DateTimeStop  ! struct(YYYY,MM,DD)
+  TYPE(DateTimeType) :: DateTimeStop_FH  ! struct(YYYY,MM,DD)
   real(r8_)          :: timestep      ! in seconds
   logical            :: do_init, do_update
 
@@ -555,7 +618,10 @@ contains
                         Num_Records_in_DS1_update, Num_Records_in_DS2_update, &
                         Num_Avail_L1B_Obs_update, Num_Missing_L1B_Obs_update, &
                         Num_Computed_Locations_update
-    
+
+  integer(IntAs)     :: Resol
+  integer(IntAl)     :: Time_Step 
+  
   ! init
   error_flag = no_error
 
@@ -577,7 +643,12 @@ contains
 
   ! Default text for Ref_NWP_Suite
   Ref_NWP_Suite_txt = "CY31R1_hlosdir_reint"
+  
+  ! Default resolution value
+  Resol=399
 
+  ! Default time step value
+  Time_Step=1800
   ! Default text for System
   system=systemstr_LOCAL_MET_INST
 
@@ -596,11 +667,18 @@ contains
      print *,'Handle_AMDHeaders: setting dummy date, time, and timestep in FH'
      ! Validity period from prototype ascii met data
      timestep = 1799.999_r8_ ! seconds
+
+     DateTimeStart = datetime_0
+
      ! NOTE: use a value just below 1800 to make sure the ceil() returns
-     ! with 1800. If you give 1800.0 here, the ceil() used to get
+     ! with 1800. If you give 1800.0 here for the FH DtaTimeStop,
+     ! the ceil() used to get
      ! FH%Validity_Period%Validity_Stop might return with 1801
      ! due to machine inaccuracy ! (And this makes the result not portable!)
-     DateTimeStart = datetime_0
+     DateTimeStop_FH  = DateTimeStart
+     call IncrementDateTime(DateTimeStop_FH,timestep-0.001_r8_)
+
+     ! do the same for use in the MPH without modification
      DateTimeStop  = DateTimeStart
      call IncrementDateTime(DateTimeStop,timestep)
 
@@ -620,15 +698,22 @@ contains
      ! Check for overrides of above default settings
      ! Check for optional arguments ForceDateTimeStart and ForceDateTimeStop
      IF (present(ForceDateTimeStart)) DateTimeStart = ForceDateTimeStart
-     IF (present(ForceDateTimeStop )) DateTimeStop  = ForceDateTimeStop
+     IF (present(ForceDateTimeStop )) THEN
+        DateTimeStop    = ForceDateTimeStop
+        DateTimeStop_FH = ForceDateTimeStop
+     END IF
      IF (present(ForceRef_NWP_Suite_txt)) &
                       Ref_NWP_Suite_txt = ForceRef_NWP_Suite_txt
+     IF (present(ForceResol)) &
+                      Resol = ForceResol
+     IF (present(ForceTimeStep)) &
+                      Time_Step = ForceTimeStep
      IF (present(ForceSystemString)) &
                       system = ForceSystemString
 
      call Fill_FH_items(AMD_Header%FH, &
           file_description, notes, file_class, file_type, &
-          DateTimeStart, DateTimeStop, file_version, &
+          DateTimeStart, DateTimeStop_FH, file_version, &
           system, creator, creator_version, &
           StartStopConvention=.true., &
           error_flag=error_flag)
@@ -675,7 +760,8 @@ contains
 
      ! proc_stage might be: N (near-real-time), R (reprocessing) or T (test)
      call Fill_MPH_items(AMD_Header%MPH, product, proc_stage, ref_doc, &
-                         proc_center, software_version, product_err, tot_size,&
+                         proc_center, software_version, Baseline, &
+                         product_err, tot_size,&
                          sph_size, num_DSD, num_data_sets, &
                          DateTimeStart, DateTimeStop,&
                          error_flag)
@@ -697,8 +783,8 @@ contains
              SPH_Descriptor="AEOLUS_AMD_SPECIFIC_HEADER", &
              Ref_NWP_Suite=Ref_NWP_Suite_txt, &
              Fcst_Initial_Time=DateTimeStart, &
-             Model_Timestep=982_IntAl, Model_Grid_Type="GF", &
-             Model_Resol_Par1=358_IntAs, Model_Resol_Par2=24_IntAs, &
+             Model_Timestep=Time_Step, Model_Grid_Type="GF", &
+             Model_Resol_Par1=Resol, Model_Resol_Par2=0_IntAs, &
              Num_of_Model_Layers=Num_of_Model_Layers, &
              Num_Records_in_DS1=Num_Records_in_DS1, &
              Num_Records_in_DS2=Num_Records_in_DS2, &
@@ -754,5 +840,4 @@ contains
   end subroutine Handle_AMDHeaders
   !  #]
   !---------------------------------------------
-
 end module AMD_DataStructure

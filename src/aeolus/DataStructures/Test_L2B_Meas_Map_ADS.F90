@@ -7,6 +7,8 @@ program Test_L2B_Meas_Map_ADS
   !   14-Feb-2012 J. de Kloe initial version
   !   08-Mar-2012 J. de Kloe adapted to modified l2b_meas_map_ads
   !   02-Nov-2012 J. de Kloe remove unused use imports
+  !   27-Feb-2014 J. de Kloe adapt to changes in DirectBinary module
+  !   03-Mar-2014 J. de Kloe move to buffering file IO for binary files
   !
   !  #]
   !  #[ modules used
@@ -20,8 +22,8 @@ program Test_L2B_Meas_Map_ADS
        Print_L2B_Meas_Map_ADS, Get_ByteSize_L2B_Meas_Map_ADS, &
        AsciiWrite_2D_Meas_Map
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module, &
-       Close_DirectBinaryIO_module, &
-       OpenDirectBinaryFile, CloseDirectBinaryFile, BigEndian
+       OpenDirectBinaryFile, CloseDirectBinaryFile, BigEndian, &
+       DirectBinaryIO_fileunit_type
   USE EE_CFI_Datatypes, only: IntAul, IntAus !, IntAuc, IntAl
   USE Logging, only: catch_error
   USE ErrorHandler, only: no_error !, error_deleting_file
@@ -35,7 +37,8 @@ program Test_L2B_Meas_Map_ADS
   TYPE(Meas_Map_type)         :: test_Meas_Map
   integer, parameter :: NumRows2 = 60
   TYPE(L2B_Meas_Map_ADS_type), dimension(NumRows2) :: test_L2B_MeasMap_ADS
-  integer :: fileunit, s_actual, s, i, error_flag
+  integer :: s_actual, s, i, error_flag
+  TYPE(DirectBinaryIO_fileunit_type) :: fileunit
 
   character(len=*), parameter :: filename_test = "testfile_L2B_Meas_Map_ADS.bin"
   integer, dimension(82), parameter :: rowdata1 = &
@@ -71,8 +74,7 @@ program Test_L2B_Meas_Map_ADS
   error_flag = no_error
 
   ! this automatically selects the proper byteswapping to be used if needed
-  call Init_DirectBinaryIO_module(standalone_version=.true.,&
-                                  FileByteOrder=BigEndian,&
+  call Init_DirectBinaryIO_module(FileByteOrder=BigEndian,&
                                   error_flag=error_flag)
   call catch_error(error_flag,"Init_DirectBinaryIO_module")
 
@@ -93,7 +95,8 @@ program Test_L2B_Meas_Map_ADS
   call Write_Meas_Map_Bin(fileunit,test_Meas_Map_Bin,error_flag)
   call catch_error(error_flag, "Write_Meas_Map_Bin")
 
-  call CloseDirectBinaryFile(fileunit)
+  call CloseDirectBinaryFile(fileunit,error_flag)
+  call catch_error(error_flag, "CloseDirectBinaryFile")
 
   ! init again
   print *,"=== test init again"
@@ -107,7 +110,8 @@ program Test_L2B_Meas_Map_ADS
   call Read_Meas_Map_Bin(fileunit,test_Meas_Map_Bin,error_flag)
   call catch_error(error_flag, "Read_Meas_Map_Bin")
 
-  call CloseDirectBinaryFile(fileunit)
+  call CloseDirectBinaryFile(fileunit,error_flag)
+  call catch_error(error_flag, "CloseDirectBinaryFile")
 
   ! print test
   print *,"=== test Print:"
@@ -159,7 +163,8 @@ program Test_L2B_Meas_Map_ADS
   call Write_Meas_Map(fileunit,test_Meas_Map,error_flag)
   call catch_error(error_flag, "Write_Meas_Map")
 
-  call CloseDirectBinaryFile(fileunit)
+  call CloseDirectBinaryFile(fileunit,error_flag)
+  call catch_error(error_flag, "CloseDirectBinaryFile")
 
   ! init again
   print *,"=== test init again"
@@ -174,7 +179,8 @@ program Test_L2B_Meas_Map_ADS
   call Read_Meas_Map(fileunit,test_Meas_Map,error_flag)
   call catch_error(error_flag, "Read_Meas_Map")
 
-  call CloseDirectBinaryFile(fileunit)
+  call CloseDirectBinaryFile(fileunit,error_flag)
+  call catch_error(error_flag, "CloseDirectBinaryFile")
 
   ! print test
   print *,"=== test Print:"
@@ -239,7 +245,8 @@ program Test_L2B_Meas_Map_ADS
      call catch_error(error_flag, "Write_L2B_Meas_Map_ADS")
   end do
 
-  call CloseDirectBinaryFile(fileunit)
+  call CloseDirectBinaryFile(fileunit,error_flag)
+  call catch_error(error_flag, "CloseDirectBinaryFile")
 
   ! init again
   print *,"=== test init again"
@@ -257,7 +264,8 @@ program Test_L2B_Meas_Map_ADS
      call catch_error(error_flag, "Read_L2B_Meas_Map_ADS")
   end do
 
-  call CloseDirectBinaryFile(fileunit)
+  call CloseDirectBinaryFile(fileunit,error_flag)
+  call catch_error(error_flag, "CloseDirectBinaryFile")
 
   ! print test
   print *,"=== test Print:"

@@ -42,25 +42,22 @@ SUBROUTINE SUNUD(KULOUT)
 !      A.Alias       19-Oct-2007 mv setup of NTOTFNUDG to sudim1
 !      A.Alias       07-Aug-2008 NFRNUDG (frequency of nudging) : added properly
 !      F.Chauvin     08-Aug-2008 bugfix LNUDST=LNUDG even if XNUDST=0.
-!        A.Alias       Mar-2011    NFRNUDG setup to 999 instead of 0 and print format modified
-!                                  No nudging of surface fields when LMSE=.T.
-!                                  Cleaning
+!      A.Alias       Mar-2011    NFRNUDG setup to 999 instead of 0 and print format modified
+!                                No nudging of surface fields when LMSE=.T.
+!                                Cleaning
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULNAM
-USE YOMARPHY , ONLY : LMSE
-USE YOMNUD   , ONLY : NFNUDG   ,NTNUDG  ,NFRNUDG  ,LNUDG    ,LNUDDI   ,&
- & LNUDLP   ,LNUDRM   ,LNUDSD   ,LNUDSH   ,LNUDSM   ,&
- & LNUDST   ,LNUDSV   ,LNUDTE   ,LNUDVO   ,XNUDDI   ,&
- & XNUDLP   ,XNUDRM   ,XNUDSD   ,XNUDSH   ,XNUDSM   ,&
- & XNUDST   ,XNUDSV   ,XNUDTE   ,XNUDVO   ,&
- & LNDRIV   ,LWNUDG   ,&
- & LNUDTG   ,LNUDQG   ,LNUDUG   ,LNUDVG   ,LNUDPG   ,&
- & XNUDTG   ,XNUDQG   ,XNUDUG   ,XNUDVG   ,XNUDPG   ,XNUVERT,&
- & NSPNU1, NSPNU2
+USE YOMARPHY , ONLY : YRARPHY
+USE YOMNUD   , ONLY : NFNUDG, NTNUDG, NFRNUDG, LNUDG, LNUDDI, LNUDLP, LNUDRM, &
+ & LNUDSD, LNUDSH, LNUDSM, LNUDST, LNUDSV, LNUDTE, LNUDVO, XNUDDI, &
+ & XNUDLP, XNUDRM, XNUDSD, XNUDSH, XNUDSM, XNUDST, XNUDSV, XNUDTE, XNUDVO, &
+ & LNDRIV, LWNUDG, LNUDTG, LNUDQG, LNUDUG, LNUDVG, LNUDPG, &
+ & XNUDTG, XNUDQG, XNUDUG, XNUDVG, XNUDPG, XNUVERT, &
+ & NSPNU1, NSPNU2, NTOTFNUDG3, NTOTFNUDG2
 
 !      ----------------------------------------------------------------
 
@@ -84,6 +81,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !      ----------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUNUD',0,ZHOOK_HANDLE)
+ASSOCIATE(LMSE=>YRARPHY%LMSE)
 
 !      ----------------------------------------------------------------
 
@@ -160,6 +158,23 @@ LNUDG=(LNUDG.AND.(LNUDTE.OR.LNUDSH.OR.LNUDDI &
  & .OR.LNUDTG.OR.LNUDQG.OR.LNUDUG.OR.LNUDVG.OR.LNUDPG))  
 
  
+NTOTFNUDG3=0
+IF(LNUDG) THEN
+  IF(LNUDTG)NTOTFNUDG3=NTOTFNUDG3+1
+  IF(LNUDQG)NTOTFNUDG3=NTOTFNUDG3+1
+  IF(LNUDUG)NTOTFNUDG3=NTOTFNUDG3+1
+  IF(LNUDVG)NTOTFNUDG3=NTOTFNUDG3+1
+ENDIF
+
+NTOTFNUDG2=0
+IF(LNUDG) THEN
+  IF(LNUDST)NTOTFNUDG2=NTOTFNUDG2+1
+  IF(LNUDSM)NTOTFNUDG2=NTOTFNUDG2+1
+  IF(LNUDRM)NTOTFNUDG2=NTOTFNUDG2+1
+  IF(LNUDSD)NTOTFNUDG2=NTOTFNUDG2+1
+  IF(LNUDPG)NTOTFNUDG2=NTOTFNUDG2+1
+ENDIF
+
 !      -----------------------------------------------------------
 
 !*       3.    PRINTS FINAL VALUES.
@@ -168,7 +183,7 @@ LNUDG=(LNUDG.AND.(LNUDTE.OR.LNUDSH.OR.LNUDDI &
 WRITE(UNIT=KULOUT,FMT='('' COMMON YOMNUD '')')
 WRITE(UNIT=KULOUT,FMT='(&
  & '' LNUDG  ='',L2,9X,'' NFNUDG ='',I2,9X,'' NTNUDG ='',I2,9X,/,&
- & '' NFRNUDG='',I3,9X,/,&
+ & '' NFRNUDG='',I3,9X,'' NTOTFNUDG3='',I4,9X,'' NTOTFNUDG2='',I4,9X,/,&
  & '' XNUDDI ='',E11.4,'' XNUDLP ='',E11.4,'' XNUDRM ='',E11.4, &
  & '' XNUDSD ='',E11.4,'' XNUDSH ='',E11.4,'' XNUDSM ='',E11.4,/,&
  & '' XNUDST ='',E11.4,&
@@ -179,7 +194,7 @@ WRITE(UNIT=KULOUT,FMT='(&
  & '' LNUDSV ='',L2,9X,'' LNUDTE ='',L2,9X,'' LNUDVO ='',L2,9X,/,&
  & '' LWNUDG ='',L2,9X &
  & )')&
- & LNUDG,  NFNUDG, NTNUDG, NFRNUDG,&
+ & LNUDG,  NFNUDG, NTNUDG, NFRNUDG, NTOTFNUDG3, NTOTFNUDG2, &
  & XNUDDI, XNUDLP, XNUDRM, XNUDSD, XNUDSH, XNUDSM, XNUDST,&
  & XNUDSV, XNUDTE, XNUDVO,&
  & LNUDDI, LNUDLP, LNUDRM, LNUDSD, LNUDSH, LNUDSM, LNUDST,&
@@ -210,5 +225,6 @@ ENDIF
 
 !      ----------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUNUD',1,ZHOOK_HANDLE)
 END SUBROUTINE SUNUD

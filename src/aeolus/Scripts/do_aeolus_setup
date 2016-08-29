@@ -59,6 +59,7 @@
 #                         set the symlinks for the standalone build
 # 27-Apr-2010 David Tan   Check for ibm_power* and existing symlinks
 # 04-May-2012 J. de Kloe  move 2 use_ scripts to the Scripts dir
+# 28-Feb-2014 M. Rennie   Set-up compiler features for Cray at ECMWF
 #
 ####################################
 
@@ -74,6 +75,11 @@ set cf_extension = "generic"
 if ( $ARCH == "ibm_power*" ) then
    set cf_extension = "aix"
 endif
+
+if ( $ARCH == "cray" ) then
+   set cf_extension = "crayftn"
+endif
+
 set comp_features_F90 = compiler_features_${cf_extension}.F90
 
 if ( -e compiler_features.F90 ) then

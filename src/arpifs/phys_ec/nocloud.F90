@@ -44,11 +44,10 @@ SUBROUTINE NOCLOUD(KDIM, KEYMASK, &
 
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM ,   JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMPHYDER ,ONLY : DIMENSION_TYPE, FLUX_TYPE, STATE_TYPE, MASK_GFL_TYPE
-USE YOECLDP  , ONLY : NCLDQL, NCLDQR, NCLDQI, NCLDQS
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMPHYDER, ONLY : DIMENSION_TYPE, FLUX_TYPE, STATE_TYPE, MASK_GFL_TYPE
+USE YOECLDP  , ONLY : YRECLDP, NCLDQR, NCLDQS, NCLDQI, NCLDQL
 
 !-----------------------------------------------------------------------
 
@@ -57,7 +56,7 @@ IMPLICIT NONE
 TYPE (DIMENSION_TYPE)          , INTENT (IN)   :: KDIM
 TYPE (MASK_GFL_TYPE)           , INTENT (IN)   :: KEYMASK
 TYPE (FLUX_TYPE)               , INTENT(INOUT) :: FLUX
-TYPE (STATE_TYPE)              , INTENT(INOUT) :: tendency_loc
+TYPE (STATE_TYPE)              , INTENT(INOUT) :: TENDENCY_LOC
 
 !-----------------------------------------------------------------------
 
@@ -85,13 +84,13 @@ ENDDO
 ! zeroing process tendencies
 DO JK=1,KDIM%KLEV
   DO JL=KDIM%KIDIA,KDIM%KFDIA
-    tendency_loc%T(JL,JK)=0.0_JPRB
-    tendency_loc%q(JL,JK)=0.0_JPRB
-    IF (KEYMASK%a ) tendency_loc%a(JL,JK)         =0.0_JPRB
-    IF (KEYMASK%ql) tendency_loc%cld(JL,JK,NCLDQL)=0.0_JPRB
-    IF (KEYMASK%qi) tendency_loc%cld(JL,JK,NCLDQI)=0.0_JPRB
-    IF (KEYMASK%qr) tendency_loc%cld(JL,JK,NCLDQR)=0.0_JPRB
-    IF (KEYMASK%qs) tendency_loc%cld(JL,JK,NCLDQS)=0.0_JPRB
+    TENDENCY_LOC%T(JL,JK)=0.0_JPRB
+    TENDENCY_LOC%Q(JL,JK)=0.0_JPRB
+    IF (KEYMASK%A ) TENDENCY_LOC%A(JL,JK)         =0.0_JPRB
+    IF (KEYMASK%QL) TENDENCY_LOC%CLD(JL,JK,NCLDQL)=0.0_JPRB
+    IF (KEYMASK%QI) TENDENCY_LOC%CLD(JL,JK,NCLDQI)=0.0_JPRB
+    IF (KEYMASK%QR) TENDENCY_LOC%CLD(JL,JK,NCLDQR)=0.0_JPRB
+    IF (KEYMASK%QS) TENDENCY_LOC%CLD(JL,JK,NCLDQS)=0.0_JPRB
   ENDDO
 ENDDO
 

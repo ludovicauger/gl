@@ -1,6 +1,6 @@
-subroutine onedvar_setup (knproc, kmyproc, kerror, kfile_id, &  
-                        & ksat, krtseries, kbufrid, krtid, ksensor, &
-                        & knrtchannels, krtcoef_pos)
+SUBROUTINE ONEDVAR_SETUP(YDDIMV,KNPROC, KMYPROC, KERROR, KFILE_ID,&
+                        & KSAT, KRTSERIES, KBUFRID, KRTID, KSENSOR,&
+                        & KNRTCHANNELS, KRTCOEF_POS)
      
 !**** Set up coefficients, constants, namelist for
 !     1D-Var in clouds/precipitation for microwave radiances 
@@ -23,48 +23,50 @@ subroutine onedvar_setup (knproc, kmyproc, kerror, kfile_id, &
 !     A. Geer      7-May-2009  Hack for SSMIS mie table missing channels 21-24
 
 !**** Modules
-use yomlun    , only: nulout, nulnam, nulerr
+USE YOMDIMV  , ONLY : TDIMV
+USE YOMLUN    , ONLY: NULOUT, NULNAM, NULERR
 
 !* kind     
-use parkind1  , only: jpim, jprb
-use yomhook   , only: lhook,   dr_hook
+USE PARKIND1  , ONLY: JPIM, JPRB
+USE YOMHOOK   , ONLY: LHOOK,   DR_HOOK
 
-use yomonedvar, only: rlimit_sf, rlimit_err, &
-  & rlimit_inc, rlimit_lat_1dv, rlimit_sd_1dv, &
-  & ran_err, lerain_anerr, lerain_lintest, &
-  & onedvar_id, n_satsens, stream1d_num, stream1d_mode, &
-  & stream1d_active, stream1d_passive, lerain_lb, lerain_clearsky, rsig_uv10, &
-  & rlimit_an_dep, rconvergence, repsg_max, lerain_adjtest
-use paronedvar, only: nmax_satsens
+USE YOMONEDVAR, ONLY: RLIMIT_SF, RLIMIT_ERR,&
+  & RLIMIT_INC, RLIMIT_LAT_1DV, RLIMIT_SD_1DV,&
+  & RAN_ERR, LERAIN_ANERR, LERAIN_LINTEST,&
+  & ONEDVAR_ID, N_SATSENS, STREAM1D_NUM, STREAM1D_MODE,&
+  & STREAM1D_ACTIVE, STREAM1D_PASSIVE, LERAIN_LB, LERAIN_CLEARSKY, RSIG_UV10,&
+  & RLIMIT_AN_DEP, RCONVERGENCE, REPSG_MAX, LERAIN_ADJTEST
+USE PARONEDVAR, ONLY: NMAX_SATSENS
 
-implicit none      
+IMPLICIT NONE      
 
-integer(kind=jpim), intent(in) :: kmyproc
-integer(kind=jpim), intent(in) :: knproc
-integer(kind=jpim), intent(in) :: kfile_id ! logical unit number for reading coeffs
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
+INTEGER(KIND=JPIM), INTENT(IN) :: KMYPROC
+INTEGER(KIND=JPIM), INTENT(IN) :: KNPROC
+INTEGER(KIND=JPIM), INTENT(IN) :: KFILE_ID ! logical unit number for reading coeffs
 
-integer(kind=jpim), intent(in) :: ksat ! Total number of sensors in lookup table
+INTEGER(KIND=JPIM), INTENT(IN) :: KSAT ! Total number of sensors in lookup table
 
-integer(kind=jpim), intent(in), dimension(ksat) :: &
- & krtseries, & ! series of the satellite.  eg NOAA=1, DMSP=2, etc.
- & kbufrid, &   ! IFS/ODB Platform number (e.g. F13=246, refers to specific platform)
- & ksensor, &   ! Sensor number; e.g., SSM/I=6, AMSUA=3, TMI=9, etc. ? same as RTTOV system
- & krtid, &     ! Satellite platform identifier.  e.g. NOAA17=17, F15=15, etc. Used by RTTOV.
- & knrtchannels, & ! Number of channels on the sensor.  e.g., SSMI=7, AMSUB=5, SSMIS=24
- & krtcoef_pos 
+INTEGER(KIND=JPIM), INTENT(IN), DIMENSION(KSAT) ::&
+ & KRTSERIES,&! series of the satellite.  eg NOAA=1, DMSP=2, etc.
+ & KBUFRID,&! IFS/ODB Platform number (e.g. F13=246, refers to specific platform)
+ & KSENSOR,&! Sensor number; e.g., SSM/I=6, AMSUA=3, TMI=9, etc. ? same as RTTOV system
+ & KRTID,&! Satellite platform identifier.  e.g. NOAA17=17, F15=15, etc. Used by RTTOV.
+ & KNRTCHANNELS,&! Number of channels on the sensor.  e.g., SSMI=7, AMSUB=5, SSMIS=24
+ & KRTCOEF_POS 
 
-integer (kind=jpim), intent (out) :: kerror
+INTEGER (KIND=JPIM), INTENT (OUT) :: KERROR
 
 ! Namelist parameters not defined in yomonedvar
-integer (kind=jpim), dimension (nmax_satsens) :: isat_id  ! BUFR id e.g., F08=241.
-integer (kind=jpim), dimension (nmax_satsens) :: isens_id ! Sensor ID e.g., SSMI=6, AMSUA=3.
-real (kind=jprb), dimension (nmax_satsens)    :: zenangle ! Zenith angle (degrees)
-integer (kind=jpim), dimension (nmax_satsens) :: istream1d_id  ! The stream to use 
+INTEGER (KIND=JPIM), DIMENSION (NMAX_SATSENS) :: ISAT_ID  ! BUFR id e.g., F08=241.
+INTEGER (KIND=JPIM), DIMENSION (NMAX_SATSENS) :: ISENS_ID ! Sensor ID e.g., SSMI=6, AMSUA=3.
+REAL (KIND=JPRB), DIMENSION (NMAX_SATSENS)    :: ZENANGLE ! Zenith angle (degrees)
+INTEGER (KIND=JPIM), DIMENSION (NMAX_SATSENS) :: ISTREAM1D_ID  ! The stream to use 
 
-integer (kind=jpim) :: isatsens, jsatsens, insens
-logical             :: llsensfound
+INTEGER (KIND=JPIM) :: ISATSENS, JSATSENS, INSENS
+LOGICAL             :: LLSENSFOUND
 
-real (kind=jprb)    :: zhook_handle
+REAL (KIND=JPRB)    :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"  
 !#include "onedvar_get_rtcoeff.intfb.h"  
@@ -74,168 +76,168 @@ real (kind=jprb)    :: zhook_handle
 #include "onedvar_read_sat_error.intfb.h"
 #include "namonedvar.nam.h"
 
-if (lhook) call dr_hook ('ONEDVAR_SETUP',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK ('ONEDVAR_SETUP',0,ZHOOK_HANDLE)
 
 !* Read T, q, rh' background error correlations   
-kerror = 0
-call onedvar_get_bgcor   (knproc, kmyproc, kerror, kfile_id)
-if (kerror /= 0) call abor1 ('ONEDVAR_SETUP: ONEDVAR_GET_BGCOR PROBLEM')   
+KERROR = 0
+CALL ONEDVAR_GET_BGCOR(YDDIMV,KNPROC, KMYPROC, KERROR, KFILE_ID)
+IF (KERROR /= 0) CALL ABOR1 ('ONEDVAR_SETUP: ONEDVAR_GET_BGCOR PROBLEM')   
 
 !* Set default constants
-rlimit_sf         = 0.3_jprb
-rlimit_an_dep     = 1.0_JPRB
-rlimit_inc        = 0.2_JPRB
-rlimit_lat_1dv    = 0.85_JPRB
-rlimit_sd_1dv     = 1.0e+05
-rlimit_err        = 50.0_JPRB
-rconvergence      = 0.01_JPRB
-repsg_max         = 0.1_JPRB
-n_satsens         = 1          ! actual number of satellite sensors wanted
-isat_id   (:)     = 0          
-isens_id  (:)     = 0
-istream1d_id (:)  = 1
-stream1d_num     = 1
-stream1d_mode (:) = 0
-rconvergence      = 0.01_JPRB
-repsg_max         = 0.1_JPRB
-ran_err           = 0.3_JPRB
-lerain_anerr      = .true.
-lerain_lintest    = .true.
-lerain_adjtest    = .true.
-lerain_lb         = .true.
-rsig_uv10         = 1.5_JPRB
-zenangle(:)       = 53.1_JPRB
+RLIMIT_SF         = 0.3_JPRB
+RLIMIT_AN_DEP     = 1.0_JPRB
+RLIMIT_INC        = 0.2_JPRB
+RLIMIT_LAT_1DV    = 0.85_JPRB
+RLIMIT_SD_1DV     = 1.0E+05
+RLIMIT_ERR        = 50.0_JPRB
+RCONVERGENCE      = 0.01_JPRB
+REPSG_MAX         = 0.1_JPRB
+N_SATSENS         = 1          ! actual number of satellite sensors wanted
+ISAT_ID   (:)     = 0          
+ISENS_ID  (:)     = 0
+ISTREAM1D_ID (:)  = 1
+STREAM1D_NUM     = 1
+STREAM1D_MODE (:) = 0
+RCONVERGENCE      = 0.01_JPRB
+REPSG_MAX         = 0.1_JPRB
+RAN_ERR           = 0.3_JPRB
+LERAIN_ANERR      = .TRUE.
+LERAIN_LINTEST    = .TRUE.
+LERAIN_ADJTEST    = .TRUE.
+LERAIN_LB         = .TRUE.
+RSIG_UV10         = 1.5_JPRB
+ZENANGLE(:)       = 53.1_JPRB
 
 !* Read namelist
-call posnam (nulnam,'NAMONEDVAR')
-read (nulnam,NAMONEDVAR)
+CALL POSNAM (NULNAM,'NAMONEDVAR')
+READ (NULNAM,NAMONEDVAR)
  
-write (nulout,*) ' Setup of ONEDVAR for cloudy/rainy microwave obs:            '
-write (nulout,*) ' Snow fraction limit:        ', rlimit_sf                     
-write (nulout,*) ' AN scaled dep. growth limit:', rlimit_an_dep                                   
-write (nulout,*) ' Rel. TCWV increment limit:  ', rlimit_inc                   
-write (nulout,*) ' Latitude limit:             ', rlimit_lat_1dv
-write (nulout,*) ' OBS/Grid max. distance:     ', rlimit_sd_1dv
-write (nulout,*) ' Convergence target:         ', rconvergence 
-write (nulout,*) ' Convergence limit:          ', repsg_max
-write (nulout,*) ' Maximum observation error   ', rlimit_err
-write (nulout,*) ' '
-write (nulout,*) ' Satellite - sensor table: these instruments are compatible with 1DVar '
-write (nulout,*) ' --------------------------------------------------------------------- '
-write (nulout,*) ' Satellite*Sensors:          ', n_satsens
-write (nulout,*) ' Satellite IDs:              ', isat_id  (1:n_satsens)
-write (nulout,*) ' Sensor IDs:                 ', isens_id (1:n_satsens)
-write (nulout,"(' Zenith Angles: ',6f8.2)") zenangle(1:n_satsens)
-write (nulout,*) ' 1DVar stream mapping:       ', istream1d_id  (1:n_satsens)
-write (nulout,*) ' '
-write (nulout,*) ' 1DVar stream options'
-write (nulout,*) ' ----------------------------------------------------------------- '
-write (nulout,*) ' Number of 1DVar streams :    ', stream1d_num
-write (nulout,*) ' Active (1) or passive (0) :  ', stream1d_mode (1:stream1d_num)
-write (nulout,*) ' ' 
-write (nulout,*) ' TCWV AN/FG error fraction:  ', ran_err  
-write (nulout,*) ' TCWV AN-error calculation:  ', lerain_anerr 
-write (nulout,*) ' 1D-Var H linearity test:    ', lerain_lintest 
-write (nulout,*) ' 1D-Var H adjoint test:      ', lerain_adjtest 
-write (nulout,*) ' Load Balancing:             ', lerain_lb 
-write (nulout,*) ' Passive monitoring of clear sky obs: ', lerain_clearsky 
-write (nulout,*) ' 10m wind BG err. std. dev.: ', rsig_uv10 
+WRITE (NULOUT,*) ' Setup of ONEDVAR for cloudy/rainy microwave obs:            '
+WRITE (NULOUT,*) ' Snow fraction limit:        ', RLIMIT_SF                     
+WRITE (NULOUT,*) ' AN scaled dep. growth limit:', RLIMIT_AN_DEP                                   
+WRITE (NULOUT,*) ' Rel. TCWV increment limit:  ', RLIMIT_INC                   
+WRITE (NULOUT,*) ' Latitude limit:             ', RLIMIT_LAT_1DV
+WRITE (NULOUT,*) ' OBS/Grid max. distance:     ', RLIMIT_SD_1DV
+WRITE (NULOUT,*) ' Convergence target:         ', RCONVERGENCE 
+WRITE (NULOUT,*) ' Convergence limit:          ', REPSG_MAX
+WRITE (NULOUT,*) ' Maximum observation error   ', RLIMIT_ERR
+WRITE (NULOUT,*) ' '
+WRITE (NULOUT,*) ' Satellite - sensor table: these instruments are compatible with 1DVar '
+WRITE (NULOUT,*) ' --------------------------------------------------------------------- '
+WRITE (NULOUT,*) ' Satellite*Sensors:          ', N_SATSENS
+WRITE (NULOUT,*) ' Satellite IDs:              ', ISAT_ID  (1:N_SATSENS)
+WRITE (NULOUT,*) ' Sensor IDs:                 ', ISENS_ID (1:N_SATSENS)
+WRITE (NULOUT,"(' Zenith Angles: ',6f8.2)") ZENANGLE(1:N_SATSENS)
+WRITE (NULOUT,*) ' 1DVar stream mapping:       ', ISTREAM1D_ID  (1:N_SATSENS)
+WRITE (NULOUT,*) ' '
+WRITE (NULOUT,*) ' 1DVar stream options'
+WRITE (NULOUT,*) ' ----------------------------------------------------------------- '
+WRITE (NULOUT,*) ' Number of 1DVar streams :    ', STREAM1D_NUM
+WRITE (NULOUT,*) ' Active (1) or passive (0) :  ', STREAM1D_MODE (1:STREAM1D_NUM)
+WRITE (NULOUT,*) ' ' 
+WRITE (NULOUT,*) ' TCWV AN/FG error fraction:  ', RAN_ERR  
+WRITE (NULOUT,*) ' TCWV AN-error calculation:  ', LERAIN_ANERR 
+WRITE (NULOUT,*) ' 1D-Var H linearity test:    ', LERAIN_LINTEST 
+WRITE (NULOUT,*) ' 1D-Var H adjoint test:      ', LERAIN_ADJTEST 
+WRITE (NULOUT,*) ' Load Balancing:             ', LERAIN_LB 
+WRITE (NULOUT,*) ' Passive monitoring of clear sky obs: ', LERAIN_CLEARSKY 
+WRITE (NULOUT,*) ' 10m wind BG err. std. dev.: ', RSIG_UV10 
 
 !* Read RTTOV clear-sky/scattering coefficients
 
-insens=0  ! holds the number of FOUND sensors
+INSENS=0  ! holds the number of FOUND sensors
 
-if (n_satsens > nmax_satsens) then
-  call abor1 ('ONEDVAR_SETUP: Too many satellites/sesnors requested: increase nmax_satsens')
-endif
+IF (N_SATSENS > NMAX_SATSENS) THEN
+  CALL ABOR1 ('ONEDVAR_SETUP: Too many satellites/sesnors requested: increase nmax_satsens')
+ENDIF
 
 ! cycle through sensors WANTED 
-do isatsens = 1, n_satsens   
+DO ISATSENS = 1, N_SATSENS   
 
-  llsensfound = .FALSE.
+  LLSENSFOUND = .FALSE.
   
-  do jsatsens = 1, ksat
+  DO JSATSENS = 1, KSAT
   
-    if ( isat_id(isatsens) == kbufrid (jsatsens) .and. &
-      & isens_id(isatsens) == ksensor(jsatsens) ) then
+    IF ( ISAT_ID(ISATSENS) == KBUFRID (JSATSENS) .AND.&
+      & ISENS_ID(ISATSENS) == KSENSOR(JSATSENS) ) THEN
       
-      llsensfound = .TRUE.
-      insens = insens + 1
-      onedvar_id(insens)%bufr_id   = isat_id(isatsens)    ! Sat BUFR ID, eg F08=241
-      onedvar_id(insens)%satseries = krtseries(jsatsens) ! Sat series. eg noaa=1, dmsp=2
-      onedvar_id(insens)%satid     = krtid(jsatsens)   ! Platform num. eg noaa17=17, f15=15
-      onedvar_id(insens)%sensid    = ksensor(jsatsens) ! Sensor num., eg ssmi=6, amsua=3
-      onedvar_id(insens)%nchannels = knrtchannels(jsatsens) ! number of channels 
-      onedvar_id(insens)%zenangle  = zenangle(isatsens)     ! Zenith angle (degrees)
-      onedvar_id(insens)%stream1d  = istream1d_id(isatsens)  ! Which 1DVar stream to use
+      LLSENSFOUND = .TRUE.
+      INSENS = INSENS + 1
+      ONEDVAR_ID(INSENS)%BUFR_ID   = ISAT_ID(ISATSENS)    ! Sat BUFR ID, eg F08=241
+      ONEDVAR_ID(INSENS)%SATSERIES = KRTSERIES(JSATSENS) ! Sat series. eg noaa=1, dmsp=2
+      ONEDVAR_ID(INSENS)%SATID     = KRTID(JSATSENS)   ! Platform num. eg noaa17=17, f15=15
+      ONEDVAR_ID(INSENS)%SENSID    = KSENSOR(JSATSENS) ! Sensor num., eg ssmi=6, amsua=3
+      ONEDVAR_ID(INSENS)%NCHANNELS = KNRTCHANNELS(JSATSENS) ! number of channels 
+      ONEDVAR_ID(INSENS)%ZENANGLE  = ZENANGLE(ISATSENS)     ! Zenith angle (degrees)
+      ONEDVAR_ID(INSENS)%STREAM1D  = ISTREAM1D_ID(ISATSENS)  ! Which 1DVar stream to use
       
-      if (ksensor(jsatsens) == 17) then
+      IF (KSENSOR(JSATSENS) == 17) THEN
       
         ! Fix for AMSR-E to get correct platform number.
-        onedvar_id (insens) % satid = 2  
+        ONEDVAR_ID (INSENS) % SATID = 2  
         
         ! Another fix to set number of channels to 10 (was 14)
         ! Channels 11 and 12 are missing due to a bug (ask Niels Borman)
         ! and set to RMDI in the observation data.
         ! Channels 13 and 14 are ...where?
-        onedvar_id (insens) % nchannels = 10 
+        ONEDVAR_ID (INSENS) % NCHANNELS = 10 
         
-      endif
+      ENDIF
      
-      if (ksensor(jsatsens) == 10) then
+      IF (KSENSOR(JSATSENS) == 10) THEN
       
         ! The last 4 channels on SSMIS, at 60.792GHz, are not included in 
         ! the RTTOV-9 Mie tables, so we must avoid using them.
-        onedvar_id (insens) % nchannels = 20 
+        ONEDVAR_ID (INSENS) % NCHANNELS = 20 
         
-      endif
+      ENDIF
 
-    endif 
+    ENDIF 
       
-    if (llsensfound) exit
+    IF (LLSENSFOUND) EXIT
     
-  enddo  
+  ENDDO  
       
-enddo    
-n_satsens = insens ! set this to the number of FOUND sensors
+ENDDO    
+N_SATSENS = INSENS ! set this to the number of FOUND sensors
 
-if (n_satsens == 0) then 
-  write(nulerr, *) 'No 1Dvar Satellites Found!'
-  if (lhook) call dr_hook ('ONEDVAR_SETUP',1,zhook_handle)
-  return
-endif
+IF (N_SATSENS == 0) THEN 
+  WRITE(NULERR, *) 'No 1Dvar Satellites Found!'
+  IF (LHOOK) CALL DR_HOOK ('ONEDVAR_SETUP',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 
 ! read in biases for all found sensors
-do isatsens=1,n_satsens
-  call onedvar_read_sat_bias(onedvar_id(isatsens), 10)    
-enddo
+DO ISATSENS=1,N_SATSENS
+  CALL ONEDVAR_READ_SAT_BIAS(ONEDVAR_ID(ISATSENS), 10)    
+ENDDO
 
 ! read in errors for all found sensors 
-do isatsens=1,n_satsens
-  call onedvar_read_sat_error(onedvar_id(isatsens), kfile_id)
-enddo
+DO ISATSENS=1,N_SATSENS
+  CALL ONEDVAR_READ_SAT_ERROR(ONEDVAR_ID(ISATSENS), KFILE_ID)
+ENDDO
  
-kerror = 0
-call onedvar_get_rtcoeff (knproc, kmyproc, kerror, kfile_id, &
-  & n_satsens, onedvar_id(1:n_satsens)%satseries, &
-  & onedvar_id(1:n_satsens)%satid, onedvar_id(1:n_satsens)%sensid )
-if (kerror  /= 0) call abor1 ('ONEDVAR_SETUP: ONEDVAR_GET_RTCOEFF PROBLEM')
+KERROR = 0
+CALL ONEDVAR_GET_RTCOEFF (KNPROC, KMYPROC, KERROR, KFILE_ID,&
+  & N_SATSENS, ONEDVAR_ID(1:N_SATSENS)%SATSERIES,&
+  & ONEDVAR_ID(1:N_SATSENS)%SATID, ONEDVAR_ID(1:N_SATSENS)%SENSID )
+IF (KERROR  /= 0) CALL ABOR1 ('ONEDVAR_SETUP: ONEDVAR_GET_RTCOEFF PROBLEM')
 
 ! Check the 1D-Var streams are correctly set up
-if (stream1d_num > nmax_satsens) then
-  call abor1 ('ONEDVAR_SETUP: Too many 1DVar streams requested')
-endif
+IF (STREAM1D_NUM > NMAX_SATSENS) THEN
+  CALL ABOR1 ('ONEDVAR_SETUP: Too many 1DVar streams requested')
+ENDIF
 
-if ( any( istream1d_id(1:n_satsens) > stream1d_num ) .or. &
-  & any( istream1d_id(1:n_satsens) < 1 ) ) then
-  call abor1 ('ONEDVAR_SETUP: Incorrect specification of 1D-Var streams in namelist')
-endif
+IF ( ANY( ISTREAM1D_ID(1:N_SATSENS) > STREAM1D_NUM ) .OR.&
+  & ANY( ISTREAM1D_ID(1:N_SATSENS) < 1 ) ) THEN
+  CALL ABOR1 ('ONEDVAR_SETUP: Incorrect specification of 1D-Var streams in namelist')
+ENDIF
 
-if ( any( stream1d_mode(1:stream1d_num) > stream1d_active ) .or. &
-  &  any( stream1d_mode(1:stream1d_num) < stream1d_passive) ) then
-  call abor1 ('ONEDVAR_SETUP: Incorrect specification of 1D-Var stream modes')
-endif
+IF ( ANY( STREAM1D_MODE(1:STREAM1D_NUM) > STREAM1D_ACTIVE ) .OR.&
+  &  ANY( STREAM1D_MODE(1:STREAM1D_NUM) < STREAM1D_PASSIVE) ) THEN
+  CALL ABOR1 ('ONEDVAR_SETUP: Incorrect specification of 1D-Var stream modes')
+ENDIF
 
-if (lhook) call dr_hook ('ONEDVAR_SETUP',1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK ('ONEDVAR_SETUP',1,ZHOOK_HANDLE)
 
-end subroutine onedvar_setup
+END SUBROUTINE ONEDVAR_SETUP

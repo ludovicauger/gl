@@ -1,6 +1,7 @@
-SUBROUTINE SURFEXCDRIVERSAD  ( &
+SUBROUTINE SURFEXCDRIVERSAD  ( YDSURF, &
  &   KIDIA , KFDIA, KLON, KLEVS, KTILES, KSTEP &
- & , PTSTEP, PRVDIFTS, LDNOPERT, LDKPERT &
+ & , PTSTEP, PRVDIFTS &
+ & , LDNOPERT, LDKPERTS, LDSURF2, LDREGSF &
 ! input data, non-tiled - trajectory
  & , KTVL   , KTVH    , PCVL   , PCVH &
  & , PLAIL  , PLAIH   &
@@ -23,7 +24,7 @@ SUBROUTINE SURFEXCDRIVERSAD  ( &
  & , PZ0MW5  , PZ0HW5    , PZ0QW5, PCPTSPP5, PQSAPP5, PBUOMPP5 &
 ! input data, non-tiled
  & , PUMLEV  , PVMLEV    , PTMLEV, PQMLEV  , PAPHMS , PGEOMLEV, PCPTGZLEV &
- & , PTSKM1M , PSSRFL &
+ & , PTSKM1M , PSSRFL    , PTICE , PTSNOW  &
 ! input data, soil
  & , PTSAM1M , PWSAM1M &
 ! input data, tiled
@@ -39,11 +40,13 @@ SUBROUTINE SURFEXCDRIVERSAD  ( &
  & , PZ0MW   , PZ0HW    , PZ0QW, PCPTSPP , PQSAPP, PBUOMPP &
  & )
 
-USE PARKIND1  ,ONLY : JPIM, JPRB
+USE PARKIND1, ONLY : JPIM, JPRB
+USE ISO_C_BINDING
 
 !ifndef INTERFACE
 
-USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
+USE YOMHOOK,  ONLY : LHOOK, DR_HOOK
+USE YOS_SURF, ONLY : TSURF, GET_SURF
 
 USE ABORT_SURF_MOD
 USE SURFEXCDRIVERSAD_CTL_MOD
@@ -69,6 +72,10 @@ USE SURFEXCDRIVERSAD_CTL_MOD
 
 !  REVISION HISTORY:
 !    S. Boussetta/G.Balsamo May 2009 Add lai
+!    M. Janiskova           Apr 2012 Perturbation of top layer surface fields
+!    P. Lopez               June 2015  Added regularization of wet skin tile
+!                                      perturbation in low wind situations.
+
 !  INTERFACE: 
 
 !    Integers (In):
@@ -86,14 +93,15 @@ USE SURFEXCDRIVERSAD_CTL_MOD
 !      PTSTEP   :    Timestep
 !      PRVDIFTS :    Semi-implicit factor for vertical diffusion discretization
 !      PCVL     :    Low vegetation fraction
-!      PCVH     :    High vegetation fraction!     
+!      PCVH     :    High vegetation fraction
 !      PLAIL     :    Low vegetation LAI
 !      PLAIH     :    High vegetation LAI
 
-
 !  Logical:
 !      LDNOPERT :    TRUE when no perturbations is required for surface arrays
-!      LDKPERT  :    TRUE when pertubations of exchange coefficients are used
+!      LDKPERTS :    TRUE when pertubations of exchange coefficients are used
+!      LDSURF2  :    TRUE when simplified surface scheme called
+!      LDREGSF  :    TRUE when regularization used
 
 !*      Reals with tile index (In): 
 !  Trajectory  Perturbation  Description                               Unit
@@ -122,8 +130,8 @@ USE SURFEXCDRIVERSAD_CTL_MOD
 !  PSSRFL5     PSSRFL        NET SHORTWAVE RADIATION FLUX AT SURFACE   W/m2
 !  PTSAM1M5    PTSAM1M       SURFACE TEMPERATURE                       K
 !  PWSAM1M5    PWSAM1M       SOIL MOISTURE ALL LAYERS                 m**3/m**3
-!  PTICE5      ---           Ice temperature, top slab                 K
-!  PTSNOW5     ---           Snow temperature                          K
+!  PTICE5      PTICE         Ice temperature, top slab                 K
+!  PTSNOW5     PTSNOW        Snow temperature                          K
 !  PWLMX5      ---           Maximum interception layer capacity       kg/m**2
 
 !*      Reals with tile index (In/Out):
@@ -186,6 +194,7 @@ IMPLICIT NONE
 
 ! Declaration of arguments
 
+TYPE(C_PTR)       ,INTENT(IN)    :: YDSURF
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
@@ -195,7 +204,9 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSTEP
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRVDIFTS
 LOGICAL           ,INTENT(IN)    :: LDNOPERT
-LOGICAL           ,INTENT(IN)    :: LDKPERT
+LOGICAL           ,INTENT(IN)    :: LDKPERTS
+LOGICAL           ,INTENT(IN)    :: LDSURF2
+LOGICAL           ,INTENT(IN)    :: LDREGSF
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTVL(:) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTVH(:) 
@@ -255,6 +266,8 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGEOMLEV(:)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCPTGZLEV(:)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTSKM1M(:)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSSRFL(:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTICE(:)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTSNOW(:)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTSAM1M(:,:) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PWSAM1M(:,:) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PALBTI(:,:) 
@@ -284,9 +297,12 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PBUOMPP(:)
 
 !ifndef INTERFACE
 
+TYPE(TSURF), POINTER :: YSURF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('SURFEXCDRIVERSAD',0,ZHOOK_HANDLE)
+
+YSURF => GET_SURF(YDSURF)
 
 IF(UBOUND(KTVL,1) < KLON) THEN
   CALL ABORT_SURF('SURFEXCDRIVERSAD: KTVL TOO SHORT!')
@@ -584,6 +600,14 @@ IF(UBOUND(PSSRFL,1) < KLON) THEN
   CALL ABORT_SURF('SURFEXCDRIVERSAD: PSSRFL TOO SHORT!')
 ENDIF
 
+IF(UBOUND(PTICE,1) < KLON) THEN
+  CALL ABORT_SURF('SURFEXCDRIVERSTL: PTICE TOO SHORT!')
+ENDIF
+
+IF(UBOUND(PTSNOW,1) < KLON) THEN
+  CALL ABORT_SURF('SURFEXCDRIVERSTL: PTSNOW TOO SHORT!')
+ENDIF
+
 IF(UBOUND(PTSAM1M,1) < KLON) THEN
   CALL ABORT_SURF('SURFEXCDRIVERSAD:: FIRST DIMENSION OF PTSAM1M TOO SHORT!')
 ENDIF
@@ -754,7 +778,8 @@ ENDIF
 
 CALL SURFEXCDRIVERSAD_CTL( &
  &   KIDIA    , KFDIA, KLON, KLEVS, KTILES, KSTEP &
- & , PTSTEP   , PRVDIFTS, LDNOPERT, LDKPERT &
+ & , PTSTEP   , PRVDIFTS &
+ & , LDNOPERT , LDKPERTS, LDSURF2, LDREGSF &
  & , KTVL     , KTVH    , PCVL   , PCVH &
  & , PLAIL    , PLAIH &
  & , PUMLEV5  , PVMLEV5 , PTMLEV5, PQMLEV5 , PAPHMS5, PGEOMLEV5, PCPTGZLEV5 &
@@ -762,6 +787,7 @@ CALL SURFEXCDRIVERSAD_CTL( &
  & , PWLMX5   &
  & , PTSAM1M5 , PWSAM1M5 , KSOTY &
  & , PFRTI    , PALBTI5  &
+ & , YSURF%YCST, YSURF%YEXC, YSURF%YVEG, YSURF%YSOIL, YSURF%YFLAKE & 
  & , PUSTRTI5 , PVSTRTI5, PAHFSTI5 , PEVAPTI5,PTSKTI5 &
  & , PZ0M5    , PZ0H5    &
  & , PSSRFLTI5, PQSTI5   , PDQSTI5 , PCPTSTI5 &
@@ -769,7 +795,7 @@ CALL SURFEXCDRIVERSAD_CTL( &
  & , PCFMLEV5 , PEVAPSNW5 &
  & , PZ0MW5   , PZ0HW5   , PZ0QW5  , PCPTSPP5 , PQSAPP5, PBUOMPP5 &
  & , PUMLEV   , PVMLEV   , PTMLEV  , PQMLEV   , PAPHMS , PGEOMLEV, PCPTGZLEV &
- & , PTSKM1M  , PSSRFL   &
+ & , PTSKM1M  , PSSRFL   , PTICE   , PTSNOW &
  & , PTSAM1M  , PWSAM1M  &
  & , PALBTI   &
  & , PUSTRTI  , PVSTRTI  , PAHFSTI , PEVAPTI  , PTSKTI &

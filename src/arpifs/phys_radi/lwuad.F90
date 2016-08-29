@@ -71,9 +71,9 @@ USE YOESW    , ONLY : RAER
 USE YOELW    , ONLY : NSIL     ,NUA      ,NG1      ,NG1P1    ,&
  & ALWT     ,BLWT     ,RO3T     ,RT1      ,TREF     ,&
  & RVGCO2   ,RVGH2O   ,RVGO3  
-USE YOERDI   , ONLY : RCH4     ,RN2O     ,RCFC11   ,RCFC12
+USE YOERDI   , ONLY : YRERDI
 USE YOERDU   , ONLY : R10E     ,REPSCO   ,REPSCQ
-USE YOPHNC   , ONLY : LH2OCO2
+USE YOPHNC   , ONLY : YRPHNC
 
 IMPLICIT NONE
 
@@ -174,6 +174,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('LWUAD',0,ZHOOK_HANDLE)
+ASSOCIATE(RCFC11=>YRERDI%RCFC11, RCFC12=>YRERDI%RCFC12, RCH4=>YRERDI%RCH4, &
+ & RN2O=>YRERDI%RN2O, &
+ & LH2OCO2=>YRPHNC%LH2OCO2)
 
 !*         1.    INITIALIZATION
 !                --------------
@@ -1024,5 +1027,6 @@ ENDDO
 
 !-----------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('LWUAD',1,ZHOOK_HANDLE)
 END SUBROUTINE LWUAD

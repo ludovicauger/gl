@@ -4,6 +4,10 @@ SUBROUTINE fcqodb_synop(CD_NOMBASE)
 !==========================================================================
 ! 14/10/2010 F. POUPONNEAU : utilisation de la colonne event1@body (fg2big) 
 !            F. GUILLAUME    
+! 15/09/2014 F. GUILLAUME : preparation a la cohabitation avec les donnees
+!                           SOLOMM. Utilisation de la colonne bufrtype :
+!                           si == rmdi tables classiques,
+!                           si == 0 table solomm.
 !==========================================================================
 
 !  - 0 -  Declaration des variables
@@ -12,58 +16,62 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDB
 USE FCQODB_MODULE
-USE YOMVNMB, ONLY : NVNUMB
+USE VARNO_MODULE, ONLY : VARNO
+USE YOMVNMB, ONLY   : NVNUMB
 implicit none
 #include "getdb.h"
 #include "putdb.h"
 
-CHARACTER(LEN=4)  ,INTENT(IN)    :: CD_NOMBASE 
-INTEGER(KIND=JPIM) :: icq(30), ilela(30)
-INTEGER(KIND=JPIM) :: info(2), I_NBOBS, jobs, jw, ip, idecod, ictyp(6), jdata
-INTEGER(KIND=JPIM) :: idatobs, iheurobs, iamend, ipass
-INTEGER(KIND=JPIM) :: ivnm, iflg, idsta, idev1, icln, icql, icu 
-REAL(KIND=JPRB) :: zinfo(0), zlat, zlon
-CHARACTER(LEN=54) :: CL_CENTETE
-CHARACTER(LEN=8)  :: clindic
-CHARACTER(LEN=20) :: cdata(6)
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+CHARACTER(LEN=4), INTENT(IN) :: CD_NOMBASE 
+INTEGER(KIND=JPIM)           :: icq(30), ilela(30)
+INTEGER(KIND=JPIM)           :: info(2), I_NBOBS, jobs, jw, ip, idecod, ictyp(6), jdata
+INTEGER(KIND=JPIM)           :: idatobs, iheurobs, iamend, ipass
+INTEGER(KIND=JPIM)           :: ivnm, iflg, idsta, idev1, icln, icql, icu 
+INTEGER(KIND=jpim)           :: NbObsValid
+REAL(KIND=JPRB)              :: zinfo(0), zlat, zlon
+CHARACTER(LEN=54)            :: CL_CENTETE
+CHARACTER(LEN=8)             :: clindic
+CHARACTER(LEN=20)            :: cdata(6)
+REAL(KIND=JPRB)              :: ZHOOK_HANDLE
 
 #include "fcqodb_fonction.func.h"
 #include "openmp_obs.h"
 
 IF (LHOOK) CALL DR_HOOK('FCQODB_SYNOP',0,ZHOOK_HANDLE)
-ipass=19
-cdata(1)='SYNOP               ' ; ictyp(1)=11
-cdata(2)='SYNOP               ' ; ictyp(2)=14
-cdata(3)='SYNOR               ' ; ictyp(3)=15
-cdata(4)='RADOMEH             ' ; ictyp(4)=16
-cdata(5)='SHIP                ' ; ictyp(5)=21
-cdata(6)='SHIP                ' ; ictyp(6)=24
+ipass    = 19
+cdata(1) = 'SYNOP               ' ; ictyp(1) = 11
+cdata(2) = 'SYNOP               ' ; ictyp(2) = 14
+cdata(3) = 'SYNOR               ' ; ictyp(3) = 15
+cdata(4) = 'RADOMEH             ' ; ictyp(4) = 16
+cdata(5) = 'SHIP                ' ; ictyp(5) = 21
+cdata(6) = 'SHIP                ' ; ictyp(6) = 24
 
 !  - 1 -  traitement des NSYNOP - 11 - 14 - 15 - 16 - 21 - 24
 ! --------------------------------------------------------------
 
 boucle_data : do jdata=1,6
-  info(:)=0
-  I_NBOBS=0
+  info(:) = 0
+  I_NBOBS = 0
   call getdb('FCQ',0,I_NBOBS,info,0,zinfo,0,-1,-1,-1,1,ictyp(jdata),-1)  
-  if(I_NBOBS == 0) then
-    if(LHOOK) CALL DR_HOOK('FCQODB_SYNOP',1,ZHOOK_HANDLE)
-    return
-  endif
+  if(I_NBOBS == 0) GOTO 100
+  NbObsValid = count(ROBHDR(1:I_NBOBS,MDB_BUFRTYPE_AT_HDR) == rmdi)
+  if (NbObsValid == 0) GOTO 100
 
-  write (6,201) cdata(jdata),CLDATE,CLHEUR(1:6),I_NBOBS 
-  write (NULCQ,201) cdata(jdata),CLDATE,CLHEUR(1:6),I_NBOBS,ipass
-201 format('  ''FLAG '' ''',a20,''' ''',a8,a6,'''',i7,i4)
+  write (6,201) cdata(jdata), CLDATE, CLHEUR(1:6), NbObsValid 
+  write (NULCQ,202) cdata(jdata), NbObsValid, ipass
+  201 format('  ''FLAG '' ''',a20,''' ''',a8,a6,'''',i7,1x,i2)
+  202 format('  ''FLAG '' ''',a20,''' ',i7,1x,i2)
+
   boucle_obs : do jobs=1,I_NBOBS
-    icq   = 99
-    ilela = -1
-    iamend = KBITLU(int(ROBHDR(jobs,MDBSTD)),1,4)
-    idatobs = ROBHDR(jobs,MDBDAT)
+    if (ROBHDR(jobs,MDB_BUFRTYPE_AT_HDR) /= RMDI) cycle boucle_obs
+    icq      = 99
+    ilela    = -1
+    iamend   = KBITLU(int(ROBHDR(jobs,MDBSTD)),1,4)
+    idatobs  = ROBHDR(jobs,MDBDAT)
     iheurobs = ROBHDR(jobs,MDBETM)
-    clindic = transfer(ROBHDR(jobs,MDBSID),clindic)
-    zlat = ROBHDR(jobs,MDBLAT) * RADDEG
-    zlon = ROBHDR(jobs,MDBLON) * RADDEG
+    clindic  = transfer(ROBHDR(jobs,MDBSID),clindic)
+    zlat     = ROBHDR(jobs,MDBLAT) * RADDEG
+    zlon     = ROBHDR(jobs,MDBLON) * RADDEG
 
     boucle_wagon : do jw=MLNKH2B(jobs),MLNKH2B(jobs+1)-1
       ivnm = ROBODY(jw,MDBVNM)
@@ -89,14 +97,14 @@ boucle_data : do jdata=1,6
       else 
         iflg = ROBODY(jw,MDBFLG)
         icln = 1 ; icql = 1 ; icu  = 0
-        if (ivnm == NVNUMB(7)) then   ! HU 2m
-          idecod=NCUH2M
-        ELSEIF ( ivnm == NVNUMB(10) ) then   ! T 2m
-          idecod=NCUT2M
-        ELSEIF ( ivnm == NVNUMB(12) ) then   ! Ts
-          idecod=NCUSST
+        if (ivnm == VARNO%RH2M) then   ! HU 2m
+          idecod = NCUH2M
+        ELSEIF ( ivnm == VARNO%T2M ) then   ! T 2m
+          idecod = NCUT2M
+        ELSEIF ( ivnm == VARNO%TS ) then   ! Ts
+          idecod = NCUSST
         else
-          idecod=0
+          idecod = 0
         endif
         if (idecod /= 0) then
           if (iflg /= int(RMDI)) then
@@ -111,17 +119,17 @@ boucle_data : do jdata=1,6
         endif
       endif
   
-      ip=IPOS(int(ROBHDR(jobs,MDBOTP)),ivnm)  
+      ip = IPOS(int(ROBHDR(jobs,MDBOTP)),ivnm)
       if (ip /= 20 ) then
-        icq(ip)= icln*10 + icql
-        ilela(ip) = 0
-        icq(ip+1) = icu
+        icq(ip)     = icln*10 + icql
+        ilela(ip)   = 0
+        icq(ip+1)   = icu
         ilela(ip+1) = 0
       endif
   
 ! varno=88 - ip=16   ip /= 20  -> ilela(16) ==0 dans tous les cas
-      if ((ivnm == NVNUMB(34)).and.(ilela(16) == 0)) then  ! if (ivnm == NVNUMB(34)) 
-        icq(15) = nint(ROBODY(jw,MDBPRL)) / 3600
+      if ((ivnm == VARNO%RR).and.(ilela(16) == 0)) then  ! if (ivnm == VARNO%RR) 
+        icq(15)   = nint(ROBODY(jw,MDBPRL)) / 3600
         ilela(15) = 0
       endif
     enddo boucle_wagon
@@ -137,10 +145,10 @@ boucle_data : do jdata=1,6
       ilela(1:4) = -1
     endif
   
-    write(CL_CENTETE,301) zlat,zlon,idatobs,iheurobs,clindic
-  301 format(2(f11.5,1x),1x,'''',i8.8,i6.6,''' ''',a8,'  ''')
-  write (NULCQ,302) CL_CENTETE,iamend,icq(1:ipass),ilela(1:ipass)
-  302 format(a54,i3,30(1x,i2),30(1x,i2))
+    write(CL_CENTETE,301) zlat, zlon, idatobs, iheurobs, clindic
+    301 format(2(f11.5,1x),1x,'''',i8.8,i6.6,''' ''',a8,'  ''')
+    write (NULCQ,302) CL_CENTETE, iamend, icq(1:ipass), ilela(1:ipass)
+    302 format(a54,i3,30(1x,i2),30(1x,i2))
 
   enddo boucle_obs
 100 continue

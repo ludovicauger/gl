@@ -1,134 +1,137 @@
-SUBROUTINE smos_obsop (kstart,kend,kproma,klevs,kpol,kang,&  ! in    : dimensions, pol, angle  
+SUBROUTINE SMOS_OBSOP (KSTART,KEND,KPROMA,KLEVS,KPOL,KANG,&  ! in    : dimensions, pol, angle  
                       &  yd_smos_phys_fw, yd_smos_tb)        ! in/out: 2d/3d fields, fw TB
 !**** Observation operator (land emission model) for passive microwave TB modelling 
 !     low-frequencies (<20 GHz)
 !     J. Munoz Sabater   ECMWF    Oct 2009
-!     SMOS_OBSOP is called from CALLPAR (ifs/phys_ec/)
+!     SMOS_OBSOP is called from EC_PHYS (ifs/phys_ec/) through smos_screen
 !     Modifications:
 !         June-2010 -- J. Munoz Sabater --- Correct TB from Faraday effect
 !         Oct -2010 -- J. Munoz Sabater --- Add loop over incidence angle, thus
 !                                           an obs is monitored per angular bin and grid point
+!         Nov -2014 -- J. Munoz Sabater --- Mixed-layer surface temperature introduced in the forward operator
 !**** MODULES
 !* KIND     
- use parkind1, only: jpim, jprb
- use yomhook , only: lhook, dr_hook
+ USE PARKIND1, ONLY: JPIM, JPRB
+ USE YOMHOOK , ONLY: LHOOK, DR_HOOK
 !* IFS
- use yomsmos , only: smos_phys_type, smos_tb_type, & 
-                   & smos_active, smos_active_sea
- use yomcmemtypes  
- implicit none
+ USE YOMSMOS , ONLY: SMOS_PHYS_TYPE, SMOS_TB_TYPE, & 
+                   & SMOS_ACTIVE, SMOS_ACTIVE_SEA
+ USE YOMCMEMTYPES  
+ IMPLICIT NONE
 !* Common variables
- integer (kind=jpim)  , intent (in)    :: kstart, kend, kproma, klevs, kpol, kang
- type (smos_phys_type), intent (inout) :: yd_smos_phys_fw (kproma)
- type (smos_tb_type)  , intent (inout) :: yd_smos_tb      (kproma)
+ INTEGER (KIND=JPIM)  , INTENT (IN)    :: KSTART, KEND, KPROMA, KLEVS, KPOL, KANG
+ TYPE (SMOS_PHYS_TYPE), INTENT (INOUT) :: YD_SMOS_PHYS_FW (KPROMA)
+ TYPE (SMOS_TB_TYPE)  , INTENT (INOUT) :: YD_SMOS_TB      (KPROMA)
 ! Local variables
- integer (kind=jpim) :: iprof, inprof, i
- integer (kind=jpim), dimension (kproma) :: jprof
+ INTEGER (KIND=JPIM) :: IPROF, INPROF, I
+ INTEGER (KIND=JPIM), DIMENSION (KPROMA) :: JPROF
 
- real (kind=jprb), dimension (kproma,klevs) :: zphys_sm_fw, zphys_st_fw
- real (kind=jprb), dimension (kproma)   :: zphys_skt_fw, zphys_t2m_fw,&
-        & zphys_sndt_fw, zphys_sndp_fw, zphys_laih_fw,&
-        & zphys_lail_fw, zphys_fch_fw,  zphys_fcl_fw, &
-        & zphys_ang_fw, zphys_or_fw,  zphys_lsm_fw,   &
-        & zphys_far, zphys_geo, zphys_rot_ang
- integer (kind=jpim), dimension (kproma) ::  iphys_vegth_fw, iphys_vegtl_fw, iphys_stp_fw 
- real (kind=jprb), dimension(2)        :: zrad_tb_fw
- real (kind=jprb), dimension(kproma)   :: ztbxx, ztbyy
- REAL(KIND=JPRB),  DIMENSION(kproma,2) :: zoutput
+ REAL (KIND=JPRB), DIMENSION (KPROMA,KLEVS) :: ZPHYS_SM_FW, ZPHYS_ST_FW
+ REAL (KIND=JPRB), DIMENSION (KPROMA)   :: ZPHYS_SKT_FW, ZPHYS_T2M_FW, ZPHYS_TLK_FW,&
+        & ZPHYS_SNDT_FW, ZPHYS_SNDP_FW, ZPHYS_LAIH_FW,&
+        & ZPHYS_LAIL_FW, ZPHYS_FCH_FW,  ZPHYS_FCL_FW, &
+        & ZPHYS_ANG_FW, ZPHYS_OR_FW,  ZPHYS_LSM_FW,   &
+        & ZPHYS_FAR, ZPHYS_GEO, ZPHYS_ROT_ANG
+ INTEGER (KIND=JPIM), DIMENSION (KPROMA) ::  IPHYS_VEGTH_FW, IPHYS_VEGTL_FW, IPHYS_STP_FW 
+ REAL (KIND=JPRB), DIMENSION(2)        :: ZRAD_TB_FW
+ REAL (KIND=JPRB), DIMENSION(KPROMA)   :: ZTBXX, ZTBYY
+ REAL(KIND=JPRB),  DIMENSION(KPROMA,2) :: ZOUTPUT
 
- real(kind=jprb), parameter            :: zpiconv = (3.141592653589793 / 180.)
+ REAL(KIND=JPRB), PARAMETER            :: ZPICONV = (3.141592653589793 / 180.)
 
 ! adjustment variables
- real (kind=jprb) :: zhook_handle
+ REAL (KIND=JPRB) :: ZHOOK_HANDLE
 
 !* INTERFACES
 !#include "cmem_alloc_types.intfb.h" 
 !#include "cmem_main.intfb.h"
 !#include "cmem_dealloc_types.intfb.h"
 
- IF (lhook) CALL dr_hook ('SMOS_OBSOP',0,zhook_handle)
+ IF (LHOOK) CALL DR_HOOK ('SMOS_OBSOP',0,ZHOOK_HANDLE)
    
 !* Extract active profiles
- inprof    = 0
- jprof (:) = 0
+ INPROF    = 0
+ JPROF (:) = 0
 
-  do i = kstart, kend
-    if ( yd_smos_tb (i) % screen (kpol,kang) == smos_active .OR. &
-       & yd_smos_tb (i) % screen (kpol,kang) == smos_active_sea) then 
-     inprof = inprof + 1
-     jprof (inprof) = i
-     zphys_sm_fw    (inprof,1:klevs) = yd_smos_phys_fw (i) % sm (1:klevs)
-     zphys_st_fw    (inprof,1:klevs) = yd_smos_phys_fw (i) % st (1:klevs)
-     zphys_skt_fw   (inprof) = yd_smos_phys_fw (i) % skt
-     zphys_t2m_fw   (inprof) = yd_smos_phys_fw (i) % t2m
-     zphys_sndt_fw  (inprof) = yd_smos_phys_fw (i) % sndt
-     zphys_sndp_fw  (inprof) = yd_smos_phys_fw (i) % sndp
-     zphys_laih_fw  (inprof) = yd_smos_phys_fw (i) % laih
-     zphys_lail_fw  (inprof) = yd_smos_phys_fw (i) % lail
-     zphys_fch_fw   (inprof) = yd_smos_phys_fw (i) % fch
-     zphys_fcl_fw   (inprof) = yd_smos_phys_fw (i) % fcl
-     iphys_vegth_fw (inprof) = yd_smos_phys_fw (i) % vegth
-     iphys_vegtl_fw (inprof) = yd_smos_phys_fw (i) % vegtl
+  DO I = KSTART, KEND
+    IF ( YD_SMOS_TB (I) % SCREEN (KPOL,KANG) == SMOS_ACTIVE .OR. &
+       & YD_SMOS_TB (I) % SCREEN (KPOL,KANG) == SMOS_ACTIVE_SEA) THEN 
+     INPROF = INPROF + 1
+     JPROF (INPROF) = I
+     ZPHYS_SM_FW    (INPROF,1:KLEVS) = YD_SMOS_PHYS_FW (I) % SM (1:KLEVS)
+     ZPHYS_ST_FW    (INPROF,1:KLEVS) = YD_SMOS_PHYS_FW (I) % ST (1:KLEVS)
+     ZPHYS_SKT_FW   (INPROF) = YD_SMOS_PHYS_FW (I) % SKT
+     ZPHYS_T2M_FW   (INPROF) = YD_SMOS_PHYS_FW (I) % T2M
+     ZPHYS_TLK_FW   (INPROF) = YD_SMOS_PHYS_FW (I) % TLK
+     ZPHYS_SNDT_FW  (INPROF) = YD_SMOS_PHYS_FW (I) % SNDT
+     ZPHYS_SNDP_FW  (INPROF) = YD_SMOS_PHYS_FW (I) % SNDP
+     ZPHYS_LAIH_FW  (INPROF) = YD_SMOS_PHYS_FW (I) % LAIH
+     ZPHYS_LAIL_FW  (INPROF) = YD_SMOS_PHYS_FW (I) % LAIL
+     ZPHYS_FCH_FW   (INPROF) = YD_SMOS_PHYS_FW (I) % FCH
+     ZPHYS_FCL_FW   (INPROF) = YD_SMOS_PHYS_FW (I) % FCL
+     IPHYS_VEGTH_FW (INPROF) = YD_SMOS_PHYS_FW (I) % VEGTH
+     IPHYS_VEGTL_FW (INPROF) = YD_SMOS_PHYS_FW (I) % VEGTL
 
-     zphys_or_fw    (inprof) = yd_smos_phys_fw (i) % or
-     zphys_lsm_fw   (inprof) = yd_smos_phys_fw (i) % lsm
-     iphys_stp_fw   (inprof) = yd_smos_phys_fw (i) % stp
+     ZPHYS_OR_FW    (INPROF) = YD_SMOS_PHYS_FW (I) % OR
+     ZPHYS_LSM_FW   (INPROF) = YD_SMOS_PHYS_FW (I) % LSM
+     IPHYS_STP_FW   (INPROF) = YD_SMOS_PHYS_FW (I) % STP
 
-     zphys_ang_fw   (inprof) = yd_smos_tb      (i) % ang (kpol,kang)
-     zphys_far      (inprof) = yd_smos_tb      (i) % far (kpol,kang)
-     zphys_geo      (inprof) = yd_smos_tb      (i) % geo (kpol,kang)
-     zphys_rot_ang  (inprof) = zphys_far (inprof) + zphys_geo (inprof)
-   endif
-  enddo  
+     ZPHYS_ANG_FW   (INPROF) = YD_SMOS_TB      (I) % ANG (KPOL,KANG)
+     ZPHYS_FAR      (INPROF) = YD_SMOS_TB      (I) % FAR (KPOL,KANG)
+     ZPHYS_GEO      (INPROF) = YD_SMOS_TB      (I) % GEO (KPOL,KANG)
+     ZPHYS_ROT_ANG  (INPROF) = ZPHYS_FAR (INPROF) + ZPHYS_GEO (INPROF)
+   ENDIF
+  ENDDO  
 
- if (inprof > 0) then
+ IF (INPROF > 0) THEN
     !* ALLOCATE CMEM variables (enable THREADS saving)
     !  call cmem_alloc_types (inprof, zd_cmem_block)
     !* CALL CMEM
-    do i=1,inprof
-       call cmem_main(klevs,1       ,& ! in: soil levels, profiles
+    DO I=1,INPROF
+       CALL CMEM_MAIN(KLEVS,1       ,& ! in: soil levels, profiles
            ! & zd_cmem_block               ,& ! inout: allocated cmem variables 
-            & zphys_sm_fw    (i,:) ,& ! in: soil moisture 
-            & zphys_st_fw    (i,:) ,& ! in: soil temperature
-            & zphys_skt_fw   (i)   ,& ! in: skin temperature
-            & zphys_t2m_fw   (i)   ,& ! in: 2m temperature
-            & zphys_sndt_fw  (i)   ,& ! in: snow density
-            & zphys_sndp_fw  (i)   ,& ! in: snow depth
-            & zphys_laih_fw  (i)   ,& ! in: LAI high vegetation
-            & zphys_lail_fw  (i)   ,& ! in: LAI low vegetation
-            & zphys_fch_fw   (i)   ,& ! in: fraction cover high vegetation
-            & zphys_fcl_fw   (i)   ,& ! in: fraction cover low vegetation
-            & iphys_vegth_fw (i)   ,& ! in: high vegetation type
-            & iphys_vegtl_fw (i)   ,& ! in: low vegetation type
-            & zphys_or_fw    (i)   ,& ! in: geopotential at surface (orography)
-            & zphys_lsm_fw   (i)   ,& ! in: land-sea mask
-            & iphys_stp_fw   (i)   ,& ! in: soil type
-            & zphys_ang_fw   (i)   ,& ! in: incidence angle
-            & zrad_tb_fw     (:) )    ! out: TB's
+            & ZPHYS_SM_FW    (I,:) ,& ! in: soil moisture 
+            & ZPHYS_ST_FW    (I,:) ,& ! in: soil temperature
+            & ZPHYS_SKT_FW   (I)   ,& ! in: skin temperature
+            & ZPHYS_T2M_FW   (I)   ,& ! in: 2m temperature
+            & ZPHYS_TLK_FW   (I)   ,& ! in: mixed-layer lake temperature
+            & ZPHYS_SNDT_FW  (I)   ,& ! in: snow density
+            & ZPHYS_SNDP_FW  (I)   ,& ! in: snow depth
+            & ZPHYS_LAIH_FW  (I)   ,& ! in: LAI high vegetation
+            & ZPHYS_LAIL_FW  (I)   ,& ! in: LAI low vegetation
+            & ZPHYS_FCH_FW   (I)   ,& ! in: fraction cover high vegetation
+            & ZPHYS_FCL_FW   (I)   ,& ! in: fraction cover low vegetation
+            & IPHYS_VEGTH_FW (I)   ,& ! in: high vegetation type
+            & IPHYS_VEGTL_FW (I)   ,& ! in: low vegetation type
+            & ZPHYS_OR_FW    (I)   ,& ! in: geopotential at surface (orography)
+            & ZPHYS_LSM_FW   (I)   ,& ! in: land-sea mask
+            & IPHYS_STP_FW   (I)   ,& ! in: soil type
+            & ZPHYS_ANG_FW   (I)   ,& ! in: incidence angle
+            & ZRAD_TB_FW     (:) )    ! out: TB's
 
-             zoutput(i,:) = zrad_tb_fw(:)
-    enddo
+             ZOUTPUT(I,:) = ZRAD_TB_FW(:)
+    ENDDO
     !* DEALLOCATE CMEM variables 
     !   call cmem_dealloc_types (zd_cmem_block)
 
    !* Restore to kproma-array     
-   do iprof = 1, inprof
-      i = jprof (iprof)
+   DO IPROF = 1, INPROF
+      I = JPROF (IPROF)
 
        ! Correction from Faraday rotation effect. Produce par [TBXX TBYY]
        ! First approximation 
-         ztbxx(iprof) = cos(zphys_rot_ang(iprof)*zpiconv)**2 * zoutput (iprof,1) + &
-                      & sin(zphys_rot_ang(iprof)*zpiconv)**2 * zoutput (iprof,2)
-         ztbyy(iprof) = sin(zphys_rot_ang(iprof)*zpiconv)**2 * zoutput (iprof,1) + &
-                      & cos(zphys_rot_ang(iprof)*zpiconv)**2 * zoutput (iprof,2)
+         ZTBXX(IPROF) = COS(ZPHYS_ROT_ANG(IPROF)*ZPICONV)**2 * ZOUTPUT (IPROF,1) + &
+                      & SIN(ZPHYS_ROT_ANG(IPROF)*ZPICONV)**2 * ZOUTPUT (IPROF,2)
+         ZTBYY(IPROF) = SIN(ZPHYS_ROT_ANG(IPROF)*ZPICONV)**2 * ZOUTPUT (IPROF,1) + &
+                      & COS(ZPHYS_ROT_ANG(IPROF)*ZPICONV)**2 * ZOUTPUT (IPROF,2)
         
         ! Store forward
-        if (kpol == 0) yd_smos_tb (i) % fw (kpol,kang) = ztbxx (iprof) ! H-pol in antenna
-        if (kpol == 1) yd_smos_tb (i) % fw (kpol,kang) = ztbyy (iprof) ! V-pol in antenna
-   enddo
+        IF (KPOL == 0) YD_SMOS_TB (I) % FW (KPOL,KANG) = ZTBXX (IPROF) ! H-pol in antenna
+        IF (KPOL == 1) YD_SMOS_TB (I) % FW (KPOL,KANG) = ZTBYY (IPROF) ! V-pol in antenna
+   ENDDO
  
- endif
+ ENDIF
        
- IF (lhook) CALL dr_hook ('SMOS_OBSOP',1,zhook_handle)        
+ IF (LHOOK) CALL DR_HOOK ('SMOS_OBSOP',1,ZHOOK_HANDLE)        
     
-END SUBROUTINE smos_obsop
+END SUBROUTINE SMOS_OBSOP

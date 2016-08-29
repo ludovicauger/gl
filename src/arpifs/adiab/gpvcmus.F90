@@ -1,4 +1,4 @@
-SUBROUTINE GPVCMUS(KPROMA,KD,KF,KFLEV,&
+SUBROUTINE GPVCMUS(YDEGEO, KPROMA,KD,KF,KFLEV,&
  & PRCORIC,PGNORDL,PGNORDM,PVCASRSF,PUF,PVF,&
  & PVCMUSF, &
  & PGNORDLCL,PGNORDMCL,PGNORDMCM,PRATATH,PRATATX,&
@@ -141,7 +141,7 @@ SUBROUTINE GPVCMUS(KPROMA,KD,KF,KFLEV,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YEMGEO   , ONLY : ERPK
+USE YEMGEO   , ONLY : TEGEO
 USE YOMCST   , ONLY : RA       ,RG       ,ROMEGA
 USE YOMCT0   , ONLY : LRPLANE
 
@@ -149,6 +149,7 @@ USE YOMCT0   , ONLY : LRPLANE
 
 IMPLICIT NONE
 
+TYPE(TEGEO), INTENT(IN)                 :: YDEGEO
 INTEGER(KIND=JPIM),INTENT(IN)           :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)           :: KFLEV 
 INTEGER(KIND=JPIM),INTENT(IN)           :: KD 
@@ -190,12 +191,13 @@ REAL(KIND=JPRB) :: ZUFL(KPROMA),ZUFM(KPROMA),ZVFL(KPROMA),ZVFM(KPROMA)
 
 LOGICAL :: LLDER
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE 
 
 !     ------------------------------------------------------------------
+!     ------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('GPVCMUS',0,ZHOOK_HANDLE)
-!     ------------------------------------------------------------------
-
+ASSOCIATE(ERPK=>YDEGEO%ERPK)
 ! * Computation of "mu_s" at full levels:
 
 ZUSG=1.0_JPRB/RG
@@ -301,5 +303,7 @@ ENDIF
 
 ! ------------------------------------------------------------------
 
+
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('GPVCMUS',1,ZHOOK_HANDLE)
 END SUBROUTINE GPVCMUS

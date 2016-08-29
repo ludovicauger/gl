@@ -1,4 +1,4 @@
-SUBROUTINE SMPFIL(PDT,KSTEP,LDWIND,PHW,PHW0)
+SUBROUTINE SMPFIL(YDLAP,YDDIM,YDEGEO,YDELAP,PDT,KSTEP,LDWIND,PHW,PHW0)
 
 !**** *SMPFIL* -  Computing simple non-recursive DFI weights
 
@@ -36,23 +36,27 @@ SUBROUTINE SMPFIL(PDT,KSTEP,LDWIND,PHW,PHW0)
 !        P. Termonia : 15-Dec-08 Modifs for SSDFI
 !----------------------------------------------------------------------
 
+USE YOMLAP   , ONLY : TLAP
+USE YOMDIM   , ONLY : TDIM
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LELAM
-USE YOMDIM   , ONLY : NSPEC2, NUMP
-USE YEMLAP   , ONLY : YRLEP
-USE YOMLAP   , ONLY : YRLAP
+USE YEMLAP   , ONLY : TLEP
 USE YOMDFI   , ONLY : RDFIS
-USE YEMGEO   , ONLY : ELX, ELY
+USE YEMGEO   , ONLY : TEGEO
 
 !----------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TLAP) , INTENT(INOUT) :: YDLAP
+TYPE(TDIM) , INTENT(INOUT) :: YDDIM
+TYPE(TEGEO) , INTENT(INOUT) :: YDEGEO
+TYPE(TLEP) , INTENT(INOUT) :: YDELAP
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP 
 LOGICAL           ,INTENT(IN)    :: LDWIND 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDT
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHW(NSPEC2,2*KSTEP+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHW(YDDIM%NSPEC2,2*KSTEP+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHW0(2*KSTEP+1) 
 
 !----------------------------------------------------------------------
@@ -69,8 +73,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !----------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SMPFIL',0,ZHOOK_HANDLE)
 
+IF (LHOOK) CALL DR_HOOK('SMPFIL',0,ZHOOK_HANDLE)
+ASSOCIATE(NSPEC2=>YDDIM%NSPEC2, NUMP=>YDDIM%NUMP, &
+ & ELX=>YDEGEO%ELX, ELY=>YDEGEO%ELY, &
+ & MYMS=>YDLAP%MYMS)
 !----------------------------------------------------------------------
 
 ! Main loop in for the weigths of the mmean fields: 
@@ -120,8 +127,8 @@ IF (LELAM) THEN
   ZPI=2.0_JPRB*ASIN(1.0_JPRB)
   ICNT=0
   DO JMLOC=1,NUMP
-    IM=YRLAP%MYMS(JMLOC)
-    DO JN=0,(YRLEP%NCPL4M(IM)/4)-1
+    IM=MYMS(JMLOC)
+    DO JN=0,(YDELAP%NCPL4M(IM)/4)-1
       ZKAP=2._JPRB*ZPI*SQRT(REAL(IM,JPRB)**2/(ELX**2)+REAL(JN,JPRB)**2/(ELY**2))
       DO JC=1,4
         ICNT=ICNT+1
@@ -175,5 +182,7 @@ ELSE
 ENDIF
 
 !----------------------------------------------------------------------
+
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SMPFIL',1,ZHOOK_HANDLE)
 END SUBROUTINE SMPFIL

@@ -10,7 +10,7 @@ program TestL2B_AMD_SPH
   !    24-Apr-2007 J. de Kloe  phase out the SummaryVars code
   !    16-Jan-2008 J. de Kloe  phase out integer kind i_ 
   !    02-Apr-2009 D. Tan      Input_DSD_Filenames in Init_L2B_AMD_SPH
-  !
+  !    03-Jun-2015 J. de Kloe  adapt to changes in print routines
   !  #] 
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -42,7 +42,8 @@ program TestL2B_AMD_SPH
   ! ignore this error, since it was deliberately added
   !IF (error_flag .ne. no_error) &
   !     call program_abort(error_flag,"Init_L2B_AMD_SPH")
-  call print_L2B_AMD_SPH(test_L2B_AMD_SPH, error_flag)
+  call print_L2B_AMD_SPH(test_L2B_AMD_SPH, prefix="test_L2B_AMD_SPH",&
+                         error_flag=error_flag)
   ! ignore this error, since it was deliberately added
   !IF (error_flag .ne. no_error) &
   !     call program_abort(error_flag,"print_L2B_AMD_SPH")
@@ -53,7 +54,8 @@ program TestL2B_AMD_SPH
   call Init_L2B_AMD_SPH(test_L2B_AMD_SPH, input_dsd_filenames, error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"Init_L2B_AMD_SPH")
-  call print_L2B_AMD_SPH(test_L2B_AMD_SPH, error_flag)
+  call print_L2B_AMD_SPH(test_L2B_AMD_SPH, prefix="test_L2B_AMD_SPH",&
+                         error_flag=error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"print_L2B_AMD_SPH")
 

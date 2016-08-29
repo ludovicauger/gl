@@ -402,7 +402,7 @@ CONTAINS
 #include "facom2.llmoer.h"
 #include "facom2.ixnvms.h"
 
-END SUBROUTINE
+END SUBROUTINE FACOCH_MT64
 
 
 
@@ -427,7 +427,7 @@ IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 CALL FACOCH_MT64                                             &
 &           (FA, KREP, KNUME1, KNUME2, CDPREF, KNIVAU, CDSUFF)
 
-END SUBROUTINE
+END SUBROUTINE FACOCH64
 
 SUBROUTINE FACOCH                                        &
 &           (KREP, KNUME1, KNUME2, CDPREF, KNIVAU, CDSUFF)
@@ -449,7 +449,7 @@ IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 CALL FACOCH_MT                                               &
 &           (FA, KREP, KNUME1, KNUME2, CDPREF, KNIVAU, CDSUFF)
 
-END SUBROUTINE
+END SUBROUTINE FACOCH
 
 SUBROUTINE FACOCH_MT                                         &
 &           (FA, KREP, KNUME1, KNUME2, CDPREF, KNIVAU, CDSUFF)
@@ -480,7 +480,7 @@ CALL FACOCH_MT64                                             &
 
 KREP       = INT (      IREP, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE FACOCH_MT
 
 !INTF KREP            OUT 
 !INTF KNUME1        IN    

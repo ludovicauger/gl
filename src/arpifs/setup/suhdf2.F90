@@ -3,7 +3,7 @@
 #endif
 !OPTION! -O nochg
 !OCL  NOUNROLL,NOPREEX,NOEVAL
-SUBROUTINE SUHDF2
+SUBROUTINE SUHDF2(YDDIM)
 
 !**** *SUHDF2*   - Initialize horizontal diffusion for 2D models (shallow-water, vorticity models)
 
@@ -42,18 +42,18 @@ SUBROUTINE SUHDF2
 !     --------------
 !     ------------------------------------------------------------------
 
+USE YOMDIM   , ONLY : TDIM
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NDLON    ,NSMAX
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDYN   , ONLY : RDIVOR    ,RDIDIV   ,RDISP    ,&
- & REXPDH   ,HDIRVOR  ,HDIRDIV  ,HDIRSP   ,FRANDH   ,LRDISPE_EC
+USE YOMDYN   , ONLY : YRDYN
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TDIM) , INTENT(INOUT) :: YDDIM
 INTEGER(KIND=JPIM) :: JN
 LOGICAL :: LLGRID
 REAL(KIND=JPRB) :: ZEFOLD, ZEFOLV
@@ -70,16 +70,20 @@ REAL(KIND=JPRB) :: PEXPDH
 
 ! * HORIZONTAL DIFFUSION SHAPE FUNCTIONS:
 PDISPE(KN,KMAX,PEXPDH)=( MAX ( 0.0_JPRB ,&
- & (SQRT(REAL(KN*(KN+1),JPRB)/REAL(KMAX*(KMAX+1),JPRB))-FRANDH)&
- & /(1.0_JPRB-FRANDH) ) )**PEXPDH  
+ & (SQRT(REAL(KN*(KN+1),JPRB)/REAL(KMAX*(KMAX+1),JPRB))-YRDYN%FRANDH)&
+ & /(1.0_JPRB-YRDYN%FRANDH) ) )**PEXPDH  
 PDISPVOR(KN,KMAX,PEXPDH)=( MAX ( 0.0_JPRB ,&
  & (SQRT(MAX(0.0_JPRB,REAL(KN*(KN+1)-MIN(REAL(KMAX,JPRB),2.0_JPRB),JPRB) &
  & /REAL(KMAX*(KMAX+1)-MIN(REAL(KMAX,JPRB),2.0_JPRB),JPRB))) &
- & -FRANDH)&
- & /(1.0_JPRB-FRANDH) ) )**PEXPDH  
+ & -YRDYN%FRANDH)&
+ & /(1.0_JPRB-YRDYN%FRANDH) ) )**PEXPDH  
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUHDF2',0,ZHOOK_HANDLE)
+ASSOCIATE(NDLON=>YDDIM%NDLON, NSMAX=>YDDIM%NSMAX, &
+ & FRANDH=>YRDYN%FRANDH, HDIRDIV=>YRDYN%HDIRDIV, HDIRSP=>YRDYN%HDIRSP, &
+ & HDIRVOR=>YRDYN%HDIRVOR, LRDISPE_EC=>YRDYN%LRDISPE_EC, RDIDIV=>YRDYN%RDIDIV, &
+ & RDISP=>YRDYN%RDISP, RDIVOR=>YRDYN%RDIVOR, REXPDH=>YRDYN%REXPDH)
 !     ------------------------------------------------------------------
 
 !*       1.    MAIN HORIZONTAL DIFFUSION.
@@ -152,5 +156,6 @@ WRITE(NULOUT,*) '  E-FOLDING TIME FOR VORTICITY=',ZEFOLV,' AND FOR DIVERGENCE=',
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUHDF2',1,ZHOOK_HANDLE)
 END SUBROUTINE SUHDF2

@@ -1,5 +1,5 @@
-SUBROUTINE DOPPLSIM(KDLEN,KDBDY,KLEN,KDCOUNT,KCOUNT,KPNLV,PUF5,PVF5,&
-  &   PGEOPH5,KDPP,PXPP)
+SUBROUTINE DOPPLSIM(KFLEVG,ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, &
+            & KDLEN,KDBDY,KLEN,KDCOUNT,KCOUNT,KPNLV,PUF5,PVF5,PGEOPH5,PXPP)
 
 !***   DOPPLSIM contain observator operator for
 !      radar radial wind  
@@ -8,33 +8,34 @@ SUBROUTINE DOPPLSIM(KDLEN,KDBDY,KLEN,KDCOUNT,KCOUNT,KPNLV,PUF5,PVF5,&
 !      T. Montmerle 04/04/06 : Some addings
 !      C. Faccani   06/02/08 : Read Beamwidth from odb base instead of constant value
 !      T. Montmerle 17/10/12 : Extract azimuth values from odb base
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
 !      ------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCST   , ONLY : RPI, RA, RG
-USE YOMDIMV  , ONLY : NFLEVG
 USE YOMLUN   , ONLY : NULOUT
 USE YOMANCS  , ONLY : RMDI, RDEGREES, RADIANS
-USE YOMDB
+USE ODB_INTERFACE, ONLY: AVIEW
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN) :: KFLEVG
+TYPE(AVIEW), INTENT(INOUT)    :: ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU 
 INTEGER(KIND=JPIM),INTENT(IN) :: KDLEN,KDBDY,KLEN,KDCOUNT
-INTEGER(KIND=JPIM),INTENT(IN) :: KDPP
 INTEGER(KIND=JPIM),INTENT(IN),DIMENSION(KDLEN) :: KCOUNT
 INTEGER(KIND=JPIM),INTENT(IN),DIMENSION(KDLEN,KDBDY) :: KPNLV
 
-REAL(KIND=JPRB),INTENT(IN),   DIMENSION(KDLEN,0:NFLEVG)     :: PUF5,PVF5
-REAL(KIND=JPRB),INTENT(OUT),  DIMENSION(KDLEN,KDCOUNT,KDPP) :: PXPP
-REAL(KIND=JPRB),INTENT(IN),   DIMENSION(KDLEN,0:NFLEVG)       :: PGEOPH5
+REAL(KIND=JPRB),INTENT(IN),   DIMENSION(KDLEN,KFLEVG)  :: PUF5,PVF5
+REAL(KIND=JPRB),INTENT(OUT),  DIMENSION(KDLEN,KDCOUNT)   :: PXPP
+REAL(KIND=JPRB),INTENT(IN),   DIMENSION(KDLEN,0:KFLEVG)  :: PGEOPH5
 REAL(KIND=JPRB)               :: ZHOOK_HANDLE
 
-REAL(KIND=JPRB),DIMENSION(KDLEN,NFLEVG) :: ZDOPW  ! radial velocity
+REAL(KIND=JPRB),DIMENSION(KDLEN,KFLEVG) :: ZDOPW  ! radial velocity
 REAL(KIND=JPRB) :: ZDTHETA ! beamwidth
 REAL(KIND=JPRB) :: ZTEMP1,ZTEMP2
-REAL(KIND=JPRB),DIMENSION(NFLEVG) :: ZTHETA ! angle at each model level 
+REAL(KIND=JPRB),DIMENSION(KFLEVG) :: ZTHETA ! angle at each model level 
 INTEGER(KIND=JPIM) :: JLEN,JCOUNT,JLEV,JI ! loop dummy counters for column, obs, level and working arrays
 INTEGER(KIND=JPIM) :: ILEVTOP             ! Maximum model vertical level for radial wind computation
 INTEGER(KIND=JPIM) :: IMIN,IMAX,IBODY ! min and max levels for vertical interpolation 
@@ -47,7 +48,6 @@ REAL(KIND=JPRB)  :: ZSTALT,ZANTENHT ! radar station altitude and antena height
 REAL(KIND=JPRB)  :: ZDISTANCE,ZELEV,ZAZIM
 REAL(KIND=JPRB)  :: ZALPHA          ! angle entre la verticale du radar
                                     ! et la verticale au pixel vent radar 
-#include "openmp_obs.h"
 
 !      ------------------------------------------------------------------------
 
@@ -65,7 +65,7 @@ WRITE(NULOUT,*) "====>> DOPPLSIM"
 ZRAE=4._JPRB/3._JPRB*RA    ! Earth's effective radius
 ILEVTOP=17
 ZDOPW(:,:)=0._JPRB
-PXPP(:,:,:)=RMDI
+PXPP(:,:)=RMDI
 ZTHETA(:)=RPI/2._JPRB
 
 !      ------------------------------------------------------------------------
@@ -76,23 +76,23 @@ ZTHETA(:)=RPI/2._JPRB
 DO JLEN=1,KLEN ! loop over model columns of observations
 
    IF(JLEN == 1) THEN
-      WRITE(NULOUT,*) "Radar to be simulated: ",SATHDR(JLEN,MDB_IDENT_AT_RADAR_STATION)
-      WRITE(NULOUT,*) "Beamwidth:",SATHDR(JLEN,MDB_BEAMWIDTH_AT_RADAR_STATION)
+      WRITE(NULOUT,*) "Radar to be simulated: ",SATHDR%DATA(JLEN,SATHDR%IDENT_AT_RADAR_STATION)
+      WRITE(NULOUT,*) "Beamwidth:",SATHDR%DATA(JLEN,SATHDR%BEAMWIDTH_AT_RADAR_STATION)
    ENDIF
-   WRITE(NULOUT,*) JLEN,SATHDR(JLEN,MDB_IDENT_AT_RADAR_STATION)
+   WRITE(NULOUT,*) JLEN,SATHDR%DATA(JLEN,SATHDR%IDENT_AT_RADAR_STATION)
    CALL FLUSH(NULOUT)
-   ZSTALT=SATHDR(JLEN,MDB_STALT_AT_RADAR_STATION)
-   ZANTENHT=SATHDR(JLEN,MDB_ANTENHT_AT_RADAR_STATION)
-   ZDTHETA=SATHDR(JLEN,MDB_BEAMWIDTH_AT_RADAR_STATION) ! en degres
+   ZSTALT=SATHDR%DATA(JLEN,SATHDR%STALT_AT_RADAR_STATION)
+   ZANTENHT=SATHDR%DATA(JLEN,SATHDR%ANTENHT_AT_RADAR_STATION)
+   ZDTHETA=SATHDR%DATA(JLEN,SATHDR%BEAMWIDTH_AT_RADAR_STATION) ! en degres
 
    IF (KCOUNT(JLEN) >= 1) THEN
       DO JCOUNT=1,KCOUNT(JLEN) ! loop over each observation data
 
-         IBODY = MLNKH2B(JLEN) + KPNLV(JLEN,JCOUNT) -1
+         IBODY = ROBODY%MLNKH2B(JLEN) + KPNLV(JLEN,JCOUNT) -1
 
-         ZDISTANCE=SATBODY(IBODY,MDB_DISTANCE_AT_RADAR_BODY)
-         ZELEV=SATBODY(IBODY,MDB_ELEVATION_AT_RADAR_BODY)*RADIANS
-         ZAZIM=SATBODY(IBODY,MDB_AZIMUTH_AT_RADAR_BODY)*RADIANS
+         ZDISTANCE=SATBODY%DATA(IBODY,SATBODY%DISTANCE_AT_RADAR_BODY)
+         ZELEV=SATBODY%DATA(IBODY,SATBODY%ELEVATION_AT_RADAR_BODY)*RADIANS
+         ZAZIM=SATBODY%DATA(IBODY,SATBODY%AZIMUTH_AT_RADAR_BODY)*RADIANS
 
 !* Angle of the horizontal radial wind with the ray path + earth curvature
          ZALPHA = ATAN(ZDISTANCE*COS(ZELEV)/&
@@ -101,14 +101,14 @@ DO JLEN=1,KLEN ! loop over model columns of observations
 !* Weight doppler radial winds over the vertical (Gaussian)
          IMIN=1
          IMAX=1
-         DO JLEV=ILEVTOP,NFLEVG
+         DO JLEV=ILEVTOP,KFLEVG
             ZDOPW(JLEN,JLEV)=PUF5(JLEN,JLEV)*SIN(ZAZIM) + PVF5(JLEN,JLEV)*COS(ZAZIM)
             ZDOPW(JLEN,JLEV)=ZDOPW(JLEN,JLEV)*COS(ZELEV + ZALPHA)
 
             IF(ZDISTANCE > 0.) THEN
 
             IF ( ABS(( (PGEOPH5(JLEN,JLEV)/RG-ZSTALT-ZANTENHT+ZRAE)**2 &
-                &  - ZDISTANCE**2-ZRAE**2)/2._JPRB/ZDISTANCE/ZRAE) < 1._JPRB) then
+                &  - ZDISTANCE**2-ZRAE**2)/2._JPRB/ZDISTANCE/ZRAE) < 1._JPRB) THEN
 
                ZTHETA(JLEV)=&
              &  ASIN(((PGEOPH5(JLEN,JLEV)/RG-ZSTALT-ZANTENHT+ZRAE)**2 &
@@ -127,7 +127,7 @@ DO JLEN=1,KLEN ! loop over model columns of observations
             IF((ZTHETA(JLEV)*RDEGREES) >= .5_JPRB*ZCOEF*ZDTHETA) IMIN=JLEV
             IF((ZTHETA(JLEV)*RDEGREES) >= (-0.5_JPRB)*ZCOEF*ZDTHETA) IMAX=JLEV
          ENDDO
-!         WRITE(NULOUT,*)'LAT:',ROBHDR(JLEN,MDBLAT)*RDEGREES," LON:",ROBHDR(JLEN,MDBLON)*RDEGREES
+!         WRITE(NULOUT,*)'LAT:',ROBHDR%DATA(JLEN,ROBHDR%LAT_AT_HDR)*RDEGREES," LON:",ROBHDR%DATA(JLEN,ROBHDR%LON_AT_HDR)*RDEGREES
 !         WRITE(NULOUT,*)'DIST:',ZDISTANCE
 !         WRITE(NULOUT,*)'IMIN=',IMIN, 'IMAX=',IMAX
 !         CALL FLUSH(NULOUT)
@@ -154,8 +154,8 @@ DO JLEN=1,KLEN ! loop over model columns of observations
             ENDDO
 
 !* Final radial wind
-            PXPP(JLEN,JCOUNT,1)= - ZTEMP1/ZTEMP2
-!            WRITE(NULOUT,*) "Vr_1:",PXPP(JLEN,JCOUNT,1)
+            PXPP(JLEN,JCOUNT)= - ZTEMP1/ZTEMP2
+!            WRITE(NULOUT,*) "Vr_1:",PXPP(JLEN,JCOUNT)
          ELSE
             WRITE(NULOUT,*)"!!!! PB Calcul IMIN IMAX !!!!!!!!!!!!!!"
             WRITE(NULOUT,*)"IMIN=",IMIN, "IMAX=",IMAX
@@ -166,7 +166,5 @@ DO JLEN=1,KLEN ! loop over model columns of observations
 ENDDO
 
 IF (LHOOK) CALL DR_HOOK('DOPPLSIM',1,ZHOOK_HANDLE)
-
-#include "openmp_obs_undef.h"
 
 END SUBROUTINE DOPPLSIM

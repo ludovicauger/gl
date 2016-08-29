@@ -1,44 +1,46 @@
 !> Handle trajectory for observation operators (aka GOM5)
 
-module obstraj_mod
+MODULE OBSTRAJ_MOD
 
-use parkind1, only: jprb, jpim
-use yomhook,  only: lhook, dr_hook
-USE yomlun,   ONLY: NULERR
-USE GOM_MOD, ONLY: TYPE_GOM, GOM_DESTROY
+USE PARKIND1, ONLY: JPRB, JPIM
+USE YOMHOOK,  ONLY: LHOOK, DR_HOOK
+USE YOMLUN,   ONLY: NULERR
+USE GOM4OOPS_MOD, ONLY: TYPE_GOM4OOPS
+USE GOM_MOD, ONLY: GOM_DESTROY
 
-implicit none
-private
-public :: obstraj, obstraj_setup, obstraj_delete
+IMPLICIT NONE
+PRIVATE
+PUBLIC :: OBSTRAJ, OBSTRAJ_SETUP, OBSTRAJ_DELETE
 
 ! ------------------------------------------------------------------------------
 
 TYPE OBSTRAJ
-  TYPE(TYPE_GOM), POINTER :: GOM5
+  TYPE(TYPE_GOM4OOPS), POINTER :: GOM5
 END TYPE OBSTRAJ
 
 ! ------------------------------------------------------------------------------
 
-integer, save :: icount = 0
+INTEGER, SAVE :: ICOUNT = 0
 
 ! ------------------------------------------------------------------------------
-contains
+CONTAINS
 ! ------------------------------------------------------------------------------
 
 SUBROUTINE OBSTRAJ_SETUP(SELF)
 IMPLICIT NONE
-TYPE(OBSTRAJ), INTENT(INOUT) :: SELF
+TYPE(OBSTRAJ),  INTENT(INOUT) :: SELF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "gom_setup.intfb.h"
+!#include "sugoms.intfb.h"
 #include "abor1.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('OBSTRAJ_MOD:OBSTRAJ_SETUP',0,ZHOOK_HANDLE)
 
-icount=icount+1
-if (icount>1) CALL ABOR1('OBSTRAJ_MOD:OBSTRAJ_SETUP: Only one GOM5 in IFS')
+ICOUNT=ICOUNT+1
+!IF (ICOUNT>1) CALL ABOR1('OBSTRAJ_MOD:OBSTRAJ_SETUP: Only one GOM5 in IFS')
 ALLOCATE(SELF%GOM5)
-CALL GOM_SETUP(SELF%GOM5)
+SELF%GOM5%LLINEAR=.FALSE.
+SELF%GOM5%LNEED_SETUP=.TRUE.
 
 IF (LHOOK) CALL DR_HOOK('OBSTRAJ_MOD:OBSTRAJ_SETUP',1,ZHOOK_HANDLE)
 END SUBROUTINE OBSTRAJ_SETUP
@@ -54,10 +56,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('OBSTRAJ_MOD:OBSTRAJ_DELETE',0,ZHOOK_HANDLE)
 
-icount=icount-1
-if (icount<0) CALL ABOR1('OBSTRAJ_MOD:OBSTRAJ_DELETE: icount<0')
+ICOUNT=ICOUNT-1
+IF (ICOUNT<0) CALL ABOR1('OBSTRAJ_MOD:OBSTRAJ_DELETE: icount<0')
 WRITE(NULERR,*)'OBSTRAJ_MOD:OBSTRAJ_DELETE: Cannot delete GOM5 in IFS'
-CALL GOM_DESTROY(SELF%GOM5) ! AJGDB Does this fix the memory leak?
+CALL GOM_DESTROY(SELF%GOM5%GOM) ! AJGDB Does this fix the memory leak?
 NULLIFY(SELF%GOM5) ! **** Memory leak ****
 
 IF (LHOOK) CALL DR_HOOK('OBSTRAJ_MOD:OBSTRAJ_DELETE',1,ZHOOK_HANDLE)
@@ -65,4 +67,4 @@ END SUBROUTINE OBSTRAJ_DELETE
 
 ! ------------------------------------------------------------------------------
 
-end module obstraj_mod
+END MODULE OBSTRAJ_MOD

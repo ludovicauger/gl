@@ -108,7 +108,8 @@ MODULE YOMCMEMPAR
 ! CFINOUT   C : File format for input/output files: 'netcdf','grib,'ascii'
 
 !NAMERAD:
-! THETA    R : REAL: Incidence angle (in degres)
+! THETA    R : REAL: Incidence angle (in degres)  --> NOT HERE TO AVOID MIX WITH OTHER INC ANGLES
+!                                                 --> J. Munoz Sabater -  Sept 2012
 ! FGHZ     R : REAL: Microwave frequency in Ghz
 
 ! NAMELEV:
@@ -138,32 +139,29 @@ LOGICAL                   :: LOMASK_OCEAN       !! For ocean masking in case no 
 LOGICAL                   :: LOMASK_AUTO       !! For masking in case of wrong input data 
 CHARACTER(LEN=JPCHARLEN) ::  CFINOUT        !! Input/output file format
 
-REAL(KIND = JPRB) :: fghz        
-REAL(KIND = JPRB) :: theta      
+REAL(KIND = JPRB) :: FGHZ        
 
-INTEGER(KIND=JPIM) :: nlay_soil
-INTEGER(KIND=JPIM) :: nobs_atm 
-
+INTEGER(KIND=JPIM) :: NLAY_SOIL
+INTEGER(KIND=JPIM) :: NOBS_ATM 
 
 
-REAL(KIND = JPRB) :: ip_sal_soil
-REAL(KIND = JPRB) :: ip_rgh_surf
-REAL(KIND = JPRB) :: ip_wcveg(2)
-REAL(KIND = JPRB) :: ip_Q
 
-REAL(KIND = JPRB) :: f
-REAL(KIND = JPRB) :: costheta
-REAL(KIND = JPRB) :: sintheta
-REAL(KIND = JPRB) :: lam
-REAL(KIND = JPRB) :: k
-REAL(KIND = JPRB) :: lamcm
-REAL(KIND = JPRB) :: kcm
-REAL(KIND = JPRB) :: omega
+REAL(KIND = JPRB) :: IP_SAL_SOIL
+REAL(KIND = JPRB) :: IP_RGH_SURF
+REAL(KIND = JPRB) :: IP_WCVEG(2)
+REAL(KIND = JPRB) :: IP_Q
 
-REAL(KIND = JPRB) :: c
-REAL(KIND = JPRB) :: tfreeze
-REAL(KIND = JPRB) :: rhowat
-REAL(KIND = JPRB) :: pi
+REAL(KIND = JPRB) :: F
+REAL(KIND = JPRB) :: LAM
+REAL(KIND = JPRB) :: K
+REAL(KIND = JPRB) :: LAMCM
+REAL(KIND = JPRB) :: KCM
+REAL(KIND = JPRB) :: OMEGA
+
+REAL(KIND = JPRB) :: C
+REAL(KIND = JPRB) :: TFREEZE
+REAL(KIND = JPRB) :: RHOWAT
+REAL(KIND = JPRB) :: PI
 REAL(KIND = JPRB) :: PPG 
 
 

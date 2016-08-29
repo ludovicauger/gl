@@ -50,7 +50,7 @@ USE PARKIND1, ONLY: JPIM, JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG
-USE YOMPHY2  , ONLY : TSPHY
+USE YOMPHY2  , ONLY : YRPHY2
 
 !-----------------------------------------------------------------------
 
@@ -73,6 +73,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACCORRNEG',0,ZHOOK_HANDLE)
+ASSOCIATE(TSPHY=>YRPHY2%TSPHY)
 !-----------------------------------------------------------------------
 
 !-------------------------------------------------
@@ -94,5 +95,6 @@ DO JLEV=KTDIA,KLEV
 ENDDO
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACCORRNEG',1,ZHOOK_HANDLE)
 END SUBROUTINE ACCORRNEG

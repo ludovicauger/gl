@@ -1,4 +1,4 @@
-MODULE distributed_vectors_mix
+MODULE DISTRIBUTED_VECTORS_MIX
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
@@ -83,849 +83,849 @@ USE MPL_MODULE
 IMPLICIT NONE
 
 PRIVATE
-PUBLIC  distributed_vector, allocate_vector, deallocate_vector,&
-        &ndv_chunk_size, ASSIGNMENT(=), OPERATOR(+), OPERATOR(-),&
+PUBLIC  DISTRIBUTED_VECTOR, ALLOCATE_VECTOR, DEALLOCATE_VECTOR,&
+        &NDV_CHUNK_SIZE, ASSIGNMENT(=), OPERATOR(+), OPERATOR(-),&
         &OPERATOR(*), OPERATOR(/), OPERATOR(**), DOT_PRODUCT,&
-        &dvsection,&
-        &SUM,MAXVAL,SQRT,setup_distvec,scatter_vector,gather_vector
+        &DVSECTION,&
+        &SUM,MAXVAL,SQRT,SETUP_DISTVEC,SCATTER_VECTOR,GATHER_VECTOR
 
-INTEGER(KIND=JPIM) :: ndv_chunk_size
-INTEGER(KIND=JPIM) :: nproc,myproc,mintet,mrealt,MT_distributed_vector
-INTEGER(KIND=JPIM) ,ALLOCATABLE :: nprcids(:)
+INTEGER(KIND=JPIM) :: NDV_CHUNK_SIZE
+INTEGER(KIND=JPIM) :: NPROC,MYPROC,MINTET,MREALT,MT_DISTRIBUTED_VECTOR
+INTEGER(KIND=JPIM) ,ALLOCATABLE :: NPRCIDS(:)
 INTEGER(KIND=JPIM),PARAMETER :: JPSETUP=77777
 
-TYPE distributed_vector
-REAL(KIND=JPRB), POINTER :: local(:)
-INTEGER(KIND=JPIM)       :: global_length,local_start,local_end,nchnks
-INTEGER(KIND=JPIM)       :: msetup
-END TYPE distributed_vector
+TYPE DISTRIBUTED_VECTOR
+REAL(KIND=JPRB), POINTER :: LOCAL(:)
+INTEGER(KIND=JPIM)       :: GLOBAL_LENGTH,LOCAL_START,LOCAL_END,NCHNKS
+INTEGER(KIND=JPIM)       :: MSETUP
+END TYPE DISTRIBUTED_VECTOR
 
 INTERFACE ASSIGNMENT (=)
-MODULE PROCEDURE assign_ar_dv, assign_dv_ar,assign_dv_dv, assign_scalar_dv
+MODULE PROCEDURE ASSIGN_AR_DV, ASSIGN_DV_AR,ASSIGN_DV_DV, ASSIGN_SCALAR_DV
 END INTERFACE
 
 INTERFACE OPERATOR (*)
-MODULE PROCEDURE multiply_ar_dv, multiply_dv_ar,&
-                   &multiply_dv_dv, multiply_scalar_dv,&
-                   &multiply_dv_scalar
+MODULE PROCEDURE MULTIPLY_AR_DV, MULTIPLY_DV_AR,&
+                   &MULTIPLY_DV_DV, MULTIPLY_SCALAR_DV,&
+                   &MULTIPLY_DV_SCALAR
 END INTERFACE
 
 INTERFACE OPERATOR (+)
-MODULE PROCEDURE add_ar_dv, add_dv_ar,&
-                   &add_dv_dv, add_scalar_dv,&
-                   &add_dv_scalar
+MODULE PROCEDURE ADD_AR_DV, ADD_DV_AR,&
+                   &ADD_DV_DV, ADD_SCALAR_DV,&
+                   &ADD_DV_SCALAR
 END INTERFACE
 
 INTERFACE OPERATOR (-)
-MODULE PROCEDURE subtract_ar_dv, subtract_dv_ar,&
-                   &subtract_dv_dv, subtract_scalar_dv,&
-                   &subtract_dv_scalar, negate_dv
+MODULE PROCEDURE SUBTRACT_AR_DV, SUBTRACT_DV_AR,&
+                   &SUBTRACT_DV_DV, SUBTRACT_SCALAR_DV,&
+                   &SUBTRACT_DV_SCALAR, NEGATE_DV
 END INTERFACE
 
 INTERFACE OPERATOR (/)
-MODULE PROCEDURE divide_ar_dv, divide_dv_ar,&
-                   &divide_dv_dv, divide_scalar_dv,&
-                   &divide_dv_scalar
+MODULE PROCEDURE DIVIDE_AR_DV, DIVIDE_DV_AR,&
+                   &DIVIDE_DV_DV, DIVIDE_SCALAR_DV,&
+                   &DIVIDE_DV_SCALAR
 END INTERFACE
 
 INTERFACE OPERATOR (**)
-MODULE PROCEDURE power_ar_dv, power_dv_ar,&
-                   &power_dv_dv, power_scalar_dv,&
-                   &power_dv_scalar
+MODULE PROCEDURE POWER_AR_DV, POWER_DV_AR,&
+                   &POWER_DV_DV, POWER_SCALAR_DV,&
+                   &POWER_DV_SCALAR
 END INTERFACE
 
 INTERFACE DOT_PRODUCT
-MODULE PROCEDURE dot_product_dv_dv, dot_product_dv_ar,dot_product_ar_dv
+MODULE PROCEDURE DOT_PRODUCT_DV_DV, DOT_PRODUCT_DV_AR,DOT_PRODUCT_AR_DV
 END INTERFACE
 
 INTERFACE SCATTER_VECTOR
-MODULE PROCEDURE scatter_vector_dv, scatter_vector_ar
+MODULE PROCEDURE SCATTER_VECTOR_DV, SCATTER_VECTOR_AR
 END INTERFACE
 
 INTERFACE SUM
-MODULE PROCEDURE sum_dv
+MODULE PROCEDURE SUM_DV
 END INTERFACE
 
 INTERFACE MAXVAL
-MODULE PROCEDURE maxval_dv
+MODULE PROCEDURE MAXVAL_DV
 END INTERFACE
 
 INTERFACE SQRT
-MODULE PROCEDURE sqrt_dv
+MODULE PROCEDURE SQRT_DV
 END INTERFACE
 
 ! module procedures:
 
 CONTAINS
-SUBROUTINE setup_distvec(kproc,kyproc,kintet,krealt,ktag,&
-   &kdv_chunk_size,kprcids)
-INTEGER(KIND=JPIM) :: kproc,kyproc,kintet,krealt,ktag,kdv_chunk_size
-INTEGER(KIND=JPIM) :: kprcids(kproc)
+SUBROUTINE SETUP_DISTVEC(KPROC,KYPROC,KINTET,KREALT,KTAG,&
+   &KDV_CHUNK_SIZE,KPRCIDS)
+INTEGER(KIND=JPIM) :: KPROC,KYPROC,KINTET,KREALT,KTAG,KDV_CHUNK_SIZE
+INTEGER(KIND=JPIM) :: KPRCIDS(KPROC)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:SETUP_DISTVEC',0,ZHOOK_HANDLE)
-ALLOCATE(nprcids(kproc))
-nproc=kproc
-myproc=kyproc
-mintet=kintet
-mrealt=krealt
-MT_distributed_vector=ktag
-ndv_chunk_size=kdv_chunk_size
-nprcids(:)=kprcids(:)
+ALLOCATE(NPRCIDS(KPROC))
+NPROC=KPROC
+MYPROC=KYPROC
+MINTET=KINTET
+MREALT=KREALT
+MT_DISTRIBUTED_VECTOR=KTAG
+NDV_CHUNK_SIZE=KDV_CHUNK_SIZE
+NPRCIDS(:)=KPRCIDS(:)
 
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:SETUP_DISTVEC',1,ZHOOK_HANDLE)
-end SUBROUTINE setup_distvec
+END SUBROUTINE SETUP_DISTVEC
 
-INTEGER(KIND=JPIM) FUNCTION nchunks (klen)
-INTEGER(KIND=JPIM), INTENT(IN) :: klen
+INTEGER(KIND=JPIM) FUNCTION NCHUNKS (KLEN)
+INTEGER(KIND=JPIM), INTENT(IN) :: KLEN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:NCHUNKS',0,ZHOOK_HANDLE)
-nchunks = (klen+ndv_chunk_size-1)/ndv_chunk_size
+NCHUNKS = (KLEN+NDV_CHUNK_SIZE-1)/NDV_CHUNK_SIZE
 
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:NCHUNKS',1,ZHOOK_HANDLE)
-END FUNCTION nchunks
+END FUNCTION NCHUNKS
 
-INTEGER(KIND=JPIM) FUNCTION jend (kproc,klen)
-INTEGER(KIND=JPIM), INTENT(IN) :: kproc,klen
+INTEGER(KIND=JPIM) FUNCTION JEND (KPROC,KLEN)
+INTEGER(KIND=JPIM), INTENT(IN) :: KPROC,KLEN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:JEND',0,ZHOOK_HANDLE)
-jend = MIN(  ndv_chunk_size &
-                &*NINT( REAL(kproc)&
-                      &*(REAL(nchunks(klen))/REAL(NPROC)))&
-               &,klen)
+JEND = MIN(  NDV_CHUNK_SIZE &
+                &*NINT( REAL(KPROC)&
+                      &*(REAL(NCHUNKS(KLEN))/REAL(NPROC)))&
+               &,KLEN)
 
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:JEND',1,ZHOOK_HANDLE)
-END FUNCTION jend
+END FUNCTION JEND
 
-INTEGER(KIND=JPIM) FUNCTION jstart (kproc,klen)
-INTEGER(KIND=JPIM), INTENT(IN) :: kproc,klen
+INTEGER(KIND=JPIM) FUNCTION JSTART (KPROC,KLEN)
+INTEGER(KIND=JPIM), INTENT(IN) :: KPROC,KLEN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:JSTART',0,ZHOOK_HANDLE)
-jstart = 1+jend(kproc-1,klen)
+JSTART = 1+JEND(KPROC-1,KLEN)
 
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:JSTART',1,ZHOOK_HANDLE)
-END FUNCTION jstart
+END FUNCTION JSTART
 
-SUBROUTINE allocate_vector (handle,klen)
+SUBROUTINE ALLOCATE_VECTOR (HANDLE,KLEN)
 
 !         allocate storage for the distributed vector
 
-TYPE (distributed_vector), INTENT(OUT) :: handle
-INTEGER(KIND=JPIM), INTENT(IN)  :: klen
+TYPE (DISTRIBUTED_VECTOR), INTENT(OUT) :: HANDLE
+INTEGER(KIND=JPIM), INTENT(IN)  :: KLEN
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:ALLOCATE_VECTOR',0,ZHOOK_HANDLE)
-IF(nchunks(klen) < nproc) CALL ABOR1&
+IF(NCHUNKS(KLEN) < NPROC) CALL ABOR1&
  & ('ALLOCATE_VECTOR : NCHUNKS<NPROC, REDUCE CHUNK SIZE!')
   
-handle%global_length = klen
-handle%local_start   = jstart(MYPROC,klen)
-handle%local_end     = jend  (MYPROC,klen)
-handle%nchnks  = nchunks(klen)
-handle%msetup = jpsetup
+HANDLE%GLOBAL_LENGTH = KLEN
+HANDLE%LOCAL_START   = JSTART(MYPROC,KLEN)
+HANDLE%LOCAL_END     = JEND  (MYPROC,KLEN)
+HANDLE%NCHNKS  = NCHUNKS(KLEN)
+HANDLE%MSETUP = JPSETUP
 
-ALLOCATE (handle%local(handle%local_start:handle%local_end))
+ALLOCATE (HANDLE%LOCAL(HANDLE%LOCAL_START:HANDLE%LOCAL_END))
 
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:ALLOCATE_VECTOR',1,ZHOOK_HANDLE)
-END SUBROUTINE allocate_vector
+END SUBROUTINE ALLOCATE_VECTOR
 
-SUBROUTINE deallocate_vector (handle)
+SUBROUTINE DEALLOCATE_VECTOR (HANDLE)
 
 !         deallocate storage for the distributed array
 
-TYPE (distributed_vector), INTENT(OUT) :: handle
+TYPE (DISTRIBUTED_VECTOR), INTENT(OUT) :: HANDLE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:DEALLOCATE_VECTOR',0,ZHOOK_HANDLE)
-DEALLOCATE (handle%local)
-handle%msetup = 0
+DEALLOCATE (HANDLE%LOCAL)
+HANDLE%MSETUP = 0
 
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:DEALLOCATE_VECTOR',1,ZHOOK_HANDLE)
-END SUBROUTINE deallocate_vector
+END SUBROUTINE DEALLOCATE_VECTOR
 
-SUBROUTINE assign_ar_dv (handle,pvec)
+SUBROUTINE ASSIGN_AR_DV (HANDLE,PVEC)
 
 !         copy array to the distributed_vector
 
-REAL(KIND=JPRB),                      INTENT(IN)    :: pvec(:)
-TYPE (distributed_vector), INTENT(INOUT) :: handle
+REAL(KIND=JPRB),                      INTENT(IN)    :: PVEC(:)
+TYPE (DISTRIBUTED_VECTOR), INTENT(INOUT) :: HANDLE
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:ASSIGN_AR_DV',0,ZHOOK_HANDLE)
-if (handle%msetup /= jpsetup)&
-     &call ABOR1 ('error: store to unallocated distributed_vector')
+IF (HANDLE%MSETUP /= JPSETUP)&
+     &CALL ABOR1 ('error: store to unallocated distributed_vector')
 
-if (SIZE(pvec) == SIZE(handle%local)) then
-  handle%local(:) = pvec(:)
-else if (SIZE(pvec) == handle%global_length) then
-  handle%local(:) = pvec(handle%local_start:handle%local_end)
-else
-  call ABOR1 ('error: distributed_vector size mismatch')
-endif
+IF (SIZE(PVEC) == SIZE(HANDLE%LOCAL)) THEN
+  HANDLE%LOCAL(:) = PVEC(:)
+ELSE IF (SIZE(PVEC) == HANDLE%GLOBAL_LENGTH) THEN
+  HANDLE%LOCAL(:) = PVEC(HANDLE%LOCAL_START:HANDLE%LOCAL_END)
+ELSE
+  CALL ABOR1 ('error: distributed_vector size mismatch')
+ENDIF
 
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:ASSIGN_AR_DV',1,ZHOOK_HANDLE)
-END SUBROUTINE assign_ar_dv
+END SUBROUTINE ASSIGN_AR_DV
 
-FUNCTION multiply_ar_dv (pvec,handle)
+FUNCTION MULTIPLY_AR_DV (PVEC,HANDLE)
 
 !         multiply array and distributed_vector
 
-REAL(KIND=JPRB),                      INTENT(IN) :: pvec(:)
-TYPE (distributed_vector), INTENT(IN) :: handle
-REAL(KIND=JPRB), DIMENSION(handle%local_start:handle%local_end) ::multiply_ar_dv
+REAL(KIND=JPRB),                      INTENT(IN) :: PVEC(:)
+TYPE (DISTRIBUTED_VECTOR), INTENT(IN) :: HANDLE
+REAL(KIND=JPRB), DIMENSION(HANDLE%LOCAL_START:HANDLE%LOCAL_END) ::MULTIPLY_AR_DV
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:MULTIPLY_AR_DV',0,ZHOOK_HANDLE)
-if (handle%msetup /= jpsetup)&
-     &call ABOR1 ('error: multiply unallocated distributed_vector')
+IF (HANDLE%MSETUP /= JPSETUP)&
+     &CALL ABOR1 ('error: multiply unallocated distributed_vector')
 
-if (SIZE(pvec) == SIZE(handle%local)) then
-  multiply_ar_dv = pvec(:) * handle%local(:)
-else if (SIZE(pvec) == handle%global_length) then
-  multiply_ar_dv =&
-   &pvec(handle%local_start:handle%local_end)*handle%local(:)
-else
-  call ABOR1 ('error: distributed_vector size mismatch')
-endif
+IF (SIZE(PVEC) == SIZE(HANDLE%LOCAL)) THEN
+  MULTIPLY_AR_DV = PVEC(:) * HANDLE%LOCAL(:)
+ELSE IF (SIZE(PVEC) == HANDLE%GLOBAL_LENGTH) THEN
+  MULTIPLY_AR_DV =&
+   &PVEC(HANDLE%LOCAL_START:HANDLE%LOCAL_END)*HANDLE%LOCAL(:)
+ELSE
+  CALL ABOR1 ('error: distributed_vector size mismatch')
+ENDIF
 
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:MULTIPLY_AR_DV',1,ZHOOK_HANDLE)
-END FUNCTION multiply_ar_dv
+END FUNCTION MULTIPLY_AR_DV
 
-FUNCTION divide_ar_dv (pvec,handle)
+FUNCTION DIVIDE_AR_DV (PVEC,HANDLE)
 
 !         divide array and distributed_vector
 
-REAL(KIND=JPRB),                      INTENT(IN) :: pvec(:)
-TYPE (distributed_vector), INTENT(IN) :: handle
-REAL(KIND=JPRB), DIMENSION(handle%local_start:handle%local_end) ::divide_ar_dv
+REAL(KIND=JPRB),                      INTENT(IN) :: PVEC(:)
+TYPE (DISTRIBUTED_VECTOR), INTENT(IN) :: HANDLE
+REAL(KIND=JPRB), DIMENSION(HANDLE%LOCAL_START:HANDLE%LOCAL_END) ::DIVIDE_AR_DV
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:DIVIDE_AR_DV',0,ZHOOK_HANDLE)
-if (handle%msetup /= jpsetup)&
-     &call ABOR1 ('error: divide unallocated distributed_vector')
+IF (HANDLE%MSETUP /= JPSETUP)&
+     &CALL ABOR1 ('error: divide unallocated distributed_vector')
 
-if (SIZE(pvec) == SIZE(handle%local)) then
-  divide_ar_dv = pvec(:) / handle%local(:)
-else if (SIZE(pvec) == handle%global_length) then
-  divide_ar_dv =pvec(handle%local_start:handle%local_end)/handle%local(:)
-else
-  call ABOR1 ('error: distributed_vector size mismatch')
-endif
+IF (SIZE(PVEC) == SIZE(HANDLE%LOCAL)) THEN
+  DIVIDE_AR_DV = PVEC(:) / HANDLE%LOCAL(:)
+ELSE IF (SIZE(PVEC) == HANDLE%GLOBAL_LENGTH) THEN
+  DIVIDE_AR_DV =PVEC(HANDLE%LOCAL_START:HANDLE%LOCAL_END)/HANDLE%LOCAL(:)
+ELSE
+  CALL ABOR1 ('error: distributed_vector size mismatch')
+ENDIF
 
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:DIVIDE_AR_DV',1,ZHOOK_HANDLE)
-END FUNCTION divide_ar_dv
+END FUNCTION DIVIDE_AR_DV
 
-FUNCTION power_ar_dv (pvec,handle)
+FUNCTION POWER_AR_DV (PVEC,HANDLE)
 
 !         power array and distributed_vector
 
-REAL(KIND=JPRB),                      INTENT(IN) :: pvec(:)
-TYPE (distributed_vector), INTENT(IN) :: handle
-REAL(KIND=JPRB), DIMENSION(handle%local_start:handle%local_end) ::power_ar_dv
+REAL(KIND=JPRB),                      INTENT(IN) :: PVEC(:)
+TYPE (DISTRIBUTED_VECTOR), INTENT(IN) :: HANDLE
+REAL(KIND=JPRB), DIMENSION(HANDLE%LOCAL_START:HANDLE%LOCAL_END) ::POWER_AR_DV
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:POWER_AR_DV',0,ZHOOK_HANDLE)
-if (handle%msetup /= jpsetup)&
-     &call ABOR1 ('error: power unallocated distributed_vector')
+IF (HANDLE%MSETUP /= JPSETUP)&
+     &CALL ABOR1 ('error: power unallocated distributed_vector')
 
-if (SIZE(pvec) == SIZE(handle%local)) then
-  power_ar_dv = pvec(:) ** handle%local(:)
-else if (SIZE(pvec) == handle%global_length) then
-  power_ar_dv =pvec(handle%local_start:handle%local_end)**handle%local(:)
-else
-  call ABOR1 ('error: distributed_vector size mismatch')
-endif
+IF (SIZE(PVEC) == SIZE(HANDLE%LOCAL)) THEN
+  POWER_AR_DV = PVEC(:) ** HANDLE%LOCAL(:)
+ELSE IF (SIZE(PVEC) == HANDLE%GLOBAL_LENGTH) THEN
+  POWER_AR_DV =PVEC(HANDLE%LOCAL_START:HANDLE%LOCAL_END)**HANDLE%LOCAL(:)
+ELSE
+  CALL ABOR1 ('error: distributed_vector size mismatch')
+ENDIF
 
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:POWER_AR_DV',1,ZHOOK_HANDLE)
-END FUNCTION power_ar_dv
+END FUNCTION POWER_AR_DV
 
-FUNCTION add_ar_dv (pvec,handle)
+FUNCTION ADD_AR_DV (PVEC,HANDLE)
 
 !         add array and distributed_vector
 
-REAL(KIND=JPRB),                      INTENT(IN) :: pvec(:)
-TYPE (distributed_vector), INTENT(IN) :: handle
-REAL(KIND=JPRB), DIMENSION(handle%local_start:handle%local_end) ::add_ar_dv
+REAL(KIND=JPRB),                      INTENT(IN) :: PVEC(:)
+TYPE (DISTRIBUTED_VECTOR), INTENT(IN) :: HANDLE
+REAL(KIND=JPRB), DIMENSION(HANDLE%LOCAL_START:HANDLE%LOCAL_END) ::ADD_AR_DV
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:ADD_AR_DV',0,ZHOOK_HANDLE)
-if (handle%msetup /= jpsetup)&
-     &call ABOR1 ('error: add unallocated distributed_vector')
+IF (HANDLE%MSETUP /= JPSETUP)&
+     &CALL ABOR1 ('error: add unallocated distributed_vector')
 
-if (SIZE(pvec) == SIZE(handle%local)) then
-  add_ar_dv = pvec(:) + handle%local(:)
-else if (SIZE(pvec) == handle%global_length) then
-  add_ar_dv =pvec(handle%local_start:handle%local_end)+handle%local(:)
-else
-  call ABOR1 ('error: distributed_vector size mismatch')
-endif
+IF (SIZE(PVEC) == SIZE(HANDLE%LOCAL)) THEN
+  ADD_AR_DV = PVEC(:) + HANDLE%LOCAL(:)
+ELSE IF (SIZE(PVEC) == HANDLE%GLOBAL_LENGTH) THEN
+  ADD_AR_DV =PVEC(HANDLE%LOCAL_START:HANDLE%LOCAL_END)+HANDLE%LOCAL(:)
+ELSE
+  CALL ABOR1 ('error: distributed_vector size mismatch')
+ENDIF
 
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:ADD_AR_DV',1,ZHOOK_HANDLE)
-END FUNCTION add_ar_dv
+END FUNCTION ADD_AR_DV
 
-FUNCTION subtract_ar_dv (pvec,handle)
+FUNCTION SUBTRACT_AR_DV (PVEC,HANDLE)
 
 !         subtract array and distributed_vector
 
-REAL(KIND=JPRB),                      INTENT(IN) :: pvec(:)
-TYPE (distributed_vector), INTENT(IN) :: handle
-REAL(KIND=JPRB), DIMENSION(handle%local_start:handle%local_end) ::subtract_ar_dv
+REAL(KIND=JPRB),                      INTENT(IN) :: PVEC(:)
+TYPE (DISTRIBUTED_VECTOR), INTENT(IN) :: HANDLE
+REAL(KIND=JPRB), DIMENSION(HANDLE%LOCAL_START:HANDLE%LOCAL_END) ::SUBTRACT_AR_DV
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:SUBTRACT_AR_DV',0,ZHOOK_HANDLE)
-if (handle%msetup /= jpsetup)&
-     &call ABOR1 ('error: subtract unallocated distributed_vector')
+IF (HANDLE%MSETUP /= JPSETUP)&
+     &CALL ABOR1 ('error: subtract unallocated distributed_vector')
 
-if (SIZE(pvec) == SIZE(handle%local)) then
-  subtract_ar_dv = pvec(:) - handle%local(:)
-else if (SIZE(pvec) == handle%global_length) then
-  subtract_ar_dv =&
-   &pvec(handle%local_start:handle%local_end)-handle%local(:)
-else
-  call ABOR1 ('error: distributed_vector size mismatch')
-endif
+IF (SIZE(PVEC) == SIZE(HANDLE%LOCAL)) THEN
+  SUBTRACT_AR_DV = PVEC(:) - HANDLE%LOCAL(:)
+ELSE IF (SIZE(PVEC) == HANDLE%GLOBAL_LENGTH) THEN
+  SUBTRACT_AR_DV =&
+   &PVEC(HANDLE%LOCAL_START:HANDLE%LOCAL_END)-HANDLE%LOCAL(:)
+ELSE
+  CALL ABOR1 ('error: distributed_vector size mismatch')
+ENDIF
 
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:SUBTRACT_AR_DV',1,ZHOOK_HANDLE)
-END FUNCTION subtract_ar_dv
+END FUNCTION SUBTRACT_AR_DV
 
-FUNCTION negate_dv (handle)
+FUNCTION NEGATE_DV (HANDLE)
 
 !         negate a distributed_vector
 
-TYPE (distributed_vector), INTENT(IN) :: handle
-REAL(KIND=JPRB), DIMENSION(handle%local_start:handle%local_end) ::negate_dv
+TYPE (DISTRIBUTED_VECTOR), INTENT(IN) :: HANDLE
+REAL(KIND=JPRB), DIMENSION(HANDLE%LOCAL_START:HANDLE%LOCAL_END) ::NEGATE_DV
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:NEGATE_DV',0,ZHOOK_HANDLE)
-if (handle%msetup /= jpsetup)&
-     &call ABOR1 ('error: negate unallocated distributed_vector')
+IF (HANDLE%MSETUP /= JPSETUP)&
+     &CALL ABOR1 ('error: negate unallocated distributed_vector')
 
-negate_dv =  -handle%local(:)
+NEGATE_DV =  -HANDLE%LOCAL(:)
 
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:NEGATE_DV',1,ZHOOK_HANDLE)
-END FUNCTION negate_dv
+END FUNCTION NEGATE_DV
 
-SUBROUTINE assign_dv_dv (handle1,handle2)
+SUBROUTINE ASSIGN_DV_DV (HANDLE1,HANDLE2)
 
 !         copy one distributed_vector to another
 
-TYPE (distributed_vector), INTENT(IN)    :: handle2
-TYPE (distributed_vector), INTENT(INOUT) :: handle1
+TYPE (DISTRIBUTED_VECTOR), INTENT(IN)    :: HANDLE2
+TYPE (DISTRIBUTED_VECTOR), INTENT(INOUT) :: HANDLE1
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:ASSIGN_DV_DV',0,ZHOOK_HANDLE)
-if (handle1%msetup /= jpsetup)&
-     &call ABOR1 ('error: store to unallocated distributed_vector')
+IF (HANDLE1%MSETUP /= JPSETUP)&
+     &CALL ABOR1 ('error: store to unallocated distributed_vector')
 
-if (handle1%msetup /= jpsetup)&
-     &call ABOR1('error: copy from unallocated distributed_vector')
+IF (HANDLE1%MSETUP /= JPSETUP)&
+     &CALL ABOR1('error: copy from unallocated distributed_vector')
 
-if (handle1%global_length == handle2%global_length) then
-  handle1%local(:) = handle2%local(:)
-else
-  call ABOR1 ('error: distributed_vector size mismatch')
-endif
+IF (HANDLE1%GLOBAL_LENGTH == HANDLE2%GLOBAL_LENGTH) THEN
+  HANDLE1%LOCAL(:) = HANDLE2%LOCAL(:)
+ELSE
+  CALL ABOR1 ('error: distributed_vector size mismatch')
+ENDIF
 
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:ASSIGN_DV_DV',1,ZHOOK_HANDLE)
-END SUBROUTINE assign_dv_dv
+END SUBROUTINE ASSIGN_DV_DV
 
-FUNCTION multiply_dv_dv (handle1,handle2)
+FUNCTION MULTIPLY_DV_DV (HANDLE1,HANDLE2)
 
 !         multiply two distributed_vectors
 
-TYPE (distributed_vector), INTENT(IN) :: handle2
-TYPE (distributed_vector), INTENT(IN) :: handle1
-REAL(KIND=JPRB), DIMENSION(handle1%local_start:handle1%local_end) ::multiply_dv_dv
+TYPE (DISTRIBUTED_VECTOR), INTENT(IN) :: HANDLE2
+TYPE (DISTRIBUTED_VECTOR), INTENT(IN) :: HANDLE1
+REAL(KIND=JPRB), DIMENSION(HANDLE1%LOCAL_START:HANDLE1%LOCAL_END) ::MULTIPLY_DV_DV
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:MULTIPLY_DV_DV',0,ZHOOK_HANDLE)
-if (handle1%msetup /= jpsetup .or. handle2%msetup /= jpsetup     )&
-     &call ABOR1 ('error: multiply unallocated distributed_vector')
+IF (HANDLE1%MSETUP /= JPSETUP .OR. HANDLE2%MSETUP /= JPSETUP     )&
+     &CALL ABOR1 ('error: multiply unallocated distributed_vector')
 
-if (handle1%global_length == handle2%global_length) then
-  multiply_dv_dv = handle1%local(:) * handle2%local(:)
-else
-  call ABOR1 ('error: distributed_vector size mismatch')
-endif
+IF (HANDLE1%GLOBAL_LENGTH == HANDLE2%GLOBAL_LENGTH) THEN
+  MULTIPLY_DV_DV = HANDLE1%LOCAL(:) * HANDLE2%LOCAL(:)
+ELSE
+  CALL ABOR1 ('error: distributed_vector size mismatch')
+ENDIF
 
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:MULTIPLY_DV_DV',1,ZHOOK_HANDLE)
-END FUNCTION multiply_dv_dv
+END FUNCTION MULTIPLY_DV_DV
 
-FUNCTION divide_dv_dv (handle1,handle2)
+FUNCTION DIVIDE_DV_DV (HANDLE1,HANDLE2)
 
 !         divide two distributed_vectors
 
-TYPE (distributed_vector), INTENT(IN) :: handle2
-TYPE (distributed_vector), INTENT(IN) :: handle1
-REAL(KIND=JPRB), DIMENSION(handle1%local_start:handle1%local_end) ::divide_dv_dv
+TYPE (DISTRIBUTED_VECTOR), INTENT(IN) :: HANDLE2
+TYPE (DISTRIBUTED_VECTOR), INTENT(IN) :: HANDLE1
+REAL(KIND=JPRB), DIMENSION(HANDLE1%LOCAL_START:HANDLE1%LOCAL_END) ::DIVIDE_DV_DV
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:DIVIDE_DV_DV',0,ZHOOK_HANDLE)
-if (handle1%msetup /= jpsetup .or. handle2%msetup /= jpsetup  )&
-     &call ABOR1 ('error: divide unallocated distributed_vector')
+IF (HANDLE1%MSETUP /= JPSETUP .OR. HANDLE2%MSETUP /= JPSETUP  )&
+     &CALL ABOR1 ('error: divide unallocated distributed_vector')
 
-if (handle1%global_length == handle2%global_length) then
-  divide_dv_dv = handle1%local(:) / handle2%local(:)
-else
-  call ABOR1 ('error: distributed_vector size mismatch')
-endif
+IF (HANDLE1%GLOBAL_LENGTH == HANDLE2%GLOBAL_LENGTH) THEN
+  DIVIDE_DV_DV = HANDLE1%LOCAL(:) / HANDLE2%LOCAL(:)
+ELSE
+  CALL ABOR1 ('error: distributed_vector size mismatch')
+ENDIF
 
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:DIVIDE_DV_DV',1,ZHOOK_HANDLE)
-END FUNCTION divide_dv_dv
+END FUNCTION DIVIDE_DV_DV
 
-FUNCTION power_dv_dv (handle1,handle2)
+FUNCTION POWER_DV_DV (HANDLE1,HANDLE2)
 
 !         power two distributed_vectors
 
-TYPE (distributed_vector), INTENT(IN) :: handle2
-TYPE (distributed_vector), INTENT(IN) :: handle1
-REAL(KIND=JPRB), DIMENSION(handle1%local_start:handle1%local_end) ::power_dv_dv
+TYPE (DISTRIBUTED_VECTOR), INTENT(IN) :: HANDLE2
+TYPE (DISTRIBUTED_VECTOR), INTENT(IN) :: HANDLE1
+REAL(KIND=JPRB), DIMENSION(HANDLE1%LOCAL_START:HANDLE1%LOCAL_END) ::POWER_DV_DV
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:POWER_DV_DV',0,ZHOOK_HANDLE)
-if (handle1%msetup /= jpsetup .or. handle2%msetup /= jpsetup     )&
-     &call ABOR1 ('error: power unallocated distributed_vector')
+IF (HANDLE1%MSETUP /= JPSETUP .OR. HANDLE2%MSETUP /= JPSETUP     )&
+     &CALL ABOR1 ('error: power unallocated distributed_vector')
 
-if (handle1%global_length == handle2%global_length) then
-  power_dv_dv = handle1%local(:) ** handle2%local(:)
-else
-  call ABOR1 ('error: distributed_vector size mismatch')
-endif
+IF (HANDLE1%GLOBAL_LENGTH == HANDLE2%GLOBAL_LENGTH) THEN
+  POWER_DV_DV = HANDLE1%LOCAL(:) ** HANDLE2%LOCAL(:)
+ELSE
+  CALL ABOR1 ('error: distributed_vector size mismatch')
+ENDIF
 
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:POWER_DV_DV',1,ZHOOK_HANDLE)
-END FUNCTION power_dv_dv
+END FUNCTION POWER_DV_DV
 
-FUNCTION add_dv_dv (handle1,handle2)
+FUNCTION ADD_DV_DV (HANDLE1,HANDLE2)
 
 !         add two distributed_vectors
 
-TYPE (distributed_vector), INTENT(IN) :: handle2
-TYPE (distributed_vector), INTENT(IN) :: handle1
-REAL(KIND=JPRB), DIMENSION(handle1%local_start:handle1%local_end) ::add_dv_dv
+TYPE (DISTRIBUTED_VECTOR), INTENT(IN) :: HANDLE2
+TYPE (DISTRIBUTED_VECTOR), INTENT(IN) :: HANDLE1
+REAL(KIND=JPRB), DIMENSION(HANDLE1%LOCAL_START:HANDLE1%LOCAL_END) ::ADD_DV_DV
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:ADD_DV_DV',0,ZHOOK_HANDLE)
-if (handle1%msetup /= jpsetup .or. handle2%msetup /= jpsetup   )&
-     &call ABOR1 ('error: add unallocated distributed_vector')
+IF (HANDLE1%MSETUP /= JPSETUP .OR. HANDLE2%MSETUP /= JPSETUP   )&
+     &CALL ABOR1 ('error: add unallocated distributed_vector')
 
-if (handle1%global_length == handle2%global_length) then
-  add_dv_dv = handle1%local(:) + handle2%local(:)
-else
-  call ABOR1 ('error: distributed_vector size mismatch')
-endif
+IF (HANDLE1%GLOBAL_LENGTH == HANDLE2%GLOBAL_LENGTH) THEN
+  ADD_DV_DV = HANDLE1%LOCAL(:) + HANDLE2%LOCAL(:)
+ELSE
+  CALL ABOR1 ('error: distributed_vector size mismatch')
+ENDIF
 
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:ADD_DV_DV',1,ZHOOK_HANDLE)
-END FUNCTION add_dv_dv
+END FUNCTION ADD_DV_DV
 
-FUNCTION subtract_dv_dv (handle1,handle2)
+FUNCTION SUBTRACT_DV_DV (HANDLE1,HANDLE2)
 
 !         subtract two distributed_vectors
 
-TYPE (distributed_vector), INTENT(IN) :: handle2
-TYPE (distributed_vector), INTENT(IN) :: handle1
-REAL(KIND=JPRB), DIMENSION(handle1%local_start:handle1%local_end) ::subtract_dv_dv
+TYPE (DISTRIBUTED_VECTOR), INTENT(IN) :: HANDLE2
+TYPE (DISTRIBUTED_VECTOR), INTENT(IN) :: HANDLE1
+REAL(KIND=JPRB), DIMENSION(HANDLE1%LOCAL_START:HANDLE1%LOCAL_END) ::SUBTRACT_DV_DV
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:SUBTRACT_DV_DV',0,ZHOOK_HANDLE)
-if (handle1%msetup /= jpsetup .or. handle2%msetup /= jpsetup    )&
-     &call ABOR1 ('error: subtract unallocated distributed_vector')
+IF (HANDLE1%MSETUP /= JPSETUP .OR. HANDLE2%MSETUP /= JPSETUP    )&
+     &CALL ABOR1 ('error: subtract unallocated distributed_vector')
 
-if (handle1%global_length == handle2%global_length) then
-  subtract_dv_dv = handle1%local(:) - handle2%local(:)
-else
-  call ABOR1 ('error: distributed_vector size mismatch')
-endif
+IF (HANDLE1%GLOBAL_LENGTH == HANDLE2%GLOBAL_LENGTH) THEN
+  SUBTRACT_DV_DV = HANDLE1%LOCAL(:) - HANDLE2%LOCAL(:)
+ELSE
+  CALL ABOR1 ('error: distributed_vector size mismatch')
+ENDIF
 
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:SUBTRACT_DV_DV',1,ZHOOK_HANDLE)
-END FUNCTION subtract_dv_dv
+END FUNCTION SUBTRACT_DV_DV
 
-SUBROUTINE assign_scalar_dv (handle,scalar)
+SUBROUTINE ASSIGN_SCALAR_DV (HANDLE,SCALAR)
 
 !         copy scalar to distributed_vector
 
-REAL(KIND=JPRB),                      INTENT(IN)    :: scalar
-TYPE (distributed_vector), INTENT(INOUT) :: handle
+REAL(KIND=JPRB),                      INTENT(IN)    :: SCALAR
+TYPE (DISTRIBUTED_VECTOR), INTENT(INOUT) :: HANDLE
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:ASSIGN_SCALAR_DV',0,ZHOOK_HANDLE)
-if (handle%msetup /= jpsetup)&
-     &call ABOR1 ('error: store to unallocated distributed_vector')
+IF (HANDLE%MSETUP /= JPSETUP)&
+     &CALL ABOR1 ('error: store to unallocated distributed_vector')
 
-handle%local(:) = scalar
+HANDLE%LOCAL(:) = SCALAR
 
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:ASSIGN_SCALAR_DV',1,ZHOOK_HANDLE)
-END SUBROUTINE assign_scalar_dv
+END SUBROUTINE ASSIGN_SCALAR_DV
 
-FUNCTION multiply_dv_scalar (handle,scalar)
+FUNCTION MULTIPLY_DV_SCALAR (HANDLE,SCALAR)
 
 !         multiply scalar and distributed_vector
 
-REAL(KIND=JPRB),                      INTENT(IN) :: scalar
-TYPE (distributed_vector), INTENT(IN) :: handle
-REAL(KIND=JPRB), DIMENSION(handle%local_start:handle%local_end) ::&
-      &multiply_dv_scalar
+REAL(KIND=JPRB),                      INTENT(IN) :: SCALAR
+TYPE (DISTRIBUTED_VECTOR), INTENT(IN) :: HANDLE
+REAL(KIND=JPRB), DIMENSION(HANDLE%LOCAL_START:HANDLE%LOCAL_END) ::&
+      &MULTIPLY_DV_SCALAR
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:MULTIPLY_DV_SCALAR',0,ZHOOK_HANDLE)
-if (handle%msetup /= jpsetup)&
-     &call ABOR1 ('error: multiply unallocated distributed_vector')
+IF (HANDLE%MSETUP /= JPSETUP)&
+     &CALL ABOR1 ('error: multiply unallocated distributed_vector')
 
-multiply_dv_scalar = handle%local(:) * scalar
+MULTIPLY_DV_SCALAR = HANDLE%LOCAL(:) * SCALAR
 
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:MULTIPLY_DV_SCALAR',1,ZHOOK_HANDLE)
-END FUNCTION multiply_dv_scalar
+END FUNCTION MULTIPLY_DV_SCALAR
 
-FUNCTION divide_dv_scalar (handle,scalar)
+FUNCTION DIVIDE_DV_SCALAR (HANDLE,SCALAR)
 
 !         divide scalar and distributed_vector
 
-REAL(KIND=JPRB),                      INTENT(IN) :: scalar
-TYPE (distributed_vector), INTENT(IN) :: handle
-REAL(KIND=JPRB), DIMENSION(handle%local_start:handle%local_end) ::divide_dv_scalar
+REAL(KIND=JPRB),                      INTENT(IN) :: SCALAR
+TYPE (DISTRIBUTED_VECTOR), INTENT(IN) :: HANDLE
+REAL(KIND=JPRB), DIMENSION(HANDLE%LOCAL_START:HANDLE%LOCAL_END) ::DIVIDE_DV_SCALAR
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:DIVIDE_DV_SCALAR',0,ZHOOK_HANDLE)
-if (handle%msetup /= jpsetup)&
-     &call ABOR1 ('error: divide unallocated distributed_vector')
+IF (HANDLE%MSETUP /= JPSETUP)&
+     &CALL ABOR1 ('error: divide unallocated distributed_vector')
 
-divide_dv_scalar = handle%local(:) / scalar
+DIVIDE_DV_SCALAR = HANDLE%LOCAL(:) / SCALAR
 
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:DIVIDE_DV_SCALAR',1,ZHOOK_HANDLE)
-END FUNCTION divide_dv_scalar
+END FUNCTION DIVIDE_DV_SCALAR
 
-FUNCTION power_dv_scalar (handle,scalar)
+FUNCTION POWER_DV_SCALAR (HANDLE,SCALAR)
 
 !         power scalar and distributed_vector
 
-REAL(KIND=JPRB),                      INTENT(IN) :: scalar
-TYPE (distributed_vector), INTENT(IN) :: handle
-REAL(KIND=JPRB), DIMENSION(handle%local_start:handle%local_end) ::power_dv_scalar
+REAL(KIND=JPRB),                      INTENT(IN) :: SCALAR
+TYPE (DISTRIBUTED_VECTOR), INTENT(IN) :: HANDLE
+REAL(KIND=JPRB), DIMENSION(HANDLE%LOCAL_START:HANDLE%LOCAL_END) ::POWER_DV_SCALAR
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:POWER_DV_SCALAR',0,ZHOOK_HANDLE)
-if (handle%msetup /= jpsetup)&
-     &call ABOR1 ('error: power unallocated distributed_vector')
+IF (HANDLE%MSETUP /= JPSETUP)&
+     &CALL ABOR1 ('error: power unallocated distributed_vector')
 
-power_dv_scalar = handle%local(:) ** scalar
+POWER_DV_SCALAR = HANDLE%LOCAL(:) ** SCALAR
 
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:POWER_DV_SCALAR',1,ZHOOK_HANDLE)
-END FUNCTION power_dv_scalar
+END FUNCTION POWER_DV_SCALAR
 
-FUNCTION add_dv_scalar (handle,scalar)
+FUNCTION ADD_DV_SCALAR (HANDLE,SCALAR)
 
 !         add scalar and distributed_vector
 
-REAL(KIND=JPRB),                      INTENT(IN) :: scalar
-TYPE (distributed_vector), INTENT(IN) :: handle
-REAL(KIND=JPRB), DIMENSION(handle%local_start:handle%local_end) ::add_dv_scalar
+REAL(KIND=JPRB),                      INTENT(IN) :: SCALAR
+TYPE (DISTRIBUTED_VECTOR), INTENT(IN) :: HANDLE
+REAL(KIND=JPRB), DIMENSION(HANDLE%LOCAL_START:HANDLE%LOCAL_END) ::ADD_DV_SCALAR
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:ADD_DV_SCALAR',0,ZHOOK_HANDLE)
-if (handle%msetup /= jpsetup)&
-     &call ABOR1 ('error: add unallocated distributed_vector')
+IF (HANDLE%MSETUP /= JPSETUP)&
+     &CALL ABOR1 ('error: add unallocated distributed_vector')
 
-add_dv_scalar = handle%local(:) + scalar
+ADD_DV_SCALAR = HANDLE%LOCAL(:) + SCALAR
 
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:ADD_DV_SCALAR',1,ZHOOK_HANDLE)
-END FUNCTION add_dv_scalar
+END FUNCTION ADD_DV_SCALAR
 
-FUNCTION subtract_dv_scalar (handle,scalar)
+FUNCTION SUBTRACT_DV_SCALAR (HANDLE,SCALAR)
 
 !         subtract scalar and distributed_vector
 
-REAL(KIND=JPRB),                      INTENT(IN) :: scalar
-TYPE (distributed_vector), INTENT(IN) :: handle
-REAL(KIND=JPRB), DIMENSION(handle%local_start:handle%local_end) ::&
-      &subtract_dv_scalar
+REAL(KIND=JPRB),                      INTENT(IN) :: SCALAR
+TYPE (DISTRIBUTED_VECTOR), INTENT(IN) :: HANDLE
+REAL(KIND=JPRB), DIMENSION(HANDLE%LOCAL_START:HANDLE%LOCAL_END) ::&
+      &SUBTRACT_DV_SCALAR
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:SUBTRACT_DV_SCALAR',0,ZHOOK_HANDLE)
-if (handle%msetup /= jpsetup)&
-     &call ABOR1 ('error: subtract unallocated distributed_vector')
+IF (HANDLE%MSETUP /= JPSETUP)&
+     &CALL ABOR1 ('error: subtract unallocated distributed_vector')
 
-subtract_dv_scalar = handle%local(:) - scalar
+SUBTRACT_DV_SCALAR = HANDLE%LOCAL(:) - SCALAR
 
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:SUBTRACT_DV_SCALAR',1,ZHOOK_HANDLE)
-END FUNCTION subtract_dv_scalar
+END FUNCTION SUBTRACT_DV_SCALAR
 
-FUNCTION multiply_scalar_dv (scalar,handle)
+FUNCTION MULTIPLY_SCALAR_DV (SCALAR,HANDLE)
 
 !         multiply scalar and distributed_vector
 
-REAL(KIND=JPRB),                      INTENT(IN) :: scalar
-TYPE (distributed_vector), INTENT(IN) :: handle
-REAL(KIND=JPRB), DIMENSION(handle%local_start:handle%local_end) ::&
-      &multiply_scalar_dv
+REAL(KIND=JPRB),                      INTENT(IN) :: SCALAR
+TYPE (DISTRIBUTED_VECTOR), INTENT(IN) :: HANDLE
+REAL(KIND=JPRB), DIMENSION(HANDLE%LOCAL_START:HANDLE%LOCAL_END) ::&
+      &MULTIPLY_SCALAR_DV
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:MULTIPLY_SCALAR_DV',0,ZHOOK_HANDLE)
-if (handle%msetup /= jpsetup)&
-     &call ABOR1 ('error: multiply unallocated distributed_vector')
+IF (HANDLE%MSETUP /= JPSETUP)&
+     &CALL ABOR1 ('error: multiply unallocated distributed_vector')
 
-multiply_scalar_dv = scalar * handle%local(:)
+MULTIPLY_SCALAR_DV = SCALAR * HANDLE%LOCAL(:)
 
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:MULTIPLY_SCALAR_DV',1,ZHOOK_HANDLE)
-END FUNCTION multiply_scalar_dv
+END FUNCTION MULTIPLY_SCALAR_DV
 
-FUNCTION divide_scalar_dv (scalar,handle)
+FUNCTION DIVIDE_SCALAR_DV (SCALAR,HANDLE)
 
 !         divide scalar and distributed_vector
 
-REAL(KIND=JPRB),                      INTENT(IN) :: scalar
-TYPE (distributed_vector), INTENT(IN) :: handle
-REAL(KIND=JPRB), DIMENSION(handle%local_start:handle%local_end) ::divide_scalar_dv
+REAL(KIND=JPRB),                      INTENT(IN) :: SCALAR
+TYPE (DISTRIBUTED_VECTOR), INTENT(IN) :: HANDLE
+REAL(KIND=JPRB), DIMENSION(HANDLE%LOCAL_START:HANDLE%LOCAL_END) ::DIVIDE_SCALAR_DV
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:DIVIDE_SCALAR_DV',0,ZHOOK_HANDLE)
-if (handle%msetup /= jpsetup)&
-     &call ABOR1 ('error: divide unallocated distributed_vector')
+IF (HANDLE%MSETUP /= JPSETUP)&
+     &CALL ABOR1 ('error: divide unallocated distributed_vector')
 
-divide_scalar_dv = scalar / handle%local(:)
+DIVIDE_SCALAR_DV = SCALAR / HANDLE%LOCAL(:)
 
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:DIVIDE_SCALAR_DV',1,ZHOOK_HANDLE)
-END FUNCTION divide_scalar_dv
+END FUNCTION DIVIDE_SCALAR_DV
 
-FUNCTION power_scalar_dv (scalar,handle)
+FUNCTION POWER_SCALAR_DV (SCALAR,HANDLE)
 
 !         power scalar and distributed_vector
 
-REAL(KIND=JPRB),                      INTENT(IN) :: scalar
-TYPE (distributed_vector), INTENT(IN) :: handle
-REAL(KIND=JPRB), DIMENSION(handle%local_start:handle%local_end) ::power_scalar_dv
+REAL(KIND=JPRB),                      INTENT(IN) :: SCALAR
+TYPE (DISTRIBUTED_VECTOR), INTENT(IN) :: HANDLE
+REAL(KIND=JPRB), DIMENSION(HANDLE%LOCAL_START:HANDLE%LOCAL_END) ::POWER_SCALAR_DV
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:POWER_SCALAR_DV',0,ZHOOK_HANDLE)
-if (handle%msetup /= jpsetup)&
-     &call ABOR1 ('error: power unallocated distributed_vector')
+IF (HANDLE%MSETUP /= JPSETUP)&
+     &CALL ABOR1 ('error: power unallocated distributed_vector')
 
-power_scalar_dv = scalar ** handle%local(:)
+POWER_SCALAR_DV = SCALAR ** HANDLE%LOCAL(:)
 
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:POWER_SCALAR_DV',1,ZHOOK_HANDLE)
-END FUNCTION power_scalar_dv
+END FUNCTION POWER_SCALAR_DV
 
-FUNCTION add_scalar_dv (scalar,handle)
+FUNCTION ADD_SCALAR_DV (SCALAR,HANDLE)
 
 !         add scalar and distributed_vector
 
-REAL(KIND=JPRB),                      INTENT(IN) :: scalar
-TYPE (distributed_vector), INTENT(IN) :: handle
-REAL(KIND=JPRB), DIMENSION(handle%local_start:handle%local_end) ::add_scalar_dv
+REAL(KIND=JPRB),                      INTENT(IN) :: SCALAR
+TYPE (DISTRIBUTED_VECTOR), INTENT(IN) :: HANDLE
+REAL(KIND=JPRB), DIMENSION(HANDLE%LOCAL_START:HANDLE%LOCAL_END) ::ADD_SCALAR_DV
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:ADD_SCALAR_DV',0,ZHOOK_HANDLE)
-if (handle%msetup /= jpsetup)&
-     &call ABOR1 ('error: add unallocated distributed_vector')
+IF (HANDLE%MSETUP /= JPSETUP)&
+     &CALL ABOR1 ('error: add unallocated distributed_vector')
 
-add_scalar_dv = scalar + handle%local(:)
+ADD_SCALAR_DV = SCALAR + HANDLE%LOCAL(:)
 
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:ADD_SCALAR_DV',1,ZHOOK_HANDLE)
-END FUNCTION add_scalar_dv
+END FUNCTION ADD_SCALAR_DV
 
-FUNCTION subtract_scalar_dv (scalar,handle)
+FUNCTION SUBTRACT_SCALAR_DV (SCALAR,HANDLE)
 
 !         subtract scalar and distributed_vector
 
-REAL(KIND=JPRB),                      INTENT(IN) :: scalar
-TYPE (distributed_vector), INTENT(IN) :: handle
-REAL(KIND=JPRB), DIMENSION(handle%local_start:handle%local_end) ::&
-      &subtract_scalar_dv
+REAL(KIND=JPRB),                      INTENT(IN) :: SCALAR
+TYPE (DISTRIBUTED_VECTOR), INTENT(IN) :: HANDLE
+REAL(KIND=JPRB), DIMENSION(HANDLE%LOCAL_START:HANDLE%LOCAL_END) ::&
+      &SUBTRACT_SCALAR_DV
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:SUBTRACT_SCALAR_DV',0,ZHOOK_HANDLE)
-if (handle%msetup /= jpsetup)&
-     &call ABOR1 ('error: subtract unallocated distributed_vector')
+IF (HANDLE%MSETUP /= JPSETUP)&
+     &CALL ABOR1 ('error: subtract unallocated distributed_vector')
 
-subtract_scalar_dv = scalar - handle%local(:)
+SUBTRACT_SCALAR_DV = SCALAR - HANDLE%LOCAL(:)
 
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:SUBTRACT_SCALAR_DV',1,ZHOOK_HANDLE)
-END FUNCTION subtract_scalar_dv
+END FUNCTION SUBTRACT_SCALAR_DV
 
-SUBROUTINE assign_dv_ar (pvec,handle)
-TYPE (distributed_vector), INTENT(IN)    :: handle
-REAL(KIND=JPRB),                      INTENT(OUT)   :: pvec(:)
+SUBROUTINE ASSIGN_DV_AR (PVEC,HANDLE)
+TYPE (DISTRIBUTED_VECTOR), INTENT(IN)    :: HANDLE
+REAL(KIND=JPRB),                      INTENT(OUT)   :: PVEC(:)
 
 !         copy a distributed_vector to array
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:ASSIGN_DV_AR',0,ZHOOK_HANDLE)
-if (handle%msetup /= jpsetup)&
-     &call ABOR1('error: copy from unallocated distributed_vector')
+IF (HANDLE%MSETUP /= JPSETUP)&
+     &CALL ABOR1('error: copy from unallocated distributed_vector')
 
-if (SIZE(pvec) == SIZE(handle%local)) then
-  pvec(:) = handle%local(:)
-else if (SIZE(pvec) == handle%global_length) then
-  pvec(:) = dvsection (handle,1,handle%global_length)
-else
-  call ABOR1 ('error: distributed_vector size mismatch')
-endif
+IF (SIZE(PVEC) == SIZE(HANDLE%LOCAL)) THEN
+  PVEC(:) = HANDLE%LOCAL(:)
+ELSE IF (SIZE(PVEC) == HANDLE%GLOBAL_LENGTH) THEN
+  PVEC(:) = DVSECTION (HANDLE,1,HANDLE%GLOBAL_LENGTH)
+ELSE
+  CALL ABOR1 ('error: distributed_vector size mismatch')
+ENDIF
 
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:ASSIGN_DV_AR',1,ZHOOK_HANDLE)
-END SUBROUTINE assign_dv_ar
+END SUBROUTINE ASSIGN_DV_AR
 
-FUNCTION dvsection (handle,kstart,kend)
+FUNCTION DVSECTION (HANDLE,KSTART,KEND)
 
 !         copy a section of a distributed_vector to array
 
-INTEGER(KIND=JPIM),                 INTENT(IN)    :: kstart,kend
-TYPE (distributed_vector), INTENT(IN)    :: handle
-REAL(KIND=JPRB), DIMENSION(kstart:kend)           :: dvsection
+INTEGER(KIND=JPIM),                 INTENT(IN)    :: KSTART,KEND
+TYPE (DISTRIBUTED_VECTOR), INTENT(IN)    :: HANDLE
+REAL(KIND=JPRB), DIMENSION(KSTART:KEND)           :: DVSECTION
 
-INTEGER(KIND=JPIM) :: irecv_counts(nproc)
-INTEGER(KIND=JPIM) :: istart,iend,jroc
+INTEGER(KIND=JPIM) :: IRECV_COUNTS(NPROC)
+INTEGER(KIND=JPIM) :: ISTART,IEND,JROC
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:DVSECTION',0,ZHOOK_HANDLE)
-if (handle%msetup /= jpsetup)&
-     &call ABOR1('error: copy from unallocated distributed_vector')
+IF (HANDLE%MSETUP /= JPSETUP)&
+     &CALL ABOR1('error: copy from unallocated distributed_vector')
 
 !         work out which bits of the vector to recieve from whom
 
-DO jroc=1,NPROC
-  istart = MAX(kstart,jstart(jroc,handle%global_length))
-  iend   = MIN(kend  ,jend  (jroc,handle%global_length))
-  irecv_counts(jroc) = max(0,iend+1-istart)
+DO JROC=1,NPROC
+  ISTART = MAX(KSTART,JSTART(JROC,HANDLE%GLOBAL_LENGTH))
+  IEND   = MIN(KEND  ,JEND  (JROC,HANDLE%GLOBAL_LENGTH))
+  IRECV_COUNTS(JROC) = MAX(0,IEND+1-ISTART)
 ENDDO
 
-istart = MAX(kstart,handle%local_start)
-iend   = MIN(kend  ,handle%local_end  )
+ISTART = MAX(KSTART,HANDLE%LOCAL_START)
+IEND   = MIN(KEND  ,HANDLE%LOCAL_END  )
 
 !         send and recieve bits of the vector and concatenate into dvsection
 
-call gstats(651,0)
-call MPL_ALLGATHERV(handle%local(istart:iend),dvsection,irecv_counts,&
+CALL GSTATS(651,0)
+CALL MPL_ALLGATHERV(HANDLE%LOCAL(ISTART:IEND),DVSECTION,IRECV_COUNTS,&
  &CDSTRING='Y_D_V dvsection:')
-call gstats(651,1)
+CALL GSTATS(651,1)
 
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:DVSECTION',1,ZHOOK_HANDLE)
-END FUNCTION dvsection
+END FUNCTION DVSECTION
 
-FUNCTION multiply_dv_ar (handle,pvec)
+FUNCTION MULTIPLY_DV_AR (HANDLE,PVEC)
 
 !         multiply distributed_vector and array
 
-TYPE (distributed_vector), INTENT(IN) :: handle
-REAL(KIND=JPRB),                      INTENT(IN) :: pvec(:)
-REAL(KIND=JPRB), DIMENSION(handle%local_start:handle%local_end) ::multiply_dv_ar
+TYPE (DISTRIBUTED_VECTOR), INTENT(IN) :: HANDLE
+REAL(KIND=JPRB),                      INTENT(IN) :: PVEC(:)
+REAL(KIND=JPRB), DIMENSION(HANDLE%LOCAL_START:HANDLE%LOCAL_END) ::MULTIPLY_DV_AR
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:MULTIPLY_DV_AR',0,ZHOOK_HANDLE)
-if (handle%msetup /= jpsetup)&
-     &call ABOR1 ('error: multiply unallocated distributed_vector')
+IF (HANDLE%MSETUP /= JPSETUP)&
+     &CALL ABOR1 ('error: multiply unallocated distributed_vector')
 
-if (SIZE(pvec) == SIZE(handle%local)) then
-  multiply_dv_ar = handle%local(:) * pvec(:)
-else if (SIZE(pvec) == handle%global_length) then
-  multiply_dv_ar =&
-   &handle%local(:)*pvec(handle%local_start:handle%local_end)
-else
-  call ABOR1 ('error: distributed_vector size mismatch')
-endif
+IF (SIZE(PVEC) == SIZE(HANDLE%LOCAL)) THEN
+  MULTIPLY_DV_AR = HANDLE%LOCAL(:) * PVEC(:)
+ELSE IF (SIZE(PVEC) == HANDLE%GLOBAL_LENGTH) THEN
+  MULTIPLY_DV_AR =&
+   &HANDLE%LOCAL(:)*PVEC(HANDLE%LOCAL_START:HANDLE%LOCAL_END)
+ELSE
+  CALL ABOR1 ('error: distributed_vector size mismatch')
+ENDIF
 
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:MULTIPLY_DV_AR',1,ZHOOK_HANDLE)
-END FUNCTION multiply_dv_ar
+END FUNCTION MULTIPLY_DV_AR
 
-FUNCTION divide_dv_ar (handle,pvec)
+FUNCTION DIVIDE_DV_AR (HANDLE,PVEC)
 
 !         divide distributed_vector and array
 
-TYPE (distributed_vector), INTENT(IN) :: handle
-REAL(KIND=JPRB),                      INTENT(IN) :: pvec(:)
-REAL(KIND=JPRB), DIMENSION(handle%local_start:handle%local_end) ::divide_dv_ar
+TYPE (DISTRIBUTED_VECTOR), INTENT(IN) :: HANDLE
+REAL(KIND=JPRB),                      INTENT(IN) :: PVEC(:)
+REAL(KIND=JPRB), DIMENSION(HANDLE%LOCAL_START:HANDLE%LOCAL_END) ::DIVIDE_DV_AR
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:DIVIDE_DV_AR',0,ZHOOK_HANDLE)
-if (handle%msetup /= jpsetup)&
-     &call ABOR1 ('error: divide unallocated distributed_vector')
+IF (HANDLE%MSETUP /= JPSETUP)&
+     &CALL ABOR1 ('error: divide unallocated distributed_vector')
 
-if (SIZE(pvec) == SIZE(handle%local)) then
-  divide_dv_ar = handle%local(:) / pvec(:)
-else if (SIZE(pvec) == handle%global_length) then
-  divide_dv_ar =handle%local(:)/pvec(handle%local_start:handle%local_end)
-else
-  call ABOR1 ('error: distributed_vector size mismatch')
-endif
+IF (SIZE(PVEC) == SIZE(HANDLE%LOCAL)) THEN
+  DIVIDE_DV_AR = HANDLE%LOCAL(:) / PVEC(:)
+ELSE IF (SIZE(PVEC) == HANDLE%GLOBAL_LENGTH) THEN
+  DIVIDE_DV_AR =HANDLE%LOCAL(:)/PVEC(HANDLE%LOCAL_START:HANDLE%LOCAL_END)
+ELSE
+  CALL ABOR1 ('error: distributed_vector size mismatch')
+ENDIF
 
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:DIVIDE_DV_AR',1,ZHOOK_HANDLE)
-END FUNCTION divide_dv_ar
+END FUNCTION DIVIDE_DV_AR
 
-FUNCTION power_dv_ar (handle,pvec)
+FUNCTION POWER_DV_AR (HANDLE,PVEC)
 
 !         power distributed_vector and array
 
-TYPE (distributed_vector), INTENT(IN) :: handle
-REAL(KIND=JPRB),                      INTENT(IN) :: pvec(:)
-REAL(KIND=JPRB), DIMENSION(handle%local_start:handle%local_end) ::power_dv_ar
+TYPE (DISTRIBUTED_VECTOR), INTENT(IN) :: HANDLE
+REAL(KIND=JPRB),                      INTENT(IN) :: PVEC(:)
+REAL(KIND=JPRB), DIMENSION(HANDLE%LOCAL_START:HANDLE%LOCAL_END) ::POWER_DV_AR
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:POWER_DV_AR',0,ZHOOK_HANDLE)
-if (handle%msetup /= jpsetup)&
-     &call ABOR1 ('error: power unallocated distributed_vector')
+IF (HANDLE%MSETUP /= JPSETUP)&
+     &CALL ABOR1 ('error: power unallocated distributed_vector')
 
-if (SIZE(pvec) == SIZE(handle%local)) then
-  power_dv_ar = handle%local(:) ** pvec(:)
-else if (SIZE(pvec) == handle%global_length) then
-  power_dv_ar =handle%local(:)**pvec(handle%local_start:handle%local_end)
-else
-  call ABOR1 ('error: distributed_vector size mismatch')
-endif
+IF (SIZE(PVEC) == SIZE(HANDLE%LOCAL)) THEN
+  POWER_DV_AR = HANDLE%LOCAL(:) ** PVEC(:)
+ELSE IF (SIZE(PVEC) == HANDLE%GLOBAL_LENGTH) THEN
+  POWER_DV_AR =HANDLE%LOCAL(:)**PVEC(HANDLE%LOCAL_START:HANDLE%LOCAL_END)
+ELSE
+  CALL ABOR1 ('error: distributed_vector size mismatch')
+ENDIF
 
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:POWER_DV_AR',1,ZHOOK_HANDLE)
-END FUNCTION power_dv_ar
+END FUNCTION POWER_DV_AR
 
-FUNCTION add_dv_ar (handle,pvec)
+FUNCTION ADD_DV_AR (HANDLE,PVEC)
 
 !         add distributed_vector and array
 
-TYPE (distributed_vector), INTENT(IN) :: handle
-REAL(KIND=JPRB),                      INTENT(IN) :: pvec(:)
-REAL(KIND=JPRB), DIMENSION(handle%local_start:handle%local_end) ::add_dv_ar
+TYPE (DISTRIBUTED_VECTOR), INTENT(IN) :: HANDLE
+REAL(KIND=JPRB),                      INTENT(IN) :: PVEC(:)
+REAL(KIND=JPRB), DIMENSION(HANDLE%LOCAL_START:HANDLE%LOCAL_END) ::ADD_DV_AR
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:ADD_DV_AR',0,ZHOOK_HANDLE)
-if (handle%msetup /= jpsetup)&
-     &call ABOR1 ('error: add unallocated distributed_vector')
+IF (HANDLE%MSETUP /= JPSETUP)&
+     &CALL ABOR1 ('error: add unallocated distributed_vector')
 
-if (SIZE(pvec) == SIZE(handle%local)) then
-  add_dv_ar = handle%local(:) + pvec(:)
-else if (SIZE(pvec) == handle%global_length) then
-  add_dv_ar =handle%local(:)+pvec(handle%local_start:handle%local_end)
-else
-  call ABOR1 ('error: distributed_vector size mismatch')
-endif
+IF (SIZE(PVEC) == SIZE(HANDLE%LOCAL)) THEN
+  ADD_DV_AR = HANDLE%LOCAL(:) + PVEC(:)
+ELSE IF (SIZE(PVEC) == HANDLE%GLOBAL_LENGTH) THEN
+  ADD_DV_AR =HANDLE%LOCAL(:)+PVEC(HANDLE%LOCAL_START:HANDLE%LOCAL_END)
+ELSE
+  CALL ABOR1 ('error: distributed_vector size mismatch')
+ENDIF
 
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:ADD_DV_AR',1,ZHOOK_HANDLE)
-END FUNCTION add_dv_ar
+END FUNCTION ADD_DV_AR
 
-FUNCTION subtract_dv_ar (handle,pvec)
+FUNCTION SUBTRACT_DV_AR (HANDLE,PVEC)
 
 !         subtract distributed_vector and array
 
-TYPE (distributed_vector), INTENT(IN) :: handle
-REAL(KIND=JPRB),                      INTENT(IN) :: pvec(:)
-REAL(KIND=JPRB), DIMENSION(handle%local_start:handle%local_end) ::subtract_dv_ar
+TYPE (DISTRIBUTED_VECTOR), INTENT(IN) :: HANDLE
+REAL(KIND=JPRB),                      INTENT(IN) :: PVEC(:)
+REAL(KIND=JPRB), DIMENSION(HANDLE%LOCAL_START:HANDLE%LOCAL_END) ::SUBTRACT_DV_AR
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:SUBTRACT_DV_AR',0,ZHOOK_HANDLE)
-if (handle%msetup /= jpsetup)&
-     &call ABOR1 ('error: subtract unallocated distributed_vector')
+IF (HANDLE%MSETUP /= JPSETUP)&
+     &CALL ABOR1 ('error: subtract unallocated distributed_vector')
 
-if (SIZE(pvec) == SIZE(handle%local)) then
-  subtract_dv_ar = handle%local(:) - pvec(:)
-else if (SIZE(pvec) == handle%global_length) then
-  subtract_dv_ar =&
-   &handle%local(:)-pvec(handle%local_start:handle%local_end)
-else
-  call ABOR1 ('error: distributed_vector size mismatch')
-endif
+IF (SIZE(PVEC) == SIZE(HANDLE%LOCAL)) THEN
+  SUBTRACT_DV_AR = HANDLE%LOCAL(:) - PVEC(:)
+ELSE IF (SIZE(PVEC) == HANDLE%GLOBAL_LENGTH) THEN
+  SUBTRACT_DV_AR =&
+   &HANDLE%LOCAL(:)-PVEC(HANDLE%LOCAL_START:HANDLE%LOCAL_END)
+ELSE
+  CALL ABOR1 ('error: distributed_vector size mismatch')
+ENDIF
 
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:SUBTRACT_DV_AR',1,ZHOOK_HANDLE)
-END FUNCTION subtract_dv_ar
+END FUNCTION SUBTRACT_DV_AR
 
-REAL(KIND=JPRB) FUNCTION dot_product_helper (pvec1,pvec2,mystart,myend,klen,nchnks)
-REAL(KIND=JPRB),    INTENT(IN), DIMENSION(:) :: pvec1,pvec2
-INTEGER(KIND=JPIM), INTENT(IN)  :: mystart,myend,klen,nchnks
+REAL(KIND=JPRB) FUNCTION DOT_PRODUCT_HELPER (PVEC1,PVEC2,MYSTART,MYEND,KLEN,NCHNKS)
+REAL(KIND=JPRB),    INTENT(IN), DIMENSION(:) :: PVEC1,PVEC2
+INTEGER(KIND=JPIM), INTENT(IN)  :: MYSTART,MYEND,KLEN,NCHNKS
 
-INTEGER(KIND=JPIM) :: j,istart,iend,jroc,ierr,imsglen,&
-            &ichnk1,ichnk2,i2,iprocs,jj,ichnk
-REAL(KIND=JPRB), DIMENSION(nchnks) :: partial,zbuf
+INTEGER(KIND=JPIM) :: J,ISTART,IEND,JROC,IERR,IMSGLEN,&
+            &ICHNK1,ICHNK2,I2,IPROCS,JJ,ICHNK
+REAL(KIND=JPRB), DIMENSION(NCHNKS) :: PARTIAL,ZBUF
 INTEGER(KIND=JPIM) :: IRECVCOUNTS(NPROC)
 
 
@@ -934,351 +934,351 @@ INTEGER(KIND=JPIM) :: IRECVCOUNTS(NPROC)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:DOT_PRODUCT_HELPER',0,ZHOOK_HANDLE)
-call gstats(1170,0)
+CALL GSTATS(1170,0)
 !$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(j,ichnk,i2,jj)
-DO j=1,myend-mystart+1,ndv_chunk_size
-  ichnk=(j-1)/ndv_chunk_size+1
-  i2=MIN(j-1+ndv_chunk_size,myend-mystart+1)
-  zbuf(ichnk) = 0.0_JPRB
-  do jj=j,i2
-    zbuf(ichnk)=zbuf(ichnk)+pvec1(jj)*pvec2(jj)
-  enddo
+DO J=1,MYEND-MYSTART+1,NDV_CHUNK_SIZE
+  ICHNK=(J-1)/NDV_CHUNK_SIZE+1
+  I2=MIN(J-1+NDV_CHUNK_SIZE,MYEND-MYSTART+1)
+  ZBUF(ICHNK) = 0.0_JPRB
+  DO JJ=J,I2
+    ZBUF(ICHNK)=ZBUF(ICHNK)+PVEC1(JJ)*PVEC2(JJ)
+  ENDDO
 ENDDO
 !$OMP END PARALLEL DO
-call gstats(1170,1)
+CALL GSTATS(1170,1)
 
 
 IF(NPROC > 1) THEN  
-  DO jroc=1,NPROC 
-    istart = jstart (JROC,klen)
-    iend   = jend   (JROC,klen)
-    ichnk1 = 1+(istart-1)/ndv_chunk_size
-    ichnk2 = (iend-1+ndv_chunk_size)/ndv_chunk_size
-    IRECVCOUNTS(JROC) = ichnk2-ichnk1+1
+  DO JROC=1,NPROC 
+    ISTART = JSTART (JROC,KLEN)
+    IEND   = JEND   (JROC,KLEN)
+    ICHNK1 = 1+(ISTART-1)/NDV_CHUNK_SIZE
+    ICHNK2 = (IEND-1+NDV_CHUNK_SIZE)/NDV_CHUNK_SIZE
+    IRECVCOUNTS(JROC) = ICHNK2-ICHNK1+1
   ENDDO
-  ichnk=IRECVCOUNTS(myproc)
-  call gstats(652,0)
-  CALL MPL_ALLGATHERV(zbuf(1:ichnk),partial,IRECVCOUNTS,&
+  ICHNK=IRECVCOUNTS(MYPROC)
+  CALL GSTATS(652,0)
+  CALL MPL_ALLGATHERV(ZBUF(1:ICHNK),PARTIAL,IRECVCOUNTS,&
    & CDSTRING='DISTRIBUTED VECTOR(DOT_PRODUCT):')
-  call gstats(652,1)
+  CALL GSTATS(652,1)
 ELSE
-  partial(:) = zbuf(:)
+  PARTIAL(:) = ZBUF(:)
 ENDIF
 
 !   calculate the full dot product
 
-dot_product_helper = SUM (partial)
+DOT_PRODUCT_HELPER = SUM (PARTIAL)
 
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:DOT_PRODUCT_HELPER',1,ZHOOK_HANDLE)
-END FUNCTION dot_product_helper
+END FUNCTION DOT_PRODUCT_HELPER
 
-REAL(KIND=JPRB) FUNCTION dot_product_dv_dv (handle1,handle2)
-TYPE (distributed_vector), INTENT(IN) :: handle1,handle2
+REAL(KIND=JPRB) FUNCTION DOT_PRODUCT_DV_DV (HANDLE1,HANDLE2)
+TYPE (DISTRIBUTED_VECTOR), INTENT(IN) :: HANDLE1,HANDLE2
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:DOT_PRODUCT_DV_DV',0,ZHOOK_HANDLE)
-IF (handle1%msetup /= jpsetup .or. handle2%msetup /= jpsetup     )&
- & call ABOR1('error: dot_product with unallocated distributed_vector')
+IF (HANDLE1%MSETUP /= JPSETUP .OR. HANDLE2%MSETUP /= JPSETUP     )&
+ & CALL ABOR1('error: dot_product with unallocated distributed_vector')
 
-IF (handle1%global_length  /=  handle2%global_length)&
- &call ABOR1 ('error: dot_product different length distributed_vectors')
+IF (HANDLE1%GLOBAL_LENGTH  /=  HANDLE2%GLOBAL_LENGTH)&
+ &CALL ABOR1 ('error: dot_product different length distributed_vectors')
 
-dot_product_dv_dv =&
-      &dot_product_helper (handle1%local,handle2%local,&
-                          &handle1%local_start,handle1%local_end,&
-                          &handle1%global_length,handle1%nchnks)
+DOT_PRODUCT_DV_DV =&
+      &DOT_PRODUCT_HELPER (HANDLE1%LOCAL,HANDLE2%LOCAL,&
+                          &HANDLE1%LOCAL_START,HANDLE1%LOCAL_END,&
+                          &HANDLE1%GLOBAL_LENGTH,HANDLE1%NCHNKS)
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:DOT_PRODUCT_DV_DV',1,ZHOOK_HANDLE)
-END FUNCTION  dot_product_dv_dv
+END FUNCTION  DOT_PRODUCT_DV_DV
 
-REAL(KIND=JPRB) FUNCTION dot_product_ar_dv (pvec,handle2)
-REAL(KIND=JPRB),                      INTENT(IN) :: pvec(:)
-TYPE (distributed_vector), INTENT(IN) :: handle2
+REAL(KIND=JPRB) FUNCTION DOT_PRODUCT_AR_DV (PVEC,HANDLE2)
+REAL(KIND=JPRB),                      INTENT(IN) :: PVEC(:)
+TYPE (DISTRIBUTED_VECTOR), INTENT(IN) :: HANDLE2
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:DOT_PRODUCT_AR_DV',0,ZHOOK_HANDLE)
-IF (handle2%msetup /= jpsetup     ) call ABOR1 &
+IF (HANDLE2%MSETUP /= JPSETUP     ) CALL ABOR1 &
  &('error: dot_product with unallocated distributed_vector')
 
-if (SIZE(pvec)  ==  SIZE(handle2%local)) then
-  dot_product_ar_dv =&
-   &dot_product_helper (pvec,handle2%local,&
-   &handle2%local_start,handle2%local_end,&
-   &handle2%global_length,handle2%nchnks)
-elseif (SIZE(pvec)  ==  handle2%global_length) then
-  dot_product_ar_dv =&
-   &dot_product_helper (pvec(handle2%local_start:&
-   &handle2%local_end),handle2%local,&
-   &handle2%local_start,handle2%local_end,&
-   &handle2%global_length,handle2%nchnks)
-else
-  call ABOR1('error: dot_product different length distributed_vectors')
-endif
+IF (SIZE(PVEC)  ==  SIZE(HANDLE2%LOCAL)) THEN
+  DOT_PRODUCT_AR_DV =&
+   &DOT_PRODUCT_HELPER (PVEC,HANDLE2%LOCAL,&
+   &HANDLE2%LOCAL_START,HANDLE2%LOCAL_END,&
+   &HANDLE2%GLOBAL_LENGTH,HANDLE2%NCHNKS)
+ELSEIF (SIZE(PVEC)  ==  HANDLE2%GLOBAL_LENGTH) THEN
+  DOT_PRODUCT_AR_DV =&
+   &DOT_PRODUCT_HELPER (PVEC(HANDLE2%LOCAL_START:&
+   &HANDLE2%LOCAL_END),HANDLE2%LOCAL,&
+   &HANDLE2%LOCAL_START,HANDLE2%LOCAL_END,&
+   &HANDLE2%GLOBAL_LENGTH,HANDLE2%NCHNKS)
+ELSE
+  CALL ABOR1('error: dot_product different length distributed_vectors')
+ENDIF
 
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:DOT_PRODUCT_AR_DV',1,ZHOOK_HANDLE)
-END FUNCTION dot_product_ar_dv
+END FUNCTION DOT_PRODUCT_AR_DV
 
-REAL(KIND=JPRB) FUNCTION dot_product_dv_ar (handle1,pvec)
-TYPE (distributed_vector), INTENT(IN) :: handle1
-REAL(KIND=JPRB),                    INTENT(IN) :: pvec(:)
+REAL(KIND=JPRB) FUNCTION DOT_PRODUCT_DV_AR (HANDLE1,PVEC)
+TYPE (DISTRIBUTED_VECTOR), INTENT(IN) :: HANDLE1
+REAL(KIND=JPRB),                    INTENT(IN) :: PVEC(:)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:DOT_PRODUCT_DV_AR',0,ZHOOK_HANDLE)
-IF (handle1%msetup /= jpsetup     ) call ABOR1 &
+IF (HANDLE1%MSETUP /= JPSETUP     ) CALL ABOR1 &
  &('error: dot_product with unallocated distributed_vector')
 
-if (SIZE(handle1%local)  ==  SIZE(pvec)) then
-  dot_product_dv_ar =&
-   &dot_product_helper (handle1%local,pvec,&
-   &handle1%local_start,handle1%local_end,&
-   &handle1%global_length,handle1%nchnks)
-else if (handle1%global_length  ==  SIZE(pvec)) then
-  dot_product_dv_ar =&
-   &dot_product_helper (handle1%local,&
-   &pvec(handle1%local_start:&
-   &handle1%local_end),&
-   &handle1%local_start,handle1%local_end,&
-   &handle1%global_length,handle1%nchnks)
-else
-  call ABOR1('error: dot_product different length  &
+IF (SIZE(HANDLE1%LOCAL)  ==  SIZE(PVEC)) THEN
+  DOT_PRODUCT_DV_AR =&
+   &DOT_PRODUCT_HELPER (HANDLE1%LOCAL,PVEC,&
+   &HANDLE1%LOCAL_START,HANDLE1%LOCAL_END,&
+   &HANDLE1%GLOBAL_LENGTH,HANDLE1%NCHNKS)
+ELSE IF (HANDLE1%GLOBAL_LENGTH  ==  SIZE(PVEC)) THEN
+  DOT_PRODUCT_DV_AR =&
+   &DOT_PRODUCT_HELPER (HANDLE1%LOCAL,&
+   &PVEC(HANDLE1%LOCAL_START:&
+   &HANDLE1%LOCAL_END),&
+   &HANDLE1%LOCAL_START,HANDLE1%LOCAL_END,&
+   &HANDLE1%GLOBAL_LENGTH,HANDLE1%NCHNKS)
+ELSE
+  CALL ABOR1('error: dot_product different length  &
    &distributed_vectors')
-endif
+ENDIF
 
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:DOT_PRODUCT_DV_AR',1,ZHOOK_HANDLE)
-END FUNCTION dot_product_dv_ar
+END FUNCTION DOT_PRODUCT_DV_AR
 
-REAL(KIND=JPRB) FUNCTION sum_helper (pvec,mystart,myend,klen,nchnks)
-REAL(KIND=JPRB),    INTENT(IN), DIMENSION(:) :: pvec
-INTEGER(KIND=JPIM), INTENT(IN)  :: mystart,myend,klen,nchnks
+REAL(KIND=JPRB) FUNCTION SUM_HELPER (PVEC,MYSTART,MYEND,KLEN,NCHNKS)
+REAL(KIND=JPRB),    INTENT(IN), DIMENSION(:) :: PVEC
+INTEGER(KIND=JPIM), INTENT(IN)  :: MYSTART,MYEND,KLEN,NCHNKS
 
-INTEGER(KIND=JPIM) :: j,istart,iend,itag,jroc,ierr,&
- &ichnk1,ichnk2,i2,iprocs,iroc,jj,isendr
-REAL(KIND=JPRB), DIMENSION(nchnks) :: partial,zbuf
+INTEGER(KIND=JPIM) :: J,ISTART,IEND,ITAG,JROC,IERR,&
+ &ICHNK1,ICHNK2,I2,IPROCS,IROC,JJ,ISENDR
+REAL(KIND=JPRB), DIMENSION(NCHNKS) :: PARTIAL,ZBUF
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:SUM_HELPER',0,ZHOOK_HANDLE)
-itag    = mt_distributed_vector
+ITAG    = MT_DISTRIBUTED_VECTOR
 
 !   calculate the partial sums for the local chunks
 
-IF (myend >= mystart) THEN
-  ichnk1 = 1+(mystart-1)/ndv_chunk_size
-  ichnk2 = ichnk1-1
+IF (MYEND >= MYSTART) THEN
+  ICHNK1 = 1+(MYSTART-1)/NDV_CHUNK_SIZE
+  ICHNK2 = ICHNK1-1
   
-  DO j=1,myend-mystart+1,ndv_chunk_size
-    i2=MIN(j-1+ndv_chunk_size,myend-mystart+1)
-    ichnk2 = ichnk2+1
+  DO J=1,MYEND-MYSTART+1,NDV_CHUNK_SIZE
+    I2=MIN(J-1+NDV_CHUNK_SIZE,MYEND-MYSTART+1)
+    ICHNK2 = ICHNK2+1
     !              partial(ichnk2)= SUM (pvec(j:i2))
-    partial(ichnk2)=0.0_JPRB
-    do jj=j,i2
-      partial(ichnk2)=partial(ichnk2)+pvec(jj)
-    enddo
+    PARTIAL(ICHNK2)=0.0_JPRB
+    DO JJ=J,I2
+      PARTIAL(ICHNK2)=PARTIAL(ICHNK2)+PVEC(JJ)
+    ENDDO
     
   ENDDO
 
 !   broadcast the partial dot products for the local chunks
 
-  DO jroc=0,NPROC-2
-    iroc=mod(myproc+jroc,nproc)+1
-    CALL MPL_SEND (partial(ichnk1:ichnk2),KDEST=NPRCIDS(iroc), &
-     &   KTAG=itag,CDSTRING='DISTRIBUTED VECTOR:')
+  DO JROC=0,NPROC-2
+    IROC=MOD(MYPROC+JROC,NPROC)+1
+    CALL MPL_SEND (PARTIAL(ICHNK1:ICHNK2),KDEST=NPRCIDS(IROC), &
+     &   KTAG=ITAG,CDSTRING='DISTRIBUTED VECTOR:')
   ENDDO
 ENDIF
 
 !   gather the partial dot products from the other PEs
 
 
-IF (myend >= mystart) THEN
-  iprocs=min(nchnks,nproc)-1
-else
-  iprocs=min(nchnks,nproc)
-endif
+IF (MYEND >= MYSTART) THEN
+  IPROCS=MIN(NCHNKS,NPROC)-1
+ELSE
+  IPROCS=MIN(NCHNKS,NPROC)
+ENDIF
 
-DO jroc=1,iprocs
-  CALL MPL_RECV(zbuf(1:nchnks),KFROM=isendr, &
-   & KTAG=itag,CDSTRING='DISTRIBUTED VECTOR:')
-  istart = jstart (isendr,klen)
-  iend   = jend   (isendr,klen)
-  ichnk1 = 1+(istart-1)/ndv_chunk_size
-  ichnk2 = (iend-1+ndv_chunk_size)/ndv_chunk_size
-  partial(ichnk1:ichnk2)=zbuf(1:ichnk2+1-ichnk1)
+DO JROC=1,IPROCS
+  CALL MPL_RECV(ZBUF(1:NCHNKS),KFROM=ISENDR, &
+   & KTAG=ITAG,CDSTRING='DISTRIBUTED VECTOR:')
+  ISTART = JSTART (ISENDR,KLEN)
+  IEND   = JEND   (ISENDR,KLEN)
+  ICHNK1 = 1+(ISTART-1)/NDV_CHUNK_SIZE
+  ICHNK2 = (IEND-1+NDV_CHUNK_SIZE)/NDV_CHUNK_SIZE
+  PARTIAL(ICHNK1:ICHNK2)=ZBUF(1:ICHNK2+1-ICHNK1)
 ENDDO
 
 !   calculate the full sum
 
-sum_helper = SUM (partial)
+SUM_HELPER = SUM (PARTIAL)
 
 !   synchronize
 CALL MPL_BARRIER (CDSTRING='DISTRIBUTED VECTOR SUM:')
 
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:SUM_HELPER',1,ZHOOK_HANDLE)
-END FUNCTION sum_helper
+END FUNCTION SUM_HELPER
 
-REAL(KIND=JPRB) FUNCTION sum_dv (handle)
-TYPE (distributed_vector), INTENT(IN) :: handle
+REAL(KIND=JPRB) FUNCTION SUM_DV (HANDLE)
+TYPE (DISTRIBUTED_VECTOR), INTENT(IN) :: HANDLE
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:SUM_DV',0,ZHOOK_HANDLE)
-IF (handle%msetup /= jpsetup) call ABOR1 &
+IF (HANDLE%MSETUP /= JPSETUP) CALL ABOR1 &
  &('error: sum with unallocated distributed_vector')
 
 
-sum_dv =&
- &sum_helper (handle%local,&
- &handle%local_start,handle%local_end,&
- &handle%global_length,handle%nchnks)
+SUM_DV =&
+ &SUM_HELPER (HANDLE%LOCAL,&
+ &HANDLE%LOCAL_START,HANDLE%LOCAL_END,&
+ &HANDLE%GLOBAL_LENGTH,HANDLE%NCHNKS)
 
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:SUM_DV',1,ZHOOK_HANDLE)
-END FUNCTION  sum_dv
+END FUNCTION  SUM_DV
 
-REAL(KIND=JPRB) FUNCTION maxval_helper (pvec,mystart,myend,klen,nchnks)
-REAL(KIND=JPRB),    INTENT(IN), DIMENSION(:) :: pvec
-INTEGER(KIND=JPIM), INTENT(IN)  :: mystart,myend,klen,nchnks
+REAL(KIND=JPRB) FUNCTION MAXVAL_HELPER (PVEC,MYSTART,MYEND,KLEN,NCHNKS)
+REAL(KIND=JPRB),    INTENT(IN), DIMENSION(:) :: PVEC
+INTEGER(KIND=JPIM), INTENT(IN)  :: MYSTART,MYEND,KLEN,NCHNKS
 
-INTEGER(KIND=JPIM) :: j,istart,iend,itag,jroc,ierr,imsglen,isendr,itagr,&
- &ichnk1,ichnk2,i2,iprocs,iroc,jj
-REAL(KIND=JPRB), DIMENSION(nchnks) :: partial,zbuf
+INTEGER(KIND=JPIM) :: J,ISTART,IEND,ITAG,JROC,IERR,IMSGLEN,ISENDR,ITAGR,&
+ &ICHNK1,ICHNK2,I2,IPROCS,IROC,JJ
+REAL(KIND=JPRB), DIMENSION(NCHNKS) :: PARTIAL,ZBUF
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:MAXVAL_HELPER',0,ZHOOK_HANDLE)
-itag    = mt_distributed_vector
+ITAG    = MT_DISTRIBUTED_VECTOR
 
 !   calculate the partial maxvals for the local chunks
 
-IF (myend >= mystart) THEN
-  ichnk1 = 1+(mystart-1)/ndv_chunk_size
-  ichnk2 = ichnk1-1
+IF (MYEND >= MYSTART) THEN
+  ICHNK1 = 1+(MYSTART-1)/NDV_CHUNK_SIZE
+  ICHNK2 = ICHNK1-1
 
-  DO j=1,myend-mystart+1,ndv_chunk_size
-    i2=MIN(j-1+ndv_chunk_size,myend-mystart+1)
-    ichnk2 = ichnk2+1
-    partial(ichnk2)= MAXVAL (pvec(j:i2))
+  DO J=1,MYEND-MYSTART+1,NDV_CHUNK_SIZE
+    I2=MIN(J-1+NDV_CHUNK_SIZE,MYEND-MYSTART+1)
+    ICHNK2 = ICHNK2+1
+    PARTIAL(ICHNK2)= MAXVAL (PVEC(J:I2))
   ENDDO
 
 !   broadcast the partial max values for the local chunks
 
 
-  DO jroc=0,NPROC-2
-    iroc=mod(myproc+jroc,nproc)+1
-    CALL MPL_SEND (partial(ichnk1:ichnk2),KDEST=NPRCIDS(iroc), &
-     &   KTAG=itag,CDSTRING='DISTRIBUTED VECTOR:')
+  DO JROC=0,NPROC-2
+    IROC=MOD(MYPROC+JROC,NPROC)+1
+    CALL MPL_SEND (PARTIAL(ICHNK1:ICHNK2),KDEST=NPRCIDS(IROC), &
+     &   KTAG=ITAG,CDSTRING='DISTRIBUTED VECTOR:')
   ENDDO
 ENDIF
 
 !   gather the partial max values from the other PEs
 
 
-IF (myend >= mystart) THEN
-  iprocs=min(nchnks,nproc)-1
-else
-  iprocs=min(nchnks,nproc)
-endif
+IF (MYEND >= MYSTART) THEN
+  IPROCS=MIN(NCHNKS,NPROC)-1
+ELSE
+  IPROCS=MIN(NCHNKS,NPROC)
+ENDIF
 
-DO jroc=1,iprocs
-  CALL MPL_RECV(zbuf(1:nchnks),KFROM=isendr, &
-   & KTAG=itag,CDSTRING='DISTRIBUTED VECTOR:')
-  istart = jstart (isendr,klen)
-  iend   = jend   (isendr,klen)
-  ichnk1 = 1+(istart-1)/ndv_chunk_size
-  ichnk2 = (iend-1+ndv_chunk_size)/ndv_chunk_size
-  partial(ichnk1:ichnk2)=zbuf(1:ichnk2+1-ichnk1)
+DO JROC=1,IPROCS
+  CALL MPL_RECV(ZBUF(1:NCHNKS),KFROM=ISENDR, &
+   & KTAG=ITAG,CDSTRING='DISTRIBUTED VECTOR:')
+  ISTART = JSTART (ISENDR,KLEN)
+  IEND   = JEND   (ISENDR,KLEN)
+  ICHNK1 = 1+(ISTART-1)/NDV_CHUNK_SIZE
+  ICHNK2 = (IEND-1+NDV_CHUNK_SIZE)/NDV_CHUNK_SIZE
+  PARTIAL(ICHNK1:ICHNK2)=ZBUF(1:ICHNK2+1-ICHNK1)
 ENDDO
 
 !   calculate the full max value
 
-maxval_helper = MAXVAL (partial)
+MAXVAL_HELPER = MAXVAL (PARTIAL)
 
 !   synchronize
 CALL MPL_BARRIER (CDSTRING='MAXVAL:')
 
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:MAXVAL_HELPER',1,ZHOOK_HANDLE)
-END FUNCTION maxval_helper
+END FUNCTION MAXVAL_HELPER
 
-REAL(KIND=JPRB) FUNCTION maxval_dv (handle)
-TYPE (distributed_vector), INTENT(IN) :: handle
+REAL(KIND=JPRB) FUNCTION MAXVAL_DV (HANDLE)
+TYPE (DISTRIBUTED_VECTOR), INTENT(IN) :: HANDLE
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:MAXVAL_DV',0,ZHOOK_HANDLE)
-IF (handle%msetup /= jpsetup) call ABOR1 &
+IF (HANDLE%MSETUP /= JPSETUP) CALL ABOR1 &
  &('error: maxval with unallocated distributed_vector')
 
 
-maxval_dv =&
- &maxval_helper (handle%local,&
- &handle%local_start,handle%local_end,&
- &handle%global_length,handle%nchnks)
+MAXVAL_DV =&
+ &MAXVAL_HELPER (HANDLE%LOCAL,&
+ &HANDLE%LOCAL_START,HANDLE%LOCAL_END,&
+ &HANDLE%GLOBAL_LENGTH,HANDLE%NCHNKS)
 
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:MAXVAL_DV',1,ZHOOK_HANDLE)
-END FUNCTION  maxval_dv
+END FUNCTION  MAXVAL_DV
 
-FUNCTION sqrt_dv (handle)
+FUNCTION SQRT_DV (HANDLE)
 
 !         add two distributed_vectors
 
-TYPE (distributed_vector), INTENT(IN) :: handle
-REAL(KIND=JPRB), DIMENSION(handle%local_start:handle%local_end) :: sqrt_dv
+TYPE (DISTRIBUTED_VECTOR), INTENT(IN) :: HANDLE
+REAL(KIND=JPRB), DIMENSION(HANDLE%LOCAL_START:HANDLE%LOCAL_END) :: SQRT_DV
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:SQRT_DV',0,ZHOOK_HANDLE)
-if (handle%msetup /= jpsetup .or. handle%msetup /= jpsetup   )&
-     &call ABOR1 ('error: sqrt unallocated distributed_vector')
+IF (HANDLE%MSETUP /= JPSETUP .OR. HANDLE%MSETUP /= JPSETUP   )&
+     &CALL ABOR1 ('error: sqrt unallocated distributed_vector')
 
-sqrt_dv = SQRT(handle%local(:))
+SQRT_DV = SQRT(HANDLE%LOCAL(:))
 
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:SQRT_DV',1,ZHOOK_HANDLE)
-END FUNCTION sqrt_dv
+END FUNCTION SQRT_DV
 
 
-SUBROUTINE scatter_vector_dv (handle,kroot,pvec)
+SUBROUTINE SCATTER_VECTOR_DV (HANDLE,KROOT,PVEC)
 
 !         distribute vector
 
-TYPE (distributed_vector), INTENT(OUT)  :: handle
-INTEGER(KIND=JPIM), INTENT(IN)                   :: kroot
-REAL(KIND=JPRB),OPTIONAL,           INTENT(IN)   :: pvec(:)
-INTEGER(KIND=JPIM) :: itag,jroc,istart,iend,ierr,imsglen,isendr,itagr
+TYPE (DISTRIBUTED_VECTOR), INTENT(OUT)  :: HANDLE
+INTEGER(KIND=JPIM), INTENT(IN)                   :: KROOT
+REAL(KIND=JPRB),OPTIONAL,           INTENT(IN)   :: PVEC(:)
+INTEGER(KIND=JPIM) :: ITAG,JROC,ISTART,IEND,IERR,IMSGLEN,ISENDR,ITAGR
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:SCATTER_VECTOR_DV',0,ZHOOK_HANDLE)
-if (handle%msetup /= jpsetup)&
- &call ABOR1 &
+IF (HANDLE%MSETUP /= JPSETUP)&
+ &CALL ABOR1 &
  &('scatter_vector: copy to unallocated distributed_vector')
 
-itag = mt_distributed_vector
+ITAG = MT_DISTRIBUTED_VECTOR
 
-if(kroot == MYPROC) then 
-  if(.NOT. PRESENT(pvec)) &
-   & call ABOR1 ('scatter_vector: pvec missing from kroot')
-  if (SIZE(pvec) /= handle%global_length)&
-   &call ABOR1 &
+IF(KROOT == MYPROC) THEN 
+  IF(.NOT. PRESENT(PVEC)) &
+   & CALL ABOR1 ('scatter_vector: pvec missing from kroot')
+  IF (SIZE(PVEC) /= HANDLE%GLOBAL_LENGTH)&
+   &CALL ABOR1 &
    &('scatter_vector: unequal size')
 
 !         broadcast the local part to the other PEs
 
 
-  DO jroc=1,NPROC
-    IF (jroc /= MYPROC) THEN
-      istart=jstart(jroc,handle%global_length)
-      iend=jend(jroc,handle%global_length)
-      if (iend >= istart) then
-        CALL MPL_SEND (pvec(istart:iend),KDEST=NPRCIDS(jroc), &
-         &   KTAG=itag,CDSTRING='DISTRIBUTED VECTOR:')
+  DO JROC=1,NPROC
+    IF (JROC /= MYPROC) THEN
+      ISTART=JSTART(JROC,HANDLE%GLOBAL_LENGTH)
+      IEND=JEND(JROC,HANDLE%GLOBAL_LENGTH)
+      IF (IEND >= ISTART) THEN
+        CALL MPL_SEND (PVEC(ISTART:IEND),KDEST=NPRCIDS(JROC), &
+         &   KTAG=ITAG,CDSTRING='DISTRIBUTED VECTOR:')
       ENDIF
     ENDIF
   ENDDO
 
 !         copy the local part from pvec
 
-  handle%local(:)=pvec(handle%local_start:handle%local_end)
+  HANDLE%LOCAL(:)=PVEC(HANDLE%LOCAL_START:HANDLE%LOCAL_END)
 ELSE
 
 !         collect the local parts from the distributing PE
   
-  istart = jstart (myproc,handle%global_length)
-  iend   = jend   (myproc,handle%global_length)
-  IF (iend >= istart) THEN
-    CALL MPL_RECV(handle%local(istart:iend),KOUNT=imsglen, &
-     & KTAG=itag,CDSTRING='DISTRIBUTED VECTOR:')
-    IF (imsglen /= iend+1-istart)&
+  ISTART = JSTART (MYPROC,HANDLE%GLOBAL_LENGTH)
+  IEND   = JEND   (MYPROC,HANDLE%GLOBAL_LENGTH)
+  IF (IEND >= ISTART) THEN
+    CALL MPL_RECV(HANDLE%LOCAL(ISTART:IEND),KOUNT=IMSGLEN, &
+     & KTAG=ITAG,CDSTRING='DISTRIBUTED VECTOR:')
+    IF (IMSGLEN /= IEND+1-ISTART)&
      &CALL ABOR1('SCATTER_VECTOR:WRONG LENGTH IN MPL_RECV')
   ENDIF
 ENDIF
@@ -1286,84 +1286,84 @@ ENDIF
 CALL MPL_BARRIER (CDSTRING='SCATTER_VECTOR:')
 
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:SCATTER_VECTOR_DV',1,ZHOOK_HANDLE)
-END SUBROUTINE scatter_vector_dv
+END SUBROUTINE SCATTER_VECTOR_DV
 
-SUBROUTINE scatter_vector_ar (parray,kroot,pvec)
+SUBROUTINE SCATTER_VECTOR_AR (PARRAY,KROOT,PVEC)
 
 !         distribute vector
 
-REAL(KIND=JPRB), INTENT(OUT)             :: parray(:)
-INTEGER(KIND=JPIM), INTENT(IN)           :: kroot
-REAL(KIND=JPRB),OPTIONAL, INTENT(IN)     :: pvec(:)
-INTEGER(KIND=JPIM) :: itag,ilen,ierr
+REAL(KIND=JPRB), INTENT(OUT)             :: PARRAY(:)
+INTEGER(KIND=JPIM), INTENT(IN)           :: KROOT
+REAL(KIND=JPRB),OPTIONAL, INTENT(IN)     :: PVEC(:)
+INTEGER(KIND=JPIM) :: ITAG,ILEN,IERR
 
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:SCATTER_VECTOR_AR',0,ZHOOK_HANDLE)
-itag = mt_distributed_vector
-ilen = size(parray)
+ITAG = MT_DISTRIBUTED_VECTOR
+ILEN = SIZE(PARRAY)
 
-if(kroot == MYPROC) then 
-  if(.NOT. PRESENT(pvec))& 
-   & call ABOR1 ('scatter_vector: pvec missing from kroot')
-  if (SIZE(pvec) /= ilen) call ABOR1('scatter_vector: unequal size')
+IF(KROOT == MYPROC) THEN 
+  IF(.NOT. PRESENT(PVEC))& 
+   & CALL ABOR1 ('scatter_vector: pvec missing from kroot')
+  IF (SIZE(PVEC) /= ILEN) CALL ABOR1('scatter_vector: unequal size')
 
 !         copy  from pvec
 
-  parray(:)=pvec(:)
+  PARRAY(:)=PVEC(:)
 
 ENDIF
 
-call gstats(653,0)
-CALL MPL_BROADCAST(parray,itag,KROOT=kroot,&
+CALL GSTATS(653,0)
+CALL MPL_BROADCAST(PARRAY,ITAG,KROOT=KROOT,&
  & CDSTRING='DISTRIBUTED VECTOR (SCATTER_VECTOR):')
-call gstats(653,1)
+CALL GSTATS(653,1)
 
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:SCATTER_VECTOR_AR',1,ZHOOK_HANDLE)
-END SUBROUTINE scatter_vector_ar
+END SUBROUTINE SCATTER_VECTOR_AR
 
-SUBROUTINE gather_vector (handle,kroot,pvec)
+SUBROUTINE GATHER_VECTOR (HANDLE,KROOT,PVEC)
 
 !         distribute vector
 
-TYPE (distributed_vector), INTENT(IN)   :: handle
-INTEGER(KIND=JPIM), INTENT(IN)                   :: kroot
-REAL(KIND=JPRB),OPTIONAL,           INTENT(OUT)  :: pvec(:)
-INTEGER(KIND=JPIM) :: itag,jroc,istart,iend,ist,ien
+TYPE (DISTRIBUTED_VECTOR), INTENT(IN)   :: HANDLE
+INTEGER(KIND=JPIM), INTENT(IN)                   :: KROOT
+REAL(KIND=JPRB),OPTIONAL,           INTENT(OUT)  :: PVEC(:)
+INTEGER(KIND=JPIM) :: ITAG,JROC,ISTART,IEND,IST,IEN
 INTEGER(KIND=JPIM) :: IRECVCOUNTS(NPROC)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:GATHER_VECTOR',0,ZHOOK_HANDLE)
-if (handle%msetup /= jpsetup)&
- &call ABOR1('gather_vector: copy to unallocated distributed_vector')
+IF (HANDLE%MSETUP /= JPSETUP)&
+ &CALL ABOR1('gather_vector: copy to unallocated distributed_vector')
 
-DO jroc=1,NPROC
-  ist=jstart(jroc,handle%global_length)
-  ien=jend(jroc,handle%global_length)
-  irecvcounts(jroc) = ien-ist+1
+DO JROC=1,NPROC
+  IST=JSTART(JROC,HANDLE%GLOBAL_LENGTH)
+  IEN=JEND(JROC,HANDLE%GLOBAL_LENGTH)
+  IRECVCOUNTS(JROC) = IEN-IST+1
 ENDDO
 
-call gstats(654,0)
-if(kroot == MYPROC) then 
-  if(.NOT. PRESENT(pvec)) &
-   & call ABOR1('gather_vector: pvec missing from kroot')
-  if (SIZE(pvec) /= handle%global_length)&
-   &call ABOR1('gather_vector: unequal size')
+CALL GSTATS(654,0)
+IF(KROOT == MYPROC) THEN 
+  IF(.NOT. PRESENT(PVEC)) &
+   & CALL ABOR1('gather_vector: pvec missing from kroot')
+  IF (SIZE(PVEC) /= HANDLE%GLOBAL_LENGTH)&
+   &CALL ABOR1('gather_vector: unequal size')
   
 !         collect the local parts from all other PEs
   
-  call MPL_GATHERV(handle%local,kroot=kroot,&
-   & KRECVCOUNTS=irecvcounts,PRECVBUF=pvec,&
+  CALL MPL_GATHERV(HANDLE%LOCAL,KROOT=KROOT,&
+   & KRECVCOUNTS=IRECVCOUNTS,PRECVBUF=PVEC,&
    & CDSTRING='DISTRIBUTED VECTOR(gather_VECTOR):')
   
 ELSE
-  call MPL_GATHERV(handle%local,kroot=kroot,&
-   & KRECVCOUNTS=irecvcounts,&
+  CALL MPL_GATHERV(HANDLE%LOCAL,KROOT=KROOT,&
+   & KRECVCOUNTS=IRECVCOUNTS,&
    & CDSTRING='DISTRIBUTED VECTOR(gather_VECTOR):')
 ENDIF
-call gstats(654,1)
+CALL GSTATS(654,1)
 
 IF (LHOOK) CALL DR_HOOK('DISTRIBUTED_VECTORS_MIX:GATHER_VECTOR',1,ZHOOK_HANDLE)
-END SUBROUTINE gather_vector
+END SUBROUTINE GATHER_VECTOR
 
-END MODULE distributed_vectors_mix
+END MODULE DISTRIBUTED_VECTORS_MIX

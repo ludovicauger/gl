@@ -38,7 +38,7 @@ SUBROUTINE CMEM_SNOW(cmem_var,rsn,PDSW,DLUMI,esn)
 !------------------------------------------------------------------------------
 
 USE PARKIND1, ONLY : JPIM, JPRB
-USE YOMCMEMPAR, ONLY : fghz, omega, k, sintheta, costheta, tfreeze, rhowat, pi, LGPRINT
+USE YOMCMEMPAR, ONLY : fghz, omega, k, tfreeze, rhowat, pi, LGPRINT
 USE YOMCMEMTYPES
 !USE YOMCMEMATM, ONLY : tb_tov
 !USE YOMCMEMSOIL, ONLY : eps_winf, eps_0, XMV, tsoil
@@ -78,6 +78,8 @@ COMPLEX(KIND=JPRB) :: eps_ice
   REAL(KIND = JPRB) :: eps_0
   REAL(KIND = JPRB) :: XMV
   REAL(KIND = JPRB), POINTER :: tsoil (:)
+  REAL(KIND = JPRB), POINTER :: fcostheta 
+  REAL(KIND = JPRB), POINTER :: fsintheta 
 
 #include "dielice_sub.h"
 
@@ -88,7 +90,11 @@ COMPLEX(KIND=JPRB) :: eps_ice
         eps_0 = cmem_var % soils % eps_0
           XMV = cmem_var % soils % XMV
        tsoil => cmem_var % soils % tsoil
-
+!   fcostheta => cmem_var % fcostheta (1)
+!   fsintheta => cmem_var % fsintheta (1)  
+!------------------------------------------------------------------------------
+   fcostheta => cmem_var % fcostheta (cmem_var % JJ)
+   fsintheta => cmem_var % fsintheta (cmem_var % JJ)  
 !------------------------------------------------------------------------------
 
 ! snow temperature [C] set equal to the surface soil temperature
@@ -167,9 +173,9 @@ ENDIF
 ALFA = k*ABS(AIMAG(SQRT(REWS-CIM*XIEWS)))
 BETA = k*REAL(SQRT(REWS-CIM*XIEWS))
 
-K2X = k * sintheta
+K2X = k * fsintheta
 PPP = 2. * ALFA * BETA
-QQ = BETA**2. - ALFA**2. - (k**2.)*(sintheta)**2.
+QQ = BETA**2. - ALFA**2. - (k**2.)*(fsintheta)**2.
 XJAKAJA = (1./(SQRT(2.)))*SQRT(SQRT(PPP**2.+QQ**2.)+QQ)
 ! -------- PROPAGATION ANGLE IN SNOW
 O2 = ATAN(K2X/XJAKAJA)                             
@@ -183,9 +189,9 @@ DO i=1,2
     
   ! -------- FRESNEL REFLECTION COEFFICIENTS BETWEEN SNOW AND AIR
   IF (i == 1) THEN
-    RF = (CN2*costheta-XN1*COS(O2))/(CN2*costheta+XN1*COS(O2))
+    RF = (CN2*fcostheta-XN1*COS(O2))/(CN2*fcostheta+XN1*COS(O2))
   ELSE
-    RF = (XN1*costheta-CN2*COS(O2))/(XN1*costheta+CN2*COS(O2))
+    RF = (XN1*fcostheta-CN2*COS(O2))/(XN1*fcostheta+CN2*COS(O2))
   ENDIF
 
   ! -------- POWER TRANSMISSION COEFFICIENT BETWEEN AIR AND SNOW:

@@ -1,4 +1,4 @@
-SUBROUTINE SUGRIDUA(KFILE)
+SUBROUTINE SUGRIDUA (YDGEOMETRY, YDGFL, KFILE)
 
 !**** *SUGRIDUA*  - Initialize grid-point fields (GFL) from FA file
 
@@ -26,7 +26,6 @@ SUBROUTINE SUGRIDUA(KFILE)
 !     Externals.
 !     ----------
 !        ABOR1
-!        RDPXFA 
 
 !     Reference.
 !     ----------
@@ -47,117 +46,74 @@ SUBROUTINE SUGRIDUA(KFILE)
 !      Y. Bouteloup 06-April-2006 : No read of GFL in coupling file when NCOUPLING/=1
 !      R. El Khatib 10-Aug-2011 NIOLEVG management
 !      P. Marguinaud 11-Sep-2012 Refactor using IOGRIDUA_MOD, IOFLDDESC_MOD and RDFA2GP
+!      P. Marguinaud 10-Oct-2014 Reading coupling files using the IO server
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! End Modifications
 !------------------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
+USE YOMGFL   , ONLY : TGFL
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NPROMA
-USE YOMDIMV  , ONLY : NFLEVG
-USE YOMGEM, ONLY : NGPTOT
-USE YOM_YGFL, ONLY : YGFL, YGFLC
-USE YOMGFL, ONLY : GFL 
 USE IOGRIDUA_MOD, ONLY : IOGRIDUA_COUNT,    &
-                       & IOGRIDUA_SELECTFD, &
-                       & IOGRIDUA_SELECTF,  &
+                       & IOGRIDUA_SELECTD,  &
                        & NIOGRIDUACT_READ
-USE IOFLDDESC_MOD, ONLY : IOFLDDESC
+USE IOGRID_MOD,   ONLY : IOGRID_SELECTF,    &
+                       & NIOGRIDCT_READ
+
+USE IOFLDPTR_MOD, ONLY : IOFLDPTR
+USE ERLBC_MOD, ONLY : YSUGACTX
 
 !------------------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM), INTENT(IN) :: KFILE 
-
+TYPE (GEOMETRY),     INTENT (IN)    :: YDGEOMETRY
+TYPE (TGFL),         INTENT (INOUT) :: YDGFL
+INTEGER (KIND=JPIM), INTENT (IN)    :: KFILE 
 !------------------------------------------------------------------------------
-
-INTEGER(KIND=JPIM) :: JGFL, JLEV, JKGLO, IBL, IST, IEND, JROF
-
-TYPE (IOFLDDESC), ALLOCATABLE :: YLFLDSC (:) 
+TYPE (IOFLDPTR),  ALLOCATABLE :: YLFLDGT (:) 
 REAL (KIND=JPRB), ALLOCATABLE :: ZGPBUFL (:,:) ! data fields to be read from file
 
 INTEGER (KIND=JPIM) :: IFNUM
-LOGICAL             :: LLREAD
+INTEGER (KIND=JPIM) :: IREP
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!------------------------------------------------------------------------------
-
 #include "rdfa2gp.intfb.h"
+#include "sugridua_fixup.intfb.h"
+#include "sugridua_map_part2.intfb.h"
 
-!------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUGRIDUA',0,ZHOOK_HANDLE)
-!------------------------------------------------------------------------------
 
-! setup descriptors arrays
+CALL SUGRIDUA_MAP_PART2 (YDGEOMETRY, YDGFL, IREP, YSUGACTX)
+
+IF (IREP == 0) THEN
+  IF (LHOOK) CALL DR_HOOK('SUGRIDUA',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 
 IFNUM = 0
-CALL IOGRIDUA_COUNT (NIOGRIDUACT_READ, IFNUM, KFILE=KFILE)
+CALL IOGRIDUA_COUNT (YDGEOMETRY, YDGFL, NIOGRIDUACT_READ, IFNUM, KFILE=KFILE)
 
 IF (IFNUM > 0) THEN
 
-  ALLOCATE (YLFLDSC (IFNUM), ZGPBUFL (NGPTOT, IFNUM))
+  ALLOCATE (YLFLDGT (IFNUM), ZGPBUFL (YDGEOMETRY%YRGEM%NGPTOT, IFNUM))
 
-  CALL IOGRIDUA_SELECTFD (NIOGRIDUACT_READ, YLFLDSC, KFILE=KFILE)
+  CALL IOGRIDUA_SELECTD (YDGEOMETRY, YDGFL, NIOGRIDUACT_READ, YLFLDGT, KFILE=KFILE)
   
-  CALL RDFA2GP (IFNUM, ZGPBUFL, YLFLDSC, KFILE=KFILE)
+  CALL RDFA2GP (YDGEOMETRY, IFNUM, ZGPBUFL, YLFLDGT%YFLDDSC, KFILE=KFILE)
 
-  CALL IOGRIDUA_SELECTF (NIOGRIDUACT_READ, ZGPBUFL, YLFLDSC, KFILE=KFILE)
+  CALL IOGRID_SELECTF (YDGEOMETRY, NIOGRIDCT_READ, ZGPBUFL, YLFLDGT)
 
-  DEALLOCATE (ZGPBUFL, YLFLDSC)
+  DEALLOCATE (ZGPBUFL, YLFLDGT)
 
 ENDIF
 
-! Setup of missing fields
+CALL SUGRIDUA_FIXUP (YDGEOMETRY, YDGFL ,KFILE)
 
-DO JKGLO = 1, NGPTOT, NPROMA
 
-  IBL=(JKGLO-1)/NPROMA+1
-  IST=1
-  IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
-
-  DO JGFL=1,YGFL%NUMFLDS
-
-    LLREAD = (YGFLC(JGFL)%NREQIN==1).AND.((YGFLC(JGFL)%NCOUPLING==1).OR.(KFILE/=9))
-
-    IF (YGFLC(JGFL)%LGP) THEN
-
-      SELECT CASE (YGFLC(JGFL)%NREQIN)
-
-        CASE (1)
-
-          IF (.NOT. LLREAD) THEN
-            DO JLEV = 1, NFLEVG
-              DO JROF = IST, IEND
-                GFL(JROF,JLEV,YGFLC(JGFL)%MP,IBL)=0.0_JPRB
-              ENDDO
-            ENDDO
-          ENDIF
-
-        CASE (-1)
-
-          DO JLEV = 1, NFLEVG
-            DO JROF = IST, IEND
-              GFL(JROF,JLEV,YGFLC(JGFL)%MP,IBL) = YGFLC(JGFL)%REFVALI
-            ENDDO
-          ENDDO
-
-        CASE DEFAULT
-
-          DO JLEV = 1, NFLEVG
-            DO JROF = IST, IEND
-              GFL(JROF,JLEV,YGFLC(JGFL)%MP,IBL) = 0.0_JPRB
-            ENDDO
-          ENDDO
-
-      END SELECT
-
-    ENDIF
-
-  ENDDO
-
-ENDDO
-
-!------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUGRIDUA',1,ZHOOK_HANDLE)
+
 END SUBROUTINE SUGRIDUA
+

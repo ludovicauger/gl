@@ -155,6 +155,7 @@ codb_init_omp_locks_()
     (void) TableIsWritable(NULL);                   /* odb/lib/codb.c        */
     init_RANDOM();                                 /* odb/lib/random.c      */
     (void) Run(NULL,NULL,NULL,NULL,NULL,false);    /* odb/lib/evaluate.c    */
+    extern void InitCard();
     InitCard();                                    /* odb/aux/cardinality.c */
     (void) odb_resource_stamp_(NULL);              /* odb/lib/codb.c        */
     init_proc_funcs();                             /* odb/lib/funcs.c       */

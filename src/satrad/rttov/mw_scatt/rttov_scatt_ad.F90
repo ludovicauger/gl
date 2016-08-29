@@ -1,6 +1,7 @@
 !
 Subroutine rttov_scatt_ad( & 
      & errorstatus,        &! out
+     & opts_scatt,         &! in
      & nlevels,            &! in
      & chanprof,           &! in
      & frequencies,        &! in
@@ -9,13 +10,12 @@ Subroutine rttov_scatt_ad( &
      & coef_rttov,         &! in
      & coef_scatt,         &! in
      & calcemiss,          &! in
-     & emissivity_in,      &! in
+     & emissivity,         &! inout
      & profiles_ad,        &! inout
      & cld_profiles_ad,    &! inout
-     & emissivity_in_ad,   &! inout
+     & emissivity_ad,      &! inout
      & radiance,           &! inout
-     & radiance_ad,        &! inout 
-     & lusercfrac)          ! in, optional
+     & radiance_ad)         ! inout
      
   ! Description:
   ! AD of subroutine
@@ -100,10 +100,14 @@ Subroutine rttov_scatt_ad( &
        & profile_Type         ,&
        & profile_cloud_Type   ,&
        & radiance_Type        ,&
-       & rttov_chanprof
+       & rttov_chanprof       ,&
+       & rttov_emissivity     ,&
+       & rttov_options_scatt
 
-  Use parkind1, Only : jpim, jprb, jplm
+  Use parkind1, Only : jpim, jplm
 !INTF_OFF
+  Use parkind1, Only : jprb
+
   Use rttov_types, Only :    &
        & geometry_Type        ,&
        & profile_scatt_aux    ,&
@@ -127,6 +131,7 @@ use rttov_options_default_mod
 
 
 !* Subroutine arguments:
+  Type(rttov_options_scatt), Intent(in) :: opts_scatt                   ! RTTOV-SCATT options
   Integer (Kind=jpim), Intent (in)  :: nlevels ! Number of levels
   Type(rttov_chanprof),Intent (in)  :: chanprof(:)                  ! Indices
   Type (profile_Type), Intent (in)  :: profiles(:)                  ! Atmospheric profiles
@@ -134,10 +139,9 @@ use rttov_options_default_mod
   Integer (Kind=jpim), Intent (in)  :: frequencies (size(chanprof)) ! Frequency indices
   Integer (Kind=jpim), Intent (out) :: errorstatus                  ! Error return flag
 
-  Logical (Kind=jplm), Intent (in)    :: calcemiss        (size(chanprof))          ! Switch for emmissivity calculation
-  Real    (Kind=jprb), Intent (in)    :: emissivity_in    (size(chanprof))          ! Surface emissivity 
-  Real    (Kind=jprb), Intent (inout) :: emissivity_in_ad (size(chanprof))          ! Surface emissivity 
-  
+  Logical (Kind=jplm),    Intent (in)    :: calcemiss     (size(chanprof))  ! Switch for emissivity calculation
+  Type(rttov_emissivity), Intent (inout) :: emissivity    (size(chanprof))  ! Surface emissivity
+  Type(rttov_emissivity), Intent (inout) :: emissivity_ad (size(chanprof))  ! Surface emissivity
 
   Type (rttov_coefs),         Intent (in)    :: coef_rttov                     ! RTTOV Coefficients
   Type (rttov_scatt_coef),    Intent (in)    :: coef_scatt                     ! RTTOV_SCATT Coefficients
@@ -145,8 +149,6 @@ use rttov_options_default_mod
   Type (profile_cloud_Type),  Intent (inout) :: cld_profiles_ad (size(profiles_ad))   
   Type (radiance_Type),       Intent (inout) :: radiance         ! Radiances
   Type (radiance_Type),       Intent (inout) :: radiance_ad          
-
-  Logical (Kind=jplm), optional, Intent(in) :: lusercfrac ! T = take av. cloud fraction from that supplied; Default F
 
 !INTF_END
 
@@ -221,10 +223,9 @@ use rttov_options_default_mod
 
 !* Local variables:
   Integer (Kind=jpim) :: nprofiles, nprofilesad, nchannels
-  Logical (Kind=jplm) :: usercfrac, lpolarimetric(size(chanprof))
+  Logical (Kind=jplm) :: lpolarimetric(size(chanprof))
   Integer (Kind=jpim) :: iprof, ichan, ichan_act
   Integer (Kind=jpim) :: iprofad, adk  
-  Integer (Kind=jpim) :: pol_id
 
   Real (Kind=jprb), Dimension (size(chanprof)) :: cld_bt, cld_bt_ad
        
@@ -233,8 +234,6 @@ use rttov_options_default_mod
   Type (profile_scatt_aux)   :: scatt_aux, scatt_aux_ad   
 
   Type(rttov_options)  :: opts
-  Real    (Kind=jprb)  :: emissivity_out (size(chanprof))
-  Real    (Kind=jprb)  :: emissivity_out_ad (size(chanprof))
 
   Character (len=80) :: errMessage
   Character (len=15) :: NameOfRoutine = 'rttov_scatt_ad '
@@ -252,11 +251,6 @@ use rttov_options_default_mod
   nprofiles   = size(profiles)
   nprofilesad = size(profiles_ad)
   nchannels   = size(chanprof)
-  
-  usercfrac      = .false.
-  if(present(lusercfrac)) then
-    if(lusercfrac) usercfrac = .true.
-  endif
   
   errorstatus = errorstatus_success
 
@@ -348,25 +342,31 @@ use rttov_options_default_mod
 
   ! Profiles will be interpolated from model/RTTOV-SCATT levels to 
   ! RTTOV coefficient levels within RTTOV itself.
-  opts%addinterp  = .true.  
-  opts%addclouds  = .false.
-  opts%addsolar   = .false.
-  opts%addaerosl  = .false.
-  opts%addpc      = .false.
-  opts%addradrec  = .false.
-  opts%switchrad  = .true.   ! Required, in AD only, and for some historical reason
+  opts%interpolation%addinterp  = .true.
+  opts%rt_ir%addclouds          = .false.
+  opts%rt_ir%addsolar           = .false.
+  opts%rt_ir%addaerosl          = .false.
+  opts%rt_ir%pc%addpc           = .false.
+  opts%rt_ir%pc%addradrec       = .false.
+  opts%rt_all%switchrad         = .true.   ! Required, in AD only, and for some historical reason
  
-  Call rttov_direct(          &   
+  opts%rt_mw%fastem_version     = opts_scatt%fastem_version
+  opts%rt_mw%revised_azimuth    = opts_scatt%revised_azimuth
+  opts%rt_all%use_q2m           = opts_scatt%use_q2m
+  opts%config                   = opts_scatt%config
+  opts%interpolation%interp_mode      = opts_scatt%interp_mode
+  opts%interpolation%reg_limit_extrap = opts_scatt%reg_limit_extrap
+
+  Call rttov_direct(               &!
         & errorstatus,        &! out
         & chanprof,           &! in
         & opts,               &! in
         & profiles,           &! in
         & coef_rttov,         &! in
-        & calcemiss,          &! in
-        & emissivity_in,      &! inout
-        & emissivity_out,     &
         & transmission,       &! inout
-        & radiance     )       ! inout 
+         & radiance,               &! inout
+         & calcemis   = calcemiss, &! in
+         & emissivity = emissivity) ! inout
 
   If ( errorstatus == errorstatus_fatal ) Then
      Write( errMessage, '( "error in rttov_direct")' )
@@ -375,12 +375,13 @@ use rttov_options_default_mod
      Return
   End If
 
-  scatt_aux % ems_cld (:) = emissivity_in (:)      
-  scatt_aux % ref_cld (:) = 1.0_JPRB - emissivity_in (:)      
+  scatt_aux % ems_cld (:) = emissivity (:) % emis_in
+  scatt_aux % ref_cld (:) = 1.0_JPRB - emissivity (:) % emis_in
   
 !*  2.   Initialisations for Eddington
   Call rttov_iniscatt(       &
         & errorstatus,       &! out
+        & opts,              &! in
         & nlevels,           &! in
         & nchannels,         &! in
         & nprofiles,         &! in
@@ -392,7 +393,7 @@ use rttov_options_default_mod
         & coef_scatt,        &! in  
         & transmission,      &! in
         & calcemiss,         &! in
-        & usercfrac,         &! in
+        & opts_scatt%lusercfrac, &! in
         & angles,            &! out
         & scatt_aux   )       ! inout   
 
@@ -458,7 +459,7 @@ use rttov_options_default_mod
   transmission_ad % tau_total       (:)   = 0.0_JPRB
   transmission_ad % tau_levels      (:,:) = 0.0_JPRB 
 
-  emissivity_out_ad(:)=0.0_JPRB 
+  emissivity_ad(:)%emis_out=0.0_JPRB 
 
   cld_bt_ad (:) = 0.0_JPRB
 
@@ -514,6 +515,7 @@ use rttov_options_default_mod
 !*  2.   Initialisations for Eddington  
   Call rttov_iniscatt_ad(    &
         & errorstatus,       &! out
+        & opts,              &! in
         & nlevels,           &! in
         & nchannels,         &! in
         & nprofiles,         &! in
@@ -529,7 +531,7 @@ use rttov_options_default_mod
         & transmission,      &! in
         & transmission_ad,   &! inout
         & calcemiss,         &! in
-        & usercfrac,         &! in
+        & opts_scatt%lusercfrac, &! in
         & angles,            &! out
         & scatt_aux,         &! inout
         & scatt_aux_ad)       ! inout   
@@ -541,9 +543,9 @@ use rttov_options_default_mod
      Return
   End If
   
-  emissivity_in_ad (:) = emissivity_in_ad (:) - scatt_aux_ad % ref_cld (:)
+  emissivity_ad(:)%emis_in = emissivity_ad(:)%emis_in - scatt_aux_ad % ref_cld (:)
   scatt_aux_ad % ref_cld (:) = 0.0_JPRB      
-  emissivity_in_ad (:) = emissivity_in_ad (:) + scatt_aux_ad % ems_cld (:)  
+  emissivity_ad(:)%emis_in = emissivity_ad(:)%emis_in + scatt_aux_ad % ems_cld (:)
   scatt_aux_ad % ems_cld (:) = 0.0_JPRB   
   
 !*         1.   Gas absorption
@@ -556,15 +558,13 @@ use rttov_options_default_mod
        & profiles,        &! in
        & profiles_ad,     &! inout
        & coef_rttov,      &! in
-       & calcemiss,       &! in
-       & emissivity_in,   &! inout
-       & emissivity_in_ad,&! inout
-       & emissivity_out,  &
-       & emissivity_out_ad,&
        & transmission,    &! inout
        & transmission_ad, &! inout
        & radiance,        &! inout
-       & radiance_ad     ) ! inout 
+       & radiance_ad,     &! inout 
+       & calcemiss,       &! in
+       & emissivity,      &! inout
+       & emissivity_ad)    ! inout
   else if (adk == adk_k) then 
     Call rttov_k(        &
        & errorstatus,     &! out
@@ -573,15 +573,13 @@ use rttov_options_default_mod
        & profiles,        &! in
        & profiles_ad,     &! inout
        & coef_rttov,      &! in
-       & calcemiss,       &! in
-       & emissivity_in,   &! inout
-       & emissivity_in_ad,&! inout
-       & emissivity_out,  &
-       & emissivity_out_ad,&
        & transmission,    &! inout
        & transmission_ad, &! inout
        & radiance,        &! inout
-       & radiance_ad     ) ! inout 
+       & radiance_ad,     &! inout 
+       & calcemiss,       &! in
+       & emissivity,      &! inout
+       & emissivity_ad)    ! inout
   endif
 
   If ( errorstatus == errorstatus_fatal ) Then

@@ -1,7 +1,8 @@
 SUBROUTINE rttov_write_binary_coef( &
             & err,           &
             & coef,          &
-            & file_id )
+            & file_id,       &
+            & verbose)
 ! Description:
 ! write on unit file_id the coef structure.
 ! If lbinary is false or not present the file is assumed as
@@ -39,6 +40,7 @@ SUBROUTINE rttov_write_binary_coef( &
 !  1.7       06/03/2009  Conditionals depending on coef % id_comp_lvl == 9
 !                        extended to >= 9 (P. Rayer)
 !  1.8       02/12/2009  Introduced principal component capability. Marco Matricardi. ECMWF
+!  1.9       10/01/2013  Add PMC shifts (P Rayer)
 !
 ! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
 !
@@ -55,39 +57,43 @@ SUBROUTINE rttov_write_binary_coef( &
 ! Imported Type Definitions:
   USE rttov_types, ONLY :  &
        & rttov_coef
-  USE parkind1, ONLY : jpim
+  USE parkind1, ONLY : jpim, jplm
 !INTF_OFF
   USE rttov_const, ONLY :  &
        & rttov_magic_string, &
        & rttov_magic_number
-  USE parkind1, ONLY : jplm
 !INTF_ON
   IMPLICIT NONE
 ! subroutine arguments
 ! scalar arguments with intent(in):
   INTEGER(KIND=jpim)       , INTENT(IN)              :: file_id      ! file logical unit number
   TYPE(rttov_coef         ), INTENT(IN)              :: coef         ! coefficients
+  LOGICAL(KIND=jplm)       , INTENT(IN), OPTIONAL    :: verbose      ! print out information messages or not
 ! scalar arguments with intent(in):
   INTEGER(KIND=jpim)       , INTENT(OUT)             :: err          ! return code
 !INTF_END
+#include "rttov_errorreport.intfb.h"
 ! local scalars
   LOGICAL(KIND=jplm)  :: section_present
+  LOGICAL(KIND=jplm)  :: lverbose
   INTEGER(KIND=jpim)  :: i
   CHARACTER(LEN = 80) :: errMessage
-! Integer(Kind=jpim) :: Err_Unit         Logical error unit
-! Integer(Kind=jpim) :: verbosity_level
   INTEGER(KIND=jpim)  :: IncZeeman
 !- End of header --------------------------------------------------------
   TRY
-
-!  Err_unit=-1_jpim
-!  verbosity_level=3_jpim
-!  Call rttov_errorhandling (Err_unit, verbosity_level)
+  IF (PRESENT(verbose)) THEN
+    lverbose = verbose
+  ELSE
+    lverbose = .TRUE._jplm
+  END IF
+  
 ! Consider lbinary option to create the option
 
 ! Binary file
-  WRITE (errMessage, '( "write coefficient to file_id ", i2, " in binary format")')file_id
-  INFO(errMessage)
+  IF (lverbose) THEN
+    WRITE (errMessage, '( "write coefficient to file_id ", i2, " in binary format")')file_id
+    INFO(errMessage)
+  END IF
 ! Write a string that could be displayed
 ! Write a real number to be able to check single/double precision
   WRITE (file_id, iostat=err)rttov_magic_string, rttov_magic_number
@@ -221,11 +227,11 @@ SUBROUTINE rttov_write_binary_coef( &
     
 
 !SOLAR_SPECTRUM                          !pb
-    section_present = Associated(coef%ss_chn)
+    section_present = .FALSE.
+    IF (ASSOCIATED(coef%ss_chn)) section_present = ANY(coef%ss_val_chn > 0)
+
     WRITE (file_id, iostat=err)section_present
-
     THROW(err.ne.0)
-
 
     IF (section_present) THEN
       WRITE (file_id, iostat=err)coef%ss_chn, coef%ss_val_chn, coef%ss_cwn, coef%ss_solar_spectrum!pb
@@ -309,7 +315,7 @@ SUBROUTINE rttov_write_binary_coef( &
     IF (coef%nmixed > 0) THEN
 
       DO i = 1, coef%fmv_chn
-        WRITE (file_id, iostat=err)coef%mixedgas(:, i, :)
+        WRITE (file_id, iostat=err)coef%thermal%mixedgas(:, i, :)
 
         THROW(err.ne.0)
 
@@ -321,7 +327,7 @@ SUBROUTINE rttov_write_binary_coef( &
     IF (coef%nwater > 0) THEN
 
       DO i = 1, coef%fmv_chn
-        WRITE (file_id, iostat=err)coef%watervapour(:, i, :)
+        WRITE (file_id, iostat=err)coef%thermal%watervapour(:, i, :)
 
         THROW(err.ne.0)
 
@@ -333,7 +339,7 @@ SUBROUTINE rttov_write_binary_coef( &
     IF (coef%nozone > 0) THEN
 
       DO i = 1, coef%fmv_chn
-        WRITE (file_id, iostat=err)coef%ozone(:, i, :)
+        WRITE (file_id, iostat=err)coef%thermal%ozone(:, i, :)
 
         THROW(err.ne.0)
 
@@ -345,7 +351,7 @@ SUBROUTINE rttov_write_binary_coef( &
     IF (coef%nwvcont > 0) THEN
 
       DO i = 1, coef%fmv_chn
-        WRITE (file_id, iostat=err)coef%wvcont(:, i, :)
+        WRITE (file_id, iostat=err)coef%thermal%wvcont(:, i, :)
 
         THROW(err.ne.0)
 
@@ -357,7 +363,7 @@ SUBROUTINE rttov_write_binary_coef( &
     IF (coef%nco2 > 0) THEN
 
       DO i = 1, coef%fmv_chn
-        WRITE (file_id, iostat=err)coef%co2(:, i, :)
+        WRITE (file_id, iostat=err)coef%thermal%co2(:, i, :)
 
         THROW(err.ne.0)
 
@@ -369,7 +375,7 @@ SUBROUTINE rttov_write_binary_coef( &
     IF (coef%nn2o > 0) THEN
 
       DO i = 1, coef%fmv_chn
-        WRITE (file_id, iostat=err)coef%n2o(:, i, :)
+        WRITE (file_id, iostat=err)coef%thermal%n2o(:, i, :)
 
         THROW(err.ne.0)
 
@@ -381,7 +387,7 @@ SUBROUTINE rttov_write_binary_coef( &
     IF (coef%nco > 0) THEN
 
       DO i = 1, coef%fmv_chn
-        WRITE (file_id, iostat=err)coef%co(:, i, :)
+        WRITE (file_id, iostat=err)coef%thermal%co(:, i, :)
 
         THROW(err.ne.0)
 
@@ -393,7 +399,25 @@ SUBROUTINE rttov_write_binary_coef( &
     IF (coef%nch4 > 0) THEN
 
       DO i = 1, coef%fmv_chn
-        WRITE (file_id, iostat=err)coef%ch4(:, i, :)
+        WRITE (file_id, iostat=err)coef%thermal%ch4(:, i, :)
+
+        THROW(err.ne.0)
+
+      ENDDO
+
+    ENDIF
+    
+  
+  ! SOLAR_FAST_COEFFICIENTS
+  
+  WRITE (file_id, iostat=err)coef%solarcoef
+  
+  IF (coef%solarcoef) THEN
+  
+    IF (coef%nmixed > 0) THEN
+
+      DO i = 1, coef%fmv_chn
+        WRITE (file_id, iostat=err)coef%solar%mixedgas(:, i, :)
 
         THROW(err.ne.0)
 
@@ -401,6 +425,146 @@ SUBROUTINE rttov_write_binary_coef( &
 
     ENDIF
 
-  INFO("end of write coefficient")
-  CATCH
-END SUBROUTINE 
+
+    IF (coef%nwater > 0) THEN
+
+      DO i = 1, coef%fmv_chn
+        WRITE (file_id, iostat=err)coef%solar%watervapour(:, i, :)
+
+        THROW(err.ne.0)
+
+      ENDDO
+
+    ENDIF
+
+
+    IF (coef%nozone > 0) THEN
+
+      DO i = 1, coef%fmv_chn
+        WRITE (file_id, iostat=err)coef%solar%ozone(:, i, :)
+
+        THROW(err.ne.0)
+
+      ENDDO
+
+    ENDIF
+
+
+    IF (coef%nwvcont > 0) THEN
+
+      DO i = 1, coef%fmv_chn
+        WRITE (file_id, iostat=err)coef%solar%wvcont(:, i, :)
+
+        THROW(err.ne.0)
+
+      ENDDO
+
+    ENDIF
+
+
+    IF (coef%nco2 > 0) THEN
+
+      DO i = 1, coef%fmv_chn
+        WRITE (file_id, iostat=err)coef%solar%co2(:, i, :)
+
+        THROW(err.ne.0)
+
+      ENDDO
+
+    ENDIF
+
+
+    IF (coef%nn2o > 0) THEN
+
+      DO i = 1, coef%fmv_chn
+        WRITE (file_id, iostat=err)coef%solar%n2o(:, i, :)
+
+        THROW(err.ne.0)
+
+      ENDDO
+
+    ENDIF
+
+
+    IF (coef%nco > 0) THEN
+
+      DO i = 1, coef%fmv_chn
+        WRITE (file_id, iostat=err)coef%solar%co(:, i, :)
+
+        THROW(err.ne.0)
+
+      ENDDO
+
+    ENDIF
+
+
+    IF (coef%nch4 > 0) THEN
+
+      DO i = 1, coef%fmv_chn
+        WRITE (file_id, iostat=err)coef%solar%ch4(:, i, :)
+
+        THROW(err.ne.0)
+
+      ENDDO
+
+    ENDIF
+  ENDIF
+  
+!PLANCK_WEIGHTED
+    section_present = Any(coef%pw_val_chn > 0)
+    WRITE (file_id, iostat=err)section_present
+
+    THROW(err.ne.0)
+
+    IF (section_present) THEN
+      WRITE (file_id, iostat=err)coef%pw_chn, coef%pw_val_chn
+    ENDIF
+  
+!README_SRF
+    section_present = coef%readme_srf(1)(1:4) .NE. "xxxx"
+    WRITE (file_id, iostat=err)section_present
+
+    THROW(err.ne.0)
+
+    IF (section_present) THEN
+      WRITE (file_id, iostat=err)coef%readme_srf
+    ENDIF
+
+!NLTE_RADIANCE_COEFS
+    section_present = coef%nltecoef
+    WRITE (file_id, iostat=err) section_present
+
+    THROW(err.ne.0)
+
+    IF (section_present) THEN
+      WRITE (file_id, iostat=err) coef%nlte_coef%ncoef, &
+      coef%nlte_coef%nsol, coef%nlte_coef%nsat, coef%nlte_coef%nchan, &
+      coef%nlte_coef%start_chan
+
+      WRITE (file_id, iostat=err) coef%nlte_coef%sol_zen_angle
+      WRITE (file_id, iostat=err) coef%nlte_coef%sec_sat
+      WRITE(file_id, iostat=ERR) coef%nlte_coef%coef
+      
+    ENDIF
+
+!PRESSURE_MODULATED_CELL
+    section_present = coef%pmc_shift
+    WRITE (file_id, iostat=err) section_present
+
+    THROW(err.ne.0)
+
+    IF (section_present) THEN
+      WRITE (file_id, iostat=err) coef%pmc_lengthcell
+      WRITE (file_id, iostat=err) coef%pmc_pnominal 
+      WRITE (file_id, iostat=err) coef%pmc_tempcell, coef%pmc_betaplus1, &
+          coef%pmc_nlay, coef%pmc_nvar
+      DO i = 1, coef%fmv_chn
+        WRITE (file_id, iostat=err)coef%pmc_coef(:, i, :)
+        THROW(err.ne.0)
+      ENDDO
+    ENDIF
+
+
+    IF (lverbose) INFO("end of write coefficient")
+    CATCH
+  END SUBROUTINE rttov_write_binary_coef

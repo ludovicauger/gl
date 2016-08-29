@@ -23,18 +23,16 @@ SUBROUTINE M7_EMI_CAR &
 
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YO_AERO_M7  ,ONLY : nm7aer, rcarbon_nh, rcarbon_sh, rom2oc &
-  &                   , rm2n_bcki_ff, rm2n_bcki_bb, rm2n_ocki_ff, rm2n_ocki_bb &
-  &                   , rm2n_ocks_bb, rm2n_ocki_bg, rm2n_ocks_bg               & 
-  &                   , rbb_wsoc_perc, rbge_wsoc_perc 
-USE YO_AERO_TRAC,ONLY : idt_mbcki, idt_mocki, idt_mocks & 
-  &                   , idt_nki  , idt_nks
-USE YOMCST    ,ONLY : RPI, RDAY
-USE YOMRIP    ,ONLY : RHGMT
-USE YOM_YGFL  ,ONLY : LAERODIU
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YO_AERO_M7,ONLY : NM7AER, RCARBON_NH, RCARBON_SH, ROM2OC &
+  &                   , RM2N_BCKI_FF, RM2N_BCKI_BB, RM2N_OCKI_FF, RM2N_OCKI_BB &
+  &                   , RM2N_OCKS_BB, RM2N_OCKI_BG, RM2N_OCKS_BG               & 
+  &                   , RBB_WSOC_PERC, RBGE_WSOC_PERC 
+USE YO_AERO_TRAC,ONLY: IDT_MBCKI, IDT_MOCKI, IDT_MOCKS, IDT_NKI, IDT_NKS
+USE YOMCST   , ONLY : RPI, RDAY
+USE YOMRIP   , ONLY : YRRIP
+USE YOM_YGFL , ONLY : YGFL
 
 IMPLICIT NONE
 
@@ -50,7 +48,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCI(KLON), PGELAM(KLON), PGEMU(KLON), PLSM(KLON), PWIND(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBCBF(KLON), PBCFF(KLON), PBCGF(KLON), POMBF(KLON), POMFF(KLON), POMGF(KLON)
 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFLXM7(KLON,nm7aer)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFLXM7(KLON,NM7AER)
 
 
 !*       0.5   LOCAL VARIABLES
@@ -64,8 +62,12 @@ REAL(KIND=JPRB) :: ZGLAT(KLON) , ZGLON(KLON)
 REAL(KIND=JPRB) :: ZCARBSEAS   , ZDEGRAD    , ZLOCALTIM
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('M7_EMI_CAR',0,ZHOOK_HANDLE)
+ASSOCIATE(LAERODIU=>YGFL%LAERODIU, &
+ & RHGMT=>YRRIP%RHGMT)
+!-----------------------------------------------------------------------
 
 ZDEGRAD=180._JPRB/RPI
 
@@ -108,13 +110,13 @@ DO JL=KIDIA,KFDIA
 
 !-- Black carbon: Anthropogenic: fossil fuel
 
-  PFLXM7(JL,idt_mbcki) = PBCFF(JL) * ZCARBSEAS
-  PFLXM7(JL,idt_nki)   = PFLXM7(JL,idt_nki)   + PBCFF(JL) * ZCARBSEAS * rm2n_bcki_ff
+  PFLXM7(JL,IDT_MBCKI) = PBCFF(JL) * ZCARBSEAS
+  PFLXM7(JL,IDT_NKI)   = PFLXM7(JL,IDT_NKI)   + PBCFF(JL) * ZCARBSEAS * RM2N_BCKI_FF
 
 !-- Black carbon: Add biomass burning and GFED contribution
 
-  PFLXM7(JL,idt_mbcki) = PFLXM7(JL,idt_mbcki) + PBCBF(JL)*ZDIURN(JL) + ZBCGF(JL)
-  PFLXM7(JL,idt_nki)   = PFLXM7(JL,idt_nki)   +(PBCBF(JL)*ZDIURN(JL) + ZBCGF(JL)) * rm2n_bcki_bb
+  PFLXM7(JL,IDT_MBCKI) = PFLXM7(JL,IDT_MBCKI) + PBCBF(JL)*ZDIURN(JL) + ZBCGF(JL)
+  PFLXM7(JL,IDT_NKI)   = PFLXM7(JL,IDT_NKI)   +(PBCBF(JL)*ZDIURN(JL) + ZBCGF(JL)) * RM2N_BCKI_BB
 
 
 !*      1.2   ORGANIC CARBON
@@ -122,36 +124,35 @@ DO JL=KIDIA,KFDIA
  
 !-- Organic carbon: Anthropogenic: fossil fuel
 
-  PFLXM7(JL,idt_mocki) = POMFF(JL) * ZCARBSEAS * ROM2OC
-  PFLXM7(JL,idt_nki)   = PFLXM7(JL,idt_nki)   + POMFF(JL) * ZCARBSEAS * ROM2OC * rm2n_ocki_ff
+  PFLXM7(JL,IDT_MOCKI) = POMFF(JL) * ZCARBSEAS * ROM2OC
+  PFLXM7(JL,IDT_NKI)   = PFLXM7(JL,IDT_NKI)   + POMFF(JL) * ZCARBSEAS * ROM2OC * RM2N_OCKI_FF
 
 
 !-- Organic carbon: Add biomass burning and GFED contribution: Insoluble contribution
 
-  PFLXM7(JL,idt_mocki) = PFLXM7(JL,idt_mocki) +(POMBF(JL)*ZDIURN(JL) + ZOMGF(JL)) * ROM2OC * (1._JPRB-rbb_wsoc_perc)
-  PFLXM7(JL,idt_nki)   = PFLXM7(JL,idt_nki)   +(POMBF(JL)*ZDIURN(JL) + ZOMGF(JL)) * ROM2OC * (1._JPRB-rbb_wsoc_perc) * rm2n_ocki_bb
+  PFLXM7(JL,IDT_MOCKI) = PFLXM7(JL,IDT_MOCKI) +(POMBF(JL)*ZDIURN(JL) + ZOMGF(JL)) * ROM2OC * (1._JPRB-RBB_WSOC_PERC)
+  PFLXM7(JL,IDT_NKI)   = PFLXM7(JL,IDT_NKI)   +(POMBF(JL)*ZDIURN(JL) + ZOMGF(JL)) * ROM2OC * (1._JPRB-RBB_WSOC_PERC) * RM2N_OCKI_BB
 
 !-- Organic carbon: Add biomass burning and GFED contribution: Soluble contribution
 
-  PFLXM7(JL,idt_mocks) = PFLXM7(JL,idt_mocks) + ZOMGF(JL) * ROM2OC * rbb_wsoc_perc
-  PFLXM7(JL,idt_nks)   = PFLXM7(JL,idt_nks)   + ZOMGF(JL) * ROM2OC * rbb_wsoc_perc * rm2n_ocks_bb
+  PFLXM7(JL,IDT_MOCKS) = PFLXM7(JL,IDT_MOCKS) + ZOMGF(JL) * ROM2OC * RBB_WSOC_PERC
+  PFLXM7(JL,IDT_NKS)   = PFLXM7(JL,IDT_NKS)   + ZOMGF(JL) * ROM2OC * RBB_WSOC_PERC * RM2N_OCKS_BB
 
 
 !-- Organic carbon: Add biogenic contribution: Insoluble contribution
 
-  PFLXM7(JL,idt_mocki) = PFLXM7(JL,idt_mocki) + POMBF(JL)*ZDIURN(JL) * ROM2OC * (1._JPRB-rbge_wsoc_perc)
-  PFLXM7(JL,idt_nki)   = PFLXM7(JL,idt_nki)   + POMBF(JL)*ZDIURN(JL) * ROM2OC * (1._JPRB-rbge_wsoc_perc) * rm2n_ocki_bg
+  PFLXM7(JL,IDT_MOCKI) = PFLXM7(JL,IDT_MOCKI) + POMBF(JL)*ZDIURN(JL) * ROM2OC * (1._JPRB-RBGE_WSOC_PERC)
+  PFLXM7(JL,IDT_NKI)   = PFLXM7(JL,IDT_NKI)   + POMBF(JL)*ZDIURN(JL) * ROM2OC * (1._JPRB-RBGE_WSOC_PERC) * RM2N_OCKI_BG
 
 !-- Organic carbon: Add biogenic contribution: Soluble contribution
 
-  PFLXM7(JL,idt_mocks) = PFLXM7(JL,idt_mocks) + POMBF(JL)*ZDIURN(JL) * ROM2OC * rbge_wsoc_perc
-  PFLXM7(JL,idt_nks)   = PFLXM7(JL,idt_nks)   + POMBF(JL)*ZDIURN(JL) * ROM2OC * rbge_wsoc_perc * rm2n_ocks_bg
+  PFLXM7(JL,IDT_MOCKS) = PFLXM7(JL,IDT_MOCKS) + POMBF(JL)*ZDIURN(JL) * ROM2OC * RBGE_WSOC_PERC
+  PFLXM7(JL,IDT_NKS)   = PFLXM7(JL,IDT_NKS)   + POMBF(JL)*ZDIURN(JL) * ROM2OC * RBGE_WSOC_PERC * RM2N_OCKS_BG
 
 !- 
 ENDDO
 
-
-
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('M7_EMI_CAR',1,ZHOOK_HANDLE)
 END SUBROUTINE M7_EMI_CAR

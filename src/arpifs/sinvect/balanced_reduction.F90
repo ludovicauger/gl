@@ -1,4 +1,4 @@
-subroutine balanced_reduction (pkappa,kmaxit,kmaxevecs)
+SUBROUTINE BALANCED_REDUCTION(YDGEOMETRY,YDFIELDS,YDMTRAJ,PKAPPA,KMAXIT,KMAXEVECS,YDVARBC)
 
 !-----------------------------------------------------------------------
 !   Balanced_Reduction - Modified Lanczos algorithm to calculate
@@ -6,10 +6,6 @@ subroutine balanced_reduction (pkappa,kmaxit,kmaxevecs)
 
 !   Purpose. Calculate balancing vectors for balance model reduction.
 !   -------- 
-
-!   Interface.
-!   ----------
-!      CALL BALANCED_REDUCTION (pkappa,kmaxit,kmaxevecs)
 
 !      Explicit arguments: 
 
@@ -45,8 +41,13 @@ subroutine balanced_reduction (pkappa,kmaxit,kmaxevecs)
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !        M.Hamrud      01-May-2006 Generalized IO scheme
 !        M.Fisher      15-Feb-2013 YSCALPSQRT, YRSCALPSQRT are now in SCALP_STRUCT
+!        A. Geer      27-Jul-2015   VarBC is now an object passed by argument, for OOPS
+
 !-----------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
+USE FIELDS_MOD , ONLY : FIELDS
+USE MTRAJ_MOD  , ONLY : MTRAJ
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LECMWF, LOPDIS
@@ -58,29 +59,36 @@ USE YOMVAR   , ONLY : NSIM4D
 USE YOMMSC   , ONLY : N_DEFAULT_REAL_KIND, N_DOUBLE_KIND
 USE IOSTREAM_MIX , ONLY : SETUP_IOSTREAM, TYPE_IOSTREAM, CLOSE_IOSTREAM
 USE GFL_SUBS_MOD , ONLY : DEACT_CLOUD_GFL
+USE YOMSP    , ONLY : SPA3
+USE VARBC_CLASS, ONLY : CLASS_VARBC
 
 USE CONTROL_VECTORS
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY)    ,INTENT(INOUT) :: YDGEOMETRY
+TYPE(FIELDS)      ,INTENT(INOUT) :: YDFIELDS
+TYPE(MTRAJ)       ,INTENT(INOUT) :: YDMTRAJ
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAPPA 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KMAXIT 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KMAXEVECS 
+TYPE(CLASS_VARBC) ,INTENT(INOUT) :: YDVARBC
+
 REAL(KIND=JPRB) :: Z_DLA
 
-type(control_vector) :: YL_ZV(kmaxit+1),YL_ZZ(kmaxit+1),YL_ZW
-type(control_vector), allocatable :: YL_ZY(:), YL_ZX(:)
+TYPE(CONTROL_VECTOR) :: YL_ZV(KMAXIT+1),YL_ZZ(KMAXIT+1),YL_ZW
+TYPE(CONTROL_VECTOR), ALLOCATABLE :: YL_ZY(:), YL_ZX(:)
 TYPE(TYPE_IOSTREAM)  :: YL_IOSTR_SVEVO, YL_IOSTR_SVIFS
 
-REAL(KIND=JPRB) :: z_beta(kmaxit+1), z_alpha(kmaxit), zbnds(kmaxit), &
- & zritz(kmaxit), zwork(kmaxit,4), ztheta(kmaxit), zsstwrk(2*kmaxit), &
- & z_ev_matrix(kmaxit,kmaxit)  
+REAL(KIND=JPRB) :: Z_BETA(KMAXIT+1), Z_ALPHA(KMAXIT), ZBNDS(KMAXIT),&
+ & ZRITZ(KMAXIT), ZWORK(KMAXIT,4), ZTHETA(KMAXIT), ZSSTWRK(2*KMAXIT),&
+ & Z_EV_MATRIX(KMAXIT,KMAXIT)  
 
-INTEGER(KIND=JPIM) :: iter, j, jm, imaxevecs, ing, itheta1, ingood, ij, jk, iomaster, &
- & info  
+INTEGER(KIND=JPIM) :: ITER, J, JM, IMAXEVECS, ING, ITHETA1, INGOOD, IJ, JK, IOMASTER,&
+ & INFO  
 
 
-REAL(KIND=JPRB) :: zeta, zbndlm, ztheta1
+REAL(KIND=JPRB) :: ZETA, ZBNDLM, ZTHETA1
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
@@ -93,7 +101,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "wrtllcz.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('BALANCED_REDUCTION',0,ZHOOK_HANDLE)
-write (NULOUT,*) '---- Balanced Reduction Solver ----'
+WRITE (NULOUT,*) '---- Balanced Reduction Solver ----'
 
 !--- Initialize YOMCT2
 
@@ -102,16 +110,16 @@ CALL SU2YOM
 !     1.2  Allocate extra space for trajectory
 
 IF (LECMWF) THEN
-  CALL SUALLT
+  CALL SUALLT(YDGEOMETRY,YDMTRAJ,YDFIELDS%YRGMV,YDFIELDS%YRSURF)
 ENDIF
 
 !     1.4 Trajectory computation (if LECMWF else -> cun1 : TB)
 
 IF (LECMWF) THEN
-  CALL SPNORM(0)
+  CALL SPNORM(YDGEOMETRY,SPA3)
   WRITE(NULOUT,'('' >> Sub CUN2 : COMPUTE TRAJECTORY'')')
   N1HIS=1
-  CALL CNT3
+  CALL CNT3(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
 ENDIF
 
 !*    2.1 Define parameters
@@ -120,247 +128,247 @@ NSIM4D=0
 N1SDI=0
 N1GDI=0
 N1POS=0
-LOPDIS=.false.
+LOPDIS=.FALSE.
 
 !     Re-set some variable used in the prognostic cloud scheme to
 !     run TL and AD
 
-CALL DEACT_CLOUD_GFL
+CALL DEACT_CLOUD_GFL(YDGEOMETRY%YRDIMV)
 
 !--- allocate distributed storage
 
-DO j=1,kmaxit+1
-  CALL allocate_ctlvec(YL_ZZ(j))
-  CALL allocate_ctlvec(YL_ZV(j))
+DO J=1,KMAXIT+1
+  CALL ALLOCATE_CTLVEC(YL_ZZ(J))
+  CALL ALLOCATE_CTLVEC(YL_ZV(J))
 ENDDO
 
-call allocate_ctlvec(YL_ZW)
+CALL ALLOCATE_CTLVEC(YL_ZW)
 
 !--- Generate initial Laczos vector
 
-call SUPERT (YL_ZZ(1),1.0_JPRB)
+CALL SUPERT(YDGEOMETRY,YL_ZZ(1),1.0_JPRB)
 
 !--- Apply P (EOF matrix)
 
-L_EOFS=.true.
-CALL OPK (YL_ZZ(1),YL_ZV(1))
-L_EOFS=.false.
+L_EOFS=.TRUE.
+CALL OPK(YDGEOMETRY,YDFIELDS,YDMTRAJ,YL_ZZ(1),YL_ZV(1),YDVARBC)
+L_EOFS=.FALSE.
 
 !--- Calculate normalization factor (diagonal of the tri-diagonal matrix)
 
-z_beta(1) = SQRT(DOT_PRODUCT(YL_ZZ(1),YL_ZV(1)))
+Z_BETA(1) = SQRT(DOT_PRODUCT(YL_ZZ(1),YL_ZV(1)))
 
 !--- Normalize z and v
 
-YL_ZZ(1)%data = YL_ZZ(1)%data/z_beta(1)
-YL_ZV(1)%data = YL_ZV(1)%data/z_beta(1)
+YL_ZZ(1)%DATA = YL_ZZ(1)%DATA/Z_BETA(1)
+YL_ZV(1)%DATA = YL_ZV(1)%DATA/Z_BETA(1)
 
 !--- 'zeta' is an upper bound on the relative error of the gradient.
 
-zeta  = 1e-4_JPRB
-ingood = 0
+ZETA  = 1E-4_JPRB
+INGOOD = 0
 
 !--- Lanczos loop
 
-iter=1
-Lanczos_Loop: DO 
+ITER=1
+LANCZOS_LOOP: DO 
 
 !--- Apply Q (Stochastic Optimal matrix)
 
-  L_SOS=.true.
-  CALL OPK (YL_ZV(iter),YL_ZW)
-  L_SOS=.false.
+  L_SOS=.TRUE.
+  CALL OPK(YDGEOMETRY,YDFIELDS,YDMTRAJ,YL_ZV(ITER),YL_ZW,YDVARBC)
+  L_SOS=.FALSE.
 
 !--- Calculate the off-diagonal of the tri-diagonal matrix
 
-  z_alpha(iter) = DOT_PRODUCT (YL_ZV(iter),YL_ZW)
+  Z_ALPHA(ITER) = DOT_PRODUCT (YL_ZV(ITER),YL_ZW)
 
 !--- Generate the next Lanczos vector
 
-  YL_ZZ(iter+1)%data = YL_ZW%data - z_alpha(iter)*YL_ZZ(iter)%data
-  IF (iter > 1) THEN
-    YL_ZZ(iter+1)%data = YL_ZZ(iter+1)%data - z_beta(iter)*YL_ZZ(iter-1)%data
+  YL_ZZ(ITER+1)%DATA = YL_ZW%DATA - Z_ALPHA(ITER)*YL_ZZ(ITER)%DATA
+  IF (ITER > 1) THEN
+    YL_ZZ(ITER+1)%DATA = YL_ZZ(ITER+1)%DATA - Z_BETA(ITER)*YL_ZZ(ITER-1)%DATA
   ENDIF
 
 !--- P-orthogonalize against previous Lanczos vectors
 
-  DO j=1,iter
-    Z_DLA = DOT_PRODUCT (YL_ZZ(iter+1),YL_ZV(j))
-    YL_ZZ(iter+1)%data = YL_ZZ(iter+1)%data - Z_DLA*YL_ZZ(j)%data
+  DO J=1,ITER
+    Z_DLA = DOT_PRODUCT (YL_ZZ(ITER+1),YL_ZV(J))
+    YL_ZZ(ITER+1)%DATA = YL_ZZ(ITER+1)%DATA - Z_DLA*YL_ZZ(J)%DATA
   ENDDO
 
 !--- Apply P (EOF matrix)
 
-  L_EOFS=.true.
-  CALL OPK (YL_ZZ(iter+1),YL_ZV(iter+1))
-  L_EOFS=.false.
+  L_EOFS=.TRUE.
+  CALL OPK(YDGEOMETRY,YDFIELDS,YDMTRAJ,YL_ZZ(ITER+1),YL_ZV(ITER+1),YDVARBC)
+  L_EOFS=.FALSE.
 
 !--- Calculate normalization factor (diagonal of the tri-diagonal matrix)
 
-  z_beta(iter+1) = SQRT(DOT_PRODUCT(YL_ZZ(iter+1),YL_ZV(iter+1)))
+  Z_BETA(ITER+1) = SQRT(DOT_PRODUCT(YL_ZZ(ITER+1),YL_ZV(ITER+1)))
 
 !--- Normalize z and v
 
-  YL_ZZ(iter+1)%data = YL_ZZ(iter+1)%data/z_beta(iter+1)
-  YL_ZV(iter+1)%data = YL_ZV(iter+1)%data/z_beta(iter+1)
+  YL_ZZ(ITER+1)%DATA = YL_ZZ(ITER+1)%DATA/Z_BETA(ITER+1)
+  YL_ZV(ITER+1)%DATA = YL_ZV(ITER+1)%DATA/Z_BETA(ITER+1)
 
 !--- Calculate eigenvalues of the tri-diagonal matrix
 
-  zwork(1:iter  ,4) = z_alpha(1:iter)
-  zwork(1:iter-1,1) = z_beta(2:iter)
+  ZWORK(1:ITER  ,4) = Z_ALPHA(1:ITER)
+  ZWORK(1:ITER-1,1) = Z_BETA(2:ITER)
 
-  if (iter /= 1) then
-    if (JPRB == N_DEFAULT_REAL_KIND) then
-      call SSTEQR ('I',iter,zwork(1,4),zwork,z_ev_matrix,kmaxit,zsstwrk,info)
-    ELSEIF (JPRB == N_DOUBLE_KIND) then
-      call DSTEQR ('I',iter,zwork(1,4),zwork,z_ev_matrix,kmaxit,zsstwrk,info)
-    else
-      call ABOR1 ('REAL(KIND=JPRB) is neither default real nor double precision')
-    endif
+  IF (ITER /= 1) THEN
+    IF (JPRB == N_DEFAULT_REAL_KIND) THEN
+      CALL SSTEQR ('I',ITER,ZWORK(1,4),ZWORK,Z_EV_MATRIX,KMAXIT,ZSSTWRK,INFO)
+    ELSEIF (JPRB == N_DOUBLE_KIND) THEN
+      CALL DSTEQR ('I',ITER,ZWORK(1,4),ZWORK,Z_EV_MATRIX,KMAXIT,ZSSTWRK,INFO)
+    ELSE
+      CALL ABOR1 ('REAL(KIND=JPRB) is neither default real nor double precision')
+    ENDIF
 
-    if (info /= 0) then
-      write (NULOUT,*) 'Error in balanced_reduction: SSTEQR/DSTEQR returned info=',info
-      call ABOR1 ('BALANCED_REDUCTION: SSTEQR/DSTEQR returned non-zero info')
-    endif
-  else
-    z_ev_matrix(1,1) = 1.0_JPRB
-  endif
+    IF (INFO /= 0) THEN
+      WRITE (NULOUT,*) 'Error in balanced_reduction: SSTEQR/DSTEQR returned info=',INFO
+      CALL ABOR1 ('BALANCED_REDUCTION: SSTEQR/DSTEQR returned non-zero info')
+    ENDIF
+  ELSE
+    Z_EV_MATRIX(1,1) = 1.0_JPRB
+  ENDIF
 
-  zritz(1:iter) = zwork(1:iter,4)
+  ZRITZ(1:ITER) = ZWORK(1:ITER,4)
 
-  write (NULOUT,*) 'Balanced Reduction: ritz values are: ',zritz(1:iter)
+  WRITE (NULOUT,*) 'Balanced Reduction: ritz values are: ',ZRITZ(1:ITER)
 
 !--- estimate error bounds
 
-  zbndlm = zeta*zritz(iter)
+  ZBNDLM = ZETA*ZRITZ(ITER)
 
-  zbnds(1:iter) = abs(z_beta(iter+1)*z_ev_matrix(iter,1:iter))
-  write (NULOUT,*) 'balanced reduction: error bounds are: ',zbnds(1:iter)
+  ZBNDS(1:ITER) = ABS(Z_BETA(ITER+1)*Z_EV_MATRIX(ITER,1:ITER))
+  WRITE (NULOUT,*) 'balanced reduction: error bounds are: ',ZBNDS(1:ITER)
 
 !--- Check for exploding or negative Ritz values
 
-  if (ANY(zritz(1:iter) < 0.0_JPRB)) then
-    write (NULOUT,*) 'ABORTING: negative ritz value'
+  IF (ANY(ZRITZ(1:ITER) < 0.0_JPRB)) THEN
+    WRITE (NULOUT,*) 'ABORTING: negative ritz value'
     CALL ABOR1 ('Negative ritz value')
-  endif
+  ENDIF
 
-  if (ingood > 0) then
-    if (zritz(itheta1) > 1.01_JPRB*ztheta1) then
-      write (NULOUT,*) 'ABORTING: ritz values exploding'
-      write (NULOUT,*) 'leading ritz value=',zritz(itheta1)
-      write (NULOUT,*) 'leading converged eigenvalue=',ztheta1
+  IF (INGOOD > 0) THEN
+    IF (ZRITZ(ITHETA1) > 1.01_JPRB*ZTHETA1) THEN
+      WRITE (NULOUT,*) 'ABORTING: ritz values exploding'
+      WRITE (NULOUT,*) 'leading ritz value=',ZRITZ(ITHETA1)
+      WRITE (NULOUT,*) 'leading converged eigenvalue=',ZTHETA1
       CALL ABOR1 ('Ritz values exploding')
-    endif
-  endif
+    ENDIF
+  ENDIF
 
 !--- Count the converged eigenvectors
 
-  ing = 0
-  do jm=1,iter
-    if (zbnds(jm) <= zbndlm) then
-      ing = ing+1
-      write (NULOUT,*) 'Balanced Redction: Converged Hankel Singular value ',zritz(jm)
-    endif
-  enddo
+  ING = 0
+  DO JM=1,ITER
+    IF (ZBNDS(JM) <= ZBNDLM) THEN
+      ING = ING+1
+      WRITE (NULOUT,*) 'Balanced Redction: Converged Hankel Singular value ',ZRITZ(JM)
+    ENDIF
+  ENDDO
 
 !--- Deal with newly converged eigenvector and recompute eigenvectors
 
-  ingood = ing
+  INGOOD = ING
 
 !--- save leading converged eigenvalue for explosion test
 
-  if (ingood > 0) then
-    do jm=iter,1,-1
-      if (zbnds(jm) <= zbndlm) then
-        ztheta1 = zritz(jm)
-        itheta1 = jm
-        exit
-      endif
-    enddo
-  endif
+  IF (INGOOD > 0) THEN
+    DO JM=ITER,1,-1
+      IF (ZBNDS(JM) <= ZBNDLM) THEN
+        ZTHETA1 = ZRITZ(JM)
+        ITHETA1 = JM
+        EXIT
+      ENDIF
+    ENDDO
+  ENDIF
 
-  write (NULOUT,*) 'Balanced Reduction: End of iteration: ',iter
-  write (NULOUT,'(/)')
+  WRITE (NULOUT,*) 'Balanced Reduction: End of iteration: ',ITER
+  WRITE (NULOUT,'(/)')
 
 !--- count how many eigenpairs have converged to PKAPPA precision and have eigenvalue >1
 !--- (We are not interested in Hankel Singular values less than one.)
 
-  imaxevecs = COUNT(zbnds(1:iter)/zritz(1:iter) <= pkappa .AND. zritz(1:iter) > 1.0_JPRB)
+  IMAXEVECS = COUNT(ZBNDS(1:ITER)/ZRITZ(1:ITER) <= PKAPPA .AND. ZRITZ(1:ITER) > 1.0_JPRB)
 
-  if (imaxevecs >= kmaxevecs) then
-    write (NULOUT,*) imaxevecs,' eigenpairs converged to precision ',pkappa
-    write (NULOUT,'(/)')
-    EXIT Lanczos_Loop
-  endif
+  IF (IMAXEVECS >= KMAXEVECS) THEN
+    WRITE (NULOUT,*) IMAXEVECS,' eigenpairs converged to precision ',PKAPPA
+    WRITE (NULOUT,'(/)')
+    EXIT LANCZOS_LOOP
+  ENDIF
 
-  if (ingood > 0) itheta1 = itheta1+1
+  IF (INGOOD > 0) ITHETA1 = ITHETA1+1
 
-  if (iter >= kmaxit) then
-    write (nulout,*) 'Balanced Reduction: WARNING - iteration limit reached'
-    EXIT Lanczos_Loop
-  endif
+  IF (ITER >= KMAXIT) THEN
+    WRITE (NULOUT,*) 'Balanced Reduction: WARNING - iteration limit reached'
+    EXIT LANCZOS_LOOP
+  ENDIF
 
-  iter = iter + 1
-ENDDO Lanczos_loop
+  ITER = ITER + 1
+ENDDO LANCZOS_LOOP
 
-write (NULOUT,'(/)')
-write (NULOUT,*)'Summary of Lanczos iteration:'
-write (NULOUT,*) '   Number of iterations performed: ',iter
-write (NULOUT,*) '   Number of sufficiently-converged eigenpairs: ',imaxevecs
+WRITE (NULOUT,'(/)')
+WRITE (NULOUT,*)'Summary of Lanczos iteration:'
+WRITE (NULOUT,*) '   Number of iterations performed: ',ITER
+WRITE (NULOUT,*) '   Number of sufficiently-converged eigenpairs: ',IMAXEVECS
 
 !--- Count the sufficiently-converged eigenvectors of the
 !--- preconditioned Hessian
 
-zbnds(1:iter) = zbnds(1:iter)/zritz(1:iter)
+ZBNDS(1:ITER) = ZBNDS(1:ITER)/ZRITZ(1:ITER)
 
-ingood = 0
-do jm=iter,1,-1
-  if (zbnds(jm) <= pkappa .AND. zritz(jm) > 1.0_JPRB) then
-    ingood=ingood+1
-    ztheta(ingood) = SQRT(zritz(jm)) ! Hankel singualar value=sqrt(eigenvalue)
-  endif
+INGOOD = 0
+DO JM=ITER,1,-1
+  IF (ZBNDS(JM) <= PKAPPA .AND. ZRITZ(JM) > 1.0_JPRB) THEN
+    INGOOD=INGOOD+1
+    ZTHETA(INGOOD) = SQRT(ZRITZ(JM)) ! Hankel singualar value=sqrt(eigenvalue)
+  ENDIF
 ENDDO
 
-write (NULOUT,'(/)')
-write (NULOUT,*)'Calculating vectors for the following Hankel singular values:'
-write (NULOUT,*) ztheta(1:ingood)
-write (NULOUT,'(/)')
+WRITE (NULOUT,'(/)')
+WRITE (NULOUT,*)'Calculating vectors for the following Hankel singular values:'
+WRITE (NULOUT,*) ZTHETA(1:INGOOD)
+WRITE (NULOUT,'(/)')
 
 !--- Allocate storage for the X and Y vectors
 
-allocate (YL_ZX(ingood))
-allocate (YL_ZY(ingood))
-DO j=1,ingood
-  CALL allocate_ctlvec(YL_ZX(j))
-  CALL allocate_ctlvec(YL_ZY(j))
+ALLOCATE (YL_ZX(INGOOD))
+ALLOCATE (YL_ZY(INGOOD))
+DO J=1,INGOOD
+  CALL ALLOCATE_CTLVEC(YL_ZX(J))
+  CALL ALLOCATE_CTLVEC(YL_ZY(J))
 ENDDO
 
 !--- Calculate Y and X
 
-ij=0
-do jm=iter,1,-1
+IJ=0
+DO JM=ITER,1,-1
 
-  if (zbnds(jm) <= pkappa .AND. zritz(jm) > 1.0_JPRB) then
-    ij = ij+1
-    YL_ZX(ij)%data = 0.0_JPRB
-    YL_ZY(ij)%data = 0.0_JPRB
-    do jk=1,iter
-      YL_ZX(ij)%data = YL_ZX(ij)%data + YL_ZV(jk)%data * z_ev_matrix(jk,jm)
-      YL_ZY(ij)%data = YL_ZY(ij)%data + YL_ZZ(jk)%data * z_ev_matrix(jk,jm)
-    enddo
-    YL_ZX(ij)%data = YL_ZX(ij)%data * SCALP_STRUCT%YRSCALPSQRT%data / SQRT(ztheta(ij))
-    YL_ZY(ij)%data = YL_ZY(ij)%data * SCALP_STRUCT%YRSCALPSQRT%data * SQRT(ztheta(ij))
-  endif
+  IF (ZBNDS(JM) <= PKAPPA .AND. ZRITZ(JM) > 1.0_JPRB) THEN
+    IJ = IJ+1
+    YL_ZX(IJ)%DATA = 0.0_JPRB
+    YL_ZY(IJ)%DATA = 0.0_JPRB
+    DO JK=1,ITER
+      YL_ZX(IJ)%DATA = YL_ZX(IJ)%DATA + YL_ZV(JK)%DATA * Z_EV_MATRIX(JK,JM)
+      YL_ZY(IJ)%DATA = YL_ZY(IJ)%DATA + YL_ZZ(JK)%DATA * Z_EV_MATRIX(JK,JM)
+    ENDDO
+    YL_ZX(IJ)%DATA = YL_ZX(IJ)%DATA * SCALP_STRUCT%YRSCALPSQRT%DATA / SQRT(ZTHETA(IJ))
+    YL_ZY(IJ)%DATA = YL_ZY(IJ)%DATA * SCALP_STRUCT%YRSCALPSQRT%DATA * SQRT(ZTHETA(IJ))
+  ENDIF
 ENDDO
 
 !--- Finished with zw, zz and zv
 
-DO j=1,kmaxit+1
-  call deallocate_ctlvec(YL_ZZ(j))
-  call deallocate_ctlvec(YL_ZV(j))
+DO J=1,KMAXIT+1
+  CALL DEALLOCATE_CTLVEC(YL_ZZ(J))
+  CALL DEALLOCATE_CTLVEC(YL_ZV(J))
 ENDDO
 
-call deallocate_ctlvec(YL_ZW)
+CALL DEALLOCATE_CTLVEC(YL_ZW)
 
 !--- Open svifs and svevo files
 
@@ -370,15 +378,15 @@ CALL SETUP_IOSTREAM(YL_IOSTR_SVEVO,'CIO','svevo',CDMODE='w',KIOMASTER=IOMASTER)
 
 !--- Write the vectors Y->svifs, X->svevo
 
-NRITZREAD=ingood
+NRITZREAD=INGOOD
 
-DO jm=1,ingood
-  NRITZNUMB=jm
-  NRITZGBH1=NINT( LOG10(ztheta(jm))-5 )
-  NRITZGBH2=NINT( ztheta(jm)/(EXP(LOG(10._JPRB)*NRITZGBH1)) )
+DO JM=1,INGOOD
+  NRITZNUMB=JM
+  NRITZGBH1=NINT( LOG10(ZTHETA(JM))-5 )
+  NRITZGBH2=NINT( ZTHETA(JM)/(EXP(LOG(10._JPRB)*NRITZGBH1)) )
 
-  call WRTLLCZ (YL_IOSTR_SVIFS,YL_ZY(jm))
-  call WRTLLCZ (YL_IOSTR_SVEVO,YL_ZX(jm))
+  CALL WRTLLCZ(YDGEOMETRY,YL_IOSTR_SVIFS,YL_ZY(JM))
+  CALL WRTLLCZ(YDGEOMETRY,YL_IOSTR_SVEVO,YL_ZX(JM))
 ENDDO
 
 !---  Close the svifs and svevo files
@@ -391,17 +399,17 @@ ENDIF
 !============================================================
 !--- Test bi-orthogonality
 
-DO j=1,ingood
-  YL_ZY(j)%data = YL_ZY(j)%data * SCALP_STRUCT%YSCALPSQRT%data
-  YL_ZX(j)%data = YL_ZX(j)%data * SCALP_STRUCT%YSCALPSQRT%data
+DO J=1,INGOOD
+  YL_ZY(J)%DATA = YL_ZY(J)%DATA * SCALP_STRUCT%YSCALPSQRT%DATA
+  YL_ZX(J)%DATA = YL_ZX(J)%DATA * SCALP_STRUCT%YSCALPSQRT%DATA
 ENDDO
   
-write (nulout,*) 'Check bi-orthogonality of internal vectors'
-DO j=1,ingood
-  DO jm=1,ingood
-    ztheta(jm) = DOT_PRODUCT (YL_ZY(j),YL_ZX(jm))
+WRITE (NULOUT,*) 'Check bi-orthogonality of internal vectors'
+DO J=1,INGOOD
+  DO JM=1,INGOOD
+    ZTHETA(JM) = DOT_PRODUCT (YL_ZY(J),YL_ZX(JM))
   ENDDO
-  write (nulout,*) '<Y('   , j ,  ') , X(:)>='  ,  ztheta(1:ingood)
+  WRITE (NULOUT,*) '<Y('   , J ,  ') , X(:)>='  ,  ZTHETA(1:INGOOD)
 ENDDO
 
 !!$GOTO 1234
@@ -473,16 +481,16 @@ ENDDO
 
 !--- Deallocate storage for the X and Y vectors
 
-DO j=1,ingood
-  CALL deallocate_ctlvec(YL_ZX(j))
-  CALL deallocate_ctlvec(YL_ZY(j))
+DO J=1,INGOOD
+  CALL DEALLOCATE_CTLVEC(YL_ZX(J))
+  CALL DEALLOCATE_CTLVEC(YL_ZY(J))
 ENDDO
-deallocate (YL_ZX)
-deallocate (YL_ZY)
+DEALLOCATE (YL_ZX)
+DEALLOCATE (YL_ZY)
 
 !--- return the number of iterations actually performed
 
-kmaxit=iter
+KMAXIT=ITER
 
 IF (LHOOK) CALL DR_HOOK('BALANCED_REDUCTION',1,ZHOOK_HANDLE)
-end subroutine balanced_reduction
+END SUBROUTINE BALANCED_REDUCTION

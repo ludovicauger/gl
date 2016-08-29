@@ -1,9 +1,9 @@
 ! Library:phys $Id$
 
 !OPTIONS XOPT(NOEVAL)
-SUBROUTINE HLCLDIAG ( khor    , klev  , kstart , kstop, pt    ,  &
-    &                 pq      , pcw   , pf     , pdpf , phybf ,  &
-    &                 ldcw    , ldcov , ldci   ,                 &
+SUBROUTINE HLCLDIAG ( KHOR    , KLEV  , KSTART , KSTOP, PT    ,  &
+    &                 PQ      , PCW   , PF     , PDPF , PHYBF ,  &
+    &                 LDCW    , LDCOV , LDCI   ,                 &
 !   -- IN-/OUTPUT --
     &                 ptotcov , pcice ,                          &
 !   -- OUTPUT --
@@ -88,35 +88,35 @@ USE YHLCONST  ,ONLY : EPSILO
 IMPLICIT NONE
 
 ! INPUT AND OUTPUT VARIABLES
-INTEGER(KIND=JPIM), INTENT(IN)    :: khor
-INTEGER(KIND=JPIM), INTENT(IN)    :: klev
-INTEGER(KIND=JPIM), INTENT(IN)    :: kstart
-INTEGER(KIND=JPIM), INTENT(IN)    :: kstop
+INTEGER(KIND=JPIM), INTENT(IN)    :: KHOR
+INTEGER(KIND=JPIM), INTENT(IN)    :: KLEV
+INTEGER(KIND=JPIM), INTENT(IN)    :: KSTART
+INTEGER(KIND=JPIM), INTENT(IN)    :: KSTOP
 
-REAL(KIND=JPRB),    INTENT(IN)    :: pt(khor,klev)
-REAL(KIND=JPRB),    INTENT(IN)    :: pq(khor,klev)
-REAL(KIND=JPRB),    INTENT(IN)    :: pcw(khor,klev)
-REAL(KIND=JPRB),    INTENT(IN)    :: pf(khor,klev)
-REAL(KIND=JPRB),    INTENT(IN)    :: pdpf(khor,klev)
-REAL(KIND=JPRB),    INTENT(IN)    :: phybf(klev)
+REAL(KIND=JPRB),    INTENT(IN)    :: PT(KHOR,KLEV)
+REAL(KIND=JPRB),    INTENT(IN)    :: PQ(KHOR,KLEV)
+REAL(KIND=JPRB),    INTENT(IN)    :: PCW(KHOR,KLEV)
+REAL(KIND=JPRB),    INTENT(IN)    :: PF(KHOR,KLEV)
+REAL(KIND=JPRB),    INTENT(IN)    :: PDPF(KHOR,KLEV)
+REAL(KIND=JPRB),    INTENT(IN)    :: PHYBF(KLEV)
 
-LOGICAL,            INTENT(IN)    :: ldcw
-LOGICAL,            INTENT(IN)    :: ldci
-LOGICAL,            INTENT(IN)    :: ldcov
+LOGICAL,            INTENT(IN)    :: LDCW
+LOGICAL,            INTENT(IN)    :: LDCI
+LOGICAL,            INTENT(IN)    :: LDCOV
 
-REAL(KIND=JPRB),    INTENT(INOUT) :: ptotcov(khor,klev)
-REAL(KIND=JPRB),    INTENT(OUT)   :: pclq(khor,klev)
-REAL(KIND=JPRB),    INTENT(OUT)   :: pcice(khor,klev)
+REAL(KIND=JPRB),    INTENT(INOUT) :: PTOTCOV(KHOR,KLEV)
+REAL(KIND=JPRB),    INTENT(OUT)   :: PCLQ(KHOR,KLEV)
+REAL(KIND=JPRB),    INTENT(OUT)   :: PCICE(KHOR,KLEV)
 
 ! OTHER VARIABLES
-INTEGER(KIND=JPIM) :: jk, jl
+INTEGER(KIND=JPIM) :: JK, JL
 
-REAL(KIND=JPRB)    :: zfice
-REAL(KIND=JPRB)    :: zcsusa
-REAL(KIND=JPRB)    :: zcw1(khor,klev)
-REAL(KIND=JPRB)    :: zq(khor,klev)
+REAL(KIND=JPRB)    :: ZFICE
+REAL(KIND=JPRB)    :: ZCSUSA
+REAL(KIND=JPRB)    :: ZCW1(KHOR,KLEV)
+REAL(KIND=JPRB)    :: ZQ(KHOR,KLEV)
 
-REAL(KIND=JPRB)    :: zcons,zacrit,zrelh,zrelhc,zrelhi,zcl
+REAL(KIND=JPRB)    :: ZCONS,ZACRIT,ZRELH,ZRELHC,ZRELHI,ZCL
 
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
@@ -128,28 +128,28 @@ IF (LHOOK) CALL DR_HOOK('HLCLDIAG',0,ZHOOK_HANDLE)
 ! ------------------------------
 ! definition of local constants.
 ! ------------------------------
-zacrit=1._JPRB
-zcons=epsilo*zacrit
-zrelhc=0.9_JPRB
-zrelhi=1._JPRB/(1._JPRB-zrelhc)
+ZACRIT=1._JPRB
+ZCONS=EPSILO*ZACRIT
+ZRELHC=0.9_JPRB
+ZRELHI=1._JPRB/(1._JPRB-ZRELHC)
 
 ! Initialize output arrays
-DO jk=1,klev
-  DO jl=kstart,kstop
-    pclq(jl,jk)    = 0.0_JPRB
+DO JK=1,KLEV
+  DO JL=KSTART,KSTOP
+    PCLQ(JL,JK)    = 0.0_JPRB
 !   -----------------------------------------------------------------
 !   Security check for negative humidity 
 !   -----------------------------------------------------------------
-    zq(jl,jk)=MAX(pq(jl,jk),0._JPRB)
+    ZQ(JL,JK)=MAX(PQ(JL,JK),0._JPRB)
   ENDDO
 ENDDO
 
 
-IF ( ldcw ) THEN
+IF ( LDCW ) THEN
 
-  DO jk=1,klev
-    DO jl=kstart,kstop
-      zcw1(jl,jk) = pcw(jl,jk)
+  DO JK=1,KLEV
+    DO JL=KSTART,KSTOP
+      ZCW1(JL,JK) = PCW(JL,JK)
     ENDDO
   ENDDO
 
@@ -158,22 +158,22 @@ ELSE ! .NOT.ldcw
 !     -----------------------------------------------------------------
 !     Security check for negative humidity.
 !     -----------------------------------------------------------------
-  DO jk=1,klev
-    DO jl=kstart,kstop
-      zq(jl,jk)=MAX(pq(jl,jk),0._JPRB)
+  DO JK=1,KLEV
+    DO JL=KSTART,KSTOP
+      ZQ(JL,JK)=MAX(PQ(JL,JK),0._JPRB)
     ENDDO
   ENDDO
 
-  DO jk=1,klev
+  DO JK=1,KLEV
 !   -----------------------------------------------------
 !   Constant array "zcsusa(jk)" involved in estimating
 !   layer integrated cloud water, when cloud water is not
 !   an explicit forecast variable.
 !   -----------------------------------------------------
-    zcsusa = 0.10_JPRB -0.05_JPRB*phybf(jk)
+    ZCSUSA = 0.10_JPRB -0.05_JPRB*PHYBF(JK)
 
-    DO jl=kstart,kstop
-      zcw1(jl,jk) = zcsusa * zq(jl,jk)
+    DO JL=KSTART,KSTOP
+      ZCW1(JL,JK) = ZCSUSA * ZQ(JL,JK)
     ENDDO
 
   ENDDO
@@ -181,54 +181,54 @@ ELSE ! .NOT.ldcw
 ENDIF 
 
 ! Split the cloud condensate to liquid and ice.
-IF (.not.ldci) then
+IF (.NOT.LDCI) THEN
 
-  DO jk=1,klev
-    DO jl=kstart,kstop
+  DO JK=1,KLEV
+    DO JL=KSTART,KSTOP
 !simple linear formula from 0...-40 for KFRK and others without ice
-       zfice = max(0._jprb,min((269.16_jprb-pt(jl,jk))*0.03125_jprb,1.0_jprb))
-       pcice(jl,jk) = zfice*zcw1(jl,jk)
-       pclq(jl,jk)  = (1.0_JPRB-zfice)*zcw1(jl,jk)
+       ZFICE = MAX(0._JPRB,MIN((269.16_JPRB-PT(JL,JK))*0.03125_JPRB,1.0_JPRB))
+       PCICE(JL,JK) = ZFICE*ZCW1(JL,JK)
+       PCLQ(JL,JK)  = (1.0_JPRB-ZFICE)*ZCW1(JL,JK)
     ENDDO
   ENDDO
     
 ELSE
 ! input zcw1 is liquid water if ldci=true
 
-DO jk=1,klev
-  DO jl=kstart,kstop
-     pclq(jl,jk)= zcw1(jl,jk)
+DO JK=1,KLEV
+  DO JL=KSTART,KSTOP
+     PCLQ(JL,JK)= ZCW1(JL,JK)
   ENDDO
 ENDDO
 
 ENDIF ! cloud ice and liquid split 
 
-IF (.NOT.ldcov) THEN
-  DO jk=1,klev
-    DO jl=kstart,kstop
+IF (.NOT.LDCOV) THEN
+  DO JK=1,KLEV
+    DO JL=KSTART,KSTOP
 !       ------------------------------------------------------
 !       determination of cloud cover 'ptotcov(jl,jk)'.
 !       ------------------------------------------------------
 !       zrelh=relative humidity/zacrit= "effective" relative humidity
 
 !       zrelh = zq(jl,jk)*pf(jl,jk)/(esat(pt(jl,jk))*zcons)
-        zrelh = zq(jl,jk)*pf(jl,jk)/(foew(pt(jl,jk),0._jprb)*zcons)
-        zcl = ( zrelh-zrelhc ) * zrelhi
+        ZRELH = ZQ(JL,JK)*PF(JL,JK)/(FOEW(PT(JL,JK),0._JPRB)*ZCONS)
+        ZCL = ( ZRELH-ZRELHC ) * ZRELHI
 
 !       note that ptotcov(jl,1)=0., since pf(jl,1)=0. => zrelh=0.
 
-        ptotcov(jl,jk)=(MIN(MAX(zcl,0._JPRB),1._JPRB))**2
+        PTOTCOV(JL,JK)=(MIN(MAX(ZCL,0._JPRB),1._JPRB))**2
     ENDDO
   ENDDO
 ENDIF
-DO jk=1,klev
-  DO jl=kstart,kstop
-     IF ((pclq(jl,jk)+pcice(jl,jk)) < 1.0E-08_JPRB) THEN
-        ptotcov(jl,jk) = 1.0E-04_JPRB
+DO JK=1,KLEV
+  DO JL=KSTART,KSTOP
+     IF ((PCLQ(JL,JK)+PCICE(JL,JK)) < 1.0E-08_JPRB) THEN
+        PTOTCOV(JL,JK) = 1.0E-04_JPRB
      ENDIF
-     IF (ptotcov(jl,jk) <  1.0E-03_JPRB) THEN
-        pclq(jl,jk) = 1.0E-09_JPRB
-        pcice(jl,jk) = 1.0E-09_JPRB
+     IF (PTOTCOV(JL,JK) <  1.0E-03_JPRB) THEN
+        PCLQ(JL,JK) = 1.0E-09_JPRB
+        PCICE(JL,JK) = 1.0E-09_JPRB
      ENDIF
   ENDDO
 ENDDO

@@ -2,12 +2,13 @@ MODULE NITRO_DECLINE_MOD
 CONTAINS
 SUBROUTINE NITRO_DECLINE(KIDIA,KFDIA,KVT,KLON,KSTEP, PTSPHY,&
  & PCV,&
- & PTSKM1M,PTSOIL,PLAT,PLAI,PANFM, &
- & PRESPBSTR,PRESPBSTR2,&
+ & PTSKM1M,PTSOIL,PLAT,PLAI,&
+ & YDCST,YDAGS,&
+ & PANFM,PRESPBSTR,PRESPBSTR2,&
  & PBIOMASS_LAST,PBIOMASSTR_LAST,PBIOMASSTR2_LAST,&
  & PBIOMASS,PBLOSS)
 
-!**  *NITRO_DECLINE*
+!**  *NITRO_DECLINE* 
 
 !     PURPOSE
 !     -------
@@ -29,30 +30,30 @@ SUBROUTINE NITRO_DECLINE(KIDIA,KFDIA,KVT,KLON,KSTEP, PTSPHY,&
 !                    4  C3 GRASS
 !                    5  C4 GRASS
 !                    6  C3 CROPS
-!                    7  C4 CROPS
+!                    7  C4 CROPS 
 
-! MATCHING BATS table with ECOCLIMAP table
+! MATCHING BATS table with ECOCLIMAP table 
 
-! (1)  ! Crops, Mixed Farming                       =>! 7  C4 CROPS
-! (2)  ! Short Grass                                =>! 4  C3 GRASS
-! (3)  ! Evergreen Needleleaf Trees                 =>! 2  CONIFEROUS
-! (4)  ! Deciduous Needleleaf Trees                 =>! 2  CONIFEROUS
-! (5)  ! Deciduous Broadleaf Trees                  =>! 1  DECIDUOUS
-! (6)  ! Evergreen Broadleaf Trees                  =>! 3  EVERGREEN
-! (7)  ! Tall Grass                                 =>! 5  C4 GRASS
-! (8)  ! Desert                                     => ?
-! (9)  ! Tundra                                     =>! 5  C4 GRASS
-! (10) ! Irrigated Crops                            =>! 6  C3 CROPS
-! (11) ! Semidesert                                 =>! 5  C4 GRASS
-! (12) ! Ice Caps and Glaciers                      =>?
-! (13) ! Bogs and Marshes                           =>! 4  C3 GRASS
-! (14) ! Inland Water                               =>?
-! (15) ! Ocean                                      =>?
-! (16) ! Evergreen Shrubs                           =>! 5  C4 GRASS
-! (17) ! Deciduous Shrubs                           =>! 4  C3 GRASS
-! (18) ! Mixed Forest/woodland                      =>! 1  DECIDUOUS
-! (19) ! Interrupted Forest                         =>! 1  DECIDUOUS
-! (20) ! Water and Land Mixtures                    =>! 4  C3 GRASS
+! (1)  ! Crops, Mixed Farming			=>! 7  C4 CROPS
+! (2)  ! Short Grass				=>! 4  C3 GRASS
+! (3)  ! Evergreen Needleleaf Trees		=>! 2  CONIFEROUS
+! (4)  ! Deciduous Needleleaf Trees		=>! 2  CONIFEROUS
+! (5)  ! Deciduous Broadleaf Trees		=>! 1  DECIDUOUS
+! (6)  ! Evergreen Broadleaf Trees		=>! 3  EVERGREEN
+! (7)  ! Tall Grass				=>! 5  C4 GRASS
+! (8)  ! Desert					=> ?
+! (9)  ! Tundra					=>! 5  C4 GRASS
+! (10) ! Irrigated Crops			=>! 6  C3 CROPS
+! (11) ! Semidesert				=>! 5  C4 GRASS
+! (12) ! Ice Caps and Glaciers			=>?
+! (13) ! Bogs and Marshes			=>! 4  C3 GRASS
+! (14) ! Inland Water				=>?
+! (15) ! Ocean					=>?
+! (16) ! Evergreen Shrubs			=>! 5  C4 GRASS
+! (17) ! Deciduous Shrubs			=>! 4  C3 GRASS
+! (18) ! Mixed Forest/woodland			=>! 1  DECIDUOUS
+! (19) ! Interrupted Forest			=>! 1  DECIDUOUS
+! (20) ! Water and Land Mixtures		=>! 4  C3 GRASS
 
 !    *KLON*           NUMBER OF GRID POINT
 !    *KSTEP*        CURRENT TIME STEP INDEX
@@ -60,7 +61,7 @@ SUBROUTINE NITRO_DECLINE(KIDIA,KFDIA,KVT,KLON,KSTEP, PTSPHY,&
 !     INPUT PARAMETERS (REAL):
 
 !    *PTSPHY*       TIME STEP FOR THE PHYSICS
-!    *PCV*          TILE FRACTION
+!    *PCV*          TILE FRACTION   
 !    *PTSKM1M*      SKIN TEMPERATURE                              K
 !    *PTSOIL*       SOIL TEMPERATURE OF LAYER X (SEE CALL FROM VEGETATION_EVOL) K
 !    *PLAT*         LATITUDE
@@ -68,14 +69,14 @@ SUBROUTINE NITRO_DECLINE(KIDIA,KFDIA,KVT,KLON,KSTEP, PTSPHY,&
 
 !     UPDATED PARAMETERS (REAL)
 
-!    *PANFM*        MAXIMUM LEAF ASSIMILATION              KG_CO2/KG_AIR M/S
+!    *PANFM*        MAXIMUM LEAF ASSIMILATION              KG_CO2/KG_AIR M/S          
 !    *PRESPBSTR*    RESPIRATION OF ABOVE GROUND STRUCTURAL BIOMASS    KG_CO2/M2
 !    *PRESPBSTR2*   RESPIRATION OF BELOW GROUND STRUCTURAL BIOMASS    KG_CO2/M2
 !    *PBIOMASS_LAST* (ACTIVE) LEAF BIOMASS OF PREVIOUS DAY               KG/M2
 !    *PBIOMASSTR_LAST* ABOVE GROUND STRUCTURAL BIOMASS OF PREVIOUS DAY   KG/M2
 !    *PBIOMASSTR2_LAST* BELOW GROUND STRUCTURAL BIOMASS OF PREVIOUS DAY  KG/M2
 !    *PBIOMASS*     ACTIVE BIOMASS                  KG/M2
-!    *PBLOSS*       ACTIVE BIOMASS LOSS             KG/M2
+!    *PBLOSS* 	    ACTIVE BIOMASS LOSS             KG/M2
 
 !     METHOD
 !     ------
@@ -86,28 +87,25 @@ SUBROUTINE NITRO_DECLINE(KIDIA,KFDIA,KVT,KLON,KSTEP, PTSPHY,&
 !     Calvet and Soussana (2001), "Modelling CO2-enrichment effects using an
 !     interactive vegetation SVAT scheme", Agricultural and Forest Meteorology, Vol. 108
 !     pp. 129-152
-
+      
 !     AUTHOR
 !     ------
-!       A. Boone           * Meteo-France *
+! 	A. Boone           * Meteo-France *
 !       V. Rivalland
 !       (following Belair)
 
 !     MODIFICATIONS
 !     -------------
-!     Original    27/01/03
-!     M.H. Voogt (KNMI) "C-Tessel"  09/2005
+!     Original    27/01/03 
+!     M.H. Voogt (KNMI) "C-Tessel"  09/2005 
 !     S. lafont (ECMWF) externalised "C-Tessel" 05/2006
 
 !-------------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOS_CST   ,ONLY : RPI, RDAY, RTT
-USE YOS_AGS   ,ONLY : RVBSLAI_NITRO, RVSEFOLD, RVGMES, RVANMAX, RVLAIMIN,&
- &                    RVBSLAI,&
- &                    RCA_1x_CO2_NIT,RCA_2x_CO2_NIT,RCC_NIT,RRESPFACTOR_NIT,&
- &                    RCNS_NIT,RTAULIM
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOS_CST  , ONLY : TCST
+USE YOS_AGS  , ONLY : TAGS
 
 IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA
@@ -117,26 +115,28 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSPHY
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCV(:)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSKM1M(:)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSOIL(:)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAT(:)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAI(:)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PANFM(:)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRESPBSTR(:)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRESPBSTR2(:)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PBIOMASS_LAST(:)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PBIOMASSTR_LAST(:)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PBIOMASSTR2_LAST(:)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PBIOMASS(:)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PBLOSS(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSKM1M(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSOIL(:)  
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAT(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAI(:) 
+TYPE(TCST)        ,INTENT(IN)    :: YDCST
+TYPE(TAGS)        ,INTENT(IN)    :: YDAGS
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PANFM(:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRESPBSTR(:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRESPBSTR2(:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PBIOMASS_LAST(:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PBIOMASSTR_LAST(:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PBIOMASSTR2_LAST(:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PBIOMASS(:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PBLOSS(:) 
 
 !*         0.     LOCAL VARIABLES.
 !                 ----- ----------
 
-REAL(KIND=JPRB) :: ZLAIB_NITRO  ! LAI correction parameter:
+REAL(KIND=JPRB) :: ZLAIB_NITRO  ! LAI correction parameter: 
 ! for high LAI values, the assimilation is underestimated, becasue
 ! of the shadow effect. The correction increases the e-folding time and as a
-! result lowers mortality to avoid an underestimation of the biomass.
+! result lowers mortality to avoid an underestimation of the biomass. 
 ! Based on simulations with ISBA-Ags by Meteo-France.
 REAL(KIND=JPRB) :: ZSEFOLD  ! e-folding time for senescence corrected (days)
 REAL(KIND=JPRB) :: ZXM  ! Biomass loss (kg m-2)
@@ -156,6 +156,13 @@ REAL(KIND=JPRB) :: Z1,Z2,zTENTHLOG2
 INTEGER(KIND=JPIM) :: JL,IVT
 !-----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('NITRO_DECLINE_MOD:NITRO_DECLINE',0,ZHOOK_HANDLE)
+ASSOCIATE(RCA_1X_CO2_NIT=>YDAGS%RCA_1X_CO2_NIT, &
+ & RCA_2X_CO2_NIT=>YDAGS%RCA_2X_CO2_NIT, RCC_NIT=>YDAGS%RCC_NIT, &
+ & RCNS_NIT=>YDAGS%RCNS_NIT, RRESPFACTOR_NIT=>YDAGS%RRESPFACTOR_NIT, &
+ & RTAULIM=>YDAGS%RTAULIM, RVANMAX=>YDAGS%RVANMAX, RVBSLAI=>YDAGS%RVBSLAI, &
+ & RVBSLAI_NITRO=>YDAGS%RVBSLAI_NITRO, RVGMES=>YDAGS%RVGMES, &
+ & RVLAIMIN=>YDAGS%RVLAIMIN, RVSEFOLD=>YDAGS%RVSEFOLD, &
+ & RDAY=>YDCST%RDAY, RPI=>YDCST%RPI, RTT=>YDCST%RTT)
 
 ZCC_NITRO=0.0_JPRB
 ZSEFOLD=0.0_JPRB
@@ -173,15 +180,15 @@ ZBIOMASSTOTLIM=0.0_JPRB
 !--------------------------------------------------------------------
 
 
-! coef c for biomass in kg/m2
+! coef c for biomass in kg/m2 
   ZCC_NITRO=RCC_NIT/(10._JPRB**RCA_1x_CO2_NIT)
   ZCA_NITRO=RCA_1x_CO2_NIT
-
-
+  
+  
 ! limited total biomass when structure biomass=0
   ZBIOMASSTOTLIM=ZCC_NITRO**(1.0_JPRB/ZCA_NITRO)
-
-! Deep structural biomass
+  
+! Deep structural biomass  
 DO JL=KIDIA,KFDIA
    IVT=KVT(JL)
 IF (PCV(JL) > 0._JPRB) THEN
@@ -195,11 +202,11 @@ IF (PCV(JL) > 0._JPRB) THEN
 
 !  ZSEFOLD=SIGN(MAX(1.0E-8_JPRB,ABS(ZSEFOLD)),ZSEFOLD)
   ZSEFOLD=MAX(1.0E-8_JPRB,ZSEFOLD)
-! In order to avoid immediate loss of total vegetation when maximum leaf
+! In order to avoid immediate loss of total vegetation when maximum leaf 
 ! assimilation is small, the minimum e-folding time is set to a percentage
-! (the user-defined RTAULIM) of the maximum e-folding time.
+! (the user-defined RTAULIM) of the maximum e-folding time.  
   ZSEFOLD=MAX((RTAULIM/100._JPRB)*RVSEFOLD(IVT)/(RDAY),ZSEFOLD)
-
+  
 ! senesence of active biomass
   ZXM=MIN(PBIOMASS(JL)-RVLAIMIN(IVT)*RVBSLAI_NITRO(IVT), &
    & PBIOMASS(JL)*(1.0_JPRB-EXP(-1.0_JPRB/ZSEFOLD)))
@@ -211,7 +218,7 @@ IF (PCV(JL) > 0._JPRB) THEN
 
 ! new biomass value:
   PBIOMASS(JL)=PBIOMASS(JL)-ZXM
-
+  
 ! senesence of deep-structural biomass
   ZMORTBSTR2=ZBIOMASSTR2*(1.0_JPRB-EXP(-1.0_JPRB*RDAY/RVSEFOLD(IVT)))
 !1
@@ -233,9 +240,9 @@ IF (PCV(JL) > 0._JPRB) THEN
 
   ELSE
 ! senescent phase (the B-decline term exceeds net assimilation ): the plant N
-! decline model cannot be applied
-
-!   the structural biomass dies exponetially at the lowest rate
+! decline model cannot be applied  
+    
+!   the structural biomass dies exponetially at the lowest rate    
     ZSTORAGE=0.0_JPRB
     ZMORTBSTR=PBIOMASSTR_LAST(JL)*(1.0_JPRB-EXP(-1.0_JPRB*RDAY/RVSEFOLD(IVT)))
 !3
@@ -244,20 +251,20 @@ IF (PCV(JL) > 0._JPRB) THEN
 !   Avoid negative values of biomass
 !   No test on ZMORTBSTR as it is not used after, or recalculated
 !   No test on PRESPBSTR as it should be smaller than PBIOMASSTR_LAST,
-!   otherwise there are irrealistic values of temperature
+!   otherwise there are irrealistic values of temperature 
     ZBIOMASSTR=MAX(ZBIOMASSTR,0.0_JPRB)
 
     ZBIOMASSTOT=PBIOMASS(JL)+ZBIOMASSTR
 
   ENDIF
 
-! flow to the deep structural biomass
+! flow to the deep structural biomass 
   ZBIOMASSTR2=ZBIOMASSTR2-MIN(ZSTORAGE,0.0_JPRB)
   ZSTORAGE=MAX(0.0_JPRB,ZSTORAGE)
 
   IF (ZSTORAGE .GT. ZXM) THEN
 ! When storage exceeds the mortality of active biomass, an alternative
-! formulation of B-decline is employed
+! formulation of B-decline is employed  
 
 !   Active biomass mortality = structural storage, so Mb is zero
     ZMORTBSTR=PBIOMASSTR_LAST(JL)*(1.0_JPRB-EXP(-1.0_JPRB*RDAY/RVSEFOLD(IVT)))
@@ -266,26 +273,26 @@ IF (PCV(JL) > 0._JPRB) THEN
     PBIOMASS(JL)=ZCC_NITRO*(ZBIOMASSTOT**(1.0_JPRB-ZCA_NITRO))
     ZBIOMASSTR=ZBIOMASSTOT-PBIOMASS(JL)
     ZXM=PBIOMASS_LAST(JL)+ZASSIM-PBIOMASS(JL)
-    ZSTORAGE=ZBIOMASSTR-PBIOMASSTR_LAST(JL)+ZMORTBSTR+PRESPBSTR(JL)
+    ZSTORAGE=ZBIOMASSTR-PBIOMASSTR_LAST(JL)+ZMORTBSTR+PRESPBSTR(JL)  
 
   ENDIF
 
   ZMORTBACT=MAX(0.0_JPRB,ZXM-ZSTORAGE)
-
+  
   IF (ZBIOMASSTOT .LE. ZBIOMASSTOTLIM .AND. ZSEFOLD .GT. 1.0_JPRB) THEN
-! emergency deep structural biomass
+! emergency deep structural biomass  
     ZBIOMASSTR2=ZBIOMASSTR2+ZMORTBACT
   ENDIF
-
-! Deep structural decline
-  ZBIOMASSTR2=ZBIOMASSTR2-ZMORTBSTR2-PRESPBSTR2(JL)
-
+  
+! Deep structural decline  
+  ZBIOMASSTR2=ZBIOMASSTR2-ZMORTBSTR2-PRESPBSTR2(JL)  
+  
 ! Avoid negative values of biomass
 ! No test on ZMORTBSTR2 as it is not used after
 ! No test on PRESPBSTR2 as it should be smaller than PBIOMASSTR2_LAST,
-! otherwise there are irrealistic values of temperature
-  ZBIOMASSTR2=MAX(ZBIOMASSTR2,0.0_JPRB)
-!  ZBIOMASSTR=MAX(ZBIOMASSTR,0.0_JPRB)
+! otherwise there are irrealistic values of temperature 
+  ZBIOMASSTR2=MAX(ZBIOMASSTR2,0.0_JPRB)  
+!  ZBIOMASSTR=MAX(ZBIOMASSTR,0.0_JPRB)  
 
 ! re-initialisation of biomass compartments values: X(day) <-- X(day-1)
   PBIOMASS_LAST(JL)=PBIOMASS(JL)
@@ -319,6 +326,7 @@ DO JL=KIDIA,KFDIA
   ENDIF
 ENDDO
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('NITRO_DECLINE_MOD:NITRO_DECLINE',1,ZHOOK_HANDLE)
 END SUBROUTINE NITRO_DECLINE
 END MODULE NITRO_DECLINE_MOD

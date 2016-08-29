@@ -18,6 +18,8 @@ module L1B_MieCorePars_ADS
   !                          4 byte precision
   !  16-May-2011 J. de Kloe  added some missing REALACC commands
   !  16-Feb-2012 J. de kloe  simplify Get_ByteSize* functions
+  !  15-Jan-2014 J. de Kloe  adapted to L1B v6.02
+  !  06-Mar-2014 J. de Kloe  move to buffering file IO for binary files
   !
   !  #]
   !  #[ Modules used
@@ -36,8 +38,8 @@ module L1B_MieCorePars_ADS
        write_IntAuc_to_bin_file, write_boolean_to_bin_file, &
        c_bytelen_FAdoxy, c_bytelen_IntAuc, c_bytelen_IntAul, &
        c_bytelen_Bool
-  USE DirectBinaryIO, only: SetFilePointer, AdvanceFilePointer
-
+  USE DirectBinaryIO, only: SetFilePointer, AdvanceFilePointer, &
+       DirectBinaryIO_fileunit_type
   USE LunManager, only: fileunit_stdout
   USE Logging, only: Init_Logging, logmsg, &
                      log_debug,log_info,log_progress,log_warn,log_error
@@ -53,7 +55,6 @@ module L1B_MieCorePars_ADS
      real(FAdoxy)    :: gaussian_width_A            ! 
      real(FAdoxy)    :: peak_error_threshold        ! 
      integer(IntAul) :: max_num_iterations          ! 
-     real(FAdoxy)    :: initial_peak_index_x0       ! pixel index
      real(FAdoxy)    :: SNR_threshold               ! 
      real(FAdoxy)    :: start_FWHM                  ! ACCD pixel
      real(FAdoxy)    :: residual_error_threshold    ! a.u.
@@ -89,7 +90,6 @@ contains
     L1B_MieCorePars_ADS%gaussian_width_A            = missing_indicator_FAdoxy
     L1B_MieCorePars_ADS%peak_error_threshold        = missing_indicator_FAdoxy
     L1B_MieCorePars_ADS%max_num_iterations          = missing_indicator_IntAul
-    L1B_MieCorePars_ADS%initial_peak_index_x0       = missing_indicator_FAdoxy
     L1B_MieCorePars_ADS%SNR_threshold               = missing_indicator_FAdoxy
     L1B_MieCorePars_ADS%start_FWHM                  = missing_indicator_FAdoxy
     L1B_MieCorePars_ADS%residual_error_threshold    = missing_indicator_FAdoxy
@@ -162,12 +162,6 @@ contains
          trim(prefix)//"%max_num_iterations          = "//trim(str_IntAul)
 
     write(fileunit,"(a)",err=999) "REALACC(12)"
-
-    call SetFAdoFull_or_Missing(L1B_MieCorePars_ADS%initial_peak_index_x0,&
-                                str_FAdoxy,error_flag)
-    if (error_flag .ne. no_error) return
-    write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%initial_peak_index_x0       = "//trim(str_FAdoxy)
 
     call SetFAdoFull_or_Missing(L1B_MieCorePars_ADS%SNR_threshold,&
                                 str_FAdoxy,error_flag)
@@ -274,7 +268,8 @@ contains
   subroutine Read_L1B_MieCorePars_ADS(L1B_MieCorePars_ADS,&
                                       fileunit,error_flag)
     !  #[
-    integer,                        intent(in)  :: fileunit            ! input
+    !integer,                        intent(in)  :: fileunit            ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     TYPE(L1B_MieCorePars_ADS_type), pointer     :: L1B_MieCorePars_ADS ! result
     integer,                        intent(out) :: error_flag          ! output
 
@@ -301,10 +296,6 @@ contains
 
     call read_IntAul_from_bin_file(fileunit,&
          L1B_MieCorePars_ADS%max_num_iterations,error_flag)
-    IF (error_flag .ne. no_error) return
-
-    call read_FAdoxy_from_bin_file(fileunit,&
-         L1B_MieCorePars_ADS%initial_peak_index_x0,error_flag)
     IF (error_flag .ne. no_error) return
 
     call read_FAdoxy_from_bin_file(fileunit,&
@@ -364,7 +355,8 @@ contains
   subroutine Write_L1B_MieCorePars_ADS(L1B_MieCorePars_ADS,&
                                        fileunit,error_flag)
     !  #[
-    integer,                        intent(in)  :: fileunit            ! input
+    !integer,                        intent(in)  :: fileunit            ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     TYPE(L1B_MieCorePars_ADS_type), pointer     :: L1B_MieCorePars_ADS ! input
     integer,                        intent(out) :: error_flag          ! output
 
@@ -387,10 +379,6 @@ contains
 
     call write_IntAul_to_bin_file(fileunit,&
          L1B_MieCorePars_ADS%max_num_iterations,error_flag)
-    IF (error_flag .ne. no_error) return
-
-    call write_FAdoxy_to_bin_file(fileunit,&
-         L1B_MieCorePars_ADS%initial_peak_index_x0,error_flag)
     IF (error_flag .ne. no_error) return
 
     call write_FAdoxy_to_bin_file(fileunit,&
@@ -453,15 +441,15 @@ contains
 
     c_bytesize = c_bytelen_FAdoxy*2 + &
                  c_bytelen_IntAul   + &
-                 c_bytelen_FAdoxy*4 + &
+                 c_bytelen_FAdoxy*3 + &
                  c_bytelen_IntAuc   + &
                  c_bytelen_FAdoxy*6 + &
                  c_bytelen_IntAul*2 + &
                  c_bytelen_Bool
 
     ! typical sizes
-    ! memory size = 2*8 + 8 + 4*8 + 2 + 6*8 + 2*4 + 4 = 118
-    ! file   size = 2*8 + 4 + 4*8 + 1 + 6*8 + 2*4 + 1 = 110
+    ! memory size = 2*8 + 8 + 3*8 + 2 + 6*8 + 2*4 + 4 = 110
+    ! file   size = 2*8 + 4 + 3*8 + 1 + 6*8 + 2*4 + 1 = 102
 
     return
 

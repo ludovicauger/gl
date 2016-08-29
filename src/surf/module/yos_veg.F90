@@ -6,6 +6,7 @@ IMPLICIT NONE
 
 SAVE
 
+TYPE :: TVEG
 INTEGER(KIND=JPIM) :: NVTYPES                ! Number of vegetation (surface cover) types
 INTEGER(KIND=JPIM) :: NVTILES                ! Number of vegetation (surface cover) tiles
 
@@ -39,4 +40,7 @@ REAL(KIND=JPRB) :: RLAIINT                   ! Interactive LAI coefficient (1=in
 LOGICAL         :: LELAIV                    ! VARIABLE LAI
 LOGICAL         :: LECTESSEL                 ! True when using CTESSEL scheme for CO2 surface fluxes
 LOGICAL         :: LEAGS                     ! True when using CTESSEL scheme for H20 surface fluxes
+LOGICAL         :: LFACO2BIOFLUX             ! True when rescaling CO2 biogenic fluxes based on opt.flux clim budget
+END TYPE TVEG
+
 END MODULE YOS_VEG

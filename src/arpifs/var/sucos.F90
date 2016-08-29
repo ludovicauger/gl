@@ -1,4 +1,4 @@
-SUBROUTINE SUCOS
+SUBROUTINE SUCOS(YDMP)
 
 !**** *SUCOS*   - Routine to initialize cost functions
 
@@ -30,6 +30,7 @@ SUBROUTINE SUCOS
 !      A. Geer       22-Nov-2010 Event summary table 
 !     ------------------------------------------------------------------
 
+USE YOMMP    , ONLY : TMP
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : NCONF    ,LSIMOB
@@ -40,6 +41,7 @@ USE YOMJQ    , ONLY : FJQCOST
 USE YEMJK   , ONLY : LEJK
 
 IMPLICIT NONE
+TYPE(TMP)  , INTENT(INOUT) :: YDMP
 INTEGER(KIND=JPIM) :: JOTP,JCTP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -60,15 +62,15 @@ IF(.NOT.LSIMOB) THEN
   FJOS(:) = 0.0_JPRB
 
   DO JOTP=1,NMXOTP
-    DO JCTP=1,JOT(JOTP)%size
-      JOT(JOTP)%jost(JCTP)%cost(:,:)=0.0_JPRB
-      JOT(JOTP)%jost(JCTP)%count(:,:)=0
-      JOT(JOTP)%jost(JCTP)%countall(:,:)=0
-      JOT(JOTP)%jost(JCTP)%obserr(:)=0.0_JPRB
-      JOT(JOTP)%jost(JCTP)%bgerr(:)=0.0_JPRB
-      JOT(JOTP)%jost(JCTP)%obimpact(:,:)=0.0_JPRB
-      JOT(JOTP)%jost(JCTP)%status(:,:)=0
-      JOT(JOTP)%jost(JCTP)%event1(:,:)=0
+    DO JCTP=1,JOT(JOTP)%SIZE
+      JOT(JOTP)%JOST(JCTP)%COST(:,:)=0.0_JPRB
+      JOT(JOTP)%JOST(JCTP)%COUNT(:,:)=0
+      JOT(JOTP)%JOST(JCTP)%COUNTALL(:,:)=0
+      JOT(JOTP)%JOST(JCTP)%OBSERR(:)=0.0_JPRB
+      JOT(JOTP)%JOST(JCTP)%BGERR(:)=0.0_JPRB
+      JOT(JOTP)%JOST(JCTP)%OBIMPACT(:,:)=0.0_JPRB
+      JOT(JOTP)%JOST(JCTP)%STATUS(:,:)=0
+      JOT(JOTP)%JOST(JCTP)%EVENT1(:,:)=0
     ENDDO
   ENDDO
 
@@ -76,7 +78,7 @@ ENDIF
 
 !*       4.    SETUP OF SPECTRAL OBS J
 IF(LSIMOB.OR.LEJK)THEN
-  CALL SUJR
+  CALL SUJR(YDMP)
 ENDIF
 
 !*       5.    SETUP OF JQ

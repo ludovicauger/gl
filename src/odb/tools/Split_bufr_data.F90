@@ -183,7 +183,7 @@ NAMELIST/INC/ operation, number_of_subtypes,subtypes_list
 !-- error or first time and/or file wasn't there/supplied
     isubsets_perpool(:) = 0
  98 continue
-    if (ios == 0) rewind(icomm)
+    if (commfile /= '/dev/null' .and. ios == 0) rewind(icomm)
 
 !   Open input file
 
@@ -193,7 +193,17 @@ NAMELIST/INC/ operation, number_of_subtypes,subtypes_list
     if(iret == -2) call estop('Invalid input file name')
     if(iret == -3) call estop('Invalid open mode specified')
 
-    CALL util_numprod(iunit, "BUFR", nummsgs)
+!   Count number of bufr messages in input file
+    !CALL util_numprod(iunit, "BUFR", nummsgs)  ! Runs slow on Cray so use alternate method
+    iret = 0
+    nummsgs = 0
+    do while(iret == 0)
+      call pbbufr(iunit,kbuff,jbyte,kbufl,iret)
+      if(iret == -1) exit
+      nummsgs = nummsgs + 1
+    end do
+    call pbseek(iunit, 0, 0, iret)
+
     allocate(isubsets(nummsgs))
     isubsets(:) = 0
 
@@ -327,9 +337,11 @@ NAMELIST/INC/ operation, number_of_subtypes,subtypes_list
     call pbclose(iunit,iret)
 
 !-- Update communication file
-write(icomm,*) number_of_pools
-write(icomm,'((10i12))') isubsets_perpool(:)
-close(icomm)
+if (commfile /= '/dev/null')then
+  write(icomm,*) number_of_pools
+  write(icomm,'((10i12))') isubsets_perpool(:)
+  close(icomm)
+endif
 
 !!    write(0,'(a/(10i12))') '<isubsets_perpool=',isubsets_perpool(:)
 

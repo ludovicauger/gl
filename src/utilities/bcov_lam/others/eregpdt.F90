@@ -92,11 +92,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE_MASTERK
 REAL(KIND=JPRB) :: ZHOOK_HANDLE_MASTERC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE_BCAST
 
-#include "abor1.intfb.h"
-
 #include "sufespecg1.h"
 #include "unbiaspec.h"
 #include "gathkspec.h"
+
+#include "abor1.intfb.h"
 
 !     --------------------------------------------------------------
 
@@ -120,7 +120,7 @@ LOOPCASE : DO JCASE=1,NCMP
 !            1.0 Read unbiased increments of vor,div,T,sp
 
   IF (MYSETW == MASTERW .AND. MYSETK == MASTERK) THEN
-    WRITE(NULOUT,*) 'regpdt: reading data, case=',MYCASE(JCASE), ' by C-task ', MYSETC
+    WRITE(NULOUT,*) 'eregpdt: reading data, case=',MYCASE(JCASE), ' by C-task ', MYSETC
   ENDIF
 
   IF (NPRTRK == 1 .AND. JCASE <= NCMP_INMEM) THEN
@@ -274,11 +274,11 @@ IF (MYSETW == MASTERW .AND. MYSETC==MASTERC) THEN
 
   IF (NCASES < NFLEV) THEN
     IF (MYSETK == MASTERK) THEN
-      WRITE(NULOUT,*) 'regpdt : correcting ',nflev/ncases+1, ' ill-defined matrices' 
+      WRITE(NULOUT,*) 'eregpdt : correcting ',nflev/ncases+1, ' ill-defined matrices' 
     ENDIF
   ENDIF
 
-  IF (MYPROC == 1) WRITE(NULOUT,*) 'regpdt: solving n-block (P,div)->T,ps linear regression'
+  IF (MYPROC == 1) WRITE(NULOUT,*) 'eregpdt: solving n-block (P,div)->T,ps linear regression'
 
   DO JKLOC=1,NKMP
     JN=MYKSTAR(JKLOC)
@@ -403,7 +403,7 @@ IF (MYSETW==MASTERW .AND. MYSETK==MASTERK .AND. MYSETC==MASTERC) THEN
 
   IF (LHOOK) CALL DR_HOOK('EREGPDT>MASTER',0,ZHOOK_HANDLE_MASTER)
 
-  WRITE(NULOUT,*) 'regpdt: writing covariances'
+  WRITE(NULOUT,*) 'eregpdt: writing covariances'
   OPEN(unit=27,FILE='covtp.xy')
   WRITE(NULOUT,*) '   write average T-Pb covars '
   WRITE(27,*) NFLEV,NFLEV,1,NFLEV,NFLEV,1

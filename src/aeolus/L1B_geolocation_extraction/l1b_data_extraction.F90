@@ -11,6 +11,8 @@ module L1B_Data_Extraction
   !
   ! Modifications:
   ! 15-Dec-2011 J. de Kloe    Initial version
+  ! 17-Feb-2014 M. Rennie  Commented out debug prints and
+  !                        avoid use of PCD_ADS to save time
   !
   !  #]
   !  #[ modules used
@@ -248,7 +250,9 @@ contains
     end if
 
     max_b = size(L1B_Iterator%L1B)
-    max_m = L1B_Iterator%L1B(b)%PCD_ADS%nmeas
+    !max_m = L1B_Iterator%L1B(b)%PCD_ADS%nmeas
+    !to avoid having to load PCD_ADS if not needed
+    max_m=size(L1B_Iterator%L1B(b)%Geoloc_ADS%Meas_AOCS(:))
     max_r = N_range_gates
 
     if (L1B_Iterator%report_DEM_intersection_only) then
@@ -257,9 +261,9 @@ contains
        if (r .gt. 1) r=max_r+1
     end if
 
-    if ((b .eq. 1) .and. (m .eq. 1)) &
+    !if ((b .eq. 1) .and. (m .eq. 1)) &
          ! debug print
-         print *,"b=",b," max_b, max_m, max_r = ",max_b, max_m, max_r
+         !print *,"b=",b," max_b, max_m, max_r = ",max_b, max_m, max_r
 
     if ( (r .gt. max_r) .or. (m .gt. max_m) .or. (b .gt. max_b) ) then
        r = 1
@@ -281,17 +285,17 @@ contains
              return
           end if
           ! b changed, so max_m may have changed so check for this
-          max_m = L1B_Iterator%L1B(b)%PCD_ADS%nmeas
+          max_m = size(L1B_Iterator%L1B(b)%Geoloc_ADS%Meas_AOCS(:))
           ! debug print
-          print *,"b=",b," max_b, max_m, max_r = ",max_b, max_m, max_r
+          !print *,"b=",b," max_b, max_m, max_r = ",max_b, max_m, max_r
           ! safety check for cases where max_m=0
           if (m .gt. max_m) goto 222
        end if
     end if
 
     ! debug print
-    print *,"Using indices: b,m,r = ",b,m,r, &
-         ' (max_b, max_m, max_r = ',max_b, max_m, max_r,')'
+    !print *,"Using indices: b,m,r = ",b,m,r, &
+    !     ' (max_b, max_m, max_r = ',max_b, max_m, max_r,')'
 
     ! store for use during next call
     L1B_Iterator%last_reported_BRC         = b

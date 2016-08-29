@@ -40,11 +40,12 @@ SUBROUTINE PHYS_AD (KLEV, KLON, &
 !     --------------
 !*     Modified (31/03/04) : New Interface w/ 1D-Var TB-Obs. operator, clean-up. P.BAUER
 !*     Modified (01/10/08) : LLRAIN1D name change to reflect usage. AGEER
+!      K. Yessad (July 2014): Move some variables.
 !-------------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
 USE YOMHOOK , ONLY: LHOOK,   DR_HOOK
-USE YOMDYN  , ONLY: TSTEP
+USE YOMRIP  , ONLY: YRRIP
 
 !-------------------------------------------------------------------------
 
@@ -69,6 +70,7 @@ REAL    (KIND=JPRB), INTENT (INOUT), DIMENSION (KLON)        :: PFLS, PFLC
 
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZTPROC5, ZQPROC5, ZUPROC5, ZVPROC5
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZU5, ZV5, ZW5, ZTENU5, ZTENV5, ZQSAT5, ZCAPE5
+REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZTTENU5, ZTTENV5, ZTTENT5, ZTTENQ5
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZGEOM15, ZMFUDE_RATE5, ZMFDDE_RATE5
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZLU5, ZLUDE5, ZMFU5, ZMFD5 
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV+1) :: ZGEOMH5, ZFPLCL5, ZFPLCN5, ZFHPCL5, ZFHPCN5 
@@ -88,7 +90,7 @@ REAL (KIND=JPRB), DIMENSION (KLON,KLEV+1) :: ZSTRCU , ZSTRCV , ZFCCQL , ZFCCQN
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZCOVPTOT
 
 REAL (KIND=JPRB), DIMENSION (KLON)        :: ZARPRC5
-REAL (KIND=JPRB), DIMENSION (KLON)        :: ZARPRC
+REAL (KIND=JPRB), DIMENSION (KLON)        :: ZARPRC, ZGAW
 
 REAL (KIND=JPRB) :: ZTSPHY 
 
@@ -121,6 +123,7 @@ REAL (KIND=JPRB) :: ZHOOK_HANDLE
 
 !-------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PHYS_AD',0,ZHOOK_HANDLE)
+ASSOCIATE(TSTEP=>YRRIP%TSTEP)
 !-------------------------------------------------------------------------
 
 IIDIA  =    1
@@ -144,6 +147,10 @@ ZV5    (:,:) = 0.0_JPRB
 ZW5    (:,:) = 0.0_JPRB 
 ZTENU5 (:,:) = 0.0_JPRB
 ZTENV5 (:,:) = 0.0_JPRB
+
+!!! this is set to a constant appropriate for T799, needs fixing !!!
+ZGAW(:)=1.2E-6_JPRB
+!!! this is not correct, needs fixing !!!
 
 !* geopotential
 ZGEOMH5 (:,KLEV+1) = 0.0_JPRB
@@ -170,14 +177,19 @@ ZTENV55D(:,:)=ZTENV5(:,:)
 
 !* Simplified convection scheme
 ITRAC=0
+ZTTENT5(:,:)=PTENT5(:,:)
+ZTTENQ5(:,:)=PTENQ5(:,:)
+ZTTENU5(:,:)=ZTENU5(:,:)
+ZTTENV5(:,:)=ZTENV5(:,:)
 CALL CUCALLN2 (IIDIA   , IFDIA  , KLON   , KLEV                     , &
             &  LLLAND , LLSLPHY, LLRAIN1D                           , &
             &  ZTSPHY                                               , &
             &  PT5     , PQ5    , ZU5    , ZV5                      , &
             &  ZW5     , ZDIFTQ5, ZDIFTS5, PPH5                     , &
-            &  PP5     , PPH5   , ZGEOM15, ZGEOMH5                  , &
-            &  ZTPROC5 , PTENT5 , ZQPROC5, PTENQ5 , ZUPROC5, ZTENU5 , &
-            &  ZVPROC5 , ZTENV5 , ZARPRC5                           , &
+            &  PP5     , PPH5   , ZGEOM15, ZGEOMH5                  ,  ZGAW, &
+            &  ZTPROC5 , ZTTENT5, PTENT5 , ZQPROC5 , ZTTENQ5, PTENQ5, &
+            &  ZUPROC5 , ZTTENU5, ZTENU5 , ZVPROC5 , ZTTENV5, ZTENV5, &
+            &  ZARPRC5                                              , &
             &  ITOPC   , IBASC  , JTYPE                             , &
             &  JBASEC  , JTOPC  , JBOTSC , LLCUM  , LLSC            , & 
             &  ZLU5    , ZLUDE5 , ZMFU5  , ZMFD5                    , &
@@ -325,7 +337,7 @@ CALL CUCALLN2AD (IIDIA   , IFDIA   , KLON   , KLEV                     , &
               &  ZTSPHY                                                , &
               &  PT5     , PQ5     , ZU5,     ZV5                      , & 
               &  ZW5     , ZDIFTQ5 , ZDIFTS5, PPH5                     , & 
-              &  PP5     , PPH5    , ZGEOM15, ZGEOMH5                  , &
+              &  PP5     , PPH5    , ZGEOM15, ZGEOMH5                  ,  ZGAW, &
               &  ZTPROC5 , ZTENT55D, ZQPROC5 , ZTENQ55D                , &
               &  ZUPROC5 , ZTENU55D, ZVPROC5 , ZTENV55D                , &
               &  ZTENT55F, ZTENQ55F, ZTENU55F, ZTENV55F                , &
@@ -379,5 +391,6 @@ ENDDO
 ZGEOMH (:,KLEV+1) = 0.0_JPRB
 
 !-------------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('PHYS_AD',1,ZHOOK_HANDLE)
 END SUBROUTINE PHYS_AD      

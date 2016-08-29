@@ -126,6 +126,8 @@ DO JLEV=1,KFLEV
 #ifdef NECSX
 !CDIR GTHREORDER
 #endif
+
+!DIR$ PREFERVECTOR
   DO JROF=KSTART,KPROF
 
 !     Computation of coordinates and distances.

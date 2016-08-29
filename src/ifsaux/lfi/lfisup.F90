@@ -359,7 +359,7 @@ CONTAINS
 #include "lficom2.ixnims.h"
 #include "lficom2.llmoer.h"
 
-END SUBROUTINE
+END SUBROUTINE LFISUP_FORT
 
 
 
@@ -382,7 +382,7 @@ IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 CALL LFISUP_MT64                               &
 &           (LFI, KREP, KNUMER, CDNOMA, KLONUT)
 
-END SUBROUTINE
+END SUBROUTINE LFISUP64
 
 SUBROUTINE LFISUP                        &
 &           (KREP, KNUMER, CDNOMA, KLONUT)
@@ -402,7 +402,7 @@ IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 CALL LFISUP_MT                                &
 &           (LFI, KREP, KNUMER, CDNOMA, KLONUT)
 
-END SUBROUTINE
+END SUBROUTINE LFISUP
 
 SUBROUTINE LFISUP_MT                          &
 &           (LFI, KREP, KNUMER, CDNOMA, KLONUT)
@@ -429,7 +429,7 @@ CALL LFISUP_MT64                               &
 KREP       = INT (      IREP, JPLIKM)
 KLONUT     = INT (    ILONUT, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE LFISUP_MT
 
 !INTF KREP            OUT 
 !INTF KNUMER        IN    

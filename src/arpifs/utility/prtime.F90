@@ -7,49 +7,60 @@ SUBROUTINE PRTIME(CDGREP)
 !     Author.
 !     -------
 !       Y. Tremolet
+!       Original : 22-Feb-2005
 
 !     Modifications.
 !     --------------
-!       Original : 22-Feb-2005
+!      K. Yessad (July 2014): Move some variables.
 ! ----------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
 USE YOMHOOK , ONLY: LHOOK, DR_HOOK
-USE YOMRIP  , ONLY: NINDAT, NSSSSS, RSTATI
+USE YOMRIP0 , ONLY: NINDAT, NSSSSS
+USE YOMRIP  , ONLY: YRRIP
 USE YOMCST  , ONLY: RDAY
 USE YOMLUN  , ONLY: NULOUT
+
+! ----------------------------------------------------------------------
 
 IMPLICIT NONE
 
 CHARACTER(LEN=*), INTENT(IN) :: CDGREP
 
-INTEGER(KIND=JPIM) :: iyy,imm,idd,is,im,ih
-INTEGER(KIND=JPIM) :: iy0,im0,id0,inc,imon(12)
+! ----------------------------------------------------------------------
+
+INTEGER(KIND=JPIM) :: IYY,IMM,IDD,IS,IM,IH
+INTEGER(KIND=JPIM) :: IY0,IM0,ID0,INC,IMON(12)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+! ----------------------------------------------------------------------
 
 #include "updcal.intfb.h"
 #include "fcttim.func.h"
 
 ! ----------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('PRTIME',0,ZHOOK_HANDLE)
+ASSOCIATE(RSTATI=>YRRIP%RSTATI)
+! ----------------------------------------------------------------------
 
-iy0=NCCAA(NINDAT)
-im0=NMM(NINDAT)
-id0=NDD(NINDAT)
-inc=(NSSSSS+NINT(RSTATI))/NINT(RDAY)
-CALL UPDCAL(id0,im0,iy0,inc,idd,imm,iyy,imon,-1)
+IY0=NCCAA(NINDAT)
+IM0=NMM(NINDAT)
+ID0=NDD(NINDAT)
+INC=(NSSSSS+NINT(RSTATI))/NINT(RDAY)
+CALL UPDCAL(ID0,IM0,IY0,INC,IDD,IMM,IYY,IMON,-1)
 
-write(NULOUT,'(A,A,I4,2(''-'',I2.2))')CDGREP,' Current date is: ',iyy,imm,idd
+WRITE(NULOUT,'(A,A,I4,2(''-'',I2.2))')CDGREP,' Current date is: ',IYY,IMM,IDD
 
-is=MOD(NSSSSS+NINT(RSTATI),NINT(RDAY))
-ih=is/3600
-is=is-3600*ih
-im=is/60
-is=is-60*im
+IS=MOD(NSSSSS+NINT(RSTATI),NINT(RDAY))
+IH=IS/3600
+IS=IS-3600*IH
+IM=IS/60
+IS=IS-60*IM
 
-write(NULOUT,'(A,A,3(I2.2,A))')CDGREP,' Current time is: ', &
-                             & ih,'h',im,':',is,' GMT'
+WRITE(NULOUT,'(A,A,3(I2.2,A))')CDGREP,' Current time is: ', &
+                             & IH,'h',IM,':',IS,' GMT'
 
+! ----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('PRTIME',1,ZHOOK_HANDLE)
 END SUBROUTINE PRTIME

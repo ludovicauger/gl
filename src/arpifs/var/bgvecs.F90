@@ -1,4 +1,4 @@
-subroutine bgvecs
+SUBROUTINE BGVECS(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
 
 !*** *BGVECS* - Random backgound vectors.
 
@@ -46,55 +46,63 @@ subroutine bgvecs
 !    H.Varella    26-07-12 : Write random background vectors to raw 
 !                            files with the key LFEMARSF_RAW
 !    M.Fisher    15-Feb-2013 SCALP_STRUCT
+!    F. Vana      5-Dec-2013 arguments update for GET_TRAJ_SPEC
+!    Y. Michel 10-Mar-2015 Local Correlation Tensor
+!    A. Geer       27 Jul 2015 More OOPS cleaning: VARBC encapsulated in an object
+
 !-----------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
+USE FIELDS_MOD , ONLY : FIELDS
+USE MTRAJ_MOD  , ONLY : MTRAJ
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NPROMA, NSPEC2, NGPBLKS
-USE YOMDIMV  , ONLY : NFLEVG, NFLSUR
-USE YOMDIMF  , ONLY : NFD2D, NS3D, NS2D
-USE YOMCT0   , ONLY : LFDBOP, LOBS
+USE YOMDIMF  , ONLY : YRDIMF
+USE YOMCT0   , ONLY : LFDBOP, LOBS, LELAM
 USE YOMCT3   , ONLY : NSTEP
 USE YOMCVA   , ONLY : SCALP_STRUCT
-USE YOMVAR   , ONLY : NBGVECS, MBGVEC, NOANEF, LTWBGV, LWRIBVEC, &
- & LBGTRUNC, LBGM, NSSBGV_COUNT, LANOBS, LMODERR, LWRIBVEC_FULL, LFEMARSF_RAW
+USE YOMVAR   , ONLY : NBGVECS, MBGVEC, NOANEF, LTWBGV, LWRIBVEC, LDIAG_LCT,&
+ & LBGTRUNC, LBGM, NSSBGV_COUNT, LANOBS, LWRIBVEC_FULL, LFEMARSF_RAW
 USE YOMJG    , ONLY : JB_STRUCT
-USE YOMGEM   , ONLY : NGPTOT
-USE YOMANEB  , ONLY : NANEBQ, NANEBVO, ANEBUF
+USE YOMANEB  , ONLY : NANEBQ, NANEBVO, ANEBUF,&
+     & DERZANEBUF, DERMANEBUF, DERZMANEBUF
 USE YOMMP0   , ONLY : NOUTTYPE
-USE YOMMP    , ONLY : NPSP
 USE YOMIO    , ONLY : LPPTSF
 USE YOMVRTL  , ONLY : L131TL, LTLINT
-USE YOMSP    , ONLY : SPA3, SPA2
-USE YOMSP5   , ONLY : SP5A3, SP5A2
-USE YOMGFL   , ONLY : GFL
+USE YOMSP    , ONLY : SPA3
+USE YOMSP5   , ONLY : SPA5
 USE YOM_YGFL , ONLY : YGFL
 USE YOMLUN   , ONLY : NULOUT
 USE YOMGRIB  , ONLY : NGRBVO, NGRBQ
-USE YOMMODERR, ONLY : NTYPE_MODERR, MSTEPERR
 USE TRAJECTORY_MOD, ONLY: LTRAJGP, GET_TRAJ_SPEC
-USE YOMRANDOM_STREAMS, ONLY : YD_RANDOM_STREAM_SCAN2MTL
+USE YOMTRAJ  , ONLY : TRAJEC
+USE YOMRANDOM_STREAMS, ONLY : YR_RANDOM_STREAMS
 USE RANDOM_NUMBERS_MIX
 USE CONTROL_VECTORS
-USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=)
-! USE SPECTRAL_FIELDS_MOD
+USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
+USE VARBC_CLASS,ONLY: CLASS_VARBC
+USE YOMSPJB, ONLY : BACKGROUND
 
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
-REAL(KIND=JPRB) :: ZDUM(1,1)
-REAL(KIND=JPRB) :: zane(NPROMA,NOANEF),zfce(NPROMA,JB_STRUCT%JB_DATA%NOFCEF)
-REAL(KIND=JPRB), ALLOCATABLE :: ZSPA3(:,:,:),ZSPA2(:,:), zgfl(:,:,:,:)
+TYPE(GEOMETRY),    INTENT(INOUT) :: YDGEOMETRY
+TYPE(FIELDS),      INTENT(INOUT) :: YDFIELDS
+TYPE(MTRAJ),       INTENT(INOUT) :: YDMTRAJ
+TYPE(CLASS_VARBC), INTENT(INOUT) :: YDVARBC
 
-type(control_vector) :: YL_ZCHI_DV
+REAL(KIND=JPRB) :: ZANE(YDGEOMETRY%YRDIM%NPROMA,NOANEF),ZFCE(YDGEOMETRY%YRDIM%NPROMA,JB_STRUCT%JB_DATA%NOFCEF)
+REAL(KIND=JPRB), ALLOCATABLE :: ZSPA3(:,:,:),ZSPA2(:,:), ZGFL(:,:,:,:)
 
-INTEGER(KIND=JPIM) :: iendc, IOUTTYPE, istc, j, jk, jkglo, jlev, jn, &
-                    & ISEED, JFIELD, IOFF, iweak
+TYPE(CONTROL_VECTOR) :: YL_ZCHI_DV
 
-LOGICAL :: LL131TL, llfdbop, LLOBS, LLPPTSF
+INTEGER(KIND=JPIM) :: IENDC, IOUTTYPE, ISTC, J, JK, JKGLO, JLEV, JN,&
+                    & ISEED, JFIELD, IOFF
 
-REAL(KIND=JPRB) :: zrnbg
+LOGICAL :: LL131TL, LLFDBOP, LLOBS, LLPPTSF, LLDIAG_LCT
+
+REAL(KIND=JPRB) :: ZRNBG
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
@@ -107,8 +115,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "ppflush.intfb.h"
 #include "random_ctlvec.intfb.h"
 #include "scaleae.intfb.h"
-#include "sc2rdg.intfb.h"
-#include "sc2wrg.intfb.h"
+#include "scalederae.intfb.h"
 #include "setran.intfb.h"
 #include "stepo.intfb.h"
 #include "stepotl.intfb.h"
@@ -116,13 +123,23 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "wrmlpp.intfb.h"
 #include "sualldfi.intfb.h"
 #include "dealldfi.intfb.h"
-#include "abor1.intfb.h"
-#include "weak_constraint_tl.intfb.h"
 #include "writetmp.intfb.h"
-
+#include "fltlcterr.intfb.h"
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('BGVECS',0,ZHOOK_HANDLE)
+ASSOCIATE(YDGFL5=>YDMTRAJ%YRGFL5,YDGMV5=>YDMTRAJ%YRGMV5, YDGFL=>YDFIELDS%YRGFL,YDGMV=>YDFIELDS%YRGMV, &
+ & YDSURF=>YDFIELDS%YRSURF, YDDIM=>YDGEOMETRY%YRDIM, &
+ & YDDIMV=>YDGEOMETRY%YRDIMV, YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+
+ASSOCIATE(NDIM=>YGFL%NDIM, &
+ & NGPBLKS=>YDDIM%NGPBLKS, NPROMA=>YDDIM%NPROMA, NSPEC2=>YDDIM%NSPEC2, &
+ & NFD2D=>YRDIMF%NFD2D, NS2D=>YRDIMF%NS2D, NS3D=>YRDIMF%NS3D, &
+ & NFLEVG=>YDDIMV%NFLEVG, NFLSUR=>YDDIMV%NFLSUR, &
+ & NGPTOT=>YDGEM%NGPTOT, &
+ & GFL=>YDGFL%GFL, &
+ & NPSP=>YDMP%NPSP)
 !-----------------------------------------------------------------------
+LLDIAG_LCT=.FALSE.
 
 !              1. Randomization Estimate
 !              -------------------------
@@ -130,39 +147,40 @@ IF (LHOOK) CALL DR_HOOK('BGVECS',0,ZHOOK_HANDLE)
 ! Preset anebuf to 0
 
 CALL GSTATS(1444,0)
-!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jkglo,istc,iendc)
-do jkglo=1,NGPTOT,NPROMA
-  istc=1
-  iendc=min(NPROMA,NGPTOT-jkglo+1)
-  zane(istc:iendc,:) = 0.0_JPRB
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JKGLO,ISTC,IENDC)
+DO JKGLO=1,NGPTOT,NPROMA
+  ISTC=1
+  IENDC=MIN(NPROMA,NGPTOT-JKGLO+1)
+  ZANE(ISTC:IENDC,:) = 0.0_JPRB
 
-  call SC2WRG (ANEBUF,jkglo,istc,iendc,zane)
-enddo
+  ANEBUF (:, :, 1+(JKGLO-1)/YDDIM%NPROMA) = ZANE
+
+ENDDO
 !$OMP END PARALLEL DO
 CALL GSTATS(1444,1)
 
 IF (NBGVECS > 0) THEN
 
-  if (LWRIBVEC) then
-    LTWBGV = .true.
-    llfdbop = LFDBOP
-    LFDBOP = .false.
+  IF (LWRIBVEC) THEN
+    LTWBGV = .TRUE.
+    LLFDBOP = LFDBOP
+    LFDBOP = .FALSE.
     IOUTTYPE=NOUTTYPE
     NOUTTYPE=1
     LLPPTSF = LPPTSF
     LPPTSF = .TRUE.
     CALL SUPP (' ')
-  endif
+  ENDIF
 
 !--- Take Bg to Fourier space.
   IF ((.NOT.(LBGM .OR. LTRAJGP)).OR.LWRIBVEC_FULL) THEN
     CALL GSTATS(15,0)
-    CALL get_traj_spec(SP5A3,SP5A2,ZDUM)
+    CALL GET_TRAJ_SPEC(YDGEOMETRY,TRAJEC(0),YDFIELDS%YRGMV,YDMTRAJ%YRGMV5,SPA5,0)
     CALL GSTATS(15,1)
-    call STEPO('0E0000000')
+    CALL STEPO(YDGEOMETRY,YDFIELDS,YDMTRAJ,'0E0000000', SPA3,YDVARBC)
   ENDIF
 
-  call allocate_ctlvec(YL_ZCHI_DV)
+  CALL ALLOCATE_CTLVEC(YL_ZCHI_DV)
 
   LL131TL=L131TL
   LLOBS=LOBS
@@ -170,142 +188,191 @@ IF (NBGVECS > 0) THEN
     L131TL=.FALSE.
     LOBS=.FALSE.
   ENDIF
-  IF(LANOBS .OR. LBGM) CALL SUALLDFI(NULOUT)
+  IF(LANOBS .OR. LBGM) CALL SUALLDFI(YDGEOMETRY,NULOUT)
 
 !--- generate a date-dependent seed
   CALL SETRAN (96753,KOUTSEED=ISEED)
+  IF (LDIAG_LCT) THEN
+   ! save value of LDIAG_LCT to first compute variances
+     LLDIAG_LCT=.TRUE.
+     LDIAG_LCT=.FALSE.
+  ENDIF
 
 !--- loop over random vectors
-  do jn=1,NBGVECS
-    MBGVEC = jn
+  DO JN=1,NBGVECS
+    MBGVEC = JN
 
 !--- generate random vector in control space (and update ISEED)
 
     CALL GSTATS(1958,0)
-    CALL RANDOM_CTLVEC (YL_ZCHI_DV,.TRUE.,.true.,.TRUE.,.TRUE.,.FALSE.,.FALSE.,ISEED)
+    CALL RANDOM_CTLVEC(YDGEOMETRY,YL_ZCHI_DV,.TRUE.,.TRUE.,.TRUE.,.TRUE.,.FALSE.,.FALSE.,ISEED)
     CALL GSTATS(1958,1)
     CALL GSTATS(1444,0)
-!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(j)
-    DO j=1,SIZE(YL_ZCHI_DV%data)
-      YL_ZCHI_DV%data(j) = YL_ZCHI_DV%data(j) * SCALP_STRUCT%YRSCALPSQRT%data(j)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(J)
+    DO J=1,SIZE(YL_ZCHI_DV%DATA)
+      YL_ZCHI_DV%DATA(J) = YL_ZCHI_DV%DATA(J) * SCALP_STRUCT%YRSCALPSQRT%DATA(J)
     ENDDO
 !$OMP END PARALLEL DO
     CALL GSTATS(1444,1)
 
 !--- transform to model variable space
 
-    JB_STRUCT%JB_DATA%LSUBBG = .false.
-    call CHAVARIN (YL_ZCHI_DV)
+    JB_STRUCT%JB_DATA%LSUBBG = .FALSE.
+    CALL CHAVARIN(YDGEOMETRY,YDMTRAJ,YDFIELDS%YRGFL,YDFIELDS%YRGMV,YL_ZCHI_DV,BACKGROUND,TRAJEC(0),&
+                & YDVARBC, JB_STRUCT)
     JB_STRUCT%JB_DATA%LSUBBG = .NOT.JB_STRUCT%CONFIG%LCTLFG
-
-    IF (LMODERR) THEN
-      iweak=MSTEPERR(0)
-      IF (NTYPE_MODERR==1.AND.iweak>0) THEN
-        CALL ABOR1('BGVECS: not ready for weak constraint')
-        CALL WEAK_CONSTRAINT_TL
-      ENDIF
-    ENDIF
 
 !--- Integrate TL model, and call obs. operators.
     IF(LBGM) THEN
       LTLINT=.TRUE.
-      NSSBGV_COUNT=jn
-      call CNT3TL
+      NSSBGV_COUNT=JN
+      CALL CNT3TL(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
       LTLINT=.FALSE.
     ELSEIF(LANOBS) THEN
       ALLOCATE(ZSPA3(NFLSUR,NSPEC2,NS3D))
       ALLOCATE(ZSPA2(NSPEC2,NS2D))
-      ALLOCATE(ZGFL(NPROMA,NFLEVG,YGFL%NDIM,NGPBLKS))
+      ALLOCATE(ZGFL(NPROMA,NFLEVG,NDIM,NGPBLKS))
       CALL GSTATS(1444,0)
-!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(j)
-      DO j=1,NSPEC2
-        ZSPA3(:,j,:)=SPA3(:,j,:)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(J)
+      DO J=1,NSPEC2
+        ZSPA3(:,J,:)=SPA3%SP3D(:,J,:)
       ENDDO
 !$OMP END PARALLEL DO
       CALL GSTATS(1444,1)
-      IF(NPSP == 1) ZSPA2(:,1:NFD2D) = SPA2(:,1:NFD2D)
-      call gstats(1244,0)
-!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(j)
-      do j=1,NGPBLKS
-           zgfl(:,:,:,j)=gfl(:,:,:,j)
-      enddo
+      IF(NPSP == 1) ZSPA2(:,1:NFD2D) = SPA3%SP2D(:,1:NFD2D)
+      CALL GSTATS(1244,0)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(J)
+      DO J=1,NGPBLKS
+           ZGFL(:,:,:,J)=GFL(:,:,:,J)
+      ENDDO
 !$OMP END PARALLEL DO
-      call gstats(1244,1)
+      CALL GSTATS(1244,1)
       LTLINT=.TRUE.
-      NSSBGV_COUNT=jn
-      call CNT3TL
+      NSSBGV_COUNT=JN
+      CALL CNT3TL(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
       LTLINT=.FALSE.
       CALL GSTATS(1444,0)
-!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(j)
-      DO j=1,NSPEC2
-        SPA3(:,j,:)=ZSPA3(:,j,:)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(J)
+      DO J=1,NSPEC2
+        SPA3%SP3D(:,J,:)=ZSPA3(:,J,:)
       ENDDO
 !$OMP END PARALLEL DO
       CALL GSTATS(1444,1)
-      IF(NPSP == 1) SPA2(:,1:NFD2D) = ZSPA2(:,1:NFD2D)
-      call gstats(1244,0)
-!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(j)
-      do j=1,NGPBLKS
-           gfl(:,:,:,j)=zgfl(:,:,:,j)
-      enddo
+      IF(NPSP == 1) SPA3%SP2D(:,1:NFD2D) = ZSPA2(:,1:NFD2D)
+      CALL GSTATS(1244,0)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(J)
+      DO J=1,NGPBLKS
+           GFL(:,:,:,J)=ZGFL(:,:,:,J)
+      ENDDO
 !$OMP END PARALLEL DO
-      call gstats(1244,1)
+      CALL GSTATS(1244,1)
       DEALLOCATE(ZSPA3)
       DEALLOCATE(ZSPA2)
-      deallocate(zgfl)
+      DEALLOCATE(ZGFL)
     ENDIF
 
 !--- transform to grid space and accumulate variances
-
 !--- radiance computation needs trajectory, so use TL routines.
-
-    CALL INITIALIZE_RANDOM_NUMBERS (ISEED,yd_random_stream_scan2mtl)
+    CALL INITIALIZE_RANDOM_NUMBERS (ISEED,YR_RANDOM_STREAMS%SCAN2MTL)
     ISEED=ISEED+1
     IF (.NOT. LBGM) NSTEP=0
-    IF (.NOT.LWRIBVEC_FULL) call STEPOTL('0AA00A000')
+    IF (.NOT.LWRIBVEC_FULL) CALL STEPOTL(YDGEOMETRY,YDFIELDS,YDMTRAJ,'0AA00A000', SPA3)
 
 !--- compute random background vectors in gribfull format
-
     IF (LWRIBVEC_FULL) THEN
-      DO j=1,NSPEC2
-        SPA3(:,j,:)=SP5A3(:,j,:)+SPA3(:,j,:)
+      DO J=1,NSPEC2
+        SPA3%SP3D(:,J,:)=SPA5%SP3D(:,J,:)+SPA3%SP3D(:,J,:)
       ENDDO
-      IF(NPSP==1) SPA2(:,1:NFD2D)=SP5A2(:,1:NFD2D)+SPA2(:,1:NFD2D)
+      IF(NPSP==1) SPA3%SP2D(:,1:NFD2D)=SPA5%SP2D(:,1:NFD2D)+SPA3%SP2D(:,1:NFD2D)
     ENDIF
 
 !--- write out vector
 !--- (in GRIB if LGRBOP=T, in FA otherwise)
 !--- (see wrmlpp.F90 : CDCONF='A' preserves both options)
+    IF (LWRIBVEC) THEN
+      CALL WRMLPP(YDGEOMETRY,YDFIELDS%YRGFL,YDMTRAJ%YRGFL5,YDFIELDS%YRSURF,'A', SPA3)
+      CALL PPFLUSH
+      CALL PPCLOSE
+    ENDIF
 
-    if (LWRIBVEC) then
-      call wrmlpp ('A')
-      call PPFLUSH
-      call PPCLOSE
-    endif
+    IF (LFEMARSF_RAW) CALL WRITETMP(YDGEOMETRY,MBGVEC,SPA3)
 
-    IF (LFEMARSF_RAW) CALL WRITETMP(MBGVEC,SPA3(1:NFLEVG,:,:),SPA2(:,:))
+  ENDDO
 
-  enddo
-
-  call deallocate_ctlvec(YL_ZCHI_DV)
   IF(LANOBS) CALL DEALLDFI(NULOUT)
-  L131TL=LL131TL
-  LOBS=LLOBS
-  NSSBGV_COUNT=0
 
-  if (LWRIBVEC) then
-    LTWBGV = .false.
-    LFDBOP = llfdbop
+  IF (LWRIBVEC) THEN
+    LTWBGV = .FALSE.
+    LFDBOP = LLFDBOP
     NOUTTYPE=IOUTTYPE
     LPPTSF = LLPPTSF
     CALL SUPP (' ')
-  endif
+  ENDIF
 
 !--- Divide sum of squares by the number of vectors
   IF (.NOT.LWRIBVEC_FULL) THEN
-    zrnbg = 1.0_JPRB/real(NBGVECS,JPRB)
-    call scaleae (zrnbg)
+     ZRNBG = 1.0_JPRB/REAL(NBGVECS,JPRB)
+     CALL SCALEAE(YDGEOMETRY,ZRNBG)
   ENDIF
+
+  ! second loop to compute the tensor
+IF (LLDIAG_LCT) THEN
+   LDIAG_LCT=.TRUE.
+
+   ! Preset buffers to 0
+   CALL GSTATS(1444,0)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JKGLO,ISTC,IENDC)
+   DO JKGLO=1,NGPTOT,NPROMA
+      ISTC=1
+      IENDC=MIN(NPROMA,NGPTOT-JKGLO+1)
+      ZANE(ISTC:IENDC,:) = 0.0_JPRB
+      DERZANEBUF (:, :, 1+(JKGLO-1)/YDDIM%NPROMA) = ZANE
+
+      DERMANEBUF (:, :, 1+(JKGLO-1)/YDDIM%NPROMA) = ZANE
+
+      DERZMANEBUF (:, :, 1+(JKGLO-1)/YDDIM%NPROMA) = ZANE
+
+   ENDDO
+!$OMP END PARALLEL DO
+   CALL GSTATS(1444,1)
+
+   !--- loop over random vectors
+   DO JN=1,NBGVECS
+      MBGVEC = JN
+!--- generate random vector in control space (and update ISEED)
+      CALL GSTATS(1958,0)
+      CALL RANDOM_CTLVEC(YDGEOMETRY,YL_ZCHI_DV,.TRUE.,.TRUE.,.TRUE.,.TRUE.,.FALSE.,.FALSE.,ISEED)
+      CALL GSTATS(1958,1)
+      CALL GSTATS(1444,0)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(J)
+      DO J=1,SIZE(YL_ZCHI_DV%DATA)
+         YL_ZCHI_DV%DATA(J) = YL_ZCHI_DV%DATA(J) * SCALP_STRUCT%YRSCALPSQRT%DATA(J)
+      ENDDO
+!$OMP END PARALLEL DO
+      CALL GSTATS(1444,1)
+!--- transform to model variable space
+      JB_STRUCT%JB_DATA%LSUBBG = .FALSE.
+      CALL CHAVARIN(YDGEOMETRY,YDMTRAJ,YDFIELDS%YRGFL,YDFIELDS%YRGMV,YL_ZCHI_DV,BACKGROUND,TRAJEC(0),&
+                  & YDVARBC,JB_STRUCT)
+      JB_STRUCT%JB_DATA%LSUBBG = .NOT.JB_STRUCT%CONFIG%LCTLFG
+!--- transform to grid space and accumulate variances
+      CALL INITIALIZE_RANDOM_NUMBERS (ISEED,YR_RANDOM_STREAMS%SCAN2MTL)
+      ISEED=ISEED+1
+      NSTEP=0
+      CALL STEPOTL(YDGEOMETRY,YDFIELDS,YDMTRAJ,'0AA00A000', SPA3)
+   ENDDO
+   !--- Divide sum of squares by the number of vectors
+   IF (.NOT.LWRIBVEC_FULL) THEN
+      ZRNBG = 1.0_JPRB/REAL(NBGVECS,JPRB)
+      CALL SCALEDERAE(YDGEOMETRY,ZRNBG)
+   ENDIF
+ENDIF
+
+CALL DEALLOCATE_CTLVEC(YL_ZCHI_DV)
+L131TL=LL131TL
+LOBS=LLOBS
+NSSBGV_COUNT=0
+
 ENDIF
 
 !-----------------------------------------------------------------------
@@ -317,45 +384,49 @@ IF(NBGVECS == 0) THEN
 
   DO JFIELD=1,JB_STRUCT%CONFIG%N_SPJB_VARS
     IF (JB_STRUCT%SPJB_VARS_INFO(JFIELD)%IGRIBCODE_FCE==NGRBVO) THEN
-      ioff=JB_STRUCT%SPJB_VARS_INFO(JFIELD)%IPTFCE-1
+      IOFF=JB_STRUCT%SPJB_VARS_INFO(JFIELD)%IPTFCE-1
       CALL GSTATS(1444,0)
-!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jkglo,istc,iendc,jk,jlev)
-      do jkglo=1,NGPTOT,NPROMA
-        istc=1
-        iendc=min(NPROMA,NGPTOT-jkglo+1)
-        call SC2RDG (JB_STRUCT%JB_DATA%FCEBUF,jkglo,istc,iendc,zfce)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JKGLO,ISTC,IENDC,JK,JLEV)
+      DO JKGLO=1,NGPTOT,NPROMA
+        ISTC=1
+        IENDC=MIN(NPROMA,NGPTOT-JKGLO+1)
+        ZFCE = JB_STRUCT%JB_DATA%FCEBUF (:, :, 1+(JKGLO-1)/YDDIM%NPROMA)
 
-        zane(istc:iendc,:) = 0.0_JPRB
 
-        do jk=istc,iendc
-          do jlev=1,NFLEVG
-            zane(jk,jlev+NANEBVO) = zfce(jk,jlev+ioff)**2
-          enddo
-        enddo
+        ZANE(ISTC:IENDC,:) = 0.0_JPRB
 
-        call SC2WRG (ANEBUF,jkglo,istc,iendc,zane)
-      enddo
+        DO JK=ISTC,IENDC
+          DO JLEV=1,NFLEVG
+            ZANE(JK,JLEV+NANEBVO) = ZFCE(JK,JLEV+IOFF)**2
+          ENDDO
+        ENDDO
+
+        ANEBUF (:, :, 1+(JKGLO-1)/YDDIM%NPROMA) = ZANE
+
+      ENDDO
 !$OMP END PARALLEL DO
       CALL GSTATS(1444,1)
     ELSEIF (JB_STRUCT%SPJB_VARS_INFO(JFIELD)%IGRIBCODE_FCE==NGRBQ) THEN
-      ioff=JB_STRUCT%SPJB_VARS_INFO(JFIELD)%IPTFCE-1
+      IOFF=JB_STRUCT%SPJB_VARS_INFO(JFIELD)%IPTFCE-1
       CALL GSTATS(1444,0)
-!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jkglo,istc,iendc,jk,jlev)
-      do jkglo=1,NGPTOT,NPROMA
-        istc=1
-        iendc=min(NPROMA,NGPTOT-jkglo+1)
-        call SC2RDG (JB_STRUCT%JB_DATA%FCEBUF,jkglo,istc,iendc,zfce)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JKGLO,ISTC,IENDC,JK,JLEV)
+      DO JKGLO=1,NGPTOT,NPROMA
+        ISTC=1
+        IENDC=MIN(NPROMA,NGPTOT-JKGLO+1)
+        ZFCE = JB_STRUCT%JB_DATA%FCEBUF (:, :, 1+(JKGLO-1)/YDDIM%NPROMA)
 
-        zane(istc:iendc,:) = 0.0_JPRB
 
-        do jk=istc,iendc
-          do jlev=1,NFLEVG
-            zane(jk,jlev+NANEBQ ) = zfce(jk,jlev+ioff)**2
-          enddo
-        enddo
+        ZANE(ISTC:IENDC,:) = 0.0_JPRB
 
-        call SC2WRG (ANEBUF,jkglo,istc,iendc,zane)
-      enddo
+        DO JK=ISTC,IENDC
+          DO JLEV=1,NFLEVG
+            ZANE(JK,JLEV+NANEBQ ) = ZFCE(JK,JLEV+IOFF)**2
+          ENDDO
+        ENDDO
+
+        ANEBUF (:, :, 1+(JKGLO-1)/YDDIM%NPROMA) = ZANE
+
+      ENDDO
 !$OMP END PARALLEL DO
       CALL GSTATS(1444,1)
     ENDIF
@@ -363,13 +434,15 @@ IF(NBGVECS == 0) THEN
 
 !--- Estimate variances for variables implicit in Jb
 
-  call ESTSIGA ('bg')
+  CALL ESTSIGA(YDGEOMETRY,'bg')
 ENDIF
 
 !--- filter to reduce the random noise.
 
-if (LBGTRUNC .OR. .NOT.LWRIBVEC_FULL) call FLTBGERR
-
+IF ((LBGTRUNC .AND. .NOT.LWRIBVEC_FULL) .AND.(.NOT.LELAM)) CALL FLTBGERR(YDGEOMETRY)
+IF (LBGTRUNC .AND. LDIAG_LCT) CALL FLTLCTERR(YDGEOMETRY)
 !-----------------------------------------------------------------------
+END ASSOCIATE
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('BGVECS',1,ZHOOK_HANDLE)
-end subroutine bgvecs
+END SUBROUTINE BGVECS

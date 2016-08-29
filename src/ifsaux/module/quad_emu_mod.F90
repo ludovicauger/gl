@@ -1,6 +1,6 @@
 #if defined(NECSX) && defined(REALHUGE)
 
-MODULE quad_emu_mod
+MODULE QUAD_EMU_MOD
 
 !        NEC 2007. Emulation of vectorized quadruple precision
 
@@ -8,15 +8,15 @@ USE PARKIND2  ,ONLY : JPRH
 
 IMPLICIT NONE
 
-EXTERNAL qvmulqv, ismulqv, qvaddqv, qvsubqv
-EXTERNAL r16vcpqv, qvcpr16v
+EXTERNAL QVMULQV, ISMULQV, QVADDQV, QVSUBQV
+EXTERNAL R16VCPQV, QVCPR16V
 
-TYPE :: quads
-  REAL(8) :: h, l
-END TYPE quads
-TYPE :: quadv
-  REAL(8), pointer, dimension(:) :: h, l
-END TYPE quadv
+TYPE :: QUADS
+  REAL(8) :: H, L
+END TYPE QUADS
+TYPE :: QUADV
+  REAL(8), POINTER, DIMENSION(:) :: H, L
+END TYPE QUADV
 
 CONTAINS
 
@@ -29,32 +29,32 @@ USE PARKIND2  ,ONLY : JPRH
   INTEGER(KIND=JPIM), INTENT(IN) :: N
   REAL(KIND=JPRH), DIMENSION(N), INTENT(IN)  :: V1, V2
   REAL(KIND=JPRH), DIMENSION(N), INTENT(OUT) :: V3
-  TYPE (quadv),save :: QV1, QV2, QV3
-  logical first
-  data first / .true. /
-  integer, save :: NMAX = -1
+  TYPE (QUADV),SAVE :: QV1, QV2, QV3
+  LOGICAL FIRST
+  DATA FIRST / .TRUE. /
+  INTEGER, SAVE :: NMAX = -1
 
-  if (first  .or.  n>nmax) then
-    if(.not.first)DEALLOCATE (QV1%h,QV1%l,QV2%h,QV2%l,QV3%h,QV3%l)
-    first = .false. 
-    nmax = n
-    ALLOCATE ( QV1%h(nmax) , QV1%l(nmax) )
-    ALLOCATE ( QV2%h(nmax) , QV2%l(nmax) )
-    ALLOCATE ( QV3%h(nmax) , QV3%l(nmax) )
-  endif
+  IF (FIRST  .OR.  N>NMAX) THEN
+    IF(.NOT.FIRST)DEALLOCATE (QV1%H,QV1%L,QV2%H,QV2%L,QV3%H,QV3%L)
+    FIRST = .FALSE. 
+    NMAX = N
+    ALLOCATE ( QV1%H(NMAX) , QV1%L(NMAX) )
+    ALLOCATE ( QV2%H(NMAX) , QV2%L(NMAX) )
+    ALLOCATE ( QV3%H(NMAX) , QV3%L(NMAX) )
+  ENDIF
 
   ! QV1(:) = V1(:)
-  CALL R16VCPQV(V1,QV1%h,QV1%l,N)
+  CALL R16VCPQV(V1,QV1%H,QV1%L,N)
 
   ! QV2(:) = V2(:)
-  CALL R16VCPQV(V2,QV2%h,QV2%l,N)
+  CALL R16VCPQV(V2,QV2%H,QV2%L,N)
 
   ! QV3(:) = QV1(:) * QV2(:)
 
-  CALL QVMULQV(QV1%h(1),QV1%l(1),QV2%h(1),QV2%l(1),QV3%h(1),QV3%l(1),N)
+  CALL QVMULQV(QV1%H(1),QV1%L(1),QV2%H(1),QV2%L(1),QV3%H(1),QV3%L(1),N)
 
   ! V3(:) = QV3(:)
-  CALL QVCPR16V(QV3%h,QV3%l,V3,N)
+  CALL QVCPR16V(QV3%H,QV3%L,V3,N)
 
 RETURN
 END SUBROUTINE QXMY
@@ -69,41 +69,41 @@ USE PARKIND2  ,ONLY : JPRH
   REAL(KIND=JPRH),               INTENT(IN)    :: ALPHA
   REAL(KIND=JPRH), DIMENSION(N), INTENT(IN)    :: V1
   REAL(KIND=JPRH), DIMENSION(N), INTENT(INOUT) :: V2
-  TYPE (quadv),save :: QALPHA
-  TYPE (quadv),save :: QV1, QV2, QVtmp
-  logical first
-  data first / .true. /
-  integer, save :: NMAX = -1
+  TYPE (QUADV),SAVE :: QALPHA
+  TYPE (QUADV),SAVE :: QV1, QV2, QVTMP
+  LOGICAL FIRST
+  DATA FIRST / .TRUE. /
+  INTEGER, SAVE :: NMAX = -1
 
-  if (first  .or.  n>nmax) then
-    if(.not.first)then
-      DEALLOCATE (QALPHA%h,QALPHA%l,QVtmp%h,QVtmp%l,QV1%h,QV1%l,QV2%h,QV2%l)
-    endif
-    first = .false.
-    nmax = n
-    ALLOCATE ( QALPHA%h(nmax) , QALPHA%l(nmax) )
-    ALLOCATE ( QV1%h(nmax) , QV1%l(nmax) )
-    ALLOCATE ( QV2%h(nmax) , QV2%l(nmax) )
-    ALLOCATE ( QVtmp%h(nmax) , QVtmp%l(nmax) )
-  endif
+  IF (FIRST  .OR.  N>NMAX) THEN
+    IF(.NOT.FIRST)THEN
+      DEALLOCATE (QALPHA%H,QALPHA%L,QVTMP%H,QVTMP%L,QV1%H,QV1%L,QV2%H,QV2%L)
+    ENDIF
+    FIRST = .FALSE.
+    NMAX = N
+    ALLOCATE ( QALPHA%H(NMAX) , QALPHA%L(NMAX) )
+    ALLOCATE ( QV1%H(NMAX) , QV1%L(NMAX) )
+    ALLOCATE ( QV2%H(NMAX) , QV2%L(NMAX) )
+    ALLOCATE ( QVTMP%H(NMAX) , QVTMP%L(NMAX) )
+  ENDIF
 
   ! QALPHA(:) = ALPHA
-  CALL R16SCPQV(ALPHA,QALPHA%h,QALPHA%l,N)
+  CALL R16SCPQV(ALPHA,QALPHA%H,QALPHA%L,N)
 
   ! QV1(:) = V1(:)
-  CALL R16VCPQV(V1,QV1%h,QV1%l,N)
+  CALL R16VCPQV(V1,QV1%H,QV1%L,N)
 
   ! QV2(:) = V2(:)
-  CALL R16VCPQV(V2,QV2%h,QV2%l,N)
+  CALL R16VCPQV(V2,QV2%H,QV2%L,N)
 
   ! QVtmp(:) = ALPHA*QV1(:)
-  call qvmulqv(QALPHA%h,QALPHA%l,QV1%h,QV1%l,QVtmp%h,QVtmp%l,N)
+  CALL QVMULQV(QALPHA%H,QALPHA%L,QV1%H,QV1%L,QVTMP%H,QVTMP%L,N)
 
   ! QVtmp(:) = QVtmp(:) + QV2(:)
-  call qvaddqv(QVtmp%h,QVtmp%l,QV2%h,QV2%l,QVtmp%h,QVtmp%l,n)
+  CALL QVADDQV(QVTMP%H,QVTMP%L,QV2%H,QV2%L,QVTMP%H,QVTMP%L,N)
 
   ! V2(:) = QVtmp(:)
-  call qvcpr16v(QVtmp%h,QVtmp%l,V2,N)
+  CALL QVCPR16V(QVTMP%H,QVTMP%L,V2,N)
 
 RETURN
 END SUBROUTINE QAXPY
@@ -118,180 +118,180 @@ USE PARKIND2  ,ONLY : JPRH
   INTEGER(KIND=JPIB), INTENT(IN), DIMENSION(N) :: I1
   INTEGER(KIND=JPIB), INTENT(IN), DIMENSION(N) :: I2
   REAL(KIND=JPRH), INTENT(INOUT), DIMENSION(N) :: X
-  TYPE (quadv),save :: QV1, QV2, QV3, QVx
-  logical first
-  data first / .true. /
-  integer, save :: NMAX = -1
+  TYPE (QUADV),SAVE :: QV1, QV2, QV3, QVX
+  LOGICAL FIRST
+  DATA FIRST / .TRUE. /
+  INTEGER, SAVE :: NMAX = -1
 
-  if (first  .or.  n>nmax) then
-    if(.not.first)then
-      DEALLOCATE (QV1%h,QV1%l,QV2%h,QV2%l,QV3%h,QV3%l)
-      DEALLOCATE (QVx%h,QVx%l)
-    endif
-    first = .false.
-    nmax = n
-    ALLOCATE ( QV1%h(nmax) , QV1%l(nmax) )
-    ALLOCATE ( QV2%h(nmax) , QV2%l(nmax) )
-    ALLOCATE ( QV3%h(nmax) , QV3%l(nmax) )
-    ALLOCATE ( QVx%h(nmax) , QVx%l(nmax) )
-  endif
+  IF (FIRST  .OR.  N>NMAX) THEN
+    IF(.NOT.FIRST)THEN
+      DEALLOCATE (QV1%H,QV1%L,QV2%H,QV2%L,QV3%H,QV3%L)
+      DEALLOCATE (QVX%H,QVX%L)
+    ENDIF
+    FIRST = .FALSE.
+    NMAX = N
+    ALLOCATE ( QV1%H(NMAX) , QV1%L(NMAX) )
+    ALLOCATE ( QV2%H(NMAX) , QV2%L(NMAX) )
+    ALLOCATE ( QV3%H(NMAX) , QV3%L(NMAX) )
+    ALLOCATE ( QVX%H(NMAX) , QVX%L(NMAX) )
+  ENDIF
   ! QV1(:) = I1(:)
-  CALL I4VCPQV(I1,QV1%h,QV1%l,N)
+  CALL I4VCPQV(I1,QV1%H,QV1%L,N)
   ! QV2(:) = I2(:)
-  CALL I4VCPQV(I2,QV2%h,QV2%l,N)
+  CALL I4VCPQV(I2,QV2%H,QV2%L,N)
   ! QV3(:) = I1(:) / I2(:)
-  CALL qvdivqv(QV1%h,QV1%l,QV2%h,QV2%l,QV3%h,QV3%l,n)
+  CALL QVDIVQV(QV1%H,QV1%L,QV2%H,QV2%L,QV3%H,QV3%L,N)
   ! QVx(:) = sqrt ( QV3(:) )
-  CALL qvsqrt (QV3%h,QV3%l,QVx%h,QVx%l,n)
+  CALL QVSQRT (QV3%H,QV3%L,QVX%H,QVX%L,N)
   ! X(:) = QVx(:)
-  call qvcpr16v(QVx%h,QVx%l,x,n)
+  CALL QVCPR16V(QVX%H,QVX%L,X,N)
 
 RETURN
 END SUBROUTINE SQRTIVDV
 
-END MODULE quad_emu_mod
+END MODULE QUAD_EMU_MOD
 
 
 
 ! New routines ------------------------------------------------
-      subroutine I4VCPQV(i4,ahi,alo,n)
+      SUBROUTINE I4VCPQV(I4,AHI,ALO,N)
 ! For SX vectorized version
       USE PARKIND1  ,ONLY : JPIM, JPIB, JPRB
       USE PARKIND2  ,ONLY : JPRH
-      INTEGER(KIND=JPIM) :: n
-      INTEGER(KIND=JPIB) :: i4(n)
-      REAL(KIND=JPRB) :: ahi(n),alo(n)
-      REAL(KIND=JPRH) :: r16(n)
+      INTEGER(KIND=JPIM) :: N
+      INTEGER(KIND=JPIB) :: I4(N)
+      REAL(KIND=JPRB) :: AHI(N),ALO(N)
+      REAL(KIND=JPRH) :: R16(N)
 
-      r16(1:n) = i4(1:n)
-      call r16vcpqv(r16,ahi,alo,n)
+      R16(1:N) = I4(1:N)
+      CALL R16VCPQV(R16,AHI,ALO,N)
 
-      end
+      END SUBROUTINE I4VCPQV
 
-      subroutine r16vcpqv(r16,ahi,alo,n)
-      USE PARKIND1  ,ONLY : JPIM, JPIB, JPRB
-      USE PARKIND2  ,ONLY : JPRH
-#ifdef SCALAR
-! Fortran equivalent code
-       INTEGER(KIND=JPIM) :: n
-       REAL(KIND=JPRH) :: r16(n)
-       REAL(KIND=JPRB) :: ahi(n),alo(n)
-       integer i
-       do i=1,n
-         ahi(i)=r16(i)
-         alo(i)=r16(i)-ahi(i)
-       enddo
-#else
-! For SX vectorized version
-      INTEGER(KIND=JPIM) :: n
-      REAL(KIND=JPRB) :: r16(2,n)
-      REAL(KIND=JPRB) :: ahi(n),alo(n)
-
-      REAL(KIND=JPRB) :: aa,bb
-      INTEGER(KIND=JPIB) :: ii,jj,msk1,msk2,msk3
-      equivalence(aa,ii)
-      equivalence(bb,jj)
-      parameter(msk1=Z'7FF0000000000000')
-      parameter(msk2=Z'FFF0000000000000')
-      parameter(msk3=Z'0340000000000000')
-
-      integer i
-
-      do i=1,n
-        ahi(i)=r16(1,i)
-        bb=r16(1,i)
-        jj=iand(jj,msk1)
-        if(jj.lt.msk3) then
-          alo(i)=0.d0
-        else
-          aa=r16(2,i)
-          ii=iand(ii,msk2)
-          alo(i)=r16(2,i)-aa
-        endif
-      enddo
-#endif
-      end
-
-      subroutine qvcpr16v(ahi,alo,r16,n)
+      SUBROUTINE R16VCPQV(R16,AHI,ALO,N)
       USE PARKIND1  ,ONLY : JPIM, JPIB, JPRB
       USE PARKIND2  ,ONLY : JPRH
 #ifdef SCALAR
 ! Fortran equivalent code
-       integer n
-       REAL(KIND=JPRB) :: ahi(n),alo(n)
-       REAL(KIND=JPRH) :: r16(n)
-       integer i
-       do i=1,n
-         r16(i)=ahi(i)
-         r16(i)=r16(i)+alo(i)
-       enddo
+       INTEGER(KIND=JPIM) :: N
+       REAL(KIND=JPRH) :: R16(N)
+       REAL(KIND=JPRB) :: AHI(N),ALO(N)
+       INTEGER I
+       DO I=1,N
+         AHI(I)=R16(I)
+         ALO(I)=R16(I)-AHI(I)
+       ENDDO
 #else
 ! For SX vectorized version
-      REAL(KIND=JPRB) :: ahi(n),alo(n)
-      REAL(KIND=JPRB) :: r16(2,n)
-      integer n
-!
-      REAL(KIND=JPRB) :: a1,a2,aa,zhi,zlo,agomi,r
-      INTEGER(KIND=JPIB) :: ii,msk
-      equivalence(aa,ii)
-      parameter(msk=Z'FFF0000000000000')
-      integer i
-!
-      do i=1,n
-         a1=ahi(i)
-         a2=alo(i)
-         aa=a1
-         ii=iand(ii,msk)
-         agomi=aa*2D0**(-52)
-         zhi=a1
-         zlo=a2+agomi
-         r=a1*a2
-         if (r.lt.0) zhi=a1-agomi
-         r16(1,i)=zhi
-         r16(2,i)=(a1-zhi)+zlo
-      enddo
+      INTEGER(KIND=JPIM) :: N
+      REAL(KIND=JPRB) :: R16(2,N)
+      REAL(KIND=JPRB) :: AHI(N),ALO(N)
+
+      REAL(KIND=JPRB) :: AA,BB
+      INTEGER(KIND=JPIB) :: II,JJ,MSK1,MSK2,MSK3
+      EQUIVALENCE(AA,II)
+      EQUIVALENCE(BB,JJ)
+      PARAMETER(MSK1=Z'7FF0000000000000')
+      PARAMETER(MSK2=Z'FFF0000000000000')
+      PARAMETER(MSK3=Z'0340000000000000')
+
+      INTEGER I
+
+      DO I=1,N
+        AHI(I)=R16(1,I)
+        BB=R16(1,I)
+        JJ=IAND(JJ,MSK1)
+        IF(JJ.LT.MSK3) THEN
+          ALO(I)=0.D0
+        ELSE
+          AA=R16(2,I)
+          II=IAND(II,MSK2)
+          ALO(I)=R16(2,I)-AA
+        ENDIF
+      ENDDO
 #endif
-      end
+      END SUBROUTINE R16VCPQV
+
+      SUBROUTINE QVCPR16V(AHI,ALO,R16,N)
+      USE PARKIND1  ,ONLY : JPIM, JPIB, JPRB
+      USE PARKIND2  ,ONLY : JPRH
+#ifdef SCALAR
+! Fortran equivalent code
+       INTEGER N
+       REAL(KIND=JPRB) :: AHI(N),ALO(N)
+       REAL(KIND=JPRH) :: R16(N)
+       INTEGER I
+       DO I=1,N
+         R16(I)=AHI(I)
+         R16(I)=R16(I)+ALO(I)
+       ENDDO
+#else
+! For SX vectorized version
+      REAL(KIND=JPRB) :: AHI(N),ALO(N)
+      REAL(KIND=JPRB) :: R16(2,N)
+      INTEGER N
+!
+      REAL(KIND=JPRB) :: A1,A2,AA,ZHI,ZLO,AGOMI,R
+      INTEGER(KIND=JPIB) :: II,MSK
+      EQUIVALENCE(AA,II)
+      PARAMETER(MSK=Z'FFF0000000000000')
+      INTEGER I
+!
+      DO I=1,N
+         A1=AHI(I)
+         A2=ALO(I)
+         AA=A1
+         II=IAND(II,MSK)
+         AGOMI=AA*2D0**(-52)
+         ZHI=A1
+         ZLO=A2+AGOMI
+         R=A1*A2
+         IF (R.LT.0) ZHI=A1-AGOMI
+         R16(1,I)=ZHI
+         R16(2,I)=(A1-ZHI)+ZLO
+      ENDDO
+#endif
+      END SUBROUTINE QVCPR16V
 ! New routines ------------------------------------------------
 
-      subroutine r16scpqv(r16,ahi,alo,n)
+      SUBROUTINE R16SCPQV(R16,AHI,ALO,N)
 ! ... Quadruple precision native to Quadruple emulation pair
 !     QV(1:N) = R16
       USE PARKIND1  ,ONLY : JPIM, JPIB, JPRB
       USE PARKIND2  ,ONLY : JPRH
-      integer n
-      REAL(KIND=JPRB) :: r16(2)
-      REAL(KIND=JPRB) :: ahi(n),alo(n)
+      INTEGER N
+      REAL(KIND=JPRB) :: R16(2)
+      REAL(KIND=JPRB) :: AHI(N),ALO(N)
 
-      REAL(KIND=JPRB) :: aa
-      INTEGER(KIND=JPIB) :: ii,msk
-      equivalence(aa,ii)
-      parameter(msk=Z'FFF0000000000000')
+      REAL(KIND=JPRB) :: AA
+      INTEGER(KIND=JPIB) :: II,MSK
+      EQUIVALENCE(AA,II)
+      PARAMETER(MSK=Z'FFF0000000000000')
 
-      integer i
+      INTEGER I
 
-      do i=1,n
-        ahi(i)=r16(1)
-        aa=r16(2)
-        ii=iand(ii,msk)
-        alo(i)=r16(2)-aa
-      enddo
+      DO I=1,N
+        AHI(I)=R16(1)
+        AA=R16(2)
+        II=IAND(II,MSK)
+        ALO(I)=R16(2)-AA
+      ENDDO
 
-      end
+      END SUBROUTINE R16SCPQV
 
-      subroutine qvmulqv(ahi,alo,chi,clo,achi,aclo,n)
+      SUBROUTINE QVMULQV(AHI,ALO,CHI,CLO,ACHI,ACLO,N)
 ! ... multiplication of Quadruple emulation pair
       USE PARKIND1  ,ONLY : JPIM, JPIB, JPRB
       USE PARKIND2  ,ONLY : JPRH
-      integer n
-      REAL(KIND=JPRB) :: ahi(n),alo(n),chi(n),clo(n),achi(n),aclo(n)
+      INTEGER N
+      REAL(KIND=JPRB) :: AHI(N),ALO(N),CHI(N),CLO(N),ACHI(N),ACLO(N)
 
-      integer, parameter :: nbits = DIGITS(1.0d0)
-      REAL(KIND=JPRB), parameter :: constant = 2.d0**(nbits-nbits/2)+1.d0
+      INTEGER, PARAMETER :: NBITS = DIGITS(1.0D0)
+      REAL(KIND=JPRB), PARAMETER :: CONSTANT = 2.D0**(NBITS-NBITS/2)+1.D0
 
-      REAL(KIND=JPRB) :: zhi,zlo,zz
-      REAL(KIND=JPRB) :: a1,a2,c1,c2,t
-      integer i
+      REAL(KIND=JPRB) :: ZHI,ZLO,ZZ
+      REAL(KIND=JPRB) :: A1,A2,C1,C2,T
+      INTEGER I
 
 !     longmul(a, c) RESULT(ac)
 !     z = exactmul2(a%hi, c%hi)
@@ -309,34 +309,34 @@ END MODULE quad_emu_mod
 !     ac%hi = a * c
 !     ac%lo = (((a1 * c1 - ac%hi) + a1 * c2) + c1 * a2) + c2 * a2
 
-      do i=1,n
-        t = constant * ahi(i)
-        a1 = (ahi(i) - t) + t
-        a2 = ahi(i) - a1
-        t = constant * chi(i)
-        c1 = (chi(i) - t) + t
-        c2 = chi(i) - c1
-        zhi = ahi(i) * chi(i)
-        zlo = (((a1 * c1 - zhi) + a1 * c2) + c1 * a2) + c2 * a2
-        zz = ((ahi(i) + alo(i)) * clo(i) + alo(i) * chi(i)) + zlo
-        achi(i) = zhi + zz
-        aclo(i) = (zhi - achi(i)) + zz
-      enddo
+      DO I=1,N
+        T = CONSTANT * AHI(I)
+        A1 = (AHI(I) - T) + T
+        A2 = AHI(I) - A1
+        T = CONSTANT * CHI(I)
+        C1 = (CHI(I) - T) + T
+        C2 = CHI(I) - C1
+        ZHI = AHI(I) * CHI(I)
+        ZLO = (((A1 * C1 - ZHI) + A1 * C2) + C1 * A2) + C2 * A2
+        ZZ = ((AHI(I) + ALO(I)) * CLO(I) + ALO(I) * CHI(I)) + ZLO
+        ACHI(I) = ZHI + ZZ
+        ACLO(I) = (ZHI - ACHI(I)) + ZZ
+      ENDDO
 
-      end
-      subroutine qvdivqv(ahi,alo,chi,clo,achi,aclo,n)
+      END SUBROUTINE QVMULQV
+      SUBROUTINE QVDIVQV(AHI,ALO,CHI,CLO,ACHI,ACLO,N)
 ! ... division of Quadruple emulation pair 
       USE PARKIND1  ,ONLY : JPIM, JPIB, JPRB
       USE PARKIND2  ,ONLY : JPRH
-      integer n
-      REAL(KIND=JPRB) :: ahi(n),alo(n),chi(n),clo(n),achi(n),aclo(n)
+      INTEGER N
+      REAL(KIND=JPRB) :: AHI(N),ALO(N),CHI(N),CLO(N),ACHI(N),ACLO(N)
 
-      integer, parameter :: nbits = DIGITS(1.0d0)
-      REAL(KIND=JPRB), parameter :: constant = 2.d0**(nbits-nbits/2)+1.d0
+      INTEGER, PARAMETER :: NBITS = DIGITS(1.0D0)
+      REAL(KIND=JPRB), PARAMETER :: CONSTANT = 2.D0**(NBITS-NBITS/2)+1.D0
 
-      REAL(KIND=JPRB) :: z,zz,qhi,qlo
-      REAL(KIND=JPRB) :: a1,a2,c1,c2,t
-      integer i
+      REAL(KIND=JPRB) :: Z,ZZ,QHI,QLO
+      REAL(KIND=JPRB) :: A1,A2,C1,C2,T
+      INTEGER I
 
 !     longdiv(a, c) RESULT(ac)
 !     z = a%hi / c%hi
@@ -355,31 +355,31 @@ END MODULE quad_emu_mod
 !     ac%hi = a * c
 !     ac%lo = (((a1 * c1 - ac%hi) + a1 * c2) + c1 * a2) + c2 * a2
 
-      do i=1,n
-        z = ahi(i)/chi(i)
-        t = constant * chi(i)
-        a1 = (chi(i) - t) + t
-        a2 = chi(i) - a1
-        t = constant * z
-        c1 = (z - t) + t
-        c2 = z - c1
-        qhi = chi(i) * z
-        qlo = (((a1 * c1 - qhi) + a1 * c2) + c1 * a2) + c2 * a2
-        zz = ((((ahi(i) - qhi) - qlo) + alo(i)) - z*clo(i)) / (chi(i) + clo(i))
-        achi(i) = z + zz
-        aclo(i) = (z - achi(i)) + zz
-      enddo
+      DO I=1,N
+        Z = AHI(I)/CHI(I)
+        T = CONSTANT * CHI(I)
+        A1 = (CHI(I) - T) + T
+        A2 = CHI(I) - A1
+        T = CONSTANT * Z
+        C1 = (Z - T) + T
+        C2 = Z - C1
+        QHI = CHI(I) * Z
+        QLO = (((A1 * C1 - QHI) + A1 * C2) + C1 * A2) + C2 * A2
+        ZZ = ((((AHI(I) - QHI) - QLO) + ALO(I)) - Z*CLO(I)) / (CHI(I) + CLO(I))
+        ACHI(I) = Z + ZZ
+        ACLO(I) = (Z - ACHI(I)) + ZZ
+      ENDDO
 
-      end
-      subroutine qvaddqv(ahi,alo,chi,clo,achi,aclo,n)
+      END SUBROUTINE QVDIVQV
+      SUBROUTINE QVADDQV(AHI,ALO,CHI,CLO,ACHI,ACLO,N)
 ! ... addition of Quadruple emulation pair
       USE PARKIND1  ,ONLY : JPIM, JPIB, JPRB
       USE PARKIND2  ,ONLY : JPRH
-      integer n
-      REAL(KIND=JPRB) :: ahi(n),alo(n),chi(n),clo(n),achi(n),aclo(n)
+      INTEGER N
+      REAL(KIND=JPRB) :: AHI(N),ALO(N),CHI(N),CLO(N),ACHI(N),ACLO(N)
 
-      REAL(KIND=JPRB) :: z,zz,q
-      integer i
+      REAL(KIND=JPRB) :: Z,ZZ,Q
+      INTEGER I
 
 !     longadd(a, c) RESULT(ac)
 !     z = a%hi + c%hi
@@ -388,24 +388,24 @@ END MODULE quad_emu_mod
 !     ac%hi = z + zz
 !     ac%lo = (z - ac%hi) + zz
 
-      do i=1,n
-        z = ahi(i) + chi(i)
-        q = ahi(i) - z
-        zz = (((q + chi(i)) + (ahi(i) - (q + z))) + alo(i)) + clo(i)
-        achi(i) = z + zz
-        aclo(i) = (z - achi(i)) + zz
-      enddo
+      DO I=1,N
+        Z = AHI(I) + CHI(I)
+        Q = AHI(I) - Z
+        ZZ = (((Q + CHI(I)) + (AHI(I) - (Q + Z))) + ALO(I)) + CLO(I)
+        ACHI(I) = Z + ZZ
+        ACLO(I) = (Z - ACHI(I)) + ZZ
+      ENDDO
 
-      end
-      subroutine qvsubqv(ahi,alo,chi,clo,achi,aclo,n)
+      END SUBROUTINE QVADDQV
+      SUBROUTINE QVSUBQV(AHI,ALO,CHI,CLO,ACHI,ACLO,N)
 ! ... subtraction of Quadruple emulation pair
       USE PARKIND1  ,ONLY : JPIM, JPIB, JPRB
       USE PARKIND2  ,ONLY : JPRH
-      integer n
-      REAL(KIND=JPRB) :: ahi(n),alo(n),chi(n),clo(n),achi(n),aclo(n)
+      INTEGER N
+      REAL(KIND=JPRB) :: AHI(N),ALO(N),CHI(N),CLO(N),ACHI(N),ACLO(N)
 
-      REAL(KIND=JPRB) :: z,zz,q
-      integer i
+      REAL(KIND=JPRB) :: Z,ZZ,Q
+      INTEGER I
 
 !     longsub(a, c) RESULT(ac)
 !     z = a%hi - c%hi
@@ -414,27 +414,27 @@ END MODULE quad_emu_mod
 !     ac%hi = z + zz
 !     ac%lo = (z - ac%hi) + zz
 
-      do i=1,n
-        z = ahi(i) - chi(i)
-        q = ahi(i) - z
-        zz = (((q - chi(i)) + (ahi(i) - (q + z))) + alo(i)) - clo(i)
-        achi(i) = z + zz
-        aclo(i) = (z - achi(i)) + zz
-      enddo
+      DO I=1,N
+        Z = AHI(I) - CHI(I)
+        Q = AHI(I) - Z
+        ZZ = (((Q - CHI(I)) + (AHI(I) - (Q + Z))) + ALO(I)) - CLO(I)
+        ACHI(I) = Z + ZZ
+        ACLO(I) = (Z - ACHI(I)) + ZZ
+      ENDDO
 
-      end
-      subroutine dvmuldv(a,c,achi,aclo,n)
+      END SUBROUTINE QVSUBQV
+      SUBROUTINE DVMULDV(A,C,ACHI,ACLO,N)
 ! ... multiplication of double precision to Quadruple emulation pair
       USE PARKIND1  ,ONLY : JPIM, JPIB, JPRB
       USE PARKIND2  ,ONLY : JPRH
-      integer n
-      REAL(KIND=JPRB) :: a(n),c(n),achi(n),aclo(n)
+      INTEGER N
+      REAL(KIND=JPRB) :: A(N),C(N),ACHI(N),ACLO(N)
 
-      integer, parameter :: nbits = DIGITS(1.0d0)
-      REAL(KIND=JPRB), parameter :: constant = 2.d0**(nbits-nbits/2)+1.d0
+      INTEGER, PARAMETER :: NBITS = DIGITS(1.0D0)
+      REAL(KIND=JPRB), PARAMETER :: CONSTANT = 2.D0**(NBITS-NBITS/2)+1.D0
 
-      REAL(KIND=JPRB) :: a1,a2,c1,c2,t
-      integer i
+      REAL(KIND=JPRB) :: A1,A2,C1,C2,T
+      INTEGER I
 
 !     exactmul2(a, c) RESULT(ac)
 !     t = constant * a
@@ -446,59 +446,59 @@ END MODULE quad_emu_mod
 !     ac%hi = a * c
 !     ac%lo = (((a1 * c1 - ac%hi) + a1 * c2) + c1 * a2) + c2 * a2
 
-      do i=1,n
-        t = constant * a(i)
-        a1 = (a(i) - t) + t
-        a2 = a(i) - a1
-        t = constant * c(i)
-        c1 = (c(i) - t) + t
-        c2 = c(i) - c1
-        achi(i) = a(i) * c(i)
-        aclo(i) = (((a1 * c1 - achi(i)) + a1 * c2) + c1 * a2) + c2 * a2
-      enddo
+      DO I=1,N
+        T = CONSTANT * A(I)
+        A1 = (A(I) - T) + T
+        A2 = A(I) - A1
+        T = CONSTANT * C(I)
+        C1 = (C(I) - T) + T
+        C2 = C(I) - C1
+        ACHI(I) = A(I) * C(I)
+        ACLO(I) = (((A1 * C1 - ACHI(I)) + A1 * C2) + C1 * A2) + C2 * A2
+      ENDDO
 
-      end
-      subroutine ismulqv(is,qhi,qlo,qihi,qilo,n)
+      END SUBROUTINE DVMULDV
+      SUBROUTINE ISMULQV(IS,QHI,QLO,QIHI,QILO,N)
 ! ... integer scale of Quadruple emulation pair
       USE PARKIND1  ,ONLY : JPIM, JPIB, JPRB
       USE PARKIND2  ,ONLY : JPRH
-      integer is,n
-      REAL(KIND=JPRB) :: qhi(n),qlo(n),qihi(n),qilo(n)
+      INTEGER IS,N
+      REAL(KIND=JPRB) :: QHI(N),QLO(N),QIHI(N),QILO(N)
 
-      integer, parameter :: nbits = DIGITS(1.0d0)
-      REAL(KIND=JPRB), parameter :: constant = 2.d0**(nbits-nbits/2)+1.d0
+      INTEGER, PARAMETER :: NBITS = DIGITS(1.0D0)
+      REAL(KIND=JPRB), PARAMETER :: CONSTANT = 2.D0**(NBITS-NBITS/2)+1.D0
 
-      REAL(KIND=JPRB) :: a1,a2,q1,q2,t,zhi,zlo,zz
-      integer i
+      REAL(KIND=JPRB) :: A1,A2,Q1,Q2,T,ZHI,ZLO,ZZ
+      INTEGER I
 
-      t = constant * is
-      a1 = (dble(is) - t) + t
-      a2 = dble(is) - a1
-      do i=1,n
-        t = constant * qhi(i)
-        q1 = (qhi(i) - t) + t
-        q2 = qhi(i) - q1
-        zhi = is * qhi(i)
-        zlo = (((a1 * q1 - zhi) + a1 * q2) + q1 * a2) + q2 * a2
-        zz = is * qlo(i) + zlo
-        qihi(i) = zhi + zz
-        qilo(i) = (zhi - qihi(i)) + zz
-      enddo
+      T = CONSTANT * IS
+      A1 = (DBLE(IS) - T) + T
+      A2 = DBLE(IS) - A1
+      DO I=1,N
+        T = CONSTANT * QHI(I)
+        Q1 = (QHI(I) - T) + T
+        Q2 = QHI(I) - Q1
+        ZHI = IS * QHI(I)
+        ZLO = (((A1 * Q1 - ZHI) + A1 * Q2) + Q1 * A2) + Q2 * A2
+        ZZ = IS * QLO(I) + ZLO
+        QIHI(I) = ZHI + ZZ
+        QILO(I) = (ZHI - QIHI(I)) + ZZ
+      ENDDO
 
-      end
-      subroutine qvdivis(ahi,alo,is,aihi,ailo,n)
+      END SUBROUTINE ISMULQV
+      SUBROUTINE QVDIVIS(AHI,ALO,IS,AIHI,AILO,N)
 ! ... integer division of Quadruple emulation pair
       USE PARKIND1  ,ONLY : JPIM, JPIB, JPRB
       USE PARKIND2  ,ONLY : JPRH
-      integer is,n
-      REAL(KIND=JPRB) :: ahi(n),alo(n),aihi(n),ailo(n)
+      INTEGER IS,N
+      REAL(KIND=JPRB) :: AHI(N),ALO(N),AIHI(N),AILO(N)
 
-      integer, parameter :: nbits = DIGITS(1.0d0)
-      REAL(KIND=JPRB), parameter :: constant = 2.d0**(nbits-nbits/2)+1.d0
+      INTEGER, PARAMETER :: NBITS = DIGITS(1.0D0)
+      REAL(KIND=JPRB), PARAMETER :: CONSTANT = 2.D0**(NBITS-NBITS/2)+1.D0
 
-      REAL(KIND=JPRB) :: z,zz,qhi,qlo
-      REAL(KIND=JPRB) :: a1,a2,c1,c2,t
-      integer i
+      REAL(KIND=JPRB) :: Z,ZZ,QHI,QLO
+      REAL(KIND=JPRB) :: A1,A2,C1,C2,T
+      INTEGER I
 
 !     div_quad_int(a, b) RESULT(c)
 !     Divide a quadruple-precision number (a) by an integer (b)
@@ -518,35 +518,35 @@ END MODULE quad_emu_mod
 !     ac%hi = a * c
 !     ac%lo = (((a1 * c1 - ac%hi) + a1 * c2) + c1 * a2) + c2 * a2
 
-      t = constant * is
-      a1 = (dble(is) - t) + t
-      a2 = dble(is) - a1
-      do i=1,n
-        z = ahi(i)/is
-        t = constant * z
-        c1 = (z - t) + t
-        c2 = z - c1
-        qhi = dble(is) * z
-        qlo = (((a1 * c1 - qhi) + a1 * c2) + c1 * a2) + c2 * a2
-        zz = (((ahi(i) - qhi) - qlo) + alo(i)) / is
-        aihi(i) = z + zz
-        ailo(i) = (z - aihi(i)) + zz
-      enddo
+      T = CONSTANT * IS
+      A1 = (DBLE(IS) - T) + T
+      A2 = DBLE(IS) - A1
+      DO I=1,N
+        Z = AHI(I)/IS
+        T = CONSTANT * Z
+        C1 = (Z - T) + T
+        C2 = Z - C1
+        QHI = DBLE(IS) * Z
+        QLO = (((A1 * C1 - QHI) + A1 * C2) + C1 * A2) + C2 * A2
+        ZZ = (((AHI(I) - QHI) - QLO) + ALO(I)) / IS
+        AIHI(I) = Z + ZZ
+        AILO(I) = (Z - AIHI(I)) + ZZ
+      ENDDO
 
-      end
+      END SUBROUTINE QVDIVIS
 
-      subroutine qvsqrt(ahi,alo,bhi,blo,n)
+      SUBROUTINE QVSQRT(AHI,ALO,BHI,BLO,N)
       USE PARKIND1  ,ONLY : JPIM, JPIB, JPRB
       USE PARKIND2  ,ONLY : JPRH
-      integer n
-      REAL(KIND=JPRB) :: ahi(n),alo(n),bhi(n),blo(n)
+      INTEGER N
+      REAL(KIND=JPRB) :: AHI(N),ALO(N),BHI(N),BLO(N)
 
-      integer, parameter :: nbits = DIGITS(1.0d0)
-      REAL(KIND=JPRB), parameter :: constant = 2.d0**(nbits-nbits/2)+1.d0
+      INTEGER, PARAMETER :: NBITS = DIGITS(1.0D0)
+      REAL(KIND=JPRB), PARAMETER :: CONSTANT = 2.D0**(NBITS-NBITS/2)+1.D0
 
-      REAL(KIND=JPRB) :: a1,a2,c1,c2,t
-      REAL(KIND=JPRB) :: tthi,ttlo,tt,res
-      integer i
+      REAL(KIND=JPRB) :: A1,A2,C1,C2,T
+      REAL(KIND=JPRB) :: TTHI,TTLO,TT,RES
+      INTEGER I
 
 !     longsqrt(a) RESULT(b)
 !     t = SQRT(a%hi)
@@ -565,23 +565,23 @@ END MODULE quad_emu_mod
 !     ac%hi = a * c
 !     ac%lo = (((a1 * c1 - ac%hi) + a1 * c2) + c1 * a2) + c2 * a2
 
-      do i=1,n
-        tt = SQRT(ahi(i))
-        t = constant * tt
-        a1 = (tt - t) + t
-        a2 = tt - a1
-        t = constant * tt
-        c1 = (tt - t) + t
-        c2 = tt - c1
-        tthi = tt * tt
-        ttlo = (((a1 * c1 - tthi) + a1 * c2) + c1 * a2) + c2 * a2
-        res = (((ahi(i) - tthi) - ttlo) + alo(i)) * 0.5d0 / tt
-        bhi(i) = tt + res
-        blo(i) = (tt - bhi(i)) + res
-      enddo
+      DO I=1,N
+        TT = SQRT(AHI(I))
+        T = CONSTANT * TT
+        A1 = (TT - T) + T
+        A2 = TT - A1
+        T = CONSTANT * TT
+        C1 = (TT - T) + T
+        C2 = TT - C1
+        TTHI = TT * TT
+        TTLO = (((A1 * C1 - TTHI) + A1 * C2) + C1 * A2) + C2 * A2
+        RES = (((AHI(I) - TTHI) - TTLO) + ALO(I)) * 0.5D0 / TT
+        BHI(I) = TT + RES
+        BLO(I) = (TT - BHI(I)) + RES
+      ENDDO
 
-      end
+      END SUBROUTINE QVSQRT
 #else
-MODULE quad_emu_mod
-END MODULE quad_emu_mod
+MODULE QUAD_EMU_MOD
+END MODULE QUAD_EMU_MOD
 #endif

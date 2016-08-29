@@ -1,4 +1,4 @@
-MODULE varbc_to3
+MODULE VARBC_TO3
 !-----------------------------------------------------------------------
 !   VARBC_TO3 - Module for variational bias correction (ozone data)
 
@@ -13,8 +13,7 @@ MODULE varbc_to3
 !   Modifications.
 !   --------------
 !   Original    2008/10/01
-!   A. Inness   2009/07/22 Add varno as selection criterion and activate bias
-!                          correction for GRG
+!   A. Inness   2009/07/22 Add varno as selection criterion 
 !   A. Benedetti 2009/08/15 Activate bias correction for aerosol optical depth (AOD) 
 !   R. Dragani  2011/03/19  Can correct profiles defined on variable pressure layers
 !   R. Dragani  2011/03/29  Updated MIPAS O3, added MIPAS WV 
@@ -25,162 +24,168 @@ MODULE varbc_to3
 !  S. Massart  2012/11/12  Add GHG
 !------------------------------------------------------------------------
 
-USE parkind1  , ONLY : JPIM, JPRB
-USE yomhook   , ONLY : LHOOK, DR_HOOK
-USE yomlun    , ONLY : NULOUT, NULNAM
-USE yomsats   , ONLY : SATREO3GRP_TABLE, NSATREO3GRP
-USE varbc_pred, ONLY : NPREDCS_TO3, NQCPARMS
-USE varbc_table,ONLY : CSTART_MODE
-USE yomdb
+USE PARKIND1  , ONLY : JPIM, JPRB
+USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
+USE YOMLUN    , ONLY : NULOUT, NULNAM
+USE YOMSATS   , ONLY : SATREO3GRP_TABLE, NSATREO3GRP
+USE VARBC_PRED, ONLY : JPMXNPARAM
+USE VARBC_TABLE,ONLY : CSTART_MODE, JPMXNQCPARMS
+USE YOMDB
 
 IMPLICIT NONE
 
 SAVE
 
 PRIVATE
-PUBLIC lbc_to3, lcoldstart_to3
-PUBLIC varbc_to3_config, varbc_to3_groups
-PUBLIC varbc_to3_varbcix, varbc_to3_pred
-PUBLIC varbc_to3_min, varbc_to3_groupdescr
+PUBLIC LBC_TO3, LCOLDSTART_TO3
+PUBLIC VARBC_TO3_CONFIG, VARBC_TO3_GROUPS
+PUBLIC VARBC_TO3_VARBCIX, VARBC_TO3_PRED
+PUBLIC VARBC_TO3_MIN, VARBC_TO3_GROUPDESCR
 
-INTERFACE varbc_to3_config
-  MODULE PROCEDURE config
-END INTERFACE varbc_to3_config
+INTERFACE VARBC_TO3_CONFIG
+  MODULE PROCEDURE CONFIG
+END INTERFACE VARBC_TO3_CONFIG
 
-INTERFACE varbc_to3_groups
-  MODULE PROCEDURE find_groups
-END INTERFACE varbc_to3_groups
+INTERFACE VARBC_TO3_GROUPS
+  MODULE PROCEDURE FIND_GROUPS
+END INTERFACE VARBC_TO3_GROUPS
 
-INTERFACE varbc_to3_groupdescr
-  MODULE PROCEDURE groupdescr
-END INTERFACE varbc_to3_groupdescr
+INTERFACE VARBC_TO3_GROUPDESCR
+  MODULE PROCEDURE GROUPDESCR
+END INTERFACE VARBC_TO3_GROUPDESCR
 
-INTERFACE varbc_to3_pred
-  MODULE PROCEDURE get_predictors
-END INTERFACE varbc_to3_pred
+INTERFACE VARBC_TO3_PRED
+  MODULE PROCEDURE GET_PREDICTORS
+END INTERFACE VARBC_TO3_PRED
 
-INTERFACE varbc_to3_varbcix
-  MODULE PROCEDURE set_varbcix
-END INTERFACE varbc_to3_varbcix
+INTERFACE VARBC_TO3_VARBCIX
+  MODULE PROCEDURE SET_VARBCIX
+END INTERFACE VARBC_TO3_VARBCIX
 
-INTERFACE varbc_to3_min
-  MODULE PROCEDURE get_min
-END INTERFACE varbc_to3_min
+INTERFACE VARBC_TO3_MIN
+  MODULE PROCEDURE GET_MIN
+END INTERFACE VARBC_TO3_MIN
 
-CHARACTER(LEN=*), PARAMETER :: modname = 'VarBC_TO3'
+CHARACTER(LEN=*), PARAMETER :: MODNAME = 'VarBC_TO3'
 
 ! Table for available satellite/sensor/varno combinations 
 ! -------------------------------------------------------
-TYPE type_sensors
-  INTEGER(KIND=JPIM) :: nbufrid 
-  INTEGER(KIND=JPIM) :: nsensor 
-  INTEGER(KIND=JPIM) :: nvarno 
-  INTEGER(KIND=JPIM) :: nprod_type 
-END TYPE type_sensors
+TYPE TYPE_SENSORS
+  INTEGER(KIND=JPIM) :: NBUFRID 
+  INTEGER(KIND=JPIM) :: NSENSOR 
+  INTEGER(KIND=JPIM) :: NVARNO 
+  INTEGER(KIND=JPIM) :: NPROD_TYPE 
+END TYPE TYPE_SENSORS
 
-INTEGER(KIND=JPIM), PARAMETER :: jpmxns = 100   ! max number of sat/sensor/varno combinations
-TYPE(type_sensors) :: YSENSORS(1:jpmxns)
+INTEGER(KIND=JPIM), PARAMETER :: JPMXNS = 100   ! max number of sat/sensor/varno combinations
+TYPE(TYPE_SENSORS) :: YSENSORS(1:JPMXNS)
 
-INTEGER(KIND=JPIM), PARAMETER :: jpmxnl = 27    ! max number of layers per instrument
-INTEGER(KIND=JPIM), PARAMETER :: jpmxnp = SIZE(NPREDCS_TO3) ! max number of parameters per group
+INTEGER(KIND=JPIM), PARAMETER :: JPMXNL = 67    ! max number of layers per instrument
 
-INTEGER(KIND=JPIM), PARAMETER :: jconfig_oper = 15  ! max number of retrievals in operations 
+
+INTEGER(KIND=JPIM), PARAMETER :: JCONFIG_OPER = 15  ! max number of retrievals in operations 
                                                     ! (i.e. distinct combination sat/sens/varno)
-INTEGER(KIND=JPIM), PARAMETER :: jconfig_macc = 26  ! max number of retrievals in MACC
+INTEGER(KIND=JPIM), PARAMETER :: JCONFIG_MACC = 29  ! max number of retrievals in MACC
                                                     ! (i.e. distinct combination sat/sens/varno)
-
 ! jconfig = max number of retrievals in Ops and MACC (distinct combination sat/sens/varno)
-INTEGER(KIND=JPIM), PARAMETER :: jconfig = jconfig_oper + jconfig_macc 
-
-INTEGER(KIND=JPIM), PARAMETER :: jpmxnqc = NQCPARMS ! max number of quality control parameters
+INTEGER(KIND=JPIM), PARAMETER :: JCONFIG = JCONFIG_OPER + JCONFIG_MACC 
 
 ! Table for settings by instrument
 ! --------------------------------
-TYPE type_config
-  CHARACTER(LEN=20)  :: name              ! instrument name
-  INTEGER(KIND=JPIM) :: nsensor           ! sensor id
-  INTEGER(KIND=JPIM) :: nvarno            ! variable number
-  INTEGER(KIND=JPIM) :: nlayers           ! number of layers
-  INTEGER(KIND=JPIM) :: nprod_type        ! product type
-  REAL(KIND=JPRB)    :: press_top(jpmxnl) ! layer top edge
-  REAL(KIND=JPRB)    :: press_bottom(jpmxnl) ! layer bottom edge
-  INTEGER(KIND=JPIM) :: nparam            ! number of parameters
-  INTEGER(KIND=JPIM) :: npredcs(jpmxnp)   ! list of predictors
-  LOGICAL            :: llconst(jpmxnp)   ! flags for constant parameters
-  REAL(KIND=JPRB)    :: zparams(jpmxnp)   ! a priori parameter values
-  REAL(KIND=JPRB)    :: dfgdep(jpmxnl)    ! histogram range, for estimating the mode
-  REAL(KIND=JPRB)    :: qcparms(jpmxnqc)  ! quality control parameters
-  INTEGER(KIND=JPIM) :: ncstart           ! cold start option
-  INTEGER(KIND=JPIM) :: nbgstdv           ! eqv #obs for background constraint
-  LOGICAL            :: lreset            ! flag to reset parameters
-  LOGICAL            :: llmode            ! flag for mode correction
-END TYPE type_config
+TYPE TYPE_CONFIG
+  CHARACTER(LEN=20)  :: NAME              ! instrument name
+  INTEGER(KIND=JPIM) :: NSENSOR           ! sensor id
+  INTEGER(KIND=JPIM) :: NVARNO            ! variable number
+  INTEGER(KIND=JPIM) :: NLAYERS           ! number of layers
+  INTEGER(KIND=JPIM) :: NPROD_TYPE        ! product type
+  REAL(KIND=JPRB)    :: PRESS_TOP(JPMXNL) ! layer top edge
+  REAL(KIND=JPRB)    :: PRESS_BOTTOM(JPMXNL) ! layer bottom edge
+  INTEGER(KIND=JPIM) :: NPARAM            ! number of parameters
+  INTEGER(KIND=JPIM) :: NPREDCS(JPMXNPARAM)   ! list of predictors
+  LOGICAL            :: LLCONST(JPMXNPARAM)   ! flags for constant parameters
+  REAL(KIND=JPRB)    :: ZPARAMS(JPMXNPARAM)   ! a priori parameter values
+  REAL(KIND=JPRB)    :: DFGDEP(JPMXNL)    ! histogram range, for estimating the mode
+  REAL(KIND=JPRB)    :: QCPARMS(JPMXNQCPARMS)  ! quality control parameters
+  INTEGER(KIND=JPIM) :: NCSTART           ! cold start option
+  INTEGER(KIND=JPIM) :: NBGSTDV           ! eqv #obs for background constraint
+  LOGICAL            :: LRESET            ! flag to reset parameters
+END TYPE TYPE_CONFIG
 
 !-----------------------------------------------------------------------
 ! Namelist parameters
 !-----------------------------------------------------------------------
-TYPE(type_config)  :: yconfig(1:jconfig)
-TYPE(type_config)  :: yconfig_oper(1:jconfig_oper)
-TYPE(type_config)  :: yconfig_macc(1:jconfig_macc)
-LOGICAL            :: lbc_to3, lcoldstart_to3
-LOGICAL     :: lbc_toms, lbc_sbuv, lbc_gome, lbc_sciamachy, lbc_gomos, & 
-                & lbc_mipas, lbc_seviri, lbc_omi, lbc_mls, lbc_gome2, &
-                & lbc_wv_mipas,lbc_g2o3p, lbc_omps, lbc_omps_nadp
-INTEGER(KIND=JPIM) :: nbg_toms, nbg_sbuv, nbg_gome, nbg_sciamachy,  &
-                    & nbg_mipas, nbg_seviri, nbg_omi, nbg_mls,  &
-                    & nbg_gomos,nbg_gome2,nbg_g2o3p, nbg_omps
-LOGICAL            :: lbc_go3_toms, lbc_go3_sbuv, lbc_go3_gome, &
-                    & lbc_go3_sciamachy, lbc_go3_gomos, lbc_go3_mipas, &
-                   & lbc_go3_seviri,lbc_go3_omi,lbc_go3_mls,lbc_go3_gome2
-INTEGER(KIND=JPIM) :: nbg_go3_toms, nbg_go3_sbuv, nbg_go3_gome, &
-                    & nbg_go3_sciamachy, nbg_go3_gomos, nbg_go3_mipas, &
-                 & nbg_go3_seviri, nbg_go3_omi, nbg_go3_mls, nbg_go3_gome2
-LOGICAL            :: lbc_co_mopitt, lbc_co_iasi
-INTEGER(KIND=JPIM) :: nbg_co_mopitt, nbg_co_iasi
-LOGICAL            :: lbc_no2_sciamachy, lbc_no2_omi, lbc_no2_gome2
-INTEGER(KIND=JPIM) :: nbg_no2_sciamachy, nbg_no2_omi, nbg_no2_gome2
-LOGICAL            :: lbc_hcho_sciamachy, lbc_hcho_omi
-INTEGER(KIND=JPIM) :: nbg_hcho_sciamachy, nbg_hcho_omi
-LOGICAL            :: lbc_so2_sciamachy, lbc_so2_omi
-INTEGER(KIND=JPIM) :: nbg_so2_sciamachy, nbg_so2_omi
+TYPE(TYPE_CONFIG)  :: YCONFIG(1:JCONFIG)
+TYPE(TYPE_CONFIG)  :: YCONFIG_OPER(1:JCONFIG_OPER)
+TYPE(TYPE_CONFIG)  :: YCONFIG_MACC(1:JCONFIG_MACC)
+LOGICAL            :: LBC_TO3, LCOLDSTART_TO3
+LOGICAL     :: LBC_TOMS, LBC_SBUV, LBC_GOME, LBC_SCIAMACHY, LBC_GOMOS, & 
+                & LBC_MIPAS, LBC_SEVIRI, LBC_OMI, LBC_MLS, LBC_GOME2, &
+                & LBC_WV_MIPAS,LBC_G2O3P, LBC_OMPS, LBC_OMPS_NADP
+INTEGER(KIND=JPIM) :: NBG_TOMS, NBG_SBUV, NBG_GOME, NBG_SCIAMACHY,  &
+                    & NBG_MIPAS, NBG_SEVIRI, NBG_OMI, NBG_MLS,  &
+                    & NBG_GOMOS,NBG_GOME2,NBG_G2O3P, NBG_OMPS
+LOGICAL            :: LBC_GO3_TOMS, LBC_GO3_SBUV, LBC_GO3_GOME, &
+                    & LBC_GO3_SCIAMACHY, LBC_GO3_GOMOS, LBC_GO3_MIPAS, &
+                   & LBC_GO3_SEVIRI,LBC_GO3_OMI,LBC_GO3_MLS,LBC_GO3_GOME2
+INTEGER(KIND=JPIM) :: NBG_GO3_TOMS, NBG_GO3_SBUV, NBG_GO3_GOME, &
+                    & NBG_GO3_SCIAMACHY, NBG_GO3_GOMOS, NBG_GO3_MIPAS, &
+                 & NBG_GO3_SEVIRI, NBG_GO3_OMI, NBG_GO3_MLS, NBG_GO3_GOME2
+LOGICAL            :: LBC_CO_MOPITT, LBC_CO_IASI
+INTEGER(KIND=JPIM) :: NBG_CO_MOPITT, NBG_CO_IASI
+LOGICAL            :: LBC_NO2_SCIAMACHY, LBC_NO2_OMI, LBC_NO2_GOME2
+INTEGER(KIND=JPIM) :: NBG_NO2_SCIAMACHY, NBG_NO2_OMI, NBG_NO2_GOME2
+LOGICAL            :: LBC_HCHO_SCIAMACHY, LBC_HCHO_OMI
+INTEGER(KIND=JPIM) :: NBG_HCHO_SCIAMACHY, NBG_HCHO_OMI
+LOGICAL            :: LBC_SO2_SCIAMACHY, LBC_SO2_OMI
+INTEGER(KIND=JPIM) :: NBG_SO2_SCIAMACHY, NBG_SO2_OMI
 !BEN Add predictor for AOD bias
-LOGICAL            :: lbc_aod_modis
-INTEGER(KIND=JPIM) :: nbg_aod_modis
+LOGICAL            :: LBC_AOD_MODIS
+INTEGER(KIND=JPIM) :: NBG_AOD_MODIS
+LOGICAL            :: LBC_AOD_AATSR
+INTEGER(KIND=JPIM) :: NBG_AOD_AATSR
+LOGICAL            :: LBC_AOD_PMAP
+INTEGER(KIND=JPIM) :: NBG_AOD_PMAP
 !BEN Add predictor for fine mode AOD (RAO) bias 
-LOGICAL            :: lbc_rao_modis
-INTEGER(KIND=JPIM) :: nbg_rao_modis
-LOGICAL            :: lconst             ! Keep all VarBC parameters fixed
-LOGICAL            :: lmode              ! Correct pdf mode rather than mean
-INTEGER(KIND=JPIM) :: ncstart_to3        ! Global cold start configuration
-! GHG
-LOGICAL            :: lbc_ch4_sciamachy, lbc_ch4_tanso, &
-                    & lbc_co2_tanso, lbc_ch4_iasi
-INTEGER(KIND=JPIM) :: nbg_ch4_sciamachy, nbg_ch4_tanso, &
-                    & nbg_co2_tanso, nbg_ch4_iasi
+LOGICAL            :: LBC_RAO_MODIS
+INTEGER(KIND=JPIM) :: NBG_RAO_MODIS
+!BEN Add predictor for lidar aerosol backscatter (LBS) bias
+LOGICAL            :: LBC_LBS_CALIPSO
+INTEGER(KIND=JPIM) :: NBG_LBS_CALIPSO
 
-NAMELIST /NAMVARBC_TO3/ yconfig, &
-                      & lbc_to3, &
-                      & lcoldstart_to3, &
-                      & lbc_toms, lbc_sbuv, lbc_gome, lbc_sciamachy, lbc_gomos, lbc_omps, lbc_omps_nadp,&
-                      & lbc_mipas, lbc_seviri, lbc_omi, lbc_mls, lbc_gome2, lbc_wv_mipas, lbc_g2o3p, &
-                      & nbg_toms, nbg_sbuv, nbg_gome, nbg_sciamachy, nbg_gomos, nbg_omps,&
-                      & nbg_mipas, nbg_seviri, nbg_omi, nbg_mls, nbg_gome2, nbg_g2o3p,  &
-                      & lconst, lmode, ncstart_to3, &
-                      & lbc_go3_toms, lbc_go3_sbuv, lbc_go3_gome, &
-                      & lbc_go3_sciamachy, lbc_go3_gomos, lbc_go3_mipas, &
-                      & lbc_go3_seviri, lbc_go3_omi, lbc_go3_mls, &
-                      & lbc_go3_gome2, nbg_go3_toms, nbg_go3_sbuv, &
-                      & nbg_go3_gome, nbg_go3_sciamachy, nbg_go3_gomos, &
-                      & nbg_go3_mipas, nbg_go3_seviri, nbg_go3_omi, &
-                      & nbg_go3_mls, nbg_go3_gome2, &
-                      & lbc_co_mopitt, lbc_co_iasi, nbg_co_mopitt, nbg_co_iasi, &
-                      & lbc_no2_sciamachy, lbc_no2_omi, lbc_no2_gome2, &
-                      & nbg_no2_sciamachy, nbg_no2_omi,  nbg_no2_gome2, &
-                      & lbc_hcho_sciamachy, lbc_hcho_omi, nbg_hcho_sciamachy, nbg_hcho_omi, &
-                      & lbc_so2_sciamachy, lbc_so2_omi, nbg_so2_sciamachy, nbg_so2_omi, &
-                      & lbc_aod_modis, nbg_aod_modis, lbc_rao_modis, nbg_rao_modis, &
-                      & lbc_ch4_sciamachy, lbc_ch4_tanso, lbc_co2_tanso, lbc_ch4_iasi, &
-                      & nbg_ch4_sciamachy, nbg_ch4_tanso, nbg_co2_tanso, nbg_ch4_iasi
+LOGICAL            :: LCONST             ! Keep all VarBC parameters fixed
+INTEGER(KIND=JPIM) :: NCSTART_TO3        ! Global cold start configuration
+! GHG
+LOGICAL            :: LBC_CH4_SCIAMACHY, LBC_CH4_TANSO, &
+                    & LBC_CO2_TANSO, LBC_CH4_IASI
+INTEGER(KIND=JPIM) :: NBG_CH4_SCIAMACHY, NBG_CH4_TANSO, &
+                    & NBG_CO2_TANSO, NBG_CH4_IASI
+
+NAMELIST /NAMVARBC_TO3/ YCONFIG, &
+                      & LBC_TO3, &
+                      & LCOLDSTART_TO3, &
+                      & LBC_TOMS, LBC_SBUV, LBC_GOME, LBC_SCIAMACHY, LBC_GOMOS, LBC_OMPS, LBC_OMPS_NADP,&
+                      & LBC_MIPAS, LBC_SEVIRI, LBC_OMI, LBC_MLS, LBC_GOME2, LBC_WV_MIPAS, LBC_G2O3P, &
+                      & NBG_TOMS, NBG_SBUV, NBG_GOME, NBG_SCIAMACHY, NBG_GOMOS, NBG_OMPS,&
+                      & NBG_MIPAS, NBG_SEVIRI, NBG_OMI, NBG_MLS, NBG_GOME2, NBG_G2O3P,  &
+                      & LCONST, NCSTART_TO3, &
+                      & LBC_GO3_TOMS, LBC_GO3_SBUV, LBC_GO3_GOME, &
+                      & LBC_GO3_SCIAMACHY, LBC_GO3_GOMOS, LBC_GO3_MIPAS, &
+                      & LBC_GO3_SEVIRI, LBC_GO3_OMI, LBC_GO3_MLS, &
+                      & LBC_GO3_GOME2, NBG_GO3_TOMS, NBG_GO3_SBUV, &
+                      & NBG_GO3_GOME, NBG_GO3_SCIAMACHY, NBG_GO3_GOMOS, &
+                      & NBG_GO3_MIPAS, NBG_GO3_SEVIRI, NBG_GO3_OMI, &
+                      & NBG_GO3_MLS, NBG_GO3_GOME2, &
+                      & LBC_CO_MOPITT, LBC_CO_IASI, NBG_CO_MOPITT, NBG_CO_IASI, &
+                      & LBC_NO2_SCIAMACHY, LBC_NO2_OMI, LBC_NO2_GOME2, &
+                      & NBG_NO2_SCIAMACHY, NBG_NO2_OMI,  NBG_NO2_GOME2, &
+                      & LBC_HCHO_SCIAMACHY, LBC_HCHO_OMI, NBG_HCHO_SCIAMACHY, NBG_HCHO_OMI, &
+                      & LBC_SO2_SCIAMACHY, LBC_SO2_OMI, NBG_SO2_SCIAMACHY, NBG_SO2_OMI, &
+                      & LBC_AOD_MODIS, NBG_AOD_MODIS, LBC_RAO_MODIS, NBG_RAO_MODIS, &
+                      & LBC_AOD_AATSR, NBG_AOD_AATSR, &
+                      & LBC_AOD_PMAP, NBG_AOD_PMAP, &
+                      & LBC_LBS_CALIPSO, NBG_LBS_CALIPSO, &
+                      & LBC_CH4_SCIAMACHY, LBC_CH4_TANSO, LBC_CO2_TANSO, LBC_CH4_IASI, &
+                      & NBG_CH4_SCIAMACHY, NBG_CH4_TANSO, NBG_CO2_TANSO, NBG_CH4_IASI
 
 !-----------------------------------------------------------------------
 
@@ -194,7 +199,7 @@ NAMELIST /NAMVARBC_TO3/ yconfig, &
 CONTAINS
 ! ========
 
-SUBROUTINE config
+SUBROUTINE CONFIG
 
 !-----------------------------------------------------------------------
 !   config - Configure ozone VarBC
@@ -212,12 +217,12 @@ SUBROUTINE config
 !   Original    2008/03/01
 !-----------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: is
-REAL(KIND=JPRB)    :: zhook_handle
+INTEGER(KIND=JPIM) :: IS
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
-CHARACTER(LEN=*), PARAMETER :: myname = modname//' (config)'
+CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (config)'
 
-IF (LHOOK) CALL dr_hook('VARBC_TO3:CONFIG',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_TO3:CONFIG',0,ZHOOK_HANDLE)
 
 WRITE(NULOUT,'(/,a)') myname//': Configuring ozone VarBC'
 
@@ -247,208 +252,211 @@ WRITE(NULOUT,'(/,a)') myname//': Configuring ozone VarBC'
 ! p28: sea mask              minus        0.0 divided by        1.0
 !********************************************************************
 
-DO is = 1, SIZE(yconfig_oper,1)
-  yconfig_oper(is)%nparam       = 2  
-  yconfig_oper(is)%npredcs(:)   = NPREDCS_TO3  ! available predictors for ozone 
-  yconfig_oper(is)%zparams(:)   = 0.0_JPRB     ! a priori parameter estimates
-  yconfig_oper(is)%llconst(:)   = .false.      ! keep this parameter fixed
-  yconfig_oper(is)%qcparms      = (/999.0_JPRB,30.0_JPRB/) ! quality control parameters
-  yconfig_oper(is)%nbgstdv      = 0            ! background error std dev parameter
-  yconfig_oper(is)%llmode       = .false.      ! correct mode of pdf, rather than mean
+DO IS = 1, SIZE(YCONFIG_OPER,1)
+  YCONFIG_OPER(IS)%NPARAM       = 0  
+  YCONFIG_OPER(IS)%NPREDCS(:)   = 0            ! available predictors for ozone 
+  YCONFIG_OPER(IS)%ZPARAMS(:)   = 0.0_JPRB     ! a priori parameter estimates
+  YCONFIG_OPER(IS)%LLCONST(:)   = .FALSE.      ! keep this parameter fixed
+  YCONFIG_OPER(IS)%QCPARMS      = (/999.0_JPRB,30.0_JPRB/) ! quality control parameters
+  YCONFIG_OPER(IS)%NBGSTDV      = 0            ! background error std dev parameter
 ENDDO
 
-DO is = 1, SIZE(yconfig_macc,1)
-  yconfig_macc(is)%nparam       = 2  
-  yconfig_macc(is)%npredcs(:)   = NPREDCS_TO3  ! available predictors for ozone 
-  yconfig_macc(is)%zparams(:)   = 0.0_JPRB     ! a priori parameter estimates
-  yconfig_macc(is)%llconst(:)   = .false.      ! keep this parameter fixed
-  yconfig_macc(is)%qcparms      = (/999.0_JPRB,30.0_JPRB/) ! quality control parameters
-  yconfig_macc(is)%nbgstdv      = 0            ! background error std dev parameter
-  yconfig_macc(is)%llmode       = .false.      ! correct mode of pdf, rather than mean
+DO IS = 1, SIZE(YCONFIG_MACC,1)
+  YCONFIG_MACC(IS)%NPARAM       = 0  
+!antje  yconfig_macc(is)%npredcs(:)   = NPREDCS_TO3  ! available predictors for ozone 
+  YCONFIG_MACC(IS)%NPREDCS(:)   = 0  ! available predictors for ozone 
+  YCONFIG_MACC(IS)%ZPARAMS(:)   = 0.0_JPRB     ! a priori parameter estimates
+  YCONFIG_MACC(IS)%LLCONST(:)   = .FALSE.      ! keep this parameter fixed
+  YCONFIG_MACC(IS)%QCPARMS      = (/999.0_JPRB,30.0_JPRB/) ! quality control parameters
+  YCONFIG_MACC(IS)%NBGSTDV      = 0            ! background error std dev parameter
 ENDDO
 
 ! List of sensors for operational ozone
 !--------------------------------------
-yconfig_oper(1)%name    = 'TOMS'
-yconfig_oper(1)%nsensor = 431
-yconfig_oper(1)%nvarno  = 206
-yconfig_oper(1)%nlayers = 1
-yconfig_oper(1)%nprod_type = 1
-yconfig_oper(1)%press_top(1) = 0.0_JPRB
-yconfig_oper(1)%press_bottom(1) = 1E5_JPRB
-yconfig_oper(1)%dfgdep(1) = 1E-2_JPRB
+DO IS = 1, SIZE(YCONFIG_OPER,1)
+  YCONFIG_OPER(IS)%NPARAM       = 2  
+  YCONFIG_OPER(IS)%NPREDCS(1:2) = (/0,13/)  ! const, soe as predictors for GO3
+ENDDO
+YCONFIG_OPER(1)%NAME    = 'TOMS'
+YCONFIG_OPER(1)%NSENSOR = 431
+YCONFIG_OPER(1)%NVARNO  = 206
+YCONFIG_OPER(1)%NLAYERS = 1
+YCONFIG_OPER(1)%NPROD_TYPE = 1
+YCONFIG_OPER(1)%PRESS_TOP(1) = 0.0_JPRB
+YCONFIG_OPER(1)%PRESS_BOTTOM(1) = 1E5_JPRB
+YCONFIG_OPER(1)%DFGDEP(1) = 1E-2_JPRB
 
-yconfig_oper(2)%name    = 'SBUV'
-yconfig_oper(2)%nsensor = 624
-yconfig_oper(2)%nvarno  = 206
-yconfig_oper(2)%nlayers = 6
-yconfig_oper(2)%nprod_type = 1
-yconfig_oper(2)%press_top(1:6) = (/10.0_JPRB, 100.0_JPRB, 160.0_JPRB, 410.0_JPRB,640.0_JPRB,  1600.0_JPRB /)
-yconfig_oper(2)%press_bottom(1:6) = (/ 100.0_JPRB, 160.0_JPRB, 410.0_JPRB, 640.0_JPRB, 1600.0_JPRB,1E5_JPRB/)
-yconfig_oper(2)%dfgdep(1:6) = (/1E-4_JPRB, 1E-4_JPRB, 5E-4_JPRB, 1E-3_JPRB, 5E-3_JPRB, 1E-2_JPRB/)
+YCONFIG_OPER(2)%NAME    = 'SBUV'
+YCONFIG_OPER(2)%NSENSOR = 624
+YCONFIG_OPER(2)%NVARNO  = 206
+YCONFIG_OPER(2)%NLAYERS = 6
+YCONFIG_OPER(2)%NPROD_TYPE = 1
+YCONFIG_OPER(2)%PRESS_TOP(1:6) = (/10.0_JPRB, 100.0_JPRB, 160.0_JPRB, 410.0_JPRB,640.0_JPRB,  1600.0_JPRB /)
+YCONFIG_OPER(2)%PRESS_BOTTOM(1:6) = (/ 100.0_JPRB, 160.0_JPRB, 410.0_JPRB, 640.0_JPRB, 1600.0_JPRB,1E5_JPRB/)
+YCONFIG_OPER(2)%DFGDEP(1:6) = (/1E-4_JPRB, 1E-4_JPRB, 5E-4_JPRB, 1E-3_JPRB, 5E-3_JPRB, 1E-2_JPRB/)
 
-yconfig_oper(3)%name    = 'GOME'
-yconfig_oper(3)%nsensor = 170
-yconfig_oper(3)%nvarno  = 206
-yconfig_oper(3)%nlayers = 15
-yconfig_oper(3)%nprod_type = 31
-yconfig_oper(3)%press_top(1:15) = (/42170.0_JPRB, 17783.0_JPRB, 10000.0_JPRB, 5623.0_JPRB, &
+YCONFIG_OPER(3)%NAME    = 'GOME'
+YCONFIG_OPER(3)%NSENSOR = 170
+YCONFIG_OPER(3)%NVARNO  = 206
+YCONFIG_OPER(3)%NLAYERS = 15
+YCONFIG_OPER(3)%NPROD_TYPE = 31
+YCONFIG_OPER(3)%PRESS_TOP(1:15) = (/42170.0_JPRB, 17783.0_JPRB, 10000.0_JPRB, 5623.0_JPRB, &
   &  3162.0_JPRB, 1778.0_JPRB, 1000.0_JPRB, 562.0_JPRB, 316.0_JPRB, 178.0_JPRB, &
   &  100.0_JPRB, 56.0_JPRB, 32.0_JPRB, 18.0_JPRB, 10.0_JPRB/)
-yconfig_oper(3)%press_bottom(1:15) = (/1E5_JPRB, 42170.0_JPRB, 17783.0_JPRB, 10000.0_JPRB, 5623.0_JPRB, &
+YCONFIG_OPER(3)%PRESS_BOTTOM(1:15) = (/1E5_JPRB, 42170.0_JPRB, 17783.0_JPRB, 10000.0_JPRB, 5623.0_JPRB, &
   &  3162.0_JPRB, 1778.0_JPRB, 1000.0_JPRB, 562.0_JPRB, 316.0_JPRB, 178.0_JPRB, &
   &  100.0_JPRB, 56.0_JPRB, 32.0_JPRB, 18.0_JPRB/)
-yconfig_oper(3)%dfgdep(1:15) = (/1E-2_JPRB, 5E-3_JPRB, 2E-3_JPRB, 2E-3_JPRB, &
+YCONFIG_OPER(3)%DFGDEP(1:15) = (/1E-2_JPRB, 5E-3_JPRB, 2E-3_JPRB, 2E-3_JPRB, &
   &  2E-3_JPRB, 1E-3_JPRB, 1E-3_JPRB, 5E-4_JPRB, 5E-4_JPRB, 2E-4_JPRB, &
   &  2E-4_JPRB, 1E-4_JPRB, 5E-5_JPRB, 5E-5_JPRB, 2E-5_JPRB/)
 
-yconfig_oper(4)%name    = 'SCIAMACHY'
-yconfig_oper(4)%nsensor = 175
-yconfig_oper(4)%nvarno  = 206
-yconfig_oper(4)%nlayers = 1
-yconfig_oper(4)%nprod_type = 11
-yconfig_oper(4)%press_top(1) = 0.0_JPRB
-yconfig_oper(4)%press_bottom(1) = 1E5_JPRB
-yconfig_oper(4)%dfgdep(1) = 1E-2_JPRB
+YCONFIG_OPER(4)%NAME    = 'SCIAMACHY'
+YCONFIG_OPER(4)%NSENSOR = 175
+YCONFIG_OPER(4)%NVARNO  = 206
+YCONFIG_OPER(4)%NLAYERS = 1
+YCONFIG_OPER(4)%NPROD_TYPE = 11
+YCONFIG_OPER(4)%PRESS_TOP(1) = 0.0_JPRB
+YCONFIG_OPER(4)%PRESS_BOTTOM(1) = 1E5_JPRB
+YCONFIG_OPER(4)%DFGDEP(1) = 1E-2_JPRB
 
-yconfig_oper(5)%name    = 'GOMOS'
-yconfig_oper(5)%nsensor = 172
-yconfig_oper(5)%nvarno  = 206
-yconfig_oper(5)%nlayers = 16
-yconfig_oper(5)%nprod_type = 4
-yconfig_oper(5)%press_top(1:16) = (/20.0_JPRB, 40.0_JPRB, 70.0_JPRB, 110.0_JPRB, &
+YCONFIG_OPER(5)%NAME    = 'GOMOS'
+YCONFIG_OPER(5)%NSENSOR = 172
+YCONFIG_OPER(5)%NVARNO  = 206
+YCONFIG_OPER(5)%NLAYERS = 16
+YCONFIG_OPER(5)%NPROD_TYPE = 4
+YCONFIG_OPER(5)%PRESS_TOP(1:16) = (/20.0_JPRB, 40.0_JPRB, 70.0_JPRB, 110.0_JPRB, &
   &  170.0_JPRB, 260.0_JPRB, 390.0_JPRB, 610.0_JPRB, 1000.0_JPRB, 2000.0_JPRB,   &
   &  4000.0_JPRB, 6000.0_JPRB, 8000.0_JPRB, 10000.0_JPRB, 12000.0_JPRB, 15000.0_JPRB/)
-yconfig_oper(5)%press_bottom(1:16) = (/40.0_JPRB, 70.0_JPRB, 110.0_JPRB, &
+YCONFIG_OPER(5)%PRESS_BOTTOM(1:16) = (/40.0_JPRB, 70.0_JPRB, 110.0_JPRB, &
   &  170.0_JPRB, 260.0_JPRB, 390.0_JPRB, 610.0_JPRB, 1000.0_JPRB, 2000.0_JPRB,   &
   &  4000.0_JPRB, 6000.0_JPRB, 8000.0_JPRB, 10000.0_JPRB, 12000.0_JPRB, 15000.0_JPRB, 1E5_JPRB/)
-yconfig_oper(5)%dfgdep(1:16) = (/2E-5_JPRB, 2E-5_JPRB, 5E-5_JPRB, 5E-5_JPRB, 1E-4_JPRB,  &
+YCONFIG_OPER(5)%DFGDEP(1:16) = (/2E-5_JPRB, 2E-5_JPRB, 5E-5_JPRB, 5E-5_JPRB, 1E-4_JPRB,  &
   &  2E-4_JPRB, 2E-4_JPRB, 5E-4_JPRB, 5E-4_JPRB, 1E-3_JPRB, 1E-3_JPRB,2E-3_JPRB, &    
   &  2E-3_JPRB, 2E-3_JPRB, 5E-3_JPRB, 1E-2_JPRB/)
 
-yconfig_oper(6)%name    = 'MIPAS'
-yconfig_oper(6)%nsensor = 161
-yconfig_oper(6)%nvarno  = 206
-yconfig_oper(6)%nlayers = 26
-yconfig_oper(6)%nprod_type = 2
-yconfig_oper(6)%press_top(1:26) = (/2.0_JPRB, 4.0_JPRB, 8.0_JPRB, 15.0_JPRB, 27.0_JPRB,  &
+YCONFIG_OPER(6)%NAME    = 'MIPAS'
+YCONFIG_OPER(6)%NSENSOR = 161
+YCONFIG_OPER(6)%NVARNO  = 206
+YCONFIG_OPER(6)%NLAYERS = 26
+YCONFIG_OPER(6)%NPROD_TYPE = 2
+YCONFIG_OPER(6)%PRESS_TOP(1:26) = (/2.0_JPRB, 4.0_JPRB, 8.0_JPRB, 15.0_JPRB, 27.0_JPRB,  &
   &   45.0_JPRB, 77.0_JPRB, 113.0_JPRB, 167.0_JPRB, 248.0_JPRB, 373.0_JPRB, 570.0_JPRB,  &
   &   757.0_JPRB, 1016.0_JPRB, 1375.0_JPRB, 1870.0_JPRB, 2550.0_JPRB, 3250.0_JPRB,  &
   &   4100.0_JPRB, 5250.0_JPRB, 6660.0_JPRB, 8470.0_JPRB, 10600.0_JPRB, 13350.0_JPRB,  &
   &   16520.0_JPRB, 20480.0_JPRB/)
-yconfig_oper(6)%press_bottom(1:26) = (/4.0_JPRB, 8.0_JPRB, 15.0_JPRB, 27.0_JPRB,  &
+YCONFIG_OPER(6)%PRESS_BOTTOM(1:26) = (/4.0_JPRB, 8.0_JPRB, 15.0_JPRB, 27.0_JPRB,  &
   &   45.0_JPRB, 77.0_JPRB, 113.0_JPRB, 167.0_JPRB, 248.0_JPRB, 373.0_JPRB, 570.0_JPRB,  &
   &   757.0_JPRB, 1016.0_JPRB, 1375.0_JPRB, 1870.0_JPRB, 2550.0_JPRB, 3250.0_JPRB,  &
   &   4100.0_JPRB, 5250.0_JPRB, 6660.0_JPRB, 8470.0_JPRB, 10600.0_JPRB, 13350.0_JPRB,  &
   &   16520.0_JPRB, 20480.0_JPRB, 25700.0_JPRB/)
-yconfig_oper(6)%dfgdep(1:26) = (/2E-5_JPRB, 2E-5_JPRB, 5E-5_JPRB, 5E-5_JPRB, 1E-4_JPRB,  &
+YCONFIG_OPER(6)%DFGDEP(1:26) = (/2E-5_JPRB, 2E-5_JPRB, 5E-5_JPRB, 5E-5_JPRB, 1E-4_JPRB,  &
   &  2E-4_JPRB, 2E-4_JPRB, 5E-4_JPRB, 5E-4_JPRB, 1E-3_JPRB, 1E-3_JPRB, 2E-3_JPRB, &    
   &  2E-3_JPRB, 2E-3_JPRB, 2E-3_JPRB, 2E-3_JPRB, 5E-3_JPRB, 5E-3_JPRB, 5E-3_JPRB, &
   &  5E-3_JPRB, 5E-3_JPRB, 5E-3_JPRB, 5E-3_JPRB, 5E-3_JPRB, 5E-3_JPRB, 1E-2_JPRB/)
  
-yconfig_oper(7)%name    = 'SEVIRI'
-yconfig_oper(7)%nsensor = 207
-yconfig_oper(7)%nvarno  = 206
-yconfig_oper(7)%nlayers = 1
-yconfig_oper(7)%nprod_type = 1
-yconfig_oper(7)%press_top(1) = 0.0_JPRB
-yconfig_oper(7)%press_bottom(1) = 1E5_JPRB
-yconfig_oper(7)%dfgdep(1) = 1E-2_JPRB
+YCONFIG_OPER(7)%NAME    = 'SEVIRI'
+YCONFIG_OPER(7)%NSENSOR = 207
+YCONFIG_OPER(7)%NVARNO  = 206
+YCONFIG_OPER(7)%NLAYERS = 1
+YCONFIG_OPER(7)%NPROD_TYPE = 1
+YCONFIG_OPER(7)%PRESS_TOP(1) = 0.0_JPRB
+YCONFIG_OPER(7)%PRESS_BOTTOM(1) = 1E5_JPRB
+YCONFIG_OPER(7)%DFGDEP(1) = 1E-2_JPRB
 
-yconfig_oper(8)%name    = 'OMI'
-yconfig_oper(8)%nsensor = 394
-yconfig_oper(8)%nvarno  = 206
-yconfig_oper(8)%nlayers = 1
-yconfig_oper(8)%nprod_type = 1
-yconfig_oper(8)%press_top(1) = 0.0_JPRB
-yconfig_oper(8)%press_bottom(1) = 1E5_JPRB
-yconfig_oper(8)%dfgdep(1) = 1E-2_JPRB
+YCONFIG_OPER(8)%NAME    = 'OMI'
+YCONFIG_OPER(8)%NSENSOR = 394
+YCONFIG_OPER(8)%NVARNO  = 206
+YCONFIG_OPER(8)%NLAYERS = 1
+YCONFIG_OPER(8)%NPROD_TYPE = 1
+YCONFIG_OPER(8)%PRESS_TOP(1) = 0.0_JPRB
+YCONFIG_OPER(8)%PRESS_BOTTOM(1) = 1E5_JPRB
+YCONFIG_OPER(8)%DFGDEP(1) = 1E-2_JPRB
 
-yconfig_oper(9)%name    = 'MLS'
-yconfig_oper(9)%nsensor = 387
-yconfig_oper(9)%nvarno  = 206
-yconfig_oper(9)%nlayers = 17
-yconfig_oper(9)%nprod_type = 2
-yconfig_oper(9)%press_top(1:17) = (/1.0_JPRB, 22.0_JPRB, 68.1_JPRB, 100.0_JPRB, 147.0_JPRB, 215.0_JPRB, &
+YCONFIG_OPER(9)%NAME    = 'MLS'
+YCONFIG_OPER(9)%NSENSOR = 387
+YCONFIG_OPER(9)%NVARNO  = 206
+YCONFIG_OPER(9)%NLAYERS = 17
+YCONFIG_OPER(9)%NPROD_TYPE = 2
+YCONFIG_OPER(9)%PRESS_TOP(1:17) = (/1.0_JPRB, 22.0_JPRB, 68.1_JPRB, 100.0_JPRB, 147.0_JPRB, 215.0_JPRB, &
    &  316.0_JPRB, 464.0_JPRB, 681.0_JPRB, 1000.0_JPRB, 1468.0_JPRB, 2154.0_JPRB, &
    &  3162.0_JPRB, 4642.0_JPRB, 6813.0_JPRB, 10000.0_JPRB, 14678.0_JPRB/)
-yconfig_oper(9)%press_bottom(1:17) = (/22.0_JPRB, 68.1_JPRB, 100.0_JPRB, 147.0_JPRB, 215.0_JPRB, &
+YCONFIG_OPER(9)%PRESS_BOTTOM(1:17) = (/22.0_JPRB, 68.1_JPRB, 100.0_JPRB, 147.0_JPRB, 215.0_JPRB, &
    &  316.0_JPRB, 464.0_JPRB, 681.0_JPRB, 1000.0_JPRB, 1468.0_JPRB, 2154.0_JPRB, &
    &  3162.0_JPRB, 4642.0_JPRB, 6813.0_JPRB, 10000.0_JPRB, 14678.0_JPRB, 21544.0_JPRB/)
-yconfig_oper(9)%dfgdep(1:17) = (/2E-4_JPRB, 2E-4_JPRB, 2E-4_JPRB, 2E-4_JPRB, 2E-4_JPRB, &
+YCONFIG_OPER(9)%DFGDEP(1:17) = (/2E-4_JPRB, 2E-4_JPRB, 2E-4_JPRB, 2E-4_JPRB, 2E-4_JPRB, &
   &  5E-4_JPRB, 5E-4_JPRB, 5E-4_JPRB, 5E-4_JPRB, 5E-4_JPRB,1E-3_JPRB, 1E-3_JPRB, 1E-3_JPRB, &
   &  2E-3_JPRB, 2E-3_JPRB, 2E-3_JPRB, 1E-2_JPRB/)
 
-yconfig_oper(10)%name    = 'GOME2'
-yconfig_oper(10)%nsensor = 220
-yconfig_oper(10)%nvarno  = 206
-yconfig_oper(10)%nlayers = 1
-yconfig_oper(10)%nprod_type = 1
-yconfig_oper(10)%press_top(1) = 0.0_JPRB
-yconfig_oper(10)%press_bottom(1) = 1E5_JPRB
-yconfig_oper(10)%dfgdep(1) = 1E-2_JPRB
+YCONFIG_OPER(10)%NAME    = 'GOME2'
+YCONFIG_OPER(10)%NSENSOR = 220
+YCONFIG_OPER(10)%NVARNO  = 206
+YCONFIG_OPER(10)%NLAYERS = 1
+YCONFIG_OPER(10)%NPROD_TYPE = 1
+YCONFIG_OPER(10)%PRESS_TOP(1) = 0.0_JPRB
+YCONFIG_OPER(10)%PRESS_BOTTOM(1) = 1E5_JPRB
+YCONFIG_OPER(10)%DFGDEP(1) = 1E-2_JPRB
 
-yconfig_oper(11)%name    = 'GOME'
-yconfig_oper(11)%nsensor = 170
-yconfig_oper(11)%nvarno  = 206
-yconfig_oper(11)%nlayers = 1
-yconfig_oper(11)%nprod_type = 1
-yconfig_oper(11)%press_top(1) = 0.0_JPRB
-yconfig_oper(11)%press_bottom(1) = 1E5_JPRB
-yconfig_oper(11)%dfgdep(1) = 1E-2_JPRB
+YCONFIG_OPER(11)%NAME    = 'GOME'
+YCONFIG_OPER(11)%NSENSOR = 170
+YCONFIG_OPER(11)%NVARNO  = 206
+YCONFIG_OPER(11)%NLAYERS = 1
+YCONFIG_OPER(11)%NPROD_TYPE = 1
+YCONFIG_OPER(11)%PRESS_TOP(1) = 0.0_JPRB
+YCONFIG_OPER(11)%PRESS_BOTTOM(1) = 1E5_JPRB
+YCONFIG_OPER(11)%DFGDEP(1) = 1E-2_JPRB
 
-yconfig_oper(12)%name    = 'MIPAS'
-yconfig_oper(12)%nsensor = 161
-yconfig_oper(12)%nvarno  = 9              ! MIPAS WV
-yconfig_oper(12)%nlayers = 26
-yconfig_oper(12)%nprod_type = 2
-yconfig_oper(12)%press_top(1:26) = (/2.0_JPRB, 4.0_JPRB, 8.0_JPRB, 15.0_JPRB, 27.0_JPRB,  &
+YCONFIG_OPER(12)%NAME    = 'MIPAS'
+YCONFIG_OPER(12)%NSENSOR = 161
+YCONFIG_OPER(12)%NVARNO  = 9              ! MIPAS WV
+YCONFIG_OPER(12)%NLAYERS = 26
+YCONFIG_OPER(12)%NPROD_TYPE = 2
+YCONFIG_OPER(12)%PRESS_TOP(1:26) = (/2.0_JPRB, 4.0_JPRB, 8.0_JPRB, 15.0_JPRB, 27.0_JPRB,  &
   &   45.0_JPRB, 77.0_JPRB, 113.0_JPRB, 167.0_JPRB, 248.0_JPRB, 373.0_JPRB, 570.0_JPRB,  &
   &   757.0_JPRB, 1016.0_JPRB, 1375.0_JPRB, 1870.0_JPRB, 2550.0_JPRB, 3250.0_JPRB,  &
   &   4100.0_JPRB, 5250.0_JPRB, 6660.0_JPRB, 8470.0_JPRB, 10600.0_JPRB, 13350.0_JPRB,  &
   &   16520.0_JPRB, 20480.0_JPRB/)
-yconfig_oper(12)%press_bottom(1:26) = (/4.0_JPRB, 8.0_JPRB, 15.0_JPRB, 27.0_JPRB,  &
+YCONFIG_OPER(12)%PRESS_BOTTOM(1:26) = (/4.0_JPRB, 8.0_JPRB, 15.0_JPRB, 27.0_JPRB,  &
   &   45.0_JPRB, 77.0_JPRB, 113.0_JPRB, 167.0_JPRB, 248.0_JPRB, 373.0_JPRB, 570.0_JPRB,  &
   &   757.0_JPRB, 1016.0_JPRB, 1375.0_JPRB, 1870.0_JPRB, 2550.0_JPRB, 3250.0_JPRB,  &
   &   4100.0_JPRB, 5250.0_JPRB, 6660.0_JPRB, 8470.0_JPRB, 10600.0_JPRB, 13350.0_JPRB,  &
   &   16520.0_JPRB, 20480.0_JPRB, 25700.0_JPRB/)
-yconfig_oper(12)%dfgdep(1:26) = (/2E-5_JPRB, 2E-5_JPRB, 5E-5_JPRB, 5E-5_JPRB, 1E-4_JPRB,  &
+YCONFIG_OPER(12)%DFGDEP(1:26) = (/2E-5_JPRB, 2E-5_JPRB, 5E-5_JPRB, 5E-5_JPRB, 1E-4_JPRB,  &
   &  2E-4_JPRB, 2E-4_JPRB, 5E-4_JPRB, 5E-4_JPRB, 1E-3_JPRB, 1E-3_JPRB, 2E-3_JPRB, &    
   &  2E-3_JPRB, 2E-3_JPRB, 2E-3_JPRB, 2E-3_JPRB, 5E-3_JPRB, 5E-3_JPRB, 5E-3_JPRB, &
   &  5E-3_JPRB, 5E-3_JPRB, 5E-3_JPRB, 5E-3_JPRB, 5E-3_JPRB, 5E-3_JPRB, 1E-2_JPRB/)
-yconfig_oper(12)%npredcs(1:2)= (/0,4/)  ! same predictors used for MERIS TCWV (constant + TCWV)                         
+YCONFIG_OPER(12)%NPREDCS(1:2)= (/0,4/)  ! same predictors used for MERIS TCWV (constant + TCWV)                         
 
-yconfig_oper(13)%name    = 'GOME2'
-yconfig_oper(13)%nsensor = 220
-yconfig_oper(13)%nvarno  = 206
-yconfig_oper(13)%nlayers = 8
-yconfig_oper(13)%nprod_type = 11
-yconfig_oper(13)%press_top(1:8) = (/1.0E1_JPRB, 1.5E2_JPRB, 5.0E2_JPRB, 3.16E3_JPRB, & 
+YCONFIG_OPER(13)%NAME    = 'GOME2'
+YCONFIG_OPER(13)%NSENSOR = 220
+YCONFIG_OPER(13)%NVARNO  = 206
+YCONFIG_OPER(13)%NLAYERS = 8
+YCONFIG_OPER(13)%NPROD_TYPE = 11
+YCONFIG_OPER(13)%PRESS_TOP(1:8) = (/1.0E1_JPRB, 1.5E2_JPRB, 5.0E2_JPRB, 3.16E3_JPRB, & 
    &  7.9E3_JPRB, 1.2E4_JPRB, 1.5E4_JPRB, 3.2E4_JPRB/)
-yconfig_oper(13)%press_bottom(1:8) = (/1.5E2_JPRB, 5.0E2_JPRB, 3.16E3_JPRB, 7.9E3_JPRB, & 
+YCONFIG_OPER(13)%PRESS_BOTTOM(1:8) = (/1.5E2_JPRB, 5.0E2_JPRB, 3.16E3_JPRB, 7.9E3_JPRB, & 
    &  1.2E4_JPRB, 1.5E4_JPRB, 3.2E4_JPRB, 1.E5_JPRB/)
-yconfig_oper(13)%dfgdep(1:8) = (/1E-4_JPRB, 1E-4_JPRB, 1E-4_JPRB, 1E-3_JPRB, 5E-3_JPRB,  & 
+YCONFIG_OPER(13)%DFGDEP(1:8) = (/1E-4_JPRB, 1E-4_JPRB, 1E-4_JPRB, 1E-3_JPRB, 5E-3_JPRB,  & 
    & 5E-3_JPRB, 1E-2_JPRB, 1E-2_JPRB/)
 
-yconfig_oper(14)%name    = 'OMPS'
-yconfig_oper(14)%nsensor = 947
-yconfig_oper(14)%nvarno  = 206
-yconfig_oper(14)%nlayers = 1
-yconfig_oper(14)%nprod_type = 1
-yconfig_oper(14)%press_top(1) = 0.0_JPRB
-yconfig_oper(14)%press_bottom(1) = 1E5_JPRB
-yconfig_oper(14)%dfgdep(1) = 1E-2_JPRB
+YCONFIG_OPER(14)%NAME    = 'OMPS'
+YCONFIG_OPER(14)%NSENSOR = 947
+YCONFIG_OPER(14)%NVARNO  = 206
+YCONFIG_OPER(14)%NLAYERS = 1
+YCONFIG_OPER(14)%NPROD_TYPE = 1
+YCONFIG_OPER(14)%PRESS_TOP(1) = 0.0_JPRB
+YCONFIG_OPER(14)%PRESS_BOTTOM(1) = 1E5_JPRB
+YCONFIG_OPER(14)%DFGDEP(1) = 1E-2_JPRB
 
-yconfig_oper(15)%name    = 'OMPS'
-yconfig_oper(15)%nsensor = 947
-yconfig_oper(15)%nvarno  = 206
-yconfig_oper(15)%nlayers = 11
-yconfig_oper(15)%nprod_type = 11
-yconfig_oper(15)%press_top(1:11) = (/20.0_JPRB, 50._JPRB, 100.0_JPRB, 200.0_JPRB, 400.0_JPRB, &
+YCONFIG_OPER(15)%NAME    = 'OMPS'
+YCONFIG_OPER(15)%NSENSOR = 947
+YCONFIG_OPER(15)%NVARNO  = 206
+YCONFIG_OPER(15)%NLAYERS = 11
+YCONFIG_OPER(15)%NPROD_TYPE = 11
+YCONFIG_OPER(15)%PRESS_TOP(1:11) = (/20.0_JPRB, 50._JPRB, 100.0_JPRB, 200.0_JPRB, 400.0_JPRB, &
    &  790.0_JPRB, 1580.0_JPRB, 3170.0_JPRB, 6330.0_JPRB, 12700.0_JPRB, 25300.0_JPRB/)
-yconfig_oper(15)%press_top(1:11) = (/50._JPRB, 100.0_JPRB, 200.0_JPRB, 400.0_JPRB, &
+YCONFIG_OPER(15)%PRESS_TOP(1:11) = (/50._JPRB, 100.0_JPRB, 200.0_JPRB, 400.0_JPRB, &
    &  790.0_JPRB, 1580.0_JPRB, 3170.0_JPRB, 6330.0_JPRB, 12700.0_JPRB, 25300.0_JPRB, 101300.0_JPRB/)
-yconfig_oper(15)%dfgdep(1:11) = (/2E-4_JPRB, 2E-4_JPRB, 2E-4_JPRB, 5E-4_JPRB, &
+YCONFIG_OPER(15)%DFGDEP(1:11) = (/2E-4_JPRB, 2E-4_JPRB, 2E-4_JPRB, 5E-4_JPRB, &
   &  5E-4_JPRB, 5E-4_JPRB, 1E-3_JPRB, 1E-3_JPRB, 2E-3_JPRB, 2E-3_JPRB,  1E-2_JPRB/)
 
 
@@ -457,315 +465,388 @@ yconfig_oper(15)%dfgdep(1:11) = (/2E-4_JPRB, 2E-4_JPRB, 2E-4_JPRB, 5E-4_JPRB, &
 
 ! List of sensors for MACC ozone
 
-yconfig_macc(1)%name    = 'TOMS'
-yconfig_macc(1)%nsensor = 431
-yconfig_macc(1)%nvarno  = 185
-yconfig_macc(1)%nlayers = 1
-yconfig_macc(1)%nprod_type = 1
-yconfig_macc(1)%press_top(1) = 0.0_JPRB
-yconfig_macc(1)%press_bottom(1) = 1E5_JPRB
-yconfig_macc(1)%dfgdep(1) = 1E-2_JPRB
+DO IS = 1, SIZE(YCONFIG_MACC,1)
+  YCONFIG_MACC(IS)%NPARAM       = 2  
+  YCONFIG_MACC(IS)%NPREDCS(1:2) = (/0,13/)  ! const, soe as predictors for GO3
+ENDDO
+YCONFIG_MACC(1)%NAME    = 'TOMS'
+YCONFIG_MACC(1)%NSENSOR = 431
+YCONFIG_MACC(1)%NVARNO  = 185
+YCONFIG_MACC(1)%NLAYERS = 1
+YCONFIG_MACC(1)%NPROD_TYPE = 1
+YCONFIG_MACC(1)%PRESS_TOP(1) = 0.0_JPRB
+YCONFIG_MACC(1)%PRESS_BOTTOM(1) = 1E5_JPRB
+YCONFIG_MACC(1)%DFGDEP(1) = 1E-2_JPRB
 
-yconfig_macc(2)%name    = 'SBUV'
-yconfig_macc(2)%nsensor = 624
-yconfig_macc(2)%nvarno  = 185
-yconfig_macc(2)%nlayers = 6
-yconfig_macc(2)%nprod_type = 1
-yconfig_macc(2)%press_top(1:6) = (/12.0_JPRB, 99.0_JPRB, 198.0_JPRB, 396.0_JPRB, 792.0_JPRB, 1583.0_JPRB/)
-yconfig_macc(2)%press_bottom(1:6) = (/99.0_JPRB, 198.0_JPRB, 396.0_JPRB, 792.0_JPRB, 1583.0_JPRB, 1E5_JPRB/)
-yconfig_macc(2)%dfgdep(1:6) = (/1E-4_JPRB, 1E-4_JPRB, 5E-4_JPRB, 1E-3_JPRB, 5E-3_JPRB, 1E-2_JPRB/)
+YCONFIG_MACC(2)%NAME    = 'SBUV'
+YCONFIG_MACC(2)%NSENSOR = 624
+YCONFIG_MACC(2)%NVARNO  = 185
+YCONFIG_MACC(2)%NLAYERS = 6
+YCONFIG_MACC(2)%NPROD_TYPE = 1
+YCONFIG_MACC(2)%PRESS_TOP(1:6) = (/12.0_JPRB, 99.0_JPRB, 198.0_JPRB, 396.0_JPRB, 792.0_JPRB, 1583.0_JPRB/)
+YCONFIG_MACC(2)%PRESS_BOTTOM(1:6) = (/99.0_JPRB, 198.0_JPRB, 396.0_JPRB, 792.0_JPRB, 1583.0_JPRB, 1E5_JPRB/)
+YCONFIG_MACC(2)%DFGDEP(1:6) = (/1E-4_JPRB, 1E-4_JPRB, 5E-4_JPRB, 1E-3_JPRB, 5E-3_JPRB, 1E-2_JPRB/)
 
-yconfig_macc(3)%name    = 'GOME'
-yconfig_macc(3)%nsensor = 170
-yconfig_macc(3)%nvarno  = 185
-yconfig_macc(3)%nlayers = 15
-yconfig_macc(3)%nprod_type = 31
-yconfig_macc(3)%press_top(1:15) = (/42170.0_JPRB, 17783.0_JPRB, 10000.0_JPRB, 5623.0_JPRB, &
+YCONFIG_MACC(3)%NAME    = 'GOME'
+YCONFIG_MACC(3)%NSENSOR = 170
+YCONFIG_MACC(3)%NVARNO  = 185
+YCONFIG_MACC(3)%NLAYERS = 15
+YCONFIG_MACC(3)%NPROD_TYPE = 31
+YCONFIG_MACC(3)%PRESS_TOP(1:15) = (/42170.0_JPRB, 17783.0_JPRB, 10000.0_JPRB, 5623.0_JPRB, &
   &  3162.0_JPRB, 1778.0_JPRB, 1000.0_JPRB, 562.0_JPRB, 316.0_JPRB, 178.0_JPRB, &
   &  100.0_JPRB, 56.0_JPRB, 32.0_JPRB, 18.0_JPRB, 10.0_JPRB/)
-yconfig_macc(3)%press_bottom(1:15) = (/1E5_JPRB, 42170.0_JPRB, 17783.0_JPRB, 10000.0_JPRB,  &
+YCONFIG_MACC(3)%PRESS_BOTTOM(1:15) = (/1E5_JPRB, 42170.0_JPRB, 17783.0_JPRB, 10000.0_JPRB,  &
   &  5623.0_JPRB, 3162.0_JPRB, 1778.0_JPRB, 1000.0_JPRB, 562.0_JPRB, 316.0_JPRB, 178.0_JPRB, &
   &  100.0_JPRB, 56.0_JPRB, 32.0_JPRB, 18.0_JPRB/)
-yconfig_macc(3)%dfgdep(1:15) = (/1E-2_JPRB, 5E-3_JPRB, 2E-3_JPRB, 2E-3_JPRB, &
+YCONFIG_MACC(3)%DFGDEP(1:15) = (/1E-2_JPRB, 5E-3_JPRB, 2E-3_JPRB, 2E-3_JPRB, &
   &  2E-3_JPRB, 1E-3_JPRB, 1E-3_JPRB, 5E-4_JPRB, 5E-4_JPRB, 2E-4_JPRB, &
   &  2E-4_JPRB, 1E-4_JPRB, 5E-5_JPRB, 5E-5_JPRB, 2E-5_JPRB/)
 
-yconfig_macc(4)%name    = 'SCIAMACHY'
-yconfig_macc(4)%nsensor = 175
-yconfig_macc(4)%nvarno  = 185
-yconfig_macc(4)%nlayers = 1
-yconfig_macc(4)%nprod_type = 11
-yconfig_macc(4)%press_top(1) = 0.0_JPRB
-yconfig_macc(4)%press_bottom(1) = 1E5_JPRB
-yconfig_macc(4)%dfgdep(1) = 1E-2_JPRB
+YCONFIG_MACC(4)%NAME    = 'SCIAMACHY'
+YCONFIG_MACC(4)%NSENSOR = 175
+YCONFIG_MACC(4)%NVARNO  = 185
+YCONFIG_MACC(4)%NLAYERS = 1
+YCONFIG_MACC(4)%NPROD_TYPE = 11
+YCONFIG_MACC(4)%PRESS_TOP(1) = 0.0_JPRB
+YCONFIG_MACC(4)%PRESS_BOTTOM(1) = 1E5_JPRB
+YCONFIG_MACC(4)%DFGDEP(1) = 1E-2_JPRB
 
-yconfig_macc(5)%name    = 'GOMOS'
-yconfig_macc(5)%nsensor = 172
-yconfig_macc(5)%nvarno  = 185
-yconfig_macc(5)%nlayers = 16
-yconfig_macc(5)%nprod_type = 4
-yconfig_macc(5)%press_top(1:16) = (/20.0_JPRB, 40.0_JPRB, 70.0_JPRB, 110.0_JPRB, &
+YCONFIG_MACC(5)%NAME    = 'GOMOS'
+YCONFIG_MACC(5)%NSENSOR = 172
+YCONFIG_MACC(5)%NVARNO  = 185
+YCONFIG_MACC(5)%NLAYERS = 16
+YCONFIG_MACC(5)%NPROD_TYPE = 4
+YCONFIG_MACC(5)%PRESS_TOP(1:16) = (/20.0_JPRB, 40.0_JPRB, 70.0_JPRB, 110.0_JPRB, &
   &  170.0_JPRB, 260.0_JPRB, 390.0_JPRB, 610.0_JPRB, 1000.0_JPRB, 2000.0_JPRB,   &
   &  4000.0_JPRB, 6000.0_JPRB, 8000.0_JPRB, 10000.0_JPRB, 12000.0_JPRB, 15000.0_JPRB/)
-yconfig_macc(5)%press_bottom(1:16) = (/40.0_JPRB, 70.0_JPRB, 110.0_JPRB, &
+YCONFIG_MACC(5)%PRESS_BOTTOM(1:16) = (/40.0_JPRB, 70.0_JPRB, 110.0_JPRB, &
   &  170.0_JPRB, 260.0_JPRB, 390.0_JPRB, 610.0_JPRB, 1000.0_JPRB, 2000.0_JPRB,   &
   &  4000.0_JPRB, 6000.0_JPRB, 8000.0_JPRB, 10000.0_JPRB, 12000.0_JPRB, 15000.0_JPRB, 1E5_JPRB/)
-yconfig_macc(5)%dfgdep(1:16) = (/2E-5_JPRB, 2E-5_JPRB, 5E-5_JPRB, 5E-5_JPRB, 1E-4_JPRB,  &
+YCONFIG_MACC(5)%DFGDEP(1:16) = (/2E-5_JPRB, 2E-5_JPRB, 5E-5_JPRB, 5E-5_JPRB, 1E-4_JPRB,  &
   &  2E-4_JPRB, 2E-4_JPRB, 5E-4_JPRB, 5E-4_JPRB, 1E-3_JPRB, 1E-3_JPRB,2E-3_JPRB, &    
   &  2E-3_JPRB, 2E-3_JPRB, 5E-3_JPRB, 1E-2_JPRB/)
 
 
-yconfig_macc(6)%name    = 'MIPAS'
-yconfig_macc(6)%nsensor = 161
-yconfig_macc(6)%nvarno  = 185
-yconfig_macc(6)%nlayers = 26
-yconfig_macc(6)%nprod_type = 2
-yconfig_macc(6)%press_top(1:26) = (/2.0_JPRB, 4.0_JPRB, 8.0_JPRB, 15.0_JPRB, 27.0_JPRB,  &
+YCONFIG_MACC(6)%NAME    = 'MIPAS'
+YCONFIG_MACC(6)%NSENSOR = 161
+YCONFIG_MACC(6)%NVARNO  = 185
+YCONFIG_MACC(6)%NLAYERS = 26
+YCONFIG_MACC(6)%NPROD_TYPE = 2
+YCONFIG_MACC(6)%PRESS_TOP(1:26) = (/2.0_JPRB, 4.0_JPRB, 8.0_JPRB, 15.0_JPRB, 27.0_JPRB,  &
   &   45.0_JPRB, 77.0_JPRB, 113.0_JPRB, 167.0_JPRB, 248.0_JPRB, 373.0_JPRB, 570.0_JPRB,  &
   &   757.0_JPRB, 1016.0_JPRB, 1375.0_JPRB, 1870.0_JPRB, 2550.0_JPRB, 3250.0_JPRB,  &
   &   4100.0_JPRB, 5250.0_JPRB, 6660.0_JPRB, 8470.0_JPRB, 10600.0_JPRB, 13350.0_JPRB,  &
   &   16520.0_JPRB, 20480.0_JPRB/)
-yconfig_macc(6)%press_bottom(1:26) = (/4.0_JPRB, 8.0_JPRB, 15.0_JPRB, 27.0_JPRB,  &
+YCONFIG_MACC(6)%PRESS_BOTTOM(1:26) = (/4.0_JPRB, 8.0_JPRB, 15.0_JPRB, 27.0_JPRB,  &
   &   45.0_JPRB, 77.0_JPRB, 113.0_JPRB, 167.0_JPRB, 248.0_JPRB, 373.0_JPRB, 570.0_JPRB,  &
   &   757.0_JPRB, 1016.0_JPRB, 1375.0_JPRB, 1870.0_JPRB, 2550.0_JPRB, 3250.0_JPRB,  &
   &   4100.0_JPRB, 5250.0_JPRB, 6660.0_JPRB, 8470.0_JPRB, 10600.0_JPRB, 13350.0_JPRB,  &
   &   16520.0_JPRB, 20480.0_JPRB, 25700.0_JPRB/)
-yconfig_macc(6)%dfgdep(1:26) = (/2E-5_JPRB, 2E-5_JPRB, 5E-5_JPRB, 5E-5_JPRB, 1E-4_JPRB,  &
+YCONFIG_MACC(6)%DFGDEP(1:26) = (/2E-5_JPRB, 2E-5_JPRB, 5E-5_JPRB, 5E-5_JPRB, 1E-4_JPRB,  &
   &  2E-4_JPRB, 2E-4_JPRB, 5E-4_JPRB, 5E-4_JPRB, 1E-3_JPRB, 1E-3_JPRB, 2E-3_JPRB, &    
   &  2E-3_JPRB, 2E-3_JPRB, 2E-3_JPRB, 2E-3_JPRB, 5E-3_JPRB, 5E-3_JPRB, 5E-3_JPRB, &
   &  5E-3_JPRB, 5E-3_JPRB, 5E-3_JPRB, 5E-3_JPRB, 5E-3_JPRB, 5E-3_JPRB, 1E-2_JPRB/)
 
-yconfig_macc(7)%name    = 'SEVIRI'
-yconfig_macc(7)%nsensor = 207
-yconfig_macc(7)%nvarno  = 185
-yconfig_macc(7)%nlayers = 1
-yconfig_macc(7)%nprod_type = 1
-yconfig_macc(7)%press_top(1) = 0.0_JPRB
-yconfig_macc(7)%press_bottom(1) = 1E5_JPRB
-yconfig_macc(7)%dfgdep(1) = 1E-2_JPRB
+YCONFIG_MACC(7)%NAME    = 'SEVIRI'
+YCONFIG_MACC(7)%NSENSOR = 207
+YCONFIG_MACC(7)%NVARNO  = 185
+YCONFIG_MACC(7)%NLAYERS = 1
+YCONFIG_MACC(7)%NPROD_TYPE = 1
+YCONFIG_MACC(7)%PRESS_TOP(1) = 0.0_JPRB
+YCONFIG_MACC(7)%PRESS_BOTTOM(1) = 1E5_JPRB
+YCONFIG_MACC(7)%DFGDEP(1) = 1E-2_JPRB
 
-yconfig_macc(8)%name    = 'OMI'
-yconfig_macc(8)%nsensor = 394
-yconfig_macc(8)%nvarno  = 185
-yconfig_macc(8)%nlayers = 1
-yconfig_macc(8)%nprod_type = 1
-yconfig_macc(8)%press_top(1) = 0.0_JPRB
-yconfig_macc(8)%press_bottom(1) = 1E5_JPRB
-yconfig_macc(8)%dfgdep(1) = 1E-2_JPRB
+YCONFIG_MACC(8)%NAME    = 'OMI'
+YCONFIG_MACC(8)%NSENSOR = 394
+YCONFIG_MACC(8)%NVARNO  = 185
+YCONFIG_MACC(8)%NLAYERS = 1
+YCONFIG_MACC(8)%NPROD_TYPE = 1
+YCONFIG_MACC(8)%PRESS_TOP(1) = 0.0_JPRB
+YCONFIG_MACC(8)%PRESS_BOTTOM(1) = 1E5_JPRB
+YCONFIG_MACC(8)%DFGDEP(1) = 1E-2_JPRB
 
-yconfig_macc(9)%name    = 'MLS'
-yconfig_macc(9)%nsensor = 387
-yconfig_macc(9)%nvarno  = 185
-yconfig_macc(9)%nlayers = 21
-yconfig_macc(9)%nprod_type = 2
-yconfig_macc(9)%nlayers = 17
-yconfig_macc(9)%press_top(1:17) = (/1.0_JPRB, 22.0_JPRB, 68.1_JPRB, 100.0_JPRB, 147.0_JPRB, 215.0_JPRB, &
+YCONFIG_MACC(9)%NAME    = 'MLS'
+YCONFIG_MACC(9)%NSENSOR = 387
+YCONFIG_MACC(9)%NVARNO  = 185
+YCONFIG_MACC(9)%NLAYERS = 21
+YCONFIG_MACC(9)%NPROD_TYPE = 2
+YCONFIG_MACC(9)%NLAYERS = 17
+YCONFIG_MACC(9)%PRESS_TOP(1:17) = (/1.0_JPRB, 22.0_JPRB, 68.1_JPRB, 100.0_JPRB, 147.0_JPRB, 215.0_JPRB, &
    &  316.0_JPRB, 464.0_JPRB, 681.0_JPRB, 1000.0_JPRB, 1468.0_JPRB, 2154.0_JPRB, &
    &  3162.0_JPRB, 4642.0_JPRB, 6813.0_JPRB, 10000.0_JPRB, 14678.0_JPRB/)
-yconfig_macc(9)%press_bottom(1:17) = (/22.0_JPRB, 68.1_JPRB, 100.0_JPRB, 147.0_JPRB, 215.0_JPRB, &
+YCONFIG_MACC(9)%PRESS_BOTTOM(1:17) = (/22.0_JPRB, 68.1_JPRB, 100.0_JPRB, 147.0_JPRB, 215.0_JPRB, &
    &  316.0_JPRB, 464.0_JPRB, 681.0_JPRB, 1000.0_JPRB, 1468.0_JPRB, 2154.0_JPRB, &
    &  3162.0_JPRB, 4642.0_JPRB, 6813.0_JPRB, 10000.0_JPRB, 14678.0_JPRB, 21544.0_JPRB/)
-yconfig_macc(9)%dfgdep(1:17) = (/2E-4_JPRB, 2E-4_JPRB, 2E-4_JPRB, 2E-4_JPRB, 2E-4_JPRB, &
+YCONFIG_MACC(9)%DFGDEP(1:17) = (/2E-4_JPRB, 2E-4_JPRB, 2E-4_JPRB, 2E-4_JPRB, 2E-4_JPRB, &
   &  5E-4_JPRB, 5E-4_JPRB, 5E-4_JPRB, 5E-4_JPRB, 5E-4_JPRB,1E-3_JPRB, 1E-3_JPRB, 1E-3_JPRB, &
   &  2E-3_JPRB, 2E-3_JPRB, 2E-3_JPRB, 1E-2_JPRB/)
 
-yconfig_macc(10)%name    = 'GOME2'
-yconfig_macc(10)%nsensor = 220
-yconfig_macc(10)%nvarno  = 185
-yconfig_macc(10)%nlayers = 1
-yconfig_macc(10)%nprod_type = 1
-yconfig_macc(10)%press_top(1) = 0.0_JPRB
-yconfig_macc(10)%press_bottom(1) = 1E5_JPRB
-yconfig_macc(10)%dfgdep(1) = 1E-2_JPRB
+YCONFIG_MACC(10)%NAME    = 'GOME2'
+YCONFIG_MACC(10)%NSENSOR = 220
+YCONFIG_MACC(10)%NVARNO  = 185
+YCONFIG_MACC(10)%NLAYERS = 1
+YCONFIG_MACC(10)%NPROD_TYPE = 1
+YCONFIG_MACC(10)%PRESS_TOP(1) = 0.0_JPRB
+YCONFIG_MACC(10)%PRESS_BOTTOM(1) = 1E5_JPRB
+YCONFIG_MACC(10)%DFGDEP(1) = 1E-2_JPRB
 
-yconfig_macc(11)%name    = 'GOME'
-yconfig_macc(11)%nsensor = 170
-yconfig_macc(11)%nvarno  = 185
-yconfig_macc(11)%nlayers = 1
-yconfig_macc(11)%nprod_type = 1
-yconfig_macc(11)%press_top(1) = 0.0_JPRB
-yconfig_macc(11)%press_bottom(1) = 1E5_JPRB
-yconfig_macc(11)%dfgdep(1) = 1E-2_JPRB
+YCONFIG_MACC(11)%NAME    = 'GOME'
+YCONFIG_MACC(11)%NSENSOR = 170
+YCONFIG_MACC(11)%NVARNO  = 185
+YCONFIG_MACC(11)%NLAYERS = 1
+YCONFIG_MACC(11)%NPROD_TYPE = 1
+YCONFIG_MACC(11)%PRESS_TOP(1) = 0.0_JPRB
+YCONFIG_MACC(11)%PRESS_BOTTOM(1) = 1E5_JPRB
+YCONFIG_MACC(11)%DFGDEP(1) = 1E-2_JPRB
 ! End List of sensors for MACC ozone
 
 ! List of sensors for MACC CO
-yconfig_macc(12)%name    = 'MOPITT'
-yconfig_macc(12)%nsensor = 090
-yconfig_macc(12)%nvarno  = 183
-yconfig_macc(12)%nlayers = 1
-yconfig_macc(12)%nprod_type = 1
-yconfig_macc(12)%press_top(1) = 0.0_JPRB
-yconfig_macc(12)%press_bottom(1) = 1E5_JPRB
-yconfig_macc(12)%dfgdep(1) = 1E-2_JPRB
-yconfig_macc(12)%nparam    = 1
-yconfig_macc(12)%npredcs(:)= 0  ! p0 as predictor for CO
+YCONFIG_MACC(12)%NAME    = 'MOPITT'
+YCONFIG_MACC(12)%NSENSOR = 090
+YCONFIG_MACC(12)%NVARNO  = 183
+YCONFIG_MACC(12)%NLAYERS = 1
+YCONFIG_MACC(12)%NPROD_TYPE = 1
+YCONFIG_MACC(12)%PRESS_TOP(1) = 0.0_JPRB
+YCONFIG_MACC(12)%PRESS_BOTTOM(1) = 1E5_JPRB
+YCONFIG_MACC(12)%DFGDEP(1) = 1E-2_JPRB
+YCONFIG_MACC(12)%NPARAM    = 3
+YCONFIG_MACC(12)%NPREDCS(1:3)= (/0,1,29/)  ! const, 1000-300 thickness, thermal contrast for CO
 
-yconfig_macc(13)%name    = 'IASI'
-yconfig_macc(13)%nsensor = 221
-yconfig_macc(13)%nvarno  = 183
-yconfig_macc(13)%nlayers = 1
-yconfig_macc(13)%nprod_type = 1
-yconfig_macc(13)%press_top(1) = 0.0_JPRB
-yconfig_macc(13)%press_bottom(1) = 1E5_JPRB
-yconfig_macc(13)%dfgdep(1) = 1E-2_JPRB
-yconfig_macc(13)%nparam    = 1
-yconfig_macc(13)%npredcs(:)= 0  ! p0 as predictor for CO
+YCONFIG_MACC(13)%NAME    = 'IASI'
+YCONFIG_MACC(13)%NSENSOR = 221
+YCONFIG_MACC(13)%NVARNO  = 183
+YCONFIG_MACC(13)%NLAYERS = 1
+YCONFIG_MACC(13)%NPROD_TYPE = 1
+YCONFIG_MACC(13)%PRESS_TOP(1) = 0.0_JPRB
+YCONFIG_MACC(13)%PRESS_BOTTOM(1) = 1E5_JPRB
+YCONFIG_MACC(13)%DFGDEP(1) = 1E-2_JPRB
+YCONFIG_MACC(13)%NPARAM    = 3
+YCONFIG_MACC(13)%NPREDCS(1:3)= (/0,1,29/)  ! const, 1000-300 thickness, thermal contrast for CO
 ! END List of sensors for MACC CO
 
 ! List of sensors for MACC NO2
-yconfig_macc(14)%name    = 'SCIAMACHY'
-yconfig_macc(14)%nsensor = 175
-yconfig_macc(14)%nvarno  = 181
-yconfig_macc(14)%nlayers = 1
-yconfig_macc(14)%nprod_type = 1
-yconfig_macc(14)%press_top(1) = 0.0_JPRB
-yconfig_macc(14)%press_bottom(1) = 1E5_JPRB
-yconfig_macc(14)%dfgdep(1) = 1E-2_JPRB
+YCONFIG_MACC(14)%NAME    = 'SCIAMACHY'
+YCONFIG_MACC(14)%NSENSOR = 175
+YCONFIG_MACC(14)%NVARNO  = 181
+YCONFIG_MACC(14)%NLAYERS = 1
+YCONFIG_MACC(14)%NPROD_TYPE = 1
+YCONFIG_MACC(14)%PRESS_TOP(1) = 0.0_JPRB
+YCONFIG_MACC(14)%PRESS_BOTTOM(1) = 1E5_JPRB
+YCONFIG_MACC(14)%DFGDEP(1) = 1E-2_JPRB
 
-yconfig_macc(15)%name    = 'OMI'
-yconfig_macc(15)%nsensor = 394
-yconfig_macc(15)%nvarno  = 181
-yconfig_macc(15)%nlayers = 1
-yconfig_macc(15)%nprod_type = 1
-yconfig_macc(15)%press_top(1) = 0.0_JPRB
-yconfig_macc(15)%press_bottom(1) = 1E5_JPRB
-yconfig_macc(15)%dfgdep(1) = 1E-2_JPRB
+YCONFIG_MACC(15)%NAME    = 'OMI'
+YCONFIG_MACC(15)%NSENSOR = 394
+YCONFIG_MACC(15)%NVARNO  = 181
+YCONFIG_MACC(15)%NLAYERS = 1
+YCONFIG_MACC(15)%NPROD_TYPE = 1
+YCONFIG_MACC(15)%PRESS_TOP(1) = 0.0_JPRB
+YCONFIG_MACC(15)%PRESS_BOTTOM(1) = 1E5_JPRB
+YCONFIG_MACC(15)%DFGDEP(1) = 1E-2_JPRB
 
-yconfig_macc(16)%name    = 'GOME2'
-yconfig_macc(16)%nsensor = 220
-yconfig_macc(16)%nvarno  = 181
-yconfig_macc(16)%nlayers = 1
-yconfig_macc(16)%nprod_type = 1
-yconfig_macc(16)%press_top(1) = 0.0_JPRB
-yconfig_macc(16)%press_bottom(1) = 1E5_JPRB
-yconfig_macc(16)%dfgdep(1) = 1E-2_JPRB
+YCONFIG_MACC(16)%NAME    = 'GOME2'
+YCONFIG_MACC(16)%NSENSOR = 220
+YCONFIG_MACC(16)%NVARNO  = 181
+YCONFIG_MACC(16)%NLAYERS = 1
+YCONFIG_MACC(16)%NPROD_TYPE = 1
+YCONFIG_MACC(16)%PRESS_TOP(1) = 0.0_JPRB
+YCONFIG_MACC(16)%PRESS_BOTTOM(1) = 1E5_JPRB
+YCONFIG_MACC(16)%DFGDEP(1) = 1E-2_JPRB
 ! END List of sensors for MACC NO2
 
 ! List of sensors for MACC HCHO
-yconfig_macc(17)%name    = 'SCIAMACHY'
-yconfig_macc(17)%nsensor = 175
-yconfig_macc(17)%nvarno  = 184
-yconfig_macc(17)%nlayers = 1
-yconfig_macc(17)%nprod_type = 1
-yconfig_macc(17)%press_top(1) = 0.0_JPRB
-yconfig_macc(17)%press_bottom(1) = 1E5_JPRB
-yconfig_macc(17)%dfgdep(1) = 1E-2_JPRB
+YCONFIG_MACC(17)%NAME    = 'SCIAMACHY'
+YCONFIG_MACC(17)%NSENSOR = 175
+YCONFIG_MACC(17)%NVARNO  = 184
+YCONFIG_MACC(17)%NLAYERS = 1
+YCONFIG_MACC(17)%NPROD_TYPE = 1
+YCONFIG_MACC(17)%PRESS_TOP(1) = 0.0_JPRB
+YCONFIG_MACC(17)%PRESS_BOTTOM(1) = 1E5_JPRB
+YCONFIG_MACC(17)%DFGDEP(1) = 1E-2_JPRB
 
-yconfig_macc(18)%name    = 'OMI'
-yconfig_macc(18)%nsensor = 394
-yconfig_macc(18)%nvarno  = 184
-yconfig_macc(18)%nlayers = 1
-yconfig_macc(18)%nprod_type = 1
-yconfig_macc(18)%press_top(1) = 0.0_JPRB
-yconfig_macc(18)%press_bottom(1) = 1E5_JPRB
-yconfig_macc(18)%dfgdep(1) = 1E-2_JPRB
+YCONFIG_MACC(18)%NAME    = 'OMI'
+YCONFIG_MACC(18)%NSENSOR = 394
+YCONFIG_MACC(18)%NVARNO  = 184
+YCONFIG_MACC(18)%NLAYERS = 1
+YCONFIG_MACC(18)%NPROD_TYPE = 1
+YCONFIG_MACC(18)%PRESS_TOP(1) = 0.0_JPRB
+YCONFIG_MACC(18)%PRESS_BOTTOM(1) = 1E5_JPRB
+YCONFIG_MACC(18)%DFGDEP(1) = 1E-2_JPRB
 ! END List of sensors for MACC HCHO
 
 ! List of sensors for MACC SO2
-yconfig_macc(19)%name    = 'SCIAMACHY'
-yconfig_macc(19)%nsensor = 175
-yconfig_macc(19)%nvarno  = 182
-yconfig_macc(19)%nlayers = 1
-yconfig_macc(19)%nprod_type = 1
-yconfig_macc(19)%press_top(1) = 0.0_JPRB
-yconfig_macc(19)%press_bottom(1) = 1E5_JPRB
-yconfig_macc(19)%dfgdep(1) = 1E-2_JPRB
+YCONFIG_MACC(19)%NAME    = 'SCIAMACHY'
+YCONFIG_MACC(19)%NSENSOR = 175
+YCONFIG_MACC(19)%NVARNO  = 182
+YCONFIG_MACC(19)%NLAYERS = 1
+YCONFIG_MACC(19)%NPROD_TYPE = 1
+YCONFIG_MACC(19)%PRESS_TOP(1) = 0.0_JPRB
+YCONFIG_MACC(19)%PRESS_BOTTOM(1) = 1E5_JPRB
+YCONFIG_MACC(19)%DFGDEP(1) = 1E-2_JPRB
 
-yconfig_macc(20)%name    = 'OMI'
-yconfig_macc(20)%nsensor = 394
-yconfig_macc(20)%nvarno  = 182
-yconfig_macc(20)%nlayers = 1
-yconfig_macc(20)%nprod_type = 1
-yconfig_macc(20)%press_top(1) = 0.0_JPRB
-yconfig_macc(20)%press_bottom(1) = 1E5_JPRB
-yconfig_macc(20)%dfgdep(1) = 1E-2_JPRB
+YCONFIG_MACC(20)%NAME    = 'OMI'
+YCONFIG_MACC(20)%NSENSOR = 394
+YCONFIG_MACC(20)%NVARNO  = 182
+YCONFIG_MACC(20)%NLAYERS = 1
+YCONFIG_MACC(20)%NPROD_TYPE = 1
+YCONFIG_MACC(20)%PRESS_TOP(1) = 0.0_JPRB
+YCONFIG_MACC(20)%PRESS_BOTTOM(1) = 1E5_JPRB
+YCONFIG_MACC(20)%DFGDEP(1) = 1E-2_JPRB
 ! END List of sensors for MACC SO2
 
 ! List of sensors for MACC AEROSOL (AOD and RAO)
-yconfig_macc(21)%name    = 'MODIS'
-yconfig_macc(21)%nsensor = 389
-yconfig_macc(21)%nvarno  = 174
-yconfig_macc(21)%nlayers = 1
-yconfig_macc(21)%nprod_type = 1
-yconfig_macc(21)%press_top(1) = 0.0_JPRB
-yconfig_macc(21)%press_bottom(1) = 1.E5_JPRB
-yconfig_macc(21)%dfgdep(1) = 10._JPRB
-yconfig_macc(21)%nparam    = 2
-yconfig_macc(21)%npredcs(1:2)= (/0,27/) ! new predictors for AOD (constant and 
-                                        ! surface wind multiplied by land/sea mask  - cloud cover tbd)
+YCONFIG_MACC(21)%NAME    = 'MODIS'
+YCONFIG_MACC(21)%NSENSOR = 389
+YCONFIG_MACC(21)%NVARNO  = 174
+YCONFIG_MACC(21)%NLAYERS = 1
+YCONFIG_MACC(21)%NPROD_TYPE = 1
+YCONFIG_MACC(21)%PRESS_TOP(1) = 0.0_JPRB
+YCONFIG_MACC(21)%PRESS_BOTTOM(1) = 1.E5_JPRB
+YCONFIG_MACC(21)%DFGDEP(1) = 10._JPRB
+YCONFIG_MACC(21)%NPARAM    = 2
+YCONFIG_MACC(21)%NPREDCS(1:2)= (/0,27/) 
 
-yconfig_macc(22)%name    = 'MODIS'
-yconfig_macc(22)%nsensor = 389
-yconfig_macc(22)%nvarno  = 176
-yconfig_macc(22)%nlayers = 1
-yconfig_macc(22)%nprod_type = 1
-yconfig_macc(22)%press_top(1) = 0.0_JPRB
-yconfig_macc(22)%press_bottom(1) = 1.E5_JPRB
-yconfig_macc(22)%dfgdep(1) = 10._JPRB
-yconfig_macc(22)%nparam    = 1
-yconfig_macc(22)%npredcs(:)= 0  ! p0 (global constant) as predictor
-yconfig_macc(22)%ncstart   = 0            ! cold start option - starts from zero
+YCONFIG_MACC(22)%NAME    = 'MODIS'
+YCONFIG_MACC(22)%NSENSOR = 389
+YCONFIG_MACC(22)%NVARNO  = 176
+YCONFIG_MACC(22)%NLAYERS = 1
+YCONFIG_MACC(22)%NPROD_TYPE = 1
+YCONFIG_MACC(22)%PRESS_TOP(1) = 0.0_JPRB
+YCONFIG_MACC(22)%PRESS_BOTTOM(1) = 1.E5_JPRB
+YCONFIG_MACC(22)%DFGDEP(1) = 10._JPRB
+YCONFIG_MACC(22)%NPARAM    = 1
+YCONFIG_MACC(22)%NPREDCS(:)= 0  ! p0 (global constant) as predictor
+YCONFIG_MACC(22)%NCSTART   = 0            ! cold start option - starts from zero
+
+YCONFIG_MACC(27)%NAME    = 'CALIOP'
+YCONFIG_MACC(27)%NSENSOR = 113
+YCONFIG_MACC(27)%NVARNO  = 222
+YCONFIG_MACC(27)%NLAYERS = 67
+YCONFIG_MACC(27)%NPROD_TYPE = 1
+YCONFIG_MACC(27)%PRESS_TOP(1:67) = (/20036.482422_JPRB, 19737.101562_JPRB, 19437.718750_JPRB, &
+& 19138.337891_JPRB, 18838.957031_JPRB, &
+& 18539.574219_JPRB, 18240.193359_JPRB, 17940.810547_JPRB, 17641.429688_JPRB, 17342.048828_JPRB, &
+& 17042.667969_JPRB, 16743.285156_JPRB, 16443.902344_JPRB, 16144.521484_JPRB, 15845.140625_JPRB, &
+& 15545.757812_JPRB, 15246.376953_JPRB, 14946.995117_JPRB, 14647.613281_JPRB, 14348.232422_JPRB, &
+& 14048.849609_JPRB, 13749.468750_JPRB, 13450.087891_JPRB, 13150.705078_JPRB, 12851.324219_JPRB, &
+& 12551.941406_JPRB, 12252.560547_JPRB, 11953.179688_JPRB, 11653.796875_JPRB, 11354.416016_JPRB, &
+& 11055.034180_JPRB, 10755.652344_JPRB, 10456.271484_JPRB, 10156.889648_JPRB, 9857.507812_JPRB, &
+& 9558.125977_JPRB, 9258.744141_JPRB, 8959.363281_JPRB, 8659.981445_JPRB, 8360.599609_JPRB, &
+& 8061.218262_JPRB, 7761.836914_JPRB, 7462.454590_JPRB, 7163.073730_JPRB, 6863.691895_JPRB, &
+& 6564.310059_JPRB, 6264.928711_JPRB, 5965.546387_JPRB, 5666.165527_JPRB, 5366.784180_JPRB, &
+& 5067.401855_JPRB, 4768.020508_JPRB, 4468.639160_JPRB, 4169.257324_JPRB, 3869.875732_JPRB, &
+& 3570.494141_JPRB, 3271.112549_JPRB, 2971.730957_JPRB, 2672.349121_JPRB, 2372.967773_JPRB, &
+& 2073.585938_JPRB, 1774.204468_JPRB, 1474.822876_JPRB, 1175.441284_JPRB, 876.059631_JPRB, &
+& 576.678040_JPRB, 277.296417_JPRB/)
+YCONFIG_MACC(27)%PRESS_BOTTOM(1:67) = (/19737.101562_JPRB, 19437.718750_JPRB, 19138.337891_JPRB, &
+& 18838.957031_JPRB, &
+& 18539.574219_JPRB, 18240.193359_JPRB, 17940.810547_JPRB, 17641.429688_JPRB, 17342.048828_JPRB, &
+& 17042.667969_JPRB, 16743.285156_JPRB, 16443.902344_JPRB, 16144.521484_JPRB, 15845.140625_JPRB, &
+& 15545.757812_JPRB, 15246.376953_JPRB, 14946.995117_JPRB, 14647.613281_JPRB, 14348.232422_JPRB, &
+& 14048.849609_JPRB, 13749.468750_JPRB, 13450.087891_JPRB, 13150.705078_JPRB, 12851.324219_JPRB, &
+& 12551.941406_JPRB, 12252.560547_JPRB, 11953.179688_JPRB, 11653.796875_JPRB, 11354.416016_JPRB, &
+& 11055.034180_JPRB, 10755.652344_JPRB, 10456.271484_JPRB, 10156.889648_JPRB, 9857.507812_JPRB, &
+& 9558.125977_JPRB, 9258.744141_JPRB, 8959.363281_JPRB, 8659.981445_JPRB, 8360.599609_JPRB, &
+& 8061.218262_JPRB, 7761.836914_JPRB, 7462.454590_JPRB, 7163.073730_JPRB, 6863.691895_JPRB, &
+& 6564.310059_JPRB, 6264.928711_JPRB, 5965.546387_JPRB, 5666.165527_JPRB, 5366.784180_JPRB, &
+& 5067.401855_JPRB, 4768.020508_JPRB, 4468.639160_JPRB, 4169.257324_JPRB, 3869.875732_JPRB, &
+& 3570.494141_JPRB, 3271.112549_JPRB, 2971.730957_JPRB, 2672.349121_JPRB, 2372.967773_JPRB, &
+& 2073.585938_JPRB, 1774.204468_JPRB, 1474.822876_JPRB, 1175.441284_JPRB, 876.059631_JPRB, &
+& 576.678040_JPRB, 277.296417_JPRB ,  10.0_JPRB/)
+YCONFIG_MACC(27)%DFGDEP(1:67) = (/10E-7_JPRB, 10E-7_JPRB, 10E-7_JPRB, 10E-7_JPRB,&
+  &  10E-7_JPRB, 10E-7_JPRB,10E-7_JPRB, 10E-7_JPRB, 10E-7_JPRB, 10E-7_JPRB, 10E-7_JPRB, &
+  &  10E-7_JPRB, 10E-7_JPRB,10E-7_JPRB, 10E-7_JPRB, 10E-7_JPRB, 10E-7_JPRB, 10E-7_JPRB, &
+  &  10E-7_JPRB, 10E-7_JPRB,10E-7_JPRB, 10E-7_JPRB, 10E-7_JPRB, 10E-7_JPRB, 10E-7_JPRB, &
+  &  10E-7_JPRB, 10E-7_JPRB,10E-7_JPRB, 10E-7_JPRB, 10E-7_JPRB, 10E-7_JPRB, 10E-7_JPRB, &
+  &  10E-7_JPRB, 10E-7_JPRB,10E-7_JPRB, 10E-7_JPRB, 10E-7_JPRB, 10E-7_JPRB, 10E-7_JPRB, &
+  &  10E-7_JPRB, 10E-7_JPRB,10E-7_JPRB, 10E-7_JPRB, 10E-7_JPRB, 10E-7_JPRB, 10E-7_JPRB, &
+  &  20E-7_JPRB, 20E-7_JPRB,20E-7_JPRB, 20E-7_JPRB, 20E-7_JPRB, 20E-7_JPRB, 20E-7_JPRB, &
+  &  20E-7_JPRB, 20E-7_JPRB,20E-7_JPRB, 20E-7_JPRB, 20E-7_JPRB, 30E-7_JPRB, 30E-7_JPRB, &
+  &  30E-7_JPRB, 30E-7_JPRB,30E-7_JPRB, 30E-7_JPRB, 30E-7_JPRB, 30E-7_JPRB, 50E-7_JPRB/)
+YCONFIG_MACC(27)%NPARAM    = 1
+YCONFIG_MACC(27)%NPREDCS(:)= 0  ! only p0 (global constant) as predictor (for now)
+
+YCONFIG_MACC(28)%NAME    = 'PMAP'
+YCONFIG_MACC(28)%NSENSOR = 202
+YCONFIG_MACC(28)%NVARNO  = 174
+YCONFIG_MACC(28)%NLAYERS = 1
+YCONFIG_MACC(28)%NPROD_TYPE = 1
+YCONFIG_MACC(28)%PRESS_TOP(1) = 0.0_JPRB
+YCONFIG_MACC(28)%PRESS_BOTTOM(1) = 1.E5_JPRB
+YCONFIG_MACC(28)%DFGDEP(1) = 10._JPRB
+YCONFIG_MACC(28)%NPARAM    = 2
+YCONFIG_MACC(28)%NPREDCS(1:2)= (/0,27/)  
+
+YCONFIG_MACC(29)%NAME    = 'AATSR'
+YCONFIG_MACC(29)%NSENSOR = 10
+YCONFIG_MACC(29)%NVARNO  = 174
+YCONFIG_MACC(29)%NLAYERS = 1
+YCONFIG_MACC(29)%NPROD_TYPE = 1
+YCONFIG_MACC(29)%PRESS_TOP(1) = 0.0_JPRB
+YCONFIG_MACC(29)%PRESS_BOTTOM(1) = 1.E5_JPRB
+YCONFIG_MACC(29)%DFGDEP(1) = 10._JPRB
+YCONFIG_MACC(29)%NPARAM    = 2
+YCONFIG_MACC(29)%NPREDCS(1:2)= (/0,27/) 
 
 ! END List of sensors for MACC AEROSOL
 
 ! List of sensors for MACC GHG 
 
 ! List of sensors for MACC CH4
-yconfig_macc(23)%name    = 'SCIAMACHY'
-yconfig_macc(23)%nsensor = 175
-yconfig_macc(23)%nvarno  = 188
-yconfig_macc(23)%nlayers = 1
-yconfig_macc(23)%nprod_type = 1
-yconfig_macc(23)%press_top(1) = 0.0_JPRB
-yconfig_macc(23)%press_bottom(1) = 1.E5_JPRB
-yconfig_macc(23)%dfgdep(1) = 1E-2_JPRB
-yconfig_macc(23)%nparam    = 1
-yconfig_macc(23)%npredcs(:)= 0  
-yconfig_macc(23)%ncstart   = 1            ! cold start option - starts from a priori
-yconfig_macc(23)%zparams(1)= 0.0E-08_JPRB         ! applied bias of 0 ppb  
-yconfig_macc(23)%llconst(1)= .true.       ! fixed bias correction    
+YCONFIG_MACC(23)%NAME    = 'SCIAMACHY'
+YCONFIG_MACC(23)%NSENSOR = 175
+YCONFIG_MACC(23)%NVARNO  = 188
+YCONFIG_MACC(23)%NLAYERS = 1
+YCONFIG_MACC(23)%NPROD_TYPE = 1
+YCONFIG_MACC(23)%PRESS_TOP(1) = 0.0_JPRB
+YCONFIG_MACC(23)%PRESS_BOTTOM(1) = 1.E5_JPRB
+YCONFIG_MACC(23)%DFGDEP(1) = 1E-2_JPRB
+YCONFIG_MACC(23)%NPARAM    = 1
+YCONFIG_MACC(23)%NPREDCS(:)= 0  
+YCONFIG_MACC(23)%NCSTART   = 1            ! cold start option - starts from a priori
+YCONFIG_MACC(23)%ZPARAMS(1)= 0.0E-08_JPRB         ! applied bias of 0 ppb  
+YCONFIG_MACC(23)%LLCONST(1)= .TRUE.       ! fixed bias correction    
 
-yconfig_macc(24)%name    = 'GOSAT'
-yconfig_macc(24)%nsensor = 516
-yconfig_macc(24)%nvarno  = 188
-yconfig_macc(24)%nlayers = 1
-yconfig_macc(24)%nprod_type = 1
-yconfig_macc(24)%press_top(1) = 0.0_JPRB
-yconfig_macc(24)%press_bottom(1) = 1.E5_JPRB
-yconfig_macc(24)%dfgdep(1) = 1E-2_JPRB
-yconfig_macc(24)%nparam    = 1
-yconfig_macc(24)%npredcs(:)= 0  
-yconfig_macc(24)%ncstart   = 1            ! cold start option - starts from a priori
-yconfig_macc(24)%zparams(1)= 0.0E-08_JPRB         ! applied bias of 0 ppb  
-yconfig_macc(24)%llconst(1)= .true.       ! fixed bias correction    
+YCONFIG_MACC(24)%NAME    = 'GOSAT'
+YCONFIG_MACC(24)%NSENSOR = 516
+YCONFIG_MACC(24)%NVARNO  = 188
+YCONFIG_MACC(24)%NLAYERS = 1
+YCONFIG_MACC(24)%NPROD_TYPE = 1
+YCONFIG_MACC(24)%PRESS_TOP(1) = 0.0_JPRB
+YCONFIG_MACC(24)%PRESS_BOTTOM(1) = 1.E5_JPRB
+YCONFIG_MACC(24)%DFGDEP(1) = 1E-2_JPRB
+YCONFIG_MACC(24)%NPARAM    = 1
+YCONFIG_MACC(24)%NPREDCS(:)= 0  
+YCONFIG_MACC(24)%NCSTART   = 1            ! cold start option - starts from a priori
+YCONFIG_MACC(24)%ZPARAMS(1)= 0.0E-08_JPRB         ! applied bias of 0 ppb  
+YCONFIG_MACC(24)%LLCONST(1)= .TRUE.       ! fixed bias correction    
 
-yconfig_macc(25)%name    = 'IASI'
-yconfig_macc(25)%nsensor = 221
-yconfig_macc(25)%nvarno  = 188
-yconfig_macc(25)%nlayers = 1
-yconfig_macc(25)%nprod_type = 1
-yconfig_macc(25)%press_top(1) = 0.0_JPRB
-yconfig_macc(25)%press_bottom(1) = 1.E5_JPRB
-yconfig_macc(25)%dfgdep(1) = 1E-2_JPRB
-yconfig_macc(25)%nparam    = 1
-yconfig_macc(25)%npredcs(:)= 0  
-yconfig_macc(25)%ncstart   = 1            ! cold start option - starts from a priori
-yconfig_macc(25)%zparams(1)= 0.0E-08_JPRB         ! applied bias of 0 ppb  
-yconfig_macc(25)%llconst(1)= .true.       ! fixed bias correction    
+YCONFIG_MACC(25)%NAME    = 'IASI'
+YCONFIG_MACC(25)%NSENSOR = 221
+YCONFIG_MACC(25)%NVARNO  = 188
+YCONFIG_MACC(25)%NLAYERS = 1
+YCONFIG_MACC(25)%NPROD_TYPE = 1
+YCONFIG_MACC(25)%PRESS_TOP(1) = 0.0_JPRB
+YCONFIG_MACC(25)%PRESS_BOTTOM(1) = 1.E5_JPRB
+YCONFIG_MACC(25)%DFGDEP(1) = 1E-2_JPRB
+YCONFIG_MACC(25)%NPARAM    = 1
+YCONFIG_MACC(25)%NPREDCS(:)= 0  
+YCONFIG_MACC(25)%NCSTART   = 1            ! cold start option - starts from a priori
+YCONFIG_MACC(25)%ZPARAMS(1)= 0.0E-08_JPRB         ! applied bias of 0 ppb  
+YCONFIG_MACC(25)%LLCONST(1)= .TRUE.       ! fixed bias correction    
 
-yconfig_macc(26)%name    = 'ACOS GOSAT'
-yconfig_macc(26)%nsensor = 516
-yconfig_macc(26)%nvarno  = 186
-yconfig_macc(26)%nlayers = 1
-yconfig_macc(26)%nprod_type = 1
-yconfig_macc(26)%press_top(1) = 0.0_JPRB
-yconfig_macc(26)%press_bottom(1) = 1.E5_JPRB
-yconfig_macc(26)%dfgdep(1) = 1E-2_JPRB
-yconfig_macc(26)%nparam    = 1
-yconfig_macc(26)%npredcs(:)= 0  
-yconfig_macc(26)%ncstart   = 1            ! cold start option - starts from a priori
-yconfig_macc(26)%zparams(1)= 0.0E-06_JPRB           
-yconfig_macc(26)%llconst(1)= .true.           
+YCONFIG_MACC(26)%NAME    = 'ACOS GOSAT'
+YCONFIG_MACC(26)%NSENSOR = 516
+YCONFIG_MACC(26)%NVARNO  = 186
+YCONFIG_MACC(26)%NLAYERS = 1
+YCONFIG_MACC(26)%NPROD_TYPE = 1
+YCONFIG_MACC(26)%PRESS_TOP(1) = 0.0_JPRB
+YCONFIG_MACC(26)%PRESS_BOTTOM(1) = 1.E5_JPRB
+YCONFIG_MACC(26)%DFGDEP(1) = 1E-2_JPRB
+YCONFIG_MACC(26)%NPARAM    = 1
+YCONFIG_MACC(26)%NPREDCS(:)= 0  
+YCONFIG_MACC(26)%NCSTART   = 1            ! cold start option - starts from a priori
+YCONFIG_MACC(26)%ZPARAMS(1)= 0.0E-06_JPRB           
+YCONFIG_MACC(26)%LLCONST(1)= .TRUE.           
 
 ! END List of sensors for MACC GHG
 
@@ -773,309 +854,318 @@ yconfig_macc(26)%llconst(1)= .true.
 ! Switches by sensor:
 ! ------------------
 ! operational ozone
-lbc_toms      = .true. 
+LBC_TOMS      = .TRUE. 
 !lbc_sbuv      = .false.        ! Use SBUV as anchor to VarBC
-lbc_sbuv      = .true. 
-lbc_gome      = .true.
-lbc_sciamachy = .true. 
-lbc_gomos     = .true.
-lbc_mipas     = .true. 
-lbc_seviri    = .true. 
-lbc_omi       = .true. 
-lbc_mls       = .true. 
-lbc_gome2     = .true.
-lbc_wv_mipas  = .true. 
-lbc_g2o3p     = .true.
-lbc_omps      = .true.
-lbc_omps_nadp = .true.
+LBC_SBUV      = .TRUE. 
+LBC_GOME      = .TRUE.
+LBC_SCIAMACHY = .TRUE. 
+LBC_GOMOS     = .TRUE.
+LBC_MIPAS     = .TRUE. 
+LBC_SEVIRI    = .TRUE. 
+LBC_OMI       = .TRUE. 
+LBC_MLS       = .TRUE. 
+LBC_GOME2     = .TRUE.
+LBC_WV_MIPAS  = .TRUE. 
+LBC_G2O3P     = .TRUE.
+LBC_OMPS      = .TRUE.
+LBC_OMPS_NADP = .TRUE.
 
 ! MACC ozone
-lbc_go3_toms      = .true. 
-lbc_go3_sbuv      = .false.   ! Use SBUV as anchor to VarBC for GO3
-lbc_go3_gome      = .true.
-lbc_go3_sciamachy = .true. 
-lbc_go3_gomos     = .true.
-lbc_go3_mipas     = .false. 
-lbc_go3_seviri    = .true. 
-lbc_go3_omi       = .true. 
-lbc_go3_mls       = .false.  ! Use MLS as anchor for GO3 
-lbc_go3_gome2     = .true.
+LBC_GO3_TOMS      = .TRUE. 
+LBC_GO3_SBUV      = .FALSE.   ! Use SBUV as anchor to VarBC for GO3
+LBC_GO3_GOME      = .TRUE.
+LBC_GO3_SCIAMACHY = .TRUE. 
+LBC_GO3_GOMOS     = .TRUE.
+LBC_GO3_MIPAS     = .FALSE. 
+LBC_GO3_SEVIRI    = .TRUE. 
+LBC_GO3_OMI       = .TRUE. 
+LBC_GO3_MLS       = .FALSE.  ! Use MLS as anchor for GO3 
+LBC_GO3_GOME2     = .TRUE.
 ! MACC CO
-lbc_co_mopitt     = .true.   
-lbc_co_iasi       = .false.   ! Use IASI as anchor for CO
+LBC_CO_MOPITT     = .FALSE.  ! Use MOPITT  as anchor for CO
+LBC_CO_IASI       = .TRUE.   
 !MACC NO2
-lbc_no2_sciamachy = .false.   
-lbc_no2_omi       = .false.   
-lbc_no2_gome2     = .false.   ! GOME-2 as anchor
+LBC_NO2_SCIAMACHY = .FALSE.   
+LBC_NO2_OMI       = .FALSE.   
+LBC_NO2_GOME2     = .FALSE.   ! GOME-2 as anchor
 !MACC HCHO
-lbc_hcho_sciamachy = .false.  ! No varbc for HCHO
-lbc_hcho_omi       = .false.  ! No varbc for HCHO
+LBC_HCHO_SCIAMACHY = .FALSE.  ! No varbc for HCHO
+LBC_HCHO_OMI       = .FALSE.  ! No varbc for HCHO
 !MACC SO2
-lbc_so2_sciamachy = .false.   ! No varbc for SO2
-lbc_so2_omi       = .false.   ! No varbc for SO2
+LBC_SO2_SCIAMACHY = .FALSE.   ! No varbc for SO2
+LBC_SO2_OMI       = .FALSE.   ! No varbc for SO2
 ! MACC AEROSOL
-lbc_aod_modis     = .false.   ! No varbc for AOD - setup in namelist
-lbc_rao_modis     = .false.   ! No varbc for fine mode AOD (RAO) - setup in namelist
+LBC_AOD_MODIS     = .FALSE.   ! No varbc for AOD - setup in namelist
+LBC_RAO_MODIS     = .FALSE.   ! No varbc for fine mode AOD (RAO) - setup in namelist
+LBC_LBS_CALIPSO   = .FALSE.   ! No varbc for lidar aerosol backscatter (LBS) - setup in namelist
+LBC_AOD_AATSR     = .FALSE.   ! No varbc for AOD AATSR- setup in namelist
+LBC_AOD_PMAP      = .FALSE.   ! No varbc for AOD PMAP- setup in namelist
 ! MACC GHG
-lbc_ch4_sciamachy = .false. 
-lbc_ch4_tanso     = .false. 
-lbc_co2_tanso     = .false. 
-lbc_ch4_iasi      = .false. 
+LBC_CH4_SCIAMACHY = .FALSE. 
+LBC_CH4_TANSO     = .FALSE. 
+LBC_CO2_TANSO     = .FALSE. 
+LBC_CH4_IASI      = .FALSE. 
 
 ! Background error parameters by sensor:
 ! -------------------------------------
 ! operational ozone
-nbg_toms      = 5000 
-nbg_sbuv      = 5000 
-nbg_gome      = 5000
-nbg_sciamachy = 5000 
-nbg_gomos     = 5000
-nbg_mipas     = 5000 
-nbg_seviri    = 5000 
-nbg_omi       = 5000 
-nbg_mls       = 5000 
-nbg_gome2     = 5000
-nbg_g2o3p     = 5000
-nbg_omps      = 5000
+NBG_TOMS      = 5000 
+NBG_SBUV      = 5000 
+NBG_GOME      = 5000
+NBG_SCIAMACHY = 5000 
+NBG_GOMOS     = 5000
+NBG_MIPAS     = 5000 
+NBG_SEVIRI    = 5000 
+NBG_OMI       = 5000 
+NBG_MLS       = 5000 
+NBG_GOME2     = 5000
+NBG_G2O3P     = 5000
+NBG_OMPS      = 5000
 ! MACC ozone
-nbg_go3_toms      = 5000 
-nbg_go3_sbuv      = 5000 
-nbg_go3_gome      = 5000
-nbg_go3_sciamachy = 5000 
-nbg_go3_gomos     = 5000
-nbg_go3_mipas     = 5000 
-nbg_go3_seviri    = 5000 
-nbg_go3_omi       = 5000 
-nbg_go3_mls       = 5000 
-nbg_go3_gome2     = 5000
+NBG_GO3_TOMS      = 5000 
+NBG_GO3_SBUV      = 5000 
+NBG_GO3_GOME      = 5000
+NBG_GO3_SCIAMACHY = 5000 
+NBG_GO3_GOMOS     = 5000
+NBG_GO3_MIPAS     = 5000 
+NBG_GO3_SEVIRI    = 5000 
+NBG_GO3_OMI       = 5000 
+NBG_GO3_MLS       = 5000 
+NBG_GO3_GOME2     = 5000
 ! MACC CO
-nbg_co_mopitt     = 5000 
-nbg_co_iasi       = 5000 
+NBG_CO_MOPITT     = 5000 
+NBG_CO_IASI       = 5000 
 ! MACC NO2
-nbg_no2_sciamachy = 5000
-nbg_no2_omi       = 5000 
-nbg_no2_gome2     = 5000 
+NBG_NO2_SCIAMACHY = 5000
+NBG_NO2_OMI       = 5000 
+NBG_NO2_GOME2     = 5000 
 ! MACC HCHO
-nbg_hcho_sciamachy = 5000
-nbg_hcho_omi       = 5000 
+NBG_HCHO_SCIAMACHY = 5000
+NBG_HCHO_OMI       = 5000 
 ! MACC SO2
-nbg_so2_sciamachy = 5000
-nbg_so2_omi       = 5000 
+NBG_SO2_SCIAMACHY = 5000
+NBG_SO2_OMI       = 5000 
 ! MACC AEROSOL
-nbg_aod_modis     = 100
-nbg_rao_modis     = 100
+NBG_AOD_MODIS     = 100
+NBG_RAO_MODIS     = 100
+NBG_LBS_CALIPSO   = 100
+NBG_AOD_AATSR     = 100
+NBG_AOD_PMAP      = 100
 ! MACC GHG
-nbg_ch4_sciamachy = 5000 
-nbg_ch4_tanso     = 5000 
-nbg_ch4_iasi      = 5000 
-nbg_co2_tanso     = 5000 
+NBG_CH4_SCIAMACHY = 5000 
+NBG_CH4_TANSO     = 5000 
+NBG_CH4_IASI      = 5000 
+NBG_CO2_TANSO     = 5000 
 
 ! Panic button:
 ! ------------
-lbc_to3 = .true. ! If this is false then no ozone bias correction
+LBC_TO3 = .TRUE. ! If this is false then no ozone bias correction
 
 ! Force coldstart: (should only be activated occasionally, via namelist)
 !----------------
-lcoldstart_to3 = .false. ! If this is true, then force cold-start
+LCOLDSTART_TO3 = .FALSE. ! If this is true, then force cold-start
 
 ! All parameters constant:
 ! -----------------------
-lconst = .false.
-
-! Correct mode rather than mean:
-! -----------------------------
-lmode = .false.
+LCONST = .FALSE.
 
 ! Cold start option:
 ! ------------------
-ncstart_to3 = CSTART_MODE
+NCSTART_TO3 = CSTART_MODE
 
 WRITE(NULOUT,'(a)') myname//': Reading namelist NAMVARBC_TO3, first iteration'
-CALL posnam(NULNAM,'NAMVARBC_TO3')
+CALL POSNAM(NULNAM,'NAMVARBC_TO3')
 READ(NULNAM,NAMVARBC_TO3)
       
 ! Operational ozone
-IF (.NOT. (lbc_to3 .AND. lbc_toms     )) yconfig_oper( 1)%nparam = 0    
-IF (.NOT. (lbc_to3 .AND. lbc_sbuv     )) yconfig_oper( 2)%nparam = 0     
-IF (.NOT. (lbc_to3 .AND. lbc_gome     )) yconfig_oper( 3)%nparam = 0     
-IF (.NOT. (lbc_to3 .AND. lbc_sciamachy)) yconfig_oper( 4)%nparam = 0
-IF (.NOT. (lbc_to3 .AND. lbc_gomos    )) yconfig_oper( 5)%nparam = 0    
-IF (.NOT. (lbc_to3 .AND. lbc_mipas    )) yconfig_oper( 6)%nparam = 0    
-IF (.NOT. (lbc_to3 .AND. lbc_omi      )) yconfig_oper( 7)%nparam = 0      
-IF (.NOT. (lbc_to3 .AND. lbc_seviri   )) yconfig_oper( 8)%nparam = 0   
-IF (.NOT. (lbc_to3 .AND. lbc_mls      )) yconfig_oper( 9)%nparam = 0      
-IF (.NOT. (lbc_to3 .AND. lbc_gome2    )) yconfig_oper(10)%nparam = 0    
-IF (.NOT. (lbc_to3 .AND. lbc_gome     )) yconfig_oper(11)%nparam = 0    
-IF (.NOT. (lbc_to3 .AND. lbc_wv_mipas )) yconfig_oper(12)%nparam = 0    
-IF (.NOT. (lbc_to3 .AND. lbc_g2o3p    )) yconfig_oper(13)%nparam = 0    
-IF (.NOT. (lbc_to3 .AND. lbc_omps     )) yconfig_oper(14)%nparam = 0    
-IF (.NOT. (lbc_to3 .AND. lbc_omps_nadp)) yconfig_oper(15)%nparam = 0    
+IF (.NOT. (LBC_TO3 .AND. LBC_TOMS     )) YCONFIG_OPER( 1)%NPARAM = 0    
+IF (.NOT. (LBC_TO3 .AND. LBC_SBUV     )) YCONFIG_OPER( 2)%NPARAM = 0     
+IF (.NOT. (LBC_TO3 .AND. LBC_GOME     )) YCONFIG_OPER( 3)%NPARAM = 0     
+IF (.NOT. (LBC_TO3 .AND. LBC_SCIAMACHY)) YCONFIG_OPER( 4)%NPARAM = 0
+IF (.NOT. (LBC_TO3 .AND. LBC_GOMOS    )) YCONFIG_OPER( 5)%NPARAM = 0    
+IF (.NOT. (LBC_TO3 .AND. LBC_MIPAS    )) YCONFIG_OPER( 6)%NPARAM = 0    
+IF (.NOT. (LBC_TO3 .AND. LBC_OMI      )) YCONFIG_OPER( 7)%NPARAM = 0      
+IF (.NOT. (LBC_TO3 .AND. LBC_SEVIRI   )) YCONFIG_OPER( 8)%NPARAM = 0   
+IF (.NOT. (LBC_TO3 .AND. LBC_MLS      )) YCONFIG_OPER( 9)%NPARAM = 0      
+IF (.NOT. (LBC_TO3 .AND. LBC_GOME2    )) YCONFIG_OPER(10)%NPARAM = 0    
+IF (.NOT. (LBC_TO3 .AND. LBC_GOME     )) YCONFIG_OPER(11)%NPARAM = 0    
+IF (.NOT. (LBC_TO3 .AND. LBC_WV_MIPAS )) YCONFIG_OPER(12)%NPARAM = 0    
+IF (.NOT. (LBC_TO3 .AND. LBC_G2O3P    )) YCONFIG_OPER(13)%NPARAM = 0    
+IF (.NOT. (LBC_TO3 .AND. LBC_OMPS     )) YCONFIG_OPER(14)%NPARAM = 0    
+IF (.NOT. (LBC_TO3 .AND. LBC_OMPS_NADP)) YCONFIG_OPER(15)%NPARAM = 0    
 ! MACC ozone
-IF (.NOT. (lbc_to3 .AND. lbc_go3_toms     )) yconfig_macc(1)%nparam = 0    
-IF (.NOT. (lbc_to3 .AND. lbc_go3_sbuv     )) yconfig_macc(2)%nparam = 0     
-IF (.NOT. (lbc_to3 .AND. lbc_go3_gome     )) yconfig_macc(3)%nparam = 0     
-IF (.NOT. (lbc_to3 .AND. lbc_go3_sciamachy)) yconfig_macc(4)%nparam = 0
-IF (.NOT. (lbc_to3 .AND. lbc_go3_gomos    )) yconfig_macc(5)%nparam = 0    
-IF (.NOT. (lbc_to3 .AND. lbc_go3_mipas    )) yconfig_macc(6)%nparam = 0    
-IF (.NOT. (lbc_to3 .AND. lbc_go3_omi      )) yconfig_macc(7)%nparam = 0      
-IF (.NOT. (lbc_to3 .AND. lbc_go3_seviri   )) yconfig_macc(8)%nparam = 0   
-IF (.NOT. (lbc_to3 .AND. lbc_go3_mls      )) yconfig_macc(9)%nparam = 0      
-IF (.NOT. (lbc_to3 .AND. lbc_go3_gome2    )) yconfig_macc(10)%nparam = 0    
-IF (.NOT. (lbc_to3 .AND. lbc_go3_gome     )) yconfig_macc(11)%nparam = 0    
+IF (.NOT. (LBC_TO3 .AND. LBC_GO3_TOMS     )) YCONFIG_MACC(1)%NPARAM = 0    
+IF (.NOT. (LBC_TO3 .AND. LBC_GO3_SBUV     )) YCONFIG_MACC(2)%NPARAM = 0     
+IF (.NOT. (LBC_TO3 .AND. LBC_GO3_GOME     )) YCONFIG_MACC(3)%NPARAM = 0     
+IF (.NOT. (LBC_TO3 .AND. LBC_GO3_SCIAMACHY)) YCONFIG_MACC(4)%NPARAM = 0
+IF (.NOT. (LBC_TO3 .AND. LBC_GO3_GOMOS    )) YCONFIG_MACC(5)%NPARAM = 0    
+IF (.NOT. (LBC_TO3 .AND. LBC_GO3_MIPAS    )) YCONFIG_MACC(6)%NPARAM = 0    
+IF (.NOT. (LBC_TO3 .AND. LBC_GO3_OMI      )) YCONFIG_MACC(7)%NPARAM = 0      
+IF (.NOT. (LBC_TO3 .AND. LBC_GO3_SEVIRI   )) YCONFIG_MACC(8)%NPARAM = 0   
+IF (.NOT. (LBC_TO3 .AND. LBC_GO3_MLS      )) YCONFIG_MACC(9)%NPARAM = 0      
+IF (.NOT. (LBC_TO3 .AND. LBC_GO3_GOME2    )) YCONFIG_MACC(10)%NPARAM = 0    
+IF (.NOT. (LBC_TO3 .AND. LBC_GO3_GOME     )) YCONFIG_MACC(11)%NPARAM = 0    
 ! MACC CO
-IF (.NOT. (lbc_to3 .AND. lbc_co_mopitt    )) yconfig_macc(12)%nparam = 0    
-IF (.NOT. (lbc_to3 .AND. lbc_co_iasi      )) yconfig_macc(13)%nparam = 0     
+IF (.NOT. (LBC_TO3 .AND. LBC_CO_MOPITT    )) YCONFIG_MACC(12)%NPARAM = 0    
+IF (.NOT. (LBC_TO3 .AND. LBC_CO_IASI      )) YCONFIG_MACC(13)%NPARAM = 0     
 !MACC NO2
-IF (.NOT. (lbc_to3 .AND. lbc_no2_sciamachy)) yconfig_macc(14)%nparam = 0
-IF (.NOT. (lbc_to3 .AND. lbc_no2_omi      )) yconfig_macc(15)%nparam = 0
-IF (.NOT. (lbc_to3 .AND. lbc_no2_gome2    )) yconfig_macc(16)%nparam = 0
+IF (.NOT. (LBC_TO3 .AND. LBC_NO2_SCIAMACHY)) YCONFIG_MACC(14)%NPARAM = 0
+IF (.NOT. (LBC_TO3 .AND. LBC_NO2_OMI      )) YCONFIG_MACC(15)%NPARAM = 0
+IF (.NOT. (LBC_TO3 .AND. LBC_NO2_GOME2    )) YCONFIG_MACC(16)%NPARAM = 0
 !MACC HCHO
-IF (.NOT. (lbc_to3 .AND. lbc_hcho_sciamachy)) yconfig_macc(17)%nparam = 0
-IF (.NOT. (lbc_to3 .AND. lbc_hcho_omi      )) yconfig_macc(18)%nparam = 0
+IF (.NOT. (LBC_TO3 .AND. LBC_HCHO_SCIAMACHY)) YCONFIG_MACC(17)%NPARAM = 0
+IF (.NOT. (LBC_TO3 .AND. LBC_HCHO_OMI      )) YCONFIG_MACC(18)%NPARAM = 0
 !MACC SO2
-IF (.NOT. (lbc_to3 .AND. lbc_so2_sciamachy)) yconfig_macc(19)%nparam = 0
-IF (.NOT. (lbc_to3 .AND. lbc_so2_omi      )) yconfig_macc(20)%nparam = 0
+IF (.NOT. (LBC_TO3 .AND. LBC_SO2_SCIAMACHY)) YCONFIG_MACC(19)%NPARAM = 0
+IF (.NOT. (LBC_TO3 .AND. LBC_SO2_OMI      )) YCONFIG_MACC(20)%NPARAM = 0
 ! MACC AEROSOL
-IF (.NOT. (lbc_to3 .AND. lbc_aod_modis    )) yconfig_macc(21)%nparam = 0
-IF (.NOT. (lbc_to3 .AND. lbc_rao_modis    )) yconfig_macc(22)%nparam = 0
+IF (.NOT. (LBC_TO3 .AND. LBC_AOD_MODIS    )) YCONFIG_MACC(21)%NPARAM = 0
+IF (.NOT. (LBC_TO3 .AND. LBC_RAO_MODIS    )) YCONFIG_MACC(22)%NPARAM = 0
+IF (.NOT. (LBC_TO3 .AND. LBC_LBS_CALIPSO  )) YCONFIG_MACC(27)%NPARAM = 0
+IF (.NOT. (LBC_TO3 .AND. LBC_AOD_PMAP     )) YCONFIG_MACC(28)%NPARAM = 0
+IF (.NOT. (LBC_TO3 .AND. LBC_AOD_AATSR    )) YCONFIG_MACC(29)%NPARAM = 0
+
 ! MACC GHG
-IF (.NOT. (lbc_to3 .AND. lbc_ch4_sciamachy)) yconfig_macc(23)%nparam = 0
-IF (.NOT. (lbc_to3 .AND. lbc_ch4_tanso    )) yconfig_macc(24)%nparam = 0
-IF (.NOT. (lbc_to3 .AND. lbc_ch4_iasi     )) yconfig_macc(25)%nparam = 0
-IF (.NOT. (lbc_to3 .AND. lbc_co2_tanso    )) yconfig_macc(26)%nparam = 0
+IF (.NOT. (LBC_TO3 .AND. LBC_CH4_SCIAMACHY)) YCONFIG_MACC(23)%NPARAM = 0
+IF (.NOT. (LBC_TO3 .AND. LBC_CH4_TANSO    )) YCONFIG_MACC(24)%NPARAM = 0
+IF (.NOT. (LBC_TO3 .AND. LBC_CH4_IASI     )) YCONFIG_MACC(25)%NPARAM = 0
+IF (.NOT. (LBC_TO3 .AND. LBC_CO2_TANSO    )) YCONFIG_MACC(26)%NPARAM = 0
 
 
 ! Operational ozone
-yconfig_oper( 1)%nbgstdv = nbg_toms     
-yconfig_oper( 2)%nbgstdv = nbg_sbuv     
-yconfig_oper( 3)%nbgstdv = nbg_gome     
-yconfig_oper( 4)%nbgstdv = nbg_sciamachy
-yconfig_oper( 5)%nbgstdv = nbg_gomos    
-yconfig_oper( 6)%nbgstdv = nbg_mipas    
-yconfig_oper( 7)%nbgstdv = nbg_seviri   
-yconfig_oper( 8)%nbgstdv = nbg_omi      
-yconfig_oper( 9)%nbgstdv = nbg_mls      
-yconfig_oper(10)%nbgstdv = nbg_gome2    
-yconfig_oper(11)%nbgstdv = nbg_gome  
-yconfig_oper(12)%nbgstdv = nbg_mipas     ! MIPAS WV uses the same value of MIPAS O3
-yconfig_oper(13)%nbgstdv = nbg_g2o3p
-yconfig_oper(14)%nbgstdv = nbg_omps      ! total column ozone
-yconfig_oper(15)%nbgstdv = nbg_omps      ! nadir profiles
+YCONFIG_OPER( 1)%NBGSTDV = NBG_TOMS     
+YCONFIG_OPER( 2)%NBGSTDV = NBG_SBUV     
+YCONFIG_OPER( 3)%NBGSTDV = NBG_GOME     
+YCONFIG_OPER( 4)%NBGSTDV = NBG_SCIAMACHY
+YCONFIG_OPER( 5)%NBGSTDV = NBG_GOMOS    
+YCONFIG_OPER( 6)%NBGSTDV = NBG_MIPAS    
+YCONFIG_OPER( 7)%NBGSTDV = NBG_SEVIRI   
+YCONFIG_OPER( 8)%NBGSTDV = NBG_OMI      
+YCONFIG_OPER( 9)%NBGSTDV = NBG_MLS      
+YCONFIG_OPER(10)%NBGSTDV = NBG_GOME2    
+YCONFIG_OPER(11)%NBGSTDV = NBG_GOME  
+YCONFIG_OPER(12)%NBGSTDV = NBG_MIPAS     ! MIPAS WV uses the same value of MIPAS O3
+YCONFIG_OPER(13)%NBGSTDV = NBG_G2O3P
+YCONFIG_OPER(14)%NBGSTDV = NBG_OMPS      ! total column ozone
+YCONFIG_OPER(15)%NBGSTDV = NBG_OMPS      ! nadir profiles
 ! MACC ozone
-yconfig_macc(1)%nbgstdv = nbg_go3_toms     
-yconfig_macc(2)%nbgstdv = nbg_go3_sbuv     
-yconfig_macc(3)%nbgstdv = nbg_go3_gome     
-yconfig_macc(4)%nbgstdv = nbg_go3_sciamachy
-yconfig_macc(5)%nbgstdv = nbg_go3_gomos    
-yconfig_macc(6)%nbgstdv = nbg_go3_mipas    
-yconfig_macc(7)%nbgstdv = nbg_go3_seviri   
-yconfig_macc(8)%nbgstdv = nbg_go3_omi      
-yconfig_macc(9)%nbgstdv = nbg_go3_mls      
-yconfig_macc(10)%nbgstdv = nbg_go3_gome2    
-yconfig_macc(11)%nbgstdv = nbg_go3_gome    
+YCONFIG_MACC(1)%NBGSTDV = NBG_GO3_TOMS     
+YCONFIG_MACC(2)%NBGSTDV = NBG_GO3_SBUV     
+YCONFIG_MACC(3)%NBGSTDV = NBG_GO3_GOME     
+YCONFIG_MACC(4)%NBGSTDV = NBG_GO3_SCIAMACHY
+YCONFIG_MACC(5)%NBGSTDV = NBG_GO3_GOMOS    
+YCONFIG_MACC(6)%NBGSTDV = NBG_GO3_MIPAS    
+YCONFIG_MACC(7)%NBGSTDV = NBG_GO3_SEVIRI   
+YCONFIG_MACC(8)%NBGSTDV = NBG_GO3_OMI      
+YCONFIG_MACC(9)%NBGSTDV = NBG_GO3_MLS      
+YCONFIG_MACC(10)%NBGSTDV = NBG_GO3_GOME2    
+YCONFIG_MACC(11)%NBGSTDV = NBG_GO3_GOME    
 ! MACC CO
-yconfig_macc(12)%nbgstdv = nbg_co_mopitt
-yconfig_macc(13)%nbgstdv = nbg_co_iasi
+YCONFIG_MACC(12)%NBGSTDV = NBG_CO_MOPITT
+YCONFIG_MACC(13)%NBGSTDV = NBG_CO_IASI
 !MACC NO2
-yconfig_macc(14)%nbgstdv = nbg_no2_sciamachy
-yconfig_macc(15)%nbgstdv = nbg_no2_omi
-yconfig_macc(16)%nbgstdv = nbg_no2_gome2
+YCONFIG_MACC(14)%NBGSTDV = NBG_NO2_SCIAMACHY
+YCONFIG_MACC(15)%NBGSTDV = NBG_NO2_OMI
+YCONFIG_MACC(16)%NBGSTDV = NBG_NO2_GOME2
 !MACC HCHO
-yconfig_macc(17)%nbgstdv = nbg_hcho_sciamachy
-yconfig_macc(18)%nbgstdv = nbg_hcho_omi
+YCONFIG_MACC(17)%NBGSTDV = NBG_HCHO_SCIAMACHY
+YCONFIG_MACC(18)%NBGSTDV = NBG_HCHO_OMI
 !MACC SO2
-yconfig_macc(19)%nbgstdv = nbg_so2_sciamachy
-yconfig_macc(20)%nbgstdv = nbg_so2_omi
+YCONFIG_MACC(19)%NBGSTDV = NBG_SO2_SCIAMACHY
+YCONFIG_MACC(20)%NBGSTDV = NBG_SO2_OMI
 ! MACC AEROSOL
-yconfig_macc(21)%nbgstdv = nbg_aod_modis
-yconfig_macc(22)%nbgstdv = nbg_rao_modis
+YCONFIG_MACC(21)%NBGSTDV = NBG_AOD_MODIS
+YCONFIG_MACC(22)%NBGSTDV = NBG_RAO_MODIS
+YCONFIG_MACC(27)%NBGSTDV = NBG_LBS_CALIPSO
+YCONFIG_MACC(29)%NBGSTDV = NBG_AOD_AATSR
+YCONFIG_MACC(28)%NBGSTDV = NBG_AOD_PMAP
+
 ! MACC GHG
-yconfig_macc(23)%nbgstdv = nbg_ch4_sciamachy
-yconfig_macc(24)%nbgstdv = nbg_ch4_tanso
-yconfig_macc(25)%nbgstdv = nbg_ch4_iasi
-yconfig_macc(26)%nbgstdv = nbg_co2_tanso
+YCONFIG_MACC(23)%NBGSTDV = NBG_CH4_SCIAMACHY
+YCONFIG_MACC(24)%NBGSTDV = NBG_CH4_TANSO
+YCONFIG_MACC(25)%NBGSTDV = NBG_CH4_IASI
+YCONFIG_MACC(26)%NBGSTDV = NBG_CO2_TANSO
 
 
 ! Join yconfig_oper and yconfig_macc together into yconfig:
-yconfig(1:jconfig_oper) = yconfig_oper(1:jconfig_oper)
-yconfig(jconfig_oper+1:jconfig) = yconfig_macc(1:jconfig_macc)
+YCONFIG(1:JCONFIG_OPER) = YCONFIG_OPER(1:JCONFIG_OPER)
+YCONFIG(JCONFIG_OPER+1:JCONFIG) = YCONFIG_MACC(1:JCONFIG_MACC)
 
 
-DO is = 1, SIZE(yconfig,1)
-  yconfig(is)%llconst(:) = lconst
-  yconfig(is)%llmode     = lmode
-  yconfig(is)%ncstart    = ncstart_to3
+DO IS = 1, SIZE(YCONFIG,1)
+  YCONFIG(IS)%LLCONST(:) = LCONST
+  YCONFIG(IS)%NCSTART    = NCSTART_TO3
 ENDDO
 
 
 ! Override settings for individual layers/predictors:
 ! ---------------------------------------------------
 WRITE(NULOUT,'(a)') myname//': Reading namelist NAMVARBC_TO3, second iteration'
-CALL posnam(NULNAM,'NAMVARBC_TO3')
+CALL POSNAM(NULNAM,'NAMVARBC_TO3')
 READ(NULNAM,NAMVARBC_TO3)
 
-IF (LHOOK) CALL dr_hook('VARBC_TO3:CONFIG',1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_TO3:CONFIG',1,ZHOOK_HANDLE)
 
-END SUBROUTINE config
+END SUBROUTINE CONFIG
 !-----------------------------------------------------------------------------
 
-SUBROUTINE encode_groupkey (cdkey, kbufrid, ksensor, klayer, kvarno, kprod_type)
+SUBROUTINE ENCODE_GROUPKEY (CDKEY, KBUFRID, KSENSOR, KLAYER, KVARNO, KPROD_TYPE)
 
 !-----------------------------------------------------------------------
 ! Encodes group description
 
 ! cdkey:  encoded string defining a group of ozone data
 !-----------------------------------------------------------------------
-CHARACTER(LEN=*)  , INTENT(OUT) :: cdkey
-INTEGER(KIND=JPIM), INTENT(IN)  :: kbufrid, ksensor, klayer, kvarno, kprod_type
+CHARACTER(LEN=*)  , INTENT(OUT) :: CDKEY
+INTEGER(KIND=JPIM), INTENT(IN)  :: KBUFRID, KSENSOR, KLAYER, KVARNO, KPROD_TYPE
 
-REAL(KIND=JPRB) :: zhook_handle
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-CHARACTER(LEN=*), PARAMETER :: myname = modname//' (encode_groupkey)'
+CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (encode_groupkey)'
 
-IF (LHOOK) CALL dr_hook('VARBC_TO3:ENCODE_GROUPKEY',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_TO3:ENCODE_GROUPKEY',0,ZHOOK_HANDLE)
 
-WRITE(cdkey,'(5(i0,x))') kbufrid, ksensor, klayer, kvarno, kprod_type
+WRITE(CDKEY,'(5(i0,x))') KBUFRID, KSENSOR, KLAYER, KVARNO, KPROD_TYPE
 
-IF (LHOOK) CALL dr_hook('VARBC_TO3:ENCODE_GROUPKEY',1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_TO3:ENCODE_GROUPKEY',1,ZHOOK_HANDLE)
 
-END SUBROUTINE encode_groupkey
+END SUBROUTINE ENCODE_GROUPKEY
 !-----------------------------------------------------------------------
 
-SUBROUTINE decode_groupkey (cdkey, kbufrid, ksensor, klayer, kvarno, kprod_type, kerr)
+SUBROUTINE DECODE_GROUPKEY (CDKEY, KBUFRID, KSENSOR, KLAYER, KVARNO, KPROD_TYPE, KERR)
 
 !-----------------------------------------------------------------------
 ! Decodes group description
 
 ! cdkey:  encoded string defining a group of ozone data
 !-----------------------------------------------------------------------
-CHARACTER(LEN=*)  , INTENT(IN)  :: cdkey
-INTEGER(KIND=JPIM), INTENT(OUT) :: kbufrid, ksensor, klayer, kvarno, kprod_type, kerr
+CHARACTER(LEN=*)  , INTENT(IN)  :: CDKEY
+INTEGER(KIND=JPIM), INTENT(OUT) :: KBUFRID, KSENSOR, KLAYER, KVARNO, KPROD_TYPE, KERR
 
-REAL(KIND=JPRB) :: zhook_handle
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-CHARACTER(LEN=*), PARAMETER :: myname = modname//' (decode_groupkey)'
+CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (decode_groupkey)'
 
-IF (LHOOK) CALL dr_hook('VARBC_TO3:DECODE_GROUPKEY',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_TO3:DECODE_GROUPKEY',0,ZHOOK_HANDLE)
 
-kerr=0
-kbufrid=-999
-ksensor=-999
-klayer=-999
-kvarno=-999
-kprod_type=-999
+KERR=0
+KBUFRID=-999
+KSENSOR=-999
+KLAYER=-999
+KVARNO=-999
+KPROD_TYPE=-999
 
-READ(cdkey,*,ERR=100,END=100,IOSTAT=kerr) kbufrid, ksensor, klayer, kvarno,  kprod_type
-IF(kbufrid<0 .OR. ksensor<0 .OR. kvarno<0 .OR. klayer<0 .OR. kprod_type<0) kerr=-999
+READ(CDKEY,*,ERR=100,END=100,IOSTAT=KERR) KBUFRID, KSENSOR, KLAYER, KVARNO,  KPROD_TYPE
+IF(KBUFRID<0 .OR. KSENSOR<0 .OR. KVARNO<0 .OR. KLAYER<0 .OR. KPROD_TYPE<0) KERR=-999
 
-100 continue
+100 CONTINUE
 
-IF (LHOOK) CALL dr_hook('VARBC_TO3:DECODE_GROUPKEY',1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_TO3:DECODE_GROUPKEY',1,ZHOOK_HANDLE)
 
-END SUBROUTINE decode_groupkey
+END SUBROUTINE DECODE_GROUPKEY
 !-----------------------------------------------------------------------
 
-SUBROUTINE groupdescr (cdkey, cdescr)
+SUBROUTINE GROUPDESCR (CDKEY, CDESCR)
 
 !-----------------------------------------------------------------------
 ! Returns group description
@@ -1085,51 +1175,51 @@ SUBROUTINE groupdescr (cdkey, cdescr)
 
 !-----------------------------------------------------------------------
 
-CHARACTER(LEN=*), INTENT(IN)  :: cdkey
-CHARACTER(LEN=*), INTENT(OUT) :: cdescr
+CHARACTER(LEN=*), INTENT(IN)  :: CDKEY
+CHARACTER(LEN=*), INTENT(OUT) :: CDESCR
 
-CHARACTER(LEN=80)  :: cldesc
-INTEGER(KIND=JPIM) :: ibufrid, isensor, ilayer, ivarno, iprod_type, ierr, j, ilen
-REAL(KIND=JPRB)    :: zhook_handle
+CHARACTER(LEN=80)  :: CLDESC
+INTEGER(KIND=JPIM) :: IBUFRID, ISENSOR, ILAYER, IVARNO, IPROD_TYPE, IERR, J, ILEN
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
-CHARACTER(LEN=*), PARAMETER :: myname = modname//' (groupdescr)'
+CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (groupdescr)'
 
-IF (LHOOK) CALL dr_hook('VARBC_TO3:GROUPDESCR',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_TO3:GROUPDESCR',0,ZHOOK_HANDLE)
 
-CALL decode_groupkey (cdkey, ibufrid, isensor, ilayer, ivarno, iprod_type, ierr)
+CALL DECODE_GROUPKEY (CDKEY, IBUFRID, ISENSOR, ILAYER, IVARNO, IPROD_TYPE, IERR)
 
 ! Fallback string
 
-WRITE(cldesc,'(a,4x,5(a,i0))') 'ozone', &
-          & ' satid=', ibufrid, ' sensor=', isensor, ' layer number=', ilayer, &
-          & ' varno=', ivarno,' prod type=', iprod_type
+WRITE(CLDESC,'(a,4x,5(a,i0))') 'ozone', &
+          & ' satid=', IBUFRID, ' sensor=', ISENSOR, ' layer number=', ILAYER, &
+          & ' varno=', IVARNO,' prod type=', IPROD_TYPE
 
 !! Try to get string from SATREO3GRP_TABLE
 
 
-DO j = 1, NSATREO3GRP
-  IF (SATREO3GRP_TABLE(j)%bufrid   /=ibufrid   ) CYCLE  
-  IF (SATREO3GRP_TABLE(j)%sensor   /=isensor   ) CYCLE 
-  IF (SATREO3GRP_TABLE(j)%varno    /=ivarno    ) CYCLE 
-  IF (SATREO3GRP_TABLE(j)%prodtype /=iprod_type) CYCLE 
+DO J = 1, NSATREO3GRP
+  IF (SATREO3GRP_TABLE(J)%BUFRID   /=IBUFRID   ) CYCLE  
+  IF (SATREO3GRP_TABLE(J)%SENSOR   /=ISENSOR   ) CYCLE 
+  IF (SATREO3GRP_TABLE(J)%VARNO    /=IVARNO    ) CYCLE 
+  IF (SATREO3GRP_TABLE(J)%PRODTYPE /=IPROD_TYPE) CYCLE 
 
 !  WRITE(cldesc,'(a,4x,a,4x,2(a,i0))') 'ozone', &
-   WRITE(cldesc,'(a,4x,5(a,i0))') 'ozone', &
-          & ' satid=', ibufrid, ' sensor=', isensor, ' layer number=', ilayer, &
-          & ' varno=', ivarno,' prod type=', iprod_type
+   WRITE(CLDESC,'(a,4x,5(a,i0))') 'ozone', &
+          & ' satid=', IBUFRID, ' sensor=', ISENSOR, ' layer number=', ILAYER, &
+          & ' varno=', IVARNO,' prod type=', IPROD_TYPE
 ENDDO
 
-ilen = LEN(TRIM(cldesc))
-IF (LEN(cdescr)<ilen) CALL ABOR1(myname//': Increase string length')
+ILEN = LEN(TRIM(CLDESC))
+IF (LEN(CDESCR)<ILEN) CALL ABOR1(MYNAME//': Increase string length')
 
-cdescr(1:ilen) = cldesc
+CDESCR(1:ILEN) = CLDESC
 
-IF (LHOOK) CALL dr_hook('VARBC_TO3:GROUPDESCR',1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_TO3:GROUPDESCR',1,ZHOOK_HANDLE)
 
-END SUBROUTINE groupdescr
+END SUBROUTINE GROUPDESCR
 !-----------------------------------------------------------------------
 
-SUBROUTINE find_groups (cdkeys, kng)
+SUBROUTINE FIND_GROUPS (CDKEYS, KNG)
 
 !-----------------------------------------------------------------------
 !   find_groups - Find data groups present in ODB requiring VarBC
@@ -1149,41 +1239,41 @@ SUBROUTINE find_groups (cdkeys, kng)
 !   Original    2008/03/01
 !-----------------------------------------------------------------------
 
-CHARACTER(LEN=*)  , INTENT(OUT) :: cdkeys(:)
-INTEGER(KIND=JPIM), INTENT(OUT) :: kng
+CHARACTER(LEN=*)  , INTENT(OUT) :: CDKEYS(:)
+INTEGER(KIND=JPIM), INTENT(OUT) :: KNG
 
-INTEGER(KIND=JPIM) :: ibufrid, isensor, ivarno, ilayer, iprod_type
-INTEGER(KIND=JPIM) :: is, js, ins
-REAL(KIND=JPRB)    :: zhook_handle
+INTEGER(KIND=JPIM) :: IBUFRID, ISENSOR, IVARNO, ILAYER, IPROD_TYPE
+INTEGER(KIND=JPIM) :: IS, JS, INS
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
-CHARACTER(LEN=*), PARAMETER :: myname = modname//' (find_groups)'
+CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (find_groups)'
 
-IF (LHOOK) CALL dr_hook('VARBC_TO3:FIND_GROUPS',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_TO3:FIND_GROUPS',0,ZHOOK_HANDLE)
 
 WRITE(NULOUT,'(a)') myname//': Looking for ozone data groups..'
 
 ! Find all satellite/sensor/varno combinations for this codetype 
 ! --------------------------------------------------------
-CALL find_sensors (ins)
+CALL FIND_SENSORS (INS)
 
 ! Return group descriptions for VarBC
 ! -----------------------------------
-kng = 0
-IF (lbc_to3 .AND. ins>0) THEN
+KNG = 0
+IF (LBC_TO3 .AND. INS>0) THEN
 
-  DO is = 1, ins  ! Look at each sensor
+  DO IS = 1, INS  ! Look at each sensor
 
-    ibufrid = YSENSORS(is)%nbufrid
-    isensor = YSENSORS(is)%nsensor
-    ivarno  = YSENSORS(is)%nvarno
-    iprod_type = YSENSORS(is)%nprod_type
-    DO js = 1, size(yconfig)     
-      IF (yconfig(js)%nsensor==isensor .AND. yconfig(js)%nvarno==ivarno &
-       & .AND. yconfig(js)%nprod_type==iprod_type .AND. yconfig(js)%nparam>0) THEN 
-        DO ilayer = 1, yconfig(js)%nlayers  ! Bias correction for each layer 
-          kng = kng + 1
-          IF (kng>size(cdkeys)) CALL ABOR1(myname//': Insufficient allocation.')
-          CALL encode_groupkey (cdkeys(kng), ibufrid, isensor, ilayer, ivarno, iprod_type)
+    IBUFRID = YSENSORS(IS)%NBUFRID
+    ISENSOR = YSENSORS(IS)%NSENSOR
+    IVARNO  = YSENSORS(IS)%NVARNO
+    IPROD_TYPE = YSENSORS(IS)%NPROD_TYPE
+    DO JS = 1, SIZE(YCONFIG)     
+      IF (YCONFIG(JS)%NSENSOR==ISENSOR .AND. YCONFIG(JS)%NVARNO==IVARNO &
+       & .AND. YCONFIG(JS)%NPROD_TYPE==IPROD_TYPE .AND. YCONFIG(JS)%NPARAM>0) THEN 
+        DO ILAYER = 1, YCONFIG(JS)%NLAYERS  ! Bias correction for each layer 
+          KNG = KNG + 1
+          IF (KNG>SIZE(CDKEYS)) CALL ABOR1(MYNAME//': Insufficient allocation.')
+          CALL ENCODE_GROUPKEY (CDKEYS(KNG), IBUFRID, ISENSOR, ILAYER, IVARNO, IPROD_TYPE)
         ENDDO
       ENDIF
     ENDDO
@@ -1194,12 +1284,12 @@ IF (lbc_to3 .AND. ins>0) THEN
 
 ENDIF
 
-IF (LHOOK) CALL dr_hook('VARBC_TO3:FIND_GROUPS',1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_TO3:FIND_GROUPS',1,ZHOOK_HANDLE)
 
-END SUBROUTINE find_groups
+END SUBROUTINE FIND_GROUPS
 !-----------------------------------------------------------------------------
 
-SUBROUTINE get_min ( cdkey, knparam, kbgstdv, pdfgdep )
+SUBROUTINE GET_MIN ( CDKEY, KNPARAM, KBGSTDV, PDFGDEP )
 
 !-----------------------------------------------------------------------
 !   get_min - Return parameters used in the minimisation for a particular 
@@ -1214,63 +1304,63 @@ SUBROUTINE get_min ( cdkey, knparam, kbgstdv, pdfgdep )
 !   Original    2008/03/01
 !-----------------------------------------------------------------------
 
-CHARACTER(LEN=*)  , INTENT(IN)  :: cdkey
-INTEGER(KIND=JPIM), INTENT(IN)  :: knparam
-INTEGER(KIND=JPIM), INTENT(OUT) :: kbgstdv
-REAL(KIND=JPRB)   , INTENT(OUT) :: pdfgdep
+CHARACTER(LEN=*)  , INTENT(IN)  :: CDKEY
+INTEGER(KIND=JPIM), INTENT(IN)  :: KNPARAM
+INTEGER(KIND=JPIM), INTENT(OUT) :: KBGSTDV
+REAL(KIND=JPRB)   , INTENT(OUT) :: PDFGDEP
 
-INTEGER(KIND=JPIM) :: js, jl, ibufrid, isensor, ivarno, ilayer, iprod_type, ierr
-REAL(KIND=JPRB)    :: zhook_handle
-LOGICAL            :: llmatch
+INTEGER(KIND=JPIM) :: JS, JL, IBUFRID, ISENSOR, IVARNO, ILAYER, IPROD_TYPE, IERR
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+LOGICAL            :: LLMATCH
 
-CHARACTER(LEN=*), PARAMETER :: myname = modname//' (get_min)'
+CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (get_min)'
 
-IF (LHOOK) CALL dr_hook('VARBC_TO3:GET_MIN',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_TO3:GET_MIN',0,ZHOOK_HANDLE)
 
-CALL decode_groupkey (cdkey, ibufrid, isensor, ilayer, ivarno, iprod_type, ierr)
+CALL DECODE_GROUPKEY (CDKEY, IBUFRID, ISENSOR, ILAYER, IVARNO, IPROD_TYPE, IERR)
 
-llmatch = .false.    
-DO js = 1, size(yconfig)
-  IF (yconfig(js)%nsensor==isensor .AND. yconfig(js)%nvarno==ivarno &
-    & .AND. yconfig(js)%nprod_type==iprod_type) THEN
-    kbgstdv = yconfig(js)%nbgstdv
-    DO jl = 1, yconfig(js)%nlayers 
-      IF (jl==ilayer) THEN
-        pdfgdep = yconfig(js)%dfgdep(jl)
-        llmatch = .true.
+LLMATCH = .FALSE.    
+DO JS = 1, SIZE(YCONFIG)
+  IF (YCONFIG(JS)%NSENSOR==ISENSOR .AND. YCONFIG(JS)%NVARNO==IVARNO &
+    & .AND. YCONFIG(JS)%NPROD_TYPE==IPROD_TYPE) THEN
+    KBGSTDV = YCONFIG(JS)%NBGSTDV
+    DO JL = 1, YCONFIG(JS)%NLAYERS 
+      IF (JL==ILAYER) THEN
+        PDFGDEP = YCONFIG(JS)%DFGDEP(JL)
+        LLMATCH = .TRUE.
       ENDIF
     ENDDO
     EXIT
   ENDIF
 ENDDO
 
-IF (.NOT. llmatch) CALL ABOR1(myname//': No match.')
+IF (.NOT. LLMATCH) CALL ABOR1(MYNAME//': No match.')
 
-IF (LHOOK) CALL dr_hook('VARBC_TO3:GET_MIN',1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_TO3:GET_MIN',1,ZHOOK_HANDLE)
 
-END SUBROUTINE get_min
+END SUBROUTINE GET_MIN
 !-----------------------------------------------------------------------------
 
-SUBROUTINE find_sensors (kns)
+SUBROUTINE FIND_SENSORS (KNS)
 
-INTEGER(KIND=JPIM), INTENT(OUT) :: kns
+INTEGER(KIND=JPIM), INTENT(OUT) :: KNS
 
-INTEGER(KIND=JPIM) :: ibufrid, is, isensor, ivarno, iprod_type, ipt
-INTEGER(KIND=JPIM) :: iret, info(1), ic, j
-REAL(KIND=JPRB)    :: zinfo(0)
-REAL(KIND=JPRB)    :: zhook_handle
+INTEGER(KIND=JPIM) :: IBUFRID, IS, ISENSOR, IVARNO, IPROD_TYPE, IPT
+INTEGER(KIND=JPIM) :: IRET, INFO(1), IC, J
+REAL(KIND=JPRB)    :: ZINFO(0)
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
-CHARACTER(LEN=*), PARAMETER :: myname = modname//' (find_sensors)'
+CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (find_sensors)'
 
 
 #include "openmp_obs.h"
 
-IF (LHOOK) CALL dr_hook('VARBC_TO3:FIND_SENSORS',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_TO3:FIND_SENSORS',0,ZHOOK_HANDLE)
 
 WRITE(NULOUT,'(a)') &
  &   myname//': Checking ODB for available bufrid/sensor/varno combinations'
 
-CALL getdb('GETSATID_RESAT', 0, iret, info, 0, zinfo, 0, &
+CALL GETDB('GETSATID_RESAT', 0, IRET, INFO, 0, ZINFO, 0, &
           & -1, -1, -1, -1, -1, -1)  
 ! ROBSU(:,MDB_SATID_AT_SAT   ) contains bufrid
 ! ROBSU(:,MDBSSIA            ) contains sensor
@@ -1278,98 +1368,98 @@ CALL getdb('GETSATID_RESAT', 0, iret, info, 0, zinfo, 0, &
 ! ROBSU(:,MDBRESATPT           ) contains product type
 ! ROBSU(:,MDBAERSTF            ) contains surface type
 
-ic = 0
-DO is = 1, size(yconfig) ! For each sensor, ..
-  isensor = yconfig(is)%nsensor
-  ivarno  = yconfig(is)%nvarno
-  ipt     = yconfig(is)%nprod_type
-  ibufrid = -1
-  iprod_type = -1
-  DO j = 1, NROWS_ROBSU ! .. find all distinct bufrid's
-    IF (ROBSU(j,MDBSSIA            )/=isensor) CYCLE
+IC = 0
+DO IS = 1, SIZE(YCONFIG) ! For each sensor, ..
+  ISENSOR = YCONFIG(IS)%NSENSOR
+  IVARNO  = YCONFIG(IS)%NVARNO
+  IPT     = YCONFIG(IS)%NPROD_TYPE
+  IBUFRID = -1
+  IPROD_TYPE = -1
+  DO J = 1, NROWS_ROBSU ! .. find all distinct bufrid's
+    IF (ROBSU(J,MDBSSIA            )/=ISENSOR) CYCLE
     
-    IF (ROBSU(j,MDB_SATID_AT_SAT) == ibufrid .AND. ROBSU(j,MDBRESATPT) == iprod_type) CYCLE ! duplicate
-    IF (ROBSU(j,MDBVNM)   /= ivarno ) CYCLE ! avoid variable numbers not wanted
-    IF (ROBSU(j,MDBRESATPT) /= ipt ) CYCLE    ! avoid data type no longer available in ODB 
-    ibufrid = ROBSU(j,MDB_SATID_AT_SAT)
-    iprod_type = ROBSU(j,MDBRESATPT)   
-    ic = ic + 1
-    IF (ic>jpmxns) &
-      & CALL ABOR1(myname//': Insufficient allocation - increase jpmxnsAT')
-    YSENSORS(ic)%NBUFRID = ibufrid
-    YSENSORS(ic)%NSENSOR = isensor
-    YSENSORS(ic)%NVARNO  = ivarno
-    YSENSORS(ic)%NPROD_TYPE = iprod_type
+    IF (ROBSU(J,MDB_SATID_AT_SAT) == IBUFRID .AND. ROBSU(J,MDBRESATPT) == IPROD_TYPE) CYCLE ! duplicate
+    IF (ROBSU(J,MDBVNM)   /= IVARNO ) CYCLE ! avoid variable numbers not wanted
+    IF (ROBSU(J,MDBRESATPT) /= IPT ) CYCLE    ! avoid data type no longer available in ODB 
+    IBUFRID = ROBSU(J,MDB_SATID_AT_SAT)
+    IPROD_TYPE = ROBSU(J,MDBRESATPT)   
+    IC = IC + 1
+    IF (IC>JPMXNS) &
+      & CALL ABOR1(MYNAME//': Insufficient allocation - increase jpmxnsAT')
+    YSENSORS(IC)%NBUFRID = IBUFRID
+    YSENSORS(IC)%NSENSOR = ISENSOR
+    YSENSORS(IC)%NVARNO  = IVARNO
+    YSENSORS(IC)%NPROD_TYPE = IPROD_TYPE
     WRITE(NULOUT,'(4(a,i0))') myname//': bufrid=', ibufrid, ' sensor=', isensor, &
       & ' varno=', ivarno, ' prod_type=', iprod_type
   ENDDO
 ENDDO
-kns = ic
+KNS = IC
 
-CALL putdb('GETSATID_RESAT', 0, iret, info, 0, zinfo, 0)
+CALL PUTDB('GETSATID_RESAT', 0, IRET, INFO, 0, ZINFO, 0)
 
-IF (LHOOK) CALL dr_hook('VARBC_TO3:FIND_SENSORS',1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_TO3:FIND_SENSORS',1,ZHOOK_HANDLE)
 
 #include "openmp_obs_undef.h"
 
-END SUBROUTINE find_sensors
+END SUBROUTINE FIND_SENSORS
 !-----------------------------------------------------------------------------
 
-SUBROUTINE get_predictors (cdkey, knparam, &
-                         & kpredcs, pparams, ldreset, kcstart, pdfgdep, pqcparms)
+SUBROUTINE GET_PREDICTORS (CDKEY, KNPARAM, &
+                         & KPREDCS, PPARAMS, LDRESET, KCSTART, PDFGDEP, PQCPARMS)
 
 ! Return list of predictors, a-priori parameter values, ..
  
-CHARACTER(LEN=*)  , INTENT(IN)  :: cdkey
-INTEGER(KIND=JPIM), INTENT(OUT) :: knparam, kcstart
-LOGICAL           , INTENT(OUT) :: ldreset
-INTEGER(KIND=JPIM), INTENT(OUT) :: kpredcs(jpmxnp)
-REAL(KIND=JPRB)   , INTENT(OUT) :: pparams(jpmxnp)
-REAL(KIND=JPRB)   , INTENT(OUT) :: pdfgdep
-REAL(KIND=JPRB)   , INTENT(OUT) :: pqcparms(jpmxnqc)
+CHARACTER(LEN=*)  , INTENT(IN)  :: CDKEY
+INTEGER(KIND=JPIM), INTENT(OUT) :: KNPARAM, KCSTART
+LOGICAL           , INTENT(OUT) :: LDRESET
+INTEGER(KIND=JPIM), INTENT(OUT) :: KPREDCS(JPMXNPARAM)
+REAL(KIND=JPRB)   , INTENT(OUT) :: PPARAMS(JPMXNPARAM)
+REAL(KIND=JPRB)   , INTENT(OUT) :: PDFGDEP
+REAL(KIND=JPRB)   , INTENT(OUT) :: PQCPARMS(JPMXNQCPARMS)
 
-CHARACTER(LEN=*), PARAMETER :: myname = modname//' (get_predictors)'
+CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (get_predictors)'
 
-LOGICAL            :: llmatch
-INTEGER(KIND=JPIM) :: ibufrid, isensor, ilayer, ivarno, iprod_type, ierr, js, jl
-REAL(KIND=JPRB)    :: zhook_handle
+LOGICAL            :: LLMATCH
+INTEGER(KIND=JPIM) :: IBUFRID, ISENSOR, ILAYER, IVARNO, IPROD_TYPE, IERR, JS, JL
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
-IF (LHOOK) CALL dr_hook('VARBC_TO3:GET_PREDICTORS',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_TO3:GET_PREDICTORS',0,ZHOOK_HANDLE)
 
-CALL decode_groupkey (cdkey, ibufrid, isensor, ilayer, ivarno, iprod_type, ierr)
+CALL DECODE_GROUPKEY (CDKEY, IBUFRID, ISENSOR, ILAYER, IVARNO, IPROD_TYPE, IERR)
 
-llmatch = .false.
-IF (ierr==0) THEN
-  DO js = 1, size(yconfig)
-    IF (yconfig(js)%nsensor==isensor .AND. yconfig(js)%nvarno==ivarno &
-      & .AND. yconfig(js)%nprod_type==iprod_type) THEN
-      knparam           = yconfig(js)%nparam
-      kpredcs(1:knparam) = yconfig(js)%npredcs(1:knparam)
-      pparams(1:knparam) = yconfig(js)%zparams(1:knparam) 
-      kcstart           = yconfig(js)%ncstart
-      pqcparms(1:jpmxnqc)= yconfig(js)%qcparms(1:jpmxnqc)
-      ldreset           = yconfig(js)%lreset
-      DO jl = 1, yconfig(js)%nlayers 
-        IF (jl==ilayer) THEN
-          pdfgdep = yconfig(js)%dfgdep(jl)
-          llmatch   = .true.
+LLMATCH = .FALSE.
+IF (IERR==0) THEN
+  DO JS = 1, SIZE(YCONFIG)
+    IF (YCONFIG(JS)%NSENSOR==ISENSOR .AND. YCONFIG(JS)%NVARNO==IVARNO &
+      & .AND. YCONFIG(JS)%NPROD_TYPE==IPROD_TYPE) THEN
+      KNPARAM           = YCONFIG(JS)%NPARAM
+      KPREDCS(1:KNPARAM) = YCONFIG(JS)%NPREDCS(1:KNPARAM)
+      PPARAMS(1:KNPARAM) = YCONFIG(JS)%ZPARAMS(1:KNPARAM) 
+      KCSTART           = YCONFIG(JS)%NCSTART
+      PQCPARMS(1:JPMXNQCPARMS)= YCONFIG(JS)%QCPARMS(1:JPMXNQCPARMS)
+      LDRESET           = YCONFIG(JS)%LRESET
+      DO JL = 1, YCONFIG(JS)%NLAYERS 
+        IF (JL==ILAYER) THEN
+          PDFGDEP = YCONFIG(JS)%DFGDEP(JL)
+          LLMATCH   = .TRUE.
         ENDIF
       ENDDO
       EXIT   
     ENDIF
   ENDDO
 ELSE
-  knparam = 0
+  KNPARAM = 0
 ENDIF
 
 !IF (.NOT. llmatch) CALL ABOR1(myname//': No match.')
 
-IF (LHOOK) CALL dr_hook('VARBC_TO3:GET_PREDICTORS',1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_TO3:GET_PREDICTORS',1,ZHOOK_HANDLE)
 
-END SUBROUTINE get_predictors
+END SUBROUTINE GET_PREDICTORS
 !-----------------------------------------------------------------------------
 
-SUBROUTINE set_varbcix (cdkeys, kix, kng)
+SUBROUTINE SET_VARBCIX (CDKEYS, KIX, KNG)
 
 !-----------------------------------------------------------------------
 !   set_varbcix - Set VarBC group indices in ODB
@@ -1384,22 +1474,22 @@ SUBROUTINE set_varbcix (cdkeys, kix, kng)
 !   R. Dragani  2011/03/29  Accept variable pressure layers
 !-----------------------------------------------------------------------
 
-INTEGER(KIND=JPIM), INTENT(IN) :: kng
-INTEGER(KIND=JPIM), INTENT(IN) :: kix(kng)
-CHARACTER(LEN=*)  , INTENT(IN) :: cdkeys(kng)
+INTEGER(KIND=JPIM), INTENT(IN) :: KNG
+INTEGER(KIND=JPIM), INTENT(IN) :: KIX(KNG)
+CHARACTER(LEN=*)  , INTENT(IN) :: CDKEYS(KNG)
 
-INTEGER(KIND=JPIM) :: iret, ilen, jg, info(1), jobs, jlev, jinst, iinst
-INTEGER(KIND=JPIM) :: ibufrid, isensor, ilayer, ivarno, iprod_type, ierr
-REAL(KIND=JPRB)    :: zinfo(0), zhook_handle
-INTEGER(KIND=JPIM) :: iminloc_ptop(jpmxnl), iminloc_pbot(jpmxnl), iminloc
+INTEGER(KIND=JPIM) :: IRET, ILEN, JG, INFO(1), JOBS, JLEV, JINST, IINST
+INTEGER(KIND=JPIM) :: IBUFRID, ISENSOR, ILAYER, IVARNO, IPROD_TYPE, IERR
+REAL(KIND=JPRB)    :: ZINFO(0), ZHOOK_HANDLE
+INTEGER(KIND=JPIM) :: IMINLOC_PTOP(JPMXNL), IMINLOC_PBOT(JPMXNL), IMINLOC
 INTEGER(KIND=JPIM) :: III(1)
 
-CHARACTER(LEN=*), PARAMETER :: myname = modname//' (set_varbcix)'
+CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (set_varbcix)'
 
 
 #include "openmp_obs.h"
 
-IF (LHOOK) CALL dr_hook('VARBC_TO3:SET_VARBCIX',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_TO3:SET_VARBCIX',0,ZHOOK_HANDLE)
 
 WRITE (NULOUT,'(/,a)') myname//': Setting VarBC group indices (varbc_ix@body) in ODB'
 
@@ -1408,85 +1498,105 @@ CALL GETDB('VARBC_TO3',0,iret,info,0,zinfo,0, -1, -1, -1, -1, -1, -1)
 ! ROBODY(:,MDBPPP           ) contains top pressure level (vertco_ref_1)
 ! ROBODY(:,MDBPRL           ) contains bottom pressure level (vertco_ref_2)
 
-iminloc_ptop(:)=0
-iminloc_pbot(:)=0
-iminloc=0
+IMINLOC_PTOP(:)=0
+IMINLOC_PBOT(:)=0
+IMINLOC=0
 
-ilen = iret
-DO jg = 1, kng
+ILEN = IRET
+DO JG = 1, KNG
 
-  CALL decode_groupkey (cdkeys(jg), ibufrid, isensor, ilayer, ivarno, iprod_type, ierr)
+  CALL DECODE_GROUPKEY (CDKEYS(JG), IBUFRID, ISENSOR, ILAYER, IVARNO, IPROD_TYPE, IERR)
 
-  DO jobs = 1, ilen
+  DO JOBS = 1, ILEN
 
 ! AOD  and fine mode AOD (RAO, varno = 176) specifications (no iprod_type and levels)
-   IF( ivarno == 174) THEN
+   IF( IVARNO == 174) THEN
 
-     IF (ROBHDR(jobs,MDB_SATID_AT_SAT) == ibufrid .AND. &
-       & ROBHDR(jobs,MDBSSIA         ) == isensor .AND. &
-       & ROBODY(MLNKH2B(jobs),MDBVNM)==ivarno) THEN
-          ROBODY(MLNKH2B(jobs),MDB_VARBC_IX_AT_BODY) = kix(jg)
+     IF (ROBHDR(JOBS,MDB_SATID_AT_SAT) == IBUFRID .AND. &
+       & ROBHDR(JOBS,MDBSSIA         ) == ISENSOR .AND. &
+       & ROBODY(MLNKH2B(JOBS),MDBVNM)==IVARNO) THEN
+          ROBODY(MLNKH2B(JOBS),MDB_VARBC_IX_AT_BODY) = KIX(JG)
      ENDIF
 
-   ELSEIF(ivarno == 176) THEN
+   ELSEIF(IVARNO == 176) THEN
 
-     IF (ROBHDR(jobs,MDB_SATID_AT_SAT) == ibufrid .AND. &
-       & ROBHDR(jobs,MDBSSIA         ) == isensor ) THEN
+     IF (ROBHDR(JOBS,MDB_SATID_AT_SAT) == IBUFRID .AND. &
+       & ROBHDR(JOBS,MDBSSIA         ) == ISENSOR ) THEN
 
-       DO jlev = MLNKH2B(jobs), MLNKH2B(jobs+1)-1
-         IF (ROBODY(jlev,MDBVNM)==ivarno) THEN
-          ROBODY(jlev,MDB_VARBC_IX_AT_BODY) = kix(jg)
+       DO JLEV = MLNKH2B(JOBS), MLNKH2B(JOBS+1)-1
+         IF (ROBODY(JLEV,MDBVNM)==IVARNO) THEN
+          ROBODY(JLEV,MDB_VARBC_IX_AT_BODY) = KIX(JG)
          ENDIF
        ENDDO
 
      ENDIF
 
-   ELSE
+! LBS specifications (no iprod_type)
+   ELSEIF(IVARNO == 222) THEN
 
-     IF (ROBHDR(jobs,MDB_SATID_AT_SAT) == ibufrid .AND. &
-       & ROBHDR(jobs,MDBSSIA         ) == isensor .AND. &
-       & ROBHDR(jobs,MDBRESATPT        ) == iprod_type      ) THEN
+     IF (ROBHDR(JOBS,MDB_SATID_AT_SAT) == IBUFRID .AND. &
+       & ROBHDR(JOBS,MDBSSIA         ) == ISENSOR ) THEN
 
-       do jinst=1,jconfig
-         if (yconfig(jinst)%nsensor==isensor .AND. yconfig(jinst)%nvarno==ivarno  &
-             & .AND. yconfig(jinst)%nprod_type==iprod_type) iinst=jinst
-       enddo
-       
-       DO jlev = MLNKH2B(jobs), MLNKH2B(jobs+1)-1
+       DO JINST=1,JCONFIG
+         IF (YCONFIG(JINST)%NSENSOR==ISENSOR .AND. YCONFIG(JINST)%NVARNO==IVARNO  &
+             & .AND. YCONFIG(JINST)%NPROD_TYPE==IPROD_TYPE) IINST=JINST
+       ENDDO
+
+       DO JLEV = MLNKH2B(JOBS), MLNKH2B(JOBS+1)-1
 
 ! Cycle if the top and bottom pressures of a layer are negative in ODB.
-          IF (ROBODY(jlev,MDBPRL) < 0. .OR. ROBODY(jlev,MDBPPP) < 0.) CYCLE
+          IF (ROBODY(JLEV,MDBPRL) < 0. .OR. ROBODY(JLEV,MDBPPP) < 0.) CYCLE
+
+          III=MINLOC(ABS(ROBODY(JLEV,MDBPPP)-YCONFIG(IINST)%PRESS_TOP(1:YCONFIG(IINST)%NLAYERS)))
+          IMINLOC_PTOP(1:YCONFIG(IINST)%NLAYERS)= III(1)
+          III=MINLOC(ABS(ROBODY(JLEV,MDBPRL)-YCONFIG(IINST)%PRESS_BOTTOM(1:YCONFIG(IINST)%NLAYERS)))
+          IMINLOC_PBOT(1:YCONFIG(IINST)%NLAYERS)= III(1)
+          IMINLOC=MIN(IMINLOC_PTOP(1),IMINLOC_PBOT(1))
+
+          IF (IMINLOC==ILAYER .AND. ROBODY(JLEV,MDBVNM)==IVARNO)  THEN
+             ROBODY(JLEV,MDB_VARBC_IX_AT_BODY) = KIX(JG)
+          ENDIF
+       ENDDO
+     ENDIF
+
+   ELSE
+
+     IF (ROBHDR(JOBS,MDB_SATID_AT_SAT) == IBUFRID .AND. &
+       & ROBHDR(JOBS,MDBSSIA         ) == ISENSOR .AND. &
+       & ROBHDR(JOBS,MDBRESATPT        ) == IPROD_TYPE      ) THEN
+
+       DO JINST=1,JCONFIG
+         IF (YCONFIG(JINST)%NSENSOR==ISENSOR .AND. YCONFIG(JINST)%NVARNO==IVARNO  &
+             & .AND. YCONFIG(JINST)%NPROD_TYPE==IPROD_TYPE) IINST=JINST
+       ENDDO
+       
+       DO JLEV = MLNKH2B(JOBS), MLNKH2B(JOBS+1)-1
+
+! Cycle if the top and bottom pressures of a layer are negative in ODB.
+          IF (ROBODY(JLEV,MDBPRL) < 0. .OR. ROBODY(JLEV,MDBPPP) < 0.) CYCLE
 !         iminloc_ptop(1:yconfig(iinst)%nlayers)= &
 !             &  minloc(abs(ROBODY(jlev,MDBPPP)-yconfig(iinst)%press_top(:)))
 !         iminloc_pbot(1:yconfig(iinst)%nlayers)= &
 !             &  minloc(abs(ROBODY(jlev,MDBPRL)-yconfig(iinst)%press_bottom(:)))
 
-          III=minloc(abs(ROBODY(jlev,MDBPPP)-yconfig(iinst)%press_top(:)))
+          III=MINLOC(ABS(ROBODY(JLEV,MDBPPP)-YCONFIG(IINST)%PRESS_TOP(1:YCONFIG(IINST)%NLAYERS)))
 
-          iminloc_ptop(1:yconfig(iinst)%nlayers)= III(1)
+          IMINLOC_PTOP(1:YCONFIG(IINST)%NLAYERS)= III(1)
 
-          III=minloc(abs(ROBODY(jlev,MDBPRL)-yconfig(iinst)%press_bottom(:)))
+          III=MINLOC(ABS(ROBODY(JLEV,MDBPRL)-YCONFIG(IINST)%PRESS_BOTTOM(1:YCONFIG(IINST)%NLAYERS)))
 
-          iminloc_pbot(1:yconfig(iinst)%nlayers)= III(1)
+          IMINLOC_PBOT(1:YCONFIG(IINST)%NLAYERS)= III(1)
 
-          iminloc=min(iminloc_ptop(1),iminloc_pbot(1))
-          IF (iminloc==ilayer .AND. ROBODY(jlev,MDBVNM)==ivarno)  THEN 
+          IMINLOC=MIN(IMINLOC_PTOP(1),IMINLOC_PBOT(1))
+          IF (IMINLOC==ILAYER .AND. ROBODY(JLEV,MDBVNM)==IVARNO)  THEN 
 
-                 ROBODY(jlev,MDB_VARBC_IX_AT_BODY) = kix(jg)
+                 ROBODY(JLEV,MDB_VARBC_IX_AT_BODY) = KIX(JG)
      
-!          if (isensor==161 .OR. isensor==175 .OR. isensor==394) then
-!              print*,'LAYERS:',TRIM(cdkeys(jg)),ilayer,' ',iminloc,' ', &
-!        & yconfig(iinst)%press_top(iminloc),' ',yconfig(iinst)%press_bottom(iminloc)
-!             print*,'  ',ROBODY(jlev,MDBPPP),ROBODY(jlev,MDBPRL)
-!           print*,'    ',abs(ROBODY(jlev,MDBPPP) - yconfig(iinst)%press_top(iminloc)), &
-!        & abs(ROBODY(jlev,MDBPRL) - yconfig(iinst)%press_bottom(iminloc))
-!          endif   
-
           ENDIF
        ENDDO
      ENDIF
 
-   ENDIF ! if on ivarno = 174 (AOD) or ivarno = 176 (RAO)
+   ENDIF ! if on ivarno = 174 (AOD) or ivarno = 176 (RAO) or ivarno=222 (LBS)
 
 
   ENDDO
@@ -1497,11 +1607,11 @@ ENDDO
 
 CALL PUTDB('VARBC_TO3',0,iret,info,0,zinfo,0)
 
-IF (LHOOK) CALL dr_hook('VARBC_TO3:SET_VARBCIX',1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_TO3:SET_VARBCIX',1,ZHOOK_HANDLE)
 
 #include "openmp_obs_undef.h"
 
-END SUBROUTINE set_varbcix
+END SUBROUTINE SET_VARBCIX
 !-----------------------------------------------------------------------------
 
 END MODULE VARBC_TO3

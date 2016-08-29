@@ -1,24 +1,34 @@
-SUBROUTINE INTERP_OBS(KMASK,PGRID,PLAT,PLON,PSLOT,POBS,KNOBS,KNLEVS,KNVARS,PPRES)
+SUBROUTINE INTERP_OBS(YDDIM,KMASK,PGRID,PLAT,PLON,PSLOT,POBS,KNOBS,KNLEVS,KNVARS,PPRES)
+
 !**** *INTERP_OBS*  - Interpolator to obs space (for obs error correlations)
+
 !     Purpose.
 !     --------
 !          Interpolates in space and time from PGRID(NGPTOT,NACTIM*KNLEVS,KNVARS) to POBS
+
 !     Author.
 !     -------
 !        Gabor Radnoti  *ECMWF*
+!        Original   : 2006-August-15
+
 !     Modifications.
 !     --------------
-!        Original   : 2006-August-15
+!      K. Yessad (July 2014): Move some variables.
+! -----------------------------------------------------------------------------------------
+
+USE YOMDIM   , ONLY : TDIM
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMDIM   , ONLY : NDGLG
-USE YOMDYN   , ONLY : TSTEP
 USE YOMCST   , ONLY : RPI
-USE YOMCT0   , ONLY : NSTART, NSTOP
+USE YOMRIP   , ONLY : YRRIP
 USE YOMDIMO  , ONLY : NACTIM
-USE YOMCOSJO , ONLY : OBSCOR_P_UPPER, OBSCOR_P_LOWER, OBSCOR_AUTO_COR, &
+USE YOMCOSJO , ONLY : OBSCOR_P_UPPER, OBSCOR_P_LOWER, OBSCOR_AUTO_COR,&
    & OBSCOR_GRID_DEF, NACTIM_START, NACTIM_END
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+! -----------------------------------------------------------------------------------------
+
 IMPLICIT NONE
+TYPE(TDIM) , INTENT(INOUT) :: YDDIM
 INTEGER(KIND=JPIM),INTENT(IN) :: KMASK
 INTEGER(KIND=JPIM),INTENT(IN) :: KNOBS
 INTEGER(KIND=JPIM),INTENT(IN) :: KNLEVS
@@ -29,6 +39,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PLON(KNOBS)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLOT(KNOBS)
 REAL(KIND=JPRB)   ,OPTIONAL, INTENT(IN)    :: PPRES(KNOBS)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: POBS(KNVARS*KNOBS)
+
+! -----------------------------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: Z_TSLOT_LEN,ZALPHA, ZNORM
 REAL(KIND=JPRB) :: ZLON0E(OBSCOR_GRID_DEF%NDGLG), ZDLONE(OBSCOR_GRID_DEF%NDGLG), ZLATE(OBSCOR_GRID_DEF%NDGLG)
 REAL(KIND=JPRB) :: ZGRIDG(OBSCOR_GRID_DEF%NGPTOTG,KNLEVS,2)  ! indices are: (point,level,var)
@@ -40,11 +53,20 @@ INTEGER(KIND=JPIM) ::  ILOENG(OBSCOR_GRID_DEF%NDGLG)
 INTEGER(KIND=JPIM) :: IMYOBS(KNOBS)
 LOGICAL :: LLPRES
 
+! -----------------------------------------------------------------------------------------
+
 #include "suhifce.intfb.h"
 
+! -----------------------------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('INTERP_OBS',0,ZHOOK_HANDLE)
-call gstats(307,0)
-call flush(77)
+ASSOCIATE(NDGLG=>YDDIM%NDGLG, &
+ & NSTART=>YRRIP%NSTART, NSTOP=>YRRIP%NSTOP, TSTEP=>YRRIP%TSTEP)
+
+! -----------------------------------------------------------------------------------------
+
+CALL GSTATS(307,0)
+CALL FLUSH(77)
 IACTIM=NACTIM_END(KMASK)-NACTIM_START(KMASK)+1
 LLPRES=PRESENT(PPRES)
 ZLON0E(:) = 0.0_JPRB
@@ -124,6 +146,9 @@ DO JSLOT = 1,IACTIM
     ENDIF
   ENDDO ! JOBS
 ENDDO ! JSLOT
-call gstats(307,1)
+CALL GSTATS(307,1)
+
+! -----------------------------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('INTERP_OBS',1,ZHOOK_HANDLE)
 END SUBROUTINE INTERP_OBS 

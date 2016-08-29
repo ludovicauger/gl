@@ -1,4 +1,4 @@
-SUBROUTINE WVRG2XF(P_ZFLOCAL,K_NWVFIELDS,KGPTOT,KPROMA)
+SUBROUTINE WVRG2XF(YDSURF,P_ZFLOCAL,K_NWVFIELDS,KGPTOT,KPROMA)
 
 !**** *WVRG2XF*  - stores charnock parameter into work array 
 
@@ -44,21 +44,20 @@ SUBROUTINE WVRG2XF(P_ZFLOCAL,K_NWVFIELDS,KGPTOT,KPROMA)
 !      M.Hamrud      01-Jul-2006  Revised surface fields
 !     ------------------------------------------------------------------
 
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE SURFACE_FIELDS_MIX   ,ONLY : SD_WS, YSD_WS
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TSURF), INTENT(INOUT) :: YDSURF
 INTEGER(KIND=JPIM),INTENT(IN)    :: K_NWVFIELDS 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P_ZFLOCAL(KGPTOT,K_NWVFIELDS) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGPTOT
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA
-
 !     ------------------------------------------------------------------
-
 INTEGER(KIND=JPIM) :: IFLD
 INTEGER(KIND=JPIM) :: IEND, IBL, IST, JROF, JSTGLO
 
@@ -66,6 +65,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('WVRG2XF',0,ZHOOK_HANDLE)
+ASSOCIATE(SD_WS=>YDSURF%SD_WS, YSD_WS=>YDSURF%YSD_WS)
 !     ------------------------------------------------------------------
 
 CALL GSTATS(1426,0)
@@ -86,5 +86,6 @@ ENDDO
 CALL GSTATS(1426,1)
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('WVRG2XF',1,ZHOOK_HANDLE)
 END SUBROUTINE WVRG2XF

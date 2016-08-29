@@ -1,4 +1,4 @@
- SUBROUTINE CHEM_INIT 
+ SUBROUTINE CHEM_INIT(YDGEOMETRY)
 
 !**   DESCRIPTION 
 !     ----------
@@ -30,18 +30,20 @@
 
 
 
-USE PARKIND1  ,ONLY : JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE CHEM_MIX, ONLY : CHEM_SCHEME
-USE YOMLUN   , ONLY : NULOUT 
-
+USE GEOMETRY_MOD , ONLY : GEOMETRY
+USE PARKIND1 , ONLY : JPRB, JPIM
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCHEM  , ONLY : YRCHEM
+USE YOM_YGFL , ONLY : YGFL
 IMPLICIT NONE
 
 !-----------------------------------------------------------------------
 !*       0.5   LOCAL VARIABLES
 !              ---------------
 
+TYPE(GEOMETRY), INTENT(INOUT)   :: YDGEOMETRY
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+INTEGER(KIND=JPIM)    :: ICC1, ICC2, ICC3, ICHEM
 
 !-----------------------------------------------------------------------
 !-----------------------------------------------------------------------
@@ -53,6 +55,10 @@ REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
 
 IF (LHOOK) CALL DR_HOOK('CHEM_INIT',0,ZHOOK_HANDLE)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(NCHEM=>YGFL%NCHEM, YCHEM=>YGFL%YCHEM, &
+ & CHEM_SCHEME=>YRCHEM%CHEM_SCHEME, IEXTR_FREE=>YRCHEM%IEXTR_FREE, &
+ & LCHEM_DIA=>YRCHEM%LCHEM_DIA)
 
 !*             Init chem scheme 
 !              ---------------
@@ -66,15 +72,13 @@ IF (LHOOK) CALL DR_HOOK('CHEM_INIT',0,ZHOOK_HANDLE)
 
       CASE ("decay")         
          
-      CALL SUVOLC  
+      CALL SUVOLC(YDGEOMETRY)
       
 !      CASE ("mozart")         
 !         
 !      CALL CHEM_INIT_MOZART
       
       CASE ("tm5")         
-
-      write(NULOUT,*)'DEBUG: CHEM-INIt 1.0'
     
       CALL TM5_CHEM_INI 
       
@@ -82,6 +86,33 @@ IF (LHOOK) CALL DR_HOOK('CHEM_INIT',0,ZHOOK_HANDLE)
 
     END SELECT 
 
+
+! Find un-used levels in extra arrays 
+IF (LCHEM_DIA) THEN       
+  ICC1=0
+  ICC2=0
+  ICC3=0
+  DO ICHEM=1,NCHEM
+  ! Find fields without surface emissions 
+    IF (.NOT. ( YCHEM(ICHEM)%IGRIBSFC > 0 .OR. TRIM(YCHEM(ICHEM)%CNAME) == 'CH4')) THEN 
+       ICC1=ICC1+1 
+       IEXTR_FREE(1,ICC1)  = ICHEM
+     ENDIF 
+  ! Find fields without dry dep 
+    IF( .NOT. YCHEM(ICHEM)%IGRIBDV > 0 ) THEN 
+       ICC2=ICC2+1 
+       IEXTR_FREE(2,ICC2)  = ICHEM
+     ENDIF 
+    ! Find fields without wetdep  
+    IF( .NOT. YCHEM(ICHEM)%HENRYA > 0  ) THEN 
+      ICC3=ICC3+1 
+      IEXTR_FREE(3,ICC3)  = ICHEM
+    ENDIF 
+  ENDDO 
+ENDIF
+
+END ASSOCIATE
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('CHEM_INIT',1,ZHOOK_HANDLE)
 END SUBROUTINE CHEM_INIT 
 

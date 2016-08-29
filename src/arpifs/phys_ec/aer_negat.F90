@@ -7,6 +7,7 @@ SUBROUTINE AER_NEGAT &
 !**** *AER_NEGAT* - AVOIDS NEGATIVE VALUES FOR AEROSOL CONCENTRATION.
 
 !     JJMorcrette  ECMWF 2005/08/16
+!     JJMorcrette  ECMWF 2005/08/16
 !     from QNEGAT by B.RITTER     E.C.M.W.F.     29/04/83.
 
 !     PURPOSE.
@@ -50,7 +51,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG
-USE YOEAERATM, ONLY : REPSCAER
+USE YOEAERATM, ONLY : YREAERATM
 
 IMPLICIT NONE
 
@@ -80,6 +81,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('AER_NEGAT',0,ZHOOK_HANDLE)
+ASSOCIATE(REPSCAER=>YREAERATM%REPSCAER)
 
 !*    COMPUTATIONAL CONSTANTS.
 !     ------------- ----------
@@ -101,6 +103,7 @@ DO JK=1,KLEV
     ZAEROLD(JL,JK)=PTAERO(JL,JK)
   ENDDO
  ENDDO
+
 
 !*         2.2      PRELIMINARY COMPUTATIONS FOR THE TOP LAYER.
 
@@ -143,5 +146,6 @@ DO JK=1,KLEV
 ENDDO
 
 !-------------------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('AER_NEGAT',1,ZHOOK_HANDLE)
 END SUBROUTINE AER_NEGAT

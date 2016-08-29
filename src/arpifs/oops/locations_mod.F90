@@ -12,40 +12,48 @@
 
 !> Handle locations for the IFS model
 
-module locations_mod
+MODULE LOCATIONS_MOD
 
-use parkind1, only : jpim
+USE PARKIND1, ONLY : JPIM
+USE YOMLOCS,  ONLY : TLOCS
 
-implicit none
-private
+IMPLICIT NONE
+PRIVATE
 
-public :: locations, locations_delete, locations_nobs
-
-! ------------------------------------------------------------------------------
-
-type :: locations
-  integer :: nnn
-end type locations
-
-! ------------------------------------------------------------------------------
-contains
-! ------------------------------------------------------------------------------
-
-subroutine locations_delete(self)
-implicit none
-type(locations), intent(inout) :: self
-self%nnn = 0
-end subroutine locations_delete
+PUBLIC :: LOCATIONS, LOCATIONS_DELETE, LOCATIONS_NOBS
 
 ! ------------------------------------------------------------------------------
 
-subroutine locations_nobs(self, kobs)
-implicit none
-type(locations), intent(in) :: self
-integer(kind=jpim), intent(out) :: kobs
-kobs=1
-end subroutine locations_nobs
+TYPE :: LOCATIONS
+INTEGER(KIND=JPIM), ALLOCATABLE :: NSTAPROFS(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: NTSLTPROF(:)
+TYPE(TLOCS),        ALLOCATABLE :: YLOCS(:) 
+END TYPE LOCATIONS
+
+! ------------------------------------------------------------------------------
+CONTAINS
+! ------------------------------------------------------------------------------
+
+SUBROUTINE LOCATIONS_DELETE(SELF)
+IMPLICIT NONE
+TYPE(LOCATIONS), INTENT(INOUT) :: SELF
+END SUBROUTINE LOCATIONS_DELETE
 
 ! ------------------------------------------------------------------------------
 
-end module locations_mod
+SUBROUTINE LOCATIONS_NOBS(SELF, KOBS)
+IMPLICIT NONE
+TYPE(LOCATIONS), INTENT(IN) :: SELF
+INTEGER(KIND=JPIM), INTENT(OUT) :: KOBS
+
+IF (ALLOCATED(SELF%YLOCS)) THEN
+  KOBS = SIZE(SELF%YLOCS)
+ELSE
+  KOBS = 0
+ENDIF
+
+END SUBROUTINE LOCATIONS_NOBS
+
+! ------------------------------------------------------------------------------
+
+END MODULE LOCATIONS_MOD

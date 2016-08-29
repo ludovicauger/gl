@@ -6,9 +6,13 @@ IMPLICIT NONE
 
 SAVE
 
+TYPE :: TDPHY
+
 !     ------------------------------------------------------------------
 
 !     DIMENSION DES TABLEAUX POINT DE GRILLE PHYSIQUE
+
+!     NCSS : number of deep soil layers
 
 !     NVXP : number of variables in the generic EXTRP.
 !     NVXP2: number of variables in the generic XTRP2.
@@ -24,6 +28,8 @@ SAVE
 !     NVEXTRDYN : number of extra-fields comming from the dynamics
 !     NVXTR2 : number of variables in the generic VEXTR2
 
+!     NVECOUT : number of model variable put out via passive DDH pathway
+
 !     NCEXTR : number of levels in the generic VEXTRA
 
 !     NTSV : nombre de types de vegetations.
@@ -35,6 +41,7 @@ SAVE
 !     LTPROF: .T. if more than 1 vertical layer in deep soil
 !     LDIRCLSMOD: L to take 2m model equivalent directly from input file
 
+INTEGER(KIND=JPIM) :: NCSS
 INTEGER(KIND=JPIM) :: NVXP
 INTEGER(KIND=JPIM) :: NVXP2
 INTEGER(KIND=JPIM) :: NCXP
@@ -43,9 +50,11 @@ INTEGER(KIND=JPIM) :: NCOM
 INTEGER(KIND=JPIM) :: NCSNEC
 INTEGER(KIND=JPIM) :: NTILES
 INTEGER(KIND=JPIM) :: NVEXTR
+INTEGER(KIND=JPIM) :: NVEXTRDI
 INTEGER(KIND=JPIM) :: NVEXTRRAD
 INTEGER(KIND=JPIM) :: NVEXTRDYN
 INTEGER(KIND=JPIM) :: NVXTR2
+INTEGER(KIND=JPIM) :: NVECOUT
 INTEGER(KIND=JPIM) :: NCEXTR
 INTEGER(KIND=JPIM) :: NVCLIS
 INTEGER(KIND=JPIM) :: NTOZ1D
@@ -54,5 +63,10 @@ INTEGER(KIND=JPIM) :: NTOZ3D
 INTEGER(KIND=JPIM) :: NTSSG
 LOGICAL            :: LTPROF
 LOGICAL            :: LDIRCLSMOD
+
+END TYPE TDPHY
+
+TYPE(TDPHY), POINTER :: YRDPHY => NULL()
+
 !     ------------------------------------------------------------------
 END MODULE YOMDPHY

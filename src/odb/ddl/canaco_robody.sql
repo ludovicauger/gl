@@ -20,10 +20,8 @@ CREATE VIEW canaco_robody AS
           fg_error,
           fg_depar,
           obsvalue,
-#ifdef CANARI
           mf_log_p,
           mf_stddev
-#endif
   FROM    index, hdr, body, errstat
   ORDERBY obstype, sortbox
 ;

@@ -1,4 +1,4 @@
-MODULE varbc_airep
+MODULE VARBC_AIREP
 !-----------------------------------------------------------------------
 !   VARBC_AIREP - Module for variational bias correction (temperature)
 
@@ -14,100 +14,99 @@ MODULE varbc_airep
 !   --------------
 !   Original    2008/10/01
 !   Paul Poli   2011/03/03  Specify quality control parameters, airep-only coldstart
+!   B Ingleby   2014/08/26  Add ACARSmr and TAMDAR
 !------------------------------------------------------------------------
 
-USE parkind1  , ONLY : JPIM, JPRB
-USE yomhook   , ONLY : LHOOK, DR_HOOK
-USE yomlun    , ONLY : NULOUT, NULNAM
-USE varbc_pred, ONLY : NPREDCS_AIREP, NQCPARMS
-USE varbc_table, ONLY: CSTART_ZERO
+USE PARKIND1  , ONLY : JPIM, JPRB
+USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
+USE YOMLUN    , ONLY : NULOUT, NULNAM
+USE VARBC_PRED, ONLY : JPMXNPARAM
+USE VARBC_TABLE, ONLY: CSTART_ZERO, JPMXNQCPARMS 
 
-USE yomdb
+USE YOMDB
 
 IMPLICIT NONE
 
 SAVE
 
 PRIVATE
-PUBLIC lbc_airep, lcoldstart_airep
-PUBLIC varbc_airep_config, varbc_airep_groups
-PUBLIC varbc_airep_varbcix, varbc_airep_pred
-PUBLIC varbc_airep_min, varbc_airep_groupdescr
+PUBLIC LBC_AIREP, LCOLDSTART_AIREP
+PUBLIC VARBC_AIREP_CONFIG, VARBC_AIREP_GROUPS
+PUBLIC VARBC_AIREP_VARBCIX, VARBC_AIREP_PRED
+PUBLIC VARBC_AIREP_MIN, VARBC_AIREP_GROUPDESCR
 
-INTERFACE varbc_airep_config
-  MODULE PROCEDURE config
-END INTERFACE varbc_airep_config
+INTERFACE VARBC_AIREP_CONFIG
+  MODULE PROCEDURE CONFIG
+END INTERFACE VARBC_AIREP_CONFIG
 
-INTERFACE varbc_airep_groups
-  MODULE PROCEDURE find_groups
-END INTERFACE varbc_airep_groups
+INTERFACE VARBC_AIREP_GROUPS
+  MODULE PROCEDURE FIND_GROUPS
+END INTERFACE VARBC_AIREP_GROUPS
 
-INTERFACE varbc_airep_groupdescr
-  MODULE PROCEDURE groupdescr
-END INTERFACE varbc_airep_groupdescr
+INTERFACE VARBC_AIREP_GROUPDESCR
+  MODULE PROCEDURE GROUPDESCR
+END INTERFACE VARBC_AIREP_GROUPDESCR
 
-INTERFACE varbc_airep_pred
-  MODULE PROCEDURE get_predictors
-END INTERFACE varbc_airep_pred
+INTERFACE VARBC_AIREP_PRED
+  MODULE PROCEDURE GET_PREDICTORS
+END INTERFACE VARBC_AIREP_PRED
 
-INTERFACE varbc_airep_varbcix
-  MODULE PROCEDURE set_varbcix
-END INTERFACE varbc_airep_varbcix
+INTERFACE VARBC_AIREP_VARBCIX
+  MODULE PROCEDURE SET_VARBCIX
+END INTERFACE VARBC_AIREP_VARBCIX
 
-INTERFACE varbc_airep_min
-  MODULE PROCEDURE get_min
-END INTERFACE varbc_airep_min
+INTERFACE VARBC_AIREP_MIN
+  MODULE PROCEDURE GET_MIN
+END INTERFACE VARBC_AIREP_MIN
 
-CHARACTER(LEN=*), PARAMETER :: modname = 'VarBC_AIREP'
+CHARACTER(LEN=*), PARAMETER :: MODNAME = 'VarBC_AIREP'
 
 ! Table for available satellite/sensor combinations 
 ! -------------------------------------------------
-INTEGER(KIND=JPIM), PARAMETER :: len_statid = 8   ! length of station id string in ODB
-TYPE type_sensors
-  CHARACTER(LEN=len_statid) :: ccstatid 
-  INTEGER(KIND=JPIM) :: nsensor 
-END TYPE type_sensors
+INTEGER(KIND=JPIM), PARAMETER :: LEN_STATID = 8   ! length of station id string in ODB
+TYPE TYPE_SENSORS
+  CHARACTER(LEN=LEN_STATID) :: CCSTATID 
+  INTEGER(KIND=JPIM) :: NSENSOR 
+END TYPE TYPE_SENSORS
 
-INTEGER(KIND=JPIM), PARAMETER :: jpmxns = 10000   ! max number of sat/sensor combinations
-TYPE(type_sensors) :: YSENSORS(1:jpmxns)
-
-INTEGER(KIND=JPIM), PARAMETER :: jpmxnp = SIZE(NPREDCS_AIREP) ! max number of parameters per group
-INTEGER(KIND=JPIM), PARAMETER :: jpmxnqc = NQCPARMS ! max number of quality control parameters
+INTEGER(KIND=JPIM), PARAMETER :: JPMXNS = 10000   ! max number of sat/sensor combinations
+TYPE(TYPE_SENSORS) :: YSENSORS(1:JPMXNS)
 
 ! Table for settings by instrument
 ! --------------------------------
-TYPE type_config
-  CHARACTER(LEN=20)  :: name              ! instrument name
-  INTEGER(KIND=JPIM) :: nsensor           ! sensor id
-  INTEGER(KIND=JPIM) :: nparam            ! number of parameters
-  INTEGER(KIND=JPIM) :: npredcs(jpmxnp)   ! list of predictors
-  LOGICAL            :: llconst(jpmxnp)   ! flags for constant parameters
-  REAL(KIND=JPRB)    :: zparams(jpmxnp)   ! a priori parameter values
-  REAL(KIND=JPRB)    :: dfgdep            ! histogram range, for estimating the mode
-  REAL(KIND=JPRB)    :: qcparms(jpmxnqc)  ! quality control parameters
-  INTEGER(KIND=JPIM) :: ncstart           ! cold start option
-  INTEGER(KIND=JPIM) :: nbgstdv           ! eqv #obs for background constraint
-  LOGICAL            :: lreset            ! flag to reset parameters
-  LOGICAL            :: llmode            ! flag for mode correction
-END TYPE type_config
+TYPE TYPE_CONFIG
+  CHARACTER(LEN=20)  :: NAME              ! instrument name
+  INTEGER(KIND=JPIM) :: NSENSOR           ! sensor id (=codetype)
+  INTEGER(KIND=JPIM) :: NPARAM            ! number of parameters
+  INTEGER(KIND=JPIM) :: NPREDCS(JPMXNPARAM)   ! list of predictors
+  LOGICAL            :: LLCONST(JPMXNPARAM)   ! flags for constant parameters
+  REAL(KIND=JPRB)    :: ZPARAMS(JPMXNPARAM)   ! a priori parameter values
+  REAL(KIND=JPRB)    :: DFGDEP            ! histogram range, for estimating the mode
+  REAL(KIND=JPRB)    :: QCPARMS(JPMXNQCPARMS)  ! quality control parameters
+  INTEGER(KIND=JPIM) :: NCSTART           ! cold start option
+  INTEGER(KIND=JPIM) :: NBGSTDV           ! eqv #obs for background constraint
+  LOGICAL            :: LRESET            ! flag to reset parameters
+END TYPE TYPE_CONFIG
 
 !-----------------------------------------------------------------------
 ! Namelist parameters
 !-----------------------------------------------------------------------
-TYPE(type_config)  :: yconfig(1:5)
-LOGICAL            :: lbc_airep, lcoldstart_airep
-LOGICAL            :: lbc_airct, lbc_codar, lbc_colba, lbc_amdar, lbc_acars
-INTEGER(KIND=JPIM) :: nbg_airct, nbg_codar, nbg_colba, nbg_amdar, nbg_acars
-LOGICAL            :: lconst             ! Keep all VarBC parameters fixed
-LOGICAL            :: lmode              ! Correct pdf mode rather than mean
-INTEGER(KIND=JPIM) :: ncstart_airep      ! Global cold start configuration
+TYPE(TYPE_CONFIG)  :: YCONFIG(1:6)
+LOGICAL            :: LBC_AIREP, LCOLDSTART_AIREP
+LOGICAL            :: LBC_AIRCT, LBC_CODAR, LBC_COLBA, LBC_AMDAR, LBC_ACARS, &
+                    & LBC_TAMDR
+INTEGER(KIND=JPIM) :: NBG_AIRCT, NBG_CODAR, NBG_COLBA, NBG_AMDAR, NBG_ACARS, &
+                    & NBG_TAMDR
+LOGICAL            :: LCONST             ! Keep all VarBC parameters fixed
+INTEGER(KIND=JPIM) :: NCSTART_AIREP      ! Global cold start configuration
 
-NAMELIST /NAMVARBC_AIREP/ yconfig, &
-                      & lbc_airep, &
-                      & lcoldstart_airep, &
-                      & lbc_airct, lbc_codar, lbc_colba, lbc_amdar, lbc_acars, &
-                      & nbg_airct, nbg_codar, nbg_colba, nbg_amdar, nbg_acars, &
-                      & lconst, lmode, ncstart_airep
+NAMELIST /NAMVARBC_AIREP/ YCONFIG, &
+                      & LBC_AIREP, &
+                      & LCOLDSTART_AIREP, &
+                      & LBC_AIRCT, LBC_CODAR, LBC_COLBA, LBC_AMDAR, LBC_ACARS, &
+                      & NBG_AIRCT, NBG_CODAR, NBG_COLBA, NBG_AMDAR, NBG_ACARS, &
+                      & LBC_TAMDR, NBG_TAMDR, &
+                      & LCONST, NCSTART_AIREP
 !-----------------------------------------------------------------------
 
 #include "getdb.h"
@@ -120,7 +119,7 @@ NAMELIST /NAMVARBC_AIREP/ yconfig, &
 CONTAINS
 ! ========
 
-SUBROUTINE config
+SUBROUTINE CONFIG
 
 !-----------------------------------------------------------------------
 !   config - Configure VarBC for AIREP data
@@ -138,166 +137,168 @@ SUBROUTINE config
 !   Original    2008/03/01
 !-----------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: is
-REAL(KIND=JPRB)    :: zhook_handle
+INTEGER(KIND=JPIM) :: IS
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
-CHARACTER(LEN=*), PARAMETER :: myname = modname//' (config)'
+CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (config)'
 
-IF (LHOOK) CALL dr_hook('VARBC_AIREP:CONFIG',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_AIREP:CONFIG',0,ZHOOK_HANDLE)
 
 WRITE(NULOUT,'(/,a)') myname//': Configuring AIREP VarBC'
 
-DO is = 1, SIZE(yconfig,1)
-  yconfig(is)%nparam       = 3  
-  yconfig(is)%npredcs(:)   = NPREDCS_AIREP ! p0
-  yconfig(is)%zparams(:)   = 0.0_JPRB      ! a priori parameter estimates
-  yconfig(is)%llconst(:)   = .false.       ! keep this parameter fixed
-  yconfig(is)%qcparms      = (/999.0_JPRB,30.0_JPRB/)  ! quality control parameters
-  yconfig(is)%nbgstdv      = 0             ! background constraint
-  yconfig(is)%llmode       = .false.       ! correct mode of pdf, rather than mean
+DO IS = 1, SIZE(YCONFIG,1)
+  YCONFIG(IS)%NPARAM       = 3  
+  YCONFIG(IS)%NPREDCS(1:3) = (/0,25,26/)
+  YCONFIG(IS)%ZPARAMS(:)   = 0.0_JPRB      ! a priori parameter estimates
+  YCONFIG(IS)%LLCONST(:)   = .FALSE.       ! keep this parameter fixed
+  YCONFIG(IS)%QCPARMS      = (/999.0_JPRB,30.0_JPRB/)  ! quality control parameters
+  YCONFIG(IS)%NBGSTDV      = 0             ! background constraint
 ENDDO
 
-yconfig(1)%name    = 'AIRCT'
-yconfig(1)%nsensor = 141
-yconfig(1)%dfgdep  = 20.0_JPRB
+YCONFIG(1)%NAME    = 'AIRCT'
+YCONFIG(1)%NSENSOR = 141
+YCONFIG(1)%DFGDEP  = 20.0_JPRB
 
-yconfig(2)%name    = 'CODAR'
-yconfig(2)%nsensor =  41
-yconfig(2)%dfgdep  = 20.0_JPRB
+YCONFIG(2)%NAME    = 'CODAR'
+YCONFIG(2)%NSENSOR =  41
+YCONFIG(2)%DFGDEP  = 20.0_JPRB
 
-yconfig(3)%name    = 'COLBA'
-yconfig(3)%nsensor = 241
-yconfig(3)%dfgdep  = 20.0_JPRB
+YCONFIG(3)%NAME    = 'COLBA'
+YCONFIG(3)%NSENSOR = 241
+YCONFIG(3)%DFGDEP  = 20.0_JPRB
 
-yconfig(4)%name    = 'AMDAR'
-yconfig(4)%nsensor = 144
-yconfig(4)%dfgdep  = 20.0_JPRB
+YCONFIG(4)%NAME    = 'AMDAR'
+YCONFIG(4)%NSENSOR = 144           ! Also 146 (WIGOS-AMDAR) hardwired below
+YCONFIG(4)%DFGDEP  = 20.0_JPRB
 
-yconfig(5)%name    = 'ACARS'
-yconfig(5)%nsensor = 145
-yconfig(5)%dfgdep  = 20.0_JPRB
+YCONFIG(5)%NAME    = 'ACARS'
+YCONFIG(5)%NSENSOR = 145           ! Also 149 (ACARSmr) hardwired below
+YCONFIG(5)%DFGDEP  = 20.0_JPRB
+
+YCONFIG(6)%NAME    = 'TAMDR'
+YCONFIG(6)%NSENSOR = 148
+YCONFIG(6)%DFGDEP  = 20.0_JPRB
 
 
 ! Switches by sensor:
 ! ------------------
-lbc_airct = .true. 
-lbc_codar = .true. 
-lbc_colba = .true. 
-lbc_amdar = .true. 
-lbc_acars = .true. 
+LBC_AIRCT = .TRUE. 
+LBC_CODAR = .TRUE. 
+LBC_COLBA = .TRUE. 
+LBC_AMDAR = .TRUE. 
+LBC_ACARS = .TRUE. 
+LBC_TAMDR = .TRUE. 
 
 ! Background error parameters by sensor:
 ! -------------------------------------
-nbg_airct = 100
-nbg_codar = 100
-nbg_colba = 100
-nbg_amdar = 100
-nbg_acars = 100
+NBG_AIRCT = 100
+NBG_CODAR = 100
+NBG_COLBA = 100
+NBG_AMDAR = 100
+NBG_ACARS = 100
+NBG_TAMDR = 100
 
 ! Panic button:
 ! ------------
-lbc_airep = .false. ! If this is false then no AIREP bias correction
+LBC_AIREP = .FALSE. ! If this is false then no AIREP bias correction
 
 ! Force coldstart: (should only be activated occasionally, via namelist)
 !----------------
-lcoldstart_airep = .false. ! If this is true, then force cold-start
+LCOLDSTART_AIREP = .FALSE. ! If this is true, then force cold-start
 
 ! All parameters constant:
 ! -----------------------
-lconst = .false.
-
-! Correct mode rather than mean:
-! -----------------------------
-lmode = .false.
+LCONST = .FALSE.
 
 ! Cold start option:
 ! ------------------
-ncstart_airep = CSTART_ZERO
+NCSTART_AIREP = CSTART_ZERO
 
 WRITE(NULOUT,'(a)') myname//': Reading namelist NAMVARBC_AIREP, first iteration'
-CALL posnam(NULNAM,'NAMVARBC_AIREP')
+CALL POSNAM(NULNAM,'NAMVARBC_AIREP')
 READ(NULNAM,NAMVARBC_AIREP)
       
-IF (.NOT. (lbc_airep .AND. lbc_airct)) yconfig( 1)%nparam = 0    
-IF (.NOT. (lbc_airep .AND. lbc_codar)) yconfig( 2)%nparam = 0    
-IF (.NOT. (lbc_airep .AND. lbc_colba)) yconfig( 3)%nparam = 0    
-IF (.NOT. (lbc_airep .AND. lbc_amdar)) yconfig( 4)%nparam = 0    
-IF (.NOT. (lbc_airep .AND. lbc_acars)) yconfig( 5)%nparam = 0    
+IF (.NOT. (LBC_AIREP .AND. LBC_AIRCT)) YCONFIG( 1)%NPARAM = 0    
+IF (.NOT. (LBC_AIREP .AND. LBC_CODAR)) YCONFIG( 2)%NPARAM = 0    
+IF (.NOT. (LBC_AIREP .AND. LBC_COLBA)) YCONFIG( 3)%NPARAM = 0    
+IF (.NOT. (LBC_AIREP .AND. LBC_AMDAR)) YCONFIG( 4)%NPARAM = 0    
+IF (.NOT. (LBC_AIREP .AND. LBC_ACARS)) YCONFIG( 5)%NPARAM = 0    
+IF (.NOT. (LBC_AIREP .AND. LBC_TAMDR)) YCONFIG( 6)%NPARAM = 0    
 
-yconfig(1)%nbgstdv = nbg_airct    
-yconfig(2)%nbgstdv = nbg_codar    
-yconfig(3)%nbgstdv = nbg_colba    
-yconfig(4)%nbgstdv = nbg_amdar    
-yconfig(5)%nbgstdv = nbg_acars    
+YCONFIG(1)%NBGSTDV = NBG_AIRCT    
+YCONFIG(2)%NBGSTDV = NBG_CODAR    
+YCONFIG(3)%NBGSTDV = NBG_COLBA    
+YCONFIG(4)%NBGSTDV = NBG_AMDAR    
+YCONFIG(5)%NBGSTDV = NBG_ACARS    
+YCONFIG(6)%NBGSTDV = NBG_TAMDR    
 
-DO is = 1, SIZE(yconfig,1)
-  yconfig(is)%llconst(:) = lconst
-  yconfig(is)%llmode     = lmode
-  yconfig(is)%ncstart    = ncstart_airep
+DO IS = 1, SIZE(YCONFIG,1)
+  YCONFIG(IS)%LLCONST(:) = LCONST
+  YCONFIG(IS)%NCSTART    = NCSTART_AIREP
 ENDDO
 
 ! Override settings for individual layers/predictors:
 ! ---------------------------------------------------
 WRITE(NULOUT,'(a)') myname//': Reading namelist NAMVARBC_AIREP, second iteration'
-CALL posnam(NULNAM,'NAMVARBC_AIREP')
+CALL POSNAM(NULNAM,'NAMVARBC_AIREP')
 READ(NULNAM,NAMVARBC_AIREP)
 
-IF (LHOOK) CALL dr_hook('VARBC_AIREP:CONFIG',1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_AIREP:CONFIG',1,ZHOOK_HANDLE)
 
-END SUBROUTINE config
+END SUBROUTINE CONFIG
 !-----------------------------------------------------------------------------
 
-SUBROUTINE encode_groupkey (cdkey, cdstatid, ksensor)
+SUBROUTINE ENCODE_GROUPKEY (CDKEY, CDSTATID, KSENSOR)
 
 !-----------------------------------------------------------------------
 ! Encodes group description
 
 ! cdkey:  encoded string defining a group of AIREP data
 !-----------------------------------------------------------------------
-CHARACTER(LEN=*)  , INTENT(OUT) :: cdkey
-CHARACTER(LEN=*)  , INTENT(IN)  :: cdstatid
-INTEGER(KIND=JPIM), INTENT(IN)  :: ksensor
+CHARACTER(LEN=*)  , INTENT(OUT) :: CDKEY
+CHARACTER(LEN=*)  , INTENT(IN)  :: CDSTATID
+INTEGER(KIND=JPIM), INTENT(IN)  :: KSENSOR
 
-REAL(KIND=JPRB) :: zhook_handle
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-CHARACTER(LEN=*), PARAMETER :: myname = modname//' (encode_groupkey)'
+CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (encode_groupkey)'
 
-IF (LHOOK) CALL dr_hook('VARBC_AIREP:ENCODE_GROUPKEY',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_AIREP:ENCODE_GROUPKEY',0,ZHOOK_HANDLE)
 
 !WRITE(cdkey,'(a,x,i0)') cdstatid, ksensor
-WRITE(cdkey,'(a8,x,i10)') cdstatid, ksensor
+WRITE(CDKEY,'(a8,x,i10)') CDSTATID, KSENSOR
 
-IF (LHOOK) CALL dr_hook('VARBC_AIREP:ENCODE_GROUPKEY',1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_AIREP:ENCODE_GROUPKEY',1,ZHOOK_HANDLE)
 
-END SUBROUTINE encode_groupkey
+END SUBROUTINE ENCODE_GROUPKEY
 !-----------------------------------------------------------------------
 
-SUBROUTINE decode_groupkey (cdkey, cdstatid, ksensor)
+SUBROUTINE DECODE_GROUPKEY (CDKEY, CDSTATID, KSENSOR)
 
 !-----------------------------------------------------------------------
 ! Decodes group description
 
 ! cdkey:  encoded string defining a group of AIREP data
 !-----------------------------------------------------------------------
-CHARACTER(LEN=*)  , INTENT(IN)  :: cdkey
-CHARACTER(LEN=*)  , INTENT(OUT) :: cdstatid
-INTEGER(KIND=JPIM), INTENT(OUT) :: ksensor
+CHARACTER(LEN=*)  , INTENT(IN)  :: CDKEY
+CHARACTER(LEN=*)  , INTENT(OUT) :: CDSTATID
+INTEGER(KIND=JPIM), INTENT(OUT) :: KSENSOR
 
-REAL(KIND=JPRB) :: zhook_handle
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-CHARACTER(LEN=*), PARAMETER :: myname = modname//' (decode_groupkey)'
+CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (decode_groupkey)'
 
-IF (LHOOK) CALL dr_hook('VARBC_AIREP:DECODE_GROUPKEY',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_AIREP:DECODE_GROUPKEY',0,ZHOOK_HANDLE)
 
 !READ(cdkey,*) cdstatid, ksensor
-READ(cdkey,'(a8,x,i10)') cdstatid, ksensor
+READ(CDKEY,'(a8,x,i10)') CDSTATID, KSENSOR
 
-IF (LHOOK) CALL dr_hook('VARBC_AIREP:DECODE_GROUPKEY',1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_AIREP:DECODE_GROUPKEY',1,ZHOOK_HANDLE)
 
-END SUBROUTINE decode_groupkey
+END SUBROUTINE DECODE_GROUPKEY
 !-----------------------------------------------------------------------
 
-SUBROUTINE groupdescr (cdkey, cdescr)
+SUBROUTINE GROUPDESCR (CDKEY, CDESCR)
 
 !-----------------------------------------------------------------------
 ! Returns group description
@@ -306,35 +307,35 @@ SUBROUTINE groupdescr (cdkey, cdescr)
 ! cdescr:     string suitable for printing
 
 !-----------------------------------------------------------------------
-CHARACTER(LEN=*), INTENT(IN)  :: cdkey
-CHARACTER(LEN=*), INTENT(OUT) :: cdescr
+CHARACTER(LEN=*), INTENT(IN)  :: CDKEY
+CHARACTER(LEN=*), INTENT(OUT) :: CDESCR
 
-CHARACTER(LEN=len_statid)   :: clstatid
-CHARACTER(LEN=80)           :: cldesc
-INTEGER(KIND=JPIM) :: isensor, j, ilen
-REAL(KIND=JPRB)    :: zhook_handle
+CHARACTER(LEN=LEN_STATID)   :: CLSTATID
+CHARACTER(LEN=80)           :: CLDESC
+INTEGER(KIND=JPIM) :: ISENSOR, J, ILEN
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
-CHARACTER(LEN=*), PARAMETER :: myname = modname//' (groupdescr)'
+CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (groupdescr)'
 
-IF (LHOOK) CALL dr_hook('VARBC_AIREP:GROUPDESCR',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_AIREP:GROUPDESCR',0,ZHOOK_HANDLE)
 
-CALL decode_groupkey (cdkey, clstatid, isensor)
+CALL DECODE_GROUPKEY (CDKEY, CLSTATID, ISENSOR)
 
-cldesc(:) = ' '
-WRITE(cldesc,'(a,4x,3a,i0)') 'AIREP', &
-          & ' statid=', clstatid, ' sensor=', isensor
+CLDESC(:) = ' '
+WRITE(CLDESC,'(a,4x,3a,i0)') 'AIREP', &
+          & ' statid=', CLSTATID, ' sensor=', ISENSOR
 
-ilen = LEN(cldesc)
-IF (LEN(cdescr)<ilen) CALL ABOR1(myname//': Increase string length')
+ILEN = LEN(CLDESC)
+IF (LEN(CDESCR)<ILEN) CALL ABOR1(MYNAME//': Increase string length')
 
-cdescr(1:ilen) = cldesc
+CDESCR(1:ILEN) = CLDESC
 
-IF (LHOOK) CALL dr_hook('VARBC_AIREP:GROUPDESCR',1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_AIREP:GROUPDESCR',1,ZHOOK_HANDLE)
 
-END SUBROUTINE groupdescr
+END SUBROUTINE GROUPDESCR
 !-----------------------------------------------------------------------
 
-SUBROUTINE find_groups (cdkeys, kng)
+SUBROUTINE FIND_GROUPS (CDKEYS, KNG)
 
 !-----------------------------------------------------------------------
 !   find_groups - Find data groups present in ODB requiring VarBC
@@ -354,39 +355,39 @@ SUBROUTINE find_groups (cdkeys, kng)
 !   Original    2008/03/01
 !-----------------------------------------------------------------------
 
-CHARACTER(LEN=*)  , INTENT(OUT) :: cdkeys(:)
-INTEGER(KIND=JPIM), INTENT(OUT) :: kng
+CHARACTER(LEN=*)  , INTENT(OUT) :: CDKEYS(:)
+INTEGER(KIND=JPIM), INTENT(OUT) :: KNG
 
-CHARACTER(LEN=len_statid)   :: clstatid
-INTEGER(KIND=JPIM) :: isensor
-INTEGER(KIND=JPIM) :: is, js, ins
-REAL(KIND=JPRB)    :: zhook_handle
+CHARACTER(LEN=LEN_STATID)   :: CLSTATID
+INTEGER(KIND=JPIM) :: ISENSOR
+INTEGER(KIND=JPIM) :: IS, JS, INS
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
-CHARACTER(LEN=*), PARAMETER :: myname = modname//' (find_groups)'
+CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (find_groups)'
 
-IF (LHOOK) CALL dr_hook('VARBC_AIREP:FIND_GROUPS',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_AIREP:FIND_GROUPS',0,ZHOOK_HANDLE)
 
 WRITE(NULOUT,'(a)') myname//': Looking for AIREP data groups..'
 
 ! Find all satellite/sensor combinations for this codetype 
 ! --------------------------------------------------------
-CALL find_sensors (ins)
+CALL FIND_SENSORS (INS)
 
 ! Return group descriptions for VarBC
 ! -----------------------------------
-kng = 0
-IF (lbc_airep .AND. ins>0) THEN
+KNG = 0
+IF (LBC_AIREP .AND. INS>0) THEN
 
-  DO is = 1, ins  ! Look at each sensor
+  DO IS = 1, INS  ! Look at each sensor
 
-    clstatid = YSENSORS(is)%ccstatid
-    isensor  = YSENSORS(is)%nsensor
+    CLSTATID = YSENSORS(IS)%CCSTATID
+    ISENSOR  = YSENSORS(IS)%NSENSOR
 
-    DO js = 1, size(yconfig)
-      IF (yconfig(js)%nsensor==isensor .AND. yconfig(js)%nparam>0) THEN 
-        kng = kng + 1
-        IF (kng>size(cdkeys)) CALL ABOR1(myname//': Insufficient allocation.')
-        CALL encode_groupkey (cdkeys(kng), clstatid, isensor)
+    DO JS = 1, SIZE(YCONFIG)
+      IF (YCONFIG(JS)%NSENSOR==ISENSOR .AND. YCONFIG(JS)%NPARAM>0) THEN 
+        KNG = KNG + 1
+        IF (KNG>SIZE(CDKEYS)) CALL ABOR1(MYNAME//': Insufficient allocation.')
+        CALL ENCODE_GROUPKEY (CDKEYS(KNG), CLSTATID, ISENSOR)
       ENDIF
     ENDDO
 
@@ -396,109 +397,113 @@ IF (lbc_airep .AND. ins>0) THEN
 
 ENDIF
 
-IF (LHOOK) CALL dr_hook('VARBC_AIREP:FIND_GROUPS',1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_AIREP:FIND_GROUPS',1,ZHOOK_HANDLE)
 
-END SUBROUTINE find_groups
+END SUBROUTINE FIND_GROUPS
 !-----------------------------------------------------------------------------
 
-SUBROUTINE find_sensors (kns)
+SUBROUTINE FIND_SENSORS (KNS)
 
-INTEGER(KIND=JPIM), INTENT(OUT) :: kns
+INTEGER(KIND=JPIM), INTENT(OUT) :: KNS
 
-INTEGER(KIND=JPIM)  :: is, isensor
-INTEGER(KIND=JPIM)  :: iret, info(1), ic, j
-REAL(KIND=JPRB)     :: zinfo(0)
-REAL(KIND=JPRB)     :: zhook_handle
-CHARACTER (LEN=len_statid) :: clstatid
+INTEGER(KIND=JPIM)  :: IS, ISENSOR, ICODETYPE
+INTEGER(KIND=JPIM)  :: IRET, INFO(1), IC, J
+REAL(KIND=JPRB)     :: ZINFO(0)
+REAL(KIND=JPRB)     :: ZHOOK_HANDLE
+CHARACTER (LEN=LEN_STATID) :: CLSTATID
 
-CHARACTER(LEN=*), PARAMETER :: myname = modname//' (find_sensors)'
+CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (find_sensors)'
 
 
 #include "openmp_obs.h"
 
-IF (LHOOK) CALL dr_hook('VARBC_AIREP:FIND_SENSORS',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_AIREP:FIND_SENSORS',0,ZHOOK_HANDLE)
 
 WRITE(NULOUT,'(a)') &
  &   myname//': Checking ODB for available statid/sensor combinations'
 
- CALL getdb('GETAIREPID', 0, iret, info, 0, zinfo, 0, &
+ CALL GETDB('GETAIREPID', 0, IRET, INFO, 0, ZINFO, 0, &
            & -1, -1, -1, -1, -1, -1)  
 
-ic = 0
-DO is = 1, size(yconfig) ! For each sensor, ..
-  isensor  = yconfig(is)%nsensor
-  clstatid = '        '
-  DO j = 1, NROWS_ROBSU ! .. find all distinct statid's
-    IF (ROBSU(j,MDB_CODETYPE_AT_HDR)/=isensor) CYCLE
-    ic = ic + 1
-    clstatid  = TRANSFER(ROBSU(j,MDBSID), clstatid)
-    IF (ic>jpmxns) THEN
+IC = 0
+DO IS = 1, SIZE(YCONFIG) ! For each sensor, ..
+  ISENSOR  = YCONFIG(IS)%NSENSOR
+  CLSTATID = '        '
+  DO J = 1, NROWS_ROBSU ! .. find all distinct statid's
+    ICODETYPE = ROBSU(J,MDB_CODETYPE_AT_HDR)
+    IF (ICODETYPE == 146) ICODETYPE = 144  ! treat WIGOS-AMDAR as AMDAR
+    IF (ICODETYPE == 149) ICODETYPE = 145  ! treat ACARSmr as ACARS
+
+    IF (ICODETYPE /= ISENSOR) CYCLE
+    IC = IC + 1
+    CLSTATID  = TRANSFER(ROBSU(J,MDBSID), CLSTATID)
+    IF (IC>JPMXNS) THEN
       WRITE(NULOUT,'(" Insufficient allocation - increase jpmxns: ",i10)') jpmxns
       CALL FLUSH(NULOUT)
-      CALL ABOR1(myname//': Insufficient allocation - increase jpmxns')
+      CALL ABOR1(MYNAME//': Insufficient allocation - increase jpmxns')
     ENDIF
-    YSENSORS(ic)%ccstatid = clstatid
-    YSENSORS(ic)%NSENSOR = isensor
+    YSENSORS(IC)%CCSTATID = CLSTATID
+    YSENSORS(IC)%NSENSOR = ISENSOR
   ENDDO
 ENDDO
-kns = ic
+KNS = IC
 
-CALL putdb('GETAIREPID', 0, iret, info, 0, zinfo, 0)
+CALL PUTDB('GETAIREPID', 0, IRET, INFO, 0, ZINFO, 0)
 
-IF (LHOOK) CALL dr_hook('VARBC_AIREP:FIND_SENSORS',1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_AIREP:FIND_SENSORS',1,ZHOOK_HANDLE)
 
 #include "openmp_obs_undef.h"
 
-END SUBROUTINE find_sensors
+END SUBROUTINE FIND_SENSORS
 !-----------------------------------------------------------------------------
 
-SUBROUTINE get_predictors (cdkey, knparam, &
-                         & kpredcs, pparams, ldreset, kcstart, pdfgdep, pqcparms)
+SUBROUTINE GET_PREDICTORS (CDKEY, KNPARAM, &
+                         & KPREDCS, PPARAMS, LDRESET, KCSTART, PDFGDEP, PQCPARMS)
 
 ! Return list of predictors, a-priori parameter values, ..
  
-CHARACTER(LEN=*)  , INTENT(IN)  :: cdkey
-INTEGER(KIND=JPIM), INTENT(OUT) :: knparam, kcstart
-LOGICAL           , INTENT(OUT) :: ldreset
-INTEGER(KIND=JPIM), INTENT(OUT) :: kpredcs(jpmxnp)
-REAL(KIND=JPRB)   , INTENT(OUT) :: pparams(jpmxnp)
-REAL(KIND=JPRB)   , INTENT(OUT) :: pdfgdep
-REAL(KIND=JPRB)   , INTENT(OUT) :: pqcparms(jpmxnqc)
+CHARACTER(LEN=*)  , INTENT(IN)  :: CDKEY
+INTEGER(KIND=JPIM), INTENT(OUT) :: KNPARAM, KCSTART
+LOGICAL           , INTENT(OUT) :: LDRESET
+INTEGER(KIND=JPIM), INTENT(OUT) :: KPREDCS(JPMXNPARAM)
+REAL(KIND=JPRB)   , INTENT(OUT) :: PPARAMS(JPMXNPARAM)
+REAL(KIND=JPRB)   , INTENT(OUT) :: PDFGDEP
+REAL(KIND=JPRB)   , INTENT(OUT) :: PQCPARMS(JPMXNQCPARMS)
 
-CHARACTER(LEN=*), PARAMETER :: myname = modname//' (get_predictors)'
-CHARACTER(LEN=len_statid)   :: clstatid
-LOGICAL            :: llmatch
-INTEGER(KIND=JPIM) :: isensor, js
+CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (get_predictors)'
+CHARACTER(LEN=LEN_STATID)   :: CLSTATID
+LOGICAL            :: LLMATCH
+INTEGER(KIND=JPIM) :: ISENSOR, JS
 
-REAL(KIND=JPRB)    :: zhook_handle
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
-IF (LHOOK) CALL dr_hook('VARBC_AIREP:GET_PREDICTORS',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_AIREP:GET_PREDICTORS',0,ZHOOK_HANDLE)
 
-CALL decode_groupkey (cdkey, clstatid, isensor)
+CALL DECODE_GROUPKEY (CDKEY, CLSTATID, ISENSOR)
 
-llmatch = .false.
-DO js = 1, size(yconfig)
-  IF (yconfig(js)%nsensor==isensor) THEN
-    knparam            = yconfig(js)%nparam
-    kpredcs(1:knparam) = yconfig(js)%npredcs(1:knparam)
-    pparams(1:knparam) = yconfig(js)%zparams(1:knparam) 
-    kcstart            = yconfig(js)%ncstart
-    ldreset            = yconfig(js)%lreset
-    pdfgdep            = yconfig(js)%dfgdep
-    pqcparms(1:jpmxnqc)= yconfig(js)%qcparms(1:jpmxnqc)
-    llmatch = .true.
+LLMATCH = .FALSE.
+DO JS = 1, SIZE(YCONFIG)
+  IF (YCONFIG(JS)%NSENSOR==ISENSOR) THEN
+    KNPARAM            = YCONFIG(JS)%NPARAM
+    KPREDCS(1:KNPARAM) = YCONFIG(JS)%NPREDCS(1:KNPARAM)
+    PPARAMS(1:KNPARAM) = YCONFIG(JS)%ZPARAMS(1:KNPARAM) 
+    KCSTART            = YCONFIG(JS)%NCSTART
+    LDRESET            = YCONFIG(JS)%LRESET
+    PDFGDEP            = YCONFIG(JS)%DFGDEP
+    PQCPARMS(1:JPMXNQCPARMS)= YCONFIG(JS)%QCPARMS(1:JPMXNQCPARMS)
+    LLMATCH = .TRUE.
     EXIT   
   ENDIF
 ENDDO
 
-IF (.NOT. llmatch) CALL ABOR1(myname//': No match.')
+IF (.NOT. LLMATCH) CALL ABOR1(MYNAME//': No match.')
 
-IF (LHOOK) CALL dr_hook('VARBC_AIREP:GET_PREDICTORS',1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_AIREP:GET_PREDICTORS',1,ZHOOK_HANDLE)
 
-END SUBROUTINE get_predictors
+END SUBROUTINE GET_PREDICTORS
 !-----------------------------------------------------------------------------
 
-SUBROUTINE get_min ( cdkey, knparam, kbgstdv, pdfgdep )
+SUBROUTINE GET_MIN ( CDKEY, KNPARAM, KBGSTDV, PDFGDEP )
 
 !-----------------------------------------------------------------------
 !   get_min - Return parameters used in the minimisation for a particular 
@@ -513,40 +518,40 @@ SUBROUTINE get_min ( cdkey, knparam, kbgstdv, pdfgdep )
 !   Original    2008/03/01
 !-----------------------------------------------------------------------
 
-CHARACTER(LEN=*)  , INTENT(IN)  :: cdkey
-INTEGER(KIND=JPIM), INTENT(IN)  :: knparam
-INTEGER(KIND=JPIM), INTENT(OUT) :: kbgstdv
-REAL(KIND=JPRB)   , INTENT(OUT) :: pdfgdep
+CHARACTER(LEN=*)  , INTENT(IN)  :: CDKEY
+INTEGER(KIND=JPIM), INTENT(IN)  :: KNPARAM
+INTEGER(KIND=JPIM), INTENT(OUT) :: KBGSTDV
+REAL(KIND=JPRB)   , INTENT(OUT) :: PDFGDEP
 
-INTEGER(KIND=JPIM) :: js, isensor
-CHARACTER(LEN=len_statid) :: clstatid
-REAL(KIND=JPRB)    :: zhook_handle
-LOGICAL            :: llmatch
+INTEGER(KIND=JPIM) :: JS, ISENSOR
+CHARACTER(LEN=LEN_STATID) :: CLSTATID
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+LOGICAL            :: LLMATCH
 
-CHARACTER(LEN=*), PARAMETER :: myname = modname//' (get_min)'
+CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (get_min)'
 
-IF (LHOOK) CALL dr_hook('VARBC_AIREP:GET_MIN',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_AIREP:GET_MIN',0,ZHOOK_HANDLE)
 
-CALL decode_groupkey (cdkey, clstatid, isensor)
+CALL DECODE_GROUPKEY (CDKEY, CLSTATID, ISENSOR)
 
-llmatch = .false.    
-DO js = 1, size(yconfig)
-  IF (yconfig(js)%nsensor==isensor) THEN
-    kbgstdv = yconfig(js)%nbgstdv
-    pdfgdep = yconfig(js)%dfgdep
-    llmatch = .true.
+LLMATCH = .FALSE.    
+DO JS = 1, SIZE(YCONFIG)
+  IF (YCONFIG(JS)%NSENSOR==ISENSOR) THEN
+    KBGSTDV = YCONFIG(JS)%NBGSTDV
+    PDFGDEP = YCONFIG(JS)%DFGDEP
+    LLMATCH = .TRUE.
     EXIT
   ENDIF
 ENDDO
 
-IF (.NOT. llmatch) CALL ABOR1(myname//': No match.')
+IF (.NOT. LLMATCH) CALL ABOR1(MYNAME//': No match.')
 
-IF (LHOOK) CALL dr_hook('VARBC_AIREP:GET_MIN',1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_AIREP:GET_MIN',1,ZHOOK_HANDLE)
 
-END SUBROUTINE get_min
+END SUBROUTINE GET_MIN
 !-----------------------------------------------------------------------------
 
-SUBROUTINE set_varbcix (cdkeys, kix, kng)
+SUBROUTINE SET_VARBCIX (CDKEYS, KIX, KNG)
 
 !-----------------------------------------------------------------------
 !   set_varbcix - Set VarBC group indices in ODB
@@ -560,37 +565,40 @@ SUBROUTINE set_varbcix (cdkeys, kix, kng)
 !   Original    2008/03/01
 !-----------------------------------------------------------------------
 
-INTEGER(KIND=JPIM), INTENT(IN) :: kng
-INTEGER(KIND=JPIM), INTENT(IN) :: kix(kng)
-CHARACTER(LEN=*)  , INTENT(IN) :: cdkeys(kng)
+INTEGER(KIND=JPIM), INTENT(IN) :: KNG
+INTEGER(KIND=JPIM), INTENT(IN) :: KIX(KNG)
+CHARACTER(LEN=*)  , INTENT(IN) :: CDKEYS(KNG)
 
-INTEGER(KIND=JPIM) :: iret, ilen, jg, info(1), jobs
-INTEGER(KIND=JPIM) :: isensor
-REAL(KIND=JPRB)    :: zinfo(0), zhook_handle
-CHARACTER (LEN=len_statid) :: clstatid, clstid
-CHARACTER(LEN=*), PARAMETER :: myname = modname//' (set_varbcix)'
+INTEGER(KIND=JPIM) :: IRET, ILEN, JG, INFO(1), JOBS
+INTEGER(KIND=JPIM) :: ICODETYPE, ISENSOR
+REAL(KIND=JPRB)    :: ZINFO(0), ZHOOK_HANDLE
+CHARACTER (LEN=LEN_STATID) :: CLSTATID, CLSTID
+CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (set_varbcix)'
 
 #include "openmp_obs.h"
 
-IF (LHOOK) CALL dr_hook('VARBC_AIREP:SET_VARBCIX',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_AIREP:SET_VARBCIX',0,ZHOOK_HANDLE)
 
 WRITE (NULOUT,'(/,a)') myname//': Setting VarBC group indices (varbc_ix@body) in ODB'
 
 CALL GETDB('VARBC_AIREP',0,iret,info,0,zinfo,0, -1, -1, -1, -1, -1, -1)  
 
-ilen = iret
+ILEN = IRET
 
-DO jg = 1, kng
+DO JG = 1, KNG
 
-  CALL decode_groupkey (cdkeys(jg), clstatid, isensor)
+  CALL DECODE_GROUPKEY (CDKEYS(JG), CLSTATID, ISENSOR)
 
-  DO jobs = 1, ilen
+  DO JOBS = 1, ILEN
 
-    clstid    = TRANSFER(ROBHDR(jobs,MDBSID), clstid)
-    IF (clstid                           == clstatid .AND. &
-      & ROBHDR(jobs,MDB_CODETYPE_AT_HDR) == isensor        ) THEN 
+    CLSTID    = TRANSFER(ROBHDR(JOBS,MDBSID), CLSTID)
+    ICODETYPE = ROBHDR(JOBS,MDB_CODETYPE_AT_HDR)
+    IF (ICODETYPE == 146) ICODETYPE = 144  ! treat WIGOS-AMDAR as AMDAR
+    IF (ICODETYPE == 149) ICODETYPE = 145  ! treat ACARSmr as ACARS
 
-      ROBHDR(jobs,MDB_VARBC_IX_AT_BODY) = kix(jg)
+    IF (CLSTID == CLSTATID .AND. ICODETYPE == ISENSOR) THEN 
+
+      ROBHDR(JOBS,MDB_VARBC_IX_AT_BODY) = KIX(JG)
 
     ENDIF
 
@@ -600,11 +608,11 @@ ENDDO
 
 CALL PUTDB('VARBC_AIREP',0,iret,info,0,zinfo,0)
 
-IF (LHOOK) CALL dr_hook('VARBC_AIREP:SET_VARBCIX',1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_AIREP:SET_VARBCIX',1,ZHOOK_HANDLE)
 
 #include "openmp_obs_undef.h"
 
-END SUBROUTINE set_varbcix
+END SUBROUTINE SET_VARBCIX
 !-----------------------------------------------------------------------------
 
 END MODULE VARBC_AIREP

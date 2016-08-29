@@ -1,4 +1,4 @@
-SUBROUTINE WRPHTRAJM (KSTEP,KSTA,KEND,KJUMP,KFIELDS,&
+SUBROUTINE WRPHTRAJM(YDGEOMETRY,KSTA,KEND,PTRAJ_PHYS,&
  & PUT95,PVT95,PTT95,PQT95,PQLT95,PQIT95,PSP95)  
 
 !**** *WRPHTRAJM* - Write out the trajectory at t-dt to work file
@@ -9,13 +9,12 @@ SUBROUTINE WRPHTRAJM (KSTEP,KSTA,KEND,KJUMP,KFIELDS,&
 !     ----------
 !        *CALL* *WRPHTRAJM(...)*
 
-!        Explicit arguments :  KSTEP -  time step             (input)
+!        Explicit arguments :  
 !        --------------------  KSTA    - start adress         (input)
 !                              KEND    - end adress           (input)
-!                              KJUMP   - offset into gp array (input)
-!                              KFIELDS - number of fields     (input)
+!                              PTRAJ_PHYS - trajectory        (output)
 !                              PUT95 to PSP95: trajectory to be written
-!                                        in a buffer          (input)
+!                                        in a traject. field  (input)
 
 !        Implicit arguments :  None
 !        --------------------
@@ -39,98 +38,62 @@ SUBROUTINE WRPHTRAJM (KSTEP,KSTA,KEND,KJUMP,KFIELDS,&
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !      O.Riviere  Feb 11 Storage of PQL5 and PQI5
-!        R. El Khatib  21-Apr-2011 Use fillb3 for 3D fields
+!      R. El Khatib  21-Apr-2011 Use fillb3 for 3D fields
+!      F. Vana  28-Nov-2013 : Redesigned trajectory handling
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NPROMA
-USE YOMDIMV  , ONLY : NFLEVG
-USE YOMTPHY  , ONLY : TRAJPHYS
-USE YOMIOP   , ONLY : NPCKFT95, NEXPBT95
-USE YOMSIMPHL, ONLY : LPROCLDTL
+USE YOMSIMPHL, ONLY : YRSIMPHL
+USE YOMTRAJ  , ONLY : TRAJ_PHYS_TYPE
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP 
+TYPE(GEOMETRY), INTENT(INOUT)    :: YDGEOMETRY
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KJUMP 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELDS 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT95(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT95(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT95(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PQT95(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PQLT95(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PQIT95(NPROMA,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSP95(NPROMA) 
+TYPE (TRAJ_PHYS_TYPE),INTENT(INOUT) :: PTRAJ_PHYS
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT95(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT95(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT95(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQT95(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQLT95(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQIT95(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSP95(YDGEOMETRY%YRDIM%NPROMA) 
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: IBLOCKS, IJUMP, IPCKUNIT, ISTAGPB, IWORDS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-
-#include "abor1.intfb.h"
-#include "fillb.intfb.h"
-#include "fillb3.intfb.h"
-
-!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('WRPHTRAJM',0,ZHOOK_HANDLE)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG, &
+ & NPROMA=>YDDIM%NPROMA, &
+ & LPROCLDTL=>YRSIMPHL%LPROCLDTL)
 !     ------------------------------------------------------------------
 
 !*       1.    WRITE OUT GRIDPOINT ARRAY.
 !              --------------------------
 
-!*       1.1       CALCULATE LENGTHS
-
-IWORDS = KEND-KSTA+1
-
-!*       1.2       WRITE OUT BUFFER
-
-IJUMP=KJUMP-1
-IF (NPCKFT95 == 1) THEN
-  ISTAGPB = 1+IJUMP*KFIELDS
-ELSE
-
-!  It is assumed that TRAJPHYS data always is read/written in
-!  NPROMA chunks (except for the last potentially smaller chunk).
-!  Restrictions are necessary because reading/writing of packed
-!  data has to start on a word boundary.
-
-  IBLOCKS=IJUMP/NPROMA
-  IF (IBLOCKS*NPROMA /= IJUMP)&
-   & CALL ABOR1('WRPHTRAJ: INCONSISTENT WRITING OF PACKED DATA')  
-  IPCKUNIT = (NPROMA+NPCKFT95-1)/NPCKFT95
-  ISTAGPB = 1+IPCKUNIT*IBLOCKS*KFIELDS
-ENDIF
-
-!        1.3      UPPER AIR 3D FIELDS
-
-CALL FILLB3(NFLEVG,IWORDS,PUT95(KSTA,1),TRAJPHYS(:,KSTEP),&
- & ISTAGPB,NPCKFT95,NEXPBT95)  
-CALL FILLB3(NFLEVG,IWORDS,PVT95(KSTA,1),TRAJPHYS(:,KSTEP),&
- & ISTAGPB,NPCKFT95,NEXPBT95)  
-CALL FILLB3(NFLEVG,IWORDS,PTT95(KSTA,1),TRAJPHYS(:,KSTEP),&
- & ISTAGPB,NPCKFT95,NEXPBT95)  
-CALL FILLB3(NFLEVG,IWORDS,PQT95(KSTA,1),TRAJPHYS(:,KSTEP),&
- & ISTAGPB,NPCKFT95,NEXPBT95)  
+!                 UPPER AIR FIELDS
+PTRAJ_PHYS%PUT9MF5(KSTA:KEND,1:NFLEVG)   =PUT95(KSTA:KEND,1:NFLEVG)
+PTRAJ_PHYS%PVT9MF5(KSTA:KEND,1:NFLEVG)   =PVT95(KSTA:KEND,1:NFLEVG)
+PTRAJ_PHYS%PTT9MF5(KSTA:KEND,1:NFLEVG)   =PTT95(KSTA:KEND,1:NFLEVG)
+PTRAJ_PHYS%PQT9MF5(KSTA:KEND,1:NFLEVG)   =PQT95(KSTA:KEND,1:NFLEVG)
 IF(LPROCLDTL) THEN
-  CALL FILLB3(NFLEVG,IWORDS,PQLT95(KSTA,1),TRAJPHYS(:,KSTEP),&
-   & ISTAGPB,NPCKFT95,NEXPBT95)  
-  CALL FILLB3(NFLEVG,IWORDS,PQIT95(KSTA,1),TRAJPHYS(:,KSTEP),&
-   & ISTAGPB,NPCKFT95,NEXPBT95)  
+  PTRAJ_PHYS%PQLT9MF5(KSTA:KEND,1:NFLEVG)=PQLT95(KSTA:KEND,1:NFLEVG)
+  PTRAJ_PHYS%PQIT9MF5(KSTA:KEND,1:NFLEVG)=PQIT95(KSTA:KEND,1:NFLEVG)
 ENDIF
 
-!        1.4      SURFACE 2D FIELDS
-
-CALL FILLB(IWORDS,PSP95(KSTA),TRAJPHYS(:,KSTEP),&
- & ISTAGPB,NPCKFT95,NEXPBT95)  
+!                 SURFACE 2D FIELDS
+PTRAJ_PHYS%PSP9MF5(KSTA:KEND) = PSP95(KSTA:KEND)
 
 !     ------------------------------------------------------------------
-
+END ASSOCIATE
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('WRPHTRAJM',1,ZHOOK_HANDLE)
 END SUBROUTINE WRPHTRAJM
 

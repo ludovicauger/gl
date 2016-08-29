@@ -1,4 +1,4 @@
-SUBROUTINE SUJR
+SUBROUTINE SUJR(YDMP)
 
 !**** *SUJR* - Routine to initialize cost function common - YOMCOSJR
 
@@ -41,16 +41,17 @@ SUBROUTINE SUJR
 !      V. Guidard    01-Apr-2004 bugfix on FUVB
 !     ------------------------------------------------------------------
 
+USE YOMMP    , ONLY : TMP
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : LELAM
 USE YOMCOSJR , ONLY : FALTSEL  ,FSURSEL  ,FSPALT   ,FSPSUR
 USE YEMCOSJR , ONLY : FUVB     ,FUVBSEL
-USE YOMMP    , ONLY : NPSP
-!!USE YOM_YGFL , ONLY : YO3
+!!USE YOM_YGFL , ONLY : YGFL
 
 IMPLICIT NONE
 
+TYPE(TMP)  , INTENT(INOUT) :: YDMP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 
@@ -60,6 +61,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !              -----------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUJR',0,ZHOOK_HANDLE)
+ASSOCIATE(NPSP=>YDMP%NPSP)
 FSPALT(:,:,:)=0.0_JPRB
 IF (NPSP == 1) FSPSUR(:,:)=0.0_JPRB
 
@@ -84,7 +86,7 @@ FALTSEL(:,4)=1.0_JPRB
 
 !*          2.39  O3
 
-!!IF (YO3%LSPJB) FALTSEL(:,5)=1.0_JPRB
+!!IF (YGFL%YO3%LSPJB) FALTSEL(:,5)=1.0_JPRB
 
 !*          2.40 Mean wind in case of ALADIN
 
@@ -96,6 +98,7 @@ FSURSEL(:)=1.0_JPRB
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUJR',1,ZHOOK_HANDLE)
 END SUBROUTINE SUJR
 

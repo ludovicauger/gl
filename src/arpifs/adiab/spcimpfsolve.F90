@@ -1,19 +1,8 @@
 SUBROUTINE SPCIMPFSOLVE(&
  ! --- INPUT -----------------------------------------------------------------
- & LDONEM,YDLAP,PSDIVP, &
+ & YDGEOMETRY,LDONEM,YDLAP,PSDIVP,&
  ! --- OUTPUT ----------------------------------------------------------------
  & PSPDIVP)  
-
-USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMLAP   , ONLY : TYPE_LAP
-USE YOMMP    , ONLY : MYLEVS
-USE YOMDIM   , ONLY : NSMAX, NSPEC2, NUMP
-USE YOMDIMV  , ONLY : NFLEVL, NFLSUR
-USE YOMCST   , ONLY : ROMEGA
-USE YOMCT0   , ONLY : LSLAG, LTWOTL
-USE YOMDYN   , ONLY : SIVP, TDT, BETADT, VESL, XIDT  
-USE YOMGEM   , ONLY : RSTRET
 
 !**** *SPCIMPFSOLVE* - CALL SIMPLICO FROM S-SPACE
 
@@ -41,28 +30,40 @@ USE YOMGEM   , ONLY : RSTRET
 !     Author.
 !     -------
 !        Tomas Wilhelmsson  *ECMWF*
+!        21-09-2009 Original with extracted code from spcsi.F90
 
 !     Modifications.
 !     --------------
-!        21-09-2009 Original with extracted code from spcsi.F90
+!      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!      K. Yessad (July 2014): Move some variables.
+!     ------------------------------------------------------------------
+
+USE GEOMETRY_MOD , ONLY : GEOMETRY
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMLAP   , ONLY : TLAP
+USE YOMCST   , ONLY : ROMEGA
+USE YOMDYN   , ONLY : YRDYN
+USE YOMRIP   , ONLY : YRRIP
+
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT)    :: YDGEOMETRY
 LOGICAL           ,INTENT(IN)    :: LDONEM 
-TYPE(TYPE_LAP)    ,INTENT(IN)    :: YDLAP
+TYPE(TLAP)        ,INTENT(IN)    :: YDLAP
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSDIVP (:,:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPDIVP(:,:)
 
 !     ------------------------------------------------------------------
 
-
-REAL(KIND=JPRB) :: ZALPHA (0:NSMAX+1)
-REAL(KIND=JPRB) :: ZDENIM (0:NSMAX+1)
-REAL(KIND=JPRB) :: ZEPSI  (0:NSMAX)
-REAL(KIND=JPRB) :: ZFPLUS (0:NSMAX+1)
-REAL(KIND=JPRB) :: ZFMINUS(0:NSMAX+1)
-REAL(KIND=JPRB) :: ZSIVP(NFLEVL)
+REAL(KIND=JPRB) :: ZALPHA (0:YDGEOMETRY%YRDIM%NSMAX+1)
+REAL(KIND=JPRB) :: ZDENIM (0:YDGEOMETRY%YRDIM%NSMAX+1)
+REAL(KIND=JPRB) :: ZEPSI  (0:YDGEOMETRY%YRDIM%NSMAX)
+REAL(KIND=JPRB) :: ZFPLUS (0:YDGEOMETRY%YRDIM%NSMAX+1)
+REAL(KIND=JPRB) :: ZFMINUS(0:YDGEOMETRY%YRDIM%NSMAX+1)
+REAL(KIND=JPRB) :: ZSIVP(YDGEOMETRY%YRDIMV%NFLEVL)
 
 REAL(KIND=JPRB),ALLOCATABLE :: ZSDIVP (:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: ZSPDIVP(:,:)
@@ -81,6 +82,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SPCIMPFSOLVE',0,ZHOOK_HANDLE)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(NSMAX=>YDDIM%NSMAX, NSPEC2=>YDDIM%NSPEC2, NUMP=>YDDIM%NUMP, &
+ & NFLEVL=>YDDIMV%NFLEVL, NFLSUR=>YDDIMV%NFLSUR, &
+ & RBT=>YRDYN%RBT, SIVP=>YRDYN%SIVP, &
+ & RSTRET=>YDGEM%RSTRET, &
+ & MYLEVS=>YDMP%MYLEVS, &
+ & TDT=>YRRIP%TDT)
 
 !     ------------------------------------------------------------------
 
@@ -89,29 +97,23 @@ ALLOCATE(ZSPDIVP(NFLSUR,NSPEC2))
 
 !     ------------------------------------------------------------------
 
-!*       2.    SEMI-IMPLICIT SPECTRAL COMPUTATIONS.
+!*       1.    SEMI-IMPLICIT SPECTRAL COMPUTATIONS.
 !              ------------------------------------
 
-!*        2.1  Preliminary initialisations.
+!*        1.1  Preliminary initialisations.
 
-IF (LSLAG) THEN
-  IF (LTWOTL) THEN
-    ZBDT=(1.0_JPRB+VESL)*0.5_JPRB*TDT*BETADT*(1.0_JPRB+XIDT)
-  ELSE
-    ZBDT=(1.0_JPRB+VESL)*0.5_JPRB*TDT*BETADT
-  ENDIF
-ELSE
-  ZBDT=0.5_JPRB*TDT*BETADT
-ENDIF
+ZBDT=0.5_JPRB*TDT*RBT
 ZBDT2=(ZBDT*RSTRET)**2
 
 DO JL=1,NFLEVL
   ZSIVP(JL) = SIVP(MYLEVS(JL))
 ENDDO
 
+!*        1.2  Main calculations.
+
 CALL GSTATS(9,2)
 CALL GSTATS(55,0)
-CALL TRSTOM(PSPDIVG=PSDIVP,PSPDIV=ZSDIVP,LDFULLM=LDONEM)
+CALL TRSTOM(YDGEOMETRY,PSPDIVG=PSDIVP,PSPDIV=ZSDIVP,LDFULLM=LDONEM)
 CALL GSTATS(55,2)
 CALL GSTATS(9,3)
 
@@ -124,7 +126,7 @@ DO JMLOC=1,NUMP
   ISTA=YDLAP%NASM0(IM)
   IEND=ISTA+2*(NSMAX+1-IM)-1
 
-  !*        2.2  Set up helper arrays for implicit Coriolis.
+  !*             Set up helper arrays for implicit Coriolis.
 
   ZEM=REAL(IM,JPRB)
   ZAL=2.0_JPRB*ZBDT*ROMEGA*ZEM
@@ -143,7 +145,7 @@ DO JMLOC=1,NUMP
   ENDDO
   ZALPHA(NSMAX+1)=0.0_JPRB
   ZDENIM(NSMAX+1)=0.0_JPRB
-  
+
   IF (IM == 0) THEN
     ZFPLUS(0)=0.0_JPRB
     ZFMINUS(0)=0.0_JPRB
@@ -160,18 +162,19 @@ DO JMLOC=1,NUMP
   ZFPLUS(NSMAX+1)=0.0_JPRB
   ZFMINUS(NSMAX+1)=0.0_JPRB
 
-!           Solve complex pentadiagonal system
+  !           Solve complex pentadiagonal system
 
   CALL SIMPLICO(IM,NSMAX,NFLEVL,NFLSUR,ZALPHA(IM),&
-  & ZDENIM(IM),ZFPLUS(IM),ZFMINUS(IM),ZSIVP,YDLAP%RLAPDI(0:),&
-  & ZBDT2,ZSDIVP(1,ISTA),ZSPDIVP(1,ISTA))
+   & ZDENIM(IM),ZFPLUS(IM),ZFMINUS(IM),ZSIVP,YDLAP%RLAPDI(0:),&
+   & ZBDT2,ZSDIVP(1,ISTA),ZSPDIVP(1,ISTA))
+
 ENDDO
 !$OMP END PARALLEL DO
 CALL GSTATS(1028,1)
 
 CALL GSTATS(9,2)
 CALL GSTATS(55,3)
-CALL TRMTOS(PSPDIV=ZSPDIVP,PSPDIVG=PSPDIVP,LDFULLM=LDONEM)  
+CALL TRMTOS(YDGEOMETRY,PSPDIV=ZSPDIVP,PSPDIVG=PSPDIVP,LDFULLM=LDONEM)  
 CALL GSTATS(55,1)
 CALL GSTATS(9,3)
 
@@ -182,5 +185,7 @@ DEALLOCATE(ZSPDIVP)
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SPCIMPFSOLVE',1,ZHOOK_HANDLE)
 END SUBROUTINE SPCIMPFSOLVE

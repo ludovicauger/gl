@@ -35,9 +35,8 @@ SUBROUTINE FIRST(KSET)
 !     -------------
 !     Sean Healy     041027: BgQC for GPSRO  
 !     Niels Bormann  041223: BgQC for limb radiances  
-!     Antje Dethof   05-May-05: BgQC for GRG variables
 !     Richard Engelen 20-Jun-06: BgQC for GHG variables
-!     Sean Healy     23-Aug-06: Reintroduced FGCHECK for GPSRO (NVNUMB(76))
+!     Sean Healy     23-Aug-06: Reintroduced FGCHECK for GPSRO (VARNO%BEND_ANGLE)
 !     David Tan      070302: BgQC for Aeolus HLoS (Doppler wind lidar)
 !     ------------------------------------------------------------------
 
@@ -50,6 +49,7 @@ USE YOMOBSET_THSAFE
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMSCC   , ONLY : LSCDPR
 USE YOMDB
+USE VARNO_MODULE, ONLY : VARNO
 USE OML_MOD, ONLY : OML_MY_THREAD
 
 IMPLICIT NONE
@@ -113,24 +113,24 @@ OBS_LOOP: DO JOBS = 1,OBSET(ITID)%MLNSET(KSET)
 !*          3.1   FIRST GUESS CHECK FOR U/V, U10M/V10M AND AMBIG U/V
 !                 - BOTH COMPONENTS ARE CHECKED AT THE SAME TIME
 
-    IF(ICMVNM == NVNUMB( 1) .OR. ICMVNM == NVNUMB(56) .OR.&
-       & ICMVNM == NVNUMB(62)) THEN  
+    IF(ICMVNM == VARNO%U .OR. ICMVNM == VARNO%U10M .OR.&
+       & ICMVNM == VARNO%SCATU) THEN  
       CALL FGWND(KSET,JOBS,ILEV)
-    ELSEIF(ICMVNM == NVNUMB( 2) .OR. ICMVNM == NVNUMB(57) .OR.&
-       & ICMVNM == NVNUMB(61)) THEN  
+    ELSEIF(ICMVNM == VARNO%V .OR. ICMVNM == VARNO%V10M .OR.&
+       & ICMVNM == VARNO%SCATV) THEN  
       CONTINUE
 !*
 !           3.2   FIRST GUESS CHECK FOR Z/PS/DZ/T/T2M/Q/RH/RH2M/RAD/
-!                                       GPSRO/LRA/GRG(JPGRG)/GHG/APD/RFL
+!                                       GPSRO/LRA/GHG/APD/RFL
 !                                       /APD/HLoS/RAO/RFA/ODA/DOW/LBS
 
     ELSEIF(ANY(ICMVNM ==&
-       & (/NVNUMB( 3),NVNUMB(47),NVNUMB( 4),NVNUMB( 8)&
-       & ,NVNUMB(10),NVNUMB(63),NVNUMB( 5),NVNUMB( 7)&
-       & ,NVNUMB(50),NVNUMB(68),NVNUMB( 6),NVNUMB(74),NVNUMB(75),NVNUMB(76),NVNUMB(77)&
-       & ,NVNUMB(78),NVNUMB(79),NVNUMB(80),NVNUMB(83)&
-       & ,NVNUMB(84),NVNUMB(85),NVNUMB(86),NVNUMB(87),NVNUMB(88)&
-       & ,NVNUMB(93),NVNUMB(94),NVNUMB(95),NVNUMB(100),NVNUMB(101)/))) THEN  
+       & (/VARNO%Z,VARNO%PS,VARNO%DZ,VARNO%T&
+       & ,VARNO%T2M,VARNO%Q,VARNO%RH,VARNO%RH2M&
+       & ,VARNO%RAWBT,VARNO%O3LAY,VARNO%PWC,VARNO%REFL,VARNO%APDSS,VARNO%BEND_ANGLE,VARNO%LOS&
+       & ,VARNO%AEROD,VARNO%LIMB_RADIANCE,VARNO%CHEM1,VARNO%CHEM3,VARNO%CHEM4&
+       & ,VARNO%CHEM5,VARNO%COD,VARNO%RAO,VARNO%OD,VARNO%RFLTNC&
+       & ,VARNO%DOPP,VARNO%GHG1,VARNO%GHG2,VARNO%LNPRC,VARNO%LIBKSC/))) THEN  
 
       CALL FGCHK(JOBS,ILEV,IGRP)
 !*

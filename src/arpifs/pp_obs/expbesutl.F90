@@ -59,12 +59,12 @@ SUBROUTINE EXPBESUTL (KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,&
 !     MODIFICATIONS.
 !     --------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCST   , ONLY : RG       ,RD
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCST   , ONLY : RG, RD
 USE YOMSTA   , ONLY : RDTDZ1
 
 IMPLICIT NONE
@@ -84,10 +84,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PPPP(KPROMA,KLEVP) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESH5(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PT5(KPROMA) 
-REAL(KIND=JPRB) ::ZT    (KPROMA             )&
- & ,ZALPHA(KPROMA             )  
-REAL(KIND=JPRB) ::ZT5    (KPROMA             )&
- & ,ZALPHA5(KPROMA             )  
+REAL(KIND=JPRB) ::ZT(KPROMA),ZALPHA(KPROMA)
+REAL(KIND=JPRB) ::ZT5(KPROMA),ZALPHA5(KPROMA)  
 INTEGER(KIND=JPIM) :: JL, JLEVP
 
 REAL(KIND=JPRB) :: Z1, Z15, Z2, Z25, Z3, Z35, Z4, Z45, ZDTDZSG,&

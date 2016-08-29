@@ -17,6 +17,7 @@ J. de Kloe  11-Dec-2008 added some more tests with units
 J. de Kloe  27-Jan-2010 added some more FAdoxy tests
 J. de Kloe  24-Mar-2010 added CheckFAdoxy_PixelIndex_GHz tests
 J. de Kloe  25-May-2011 added new tests for new datatypes
+J. de Kloe  09-Mar-2015 added AuxCal tests
 """
 #  #]
 #  #[ modules used
@@ -824,7 +825,7 @@ class CheckFAdoxy_degrees(unittest.TestCase):
 
 # tests for xsd files
 class CheckXsdFiles(unittest.TestCase):
-    #  #[ 17 tests
+    #  #[ 19 tests
 
     # note that the name MUST start with the 4 characters "test"
     # otherwise the unittest system will not recognise the test
@@ -890,6 +891,16 @@ class CheckXsdFiles(unittest.TestCase):
         # no errors should occur when validating this file
         TestXsdFile = "AUX_CLM_HDR.xsd"
         ValidateFile(TestXsdFile)
+    def testValidate_AUX_CAL_SpecificProductHeader(self):
+        """testing ValidateFile('AUX_CAL_SpecificProductHeader.xsd') """
+        # no errors should occur when validating this file
+        TestXsdFile = "AUX_CAL_SpecificProductHeader.xsd"
+        ValidateFile(TestXsdFile)
+    def testValidate_AUX_CAL_HDR(self):
+        """testing ValidateFile('AUX_CAL_HDR.xsd') """
+        # no errors should occur when validating this file
+        TestXsdFile = "AUX_CAL_HDR.xsd"
+        ValidateFile(TestXsdFile)
     def testValidate_AUX_MET_SpecificProductHeader(self):
         """testing ValidateFile('AUX_MET_SpecificProductHeader.xsd') """
         # no errors should occur when validating this file
@@ -919,7 +930,7 @@ class CheckXsdFiles(unittest.TestCase):
 
 # tests for xml files
 class CheckXmlFiles(unittest.TestCase):
-    #  #[ 33 tests
+    #  #[ 37 tests
     def testValidateTest_EE_DataTypes(self):
         """testing ValidateFile('Test_EE_DataTypes.xml') """
         # no errors should occur when validating this file
@@ -1076,6 +1087,26 @@ class CheckXmlFiles(unittest.TestCase):
         """testing ValidateFile('AUX_CLM_HDR_invalid.xml') """
         # this file should raise several errors
         TestXmlFile = "AUX_CLM_HDR_invalid.xml"
+        self.assertRaises(XsvalError,ValidateFile,TestXmlFile)
+    def testValidate_AUX_CAL_SPH(self):
+        """testing ValidateFile('AUX_CAL_SpecificProductHeader.xml') """
+        # no errors should occur when validating this file
+        TestXmlFile = "AUX_CAL_SpecificProductHeader.xml"
+        ValidateFile(TestXmlFile)
+    def testValidate_AUX_CAL_SPH_invalid(self):
+        """testing ValidateFile('AUX_CAL_SpecificProductHeader_invalid.xml') """
+        # this file should raise several errors
+        TestXmlFile = "AUX_CAL_SpecificProductHeader_invalid.xml"
+        self.assertRaises(XsvalError,ValidateFile,TestXmlFile)
+    def testValidate_AUX_CAL(self):
+        """testing ValidateFile('AUX_CAL_HDR.xml') """
+        # no errors should occur when validating this file
+        TestXmlFile = "AUX_CAL_HDR.xml"
+        ValidateFile(TestXmlFile)
+    def testValidate_AUX_CAL_HDR_invalid(self):
+        """testing ValidateFile('AUX_CAL_HDR_invalid.xml') """
+        # this file should raise several errors
+        TestXmlFile = "AUX_CAL_HDR_invalid.xml"
         self.assertRaises(XsvalError,ValidateFile,TestXmlFile)
     def testValidate_PROD_REPORT(self):
         """testing ValidateFile('PROD_REPORT.xml') """

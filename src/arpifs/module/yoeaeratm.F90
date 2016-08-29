@@ -10,6 +10,7 @@ SAVE
 !*    ** *YOEAERATM* - CONTROL PARAMETERS FOR AEROSOLS IN THE ATMOSPHERE
 !     ------------------------------------------------------------------
 
+TYPE :: TEAERATM
 INTEGER(KIND=JPIM) :: NAERCONF
 INTEGER(KIND=JPIM) :: NINIDAY   
 INTEGER(KIND=JPIM) :: NXT3DAER
@@ -17,7 +18,10 @@ INTEGER(KIND=JPIM) :: NDD1, NSS1
 INTEGER(KIND=JPIM) :: NBCOPTP, NDDOPTP, NOMOPTP, NSSOPTP, NSUOPTP
 INTEGER(KIND=JPIM) :: NVISWL
 INTEGER(KIND=JPIM) :: NDRYDEP
-INTEGER(KIND=JPIM) :: NWHTSCAV, NTINDEX, NINDICES(15)
+INTEGER(KIND=JPIM) :: NWHTDDEP, NTDDEP, NINDDDEP(15)
+INTEGER(KIND=JPIM) :: NWHTSCAV, NTSCAV, NINDSCAV(15)
+INTEGER(KIND=JPIM) :: NWHTSEDM, NTSEDM, NINDSEDM(15)
+INTEGER(KIND=JPIM) :: NWHTWDEP, NTWDEP, NINDWDEP(15)
 
 REAL(KIND=JPRB) :: RGRATE
 REAL(KIND=JPRB) :: RMASSE(15)
@@ -29,6 +33,10 @@ LOGICAL :: LAERNGAT , LAERSCAV , LAERSEDIM, LAERSURF , LAERELVS , LAER6SDIA
 LOGICAL :: LAERGTOP , LAERRAD  , LAERCCN  , LAEROPT(8),LAERINIT , LAERVOL
 LOGICAL :: LAERCSTR , LAERDIAG1, LAERDIAG2, LAERRRTM , LAERUVP  , LUVINDX   
 LOGICAL :: LAEREXTR , LAERGBUD , LAERPRNT , LAERCALIP
+LOGICAL :: LAERSCAV_CHEM 
+END TYPE TEAERATM
+
+TYPE(TEAERATM), POINTER :: YREAERATM => NULL()
 
 !     ------------------------------------------------------------------
 ! NDD1       : location of first bin for desert dust
@@ -70,10 +78,20 @@ LOGICAL :: LAEREXTR , LAERGBUD , LAERPRNT , LAERCALIP
 ! LAERINIT   : .T. if analysed prognostic aerosols are ONLY used as "climatological" aerosols
 ! LAERVOL    : .T. if volcanic aerosol is considered
 ! NDRYDEP    : dry deposition 1: a la GEMS; 2: "exp" (a la D_GRG_4.6)
+! NWHTDDEP   : =0 only SS+DU;  =1 SS+DU+VOL;  =2 SS+DU+OM+BC+SU+VOL
+! NTDDEP     : total number of aerosol species to be in- and below-cloud scavenged
+! NINDDDEP   : actual set of aerosol indices to be dry deposited
+! NWHTSEDM   : =0 only SS+DU;  =1 SS+DU+VOL;  =2 SS+DU+OM+BC+SU+VOL
+! NTSEDM     : total number of aerosol species to be in- and below-cloud scavenged
+! NINDSEDM   : actual set of aerosol indices to be sedimented
+! NWHTWDEP   : =0 only SS+DU;  =1 SS+DU+VOL;  =2 SS+DU+OM+BC+SU+VOL
+! NTWDEP     : total number of aerosol species to be in- and below-cloud scavenged
+! NINDWDEP   : actual set of aerosol indices to be scavenged
 ! NWHTSCAV   : =0 only SS+DU;  =1 SS+DU+VOL;  =2 SS+DU+OM+BC+SU+VOL
-! NTINDEX    : total number of aerosol species to be in- and below-cloud scavenged
-! NINDICES   : actual set of aerosol indices to be scavenged
+! NTSCAV     : total number of aerosol species to be in- and below-cloud scavenged
+! NINDSCAV   : actual set of aerosol indices to be scavenged
 ! LAERCALIP  : .T. works with LAERLISI=t, store only the CALIOP-type profile at 532 nm
+! LAERSCAV_CHEM: use wet deposition from chemistry aerscavc
 !     ------------------------------------------------------------------
 END MODULE YOEAERATM
 

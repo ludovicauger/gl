@@ -1,4 +1,4 @@
-subroutine pridocf(kdocfi,kdatef,cdnamx,pech,pechdv,kulsor)
+SUBROUTINE PRIDOCF(KDOCFI,KDATEF,CDNAMX,PECH,PECHDV,KULSOR)
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! --------------------------------------------------------------------------
@@ -24,7 +24,7 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! 92-12-04, J.M. Piriou: adaptation au calcul sur CRAY.
 !
 ! --------------------------------------------------------------------------
-implicit none
+IMPLICIT NONE
 INTEGER(KIND=4) :: ILNAMX
 INTEGER(KIND=4) :: KULSOR
 REAL(KIND=8) :: PECH
@@ -32,82 +32,82 @@ REAL(KIND=8) :: PECHDV
 REAL(KIND=8) :: ZECH
 REAL(KIND=8) :: ZECHDV
 
-character*(*) cdnamx
-INTEGER(KIND=4) kdocfi(17)
-INTEGER(KIND=4) kdatef(11)
+CHARACTER*(*) CDNAMX
+INTEGER(KIND=4) KDOCFI(17)
+INTEGER(KIND=4) KDATEF(11)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('PRIDOCF',0,ZHOOK_HANDLE)
-ilnamx=len_trim(cdnamx)
-write(kulsor,'(3a,i4.4,4(a,i2.2),a,$)') &
-& ' Run ',cdnamx(1:ilnamx),', base ',kdatef(1) &
-& ,'-',kdatef(2),'-',kdatef(3),' ',kdatef(4),':',kdatef(5),','
+ILNAMX=LEN_TRIM(CDNAMX)
+WRITE(KULSOR,'(3a,i4.4,4(a,i2.2),a,$)') &
+& ' Run ',CDNAMX(1:ILNAMX),', base ',KDATEF(1) &
+& ,'-',KDATEF(2),'-',KDATEF(3),' ',KDATEF(4),':',KDATEF(5),','
 !
 !-------------------------------------------------
 ! Echéance totale.
 !-------------------------------------------------
 !
-if(pech < 3600.) then
+IF(PECH < 3600.) THEN
         !
         ! On fournit l'échéance en minutes jusqu'à une heure.
         !
-        zech=pech/60.
-        write(kulsor,'(a,f7.2,a,$)')' ech tot ',zech,' mn'
-elseif(pech < 259200.) then
+        ZECH=PECH/60.
+        WRITE(KULSOR,'(a,f7.2,a,$)')' ech tot ',ZECH,' mn'
+ELSEIF(PECH < 259200.) THEN
         !
         ! On fournit l'échéance en heures jusqu'à 3 jours.
         !
-        zech=pech/3600.
-        write(kulsor,'(a,f7.2,a,$)')' ech tot ',zech,' h'
-else
+        ZECH=PECH/3600.
+        WRITE(KULSOR,'(a,f7.2,a,$)')' ech tot ',ZECH,' h'
+ELSE
         !
         ! On fournit l'échéance en jours au-delà.
         !
-        zech=pech/86400.
-        write(kulsor,'(a,f7.2,a,$)')' ech tot ',zech,' j'
-endif
+        ZECH=PECH/86400.
+        WRITE(KULSOR,'(a,f7.2,a,$)')' ech tot ',ZECH,' j'
+ENDIF
 !
 !-------------------------------------------------
 ! Echéance variables.
 !-------------------------------------------------
 !
-if(pechdv /= pech) then
-        if(pechdv < 3600.) then
+IF(PECHDV /= PECH) THEN
+        IF(PECHDV < 3600.) THEN
                 !
                 ! On fournit l'échéance en minutes jusqu'à une heure.
                 !
-                zechdv=pechdv/60.
-                write(kulsor,'(a,f7.2,a)')', ech var ',zechdv,' mn.'
-        elseif(pechdv < 259200.) then
+                ZECHDV=PECHDV/60.
+                WRITE(KULSOR,'(a,f7.2,a)')', ech var ',ZECHDV,' mn.'
+        ELSEIF(PECHDV < 259200.) THEN
                 !
                 ! On fournit l'échéance en heures jusqu'à 3 jours.
                 !
-                zechdv=pechdv/3600.
-                write(kulsor,'(a,f7.2,a)')', ech var ',zechdv,' h.'
-        else
+                ZECHDV=PECHDV/3600.
+                WRITE(KULSOR,'(a,f7.2,a)')', ech var ',ZECHDV,' h.'
+        ELSE
                 !
                 ! On fournit l'échéance en jours au-delà.
                 !
-                zechdv=pechdv/86400.
-                write(kulsor,'(a,f7.2,a)')', ech var ',zechdv,' j.'
-        endif
-else
-        write(kulsor,'(a)') '.'
-endif
+                ZECHDV=PECHDV/86400.
+                WRITE(KULSOR,'(a,f7.2,a)')', ech var ',ZECHDV,' j.'
+        ENDIF
+ELSE
+        WRITE(KULSOR,'(a)') '.'
+ENDIF
 !
 !-------------------------------------------------
 ! Type de domaines.
 !-------------------------------------------------
 !
-if(kdocfi(1) == 1) then
-        write(kulsor,'(a,$)')' DOMAINES LIMITES'
-elseif(kdocfi(1) == 5) then
-        write(kulsor,'(a,$)')' DOMAINE GLOBAL'
-elseif(kdocfi(1) == 6) then
-        write(kulsor,'(a,$)')' DOMAINES ZONAUX'
-else
-        write(kulsor,'(a,$)')' PRIDOCF/ERREUR: type de domaine inconnu!...'
-endif
-write(kulsor,'(i7,a,$)') kdocfi(5),' pas de temps,'
-write(kulsor,'(2(i3,a))') kdocfi(6),' niveaux, ',kdocfi(15),' domaines.'
+IF(KDOCFI(1) == 1) THEN
+        WRITE(KULSOR,'(a,$)')' DOMAINES LIMITES'
+ELSEIF(KDOCFI(1) == 5) THEN
+        WRITE(KULSOR,'(a,$)')' DOMAINE GLOBAL'
+ELSEIF(KDOCFI(1) == 6) THEN
+        WRITE(KULSOR,'(a,$)')' DOMAINES ZONAUX'
+ELSE
+        WRITE(KULSOR,'(a,$)')' PRIDOCF/ERREUR: type de domaine inconnu!...'
+ENDIF
+WRITE(KULSOR,'(i7,a,$)') KDOCFI(5),' pas de temps,'
+WRITE(KULSOR,'(2(i3,a))') KDOCFI(6),' niveaux, ',KDOCFI(15),' domaines.'
 IF (LHOOK) CALL DR_HOOK('PRIDOCF',1,ZHOOK_HANDLE)
-end
+END SUBROUTINE PRIDOCF

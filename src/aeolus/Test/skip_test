@@ -1,0 +1,27 @@
+#!/usr/bin/env csh
+
+# This script only updated the progress counter for skipped tests
+#
+# This script is intended to serve as a replacement for a unit test,
+# so it will print a skipped message to stdout and to the resultfile
+
+#------------------------------------------#
+#    written by:  Jos de Kloe              #
+#    created:     07-Nov-2014              #
+#    last change: 07-Nov-2014              #
+#------------------------------------------#
+
+# this script is called from within the subdirectories in
+# this directory, so to get the output here, the "../" is needed
+set resultfile = ../testresults.accumulated
+set progress = `../report_progress.sc`
+
+if ($#argv == 1) then
+    echo "${progress} TEST $1 SKIPPED in directory $PWD"
+    echo "TEST $1 SKIPPED in directory $PWD" >> $resultfile
+    exit
+endif
+
+echo "Syntax error in skip_test, usage: "
+echo "skip_test <testnr>"
+exit

@@ -1,6 +1,7 @@
 !     Compute the number of streams,the area coverage of each stream and
 !     the cloud distribution in each stream.
 SUBROUTINE rttov_cldstr( &
+            & opts,             &
             & profiles,         &
             & cldstr_threshold, &
             & ircld,            &
@@ -57,6 +58,8 @@ SUBROUTINE rttov_cldstr( &
 !                              arrays for index labels and looping (P. Rayer)
 !     4           02/12/2009   All variables stored as layer arrays (Marco Matricardi)
 ! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
+!     6           07/06/2013   Single stream option to make memory requirements more 
+!                              reasonable (A Geer)
 !
 !     Code description:
 !       Language:              Fortran 90.
@@ -64,7 +67,7 @@ SUBROUTINE rttov_cldstr( &
 !                              Exchangeable Fortran 90 code".
 !
 !     Module used:
-  USE rttov_types, ONLY : profile_Type, ircld_type
+  USE rttov_types, ONLY : profile_Type, ircld_type, rttov_options
   USE parkind1, ONLY : jpim, jprb
 !INTF_OFF
   USE rttov_const, ONLY : ncldtyp
@@ -74,6 +77,7 @@ SUBROUTINE rttov_cldstr( &
 !       Arguments with intent out:
   INTEGER(KIND=jpim), INTENT(OUT)   :: nstreams
 !       Arguments with intent in:
+  TYPE(RTTOV_OPTIONS),INTENT(IN)    :: opts
   TYPE(PROFILE_TYPE), INTENT(IN)    :: PROFILES(:)
   REAL(KIND=jprb),    INTENT(IN)    :: cldstr_threshold
 !       Arguments with intent inout:
@@ -82,6 +86,9 @@ SUBROUTINE rttov_cldstr( &
 !     End of subroutine arguments
 !       Local scalars:
   INTEGER(KIND=jpim) :: I, J, ISTR, IJSTR, ILAY
+  REAL   (KIND=jprb) :: delta_cfrac
+  INTEGER(KIND=jpim) :: ibdy_layer(1), imax_cfrac(1)
+  REAL   (KIND=jprb) :: cfrac_max, cloud_tot(profiles(1)%nlayers)
 !       Local arrays:
   INTEGER(KIND=jpim) :: nprofiles                        ! Number of profiles
   REAL   (KIND=jprb) :: NTOT(profiles(1)%nlevels)
@@ -91,28 +98,97 @@ SUBROUTINE rttov_cldstr( &
 !      ircld(:)%XSTRCLR=1._jprb
   IF (LHOOK) CALL DR_HOOK('RTTOV_CLDSTR', 0_jpim, ZHOOK_HANDLE)
   nprofiles = size(profiles)
+
+  ! Compute CLDTYP (not used here)
+  IF (.NOT. opts%rt_ir%user_cld_opt_param) THEN
+    DO J = 1, NPROFILES
+      ircld%CLDTYP(:, :, J) = 0._jpim
+      DO ILAY = 1, profiles(1)%nlayers
+        DO I = 1, ncldtyp
+          IF (profiles(j)%cloud(I, Ilay) /= 0.) THEN
+            ircld%CLDTYP(I, ILAY, J) = I
+          ENDIF
+        ENDDO
+      ENDDO
+    ENDDO
+  ENDIF
+
+  if (opts%rt_ir%cldstr_simple) then
+   
+    ! A simpler, faster, but quite approximate "Cmax" single-stream approach. 
+    ! Main benefit is that it is much more memory efficient. Intended mainly
+    ! for mid- and upper-tropospheric channels.
+    DO J = 1, NPROFILES
+
+      ! Find maximum cloud fraction and cloud amount above the boundary layer
+      ! NB pressure is on levels, cloud in layers, so p(1:nlevels-1) is the top of the layer
+      ibdy_layer = MINLOC(abs(profiles(j)%p(1:profiles(j)%nlevels-1) - 750.0_JPRB))
+      imax_cfrac = MAXLOC(profiles(j)%cfrac(1:ibdy_layer(1)))
+      cfrac_max  = profiles(j)%cfrac(imax_cfrac(1))
+      cloud_tot(:) = sum(profiles(j)%cloud(:,:),dim=1)
+
+      ! Ignoring trivial amounts of cloud and precip
+      if(any(cloud_tot(1:ibdy_layer(1)) > 1e-6_JPRB) .and. cfrac_max > 1e-3) then
+
+        ! Cloudy stream required         
+        ircld%NSTREAM(j)     = 1
+        ircld%XSTR(1, J)     = 0._jprb
+        ircld%XSTR(2, J)     = cfrac_max
+        ircld%XSTRCLR(J)     = 1._jprb - cfrac_max
+        ircld%ICLDARR(1,:,J) = 0
+        where( cloud_tot > 1e-6_JPRB ) ircld%ICLDARR(1,:,J) = 1
+      
+      else
+ 
+        ! Pure clear-sky
+        ircld%NSTREAM(j)     = 0
+        ircld%XSTR(1:2, J)   = 0._jprb
+        ircld%XSTRCLR(J)     = 1._jprb
+        ircld%ICLDARR(1,:,J) = 0
+
+      endif
+
+    ENDDO
+    nstreams = maxval(ircld%NSTREAM(1:nprofiles))
+
+  else
+
   nstreams  = 0_jpim
+  delta_cfrac = 10.0_jprb*epsilon(1.0_jprb)
   DO J = 1, NPROFILES
 !---------Compute number of streams and cloud distribution in each stream-------
     ircld%iflag(:, j)      = 1_jpim
     ircld%ICLDARR(:, :, j) = 0_jpim
     ircld%CLDCFR(:, j)     = 0._jprb
-    ircld%CLDTYP(:, :, j)  = 0._jprb
     ircld%XSTR(:, J)       = 0._jprb
     ircld%XSTRMIN(:, j)    = 0._jprb
     ircld%XSTRMAX(:, j)    = 0._jprb
     ircld%FLAG(:, j)       = .FALSE.
     NTOT = 0._jprb
     DO ILAY = 1, profiles(1)%nlayers
-      DO I = 1, ncldtyp
-        IF (profiles(j)%cfrac(I, Ilay) /= 0.) THEN
-          ircld%CLDCFR(ILAY, J) = profiles(j)%cfrac(I, ILay)
+      IF (profiles(j)%cfrac(ILay) > 0.) THEN
+        ircld%CLDCFR(ILAY, J) = profiles(j)%cfrac(ILay)
+      ENDIF
+        ENDDO
+    
+    ! Check for overcast layers and identical cfrac values on consecutive layers
+    ! These need adjusting to ensure TL/AD/K models are correct
+    DO ILAY = 2, profiles(1)%nlayers
+      IF (ircld%CLDCFR(ILAY, J) > 0.) THEN
+        
+        ! Check for overcast layers
+        IF (ircld%CLDCFR(ILAY, J) >= 1.0_jprb) THEN
+          ircld%CLDCFR(ILAY, J) = 1.0_jprb - ilay*delta_cfrac
         ENDIF
-        IF (profiles(j)%cloud(I, Ilay) /= 0.) THEN
-          ircld%CLDTYP(I, ILAY, J) = I
+        
+        ! Check for identical adjacent cfrac (note that this won't always work if cldstr_threshold is +ve
+        IF (ircld%CLDCFR(ILAY, J) == ircld%CLDCFR(ILAY-1, J)) THEN
+          ircld%CLDCFR(ILAY, J) = ircld%CLDCFR(ILAY, J) - SIGN(delta_cfrac, ircld%CLDCFR(ILAY, J)-0.5_jprb)
         ENDIF
-      ENDDO
+        
+      ENDIF        
     ENDDO
+    
     ircld%ICOUNT(J)     = 0_jpim
     ircld%ICOUNSTR(J)   = 0_jpim
 !---------Compute the cumulative cloud coverage usin the maximum-random---------
@@ -123,11 +199,10 @@ SUBROUTINE rttov_cldstr( &
       ircld%MAXCOV(ILAY, J) = (1. - MAX(ircld%CLDCFR(ILAY - 1, J), ircld%CLDCFR(ILAY, J)))
       IF (NTOT(ILAY - 1) == 0 .AND. (1. - ircld%CLDCFR(ILAY - 1, J)) == 0._JPRB) THEN
         NTOT(ILAY)             = ircld%MAXCOV(ILAY, J)
-        ircld%NTOTREF(ILAY, J) = NTOT(ILAY)
       ELSE
         NTOT(ILAY)             = NTOT(ILAY - 1) * ircld%MAXCOV(ILAY, J) / (1. - ircld%CLDCFR(ILAY - 1, J))
-        ircld%NTOTREF(ILAY, J) = NTOT(ILAY)
       ENDIF
+        ircld%NTOTREF(ILAY, J) = NTOT(ILAY)
     ENDDO
     DO ILAY = 1, profiles(1)%nlayers
       IF (ircld%CLDCFR(ILAY, J) /= 0._JPRB) THEN
@@ -143,7 +218,7 @@ SUBROUTINE rttov_cldstr( &
       ircld%XSTRMIN(ILAY, J)    = NTOT(ILAY) - ircld%CLDCFR(ILAY, J)
       ircld%XSTRMINREF(ILAY, J) = ircld%XSTRMIN(ILAY, J)
       IF (ircld%XSTRMIN(ILAY, J) < 0._JPRB) ircld%XSTRMIN(ILAY, J) = 0._JPRB
-      IF (ircld%XSTRMAX(ILAY, J) /= 0._JPRB .AND. ircld%ICOUNT(J) < profiles(1)%nlayers) THEN
+      IF (ircld%XSTRMAX(ILAY, J) /= 0._JPRB) THEN
         ircld%XSTR(ircld%ICOUNT(J), J) = ircld%XSTRMIN(ILAY, J)
         ircld%ICOUNT(J)                = ircld%ICOUNT(J) + 1
         ircld%XSTR(ircld%ICOUNT(J), J) = ircld%XSTRMAX(ILAY, J)
@@ -237,5 +312,7 @@ SUBROUTINE rttov_cldstr( &
     ENDIF
     nstreams = max(nstreams, ircld%NSTREAM(J))
   ENDDO
+  ENDIF
+
   IF (LHOOK) CALL DR_HOOK('RTTOV_CLDSTR', 1_jpim, ZHOOK_HANDLE)
 END SUBROUTINE rttov_cldstr

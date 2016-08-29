@@ -1,4 +1,4 @@
-SUBROUTINE CPPSOLAN(KST,KEND,PGEMU,PGELAM,PMU0)
+SUBROUTINE CPPSOLAN(YDDIM,KST,KEND,PGEMU,PGELAM,PMU0)
 
 !**** *CPPSOLAN* - Computation of mean solar angle
 
@@ -24,34 +24,35 @@ SUBROUTINE CPPSOLAN(KST,KEND,PGEMU,PGELAM,PMU0)
 
 !     Modifications:
 !     --------------
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        P. Bechtold   14/05/2012 replace 86400 by RDAY
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      P. Bechtold   14/05/2012 replace 86400 by RDAY
+!      K. Yessad (July 2014): Move some variables.
 !   ----------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NPROMA
-USE YOMRIP   , ONLY : NSSSSS   ,RTIMST
-USE YOMCST   , ONLY : RPI      ,RDAY     ,REA      ,REPSM
-USE YOMDYNCORE, ONLY : LAQUA
+USE YOMDIM   , ONLY : TDIM
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMRIP0  , ONLY : NSSSSS, RTIMST
+USE YOMCST   , ONLY : RPI, RDAY, REA, REPSM
+USE YOMDYNCORE,ONLY : LAQUA
 
 !   ----------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TDIM) , INTENT(INOUT) :: YDDIM
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGELAM(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMU0(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(YDDIM%NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGELAM(YDDIM%NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMU0(YDDIM%NPROMA) 
 
 !   ----------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IPR, ITIME, IZT, JROF, JSTEP, I_NFIN
 
 REAL(KIND=JPRB) :: ZMU0, ZMXX, ZNUM, ZRCODEC, ZRCOVSR, ZRDECLI,&
- & ZREQTIM, ZRHGMT, ZRSIDEC, ZRSIVSR, ZRSOVR, &
+ & ZREQTIM, ZRHGMT, ZRSIDEC, ZRSIVSR, ZRSOVR,&
  & ZRSTATI, ZRTIMTR, ZRWSOVR, ZTETA, ZTSTEP  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -61,6 +62,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !   ----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CPPSOLAN',0,ZHOOK_HANDLE)
+ASSOCIATE(NPROMA=>YDDIM%NPROMA)
 !   ----------------------------------------------------------------
 
 ZTSTEP=900._JPRB
@@ -113,5 +115,6 @@ DO JROF=KST,KEND
 ENDDO
 
 !   ----------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('CPPSOLAN',1,ZHOOK_HANDLE)
 END SUBROUTINE CPPSOLAN

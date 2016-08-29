@@ -14,64 +14,67 @@ SUBROUTINE IFS_INIT(CDEXPV)
 
 USE PARKIND1,   ONLY : JPRB, JPIM
 USE YOMHOOK,    ONLY : LHOOK, DR_HOOK
-USE YOMCT0,     ONLY : NPROC, NPRGPNS, NPRGPEW, NPRTRW ,NPRINTLEV, LMPOFF
-USE YOMLUN,     ONLY : NULNAM, NULOUT, NULERR
-USE YOMMP0,     ONLY : MYPROC, LEQ_REGIONS, LSYNC_TRANS, NCOMBFLEN
-USE YOMMP,      ONLY : N_REGIONS_NS, N_REGIONS_EW, N_REGIONS
-!!!USE YOMRIP,     ONLY : NINDAT, NSSSSS
-USE YOMTRANS,   ONLY : NPROMATR
-USE YOMCST,     ONLY : RA
-USE YOMARG   , ONLY :  CUNMEXP=>CNMEXP
+USE YOMCT0,     ONLY : LELAM, NCONF
+USE YOMCT3,     ONLY : NSTEP
+USE YOMLUN,     ONLY : NULNAM, NULOUT
+USE YOMMP0,     ONLY : MYPROC, NPROC, NPRINTLEV
+USE YOMNUD,     ONLY : LNUDG
+USE YOMRIP0,    ONLY : NINDAT, NSSSSS
+USE YOMINI,     ONLY : LDFI
+USE YOMOBS,     ONLY : LVDFTRAJ
+USE YOMARG,     ONLY : CNMEXP
 USE MPL_MODULE, ONLY : MPL_NPROC, MPL_MYRANK
 
 IMPLICIT NONE
 
 CHARACTER (LEN=4), INTENT(IN) :: CDEXPV
 
-INTEGER(KIND=JPIM), ALLOCATABLE :: I_REGIONS(:)
-INTEGER(KIND=JPIM) :: IMAX_RESOL
 CHARACTER (LEN=35) ::  CLINE
-LOGICAL :: LLOOPS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "setup_trans0.h"
-#include "sumpini.intfb.h"
-#include "sulun.intfb.h"
-#include "sumsc.intfb.h"
 #include "suarg.intfb.h"
 #include "suct0.intfb.h"
-#include "ifs_constants.intfb.h"
+#include "sucst.intfb.h"
+#include "sucst_ifsaux.h"
+#include "sujfh.intfb.h"
 #include "sudyna.intfb.h"
-#include "sump0.intfb.h"
-#include "suvar.intfb.h"
 #include "sufa.intfb.h"
-#include "suoph.intfb.h"
+#include "sulun.intfb.h"
+#include "sump0.intfb.h"
+#include "sumpini.intfb.h"
+#include "sumpini_prt.intfb.h"
+#include "sumsc.intfb.h"
+#include "suoph0.intfb.h"
+#include "surip0.intfb.h"
+#include "sutrans0.intfb.h"
+#include "suvar.intfb.h"
 #include "suvwrk.intfb.h"
-#include "su0phy.intfb.h"
 
-CLINE='----------------------------------'
-LLOOPS=.true.
-
-LHOOK=.true.
 IF (LHOOK) CALL DR_HOOK('IFS_INIT',0,ZHOOK_HANDLE)
 
-CUNMEXP = CDEXPV
+CLINE='----------------------------------'
+
+CNMEXP = CDEXPV
 
 NPROC=MPL_NPROC()
 MYPROC = MPL_MYRANK()
-WRITE(NULOUT,*)'NPROC,MYPROC=',NPROC,MYPROC
-WRITE(NULOUT,*) '--- End of MPL setup ----------------',CLINE
 
 !*    Determine if message passing or shared memory version is used
 CALL SUMPINI
 
-!*    Initialize YOMLUN
+!*    Initialize YOMLUN (sets up NULOUT and other constatns)
 CALL SULUN
 WRITE(NULOUT,*) '--- End of logical units setup ------',CLINE
+
+!*    Prints quantities computed in SUMPINI (printings must be done after calling SULUN).
+CALL SUMPINI_PRT
 
 !*    Initialize machine-specific constants
 WRITE(NULOUT,*) '--- Set up machine-specific constants',CLINE
 CALL SUMSC(NULOUT)
+
+!*   (Start) Initialize Universal constants
+CALL SUCST_IFSAUX
 
 !*    Get command line arguments
 WRITE(NULOUT,*) '--- Set up command line arguments ---',CLINE
@@ -81,8 +84,16 @@ CALL SUARG
 WRITE(NULOUT,*) '--- Set up control common 0 ---------',CLINE
 CALL SUCT0(NULOUT)
 
-call ifs_constants
-  
+! YOMCT3
+NSTEP      = 0
+
+! YOMOBS
+LVDFTRAJ = .FALSE.
+
+! Initialize MASS VF Option
+WRITE(NULOUT,*) '--- Set up MASS VF Option ---------',CLINE
+CALL SUJFH
+
 !*    Initialize dynamics: part A
 WRITE(NULOUT,*) '--- Set up dynamics part A ---------',CLINE
 CALL SUDYNA(NULOUT)
@@ -99,41 +110,39 @@ CALL SUVAR(NULOUT)
 WRITE(NULOUT,*) '--- Set up GRIB packing options ---',CLINE
 CALL SUFA
 
-!!!!*    Initialize GRIB coding parameters
-!!!WRITE(NULOUT,*) '---- Set up files : GRIB parameters -',CLINE
-!!!CALL SUGRIB
-
-!*    Initialize file handling
-WRITE(NULOUT,*) '---- Set up files : names, FA, FDB --',CLINE
-CALL SUOPH
-
 !*    Initialize rwrk path names
 WRITE(NULOUT,*) '------ Set up rwrk path names -------',CLINE
 CALL SUVWRK(NULOUT)
 
-!!!!*    Initialize constants
-!!!WRITE(NULOUT,*) '------ Set up constants -------------',CLINE
-!!!CALL SUCST(NULOUT,NINDAT,NSSSSS,NPRINTLEV)
-!!!CALL SUCST_IFSAUX
+!*    DISABLED: Initialize nudging
+LNUDG = .FALSE.
+!WRITE(NULOUT,*) '------ Set up nudging ',CLINE
+!CALL SUNUD(NULOUT)
 
-!*    Initialize control of physical parameterizations
-WRITE(NULOUT,*) '-- Set up physical parameterizations ',CLINE
-CALL SU0PHY(NULOUT)
+!*    Initialize model time
+WRITE(NULOUT,*) '------ Set up model time (YOMRIP0) --',CLINE
+CALL SURIP0(NULOUT)
 
-! From sutrans
-IMAX_RESOL=22
-ALLOCATE(I_REGIONS(NPROC+2))
-CALL SETUP_TRANS0(KOUT=NULOUT,KERR=NULERR,KPRGPNS=NPRGPNS,&
- & KPRGPEW=NPRGPEW,KPRTRW=NPRTRW,KPRINTLEV=NPRINTLEV,KMAX_RESOL=IMAX_RESOL,&
- & KPROMATR=NPROMATR,KCOMBFLEN=NCOMBFLEN,LDSYNC_TRANS=LSYNC_TRANS,&
- & LDMPOFF=LMPOFF,LDEQ_REGIONS=LEQ_REGIONS,&
- & K_REGIONS=I_REGIONS(:),K_REGIONS_NS=N_REGIONS_NS,K_REGIONS_EW=N_REGIONS_EW,&
- & PRAD=RA)
-! now that we know the actual size of N_REGIONS we can allocate it and copy
-! over values from the temporary location
-ALLOCATE(N_REGIONS(1:N_REGIONS_NS))
-N_REGIONS(1:N_REGIONS_NS)=I_REGIONS(1:N_REGIONS_NS)
-DEALLOCATE(I_REGIONS)
+!*    DISABLED: Initialize control of DFI
+LDFI = .FALSE.
+!WRITE(NULOUT,*) '------ Set up DFI initialization ',CLINE
+!CALL SUDFI
+
+!*    Initialize constants
+WRITE(NULOUT,*) '------ Set up constants -------------',CLINE
+CALL SUCST(NULOUT,NINDAT,NSSSSS,NPRINTLEV)
+
+!*    Initialize file handling
+WRITE(NULOUT,*) '---- Set up files : names, FA --',CLINE
+CALL SUOPH0(CDEXPV,NCONF)
+
+!*    Initialize transform package
+WRITE(NULOUT,*) '------ Initialize transform package --',CLINE
+IF (LELAM) THEN
+  CALL ABOR1 ('SU0YOMA: SUETRANS0 is missing')
+ELSE
+  CALL SUTRANS0('SETUP')
+ENDIF
 
 IF (LHOOK) CALL DR_HOOK('IFS_INIT',1,ZHOOK_HANDLE)
 

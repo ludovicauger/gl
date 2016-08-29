@@ -1,4 +1,4 @@
-SUBROUTINE DRESDDH(PRESULT,KTID,KMASK)
+SUBROUTINE DRESDDH(YDDIMV,PRESULT,KTID,KMASK)
 
 !**** *DRESDDH* Communicate intermediate results to master
 
@@ -41,23 +41,25 @@ SUBROUTINE DRESDDH(PRESULT,KTID,KMASK)
 !      S. Serrar     07-Sep-2006   PRESULT and ZBUFFER extended to include intial
 !                                  values of Free Style variables
 !      G. Mozdzynski 11-May-2009 scalability optimisation for high task counts
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
+USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : NPROC
-USE YOMDIMV  , ONLY : NFLEVG
-USE YOMMP0   , ONLY : NPRCIDS, MYPROC
+USE YOMMP0   , ONLY : NPRCIDS, MYPROC, NPROC
 USE YOMTAG   , ONLY : MTAGDDH4
-USE YOMMDDH  , ONLY : NDHCVSU, NDHCSSU, NDHVV, NDHVS, NDHVFS
-USE YOMPADDH , ONLY : NGLALIST, NGPUMASK
+USE YOMMDDH  , ONLY : YRMDDH
+USE YOMPADDH , ONLY : YRPADDH
 USE MPL_MODULE
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-REAL(KIND=JPRB),INTENT(INOUT) :: PRESULT((NFLEVG+1)*(NDHCVSU+NDHVV)+NDHCSSU+NDHVS+NDHVFS+1)
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
+REAL(KIND=JPRB),INTENT(INOUT) :: PRESULT((YDDIMV%NFLEVG+1)*(YRMDDH%NDHCVSU+YRMDDH%NDHVV) &
+ & +YRMDDH%NDHCSSU+YRMDDH%NDHVS+YRMDDH%NDHVFS+1)
 INTEGER(KIND=JPIM),INTENT(IN) :: KTID 
 INTEGER(KIND=JPIM),INTENT(IN) :: KMASK 
 
@@ -79,6 +81,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('DRESDDH',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG, &
+ & NDHCSSU=>YRMDDH%NDHCSSU, NDHCVSU=>YRMDDH%NDHCVSU, NDHVFS=>YRMDDH%NDHVFS, &
+ & NDHVS=>YRMDDH%NDHVS, NDHVV=>YRMDDH%NDHVV, &
+ & NGLALIST=>YRPADDH%NGLALIST, NGPUMASK=>YRPADDH%NGPUMASK)
 !     ------------------------------------------------------------------
 
 IF(NPROC == 1 .AND. LHOOK) CALL DR_HOOK('DRESDDH',1,ZHOOK_HANDLE)
@@ -243,5 +249,6 @@ IF( NPROC > 1 )THEN
 ENDIF
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('DRESDDH',1,ZHOOK_HANDLE)
 END SUBROUTINE DRESDDH

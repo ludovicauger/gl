@@ -23,14 +23,13 @@ SUBROUTINE M7_EMI_SO2 &
 
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YO_AERO_M7  ,ONLY : nm7aer
-USE YO_AERO_TRAC,ONLY : idt_so2 
-USE YOMCST    ,ONLY : RPI, RDAY
-USE YOMRIP    ,ONLY : RHGMT
-USE YOM_YGFL  ,ONLY : LAERODIU
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YO_AERO_M7,ONLY : NM7AER
+USE YO_AERO_TRAC,ONLY : IDT_SO2 
+USE YOMCST   , ONLY : RPI, RDAY
+USE YOMRIP   , ONLY : YRRIP
+USE YOM_YGFL , ONLY : YGFL
 
 IMPLICIT NONE
 
@@ -46,7 +45,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCI(KLON), PGELAM(KLON), PGEMU(KLON), PLSM(KLON), PWIND(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSO2L(KLON), PSO2H(KLON), PSOGF(KLON)
 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFLXM7(KLON,nm7aer)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFLXM7(KLON,NM7AER)
 
 
 !*       0.5   LOCAL VARIABLES
@@ -59,8 +58,12 @@ REAL(KIND=JPRB) :: ZDIURN(KLON), ZGLAT(KLON), ZGLON(KLON), ZSOGF(KLON)
 REAL(KIND=JPRB) :: ZDEGRAD     , ZLOCALTIM
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('M7_EMI_SO2',0,ZHOOK_HANDLE)
+ASSOCIATE(LAERODIU=>YGFL%LAERODIU, &
+ & RHGMT=>YRRIP%RHGMT)
+!-----------------------------------------------------------------------
 
 ZDEGRAD=180._JPRB/RPI
 
@@ -93,16 +96,17 @@ DO JL=KIDIA,KFDIA
 
 !-- Biomass burning (from GFED) and low-level anthropogenic emissions 
 
-  PFLXM7(JL,idt_so2) = PSOGF(JL) + PSO2L(JL)*ZDIURN(JL)
+  PFLXM7(JL,IDT_SO2) = PSOGF(JL) + PSO2L(JL)*ZDIURN(JL)
 
 !-- to be consistent with GEMS-AER high-level emission are also introduced at the surface
 !-- SHOULD BE CHANGED
 
-  PFLXM7(JL,idt_so2) = PFLXM7(JL,idt_so2) + PSO2H(JL)
+  PFLXM7(JL,IDT_SO2) = PFLXM7(JL,IDT_SO2) + PSO2H(JL)
 
 !- 
 ENDDO
 
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('M7_EMI_SO2',1,ZHOOK_HANDLE)
 END SUBROUTINE M7_EMI_SO2

@@ -39,13 +39,13 @@ SUBROUTINE GATHERTC(KLEN,KDIM,PIN,KOWNI,POUT,KOWNO)
 
 !**   MODIFICATIONS
 !     -------------
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : NPROC
 USE YOMLUN   , ONLY : NULERR   
-USE YOMMP0   , ONLY : MYPROC
+USE YOMMP0   , ONLY : MYPROC, NPROC
 USE YOMANCS  , ONLY : RMDI
 USE MPL_MODULE
 

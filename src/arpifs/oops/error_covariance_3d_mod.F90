@@ -1,44 +1,60 @@
-#ifdef RS6K
-@PROCESS NOOPTIMIZE
-#endif
 !> Handle 3d error covariances for the IFS model
 
-module error_covariance_3d_mod
-use YOMJG, only : JB_STRUCT, TYPE_JB_STRUCT
-use CONTROL_VECTORS_DATA_MIX, only : CTLVEC_STRUCT, CONTROL_VECTOR_DATA_STRUCT
-use YOMCVA, only : CVA_STRUCT_TYPE, CVA_STRUCT, &
-                 & SCALP_STRUCT_TYPE, SCALP_STRUCT, &
+MODULE ERROR_COVARIANCE_3D_MOD
+USE YOMJG, ONLY : JB_STRUCT, TYPE_JB_STRUCT
+USE CONTROL_VECTORS_DATA_MIX, ONLY : CTLVEC_STRUCT, CONTROL_VECTOR_DATA_STRUCT
+USE YOMCVA, ONLY : CVA_STRUCT, SCALP_STRUCT_TYPE, SCALP_STRUCT,&
                  & CVA_DATA_TYPE, CVA_DATA
+USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=),&
+                              & ALLOCATE_SPEC, DEALLOCATE_SPEC
+USE YOMTRAJ, ONLY : TRAJ_TYPE, TRAJEC
+USE FIELDS_MOD , ONLY : FIELDS
 
-implicit none
-private
+IMPLICIT NONE
+PRIVATE
 
-public :: error_covariance_3d, create, delete, mult, invmult, linearize, randomize
-
-! ------------------------------------------------------------------------------
-
-type :: error_covariance_3d
-  type(TYPE_JB_STRUCT), pointer :: jbs
-  type(CONTROL_VECTOR_DATA_STRUCT), pointer :: cds
-  type(SCALP_STRUCT_TYPE), pointer :: scs
-  type(CVA_DATA_TYPE), pointer :: scd
-end type error_covariance_3d
+PUBLIC :: ERROR_COVARIANCE_3D, CREATE, DELETE, MULT, INVMULT, LINEARIZE, RANDOMIZE
 
 ! ------------------------------------------------------------------------------
-contains
+
+TYPE :: ERROR_COVARIANCE_3D
+  TYPE(TYPE_JB_STRUCT), POINTER :: JBS
+  TYPE(CONTROL_VECTOR_DATA_STRUCT), POINTER :: CDS
+  TYPE(SCALP_STRUCT_TYPE), POINTER :: SCS
+  TYPE(CVA_DATA_TYPE), POINTER :: SCD
+  TYPE(FIELDS), POINTER :: BACKGROUND
+  TYPE(TRAJ_TYPE), POINTER :: TRAJEC
+END TYPE ERROR_COVARIANCE_3D
+
+! ------------------------------------------------------------------------------
+CONTAINS
 ! ------------------------------------------------------------------------------
 
-subroutine create(self, geom)
-use parkind1, only : jprb
-use YOMCT0, only : LELAM
-use geometry_mod, only : geometry
-use yomhook,    only : lhook, dr_hook
+SUBROUTINE CREATE(YDFIELDS,YDMTRAJ, SELF, GEOM, CDNAMELIST,YDVARBC,YD_JB_STRUCT)
 
-implicit none
-type(error_covariance_3d), intent(inout) :: self
-type(geometry), intent(in) ::geom
+USE GEOMETRY_MOD , ONLY : GEOMETRY
+USE FIELDS_MOD , ONLY : FIELDS
+USE MTRAJ_MOD  , ONLY : MTRAJ
 
-LOGICAL, PARAMETER :: LPOOPS=.true.
+USE PARKIND1, ONLY : JPRB
+USE YOMCT0, ONLY : LELAM
+USE GEOMETRY_MOD, ONLY : GEOMETRY
+USE YOMHOOK,    ONLY : LHOOK, DR_HOOK
+USE YOMJG    , ONLY : TYPE_JB_STRUCT
+USE VARBC_CLASS,ONLY: CLASS_VARBC
+
+IMPLICIT NONE
+TYPE(FIELDS), POINTER, INTENT(INOUT)        :: YDFIELDS
+TYPE(MTRAJ), INTENT(INOUT)               :: YDMTRAJ
+TYPE(ERROR_COVARIANCE_3D), INTENT(INOUT) :: SELF
+TYPE(GEOMETRY), INTENT(INOUT) ::GEOM
+TYPE(CLASS_VARBC), INTENT(INOUT) :: YDVARBC
+TYPE(TYPE_JB_STRUCT), INTENT(INOUT) :: YD_JB_STRUCT
+
+CHARACTER(LEN=*), INTENT(IN) :: CDNAMELIST
+CHARACTER(LEN=40) :: CLFILE
+
+LOGICAL, PARAMETER :: LPOOPS=.TRUE.
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "sujb.intfb.h"
@@ -54,169 +70,214 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suejbwavelet_bmatrix.intfb.h"
 #include "suejbcov.intfb.h"
 #include "sujbwavelet.intfb.h"
+#include "sujbwavelet_stdevs.intfb.h"
 #include "sujbcov.intfb.h"
 #include "sualctv.intfb.h"
-#include "suinfce.intfb.h"
-#include "suscal.intfb.h"
-#include "suescal.intfb.h"
+#include "suscal_jb.intfb.h"
+!#include "suescal.intfb.h"
+
+#include "abor1.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('ERROR_COVARIANCE_3D_MOD:CREATE',0,ZHOOK_HANDLE)
 
 NULLIFY(CVA_STRUCT) ! just in case!
 
-!--- Thomas's trick:
-allocate(self%jbs)
-JB_STRUCT => self%jbs
-allocate(self%scd)
-CVA_DATA => self%scd
+!--- Tomas' trick:
+ALLOCATE(SELF%JBS)
+JB_STRUCT => SELF%JBS
+ALLOCATE(SELF%SCD)
+CVA_DATA => SELF%SCD
 
-call SUJB(self%jbs, self%scd)
-CALL SUALSPAJB(self%jbs%JB_DATA%SPJB)
+SELF%SCD%NVAPARAM = 0   ! VARBC off for now
 
-IF (self%jbs%WJBCONF%LJBWAVELET) THEN
+CALL SUJB(GEOM,SELF%JBS, SELF%SCD)
+
+ALLOCATE(SELF%BACKGROUND)
+CALL SUALSPAJB(GEOM,SELF%JBS%JB_DATA%SPJB,SELF%JBS)
+
+ALLOCATE(SELF%TRAJEC)
+!--- Point SELF%TRAJEC at TRAJEC(0).
+IF (.NOT.ASSOCIATED(TRAJEC)) THEN
+  CALL ABOR1('ERROR_COVARIANCE_3D_MOD:CREATE CANNOT INITIALISE SELF%TRAJEC')
+ENDIF
+SELF%TRAJEC => TRAJEC(0)
+
+IF (SELF%JBS%WJBCONF%LJBWAVELET) THEN
   IF (LELAM) THEN
-    CALL SUEJBWAVELET
-    self%jbs%WJBCONF%N_WAVELET_SCALES=0
+    CALL SUEJBWAVELET(GEOM%YRDIMV,SELF%JBS)
+    SELF%JBS%WJBCONF%N_WAVELET_SCALES=0
   ELSE
-    CALL SUJBWAVELET0
-    CALL SUJBWAVTRANS
+    CALL SUJBWAVELET0(GEOM%YRDIM,SELF%JBS)
+    CALL SUJBWAVTRANS(GEOM%YRDIM,SELF%JBS)
   ENDIF
 ELSE
-  self%jbs%WJBCONF%N_WAVELET_SCALES=0
+  SELF%JBS%WJBCONF%N_WAVELET_SCALES=0
 ENDIF
 
-CALL SUALGES
-IF (LELAM) CALL SUELGES
+CALL SUALGES(GEOM,SELF%JBS)
+IF (LELAM) CALL SUELGES(GEOM)
 
-CALL SUJBCHVAR
+CALL SUJBCHVAR(GEOM%YRVAB,GEOM%YRDIMV,SELF%JBS)
 
-IF (.NOT.self%jbs%CONFIG%LJBENER) THEN
+IF (.NOT.SELF%JBS%CONFIG%LJBENER) THEN
   IF(LELAM) THEN
-    CALL SUEJBBAL('STABAL96  ')
+    CALL SUEJBBAL(GEOM,'STABAL96  ',SELF%JBS)
   ELSE
-    CALL SUJBBAL('STABAL96  ')
+    CALL SUJBBAL(GEOM,'STABAL96  ',SELF%JBS)
   ENDIF
 ENDIF
 
 IF(LELAM) THEN
-  IF (self%jbs%WJBCONF%LJBWAVELET) THEN
-    CALL SUEJBWAVELET_BMATRIX
+  IF (SELF%JBS%WJBCONF%LJBWAVELET) THEN
+    CALL SUEJBWAVELET_BMATRIX(GEOM%YRDIMV)
   ELSE
-    CALL SUEJBCOV
+    CALL SUEJBCOV(GEOM,YDFIELDS,YDMTRAJ,SELF%JBS)
   ENDIF
 ELSE
-  IF (self%jbs%WJBCONF%LJBWAVELET) THEN
-    CALL SUJBWAVELET
+  IF (SELF%JBS%WJBCONF%LJBWAVELET) THEN
+    CLFILE='wavelet.cv'
+    CALL SUJBWAVELET(GEOM,YDFIELDS,YDMTRAJ,SELF%JBS,CLFILE)
+    CALL SUJBWAVELET_STDEVS(GEOM,SELF%JBS)
   ELSE
-    CALL SUJBCOV
+    CALL SUJBCOV(GEOM,YDFIELDS,YDMTRAJ,SELF%JBS)
   ENDIF
 ENDIF
 
-!--- Thomas's trick:
-allocate(self%cds)
-CTLVEC_STRUCT => self%cds
-CALL SUALCTV(self%cds, self%scd)
+!--- Tomas' trick:
+ALLOCATE(SELF%CDS)
+CTLVEC_STRUCT => SELF%CDS
+CALL SUALCTV(GEOM,SELF%CDS, SELF%SCD, SELF%JBS)
 
-IF (.NOT.self%jbs%CONFIG%LSPFCE) THEN
-  CALL SUINFCE(LPOOPS)
-ENDIF
+!--- Point SELF%BACKGROUND at the background
+SELF%BACKGROUND => YDFIELDS
 
-!--- Thomas's trick:
-allocate(self%scs)
-SCALP_STRUCT => self%scs
+!--- Tomas' trick:
+ALLOCATE(SELF%SCS)
+SCALP_STRUCT => SELF%SCS
 
-!-- NB: There should be one instance of YRSCALP per Jb.
-!-- This needs fixing! ~Mike
 IF (LELAM) THEN
-  CALL SUESCAL (self%scs)
+   CALL ABOR1('ERROR_COVARIANCE_3D_MOD: FIX ME (YDVARBC). REK')
+!  CALL SUESCAL(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC,SELF%SCS, &
+!              & YDVARBC,YD_JB_STRUCT)
 ELSE
-  CALL SUSCAL (self%scs)
+  CALL SUSCAL_JB(GEOM,YDFIELDS,YDMTRAJ,SELF%SCS%YSCALP%INITCV,SELF%JBS)
+
+  WHERE (SELF%SCS%YSCALP%INITCV%DATA == 0.0_JPRB)
+    SELF%SCS%YRSCALP%INITCV%DATA = 0.0_JPRB
+  ELSEWHERE
+    SELF%SCS%YRSCALP%INITCV%DATA = 1.0_JPRB/SELF%SCS%YSCALP%INITCV%DATA
+  ENDWHERE
 ENDIF
-  
+
 IF (LHOOK) CALL DR_HOOK('ERROR_COVARIANCE_3D_MOD:CREATE',1,ZHOOK_HANDLE)
-end subroutine create
+END SUBROUTINE CREATE
 
 ! ------------------------------------------------------------------------------
 
-subroutine delete(self)
-use parkind1, only : jprb
-use yomhook,    only : lhook, dr_hook
-use yomjg, only : DEALLOCATE_JB_STRUCT
+SUBROUTINE DELETE(SELF)
+USE PARKIND1, ONLY : JPIM, JPRB
+USE YOMHOOK,    ONLY : LHOOK, DR_HOOK
+USE YOMJG, ONLY : DEALLOCATE_JB_STRUCT
+USE FIELDS_MOD, ONLY : FIELDS_DELETE
 
-implicit none
-type(error_covariance_3d), intent(inout) :: self
+IMPLICIT NONE
+TYPE(ERROR_COVARIANCE_3D), INTENT(INOUT) :: SELF
 
 #include "dealctv.intfb.h"
 
+INTEGER(KIND=JPIM) :: IBLK,JJ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('ERROR_COVARIANCE_3D_MOD:DELETE',0,ZHOOK_HANDLE)
 
-!--- Thomas's trick:
-JB_STRUCT => self%jbs
-CTLVEC_STRUCT => self%cds
-SCALP_STRUCT => self%scs
-CVA_DATA => self%scd
+!--- Tomas' trick:
+JB_STRUCT => SELF%JBS
+CTLVEC_STRUCT => SELF%CDS
+SCALP_STRUCT => SELF%SCS
+CVA_DATA => SELF%SCD
 
-CALL DEALLOCATE_JB_STRUCT (self%jbs)
-DEALLOCATE(self%jbs)
-self%jbs => NULL()
+CALL DEALLOCATE_JB_STRUCT (SELF%JBS)
+DEALLOCATE(SELF%JBS)
+SELF%JBS => NULL()
 JB_STRUCT => NULL()
 
 CALL DEALCTV  ! Note: This deallocates the pointee of self%cds so no need to deallocate here. 
-self%cds => NULL()
+SELF%CDS => NULL()
 
-IF (ASSOCIATED(self%scd%NGRBVAR)) DEALLOCATE(self%scd%NGRBVAR)
-DEALLOCATE(self%scd)
-self%scd => NULL()
+IF (ASSOCIATED(SELF%SCD%NGRBVAR)) DEALLOCATE(SELF%SCD%NGRBVAR)
+DEALLOCATE(SELF%SCD)
+SELF%SCD => NULL()
 CVA_DATA => NULL()
 
+CALL FIELDS_DELETE(SELF%BACKGROUND)
+DEALLOCATE(SELF%BACKGROUND)
+SELF%BACKGROUND => NULL()
+
+IF (ASSOCIATED(SELF%TRAJEC%SPEC)) THEN
+  CALL DEALLOCATE_SPEC(SELF%TRAJEC%SPEC(1))
+ENDIF
+IF (ASSOCIATED(SELF%TRAJEC%MAIN)) THEN
+  IBLK = SIZE(SELF%TRAJEC%MAIN)
+  DO JJ=1,IBLK
+    IF (ASSOCIATED(SELF%TRAJEC%MAIN(JJ)%GFL )) DEALLOCATE (SELF%TRAJEC%MAIN(JJ)%GFL)
+    IF (ASSOCIATED(SELF%TRAJEC%MAIN(JJ)%GMV )) DEALLOCATE (SELF%TRAJEC%MAIN(JJ)%GMV)
+    IF (ASSOCIATED(SELF%TRAJEC%MAIN(JJ)%GMVS)) DEALLOCATE (SELF%TRAJEC%MAIN(JJ)%GMVS)
+  ENDDO
+  DEALLOCATE(SELF%TRAJEC%MAIN)
+ENDIF
+DEALLOCATE(SELF%TRAJEC)
+SELF%TRAJEC => NULL()
+
 IF (LHOOK) CALL DR_HOOK('ERROR_COVARIANCE_3D_MOD:DELETE',1,ZHOOK_HANDLE)
-end subroutine delete
+END SUBROUTINE DELETE
 
 ! ------------------------------------------------------------------------------
 
-subroutine linearize(self, xb, geom)
-use fields_mod, only : fields
-use geometry_mod, only : geometry
-use parkind1, only : jprb
+SUBROUTINE LINEARIZE(SELF, XB, GEOM)
+USE FIELDS_MOD, ONLY : FIELDS
+USE GEOMETRY_MOD, ONLY : GEOMETRY
+USE PARKIND1, ONLY : JPRB
 USE YOMLUN, ONLY : NULERR
-use yomhook,    only : lhook, dr_hook
+USE YOMHOOK,    ONLY : LHOOK, DR_HOOK
 
-implicit none
-type(error_covariance_3d), intent(inout) :: self
-type(fields), intent(in)   :: xb
-type(geometry), intent(in) :: geom
+IMPLICIT NONE
+TYPE(ERROR_COVARIANCE_3D), INTENT(INOUT) :: SELF
+TYPE(FIELDS),   INTENT(IN) :: XB
+TYPE(GEOMETRY), INTENT(INOUT) :: GEOM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('ERROR_COVARIANCE_3D_MOD:LINEARIZE',0,ZHOOK_HANDLE)
+
 WRITE(NULERR,*)'Warning: ERROR_COVARIANCE_3D_MOD:LINEARIZE not implemented'
+
 IF (LHOOK) CALL DR_HOOK('ERROR_COVARIANCE_3D_MOD:LINEARIZE',1,ZHOOK_HANDLE)
 
-end subroutine linearize
+END SUBROUTINE LINEARIZE
 
 ! ------------------------------------------------------------------------------
 
-subroutine mult(self,dx1,dx2)
-use parkind1, only : jpim, jprb
-use JB_CONTROL_VECTORS_MOD
-USE YOMDIM   , ONLY : NPROMA
-USE YOMDIMV  , ONLY : NFLEVG
-USE YOMGEM   , ONLY : NGPTOT
-USE YOMLAP   , ONLY : YRLAP
-USE YEMLAP   , ONLY : YRLEP
-use fields_mod, only : fields, fields_copy, fields_set, fields_save, &
-                     & fields_zeros
-use yomhook,    only : lhook, dr_hook
+SUBROUTINE MULT(SELF,DX1,DX2,YDMTRAJ)
+USE GEOMETRY_MOD , ONLY : GEOMETRY
+USE PARKIND1, ONLY : JPIM, JPRB
+USE YOMHOOK,    ONLY : LHOOK, DR_HOOK
+USE YOMDIMF  , ONLY : YRDIMF
+USE YOMGRIB  , ONLY : NGRBSP3, NGRBSP2
+USE FIELDS_MOD, ONLY : FIELDS, FIELDS_COPY, FIELDS_ZEROS
+USE MTRAJ_MOD  , ONLY : MTRAJ
+USE JB_CONTROL_VECTORS_MOD
 
-implicit none
-type(error_covariance_3d), intent(in) :: self
-type(fields), intent(in)    :: dx1
-type(fields), intent(inout) :: dx2
+IMPLICIT NONE
 
-type(JB_CONTROL_VECTOR) :: YL_CONTROL_VECTOR
+TYPE(ERROR_COVARIANCE_3D), INTENT(IN)    :: SELF
+TYPE(FIELDS),              INTENT(IN)    :: DX1
+TYPE(FIELDS),              INTENT(INOUT) :: DX2
+TYPE(MTRAJ),               INTENT(INOUT) :: YDMTRAJ
+
+TYPE(SPECTRAL_FIELD) :: YLSPEC
+TYPE(JB_CONTROL_VECTOR) :: YL_CONTROL_VECTOR
 INTEGER(KIND=JPIM) :: INGPBLKS, JJ, JF
 REAL(KIND=JPRB), ALLOCATABLE :: ZGP2(:,:,:), ZGP3(:,:,:)
+INTEGER(KIND=JPIM) :: IGRIB(YRDIMF%NS3D+YRDIMF%NS2D)
 CHARACTER(LEN=9)   :: CLCONF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -224,19 +285,30 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "jbtomodelad.intfb.h"
 #include "cvar3in.intfb.h"
 #include "cvar3inad.intfb.h"
-#include "sualspa.intfb.h"
-#include "sualspa1.intfb.h"
-#include "dealspa.intfb.h"
 #include "transinvh.intfb.h"
 #include "transinvhad.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('ERROR_COVARIANCE_3D_MOD:MULT',0,ZHOOK_HANDLE)
+ASSOCIATE(YDGFL=>DX2%YRGFL, &
+ & YDGMV=>DX2%YRGMV, YDGFL5=>YDMTRAJ%YRGFL5, YDGMV5=>YDMTRAJ%YRGMV5, YDDIM=>DX1%GEOM%YRDIM, &
+ & YDDIMV=>DX1%GEOM%YRDIMV, YDGEM=>DX1%GEOM%YRGEM, &
+ & YDMP=>DX1%GEOM%YRMP, YDLAP=>DX1%GEOM%YRLAP, &
+ & YDELAP=>DX1%GEOM%YRELAP)
 
-!--- Thomas's trick:
-JB_STRUCT => self%jbs
-CTLVEC_STRUCT => self%cds
-SCALP_STRUCT => self%scs
-CVA_DATA => self%scd
+ASSOCIATE(NS2D=>YRDIMF%NS2D, NS3D=>YRDIMF%NS3D, &
+ & NPROMA=>YDDIM%NPROMA, NSMAX=>YDDIM%NSMAX, &
+ & NMSMAX=>YDDIM%NMSMAX, NUMP=>YDDIM%NUMP, &
+ & NFLEVG=>YDDIMV%NFLEVG, NFLEVL=>YDDIMV%NFLEVL, &
+ & NGPTOT=>YDGEM%NGPTOT, & 
+ & MYMS=>YDLAP%MYMS, &
+ & NALLMS=>YDMP%NALLMS, NPSURF=>YDMP%NPSURF, NPTRLL=>YDMP%NPTRLL, &
+ & NPTRMS=>YDMP%NPTRMS, NUMLL=>YDMP%NUMLL)
+
+!--- Tomas' trick:
+JB_STRUCT => SELF%JBS
+CTLVEC_STRUCT => SELF%CDS
+SCALP_STRUCT => SELF%SCS
+CVA_DATA => SELF%SCD
 
 CALL ALLOCATE_JB_CTLVEC(YL_CONTROL_VECTOR)
 
@@ -245,22 +317,23 @@ INGPBLKS = (NGPTOT+NPROMA-1)/NPROMA
 ALLOCATE (ZGP3(NPROMA,NFLEVG*CVA_DATA%NVA3D,INGPBLKS))
 ALLOCATE (ZGP2(NPROMA,CVA_DATA%NVA2D,INGPBLKS))
 
-call fields_copy(dx2,dx1)   ! dx2=dx1
-call fields_set(dx2) ! copy dx2 to IFS arrays
+CALL FIELDS_COPY(DX2,DX1)   ! dx2=dx1
 
 !     Allocate spectral arrays, from suyomb:446
-CALL SUALSPA
-CALL SUALSPA1
+IGRIB(1:NS3D)=NGRBSP3(:)
+IGRIB(NS3D+1:NS3D+NS2D)=NGRBSP2(:)
+CALL ALLOCATE_SPEC(YLSPEC, NFLEVL, NFLEVG, NUMP, MYMS,NSMAX, NMSMAX,&
+                 & NALLMS, NPTRMS, NUMLL, NPTRLL, NPSURF, NS3D, NS2D, IGRIB)
 
 ! Generate the spectral fields from gridpoint
 
 CLCONF(1:9)='0AAX00000'
-CALL TRANSINVHAD(CLCONF)
+CALL TRANSINVHAD(DX2%GEOM,YDGFL,YDGMV,CLCONF, YLSPEC)
 
 CALL GSTATS(1448,0)
-!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jj)
-DO JJ=1,SIZE(YL_CONTROL_VECTOR%data)
-  YL_CONTROL_VECTOR%data(jj) = 0.0_JPRB
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JJ)
+DO JJ=1,SIZE(YL_CONTROL_VECTOR%DATA)
+  YL_CONTROL_VECTOR%DATA(JJ) = 0.0_JPRB
 ENDDO
 !$OMP END PARALLEL DO
 
@@ -273,39 +346,39 @@ CALL GSTATS(1448,1)
 
 ZGP2(:,:,:)=0.0_JPRB
 
-CALL JBTOMODELAD(JB_STRUCT%JB_DATA%SPJB,ZGP3,ZGP2)
-CALL CVAR3INAD(YRLAP,YRLEP,YL_CONTROL_VECTOR,JB_STRUCT%JB_DATA%SPJB,ZGP3,ZGP2)
-CALL FIELDS_ZEROS(dx2)
-CALL CVAR3IN(YRLAP,YRLEP,YL_CONTROL_VECTOR,JB_STRUCT%JB_DATA%SPJB,ZGP3,ZGP2)
-CALL JBTOMODEL(JB_STRUCT%JB_DATA%SPJB,ZGP3,ZGP2)
+CALL JBTOMODELAD(DX2%GEOM,YDGFL,YDGFL5,JB_STRUCT%JB_DATA%SPJB,ZGP3,ZGP2,SELF%JBS)
+CALL CVAR3INAD(DX2%GEOM,YDGMV,YDGMV5,YDLAP,YDELAP,YL_CONTROL_VECTOR,JB_STRUCT%JB_DATA%SPJB,ZGP3,ZGP2,&
+             & SELF%BACKGROUND,SELF%TRAJEC,SELF%JBS)
+CALL CVAR3IN(DX2%GEOM,YDGMV,YDGMV5,YDLAP,YDELAP,YL_CONTROL_VECTOR,JB_STRUCT%JB_DATA%SPJB,ZGP3,ZGP2,&
+             & SELF%BACKGROUND,SELF%TRAJEC,SELF%JBS)
+CALL JBTOMODEL(DX2%GEOM,YDGFL,YDGFL5,JB_STRUCT%JB_DATA%SPJB,ZGP3,ZGP2,SELF%JBS)
 
 ! convert spectral back to gridpoint
 CLCONF(1:9)='0AAX00000'
-CALL TRANSINVH(CLCONF)
+CALL TRANSINVH(DX2%GEOM,YDMTRAJ,YDGFL,YDGMV,CLCONF, YLSPEC)
 
-call fields_save(dx2) ! copy IFS arrays to dx2
 
 DEALLOCATE (ZGP3)
 DEALLOCATE (ZGP2)
 CALL DEALLOCATE_JB_CTLVEC(YL_CONTROL_VECTOR)
+CALL DEALLOCATE_SPEC(YLSPEC)
 
-!     Dellocate spectral arrays.
-CALL DEALSPA
-
+END ASSOCIATE
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ERROR_COVARIANCE_3D_MOD:MULT',1,ZHOOK_HANDLE)
-end subroutine mult
+END SUBROUTINE MULT
 
 ! ------------------------------------------------------------------------------
 
-subroutine invmult(self,dx1,dx2)
-use parkind1, only : jprb
-use fields_mod, only : fields
-use yomhook,    only : lhook, dr_hook
+SUBROUTINE INVMULT(SELF,DX1,DX2)
+USE PARKIND1,   ONLY : JPRB
+USE FIELDS_MOD, ONLY : FIELDS
+USE YOMHOOK,    ONLY : LHOOK, DR_HOOK
 
-implicit none
-type(error_covariance_3d), intent(in) :: self
-type(fields), intent(in)    :: dx1
-type(fields), intent(inout) :: dx2
+IMPLICIT NONE
+TYPE(ERROR_COVARIANCE_3D), INTENT(IN) :: SELF
+TYPE(FIELDS), INTENT(IN)    :: DX1
+TYPE(FIELDS), INTENT(INOUT) :: DX2
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -313,37 +386,33 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('ERROR_COVARIANCE_3D_MOD:INVMULT',0,ZHOOK_HANDLE)
 
-!--- Thomas's trick:
-JB_STRUCT => self%jbs
-CTLVEC_STRUCT => self%cds
-SCALP_STRUCT => self%scs
-CVA_DATA => self%scd
-
-call ABOR1("IFS error_covariance_3d_mod: invmult not implemented")
+CALL ABOR1("IFS error_covariance_3d_mod: invmult not implemented")
 
 IF (LHOOK) CALL DR_HOOK('ERROR_COVARIANCE_3D_MOD:INVMULT',1,ZHOOK_HANDLE)
-end subroutine invmult
+END SUBROUTINE INVMULT
 
 ! ------------------------------------------------------------------------------
 
-subroutine randomize(self, xx)
-use fields_mod, only : fields
-use parkind1, only : jprb
-use yomhook,    only : lhook, dr_hook
+SUBROUTINE RANDOMIZE(SELF, XX)
+USE FIELDS_MOD, ONLY : FIELDS
+USE PARKIND1,   ONLY : JPRB
+USE YOMHOOK,    ONLY : LHOOK, DR_HOOK
 
-implicit none
-type(error_covariance_3d), intent(in) :: self
-type(fields), intent(inout)   :: xx
+IMPLICIT NONE
+TYPE(ERROR_COVARIANCE_3D), INTENT(IN) :: SELF
+TYPE(FIELDS), INTENT(INOUT)   :: XX
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('ERROR_COVARIANCE_3D_MOD:RANDOMIZE',0,ZHOOK_HANDLE)
-call ABOR1("IFS error_covariance_3d_mod: randomize not implemented")
+
+CALL ABOR1("IFS error_covariance_3d_mod: randomize not implemented")
+
 IF (LHOOK) CALL DR_HOOK('ERROR_COVARIANCE_3D_MOD:RANDOMIZE',1,ZHOOK_HANDLE)
 
-end subroutine randomize
+END SUBROUTINE RANDOMIZE
 
 ! ------------------------------------------------------------------------------
 
-end module error_covariance_3d_mod
+END MODULE ERROR_COVARIANCE_3D_MOD

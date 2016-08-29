@@ -1,4 +1,4 @@
-SUBROUTINE EFILL_ISOTROPIC(KVALUE,KMVALUE,KFLEV,KSTART,KEND,KSPEC,P1DG,P2DL,CDSPACE)
+SUBROUTINE EFILL_ISOTROPIC(YDGEOMETRY,KVALUE,KMVALUE,KFLEV,KSTART,KEND,KSPEC,P1DG,P2DL,CDSPACE)
 
 !**** *EFILL_ISOTROPIC*  - Fill isotropically a 2D array with the information
 !                          provided by a 1D vector
@@ -62,20 +62,20 @@ SUBROUTINE EFILL_ISOTROPIC(KVALUE,KMVALUE,KFLEV,KSTART,KEND,KSPEC,P1DG,P2DL,CDSP
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
 !                               and renamed function
+!                               O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NDGENL   ,NDGLG    ,NDLON    ,NSMAX    ,NMSMAX   ,NSPEC2G
-USE YOMMP    , ONLY : NSTA     ,&
- & NONL     ,MYLATS   ,NPTRFLOFF,NPTRSV  ,NSPEC2V  
 USE YOMMP0   , ONLY : MYSETB   ,MYSETN
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT)    :: YDGEOMETRY
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
@@ -85,8 +85,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: P2DL(KFLEV,KSPEC)
 CHARACTER(LEN=2)  ,INTENT(IN)    :: CDSPACE 
 
 !     ------------------------------------------------------------------
-INTEGER(KIND=JPIM),INTENT(IN)    :: KVALUE(NMSMAX)
-INTEGER(KIND=JPIM),INTENT(IN)    :: KMVALUE(NSPEC2G)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KVALUE(YDGEOMETRY%YRDIM%NMSMAX)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMVALUE(YDGEOMETRY%YRDIM%NSPEC2G)
 REAL(KIND=JPRB), ALLOCATABLE     :: ZTAB(:,:), ZTABISO(:,:)
 
 REAL(KIND=JPRB) :: ZKSTAR, ZR
@@ -102,7 +102,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fkstar.func.h"
 
 !     ------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('EFILL_ISOTROPIC',0,ZHOOK_HANDLE)
+
+ASSOCIATE(NDGENL=>YDGEOMETRY%YRDIM%NDGENL, NDGLG=>YDGEOMETRY%YRDIM%NDGLG, NDLON=>YDGEOMETRY%YRDIM%NDLON, &
+ & NSMAX=>YDGEOMETRY%YRDIM%NSMAX, NMSMAX=>YDGEOMETRY%YRDIM%NMSMAX, NSPEC2G=>YDGEOMETRY%YRDIM%NSPEC2G, &
+ & NSTA=>YDGEOMETRY%YRMP%NSTA, NONL=>YDGEOMETRY%YRMP%NONL, MYLATS=>YDGEOMETRY%YRMP%MYLATS, &
+ & NPTRFLOFF=>YDGEOMETRY%YRMP%NPTRFLOFF, NPTRSV=>YDGEOMETRY%YRMP%NPTRSV, NSPEC2V=>YDGEOMETRY%YRMP%NSPEC2V)
 !     ------------------------------------------------------------------
 
 P2DL=0.0_JPRB
@@ -223,5 +229,6 @@ ELSE
 ENDIF
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('EFILL_ISOTROPIC',1,ZHOOK_HANDLE)
 END SUBROUTINE EFILL_ISOTROPIC

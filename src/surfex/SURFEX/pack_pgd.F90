@@ -1,5 +1,6 @@
 !     #########
-      SUBROUTINE PACK_PGD(HPROGRAM, HSURF,                 &
+      SUBROUTINE PACK_PGD (DTCO, U, &
+                           HPROGRAM, HSURF,                 &
                             HGRID,  PGRID_PAR,               &
                             OCOVER, PCOVER, PZS,             &
                             PLAT, PLON, PMESH_SIZE, PDIR     )  
@@ -39,6 +40,12 @@
 !*    0.     DECLARATION
 !            -----------
 !
+!
+!
+!
+USE MODD_DATA_COVER_n, ONLY : DATA_COVER_t
+USE MODD_SURF_ATM_n, ONLY : SURF_ATM_t
+!
 USE MODD_PGD_GRID,       ONLY : NL, CGRID, XGRID_PAR
 !
 USE MODD_DATA_COVER_PAR, ONLY : JPCOVER
@@ -63,6 +70,10 @@ IMPLICIT NONE
 !
 !*    0.1    Declaration of arguments
 !            ------------------------
+!
+!
+TYPE(DATA_COVER_t), INTENT(INOUT) :: DTCO
+TYPE(SURF_ATM_t), INTENT(INOUT) :: U
 !
  CHARACTER(LEN=6),        INTENT(IN) :: HPROGRAM  ! Type of program
  CHARACTER(LEN=6),        INTENT(IN) :: HSURF     ! surface type
@@ -100,10 +111,12 @@ IF (LHOOK) CALL DR_HOOK('PACK_PGD',0,ZHOOK_HANDLE)
 !*    1.      Number of points and packing
 !             ----------------------------
 !
- CALL GET_TYPE_DIM_n(HSURF,IL)
+ CALL GET_TYPE_DIM_n(DTCO, U, &
+                     HSURF,IL)
 ALLOCATE(IMASK(IL))
 ILU=0
- CALL GET_SURF_MASK_n(HSURF,IL,IMASK,ILU,ILUOUT)
+ CALL GET_SURF_MASK_n(DTCO, U, &
+                      HSURF,IL,IMASK,ILU,ILUOUT)
 !
 !-------------------------------------------------------------------------------
 !
@@ -126,16 +139,19 @@ IF (PRESENT(PDIR)) PDIR = ZDIR
 !*    4.      Packing of fields
 !             -----------------
 !
- CALL GET_LCOVER_n(HPROGRAM,JPCOVER,GCOVER)
+ CALL GET_LCOVER_n(U, &
+                   HPROGRAM,JPCOVER,GCOVER)
 !
 ALLOCATE(PCOVER(SIZE(PLAT),COUNT(GCOVER)))
 !
 DO JCOVER=1,COUNT(GCOVER)
-  CALL GET_COVER_n(HPROGRAM,JCOVER,ZCOVER)
+  CALL GET_COVER_n(U, &
+                   HPROGRAM,JCOVER,ZCOVER)
   CALL PACK_SAME_RANK(IMASK,ZCOVER(:),PCOVER(:,JCOVER))
 ENDDO
 
- CALL GET_ZS_n(HPROGRAM,NL,ZZS)
+ CALL GET_ZS_n(U, &
+               HPROGRAM,NL,ZZS)
 !
 !- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 !

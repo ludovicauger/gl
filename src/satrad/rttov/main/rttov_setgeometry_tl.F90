@@ -56,13 +56,12 @@ SUBROUTINE rttov_setgeometry_tl( &
 !INTF_OFF
   USE yomhook, ONLY : LHOOK, DR_HOOK
   USE parkind1, ONLY : jpim, jprb
-  USE parkind1, ONLY : JPRB
 !INTF_ON
   IMPLICIT NONE
 !subroutine arguments:
   TYPE(rttov_options  ), INTENT(IN)    :: opts
   TYPE(profile_Type   ), INTENT(IN)    :: profiles   (:)             ! profile
-  TYPE(profile_Type   ), INTENT(INOUT) :: profiles_tl(size(profiles))
+  TYPE(profile_Type   ), INTENT(IN)    :: profiles_tl(size(profiles))
   TYPE(rttov_coef     ), INTENT(IN)    :: coef                       ! coefficient
   TYPE(profile_aux    ), INTENT(IN)    :: aux
   TYPE(geometry_Type  ), INTENT(IN)    :: angles(size(profiles))     ! angles
@@ -71,7 +70,6 @@ SUBROUTINE rttov_setgeometry_tl( &
 !INTF_END
 #include "rttov_locpat_tl.intfb.h"
 !local arguments
-  INTEGER(KIND=jpim) :: i           ! loop index
   INTEGER(KIND=jpim) :: nprofiles   ! Number of profiles
   REAL   (KIND=JPRB) :: ZHOOK_HANDLE
   IF (LHOOK) CALL DR_HOOK('RTTOV_SETGEOMETRY_TL', 0_jpim, ZHOOK_HANDLE)

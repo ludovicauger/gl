@@ -19,6 +19,7 @@ program TestWriteRBCdata
   !     12-Mar-2008  J. de Kloe  adapted to changed interface of DirectBinaryIO
   !     06-Jul-2011  J. de Kloe  phase out verbosity module
   !     14-Nov-2012  J. de Kloe  remove unused use imports
+  !     27-Feb-2014  J. de Kloe  adapt to changes in DirectBinary module
   !
   !  #]
   !  #[ Modules used
@@ -91,8 +92,7 @@ program TestWriteRBCdata
   error_flag = no_error
 
 !  call InitWriteRBCfileModule(error_flag)
-  call InitWriteRBCfileModule(standalone_version=.true.,&
-                              error_flag=error_flag)
+  call InitWriteRBCfileModule(error_flag=error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitWriteRBCfileModule()")
 

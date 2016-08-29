@@ -23,7 +23,7 @@ SUBROUTINE READ_LIST_GPSSOL(fic_list_gpssol,nmaxs, &
   IF (iostatus == 0) THEN
     readloop: DO WHILE (iostatus /= -1)
       statids1(:)=' '
-      READ(unit=55,fmt=*,ERR=900,iostat=iostatus) statids1,lats1,lons1,alts1,dts1,bias1, &
+      READ(unit=55,fmt=*,ERR=900,iostat=iostatus) statids1, lats1,lons1,alts1,dts1,bias1, &
                        junk1,obserrs1
       ns=ns+1
       lats(ns)=lats1

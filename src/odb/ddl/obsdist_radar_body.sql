@@ -15,7 +15,7 @@ SET $hdr_min = -1;
 
 CREATE VIEW obsdist_radar_body AS
   SELECT distribid, seqno, window_offset, "*@radar_body"
-    FROM hdr, sat, radar, radar_body, body
+    FROM hdr, sat, radar, radar_body
    WHERE obstype = $radar
      AND 1 <= distribid
      AND  distribtype = 1

@@ -1,6 +1,6 @@
 INTERFACE
 SUBROUTINE EDIST_SPEC(PSPECG,KFDISTG,KFROM,KVSET,KRESOL,PSPEC,&
-  & LDIM1_IS_FLD)
+  & LDIM1_IS_FLD,KSORT)
 
 !**** *EDIST_SPEC* - Distribute global spectral array among processors
 
@@ -48,8 +48,9 @@ INTEGER(KIND=JPIM)          , INTENT(IN)  :: KFDISTG
 INTEGER(KIND=JPIM)          , INTENT(IN)  :: KFROM(:)
 INTEGER(KIND=JPIM) ,OPTIONAL, INTENT(IN)  :: KVSET(:)
 INTEGER(KIND=JPIM) ,OPTIONAL, INTENT(IN)  :: KRESOL
-LOGICAL           ,OPTIONAL,  INTENT(IN)  :: LDIM1_IS_FLD
+LOGICAL            ,OPTIONAL, INTENT(IN)  :: LDIM1_IS_FLD
 REAL(KIND=JPRB)    ,OPTIONAL, INTENT(OUT) :: PSPEC(:,:)
+INTEGER(KIND=JPIM) ,OPTIONAL, INTENT(IN)  :: KSORT (:)
 
 
 !     ------------------------------------------------------------------

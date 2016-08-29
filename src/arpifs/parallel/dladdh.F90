@@ -36,23 +36,23 @@ SUBROUTINE DLADDH(KLALIST)
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      R. El Khatib 06-Jul-2009 Preserve bounds checking
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : NPROC
 USE YOMLUN   , ONLY : NULERR
-USE YOMMP0   , ONLY : NPRCIDS, MYPROC
+USE YOMMP0   , ONLY : NPRCIDS, MYPROC, NPROC
 USE YOMTAG   , ONLY : MTAGDDH2
-USE YOMMDDH  , ONLY : NDHKD
-USE YOMPADDH , ONLY : NGLALIST
+USE YOMMDDH  , ONLY : YRMDDH
+USE YOMPADDH , ONLY : YRPADDH
 USE MPL_MODULE
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM), INTENT(IN)   :: KLALIST(NDHKD+1)
+INTEGER(KIND=JPIM), INTENT(IN)   :: KLALIST(YRMDDH%NDHKD+1)
 INTEGER(KIND=JPIM) :: I, IBFLEN, IMSGLEN, ITAG1, JROC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -62,6 +62,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('DLADDH',0,ZHOOK_HANDLE)
+ASSOCIATE(NDHKD=>YRMDDH%NDHKD, &
+ & NGLALIST=>YRPADDH%NGLALIST)
 !     ------------------------------------------------------------------
 
 IBFLEN=NDHKD+1
@@ -107,6 +109,7 @@ ELSE
 ENDIF
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('DLADDH',1,ZHOOK_HANDLE)
 END SUBROUTINE DLADDH
 

@@ -1,0 +1,38 @@
+SUBROUTINE SUAFN3SFX
+
+!**** *SUAFN3SFX*  - Print Fullpos field descriptors of PREP fields
+
+!     Author. 
+!     ------- 
+!      Philippe Marguinaud *METEO FRANCE* 
+!      Original : 01-10-2014
+
+
+USE PARKIND1, ONLY : JPRB, JPIM
+USE YOMHOOK, ONLY : LHOOK, DR_HOOK
+USE YOMFPC, ONLY : NFPSURFEX
+USE YOMAFN
+IMPLICIT NONE
+
+#include "print_gfp.intfb.h"
+
+INTEGER (KIND=JPIM) :: IPRE
+
+REAL (KIND=JPRB) :: ZHOOK_HANDLE
+
+IF (LHOOK) CALL DR_HOOK ('SUAFN3SFX',0,ZHOOK_HANDLE)
+
+IF (NFPSURFEX == 2) THEN
+
+! Surfex PREP
+
+  DO IPRE = 1, NSFXPRE_CNT
+    CALL PRINT_GFP ('SURFEX Field......................','GFP_SFXPRE        ', GFP_SFXPRE (IPRE))
+  ENDDO
+
+ENDIF
+
+IF (LHOOK) CALL DR_HOOK ('SUAFN3SFX',1,ZHOOK_HANDLE)
+
+END SUBROUTINE SUAFN3SFX
+

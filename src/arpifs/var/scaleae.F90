@@ -1,4 +1,4 @@
-subroutine scaleae (pscale)
+SUBROUTINE SCALEAE(YDGEOMETRY,PSCALE)
 
 !*** *SCALEAE*
 
@@ -30,10 +30,9 @@ subroutine scaleae (pscale)
 !    M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !-----------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NPROMA
-USE YOMGEM   , ONLY : NGPTOT
 USE YOMVAR   , ONLY : NOANEF
 USE YOMANEB  , ONLY : ANEBUF
 
@@ -41,29 +40,35 @@ USE YOMANEB  , ONLY : ANEBUF
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT)       :: YDGEOMETRY
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSCALE 
-REAL(KIND=JPRB) :: zane(NPROMA,NOANEF)
+REAL(KIND=JPRB) :: ZANE(YDGEOMETRY%YRDIM%NPROMA,NOANEF)
 
-INTEGER(KIND=JPIM) :: iendc, istc, jk, jkglo, jf
+INTEGER(KIND=JPIM) :: IENDC, ISTC, JK, JKGLO, JF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "sc2rdg.intfb.h"
-#include "sc2wrg.intfb.h"
 
 !-----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SCALEAE',0,ZHOOK_HANDLE)
-do jkglo=1,NGPTOT,NPROMA
-  istc=1
-  iendc=min(NPROMA,NGPTOT-jkglo+1)
-  call SC2RDG (ANEBUF,jkglo,istc,iendc,zane)
-  do jf=1,NOANEF
-    do jk=istc,iendc
-      zane(jk,jf)=pscale*zane(jk,jf)
-    enddo
-  enddo
-  call SC2WRG (ANEBUF,jkglo,istc,iendc,zane)
-enddo
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(NPROMA=>YDDIM%NPROMA, &
+ & NGPTOT=>YDGEM%NGPTOT)
+DO JKGLO=1,NGPTOT,NPROMA
+  ISTC=1
+  IENDC=MIN(NPROMA,NGPTOT-JKGLO+1)
+  ZANE = ANEBUF (:, :, 1+(JKGLO-1)/YDGEOMETRY%YRDIM%NPROMA)
 
+  DO JF=1,NOANEF
+    DO JK=ISTC,IENDC
+      ZANE(JK,JF)=PSCALE*ZANE(JK,JF)
+    ENDDO
+  ENDDO
+  ANEBUF (:, :, 1+(JKGLO-1)/YDGEOMETRY%YRDIM%NPROMA) = ZANE
+
+ENDDO
+
+END ASSOCIATE
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SCALEAE',1,ZHOOK_HANDLE)
-end subroutine scaleae
+END SUBROUTINE SCALEAE

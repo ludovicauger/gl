@@ -31,6 +31,8 @@ MODULE SPNG_MOD
 
 ! Modifications :
 ! -------------
+!    T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!    K. Yessad (July 2014): Move some variables.
 !-----------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -38,9 +40,9 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCST   , ONLY : RPI
 USE YOMCT0   , ONLY : LTWOTL
 USE YOMLUN   , ONLY : NULNAM, NULOUT
-USE YOMDIMV  , ONLY : NFLEVG
-USE YOMSTA   , ONLY : STZ
-USE YOMDYN   , ONLY : TSTEP
+USE YOMRIP   , ONLY : YRRIP
+USE YOMDIMV  , ONLY : TDIMV
+USE YOMSTA   , ONLY : TSTA
 
 IMPLICIT NONE
 SAVE
@@ -68,14 +70,12 @@ SAVE
 ! Remarks:
 ! * for RSPONBT,RSPONTP,RSPONTAU,RSPONGN,RSPONGF: index 1 for GMV, 2 for sp. GFL, 3 for gp. GFL.
 
+TYPE :: TSPNG
 LOGICAL :: LNSPONGE
-REAL(KIND=JPRB) :: RSPONBT(3)
-REAL(KIND=JPRB) :: RSPONTP(3)
-REAL(KIND=JPRB) :: RSPONTAU(3)
-REAL(KIND=JPRB) :: RSPONGN(3)
 REAL(KIND=JPRB), ALLOCATABLE :: RSPONGF(:,:)
+END TYPE TSPNG
 
-NAMELIST /NAMSPNG/ LNSPONGE,RSPONBT,RSPONTP,RSPONTAU,RSPONGN
+TYPE(TSPNG), POINTER :: YRSPNG => NULL()
 
 #include "posnam.intfb.h"
 
@@ -86,21 +86,34 @@ CONTAINS
 !      3.    ENCAPSULATED ROUTINES (SETUP, ALLOC, DEALLOC)
 !            ---------------------------------------------
 
-SUBROUTINE SUSPNG
+SUBROUTINE SUSPNG(NFLEVG,PSTZ)
 
 !--------------------------------------------------------------------------
 ! Sets-up new sponge variables
 !--------------------------------------------------------------------------
 
+INTEGER(KIND=JPIM),INTENT(IN) :: NFLEVG
+REAL(KIND=JPRB),INTENT(IN)    :: PSTZ(:)
 CHARACTER(LEN = 80) :: CLFMT
 INTEGER(KIND=JPIM) :: JLEV,JJ
 REAL(KIND=JPRB) :: ZARG, ZTSTEP, ZTSTEP_REF, ZEXPO, ZRSPONGN
 REAL(KIND=JPRB) :: ZALTF(NFLEVG)
 
+REAL(KIND=JPRB) :: RSPONBT(3)
+REAL(KIND=JPRB) :: RSPONTP(3)
+REAL(KIND=JPRB) :: RSPONTAU(3)
+REAL(KIND=JPRB) :: RSPONGN(3)
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+LOGICAL, POINTER :: LNSPONGE
+NAMELIST /NAMSPNG/ LNSPONGE,RSPONBT,RSPONTP,RSPONTAU,RSPONGN
 
 !--------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SPNG_MOD:SUSPNG',0,ZHOOK_HANDLE)
+ASSOCIATE( TSTEP=>YRRIP%TSTEP)
+! Associate pointers for variables in namelist
+LNSPONGE => YRSPNG%LNSPONGE
 !--------------------------------------------------------------------------
 
 !      3.1   Set default values:
@@ -164,23 +177,23 @@ ENDIF
 
 IF (LNSPONGE) THEN
 
-  ALLOCATE(RSPONGF(NFLEVG,3))
+  ALLOCATE(YRSPNG%RSPONGF(NFLEVG,3))
   CLFMT = '(1X,''ARRAY '',A10,'' ALLOCATED '',8I8)'
-  WRITE(NULOUT, CLFMT) 'RSPONGF', SIZE(RSPONGF), SHAPE(RSPONGF)
+  WRITE(NULOUT, CLFMT) 'RSPONGF', SIZE(YRSPNG%RSPONGF), SHAPE(YRSPNG%RSPONGF)
 
-  ZALTF(1:NFLEVG)=STZ(1:NFLEVG)
+  ZALTF(1:NFLEVG)=PSTZ(1:NFLEVG)
   DO JJ=1,3
     ZRSPONGN=1.0_JPRB-TANH((ZTSTEP/ZTSTEP_REF)**ZEXPO)*(1.0_JPRB-RSPONGN(JJ))
     IF (ABS(RSPONTP(JJ)-RSPONBT(JJ)) > 1.E-10) THEN
       ! RSPONTP>RSPONBT (ZALTF may be between RSPONBT and RSPONTP).
       DO JLEV=1,NFLEVG
         IF ( ZALTF(JLEV) >= RSPONTP(JJ) ) THEN
-          RSPONGF(JLEV,JJ)=ZRSPONGN
+          YRSPNG%RSPONGF(JLEV,JJ)=ZRSPONGN
         ELSEIF ( ZALTF(JLEV) <= RSPONBT(JJ) ) THEN
-          RSPONGF(JLEV,JJ)=1.0_JPRB
+          YRSPNG%RSPONGF(JLEV,JJ)=1.0_JPRB
         ELSE
           ZARG=RPI*(RSPONTP(JJ)-ZALTF(JLEV))/(2.0_JPRB*(RSPONTP(JJ)-RSPONBT(JJ)))
-          RSPONGF(JLEV,JJ)=ZRSPONGN &
+          YRSPNG%RSPONGF(JLEV,JJ)=ZRSPONGN&
            & +(1.0_JPRB-ZRSPONGN)*RSPONTAU(JJ)*TAN(ZARG)/(ZTSTEP+RSPONTAU(JJ)*TAN(ZARG))
         ENDIF
       ENDDO
@@ -188,9 +201,9 @@ IF (LNSPONGE) THEN
       ! RSPONTP=RSPONBT.
       DO JLEV=1,NFLEVG
         IF ( ZALTF(JLEV) >= RSPONTP(JJ) ) THEN
-          RSPONGF(JLEV,JJ)=ZRSPONGN
+          YRSPNG%RSPONGF(JLEV,JJ)=ZRSPONGN
         ELSE
-          RSPONGF(JLEV,JJ)=1.0_JPRB
+          YRSPNG%RSPONGF(JLEV,JJ)=1.0_JPRB
         ENDIF
       ENDDO
     ENDIF
@@ -198,36 +211,26 @@ IF (LNSPONGE) THEN
 
   WRITE(NULOUT, '(A)') ' '
   WRITE(NULOUT, '(A)') 'ABSORBANT COEFFICIENT ON FULL LEVELS:'
-  WRITE(NULOUT, '(A4,1X,A9,1X,A9,1X,A9,1X,A9,1X,A9,1X,A9,1X,A9)') ' LEV',' ALTI (m)', &
+  WRITE(NULOUT, '(A4,1X,A9,1X,A9,1X,A9,1X,A9,1X,A9,1X,A9,1X,A9)') ' LEV',' ALTI (m)',&
    & '1-RSPONGF',' RSPONGF ','1-RSPONGF',' RSPONGF ','1-RSPONGF',' RSPONGF '
-  WRITE(NULOUT, '(A4,1X,A9,1X,A9,1X,A9,1X,A9,1X,A9,1X,A9,1X,A9)') '    ','         ', &
+  WRITE(NULOUT, '(A4,1X,A9,1X,A9,1X,A9,1X,A9,1X,A9,1X,A9,1X,A9)') '    ','         ',&
    & ' for GMV ',' for GMV ','for spGFL','for spGFL','for gpGFL','for gpGFL'
   DO JLEV=1,NFLEVG
-    WRITE(NULOUT, '(I4,1X,F9.2,1X,F9.6,1X,F9.6,1X,F9.6,1X,F9.6,1X,F9.6,1X,F9.6)') &
-     & JLEV,ZALTF(JLEV), &
-     & 1.0_JPRB-RSPONGF(JLEV,1),RSPONGF(JLEV,1), &
-     & 1.0_JPRB-RSPONGF(JLEV,2),RSPONGF(JLEV,2), &
-     & 1.0_JPRB-RSPONGF(JLEV,3),RSPONGF(JLEV,3)
+    WRITE(NULOUT, '(I4,1X,F9.2,1X,F9.6,1X,F9.6,1X,F9.6,1X,F9.6,1X,F9.6,1X,F9.6)')&
+     & JLEV,ZALTF(JLEV),&
+     & 1.0_JPRB-YRSPNG%RSPONGF(JLEV,1),YRSPNG%RSPONGF(JLEV,1),&
+     & 1.0_JPRB-YRSPNG%RSPONGF(JLEV,2),YRSPNG%RSPONGF(JLEV,2),&
+     & 1.0_JPRB-YRSPNG%RSPONGF(JLEV,3),YRSPNG%RSPONGF(JLEV,3)
   ENDDO
   WRITE(NULOUT, *)
 
 ENDIF
 
 !--------------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SPNG_MOD:SUSPNG',1,ZHOOK_HANDLE)
 END SUBROUTINE SUSPNG
 
 !--------------------------------------------------------------------------
 
-SUBROUTINE DEALLO_SPNG
-!--------------------------------------------------------------------------
-! Deallocates new sponge variables
-!--------------------------------------------------------------------------
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('SPNG_MOD:DEALLO_SPNG',0,ZHOOK_HANDLE)
-IF (ALLOCATED(RSPONGF)) DEALLOCATE(RSPONGF)
-IF (LHOOK) CALL DR_HOOK('SPNG_MOD:DEALLO_SPNG',1,ZHOOK_HANDLE)
-END SUBROUTINE DEALLO_SPNG
-
-!--------------------------------------------------------------------------
 END MODULE SPNG_MOD

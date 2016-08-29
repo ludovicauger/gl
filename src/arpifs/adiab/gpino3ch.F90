@@ -1,4 +1,4 @@
-SUBROUTINE GPINO3CH(KSTART,KPROF,KPROMA,KGPLAT,PKOZO)
+SUBROUTINE GPINO3CH(YDDIMV,KSTART,KPROF,KPROMA,KGPLAT,PKOZO)
 
 !**** *GPINO3CH* - Ozone chemistry.
  
@@ -49,22 +49,23 @@ SUBROUTINE GPINO3CH(KSTART,KPROF,KPROMA,KGPLAT,PKOZO)
 ! End Modifications
 !------------------------------------------------------------------
 
+USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIMV  , ONLY : NFLEVG   
-USE YOMDPHY  , ONLY : NVCLIS   ,NTOZ2D   ,NTOZ3D
-USE YOMOZO   , ONLY : TOZ2DG   
+USE YOMDPHY  , ONLY : YRDPHY
+USE YOMOZO   , ONLY : YROZO
 
 ! -------------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGPLAT(KPROMA)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKOZO(KPROMA,NFLEVG,NVCLIS) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKOZO(KPROMA,YDDIMV%NFLEVG,YRDPHY%NVCLIS) 
 
 ! -------------------------------------------------------------------------
 
@@ -78,10 +79,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! -------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GPINO3CH',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG, &
+ & NTOZ2D=>YRDPHY%NTOZ2D, NTOZ3D=>YRDPHY%NTOZ3D, NVCLIS=>YRDPHY%NVCLIS, &
+ & TOZ2DG=>YROZO%TOZ2DG)
 
 ! -------------------------------------------------------------------------
 
-IF(NTOZ3D > 0) then
+IF(NTOZ3D > 0) THEN
   CALL ABOR1('GPINIO3CH : NTOZ3D > 0 BROKEN WITH MESSAGE PASSING')
 ENDIF
 
@@ -96,5 +100,6 @@ ENDDO
 
 ! -------------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('GPINO3CH',1,ZHOOK_HANDLE)
 END SUBROUTINE GPINO3CH

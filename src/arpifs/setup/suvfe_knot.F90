@@ -43,11 +43,12 @@ SUBROUTINE SUVFE_KNOT(KNTYPE,KN,KC,KFLEV_IN,PETA_IN,PX)
 
 !     Modifications.
 !     --------------
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPRB, JPIM
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : LOUTPUT, NPRINTLEV
+USE YOMMP0   , ONLY : LOUTPUT, NPRINTLEV
 USE YOMLUN   , ONLY : NULOUT
 
 !-------------------------------------------------

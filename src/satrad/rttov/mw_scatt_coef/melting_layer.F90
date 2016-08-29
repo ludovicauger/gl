@@ -18,12 +18,12 @@ subroutine melting_layer (i_type, wavelength, nd, dia_froz, perm_wat, perm_ice, 
 ! -------   ----     -------
 
 use parkind1, only: jprb, jpim
-      
-use mod_mie, only: n_type, n_lwc, n_dia, &
-                  density_wat, density_air, density_ice, density_lmt, density_liq, cd_snow, cd_grpl, &
-                  onethird, pi, g, t_ml, t_fl, rh, ka, dv, mw, le, lm, r, va, &
-                  i_totalice, i_snow
-
+use mod_mie, only: n_dia
+!INTF_OFF
+use mod_mie, only: density_wat, density_air, density_ice, density_lmt, density_liq, cd_snow, cd_grpl, &
+                   onethird, pi, g, t_ml, t_fl, rh, ka, dv, mw, le, lm, r, va, &
+                   i_totalice, i_snow
+!INTF_ON
 implicit none
 
 !* common variables
@@ -33,7 +33,7 @@ real    (kind=jprb), intent ( in), dimension (n_dia) :: nd
 integer (kind=jpim), intent ( in) :: i_type
 real    (kind=jprb), intent ( in) :: wavelength  
 complex (kind=jprb), intent ( in) :: perm_wat, perm_ice
-real    (kind=jprb), intent (out) :: ext, sct, asm, bsct               
+real    (kind=jprb), intent (out) :: ext, sct, asm, bsct
 
 !INTF_END
 

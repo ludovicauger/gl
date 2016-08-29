@@ -1,4 +1,4 @@
-SUBROUTINE SPCMASCOR( YDLAP )
+SUBROUTINE SPCMASCOR(YDLAP, YDSPEC)
 
 !**** *SPCMASCOR* - MASS CORRECTION IN SPECTRAL SPACE.
 !                   "MASCOR" cheap formulation of mass corrector.
@@ -26,29 +26,32 @@ SUBROUTINE SPCMASCOR( YDLAP )
 !     Author.
 !     -------
 !        K. Yessad (after old part 0.5 of SPCSI, with cleanings)
+!        Original : 09-Dec-2004
 
 !     Modifications.
 !     --------------
-!        Original : 09-Dec-2004
 !        simplify : Nils Wedi + Mats Hamrud 2008-02-08
 !        K. Yessad (Sep 2008): update comments + cleanings.
 !        K. Yessad (Feb 2012): tests in the caller.
+!        T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!        K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULERR
-USE YOMCT0   , ONLY : NPRINTLEV
+USE YOMMP0   , ONLY : NPRINTLEV
 USE YOMCT3   , ONLY : NSTEP
-USE YOMMASS  , ONLY : GMASSINC, GMASSI, GMASS0
-USE YOMSP    , ONLY : SPSP
-USE YOMLAP   , ONLY : TYPE_LAP
+USE YOMDYN   , ONLY : YRDYN
+USE YOMLAP   , ONLY : TLAP
+USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(TYPE_LAP)    ,INTENT(IN)    :: YDLAP
+TYPE(TLAP)    ,INTENT(IN)    :: YDLAP
+TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: YDSPEC
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -62,21 +65,21 @@ IF (LHOOK) CALL DR_HOOK('SPCMASCOR',0,ZHOOK_HANDLE)
 IF (NPRINTLEV >= 1 ) THEN
   WRITE(NULERR,*) ' '
   WRITE(NULERR,*) '*** SPCMASCOR at step ',NSTEP,' *** START ***'
-  WRITE(NULERR,*) '   Initial mass = ',GMASSI
-  WRITE(NULERR,*) '   Current mass = ',GMASS0
-  WRITE(NULERR,*) '   Increment    = ',GMASSINC
+  WRITE(NULERR,*) '   Initial mass = ',YRDYN%GMASSI
+  WRITE(NULERR,*) '   Current mass = ',YRDYN%GMASS0
+  WRITE(NULERR,*) '   Increment    = ',YRDYN%GMASSINC
   WRITE(NULERR,*) '   Uncorrected value:'
-  WRITE(NULERR,*) '   ln(ps) (m=0,n=0) = ',SPSP(YDLAP%NASM0(0))
-  WRITE(NULERR,*) '   Equiv.  mass = ',EXP(SPSP(YDLAP%NASM0(0)))
+  WRITE(NULERR,*) '   ln(ps) (m=0,n=0) = ',YDSPEC%SP(YDLAP%NASM0(0))
+  WRITE(NULERR,*) '   Equiv.  mass = ',EXP(YDSPEC%SP(YDLAP%NASM0(0)))
 ENDIF
 
 ! * apply mass correction.
-SPSP(YDLAP%NASM0(0))=SPSP(YDLAP%NASM0(0))-GMASSINC
+YDSPEC%SP(YDLAP%NASM0(0))=YDSPEC%SP(YDLAP%NASM0(0))-YRDYN%GMASSINC
 
 IF ( NPRINTLEV >= 1 ) THEN
   WRITE(NULERR,*) '   Corrected value:'
-  WRITE(NULERR,*) '   ln(ps) (m=0,n=0) = ',SPSP(YDLAP%NASM0(0))
-  WRITE(NULERR,*) '   Equiv.  mass = ',EXP(SPSP(YDLAP%NASM0(0)))
+  WRITE(NULERR,*) '   ln(ps) (m=0,n=0) = ',YDSPEC%SP(YDLAP%NASM0(0))
+  WRITE(NULERR,*) '   Equiv.  mass = ',EXP(YDSPEC%SP(YDLAP%NASM0(0)))
   WRITE(NULERR,*)'*** SPCMASCOR at step ',NSTEP,' ***  END  ***'
 ENDIF
 

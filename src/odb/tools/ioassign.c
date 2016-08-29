@@ -133,9 +133,11 @@ static int pbcount       = 0;
 
 static Ioassign *
 IOassign_scan(Ioassign *p,
-	      const char *file,
-	      const char *alias,
-	      int nproc)
+         const char *file,
+         const char *alias,
+         int nproc,
+         int fromproc,
+         int toproc)
 {
   Ioassign *empty_slot = NULL;
   Boolean found = false;
@@ -158,6 +160,8 @@ IOassign_scan(Ioassign *p,
       p->concat       = concat;
       p->pipecmd      = pipecmd ? STRDUP(pipecmd) : NULL;
       p->maxproc      = nproc;
+      p->fromproc     = fromproc;
+      p->toproc       = toproc;
 
       found = true;
       break;
@@ -195,7 +199,9 @@ IOassign_scan(Ioassign *p,
     p->concat       = concat;
     p->pipecmd      = pipecmd ? STRDUP(pipecmd) : NULL;
     p->maxproc      = nproc;
-    
+    p->fromproc     = fromproc;
+    p->toproc       = toproc;
+
     if (!empty_slot) {
       p->next = NULL;
       pbcount++;
@@ -223,6 +229,7 @@ int ioassign(int argc, char *argv[])
   char *filename    = NULL;
   int verbose       = 0;
   Boolean debug     = false;
+  Boolean start_no_is_set = false;
   int print_version = 0;
   int incore        = 0;
   int linkonly      = 0;
@@ -311,6 +318,7 @@ int ioassign(int argc, char *argv[])
     case 'S':
       start_no = atoi(optarg);
       if (start_no < 1) start_no = 1;
+      start_no_is_set = true;
       break;
     case 'v':
       verbose = 1;
@@ -453,6 +461,9 @@ int ioassign(int argc, char *argv[])
 	  p->compression  = 0;
 	  p->blocksize    = 0;
 	  p->concat    = 0;
+     p->maxproc     = 0;
+     p->fromproc  = 0;
+     p->toproc    = 0;
 	  p->pipecmd   = NULL;
 	  
 	  pbcount = 1;
@@ -471,7 +482,7 @@ int ioassign(int argc, char *argv[])
 	      char *file  = IOstrdup_fmt(filename, j + start_no - 1);
 	      char *alias = IOstrdup_fmt(aliasname, j);
 	      
-	      p = IOassign_scan(ioassign_start, file, alias, 0);
+	      p = IOassign_scan(ioassign_start, file, alias, 0, 0, 0);
 	      
 	      FREE(file);
 	      FREE(alias);
@@ -482,9 +493,10 @@ int ioassign(int argc, char *argv[])
 	  else {
 	    if (has_no_percent_sign(filename) &&
 		has_no_percent_sign(aliasname)) nproc = 0;
-
-	    p = IOassign_scan(ioassign_start, filename, aliasname, nproc);
-
+       if (start_no_is_set){
+          p = IOassign_scan(ioassign_start, filename, aliasname, nproc, start_no, start_no + nproc - 1 );
+       }else
+          p = IOassign_scan(ioassign_start, filename, aliasname, nproc, 0, 0 );
 	    if (verbose && p) IOassign_write(NULL, 1, p);
 	  }
 	}

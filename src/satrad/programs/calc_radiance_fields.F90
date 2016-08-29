@@ -28,20 +28,24 @@ Program calc_radiance_fields
 ! Modifications
 ! -------------
 ! 15/Feb/2013     Streamlining with calibration of ES fields
+! 19/11/2014   C. Lupu  Updates to sensors and platform lists from rttov_consts &error check
+!  6/8/2015    E. Holm  Limit input o3 and q profiles to a minimum
 !------------------------------------------------------------------
 
 Use grib_api
 
 Use parkind1, Only : jpim, jprb
-Use yomsats,  Only : chseries, chsensor
-Use sats_mix, Only : lrttov_interpol
+Use rttov_const,  Only : inst_name, platform_name
 Use yomancs,  Only : rmdi
 USE yomlun,   Only : nulnam
 Use yomhook,  Only : lhook, dr_hook
 Use rttov_const, Only: sensor_id_mw, sensor_id_po,&
- &                     surftype_land, surftype_sea, surftype_seaice
+ &                     surftype_land, surftype_sea, surftype_seaice,  ERRORSTATUS_SUCCESS,&
+ &                     qmin, o3min
 Use mod_cparam, Only: coef
 Use eda_rad_aux, Only: maxchans, rad_request
+USE YOMANA  , ONLY : NANDAT 
+use rttov_ec_mod, only: rttov_ec_opts, ipav
 
 Implicit none
 
@@ -146,12 +150,15 @@ CHARACTER*2 COUT_TYPE
 
 Logical         :: lretr_emis_tskin = .False.  ! Dummy
 Logical         :: ltracer(4) = .False.
+Logical         :: ltelsem = .False.
 Logical         :: loutchan         ! Variable outchannel used in user request
 Logical         :: lchan(maxchans)
 Real(Kind=jprb) :: zhook_handle
 Character(Len=256)  :: header
 Character(Len=5)    :: cdum
 Character(Len=256)  :: coutput_file
+
+TYPE(RTTOV_EC_OPTS) :: EC_OPTS
 
 ! Namelist variables
 Type(rad_request), Dimension(maxinst) :: req
@@ -160,7 +167,7 @@ Character(Len=256)  :: coutput     ! Output file with brightness tmperatures
 Character(Len=16)   :: coutput_mode! Type of output file
 Integer(Kind=jpim)  :: ipert       ! Perturbation number (if /=0 overwrites 
                                    ! what is in file
-Namelist /input/ cinput, coutput, coutput_mode, req, ipert
+Namelist /input/ cinput, coutput, coutput_mode, nandat, req, ipert
 
 #include "getsatid.intfb.h"
 #include "rttvi.h"
@@ -242,8 +249,8 @@ Do iinst = 1, ninst
   If(req(iinst)%platformid == -9) Cycle
   req(iinst)%rtidx = iinst
   Write(*, '(I3,x,A9,I2,x,A8,2x,I4,7x,I4,5x,I4)') iinst, &
-   &      Trim(chseries(req(iinst)%platformid))//'-',req(iinst)%satno, &
-   &      Trim(chsensor(req(iinst)%sensor)), req(iinst)%satid, &
+   &      Trim(platform_name(req(iinst)%platformid))//'-',req(iinst)%satno, &
+   &      Trim(inst_name(req(iinst)%sensor)), req(iinst)%satid, &
    &      req(iinst)%platformid, req(iinst)%sensor
 End Do  
 Print*
@@ -380,6 +387,7 @@ Do lev = 1,nmodlev ! loop on level
   Call grib_index_select(idx,'level',modlevel(lev))
   Call grib_new_from_index(idx,igrib)
   Call grib_get(igrib,'values',q(:,lev))
+  q(1:numberOfProfiles,lev) = Max( q(1:numberOfProfiles,lev), qmin)
 End do
 
 ! Ozone - select o3=203
@@ -391,6 +399,7 @@ Do lev = 1,nmodlev ! loop on level
   Call grib_index_select(idx,'level',modlevel(lev))
   Call grib_new_from_index(idx,igrib)
   Call grib_get(igrib,'values',o3(:,lev))
+  o3(1:numberOfProfiles,lev) = Max( o3(1:numberOfProfiles,lev), o3min)
 End do
 
 Deallocate(modlevel)
@@ -409,13 +418,14 @@ ierr = 0
 
 req(1:ninst)%ntotchan = 0  ! Read coefs for all channels and return number 
                            ! of channels
+
 Call rttvi(nproc,myproc,ierr,                                          &
- & ninst,lrttov_interpol,nrtlev,maxchans,                              &
+ & ninst,nrtlev,maxchans,                              &
  & req(1:ninst)%rtidx,                                                 &
  & req(1:ninst)%platformid,req(1:ninst)%satno,req(1:ninst)%sensor,     &
  & req(1:ninst)%ntotchan, valchans,                                    &
- & pf(1,1),req(1:ninst)%ntoplevs,                                      &
- & zlevs,req(1:ninst)%laerosol,req(1:ninst)%lcloud)
+ & req(1:ninst)%ntoplevs,                                      &
+ & zlevs,req(1:ninst)%laerosol,req(1:ninst)%lcloud, ltelsem)
 
 If(Any(ierr /= 0))Then
   Print*, 'RTTVI problem'
@@ -507,8 +517,8 @@ Do iinst = 1, ninst
   If(req(iinst)%platformid == -9) Cycle
 
   Print*, 'Processing ',&
-   &     Trim(chseries(req(iinst)%platformid))//'-',req(iinst)%satno, ' ',&
-   &     chsensor(req(iinst)%sensor)
+   &     Trim(platform_name(req(iinst)%platformid))//'-',req(iinst)%satno, ' ',&
+   &     inst_name(req(iinst)%sensor)
   Print*, '  Channels        ',req(iinst)%channel(1:req(iinst)%nchan)
   If(loutchan)Then
     Print*, '  Output channels ',req(iinst)%outchannel(1:req(iinst)%nchan)
@@ -550,14 +560,15 @@ Do iinst = 1, ninst
   zcamt = 0.0_JPRB      ! Deactivates simple cloud computations
   zorog = 0.0_JPRB      ! Only needed if refraction considered
 
-
+  ec_opts%lcloud  = req(iinst)%lcloud
+  ec_opts%linterp = .true.
+  ec_opts%ltracer = ltracer
 !$OMP PARALLEL PRIVATE(ierr,tbtot,tbclr,radtot,radclr,radcld,tausfc, & 
 !$OMP& radcldlev,tau,varout,emissivity,ipack,idone,nprof,iprof,igprof, &
 !$OMP& zpres,zav,zt2m,zea,z2q,zq2m,zpsurf,zu10m,zv10m,zskt,zlat,zlon,ksurf)
-
+  
   Call rttov_ec_alloc(ierr(iinst), req(iinst)%rtidx, req(iinst)%nchan*maxprof,&
- &    maxprof, nlevels+req(iinst)%ntoplevs, req(iinst)%lcloud, lrttov_interpol,&
- &    ltracer, 1_JPIM)
+ &    maxprof, nlevels+req(iinst)%ntoplevs, ec_opts, 1_JPIM)
 
   Allocate(tbtot(nchannels))
   Allocate(tbclr(nchannels))
@@ -634,16 +645,16 @@ Do iinst = 1, ninst
 !                5.6 Call RTTOV
 !----------------------------------------------------------------------
     Call rttov_ec(ierr(iinst), iinst, req(iinst)%nchan*nprof, nprof, nlevels,&
-     &    req(iinst)%ntoplevs, channels, lprofiles,                 &
+     &    req(iinst)%ntoplevs, size(zav,2), channels, lprofiles,                 &
      &    zpres, zav, zt2m, zq2m, zpsurf, zu10m, zv10m,         &
      &    zctp, zcamt, zskt, ksurf, emissivity,                 &
      &    zenith, azimuth, solar_zenith, solar_azimuth,         &
      &    zlat, zlon, zorog,                                    &
-     &    req(iinst)%lcloud, lrttov_interpol, ltracer,              &
+     &    ec_opts,              &
      &    tbclr, radclr, tbtot, radtot, radcld, radcldlev,      &
      &    tau, tausfc, lretr_emis_tskin, tbobs, varout) 
 
-    If(ierr(iinst) /= 0)Then
+    If(ierr(iinst) /= ERRORSTATUS_SUCCESS)Then
       tbout(:,idone+1:idone+nprof) = rmdi
     Else
       Do iprof = 1, nprof
@@ -670,8 +681,7 @@ Do iinst = 1, ninst
   Deallocate(emissivity)
 
   Call rttov_ec_alloc(ierr(iinst), req(iinst)%rtidx, req(iinst)%nchan*maxprof, &
- &    maxprof, nlevels+req(iinst)%ntoplevs, req(iinst)%lcloud, lrttov_interpol,&
- &    ltracer, 0_JPIM)
+ &    maxprof, nlevels+req(iinst)%ntoplevs, ec_opts, 0_JPIM)
 
 !$OMP END PARALLEL
 

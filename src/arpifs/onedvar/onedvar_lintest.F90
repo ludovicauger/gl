@@ -1,23 +1,23 @@
-subroutine onedvar_lintest (ksat, k1d_x, k1d_y, k1d_z, knumb, &
- &      pt         , &   ! in:  temperature
- &      pq         , &   ! in:  spec. humidity
- &      pten_t     , &   ! in:  temperature tendency 
- &      pten_q     , &   ! in:  spec. humidity tendency         
- &      pt_2m      , &   ! in:  temperature @ 2m
- &      pq_2m      , &   ! in:  spec. humidity @ 2m
- &      ptd_2m     , &   ! in:  dew-point temperature @ 2m
- &      pu_star    , &   ! in:  wind stress, u
- &      pv_star    , &   ! in:  wind stress, v                             
- &      pu_10m     , &   ! in:  wind speed, u @ 10m
- &      pv_10m     , &   ! in:  wind speed, v @ 10m
- &      psh_sfc    , &   ! in:  sensible heat flux @ sfc
- &      plh_sfc    , &   ! in:  latent heat flux @ sfc
- &      psea_ice   , &   ! in:  sea-ice matrix
- &      pland_sea  , &   ! in:  land-sea matrix
- &      p_sfc      , &   ! in:  pressure @ sfc
- &      pt_sfc     , &   ! in:  skin temperature @ sfc  
- &      pperturb   , &   ! in:  (x) perturbation 
- &      p1d_y_lin )      ! out: (y) linearity test
+SUBROUTINE ONEDVAR_LINTEST(YDVAB,YDDIMV,KSAT, K1D_X, K1D_Y, K1D_Z, KNUMB,&
+ &      PT         ,&! in:  temperature
+ &      PQ         ,&! in:  spec. humidity
+ &      PTEN_T     ,&! in:  temperature tendency 
+ &      PTEN_Q     ,&! in:  spec. humidity tendency         
+ &      PT_2M      ,&! in:  temperature @ 2m
+ &      PQ_2M      ,&! in:  spec. humidity @ 2m
+ &      PTD_2M     ,&! in:  dew-point temperature @ 2m
+ &      PU_STAR    ,&! in:  wind stress, u
+ &      PV_STAR    ,&! in:  wind stress, v                             
+ &      PU_10M     ,&! in:  wind speed, u @ 10m
+ &      PV_10M     ,&! in:  wind speed, v @ 10m
+ &      PSH_SFC    ,&! in:  sensible heat flux @ sfc
+ &      PLH_SFC    ,&! in:  latent heat flux @ sfc
+ &      PSEA_ICE   ,&! in:  sea-ice matrix
+ &      PLAND_SEA  ,&! in:  land-sea matrix
+ &      P_SFC      ,&! in:  pressure @ sfc
+ &      PT_SFC     ,&! in:  skin temperature @ sfc  
+ &      PPERTURB   ,&! in:  (x) perturbation 
+ &      P1D_Y_LIN )      ! out: (y) linearity test)
      
 !**** 1D-Var linearity test in clouds/precipitation for SSM/I radiances
 !     P. Bauer    May 2005
@@ -34,137 +34,141 @@ subroutine onedvar_lintest (ksat, k1d_x, k1d_y, k1d_z, knumb, &
 !**** MODULES
 
 !* KIND     
-use parkind1     , only: jpim, jprb
-use yomhook      , only: lhook,   dr_hook
+USE YOMVERT     , ONLY : TVAB, TVETA, TVFE
+USE YOMDIMV     , ONLY : TDIMV
+USE PARKIND1     , ONLY: JPIM, JPRB
+USE YOMHOOK      , ONLY: LHOOK,   DR_HOOK
 
 !* IFS
-use yomdimv      , only: nflevg 
 
-implicit none 
+IMPLICIT NONE 
 
 !**** VARIABLES
 !* IN/OUTPUT
-integer (kind=jpim), intent (in) :: ksat, k1d_x, k1d_y, k1d_z, knumb
+TYPE(TVAB) , INTENT(INOUT) :: YDVAB
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
+INTEGER (KIND=JPIM), INTENT (IN) :: KSAT, K1D_X, K1D_Y, K1D_Z, KNUMB
 
-real (kind=jprb), intent (in), dimension (nflevg) :: &
- & pt       , &
- & pq       , &
- & pten_t   , &
- & pten_q   
+REAL (KIND=JPRB), INTENT (IN), DIMENSION (YDDIMV%NFLEVG) ::&
+ & PT       ,&
+ & PQ       ,&
+ & PTEN_T   ,&
+ & PTEN_Q   
          
-real (kind=jprb), intent (in) :: &
- & pt_2m    , &
- & pq_2m    , &
- & ptd_2m   , &
- & pu_star  , &
- & pv_star  , &
- & pu_10m   , &
- & pv_10m   , &
- & psh_sfc  , &
- & plh_sfc  , &
- & psea_ice , &
- & pland_sea, &
- & p_sfc    , &
- & pt_sfc
+REAL (KIND=JPRB), INTENT (IN) ::&
+ & PT_2M    ,&
+ & PQ_2M    ,&
+ & PTD_2M   ,&
+ & PU_STAR  ,&
+ & PV_STAR  ,&
+ & PU_10M   ,&
+ & PV_10M   ,&
+ & PSH_SFC  ,&
+ & PLH_SFC  ,&
+ & PSEA_ICE ,&
+ & PLAND_SEA,&
+ & P_SFC    ,&
+ & PT_SFC
  
-real (kind=jprb), intent (in), dimension (k1d_x) :: pperturb 
+REAL (KIND=JPRB), INTENT (IN), DIMENSION (K1D_X) :: PPERTURB 
  
-real (kind=jprb), intent (out), dimension (k1d_y) :: p1d_y_lin 
+REAL (KIND=JPRB), INTENT (OUT), DIMENSION (K1D_Y) :: P1D_Y_LIN 
 
 !* OTHER
-real (kind=jprb), dimension (k1d_x)       :: z1d_x   , z1d_x_fd   , z1d_x_tl   
-real (kind=jprb), dimension (k1d_y)       :: z1d_y   , z1d_y_fd   , z1d_y_tl    
+REAL (KIND=JPRB), DIMENSION (K1D_X)       :: Z1D_X   , Z1D_X_FD   , Z1D_X_TL   
+REAL (KIND=JPRB), DIMENSION (K1D_Y)       :: Z1D_Y   , Z1D_Y_FD   , Z1D_Y_TL    
 
-real (kind=jprb), dimension (k1d_z)       :: z1d_x_xt, z1d_x_xt_fd, z1d_x_xt_tl   
+REAL (KIND=JPRB), DIMENSION (K1D_Z)       :: Z1D_X_XT, Z1D_X_XT_FD, Z1D_X_XT_TL   
               
-real (kind=jprb), dimension (knumb,k1d_x) :: zz1d_x   , zz1d_x_tl
-real (kind=jprb), dimension (knumb,k1d_y) :: zz1d_y   , zz1d_y_tl
-real (kind=jprb), dimension (knumb,k1d_z) :: zz1d_x_xt, zz1d_x_xt_tl
+REAL (KIND=JPRB), DIMENSION (KNUMB,K1D_X) :: ZZ1D_X   , ZZ1D_X_TL
+REAL (KIND=JPRB), DIMENSION (KNUMB,K1D_Y) :: ZZ1D_Y   , ZZ1D_Y_TL
+REAL (KIND=JPRB), DIMENSION (KNUMB,K1D_Z) :: ZZ1D_X_XT, ZZ1D_X_XT_TL
 
-real (kind=jprb) :: zhook_handle
+REAL (KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "onedvar_obsop.intfb.h"
 #include "onedvar_obsop_tl.intfb.h"
 
-if (lhook) call dr_hook ('ONEDVAR_LINTEST',0,zhook_handle)
-
+IF (LHOOK) CALL DR_HOOK ('ONEDVAR_LINTEST',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG)
 !* Initialize
-z1d_x    (:) = 0.0_JPRB
-z1d_y    (:) = 0.0_JPRB
-z1d_x_xt (:) = 0.0_JPRB
+Z1D_X    (:) = 0.0_JPRB
+Z1D_Y    (:) = 0.0_JPRB
+Z1D_X_XT (:) = 0.0_JPRB
 
 !** Linearisation state
-zz1d_x    (:,:) = 0.0_JPRB
-zz1d_y    (:,:) = 0.0_JPRB
-zz1d_x_xt (:,:) = 0.0_JPRB
+ZZ1D_X    (:,:) = 0.0_JPRB
+ZZ1D_Y    (:,:) = 0.0_JPRB
+ZZ1D_X_XT (:,:) = 0.0_JPRB
 
-zz1d_x    (knumb,         1:  nflevg) = pt     (1:nflevg) 
-zz1d_x    (knumb,  nflevg+1:2*nflevg) = pq     (1:nflevg) 
-zz1d_x    (knumb,  2*nflevg+1       ) = pu_10m  
-zz1d_x    (knumb,  2*nflevg+2       ) = pv_10m 
+ZZ1D_X    (KNUMB,         1:  NFLEVG) = PT     (1:NFLEVG) 
+ZZ1D_X    (KNUMB,  NFLEVG+1:2*NFLEVG) = PQ     (1:NFLEVG) 
+ZZ1D_X    (KNUMB,  2*NFLEVG+1       ) = PU_10M  
+ZZ1D_X    (KNUMB,  2*NFLEVG+2       ) = PV_10M 
         
-zz1d_x_xt (knumb,         1:  nflevg) = pten_t (1:nflevg)
-zz1d_x_xt (knumb,  nflevg+1:2*nflevg) = pten_q (1:nflevg)
-zz1d_x_xt (knumb,7*nflevg+1         ) = pt_2m     
-zz1d_x_xt (knumb,7*nflevg+2         ) = pq_2m     
-zz1d_x_xt (knumb,7*nflevg+3         ) = ptd_2m       
-zz1d_x_xt (knumb,7*nflevg+4         ) = pu_star   
-zz1d_x_xt (knumb,7*nflevg+5         ) = pv_star   
-zz1d_x_xt (knumb,7*nflevg+6         ) = psh_sfc   
-zz1d_x_xt (knumb,7*nflevg+7         ) = plh_sfc   
-zz1d_x_xt (knumb,7*nflevg+8         ) = pland_sea 
-zz1d_x_xt (knumb,7*nflevg+9         ) = p_sfc     
-zz1d_x_xt (knumb,7*nflevg+10        ) = pt_sfc    
+ZZ1D_X_XT (KNUMB,         1:  NFLEVG) = PTEN_T (1:NFLEVG)
+ZZ1D_X_XT (KNUMB,  NFLEVG+1:2*NFLEVG) = PTEN_Q (1:NFLEVG)
+ZZ1D_X_XT (KNUMB,7*NFLEVG+1         ) = PT_2M     
+ZZ1D_X_XT (KNUMB,7*NFLEVG+2         ) = PQ_2M     
+ZZ1D_X_XT (KNUMB,7*NFLEVG+3         ) = PTD_2M       
+ZZ1D_X_XT (KNUMB,7*NFLEVG+4         ) = PU_STAR   
+ZZ1D_X_XT (KNUMB,7*NFLEVG+5         ) = PV_STAR   
+ZZ1D_X_XT (KNUMB,7*NFLEVG+6         ) = PSH_SFC   
+ZZ1D_X_XT (KNUMB,7*NFLEVG+7         ) = PLH_SFC   
+ZZ1D_X_XT (KNUMB,7*NFLEVG+8         ) = PLAND_SEA 
+ZZ1D_X_XT (KNUMB,7*NFLEVG+9         ) = P_SFC     
+ZZ1D_X_XT (KNUMB,7*NFLEVG+10        ) = PT_SFC    
       
-z1d_x    (:) = zz1d_x    (knumb,:)
-z1d_x_xt (:) = zz1d_x_xt (knumb,:)
+Z1D_X    (:) = ZZ1D_X    (KNUMB,:)
+Z1D_X_XT (:) = ZZ1D_X_XT (KNUMB,:)
 
-call onedvar_obsop (ksat, knumb, k1d_x, k1d_y, k1d_z, zz1d_x, zz1d_x_xt, zz1d_y, .true.)
+CALL ONEDVAR_OBSOP(YDVAB,YDDIMV,KSAT, KNUMB, K1D_X, K1D_Y, K1D_Z, ZZ1D_X, ZZ1D_X_XT, ZZ1D_Y, .TRUE.)
  
-z1d_y    (:) = zz1d_y (knumb,:)
-z1d_x_xt (2*nflevg+1 :7*nflevg   ) = zz1d_x_xt (knumb,2*nflevg+1 :7*nflevg   )
-z1d_x_xt (7*nflevg+11:7*nflevg+12) = zz1d_x_xt (knumb,7*nflevg+11:7*nflevg+12)
+Z1D_Y    (:) = ZZ1D_Y (KNUMB,:)
+Z1D_X_XT (2*NFLEVG+1 :7*NFLEVG   ) = ZZ1D_X_XT (KNUMB,2*NFLEVG+1 :7*NFLEVG   )
+Z1D_X_XT (7*NFLEVG+11:7*NFLEVG+12) = ZZ1D_X_XT (KNUMB,7*NFLEVG+11:7*NFLEVG+12)
 
 !** tangent linear
-zz1d_x_tl    (:,:) = 0.0_JPRB
-zz1d_y_tl    (:,:) = 0.0_JPRB
-zz1d_x_xt_tl (:,:) = 0.0_JPRB
+ZZ1D_X_TL    (:,:) = 0.0_JPRB
+ZZ1D_Y_TL    (:,:) = 0.0_JPRB
+ZZ1D_X_XT_TL (:,:) = 0.0_JPRB
 
 !* Perturbation
-zz1d_x_tl (knumb,:) = pperturb(:)  
+ZZ1D_X_TL (KNUMB,:) = PPERTURB(:)  
 
 !* Reset input
-zz1d_x    (knumb,:                  ) = z1d_x    (:)
-zz1d_y    (:    ,:                  ) = 0.0_JPRB
-zz1d_x_xt (knumb,:                  ) = z1d_x_xt (:)
-zz1d_x_xt (knumb,2*nflevg+1:7*nflevg) = 0.0_JPRB
+ZZ1D_X    (KNUMB,:                  ) = Z1D_X    (:)
+ZZ1D_Y    (:    ,:                  ) = 0.0_JPRB
+ZZ1D_X_XT (KNUMB,:                  ) = Z1D_X_XT (:)
+ZZ1D_X_XT (KNUMB,2*NFLEVG+1:7*NFLEVG) = 0.0_JPRB
 
-call onedvar_obsop_tl (ksat, knumb, k1d_x, k1d_y, k1d_z, zz1d_x, &
- & zz1d_x_xt, zz1d_y, zz1d_x_tl, zz1d_x_xt_tl, zz1d_y_tl)
+CALL ONEDVAR_OBSOP_TL(YDVAB,YDDIMV,KSAT, KNUMB, K1D_X, K1D_Y, K1D_Z, ZZ1D_X,&
+ & ZZ1D_X_XT, ZZ1D_Y, ZZ1D_X_TL, ZZ1D_X_XT_TL, ZZ1D_Y_TL)
 
-z1d_x_tl    (:) = zz1d_x_tl    (knumb,:)
-z1d_y_tl    (:) = zz1d_y_tl    (knumb,:)
-z1d_x_xt_tl (:) = zz1d_x_xt_tl (knumb,:)
+Z1D_X_TL    (:) = ZZ1D_X_TL    (KNUMB,:)
+Z1D_Y_TL    (:) = ZZ1D_Y_TL    (KNUMB,:)
+Z1D_X_XT_TL (:) = ZZ1D_X_XT_TL (KNUMB,:)
 
 !** finite difference
-zz1d_x    (knumb,:) = z1d_x(:) + pperturb(:) 
+ZZ1D_X    (KNUMB,:) = Z1D_X(:) + PPERTURB(:) 
       
-zz1d_x_xt (knumb,:                  ) = z1d_x_xt (:)
-zz1d_x_xt (knumb,2*nflevg+1:7*nflevg) = 0.0_JPRB
-zz1d_y    (:    ,:                  ) = 0.0_JPRB
+ZZ1D_X_XT (KNUMB,:                  ) = Z1D_X_XT (:)
+ZZ1D_X_XT (KNUMB,2*NFLEVG+1:7*NFLEVG) = 0.0_JPRB
+ZZ1D_Y    (:    ,:                  ) = 0.0_JPRB
 
-call onedvar_obsop (ksat, knumb, k1d_x, k1d_y, k1d_z, zz1d_x, zz1d_x_xt, zz1d_y)
+CALL ONEDVAR_OBSOP(YDVAB,YDDIMV,KSAT, KNUMB, K1D_X, K1D_Y, K1D_Z, ZZ1D_X, ZZ1D_X_XT, ZZ1D_Y)
       
-z1d_x_fd    (:) = zz1d_x    (knumb,:)
-z1d_y_fd    (:) = zz1d_y    (knumb,:)
-z1d_x_xt_fd (:) = zz1d_x_xt (knumb,:)
+Z1D_X_FD    (:) = ZZ1D_X    (KNUMB,:)
+Z1D_Y_FD    (:) = ZZ1D_Y    (KNUMB,:)
+Z1D_X_XT_FD (:) = ZZ1D_X_XT (KNUMB,:)
 
 !* Linearity test 
-p1d_y_lin (:) = 1.0E+10_JPRB
-where (z1d_y_tl (:) /= 0.0_JPRB) &
- & p1d_y_lin (:) = (z1d_y_fd (:) - z1d_y (:)) / z1d_y_tl (:)
+P1D_Y_LIN (:) = 1.0E+10_JPRB
+WHERE (Z1D_Y_TL (:) /= 0.0_JPRB)&
+ & P1D_Y_LIN (:) = (Z1D_Y_FD (:) - Z1D_Y (:)) / Z1D_Y_TL (:)
       
-if (lhook) call dr_hook ('ONEDVAR_LINTEST',1,zhook_handle)
+END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK ('ONEDVAR_LINTEST',1,ZHOOK_HANDLE)
 
-end subroutine onedvar_lintest
+END SUBROUTINE ONEDVAR_LINTEST
 

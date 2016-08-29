@@ -73,7 +73,6 @@ SUBROUTINE rttov_init_trans_scatt_ir(transmission_scatt_ir)
   IF (Associated(transmission_scatt_ir%OPDPCLDLA)   ) transmission_scatt_ir%OPDPCLDLA    = 0._jprb
   IF (Associated(transmission_scatt_ir%AZPHACUP)    ) transmission_scatt_ir%AZPHACUP     = 0._jprb
   IF (Associated(transmission_scatt_ir%AZPHACDO)    ) transmission_scatt_ir%AZPHACDO     = 0._jprb
-  IF (Associated(transmission_scatt_ir%BCKSP)       ) transmission_scatt_ir%BCKSP        = 0._jprb
   IF (Associated(transmission_scatt_ir%OPDPABS)     ) transmission_scatt_ir%OPDPABS      = 0._jprb
   IF (Associated(transmission_scatt_ir%OPDPSCA)     ) transmission_scatt_ir%OPDPSCA      = 0._jprb
   IF (Associated(transmission_scatt_ir%OPDPEXT)     ) transmission_scatt_ir%OPDPEXT      = 0._jprb

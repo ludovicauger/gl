@@ -28,6 +28,10 @@
 !     LSSMITHIN_NO_SQ  L SSMI THINNING BUT NOT USING OBS SQ NO.
 !     LSCATTTHIN_NO_SQ L SCATT THINNING BUT NOT USING OBS SQ NO.
 !     LSCATT_NEUTRAL   L ASSIMILATE SCATT AS NEUTRAL WIND
+!     NSCATT_THIN      I THINNING STRATEGY OPTIONS
+!                          0 : HISTORICAL LEGACY (THIN ONLY NSCAT2 (ERS2) AND NSCAT3 (ASCAT), SEPARATELY)
+!                          1 : SEPARATED THINNING OF NSCAT2,NSCAT3 AND NSCAT6 (ERS,ASCAT AND KSCAT)
+!CP                        2 : Why not all together? To test a day!
 !     LSATEMTHIN_NO_SQ L SATEM THINNING BUT NOT USING OBS SQ NO.
 !     LREO3THIN_NO_SQ  L REO3 THINNING BUT NOT USING OBS SQ NO.
 !     LGPSROTHIN_NO_SQ L GPSRO THINNING BUT NOT USING OBS SQ NO.
@@ -70,6 +74,15 @@
 !     Cruse_dpdt              R Assumed DpDt for crusing
 !     Ascend_dpdt             R Assumed DpDt for ascending
 !     Dscend_dpdt             R Assumed DpDt for descending
+!*
+!     L_ACOS_CO2              If true uses ACOS observation operator for CO2 data
+!     RCOEFIASICO2            Coefficient to apply to IASI CO2 observation errors
+!     RCOEFSCIACO2            Coefficient to apply to SCIAMACHY CO2 observation errors
+!     RCOEFTANSOCO2           Coefficient to apply to TANSO CO2 observation errors
+!     RCOEFOCO2CO2            Coefficient to apply to OCO-2 CO2 observation errors
+!     RCOEFIASICH4            Coefficient to apply to IASI CH4 observation errors
+!     RCOEFSCIACH4            Coefficient to apply to SCIAMACHY CH4 observation errors
+!     RCOEFTANSOCH4           Coefficient to apply to TANSO CH4 observation errors
 
 
 
@@ -78,18 +91,19 @@ NAMELIST/NAMOBS/&
 &,LCORGRADT, LMKCMARPL, LMKCMARPLO, LRPLSWAPOUT &
 &,LSATOBTHIN_NO_SQ, LSATAMTHIN_NO_SQ, LTOVSTHIN_NO_SQ &
 &,LRAD1CTHIN_NO_SQ, LSSMITHIN_NO_SQ , LSCATTTHIN_NO_SQ, LSCATT_NEUTRAL  &
-&,LSATEMTHIN_NO_SQ, LREO3THIN_NO_SQ , LGPSROTHIN_NO_SQ &
+&,NSCATT_THIN, LSATEMTHIN_NO_SQ, LREO3THIN_NO_SQ, LGPSROTHIN_NO_SQ &
 &,LTHINNER_PRINT &
 &,LSYNOPPAOB_RED_NO_SQ, LSYNOPPAOB_REDRP_NO_SQ, LSYNOPPAOB_REDRP1_NO_SQ &
 &,LSHIP_NO_SQ, LAIREPS_NO_SQ, LAIREPS_DUP_NO_SQ &
 &,LDRIBUS_NO_SQ, LTEMPPILOT_NO_SQ, LTEMPSYNOP_NO_SQ, L_F_SCR_WORK_TS &
-&,LRSTBIAS_ODB &
+&,LRSTBIAS_ODB, LBUFRTPHR, LBUFRTPLR &
 &,L_OBS_ERR_INCREASE_Hretr,LMKCMARPL_OPENMP,LAMSUB_FULL,LSOE &
 &,LVDFTRAJ,LVDFMIN,LZ0FC, LRLOI,  LGPSRO_NEW_THIN &
 &,LAIREP_DpDt, L_SMOOTH_DpDt, L_AOD_DUALCV_OP, LSAATOPZTD &
 &,No_Passes, Land_Take_off_time_limit, Cruse_dpdt, Ascend_dpdt, Descend_dpdt &
-&,Cruse1_level_code, Cruse2_level_code, Ascending_code, Descending_code
+&,Cruse1_level_code, Cruse2_level_code, Ascending_code, Descending_code &
+&, L_ACOS_CO2, RCOEFIASICO2, RCOEFSCIACO2, RCOEFTANSOCO2, RCOEFOCO2CO2 &
+&, RCOEFIASICH4, RCOEFSCIACH4, RCOEFTANSOCH4
 
 !     ------------------------------------------------------------------
-
 

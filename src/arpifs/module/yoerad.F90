@@ -10,6 +10,7 @@ SAVE
 !*    ** *YOERAD* - CONTROL OPTIONS FOR RADIATION CONFIGURATION
 !     ------------------------------------------------------------------
 
+TYPE :: TERAD
 INTEGER(KIND=JPIM) :: NAER
 INTEGER(KIND=JPIM) :: NMODE
 INTEGER(KIND=JPIM) :: NOZOCL
@@ -30,6 +31,8 @@ INTEGER(KIND=JPIM) :: NSWTL
 INTEGER(KIND=JPIM) :: NTSW
 INTEGER(KIND=JPIM) :: NUV
 INTEGER(KIND=JPIM) :: NCSRADF
+INTEGER(KIND=JPIM) :: NICEOPT
+INTEGER(KIND=JPIM) :: NLIQOPT
 INTEGER(KIND=JPIM) :: NSWICEOPT
 INTEGER(KIND=JPIM) :: NSWLIQOPT
 INTEGER(KIND=JPIM) :: NLWICEOPT
@@ -50,6 +53,11 @@ INTEGER(KIND=JPIM) :: NMINICE
 INTEGER(KIND=JPIM) :: NVOLCVERT
 INTEGER(KIND=JPIM) :: NREDGLW
 INTEGER(KIND=JPIM) :: NREDGSW
+INTEGER(KIND=JPIM) :: NAERMACC, NMCLAT, NMCLON, NMCLEV, NMCVAR
+INTEGER(KIND=JPIM) :: NSPMAPL(16), NSPMAPS(14)
+INTEGER(KIND=JPIM) :: KMODTS
+
+
 
 LOGICAL :: LERAD1H
 LOGICAL :: LEPO3RA
@@ -72,9 +80,15 @@ LOGICAL :: LAERCLIM, LAERVISI
 LOGICAL :: LVOLCSPEC
 LOGICAL :: LVOLCDAMP
 LOGICAL :: LDIAGFORCING
+LOGICAL :: LAERADCLI
+LOGICAL :: LAERADJDU
+LOGICAL :: LAPPROXLWUPDATE
+LOGICAL :: LAPPROXSWUPDATE
+LOGICAL :: LMANNERSSWUPDATE
+LOGICAL :: LCENTREDTIMESZA
+LOGICAL :: LAVERAGESZA
+LOGICAL :: LECOMPGRID
 
-CHARACTER (LEN = 256) ::  CRTABLEDIR
-CHARACTER (LEN = 32) ::   CRTABLEFIL
 LOGICAL :: LCCNL
 LOGICAL :: LCCNO
 LOGICAL :: LPERPET
@@ -82,15 +96,35 @@ LOGICAL :: LPERPET
 REAL(KIND=JPRB) :: RAOVLP , RBOVLP
 REAL(KIND=JPRB) :: RCCNLND, RCCNSEA
 LOGICAL :: LEDBUG
-REAL(KIND=JPRB) :: RPERTOZ, RRe2De
+REAL(KIND=JPRB) :: RPERTOZ, RRE2DE
 REAL(KIND=JPRB) :: RLWINHF, RSWINHF
 REAL(KIND=JPRB) :: RMINICE
 REAL(KIND=JPRB) :: RVOLCSPEC(3)
-REAL(KIND=JPRB) :: RNs, RSIGAIR
+REAL(KIND=JPRB) :: RNS, RSIGAIR
+
+REAL(KIND=JPRB) :: RAESHSS, RAESHDU, RAESHOM, RAESHBC, RAESHSU
+REAL(KIND=JPRB) :: LTRBKG
+
+REAL(KIND=JPRB),ALLOCATABLE:: CVDAESS(:)
+REAL(KIND=JPRB),ALLOCATABLE:: CVDAEDU(:)
+REAL(KIND=JPRB),ALLOCATABLE:: CVDAEOM(:)
+REAL(KIND=JPRB),ALLOCATABLE:: CVDAEBC(:)
+REAL(KIND=JPRB),ALLOCATABLE:: CVDAESU(:)
+
+END TYPE TERAD
+
+TYPE(TERAD), POINTER :: YRERAD => NULL()
+
 
 !        * E.C.M.W.F. PHYSICS PACKAGE *
 
 !     J.-J. MORCRETTE       E.C.M.W.F.      89/07/14
+! Modifications
+!    R J Hogan 20 May  2014: Added LApproxLwUpdate
+!    R J Hogan 19 June 2014: Added LApproxSwUpdate
+!    R J Hogan 19 Nov  2014: Added LCentredTimeSZA
+!    R J Hogan 15 Apr  2015: Added LMannersSwUpdate
+!    R J Hogan 24 Apr  2015: Added LAverageSZA
 
 !  NAME     TYPE     PURPOSE
 !  ----  :  ----   : ---------------------------------------------------
@@ -132,9 +166,9 @@ REAL(KIND=JPRB) :: RNs, RSIGAIR
 !          0=EbCu/SmSh  1=EbCu/EbCu  2=FuLi/FuLi  3=Fu/Fu&al
 ! NRADLP : INTEGER : INDEX FOR DIAGNOSIS OF LIQ. CLOUD EFFECTIVE RADIUS
 !          0=YF/SmSh    1=ASl/HSa    2=ASl/LiLi
-! NSW/LWICEOPT: INTEGER : INDEX FOR ICE CLOUD OPTICAL PROPERTIES
+! NICEOPT: INTEGER : INDEX FOR ICE CLOUD OPTICAL PROPERTIES
 !          0=40u        1=40-130     2=30-60      3=Sun'01
-! NSW/LWLIQOPT: INTEGER : INDEX FOR LIQUID WATER CLOUD OPTICAL PROPERTIES
+! NLIQOPT: INTEGER : INDEX FOR LIQUID WATER CLOUD OPTICAL PROPERTIES
 !          0=f(P)       1=10/13      2=Martin_et_al
 
 ! LONEWSW: LOGICAL : .T. IF NEW SW CODE IS ACTIVE
@@ -213,5 +247,38 @@ REAL(KIND=JPRB) :: RNs, RSIGAIR
 !                      2 ECMWF EPS configuration (_LW: 70)
 ! LDIAGFORCING : LOGICAL : T Write input ozone, ghg and aerosol forcing to 3D fields 
 !                            To be used for diagnostics only; do not use in production runs
+! NAERMACC : INTEGER : MACC-derived aerosol climatology on a NMCLAT x NMCLON grid
+! RAESHxx  : REAL    : parameters related to scale height of MACC-derived aerosol climatology
+! CVDAExx  : REAL    : scale heights of MACC-derived aerosol climatology
+! LAERADJDU: LOGICAL : T adjust MACC-derived DU climatology
+! LAERADCLI: LOGICAL : T if radiation uses the MACC-derived aerosol climatology
+! LApproxLwUpdate : LOGICAL : Update the longwave upwelling flux every
+!                             timestep/gridpoint using the stored rate
+!                             of change of the fluxes with respect to
+!                             the surface upwelling longwave flux
+! LApproxSwUpdate : LOGICAL : Update the shortwave upwelling flux
+!                             every gridpoint to account for the local
+!                             value of surface albedo
+! LMannersSwUpdate: LOGICAL : Update the shortwave flux every timestep
+!                             using Manners et al. (2009) correction
+!                             for solar zenith angle change
+! LCentredTimeSZA : LOGICAL : Compute solar zenith angle in radiation
+!                             scheme half way between calls to
+!                             radiation scheme (rather than previous
+!                             behaviour, which is half way between
+!                             calls plus half a model timestep)
+! LAverageSZA     : LOGICAL : Compute an averaged solar zenith angle
+!                             across the time interval required
+!                             (either a model timestep or a radiation
+!                             timestep). Should be used with 
+!                             LCentredTimeSZA=TRUE.
+! ------------------------------------------------------------------
+! KMODTS : INTEGER   : switch for different radiative transfer schemes for UV 
+!                       = 0 Fouquart&Bonnel adapted by Morcrette and Arola
+!                       = 1 eddington (joseph et al., 1976)
+!                       = 2 pifm (zdunkowski et al., 1980)
+!                       = 3 discrete ordinates (liou, 1973)
 !     ------------------------------------------------------------------
+! LTRBKG : INTEGER tropospheric background OD@550nm for aerosol climatology.
+!                  default 0.03
 END MODULE YOERAD

@@ -1,4 +1,4 @@
-SUBROUTINE ESPNORMB(PX,KLEV,PSN,PSM,PMET,KFLEV,KFLSUR,LDNWAVE)
+SUBROUTINE ESPNORMB(YDLAP,YDLEP,YDDIM,YDEDIM,PX,KLEV,PSN,PSM,PMET,KFLEV,KFLSUR,LDNWAVE)
 
 !**** *ESPNORMB* - Compute norms in spectral space - Aladin
 
@@ -47,28 +47,33 @@ SUBROUTINE ESPNORMB(PX,KLEV,PSN,PSM,PMET,KFLEV,KFLSUR,LDNWAVE)
 !        R. El Khatib : 04-08-05 use YEMDIM instead of calling ellips
 !        R. El Khatib : 04-08-05 + loops on levels and local wave numbers
 !        B. Bochenek 15-04-2013 - Phasing cy40, coherence with modified modules
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMDIM   , ONLY : TDIM
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NSPECG   ,NSPEC2   ,NUMP
-USE YOMLAP   , ONLY : YRLAP
-USE YEMLAP   , ONLY : YRLEP
-USE YEMDIM   , ONLY : NISNAX
+USE YOMLAP   , ONLY : TLAP
+USE YEMLAP   , ONLY : TLEP
+USE YEMDIM   , ONLY : TEDIM
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TLAP) , INTENT(INOUT) :: YDLAP
+TYPE(TLEP) , INTENT(INOUT) :: YDLEP
+TYPE(TDIM) , INTENT(INOUT) :: YDDIM
+TYPE(TEDIM), INTENT(INOUT) :: YDEDIM
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLSUR 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PX(KFLSUR,NSPEC2) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PX(KFLSUR,YDDIM%NSPEC2) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
-REAL(KIND=JPRB)                  :: PSN(KFLEV,NUMP) ! Argument NOT used
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSM(KFLEV,NUMP) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PMET(NSPECG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSM(KFLEV,YDDIM%NUMP) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PMET(YDDIM%NSPECG) 
 LOGICAL           ,INTENT(IN)    :: LDNWAVE 
+REAL(KIND=JPRB)                  :: PSN(KFLEV,YDDIM%NUMP) ! Argument NOT used
 
 !     ------------------------------------------------------------------
 
@@ -81,6 +86,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ESPNORMB',0,ZHOOK_HANDLE)
+
+ASSOCIATE(NSPECG=>YDDIM%NSPECG, NSCEPC2=>YDDIM%NSPEC2, NUMP=>YDDIM%NUMP, &
+         & NISNAX=>YDEDIM%NISNAX )
 !     ------------------------------------------------------------------
 
 !*       1.    COMPUTE for a given n
@@ -95,12 +103,12 @@ ENDIF
 
 !$OMP PARALLEL DO SCHEDULE(STATIC,1)  PRIVATE(JNML,JN,JLEV,IM,ISP,ISPE)
 DO JNML=1,NUMP
-  IM = YRLAP%MYMS(JNML)
+  IM = YDLAP%MYMS(JNML)
   DO JLEV=1,KLEV
     PSM(JLEV,JNML)=0.0_JPRB
     DO JN = 0, NISNAX(IM)
-      ISP  = YRLEP%NESM0(IM) + (JN)*4
-      ISPE = YRLEP%NPME (IM) + (JN)
+      ISP  = YDLEP%NESM0(IM) + (JN)*4
+      ISPE = YDLEP%NPME (IM) + (JN)
       PSM(JLEV,JNML) = PSM(JLEV,JNML)&
        & + PMET(ISPE) *&
        & ( PX(JLEV,ISP  )**2 + PX(JLEV,ISP+1)**2 +&
@@ -111,6 +119,7 @@ ENDDO
 !$OMP END PARALLEL DO
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 
 IF (LHOOK) CALL DR_HOOK('ESPNORMB',1,ZHOOK_HANDLE)
 END SUBROUTINE ESPNORMB

@@ -75,7 +75,7 @@ USE YOMCST   , ONLY : RG       ,RV       ,&
  & RLSTT    ,RTT      ,RALPW    ,RBETW    ,RGAMW    ,&
  & RALPS    ,RBETS    ,RGAMS    ,RALPD    ,RBETD    ,&
  & RGAMD
-USE YOMPHY0  , ONLY : TENTR    ,TENTRX   ,GCVOMGQ  ,GCVOMGE  ,GCVOMGS
+USE YOMPHY0  , ONLY : YRPHY0
 
 !-----------------------------------------------------------------------
 
@@ -117,6 +117,8 @@ INTEGER(KIND=JPIM) :: JLEV, JLON
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACCVIMPGPS',0,ZHOOK_HANDLE)
+ASSOCIATE(GCVOMGS=>YRPHY0%GCVOMGS, TENTR=>YRPHY0%TENTR, GCVOMGQ=>YRPHY0%GCVOMGQ, &
+ & GCVOMGE=>YRPHY0%GCVOMGE, TENTRX=>YRPHY0%TENTRX)
 !-----------------------------------------------------------------------
 
 !     MODIFICATION OF OMEGA IN CASE OF OROGRAPHIC FORCING
@@ -198,5 +200,6 @@ IF (GCVOMGS>0.0_JPRB) THEN
 ENDIF
 
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACCVIMPGPS',1,ZHOOK_HANDLE)
 END SUBROUTINE ACCVIMPGPS

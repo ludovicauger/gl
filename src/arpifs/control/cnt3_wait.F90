@@ -1,24 +1,41 @@
-SUBROUTINE CNT3_WAIT (KCNT3)
+SUBROUTINE CNT3_WAIT (YDGEOMETRY, KCNT3)
 
+!     Modifications.
+!     --------------
+!      R. El Khatib  04-Jul-2014 call sualspa1 before sualspa to facilitate the 
+!      subsequent allocation of the spectral structure by alloc_spec
+!      K. Yessad (July 2014): Move some variables.
+!      R. El Khatib : 06-Mar-2015 script name for pp server in namelist
+!      R. El Khatib  03-Jul-2015 Move setup to cprep3.F90
+! ---------------------------------------------------------------
+
+USE GEOMETRY_MOD, ONLY : GEOMETRY
 USE PARKIND1, ONLY : JPRB, JPIM
-USE YOMHOOK, ONLY : LHOOK, DR_HOOK
-USE YOMMP0, ONLY : MYPROC
-USE YOMFPC, ONLY : NFPCLI
-USE MPL_BROADCAST_MOD, ONLY : MPL_BROADCAST
-USE MPL_BARRIER_MOD, ONLY : MPL_BARRIER
-USE YOMRIP, ONLY : NINDAT, NSSSSS
-USE YOMARG, ONLY : NUDATE, NUSSSS
-USE SUPPDATE_MOD, ONLY : IDATEF_CFNISH, IDATEF_CFNPL
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+USE YOMCT0  , ONLY : CSCRIPT_PPSERVER
+USE YOMMP0  , ONLY : MYPROC, NPRTRV
+USE MPL_MODULE, ONLY : MPL_BROADCAST, MPL_BARRIER
+USE YOMRIP0 , ONLY : NINDAT, NSSSSS
+USE YOMARG  , ONLY : NUDATE, NUSSSS
+USE SUPPDATE_MOD, ONLY : IDATEF_CFNISH
+USE YOMGRIB , ONLY : NGRBSP3, NGRBSP2
+USE YOMDIMF , ONLY : YRDIMF
+USE YOMFPC  , ONLY : NFPCLI
+USE SPECTRAL_FIELDS_MOD
+USE YOMSP   , ONLY : SPA3
+
 
 IMPLICIT NONE
 
+TYPE (GEOMETRY),     INTENT (INOUT) :: YDGEOMETRY
 INTEGER (KIND=JPIM), INTENT (INOUT) :: KCNT3
 
-#include "suarg.intfb.h"
-#include "sualspa1.intfb.h"
-#include "sufprfpbuf_clim.intfb.h"
-#include "sualspa.intfb.h"
 #include "abor1.intfb.h"
+#include "suarg.intfb.h"
+#include "sufprfpbuf_clim.intfb.h"
+
+INTEGER(KIND=JPIM) :: ISURF (NPRTRV)
+INTEGER(KIND=JPIM) :: IGRIB (YRDIMF%NS3D+YRDIMF%NS2D)
 
 LOGICAL :: LLEXIST
 INTEGER (KIND=JPIM) :: IRET
@@ -33,17 +50,21 @@ IF (MYPROC == 1) THEN
 
 ! Check for sync script existence
 
-  INQUIRE (FILE='cnt3_wait', EXIST=LLEXIST)
+  IF (CSCRIPT_PPSERVER /= ' ') THEN
+    INQUIRE (FILE=TRIM(CSCRIPT_PPSERVER), EXIST=LLEXIST)
+  ELSE
+    LLEXIST=.FALSE.
+  ENDIF
 
   IF (LLEXIST) THEN
 
-    CALL SPAWN ('./cnt3_wait', IRET)
+    CALL SPAWN (TRIM(CSCRIPT_PPSERVER), IRET)
 
     IF (IRET /= 0) THEN
-      CALL ABOR1 ('CNT3_WAIT: ./cnt3_wait FAILED')
+      CALL ABOR1 ('CNT3_WAIT: '//TRIM(CSCRIPT_PPSERVER)//' FAILED')
     ENDIF
 
-    INQUIRE (FILE='cnt3_wait', EXIST=LLEXIST)
+    INQUIRE (FILE=TRIM(CSCRIPT_PPSERVER), EXIST=LLEXIST)
 
     IF (LLEXIST) THEN
       KCNT3 = KCNT3 + 1
@@ -65,16 +86,27 @@ CALL MPL_BROADCAST (KCNT3, KTAG=0, CDSTRING='CNT3_WAIT:')
 
 IF (KCNT3 > 0) THEN
 
-  IDATEF_CFNISH = 0
-  IDATEF_CFNPL  = 0
+  IDATEF_CFNISH = 0 
     
-  CALL SUARG
+  CALL SUARG (LDFAINIT = .FALSE.)
     
   NINDAT = NUDATE
   NSSSSS = NUSSSS
     
-  CALL SUALSPA
-  CALL SUALSPA1
+  IF (.NOT. ALLOCATED_SPEC (SPA3)) THEN
+
+    ISURF                                         = 1_JPIM
+    IGRIB (1:YRDIMF%NS3D)                         = NGRBSP3
+    IGRIB (YRDIMF%NS3D+1:YRDIMF%NS3D+YRDIMF%NS2D) = NGRBSP2
+
+    CALL ALLOCATE_SPEC (SPA3,                                                                 &
+                      & KFLEVL = YDGEOMETRY%YRDIMV%NFLEVL, KFLEVG = YDGEOMETRY%YRDIMV%NFLEVG, &
+                      & KNUMP  = YDGEOMETRY%YRDIM%NUMP,    KMYMS  = YDGEOMETRY%YRLAP%MYMS,    &
+                      & KSMAX  = YDGEOMETRY%YRDIM%NSMAX,   KMSMAX = YDGEOMETRY%YRDIM%NMSMAX,  &
+                      & KALLMS = YDGEOMETRY%YRMP%NALLMS,   KPTRMS = YDGEOMETRY%YRMP%NPTRMS,   &
+                      & KNUMLL = YDGEOMETRY%YRMP%NUMLL,    KPTRLL = YDGEOMETRY%YRMP%NPTRLL,   &
+                      & KPSURF = ISURF, KS3D = YRDIMF%NS3D, KS2D = YRDIMF%NS2D, KGRIB = IGRIB)
+  ENDIF
 
   IF (NFPCLI == 3) THEN
     CALL SUFPRFPBUF_CLIM
@@ -85,4 +117,3 @@ ENDIF
 IF (LHOOK) CALL DR_HOOK ('CNT3_WAIT',1,ZHOOK_HANDLE)
 
 END SUBROUTINE CNT3_WAIT
-

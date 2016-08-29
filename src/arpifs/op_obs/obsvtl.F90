@@ -1,4 +1,4 @@
-SUBROUTINE OBSVTL
+SUBROUTINE OBSVTL(YDGEOMETRY,YDVARBC)
 !-----------------------------------------------------------------------
 !**** *OBSVTL* - VERTICAL PART OF THE OBSERVATION OPERATORS(t.l.).
 !**
@@ -23,35 +23,43 @@ SUBROUTINE OBSVTL
 !     -------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      R. El Kathib     28-Aug-2009 Optimizations.
+!      LF. Meunier   14-Apr-2014 During the H op. adj. test, don't use time correlated obs errors
+!      K. Yessad (July 2014): Move some variables.
+!      A. Geer      27-Jul-2015   VarBC is now an object passed by argument, for OOPS
+
 !-----------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIMO  , ONLY : NACTIM, NOBTOT
-USE YOMLUN   , ONLY : NULOUT   
-USE YOMCT0   , ONLY : LECMWF, NCONF, NPRINTLEV
-USE YOMCOSJO , ONLY : LTC
-USE YOMECTAB , ONLY : YECVAR
-USE YOMOBSET , ONLY : NSETOT
-USE YOMVAR   , ONLY : NSIM4D, NDIAG, NSIM4DL
+USE GEOMETRY_MOD , ONLY : GEOMETRY
+USE PARKIND1    , ONLY : JPIM, JPRB
+USE YOMHOOK     , ONLY : LHOOK, DR_HOOK
+USE YOMDIMO     , ONLY : NACTIM, NOBTOT
+USE YOMLUN      , ONLY : NULOUT   
+USE YOMMP0      , ONLY : NPRINTLEV
+USE YOMCT0      , ONLY : LECMWF, NCONF
+USE YOMCOSJO    , ONLY : LTC
+USE YOMECTAB    , ONLY : YECVAR
+USE YOMOBSET    , ONLY : YTLAD_SETS ! AJGDB needs to be improved for OOPS but currently this sends set data to adjoint
+USE YOMVAR      , ONLY : NSIM4D, NDIAG, NSIM4DL
 USE TESTVAR_MIX , ONLY: LTESTADJH
-USE GOM_MOD  , ONLY : GOM, GOM_PRINT_RMS
+USE GOM_MOD     , ONLY : GOM, GOM_PRINT_RMS
+USE VARBC_CLASS, ONLY : CLASS_VARBC
+USE OBSOP_SETS, ONLY: GENERATE_SETS, NUMBEr_OF_SETS
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
+
+TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
+TYPE(CLASS_VARBC), INTENT(INOUT) :: YDVARBC
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "comtc.intfb.h"
-#include "ecset.intfb.h"
 #include "taskobtl.intfb.h"
 
-!*    ------------------------------------------------------------------
-
-!*    0 . SET UP TO 0. THE LOCAL ARRAY CONTAINING THE COST FUNCTION
-!*        FOR EACH SEPARATE TASK AND SOME ADDITONAL POINTERS
-!     ------------------------------------------------------------------
-
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('OBSVTL',0,ZHOOK_HANDLE)
+!-----------------------------------------------------------------------
+
 CALL GSTATS(41,0)
 
 !*    ------------------------------------------------------------------
@@ -62,8 +70,8 @@ CALL GSTATS(41,0)
 !*      1.1. COMPUTATION OF THE OBSERVATION SETS
 
 IF(NSIM4D == 0) THEN
-  CALL ECSET(-1,NOBTOT,0)
-  WRITE(NULOUT,*) ' Total number of observation sets: ',NSETOT
+  CALL GENERATE_SETS(YTLAD_SETS,-1,NOBTOT,0)
+  WRITE(NULOUT,*) ' Total number of observation sets: ',NUMBER_OF_SETS(YTLAD_SETS)
 ENDIF
 
 !*    1.2.MULTITASKED PROCESSING OF THE DIFFERENT SETS OF OBSERVATIONS
@@ -72,7 +80,7 @@ ENDIF
 !     THIS IS DONE BACKWARDS, BECAUSE IN THAT WAY TOVS WILL BE DONE FIRST
 !     AND THE RELATIVELY INEXPENSIVE SCAT WILL BE DONE LAST
 
-CALL TASKOBTL
+CALL TASKOBTL(YDGEOMETRY,YTLAD_SETS,YDVARBC)
 
 CALL GSTATS(41,1)
 !*    ------------------------------------------------------------------
@@ -81,8 +89,8 @@ CALL GSTATS(41,1)
 !        -----------------------------
 
 !*      2.1. TIME CORRELATED SYNOP/DRIBU
-IF(YECVAR%NTSLOTNO == NACTIM .AND. NACTIM > 1 .AND. LTC .AND. &
- & (.NOT. LTESTADJH)) THEN
+IF(YECVAR%NTSLOTNO == NACTIM .AND. NACTIM > 1 .AND. LTC .AND. (&
+ & .NOT. LTESTADJH)) THEN
   CALL GSTATS(91,0)
   CALL COMTC
   CALL GSTATS(91,1)
@@ -94,8 +102,8 @@ ENDIF
 
 !        ---------------------------------------------------------
 
-IF(NCONF/100 == 1.AND. NDIAG /= 0.AND. &
-   & (NSIM4D == 1.OR. NSIM4D == NSIM4DL) ) THEN 
+IF(NCONF/100 == 1.AND. NDIAG /= 0.AND. (&
+   & NSIM4D == 1.OR. NSIM4D == NSIM4DL) ) THEN 
 
   WRITE(NULOUT,*) '------------------------------------------------------'
   WRITE(NULOUT,*)'OBSERVATION POOL TL GOM ARRAYS, NSIM4D=',NSIM4D

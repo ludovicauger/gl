@@ -4,8 +4,9 @@ SUBROUTINE CUCALLN2 &
  & PTSPHY,&
  & PTM1,     PQM1,     PUM1,     PVM1,&
  & PVERVEL,  PQHFL,    PAHFS,    PAPHM1,&
- & PAP,      PAPH,     PGEO,     PGEOH,&
- & PTENT, PGTENT,   PTENQ, PGTENQ,  PTENU, PGTENU, PTENV, PGTENV, PARPRC,&
+ & PAP,      PAPH,     PGEO,     PGEOH, PGAW,&
+ & PTENT, PTTENT, PGTENT, PTENQ, PTTENQ, PGTENQ, &
+ & PTENU, PTTENU, PGTENU, PTENV, PTTENV, PGTENV, PARPRC,&
  & KTOPC,    KBASEC,   KTYPE,&
  & KCBOT,    KCTOP,    KBOTSC,   LDCUM,   LDSC,&
  & PLU,      PLUDE,    PMFU,     PMFD,&
@@ -67,19 +68,34 @@ SUBROUTINE CUCALLN2 &
 !    *PAPH*         PROVISIONAL PRESSURE ON HALF LEVELS           PA
 !    *PGEO*         GEOPOTENTIAL                                  M2/S2
 !    *PGEOH*        GEOPOTENTIAL ON HALF LEVELS                   M2/S2
+!    *PGAW*       NORMALISED GAUSSIAN QUADRATURE WEIGHT / NUMBER OF LONGITUDE POINTS
+!                           LOCAL SUB-AREA == 4*RPI*RA**2 * PGAW
 !    *PSCAV*        SCAVENGING COEFFICIENT                     UNITLESS
 
 
 !    UPDATED PARAMETERS (REAL):
 
+!   output tendencies relevat to the convection
 !    *PTENT*        TEMPERATURE TENDENCY                         K/S 
-!    *PGTENT*       TEMPERATURE TENDENCY (guess from cloud)      K/S 
 !    *PTENQ*        MOISTURE TENDENCY                            KG/(KG S)
-!    *PGTENQ*       MOISTURE TENDENCY (guess after cloud scheme) KG/(KG S)
 !    *PTENU*        TENDENCY OF U-COMP. OF WIND                  M/S2
-!    *PGTENU*       TENDENCY OF U-COMP. OF WIND (guess)          M/S2
 !    *PTENV*        TENDENCY OF V-COMP. OF WIND                  M/S2 
+
+!   input tendencies:
+!    i/ The one cumulating tendencies for the output total tendecy 
+!    *PTTENT*       TEMPERATURE TENDENCY                         K/S 
+!    *PTTENQ*       MOISTURE TENDENCY                            KG/(KG S)
+!    *PTTENU*       TENDENCY OF U-COMP. OF WIND (guess)          M/S2
+!    *PTTENV*       TENDENCY OF V-COMP. OF WIND (guess)          M/S2 
+!    ii/ The one containing guess to enter convection
+!    *PGTENT*       TEMPERATURE TENDENCY (guess from cloud)      K/S 
+!    *PGTENQ*       MOISTURE TENDENCY (guess after cloud scheme) KG/(KG S)
+!    *PGTENU*       TENDENCY OF U-COMP. OF WIND (guess)          M/S2
 !    *PGTENV*       TENDENCY OF V-COMP. OF WIND (guess)          M/S2 
+!       Note: PTTEN? and PGTEN? are differing only when the cloud scheme
+!             is called twice within a timestep. At the moment only T and Q
+!             would differ in such a case.
+
 !    *PTENC*        TENDENCY OF CHEMICAL TRACERS                 1/S
 !    *PARPRC*       ACCUMULATED PRECIPITATION AMMOUNT           KG/(M2*S)
 !                   FOR RADIATION CALCULATION
@@ -142,6 +158,7 @@ SUBROUTINE CUCALLN2 &
 !        P. Lopez      11-01-2007  Added routine SATUR_1D for 1D-Var rain
 !        A. Geer       10-01-2008  LDRAIN1D name change to reflect usage
 !        F. Vana       18-May-2012 Cleaning
+!        F. Vana       Oct-2013    Bug fix maintaining symetry with the NL scheme
 
 !-------------------------------------------------------------------------
 
@@ -156,10 +173,10 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & R4IES    ,R5LES    ,R5IES    ,RVTMP2   ,R5ALVCP  ,&
  & R5ALSCP  ,RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,&
  & RTICECU, RTWAT_RTICECU_R, RTWAT_RTICE_R  
-USE YOECUMF2 , ONLY : NJKT22
-USE YOEPHY   , ONLY : LEPCLD   ,LMFTRAC
-USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC
-USE YOPHNC   , ONLY : LENCLD2
+USE YOECUMF2 , ONLY : YRECUMF2
+USE YOEPHY   , ONLY : YREPHY
+USE YOEPHLI  , ONLY : YREPHLI
+USE YOPHNC   , ONLY : YRPHNC
 USE YOMCT3   , ONLY : NSTEP
 
 IMPLICIT NONE
@@ -186,13 +203,18 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PAP(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPH(KLON,KLEV+1)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEO(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEOH(KLON,KLEV+1)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGAW(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENT(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTTENT(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGTENT(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENQ(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTTENQ(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGTENQ(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENU(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTTENU(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGTENU(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENV(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTTENV(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGTENV(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSCAV(KTRAC) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENC(KLON,KLEV,KTRAC) 
@@ -264,14 +286,18 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*                 ----------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CUCALLN2',0,ZHOOK_HANDLE)
+ASSOCIATE(NJKT22=>YRECUMF2%NJKT22, &
+ & LPHYLIN=>YREPHLI%LPHYLIN, RLPTRC=>YREPHLI%RLPTRC, &
+ & LEPCLD=>YREPHY%LEPCLD, LMFTRAC=>YREPHY%LMFTRAC, &
+ & LENCLD2=>YRPHNC%LENCLD2)
 
 ! Setup of tendencies
 DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
-    PTENQ(JL,JK)=PGTENQ(JL,JK)
-    PTENT(JL,JK)=PGTENT(JL,JK)
-    PTENV(JL,JK)=PGTENV(JL,JK)
-    PTENU(JL,JK)=PGTENU(JL,JK)
+    PTENQ(JL,JK)=PTTENQ(JL,JK)
+    PTENT(JL,JK)=PTTENT(JL,JK)
+    PTENV(JL,JK)=PTTENV(JL,JK)
+    PTENU(JL,JK)=PTTENU(JL,JK)
   ENDDO
 ENDDO
 
@@ -299,10 +325,10 @@ ENDDO
 
 DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
-    ZUP1(JL,JK)=PUM1(JL,JK)+PTENU(JL,JK)*PTSPHY
-    ZVP1(JL,JK)=PVM1(JL,JK)+PTENV(JL,JK)*PTSPHY
-    ZTP1(JL,JK)=PTM1(JL,JK)+PTENT(JL,JK)*PTSPHY
-    ZQP1(JL,JK)=PQM1(JL,JK)+PTENQ(JL,JK)*PTSPHY
+    ZUP1(JL,JK)=PUM1(JL,JK)+PGTENU(JL,JK)*PTSPHY
+    ZVP1(JL,JK)=PVM1(JL,JK)+PGTENV(JL,JK)*PTSPHY
+    ZTP1(JL,JK)=PTM1(JL,JK)+PGTENT(JL,JK)*PTSPHY
+    ZQP1(JL,JK)=PQM1(JL,JK)+PGTENQ(JL,JK)*PTSPHY
     ZQSAT(JL,JK)=ZQP1(JL,JK)
   ENDDO
 ENDDO
@@ -360,7 +386,7 @@ CALL CUMASTRN2 &
  & LDLAND,   LDRAIN1D, PTSPHY,&
  & ZTP1,     ZQP1,     ZUP1,     ZVP1,&
  & PVERVEL,  ZQSAT,    PQHFL,    PAHFS,&
- & PAP,      PAPH,     PGEO,     PGEOH,&
+ & PAP,      PAPH,     PGEO,     PGEOH, PGAW,&
  & PTENT,    PTENQ,    PTENU,    PTENV,&
  & LDCUM,    KTYPE,    KCBOT,    KCTOP,&
  & KBOTSC,   LDSC,&
@@ -378,8 +404,8 @@ CALL CUMASTRN2 &
 
 CALL CUCCDIA &
  & (  KIDIA,    KFDIA,    KLON,   KLEV,&
- & NSTEP,    kcbot,    kctop,&
- & ldcum,    ZQU,      PLU,      PMFU,    ZRAIN,&
+ & NSTEP,    KCBOT,    KCTOP,&
+ & LDCUM,    ZQU,      PLU,      PMFU,    ZRAIN,&
  & PARPRC,   KTOPC,    KBASEC                   )  
 
 !----------------------------------------------------------------------
@@ -450,7 +476,7 @@ DO JK=1,KLEV
     PFHPCL(JL,JK+1)=-PFPLCL(JL,JK+1)*RLVTT
     PFHPCN(JL,JK+1)=-PFPLCN(JL,JK+1)*RLSTT
     IF (LPHYLIN .OR. LDRAIN1D) THEN
-      ZALFAW=0.545_JPRB*(TANH(0.17_JPRB*(ZTP1(JL,JK)-RLPTRC))+1.0_JPRB)
+      ZALFAW=MIN(1.0_JPRB,0.545_JPRB*(TANH(0.17_JPRB*(ZTP1(JL,JK)-RLPTRC))+1.0_JPRB))
     ELSE
       ZALFAW=FOEALFCU(ZTP1(JL,JK))
     ENDIF
@@ -470,14 +496,15 @@ ENDDO
 ! Extraction of tendencies
 DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
-    PTENQ(JL,JK)=PTENQ(JL,JK)-PGTENQ(JL,JK)
-    PTENT(JL,JK)=PTENT(JL,JK)-PGTENT(JL,JK)
-    PTENV(JL,JK)=PTENV(JL,JK)-PGTENV(JL,JK)
-    PTENU(JL,JK)=PTENU(JL,JK)-PGTENU(JL,JK)
+    PTENQ(JL,JK)=PTENQ(JL,JK)-PTTENQ(JL,JK)
+    PTENT(JL,JK)=PTENT(JL,JK)-PTTENT(JL,JK)
+    PTENV(JL,JK)=PTENV(JL,JK)-PTTENV(JL,JK)
+    PTENU(JL,JK)=PTENU(JL,JK)-PTTENU(JL,JK)
   ENDDO
 ENDDO
 
 !---------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('CUCALLN2',1,ZHOOK_HANDLE)
 END SUBROUTINE CUCALLN2

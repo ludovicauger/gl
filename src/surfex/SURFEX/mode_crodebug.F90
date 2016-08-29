@@ -18,15 +18,13 @@ MODULE MODE_CRODEBUG
 !!
 !!    AUTHOR
 !!    ------
-!!	M. Lafaysse       * Meteo France *
+!!      M. Lafaysse       * Meteo France *
 !!
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    11/06/2012
-!!	Modification M Lafaysse 03/10/2012 : add energy balance control
+!!      Modification M Lafaysse 03/10/2012 : add energy balance control
 !--------------------------------------------------------------------------------
-!
-USE MODD_ISBA_n,       ONLY : TSNOW
 !
 IMPLICIT NONE
 !
@@ -53,8 +51,15 @@ REAL :: XWARNING_ENERGYBALANCE=1.E-4
 !
 CONTAINS
 !
-SUBROUTINE INIT_CRODEBUG()
+SUBROUTINE INIT_CRODEBUG (I)
 ! Check environment variables to activate crocus debugging mode if required
+!
+!
+!
+USE MODD_ISBA_n, ONLY : ISBA_t
+!
+!
+TYPE(ISBA_t), INTENT(INOUT) :: I
 !
  CHARACTER(1) :: YCROCUS_INFO,YCROCUS_DEBUG,YCROCUS_BALANCE
  CHARACTER(8) :: YCROCUS_DEBUG_TIME
@@ -62,7 +67,7 @@ SUBROUTINE INIT_CRODEBUG()
  CHARACTER(6) :: YCROCUS_DEBUG_POINT
  CHARACTER(12) :: YCROCUS_DEBUG_LAT,YCROCUS_DEBUG_LON
 !
-IF (TSNOW%SCHEME=='CRO') THEN
+IF (I%TSNOW%SCHEME=='CRO') THEN
   !
   CALL GETENV("CROCUS_INFO",YCROCUS_INFO)
   SELECT CASE (YCROCUS_INFO)
@@ -89,14 +94,14 @@ IF (TSNOW%SCHEME=='CRO') THEN
       LPRINTGRAN=.FALSE.
     CASE ("3")
       PRINT*,"CROCUS DEBUGGING MODE : print snow profile at the end of each &
-	& time step and forcing data"
+            & time step and forcing data"
       LCRODEBUG=.TRUE.
       LCRODEBUGDETAILS=.FALSE.
       LCRODEBUGATM=.TRUE.
       LPRINTGRAN=.FALSE.
     CASE ("4")
       PRINT*,"CROCUS DEBUGGING MODE : print snow profile after each CROCUS routine &
-	& and forcing data"
+            & and forcing data"
       LCRODEBUG=.TRUE.
       LCRODEBUGDETAILS=.TRUE.
       LCRODEBUGATM=.TRUE.

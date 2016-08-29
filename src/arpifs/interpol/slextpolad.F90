@@ -1,4 +1,4 @@
-SUBROUTINE SLEXTPOLAD(YDSL,KFLDSLB,PARSLB,PB1A,KMASK1)  
+SUBROUTINE SLEXTPOLAD(YDDIM,YDSL,KFLDSLB,PARSLB,PB1A,KMASK1)  
 
 !****-------------------------------------------------------------------
 !**** *SLEXTPOLAD* - Communication for horizontal interpolations: 
@@ -54,10 +54,10 @@ SUBROUTINE SLEXTPOLAD(YDSL,KFLDSLB,PARSLB,PB1A,KMASK1)
 !      G. Mozdzynski (May 2012): further cleaning
 !     ------------------------------------------------------------------
 
+USE YOMDIM   , ONLY : TDIM
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 ! arp/ifs dependencies to be solved later.
-USE YOMDIM   , ONLY : NSTENCILWIDE
 USE YOMMP0   , ONLY : LSLDEBUG
 USE EINT_MOD , ONLY : SL_STRUCT
 
@@ -65,11 +65,12 @@ USE EINT_MOD , ONLY : SL_STRUCT
 
 IMPLICIT NONE
 
+TYPE(TDIM) , INTENT(INOUT) :: YDDIM
 TYPE(SL_STRUCT),   INTENT(INOUT) :: YDSL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDSLB 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PARSLB(KFLDSLB) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1A(YDSL%NASLB1,KFLDSLB,1) 
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(OUT)   :: KMASK1(YDSL%NASLB1+NSTENCILWIDE*2) 
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(OUT)   :: KMASK1(YDSL%NASLB1+YDDIM%NSTENCILWIDE*2) 
 
 !     ------------------------------------------------------------------
 
@@ -85,6 +86,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SLEXTPOLAD',0,ZHOOK_HANDLE)
+ASSOCIATE(NSTENCILWIDE=>YDDIM%NSTENCILWIDE)
 !     ------------------------------------------------------------------
 
 LLMASK1=.FALSE.
@@ -240,5 +242,6 @@ IF (LSLDEBUG) CALL CHECK_SL_STRUCT(YDSL,'SLEXTPOLAD')
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SLEXTPOLAD',1,ZHOOK_HANDLE)
 END SUBROUTINE SLEXTPOLAD

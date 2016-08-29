@@ -1,5 +1,6 @@
-subroutine mwave_emis (kobs, klev, kmaxchannels, &     ! in    : dimensions       
-                     & yd_mwave_phys_fw, yd_mwave_rad) ! in/out2 d/3d fields, FW
+SUBROUTINE MWAVE_EMIS (ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, &
+                     & KOBS, KLEV, KMAXCHANNELS, &     ! in    : dimensions       
+                     & yd_mwave_phys_fw, yd_mwave_rad, YDGP5, YDVARBC) ! in/out2 d/3d fields, FW
 
 !**** Observation operator for 
 !     4D-Var in clouds/precipitation for microwave radiances 
@@ -23,426 +24,480 @@ subroutine mwave_emis (kobs, klev, kmaxchannels, &     ! in    : dimensions
 !     16-Dec-2009     F. Karbou Surface emissivity estimation
 !     11-Aug-2010    Alan Geer  Revised observation & profile indexing
 !     01-Feb-2013    F.Baordo  New emis implementation within rttov_scatt
+!     01-Apr-2013    F.Baordo  Assign Emissivity from mwave_assign_emis function
+!     09-Aug-2013    Alan Geer MHS; sea-ice
+!     10-Feb-2014    Alan Geer  Optional M. Kazumori azimuth scheme
+!     18-Feb-2014    Alan Geer  Cleaner more maintainable emissivity assignments
+!     19-Nove-2014   C. Lupu    Updates to sensors and platform lists from rttov_consts
+!     03-Jun-2014    Niels Bormann  ATMS all-sky
+!     21-Nov-2014    H. Lawrence Add MWHS-2
+!     06-Oct-2014    Alan Geer  Extend to possible snow situations
+!     28-Jul-2015    Alan Geer  Pre-OOPS cleaning: main VarBC work moved to hop
+
 !**** MODULES      
 
 !* KIND     
-use parkind1,   only: jpim, jprb
-use yomhook ,   only: lhook, dr_hook
+USE PARKIND1,   ONLY: JPIM, JPRB
+USE YOMHOOK ,   ONLY: LHOOK, DR_HOOK
+USE VARBC_CLASS, ONLY : CLASS_VARBC
 
 !* IFS
-use yommwave,   only: mwave_phys_type, mwave_rad_type, mwave_id,              &
-                    & mwave_land,                                             &
-                    & mwave_serious, mwave_chan_imager, mwave_em_ret_failure, &
-                    & i50h, i150h, i183pm7, i183pm3, i183pm1,                 &
-                    & i19h, i19v, i22v, i37h, i37v, i91v, i91h, emis_limit
-use parmwave,   only: rmissing_angle, imwave_cfrac, rmwave_no_emis 
-use yomcoctp,   only : nssmi
-use yomcst  ,   only: rg
-use yomsats,    only: msensor_windsat, msensor_ssmis
-use yomancs,    only: rmdi
-use varbc_eval, only: varbc_bias
-use varbc_pred, only: jpmxnpred, varbc_pred_rad
+USE YOMMWAVE,   ONLY: MWAVE_PHYS_TYPE, MWAVE_RAD_TYPE, MWAVE_ID, &
+                    & MWAVE_LAND, MWAVE_SERIOUS, IDEMIS_ASSIGN, MWAVE_EM_RET_FAILURE, &
+                    & EMIS_FROM_ATLAS, EMIS_FROM_RETRIEVAL_AND_ATLAS,  &
+                    & MWAVE_SEA_ICE_ASSIM, MWAVE_SNOW_ASSIM, LDREVISED_AZIMUTH
+USE PARMWAVE,   ONLY: RMISSING_ANGLE, IMWAVE_CFRAC, RMWAVE_NO_EMIS 
+USE YOMCST  ,   ONLY: RG
+USE RTTOV_CONST,    ONLY: INST_ID_SSMIS, INST_ID_MHS, INST_ID_MWHS2, INST_ID_ATMS
+USE YOMANCS,    ONLY: RMDI, NMDI
+USE YOMCOCTP,   ONLY: NSSMI
+USE YOMVAR,     ONLY: LVARBC
+USE GOM_PLUS, ONLY: TYPE_GOM_PLUS
+USE VARBC_PRED, ONLY: TYPE_VARBC_PRED
+USE ODB_INTERFACE, ONLY: AVIEW
 
-implicit none
+
+IMPLICIT NONE
           
 !* Common variables
-integer (kind=jpim), intent    (in)    :: kobs, klev, kmaxchannels
-type (mwave_phys_type), intent (inout) :: yd_mwave_phys_fw (kobs)
-type (mwave_rad_type) , intent (inout) :: yd_mwave_rad     (kobs)
+TYPE(AVIEW), INTENT(INOUT)             :: ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU 
+INTEGER (KIND=JPIM), INTENT    (IN)    :: KOBS, KLEV, KMAXCHANNELS
+TYPE (MWAVE_PHYS_TYPE), INTENT (INOUT) :: YD_MWAVE_PHYS_FW (KOBS)
+TYPE (MWAVE_RAD_TYPE) , INTENT (INOUT) :: YD_MWAVE_RAD     (KOBS)
+TYPE(TYPE_GOM_PLUS), INTENT(IN) :: YDGP5    
+TYPE(CLASS_VARBC), INTENT(IN) :: YDVARBC 
 
 !* OTHER
-integer (kind=jpim) :: iprof, inproc, inrt, i, inchan, ich, jsat, irt
-integer (kind=jpim), dimension (kobs) :: jprof, jrt
+INTEGER (KIND=JPIM) :: IPROF, INPROC, INRT, I, INCHAN, ICH, JSAT, IRT
+INTEGER (KIND=JPIM), DIMENSION (KOBS) :: JPROF, JRT
 
-real    (kind=jprb), dimension (kobs,klev+1) :: zphys_ph_fw
-real    (kind=jprb), dimension (kobs,klev)   :: zphys_rain_fw, zphys_snow_fw, zphys_crain_fw, zphys_csnow_fw
-real    (kind=jprb), dimension (kobs,klev)   :: zphys_cwc_fw, zphys_cic_fw , zphys_cc_fw
-real    (kind=jprb), dimension (kobs,klev)   :: zphys_p_fw, zphys_t_fw, zphys_z_fw, zphys_q_fw
-real    (kind=jprb), dimension (kobs)        :: zphys_u10_fw, zphys_v10_fw , zphys_t2m_fw , zphys_q2m_fw
-real    (kind=jprb), dimension (kobs)        :: zphys_lsm, zphys_sim, zphys_tsfc_fw, zphys_lat, zphys_elevation
-real    (kind=jprb), dimension (kobs)        :: zrad_zen, zrad_azi
+REAL    (KIND=JPRB), DIMENSION (KOBS,KLEV+1) :: ZPHYS_PH_FW
+REAL    (KIND=JPRB), DIMENSION (KOBS,KLEV)   :: ZPHYS_RAIN_FW, ZPHYS_SNOW_FW, ZPHYS_CRAIN_FW, ZPHYS_CSNOW_FW
+REAL    (KIND=JPRB), DIMENSION (KOBS,KLEV)   :: ZPHYS_CWC_FW, ZPHYS_CIC_FW , ZPHYS_CC_FW
+REAL    (KIND=JPRB), DIMENSION (KOBS,KLEV)   :: ZPHYS_P_FW, ZPHYS_T_FW, ZPHYS_Z_FW, ZPHYS_Q_FW
+REAL    (KIND=JPRB), DIMENSION (KOBS)        :: ZPHYS_U10_FW, ZPHYS_V10_FW , ZPHYS_T2M_FW , ZPHYS_Q2M_FW
+REAL    (KIND=JPRB), DIMENSION (KOBS)        :: ZPHYS_LSM, ZPHYS_SIM, ZPHYS_TSFC_FW, ZPHYS_LAT, ZPHYS_LON, ZPHYS_ELEVATION
+REAL    (KIND=JPRB), DIMENSION (KOBS)        :: ZRAD_ZEN, ZRAD_AZI
 
-real    (kind=jprb), dimension (kobs,kmaxchannels) :: zrad_tb_fw
-real    (kind=jprb), dimension (kobs,kmaxchannels) :: zrad_tb_clr
-real    (kind=jprb), dimension (kobs,kmaxchannels) :: zrad_bias
-real    (kind=jprb), dimension (kobs,kmaxchannels) :: zrad_obs
-real    (kind=jprb), dimension (kobs,kmaxchannels) :: zrad_ee_out
-real    (kind=jprb), dimension (kobs,kmaxchannels) :: zrad_ee_ret
-real    (kind=jprb), dimension (kobs,kmaxchannels) :: zrad_ee_in
-real    (kind=jprb), dimension (kobs)              :: zcfrac_fw
+REAL    (KIND=JPRB), DIMENSION (KOBS,KMAXCHANNELS) :: ZRAD_TB_FW
+REAL    (KIND=JPRB), DIMENSION (KOBS,KMAXCHANNELS) :: ZRAD_TB_CLR
+REAL    (KIND=JPRB), DIMENSION (KOBS,KMAXCHANNELS) :: ZRAD_BIAS
+REAL    (KIND=JPRB), DIMENSION (KOBS,KMAXCHANNELS) :: ZRAD_OBS
+REAL    (KIND=JPRB), DIMENSION (KOBS,KMAXCHANNELS) :: ZRAD_EE_OUT
+REAL    (KIND=JPRB), DIMENSION (KOBS,KMAXCHANNELS) :: ZRAD_EE_RET
+REAL    (KIND=JPRB), DIMENSION (KOBS,KMAXCHANNELS) :: ZRAD_EE_ATLAS
+REAL    (KIND=JPRB), DIMENSION (KOBS,KMAXCHANNELS) :: ZRAD_EE_IN
+REAL    (KIND=JPRB), DIMENSION (KOBS,KMAXCHANNELS) :: ZRAD_TAUSFC_CLR
+REAL    (KIND=JPRB), DIMENSION (KOBS)              :: ZCFRAC_FW
 
 ! Varbc stuff
-integer (kind=jpim), dimension (kobs)              :: icount
-real    (kind=jprb), dimension (kobs)              :: znv, zsolzenang, zsolhour
-integer (kind=jpim), dimension (kobs,kmaxchannels) :: ixvarbc
-real    (kind=jprb), dimension (0:jpmxnpred,kobs)  :: zxpred
-integer (kind=jpim)                                :: iscanpos(1)
-real    (kind=jprb)                                :: zzeang(1), znvang(1)
+INTEGER (KIND=JPIM), DIMENSION (KOBS)              :: ICOUNT
+REAL    (KIND=JPRB), DIMENSION (KOBS)              :: ZNV, ZLON, ZLAT
+INTEGER (KIND=JPIM), DIMENSION (KOBS)              :: IOBDATE, IOBTIME   
+INTEGER (KIND=JPIM), DIMENSION (KOBS,KMAXCHANNELS) :: IXVARBC
+REAL    (KIND=JPRB), DIMENSION (0:YDVARBC%MXNPRED,KOBS)  :: ZXPRED
+REAL    (KIND=JPRB), POINTER :: ZBODYPRED(:,:,:)=>NULL()
+INTEGER (KIND=JPIM)                                :: ISCANPOS(1)
+REAL    (KIND=JPRB)                                :: ZZEANG(1), ZNVANG(1)
+TYPE(TYPE_VARBC_PRED) :: YEXTRA_PRED
 
-logical :: llprocess
-logical            , dimension (kobs,kmaxchannels) :: llret_em
+LOGICAL :: LLPROCESS, LLATLAS(KMAXCHANNELS), LLRETOK(KMAXCHANNELS), LLSNOW_OR_ICE
+LOGICAL            , DIMENSION (KOBS,KMAXCHANNELS) :: LLRET_EM
+
+REAL    (KIND=JPRB), DIMENSION (KMAXCHANNELS)      :: ZEMIS_MIN, ZDEMIS
+INTEGER (KIND=JPIM), DIMENSION (KMAXCHANNELS)      :: IMAP
 
 ! adjustment variables
-real (kind=jprb) :: zhook_handle
+REAL (KIND=JPRB) :: ZHOOK_HANDLE
     
 !* INTERFACES
 #include "mwave_diags.intfb.h"
 #include "mwave_flux_to_mmr.intfb.h"
 #include "mwave_cpfrac.intfb.h"
 #include "hsatang.intfb.h"
+#include "mwave_assign_emis_mhs.intfb.h"
+#include "mwave_assign_emis_atms.intfb.h"
+#include "mwave_assign_emis_mwhs2.intfb.h"
+#include "mwave_assign_emis_ssmis.intfb.h"
 
-if (lhook) call dr_hook ('MWAVE_EMIS',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK ('MWAVE_EMIS',0,ZHOOK_HANDLE)
 
-llret_em(:,:) = .false.
+LLRET_EM(:,:) = .FALSE.
 
 ! Assume only one sensor per call
-jsat = yd_mwave_rad (1) % isat 
-inchan = mwave_id (jsat) % nchannels 
+JSAT = YD_MWAVE_RAD (1) % ISAT 
+INCHAN = MWAVE_ID (JSAT) % NCHANNELS 
 
 ! Preparations
-do i = 1, kobs
+DO I = 1, KOBS
 
   !* Calculate condensate paths 
-  call mwave_diags (       &
-   & klev,                 &  ! in  : dimensions   
+  CALL MWAVE_DIAGS (       &
+   & KLEV,                 &  ! in  : dimensions   
    & jsat,                 &  ! in : satellite ID (for mwave) 
    & yd_mwave_phys_fw (i), &  ! in: 2d/3d fields, FW
    & yd_mwave_rad (i) % diag) ! inout: diagnostics array
 
   !* Calculate cloud / precip fraction
-  call mwave_cpfrac (            &
-   & klev,                       &  ! in  : dimensions   
+  CALL MWAVE_CPFRAC (            &
+   & KLEV,                       &  ! in  : dimensions   
    & jsat,                       &  ! in : satellite ID (for mwave) 
    & yd_mwave_phys_fw (i),       &  ! in: 2d/3d fields, FW
    & yd_mwave_rad (i) % diag (imwave_cfrac)) ! out: cloud / precip fraction
       
   !* Get zenith (if not already known) and nadir viewing angles
-  iscanpos = yd_mwave_rad (i) % scanpos
-  call hsatang( 1, 1, 0, mwave_id(jsat) % satseries, nssmi, &
-    & mwave_id(jsat) % satgrp, znvang, zzeang, iscanpos)
+  ISCANPOS = YD_MWAVE_RAD (I) % SCANPOS
+  CALL HSATANG(ROBHDR, ROBODY, SATHDR, SATBODY, ROBSU, &
+    & 1, 1, 0, MWAVE_ID(JSAT) % SATSERIES, NSSMI, &
+    & MWAVE_ID(JSAT) % SATGRP, ZNVANG, ZZEANG, ISCANPOS)
 
-  if ( yd_mwave_rad (i) % zenith == rmissing_angle ) then 
-    yd_mwave_rad (i) % zenith = zzeang(1) ! Not in ODB for SSM/I, SSMIS, AMSR-E
-  endif
+  IF ( YD_MWAVE_RAD (I) % ZENITH == RMISSING_ANGLE ) THEN 
+    YD_MWAVE_RAD (I) % ZENITH = ZZEANG(1) ! Not in ODB for SSM/I, SSMIS, AMSR-E
+  ENDIF
 
-  yd_mwave_rad (i) % nvang = znvang(1)
+  YD_MWAVE_RAD (I) % NVANG = ZNVANG(1)
 
-enddo
+ENDDO
 
-inproc = 0
-inrt   = 0
+INPROC = 0
+INRT   = 0
 
-! Perform VarBC bias correction 
+! Preview the VarBC bias correction
+IF (LVARBC) THEN
 
-! Fill arrays for varbc
-do i = 1, kobs
+  CALL YEXTRA_PRED%SETUP(YDGP5%NDLEN,(/YEXTRA_PRED%NVANG/))
 
-  icount(i)            = inchan
-  ixvarbc(i,1:inchan)  = yd_mwave_rad (i) % varbc_ix (1:inchan)
-  znv(i)               = yd_mwave_rad (i) % nvang
-  zsolzenang(i)        = RMDI                                       ! not needed for all-sky yet
-  zsolhour(i)          = mod( yd_mwave_rad (i) % obtime / 10000 &
-                    & + mod( yd_mwave_rad (i) % obtime / 100, 100) / 60.0_jprb &
-                    & + yd_mwave_rad (i) % lon / 15.0_jprb + 24.0_jprb, 24.0_jprb) 
-  zphys_p_fw(i,1:klev) = yd_mwave_phys_fw (i) % p (1:klev) ! ugly to copy but F90 leaves no choice?
-  zphys_z_fw(i,1:klev) = yd_mwave_phys_fw (i) % z (1:klev)
-  zphys_q_fw(i,1:klev) = yd_mwave_phys_fw (i) % q (1:klev)
-  zphys_lsm(i)         = yd_mwave_phys_fw (i) % lsm
-  zphys_sim(i)         = yd_mwave_phys_fw (i) % sim
-  zphys_tsfc_fw(i)     = yd_mwave_phys_fw (i) % tsk
-  zphys_u10_fw(i)      = yd_mwave_phys_fw (i) % u10
-  zphys_v10_fw(i)      = yd_mwave_phys_fw (i) % v10
+  ZXPRED(:,:) = RMDI
+  IXVARBC(:,:)= NMDI
 
-enddo
+  ! Fill arrays for varbc
+  DO I = 1, KOBS
+    ICOUNT(I)            = INCHAN
+    IXVARBC(I,1:INCHAN)  = YD_MWAVE_RAD (I) % VARBC_IX (1:INCHAN)
+    YEXTRA_PRED%VALUE(I,1) = YD_MWAVE_RAD (I) % NVANG
+    ZLON(I)    = YD_MWAVE_RAD (I) % LON
+    ZLAT(I)    = YD_MWAVE_RAD (I) % LAT
+    IOBTIME(I) = YD_MWAVE_RAD (I) % OBTIME 
+    IOBDATE(I) = YD_MWAVE_RAD (I) % OBDATE 
+  ENDDO
 
-! VarBC predictor computations  
-call varbc_pred_rad (kobs, kobs, maxval(icount), icount, ixvarbc(:,1:maxval(icount)), &
-& zphys_p_fw, zphys_z_fw, zphys_q_fw, zphys_lsm, &
-& zphys_sim, zphys_tsfc_fw, zphys_u10_fw, zphys_v10_fw, &
-& znv, zsolzenang, zsolhour, &
-& klev, jpmxnpred, zxpred, ldstats=.false.)
+  CALL YDVARBC%PREDICTORS(YDGP5, IOBDATE, IOBTIME, ZLAT, ZLON, ZXPRED, YEXTRA_PRED, LD_MWAVE=.TRUE.)
 
-! VarBC bias computation 
-call varbc_bias (ixvarbc(:,1:maxval(icount)), maxval(icount), icount, kobs, kobs, &
-& jpmxnpred, zxpred, zrad_bias(:,1:maxval(icount)))
+  ! VarBC bias computation 
+  CALL YDVARBC%BIAS (IXVARBC(:,1:MAXVAL(ICOUNT)), MAXVAL(ICOUNT), ICOUNT, KOBS, &
+   & ZXPRED, ZRAD_BIAS(:,1:MAXVAL(ICOUNT)), ZBODYPRED)
+
+ELSE
+  ZRAD_BIAS(:,:) = RMDI
+ENDIF
 
 ! Store bias 
-do i = 1, kobs
-  do ich = 1, inchan
+DO I = 1, KOBS
+  DO ICH = 1, INCHAN
     ! Make bias safe for use in following computations (remove RMDIs)
-    if ( zrad_bias (i,ich) == RMDI ) zrad_bias (i,ich) = 0.0_JPRB
-    yd_mwave_rad (i) % bias (ich) = zrad_bias (i,ich)
-  enddo
-enddo
+    IF ( ZRAD_BIAS (I,ICH) == RMDI ) ZRAD_BIAS (I,ICH) = 0.0_JPRB
+    YD_MWAVE_RAD (I) % BIAS (ICH) = ZRAD_BIAS (I,ICH)
+  ENDDO
+ENDDO
 
 ! COMPUTE EMISSIVITY RETRIEVAL
-do i = 1, kobs
+DO I = 1, KOBS
 
-  if( yd_mwave_rad (i) % isat /= jsat ) cycle 
+  IF( YD_MWAVE_RAD (I) % ISAT /= JSAT ) CYCLE 
 
   !* Process any profile over land with at least one channel with no serious errors
-  llprocess = .false.
+  LLPROCESS = .FALSE.
 
-  do ich = 1, inchan
+  DO ICH = 1, INCHAN
 
-    if ( ( .not. mwave_serious(yd_mwave_rad (i) % screen(ich)) ) .and. &
-      &   ( btest(yd_mwave_rad (i) % screen(1), mwave_land)     ) ) then 
-      llprocess = .true.
-      exit
-    endif
+    IF ( ( .NOT. MWAVE_SERIOUS(YD_MWAVE_RAD (I) % SCREEN(ICH)) ) .AND. &
+      &  ( BTEST(YD_MWAVE_RAD (I) % SCREEN(ICH), MWAVE_LAND) .OR. &
+      &    BTEST(YD_MWAVE_RAD (I) % SCREEN(ICH), MWAVE_SEA_ICE_ASSIM) )) THEN 
+      LLPROCESS = .TRUE.
+      EXIT
+    ENDIF
 
-  enddo
+  ENDDO
 
-  if (llprocess) then 
+  IF (LLPROCESS) THEN 
 
-    inproc = inproc + 1
-    jprof (inproc) = i
+    INPROC = INPROC + 1
+    JPROF (INPROC) = I
     
-    inrt = inrt + 1
-    jrt(inproc) = inrt
+    INRT = INRT + 1
+    JRT(INPROC) = INRT
 
-    zphys_p_fw    (inrt,1:klev)   = yd_mwave_phys_fw (i) % p   (1:klev)
-    zphys_ph_fw   (inrt,1:klev+1) = yd_mwave_phys_fw (i) % ph  (1:klev+1)
-    zphys_t_fw    (inrt,1:klev)   = yd_mwave_phys_fw (i) % t   (1:klev) 
-    zphys_z_fw    (inrt,1:klev)   = yd_mwave_phys_fw (i) % z   (1:klev) 
-    zphys_q_fw    (inrt,1:klev)   = yd_mwave_phys_fw (i) % q   (1:klev) 
+    ZPHYS_P_FW    (INRT,1:KLEV)   = YD_MWAVE_PHYS_FW (I) % P   (1:KLEV)
+    ZPHYS_PH_FW   (INRT,1:KLEV+1) = YD_MWAVE_PHYS_FW (I) % PH  (1:KLEV+1)
+    ZPHYS_T_FW    (INRT,1:KLEV)   = YD_MWAVE_PHYS_FW (I) % T   (1:KLEV) 
+    ZPHYS_Z_FW    (INRT,1:KLEV)   = YD_MWAVE_PHYS_FW (I) % Z   (1:KLEV) 
+    ZPHYS_Q_FW    (INRT,1:KLEV)   = YD_MWAVE_PHYS_FW (I) % Q   (1:KLEV) 
 
-    zphys_cwc_fw  (inrt,1:klev)   = yd_mwave_phys_fw (i) % cwc (1:klev) 
-    zphys_cic_fw  (inrt,1:klev)   = yd_mwave_phys_fw (i) % cic (1:klev) 
-    zphys_cc_fw   (inrt,1:klev)   = yd_mwave_phys_fw (i) % cc  (1:klev)
+    ZPHYS_CWC_FW  (INRT,1:KLEV)   = YD_MWAVE_PHYS_FW (I) % CWC (1:KLEV) 
+    ZPHYS_CIC_FW  (INRT,1:KLEV)   = YD_MWAVE_PHYS_FW (I) % CIC (1:KLEV) 
+    ZPHYS_CC_FW   (INRT,1:KLEV)   = YD_MWAVE_PHYS_FW (I) % CC  (1:KLEV)
 
     ! Convert to kg/kg - no fluxes in RTTOV-SCATT now
-    call mwave_flux_to_mmr(klev, jsat, ldrain=.true., pflux_fw=yd_mwave_phys_fw(i) % rfl, &
-      & pcont_fw=zphys_rain_fw  (inrt,1:klev), ppres_fw=yd_mwave_phys_fw(i) % p, &
-      & ptemp_fw=yd_mwave_phys_fw(i) % t )
+    CALL MWAVE_FLUX_TO_MMR(KLEV, JSAT, LDRAIN=.TRUE., PFLUX_FW=YD_MWAVE_PHYS_FW(I) % RFL, &
+      & PCONT_FW=ZPHYS_RAIN_FW  (INRT,1:KLEV), PPRES_FW=YD_MWAVE_PHYS_FW(I) % P, &
+      & PTEMP_FW=YD_MWAVE_PHYS_FW(I) % T )
 
-    call mwave_flux_to_mmr(klev, jsat, ldrain=.true., pflux_fw=yd_mwave_phys_fw(i) % crfl, &
-      & pcont_fw=zphys_crain_fw (inrt,1:klev), ppres_fw=yd_mwave_phys_fw(i) % p, &
-      & ptemp_fw=yd_mwave_phys_fw(i) % t )
+    CALL MWAVE_FLUX_TO_MMR(KLEV, JSAT, LDRAIN=.TRUE., PFLUX_FW=YD_MWAVE_PHYS_FW(I) % CRFL, &
+      & PCONT_FW=ZPHYS_CRAIN_FW (INRT,1:KLEV), PPRES_FW=YD_MWAVE_PHYS_FW(I) % P, &
+      & PTEMP_FW=YD_MWAVE_PHYS_FW(I) % T )
 
-    call mwave_flux_to_mmr(klev, jsat, ldrain=.false., pflux_fw=yd_mwave_phys_fw(i) % sfl, &
-      & pcont_fw=zphys_snow_fw (inrt,1:klev),  ppres_fw=yd_mwave_phys_fw(i) % p, &
-      & ptemp_fw=yd_mwave_phys_fw(i) % t )
+    CALL MWAVE_FLUX_TO_MMR(KLEV, JSAT, LDRAIN=.FALSE., PFLUX_FW=YD_MWAVE_PHYS_FW(I) % SFL, &
+      & PCONT_FW=ZPHYS_SNOW_FW (INRT,1:KLEV),  PPRES_FW=YD_MWAVE_PHYS_FW(I) % P, &
+      & PTEMP_FW=YD_MWAVE_PHYS_FW(I) % T )
 
-    call mwave_flux_to_mmr(klev, jsat, ldrain=.false., pflux_fw=yd_mwave_phys_fw(i) % csfl, &
-      & pcont_fw=zphys_csnow_fw (inrt,1:klev), ppres_fw=yd_mwave_phys_fw(i) % p, & 
-      & ptemp_fw=yd_mwave_phys_fw(i) % t )
+    CALL MWAVE_FLUX_TO_MMR(KLEV, JSAT, LDRAIN=.FALSE., PFLUX_FW=YD_MWAVE_PHYS_FW(I) % CSFL, &
+      & PCONT_FW=ZPHYS_CSNOW_FW (INRT,1:KLEV), PPRES_FW=YD_MWAVE_PHYS_FW(I) % P, & 
+      & PTEMP_FW=YD_MWAVE_PHYS_FW(I) % T )
 
-    zphys_t2m_fw  (inrt) = yd_mwave_phys_fw (i) % t2m
-    zphys_q2m_fw  (inrt) = yd_mwave_phys_fw (i) % q2m
-    zphys_u10_fw  (inrt) = yd_mwave_phys_fw (i) % u10
-    zphys_v10_fw  (inrt) = yd_mwave_phys_fw (i) % v10
-    zphys_tsfc_fw (inrt) = yd_mwave_phys_fw (i) % tsk 
+    ZPHYS_T2M_FW  (INRT) = YD_MWAVE_PHYS_FW (I) % T2M
+    ZPHYS_Q2M_FW  (INRT) = YD_MWAVE_PHYS_FW (I) % Q2M
+    ZPHYS_U10_FW  (INRT) = YD_MWAVE_PHYS_FW (I) % U10
+    ZPHYS_V10_FW  (INRT) = YD_MWAVE_PHYS_FW (I) % V10
+    ZPHYS_TSFC_FW (INRT) = YD_MWAVE_PHYS_FW (I) % TSK 
 
-    zphys_lsm     (inrt) = yd_mwave_phys_fw (i) % lsm
-    zphys_sim     (inrt) = yd_mwave_phys_fw (i) % sim
-    zphys_elevation (inrt) = yd_mwave_phys_fw (i) % orog / rg ! convert to metres
+    ZPHYS_LSM     (INRT) = YD_MWAVE_PHYS_FW (I) % LSM
+    ZPHYS_SIM     (INRT) = YD_MWAVE_PHYS_FW (I) % SIM
+    ZPHYS_ELEVATION (INRT) = YD_MWAVE_PHYS_FW (I) % OROG / RG ! convert to metres
 
-    zcfrac_fw (inrt) = yd_mwave_rad (i) % diag (imwave_cfrac)
-    zrad_zen  (inrt) = yd_mwave_rad (i) % zenith
+    ZCFRAC_FW (INRT) = YD_MWAVE_RAD (I) % DIAG (IMWAVE_CFRAC)
+    ZRAD_ZEN  (INRT) = YD_MWAVE_RAD (I) % ZENITH
 
-    zphys_lat (inrt) = yd_mwave_rad (i) % lat 
+    ZPHYS_LAT (INRT) = YD_MWAVE_RAD (I) % LAT 
+    ZPHYS_LON (INRT) = YD_MWAVE_RAD (I) % LON
 
-    if ( yd_mwave_rad (i) % azimuth /= rmissing_angle .and. &
-      &  mwave_id(jsat) % sensid == msensor_windsat ) then 
-        ! Windsat requires azimuth angle for emissivity calculation
-        zrad_azi (inrt) = yd_mwave_rad (i) % azimuth
-    else
-        ! Set azimuth angle to RMDI to trigger FASTEM-2 behaviour, i.e.
-        ! no azimuth dependence.
-        zrad_azi (inrt) = rmdi 
-    endif
+    IF ( YD_MWAVE_RAD (I) % AZIMUTH /= RMISSING_ANGLE .AND. LDREVISED_AZIMUTH) THEN 
+      ! Windsat requires azimuth angle for emissivity calculation
+      ZRAD_AZI (INRT) = YD_MWAVE_RAD (I) % AZIMUTH
+    ELSE
+      ! Set azimuth angle to RMDI to trigger FASTEM-2 behaviour, i.e.
+      ! no azimuth dependence.
+      ZRAD_AZI (INRT) = RMDI 
+    ENDIF
 
-    zrad_ee_in (inrt,1:inchan) = rmwave_no_emis
+    ZRAD_EE_IN (INRT,1:INCHAN) = RMWAVE_NO_EMIS
 
-    !* set observation and channel for emissivity retrieval over land
-    do ich = 1, inchan
+    !* set observation and channel for emissivity retrieval 
+    DO ICH = 1, INCHAN
 
-      ! Window channels
-      if ( ( .not. mwave_serious(yd_mwave_rad (i) % screen(ich)) )   .and. &
-          & ( mwave_id(jsat) % chantype(ich) == mwave_chan_imager ) ) then
+      IF  ( .NOT. MWAVE_SERIOUS( YD_MWAVE_RAD (I) % SCREEN(ICH) ) ) THEN
 
         ! add bias correction        
-        zrad_obs (inrt,ich) = yd_mwave_rad (i) % obs (ich) - yd_mwave_rad (i) % bias (ich)
+        ZRAD_OBS (INRT,ICH) = YD_MWAVE_RAD (I) % OBS (ICH) - YD_MWAVE_RAD (I) % BIAS (ICH)
 
-        llret_em (inrt,ich) = .true.
+        LLRET_EM (INRT,ICH) = .TRUE.
       
-      endif
+      ENDIF
 
-    enddo  ! Channels
+    ENDDO  ! Channels
 
-  endif  ! llprocess
+  ENDIF  ! llprocess
 
-enddo   ! Obs                       
+ENDDO   ! Obs                       
 
-if (inrt > 0) then
+IF (INRT > 0) THEN
 
   !* CALL RTTOV-SCATT
-  call mwave_emis_rttov (klev, inrt,   &  ! in: levels, profiles
-    &  inchan                           , &  ! in: channels
-    &  jsat                             , &  ! in: satellite/sensor index
-    &  zphys_p_fw    (1:inrt,:)       , &  ! in: pressure
-    &  zphys_ph_fw   (1:inrt,:)       , &  ! in: pressure half levels
-    &  zphys_t_fw    (1:inrt,:)       , &  ! in: temperature
-    &  zphys_q_fw    (1:inrt,:)       , &  ! in: spec. humidity
-    &  zphys_rain_fw (1:inrt,:)       , &  ! in: rain (large-scale) 
-    &  zphys_snow_fw (1:inrt,:)       , &  ! in: snow 
-    &  zphys_crain_fw(1:inrt,:)       , &  ! in: rain (convective) 
-    &  zphys_csnow_fw(1:inrt,:)       , &  ! in: snow 
-    &  zphys_cwc_fw  (1:inrt,:)       , &  ! in: cloud water content 
-    &  zphys_cic_fw  (1:inrt,:)       , &  ! in: cloud ice content 
-    &  zphys_cc_fw   (1:inrt,:)       , &  ! in: cloud coverage    
-    &  zphys_t2m_fw  (1:inrt)         , &  ! in: 2m-temperature
-    &  zphys_q2m_fw  (1:inrt)         , &  ! in: 2m-spec. humdity                            
-    &  zphys_u10_fw  (1:inrt)         , &  ! in: 10m-u windspeed
-    &  zphys_v10_fw  (1:inrt)         , &  ! in: 10m-v windspeed
-    &  zphys_tsfc_fw (1:inrt)         , &  ! in: skin temperature
-    &  zcfrac_fw     (1:inrt)         , &  ! in: cloud frac 
-    &  zphys_lsm     (1:inrt)         , &  ! in: land fraction
-    &  zphys_lat     (1:inrt)         , &  ! in: latitude (degrees)
-    &  zphys_elevation (1:inrt)       , &  ! in: surface elevation (m)
-    &  zrad_zen      (1:inrt)         , &  ! in: satellite zenith angle
-    &  zrad_azi      (1:inrt)         , &  ! in: satellite azimuth angle
-    &  zrad_obs      (1:inrt,1:inchan), &  ! in: observation
-    &  llret_em      (1:inrt,1:inchan), &  ! in: profiles and channels where emissivity retrieval must be computed
-    &  zrad_ee_in    (1:inrt,1:inchan), &  ! in: rttov emissivity in
-    &  zrad_ee_out   (1:inrt,1:inchan), &  ! out: rttov emissivity out 
-    &  zrad_ee_ret   (1:inrt,1:inchan), &  ! out: Emissivity retrieved over land 
-    &  zrad_tb_fw    (1:inrt,1:inchan), &  ! out: TB's
-    &  zrad_tb_clr   (1:inrt,1:inchan))    ! out: TB's assuming clear sky (forward only)
+  CALL MWAVE_EMIS_RTTOV (KLEV, INRT,   &  ! in: levels, profiles
+    &  INCHAN                           , &  ! in: channels
+    &  JSAT                             , &  ! in: satellite/sensor index
+    &  LDREVISED_AZIMUTH              , &  ! in: new RWD ocean emis scheme
+    &  ZPHYS_P_FW    (1:INRT,:)       , &  ! in: pressure
+    &  ZPHYS_PH_FW   (1:INRT,:)       , &  ! in: pressure half levels
+    &  ZPHYS_T_FW    (1:INRT,:)       , &  ! in: temperature
+    &  ZPHYS_Q_FW    (1:INRT,:)       , &  ! in: spec. humidity
+    &  ZPHYS_RAIN_FW (1:INRT,:)       , &  ! in: rain (large-scale) 
+    &  ZPHYS_SNOW_FW (1:INRT,:)       , &  ! in: snow 
+    &  ZPHYS_CRAIN_FW(1:INRT,:)       , &  ! in: rain (convective) 
+    &  ZPHYS_CSNOW_FW(1:INRT,:)       , &  ! in: snow 
+    &  ZPHYS_CWC_FW  (1:INRT,:)       , &  ! in: cloud water content 
+    &  ZPHYS_CIC_FW  (1:INRT,:)       , &  ! in: cloud ice content 
+    &  ZPHYS_CC_FW   (1:INRT,:)       , &  ! in: cloud coverage    
+    &  ZPHYS_T2M_FW  (1:INRT)         , &  ! in: 2m-temperature
+    &  ZPHYS_Q2M_FW  (1:INRT)         , &  ! in: 2m-spec. humdity                            
+    &  ZPHYS_U10_FW  (1:INRT)         , &  ! in: 10m-u windspeed
+    &  ZPHYS_V10_FW  (1:INRT)         , &  ! in: 10m-v windspeed
+    &  ZPHYS_TSFC_FW (1:INRT)         , &  ! in: skin temperature
+    &  ZCFRAC_FW     (1:INRT)         , &  ! in: cloud frac 
+    &  ZPHYS_LSM     (1:INRT)         , &  ! in: land fraction
+    &  ZPHYS_LAT     (1:INRT)         , &  ! in: latitude (degrees)
+    &  ZPHYS_LON     (1:INRT)         , &  ! in: longitude (degrees)
+    &  ZPHYS_ELEVATION (1:INRT)       , &  ! in: surface elevation (m)
+    &  ZRAD_ZEN        (1:INRT)         , &  ! in: satellite zenith angle
+    &  ZRAD_AZI        (1:INRT)         , &  ! in: satellite azimuth angle
+    &  ZRAD_OBS        (1:INRT,1:INCHAN), &  ! in: observation
+    &  LLRET_EM        (1:INRT,1:INCHAN), &  ! in: profiles and channels where emissivity retrieval must be computed
+    &  ZRAD_EE_IN      (1:INRT,1:INCHAN), &  ! in: rttov emissivity in
+    &  ZRAD_EE_OUT     (1:INRT,1:INCHAN), &  ! out: rttov emissivity out 
+    &  ZRAD_EE_RET     (1:INRT,1:INCHAN), &  ! out: Emissivity retrieved over land 
+    &  ZRAD_EE_ATLAS   (1:INRT,1:INCHAN), &  ! out: Emissivity over land from atlas
+    &  ZRAD_TAUSFC_CLR (1:INRT,1:INCHAN), &  ! out: trasmittance from surface clear column
+    &  ZRAD_TB_FW    (1:INRT,1:INCHAN), &  ! out: TB's
+    &  ZRAD_TB_CLR   (1:INRT,1:INCHAN))    ! out: TB's assuming clear sky (forward only)
 
-  do iprof = 1, inproc
+  DO IPROF = 1, INPROC
     
-    i   = jprof (iprof)
-    irt = jrt   (iprof)
+    I   = JPROF (IPROF)
+    IRT = JRT   (IPROF) 
 
-    yd_mwave_rad (i) % emis_rtin  (1:inchan) = zrad_ee_in  (irt,1:inchan)
+    !* emis_rtin will be assinged within mwave_assign_emis function (call below)
+    ! yd_mwave_rad (i) % emis_rtin (1:inchan) = zrad_ee_in  (irt,1:inchan)  
 
-! STORE emissivity retrieved over land
-    do ich = 1, inchan
-      if ( llret_em(irt,ich) ) then
-        yd_mwave_rad (i) % emis_rtret (ich) = zrad_ee_ret(irt,ich)
-        yd_mwave_rad (i) % emis_rtout (ich) = zrad_ee_out(irt,ich)
-      else
-        yd_mwave_rad (i) % emis_rtret (ich) = RMDI
-        yd_mwave_rad (i) % emis_rtout (ich) = RMDI
-      endif
-    enddo
+    ! STORE emissivityies and transmittance
+    DO ICH = 1, INCHAN
 
-    ! ASSING EMISSIVITY EMIS_RET TO EMIS_IN ACCORDING TO SENSOR/CHANNEL 
-    ! where EMIS RET WAS POSSIBLE:
-    !     yd_mwave_rad (i) % emis_rtin(ch) = yd_mwave_rad (i) % emis_rtret(chret)
-    ! OTHERWISE FLAG AS EMIS RET FAILURE:
-    !     yd_mwave_rad (i) % screen (ch) = ibset (yd_mwave_rad (i) % screen(ch), mwave_em_ret_failure)
+     !* SAFE CHECKS 
+     IF ( LLRET_EM (IRT,ICH) ) THEN
 
-    !* SSMIS
-    if ( mwave_id(jsat) % sensid == msensor_ssmis) then
+      !* emis_rtout is constant emis from RTTOV 
+      YD_MWAVE_RAD (I) % EMIS_RTOUT (ICH) = ZRAD_EE_OUT (IRT,ICH)  
 
-      !* assign 91H (Ch18) to humidity sounding channels (9-11)
-      ! emis_limit used to avoid bad retrievals due to cloud contamination at 91h (emis_limit = 0.3_JPRB)
-      if ( ( (yd_mwave_rad (i) % emis_rtret (i91h) > emis_limit) .and. &
-            & (yd_mwave_rad (i) % emis_rtret (i91h) < 1.0_JPRB  ) ) ) then
+      ! EMIS RETRIEVED
+      IF ( ( ZRAD_EE_RET (IRT,ICH) >  0.0_JPRB ) .AND. &
+         & ( ZRAD_EE_RET (IRT,ICH) <  1.0_JPRB ) ) THEN
+        YD_MWAVE_RAD (I) % EMIS_RTRET (ICH) = ZRAD_EE_RET (IRT,ICH)              
+      ELSE
+        YD_MWAVE_RAD (I) % EMIS_RTRET (ICH) = RMDI              
+      ENDIF
 
-            yd_mwave_rad (i) % emis_rtin (i183pm7) = yd_mwave_rad (i) % emis_rtret (i91h)
-            yd_mwave_rad (i) % emis_rtin (i183pm3) = yd_mwave_rad (i) % emis_rtret (i91h)
-            yd_mwave_rad (i) % emis_rtin (i183pm1) = yd_mwave_rad (i) % emis_rtret (i91h)
+      ! EMIS FROM ATLAS AVAILABLE FOR SSMIS only
+      IF ( ( ZRAD_EE_ATLAS (IRT,ICH) >  0.0_JPRB ) .AND. &
+         & ( ZRAD_EE_ATLAS (IRT,ICH) <  1.0_JPRB ) ) THEN
+        YD_MWAVE_RAD (I) % EMIS_ATLAS (ICH) = ZRAD_EE_ATLAS (IRT,ICH)             
+      ELSE
+        YD_MWAVE_RAD (I) % EMIS_ATLAS (ICH) = RMDI              
+      ENDIF
 
-      else          
-            yd_mwave_rad (i) % screen (i183pm7) = ibset (yd_mwave_rad (i) % screen(i183pm7), mwave_em_ret_failure)
-            yd_mwave_rad (i) % screen (i183pm3) = ibset (yd_mwave_rad (i) % screen(i183pm3), mwave_em_ret_failure)
-            yd_mwave_rad (i) % screen (i183pm1) = ibset (yd_mwave_rad (i) % screen(i183pm1), mwave_em_ret_failure)
+      ! TRANSMITTANCE FROM SURFACE (CLEAR COLUMN)
+      IF ( ( ZRAD_TAUSFC_CLR (IRT,ICH) >  0.0_JPRB ) .AND. &
+         & ( ZRAD_TAUSFC_CLR (IRT,ICH) <  1.0_JPRB ) ) THEN
+        YD_MWAVE_RAD (I) % TAUSFC_CLR (ICH) = ZRAD_TAUSFC_CLR (IRT,ICH)             
+      ELSE
+        YD_MWAVE_RAD (I) % TAUSFC_CLR (ICH) = RMDI
+      ENDIF
 
-      endif
+      ELSE
+        YD_MWAVE_RAD (I) % EMIS_RTOUT (ICH) = RMDI              
+        YD_MWAVE_RAD (I) % EMIS_RTRET (ICH) = RMDI              
+        YD_MWAVE_RAD (I) % EMIS_ATLAS (ICH) = RMDI              
+        YD_MWAVE_RAD (I) % TAUSFC_CLR (ICH) = RMDI          
+      ENDIF
 
-      !* assign 50.3H (Ch1) to temperature soundings (2-7) and upper atmospheric channels (19-24)
-      if ( ( (yd_mwave_rad (i) % emis_rtret (i50h) > 0.01_JPRB) .and. &
-            & (yd_mwave_rad (i) % emis_rtret (i50h) < 1.0_JPRB ) ) ) then
+    ENDDO ! CHANNELS
 
-            yd_mwave_rad (i) % emis_rtin (2:7)       = yd_mwave_rad (i) % emis_rtret (i50h)
-            yd_mwave_rad (i) % emis_rtin (19:inchan) = yd_mwave_rad (i) % emis_rtret (i50h)
+    LLSNOW_OR_ICE = BTEST(YD_MWAVE_RAD (I) % SCREEN(MWAVE_ID(JSAT)%I183PM1), MWAVE_SEA_ICE_ASSIM) &
+      &        .OR. BTEST(YD_MWAVE_RAD (I) % SCREEN(MWAVE_ID(JSAT)%I183PM1), MWAVE_SNOW_ASSIM) 
 
-      else
+    IF ( MWAVE_ID(JSAT) % SENSID == INST_ID_SSMIS) THEN 
+      CALL MWAVE_ASSIGN_EMIS_SSMIS (JSAT, INCHAN, LLSNOW_OR_ICE, ZEMIS_MIN(1:INCHAN), ZDEMIS(1:INCHAN), IMAP(1:INCHAN))
+    ELSEIF ( MWAVE_ID(JSAT) % SENSID == INST_ID_MHS) THEN 
+      CALL MWAVE_ASSIGN_EMIS_MHS (JSAT, INCHAN, LLSNOW_OR_ICE, ZEMIS_MIN(1:INCHAN), ZDEMIS(1:INCHAN), IMAP(1:INCHAN))
+    ELSEIF ( MWAVE_ID(JSAT) % SENSID == INST_ID_MWHS2) THEN 
+      CALL MWAVE_ASSIGN_EMIS_MWHS2 (JSAT, INCHAN, LLSNOW_OR_ICE, ZEMIS_MIN(1:INCHAN), ZDEMIS(1:INCHAN), IMAP(1:INCHAN))
+    ELSEIF ( MWAVE_ID(JSAT) % SENSID == INST_ID_ATMS) THEN
+      CALL MWAVE_ASSIGN_EMIS_ATMS (JSAT, INCHAN, LLSNOW_OR_ICE, ZEMIS_MIN(1:INCHAN), ZDEMIS(1:INCHAN), IMAP(1:INCHAN))
+    ELSE
+      CALL ABOR1('All-sky microwave emissivity retrieval: Unknown instrument')
+    ENDIF
 
-            yd_mwave_rad (i) % screen (2:7)       = ibset (yd_mwave_rad (i) % screen(2:7), mwave_em_ret_failure)
-            yd_mwave_rad (i) % screen (19:inchan) = ibset (yd_mwave_rad (i) % screen(19:inchan), mwave_em_ret_failure)
+    ! Relax minimum emissivity over possible land-snow
+    IF(BTEST(YD_MWAVE_RAD (I) % SCREEN(MWAVE_ID(JSAT)%I183PM1), MWAVE_SNOW_ASSIM)) THEN
+      ZEMIS_MIN( MWAVE_ID(JSAT)%I150H) = 0.5_JPRB
+    ENDIF
 
-      endif
-      
-      !* assign 91H (Ch18) TO 150H (ch8)
-      if ( ( (yd_mwave_rad (i) % emis_rtret (i91h) > emis_limit) .and. &
-            & (yd_mwave_rad (i) % emis_rtret (i91h) < 1.0_JPRB) ) ) then
+    ! Emissivity checking, mapping and final assignments
+    ! --------------------------------------------------
 
-            yd_mwave_rad (i) % emis_rtin (i150h) = yd_mwave_rad (i) % emis_rtret (i91h)        
+    ! Check retrieved emissivities in channels where mapping has been set up
+    LLRETOK(:) = .FALSE.
+    DO ICH = 1, INCHAN
+      IF( IMAP(ICH) >= 1 .AND. IMAP(ICH) <= INCHAN ) THEN
 
-      else
-          
-            yd_mwave_rad (i) % screen (i150h) = ibset (yd_mwave_rad (i) % screen(i150h), mwave_em_ret_failure)
-        
-      endif
+        IF( YD_MWAVE_RAD(I) % EMIS_ATLAS(IMAP(ICH)) /= RMDI .AND. (.NOT. LLSNOW_OR_ICE) .AND. &
+         &  YD_MWAVE_RAD(I) % EMIS_RTRET(IMAP(ICH)) /= RMDI ) THEN
 
-      !* assign 37H (Ch15) TO 91H (ch18) AND 50H (ch 1)
-      if ( ( (yd_mwave_rad (i) % emis_rtret (i37h) > 0.01_JPRB) .and. &
-            & (yd_mwave_rad (i) % emis_rtret (i37h) < 1.0_JPRB ) ) ) then
+          ! Valid retrieval and atlas, over land: check retrieval against atlas
+          LLRETOK(ICH) = ABS(YD_MWAVE_RAD(I) % EMIS_RTRET(IMAP(ICH)) - &
+            & YD_MWAVE_RAD(I) % EMIS_ATLAS(IMAP(ICH))) < ZDEMIS(IMAP(ICH))
 
-            yd_mwave_rad (i) % emis_rtin (i91h) = yd_mwave_rad (i) % emis_rtret (i37h)
-            yd_mwave_rad (i) % emis_rtin (i50h) = yd_mwave_rad (i) % emis_rtret (i37h)
+        ELSEIF (YD_MWAVE_RAD(I) % EMIS_RTRET(IMAP(ICH)) /= RMDI) THEN
 
-      else
+          ! Valid retrieval but no atlas or over ice/snow: check retrieval against thresholds
+          LLRETOK(ICH) = YD_MWAVE_RAD(I) % EMIS_RTRET (IMAP(ICH)) < 1.0_JPRB .AND. &
+                      & YD_MWAVE_RAD(I) % EMIS_RTRET (IMAP(ICH)) > ZEMIS_MIN(IMAP(ICH))
 
-            yd_mwave_rad (i) % screen (i91h) = ibset (yd_mwave_rad (i) % screen(i91h), mwave_em_ret_failure)
-            yd_mwave_rad (i) % screen (i50h) = ibset (yd_mwave_rad (i) % screen(i50h), mwave_em_ret_failure)
+        ENDIF   
+   
+      ENDIF
+    ENDDO
+  
+    ! Decide if we want to use atlas in any channels
+    LLATLAS(:) = .FALSE.
+    IF( .NOT. LLSNOW_OR_ICE) THEN
+      IF( IDEMIS_ASSIGN == EMIS_FROM_RETRIEVAL_AND_ATLAS) THEN
+        LLATLAS(:) = .NOT. LLRETOK(:) ! Use atlas over land where retrieval is no good
+      ELSEIF( IDEMIS_ASSIGN == EMIS_FROM_ATLAS ) THEN 
+        LLATLAS(:) = .TRUE.
+      ENDIF
+    ENDIF
 
-      endif
+    ! Final emissivity assignments
+    DO ICH = 1, INCHAN
 
-      !* assign 37V (Ch16) TO 91V (ch17)       
-      if ( ( (yd_mwave_rad (i) % emis_rtret (i37v) > 0.01_JPRB) .and. &
-            & (yd_mwave_rad (i) % emis_rtret (i37v) < 1.0_JPRB ) ) ) then
+      IF( IMAP(ICH) >= 1 .AND. IMAP(ICH) <= INCHAN ) THEN
 
-            yd_mwave_rad (i) % emis_rtin (i91v) = yd_mwave_rad (i) % emis_rtret (i37v)
+        IF( LLATLAS(ICH) ) THEN
+          IF( YD_MWAVE_RAD(I) % EMIS_ATLAS(ICH) /= RMDI ) THEN
 
-      else
+            ! Use atlas
+            YD_MWAVE_RAD(I)  % EMIS_RTIN (ICH) = YD_MWAVE_RAD(I) % EMIS_ATLAS (ICH)
 
-            yd_mwave_rad (i) % screen (i91v) = ibset (yd_mwave_rad (i) % screen(i91v), mwave_em_ret_failure)
+          ELSE
 
-      endif
+            ! Atlas values are missing.
+            YD_MWAVE_RAD (I) % EMIS_RTIN (ICH) = RMWAVE_NO_EMIS
+            YD_MWAVE_RAD (I) % SCREEN (ICH) = IBSET (YD_MWAVE_RAD(I) % SCREEN(ICH), MWAVE_EM_RET_FAILURE)
 
-      !* assign 19H (Ch12) TO 37H (ch15)
-      if ( ( (yd_mwave_rad (i) % emis_rtret (i19h) > 0.01_JPRB) .and. &
-            & (yd_mwave_rad (i) % emis_rtret (i19h) < 1.0_JPRB ) ) ) then
+          ENDIF 
+        ELSEIF( LLRETOK(ICH) ) THEN
 
-            yd_mwave_rad (i) % emis_rtin (i37h) = yd_mwave_rad (i) % emis_rtret (i19h)
+          ! Use retrieved emissivity
+          YD_MWAVE_RAD(I)  % EMIS_RTIN (ICH) = YD_MWAVE_RAD(I) % EMIS_RTRET (IMAP(ICH))
 
-      else
+          ! AJGDB a future enhancement?
+          ! Additional protection - the retrieval channel needs some surface visibility
+          !if (yd_mwave_rad(i) % tausfc_clr (imap(ich)) < 0.3) then 
+          !  yd_mwave_rad (i) % screen(ich) = ibset (yd_mwave_rad (i) % screen(ich), mwave_tau)
+          !endif
 
-            yd_mwave_rad (i) % screen (i37h) = ibset (yd_mwave_rad (i) % screen(i37h), mwave_em_ret_failure)
+        ELSE
 
-      endif
+          ! No decent retrieval available.
+          YD_MWAVE_RAD (I) % EMIS_RTIN (ICH) = RMWAVE_NO_EMIS
+          YD_MWAVE_RAD (I) % SCREEN (ICH) = IBSET (YD_MWAVE_RAD(I) % SCREEN(ICH), MWAVE_EM_RET_FAILURE)
 
-      !* assign 19V (Ch13) TO 37V (ch16) and 22v (ch 14)
-      if ( ( (yd_mwave_rad (i) % emis_rtret (i19v) > 0.01_JPRB) .and. &
-            & (yd_mwave_rad (i) % emis_rtret (i19v) < 1.0_JPRB ) ) ) then
+        ENDIF
+      ELSE
 
-            yd_mwave_rad (i) % emis_rtin (i37v) = yd_mwave_rad (i) % emis_rtret (i19v)
-            yd_mwave_rad (i) % emis_rtin (i22v) = yd_mwave_rad (i) % emis_rtret (i19v)
+        ! No channel mapping has been set (typical of some emissivity retrieval channels)
+        IF( YD_MWAVE_RAD(I) % EMIS_ATLAS(ICH) /= RMDI .AND. .NOT. LLSNOW_OR_ICE) THEN
+          YD_MWAVE_RAD(I)  % EMIS_RTIN (ICH) = YD_MWAVE_RAD(I) % EMIS_ATLAS (ICH)
+        ELSE
+          YD_MWAVE_RAD (I) % EMIS_RTIN (ICH) = RMWAVE_NO_EMIS
+          YD_MWAVE_RAD (I) % SCREEN (ICH) = IBSET (YD_MWAVE_RAD(I) % SCREEN(ICH), MWAVE_EM_RET_FAILURE)
+        ENDIF
 
-      else
+      ENDIF
 
-            yd_mwave_rad (i) % screen (i37v) = ibset (yd_mwave_rad (i) % screen(i37v), mwave_em_ret_failure)
-            yd_mwave_rad (i) % screen (i22v) = ibset (yd_mwave_rad (i) % screen(i22v), mwave_em_ret_failure)
+    ENDDO
 
-      endif
+  ENDDO  ! iprof
+ENDIF    ! inrt
 
-      !* 19v and 19h have been used for emissivity retrieval so a FG departure should not be computed
-      yd_mwave_rad (i) % screen (i19v) = ibset (yd_mwave_rad (i) % screen(i19v), mwave_em_ret_failure)
-      yd_mwave_rad (i) % screen (i19h) = ibset (yd_mwave_rad (i) % screen(i19h), mwave_em_ret_failure)
+IF (LHOOK) CALL DR_HOOK ('MWAVE_EMIS',1,ZHOOK_HANDLE) 
 
-    endif ! SATELLITE TYPE
-
-  enddo  ! iprof
-
-endif    ! inrt
-
-
-if (lhook) call dr_hook ('MWAVE_EMIS',1,zhook_handle) 
-
-end subroutine mwave_emis
+END SUBROUTINE MWAVE_EMIS

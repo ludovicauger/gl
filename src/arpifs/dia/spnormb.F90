@@ -1,4 +1,4 @@
-SUBROUTINE SPNORMB(PX,KLEV,PSN,PSM,PMET,KFLEV,KFLSUR,LDNWAVE)
+SUBROUTINE SPNORMB(YDLAP,YDDIM,PX,KLEV,PSN,PSM,PMET,KFLEV,KFLSUR,LDNWAVE)
 
 !**** *SPNORMB* - Compute norms in spectral space
 
@@ -47,13 +47,15 @@ SUBROUTINE SPNORMB(PX,KLEV,PSN,PSM,PMET,KFLEV,KFLSUR,LDNWAVE)
 !      R. El Khatib 04-08-09 Loops on levels and local wave numbers
 !     ------------------------------------------------------------------
 
+USE YOMLAP   , ONLY : TLAP
+USE YOMDIM   , ONLY : TDIM
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NSMAX, NUMP
-USE YOMLAP   , ONLY : YRLAP
 
 IMPLICIT NONE
 
+TYPE(TLAP) , INTENT(INOUT) :: YDLAP
+TYPE(TDIM) , INTENT(INOUT) :: YDDIM
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLSUR 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PX(:,:) 
@@ -68,10 +70,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SPNORMB',0,ZHOOK_HANDLE)
-
+ASSOCIATE(NSMAX=>YDDIM%NSMAX, NUMP=>YDDIM%NUMP, &
+ & MYMS=>YDLAP%MYMS, NASM0=>YDLAP%NASM0)
 !$OMP PARALLEL DO SCHEDULE(STATIC,1)  PRIVATE(JNML,JLEV,INM,JM,ISP,ISP0,JN)
 DO JNML=1,NUMP
-  INM=YRLAP%MYMS(JNML)
+  INM=MYMS(JNML)
   DO JLEV=1,KLEV
 
 !*       1.    COMPUTE for a given n (=KNM).
@@ -80,12 +83,12 @@ DO JNML=1,NUMP
     IF (LDNWAVE) THEN
       PSN(JLEV,JNML)=0.0_JPRB
       DO JM=INM,1,-1
-        ISP=YRLAP%NASM0(JM)+(INM-JM)*2
+        ISP=NASM0(JM)+(INM-JM)*2
         PSN(JLEV,JNML)=PSN(JLEV,JNML) &
          & +2.0_JPRB*(PX(JLEV,ISP)**2+PX(JLEV,ISP+1)**2)
       ENDDO
+      ISP0=NASM0(0)+INM*2
       PSN(JLEV,JNML)=(PSN(JLEV,JNML)+PX(JLEV,ISP0)**2)*PMET(INM)
-      ISP0=YRLAP%NASM0(0)+INM*2
     ENDIF
 
 !     ------------------------------------------------------------------
@@ -96,12 +99,12 @@ DO JNML=1,NUMP
     PSM(JLEV,JNML)=0.0_JPRB
     IF(INM == 0)THEN
       DO JN=0,NSMAX
-        ISP=YRLAP%NASM0(0)+JN*2
+        ISP=NASM0(0)+JN*2
         PSM(JLEV,JNML)=PSM(JLEV,JNML)+PMET(JN)*PX(JLEV,ISP)**2
       ENDDO
     ELSE
       DO JN=INM,NSMAX
-        ISP=YRLAP%NASM0(INM)+(JN-INM)*2
+        ISP=NASM0(INM)+(JN-INM)*2
         PSM(JLEV,JNML)=PSM(JLEV,JNML)+2.0_JPRB*PMET(JN)*&
          & (PX(JLEV,ISP)**2+PX(JLEV,ISP+1)**2)  
       ENDDO
@@ -113,5 +116,6 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SPNORMB',1,ZHOOK_HANDLE)
 END SUBROUTINE SPNORMB

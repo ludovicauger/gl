@@ -1,4 +1,4 @@
-SUBROUTINE STEPOAD(CDCONF)
+SUBROUTINE STEPOAD(YDGEOMETRY,YDFIELDS,YDMTRAJ,CDCONF, YDSPEC,YDVARBC)
 
 !**** *STEPOAD*  - Controls adjoint integration at lowest level
 
@@ -49,40 +49,57 @@ SUBROUTINE STEPOAD(CDCONF)
 !   K. Yessad (Sep 2010): organigramme simplification.
 !   K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !   K. Yessad (Dec 2011): various contributions.
+!   F. Vana  28-Nov-2013 : Redesigned trajectory handling
+!   K. Yessad (July 2014): Move some variables.
+!     F. Vana  05-Mar-2015  Support for single precision
+!      A. Geer       27 Jul 2015 More OOPS cleaning: VARBC encapsulated in an object
+!      R. El khatib 22-Feb-2016 NSTEP passed to opdis
+
 ! End Modifications
 !------------------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM, JPRB
+USE GEOMETRY_MOD , ONLY : GEOMETRY
+USE FIELDS_MOD , ONLY : FIELDS
+USE MTRAJ_MOD  , ONLY : MTRAJ
+USE PARKIND1 , ONLY : JPRD, JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : LR2D, NSTART, NSTOP, LOPDIS, LELAM
+USE YOMCT0   , ONLY : LR2D, LOPDIS, LELAM
+USE YOMRIP   , ONLY : YRRIP
 USE YOMCT2   , ONLY : NSTOP2
 USE YOMCT3   , ONLY : NSTEP
 USE YOMLUN   , ONLY : NULOUT
 USE YOMTIM   , ONLY : RSTART, RVSTART, RTIMEF
-USE YOMDYN   , ONLY : TDT
 USE YOMLCZ   , ONLY : LFORCE, YSPFORCE
-USE ELBC0A_MOD,ONLY : NECRIPL, NECOAD
-USE ELBC0B_MOD,ONLY : LECOBI
-USE YOMLAP   , ONLY : YRLAP
-USE YEMLAP   , ONLY : YRLEP
+USE ELBC0A_MOD,ONLY : NECRIPL, NECOAD, LUNBC
+USE ELBC0B_MOD,ONLY : YRELBC0B
 USE CONTROL_VECTORS
+USE YOMTRAJ  , ONLY : TRAJEC
+USE YOEPHY   , ONLY : YREPHY
+USE YOMPHY2  , ONLY : YRPHY2
+USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
+USE VARBC_CLASS,ONLY: CLASS_VARBC
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF 
+TYPE(GEOMETRY), INTENT(INOUT)          :: YDGEOMETRY
+TYPE(FIELDS), INTENT(INOUT)         :: YDFIELDS
+TYPE(MTRAJ), INTENT(INOUT)          :: YDMTRAJ
+CHARACTER(LEN=9)  ,INTENT(IN)       :: CDCONF 
+TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: YDSPEC
+TYPE(CLASS_VARBC), INTENT(INOUT) :: YDVARBC
 
 !     ------------------------------------------------------------------
-
 TYPE(CONTROL_VECTOR) :: YL_ZVAGR
 CHARACTER(LEN=1)   :: CLCONF_TRANSDIR
-INTEGER(KIND=JPIM) :: IJUM
+INTEGER(KIND=JPIM) :: IJUM, ISTEP, IACCPER, IKSTEPACC, IBL, IEND
 
 LOGICAL :: LLCPL        ! do coupling in LAM models
 LOGICAL :: LL_TST_GPGFL ! do timestepping on grid-point GFL
 
-REAL(KIND=JPRB) :: ZCT, ZJUM, ZVT, ZWT
+REAL(KIND=JPRB) :: ZJUM
+REAL(KIND=JPRD) :: ZCT, ZVT, ZWT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -92,6 +109,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "cainin.intfb.h"
 #include "ecoupl1ad.intfb.h"
+#include "ecoupl2ad.intfb.h"
 #include "espcmad.intfb.h"
 #include "etransdirhad.intfb.h"
 #include "etransinvhad.intfb.h"
@@ -106,6 +124,16 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('STEPOAD',0,ZHOOK_HANDLE)
+ASSOCIATE(YDGFL5=>YDMTRAJ%YRGFL5, &
+ & YDGMV5=>YDMTRAJ%YRGMV5, YDGFL=>YDFIELDS%YRGFL,YDGMV=>YDFIELDS%YRGMV, YDSURF=>YDFIELDS%YRSURF, &
+ & YDDIM=>YDGEOMETRY%YRDIM, YDDIMV=>YDGEOMETRY%YRDIMV, &
+ & YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP, YDLAP=>YDGEOMETRY%YRLAP)
+
+ASSOCIATE(NGPBLKS=>YDDIM%NGPBLKS, NPROMA=>YDDIM%NPROMA, &
+ & LEGBRAD=>YREPHY%LEGBRAD, NPRACCL=>YREPHY%NPRACCL, &
+ & NGPTOT=>YDGEM%NGPTOT, &
+ & NSTART=>YRRIP%NSTART, NSTOP=>YRRIP%NSTOP, TDT=>YRRIP%TDT, &
+ & TSPHY=>YRPHY2%TSPHY)
 
 !     ------------------------------------------------------------------
 
@@ -130,14 +158,14 @@ IF(NSTEP-NSTART <= 10.OR.MOD(NSTEP,IJUM) == 0)THEN
   WRITE(NULOUT,'('' NSTEP ='',I6,'' STEPOAD '',A9)') NSTEP,CDCONF
 ENDIF
 IF (LOPDIS) THEN
-  CALL OPDIS(CDCONF,'STEPOAD ',ZCT,ZVT,ZWT,RSTART,RTIMEF)
+  CALL OPDIS(CDCONF,'STEPOAD ',ZCT,ZVT,ZWT,RSTART,RTIMEF,NSTEP)
 ENDIF
 
 !        0.1   Define configurations for coupling LBC in LAM
 
 IF (LELAM) THEN
-  LLCPL = (LECOBI.AND.NECRIPL == 1) .AND.&
-   & ((CDCONF(3:3) == 'A'.OR.CDCONF(3:3) == 'B'.OR.&
+  LLCPL = (YRELBC0B%LECOBI.AND.NECRIPL == 1) .AND.((&
+   & CDCONF(3:3) == 'A'.OR.CDCONF(3:3) == 'B'.OR.&
    & CDCONF(6:6) == '1').AND.CDCONF(5:5) == '0') .AND.(NECOAD < 0)  
 ELSE
   LLCPL=.FALSE.
@@ -149,7 +177,7 @@ ENDIF
 !              ----------------------------------------------------
 
 IF(CDCONF(1:1) /= '0')THEN
-  CALL IOPACK(CDCONF(1:1))
+  CALL IOPACK(YDGEOMETRY,YDFIELDS,YDGFL5,CDCONF(1:1), YDSPEC, PTRAJEC=TRAJEC(NSTEP))
 ENDIF
 !     ------------------------------------------------------------------
 
@@ -162,18 +190,18 @@ IF(CDCONF(9:9) /= '0')THEN
     IF (LR2D) THEN
       CALL ABOR1('STEPOAD : ESPC2MAD DOES NOT EXIST')
     ELSE
-      CALL ESPCMAD(CDCONF(9:9),YRLAP,YRLEP)
+      CALL ESPCMAD(YDGEOMETRY,CDCONF(9:9),YDLAP,YDGEOMETRY%YRELAP, YDSPEC)
     ENDIF
   ELSE
     IF (LR2D) THEN
-      CALL SPC2MAD(CDCONF(9:9),YRLAP)
+      CALL SPC2MAD(YDGEOMETRY,CDCONF(9:9),YDLAP,YDSPEC)
     ELSE
-      CALL SPCMAD(CDCONF(9:9),YRLAP)
+      CALL SPCMAD(YDGEOMETRY,CDCONF(9:9),YDLAP,YDSPEC)
     ENDIF
     IF(LFORCE) THEN 
       IF(NSTEP==NSTOP2-1) YSPFORCE=0.0_JPRB
       CALL ALLOCATE_CTLVEC(YL_ZVAGR)
-      CALL CAININ(YL_ZVAGR)
+      CALL CAININ(YDGEOMETRY,YDGFL,YL_ZVAGR,YDVARBC)
       YSPFORCE%DATA = TDT * YL_ZVAGR%DATA + YSPFORCE%DATA
       CALL DEALLOCATE_CTLVEC(YL_ZVAGR)
     ENDIF 
@@ -187,10 +215,13 @@ ENDIF
 IF(CDCONF(7:8) /= '00')THEN
   CLCONF_TRANSDIR=CDCONF(8:8)
   IF (LELAM) THEN
-    CALL ETRANSDIRHAD(CLCONF_TRANSDIR)
-    IF (LLCPL) CALL ECOUPL1AD
+    CALL ETRANSDIRHAD(YDGEOMETRY,YDGFL,YDGMV,CLCONF_TRANSDIR, YDSPEC)
+    IF (LLCPL) THEN
+      IF(LUNBC) CALL ECOUPL2AD(YDGEOMETRY,YDGFL,YDGMV)
+      CALL ECOUPL1AD(YDGEOMETRY,YDGFL,YDGMV)
+    ENDIF
   ELSE
-    CALL TRANSDIRHAD(CLCONF_TRANSDIR)
+    CALL TRANSDIRHAD(YDGEOMETRY,YDFIELDS%YRGFL,YDFIELDS%YRGMV,CLCONF_TRANSDIR, YDSPEC)
   ENDIF
 ENDIF
 
@@ -205,7 +236,34 @@ ENDIF
 !             -----------------------
 
 IF(CDCONF(3:8) /= '000000') THEN
-  CALL SCAN2MAD(CDCONF,LL_TST_GPGFL)
+
+  !    Reshuffle cumulative quantities in trajectory variables
+  !    to provide AD model by relevant value at relevant time slot
+  IF (LEGBRAD  .AND. TRAJEC(NSTOP)%LEGBRAD_RESH) THEN
+!cdir novector
+    DO ISTEP=0,NSTOP-1  ! physics never goes to NSTOP
+      ! Determine time step of end of precipitation accumulation period
+      ! Accumulation period number
+      IACCPER=INT(TSPHY*ISTEP/NPRACCL)+1
+      ! Model time step corresponding to end of accumulation period
+      IKSTEPACC=NINT(NPRACCL/TSPHY)*IACCPER-1
+      ! Get final accumulated precipitation from TL trajectory for use 
+      ! at each adjoint time step.
+      IF (ISTEP /= IKSTEPACC) THEN
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(IBL,IEND)
+        DO IBL=1,NGPBLKS 
+          IEND=MIN (NPROMA, NGPTOT-(IBL-1)*NPROMA)
+          TRAJEC(ISTEP)%PHYS_TLAD(IBL)%GBRAD_RR(1:IEND)=&
+            & TRAJEC(IKSTEPACC)%PHYS_TLAD(IBL)%GBRAD_RR(1:IEND)
+        ENDDO
+!$OMP END PARALLEL DO
+      ENDIF
+    ENDDO
+    ! Set mark to confirm the reshuffeling is completed 
+    TRAJEC(0:NSTOP)%LEGBRAD_RESH=.FALSE.
+  ENDIF
+
+  CALL SCAN2MAD(YDGEOMETRY,YDFIELDS,YDMTRAJ,CDCONF,LL_TST_GPGFL,TRAJEC(NSTEP))
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -214,13 +272,15 @@ ENDIF
 
 IF(CDCONF(2:2) /= '0')THEN
   IF (LELAM) THEN
-    CALL ETRANSINVHAD(CDCONF)
+    CALL ETRANSINVHAD(YDGEOMETRY,YDGFL,YDGMV,CDCONF, YDSPEC)
   ELSE
-    CALL TRANSINVHAD(CDCONF)
+    CALL TRANSINVHAD(YDGEOMETRY,YDFIELDS%YRGFL,YDFIELDS%YRGMV,CDCONF, YDSPEC)
   ENDIF
 ENDIF
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('STEPOAD',1,ZHOOK_HANDLE)
 END SUBROUTINE STEPOAD

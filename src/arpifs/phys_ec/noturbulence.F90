@@ -1,6 +1,6 @@
-SUBROUTINE NOTURBULENCE(KDIM, &
+SUBROUTINE NOTURBULENCE(YDSURF,KDIM, &
  ! Output quantities
- &  PDIAG,FLUX,PSURF,SURFL,AUXL,PDDHS)
+  & PDIAG,FLUX,PSURF,SURFL,AUXL,PDDHS)
 
 !**** *NOTURBULENCE* - Routine called when turbulence scheme is bypassed
 
@@ -45,17 +45,18 @@ SUBROUTINE NOTURBULENCE(KDIM, &
 
 !-----------------------------------------------------------------------
 
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1  ,ONLY : JPIM ,   JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHYDER ,ONLY : DIMENSION_TYPE, AUX_DIAG_TYPE, AUX_DIAG_LOCAL_TYPE, &
-  &  FLUX_TYPE,SURF_AND_MORE_TYPE,SURF_AND_MORE_LOCAL_TYPE,DDH_SURF_TYPE
-USE SURFACE_FIELDS_MIX , ONLY : YSD_VD, YSP_RR
+   & FLUX_TYPE,SURF_AND_MORE_TYPE,SURF_AND_MORE_LOCAL_TYPE,DDH_SURF_TYPE
 
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TSURF), INTENT(INOUT) :: YDSURF
 TYPE (DIMENSION_TYPE)          , INTENT (IN)   :: KDIM
 TYPE (AUX_DIAG_TYPE)           , INTENT(INOUT) :: PDIAG
 TYPE (FLUX_TYPE)               , INTENT(INOUT) :: FLUX
@@ -63,9 +64,7 @@ TYPE (SURF_AND_MORE_TYPE)      , INTENT(INOUT) :: PSURF
 TYPE (SURF_AND_MORE_LOCAL_TYPE), INTENT(INOUT) :: SURFL
 TYPE (AUX_DIAG_LOCAL_TYPE)     , INTENT(INOUT) :: AUXL
 TYPE (DDH_SURF_TYPE)           , INTENT(INOUT) :: PDDHS
-
 !-----------------------------------------------------------------------
-
 INTEGER(KIND=JPIM) :: JK, JL, JTILE
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -73,6 +72,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('NOTURBULENCE',0,ZHOOK_HANDLE)
+ASSOCIATE(YSD_VD=>YDSURF%YSD_VD, YSP_RR=>YDSURF%YSP_RR)
 
 !     ------------------------------------------------------------------
 
@@ -96,7 +96,6 @@ DO JL=KDIM%KIDIA,KDIM%KFDIA
   PDIAG%PUSTRG(JL)=0.0_JPRB
   PDIAG%PVSTRG(JL)=0.0_JPRB
   PDIAG%PVDISG(JL)=0.0_JPRB
-  AUXL%IHPBLN(JL)=0
 ENDDO
 
 SURFL%ZEVAPSNW(KDIM%KIDIA:KDIM%KFDIA)=0.0_JPRB
@@ -127,5 +126,6 @@ ENDDO
 
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('NOTURBULENCE',1,ZHOOK_HANDLE)
 END SUBROUTINE NOTURBULENCE

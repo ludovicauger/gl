@@ -8,7 +8,8 @@ SUBROUTINE RTTOV_LAYERAVG_TL( &
             & PZ,     &
             & PZ_TL,  &
             & kstart, &
-            & kend)
+            & kend,   &
+            & interp_mode)
 ! Copyright:
 !    This software was developed within the context of
 !    the EUMETSAT Satellite Application Facility on
@@ -156,7 +157,10 @@ SUBROUTINE RTTOV_LAYERAVG_TL( &
 !--------------------------------------------------------------------
 !
   USE parkind1, ONLY : jpim, jprb
-!
+!INTF_OFF
+  USE rttov_const, ONLY : &
+    interp_loglinear
+!INTF_ON
   IMPLICIT NONE
 !
 ! --- Subroutine arguments ---------------------
@@ -166,6 +170,7 @@ SUBROUTINE RTTOV_LAYERAVG_TL( &
   REAL   (KIND=jprb), INTENT(IN)  :: PX2   (KN2     ), PX2_TL(KN2     )
   REAL   (KIND=jprb), INTENT(OUT) :: PZ    (KN2, KN1), PZ_TL (KN2, KN1)
   INTEGER(KIND=jpim), INTENT(OUT) :: kstart(KN1     ), kend  (KN1     )
+  INTEGER(KIND=jpim), INTENT(IN)  :: interp_mode
 !INTF_END
 #include "rttov_sublayer_tl.intfb.h"
 !
@@ -181,6 +186,51 @@ SUBROUTINE RTTOV_LAYERAVG_TL( &
   REAL   (KIND=jprb) :: y1_tl, y2_tl, d_tl   , w10_tl    , w20_tl    , dz12_tl, dz32_tl  , dx_tl, dy_tl, dzd12_tl,      &
     & dzd32_tl, dxd_tl(kn2), dzddy_tl
   INTEGER(KIND=jpim) :: ibot , itop
+  INTEGER(KIND=jpim) :: jthis
+
+IF (interp_mode == interp_loglinear) THEN
+
+!-----------------------------------------------------------------------------
+! Log-linear interpolation
+!-----------------------------------------------------------------------------
+
+  jthis = 1
+
+  DO KI = 1, KN1
+
+    DO WHILE (px2(jthis) < px1(ki))
+      IF (jthis == kn2) EXIT
+      jthis = jthis + 1
+    ENDDO
+
+    IF (jthis == 1 .AND. px1(ki) <= px2(jthis)) THEN
+      kstart(ki) = jthis
+      kend(ki) = jthis
+      pz(jthis, ki) = 1._jprb
+      pz_tl(jthis, ki) = 0._jprb
+    ELSE IF (jthis == kn2 .AND. px1(ki) >= px2(jthis)) THEN
+      kstart(ki) = jthis
+      kend(ki) = jthis
+      pz(jthis, ki) = 1._jprb
+      pz_tl(jthis, ki) = 0._jprb
+    ELSE
+      kstart(ki) = jthis - 1
+      kend(ki) = jthis
+      pz(jthis-1, ki) = (px2(jthis) - px1(ki)) / (px2(jthis) - px2(jthis-1))
+      pz(jthis, ki) = 1._jprb - pz(jthis-1, ki)
+      pz_tl(jthis-1, ki) = (px2_tl(jthis) - px1_tl(ki)) / (px2(jthis) - px2(jthis-1)) - &
+          (px2(jthis) - px1(ki)) * (px2_tl(jthis) - px2_tl(jthis-1)) / (px2(jthis) - px2(jthis-1))**2_jpim
+      pz_tl(jthis, ki) = - pz_tl(jthis-1, ki)
+    ENDIF
+
+  ENDDO
+
+ELSE
+
+!-----------------------------------------------------------------------------
+! Rochon interpolation
+!-----------------------------------------------------------------------------
+
 ! -----------------
 ! 1. Initialization
 ! -----------------
@@ -485,7 +535,7 @@ SUBROUTINE RTTOV_LAYERAVG_TL( &
     kstart(ki) = istart
     kend(ki)   = iend
   ENDDO
-!
-  RETURN
-!
+
+ENDIF ! Interpolation mode
+
 END SUBROUTINE RTTOV_LAYERAVG_TL

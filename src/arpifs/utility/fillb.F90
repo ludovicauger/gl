@@ -1,4 +1,4 @@
-SUBROUTINE FILLB(KWRDS,PIN,PBUF,KSTA,KPACK,KEXPB)
+SUBROUTINE FILLB(KWRDS,PIN,PBUF,KSTA)
 
 !**** *FILLB  *  - Pack or just copy into buffer
 
@@ -16,9 +16,6 @@ SUBROUTINE FILLB(KWRDS,PIN,PBUF,KSTA,KPACK,KEXPB)
 !                             PBUF    - buffer containing (packed) data
 !                             KSTA    - start adress in buffer,
 !                                       updated by routine
-!                             KPACK   - packing factor (1 to 4)
-!                             KEXPB   - number of bits for exponent in
-!                                       packed data
 
 !        Implicit arguments : None
 !        --------------------
@@ -54,8 +51,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KWRDS
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PIN(KWRDS) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBUF(:) 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KSTA 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPACK 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KEXPB 
 
 INTEGER(KIND=JPIM) :: J
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -67,19 +62,10 @@ IF (LHOOK) CALL DR_HOOK('FILLB',0,ZHOOK_HANDLE)
 !*       1.    PACK DATA.
 !              ----------
 
-!*       1.1   NO PACKING (PACKING FACTOR 1)
-IF(KPACK == 1) THEN
-  DO J=1,KWRDS
-    PBUF(KSTA+J-1)=PIN(J)
-  ENDDO
-  KSTA=KSTA+KWRDS
-
-!*       1.2   PACKING 2 TO 1
-ELSEIF(KPACK == 2) THEN
-  CALL PACK21(KWRDS,PIN,PBUF(KSTA),KEXPB,1)
-  KSTA=KSTA+(KWRDS+1)/2
-
-ENDIF
+DO J=1,KWRDS
+  PBUF(KSTA+J-1)=PIN(J)
+ENDDO
+KSTA=KSTA+KWRDS
 
 !     ------------------------------------------------------------------
 

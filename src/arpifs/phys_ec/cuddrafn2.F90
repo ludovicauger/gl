@@ -97,6 +97,7 @@ SUBROUTINE CUDDRAFN2 &
 !     P. Lopez    20-06-2007  Bug correction in latent heat ZOELHM
 !     P. Lopez    04-09-2007  Revision to improve match to Tiedtke scheme
 !     A. Geer     01-10-2008  LDRAIN1D name change to reflect usage
+!     P. Lopez    23-01-2013  Revision to improve match to non-linear scheme
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -107,8 +108,8 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
                     & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
                     & RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  ,&
                     & RTWAT_RTICE_R      ,RTWAT_RTICECU_R  
-USE YOECUMF2 , ONLY : RMFDEPS2 ,NJKT32   ,ENTRDD2
-USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC
+USE YOECUMF2 , ONLY : YRECUMF2
+USE YOEPHLI  , ONLY : YREPHLI
 
 IMPLICIT NONE
 
@@ -147,7 +148,8 @@ INTEGER(KIND=JPIM) :: IKHSMIN(KLON)
 REAL(KIND=JPRB) :: ZTENWB(KLON,KLEV),   ZQENWB(KLON,KLEV),&
                  & ZCOND2(KLON),        ZPH(KLON),&
                  & ZHSMIN(KLON),        ZSDH(KLON,KLEV),&
-                 & ZSENH(KLON,KLEV),    ZDTOPDE(KLON)
+                 & ZSENH(KLON,KLEV),    ZDTOPDE(KLON), &
+                 & ZBUOY(KLON),         ZOENTR(KLON)
 
 LOGICAL ::  LLO2(KLON)
 
@@ -157,7 +159,8 @@ REAL(KIND=JPRB) :: ZBUO, ZHSK, ZMFTOP, ZOEALFA,&
                  & ZOELHM, ZQTEST, ZTARG, ZTTEST,&
                  & ZEPS, ZDEL, ZENT, ZCD, ZRAIN,&
                  & ZRG, ZRCPD, ZCOND1, ZDMFEN, ZDMFDE,&
-                 & ZDZ, ZRFLMIN, ZFACT1
+                 & ZDZ, ZRFLMIN, ZFACT1,&
+                 & ZFACT2, ZFACT3, ZBUOYZ
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -171,6 +174,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !                  --------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CUDDRAFN2',0,ZHOOK_HANDLE)
+ASSOCIATE(ENTRDD2=>YRECUMF2%ENTRDD2, NJKT32=>YRECUMF2%NJKT32, &
+ & RMFDEPS2=>YRECUMF2%RMFDEPS2, &
+ & LPHYLIN=>YREPHLI%LPHYLIN, RLPTRC=>YREPHLI%RLPTRC)
 ZCD=0.3_JPRB
 ZRG=1.0_JPRB/RG
 ZRCPD=1.0_JPRB/RCPD
@@ -195,6 +201,8 @@ DO JL=KIDIA,KFDIA
   ZHSMIN(JL)=1.E8_JPRB
   ZFACT1=1.0_JPRB/(PGEOH(JL,ITOPDE)-PGEOH(JL,KLEV+1))
   ZDTOPDE(JL)=RG*ZFACT1
+  ZBUOY(JL)=0.0_JPRB
+  ZOENTR(JL)=0.0_JPRB
 ENDDO
 
 !----------------------------------------------------------------------
@@ -225,7 +233,7 @@ DO JK=3,KLEV-2
 
     DO JL=KIDIA,KFDIA
       ZTARG=PTEN(JL,JK)
-      ZOEALFA=0.545_JPRB*(TANH(0.17_JPRB*(ZTARG-RLPTRC))+1.0_JPRB)
+      ZOEALFA=MIN(1.0_JPRB,0.545_JPRB*(TANH(0.17_JPRB*(ZTARG-RLPTRC))+1.0_JPRB))
       ZOELHM =ZOEALFA*RLVTT+(1.0_JPRB-ZOEALFA)*RLSTT
       ZHSK=RCPD*PTEN(JL,JK)+PGEO(JL,JK)+ZOELHM*PQSEN(JL,JK)
       IF(ZHSK < ZHSMIN(JL)) THEN
@@ -338,13 +346,16 @@ DO JK=3,KLEV
         ZEPS = 0.0_JPRB
         ZDEL = PMFD(JL,ITOPDE) * ZDTOPDE(JL)
       ELSE
-        ZEPS = ENTRDD2
+        ZEPS = ENTRDD2 + ZOENTR(JL)
         ZDEL = ENTRDD2 * PMFD(JL,JK-1)
       ENDIF
 
       ZENT = ZEPS * ZDZ
+      ZENT = MIN(ZENT,0.3_JPRB)
       ZDMFDE = ZDEL * ZDZ 
       ZDMFEN = ZENT * PMFD(JL,JK-1)
+      ZDMFEN = MAX(ZDMFEN,-0.75_JPRB*PMFU(JL,JK)-(PMFD(JL,JK-1)-ZDMFDE))
+      ZDMFEN = MIN(ZDMFEN,0.0_JPRB)
 
 ! Downdraft temperature and specific humidity
       PQD (JL,JK) = PQD(JL,JK-1) *(1.0_JPRB-ZENT) + PQENH(JL,JK-1)*ZENT
@@ -385,7 +396,8 @@ DO JK=3,KLEV
       ZBUO=PTD(JL,JK)*(1.0_JPRB+RETV*PQD(JL,JK))&
         & -PTENH(JL,JK)*(1.0_JPRB+RETV*PQENH(JL,JK))  
       IF(PRFL(JL) > 0.0_JPRB.AND.PMFU(JL,JK) > 0.0_JPRB) THEN
-        ZRAIN=PRFL(JL)/PMFU(JL,JK)
+        ZFACT2=1.0_JPRB/PMFU(JL,JK)
+        ZRAIN=PRFL(JL)*ZFACT2
         ZBUO=ZBUO-PTD(JL,JK)*ZRAIN
       ENDIF
       ZRFLMIN=PMFD(JL,JK)*ZCOND2(JL)
@@ -395,10 +407,21 @@ DO JK=3,KLEV
       PMFDQ(JL,JK)=PQD(JL,JK)
       PDMFDP(JL,JK-1)=-ZCOND2(JL)*PMFD(JL,JK)
       PRFL(JL)=PRFL(JL)+PDMFDP(JL,JK-1)
+
+! COMPUTE ORGANIZED ENTRAINMENT FOR USE AT NEXT LEVEL
+
+      ZBUOYZ=ZBUO/PTENH(JL,JK)
+      ZBUOYZ=MIN(ZBUOYZ,0.0_JPRB)
+      ZDZ=-(PGEO(JL,JK-1)-PGEO(JL,JK))
+      ZBUOY(JL)=ZBUOY(JL)+ZBUOYZ*ZDZ
+      ZFACT3=1.0_JPRB/(1.0_JPRB+ZBUOY(JL))
+      ZOENTR(JL)=-RG*ZBUOYZ*0.5_JPRB*ZFACT3
+
     ENDIF
   ENDDO
 
 ENDDO
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('CUDDRAFN2',1,ZHOOK_HANDLE)
 END SUBROUTINE CUDDRAFN2

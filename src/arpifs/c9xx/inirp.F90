@@ -1,6 +1,6 @@
-SUBROUTINE INIRP
+SUBROUTINE INIRP(YDLAP,YDELAP,YDDIM)
 
-!**** *INIRP*
+!**** *INIRP* ****
 
 !     PURPOSE.
 !     --------
@@ -30,17 +30,20 @@ SUBROUTINE INIRP
 !      D. Giard  05-04-04 semi-envelope removed
 !     ------------------------------------------------------------------
 
+USE YOMLAP   , ONLY : TLAP
+USE YEMLAP   , ONLY : TLEP
+USE YOMDIM   , ONLY : TDIM
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LELAM
-USE YOMDIM   , ONLY : NMSMAX   ,NSMAX
-USE YOMLAP   , ONLY : YRLAP
-USE YEMLAP   , ONLY : YRLEP
 USE YOMCLA   , ONLY : NLISSP   ,FLISA    ,FLISB
 USE PTRSPOR  , ONLY : XPDL
 
 IMPLICIT NONE
 
+TYPE(TLAP) , INTENT(INOUT) :: YDLAP
+TYPE(TLEP) , INTENT(INOUT) :: YDELAP
+TYPE(TDIM) , INTENT(INOUT) :: YDDIM
 INTEGER(KIND=JPIM) :: I, J, JM, JN
 
 REAL(KIND=JPRB) :: ZKR, ZPDL
@@ -50,7 +53,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 
 IF (LHOOK) CALL DR_HOOK('INIRP',0,ZHOOK_HANDLE)
-
+ASSOCIATE(NMSMAX=>YDDIM%NMSMAX, NSMAX=>YDDIM%NSMAX, &
+ & NASN0=>YDLAP%NASN0)
 !     ------------------------------------------------------------------
 
 !*    1. SPECTRAL SMOOTHING
@@ -64,7 +68,7 @@ IF (NLISSP == 2) THEN
 ! Weights as a function of the radial wavenumber for ALADIN
     I=1
     DO JM=0,NMSMAX
-      DO JN=0,YRLEP%NCPLM(JM)-1
+      DO JN=0,YDELAP%NCPLM(JM)-1
         ZKR=FKR923(JN,JM,NSMAX,NMSMAX)-FLISB
         ZPDL=EXP(SIGN(1.0_JPRB,ZKR)*(ABS(ZKR)**FLISA))
         DO J=0,3
@@ -79,7 +83,7 @@ IF (NLISSP == 2) THEN
       ZKR=REAL(JN,JPRB)-FLISB
       ZPDL=EXP(SIGN(1.0_JPRB,ZKR)*(ABS(ZKR)**FLISA))
       DO JM=-JN,JN
-        XPDL(YRLAP%NASN0(JN)+JM)=ZPDL
+        XPDL(NASN0(JN)+JM)=ZPDL
       ENDDO
     ENDDO
   ENDIF
@@ -88,5 +92,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('INIRP',1,ZHOOK_HANDLE)
 END SUBROUTINE INIRP

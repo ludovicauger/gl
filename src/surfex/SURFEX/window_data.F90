@@ -16,7 +16,7 @@ SUBROUTINE WINDOW_DATA(KI,PSHGC, PU_WIN, PALB_WIN, PABS_WIN, PUGG_WIN, PTRAN_WIN
 !! uses U_WIN (window conductivity) and SHGC (window solar heat gain coef)
 !! to compute the normal incident transmittance/reflectance
 !! a factor to normal incident tran/ref is applied to take into account all
-!! possible incidence between 18° and 72°
+!! possible incidence between 18deg and 72deg
 !!
 !!
 !!    EXTERNAL
@@ -37,7 +37,7 @@ SUBROUTINE WINDOW_DATA(KI,PSHGC, PU_WIN, PALB_WIN, PABS_WIN, PUGG_WIN, PTRAN_WIN
 !!    AUTHOR
 !!    ------
 !!
-!!	B. Bueno           * Meteo-France *
+!!      B. Bueno           * Meteo-France *
 !!
 !!    MODIFICATIONS
 !!    -------------
@@ -80,7 +80,7 @@ REAL:: TA, RA, TBCD, RBCD, TD, RD, TE, RE, TFGHI, RFGHI, TFH, RFH, TJ, RJ
 
 !* initialization and determine transmittance and reflectance factor of the window
 
-!Curve AT temp Et  	 RA = R temp Et
+!Curve AT temp Et        RA = R temp Et
 TA = 0.9237767331    ; RA = 1.6911265959
 TBCD = 0.8802058937  ; RBCD = 1.5239470129
 TD = 0.893430955     ; RD = 1.0888507586
@@ -281,7 +281,7 @@ PUGG_WIN(:) = 1./(1./PU_WIN(:) - ZR_IW(:) - ZR_OW(:))
 WHERE (PU_WIN(:) > 4.5) 
   WHERE (PSHGC(:) < 0.7206)
     ZTRAN_WIN_NORM(:) = 0.939998 * PSHGC(:)**2 + 0.20332 * PSHGC(:)
-  ELSEWHERE
+  ELSE WHERE
     ZTRAN_WIN_NORM(:) = 1.30415 * PSHGC(:) - 0.30515
   END WHERE
 END WHERE 
@@ -289,7 +289,7 @@ END WHERE
 WHERE (PU_WIN(:) < 3.4)
   WHERE (PSHGC(:) <= 0.15)
     ZTRAN_WIN_NORM(:) = 0.41040 * PSHGC(:)
-  ELSEWHERE
+  ELSE WHERE
     ZTRAN_WIN_NORM(:) = 0.085775 * PSHGC(:)**2 + 0.963954 * PSHGC(:) - 0.084958
   END WHERE
 END WHERE
@@ -297,10 +297,10 @@ END WHERE
 WHERE (PU_WIN(:) >= 3.4 .AND. PU_WIN(:) <=4.5)
    WHERE(PSHGC(:) <= 0.15)
       ZTRAN_WIN_NORM(:) = 0.5* (0.939998 * PSHGC(:)**2 + (0.20332+0.41040) * PSHGC(:))
-   ELSEWHERE
+   ELSE WHERE
       WHERE(PSHGC(:) > 0.15 .AND. PSHGC(:) < 0.7206)
          ZTRAN_WIN_NORM(:) = 0.5 * ((0.939998+0.085775) * PSHGC(:)**2 + (0.20332 + 0.963954) * PSHGC(:) - 0.084958)
-      ELSEWHERE
+      ELSE WHERE
          ZTRAN_WIN_NORM(:) = 0.5*(0.085775 * PSHGC(:)**2 + (0.963954+1.30415) * PSHGC(:) - (0.084958+0.30515))
       END WHERE
    END WHERE
@@ -316,7 +316,7 @@ WHERE (PU_WIN(:) > 4.5)
                   + 9.945872 *(PSHGC(:)-ZTRAN_WIN_NORM(:)) + 7.426151 )
 !
   ZR_OS (:) = 1./ ( 2.225824*(PSHGC(:)-ZTRAN_WIN_NORM(:)) + 20.57708 )
-ELSEWHERE
+ELSE WHERE
    WHERE(PU_WIN(:) >= 3.4)
       ZR_IS(:) = 0.5 * (                                                &
                 1. / ( 29.436546*(PSHGC(:)-ZTRAN_WIN_NORM(:))**3        &
@@ -330,7 +330,7 @@ ELSEWHERE
                   1./ ( 2.225824*(PSHGC(:)-ZTRAN_WIN_NORM(:)) + 20.57708 ) &
                 + 1./ ( 5.763355*(PSHGC(:)-ZTRAN_WIN_NORM(:)) + 20.541528 ) )
 !
-   ELSEWHERE
+   ELSE WHERE
       ZR_IS (:) = 1./ (199.8208128*(PSHGC(:)-ZTRAN_WIN_NORM(:))**3       &
                   - 90.639733*(PSHGC(:)-ZTRAN_WIN_NORM(:))**2        &
                   + 19.737055*(PSHGC(:)-ZTRAN_WIN_NORM(:)) + 6.766575)

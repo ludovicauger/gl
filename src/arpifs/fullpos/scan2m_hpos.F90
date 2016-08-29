@@ -1,4 +1,4 @@
-SUBROUTINE SCAN2M_HPOS(CDCONF,PFPBUF1)
+SUBROUTINE SCAN2M_HPOS(YDGEOMETRY,YDSURF,CDCONF,PFPBUF1)
 
 !****-------------------------------------------------------------------
 !**** *SCAN2M_HPOS* - Fullpos grid-point space computations
@@ -34,33 +34,32 @@ SUBROUTINE SCAN2M_HPOS(CDCONF,PFPBUF1)
 ! -------------
 !   original 18-Jul-2012 from SCAN2M
 !   R. El Khatib  04-Dec-2012 Fix bounds checking issues created by recent "cleanings"
-!      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
+!   G. Balsamo 14-Jan-2014 add lake prognostics SP_SL
+!   R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
+!   T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !-----------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
-USE YOMDIM   , ONLY : NPROMA
-USE YOMGC    , ONLY : YRGSGEOM ,YROROG
-USE YOMCT0   , ONLY : NPROC    ,LELAM
-USE YOMGEM   , ONLY : NGPTOT   ,NGPTOT_CAP
+USE GEOMETRY_MOD , ONLY : GEOMETRY
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCT0   , ONLY : LELAM
+USE YOMMP0   , ONLY : NPROC
+USE YOMOROG  , ONLY : YROROG
 USE YOMFPG   , ONLY : LFPOSBUF
 USE YOMFPDIM , ONLY : NFPBFIN
 USE YOMDFPB  , ONLY : HFPBUF
-
 USE EINT_MOD , ONLY : YRFP
-USE SURFACE_FIELDS_MIX  , ONLY : &
- & SP_SB, SP_SG, SP_RR, SP_CI, SD_WS, SD_VD, SD_VX,&
- & SD_VF, SD_VV, SD_VP, SD_VA, SD_VC, SD_X2
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
+TYPE(TSURF), INTENT(INOUT) :: YDSURF
 CHARACTER(LEN=1),INTENT(IN) :: CDCONF
 REAL(KIND=JPRB), INTENT(OUT) :: PFPBUF1(:,:)
-
 !     ------------------------------------------------------------------
-
 REAL(KIND=JPRB), ALLOCATABLE :: ZFPBUF1AUX(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZPARFP1(:)
 
@@ -79,10 +78,20 @@ LOGICAL :: LLCHECK_CLIM
 #include "hpos.intfb.h"
 #include "slcomm.intfb.h"
 #include "slextpol.intfb.h"
+#include "eslextpol.intfb.h"
 
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SCAN2M_HPOS',0,ZHOOK_HANDLE)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV, &
+  & YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(NPROMA=>YDDIM%NPROMA, &
+ & NGPTOT=>YDGEM%NGPTOT, NGPTOT_CAP=>YDGEM%NGPTOT_CAP, &
+ & SD_VA=>YDSURF%SD_VA, SD_VC=>YDSURF%SD_VC, SD_VD=>YDSURF%SD_VD, &
+ & SD_VF=>YDSURF%SD_VF, SD_VP=>YDSURF%SD_VP, SD_VV=>YDSURF%SD_VV, &
+ & SD_VX=>YDSURF%SD_VX, SD_WS=>YDSURF%SD_WS, SD_X2=>YDSURF%SD_X2, &
+ & SP_CI=>YDSURF%SP_CI, SP_RR=>YDSURF%SP_RR, SP_SB=>YDSURF%SP_SB, &
+ & SP_SG=>YDSURF%SP_SG, SP_SL=>YDSURF%SP_SL)
 
 !     ------------------------------------------------------------------
 !*       1.    INITIAL SETUP, MAIN LOOP CONTROL.
@@ -121,8 +130,8 @@ DO JKGLO=1,IFPCOMP,NPROMA
   IBL=(JKGLO-1)/NPROMA+1
   IOFF=JKGLO
   IST=1
-  CALL HPOS(CDCONF,ICEND,JKGLO,YRGSGEOM(IBL),YROROG(IBL),LLCHECK_CLIM, &
-   & SP_SB(:,:,:,IBL),SP_SG(:,:,IBL),SP_RR(:,:,IBL),SP_CI(:,:,IBL),&
+  CALL HPOS(YDGEOMETRY,YDSURF,CDCONF,ICEND,JKGLO,YDGEOMETRY%YRGSGEOM(IBL),YROROG(IBL),LLCHECK_CLIM,&
+   & SP_SB(:,:,:,IBL),SP_SG(:,:,IBL),SP_SL(:,:,IBL),SP_RR(:,:,IBL),SP_CI(:,:,IBL),&
    & SD_WS(:,:,IBL),SD_VD(:,:,IBL),SD_VX(:,:,IBL),SD_VF(:,:,IBL),SD_VV(:,:,IBL),&
    & SD_VP(:,:,IBL),SD_VA(:,:,IBL),SD_VC(:,:,IBL),SD_X2(:,:,IBL),&
    & ZPARFP1,ZFPBUF1AUX,HFPBUF(:,:,IBL))  
@@ -155,7 +164,11 @@ IF (YRFP%NSLWIDE > 0) THEN
       CALL SLCOMM(YRFP,IDUMARR,NFPBFIN,LLINC,0,PFPBUF1)  
     ENDIF
 
-    CALL SLEXTPOL(YRFP,NFPBFIN,IDUMARR,1,ZPARFP1,PFPBUF1)
+    IF (LELAM) THEN
+      CALL ESLEXTPOL(YDGEOMETRY%YRDIM,YRFP,NFPBFIN,IDUMARR,1,PFPBUF1)
+    ELSE
+      CALL SLEXTPOL(YDGEOMETRY%YRDIM,YRFP,NFPBFIN,IDUMARR,1,ZPARFP1,PFPBUF1)
+    ENDIF        
   ENDIF
 
 ENDIF
@@ -163,5 +176,7 @@ ENDIF
 IF (ALLOCATED(ZPARFP1)) DEALLOCATE(ZPARFP1)
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SCAN2M_HPOS',1,ZHOOK_HANDLE)
 END SUBROUTINE SCAN2M_HPOS

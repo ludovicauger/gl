@@ -6,6 +6,7 @@ IMPLICIT NONE
 
 SAVE
 
+!     NFLDSLB2     - Number of fields in semi-lagrangian buffer 2
 !     MSLBUF2      - whole SLB2-pointer.
 !     MSLB2DBBC1   - SLB2-pointer for intermediate quantity ((p/mRT)*Jacobian
 !                    part of Laplacian) in Lth level for diagnostic BBC in NH.
@@ -37,12 +38,14 @@ SAVE
 !                    (same as MSLB2Q1 but for trajectory).
 !     MSLB2VCVWEI  - SLB2-pointer for the weight used in the vertical integrals.
 !     MSLB2KAPPA   - SLB2-pointer for the KAPPA function controlling SLHD 
+!     MSLB2KAPPAT  - SLB2-pointer for the KAPPA function controlling SLHD on T 
 !                    (valid at t0)
 !     MSLB2KAPPAM  - SLB2-pointer for horizontal momentum echange coef.
 !                     used in 3D turbulence (valid at t+dt in F)
 !     MSLB2KAPPAH  - SLB2-pointer for horizontal heat (scalar) echange coef.
 !                     used in 3D turbulence (valid at t+dt in F)
 !     MSLB2KAPPA5  - trajectory of the KAPPA function (MSLB2KAPPA)
+!     MSLB2KAPPAT5 - trajectory of the KAPPA function for T (MSLB2KAPPAT)
 !     MSLB2GWF     - SLB2-pointer to store full level "gw" at t or t-dt.
 !     MSLB2GDW     - SLB2-pointer to store full level "g dw" at t or t-dt.
 !     MSLB2GWS     - SLB2-pointer to store "g w_surf" at t or t-dt.
@@ -50,6 +53,8 @@ SAVE
 !     MSLB2STDDISV - SLB2-pointer for the meridional STDDIS coef. for COMAD 
 !     MSLB2STDDISW - SLB2-pointer for the vertical STDDIS coef. for COMAD 
 
+TYPE :: TPTRSLB2
+INTEGER(KIND=JPIM) :: NFLDSLB2
 INTEGER(KIND=JPIM) :: MSLBUF2
 INTEGER(KIND=JPIM) :: MSLB2DBBC1
 INTEGER(KIND=JPIM) :: MSLB2DPHI1
@@ -74,13 +79,19 @@ INTEGER(KIND=JPIM) :: MSLB2T15
 INTEGER(KIND=JPIM) :: MSLB2Q15
 INTEGER(KIND=JPIM) :: MSLB2VCVWEI
 INTEGER(KIND=JPIM) :: MSLB2KAPPA
+INTEGER(KIND=JPIM) :: MSLB2KAPPAT
 INTEGER(KIND=JPIM) :: MSLB2KAPPAM
 INTEGER(KIND=JPIM) :: MSLB2KAPPAH
 INTEGER(KIND=JPIM) :: MSLB2KAPPA5
+INTEGER(KIND=JPIM) :: MSLB2KAPPAT5
 INTEGER(KIND=JPIM) :: MSLB2GWF
 INTEGER(KIND=JPIM) :: MSLB2GDW
 INTEGER(KIND=JPIM) :: MSLB2GWS
 INTEGER(KIND=JPIM) :: MSLB2STDDISU
 INTEGER(KIND=JPIM) :: MSLB2STDDISV
 INTEGER(KIND=JPIM) :: MSLB2STDDISW
+END TYPE TPTRSLB2
+
+TYPE(TPTRSLB2), POINTER :: YRPTRSLB2 => NULL()
+
 END MODULE PTRSLB2

@@ -31,7 +31,7 @@ REAL(KIND=JPRB), INTENT(OUT) :: PROD(:,:)
 
 ! ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: ilen,ji,jj,jk
+INTEGER(KIND=JPIM) :: ILEN,JI,JJ,JK
 REAL(KIND=JPRB), ALLOCATABLE :: ZZ(:,:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -43,36 +43,36 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('MULTVDV',0,ZHOOK_HANDLE)
 ! ------------------------------------------------------------------
 
-ilen=SIZE(PDIA)
-IF (SIZE(PVEC,1)/=ilen) CALL ABOR1('MULVDV: Error size PVEC 1')
-IF (SIZE(PVEC,2)/=ilen) CALL ABOR1('MULVDV: Error size PVEC 2')
-IF (SIZE(PROD,1)/=ilen) CALL ABOR1('MULVDV: Error size PROD 1')
-IF (SIZE(PROD,2)/=ilen) CALL ABOR1('MULVDV: Error size PROD 2')
+ILEN=SIZE(PDIA)
+IF (SIZE(PVEC,1)/=ILEN) CALL ABOR1('MULVDV: Error size PVEC 1')
+IF (SIZE(PVEC,2)/=ILEN) CALL ABOR1('MULVDV: Error size PVEC 2')
+IF (SIZE(PROD,1)/=ILEN) CALL ABOR1('MULVDV: Error size PROD 1')
+IF (SIZE(PROD,2)/=ILEN) CALL ABOR1('MULVDV: Error size PROD 2')
 
-ALLOCATE(ZZ(ilen,ilen))
+ALLOCATE(ZZ(ILEN,ILEN))
 ZZ(:,:)=0.0_JPRB
 
-DO jj=1,ilen
-  DO ji=1,ilen
-    ZZ(ji,jj)=ZZ(ji,jj)+PVEC(ji,jj)*PDIA(jj)
+DO JJ=1,ILEN
+  DO JI=1,ILEN
+    ZZ(JI,JJ)=ZZ(JI,JJ)+PVEC(JI,JJ)*PDIA(JJ)
   ENDDO
 ENDDO
 
 PROD(:,:)=0.0_JPRB
 
 ! Diagonal and above
-DO jk=1,ilen
-  DO jj=1,ilen
-    DO ji=1,jj
-      PROD(ji,jj)=PROD(ji,jj)+ZZ(ji,jk)*PVEC(jj,jk)
+DO JK=1,ILEN
+  DO JJ=1,ILEN
+    DO JI=1,JJ
+      PROD(JI,JJ)=PROD(JI,JJ)+ZZ(JI,JK)*PVEC(JJ,JK)
     ENDDO
   ENDDO
 ENDDO
 
 ! Below diagonal using symmetry
-DO jj=1,ilen-1
-  DO ji=jj+1,ilen
-    PROD(ji,jj)=PROD(jj,ji)
+DO JJ=1,ILEN-1
+  DO JI=JJ+1,ILEN
+    PROD(JI,JJ)=PROD(JJ,JI)
   ENDDO
 ENDDO
 

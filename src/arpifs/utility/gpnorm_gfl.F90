@@ -1,4 +1,4 @@
-SUBROUTINE GPNORM_GFL(LDPRINT_TL)
+SUBROUTINE GPNORM_GFL(YDGEOMETRY,YDGFL,LDPRINT_TL)
 
 !**** *GPNORM_GFL*  - ROUTINE FOR CALCULATING GRID POINT NORM OF
 !                     GFL VARIABLES
@@ -24,28 +24,28 @@ SUBROUTINE GPNORM_GFL(LDPRINT_TL)
 
 !     AUTHOR.
 !     -------
-
-!        G. Mozdzynski *ECMWF*  (based on gpnorm3 + gpnorm1)
+!       G. Mozdzynski *ECMWF*  (based on gpnorm3 + gpnorm1)
+!       Original : 02 Oct 2008
 
 !     MODIFICATIONS.
 !     --------------
-!       Original : 02 Oct 2008
 !     A.Bogatchev: 12 Jun 2009 , call to egpnorm_trans
+!     T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     -----------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
+USE YOMGFL   , ONLY : TGFL
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMMP0   , ONLY : MYPROC
-USE YOMDIM   , ONLY : NPROMA, NGPBLKS
-USE YOMDIMV  , ONLY : NFLEVG
-USE YOMGEM   , ONLY : NGPTOT
-USE YOMCT0   , ONLY : NSPPR, NPROC, LELAM
+USE YOMMP0   , ONLY : NPROC, MYPROC
+USE YOMCT0   , ONLY : NSPPR, LELAM
 USE YOMLUN   , ONLY : NULOUT
-USE YOMGFL   , ONLY : GFL
-USE YOM_YGFL , ONLY : YGFL, YGFLC
+USE YOM_YGFL , ONLY : YGFL
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
+TYPE(TGFL) , INTENT(INOUT) :: YDGFL
 LOGICAL,OPTIONAL,INTENT(IN) :: LDPRINT_TL
 REAL(KIND=JPRB),ALLOCATABLE :: ZGP(:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: ZAVE(:), ZMAX(:), ZMIN(:)
@@ -66,14 +66,20 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     -----------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GPNORM_GFL',0,ZHOOK_HANDLE)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(NUMFLDS=>YGFL%NUMFLDS, YCOMP=>YGFL%YCOMP, &
+ & NGPBLKS=>YDDIM%NGPBLKS, NPROMA=>YDDIM%NPROMA, NRESOL=>YDDIM%NRESOL, &
+ & NFLEVG=>YDDIMV%NFLEVG, &
+ & NGPTOT=>YDGEM%NGPTOT, &
+ & GFL=>YDGFL%GFL)
 
 LLNOT_TL_AD=.NOT.PRESENT(LDPRINT_TL)
 LLEVELS = NSPPR>0
 
 IF( LLEVELS )THEN
 
-  DO JGFL=1,YGFL%NUMFLDS
-    IF(YGFLC(JGFL)%LGP) THEN
+  DO JGFL=1,NUMFLDS
+    IF(YCOMP(JGFL)%LGP) THEN
       ALLOCATE(ZGP(NPROMA,NFLEVG,NGPBLKS))
 
       CALL GSTATS(1223,0)
@@ -91,7 +97,7 @@ IF( LLEVELS )THEN
 !$OMP END PARALLEL DO
       CALL GSTATS(1223,1)
 
-      CALL GPNORM1(ZGP,NFLEVG,LLEVELS,YGFLC(JGFL)%CNAME)
+      CALL GPNORM1(YDGEOMETRY,ZGP,NFLEVG,LLEVELS,YCOMP(JGFL)%CNAME)
 
       DEALLOCATE(ZGP)
     ENDIF
@@ -100,13 +106,15 @@ IF( LLEVELS )THEN
 ELSE
 
   IFLD=0
-  DO JGFL=1,YGFL%NUMFLDS
-      IF(YGFLC(JGFL)%LGP.AND.LLNOT_TL_AD &
-                              & .OR.(YGFLC(JGFL)%CNAME==' LIQUID WATER'.OR.&
-                              &      YGFLC(JGFL)%CNAME==' ICE WATER'.OR.&
-                              &      YGFLC(JGFL)%CNAME==' CLOUD FRACTION'.OR.&
-                              &      YGFLC(JGFL)%CNAME==' HUMIDITY')) THEN
-      IFLD=IFLD+1
+  DO JGFL=1,NUMFLDS
+    IF(YCOMP(JGFL)%LGP)THEN
+      IF(LLNOT_TL_AD&
+                              & .OR.(YCOMP(JGFL)%CNAME==' LIQUID WATER'.OR.&
+                              & YCOMP(JGFL)%CNAME==' ICE WATER'.OR.&
+                              & YCOMP(JGFL)%CNAME==' CLOUD FRACTION'.OR.&
+                              &      YCOMP(JGFL)%CNAME==' HUMIDITY')) THEN
+        IFLD=IFLD+1
+      ENDIF
     ENDIF
   ENDDO
   IFIELDS=IFLD
@@ -120,38 +128,40 @@ ELSE
   ALLOCATE(ZMAXBLK(IFIELDS,NGPBLKS))
   
   IFLD=0
-  DO JGFL=1,YGFL%NUMFLDS
-      IF(YGFLC(JGFL)%LGP.AND.LLNOT_TL_AD &
-                              & .OR.(YGFLC(JGFL)%CNAME==' LIQUID WATER'.OR.&
-                              &      YGFLC(JGFL)%CNAME==' ICE WATER'.OR.&
-                              &      YGFLC(JGFL)%CNAME==' CLOUD FRACTION'.OR.&
-                              &      YGFLC(JGFL)%CNAME==' HUMIDITY')) THEN
-      IFLD=IFLD+1
+  DO JGFL=1,NUMFLDS
+    IF(YCOMP(JGFL)%LGP)THEN
+      IF(LLNOT_TL_AD&
+                              & .OR.(YCOMP(JGFL)%CNAME==' LIQUID WATER'.OR.&
+                              & YCOMP(JGFL)%CNAME==' ICE WATER'.OR.&
+                              & YCOMP(JGFL)%CNAME==' CLOUD FRACTION'.OR.&
+                              &      YCOMP(JGFL)%CNAME==' HUMIDITY')) THEN
+        IFLD=IFLD+1
 
-      ZMINBLK(IFLD,:)=GFL(1,1,JGFL,1)
-      ZMAXBLK(IFLD,:)=GFL(1,1,JGFL,1)
+        ZMINBLK(IFLD,:)=GFL(1,1,JGFL,1)
+        ZMAXBLK(IFLD,:)=GFL(1,1,JGFL,1)
 
-      CALL GSTATS(1427,0)
+        CALL GSTATS(1427,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JKGLO,IST,IEND,IBL,JF,JL)
-      DO JKGLO=1,NGPTOT,NPROMA
-        IST=1
-        IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
-        IBL=(JKGLO-1)/NPROMA+1
-        DO JL=IST,IEND
-          ZGP(JL,IFLD,IBL) = 0.0_JPRB
-        ENDDO
-        DO JF=1,NFLEVG
+        DO JKGLO=1,NGPTOT,NPROMA
+          IST=1
+          IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+          IBL=(JKGLO-1)/NPROMA+1
           DO JL=IST,IEND
-            ZGP(JL,IFLD,IBL) = ZGP(JL,IFLD,IBL)+GFL(JL,JF,JGFL,IBL)
-            ZMINBLK(IFLD,IBL) = MIN(ZMINBLK(IFLD,IBL),GFL(JL,JF,JGFL,IBL))
-            ZMAXBLK(IFLD,IBL) = MAX(ZMAXBLK(IFLD,IBL),GFL(JL,JF,JGFL,IBL))
+            ZGP(JL,IFLD,IBL) = 0.0_JPRB
+          ENDDO
+          DO JF=1,NFLEVG
+            DO JL=IST,IEND
+              ZGP(JL,IFLD,IBL) = ZGP(JL,IFLD,IBL)+GFL(JL,JF,JGFL,IBL)
+              ZMINBLK(IFLD,IBL) = MIN(ZMINBLK(IFLD,IBL),GFL(JL,JF,JGFL,IBL))
+              ZMAXBLK(IFLD,IBL) = MAX(ZMAXBLK(IFLD,IBL),GFL(JL,JF,JGFL,IBL))
+            ENDDO
           ENDDO
         ENDDO
-      ENDDO
 !$OMP END PARALLEL DO
-      CALL GSTATS(1427,1)
-      ZMIN(IFLD)=MINVAL(ZMINBLK(IFLD,1:NGPBLKS))
-      ZMAX(IFLD)=MAXVAL(ZMAXBLK(IFLD,1:NGPBLKS))
+        CALL GSTATS(1427,1)
+        ZMIN(IFLD)=MINVAL(ZMINBLK(IFLD,1:NGPBLKS))
+        ZMAX(IFLD)=MAXVAL(ZMAXBLK(IFLD,1:NGPBLKS))
+      ENDIF
     ENDIF
   ENDDO
 
@@ -160,22 +170,25 @@ ELSE
 
   LLAVE_ONLY=.TRUE. 
   IF ( .NOT. LELAM ) THEN
-   CALL GPNORM_TRANS(ZGP,IFIELDS,NPROMA,ZAVE,ZMIN,ZMAX,LLAVE_ONLY)
+   CALL GPNORM_TRANS(ZGP,IFIELDS,NPROMA,ZAVE,ZMIN,ZMAX,LLAVE_ONLY,NRESOL)
   ELSE
-   CALL EGPNORM_TRANS(ZGP,IFIELDS,NPROMA,ZAVE,ZMIN,ZMAX,LLAVE_ONLY)
+   CALL EGPNORM_TRANS(ZGP,IFIELDS,NPROMA,ZAVE,ZMIN,ZMAX,LLAVE_ONLY,NRESOL)
   ENDIF
   IF (MYPROC == 1.OR.NPROC == 1) THEN
     IFLD=0
-    DO JGFL=1,YGFL%NUMFLDS
-      IF(YGFLC(JGFL)%LGP.AND.LLNOT_TL_AD &
-                              & .OR.(YGFLC(JGFL)%CNAME==' LIQUID WATER'.OR.&
-                              &      YGFLC(JGFL)%CNAME==' ICE WATER'.OR.&
-                              &      YGFLC(JGFL)%CNAME==' CLOUD FRACTION'.OR.&
-                              &      YGFLC(JGFL)%CNAME==' HUMIDITY')) THEN
-        IFLD=IFLD+1
-        WRITE(NULOUT,'(5(1X,A))') 'GPNORM',YGFLC(JGFL)%CNAME,'    AVERAGE         ',&
-         & '     MINIMUM        ','      MAXIMUM        '
-        WRITE(NULOUT,'(9X,A5,3(1X,E21.15))') 'AVE  ',ZAVE(IFLD)/NFLEVG,ZMIN(IFLD),ZMAX(IFLD)
+    DO JGFL=1,NUMFLDS
+      IF(YCOMP(JGFL)%LGP)THEN
+        IF(LLNOT_TL_AD&
+                                & .OR.(YCOMP(JGFL)%CNAME==' LIQUID WATER'.OR.&
+                                & YCOMP(JGFL)%CNAME==' ICE WATER'.OR.&
+                                & YCOMP(JGFL)%CNAME==' CLOUD FRACTION'.OR.&
+                                &      YCOMP(JGFL)%CNAME==' HUMIDITY')) THEN
+
+          IFLD=IFLD+1
+          WRITE(NULOUT,'(5(1X,A))') 'GPNORM',YCOMP(JGFL)%CNAME,'    AVERAGE         ',&
+           & '     MINIMUM        ','      MAXIMUM        '
+          WRITE(NULOUT,'(9X,A5,3(1X,E21.15))') 'AVE  ',ZAVE(IFLD)/NFLEVG,ZMIN(IFLD),ZMAX(IFLD)
+        ENDIF
       ENDIF
     ENDDO
   ENDIF
@@ -188,5 +201,7 @@ ELSE
 ENDIF
 !     -----------------------------------------------------------------
 
+END ASSOCIATE
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('GPNORM_GFL',1,ZHOOK_HANDLE)
 END SUBROUTINE GPNORM_GFL

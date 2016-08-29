@@ -13,6 +13,9 @@ module Read_L2B_AuxPar_data
   !     07-Jun-2007 J. de Kloe adapted to changed xml interface
   !     19-Oct-2007 J. de Kloe added a nullify statement
   !     16-Jan-2008 J. de Kloe phase out integer kind i_
+  !     20-Feb-2015 M. Rennie  split schema namespace and version
+  !                            as required by AE-IPF-191
+  !     08-Jul-2015 J. de Kloe add cross_check_fh_mph_datetimes
   !
   !  #]
   !  #[ Modules used:
@@ -22,7 +25,8 @@ module Read_L2B_AuxPar_data
                          file_type_AuxPar
   USE MainProductHeader, only: MPH_type, Init_MPH, Print_MPH, &
                                Get_MPH_from_xml_tree
-
+  USE cross_check_fh_mph, only: cross_check_fh_mph_datetimes
+  
   USE L2B_AuxPar_SPH, only: Init_L2B_AuxPar_SPH, &
                             Get_L2B_AuxPar_SPH_from_xmltree, &
                             Print_L2B_AuxPar_SPH, &
@@ -34,7 +38,8 @@ module Read_L2B_AuxPar_data
   USE XML_module, only: xml_node_type, Init_XML, xml_load_file, &
                         xml_tree_print, delete_xml_tree,&
                         ee_root_name, ee_h_name, &
-                        xml_tree_get_namespace, uri_ns_header
+                        xml_tree_get_namespace, uri_ns_header, &
+                        xml_tree_get_schema_version
 
 !  USE EE_CFI_Datatypes, only: GetIntAuc, GetIntAus, IntAuc, IntAus, IntAs
 
@@ -100,6 +105,8 @@ contains
     character(len=256)           :: filename_without_path, path
     character(len=256)           :: xml_namespace_AuxPar
     character(len=256)           :: xml_namespace_uri
+    character(len=256)           :: schemaversion
+    character(len=256)           :: exp_schemaversion
 
     ! init
     error_flag = no_error
@@ -125,8 +132,9 @@ contains
     !uri_ns_header    ! defined in xml_module
     !file_type_L2B_N  ! defined in FixedHeader
     !iodd_version_L2B ! defined in AeolusConstants
-    xml_namespace_AuxPar = trim(uri_ns_header)//trim(file_type_AuxPar)//&
-                           "_"//trim(iodd_version_AuxPar)
+
+    xml_namespace_AuxPar = trim(uri_ns_header)//trim(file_type_AuxPar)
+    exp_schemaversion = iodd_version_AuxPar
 
     ! check whether this namespace is really present in the input file
     call xml_tree_get_namespace(xml_tree,xml_namespace_uri,error_flag)
@@ -138,17 +146,40 @@ contains
        call logmsg(log_warn,"WARNING in Read_L2B_AuxPar_file: "//&
                    "could not find xmlns attribute in the root tag "//&
                    "of file: "//trim(filename))
-    else
-       if (trim(xml_namespace_AuxPar) .ne. trim(xml_namespace_uri)) &
-            call logmsg(log_warn,"WARNING in Read_L2B_AuxPar_file: "//&
-                        "expected an xmlns attribute with content: "//&
-                        trim(xml_namespace_AuxPar)//", but found an "//&
-                        "xmlns attribute with content: "//&
-                        trim(xml_namespace_uri)//". This input file may "//&
-                        "not be compatible with the current software!")
+       return
     end if
 
+    ! check whether this namespace is what we expect
+    if (trim(xml_namespace_AuxPar) .ne. trim(xml_namespace_uri)) then
+       error_flag = error_reading_file
+       call logmsg(log_error,"ERROR in Read_L2B_AuxPar_file: "//&
+            "expected an xmlns attribute with content: "//&
+            trim(xml_namespace_AuxPar)//", but found an "//&
+            "xmlns attribute with content: "//&
+            trim(xml_namespace_uri)//". This input file is "//&
+            "not compatible with the current software!")
+       return
+    end if
 
+    ! retrieve the schemaversion attribute
+    call xml_tree_get_schema_version(xml_tree, schemaversion, error_flag)
+    if (error_flag .ne. no_error) then
+       call logmsg(log_error,"ERROR in Read_L2B_AuxPar_file: "//&
+                   "could not find schemaversion attribute in the root tag "//&
+                   "of file: "//trim(filename))
+       return
+    end if
+
+    ! check whether the schemaversion is what we expect
+    if (trim(schemaversion) .ne. trim(exp_schemaversion)) then
+       call logmsg(log_warn,"WARNING in Read_L2B_AuxPar_file: "//&
+                   "expected a schemaversion attribute with content: "//&
+                   trim(exp_schemaversion)//", but found a "//&
+                   "schemaversion attribute with content: "//&
+                   trim(schemaversion)//". This input file may "//&
+                   "not be compatible with the current software!")
+    end if
+    
     call logmsg(log_debug,"Read_L2B_AuxPar_file: the xml file was "//&
                           "successfully read")
 
@@ -186,7 +217,7 @@ contains
     !------------------------------
     ! copying the FH XML elements
     !------------------------------
-    print *,"copying items to the FH datastructure"
+    call logmsg(log_info,"copying items to the FH datastructure")
     path = "/"//ee_root_name//"/"//ee_h_name
     call Get_FH_from_xml_tree(xml_tree, path, L2B_AuxPar%FH, error_flag)
     IF (error_flag .ne. no_error) return
@@ -206,22 +237,26 @@ contains
     !------------------------------
     ! copying the MPH XML elements
     !------------------------------
-    print *,"copying items to the MPH datastructure"
+    call logmsg(log_info,"copying items to the MPH datastructure")
     path = "/"//ee_root_name//"/"//ee_h_name
     call Get_MPH_from_xml_tree(xml_tree, path, L2B_AuxPar%MPH, error_flag)
     IF (error_flag .ne. no_error) return
 
+    call cross_check_fh_mph_datetimes(L2B_AuxPar%FH, L2B_AuxPar%MPH, &
+                                      filename, error_flag)
+    IF (error_flag .ne. no_error) return
+    
     !------------------------------
     ! copying the SPH XML elements (with DSD's)
     !------------------------------
-    print *,"copying items to the SPH datastructure"
+    call logmsg(log_info,"copying items to the SPH datastructure")
     call Get_L2B_AuxPar_SPH_from_xmltree(xml_tree, path, L2B_AuxPar%SPH, error_flag)
     IF (error_flag .ne. no_error) return
 
     !------------------------------
     ! copying the L2B_AuxPar_Data XML elements
     !------------------------------
-    print *,"copying items to the Data datastructure"
+    call logmsg(log_info,"copying items to the Data datastructure")
     call Get_L2BAuxParData_from_xml_tree(xml_tree,&
          "/Earth_Explorer_File/Data_Block/Level_2B_Proc_Params",&
          L2B_AuxPar%Data,error_flag)

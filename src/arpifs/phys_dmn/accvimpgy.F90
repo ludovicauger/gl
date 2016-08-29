@@ -199,28 +199,22 @@ SUBROUTINE ACCVIMPGY ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !        11-01, Correction annulation flux et cond. ferm. - J.F. GUEREMY
 !        11-04, nouveaux flux precip pour cy33 - J.F. GUEREMY
 !        11-10, corr(PVVERDM/ZEPSI1/PFPFPCL) et réinit variables si KNLAB=0 - J.F. GUEREMY
-
+!        T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMGEM   , ONLY : TEQC
-USE YOMPHY   , ONLY : NBITER   ,NPHYREP  ,LNEIGE   ,LCONDWT  ,&
- & LCVDD
+USE YOMPHY   , ONLY : YRPHY
 USE YOMCST   , ONLY : RG       ,RD       ,RV       ,RCPD     ,&
  & RCPV     ,RETV     ,RCW      ,RCS      ,RLVTT    ,&
  & RLSTT    ,RTT      ,RALPW    ,RBETW    ,RGAMW    ,&
  & RALPS    ,RBETS    ,RGAMS    ,RALPD    ,RBETD    ,&
  & RGAMD    ,RLVZER   ,RLSZER   ,RPI      ,&
  & RDT  
-USE YOMPHY0  , ONLY : ECMNP   ,SCO      ,TENTR    ,TENTRX   ,&
- & TUDGP    ,GCVADS  ,EVAP    ,FONT     ,REVGSL   ,RCVEVAP   ,&
- & TCA      ,TCW     ,ALFX    ,TCTC     ,TVFC     ,&
- & GAMAP1   ,RKDN    ,VVN     ,VVX      ,FENTRT   ,&
- & FQLIC    ,FNEBC   ,FEVAPC 
-USE YOMPHY2  , ONLY : TSPHY
-USE YOMLSFORC, ONLY : LMUSCLFA,IMUSCLFA
+USE YOMPHY0  , ONLY : YRPHY0
+USE YOMPHY2  , ONLY : YRPHY2
+USE YOMLSFORC, ONLY : LMUSCLFA,NMUSCLFA
 
 !-----------------------------------------------------------------------
 
@@ -341,6 +335,16 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACCVIMPGY',0,ZHOOK_HANDLE)
+ASSOCIATE(GAMAP1=>YRPHY0%GAMAP1, GCVADS=>YRPHY0%GCVADS, REVGSL=>YRPHY0%REVGSL, &
+ & RKDN=>YRPHY0%RKDN, FNEBC=>YRPHY0%FNEBC, FONT=>YRPHY0%FONT, SCO=>YRPHY0%SCO, &
+ & VVX=>YRPHY0%VVX, TCW=>YRPHY0%TCW, VVN=>YRPHY0%VVN, TENTRX=>YRPHY0%TENTRX, &
+ & RCVEVAP=>YRPHY0%RCVEVAP, TUDGP=>YRPHY0%TUDGP, EVAP=>YRPHY0%EVAP, &
+ & TCA=>YRPHY0%TCA, ECMNP=>YRPHY0%ECMNP, FQLIC=>YRPHY0%FQLIC, ALFX=>YRPHY0%ALFX, &
+ & TENTR=>YRPHY0%TENTR, TEQC=>YRPHY0%TEQC, FEVAPC=>YRPHY0%FEVAPC, &
+ & TVFC=>YRPHY0%TVFC, FENTRT=>YRPHY0%FENTRT, TCTC=>YRPHY0%TCTC, &
+ & TSPHY=>YRPHY2%TSPHY, &
+ & LCONDWT=>YRPHY%LCONDWT, NPHYREP=>YRPHY%NPHYREP, NBITER=>YRPHY%NBITER, &
+ & LCVDD=>YRPHY%LCVDD, LNEIGE=>YRPHY%LNEIGE)
 !-----------------------------------------------------------------------
 
 !*
@@ -1749,9 +1753,10 @@ IF(LMUSCLFA) THEN
       ZFORM(JLON,JLEV)=ZGDTI*ZFORM(JLON,JLEV)
    ENDDO
    ENDDO
-   CALL WRSCMR(IMUSCLFA,'MF',ZFORM,KLON,KLEV+1)
+   CALL WRSCMR(NMUSCLFA,'MF',ZFORM,KLON,KLEV+1)
 ENDIF
 
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACCVIMPGY',1,ZHOOK_HANDLE)
 END SUBROUTINE ACCVIMPGY

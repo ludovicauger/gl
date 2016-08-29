@@ -1,4 +1,4 @@
-function zmodulo(px,py)
+FUNCTION ZMODULO(PX,PY)
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! --------------------------------------------------------------
@@ -12,18 +12,18 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! Auteur:   96-11, J.M. Piriou.
 ! Modifications:
 ! --------------------------------------------------------------
-implicit none
+IMPLICIT NONE
 REAL(KIND=8) :: ZMODULO
 REAL(KIND=8) :: PX
 REAL(KIND=8) :: PY
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ZMODULO',0,ZHOOK_HANDLE)
-zmodulo=mod(px,py)
-if(zmodulo < 0) zmodulo=zmodulo+py
+ZMODULO=MOD(PX,PY)
+IF(ZMODULO < 0) ZMODULO=ZMODULO+PY
 IF (LHOOK) CALL DR_HOOK('ZMODULO',1,ZHOOK_HANDLE)
-end
-function zmodyx(px,py,pz)
+END FUNCTION ZMODULO
+FUNCTION ZMODYX(PX,PY,PZ)
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! --------------------------------------------------------------
@@ -40,7 +40,7 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! i.e. zmodyx sera le réel tel que
 ! py <= zmodyx < pz, et px-zmodyx=k*(pz-py.)
 ! --------------------------------------------------------------
-implicit none
+IMPLICIT NONE
 REAL(KIND=8) :: ZMODYX
 REAL(KIND=8) :: ZMODULO
 REAL(KIND=8) :: PX
@@ -48,10 +48,10 @@ REAL(KIND=8) :: PY
 REAL(KIND=8) :: PZ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ZMODYX',0,ZHOOK_HANDLE)
-zmodyx=py+zmodulo(px-py,pz-py)
+ZMODYX=PY+ZMODULO(PX-PY,PZ-PY)
 IF (LHOOK) CALL DR_HOOK('ZMODYX',1,ZHOOK_HANDLE)
-end
-function imodulo(kx,ky)
+END FUNCTION ZMODYX
+FUNCTION IMODULO(KX,KY)
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! --------------------------------------------------------------
@@ -74,14 +74,14 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! Auteur:   2001-01, J.M. Piriou.
 ! Modifications:
 ! --------------------------------------------------------------
-implicit none
+IMPLICIT NONE
 INTEGER(KIND=4) :: IMODULO
 INTEGER(KIND=4) :: KX
 INTEGER(KIND=4) :: KY
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('IMODULO',0,ZHOOK_HANDLE)
-imodulo=mod(kx,ky)
-if(imodulo < 0) imodulo=imodulo+ky
+IMODULO=MOD(KX,KY)
+IF(IMODULO < 0) IMODULO=IMODULO+KY
 IF (LHOOK) CALL DR_HOOK('IMODULO',1,ZHOOK_HANDLE)
-end
+END FUNCTION IMODULO

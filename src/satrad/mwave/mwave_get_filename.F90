@@ -59,7 +59,7 @@ sat_id   = instrument(2)
 inst     = instrument(3)
 
 ! Test sat_id and convert to string 
-If( sat_id < 10 .And. sat_id > 0 ) Then
+If( sat_id < 10 .And. sat_id >= 0 ) Then
   ! one digit
   Write(ch_sat_id,'(i1)') sat_id
 Else If( sat_id >= 10 .And. sat_id < 99 ) Then

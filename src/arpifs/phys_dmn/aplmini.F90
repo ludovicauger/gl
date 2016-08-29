@@ -4,6 +4,8 @@ SUBROUTINE APLMINI ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
  ! - INPUT 2D .
  & PAPRS,PAPRSF,PCP,PQIMP,PQLMP,PR,PTMP,&
  & PIPOI,PLHS,PLHV,PNEBM,PPOID,PTCORR,&
+ ! - INPUT 1D .
+ & PDECRD,&
  ! - OUTPUT 2D .
  & PMELNET)
 
@@ -58,6 +60,10 @@ SUBROUTINE APLMINI ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! PPOID      : FACTEUR DE CONVERSION DE D_T Q_X VERS D_P FLUX.
 ! PTCORR     : CORRECTION DE TEMPERATURE POUR LE NUAGE CONVECTIF.
 
+! - 1D .
+
+! PDECRD     : DECORRELATION DEPTH FOR CLOUD OVERLAPS [Pa].
+
 !-----------------------------------------------------------------------
 
 ! -   ARGUMENTS DE SORTIE.
@@ -94,6 +100,8 @@ SUBROUTINE APLMINI ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !     --------------
 !        08-10, Passing q vapour as argument to ACEVMEL - B. Catry
 !        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+!        J. Masek  (Apr 2016): Exponential-random cloud overlap with variable
+!                              decorrelation depth.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -101,8 +109,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST    ,ONLY : RTT
 
-USE YOMPHY    ,ONLY : LAB12 
-USE YOMPHY0   ,ONLY : REVAPN, RDECRD
+USE YOMPHY    ,ONLY : YRPHY
+USE YOMPHY0   ,ONLY : YRPHY0
 
 !-----------------------------------------------------------------------
 
@@ -126,6 +134,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PLHV(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PNEBM(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PPOID(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTCORR(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDECRD(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMELNET(KLON,KLEV) 
 
 !-----------------------------------------------------------------------
@@ -164,6 +173,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('APLMINI',0,ZHOOK_HANDLE)
+ASSOCIATE(REVAPN=>YRPHY0%REVAPN, LAB12=>YRPHY%LAB12)
 !-----------------------------------------------------------------------
 
 !*
@@ -418,7 +428,7 @@ DO JLEV=KTDIA,KLEV
 
       ! INTRODUCING THE DECORRELATION DEPTH
 
-      ZCLOV=EXP(-(PAPRSF(JLON,JLEV+1)-PAPRSF(JLON,JLEV))/RDECRD)
+      ZCLOV=EXP(-(PAPRSF(JLON,JLEV+1)-PAPRSF(JLON,JLEV))/PDECRD(JLON))
 
       ZZPRPLE=ZPRPLE(JLON)
       ZZNEBLOC=ZNEBLOC(JLON)
@@ -480,6 +490,7 @@ DO JLEV=KTDIA,KLEV
 ENDDO
 
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('APLMINI',1,ZHOOK_HANDLE)
 END SUBROUTINE APLMINI 
 

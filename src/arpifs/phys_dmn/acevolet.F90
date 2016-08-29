@@ -117,10 +117,9 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG       
-USE YOMPHY   , ONLY : LECTREP
-USE YOMPHY0  , ONLY : ADISE     ,ADISI    ,ALPHAE   ,&
- & ECTMIN, ECTMAX
-USE YOMPHY2  , ONLY : TSPHY
+USE YOMPHY   , ONLY : YRPHY
+USE YOMPHY0  , ONLY : YRPHY0
+USE YOMPHY2  , ONLY : YRPHY2
 
 !-----------------------------------------------------------------------
 
@@ -173,6 +172,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACEVOLET',0,ZHOOK_HANDLE)
+ASSOCIATE(ECTMIN=>YRPHY0%ECTMIN, ADISE=>YRPHY0%ADISE, ALPHAE=>YRPHY0%ALPHAE, &
+ & ADISI=>YRPHY0%ADISI, ECTMAX=>YRPHY0%ECTMAX, &
+ & TSPHY=>YRPHY2%TSPHY, &
+ & LECTREP=>YRPHY%LECTREP)
 !-----------------------------------------------------------------------
 !*
 !-----------------------------------------------------------------------
@@ -428,5 +431,6 @@ DO JLON = KIDIA,KFDIA
    PPRODTH(JLON,KLEV) = PPRODTH(JLON,KLEV-1)*ZCOR(JLON)
 ENDDO ! JLON
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACEVOLET',1,ZHOOK_HANDLE)
 END SUBROUTINE ACEVOLET

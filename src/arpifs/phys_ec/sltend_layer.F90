@@ -60,7 +60,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHYDER ,ONLY : DIMENSION_TYPE, STATE_TYPE, AUX_TYPE, &
   &  MODEL_STATE_TYPE
-USE YOMSLPHY , ONLY : NVTEND
+USE YOMSLPHY , ONLY : YRSLPHY
 USE YOM_YGFL , ONLY : YGFL
 
 !-----------------------------------------------------------------------
@@ -69,14 +69,14 @@ IMPLICIT NONE
 
 TYPE (DIMENSION_TYPE)          , INTENT (IN)   :: KDIM
 TYPE (AUX_TYPE)                , INTENT (IN)   :: PAUX
-TYPE (STATE_TYPE)              , INTENT (IN)   :: state_t0
-TYPE (STATE_TYPE)              , INTENT (IN)   :: tendency_dyn
-TYPE (STATE_TYPE)              , INTENT (IN)   :: tendency_vdf
-TYPE (STATE_TYPE)              , INTENT (IN)   :: tendency_cml
+TYPE (STATE_TYPE)              , INTENT (IN)   :: STATE_T0
+TYPE (STATE_TYPE)              , INTENT (IN)   :: TENDENCY_DYN
+TYPE (STATE_TYPE)              , INTENT (IN)   :: TENDENCY_VDF
+TYPE (STATE_TYPE)              , INTENT (IN)   :: TENDENCY_CML
 TYPE (MODEL_STATE_TYPE)        , INTENT (IN)   :: PSLPHY9
-REAL(KIND=JPRB)   ,INTENT(OUT) :: PSAVTEND(KDIM%KLON,KDIM%KLEV,NVTEND) 
+REAL(KIND=JPRB)   ,INTENT(OUT) :: PSAVTEND(KDIM%KLON,KDIM%KLEV,YRSLPHY%NVTEND) 
 REAL(KIND=JPRB)   ,INTENT(OUT) :: PGFLSLP(KDIM%KLON,KDIM%KLEV,YGFL%NDIMSLP)
-TYPE (STATE_TYPE)              , INTENT (INOUT) :: tendency_loc
+TYPE (STATE_TYPE)              , INTENT (INOUT) :: TENDENCY_LOC
 
 !-----------------------------------------------------------------------
 
@@ -89,21 +89,24 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SLTEND_LAYER',0,ZHOOK_HANDLE)
+ASSOCIATE(NDIMSLP=>YGFL%NDIMSLP, &
+ & NVTEND=>YRSLPHY%NVTEND)
 
 !     ------------------------------------------------------------------
 
 !*         1.     UNROLL THE DERIVED STRUCTURES AND CALL SLTEND
 
 CALL SLTEND(KDIM%KIDIA, KDIM%KFDIA, KDIM%KLON, KDIM%KLEV, NVTEND, &
-  & state_t0%T, state_t0%q, state_t0%a, PAUX%PRSF1, PAUX%PRS1, &
-  & tendency_dyn%u, tendency_dyn%v, tendency_dyn%T, tendency_dyn%q, tendency_dyn%o3, tendency_dyn%a, &
-  & tendency_cml%u, tendency_cml%v, tendency_cml%T, tendency_cml%q, tendency_cml%o3, tendency_cml%a, &
-  & tendency_loc%u, tendency_loc%v, tendency_loc%T, tendency_loc%q, tendency_loc%o3, tendency_loc%a, &
+  & STATE_T0%T, STATE_T0%Q, STATE_T0%A, PAUX%PRSF1, PAUX%PRS1, &
+  & TENDENCY_DYN%U, TENDENCY_DYN%V, TENDENCY_DYN%T, TENDENCY_DYN%Q, TENDENCY_DYN%O3, TENDENCY_DYN%A, &
+  & TENDENCY_CML%U, TENDENCY_CML%V, TENDENCY_CML%T, TENDENCY_CML%Q, TENDENCY_CML%O3, TENDENCY_CML%A, &
+  & TENDENCY_LOC%U, TENDENCY_LOC%V, TENDENCY_LOC%T, TENDENCY_LOC%Q, TENDENCY_LOC%O3, TENDENCY_LOC%A, &
   & PSLPHY9%U, PSLPHY9%V, PSLPHY9%T, PSLPHY9%GFL, &
-  & tendency_vdf%u, tendency_vdf%v, tendency_vdf%T, tendency_vdf%q, tendency_vdf%a, &
+  & TENDENCY_VDF%U, TENDENCY_VDF%V, TENDENCY_VDF%T, TENDENCY_VDF%Q, TENDENCY_VDF%A, &
   & PSAVTEND, PGFLSLP ) 
 
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SLTEND_LAYER',1,ZHOOK_HANDLE)
 END SUBROUTINE SLTEND_LAYER

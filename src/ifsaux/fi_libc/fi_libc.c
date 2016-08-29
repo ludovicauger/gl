@@ -23,13 +23,19 @@ void fi_fopen_ (FILE ** fpp, const char * path, const char * mode, int path_len,
   FILE * fp;
   int i;
 
-  for (i = 0; (path[i] != ' ') && (i < path_len); i++)
-    path1[i] = path[i];
-  path1[i] = '\0';
+  for (i = path_len; (path[i-1] == ' ') && (i > 0); i--);
+  path_len = i;
 
-  for (i = 0; (mode[i] != ' ') && (i < mode_len); i++)
+  for (i = 0; i < path_len; i++)
+    path1[i] = path[i];
+  path1[path_len] = '\0';
+
+  for (i = mode_len; (mode[i-1] == ' ') && (i > 0); i--);
+  mode_len = i;
+
+  for (i = 0; i < mode_len; i++)
     mode1[i] = mode[i];
-  mode1[i] = '\0';
+  mode1[mode_len] = '\0';
 
   fp = fopen (path1, mode1);
 
@@ -99,12 +105,23 @@ void fi_mkdir_ (const char * path, int path_len)
   mkdir (p, 0755);
 }
 
-void fi_chdir_ (const char * path, int path_len)
+void fi_chdir_ (fi_integer4 * ierr, const char * path, int path_len)
 {
   char p[path_len+1];
   memcpy (p, path, path_len);
   p[path_len] = '\0';
-  chdir (p);
+  *ierr = chdir (p);
+}
+
+void fi_rename_ (fi_integer4 * ierr, const char * oldpath, const char * newpath, int oldpath_len, int newpath_len)
+{
+  char _oldpath[oldpath_len+1];
+  char _newpath[newpath_len+1];
+
+  strncpy (_oldpath, oldpath, oldpath_len); _oldpath[oldpath_len] = '\0';
+  strncpy (_newpath, newpath, newpath_len); _newpath[newpath_len] = '\0';
+
+  *ierr = rename (_oldpath, _newpath);
 }
 
 void fi_fflush_ (fi_integer4* err, FILE **fpp)

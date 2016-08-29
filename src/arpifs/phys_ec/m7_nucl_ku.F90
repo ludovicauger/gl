@@ -1,4 +1,4 @@
-SUBROUTINE m7_nucl_ku &
+SUBROUTINE M7_NUCL_KU &
   &( KIDIA  , KFDIA , KLON   , KLEV, &  ! ECMWF dims
   &  pso4g  , ptp1  , prelhum      , & 
   &  pbnrate, palpha, pbeta          )
@@ -52,22 +52,22 @@ SUBROUTINE m7_nucl_ku &
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YO_AERO_M7, ONLY: bk
+USE YO_AERO_M7, ONLY: BK
 USE YOMCST    , ONLY: RTT
 
     IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN) :: KIDIA, KFDIA, KLON, KLEV
 
-REAL(KIND=JPRB),INTENT(IN)  :: pso4g(klon ,klev), ptp1(klon ,klev), prelhum(klon ,klev)       
+REAL(KIND=JPRB),INTENT(IN)  :: PSO4G(KLON ,KLEV), PTP1(KLON ,KLEV), PRELHUM(KLON ,KLEV)       
       
-REAL(KIND=JPRB),INTENT(OUT) :: pbnrate(klon ,klev), palpha(klon ,klev), pbeta(klon ,klev)
+REAL(KIND=JPRB),INTENT(OUT) :: PBNRATE(KLON ,KLEV), PALPHA(KLON ,KLEV), PBETA(KLON ,KLEV)
 
-INTEGER(KIND=JPIM) :: jl,          jk
+INTEGER(KIND=JPIM) :: JL,          JK
 
-REAL(KIND=JPRB) :: znwv,        zln_nac,      ztk,         zsupsat,  &
-  &                zpeh2o,      zpeh2so4,     zra,         zxal,     &
-  &                ztkn,        zssn,         zdelta
+REAL(KIND=JPRB) :: ZNWV,        ZLN_NAC,      ZTK,         ZSUPSAT,  &
+  &                ZPEH2O,      ZPEH2SO4,     ZRA,         ZXAL,     &
+  &                ZTKN,        ZSSN,         ZDELTA
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-----------------------------------------------------------------------
@@ -75,30 +75,30 @@ IF (LHOOK) CALL DR_HOOK('M7_NUCL_KU',0,ZHOOK_HANDLE)
 
     !---1) Calculation of the nucleation rate: ----------------------------
     
-    DO jk=1,klev
-       DO jl=KIDIA,KFDIA
+    DO JK=1,KLEV
+       DO JL=KIDIA,KFDIA
 
-          IF (pso4g(jl,jk)  >  1.e-5_JPRB) THEN
-             ztk=ptp1(jl,jk)
-             zsupsat=prelhum(jl,jk)
+          IF (PSO4G(JL,JK)  >  1.E-5_JPRB) THEN
+             ZTK=PTP1(JL,JK)
+             ZSUPSAT=PRELHUM(JL,JK)
              !
              !--- 1.1) Restrict t, and rh to limits where the parameterization ok:
              !
-             ztkn = MAX(ztk, 220.0_JPRB)
-             zssn = MIN(zsupsat, 0.90_JPRB)
+             ZTKN = MAX(ZTK, 220.0_JPRB)
+             ZSSN = MIN(ZSUPSAT, 0.90_JPRB)
 
              !
              !--- 1.2) Equlibrium vapour pressures (Jaeker-Mirabel (1995), JGR):
              !
              !--- H2O equlibrium vapour pressure (Tabata):
              !
-             zpeh2o=0.750064_JPRB*(10._JPRB**(8.42926609_JPRB-1827.17843_JPRB/          &
-               &    ztkn-71208.271_JPRB/ztkn/ztkn))*1333._JPRB/bk/ztkn
+             ZPEH2O=0.750064_JPRB*(10._JPRB**(8.42926609_JPRB-1827.17843_JPRB/          &
+               &    ZTKN-71208.271_JPRB/ZTKN/ZTKN))*1333._JPRB/BK/ZTKN
              !
              !--- H2SO4 equlibrium vapour pressure at 360 
              !@@@ Check source: which Ayers?
              !
-             zpeh2so4=EXP(-10156._JPRB/ztkn+16.259_JPRB)*7.6e2_JPRB*1333._JPRB/bk/ztkn
+             ZPEH2SO4=EXP(-10156._JPRB/ZTKN+16.259_JPRB)*7.6E2_JPRB*1333._JPRB/BK/ZTKN
              !
              !--- H2SO4 equlibrium vapour pressure - correction of ayers
              !    by kulmala - currently not used
@@ -109,44 +109,44 @@ IF (LHOOK) CALL DR_HOOK('M7_NUCL_KU',0,ZHOOK_HANDLE)
              !
              !--- 1.3) Relative acidity (0.0 -1.0):
              ! 
-             zra=pso4g(jl,jk)/zpeh2so4
+             ZRA=PSO4G(JL,JK)/ZPEH2SO4
              !
              !--- 1.4) Water vapour molecule concentration [cm-3]:
              !
-             znwv=zsupsat*zpeh2o
+             ZNWV=ZSUPSAT*ZPEH2O
              !
              !--- 1.5) Factor delta in Eq. 22:
              ! 
-             zdelta=1.0_JPRB+(ztkn-RTT)/RTT
+             ZDELTA=1.0_JPRB+(ZTKN-RTT)/RTT
              !
              !--- 1.6) Molefraction of H2SO4 in the critical cluster 
              !         minus the H2SO4(g) term in Eq. 17:
              !
-             zxal = 1.2233_JPRB-0.0154_JPRB*zra/(zra+zssn)-0.0415_JPRB*LOG(znwv)+ 0.0016_JPRB*ztkn 
+             ZXAL = 1.2233_JPRB-0.0154_JPRB*ZRA/(ZRA+ZSSN)-0.0415_JPRB*LOG(ZNWV)+ 0.0016_JPRB*ZTKN 
              !
              !--- 1.7) Exponent of the critical cluster (Eq. 18):
              !
-             zln_nac = -14.5125_JPRB+0.1335_JPRB*ztkn-10.5462_JPRB*zssn+1958.4_JPRB*zssn/ztkn
+             ZLN_NAC = -14.5125_JPRB+0.1335_JPRB*ZTKN-10.5462_JPRB*ZSSN+1958.4_JPRB*ZSSN/ZTKN
              !
              !--- 1.8) Sum of all terms in Eq. 20 containing H2SO4(g):
              !
-             pbeta(jl,jk) = 25.1289_JPRB - 4890.8_JPRB/ztkn + 7643.4_JPRB*0.0102_JPRB/ztkn - &
-               &            2.2479_JPRB*zdelta*zssn - 1.9712_JPRB*0.0102_JPRB*zdelta/zssn
+             PBETA(JL,JK) = 25.1289_JPRB - 4890.8_JPRB/ZTKN + 7643.4_JPRB*0.0102_JPRB/ZTKN - &
+               &            2.2479_JPRB*ZDELTA*ZSSN - 1.9712_JPRB*0.0102_JPRB*ZDELTA/ZSSN
              ! 
              !--- 1.9) Sum all terms in Eq. 20 not containing H2SO4(g):
              !
-             palpha(jl,jk) = zln_nac*(-25.1289_JPRB + 4890.8_JPRB/ztkn + 2.2479_JPRB*zdelta*zssn) - &
-               &             1743.3_JPRB/ztkn + zxal*(7643.4_JPRB/ztkn - 1.9712_JPRB*zdelta/zssn)
+             PALPHA(JL,JK) = ZLN_NAC*(-25.1289_JPRB + 4890.8_JPRB/ZTKN + 2.2479_JPRB*ZDELTA*ZSSN) - &
+               &             1743.3_JPRB/ZTKN + ZXAL*(7643.4_JPRB/ZTKN - 1.9712_JPRB*ZDELTA/ZSSN)
              !
              !--- 1.10) Nucleation rate [cm-3 s-1] (Kulmala et al., 1998):
              !
-             pbnrate(jl,jk) = EXP(palpha(jl,jk)+LOG(pso4g(jl,jk))*pbeta(jl,jk))
+             PBNRATE(JL,JK) = EXP(PALPHA(JL,JK)+LOG(PSO4G(JL,JK))*PBETA(JL,JK))
 
           ELSE
 
-             palpha(jl,jk) =0._JPRB 
-             pbeta(jl,jk)  =0._JPRB
-             pbnrate(jl,jk)=0._JPRB
+             PALPHA(JL,JK) =0._JPRB 
+             PBETA(JL,JK)  =0._JPRB
+             PBNRATE(JL,JK)=0._JPRB
 
           ENDIF ! pso4g(jl,jk) > 1.e-5
        ENDDO ! kproma
@@ -154,4 +154,4 @@ IF (LHOOK) CALL DR_HOOK('M7_NUCL_KU',0,ZHOOK_HANDLE)
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('M7_NUCL_KU',1,ZHOOK_HANDLE)
-END SUBROUTINE m7_nucl_ku
+END SUBROUTINE M7_NUCL_KU

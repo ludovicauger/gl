@@ -41,11 +41,12 @@ SUBROUTINE PHYS_TL (KLEV, KLON, &
 !     --------------
 !*     Modified (31/03/04) : New Interface w/ 1D-Var TB-Obs. operator, clean-up. P.BAUER
 !*     Modified (01/10/08) : LLRAIN1D name change to reflect usage. AGEER
+!      K. Yessad (July 2014): Move some variables.
 ! -----------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
 USE YOMHOOK , ONLY: LHOOK,   DR_HOOK
-USE YOMDYN  , ONLY: TSTEP
+USE YOMRIP  , ONLY: YRRIP
 
 ! -----------------------------------------------------------------------
 
@@ -90,7 +91,7 @@ REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZCOVPTOT
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZTPROC5, ZQPROC5, ZUPROC5, ZVPROC5
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZTPROC , ZQPROC , ZUPROC , ZVPROC
 
-REAL (KIND=JPRB), DIMENSION (KLON)        :: ZARPRC5
+REAL (KIND=JPRB), DIMENSION (KLON)        :: ZARPRC5, ZGAW
 
 REAL (KIND=JPRB) :: ZTSPHY 
 
@@ -116,6 +117,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! -----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PHYS_TL',0,ZHOOK_HANDLE)
+ASSOCIATE(TSTEP=>YRRIP%TSTEP)
 ! -----------------------------------------------------------------------
 
 IIDIA  =    1
@@ -145,6 +147,10 @@ ZTENV  (:,:) = 0.0_JPRB
 
 ZGEOMH5 (:,KLEV+1) = 0.0_JPRB
 ZGEOMH  (:,KLEV+1) = 0.0_JPRB      
+
+!!! this is set to a constant appropriate for T799, needs fixing !!!
+ZGAW(:)=1.2E-6_JPRB
+!!! this is not correct, needs fixing !!!
 
 DO JK = KLEV, 1, -1
   ZFACT5  (:) = 287.0_JPRB * (1.0_JPRB + 0.608_JPRB * PQ5 (:,JK)) / PP5 (:,JK)
@@ -183,7 +189,7 @@ CALL CUCALLN2TL (IIDIA  , IFDIA  , KLON   , KLEV                     , &
               &  ZTSPHY                                              , &
               &  PT5    , PQ5,     ZU5,     ZV5                      , &
               &  ZW5    , ZDIFTQ5, ZDIFTS5, PPH5                     , &
-              &  PP5    , PPH5   , ZGEOM15, ZGEOMH5                  , &
+              &  PP5    , PPH5   , ZGEOM15, ZGEOMH5                  ,  ZGAW, &
               &  ZTPROC5,  PTENT5, ZQPROC5,  PTENQ5                  , &
               &  ZUPROC5,  ZTENU5, ZVPROC5,  ZTENV5, ZARPRC5         , &
               &  ITOPC  , IBASC  , JTYPE                             , &
@@ -263,5 +269,6 @@ DO JL = 1, KLON
 ENDDO
 
 ! -----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK ('PHYS_TL',1,ZHOOK_HANDLE)
 END SUBROUTINE PHYS_TL      

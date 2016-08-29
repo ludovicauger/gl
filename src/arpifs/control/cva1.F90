@@ -1,4 +1,4 @@
-SUBROUTINE CVA1
+SUBROUTINE CVA1(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
 
 !     *CVA1*  - Controls variational assimilation job at level 1.
 
@@ -38,34 +38,51 @@ SUBROUTINE CVA1
 !      F. Bouyssel : 30-10-06 - changed set-up of MF simplified physics for GWD
 !      Y.Tremolet  : 17-Feb-2009 - Call SUVAZX inside SU1YOM
 !      K. Yessad (Sep 2008): prune enhanced diffusion (lfrein).
-!        .Riviere (Feb 2011) settings of RHCRIT1/2 for simp. phys
+!      O.Riviere (Feb 2011) settings of RHCRIT1/2 for simp. phys
+!      K. Yessad (July 2014): Move some variables.
+!      A. Geer       27 Jul 2015 More OOPS cleaning: VARBC by argument
+!      N. Gustafsson Enable running change resolution of control
+!                    vector, transform to increment and add to bg (HIRLAM)
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
+USE FIELDS_MOD , ONLY : FIELDS
+USE MTRAJ_MOD  , ONLY : MTRAJ
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIMV  , ONLY : NFLEVG
-USE YOMVAR   , ONLY : LAVCGL, L3DFGAT, LFCOBS, LBGPERT
-USE YOMCT0   , ONLY : NCONF, NSTOP, LOBS, LOBSREF, LECMWF
+USE YOMVAR   , ONLY : LAVCGL, L3DFGAT, LFCOBS, LMPCGL, &
+                    & LCHRESINCR, LBGPERT
+USE YOMVCGL  , ONLY : NVCGLPC
+USE YOMCT0   , ONLY : NCONF, LOBS, LOBSREF, LECMWF, LELAM, LBACKG
+USE YOMRIP   , ONLY : YRRIP
 USE YOMCT1   , ONLY : N1POS    ,LRFILAF
 USE YOMLUN   , ONLY : NULOUT
 USE YOMECTAB , ONLY : YECVAR
-USE YOEPHY   , ONLY : LEPHYS, LAGPHY
-USE YOPHLC   , ONLY : LSPHLC, LVDFLC, LSDRLC, LZMCON, LKEXP
-USE YOPHNC   , ONLY : LETRAJP, LERADSW2, LENCLD2
+USE YOEPHY   , ONLY : YREPHY
+USE YOPHLC   , ONLY : YRPHLC
+USE YOPHNC   , ONLY : YRPHNC
 USE YOMVRTL  , ONLY : L131TL, LDRYTL
-USE YOMPHY   , ONLY : LMPHYS, LNEIGE, LCVRA, LGWD, LHMTO, LNEBCO, LRAY, LSFHYD, &
- & LSTRA, LTHERMO, LVDIF, LNEBN, LCVPP, LCONDWT
-USE YOMPHY0  , ONLY : ECMNP, GWDCD, GWDSE, RHCRIT1, RHCRIT2
-USE YOMPHY2  , ONLY : XMULAF
-USE YOMSIMPHL, ONLY : LSIMPH, LTRAJPS, LSTRASP, LSTRASPN, RHCRIT1S, RHCRIT2S
+USE YOMPHY   , ONLY : YRPHY
+USE YOMPHY0  , ONLY : YRPHY0
+USE YOMPHY2  , ONLY : YRPHY2
+USE YOMSIMPHL, ONLY : YRSIMPHL
 USE YOMCST   , ONLY : RV, RD
-USE YOERAD   , ONLY : NTSW, NSW
-USE YOMGFL   , ONLY : GFL
-USE YOM_YGFL , ONLY : YA, YL, YI, YR, YS
+USE YOERAD   , ONLY : YRERAD
+USE YOM_YGFL , ONLY : YGFL
 USE TRAJECTORY_MOD,ONLY : LTRAJSAVE, LPRTTRAJ
 USE GFL_SUBS_MOD , ONLY : DEACT_CLOUD_GFL
+USE VARBC_CLASS,ONLY: CLASS_VARBC
+USE YOMSPJB  , ONLY : BACKGROUND
+USE YOMTRAJ  , ONLY : TRAJEC
+USE YOMJG    , ONLY : JB_STRUCT
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
+
+TYPE(GEOMETRY),    INTENT(INOUT) :: YDGEOMETRY
+TYPE(FIELDS),      INTENT(INOUT) :: YDFIELDS
+TYPE(MTRAJ),       INTENT(INOUT) :: YDMTRAJ
+TYPE(CLASS_VARBC), INTENT(INOUT) :: YDVARBC
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -77,16 +94,41 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "su1yom.intfb.h"
 #include "suaersn.intfb.h"
 #include "suclopn.intfb.h"
-#include "spnorm.intfb.h"
 #include "sucos.intfb.h"
 #include "suobs.intfb.h"
+#include "suobsb.intfb.h"
 #include "suswn.intfb.h"
 #include "cfcsens2obs.intfb.h"
+#include "preppcm.intfb.h"
 #include "bgpert.intfb.h"
-
+#include "wrchres.intfb.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CVA1',0,ZHOOK_HANDLE)
+ASSOCIATE(YDGFL5=>YDMTRAJ%YRGFL5,YDGMV5=>YDMTRAJ%YRGMV5,&
+ & YDGFL=>YDFIELDS%YRGFL,YDGMV=>YDFIELDS%YRGMV, &
+ & YDSURF=>YDFIELDS%YRSURF, YDDIM=>YDGEOMETRY%YRDIM, &
+ & YDDIMV=>YDGEOMETRY%YRDIMV, YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+
+ASSOCIATE(YA=>YGFL%YA, YI=>YGFL%YI, YL=>YGFL%YL, YR=>YGFL%YR, YS=>YGFL%YS, &
+ & NFLEVG=>YDDIMV%NFLEVG, &
+ & LAGPHY=>YREPHY%LAGPHY, LEPHYS=>YREPHY%LEPHYS, &
+ & NSW=>YRERAD%NSW, NTSW=>YRERAD%NTSW, &
+ & GFL=>YDGFL%GFL, &
+ & LKEXP=>YRPHLC%LKEXP, LSDRLC=>YRPHLC%LSDRLC, LSPHLC=>YRPHLC%LSPHLC, &
+ & LVDFLC=>YRPHLC%LVDFLC, LZMCON=>YRPHLC%LZMCON, &
+ & LENCLD2=>YRPHNC%LENCLD2, LERADSW2=>YRPHNC%LERADSW2, &
+ & LETRAJP=>YRPHNC%LETRAJP, NSTOP=>YRRIP%NSTOP, &
+ & LSTRASP=>YRSIMPHL%LSTRASP, LSTRASPN=>YRSIMPHL%LSTRASPN, &
+ & RHCRIT1S=>YRSIMPHL%RHCRIT1S, LSIMPH=>YRSIMPHL%LSIMPH, &
+ & LTRAJPS=>YRSIMPHL%LTRAJPS, RHCRIT2S=>YRSIMPHL%RHCRIT2S, &
+ & LNEBCO=>YRPHY%LNEBCO, LNEIGE=>YRPHY%LNEIGE, LNEBN=>YRPHY%LNEBN, &
+ & LMPHYS=>YRPHY%LMPHYS, LVDIF=>YRPHY%LVDIF, LCONDWT=>YRPHY%LCONDWT, &
+ & LHMTO=>YRPHY%LHMTO, LSTRA=>YRPHY%LSTRA, LSFHYD=>YRPHY%LSFHYD, &
+ & LRAY=>YRPHY%LRAY, LCVRA=>YRPHY%LCVRA, LGWD=>YRPHY%LGWD, LCVPP=>YRPHY%LCVPP, &
+ & LTHERMO=>YRPHY%LTHERMO, ECMNP=>YRPHY0%ECMNP, GWDCD=>YRPHY0%GWDCD, &
+ & GWDSE=>YRPHY0%GWDSE, RHCRIT1=>YRPHY0%RHCRIT1, &
+ & RHCRIT2=>YRPHY0%RHCRIT2, XMULAF=>YRPHY2%XMULAF)
 !     ------------------------------------------------------------------
 
 !     Note : the call to bgvecs has been moved to su0yomb
@@ -110,20 +152,23 @@ IF((NCONF == 131.AND.NSTOP == 0))    THEN
   YECVAR%NTSLOTNO=1
 ENDIF
 !        Initialise observation processing for Jo cost-function
-IF (LOBS) CALL SUOBS
+IF (LOBS) THEN
+  CALL SUOBS(YDGEOMETRY)
+  CALL SUOBSB(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
+ENDIF
 !     ------------------------------------------------------------------
 
 WRITE(NULOUT,*) '--- Variational job : setup initial fields ',&
  & '----------------------------'  
 
-CALL SU1YOM
+CALL SU1YOM(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
 
 !     ------------------------------------------------------------------
 
 !        4.       TRAJECTORY FOR LINEARIZATION
 !                 ----------------------------
 
-IF(NCONF == 131) THEN
+IF(NCONF == 131 .AND. .NOT. (LELAM .AND. JB_STRUCT%CONFIG%LINFLATCALC)) THEN
   WRITE(NULOUT,*) '--- Variational job : setup linearization ',&
    & 'trajectory -----------------------'  
 
@@ -134,13 +179,14 @@ IF(NCONF == 131) THEN
   ENDIF
   LRFILAF=.FALSE.
   N1POS=0
-  IF(.NOT.LECMWF) CALL SUCOS
+  IF(.NOT.LECMWF) CALL SUCOS(YDMP)
 
-  LPRTTRAJ=.true.
-  CALL CNT2
-  LPRTTRAJ=.false.
+  LPRTTRAJ=.TRUE.
+  IF (.NOT. (LELAM .AND. LBACKG .AND. LCHRESINCR)) &
+     & CALL CNT2(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
+  LPRTTRAJ=.FALSE.
 
-  LTRAJSAVE=.false.
+  LTRAJSAVE=.FALSE.
 
 !       switch off brake for adjoint whatever the setup is
 
@@ -218,7 +264,7 @@ IF(NCONF == 131) THEN
   ENDIF
   IF(LECMWF.OR.(.NOT.L3DFGAT))THEN
     ! TL and AD models do not support cloud fields. yet.
-    CALL DEACT_CLOUD_GFL
+    CALL DEACT_CLOUD_GFL(YDDIMV)
   ENDIF
   IF (LENCLD2) THEN
     ! Put perturbation of cloud variables to zero
@@ -230,22 +276,30 @@ IF(NCONF == 131) THEN
   ENDIF
 
 ENDIF
+!     Preconditioner for minimization, etc.
+
+NVCGLPC=0
+IF (LMPCGL) THEN
+  WRITE(NULOUT,*) '---- Set up Preconditioner Matrix ---'
+  CALL PREPPCM(YDGEOMETRY,YDFIELDS%YRGFL,YDFIELDS%YRGMV,YDMTRAJ%YRGMV5,YDVARBC)
+ENDIF
 
 !     ------------------------------------------------------------------
 
 !      5.  Do the job
 !          ----------
 
-WRITE(NULOUT,*) '--- CVA1 call cfcsens2obs 0.0-------------------'
-call spnorm(0)
 IF (LAVCGL) THEN
-  CALL FORECAST_ERROR
+  CALL FORECAST_ERROR(YDGEOMETRY,YDFIELDS,YDMTRAJ,BACKGROUND,TRAJEC(0),YDVARBC)
 ELSEIF (LFCOBS) THEN
-  CALL CFCSENS2OBS
-ELSEIF (LBGPERT) THEN
-  CALL BGPERT
+  WRITE(NULOUT,*) '--- CVA1 call cfcsens2obs 0.0-------------------'
+  CALL CFCSENS2OBS(YDGEOMETRY,YDFIELDS,YDMTRAJ,BACKGROUND,TRAJEC(0),YDVARBC)
+ELSEIF (LBGPERT.and.LELAM) THEN
+  CALL BGPERT(YDGEOMETRY, YDFIELDS, YDMTRAJ, BACKGROUND, TRAJEC(0), YDVARBC)
+ELSEIF (LCHRESINCR) THEN
+  CALL WRCHRES(YDGEOMETRY,YDFIELDS,YDMTRAJ,BACKGROUND,TRAJEC(0),YDVARBC)
 ELSE
-  CALL CVA2
+  CALL CVA2(YDGEOMETRY,YDFIELDS,YDMTRAJ,BACKGROUND,TRAJEC(0),YDVARBC)
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -254,5 +308,7 @@ WRITE(NULOUT,*) '--- End of variational job.-------------------'
 CALL GSTATS(20,1)
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('CVA1',1,ZHOOK_HANDLE)
 END SUBROUTINE CVA1

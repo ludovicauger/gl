@@ -37,7 +37,7 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 IMPLICIT NONE
 
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
-INTEGER(KIND=JPIM) :: i_error_flag
+INTEGER(KIND=JPIM) :: I_ERROR_FLAG
 
 !===============================================================
 
@@ -50,12 +50,12 @@ IF (LHOOK) CALL DR_HOOK('SUAEOLUS',0,ZHOOK_HANDLE)
 
 !call aeolus_l2bp_setup_ec(i_error_flag)
 
-i_error_flag = 0
-if (i_error_flag /= 0) then
+I_ERROR_FLAG = 0
+IF (I_ERROR_FLAG /= 0) THEN
    WRITE(NULOUT,*) 'aeolus_l2bp_setup_ec returned an error',i_error_flag
-else
+ELSE
    WRITE(NULOUT,*) 'aeolus_l2bp_setup_ec completed OK'
-endif
+ENDIF
 
 IF (LHOOK) CALL DR_HOOK('SUAEOLUS',1,ZHOOK_HANDLE)
 

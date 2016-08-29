@@ -27,31 +27,37 @@ SUBROUTINE rttov_nullify_coef_pccomp(coef_pccomp)
 !   Language:           Fortran 90.
 !   Software Standards: "European Standards for Writing and
 !     Documenting Exchangeable Fortran 90 Code".
+!INTF_OFF
   USE parkind1, ONLY : jpim, jprb
+!INTF_ON
   USE rttov_types, ONLY : rttov_coef_pccomp
   IMPLICIT NONE
   TYPE(rttov_coef_pccomp), INTENT(INOUT) :: coef_pccomp
 !INTF_END
 
-  coef_pccomp%fmv_pc_comp_pc= 0_JPIM
-  coef_pccomp%fmv_pc_sets   = 0_JPIM
-  coef_pccomp%fmv_pc_mnum   = 0_JPIM
-  coef_pccomp%fmv_pc_nchn   = 0_JPIM
+  coef_pccomp%fmv_pc_comp_pc    = 0_JPIM
+  coef_pccomp%fmv_pc_cld        = 0_JPIM
+  coef_pccomp%fmv_pc_msets      = 0_JPIM
+  coef_pccomp%fmv_pc_bands      = 0_JPIM
+  coef_pccomp%fmv_pc_mnum       = 0_JPIM
+  coef_pccomp%fmv_pc_mchn       = 0_JPIM
+  coef_pccomp%fmv_pc_nchn       = 0_JPIM
   coef_pccomp%fmv_pc_nchn_noise = 0_JPIM
-  coef_pccomp%fmv_pc_nche   = 0_JPIM
-  coef_pccomp%fmv_pc_gas    = 0_JPIM
-  coef_pccomp%fmv_pc_nlev   = 0_JPIM
+  coef_pccomp%fmv_pc_nche       = 0_JPIM
+  coef_pccomp%fmv_pc_gas        = 0_JPIM
+  coef_pccomp%fmv_pc_nlev       = 0_JPIM
 
-  coef_pccomp%lim_pc_prfl_pmin     = 0_JPRB
-  coef_pccomp%lim_pc_prfl_pmax     = 0_JPRB
-  coef_pccomp%lim_pc_prfl_tsmin    = 0_JPRB
-  coef_pccomp%lim_pc_prfl_tsmax    = 0_JPRB
-  coef_pccomp%lim_pc_prfl_skmin    = 0_JPRB
-  coef_pccomp%lim_pc_prfl_skmax    = 0_JPRB
-  coef_pccomp%lim_pc_prfl_wsmin    = 0_JPRB
-  coef_pccomp%lim_pc_prfl_wsmax    = 0_JPRB
+  coef_pccomp%lim_pc_prfl_pmin  = 0._JPRB
+  coef_pccomp%lim_pc_prfl_pmax  = 0._JPRB
+  coef_pccomp%lim_pc_prfl_tsmin = 0._JPRB
+  coef_pccomp%lim_pc_prfl_tsmax = 0._JPRB
+  coef_pccomp%lim_pc_prfl_skmin = 0._JPRB
+  coef_pccomp%lim_pc_prfl_skmax = 0._JPRB
+  coef_pccomp%lim_pc_prfl_wsmin = 0._JPRB
+  coef_pccomp%lim_pc_prfl_wsmax = 0._JPRB
 
-  NULLIFY (coef_pccomp%eigenvectors)
+  NULLIFY (coef_pccomp%fmv_pc_sets)
+  NULLIFY (coef_pccomp%eigen)
   NULLIFY (coef_pccomp%emiss_chn)
   NULLIFY (coef_pccomp%emiss_c1)
   NULLIFY (coef_pccomp%emiss_c2)
@@ -76,6 +82,7 @@ SUBROUTINE rttov_nullify_coef_pccomp(coef_pccomp)
   NULLIFY (coef_pccomp%ch4_pc_ref)
   NULLIFY (coef_pccomp%noise_in)
   NULLIFY (coef_pccomp%noise)
+  NULLIFY (coef_pccomp%noise_r)
   NULLIFY (coef_pccomp%ff_ori_chn_in)
   NULLIFY (coef_pccomp%ff_cwn_in)
   NULLIFY (coef_pccomp%ff_bco_in)

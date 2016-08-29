@@ -1,4 +1,4 @@
-subroutine fillzero(cdent,cdsor)
+SUBROUTINE FILLZERO(CDENT,CDSOR)
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! --------------------------------------------------------------
@@ -18,25 +18,25 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! cdent='    856   '  ==> cdsor='0000856   '
 ! cdent='   -856   '  ==> cdsor='-000856   '
 ! --------------------------------------------------------------
-implicit none
+IMPLICIT NONE
 INTEGER(KIND=4) :: JCAR
-character*(*) cdent,cdsor
+CHARACTER*(*) CDENT,CDSOR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('FILLZERO',0,ZHOOK_HANDLE)
-cdsor=' '
-do jcar=1,len_trim(cdent)
-        if(cdent(jcar:jcar) == ' ') then
-                cdsor(jcar:jcar)='0'
-        elseif(cdent(jcar:jcar) == '-') then
-                if(cdent(jcar-1:jcar-1) == ' ') then
-                        cdsor(jcar:jcar)='0'
-                        cdsor(1:1)='-'
-                else
-                        cdsor(jcar:jcar)=cdent(jcar:jcar)
-                endif
-        else
-                cdsor(jcar:jcar)=cdent(jcar:jcar)
-        endif
-enddo
+CDSOR=' '
+DO JCAR=1,LEN_TRIM(CDENT)
+        IF(CDENT(JCAR:JCAR) == ' ') THEN
+                CDSOR(JCAR:JCAR)='0'
+        ELSEIF(CDENT(JCAR:JCAR) == '-') THEN
+                IF(CDENT(JCAR-1:JCAR-1) == ' ') THEN
+                        CDSOR(JCAR:JCAR)='0'
+                        CDSOR(1:1)='-'
+                ELSE
+                        CDSOR(JCAR:JCAR)=CDENT(JCAR:JCAR)
+                ENDIF
+        ELSE
+                CDSOR(JCAR:JCAR)=CDENT(JCAR:JCAR)
+        ENDIF
+ENDDO
 IF (LHOOK) CALL DR_HOOK('FILLZERO',1,ZHOOK_HANDLE)
-end
+END SUBROUTINE FILLZERO

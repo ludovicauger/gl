@@ -18,6 +18,7 @@ SAVE
 !     A. Tompkins  E.C.M.W.F.  2004/09/02 Aerosol in microphysics switches
 !     JJMorcrette  ECMWF       20100813   Aerosol index for aerosol-cloud interactions
 !     R. Forbes    ECMWF       20110301   Added ice deposition parameters
+!     R. Forbes    ECMWF       20150115   Added additional ice, snow and rain parameters
 
 !      NAME     TYPE      PURPOSE
 !      ----     ----      -------
@@ -27,6 +28,7 @@ SAVE
 !                         CONDENSATION (TIEDTKE, 1993, EQUATION 24)
 !     *RCLDIFF* REAL      DIFFUSION-COEFFICIENT FOR EVAPORATION BY
 !                         TURBULENT MIXING (IBID., EQU. 30)
+!     *RCLDIFF_CONVI*REAL ENHANCEMENT FACTOR OF  RCLDIFF FOR CONVECTION
 !     *RCLCRIT* REAL      BASE VALUE OF CRITICAL CLOUD WATER CONTENT 
 !                         FOR CONVERSION TO RAIN (SUNDQUIST, 1988)
 !     *RCLCRIT_SEA* REAL  BASE VALUE OF CRITICAL CLOUD WATER CONTENT FOR SEA
@@ -71,8 +73,17 @@ SAVE
 !      RDEPLIQREFDEPTH REAL Depth of supercooled liquid water layer (m)
 !      RVRFACTOR       REAL KESSLER FACTOR=5.09E-3 FOR EVAPORATION OF CLEAR-SKY RAIN  (KESSLER,1969)
 
+INTEGER(KIND=JPIM),PARAMETER :: NCLV=5      ! number of microphysics variables
+INTEGER(KIND=JPIM),PARAMETER :: NCLDQL=1    ! liquid cloud water
+INTEGER(KIND=JPIM),PARAMETER :: NCLDQI=2    ! ice cloud water
+INTEGER(KIND=JPIM),PARAMETER :: NCLDQR=3    ! rain water
+INTEGER(KIND=JPIM),PARAMETER :: NCLDQS=4    ! snow
+INTEGER(KIND=JPIM),PARAMETER :: NCLDQV=5    ! vapour
+
+TYPE :: TECLDP
 REAL(KIND=JPRB) :: RAMID
 REAL(KIND=JPRB) :: RCLDIFF
+REAL(KIND=JPRB) :: RCLDIFF_CONVI
 REAL(KIND=JPRB) :: RCLCRIT
 REAL(KIND=JPRB) :: RCLCRIT_SEA
 REAL(KIND=JPRB) :: RCLCRIT_LAND
@@ -110,15 +121,35 @@ REAL(KIND=JPRB) :: RDEPLIQREFDEPTH
 !--------------------------------------------------------
 ! Autoconversion/accretion (Khairoutdinov and Kogan 2000)
 !--------------------------------------------------------
-REAL(KIND=JPRB) :: RCL_KKAac
-REAL(KIND=JPRB) :: RCL_KKBac
-REAL(KIND=JPRB) :: RCL_KKAau
-REAL(KIND=JPRB) :: RCL_KKBauq
-REAL(KIND=JPRB) :: RCL_KKBaun
-REAL(KIND=JPRB) :: RCL_KK_cloud_num_sea
-REAL(KIND=JPRB) :: RCL_KK_cloud_num_land
+REAL(KIND=JPRB) :: RCL_KKAAC
+REAL(KIND=JPRB) :: RCL_KKBAC
+REAL(KIND=JPRB) :: RCL_KKAAU
+REAL(KIND=JPRB) :: RCL_KKBAUQ
+REAL(KIND=JPRB) :: RCL_KKBAUN
+REAL(KIND=JPRB) :: RCL_KK_CLOUD_NUM_SEA
+REAL(KIND=JPRB) :: RCL_KK_CLOUD_NUM_LAND
 !--------------------------------------------------------
-! Snow riming 
+! Ice
+!--------------------------------------------------------
+REAL(KIND=JPRB) :: RCL_AI
+REAL(KIND=JPRB) :: RCL_BI
+REAL(KIND=JPRB) :: RCL_CI
+REAL(KIND=JPRB) :: RCL_DI
+REAL(KIND=JPRB) :: RCL_X1I
+REAL(KIND=JPRB) :: RCL_X2I
+REAL(KIND=JPRB) :: RCL_X3I
+REAL(KIND=JPRB) :: RCL_X4I
+REAL(KIND=JPRB) :: RCL_CONST1I
+REAL(KIND=JPRB) :: RCL_CONST2I
+REAL(KIND=JPRB) :: RCL_CONST3I
+REAL(KIND=JPRB) :: RCL_CONST4I
+REAL(KIND=JPRB) :: RCL_CONST5I
+REAL(KIND=JPRB) :: RCL_CONST6I
+REAL(KIND=JPRB) :: RCL_APB1
+REAL(KIND=JPRB) :: RCL_APB2
+REAL(KIND=JPRB) :: RCL_APB3
+!--------------------------------------------------------
+! Snow
 !--------------------------------------------------------
 REAL(KIND=JPRB) :: RCL_AS
 REAL(KIND=JPRB) :: RCL_BS
@@ -131,9 +162,13 @@ REAL(KIND=JPRB) :: RCL_X4S
 REAL(KIND=JPRB) :: RCL_CONST1S
 REAL(KIND=JPRB) :: RCL_CONST2S
 REAL(KIND=JPRB) :: RCL_CONST3S
-
+REAL(KIND=JPRB) :: RCL_CONST4S
+REAL(KIND=JPRB) :: RCL_CONST5S
+REAL(KIND=JPRB) :: RCL_CONST6S
+REAL(KIND=JPRB) :: RCL_CONST7S
+REAL(KIND=JPRB) :: RCL_CONST8S
 !--------------------------------------------------------
-! Rain evaporation (Abel and Boutle 2013)
+! Rain
 !--------------------------------------------------------
 REAL(KIND=JPRB) :: RDENSWAT
 REAL(KIND=JPRB) :: RDENSREF
@@ -156,6 +191,11 @@ REAL(KIND=JPRB) :: RCL_CONST3R
 REAL(KIND=JPRB) :: RCL_CONST4R
 REAL(KIND=JPRB) :: RCL_FAC1
 REAL(KIND=JPRB) :: RCL_FAC2
+! Rain freezing
+REAL(KIND=JPRB) :: RCL_CONST5R
+REAL(KIND=JPRB) :: RCL_CONST6R
+REAL(KIND=JPRB) :: RCL_FZRAB
+REAL(KIND=JPRB) :: RCL_FZRBB
 
 LOGICAL :: LCLDEXTRA, LCLDBUDGET
 
@@ -163,12 +203,6 @@ INTEGER(KIND=JPIM) :: NSSOPT
 INTEGER(KIND=JPIM) :: NCLDTOP
 INTEGER(KIND=JPIM) :: NAECLBC, NAECLDU, NAECLOM, NAECLSS, NAECLSU
 INTEGER(KIND=JPIM) :: NCLDDIAG
-INTEGER(KIND=JPIM),PARAMETER :: NCLV=5      ! number of microphysics variables
-INTEGER(KIND=JPIM),PARAMETER :: NCLDQL=1    ! liquid cloud water
-INTEGER(KIND=JPIM),PARAMETER :: NCLDQI=2    ! ice cloud water
-INTEGER(KIND=JPIM),PARAMETER :: NCLDQR=3    ! rain water
-INTEGER(KIND=JPIM),PARAMETER :: NCLDQS=4    ! snow
-INTEGER(KIND=JPIM),PARAMETER :: NCLDQV=5    ! vapour
 
 ! aerosols
 INTEGER(KIND=JPIM) :: NAERCLD
@@ -185,4 +219,8 @@ REAL(KIND=JPRB) :: NSHAPEQ
 INTEGER(KIND=JPIM) :: NBETA
 REAL(KIND=JPRB) :: RBETA(0:100)
 REAL(KIND=JPRB) :: RBETAP1(0:100)
+END TYPE TECLDP
+
+TYPE(TECLDP), POINTER :: YRECLDP => NULL()
+
 END MODULE YOECLDP

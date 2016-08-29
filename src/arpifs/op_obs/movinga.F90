@@ -46,7 +46,7 @@ PVA(:)=0
 DO I = 1,KV  ! loop over array elements
   INJ=0
   DO J=I-KW/2,I+KW/2,1  ! loop over window
-    IF (J > 0 .AND. J < (KV+1)) then ! if window element exists in original array
+    IF (J > 0 .AND. J < (KV+1)) THEN ! if window element exists in original array
       INJ=INJ+1
       PVA(I)=PVA(I)+PV(J)               ! add value
     ENDIF

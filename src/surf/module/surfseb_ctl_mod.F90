@@ -1,25 +1,25 @@
 MODULE SURFSEB_CTL_MOD
 CONTAINS
-SUBROUTINE SURFSEB_CTL(KIDIA,KFDIA,KLON,KTILES,&
- & PSSKM1M,PTSKM1M,PQSKM1M,PDQSDT,PRHOCHU,PRHOCQU,&
+SUBROUTINE SURFSEB_CTL(KIDIA,KFDIA,KLON,KTILES,KTVL,KTVH,&
+ & PTMST,PSSKM1M,PTSKM1M,PQSKM1M,PDQSDT,PRHOCHU,PRHOCQU,&
  & PALPHAL,PALPHAS,PSSRFL,PFRTI,PTSRF,&
- & PHLICE, & 
+ & PSNS,PRSN,PHLICE, & 
  & PSLRFL,PTSKRAD,PEMIS,PASL,PBSL,PAQL,PBQL,&
  & PTHKICE,PSNTICE,&
+ & YDCST,YDEXC,YDVEG,YDFLAKE,YDSOIL,&
  !out
  & PJS,PJQ,PSSK,PTSK,PSSH,PSLH,PSTR,PG0,&
  & PSL,PQL, &
  & LNEMOLIMTHK)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOS_EXC   , ONLY : LELWDD
-USE YOS_CST   , ONLY : RSIGMA   ,RCPD     ,RLVTT    ,RLSTT ,RTT
+USE PARKIND1  , ONLY : JPIM, JPRB
+USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
 USE YOS_THF   , ONLY : RVTMP2
-USE YOS_VEG   , ONLY : RVLAMSK  ,RVLAMSKS ,RVTRSR
-USE YOS_FLAKE , ONLY : RH_ICE_MIN_FLK
-
+USE YOS_CST   , ONLY : TCST
+USE YOS_EXC   , ONLY : TEXC
+USE YOS_VEG   , ONLY : TVEG
+USE YOS_FLAKE , ONLY : TFLAKE
+USE YOS_SOIL  , ONLY : TSOIL
 !------------------------------------------------------------------------
 
 !  PURPOSE:
@@ -46,6 +46,9 @@ USE YOS_FLAKE , ONLY : RH_ICE_MIN_FLK
 !    J.F. Estrade *ECMWF* 03-10-01 move in surf vob
 !    E. Dutra/G.Balsamo   01-05-08 add lake tile
 !    Linus Magnusson      10-09-28 Sea-ice
+!    G. Balsamo/A. Beljaars 09-08-2013 snow scheme stability fix
+!    I. Sandu              24-02-2014  Lambda skin values by vegetation type instead of tile
+!    E. Dutra              10/10/2014  net longwave tiled 
 
 !  INTERFACE: 
 
@@ -54,8 +57,11 @@ USE YOS_FLAKE , ONLY : RH_ICE_MIN_FLK
 !      KFDIA   :    End point in arrays
 !      KLON    :    Length of arrays
 !      KTILES  :    Number of tiles
+!      KTVL    :    Dominant low vegetation type 
+!      KTVH    :    Dominant high vegetation type
 
 !    Reals with tile index (In): 
+!      PTMST    :    Time Step
 !      PSSKM1M :    Dry static energy of skin at T-1           (J/kg)
 !      PTSKM1M :    Skin temperature at T-1                    (K)
 !      PQSKM1M :    Saturation specific humidity at PTSKM1M    (kg/kg)
@@ -67,7 +73,9 @@ USE YOS_FLAKE , ONLY : RH_ICE_MIN_FLK
 !      PSSRFL  :    Net short wave radiation at the surface    (W/m2)
 !      PFRTI   :    Fraction of surface area of each tile      (-)
 !      PTSRF   :    Surface temp. below skin (e.g. Soil or SST)(K) 
-!      PHLICE  :    Lake ice thickness                         (m)
+!      PSNS    :    Snow mass per unit area                    (kg/m2)
+!      PSNS    :    Snow density                               (kg/m3)
+!      PHLICE  :    Lake ice thickness                         (m) 
 
 !    Reals independent of tiles (In):
 !      PSLRFL  :    Net long wave radiation at the surface     (W/m2) 
@@ -113,6 +121,9 @@ INTEGER(KIND=JPIM), INTENT(IN)  :: KIDIA
 INTEGER(KIND=JPIM), INTENT(IN)  :: KFDIA
 INTEGER(KIND=JPIM), INTENT(IN)  :: KLON
 INTEGER(KIND=JPIM), INTENT(IN)  :: KTILES
+INTEGER(KIND=JPIM), INTENT(IN)  :: KTVL(KLON) 
+INTEGER(KIND=JPIM), INTENT(IN)  :: KTVH(KLON)
+REAL(KIND=JPRB),    INTENT(IN)  :: PTMST
 
 REAL(KIND=JPRB),    INTENT(IN)  :: PSSKM1M(:,:)
 REAL(KIND=JPRB),    INTENT(IN)  :: PTSKM1M(:,:)
@@ -131,10 +142,17 @@ REAL(KIND=JPRB),    INTENT(IN)  :: PEMIS(:)
 REAL(KIND=JPRB),    INTENT(IN)  :: PASL(:)
 REAL(KIND=JPRB),    INTENT(IN)  :: PBSL(:)
 REAL(KIND=JPRB),    INTENT(IN)  :: PAQL(:)
-REAL(KIND=JPRB),    INTENT(IN)  :: PBQL(:)
+REAL(KIND=JPRB),    INTENT(IN)  :: PBQL(:) 
+REAL(KIND=JPRB),    INTENT(IN)  :: PSNS(:)
+REAL(KIND=JPRB),    INTENT(IN)  :: PRSN(:)
 REAL(KIND=JPRB),    INTENT(IN)  :: PHLICE(:)  
-REAL(KIND=JPRB),    INTENT(in)  :: PTHKICE(:)
-REAL(KIND=JPRB),    INTENT(in)  :: PSNTICE(:)
+REAL(KIND=JPRB),    INTENT(IN)  :: PTHKICE(:)
+REAL(KIND=JPRB),    INTENT(IN)  :: PSNTICE(:)
+TYPE(TCST),         INTENT(IN)  :: YDCST
+TYPE(TEXC),         INTENT(IN)  :: YDEXC
+TYPE(TVEG),         INTENT(IN)  :: YDVEG
+TYPE(TFLAKE),       INTENT(IN)  :: YDFLAKE
+TYPE(TSOIL),        INTENT(IN)  :: YDSOIL
 
 REAL(KIND=JPRB),    INTENT(OUT) :: PJS(:,:)
 REAL(KIND=JPRB),    INTENT(OUT) :: PJQ(:,:)
@@ -146,13 +164,13 @@ REAL(KIND=JPRB),    INTENT(OUT) :: PSTR(:,:)
 REAL(KIND=JPRB),    INTENT(OUT) :: PG0(:,:)
 REAL(KIND=JPRB),    INTENT(OUT) :: PSL(:)
 REAL(KIND=JPRB),    INTENT(OUT) :: PQL(:)
-LOGICAL        ,    INTENT(IN)  :: LNEMOLIMTHK
+LOGICAL,            INTENT(IN)  :: LNEMOLIMTHK
 
 !        Local variables
 
 REAL(KIND=JPRB) ::    ZEJS1(KLON),ZEJS2(KLON),ZEJS4(KLON),&
  & ZEJQ1(KLON),ZEJQ2(KLON),ZEJQ4(KLON),&
- & ZDLWDT(KLON)  
+ & ZDLWDT(KLON),ZSTABEXSN(KLON)  
 
 REAL(KIND=JPRB) ::     ZCJS1(KLON,KTILES),ZCJS3(KLON,KTILES),&
  & ZCJQ2(KLON,KTILES),ZCJQ3(KLON,KTILES),&
@@ -170,16 +188,25 @@ REAL(KIND=JPRB) ::    ZDELTA,ZLAM,&
  & ZCOEF1,ZLARGE,ZLARGESN,ZFRSR,ZRTTMEPS,ZIZZ  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-REAL(KIND=JPRB) :: ZLICE(KLON),ZLWAT(KLON) 
+REAL(KIND=JPRB) :: ZLICE(KLON),ZLWAT(KLON),ZSNOW,ZSNOWHVEG
+REAL(KIND=JPRB) :: ZTSKMEAN,ZDLWDTSTAR
 
 !      1. Initialize constants
 
 IF (LHOOK) CALL DR_HOOK('SURFSEB_CTL_MOD:SURFSEB_CTL',0,ZHOOK_HANDLE)
+ASSOCIATE(RCPD=>YDCST%RCPD, RLSTT=>YDCST%RLSTT, RLVTT=>YDCST%RLVTT, &
+ & RSIGMA=>YDCST%RSIGMA, RTT=>YDCST%RTT, &
+ & LELWDD=>YDEXC%LELWDD, LELWTL=>YDEXC%LELWTL, &
+ & RH_ICE_MIN_FLK=>YDFLAKE%RH_ICE_MIN_FLK, &
+ & RHOCI=>YDSOIL%RHOCI, RHOICE=>YDSOIL%RHOICE, RQSNCR=>YDSOIL%RQSNCR, &
+ & RVLAMSK=>YDVEG%RVLAMSK, RVLAMSKS=>YDVEG%RVLAMSKS, RVTRSR=>YDVEG%RVTRSR)
 ZDELTA=RVTMP2              ! moisture coeff. in cp  
 ZLARGE=1.E10_JPRB          ! large number to impose Tsk=SST
 ZLARGESN=50._JPRB          ! large number to constrain Tsk variations in case
                            !   of melting snow 
 ZRTTMEPS=RTT-0.2_JPRB      ! slightly below zero to start snow melt
+ZSNOW=7._JPRB
+ZSNOWHVEG=20._JPRB
 
 !* FIND LAKE POINTS WITH ICE COVER 
 DO JL=KIDIA,KFDIA
@@ -192,6 +219,14 @@ DO JL=KIDIA,KFDIA
   ENDIF
 ENDDO 
 
+!* STABILITY FACTOR FOR EXPLICIT SNOW SCHEME AND FOREST-SNOW MIX
+!      3. Compute a stability factor for the explicit snow scheme and
+!         forest-snow mix to prevent numerical instability for "thin-rough" snow 
+!         when running with long time-step (e.g. 1-hour)
+ 
+DO JL=KIDIA,KFDIA
+  ZSTABEXSN(JL)=PTMST/(MAX(RQSNCR,(PSNS(JL)/PRSN(JL)))*RHOCI*PRSN(JL)/RHOICE)
+ENDDO 
 !      2. Prepare tile independent arrays
 
 IF (LELWDD) THEN
@@ -231,22 +266,10 @@ DO JT=1,KTILES
   ELSE
     ZLAM=RLVTT
   ENDIF
-  ZFRSR=1.0_JPRB-RVTRSR(JT)
+  ZFRSR=1.0_JPRB
 
   SELECT CASE(JT)
   CASE(1)
-    DO JL=KIDIA,KFDIA
-      ZLAMSK(JL,JT)=ZLARGE
-    ENDDO
-  CASE(5)
-    DO JL=KIDIA,KFDIA
-      IF (PTSKM1M(JL,JT) >= PTSRF(JL,JT).AND.PTSKM1M(JL,JT) > ZRTTMEPS) THEN
-        ZLAMSK(JL,JT)=ZLARGESN
-      ELSE
-        ZLAMSK(JL,JT)=RVLAMSK(JT)
-      ENDIF
-    ENDDO
-  CASE(9)
     DO JL=KIDIA,KFDIA
       ZLAMSK(JL,JT)=ZLARGE
     ENDDO
@@ -259,32 +282,80 @@ DO JT=1,KTILES
               IF (PTSKM1M(JL,JT) >= PTSRF(JL,JT).AND.PTSKM1M(JL,JT) > ZRTTMEPS) THEN
                  ZLAMSK(JL,JT)=ZLARGESN
               ELSE
-                 ZLAMSK(JL,JT)=RVLAMSK(5) ! Snow tile!!
+                 ZLAMSK(JL,JT)=ZSNOW ! Snow tile!!
               ENDIF
            ELSE
               IF (PTSKM1M(JL,JT) > PTSRF(JL,JT)) THEN
-                 ZLAMSK(JL,JT)=RVLAMSKS(JT)
+                 ZLAMSK(JL,JT)=RVLAMSKS(12)
               ELSE
-                 ZLAMSK(JL,JT)=RVLAMSK(JT)
+                 ZLAMSK(JL,JT)=RVLAMSK(12)
               ENDIF
            ENDIF
         ENDDO
      ELSE
         DO JL=KIDIA,KFDIA
            IF (PTSKM1M(JL,JT) > PTSRF(JL,JT)) THEN
-              ZLAMSK(JL,JT)=RVLAMSKS(JT)
+              ZLAMSK(JL,JT)=RVLAMSKS(12)
            ELSE
-              ZLAMSK(JL,JT)=RVLAMSK(JT)
+              ZLAMSK(JL,JT)=RVLAMSK(12)
            ENDIF
         ENDDO
      ENDIF
-  CASE DEFAULT
+  CASE(3)
     DO JL=KIDIA,KFDIA
       IF (PTSKM1M(JL,JT) > PTSRF(JL,JT)) THEN
-        ZLAMSK(JL,JT)=RVLAMSKS(JT)
+        ZLAMSK(JL,JT)=RVLAMSKS(KTVL(JL))
       ELSE
-        ZLAMSK(JL,JT)=RVLAMSK(JT)
+        ZLAMSK(JL,JT)=RVLAMSK(KTVL(JL))
       ENDIF
+    ENDDO
+  ZFRSR=1.0_JPRB-RVTRSR(1)
+  CASE(4)
+    DO JL=KIDIA,KFDIA
+      IF (PTSKM1M(JL,JT) > PTSRF(JL,JT)) THEN
+        ZLAMSK(JL,JT)=RVLAMSKS(KTVL(JL))
+      ELSE
+        ZLAMSK(JL,JT)=RVLAMSK(KTVL(JL))
+      ENDIF
+    ENDDO
+  ZFRSR=1.0_JPRB-RVTRSR(1)
+  CASE(5)
+    DO JL=KIDIA,KFDIA
+      IF (PTSKM1M(JL,JT) >= PTSRF(JL,JT).AND.PTSKM1M(JL,JT) > ZRTTMEPS) THEN
+        ZLAMSK(JL,JT)=ZLARGESN
+      ELSE
+        ZLAMSK(JL,JT)=ZSNOW
+      ENDIF
+    ENDDO
+  CASE(6)
+     DO JL=KIDIA,KFDIA
+      IF (PTSKM1M(JL,JT) > PTSRF(JL,JT)) THEN
+        ZLAMSK(JL,JT)=RVLAMSKS(KTVH(JL))
+      ELSE
+        ZLAMSK(JL,JT)=RVLAMSK(KTVH(JL))
+      ENDIF
+    ENDDO
+    ZFRSR=1.0_JPRB-RVTRSR(3)
+  CASE(7)
+     DO JL=KIDIA,KFDIA
+      IF (PTSKM1M(JL,JT) > PTSRF(JL,JT)) THEN
+        ZLAMSK(JL,JT)=RVLAMSKS(KTVH(JL))/(1+ZSTABEXSN(JL)*RVLAMSKS(KTVH(JL)))
+      ELSE
+        ZLAMSK(JL,JT)=ZSNOWHVEG/(1+ZSTABEXSN(JL)*ZSNOWHVEG)
+      ENDIF
+    ENDDO
+    ZFRSR=1.0_JPRB-RVTRSR(3)
+  CASE(8)
+    DO JL=KIDIA,KFDIA
+      IF (PTSKM1M(JL,JT) > PTSRF(JL,JT)) THEN
+        ZLAMSK(JL,JT)=RVLAMSKS(8)
+      ELSE
+        ZLAMSK(JL,JT)=RVLAMSK(8)
+      ENDIF
+    ENDDO
+   CASE(9)
+    DO JL=KIDIA,KFDIA
+      ZLAMSK(JL,JT)=ZLARGE
     ENDDO
   END SELECT
 
@@ -377,6 +448,31 @@ DO JT=1,KTILES
     PG0 (JL,JT)=ZLAMSK(JL,JT)*(PTSK(JL,JT)-PTSRF(JL,JT))
   ENDDO
 ENDDO
+
+
+!            8. Re-compute tiled net longwave centered in the Mean grib-box new skin temperature 
+!               This allow energy conservation
+
+IF ( LELWTL ) THEN
+  DO JL=KIDIA,KFDIA
+
+    ZTSKMEAN=0._JPRB
+    ! calculate mean grid-box skin temperature 
+    DO JT=1,KTILES
+      ZTSKMEAN=ZTSKMEAN+PFRTI(JL,JT)*PTSK(JL,JT)
+    ENDDO
+
+    ! Linearized lonwave emission - centered in ZTSKMEAN
+    ZDLWDTSTAR=-4._JPRB*PEMIS(JL)*RSIGMA*ZTSKMEAN**3
+    ! re-compute PSTR (net longwave) 
+    DO JT=1,KTILES
+      PSTR(JL,JT)=PSLRFL(JL)+ZDLWDTSTAR*(PTSK(JL,JT)-ZTSKMEAN)
+    ENDDO
+
+  ENDDO
+ENDIF 
+
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SURFSEB_CTL_MOD:SURFSEB_CTL',1,ZHOOK_HANDLE)
 
 !      7.  Wrap up

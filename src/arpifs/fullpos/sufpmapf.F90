@@ -27,6 +27,8 @@ SUBROUTINE SUFPMAPF
 ! -------------
 !       R. El Khatib 25-Apr-2012 Bugfix for Mercator projection
 !      R. El Khatib 27-Sep-2013 Boyd periodization in Fullpos-2
+!       T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 ! End Modifications
 !      ------------------------------------------------------------------
 
@@ -35,9 +37,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMFPG   , ONLY : RFPGM   ,FPRPK
 USE YOMFPTRANS,ONLY : NFPRESOL
-USE YOMFPC    ,ONLY : NFPDOM  ,CFPFMT   ,NFPBOYD
-USE YOMCT0    ,ONLY : NFPOS   ,LFPART2  ,NPRGPEW  ,NPROC
-USE YOMFPD   , ONLY : NLAT
+USE YOMFPC    ,ONLY : NFPDOM
+USE YOMCT0    ,ONLY : NFPOS
 
 !      ------------------------------------------------------------------
 
@@ -45,7 +46,7 @@ IMPLICIT NONE
 
 REAL(KIND=JPRB)                :: ZHOOK_HANDLE
 
-LOGICAL                        :: LLETRANS, LL
+LOGICAL                        :: LLETRANS
 
 !      ------------------------------------------------------------------
 
@@ -59,18 +60,7 @@ IF (LHOOK) CALL DR_HOOK('SUFPMAPF',0,ZHOOK_HANDLE)
 !*      1 . PREPARATIONS 
 !           ------------
 
-LL=NFPOS==2.OR.LFPART2
-! Special bloc to activate the spectral smoothing in (E)E928:
-IF ((CFPFMT == 'LELAM').AND.(NFPOS==928)) THEN
-  IF (NFPBOYD == -1) THEN
-    LL=.FALSE.
-  ELSE
-    IF (NPROC==1 .OR.(MOD(NLAT(1),NPROC)==0 .AND. NPRGPEW==1)) THEN
-      LL=.TRUE.
-    ENDIF
-  ENDIF
-ENDIF
-IF (LL) THEN
+IF (NFPOS==2) THEN
 ! Spectral outputs need smoothed map factor
   IF (SIGN(1._JPRB,FPRPK) > 0._JPRB) THEN
 ! Plane geometry

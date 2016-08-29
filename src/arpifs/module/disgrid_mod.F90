@@ -7,22 +7,20 @@ MODULE DISGRID_MOD
 !     Author.
 !     -------
 !        R. El Khatib *METEO-FRANCE*
+!        Original : 31-Mar-2010 from DISGRID
 
 !     Modifications.
 !     --------------
-!        Original : 31-Mar-2010 from DISGRID
 !        17/10/2011 : P.Marguinaud : Fix DISGRID_RECV intent
+!        T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!        K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMLUN   , ONLY : NULOUT   ,NULERR
-USE YOMMP0   , ONLY : MYPROC, NPRCIDS
-USE YOMMP    , ONLY : NSTA, NONL, NPTRFRSTLAT, NFRSTLAT, NLSTLAT, &
- & NGPSET2PE, N_REGIONS, N_REGIONS_NS
+USE YOMLUN   , ONLY : NULOUT, NULERR
+USE YOMMP0   , ONLY : NPRINTLEV, MYPROC, NPRCIDS, NGPSET2PE, N_REGIONS, N_REGIONS_NS
 USE YOMTAG   , ONLY : MTAGDISTGP
-USE YOMGEM   , ONLY : NLOENG, NGPTOT, NGPTOTG
-USE YOMCT0   , ONLY : NPRINTLEV
 USE MPL_MODULE, ONLY: MPL_SEND, MPL_RECV
 
 PRIVATE
@@ -30,7 +28,7 @@ PUBLIC DISGRID_SEND, DISGRID_RECV
 
 CONTAINS
 !=============================================================
-SUBROUTINE DISGRID_SEND(KNUM,PREALG,KCH,PREAL)
+SUBROUTINE DISGRID_SEND (YDGEOMETRY,KNUM,PREALG,KCH,PREAL)
 
 !     Purpose.
 !     --------
@@ -44,12 +42,14 @@ SUBROUTINE DISGRID_SEND(KNUM,PREALG,KCH,PREAL)
 !           - PREALG  : global gridpoint fields
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(IN)    :: YDGEOMETRY
 INTEGER(KIND=JPIM),INTENT(IN) :: KNUM 
-REAL(KIND=JPRB),INTENT(IN)    :: PREALG(NGPTOTG,KNUM)
+REAL(KIND=JPRB),INTENT(IN)    :: PREALG(YDGEOMETRY%YRGEM%NGPTOTG,KNUM)
 INTEGER(KIND=JPIM),INTENT(IN) :: KCH
-REAL(KIND=JPRB),INTENT(OUT)   :: PREAL(NGPTOT,KNUM)
+REAL(KIND=JPRB),INTENT(OUT)   :: PREAL(YDGEOMETRY%YRGEM%NGPTOT,KNUM)
 
 !     ------------------------------------------------------------------
 
@@ -61,6 +61,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('DISGRID_MOD:DISGRID_SEND',0,ZHOOK_HANDLE)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(NGPTOTG=>YDGEM%NGPTOTG, NLOENG=>YDGEM%NLOENG, NGPTOT=>YDGEM%NGPTOT, &
+ & NFRSTLAT=>YDMP%NFRSTLAT, NONL=>YDMP%NONL, &
+ & NPTRFRSTLAT=>YDMP%NPTRFRSTLAT, NLSTLAT=>YDMP%NLSTLAT)
 !     ------------------------------------------------------------------
 
 DO JA=1,N_REGIONS_NS
@@ -88,7 +92,7 @@ DO JA=1,N_REGIONS_NS
     ILENB=ILEN*KNUM
     ALLOCATE(ZFLD(ILEN,KNUM))
     IF (ILENB > 0 .AND. ISND /= MYPROC) THEN
-      CALL DISGRID_SETTLE(IGLOFF,IGL1,IGL2,JB,IOFF,KNUM,ILEN,PREALG,ZFLD)
+      CALL DISGRID_SETTLE(YDGEOMETRY,IGLOFF,IGL1,IGL2,JB,IOFF,KNUM,ILEN,PREALG,ZFLD)
       CALL MPL_SEND(ZFLD,KDEST=NPRCIDS(ISND),KTAG=ITAG,CDSTRING='DISGRID_MOD:DISGRID_SEND')  
       IF (NPRINTLEV == 2) THEN
         WRITE(NULOUT,*) 'DISGRID_SEND : ', MYPROC,  ' send gridpoint field to ',NPRCIDS(ISND),&
@@ -99,19 +103,21 @@ DO JA=1,N_REGIONS_NS
         WRITE(NULOUT,*) 'ILEN = ',ILEN,' NGPTOT = ',NGPTOT
         CALL ABOR1('DISGRID_SEND: INVALID COMPUTED LOCAL LENGHT')
       ENDIF
-      CALL DISGRID_SETTLE(IGLOFF,IGL1,IGL2,JB,IOFF,KNUM,NGPTOT,PREALG,PREAL)
+      CALL DISGRID_SETTLE(YDGEOMETRY,IGLOFF,IGL1,IGL2,JB,IOFF,KNUM,NGPTOT,PREALG,PREAL)
     ENDIF
     DEALLOCATE(ZFLD)
   ENDDO
 ENDDO
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('DISGRID_MOD:DISGRID_SEND',1,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
-
 END SUBROUTINE DISGRID_SEND
+
 !=============================================================
-SUBROUTINE DISGRID_RECV(KIOPROC,KNUM,PREAL,KCH)
+SUBROUTINE DISGRID_RECV(YDGEOMETRY,KIOPROC,KNUM,PREAL,KCH)
 
 !     Purpose.
 !     --------
@@ -125,12 +131,14 @@ SUBROUTINE DISGRID_RECV(KIOPROC,KNUM,PREAL,KCH)
 !           - KCH     : chunk number
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 IMPLICIT NONE
 
+TYPE(GEOMETRY),    INTENT(IN) :: YDGEOMETRY
 INTEGER(KIND=JPIM),INTENT(IN) :: KIOPROC 
 INTEGER(KIND=JPIM),INTENT(IN) :: KNUM 
 INTEGER(KIND=JPIM),INTENT(IN) :: KCH
-REAL(KIND=JPRB),INTENT(INOUT) :: PREAL(NGPTOT,KNUM)
+REAL(KIND=JPRB),INTENT(INOUT) :: PREAL(YDGEOMETRY%YRGEM%NGPTOT,KNUM)
 
 !     ------------------------------------------------------------------
 
@@ -139,6 +147,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('DISGRID_MOD:DISGRID_RECV',0,ZHOOK_HANDLE)
+ASSOCIATE(NGPTOT=>YDGEOMETRY%YRGEM%NGPTOT)
 !     ------------------------------------------------------------------
 
 !     send fields to output node  :  KIOPROC
@@ -146,15 +155,15 @@ IF (LHOOK) CALL DR_HOOK('DISGRID_MOD:DISGRID_RECV',0,ZHOOK_HANDLE)
 ILEN=NGPTOT*KNUM
 IF (ILEN > 0 .AND. KIOPROC /= MYPROC) THEN
   ITAG=MTAGDISTGP+KCH
-  CALL MPL_RECV(PREAL,KSOURCE=NPRCIDS(KIOPROC),KTAG=ITAG,KOUNT=ILENB, &
+  CALL MPL_RECV(PREAL,KSOURCE=NPRCIDS(KIOPROC),KTAG=ITAG,KOUNT=ILENB,&
    & KFROM=ISENDER,KRECVTAG=ITAGR,CDSTRING='DISGRID_MOD:DISGRID_RECV')  
   IF (NPRINTLEV == 2) THEN
     WRITE(NULOUT,*) 'DISGRID_RECV : ', MYPROC, ' recv gridpoint field from ',ISENDER,&
      & ' with tag ',ITAGR
   ENDIF
   IF (ILENB /= ILEN) THEN
-    WRITE (NULERR, *) " ILENB = ", ILENB, " ILEN = ", ILEN, &
-                     &" MYPROC = ", MYPROC, " KSOURCE = ", NPRCIDS(KIOPROC), &
+    WRITE (NULERR, *) " ILENB = ", ILENB, " ILEN = ", ILEN,&
+                     &" MYPROC = ", MYPROC, " KSOURCE = ", NPRCIDS(KIOPROC),&
                      &" KFROM = ", ISENDER, " KRECVTAG = ", ITAGR, " KTAG = ", ITAG
     CALL FLUSH (NULERR)
     CALL ABOR1('DISGRID: INVALID RECEIVE MESSAGE LENGTH')
@@ -162,12 +171,13 @@ IF (ILEN > 0 .AND. KIOPROC /= MYPROC) THEN
 ENDIF
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('DISGRID_MOD:DISGRID_RECV',1,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
-
 END SUBROUTINE DISGRID_RECV
+
 !=============================================================
-SUBROUTINE DISGRID_SETTLE(KGLOFF,KGL1,KGL2,KB,KOFF,KNUM,KGPTOT,PREALG,PREAL)
+SUBROUTINE DISGRID_SETTLE(YDGEOMETRY,KGLOFF,KGL1,KGL2,KB,KOFF,KNUM,KGPTOT,PREALG,PREAL)
 
 !     Purpose.
 !     --------
@@ -180,10 +190,12 @@ SUBROUTINE DISGRID_SETTLE(KGLOFF,KGL1,KGL2,KB,KOFF,KNUM,KGPTOT,PREALG,PREAL)
 !           - PREALG  : global gridpoint fields
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(IN)    :: YDGEOMETRY
 INTEGER(KIND=JPIM),INTENT(IN) :: KGLOFF,KGL1,KGL2,KB,KOFF,KNUM,KGPTOT
-REAL(KIND=JPRB),INTENT(IN)    :: PREALG(NGPTOTG,KNUM)
+REAL(KIND=JPRB),INTENT(IN)    :: PREALG(YDGEOMETRY%YRGEM%NGPTOTG,KNUM)
 REAL(KIND=JPRB),INTENT(OUT)   :: PREAL(KGPTOT,KNUM)
 
 !     ------------------------------------------------------------------
@@ -193,6 +205,8 @@ REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('DISGRID_MOD:DISGRID_SETTLE',0,ZHOOK_HANDLE)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(NLOENG=>YDGEM%NLOENG, NONL=>YDMP%NONL, NSTA=>YDMP%NSTA)
 !     ------------------------------------------------------------------
 
 DO JFLD=1,KNUM
@@ -208,9 +222,12 @@ DO JFLD=1,KNUM
 ENDDO
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('DISGRID_MOD:DISGRID_SETTLE',1,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
-
 END SUBROUTINE DISGRID_SETTLE
+
 !=============================================================
 END MODULE DISGRID_MOD
+

@@ -21,6 +21,7 @@ SUBROUTINE NMCSTAT
 !     98-04-10 C. Fischer   : add Aladin mean wind
 !     11-05-03 T. Montmerle and L. Berre: some cleaning, storage of biaises in module
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     19-May-2014 R. El Khatib & L. Berre : Fix unit of ZLY
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -194,10 +195,10 @@ DO JCASE=1,NCMP_INMEM
   ENDIF
 ENDDO
 
-! Bias correction : compute biases of vor,div,T,sp,q
-!---------------------------------------------------
+! Bias correction : compute biases of vor,div,T,sp,q, o3
+!-------------------------------------------------------
 
-CALL SUBIASPEC(NFLEV,NSMAX,LUVBAL)
+CALL SUBIASPEC(NFLEV,NSMAX,LUVBAL,LOZONE)
 
 ! Computation of unbiased fields saved in memory
 
@@ -257,9 +258,9 @@ IF (LSTABAL) THEN
     WRITE(NULOUT,*) 'NMCSTAT: luvbal = ',LUVBAL
   ENDIF
 
-  IF(LANAFBAL) THEN
+  IF (LANAFBAL) THEN
     IF (MYPROC == 1) THEN
-      WRITE(NULOUT,*) 'NMCSTAT: Using analytic f-plane hztal balance for Vor'
+      WRITE(NULOUT,*) 'NMCSTAT: Using analytic f-plane horizontal balance for Vor'
     ENDIF
 !   Calculate analytic horizontal balance coefficients(fact1,fact2)
 !   corresponding to linear balance :
@@ -267,7 +268,7 @@ IF (LSTABAL) THEN
     IF (LELAM) THEN
       ZMEANLAT=(ELAT1+ELAT2)/2.0_JPRB
       ZCC=-2.0_JPRB*ZROMEGA*SIN(ZMEANLAT*RPI/180.0_JPRB)
-      ZLY=(2*NSMAX+2)*EDELY*1000.0_JPRB
+      ZLY=(2*NSMAX+2)*EDELY
       ZFACT1N=ZCC*(( ZLY/(2.0_JPRB*RPI) )**2)
       DO JS=1,NSPEC2G
         IF ( MVALUEG(JS) == 0 .AND. NVALUEG(JS) == 0 ) THEN
@@ -311,7 +312,7 @@ IF (LSTABAL) THEN
     ENDIF
     DEALLOCATE(NVALUEG,MVALUEG)
   ELSEIF(.NOT.LELAM) THEN
-    CALL REGVORP(NFLEV,NSMAX,NSPEC2,NASM0,NCASES,FACT1,FACT2)
+    CALL REGVORP(NFLEV,NSMAX,NSPEC2,NASM0,FACT1,FACT2)
   ELSE
     CALL ABOR1('NMCSTAT:REGVORP NOT READY FOR LAM')
   ENDIF
@@ -335,7 +336,7 @@ IF (LSTABAL) THEN
     IF (LELAM) THEN
       CALL ABOR1('NMCSTAT: REGPDIVO3 NOT CODED FOR LAM')
     ELSE
-      CALL REGPDIVO3(NFLEV,NSMAX,NSPEC2,NASM0,NCASES,.TRUE.,SO3,FACT1,FACT2)
+      CALL REGPDIVO3(NFLEV,NSMAX,NSPEC2,NASM0,.TRUE.,SO3,FACT1,FACT2)
     ENDIF
     IF (MYPROC == 1) THEN
       WRITE(NULOUT,*) 'SO3 MIN MAX AVE : ',MINVAL(SO3), MAXVAL(SO3), SUM(SO3)/SIZE(SO3)

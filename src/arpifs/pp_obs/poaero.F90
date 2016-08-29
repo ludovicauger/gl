@@ -97,7 +97,7 @@ REAL(KIND=JPRB) :: PPZPPLSQ_SEUIL
 
 PARAMETER(PPZDMIN=2000._JPRB,PPZMIN=5000._JPRB,PPZN_ECART=1500._JPRB,&
  & PPTROP_SEUIL=100._JPRB, PPDIFF=100._JPRB,PPJET_SEUIL=15._JPRB,&
- & PPZPPLSQ_SEUIL=850._JPRB, PPEPS=1e-12_JPRB)  
+ & PPZPPLSQ_SEUIL=850._JPRB, PPEPS=1E-12_JPRB)  
 
 REAL(KIND=JPRB) :: ZNIV(KMX),ZG(KMX),ZTP(KMX)
 REAL(KIND=JPRB) :: ZGG(KMX),ZD(KMX),ZPOI1(4),ZPOI2(4),ZCF(3)
@@ -207,11 +207,11 @@ DO J=KBEGIN,KEND
       IF(IKK == 0) THEN
         IF (ZGG(JK) >= ZCRIT) THEN
           IJ=JK-1
-          9999 continue
-          if(zg(IJ)-zg(JK) < PPZDMIN.and.IJ >= 2)then
+          9999 CONTINUE
+          IF(ZG(IJ)-ZG(JK) < PPZDMIN.AND.IJ >= 2)THEN
             IJ=IJ-1
-            goto 9999
-          endif
+            GOTO 9999
+          ENDIF
           ZD2=ZG(IJ)-ZG(JK)
           ZG2=(ZTP(IJ)-ZTP(JK))/ZD2
           IF(ZG2 >= ZCRIT) THEN
@@ -291,13 +291,13 @@ DO J=KBEGIN,KEND
 
   ENDDO
 
-  if(ZFFMAX(INDI) >= PPJET_SEUIL.and.&
-     & ZG(max(inivmax(indi),1)) >= ZG(KMX)+2000._JPRB) then  
+  IF(ZFFMAX(INDI) >= PPJET_SEUIL.AND.&
+     & ZG(MAX(INIVMAX(INDI),1)) >= ZG(KMX)+2000._JPRB) THEN  
 
-    if(INIVMAX(INDI) <= 2.OR.INIVMAX(INDI) >= (KMX-1)) then
+    IF(INIVMAX(INDI) <= 2.OR.INIVMAX(INDI) >= (KMX-1)) THEN
       ZFMAXJ=ZFFMAX(INDI)
       PJET(J)=ZNIV(INIVMAX(INDI))
-    else
+    ELSE
       INIV0=INIVMAX(INDI)-2
       INIV1=INIVMAX(INDI)-1
       INIV2=INIVMAX(INDI)
@@ -344,12 +344,12 @@ DO J=KBEGIN,KEND
         ZFMAXJ=ZF1
         PJET(J)=ZP1
 
-        if(ZF1 < ZFF(INIV2).OR.ABS(ZP1-ZNIV(INIV2)) > PPDIFF) then
-          if(ABS(ZP2-ZNIV(INIV2)) <= PPDIFF.AND.ZF2 >= ZFF(INIV2)) then
+        IF(ZF1 < ZFF(INIV2).OR.ABS(ZP1-ZNIV(INIV2)) > PPDIFF) THEN
+          IF(ABS(ZP2-ZNIV(INIV2)) <= PPDIFF.AND.ZF2 >= ZFF(INIV2)) THEN
             ZFMAXJ=ZF2
             PJET(J)=ZP2
-          endif
-        endif
+          ENDIF
+        ENDIF
 
         IF(PJET(J) > ZNIV(INIV3).OR.&
            & PJET(J) < ZNIV(INIV0).OR.&
@@ -374,12 +374,12 @@ DO J=KBEGIN,KEND
 
         ZFMAXJ=ZF3
         PJET(J)=ZP3
-        if(ZF3 < ZFF(INIV2).OR.ABS(ZP3-ZNIV(INIV2)) > PPDIFF) then
-          if(ABS(ZP4-ZNIV(INIV2)) <= PPDIFF.AND.ZF4 >= ZFF(INIV2)) then
+        IF(ZF3 < ZFF(INIV2).OR.ABS(ZP3-ZNIV(INIV2)) > PPDIFF) THEN
+          IF(ABS(ZP4-ZNIV(INIV2)) <= PPDIFF.AND.ZF4 >= ZFF(INIV2)) THEN
             ZFMAXJ=ZF4
             PJET(J)=ZP4
-          endif
-        endif
+          ENDIF
+        ENDIF
 
         IF(PJET(J) > ZNIV(INIV3).OR.&
            & PJET(J) < ZNIV(INIV0).OR.&
@@ -417,15 +417,15 @@ DO J=KBEGIN,KEND
           ZFMAXJ=ZFF(INIVMAX(INDI))
         ENDIF
 
-        if(ZPPLSQ > ZNIV(INIV3).OR.&
+        IF(ZPPLSQ > ZNIV(INIV3).OR.&
            & ZPPLSQ < ZNIV(INIV1).OR.&
            & ZFMAXJ < ZFF(INIV2).OR.&
-           & ZFMAXJ > (1.5_JPRB*ZFF(INIV2))) then  
+           & ZFMAXJ > (1.5_JPRB*ZFF(INIV2))) THEN  
           ZFMAXJ=ZFF(INIVMAX(INDI))
           PJET(J)=ZNIV(INIVMAX(INDI))
-        else
+        ELSE
           PJET(J)=ZPPLSQ
-        endif
+        ENDIF
 
       ENDIF
 
@@ -454,20 +454,20 @@ DO J=KBEGIN,KEND
           ZFMAXJ=ZYY(2)
         ENDIF
 
-        if(ZPPLSQ2 > ZNIV(INIV3).OR.&
+        IF(ZPPLSQ2 > ZNIV(INIV3).OR.&
            & ZPPLSQ2 < ZNIV(INIV1).OR.&
            & ZFMAXJ < ZFF(INIV2).OR.&
-           & ZFMAXJ > (1.5_JPRB*ZFF(INIV2))) then  
+           & ZFMAXJ > (1.5_JPRB*ZFF(INIV2))) THEN  
           ZFMAXJ=ZFF(INIVMAX(INDI))
           PJET(J)=ZNIV(INIVMAX(INDI))
-        else
+        ELSE
           PJET(J)=ZPPLSQ2
-        endif
+        ENDIF
 
       ENDIF
 
 ! *************
-    endif
+    ENDIF
 
 !***********
 !  WE TRANSFORM THE RESULTS INTO ZONAL AND MERIDIONAL COMPONENTS

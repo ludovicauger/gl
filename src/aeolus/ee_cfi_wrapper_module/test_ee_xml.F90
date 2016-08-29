@@ -15,6 +15,7 @@ program test_ee_xml
   !     05-Nov-2007  J. de Kloe   added xml_tree_set_namespace
   !     16-Jan-2008  J. de Kloe   phase out integer kind i_ 
   !     13-Jan-2011  J. de Kloe   import program_abort from Logging
+  !     02-Dec-2014  J. de Kloe   add a test for xml_tree_set_schema_version
   !
   !  #]
   !  #[ Modules used
@@ -35,6 +36,7 @@ program test_ee_xml
   character(len=max_str_len) :: attr_value
 !  character(len=max_str_len) :: xml_schema_ref
   character(len=max_str_len) :: xml_namespace_uri
+  character(len=max_str_len) :: schemaversion
 
   ! header items
   character(len=max_str_len) :: file_name        = "file_name_value"
@@ -52,7 +54,7 @@ program test_ee_xml
   character(len=max_str_len) :: creation_date    = "creation_date_value"
   !  #]
   !  #[ Initialisation
-  call Init_XML(error_flag) ! (ChoosenVerbosity=VerbosityWarn)
+  call Init_XML(error_flag) ! (debugoutput=.true.)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"Init_XML")
   !  #]
@@ -70,7 +72,7 @@ program test_ee_xml
        call program_abort(error_flag,"xml_tree_create_root")
 
   print *,"... Setting namespace ..."
-  xml_namespace_uri="http://www.esa.int/schemas/ae/AUX_MET_12_01.01" 
+  xml_namespace_uri="http://www.esa.int/schemas/ae/AUX_MET_12" 
   call xml_tree_set_namespace(xml_tree, xml_namespace_uri, error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"xml_tree_set_namespace")
@@ -81,6 +83,18 @@ program test_ee_xml
                               xml_scope_name="xsi")
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"xml_tree_set_namespace")
+
+  schemaversion = "01.01"
+  call xml_tree_set_schema_version(xml_tree, schemaversion, error_flag)
+  IF (error_flag .ne. no_error) &
+       call program_abort(error_flag,"xml_tree_set_schema_version")
+
+  schemaversion = "12.34"
+  call xml_tree_set_schema_version(xml_tree, schemaversion, error_flag, &
+                                   xml_scope_name="xsi")
+  IF (error_flag .ne. no_error) &
+       call program_abort(error_flag,"xml_tree_set_schema_version")
+
 
 !  print *,"... Setting Schema ..."
 !  xml_schema_ref = "Dummy_Schema.xsd"

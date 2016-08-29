@@ -12,17 +12,14 @@ PUBLIC
 LOGICAL :: LODB = .TRUE.
 INTEGER(KIND=JPIM)       , PARAMETER :: MDIDB = 2147483647
 INTEGER(KIND=JPIM)       , PARAMETER :: JPMAXTSLDB = JPXTSL
-INTEGER(KIND=JPIM), PRIVATE :: i
+INTEGER(KIND=JPIM), PRIVATE :: I
 INTEGER(KIND=JPIM), PARAMETER :: JPMAXSIMVIEWS = 24
-INTEGER(KIND=JPIM), parameter :: JPMAX_AUX_CASES = 5 ! How many ROBAUX<n> : ROBAUX1, ROBAUX2, ..., ROBAUX5
+INTEGER(KIND=JPIM), PARAMETER :: JPMAX_AUX_CASES = 5 ! How many ROBAUX<n> : ROBAUX1, ROBAUX2, ..., ROBAUX5
 INTEGER(KIND=JPIM), PARAMETER :: JP_MAXDESC = 10
 INTEGER(KIND=JPIM), PARAMETER :: JP_MAXDUPL = 16
 INTEGER(KIND=JPIM), PARAMETER :: JP_NUMAUX   = 9 ! Must be the same as $NUMAUX in odb/ddl/cma.h
 INTEGER(KIND=JPIM), PARAMETER :: JP_NUMDIAG  = 1 ! Must be the same as $NUMDIAG in odb/ddl/cma.h
 INTEGER(KIND=JPIM), PARAMETER :: JP_NUMTHBOX = 3 ! Must be the same as $NUMTHBOX in odb/ddl/cma.h
-INTEGER(KIND=JPIM), PARAMETER :: JP_NMWAVE_DIAG = 16 ! Must be the same as $NUMRAINTBDIAG in odb/ddl/cma.h 
-                                                     ! and 2 * NMWAVE_DIAG in ifs/module/parmwave.F90
-INTEGER(KIND=JPIM), PARAMETER :: JP_NMWAVE_P     = 3 ! Must be the same as $NUMRAINTBP in odb/ddl/cma.h 
 
 !*** Disable UNMAPDB-function
 LOGICAL :: LUNMAPDB_DO = .TRUE.
@@ -30,14 +27,14 @@ LOGICAL :: LUNMAPDB_DO = .TRUE.
 !***  Database handles
 INTEGER(KIND=JPIM),PARAMETER :: JPMAXSIMDB = 5   ! Max. no. of simultaneously opened DBs
 INTEGER(KIND=JPIM)           :: NUMSIMDB  =  0   ! No. of presently opened DBs
-INTEGER(KIND=JPIM) :: NHANDLEDB(JPMAXSIMDB) = (/( 0 , i=1,JPMAXSIMDB)/)
-INTEGER(KIND=JPIM) :: NPOOLSDB(JPMAXSIMDB)  = (/( 0 , i=1,JPMAXSIMDB)/)
+INTEGER(KIND=JPIM) :: NHANDLEDB(JPMAXSIMDB) = (/( 0 , I=1,JPMAXSIMDB)/)
+INTEGER(KIND=JPIM) :: NPOOLSDB(JPMAXSIMDB)  = (/( 0 , I=1,JPMAXSIMDB)/)
 CHARACTER(LEN= 20) :: COPENDB(JPMAXSIMDB)   = (/(' ', i=1,JPMAXSIMDB)/)
 CHARACTER(LEN= 20) :: CSTATUSDB(JPMAXSIMDB) = (/(' ', i=1,JPMAXSIMDB)/)
 
 !***  For each thread
-INTEGER(KIND=JPIM), allocatable :: nactivedb(:) ! Index to NHANDLEDB() for active DB
-CHARACTER(LEN= 20), allocatable :: cactivedb(:) ! Say 'ECMA' or 'CCMA'
+INTEGER(KIND=JPIM), ALLOCATABLE :: NACTIVEDB(:) ! Index to NHANDLEDB() for active DB
+CHARACTER(LEN= 20), ALLOCATABLE :: CACTIVEDB(:) ! Say 'ECMA' or 'CCMA'
 
 !***  Miscellaneous
 LOGICAL :: L_DEBUG   = .FALSE.
@@ -47,16 +44,16 @@ LOGICAL :: L_CANALT  = .FALSE.
 LOGICAL :: L_SETACTIVE   = .FALSE.   ! when true it will set data to active if true_obsvalue!=obsvalue (for averaging) 
                                      ! This allows to use obsort SQLs request to shuffle from ECMA to CCMA
 
-TYPE robaux_t
+TYPE ROBAUX_T
 SEQUENCE
-REAL(KIND=JPRB), pointer :: robaux(:,:)
-END TYPE robaux_t
+REAL(KIND=JPRB), POINTER :: ROBAUX(:,:)
+END TYPE ROBAUX_T
 
-TYPE yomdb_t
+TYPE YOMDB_T
 SEQUENCE
 #include "yomdb_vars.h"
-END TYPE yomdb_t
+END TYPE YOMDB_T
 
-TYPE(yomdb_t), allocatable :: o_(:)
+TYPE(YOMDB_T), ALLOCATABLE :: O_(:)
 
 END MODULE YOMDB

@@ -66,14 +66,32 @@ IOgetattr(IOstuff *iostuff)
       
       while ( p ) {
 	int nproc = 0;
+   char table_name[100];
+   table_name[0]=0;
+   
 	env = IOresolve_env(p->filename);
 
-	if (IOstrequ(env,p->maxproc,iostuff->logical_name,&nproc)) {
+	if (IOstrequ(env,iostuff->logical_name,&nproc,table_name,p->fromproc,p->toproc)) {
+
 	  int j;
-
+     int table_name_set = (strlen(table_name)!=0) ? 1 : 0;
 	  FREE(env);
-	  env = (nproc > 0) ? IOstrdup_fmt(p->aliasname, nproc) : STRDUP(p->aliasname);
-
+     if (nproc > 0) {
+      if (table_name_set) {
+        env = IOstrdup_fmt2(p->aliasname, nproc, table_name);
+      }
+      else {
+        env = IOstrdup_fmt(p->aliasname, nproc);
+      }
+     } // nproc > 0
+     else { // nproc not set
+      if (table_name_set) {
+        env = IOstrdup_fmt3(p->aliasname, table_name);
+      }
+      else {
+        env = STRDUP(p->aliasname);
+      } 
+     }
 	  iostuff->leading_part = IOresolve_env(env);
 	  FREE(env);
 	  

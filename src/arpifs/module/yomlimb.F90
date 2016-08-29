@@ -66,58 +66,67 @@ LOGICAL            :: LQTAN_PRES ! Use tangent pressures?
 
 
 ! Define table for administration of sat-ID, sensor and codetype...
-TYPE y_limbgrp_t
- INTEGER(KIND=JPIM)         :: bufrsatid          ! BUFR Satellite Identifier
- INTEGER(KIND=JPIM)         :: codetype           ! Obs codetype (as in ODB)
- INTEGER(KIND=JPIM)         :: sensor             ! Sensor used by RTLIMB
- INTEGER(KIND=JPIM)         :: satgroup           ! Satellite data group number
- INTEGER(KIND=JPIM)         :: rtid               ! SatID used by RTLIMB
- INTEGER(KIND=JPIM)         :: rtseries           ! Series/platform
- INTEGER(KIND=JPIM)         :: rtcoef_pos         ! Pointer to RT-coefficients
- INTEGER(KIND=JPIM)         :: nlsat              ! Number of levels used in RT model
- REAL(KIND=JPRB), POINTER   :: radpre(:)          ! Pressure levels used in RT model
- REAL(KIND=JPRB), POINTER   :: tminrt(:)          ! Limit profiles for 
- REAL(KIND=JPRB), POINTER   :: tmaxrt(:)          ! validity of RT coefficients
- REAL(KIND=JPRB), POINTER   :: qminrt(:)
- REAL(KIND=JPRB), POINTER   :: qmaxrt(:)
- REAL(KIND=JPRB), POINTER   :: o3minrt(:)
- REAL(KIND=JPRB), POINTER   :: o3maxrt(:)
- INTEGER(KIND=JPIM)         :: nmxchan            ! Number of channels in coef structure
- INTEGER(KIND=JPIM), POINTER:: ivalchan(:)        ! List of valid channel numbers
-END TYPE y_limbgrp_t
+TYPE Y_LIMBGRP_T
+ INTEGER(KIND=JPIM)         :: BUFRSATID          ! BUFR Satellite Identifier
+ INTEGER(KIND=JPIM)         :: CODETYPE           ! Obs codetype (as in ODB)
+ INTEGER(KIND=JPIM)         :: SENSOR             ! Sensor used by RTLIMB
+ INTEGER(KIND=JPIM)         :: SATGROUP           ! Satellite data group number
+ INTEGER(KIND=JPIM)         :: RTID               ! SatID used by RTLIMB
+ INTEGER(KIND=JPIM)         :: RTSERIES           ! Series/platform
+ INTEGER(KIND=JPIM)         :: RTCOEF_POS         ! Pointer to RT-coefficients
+ INTEGER(KIND=JPIM)         :: NLSAT              ! Number of levels used in RT model
+ REAL(KIND=JPRB), POINTER   :: RADPRE(:)          ! Pressure levels used in RT model
+ REAL(KIND=JPRB), POINTER   :: TMINRT(:)          ! Limit profiles for 
+ REAL(KIND=JPRB), POINTER   :: TMAXRT(:)          ! validity of RT coefficients
+ REAL(KIND=JPRB), POINTER   :: QMINRT(:)
+ REAL(KIND=JPRB), POINTER   :: QMAXRT(:)
+ REAL(KIND=JPRB), POINTER   :: O3MINRT(:)
+ REAL(KIND=JPRB), POINTER   :: O3MAXRT(:)
+ INTEGER(KIND=JPIM)         :: NMXCHAN            ! Number of channels in coef structure
+ INTEGER(KIND=JPIM), POINTER:: IVALCHAN(:)        ! List of valid channel numbers
+END TYPE Y_LIMBGRP_T
 
-TYPE(y_limbgrp_t), ALLOCATABLE, TARGET :: Y_LIMBGRP_TABLE(:)  ! Limb data group admin table
+TYPE(Y_LIMBGRP_T), ALLOCATABLE, TARGET :: Y_LIMBGRP_TABLE(:)  ! Limb data group admin table
 
-TYPE y_limb_chan_sel_t
+TYPE Y_LIMB_CHAN_SEL_T
  ! channel selection structure for limb sounding
- LOGICAL                  :: active         ! Use channel selection?
- CHARACTER(Len=256)       :: file           ! Name of channel selection file
- INTEGER(Kind=jpim)       :: nchan          ! Number of selected channels
- INTEGER(Kind=jpim)       :: nheight        ! Number of heights used for mask
- REAL(Kind=jprb), Pointer :: wno(:)         ! Selected wavenumbers 
- REAL(Kind=jprb), Pointer :: msk_heights(:) ! Height borders for mask
- LOGICAL, Pointer         :: msk(:,:)       ! Mask
- REAL(Kind=jprb), Pointer :: height_low(:)  ! Lowest height
- REAL(Kind=jprb), Pointer :: height_up(:)   ! Heighest height     
-END TYPE y_limb_chan_sel_t
+ LOGICAL                  :: ACTIVE         ! Use channel selection?
+ CHARACTER(LEN=256)       :: FILE           ! Name of channel selection file
+ INTEGER(KIND=JPIM)       :: NCHAN          ! Number of selected channels
+ INTEGER(KIND=JPIM)       :: NHEIGHT        ! Number of heights used for mask
+ REAL(KIND=JPRB), POINTER :: WNO(:)         ! Selected wavenumbers 
+ REAL(KIND=JPRB), POINTER :: MSK_HEIGHTS(:) ! Height borders for mask
+ LOGICAL, POINTER         :: MSK(:,:)       ! Mask
+ REAL(KIND=JPRB), POINTER :: HEIGHT_LOW(:)  ! Lowest height
+ REAL(KIND=JPRB), POINTER :: HEIGHT_UP(:)   ! Heighest height     
+END TYPE Y_LIMB_CHAN_SEL_T
 
-TYPE(y_limb_chan_sel_t), ALLOCATABLE, TARGET  :: Y_LIMB_CHAN_SEL(:) ! Channel selection 
+TYPE(Y_LIMB_CHAN_SEL_T), ALLOCATABLE, TARGET  :: Y_LIMB_CHAN_SEL(:) ! Channel selection 
 
 
 ! for setting up 2d plane
 
 
-REAL(KIND=JPRB), PARAMETER :: dtheta = 6.27844E-3_JPRB ! T511 in Radians
-!REAL(KIND=JPRB), PARAMETER :: dtheta = 0.01976042_JPRB  ! 125 km in radians
-REAL(KIND=JPRB), PARAMETER :: RINT_HEIGHT = 1.0E4_JPRB
+REAL(KIND=JPRB), PARAMETER :: DTHETA = 6.27844E-3_JPRB ! T511 in Radians
+REAL(KIND=JPRB), PARAMETER :: DN_DX_MAX = 0.157_JPRB ! setting the maxiumin N gradients
 
+! 2D bending angle computation SBH Sept 19, 2013
+
+REAL(KIND=JPRB), PARAMETER :: ZED_2D_TRAJ = 5.0E5_JPRB
+REAL(KIND=JPRB), PARAMETER :: ZED_2D_MIN  = 5.0E5_JPRB
+
+INTEGER(KIND=JPIM), PARAMETER :: INUM_TRAJ   = 31
+INTEGER(KIND=JPIM), PARAMETER :: ISPLIT_TRAJ = 8
+INTEGER(KIND=JPIM), PARAMETER :: ISPLIT_MIN  = 8
+INTEGER(KIND=JPIM), PARAMETER :: NGPS_GROUP  = 11
+
+REAL(KIND=JPRB), PARAMETER :: RINT_HEIGHT = 1.0E4_JPRB
 
 ! radius of curvature values sbh 5-3-2013
 
 REAL(KIND=JPRB), PARAMETER :: ROC_MAX = 6.6E6_JPRB
 REAL(KIND=JPRB), PARAMETER :: ROC_MIN = 6.2E6_JPRB
 REAL(KIND=JPRB), PARAMETER :: RUNDUL_MAX = 1.5E2_JPRB
-
 
 ! SBH 7-4-2006
 

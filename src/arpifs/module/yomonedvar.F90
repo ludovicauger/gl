@@ -1,66 +1,66 @@
-module yomonedvar
+MODULE YOMONEDVAR
       
-use parkind1  , only: jpim, jprb
-use paronedvar, only: npred_bias, nmax_satsens, nmax_channels
+USE PARKIND1  , ONLY: JPIM, JPRB
+USE PARONEDVAR, ONLY: NPRED_BIAS, NMAX_SATSENS, NMAX_CHANNELS
 
-implicit none
+IMPLICIT NONE
 
-save
+SAVE
 
-real (kind=jprb), allocatable:: rcor_t (:,:)         ! B for T
-real (kind=jprb), allocatable:: rcor_q (:,:)         ! B for q
+REAL (KIND=JPRB), ALLOCATABLE:: RCOR_T (:,:)         ! B for T
+REAL (KIND=JPRB), ALLOCATABLE:: RCOR_Q (:,:)         ! B for q
           
-real    (kind=jprb) :: rlimit_sf                     ! snow fraction limit        []
-real    (kind=jprb) :: rlimit_an_dep                 ! AN-departure growth limit  []
-real    (kind=jprb) :: rlimit_inc                    ! TCWV increment check limit []
-real    (kind=jprb) :: rlimit_lat_1dv                ! upper sin(latitude) limit  []
-real    (kind=jprb) :: rlimit_sd_1dv                 ! search distance limit      [m]
-real    (kind=jprb) :: rconvergence                  ! convergence target         []
-real    (kind=jprb) :: repsg_max                     ! convergence limit          []
+REAL    (KIND=JPRB) :: RLIMIT_SF                     ! snow fraction limit        []
+REAL    (KIND=JPRB) :: RLIMIT_AN_DEP                 ! AN-departure growth limit  []
+REAL    (KIND=JPRB) :: RLIMIT_INC                    ! TCWV increment check limit []
+REAL    (KIND=JPRB) :: RLIMIT_LAT_1DV                ! upper sin(latitude) limit  []
+REAL    (KIND=JPRB) :: RLIMIT_SD_1DV                 ! search distance limit      [m]
+REAL    (KIND=JPRB) :: RCONVERGENCE                  ! convergence target         []
+REAL    (KIND=JPRB) :: REPSG_MAX                     ! convergence limit          []
 
 ! TB limit (in K) beyond which instrument errors are considered
 ! to indicate a non-assimilated channel. 
-real    (kind=jprb) :: rlimit_err ! [K]
+REAL    (KIND=JPRB) :: RLIMIT_ERR ! [K]
  
-real    (kind=jprb) :: rsig_uv10                     ! Assumed 10m wind BG err std. dev.[m/s^1]
-real    (kind=jprb) :: ran_err                       ! AN error fraction of BG error for TCWV
-integer (kind=jpim) :: n_satsens                     ! Number of sensors used in 1dvar
-logical :: lerain_anerr, lerain_lintest, lerain_adjtest, lerain_lb, lerain_clearsky
+REAL    (KIND=JPRB) :: RSIG_UV10                     ! Assumed 10m wind BG err std. dev.[m/s^1]
+REAL    (KIND=JPRB) :: RAN_ERR                       ! AN error fraction of BG error for TCWV
+INTEGER (KIND=JPIM) :: N_SATSENS                     ! Number of sensors used in 1dvar
+LOGICAL :: LERAIN_ANERR, LERAIN_LINTEST, LERAIN_ADJTEST, LERAIN_LB, LERAIN_CLEARSKY
 
-type onedvar_ids
-  integer (kind=jpim) :: bufr_id   ! satellite buffer ID e.g., 241=F08, 249=SSMIS, etc.
-  integer (kind=jpim) :: satseries ! satellite series number.  e.g., NOAA=1, DMSP=2, etc.
-  integer (kind=jpim) :: satid     ! satellite platform ID.  e.g. NOAA-17=17, F-15=15.
-  integer (kind=jpim) :: sensid    ! Sensor ID.  e.g., SSMI=6, TMI=9, AMSUA=3.
-  integer (kind=jpim) :: nchannels ! No of channels on sensor.  E.g., SSMI=7, AMSUB=5.
-  integer (kind=jpim) :: stream1d  ! Which 1DVar obs stream to use for this sensor     
-  real    (kind=jprb) :: robs_err  (nmax_channels) ! 1sigma error for each channel, O+F
-  real    (kind=jprb) :: rlimit_dep (nmax_channels) ! FG departure limit
-  real    (kind=jprb) :: robs_bias (nmax_channels,0:npred_bias) ! bias correction coefficients
-  real    (kind=jprb) :: zenangle  ! Zenith Angle (degrees) for sensor
-end type onedvar_ids
+TYPE ONEDVAR_IDS
+  INTEGER (KIND=JPIM) :: BUFR_ID   ! satellite buffer ID e.g., 241=F08, 249=SSMIS, etc.
+  INTEGER (KIND=JPIM) :: SATSERIES ! satellite series number.  e.g., NOAA=1, DMSP=2, etc.
+  INTEGER (KIND=JPIM) :: SATID     ! satellite platform ID.  e.g. NOAA-17=17, F-15=15.
+  INTEGER (KIND=JPIM) :: SENSID    ! Sensor ID.  e.g., SSMI=6, TMI=9, AMSUA=3.
+  INTEGER (KIND=JPIM) :: NCHANNELS ! No of channels on sensor.  E.g., SSMI=7, AMSUB=5.
+  INTEGER (KIND=JPIM) :: STREAM1D  ! Which 1DVar obs stream to use for this sensor     
+  REAL    (KIND=JPRB) :: ROBS_ERR  (NMAX_CHANNELS) ! 1sigma error for each channel, O+F
+  REAL    (KIND=JPRB) :: RLIMIT_DEP (NMAX_CHANNELS) ! FG departure limit
+  REAL    (KIND=JPRB) :: ROBS_BIAS (NMAX_CHANNELS,0:NPRED_BIAS) ! bias correction coefficients
+  REAL    (KIND=JPRB) :: ZENANGLE  ! Zenith Angle (degrees) for sensor
+END TYPE ONEDVAR_IDS
 
-type (onedvar_ids) :: onedvar_id (nmax_satsens)  ! Sensor Information Array
+TYPE (ONEDVAR_IDS) :: ONEDVAR_ID (NMAX_SATSENS)  ! Sensor Information Array
 
 ! 1DVar streams: Each stream may be separately turned active or passive
 ! and may use a combination of different sensors and satellites
 
 ! The number of streams
-integer (kind=jpim) :: stream1d_num
+INTEGER (KIND=JPIM) :: STREAM1D_NUM
 
 ! What to do with each stream?
-integer (kind=jpim) :: stream1d_mode (nmax_satsens)
+INTEGER (KIND=JPIM) :: STREAM1D_MODE (NMAX_SATSENS)
 
 ! Actively retrieved in 1D-Var and passed to 4D-Var as good obs:
-integer (kind=jpim), parameter :: stream1d_active = 1
+INTEGER (KIND=JPIM), PARAMETER :: STREAM1D_ACTIVE = 1
  
 ! Use 1D-Var for passive monitoring only:
-integer (kind=jpim), parameter :: stream1d_passive = 0
+INTEGER (KIND=JPIM), PARAMETER :: STREAM1D_PASSIVE = 0
 
 ! 1DVAR status code bitfield. 0 (no bits set) indicates a succesful retrieval. 
 ! Any of the following bits set indicate failure or monitoring-only observations
-integer (kind=jpim), parameter :: &
- & ifail_no_grid_pt    = 0 , & ! Observation has no matching grid point (obs space only)
+INTEGER (KIND=JPIM), PARAMETER :: &
+ & IFAIL_NO_GRID_PT    = 0 , & ! Observation has no matching grid point (obs space only)
  & ifail_clear         = 1 , & ! Obs neither rainy nor cloudy
  & ifail_land          = 2 , & ! Land
  & ifail_fg_t_q        = 3 , & ! FG T or q profile outside bounds
@@ -83,4 +83,4 @@ integer (kind=jpim), parameter :: &
  & ifail_tsfc_ice      = 20, & ! Tsfc < 275K or sea-ice
  & ifail_obs_tb_bounds = 21    ! Obs Tb outside bounds
 
-end module yomonedvar
+END MODULE YOMONEDVAR

@@ -1,5 +1,5 @@
 !OPTIONS NODOUBLE
-program ddhr
+PROGRAM DDHR
 ! --------------------------------------------------------------------------
 ! **** *DDHR* Renseignements sur le type de fichier de DDH.
 ! --------------------------------------------------------------------------
@@ -23,7 +23,7 @@ program ddhr
 ! 94-10-27, J.M. Piriou: adaptation au calcul sur lfa.
 !
 ! --------------------------------------------------------------------------
-implicit none
+IMPLICIT NONE
 CHARACTER*200 :: CLARG
 CHARACTER*200 :: CLART
 CHARACTER*200 :: CLECH
@@ -87,7 +87,7 @@ LOGICAL :: LLNNN
 LOGICAL :: LLTOUT
 LOGICAL :: LLTYPE
 LOGICAL :: LLVAR
-REAL(KIND=8) :: z180,zm180
+REAL(KIND=8) :: Z180,ZM180
 REAL(KIND=8) :: ZANR
 REAL(KIND=8) :: ZCONRD
 REAL(KIND=8) :: ZDATECOU
@@ -123,253 +123,253 @@ LOGICAL :: LGRENS
 
 #include "ddhpar.h"
 #include "ddht_yom_ent.h"
-character*200 clnamx
-character*200 clficddh(jparg) ! nom des fichiers de DDH d'entrée.
-INTEGER(KIND=4) idatef(11)
-INTEGER(KIND=4) idocfi(17)
-REAL(KIND=8) zdocd(11)
-REAL(KIND=8) zvpp0(jpprod)
-REAL(KIND=8) zpres(jplev)
-iarg=iargc() ! nombre d'arguments.
-if(iarg == 0) then
+CHARACTER*200 CLNAMX
+CHARACTER*200 CLFICDDH(JPARG) ! nom des fichiers de DDH d'entrée.
+INTEGER(KIND=4) IDATEF(11)
+INTEGER(KIND=4) IDOCFI(17)
+REAL(KIND=8) ZDOCD(11)
+REAL(KIND=8) ZVPP0(JPPROD)
+REAL(KIND=8) ZPRES(JPLEV)
+IARG=IARGC() ! nombre d'arguments.
+IF(IARG == 0) THEN
     ! L'utilisateur n'a tape aucun argument.
-    write(*,fmt='(a)') ' '
-    write(*,fmt='(a)') 'Renseignements sur un(plusieurs) fichier(s) de DDH-LFA.'
-    write(*,fmt='(a)') ' '
-    write(*,fmt='(a)') 'Utilisation: ddhr [-i] [-b] [-bq] [-bm] [-bj] &
+    WRITE(*,FMT='(a)') ' '
+    WRITE(*,FMT='(a)') 'Renseignements sur un(plusieurs) fichier(s) de DDH-LFA.'
+    WRITE(*,FMT='(a)') ' '
+    WRITE(*,FMT='(a)') 'Utilisation: ddhr [-i] [-b] [-bq] [-bm] [-bj] &
          &[-be] [-ech2] [-e] [-es] [-ej] [-eh] [-ep] [-var] [-d] [-dc] [-ddd] &
          &[-n] [-nnn] [-g] F1 [F2 ... Fn]'
-    write(*,fmt='(a)') ' '
-    write(*,fmt='(a)') 'avec'
-    write(*,fmt='(a)') '    F1 [F2 ... Fn] nom du(des) fichier(s) de DDH.'
-    write(*,fmt='(a)') '    -i sortie de l''indice de l''expérience du fichier (4 caractères).'
-    write(*,fmt='(a)') '    -b sortie de la base du fichier au format AAAA-MM-QQ-HH:MM.'
-    write(*,fmt='(a)') '    -bs sortie de la base du fichier au format AAAAMMQQ.'
-    write(*,fmt='(a)') '    -bq sortie de la base du fichier, donnée par son quantième de l''année.'
-    write(*,fmt='(a)') '    -bm sortie de la base du fichier, donnée par son mois réel: MM+(QQ-1)/31.'
-    write(*,fmt='(a)') '    -ba sortie de la base du fichier, donnée par son année réelle:'
-    write(*,fmt='(a)') '        AAAA + (MM-1)/12. + (QQ-1)/365.2425 + HH/8765.82 + MM/525949.2.'
-    write(*,fmt='(a)') '    -be sortie de la base et de l''échéance du fichier.'
-    write(*,fmt='(a)') '    -bjAAAAMMQQ sortie de la base en jours depuis une date donnée.'
-    write(*,fmt='(a)') '        La date est alors à fournir au format AAAAMMQQ ci-dessus.'
-    write(*,fmt='(a)') '    -ech2 si on veut que la base utilisée ci-dessus soit celle "moyenne" de la prévision,'
-    write(*,fmt='(a)') '          i.e. base+(échéance du fichier)/2.'
-    write(*,fmt='(a)') '    -e sortie de l''échéance du fichier en jours en mode texte.'
-    write(*,fmt='(a)') '    -es sortie de l''échéance du fichier en secondes.'
-    write(*,fmt='(a)') '    -ep sortie de l''échéance du fichier en pas de temps.'
-    write(*,fmt='(a)') '    -eh sortie de l''échéance du fichier en heures,'
-    write(*,fmt='(a)') '        arrondie à l''entier le plus proche.'
-    write(*,fmt='(a)') '    -ej sortie de l''échéance du fichier en jours.'
-    write(*,fmt='(a)') '    -var si on veut que les échéances ci-dessus soient celles des variables (ECHEANCEDV).'
-    write(*,fmt='(a)') '         Par défaut l''écheance utilisée est celle de la prévision (ECHEANCE).'
-    write(*,fmt='(a)') '    -d   domaines: sortie de leur nombre.'
-    write(*,fmt='(a)') '    -dc  domaines: renseignements en clair sur chacun.'
-    write(*,fmt='(a)') '    -ddd domaines: tracé de ces domaines sur fichier type "dd".'
-    write(*,fmt='(a)') '    -n sortie du nombre de niveaux du fichier.'
-    write(*,fmt='(a)') '    -nnn sortie de la courbe p=f(niveaux) en moyenne sur tous les domaines.'
-    write(*,fmt='(a)') '    -g grille (i.e. domaines + niveaux) du fichier.'
-    write(*,fmt='(a)') '    -type: fournit lfa sur output standard si le fichier est lfa, NON_lfa sinon.'
-    stop
-endif
+    WRITE(*,FMT='(a)') ' '
+    WRITE(*,FMT='(a)') 'avec'
+    WRITE(*,FMT='(a)') '    F1 [F2 ... Fn] nom du(des) fichier(s) de DDH.'
+    WRITE(*,FMT='(a)') '    -i sortie de l''indice de l''expérience du fichier (4 caractères).'
+    WRITE(*,FMT='(a)') '    -b sortie de la base du fichier au format AAAA-MM-QQ-HH:MM.'
+    WRITE(*,FMT='(a)') '    -bs sortie de la base du fichier au format AAAAMMQQ.'
+    WRITE(*,FMT='(a)') '    -bq sortie de la base du fichier, donnée par son quantième de l''année.'
+    WRITE(*,FMT='(a)') '    -bm sortie de la base du fichier, donnée par son mois réel: MM+(QQ-1)/31.'
+    WRITE(*,FMT='(a)') '    -ba sortie de la base du fichier, donnée par son année réelle:'
+    WRITE(*,FMT='(a)') '        AAAA + (MM-1)/12. + (QQ-1)/365.2425 + HH/8765.82 + MM/525949.2.'
+    WRITE(*,FMT='(a)') '    -be sortie de la base et de l''échéance du fichier.'
+    WRITE(*,FMT='(a)') '    -bjAAAAMMQQ sortie de la base en jours depuis une date donnée.'
+    WRITE(*,FMT='(a)') '        La date est alors à fournir au format AAAAMMQQ ci-dessus.'
+    WRITE(*,FMT='(a)') '    -ech2 si on veut que la base utilisée ci-dessus soit celle "moyenne" de la prévision,'
+    WRITE(*,FMT='(a)') '          i.e. base+(échéance du fichier)/2.'
+    WRITE(*,FMT='(a)') '    -e sortie de l''échéance du fichier en jours en mode texte.'
+    WRITE(*,FMT='(a)') '    -es sortie de l''échéance du fichier en secondes.'
+    WRITE(*,FMT='(a)') '    -ep sortie de l''échéance du fichier en pas de temps.'
+    WRITE(*,FMT='(a)') '    -eh sortie de l''échéance du fichier en heures,'
+    WRITE(*,FMT='(a)') '        arrondie à l''entier le plus proche.'
+    WRITE(*,FMT='(a)') '    -ej sortie de l''échéance du fichier en jours.'
+    WRITE(*,FMT='(a)') '    -var si on veut que les échéances ci-dessus soient celles des variables (ECHEANCEDV).'
+    WRITE(*,FMT='(a)') '         Par défaut l''écheance utilisée est celle de la prévision (ECHEANCE).'
+    WRITE(*,FMT='(a)') '    -d   domaines: sortie de leur nombre.'
+    WRITE(*,FMT='(a)') '    -dc  domaines: renseignements en clair sur chacun.'
+    WRITE(*,FMT='(a)') '    -ddd domaines: tracé de ces domaines sur fichier type "dd".'
+    WRITE(*,FMT='(a)') '    -n sortie du nombre de niveaux du fichier.'
+    WRITE(*,FMT='(a)') '    -nnn sortie de la courbe p=f(niveaux) en moyenne sur tous les domaines.'
+    WRITE(*,FMT='(a)') '    -g grille (i.e. domaines + niveaux) du fichier.'
+    WRITE(*,FMT='(a)') '    -type: fournit lfa sur output standard si le fichier est lfa, NON_lfa sinon.'
+    STOP
+ENDIF
 !
 ! Initialisation par défaut.
 !
-lli=.false.
-llb=.false.
-llbs=.false.
-llbq=.false.
-llbm=.false.
-llba=.false.
-llbj=.false.
-llbe=.false.
-llech2=.false.
-lle=.false.
-lles=.false.
-llej=.false.
-llep=.false.
-lleh=.false.
-lld=.false.
-lldc=.false.
-llddd=.false.
-lln=.false.
-llnnn=.false.
-llg=.false.
-lltype=.false.
-lltout=.true.
-clnfe='DZ.lfa'
-llvar=.false.
-ificddh=0 ! nombre de fichiers de DDH à traiter.
+LLI=.FALSE.
+LLB=.FALSE.
+LLBS=.FALSE.
+LLBQ=.FALSE.
+LLBM=.FALSE.
+LLBA=.FALSE.
+LLBJ=.FALSE.
+LLBE=.FALSE.
+LLECH2=.FALSE.
+LLE=.FALSE.
+LLES=.FALSE.
+LLEJ=.FALSE.
+LLEP=.FALSE.
+LLEH=.FALSE.
+LLD=.FALSE.
+LLDC=.FALSE.
+LLDDD=.FALSE.
+LLN=.FALSE.
+LLNNN=.FALSE.
+LLG=.FALSE.
+LLTYPE=.FALSE.
+LLTOUT=.TRUE.
+CLNFE='DZ.lfa'
+LLVAR=.FALSE.
+IFICDDH=0 ! nombre de fichiers de DDH à traiter.
 !
 ! Obtention des parametres d'entree par ligne de commande.
 !
-ierr=0
-do jarg=1,iarg
-    clarg=' '
-    call getargp(jarg,clarg)
-    ilarg=len_trim(clarg)
-    if(clarg(1:ilarg) == '-i') then
-        lli=.true.
-        lltout=.false.
-    elseif(clarg(1:ilarg) == '-b') then
-        llb=.true.
-        lltout=.false.
-    elseif(clarg(1:ilarg) == '-bs') then
-        llbs=.true.
-        lltout=.false.
-    elseif(clarg(1:ilarg) == '-bq') then
-        llbq=.true.
-        lltout=.false.
-    elseif(clarg(1:ilarg) == '-bm') then
-        llbm=.true.
-        lltout=.false.
-    elseif(clarg(1:ilarg) == '-ba') then
-        llba=.true.
-        lltout=.false.
-    elseif(clarg(1:3) == '-bj') then
-        llbj=.true.
-        read(clarg,fmt='(3x,i8)') idatebj
-        lltout=.false.
-    elseif(clarg(1:ilarg) == '-be') then
-        llbe=.true.
-        lltout=.false.
-    elseif(clarg(1:ilarg) == '-ech2') then
-        llech2=.true.
-        lltout=.false.
-    elseif(clarg(1:ilarg) == '-e') then
-        lle=.true.
-        lltout=.false.
-    elseif(clarg(1:ilarg) == '-es') then
-        lles=.true.
-        lltout=.false.
-    elseif(clarg(1:ilarg) == '-ej') then
-        llej=.true.
-        lltout=.false.
-    elseif(clarg(1:ilarg) == '-ep') then
-        llep=.true.
-        lltout=.false.
-    elseif(clarg(1:ilarg) == '-eh') then
-        lleh=.true.
-        lltout=.false.
-    elseif(clarg(1:ilarg) == '-d') then
-        lld=.true.
-        lltout=.false.
-    elseif(clarg(1:ilarg) == '-dc') then
-        lldc=.true.
-        lltout=.false.
-    elseif(clarg(1:ilarg) == '-ddd') then
-        llddd=.true.
-        lltout=.false.
-    elseif(clarg(1:ilarg) == '-n') then
-        lln=.true.
-        lltout=.false.
-    elseif(clarg(1:ilarg) == '-nnn') then
-        llnnn=.true.
-        lltout=.false.
-    elseif(clarg(1:ilarg) == '-g') then
-        llg=.true.
-        lltout=.false.
-    elseif(clarg(1:ilarg) == '-type') then
-        lltype=.true.
-        lltout=.false.
-    elseif(clarg(1:ilarg) == '-var') then
-        llvar=.true.
-    else
+IERR=0
+DO JARG=1,IARG
+    CLARG=' '
+    CALL GETARGP(JARG,CLARG)
+    ILARG=LEN_TRIM(CLARG)
+    IF(CLARG(1:ILARG) == '-i') THEN
+        LLI=.TRUE.
+        LLTOUT=.FALSE.
+    ELSEIF(CLARG(1:ILARG) == '-b') THEN
+        LLB=.TRUE.
+        LLTOUT=.FALSE.
+    ELSEIF(CLARG(1:ILARG) == '-bs') THEN
+        LLBS=.TRUE.
+        LLTOUT=.FALSE.
+    ELSEIF(CLARG(1:ILARG) == '-bq') THEN
+        LLBQ=.TRUE.
+        LLTOUT=.FALSE.
+    ELSEIF(CLARG(1:ILARG) == '-bm') THEN
+        LLBM=.TRUE.
+        LLTOUT=.FALSE.
+    ELSEIF(CLARG(1:ILARG) == '-ba') THEN
+        LLBA=.TRUE.
+        LLTOUT=.FALSE.
+    ELSEIF(CLARG(1:3) == '-bj') THEN
+        LLBJ=.TRUE.
+        READ(CLARG,FMT='(3x,i8)') IDATEBJ
+        LLTOUT=.FALSE.
+    ELSEIF(CLARG(1:ILARG) == '-be') THEN
+        LLBE=.TRUE.
+        LLTOUT=.FALSE.
+    ELSEIF(CLARG(1:ILARG) == '-ech2') THEN
+        LLECH2=.TRUE.
+        LLTOUT=.FALSE.
+    ELSEIF(CLARG(1:ILARG) == '-e') THEN
+        LLE=.TRUE.
+        LLTOUT=.FALSE.
+    ELSEIF(CLARG(1:ILARG) == '-es') THEN
+        LLES=.TRUE.
+        LLTOUT=.FALSE.
+    ELSEIF(CLARG(1:ILARG) == '-ej') THEN
+        LLEJ=.TRUE.
+        LLTOUT=.FALSE.
+    ELSEIF(CLARG(1:ILARG) == '-ep') THEN
+        LLEP=.TRUE.
+        LLTOUT=.FALSE.
+    ELSEIF(CLARG(1:ILARG) == '-eh') THEN
+        LLEH=.TRUE.
+        LLTOUT=.FALSE.
+    ELSEIF(CLARG(1:ILARG) == '-d') THEN
+        LLD=.TRUE.
+        LLTOUT=.FALSE.
+    ELSEIF(CLARG(1:ILARG) == '-dc') THEN
+        LLDC=.TRUE.
+        LLTOUT=.FALSE.
+    ELSEIF(CLARG(1:ILARG) == '-ddd') THEN
+        LLDDD=.TRUE.
+        LLTOUT=.FALSE.
+    ELSEIF(CLARG(1:ILARG) == '-n') THEN
+        LLN=.TRUE.
+        LLTOUT=.FALSE.
+    ELSEIF(CLARG(1:ILARG) == '-nnn') THEN
+        LLNNN=.TRUE.
+        LLTOUT=.FALSE.
+    ELSEIF(CLARG(1:ILARG) == '-g') THEN
+        LLG=.TRUE.
+        LLTOUT=.FALSE.
+    ELSEIF(CLARG(1:ILARG) == '-type') THEN
+        LLTYPE=.TRUE.
+        LLTOUT=.FALSE.
+    ELSEIF(CLARG(1:ILARG) == '-var') THEN
+        LLVAR=.TRUE.
+    ELSE
         !
         !-------------------------------------------------
         ! L'argument est un nom de fichier de DDH.
         !-------------------------------------------------
         !
-        ificddh=ificddh+1
-        if(ificddh > jparg) then
+        IFICDDH=IFICDDH+1
+        IF(IFICDDH > JPARG) THEN
             !
             ! On va déborder physiquement le tableau clficddh.
             !
-            print*,'DDHR/ERREUR: trop de fichiers d''entrée.'
-            print*,'Recompiler avec une valeur plus grande de jparg!...'
-            print*,jparg
-            stop 'call abort'
-        endif
-        clficddh(ificddh)=clarg(1:ilarg)
-    endif
-enddo
+            PRINT*,'DDHR/ERREUR: trop de fichiers d''entrée.'
+            PRINT*,'Recompiler avec une valeur plus grande de jparg!...'
+            PRINT*,JPARG
+            STOP 'call abort'
+        ENDIF
+        CLFICDDH(IFICDDH)=CLARG(1:ILARG)
+    ENDIF
+ENDDO
 !
 !-------------------------------------------------
 ! Constantes.
 !-------------------------------------------------
 !
-z180=180.
-zm180=-180.
+Z180=180.
+ZM180=-180.
 !
 ! -------------------------------------------------
 ! Boucle sur les ificddh fichiers de DDH à traiter.
 ! -------------------------------------------------
 !
-do jficddh=1,ificddh
-    clnfe=clficddh(jficddh)
-    if(lltout) then
-        print*,'------------------------------------------------------'
-        print*,'Fichier ',clnfe(1:index(clnfe,' ')-1)
-    endif
+DO JFICDDH=1,IFICDDH
+    CLNFE=CLFICDDH(JFICDDH)
+    IF(LLTOUT) THEN
+        PRINT*,'------------------------------------------------------'
+        PRINT*,'Fichier ',CLNFE(1:INDEX(CLNFE,' ')-1)
+    ENDIF
     !
     ! --------------------------------------------------------------------------
     ! **   Ouverture.
     !
-    iulent=14
-    if(lltype) then
+    IULENT=14
+    IF(LLTYPE) THEN
         !
         ! Teste si le fichier est bien lfa.
         !
-        call lfatest(iulent,clnfe,lllfa)
-        if(lllfa) then
-            write(*,fmt='(a)') 'lfa'
-        else
-            write(*,fmt='(a)') 'NON_lfa'
-        endif
-        stop
-    endif
-    call lfaouv(iulent,clnfe,'R')
+        CALL LFATEST(IULENT,CLNFE,LLLFA)
+        IF(LLLFA) THEN
+            WRITE(*,FMT='(a)') 'lfa'
+        ELSE
+            WRITE(*,FMT='(a)') 'NON_lfa'
+        ENDIF
+        STOP
+    ENDIF
+    CALL LFAOUV(IULENT,CLNFE,'R')
     !
     ! --------------------------------------------------------------------------
     ! **   Lecture des articles de documentation.
     !
     ! Lecture du premier article: indice en 4 lettres de l'experience.
     !
-    call lfalecc(iulent,'INDICE EXPERIENCE',1,clnamx,ilong,ierr)
+    CALL LFALECC(IULENT,'INDICE EXPERIENCE',1,CLNAMX,ILONG,IERR)
     !
     ! DATE.
     !
-    call lfaleci(iulent,'DATE',11,idatef,ilong,ierr)
+    CALL LFALECI(IULENT,'DATE',11,IDATEF,ILONG,IERR)
     !
     ! DOCFICHIER.
     !
-    call lfaleci(iulent,'DOCFICHIER',17,idocfi,ilong,ierr)
-    idom=idocfi(15) ! nombre de domaines.
-    ilev=idocfi(6) ! nombre de niveaux.
+    CALL LFALECI(IULENT,'DOCFICHIER',17,IDOCFI,ILONG,IERR)
+    IDOM=IDOCFI(15) ! nombre de domaines.
+    ILEV=IDOCFI(6) ! nombre de niveaux.
     !
     !-------------------------------------------------
     ! ECHEANCE.
     !-------------------------------------------------
     !
-    call lfalecr(iulent,'ECHEANCE',1,zech,ilong,ierr)
+    CALL LFALECR(IULENT,'ECHEANCE',1,ZECH,ILONG,IERR)
     !
     !-------------------------------------------------
     ! ECHEANCEDV.
     !-------------------------------------------------
     !
-    call lfacas(iulent,'ECHEANCEDV',cltype,ilong,ierr)
-    if(ierr == 0) then
+    CALL LFACAS(IULENT,'ECHEANCEDV',CLTYPE,ILONG,IERR)
+    IF(IERR == 0) THEN
         !
         ! Cet article existe bien dans le fichier.
         ! On le lit.
         !
-        call lfalecr(iulent,'ECHEANCEDV',1,zechdv,ilong,ierr)
-    else
+        CALL LFALECR(IULENT,'ECHEANCEDV',1,ZECHDV,ILONG,IERR)
+    ELSE
         !
         ! Cet article n'existe pas dans le fichier.
         ! On assimile cette échéance à l'article ECHEANCE.
         !
-        zechdv=zech
-    endif
+        ZECHDV=ZECH
+    ENDIF
     !
     !-------------------------------------------------
     ! Si l'utilisateur souhaite que l'échéance du fichier
@@ -377,407 +377,407 @@ do jficddh=1,ificddh
     ! à la valeur de la seconde.
     !-------------------------------------------------
     !
-    if(llvar) then
-        zech=zechdv
-    endif
-    if(llech2) then
+    IF(LLVAR) THEN
+        ZECH=ZECHDV
+    ENDIF
+    IF(LLECH2) THEN
         !
         !-------------------------------------------------
         ! L'utilisateur souhaite utiliser comme base
         ! la date "moyenne" du run, soit base+ech/2.
         !-------------------------------------------------
         !
-        idate_loc=10000*idatef(1)+100*idatef(2)+idatef(3)
-        idelta=int(0.5*zech/86400.)
-        call daplusj(idate_loc,idelta,idate)
-        idatef(3)=mod(idate,100) ; idate=idate/100
-        idatef(2)=mod(idate,100) ; idate=idate/100
-        idatef(1)=idate
-    endif
-    if(zech >= 259200.) then
+        IDATE_LOC=10000*IDATEF(1)+100*IDATEF(2)+IDATEF(3)
+        IDELTA=INT(0.5*ZECH/86400.)
+        CALL DAPLUSJ(IDATE_LOC,IDELTA,IDATE)
+        IDATEF(3)=MOD(IDATE,100) ; IDATE=IDATE/100
+;        IDATEF(2)=MOD(IDATE,100) ; IDATE=IDATE/100
+;        IDATEF(1)=IDATE
+    ENDIF
+    IF(ZECH >= 259200.) THEN
         ! Cas de runs de plus de 3 jours >> commentaire en jours
-        zecho=zech/86400.
-        clzue=' J'
-    else
+        ZECHO=ZECH/86400.
+        CLZUE=' J'
+    ELSE
         ! Cas de runs de moins de 3 jours >> commentaire en heures
-        zecho=zech/3600.
-        clzue=' H'
-    endif
+        ZECHO=ZECH/3600.
+        CLZUE=' H'
+    ENDIF
     !
     ! Affichage de l'echeance avec deux chiffres apres la virgule.
     ! Si l'echeance est voisine d'un entier a mieux que 10**-5 pres,
     ! on l'affiche au format entier.
     !
-    call reecar(zecho,2,2,clze,ilze)
-    clech=clze(1:ilze)//clzue
-    ilech=len_trim(clech)
-    if(zechdv >= 259200.) then
+    CALL REECAR(ZECHO,2,2,CLZE,ILZE)
+    CLECH=CLZE(1:ILZE)//CLZUE
+    ILECH=LEN_TRIM(CLECH)
+    IF(ZECHDV >= 259200.) THEN
         ! Cas de runs de plus de 3 jours >> commentaire en jours
-        zechdvo=zechdv/86400.
-        clzue=' J'
-    else
+        ZECHDVO=ZECHDV/86400.
+        CLZUE=' J'
+    ELSE
         ! Cas de runs de moins de 3 jours >> commentaire en heures
-        zechdvo=zechdv/3600.
-        clzue=' H'
-    endif
+        ZECHDVO=ZECHDV/3600.
+        CLZUE=' H'
+    ENDIF
     !
     ! Affichage de l'echeance avec deux chiffres apres la virgule.
     ! Si l'echeance est voisine d'un entier a mieux que 10**-5 pres,
     ! on l'affiche au format entier.
     !
-    call reecar(zechdvo,2,2,clze,ilze)
+    CALL REECAR(ZECHDVO,2,2,CLZE,ILZE)
     !
     ! Impression de la valeur de ces articles documentaires.
     !
-    if(lli) then
+    IF(LLI) THEN
         !
         ! Impression de l'indice expérience.
         !
-        ilnamx=len_trim(clnamx)
-        write(*,'(a)') clnamx(1:ilnamx)
-    endif
-    if(llb) then
+        ILNAMX=LEN_TRIM(CLNAMX)
+        WRITE(*,'(a)') CLNAMX(1:ILNAMX)
+    ENDIF
+    IF(LLB) THEN
         !
         ! Impression de la base.
         !
-        write(*,'(i4.4,4(a,i2.2),a,f5.1,a)') idatef(1),'-',idatef(2),'-',idatef(3),'-',idatef(4),':',idatef(5)
-    endif
-    if(llbs) then
+        WRITE(*,'(i4.4,4(a,i2.2),a,f5.1,a)') IDATEF(1),'-',IDATEF(2),'-',IDATEF(3),'-',IDATEF(4),':',IDATEF(5)
+    ENDIF
+    IF(LLBS) THEN
         !
         ! Impression de la base.
         !
-        write(*,'(i4.4,2(i2.2))') idatef(1),idatef(2),idatef(3)
-    endif
-    if(llbq) then
+        WRITE(*,'(i4.4,2(i2.2))') IDATEF(1),IDATEF(2),IDATEF(3)
+    ENDIF
+    IF(LLBQ) THEN
         !
         ! Impression de la base, donnée par son quantième de l'année.
         !
-        idate=10000*idatef(1)+100*idatef(2)+idatef(3)
-        call quant(idate,iquant)
-        write(*,'(i3.3)') iquant
-    endif
-    if(llbm) then
+        IDATE=10000*IDATEF(1)+100*IDATEF(2)+IDATEF(3)
+        CALL QUANT(IDATE,IQUANT)
+        WRITE(*,'(i3.3)') IQUANT
+    ENDIF
+    IF(LLBM) THEN
         !
         ! Impression de la base, donnée par son mois réel: MM+(QQ-1)/31.
         !
-        zmoisr=real(idatef(2))+real(idatef(3)-1)/31.
-        if(zmoisr >= 10.) then
-            write(*,'(f7.4)') zmoisr
-        else
-            write(*,'(f6.4)') zmoisr
-        endif
-    endif
-    if(llba) then
+        ZMOISR=REAL(IDATEF(2))+REAL(IDATEF(3)-1)/31.
+        IF(ZMOISR >= 10.) THEN
+            WRITE(*,'(f7.4)') ZMOISR
+        ELSE
+            WRITE(*,'(f6.4)') ZMOISR
+        ENDIF
+    ENDIF
+    IF(LLBA) THEN
         !
         ! Impression de la base, donnée par son année réelle: AAAA+(MM-1)/12.+(QQ-1)/365.2425+...
         !
-        zanr=real(idatef(1))+real(idatef(2)-1)/12.+real(idatef(3)-1)/365.2425 &
-        & +real(idatef(4))/8765.82+real(idatef(5))/525949.2
-        write(*,'(f11.6)') zanr
-    endif
-    if(llbj) then
+        ZANR=REAL(IDATEF(1))+REAL(IDATEF(2)-1)/12.+REAL(IDATEF(3)-1)/365.2425 &
+        & +REAL(IDATEF(4))/8765.82+REAL(IDATEF(5))/525949.2
+        WRITE(*,'(f11.6)') ZANR
+    ENDIF
+    IF(LLBJ) THEN
         !
         ! Impression de la base en jours depuis une date donnée.
         !
-        idatecou=idatef(1)*10000+idatef(2)*100+idatef(3)
-        zdatecou=real(idatef(4))/24.+real(idatef(5))/1440.
-        call ecartdj(idatebj,idatecou,iecart)
-        if(zdatecou == 0.) then
+        IDATECOU=IDATEF(1)*10000+IDATEF(2)*100+IDATEF(3)
+        ZDATECOU=REAL(IDATEF(4))/24.+REAL(IDATEF(5))/1440.
+        CALL ECARTDJ(IDATEBJ,IDATECOU,IECART)
+        IF(ZDATECOU == 0.) THEN
             !
             !-------------------------------------------------
             ! L'heure est nulle.
             ! Ecriture du nombre de jours sous forme d'un entier.
             !-------------------------------------------------
             !
-            write(*,'(i5.5)') iecart
-        else
+            WRITE(*,'(i5.5)') IECART
+        ELSE
             !
             !-------------------------------------------------
             ! L'heure est non nulle.
             ! Ecriture du nombre de jours sous forme d'un réel.
             !-------------------------------------------------
             !
-            zecart=iecart+zdatecou
-            if(zecart >= 0.) then
-                write(*,'(es13.7)') zecart
-            else
-                write(*,'(es14.7)') zecart
-            endif
-        endif
-    endif
-    if(llbe) then
+            ZECART=IECART+ZDATECOU
+            IF(ZECART >= 0.) THEN
+                WRITE(*,'(es13.7)') ZECART
+            ELSE
+                WRITE(*,'(es14.7)') ZECART
+            ENDIF
+        ENDIF
+    ENDIF
+    IF(LLBE) THEN
         !
         ! Impression de la base-échéance.
         !
-        write(*,'(a,i4.4,4(a,i2.2),2a)') 'BASE ',idatef(1),'-',idatef(2) &
-&         ,'-',idatef(3),' ',idatef(4),':',idatef(5),' ECH ',clech(1:ilech)
-    endif
-    if(lle) then
+        WRITE(*,'(a,i4.4,4(a,i2.2),2a)') 'BASE ',IDATEF(1),'-',IDATEF(2) &
+&         ,'-',IDATEF(3),' ',IDATEF(4),':',IDATEF(5),' ECH ',CLECH(1:ILECH)
+    ENDIF
+    IF(LLE) THEN
         !
         ! Impression de l'échéance.
         !
-        write(*,'(a)') clech(1:ilech)
-    endif
-    if(lles) then
+        WRITE(*,'(a)') CLECH(1:ILECH)
+    ENDIF
+    IF(LLES) THEN
         !
         ! Impression de l'échéance en secondes.
         !
-        write(clech,fmt='(f11.2)') zech
-        call fillzero(clech,clprint)
-        write(*,'(a)') clprint(1:len_trim(clprint))
-    endif
-    if(llej) then
+        WRITE(CLECH,FMT='(f11.2)') ZECH
+        CALL FILLZERO(CLECH,CLPRINT)
+        WRITE(*,'(a)') CLPRINT(1:LEN_TRIM(CLPRINT))
+    ENDIF
+    IF(LLEJ) THEN
         !
         ! Impression de l'échéance en jours.
         !
-        write(clech,fmt=*) zech/86400.
-        call fillzero(clech,clprint)
-        write(*,'(a)') clprint(1:len_trim(clprint))
-    endif
-    if(llep) then
+        WRITE(CLECH,FMT=*) ZECH/86400.
+        CALL FILLZERO(CLECH,CLPRINT)
+        WRITE(*,'(a)') CLPRINT(1:LEN_TRIM(CLPRINT))
+    ENDIF
+    IF(LLEP) THEN
         !
         ! Impression de l'échéance en pas de temps.
         !
-        write(*,fmt='(i4.4)') idocfi(5)
-    endif
-    if(lleh) then
+        WRITE(*,FMT='(i4.4)') IDOCFI(5)
+    ENDIF
+    IF(LLEH) THEN
         !
         ! Impression de l'échéance en heures.
         !
-        zechheures=zech/3600.
-        write(clech,fmt='(f10.4)') zechheures
-        call fillzero(clech,clprint)
-        write(*,'(a)') clprint(1:len_trim(clprint))
-    endif
-    if(lld) then
+        ZECHHEURES=ZECH/3600.
+        WRITE(CLECH,FMT='(f10.4)') ZECHHEURES
+        CALL FILLZERO(CLECH,CLPRINT)
+        WRITE(*,'(a)') CLPRINT(1:LEN_TRIM(CLPRINT))
+    ENDIF
+    IF(LLD) THEN
         !
         ! Impression du nombre de domaines.
         !
-        call intcar(idocfi(15),clpri,ilpri)
-        write(*,'(a)') clpri(1:ilpri)
-    endif
-    if(lldc.or.llddd) then
+        CALL INTCAR(IDOCFI(15),CLPRI,ILPRI)
+        WRITE(*,'(a)') CLPRI(1:ILPRI)
+    ENDIF
+    IF(LLDC.OR.LLDDD) THEN
         !
         ! Impression de renseignements sur chacun des domaines.
         !
-        zconrd=45./atan(1.)
-        if(idocfi(1) == 1) then
-            print*,'DOMAINES LIMITES'
-        elseif(idocfi(1) == 5) then
-            print*,'DOMAINE GLOBAL'
-            stop
-        elseif(idocfi(1) == 6) then
-            print*,'BANDES ZONALES'
-        else
-            print*,'ddhr ERREUR: type de domaine inconnu!...'
-            stop
-        endif
-        if(llddd) then
-            clfdoc=clnfe(1:index(clnfe,' ')-1)//'.tmp.dom.doc'
-            clfdta=clnfe(1:index(clnfe,' ')-1)//'.tmp.dom.dta'
-            iuldoc=22
-            iuldta=23
-            open(iuldoc,file=clfdoc,form='formatted')
-            open(iuldta,file=clfdta,form='formatted')
-            clsaut='999.999 999.999' ! saut de plume.
-            ilsaut=len_trim(clsaut)
-            write(iuldoc,fmt='(9a)') '#FORMAT=LLT'
-            write(iuldoc,'(a,i4.4,4(a,i2.2),3a)') '#DATE=',idatef(1),'-' &
-&             ,idatef(2),'-',idatef(3),' ',idatef(4),':',idatef(5) &
-&             ,' ECH ',clech(1:ilech),'.'
-            write(iuldoc,fmt='(9a)') '#TITRE=Domaines DDH de ',clnfe(1:index(clnfe,' ')-1)
-            write(iuldoc,fmt='(9a)') '#ORIGINE=',clnfe(1:index(clnfe,' ')-1)
-            write(iuldoc,fmt='(9a)') '#LEGENDE_X=longitude (deg)'
-            write(iuldoc,fmt='(9a)') '#LEGENDE_Y=latitude (deg)'
-        endif
-        do jdom=1,idom
-            print*,'Domaine ',jdom,':'
+        ZCONRD=45./ATAN(1.)
+        IF(IDOCFI(1) == 1) THEN
+            PRINT*,'DOMAINES LIMITES'
+        ELSEIF(IDOCFI(1) == 5) THEN
+            PRINT*,'DOMAINE GLOBAL'
+            STOP
+        ELSEIF(IDOCFI(1) == 6) THEN
+            PRINT*,'BANDES ZONALES'
+        ELSE
+            PRINT*,'ddhr ERREUR: type de domaine inconnu!...'
+            STOP
+        ENDIF
+        IF(LLDDD) THEN
+            CLFDOC=CLNFE(1:INDEX(CLNFE,' ')-1)//'.tmp.dom.doc'
+            CLFDTA=CLNFE(1:INDEX(CLNFE,' ')-1)//'.tmp.dom.dta'
+            IULDOC=22
+            IULDTA=23
+            OPEN(IULDOC,FILE=CLFDOC,FORM='formatted')
+            OPEN(IULDTA,FILE=CLFDTA,FORM='formatted')
+            CLSAUT='999.999 999.999' ! saut de plume.
+            ILSAUT=LEN_TRIM(CLSAUT)
+            WRITE(IULDOC,FMT='(9a)') '#FORMAT=LLT'
+            WRITE(IULDOC,'(a,i4.4,4(a,i2.2),3a)') '#DATE=',IDATEF(1),'-' &
+&             ,IDATEF(2),'-',IDATEF(3),' ',IDATEF(4),':',IDATEF(5) &
+&             ,' ECH ',CLECH(1:ILECH),'.'
+            WRITE(IULDOC,FMT='(9a)') '#TITRE=Domaines DDH de ',CLNFE(1:INDEX(CLNFE,' ')-1)
+            WRITE(IULDOC,FMT='(9a)') '#ORIGINE=',CLNFE(1:INDEX(CLNFE,' ')-1)
+            WRITE(IULDOC,FMT='(9a)') '#LEGENDE_X=longitude (deg)'
+            WRITE(IULDOC,FMT='(9a)') '#LEGENDE_Y=latitude (deg)'
+        ENDIF
+        DO JDOM=1,IDOM
+            PRINT*,'Domaine ',JDOM,':'
             !
             ! On lit la documentation du domaine jdom.
             !
-            write(clart,fmt='(a,i3.3)') 'DOCD',jdom
-            call lfalecr(iulent,clart(1:7),11,zdocd,ilong,ierr)
+            WRITE(CLART,FMT='(a,i3.3)') 'DOCD',JDOM
+            CALL LFALECR(IULENT,CLART(1:7),11,ZDOCD,ILONG,IERR)
             !
             ! Pour chaque type de domaine, on affiche
             ! ses caractéristiques.
             !
-            if(nint(zdocd(11)) == 1.or.nint(zdocd(11)) == 4) then
+            IF(NINT(ZDOCD(11)) == 1.OR.NINT(ZDOCD(11)) == 4) THEN
                 !
                 ! Type point.
                 !
-                zlon=zconrd*zdocd(3)
-                zlat=zconrd*asin(zdocd(4))
-                zlon=zmodyx(zlon,zm180,z180)
-                print*,'    type point, longitude=',zlon,', latitude=',zlat
-                if(llddd) then
-                    write(iuldta,fmt='(a)') clsaut(1:ilsaut)
-                    write(iuldta,*) zlon,zlat
-                    write(iuldta,*) zlon,zlat
-                endif
-            elseif(nint(zdocd(11)) == 2) then
+                ZLON=ZCONRD*ZDOCD(3)
+                ZLAT=ZCONRD*ASIN(ZDOCD(4))
+                ZLON=ZMODYX(ZLON,ZM180,Z180)
+                PRINT*,'    type point, longitude=',ZLON,', latitude=',ZLAT
+                IF(LLDDD) THEN
+                    WRITE(IULDTA,FMT='(a)') CLSAUT(1:ILSAUT)
+                    WRITE(IULDTA,*) ZLON,ZLAT
+                    WRITE(IULDTA,*) ZLON,ZLAT
+                ENDIF
+            ELSEIF(NINT(ZDOCD(11)) == 2) THEN
                 !
                 ! Type quadrilatère.
                 !
-                zlon1=zconrd*zdocd(3)
-                zlon2=zconrd*zdocd(5)
-                zlon3=zconrd*zdocd(7)
-                zlon4=zconrd*zdocd(9)
+                ZLON1=ZCONRD*ZDOCD(3)
+                ZLON2=ZCONRD*ZDOCD(5)
+                ZLON3=ZCONRD*ZDOCD(7)
+                ZLON4=ZCONRD*ZDOCD(9)
                 !
-                zlat1=zconrd*asin(zdocd(4))
-                zlat2=zconrd*asin(zdocd(6))
-                zlat3=zconrd*asin(zdocd(8))
-                zlat4=zconrd*asin(zdocd(10))
+                ZLAT1=ZCONRD*ASIN(ZDOCD(4))
+                ZLAT2=ZCONRD*ASIN(ZDOCD(6))
+                ZLAT3=ZCONRD*ASIN(ZDOCD(8))
+                ZLAT4=ZCONRD*ASIN(ZDOCD(10))
                 !
-                zlon1=zmodyx(zlon1,zm180,z180)
-                zlon2=zmodyx(zlon2,zm180,z180)
-                zlon3=zmodyx(zlon3,zm180,z180)
-                zlon4=zmodyx(zlon4,zm180,z180)
+                ZLON1=ZMODYX(ZLON1,ZM180,Z180)
+                ZLON2=ZMODYX(ZLON2,ZM180,Z180)
+                ZLON3=ZMODYX(ZLON3,ZM180,Z180)
+                ZLON4=ZMODYX(ZLON4,ZM180,Z180)
                 !
-                print*,'    type quadrilatère'
-                print*,'    coin1: longitude=',zlon1,', latitude=',zlat1
-                print*,'    coin2: longitude=',zlon2,', latitude=',zlat2
-                print*,'    coin3: longitude=',zlon3,', latitude=',zlat3
-                print*,'    coin4: longitude=',zlon4,', latitude=',zlat4
-                if(llddd) then
-                    write(iuldta,fmt='(a)') clsaut(1:ilsaut)
-                    write(iuldta,*) zlon1,zlat1
-                    write(iuldta,*) zlon2,zlat2
-                    write(iuldta,*) zlon3,zlat3
-                    write(iuldta,*) zlon4,zlat4
-                    write(iuldta,*) zlon1,zlat1
-                endif
-            elseif(nint(zdocd(11)) == 3) then
+                PRINT*,'    type quadrilatère'
+                PRINT*,'    coin1: longitude=',ZLON1,', latitude=',ZLAT1
+                PRINT*,'    coin2: longitude=',ZLON2,', latitude=',ZLAT2
+                PRINT*,'    coin3: longitude=',ZLON3,', latitude=',ZLAT3
+                PRINT*,'    coin4: longitude=',ZLON4,', latitude=',ZLAT4
+                IF(LLDDD) THEN
+                    WRITE(IULDTA,FMT='(a)') CLSAUT(1:ILSAUT)
+                    WRITE(IULDTA,*) ZLON1,ZLAT1
+                    WRITE(IULDTA,*) ZLON2,ZLAT2
+                    WRITE(IULDTA,*) ZLON3,ZLAT3
+                    WRITE(IULDTA,*) ZLON4,ZLAT4
+                    WRITE(IULDTA,*) ZLON1,ZLAT1
+                ENDIF
+            ELSEIF(NINT(ZDOCD(11)) == 3) THEN
                 !
                 ! Type rectangle.
                 !
-                zlon1=zconrd*zdocd(3)
-                                zlat1=zconrd*asin(min(1._8,max(-1._8,zdocd(4))))
-                                zlon2=zconrd*zdocd(5)
-                                zlat2=zconrd*asin(min(1._8,max(-1._8,zdocd(8))))
+                ZLON1=ZCONRD*ZDOCD(3)
+                                ZLAT1=ZCONRD*ASIN(MIN(1._8,MAX(-1._8,ZDOCD(4))))
+                                ZLON2=ZCONRD*ZDOCD(5)
+                                ZLAT2=ZCONRD*ASIN(MIN(1._8,MAX(-1._8,ZDOCD(8))))
                 !
-                zlon1=zmodyx(zlon1,zm180,z180)
-                zlon2=zmodyx(zlon2,zm180,z180)
-                if(zlon2 < zlon1) zlon2=zlon2+360.
+                ZLON1=ZMODYX(ZLON1,ZM180,Z180)
+                ZLON2=ZMODYX(ZLON2,ZM180,Z180)
+                IF(ZLON2 < ZLON1) ZLON2=ZLON2+360.
                 !
-                print*,'    type rectangle'
-                print*,'    coin1: longitude=',zlon1,', latitude=',zlat1
-                print*,'    coin2: longitude=',zlon2,', latitude=',zlat2
-                if(llddd) then
-                    write(iuldta,fmt='(a)') clsaut(1:ilsaut)
-                    write(iuldta,*) zlon1,zlat1
-                    write(iuldta,*) zlon2,zlat1
-                    write(iuldta,*) zlon2,zlat2
-                    write(iuldta,*) zlon1,zlat2
-                    write(iuldta,*) zlon1,zlat1
-                endif
-            elseif(nint(zdocd(11)) == 5) then
+                PRINT*,'    type rectangle'
+                PRINT*,'    coin1: longitude=',ZLON1,', latitude=',ZLAT1
+                PRINT*,'    coin2: longitude=',ZLON2,', latitude=',ZLAT2
+                IF(LLDDD) THEN
+                    WRITE(IULDTA,FMT='(a)') CLSAUT(1:ILSAUT)
+                    WRITE(IULDTA,*) ZLON1,ZLAT1
+                    WRITE(IULDTA,*) ZLON2,ZLAT1
+                    WRITE(IULDTA,*) ZLON2,ZLAT2
+                    WRITE(IULDTA,*) ZLON1,ZLAT2
+                    WRITE(IULDTA,*) ZLON1,ZLAT1
+                ENDIF
+            ELSEIF(NINT(ZDOCD(11)) == 5) THEN
                 !
                 ! Type globe.
                 !
-                print*,'    type globe entier'
-            elseif(nint(zdocd(11)) == 6) then
+                PRINT*,'    type globe entier'
+            ELSEIF(NINT(ZDOCD(11)) == 6) THEN
                 !
                 ! Type bande zonale.
                 !
-                zlat=zconrd*asin(zdocd(4))
-                zlat1=zconrd*asin(1.-(float(jdom-1))*2./float(idocfi(15)))
-                zlat2=zconrd*asin(1.-(float(jdom))*2./float(idocfi(15)))
-                print*,'    type bande zonale, de latitude nord ',zlat1,', moyenne ',zlat,', sud ',zlat2
-                if(llddd) then
-                    write(iuldta,fmt='(a)') clsaut(1:ilsaut)
-                    write(iuldta,*) zm180,zlat1
-                    write(iuldta,*)  z180,zlat1
-                    write(iuldta,*)  z180,zlat2
-                    write(iuldta,*) zm180,zlat2
-                    write(iuldta,*) zm180,zlat1
-                endif
-            else
-                print*,'ddhr ERREUR: le type de domaine ',nint(zdocd(11)),' n''est pas traité actuellement!...'
-                stop
-            endif
-        enddo
-        if(llddd) then
-            close(iuldoc)
-            close(iuldta)
-            print*,'Tracé des domaines porté sur les fichiers'
-            print*,clfdoc(1:index(clfdoc,' ')-1)
-            print*,clfdta(1:index(clfdta,' ')-1)
-        endif
-    endif
-    if(lln) then
+                ZLAT=ZCONRD*ASIN(ZDOCD(4))
+                ZLAT1=ZCONRD*ASIN(1.-(FLOAT(JDOM-1))*2./FLOAT(IDOCFI(15)))
+                ZLAT2=ZCONRD*ASIN(1.-(FLOAT(JDOM))*2./FLOAT(IDOCFI(15)))
+                PRINT*,'    type bande zonale, de latitude nord ',ZLAT1,', moyenne ',ZLAT,', sud ',ZLAT2
+                IF(LLDDD) THEN
+                    WRITE(IULDTA,FMT='(a)') CLSAUT(1:ILSAUT)
+                    WRITE(IULDTA,*) ZM180,ZLAT1
+                    WRITE(IULDTA,*)  Z180,ZLAT1
+                    WRITE(IULDTA,*)  Z180,ZLAT2
+                    WRITE(IULDTA,*) ZM180,ZLAT2
+                    WRITE(IULDTA,*) ZM180,ZLAT1
+                ENDIF
+            ELSE
+                PRINT*,'ddhr ERREUR: le type de domaine ',NINT(ZDOCD(11)),' n''est pas traité actuellement!...'
+                STOP
+            ENDIF
+        ENDDO
+        IF(LLDDD) THEN
+            CLOSE(IULDOC)
+            CLOSE(IULDTA)
+            PRINT*,'Tracé des domaines porté sur les fichiers'
+            PRINT*,CLFDOC(1:INDEX(CLFDOC,' ')-1)
+            PRINT*,CLFDTA(1:INDEX(CLFDTA,' ')-1)
+        ENDIF
+    ENDIF
+    IF(LLN) THEN
         !
         ! Impression du nombre de niveaux.
         !
-        call intcar(ilev,clpri,ilpri)
-        write(*,'(a)') clpri(1:ilpri)
-    endif
-    if(llnnn) then
+        CALL INTCAR(ILEV,CLPRI,ILPRI)
+        WRITE(*,'(a)') CLPRI(1:ILPRI)
+    ENDIF
+    IF(LLNNN) THEN
         !
         ! Sortie de la courbe p=f(niveaux).
         !
-        call lfalecr(iulent,'VPP0',jpprod,zvpp0,ilong,ierr)
-        clfdoc=clnfe(1:index(clnfe,' ')-1)//'.tmp.niv.doc'
-        clfdta=clnfe(1:index(clnfe,' ')-1)//'.tmp.niv.dta'
-        iuldoc=22
-        iuldta=23
-        open(iuldoc,file=clfdoc,form='formatted')
-        open(iuldta,file=clfdta,form='formatted')
-        write(iuldoc,fmt='(9a)') '#FORMAT=XV'
-        write(iuldoc,'(a,i4.4,4(a,i2.2),3a)') '#DATE=',idatef(1),'-' &
-&         ,idatef(2),'-',idatef(3),' ',idatef(4),':',idatef(5) &
-&         ,' ECH ',clech(1:ilech),'.'
-        write(iuldoc,fmt='(9a)') '#TITRE=Coordonnée pression de ',clnfe(1:index(clnfe,' ')-1)
-        write(iuldoc,fmt='(9a)') '#ORIGINE=',clnfe(1:index(clnfe,' ')-1)
-        write(iuldoc,fmt='(9a)') '#UNITE=hPa'
-        write(iuldoc,fmt='(9a)') '#LEGENDE_X=niveaux'
-        write(iuldoc,fmt='(9a)') '#LEGENDE_Y=pression (hPa)'
-        do jlev=1,ilev
-            zpres(jlev)=0.
-        enddo
-        do jdom=1,idom
-            zpresl=0.
-            do jlev=1,ilev
+        CALL LFALECR(IULENT,'VPP0',JPPROD,ZVPP0,ILONG,IERR)
+        CLFDOC=CLNFE(1:INDEX(CLNFE,' ')-1)//'.tmp.niv.doc'
+        CLFDTA=CLNFE(1:INDEX(CLNFE,' ')-1)//'.tmp.niv.dta'
+        IULDOC=22
+        IULDTA=23
+        OPEN(IULDOC,FILE=CLFDOC,FORM='formatted')
+        OPEN(IULDTA,FILE=CLFDTA,FORM='formatted')
+        WRITE(IULDOC,FMT='(9a)') '#FORMAT=XV'
+        WRITE(IULDOC,'(a,i4.4,4(a,i2.2),3a)') '#DATE=',IDATEF(1),'-' &
+&         ,IDATEF(2),'-',IDATEF(3),' ',IDATEF(4),':',IDATEF(5) &
+&         ,' ECH ',CLECH(1:ILECH),'.'
+        WRITE(IULDOC,FMT='(9a)') '#TITRE=Coordonnée pression de ',CLNFE(1:INDEX(CLNFE,' ')-1)
+        WRITE(IULDOC,FMT='(9a)') '#ORIGINE=',CLNFE(1:INDEX(CLNFE,' ')-1)
+        WRITE(IULDOC,FMT='(9a)') '#UNITE=hPa'
+        WRITE(IULDOC,FMT='(9a)') '#LEGENDE_X=niveaux'
+        WRITE(IULDOC,FMT='(9a)') '#LEGENDE_Y=pression (hPa)'
+        DO JLEV=1,ILEV
+            ZPRES(JLEV)=0.
+        ENDDO
+        DO JDOM=1,IDOM
+            ZPRESL=0.
+            DO JLEV=1,ILEV
                 !
                 ! On intègre le champ VPP0
                 ! moyen sur tous les domaines sur la verticale
                 ! en le multipliant par g/100 pour avoir
                 ! des hPa.
                 !
-                zpresl=zpresl+zvpp0(jlev)*9.80665/100.
-                zpres(jlev)=zpres(jlev)+zpresl/idom
-            enddo
-        enddo
-        do jlev=1,ilev
-            if(jlev == 1) then
-                zpression=0.5*zpres(jlev)
-            else
-                zpression=0.5*(zpres(jlev)+zpres(jlev-1))
-            endif
-            write(iuldta,fmt='(i3,f8.2)') jlev,zpression
-        enddo
-        close(iuldoc)
-        close(iuldta)
-        print*,'Tracé des niveaux moyens porté sur les fichiers'
-        print*,clfdoc(1:index(clfdoc,' ')-1)
-        print*,clfdta(1:index(clfdta,' ')-1)
-    endif
-    if(llg) then
+                ZPRESL=ZPRESL+ZVPP0(JLEV)*9.80665/100.
+                ZPRES(JLEV)=ZPRES(JLEV)+ZPRESL/IDOM
+            ENDDO
+        ENDDO
+        DO JLEV=1,ILEV
+            IF(JLEV == 1) THEN
+                ZPRESSION=0.5*ZPRES(JLEV)
+            ELSE
+                ZPRESSION=0.5*(ZPRES(JLEV)+ZPRES(JLEV-1))
+            ENDIF
+            WRITE(IULDTA,FMT='(i3,f8.2)') JLEV,ZPRESSION
+        ENDDO
+        CLOSE(IULDOC)
+        CLOSE(IULDTA)
+        PRINT*,'Tracé des niveaux moyens porté sur les fichiers'
+        PRINT*,CLFDOC(1:INDEX(CLFDOC,' ')-1)
+        PRINT*,CLFDTA(1:INDEX(CLFDTA,' ')-1)
+    ENDIF
+    IF(LLG) THEN
         !
         ! Impression de la grille.
         !
-        write(*,*) idocfi(15),' dom., ',ilev,' niv.'
-    endif
-    if(lltype) then
+        WRITE(*,*) IDOCFI(15),' dom., ',ILEV,' niv.'
+    ENDIF
+    IF(LLTYPE) THEN
         !
         ! Teste si le fichier est bien lfa.
         !
-        write(*,*) idocfi(15),' dom., ',ilev,' niv.'
-    endif
-    if(lltout) call pridocf(idocfi,idatef,clnamx,zech,zechdv,6)
+        WRITE(*,*) IDOCFI(15),' dom., ',ILEV,' niv.'
+    ENDIF
+    IF(LLTOUT) CALL PRIDOCF(IDOCFI,IDATEF,CLNAMX,ZECH,ZECHDV,6)
     !
     ! --------------------------------------------------------------------------
     ! **   Fermeture des fichiers d'entree.
     !
-    call lfafer(iulent)
-enddo
-end
+    CALL LFAFER(IULENT)
+ENDDO
+END PROGRAM DDHR

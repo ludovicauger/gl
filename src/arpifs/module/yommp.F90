@@ -7,25 +7,8 @@ IMPLICIT NONE
 SAVE
 
 ! ----------------------------------------------------------------------
-!*    variables describing distributed memory parallelization
 
-! ---------------------------------------
-
-!  n_regions_ns:  number of regions (LEQ_REGIONS=T) or NPRGPNS (LEQ_REGIONS=F)
-!  n_regions_ew:  maximum number of partitions for all regions
-!  n_regions   :  number of partitions in each region
-!  my_region_ns:  own processor set a (is in the range 1 to n_regions_ns)
-!  my_region_ew:  own processor set b (is in the range 1 to n_regions_ew)
-!  ngpset2pe   :  grid point space processor mapping array (n_regions_ns,n_regions_ew)
-
-INTEGER(KIND=JPIM), POINTER :: NGPSET2PE(:,:) => NULL()
-INTEGER(KIND=JPIM) :: N_REGIONS_NS
-INTEGER(KIND=JPIM) :: N_REGIONS_EW
-INTEGER(KIND=JPIM), POINTER :: N_REGIONS(:) => NULL()
-INTEGER(KIND=JPIM) :: MY_REGION_NS
-INTEGER(KIND=JPIM) :: MY_REGION_EW
-
-! ----------------------------------------------------------------------
+TYPE :: TMP
 
 !*    common block describing the partitioning of data
 
@@ -37,12 +20,6 @@ INTEGER(KIND=JPIM) :: MY_REGION_EW
 !  nprocm(0:ncmax) :  gives process which is responsible for Legendre
 !             transforms, and spectral space calculations for a
 !             certain wave number m
-!  numprocfp(nfprgpg) : gives process which is responsible for FULL-POS
-!             horizontal interpolation point. This is only used in
-!             FULL-POS (DM-ARR).
-!  numprocfp_dep(nfprgpg) : gives process which is responsible for FULL-POS
-!             horizontal interpolation point. This is only used in
-!             FULL-POS (DM-DEP).
 !  numpp(n_regions_ns) : the number of wave numbers each a-set is responsible
 !             for. As aspecial case NUMP = NUMPP(MYSETA).
 !  nallms(0:max(nsmax,nmsmax)) :  wave numbers for all a-set concate-
@@ -132,39 +109,40 @@ INTEGER(KIND=JPIM) :: MY_REGION_EW
 !  nlocalindex  : global data structure containing local index
 !                 an ngptotg array that maps the local index into a
 !                 ngptot array for the owning proc
+!  nlatgpp,nlongpp: global lat,lon indx of a jproma,jgpblks point in gp-space
 ! ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM), POINTER :: NUMPP(:)         => NULL()
-INTEGER(KIND=JPIM), POINTER :: NPROCM(:)        => NULL()
-INTEGER(KIND=JPIM), POINTER :: NUMPROCFP(:)     => NULL()
-INTEGER(KIND=JPIM), POINTER :: NUMPROCFP_DEP(:) => NULL()
-INTEGER(KIND=JPIM), POINTER :: NPTRMS(:)        => NULL()
-INTEGER(KIND=JPIM), POINTER :: NALLMS(:)        => NULL()
-INTEGER(KIND=JPIM), POINTER :: NPTRLS(:)        => NULL()
-INTEGER(KIND=JPIM), POINTER :: NPTRSV(:)        => NULL()
-INTEGER(KIND=JPIM), POINTER :: NPTRSVF(:)       => NULL()
-INTEGER(KIND=JPIM), POINTER :: NPTRMF(:)        => NULL()
-INTEGER(KIND=JPIM), POINTER :: NSPSTAF(:)       => NULL()
-INTEGER(KIND=JPIM), POINTER :: NUMLL(:)         => NULL()
-INTEGER(KIND=JPIM), POINTER :: NPTRLL(:)        => NULL()
-INTEGER(KIND=JPIM), POINTER :: MYLEVS(:)        => NULL()
-INTEGER(KIND=JPIM), POINTER :: NPSURF(:)        => NULL()
-INTEGER(KIND=JPIM), POINTER :: NSTA(:,:)        => NULL()
-INTEGER(KIND=JPIM), POINTER :: NONL(:,:)        => NULL()
-INTEGER(KIND=JPIM), POINTER :: NPTRFRSTLAT(:)   => NULL()
-INTEGER(KIND=JPIM), POINTER :: NPTRLSTLAT(:)    => NULL()
-INTEGER(KIND=JPIM), POINTER :: NPTRLAT(:)       => NULL()
-INTEGER(KIND=JPIM), POINTER :: NFRSTLAT(:)      => NULL()
-INTEGER(KIND=JPIM), POINTER :: NLSTLAT(:)       => NULL()
-INTEGER(KIND=JPIM), POINTER :: NBSETLEV(:)      => NULL()
-INTEGER(KIND=JPIM), POINTER :: NGLOBALINDEX(:)  => NULL()
-INTEGER(KIND=JPIM), POINTER :: NGLOBALAT(:)     => NULL()
-INTEGER(KIND=JPIM), POINTER :: NGLOBALPROC(:)   => NULL()
-INTEGER(KIND=JPIM), POINTER :: NLOCALINDEX(:)   => NULL()
+INTEGER(KIND=JPIM), ALLOCATABLE :: NUMPP(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: NPROCM(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: NPTRMS(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: NALLMS(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: NPTRLS(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: NPTRSV(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: NPTRSVF(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: NPTRMF(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: NSPSTAF(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: NUMLL(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: NPTRLL(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: MYLEVS(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: NPSURF(:)
+INTEGER(KIND=JPIM), POINTER     :: NSTA(:,:)
+INTEGER(KIND=JPIM), POINTER     :: NONL(:,:)
+INTEGER(KIND=JPIM), POINTER     :: NPTRFRSTLAT(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: NPTRLSTLAT(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: NPTRLAT(:)
+INTEGER(KIND=JPIM), POINTER     :: NFRSTLAT(:)
+INTEGER(KIND=JPIM), POINTER     :: NLSTLAT(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: NBSETLEV(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: NGLOBALINDEX(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: NGLOBALAT(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: NGLOBALPROC(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: NLOCALINDEX(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: NLATGPP(:,:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: NLONGPP(:,:)
 
-LOGICAL, POINTER :: LSPLITLAT(:)                => NULL()
+LOGICAL, ALLOCATABLE :: LSPLITLAT(:)
 
-INTEGER(KIND=JPIM), POINTER :: MYLATS(:)        => NULL()
+INTEGER(KIND=JPIM), ALLOCATABLE :: MYLATS(:)
 
 INTEGER(KIND=JPIM) :: NPSP
 INTEGER(KIND=JPIM) :: NSPEC2V
@@ -186,213 +164,13 @@ INTEGER(KIND=JPIM) :: NPTRFLOFF
 ! NPOSSP    : Defines partitioning of global spectral fields among PEs
 ! NDIM0G    : Defines partitioning of global spectral fields among PEs 
 
-INTEGER(KIND=JPIM), POINTER :: NPOSSP(:)        => NULL()
-INTEGER(KIND=JPIM), POINTER :: NDIM0G(:)        => NULL()
+INTEGER(KIND=JPIM), ALLOCATABLE :: NPOSSP(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: NDIM0G(:)
+
+END TYPE TMP
+
+!!TYPE(TMP), POINTER :: YRMP => NULL() !! now obsolete
 
 ! ----------------------------------------------------------------------
-
-
-TYPE :: TYPE_YOMMP
-PRIVATE
-INTEGER(KIND=JPIM), POINTER :: NGPSET2PE(:,:)   => NULL()
-INTEGER(KIND=JPIM) :: N_REGIONS_NS
-INTEGER(KIND=JPIM) :: N_REGIONS_EW
-INTEGER(KIND=JPIM), POINTER :: N_REGIONS(:)     => NULL()
-INTEGER(KIND=JPIM) :: MY_REGION_NS
-INTEGER(KIND=JPIM) :: MY_REGION_EW
-
-INTEGER(KIND=JPIM), POINTER :: NUMPP(:)         => NULL()
-INTEGER(KIND=JPIM), POINTER :: NPROCM(:)        => NULL()
-INTEGER(KIND=JPIM), POINTER :: NUMPROCFP(:)     => NULL()
-INTEGER(KIND=JPIM), POINTER :: NUMPROCFP_DEP(:) => NULL()
-INTEGER(KIND=JPIM), POINTER :: NPTRMS(:)        => NULL()
-INTEGER(KIND=JPIM), POINTER :: NALLMS(:)        => NULL()
-INTEGER(KIND=JPIM), POINTER :: NPTRLS(:)        => NULL()
-INTEGER(KIND=JPIM), POINTER :: NPTRSV(:)        => NULL()
-INTEGER(KIND=JPIM), POINTER :: NPTRSVF(:)       => NULL()
-INTEGER(KIND=JPIM), POINTER :: NPTRMF(:)        => NULL()
-INTEGER(KIND=JPIM), POINTER :: NSPSTAF(:)       => NULL()
-INTEGER(KIND=JPIM), POINTER :: NUMLL(:)         => NULL()
-INTEGER(KIND=JPIM), POINTER :: NPTRLL(:)        => NULL()
-INTEGER(KIND=JPIM), POINTER :: MYLEVS(:)        => NULL()
-INTEGER(KIND=JPIM), POINTER :: NPSURF(:)        => NULL()
-INTEGER(KIND=JPIM), POINTER :: NSTA(:,:)        => NULL()
-INTEGER(KIND=JPIM), POINTER :: NONL(:,:)        => NULL()
-INTEGER(KIND=JPIM), POINTER :: NPTRFRSTLAT(:)   => NULL()
-INTEGER(KIND=JPIM), POINTER :: NPTRLSTLAT(:)    => NULL()
-INTEGER(KIND=JPIM), POINTER :: NPTRLAT(:)       => NULL()
-INTEGER(KIND=JPIM), POINTER :: NFRSTLAT(:)      => NULL()
-INTEGER(KIND=JPIM), POINTER :: NLSTLAT(:)       => NULL()
-INTEGER(KIND=JPIM), POINTER :: NBSETLEV(:)      => NULL()
-INTEGER(KIND=JPIM), POINTER :: NGLOBALINDEX(:)  => NULL()
-INTEGER(KIND=JPIM), POINTER :: NGLOBALAT(:)     => NULL()
-INTEGER(KIND=JPIM), POINTER :: NGLOBALPROC(:)   => NULL()
-INTEGER(KIND=JPIM), POINTER :: NLOCALINDEX(:)   => NULL()
-
-LOGICAL, POINTER :: LSPLITLAT(:)                => NULL()
-
-INTEGER(KIND=JPIM), POINTER :: MYLATS(:)        => NULL()
-
-INTEGER(KIND=JPIM) :: NPSP
-INTEGER(KIND=JPIM) :: NSPEC2V
-INTEGER(KIND=JPIM) :: NSPEC2VF
-INTEGER(KIND=JPIM) :: NSPEC2VDDH
-INTEGER(KIND=JPIM) :: NSPEC2V_NH
-INTEGER(KIND=JPIM) :: NSPEC2V_NHX
-INTEGER(KIND=JPIM) :: NBSETSP
-INTEGER(KIND=JPIM) :: NFRSTLOFF
-INTEGER(KIND=JPIM) :: MYFRSTACTLAT
-INTEGER(KIND=JPIM) :: MYLSTACTLAT
-INTEGER(KIND=JPIM) :: NPTRFLOFF
-
-INTEGER(KIND=JPIM), POINTER :: NPOSSP(:)        => NULL()
-INTEGER(KIND=JPIM), POINTER :: NDIM0G(:)        => NULL()
-END TYPE TYPE_YOMMP
-
-!     ------------------------------------------------------------------
-
-CONTAINS
-
-SUBROUTINE SET_YOMMP(T)
-  
-  USE PARKIND1  ,ONLY : JPRB
-  USE YOMHOOK,   ONLY : LHOOK, DR_HOOK
-  IMPLICIT NONE
-
-  TYPE(TYPE_YOMMP), INTENT(IN) :: T
-
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  
-  IF (LHOOK) CALL DR_HOOK('YOMMP:SET_YOMMP',0,ZHOOK_HANDLE)
-
-  NGPSET2PE     => T%NGPSET2PE
-  N_REGIONS_NS   = T%N_REGIONS_NS
-  N_REGIONS_EW   = T%N_REGIONS_EW
-  N_REGIONS     => T%N_REGIONS
-  MY_REGION_NS   = T%MY_REGION_NS
-  MY_REGION_EW   = T%MY_REGION_EW
-
-  NUMPP         => T%NUMPP
-  NPROCM        => T%NPROCM
-  NUMPROCFP     => T%NUMPROCFP
-  NUMPROCFP_DEP => T%NUMPROCFP_DEP
-  NPTRMS        => T%NPTRMS
-  NALLMS        => T%NALLMS
-  NPTRLS        => T%NPTRLS
-  NPTRSV        => T%NPTRSV
-  NPTRSVF       => T%NPTRSVF
-  NPTRMF        => T%NPTRMF
-  NSPSTAF       => T%NSPSTAF
-  NUMLL         => T%NUMLL
-  NPTRLL        => T%NPTRLL
-  MYLEVS        => T%MYLEVS
-  NPSURF        => T%NPSURF
-  NSTA          => T%NSTA
-  NONL          => T%NONL
-  NPTRFRSTLAT   => T%NPTRFRSTLAT
-  NPTRLSTLAT    => T%NPTRLSTLAT
-  NPTRLAT       => T%NPTRLAT
-  NFRSTLAT      => T%NFRSTLAT
-  NLSTLAT       => T%NLSTLAT
-  NBSETLEV      => T%NBSETLEV
-  NGLOBALINDEX  => T%NGLOBALINDEX
-  NGLOBALAT     => T%NGLOBALAT
-  NGLOBALPROC   => T%NGLOBALPROC
-  NLOCALINDEX   => T%NLOCALINDEX
-
-  LSPLITLAT     => T%LSPLITLAT
-
-  MYLATS        => T%MYLATS
-
-  NPSP           = T%NPSP
-  NSPEC2V        = T%NSPEC2V
-  NSPEC2VF       = T%NSPEC2VF
-  NSPEC2VDDH     = T%NSPEC2VDDH
-  NSPEC2V_NH     = T%NSPEC2V_NH
-  NSPEC2V_NHX    = T%NSPEC2V_NHX
-  NBSETSP        = T%NBSETSP
-  NFRSTLOFF      = T%NFRSTLOFF
-  MYFRSTACTLAT   = T%MYFRSTACTLAT
-  MYLSTACTLAT    = T%MYLSTACTLAT
-  NPTRFLOFF      = T%NPTRFLOFF
-
-  NPOSSP        => T%NPOSSP
-  NDIM0G        => T%NDIM0G
-
-  IF (LHOOK) CALL DR_HOOK('YOMMP:SET_YOMMP',1,ZHOOK_HANDLE)
-
-END SUBROUTINE SET_YOMMP
-
-!     ------------------------------------------------------------------
-
-SUBROUTINE SAVE_YOMMP(T)
-  
-  USE PARKIND1  ,ONLY : JPRB
-  USE YOMHOOK,   ONLY : LHOOK, DR_HOOK
-  IMPLICIT NONE
-
-  TYPE(TYPE_YOMMP), INTENT(INOUT) :: T
-
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  
-  IF (LHOOK) CALL DR_HOOK('YOMMP:SAVE_YOMMP',0,ZHOOK_HANDLE)
-
-  T%NGPSET2PE     => NGPSET2PE
-  T%N_REGIONS_NS   = N_REGIONS_NS
-  T%N_REGIONS_EW   = N_REGIONS_EW
-  T%N_REGIONS     => N_REGIONS
-  T%MY_REGION_NS   = MY_REGION_NS
-  T%MY_REGION_EW   = MY_REGION_EW
-
-  T%NUMPP         => NUMPP
-  T%NPROCM        => NPROCM
-  T%NUMPROCFP     => NUMPROCFP
-  T%NUMPROCFP_DEP => NUMPROCFP_DEP
-  T%NPTRMS        => NPTRMS
-  T%NALLMS        => NALLMS
-  T%NPTRLS        => NPTRLS
-  T%NPTRSV        => NPTRSV
-  T%NPTRSVF       => NPTRSVF
-  T%NPTRMF        => NPTRMF
-  T%NSPSTAF       => NSPSTAF
-  T%NUMLL         => NUMLL
-  T%NPTRLL        => NPTRLL
-  T%MYLEVS        => MYLEVS
-  T%NPSURF        => NPSURF
-  T%NSTA          => NSTA
-  T%NONL          => NONL
-  T%NPTRFRSTLAT   => NPTRFRSTLAT
-  T%NPTRLSTLAT    => NPTRLSTLAT
-  T%NPTRLAT       => NPTRLAT
-  T%NFRSTLAT      => NFRSTLAT
-  T%NLSTLAT       => NLSTLAT
-  T%NBSETLEV      => NBSETLEV
-  T%NGLOBALINDEX  => NGLOBALINDEX
-  T%NGLOBALAT     => NGLOBALAT
-  T%NGLOBALPROC   => NGLOBALPROC
-  T%NLOCALINDEX   => NLOCALINDEX
-
-  T%LSPLITLAT     => LSPLITLAT
-
-  T%MYLATS        => MYLATS
-
-  T%NPSP           = NPSP
-  T%NSPEC2V        = NSPEC2V
-  T%NSPEC2VF       = NSPEC2VF
-  T%NSPEC2VDDH     = NSPEC2VDDH
-  T%NSPEC2V_NH     = NSPEC2V_NH
-  T%NSPEC2V_NHX    = NSPEC2V_NHX
-  T%NBSETSP        = NBSETSP
-  T%NFRSTLOFF      = NFRSTLOFF
-  T%MYFRSTACTLAT   = MYFRSTACTLAT
-  T%MYLSTACTLAT    = MYLSTACTLAT
-  T%NPTRFLOFF      = NPTRFLOFF
-
-  T%NPOSSP        => NPOSSP
-  T%NDIM0G        => NDIM0G
-
-  IF (LHOOK) CALL DR_HOOK('YOMMP:SAVE_YOMMP',1,ZHOOK_HANDLE)
-
-END SUBROUTINE SAVE_YOMMP
 
 END MODULE YOMMP

@@ -386,7 +386,7 @@ CONTAINS
 #include "lficom2.ixm.h"
 #include "lficom2.llmoer.h"
 
-END SUBROUTINE
+END SUBROUTINE LFIPIM_FORT
 
 
 
@@ -415,7 +415,7 @@ CALL LFIPIM_FORT                                             &
 &           (LFI, KREP, KRANG, KRANGM, KRGPIM, KRGPIF, KRGFOR, &
 &           KNPILE, KRETIN)
 
-END SUBROUTINE
+END SUBROUTINE LFIPIM64
 
 SUBROUTINE LFIPIM                                       &
 &           (KREP, KRANG, KRANGM, KRGPIM, KRGPIF, KRGFOR, &
@@ -441,7 +441,7 @@ CALL LFIPIM_MT                                               &
 &           (LFI, KREP, KRANG, KRANGM, KRGPIM, KRGPIF, KRGFOR, &
 &           KNPILE, KRETIN)
 
-END SUBROUTINE
+END SUBROUTINE LFIPIM
 
 SUBROUTINE LFIPIM_MT                                         &
 &           (LFI, KREP, KRANG, KRANGM, KRGPIM, KRGPIF, KRGFOR, &
@@ -484,7 +484,7 @@ KRANGM     = INT (    IRANGM, JPLIKM)
 KRGPIM     = INT (    IRGPIM, JPLIKM)
 KRETIN     = INT (    IRETIN, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE LFIPIM_MT
 
 !INTF KREP            OUT 
 !INTF KRANG         IN    

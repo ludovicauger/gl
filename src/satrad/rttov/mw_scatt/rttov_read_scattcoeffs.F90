@@ -1,7 +1,7 @@
 !+ routine to read Mie coeficient file
 !
 Subroutine rttov_read_scattcoeffs  (&
-      & err,           &! out
+      & err,   &! out
       & coef_rttov,    &! in
       & coef_scatt,    &! inout
       & file_id       ) ! in  
@@ -50,7 +50,7 @@ Subroutine rttov_read_scattcoeffs  (&
        & platform_name       ,&
        & errorstatus_success ,&
        & errorstatus_fatal   ,&
-       & lensection  
+       & lensection
 
   Use parkind1, Only : jprb, jplm
 
@@ -63,7 +63,7 @@ Subroutine rttov_read_scattcoeffs  (&
   Integer(Kind=jpim), Optional, Intent(in) :: file_id  ! file logical unit number
 
   ! scalar arguments with intent(out):
-  Integer(Kind=jpim), Intent (out) :: err              ! return code
+  Integer(Kind=jpim), Intent (out) :: err      ! return code
 
   ! array arguments with intent(in):
   Type( rttov_coef ), Intent (in) :: coef_rttov        ! clear-sky coefficients
@@ -89,8 +89,6 @@ Subroutine rttov_read_scattcoeffs  (&
   Character (len=16)    :: bin_check_string
   Real(Kind=jprb)       :: bin_check_number
   Real(Kind=jprb)       :: bin_check_value
-  Real(Kind=jprb)       :: ztemp(7)
-  Character (len=132)   :: ErrMessage    ! error message string
   Character (len=256)   :: coeffname     ! file name for coefficient file
   Character (len=lensection) :: section
   Real(kind=jprb)       :: zhook_handle
@@ -138,7 +136,7 @@ Subroutine rttov_read_scattcoeffs  (&
       Call rttov_opencoeff (err, coeffname, file_lu)
     Endif
 
-    THROWM(err /= errorstatus_success, 'RTTOV_READ_SCATTCOEFFS: Error Opening File '//coeffname)
+    THROWM(err /= errorstatus_success, 'RTTOV_READ_SCATTCOEFFS: Error Opening File '//Trim(coeffname))
   Endif
 
   ! Find out if the file is ascii or binary

@@ -61,10 +61,7 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & RTICE    ,RTICECU  ,&
  & RTWAT_RTICE_R      ,RTWAT_RTICECU_R,&
  & RKOOP1   ,RKOOP2
-USE YOECLDP  , ONLY : RCLCRIT  ,RLCRITSNOW, RCLDMAX,&
- & RNICE    ,RCCNOM   ,RCCNSS, RCCNSU ,&
- & NAECLBC, NAECLDU, NAECLOM, NAECLSS, NAECLSU,&
- & LAERLIQAUTOLSP, LAERLIQCOLL, LAERICESED, LAERICEAUTO    
+USE YOECLDP  , ONLY : YRECLDP
 
 IMPLICIT NONE
 
@@ -99,37 +96,31 @@ LOGICAL, PARAMETER :: LDUMPEXTRA=.FALSE.
 ! local arrays
 
 ! Aerosol arrays
-!REAL(KIND=JPRB) :: ZQAER(KLON,6,KLEV)    ! aerosol mass
 REAL(KIND=JPRB) :: ZMAER(KLON,KLEV,6)    ! mass of aerosol   [kg kg-1]
 REAL(KIND=JPRB) :: ZMAERMN(6)            ! annual column mean mass of aerosol
-!REAL(KIND=JPRB) :: ZQOZ(KLON,KLEV)       ! dummy ozone array
-!REAL(KIND=JPRB) :: ZRE_LIQ(KLON,KLEV)   ! Effective radius
-!REAL(KIND=JPRB) :: ZRE_ICE(KLON,KLEV)   ! ice effect radius
 REAL(KIND=JPRB) :: ZICENUCLEI(KLON,KLEV) ! number concentration of ice nuclei
 REAL(KIND=JPRB) :: ZQS(KLON,KLEV)        ! saturation
+REAL(KIND=JPRB) :: ZCCN0(KLON)
 
-REAL(KIND=JPRB) :: ZS0, ZSCRITHOMO, ZSVP, ZTEMPC
+REAL(KIND=JPRB) :: ZEXPN, ZRELVNT, ZS0, ZSCRITHOMO, ZSVP, ZTEMP, ZTEMPC
 REAL(KIND=JPRB) :: ZNCRIT_GIERENS, ZNCRIT_REN
 REAL(KIND=JPRB) :: ZNICEHOMO
-!REAL(KIND=JPRB) :: ZLIQCLD, ZICERE
 
 REAL(KIND=JPRB) :: ZCLD
 REAL(KIND=JPRB) :: ZRHO_ICE, ZRHO_LIQ ! density of pristine ice crystals and cloud
 REAL(KIND=JPRB) :: ZRLIQ_CRIT, ZRICE_CRIT ! critical radii for autoconversion process
 
-INTEGER(KIND=JPIM) :: JAE, JAERSS, JAERDD, JAEROM, JAERSU, JAERBC
+INTEGER(KIND=JPIM) :: JAE, JAERSS, JAERDU, JAEROM, JAERSU, JAERBC
 
 REAL(KIND=JPRB) :: ZWTOT
 
 ! general arrays
-!REAL(KIND=JPRB) :: ZTHF(KLON,KLEV+1)   ! T on half levels
 REAL(KIND=JPRB) :: ZRHO(KLON,KLEV)            ! density
 REAL(KIND=JPRB) :: ZAERO(KLON,KLEV,KACTAERO)  ! protected aerosol amounts
 
-!! REAL(KIND=JPRB) :: ZDPR
-
 ! misc variables
 REAL(KIND=JPRB) :: ZEPSEC, ZEPSTAU
+INTEGER(KIND=JPIM) :: ISRCCN
 INTEGER(KIND=JPIM) :: JK, JL
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -142,6 +133,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !--------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('AER_CLD',0,ZHOOK_HANDLE)
+ASSOCIATE(LAERICEAUTO=>YRECLDP%LAERICEAUTO, LAERICESED=>YRECLDP%LAERICESED, &
+ & LAERLIQAUTOLSP=>YRECLDP%LAERLIQAUTOLSP, LAERLIQCOLL=>YRECLDP%LAERLIQCOLL, &
+ & NAECLBC=>YRECLDP%NAECLBC, NAECLDU=>YRECLDP%NAECLDU, NAECLOM=>YRECLDP%NAECLOM, &
+ & NAECLSS=>YRECLDP%NAECLSS, NAECLSU=>YRECLDP%NAECLSU, RCCNOM=>YRECLDP%RCCNOM, &
+ & RCCNSS=>YRECLDP%RCCNSS, RCCNSU=>YRECLDP%RCCNSU, RCLCRIT=>YRECLDP%RCLCRIT, &
+ & RCLDMAX=>YRECLDP%RCLDMAX, RLCRITSNOW=>YRECLDP%RLCRITSNOW, &
+ & RNICE=>YRECLDP%RNICE)
 
 
 !######################################################################
@@ -159,7 +157,6 @@ DO JAE=1,KACTAERO
   ENDDO
 ENDDO
 
-
 ! move to cldp module
 ZRHO_ICE=900.0_JPRB
 ZRHO_LIQ=1000.0_JPRB
@@ -167,33 +164,12 @@ ZRICE_CRIT=60.0E-6_JPRB ! ice to snow critical radius
 ZRLIQ_CRIT=9.3E-6_JPRB  ! cloud to rain critical radius
 ZWTOT=0.1_JPRB ! governs critical N
 
-! change to vector vmass 
+!-- saturation mixing ratio [kg kg-1] and and density [kg m-3]
 DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
     ZQS(JL,JK)=FOEEWM(PT(JL,JK))/PAP(JL,JK)
     ZQS(JL,JK)=MIN(0.5_JPRB,ZQS(JL,JK))
     ZQS(JL,JK)=ZQS(JL,JK)/(1.0_JPRB-RETV*ZQS(JL,JK))
-  ENDDO
-ENDDO
-!DO JK=2,KLEV
-!  DO JL=KIDIA,KFDIA
-!    ZTHF(JL,JK)=(PT(JL,JK-1)*PAP(JL,JK-1)&
-!   & *(PAP(JL,JK)-PAPH(JL,JK))&
-!   & +PT(JL,JK)*PAP(JL,JK)*(PAPH(JL,JK)-PAP(JL,JK-1)))&
-!   & *(1.0_JPRB/(PAPH(JL,JK)*(PAP(JL,JK)-PAP(JL,JK-1))))  
-!  ENDDO
-!ENDDO
-
-!DO JL=KIDIA,KFDIA
-!  ZTHF(JL,KLEV+1)=PT(JL,KLEV) ! should be surface temperature
-!  ZTHF(JL,1)=PT(JL,1)
-!ENDDO
-
-!------------------------
-! density [kg m-3]
-!------------------------
-DO JK=1,KLEV
-  DO JL=KIDIA,KFDIA
     ZRHO(JL,JK)=PAP(JL,JK)/(RD*PT(JL,JK))
   ENDDO
 ENDDO
@@ -204,15 +180,13 @@ JAERSS=1
 JAEROM=2
 JAERBC=3
 JAERSU=4
-JAERDD=5
+JAERDU=5
 
 ZMAERMN(JAERSS)=2.12E-10_JPRB*1.E9_JPRB 
-ZMAERMN(JAERDD)=1.01E-09_JPRB*1.E9_JPRB
+ZMAERMN(JAERDU)=1.01E-09_JPRB*1.E9_JPRB
 ZMAERMN(JAEROM)=3.05E-11_JPRB*1.E9_JPRB
 ZMAERMN(JAERBC)=3.05E-11_JPRB*1.E9_JPRB
 ZMAERMN(JAERSU)=1.02E-09_JPRB*1.E9_JPRB
-
-
 
 !-- Prognostic aerosols are entered as:
 !   PAERO
@@ -223,11 +197,12 @@ ZMAERMN(JAERSU)=1.02E-09_JPRB*1.E9_JPRB
 !     5      11-12  SO4/SO2 including sulfate prognostic stratospheric aerosols (SO4 is 11)
 
 !  What is used is: 
-! JTYP=1  SS1 (0.03-0.5um)
-! JTYP=2  POM1 (hydrophilic)
-! JTYP=3  BC1 (hydrophilic)
-! JTYP=4  SO4 
-! JTYP=5  DU1 (0.03-0.55um)
+! JAERSS=1  SS1 (0.03-0.5um)     i.e. NAECLSS=1
+! JAEROM=2  POM1 (hydrophilic)   i.e. NAECLOM=7
+! JAERBC=3  BC1 (hydrophilic)    i.e. NAECLBC=9
+! JAERSU=4  SO4                  i.e. NAECLSU=11 
+! JAERDU=5  DU1 (0.03-0.55um)    i.e. NAECLDU=4
+ 
 ! ... in principle it should be the coarse dust, i.e., DU3 (0.9-20um), i.e., ZAERO(..,.., 6)
 
 ZMAER(:,:,:) = 0.0_JPRB
@@ -255,29 +230,34 @@ IF (LAERLIQAUTOLSP.OR.LAERLIQCOLL) THEN
 ! Turn aerosol mass into a CCN Number concentration for warm rain
 ! From Menon et al, 2002: JAS, 59, 692-713  Eqns 1a, 1b
 !---------------------------------------------------------------------
+  PCCN(KIDIA:KFDIA,1:KLEV)=32.0_JPRB
   DO JK=1,KLEV
     DO JL=KIDIA,KFDIA
 
 !     PCCN = N in cm**-3
-      PCCN(JL,JK)=10.0_JPRB**(2.41+&
+
+      ZRELVNT=ZMAER(JL,JK,JAERSS)+ZMAER(JL,JK,JAEROM)+ZMAER(JL,JK,JAERSU)
+
 ! CCNxx factor average for org.matter 0.13, sea salt 0.05, and sulphate 0.50
-                    & RCCNOM*LOG10(MAX(ZMAER(JL,JK,JAEROM),ZEPSEC)) +&
-                    & RCCNSS*LOG10(MAX(ZMAER(JL,JK,JAERSS),ZEPSEC)) +&
-                    & RCCNSU*LOG10(MAX(ZMAER(JL,JK,JAERSU),ZEPSEC)) )
+      ZEXPN = RCCNOM*LOG10(MAX(ZMAER(JL,JK,JAEROM),ZEPSEC)) +&
+            & RCCNSS*LOG10(MAX(ZMAER(JL,JK,JAERSS),ZEPSEC)) +&
+            & RCCNSU*LOG10(MAX(ZMAER(JL,JK,JAERSU),ZEPSEC))
+      ZCCN0(JL)=10.0_JPRB**(2.41_JPRB + ZEXPN)
 
-! 50 cm-3 minimum number of CCN
-      PCCN(JL,JK)=MAX(PCCN(JL,JK),50._JPRB)
-
-!      IF (KFLDX>0 .AND. LDUMPEXTRA) PEXTRA(JL,JK,9)=PCCN(JL,JK)
+      IF (ZRELVNT > 0._JPRB) THEN
+!-- NB: no bounds: if either SS, OM and/or SU aerosols are present, just use the diagnosed CCN
+        PCCN(JL,JK) = ZCCN0(JL)
+      ENDIF
 
 ! this is effective radius calculation - not used for now
-
-      ZCLD=PL(JL,JK)/MAX(PA(JL,JK),ZEPSEC)
-      ZCLD=MIN(MAX(ZCLD,0.0_JPRB),RCLDMAX)
-
+      IF (PA(JL,JK) >= 0.001_JPRB) THEN
+        ZTEMP=1.0_JPRB/PA(JL,JK)
+        ZCLD=MAX(0.0_JPRB, PL(JL,JK)*ZTEMP)
+      ELSE
+        ZCLD=0.0_JPRB
+      ENDIF
 ! number is 3/(4*pi*rho_liq*10^6)  [10^6 for N in right units]
-      PRE_LIQ(JL,JK)=(2.387e-10_JPRB*ZRHO(JL,JK)*ZCLD/PCCN(JL,JK))**0.333_JPRB
-!      IF (KFLDX>0 .AND. LDUMPEXTRA) PEXTRA(JL,JK,11)=1.e6_JPRB*PRE_LIQ(JL,JK) ! microns
+      PRE_LIQ(JL,JK)=(2.387E-10_JPRB*ZRHO(JL,JK)*ZCLD/PCCN(JL,JK))**0.333_JPRB
     ENDDO
   ENDDO
 
@@ -291,14 +271,20 @@ IF (LAERLIQAUTOLSP.OR.LAERLIQCOLL) THEN
 ! 1e6 since CCN in units of  N cm**-3
 ! r_crit=9.3 microns
 
+  ISRCCN=2
+
   DO JK=1,KLEV
     DO JL=KIDIA,KFDIA
       PLCRIT_AER(JL,JK)=1.333E6_JPRB*RPI*ZRHO_LIQ*PCCN(JL,JK)*ZRLIQ_CRIT**3.0_JPRB/ZRHO(JL,JK)
-!      PLCRIT_AER(JL,JK)=3.36e-6_JPRB*PCCN(JL,JK)/ZRHO(JL,JK)
-!      IF (KFLDX>0 .AND. LDUMPEXTRA) PEXTRA(JL,JK,10)=PLCRIT_AER(JL,JK)
+
+      IF (ISRCCN == 0) THEN
+!-- PLCRIT_AER is to be used as computed above
+      ELSEIF (ISRCCN == 1) THEN         
+      ELSEIF (ISRCCN == 2) THEN
 ! limit the effect to ratio of the "background" value
-      PLCRIT_AER(JL,JK)=MAX(PLCRIT_AER(JL,JK),0.1_JPRB*RCLCRIT)
-      PLCRIT_AER(JL,JK)=MIN(PLCRIT_AER(JL,JK),10.0_JPRB*RCLCRIT)
+        PLCRIT_AER(JL,JK)=MAX(PLCRIT_AER(JL,JK),0.1_JPRB*RCLCRIT)
+        PLCRIT_AER(JL,JK)=MIN(PLCRIT_AER(JL,JK),10.0_JPRB*RCLCRIT)
+      ENDIF
     ENDDO
   ENDDO
 ENDIF
@@ -333,8 +319,8 @@ IF (LAERICESED.OR.LAERICEAUTO) THEN
 ! Khvorostyanov and Curry, 2000: GRL 27, 4081-4084.
 
       ZICENUCLEI(JL,JK)=0.01_JPRB*&
-    &  (ZMAER(JL,JK,JAERSU)+ZMAER(JL,JK,JAERBC)+ZMAER(JL,JK,JAERDD)) &
-    & /(ZMAERMN(JAERSU)    +ZMAERMN(JAERBC)    +ZMAERMN(JAERDD))
+    &  (ZMAER(JL,JK,JAERSU)+ZMAER(JL,JK,JAERBC)+ZMAER(JL,JK,JAERDU)) &
+    & /(ZMAERMN(JAERSU)    +ZMAERMN(JAERBC)    +ZMAERMN(JAERDU))
       ZICENUCLEI(JL,JK)=MAX(ZICENUCLEI(JL,JK),0.0_JPRB)
 !      IF (KFLDX>0 .AND. LDUMPEXTRA) PEXTRA(JL,JK,12)=ZICENUCLEI(JL,JK)
 
@@ -432,5 +418,6 @@ ENDIF
 
 !----------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('AER_CLD',1,ZHOOK_HANDLE)
 END SUBROUTINE AER_CLD

@@ -62,6 +62,10 @@ module diff_module
   !                          and the 2nd line used a formatted write....).
   !  02-May-2011 J. de Kloe  fix a subtle problem during reconstruction of
   !                          broken words that surfaced on the sun machine
+  !  21-Jan-2014 J. de Kloe  add tests on all allocate statements
+  !                          (but still the code may crash if stacksize is
+  !                           too small, combined with the ifort compiler)
+  !  15-Apr-2014 J. de Kloe  clean-ups to prevent real comparison warnings
   !
   !  #]
   !  #[ known problems:
@@ -829,13 +833,15 @@ contains
           IF (LocalVerbosity .ge. VerbosityReport) &
                print *,"buffer1, keeping word: ",trim(chararray2string(word1))
        else
-          call get_next_word(buffer1,current_pos_buffer1,word1)
+          call get_next_word(buffer1,current_pos_buffer1,word1,error_flag)
+          if (error_flag .ne. no_error) return
        end if
        if (keep_word2) then
           IF (LocalVerbosity .ge. VerbosityReport) &
                print *,"buffer2, keeping word: ",trim(chararray2string(word2))
        else
-          call get_next_word(buffer2,current_pos_buffer2,word2)
+          call get_next_word(buffer2,current_pos_buffer2,word2,error_flag)
+          if (error_flag .ne. no_error) return
        end if
 
        IF (LocalVerbosity .ge. VerbosityReport) THEN
@@ -871,10 +877,19 @@ contains
        IF ( words_differ .and. handle_broken_lines .and. &
             (word1(size(word1)) .eq. newline)      ) THEN
           !  #[
-          call get_next_word(buffer1,current_pos_buffer1,word1_remainder)
+          call get_next_word(buffer1,current_pos_buffer1,word1_remainder,&
+                             error_flag)
+          if (error_flag .ne. no_error) return
           len_w = size(word1)-1 ! -1 to skip the newline character!
           len_r = size(word1_remainder)
-          allocate(word1_reconstructed(len_w+len_r))
+          allocate(word1_reconstructed(len_w+len_r),STAT=AllocStatus)
+          IF (AllocStatus .ne. 0) THEN
+             print *,"allocating problem in compare_buffers_word_by_word():"
+             print *,"could not get memory to store the next word"
+             print *,"if this file is very big, increase the limit settings ..."
+             error_flag = error_allocate
+             return
+          END IF
           word1_reconstructed(1      :len_w      ) = word1(1:len_w)
           word1_reconstructed(len_w+1:len_w+len_r) = word1_remainder(1:len_r)
           IF (LocalVerbosity .ge. VerbosityReport) THEN
@@ -910,10 +925,20 @@ contains
        IF ( words_differ .and. handle_broken_lines .and. &
             (word2(size(word2)) .eq. newline)      ) THEN
           !  #[
-          call get_next_word(buffer2,current_pos_buffer2,word2_remainder)
+          call get_next_word(buffer2,current_pos_buffer2,word2_remainder,&
+                             error_flag)
+          if (error_flag .ne. no_error) return
+
           len_w = size(word2)-1 ! -1 to skip the newline character!
           len_r = size(word2_remainder)
-          allocate(word2_reconstructed(len_w+len_r))
+          allocate(word2_reconstructed(len_w+len_r),STAT=AllocStatus)
+          IF (AllocStatus .ne. 0) THEN
+             print *,"allocating problem in compare_buffers_word_by_word():"
+             print *,"could not get memory to store the next word"
+             print *,"if this file is very big, increase the limit settings ..."
+             error_flag = error_allocate
+             return
+          END IF
           word2_reconstructed(1      :len_w      ) = word2(1:len_w)
           word2_reconstructed(len_w+1:len_w+len_r) = word2_remainder(1:len_r)
           IF (LocalVerbosity .ge. VerbosityReport) THEN
@@ -971,9 +996,12 @@ contains
 
           ! print context of found difference
           print *,"context buffer 1:"
-          call print_context(buffer1, current_pos_buffer1 )
+          call print_context(buffer1, current_pos_buffer1, error_flag)
+          if (error_flag .ne. no_error) return
+
           print *,"context buffer 2:"
-          call print_context(buffer2, current_pos_buffer2 )
+          call print_context(buffer2, current_pos_buffer2, error_flag)
+          if (error_flag .ne. no_error) return
 
           buffers_differ = .true.
 
@@ -997,17 +1025,19 @@ contains
 
   end subroutine compare_buffers_word_by_word
     !  #]
-  subroutine get_next_word(buffer,current_pos,word)
+  subroutine get_next_word(buffer,current_pos,word,error_flag)
     !  #[
     character(len=1), dimension(:), pointer :: buffer ! input
     character(len=1), dimension(:), pointer :: word   ! result
     integer, intent(inout)  :: current_pos ! to be updated
-
+    integer, intent(out) :: error_flag
+    
     ! local variables
-    integer :: i
+    integer :: i, status
     integer :: word_start, word_end, word_size
     integer :: size_buffer
 
+    error_flag = no_error
     size_buffer = size(buffer)
 
     ! scan, start at current_pos, untill a non-space character is found
@@ -1053,7 +1083,14 @@ contains
     IF (word_end .lt. word_start) word_end=word_start
 
     word_size = word_end-word_start+1
-    allocate(word(word_size))
+    allocate(word(word_size),STAT=status)
+    IF (status .ne. 0) THEN
+       print *,"allocating problem in get_next_word():"
+       print *,"could not get memory to store the next word"
+       print *,"if this file is very big, increase the limit settings ..."
+       error_flag = error_allocate
+       return
+    END IF
     word(1:word_size) = buffer(word_start:word_end)
 
     !print *,"inside get_next_word: word = ",chararray2string(word)
@@ -1062,15 +1099,18 @@ contains
 
   end subroutine get_next_word
     !  #]
-  subroutine get_prev_word(buffer,current_pos,word)
+  subroutine get_prev_word(buffer,current_pos,word,error_flag)
     !  #[
     character(len=1), dimension(:), pointer :: buffer ! input
     character(len=1), dimension(:), pointer :: word   ! result
     integer, intent(inout)  :: current_pos ! to be updated
-
+    integer, intent(out) :: error_flag
+    
     ! local variables
-    integer :: i
+    integer :: i, status
     integer :: word_start, word_end, word_size
+
+    error_flag = no_error
 
     ! scan, start at current_pos, untill a non-space character is found
     i = current_pos
@@ -1098,7 +1138,14 @@ contains
     IF (word_end .lt. word_start) word_end=word_start
 
     word_size = word_end-word_start+1
-    allocate(word(word_size))
+    allocate(word(word_size),STAT=status)
+    IF (status .ne. 0) THEN
+       print *,"allocating problem in get_prev_word():"
+       print *,"could not get memory to store the next word"
+       print *,"if this file is very big, increase the limit settings ..."
+       error_flag = error_allocate
+       return
+    END IF
     word(1:word_size) = buffer(word_start:word_end)
 
     !print *,"inside get_prev_word: word = ",chararray2string(word)
@@ -1602,6 +1649,7 @@ contains
     real(r8_)        :: nr1, nr2, max_abs_val, allowed_abs_diff
     character(len=2) :: acc_str
     integer          :: ios
+    real(r8_), parameter :: eps = 1.e-35_r8_
 
     be_silent = .false.
     IF (present(silent)) be_silent = silent
@@ -1682,7 +1730,7 @@ contains
           
     ! exception in case of zero, because a relative 
     ! diff makes no sence in that case
-    IF ( (nr1 .eq. 0.0_r8_) .or. (nr2 .eq. 0.0_r8_) ) THEN
+    IF ( (abs(nr1) .lt. eps) .or. (abs(nr2) .lt. eps) ) THEN
        allowed_abs_diff = allowed_rel_diff*1.0_r8_
     ELSE
        allowed_abs_diff = allowed_rel_diff*max_abs_val
@@ -1818,10 +1866,11 @@ contains
     
   end subroutine realabsacc_compare_words
   !  #]
-  subroutine print_context(buffer, current_pos_buffer)
+  subroutine print_context(buffer, current_pos_buffer,error_flag)
     !  #[ 
     character(len=1), dimension(:), pointer    :: buffer             ! input
     integer,                        intent(in) :: current_pos_buffer ! input
+    integer, intent(out) :: error_flag
 
     ! local variables
     integer, parameter :: nr_context_words = 5
@@ -1832,13 +1881,15 @@ contains
     character(len=1), dimension(:), pointer :: word   ! result
 
     nullify(word)
-
+    error_flag = no_error
     copied_current_pos = current_pos_buffer
     size_buffer        = size(buffer)
 
     ! loop back a given nr of words
     backwardloop: DO w=1,nr_context_words
-       call get_prev_word(buffer,copied_current_pos,word)
+       call get_prev_word(buffer,copied_current_pos,word,error_flag)
+       if (error_flag .ne. no_error) return
+
        !print *,"word ",w," : [",chararray2string(word),"]"
        deallocate(word)
        IF (copied_current_pos .le. 1) exit backwardloop
@@ -1849,7 +1900,9 @@ contains
     copied_current_pos = current_pos_buffer
     ! loop forward a given nr of words
     forwardloop: DO w=1,nr_context_words
-       call get_next_word(buffer,copied_current_pos,word)
+       call get_next_word(buffer,copied_current_pos,word,error_flag)
+       if (error_flag .ne. no_error) return
+       
        !print *,"word ",w," : [",chararray2string(word),"]"
        deallocate(word)
        IF (copied_current_pos .ge. size_buffer) exit forwardloop

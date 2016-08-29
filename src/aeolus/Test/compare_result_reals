@@ -12,6 +12,7 @@
 #    26-Feb-2008 P. Poli    added --necsx1 flag workaround           #
 #    03-Oct-2008 J. de Kloe removed --ifort1 flag workaround         #
 #    18-Mar-2009 J. de Kloe removed --necsx1 flag workaround         #
+#    27-Jun-2014 J. de Kloe add a simple progress indicator          #
 #                                                                    #
 #--------------------------------------------------------------------#
 
@@ -33,6 +34,7 @@
 # this script is called from within the subdirectories in
 # this directory, so to get the output here, the "../" is needed
 set resultfile = ../testresults.accumulated
+set progress = `../report_progress.sc`
 
 # make sure the resultfile exists, even if this is the first test performed
 # this is needed in case the user has set the noclobber variable, 
@@ -56,20 +58,20 @@ set f90compiler = `grep "F90    " ../../Makeoptions | tr -s ' ' | cut -d' ' -f3`
 
 if (!(-e $1)) then
   echo "==>TEST $3 FAILED, file $1 does not exist" >> $resultfile
-  echo "==>TEST $3 FAILED, file $1 does not exist"
+  echo "${progress} ==>TEST $3 FAILED, file $1 does not exist"
   exit
 endif
 
 if (!(-e $2)) then
   echo "==>TEST $3 FAILED, file $2 does not exist" >> $resultfile
-  echo "==>TEST $3 FAILED, file $2 does not exist"
+  echo "${progress} ==>TEST $3 FAILED, file $2 does not exist"
   exit
 endif
 
 if (!(-x ../../Tools/difftool)) then
   echo "==>TEST $3 FAILED, ../../Tools/difftool does not exist" >> $resultfile
   echo "==>probably you have a compilation problem in the Tools directory" >> $resultfile
-  echo "==>TEST $3 FAILED, ../../Tools/difftool does not exist"
+  echo "${progress} ==>TEST $3 FAILED, ../../Tools/difftool does not exist"
   echo "==>probably you have a compilation problem in the Tools directory"
  exit
 endif
@@ -90,7 +92,7 @@ endif
 #
 if ("$status" != "0") then
   echo "==>TEST $3 FAILED, the difftool reported an internal or syntax error" >> $resultfile
-  echo "==>TEST $3 FAILED, the difftool reported an internal or syntax error"
+  echo "${progress} ==>TEST $3 FAILED, the difftool reported an internal or syntax error"
   echo "==>While comparing file: $1 to file: $2" >> $resultfile
   echo "==>While comparing file: $1 to file: $2"
   exit
@@ -103,12 +105,12 @@ endif
 set diffsize   = `wc -c $difffile | tr -d ' ' | cut -b 1 `
 
 if ( "$diffsize" != "0" ) then
-  echo "TEST $3 FAILED in directory "$PWD
-  echo "TEST $3 FAILED in directory "$PWD >> $resultfile
+  echo "${progress} ==>TEST $3 FAILED in directory "$PWD
+  echo "==>TEST $3 FAILED in directory "$PWD >> $resultfile
   echo "==>File: $1 is not equal to file: $2"
   echo "==>File: $1 is not equal to file: $2" >> $resultfile
   exit
 endif
 
-echo "TEST $3 passed in directory $PWD"
+echo "${progress} TEST $3 passed in directory $PWD"
 echo "TEST $3 passed in directory $PWD" >> $resultfile

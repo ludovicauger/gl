@@ -1,5 +1,5 @@
-      SUBROUTINE PROCOR2(CDNOMA,KDATE,CDOMT,CDPREF,CDSUFF,KNIV,         &
-     &   KSEC1,KFCC,KHCTPI)
+      SUBROUTINE PROCOR2(CDNOMA,KDATE,CDOMT,CDPREF,CDSUFF,KNIV,       
+     &   KSEC1,KFCC,KHCTPI,KTUNIT)
 !
 !    CE SOUS PROGRAMME  RENVOIE LES CODES CHAMPS GRIB CORRESPONDANT ET
 !                          LE PREFIXE ET SUFFIXE D ARPEGE
@@ -61,29 +61,31 @@
 !      25/12/2002 ajout champs niveaux modeles et changement table 128 pour des flux
 !      10/03/2003 07/04/03 ajout des champs iso zero -10 et iso T'W
 !      09/12/2003 23/04/04 ajout des champs fausses images temperature de brillance
-!       07/06/2004  ajout des champs chimie  Mocage
-!       10/06/2004   ajout champs niveaux V
-!       29/06/2004 re ajout des champs chimie  Mocage
-!       08/03/2005 re ajout champ mocage, surfmocon et cloudy
-!       23/03/2005 modif champ mocage
-!       13/05/2005  modif mocage + pluie (recherche)
-!       18/01/2006  modif rayonnement ciel clair lien avec Cobel
-!       30/01/2006  decalage pour CTPINI
-!       16/02/2006  rajout MOCAGE indice uv
-!       23/08/2006  rectification erreur MOcage sur TCCH4
-!       12/10/2006   rectification pour cobel (inversion)
-!       26/01/2007 rajout champs arome ( flux,refectivite,eau nuage..)
-!       06/08/2007 rajout champ mocage ( dust  sec humide)
-!       30/01/2008 rajout grele stress (AROME test numero Modele),Humidite (niveau modele)
-!       13/02/2008 rajout nouvelle cape et niveau d equilibre (surf)
-!       13/06/2008 rajout champ image satellitaire simulees
-!        1/09/2008 rajout niveaux hauteurs
-!        1/10/2009 changement num grib pour la CAPE SURFCAPE.MOD.XFU(154)
-!        23/06/2010 entree de RAD_LIQUI,RAD_SOLID_WATER, CLOUD_FRACTI TKE niveau V
-!        10/08/2010 entree nouveaux iso zero  prefixe KB/KT
-!         4/10/2010 rajout des champs mocage DYNSAL,BLACKC,PMANTH etc
-!         2/2/2011  rajout SURF DIAGHAIL diagnostic de grele
-!         21/04/2011  Rajout modele AROME Reunion  attention stress TENS.TURB ZO et ME
+!      07/06/2004  ajout des champs chimie  Mocage
+!      10/06/2004   ajout champs niveaux V
+!      29/06/2004 re ajout des champs chimie  Mocage
+!      08/03/2005 re ajout champ mocage, surfmocon et cloudy
+!      23/03/2005 modif champ mocage
+!      13/05/2005  modif mocage + pluie (recherche)
+!      18/01/2006  modif rayonnement ciel clair lien avec Cobel
+!      30/01/2006  decalage pour CTPINI
+!      16/02/2006  rajout MOCAGE indice uv
+!      23/08/2006  rectification erreur MOcage sur TCCH4
+!      12/10/2006   rectification pour cobel (inversion)
+!      26/01/2007 rajout champs arome ( flux,refectivite,eau nuage..)
+!      06/08/2007 rajout champ mocage ( dust  sec humide)
+!      30/01/2008 rajout grele stress (AROME test numero Modele),Humidite (niveau modele)
+!      13/02/2008 rajout nouvelle cape et niveau d equilibre (surf)
+!      13/06/2008 rajout champ image satellitaire simulees
+!      01/09/2008 rajout niveaux hauteurs
+!      01/10/2009 changement num grib pour la CAPE SURFCAPE.MOD.XFU(154)
+!      23/06/2010 entree de RAD_LIQUI,RAD_SOLID_WATER, CLOUD_FRACTI TKE niveau V
+!      10/08/2010 entree nouveaux iso zero  prefixe KB/KT
+!      04/10/2010 rajout des champs mocage DYNSAL,BLACKC,PMANTH etc
+!      02/02/2011  rajout SURF DIAGHAIL diagnostic de grele
+!      21/04/2011  Rajout modele AROME Reunion  attention stress TENS.TURB ZO et ME
+!      12/09/2014  VG: Ajout des ISP geostationnaires Meteosat-7, MTSAT-2, GOES-
+!      23/03/2015 GCO: prise compte champ 2D QNH* et champs 3D en niveau de vol
 !------------------------------------------------------------------------------
 !
         USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -95,7 +97,8 @@
         CHARACTER(LEN=*) :: CDSUFF
         CHARACTER(LEN=*) :: CDOMT
         INTEGER(KIND=JPIM) :: KHCTPI
-        INTEGER(KIND=JPIM),DIMENSION(11)  :: KDATE
+        INTEGER(KIND=JPIM) :: KTUNIT
+        INTEGER(KIND=JPIM),DIMENSION(22)  :: KDATE
 !
         INTEGER(KIND=JPIM),DIMENSION(37) :: KSEC1
 !           parameter for GRIB code section 1
@@ -141,6 +144,16 @@
         DO  ICO=1,10
         KSEC1(ICO+10)= KDATE(ICO+1)
         ENDDO
+
+        IF (KTUNIT == 1) THEN ! heures
+        ELSEIF (KTUNIT == 13) THEN ! Quart d'heure
+          KSEC1(15)=13
+          KSEC1(16)=NINT (REAL (KDATE(15))/(15. * 60.))
+          KSEC1(17)=NINT (REAL (KDATE(17))/(15. * 60.))
+        ELSE
+          WRITE (*, *) " KTUNIT = ", KTUNIT, " invalide "
+          STOP 1
+        ENDIF
 !
 !        pour corriger valeur interne des fichiers FA
         IF(KDATE(9).EQ.10) KSEC1(18)=0
@@ -279,10 +292,28 @@
                 KSEC1(7)=20
                 KSEC1(8)=27315
                 KFCC=16
+          ELSEIF(CDSUFF.EQ.'ISOTPW1.MALT') THEN
+!                   Altitude en m T'W a one celcius
+                KSEC1(1)=128
+                KSEC1(6)=8
+                KSEC1(7)=20
+                KSEC1(8)=27415
+                KFCC=16
           ELSEIF(CDSUFF.EQ.'TOT.WAT.VAPO') THEN
 !    contenu integre en vapeur d'eau  instantane  kg/m**2 Vapeur
               KSEC1(6)=167
               KFCC=12
+          ELSEIF(CDSUFF.EQ.'TOT.WAT.PREC') THEN
+!             contenu integre en eau precipitable instantane  kg/m**2
+!             Vapeur  
+              KSEC1(6)=136
+              KSEC1(1)=128
+              KFCC=12
+          ELSEIF(CDSUFF.EQ.'REFLECT.MAX ') THEN
+!              bBz reflectivite max 
+               KSEC1(6)=217
+               KSEC1(1)=159
+               KFCC=16
           ELSEIF(CDSUFF.EQ.'PREC.EAU.CON')THEN
 !                               Precipitation eau convective
                KSEC1(6)=63
@@ -384,6 +415,15 @@
           ELSEIF(CDSUFF.EQ.'RAYT THER CL') THEN
 !                         Rayonnement thermique net au sol ciel clair
                  KSEC1(6)=169
+                 KSEC1(1)=128
+                 KFCC=16
+!              champs cumule depuis le depart ....
+                 KSEC1(18)=4
+                 KSEC1(17)=KSEC1(16)
+                 KSEC1(16)=KHCTPI
+          ELSEIF(CDSUFF.EQ.'RAYT DIR SUR') THEN
+!                         Rayonnement solaire direct descendant
+                 KSEC1(6)=137
                  KSEC1(1)=128
                  KFCC=16
 !              champs cumule depuis le depart ....
@@ -885,6 +925,12 @@
          KSEC1(8)=0
          KSEC1(9)=0
          KFCC=12
+         ELSEIF(CDSUFF.EQ.'_NHPRESSURE') THEN
+         KSEC1(6)=2
+         KSEC1(7)=102
+         KSEC1(8)=0
+         KSEC1(9)=0
+         KFCC=12
          ELSE
 !                       Autres
          KSEC1(6)=-999
@@ -957,6 +1003,27 @@
 !                       Vent V au niveau du jet
            KSEC1(6)=34
            KFCC=12
+          ELSE
+!               Autres
+          KSEC1(6)=-999
+          ENDIF
+
+
+        ELSEIF(CDNOMA(1:3).EQ.'QNH') THEN
+!
+!	1.9/ CHAMPS AU NIVEAU DU CALAGE DE  L 'ALTIMETRE 
+!
+        CDPREF=CDNOMA(1:3)
+        CDSUFF=CDNOMA(4:)
+        KSEC1(1)=3
+        KSEC1(7)=102
+        KSEC1(8)=0
+        KSEC1(9)=0
+!
+        IF(CDSUFF.EQ.'PRESSURE') THEN
+!      			Pression au niveau du calage de l altimetre 
+           KSEC1(6)=129
+           KFCC=16
           ELSE
 !               Autres
           KSEC1(6)=-999
@@ -1189,7 +1256,11 @@
                KSEC1(6)=40
                KFCC=16
           ELSEIF(CDSUFF.EQ.'SIM_REFLEC')THEN
-!           bBz reflectivite
+!           bBz reflectivite  
+               KSEC1(6)=31
+               KSEC1(1)=159
+               KFCC=16
+!           bBz reflectivite  
                KSEC1(6)=31
                KSEC1(1)=159
                KFCC=16
@@ -1267,6 +1338,16 @@
 !      concentration massique de PM10 . unite : 10-6 kg.m-3
           KSEC1(1)=159
           KSEC1(6)= 209
+          KFCC=12
+        ELSEIF(CDSUFF.EQ.'EDR') THEN
+!      Eddy Dissipation Rate . unite : m^2.s-3  
+          KSEC1(1)=128
+          KSEC1(6)= 135
+          KFCC=12
+        ELSEIF(CDSUFF.EQ.'HUMID_DENS') THEN
+!      densite de l'air  . unite :  kg.m-3 
+          KSEC1(1)=1
+          KSEC1(6)= 89
           KFCC=12
           ELSE
 !                       Autres
@@ -1739,7 +1820,7 @@
 !
         ELSEIF(CDNOMA(1:1).EQ.'S') THEN
 !
-!      2.1/  CHAMP SPECTRAUX ou NIVEAU MODELE
+!      2.5/  CHAMP SPECTRAUX ou NIVEAU MODELE
 !
          IF(CDNOMA(2:).EQ.'PECSURFGEOPOTEN ') THEN
 !               SPECTRAL   RELIEF     GEOPOTENTIEL
@@ -2000,7 +2081,18 @@
           KFCC=12
           KNIV=0
 
-          IF(CDSUFF.EQ.'_METEOSAT_09') THEN
+          IF(CDSUFF.EQ.'_METEOSAT_07') THEN
+          KSEC1(6)=1
+!   on considere que c'est une temperature 
+          KSEC1(7)=100
+!     theoriquement identifiant de satellite
+!     INIVC canal du satellite 
+          SELECT CASE(INIVC)
+            CASE (1) ; KSEC1(8)=64
+            CASE (2) ; KSEC1(8)=115
+!        autre satellite possible rentree ici 
+          END SELECT
+         ELSE IF(CDSUFF.EQ.'_METEOSAT_09') THEN
           KSEC1(6)=1
 !   on considere que c'est une temperature
           KSEC1(7)=100
@@ -2016,6 +2108,43 @@
             CASE (7) ; KSEC1(8)=120
             CASE (8) ; KSEC1(8)=134
 !        autre satellite possible rentree ici
+          END SELECT
+         ELSE IF(CDSUFF.EQ.'_GOES_11_IMA') THEN
+          KSEC1(6)=1
+!   on considere que c'est une temperature 
+          KSEC1(7)=100
+!     theoriquement identifiant de satellite
+!     INIVC canal du satellite 
+          SELECT CASE(INIVC)
+            CASE (1) ; KSEC1(8)=39
+            CASE (2) ; KSEC1(8)=67
+            CASE (3) ; KSEC1(8)=107
+            CASE (4) ; KSEC1(8)=110
+          END SELECT
+         ELSE IF(CDSUFF.EQ.'_GOES_12_IMA') THEN
+          KSEC1(6)=1
+!   on considere que c'est une temperature 
+          KSEC1(7)=100
+!     theoriquement identifiant de satellite
+!     INIVC canal du satellite 
+          SELECT CASE(INIVC)
+            CASE (1) ; KSEC1(8)=39
+            CASE (2) ; KSEC1(8)=67
+            CASE (3) ; KSEC1(8)=107
+            CASE (4) ; KSEC1(8)=110
+          END SELECT
+         ELSE IF(CDSUFF.EQ.'_MTSAT_01_IM') THEN
+          KSEC1(6)=1
+!   on considere que c'est une temperature 
+          KSEC1(7)=100
+!     theoriquement identifiant de satellite
+!     INIVC canal du satellite 
+!     les canaux sont inverses sur MTSAT2
+          SELECT CASE(INIVC)
+            CASE (4) ; KSEC1(8)=39
+            CASE (3) ; KSEC1(8)=67
+            CASE (2) ; KSEC1(8)=107
+            CASE (1) ; KSEC1(8)=110
           END SELECT
          ELSE
 !        Autres champs non referencee
@@ -2062,6 +2191,52 @@
 !
          ENDIF
 
+         ELSEIF(CDNOMA(1:1).EQ.'F') THEN
+!
+!      5/ CHAMP SUR NIVEAU  F AMSL altitude above mean sea level 
+!
+        CDPREF=CDNOMA(1:1)
+        CDSUFF=CDNOMA(2:)
+        READ(UNIT=CDNOMA(2:),FMT='(I4.4)',ERR=300) KNIV
+        CDSUFF=CDNOMA(6:)//'  '
+!
+          KSEC1(1)=1
+!                    niveau  
+          KSEC1(7)=103
+          KSEC1(8)=KNIV
+          KSEC1(9)=0
+          IF(CDSUFF.EQ.'PRESSURE') THEN
+!      			pressure
+          KSEC1(6)=1
+          KFCC=16
+          ELSEIF(CDSUFF.EQ.'TEMPERATURE') THEN
+!      			temperature
+          KSEC1(6)=11
+          KFCC=12
+          ELSEIF(CDSUFF.EQ.'HUMI_RELATI') THEN
+!      			humidite relative
+          KSEC1(6)=52
+          KFCC=12
+          ELSEIF(CDSUFF.EQ.'HUMI.SPECIF') THEN
+!				  Humidite specifique
+           KSEC1(6)=51
+           KFCC=12                                     
+          ELSEIF(CDSUFF.EQ.'VENT_ZONAL') THEN
+!      			Vent V
+          KSEC1(6)=33
+          KFCC=12
+          ELSEIF(CDSUFF.EQ.'VENT_MERIDI') THEN
+! 				Vent U
+          KSEC1(6)=34
+         ELSEIF(CDSUFF.EQ.'HUMID_DENSI') THEN
+!                densite de l'air  . unite :  kg.m-3 
+
+          KSEC1(6)= 89
+          KFCC=12
+         ELSE
+!        Autres champs non referencee  en F 
+          KSEC1(6)=-999
+         ENDIF
 !
 !        EXOTISME !!!!
 !

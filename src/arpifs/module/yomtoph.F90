@@ -6,6 +6,7 @@ IMPLICIT NONE
 
 SAVE
 
+TYPE TTOPH
 !*
 !     ------------------------------------------------------------------
 !     Top limits of parametrization call
@@ -94,6 +95,11 @@ REAL(KIND=JPRB) :: XDRMQX
 REAL(KIND=JPRB) :: RCLX
 
 REAL(KIND=JPRB) :: TPSCLIM
+
+END TYPE TTOPH
+
+TYPE(TTOPH), POINTER :: YRTOPH => NULL()
+
 
 !     ------------------------------------------------------------------
 END MODULE YOMTOPH

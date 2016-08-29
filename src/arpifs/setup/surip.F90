@@ -1,23 +1,24 @@
-SUBROUTINE SURIP(KULOUT)
+SUBROUTINE SURIP(YDDIM)
 
-!**** *SURIP * - Routine to initialize the common YOMRIP
+!**** *SURIP * - Routine to initialize the module YOMRIP.
 
 !     Purpose.
 !     --------
-!           Initialize and print the common YOMRIP
+!       Routine to initialize the module YOMRIP (and TSTEP_TRAJ in YOMTRAJ).
+!       Timestep, number of timesteps, and some timestep dependent variables.
+!       In particular, all variables updated in UPDTIM must be setup there.
+!       For OOPS, all calculations are model-dependent ones.
 
 !**   Interface.
 !     ----------
 !        *CALL* *SURIP(...)
 
-!        Explicit arguments :
-!        --------------------
-!        KULOUT : Logical unit of the output
+!     Explicit arguments :
+!     --------------------
+!        none
 
-!        Implicit arguments :
-!        --------------------
-!        COMMON YOMRIP
-!        COMMON YOMARG
+!     Implicit arguments :
+!     --------------------
 
 !     Method.
 !     -------
@@ -40,67 +41,117 @@ SUBROUTINE SURIP(KULOUT)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        Modified : 2011-Mar A.Alias LASTRF added to prevent drift in insolation
 !        Y. Bouteloup (Feb 2011) : Add RCODECF  ,RSIDECF  ,RCOVSRF  ,RSIVSRF
+!      K. Yessad (July 2014): Model-independent variables moved in YOMRIP0/SURIP0, encapsulation.
+!      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !     ------------------------------------------------------------------
 
+USE YOMDIM   , ONLY : TDIM
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-USE YOMARG   , ONLY : NSUPERSEDE,NUDATE   ,NUSSSS
-USE YOMLUN   , ONLY : NULNAM
-USE YOMRIP   , ONLY :  NINDAT   ,NSSSSS   ,NSTADD   ,NSTASS   ,&
- & RTIMST   ,RSTATI   ,RTIMTR   ,RHGMT    ,REQTIM   ,&
- & RSOVR    ,RDEASO   ,RDECLI   ,RWSOVR   ,RIP0     ,&
- & RCODEC   ,RSIDEC   ,RCOVSR   ,RSIVSR   ,RDTSA    ,&
- & RDTSA2   ,RDTS62   ,RDTS22   ,RTDT     ,&
- & RDECLU   ,RTMOLT   ,RIP0LU   ,RCODECLU ,RSIDECLU,RCOVSRLU,RSIVSRLU,&
- & LASTRF   ,RCODECF  ,RSIDECF  ,RCOVSRF  ,RSIVSRF
-USE YOMCT0   , ONLY :  LFPART2  ,LECMWF
+USE YOMARG   , ONLY : NUSTOP, UTSTEP
+USE YOMLUN   , ONLY : NULNAM, NULOUT
+USE YOMCT0   , ONLY : NCONF, L4DVAR
+USE YOMRIP0  , ONLY : RTIMST
+USE YOMRIP   , ONLY : YRRIP
+USE YOMTRAJ  , ONLY : TSTEP_TRAJ
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
+TYPE(TDIM) , INTENT(INOUT) :: YDDIM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "posnam.intfb.h"
-
-#include "namrip.nam.h"
-#include "fcttim.func.h"
 !     ------------------------------------------------------------------
 
-!*       1.    Initialize YOMRIP.
-!              ------------------
+REAL(KIND=JPRB), POINTER  :: TSTEP
+INTEGER(KIND=JPIM), POINTER :: NSTOP
+INTEGER(KIND=JPIM), POINTER :: NFOST
 
-!        1.1 Set implicit default values
+#include "namrip.nam.h"
 
+#include "abor1.intfb.h"
+#include "posnam.intfb.h"
+#include "sudefo_tstep.intfb.h"
+
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SURIP',0,ZHOOK_HANDLE)
-NINDAT=19880826
-NSSSSS=43200
-LASTRF=.FALSE.
+ASSOCIATE(NSTADD=>YRRIP%NSTADD, NSTART=>YRRIP%NSTART, NSTASS=>YRRIP%NSTASS, &
+ & NFOST=>YRRIP%NFOST, &
+ & RCODEC=>YRRIP%RCODEC, RCODECF=>YRRIP%RCODECF, RCODECLU=>YRRIP%RCODECLU, &
+ & RCOVSR=>YRRIP%RCOVSR, RCOVSRF=>YRRIP%RCOVSRF, RCOVSRLU=>YRRIP%RCOVSRLU, &
+ & RDEASO=>YRRIP%RDEASO, RDECLI=>YRRIP%RDECLI, RDECLU=>YRRIP%RDECLU, &
+ & RDTS22=>YRRIP%RDTS22, RDTS62=>YRRIP%RDTS62, RDTSA=>YRRIP%RDTSA, &
+ & RDTSA2=>YRRIP%RDTSA2, REQTIM=>YRRIP%REQTIM, RHGMT=>YRRIP%RHGMT, &
+ & RIP0=>YRRIP%RIP0, RIP0LU=>YRRIP%RIP0LU, RSIDEC=>YRRIP%RSIDEC, &
+ & RSIDECF=>YRRIP%RSIDECF, RSIDECLU=>YRRIP%RSIDECLU, RSIVSR=>YRRIP%RSIVSR, &
+ & RSIVSRF=>YRRIP%RSIVSRF, RSIVSRLU=>YRRIP%RSIVSRLU, RSOVR=>YRRIP%RSOVR, & 
+ & RSTATI=>YRRIP%RSTATI, RTDT=>YRRIP%RTDT, RTIMTR=>YRRIP%RTIMTR, &
+ & RTMOLT=>YRRIP%RTMOLT, RWSOVR=>YRRIP%RWSOVR, TDT=>YRRIP%TDT)
+!     ------------------------------------------------------------------
 
-!        1.2 Modify default values according to LECMWF
+! Associate pointers for variables in namelist
+TSTEP => YRRIP%TSTEP
+NSTOP => YRRIP%NSTOP
 
-IF (LECMWF) THEN
-ELSE
+!     ------------------------------------------------------------------
+
+!*       1.    SET DEFAULT VALUES.
+!              -------------------
+
+! Timesteps
+CALL SUDEFO_TSTEP(YDDIM)
+TSTEP_TRAJ=-1._JPRB  ! TSTEP can still be modified
+
+! First timestep
+NSTART=0
+
+NSTOP=NUSTOP
+
+NFOST=0
+
+!     ------------------------------------------------------------------
+
+!*       2.    READ NAMELIST.
+!              --------------
+
+CALL POSNAM(NULNAM,'NAMRIP')
+READ(NULNAM,NAMRIP)
+
+!*     2.2   OVERWRITE NAMELIST WITH VALUES COMPUTED IN SUARG
+
+TSTEP=UTSTEP
+NSTOP=NUSTOP
+
+! Actually UTSTEP "is" TSTEP and NUSTOP "is" NSTOP. REK
+
+!     ------------------------------------------------------------------
+
+!*       3     CHECKINGS AND ADDITIONAL SETUP
+!              ------------------------------
+
+!*       3.1  Timesteps.
+
+IF (TSTEP_TRAJ<0) TSTEP_TRAJ=TSTEP
+IF (TSTEP /= 0._JPRB) THEN
+  IF (MOD(TSTEP_TRAJ,TSTEP)/=0) CALL ABOR1('SURIP: TSTEP_TRAJ has to be a multiple of TSTEP')
 ENDIF
 
-!*       1.3   READ NAMELIST.
-IF (NSUPERSEDE==0.AND..NOT.LFPART2) THEN
-  CALL POSNAM(NULNAM,'NAMRIP')
-  READ(NULNAM,NAMRIP)
+TDT=TSTEP
 
-!*       1.4   OVERWRITE NAMELIST WITH VALUES COMPUTED IN SUARG
-ELSE
-  NINDAT=NUDATE
-  NSSSSS=NUSSSS
+!*       3.2  Number of timesteps.
+
+IF (L4DVAR .AND. .NOT.(NCONF==131 .AND. NSTOP>1)) THEN
+  ! L4DVAR can be T only if (NCONF=131 and NSTOP>1).
+  CALL ABOR1('SURIP: Inconsistency between L4DVAR and NSTOP!')
 ENDIF
 
-!*       1.5   SET REST OF COMMON TO 0
+!*       3.3  Setup variables which are updated by UPDTIM.
+
 NSTADD=0
 NSTASS=0
 RSTATI=0._JPRB
-!* RTIMST AND RTIMTR ARE INITIALIZED IN SUCST
-RTIMST=0._JPRB
-RTIMTR=0._JPRB
-!* ALL THOSE VARIABLES ARE UPDATED BY UPDTIM
+RTIMTR=RTIMST
 RHGMT=0._JPRB
 REQTIM=0._JPRB
 RSOVR=0._JPRB
@@ -134,12 +185,17 @@ RTDT=0._JPRB
 
 !      ----------------------------------------------------------------
 
-!*       2.    PRINT PART OF YOMRIP.
-!              ---------------------
+!*       4.    PRINT NAMELIST VARIABLES.
+!              -------------------------
 
-WRITE(UNIT=KULOUT,FMT='('' NINDAT='',I10,'' NSSSSS='',I6)')NINDAT,NSSSSS
+WRITE(UNIT=NULOUT,FMT='('' Printings for module YOMRIP '')')
+WRITE(UNIT=NULOUT,FMT='('' TSTEP  = '',E14.8,'' TDT    = '',E14.8)') TSTEP,TDT
+WRITE(UNIT=NULOUT,FMT='('' TSTEP_TRAJ = '',E14.8)') TSTEP_TRAJ
+WRITE(UNIT=NULOUT,FMT='('' NSTART = '',I6)') NSTART
+WRITE(UNIT=NULOUT,FMT='('' NSTOP  = '',I6)') NSTOP
+WRITE(UNIT=NULOUT,FMT='('' NFOST  = '',I6)') NFOST
 
 !     ------------------------------------------------------------------
-
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SURIP',1,ZHOOK_HANDLE)
 END SUBROUTINE SURIP

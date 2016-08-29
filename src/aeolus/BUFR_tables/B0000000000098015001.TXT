@@ -733,33 +733,33 @@
  015037 (CBS) BENDING ANGLE                                              RADIANS                    8      -100000  23  
  015202 INTEGRATED ELECTRON DENSITY                                      1/M**2                     3        13000  12  
  017000 **************************************************************** *                          0            0   0  
- 017001 ADM RECEIVER CHANNEL                                             CODE TABLE 017001          0            0   4  
+ 005237 ADM RECEIVER CHANNEL                                             CODE TABLE 017001          0            0   4  
  017002 ADM DATA SECTION TYPE WHICH FOLLOWS                              CODE TABLE 017002          0            0   4  
  017003 ADM HEIGHT BIN INDEX                                             NUMERIC                    0            0   8  
  017004 ADM MEASUREMENT INDEX                                            NUMERIC                    0            0   8  
  017005 ADM INSTRUMENT TARGET POSITION SIGNIFICANCE                      CODE TABLE 017005          0            0   4  
  017006 GEOID SEPARATION                                                 M                          3     -2000000  22  
  017010 ADM HEIGHT BIN ALTITUDE                                          M                          3    -10000000  26  
- 017020 BACKSCATTER (HIGH ACCURACY)                                      dB                         6    -67108863  27  
+ 040219 BACKSCATTER (HIGH ACCURACY)                                      dB                         6    -67108863  27  
  017021 SIGNAL TO NOISE RATIO (HIGH ACCURACY)                            dB                         6    -67108863  27  
  017030 ADM LOS GROUND CORRECTION VELOCITY                               M/S                        2       -32767  16  
  017031 ADM LOS GROUND CORRECTION WEIGHTING FACTOR                       NUMERIC                    2            0   7  
  017040 ADM BIN INTEGRATION TIME                                         NUMERIC                    0       -32767  16  
  017041 ADM BACKGROUND INTEGRATION TIME                                  NUMERIC                    0       -32767  16  
- 017042 ADM BIN INTEGRATION LENGTH                                       METER                      0            0  31  
+ 040216 ADM BIN INTEGRATION LENGTH                                       METER                      0            0  31  
  017050 ADM USEFUL SIGNAL QUALITY FLAG                                   FLAG TABLE 017050          0            0   9  
  017051 ADM USEFUL SIGNAL                                                NUMERIC                    2            0  31  
  017060 ADM BIN QUALITY FLAG                                             FLAG TABLE 017060          0            0   9  
- 017062 ADM LOS VELOCITY                                                 M/S                        2       -32767  16  
- 017063 ADM LOS VELOCITY ERROR                                           M/S                        2       -32767  16  
+ 040217 ADM LOS VELOCITY                                                 M/S                        2       -32767  16  
+ 040218 ADM LOS VELOCITY ERROR                                           M/S                        2       -32767  16  
  017100 PRODUCT NAME                                                     CCITTIA5                   0            0 512  
  017122 ADM WIND VELOCITY                                                CM/S                       0       -32767  16  
  017123 ADM WIND VELOCITY ERROR                                          CM/S                       0       -32767  16  
  017124 ADM WIND VALIDITY CODE                                           CODE TABLE                 0            0   2  
- 017130 DERIVATIVE WIND TO PRESSURE                                      MICROM/S/PA                0    -33554431  26  
- 017131 DERIVATIVE WIND TO TEMPERATURE                                   CM/S/K                     0    -33554431  26  
- 017132 DERIVATIVE WIND TO BACKSCATTER                                   CM/S                       0    -33554431  26  
- 017145 ADM L2B BIN CLASSIFICATION FLAG                                  FLAG TABLE                 0            0   8  
+ 040220 DERIVATIVE WIND TO PRESSURE                                      MICROM/S/PA                0    -33554431  26  
+ 040221 DERIVATIVE WIND TO TEMPERATURE                                   CM/S/K                     0    -33554431  26  
+ 040222 DERIVATIVE WIND TO BACKSCATTER                                   CM/S                       0    -33554431  26  
+ 040214 ADM L2B BIN CLASSIFICATION FLAG                                  FLAG TABLE                 0            0   8  
  017149 ADM L2B BACKGROUND FLAG                                          FLAG TABLE                 0            0   4  
  017200 LASER WAVELENGTH                                                 NANO METER                 6            0  30  
  017201 ADM ERROR QUANTIFIER                                             NUMERIC                    6            0  27  
@@ -781,7 +781,7 @@
  017225 ADM REFERENCE PULSE CALIBRATION FLAG                             FLAG TABLE                 0            0   5  
  017226 REFERENCE PULSES                                                 NUMERIC                    2            0  30  
  017227 SPECTROMETER COUNTS                                              NUMERIC                    0            0  16  
- 017228 ADM SATELLITE RANGE OF HEIGHT BIN                                M                          0       380000  18  
+ 040215 ADM SATELLITE RANGE OF HEIGHT BIN                                M                          0       380000  18  
  017229 ADM MIE SIGNAL TO NOISE RATIO                                    NUMERIC                    1            0  16  
  017230 ADM REFERENCE PULSE QUALITY COUNT                                NUMERIC                    0            0  10  
  017231 ADM MEASUREMENT QUALITY COUNT                                    NUMERIC                    0            0   7  

@@ -8,7 +8,7 @@ READONLY;
 CREATE VIEW varbc_sfcobs_robhdr AS
   SELECT seqno,
          body.len,
-         statid, obstype, codetype, int(lldegrees(lat)) as intlat, int(lldegrees(lon)) as intlon
+         statid, reportype, stalt
   FROM   index, hdr
   WHERE  obstype in ($synop,$dribu,$paob)
 ;

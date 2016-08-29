@@ -28,11 +28,12 @@ SUBROUTINE PHYS_NL (KLEV, KLON, &
 !     --------------
 !*     Modified (31/03/04) : New Interface w/ 1D-Var Obs. operator, clean-up. P.BAUER
 !*     Modified (01/10/08) : LLRAIN1D name change to reflect usage. AGEER
+!      K. Yessad (July 2014): Move some variables.
 !------------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
 USE YOMHOOK , ONLY: LHOOK,   DR_HOOK
-USE YOMDYN  , ONLY: TSTEP
+USE YOMRIP  , ONLY: YRRIP
 
 !------------------------------------------------------------------------
 
@@ -51,6 +52,7 @@ REAL    (KIND=JPRB), INTENT (OUT),   DIMENSION (KLON)        :: PFLS, PFLC
 
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZTPROC, ZQPROC, ZUPROC, ZVPROC
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZU, ZV, ZW, ZTENU, ZTENV, ZQSAT, ZCAPE
+REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZTTENU, ZTTENV, ZTTENT, ZTTENQ
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZGEOM1, ZMFUDE_RATE, ZMFDDE_RATE
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZLU, ZLUDE, ZMFU, ZMFD 
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZCOVPTOT
@@ -59,7 +61,7 @@ REAL (KIND=JPRB), DIMENSION (KLON,KLEV+1) :: ZFHPSL, ZFHPSN, ZFPLSL, ZFPLSN
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV+1) :: ZDIFTQ, ZDIFTS, ZDIFCQ, ZDIFCS
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV+1) :: ZSTRCU, ZSTRCV, ZFCCQL, ZFCCQN
 
-REAL (KIND=JPRB), DIMENSION (KLON)        :: ZARPRC
+REAL (KIND=JPRB), DIMENSION (KLON)        :: ZARPRC, ZGAW
 ! Allocated for subroutine calls
 REAL (KIND=JPRB), DIMENSION (1,1,1) :: ZCEN5, ZTENC5
 REAL (KIND=JPRB), DIMENSION (1)     :: ZSCAV5
@@ -83,6 +85,7 @@ REAL (KIND=JPRB) :: ZHOOK_HANDLE
 
 !------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PHYS_NL',0,ZHOOK_HANDLE)
+ASSOCIATE(TSTEP=>YRRIP%TSTEP)
 !------------------------------------------------------------------------
 
 IIDIA  =    1
@@ -128,15 +131,23 @@ ENDDO
 CALL SATUR (IIDIA, IFDIA, KLON, ITDIA, KLEV, PP, PT, ZQSAT, 2)
 
 !* Simplified convection scheme     
+!!! this is set to a constant appropriate for T799, needs fixing !!!
+ZGAW(:)=1.2E-6_JPRB
+!!! this is not correct, needs fixing !!!
 ITRAC=0
+ZTTENT(:,:)=PTENT(:,:)
+ZTTENQ(:,:)=PTENQ(:,:)
+ZTTENU(:,:)=ZTENU(:,:)
+ZTTENV(:,:)=ZTENV(:,:)
 CALL CUCALLN2 (IIDIA  , IFDIA , KLON  , KLEV                  , &
             &  LLLAND, LLSLPHY, LLRAIN1D                      , &
             &  ZTSPHY                                         , &
             &  PT     , PQ    , ZU    , ZV                    , &
             &  ZW     , ZDIFTQ, ZDIFTS, PPH                   , &
-            &  PP     , PPH   , ZGEOM1, ZGEOMH                , &
-            &  ZTPROC , PTENT  , ZQPROC , PTENQ , ZUPROC , ZTENU , &
-            &  ZVPROC,  ZTENV ,  ZARPRC                       , &
+            &  PP     , PPH   , ZGEOM1, ZGEOMH                ,  ZGAW, &
+            &  ZTPROC , ZTTENT, PTENT , ZQPROC, ZTTENQ, PTENQ , &
+            &  ZUPROC , ZTTENU, ZTENU , ZVPROC, ZTTENV, ZTENV , &
+            &  ZARPRC                                         , &
             &  ITOPC  , IBASC , JTYPE                         , &
             &  JBASEC , JTOPC , JBOTSC, LLCUM , LLSC          , & 
             &  ZLU    , ZLUDE , ZMFU  , ZMFD                  , &
@@ -180,5 +191,6 @@ DO JL = 1, KLON
 ENDDO
 
 !------------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('PHYS_NL',1,ZHOOK_HANDLE)
 END SUBROUTINE PHYS_NL      

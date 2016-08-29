@@ -11,7 +11,8 @@ SUBROUTINE OCEAN_ML_DRIVER &
  &   POCDEPTH ,PUO0     ,PVO0     ,PUOC     ,PVOC     ,&
  &   PTO0     ,PSO0     ,PUOE1    ,PVOE1    ,PTOE1    ,&
  &   PSOE1    ,PADVT    ,PADVS    ,PTSTP    ,PDIFM    ,&
- &   PDIFT    ,PDIFS    ,PTRI0    ,PTRI1    ,PSWDK_SAVE )
+ &   PDIFT    ,PDIFS    ,PTRI0    ,PTRI1    ,PSWDK_SAVE,&
+ &   YDCST    ,YDOCEAN_ML)
 
 
 ! -------
@@ -39,13 +40,10 @@ SUBROUTINE OCEAN_ML_DRIVER &
 ! End Modifications :
 !---------------------------------------------------------------------
 
-USE PARKIND1 ,ONLY : JPIM     ,JPRB
-USE YOMHOOK  ,ONLY : LHOOK    ,DR_HOOK
-USE YOS_CST  ,ONLY : ROMEGA   ,RPI      ,RG       ,RLVTT    
-USE YOS_OCEAN_ML , ONLY : LCDIAG_KPP  , &
- & LDD_KPP, NOCNSTEP_KPP, NITERMAX_KPP, RLAMBDA_KPP, RTOLFAC_KPP, &
- & RDSCALE_KPP, NVELO, NSCLRO, RVC_KPP, RVD_KPP, RVE_KPP, RVDEL_KPP, &
- & LVL_NEW_KPP, LGEO_KPP
+USE PARKIND1,     ONLY : JPIM, JPRB
+USE YOMHOOK,      ONLY : LHOOK, DR_HOOK
+USE YOS_CST,      ONLY : TCST
+USE YOS_OCEAN_ML, ONLY : TOCEAN_ML, NVELO, NSCLRO
 USE KPP_SWFRAC_MOD
 USE KPP_KPPMIX_MOD
 USE KPP_OCNINT_MOD
@@ -65,21 +63,21 @@ REAL(KIND = JPRB), INTENT(INOUT)  :: PDO(KLON,0:KLEVO)
 REAL(KIND = JPRB), INTENT(INOUT)  :: PHO(KLON,KLEVO+1)
 REAL(KIND = JPRB), INTENT(INOUT)  :: PHO_INV(KLON,KLEVO+1)
 
-REAL(KIND = JPRB), INTENT(IN)  :: PSSRFLTI(KLON) ! Net SW flx at sfc [W m^-2]
-REAL(KIND = JPRB), INTENT(IN)  :: PSLRFL(KLON)   ! Net LW flx at sfc [W m^-2]
-REAL(KIND = JPRB), INTENT(IN)  :: PAHFSTI(KLON)  ! SH flux downwards [W m^-2]
-REAL(KIND = JPRB), INTENT(IN)  :: PEVAPTI(KLON)  ! surf. moisture flux
-REAL(KIND = JPRB), INTENT(IN)  :: PUSTRTI(KLON)  ! X-momentum flux [N m^-2]
-REAL(KIND = JPRB), INTENT(IN)  :: PVSTRTI(KLON)  ! Y-momentum flux [N m^-2]
-REAL(KIND = JPRB), INTENT(IN)  :: PUSTRC(KLON)   ! taux climatology 
-REAL(KIND = JPRB), INTENT(IN)  :: PVSTRC(KLON)   ! tauy climatology
-REAL(KIND = JPRB), INTENT(IN)  :: POCDEPTH(KLON) ! Depth of ML model [m]
-REAL(KIND = JPRB), INTENT(IN)  :: PRSFC(KLON)    ! convective rain
-REAL(KIND = JPRB), INTENT(IN)  :: PRSFL(KLON)    ! large scale rain
-REAL(KIND = JPRB), INTENT(IN)  :: PSSFC(KLON)    ! convective snow
-REAL(KIND = JPRB), INTENT(IN)  :: PSSFL(KLON)    ! large scale snow
-REAL(KIND = JPRB), INTENT(IN)  :: PGEMU(KLON)    ! The SIN of latitude
-REAL(KIND = JPRB), INTENT(IN)  :: PTSTP          ! The model time step [s]
+REAL(KIND = JPRB), INTENT(IN)    :: PSSRFLTI(KLON) ! Net SW flx at sfc [W m^-2]
+REAL(KIND = JPRB), INTENT(IN)    :: PSLRFL(KLON)   ! Net LW flx at sfc [W m^-2]
+REAL(KIND = JPRB), INTENT(IN)    :: PAHFSTI(KLON)  ! SH flux downwards [W m^-2]
+REAL(KIND = JPRB), INTENT(IN)    :: PEVAPTI(KLON)  ! surf. moisture flux
+REAL(KIND = JPRB), INTENT(IN)    :: PUSTRTI(KLON)  ! X-momentum flux [N m^-2]
+REAL(KIND = JPRB), INTENT(IN)    :: PVSTRTI(KLON)  ! Y-momentum flux [N m^-2]
+REAL(KIND = JPRB), INTENT(IN)    :: PUSTRC(KLON)   ! taux climatology 
+REAL(KIND = JPRB), INTENT(IN)    :: PVSTRC(KLON)   ! tauy climatology
+REAL(KIND = JPRB), INTENT(IN)    :: POCDEPTH(KLON) ! Depth of ML model [m]
+REAL(KIND = JPRB), INTENT(IN)    :: PRSFC(KLON)    ! convective rain
+REAL(KIND = JPRB), INTENT(IN)    :: PRSFL(KLON)    ! large scale rain
+REAL(KIND = JPRB), INTENT(IN)    :: PSSFC(KLON)    ! convective snow
+REAL(KIND = JPRB), INTENT(IN)    :: PSSFL(KLON)    ! large scale snow
+REAL(KIND = JPRB), INTENT(IN)    :: PGEMU(KLON)    ! The SIN of latitude
+REAL(KIND = JPRB), INTENT(IN)    :: PTSTP          ! The model time step [s]
 REAL(KIND = JPRB), INTENT(INOUT) :: PADVT(KLON,KLEVO+1)  ! advection 
 REAL(KIND = JPRB), INTENT(INOUT) :: PADVS(KLON,KLEVO+1)  ! advection 
 REAL(KIND = JPRB), INTENT(OUT)   :: PDIFM(KLON,0:KLEVO)  ! visc. coef.
@@ -102,23 +100,26 @@ REAL(KIND = JPRB), INTENT(INOUT) :: PSWDK_SAVE(KLON,0:KLEVO) !coef of radiation
 REAL(KIND = JPRB) :: ZUO0(KIDIA:KFDIA,KLEVO+1,NVELO) ! velocity
 REAL(KIND = JPRB) :: ZXO0(KIDIA:KFDIA,KLEVO+1,NSCLRO)! scalars
 
-REAL(KIND = JPRB)              :: ZUOS(KIDIA:KFDIA,KLEVO+1,NVELO,0:1)  
-REAL(KIND = JPRB)              :: ZXOS(KIDIA:KFDIA,KLEVO+1,NSCLRO,0:1) 
-REAL(KIND = JPRB)              :: ZADV(KIDIA:KFDIA,KLEVO,NSCLRO)    ! advection 
-REAL(KIND = JPRB)              :: ZHBLS(KLON,0:1)               
-REAL(KIND = JPRB)              :: ZGHAT(KLON,KLEVO)
-REAL(KIND = JPRB)              :: ZRHO(KLON,0:KLEVO+1)
-REAL(KIND = JPRB)              :: ZCP(KLON,0:KLEVO+1)
-REAL(KIND = JPRB)              :: ZTALPHA(KIDIA:KFDIA,0:KLEVO+1)
-REAL(KIND = JPRB)              :: ZSBETA(KIDIA:KFDIA,0:KLEVO+1)
-REAL(KIND = JPRB)              :: ZWX(KLON,0:KLEVO,NSCLRO+1)
-REAL(KIND = JPRB)              :: ZWXNT(KLON,0:KLEVO,NSCLRO)
-REAL(KIND = JPRB)              :: ZWU(KLON,0:KLEVO,NVELO)
+REAL(KIND = JPRB) :: ZUOS(KIDIA:KFDIA,KLEVO+1,NVELO,0:1)  
+REAL(KIND = JPRB) :: ZXOS(KIDIA:KFDIA,KLEVO+1,NSCLRO,0:1) 
+REAL(KIND = JPRB) :: ZADV(KIDIA:KFDIA,KLEVO,NSCLRO)    ! advection 
+REAL(KIND = JPRB) :: ZHBLS(KLON,0:1)               
+REAL(KIND = JPRB) :: ZGHAT(KLON,KLEVO)
+REAL(KIND = JPRB) :: ZRHO(KLON,0:KLEVO+1)
+REAL(KIND = JPRB) :: ZCP(KLON,0:KLEVO+1)
+REAL(KIND = JPRB) :: ZTALPHA(KIDIA:KFDIA,0:KLEVO+1)
+REAL(KIND = JPRB) :: ZSBETA(KIDIA:KFDIA,0:KLEVO+1)
+REAL(KIND = JPRB) :: ZWX(KLON,0:KLEVO,NSCLRO+1)
+REAL(KIND = JPRB) :: ZWXNT(KLON,0:KLEVO,NSCLRO)
+REAL(KIND = JPRB) :: ZWU(KLON,0:KLEVO,NVELO)
 
 LOGICAL, INTENT(IN) ::  LDOCN_KPP(KLON)  ! =.TRUE.  grid points coupled to 
                                          !          the ocean mixed layer
                                          ! =.FALSE. not computed
 LOGICAL, INTENT(IN) ::  LDSICE(KLON)     ! =.TRUE.  sea-ice grid 
+
+TYPE(TCST),      INTENT(IN)    :: YDCST
+TYPE(TOCEAN_ML), INTENT(INOUT) :: YDOCEAN_ML
 
 REAL(KIND = JPRB) :: ZF(KIDIA:KFDIA)     ! Coriolis parameter
 REAL(KIND = JPRB) :: ZTAUX(KLON)
@@ -176,6 +177,15 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !--------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('OCEAN_ML_DRIVER_MOD:OCEAN_ML_DRIVER',0,ZHOOK_HANDLE)
+ASSOCIATE(RG=>YDCST%RG, RLVTT=>YDCST%RLVTT, ROMEGA=>YDCST%ROMEGA, &
+ & RPI=>YDCST%RPI, &
+ & LCDIAG_KPP=>YDOCEAN_ML%LCDIAG_KPP, LDD_KPP=>YDOCEAN_ML%LDD_KPP, &
+ & LGEO_KPP=>YDOCEAN_ML%LGEO_KPP, LVL_NEW_KPP=>YDOCEAN_ML%LVL_NEW_KPP, &
+ & NITERMAX_KPP=>YDOCEAN_ML%NITERMAX_KPP, NOCNSTEP_KPP=>YDOCEAN_ML%NOCNSTEP_KPP, &
+ & RDSCALE_KPP=>YDOCEAN_ML%RDSCALE_KPP, RLAMBDA_KPP=>YDOCEAN_ML%RLAMBDA_KPP, &
+ & RTOLFAC_KPP=>YDOCEAN_ML%RTOLFAC_KPP, RVC_KPP=>YDOCEAN_ML%RVC_KPP, &
+ & RVDEL_KPP=>YDOCEAN_ML%RVDEL_KPP, RVD_KPP=>YDOCEAN_ML%RVD_KPP, &
+ & RVE_KPP=>YDOCEAN_ML%RVE_KPP)
 
 ! 1. Initial Setting
 !    ---------------
@@ -331,7 +341,7 @@ DO JZ = 0, KLEVO
   CALL KPP_SWFRAC &
    & ( KIDIA    ,KFDIA     ,KLON       ,KLEVO    ,JZ       ,&
    &   LLINIT_KPP,LDOCN_KPP,ZTMP1      ,PDO(1,JZ),PSWDK_SAVE,&
-   &   ZSWDK    )  ! PDO >= 0
+   &   ZSWDK    ,YDOCEAN_ML )  ! PDO >= 0
 ENDDO
 
 ! 1.4. Set trigonal matrix for implicit scheme
@@ -446,8 +456,8 @@ DO JT = 1, NOCNSTEP_KPP
      &   ZSFLUX   ,ZUOS(KIDIA,1,1,INEW),ZXOS(KIDIA,1,1,INEW),ZHBLS(1,INEW),IBLS(1,INEW),&
      &   ZF       ,PDIFM    ,PDIFS    ,PDIFT    ,ZGHAT    ,&
      &   ZRHO     ,ZCP      ,ZWU      ,ZWX      ,ZWXNT    ,&
-     &   PSWDK_SAVE ,ZTALPHA ,ZSBETA  ,POCDEPTH ,ZRHOH2O  ,&
-     &   ZRHO_INV )
+     &   PSWDK_SAVE ,ZTALPHA,ZSBETA   ,POCDEPTH ,ZRHOH2O  ,&
+     &   ZRHO_INV ,YDCST    ,YDOCEAN_ML )
 
     IF(LGEO_KPP) THEN 
       DO JL = KIDIA, KFDIA
@@ -470,7 +480,7 @@ DO JT = 1, NOCNSTEP_KPP
      &   PTRI0    ,PTRI1    ,IBLS(1,INEW), ZUO0 ,ZXO0     ,&
      &   ZF       ,ZCP      ,ZRHO     ,PDIFM    ,PDIFT    ,&
      &   PDIFS    ,ZGHAT    ,ZADV     ,ZUOS(KIDIA,1,1,INEW),ZXOS(KIDIA,1,1,INEW),&
-     &   ZWX      ,ZWXNT    ,ZWU      ,ZDTO     )
+     &   ZWX      ,ZWXNT    ,ZWU      ,ZDTO     ,YDOCEAN_ML )
 
 
     IF(LGEO_KPP) THEN
@@ -595,6 +605,7 @@ DO JT = 1, NOCNSTEP_KPP
 
 ENDDO ! JT loop
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('OCEAN_ML_DRIVER_MOD:OCEAN_ML_DRIVER',1,ZHOOK_HANDLE)
 
 END SUBROUTINE OCEAN_ML_DRIVER

@@ -141,9 +141,9 @@ REAL(KIND=JPRB) :: RTICE
 REAL(KIND=JPRB) :: RRD
 REAL(KIND=JPRB) :: RRV
 
-REAL(KIND=JPRB) :: Cruse_dpdt
-REAL(KIND=JPRB) :: Ascend_dpdt
-REAL(KIND=JPRB) :: Descend_dpdt
+REAL(KIND=JPRB) :: CRUSE_DPDT
+REAL(KIND=JPRB) :: ASCEND_DPDT
+REAL(KIND=JPRB) :: DESCEND_DPDT
 
 !     ------------------------------------------------------------------
 

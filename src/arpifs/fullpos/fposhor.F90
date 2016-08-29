@@ -57,6 +57,7 @@ SUBROUTINE FPOSHOR(PBUF1,CDCONF,PFP)
 !      G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !      R. El Khatib  24-Jul-2012 LFPDISTRIB replaced by NFPDISTRIB
 !      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
+!      P.Marguinaud 01-Oct-2014 PREP fields interpolations
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -64,7 +65,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMFPSC2 , ONLY : NFPBLOCS_DEP,NFPROMA_DEP,NFPSTART_DEP,NFPEND_DEP
 USE YOMRFPDS , ONLY : NRFPOS
-USE YOMFPC   , ONLY : NFPCLI   ,NFPINPHY
+USE YOMFPC   , ONLY : NFPCLI   ,NFPINPHY, NFPSFXINT
 USE PTRFPB2  , ONLY : NFPVT0
 USE YOMFPG   , ONLY : LFPOSHOR
 USE YOMFPDIM , ONLY : NFPBFIN  ,NFPBFOUT
@@ -82,6 +83,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFP(NFPROMA_DEP,NFPBFOUT,NFPBLOCS_DEP)
 
 !     * working arrays:
 INTEGER(KIND=JPIM) :: IL1(NFPROMA_DEP,YRFP%NSLWIDE+1)
+INTEGER(KIND=JPIM) :: IS1(NFPROMA_DEP,YRFP%NSLWIDE*2)
 
 !     Handling horizontal interpolations of physical fields : 
 !     LLCLI=.T. if the field is overwritten by the climatology
@@ -107,6 +109,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fpnilphy.intfb.h"
 #include "fpsampl.intfb.h"
 #include "fpscaw.intfb.h"
+#include "fpscax.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -153,7 +156,9 @@ ENDIF
 
 ! These calculations must be done on the departure geometry DM-environment.
 
-!$OMP PARALLEL PRIVATE(JBLOC,IST,IEND,IL1,LLINT,JFLD)
+IS1 = HUGE(1_JPIM)
+
+!$OMP PARALLEL PRIVATE(JBLOC,IST,IEND,IL1,IS1,LLINT,JFLD)
 !$OMP DO SCHEDULE(DYNAMIC,1)
 DO JBLOC=1,NFPBLOCS_DEP
 
@@ -161,6 +166,9 @@ DO JBLOC=1,NFPBLOCS_DEP
   IEND=NFPEND_DEP(JBLOC)
 
   CALL FPSCAW(NFPROMA_DEP,IST,IEND,IL1,JBLOC)  
+  IF (NFPSFXINT > 0) THEN
+    CALL FPSCAX(NFPROMA_DEP,IST,IEND,IS1,JBLOC)  
+  ENDIF
 
   IF (CDCONF == 'A'.OR.CDCONF == 'I') THEN
 
@@ -179,7 +187,7 @@ DO JBLOC=1,NFPBLOCS_DEP
     ! Compute pronostic fields : 
     IF (LFPOSHOR) THEN
       ! Interpolate fields :  
-      CALL FPINTPHY(NFPBFOUT,IST,IEND,PFP(:,:,JBLOC),PBUF1,IL1,NFPROMA_DEP,NFPBFIN,&
+      CALL FPINTPHY(NFPBFOUT,IST,IEND,PFP(:,:,JBLOC),PBUF1,IL1,IS1,NFPROMA_DEP,NFPBFIN,&
        & LLCLI,LLNIL,LLINT,JBLOC)
     ELSE
       ! Sampling : 

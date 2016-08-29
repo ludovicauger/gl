@@ -15,6 +15,7 @@
       J. de Kloe  23-Jan-2008 allow Acquisition_Station and Vector_Source to
                               be empty (i.e. missing)
       J. de Kloe  15-Dec-2010 added unit attributes
+      J. de Kloe  06-Mar-2015 add baseline
 
 ==========================================================================-->
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" 
@@ -37,7 +38,7 @@
       <xs:element name="Proc_Time"           type="DateTime" />
       <xs:element name="Software_Ver"        type="String"   />
 
-      <xs:element name="Spare_2"             type="Spare"    />
+      <xs:element name="Baseline"            type="String"   />
 
       <xs:element name="Sensing_Start"       type="DateTime" />
       <xs:element name="Sensing_Stop"        type="DateTime" />

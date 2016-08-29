@@ -56,13 +56,16 @@ SUBROUTINE CUMCOE(KPROMA,KSTA,KEND,KSTGLO,&
 !     Modifications.
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDYN   , ONLY : TSTEP
+USE YOMRIP   , ONLY : YRRIP
 USE YOMGCO   , ONLY : STRSU, STRSV, FCHAS, FRSOS, &
  & FHUMS, RUIST, FCHLL, FCHLN, FCHSS, FHUML, FHUMN  
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -84,10 +87,19 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PFPLSL(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFPLSN(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRUISS(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRUISP(KPROMA) 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IBEG, IL, JROF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('CUMCOE',0,ZHOOK_HANDLE)
+ASSOCIATE(TSTEP=>YRRIP%TSTEP)
+
+!     ------------------------------------------------------------------
+
 IBEG=KSTGLO-1
 DO JROF=KSTA,KEND
   IL=IBEG+JROF
@@ -101,12 +113,12 @@ DO JROF=KSTA,KEND
   FCHLN(IL,1)=FCHLN(IL,1)+ PFCLN(JROF,1)*TSTEP
   FCHSS(IL,1)=FCHSS(IL,1)+ PFCS (JROF,1)*TSTEP
   FCHAS(IL,1)=FCHAS(IL,1)&
-   & +(PFRTH(JROF,1)+PFCLL(JROF,1)+PFCLN(JROF,1)&
-   & +PFCS(JROF,1))*TSTEP  
+   & +(PFRTH(JROF,1)+PFCLL(JROF,1)+PFCLN(JROF,1)+PFCS(JROF,1))*TSTEP
   FHUMS(IL,1)=FHUMS(IL,1)&
-   & +(PFPLCL(JROF)+PFPLCN(JROF)+PFPLSL(JROF)+PFPLSN(JROF)&
-   & + PDIFTQ(JROF))*TSTEP  
+   & +(PFPLCL(JROF)+PFPLCN(JROF)+PFPLSL(JROF)+PFPLSN(JROF)+PDIFTQ(JROF))*TSTEP
 ENDDO
 
+!     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('CUMCOE',1,ZHOOK_HANDLE)
 END SUBROUTINE CUMCOE

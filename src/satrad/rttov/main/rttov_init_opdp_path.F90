@@ -1,5 +1,5 @@
 !
-SUBROUTINE rttov_init_opdp_path(opdp_path)
+SUBROUTINE rttov_init_opdp_path(opts, opdp_path)
 ! Description:
 !   Initialise opdp_path structure
 !
@@ -38,16 +38,19 @@ SUBROUTINE rttov_init_opdp_path(opdp_path)
 ! Modules used:
 ! Imported Parameters:
 ! Imported Type Definitions:
-  USE rttov_types, ONLY : opdp_path_Type
+  USE rttov_types, ONLY : rttov_options, opdp_path_Type
 !INTF_OFF
   USE parkind1, ONLY : jprb
 !INTF_ON
   IMPLICIT NONE
 ! subroutine arguments
 ! scalar arguments with intent(out):
+  TYPE(rttov_options) , INTENT(IN)    :: opts
   TYPE(opdp_path_Type), INTENT(INOUT) :: opdp_path
 !INTF_END
 !- End of header --------------------------------------------------------
   opdp_path%atm_level = 0._jprb
-  opdp_path%sun_level = 0._jprb
+  IF (opts%rt_ir%addsolar) THEN
+    opdp_path%sun_level_path2 = 0._jprb
+  ENDIF
 END SUBROUTINE 

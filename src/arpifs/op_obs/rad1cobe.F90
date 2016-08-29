@@ -1,4 +1,5 @@
-SUBROUTINE RAD1COBE(KOBS, KSENSOR)   
+SUBROUTINE RAD1COBE(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, & 
+                  & KOBS, KSENSOR)   
 
 ! ROUTINE.
 ! --------
@@ -43,14 +44,15 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCOSJO , ONLY : ROERR_RAD1C
 USE YOMANCS  , ONLY : RMDI
-USE YOMVNMB  , ONLY : NVNUMB
-USE YOMDB
+USE VARNO_MODULE, ONLY : VARNO
+USE ODB_INTERFACE, ONLY: AVIEW
 USE YOMVAR   , ONLY : LMONITOR_OBSTATFC
 
 !-----------------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(AVIEW), INTENT(INOUT)       :: ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KOBS 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSENSOR 
 
@@ -61,7 +63,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "fcobs.func.h"
 
-#include "openmp_obs.h"
 
 !-----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('RAD1COBE',0,ZHOOK_HANDLE)
@@ -69,18 +70,17 @@ IF (LHOOK) CALL DR_HOOK('RAD1COBE',0,ZHOOK_HANDLE)
 
 ! Load obs err. into ODB
 ! ---------------------------------
-DO JBODY= MLNKH2B(KOBS),MLNKH2B(KOBS+1)-1      ! loop body entries (20ir/4mw)
-  IF(ROBODY(JBODY,MDBVNM) == NVNUMB(50)) THEN  ! Found radiance datum
-    ICHAN = NINT(ROBODY(JBODY,MDBPPP))         ! Chan number from body
-    ROBODY(JBODY,MDBOER) = ROERR_RAD1C(KSENSOR,ICHAN)  ! Obs error
-    ROBODY(JBODY,MDBFOE) = ROERR_RAD1C(KSENSOR,ICHAN)  ! Final error
-    IF (.NOT. LMONITOR_OBSTATFC) ROBODY(JBODY,MDBTORB)= RMDI ! leads to rejection
+DO JBODY= ROBODY%MLNKH2B(KOBS),ROBODY%MLNKH2B(KOBS+1)-1      ! loop body entries (20ir/4mw)
+  IF(ROBODY%DATA(JBODY,ROBODY%VARNO_AT_BODY) == VARNO%RAWBT) THEN  ! Found radiance datum
+    ICHAN = NINT(ROBODY%DATA(JBODY,ROBODY%VERTCO_REFERENCE_1_AT_BODY))         ! Chan number from body
+    ROBODY%DATA(JBODY,ROBODY%OBS_ERROR_AT_ERRSTAT) = ROERR_RAD1C(KSENSOR,ICHAN)  ! Obs error
+    ROBODY%DATA(JBODY,ROBODY%FINAL_OBS_ERROR_AT_ERRSTAT) = ROERR_RAD1C(KSENSOR,ICHAN)  ! Final error
+    IF (.NOT. LMONITOR_OBSTATFC) ROBODY%DATA(JBODY,ROBODY%BIASCORR_AT_BODY)= RMDI ! leads to rejection
   ENDIF
 ENDDO
 
 !-----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('RAD1COBE',1,ZHOOK_HANDLE)
 
-#include "openmp_obs_undef.h"
 
 END SUBROUTINE RAD1COBE 

@@ -1,5 +1,5 @@
 !****************************************************************
-SUBROUTINE radar_profs(plat,plon,kobtype,kprof,plat_2d,plon_2d,kerror)
+SUBROUTINE RADAR_PROFS(PLAT,PLON,KOBTYPE,KPROF,PLAT_2D,PLON_2D,KERROR)
 
 ! Routine to calculate a series of points to define the neighboring
 ! box for a radar inversion of the reflectivity column, given the latitude
@@ -16,18 +16,18 @@ USE YOMCST   , ONLY : RPI      ,RA
 
 IMPLICIT NONE
 
-REAL(KIND=JPRB),    INTENT(IN)  :: plat           ! Lat of sub-tangent pt [deg]
-REAL(KIND=JPRB),    INTENT(IN)  :: plon           ! Lon of sub-tangent pt [deg]
-INTEGER(KIND=JPIM), INTENT(IN)  :: kobtype        ! Number of points
-INTEGER(KIND=JPIM), INTENT(IN)  :: kprof          ! Number of points                 
-REAL(KIND=JPRB),    INTENT(OUT) :: plat_2d(kprof) ! Lats of points [deg] 
-REAL(KIND=JPRB),    INTENT(OUT) :: plon_2d(kprof) ! Lons of points [deg]
-INTEGER(KIND=JPIM), INTENT(INOUT) :: kerror       ! Error code
+REAL(KIND=JPRB),    INTENT(IN)  :: PLAT           ! Lat of sub-tangent pt [deg]
+REAL(KIND=JPRB),    INTENT(IN)  :: PLON           ! Lon of sub-tangent pt [deg]
+INTEGER(KIND=JPIM), INTENT(IN)  :: KOBTYPE        ! Number of points
+INTEGER(KIND=JPIM), INTENT(IN)  :: KPROF          ! Number of points                 
+REAL(KIND=JPRB),    INTENT(OUT) :: PLAT_2D(KPROF) ! Lats of points [deg] 
+REAL(KIND=JPRB),    INTENT(OUT) :: PLON_2D(KPROF) ! Lons of points [deg]
+INTEGER(KIND=JPIM), INTENT(INOUT) :: KERROR       ! Error code
 
 ! local
 
-REAL(KIND=JPRB)          :: zdist
-INTEGER(KIND=JPIM)       :: i,j,iiprof,IINTPROF
+REAL(KIND=JPRB)          :: ZDIST
+INTEGER(KIND=JPIM)       :: I,J,IIPROF,IINTPROF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 
@@ -39,72 +39,72 @@ IF (LHOOK) CALL DR_HOOK('RADAR_PROFS',0,ZHOOK_HANDLE)
 ! set the initial interval number value
 
 
-IINTPROF = INT((sqrt(real(kprof)) - 1)/2.0_JPRB)  ! interval number for loop
+IINTPROF = INT((SQRT(REAL(KPROF)) - 1)/2.0_JPRB)  ! interval number for loop
 
 ! set the value of distance where we want to find a profile
 
-zdist = 100000.0_JPRB ! 100 kms pour commencer
+zdist = 200000.0_JPRB 
 
 ! boucle sur les interdistances pour obtenir tous les lat,lon des profiles
 ! premiers profiles centraux
 
-plat_2d(1) = plat ! premier profile, obs elle-meme
-plon_2d(1) = plon ! premier profile, obs elle-meme
+PLAT_2D(1) = PLAT ! premier profile, obs elle-meme
+PLON_2D(1) = PLON ! premier profile, obs elle-meme
 
-iiprof = 1
-DO i = 1, IINTPROF
+IIPROF = 1
+DO I = 1, IINTPROF
 
- iiprof = iiprof + 1 
- plat_2d(iiprof) = plat + (REAL(i)*zdist)/(REAL(IINTPROF)*RA)  
- plon_2d(iiprof) = plon
+ IIPROF = IIPROF + 1 
+ PLAT_2D(IIPROF) = PLAT + (REAL(I)*ZDIST)/(REAL(IINTPROF)*RA)  
+ PLON_2D(IIPROF) = PLON
 
- iiprof = iiprof + 1
- plat_2d(iiprof) = plat - (REAL(i)*zdist)/(REAL(IINTPROF)*RA)
- plon_2d(iiprof) = plon
+ IIPROF = IIPROF + 1
+ PLAT_2D(IIPROF) = PLAT - (REAL(I)*ZDIST)/(REAL(IINTPROF)*RA)
+ PLON_2D(IIPROF) = PLON
 
- iiprof = iiprof + 1 
- plat_2d(iiprof) = plat 
- plon_2d(iiprof) = plon + (REAL(i)*zdist)/(REAL(IINTPROF)*RA &
-  &                *COS(plat_2d(iiprof)))
+ IIPROF = IIPROF + 1 
+ PLAT_2D(IIPROF) = PLAT 
+ PLON_2D(IIPROF) = PLON + (REAL(I)*ZDIST)/(REAL(IINTPROF)*RA &
+  &                *COS(PLAT_2D(IIPROF)))
    
- iiprof = iiprof + 1 
- plat_2d(iiprof) = plat
- plon_2d(iiprof) = plon -(REAL(i)*zdist)/(REAL(IINTPROF)*RA &
-  &                *COS(plat_2d(iiprof)))
+ IIPROF = IIPROF + 1 
+ PLAT_2D(IIPROF) = PLAT
+ PLON_2D(IIPROF) = PLON -(REAL(I)*ZDIST)/(REAL(IINTPROF)*RA &
+  &                *COS(PLAT_2D(IIPROF)))
 ENDDO 
 
-iiprof = nint(2*(sqrt(real(kprof))))-1
-DO i=1, IINTPROF ! boucle sur les intervalles, nombre de latitudes
-  DO j=1, IINTPROF ! boucle sur les longitudes, nombre de longitudes par
+IIPROF = NINT(2*(SQRT(REAL(KPROF))))-1
+DO I=1, IINTPROF ! boucle sur les intervalles, nombre de latitudes
+  DO J=1, IINTPROF ! boucle sur les longitudes, nombre de longitudes par
 !latitude
-    iiprof = iiprof + 1  ! compteur du nombre de profils
-    plat_2d(iiprof) = plat + (REAL(i)*zdist)/(REAL(IINTPROF)*RA)
+    IIPROF = IIPROF + 1  ! compteur du nombre de profils
+    PLAT_2D(IIPROF) = PLAT + (REAL(I)*ZDIST)/(REAL(IINTPROF)*RA)
 ! condition on latitude
-    if (COS(plat_2d(iiprof))<0._JPRB) THEN 
-      if (plat_2d(iiprof)>RPI/2.) THEN
-        plat_2d(iiprof)=RPI-plat_2d(iiprof)
-      ELSEIF (plat_2d(iiprof)<-RPI/2.) THEN
-        plat_2d(iiprof)=-RPI-plat_2d(iiprof)
+    IF (COS(PLAT_2D(IIPROF))<0._JPRB) THEN 
+      IF (PLAT_2D(IIPROF)>RPI/2.) THEN
+        PLAT_2D(IIPROF)=RPI-PLAT_2D(IIPROF)
+      ELSEIF (PLAT_2D(IIPROF)<-RPI/2.) THEN
+        PLAT_2D(IIPROF)=-RPI-PLAT_2D(IIPROF)
       ENDIF        
     ENDIF   
 ! end of the condition
-    plon_2d(iiprof) = plon + (REAL(j)*zdist)/(REAL(IINTPROF)*RA &
-     &               *COS(plat_2d(iiprof)))
+    PLON_2D(IIPROF) = PLON + (REAL(J)*ZDIST)/(REAL(IINTPROF)*RA &
+     &               *COS(PLAT_2D(IIPROF)))
 
-    iiprof = iiprof + 1 
-    plat_2d(iiprof) = plat_2d(iiprof-1)
-    plon_2d(iiprof) = plon - (REAL(j)*zdist)/(REAL(IINTPROF)*RA &
-     &                *COS(plat_2d(iiprof)))
+    IIPROF = IIPROF + 1 
+    PLAT_2D(IIPROF) = PLAT_2D(IIPROF-1)
+    PLON_2D(IIPROF) = PLON - (REAL(J)*ZDIST)/(REAL(IINTPROF)*RA &
+     &                *COS(PLAT_2D(IIPROF)))
 
-    iiprof = iiprof + 1 
-    plat_2d(iiprof) = plat - (REAL(i)*zdist)/(REAL(IINTPROF)*RA)
-    plon_2d(iiprof) = plon + (REAL(j)*zdist)/(REAL(IINTPROF)*RA &
-     &                *COS(plat_2d(iiprof)))
+    IIPROF = IIPROF + 1 
+    PLAT_2D(IIPROF) = PLAT - (REAL(I)*ZDIST)/(REAL(IINTPROF)*RA)
+    PLON_2D(IIPROF) = PLON + (REAL(J)*ZDIST)/(REAL(IINTPROF)*RA &
+     &                *COS(PLAT_2D(IIPROF)))
  
-    iiprof = iiprof + 1 
-    plat_2d(iiprof) = plat_2d(iiprof-1)
-    plon_2d(iiprof) = plon - (REAL(j)*zdist)/(REAL(IINTPROF)*RA &
-     &                *COS(plat_2d(iiprof)))
+    IIPROF = IIPROF + 1 
+    PLAT_2D(IIPROF) = PLAT_2D(IIPROF-1)
+    PLON_2D(IIPROF) = PLON - (REAL(J)*ZDIST)/(REAL(IINTPROF)*RA &
+     &                *COS(PLAT_2D(IIPROF)))
 
   ENDDO  !  end loop  longitude interval 
 ENDDO ! end loop  latitude interval
@@ -115,4 +115,5 @@ ENDDO ! end loop  latitude interval
 
 IF (LHOOK) CALL DR_HOOK('RADAR_PROFS',1,ZHOOK_HANDLE)
 
-END SUBROUTINE radar_profs
+END SUBROUTINE RADAR_PROFS
+

@@ -313,7 +313,7 @@ SUBROUTINE PRINT_CHAIN( LUN, C, FORMAT )
 INTEGER(KIND=JPIM), INTENT(IN) :: LUN
 TYPE(CHAIN),   TARGET,   INTENT(IN) :: C
 TYPE(CHAIN),   POINTER              :: C1
-CHARACTER*(*), OPTIONAL, INTENT(IN) :: FORMAT
+CHARACTER(*),  OPTIONAL, INTENT(IN) :: FORMAT
 INTEGER(KIND=JPIM) :: LEN_MAX 
 CHARACTER(LEN=32) :: FORMAT_N
 CHARACTER(LEN=32) :: FORMAT1
@@ -550,9 +550,11 @@ SUBROUTINE chain_profile_type( err, chn, name, a0, a1, a2, a3, a4, a5, a6, a7, p
                 IF( err .NE. 0 ) RETURN
                 CALL chain_sskin_type( err, chn, trim( str ) // "%SKIN", a0 = p%skin )
                 IF( err .NE. 0 ) RETURN
-                CALL chain_real_JPRB( err, chn, trim( str ) // "%CFRAC", p2 = p%cfrac )
+                CALL chain_real_JPRB( err, chn, trim( str ) // "%CFRAC", p1 = p%cfrac )
                 IF( err .NE. 0 ) RETURN
                 CALL chain_real_JPRB( err, chn, trim( str ) // "%CLOUD", p2 = p%cloud )
+                IF( err .NE. 0 ) RETURN
+                CALL chain_real_JPRB( err, chn, trim( str ) // "%ICEDE", p1 = p%icede )
                 IF( err .NE. 0 ) RETURN
                 CALL chain_real_JPRB( err, chn, trim( str ) // "%AEROSOLS", p2 = p%aerosols )
                 IF( err .NE. 0 ) RETURN

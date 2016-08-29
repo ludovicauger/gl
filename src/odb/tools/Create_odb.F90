@@ -5,7 +5,7 @@ program create_odb
  implicit none
 
 INTEGER(KIND=JPIM) :: iargs
-INTEGER(KIND=JPIM) :: h, rc, npools, nrows, ncols
+INTEGER(KIND=JPIM) :: h, rc, npools, nrows, ncols, jp
 INTEGER(KIND=JPIM) :: nproc, myproc
 character(len=255) :: CL_dbname, CL_npools
 real(kind=JPRB), dimension(:,:), allocatable :: x
@@ -34,9 +34,9 @@ h = ODB_open(CL_dbname, 'NEW', npools)
       nrows = 1
       allocate(x(nrows,0:ncols))
       x(:,1:ncols) = 0
-
-      rc = ODB_put(h, '@desc', x, nrows, ncols)
-
+      do jp=myproc,npools,nproc
+        rc = ODB_put(h, '@desc', x, nrows, ncols)
+      enddo
       deallocate(x)
 
 

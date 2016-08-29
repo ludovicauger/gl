@@ -21,6 +21,7 @@
 
 /* Back to ANSI-C by Sami Saarinen, ECMWF */
 
+#include <ctype.h>
 #include "odbmd5.h"
 
 PRIVATE void MD5Transform(uint32 buf[4], uint32 in[16]);

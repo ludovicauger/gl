@@ -2,15 +2,17 @@
       SUBROUTINE  ARO_TURB_MNH( KKA,KKU,KKL,KLON,KLEV,KRR,KRRL,KRRI,KSV, &
                 KTCOUNT, PTSTEP,                                      &
                 PZZ, PZZF, PZZTOP,                                    &
-                PRHODJ, PTHVREF,PRHODREF,HINST_SFU,                   &
+                PRHODJ, PTHVREF,PRHODREF,HINST_SFU,HMF_UPDRAFT,       &
                 PSFTH,PSFRV,PSFSV,PSFU,PSFV,                          &
                 PPABSM,PUM,PVM,PWM,PTKEM,PEPSM,PSVM,PSRCM,            &
                 PUT,PVT,PWT, PTHM,PRM,                                &
                 PRUS,PRVS,PRWS,PRTHS,PRRS,PRSVS,PRTKES,PREPSS,        &
                 PSIGS,OSUBG_COND,                                     &
+                PFLXZTHVMF,PLENGTHM,PLENGTHH,MFMOIST,                 &
                 PDRUS_TURB,PDRVS_TURB,                                &
                 PDRTHLS_TURB,PDRRTS_TURB,PDRSVS_TURB,                 &
-                PFLXZTHVMF,PLENGTHM,PLENGTHH,HMF_UPDRAFT,MFMOIST)
+                PDP,PTP,PTPMF,PTDIFF,PTDISS,PEDR,YDDDH)
+
 
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
@@ -73,6 +75,8 @@ USE MODD_PARAMETERS
 !
 USE MODI_TURB
 USE MODI_ADD_BOUNDS
+!
+USE DDH_MIX, ONLY  : TYP_DDH
 !
 IMPLICIT NONE
 !
@@ -153,10 +157,14 @@ REAL, DIMENSION(:,:,:), INTENT(OUT)     ::  PDRTHLS_TURB ! evolution of rhoJ*thl
 REAL, DIMENSION(:,:,:), INTENT(OUT)     ::  PDRRTS_TURB  ! evolution of rhoJ*rt  by turbulence only
 REAL, DIMENSION(:,:,:,:), INTENT(OUT)   ::  PDRSVS_TURB  ! evolution of rhoJ*Sv  by turbulence only
 REAL, DIMENSION(:,:,:), INTENT(INOUT)      ::  PFLXZTHVMF
+REAL, DIMENSION(KLON,1,KLEV),   INTENT(INOUT) ::  PEDR       ! EDR
 !
 LOGICAL , INTENT(IN)                            ::  OSUBG_COND   ! switch
 !                                                !for SUBGrid CONDensation
+REAL, DIMENSION(KLON,1,KLEV),  INTENT(OUT)   :: PDP, PTP, PTPMF, PTDIFF, PTDISS
+!                                                !for TKE DDH budgets
 !
+TYPE(TYP_DDH), INTENT(INOUT) :: YDDDH
 !
 !
 !*       0.2   Declarations of local variables :
@@ -217,10 +225,10 @@ REAL,DIMENSION(KLON,1,KLEV+2)         :: ZWTH       ! heat flux
 REAL,DIMENSION(KLON,1,KLEV+2)         :: ZWRC       ! cloud water flux
 REAL,DIMENSION(KLON,1,KLEV+2,KSV)     :: ZWSV,ZSVM,ZRSVS,ZDRSVS_TURB       ! scalar flux
 REAL,DIMENSION(KLON,1,KLEV+2)         :: ZZZ        ! Local value of PZZ
-REAL,DIMENSION(KLON,1,KLEV+2)         :: ZRHODJ,ZTHVREF,ZRHODREF,ZPABSM,ZUM&
-  &,ZVM,ZWM,ZTKEM,ZSRCM,ZUT,ZVT,ZWT,ZTHM,ZRUS,ZRVS,ZRWS,ZRTHS,ZRTKES,ZSIGS,&
-  &ZDRUS_TURB,ZDRVS_TURB,ZDRTHLS_TURB,ZFLXZTHVMF,ZDRRTS_TURB,&
-  &ZLENGTHM,ZLENGTHH,ZMFMOIST
+REAL,DIMENSION(KLON,1,KLEV+2)         :: ZRHODJ,ZTHVREF,ZRHODREF,ZPABSM,ZUM,&
+  & ZVM,ZWM,ZTKEM,ZSRCM,ZUT,ZVT,ZWT,ZTHM,ZRUS,ZRVS,ZRWS,ZRTHS,ZRTKES,ZSIGS,&
+  & ZDRUS_TURB,ZDRVS_TURB,ZDRTHLS_TURB,ZFLXZTHVMF,ZDRRTS_TURB,ZDP,ZTP,ZTPMF,&
+  & ZTDIFF,ZTDISS,ZEDR,ZLENGTHM,ZLENGTHH,ZMFMOIST
 REAL,DIMENSION(KLON,1,KLEV+2,KRR)     :: ZRM,ZRRS
 !
 !
@@ -422,22 +430,24 @@ ZCEI=0.0
 ZCOEF_AMPL_SAT=0.0
 
 CALL TURB (KLEV+2,1,KKL,IMI, KRR, KRRL, KRRI, HLBCX, HLBCY, ISPLIT,IMI, &
-     OCLOSE_OUT,OTURB_FLX,OTURB_DIAG,OSUBG_COND,ORMC01,    &
-     HTURBDIM,HTURBLEN,'NONE','NONE', HINST_SFU,ZIMPL,     &
-     2*PTSTEP, 2*PTSTEP, 2*PTSTEP,                         &
-     HFMFILE,HLUOUT,ZDXX,ZDYY,ZDZZ,ZDZX,ZDZY,ZZZ,          &
-     ZDIRCOSXW,ZDIRCOSYW,ZDIRCOSZW,ZCOSSLOPE,ZSINSLOPE,    &
-     ZRHODJ,ZTHVREF,ZRHODREF,                              &
-     PSFTH,PSFRV,PSFSV,PSFU,PSFV,                          &
-     ZPABSM,ZUM,ZVM,ZWM,ZTKEM,ZSVM,ZSRCM,                  &
-     ZBL_DEPTH,ZSBL_DEPTH,                                 &
-     ZUT,ZVT,ZWT,ZCEI,ZCEI_MIN,ZCEI_MAX,ZCOEF_AMPL_SAT,    &
-     ZTHM,ZRM, &
-     ZRUS,ZRVS,ZRWS,ZRTHS,ZRRS,ZRSVS,ZRTKES,ZSIGS,         &
-     ZDRUS_TURB,ZDRVS_TURB,                                &
-     ZDRTHLS_TURB,ZDRRTS_TURB,ZDRSVS_TURB,                 &
-     ZFLXZTHVMF,ZWTH,ZWRC,ZWSV,                            &
-     ZLENGTHM,ZLENGTHH,HMF_UPDRAFT, ZMFMOIST  )
+   & OCLOSE_OUT,OTURB_FLX,OTURB_DIAG,OSUBG_COND,ORMC01,    &
+   & HTURBDIM,HTURBLEN,'NONE','NONE', HINST_SFU,           &
+   & HMF_UPDRAFT,ZIMPL,                                    &
+   & 2*PTSTEP, 2*PTSTEP, 2*PTSTEP,                         &
+   & HFMFILE,HLUOUT,ZDXX,ZDYY,ZDZZ,ZDZX,ZDZY,ZZZ,          &
+   & ZDIRCOSXW,ZDIRCOSYW,ZDIRCOSZW,ZCOSSLOPE,ZSINSLOPE,    &
+   & ZRHODJ,ZTHVREF,ZRHODREF,                              &
+   & PSFTH,PSFRV,PSFSV,PSFU,PSFV,                          &
+   & ZPABSM,ZUM,ZVM,ZWM,ZTKEM,ZSVM,ZSRCM,                  &
+   & ZLENGTHM,ZLENGTHH,ZMFMOIST,                           &
+   & ZBL_DEPTH,ZSBL_DEPTH,                                 &
+   & ZUT,ZVT,ZWT,ZCEI,ZCEI_MIN,ZCEI_MAX,ZCOEF_AMPL_SAT,    &
+   & ZTHM,ZRM, &
+   & ZRUS,ZRVS,ZRWS,ZRTHS,ZRRS,ZRSVS,ZRTKES,ZSIGS,         &
+   & ZDRUS_TURB,ZDRVS_TURB,                                &
+   & ZDRTHLS_TURB,ZDRRTS_TURB,ZDRSVS_TURB,                 &
+  & ZFLXZTHVMF,ZWTH,ZWRC,ZWSV,ZDP,ZTP,ZTPMF,ZTDIFF,    &
+  & ZTDISS,ZEDR,YDDDH)
 !
 !
 !------------------------------------------------------------------------------
@@ -480,6 +490,12 @@ CALL ADD_BOUNDS(1,KLON,KLEV,-1,PDRTHLS_TURB,ZDRTHLS_TURB)
 CALL ADD_BOUNDS(1,KLON,KLEV,-1,PDRRTS_TURB,ZDRRTS_TURB)
 CALL ADD_BOUNDS(1,KLON,KLEV,-1,PSIGS,ZSIGS)
 CALL ADD_BOUNDS(1,KLON,KLEV,-1,PRTKES,ZRTKES)
+CALL ADD_BOUNDS(1,KLON,KLEV,-1,PDP,ZDP)
+CALL ADD_BOUNDS(1,KLON,KLEV,-1,PTP,ZTP)
+CALL ADD_BOUNDS(1,KLON,KLEV,-1,PTPMF,ZTPMF)
+CALL ADD_BOUNDS(1,KLON,KLEV,-1,PTDIFF,ZTDIFF)
+CALL ADD_BOUNDS(1,KLON,KLEV,-1,PTDISS,ZTDISS)
+CALL ADD_BOUNDS(1,KLON,KLEV,-1,PEDR,ZEDR)
 DO JRR=1,KRR
   CALL ADD_BOUNDS(1,KLON,KLEV,-1,PRRS(:,:,:,JRR),ZRRS(:,:,:,JRR))
   CALL ADD_BOUNDS(1,KLON,KLEV,-1,PRM(:,:,:,JRR),ZRM(:,:,:,JRR))

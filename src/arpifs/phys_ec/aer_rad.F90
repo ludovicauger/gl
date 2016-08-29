@@ -21,19 +21,18 @@ SUBROUTINE AER_RAD &
 !     PURPOSE.
 !     --------
 !     - computes absorption optical thicknesses at 550 nm for the 6 aerosol
-!       types recognized by the radiation schemes. 
+!       types recognized by the UV-radiation processor. 
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCST    ,ONLY : RG
-USE YOEAEROP  ,ONLY : ALF_SU, ALF_OM, ALF_DD, ALF_SS, ALF_BC &
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCST   , ONLY : RG
+USE YOEAEROP , ONLY : ALF_SU, ALF_OM, ALF_DD, ALF_SS, ALF_BC &
                   & , ASY_SU, ASY_OM, ASY_DD, ASY_SS, ASY_BC &
                   & , OMG_SU, OMG_OM, OMG_DD, OMG_SS, OMG_BC
-USE YOEAERSNK ,ONLY : RRHTAB
-USE YOEAERSRC ,ONLY : NMAXTAER, NTYPAER 
-USE YOM_YGFL  ,ONLY : NAERO
+USE YOEAERSNK, ONLY : YREAERSNK
+USE YOEAERSRC, ONLY : YREAERSRC
+USE YOM_YGFL , ONLY : YGFL
 
 IMPLICIT NONE
 
@@ -53,7 +52,7 @@ INTEGER(KIND=JPIM),INTENT(IN)  :: KNWAVL, KTWAVL(19)
 
 REAL(KIND=JPRB)   ,INTENT(IN)  :: PAP(KLON,KLEV), PAPH(KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)  :: PQ(KLON,KLEV) , PT(KLON,KLEV)
-REAL(KIND=JPRB)   ,INTENT(IN)  :: PAERO(KLON,KLEV,NAERO)
+REAL(KIND=JPRB)   ,INTENT(IN)  :: PAERO(KLON,KLEV,YGFL%NAERO)
 
 REAL(KIND=JPRB)   ,INTENT(OUT) :: PTAUAER(KLON,6,KLEV), POMGAER(KLON,6,KLEV), PASYAER(KLON,6,KLEV)
 
@@ -77,6 +76,9 @@ REAL(KIND=JPRB) :: ZEPSTAU
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('AER_RAD',0,ZHOOK_HANDLE)
+ASSOCIATE(NAERO=>YGFL%NAERO, &
+ & RRHTAB=>YREAERSNK%RRHTAB, &
+ & NMAXTAER=>YREAERSRC%NMAXTAER, NTYPAER=>YREAERSRC%NTYPAER)
 
 ZEPSTAU=1.E-20_JPRB
 
@@ -108,7 +110,6 @@ CALL SATUR (KIDIA, KFDIA, KLON  , KTDIA , KLEV,&
 !-- define RH index from "clear-sky" (not yet!) relative humidity
 DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
-!!!!    ZETA(JL,JK) = (PAPH(JL,JK-1)+PAPH(JL,JK))/(2._JPRB*PAPH(JL,KLEV))
     ZRHCL(JL,JK)= PQ(JL,JK) / ZQSAT(JL,JK)
     DO JTAB=1,12
       IF (ZRHCL(JL,JK)*100._JPRB > RRHTAB(JTAB)) THEN
@@ -128,8 +129,8 @@ DO JAER=1,KACTAERO
   ENDDO
 ENDDO
       
-!!DO JWAVL=1,KNWAVL
-!!  IWAVL=KTWAVL(JWAVL)
+!-- IWAVL = 9 corresponds to the reference wavelength (0.55 um) for this way of handling 
+!  radiation transfer for aerosols
   IWAVL=9
 
   DO JAER=1,KACTAERO
@@ -144,8 +145,8 @@ ENDDO
       IAE6 = 6
     ENDIF
 
-!-- ITYP is the aerosol type 1:SS,   2:DD,   3:OM    4:BC,   5:SU,   6:FA,   7:BS,   8=VS,
-!   IBIN is the bin index: 1-3:SS, 1-3:DD,   2:OM,   2:BC,   2:SU,   1:FA,   1:SB    1=VS,
+!-- ITYP is the aerosol type 1:SS,   2:DD,   3:OM    4:BC,   5:SU,   6:vFA,   7:vSU,   8=undef,
+!   IBIN is the bin index: 1-3:SS, 1-3:DD,   2:OM,   2:BC,   2:SU,   1:vFA,   2:vSU,   1=undef,
 !   N.B.: extinction coefficients are in m2 g-1
 
     DO JK=1,KLEV
@@ -162,11 +163,11 @@ ENDDO
           ZALF(JAER)=ALF_OM(IRH(JL,JK),IWAVL)
           ZOMG(JAER)=OMG_OM(IRH(JL,JK),IWAVL)
           ZASY(JAER)=ASY_OM(IRH(JL,JK),IWAVL)
-        ELSEIF (ITYP == 4 .OR. ITYP == 6) THEN
+        ELSEIF (ITYP == 4 .OR. ITYP == 6) THEN   ! tropospheric BC 4 or volcanic-related ash 6
           ZALF(JAER)=ALF_BC(IWAVL)
           ZOMG(JAER)=OMG_BC(IWAVL)
           ZASY(JAER)=ASY_BC(IWAVL)
-        ELSEIF (ITYP == 5 .OR. ITYP == 7 .OR. ITYP == 8) THEN
+        ELSEIF (ITYP == 5 .OR. ITYP == 7) THEN   ! tropospheric 5 or volcanic-related 7 SO4
           IF (ITYP == 5 .AND. IBIN ==2) THEN
             ZALF(JAER)=0._JPRB
             ZOMG(JAER)=0._JPRB
@@ -176,6 +177,10 @@ ENDDO
             ZOMG(JAER)=OMG_SU(IRH(JL,JK),IWAVL)
             ZASY(JAER)=ASY_SU(IRH(JL,JK),IWAVL)
           ENDIF
+        ELSEIF (ITYP == 8) THEN                            ! not defined at present
+          ZALF(JAER)=0._JPRB
+          ZOMG(JAER)=0._JPRB
+          ZASY(JAER)=0._JPRB
         ENDIF
 
 !- ZAERTAU (ND = g m-2 * m2 g-1)
@@ -208,7 +213,6 @@ ENDDO
     ENDDO
   ENDDO
 ENDDO
-!!ENDDO
 
 DO JAE6=1,6
   DO JK=1,KLEV
@@ -226,7 +230,8 @@ DO JAE6=1,6
   ENDDO
 ENDDO
 
-9002 format(1x,'just about to come out of AER_RAD')
+9002 FORMAT(1X,'just about to come out of AER_RAD')
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('AER_RAD',1,ZHOOK_HANDLE)
 END SUBROUTINE AER_RAD

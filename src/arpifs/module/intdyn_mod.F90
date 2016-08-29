@@ -4,7 +4,7 @@ MODULE INTDYN_MOD
 ! -------
 !    To define and compute pointers and logical conditions used when
 !    computing local quantities in the dynamics.
-!    Allows to use some global structures under CPG and CALL_SL
+!    Allows to use some global structures, for example under CPG
 !    (and also their TL and AD).
 
 ! Interface :
@@ -25,20 +25,17 @@ MODULE INTDYN_MOD
 ! Author :
 ! ------
 !    K. YESSAD (CNRM/GMAP)
+!    Original : January 2011
 
 ! Modifications :
 ! -------------
-! Original : January 2011
-! S. Malardel Nov 2013: pointers for COMAD weights
+!  K. YESSAD (Feb 2014): some structures have been moved in INTDYNSL_MOD.
+!  F. Vana 13-Feb-2014  SLHD weights for heat variables
 !-----------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LNHDYN
-USE YOMDYNA  , ONLY : LVSPLIP
-USE YOM_YGFL , ONLY : YGFL     ,YGFLC
-USE YOMDYN   , ONLY : JPSLDIMK ,NSLDIMK
 
 IMPLICIT NONE
 SAVE
@@ -151,66 +148,6 @@ INTEGER(KIND=JPIM) :: M_TNDGW       ! tendency for Gw
 INTEGER(KIND=JPIM) :: NDIM          ! total number of fields allocated
 END TYPE TTND
 
-!      1.11  Types TLSCAW and TRSCAW: pointers for interpolation weights computed in the SL scheme.
-
-! Linear weights:
-TYPE TLSCAW
-INTEGER(KIND=JPIM) :: M_WDLO        ! distances for horizontal linear interpolations in longitude
-INTEGER(KIND=JPIM) :: M_WDLAT       ! distance for horizontal linear interpolations in latitude
-INTEGER(KIND=JPIM) :: M_WDVER       ! distance for vertical linear interpolation
-INTEGER(KIND=JPIM) :: M_WDLOMAD     ! WDLO for LCOMADH
-INTEGER(KIND=JPIM) :: M_WDLAMAD     ! WDLAT for LCOMADH
-INTEGER(KIND=JPIM) :: M_WDVERMAD    ! WDVER for LCOMADV
-INTEGER(KIND=JPIM) :: NDIM          ! total number of fields allocated
-END TYPE TLSCAW
-
-! Other weights:
-TYPE TRSCAW
-INTEGER(KIND=JPIM) :: M_WCLO(JPSLDIMK)     ! weights for horizontal cubic interpolations in longitude
-INTEGER(KIND=JPIM) :: M_WCLA(JPSLDIMK)     ! weights for horizontal cubic interpolations in latitude
-INTEGER(KIND=JPIM) :: M_WVINTW             ! vertical cubic interpolation weights
-INTEGER(KIND=JPIM) :: M_WCLOSLD(JPSLDIMK)  ! cf. WCLO but for SLHD case
-INTEGER(KIND=JPIM) :: M_WCLASLD(JPSLDIMK)  ! cf. WCLA but for SLHD case
-INTEGER(KIND=JPIM) :: M_WVINTWSLD          ! cf. WVINTW but for SLHD case
-INTEGER(KIND=JPIM) :: M_WCLOMAD(JPSLDIMK)  ! cf. WCLO but for COMAD case
-INTEGER(KIND=JPIM) :: M_WCLAMAD(JPSLDIMK)  ! cf. WCLA but for COMAD case
-INTEGER(KIND=JPIM) :: M_WVINTWMAD          ! cf. WVINTW but for COMAD case
-INTEGER(KIND=JPIM) :: M_WVINTWS            ! vertical spline interpolation weights
-INTEGER(KIND=JPIM) :: M_WVDERW             ! weights to compute vertical derivatives (Hermite cubic vertical interpolation)
-INTEGER(KIND=JPIM) :: M_WHVW               ! Hermite vertical cubic interpolation weights
-INTEGER(KIND=JPIM) :: NDIM                 ! total number of fields allocated
-END TYPE TRSCAW
-
-!      1.12  Types TSCO and TCCO: pointers for coordinates computed in the SL scheme.
-
-TYPE TSCO
-! spherical geometry:
-!   cos(Longitude-Longitude(grid-point))*cos(Latitude) of the interpolation
-!   point (geographical longitude and latitude).
-! plane projection: x - coordinate (fractional system).
-INTEGER(KIND=JPIM) :: M_COSCO
-! spherical geometry:
-!   sin(Longitude-Longitude(grid-point))*cos(Latitude) of the interpolation
-!   point (geographical longitude and latitude).
-! plane projection: y - coordinate (fractional system).
-INTEGER(KIND=JPIM) :: M_SINCO
-! sine of the interpolation point geographical latitude.
-INTEGER(KIND=JPIM) :: M_SINLA
-! cosine of the geographical angle between the interpolation point
-! and the grid-point.
-INTEGER(KIND=JPIM) :: M_COPHI
-! total number of fields allocated.
-INTEGER(KIND=JPIM) :: NDIM
-END TYPE TSCO
-
-TYPE TCCO
-INTEGER(KIND=JPIM) :: M_RLON ! computational sphere longitude of interpolation point
-INTEGER(KIND=JPIM) :: M_RLAT ! computational sphere latitude of interpolation point
-INTEGER(KIND=JPIM) :: M_RQX  ! first element of the wind displacement matrix (p,q)
-INTEGER(KIND=JPIM) :: M_RQY  ! second element of the wind displacement matrix (p,q)
-INTEGER(KIND=JPIM) :: NDIM   ! total number of fields allocated
-END TYPE TCCO
-
 !      1.13  Type TGMVT: pointers for GMV trajectory under CPG5_GP.
 
 TYPE TGMVT
@@ -307,18 +244,6 @@ TYPE(THWIND) :: YYTHW        ! for GP.. routines
 
 TYPE(TTND) :: YYTTND
 
-!      2.11  Types TLSCAW and TRSCAW.
-
-TYPE(TLSCAW) :: YYTLSCAW       ! at full levels
-TYPE(TLSCAW) :: YYTLSCAWH      ! at half levels
-TYPE(TRSCAW) :: YYTRSCAW       ! at full levels
-TYPE(TRSCAW) :: YYTRSCAWH      ! at half levels
-
-!      2.12  Types TSCO and TCCO.
-
-TYPE(TSCO) :: YYTSCO
-TYPE(TCCO) :: YYTCCO
-
 !      2.13  Type TGMVT.
 
 TYPE(TGMVT) :: YYTGMVT95
@@ -332,48 +257,6 @@ TYPE(TGFLT) :: YYTGFLT95
 CONTAINS
 
 !      3.    SET-UP
-
-!      3.00  General set-up.
-
-SUBROUTINE SUINTDYNSL
-
-!--------------------------------------------------------------------------
-! Sets-up internal dynamics structures used under CALL_SL
-! Must be called after SUGFL3.
-!--------------------------------------------------------------------------
-
-!--------------------------------------------------------------------------
-
-LOGICAL :: LLHVI,LLVINTWS
-INTEGER(KIND=JPIM) :: JGFL
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-!--------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('INTDYN_MOD:SUINTDYNSL',0,ZHOOK_HANDLE)
-!--------------------------------------------------------------------------
-
-! Types TLSCAW and TRSCAW:
-CALL SUPTR_TLSCAW(YYTLSCAW)
-CALL SUPTR_TLSCAW(YYTLSCAWH)
-LLHVI=.FALSE.
-DO JGFL=1,YGFL%NUMFLDS
-  IF(YGFLC(JGFL)%CSLINT == 'LAIHVT      ' .OR. &
-     & YGFLC(JGFL)%CSLINT == 'LAIHVTQM    ' .OR. &
-     & YGFLC(JGFL)%CSLINT == 'LAIHVTQMH   ' ) THEN
-    LLHVI=.TRUE.
-  ENDIF
-ENDDO
-LLVINTWS=LVSPLIP
-CALL SUPTR_TRSCAW(NSLDIMK,LLVINTWS,LLHVI,YYTRSCAW)
-CALL SUPTR_TRSCAW(NSLDIMK,.FALSE.,.FALSE.,YYTRSCAWH)
-
-! Types TSCO and TCCO:
-CALL SUPTR_TSCO(YYTSCO)
-CALL SUPTR_TCCO(YYTCCO)
-
-!--------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('INTDYN_MOD:SUINTDYNSL',1,ZHOOK_HANDLE)
-END SUBROUTINE SUINTDYNSL
 
 SUBROUTINE SUINTDYN
 
@@ -732,185 +615,6 @@ ENDIF
 !--------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('INTDYN_MOD:SUPTR_TTND',1,ZHOOK_HANDLE)
 END SUBROUTINE SUPTR_TTND
-
-!      3.11  Set-up for types TLSCAW and TRSCAW.
-
-SUBROUTINE SUPTR_TLSCAW(YD)
-
-!--------------------------------------------------------------------------
-! Sets-up pointers for TLSCAW structure
-
-! YD       : contains pointers.
-!--------------------------------------------------------------------------
-
-TYPE(TLSCAW),               INTENT(OUT)   :: YD
-
-!--------------------------------------------------------------------------
-
-INTEGER(KIND=JPIM) :: INCR
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-!--------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('INTDYN_MOD:SUPTR_TLSCAW',0,ZHOOK_HANDLE)
-!--------------------------------------------------------------------------
-
-INCR=1
-YD%M_WDLO=INCR
-INCR=INCR+4
-YD%M_WDLAT=INCR
-INCR=INCR+1
-YD%M_WDVER=INCR
-INCR=INCR+1
-YD%M_WDLOMAD=INCR
-INCR=INCR+4
-YD%M_WDLAMAD=INCR
-INCR=INCR+1
-YD%M_WDVERMAD=INCR
-INCR=INCR+1
-
-YD%NDIM=INCR-1
-
-!--------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('INTDYN_MOD:SUPTR_TLSCAW',1,ZHOOK_HANDLE)
-END SUBROUTINE SUPTR_TLSCAW
-
-SUBROUTINE SUPTR_TRSCAW(KSLDIMK,LDVINTWS,LDHVI,YD)
-
-!--------------------------------------------------------------------------
-! Sets-up pointers for TRSCAW structure
-
-! KSLDIMK  : number of sets of horizontal non-linear weights
-! LDVINTWS : T if 'VINTWS' active.
-! LDHVI    : T if 'VDERW' and 'HVW' active.
-! YD       : contains pointers.
-!--------------------------------------------------------------------------
-
-INTEGER(KIND=JPIM),         INTENT(IN)    :: KSLDIMK
-LOGICAL,                    INTENT(IN)    :: LDVINTWS
-LOGICAL,                    INTENT(IN)    :: LDHVI
-TYPE(TRSCAW),               INTENT(OUT)   :: YD
-
-!--------------------------------------------------------------------------
-
-INTEGER(KIND=JPIM) :: INCR,JS
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-!--------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('INTDYN_MOD:SUPTR_TRSCAW',0,ZHOOK_HANDLE)
-!--------------------------------------------------------------------------
-
-INCR=1
-DO JS=1,KSLDIMK
-  YD%M_WCLO(JS)=INCR
-  INCR=INCR+6
-ENDDO
-DO JS=1,KSLDIMK
-  YD%M_WCLA(JS)=INCR
-  INCR=INCR+3
-ENDDO
-YD%M_WVINTW=INCR
-INCR=INCR+3
-DO JS=1,KSLDIMK
-  YD%M_WCLOSLD(JS)=INCR
-  INCR=INCR+6
-ENDDO
-DO JS=1,KSLDIMK
-  YD%M_WCLASLD(JS)=INCR
-  INCR=INCR+3
-ENDDO
-YD%M_WVINTWSLD=INCR
-INCR=INCR+3
-DO JS=1,KSLDIMK
-  YD%M_WCLOMAD(JS)=INCR
-  INCR=INCR+6
-ENDDO
-DO JS=1,KSLDIMK
-  YD%M_WCLAMAD(JS)=INCR
-  INCR=INCR+3
-ENDDO
-YD%M_WVINTWMAD=INCR
-INCR=INCR+3
-IF (LDVINTWS) THEN
-  YD%M_WVINTWS=INCR
-  INCR=INCR+4
-ELSE
-  YD%M_WVINTWS=1
-ENDIF
-IF (LDHVI) THEN
-  YD%M_WVDERW=INCR
-  INCR=INCR+4
-ELSE
-  YD%M_WVDERW=1
-ENDIF
-IF (LDHVI) THEN
-  YD%M_WHVW=INCR
-  INCR=INCR+4
-ELSE
-  YD%M_WHVW=1
-ENDIF
-YD%NDIM=INCR-1
-
-!--------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('INTDYN_MOD:SUPTR_TRSCAW',1,ZHOOK_HANDLE)
-END SUBROUTINE SUPTR_TRSCAW
-
-!      3.12  Set-up for types TSCO and TCCO.
-
-SUBROUTINE SUPTR_TSCO(YD)
-
-!--------------------------------------------------------------------------
-! Sets-up pointers for TSCO structure
-
-! YD       : contains pointers.
-!--------------------------------------------------------------------------
-
-TYPE(TSCO),                  INTENT(OUT)   :: YD
-
-!--------------------------------------------------------------------------
-
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-!--------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('INTDYN_MOD:SUPTR_TSCO',0,ZHOOK_HANDLE)
-!--------------------------------------------------------------------------
-
-YD%M_COSCO=1
-YD%M_SINCO=2
-YD%M_SINLA=3
-YD%M_COPHI=4
-YD%NDIM=4
-
-!--------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('INTDYN_MOD:SUPTR_TSCO',1,ZHOOK_HANDLE)
-END SUBROUTINE SUPTR_TSCO
-
-SUBROUTINE SUPTR_TCCO(YD)
-
-!--------------------------------------------------------------------------
-! Sets-up pointers for TCCO structure
-
-! YD       : contains pointers.
-!--------------------------------------------------------------------------
-
-TYPE(TCCO),                  INTENT(OUT)   :: YD
-
-!--------------------------------------------------------------------------
-
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-!--------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('INTDYN_MOD:SUPTR_TCCO',0,ZHOOK_HANDLE)
-!--------------------------------------------------------------------------
-
-YD%M_RLON=1
-YD%M_RLAT=2
-YD%M_RQX=3
-YD%M_RQY=4
-YD%NDIM=4
-
-!--------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('INTDYN_MOD:SUPTR_TCCO',1,ZHOOK_HANDLE)
-END SUBROUTINE SUPTR_TCCO
 
 !      3.13  Set-up for type TGMVT.
 

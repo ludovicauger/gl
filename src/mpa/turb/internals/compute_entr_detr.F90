@@ -164,6 +164,9 @@ INTEGER :: JI
   
   ZFRAC_ICE(:)=PFRAC_ICE(:) ! to not modify fraction of ice
  
+  ZPRE(:)=PPRE_MINUS_HALF(:)
+  ZMIXTHL(:)=0.1
+  ZMIXRT(:)=0.1
 
 !                1.4 Estimation of PPART_DRY
   WHERE(OTEST)

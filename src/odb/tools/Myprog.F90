@@ -14,7 +14,7 @@ PROGRAM myprog
   
   npools = 0 ! Gets true value from ODB_open()
   h = ODB_open('CCMA','OLD',npools)
-  CALL getenv('MEMBER', clenv)
+  CALL get_environment_variable('MEMBER', clenv)
   if (clenv /= ' ') then
      read(clenv,*) imember
   else

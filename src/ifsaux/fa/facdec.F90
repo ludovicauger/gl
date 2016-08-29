@@ -22,6 +22,8 @@ IMPLICIT NONE
 !
 !     Modifications:
 !      R. El Khatib 12-Aug-2009 Bugfix for compatibility with Gribex
+!      R. El Khatib 22-Jul-2015 Threshold for the field amplitude raised
+!        from 1.E-12 to 1.E-11 in order to avoid the deterioration of too flat fields
 !
 TYPE(FA_COM) :: FA
 REAL (KIND=JPDBLR) PA, PMIN
@@ -48,8 +50,7 @@ IF (KNBIT.LE.0 .OR. KNBIT.GT.64) THEN
   WRITE (UNIT=FA%NULOUT,FMT=*)                                   &
 &         '**** ! Optimal decimal scale factor is not computed !'
   WRITE (UNIT=FA%NULOUT,FMT=*)'****'
-  IF (LHOOK) CALL DR_HOOK('FACDEC_MT',1,ZHOOK_HANDLE)
-  RETURN
+  GOTO 1001
 ENDIF
 IF (ABS(PA) .LT. TINY(PA)) THEN
   KREP = 0
@@ -61,9 +62,9 @@ IF (ABS(PA) .LT. TINY(PA)) THEN
 &                        PA
     WRITE (UNIT=FA%NULOUT,FMT=*)'////'
   ENDIF
-  IF (LHOOK) CALL DR_HOOK('FACDEC_MT',1,ZHOOK_HANDLE)
-  RETURN
+  GOTO 1001
 ENDIF
+
 KREP    = 0
 INUMAX  = 0
 IDECMIN = -15
@@ -76,7 +77,6 @@ XNBINT  = REAL (INBINT, JPDBLR)
 JDEC    = 0
 CALL FACTEC_MT64                                    &
 &              (FA, KREP, PA, KNBIT, JDEC, IE0, INU0)
-
 !
 !**
 !     2.  -  BOUCLE TESTANT LES FACTEURS DECIMAUX
@@ -87,30 +87,27 @@ DO JDEC = IDECMIN, IDECMAX
 !
 ! 3 tests sur la pertinence de ce facteur decimal
 !
-! 0/ PA * 10**JDEC > 1.E-12
+! 0/ PA * 10**JDEC > 1.E-11
 !    Du fait d'un test exagere dans gribex 
-  IF (PA * 10._JPDBLR**JDEC .LE. 1.E-12_JPDBLR) CYCLE
+  IF (PA * 10._JPDBLR**JDEC .LE. 1.E-11_JPDBLR) CYCLE
 ! 1/ PMIN * 10**JDEC > TINY(real*4) pour decodage eventuel
 !    de la valeur de reference en arithmetique 32 bits IEEE.
   IF (ABS(PMIN) .GT. TINY(PMIN)) THEN
-    IF (LOG10(ABS(PMIN))+REAL (JDEC, JPDBLR)  &
-&        .LE. LOG10( XTINYR4 ) ) CYCLE
+    IF (LOG10(ABS(PMIN))+REAL (JDEC, JPDBLR) .LE. LOG10( XTINYR4 ) ) CYCLE
   ELSE
 !  instruction "bidon" pour que l'optimisation ne fasse pas
 !  l'evaluation de LOG10(ABS(PMIN)) par anticipation (Pb sur VPP5000)
     PMIN = 0._JPDBLR
   ENDIF
 ! 2/ PA * 10**JDEC inclus dans le domaine de validite des real*8
-  IF (ABS(LOG10(ABS(PA))+REAL (JDEC, JPDBLR))  &
-&      .GE. REAL (RANGE(PA), JPDBLR)) CYCLE
+  IF (ABS(LOG10(ABS(PA))+REAL (JDEC, JPDBLR)) .GE. REAL (RANGE(PA), JPDBLR)) CYCLE
 !
   CALL FACTEC_MT64                                     &
 &                (FA, KREP, PA, KNBIT, JDEC, IE, INUTIL)
   IF (KREP.NE.0) CYCLE
 ! 3/ PMIN*10**JDEC + (2**KNBIT-1)*2**IE < HUGE(real*4) pour decodage
 !    eventuel du max du champ en arithmetique 32 bits IEEE.
-  IF (PMIN*10._JPDBLR**JDEC + XNBINT*2._JPDBLR**IE .GE.  &
-&                          XHUGER4) CYCLE
+  IF (PMIN*10._JPDBLR**JDEC + XNBINT*2._JPDBLR**IE .GE. XHUGER4) CYCLE
 ! 4/ Le facteur d'echelle binaire doit pouvoir etre code sur 1 octet,
 !    il doit donc etre compris entre -126 et 127:
   IF (IE.LT.-126 .OR. IE.GT.127) CYCLE
@@ -134,8 +131,7 @@ IF (INUMAX.EQ.0) THEN
   WRITE (UNIT=FA%NULOUT,FMT=*) &
 &         '****'
   WRITE (UNIT=FA%NULOUT,FMT=*)'****'
-  IF (LHOOK) CALL DR_HOOK('FACDEC_MT',1,ZHOOK_HANDLE)
-  RETURN
+  GOTO 1001
 ENDIF
 IF (FA%LFAMOP) THEN
   WRITE (UNIT=FA%NULOUT,FMT=*)                                 &
@@ -158,8 +154,10 @@ IF (FA%LFAMOP) THEN
 &   ' % et une precision de ',2._JPDBLR**(IE0-1)
 ENDIF
 !
+1001 CONTINUE
+!
 IF (LHOOK) CALL DR_HOOK('FACDEC_MT',1,ZHOOK_HANDLE)
-END SUBROUTINE
+END SUBROUTINE FACDEC_MT64
 
 
 
@@ -183,7 +181,7 @@ IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 CALL FACDEC_MT64                            &
 &           (FA, KREP, PA, PMIN, KNBIT, KDEC)
 
-END SUBROUTINE
+END SUBROUTINE FACDEC64
 
 SUBROUTINE FACDEC                       &
 &           (KREP, PA, PMIN, KNBIT, KDEC)
@@ -204,7 +202,7 @@ IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 CALL FACDEC_MT                              &
 &           (FA, KREP, PA, PMIN, KNBIT, KDEC)
 
-END SUBROUTINE
+END SUBROUTINE FACDEC
 
 SUBROUTINE FACDEC_MT                        &
 &           (FA, KREP, PA, PMIN, KNBIT, KDEC)
@@ -232,7 +230,7 @@ CALL FACDEC_MT64                            &
 KREP       = INT (      IREP, JPLIKM)
 KDEC       = INT (      IDEC, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE FACDEC_MT
 
 !INTF KREP            OUT 
 !INTF PA            IN    

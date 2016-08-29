@@ -34,6 +34,9 @@ program Test_Match_AMD
   !  12-Jan-2012 J. de Kloe  adapted to workingdata changes
   !  26-Jan-2012 J. de Kloe  adapted to workingdata changes
   !  14-Nov-2012 J. de Kloe  remove unused use imports
+  !  27-Feb-2014 J. de Kloe  adapt to changes in DirectBinary module
+  !  03-Jun-2015 J. de Kloe  remove last few verbosity switches
+  !  07-Jul-2015 J. de Kloe  small bugfix in reading of L1B file
   !
   !  #]
   !  #[ modules used
@@ -57,7 +60,6 @@ program Test_Match_AMD
   USE ReadJobOrderData, only: ReadJobOrderFile
   USE JobOrder_DataStructure, only: JobOrderData_type, Print_JobOrderData, &
                                     Init_JobOrderData, Delete_JobOrderData
-  USE ReadL1Bdata, only: ReadL1Bfile
   USE L1B_DataStructure, only: L1B_HDR_DataType, &
                                L1B_BRC_DataType, &
                                Delete_L1B_BRC_DataStructure, &
@@ -80,8 +82,6 @@ program Test_Match_AMD
                      logmsg,log_debug,log_progress,log_error
                      ! log_info,log_warn,
 
-  ! define some parameters for verbosity control
-  USE VerbosityControl, only: VerbosityError!, VerbosityWarn, VerbosityReport
   USE ErrorHandler, only: no_error, error_allocate, error_reading_file
   ! request_program_to_stop,&
   USE logging, only: program_abort, catch_error
@@ -99,7 +99,8 @@ program Test_Match_AMD
   integer :: m, total_num_L1B_meas_to_process, current_meas
   integer :: AMD_DSR_for_dummy_matchup
   character(len=30)       :: iBRC_txt
-
+  logical :: ReadCal, ReadMieCorePars
+ 
   ! a structure to hold the JobOrder settings
   TYPE(JobOrderData_type) :: JobOrderData
   character(len=256)      :: filename_JobOrder
@@ -192,15 +193,12 @@ program Test_Match_AMD
   if (error_flag .ne. no_error) &
        call program_abort(error_flag,"Init_Logging")
 
-  call InitReadAMDfileModule(standalone_version=.true.,&
-                             error_flag=error_flag,&
-                             ChoosenVerbosity=VerbosityError)
+  call InitReadAMDfileModule(error_flag=error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitReadAMDfileModule")
 
   ! Initialize reading of L1B file (EE-format)
-  call InitReadL1BfileModule(standalone_version=.true.,&
-                             error_flag=error_flag)
+  call InitReadL1BfileModule(error_flag=error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitReadL1BfileModule")
 
@@ -238,6 +236,8 @@ program Test_Match_AMD
   ! import all L1B BRCs
   max_num_meas_per_BRC  = 0
   total_num_L1B_meas_to_process = 0
+  ReadCal = .true.
+  ReadMieCorePars = .true.
   brc_loop_L1B: DO iBRC=1,Num_BRC
      !  #[
      write(iBRC_txt,*,err=999) iBRC
@@ -246,11 +246,16 @@ program Test_Match_AMD
 
      call Init_L1B_BRC_DataStructure(L1B(iBRC))
 
+     if (iBRC .gt. 1) then
+        ReadCal = .false.
+        ReadMieCorePars = .false.
+     end if
+     
      call ReadL1Bfile(L1B_Headers, L2BP_Settings%L1Bfile%name, error_flag, &
           L1B = L1B(iBRC), Which_DSR =  iBRC, &
           ReadHeaders=.false., ReadGeoloc=.true., ReadPCD=.true., & 
           ReadGWD=.true., ReadMeas=.true., ReadUS=.true., ReadWV=.true., &
-          ReadCal=.true.)
+          ReadCal=ReadCal, ReadMieCorePars=ReadMieCorePars)
      IF (error_flag .ne. no_error) &
           call program_abort(error_flag,"ReadL1Bfile")
      

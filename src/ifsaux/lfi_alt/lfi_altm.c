@@ -46,9 +46,10 @@ static const char *
 /* Sub-file descriptor */
 typedef struct lfi_altm_fh_fidx_t
 {
-  lfi_hndl_t * als;              /* LFI handle associated to this file */
-  const char * cnomf;            /* File name                          */
-  integer64 inumer;              /* File unit                          */
+  lfi_hndl_t * als;              /* LFI handle associated to this file        */
+  const char * cnomf;            /* File name                                 */
+  integer64 inumer;              /* File unit                                 */
+  int       dead;                /* File is empty (and may have been removed) */
 }
 lfi_altm_fh_fidx_t;
 
@@ -272,7 +273,7 @@ static void fh_write_hdr (lfi_altm_fh_t * fh, integer64 * KREP)
         if (fprintf (fp, "%s\n", cnomf) != strlen (cnomf) + 1)
           goto write_err;
       }
-    else if (fh->unlink)
+    else if (fh->unlink && (! fh->fidx[ifh].dead))
     /* Unlink unreferenced files */
       {
         const char * cnomf = fh->fidx[ifh].cnomf;
@@ -284,6 +285,7 @@ static void fh_write_hdr (lfi_altm_fh_t * fh, integer64 * KREP)
             lfi_rmdir (dir);
             free ((void *)dir);
           }
+        fh->fidx[ifh].dead = 1;
       }
   
   for (nart = 0, iart = 0; iart < fh->naidx; iart++)
@@ -376,6 +378,7 @@ static lfi_altm_fh_fidx_t getfhw (lfi_altm_fh_t * fh, int new)
   fh->fidx[fh->ifh_w].als    = lfi_get_alts_hndl (NULL);
   fh->fidx[fh->ifh_w].inumer = fh->inumer;
   fh->fidx[fh->ifh_w].cnomf  = getfname (fh->cnomf);
+  fh->fidx[fh->ifh_w].dead   = 0;
 
   fhw = fh->fidx[fh->ifh_w];
 
@@ -690,6 +693,7 @@ static lfi_altm_fh_t * lfiouv_pure_lfi (void * LFI, integer64 * KREP, integer64 
       fh->fidx[ifh].als    = NULL;
       fh->fidx[ifh].cnomf  = lfi_fstrdup (CDNOMF + CDNOMF_len * (ifh + 1), CDNOMF_len, NULL);
       fh->fidx[ifh].inumer = *KNUMER;
+      fh->fidx[ifh].dead   = 0;
     }
 
   if ((fast) && (*KNNOMF > 1))
@@ -782,6 +786,7 @@ static lfi_altm_fh_t * lfiouv_mixed_lfi (void * LFI, integer64 * KREP, integer64
 
   /* Open all sub-files */
 
+ /* omp pragmas may crash the Cray compiler ; use O0 in that case. REK 13-Jan-2015 */
 #pragma omp parallel if (fast)
   {
     int ifi, err = 0;
@@ -902,6 +907,7 @@ error_omp:
         fh->fidx[ifh].als    = als;
         fh->fidx[ifh].cnomf  = cnoml;
         fh->fidx[ifh].inumer = lm[ifi].inumer;
+        fh->fidx[ifh].dead   = 0;
 
         free ((void *)lm[ifi].cnomf);
 
@@ -1034,6 +1040,8 @@ static void lfiouv_altm (LFIOUV_ARGS_DECL)
       CDNOMF_len = sprintf (CLNOMF, "fort.%lld", *KNUMER);
       CDNOMF = CLNOMF;
     }
+
+  islfi = lfi_grok (CDNOMF, CDNOMF_len);
 
   if (fh != NULL)
     {
@@ -1682,6 +1690,9 @@ static void lfiopt_altm (LFIOPT_ARGS_DECL)
       goto end; 
     }    
 
+  memset (CDNOMF, ' ', CDNOMF_len);
+  memset (CDSTTO, ' ', CDSTTO_len);
+
   memcpy (CDNOMF, fh->cnomf, CDNOMF_len > strlen (fh->cnomf) ? strlen (fh->cnomf) : CDNOMF_len);
   memcpy (CDSTTO, fh->cstto, CDSTTO_len > strlen (fh->cstto) ? strlen (fh->cstto) : CDSTTO_len);
 
@@ -1997,7 +2008,7 @@ void lfi_altm_merge_ (integer64 * KREP, character * CDNOMF, integer64 * KNNOMF, 
                                  alm, KREP, &INUMER, &LLNOMM, CDNOMF, 
                                  KNNOMF, CLSTTO, &LLERFA, &LLIMST, &INIMES, 
                                  &INBARP, &INBARI, LDRELATIVE, CDNOMF_len, CLSTTO_len, 
-                                 1, 1, 1, 1 /* Fast, link, copy, unlink */
+                                 1, 1, 1, 1 /* Fast, link, copy, unlink */ 
                                );
 
     if (*KREP != 0)
@@ -2167,6 +2178,7 @@ clean_alts:
 
             if (*KREP != 0)
               goto clean_altm;
+
           }
 
       }
@@ -2187,23 +2199,25 @@ clean_alts:
         if (*KREP != 0)
           goto clean_altm;
 
-      goto end;
+
+        goto end;
 
 clean_altm:
-       {
-         int errno_save = errno;
-         int ifh1;
-         for (ifh1 = 0; ifh1 < ifh; ifh1++)
-           {
-             const char *  dir;
-             dir = lfi_dirname (fh->fidx[ifh1].cnomf);
-             unlink (fh->fidx[ifh1].cnomf);
-             rmdir (dir);
-             free ((void *)dir);
-           }
-         errno = errno_save;
-         goto end;
+        {
+          int errno_save = errno;
+          int ifh1;
+          for (ifh1 = 0; ifh1 < ifh; ifh1++)
+            {
+              const char *  dir;
+              dir = lfi_dirname (fh->fidx[ifh1].cnomf);
+              unlink (fh->fidx[ifh1].cnomf);
+              rmdir (dir);
+              free ((void *)dir);
+            }
+          errno = errno_save;
+          goto end;
         }
+
       }
 
     }
@@ -2290,6 +2304,7 @@ void lfi_altm_remove_ (integer64 * KREP, character * CDNOMF, logical * LDFORCE, 
                                                    strlen (fh->fidx[ifh].cnomf), NULL); /* Source file */
             const char * dirnl = lfi_dirname (cnoml);
 
+
             errno = 0;
             if (unlink (cnoml) != 0)
               {
@@ -2304,7 +2319,7 @@ void lfi_altm_remove_ (integer64 * KREP, character * CDNOMF, logical * LDFORCE, 
                   }
               }
 
-            lfi_rmdir (dirnl);
+            lfi_rmdir (dirnl); 
 
             free ((void *)cnoml);
             free ((void *)dirnl);

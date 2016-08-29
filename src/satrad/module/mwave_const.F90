@@ -13,8 +13,15 @@ real    (kind=jprb), parameter :: fastem_ocean          = 0.0_JPRB
 
 ! Used to find channels most closely resembling 19v/h and 37v/h 
 real    (kind=jprb), parameter :: cwn_19 = 0.63_JPRB
+real    (kind=jprb), parameter :: cwn_24 = 0.80_JPRB ! Intended to hit both 22 and 24 GHz channels
 real    (kind=jprb), parameter :: cwn_37 = 1.23_JPRB
+real    (kind=jprb), parameter :: cwn_50 = 1.66_JPRB ! 50.3 GHz 
+real    (kind=jprb), parameter :: cwn_91 = 3.03_JPRB ! Intended to hit 85.5 and 91 GHz channels
+real    (kind=jprb), parameter :: cwn_150 = 5.25_JPRB ! Intended to hit 150 - 165.5 GHz channels
+
 real    (kind=jprb), parameter :: cwn_range = 0.03_JPRB
+real    (kind=jprb), parameter :: cwn_range_relaxed = 0.1_JPRB
+real    (kind=jprb), parameter :: cwn_range_very_relaxed = 0.3_JPRB
 
 logical, parameter :: ll_adtest = .false.
 

@@ -13,6 +13,7 @@ SAVE
 REAL(KIND=JPRB) , DIMENSION(59) :: PREF
 REAL(KIND=JPRB) , DIMENSION(59) :: PREFLOG
 REAL(KIND=JPRB) , DIMENSION(59) :: TREF
+REAL(KIND=JPRB)  :: CHI_MLS(7,59)
 
 !     -----------------------------------------------------------------
 !        * E.C.M.W.F. PHYSICS PACKAGE ** RRTM LW RADIATION **

@@ -160,10 +160,19 @@ my %F;
 
 # Build the list of terms, expids (PFGLOB15, FCST, etc...) and extensions (.sfx, .gridall, etc...)
 
-for my $F (map { <$_/$prefix*+*.*> } @io_serv_d)
+for my $F (map { <$_/$prefix*+*> } @io_serv_d)
   {
+    my ($expid, $echis_extns) = ($F =~ m,/$prefix(\w+)\+(.*)$,); 
+    my ($echis, $extns);
 
-    my ($expid, $echis, $extns) = ($F =~ m,/$prefix(\w+)\+(.*?)(\.\w+),); 
+    if ($echis_extns =~ m/^(.*?)(\.\w+)/o)
+      {
+        ($echis, $extns) = ($1, $2);
+      }
+    else
+      {
+        ($echis, $extns) = ($echis_extns, '');
+      }
 
     next unless ($state->{"ECH_A_v.$prefix"} lt $echis) && ($echis le $ECHIS);
 
@@ -318,7 +327,6 @@ else
 @done = sort @done;
 
 print join ("\n", @done, '');
-
 
 # Save state for re-use
 

@@ -18,12 +18,13 @@ program TestMieResponse
   !                           FWHMUpThresh
   !   25-Jan-2012  J. de Kloe added boolean flags to signal Mie problems
   !   02-Nov-2012  J. de Kloe remove unused use imports
+  !   17-Mar-2014  M. Rennie  Add refined SNR
+  !   07-Apr-2014  J. de Kloe phase out verbosity module
   !
   !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE MieResponse, only: ComputeMieResponse, numACCDCols, numUsefulACCDCols
-  USE VerbosityControl, only: VerbosityReport !VerbosityError, VerbosityWarn, 
   USE ErrorHandler, only: no_error, & !error_programming,
                           error_cmdline_options, error_reading_file
   USE EE_CFI_Datatypes, only: IntAs, FAdoxy !, IntAuc, 
@@ -41,7 +42,7 @@ program TestMieResponse
   real(FAdoxy), dimension(1:numACCDCols) :: accdInt
 
   ! variables needed to interface to ComputeMieResponse
-  integer        :: ChoosenVerbosity                      ! input
+  logical        :: debug                                 ! input
   real(FAdoxy)   :: StartFWHM,ResErrThresh,FWHMUpThresh   ! input
   real(FAdoxy)   :: FWHMLoThresh, PeakHeightUpThresh      ! input
   real(FAdoxy)   :: PeakHeightLoThresh,PeakLocThresh      ! input
@@ -53,7 +54,7 @@ program TestMieResponse
   logical        :: isMeas                                ! input
   real(FAdoxy)   :: weight_col20                          ! input
   real(FAdoxy)   :: PeakLoc,FWHM,Offset,OffsetSub, &      ! output
-                    PeakHeight,ResErr                     ! output
+                    PeakHeight,ResErr,SNR_refined         ! output
   logical        :: flag_MaxItLorFit                      ! output
   logical        :: flag_ResErrThresh                     ! output
   logical        :: flag_MaxItNonLinOpt                   ! output
@@ -70,7 +71,7 @@ program TestMieResponse
   print *,"Testing subroutine: ComputeMieResponse()"
   error_flag = no_error
   
-  ChoosenVerbosity   = VerbosityReport
+  debug              = .true.
   StartFWHM          = 5.1_FAdoxy
   ResErrThresh       = 0.001_FAdoxy
   MaxItLorFit        = 30
@@ -127,7 +128,7 @@ program TestMieResponse
   END IF
   !  #]
   !  #[ do the test
-  call ComputeMieResponse(ChoosenVerbosity,StartFWHM, &
+  call ComputeMieResponse(StartFWHM, &
                  ResErrThresh,MaxItLorFit, FWHMUpThresh, &
                  FWHMLoThresh, PeakHeightUpThresh, &
                  PeakHeightLoThresh, PeakLocThresh, &
@@ -138,7 +139,8 @@ program TestMieResponse
                  flag_PeakHeightLoThresh,flag_PeakHeightUpThresh,&
                  flag_FWHMLoThresh,flag_FWHMUpThresh,flag_PeakLocThresh,&
                  ValFlag, ResErr, &
-                 isMeas, weight_col20, NumIt, error_flag)
+                 isMeas, weight_col20, NumIt, error_flag, SNR_refined, &
+                 debug_in=debug)
 
   print *,"results:"
   print *,"REALACC(12)"
@@ -148,10 +150,11 @@ program TestMieResponse
   print *,"OffsetSub  = ",OffsetSub
   print *,"PeakHeight = ",PeakHeight
   print *,"ResErr     = ",ResErr
-  print *,"ENDREALACC"
   print *,"ValFlag    = ",ValFlag
   print *,"NumIt      = ",NumIt
+  print *,"SNR_refined= ",SNR_refined
   print *,"error_flag = ",error_flag 
+  print *,"ENDREALACC"
 
   print *,"test done"
   !  #]

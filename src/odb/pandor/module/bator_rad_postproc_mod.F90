@@ -18,8 +18,10 @@ MODULE BATOR_RAD_POSTPROC_MOD
 ! NaturalMergeSort
 ! RadSortHdr
 ! RadAvgBodies
+! CalcSolarZenith
 !--------------------------------------------------------------------------------------------------
 ! History :
+!   LF Meunier    29-01-2015  V2 of averaging files (averaging can be performed on a rectangle)
 !**************************************************************************************************
 
 USE PARKIND1, ONLY            : JPIM, JPRB, JPIB
@@ -27,13 +29,14 @@ USE YOMHOOK, ONLY             : LHOOK, DR_HOOK
 USE BATOR_MODULE, ONLY        : BATOUT, ZENT, ZENTSUP, ZWAGON, CLSID, &
                               & NCIOCH, NCIDAT, NCIETM, NCINLV, NCILON, NCILAT, &
                               & RABSO, RABSI, ABOR1, NMxChan, NULOBI, RADIANS
-USE BATOR_DATETIME_MOD, ONLY  : TDate, New_DateFromArray, Diff_Date
-USE BATOR_UTIL_MOD, ONLY      : BATOR_FORMDATE
+USE BATOR_DATETIME_MOD, ONLY  : TDate, NewDate, DiffDate, ReturnDateArray
 USE YOMCST, ONLY              : RPI
 
 IMPLICIT NONE
 
 TYPE AvgMaskDef
+  ! Version of the mask file
+  INTEGER(KIND=JPIM)          :: version
   ! Time difference between two scanlines
   REAL(KIND=JPRB)             :: ref_tdiff
   ! Averaging mask (and its size)
@@ -44,7 +47,8 @@ TYPE AvgMaskDef
   ! This will average observation on a 4x4 grid but only 9 observations will be
   ! averages (The one flagged with 0 will be thrown away)
   INTEGER(KIND=JPIM), POINTER :: mask_values(:, :)
-  INTEGER(KIND=JPIM)          :: size_mask
+  INTEGER(KIND=JPIM)          :: size_mask_x
+  INTEGER(KIND=JPIM)          :: size_mask_y
   ! Coordinate (inside the mask) of the original pixel that will contains the
   ! averaged observation
   INTEGER(KIND=JPIM)          :: center_x
@@ -78,6 +82,7 @@ SUBROUTINE PrintAvgMask(MASK)
 ! Description : Print informations about a given averaging mask
 !--------------------------------------------------------------------------------------------------
 ! History :
+!   LF Meunier    29-01-2015  V2 of averaging files
 !**************************************************************************************************
   TYPE(AvgMaskDef), INTENT(IN)  :: MASK
 
@@ -89,14 +94,14 @@ SUBROUTINE PrintAvgMask(MASK)
   IF (MASK%ref_tdiff == RABSO) THEN
     WRITE(BATOUT, FMT='(A)') "Mask not found."
   ELSE
-    WRITE(BATOUT, FMT='("MaskSize= ",I8," MaskCenter=(",I3,",",I3,")")') &
-      & MASK%size_mask, MASK%center_x, MASK%center_y
+    WRITE(BATOUT, FMT='("FileVersion=",I2," MaskSize=",I3,"x",I3," MaskCenter=(",I3,",",I3,")")') &
+      & MASK%version, MASK%size_mask_x, MASK%size_mask_y, MASK%center_x, MASK%center_y
     WRITE(BATOUT, FMT='("Ref Tdiff=",F8.4," Mask to be used: ")') MASK%ref_tdiff
-    DO JITEM=1, MASK%size_mask
-      DO JITEM2=1, MASK%size_mask
+    DO JITEM=1, MASK%size_mask_y
+      DO JITEM2=1, MASK%size_mask_x
         WRITE(BATOUT, FMT='(I3)', ADVANCE='no') MASK%mask_values(JITEM2, JITEM)
       ENDDO
-      WRITE(BATOUT, FMT='(A)') ''
+      WRITE(BATOUT, FMT='("")')
     ENDDO
     WRITE(BATOUT, FMT='("Averaging method: Channel#  Method")')
     DO JITEM=1, MASK%n_channels
@@ -124,6 +129,7 @@ FUNCTION ReadAvgMask(CDBASE)
 !   The AvgMaskDef structure is return by the function
 !--------------------------------------------------------------------------------------------------
 ! History :
+!   LF Meunier    29-01-2015  V2 of averaging files (averaging can be performed on a rectangle)
 !**************************************************************************************************
   CHARACTER(LEN=*), INTENT(IN)  :: CDBASE
   TYPE(AvgMaskDef)              :: ReadAvgMask
@@ -151,13 +157,27 @@ FUNCTION ReadAvgMask(CDBASE)
        & IOSTAT=IOS )
     IF (IOS /= 0) CALL ABOR1("Impossible to open the mask file.")
 
-    READ(UNIT=NULOBI, FMT=* ) ReadAvgMask%ref_tdiff
-    READ(UNIT=NULOBI, FMT=* ) ReadAvgMask%center_x, ReadAvgMask%center_y
-    READ(UNIT=NULOBI, FMT=* ) ReadAvgMask%size_mask
+    ! Attempt to read the version of the averaging file
+    READ(UNIT=NULOBI, FMT='(A)') CLTMP
+    IF (CLTMP(1:8) == 'VERSION ') THEN
+      READ(CLTMP, FMT='("VERSION ",I2)') ReadAvgMask%version
+      READ(UNIT=NULOBI, FMT=* ) ReadAvgMask%ref_tdiff
+    ELSE
+      ReadAvgMask%version = 1 
+      READ(CLTMP, FMT=* ) ReadAvgMask%ref_tdiff
+    ENDIF
 
-    IF (ReadAvgMask%size_mask > 0) THEN
-      ALLOCATE(ReadAvgMask%mask_values(ReadAvgMask%size_mask, &
-                                     & ReadAvgMask%size_mask))
+    READ(UNIT=NULOBI, FMT=* ) ReadAvgMask%center_x, ReadAvgMask%center_y
+    IF (ReadAvgMask%version == 1) THEN
+      READ(UNIT=NULOBI, FMT=* ) ReadAvgMask%size_mask_x
+      ReadAvgMask%size_mask_y = ReadAvgMask%size_mask_x
+    ELSE
+      READ(UNIT=NULOBI, FMT=* ) ReadAvgMask%size_mask_x, ReadAvgMask%size_mask_y
+    ENDIF
+
+    IF (ReadAvgMask%size_mask_x > 0 .AND. ReadAvgMask%size_mask_y > 0) THEN
+      ALLOCATE(ReadAvgMask%mask_values(ReadAvgMask%size_mask_x, &
+                                     & ReadAvgMask%size_mask_y))
     ELSE
       CALL ABOR1("The mask size is not greater than 0")
     ENDIF
@@ -181,8 +201,8 @@ FUNCTION ReadAvgMask(CDBASE)
     ReadAvgMask%avg_method(:, :) = ITMPMTD(:, 1:ReadAvgMask%n_channels)
 
     ReadAvgMask%n_active = 0
-    DO JY=1, ReadAvgMask%size_mask
-      DO JX=1, ReadAvgMask%size_mask
+    DO JY=1, ReadAvgMask%size_mask_y
+      DO JX=1, ReadAvgMask%size_mask_x
         IF (ReadAvgMask%mask_values(JX, JY) > 0) &
           & ReadAvgMask%n_active = ReadAvgMask%n_active + 1
       ENDDO
@@ -346,7 +366,7 @@ END SUBROUTINE AppendToDataBundle
 
 !=====================================================================
 
-SUBROUTINE TransferDataBundle(BUNDLE, KOBS, KW)
+SUBROUTINE TransferDataBundle(BUNDLE, KPREVOBS, KPREVW, KOBS, KW)
 !**************************************************************************************************
 ! Subroutine/Function | TransferDataBundle
 ! Source Filename     | bator_rad_postproc_mod.F90
@@ -356,12 +376,17 @@ SUBROUTINE TransferDataBundle(BUNDLE, KOBS, KW)
 ! Description : Copy the data of a DataBundle structure inside Bator's global
 !               arrays
 !   BUNDLE    : Structure from which data are taken
+!   KPREVOBS  : New number of headers already processed
+!   KPREVW    : New number of bodies already processed
 !   KOBS      : New number of headers
 !   KW        : New number of bodies
 !--------------------------------------------------------------------------------------------------
 ! History :
+!   LF Meunier    30-01-2015  Do not overwrite data that where already processed (KPREVOBS and KPREVW)
 !**************************************************************************************************
   TYPE(DataBundle), INTENT(INOUT)   :: BUNDLE
+  INTEGER(KIND=JPIM), INTENT(IN)    :: KPREVOBS
+  INTEGER(KIND=JPIB), INTENT(IN)    :: KPREVW
   INTEGER(KIND=JPIM), INTENT(INOUT) :: KOBS
   INTEGER(KIND=JPIB), INTENT(INOUT) :: KW
 
@@ -369,12 +394,12 @@ SUBROUTINE TransferDataBundle(BUNDLE, KOBS, KW)
 
   IF (LHOOK) CALL DR_HOOK('TransferDataBundle',0,ZHOOK_HANDLE)
 
-  KOBS = BUNDLE%IOBS - 1
-  KW = BUNDLE%IW - 1
-  ZENT(1:KOBS, :) = BUNDLE%ZENT(1:KOBS, :)
-  ZENTSUP(1:KOBS, :) = BUNDLE%ZENTSUP(1:KOBS, :)
-  CLSID(1:KOBS) = BUNDLE%CLSID(1:KOBS)
-  ZWAGON(1:KW, :) = BUNDLE%ZWAGON(1:KW, :)
+  KOBS = KPREVOBS + BUNDLE%IOBS - 1
+  KW = KPREVW + BUNDLE%IW - 1
+  ZENT(KPREVOBS + 1:KOBS, :) = BUNDLE%ZENT(1:BUNDLE%IOBS - 1, :)
+  ZENTSUP(KPREVOBS + 1:KOBS, :) = BUNDLE%ZENTSUP(1:BUNDLE%IOBS - 1, :)
+  CLSID(KPREVOBS + 1:KOBS) = BUNDLE%CLSID(1:BUNDLE%IOBS - 1)
+  ZWAGON(KPREVW +1:KW, :) = BUNDLE%ZWAGON(1:BUNDLE%IW - 1, :)
 
   CALL FreeDataBundle(BUNDLE)
 
@@ -424,7 +449,7 @@ FUNCTION NaturalMergeSort(KOBS, KHDRVECTOR)
 !**************************************************************************************************
   LOGICAL                                         :: NaturalMergeSort
   INTEGER(KIND=JPIM), INTENT(IN)                  :: KOBS
-  INTEGER(KIND=JPIM), POINTER                     :: KHDRVECTOR(:,:)
+  INTEGER(KIND=JPIM), POINTER, INTENT(INOUT)      :: KHDRVECTOR(:,:)
 
   REAL(KIND=JPRB)                                 :: ZHOOK_HANDLE
   INTEGER(KIND=JPIM), POINTER                     :: IWINDOWS_IDX(:)
@@ -501,8 +526,8 @@ FUNCTION NaturalMergeSort(KOBS, KHDRVECTOR)
     ! Find blocks of data that are already sorted
     SUBROUTINE NaturalMergeSortSetup(KOBS, KHDRVECTOR, WINDOWS_IDX, WINDOWS_N)
       INTEGER(KIND=JPIM), INTENT(IN)                  :: KOBS
-      INTEGER(KIND=JPIM), POINTER                     :: KHDRVECTOR(:,:)
-      INTEGER(KIND=JPIM), POINTER                     :: WINDOWS_IDX(:)
+      INTEGER(KIND=JPIM), POINTER, INTENT(INOUT)      :: KHDRVECTOR(:,:)
+      INTEGER(KIND=JPIM), POINTER, INTENT(INOUT)      :: WINDOWS_IDX(:)
       INTEGER(KIND=JPIM), INTENT(OUT)                 :: WINDOWS_N
 
       REAL(KIND=JPRB)                                 :: ZHOOK_HANDLE
@@ -536,8 +561,8 @@ FUNCTION NaturalMergeSort(KOBS, KHDRVECTOR)
     ! routine will merge the two blocks so that at the end indexes K0 -> KEND
     ! are sorted.
     SUBROUTINE BottomUpMerge(KHDRVECTOR, KHDRTEMP, K0, KMID, KEND)
-      INTEGER(KIND=JPIM), POINTER                     :: KHDRVECTOR(:,:)
-      INTEGER(KIND=JPIM), POINTER                     :: KHDRTEMP(:,:)
+      INTEGER(KIND=JPIM), POINTER, INTENT(INOUT)      :: KHDRVECTOR(:,:)
+      INTEGER(KIND=JPIM), POINTER, INTENT(INOUT)      :: KHDRTEMP(:,:)
       INTEGER(KIND=JPIM), INTENT(IN)                  :: K0, KMID, KEND
 
       REAL(KIND=JPRB)                                 :: ZHOOK_HANDLE
@@ -570,7 +595,7 @@ END FUNCTION NaturalMergeSort
 
 !=====================================================================
 
-SUBROUTINE RadSortHdr(KOBS, KW, KSCANPOSIDX)
+SUBROUTINE RadSortHdr(KPREVOBS, KPREVW, KOBS, KW, KSCANLINEIDX, KSCANPOSIDX)
 !**************************************************************************************************
 ! Subroutine/Function | RadSortHdr
 ! Source Filename     | bator_rad_postproc_mod.F90
@@ -578,23 +603,29 @@ SUBROUTINE RadSortHdr(KOBS, KW, KSCANPOSIDX)
 ! Creation Date       | 14/10/2013
 !--------------------------------------------------------------------------------------------------
 ! Description : Sort radiance observation in increasing order.
-!   KOBS, KW    : Number of observations, bodies
-!   KSCANPOSIDX : Index of the scan position in the ZENTSUP array
+!   KPREVOBS, KPREVW  : Numberumber of observations, bodies already processed
+!   KOBS, KW          : Number of observations, bodies
+!   KSCANLINEIDX      : Index of the scanline in the ZENTSUP array
+!   KSCANPOSIDX       : Index of the scan position in the ZENTSUP array
 !
 !   The order is defined according to the increasing values of :
-!     SatID -> GenCentre/Subcentre -> Date -> Time -> Scan position
+!     SatID -> GenCentre/Subcentre -> Date -> Time -> Scanline -> Scan position
 !
 !--------------------------------------------------------------------------------------------------
 ! History :
+!   LF Meunier    30-01-2015  Do not sort data that where already processed (KPREVOBS and KPREVW)
+!   LF Meunier    30-01-2015  Use scanline number when sorting radiances
 !**************************************************************************************************
+  INTEGER(KIND=JPIM), INTENT(IN)                  :: KPREVOBS
+  INTEGER(KIND=JPIB), INTENT(IN)                  :: KPREVW
   INTEGER(KIND=JPIM), INTENT(INOUT)               :: KOBS
   INTEGER(KIND=JPIB), INTENT(INOUT)               :: KW
-  INTEGER(KIND=JPIM), INTENT(IN)                  :: KSCANPOSIDX
+  INTEGER(KIND=JPIM), INTENT(IN)                  :: KSCANLINEIDX, KSCANPOSIDX
 
   REAL(KIND=JPRB)                                 :: ZHOOK_HANDLE
   INTEGER(KIND=JPIM), POINTER                     :: IHDRVECTOR(:,:)
-  INTEGER(KIND=JPIM)                              :: JHDR, JKW
-  INTEGER(KIND=JPIM)                              :: ISAT, IOLD_IDX, IWAGON_LEN
+  INTEGER(KIND=JPIM)                              :: JHDR, JKW, JNEW
+  INTEGER(KIND=JPIM)                              :: INEWOBS, ISAT, IOLD_IDX, IWAGON_LEN
   INTEGER(KIND=JPIB), ALLOCATABLE                 :: IWAGON_IDX(:)
   REAL(KIND=JPRB), ALLOCATABLE                    :: ZENT_TMP(:,:)
   REAL(KIND=JPRB), ALLOCATABLE                    :: ZENTSUP_TMP(:,:)
@@ -603,59 +634,64 @@ SUBROUTINE RadSortHdr(KOBS, KW, KSCANPOSIDX)
 
   IF (LHOOK) CALL DR_HOOK('RadSortHdr',0,ZHOOK_HANDLE)
 
-  IF (KOBS > 1) THEN
+  INEWOBS = KOBS - KPREVOBS
+
+  IF (INEWOBS > 1) THEN
 
     ! Create and fill the vector that will be sorted
-    ALLOCATE(IHDRVECTOR(6, KOBS))
-    DO JHDR=1, KOBS
+    ALLOCATE(IHDRVECTOR(7, INEWOBS))
+    DO JNEW=1, INEWOBS
+      JHDR = JNEW + KPREVOBS
       READ(CLSID(JHDR), '(I8)') ISAT
-      IHDRVECTOR(1, JHDR) = JHDR
-      IHDRVECTOR(2, JHDR) = ISAT
-      IHDRVECTOR(3, JHDR) = INT(ZENT(JHDR, NCIOCH))
-      IHDRVECTOR(4, JHDR) = INT(ZENT(JHDR, NCIDAT))
-      IHDRVECTOR(5, JHDR) = INT(ZENT(JHDR, NCIETM))
-      IHDRVECTOR(6, JHDR) = INT(ZENTSUP(JHDR, KSCANPOSIDX))
+      IHDRVECTOR(1, JNEW) = JNEW
+      IHDRVECTOR(2, JNEW) = ISAT
+      IHDRVECTOR(3, JNEW) = INT(ZENT(JHDR, NCIOCH))
+      IHDRVECTOR(4, JNEW) = INT(ZENT(JHDR, NCIDAT))
+      IHDRVECTOR(5, JNEW) = INT(ZENT(JHDR, NCIETM))
+      IHDRVECTOR(6, JNEW) = INT(ZENTSUP(JHDR, KSCANLINEIDX))
+      IHDRVECTOR(7, JNEW) = INT(ZENTSUP(JHDR, KSCANPOSIDX))
     ENDDO
 
     ! Sort the vector and swapp arrays only if needed
-    IF (NaturalMergeSort(KOBS, IHDRVECTOR)) THEN
+    IF (NaturalMergeSort(INEWOBS, IHDRVECTOR)) THEN
 
       ! Index ZWAGON
-      ALLOCATE(IWAGON_IDX(KOBS + 1))
+      ALLOCATE(IWAGON_IDX(INEWOBS + 1))
       IWAGON_IDX(1) = 1
-      DO JHDR=1, KOBS
-        IWAGON_IDX(JHDR + 1) = IWAGON_IDX(JHDR) + INT(ZENT(JHDR,NCINLV))
+      DO JNEW=1, INEWOBS
+        IWAGON_IDX(JNEW + 1) = IWAGON_IDX(JNEW) + INT(ZENT(JNEW + KPREVOBS,NCINLV))
       ENDDO
       
       ! swap array... ZENT
-      ALLOCATE(ZENT_TMP(KOBS, SIZE(ZENT, 2)))
-      ZENT_TMP(:,:) = ZENT(1:KOBS,:)
-      DO JHDR=1, KOBS
-        ZENT(JHDR, :) = ZENT_TMP(IHDRVECTOR(1, JHDR), :)
+      ALLOCATE(ZENT_TMP(INEWOBS, SIZE(ZENT, 2)))
+      ZENT_TMP(:,:) = ZENT(KPREVOBS + 1:KOBS,:)
+      DO JNEW=1, INEWOBS
+        ZENT(JNEW + KPREVOBS, :) = ZENT_TMP(IHDRVECTOR(1, JNEW), :)
       ENDDO
       DEALLOCATE(ZENT_TMP)
       ! swap array... ZENTSUP
-      ALLOCATE(ZENTSUP_TMP(KOBS, SIZE(ZENTSUP, 2)))
-      ZENTSUP_TMP(:,:) = ZENTSUP(1:KOBS,:)
-      DO JHDR=1, KOBS
-        ZENTSUP(JHDR, :) = ZENTSUP_TMP(IHDRVECTOR(1, JHDR), :)
+      ALLOCATE(ZENTSUP_TMP(INEWOBS, SIZE(ZENTSUP, 2)))
+      ZENTSUP_TMP(:,:) = ZENTSUP(KPREVOBS + 1:KOBS,:)
+      DO JNEW=1, INEWOBS
+        ZENTSUP(JNEW + KPREVOBS, :) = ZENTSUP_TMP(IHDRVECTOR(1, JNEW), :)
       ENDDO
       DEALLOCATE(ZENTSUP_TMP)
       ! swap array... CLSID
-      ALLOCATE(CLSID_TMP(KOBS))
-      CLSID_TMP(:) = CLSID(1:KOBS)
-      DO JHDR=1, KOBS
-        CLSID(JHDR) = CLSID_TMP(IHDRVECTOR(1, JHDR))
+      ALLOCATE(CLSID_TMP(INEWOBS))
+      CLSID_TMP(:) = CLSID(KPREVOBS + 1:KOBS)
+      DO JNEW=1, INEWOBS
+        CLSID(JNEW + KPREVOBS) = CLSID_TMP(IHDRVECTOR(1, JNEW))
       ENDDO
       DEALLOCATE(CLSID_TMP)
       ! swap array... ZWAGON
-      ALLOCATE(ZWAGON_TMP(KW, SIZE(ZWAGON, 2)))
-      ZWAGON_TMP(:,:) = ZWAGON(1:KOBS, :)
-      JKW = 1
-      DO JHDR=1, KOBS
-        IOLD_IDX = IHDRVECTOR(1, JHDR)
+      ALLOCATE(ZWAGON_TMP(KW - KPREVW, SIZE(ZWAGON, 2)))
+      ZWAGON_TMP(:,:) = ZWAGON(KPREVW + 1:KW, :)
+      JKW = KPREVW + 1
+      DO JNEW=1, INEWOBS
+        IOLD_IDX = IHDRVECTOR(1, JNEW)
         IWAGON_LEN = IWAGON_IDX(IOLD_IDX+1) - IWAGON_IDX(IOLD_IDX)
-        ZWAGON(JKW:(JKW + IWAGON_LEN - 1), :) =  ZWAGON_TMP(IWAGON_IDX(IOLD_IDX):IWAGON_IDX(IOLD_IDX+1), :)
+        ZWAGON(JKW:(JKW + IWAGON_LEN - 1), :) =  ZWAGON_TMP(IWAGON_IDX(IOLD_IDX): &
+                                                          & IWAGON_IDX(IOLD_IDX+1), :)
         JKW = JKW + IWAGON_LEN
       ENDDO
       DEALLOCATE(ZWAGON_TMP)
@@ -680,8 +716,8 @@ END SUBROUTINE RadSortHdr
 
 !=====================================================================
 
-SUBROUTINE RadAvgBodies(KOBS,KW,AVGDEF, KSCANPOSIDX, KSATZENIDX, KSATAZIIDX, &
-                      & KCHIDX, KTBIDX, KSTDEVIDX, KNAVGIDX)
+SUBROUTINE RadAvgBodies(KPREVOBS, KPREVW, KOBS, KW, AVGDEF, KSCANLINEIDX, KSCANPOSIDX, &
+                      & KSATZENIDX, KSATAZIIDX, KCHIDX, KTBIDX, KSTDEVIDX, KNAVGIDX)
 !**************************************************************************************************
 ! Subroutine/Function | RadSortHdr
 ! Source Filename     | bator_rad_postproc_mod.F90
@@ -689,62 +725,71 @@ SUBROUTINE RadAvgBodies(KOBS,KW,AVGDEF, KSCANPOSIDX, KSATZENIDX, KSATAZIIDX, &
 ! Creation Date       | 14/10/2013
 !--------------------------------------------------------------------------------------------------
 ! Description : Average radiance observations according to a given averaging mask
-!   KOBS, KW    : Number of observations, bodies
-!   AVGDEF      : Averaging mask
-!   KSCANPOSIDX : Index of the scan position in the ZENTSUP array
-!   KSATZENIDX  : Index of the sat zenith angle in the ZENTSUP array
-!   KSATAZIIDX  : Index of the sat azimuth angle in the ZENTSUP array
-!   KCHIDX      : Index of the channel number in the ZWAGON array
-!   KTBIDX      : Index of the brightness temp in the ZWAGON array
-!   KSTDEVIDX   : Index where the observation standard deviation will be
-!                 outputed in ZWAGON array
-!   KNAVGIDX    : Index where the number of averaged raw observations will be
-!                 outputed in ZWAGON array
+!   KPREVOBS, KPREVW  : Number of observations, bodies already processed
+!   KOBS, KW          : Number of observations, bodies
+!   AVGDEF            : Averaging mask
+!   KSCANLINEIDX      : Index of the scanline in the ZENTSUP array
+!   KSCANPOSIDX       : Index of the scan position in the ZENTSUP array
+!   KSATZENIDX        : Index of the sat zenith angle in the ZENTSUP array
+!   KSATAZIIDX        : Index of the sat azimuth angle in the ZENTSUP array
+!   KCHIDX            : Index of the channel number in the ZWAGON array
+!   KTBIDX            : Index of the brightness temp in the ZWAGON array
+!   KSTDEVIDX         : Index where the observation standard deviation will be
+!                       outputed in ZWAGON array
+!   KNAVGIDX          : Index where the number of averaged raw observations will be
+!                       outputed in ZWAGON array
 !
 !   For now, only the aveging method n°1 is available
 !
 !--------------------------------------------------------------------------------------------------
 ! History :
+!   LF Meunier    29-01-2015  V2 of averaging files (averaging can be performed on a rectangle)
+!   LF Meunier    30-01-2015  Use of kprevobs and kprevw
+!   LF Meunier    30-01-2015  Fast EPOCH time calculation
 !**************************************************************************************************
+  INTEGER(KIND=JPIM), INTENT(IN)        :: KPREVOBS
+  INTEGER(KIND=JPIB), INTENT(IN)        :: KPREVW
   INTEGER(KIND=JPIM), INTENT(INOUT)     :: KOBS 
   INTEGER(KIND=JPIB), INTENT(INOUT)     :: KW
   TYPE(AvgMaskDef), INTENT(IN)          :: AVGDEF
-  INTEGER(KIND=JPIM), INTENT(IN)        :: KSCANPOSIDX, KSATZENIDX, KSATAZIIDX
+  INTEGER(KIND=JPIM), INTENT(IN)        :: KSCANLINEIDX, KSCANPOSIDX, KSATZENIDX, KSATAZIIDX
   INTEGER(KIND=JPIM), INTENT(IN)        :: KCHIDX, KTBIDX, KSTDEVIDX, KNAVGIDX
 
   REAL(KIND=JPRB)                       :: ZHOOK_HANDLE
-  INTEGER(KIND=JPIM)                    :: JHDR, JX, JY, IMAPLINE
-  INTEGER(KIND=JPIM)                    :: IMIN_SCAN, IMAX_SCAN
-  INTEGER(KIND=JPIM)                    :: IDATE(6)
+  INTEGER(KIND=JPIM)                    :: JHDR, JNEW, JX, JY, IMAPLINE
+  INTEGER(KIND=JPIM)                    :: IMIN_SCAN, IMAX_SCAN, INEWOBS
+  INTEGER(KIND=JPIB)                    :: IDATE, IPREDDATE
   INTEGER(KIND=JPIM), ALLOCATABLE       :: IMAP(:,:)
   INTEGER(KIND=JPIM)                    :: IPREDSAT, IPREDGEN, IPREDSCAN, ISAT
-  INTEGER(KIND=JPIB), ALLOCATABLE       :: IWAGON_IDX(:)
-  TYPE(TDate)                           :: YTDATE, TPREDDATE
+  INTEGER(KIND=JPIB), ALLOCATABLE       :: IWAGON_IDX(:), IDATE_TS(:)
   REAL(KIND=JPRB)                       :: ZTDIFF
   LOGICAL                               :: LLRESET
   TYPE(DataBundle)                      :: OUTDATA
 
   IF (LHOOK) CALL DR_HOOK('RadAvgBodies',0,ZHOOK_HANDLE)
 
-  WRITE(batout,'("Obs averaging is starting... ",I8," headers ",I8," bodies.")') &
-    & KOBS, KW
+  INEWOBS = KOBS - KPREVOBS
+  WRITE(batout,'("       Obs averaging is starting... ",I0," headers ",I0," bodies.")') &
+    & INEWOBS, KW - KPREVW
 
   ! Just in case there is nothing to do...
-  IF (KOBS > 0) THEN
+  IF (INEWOBS > 0) THEN
 
     ! Sort all the observations
-    CALL RadSortHdr(KOBS, KW, KSCANPOSIDX)
+    CALL RadSortHdr(KPREVOBS, KPREVW, KOBS, KW, KSCANLINEIDX, KSCANPOSIDX)
 
     ! Scanpos limits
-    IMIN_SCAN = MINVAL(ZENTSUP(1:KOBS, KSCANPOSIDX))
-    IMAX_SCAN = MAXVAL(ZENTSUP(1:KOBS, KSCANPOSIDX))
+    IMIN_SCAN = MINVAL(ZENTSUP(KPREVOBS + 1:KOBS, KSCANPOSIDX))
+    IMAX_SCAN = MAXVAL(ZENTSUP(KPREVOBS + 1:KOBS, KSCANPOSIDX))
 
     ! Allocate temporary mapping array
-    ALLOCATE(IMAP(MAX(AVGDEF%size_mask, IMAX_SCAN- IMIN_SCAN + 1), AVGDEF%size_mask))
+    ALLOCATE(IMAP(CEILING(FLOAT(IMAX_SCAN - IMIN_SCAN + 1) / AVGDEF%size_mask_x) * &
+                & AVGDEF%size_mask_x, AVGDEF%size_mask_y))
 
     ! Allocate averaged data container
-    OUTDATA = SetupDataBundle(INT(KOBS / AVGDEF%n_active + 1), &
-                            & INT(KOBS / AVGDEF%n_active + 1) * INT(AVGDEF%n_channels, JPIB))
+    OUTDATA = SetupDataBundle(INT(INEWOBS / AVGDEF%n_active + 1), &
+                            & INT(INEWOBS / AVGDEF%n_active + 1) * &
+                            & INT(AVGDEF%n_channels, JPIB))
 
     ! Index ZWAGON
     ALLOCATE(IWAGON_IDX(KOBS + 1))
@@ -753,8 +798,13 @@ SUBROUTINE RadAvgBodies(KOBS,KW,AVGDEF, KSCANPOSIDX, KSATZENIDX, KSATAZIIDX, &
       IWAGON_IDX(JHDR + 1) = IWAGON_IDX(JHDR) + INT(ZENT(JHDR,NCINLV))
     ENDDO
 
+    ! Date/Time to timestamp
+    ALLOCATE(IDATE_TS(INEWOBS))
+    IDATE_TS = FAST_DATE_TIMESTAMP(ZENT(KPREVOBS + 1:KOBS, NCIDAT), &
+                                 & ZENT(KPREVOBS + 1:KOBS, NCIETM))
+
     LLRESET=.TRUE.
-    JHDR = 1
+    JHDR = KPREVOBS + 1 
     ! Map all observations on a grid
     DO WHILE (JHDR <= KOBS)
 
@@ -762,14 +812,13 @@ SUBROUTINE RadAvgBodies(KOBS,KW,AVGDEF, KSCANPOSIDX, KSATZENIDX, KSATAZIIDX, &
       READ(CLSID(JHDR), '(I8)') ISAT
 
       ! Give a more usable date and time...
-      CALL BATOR_FORMDATE(INT(ZENT(JHDR, NCIDAT)), INT(ZENT(JHDR, NCIETM)), IDATE)
-      YTDATE = New_DateFromArray(IDATE)
+      IDATE = IDATE_TS(JHDR - KPREVOBS)
 
       ! Fresh start...
       IF (LLRESET) THEN
         IPREDSAT = ISAT
         IPREDGEN = INT(ZENT(JHDR, NCIOCH))
-        TPREDDATE = YTDATE
+        IPREDDATE =IDATE
         IPREDSCAN = INT(ZENTSUP(JHDR, KSCANPOSIDX))
         IMAPLINE = 1
         IMAP(:, :) = RABSI
@@ -778,13 +827,13 @@ SUBROUTINE RadAvgBodies(KOBS,KW,AVGDEF, KSCANPOSIDX, KSATZENIDX, KSATAZIIDX, &
 
       ! Detect scanline changes
       IF (IPREDSAT == ISAT .AND. IPREDGEN == INT(ZENT(JHDR, NCIOCH))) THEN
-        ZTDIFF = FLOAT(Diff_Date(YTDATE, TPREDDATE))
+        ZTDIFF = FLOAT(IDATE - IPREDDATE)
         IF (INT(ZENTSUP(JHDR, KSCANPOSIDX)) < IPREDSCAN .OR. &
           & ZTDIFF > AVGDEF%ref_tdiff) THEN
           ! If we are here, there has been a scanline change...
           IMAPLINE = IMAPLINE + MAX(1,NINT(ZTDIFF/AVGDEF%ref_tdiff))
-          TPREDDATE = YTDATE
-          IF (IMAPLINE > AVGDEF%size_mask) THEN
+          IPREDDATE = IDATE
+          IF (IMAPLINE > AVGDEF%size_mask_y) THEN
             ! If we are here, the mapping array is full, we need to process it !
             LLRESET = .TRUE.
           ENDIF
@@ -796,8 +845,7 @@ SUBROUTINE RadAvgBodies(KOBS,KW,AVGDEF, KSCANPOSIDX, KSATZENIDX, KSATAZIIDX, &
 
       IF (LLRESET) THEN
         ! Average data
-        CALL AVERAGE_ELEMENTS(AVGDEF, IMAP, IMIN_SCAN, IMAX_SCAN, &
-                            & OUTDATA, IWAGON_IDX, &
+        CALL AVERAGE_ELEMENTS(AVGDEF, IMAP, OUTDATA, IWAGON_IDX, &
                             & KSCANPOSIDX, KSATZENIDX, KSATAZIIDX, &
                             & KCHIDX, KTBIDX, KSTDEVIDX, KNAVGIDX)
       ELSE
@@ -810,33 +858,63 @@ SUBROUTINE RadAvgBodies(KOBS,KW,AVGDEF, KSCANPOSIDX, KSATZENIDX, KSATAZIIDX, &
     ENDDO
 
     ! Also average the remaining scanlines
-    CALL AVERAGE_ELEMENTS(AVGDEF, IMAP, IMIN_SCAN, IMAX_SCAN, &
-                        & OUTDATA, IWAGON_IDX, &
+    CALL AVERAGE_ELEMENTS(AVGDEF, IMAP, OUTDATA, IWAGON_IDX, &
                         & KSCANPOSIDX, KSATZENIDX, KSATAZIIDX, &
                         & KCHIDX, KTBIDX, KSTDEVIDX, KNAVGIDX)
 
     DEALLOCATE(IMAP)
     DEALLOCATE(IWAGON_IDX)
+    DEALLOCATE(IDATE_TS)
 
     ! Copy the new data in bator global arrays
-    CALL TransferDataBundle(OUTDATA, KOBS, KW)
+    CALL TransferDataBundle(OUTDATA, KPREVOBS, KPREVW, KOBS, KW)
 
   ENDIF
 
-  WRITE(batout,'("Obs averaging is done...",I8," headers ",I8," bodies.")') &
-    & KOBS, KW
+  WRITE(batout,'("       Obs averaging is done...     ",I0," headers ",I0," bodies.")') &
+    & KOBS - KPREVOBS, KW - KPREVW
 
   IF (LHOOK) CALL DR_HOOK('RadAvgBodies',1,ZHOOK_HANDLE)
 
   CONTAINS
 
-    SUBROUTINE AVERAGE_ELEMENTS(AVGDEF, KMAP, KMIN_SCAN, KMAX_SCAN, &
-                              & OUTDATA, KWAGON_IDX, &
+    FUNCTION FAST_DATE_TIMESTAMP(KDATE, KTIME)
+      ! Calculate the EPOCH time (seconds since 01/01/1970)
+      REAL(KIND=JPRB), INTENT(IN) :: KDATE(:)
+      REAL(KIND=JPRB), INTENT(IN) :: KTIME(:)
+      INTEGER(KIND=JPIB)          :: FAST_DATE_TIMESTAMP(SIZE(KDATE))
+
+      INTEGER(KIND=JPIM)          :: JHDR
+      INTEGER(KIND=JPIM)          :: IYY, IMM, IDD, IHH, IMI, ISS, IA, IY, IM, IJD
+      REAL(KIND=JPRB)             :: ZHOOK_HANDLE
+
+      IF (LHOOK) CALL DR_HOOK('RadAvgBodies:FAST_DATE_TIMESTAMP',0,ZHOOK_HANDLE)
+
+      DO JHDR=1, SIZE(KDATE)
+        IYY = INT(KDATE(JHDR)) / 10000
+        IMM = MOD(INT(KDATE(JHDR)) / 100, 100)
+        IDD = MOD(INT(KDATE(JHDR)), 100)
+        IHH = INT(KTIME(JHDR)) / 10000
+        IMI = MOD(INT(KTIME(JHDR)) / 100, 100)
+        ISS = MOD(INT(KTIME(JHDR)), 100)
+        IA = (14 - IMM) / 12
+        IY = IYY + 4800 - IA
+        IM = IMM + 12 * IA - 3
+        IJD = IDD + (153 * IM + 2) / 5 + &
+            & 365 * IY + IY / 4 - IY / 100 + IY / 400 - 32045
+        FAST_DATE_TIMESTAMP(JHDR) = (IJD - 2440588) * 86400 + &
+                                  & IHH * 3600 + IMI * 60 + ISS
+      ENDDO
+
+      IF (LHOOK) CALL DR_HOOK('RadAvgBodies:FAST_DATE_TIMESTAMP',1,ZHOOK_HANDLE)
+
+    END FUNCTION FAST_DATE_TIMESTAMP
+ 
+    SUBROUTINE AVERAGE_ELEMENTS(AVGDEF, KMAP, OUTDATA, KWAGON_IDX, &
                               & KSCANPOSIDX, KSATZENIDX, KSATAZIIDX, &
                               & KCHIDX, KTBIDX, KSTDEVIDX, KNAVGIDX)
       TYPE(AvgMaskDef), INTENT(IN)    :: AVGDEF
       INTEGER(KIND=JPIM), INTENT(IN)  :: KMAP(:,:)
-      INTEGER(KIND=JPIM), INTENT(IN)  :: KMIN_SCAN, KMAX_SCAN
       TYPE(DataBundle), INTENT(INOUT) :: OUTDATA
       INTEGER(KIND=JPIB), INTENT(IN)  :: KWAGON_IDX(:)
       INTEGER(KIND=JPIM), INTENT(IN)  :: KSCANPOSIDX, KSATZENIDX, KSATAZIIDX
@@ -854,9 +932,11 @@ SUBROUTINE RadAvgBodies(KOBS,KW,AVGDEF, KSCANPOSIDX, KSATZENIDX, KSATAZIIDX, &
       INTEGER(KIND=JPIM)              :: IACTIVEHDR
       INTEGER(KIND=JPIM)              :: IACTIVEBODY(AVGDEF%n_channels)
 
+      ! Please, no DrHook here: this routine is called quite a lot.
+
       ! Inspect each averaging block
-      DO JBLOCK=1, KMAX_SCAN - KMIN_SCAN + 1, AVGDEF%size_mask
-        ICENTER = KMAP(JBLOCK - 1 + AVGDEF%center_x, AVGDEF%center_y)
+      DO JBLOCK=1, SIZE(KMAP,1) / AVGDEF%size_mask_x
+        ICENTER = KMAP((JBLOCK - 1) * AVGDEF%size_mask_x + AVGDEF%center_x, AVGDEF%center_y)
         IF (ICENTER > 0) THEN ! Check if the reference pixel exists, if not do nothing...
           IACTIVEHDR = 0
           IACTIVEBODY(:) = 0
@@ -866,10 +946,10 @@ SUBROUTINE RadAvgBodies(KOBS,KW,AVGDEF, KSCANPOSIDX, KSATZENIDX, KSATAZIIDX, &
           ZNEWVALUE(:) = 0._JPRB
           ZNEWVALUE2(:) = 0._JPRB
           ! Accumulate values for the final average
-          DO JX=JBLOCK, JBLOCK + AVGDEF%size_mask - 1
-            DO JY=1, AVGDEF%size_mask
+          DO JX=(JBLOCK - 1)  * AVGDEF%size_mask_x + 1, JBLOCK * AVGDEF%size_mask_x
+            DO JY=1, AVGDEF%size_mask_y
               IIDX = KMAP(JX, JY) ! Header index in ZENT, ZENTSUP...
-              IF (IIDX > 0 .AND. AVGDEF%mask_values(JX - JBLOCK + 1, JY) > 0) THEN
+              IF (IIDX > 0 .AND. AVGDEF%mask_values(JX - (JBLOCK - 1) * AVGDEF%size_mask_x, JY) > 0) THEN
                 IACTIVEHDR = IACTIVEHDR + 1
                 ZNEWSCAN = ZNEWSCAN + ZENTSUP(IIDX, KSCANPOSIDX)
                 ZNEWZEN = ZNEWZEN + ZENTSUP(IIDX, KSATZENIDX)
@@ -877,7 +957,7 @@ SUBROUTINE RadAvgBodies(KOBS,KW,AVGDEF, KSCANPOSIDX, KSATZENIDX, KSATAZIIDX, &
                 ZNEWLAT(IACTIVEHDR) = ZENT(IIDX, NCILAT)
                 ZNEWLON(IACTIVEHDR) = ZENT(IIDX, NCILON)
                 ! Loop over the bodies (wagons)
-                DO JBODY=KWAGON_IDX(IIDX), KWAGON_IDX(IIDX) + INT(ZENT(IIDX, NCINLV)) -1
+                DO JBODY=KWAGON_IDX(IIDX), KWAGON_IDX(IIDX) + ZENT(IIDX, NCINLV) -1
                   ! Find the corresponding index in the AVGDEF%avg_method array
                   IINDIR = 1
                   DO WHILE (AVGDEF%avg_method(1, IINDIR) /= ZWAGON(JBODY, KCHIDX) &
@@ -963,6 +1043,8 @@ SUBROUTINE RadAvgBodies(KOBS,KW,AVGDEF, KSCANPOSIDX, KSATZENIDX, KSATAZIIDX, &
       REAL(KIND=JPRB)                 :: ZZS(AVGDEF%n_active)
       REAL(KIND=JPRB)                 :: ZX, ZY, ZZ, ZNORM
 
+      ! Please, no DrHook here: this routine is called quite a lot.
+
       RADLONS = PNEWLONS * RADIANS
       RADLATS = PNEWLATS * RADIANS
 
@@ -1005,6 +1087,99 @@ SUBROUTINE RadAvgBodies(KOBS,KW,AVGDEF, KSCANPOSIDX, KSATZENIDX, KSATAZIIDX, &
     END SUBROUTINE AVERAGE_LONLAT
 
 END SUBROUTINE RadAvgBodies
+
+!=====================================================================
+
+SUBROUTINE CalcSolarZenith(KOBS,KOUTIDX)
+!**************************************************************************************************
+! Subroutine/Function | CalcSolarZenith
+! Source Filename     | bator_rad_postproc_mod.F90
+! Author              | LF. Meunier (CNRM/GMAP/OBS)
+! Creation Date       | 08/01/2014
+!--------------------------------------------------------------------------------------------------
+! Description : Calculate the solar zenith angle for each observation
+!   KOBS        : Number of observations
+!   KOUTIDX     : Index where the solar zenit angle is stored in ZENTSUP
+!
+!--------------------------------------------------------------------------------------------------
+! History :
+!**************************************************************************************************
+  INTEGER(KIND=JPIM), INTENT(INOUT)     :: KOBS 
+  INTEGER(KIND=JPIM), INTENT(IN)        :: KOUTIDX
+
+  REAL(KIND=JPRB)                       :: ZHOOK_HANDLE
+  INTEGER(KIND=JPIM)                    :: IDATE(6)
+  TYPE(TDate)                           :: YLDATE, TNEWYEAR, TNEWYEAREVE
+  INTEGER(KIND=JPIM)                    :: JHDR
+  INTEGER(KIND=JPIM)                    :: ICURYEAR, IYEARDURATION
+  REAL(KIND=JPRB)                       :: ZFRACYEAR(KOBS), ZDAYMIN(KOBS)
+  REAL(KIND=JPRB)                       :: ZTST(KOBS), ZDECLIN(KOBS)
+
+  IF (LHOOK) CALL DR_HOOK('CalcSolarZenith',0,ZHOOK_HANDLE)
+
+  WRITE(batout,'("       Solar Zenith calculation is starting... ",I0," headers.")') &
+    & KOBS
+
+  ! Just in case there is nothing to do...
+  IF (KOBS > 0) THEN
+
+    ! Compute the fractional year (probably not very efficient...)
+    ICURYEAR = HUGE(1_JPIM)
+    DO JHDR = 1, KOBS
+      ! Give a more usable date and time...
+      YLDATE = NewDate(INT(ZENT(JHDR, NCIDAT)), INT(ZENT(JHDR, NCIETM)))
+      IDATE  = ReturnDateArray(YLDATE)
+      ! If necessary calculate the year begin/end
+      IF (ICURYEAR /= IDATE(1)) THEN
+        ICURYEAR = IDATE(1)
+        TNEWYEAR = NewDate( (/ ICURYEAR, 1, 1, 0, 0, 0 /) )
+        TNEWYEAREVE = NewDate( (/ ICURYEAR, 12, 31, 23, 59, 59 /) )
+        IYEARDURATION = DiffDate(TNEWYEAREVE, TNEWYEAR)
+      ENDIF
+      ! Fractional year ?
+      ZFRACYEAR(JHDR) = 2 * RPI *  REAL(DiffDate(YLDATE, TNEWYEAR), JPRB) & 
+                      & / REAL(IYEARDURATION, JPRB)
+      ! Number of minutes since the day started ?
+      ZDAYMIN(JHDR) = REAL(IDATE(4), JPRB) * 60._JPRB + &
+                    & REAL(IDATE(5), JPRB) + &
+                    & REAL(IDATE(6), JPRB) / 60._JPRB
+    ENDDO
+
+    ! Compute the solar angle (probably more efficient)
+    DO JHDR = 1, KOBS
+      ! Equation of time (minutes)
+      ZTST(JHDR) = 229.18_JPRB * (0.0000075_JPRB + &
+                &                 0.001868_JPRB * COS(ZFRACYEAR(JHDR)) - &
+                &                 0.032077_JPRB * SIN(ZFRACYEAR(JHDR)) - &
+                &                 0.014615_JPRB * COS(2 * ZFRACYEAR(JHDR)) - &
+                &                 0.040849_JPRB * SIN(2 * ZFRACYEAR(JHDR)) &
+                &                )
+      ! True solar time (minutes) (Note: here longitude is in degrees)
+      ZTST(JHDR) = ZDAYMIN(JHDR) + ZTST(JHDR) + 4 * ZENT(JHDR, NCILON)
+      ! True solar time (radians)
+      ZTST(JHDR) = 2 * RPI * ZTST(JHDR) / 1440._JPRB - RPI
+      ! Solar declination (radians)
+      ZDECLIN(JHDR) = 0.006918_JPRB - 0.399912_JPRB * COS(ZFRACYEAR(JHDR)) + &
+                    & 0.070257_JPRB * SIN(ZFRACYEAR(JHDR)) - &
+                    & 0.006758_JPRB * COS(2 * ZFRACYEAR(JHDR)) + &
+                    & 0.000907_JPRB * SIN(2 * ZFRACYEAR(JHDR)) - &
+                    & 0.002697_JPRB * COS(3 * ZFRACYEAR(JHDR)) + &
+                    & 0.001480_JPRB * SIN(3 * ZFRACYEAR(JHDR))
+      ! Solar zenith angle
+      ZENTSUP(JHDR, KOUTIDX) = ACOS( &
+        &   SIN(ZENT(JHDR, NCILAT) * RADIANS) * SIN(ZDECLIN(JHDR)) + &
+        &   COS(ZENT(JHDR, NCILAT) * RADIANS) * COS(ZDECLIN(JHDR)) * COS(ZTST(JHDR)) &
+        & ) / RADIANS
+    ENDDO
+    
+  ENDIF
+
+  WRITE(batout,'("       Solar Zenith calculation is done...     ",I0," headers.")') &
+    & KOBS
+
+  IF (LHOOK) CALL DR_HOOK('CalcSolarZenith',1,ZHOOK_HANDLE)
+
+END SUBROUTINE CalcSolarZenith
 
 !=====================================================================
 

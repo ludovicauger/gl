@@ -1,7 +1,7 @@
 ! Library:phys $Id$
 
 !options xopt(noeval)
-subroutine suhlconst(kulout,kmype)
+SUBROUTINE SUHLCONST(KULOUT,KMYPE)
 
 !**** *suhlconst*   - Initialize yhlconst
 
@@ -43,28 +43,28 @@ subroutine suhlconst(kulout,kmype)
 !     A.Bogatchev : 26-Oct-2007 removing of severe breaks of coding rools
 
 
-use parkind1  ,only : jpim    ,jprb
+USE PARKIND1  ,ONLY : JPIM    ,JPRB
 
-use yomhook   ,only : lhook,   dr_hook
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-use yoethf ,      only : rhoh2o
-use yomcst ,      only : rpi,   rlvtt,    rd,       rcpd,    &
-     &                   rcpv,   rmv,      rmd,      rg,     &
-     &                   rtt,    rlstt,    ri0,              &
-     &                   rsigma, ra,       romega 
-use yomphy0,      only : vkarmn
+USE YOETHF ,      ONLY : RHOH2O
+USE YOMCST ,      ONLY : RPI,   RLVTT,    RD,       RCPD,    &
+     &                   RCPV,   RMV,      RMD,      RG,     &
+     &                   RTT,    RLSTT,    RI0,              &
+     &                   RSIGMA, RA,       ROMEGA 
+USE YOMPHY0,      ONLY : YRPHY0
 
-use yhlconst    , only : pi,     latvap,   rair,     cpair,  &
-     &                   ccpq,   epsilo,   gravit,   tmelt,  &
-     &                   latice, rhowater, solar,    stebol, &
-     &                   carman, rearth,   omega,    cpv
+USE YHLCONST    , ONLY : PI,     LATVAP,   RAIR,     CPAIR,  &
+     &                   CCPQ,   EPSILO,   GRAVIT,   TMELT,  &
+     &                   LATICE, RHOWATER, SOLAR,    STEBOL, &
+     &                   CARMAN, REARTH,   OMEGA,    CPV
 
-implicit none
+IMPLICIT NONE
 
-integer(kind=jpim),intent(in)    :: kulout
-integer(kind=jpim),intent(in)    :: kmype
+INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMYPE
 
-real(kind=jprb) :: zhook_handle
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !    -------------------------------------------------------------
 !*       1.    Set default values.
@@ -72,24 +72,25 @@ real(kind=jprb) :: zhook_handle
 
 !        1.1 Set implicit default values
 
-  if (lhook) call dr_hook('suhlconst',0,zhook_handle)
+  IF (LHOOK) CALL DR_HOOK('suhlconst',0,ZHOOK_HANDLE)
+ASSOCIATE(VKARMN=>YRPHY0%VKARMN)
 
-  pi       = rpi
-  latvap   = rlvtt
-  rair     = rd
-  cpv      = rcpv
-  cpair    = rcpd
-  ccpq     = (rcpv / rcpd ) -1._jprb
-  epsilo   = ( rmv / rmd )
-  gravit   = rg
-  tmelt    = rtt
-  latice   = rlstt - rlvtt
-  rhowater = rhoh2o
-  solar    = ri0
-  stebol   = rsigma
-  carman   = vkarmn
-  rearth   = ra
-  omega    = romega
+  PI       = RPI
+  LATVAP   = RLVTT
+  RAIR     = RD
+  CPV      = RCPV
+  CPAIR    = RCPD
+  CCPQ     = (RCPV / RCPD ) -1._JPRB
+  EPSILO   = ( RMV / RMD )
+  GRAVIT   = RG
+  TMELT    = RTT
+  LATICE   = RLSTT - RLVTT
+  RHOWATER = RHOH2O
+  SOLAR    = RI0
+  STEBOL   = RSIGMA
+  CARMAN   = VKARMN
+  REARTH   = RA
+  OMEGA    = ROMEGA
 
 !     ------------------------------------------------------------------
 !*       2.    Modify default values.
@@ -98,9 +99,9 @@ real(kind=jprb) :: zhook_handle
 !     ------------------------------------------------------------------
 !*       3.    Print final values.
 !              -------------------
-if( kmype == 0 ) then 
-  write(unit=kulout,fmt='('' MODULE yhlconst initialized '')')
-  write(unit=kulout,fmt='('' PI= '',E10.4,'' LATVAP = '',E10.4 &
+IF( KMYPE == 0 ) THEN 
+  WRITE(UNIT=KULOUT,FMT='('' MODULE yhlconst initialized '')')
+  WRITE(UNIT=KULOUT,FMT='('' PI= '',E10.4,'' LATVAP = '',E10.4 &
  & ,'' RAIR = '',E10.4,'' CPAIR = '',E10.4,'' CCPQ = '',E10.4 &
  & ,'' EPSILO = '',E10.4,'' GRAVIT = '',E10.4,'' TMELT = '',E10.4 &
  & ,'' LATICE = '',E10.4 &
@@ -110,7 +111,8 @@ if( kmype == 0 ) then
  & )') &
  & PI,LATVAP,RAIR,CPAIR,CCPQ,EPSILO,GRAVIT,TMELT, &
  & LATICE,RHOWATER,SOLAR,STEBOL,CARMAN,REARTH,OMEGA,CPV
-endif 
+ENDIF 
 
-if (lhook) call dr_hook('suhlconst',1,zhook_handle)
-end subroutine suhlconst
+END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('suhlconst',1,ZHOOK_HANDLE)
+END SUBROUTINE SUHLCONST

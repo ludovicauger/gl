@@ -1,9 +1,10 @@
- SUBROUTINE RRTM_RTRN1A_140GP_MCICA &
- &( KIDIA, KFDIA, KLEV, KSTART, KEND, KCOLS ,&
- &  PCLDFRAC, PTAUCLD, PABSS1 ,&
- &  POD , PTAUSF1 ,&
- &  PTOTDFLUC,PTOTDFLUX,PTOTUFLUC,PTOTUFLUX,&
- &  PTAVEL,PTZ,PTBOUND,PFRAC,PSEMISS,PSEMISLW )  
+ SUBROUTINE RRTM_RTRN1A_140GP_MCICA&
+ &(YDDIMV, KIDIA, KFDIA, KLEV, KSTART, KEND, KCOLS ,&
+ &PCLDFRAC, PTAUCLD, PABSS1 ,&
+ &POD , PTAUSF1 ,&
+ &PTOTDFLUC,PTOTDFLUX,PTOTUFLUC,PTOTUFLUX,&
+ &PTAVEL,PTZ,PTBOUND,PFRAC,PSEMISS,PSEMISLW,&
+ &  PLWDERIVATIVE) 
 
 
 !-* This program calculates the upward fluxes, downward fluxes,
@@ -23,9 +24,11 @@
 !     --------------
 !      McICA JJMorcrette       ECMWF, 20050110
 !      NEC           25-Oct-2007 Optimisations
-!      JJMorcrette 20110613 flexible number of g-points
+!      JJMorcrette 20110613  flexible number of g-points
+!      RJHogan     20140519  Added profile of partial derivatives to output
 ! ---------------------------------------------------------------------------
 
+USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE PARRRTM  , ONLY : JPBAND
@@ -34,54 +37,56 @@ USE YOERRTAB , ONLY : BPADE
 USE YOERRTWN , ONLY : TOTPLNK, DELWAVE
 USE YOERRTFTR, ONLY : NGB
 USE YOMJFH   , ONLY : N_VMASS
-USE YOMDIMV  , ONLY : NFLEVG
+USE YOMCST   , ONLY : RSIGMA
 
 IMPLICIT NONE
 
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA, KFDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCOLS
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLDFRAC(KIDIA:KFDIA,KCOLS,NFLEVG) ! Cloud fraction
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTAUCLD(KIDIA:KFDIA,NFLEVG,KCOLS) ! Spectral optical thickness
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PABSS1(KIDIA:KFDIA,JPGPT*NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POD(KIDIA:KFDIA,JPGPT,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTAUSF1(KIDIA:KFDIA,JPGPT*NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTOTDFLUC(KIDIA:KFDIA,0:NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTOTDFLUX(KIDIA:KFDIA,0:NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTOTUFLUC(KIDIA:KFDIA,0:NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTOTUFLUX(KIDIA:KFDIA,0:NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTAVEL(KIDIA:KFDIA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTZ(KIDIA:KFDIA,0:NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLDFRAC(KIDIA:KFDIA,KCOLS,YDDIMV%NFLEVG) ! Cloud fraction
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTAUCLD(KIDIA:KFDIA,YDDIMV%NFLEVG,KCOLS) ! Spectral optical thickness
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PABSS1(KIDIA:KFDIA,JPGPT*YDDIMV%NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: POD(KIDIA:KFDIA,JPGPT,YDDIMV%NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTAUSF1(KIDIA:KFDIA,JPGPT*YDDIMV%NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTOTDFLUC(KIDIA:KFDIA,0:YDDIMV%NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTOTDFLUX(KIDIA:KFDIA,0:YDDIMV%NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTOTUFLUC(KIDIA:KFDIA,0:YDDIMV%NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTOTUFLUX(KIDIA:KFDIA,0:YDDIMV%NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTAVEL(KIDIA:KFDIA,YDDIMV%NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTZ(KIDIA:KFDIA,0:YDDIMV%NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTBOUND(KIDIA:KFDIA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PFRAC(KIDIA:KFDIA,JPGPT,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFRAC(KIDIA:KFDIA,JPGPT,YDDIMV%NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSEMISS(KIDIA:KFDIA,JPBAND) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSEMISLW(KIDIA:KFDIA) 
-
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLWDERIVATIVE(KIDIA:KFDIA,0:YDDIMV%NFLEVG) ! See below for definition
 ! ---------------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: INDLAY(KIDIA:KFDIA,NFLEVG),INDLEV(KIDIA:KFDIA,0:NFLEVG)
+INTEGER(KIND=JPIM) :: INDLAY(KIDIA:KFDIA,YDDIMV%NFLEVG),INDLEV(KIDIA:KFDIA,0:YDDIMV%NFLEVG)
 
-REAL(KIND=JPRB) :: ZBBU1(KIDIA:KFDIA,JPGPT*NFLEVG),ZBBUTOT1(KIDIA:KFDIA,JPGPT*NFLEVG)
-REAL(KIND=JPRB) :: ZTLAYFRAC(KIDIA:KFDIA,NFLEVG),ZTLEVFRAC(KIDIA:KFDIA,0:NFLEVG)
+REAL(KIND=JPRB) :: ZBBU1(KIDIA:KFDIA,JPGPT*YDDIMV%NFLEVG),ZBBUTOT1(KIDIA:KFDIA,JPGPT*YDDIMV%NFLEVG)
+REAL(KIND=JPRB) :: ZTLAYFRAC(KIDIA:KFDIA,YDDIMV%NFLEVG),ZTLEVFRAC(KIDIA:KFDIA,0:YDDIMV%NFLEVG)
 REAL(KIND=JPRB) :: ZBGLEV(KIDIA:KFDIA,JPGPT)
 !-- DS_000515
-REAL(KIND=JPRB) :: ZZPLVL(KIDIA:KFDIA,JPBAND+1,0:NFLEVG),ZZPLAY(KIDIA:KFDIA,JPBAND+1,0:NFLEVG),ZWTNUM(KIDIA:KFDIA,3)
-REAL(KIND=JPRB) :: ZPLVL(KIDIA:KFDIA,JPGPT+1,0:NFLEVG)  ,ZPLAY(KIDIA:KFDIA,JPGPT+1,NFLEVG)
+REAL(KIND=JPRB) :: ZZPLVL(KIDIA:KFDIA,JPBAND+1,0:YDDIMV%NFLEVG),ZZPLAY(KIDIA:KFDIA,JPBAND+1,0:YDDIMV%NFLEVG), &
+ & ZWTNUM(KIDIA:KFDIA,3)
+REAL(KIND=JPRB) :: ZPLVL(KIDIA:KFDIA,JPGPT+1,0:YDDIMV%NFLEVG)  ,ZPLAY(KIDIA:KFDIA,JPGPT+1,YDDIMV%NFLEVG)
 !-- DS_000515
-REAL(KIND=JPRB) :: ZODCLDNW(KIDIA:KFDIA,JPGPT,NFLEVG), ZEFCLFRNW(KIDIA:KFDIA,JPGPT,NFLEVG)
+REAL(KIND=JPRB) :: ZODCLDNW(KIDIA:KFDIA,JPGPT,YDDIMV%NFLEVG), ZEFCLFRNW(KIDIA:KFDIA,JPGPT,YDDIMV%NFLEVG)
 REAL(KIND=JPRB) :: ZSEMIS(KIDIA:KFDIA,JPGPT),ZRADUEMIT(KIDIA:KFDIA,JPGPT)
 
 REAL(KIND=JPRB) :: ZRADCLRU1(KIDIA:KFDIA,JPGPT) ,ZRADCLRD1(KIDIA:KFDIA,JPGPT)
 REAL(KIND=JPRB) :: ZRADLU1(KIDIA:KFDIA,JPGPT)   ,ZRADLD1(KIDIA:KFDIA,JPGPT)
 
-REAL(KIND=JPRB) :: ZABSCLDNW(KIDIA:KFDIA,JPGPT,NFLEVG)
-REAL(KIND=JPRB) :: ZATOT1(KIDIA:KFDIA,JPGPT*NFLEVG)
+REAL(KIND=JPRB) :: ZABSCLDNW(KIDIA:KFDIA,JPGPT,YDDIMV%NFLEVG)
+REAL(KIND=JPRB) :: ZATOT1(KIDIA:KFDIA,JPGPT*YDDIMV%NFLEVG)
 
 REAL(KIND=JPRB) :: ZSURFEMIS(KIDIA:KFDIA,JPBAND),ZPLNKEMIT(KIDIA:KFDIA,JPBAND)
 
-INTEGER(KIND=JPIM) :: istcld(KIDIA:KFDIA,NFLEVG+1),istcldd(KIDIA:KFDIA,0:NFLEVG)
+INTEGER(KIND=JPIM) :: ISTCLD(KIDIA:KFDIA,YDDIMV%NFLEVG+1),ISTCLDD(KIDIA:KFDIA,0:YDDIMV%NFLEVG)
 !******
 
 !REAL_B :: ZPLVL(JPGPT+1,NFLEVG)  ,ZPLAY(JPGPT+1,NFLEVG)
@@ -89,30 +94,37 @@ INTEGER(KIND=JPIM) :: istcld(KIDIA:KFDIA,NFLEVG+1),istcldd(KIDIA:KFDIA,0:NFLEVG)
 
 INTEGER(KIND=JPIM) :: JBAND, IENT, INDBOUND(KIDIA:KFDIA), INDEX, JI, JLAY, JLEV, INBI, JL, JLEN
 
-REAL(KIND=JPRB) :: ZBBD, ZBBDTOT, ZBGLAY, ZDBDTLAY, ZDBDTLEV, &
- & ZDELBGDN, ZDELBGUP, ZDRAD1(KIDIA:KFDIA), ZDRADCL1(KIDIA:KFDIA), ZFACTOT1, &
- & ZGASSRC, ZODSM, ZPLANKBND, ZRADCLD(KIDIA:KFDIA), ZRADD, ZSUMPL(KIDIA:KFDIA), &
+REAL(KIND=JPRB) :: ZBBD, ZBBDTOT, ZBGLAY, ZDBDTLAY, ZDBDTLEV,&
+ & ZDELBGDN, ZDELBGUP, ZDRAD1(KIDIA:KFDIA), ZDRADCL1(KIDIA:KFDIA), ZFACTOT1,&
+ & ZGASSRC, ZODSM, ZPLANKBND, ZRADCLD(KIDIA:KFDIA), ZRADD, ZSUMPL(KIDIA:KFDIA),&
  & ZSUMPLEM(KIDIA:KFDIA), ZTBNDFRAC(KIDIA:KFDIA), ZURAD1(KIDIA:KFDIA), ZURADCL1(KIDIA:KFDIA), ZEXTAU  
+! Partial derivative per g point
+REAL(KIND=JPRB) :: ZLWDERIVATIVEGPOINT(KIDIA:KFDIA,KCOLS)
+! Partial derivative of surface emitted flux in a band w.r.t. total flux
+REAL(KIND=JPRB) :: ZDBANDFLUXUP_DTOTALFLUXUP(KIDIA:KFDIA,JPBAND)
+REAL(KIND=JPRB) :: ZDTSKIN_DTOTALPLANCK(KIDIA:KFDIA) ! 4 * sigma * Tskin**3
 REAL(KIND=JPRB) :: ZTMP1(JPGPT*(KFDIA-KIDIA+1)), ZTMP2(JPGPT*(KFDIA-KIDIA+1))
+REAL(KIND=JPRB) :: ZTRANSMISSIVITY ! Combined transmissivity of gas and cloud
+REAL(KIND=JPRB) :: ZFLUXFACTOR     ! factor to convert to flux
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !--------------------------------------------------------------------------
 ! Input
-!  NFLEVG                 ! Maximum number of model layers
+!  NFLEVG                ! Maximum number of model layers
 !  JPGPT                 ! Total number of g-point subintervals
 !  JPBAND                ! Number of longwave spectral bands
 !  SECANG                ! Diffusivity angle
 !  WTNUM                 ! Weight for radiance to flux conversion
 !  KLEV                  ! Number of model layers
-!  PAVEL(NFLEVG)          ! Mid-layer pressures (hPa)
-!  TAVEL(NFLEVG)          ! Mid-layer temperatures (K)
-!  TZ(0:NFLEVG)           ! Interface temperatures (K)
+!  PAVEL(NFLEVG)         ! Mid-layer pressures (hPa)
+!  TAVEL(NFLEVG)         ! Mid-layer temperatures (K)
+!  TZ(0:NFLEVG)          ! Interface temperatures (K)
 !  TBOUND                ! Surface temperature
-!  CLDFRAC(NFLEVG)        ! Layer cloud fraction
-!  TAUCLD(NFLEVG,JPBAND)  ! Layer cloud optical thickness
+!  CLDFRAC(NFLEVG)       ! Layer cloud fraction
+!  TAUCLD(NFLEVG,JPBAND) ! Layer cloud optical thickness
 !  ITR
-!  PFRAC(JPGPT,NFLEVG)    ! Planck function fractions
-!  ICLDLYR(NFLEVG)        ! Flag for cloudy layers
+!  PFRAC(JPGPT,NFLEVG)   ! Planck function fractions
+!  ICLDLYR(NFLEVG)       ! Flag for cloudy layers
 !  ICLD                  ! Flag for cloudy column
 !  IREFLECT              ! Flag for specular reflection
 !  SEMISS(JPBAND)        ! Surface spectral emissivity
@@ -141,10 +153,17 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !  TOTDFLUX(0:NFLEVG)     ! Downward longwave flux
 !  TOTUFLUC(0:NFLEVG)     ! Clear-sky upward longwave flux
 !  TOTDFLUC(0:NFLEVG)     ! Clear-sky downward longwave flux
+!  PLwDerivative(0:NFLEVG)! Partial derivative of total upward flux at
+!                           each level with respect to upward flux at
+!                           surface, used to correct heating rates at
+!                           gridpoints/timesteps between calls to the
+!                           full radiation scheme
 
 !--------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('RRTM_RTRN1A_140GP_MCICA',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG)
+
 
 DO JL = KIDIA, KFDIA
   ZWTNUM(JL,1)=0.5_JPRB
@@ -213,8 +232,15 @@ DO JLEV = 1, KLEV
 !  -end JJM_000511
   ENDDO
 ENDDO
-!-- DS_000515
+!-- DS_000515 
 
+! Compute reciprocal of partial derivative of total Planck function
+DO JL = KIDIA, KFDIA
+   ZDTSKIN_DTOTALPLANCK(JL) = 1.0_JPRB / (4.0_JPRB * RSIGMA * PTBOUND(JL)**3)
+ENDDO
+
+! Factor to convert to fluxes
+ZFLUXFACTOR = 0.5_JPRB * (2.0_JPRB * ASIN(1.0_JPRB)) * 2.0E4_JPRB
 
 !- Loop over frequency bands.
 
@@ -222,6 +248,10 @@ DO JBAND = KSTART, KEND
   DO JL = KIDIA, KFDIA
     ZDBDTLEV = TOTPLNK(INDBOUND(JL)+1,JBAND)-TOTPLNK(INDBOUND(JL),JBAND)
     ZPLANKBND = DELWAVE(JBAND) * (TOTPLNK(INDBOUND(JL),JBAND) + ZTBNDFRAC(JL) * ZDBDTLEV)
+
+    ZDBANDFLUXUP_DTOTALFLUXUP(JL,JBAND) = ZFLUXFACTOR &
+         & * ZDTSKIN_DTOTALPLANCK(JL) * ZDBDTLEV * DELWAVE(JBAND)
+
     ZDBDTLEV = TOTPLNK(INDLEV(JL,0)+1,JBAND) -TOTPLNK(INDLEV(JL,0),JBAND)
 !  -- DS_000515
     ZZPLVL(JL,JBAND,0) = DELWAVE(JBAND)&
@@ -232,8 +262,9 @@ DO JBAND = KSTART, KEND
     ZSUMPLEM(JL)  = ZSUMPLEM(JL) + ZPLNKEMIT(JL,JBAND)
     ZSUMPL(JL)    = ZSUMPL(JL)   + ZPLANKBND
 !  --DS
+
 !    print 9880,JBAND,ZZPLVL(JBAND,0)
-9880 format(1x,'ZZPLVL(JL,',I3,')=',E13.6)
+9880 FORMAT(1X,'ZZPLVL(JL,',I3,')=',E13.6)
   ENDDO
 ENDDO
 !---
@@ -373,14 +404,14 @@ DO JLEV = KLEV, 1, -1
 !    if (JI == 1 .AND. Jlev <= 2) then
 !      print 9891,jlev,JI, ZBGLAY,ZDELBGUP,ZBBU1(INDEX),ZBGLEV(JI),&
 !      & PFRAC(JI,JLEV),ZPLVL(JI,JLEV-1),ZDELBGDN,ZBBD,PABSS1(INDEX),PTAUSF1(INDEX),ZRADCLRD1(JI)
-9891  format(1x,2I4,11E12.5)
+9891  FORMAT(1X,2I4,11E12.5)
 !    endif
 
     ENDDO
   ENDDO
 
 !  print 9902,JLEV,ZDRADCL1
-9902 format(1x,'ZDRADCL1(JL)=',I3,E13.6)
+9902 FORMAT(1X,'ZDRADCL1(JL)=',I3,E13.6)
 
   DO JL = KIDIA, KFDIA
     PTOTDFLUC(JL,JLEV-1) = ZDRADCL1(JL) * ZWTNUM(JL,1)
@@ -420,7 +451,27 @@ DO JL = KIDIA, KFDIA
   PTOTUFLUX(JL,0) = ZURAD1(JL) * 0.5_JPRB
 ENDDO
 
+! Initialize the partial derivatives for each g point
+DO JI = 1, JPGPT
+  INBI = NGB(JI)
+  DO JL = KIDIA, KFDIA
+    ! In the simplest approximation at the surface these are the
+    ! fraction of the total upwelling flux contributed by this g
+    ! point
+    !     ZLwDerivativeGpoint(JL,JI) &
+    !          = ZRADLU1(JL,JI) / ZURAD1(JL)
+    ! More accurately we consider the reweighting of the bands as the
+    ! shape of the Planck function changes
+     ZLWDERIVATIVEGPOINT(JL,JI) &
+          & = PFRAC(JL,JI,1) * ZDBANDFLUXUP_DTOTALFLUXUP(JL,INBI)
+  ENDDO
+ENDDO
 
+! The partial derivative of the surface flux with respect to the
+! surface flux is one
+DO JL = KIDIA, KFDIA
+   PLWDERIVATIVE(JL,0) = 1.0_JPRB
+ENDDO
 
 !- Upward radiative transfer.
 !- *** URAD1 holds the summed radiance for total sky stream
@@ -430,9 +481,10 @@ DO JLEV = 1, KLEV
   DO JL = KIDIA, KFDIA
     ZURAD1(JL)   = 0.0_JPRB
     ZURADCL1(JL) = 0.0_JPRB
-
-!    *** for a layer, either fully clear or overcast
+    ! Initialize the partial derivatives to zero
+    PLWDERIVATIVE(JL,JLEV) = 0.0_JPRB
   ENDDO
+
   DO JI = 1, JPGPT
     INDEX = IENT + JI
     DO JL = KIDIA, KFDIA
@@ -444,12 +496,20 @@ DO JLEV = 1, KLEV
 
 !  - total-sky upward flux          
       ZGASSRC = ZBBU1(JL,INDEX) * PABSS1(JL,INDEX)
-      ZRADLU1(JL,JI) = ZRADLU1(JL,JI) &
-        &          - ZRADLU1(JL,JI)*(PABSS1(JL,INDEX)+ZEFCLFRNW(JL,JI,JLEV) &
-        &          * (1._JPRB - PABSS1(JL,INDEX))) &
+      ! The combined transmissivity of gas and cloud is
+      ! (1-emissivity_cloud)*(1-emissivity_gas):
+      ZTRANSMISSIVITY = (1._JPRB - ZEFCLFRNW(JL,JI,JLEV)) &
+           &           * (1._JPRB - PABSS1(JL,INDEX))
+      ZRADLU1(JL,JI) = ZRADLU1(JL,JI) * ZTRANSMISSIVITY &
         &          + ZGASSRC &
         &          + PCLDFRAC(JL,JI,JLEV)*(ZBBUTOT1(JL,INDEX)*ZATOT1(JL,INDEX) - ZGASSRC)
       ZURAD1(JL) = ZURAD1(JL) + ZRADLU1(JL,JI)
+
+! Accumulate the partial derivatives
+      ZLWDERIVATIVEGPOINT(JL,JI) &
+        & = ZLWDERIVATIVEGPOINT(JL,JI) * ZTRANSMISSIVITY
+      PLWDERIVATIVE(JL,JLEV) &
+        & = PLWDERIVATIVE(JL,JLEV) + ZLWDERIVATIVEGPOINT(JL,JI)
     ENDDO
   ENDDO
 
@@ -461,5 +521,8 @@ DO JLEV = 1, KLEV
 ENDDO
 
 !-----------------------------------------------------------------------
+
+
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('RRTM_RTRN1A_140GP_MCICA',1,ZHOOK_HANDLE)
 END SUBROUTINE RRTM_RTRN1A_140GP_MCICA

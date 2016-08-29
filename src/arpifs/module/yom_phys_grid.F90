@@ -12,7 +12,7 @@ PUBLIC TYPE_PHYS_POINT ,PHYS_GRID, DYN_GRID, YPHYPOI, YDYNPOI, &
 !-------------------------------------------------------------------------
 ! Derived types for describing the coarse physics grid structure. 
 !  The descriptors themselves
-! (YGFL and YGFLC) can be found in module yom_ygfl.F90.
+! (YGFL and YCOMP) can be found in module yom_ygfl.F90.
 !-------------------------------------------------------------------------
 ! Modifications:
 !  K. Yessad (Aug 2009): add missing comments.

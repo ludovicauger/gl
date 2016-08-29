@@ -1,6 +1,6 @@
-SUBROUTINE gpscalc_refracTL(K_NLEV,        &
- & pres,       &
- & pres_prime, &
+SUBROUTINE GPSCALC_REFRACTL(K_NLEV,        &
+ & PRES,       &
+ & PRES_PRIME, &
  & P_TEMP,       &
  & P_TEMP_PRIME,  &
  & P_Q,          &
@@ -55,7 +55,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMANCS, ONLY : RMDI
-USE YOMCST, ONLY  : rmv, rmd   
+USE YOMCST, ONLY  : RMV, RMD   
 
 IMPLICIT NONE
 
@@ -75,12 +75,12 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_REFRAC_PRIME(K_NLEV)
 
 ! local variables
 
-REAL(KIND=JPRB), PARAMETER :: z_aval = 0.77643_JPRB
-REAL(KIND=JPRB), PARAMETER :: z_bval = 3.75463E3_JPRB
-REAL(KIND=JPRB), PARAMETER :: z_cval = 0.712952_JPRB
+REAL(KIND=JPRB), PARAMETER :: Z_AVAL = 0.77643_JPRB
+REAL(KIND=JPRB), PARAMETER :: Z_BVAL = 3.75463E3_JPRB
+REAL(KIND=JPRB), PARAMETER :: Z_CVAL = 0.712952_JPRB
 
 
-INTEGER(KIND=JPIM) :: i                          ! counter
+INTEGER(KIND=JPIM) :: I                          ! counter
 REAL(KIND=JPRB)    :: Z_NDRY,Z_NWET              ! wet and dry refractivity
 REAL(KIND=JPRB)    :: Z_NDRY_PRIME,Z_NWET_PRIME  ! " perturbed
 REAL(KIND=JPRB)    :: Z_PW                       ! water vapour pressure  
@@ -93,49 +93,49 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! set the ratio of molecular weights (vapour/dry)
 
 IF (LHOOK) CALL DR_HOOK('GPSCALC_REFRACTL',0,ZHOOK_HANDLE)
-Z_EPS = rmv/rmd
+Z_EPS = RMV/RMD
 
 ! initialise the refractivity to missing
 
 P_REFRAC(:)  = RMDI
 P_REFRAC_PRIME(:) = 0.0_JPRB
 
-DO i = 1, K_NLEV
+DO I = 1, K_NLEV
 
 ! vapour pressure
 
-  Z_PW = pres(i)*P_Q(i)/(Z_EPS+(1.0_JPRB-Z_EPS)*P_Q(i))
+  Z_PW = PRES(I)*P_Q(I)/(Z_EPS+(1.0_JPRB-Z_EPS)*P_Q(I))
   
-  Z_PW_PRIME = Z_PW/pres(i)*pres_prime(i) + &
-  &         Z_EPS*pres(i)/(Z_EPS+(1.0_JPRB-Z_EPS)*P_Q(i))**2*P_Q_PRIME(i)        
+  Z_PW_PRIME = Z_PW/PRES(I)*PRES_PRIME(I) + &
+  &         Z_EPS*PRES(I)/(Z_EPS+(1.0_JPRB-Z_EPS)*P_Q(I))**2*P_Q_PRIME(I)        
 
 ! dry pressure
 
-  Z_PD = pres(i) - Z_PW
-  Z_PD_PRIME = pres_prime(i) - Z_PW_PRIME
+  Z_PD = PRES(I) - Z_PW
+  Z_PD_PRIME = PRES_PRIME(I) - Z_PW_PRIME
   
 
 ! dry refrac
 
-  Z_NDRY = z_aval*Z_PD/P_TEMP(i)   
+  Z_NDRY = Z_AVAL*Z_PD/P_TEMP(I)   
 
   Z_NDRY_PRIME = Z_NDRY/Z_PD*Z_PD_PRIME - &
-   & Z_NDRY/P_TEMP(i)*P_TEMP_PRIME(i)  
+   & Z_NDRY/P_TEMP(I)*P_TEMP_PRIME(I)  
 
                     
-  Z_NWET = Z_PW/P_TEMP(i)*(z_bval/P_TEMP(i)+ z_cval)  
+  Z_NWET = Z_PW/P_TEMP(I)*(Z_BVAL/P_TEMP(I)+ Z_CVAL)  
    
-  Z_NWET_PRIME = (z_bval/P_TEMP(i)+z_cval)/P_TEMP(i)*Z_PW_PRIME - &
-  &               Z_PW*(2.0_JPRB*z_bval/P_TEMP(i)+z_cval)/P_TEMP(i)**2*P_TEMP_PRIME(i)
+  Z_NWET_PRIME = (Z_BVAL/P_TEMP(I)+Z_CVAL)/P_TEMP(I)*Z_PW_PRIME - &
+  &               Z_PW*(2.0_JPRB*Z_BVAL/P_TEMP(I)+Z_CVAL)/P_TEMP(I)**2*P_TEMP_PRIME(I)
        
          
-  P_REFRAC(i) = Z_NDRY*PZ_DRY(i) + Z_NWET*PZ_WET(i)
+  P_REFRAC(I) = Z_NDRY*PZ_DRY(I) + Z_NWET*PZ_WET(I)
   
-  P_REFRAC_PRIME(i) = Z_NDRY_PRIME*PZ_DRY(i) + Z_NWET_PRIME*PZ_WET(i) + &
- &                    Z_NDRY*PZ_DRY_PRIME(i) + Z_NWET*PZ_WET_PRIME(i)   
+  P_REFRAC_PRIME(I) = Z_NDRY_PRIME*PZ_DRY(I) + Z_NWET_PRIME*PZ_WET(I) + &
+ &                    Z_NDRY*PZ_DRY_PRIME(I) + Z_NWET*PZ_WET_PRIME(I)   
    
 ENDDO
 
 IF (LHOOK) CALL DR_HOOK('GPSCALC_REFRACTL',1,ZHOOK_HANDLE)
 
-END SUBROUTINE gpscalc_refracTL
+END SUBROUTINE GPSCALC_REFRACTL

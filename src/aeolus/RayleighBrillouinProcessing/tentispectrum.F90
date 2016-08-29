@@ -25,6 +25,15 @@ module TentiSpectrum
   ! 09-May-2012  J. de Kloe   disable flag_apply_baseline_algo switch
   !                           and remove some debug prints
   ! 08-Nov-2012  M. Rennie    Some comments on Doppler broadening
+  ! 21-Mar-2013  M. Rennie    Make dR/df calculation clearer
+  ! 16-Apr-2013  M. Rennie    use fd(invmask) rather than -fd to be safer
+  ! 11-Feb-2014  M. Rennie    Try to speed up code
+  ! 17-Feb-2014  M. Rennie    Remove explicit matrices to speed up
+  ! 27-Feb-2014  J. de Kloe   adapt to changes in DirectBinary module
+  ! 08-Apr-2014  J. de Kloe   update cmplx handling to Fortran90 standard
+  ! 10-Apr-2014  M. Rennie    Pass df/dR_int_ref for error calculation
+  ! 11-Dec-2014  M. Rennie    Print some output if scientif_debug
+  ! 06-Feb-2015  M .Rennie    Use frequency to wind factor
   !
   !  #]
   !  #[ modules used
@@ -42,10 +51,10 @@ module TentiSpectrum
   USE RBC_DataStructure, only: RBC_DataType
   USE EE_CFI_Datatypes, only: GetIntAs, maxlen_IntAs, IntAs, FAdoxy
 
-  USE Numerics, only: i4_, r8_, missing_indicator_real_r8
+  USE Numerics, only: i4_, r8_, missing_indicator_real_r8, missing_real
   USE AeolusConstants, only: M,kb,lambda,pi,c
   USE RBC_Table_Dimensions, only: df
-  USE Arraytools, only: farray1,fsign,fcumprod_c,fdiff_r
+  USE Arraytools, only: farray1,fsign,fcumprod_c,fdiff_r,almost_zero
   USE Arraytools, only: finvert => finvert_simple
   USE LunManager, only: get_lun, free_lun
   USE Interp1, only: finterp1,hunt_nearest
@@ -53,10 +62,15 @@ module TentiSpectrum
   USE ErrorHandler,    only: no_error, error_programming, error_opening_file,&
                              error_reading_file, error_writing_file, &
                              error_allocate
-    
+  USE L2B_proc_settings, only: scientific_debug
+  USE Logging, only: logmsg, log_error
+
   !  #]
   !  #[ variables, parameters
   implicit none
+
+  ! to allow "near" zero checking
+  real(r8_), parameter :: eps = 1.e-10_r8_
   !  #]
 contains
   !-----------------------------------
@@ -65,9 +79,9 @@ contains
        !nfreq,nP,nT,nfr,nRR,nfd,freq,TA,TB,Pgrid,Tgrid,freqtmp,RR0,fd,spec,Fcalib, &
        n,&
        RR_RefPulse,&
-       Pmod,Tmod,RRmes,rho,&
+       Pmod,Tmod,RRmes,rho, freq_to_wind_fac,&
        wind_RefPulse,&
-       wind,alpha_R,alpha_T,alpha_P,alpha_rho,error_flag)
+       wind,alpha_R,alpha_R_RefPulse,alpha_T,alpha_P,alpha_rho,error_flag)
     !  #[
     !
     ! Compute the wind velocity given Pressure Pmod, Temperature Tmod,
@@ -92,6 +106,8 @@ contains
     !                                   (the error is displayed if this flag is
     !                                   true)
     !        28-Sep-2009 David Tan      Reference pulse processing
+    !        06-Feb-2015 Mike Rennie    Pass frequency to wind conversion factor
+    !                                   via arguments
     ! Units:
     !     All pressures    in hPa
     !     All temperatures in K
@@ -112,9 +128,10 @@ contains
     
     integer,                 intent(in) :: n
     real(r8_), dimension(n), intent(in) :: RR_RefPulse
-    real(r8_), dimension(n), intent(in) :: Pmod,Tmod,RRmes,rho
+    real(r8_), dimension(n), intent(in) :: Pmod,Tmod,RRmes,rho,freq_to_wind_fac
     real(r8_), dimension(n), intent(out):: wind_RefPulse
     real(r8_), dimension(n), intent(out):: wind,alpha_R,alpha_T,alpha_P,alpha_rho
+    real(r8_), dimension(n), intent(out):: alpha_R_RefPulse
     integer,                 intent(out):: error_flag
     
     ! local variables
@@ -126,13 +143,13 @@ contains
     real(r8_)                            :: fwhmm,ctemie,dfdT,dfdP,dfdR, &
                                             fRAY1,TAtemp1,TBtemp1, &
                                             dRdrho2,dRdf2, &
-                                            fRAY2,natemp2,nbtemp2
+                                            fRAY2,natemp2,nbtemp2, tmp_rho
+    real(r8_)                            :: lambda_L1B
     real(r8_), dimension(:), allocatable :: Mie,NaRAY1,NbRAY1,RRRAY1,&
                                             tab1,NaRAY2,NbRAY2,RRRAY2,&
                                             tab2,fmod,dfdrho2,fmodele,&
-                                            f_RefPulse
-    real(r8_), dimension(:,:), allocatable :: K,inctab,K1,onetab, &
-                                              SPECtmp1,SPECtmp2
+                                            f_RefPulse, spec_grid_f_givenPT
+                                            
     integer,    dimension(:),  allocatable :: invmask
 
     ! used only by the baseline algorithm:
@@ -173,30 +190,38 @@ contains
     IF (error_flag .ne. no_error) return
     nfd=INT(value_IntAs)
 
-    !print '(A,6I6)','correction: nP,nT,nfr,nfreq,nRR,nfd',nP,nT,nfr,nfreq,nRR,nfd
-   
-    !print *,'Pgrid',Pgrid
+    IF (scientific_debug) THEN
+      print '(A,6I6)','correction: nP,nT,nfr,nfreq,nRR,nfd',nP,nT,nfr,nfreq,nRR,nfd
+    END IF
     
     ! Mie spectrum where FWHM is fixed equal to the laser FWHM
     
     ! never used 
     !allocate(v0(n),stat=AllocStatus)
     !v0=sqrt(2._r8_*kb*Tmod/M)
-    
-    fwhmm=c*0.020e-12_r8_/(lambda*lambda)
+
+    ! Check the frequency to wind factor is OK
+    IF (missing_real(freq_to_wind_fac(1))) THEN
+      call logmsg(log_error,"The frequency to wind factor is a missing value.")
+    ENDIF
+
+    ! laser wavelength is provided in L1B input
+    ! better to use this rather than Aeolus constants value
+    lambda_L1B = -2.0_r8_*freq_to_wind_fac(1) 
+    fwhmm=c*0.020e-12_r8_/(lambda_L1B*lambda_L1B)
     ctemie=fwhmm/(2._r8_*sqrt(log(2._r8_)))
 
     ! process entry
     
-    allocate(Mie(nfr),K(nfd,1),inctab(1,nfreq),K1(nfd,nfreq),onetab(1,nfreq),&
-             SPECtmp1(nfd,nfreq),NaRAY1(nfd),NbRAY1(nfd),RRRAY1(nfd),&
-             invmask(nfd),tab1(1),SPECtmp2(nfd,nfreq),&
+    allocate(Mie(nfr),&
+             NaRAY1(nfd),NbRAY1(nfd),RRRAY1(nfd),&
+             invmask(nfd),tab1(1),&
              NaRAY2(nfd),NbRAY2(nfd),RRRAY2(nfd),tab2(2),&
              f_RefPulse(n),&
              fmod(n),dfdrho2(n),&
              Pgrid(nP),Tgrid(nT),RR0(nRR), &
              TA(nfreq),TB(nfreq),freq(nfreq),fd(nfd), &
-             freqtmp(nfr), &
+             freqtmp(nfr),spec_grid_f_givenPT(nfr), &
              stat=AllocStatus)
     IF (AllocStatus .ne. 0) THEN
        print *,"Allocation failure in subroutine CORRECTION (part 1)"
@@ -226,24 +251,27 @@ contains
     fd     =REAL(RBC%RBC_DS%Fd,r8_)          ! in Hz
     freqtmp=REAL(RBC%RBC_DS%F_Gridtmp,r8_)   ! in Hz
     !print intermediate arrays -- TODO according to VerbosityLevel
-    !print '(A,2G20.12)','Pgrid  :',minval(Pgrid),maxval(Pgrid) 
-    !print '(A,2G20.12)','Tgrid  :',minval(Tgrid),maxval(Tgrid) 
-    !print '(A,2G20.12)','RR0    :',minval(RR0),maxval(RR0) 
-    !print '(A,2G20.12)','TA     :',minval(TA),maxval(TA) 
-    !print '(A,2G20.12)','TB     :',minval(TB),maxval(TB) 
-    !print '(A,2G20.12)','freq   :',minval(freq),maxval(freq) 
-    !print '(A,2G20.12)','fd     :',minval(fd),maxval(fd) 
-    !print '(A,2G20.12)','freqtmp:',minval(freqtmp),maxval(freqtmp)
+
+    IF (scientific_debug) THEN
+      print '(A,2G20.12)','Pgrid  :',minval(Pgrid),maxval(Pgrid) 
+      print '(A,2G20.12)','Tgrid  :',minval(Tgrid),maxval(Tgrid) 
+      print '(A,2G20.12)','RR0    :',minval(RR0),maxval(RR0) 
+      print '(A,2G20.12)','TA     :',minval(TA),maxval(TA) 
+      print '(A,2G20.12)','TB     :',minval(TB),maxval(TB) 
+      print '(A,2G20.12)','freq   :',minval(freq),maxval(freq) 
+      print '(A,2G20.12)','fd     :',minval(fd),maxval(fd) 
+      print '(A,2G20.12)','freqtmp:',minval(freqtmp),maxval(freqtmp)
+    END IF
 
     Mie=1._r8_/(ctemie*sqrt(pi))*exp(-freqtmp*freqtmp/(ctemie*ctemie))
-    K=reshape(farray1(1._r8_,1._r8_,nfd),shape(K))
-    inctab=reshape(farray1(0._r8_,1._r8_,nfreq),shape(inctab))
-    onetab(:,:)=1._r8_
-    K1=matmul(K,onetab)+ &
-         & matmul(reshape(onetab(1,1:nfd),(/nfd,1/)),inctab)
-    
+    !K=reshape(farray1(1._r8_,1._r8_,nfd),shape(K))
+    !inctab=reshape(farray1(0._r8_,1._r8_,nfreq),shape(inctab))
+    !onetab(:,:)=1._r8_
+    !K1=matmul(K,onetab)+ &
+    !     & matmul(reshape(onetab(1,1:nfd),(/nfd,1/)),inctab)
+   
     do i=1,nfd
-       invmask(i)=nfd-i+1
+     invmask(i)=nfd-i+1 
     enddo
     
     iT=0
@@ -319,14 +347,20 @@ contains
           end if
        end if
 
-       !print *,'found iTlo,iPlo,iRlo,iRlo_RefPulse',iTlo,iPlo,iRlo,iRlo_RefPulse
-       !print *,'found iT,iP,iR,iR_RefPulse        ',iT,iP,iR,iR_RefPulse
-       !print *,'found iThi,iPhi,iRhi,iRhi_RefPulse',iThi,iPhi,iRhi,iRhi_RefPulse
-       !print *,'REALACC(9)'
-       !print *,'RRmes(tpr)',RRmes(tpr)
-       !print *,'RR_RefPulse(tpr)',RR_RefPulse(tpr)
-       !print *,'RR0',RR0
-       !print *,'ENDREALACC'
+       IF (scientific_debug) THEN
+         print *,'found iTlo,iPlo,iRlo,iRlo_RefPulse',iTlo,iPlo,iRlo,iRlo_RefPulse
+         print *,'found iT,iP,iR,iR_RefPulse        ',iT,iP,iR,iR_RefPulse
+         print *,'found iThi,iPhi,iRhi,iRhi_RefPulse',iThi,iPhi,iRhi,iRhi_RefPulse
+         !print *,'REALACC(9)'
+         print *,'RRmes(tpr)',RRmes(tpr)
+         print *,'RR_RefPulse(tpr)',RR_RefPulse(tpr)
+         print *,'RR0',RR0
+         print *, 'RBC%RBC_DS%Fcalib_PTR(iP)%Fcalib_TR(iT)%Fcalib_R(1:nRR)', &
+                 RBC%RBC_DS%Fcalib_PTR(iP)%Fcalib_TR(iT)%Fcalib_R(1:nRR)
+         print *, 'RBC%RBC_DS%Fcalib_PTR(iP)%Fcalib_TR(iT)%Fcalib_R(iR)', &
+                 RBC%RBC_DS%Fcalib_PTR(iP)%Fcalib_TR(iT)%Fcalib_R(iR)
+         !print *,'ENDREALACC'
+       END IF
        
        !    
        !    % Second step : Compute the derivative of the reference 
@@ -362,10 +396,18 @@ contains
        f_RefPulse(tpr)=real(RBC%RBC_DS%Fint_R(iR_RefPulse),FAdoxy) + &
             & dfdR_RefPulse*(maxval((/RR_RefPulse(tpr),RR0(iR_RefPulse)/))- &
             &minval((/RR_RefPulse(tpr),RR0(iR_RefPulse)/)))*fsign(RR_RefPulse(tpr)-RR0(iR_RefPulse))
-       
+      
+
+       IF (scientific_debug) THEN
+         print *, 'fmod(tpr)',fmod(tpr)
+         print *, 'f_RefPulse(tpr)',f_RefPulse(tpr)
+       END IF
+
+ 
        alpha_T(tpr)=dfdT
        alpha_P(tpr)=dfdP
        alpha_R(tpr)=dfdR
+       alpha_R_RefPulse(tpr)=dfdR_RefPulse
        
        !    
        !    % CORRECTION OF MIE CONTRIBUTION
@@ -374,16 +416,32 @@ contains
        !    % contribution
        !    
        
+       tmp_rho=(rho(tpr)-1._r8_)
+       spec_grid_f_givenPT(:) = RBC%RBC_DS%Spec_Grid_PTF(iP)%Spec_Grid_TF(iT)%Spec_Grid_F(:)
+!       do i=1,nfd
+!          do j=1,nfreq
+!            SPECtmp1(i,j)=spec_grid_f_givenPT(j+i-1)
+!            !try putting both in same loop to save time
+!            SPECtmp2(i,j)=SPECtmp1(i,j) + tmp_rho*Mie(j+i-1)
+!          enddo
+!       enddo
+
+!       NaRAY1=reshape(matmul(SPECtmp1,reshape(TA,(/nfreq,1/))),shape(NaRAY1))*df
+!       NbRAY1=reshape(matmul(SPECtmp1,reshape(TB,(/nfreq,1/))),shape(NbRAY1))*df
+
+       !calculation is faster without explicitly storing the matrix
        do i=1,nfd
-          do j=1,nfreq
-             SPECtmp1(i,j)=RBC%RBC_DS%Spec_Grid_PTF(iP)%Spec_Grid_TF(iT)%Spec_Grid_F(int(K1(i,j)))
-          enddo
+         NaRAY1(i)=DOT_PRODUCT(spec_grid_f_givenPT(i:nfreq+i-1),TA)*df
+         NbRAY1(i)=DOT_PRODUCT(spec_grid_f_givenPT(i:nfreq+i-1),TB)*df     
+
+         !including Mie spectrum
+         NaRAY2(i)=DOT_PRODUCT(spec_grid_f_givenPT(i:nfreq+i-1) + tmp_rho*Mie(i:nfreq+i-1),TA)*df
+         NbRAY2(i)=DOT_PRODUCT(spec_grid_f_givenPT(i:nfreq+i-1) + tmp_rho*Mie(i:nfreq+i-1),TB)*df
        enddo
-       NaRAY1=reshape(matmul(SPECtmp1,reshape(TA,(/nfreq,1/))),shape(NaRAY1))*df
-       NbRAY1=reshape(matmul(SPECtmp1,reshape(TB,(/nfreq,1/))),shape(NbRAY1))*df
+
        RRRAY1=(NaRAY1-NbRAY1)/(NaRAY1+NbRAY1)
        
-       tab1=finterp1(RRRAY1,-fd,(/RRmes(tpr)/),flag_extrapolate=.TRUE.)
+       tab1=finterp1(RRRAY1,fd(invmask),(/RRmes(tpr)/),flag_extrapolate=.TRUE.)
        fRAY1=tab1(1)
        
        tab1=finterp1(freq,TA,(/fRAY1/),flag_extrapolate=.TRUE.)
@@ -392,17 +450,11 @@ contains
        tab1=finterp1(freq,TB,(/fRAY1/),flag_extrapolate=.TRUE.)
        TBtemp1=tab1(1)
        
-       do i=1,nfd
-          do j=1,nfreq
-             SPECtmp2(i,j)=SPECtmp1(i,j)+(rho(tpr)-1._r8_)*Mie(int(K1(i,j)))
-          enddo
-       enddo
-       
-       NaRAY2=reshape(matmul(SPECtmp2,reshape(TA,(/nfreq,1/))),shape(NaRAY2))*df
-       NbRAY2=reshape(matmul(SPECtmp2,reshape(TB,(/nfreq,1/))),shape(NbRAY2))*df
+       !NaRAY2=reshape(matmul(SPECtmp2,reshape(TA,(/nfreq,1/))),shape(NaRAY2))*df
+       !NbRAY2=reshape(matmul(SPECtmp2,reshape(TB,(/nfreq,1/))),shape(NbRAY2))*df
        RRRAY2=(NaRAY2-NbRAY2)/(NaRAY2+NbRAY2)
        
-       tab1=finterp1(RRRAY2,-fd,(/RRmes(tpr)/),flag_extrapolate=.TRUE.)
+       tab1=finterp1(RRRAY2,fd(invmask),(/RRmes(tpr)/),flag_extrapolate=.TRUE.)
        fRAY2=tab1(1)
        
        tab1=finterp1(fd,NaRAY2,(/fRAY2/),flag_extrapolate=.TRUE.)
@@ -435,7 +487,9 @@ contains
        dRdrho2=(TAtemp1-TBtemp1-RRmes(tpr)*(TAtemp1+TBtemp1))/(natemp2+nbtemp2)
        tab2=finterp1(fd(invmask),RRRAY2,(/fRAY2,fRAY2+delta_fRay/),&
                      flag_extrapolate=.TRUE.)
-       dRdf2=tab2(2)-tab2(1)
+
+       dRdf2=(tab2(2)-tab2(1))/delta_fRay
+
        dfdrho2(tpr)=dRdrho2/dRdf2
        
        alpha_rho(tpr)=-dfdrho2(tpr)
@@ -452,14 +506,14 @@ contains
 
          do i=1,nfd
             do j=1,nfreq
-               SPECtmp4(i,j)=SPECtmp3(1,1,int(K1(i,j)))
-               SPECMRB(i,j)=SPECtmp4(i,j)+(rho(tpr)-1._r8_)*Mie(int(K1(i,j)))
+               SPECtmp4(i,j)=SPECtmp3(1,1,j+i-1)
+               SPECMRB(i,j)=SPECtmp4(i,j)+(rho(tpr)-1._r8_)*Mie(j+1-1)
             enddo
          enddo
          NaMRB=reshape(matmul(SPECMRB,reshape(TA,(/nfreq,1/))),shape(NaMRB))
          NbMRB=reshape(matmul(SPECMRB,reshape(TB,(/nfreq,1/))),shape(NbMRB))
          RRMRB=(NaMRB-NbMRB)/(NaMRB+NbMRB)
-         tab1=finterp1(RRMRB,-fd,(/RRmes(tpr)/),flag_extrapolate=.TRUE.)
+         tab1=finterp1(RRMRB,fd(invmask),(/RRmes(tpr)/),flag_extrapolate=.TRUE.)
          fMRB(tpr)=tab1(1)
        endif ! flag_apply_baseline_algo
        
@@ -477,18 +531,30 @@ contains
     fmodele=fmod+(1._r8_-rho)*dfdrho2
     
     !% Computation of wind velocity. 
-    
-    wind_RefPulse=-f_RefPulse*lambda/2._r8_
-    wind=-fmodele*lambda/2._r8_
-    alpha_R=-alpha_R*lambda/2._r8_
-    alpha_T=-alpha_T*lambda/2._r8_
-    alpha_P=-alpha_P*lambda/2._r8_
-    alpha_rho=-alpha_rho*lambda/2._r8_
-    
+    wind_RefPulse = f_RefPulse*freq_to_wind_fac
+    wind = fmodele*freq_to_wind_fac
+    alpha_R = alpha_R*freq_to_wind_fac
+    alpha_R_RefPulse = alpha_R_RefPulse*freq_to_wind_fac
+    alpha_T = alpha_T*freq_to_wind_fac
+    alpha_P = alpha_P*freq_to_wind_fac
+    alpha_rho = alpha_rho*freq_to_wind_fac
+   
+    IF (scientific_debug) THEN
+      print *, 'fmodele',fmodele
+      print *,  'wind_RefPulse',wind_RefPulse
+      print *, 'wind',wind
+      print *, 'alpha_R',alpha_R
+      print *, 'alpha_R_RefPulse',alpha_R_RefPulse
+      print *, 'alpha_T',alpha_T
+      print *, 'alpha_P',alpha_P
+      print *, 'alpha_rho',alpha_rho
+
+    END IF
+ 
     !% Display the estimated wind velocity and the error of the operationnal
     !% correction scheme. This part will be removed in operationnal running.
    
-    if (flag_apply_baseline_algo) error=-(fmodele-fMRB)*lambda/2._r8_
+    if (flag_apply_baseline_algo) error=-(fmodele-fMRB)*lambda_L1B/2._r8_
     
     ! REMARK: the differences between the numbers found by executables
     !         compiled by different compilers can be substantial.
@@ -509,11 +575,12 @@ contains
     
     !deallocate(v0) ! never used
     deallocate(Mie)
-    deallocate(K,inctab,K1,onetab,SPECtmp1,NaRAY1,NbRAY1,RRRAY1)
-    deallocate(invmask,tab1,SPECtmp2,NaRAY2,NbRAY2,RRRAY2,tab2)
+    deallocate(NaRAY1,NbRAY1,RRRAY1)
+    deallocate(invmask,tab1,NaRAY2,NbRAY2,RRRAY2,tab2)
     deallocate(fmod,dfdrho2)
     deallocate(fmodele)
     deallocate(Tgrid,Pgrid,RR0,TA,TB,freq,fd,freqtmp)
+    deallocate(spec_grid_f_givenPT)
     if (flag_apply_baseline_algo) then
       deallocate(SPECtmp3,SPECtmp4,SPECMRB,NaMRB,NbMRB,RRMRB,fMRB)
       deallocate(error)
@@ -561,7 +628,7 @@ contains
     error_flag = no_error
     ! JK: fill it with the missing value, to make sure it is defined
     !     even when the routine returns after an error
-    w0 = cmplx(missing_indicator_real_r8,missing_indicator_real_r8)
+    w0 = cmplx(missing_indicator_real_r8,missing_indicator_real_r8,r8_)
 
     x=REAL(z,r8_)
     y=AIMAG(z)
@@ -575,7 +642,7 @@ contains
     ENDIF
     
     IF (x.le.5. .and. y.le.1.5) THEN
-       zsq=-cmplx(2._r8_)*z*z
+       zsq=-cmplx(2._r8_,0._r8_,r8_)*z*z
 
        allocate(n(n101),N0(n101),term(n101),mask1(n101),xy(n101),&
                 stat=AllocStatus)
@@ -585,8 +652,8 @@ contains
           return
        END IF
 
-       n=cmplx(farray1(0._r8_,1._r8_,n101))
-       N0=fcumprod_c(n101,cmplx(2._r8_)*n+cmplx(1._r8_))
+       n=cmplx(farray1(0._r8_,1._r8_,n101),0._r8_,r8_)
+       N0=fcumprod_c(n101,cmplx(2._r8_,0._r8_,r8_)*n+cmplx(1._r8_,0._r8_,r8_))
        do i=1,n101
           ! compute term(i) = -cmplx(2._r8_)*z*(zsq**n(i))/N0(i)
           ! NEC-SX (MF) cannot compute 1/a when real or imag of a is >1.E+150
@@ -597,7 +664,7 @@ contains
              N0tmp=N0tmp*1.E-150_r8_
              N0factor=N0factor+1
           enddo
-          term(i)=-cmplx(2._r8_)*z*(zsq**n(i))/N0tmp
+          term(i)=-cmplx(2._r8_,0._r8_,r8_)*z*(zsq**n(i))/N0tmp
           if (N0factor .gt. 0) then
              do j=1,N0factor
                 term(i)=term(i)*1.E-150_r8_
@@ -615,7 +682,8 @@ contains
           idf=n101
        endif
        deallocate(mask1)
-       w0=cmplx(0.,sqrt(pi))*exp(zsq/cmplx(2._r8_))+sum(term(1:idf))
+       w0= cmplx(0.,sqrt(pi),r8_)*exp(zsq/cmplx(2._r8_,0._r8_,r8_))+&
+                    sum(term(1:idf))
        deallocate(xy,term,N0,n)
     ELSE
        IF (y.gt.1.5_r8_) THEN
@@ -636,16 +704,16 @@ contains
        ! farray1() returns a real(r8_) array of numbers
        ! so using real(n(i),r8_) inside the next do-loop
        ! should be safe
-       n=cmplx(farray1(1._r8_,1._r8_,n100))
+       n=cmplx(farray1(1._r8_,1._r8_,n100),0._r8_,r8_)
        !print *,'n',n
-       N0=fcumprod_c(n100,cmplx(2._r8_)*n-cmplx(1._r8_))
+       N0=fcumprod_c(n100,cmplx(2._r8_,0._r8_,r8_)*n-cmplx(1._r8_,0._r8_,r8_))
        !print *,'N0',N0
-       term(1)=-cmplx(1._r8_)
+       term(1)=-cmplx(1._r8_,0._r8_,r8_)
        do i=1,n100
           ! compute term(i+1) = -N0(i)/((cmplx(2._r8_)*zsq)**n(i))
           !                   = -N0(i)*zfactor
           !                   = -N0(i)*zterm**n(i)
-          zterm=cmplx(1._r8_)/(cmplx(2._r8_)*zsq)
+          zterm=cmplx(1._r8_,0._r8_,r8_)/(cmplx(2._r8_,0._r8_,r8_)*zsq)
           zterm_mag=sqrt(real(zterm,r8_)*real(zterm,r8_)+&
                          aimag(zterm)*aimag(zterm))
           zterm_arg=atan(aimag(zterm)/real(zterm))
@@ -681,7 +749,7 @@ contains
        !print *,'idf',idf
        deallocate(mask1,mask2)
        w0=sum(term(1:idf))
-       if (y.eq.0.) w0=w0+cmplx(sqrt(pi))*exp(-zsq)
+       if (almost_zero(y,eps)) w0=w0+cmplx(sqrt(pi),0._r8_,r8_)*exp(-zsq)
        deallocate(xy,term,N0,n)        
     ENDIF
     
@@ -747,8 +815,8 @@ contains
 
     error_flag = no_error
     
-    ci=cmplx(0._r8_,1._r8_)
-    c_null=cmplx(0._r8_,0._r8_)
+    ci=cmplx(0._r8_,1._r8_,r8_)
+    c_null=cmplx(0._r8_,0._r8_,r8_)
     
     !print *,'fspec_tenti4grid: nP,nT,nfr',nP,nT,nfr
     !print *,'P,T,dfrequency',nP,nT,nfr,P,T,dfrequency
@@ -835,7 +903,7 @@ contains
           !        print *,'A1(6,:)',A1(6,:)
 
           do ifr=1,nfr
-             z=cmplx(x(iT,ifr),y)
+             z=cmplx(x(iT,ifr),y,r8_)
              !print *,'z',z
              !we define :w_k(Z)=sqrt(pi)*integ(t^k * exp(-t^2)/(t-z),t,-inf,+inf)
              !w_0 corresponds to the Plasma Dispersion Function
@@ -844,30 +912,38 @@ contains
              IF (error_flag .ne. no_error) return
              !print *,'w0P',w0P
              
-             zlam=ci*cmplx(sqrt(2._r8_))*z
+             zlam=ci*cmplx(sqrt(2._r8_),0._r8_,r8_)*z
              !print *,'zlam',zlam
              
              !Simple relations exists between W_(k+1) and W_{k}
-             W0=ci*w0p/cmplx(sqrt(2._r8_))
-             W1=ci*(cmplx(1._r8_)-zlam*W0)
+             W0=ci*w0p/cmplx(sqrt(2._r8_),0._r8_,r8_)
+             W1=ci*(cmplx(1._r8_,0._r8_,r8_)-zlam*W0)
              W2=ci*(-zlam*W1)
-             W3=ci*(cmplx(1._r8_)-zlam*W2)
+             W3=ci*(cmplx(1._r8_,0._r8_,r8_)-zlam*W2)
              W4=ci*(-zlam*W3)
-             W5=ci*(cmplx(3._r8_)-zlam*W4)
+             W5=ci*(cmplx(3._r8_,0._r8_,r8_)-zlam*W4)
              W6=ci*(-zlam*W5)
              
              !I_{rl}^{r'l'} are integrals which can be expressed in terms of the
              !plasma dispersion function
-             I00_00=W0*cmplx(sqrt(2._r8_))
-             I00_01=W1*cmplx(sqrt(2._r8_))
-             I01_01=W2*cmplx(2._r8_/sqrt(2._r8_))
-             I00_10=(-W0+W2)/cmplx(sqrt(3._r8_))
-             I00_11=(-cmplx(3._r8_)*W1+W3)/cmplx(sqrt(5._r8_))
-             I01_10=(-W1+W3)/cmplx(sqrt(3._r8_))
-             I01_11=(-cmplx(3._r8_)*W2+W4)/cmplx(sqrt(5._r8_))
-             I10_11=(cmplx(7._r8_)*W1-cmplx(4._r8_)*W3+W5)/cmplx(sqrt(30._r8_))
-             I10_10=(cmplx(5._r8_)*W0-cmplx(2._r8_)*W2+W4)/cmplx(sqrt(18._r8_))
-             I11_11=(cmplx(13._r8_)*W2-cmplx(6._r8_)*W4+W6)/cmplx(sqrt(50._r8_))
+             I00_00=W0*cmplx(sqrt(2._r8_),0._r8_,r8_)
+             I00_01=W1*cmplx(sqrt(2._r8_),0._r8_,r8_)
+             I01_01=W2*cmplx(2._r8_/sqrt(2._r8_),0._r8_,r8_)
+             I00_10=(-W0+W2)/cmplx(sqrt(3._r8_),0._r8_,r8_)
+             I00_11=( -cmplx(3._r8_,0._r8_,r8_)*W1+W3)/&
+                    cmplx(sqrt(5._r8_),0._r8_,r8_)
+             I01_10=(-W1+W3)/cmplx(sqrt(3._r8_),0._r8_,r8_)
+             I01_11=( -cmplx(3._r8_,0._r8_,r8_)*W2+W4)/&
+                    cmplx(sqrt(5._r8_),0._r8_,r8_)
+             I10_11=( cmplx(7._r8_,0._r8_,r8_)*W1-&
+                      cmplx(4._r8_,0._r8_,r8_)*W3+W5)/&
+                    cmplx(sqrt(30._r8_),0._r8_,r8_)
+             I10_10=( cmplx(5._r8_,0._r8_,r8_)*W0-&
+                      cmplx(2._r8_,0._r8_,r8_)*W2+W4)/&
+                    cmplx(sqrt(18._r8_),0._r8_,r8_)
+             I11_11=( cmplx(13._r8_,0._r8_,r8_)*W2-&
+                      cmplx(6._r8_,0._r8_,r8_)*W4+W6)/&
+                    cmplx(sqrt(50._r8_),0._r8_,r8_)
              
              gam(1,:)=(/I00_00, I00_01, I00_11, I00_10, I00_10, I00_11/)
              gam(2,:)=(/I00_01, I01_01, I01_11, I01_10, I01_10, I01_11/)
@@ -895,9 +971,9 @@ contains
              !            print *,'gam(6,:)',aimag(gam(6,:))
              
              !matrix AA is the matrix of model operator coefficients
-             AA=cmplx(A1(:,:))*gam(:,:)
+             AA=cmplx(A1(:,:),0._r8_,r8_)*gam(:,:)
              do i=1,6
-                AA(i,i)=AA(i,i)-cmplx(1._r8_)
+                AA(i,i)=AA(i,i)-cmplx(1._r8_,0._r8_,r8_)
              enddo
              
              !            print *,'AA (1,:)',aimag(AA (1,:))
@@ -1065,8 +1141,7 @@ contains
 
   END SUBROUTINE WRITE_TENTISPECTRUM
   !  #]
-  SUBROUTINE READ_TENTISPECTRUM(standalone_version, &
-                                nP,nT,nfr,lsizeonly,error_flag,Pgrid,Tgrid,&
+  SUBROUTINE READ_TENTISPECTRUM(nP,nT,nfr,lsizeonly,error_flag,Pgrid,Tgrid,&
                                 freqtmp,spec,filename)
     !  #[
 
@@ -1077,7 +1152,6 @@ contains
     !
     
     ! I/O variables
-    logical,           intent(in)            :: standalone_version
     integer,           intent(inout)         :: nP,nT,nfr
     logical,           intent(in)            :: lsizeonly
     integer,           intent(out)           :: error_flag
@@ -1135,7 +1209,6 @@ contains
     ! untill the RBC-lookuptable format is converted to ee_cfi format.
 
     call Init_DirectBinaryIO_module(FileByteOrder=LittleEndian,&
-                                    standalone_version=standalone_version, &
                                     error_flag=error_flag)
     if (error_flag .ne. no_error) return
 
@@ -1256,7 +1329,6 @@ contains
     ! restore the big-endian setting that we need for handling the
     ! EE_CFI formatted files
     call Init_DirectBinaryIO_module(FileByteOrder=BigEndian,&
-                                    standalone_version=standalone_version, &
                                     error_flag=error_flag)
     if (error_flag .ne. no_error) return
     
@@ -1397,8 +1469,7 @@ contains
     
   END SUBROUTINE WRITE_TRANSINTERP
   !  #]
-  SUBROUTINE READ_GRID(standalone_version, &
-                       nP,nT,nRR,nfd,nfreq,lsizeonly, error_flag, &
+  SUBROUTINE READ_GRID(nP,nT,nRR,nfd,nfreq,lsizeonly, error_flag, &
                        Pgrid,Tgrid,RR0,fd,freq,Fcalib,&
                        Na_F,Nb_F,Fint_R,filename)
     !  #[
@@ -1410,7 +1481,6 @@ contains
     !
     
     ! I/O variables
-    logical,           intent(in)            :: standalone_version
     integer,           intent(inout)         :: nP,nT,nRR,nfd,nfreq
     logical,           intent(in)            :: lsizeonly
     integer,           intent(out)           :: error_flag
@@ -1492,7 +1562,6 @@ contains
     ! untill the RBC-lookuptable format is converted to ee_cfi format.
 
     call Init_DirectBinaryIO_module(FileByteOrder=LittleEndian,&
-                                    standalone_version=standalone_version, &
                                     error_flag=error_flag)
     if (error_flag .ne. no_error) return
   
@@ -1650,7 +1719,6 @@ contains
     ! restore the big-endian setting that we need for handling the
     ! EE_CFI formatted files
     call Init_DirectBinaryIO_module(FileByteOrder=BigEndian,&
-                                    standalone_version=standalone_version, &
                                     error_flag=error_flag)
     if (error_flag .ne. no_error) return
 

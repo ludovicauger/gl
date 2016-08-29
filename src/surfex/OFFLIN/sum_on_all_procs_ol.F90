@@ -24,7 +24,7 @@
 !!
 !!    AUTHOR
 !!    ------
-!!	V. Masson    *Meteo France*	
+!!      V. Masson    *Meteo France*
 !!
 !!    MODIFICATIONS
 !!    -------------
@@ -45,7 +45,7 @@ USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
-#ifndef NOMPI
+#ifdef SFX_MPI
 INCLUDE "mpif.h"
 #endif
 !
@@ -78,11 +78,11 @@ IF (NRANK==NPIO) THEN
 ENDIF
 !
 IF (NPROC>1) THEN
+#ifdef SFX_MPI
 !$OMP SINGLE
-#ifndef NOMPI
   CALL MPI_BCAST(NWORK0,KIND(NWORK0)/4,MPI_INTEGER,NPIO,NCOMM,INFOMPI)
-#endif
 !$OMP END SINGLE
+#endif
 ENDIF
 !
 KOUT = NWORK0

@@ -1,5 +1,5 @@
 INTERFACE
-SUBROUTINE SURFTSTP    (KIDIA , KFDIA , KLON  , KLEVS , KTILES,&
+SUBROUTINE SURFTSTP(YDSURF , KIDIA , KFDIA , KLON  , KLEVS , KTILES,&
  & KLEVSN, KLEVO , KLEVI ,  KSTART , KSTEP,&
  & KDHVTSS , KDHFTSS,&
  & KDHVTTS , KDHFTTS,&
@@ -11,9 +11,9 @@ SUBROUTINE SURFTSTP    (KIDIA , KFDIA , KLON  , KLEVS , KTILES,&
  & KTVL , KTVH , KVEG , KSOTY,&
  & PTSPHY , PSDOR , PFRTI,&
  & PSST, PUSTRTI , PVSTRTI,&
- & PAHFSTI, PEVAPTI, PSSRFLTI,&
- & PLAT , PANFMVT , PANDAYVT , PMU0,&                                                  !CTESSEL
- & PCVT, PLAIVT, PLAIL, PLAIH,&                                                        !CTESSEL
+ & PAHFSTI, PEVAPTI, PSSRFLTI,PSLRFLTI,&
+ & PLAT , PANFMVT , PANDAYVT , PMU0,&                        !CTESSEL
+ & PCVT, PLAIVT, PLAIL, PLAIH,&                              !CTESSEL
  & PLAILC,  PLAIHC,&
  & LDLAND, LDSICE, LDSI, LDNH, LDOCN_KPP,&
  & PSNM1M  ,PTSNM1M,PASNM1M,PRSNM1M,&
@@ -46,14 +46,14 @@ SUBROUTINE SURFTSTP    (KIDIA , KFDIA , KLON  , KLEVS , KTILES,&
  & PTLICEE1,PTLMNWE1,PTLWMLE1,&        
  & PTLBOTE1,PTLSFE1,PHLICEE1,PHLMLE1,&  
  & PUOE1   , PVOE1  , PTOE1  ,PSOE1,& 
- & PLAIE1  , PBSTRE1, PBSTR2E1,&                                                         !CTESSEL 
+ & PLAIE1  , PBSTRE1, PBSTR2E1,&                             !CTESSEL 
 !-DDH OUTPUTS
  & PDHTSS  , PDHTTS , PDHTIS,&
  & PDHSSS  , PDHIIS , PDHWLS,&
- & PDHBIOS , PDHVEGS)                                                                      !CTESSEL
+ & PDHBIOS , PDHVEGS)                                        !CTESSEL
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-
+USE PARKIND1, ONLY : JPIM, JPRB
+USE, INTRINSIC :: ISO_C_BINDING
 
 !     ------------------------------------------------------------------
 !**** *SURFTSTP* - UPDATES LAND VALUES OF TEMPERATURE, MOISTURE AND SNOW.
@@ -115,6 +115,8 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 !    *PEVAPTI*    SURFACE MOISTURE FLUX, FOR EACH TILE         KG/M2/S
 !    *PSSRFLTI*   NET SHORTWAVE RADIATION FLUX AT SURFACE, FOR
 !                 EACH TILE                                    W/M2
+!    *PSLRFLTI*   NET LONGWAVE  RADIATION AT THE SURFACE, FOR
+!                 EACH TILE                                W/M**
 !    *PUO0*       HORIZONTAL VELOCITY OF OCEAN MIXED LAYER MODEL  
 !    *PVO0*       HORIZONTAL VELOCITY OF OCEAN MIXED LAYER MODEL  
 !    *PTO0*       TEMPERATURE OF OCEAN MIXED LAYER MODEL          
@@ -253,11 +255,13 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 !     E. Dutra/G. Balsamo  08-06-08 Add revised snow
 !     Y. Takaya    *ECMWF* 08-10-07 Implement an ocean mixed layer model
 !     E. Dutra             09-11-16 snow 2009 cleaning 
+!     E. Dutra             10-10-14 net longwave tiled
 
 IMPLICIT NONE
 
 ! Declaration of arguments
 
+TYPE(C_PTR)       ,INTENT(IN)    :: YDSURF
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
@@ -326,7 +330,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PUSTRTI(:,:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVSTRTI(:,:)  
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAHFSTI(:,:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEVAPTI(:,:) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSSRFLTI(:,:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSSRFLTI(:,:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLRFLTI(:,:)
 LOGICAL           ,INTENT(IN)    :: LDLAND(:) 
 LOGICAL           ,INTENT(IN)    :: LDSICE(:) 
 LOGICAL           ,INTENT(IN)    :: LDSI 

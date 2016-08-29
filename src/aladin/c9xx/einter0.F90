@@ -1,4 +1,4 @@
-SUBROUTINE EINTER0(KPX,KPY,KPINT)
+SUBROUTINE EINTER0(YDGEOMETRY,KPX,KPY,KPINT)
 
 !     PURPOSE.
 !     --------
@@ -27,36 +27,44 @@ SUBROUTINE EINTER0(KPX,KPY,KPINT)
 !     --------------
 !      Modified 01/03/15 by M. Szczech phasing->al15 (lmessp cleaning)
 !      R. El Khatib : 01-12-06 Cleaning sm variables
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !    ---------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,NDGLG
 USE YOMCT0   , ONLY : LRPLANE
-USE YOMGEM   , ONLY : NTSTAGP
-USE YEMGEO   , ONLY : ELAT1    ,ELAT2    ,EDELX    ,EDELY
-USE YOMGC    , ONLY : YRGSGEOM_NB
 USE YOMCST   , ONLY : RPI      ,RA
 
 !    ---------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT)       :: YDGEOMETRY
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPY 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KPINT 
 
 !    ---------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: IADL(NDGLG)
+INTEGER(KIND=JPIM) :: IADL(YDGEOMETRY%YRDIM%NDGLG)
 INTEGER(KIND=JPIM) :: IP, JI, JJ
 
 REAL(KIND=JPRB) :: ZD, ZEPS, ZM, ZP, ZR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !    ---------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('EINTER0',0,ZHOOK_HANDLE)
+
+ASSOCIATE(YREGEO=>YDGEOMETRY%YREGEO)
+ASSOCIATE( &
+ & NTSTAGP=>YDGEOMETRY%YRGEM%NTSTAGP, &
+ & NDGUNG=>YDGEOMETRY%YRDIM%NDGUNG, NDGUXG=>YDGEOMETRY%YRDIM%NDGUXG, NDLUNG=>YDGEOMETRY%YRDIM%NDLUNG, &
+ & NDLUXG=>YDGEOMETRY%YRDIM%NDLUXG, NDGLG=>YDGEOMETRY%YRDIM%NDGLG, &
+ & ELAT1=>YREGEO%ELAT1, ELAT2=>YREGEO%ELAT2, EDELX=>YREGEO%EDELX, &
+ & EDELY=>YREGEO%EDELY)
 !    ---------------------------------------------------------------------
 
 ZEPS=1.E-12_JPRB
@@ -67,7 +75,7 @@ IF (LRPLANE) THEN
   ZM= 1.E10_JPRB
   DO JJ=NDGUNG,NDGUXG
     DO JI=NDLUNG,NDLUXG
-      ZM= MIN(ZM,YRGSGEOM_NB%GM(JI+IADL(JJ)))
+      ZM= MIN(ZM,YDGEOMETRY%YRGSGEOM_NB%GM(JI+IADL(JJ)))
     ENDDO
   ENDDO
   ZM= ZM*RA
@@ -89,5 +97,8 @@ ELSE
 ENDIF
 
 !    ---------------------------------------------------------------------
+
+END ASSOCIATE
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('EINTER0',1,ZHOOK_HANDLE)
 END SUBROUTINE EINTER0

@@ -1,71 +1,71 @@
-subroutine onedvar_raintb ( kstart, kend, &
- &      kassim_mode, &   ! in: Passive or active assimilation?
- &      pt         , &   ! in:  3-d temperature
- &      pq         , &   ! in:  3-d spec. humidity
- &      pten_t     , &   ! in:  3-d temperature tendency 
- &      pten_q     , &   ! in:  3-d spec. humidity tendency         
- &      prain      , &   ! in:  3-d liquid precipitation
- &      psnow      , &   ! in:  3-d solid precipitation       
- &      pclfr      , &   ! in:  3-d cloud fraction    
- &      pcllw      , &   ! in:  3-d cloud liquid water content   
- &      pcliw      , &   ! in:  3-d cloud ice water content               
- &      pt_2m      , &   ! in:  2-d temperature @ 2m
- &      pq_2m      , &   ! in:  2-d spec. humidity @ 2m
- &      ptd_2m     , &   ! in:  2-d dew-point temperature @ 2m
- &      pu_star    , &   ! in:  2-d wind stress, u
- &      pv_star    , &   ! in:  2-d wind stress, v                             
- &      pu_10m_fg  , &   ! in:  2-d wind speed, u @ 10m, FG
- &      pv_10m_fg  , &   ! in:  2-d wind speed, v @ 10m, FG
- &      psh_sfc    , &   ! in:  2-d sensible heat flux @ sfc
- &      plh_sfc    , &   ! in:  2-d latent heat flux @ sfc
- &      psea_ice   , &   ! in:  2-d sea-ice matrix
- &      pland_sea  , &   ! in:  2-d land-sea matrix
- &      p_sfc      , &   ! in:  2-d pressure @ sfc
- &      pt_sfc     , &   ! in:  2-d skin temperature @ sfc   
+SUBROUTINE ONEDVAR_RAINTB(YDGEOMETRY, KSTART, KEND,&
+ &      KASSIM_MODE,&! in: Passive or active assimilation?
+ &      PT         ,&! in:  3-d temperature
+ &      PQ         ,&! in:  3-d spec. humidity
+ &      PTEN_T     ,&! in:  3-d temperature tendency 
+ &      PTEN_Q     ,&! in:  3-d spec. humidity tendency         
+ &      PRAIN      ,&! in:  3-d liquid precipitation
+ &      PSNOW      ,&! in:  3-d solid precipitation       
+ &      PCLFR      ,&! in:  3-d cloud fraction    
+ &      PCLLW      ,&! in:  3-d cloud liquid water content   
+ &      PCLIW      ,&! in:  3-d cloud ice water content               
+ &      PT_2M      ,&! in:  2-d temperature @ 2m
+ &      PQ_2M      ,&! in:  2-d spec. humidity @ 2m
+ &      PTD_2M     ,&! in:  2-d dew-point temperature @ 2m
+ &      PU_STAR    ,&! in:  2-d wind stress, u
+ &      PV_STAR    ,&! in:  2-d wind stress, v                             
+ &      PU_10M_FG  ,&! in:  2-d wind speed, u @ 10m, FG
+ &      PV_10M_FG  ,&! in:  2-d wind speed, v @ 10m, FG
+ &      PSH_SFC    ,&! in:  2-d sensible heat flux @ sfc
+ &      PLH_SFC    ,&! in:  2-d latent heat flux @ sfc
+ &      PSEA_ICE   ,&! in:  2-d sea-ice matrix
+ &      PLAND_SEA  ,&! in:  2-d land-sea matrix
+ &      P_SFC      ,&! in:  2-d pressure @ sfc
+ &      PT_SFC     ,&! in:  2-d skin temperature @ sfc   
 ! Observations:
- &      ptb_obs    , &   ! in:  3-d radiance      
- &      pslat_obs  , &   ! in:  2-d sin latitude
- &      pclon_obs  , &   ! in:  2-d cos longitude
- &      pslon_obs  , &   ! in:  2-d sin longitude
- &      ksat_obs   , &   ! in:  2-d satellite ID
- &      kfov_obs   , &   ! in:  2-d IFOV number  
- &      pzen_obs   , &   ! in:  2-d zenith angle
+ &      PTB_OBS    ,&! in:  3-d radiance      
+ &      PSLAT_OBS  ,&! in:  2-d sin latitude
+ &      PCLON_OBS  ,&! in:  2-d cos longitude
+ &      PSLON_OBS  ,&! in:  2-d sin longitude
+ &      KSAT_OBS   ,&! in:  2-d satellite ID
+ &      KFOV_OBS   ,&! in:  2-d IFOV number  
+ &      PZEN_OBS   ,&! in:  2-d zenith angle
 ! Retrievals:
- &      kid_dv     , &   ! out: q/c indicator (0 = OK)                        
- &      kit_dv     , &   ! out: no. of iterations  
- &      kis_dv     , &   ! out: no. of simulations    
- &      pepsg      , &   ! out: ratio of norm of cost function gradients  
- &      kim_dv     , &   ! out: M1QN3 minimisation failure code (0 = OK)                        
- &      p_fg       , &   ! out: 3-d pressure
- &      pt_an      , &   ! out: 3-d temperature
- &      pq_an      , &   ! out: 3-d spec. humidity
- &      prr_fg     , &   ! out: 3-d rain, FG
- &      prs_fg     , &   ! out: 3-d snow, FG
- &      prl_fg     , &   ! out: 3-d cloud water, FG
- &      pri_fg     , &   ! out: 3-d cloud ice, FG
- &      prc_fg     , &   ! out: 3-d cloud cover, FG
- &      prr_an     , &   ! out: 3-d rain, AN
- &      prs_an     , &   ! out: 3-d snow, AN
- &      prl_an     , &   ! out: 3-d cloud water, AN
- &      pri_an     , &   ! out: 3-d cloud ice, AN
- &      prc_an     , &   ! out: 3-d cloud cover, AN
- &      pu_10m_an  , &   ! out: 2-d 10m u wind, AN 
- &      pv_10m_an  , &   ! out: 2-d 10m v wind, AN 
- &      prst_fg    , &   ! out: 2-d strat. precip. @ sfc, FG 
- &      prco_fg    , &   ! out: 2-d conv.  precip. @ sfc, FG 
- &      prst_an    , &   ! out: 2-d strat. precip. @ sfc, AN 
- &      prco_an    , &   ! out: 2-d conv.  precip. @ sfc, AN 
- &      ptcwv_fg   , &   ! out: 2-d total column water vapor, FG
- &      ptcwv_an   , &   ! out: 2-d total column water vapor, AN
- &      ptcwv_fg_er, &   ! out: 2-d total column water vapor error
- &      ptcwv_an_er, &   ! out: 2-d total column water vapor error
- &      pco        , &   ! out: 2-d cost function ratio, Jo_1/Jo_n 
- &      ptb_fg     , &   ! out: 3-d radiance, FG
- &      ptb_an     , &   ! out: 3-d radiance, AN
- &      ptb_er     , &   ! out: 3-d radiance, OBS-Err.
- &      ptb_bi     , &   ! out: 3-d radiance, Bias 
- &      ptb_fg_3d  , &   ! out: 3-d radiance, FG from 3D model clouds not 1D 
- &      p1ddiag     )    ! out: 2-d diagnostics of rain and cloud
+ &      KID_DV     ,&! out: q/c indicator (0 = OK)                        
+ &      KIT_DV     ,&! out: no. of iterations  
+ &      KIS_DV     ,&! out: no. of simulations    
+ &      PEPSG      ,&! out: ratio of norm of cost function gradients  
+ &      KIM_DV     ,&! out: M1QN3 minimisation failure code (0 = OK)                        
+ &      P_FG       ,&! out: 3-d pressure
+ &      PT_AN      ,&! out: 3-d temperature
+ &      PQ_AN      ,&! out: 3-d spec. humidity
+ &      PRR_FG     ,&! out: 3-d rain, FG
+ &      PRS_FG     ,&! out: 3-d snow, FG
+ &      PRL_FG     ,&! out: 3-d cloud water, FG
+ &      PRI_FG     ,&! out: 3-d cloud ice, FG
+ &      PRC_FG     ,&! out: 3-d cloud cover, FG
+ &      PRR_AN     ,&! out: 3-d rain, AN
+ &      PRS_AN     ,&! out: 3-d snow, AN
+ &      PRL_AN     ,&! out: 3-d cloud water, AN
+ &      PRI_AN     ,&! out: 3-d cloud ice, AN
+ &      PRC_AN     ,&! out: 3-d cloud cover, AN
+ &      PU_10M_AN  ,&! out: 2-d 10m u wind, AN 
+ &      PV_10M_AN  ,&! out: 2-d 10m v wind, AN 
+ &      PRST_FG    ,&! out: 2-d strat. precip. @ sfc, FG 
+ &      PRCO_FG    ,&! out: 2-d conv.  precip. @ sfc, FG 
+ &      PRST_AN    ,&! out: 2-d strat. precip. @ sfc, AN 
+ &      PRCO_AN    ,&! out: 2-d conv.  precip. @ sfc, AN 
+ &      PTCWV_FG   ,&! out: 2-d total column water vapor, FG
+ &      PTCWV_AN   ,&! out: 2-d total column water vapor, AN
+ &      PTCWV_FG_ER,&! out: 2-d total column water vapor error
+ &      PTCWV_AN_ER,&! out: 2-d total column water vapor error
+ &      PCO        ,&! out: 2-d cost function ratio, Jo_1/Jo_n 
+ &      PTB_FG     ,&! out: 3-d radiance, FG
+ &      PTB_AN     ,&! out: 3-d radiance, AN
+ &      PTB_ER     ,&! out: 3-d radiance, OBS-Err.
+ &      PTB_BI     ,&! out: 3-d radiance, Bias 
+ &      PTB_FG_3D  ,&! out: 3-d radiance, FG from 3D model clouds not 1D 
+ &      P1DDIAG     )    ! out: 2-d diagnostics of rain and cloud)
      
 !**** 1D-Var in clouds/precipitation for SSM/I radiances
 
@@ -106,147 +106,147 @@ subroutine onedvar_raintb ( kstart, kend, &
 !     A. Geer    12-Nov-2007   Relax FG departure limits
 
 !**** MODULES
-use yomlun   , only: nulerr
-use yomvar   , only: nuptra
-use yomancs  , only: rmdi 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
+USE YOMLUN   , ONLY: NULERR
+USE YOMVAR   , ONLY: NUPTRA
+USE YOMANCS  , ONLY: RMDI 
 
 !* KIND     
-use parkind1     , only: jpim, jprb
-use yomhook      , only: lhook,   dr_hook
+USE PARKIND1     , ONLY: JPIM, JPRB
+USE YOMHOOK      , ONLY: LHOOK,   DR_HOOK
 
 !* IFS
-use yomdim       , only: nproma  
-use yomdimv      , only: nflevg
-use yomcst       , only: rg, rpi
+USE YOMCST       , ONLY: RG, RPI
 
 !* 1D-VAR
-use paronedvar, only: n_max, nmax_channels, n_mode, rq_min
-use yomonedvar, only: lerain_anerr, lerain_lintest, ran_err, rcor_t, &
- &  rcor_q, rlimit_inc, rsig_uv10, rlimit_an_dep, rconvergence, repsg_max, &
- &  rlimit_err, onedvar_id, stream1d_passive, lerain_adjtest, &
- &  ifail_sensor, ifail_tcwv_increment, ifail_an_tb_depar, ifail_tb_increment, &
- &  ifail_cost_function, ifail_no_convergence, ifail_minim_failed, &
- &  ifail_no_iterations, ifail_clear, ifail_passive, lerain_clearsky, &
- &  ifail_fg_t_q                 
-use yom_ptr_ssmi, only: mflds_1ddiag, &
- &  m_tcwv_3d, m_rwp_3d, m_swp_3d, m_cwp_3d, m_iwp_3d, m_ra_3d, m_sn_3d, &
- &  m_tcwv_fg, m_rwp_fg, m_swp_fg, m_cwp_fg, m_iwp_fg, m_ra_fg, m_sn_fg, &
- &  m_tcwv_an, m_rwp_an, m_swp_an, m_cwp_an, m_iwp_an, m_ra_an, m_sn_an 
+USE PARONEDVAR, ONLY: N_MAX, NMAX_CHANNELS, N_MODE, RQ_MIN
+USE YOMONEDVAR, ONLY: LERAIN_ANERR, LERAIN_LINTEST, RAN_ERR, RCOR_T,&
+ &  RCOR_Q, RLIMIT_INC, RSIG_UV10, RLIMIT_AN_DEP, RCONVERGENCE, REPSG_MAX,&
+ &  RLIMIT_ERR, ONEDVAR_ID, STREAM1D_PASSIVE, LERAIN_ADJTEST,&
+ &  IFAIL_SENSOR, IFAIL_TCWV_INCREMENT, IFAIL_AN_TB_DEPAR, IFAIL_TB_INCREMENT,&
+ &  IFAIL_COST_FUNCTION, IFAIL_NO_CONVERGENCE, IFAIL_MINIM_FAILED,&
+ &  IFAIL_NO_ITERATIONS, IFAIL_CLEAR, IFAIL_PASSIVE, LERAIN_CLEARSKY,&
+ &  IFAIL_FG_T_Q                 
+USE YOM_PTR_SSMI, ONLY: MFLDS_1DDIAG,&
+ &  M_TCWV_3D, M_RWP_3D, M_SWP_3D, M_CWP_3D, M_IWP_3D, M_RA_3D, M_SN_3D,&
+ &  M_TCWV_FG, M_RWP_FG, M_SWP_FG, M_CWP_FG, M_IWP_FG, M_RA_FG, M_SN_FG,&
+ &  M_TCWV_AN, M_RWP_AN, M_SWP_AN, M_CWP_AN, M_IWP_AN, M_RA_AN, M_SN_AN 
 
-implicit none                         
+IMPLICIT NONE                         
 
 !**** VARIABLES
 !* IN/OUTPUT
-integer (kind=jpim), intent (in) :: kstart, kend
-integer (kind=jpim), intent (in) :: kassim_mode
+TYPE(GEOMETRY), INTENT(INOUT)    :: YDGEOMETRY
+INTEGER (KIND=JPIM), INTENT (IN) :: KSTART, KEND
+INTEGER (KIND=JPIM), INTENT (IN) :: KASSIM_MODE
 
-real (kind=jprb), intent (in), dimension (nproma,nflevg) :: &
- & pt, pq, pten_t, pten_q, prain, psnow, pclfr,  pcllw,  pcliw   
+REAL (KIND=JPRB), INTENT (IN), DIMENSION (YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG) ::&
+ & PT, PQ, PTEN_T, PTEN_Q, PRAIN, PSNOW, PCLFR,  PCLLW,  PCLIW   
                                                                       
-real (kind=jprb), intent (in), dimension (nproma) :: &
- & pt_2m, pq_2m, ptd_2m, pu_star, pv_star, pu_10m_fg, pv_10m_fg, &
- & psh_sfc, plh_sfc, psea_ice, pland_sea, p_sfc, pt_sfc
+REAL (KIND=JPRB), INTENT (IN), DIMENSION (YDGEOMETRY%YRDIM%NPROMA) ::&
+ & PT_2M, PQ_2M, PTD_2M, PU_STAR, PV_STAR, PU_10M_FG, PV_10M_FG,&
+ & PSH_SFC, PLH_SFC, PSEA_ICE, PLAND_SEA, P_SFC, PT_SFC
   
-real (kind=jprb), intent (in), dimension (nproma,nmax_channels) :: &
- & ptb_obs
+REAL (KIND=JPRB), INTENT (IN), DIMENSION (YDGEOMETRY%YRDIM%NPROMA,NMAX_CHANNELS) ::&
+ & PTB_OBS
  
-real (kind=jprb), intent (in), dimension (nproma) :: &
- & pslat_obs, pslon_obs, pclon_obs, pzen_obs 
+REAL (KIND=JPRB), INTENT (IN), DIMENSION (YDGEOMETRY%YRDIM%NPROMA) ::&
+ & PSLAT_OBS, PSLON_OBS, PCLON_OBS, PZEN_OBS 
    
-real (kind=jprb), intent (out), dimension (nproma,nflevg) ::  &  
-  & pt_an    , &   
-  & pq_an    , &
-  & p_fg     , &
-  & prr_fg   , &   ! out: 3-d rain, FG
-  & prs_fg   , &   ! out: 3-d snow, FG
-  & prl_fg   , &   ! out: 3-d cloud water, FG
-  & pri_fg   , &   ! out: 3-d cloud ice, FG
-  & prc_fg   , &   ! out: 3-d cloud cover, FG
-  & prr_an   , &   ! out: 3-d rain, AN
-  & prs_an   , &   ! out: 3-d snow, AN
-  & prl_an   , &   ! out: 3-d cloud water, AN
-  & pri_an   , &   ! out: 3-d cloud ice, AN
-  & prc_an         ! out: 3-d cloud cover, AN
+REAL (KIND=JPRB), INTENT (OUT), DIMENSION (YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG) ::&
+  & PT_AN    ,&
+  & PQ_AN    ,&
+  & P_FG     ,&
+  & PRR_FG   ,&! out: 3-d rain, FG
+  & PRS_FG   ,&! out: 3-d snow, FG
+  & PRL_FG   ,&! out: 3-d cloud water, FG
+  & PRI_FG   ,&! out: 3-d cloud ice, FG
+  & PRC_FG   ,&! out: 3-d cloud cover, FG
+  & PRR_AN   ,&! out: 3-d rain, AN
+  & PRS_AN   ,&! out: 3-d snow, AN
+  & PRL_AN   ,&! out: 3-d cloud water, AN
+  & PRI_AN   ,&! out: 3-d cloud ice, AN
+  & PRC_AN         ! out: 3-d cloud cover, AN
 
-real (kind=jprb), intent (out), dimension (nproma) ::  &
-  & pu_10m_an  , &    ! out: 2-d 10m wind u, AN
-  & pv_10m_an  , &    ! out: 2-d 10m wind v, AN
-  & ptcwv_fg   , &    ! out: 2-d TCWV, FG
-  & ptcwv_an   , &    ! out: 2-d TCWV, AN
-  & ptcwv_fg_er, &    ! out: 2-d TCWV, FG-Error
-  & ptcwv_an_er, &    ! out: 2-d TCWV, FG-Error
-  & prst_fg    , &    ! out: 2-d strat. precip. @ sfc, FG
-  & prco_fg    , &    ! out: 2-d conv.  precip. @ sfc, FG
-  & prst_an    , &    ! out: 2-d strat. precip. @ sfc, AN
-  & prco_an    , &    ! out: 2-d conv.  precip. @ sfc, AN
-  & pco               ! out: 2-d cost function ratio, Jo_1/Jo_n 
+REAL (KIND=JPRB), INTENT (OUT), DIMENSION (YDGEOMETRY%YRDIM%NPROMA) ::&
+  & PU_10M_AN  ,&! out: 2-d 10m wind u, AN
+  & PV_10M_AN  ,&! out: 2-d 10m wind v, AN
+  & PTCWV_FG   ,&! out: 2-d TCWV, FG
+  & PTCWV_AN   ,&! out: 2-d TCWV, AN
+  & PTCWV_FG_ER,&! out: 2-d TCWV, FG-Error
+  & PTCWV_AN_ER,&! out: 2-d TCWV, FG-Error
+  & PRST_FG    ,&! out: 2-d strat. precip. @ sfc, FG
+  & PRCO_FG    ,&! out: 2-d conv.  precip. @ sfc, FG
+  & PRST_AN    ,&! out: 2-d strat. precip. @ sfc, AN
+  & PRCO_AN    ,&! out: 2-d conv.  precip. @ sfc, AN
+  & PCO               ! out: 2-d cost function ratio, Jo_1/Jo_n 
   
-real (kind=jprb), intent (out), dimension (nproma,nmax_channels) :: &
-  & ptb_fg     , &    ! out: 3-d TB, FG
-  & ptb_an     , &    ! out: 3-d TB, AN
-  & ptb_er     , &    ! out: 3-d TB, Error
-  & ptb_bi     , &    ! out: 3-d TB, Bias
-  & ptb_fg_3d         ! out: 3-d TB, Cost
+REAL (KIND=JPRB), INTENT (OUT), DIMENSION (YDGEOMETRY%YRDIM%NPROMA,NMAX_CHANNELS) ::&
+  & PTB_FG     ,&! out: 3-d TB, FG
+  & PTB_AN     ,&! out: 3-d TB, AN
+  & PTB_ER     ,&! out: 3-d TB, Error
+  & PTB_BI     ,&! out: 3-d TB, Bias
+  & PTB_FG_3D         ! out: 3-d TB, Cost
 
-real (kind=jprb), intent (out), dimension (nproma, mflds_1ddiag) :: p1ddiag
+REAL (KIND=JPRB), INTENT (OUT), DIMENSION (YDGEOMETRY%YRDIM%NPROMA, MFLDS_1DDIAG) :: P1DDIAG
 
-integer (kind=jpim), intent (out), dimension (nproma)      :: kid_dv
-integer (kind=jpim), intent (out), dimension (nproma)      :: kit_dv, kim_dv, kis_dv
-real (kind=jprb), intent (out), dimension (nproma)         :: pepsg
-integer (kind=jpim), intent ( in), dimension (nproma)      :: ksat_obs  ,  kfov_obs 
+INTEGER (KIND=JPIM), INTENT (OUT), DIMENSION (YDGEOMETRY%YRDIM%NPROMA)      :: KID_DV
+INTEGER (KIND=JPIM), INTENT (OUT), DIMENSION (YDGEOMETRY%YRDIM%NPROMA)      :: KIT_DV, KIM_DV, KIS_DV
+REAL (KIND=JPRB), INTENT (OUT), DIMENSION (YDGEOMETRY%YRDIM%NPROMA)         :: PEPSG
+INTEGER (KIND=JPIM), INTENT ( IN), DIMENSION (YDGEOMETRY%YRDIM%NPROMA)      :: KSAT_OBS  ,  KFOV_OBS 
                    
-!* OTHER
-real (kind=jprb), dimension (nflevg)    :: zsig_t, zsig_q, zdp
-real (kind=jprb), dimension (nproma,nflevg+1)  :: zph_fg
-real (kind=jprb), dimension (nproma,nflevg)    :: zt, zq
+!* other
+LOGICAL, EXTERNAL :: ONEDVAR_PASSIVE_OK
+EXTERNAL EUCLID_1DV, CTONB_1DV, CTCAB_1DV
+REAL (KIND=JPRB), DIMENSION (YDGEOMETRY%YRDIMV%NFLEVG)    :: ZSIG_T, ZSIG_Q, ZDP
+REAL (KIND=JPRB), DIMENSION (YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG+1)  :: ZPH_FG
+REAL (KIND=JPRB), DIMENSION (YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG)    :: ZT, ZQ
 
-real (kind=jprb) :: zlat_obs_rad, zlon_obs_rad, zeps, zan_dep_growth
-real (kind=jprb) :: zxj_s, zxj_e, zdxn_min, zeps_g, zdj_1, zdtb_norm, z1d_tcwv_a, z1d_tcwv_b
-real (kind=jprb), dimension (0:n_max) :: zxj_o, zxj_b
+REAL (KIND=JPRB) :: ZLAT_OBS_RAD, ZLON_OBS_RAD, ZEPS, ZAN_DEP_GROWTH
+REAL (KIND=JPRB) :: ZXJ_S, ZXJ_E, ZDXN_MIN, ZEPS_G, ZDJ_1, ZDTB_NORM, Z1D_TCWV_A, Z1D_TCWV_B
+REAL (KIND=JPRB), DIMENSION (0:N_MAX) :: ZXJ_O, ZXJ_B
 
-real    (kind=jprb), allocatable :: zrz (:), zxn (:), zdj (:)
-integer (kind=jpim), allocatable :: iz (:)
+REAL    (KIND=JPRB), ALLOCATABLE :: ZRZ (:), ZXN (:), ZDJ (:)
+INTEGER (KIND=JPIM), ALLOCATABLE :: IZ (:)
 
-integer (kind=jpim) :: i_work, j_work, i_iter, i_simul, i1d_x, i1d_y, i1d_z, i_print
-integer (kind=jpim) :: i_prof, j_lev, i_lev, iy, jy, ix, jx, ixx, info
-integer (kind=jpim) :: ifail, inumb, iproma, istglo, iopt
-integer (kind=jpim) :: isat
-logical :: ll_essl, ll_depar, llxz_allocated, lly_allocated, llxy_allocated
-logical :: llcontinue_clearsky
-integer (kind=jpim) :: iminim_mode  
-real (kind=jprb), dimension (nproma,nmax_channels) :: ztb_fg_3d_clear
+INTEGER (KIND=JPIM) :: I_WORK, J_WORK, I_ITER, I_SIMUL, I1D_X, I1D_Y, I1D_Z, I_PRINT
+INTEGER (KIND=JPIM) :: I_PROF, J_LEV, I_LEV, IY, JY, IX, JX, IXX, INFO
+INTEGER (KIND=JPIM) :: IFAIL, INUMB, IPROMA, ISTGLO, IOPT
+INTEGER (KIND=JPIM) :: ISAT
+LOGICAL :: LL_ESSL, LL_DEPAR, LLXZ_ALLOCATED, LLY_ALLOCATED, LLXY_ALLOCATED
+LOGICAL :: LLCONTINUE_CLEARSKY
+INTEGER (KIND=JPIM) :: IMINIM_MODE  
+REAL (KIND=JPRB), DIMENSION (YDGEOMETRY%YRDIM%NPROMA,NMAX_CHANNELS) :: ZTB_FG_3D_CLEAR
  
 !* 1D-VAR   
-real (kind=jprb), allocatable, dimension (:)   :: zwork                                     ! for Lapack subroutine
-real (kind=jprb), allocatable, dimension (:)   :: z1d_x_fg, z1d_x_an, zz1d_x_fg, z1d_x_sigb ! control variables
-real (kind=jprb), allocatable, dimension (:)   :: z1d_x_tl, z1d_xt_tl
-real (kind=jprb), allocatable, dimension (:)   :: z1d_x_xt, z1d_x_xt_an                     ! extra fields
-real (kind=jprb), allocatable, dimension (:)   :: z1d_b_eval, zz1d_b_eval                   ! eigenvalues B
+REAL (KIND=JPRB), ALLOCATABLE, DIMENSION (:)   :: ZWORK                                     ! for Lapack subroutine
+REAL (KIND=JPRB), ALLOCATABLE, DIMENSION (:)   :: Z1D_X_FG, Z1D_X_AN, ZZ1D_X_FG, Z1D_X_SIGB ! control variables
+REAL (KIND=JPRB), ALLOCATABLE, DIMENSION (:)   :: Z1D_X_TL, Z1D_XT_TL
+REAL (KIND=JPRB), ALLOCATABLE, DIMENSION (:)   :: Z1D_X_XT, Z1D_X_XT_AN                     ! extra fields
+REAL (KIND=JPRB), ALLOCATABLE, DIMENSION (:)   :: Z1D_B_EVAL, ZZ1D_B_EVAL                   ! eigenvalues B
 
 ! background covariance matrices (B) and (B^-1)
-real (kind=jprb), allocatable, dimension (:,:) :: zz1d_b, z1d_b, z1d_b_evec, zz1d_b_evec     
+REAL (KIND=JPRB), ALLOCATABLE, DIMENSION (:,:) :: ZZ1D_B, Z1D_B, Z1D_B_EVEC, ZZ1D_B_EVEC     
 
-real (kind=jprb), allocatable, dimension (:,:) :: z1d_ht, z1d_hbht, z1d_a_b, z1d_a_o, z1d_a, zidentity
+REAL (KIND=JPRB), ALLOCATABLE, DIMENSION (:,:) :: Z1D_HT, Z1D_HBHT, Z1D_A_B, Z1D_A_O, Z1D_A, ZIDENTITY
 
 ! Lower-triangular packed B  
-real (kind=jprb), allocatable, dimension (:)   :: z1d_b_packed                                                   
+REAL (KIND=JPRB), ALLOCATABLE, DIMENSION (:)   :: Z1D_B_PACKED                                                   
 
-real (kind=jprb), allocatable, dimension (:,:) :: zz1d_x, zz1d_y, zz1d_x_xt           
-real (kind=jprb), allocatable, dimension (:,:) :: z1d_dj_o, z1d_dj_ox
+REAL (KIND=JPRB), ALLOCATABLE, DIMENSION (:,:) :: ZZ1D_X, ZZ1D_Y, ZZ1D_X_XT           
+REAL (KIND=JPRB), ALLOCATABLE, DIMENSION (:,:) :: Z1D_DJ_O, Z1D_DJ_OX
 
 ! observation covariance matrices (R) and (R^-1)
-real (kind=jprb), allocatable, dimension (:,:) :: z1d_r, z1d_r_inv        
+REAL (KIND=JPRB), ALLOCATABLE, DIMENSION (:,:) :: Z1D_R, Z1D_R_INV        
 
 ! observed radiances [K]                   
-real (kind=jprb), allocatable, dimension (:)   :: z1d_y, z1d_y_an, z1d_y_fg, z1d_y_lin       
+REAL (KIND=JPRB), ALLOCATABLE, DIMENSION (:)   :: Z1D_Y, Z1D_Y_AN, Z1D_Y_FG, Z1D_Y_LIN       
 
-real (kind=jprb) :: zhook_handle
+REAL (KIND=JPRB) :: ZHOOK_HANDLE
 
 !* Externals
-external euclid_1dv, ctonb_1dv, ctcab_1dv
 
 !* External functions
-logical, external :: onedvar_passive_ok
 
 !* INTERFACES
 #include "onedvar_fstscrn.intfb.h"
@@ -261,713 +261,719 @@ logical, external :: onedvar_passive_ok
 #include "matrixin.intfb.h"
 #include "onedvar_diagnostics.intfb.h"
 
-if (lhook) call dr_hook ('ONEDVAR_RAINTB',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK ('ONEDVAR_RAINTB',0,ZHOOK_HANDLE)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, &
+  & YDMP=>YDGEOMETRY%YRMP, YDVAB=>YDGEOMETRY%YRVAB, YDVETA=>YDGEOMETRY%YRVETA, YDVFE=>YDGEOMETRY%YRVFE)
+ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG, &
+ & NPROMA=>YDDIM%NPROMA)
 
 !* START 
-ll_essl    = .true.
-i_print    = 0
-inumb      = 1
-info       = 0
-iproma     = nproma
-llxz_allocated = .FALSE.
-lly_allocated = .FALSE.
-llxy_allocated = .FALSE.
-i1d_z  = 7 * nflevg + 14  ! lots of other stuff, including skin temperature
+LL_ESSL    = .TRUE.
+I_PRINT    = 0
+INUMB      = 1
+INFO       = 0
+IPROMA     = NPROMA
+LLXZ_ALLOCATED = .FALSE.
+LLY_ALLOCATED = .FALSE.
+LLXY_ALLOCATED = .FALSE.
+I1D_Z  = 7 * NFLEVG + 14  ! lots of other stuff, including skin temperature
 
 ! Initialise 4D-Var and 1D-Var observation output. Used by hdepart.F90 and in 
 ! other places even when the 1D-Var retrieval failed: these must be 
 ! flagged as RMDI.
-ptcwv_fg (kstart:kend) = RMDI
-ptcwv_an (kstart:kend) = RMDI
-ptcwv_fg_er (kstart:kend) = RMDI
-ptcwv_an_er (kstart:kend) = RMDI
-ptb_fg (kstart:kend,:) = RMDI  
-ptb_an (kstart:kend,:) = RMDI      
-ptb_er (kstart:kend,:) = RMDI     
-ptb_bi (kstart:kend,:) = RMDI     
-ptb_fg_3d (kstart:kend,:) = RMDI             
-ztb_fg_3d_clear (kstart:kend,:) = RMDI            
+PTCWV_FG (KSTART:KEND) = RMDI
+PTCWV_AN (KSTART:KEND) = RMDI
+PTCWV_FG_ER (KSTART:KEND) = RMDI
+PTCWV_AN_ER (KSTART:KEND) = RMDI
+PTB_FG (KSTART:KEND,:) = RMDI  
+PTB_AN (KSTART:KEND,:) = RMDI      
+PTB_ER (KSTART:KEND,:) = RMDI     
+PTB_BI (KSTART:KEND,:) = RMDI     
+PTB_FG_3D (KSTART:KEND,:) = RMDI             
+ZTB_FG_3D_CLEAR (KSTART:KEND,:) = RMDI            
 
 ! Initialise 1D-Var specific output
-kit_dv (kstart:kend) = 0 
-kim_dv (kstart:kend) = 0 
-kis_dv (kstart:kend) = 0 
-kid_dv (kstart:kend) = 0
-pepsg (kstart:kend)  = RMDI 
-prst_fg (kstart:kend) = RMDI
-prco_fg (kstart:kend) = RMDI
-prst_an (kstart:kend) = RMDI
-prco_an (kstart:kend) = RMDI
-pco (kstart:kend) = RMDI
-pu_10m_an (kstart:kend) = RMDI
-pv_10m_an (kstart:kend) = RMDI
-p_fg (kstart:kend,:) = RMDI
-prr_fg (kstart:kend,:) = RMDI
-prs_fg (kstart:kend,:) = RMDI
-prl_fg (kstart:kend,:) = RMDI
-pri_fg (kstart:kend,:) = RMDI
-prc_fg (kstart:kend,:) = RMDI
-pt_an (kstart:kend,:) = RMDI    
-pq_an (kstart:kend,:) = RMDI   
-prr_an (kstart:kend,:) = RMDI  
-prs_an (kstart:kend,:) = RMDI 
-prl_an (kstart:kend,:) = RMDI 
-pri_an (kstart:kend,:) = RMDI
-prc_an (kstart:kend,:) = RMDI        
-p1ddiag (kstart:kend,:) = RMDI
+KIT_DV (KSTART:KEND) = 0 
+KIM_DV (KSTART:KEND) = 0 
+KIS_DV (KSTART:KEND) = 0 
+KID_DV (KSTART:KEND) = 0
+PEPSG (KSTART:KEND)  = RMDI 
+PRST_FG (KSTART:KEND) = RMDI
+PRCO_FG (KSTART:KEND) = RMDI
+PRST_AN (KSTART:KEND) = RMDI
+PRCO_AN (KSTART:KEND) = RMDI
+PCO (KSTART:KEND) = RMDI
+PU_10M_AN (KSTART:KEND) = RMDI
+PV_10M_AN (KSTART:KEND) = RMDI
+P_FG (KSTART:KEND,:) = RMDI
+PRR_FG (KSTART:KEND,:) = RMDI
+PRS_FG (KSTART:KEND,:) = RMDI
+PRL_FG (KSTART:KEND,:) = RMDI
+PRI_FG (KSTART:KEND,:) = RMDI
+PRC_FG (KSTART:KEND,:) = RMDI
+PT_AN (KSTART:KEND,:) = RMDI    
+PQ_AN (KSTART:KEND,:) = RMDI   
+PRR_AN (KSTART:KEND,:) = RMDI  
+PRS_AN (KSTART:KEND,:) = RMDI 
+PRL_AN (KSTART:KEND,:) = RMDI 
+PRI_AN (KSTART:KEND,:) = RMDI
+PRC_AN (KSTART:KEND,:) = RMDI        
+P1DDIAG (KSTART:KEND,:) = RMDI
 
-zt (1:iproma,1:nflevg) = pt (1:iproma,1:nflevg)
-zq (1:iproma,1:nflevg) = pq (1:iproma,1:nflevg)
+ZT (1:IPROMA,1:NFLEVG) = PT (1:IPROMA,1:NFLEVG)
+ZQ (1:IPROMA,1:NFLEVG) = PQ (1:IPROMA,1:NFLEVG)
    
-do i_prof = kstart, kend  ! loop over active profiles
-  istglo = i_prof 
+DO I_PROF = KSTART, KEND  ! loop over active profiles
+  ISTGLO = I_PROF 
 
   !----------------------------------------------------------------------------
   ! 1.0 Screening of observation and first guess
   !----------------------------------------------------------------------------
 
   ! find isat using satellite id number
-  call onedvar_find_satsens( ksat_obs(i_prof), isat)
-  if (isat == 0) then
+  CALL ONEDVAR_FIND_SATSENS( KSAT_OBS(I_PROF), ISAT)
+  IF (ISAT == 0) THEN
     ! failed: not a recognized sensor
-    kid_dv(i_prof) = ibset(kid_dv(i_prof),ifail_sensor) 
-    cycle
-  endif
+    KID_DV(I_PROF) = IBSET(KID_DV(I_PROF),IFAIL_SENSOR) 
+    CYCLE
+  ENDIF
       
   ! Set dimensions for various arrays (control vector, obs vector, extra vector, associated matrices)
-  i1d_x  = 2 * nflevg + 2   ! T & Q profiles + u and v 10m wind speeds
-  i1d_y = onedvar_id(isat) % nchannels
+  I1D_X  = 2 * NFLEVG + 2   ! T & Q profiles + u and v 10m wind speeds
+  I1D_Y = ONEDVAR_ID(ISAT) % NCHANNELS
 
   ! Passively monitored observations are flagged 
-  if (kassim_mode == stream1d_passive) then
-    kid_dv(i_prof) = ibset (kid_dv(i_prof), ifail_passive)
-  endif
+  IF (KASSIM_MODE == STREAM1D_PASSIVE) THEN
+    KID_DV(I_PROF) = IBSET (KID_DV(I_PROF), IFAIL_PASSIVE)
+  ENDIF
 
   ! Call fast screen test
-  CALL ONEDVAR_FSTSCRN(onedvar_id(isat) % sensid, i1d_y, &
-    & ptb_obs(i_prof,1:i1d_y), pslat_obs(i_prof), psea_ice(i_prof), &
-    & pland_sea(i_prof), pt_sfc(i_prof), kid_dv(i_prof))
+  CALL ONEDVAR_FSTSCRN(ONEDVAR_ID(ISAT) % SENSID, I1D_Y,&
+    & PTB_OBS(I_PROF,1:I1D_Y), PSLAT_OBS(I_PROF), PSEA_ICE(I_PROF),&
+    & PLAND_SEA(I_PROF), PT_SFC(I_PROF), KID_DV(I_PROF))
     
   ! Continue processing successful observations (either active or passive) 
-  if ( .not. onedvar_passive_ok(kid_dv(i_prof)) ) cycle
+  IF ( .NOT. ONEDVAR_PASSIVE_OK(KID_DV(I_PROF)) ) CYCLE
                
   ! get lat and longitude in radians
-  zlat_obs_rad = asin (pslat_obs (i_prof))
-  zlon_obs_rad = acos (pclon_obs (i_prof))
-  if (pslon_obs (i_prof) <= 0.0_JPRB) zlon_obs_rad = -1.0_JPRB * zlon_obs_rad 
+  ZLAT_OBS_RAD = ASIN (PSLAT_OBS (I_PROF))
+  ZLON_OBS_RAD = ACOS (PCLON_OBS (I_PROF))
+  IF (PSLON_OBS (I_PROF) <= 0.0_JPRB) ZLON_OBS_RAD = -1.0_JPRB * ZLON_OBS_RAD 
                 
-  call onedvar_screen( inumb, i1d_x     , &   ! in: scalar
-   &      i1d_y, i1d_z     , &   ! in: scalar
-   &      isat             , &   ! in:  satellite index number
-   &      kfov_obs(i_prof) , &   ! in:  IFOV number
-   &      zt(i_prof,:)     , &   ! in:  temperature profile
-   &      zq(i_prof,:)     , &   ! in:  spec. humidity profile
-   &      pten_t(i_prof,:) , &   ! in:  temperature tendency profile
-   &      pten_q(i_prof,:) , &   ! in:  temperature tendency profile       
-   &      prain(i_prof,:)  , &   ! in:  liquid precipitation profile 
-   &      psnow(i_prof,:)  , &   ! in:  solid precipitation profile 
-   &      pclfr(i_prof,:)  , &   ! in:  3-d cloud fraction    
-   &      pcllw(i_prof,:)  , &   ! in:  3-d cloud liquid water content   
-   &      pcliw(i_prof,:)  , &   ! in:  3-d cloud ice water content      
-   &      pt_2m(i_prof)    , &   ! in:  temperature @ 2m
-   &      pq_2m(i_prof)    , &   ! in:  spec. humidity @ 2m
-   &      ptd_2m(i_prof)   , &   ! in:  dew-point temperature @ 2m
-   &      pu_star(i_prof)  , &   ! in:  wind stress, u
-   &      pv_star(i_prof)  , &   ! in:  wind stress, v                             
-   &      pu_10m_fg(i_prof), &   ! in:  wind speed, u @ 10m
-   &      pv_10m_fg(i_prof), &   ! in:  wind speed, v @ 10m
-   &      psh_sfc(i_prof)  , &   ! in:  sensible heat flux @ sfc
-   &      plh_sfc(i_prof)  , &   ! in:  latent heat flux @ sfc
-   &      psea_ice(i_prof) , &   ! in:  sea-ice matrix
-   &      pland_sea(i_prof), &   ! in:  land-sea matrix
-   &      p_sfc(i_prof)    , &   ! in:  pressure @ sfc
-   &      pt_sfc(i_prof)   , &   ! in:  skin temperature @ sfc
-   &      pzen_obs(i_prof) , &   ! in:  zenith angle [degrees]   
-   &      zlat_obs_rad     , &   ! in:  observation longitude [radians]   
-   &      zlon_obs_rad     , &   ! in:  observation latitude [radians]   
-   &      ptb_obs(i_prof,1:i1d_y), &   ! in: observed radiances 
-   &      p_fg(i_prof,:)   , &   ! out: pressure profile FG
-   &      zph_fg(i_prof,:) , &   ! out: half-pressure profile FG
-   &      prr_fg(i_prof,:) , &   ! out: rain rate profile FG
-   &      prs_fg(i_prof,:) , &   ! out: snow rate profile FG
-   &      prl_fg(i_prof,:) , &   ! out: liq cloud profile FG
-   &      pri_fg(i_prof,:) , &   ! out: ice cloud profile FG
-   &      prc_fg(i_prof,:) , &   ! out: cloud fraction profile FG
-   &      prst_fg(i_prof)  , &   ! out: stratiform rain FG
-   &      prco_fg(i_prof)  , &   ! out: convective rain FG
-   &      ptcwv_fg(i_prof) , &   ! out: tcwv fg 
-   &      ptb_bi(i_prof,1:i1d_y) , &   ! out: TB bias array
-   &      ptb_fg(i_prof,1:i1d_y) , &   ! out: TB first-guess array
-   &      ptb_fg_3d(i_prof,1:i1d_y), &   ! out: TB first-guess array
-   &      ztb_fg_3d_clear(i_prof,1:i1d_y), &   ! out: TB clear sky 3D
-   &      kid_dv(i_prof))        ! out: onedvar failure code
+  CALL ONEDVAR_SCREEN(YDVAB,YDGEOMETRY%YRDIMV, INUMB, I1D_X     ,&! in: scalar
+   &      I1D_Y, I1D_Z     ,&! in: scalar
+   &      ISAT             ,&! in:  satellite index number
+   &      KFOV_OBS(I_PROF) ,&! in:  IFOV number
+   &      ZT(I_PROF,:)     ,&! in:  temperature profile
+   &      ZQ(I_PROF,:)     ,&! in:  spec. humidity profile
+   &      PTEN_T(I_PROF,:) ,&! in:  temperature tendency profile
+   &      PTEN_Q(I_PROF,:) ,&! in:  temperature tendency profile       
+   &      PRAIN(I_PROF,:)  ,&! in:  liquid precipitation profile 
+   &      PSNOW(I_PROF,:)  ,&! in:  solid precipitation profile 
+   &      PCLFR(I_PROF,:)  ,&! in:  3-d cloud fraction    
+   &      PCLLW(I_PROF,:)  ,&! in:  3-d cloud liquid water content   
+   &      PCLIW(I_PROF,:)  ,&! in:  3-d cloud ice water content      
+   &      PT_2M(I_PROF)    ,&! in:  temperature @ 2m
+   &      PQ_2M(I_PROF)    ,&! in:  spec. humidity @ 2m
+   &      PTD_2M(I_PROF)   ,&! in:  dew-point temperature @ 2m
+   &      PU_STAR(I_PROF)  ,&! in:  wind stress, u
+   &      PV_STAR(I_PROF)  ,&! in:  wind stress, v                             
+   &      PU_10M_FG(I_PROF),&! in:  wind speed, u @ 10m
+   &      PV_10M_FG(I_PROF),&! in:  wind speed, v @ 10m
+   &      PSH_SFC(I_PROF)  ,&! in:  sensible heat flux @ sfc
+   &      PLH_SFC(I_PROF)  ,&! in:  latent heat flux @ sfc
+   &      PSEA_ICE(I_PROF) ,&! in:  sea-ice matrix
+   &      PLAND_SEA(I_PROF),&! in:  land-sea matrix
+   &      P_SFC(I_PROF)    ,&! in:  pressure @ sfc
+   &      PT_SFC(I_PROF)   ,&! in:  skin temperature @ sfc
+   &      PZEN_OBS(I_PROF) ,&! in:  zenith angle [degrees]   
+   &      ZLAT_OBS_RAD     ,&! in:  observation longitude [radians]   
+   &      ZLON_OBS_RAD     ,&! in:  observation latitude [radians]   
+   &      PTB_OBS(I_PROF,1:I1D_Y),&! in: observed radiances 
+   &      P_FG(I_PROF,:)   ,&! out: pressure profile FG
+   &      ZPH_FG(I_PROF,:) ,&! out: half-pressure profile FG
+   &      PRR_FG(I_PROF,:) ,&! out: rain rate profile FG
+   &      PRS_FG(I_PROF,:) ,&! out: snow rate profile FG
+   &      PRL_FG(I_PROF,:) ,&! out: liq cloud profile FG
+   &      PRI_FG(I_PROF,:) ,&! out: ice cloud profile FG
+   &      PRC_FG(I_PROF,:) ,&! out: cloud fraction profile FG
+   &      PRST_FG(I_PROF)  ,&! out: stratiform rain FG
+   &      PRCO_FG(I_PROF)  ,&! out: convective rain FG
+   &      PTCWV_FG(I_PROF) ,&! out: tcwv fg 
+   &      PTB_BI(I_PROF,1:I1D_Y) ,&! out: TB bias array
+   &      PTB_FG(I_PROF,1:I1D_Y) ,&! out: TB first-guess array
+   &      PTB_FG_3D(I_PROF,1:I1D_Y),&! out: TB first-guess array
+   &      ZTB_FG_3D_CLEAR(I_PROF,1:I1D_Y),&! out: TB clear sky 3D
+   &      KID_DV(I_PROF))
 
   ! Skip profile if it failed sanity checks on T and q profile
-  if ( btest(kid_dv(i_prof), ifail_fg_t_q) ) cycle
+  IF ( BTEST(KID_DV(I_PROF), IFAIL_FG_T_Q) ) CYCLE
   
   ! 3D trajectory diagnostics
-  call onedvar_diagnostics ( 1, 1, 1, &  
-    & p_sfc(i_prof), &             ! in: pressure @ sfc
-    & zt(i_prof,:), &              ! in: temperature
-    & zq(i_prof,:), &              ! in: spec. humidity
-    & prain(i_prof,:), &           ! in: rain
-    & psnow(i_prof,:), &           ! in: snow
-    & pcllw(i_prof,:), &           ! in: cloud water
-    & pcliw(i_prof,:), &           ! in: cloud ice
-    & p1ddiag(i_prof,m_tcwv_3d), & ! out: total column water vapour
-    & p1ddiag(i_prof,m_rwp_3d), &  ! out: rain water path
-    & p1ddiag(i_prof,m_swp_3d), &  ! out: snow water path
-    & p1ddiag(i_prof,m_cwp_3d), &  ! out: cloud water path
-    & p1ddiag(i_prof,m_iwp_3d), &  ! out: cloud ice water path
-    & p1ddiag(i_prof,m_ra_3d), &   ! out: surface rain rate
-    & p1ddiag(i_prof,m_sn_3d)  )   ! out: surface snow rate       
+  CALL ONEDVAR_DIAGNOSTICS(YDVAB,YDGEOMETRY%YRDIMV, 1, 1, 1,&
+    & P_SFC(I_PROF),&! in: pressure @ sfc
+    & ZT(I_PROF,:),&! in: temperature
+    & ZQ(I_PROF,:),&! in: spec. humidity
+    & PRAIN(I_PROF,:),&! in: rain
+    & PSNOW(I_PROF,:),&! in: snow
+    & PCLLW(I_PROF,:),&! in: cloud water
+    & PCLIW(I_PROF,:),&! in: cloud ice
+    & P1DDIAG(I_PROF,M_TCWV_3D),&! out: total column water vapour
+    & P1DDIAG(I_PROF,M_RWP_3D),&! out: rain water path
+    & P1DDIAG(I_PROF,M_SWP_3D),&! out: snow water path
+    & P1DDIAG(I_PROF,M_CWP_3D),&! out: cloud water path
+    & P1DDIAG(I_PROF,M_IWP_3D),&! out: cloud ice water path
+    & P1DDIAG(I_PROF,M_RA_3D),&! out: surface rain rate
+    & P1DDIAG(I_PROF,M_SN_3D)  )
 
   ! 1DVAR FG diagnostics (cloud inputs are initialised to zero in 
   ! onedvar_screen whether or not moist physics is run.)
-  CALL onedvar_diagnostics ( 1, 1, 1, &     
-    & p_sfc(i_prof), &             ! in: pressure @ sfc
-    & zt(i_prof,:), &              ! in: temperature
-    & zq(i_prof,:), &              ! in: spec. humidity
-    & prr_fg(i_prof,:), &          ! in: rain
-    & prs_fg(i_prof,:), &          ! in: snow
-    & prl_fg(i_prof,:), &          ! in: cloud water
-    & pri_fg(i_prof,:), &          ! in: cloud ice
-    & p1ddiag(i_prof,m_tcwv_fg), & ! out: total column water vapour
-    & p1ddiag(i_prof,m_rwp_fg), &  ! out: rain water path
-    & p1ddiag(i_prof,m_swp_fg), &  ! out: snow water path
-    & p1ddiag(i_prof,m_cwp_fg), &  ! out: cloud water path
-    & p1ddiag(i_prof,m_iwp_fg), &  ! out: cloud ice water path
-    & p1ddiag(i_prof,m_ra_fg), &   ! out: surface rain rate
-    & p1ddiag(i_prof,m_sn_fg)  )   ! out: surface snow rate       
+  CALL ONEDVAR_DIAGNOSTICS(YDVAB,YDGEOMETRY%YRDIMV, 1, 1, 1,&
+    & P_SFC(I_PROF),&! in: pressure @ sfc
+    & ZT(I_PROF,:),&! in: temperature
+    & ZQ(I_PROF,:),&! in: spec. humidity
+    & PRR_FG(I_PROF,:),&! in: rain
+    & PRS_FG(I_PROF,:),&! in: snow
+    & PRL_FG(I_PROF,:),&! in: cloud water
+    & PRI_FG(I_PROF,:),&! in: cloud ice
+    & P1DDIAG(I_PROF,M_TCWV_FG),&! out: total column water vapour
+    & P1DDIAG(I_PROF,M_RWP_FG),&! out: rain water path
+    & P1DDIAG(I_PROF,M_SWP_FG),&! out: snow water path
+    & P1DDIAG(I_PROF,M_CWP_FG),&! out: cloud water path
+    & P1DDIAG(I_PROF,M_IWP_FG),&! out: cloud ice water path
+    & P1DDIAG(I_PROF,M_RA_FG),&! out: surface rain rate
+    & P1DDIAG(I_PROF,M_SN_FG)  )
 
   ! Only do a retrieval on successful active observations (and optionally
   ! for clear sky profiles too)     
-  llcontinue_clearsky = (kid_dv(i_prof) == ibset(0, ifail_clear)) .and. lerain_clearsky
-  if (kid_dv(i_prof) /= 0 .and. (.not. llcontinue_clearsky) ) cycle 
+  LLCONTINUE_CLEARSKY = (KID_DV(I_PROF) == IBSET(0, IFAIL_CLEAR)) .AND. LERAIN_CLEARSKY
+  IF (KID_DV(I_PROF) /= 0 .AND. (.NOT. LLCONTINUE_CLEARSKY) ) CYCLE 
 
   ! Only do a retrieval on the first guess trajectory
-  if (nuptra /= 0 ) cycle
+  IF (NUPTRA /= 0 ) CYCLE
 
   !----------------------------------------------------------------------------
   ! 2.0 1D-Var retrieval
   !----------------------------------------------------------------------------
 
   ! Deallocate all the relevant variables if their size has changed
-  if (llxz_allocated) then
-    if (size(z1d_x_fg) /= i1d_x) then
-      deallocate (zxn, zdj, zrz, iz)    
-      deallocate (zz1d_x_fg, z1d_x_fg, z1d_x_sigb, z1d_x_an, z1d_x_xt, z1d_x_tl)
-      deallocate (zz1d_x, zz1d_x_xt, zwork, z1d_xt_tl)
-      deallocate (z1d_dj_ox, z1d_a_b, z1d_a_o, z1d_a, zz1d_b, z1d_x_xt_an)
-      deallocate (z1d_b, z1d_b_packed, z1d_b_eval, z1d_b_evec, zz1d_b_eval, zz1d_b_evec)
-      deallocate (zidentity)
-      llxz_allocated = .FALSE.
-    endif
-  endif            
-  if (lly_allocated) then
-    if (size(z1d_y) /= i1d_y) then 
-      deallocate (z1d_y, z1d_y_an, z1d_y_fg, z1d_y_lin, z1d_r, z1d_r_inv, zz1d_y, z1d_hbht, z1d_dj_o)
-      lly_allocated = .FALSE.
-   endif
-  endif            
-  if (llxy_allocated) then 
-    if ((size(z1d_ht,1) /= i1d_x)  .OR.  (size(z1d_ht,2) /= i1d_y)) then
-      deallocate(z1d_ht)
-      llxy_allocated = .FALSE.
-    endif
-  endif
+  IF (LLXZ_ALLOCATED) THEN
+    IF (SIZE(Z1D_X_FG) /= I1D_X) THEN
+      DEALLOCATE (ZXN, ZDJ, ZRZ, IZ)    
+      DEALLOCATE (ZZ1D_X_FG, Z1D_X_FG, Z1D_X_SIGB, Z1D_X_AN, Z1D_X_XT, Z1D_X_TL)
+      DEALLOCATE (ZZ1D_X, ZZ1D_X_XT, ZWORK, Z1D_XT_TL)
+      DEALLOCATE (Z1D_DJ_OX, Z1D_A_B, Z1D_A_O, Z1D_A, ZZ1D_B, Z1D_X_XT_AN)
+      DEALLOCATE (Z1D_B, Z1D_B_PACKED, Z1D_B_EVAL, Z1D_B_EVEC, ZZ1D_B_EVAL, ZZ1D_B_EVEC)
+      DEALLOCATE (ZIDENTITY)
+      LLXZ_ALLOCATED = .FALSE.
+    ENDIF
+  ENDIF            
+  IF (LLY_ALLOCATED) THEN
+    IF (SIZE(Z1D_Y) /= I1D_Y) THEN 
+      DEALLOCATE (Z1D_Y, Z1D_Y_AN, Z1D_Y_FG, Z1D_Y_LIN, Z1D_R, Z1D_R_INV, ZZ1D_Y, Z1D_HBHT, Z1D_DJ_O)
+      LLY_ALLOCATED = .FALSE.
+   ENDIF
+  ENDIF            
+  IF (LLXY_ALLOCATED) THEN 
+    IF ((SIZE(Z1D_HT,1) /= I1D_X)  .OR.  (SIZE(Z1D_HT,2) /= I1D_Y)) THEN
+      DEALLOCATE(Z1D_HT)
+      LLXY_ALLOCATED = .FALSE.
+    ENDIF
+  ENDIF
       
   !* Allocate 1D-Var OBS arrays
-  i_work = i1d_x * 64
-  j_work = i1d_x * 10      
-  if (.not. llxz_allocated) then
-    allocate (zwork      (i_work))   
-    allocate (z1d_x_fg   (i1d_x))
-    allocate (z1d_x_sigb (i1d_x))
-    allocate (zz1d_x_fg  (i1d_x))
-    allocate (z1d_x_an   (i1d_x))
-    allocate (z1d_x_tl   (i1d_x))
-    allocate (z1d_xt_tl  (i1d_z))
-    allocate (z1d_x_xt   (i1d_z))
-    allocate (z1d_b        (i1d_x,i1d_x)) 
-    allocate (z1d_b_packed (i1d_x*(i1d_x+1)/2))
-    allocate (z1d_b_eval   (i1d_x))
-    allocate (z1d_b_evec   (i1d_x,i1d_x))
-    allocate (zz1d_b_eval  (i1d_x))
-    allocate (zz1d_b_evec  (i1d_x,i1d_x))
-    allocate (zxn (i1d_x))
-    allocate (zdj (i1d_x))
-    allocate (zrz (j_work))
-    allocate (iz (5))
-    allocate (zz1d_x    (inumb,i1d_x))
-    allocate (z1d_x_xt_an (i1d_z))
-    allocate (zz1d_b      (i1d_x,i1d_x))
-    allocate (z1d_a       (i1d_x,i1d_x))
-    allocate (z1d_a_b     (i1d_x,i1d_x))
-    allocate (z1d_a_o     (i1d_x,i1d_x))
-    allocate (z1d_dj_ox   (inumb,i1d_x))
-    allocate (zz1d_x_xt (inumb,i1d_z)) 
-    allocate (zidentity   (i1d_x,i1d_x))
-    llxz_allocated = .TRUE.
-  endif        
-  if (.NOT. lly_allocated) then 
-    allocate (z1d_y      (i1d_y))
-    allocate (z1d_y_fg   (i1d_y))
-    allocate (z1d_y_an   (i1d_y))
-    allocate (z1d_y_lin  (i1d_y))
-    allocate (z1d_r      (i1d_y,i1d_y))
-    allocate (z1d_r_inv  (i1d_y,i1d_y))
-    allocate (zz1d_y     (inumb,i1d_y))
-    allocate (z1d_hbht   (i1d_y,i1d_y))   
-    allocate (z1d_dj_o   (inumb,i1d_y))
-    lly_allocated = .TRUE.
-  endif
-  if (.NOT. llxy_allocated) then 
-    allocate(z1d_ht(i1d_x,i1d_y))
-    llxy_allocated = .TRUE.
-  endif
+  I_WORK = I1D_X * 64
+  J_WORK = I1D_X * 10      
+  IF (.NOT. LLXZ_ALLOCATED) THEN
+    ALLOCATE (ZWORK      (I_WORK))   
+    ALLOCATE (Z1D_X_FG   (I1D_X))
+    ALLOCATE (Z1D_X_SIGB (I1D_X))
+    ALLOCATE (ZZ1D_X_FG  (I1D_X))
+    ALLOCATE (Z1D_X_AN   (I1D_X))
+    ALLOCATE (Z1D_X_TL   (I1D_X))
+    ALLOCATE (Z1D_XT_TL  (I1D_Z))
+    ALLOCATE (Z1D_X_XT   (I1D_Z))
+    ALLOCATE (Z1D_B        (I1D_X,I1D_X)) 
+    ALLOCATE (Z1D_B_PACKED (I1D_X*(I1D_X+1)/2))
+    ALLOCATE (Z1D_B_EVAL   (I1D_X))
+    ALLOCATE (Z1D_B_EVEC   (I1D_X,I1D_X))
+    ALLOCATE (ZZ1D_B_EVAL  (I1D_X))
+    ALLOCATE (ZZ1D_B_EVEC  (I1D_X,I1D_X))
+    ALLOCATE (ZXN (I1D_X))
+    ALLOCATE (ZDJ (I1D_X))
+    ALLOCATE (ZRZ (J_WORK))
+    ALLOCATE (IZ (5))
+    ALLOCATE (ZZ1D_X    (INUMB,I1D_X))
+    ALLOCATE (Z1D_X_XT_AN (I1D_Z))
+    ALLOCATE (ZZ1D_B      (I1D_X,I1D_X))
+    ALLOCATE (Z1D_A       (I1D_X,I1D_X))
+    ALLOCATE (Z1D_A_B     (I1D_X,I1D_X))
+    ALLOCATE (Z1D_A_O     (I1D_X,I1D_X))
+    ALLOCATE (Z1D_DJ_OX   (INUMB,I1D_X))
+    ALLOCATE (ZZ1D_X_XT (INUMB,I1D_Z)) 
+    ALLOCATE (ZIDENTITY   (I1D_X,I1D_X))
+    LLXZ_ALLOCATED = .TRUE.
+  ENDIF        
+  IF (.NOT. LLY_ALLOCATED) THEN 
+    ALLOCATE (Z1D_Y      (I1D_Y))
+    ALLOCATE (Z1D_Y_FG   (I1D_Y))
+    ALLOCATE (Z1D_Y_AN   (I1D_Y))
+    ALLOCATE (Z1D_Y_LIN  (I1D_Y))
+    ALLOCATE (Z1D_R      (I1D_Y,I1D_Y))
+    ALLOCATE (Z1D_R_INV  (I1D_Y,I1D_Y))
+    ALLOCATE (ZZ1D_Y     (INUMB,I1D_Y))
+    ALLOCATE (Z1D_HBHT   (I1D_Y,I1D_Y))   
+    ALLOCATE (Z1D_DJ_O   (INUMB,I1D_Y))
+    LLY_ALLOCATED = .TRUE.
+  ENDIF
+  IF (.NOT. LLXY_ALLOCATED) THEN 
+    ALLOCATE(Z1D_HT(I1D_X,I1D_Y))
+    LLXY_ALLOCATED = .TRUE.
+  ENDIF
              
-  ifail = 0
+  IFAIL = 0
            
   !* set control variables + extra fields common to both land and ocean retrievals
-  z1d_x_fg (         1:  nflevg) = zt        (i_prof,1:nflevg)
-  z1d_x_fg (  nflevg+1:2*nflevg) = zq        (i_prof,1:nflevg)
-  z1d_x_fg (2*nflevg+1         ) = pu_10m_fg (i_prof)
-  z1d_x_fg (2*nflevg+2         ) = pv_10m_fg (i_prof)
+  Z1D_X_FG (         1:  NFLEVG) = ZT        (I_PROF,1:NFLEVG)
+  Z1D_X_FG (  NFLEVG+1:2*NFLEVG) = ZQ        (I_PROF,1:NFLEVG)
+  Z1D_X_FG (2*NFLEVG+1         ) = PU_10M_FG (I_PROF)
+  Z1D_X_FG (2*NFLEVG+2         ) = PV_10M_FG (I_PROF)
               
-  z1d_x_xt (         1:  nflevg) = pten_t    (i_prof,1:nflevg)
-  z1d_x_xt (  nflevg+1:2*nflevg) = pten_q    (i_prof,1:nflevg)
-  z1d_x_xt (7*nflevg+1         ) = pt_2m     (i_prof)
-  z1d_x_xt (7*nflevg+2         ) = pq_2m     (i_prof)
-  z1d_x_xt (7*nflevg+3         ) = ptd_2m    (i_prof)
-  z1d_x_xt (7*nflevg+4         ) = pu_star   (i_prof)
-  z1d_x_xt (7*nflevg+5         ) = pv_star   (i_prof)
-  z1d_x_xt (7*nflevg+6         ) = psh_sfc   (i_prof)
-  z1d_x_xt (7*nflevg+7         ) = plh_sfc   (i_prof)
-  z1d_x_xt (7*nflevg+8         ) = pland_sea (i_prof)
-  z1d_x_xt (7*nflevg+9         ) = p_sfc     (i_prof)
-  z1d_x_xt (7*nflevg+10        ) = pt_sfc    (i_prof) ! only used by ocean pixels, but always put it in
+  Z1D_X_XT (         1:  NFLEVG) = PTEN_T    (I_PROF,1:NFLEVG)
+  Z1D_X_XT (  NFLEVG+1:2*NFLEVG) = PTEN_Q    (I_PROF,1:NFLEVG)
+  Z1D_X_XT (7*NFLEVG+1         ) = PT_2M     (I_PROF)
+  Z1D_X_XT (7*NFLEVG+2         ) = PQ_2M     (I_PROF)
+  Z1D_X_XT (7*NFLEVG+3         ) = PTD_2M    (I_PROF)
+  Z1D_X_XT (7*NFLEVG+4         ) = PU_STAR   (I_PROF)
+  Z1D_X_XT (7*NFLEVG+5         ) = PV_STAR   (I_PROF)
+  Z1D_X_XT (7*NFLEVG+6         ) = PSH_SFC   (I_PROF)
+  Z1D_X_XT (7*NFLEVG+7         ) = PLH_SFC   (I_PROF)
+  Z1D_X_XT (7*NFLEVG+8         ) = PLAND_SEA (I_PROF)
+  Z1D_X_XT (7*NFLEVG+9         ) = P_SFC     (I_PROF)
+  Z1D_X_XT (7*NFLEVG+10        ) = PT_SFC    (I_PROF) ! only used by ocean pixels, but always put it in
  
   !* Use zenith angle if supplied, else a known fixed value for this satellite     
-  if (pzen_obs(i_prof) >= 0.0_JPRB) then
-    z1d_x_xt(7*nflevg+13) = pzen_obs(i_prof)
-  else
-    z1d_x_xt(7*nflevg+13) = onedvar_id(isat) % zenangle
-  endif
+  IF (PZEN_OBS(I_PROF) >= 0.0_JPRB) THEN
+    Z1D_X_XT(7*NFLEVG+13) = PZEN_OBS(I_PROF)
+  ELSE
+    Z1D_X_XT(7*NFLEVG+13) = ONEDVAR_ID(ISAT) % ZENANGLE
+  ENDIF
 
   ! Latitude, converted into degrees
-  z1d_x_xt (7*nflevg+14        ) = zlat_obs_rad * 180.0_JPRB / rpi
+  Z1D_X_XT (7*NFLEVG+14        ) = ZLAT_OBS_RAD * 180.0_JPRB / RPI
       
   !* set observations, inverse of observation error covariance matrix (diagonal)
-  z1d_r     (:,:) = 0.0_JPRB
-  z1d_r_inv (:,:) = 0.0_JPRB
+  Z1D_R     (:,:) = 0.0_JPRB
+  Z1D_R_INV (:,:) = 0.0_JPRB
 
-  do iy = 1, i1d_y
-    z1d_y (iy)    = ptb_obs (i_prof,iy) - ptb_bi (i_prof,iy)
-    z1d_y_fg (iy) = ptb_fg (i_prof,iy)
-    z1d_r (iy,iy) = onedvar_id(isat)%robs_err(iy) ** 2.0_JPRB
-    z1d_r_inv (iy,iy) = 1.0_JPRB / z1d_r (iy,iy)
-  enddo
+  DO IY = 1, I1D_Y
+    Z1D_Y (IY)    = PTB_OBS (I_PROF,IY) - PTB_BI (I_PROF,IY)
+    Z1D_Y_FG (IY) = PTB_FG (I_PROF,IY)
+    Z1D_R (IY,IY) = ONEDVAR_ID(ISAT)%ROBS_ERR(IY) ** 2.0_JPRB
+    Z1D_R_INV (IY,IY) = 1.0_JPRB / Z1D_R (IY,IY)
+  ENDDO
              
   !* background error covariance matrix 
-  call onedvar_get_bgsig (p_sfc (i_prof), zlat_obs_rad, zlon_obs_rad, zsig_t, zsig_q)
+  CALL ONEDVAR_GET_BGSIG(YDVAB,YDGEOMETRY%YRDIMV,P_SFC (I_PROF), ZLAT_OBS_RAD, ZLON_OBS_RAD, ZSIG_T, ZSIG_Q)
 
-  z1d_b (:,:) = 0.0_JPRB
+  Z1D_B (:,:) = 0.0_JPRB
 
-  do i_lev = 1, nflevg
-    do j_lev = 1, nflevg   
-      z1d_b (       i_lev,       j_lev) = rcor_t (i_lev,j_lev) * zsig_t (i_lev) * zsig_t (j_lev)
-      z1d_b (nflevg+i_lev,nflevg+j_lev) = rcor_q (i_lev,j_lev) * zsig_q (i_lev) * zsig_q (j_lev)
-    enddo
-    z1d_x_sigb (i_lev)        = zsig_t (i_lev)
-    z1d_x_sigb (i_lev+nflevg) = zsig_q (i_lev)
-  enddo
+  DO I_LEV = 1, NFLEVG
+    DO J_LEV = 1, NFLEVG   
+      Z1D_B (       I_LEV,       J_LEV) = RCOR_T (I_LEV,J_LEV) * ZSIG_T (I_LEV) * ZSIG_T (J_LEV)
+      Z1D_B (NFLEVG+I_LEV,NFLEVG+J_LEV) = RCOR_Q (I_LEV,J_LEV) * ZSIG_Q (I_LEV) * ZSIG_Q (J_LEV)
+    ENDDO
+    Z1D_X_SIGB (I_LEV)        = ZSIG_T (I_LEV)
+    Z1D_X_SIGB (I_LEV+NFLEVG) = ZSIG_Q (I_LEV)
+  ENDDO
 
-  z1d_b (2*nflevg+1,2*nflevg+1) = rsig_uv10 * rsig_uv10 ! 10m wind BG errors
-  z1d_b (2*nflevg+2,2*nflevg+2) = rsig_uv10 * rsig_uv10
-  z1d_x_sigb (2*nflevg+1)       = rsig_uv10 
-  z1d_x_sigb (2*nflevg+2)       = rsig_uv10 
+  Z1D_B (2*NFLEVG+1,2*NFLEVG+1) = RSIG_UV10 * RSIG_UV10 ! 10m wind BG errors
+  Z1D_B (2*NFLEVG+2,2*NFLEVG+2) = RSIG_UV10 * RSIG_UV10
+  Z1D_X_SIGB (2*NFLEVG+1)       = RSIG_UV10 
+  Z1D_X_SIGB (2*NFLEVG+2)       = RSIG_UV10 
 
-  zz1d_b_evec (:,:) = z1d_b (:,:)
-  zz1d_b      (:,:) = z1d_b (:,:)
+  ZZ1D_B_EVEC (:,:) = Z1D_B (:,:)
+  ZZ1D_B      (:,:) = Z1D_B (:,:)
 
-  zidentity(:,:) = 0.0_jprb
-  if (ll_essl) then 
+  ZIDENTITY(:,:) = 0.0_JPRB
+  IF (LL_ESSL) THEN 
 
     ! Convert B to lower-packed storage
-    ixx = 0
-    do jx = 1, i1d_x
-      do ix = jx, i1d_x
-        ixx=ixx+1
-        z1d_b_packed(ixx)=z1d_b(ix,jx)
-      enddo
-    enddo
+    IXX = 0
+    DO JX = 1, I1D_X
+      DO IX = JX, I1D_X
+        IXX=IXX+1
+        Z1D_B_PACKED(IXX)=Z1D_B(IX,JX)
+      ENDDO
+    ENDDO
 
     ! ESSL library: eigenvectors of a symmetric matrix 
-    iopt = 1
-    call dspev (iopt, z1d_b_packed, z1d_b_eval, z1d_b_evec, i1d_x, i1d_x, zwork, i_work)
+    IOPT = 1
+    CALL DSPEV (IOPT, Z1D_B_PACKED, Z1D_B_EVAL, Z1D_B_EVEC, I1D_X, I1D_X, ZWORK, I_WORK)
 
-    do ix = 1, i1d_x
-      z1d_b_eval (ix) = max (z1d_b_eval (ix), 1.0E-12_JPRB)
-      zidentity(ix,ix) = 1.0_jprb
-    enddo
+    DO IX = 1, I1D_X
+      Z1D_B_EVAL (IX) = MAX (Z1D_B_EVAL (IX), 1.0E-12_JPRB)
+      ZIDENTITY(IX,IX) = 1.0_JPRB
+    ENDDO
 
-  else      
+  ELSE      
     !* Eigenvectors/-values
 !$OMP CRITICAL
-    call dsyev ('V', 'U', i1d_x, zz1d_b_evec, i1d_x, zz1d_b_eval, zwork, i_work, info)
+    CALL DSYEV ('V', 'U', I1D_X, ZZ1D_B_EVEC, I1D_X, ZZ1D_B_EVAL, ZWORK, I_WORK, INFO)
 !$OMP END CRITICAL
-    if (info /= 0) write (nulerr,*) 'DSYEV Problem: onedvar_raintb', info
-    z1d_b_evec(:,:) = zz1d_b_evec(:,:)
-    z1d_b_eval = zz1d_b_eval(:)
+    IF (INFO /= 0) WRITE (NULERR,*) 'DSYEV Problem: onedvar_raintb', INFO
+    Z1D_B_EVEC(:,:) = ZZ1D_B_EVEC(:,:)
+    Z1D_B_EVAL = ZZ1D_B_EVAL(:)
 
-    do ix = 1, i1d_x
-      z1d_b_eval (ix) = max (z1d_b_eval (ix), 1.0E-10_JPRB)
-      zidentity(ix, ix) = 1.0_jprb
-    enddo
-  endif
+    DO IX = 1, I1D_X
+      Z1D_B_EVAL (IX) = MAX (Z1D_B_EVAL (IX), 1.0E-10_JPRB)
+      ZIDENTITY(IX, IX) = 1.0_JPRB
+    ENDDO
+  ENDIF
       
   !     Eigenvalues Test
-  zxn = sum(abs(matmul(z1d_b_evec, transpose(z1d_b_evec)) - zidentity),1)
-  if (sum(zxn) > 1e-6_jprb) write(nulerr,*) &
-   &  'onedvar_raintb: Eigenvector Test FAILED! Sum = ', sum(zxn)
+  ZXN = SUM(ABS(MATMUL(Z1D_B_EVEC, TRANSPOSE(Z1D_B_EVEC)) - ZIDENTITY),1)
+  IF (SUM(ZXN) > 1E-6_JPRB) WRITE(NULERR,*)&
+   &  'onedvar_raintb: Eigenvector Test FAILED! Sum = ', SUM(ZXN)
 
   !* 1D-Var
-  z1d_x_an (1:i1d_x) = z1d_x_fg (1:i1d_x)
+  Z1D_X_AN (1:I1D_X) = Z1D_X_FG (1:I1D_X)
                                
   !* 1st dJ at FG, ie x=x_fg       
-  zxn   (:) = 0.0_JPRB
-  zdj   (:) = 0.0_JPRB
-  zxj_o (:) = 0.0_JPRB
-  zxj_b (:) = 0.0_JPRB
-  i_iter = 0
+  ZXN   (:) = 0.0_JPRB
+  ZDJ   (:) = 0.0_JPRB
+  ZXJ_O (:) = 0.0_JPRB
+  ZXJ_B (:) = 0.0_JPRB
+  I_ITER = 0
 
-  call onedvar_simul (isat, i1d_x, i1d_y, i1d_z, n_max, inumb, istglo, &
-   &  zxn                 , &
-   &  z1d_x_fg            , &
-   &  z1d_x_xt            , &
-   &  z1d_b_evec          , &
-   &  z1d_b_eval          , &
-   &  z1d_x_sigb          , &
-   &  z1d_y               , &     
-   &  z1d_r_inv           , &
-   &  i_iter              , &
-   &  zxj_o               , &
-   &  zxj_b               , &
-   &  zdj                 , &
-   &  ifail)
+  CALL ONEDVAR_SIMUL(YDVAB,YDGEOMETRY%YRDIMV,ISAT, I1D_X, I1D_Y, I1D_Z, N_MAX, INUMB, ISTGLO,&
+   &  ZXN                 ,&
+   &  Z1D_X_FG            ,&
+   &  Z1D_X_XT            ,&
+   &  Z1D_B_EVEC          ,&
+   &  Z1D_B_EVAL          ,&
+   &  Z1D_X_SIGB          ,&
+   &  Z1D_Y               ,&
+   &  Z1D_R_INV           ,&
+   &  I_ITER              ,&
+   &  ZXJ_O               ,&
+   &  ZXJ_B               ,&
+   &  ZDJ                 ,&
+   &  IFAIL)
 
-  zxj_s = zxj_b (0) + zxj_o (0)       
+  ZXJ_S = ZXJ_B (0) + ZXJ_O (0)       
 
   !* Minimization
-  zxj_e    = 0.0_JPRB
-  zdxn_min = 1.0e-20_JPRB 
-  zdj_1    = 0.1_JPRB * zxj_s
-  zeps_g   = rconvergence
-  i_iter   = n_max - 1
-  i_simul  = n_max - 1
+  ZXJ_E    = 0.0_JPRB
+  ZDXN_MIN = 1.0E-20_JPRB 
+  ZDJ_1    = 0.1_JPRB * ZXJ_S
+  ZEPS_G   = RCONVERGENCE
+  I_ITER   = N_MAX - 1
+  I_SIMUL  = N_MAX - 1
 
-  zz1d_x_fg (:) = z1d_x_fg (:) ! changed in m1qn3_1dv
+  ZZ1D_X_FG (:) = Z1D_X_FG (:) ! changed in m1qn3_1dv
 
-  iminim_mode = n_mode ! On output, this becomes a return status code 
+  IMINIM_MODE = N_MODE ! On output, this becomes a return status code 
 
-  call m1qn3_1dv (isat, i1d_x, i1d_y, i1d_z, n_max, inumb, istglo, &
-   &  zz1d_x_fg          , &
-   &  z1d_x_xt           , &
-   &  z1d_b_evec         , &
-   &  z1d_b_eval         , &
-   &  z1d_x_sigb          , &
-   &  z1d_y              , &     
-   &  z1d_r_inv          , &     
-   &  zxj_o              , &
-   &  zxj_b              , &
-   &  euclid_1dv, ctonb_1dv, ctcab_1dv , &       
-   &  i1d_x              , &
-   &  zxn                , &
-   &  zxj_s              , &
-   &  zdj                , &
-   &  zdxn_min           , &
-   &  zdj_1              , &
-   &  zeps_g             , &
-   &  i_print            , &
-   &  nulerr             , &
-   &  iminim_mode         , &
-   &  i_iter             , &
-   &  i_simul            , &
-   &  iz                 , &
-   &  zrz                , &
-   &  j_work             , &
-   &  ifail)
+  CALL M1QN3_1DV(YDVAB,YDGEOMETRY%YRDIMV,ISAT, I1D_X, I1D_Y, I1D_Z, N_MAX, INUMB, ISTGLO,&
+   &  ZZ1D_X_FG          ,&
+   &  Z1D_X_XT           ,&
+   &  Z1D_B_EVEC         ,&
+   &  Z1D_B_EVAL         ,&
+   &  Z1D_X_SIGB          ,&
+   &  Z1D_Y              ,&
+   &  Z1D_R_INV          ,&
+   &  ZXJ_O              ,&
+   &  ZXJ_B              ,&
+   &  EUCLID_1DV, CTONB_1DV, CTCAB_1DV ,&
+   &  I1D_X              ,&
+   &  ZXN                ,&
+   &  ZXJ_S              ,&
+   &  ZDJ                ,&
+   &  ZDXN_MIN           ,&
+   &  ZDJ_1              ,&
+   &  ZEPS_G             ,&
+   &  I_PRINT            ,&
+   &  NULERR             ,&
+   &  IMINIM_MODE         ,&
+   &  I_ITER             ,&
+   &  I_SIMUL            ,&
+   &  IZ                 ,&
+   &  ZRZ                ,&
+   &  J_WORK             ,&
+   &  IFAIL)
 
   !----------------------------------------------------------------------------
   ! 3.0 Post-retrieval screening and output processing
   !----------------------------------------------------------------------------
 
-  if (i_iter == 0) ifail = ibset (ifail, ifail_no_iterations)       
+  IF (I_ITER == 0) IFAIL = IBSET (IFAIL, IFAIL_NO_ITERATIONS)       
 
-  if (ifail == 0) then     
+  IF (IFAIL == 0) THEN     
 
     !* Only accept solutions where minimisation has converged (1) or the
     !* maximum number of simulations or iterations has been reached (4,5)
-    if (iminim_mode /= 1 .and. iminim_mode /= 4 .and. iminim_mode /= 5) then
-      ifail = ibset (ifail, ifail_minim_failed) 
-    endif      
+    IF (IMINIM_MODE /= 1 .AND. IMINIM_MODE /= 4 .AND. IMINIM_MODE /= 5) THEN
+      IFAIL = IBSET (IFAIL, IFAIL_MINIM_FAILED) 
+    ENDIF      
                                   
     !* Exclude profiles which have not sufficiently converged (test of cost
     !* function gradient)
-    if (zeps_g > repsg_max) then
-      ifail = ibset (ifail, ifail_no_convergence)   
-    endif    
+    IF (ZEPS_G > REPSG_MAX) THEN
+      IFAIL = IBSET (IFAIL, IFAIL_NO_CONVERGENCE)   
+    ENDIF    
                                                                       
     !* zxn -> x
-    z1d_x_an (:) = 0.0_JPRB
-    do ix = 1, i1d_x
-      do jx = 1, i1d_x
-        z1d_x_an (ix) = z1d_x_an (ix) + &
-          & sqrt (z1d_b_eval (jx)) * z1d_b_evec (ix,jx) * zxn (jx)
-      enddo
-    enddo
+    Z1D_X_AN (:) = 0.0_JPRB
+    DO IX = 1, I1D_X
+      DO JX = 1, I1D_X
+        Z1D_X_AN (IX) = Z1D_X_AN (IX) +&
+          & SQRT (Z1D_B_EVAL (JX)) * Z1D_B_EVEC (IX,JX) * ZXN (JX)
+      ENDDO
+    ENDDO
 
-    z1d_x_an (:) = z1d_x_an (:) + z1d_x_fg (:)
+    Z1D_X_AN (:) = Z1D_X_AN (:) + Z1D_X_FG (:)
 
     !* remove any negative or very small humidities
-    do ix = nflevg+1, nflevg*2 
-      if (z1d_x_an (ix) < rq_min) then
-        z1d_x_an (ix) = rq_min
-      endif
-    enddo         
+    DO IX = NFLEVG+1, NFLEVG*2 
+      IF (Z1D_X_AN (IX) < RQ_MIN) THEN
+        Z1D_X_AN (IX) = RQ_MIN
+      ENDIF
+    ENDDO         
                       
     !* observation operator: AN 
-    zz1d_x    (inumb,:) = z1d_x_an (:)
-    zz1d_x_xt (inumb,:) = z1d_x_xt (:)
+    ZZ1D_X    (INUMB,:) = Z1D_X_AN (:)
+    ZZ1D_X_XT (INUMB,:) = Z1D_X_XT (:)
 
-    call onedvar_obsop (isat, inumb, i1d_x, i1d_y, i1d_z, zz1d_x, zz1d_x_xt, zz1d_y)     
+    CALL ONEDVAR_OBSOP(YDVAB,YDGEOMETRY%YRDIMV,ISAT, INUMB, I1D_X, I1D_Y, I1D_Z, ZZ1D_X, ZZ1D_X_XT, ZZ1D_Y)
 
-    z1d_x_xt_an (:) = zz1d_x_xt (inumb,:)
-    z1d_y_an    (:) = zz1d_y    (inumb,:)
+    Z1D_X_XT_AN (:) = ZZ1D_X_XT (INUMB,:)
+    Z1D_Y_AN    (:) = ZZ1D_Y    (INUMB,:)
 
     !* check that total cost-function decreased   
-    if (i_iter > 0) then     
-       zxj_s = zxj_b (         0) + zxj_o (         0)         
-       zxj_e = zxj_b (i_iter - 1) + zxj_o (i_iter - 1)         
-    endif    
+    IF (I_ITER > 0) THEN     
+       ZXJ_S = ZXJ_B (         0) + ZXJ_O (         0)         
+       ZXJ_E = ZXJ_B (I_ITER - 1) + ZXJ_O (I_ITER - 1)         
+    ENDIF    
 
-    if (zxj_e > zxj_s) ifail = ibset (ifail, ifail_cost_function)     
+    IF (ZXJ_E > ZXJ_S) IFAIL = IBSET (IFAIL, IFAIL_COST_FUNCTION)     
      
     !* check Tb departures
-    zdtb_norm = 0.0
-    do jy = 1, i1d_y
-      if (onedvar_id(isat)%robs_err(jy) < rlimit_err) zdtb_norm = zdtb_norm + &
-        & abs (z1d_y_an (jy) - z1d_y (jy)) / (3.0_JPRB * sqrt( z1d_r (jy,jy)))
-    enddo
+    ZDTB_NORM = 0.0
+    DO JY = 1, I1D_Y
+      IF (ONEDVAR_ID(ISAT)%ROBS_ERR(JY) < RLIMIT_ERR) ZDTB_NORM = ZDTB_NORM +&
+        & ABS (Z1D_Y_AN (JY) - Z1D_Y (JY)) / (3.0_JPRB * SQRT( Z1D_R (JY,JY)))
+    ENDDO
 
-    if (zdtb_norm / i1d_y > 1.0_JPRB) ifail = ibset (ifail, ifail_tb_increment) 
+    IF (ZDTB_NORM / I1D_Y > 1.0_JPRB) IFAIL = IBSET (IFAIL, IFAIL_TB_INCREMENT) 
 
     !* Check for AN departures that are significantly larger than FG departures
-    ll_depar = .false.
-    do jy = 1, i1d_y
-      zan_dep_growth = (abs (z1d_y_an (jy) - z1d_y (jy)) - &
-      & abs (z1d_y_fg (jy) - z1d_y (jy))) / sqrt( z1d_r (jy,jy))  
-      ll_depar = ll_depar .or. (zan_dep_growth > rlimit_an_dep)
-    enddo
+    LL_DEPAR = .FALSE.
+    DO JY = 1, I1D_Y
+      ZAN_DEP_GROWTH = (ABS (Z1D_Y_AN (JY) - Z1D_Y (JY)) -&
+      & ABS (Z1D_Y_FG (JY) - Z1D_Y (JY))) / SQRT( Z1D_R (JY,JY))  
+      LL_DEPAR = LL_DEPAR .OR. (ZAN_DEP_GROWTH > RLIMIT_AN_DEP)
+    ENDDO
 
-    if (ll_depar) ifail = ibset (ifail, ifail_an_tb_depar)
+    IF (LL_DEPAR) IFAIL = IBSET (IFAIL, IFAIL_AN_TB_DEPAR)
 
     !* integrate TCWV in kg/m2, check increment
-    ptcwv_an (i_prof) = 0.0_JPRB
-    do j_lev = 1, nflevg
-      zdp (j_lev) = (zph_fg (i_prof,j_lev+1) - zph_fg (i_prof,j_lev)) / rg           
-      ptcwv_an (i_prof) = ptcwv_an (i_prof) + z1d_x_an (j_lev+nflevg) * zdp (j_lev)
-    enddo
+    PTCWV_AN (I_PROF) = 0.0_JPRB
+    DO J_LEV = 1, NFLEVG
+      ZDP (J_LEV) = (ZPH_FG (I_PROF,J_LEV+1) - ZPH_FG (I_PROF,J_LEV)) / RG           
+      PTCWV_AN (I_PROF) = PTCWV_AN (I_PROF) + Z1D_X_AN (J_LEV+NFLEVG) * ZDP (J_LEV)
+    ENDDO
 
-    if (abs (ptcwv_an (i_prof) - ptcwv_fg (i_prof)) / ptcwv_fg (i_prof) > rlimit_inc) &
-    &  ifail = ibset (ifail, ifail_tcwv_increment)
+    IF (ABS (PTCWV_AN (I_PROF) - PTCWV_FG (I_PROF)) / PTCWV_FG (I_PROF) > RLIMIT_INC)&
+    &  IFAIL = IBSET (IFAIL, IFAIL_TCWV_INCREMENT)
 
     !* output (observations with succesful minimisation)
-    pt_an  (i_prof,1:nflevg) = zz1d_x    (inumb,         1:  nflevg)
-    pq_an  (i_prof,1:nflevg) = zz1d_x    (inumb,  nflevg+1:2*nflevg)      
-    pu_10m_an (i_prof)       = zz1d_x (inumb, 2*nflevg+1) ! u10 Analysis
-    pv_10m_an (i_prof)       = zz1d_x (inumb, 2*nflevg+2) ! v10 Analysis
-    prr_an (i_prof,1:nflevg) = zz1d_x_xt (inumb,2*nflevg+1:3*nflevg)
-    prs_an (i_prof,1:nflevg) = zz1d_x_xt (inumb,3*nflevg+1:4*nflevg) 
-    prl_an (i_prof,1:nflevg) = zz1d_x_xt (inumb,4*nflevg+1:5*nflevg)
-    pri_an (i_prof,1:nflevg) = zz1d_x_xt (inumb,5*nflevg+1:6*nflevg)
-    prc_an (i_prof,1:nflevg) = zz1d_x_xt (inumb,6*nflevg+1:7*nflevg)
+    PT_AN  (I_PROF,1:NFLEVG) = ZZ1D_X    (INUMB,         1:  NFLEVG)
+    PQ_AN  (I_PROF,1:NFLEVG) = ZZ1D_X    (INUMB,  NFLEVG+1:2*NFLEVG)      
+    PU_10M_AN (I_PROF)       = ZZ1D_X (INUMB, 2*NFLEVG+1) ! u10 Analysis
+    PV_10M_AN (I_PROF)       = ZZ1D_X (INUMB, 2*NFLEVG+2) ! v10 Analysis
+    PRR_AN (I_PROF,1:NFLEVG) = ZZ1D_X_XT (INUMB,2*NFLEVG+1:3*NFLEVG)
+    PRS_AN (I_PROF,1:NFLEVG) = ZZ1D_X_XT (INUMB,3*NFLEVG+1:4*NFLEVG) 
+    PRL_AN (I_PROF,1:NFLEVG) = ZZ1D_X_XT (INUMB,4*NFLEVG+1:5*NFLEVG)
+    PRI_AN (I_PROF,1:NFLEVG) = ZZ1D_X_XT (INUMB,5*NFLEVG+1:6*NFLEVG)
+    PRC_AN (I_PROF,1:NFLEVG) = ZZ1D_X_XT (INUMB,6*NFLEVG+1:7*NFLEVG)
 
-    prst_an (i_prof) = zz1d_x_xt (inumb,7*nflevg+11)  
-    prco_an (i_prof) = zz1d_x_xt (inumb,7*nflevg+12)  
+    PRST_AN (I_PROF) = ZZ1D_X_XT (INUMB,7*NFLEVG+11)  
+    PRCO_AN (I_PROF) = ZZ1D_X_XT (INUMB,7*NFLEVG+12)  
 
-    do jy = 1, i1d_y  
-       ptb_an (i_prof,jy) = z1d_y_an (jy)
-       ptb_er (i_prof,jy) = onedvar_id(isat)%robs_err (jy)
-    enddo
+    DO JY = 1, I1D_Y  
+       PTB_AN (I_PROF,JY) = Z1D_Y_AN (JY)
+       PTB_ER (I_PROF,JY) = ONEDVAR_ID(ISAT)%ROBS_ERR (JY)
+    ENDDO
 
-    if (abs (zxj_e) > 1.0E-20_JPRB)  then
-        pco (i_prof) = zxj_s / zxj_e
-    else
-        pco (i_prof) = 1.0E-20_JPRB
-    endif
+    IF (ABS (ZXJ_E) > 1.0E-20_JPRB)  THEN
+        PCO (I_PROF) = ZXJ_S / ZXJ_E
+    ELSE
+        PCO (I_PROF) = 1.0E-20_JPRB
+    ENDIF
 
-  endif
+  ENDIF
   
-  if (ifail == 0) then
+  IF (IFAIL == 0) THEN
 
     ! 1dvar analysis diagnostics
-    call onedvar_diagnostics ( 1, 1, 1, &  
-      & p_sfc(i_prof), &             ! in: pressure @ sfc
-      & pt_an(i_prof,:), &           ! in: temperature
-      & pq_an(i_prof,:), &           ! in: spec. humidity
-      & prr_an(i_prof,:), &          ! in: rain
-      & prs_an(i_prof,:), &          ! in: snow
-      & prl_an(i_prof,:), &          ! in: cloud water
-      & pri_an(i_prof,:), &          ! in: cloud ice
-      & p1ddiag(i_prof,m_tcwv_an), & ! out: total column water vapour
-      & p1ddiag(i_prof,m_rwp_an), &  ! out: rain water path
-      & p1ddiag(i_prof,m_swp_an), &  ! out: snow water path
-      & p1ddiag(i_prof,m_cwp_an), &  ! out: cloud water path
-      & p1ddiag(i_prof,m_iwp_an), &  ! out: cloud ice water path
-      & p1ddiag(i_prof,m_ra_an), &   ! out: surface rain rate
-      & p1ddiag(i_prof,m_sn_an)  )   ! out: surface snow rate      
+    CALL ONEDVAR_DIAGNOSTICS(YDVAB,YDGEOMETRY%YRDIMV, 1, 1, 1,&
+      & P_SFC(I_PROF),&! in: pressure @ sfc
+      & PT_AN(I_PROF,:),&! in: temperature
+      & PQ_AN(I_PROF,:),&! in: spec. humidity
+      & PRR_AN(I_PROF,:),&! in: rain
+      & PRS_AN(I_PROF,:),&! in: snow
+      & PRL_AN(I_PROF,:),&! in: cloud water
+      & PRI_AN(I_PROF,:),&! in: cloud ice
+      & P1DDIAG(I_PROF,M_TCWV_AN),&! out: total column water vapour
+      & P1DDIAG(I_PROF,M_RWP_AN),&! out: rain water path
+      & P1DDIAG(I_PROF,M_SWP_AN),&! out: snow water path
+      & P1DDIAG(I_PROF,M_CWP_AN),&! out: cloud water path
+      & P1DDIAG(I_PROF,M_IWP_AN),&! out: cloud ice water path
+      & P1DDIAG(I_PROF,M_RA_AN),&! out: surface rain rate
+      & P1DDIAG(I_PROF,M_SN_AN)  )
 
-  endif
+  ENDIF
       
   !* output (all observations that we attempted a retrieval on)           
-  kit_dv (i_prof) = i_iter    
-  kis_dv (i_prof) = i_simul 
-  pepsg (i_prof)  = zeps_g   
-  kim_dv (i_prof) = iminim_mode 
-  kid_dv (i_prof) = ior(kid_dv(i_prof), ifail) ! Retains any existing flags     
+  KIT_DV (I_PROF) = I_ITER    
+  KIS_DV (I_PROF) = I_SIMUL 
+  PEPSG (I_PROF)  = ZEPS_G   
+  KIM_DV (I_PROF) = IMINIM_MODE 
+  KID_DV (I_PROF) = IOR(KID_DV(I_PROF), IFAIL) ! Retains any existing flags     
 
   !----------------------------------------------------------------------------
   ! 4.0 Calculate TCWV observation error
   !----------------------------------------------------------------------------                                 
-  if (ifail == 0) then
+  IF (IFAIL == 0) THEN
   
-    if (lerain_anerr) then
+    IF (LERAIN_ANERR) THEN
 
       !* 1D-Var H-linearity test and linear 1D-Var Analysis Error calculation
    
-      if (lerain_lintest) then                
-        call onedvar_lintest (isat, i1d_x, i1d_y, i1d_z, inumb , &      
-           &  pt        (i_prof,1:nflevg), &   ! in:  temperature
-           &  pq        (i_prof,1:nflevg), &   ! in:  spec. humidity
-           &  pten_t    (i_prof,1:nflevg), &   ! in:  temperature tendency 
-           &  pten_q    (i_prof,1:nflevg), &   ! in:  spec. humidity tendency         
-           &  pt_2m     (i_prof)         , &   ! in:  temperature @ 2m
-           &  pq_2m     (i_prof)         , &   ! in:  spec. humidity @ 2m
-           &  ptd_2m    (i_prof)         , &   ! in:  dew-point temperature @ 2m
-           &  pu_star   (i_prof)         , &   ! in:  wind stress, u
-           &  pv_star   (i_prof)         , &   ! in:  wind stress, v                             
-           &  pu_10m_fg (i_prof)         , &   ! in:  wind speed, u @ 10m
-           &  pv_10m_fg (i_prof)         , &   ! in:  wind speed, v @ 10m
-           &  psh_sfc   (i_prof)         , &   ! in:  sensible heat flux @ sfc
-           &  plh_sfc   (i_prof)         , &   ! in:  latent heat flux @ sfc
-           &  psea_ice  (i_prof)         , &   ! in:  sea-ice matrix
-           &  pland_sea (i_prof)         , &   ! in:  land-sea matrix
-           &  p_sfc     (i_prof)         , &   ! in:  pressure @ sfc
-           &  pt_sfc    (i_prof)         , &   ! in:  skin temperature @ sfc   
-           &  z1d_x_an(:) - z1d_x_fg(:)  , &   ! in:  perturbation in x 
-           &  z1d_y_lin (1:i1d_y))             ! out: 1-d linearity test
+      IF (LERAIN_LINTEST) THEN                
+        CALL ONEDVAR_LINTEST(YDVAB,YDGEOMETRY%YRDIMV,ISAT, I1D_X, I1D_Y, I1D_Z, INUMB ,&
+           &  PT        (I_PROF,1:NFLEVG),&! in:  temperature
+           &  PQ        (I_PROF,1:NFLEVG),&! in:  spec. humidity
+           &  PTEN_T    (I_PROF,1:NFLEVG),&! in:  temperature tendency 
+           &  PTEN_Q    (I_PROF,1:NFLEVG),&! in:  spec. humidity tendency         
+           &  PT_2M     (I_PROF)         ,&! in:  temperature @ 2m
+           &  PQ_2M     (I_PROF)         ,&! in:  spec. humidity @ 2m
+           &  PTD_2M    (I_PROF)         ,&! in:  dew-point temperature @ 2m
+           &  PU_STAR   (I_PROF)         ,&! in:  wind stress, u
+           &  PV_STAR   (I_PROF)         ,&! in:  wind stress, v                             
+           &  PU_10M_FG (I_PROF)         ,&! in:  wind speed, u @ 10m
+           &  PV_10M_FG (I_PROF)         ,&! in:  wind speed, v @ 10m
+           &  PSH_SFC   (I_PROF)         ,&! in:  sensible heat flux @ sfc
+           &  PLH_SFC   (I_PROF)         ,&! in:  latent heat flux @ sfc
+           &  PSEA_ICE  (I_PROF)         ,&! in:  sea-ice matrix
+           &  PLAND_SEA (I_PROF)         ,&! in:  land-sea matrix
+           &  P_SFC     (I_PROF)         ,&! in:  pressure @ sfc
+           &  PT_SFC    (I_PROF)         ,&! in:  skin temperature @ sfc   
+           &  Z1D_X_AN(:) - Z1D_X_FG(:)  ,&! in:  perturbation in x 
+           &  Z1D_Y_LIN (1:I1D_Y))
 
         !* Overwrite 3D TB  with linearity test
-        ptb_fg_3d (i_prof,1:i1d_y) = z1d_y_lin (1:i1d_y)         
-      endif      
+        PTB_FG_3D (I_PROF,1:I1D_Y) = Z1D_Y_LIN (1:I1D_Y)         
+      ENDIF      
 
       !* Error calculation      
-      z1d_ht   (:,:) = 0.0_JPRB
-      z1d_hbht (:,:) = 0.0_JPRB
+      Z1D_HT   (:,:) = 0.0_JPRB
+      Z1D_HBHT (:,:) = 0.0_JPRB
 
       !* H^T
-      do jy = 1, i1d_y
-        zz1d_x    (inumb,:) = z1d_x_an    (:)
-        zz1d_x_xt (inumb,:) = z1d_x_xt_an (:)
-        zz1d_y    (inumb,:) = z1d_y_an    (:) 
+      DO JY = 1, I1D_Y
+        ZZ1D_X    (INUMB,:) = Z1D_X_AN    (:)
+        ZZ1D_X_XT (INUMB,:) = Z1D_X_XT_AN (:)
+        ZZ1D_Y    (INUMB,:) = Z1D_Y_AN    (:) 
 
-        z1d_dj_o (inumb,:)  = 0.0_JPRB
-        z1d_dj_o (inumb,jy) = 1.0_JPRB
+        Z1D_DJ_O (INUMB,:)  = 0.0_JPRB
+        Z1D_DJ_O (INUMB,JY) = 1.0_JPRB
 
-        call onedvar_obsop_gr (isat, inumb, i1d_x, i1d_y, i1d_z, &
-                      &  zz1d_x, zz1d_x_xt, zz1d_y, z1d_dj_o, z1d_dj_ox)
+        CALL ONEDVAR_OBSOP_GR(YDVAB,YDGEOMETRY%YRDIMV,ISAT, INUMB, I1D_X, I1D_Y, I1D_Z,&
+                      &  ZZ1D_X, ZZ1D_X_XT, ZZ1D_Y, Z1D_DJ_O, Z1D_DJ_OX)
 
-        z1d_ht (1:i1d_x,jy) = z1d_dj_ox (inumb,1:i1d_x) 
-      enddo 
+        Z1D_HT (1:I1D_X,JY) = Z1D_DJ_OX (INUMB,1:I1D_X) 
+      ENDDO 
 
       !* B, H^T R^-1 H
-      z1d_a_b (:,:) = zz1d_b (:,:)
-      z1d_a_o (:,:) = matmul (z1d_ht (:,:), matmul (z1d_r_inv (:,:), transpose (z1d_ht (:,:))))
+      Z1D_A_B (:,:) = ZZ1D_B (:,:)
+      Z1D_A_O (:,:) = MATMUL (Z1D_HT (:,:), MATMUL (Z1D_R_INV (:,:), TRANSPOSE (Z1D_HT (:,:))))
 
       !* H B H^T  
-      z1d_hbht (:,:) = matmul (transpose (z1d_ht (:,:)), matmul (z1d_a_b (:,:), z1d_ht (:,:)))
+      Z1D_HBHT (:,:) = MATMUL (TRANSPOSE (Z1D_HT (:,:)), MATMUL (Z1D_A_B (:,:), Z1D_HT (:,:)))
 
       !* Overwrite TB-observation error with H B H^T for ODB output (since R-entries are constant)
-      do jy = 1, i1d_y
-        ptb_er (i_prof,jy) = z1d_hbht (jy,jy)
-      enddo     
+      DO JY = 1, I1D_Y
+        PTB_ER (I_PROF,JY) = Z1D_HBHT (JY,JY)
+      ENDDO     
 
-      zeps = 100.0_JPRB * tiny (1.0_JPRB)
+      ZEPS = 100.0_JPRB * TINY (1.0_JPRB)
 
       !* B^-1
-      call matrixin ("CHOLESKI", .false., z1d_a_b (:,:), i1d_x, i1d_x, zeps)
+      CALL MATRIXIN ("CHOLESKI", .FALSE., Z1D_A_B (:,:), I1D_X, I1D_X, ZEPS)
 
       !* A^-1 = B^-1 + H^T R^-1 H
-      z1d_a (:,:) = z1d_a_b (:,:) + z1d_a_o (:,:)
+      Z1D_A (:,:) = Z1D_A_B (:,:) + Z1D_A_O (:,:)
 
-      call matrixin ("CHOLESKI", .false., z1d_a (:,:) , i1d_x, i1d_x, zeps)
+      CALL MATRIXIN ("CHOLESKI", .FALSE., Z1D_A (:,:) , I1D_X, I1D_X, ZEPS)
 
       !* TCWV-FG/AN error, (dp^T A dp)^1/2
-      z1d_tcwv_b = dot_product (zdp (1:nflevg), matmul (zz1d_b (nflevg+1:2*nflevg,nflevg+1:2*nflevg), zdp (1:nflevg)))
-      z1d_tcwv_a = dot_product (zdp (1:nflevg), matmul (z1d_a  (nflevg+1:2*nflevg,nflevg+1:2*nflevg), zdp (1:nflevg)))
+      Z1D_TCWV_B = DOT_PRODUCT (ZDP (1:NFLEVG), MATMUL (ZZ1D_B (NFLEVG+1:2*NFLEVG,NFLEVG+1:2*NFLEVG), ZDP (1:NFLEVG)))
+      Z1D_TCWV_A = DOT_PRODUCT (ZDP (1:NFLEVG), MATMUL (Z1D_A  (NFLEVG+1:2*NFLEVG,NFLEVG+1:2*NFLEVG), ZDP (1:NFLEVG)))
 
-      ptcwv_fg_er (i_prof) = sqrt (max (0.0_JPRB, z1d_tcwv_b)) 
-      ptcwv_an_er (i_prof) = sqrt (max (0.0_JPRB, z1d_tcwv_a))
+      PTCWV_FG_ER (I_PROF) = SQRT (MAX (0.0_JPRB, Z1D_TCWV_B)) 
+      PTCWV_AN_ER (I_PROF) = SQRT (MAX (0.0_JPRB, Z1D_TCWV_A))
 
-    else
+    ELSE
     
       ! Parametrised analysis error   
-      z1d_tcwv_b = dot_product (zdp (1:nflevg), matmul (zz1d_b (nflevg+1:2*nflevg,nflevg+1:2*nflevg), zdp (1:nflevg)))
-      z1d_tcwv_a = ran_err * z1d_tcwv_b
+      Z1D_TCWV_B = DOT_PRODUCT (ZDP (1:NFLEVG), MATMUL (ZZ1D_B (NFLEVG+1:2*NFLEVG,NFLEVG+1:2*NFLEVG), ZDP (1:NFLEVG)))
+      Z1D_TCWV_A = RAN_ERR * Z1D_TCWV_B
 
-      ptcwv_fg_er (i_prof) = sqrt (max (0.0_JPRB, z1d_tcwv_b))   
-      ptcwv_an_er (i_prof) = sqrt (max (0.0_JPRB, z1d_tcwv_a)) 
+      PTCWV_FG_ER (I_PROF) = SQRT (MAX (0.0_JPRB, Z1D_TCWV_B))   
+      PTCWV_AN_ER (I_PROF) = SQRT (MAX (0.0_JPRB, Z1D_TCWV_A)) 
       
-    endif    
-  endif
+    ENDIF    
+  ENDIF
         
-  if (lerain_adjtest) then 
+  IF (LERAIN_ADJTEST) THEN 
 
     ! Optional adjoint tests
-    z1d_x_xt(1:nflevg) = pten_t(i_prof,:)  ! reset tendencies to original values
-    z1d_x_xt(nflevg+1:2*nflevg) = pten_q(i_prof,:) 
-    z1d_x_tl = 0.0_jprb
-    z1d_xt_tl = 0.0_jprb
-    z1d_x_tl(2*nflevg+1:2*nflevg+2) = z1d_x_sigb(2*nflevg+1:2*nflevg+2)  ! Wind
-    z1d_x_tl(1:nflevg) = z1d_x_sigb(1:nflevg) * 0.1_jprb  ! T
-    z1d_x_tl(nflevg+1:2*nflevg) = -z1d_x_sigb(nflevg+1:2*nflevg) * 0.01_jprb ! Q
+    Z1D_X_XT(1:NFLEVG) = PTEN_T(I_PROF,:)  ! reset tendencies to original values
+    Z1D_X_XT(NFLEVG+1:2*NFLEVG) = PTEN_Q(I_PROF,:) 
+    Z1D_X_TL = 0.0_JPRB
+    Z1D_XT_TL = 0.0_JPRB
+    Z1D_X_TL(2*NFLEVG+1:2*NFLEVG+2) = Z1D_X_SIGB(2*NFLEVG+1:2*NFLEVG+2)  ! Wind
+    Z1D_X_TL(1:NFLEVG) = Z1D_X_SIGB(1:NFLEVG) * 0.1_JPRB  ! T
+    Z1D_X_TL(NFLEVG+1:2*NFLEVG) = -Z1D_X_SIGB(NFLEVG+1:2*NFLEVG) * 0.01_JPRB ! Q
 
-    call onedvar_adjoint_test(isat, i1d_x, i1d_y, i1d_z, &
-      & z1d_x_fg, z1d_x_xt, z1d_x_tl, z1d_xt_tl)
+    CALL ONEDVAR_ADJOINT_TEST(YDVAB,YDGEOMETRY%YRDIMV,ISAT, I1D_X, I1D_Y, I1D_Z,&
+      & Z1D_X_FG, Z1D_X_XT, Z1D_X_TL, Z1D_XT_TL)
 
-  endif                        
+  ENDIF                        
 
-enddo  ! loop over profiles
+ENDDO  ! loop over profiles
 
-if (llxz_allocated) then
-  deallocate (zxn, zdj, zrz, iz)    
-  deallocate (zz1d_x_fg, z1d_x_fg, z1d_x_sigb, z1d_x_an, z1d_x_xt, z1d_x_tl)
-  deallocate (zz1d_x, zz1d_x_xt, zwork, z1d_xt_tl)
-  deallocate (z1d_dj_ox, z1d_a_b, z1d_a_o, z1d_a, zz1d_b, z1d_x_xt_an)
-  deallocate (z1d_b, z1d_b_packed, z1d_b_eval, z1d_b_evec, zz1d_b_eval, zz1d_b_evec)
-  deallocate (zidentity)
-  llxz_allocated = .FALSE.
-endif            
-if (lly_allocated) then      
-  deallocate (z1d_y, z1d_y_an, z1d_y_fg, z1d_y_lin, z1d_r, z1d_r_inv, zz1d_y, z1d_hbht, z1d_dj_o)
-  lly_allocated = .FALSE.       
-endif            
-if (llxy_allocated) then         
-  deallocate(z1d_ht)
-  llxy_allocated = .FALSE.       
-endif
-  
-if (lhook) call dr_hook('ONEDVAR_RAINTB',1,zhook_handle)
-end subroutine onedvar_raintb
+IF (LLXZ_ALLOCATED) THEN
+  DEALLOCATE (ZXN, ZDJ, ZRZ, IZ)    
+  DEALLOCATE (ZZ1D_X_FG, Z1D_X_FG, Z1D_X_SIGB, Z1D_X_AN, Z1D_X_XT, Z1D_X_TL)
+  DEALLOCATE (ZZ1D_X, ZZ1D_X_XT, ZWORK, Z1D_XT_TL)
+  DEALLOCATE (Z1D_DJ_OX, Z1D_A_B, Z1D_A_O, Z1D_A, ZZ1D_B, Z1D_X_XT_AN)
+  DEALLOCATE (Z1D_B, Z1D_B_PACKED, Z1D_B_EVAL, Z1D_B_EVEC, ZZ1D_B_EVAL, ZZ1D_B_EVEC)
+  DEALLOCATE (ZIDENTITY)
+  LLXZ_ALLOCATED = .FALSE.
+ENDIF            
+IF (LLY_ALLOCATED) THEN      
+  DEALLOCATE (Z1D_Y, Z1D_Y_AN, Z1D_Y_FG, Z1D_Y_LIN, Z1D_R, Z1D_R_INV, ZZ1D_Y, Z1D_HBHT, Z1D_DJ_O)
+  LLY_ALLOCATED = .FALSE.       
+ENDIF            
+IF (LLXY_ALLOCATED) THEN         
+  DEALLOCATE(Z1D_HT)
+  LLXY_ALLOCATED = .FALSE.       
+ENDIF
+
+END ASSOCIATE  
+END ASSOCIATE  
+IF (LHOOK) CALL DR_HOOK('ONEDVAR_RAINTB',1,ZHOOK_HANDLE)
+END SUBROUTINE ONEDVAR_RAINTB

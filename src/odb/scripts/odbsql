@@ -3,6 +3,7 @@
 thisdir=$(pwd)
 
 export TMPDIR=${TMPDIR:=/tmp}
+[ "${ODB_API_VERSION}" != "" ] || export ODB_API_VERSION=$ODB2_VERSION
 
 tmpquery=$TMPDIR/myview_$$.sql
 cmdfile=$TMPDIR/cmdfile.odbsqlmp.$$
@@ -82,6 +83,7 @@ trap 'echo "Received signal, aborting ..."; \
 #
 # When "output_format" is
 #
+#  - "newodb", then create a new odb with format ODB-2.0 (single ODB file); recommended: use also -o file and -i database/path
 #  - "odbtk", then field delimiters become "!,!" and unique column ids ($uniq#)
 #     will be printed as "zero-th" column
 #  - "odb", then "odbviewer"/"odbless" .rpt-file format is emulated (default with -X option)
@@ -122,6 +124,9 @@ export OMP_NUM_THREADS=1
 
 export ODB_NETCDF_NOPACKING=${ODB_NETCDF_NOPACKING:=0}
 
+odbsql2_inputfile=""
+option_odbsql2=""
+odbsql2=-1
 query=""
 query_given=0
 debug=0
@@ -151,7 +156,7 @@ export ODB_PRINT_MDI=${ODB_PRINT_MDI:=1} # 1 = print NULLs, 0 = print the actual
 tty=$(tty -s 2>/dev/null && echo "0" || echo "$?")
 # progress_bar=1 # old default
 progress_bar=0 # new default
-if [[ "$ODB_ARCH" = "nectx" ]] ; then
+if [[ "${ODB_ARCH:-unknown}" = "nectx" ]] ; then
   progress_bar=0
 else
   [[ $tty -eq 0 ]] || progress_bar=0
@@ -201,7 +206,7 @@ do
   m) maxcount="$OPTARG"; global_row_count=1;;
   M) maxcount="$OPTARG"; global_row_count=0;;
   n) ncpus="$OPTARG";;
-  N) export ODB_PRINT_MDI=0;;
+  N) export ODB_PRINT_MDI=0; option_odbsql2=" -N ";;
   o) outfile="$OPTARG";;
   p) poolmask="$poolmask $OPTARG";;
   P) plot_proj="$OPTARG";;
@@ -234,7 +239,25 @@ if [[ "$abort" = "no" ]] ; then
     export ARCH=unknown
   fi
   test_arch=$(test_arch 2>/dev/null || echo "$ARCH")
-
+  if [[ "$dbpath" != "" ]] ; then
+# remove leading white spaces
+     dbpath=${dbpath## }
+# remove trailing white spaces
+     dbpath=${dbpath%% }
+     if [[ -f $dbpath ]]; then
+        ascii=$(file $dbpath | grep -i ascii || echo 1)
+        if [[ "$ascii" = "1" ]] ; then
+         odbsql2=1
+         odbsql2_inputfile=$dbpath
+        if [[ $write_title -eq 0 ]] ; then
+         option_odbsql2=" $option_odbsql2 -T "
+        fi
+        if [[ "$format" = "newodb" ]] ; then
+          format=odb
+        fi 
+        fi
+     fi
+  fi
   if [[ $dbpath_count -eq 0 ]] ; then
     dbpath=$thisdir
   else
@@ -264,6 +287,7 @@ if [[ "$abort" = "no" ]] ; then
     if [[ $dbpath_count -eq 1 ]] ; then
       dbpath=$(echo "${inpdirs}" | perl -pe 's/\s+$//')
     else # This for both $dbpath_count -eq 0 (i.e. $dbname = "") and $dbpath_count -gt 1 
+
       #-- Use odbdup and create new database dir on the temp disk
 
       if [[ "$dbname" != "" ]] ; then
@@ -309,14 +333,17 @@ if [[ "$abort" = "no" ]] ; then
         dbpath_count=1
         create_dca=0
       else
-        echo "***Error: One or more invalid directories/schema files in '$dbpath'" >&2
-        abort=yes
-        dbpath_count=0
-        dbpath=/dev/null
+        if [[ $odbsql2 -eq -1 ]] ; then
+          echo "***Error: One or more invalid directories/schema files in '$dbpath'" >&2
+          abort=yes
+          dbpath_count=0
+          dbpath=/dev/null
+        fi
       fi
     fi
   fi # if [[ $dbpath_count -eq 0 ]] ; then
 
+  
   if [[ $dbpath_count -eq 1 ]] ; then
     if [[ -f $dbpath ]] ; then
       schema_file=$dbpath
@@ -336,9 +363,11 @@ if [[ "$abort" = "no" ]] ; then
     fi
     \cd $thisdir
   else
-    echo "***Error: No such database directory/schema file '$dbpath'" >&2
-    dbname=""
-    abort=yes
+    if [[ $odbsql2 -eq -1 ]] ; then
+      echo "***Error: No such database directory/schema file '$dbpath'" >&2
+      dbname=""
+      abort=yes
+    fi
   fi
 
   if [[ $dummydb -eq 1 ]] ; then
@@ -361,14 +390,19 @@ if [[ "$abort" = "no" ]] ; then
   fi
 
   if [[ $table_given -eq 1 ]] ; then
-    query='SELECT * FROM '"$table" 
+    if [[ $odbsql2 -eq 1 ]] ; then
+      query="select *"
+    else
+      query='SELECT * FROM '"$table" 
+    fi
     query_given=1
   elif [[ "$sqlfile" != "/dev/null" && -r "$sqlfile" ]] ; then
     query=$(perl -pe 's#(//|--\s+).*##' < $sqlfile) # get rid of the messages after the comment '//' or '-- '
     query_given=1
   fi
 
-  if [[ $query_given -eq 0 ]] ; then
+  
+  if [[ $query_given -eq 0  && $odbsql2 -ne 1 ]] ; then
     echo "***Error: ODB/SQL data query MUST be given (see use of -q or -v option)" >&2
     abort=yes
   else
@@ -376,6 +410,59 @@ if [[ "$abort" = "no" ]] ; then
   fi
 fi
 
+if [[ $odbsql2 -eq 1 ]] ; then
+#AF echo "ODBSQL2 $odbsql2_inputfile $sqlfile"
+ if [[ $query_given -eq 0 ]] ; then
+   query='select \* from '\\\"$odbsql2_inputfile\\\"';' 
+   query="select *" 
+   query_given=1
+   table_given=1
+   echo "$query" > $TMPDIR/.tmp.sql
+   sqlfile=$TMPDIR/.tmp.sql
+ else
+ 
+ if [[ "$sqlfile" = "/dev/null" ]] ; then
+   echo "$query ;" > $tmpquery
+   sqlfile=$tmpquery
+ fi
+ query_with_input_file=$(grep  $odbsql2_inputfile  $sqlfile || echo "")
+ has_dblequote=$(grep  \"$odbsql2_inputfile\"  $sqlfile || echo "")
+ if [[ "$has_dblequote" = "" ]] ; then
+   sql_request=$(sed 's#'`echo $odbsql2_inputfile`'#"'$odbsql2_inputfile'"#' $sqlfile)
+   echo $sql_request >$sqlfile
+ else
+  odbsql2_ofile=$(basename $odbsql2_inputfile)
+  has_dblequote=$(grep  \"$odbsql2_ofile\"  $sqlfile || echo "" )
+  if [[ "$has_dblequote" = "" ]] ; then
+     sql_request=$(sed 's#'`echo $odbsql2_ofile`'#"'$odbsql2_ofile'"#' $sqlfile)
+     echo $sql_request >$sqlfile
+  fi
+ fi
+
+ fi
+ if [[ "$outfile" = "/dev/null" ]] ; then
+#af     echo /usr/local/lib/metaps/lib/odalib/$ODB_API_VERSION/bin/odb sql $sqlfile $option_odbsql2 
+    cat $sqlfile | sed 's/\\\*/\*/g' > ${tmpquery}.new
+    sqlfile=${tmpquery}.new
+    odb sql $sqlfile -i $odbsql2_inputfile $option_odbsql2 
+ else
+   if [[  $format_given -eq 1 && "$format" = "odb" ]] ; then
+    cat $sqlfile | sed 's/\\\*/\*/g' > ${tmpquery}.new
+    sqlfile=${tmpquery}.new
+    odb sql $sqlfile  -i $odbsql2_inputfile  -f odb -o $outfile $option_odbsql2 
+   elif [[  $format_given -eq 1 && "$format" = "netcdf" ]] ; then
+    cat $sqlfile | sed 's/\\\*/\*/g' > ${tmpquery}.new
+    sqlfile=${tmpquery}.new
+    odb sql $sqlfile  -i $odbsql2_inputfile  -f odb -o $TMPDIR/.tmp.odb $option_odbsql2 
+    $ODB_BINPATH/odb2netcdf.x -i $TMPDIR/.tmp.odb -o $outfile
+   else
+    cat $sqlfile | sed 's/\\\*/\*/g' > ${tmpquery}.new
+    sqlfile=${tmpquery}.new
+    odb sql $sqlfile  -i $odbsql2_inputfile $option_odbsql2  > $outfile 
+   fi
+ fi
+ rc=0
+else
 if [[ ! -r "$schema_file" ]] ; then
   echo "***Error: Database schema file '$schema_file' is not readable and/or available" >&2
   abort=yes
@@ -466,51 +553,48 @@ if [[ "$format" = @(dump|bindump) ]] ; then
 fi
 
 rc=0
-if [[ $format_given -eq 1 && "$format" = "netcdf" ]] ; then
-  version=$(odb_version -numeric)
-  if [[ $exe_given -eq 0 ]] ; then
-    Exe=$TMPDIR/odbsql.x.netcdf.${version}.$USER
-  else
-    Exe=$altexe
-  fi
-  nccatExe=$TMPDIR/odbnccat.x.netcdf.${version}.$USER
-  if [[ ! -x $Exe ]] || [[ ! -x $nccatExe ]] || \
-     [[ $ODB_LIBPATH/libodbmain.a -nt $Exe ]] || \
-     [[ $ODB_LIBPATH/libodbmain.a -nt $nccatExe ]] || \
-     [[ $ODB_LIBPATH/libodb.a -nt $Exe ]] || \
-     [[ $ODB_LIBPATH/libodb.a -nt $nccatExe ]] ; then
-    #-- Rebuild $Exe with NetCDF
-    curdir=$(pwd)
-    \cd $TMPDIR
-    mkdir build.$$
-    \cd build.$$
-    ar x $ODB_LIBPATH/libodbmain.a Fodbsql.o odbnccat.o
-    odbf90 Fodbsql.o -o $Exe >/dev/null 2>&1 || rc=1
-    if [[ ! -x $Exe && $exe_given -eq 0 ]] ; then
-      echo "$cmd : Unable to create executable '$Exe'" >&2
-      odbf90 Fodbsql.o -o $Exe >&2 || rc=1
-    fi
-    odbcc odbnccat.o -o $nccatExe >/dev/null 2>&1 || rc=2
-    if [[ ! -x $nccatExe ]] ; then
-      echo "$cmd : Unable to create executable '$nccatExe'" >&2
-      odbcc odbnccat.o -o $nccatExe >&2 || rc=2
-    fi
-    \cd ..
-    rm -rf build.$$
-    \cd $curdir
-  fi
-  if [[ $rc -eq 0 ]] ; then
-    #-- All ready for NetCDF-file creation
-    b4x=0
+if [[  $format_given -eq 1 && "$format" = "newodb"  && $odbsql2 -eq -1 ]] ; then
     if [[ "$outfile" = "/dev/null" ]] ; then
       if [[ "$sqlfile" != "/dev/null" ]] ; then
         view=$(basename "$sqlfile" | perl -pe 's/\..*//')
       else
         view=$viewname
       fi
-      outfile=${view}.nc
+      outfile=${view}.odb
     fi
-  fi
+    if [[ "$sqlfile" = "/dev/null" ]] ; then
+      echo "$query ;" > $tmpquery
+      sqlfile=$tmpquery
+    fi
+    if [[ -f $dbpath/$dbname.flags ]] ; then
+      export ODB_COMPILER_FLAGS=$dbpath/$dbname.flags
+    fi
+    if [[ "$plot_area" != "" ]] ; then
+      add_columns="-addcolumns $plot_area"
+    else
+      add_columns=""
+    fi
+    odb_migrator $add_columns $dbpath $sqlfile $outfile >&2
+else
+if [[ $format_given -eq 1 && "$format" = "netcdf" ]] ; then
+      if [[ "$sqlfile" != "/dev/null" ]] ; then
+        view=$(basename "$sqlfile" | perl -pe 's/\..*//')
+      else
+        view=$viewname
+      fi
+      outfile=${view}.nc
+    if [[ "$sqlfile" = "/dev/null" ]] ; then
+      echo "$query ;" > $tmpquery
+      sqlfile=$tmpquery
+    fi
+
+    export ODB_COMPILER_FLAGS=$dbpath/$dbname.flags
+    odb_migrator $dbpath $sqlfile $TMPDIR/${view}.odb >&2
+    $ODB_BINPATH/odb2netcdf.x -i $TMPDIR/${view}.odb -o $outfile
+    Exe=""
+    #-- All ready for NetCDF-file creation
+    b4x=0
+    odbsql2=0
 else
   rc=1
   nccatExe=/dev/null
@@ -583,6 +667,7 @@ else
       dupdir=/tmp
     fi
     dupdir=${dupdir}/$dbname.${USER}${slash2dot}.${ddtag}
+    dupdir=`echo $dupdir | perl -pe 's/-//g'`  # remove  '-' from directory name for consistency with odbdup which also removes these
 
     if [[ -d $dupdir && -d $dupdir/dca && -r $dupdir/$dbname.sch ]] ; then
       # Do nothing, since all the necessary stuff available presumably from the previous run
@@ -818,12 +903,13 @@ $outfile $write_title $global_row_count $progress_bar $b4x $cmap $fmt_string $jo
     $debugger $Exe
     rc=1 # Ensure non-zero exit code from debugger runs
   else
+    if [ $odbsql2 -eq -1 ] ; then
     #-- Not running under the debugger
     do_cmd_1="$Exe $schema_file"
     do_cmd_2="$start $maxcount $debug $konvert $format $outfile $write_title $global_row_count $progress_bar $b4x $cmap $fmt_string $joinstr $varvalue"
     if [[ $debug -eq 0 ]] ; then
       \rm -f $stderr 2>/dev/null < /dev/null || :
-      if [[ "$ODB_ARCH" = "nectx" ]] ; then
+      if [[ "${ODB_ARCH:-unknown}" = "nectx" ]] ; then
         cat <<EOF | odbqsub -N odbsql$$ || rc=$?
 $do_cmd_1 $tmpquery $do_cmd_2 2>$stderr || rc=\$?
 [[ \$rc -eq 0 ]] || cat $stderr
@@ -862,13 +948,16 @@ EOF
 	\rm -rf $action_dir 2>/dev/null < /dev/null || :
       fi
     else
-      if [[ "$ODB_ARCH" = "nectx" ]] ; then
+      if [[ "${ODB_ARCH:-unknown}" = "nectx" ]] ; then
 	echo "$do_cmd_1 $tmpquery $do_cmd_2 2>&1 || rc=\$?" | odbqsub -N odbsql$$ || rc=$?
       else
         $do_cmd_1 $tmpquery $do_cmd_2 2>&1 || rc=$?
       fi
     fi
+   fi
   fi
+ fi
+fi
 fi
 
 \rm -f $tmpquery  2>/dev/null < /dev/null || :

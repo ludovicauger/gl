@@ -10,15 +10,20 @@ CREATE TABLE allsky AS (
   fg_rwp                   pk9real,      // Rain water path @ FG [ kg m-2 ]
   fg_swp                   pk9real,      // Snow water path @ FG [ kg m-2 ] 
   fg_rttov_cld_fraction    pk9real,      // Cloud fraction used in RTTOV_SCATT [0-1] 
-  an_rain_rate             pk9real,      // Surface rain @ FG [mm h-1] 
-  an_snow_rate             pk9real,      // Surface frozen precipitation @ FG [ mm h-1]
-  an_tcwv                  pk9real,      // Total column water vapour @ FG [ kg m-2]
-  an_cwp                   pk9real,      // Cloud liquid water path @ FG [ kg m-2 ] 
-  an_iwp                   pk9real,      // Cloud ice water path @ FG [ kg m-2 ]
-  an_rwp                   pk9real,      // Rain water path @ FG [ kg m-2 ]
-  an_swp                   pk9real,      // Snow water path @ FG [ kg m-2 ] 
+  fg_theta700              pk9real,      // Potential Temperature in 700hPa @ FG [K]
+  fg_thetasfc              pk9real,      // Potential Temperature at the surface @ FG [K]
+  fg_uth                   pk9real,      // 200-500hPa weighted average relative humidity wrt water @ FG [0-1]  
+  an_rain_rate             pk9real,      // Surface rain @ AN [mm h-1] 
+  an_snow_rate             pk9real,      // Surface frozen precipitation @ AN [ mm h-1]
+  an_tcwv                  pk9real,      // Total column water vapour @ AN [ kg m-2]
+  an_cwp                   pk9real,      // Cloud liquid water path @ AN [ kg m-2 ] 
+  an_iwp                   pk9real,      // Cloud ice water path @ AN [ kg m-2 ]
+  an_rwp                   pk9real,      // Rain water path @ AN [ kg m-2 ]
+  an_swp                   pk9real,      // Snow water path @ AN [ kg m-2 ] 
   an_rttov_cld_fraction    pk9real,      // Cloud fraction used in RTTOV_SCATT [0-1] 
-  
+  an_theta700              pk9real,      // Potential Temperature in 700hPa @ FG [K]
+  an_thetasfc              pk9real,      // Potential Temperature at the surface @ FG [K]
+  an_uth                   pk9real,      // 200-500hPa weighted average relative humidity wrt water @ AN [0-1]                          
   gnorm_10mwind            pk9real,      // Norm of gradient against 10m wind 
   gnorm_skintemp           pk9real,      // Norm of gradient against skin temperature 
   gnorm_temp               pk9real,      // Norm of gradient against temperature
@@ -46,6 +51,5 @@ CREATE TABLE allsky_body AS (
   tbvaluetl               pk9real,       // Simulated TL of brightness temperature
   tbvaluead               pk9real,       // Simulated AD in brightness temperature
   datum_tbflag            pk1int,        // Status flag for all-sky  - See yommwave.F90
-  tbclear                 pk9real,       // Diagnostic clear-sky FG brightness temperature
 );
 

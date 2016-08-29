@@ -31,20 +31,16 @@ SUBROUTINE rttov_scale_radiance_inc( &
 !   Software Standards: "European Standards for Writing and
 !     Documenting Exchangeable Fortran 90 Code".
 !
-  USE parkind1, ONLY : jpim, jprb
+  USE parkind1, ONLY : jprb
   USE rttov_types, ONLY : radiance_type, rttov_options
-!
   IMPLICIT NONE
   TYPE(radiance_type), INTENT(INOUT) :: radiance_inc
   REAL(KIND=jprb)    , INTENT(IN)    :: factor
   TYPE(rttov_options), INTENT(IN)    :: opts
 !INTF_END
-  INTEGER(KIND=jpim) :: ichan
 
-  IF (opts%switchrad) THEN
-    radiance_inc%bt = radiance_inc%bt * factor
-  ELSE
-    radiance_inc%total = radiance_inc%total * factor
-  ENDIF
+  IF (opts%rt_all%switchrad) radiance_inc%bt = radiance_inc%bt * factor
+
+  radiance_inc%total = radiance_inc%total * factor
 
 END SUBROUTINE 

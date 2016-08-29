@@ -1,4 +1,4 @@
-subroutine onedvar_read_sat_error(yd_oneid, kfile_id)
+SUBROUTINE ONEDVAR_READ_SAT_ERROR(YD_ONEID, KFILE_ID)
 
 ! This IFS subroutine will read in the observation errors 
 !  for the 1dvar for a specific sensor.
@@ -12,62 +12,62 @@ subroutine onedvar_read_sat_error(yd_oneid, kfile_id)
 ! 24-Aug-2007   Alan Geer   Read a channel/sat dependent departure threshold
 
 !**** Modules
-use parkind1  , only: jpim, jprb
-use yomhook   , only: lhook,   dr_hook
-use yomonedvar, only: onedvar_ids
-use yomlun    , only: nulerr
+USE PARKIND1  , ONLY: JPIM, JPRB
+USE YOMHOOK   , ONLY: LHOOK,   DR_HOOK
+USE YOMONEDVAR, ONLY: ONEDVAR_IDS
+USE YOMLUN    , ONLY: NULERR
 
-implicit none
+IMPLICIT NONE
 
 ! In/Out Variables
-type (onedvar_ids), intent(inout)  :: yd_oneid  ! struct containing sat id's for a single sensor
-Integer(Kind=jpim), Optional, Intent (in) :: kfile_id      ! file logical unit number
+TYPE (ONEDVAR_IDS), INTENT(INOUT)  :: YD_ONEID  ! struct containing sat id's for a single sensor
+INTEGER(KIND=JPIM), OPTIONAL, INTENT (IN) :: KFILE_ID      ! file logical unit number
 
 ! local variables
-Character (len=256):: clerrname  ! file name for the bias file
-integer(kind=jpim) :: ioerr, ifileid, ichannel_number, instrument(3), ichan
-real(kind=jprb)    :: zhook_handle
+CHARACTER (LEN=256):: CLERRNAME  ! file name for the bias file
+INTEGER(KIND=JPIM) :: IOERR, IFILEID, ICHANNEL_NUMBER, INSTRUMENT(3), ICHAN
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
 ! #include "onedvar_get_file_name.intfb.h"
 
-if (lhook) call dr_hook ('ONEDVAR_READ_SAT_ERROR',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK ('ONEDVAR_READ_SAT_ERROR',0,ZHOOK_HANDLE)
 
 ! 1. Construct file name based on id information. Use RTTOV method as a template.
 ! 2. Open file for reading.  Error if doesn't open correctly.
 ! 3. Read biases & place in yd_oneid struct.
 ! 4. Close file.
 
-ifileid = 10
-if (present(kfile_id)) ifileid = kfile_id
+IFILEID = 10
+IF (PRESENT(KFILE_ID)) IFILEID = KFILE_ID
 
 !* Construct file name.
-instrument(1) = yd_oneid % satseries
-instrument(2) = yd_oneid % satid 
-instrument(3) = yd_oneid % sensid
-call onedvar_get_file_name( ioerr, instrument, clerrname, .FALSE. )
-If ( ioerr /= 0 ) Then
-  write (nulerr,*) ' Error in constructing Satellite Error File Name!'
+INSTRUMENT(1) = YD_ONEID % SATSERIES
+INSTRUMENT(2) = YD_ONEID % SATID 
+INSTRUMENT(3) = YD_ONEID % SENSID
+CALL ONEDVAR_GET_FILE_NAME( IOERR, INSTRUMENT, CLERRNAME, .FALSE. )
+IF ( IOERR /= 0 ) THEN
+  WRITE (NULERR,*) ' Error in constructing Satellite Error File Name!'
   IF (LHOOK) CALL DR_HOOK('ONEDVAR_READ_SAT_ERROR',1,ZHOOK_HANDLE)
-  Return
-Endif
+  RETURN
+ENDIF
 
 !* Open file
-ioerr = 0
-open (ifileid, file = trim(clerrname), status = 'old', iostat = ioerr)
-if (ioerr /= 0) then
-  write (nulerr,*) ' No SSM/I error file ' // trim(clerrname) // ' found!'
-  if (lhook) call dr_hook ('ONEDVAR_READ_SAT_ERROR',1,zhook_handle)
-  return
-endif
+IOERR = 0
+OPEN (IFILEID, FILE = TRIM(CLERRNAME), STATUS = 'old', IOSTAT = IOERR)
+IF (IOERR /= 0) THEN
+  WRITE (NULERR,*) ' No SSM/I error file ' // TRIM(CLERRNAME) // ' found!'
+  IF (LHOOK) CALL DR_HOOK ('ONEDVAR_READ_SAT_ERROR',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 
 !* Read error and FG deparutre thresholds
-read (ifileid,*) ! read header line
-do ichan = 1, yd_oneid % nchannels
-  read (ifileid,*) ichannel_number, yd_oneid % robs_err(ichan), &
-     &     yd_oneid % rlimit_dep(ichan)
-enddo
-close (ifileid)
+READ (IFILEID,*) ! read header line
+DO ICHAN = 1, YD_ONEID % NCHANNELS
+  READ (IFILEID,*) ICHANNEL_NUMBER, YD_ONEID % ROBS_ERR(ICHAN), &
+     &     YD_ONEID % RLIMIT_DEP(ICHAN)
+ENDDO
+CLOSE (IFILEID)
 
-if (lhook) call dr_hook ('ONEDVAR_READ_SAT_ERROR',1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK ('ONEDVAR_READ_SAT_ERROR',1,ZHOOK_HANDLE)
 
-end subroutine onedvar_read_sat_error
+END SUBROUTINE ONEDVAR_READ_SAT_ERROR

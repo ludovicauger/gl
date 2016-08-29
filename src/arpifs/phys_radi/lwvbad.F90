@@ -82,7 +82,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOELW    , ONLY : NSIL     ,NIPD     ,NTRA     ,NUA      ,NG1P1
-USE YOPHNC   , ONLY : LWLOPT
+USE YOPHNC   , ONLY : YRPHNC
 
 IMPLICIT NONE
 
@@ -158,6 +158,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !                  ---------------------------------
 
 IF (LHOOK) CALL DR_HOOK('LWVBAD',0,ZHOOK_HANDLE)
+ASSOCIATE(LWLOPT=>YRPHNC%LWLOPT)
 DO JK = 1, KLEV+1
   DO JA=1,NTRA
     DO JL=KIDIA,KFDIA
@@ -527,5 +528,6 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('LWVBAD',1,ZHOOK_HANDLE)
 END SUBROUTINE LWVBAD

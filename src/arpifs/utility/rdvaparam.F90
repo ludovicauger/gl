@@ -1,4 +1,4 @@
-SUBROUTINE RDVAPARAM(param,K_NPARAM,CD_CFILE)
+SUBROUTINE RDVAPARAM(PARAM,K_NPARAM,CD_CFILE)
 
 !   Purpose.
 !   --------
@@ -18,36 +18,36 @@ SUBROUTINE RDVAPARAM(param,K_NPARAM,CD_CFILE)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE yomlun, ONLY :  nulerr
-USE yommsc, ONLY : nrealen
+USE YOMLUN, ONLY :  NULERR
+USE YOMMSC, ONLY : NREALEN
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: K_NPARAM 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PARAM(K_NPARAM) 
 CHARACTER(LEN=*)  ,INTENT(IN)    :: CD_CFILE 
-INTEGER(KIND=JPIM)                    :: iunit,ierr,ilen
+INTEGER(KIND=JPIM)                    :: IUNIT,IERR,ILEN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('RDVAPARAM',0,ZHOOK_HANDLE)
-CALL PBOPEN(iunit,CD_CFILE,'r',ierr)
-IF (ierr/=0) THEN
-  write(nulerr,*) 'RDVAPARAM: PBOPEN returned error code ',ierr
+CALL PBOPEN(IUNIT,CD_CFILE,'r',IERR)
+IF (IERR/=0) THEN
+  WRITE(NULERR,*) 'RDVAPARAM: PBOPEN returned error code ',IERR
   CALL ABOR1 ('RDVAPARAM: error in PBOPEN')
 ENDIF
 
-ilen = K_NPARAM * nrealen
-CALL PBREAD(iunit,param,ilen,ierr)
-IF (ierr/=ilen) THEN
-  WRITE(nulerr,*)'RDVAPARAM: PBREAD returned error code',ierr
+ILEN = K_NPARAM * NREALEN
+CALL PBREAD(IUNIT,PARAM,ILEN,IERR)
+IF (IERR/=ILEN) THEN
+  WRITE(NULERR,*)'RDVAPARAM: PBREAD returned error code',IERR
   CALL ABOR1('RDVAPARAM: error in PBREAD')
 ENDIF
 
-CALL PBCLOSE(iunit,ierr)
-IF (ierr/=0) THEN
-  write(nulerr,*) 'RDVAPARAM: PBCLOSE returned error code ',ierr
+CALL PBCLOSE(IUNIT,IERR)
+IF (IERR/=0) THEN
+  WRITE(NULERR,*) 'RDVAPARAM: PBCLOSE returned error code ',IERR
   CALL ABOR1 ('RDVAPARAM: error in PBCLOSE')
 ENDIF
 

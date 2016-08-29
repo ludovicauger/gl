@@ -4,10 +4,11 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE PARDIMO  , ONLY : JPXVAR, JPNOTP, JPHUBLEV
 USE PARERR   , ONLY : JPMXESLV
 USE PARCMA   , ONLY : JPMXTOCH, JPMXOCT, JP_NUMEV 
-USE YOMSATS  , ONLY : MXSENSOR
-USE YOM_YGFL , ONLY : JPGHG, JPGRG,JPCHEM_ASSIM
-USE PARERSCA , ONLY : JPQCELL,JPICELL
+USE RTTOV_CONST  , ONLY : NINST
+USE YOM_YGFL , ONLY : JPGHG, JPCHEM_ASSIM
+USE PARERSCA , ONLY : JPQCELL,JPICELL,JPHCELL,JPRCELL
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE VARNO_MODULE  , ONLY : NVNUMAX
 
 IMPLICIT NONE
 
@@ -27,6 +28,8 @@ SAVE
 !        P. Lopez      07-Oct-2010 Added ln(rain+1) variable
 !        A. Geer       22-Nov-2010 Event summary table 
 !        C.Payan       06-Mar-2012 37t1_bf.04/38_main LSCATT_UPWDFLAG added
+!        C. Lupu       19-Nov-2014  Updates to sensors and platform lists from rttov_consts
+!        C.Payan       27-Apr-2015 Hscat and Rscat handling
 
 !*
 
@@ -79,9 +82,6 @@ INTEGER(KIND=JPIM), PARAMETER :: NVAR_SFR=47 !L-band brightness temperature
 INTEGER(KIND=JPIM), PARAMETER :: NVAR_LRR=48 !log transform of precipitation
 INTEGER(KIND=JPIM), PARAMETER :: NVAR_LBS=49 !aerosol lidar backscatter
 
-INTEGER(KIND=JPIM), PARAMETER    :: &
- & NVAR_GRG(JPGRG)=(/50,51,52,53,54/)
-
 INTEGER(KIND=JPIM), DIMENSION(JPXVAR) :: NVAR=(/&
  &  NVAR_U  ,NVAR_U10,NVAR_DD ,NVAR_FF ,NVAR_H  &
  & ,NVAR_H2 ,NVAR_T  ,NVAR_Z  ,NVAR_DZ ,NVAR_LH &
@@ -92,18 +92,15 @@ INTEGER(KIND=JPIM), DIMENSION(JPXVAR) :: NVAR=(/&
  & ,NVAR_LRA,NVAR_CHEM,NVAR_GHG,NVAR_COD&
  & ,NVAR_RAO,NVAR_RFA,NVAR_ODA&
  & ,NVAR_DOW&
- & ,NVAR_SM, NVAR_SMN, NVAR_SFR, NVAR_LRR, NVAR_LBS,NVAR_GRG /)
+ & ,NVAR_SM, NVAR_SMN, NVAR_SFR, NVAR_LRR, NVAR_LBS /)
 
-CHARACTER(len=10), PARAMETER  :: &
- & CVAR_GRG(JPGRG)=(/'NOX       ',    'SO2       ',    'CO        ',    'For       ',    'GO3       '  /)
-
-CHARACTER(len=10), PARAMETER  :: &
+CHARACTER(LEN=10), PARAMETER  :: &
  & CVAR_CHEM(JPCHEM_ASSIM)=(/'NO2       ',    'SO2       ',    'CO        ',    'CH2O      ',    'O3        '  /)
 
-CHARACTER(len=10), PARAMETER  :: &
+CHARACTER(LEN=10), PARAMETER  :: &
  & CVAR_GHG(JPGHG)=(/'CO2       ',    'CH4       ',    'N2O       '/)
 
-CHARACTER(len=10), DIMENSION(JPXVAR) :: CVAR_NAME(JPXVAR)=(/&
+CHARACTER(LEN=10), DIMENSION(JPXVAR) :: CVAR_NAME(JPXVAR)=(/&
  &      'U         ',    'U10       ',    'DD        ',    'FF        ',    'H         '&
  & ,    'H2        ',    'T         ',    'Z         ',    'DZ        ',    'LH        '&
  & ,    'T2        ',    'TS        ',    'RAD       ',    'SN        ',    'RR        '&
@@ -112,9 +109,9 @@ CHARACTER(len=10), DIMENSION(JPXVAR) :: CVAR_NAME(JPXVAR)=(/&
  & ,    'RFL       ',    'APD       ',    'RO        ',    'HLS       ',    'AOD       '&
  & ,    'LRA       ',CVAR_CHEM       ,CVAR_GHG        ,    'COD       ',    'RAO       '&
  & ,    'RFA       ',    'ODA       ',    'DOW       ',    'SM        ',    'SMN       '&
- & ,    'SFR       ',    'LRR       ',    'LBS       ',CVAR_GRG /)
+ & ,    'SFR       ',    'LRR       ',    'LBS       ' /)
 
-INTEGER(KIND=JPIM) , DIMENSION(JPXVAR  ,JPNOTP  ) :: NOTVAR
+INTEGER(KIND=JPIM) , DIMENSION(NVNUMAX  ,JPNOTP  ) :: NOTVAR
 
 !*       1.3.2 ARRAY HOLDING SUB-OBS. TYPES POINTERS
 
@@ -126,14 +123,11 @@ INTEGER(KIND=JPIM) , DIMENSION(JPXVAR  ,JPNOTP  ) :: NOTVAR
 !                        default value .F. in defrun
 !     WSCAT5_FAC  R    reduction factor for NSCAT5 (Qscat data),used in hjo 
 !                      default (historical) value WSCAT5_FAC=0.25_jprb in defrun
-!     WSCAT6_FAC  R    reduction factor for NSCAT6 (Qscat data),used in hjo 
+!     WSCAT6_FAC  R    reduction factor for NSCAT6 (Oscat/Hscat/Rscat data),used in hjo 
 !                      default (historical) value WSCAT6_FAC=0.25_jprb in defrun
+
 LOGICAL :: LQSCATT ,LSCATT_UPWDFLAG
 REAL(KIND=JPRB) :: WSCAT5_FAC,WSCAT6_FAC
-
-!* Generalized Cross Validation
-
-INTEGER(KIND=JPIM) , DIMENSION(JPXVAR  ,JPNOTP) :: NGCVVAR
 
 !* Variational Quality Control
 !     NITERQC     I    ITERATION NO. AT WHICH VARQC KICKS IN
@@ -144,6 +138,8 @@ INTEGER(KIND=JPIM) , DIMENSION(JPXVAR  ,JPNOTP) :: NGCVVAR
 !     ROERR_RAD1C R    OBSERVATION ERRORS FOR 1C RADIANCES
 !     ROERR_QSCAT R    OBSERVATION ERRORS FOR QUIKSCAT WINDS
 !     ROERR_OSCAT R    OBSERVATION ERRORS FOR OCEANSAT-2 WINDS
+!     ROERR_HSCAT R    OBSERVATION ERRORS FOR HSCAT (HY-2A) WINDS
+!     ROERR_RSCAT R    OBSERVATION ERRORS FOR RapidSCAT WINDS
 !     LVARQCG     L    SWITCH VARIATIONAL QC ON/OFF GLOBALLY
 !     LQVARQC     L    SWITCH QUADRATIC VARIATIONAL QC ON/OFF
 !     LVARQC      L    SWITCH VARIATIONAL QC ON/OFF BY VAR. AND OBS-TYPE
@@ -153,16 +149,18 @@ INTEGER(KIND=JPIM) :: NITERQC
 REAL(KIND=JPRB) :: RAQC(JPXVAR,JPNOTP)
 REAL(KIND=JPRB) :: RLQC(JPXVAR,JPNOTP)
 REAL(KIND=JPRB) :: RBGQC(JPXVAR,JPNOTP,3)
-REAL(KIND=JPRB) :: ROERR_RAD1C(0:MXSENSOR,JPMXTOCH)
-REAL(KIND=JPRB) :: RAQC_RAD1C(0:MXSENSOR,JPMXTOCH)
-REAL(KIND=JPRB) :: RLQC_RAD1C(0:MXSENSOR,JPMXTOCH)
-REAL(KIND=JPRB) :: RBGQC_RAD1C(0:MXSENSOR,JPMXTOCH,3)
+REAL(KIND=JPRB) :: ROERR_RAD1C(0:NINST-1,JPMXTOCH)
+REAL(KIND=JPRB) :: RAQC_RAD1C(0:NINST-1,JPMXTOCH)
+REAL(KIND=JPRB) :: RLQC_RAD1C(0:NINST-1,JPMXTOCH)
+REAL(KIND=JPRB) :: RBGQC_RAD1C(0:NINST-1,JPMXTOCH,3)
 REAL(KIND=JPRB) :: ROERR_QSCAT(JPQCELL)
 REAL(KIND=JPRB) :: ROERR_OSCAT(JPICELL)
+REAL(KIND=JPRB) :: ROERR_HSCAT(JPHCELL)
+REAL(KIND=JPRB) :: ROERR_RSCAT(JPRCELL)
 LOGICAL :: LVARQCG
 LOGICAL :: LQVARQC
 LOGICAL :: LVARQC(JPXVAR,JPNOTP)
-LOGICAL :: LVARQC_RAD1C(0:MXSENSOR)
+LOGICAL :: LVARQC_RAD1C(0:NINST-1)
 
 !* Variational Quality Control with Huber
 !     RHUBERLEFT            R    LEFT HUBER CUTOFF VALUES 
@@ -196,6 +194,8 @@ INTEGER(KIND=JPIM) :: NTROPOP
 
 INTEGER(KIND=JPIM) :: NHLSFGOPT
 REAL(KIND=JPRB) :: ZHLSFGOPT 
+
+REAL(KIND=JPRB) :: FGERRGROWTH
 
 !* Modification of sigmaos by a global factor
 REAL(KIND=JPRB)            :: SIGMAO_COEF(JPNOTP)    ! normalization coefficient of sigmaos
@@ -233,15 +233,15 @@ REAL(KIND=JPRB)            :: SIGMAO_COEF(JPNOTP)    ! normalization coefficient
 LOGICAL :: LOBSCOR, LOBSCORDIAG, LPRINT_OBSCOR_MATR  , LRANDOM_OBSCOR
 LOGICAL :: LOBSCOR_AMSUA, LOBSCOR_SATOB, LOBSCOR_SPLIT
 LOGICAL, ALLOCATABLE:: L3D_OBSCOR(:),LUV_OBSCOR(:)
-TYPE obscor_aux_t
+TYPE OBSCOR_AUX_T
   INTEGER(KIND=JPIM)       :: NOBSCOR_COUNT
   REAL(KIND=JPRB), POINTER :: OBSCOR_SCALPR_L(:,:) => NULL()
 !  OBSCOR_SCALPR_L(JP_NUMEV,NOBSCOR_COUNT)
-END TYPE obscor_aux_t
-TYPE obsarrtype
+END TYPE OBSCOR_AUX_T
+TYPE OBSARRTYPE
   REAL(KIND=JPRB), POINTER :: OBS_ARR_GL2(:,:) => NULL()
-END TYPE obsarrtype
-TYPE(obscor_aux_t), ALLOCATABLE:: OBSCOR_AUX(:,:)
+END TYPE OBSARRTYPE
+TYPE(OBSCOR_AUX_T), ALLOCATABLE:: OBSCOR_AUX(:,:)
 
 TYPE OBSCOR_GRID_STRUCT
    INTEGER(KIND=JPIM)  :: NSMAX, NSPEC2, NUMP, NDGLG, NGPTOT, NGPTOTG, NRESOL_ID
@@ -253,7 +253,7 @@ TYPE OBSCOR_GRID_STRUCT
    & NLSTLAT, MYMS, NASM0
   INTEGER(KIND=JPIM), POINTER, DIMENSION(:,:)   :: NSTA, NONL, NGPTOTL
 END TYPE OBSCOR_GRID_STRUCT
-TYPE(obscor_grid_struct) :: OBSCOR_GRID_DEF
+TYPE(OBSCOR_GRID_STRUCT) :: OBSCOR_GRID_DEF
 
 INTEGER(KIND=JPIM) :: NBCORBLK, NMASK
 INTEGER(KIND=JPIM) :: NOVERTRUN, NSMAX_OBSCOR
@@ -272,6 +272,15 @@ INTEGER(KIND=JPIM),ALLOCATABLE:: NACTIM_START(:), NACTIM_END(:)
 REAL(KIND=JPRB)    :: OBSLATDIAG
 REAL(KIND=JPRB)    :: OBSLONDIAG
 REAL(KIND=JPRB)    :: OBSHSCALE
+
+!* Interchannel error correlations
+!  LIC_OBSERR_COR_RAD1C   L  SWITCH INTER-CHANNEL CORRELATED OBS ERROR 
+!                            ON/OFF FOR 1C RADIANCES
+!  NIC_OERRCOR_CHANS  Look-up table for channel numbers for error correlations
+!  RIC_OERRCOR_RAD1C R CORRELATION MATRIX 
+LOGICAL :: LIC_OBSERR_COR_RAD1C(0:NINST-1)
+INTEGER(KIND=JPIM) :: NIC_OERRCOR_CHANS(0:NINST-1,JPMXTOCH)
+REAL(KIND=JPRB),ALLOCATABLE :: RIC_OERRCOR_RAD1C(:,:,:)
 
 REAL(KIND=JPRB)    :: REDSIGO_HEIGHT
 
@@ -322,45 +331,45 @@ REAL(KIND=JPRB),ALLOCATABLE:: RTCLQC(:)
 
 REAL(KIND=JPRB), ALLOCATABLE :: FJOS(:)
 REAL(KIND=JPRB), ALLOCATABLE :: FJOADJ(:)
-REAL(KIND=JPRB), ALLOCATABLE :: FJOADJB(:)
+REAL(KIND=JPRB), ALLOCATABLE :: TIMEADJ(:)
 
-LOGICAL :: LADJOBS = .false.                    ! Save obs dep for adjoint test
+LOGICAL :: LADJOBS = .FALSE.                    ! Save obs dep for adjoint test
 INTEGER(KIND=JPIM) :: MOBSENS=0
 
 INTEGER(KIND=JPIM), PARAMETER :: JPST = 4       ! number of basic statuses (AJGDB!)
 
 !       JOT JO table, derived type
-TYPE jotsub_t
-  CHARACTER(len=32) :: sname                    ! name of sub-table
-  REAL(KIND=JPRB)   , POINTER :: cost(:,:)      ! cost function value
-  INTEGER(KIND=JPIM), POINTER :: count(:,:)     ! data count (where fg_depar /= RMDI)
-  INTEGER(KIND=JPIM), POINTER :: countall(:,:)  ! data count (ALL data)
-  REAL(KIND=JPRB)   , POINTER :: obimpact(:,:)  ! obs impact
-  REAL(KIND=JPRB)             :: obserr(JPXVAR) ! Sum of (obs error)**2
-  REAL(KIND=JPRB)             :: bgerr(JPXVAR)  ! Sum of (bg error)**2
-  INTEGER(KIND=JPIM)          :: codetype       ! obs codetype from ODB
-  INTEGER(KIND=JPIM)          :: status(JPXVAR,JPST) ! datum status summary 
-  INTEGER(KIND=JPIM), POINTER :: event1(:,:)    ! datum event1 summary 
-END TYPE jotsub_t
+TYPE JOTSUB_T
+  CHARACTER(LEN=32) :: SNAME                    ! name of sub-table
+  REAL(KIND=JPRB)   , POINTER :: COST(:,:)      ! cost function value
+  INTEGER(KIND=JPIM), POINTER :: COUNT(:,:)     ! data count (where fg_depar /= RMDI)
+  INTEGER(KIND=JPIM), POINTER :: COUNTALL(:,:)  ! data count (ALL data)
+  REAL(KIND=JPRB)   , POINTER :: OBIMPACT(:,:)  ! obs impact
+  REAL(KIND=JPRB)             :: OBSERR(JPXVAR) ! Sum of (obs error)**2
+  REAL(KIND=JPRB)             :: BGERR(JPXVAR)  ! Sum of (bg error)**2
+  INTEGER(KIND=JPIM)          :: CODETYPE       ! obs codetype from ODB
+  INTEGER(KIND=JPIM)          :: STATUS(JPXVAR,JPST) ! datum status summary 
+  INTEGER(KIND=JPIM), POINTER :: EVENT1(:,:)    ! datum event1 summary 
+END TYPE JOTSUB_T
 
-TYPE jot_t
-  CHARACTER(len=32)       :: name               ! name of table entry
-  INTEGER(KIND=JPIM)      :: size               ! size of sub-table
-  TYPE(jotsub_t), POINTER :: jost(:)            ! Jo sub-table
-END TYPE jot_t
+TYPE JOT_T
+  CHARACTER(LEN=32)       :: NAME               ! name of table entry
+  INTEGER(KIND=JPIM)      :: SIZE               ! size of sub-table
+  TYPE(JOTSUB_T), POINTER :: JOST(:)            ! Jo sub-table
+END TYPE JOT_T
 
-TYPE(jot_t) :: jot(JPNOTP)                      ! Jo-table
+TYPE(JOT_T) :: JOT(JPNOTP)                      ! Jo-table
 
 INTEGER(KIND=JPIM) :: NJOTTSZ                   ! Total size of cost and count
 INTEGER(KIND=JPIM) :: NJOTISZ                   ! Size of table per item
-INTEGER(KIND=JPIM) :: NPRTBINS=1                ! Number of bins for Jo prints
+INTEGER(KIND=JPIM) :: NPRTBINS                  ! Number of bins for Jo prints
 
 !     ------------------------------------------------------------------
 PUBLIC ALLOCATE_OBSCOR_AUX, DEALLOCATE_OBSCOR_AUX
 CONTAINS
 
 SUBROUTINE ALLOCATE_OBSCOR_AUX(YDOBSCOR_AUX,KCOUNT)
-TYPE (obscor_aux_t), INTENT(OUT)  :: YDOBSCOR_AUX
+TYPE (OBSCOR_AUX_T), INTENT(OUT)  :: YDOBSCOR_AUX
 INTEGER(KIND=JPIM), INTENT(IN) :: KCOUNT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -372,7 +381,7 @@ IF (LHOOK) CALL DR_HOOK('YOMCOSJO:ALLOCATE_OBSCOR_AUX',1,ZHOOK_HANDLE)
 END SUBROUTINE ALLOCATE_OBSCOR_AUX
 
 SUBROUTINE DEALLOCATE_OBSCOR_AUX(YDOBSCOR_AUX)
-TYPE (obscor_aux_t), INTENT(INOUT)  :: YDOBSCOR_AUX
+TYPE (OBSCOR_AUX_T), INTENT(INOUT)  :: YDOBSCOR_AUX
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('YOMCOSJO:DEALLOCATE_OBSCOR_AUX',0,ZHOOK_HANDLE)
 IF (ASSOCIATED(YDOBSCOR_AUX%OBSCOR_SCALPR_L   )) &

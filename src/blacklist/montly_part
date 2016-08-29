@@ -1,0 +1,107 @@
+
+!if ( OBSTYP = synop ) then
+!   if   VARIAB in ( z, ps )
+!   and  STATID in ( "   80361", "   80372", "   80398", "   82067", "   82303",
+!                    "   82410", "   82610", "   82704", "   82807", "   82915",
+!                    "   82917", "   84131", "   84377", "   84425", "   84435",
+!                    "   84455", "   84474", "   84515", "   84534", "   84564",
+!                    "   84658", "   85041")
+!   then fail(); endif;
+!return; endif;
+
+
+if ( OBSTYP = dribu ) then
+!
+   if   VARIAB in ( z, ps ) then
+      if  STATID in ( "   17801", "   17802", "   25521", "   26521", "   47502",
+                      "   47507", "   55815", "   63515", "   63526", "   63551",
+                      "   74506") then fail(CONSTANT); endif;
+      if  STATID in ( "   *****", "   00000", "   15521", "   55558", "   55574",
+                      "   62026", "   52114", "   63554", "   64547", "   64560",
+                      "   65514") then fail(CONSTANT); endif;
+      if  STATID in ( "   15521", "   55011", "   47503")     then fail(CONSTANT); endif;
+      if ( STATID in ("   63535") and NANDAT >= 19880419 and NANDAT <= 19880429 )    
+                                  then fail(CONSTANT); endif; 
+      if ( STATID in ("   63537") and NANDAT >= 19880419 and NANDAT <= 19880429 )
+                                  then fail(CONSTANT); endif; 
+      if ( STATID in ("   63538") and NANDAT >= 19880419 and NANDAT <= 19880429 )
+                                  then fail(CONSTANT); endif; 
+      if ( STATID in ("   64042") and NANDAT <= 19880801 )    then fail(CONSTANT); endif; 
+      if ( STATID in ("   56805") and NANDAT >= 19861215 )    then fail(CONSTANT); endif; 
+      if ( STATID in ("   65570") and NANDAT >= 19861226 )    then fail(CONSTANT); endif; 
+      if ( STATID in ("   25894") and NANDAT <  19861010 )    then fail(CONSTANT); endif; 
+      if ( STATID in ("   55573") and NANDAT >= 19890120 )    then fail(CONSTANT); endif; 
+      if ( STATID in ("   44605") and NANDAT >= 19890301 )    then fail(CONSTANT); endif; 
+      if ( STATID in ("   44231") and NANDAT >= 19890401 )    then fail(CONSTANT); endif; 
+      if ( STATID in ("   44604") and NANDAT >= 19890814 )    then fail(CONSTANT); endif; 
+      if ( STATID in ("   55513") and NANDAT >= 19890810 )    then fail(CONSTANT); endif; 
+      if ( STATID in ("   63115") and NANDAT >= 19891101 )    then fail(CONSTANT); endif; 
+      if ( STATID in ("   14803") and NANDAT >= 19891201 )    then fail(CONSTANT); endif; 
+      if ( STATID in ("   62145") and NANDAT >= 19891220 )    then fail(CONSTANT); endif; 
+      if ( STATID in ("   17003") and NANDAT >= 19890824 and NANDAT <= 19890905 )
+                                  then fail(CONSTANT); endif; 
+   endif;
+return; endif;
+
+! inherited from era15 blacklist **************************************************
+if ( OBSTYP = temp ) then
+   if  VARIAB in ( z, t)
+   and  STATID in ( "   42101", "   42314", "   42397", "   42647", "   42667",
+                    "   42700", "   42779", "   42809", "   42855", "   42867",
+                    "   42895", "   42901", "   42971", "   43001", "   43003",
+                    "   43041", "   43049", "   43128", "   43149", "   43150",
+                    "   43181", "   43185", "   43192", "   43229", "   43271",
+                    "   43279", "   43285", "   43295", "   43311", "   43333",
+                    "   43346", "   43353", "   43361", "   43368", "   43369",
+                    "   43371", "   43377", "   43466", "   76723", "   80241",                    
+                    "   42339", "   42369", "   42379",
+                    "   42492", "   42724", "   42809",
+                    "   42874", "   43014", "   44212")
+   then fail(); endif;
+
+   if   VARIAB in ( u, v )
+   and  STATID in ( "   16716", "   41780", "   62103", "   62124", "   62306",
+                    "   62378", "   67197", "   68842", "   68994", "   82983",
+                    "   83971", "   85799")
+   then fail(); endif;
+
+   if   VARIAB in ( u, v, z, t)
+   and  STATID in ( "   42027", "   42182", "   42339", "   42361", "   42369",
+                    "   42379", "   42410", "   42492", "   42701", "   42724",
+                    "   42875", "   43014", "   83612", "   87155")
+   then fail(); endif;
+
+return; endif;
+
+if ( OBSTYP = pilot ) then
+   if   VARIAB in ( u, v )
+   and  STATID in ( "   16716", "   41780", "   42027", "   42182", "   42339",
+                    "   42361", "   42369", "   42379", "   42410", "   42492",
+                    "   42701", "   42724", "   42875", "   43014", "   62103",
+                    "   62124", "   62306", "   62378", "   67197", "   68842",
+                    "   68994", "   82983", "   83612", "   83971", "   85799",
+                    "   87155")
+   then fail(); endif;
+
+return; endif;
+! *********************************************************************************
+
+if ( OBSTYP = satob ) then
+
+! inherited from era15 blacklist **************************************************
+   if   STATID in ( "     ///", "     0//", "     401", "     420", "     460",
+                    "     480", "    1000") then fail(); endif;   
+! *********************************************************************************
+
+!   if  STATID  notin ( "     052", "     053", "     054", "     252", 
+!                       "     272", "     254", "     274", "     105",
+!                       "     145")
+!   then fail(); endif;
+
+!  do not use INSAT data, How to eliminate through years ?
+
+   if     (   LAT < -55 or LAT > 55 )   then fail(CONSTANT); endif;
+
+
+
+return; endif;

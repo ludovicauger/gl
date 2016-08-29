@@ -1,7 +1,7 @@
 MODULE YOMCFU
 
 USE PARKIND1,    ONLY : JPIM
-USE TYPE_FLUXES, ONLY : fluxes_descriptor
+USE TYPE_FLUXES, ONLY : FLUXES_DESCRIPTOR
 
 IMPLICIT NONE
 
@@ -13,13 +13,15 @@ SAVE
 
 INTEGER(KIND=JPIM), PARAMETER :: JPFUST=40    ! maximum number of timesteps where CFU can be activated
 INTEGER(KIND=JPIM), PARAMETER :: JPMXCFU=99   ! maximum number of CFU fields
+
+TYPE :: TCFU
 INTEGER(KIND=JPIM) :: NCFUTS(0:JPFUST)        ! array containing flux accumulation write-up steps
 INTEGER(KIND=JPIM) :: NFRRC                   ! frequency for clear sky radiation calculation
 INTEGER(KIND=JPIM) :: NFRCFU                  ! frequency of write up of flux diagnostics
 INTEGER(KIND=JPIM) :: NFDCFU                  ! total number of fields in buffer
 INTEGER(KIND=JPIM) :: NTYPCFU                 ! number of fluxes types in buffer
 
-TYPE(fluxes_descriptor) :: TYPE_CFU(JPMXCFU)  ! contains the fluxes descriptor for the CFU
+TYPE(FLUXES_DESCRIPTOR) :: TYPE_CFU(JPMXCFU)  ! contains the fluxes descriptor for the CFU
 
 LOGICAL :: LCUMFU                             ! controls switch on/off all CFU
 LOGICAL :: LREACFU                            ! read first input on historic file if .T.
@@ -50,6 +52,9 @@ LOGICAL :: LTNEB                              ! activates cloudiness CFU at all 
 LOGICAL :: LFDUTP                             ! activates filtered duration of total precipitations CFU if .T.
 LOGICAL :: LMOON                              ! activates moon radiation CFU if .T.
 LOGICAL :: LFRRC                              ! activates clear sky radiation calculation if .T.
+END TYPE TCFU
+
+TYPE(TCFU), POINTER :: YRCFU => NULL()
 
 !     ------------------------------------------------------------
 END MODULE YOMCFU

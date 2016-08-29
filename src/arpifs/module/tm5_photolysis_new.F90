@@ -22,41 +22,41 @@ SAVE
 
 INTEGER(KIND=JPIM), PARAMETER :: NPHOTO = 20
 
-INTEGER(KIND=JPIM), PARAMETER :: jo3d  =  1
-INTEGER(KIND=JPIM), PARAMETER :: jno2  =  2
-INTEGER(KIND=JPIM), PARAMETER :: jh2o2 =  3
-INTEGER(KIND=JPIM), PARAMETER :: jhno3 =  4
-INTEGER(KIND=JPIM), PARAMETER :: jhno4 =  5
-INTEGER(KIND=JPIM), PARAMETER :: jn2o5 =  6
-INTEGER(KIND=JPIM), PARAMETER :: jach2o=  7
-INTEGER(KIND=JPIM), PARAMETER :: jbch2o=  8
-INTEGER(KIND=JPIM), PARAMETER :: jmepe =  9
-INTEGER(KIND=JPIM), PARAMETER :: jano3 = 10
-INTEGER(KIND=JPIM), PARAMETER :: jbno3 = 11
-INTEGER(KIND=JPIM), PARAMETER :: jpan  = 12
-INTEGER(KIND=JPIM), PARAMETER :: jorgn = 13
-INTEGER(KIND=JPIM), PARAMETER :: j45   = 14
-INTEGER(KIND=JPIM), PARAMETER :: j74   = 15
-INTEGER(KIND=JPIM), PARAMETER :: jrooh = 16
-INTEGER(KIND=JPIM), PARAMETER :: jo2   = 17
-INTEGER(KIND=JPIM), PARAMETER :: jispd  =18
-INTEGER(KIND=JPIM), PARAMETER :: ja_acet =19
-INTEGER(KIND=JPIM), PARAMETER :: jb_acet =20
+INTEGER(KIND=JPIM), PARAMETER :: JO3D  =  1
+INTEGER(KIND=JPIM), PARAMETER :: JNO2  =  2
+INTEGER(KIND=JPIM), PARAMETER :: JH2O2 =  3
+INTEGER(KIND=JPIM), PARAMETER :: JHNO3 =  4
+INTEGER(KIND=JPIM), PARAMETER :: JHNO4 =  5
+INTEGER(KIND=JPIM), PARAMETER :: JN2O5 =  6
+INTEGER(KIND=JPIM), PARAMETER :: JACH2O=  7
+INTEGER(KIND=JPIM), PARAMETER :: JBCH2O=  8
+INTEGER(KIND=JPIM), PARAMETER :: JMEPE =  9
+INTEGER(KIND=JPIM), PARAMETER :: JANO3 = 10
+INTEGER(KIND=JPIM), PARAMETER :: JBNO3 = 11
+INTEGER(KIND=JPIM), PARAMETER :: JPAN  = 12
+INTEGER(KIND=JPIM), PARAMETER :: JORGN = 13
+INTEGER(KIND=JPIM), PARAMETER :: J45   = 14
+INTEGER(KIND=JPIM), PARAMETER :: J74   = 15
+INTEGER(KIND=JPIM), PARAMETER :: JROOH = 16
+INTEGER(KIND=JPIM), PARAMETER :: JO2   = 17
+INTEGER(KIND=JPIM), PARAMETER :: JISPD  =18
+INTEGER(KIND=JPIM), PARAMETER :: JA_ACET =19
+INTEGER(KIND=JPIM), PARAMETER :: JB_ACET =20
 
-CHARACTER(len=8), DIMENSION(NPHOTO), PARAMETER ::  jnam = (/  &
+CHARACTER(LEN=8), DIMENSION(NPHOTO), PARAMETER ::  JNAM = (/  &
   &   'jo3d    ','jno2    ','jh2o2   ','jhno3   ','jhno4   ', &
   &   'jn2o5   ','jach2o  ','jbch2o  ','jmepe   ','jano3   ', &
   &   'jbno3   ','jpan    ','jorgn   ','j45     ','j74     ', &
   &   'jrooh   ','jo2     ','jispd   ','ja_acet ','jb_acet '/)
 
 
-
-INTEGER(KIND=JPIM), PARAMETER  :: maxwav = 122      ! maximal number of wave length intervals
-INTEGER(KIND=JPIM), PARAMETER  :: maxw = 120        !maximal number of wave length intervals for calculations
+INTEGER(KIND=JPIM), PARAMETER  :: NTEMP_MAX = 34    ! Maximal number of temperature intervals for lookup tables
+INTEGER(KIND=JPIM), PARAMETER  :: MAXWAV = 122      ! maximal number of wave length intervals
+INTEGER(KIND=JPIM), PARAMETER  :: MAXW = 120        !maximal number of wave length intervals for calculations
 ! purely o2 and o3 absorbing atmosphere
-INTEGER(KIND=JPIM), PARAMETER  :: nmom = 16         ! number of moments of phase functions
-INTEGER(KIND=JPIM), PARAMETER  :: nbands_trop = 7   !  number of wave length intervals (bands)
-INTEGER(KIND=JPIM), PARAMETER  :: ngrid = 2         ! number of spectral grid types normal and high angle
+INTEGER(KIND=JPIM), PARAMETER  :: NMOM = 16         ! number of moments of phase functions
+INTEGER(KIND=JPIM), PARAMETER  :: NBANDS_TROP = 7   !  number of wave length intervals (bands)
+INTEGER(KIND=JPIM), PARAMETER  :: NGRID = 2         ! number of spectral grid types normal and high angle
 ! o2 cross section in band 1
 REAL(KIND=JPRB),DIMENSION(16),PARAMETER :: CROSS_O2 = (/ &
     &   7.35E-24, 7.28E-24, 6.98E-24, 6.60E-24, 6.13E-24, 5.74E-24, 5.27E-24,&
@@ -64,20 +64,20 @@ REAL(KIND=JPRB),DIMENSION(16),PARAMETER :: CROSS_O2 = (/ &
     &   1.38E-24, 1.05E-24 /)
 
 ! rayleigh scattering cross section [cm^2/part.]
-REAL(KIND=JPRB),DIMENSION(maxwav)        ::CS_RAY
+REAL(KIND=JPRB),DIMENSION(MAXWAV)        ::CS_RAY
 !cross sections [cm^2/part.]
-REAL(KIND=JPRB),DIMENSION(maxwav,NPHOTO)     ::CS
+REAL(KIND=JPRB),DIMENSION(MAXWAV,NPHOTO)     ::CS
 !  effective scattering cross section [cm^2/p]
 !  effective absorption cross section [cm^2/p]
 !  effective asymmetry factor
 !  extinction coefficient [1/km]
-REAL(KIND=JPRB),DIMENSION(maxwav,8,4)      :: SCA,ABS_EFF, GFAC, EXT
+REAL(KIND=JPRB),DIMENSION(MAXWAV,8,4)      :: SCA,ABS_EFF, GFAC, EXT
 !     different aerosol types:                                          
 !        1 = rural aerosol                                              
 !        2 = maritime aerosol                                           
 !        3 = urban aerosol                                              
 !        4 = free troposphere aerosol                                   
-REAL(KIND=JPRB),DIMENSION(4),PARAMETER :: pn_ref = (/ 15000., 4000., 20000., 5000./) 
+REAL(KIND=JPRB),DIMENSION(4),PARAMETER :: PN_REF = (/ 15000., 4000., 20000., 5000./) 
 
 ! The wavelengths < 204 nm are not yet considered for the tropospheric version
 ! ------------------------------------------------------------------------
@@ -113,71 +113,96 @@ REAL(KIND=JPRB),DIMENSION(4),PARAMETER :: pn_ref = (/ 15000., 4000., 20000., 500
 ! JEW : band 7 has been optimized and truncated down to end of NO3 spectra
 ! JEW : Removal of bins < 204nm and >640nm reduces the main spectral array by ~25%
 ! JEW : Band limits for band 7 have subsequently changed
+
+! Effective wavelength for TM5 photolysis calculation
+REAL(KIND=JPRB),DIMENSION(7),  PARAMETER     :: WL_EFF = (/ &
+      &     205., 288., 303.,309.,320.,370.,580. /)
+ 
+! Wavelengths at which MACC aerosol input is expected
+REAL(KIND=JPRB), DIMENSION(2), PARAMETER   :: WL_AER = (/ &
+      &     340., 645. /)
+
+
 INTEGER(KIND=JPIM),DIMENSION(7),PARAMETER   :: &          
-      &     lini  = (/1,  18,  31,  40,  48,  61,  78 /),        &
-      &     lfin  = (/17, 30,  39,  47,  60,  77,  122/),        &
-      &     lmid  = (/2,  30,  36,  43,  54,  67,  115/)
+      &     LINI  = (/1,  18,  31,  40,  48,  61,  78 /),        &
+      &     LFIN  = (/17, 30,  39,  47,  60,  77,  122/),        &
+      &     LMID  = (/2,  30,  36,  43,  54,  67,  115/)
 
 INTEGER(KIND=JPIM),DIMENSION(7),PARAMETER    :: &          
-      &     lini_gridA  = (/1,  18,  31,  40,  48,  63,  90/),   &
-      &     lfin_gridA  = (/17, 30,  39,  47,  62,  89,  122/),  &
-      &     lmid_gridA  = (/4,  30,  36,  45,  59,  70,  115/)
+      &     LINI_GRIDA  = (/1,  18,  31,  40,  48,  63,  90/),   &
+      &     LFIN_GRIDA  = (/17, 30,  39,  47,  62,  89,  122/),  &
+      &     LMID_GRIDA  = (/4,  30,  36,  45,  59,  70,  115/)
 
 ! maximum zenith angle for photolysis calculations
-REAL(KIND=JPRB),PARAMETER      :: sza_limit =  85. !calculations are shut off at sza=85
+REAL(KIND=JPRB),PARAMETER      :: SZA_LIMIT =  85. !calculations are shut off at sza=85
 
 
-REAL(KIND=JPRB),DIMENSION(maxwav)    :: wave  !wavelength in the middle of the interval
-REAL(KIND=JPRB),DIMENSION(maxwav+54) :: wave_full ! full 8 band grid 
-REAL(KIND=JPRB),DIMENSION(maxwav)    :: dwave  !width of the wavelength intervals [cm]
-REAL(KIND=JPRB),DIMENSION(maxwav+54) :: dwave_full 
-REAL(KIND=JPRB),DIMENSION(maxwav)    :: RD, PHI0  ! METHYLGLYOXAL
+REAL(KIND=JPRB),DIMENSION(MAXWAV)    :: WAVE  !wavelength in the middle of the interval
+REAL(KIND=JPRB),DIMENSION(MAXWAV+54) :: WAVE_FULL ! full 8 band grid 
+REAL(KIND=JPRB),DIMENSION(MAXWAV)    :: DWAVE  !width of the wavelength intervals [cm]
+REAL(KIND=JPRB),DIMENSION(MAXWAV+54) :: DWAVE_FULL 
+REAL(KIND=JPRB),DIMENSION(MAXWAV)    :: RD, PHI0  ! METHYLGLYOXAL
 
-!VH REAL(KIND=JPRB),DIMENSION(34)        :: temp_ind
+!VH REAL(KIND=JPRB),DIMENSION(NTEMP_MAX)        :: temp_ind
 
 ! extra-terrestrial flux per wave length bin
-REAL(KIND=JPRB),DIMENSION(maxwav)    :: FLUX
+REAL(KIND=JPRB),DIMENSION(MAXWAV)    :: FLUX
 
 
 !--------------------------------------------------------------         
 ! Lookup table of temperature dependent cross-section values
 !--------------------------------------------------------------         
-REAL(KIND=JPRB),DIMENSION(122,34)   ::   xs_o3_look
-REAL(KIND=JPRB),DIMENSION(65,34)    ::   xs_hno3_look,xs_pan_look,qy_o3_look 
-REAL(KIND=JPRB),DIMENSION(45,34)    ::   xs_h2o2_look
-REAL(KIND=JPRB),DIMENSION(55,34)    ::   xs_n2o5_look
-REAL(KIND=JPRB),DIMENSION(89,34)    ::   xs_no2_look,qy_no2_look,qy_co_look
-REAL(KIND=JPRB),DIMENSION(62,34)    ::   xs_no3_look
-REAL(KIND=JPRB),DIMENSION(105,34)   ::   xs_ch2o_look 
+INTEGER(KIND=JPIM),PARAMETER               :: NWAV_NO2 = 89
+INTEGER(KIND=JPIM),PARAMETER               :: NWAV_CO = 89
+INTEGER(KIND=JPIM),PARAMETER               :: NWAV_HNO3= 65
+INTEGER(KIND=JPIM),PARAMETER               :: NWAV_O3= 65
+INTEGER(KIND=JPIM),PARAMETER               :: NWAV_PAN = 65
+INTEGER(KIND=JPIM),PARAMETER               :: NWAV_H2O2 = 45
+INTEGER(KIND=JPIM),PARAMETER               :: NWAV_N2O5 = 55
+INTEGER(KIND=JPIM),PARAMETER               :: NWAV_CH2O = 90
+INTEGER(KIND=JPIM),PARAMETER               :: NWAV_NO3 = 62
+INTEGER(KIND=JPIM),PARAMETER               :: NWAV_CH3COCHO = 52
+INTEGER(KIND=JPIM),PARAMETER               :: NWAV_ACET = 89
+
+REAL(KIND=JPRB),DIMENSION(MAXWAV,NTEMP_MAX)    ::   XS_O3_LOOK
+REAL(KIND=JPRB),DIMENSION(NWAV_HNO3,NTEMP_MAX) ::   XS_HNO3_LOOK
+REAL(KIND=JPRB),DIMENSION(NWAV_O3,NTEMP_MAX)   ::   QY_O3_LOOK 
+REAL(KIND=JPRB),DIMENSION(NWAV_PAN,NTEMP_MAX)  ::   XS_PAN_LOOK 
+REAL(KIND=JPRB),DIMENSION(NWAV_H2O2,NTEMP_MAX) ::   XS_H2O2_LOOK
+REAL(KIND=JPRB),DIMENSION(NWAV_N2O5,NTEMP_MAX) ::   XS_N2O5_LOOK
+REAL(KIND=JPRB),DIMENSION(NWAV_NO2,NTEMP_MAX)  ::   XS_NO2_LOOK,QY_NO2_LOOK
+REAL(KIND=JPRB),DIMENSION(NWAV_CO,NTEMP_MAX)   ::   QY_CO_LOOK
+REAL(KIND=JPRB),DIMENSION(NWAV_NO3,NTEMP_MAX)  ::   XS_NO3_LOOK
+REAL(KIND=JPRB),DIMENSION(NWAV_CH2O,NTEMP_MAX) ::   XS_CH2O_LOOK 
 ! constants for acetone qy
-REAL(KIND=JPRB),DIMENSION(89,34)    ::   a1_acet,a2_acet,a3_acet,a4_acet  
+REAL(KIND=JPRB),DIMENSION(NWAV_ACET,NTEMP_MAX) ::   A1_ACET,A2_ACET,A3_ACET,A4_ACET  
 
 
 !=================================================================================================
 !First tropospheric band is temperature independent for H2O2.N2O5,HCHO and NO2 therefore remove from large temp dep. arrays.
 
-  REAL(KIND=JPRB),DIMENSION(17),PARAMETER :: cs_h2o2 = (/  &
+  REAL(KIND=JPRB),DIMENSION(17),PARAMETER :: CS_H2O2 = (/  &
          &       4.34E-19,  4.07E-19,  3.85E-19,  3.63E-19,  3.41E-19,  3.18E-19,  2.95E-19, &  
          &       2.72E-19,  2.50E-19,  2.30E-19,  2.10E-19,  1.92E-19,  1.74E-19,  1.57E-19, &  
          &       1.41E-19,  1.26E-19,  1.13E-19/)
 
-  REAL(KIND=JPRB),DIMENSION(17),PARAMETER :: cs_n2o5 =(/ & 
+  REAL(KIND=JPRB),DIMENSION(17),PARAMETER :: CS_N2O5 =(/ & 
          &       8.049E-18, 7.208E-18, 6.212E-18, 4.853E-18, 3.925E-18, 3.248E-18, 2.619E-18, &
          &       2.087E-18, 1.661E-18, 1.349E-18, 1.131E-18, 9.549E-19, 8.353E-18, 7.427E-19, &
          &       6.762E-19, 6.095E-19, 5.229E-19/) 
   
-  REAL(KIND=JPRB),DIMENSION(17),PARAMETER ::  cs_ch2o =(/ &
+  REAL(KIND=JPRB),DIMENSION(17),PARAMETER ::  CS_CH2O =(/ &
          &        0.00E+00,  0.00E+00,  0.00E+00, 0.00E+00, 0.00E+00,  0.00E+00,  0.00E+00, &
          &        0.00E+00,  0.00E+00,  0.00E+00, 0.00E+00, 1.844E-22, 3.311E-22, 3.198E-22, &
          &        6.982E-22, 7.341E-22, 1.383E-21/)
            
-  REAL(KIND=JPRB),DIMENSION(17),PARAMETER :: cs_o2   =(/ & 
+  REAL(KIND=JPRB),DIMENSION(17),PARAMETER :: CS_O2   =(/ & 
          &       7.35E-24, 7.28E-24, 6.98E-24, 6.60E-24, 6.13E-24, 5.74E-24, 5.27E-24,&
          &       4.75E-24, 4.27E-24, 3.78E-24, 3.21E-24, 2.70E-24, 2.23E-24, 1.79E-24,&
          &       1.38E-24, 1.05E-24, 5.00E-25/)             
               
 ! Reference : JPL 2006, 4-40  
-  REAL(KIND=JPRB),DIMENSION(62),PARAMETER :: cs_hno4 =(/ &
+  REAL(KIND=JPRB),DIMENSION(62),PARAMETER :: CS_HNO4 =(/ &
                    &   4.43E-18,  3.64E-18,  3.09E-18,  2.54E-18,  2.13E-18,  1.78E-18,  1.51E-18, &  
                    &   1.30E-18,  1.13E-18,  1.01E-18,  9.07E-19,  8.33E-19,  7.65E-19,  7.06E-19, &  
                    &   6.48E-19,  5.91E-19,  5.36E-19,  4.83E-19,  4.36E-19,  3.93E-19,  3.53E-19, &   
@@ -190,7 +215,7 @@ REAL(KIND=JPRB),DIMENSION(89,34)    ::   a1_acet,a2_acet,a3_acet,a4_acet
           
           
 ! Reference : JPL 2003, P.4-23   
-   REAL(KIND=JPRB),DIMENSION(89),PARAMETER :: cs_ch3ooh =(/ &
+   REAL(KIND=JPRB),DIMENSION(89),PARAMETER :: CS_CH3OOH =(/ &
                     &     3.061E-19, 3.061E-19, 3.061E-19, 3.061E-19, 2.961E-19, 2.503E-19, 2.138E-19, & 
                     &     1.764E-19, 1.483E-19, 1.340E-19, 1.194E-19, 1.045E-19, 9.187E-20, 8.221E-20, &
                     &     7.233E-20, 6.221E-20, 5.548E-20, 4.932E-20, 4.301E-20, 3.757E-20, 3.302E-20, & 
@@ -206,7 +231,7 @@ REAL(KIND=JPRB),DIMENSION(89,34)    ::   a1_acet,a2_acet,a3_acet,a4_acet
                     &     0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00/)
         
 ! Reference : JPL 2006, P 4-71   
-   REAL(KIND=JPRB),DIMENSION(120),PARAMETER :: cs_ch3cocho =(/ &
+   REAL(KIND=JPRB),DIMENSION(120),PARAMETER :: CS_CH3COCHO =(/ &
                     &     2.280E-19, 1.489E-19, 9.624E-20, 6.968E-20, 5.036E-20, 3.627E-20, 2.581E-20, & 
                     &     1.729E-20, 1.440E-20, 1.435E-20, 1.460E-20, 1.521E-20, 1.619E-20, 1.743E-20, & 
                     &     1.908E-20, 2.036E-20, 2.207E-20, 2.312E-20, 2.509E-20, 2.697E-20, 2.807E-20, & 
@@ -228,7 +253,7 @@ REAL(KIND=JPRB),DIMENSION(89,34)    ::   a1_acet,a2_acet,a3_acet,a4_acet
                         
 ! Reference : average 1-C4H9ONO2 & 2-C4H9ONO2 (IUPAC data sheet P18 and P19)
 ! JEW: The absorption spectrum of 2-C4H9ONO2 is mirrored around the maxiumum.
-    REAL(KIND=JPRB),DIMENSION(62),PARAMETER :: cs_orgn =(/ &
+    REAL(KIND=JPRB),DIMENSION(62),PARAMETER :: CS_ORGN =(/ &
  &   5.250E-018, 4.398E-018, 3.609E-018, 2.804E-018, 2.172E-018, 1.595E-018, 1.130E-018, &
         &   7.710E-019, 5.025E-019, 3.714E-019, 2.623E-019, 1.900E-019, 1.342E-019, 9.905E-020, &
         &   7.285E-020, 5.245E-020, 4.052E-020, 3.110E-020, 2.806E-020, 5.649E-020, 5.136E-020, &
@@ -240,7 +265,7 @@ REAL(KIND=JPRB),DIMENSION(89,34)    ::   a1_acet,a2_acet,a3_acet,a4_acet
         &   1.650E-022, 1.400E-022, 1.050E-022, 8.000E-023, 0.000E+000, 0.000E+000/)
            
 ! Reference : average CH3CHO & C2H5CHO (JPL and IUPAC data sheet, respectively)
-   REAL(KIND=JPRB),DIMENSION(89),PARAMETER :: cs_ald2=(/ &
+   REAL(KIND=JPRB),DIMENSION(89),PARAMETER :: CS_ALD2=(/ &
         &    5.211E-022, 5.133E-022, 5.163E-022, 5.272E-022, 5.526E-022, 5.837E-022, 6.266E-022, &
         &    6.774E-022, 7.498E-022, 8.806E-022, 1.054E-021, 1.387E-021, 1.849E-021, 2.472E-021, &
         &    3.444E-021, 4.679E-021, 6.217E-021, 8.229E-021, 1.074E-020, 1.376E-020, 1.729E-020, &
@@ -255,7 +280,7 @@ REAL(KIND=JPRB),DIMENSION(89,34)    ::   a1_acet,a2_acet,a3_acet,a4_acet
         &    0.000E+000, 0.000E+000, 0.000E+000, 0.000E+000, 0.000E+000, 0.000E+000, 0.000E+000, &
         &    0.000E+000, 0.000E+000, 0.000E+000, 0.000E+000, 0.000E+000/)
 ! Reference : average MACR and MVK (IUPAC data sheets)  1st two bins are estimates 
-   REAL(KIND=JPRB),DIMENSION(89),PARAMETER :: cs_ispd =(/ &
+   REAL(KIND=JPRB),DIMENSION(89),PARAMETER :: CS_ISPD =(/ &
         &   0.000E+000, 0.000E+000, 0.000E+000, 0.000E+000, 0.000E+000, 0.000E+000, 0.000E+000, &
         &   0.000E+000, 0.000E+000, 0.000E+000, 0.000E+000, 0.000E+000, 0.000E+000, 0.000E+000, &
         &   0.000E+000, 0.000E+000, 0.000E+000, 1.700E-021, 1.900E-021, 2.107E-021, 2.157E-021, &
@@ -270,70 +295,79 @@ REAL(KIND=JPRB),DIMENSION(89,34)    ::   a1_acet,a2_acet,a3_acet,a4_acet
         &   0.000E+000, 0.000E+000, 0.000E+000, 0.000E+000, 0.000E+000, 0.000E+000, 0.000E+000, &
         &   0.000E+000, 0.000E+000, 0.000E+000, 0.000E+000, 0.000E+000/)
 ! Reference : 5 abs. spectra at 5 different temperatures for acetone (235,254,263,280,298)
- REAL(KIND=JPRB),DIMENSION(77),PARAMETER :: cs_ch3coch3_235 =(/ &
-        &   1.185E-018, 9.785E-019, 7.682E-019, 5.534E-019, 3.341E-019, 1.102E-019, 1.875E-21, &
-        &   2.253E-021, 2.749E-021, 3.370E-021, 4.256E-021, 5.246E-021, 6.592E-021, 8.226E-21, &
-        &   1.025E-020, 1.277E-020, 1.562E-020, 1.898E-020, 2.278E-020, 2.694E-020, 3.129E-20, &
-        &   3.568E-020, 3.973E-020, 4.352E-020, 4.592E-020, 4.791E-020, 4.753E-020, 4.708E-20, &
-        &   4.391E-020, 4.018E-020, 3.524E-020, 2.906E-020, 2.510E-020, 2.370E-020, 2.280E-20, &
-        &   2.160E-020, 2.020E-020, 1.910E-020, 1.790E-020, 1.640E-020, 1.500E-020, 1.360E-20, &
-        &   1.250E-020, 1.130E-020, 1.020E-020, 9.320E-021, 8.620E-021, 7.630E-021, 6.710E-21, &
-        &   6.030E-021, 5.370E-021, 4.610E-021, 3.940E-021, 3.330E-021, 2.890E-021, 2.130E-21, &
-        &   1.390E-021, 8.720E-022, 3.550E-022, 1.200E-022, 5.110E-023, 1.590E-023, 0.000E+00, &
-        &   0.000E+000, 0.000E+000, 0.000E+000, 0.000E+000, 0.000E+000, 0.000E+000, 0.000E+00, &
-        &   0.000E+000, 0.000E+000, 0.000E+000, 0.000E+000, 0.000E+000, 0.000E+000, 0.000E+00/)
- REAL(KIND=JPRB),DIMENSION(77),PARAMETER :: cs_ch3coch3_254 =(/ &
-        &   1.177E-018, 9.719E-019, 7.630E-019, 5.497E-019, 3.319E-019, 1.095E-019, 1.892E-021, &
-        &   2.257E-021, 2.729E-021, 3.321E-021, 4.176E-021, 5.134E-021, 6.450E-021, 8.067E-021, &
-        &   1.005E-020, 1.252E-020, 1.532E-020, 1.868E-020, 2.248E-020, 2.660E-020, 3.089E-020, &
-        &   3.537E-020, 3.937E-020, 4.321E-020, 4.567E-020, 4.772E-020, 4.761E-020, 4.723E-020, &
-        &   4.428E-020, 4.068E-020, 3.584E-020, 2.986E-020, 2.590E-020, 2.450E-020, 2.360E-020, &
-        &   2.240E-020, 2.100E-020, 1.990E-020, 1.860E-020, 1.710E-020, 1.570E-020, 1.440E-020, &
-        &   1.320E-020, 1.200E-020, 1.090E-020, 9.940E-021, 9.190E-021, 8.150E-021, 7.190E-021, &
-        &   6.480E-021, 5.790E-021, 4.990E-021, 4.300E-021, 3.670E-021, 3.240E-021, 2.430E-021, &
-        &   1.630E-021, 1.056E-021, 4.500E-022, 1.450E-022, 5.400E-023, 1.810E-023, 0.000E+000, &
-        &   0.000E+000, 0.000E+000, 0.000E+000, 0.000E+000, 0.000E+000, 0.000E+000, 0.000E+000, &
-        &   0.000E+000, 0.000E+000, 0.000E+000, 0.000E+000, 0.000E+000, 0.000E+000, 0.000E+000/)
-   
- REAL(KIND=JPRB),DIMENSION(77),PARAMETER :: cs_ch3coch3_263 =(/ &
-        &   1.177E-018, 9.719E-019, 7.630E-019, 5.497E-019, 3.319E-019, 1.095E-019, 1.892E-021, & 
-        &   2.257E-021, 2.729E-021, 3.321E-021, 4.176E-021, 5.134E-021, 6.450E-021, 8.067E-021, & 
-        &   1.005E-020, 1.252E-020, 1.532E-020, 1.868E-020, 2.248E-020, 2.660E-020, 3.089E-020, & 
-        &   3.537E-020, 3.937E-020, 4.321E-020, 4.567E-020, 4.772E-020, 4.761E-020, 4.723E-020, & 
-        &   4.428E-020, 4.068E-020, 3.584E-020, 2.986E-020, 2.590E-020, 2.450E-020, 2.360E-020, &
-        &   2.240E-020, 2.100E-020, 1.990E-020, 1.860E-020, 1.710E-020, 1.570E-020, 1.440E-020, &
-        &   1.320E-020, 1.200E-020, 1.090E-020, 9.940E-021, 9.190E-021, 8.150E-021, 7.190E-021, &
-        &   6.480E-021, 5.790E-021, 4.990E-021, 4.300E-021, 3.670E-021, 3.240E-021, 2.430E-021, &
-        &   1.630E-021, 1.056E-021, 4.500E-022, 1.450E-022, 5.400E-023, 1.810E-023, 0.000E+000, &
-        &   0.000E+000, 0.000E+000, 0.000E+000, 0.000E+000, 0.000E+000, 0.000E+000, 0.000E+000, &
-        &   0.000E+000, 0.000E+000, 0.000E+000, 0.000E+000, 0.000E+000, 0.000E+000, 0.000E+000/)
+ REAL(KIND=JPRB),DIMENSION(77),PARAMETER :: CS_CH3COCH3_235 =(/ &
+      &  9.70251E-23 , 3.76490E-22 , 6.61750E-22 , 9.52983E-22 , 1.25038E-21 , 1.55414E-21, &
+      &  1.87041E-21 , 2.25454E-21 , 2.74603E-21 , 3.36752E-21 , 4.25987E-21 , 5.24784E-21, &
+      &  6.59273E-21 , 8.22902E-21 , 1.02146E-20 , 1.27406E-20 , 1.56116E-20 , 1.89783E-20, &
+      &  2.27764E-20 , 2.69473E-20 , 3.12779E-20 , 3.57155E-20 , 3.97302E-20 , 4.35043E-20, &
+      &  4.59068E-20 , 4.79079E-20 , 4.75681E-20 , 4.70878E-20 , 4.38763E-20 , 4.01648E-20, &
+      &  3.52070E-20 , 2.90696E-20 , 2.51286E-20 , 2.37049E-20 , 2.28313E-20 , 2.16298E-20, &
+      &  2.02491E-20 , 1.91334E-20 , 1.79065E-20 , 1.63806E-20 , 1.50102E-20 , 1.36464E-20, &
+      &  1.24754E-20 , 1.12651E-20 , 1.01962E-20 , 9.32153E-21 , 8.61729E-21 , 7.62588E-21, &
+      &  6.70855E-21 , 6.03158E-21 , 5.36578E-21 , 4.61181E-21 , 3.94463E-21 , 3.32747E-21, &
+      &  2.89473E-21 , 2.13150E-21 , 1.38788E-21 , 8.72061E-22 , 3.54938E-22 , 1.19516E-22, &
+      &  5.11294E-18 , 1.59234E-23 , 6.67778E-24 , 6.42624E-24 , 6.17470E-24 , 5.92317E-24, &
+      &  5.67163E-24 , 5.42009E-24 , 5.16856E-24 , 4.91702E-24 , 4.66549E-24 , 4.41395E-24, &
+      &  4.16241E-24 , 3.91088E-24 , 3.65934E-24 , 3.40780E-24 , 3.15627E-24 /)
+ REAL(KIND=JPRB),DIMENSION(77),PARAMETER :: CS_CH3COCH3_254 =(/ &
+ & 1.49293E-22 , 4.24470E-22 , 7.05352E-22 , 9.92116E-22 , 1.28495E-21 , 1.58405E-21,&
+ & 1.89406E-21 , 2.25618E-21 , 2.73123E-21 , 3.32196E-21 , 4.17369E-21 , 5.13643E-21,&
+ & 6.44845E-21 , 8.06726E-21 , 1.00232E-20 , 1.25138E-20 , 1.53560E-20 , 1.86888E-20,&
+ & 2.24497E-20 , 2.65889E-20 , 3.08955E-20 , 3.53332E-20 , 3.93480E-20 , 4.31742E-20,&
+ & 4.56468E-20 , 4.77278E-20 , 4.75874E-20 , 4.72038E-20 , 4.42742E-20 , 4.06815E-20,&
+ & 3.58654E-20 , 2.98124E-20 , 2.58910E-20 , 2.44655E-20 , 2.36039E-20 , 2.23997E-20,&
+ & 2.09998E-20 , 1.98711E-20 , 1.86307E-20 , 1.70880E-20 , 1.57205E-20 , 1.43683E-20,&
+ & 1.32107E-20 , 1.19809E-20 , 1.08670E-20 , 9.93959E-21 , 9.19490E-21 , 8.15257E-21,&
+ & 7.19124E-21 , 6.48385E-21 , 5.78612E-21 , 4.99480E-21 , 4.30367E-21 , 3.67038E-21,&
+ & 3.23607E-21 , 2.42867E-21 , 1.62819E-21 , 1.05785E-21 , 4.49855E-22 , 1.44764E-22,&
+ & 5.40134E-18 , 1.81126E-23 , 6.43886E-24 , 4.91615E-24 , 3.39344E-24 , 1.87073E-24,&
+ & 3.48005E-25 ,     0.00000 ,  0.00000 ,  0.00000 ,  0.00000 ,  0.00000,&
+ &     0.00000 ,  0.00000 ,  0.00000 ,  0.00000 ,  0.000000/)
+ REAL(KIND=JPRB),DIMENSION(77),PARAMETER :: CS_CH3COCH3_263 =(/ &
+ & 1.48209E-22 , 4.22916E-22 , 7.03320E-22 , 9.89595E-22 , 1.28193E-21 , 1.58052E-21,&
+ & 1.88997E-21 , 2.25194E-21 , 2.72669E-21 , 3.31629E-21 , 4.16627E-21 , 5.12767E-21,&
+ & 6.43764E-21 , 8.05411E-21 , 1.00055E-20 , 1.24914E-20 , 1.53280E-20 , 1.86553E-20,&
+ & 2.24121E-20 , 2.65503E-20 , 3.08598E-20 , 3.53079E-20 , 3.93398E-20 , 4.31992E-20,&
+ & 4.57146E-20 , 4.78398E-20 , 4.77751E-20 , 4.74332E-20 , 4.45884E-20 , 4.10263E-20,&
+ & 3.62471E-20 , 3.02084E-20 , 2.62929E-20 , 2.48601E-20 , 2.39935E-20 , 2.27755E-20,&
+ & 2.13567E-20 , 2.02169E-20 , 1.89688E-20 , 1.74178E-20 , 1.60488E-20 , 1.46948E-20,&
+ & 1.35348E-20 , 1.22929E-20 , 1.11625E-20 , 1.02182E-20 , 9.45947E-21 , 8.39368E-21,&
+ & 7.40998E-21 , 6.68765E-21 , 5.97675E-21 , 5.17051E-21 , 4.46869E-21 , 3.82592E-21,&
+ & 3.38870E-21 , 2.56275E-21 , 1.73941E-21 , 1.14498E-21 , 4.96936E-22 , 1.59551E-22,&
+ & 5.82471E-18 , 1.96972E-23 , 6.95960E-24 , 5.29449E-24 , 3.62937E-24 , 1.96426E-24,&
+ & 2.99130E-25 ,  0.00000 ,  0.00000 ,  0.00000 ,  0.00000 ,  0.00000,&
+ &     0.00000 ,  0.00000 ,  0.00000 ,  0.00000 ,  0.00000/)
 
+ REAL(KIND=JPRB),DIMENSION(77),PARAMETER :: CS_CH3COCH3_280 =(/ &
+ & 9.22656E-23 , 3.69370E-22 , 6.52221E-22 , 9.40993E-22 , 1.23588E-21 , 1.53707E-21,&
+ & 1.85050E-21 , 2.23366E-21 , 2.72349E-21 , 3.33907E-21 , 4.22233E-21 , 5.20334E-21,&
+ & 6.53781E-21 , 8.16234E-21 , 1.01252E-20 , 1.26275E-20 , 1.54705E-20 , 1.88099E-20,&
+ & 2.25870E-20 , 2.67526E-20 , 3.10970E-20 , 3.55859E-20 , 3.96851E-20 , 4.36236E-20,&
+ & 4.62375E-20 , 4.84579E-20 , 4.84939E-20 , 4.82205E-20 , 4.54303E-20 , 4.18715E-20,&
+ & 3.70976E-20 , 3.10313E-20 , 2.71203E-20 , 2.56602E-20 , 2.47622E-20 , 2.34922E-20,&
+ & 2.20183E-20 , 2.08477E-20 , 1.95824E-20 , 1.80157E-20 , 1.66380E-20 , 1.52654E-20,&
+ & 1.40828E-20 , 1.28120E-20 , 1.16617E-20 , 1.07031E-20 , 9.92905E-21 , 8.82134E-21,&
+ & 7.79317E-21 , 7.04207E-21 , 6.31094E-21 , 5.48291E-21 , 4.76275E-21 , 4.09866E-21,&
+ & 3.65152E-21 , 2.79625E-21 , 1.93922E-21 , 1.30396E-21 , 5.88243E-22 , 1.92731E-22,&
+ & 7.20379E-18 , 2.37628E-23 , 9.24467E-24 , 8.27749E-24 , 7.31031E-24 , 6.34313E-24,&
+ & 5.37595E-24 , 4.40877E-24 , 3.44159E-24 , 2.47441E-24 , 1.50724E-24 , 5.40057E-25,&
+ &     0.00000 ,     0.00000   ,   0.00000   ,   0.00000  ,    0.00000/)
 
- REAL(KIND=JPRB),DIMENSION(77),PARAMETER :: cs_ch3coch3_280 =(/ &
-        &   1.196E-018, 9.883E-019, 7.759E-019, 5.590E-019, 3.375E-019, 1.112E-019, 1.855E-021, &
-        &   2.233E-021, 2.719E-021, 3.340E-021, 4.225E-021, 5.200E-021, 6.540E-021, 8.166E-021, &
-        &   1.015E-020, 1.262E-020, 1.542E-020, 1.878E-020, 2.258E-020, 2.674E-020, 3.109E-020, &
-        &   3.558E-020, 3.967E-020, 4.361E-020, 4.627E-020, 4.843E-020, 4.851E-020, 4.823E-020, &
-        &   4.541E-020, 4.188E-020, 3.714E-020, 3.106E-020, 2.710E-020, 2.570E-020, 2.480E-020, &
-        &   2.350E-020, 2.200E-020, 2.080E-020, 1.960E-020, 1.800E-020, 1.660E-020, 1.530E-020, &
-        &   1.410E-020, 1.280E-020, 1.170E-020, 1.070E-020, 9.930E-021, 8.820E-021, 7.790E-021, &
-        &   7.040E-021, 6.310E-021, 5.480E-021, 4.760E-021, 4.100E-021, 3.650E-021, 2.795E-021, &
-        &   1.940E-021, 1.305E-021, 5.880E-022, 1.930E-022, 7.200E-023, 2.380E-023, 0.000E+000, &
-        &   0.000E+000, 0.000E+000, 0.000E+000, 0.000E+000, 0.000E+000, 0.000E+000, 0.000E+000, &
-        &   0.000E+000, 0.000E+000, 0.000E+000, 0.000E+000, 0.000E+000, 0.000E+000, 0.000E+000/)
-
- REAL(KIND=JPRB),DIMENSION(77),PARAMETER :: cs_ch3coch3_298=(/ &
-        &   1.246E-019, 1.032E-019, 8.135E-020, 5.903E-020, 3.623E-020, 1.295E-020, 1.835E-021, &
-        &   2.213E-021, 2.699E-021, 3.310E-021, 4.186E-021, 5.166E-021, 6.490E-021, 8.097E-021, &
-        &   1.007E-020, 1.257E-020, 1.542E-020, 1.878E-020, 2.258E-020, 2.680E-020, 3.125E-020, &
-        &   3.578E-020, 3.997E-020, 4.401E-020, 4.677E-020, 4.913E-020, 4.931E-020, 4.913E-020, &
-        &   4.648E-020, 4.298E-020, 3.824E-020, 3.216E-020, 2.820E-020, 2.670E-020, 2.580E-020, &
-        &   2.450E-020, 2.300E-020, 2.180E-020, 2.050E-020, 1.890E-020, 1.750E-020, 1.610E-020, &
-        &   1.490E-020, 1.360E-020, 1.240E-020, 1.140E-020, 1.060E-020, 9.440E-021, 8.370E-021, &
-        &   7.600E-021, 6.840E-021, 5.980E-021, 5.230E-021, 4.550E-021, 4.110E-021, 3.210E-021, &
-        &   2.290E-021, 1.575E-021, 7.400E-022, 2.480E-022, 9.120E-023, 3.010E-023, 0.000E+000, &
-        &   0.000E+000, 0.000E+000, 0.000E+000, 0.000E+000, 0.000E+000, 0.000E+000, 0.000E+000, &
-        &   0.000E+000, 0.000E+000, 0.000E+000, 0.000E+000, 0.000E+000, 0.000E+000, 0.000E+000/)
+ REAL(KIND=JPRB),DIMENSION(77),PARAMETER :: CS_CH3COCH3_298=(/ &
+  &    0.00000 , 2.29275E-22 , 5.20278E-22 , 8.17375E-22 , 1.12076E-21 , 1.43063E-21,&
+ & 1.75662E-21 , 2.19761E-21 , 2.72920E-21 , 3.41866E-21 , 4.39753E-21 , 5.43592E-21,&
+ & 6.84313E-21 , 8.49693E-21 , 1.05049E-20 , 1.30668E-20 , 1.59446E-20 , 1.93340E-20,&
+ & 2.31791E-20 , 2.74220E-20 , 3.18517E-20 , 3.64181E-20 , 4.06454E-20 , 4.46925E-20,&
+ & 4.74382E-20 , 4.97760E-20 , 4.98454E-20 , 4.96254E-20 , 4.67153E-20 , 4.30684E-20,&
+ & 3.81920E-20 , 3.20064E-20 , 2.80883E-20 , 2.65779E-20 , 2.56106E-20 , 2.42437E-20,&
+ & 2.26802E-20 , 2.14611E-20 , 2.01741E-20 , 1.85909E-20 , 1.71943E-20 , 1.57770E-20,&
+ & 1.45411E-20 , 1.32309E-20 , 1.20784E-20 , 1.11345E-20 , 1.03634E-20 , 9.21638E-21,&
+ & 8.13853E-21 , 7.35682E-21 , 6.61260E-21 , 5.77275E-21 , 5.03674E-21 , 4.34488E-21,&
+ & 3.88009E-21 , 3.00412E-21 , 2.12819E-21 , 1.45866E-21 , 6.86445E-22 , 2.35749E-22,&
+ & 9.59638E-18 , 2.97526E-23 , 1.37829E-23 , 1.51553E-23 , 1.65278E-23 , 1.79002E-23,&
+ & 1.92727E-23 , 2.06451E-23 , 2.20175E-23 , 2.33900E-23 , 2.47624E-23 , 2.61348E-23,&
+ & 2.75073E-23 , 2.88797E-23 , 3.02521E-23 , 3.16246E-23 , 3.29970E-23/)
+ 
 
            
 !VH REAL(KIND=JPRB), DIMENSION(77)     :: cs_ch3coch3            
@@ -342,7 +376,7 @@ REAL(KIND=JPRB),DIMENSION(89,34)    ::   a1_acet,a2_acet,a3_acet,a4_acet
 ! Similar procedure for quantum yields for : HCHO and NO3. A quantum yield of 0.8 is adopted for JN2O5 below 305nm
 ! as recommended in JPL 2006 - JEW 2009         
   
-  REAL(KIND=JPRB),DIMENSION(90),PARAMETER :: qyh_hco  =(/ & 
+  REAL(KIND=JPRB),DIMENSION(90),PARAMETER :: QYH_HCO  =(/ & 
        &    0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,  & 
        &    0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,  &
        &    0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 3.087E-01, 3.087E-01, 3.030E-01,  &   
@@ -357,7 +391,7 @@ REAL(KIND=JPRB),DIMENSION(89,34)    ::   a1_acet,a2_acet,a3_acet,a4_acet
        &    0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,  &  
        &    0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00/) !(JPL 2006, p4-47)
            
-  REAL(KIND=JPRB),DIMENSION(90),PARAMETER :: qyh2_co  =(/ & 
+  REAL(KIND=JPRB),DIMENSION(90),PARAMETER :: QYH2_CO  =(/ & 
       &      0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,   &   
       &      0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,   &
       &      0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 4.913E-01, 4.913E-01, 4.970E-01,   & 
@@ -372,7 +406,7 @@ REAL(KIND=JPRB),DIMENSION(89,34)    ::   a1_acet,a2_acet,a3_acet,a4_acet
       &      0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00,   &  
       &      0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00, 0.000E+00/)
                       
-  REAL(KIND=JPRB),DIMENSION(62),PARAMETER :: qyno2_o =(/ & 
+  REAL(KIND=JPRB),DIMENSION(62),PARAMETER :: QYNO2_O =(/ & 
       &     0.9,    0.9,      0.9,      0.9,   0.9,     0.9,    0.9,         & 
       &     0.9,    0.9,      0.9,      0.9,   0.9,     0.9,    0.9,         &
       &     0.9,    0.9,      0.9,      0.9,   0.9,     0.9,    1.00,        &
@@ -383,7 +417,7 @@ REAL(KIND=JPRB),DIMENSION(89,34)    ::   a1_acet,a2_acet,a3_acet,a4_acet
       &     1.00,   0.83,     0.65,     0.58,  0.51,    0.43,   0.36,        &
       &     0.29,   0.22,     0.14,     0.07,  0.0,     0.0/)
            
-  REAL(KIND=JPRB),DIMENSION(62),PARAMETER :: qyno_o2 =(/  &
+  REAL(KIND=JPRB),DIMENSION(62),PARAMETER :: QYNO_O2 =(/  &
       &      0.0,   0.0,     0.0,      0.0,  0.0,  0.0, 0.0,     & 
       &      0.0,   0.0,     0.0,      0.0,  0.0,  0.0, 0.0,     &
       &      0.0,   0.0,     0.0,      0.0,  0.0,  0.0, 0.0,     &
@@ -393,7 +427,34 @@ REAL(KIND=JPRB),DIMENSION(89,34)    ::   a1_acet,a2_acet,a3_acet,a4_acet
       &      0.0,   0.0,     0.0,      0.0,  0.0,  0.0, 0.0,     &
       &      0.0,   0.18,    0.35,     0.31, 0.27, 0.23,0.19,    &
       &      0.16,  0.12,    0.08,     0.04, 0.0,  0.0/)     
-                                                                                         
+
+!VH table according to CH3C(O)CH=CH2 quantum yields from IUPAC, for standard (surface)pressure and temperature.
+ REAL(KIND=JPRB),DIMENSION(MAXWAV), PARAMETER :: QY_ISPD =(/ &
+ &     1.00000,     1.00000,     1.00000,     1.00000,     1.00000, &
+ &     1.00000,     1.00000,     1.00000,     1.00000,     1.00000, &
+ &     1.00000,     1.00000,     1.00000,     1.00000,     1.00000, & 
+ &     1.00000,     1.00000,     1.00000,    0.899180,    0.757181, &
+ &    0.634820,    0.529817,    0.440097,    0.363778,    0.299161, &
+ &    0.244715,    0.199072,    0.161010,    0.129443,    0.103414, &
+ &   0.0820794,   0.0647015,   0.0557613,   0.0527773,   0.0499529, &
+ &   0.0472797,   0.0447495,   0.0423547,   0.0400881,   0.0379428, &
+ &   0.0359123,   0.0339904,   0.0321715,   0.0304498,   0.0288203, &
+ &   0.0272780,   0.0258182,   0.0244366,   0.0231288,   0.0218911, &
+ &   0.0207196,   0.0196108,   0.0185613,   0.0175680,   0.0166279, &
+ &   0.0153111,   0.0137162,   0.0122875,   0.0101359,  0.00769892, &
+ &  0.00584789,  0.00444189,  0.00337394,  0.00256275,  0.00194659, &
+ &  0.00147858,  0.00112308, 0.000853064, 0.000647963, 0.000492175, &
+ & 0.000373843, 0.000283961, 0.000215689, 0.000163831, 0.000124442, &
+ & 9.45223E-05, 7.17965E-05, 5.45346E-05, 4.14230E-05, 3.14637E-05, &
+ & 2.38990E-05, 1.81530E-05, 1.37885E-05, 1.04734E-05, 7.95528E-06, & 
+ & 6.04261E-06, 4.58980E-06, 3.48628E-06, 2.64808E-06, 2.01141E-06, &
+ & 1.52781E-06, 1.16048E-06, 8.81469E-07, 6.69540E-07, 5.08564E-07, &
+ & 3.86291E-07, 2.93416E-07, 2.22871E-07, 1.69286E-07, 1.28585E-07, &
+ & 9.76697E-08, 7.41872E-08, 5.63505E-08, 4.28023E-08, 3.25114E-08, &
+ & 2.46948E-08, 1.87575E-08, 1.42476E-08, 1.08221E-08, 8.22017E-09, &
+ & 6.24381E-09, 4.74263E-09, 3.60237E-09, 2.73626E-09, 2.07838E-09, &
+ & 1.57868E-09, 1.19912E-09, 9.10821E-10, 6.91835E-10, 5.25497E-10, &
+ & 3.99154E-10, 3.03185E-10/)                                                                                 
 !======================================================================================================================== 
 ! A. Slingo's data for cloud particle radiative properties (from 'A GCM 
 ! Parameterization for the Shortwave Properties of Water Clouds' JAS    
@@ -406,18 +467,18 @@ REAL(KIND=JPRB),DIMENSION(89,34)    ::   a1_acet,a2_acet,a3_acet,a4_acet
 ! E coefficiant for asymmetry parameter      
 ! F coefficiant for asymmetry parameter      
 
-REAL(KIND=JPRB),DIMENSION(4),PARAMETER :: abar = (/ 2.817e-02, 2.682e-02,2.264e-02,1.281e-02/) 
-REAL(KIND=JPRB),DIMENSION(4),PARAMETER :: bbar = (/ 1.305    , 1.346    ,1.454    ,1.641    /)
-REAL(KIND=JPRB),DIMENSION(4),PARAMETER :: cbar = (/-5.62e-08 ,-6.94e-06 ,4.64e-04 ,0.201    /) 
-REAL(KIND=JPRB),DIMENSION(4),PARAMETER :: dbar = (/ 1.63e-07 , 2.35e-05 ,1.24e-03 ,7.56e-03 /) 
-REAL(KIND=JPRB),DIMENSION(4),PARAMETER :: ebar = (/ 0.829    , 0.794    ,0.754    ,0.826    /) 
-REAL(KIND=JPRB),DIMENSION(4),PARAMETER :: fbar = (/ 2.482e-03, 4.226e-03,6.560e-03,4.353e-03/) 
+REAL(KIND=JPRB),DIMENSION(4),PARAMETER :: ABAR = (/ 2.817E-02, 2.682E-02,2.264E-02,1.281E-02/) 
+REAL(KIND=JPRB),DIMENSION(4),PARAMETER :: BBAR = (/ 1.305    , 1.346    ,1.454    ,1.641    /)
+REAL(KIND=JPRB),DIMENSION(4),PARAMETER :: CBAR = (/-5.62E-08 ,-6.94E-06 ,4.64E-04 ,0.201    /) 
+REAL(KIND=JPRB),DIMENSION(4),PARAMETER :: DBAR = (/ 1.63E-07 , 2.35E-05 ,1.24E-03 ,7.56E-03 /) 
+REAL(KIND=JPRB),DIMENSION(4),PARAMETER :: EBAR = (/ 0.829    , 0.794    ,0.754    ,0.826    /) 
+REAL(KIND=JPRB),DIMENSION(4),PARAMETER :: FBAR = (/ 2.482E-03, 4.226E-03,6.560E-03,4.353E-03/) 
                                                                         
 
 ! constants for scattering parameterization of Fu (1996)
-REAL(KIND=JPRB),DIMENSION(7),PARAMETER :: a0 = &
+REAL(KIND=JPRB),DIMENSION(7),PARAMETER :: A0 = &
  & (/-.236447E-03,-.236447E-03,-.266955E-03,-.266955E-03,-.266955E-03,-.258858E-03,.982244E-04/)
-REAL(KIND=JPRB),DIMENSION(7),PARAMETER :: a1 = &
+REAL(KIND=JPRB),DIMENSION(7),PARAMETER :: A1 = &
  & (/.253817E+01 ,.253817E+01 ,.254719E+01 ,.254719E+01 ,.254719E+01 ,.253815E+01,.250875E+01/)
 
 

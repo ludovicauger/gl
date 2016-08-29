@@ -1,5 +1,6 @@
 !     #########
-      SUBROUTINE GET_COVER_n(HPROGRAM,KCOVER,PCOVER)
+      SUBROUTINE GET_COVER_n (U, &
+                              HPROGRAM,KCOVER,PCOVER)
 !     ########################################
 !
 !!****  *GET_COVER_n* - routine to get some surface fields
@@ -23,7 +24,7 @@
 !!
 !!    AUTHOR
 !!    ------
-!!	V. Masson   *Meteo France*	
+!!      V. Masson   *Meteo France*
 !!
 !!    MODIFICATIONS
 !!    -------------
@@ -33,9 +34,11 @@
 !*       0.    DECLARATIONS
 !              ------------
 !
+!
+USE MODD_SURF_ATM_n, ONLY : SURF_ATM_t
+!
 USE MODI_GET_LUOUT
 !
-USE MODD_SURF_ATM_n,     ONLY : XCOVER
 !
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -47,6 +50,9 @@ IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
 !              -------------------------
+!
+!
+TYPE(SURF_ATM_t), INTENT(INOUT) :: U
 !
  CHARACTER(LEN=6),           INTENT(IN)  :: HPROGRAM
 INTEGER,                    INTENT(IN)  :: KCOVER  ! number of covers
@@ -64,13 +70,13 @@ IF (LHOOK) CALL DR_HOOK('GET_COVER_N',0,ZHOOK_HANDLE)
  CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !-------------------------------------------------------------------------------
 !
-IF ( SIZE(PCOVER) /= SIZE(XCOVER,1) ) THEN
+IF ( SIZE(PCOVER) /= SIZE(U%XCOVER,1) ) THEN
   WRITE(ILUOUT,*) 'try to get COVER field from atmospheric model, but size is not correct'
   WRITE(ILUOUT,*) 'size of field expected by the atmospheric model (PCOVER) :', SIZE(PCOVER)
-  WRITE(ILUOUT,*) 'size of field inthe surface                     (XCOVER) :', SIZE(XCOVER)
+  WRITE(ILUOUT,*) 'size of field inthe surface                     (XCOVER) :', SIZE(U%XCOVER)
   CALL ABOR1_SFX('GET_COVERN: (1) COVER SIZE NOT CORRECT')
 ELSE
-  PCOVER=XCOVER(:,KCOVER)
+  PCOVER=U%XCOVER(:,KCOVER)
 END IF
 IF (LHOOK) CALL DR_HOOK('GET_COVER_N',1,ZHOOK_HANDLE)
 !

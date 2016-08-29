@@ -14,7 +14,7 @@ J. de Kloe         15-Dec-2010   added unit attributes
 J. de Kloe         22-Sep-2011   added BRC_Grouping_Params
 J. de Kloe         28-Nov-2012   Increase xmlns and ref_doc to 02.00
 =========================================================================-->
-<Earth_Explorer_File xmlns="http://www.esa.int/schemas/ae/AUX_PAR_2B_02.00">
+<Earth_Explorer_File xmlns="http://www.esa.int/schemas/ae/AUX_PAR_2B" schemaversion="02.20">
   <Earth_Explorer_Header>
     <Fixed_Header>
       <File_Name>AE_TEST_AUX_PAR_2B_20050101T000000_20110101T000000_0103</File_Name>
@@ -45,7 +45,7 @@ J. de Kloe         28-Nov-2012   Increase xmlns and ref_doc to 02.00
         <Proc_Center>LOCAL</Proc_Center>
         <Proc_Time>UTC=2007-10-09T11:39:53.000000</Proc_Time>
         <Software_Ver>ADM_L2BP/1.00</Software_Ver>
-        <Spare_2></Spare_2>
+        <Baseline>0001</Baseline>
         <Sensing_Start></Sensing_Start>
         <Sensing_Stop></Sensing_Stop>
         <Spare_3></Spare_3>

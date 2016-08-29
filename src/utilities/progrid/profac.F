@@ -1,6 +1,6 @@
       SUBROUTINE PROFAC(KDATE,KNUMOD,KSCI,KSCIZ,PLATS,PLATN,            &
      &                     PLONW,PLONE,KNXLON,KNLATI,                   &
-     &      KSEC1,KSEC2,KHCTPI)
+     &      KSEC1,KSEC2,KHCTPI,LDLON360)
 !
 !       BUT:
 !       -----
@@ -45,6 +45,7 @@
         REAL(KIND=JPRB) :: PLONE
         INTEGER(KIND=JPIM) :: KNXLON
         INTEGER(KIND=JPIM) :: KNLATI
+        LOGICAL :: LDLON360
 !
         INTEGER(KIND=JPIM),DIMENSION(37) :: KSEC1
 !           parameter for GRIB code section 1
@@ -216,9 +217,13 @@
 !
 !        Increment suivant une latitude
 !
-         ZI=ABS(ZLONW-ZLONE)
-         IF(ZI.EQ.0.0_JPRB) THEN
-         ZI=360000.0_JPRB
+         IF (LDLON360) THEN
+           ZI = MODULO (ZLONE-ZLONW, 360000._8)
+         ELSE
+           ZI=ABS(ZLONW-ZLONE)
+           IF(ZI.EQ.0.0_JPRB) THEN
+           ZI=360000.0_JPRB
+           ENDIF
          ENDIF
          KSEC2(9)=NINT(ZI/ REAL(KNXLON-1,KIND=JPRB))
 !
@@ -239,3 +244,4 @@
 !
         RETURN
         ENDSUBROUTINE PROFAC
+

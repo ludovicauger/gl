@@ -13,6 +13,8 @@ SUBROUTINE CAPITO( KUNIT )
 !   FT 01/01 suppression logiques sur observations
 !   O.Spaniel  : 03-04-15 cleaning a same named entity from modules
 !   M.Hamrud   : 03-10-01 CY28 Cleaning
+!   T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!   K. Yessad (July 2014): Move some variables.
 !--------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
@@ -27,17 +29,21 @@ USE YOMOBA   , ONLY : MOBDD1   ,MNBOTPG
 USE YOMCMDDR , ONLY : NCD1OT   ,NCD1OD
 USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,NTEMP    ,&
  & NPILOT   ,NSATEM   ,NPAOB    ,NSCATT   ,NLIMB  
-USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
-USE YOMCT0   , ONLY : NPROC
-USE YOMMP0   , ONLY : NPRCIDS  ,MYPROC
+USE YOMRIP0  , ONLY : NINDAT   ,NSSSSS
+USE YOMMP0   , ONLY : NPRCIDS  ,MYPROC   ,NPROC
 USE YOMTAG   , ONLY : MTAGCOST
 USE MPL_MODULE
 USE QAREF    , ONLY : REF_STAT
 USE QAETEO   , ONLY : ECTERO   ,ETEOST   ,ETEOHU
 
+!--------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN) :: KUNIT
+
+!--------------------------------------------------------------------
+
 LOGICAL :: LLMPTO(JPNOTP)
 CHARACTER :: CLADAT*11
 INTEGER(KIND=JPIM) :: IBUFG(4,NPROC),IBUF(4)
@@ -46,15 +52,18 @@ INTEGER(KIND=JPIM) :: IAN, IHEURE, IJOUR, ILREC, IMINUT, IMOIS, &
  & ITAG, J, J0, J1, JB, JPROC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!--------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 
 #include "qabitu.func.h"
 
 !--------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CAPITO',0,ZHOOK_HANDLE)
+!--------------------------------------------------------------------
+
 !  - 1 -  MISE A DISPOSITION DES INFORMATIONS NECESSAIRES.
 !         -----------------------------------------------
-
-IF (LHOOK) CALL DR_HOOK('CAPITO',0,ZHOOK_HANDLE)
 
 IBUF(1)=NOBTOT
 IBUF(2)=NOBTOV

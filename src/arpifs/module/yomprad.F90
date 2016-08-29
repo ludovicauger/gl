@@ -1,7 +1,7 @@
 MODULE YOMPRAD
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMGC     ,ONLY : TGSGEOM
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMGSGEOM, ONLY : TGSGEOM
 
 IMPLICIT NONE
 
@@ -62,14 +62,8 @@ REAL(KIND=JPRB),    POINTER, DIMENSION(:)  :: GELAM, GELAT, GECLO, GESLO, GEMU,&
 REAL(KIND=JPRB),    POINTER, DIMENSION(:,:):: RIPI
 END TYPE RADIATION_GRID_STRUCT
 
-TYPE(RADIATION_GRID_STRUCT) :: RADGRID
+TYPE(RADIATION_GRID_STRUCT), POINTER :: RADGRID => NULL()
 
 TYPE(TGSGEOM),POINTER :: YRAD_GSGEOM(:) => NULL()
-
-!----------------------------------------------------------------
-!*    radiation on demand comms data structures
-!----------------------------------------------------------------
-
-INTEGER(KIND=JPIM) :: NFIXRADFLD(2)
 
 END MODULE YOMPRAD

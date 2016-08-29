@@ -9,12 +9,12 @@
                       PRHODJ,                                       &
                       PCDUEFF,PTAU11M,PTAU12M,PTAU33M,              &
                       PTHLM,PRM,PSVM,PUM,PVM,PWM,PUSLOPEM,PVSLOPEM, &
-                      PTKEM,PLM,PWU,PWV,                            &
+                      PTKEM,PLM,MFMOIST,PWU,PWV,                    &
                       PRUS,PRVS,PRWS,                               &
-                      PDP,PTP,MFMOIST                               )
+                      PDP,PTP                                       )
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
-      USE YOMPARAR, ONLY : LHARATU
+      USE MODD_CTURB, ONLY : LHARAT
 
 !     ###############################################################
 !
@@ -321,7 +321,7 @@ REAL, DIMENSION(SIZE(PDZZ,1),SIZE(PDZZ,2),1) :: ZCOEFFLXU, &
                                     ! PVSLOPEM in local 3D arrays 
 INTEGER             :: IIU,IJU      ! size of array in x,y,z directions
 !
-REAL :: ZTIME1, ZTIME2
+REAL :: ZTIME1, ZTIME2, ZCMFS
 !----------------------------------------------------------------------------
 !
 !*       1.   PRELIMINARIES
@@ -345,6 +345,10 @@ IKTE=IKT-JPVEXT_TURB
 !
 ZSOURCE = 0.
 ZFLXZ   = 0.
+ZCMFS = XCMFS
+IF (LHARAT)THEN
+  ZCMFS=1.
+ENDIF
 !
 ZDIRSINZW(:,:) = SQRT(1.-PDIRCOSZW(:,:)**2)
 !  compute the coefficients for the uncentred gradient computation near the 
@@ -352,7 +356,7 @@ ZDIRSINZW(:,:) = SQRT(1.-PDIRCOSZW(:,:)**2)
 !
 ! With LHARATU length scale and TKE are at half levels so remove MZM
 !
-IF (LHARATU) THEN
+IF (LHARAT) THEN
 ZKEFF(:,:,:) =  PLM(:,:,:) * SQRT(PTKEM(:,:,:)) + 50*MFMOIST(:,:,:)
 ELSE 
 ZKEFF(:,:,:) = MZM(KKA,KKU,KKL, PLM(:,:,:) * SQRT(PTKEM(:,:,:)) )
@@ -372,15 +376,9 @@ ZVSLOPEM(:,:,1)=PVSLOPEM(:,:)
 !
 ! Preparation of the arguments for TRIDIAG_WIND 
 !
-IF (LHARATU) THEN
-ZA(:,:,:)    = -PTSTEP *                               &
+ZA(:,:,:)    = -PTSTEP * ZCMFS *                              &
               MXM( ZKEFF ) * MXM(MZM(KKA,KKU,KKL, PRHODJ )) / &
               MXM( PDZZ )**2
-ELSE
-ZA(:,:,:)    = -PTSTEP * XCMFS *                              &
-              MXM( ZKEFF ) * MXM(MZM(KKA,KKU,KKL, PRHODJ )) / &
-              MXM( PDZZ )**2
-ENDIF
 !
 IF (CPROGRAM/='AROME ') ZA(1,:,:)=ZA(IIE,:,:)
 !
@@ -433,13 +431,8 @@ PRUS(:,:,:)=PRUS(:,:,:)+MXM(PRHODJ(:,:,:))*(ZRES(:,:,:)-PUM(:,:,:))/PTSTEP
 !
 ! vertical flux of the U wind component
 !
-IF (LHARATU) THEN
-ZFLXZ(:,:,:)     = -MXM(ZKEFF) * &
+ZFLXZ(:,:,:)     = -ZCMFS * MXM(ZKEFF) * &
                   DZM (KKA,KKU,KKL,PIMPL*ZRES + PEXPL*PUM) / MXM(PDZZ)
-ELSE
-ZFLXZ(:,:,:)     = -XCMFS * MXM(ZKEFF) * &
-                  DZM (KKA,KKU,KKL,PIMPL*ZRES + PEXPL*PUM) / MXM(PDZZ)
-ENDIF
 !
 ! surface flux 
 ZFLXZ(:,:,IKB:IKB)   =   MXM(PDZZ(:,:,IKB:IKB))  *                &
@@ -481,7 +474,7 @@ IF (LLES_CALL) THEN
   CALL LES_MEAN_SUBGRID( MZF(KKA,KKU,KKL,MXF(ZFLXZ)), X_LES_SUBGRID_WU ) 
   CALL LES_MEAN_SUBGRID( MZF(KKA,KKU,KKL,MXF(GZ_U_UW(KKA,KKU,KKL,PUM,PDZZ) &
                           & *ZFLXZ)), X_LES_RES_ddxa_U_SBG_UaU )
-  CALL LES_MEAN_SUBGRID( XCMFS * ZKEFF, X_LES_SUBGRID_Km )
+  CALL LES_MEAN_SUBGRID( ZCMFS * ZKEFF, X_LES_SUBGRID_Km )
   CALL SECOND_MNH(ZTIME2)
   XTIME_LES = XTIME_LES + ZTIME2 - ZTIME1
 END IF
@@ -555,15 +548,9 @@ END IF
 !
 ! Preparation of the arguments for TRIDIAG_WIND
 !!
-IF (LHARATU) THEN
-ZA(:,:,:)    = - PTSTEP *                              &
+ZA(:,:,:)    = - PTSTEP * ZCMFS *                              &
               MYM( ZKEFF ) * MYM(MZM(KKA,KKU,KKL, PRHODJ )) / &
               MYM( PDZZ )**2
-ELSE
-ZA(:,:,:)    = - PTSTEP * XCMFS *                              &
-              MYM( ZKEFF ) * MYM(MZM(KKA,KKU,KKL, PRHODJ )) / &
-              MYM( PDZZ )**2
-ENDIF
 !
 !
 IF(CPROGRAM/='AROME ') ZA(:,1,:)=ZA(:,IJE,:)
@@ -614,13 +601,8 @@ PRVS(:,:,:)=PRVS(:,:,:)+MYM(PRHODJ(:,:,:))*(ZRES(:,:,:)-PVM(:,:,:))/PTSTEP
 !
 !  vertical flux of the V wind component
 !
-IF (LHARATU) THEN
-ZFLXZ(:,:,:)   = - MYM(ZKEFF) * &
+ZFLXZ(:,:,:)   = -ZCMFS * MYM(ZKEFF) * &
                 DZM(KKA,KKU,KKL, PIMPL*ZRES + PEXPL*PVM ) / MYM(PDZZ)
-ELSE
-ZFLXZ(:,:,:)   = -XCMFS * MYM(ZKEFF) * &
-                DZM(KKA,KKU,KKL, PIMPL*ZRES + PEXPL*PVM ) / MYM(PDZZ)
-ENDIF
 !
 ZFLXZ(:,:,IKB:IKB)   =   MYM(PDZZ(:,:,IKB:IKB))  *                       &
   ( ZSOURCE(:,:,IKB:IKB)                                                 &
@@ -742,13 +724,8 @@ END IF
 !             -----------------------------------------------
 !
 IF ( OTURB_FLX .AND. OCLOSE_OUT .AND. HTURBDIM == '1DIM') THEN
- IF (LHARATU) THEN
   ZFLXZ(:,:,:)= (2./3.) * PTKEM(:,:,:)                     &
-     -PLM(:,:,:)*SQRT(PTKEM(:,:,:))*GZ_W_M(KKA,KKU,KKL,PWM,PDZZ)
- ELSE
-  ZFLXZ(:,:,:)= (2./3.) * PTKEM(:,:,:)                     &
-     -XCMFS*PLM(:,:,:)*SQRT(PTKEM(:,:,:))*GZ_W_M(KKA,KKU,KKL,PWM,PDZZ)
- ENDIF
+     -ZCMFS*PLM(:,:,:)*SQRT(PTKEM(:,:,:))*GZ_W_M(KKA,KKU,KKL,PWM,PDZZ)
   ! to be tested &
   !   +XCMFB*(4./3.)*PLM(:,:,:)/SQRT(PTKEM(:,:,:))*PTP(:,:,:) 
   ! stores the W variance

@@ -1,7 +1,8 @@
 #ifdef ODB_API_SUPPORT
 #include <iostream>
 #include <string>
-#include "odbcapi.h"
+#include <unistd.h>
+#include "odb_api/odbcapi.h"
 
 #include "Odb2Odb1.h"
 

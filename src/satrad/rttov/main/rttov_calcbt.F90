@@ -1,5 +1,5 @@
 !
-SUBROUTINE rttov_calcbt(chanprof, coeffs, rad)
+SUBROUTINE rttov_calcbt(chanprof, coeffs, thermal, rad)
 ! Description:
 ! To convert an array of radiances in many channels
 ! to equivalent black body brightness temperatures.
@@ -44,15 +44,16 @@ SUBROUTINE rttov_calcbt(chanprof, coeffs, rad)
 ! Modules used:
 ! Imported Type Definitions:
   USE rttov_types, ONLY : rttov_chanprof, rttov_coef, radiance_Type
+  USE parkind1, ONLY : jplm
 !INTF_OFF
   USE rttov_const, ONLY : sensor_id_po
-  USE parkind1, ONLY : jprb
-  USE parkind1, ONLY : jpim
+  USE parkind1, ONLY : jprb, jpim
 !INTF_ON
   IMPLICIT NONE
 !subroutine arguments:
   TYPE(rttov_chanprof), INTENT(IN)    :: chanprof(:)! Array of channel indices.
   TYPE(rttov_coef    ), INTENT(IN)    :: coeffs     ! Coefficients
+  LOGICAL(KIND=jplm  ), INTENT(IN)    :: thermal(size(chanprof))
   TYPE(radiance_Type ), INTENT(INOUT) :: rad        ! input radiances and output BT
 !INTF_END
 ! radiances are expressed in mw/cm-1/ster/sq.m
@@ -65,41 +66,51 @@ SUBROUTINE rttov_calcbt(chanprof, coeffs, rad)
   nchannels = size(chanprof)
   IF (coeffs%id_sensor /= sensor_id_po) THEN! All no polarimetric sensors
     DO i = 1, nchannels
-      chan            = chanprof(i)%chan
-      tstore1         = coeffs%planck2(chan) / Log(1 + coeffs%planck1(chan) / rad%total(i))
-      tstore2         = coeffs%planck2(chan) / Log(1 + coeffs%planck1(chan) / rad%clear(i))
-      rad%bt(i)       = (tstore1 - coeffs%ff_bco(chan)) / coeffs%ff_bcs(chan)
-      rad%bt_clear(i) = (tstore2 - coeffs%ff_bco(chan)) / coeffs%ff_bcs(chan)
+      IF (thermal(i)) THEN
+        chan            = chanprof(i)%chan
+        tstore1         = coeffs%planck2(chan) / Log(1 + coeffs%planck1(chan) / rad%total(i))
+        tstore2         = coeffs%planck2(chan) / Log(1 + coeffs%planck1(chan) / rad%clear(i))
+        rad%bt(i)       = (tstore1 - coeffs%ff_bco(chan)) / coeffs%ff_bcs(chan)
+        rad%bt_clear(i) = (tstore2 - coeffs%ff_bco(chan)) / coeffs%ff_bcs(chan)
+      ELSE
+        rad%bt(i)       = 0._jprb
+        rad%bt_clear(i) = 0._jprb
+      ENDIF
     ENDDO
   ELSE! Special case for polarimetric radiometers
 ! Add average of 1st two elements of Stokes vector to differences in
 ! 3rd/4th before conversion to BT and subtract after conversion
     DO i = 1, nchannels
-      chan   = chanprof(i)%chan
-      pol_id = coeffs%fastem_polar(chan) + 1_jpim
-      IF (pol_id == 6_jpim) THEN! 3rd element
-        radtotal        = rad%total(i) + 0.5_jprb * (rad%total(i - 2) + rad%total(i - 1))
-        radclear        = rad%clear(i) + 0.5_jprb * (rad%clear(i - 2) + rad%clear(i - 1))
-        tstore1         = coeffs%planck2(chan) / Log(1 + coeffs%planck1(chan) / radtotal)
-        tstore2         = coeffs%planck2(chan) / Log(1 + coeffs%planck1(chan) / radclear)
-        rad%bt(i)       = (tstore1 - coeffs%ff_bco(chan)) / coeffs%ff_bcs(chan)
-        rad%bt_clear(i) = (tstore2 - coeffs%ff_bco(chan)) / coeffs%ff_bcs(chan)
-        rad%bt(i)       = rad%bt(i) - 0.5_jprb * (rad%bt(i - 2) + rad%bt(i - 1))
-        rad%bt_clear(i) = rad%bt_clear(i) - 0.5_jprb * (rad%bt_clear(i - 2) + rad%bt_clear(i - 1))
-      ELSE IF (pol_id == 7_jpim) THEN! 4th element
-        radtotal        = rad%total(i) + 0.5_jprb * (rad%total(i - 3) + rad%total(i - 2))
-        radclear        = rad%clear(i) + 0.5_jprb * (rad%clear(i - 3) + rad%clear(i - 2))
-        tstore1         = coeffs%planck2(chan) / Log(1 + coeffs%planck1(chan) / radtotal)
-        tstore2         = coeffs%planck2(chan) / Log(1 + coeffs%planck1(chan) / radclear)
-        rad%bt(i)       = (tstore1 - coeffs%ff_bco(chan)) / coeffs%ff_bcs(chan)
-        rad%bt_clear(i) = (tstore2 - coeffs%ff_bco(chan)) / coeffs%ff_bcs(chan)
-        rad%bt(i)       = rad%bt(i) - 0.5_jprb * (rad%bt(i - 3) + rad%bt(i - 2))
-        rad%bt_clear(i) = rad%bt_clear(i) - 0.5_jprb * (rad%bt_clear(i - 3) + rad%bt_clear(i - 2))
-      ELSE! 1st or 2nd element
-        tstore1         = coeffs%planck2(chan) / Log(1 + coeffs%planck1(chan) / rad%total(i))
-        tstore2         = coeffs%planck2(chan) / Log(1 + coeffs%planck1(chan) / rad%clear(i))
-        rad%bt(i)       = (tstore1 - coeffs%ff_bco(chan)) / coeffs%ff_bcs(chan)
-        rad%bt_clear(i) = (tstore2 - coeffs%ff_bco(chan)) / coeffs%ff_bcs(chan)
+      IF (thermal(i)) THEN
+        chan   = chanprof(i)%chan
+        pol_id = coeffs%fastem_polar(chan) + 1_jpim
+        IF (pol_id == 6_jpim) THEN! 3rd element
+          radtotal        = rad%total(i) + 0.5_jprb * (rad%total(i - 2) + rad%total(i - 1))
+          radclear        = rad%clear(i) + 0.5_jprb * (rad%clear(i - 2) + rad%clear(i - 1))
+          tstore1         = coeffs%planck2(chan) / Log(1 + coeffs%planck1(chan) / radtotal)
+          tstore2         = coeffs%planck2(chan) / Log(1 + coeffs%planck1(chan) / radclear)
+          rad%bt(i)       = (tstore1 - coeffs%ff_bco(chan)) / coeffs%ff_bcs(chan)
+          rad%bt_clear(i) = (tstore2 - coeffs%ff_bco(chan)) / coeffs%ff_bcs(chan)
+          rad%bt(i)       = rad%bt(i) - 0.5_jprb * (rad%bt(i - 2) + rad%bt(i - 1))
+          rad%bt_clear(i) = rad%bt_clear(i) - 0.5_jprb * (rad%bt_clear(i - 2) + rad%bt_clear(i - 1))
+        ELSE IF (pol_id == 7_jpim) THEN! 4th element
+          radtotal        = rad%total(i) + 0.5_jprb * (rad%total(i - 3) + rad%total(i - 2))
+          radclear        = rad%clear(i) + 0.5_jprb * (rad%clear(i - 3) + rad%clear(i - 2))
+          tstore1         = coeffs%planck2(chan) / Log(1 + coeffs%planck1(chan) / radtotal)
+          tstore2         = coeffs%planck2(chan) / Log(1 + coeffs%planck1(chan) / radclear)
+          rad%bt(i)       = (tstore1 - coeffs%ff_bco(chan)) / coeffs%ff_bcs(chan)
+          rad%bt_clear(i) = (tstore2 - coeffs%ff_bco(chan)) / coeffs%ff_bcs(chan)
+          rad%bt(i)       = rad%bt(i) - 0.5_jprb * (rad%bt(i - 3) + rad%bt(i - 2))
+          rad%bt_clear(i) = rad%bt_clear(i) - 0.5_jprb * (rad%bt_clear(i - 3) + rad%bt_clear(i - 2))
+        ELSE! 1st or 2nd element
+          tstore1         = coeffs%planck2(chan) / Log(1 + coeffs%planck1(chan) / rad%total(i))
+          tstore2         = coeffs%planck2(chan) / Log(1 + coeffs%planck1(chan) / rad%clear(i))
+          rad%bt(i)       = (tstore1 - coeffs%ff_bco(chan)) / coeffs%ff_bcs(chan)
+          rad%bt_clear(i) = (tstore2 - coeffs%ff_bco(chan)) / coeffs%ff_bcs(chan)
+        ENDIF
+      ELSE
+        rad%bt(i)       = 0._jprb
+        rad%bt_clear(i) = 0._jprb
       ENDIF
     ENDDO
   ENDIF

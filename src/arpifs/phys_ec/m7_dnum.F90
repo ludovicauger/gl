@@ -1,7 +1,7 @@
-SUBROUTINE m7_dnum(kidia , kfdia  , klon  , klev , &
-  &                pso4g , paerml , paernl, ptp1 , &
-  &                papp1 , prelhum, pm6rp , prhop, &
-  &                pso4_5, pso4_6 , pso4_7, pdz    )
+SUBROUTINE M7_DNUM(KIDIA , KFDIA  , KLON  , KLEV , &
+  &                PSO4G , PAERML , PAERNL, PTP1 , &
+  &                PAPP1 , PRELHUM, PM6RP , PRHOP, &
+  &                PSO4_5, PSO4_6 , PSO4_7, PDZ    )
   !
   !  *m7_dnum*  changes gas phase sulfate, aerosol numbers and masses
   !             due to nucleation and coagulation
@@ -51,8 +51,8 @@ SUBROUTINE m7_dnum(kidia , kfdia  , klon  , klev , &
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 
-USE YO_AERO_M7,ONLY : naermod, nmod,  lsnucl, lscoag
-USE YOMPHY2   ,ONLY : TSPHY
+USE YO_AERO_M7,ONLY : NAERMOD, NMOD,  LSNUCL, LSCOAG
+USE YOMPHY2   ,ONLY : YRPHY2
 
   IMPLICIT NONE
 
@@ -100,33 +100,33 @@ USE YOMPHY2   ,ONLY : TSPHY
   !--- Parameters:
 
 !!no_diag INTEGER(KIND=JPIM),INTENT(IN) :: kidia, kfdia, klon, klev, krow
-INTEGER(KIND=JPIM),INTENT(IN) :: kidia, kfdia, klon, klev
+INTEGER(KIND=JPIM),INTENT(IN) :: KIDIA, KFDIA, KLON, KLEV
 
-REAL(KIND=JPRB),INTENT(IN) :: ptp1(klon ,klev),           &
-  &                           papp1(klon ,klev),          prelhum(klon ,klev),              &
-  &                           pso4_5(klon ,klev),         pso4_6(klon ,klev),               &
-  &                           pso4_7(klon ,klev),         pdz(klon ,klev)
+REAL(KIND=JPRB),INTENT(IN) :: PTP1(KLON ,KLEV),           &
+  &                           PAPP1(KLON ,KLEV),          PRELHUM(KLON ,KLEV),              &
+  &                           PSO4_5(KLON ,KLEV),         PSO4_6(KLON ,KLEV),               &
+  &                           PSO4_7(KLON ,KLEV),         PDZ(KLON ,KLEV)
 
-REAL(KIND=JPRB),INTENT(OUT):: paerml(klon ,klev,naermod), paernl(klon ,klev,nmod),          &
-  &                           pm6rp(klon ,klev,nmod),     prhop(klon ,klev,nmod)
+REAL(KIND=JPRB),INTENT(OUT):: PAERML(KLON ,KLEV,NAERMOD), PAERNL(KLON ,KLEV,NMOD),          &
+  &                           PM6RP(KLON ,KLEV,NMOD),     PRHOP(KLON ,KLEV,NMOD)
 
-REAL(KIND=JPRB),INTENT(INOUT) :: pso4g(klon ,klev)
+REAL(KIND=JPRB),INTENT(INOUT) :: PSO4G(KLON ,KLEV)
 
              
   ! Local Variables:
 
-INTEGER(KIND=JPIM) :: jl, jk
+INTEGER(KIND=JPIM) :: JL, JK
 
-REAL(KIND=JPRB) :: zanew(klon ,klev)
+REAL(KIND=JPRB) :: ZANEW(KLON ,KLEV)
 
-REAL(KIND=JPRB) :: za(klon ,klev,nmod),        zb(klon ,klev,nmod),              &
-  &                za4delt(klon ,klev,naermod)
+REAL(KIND=JPRB) :: ZA(KLON ,KLEV,NMOD),        ZB(KLON ,KLEV,NMOD),              &
+  &                ZA4DELT(KLON ,KLEV,NAERMOD)
 
-REAL(KIND=JPRB) :: zbfract1(klon ,klev,nmod-1),zbfract2(klon ,klev,nmod-1),      &
-  &                zbfract5(klon ,klev,3),     zbfract6(klon ,klev,2),           &
-  &                zbfract7(klon ,klev,2)
+REAL(KIND=JPRB) :: ZBFRACT1(KLON ,KLEV,NMOD-1),ZBFRACT2(KLON ,KLEV,NMOD-1),      &
+  &                ZBFRACT5(KLON ,KLEV,3),     ZBFRACT6(KLON ,KLEV,2),           &
+  &                ZBFRACT7(KLON ,KLEV,2)
              
-REAL(KIND=JPRB) :: zcom(klon ,klev,nmod,nmod)
+REAL(KIND=JPRB) :: ZCOM(KLON ,KLEV,NMOD,NMOD)
 
 #include "m7_nuck.intfb.h"
 #include "m7_delcoa.intfb.h"
@@ -135,25 +135,26 @@ REAL(KIND=JPRB) :: zcom(klon ,klev,nmod,nmod)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !--------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('M7_DNUM',0,ZHOOK_HANDLE)
+ASSOCIATE(TSPHY=>YRPHY2%TSPHY)
 
   !--- 0) Initialisations: ----------------------------------------------
 
-  za4delt(:,:,:) = 0._JPRB  ! Mode 1 changed by m7_nuck if lsnucl=TRUE .
+  ZA4DELT(:,:,:) = 0._JPRB  ! Mode 1 changed by m7_nuck if lsnucl=TRUE .
                             ! Has to be initialized for the other modes.
-  zanew(:,:)     = 0._JPRB  ! Changed by m7_nuck if lsnucl=TRUE .
+  ZANEW(:,:)     = 0._JPRB  ! Changed by m7_nuck if lsnucl=TRUE .
 
   !--- 1) Calculate  coagulation coefficients: --------------------------
   !
-  IF (lscoag) CALL m7_coaset(kidia, kfdia, klon , klev, paernl, ptp1, &
-                &            papp1, pm6rp, prhop, zcom        )
+  IF (LSCOAG) CALL M7_COASET(KIDIA, KFDIA, KLON , KLEV, PAERNL, PTP1, &
+                &            PAPP1, PM6RP, PRHOP, ZCOM        )
   !
   !--- 2) Calculate nucleation rate, number of nucleated particles ------
   !       and changes in gas phase sulfate mass.
   !
 !!no_diag  IF (lsnucl) CALL m7_nuck(kidia  , kfdia, klon   , klev , krow,  &
-  IF (lsnucl) CALL m7_nuck(kidia  , kfdia, klon   , klev , &
-                &          pso4g  , ptp1 , prelhum, zanew, &
-                &          za4delt, pdz  , TSPHY           )
+  IF (LSNUCL) CALL M7_NUCK(KIDIA  , KFDIA, KLON   , KLEV , &
+                &          PSO4G  , PTP1 , PRELHUM, ZANEW, &
+                &          ZA4DELT, PDZ  , TSPHY           )
 
   !
   !--- 3) Assign coagulation coefficients (unimodal coagulation)---------
@@ -172,20 +173,20 @@ IF (LHOOK) CALL DR_HOOK('M7_DNUM',0,ZHOOK_HANDLE)
   !
   !             zb is zero when n(jmod+1)=zero, or jmod=naermod
   !
-  IF (lscoag) THEN
+  IF (LSCOAG) THEN
 
-     DO jk=1,klev
-        DO jl=kidia,kfdia 
+     DO JK=1,KLEV
+        DO JL=KIDIA,KFDIA 
 
            !---  3.1) Unimodal coagulation coefficients:
            !@@@Coag:
-           za(jl,jk,1)=zcom(jl,jk,1,1)/2._JPRB    ! Unimodal coagulation
-           za(jl,jk,2)=zcom(jl,jk,2,2)/2._JPRB    ! only allowed for modes
-           za(jl,jk,3)=zcom(jl,jk,3,3)/2._JPRB    ! 1,2,3 and 5.
-           za(jl,jk,4)=0._JPRB
-           za(jl,jk,5)=zcom(jl,jk,5,5)/2._JPRB
-           za(jl,jk,6)=0._JPRB
-           za(jl,jk,7)=0._JPRB
+           ZA(JL,JK,1)=ZCOM(JL,JK,1,1)/2._JPRB    ! Unimodal coagulation
+           ZA(JL,JK,2)=ZCOM(JL,JK,2,2)/2._JPRB    ! only allowed for modes
+           ZA(JL,JK,3)=ZCOM(JL,JK,3,3)/2._JPRB    ! 1,2,3 and 5.
+           ZA(JL,JK,4)=0._JPRB
+           ZA(JL,JK,5)=ZCOM(JL,JK,5,5)/2._JPRB
+           ZA(JL,JK,6)=0._JPRB
+           ZA(JL,JK,7)=0._JPRB
            !
            !---  3.2) Inter-modal coagulation - soluble modes
            ! 
@@ -197,29 +198,29 @@ IF (LHOOK) CALL DR_HOOK('M7_DNUM',0,ZHOOK_HANDLE)
            !--- Number of particles (zbfract1(:,:,x)) that are moved 
            !    from mode 1 to the mode x+1 :
            !    !@@@ Clumsy! Change to x - also in concoag!!!
-           zbfract1(jl,jk,1)=zcom(jl,jk,2,1)*paernl(jl,jk,2)
-           zbfract1(jl,jk,2)=zcom(jl,jk,3,1)*paernl(jl,jk,3)
-           zbfract1(jl,jk,3)=zcom(jl,jk,4,1)*paernl(jl,jk,4)
-           zbfract1(jl,jk,4)=zcom(jl,jk,5,1)*paernl(jl,jk,5)
-           zbfract1(jl,jk,5)=zcom(jl,jk,6,1)*paernl(jl,jk,6)
-           zbfract1(jl,jk,6)=zcom(jl,jk,7,1)*paernl(jl,jk,7)
+           ZBFRACT1(JL,JK,1)=ZCOM(JL,JK,2,1)*PAERNL(JL,JK,2)
+           ZBFRACT1(JL,JK,2)=ZCOM(JL,JK,3,1)*PAERNL(JL,JK,3)
+           ZBFRACT1(JL,JK,3)=ZCOM(JL,JK,4,1)*PAERNL(JL,JK,4)
+           ZBFRACT1(JL,JK,4)=ZCOM(JL,JK,5,1)*PAERNL(JL,JK,5)
+           ZBFRACT1(JL,JK,5)=ZCOM(JL,JK,6,1)*PAERNL(JL,JK,6)
+           ZBFRACT1(JL,JK,6)=ZCOM(JL,JK,7,1)*PAERNL(JL,JK,7)
            !
            !--- Sum of all particles that are moved from mode 1:
            !
-           zb(jl,jk,1)=zbfract1(jl,jk,1)+zbfract1(jl,jk,2)+            &
-             &         zbfract1(jl,jk,3)+zbfract1(jl,jk,4)+            &
-             &         zbfract1(jl,jk,5)+zbfract1(jl,jk,6)
+           ZB(JL,JK,1)=ZBFRACT1(JL,JK,1)+ZBFRACT1(JL,JK,2)+            &
+             &         ZBFRACT1(JL,JK,3)+ZBFRACT1(JL,JK,4)+            &
+             &         ZBFRACT1(JL,JK,5)+ZBFRACT1(JL,JK,6)
            !
            !--- Normalize number of particles by the total number of 
            !    particles moved from mode 1:
            !
-           IF (zb(jl,jk,1) > 0.0_JPRB) THEN
-              zbfract1(jl,jk,1)=zbfract1(jl,jk,1)/zb(jl,jk,1)
-              zbfract1(jl,jk,2)=zbfract1(jl,jk,2)/zb(jl,jk,1)
-              zbfract1(jl,jk,3)=zbfract1(jl,jk,3)/zb(jl,jk,1)
-              zbfract1(jl,jk,4)=zbfract1(jl,jk,4)/zb(jl,jk,1)
-              zbfract1(jl,jk,5)=zbfract1(jl,jk,5)/zb(jl,jk,1)
-              zbfract1(jl,jk,6)=zbfract1(jl,jk,6)/zb(jl,jk,1)
+           IF (ZB(JL,JK,1) > 0.0_JPRB) THEN
+              ZBFRACT1(JL,JK,1)=ZBFRACT1(JL,JK,1)/ZB(JL,JK,1)
+              ZBFRACT1(JL,JK,2)=ZBFRACT1(JL,JK,2)/ZB(JL,JK,1)
+              ZBFRACT1(JL,JK,3)=ZBFRACT1(JL,JK,3)/ZB(JL,JK,1)
+              ZBFRACT1(JL,JK,4)=ZBFRACT1(JL,JK,4)/ZB(JL,JK,1)
+              ZBFRACT1(JL,JK,5)=ZBFRACT1(JL,JK,5)/ZB(JL,JK,1)
+              ZBFRACT1(JL,JK,6)=ZBFRACT1(JL,JK,6)/ZB(JL,JK,1)
            ENDIF
            !
            !--- 3.2.2) Mode 2:
@@ -227,35 +228,35 @@ IF (LHOOK) CALL DR_HOOK('M7_DNUM',0,ZHOOK_HANDLE)
            !--- Number of particles (zbfract1(:,:,x)) that are moved 
            !    from mode 2 to the mode x+1 :
            !
-           zbfract2(jl,jk,2)=zcom(jl,jk,3,2)*paernl(jl,jk,3)
-           zbfract2(jl,jk,3)=zcom(jl,jk,4,2)*paernl(jl,jk,4)
+           ZBFRACT2(JL,JK,2)=ZCOM(JL,JK,3,2)*PAERNL(JL,JK,3)
+           ZBFRACT2(JL,JK,3)=ZCOM(JL,JK,4,2)*PAERNL(JL,JK,4)
            !zbfract2(jl,jk,4)=zcom(jl,jk,5,2)*paernl(jl,jk,5)
-           zbfract2(jl,jk,4)=0._JPRB
-           zbfract2(jl,jk,5)=zcom(jl,jk,6,2)*paernl(jl,jk,6)
-           zbfract2(jl,jk,6)=zcom(jl,jk,7,2)*paernl(jl,jk,7)
+           ZBFRACT2(JL,JK,4)=0._JPRB
+           ZBFRACT2(JL,JK,5)=ZCOM(JL,JK,6,2)*PAERNL(JL,JK,6)
+           ZBFRACT2(JL,JK,6)=ZCOM(JL,JK,7,2)*PAERNL(JL,JK,7)
            
            !--- Sum of all particles that are moved from mode 2:
            
-           zb(jl,jk,2)=zbfract2(jl,jk,2)+zbfract2(jl,jk,3)+            &
-             &         zbfract2(jl,jk,4)+zbfract2(jl,jk,5)+            &
-             &         zbfract2(jl,jk,6)
+           ZB(JL,JK,2)=ZBFRACT2(JL,JK,2)+ZBFRACT2(JL,JK,3)+            &
+             &         ZBFRACT2(JL,JK,4)+ZBFRACT2(JL,JK,5)+            &
+             &         ZBFRACT2(JL,JK,6)
 
            !--- Normalize particle numbers by the total number of 
            !    particles moved from mode 2:
 
-           IF (zb(jl,jk,2) > 0.0_JPRB) THEN
-              zbfract2(jl,jk,2)=zbfract2(jl,jk,2)/zb(jl,jk,2)
-              zbfract2(jl,jk,3)=zbfract2(jl,jk,3)/zb(jl,jk,2)
-              zbfract2(jl,jk,4)=zbfract2(jl,jk,4)/zb(jl,jk,2)
-              zbfract2(jl,jk,5)=zbfract2(jl,jk,5)/zb(jl,jk,2)
-              zbfract2(jl,jk,6)=zbfract2(jl,jk,6)/zb(jl,jk,2)
+           IF (ZB(JL,JK,2) > 0.0_JPRB) THEN
+              ZBFRACT2(JL,JK,2)=ZBFRACT2(JL,JK,2)/ZB(JL,JK,2)
+              ZBFRACT2(JL,JK,3)=ZBFRACT2(JL,JK,3)/ZB(JL,JK,2)
+              ZBFRACT2(JL,JK,4)=ZBFRACT2(JL,JK,4)/ZB(JL,JK,2)
+              ZBFRACT2(JL,JK,5)=ZBFRACT2(JL,JK,5)/ZB(JL,JK,2)
+              ZBFRACT2(JL,JK,6)=ZBFRACT2(JL,JK,6)/ZB(JL,JK,2)
            ENDIF
         
            !--- 3.2.3) Mode 3 and Mode 4 - considered ineffective:
 
-           zb(jl,jk,3)=0.0_JPRB
+           ZB(JL,JK,3)=0.0_JPRB
 
-           zb(jl,jk,4)=0.0_JPRB
+           ZB(JL,JK,4)=0.0_JPRB
 
            !
            !--- 3.3) Inter-modal coagulation - insoluble modes
@@ -272,21 +273,21 @@ IF (LHOOK) CALL DR_HOOK('M7_DNUM',0,ZHOOK_HANDLE)
            !    from mode 5 to the mode x:
            
            !@@@ zbfract5(jl,jk,1)= zcom(jl,jk,1,5)*paernl(jl,jk,1)    
-           zbfract5(jl,jk,1)=0._JPRB
-           zbfract5(jl,jk,2)=zcom(jl,jk,2,5)*paernl(jl,jk,2)
-           zbfract5(jl,jk,3)=zcom(jl,jk,3,5)*paernl(jl,jk,3)
+           ZBFRACT5(JL,JK,1)=0._JPRB
+           ZBFRACT5(JL,JK,2)=ZCOM(JL,JK,2,5)*PAERNL(JL,JK,2)
+           ZBFRACT5(JL,JK,3)=ZCOM(JL,JK,3,5)*PAERNL(JL,JK,3)
            
            !--- Sum of all particles that are moved from mode 5:
            
-           zb(jl,jk,5)=zbfract5(jl,jk,1)+zbfract5(jl,jk,2)+zbfract5(jl,jk,3)
+           ZB(JL,JK,5)=ZBFRACT5(JL,JK,1)+ZBFRACT5(JL,JK,2)+ZBFRACT5(JL,JK,3)
            
            !--- Normalize number of particles by the total number of 
            !    particles moved from mode 5:
            
-           IF (zb(jl,jk,5) > 0.0_JPRB) THEN
-              zbfract5(jl,jk,1)=zbfract5(jl,jk,1)/zb(jl,jk,5)
-              zbfract5(jl,jk,2)=zbfract5(jl,jk,2)/zb(jl,jk,5)
-              zbfract5(jl,jk,3)=zbfract5(jl,jk,3)/zb(jl,jk,5)
+           IF (ZB(JL,JK,5) > 0.0_JPRB) THEN
+              ZBFRACT5(JL,JK,1)=ZBFRACT5(JL,JK,1)/ZB(JL,JK,5)
+              ZBFRACT5(JL,JK,2)=ZBFRACT5(JL,JK,2)/ZB(JL,JK,5)
+              ZBFRACT5(JL,JK,3)=ZBFRACT5(JL,JK,3)/ZB(JL,JK,5)
            ENDIF
            
            !--- 3.3.2) Mode 6:
@@ -296,19 +297,19 @@ IF (LHOOK) CALL DR_HOOK('M7_DNUM',0,ZHOOK_HANDLE)
            
            !@@@zbfract6(jl,jk,1)=zcom(jl,jk,1,6)*paernl(jl,jk,1)
            !@@@zbfract6(jl,jk,2)=zcom(jl,jk,2,6)*paernl(jl,jk,2)
-           zbfract6(jl,jk,1)=0._JPRB
-           zbfract6(jl,jk,2)=0._JPRB
+           ZBFRACT6(JL,JK,1)=0._JPRB
+           ZBFRACT6(JL,JK,2)=0._JPRB
            
            !--- Sum of all particles that are moved from mode 6:
            
-           zb(jl,jk,6)=zbfract6(jl,jk,1)+zbfract6(jl,jk,2)
+           ZB(JL,JK,6)=ZBFRACT6(JL,JK,1)+ZBFRACT6(JL,JK,2)
            
            !--- Normalize number of particles by the total number of 
            !    particles moved from mode 6:
            
-           IF (zb(jl,jk,6) > 0.0_JPRB) THEN
-              zbfract6(jl,jk,1)=zbfract6(jl,jk,1)/zb(jl,jk,6)
-              zbfract6(jl,jk,2)=zbfract6(jl,jk,2)/zb(jl,jk,6)
+           IF (ZB(JL,JK,6) > 0.0_JPRB) THEN
+              ZBFRACT6(JL,JK,1)=ZBFRACT6(JL,JK,1)/ZB(JL,JK,6)
+              ZBFRACT6(JL,JK,2)=ZBFRACT6(JL,JK,2)/ZB(JL,JK,6)
            ENDIF
            
            !--- 3.3.3) Mode 7:
@@ -318,19 +319,19 @@ IF (LHOOK) CALL DR_HOOK('M7_DNUM',0,ZHOOK_HANDLE)
            
            !@@@ zbfract7(jl,jk,1)=zcom(jl,jk,1,7)*paernl(jl,jk,1)
            !@@@ zbfract7(jl,jk,2)=zcom(jl,jk,2,7)*paernl(jl,jk,2)
-           zbfract7(jl,jk,1)=0._JPRB
-           zbfract7(jl,jk,2)=0._JPRB  
+           ZBFRACT7(JL,JK,1)=0._JPRB
+           ZBFRACT7(JL,JK,2)=0._JPRB  
            
            !--- Sum of all particles that are moved from mode 7:
            
-           zb(jl,jk,7)=zbfract7(jl,jk,1)+zbfract7(jl,jk,2)
+           ZB(JL,JK,7)=ZBFRACT7(JL,JK,1)+ZBFRACT7(JL,JK,2)
            
            !--- Normalize number of particles by the total number of 
            !    particles moved from mode 7:
            
-           IF (zb(jl,jk,7) > 0.0_JPRB) THEN
-              zbfract7(jl,jk,1)=zbfract7(jl,jk,1)/zb(jl,jk,7)
-              zbfract7(jl,jk,2)=zbfract7(jl,jk,2)/zb(jl,jk,7)
+           IF (ZB(JL,JK,7) > 0.0_JPRB) THEN
+              ZBFRACT7(JL,JK,1)=ZBFRACT7(JL,JK,1)/ZB(JL,JK,7)
+              ZBFRACT7(JL,JK,2)=ZBFRACT7(JL,JK,2)/ZB(JL,JK,7)
            ENDIF
 
         ENDDO
@@ -338,22 +339,23 @@ IF (LHOOK) CALL DR_HOOK('M7_DNUM',0,ZHOOK_HANDLE)
      !
   ELSE
 
-     za(:,:,:)       = 0._JPRB
-     zb(:,:,:)       = 0._JPRB
-     zbfract1(:,:,:) = 0._JPRB
-     zbfract2(:,:,:) = 0._JPRB
-     zbfract5(:,:,:) = 0._JPRB
-     zbfract6(:,:,:) = 0._JPRB
-     zbfract7(:,:,:) = 0._JPRB
+     ZA(:,:,:)       = 0._JPRB
+     ZB(:,:,:)       = 0._JPRB
+     ZBFRACT1(:,:,:) = 0._JPRB
+     ZBFRACT2(:,:,:) = 0._JPRB
+     ZBFRACT5(:,:,:) = 0._JPRB
+     ZBFRACT6(:,:,:) = 0._JPRB
+     ZBFRACT7(:,:,:) = 0._JPRB
 
   ENDIF !(lscoag)
   !
   !
-  CALL m7_delcoa(kidia   , kfdia , klon    , klev    , paerml,   &
-    &            paernl  , pm6rp , za4delt , zanew   , &
-    &            za      , zb    , zbfract1, zbfract2, &
-    &            zbfract5, pso4_5, pso4_6  , pso4_7    )
+  CALL M7_DELCOA(KIDIA   , KFDIA , KLON    , KLEV    , PAERML,   &
+    &            PAERNL  , PM6RP , ZA4DELT , ZANEW   , &
+    &            ZA      , ZB    , ZBFRACT1, ZBFRACT2, &
+    &            ZBFRACT5, PSO4_5, PSO4_6  , PSO4_7    )
 
 !--------------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('M7_DNUM',1,ZHOOK_HANDLE)
-END SUBROUTINE m7_dnum
+END SUBROUTINE M7_DNUM

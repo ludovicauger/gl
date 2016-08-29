@@ -18,14 +18,22 @@ program TestSimpleXML
   !                             xml_tree_set_no_ns_schemaloc
   !                             remove the test for xml_tree_set_schema
   !     16-Jan-2008  J. de Kloe phase out integer kind i_
+  !     17-Mar-2014  J. de Kloe phase out verbosity module
+  !     09-Apr-2014  J. de Kloe add missing use for xml_tree_print
+  !     02-Dec-2014  J. de Kloe add test for xml_tree_set_schema_version
   !
   !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  use XML_module
+  use XML_module, only: Init_XML, xml_node_type, max_str_len, &
+       xml_tree_create_header, ee_root_name, xml_load_file, xml_tree_write, &
+       xml_node_get_string, xml_tree_read_string_attribute, delete_xml_tree, &
+       create_ee_xml_tree, xml_tree_set_namespace, xml_tree_set_schemalocation,&
+       xml_tree_set_no_ns_schemaloc, xml_set_fixed_header, xml_tree_add_child, &
+       xml_tree_add_and_set_attribute, add_ee_orbit_change, close_xml, &
+       xml_tree_print, xml_tree_set_schema_version
   USE ErrorHandler, only: no_error, error_reading_file, error_allocate
   USE logging, only: program_abort
-  USE VerbosityControl, only: VerbosityReport, VerbosityError
   !  #]
   !  #[ variables
 
@@ -41,8 +49,9 @@ program TestSimpleXML
   character(len=max_str_len) :: xml_namespace_uri
   character(len=max_str_len) :: xml_scope_name
   character(len=max_str_len) :: xml_schema_uri
+  character(len=max_str_len) :: schema_version
   integer                    :: error_flag
-
+  
   ! fixed header input variables
   character(len=max_str_len) :: file_name
   character(len=max_str_len) :: file_description
@@ -74,16 +83,13 @@ program TestSimpleXML
   character(len=max_str_len) :: utc_of_anx
   character(len=max_str_len) :: ut1_of_anx
 
-  integer :: Verbosity
+  logical, parameter :: debug=.false.
 
   !  #]
   !  #[ program code
 
-  ! the default verbosity setting is Err (as silent as possible)
-  Verbosity = VerbosityError
-!  Verbosity = VerbosityReport
-  call Init_XML(error_flag, ChoosenVerbosity=Verbosity, &
-                CaseSensitiveTagNames=.false.)
+  call Init_XML(error_flag, debugoutput=debug, &
+               CaseSensitiveTagNames=.false.)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"Init_XML")
 
@@ -96,7 +102,7 @@ program TestSimpleXML
        call program_abort(error_reading_file,"xml_load_file")
   print *,"the xml file was successfully read"
 
-  IF (Verbosity .ge. VerbosityReport) THEN
+  IF (debug) THEN
      print *,"==================="
      call xml_tree_print(xml_tree, error_flag)
      IF (error_flag .ne. no_error) &
@@ -145,29 +151,41 @@ program TestSimpleXML
 !  xml_schema_ref = "Dummy_Schema.xsd"
 !  call xml_tree_set_schema(xml_tree,xml_schema_ref,error_flag)
 
+  ! note: the first added attribute will be last in the list
+  schema_version = "01.01"
+  call xml_tree_set_schema_version(xml_tree, schema_version, error_flag)
+  IF (error_flag .ne. no_error) &
+       call program_abort(error_flag,"xml_set_schema_version")
+  
   xml_namespace_uri = "http://www.w3.org/2001/XMLSchema-instance"
   call xml_tree_set_namespace(xml_tree,xml_namespace_uri, error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"xml_tree_set_namespace")
 
-  xml_namespace_uri = "http://www.esa.int/schemas/ae/ALD_U_T_2B_01.01"
+  xml_namespace_uri = "http://www.esa.int/schemas/ae/ALD_U_T_2B"
   xml_scope_name    = "xsi"
-  call xml_tree_set_namespace(xml_tree,xml_namespace_uri, error_flag,&
+  call xml_tree_set_namespace(xml_tree,xml_namespace_uri, error_flag, &
                               xml_scope_name)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"xml_tree_set_namespace")
+
+  schema_version = "12.345"
+  call xml_tree_set_schema_version(xml_tree, schema_version, error_flag, &
+                                   xml_scope_name)
+  IF (error_flag .ne. no_error) &
+       call program_abort(error_flag,"xml_set_schema_version")
 
   xml_schema_uri="DummySchema.xsd"
   call xml_tree_set_schemalocation(xml_tree,xml_schema_uri, error_flag, &
                                    xml_scope_name)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"xml_tree_set_schemalocation")
-
+  
   xml_schema_uri="AnotherDummySchema.xsd"
   call xml_tree_set_schemalocation(xml_tree,xml_schema_uri, error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"xml_tree_set_schemalocation")
-
+  
   xml_schema_uri="DummyNoNamespaceSchema.xsd"
   call xml_tree_set_no_ns_schemaloc(xml_tree,xml_schema_uri, error_flag)
   IF (error_flag .ne. no_error) &
@@ -278,7 +296,7 @@ program TestSimpleXML
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"add_ee_orbit_change")
 
-  IF (Verbosity .ge. VerbosityReport) THEN
+  IF (debug) THEN
      print *,"==================="
      call xml_tree_print(xml_tree, error_flag)
      IF (error_flag .ne. no_error) &

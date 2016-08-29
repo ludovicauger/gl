@@ -47,61 +47,49 @@ PROGRAM bufr2odb
 !          (at last one) R. El Khatib 17-Apr-2010 : dynamic allocations for Bufr arrays
 !---------------------------------------------------------------------------
 
+ USE b2o_internal
  USE odb_module
  USE mpl_module
  USE init_module
  USE bufr_module
- USE varindex_module
- USE getval_module
  USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 
     implicit none
 
-
+    type(b2o_context_t), pointer :: context
+    type(b2o_handle_t) :: handle
+    type(b2o_options_t) :: options
 
     character(len=10) :: dbase = 'ECMA'
     INTEGER(KIND=JPIM) rc, h, npools, poolno, old_npools
-    REAL(KIND=JPRB) str_real8
 
 !   Local variable
 
 
-    INTEGER(KIND=JPIM)                 :: iret,ierr
-    INTEGER(KIND=JPIM)                 :: iword
-    INTEGER(KIND=JPIM)                 :: nbytpw
+    INTEGER(KIND=JPIM)                 :: status
     INTEGER(KIND=JPIM)                 :: i,j,jj
     INTEGER(KIND=JPIM)                 :: n
     INTEGER(KIND=JPIM)                 :: narg
-    INTEGER(KIND=JPIM)                 :: iunit
-    INTEGER(KIND=JPIM)                 :: idb_len
     INTEGER(KIND=JPIM)                 :: myproc,nproc,pid
     INTEGER(KIND=JPIM)                 :: thinning
     INTEGER(KIND=JPIM)                 :: excess_pools
 
-    INTEGER(KIND=JPIM)                 :: IBIGVAL1, ISPEEDUP, INEWKEY, IBIGVAL2
-    INTEGER(KIND=JPIM)                 :: IDUMMY1, IDUMMY2, IDUMMY3, IDUMMY4
-
     character(len=1024)                :: carg(0:300)
     character(len=10)                  :: copen
     character(len=256)                 :: file
+    character(len=256)                 :: subsets_per_pool_file
     character(len=20)                  :: cdigit
    
-    character(len=3)                   :: update_no
-
     INTEGER(KIND=JPIM)                 :: no_messages
     character(len=12)                  :: no_mess
 
-    INTEGER(KIND=JPIM), parameter      :: nmax_stype = 255
-    logical                            :: lstype(nmax_stype), LL_error, LLrepack
-    INTEGER(KIND=JPIM)                 :: istype, istype_prev
+    logical                            :: LL_error, LLrepack
+    REAL(KIND=JPRB)                    :: pet, het
     REAL(KIND=JPRB)                    :: ZHOOK_HANDLE
     REAL(KIND=JPRB)                    :: ZHOOK_HANDLE_OMP
-    INTEGER(KIND=JPIM)                 :: INDENT
-    INTEGER(KIND=JPIM)                 :: number_of_pools_actual, izero
+    INTEGER(KIND=JPIM)                 :: number_of_pools_actual
     INTEGER(KIND=JPIM), allocatable    :: pool_list(:)
     LOGICAL                            :: lallsky
-
-#include "bufr2odb.h"
 
     IF (LHOOK) CALL DR_HOOK('BUFR2ODB',0,ZHOOK_HANDLE)
     CALL MPL_INIT(KOUTPUT=1)
@@ -117,15 +105,6 @@ PROGRAM bufr2odb
 
 !   
     call obsproc_init(0)
-!----------------------------------------------------------------------------------
-!   Allocate arrays for Bufr
-    call bufr_alloc
-!----------------------------------------------------------------------------------
-
-
-    read_channels=.true.
-    read_subsets=.true.
-
 
     number_of_updates = 0
 
@@ -153,7 +132,10 @@ PROGRAM bufr2odb
 
     thinning=1
     lallsky=.false.
+    pet=0.1_JPRB ! degrees
+    het=5.0_JPRB ! meters
 
+  subsets_per_pool_file = ""
   number_of_pools = 1
   j = 1
   do while (j <= narg)
@@ -173,6 +155,15 @@ PROGRAM bufr2odb
        copen='NEW'
     elseif(carg(j) == '-l' .AND. j < narg) then
        dbase=carg(j+1)
+       j = j + 1
+    elseif(carg(j) == '-u' .AND. j < narg) then
+       subsets_per_pool_file = carg(j+1)
+       j = j + 1
+    elseif(carg(j) == '-pet' .AND. j < narg) then
+       read(carg(j+1),*) pet ! position error tolerance
+       j = j + 1
+    elseif(carg(j) == '-het' .AND. j < narg) then
+       read(carg(j+1),*) het ! station height error tolerance
        j = j + 1
     else
       if (myproc == 1) write(0,*) '***Error: Unrecognized arg#',j,' "'//trim(carg(j))//'"'
@@ -222,21 +213,6 @@ PROGRAM bufr2odb
 
 !-- Do not remember anything from previous messages
 
-    lstype(:) = .TRUE.
-    istype_prev = -1
-
-!   Get variable indices
-!   --------------------
-
-    call get_varindex(h)
-
-!   Get variable numbers
-!   --------------------
-
-    call getval(h)
-
-    n=0
-
     allocate(pool_list(number_of_pools))
     pool_list(:) = 0
     number_of_pools_actual = 0
@@ -248,7 +224,6 @@ PROGRAM bufr2odb
       pool_list(number_of_pools_actual) = jj
     enddo
 
-   izero = 0
    LLrepack = .TRUE.
 
   POOL_LOOP: do jj=1,number_of_pools_actual
@@ -265,551 +240,30 @@ PROGRAM bufr2odb
 
     write(0,*) myproc,': Opening BUFR-file "'//trim(file)//'" : pool#',pool_number
 
-    iret=0
-    call pbopen(iunit,trim(file),'r',iret)
-    if(iret == -1) then
-       print*,'Open failed'
-       CALL ODB_abort('Open failed', trim(file), iret)
-    elseif(iret == -2) then
-       print*,'Invalid input file name'
-       CALL ODB_abort('Invalid input file name', trim(file), iret)
-    elseif(iret == -3) then
-       print*,'Invalid open mode specified'
-       CALL ODB_abort('Invalid open mode specified', trim(file), iret)
-    end if
-
-    iret=0
-
-    do while(iret == 0)
-
-
-      call pbbufr(iunit,kbuff,jbyte,kbufl,iret)
-      if(iret == -1) then
-         exit
-      elseif(iret == -2) then
-         print*,'File handling problem'
-         CALL ODB_abort('File handling problem', trim(file), iret)
-      elseif(iret == -3) then
-         print*,'The size of kbuff is not sufficient for a product'
-         CALL ODB_abort('The size of kbuff is not sufficient for a product', &
-                         trim(file), iret)
-      end if
-
-      n=n+1
-!     print*,'-------------------',n
-      if(n > no_messages) then
-        exit
-      end if
-
-      nbytpw=jbpw/8
-
-      ierr=0
-      ksec1(7)=0
-      iword=kbufl/nbytpw+1
-      call bus012(iword,kbuff,ksup,ksec0,ksec1,ksec2,ierr)
-      if(ierr /= 0) then
-          print*,'bus012 : ierr=',ierr
-          call bexit(2)
-      end if
-
-      istype = ksec1(7) ! this is the bufr message subtype
-      if (istype /= istype_prev) then
-!        write(0,*) myproc,': New subtype=',istype,' found ; previous=',istype_prev
-        istype_prev = istype
-      endif
-
-      select case (istype)
-
-
-      case ( 1, 3, 9, 11, 13, 19, 21:23 )
-
-!       Synop land, ship, buoy, bathy and tesac surface
-!       -----------------------------------------------
-
-        call bufr2odb_synop(h,n,ierr)
-        if(ierr /= 0) then
-           print*,'Error in bufr2odb_synop'
-           call bexit(2)
-        end if
-
-      case ( 28 )
-
-!
-!        Snow depth from new additional stations
-!        ---------------------------------------
-         call bufr2odb_snow(h,n,ierr)
-        if(ierr /= 0) then
-           print*,'Error in bufr2odb_snow'
-           call bexit(2)
-        end if
-
-
-#ifdef BOM
-! subtype 60 = atovs from UKMO, 61 = local atovs
-      case ( 54:55, 60:61 )
-#else
-      case ( 54:55 )
-#endif
-
-!       Atovs, tovs1b
-!       -------------
-
-        call bufr2odb_atovs(h,n,thinning,ierr,lallsky)
-        if(ierr /= 0) then
-           print*,'Error in bufr2odb_atovs'
-           call bexit(2)
-        end if
-
-#ifdef BOM
-! BOM satob subtype 85 = JMA, 86 = NOAA, 87 = EUMETSAT
-      case ( 82:87 )
-#else
-      case ( 82:83,87 )
-#endif
-
-!       Satob winds and HD winds
-!       ------------------------
-
-        call bufr2odb_satob(h,n,ierr)
-        if(ierr /= 0) then
-           print*,'Error in bufr2odb_satob'
-           call bexit(2)
-        end if
-
-      case ( 89 )
-
-!       Geostationary radiances
-!       -----------------------
-
-        call bufr2odb_grad(h,n,thinning,ierr)
-        if(ierr /= 0) then
-           print*,'Error in bufr2odb_grad'
-           call bexit(2)
-        end if
-
-      case ( 189 )
-
-!     MSG 12 channel radiances
-!     ------------------------
-
-      call bufr2odb_msg(h,n,thinning,ierr)
-        if(ierr /= 0) then
-           print*,'Error in bufr2odb_msg'
-           call bexit(2)
-        end if
-
-      case ( 153 )
-
-!     FY-3 radiances (MWRI)
-!     --------------
-          call bufr2odb_mwri_1d(h,n,thinning,ierr)
-          if(ierr /= 0) then
-             print*,'Error in bufr2odb_ssmis_1d'
-             call bexit(2)
-          end if
-
-      case ( 190 )
-
-!     ASR  8 channel radiances
-!     ------------------------
-
-      call bufr2odb_asr(h,n,thinning,ierr)
-        if(ierr /= 0) then
-           print*,'Error in bufr2odb_asr'
-           call bexit(2)
-        end if
-
-      case ( 154 )
-
-!     FY-3 radiances (VASS - IRAS, MWTS, MWTH)
-
-          call bufr2odb_fy3(h,n,thinning,ierr)
-          if(ierr /= 0) then
-             print*,'Error in bufr2odb_fy3'
-             call bexit(2)
-          end if
-
-      case (  95: 96 )
-
-!       Wind profilers
-!       --------------
-
-       call bufr2odb_windprofiler(h,n,ierr)
-        if(ierr /= 0) then
-           print*,'Error in bufr2odb_windprofiler'
-           call bexit(2)
-        end if
-
-
-      case (91:92, 101:106 )
-
-!       Temp, temp ship, temp drop, temp mobile and Pilot data
-!       ------------------------------------------------------
-
-        call bufr2odb_temp(h,n,ierr)
-        if(ierr /= 0) then
-           print*,'Error in bufr2odb_temp'
-           call bexit(2)
-        end if
-
-       case( 110 )
-
-!      PGPS 
-!      ----
-
-       call bufr2odb_pgps(h,n,ierr)
-        if(ierr /= 0) then
-           print*,'Error in bufr2odb_pgps'
-           call bexit(2)
-        end if
-
-
-       case ( 212 )
-
-!       MERIS cloud optical thickness and water vapour
-!       ---------------------------------------------
-
-        call bufr2odb_meris(h,n,thinning,ierr)
-        if(ierr /= 0) then
-           print*,'Error in bufr2odb_meris'
-           call bexit(2)
-        end if
-
-       case ( 122 )
-
-!       SCAT wind scatterometer data ERS
-!       --------------------------------
-
-        call bufr2odb_scat(h,n,thinning,ierr)
-        if(ierr /= 0) then
-           print*,'Error in bufr2odb_scat'
-           call bexit(2)
-        end if
-
-      case ( 125 )
-
-!       Radar rain rates
-!       ----------------
-
-        call bufr2odb_rain_rates(h,n,thinning,ierr)
-        if(ierr /= 0) then
-           print*,'Error in bufr2odb_rain_rates'
-           call bexit(2)
-        end if
-
-!       Rain gauges.
-!       ------------
-      case ( 126 )
-
-!       Rain gauges
-!       -----------
-
-        call bufr2odb_rain_gauges(h,n,thinning,ierr)
-        if(ierr /= 0) then
-           print*,'Error in bufr2odb_rain_gauges'
-           call bexit(2)
-        end if
-
-      case ( 127 )
-      
-!       SSM/I Brightness Temp 
-!       ---------------------
-
-          call bufr2odb_ssmi(h,n,thinning,ierr)
-          if(ierr /= 0) then
-             print*,'Error in bufr2odb_ssmi'
-             call bexit(2)
-          end if
-        
-       case( 156 )
-
-!       Brightness temperatures windsat
-!       ---------------------------------
-
-          call bufr2odb_windsat(h,n,thinning,ierr)
-          if(ierr /= 0) then
-             print*,'Error in bufr2odb_windsat'
-             call bexit(2)
-          end if
-
-       case ( 137 )
-
-!       QSCAT winds
-!       -----------
-
-       call bufr2odb_qscat(h,n,thinning,ierr)
-        if(ierr /= 0) then
-           print*,'Error in bufr2odb_qscat'
-           call bexit(2)
-        end if
-
-       case( 203 )
-
-!       SMOS data
-!       ---------
-
-       call bufr2odb_smos(h,n,thinning,ierr)
-        if(ierr /= 0) then
-           print*,'Error in bufr2odb_smos'
-           call bexit(2)
-        end if
-
-       case ( 135 )
-
-!       OCEANSAT-2 winds
-!       ----------------
-
-       call bufr2odb_oscat(h,n,thinning,ierr)
-        if(ierr /= 0) then
-           print*,'Error in bufr2odb_oscat'
-           call bexit(2)
-        end if
-
-      case ( 205 )
-
-!       SBUV ozone data (206 repacked as 205 for going through GEMS observation operator)
-!       ---------------------------------------------------------------------------------
-
-        call bufr2odb_205(h,n,thinning,ierr)
-        if(ierr /= 0) then
-           print*,'Error in bufr2odb_205'
-           call bexit(2)
-        end if
-
-       case ( 139 )
-
-!       ASCAT
-!       -----
-
-       call bufr2odb_ascat(h,n,thinning,ierr)
-        if(ierr /= 0) then
-           print*,'Error in bufr2odb_ascat'
-           call bexit(2)
-        end if
-
-
-      case ( 206 )
-
-!       SBUV ozone data
-!       ---------------
-
-        call bufr2odb_reo3(h,n,thinning,ierr)
-        if(ierr /= 0) then
-           print*,'Error in bufr2odb_reo3'
-           call bexit(2)
-        end if
-
-      case ( 207 )
-
-!       MODIS aerosol data
-!       ------------------
-
-        call bufr2odb_modisaer(h,n,thinning,ierr)
-        if(ierr /= 0) then
-           print*,'Error in bufr2odb_modisaer'
-           call bexit(2)
-        end if
-
-      case ( 208 )
-
-!       GEMS chemicals (integrated mass density) with no averaging kernels
-!       ------------------------------------------------------------------
-
-        call bufr2odb_gch1(h,n,thinning,ierr)
-        if(ierr /= 0) then
-           print*,'Error in bufr2odb_gch1'
-           call bexit(2)
-        end if
-
-      case ( 209 )
-
-!       GEMS chemicals (integrated mass density) with averaging kernels
-!       ---------------------------------------------------------------
-
-        call bufr2odb_gch2(h,n,thinning,ierr)
-        if(ierr /= 0) then
-           print*,'Error in bufr2odb_gch2'
-           call bexit(2)
-        end if
-
-      case ( 215 )
-
-!       GEMS volumetric mixing ratio with no averaging kernels
-!       ------------------------------------------------------
-
-        call bufr2odb_gch3(h,n,thinning,ierr)
-        if(ierr /= 0) then
-           print*,'Error in bufr2odb_gch3'
-           call bexit(2)
-        end if
-
-      case ( 216 )
-
-!       GEMS volumetric mixing ratio with averaging kernels and a priori profile
-!       ------------------------------------------------------------------------
-
-        call bufr2odb_gch4(h,n,thinning,ierr)
-        if(ierr /= 0) then
-           print*,'Error in bufr2odb_gch4'
-           call bexit(2)
-        end if
-
-      case ( 217 )
-
-!       GEMS integrated mass denisty with averaging kernels and a priori profile
-!       ------------------------------------------------------------------------
-
-        call bufr2odb_gch5(h,n,thinning,ierr)
-        if(ierr /= 0) then
-           print*,'Error in bufr2odb_gch5'
-           call bexit(2)
-        end if
-
-      case ( 57 )
-
-!       AIRS brightness temperatures for 324 channels
-
-        call bufr2odb_airs(h,n,thinning,ierr)
-        if(ierr /= 0) then
-           print*,'Error in bufr2odb_airs'
-           call bexit(2)
-        end if
-
-      case ( 49 )
-
-!       SSMIS brightnes temperatures for 24  channels
-          call bufr2odb_ssmis_1d(h,n,thinning,ierr)
-          if(ierr /= 0) then
-             print*,'Error in bufr2odb_ssmis_1d'
-             call bexit(2)
-          end if
-
-      case ( 59 )
-
-!       AMSRE brightness temperatures for 12 channels
-
-          call bufr2odb_amsre_1d(h,n,thinning,ierr)
-          if(ierr /= 0) then
-             print*,'Error in bufr2odb_amsre_1d'
-             call bexit(2)
-          end if
-
-      case ( 129 )
-
-!       TMI brightness temperatures for 9 channels
-           call bufr2odb_tmi_1d(h,n,thinning,ierr)
-           if(ierr /= 0) then
-              print*,'Error in bufr2odb_tmi_1d'
-              call bexit(2)
-           end if
-
-      case ( 140 )
-
-!       Metar data
-!       ----------
-
-        call bufr2odb_metar(h,n,ierr)
-        if(ierr /= 0) then
-           print*,'Error in bufr2odb_metar'
-           call bexit(2)
-        end if
-
-      case ( 142:145 )
-
-!       Airep, amdar and acar aircraft data
-!       -----------------------------------
-
-        call bufr2odb_aircraft(h,n,ierr)
-        if(ierr /= 0) then
-           print*,'Error in bufr2odb_airep'
-           call bexit(2)
-        end if
-
-      case ( 164 )
-
-!       PAOB data
-!       ---------
-
-        call bufr2odb_paob(h,n,ierr)
-        if(ierr /= 0) then
-           print*,'Error in bufr2odb_paob'
-           call bexit(2)
-        end if
-
-      case ( 165 )
-
-!       IMS data
-!       ---------
-
-        call bufr2odb_ims(h,n,thinning,ierr)
-        if(ierr /= 0) then
-           print*,'Error in bufr2odb_ims'
-           call bexit(2)
-        end if
-
-
-
-      case ( 250 )
-
-!       Radio occultation data
-!       ----------------------
-
-        call bufr2odb_radio_lat_long(h,n,thinning,ierr)
-!       call bufr2odb_radio(h,n,thinning,ierr)
-        if(ierr /= 0) then
-           print*,'Error in bufr2odb_radio'
-           call bexit(2)
-        end if
-
-      case ( 202 )
-
-!       NPP/JPSS CrIS radiances    
-!       ----------------------
-
-        thinning=1  
-        call bufr2odb_cris(h,n,thinning,ierr)
-        if(ierr /= 0) then
-           print*,'Error in bufr2odb_cris'
-           call bexit(2)
-        end if
-
-      case ( 240 ) 
-
-!        IASI data
-!       ----------------------
-
-        call bufr2odb_iasi(h,n,thinning,ierr)
-        if(ierr /= 0) then
-           print*,'Error in bufr2odb_iasi'
-           call bexit(2)
-        end if
-
-      case ( 201 )
-
-!        ATMS data
-!       ----------
-
-        call bufr2odb_atms(h,n,thinning,ierr)
-        if(ierr /= 0) then
-           print*,'Error in bufr2odb_atms'
-           call bexit(2)
-        end if
-
-
-       case default
-
-         if (istype > 0 .and. istype <= nmax_stype) then
-           if (lstype(istype)) then
-             write(0,*) myproc,': ***Warning: Unsupported subtype=',istype,' found ; skipped'
-             lstype(istype) = .FALSE. ! Prevent multiple prints per processor for this subtype
-           endif
-         endif
-
-       end select
-
-    end do ! while(iret == 0)
-
-    call pbclose(iunit, iret)
+    call b2o_set_thinning_factor(options, thinning)
+    call b2o_set_all_sky(options, lallsky)
+    call b2o_set_verbose(options, .true.)
+    call b2o_set_position_error_tolerance(options, pet)
+    call b2o_set_height_error_tolerance(options, het)
+
+    context => b2o_context_default()
+    context%mpi_rank = myproc
+    context%odb_handle = h
+    context%pool_number = pool_number
+    context%number_of_pools = number_of_pools
+    context%subsets_per_pool_file = subsets_per_pool_file
+
+    call b2o_open(context, handle, file, options, status)
+    call b2o_check(status)
+
+    n = 0
+    do while (b2o_next_message(handle, status))
+      n = n + 1
+      if (n > no_messages) exit
+      call odb_put_message(h, handle, pool_number)
+    end do
+
+    call b2o_close(handle)
     
     if (jj < number_of_pools_actual) then
       rc = ODB_swapout(h, '*', poolno=pool_list(jj), save=.TRUE., repack=LLrepack)
@@ -829,8 +283,6 @@ PROGRAM bufr2odb
     rc = ODB_close(h, save=.TRUE.)
 
     rc = ODB_end()
-
-    if (allocated(number_subset_per_pool)) deallocate(number_subset_per_pool)
 
     CALL MPL_END()
     IF (LHOOK) CALL DR_HOOK('BUFR2ODB',1,ZHOOK_HANDLE)

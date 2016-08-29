@@ -47,12 +47,11 @@ SUBROUTINE SU_AERM7
 
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM  , JPRB
-USE YOMHOOK   ,ONLY : LHOOK , DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULNAM
 USE YOMCST   , ONLY : RPI
-USE YOM_YGFL , ONLY : NAERO
+USE YOM_YGFL , ONLY : YGFL
 
 USE YO_AERO_M7,ONLY : LEPAEM7,LSNUCL, LSCOAG, LSCOND, NNUCL, LMASS_DIAG, &
   & NAERMOD, NMOD  , NSS   , NSOL  , NGAS  , NSULF, NM7AER, NTRAC, &
@@ -62,8 +61,8 @@ USE YO_AERO_M7,ONLY : LEPAEM7,LSNUCL, LSCOAG, LSCOND, NNUCL, LMASS_DIAG, &
   &                  ISSAS , ISSCS ,                  &
   &                  IDUAS , IDUCS         , IDUAI, IDUCI, &
   & INUCS  , IAITS , IACCS , ICOAS , IAITI , IACCI, ICOAI, &
-  & rdens  , rosm  , rion  , rmowg , ndryd , nsolu, nmode, &
-  & lwetd  , lsedi , rhenr , rdryr , cphas , ctrac       , &
+  & RDENS  , ROSM  , RION  , RMOWG , NDRYD , NSOLU, NMODE, &
+  & LWETD  , LSEDI , RHENR , RDRYR , CPHAS , CTRAC       , &
   & CRDIV  , SIGMA , SIGMALN                             , &
   & CMR2RAS, CMR2MMR,CMEDR2MMEDR   , CMR2RAM    , RAM2CMR, &
   & CMIN_AERML, CMIN_AERNL, CACCSO4, CRH   ,  BK, AVO, RERG, R_KCAL , &
@@ -81,14 +80,14 @@ USE YO_AERO_M7,ONLY : LEPAEM7,LSNUCL, LSCOAG, LSCOND, NNUCL, LMASS_DIAG, &
   & RM2N_BCKI_FF, RM2N_BCKI_BB, RM2N_BCKS_BB        , &
   & RM2N_OCKI_FF, RM2N_OCKI_BB, RM2N_OCKI_BG, RM2N_OCKS_BB, RM2N_OCKS_BG, &
   & RM2N_S4KS_SK, RM2N_S4AS_SA, RM2N_S4CS_SC        , &
-  & rmonSS1, rmonSS2, rmass1, rmass2, rnumb1, rnumb2, &
-  & rdmas1 , rdmas2 , rdnum1, rdnum2, rfcon_ai, rfcon_ci, &
-  & rmmr_ai, rmmr_ci, rcarbon_nh, rcarbon_sh        , &
-  & rbcr   , rbcs   , rwu                           , &
-  & csr_strat_wat, csr_strat_mix, csr_strat_ice, csr_conv,&
+  & RMONSS1, RMONSS2, RMASS1, RMASS2, RNUMB1, RNUMB2, &
+  & RDMAS1 , RDMAS2 , RDNUM1, RDNUM2, RFCON_AI, RFCON_CI, &
+  & RMMR_AI, RMMR_CI, RCARBON_NH, RCARBON_SH        , &
+  & RBCR   , RBCS   , RWU                           , &
+  & CSR_STRAT_WAT, CSR_STRAT_MIX, CSR_STRAT_ICE, CSR_CONV,&
   & NAERM7, LM7UPHYS
 
-USE YO_AERO_TRAC, ONLY : idt_dms  , idt_so2  , idt_so4              & ! mass mixing ratio dms, so2, so4
+USE YO_AERO_TRAC, ONLY : IDT_DMS  , IDT_SO2  , IDT_SO4              & ! mass mixing ratio dms, so2, so4
   &                    , idt_ms4ns, idt_ms4ks, idt_ms4as, idt_ms4cs & ! mass mixing ratio sulfate 
   &                    , idt_mbcki, idt_mbcks, idt_mbcas, idt_mbccs & ! mass mixing ratio black carbon
   &                    , idt_mocki, idt_mocks, idt_mocas, idt_moccs & ! mass mixing ratio organic carbon
@@ -108,12 +107,12 @@ INTEGER(KIND=JPIM) :: JMOD, JND
 
 REAL(KIND=JPRB) :: ZSURF_MOLEC
 
-REAL(KIND=JPRB) :: zd_mbcki, zd_mbcks, zd_mocki, zd_mocks, &
-  &                zd_ms4ks, zd_ms4as, zd_ms4cs
+REAL(KIND=JPRB) :: ZD_MBCKI, ZD_MBCKS, ZD_MOCKI, ZD_MOCKS, &
+  &                ZD_MS4KS, ZD_MS4AS, ZD_MS4CS
 
-REAL(KIND=JPRB) :: zr1, zr2, zb1, zb2, zx1, zx2, zdr1, zdr2, zfact
+REAL(KIND=JPRB) :: ZR1, ZR2, ZB1, ZB2, ZX1, ZX2, ZDR1, ZDR2, ZFACT
 
-REAL(KIND=JPRB) :: zsig_ai, zsig_ci, zdensdust
+REAL(KIND=JPRB) :: ZSIG_AI, ZSIG_CI, ZDENSDUST
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ----------------------------------------------------------------
@@ -123,93 +122,94 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "naeaem7.nam.h"
 !      ----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SU_AERM7',0,ZHOOK_HANDLE)
+ASSOCIATE(NAERO=>YGFL%NAERO)
 
 
 !--quantities originally in mo_aero.f90
 
 !*      0.5       Control variables and preset with default values
 ! Choice of the dust emission scheme:
-ndust   = 2                   !    ndust = 1  Balkanski et al. (2002)
+NDUST   = 2                   !    ndust = 1  Balkanski et al. (2002)
                               !          = 2  Tegen et al. (2002)
 
 ! Choice of the Sea Salt emission scheme:
-nseasalt= 2                   !    nseasalt = 1  Monahan (1986)
+NSEASALT= 2                   !    nseasalt = 1  Monahan (1986)
                               !             = 2  Schulz et al. (2002)
 
 ! Choice of the air-sea exchange scheme:
-npist   = 3                   !    npist = 1 Liss & Merlivat (1986) 
+NPIST   = 3                   !    npist = 1 Liss & Merlivat (1986) 
                               !          = 2 Wanninkhof (1992)
                               !          = 3 Nightingale (2000)
 
 ! Choice for emission inventory:
-nemiss  = 2                   !    nemiss = 1 old emissions
+NEMISS  = 2                   !    nemiss = 1 old emissions
                               !           = 2 AEROCOM emissions 2000
 
 ! Number of aerosol compounds: (needs to be harmonized with nmode in mo_aero_m7)
-ntype   = 6
+NTYPE   = 6
 
 ! Mode names:
-cmode(1:7) = (/'NS', 'KS', 'AS', 'CS', 'KI', 'AI', 'CI' /)
+CMODE(1:7) = (/'NS', 'KS', 'AS', 'CS', 'KI', 'AI', 'CI' /)
 
 ! Compound names:
-ctype(1:6) = (/'SO4', 'BC ', 'OC ', 'SS ', 'DU ', 'WAT' /)
+CTYPE(1:6) = (/'SO4', 'BC ', 'OC ', 'SS ', 'DU ', 'WAT' /)
 
 ! Ratio of sulfate mass to mass of sulfur:
 !   depends on the assumed degree of neutralization.
-rsulfate2sulfur = 3.063_JPRB    ! H2SO4     - 0%   neutralization
+RSULFATE2SULFUR = 3.063_JPRB    ! H2SO4     - 0%   neutralization
                                 !=3.594     (NH4)HSO4 - 50%  neutralization
                                 !=4.125     (NH4)2SO4 - 100% neutralization
 
 !-- Emissions
 
-rbb_wsoc_perc  = 0.65_JPRB      ! Biom. Burn. Percentage of Water Soluble OC (WSOC) [1]
+RBB_WSOC_PERC  = 0.65_JPRB      ! Biom. Burn. Percentage of Water Soluble OC (WSOC) [1]
                                 ! (M.O. Andreae; Talk: Smoke and Climate)
-rbge_wsoc_perc = 0.65_JPRB      ! Assume same Percentage of WSOC for biogenic OC
+RBGE_WSOC_PERC = 0.65_JPRB      ! Assume same Percentage of WSOC for biogenic OC
 
-rom2oc         = 1.4_JPRB       ! Mass ratio organic species to organic carbon
+ROM2OC         = 1.4_JPRB       ! Mass ratio organic species to organic carbon
                                 ! (Seinfeld and Pandis, 1998, p709;
                                 !  Ferek et al., JGR, 1998) 
 
-rcmr_ff        = 0.030E-06_JPRB ! Fossil fuel emissions:
+RCMR_FF        = 0.030E-06_JPRB ! Fossil fuel emissions:
                                 ! assumed number median radius of the emitted
                                 ! particles with the standard deviation given
                                 ! in mo_aero_m7 [m]. Has to lie within the 
                                 ! Aitken mode for the current setup
 
-rcmr_bb        = 0.075E-06_JPRB ! Biomass burning emissions:
+RCMR_BB        = 0.075E-06_JPRB ! Biomass burning emissions:
                                 ! Assumed number median radius of the emitted
                                 ! particles with the standard deviation given
                                 ! in mo_aero_m7 [m]. Has to lie within the 
                                 ! Aitken mode for the current setup
 
-rcmr_bg        = 0.030E-06_JPRB ! Biogenic secondary particle formation:
+RCMR_BG        = 0.030E-06_JPRB ! Biogenic secondary particle formation:
                                 ! Assumed number median radius of the emitted
                                 ! particles with the standard deviation given
                                 ! in mo_aero_m7 [m]. Has to lie within the  
                                 ! Aitken mode for the current setup
 
-rcmr_sk        = 0.030E-06_JPRB ! SO4 primary emission  ---> aitken mode
+RCMR_SK        = 0.030E-06_JPRB ! SO4 primary emission  ---> aitken mode
                                 ! Assumed number median radius of the emitted
                                 ! particles with the standard deviation given 
                                 ! in mo_aero_m7 [m]. Has to lie within the 
                                 ! Aitken mode for the current setup
 
-rcmr_sa        = 0.075E-06_JPRB ! SO4 primary emission  ---> accumulation mode
+RCMR_SA        = 0.075E-06_JPRB ! SO4 primary emission  ---> accumulation mode
                                 ! Assumed number median radius of the emitted
                                 ! particles with the standard deviation given
                                 ! in mo_aero_m7 [m]. Has to lie within the 
                                 ! Accumulation mode for the current setup
 
-rcmr_sc        = 0.075E-06_JPRB ! SO4 primary emission  ---> coarse mode
+RCMR_SC        = 0.075E-06_JPRB ! SO4 primary emission  ---> coarse mode
                                 ! Assumed number median radius of the emitted
                                 ! particles with the standard deviation given
                                 ! in mo_aero_m7 [m]. Has to lie within the 
                                 ! Coarse mode for the current setup
 
-rfacso2         = 0.975_JPRB    ! factor to scale primary SO4 emissions 
+RFACSO2         = 0.975_JPRB    ! factor to scale primary SO4 emissions 
                                 ! AEROCOM assumption 2.5 % of the SO2 emissions 
 
-rso2ts     = 1._JPRB/1.998_JPRB ! conversion factor SO2 to S
+RSO2TS     = 1._JPRB/1.998_JPRB ! conversion factor SO2 to S
 
 
 !-- Emissions: factors to convert mass flux in number flux for
@@ -225,31 +225,31 @@ rso2ts     = 1._JPRB/1.998_JPRB ! conversion factor SO2 to S
 
 LM7UPHYS   = .TRUE.    ! M7 aerosol microphysics on
 
-lsnucl     = .TRUE.    ! nucleation
-lscoag     = .TRUE.    ! coagulation
-lscond     = .TRUE.    ! condensation of H2SO4
+LSNUCL     = .TRUE.    ! nucleation
+LSCOAG     = .TRUE.    ! coagulation
+LSCOND     = .TRUE.    ! condensation of H2SO4
   
-nnucl      = 1         ! Choice of the nucleation scheme:
+NNUCL      = 1         ! Choice of the nucleation scheme:
                        !    nnucl = 1  Vehkamaeki (2002)
                        !          = 2  Kulmala (1998)
 
 !--- Technical:
 
-lmass_diag = .FALSE.   ! mass balance check in m7_interface
+LMASS_DIAG = .FALSE.   ! mass balance check in m7_interface
 
 
 !--- 2) Numbers of compounds and modes of m7: --------------------------------------
 
-naermod=18             !number of all compounds
-nmod=7                 !number of modes
-nss=2                  !number of sea salt compounds 
-nsol=4                 !number of soluble  compounds 
-ngas=3                 !number of gaseous  compounds 
-nsulf=4                !number of sulfate  compounds
+NAERMOD=18             !number of all compounds
+NMOD=7                 !number of modes
+NSS=2                  !number of sea salt compounds 
+NSOL=4                 !number of soluble  compounds 
+NGAS=3                 !number of gaseous  compounds 
+NSULF=4                !number of sulfate  compounds
 
-nm7aer=naermod+nmod+ngas+nsulf    ! NB: nm7aer should be equal to JPAERO 
+NM7AER=NAERMOD+NMOD+NGAS+NSULF    ! NB: nm7aer should be equal to JPAERO 
                                   ! in ifs/module/yom_ygfl.F90
-ntrac =naermod+nmod+ngas          ! going through ...
+NTRAC =NAERMOD+NMOD+NGAS          ! going through ...
 
                         
 !--- 3) List of indexes corresponding to the compound masses and mode numbers:------
@@ -282,41 +282,41 @@ ntrac =naermod+nmod+ngas          ! going through ...
 !         nucl.   | aitk.   | acc.    | coar.   | aitk.   | acc.    | coar.   |
 !         soluble | soluble | soluble | soluble | insol.  | insol.  | insol.  |
 !- Sulfate
-  iso4ns=1
-  iso4ks=2
-  iso4as=3
-  iso4cs=4
+  ISO4NS=1
+  ISO4KS=2
+  ISO4AS=3
+  ISO4CS=4
 !- Black Carbon
-  ibcks =5
-  ibcas =6
-  ibccs =7
-  ibcki =8
+  IBCKS =5
+  IBCAS =6
+  IBCCS =7
+  IBCKI =8
 !- Organic Carbon
-  iocks =9
-  iocas=10
-  ioccs=11
-  iocki=12
+  IOCKS =9
+  IOCAS=10
+  IOCCS=11
+  IOCKI=12
 !- Sea salt
-  issas=13
-  isscs=14
+  ISSAS=13
+  ISSCS=14
 !- Dust
-  iduas=15
-  iducs=16
-  iduai=17
-  iduci=18
+  IDUAS=15
+  IDUCS=16
+  IDUAI=17
+  IDUCI=18
     
 !--- 3.2) Number index (in array aernl):
 !         inucs=1,  iaits=2,  iaccs=3,  icoas=4,  iaiti=5,  iacci=6,  icoai=7    
 ! MODE:           |         |         |         |         |
 !         nucl.   | aitk.   | acc.    | coar.   | aitk.   | acc.    | coar.   |
 !         soluble | soluble | soluble | soluble | insol.  | insol.  | insol.  |
-  inucs=1
-  iaits=2
-  iaccs=3
-  icoas=4
-  iaiti=5
-  iacci=6
-  icoai=7
+  INUCS=1
+  IAITS=2
+  IACCS=3
+  ICOAS=4
+  IAITI=5
+  IACCI=6
+  ICOAI=7
 
 !--- 3.3) Defines the indices of the various constituents considered for M7 in 
 !         the aerosl-related GFL. The first 18 are the aerosol components, 
@@ -325,407 +325,407 @@ ntrac =naermod+nmod+ngas          ! going through ...
 
 !-- mass mixing ratios in kg kg-1
 
-idt_ms4ns  = iso4ns          ! mass mixing ratio sulfate        nuclea. soluble
-idt_ms4ks  = iso4ks          ! mass mixing ratio sulfate        aitken  soluble
-idt_ms4as  = iso4as          ! mass mixing ratio sulfate        accum.  soluble
-idt_ms4cs  = iso4cs          ! mass mixing ratio sulfate        coarse  soluble
+IDT_MS4NS  = ISO4NS          ! mass mixing ratio sulfate        nuclea. soluble
+IDT_MS4KS  = ISO4KS          ! mass mixing ratio sulfate        aitken  soluble
+IDT_MS4AS  = ISO4AS          ! mass mixing ratio sulfate        accum.  soluble
+IDT_MS4CS  = ISO4CS          ! mass mixing ratio sulfate        coarse  soluble
 
-idt_mbcki  = ibcki           ! mass mixing ratio black carbon   aitken  insoluble
-idt_mbcks  = ibcks           ! mass mixing ratio black carbon   aitken  soluble
-idt_mbcas  = ibcas           ! mass mixing ratio black carbon   accum.  soluble
-idt_mbccs  = ibccs           ! mass mixing ratio black carbon   coarse  soluble
+IDT_MBCKI  = IBCKI           ! mass mixing ratio black carbon   aitken  insoluble
+IDT_MBCKS  = IBCKS           ! mass mixing ratio black carbon   aitken  soluble
+IDT_MBCAS  = IBCAS           ! mass mixing ratio black carbon   accum.  soluble
+IDT_MBCCS  = IBCCS           ! mass mixing ratio black carbon   coarse  soluble
 
-idt_mocki  = iocki           ! mass mixing ratio organic carbon aitken  insoluble
-idt_mocks  = iocks           ! mass mixing ratio organic carbon aitken  soluble
-idt_mocas  = iocas           ! mass mixing ratio organic carbon accum.  soluble
-idt_moccs  = ioccs           ! mass mixing ratio organic carbon coarse  soluble
+IDT_MOCKI  = IOCKI           ! mass mixing ratio organic carbon aitken  insoluble
+IDT_MOCKS  = IOCKS           ! mass mixing ratio organic carbon aitken  soluble
+IDT_MOCAS  = IOCAS           ! mass mixing ratio organic carbon accum.  soluble
+IDT_MOCCS  = IOCCS           ! mass mixing ratio organic carbon coarse  soluble
 
-idt_mssas  = issas           ! mass mixing ratio seasalt        accum.  soluble
-idt_msscs  = isscs           ! mass mixing ratio seasalt        coarse  soluble
+IDT_MSSAS  = ISSAS           ! mass mixing ratio seasalt        accum.  soluble
+IDT_MSSCS  = ISSCS           ! mass mixing ratio seasalt        coarse  soluble
 
-idt_mduai  = iduai           ! mass mixing ratio dust           accum.  insoluble
-idt_mduas  = iduas           ! mass mixing ratio dust           accum.  soluble
-idt_mduci  = iduci           ! mass mixing ratio dust           coarse  insoluble
-idt_mducs  = iducs           ! mass mixing ratio dust           coarse  soluble
+IDT_MDUAI  = IDUAI           ! mass mixing ratio dust           accum.  insoluble
+IDT_MDUAS  = IDUAS           ! mass mixing ratio dust           accum.  soluble
+IDT_MDUCI  = IDUCI           ! mass mixing ratio dust           coarse  insoluble
+IDT_MDUCS  = IDUCS           ! mass mixing ratio dust           coarse  soluble
 
 !-- aerosol numbers in various modes (in kg-1)
 
-idt_nns    = naermod + inucs ! number mixing ratio              nuclea. soluble
-idt_nki    = naermod + iaiti ! number mixing ratio              aitken  insoluble
-idt_nks    = naermod + iaits ! number mixing ratio              aitken  soluble
-idt_nai    = naermod + iacci ! number mixing ratio              accum.  insoluble
-idt_nas    = naermod + iaccs ! number mixing ratio              accum.  soluble
-idt_nci    = naermod + icoai ! number mixing ratio              coarse  insoluble
-idt_ncs    = naermod + icoas ! number mixing ratio              coarse  soluble
+IDT_NNS    = NAERMOD + INUCS ! number mixing ratio              nuclea. soluble
+IDT_NKI    = NAERMOD + IAITI ! number mixing ratio              aitken  insoluble
+IDT_NKS    = NAERMOD + IAITS ! number mixing ratio              aitken  soluble
+IDT_NAI    = NAERMOD + IACCI ! number mixing ratio              accum.  insoluble
+IDT_NAS    = NAERMOD + IACCS ! number mixing ratio              accum.  soluble
+IDT_NCI    = NAERMOD + ICOAI ! number mixing ratio              coarse  insoluble
+IDT_NCS    = NAERMOD + ICOAS ! number mixing ratio              coarse  soluble
 
 !-- relevant gases
 
-idt_dms    = naermod + nmod + 1
-idt_so2    = naermod + nmod + 2
-idt_so4    = naermod + nmod + 3
+IDT_DMS    = NAERMOD + NMOD + 1
+IDT_SO2    = NAERMOD + NMOD + 2
+IDT_SO4    = NAERMOD + NMOD + 3
 
 !-- water vapour within the hydrophilic modes
 
-idt_mwans  = naermod + nmod + ngas + 1
-idt_mwaks  = naermod + nmod + ngas + 2
-idt_mwaas  = naermod + nmod + ngas + 3
-idt_mwacs  = naermod + nmod + ngas + 4
+IDT_MWANS  = NAERMOD + NMOD + NGAS + 1
+IDT_MWAKS  = NAERMOD + NMOD + NGAS + 2
+IDT_MWAAS  = NAERMOD + NMOD + NGAS + 3
+IDT_MWACS  = NAERMOD + NMOD + NGAS + 4
 
 !--- 3.4) Defines quantities for the various constituents considered for M7
 
-rdens(:)=-999._JPRB
-rosm(:) =-999._JPRB
-rion(:) =-999._JPRB
-rmowg(:)=-999._JPRB
-lwetd(:)=.false.
-lsedi(:)=.false.
-ndryd(:)=-999
-nsolu(:)=-999
-nmode(:)=-999
-rhenr(:)=-999._JPRB
-rdryr(:)=-999._JPRB
-ctrac(:)='   '
-cphas(:)='   '
+RDENS(:)=-999._JPRB
+ROSM(:) =-999._JPRB
+RION(:) =-999._JPRB
+RMOWG(:)=-999._JPRB
+LWETD(:)=.FALSE.
+LSEDI(:)=.FALSE.
+NDRYD(:)=-999
+NSOLU(:)=-999
+NMODE(:)=-999
+RHENR(:)=-999._JPRB
+RDRYR(:)=-999._JPRB
+CTRAC(:)='   '
+CPHAS(:)='   '
 
 !-- AEROSOL MASSES
 
 !-- sulphate
-jnd=idt_ms4ns
-ctrac(jnd)='SO4'
-rdens(jnd) = 1841._JPRB
-rosm(jnd)  = 1._JPRB
-rion(jnd)  = 2._JPRB
-rmowg(jnd) = 95.952_JPRB
-ndryd(jnd) = 2
-lwetd(jnd) =.true.
-lsedi(jnd) =.false.
-nsolu(jnd) = 1
-nmode(jnd) = 1
-cphas(jnd)='AMS'
+JND=IDT_MS4NS
+CTRAC(JND)='SO4'
+RDENS(JND) = 1841._JPRB
+ROSM(JND)  = 1._JPRB
+RION(JND)  = 2._JPRB
+RMOWG(JND) = 95.952_JPRB
+NDRYD(JND) = 2
+LWETD(JND) =.TRUE.
+LSEDI(JND) =.FALSE.
+NSOLU(JND) = 1
+NMODE(JND) = 1
+CPHAS(JND)='AMS'
 
-jnd=idt_ms4ks
-ctrac(jnd)='SO4'
-rdens(jnd) = 1841._JPRB
-rosm(jnd)  = 1._JPRB
-rion(jnd)  = 2._JPRB
-rmowg(jnd) = 95.952_JPRB
-ndryd(jnd) = 2
-lwetd(jnd) =.true.
-lsedi(jnd) =.false.
-nsolu(jnd) = 1
-nmode(jnd) = 2
-cphas(jnd)='AMS'
+JND=IDT_MS4KS
+CTRAC(JND)='SO4'
+RDENS(JND) = 1841._JPRB
+ROSM(JND)  = 1._JPRB
+RION(JND)  = 2._JPRB
+RMOWG(JND) = 95.952_JPRB
+NDRYD(JND) = 2
+LWETD(JND) =.TRUE.
+LSEDI(JND) =.FALSE.
+NSOLU(JND) = 1
+NMODE(JND) = 2
+CPHAS(JND)='AMS'
 
-jnd=idt_ms4as
-ctrac(jnd)='SO4'
-rdens(jnd) = 1841._JPRB
-rosm(jnd)  = 1._JPRB
-rion(jnd)  = 2._JPRB
-rmowg(jnd) = 95.952_JPRB
-ndryd(jnd) = 2
-lwetd(jnd) =.true.
-lsedi(jnd) =.false.
-nsolu(jnd) = 1
-nmode(jnd) = 3
-cphas(jnd)='AMS'
+JND=IDT_MS4AS
+CTRAC(JND)='SO4'
+RDENS(JND) = 1841._JPRB
+ROSM(JND)  = 1._JPRB
+RION(JND)  = 2._JPRB
+RMOWG(JND) = 95.952_JPRB
+NDRYD(JND) = 2
+LWETD(JND) =.TRUE.
+LSEDI(JND) =.FALSE.
+NSOLU(JND) = 1
+NMODE(JND) = 3
+CPHAS(JND)='AMS'
 
-jnd=idt_ms4cs
-ctrac(jnd)='SO4'
-rdens(jnd) = 1841._JPRB
-rosm(jnd)  = 1._JPRB
-rion(jnd)  = 2._JPRB
-rmowg(jnd) = 95.952_JPRB
-ndryd(jnd) = 2
-lwetd(jnd) =.true.
-lsedi(jnd) =.false.
-nsolu(jnd) = 1
-nmode(jnd) = 4
-cphas(jnd)='AMS'
+JND=IDT_MS4CS
+CTRAC(JND)='SO4'
+RDENS(JND) = 1841._JPRB
+ROSM(JND)  = 1._JPRB
+RION(JND)  = 2._JPRB
+RMOWG(JND) = 95.952_JPRB
+NDRYD(JND) = 2
+LWETD(JND) =.TRUE.
+LSEDI(JND) =.FALSE.
+NSOLU(JND) = 1
+NMODE(JND) = 4
+CPHAS(JND)='AMS'
 
 
 !-- black carbon
-jnd=idt_mbcks
-ctrac(jnd)='BC '
-rdens(jnd) = 2000._JPRB
-rosm(jnd)  = 0._JPRB
-rion(jnd)  = 0._JPRB
-rmowg(jnd) = 999.999_JPRB
-ndryd(jnd) = 2
-lwetd(jnd) =.true.
-lsedi(jnd) =.false.
-nsolu(jnd) = 1
-nmode(jnd) = 2
-cphas(jnd)='AMS'
+JND=IDT_MBCKS
+CTRAC(JND)='BC '
+RDENS(JND) = 2000._JPRB
+ROSM(JND)  = 0._JPRB
+RION(JND)  = 0._JPRB
+RMOWG(JND) = 999.999_JPRB
+NDRYD(JND) = 2
+LWETD(JND) =.TRUE.
+LSEDI(JND) =.FALSE.
+NSOLU(JND) = 1
+NMODE(JND) = 2
+CPHAS(JND)='AMS'
 
-jnd=idt_mbcas
-ctrac(jnd)='BC '
-rdens(jnd) = 2000._JPRB
-rosm(jnd)  = 0._JPRB
-rion(jnd)  = 0._JPRB
-rmowg(jnd) = 999.999_JPRB
-ndryd(jnd) = 2
-lwetd(jnd) =.true.
-lsedi(jnd) =.true.
-nsolu(jnd) = 1
-nmode(jnd) = 3
-cphas(jnd)='AMS'
+JND=IDT_MBCAS
+CTRAC(JND)='BC '
+RDENS(JND) = 2000._JPRB
+ROSM(JND)  = 0._JPRB
+RION(JND)  = 0._JPRB
+RMOWG(JND) = 999.999_JPRB
+NDRYD(JND) = 2
+LWETD(JND) =.TRUE.
+LSEDI(JND) =.TRUE.
+NSOLU(JND) = 1
+NMODE(JND) = 3
+CPHAS(JND)='AMS'
 
-jnd=idt_mbccs
-ctrac(jnd)='BC '
-rdens(jnd) = 2000._JPRB
-rosm(jnd)  = 0._JPRB
-rion(jnd)  = 0._JPRB
-rmowg(jnd) = 999.999_JPRB
-ndryd(jnd) = 2
-lwetd(jnd) =.true.
-lsedi(jnd) =.true.
-nsolu(jnd) = 1
-nmode(jnd) = 4
-cphas(jnd)='AMS'
+JND=IDT_MBCCS
+CTRAC(JND)='BC '
+RDENS(JND) = 2000._JPRB
+ROSM(JND)  = 0._JPRB
+RION(JND)  = 0._JPRB
+RMOWG(JND) = 999.999_JPRB
+NDRYD(JND) = 2
+LWETD(JND) =.TRUE.
+LSEDI(JND) =.TRUE.
+NSOLU(JND) = 1
+NMODE(JND) = 4
+CPHAS(JND)='AMS'
 
-jnd=idt_mbcki
-ctrac(jnd)='BC '
-rdens(jnd) = 2000._JPRB
-rosm(jnd)  = 0._JPRB
-rion(jnd)  = 0._JPRB
-rmowg(jnd) = 999.999_JPRB
-ndryd(jnd) = 2
-lwetd(jnd) =.true.
-lsedi(jnd) =.false.
-nsolu(jnd) = 0
-nmode(jnd) = 5
-cphas(jnd)='AMS'
+JND=IDT_MBCKI
+CTRAC(JND)='BC '
+RDENS(JND) = 2000._JPRB
+ROSM(JND)  = 0._JPRB
+RION(JND)  = 0._JPRB
+RMOWG(JND) = 999.999_JPRB
+NDRYD(JND) = 2
+LWETD(JND) =.TRUE.
+LSEDI(JND) =.FALSE.
+NSOLU(JND) = 0
+NMODE(JND) = 5
+CPHAS(JND)='AMS'
 
 
 !-- organic carbon
-jnd=idt_mocks
-ctrac(jnd)='OC '
-rdens(jnd) = 2000._JPRB
-rosm(jnd)  = 0._JPRB
-rion(jnd)  = 0._JPRB
-rmowg(jnd) = 999.999_JPRB
-ndryd(jnd) = 2
-lwetd(jnd) =.true.
-lsedi(jnd) =.false.
-nsolu(jnd) = 1
-nmode(jnd) = 2
-cphas(jnd)='AMS'
+JND=IDT_MOCKS
+CTRAC(JND)='OC '
+RDENS(JND) = 2000._JPRB
+ROSM(JND)  = 0._JPRB
+RION(JND)  = 0._JPRB
+RMOWG(JND) = 999.999_JPRB
+NDRYD(JND) = 2
+LWETD(JND) =.TRUE.
+LSEDI(JND) =.FALSE.
+NSOLU(JND) = 1
+NMODE(JND) = 2
+CPHAS(JND)='AMS'
 
-jnd=idt_mocas
-ctrac(jnd)='OC '
-rdens(jnd) = 2000._JPRB
-rosm(jnd)  = 0._JPRB
-rion(jnd)  = 0._JPRB
-rmowg(jnd) = 999.999_JPRB
-ndryd(jnd) = 2
-lwetd(jnd) =.true.
-lsedi(jnd) =.true.
-nsolu(jnd) = 1
-nmode(jnd) = 3
-cphas(jnd)='AMS'
+JND=IDT_MOCAS
+CTRAC(JND)='OC '
+RDENS(JND) = 2000._JPRB
+ROSM(JND)  = 0._JPRB
+RION(JND)  = 0._JPRB
+RMOWG(JND) = 999.999_JPRB
+NDRYD(JND) = 2
+LWETD(JND) =.TRUE.
+LSEDI(JND) =.TRUE.
+NSOLU(JND) = 1
+NMODE(JND) = 3
+CPHAS(JND)='AMS'
 
-jnd=idt_moccs
-ctrac(jnd)='OC '
-rdens(jnd) = 2000._JPRB
-rosm(jnd)  = 0._JPRB
-rion(jnd)  = 0._JPRB
-rmowg(jnd) = 999.999_JPRB
-ndryd(jnd) = 2
-lwetd(jnd) =.true.
-lsedi(jnd) =.true.
-nsolu(jnd) = 1
-nmode(jnd) = 4
-cphas(jnd)='AMS'
+JND=IDT_MOCCS
+CTRAC(JND)='OC '
+RDENS(JND) = 2000._JPRB
+ROSM(JND)  = 0._JPRB
+RION(JND)  = 0._JPRB
+RMOWG(JND) = 999.999_JPRB
+NDRYD(JND) = 2
+LWETD(JND) =.TRUE.
+LSEDI(JND) =.TRUE.
+NSOLU(JND) = 1
+NMODE(JND) = 4
+CPHAS(JND)='AMS'
 
-jnd=idt_mocki
-ctrac(jnd)='OC '
-rdens(jnd) = 2000._JPRB
-rosm(jnd)  = 0._JPRB
-rion(jnd)  = 0._JPRB
-rmowg(jnd) = 999.999_JPRB
-ndryd(jnd) = 2
-lwetd(jnd) =.true.
-lsedi(jnd) =.false.
-nsolu(jnd) = 0
-nmode(jnd) = 5
-cphas(jnd)='AMS'
+JND=IDT_MOCKI
+CTRAC(JND)='OC '
+RDENS(JND) = 2000._JPRB
+ROSM(JND)  = 0._JPRB
+RION(JND)  = 0._JPRB
+RMOWG(JND) = 999.999_JPRB
+NDRYD(JND) = 2
+LWETD(JND) =.TRUE.
+LSEDI(JND) =.FALSE.
+NSOLU(JND) = 0
+NMODE(JND) = 5
+CPHAS(JND)='AMS'
 
 
 !-- sea salt
-jnd=idt_mssas
-ctrac(jnd)='SS '
-rdens(jnd) = 2165._JPRB
-rosm(jnd)  = 1._JPRB
-rion(jnd)  = 2._JPRB
-rmowg(jnd) = 58.44_JPRB
-ndryd(jnd) = 2
-lwetd(jnd) =.true.
-lsedi(jnd) =.true.
-nsolu(jnd) = 1
-nmode(jnd) = 3
-cphas(jnd)='AMS'
+JND=IDT_MSSAS
+CTRAC(JND)='SS '
+RDENS(JND) = 2165._JPRB
+ROSM(JND)  = 1._JPRB
+RION(JND)  = 2._JPRB
+RMOWG(JND) = 58.44_JPRB
+NDRYD(JND) = 2
+LWETD(JND) =.TRUE.
+LSEDI(JND) =.TRUE.
+NSOLU(JND) = 1
+NMODE(JND) = 3
+CPHAS(JND)='AMS'
 
-jnd=idt_msscs
-ctrac(jnd)='SS '
-rdens(jnd) = 2165._JPRB
-rosm(jnd)  = 1._JPRB
-rion(jnd)  = 2._JPRB
-rmowg(jnd) = 58.44_JPRB
-ndryd(jnd) = 2
-lwetd(jnd) =.true.
-lsedi(jnd) =.true.
-nsolu(jnd) = 1
-nmode(jnd) = 4
-cphas(jnd)='AMS'
+JND=IDT_MSSCS
+CTRAC(JND)='SS '
+RDENS(JND) = 2165._JPRB
+ROSM(JND)  = 1._JPRB
+RION(JND)  = 2._JPRB
+RMOWG(JND) = 58.44_JPRB
+NDRYD(JND) = 2
+LWETD(JND) =.TRUE.
+LSEDI(JND) =.TRUE.
+NSOLU(JND) = 1
+NMODE(JND) = 4
+CPHAS(JND)='AMS'
 
 
 !-- dust
-jnd=idt_mduas
-ctrac(jnd)='DU '
-rdens(jnd) = 2650._JPRB
-rosm(jnd)  = 0._JPRB
-rion(jnd)  = 0._JPRB
-rmowg(jnd) = -999.999_JPRB
-ndryd(jnd) = 2
-lwetd(jnd) =.true.
-lsedi(jnd) =.true.
-nsolu(jnd) = 1
-nmode(jnd) = 3
-cphas(jnd)='AMS'
+JND=IDT_MDUAS
+CTRAC(JND)='DU '
+RDENS(JND) = 2650._JPRB
+ROSM(JND)  = 0._JPRB
+RION(JND)  = 0._JPRB
+RMOWG(JND) = -999.999_JPRB
+NDRYD(JND) = 2
+LWETD(JND) =.TRUE.
+LSEDI(JND) =.TRUE.
+NSOLU(JND) = 1
+NMODE(JND) = 3
+CPHAS(JND)='AMS'
 
-jnd=idt_mducs
-ctrac(jnd)='DU '
-rdens(jnd) = 2650._JPRB
-rosm(jnd)  = 0._JPRB
-rion(jnd)  = 0._JPRB
-rmowg(jnd) = -999.999_JPRB
-ndryd(jnd) = 2
-lwetd(jnd) =.true.
-lsedi(jnd) =.true.
-nsolu(jnd) = 0
-nmode(jnd) = 4
-cphas(jnd)='AMS'
+JND=IDT_MDUCS
+CTRAC(JND)='DU '
+RDENS(JND) = 2650._JPRB
+ROSM(JND)  = 0._JPRB
+RION(JND)  = 0._JPRB
+RMOWG(JND) = -999.999_JPRB
+NDRYD(JND) = 2
+LWETD(JND) =.TRUE.
+LSEDI(JND) =.TRUE.
+NSOLU(JND) = 0
+NMODE(JND) = 4
+CPHAS(JND)='AMS'
 
-jnd=idt_mduai
-ctrac(jnd)='DU '
-rdens(jnd) = 2650._JPRB
-rosm(jnd)  = 0._JPRB
-rion(jnd)  = 0._JPRB
-rmowg(jnd) = -999.999_JPRB
-ndryd(jnd) = 2
-lwetd(jnd) =.true.
-lsedi(jnd) =.true.
-nsolu(jnd) = 1
-nmode(jnd) = 6
-cphas(jnd)='AMS'
+JND=IDT_MDUAI
+CTRAC(JND)='DU '
+RDENS(JND) = 2650._JPRB
+ROSM(JND)  = 0._JPRB
+RION(JND)  = 0._JPRB
+RMOWG(JND) = -999.999_JPRB
+NDRYD(JND) = 2
+LWETD(JND) =.TRUE.
+LSEDI(JND) =.TRUE.
+NSOLU(JND) = 1
+NMODE(JND) = 6
+CPHAS(JND)='AMS'
 
-jnd=idt_mduci
-ctrac(jnd)='DU '
-rdens(jnd) = 2650._JPRB
-rosm(jnd)  = 0._JPRB
-rion(jnd)  = 0._JPRB
-rmowg(jnd) = -999.99_JPRB
-ndryd(jnd) = 2
-lwetd(jnd) =.true.
-lsedi(jnd) =.true.
-nsolu(jnd) = 0
-nmode(jnd) = 7
-cphas(jnd)='AMS'
+JND=IDT_MDUCI
+CTRAC(JND)='DU '
+RDENS(JND) = 2650._JPRB
+ROSM(JND)  = 0._JPRB
+RION(JND)  = 0._JPRB
+RMOWG(JND) = -999.99_JPRB
+NDRYD(JND) = 2
+LWETD(JND) =.TRUE.
+LSEDI(JND) =.TRUE.
+NSOLU(JND) = 0
+NMODE(JND) = 7
+CPHAS(JND)='AMS'
 
 
 !-- AEROSOL NUMBERS
 
-jnd=idt_nns
-ctrac(jnd)='NUM'
-ndryd(jnd) = 2
-lwetd(jnd) =.true.
-lsedi(jnd) =.false.
-nsolu(jnd) = 1
-nmode(jnd) = 1
-cphas(jnd)='ANU'
+JND=IDT_NNS
+CTRAC(JND)='NUM'
+NDRYD(JND) = 2
+LWETD(JND) =.TRUE.
+LSEDI(JND) =.FALSE.
+NSOLU(JND) = 1
+NMODE(JND) = 1
+CPHAS(JND)='ANU'
 
-jnd=idt_nks
-ctrac(jnd)='NUM'
-ndryd(jnd) = 2
-lwetd(jnd) =.true.
-lsedi(jnd) =.false.
-nsolu(jnd) = 1
-nmode(jnd) = 2
-cphas(jnd)='ANU'
+JND=IDT_NKS
+CTRAC(JND)='NUM'
+NDRYD(JND) = 2
+LWETD(JND) =.TRUE.
+LSEDI(JND) =.FALSE.
+NSOLU(JND) = 1
+NMODE(JND) = 2
+CPHAS(JND)='ANU'
 
-jnd=idt_nas
-ctrac(jnd)='NUM'
-ndryd(jnd) = 2
-lwetd(jnd) =.true.
-lsedi(jnd) =.true.
-nsolu(jnd) = 1
-nmode(jnd) = 3
-cphas(jnd)='ANU'
+JND=IDT_NAS
+CTRAC(JND)='NUM'
+NDRYD(JND) = 2
+LWETD(JND) =.TRUE.
+LSEDI(JND) =.TRUE.
+NSOLU(JND) = 1
+NMODE(JND) = 3
+CPHAS(JND)='ANU'
 
-jnd=idt_ncs
-ctrac(jnd)='NUM'
-ndryd(jnd) = 2
-lwetd(jnd) =.true.
-lsedi(jnd) =.true.
-nsolu(jnd) = 1
-nmode(jnd) = 4
-cphas(jnd)='ANU'
+JND=IDT_NCS
+CTRAC(JND)='NUM'
+NDRYD(JND) = 2
+LWETD(JND) =.TRUE.
+LSEDI(JND) =.TRUE.
+NSOLU(JND) = 1
+NMODE(JND) = 4
+CPHAS(JND)='ANU'
 
-jnd=idt_nki
-ctrac(jnd)='NUM'
-ndryd(jnd) = 2
-lwetd(jnd) =.true.
-lsedi(jnd) =.false.
-nsolu(jnd) = 0
-nmode(jnd) = 5
-cphas(jnd)='ANU'
+JND=IDT_NKI
+CTRAC(JND)='NUM'
+NDRYD(JND) = 2
+LWETD(JND) =.TRUE.
+LSEDI(JND) =.FALSE.
+NSOLU(JND) = 0
+NMODE(JND) = 5
+CPHAS(JND)='ANU'
 
-jnd=idt_nai
-ctrac(jnd)='NUM'
-ndryd(jnd) = 2
-lwetd(jnd) =.true.
-lsedi(jnd) =.true.
-nsolu(jnd) = 0
-nmode(jnd) = 6
-cphas(jnd)='ANU'
+JND=IDT_NAI
+CTRAC(JND)='NUM'
+NDRYD(JND) = 2
+LWETD(JND) =.TRUE.
+LSEDI(JND) =.TRUE.
+NSOLU(JND) = 0
+NMODE(JND) = 6
+CPHAS(JND)='ANU'
 
-jnd=idt_nns
-ctrac(jnd)='NUM'
-ndryd(jnd) = 2
-lwetd(jnd) =.true.
-lsedi(jnd) =.true.
-nsolu(jnd) = 0
-nmode(jnd) = 7
-cphas(jnd)='ANU'
+JND=IDT_NNS
+CTRAC(JND)='NUM'
+NDRYD(JND) = 2
+LWETD(JND) =.TRUE.
+LSEDI(JND) =.TRUE.
+NSOLU(JND) = 0
+NMODE(JND) = 7
+CPHAS(JND)='ANU'
 
 
 !-- GASES
 
-jnd=idt_dms
-ctrac(jnd)='DMS'
-ndryd(jnd) = 0
-lwetd(jnd) =.false.
-rmowg(jnd) = 62.019_JPRB 
-rhenr(jnd) = 0.56_JPRB
-rdryr(jnd) = 0._JPRB
-cphas(jnd)='GAS'
+JND=IDT_DMS
+CTRAC(JND)='DMS'
+NDRYD(JND) = 0
+LWETD(JND) =.FALSE.
+RMOWG(JND) = 62.019_JPRB 
+RHENR(JND) = 0.56_JPRB
+RDRYR(JND) = 0._JPRB
+CPHAS(JND)='GAS'
 
-jnd=idt_so2
-ctrac(jnd)='SO2'
-ndryd(jnd) = 2
-lwetd(jnd) =.true.
-rmowg(jnd) = 63.962_JPRB 
-rhenr(jnd) = 1.23_JPRB
-rdryr(jnd) = 0._JPRB
-cphas(jnd)='GAS'
+JND=IDT_SO2
+CTRAC(JND)='SO2'
+NDRYD(JND) = 2
+LWETD(JND) =.TRUE.
+RMOWG(JND) = 63.962_JPRB 
+RHENR(JND) = 1.23_JPRB
+RDRYR(JND) = 0._JPRB
+CPHAS(JND)='GAS'
 
-jnd=idt_so4
-ctrac(jnd)='SO4'
-ndryd(jnd) = 2
-lwetd(jnd) =.true.
-rmowg(jnd) = 95.952_JPRB 
-rdryr(jnd) = 0._JPRB
-cphas(jnd)='GAS'
+JND=IDT_SO4
+CTRAC(JND)='SO4'
+NDRYD(JND) = 2
+LWETD(JND) =.TRUE.
+RMOWG(JND) = 95.952_JPRB 
+RDRYR(JND) = 0._JPRB
+CPHAS(JND)='GAS'
 
 
 
@@ -739,14 +739,14 @@ cphas(jnd)='GAS'
 !         Default value for nucleation mode is modified by the 
 !         choice of the nuclation scheme.
 
-crdiv(1:4)=(/ 0.0005E-4_JPRB, 0.005E-4_JPRB, 0.05E-4_JPRB, 0.5E-4_JPRB /)    
+CRDIV(1:4)=(/ 0.0005E-4_JPRB, 0.005E-4_JPRB, 0.05E-4_JPRB, 0.5E-4_JPRB /)    
 !                    |              |             |      
 !                    |              |             |
 !             nucleation --     aitken  --      accum --  coarse mode
 
 !--- 4.2) Standard deviation for the modes:
 
-sigma(1:7)=(/ 1.59_JPRB, 1.59_JPRB, 1.59_JPRB, 2.00_JPRB, 1.59_JPRB, 1.59_JPRB, 2.00_JPRB /)
+SIGMA(1:7)=(/ 1.59_JPRB, 1.59_JPRB, 1.59_JPRB, 2.00_JPRB, 1.59_JPRB, 1.59_JPRB, 2.00_JPRB /)
 
 !--- Natural logarithm of the standard deviation of each mode:
 
@@ -762,7 +762,7 @@ sigma(1:7)=(/ 1.59_JPRB, 1.59_JPRB, 1.59_JPRB, 2.00_JPRB, 1.59_JPRB, 1.59_JPRB, 
 ! cmr2ram(nmod) ! Conversion factor: count median radius to radius of average mass
 ! ram2cmr(nmod) ! Conversion factor: radius of average mass to count median radius
 
-DO jmod=1, nmod
+DO JMOD=1, NMOD
 
 !--- 5.1) Calculate conversion factors for lognormal distributions:----
 !       Radius of average mass (ram) to count median radius (cmr) and 
@@ -776,28 +776,28 @@ DO jmod=1, nmod
 
 !--- Count Median Radius to Mass Median Radius:
 
-  cmedr2mmedr(jmod) = EXP(3.0_JPRB*(LOG(sigma(jmod)))**2)
+  CMEDR2MMEDR(JMOD) = EXP(3.0_JPRB*(LOG(SIGMA(JMOD)))**2)
 
 !--- Count Median Radius to Mass Mean Radius:
 
-  cmr2mmr(jmod) = EXP(3.5_JPRB*(LOG(sigma(jmod)))**2)
+  CMR2MMR(JMOD) = EXP(3.5_JPRB*(LOG(SIGMA(JMOD)))**2)
 
 !--- Count Median Radius to Radius of Average Mass:
 
-  cmr2ram(jmod) = EXP(1.5_JPRB*(LOG(sigma(jmod)))**2)
+  CMR2RAM(JMOD) = EXP(1.5_JPRB*(LOG(SIGMA(JMOD)))**2)
 
 !--- Radius of Average Mass to Count Median Radius:
 
-  ram2cmr(jmod) = 1._JPRB / cmr2ram(jmod)
+  RAM2CMR(JMOD) = 1._JPRB / CMR2RAM(JMOD)
 
 !--- Count Median Radius to Radius of Average Surface:
 
-  cmr2ras(jmod) = EXP(1.0_JPRB*(LOG(sigma(jmod)))**2)
+  CMR2RAS(JMOD) = EXP(1.0_JPRB*(LOG(SIGMA(JMOD)))**2)
 
 
 !--- 5.2) Calculate the natural logarithm of the standard deviation:
 
-  sigmaln(jmod) = LOG(sigma(jmod))
+  SIGMALN(JMOD) = LOG(SIGMA(JMOD))
 
 ENDDO
 
@@ -805,19 +805,19 @@ ENDDO
 !--- 6) Assumed thresholds for occurence of specific quantities: -------------
 !@@@    To be done
   
-cmin_aerml     = 1.E-15_JPRB ! Aerosol mass
-cmin_aernl     = 1.E-10_JPRB ! Aerosol number                     
+CMIN_AERML     = 1.E-15_JPRB ! Aerosol mass
+CMIN_AERNL     = 1.E-10_JPRB ! Aerosol number                     
 
   
 !--- 7) Chemical constants: ----------------------------------------------------
 !--- Accommodation coefficient of H2SO4 on aerosols:
 !    (reduced for insoluble modes)
 
-caccso4(1:7) = (/ 1.0_JPRB, 1.0_JPRB, 1.0_JPRB, 1.0_JPRB, 0.3_JPRB, 0.3_JPRB, 0.3_JPRB /)
+CACCSO4(1:7) = (/ 1.0_JPRB, 1.0_JPRB, 1.0_JPRB, 1.0_JPRB, 0.3_JPRB, 0.3_JPRB, 0.3_JPRB /)
 
 !--- Critical relative humidity:
 
-crh    = 0.45_JPRB  ! Assumed relative humidity for the 
+CRH    = 0.45_JPRB  ! Assumed relative humidity for the 
                     ! Na2SO4 / NaCl system below which 
                     ! crystalization occurs.
                     ! (estimated from Tang, I.N.; JGR 102, D2 1883-1893)
@@ -826,40 +826,40 @@ crh    = 0.45_JPRB  ! Assumed relative humidity for the
 !--- 8) Physical constants: ----------------------------------------------------
 !--- 8.1) General physical constants: 
 
-bk      = 1.38e-16_JPRB    ! Bolzman constant []
-avo     = 6.02217E+23_JPRB ! Avogadro number [mol-1]
-rerg    = 8.314E+7_JPRB    ! Ideal gas constant [erg.K-1.mole-1]
-r_kcal  = 1.986E-3_JPRB    ! Ideal gas constant [kcal K-1.mole-1]
+BK      = 1.38E-16_JPRB    ! Bolzman constant []
+AVO     = 6.02217E+23_JPRB ! Avogadro number [mol-1]
+RERG    = 8.314E+7_JPRB    ! Ideal gas constant [erg.K-1.mole-1]
+R_KCAL  = 1.986E-3_JPRB    ! Ideal gas constant [kcal K-1.mole-1]
   
 !--- 8.2) Type specific physical constants:
-dh2so4  = 1.841_JPRB       ! Density          H2SO4  [g cm-3]
-ddust   = 2.650_JPRB       ! Density          du     [g cm-3]
-dbc     = 2._JPRB          ! Density          bc     [g cm-3]
-doc     = 2._JPRB          ! Density          oc     [g cm-3]
-dnacl   = 2.165_JPRB       ! Density          NaCl   [g cm-3]
-dna2so4 = 2.68_JPRB        ! Density          Na2SO4 [g cm-3]
-dnahso4 = 2.435_JPRB       ! Density          NaHSO4 [g cm-3]
-dh2o    = 1.0_JPRB         ! Density          H2O    [g cm-3]
-wh2so4  = 98.0734_JPRB     ! Molecular weight H2SO4  [g mol-1]
-wh2o    = 18.0_JPRB        ! Molecular weight H2O    [g mol-1]
-wso4    = 96.0576_JPRB     ! Molecular weight SO4    [g mol-1]
-wso2    = 64.0_JPRB        ! Molecular weight SO2    [g mol-1]
-wna     = 22.99_JPRB       ! Atomic    weight Na     [g mol-1]
-wcl     = 35.453_JPRB      ! Atomic    weight Cl     [g mol-1]
-wnacl   = 58.443_JPRB      ! Molecular weight NaCl   [g mol-1]
-wna2so4 = 142.0376_JPRB    ! Molecular weight Na2SO4 [g mol-1]
-wnahso4 = 120.0555_JPRB    ! Molecular weight NaHSO4 [g mol-1]
+DH2SO4  = 1.841_JPRB       ! Density          H2SO4  [g cm-3]
+DDUST   = 2.650_JPRB       ! Density          du     [g cm-3]
+DBC     = 2._JPRB          ! Density          bc     [g cm-3]
+DOC     = 2._JPRB          ! Density          oc     [g cm-3]
+DNACL   = 2.165_JPRB       ! Density          NaCl   [g cm-3]
+DNA2SO4 = 2.68_JPRB        ! Density          Na2SO4 [g cm-3]
+DNAHSO4 = 2.435_JPRB       ! Density          NaHSO4 [g cm-3]
+DH2O    = 1.0_JPRB         ! Density          H2O    [g cm-3]
+WH2SO4  = 98.0734_JPRB     ! Molecular weight H2SO4  [g mol-1]
+WH2O    = 18.0_JPRB        ! Molecular weight H2O    [g mol-1]
+WSO4    = 96.0576_JPRB     ! Molecular weight SO4    [g mol-1]
+WSO2    = 64.0_JPRB        ! Molecular weight SO2    [g mol-1]
+WNA     = 22.99_JPRB       ! Atomic    weight Na     [g mol-1]
+WCL     = 35.453_JPRB      ! Atomic    weight Cl     [g mol-1]
+WNACL   = 58.443_JPRB      ! Molecular weight NaCl   [g mol-1]
+WNA2SO4 = 142.0376_JPRB    ! Molecular weight Na2SO4 [g mol-1]
+WNAHSO4 = 120.0555_JPRB    ! Molecular weight NaHSO4 [g mol-1]
 
 
 !--- 9) Assumed parameters: ------------------------------------------------------
 
-critn=100._JPRB            ! Assumed mass of an nucleated sulfate 
+CRITN=100._JPRB            ! Assumed mass of an nucleated sulfate 
 !                          ! particle for the Kulmala scheme [molecules]
-fmax=0.95_JPRB             ! Factor that limits the condensation 
+FMAX=0.95_JPRB             ! Factor that limits the condensation 
 !                          ! of sulfate to fmax times the available
 !                          ! sulfate in the gas phase [1].
 !                          ! (m7_dgas)
-cLayerThickness = 1.0_JPRB ! Assumed required layer thickness of
+CLAYERTHICKNESS = 1.0_JPRB ! Assumed required layer thickness of
 !                          ! sulfate to transfer an insoluble 
 !                          ! particle to a soluble mode. It is 
 !                          ! given in units of layers of 
@@ -876,14 +876,14 @@ cLayerThickness = 1.0_JPRB ! Assumed required layer thickness of
 !       under ambient conditions:
 !       (Included the conversion from Pa to hPa in the first parameter.)
 
-wvb(1:17)= &
+WVB(1:17)= &
   & (/  95.80188_JPRB,     -28.5257_JPRB,     -1.082153_JPRB,     0.1466501_JPRB, &
   &    -20627.51_JPRB,    0.0461242_JPRB,     -0.003935_JPRB,      -3.36115_JPRB, &
   &  -0.00024137_JPRB,  0.067938345_JPRB, 0.00000649899_JPRB,   8616124.373_JPRB, &
   &  1.168155578_JPRB, -0.021317481_JPRB,   0.000270358_JPRB, -1353332314.0_JPRB, &
   & -0.002403805_JPRB                                                            /)
 
-gmb(1:9)= &
+GMB(1:9)= &
   & (/ 1.036391467_JPRB,  0.00728531_JPRB,-0.011013887_JPRB, -0.068887407_JPRB, &
   &    0.001047842_JPRB, 0.001049607_JPRB, 0.000740534_JPRB, -1.081202685_JPRB, &
   &  -0.0000029113_JPRB                                                        /)
@@ -902,13 +902,13 @@ gmb(1:9)= &
 !DATA locoagmask(1:7, 6) / .FALSE., .FALSE., .FALSE., .FALSE., .FALSE., .FALSE., .FALSE. /
 !DATA locoagmask(1:7, 7) / .FALSE., .FALSE., .FALSE., .FALSE., .FALSE., .FALSE., .FALSE. /
 
-locoagmask(1:7, 1) = (/ .TRUE.,  .TRUE.,  .TRUE.,  .TRUE.,  .TRUE.,  .TRUE.,  .TRUE.  /)
-locoagmask(1:7, 2) = (/ .FALSE., .TRUE.,  .TRUE.,  .TRUE.,  .TRUE.,  .TRUE.,  .TRUE.  /)
-locoagmask(1:7, 3) = (/ .FALSE., .FALSE., .TRUE.,  .FALSE., .TRUE.,  .FALSE., .FALSE. /)
-locoagmask(1:7, 4) = (/ .FALSE., .FALSE., .FALSE., .FALSE., .FALSE., .FALSE., .FALSE. /)
-locoagmask(1:7, 5) = (/ .FALSE., .FALSE., .FALSE., .FALSE., .TRUE.,  .FALSE., .FALSE. /)
-locoagmask(1:7, 6) = (/ .FALSE., .FALSE., .FALSE., .FALSE., .FALSE., .FALSE., .FALSE. /)
-locoagmask(1:7, 7) = (/ .FALSE., .FALSE., .FALSE., .FALSE., .FALSE., .FALSE., .FALSE. /)
+LOCOAGMASK(1:7, 1) = (/ .TRUE.,  .TRUE.,  .TRUE.,  .TRUE.,  .TRUE.,  .TRUE.,  .TRUE.  /)
+LOCOAGMASK(1:7, 2) = (/ .FALSE., .TRUE.,  .TRUE.,  .TRUE.,  .TRUE.,  .TRUE.,  .TRUE.  /)
+LOCOAGMASK(1:7, 3) = (/ .FALSE., .FALSE., .TRUE.,  .FALSE., .TRUE.,  .FALSE., .FALSE. /)
+LOCOAGMASK(1:7, 4) = (/ .FALSE., .FALSE., .FALSE., .FALSE., .FALSE., .FALSE., .FALSE. /)
+LOCOAGMASK(1:7, 5) = (/ .FALSE., .FALSE., .FALSE., .FALSE., .TRUE.,  .FALSE., .FALSE. /)
+LOCOAGMASK(1:7, 6) = (/ .FALSE., .FALSE., .FALSE., .FALSE., .FALSE., .FALSE., .FALSE. /)
+LOCOAGMASK(1:7, 7) = (/ .FALSE., .FALSE., .FALSE., .FALSE., .FALSE., .FALSE., .FALSE. /)
 
 
 !--- 13) -- Mean mass scavenging coefficients normalized by rain-rate [kg m-2]:
@@ -916,31 +916,31 @@ locoagmask(1:7, 7) = (/ .FALSE., .FALSE., .FALSE., .FALSE., .FALSE., .FALSE., .F
 
 !    Rain: Seinfeld & Pandis, Fig 20.15:
    
-rbcr(1:7) = (/ 5.0E-4_JPRB, 1.0E-4_JPRB, 1.0E-3_JPRB, 1.0E-1_JPRB, 1.0E-4_JPRB, 1.0E-3_JPRB, 1.0E-1_JPRB /)
+RBCR(1:7) = (/ 5.0E-4_JPRB, 1.0E-4_JPRB, 1.0E-3_JPRB, 1.0E-1_JPRB, 1.0E-4_JPRB, 1.0E-3_JPRB, 1.0E-1_JPRB /)
 
 !    Snow: Little available, graphs in Prupbacher show similar order of magnitude in 
 !          collection efficiency as rain,therefore assume typical mean value as above:
 
-rbcs(1:7) = (/ 5.0E-3_JPRB, 5.0E-3_JPRB, 5.0E-3_JPRB, 5.0E-3_JPRB, 5.0E-3_JPRB, 5.0E-3_JPRB, 5.0E-3_JPRB /)
+RBCS(1:7) = (/ 5.0E-3_JPRB, 5.0E-3_JPRB, 5.0E-3_JPRB, 5.0E-3_JPRB, 5.0E-3_JPRB, 5.0E-3_JPRB, 5.0E-3_JPRB /)
 
 !--- Assumed updraft velocity in convective clouds [m s-1]:
 
-rwu=2.0_JPRB
+RWU=2.0_JPRB
 
 
 !--- Prescribed scavenging ratios in stratiform and convective clouds
 
 !--- stratifrom cloud water in water and mixed clouds (T>238.5K):
-csr_strat_wat(1:7) = (/0.10_JPRB, 0.25_JPRB, 0.85_JPRB, 0.99_JPRB, 0.20_JPRB, 0.40_JPRB, 0.40_JPRB/)
+CSR_STRAT_WAT(1:7) = (/0.10_JPRB, 0.25_JPRB, 0.85_JPRB, 0.99_JPRB, 0.20_JPRB, 0.40_JPRB, 0.40_JPRB/)
 
 !--- stratifrom cloud ice in mixed clouds (T>238.5K):
-csr_strat_mix(1:7) = (/0.10_JPRB, 0.40_JPRB, 0.75_JPRB, 0.75_JPRB, 0.10_JPRB, 0.40_JPRB, 0.40_JPRB/)
+CSR_STRAT_MIX(1:7) = (/0.10_JPRB, 0.40_JPRB, 0.75_JPRB, 0.75_JPRB, 0.10_JPRB, 0.40_JPRB, 0.40_JPRB/)
 
 !--- stratifrom cloud ice in ice clouds (T<238.5K):
-csr_strat_ice(1:7) = (/0.10_JPRB, 0.10_JPRB, 0.10_JPRB, 0.10_JPRB, 0.10_JPRB, 0.10_JPRB, 0.10_JPRB/)
+CSR_STRAT_ICE(1:7) = (/0.10_JPRB, 0.10_JPRB, 0.10_JPRB, 0.10_JPRB, 0.10_JPRB, 0.10_JPRB, 0.10_JPRB/)
 
 !--- convective clouds:
-csr_conv(1:7)      = (/0.20_JPRB, 0.60_JPRB, 0.99_JPRB, 0.99_JPRB, 0.20_JPRB, 0.40_JPRB, 0.40_JPRB/)
+CSR_CONV(1:7)      = (/0.20_JPRB, 0.60_JPRB, 0.99_JPRB, 0.99_JPRB, 0.20_JPRB, 0.40_JPRB, 0.40_JPRB/)
 
 
 !-----------------------------------------------------------------------
@@ -955,12 +955,12 @@ ENDIF
 !--- 2.1) Set the lower mode boundary for the nucleation mode:
 !         (Depends on the choice of the nucleation scheme.)
 
-SELECT CASE (nnucl) 
+SELECT CASE (NNUCL) 
 CASE(1)
-  crdiv(1)=0.0005E-4_JPRB
+  CRDIV(1)=0.0005E-4_JPRB
 
 CASE(2)
-  crdiv(1)=( critn * wh2so4/avo/dh2so4*0.75_JPRB/rpi )**(1._JPRB/3._JPRB)
+  CRDIV(1)=( CRITN * WH2SO4/AVO/DH2SO4*0.75_JPRB/RPI )**(1._JPRB/3._JPRB)
 END SELECT
 
 
@@ -977,24 +977,24 @@ END SELECT
 ! pas(nmod)              ! Average surface 
 !                        ! for single particle [cm+2]
         
-zsurf_molec = 2.39E-15_JPRB ! Average cross-section 
+ZSURF_MOLEC = 2.39E-15_JPRB ! Average cross-section 
 !                           ! of a single H2SO4 molecule [cm+2]
 
-pras(5) = pm6rp_lon_lev(5) * cmr2ras(5)
-pras(6) = pm6rp_lon_lev(6) * cmr2ras(6)
-pras(7) = pm6rp_lon_lev(7) * cmr2ras(7)
+PRAS(5) = PM6RP_LON_LEV(5) * CMR2RAS(5)
+PRAS(6) = PM6RP_LON_LEV(6) * CMR2RAS(6)
+PRAS(7) = PM6RP_LON_LEV(7) * CMR2RAS(7)
 
-DO jmod=5, 7
+DO JMOD=5, 7
            
 !--- 2.3) Calculate the average surface of an particle for modes 5-7:
 
-   pas(jmod)    = 4._JPRB * pras(jmod)**2 * RPI
+   PAS(JMOD)    = 4._JPRB * PRAS(JMOD)**2 * RPI
 
 !--- 2.4) Determine the number of sulfate molecules needed to form
 !       a cLayerThickness thick layer of sulfate on the particles
 !       in modes 5-7:
          
-   pcrtcst(jmod) = (pas(jmod) / zsurf_molec) * cLayerThickness
+   PCRTCST(JMOD) = (PAS(JMOD) / ZSURF_MOLEC) * CLAYERTHICKNESS
 
 ENDDO
 
@@ -1023,30 +1023,30 @@ ENDDO
 !            = M * (3/(4*pi*dens*R(averageMass)))
 !            = M * zm2n_xx
 
-zd_mbcki=2000._JPRB
-zd_mbcks=2000._JPRB
-zd_mocki=2000._JPRB
-zd_mocks=2000._JPRB
-zd_ms4ks=1841._JPRB
-zd_ms4as=1841._JPRB
-zd_ms4cs=1841._JPRB
+ZD_MBCKI=2000._JPRB
+ZD_MBCKS=2000._JPRB
+ZD_MOCKI=2000._JPRB
+ZD_MOCKS=2000._JPRB
+ZD_MS4KS=1841._JPRB
+ZD_MS4AS=1841._JPRB
+ZD_MS4CS=1841._JPRB
 
-rm2n_bcki_ff=3._JPRB/(4._JPRB*RPI*zd_mbcki*(rcmr_ff*cmr2ram(iaiti))**3)
-rm2n_bcki_bb=3._JPRB/(4._JPRB*RPI*zd_mbcki*(rcmr_bb*cmr2ram(iaiti))**3)
+RM2N_BCKI_FF=3._JPRB/(4._JPRB*RPI*ZD_MBCKI*(RCMR_FF*CMR2RAM(IAITI))**3)
+RM2N_BCKI_BB=3._JPRB/(4._JPRB*RPI*ZD_MBCKI*(RCMR_BB*CMR2RAM(IAITI))**3)
 
-rm2n_bcks_bb=3._JPRB/(4._JPRB*RPI*zd_mbcks*(rcmr_bb*cmr2ram(iaits))**3)
+RM2N_BCKS_BB=3._JPRB/(4._JPRB*RPI*ZD_MBCKS*(RCMR_BB*CMR2RAM(IAITS))**3)
 
-rm2n_ocki_ff=3._JPRB/(4._JPRB*RPI*zd_mocki*(rcmr_ff*cmr2ram(iaiti))**3)
-rm2n_ocki_bb=3._JPRB/(4._JPRB*RPI*zd_mocki*(rcmr_bb*cmr2ram(iaiti))**3)
-rm2n_ocki_bg=3._JPRB/(4._JPRB*RPI*zd_mocki*(rcmr_bg*cmr2ram(iaiti))**3)
+RM2N_OCKI_FF=3._JPRB/(4._JPRB*RPI*ZD_MOCKI*(RCMR_FF*CMR2RAM(IAITI))**3)
+RM2N_OCKI_BB=3._JPRB/(4._JPRB*RPI*ZD_MOCKI*(RCMR_BB*CMR2RAM(IAITI))**3)
+RM2N_OCKI_BG=3._JPRB/(4._JPRB*RPI*ZD_MOCKI*(RCMR_BG*CMR2RAM(IAITI))**3)
 
-rm2n_ocks_bb=3._JPRB/(4._JPRB*RPI*zd_mocks*(rcmr_bb*cmr2ram(iaits))**3)
-rm2n_ocks_bg=3._JPRB/(4._JPRB*RPI*zd_mocks*(rcmr_bg*cmr2ram(iaits))**3)
+RM2N_OCKS_BB=3._JPRB/(4._JPRB*RPI*ZD_MOCKS*(RCMR_BB*CMR2RAM(IAITS))**3)
+RM2N_OCKS_BG=3._JPRB/(4._JPRB*RPI*ZD_MOCKS*(RCMR_BG*CMR2RAM(IAITS))**3)
     
 !?????????????? watch out: might be different for SO4
-rm2n_s4ks_sk=3._JPRB/(4._JPRB*RPI*zd_ms4ks*(rcmr_sk*cmr2ram(iaits))**3)
-rm2n_s4as_sa=3._JPRB/(4._JPRB*RPI*zd_ms4as*(rcmr_sa*cmr2ram(iaccs))**3)
-rm2n_s4cs_sc=3._JPRB/(4._JPRB*RPI*zd_ms4cs*(rcmr_sc*cmr2ram(icoas))**3)
+RM2N_S4KS_SK=3._JPRB/(4._JPRB*RPI*ZD_MS4KS*(RCMR_SK*CMR2RAM(IAITS))**3)
+RM2N_S4AS_SA=3._JPRB/(4._JPRB*RPI*ZD_MS4AS*(RCMR_SA*CMR2RAM(IACCS))**3)
+RM2N_S4CS_SC=3._JPRB/(4._JPRB*RPI*ZD_MS4CS*(RCMR_SC*CMR2RAM(ICOAS))**3)
 !????????????
 
 !-----------------------------------------------------------------------
@@ -1057,24 +1057,24 @@ rm2n_s4cs_sc=3._JPRB/(4._JPRB*RPI*zd_ms4cs*(rcmr_sc*cmr2ram(icoas))**3)
 !*       3.1      PARAMETERS FOR SEA-SALT EMISSION after MONAHAN et al. 1986 
 !                 using SSAM and SSCM from GADS at 80% r.h.
 
-zr1=0.416_JPRB
-zr2=3.49_JPRB                
-zb1=0.58_JPRB-1.54_JPRB*LOG10(zr1)
-zb2=0.58_JPRB-1.54_JPRB*LOG10(zr2)
-zx1=10._JPRB**(1.19_JPRB*EXP(-zb1*zb1))
-zx2=10._JPRB**(1.19_JPRB*EXP(-zb2*zb2))
-zdr1=0.5_JPRB
-zdr2=4.5_JPRB
-zfact=1.373_JPRB*4._JPRB/3._JPRB*RPI*1.15E+03_JPRB
-RMonSS1=zfact*(1._JPRB+0.057_JPRB*zr1**1.05_JPRB)*zx1*zdr1*1.E-18_JPRB
-RMonSS2=zfact*(1._JPRB+0.057_JPRB*zr2**1.05_JPRB)*zx2*zdr2*1.E-18_JPRB
+ZR1=0.416_JPRB
+ZR2=3.49_JPRB                
+ZB1=0.58_JPRB-1.54_JPRB*LOG10(ZR1)
+ZB2=0.58_JPRB-1.54_JPRB*LOG10(ZR2)
+ZX1=10._JPRB**(1.19_JPRB*EXP(-ZB1*ZB1))
+ZX2=10._JPRB**(1.19_JPRB*EXP(-ZB2*ZB2))
+ZDR1=0.5_JPRB
+ZDR2=4.5_JPRB
+ZFACT=1.373_JPRB*4._JPRB/3._JPRB*RPI*1.15E+03_JPRB
+RMONSS1=ZFACT*(1._JPRB+0.057_JPRB*ZR1**1.05_JPRB)*ZX1*ZDR1*1.E-18_JPRB
+RMONSS2=ZFACT*(1._JPRB+0.057_JPRB*ZR2**1.05_JPRB)*ZX2*ZDR2*1.E-18_JPRB
 
 !*       3.2      PRECALCULATED QUANTITIES FOR THE LSCE SEA-SALT EMISSION 
 !                 Monahan 1986 and Smith and Harrison 1998 
 
 !--- Precalculated mass fluxes per wind class [kg m-2 s-1]:
 
-rmass1(0:40) = (/                           &
+RMASS1(0:40) = (/                           &
   & 0.000E+00_JPRB, 2.483E-15_JPRB, 2.591E-14_JPRB, 1.022E-13_JPRB, 2.707E-13_JPRB, 5.761E-13_JPRB, &
   & 1.068E-12_JPRB, 1.800E-12_JPRB, 2.829E-12_JPRB, 4.215E-12_JPRB, 6.023E-12_JPRB, 8.317E-12_JPRB, &
   & 1.117E-11_JPRB, 1.464E-11_JPRB, 1.882E-11_JPRB, 2.378E-11_JPRB, 2.959E-11_JPRB, 3.633E-11_JPRB, &
@@ -1083,7 +1083,7 @@ rmass1(0:40) = (/                           &
   & 2.489E-10_JPRB, 2.781E-10_JPRB, 3.097E-10_JPRB, 3.437E-10_JPRB, 3.803E-10_JPRB, 4.195E-10_JPRB, &
   & 4.616E-10_JPRB, 5.065E-10_JPRB, 5.544E-10_JPRB, 6.054E-10_JPRB, 6.711E-10_JPRB             /)
 
-rmass2(0:40) = (/                               &
+RMASS2(0:40) = (/                               &
   & 0.000E+00_JPRB, 2.319E-13_JPRB, 2.411E-12_JPRB, 9.481E-12_JPRB, 2.505E-11_JPRB, 5.321E-11_JPRB, &
   & 9.850E-11_JPRB, 1.658E-10_JPRB, 2.602E-10_JPRB, 3.874E-10_JPRB, 5.529E-10_JPRB, 7.628E-10_JPRB, &
   & 1.023E-09_JPRB, 1.341E-09_JPRB, 1.722E-09_JPRB, 2.175E-09_JPRB, 2.704E-09_JPRB, 3.319E-09_JPRB, &
@@ -1094,7 +1094,7 @@ rmass2(0:40) = (/                               &
 
 !--- Precalculated number fluxes per wind class [m-2 s-1]:
 
-rnumb1(0:40) = (/                               &
+RNUMB1(0:40) = (/                               &
   & 0.000E+00_JPRB, 3.004E+01_JPRB, 3.245E+02_JPRB, 1.306E+03_JPRB, 3.505E+03_JPRB, 7.542E+03_JPRB, &
   & 1.410E+04_JPRB, 2.394E+04_JPRB, 3.787E+04_JPRB, 5.674E+04_JPRB, 8.147E+04_JPRB, 1.130E+05_JPRB, &
   & 1.523E+05_JPRB, 2.005E+05_JPRB, 2.586E+05_JPRB, 3.278E+05_JPRB, 4.091E+05_JPRB, 5.037E+05_JPRB, &
@@ -1103,7 +1103,7 @@ rnumb1(0:40) = (/                               &
   & 3.541E+06_JPRB, 3.962E+06_JPRB, 4.419E+06_JPRB, 4.911E+06_JPRB, 5.441E+06_JPRB, 6.011E+06_JPRB, &
   & 6.621E+06_JPRB, 7.274E+06_JPRB, 7.972E+06_JPRB, 8.716E+06_JPRB, 8.801E+06_JPRB             /)
 
-rnumb2(0:40) = (/                               &
+RNUMB2(0:40) = (/                               &
   & 0.000E+00_JPRB, 1.934E+01_JPRB, 2.068E+02_JPRB, 8.271E+02_JPRB, 2.211E+03_JPRB, 4.741E+03_JPRB, &
   & 8.841E+03_JPRB, 1.497E+04_JPRB, 2.363E+04_JPRB, 3.534E+04_JPRB, 5.066E+04_JPRB, 7.017E+04_JPRB, &
   & 9.447E+04_JPRB, 1.242E+05_JPRB, 1.600E+05_JPRB, 2.025E+05_JPRB, 2.525E+05_JPRB, 3.106E+05_JPRB, &
@@ -1115,7 +1115,7 @@ rnumb2(0:40) = (/                               &
 !--- Precalculated mass flux gradient for each wind class for interpolation [kg m-3]:
 !    (dm/dv(i) where m = m(i) + dm/dv(i) * dv(i) )
 
-rdmas1(0:40) = (/                              &
+RDMAS1(0:40) = (/                              &
   & 2.483E-15_JPRB, 2.343E-14_JPRB, 7.630E-14_JPRB, 1.684E-13_JPRB, 3.054E-13_JPRB, 4.919E-13_JPRB, &
   & 7.319E-13_JPRB, 1.029E-12_JPRB, 1.386E-12_JPRB, 1.807E-12_JPRB, 2.294E-12_JPRB, 2.850E-12_JPRB, &
   & 3.477E-12_JPRB, 4.174E-12_JPRB, 4.960E-12_JPRB, 5.810E-12_JPRB, 6.745E-12_JPRB, 7.762E-12_JPRB, &
@@ -1124,7 +1124,7 @@ rdmas1(0:40) = (/                              &
   & 2.924E-11_JPRB, 3.158E-11_JPRB, 3.403E-11_JPRB, 3.659E-11_JPRB, 3.925E-11_JPRB, 4.202E-11_JPRB, &
   & 4.490E-11_JPRB, 4.790E-11_JPRB, 5.100E-11_JPRB, 6.578E-11_JPRB, 6.578E-11_JPRB             /)
 
-rdmas2(0:40) = (/                              &
+RDMAS2(0:40) = (/                              &
   & 2.319E-13_JPRB, 2.179E-12_JPRB, 7.070E-12_JPRB, 1.557E-11_JPRB, 2.817E-11_JPRB, 4.528E-11_JPRB, &
   & 6.727E-11_JPRB, 9.446E-11_JPRB, 1.271E-10_JPRB, 1.655E-10_JPRB, 2.100E-10_JPRB, 2.606E-10_JPRB, &
   & 3.177E-10_JPRB, 3.812E-10_JPRB, 4.522E-10_JPRB, 5.297E-10_JPRB, 6.145E-10_JPRB, 7.068E-10_JPRB, &
@@ -1136,7 +1136,7 @@ rdmas2(0:40) = (/                              &
 !--- Precalculated number flux gradient for each wind class for interpolation [m-3]:
 !    (dn/dv(i) where n = n(i) + dn/dv(i) * dv(i) )
 
-rdnum1(0:40) = (/                              &
+RDNUM1(0:40) = (/                              &
   & 3.004E+01_JPRB, 2.945E+02_JPRB, 9.811E+02_JPRB, 2.200E+03_JPRB, 4.036E+03_JPRB, 6.562E+03_JPRB, &
   & 9.839E+03_JPRB, 1.393E+04_JPRB, 1.887E+04_JPRB, 2.473E+04_JPRB, 3.153E+04_JPRB, 3.935E+04_JPRB, &
   & 4.818E+04_JPRB, 5.808E+04_JPRB, 6.914E+04_JPRB, 8.130E+04_JPRB, 9.465E+04_JPRB, 1.092E+05_JPRB, &
@@ -1145,7 +1145,7 @@ rdnum1(0:40) = (/                              &
   & 4.219E+05_JPRB, 4.564E+05_JPRB, 4.923E+05_JPRB, 5.301E+05_JPRB, 5.695E+05_JPRB, 6.105E+05_JPRB, &
   & 6.531E+05_JPRB, 6.976E+05_JPRB, 7.437E+05_JPRB, 8.550E+04_JPRB, 8.550E+04_JPRB             /)
 
-rdnum2(0:40) = (/                              &
+RDNUM2(0:40) = (/                              &
   & 1.934E+01_JPRB, 1.875E+02_JPRB, 6.203E+02_JPRB, 1.384E+03_JPRB, 2.530E+03_JPRB, 4.100E+03_JPRB, &
   & 6.132E+03_JPRB, 8.659E+03_JPRB, 1.171E+04_JPRB, 1.532E+04_JPRB, 1.951E+04_JPRB, 2.430E+04_JPRB, &
   & 2.972E+04_JPRB, 3.582E+04_JPRB, 4.251E+04_JPRB, 4.997E+04_JPRB, 5.812E+04_JPRB, 6.700E+04_JPRB, &
@@ -1156,9 +1156,9 @@ rdnum2(0:40) = (/                              &
 
 !-- originally in *carbon_emissions*
 
-rcarbon_nh(1:12) = (/ 1.146_JPRB, 1.139_JPRB, 1.081_JPRB, 0.995_JPRB, 0.916_JPRB, 0.920_JPRB, &
+RCARBON_NH(1:12) = (/ 1.146_JPRB, 1.139_JPRB, 1.081_JPRB, 0.995_JPRB, 0.916_JPRB, 0.920_JPRB, &
   &                   0.910_JPRB, 0.907_JPRB, 0.934_JPRB, 0.962_JPRB, 1.019_JPRB, 1.072_JPRB /)  
-rcarbon_sh = 1.0_JPRB
+RCARBON_SH = 1.0_JPRB
 
 !-- originally in *bgc_dust_calc_emis*
 
@@ -1166,11 +1166,12 @@ RMMR_AI = 0.35E-06_JPRB   ! mode radius accumulation mode
 RMMR_CI = 1.75E-06        ! mode radius coarse mode
 ZSIG_AI = 1.59_JPRB       ! standard dev. around accum. mode
 ZSIG_CI = 2.00_JPRB       ! standard dev. around coarse mode
-zdensdust=rdens(idt_mduai)! dust particle density [kg m-3]    = 2650._JPRB
+ZDENSDUST=RDENS(IDT_MDUAI)! dust particle density [kg m-3]    = 2650._JPRB
 
-rfcon_ai= 3._JPRB/(4._JPRB*RPI*zdensdust*rmmr_ai**3)*exp(4.5_JPRB*LOG(zsig_ai)**2)
-rfcon_ci= 3._JPRB/(4._JPRB*RPI*zdensdust*rmmr_ci**3)*exp(4.5_JPRB*LOG(zsig_ci)**2)
+RFCON_AI= 3._JPRB/(4._JPRB*RPI*ZDENSDUST*RMMR_AI**3)*EXP(4.5_JPRB*LOG(ZSIG_AI)**2)
+RFCON_CI= 3._JPRB/(4._JPRB*RPI*ZDENSDUST*RMMR_CI**3)*EXP(4.5_JPRB*LOG(ZSIG_CI)**2)
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SU_AERM7',1,ZHOOK_HANDLE)
 END SUBROUTINE SU_AERM7

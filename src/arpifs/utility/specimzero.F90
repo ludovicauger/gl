@@ -1,4 +1,4 @@
-SUBROUTINE SPECIMZERO
+SUBROUTINE SPECIMZERO(YDGEOMETRY)
 
 !**** *SPECIMZERO*  - 
 
@@ -37,45 +37,50 @@ SUBROUTINE SPECIMZERO
 !     K. Yessad (Dec 2008): add comments + cleanings
 !-----------------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMMP0   , ONLY : MYSETW
-USE YOMMP    , ONLY : NPROCM, NPSP
-USE YOMSP    , ONLY : SPA3, SPA2
-USE YOMDIM   , ONLY : NSMAX, NUMP
+USE YOMSP    , ONLY : SPA3
 USE YOMCT0   , ONLY : LELAM
-USE YOMLAP   , ONLY : YRLAP
-USE YEMLAP   , ONLY : YRLEP
+USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 
 !-----------------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM) :: jn, im
+TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
+INTEGER(KIND=JPIM) :: JN, IM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SPECIMZERO',0,ZHOOK_HANDLE)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM, &
+  & YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP, YDLAP=>YDGEOMETRY%YRLAP, &
+ & YDELAP=>YDGEOMETRY%YRELAP)
+ASSOCIATE(NSMAX=>YDDIM%NSMAX, NUMP=>YDDIM%NUMP, &
+ & MYMS=>YDLAP%MYMS, NSPZERO=>YDLAP%NSPZERO, &
+ & NPROCM=>YDMP%NPROCM, NPSP=>YDMP%NPSP)
 !-----------------------------------------------------------------------------
 
 IF (MYSETW == NPROCM(0)) THEN
   IF (LELAM) THEN
     IF (NPSP==1) THEN
-      DO jn=1,2*(NSMAX+1)
-        SPA2(YRLEP%NESPZERO(jn),:)=0.0_JPRB
+      DO JN=1,2*(NSMAX+1)
+        SPA3%SP2D(YDELAP%NESPZERO(JN),:)=0.0_JPRB
       ENDDO 
     ENDIF
-    DO jn=1,2*(NSMAX+1)
-      SPA3(:,YRLEP%NESPZERO(jn),:)=0.0_JPRB
+    DO JN=1,2*(NSMAX+1)
+      SPA3%SP3D(:,YDELAP%NESPZERO(JN),:)=0.0_JPRB
     ENDDO 
   ELSE
     IF (NPSP==1) THEN
-      DO jn=0,NSMAX
-        SPA2(YRLAP%NSPZERO(jn),:)=0.0_JPRB
+      DO JN=0,NSMAX
+        SPA3%SP2D(NSPZERO(JN),:)=0.0_JPRB
       ENDDO
     ENDIF
-    DO jn=0,NSMAX
-      SPA3(:,YRLAP%NSPZERO(jn),:)=0.0_JPRB
+    DO JN=0,NSMAX
+      SPA3%SP3D(:,NSPZERO(JN),:)=0.0_JPRB
     ENDDO
   ENDIF
 ENDIF
@@ -83,19 +88,21 @@ ENDIF
 ! Set imaginary coef for n=0 to zero.
 IF (LELAM) THEN
   IF (NPSP==1) THEN
-    DO jn=1,NUMP
-      im=YRLAP%MYMS(jn)
-      SPA2(YRLEP%NESM0(im)+1,:)=0.0_JPRB
-      SPA2(YRLEP%NESM0(im)+3,:)=0.0_JPRB
+    DO JN=1,NUMP
+      IM=MYMS(JN)
+      SPA3%SP2D(YDELAP%NESM0(IM)+1,:)=0.0_JPRB
+      SPA3%SP2D(YDELAP%NESM0(IM)+3,:)=0.0_JPRB
     ENDDO
   ENDIF
-  DO jn=1,NUMP
-    im=YRLAP%MYMS(jn)
-    SPA3(:,YRLEP%NESM0(im)+1,:)=0.0_JPRB
-    SPA3(:,YRLEP%NESM0(im)+3,:)=0.0_JPRB
+  DO JN=1,NUMP
+    IM=MYMS(JN)
+    SPA3%SP3D(:,YDELAP%NESM0(IM)+1,:)=0.0_JPRB
+    SPA3%SP3D(:,YDELAP%NESM0(IM)+3,:)=0.0_JPRB
   ENDDO
 ENDIF
 
 !-----------------------------------------------------------------------------
+END ASSOCIATE
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SPECIMZERO',1,ZHOOK_HANDLE)
 END SUBROUTINE SPECIMZERO

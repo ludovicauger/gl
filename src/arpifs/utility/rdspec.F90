@@ -1,27 +1,14 @@
-SUBROUTINE RDSPEC(LDKEEP)
+SUBROUTINE RDSPEC(YDDIMV,LDKEEP, YDSPEC)
 
 !**** *RDSPEC*  - read  spectral arrays
-
-!     Purpose.
-!     --------
-
-!**   Interface.
-!     ----------
-!        *CALL* *RDSPEC
 
 !        Explicit arguments : 
 !        --------------------
 !                  LDKEEP : If .T. then do not deallocate SPAxSAVE
 
-!        Implicit arguments :      None.
-!        --------------------
-
 !     Method.
 !     -------
 !        See documentation
-
-!     Externals.
-!     ----------
 
 !     Reference.
 !     ----------
@@ -38,18 +25,20 @@ SUBROUTINE RDSPEC(LDKEEP)
 !      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !     ------------------------------------------------------------------
 
+USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : LELAM
-USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPA3SAVE ,SPA2SAVE
-
+USE YOMSP    , ONLY : SPASAVE
+USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=),&
+                              & ALLOCATE_SPEC, ALLOCATED_SPEC, DEALLOCATE_SPEC
 IMPLICIT NONE
-
-LOGICAL           ,INTENT(IN)    :: LDKEEP 
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
+LOGICAL             , INTENT(IN)    :: LDKEEP 
+TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: YDSPEC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "euvcopy.intfb.h"
-#include "sualspa.intfb.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('RDSPEC',0,ZHOOK_HANDLE)
@@ -58,21 +47,15 @@ IF (LHOOK) CALL DR_HOOK('RDSPEC',0,ZHOOK_HANDLE)
 !*       1.    ALLOCATE SPECTRAL ARRAYS
 !              ------------------------
 
-IF (.NOT.ASSOCIATED(SPA3)) THEN
-  CALL SUALSPA
+IF (.NOT.ALLOCATED_SPEC(YDSPEC)) THEN
+  CALL ALLOCATE_SPEC(YDSPEC, SPASAVE)
 ENDIF
-
-!*       2.    OPEN FILES
-!              ----------
-
-!     ------------------------------------------------------------------
 
 !*       4.    COPY  SPECTRAL DATA
 !              -------------------
 
-SPA3(:,:,:)=SPA3SAVE(:,:,:)
-SPA2(:,:)=SPA2SAVE(:,:)
-IF (.NOT.LDKEEP) DEALLOCATE(SPA3SAVE,SPA2SAVE)
+YDSPEC=SPASAVE
+IF (.NOT.LDKEEP) CALL DEALLOCATE_SPEC(SPASAVE)
 
 !     ------------------------------------------------------------------
 
@@ -80,11 +63,10 @@ IF (.NOT.LDKEEP) DEALLOCATE(SPA3SAVE,SPA2SAVE)
 !              ---------------------
 
 IF (LELAM) THEN
-  CALL EUVCOPY(.TRUE.)
+  CALL EUVCOPY(YDDIMV,.TRUE.)
 ENDIF
 
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('RDSPEC',1,ZHOOK_HANDLE)
 END SUBROUTINE RDSPEC
-

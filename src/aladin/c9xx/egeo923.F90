@@ -1,4 +1,4 @@
-SUBROUTINE EGEO923
+SUBROUTINE EGEO923(YDGEM)
 
 !**** *EGEO923*
 
@@ -17,8 +17,10 @@ SUBROUTINE EGEO923
 !     MODIFICATIONS.
 !     --------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMGEM   , ONLY : TGEM
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -28,12 +30,12 @@ USE YOMCLI   , ONLY : LGLOBE   ,NDATX    ,NDATY    ,NGLOBX   ,&
  & EDLAT  
 USE YEMCLI   , ONLY : NILCLI1  ,NILCLI2  ,NJLCLI1  ,NJLCLI2
 USE YOMDIL   , ONLY : NPOTYP   ,SLAPO    ,GLAPO    ,SLOPO    ,GLOPO    ,FACDI
-USE YOMGEM   , ONLY : NSTTYP   ,RMUCEN   ,RLOCEN   ,RSTRET
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TGEM) , INTENT(INOUT) :: YDGEM
 INTEGER(KIND=JPIM) :: II1, II2, IJ1, IJ2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -41,6 +43,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EGEO923',0,ZHOOK_HANDLE)
+ASSOCIATE(NSTTYP=>YDGEM%NSTTYP, RMUCEN=>YDGEM%RMUCEN, RLOCEN=>YDGEM%RLOCEN, RSTRET=>YDGEM%RSTRET)
 !     ------------------------------------------------------------------
 
 !     1. YEMCLI
@@ -92,5 +95,6 @@ FACDI = RSTRET
 NPOTYP= NSTTYP
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('EGEO923',1,ZHOOK_HANDLE)
 END SUBROUTINE EGEO923

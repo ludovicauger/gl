@@ -48,4 +48,5 @@ OBJECTS_DATASTRUCTURES = \
   $(DEP_DATASTRUCTURES)working_datastructure.o \
   $(DEP_DATASTRUCTURES)virtual_das.o \
   $(DEP_DATASTRUCTURES)auxcal_datastructure.o \
-  $(DEP_DATASTRUCTURES)auxcal_sph.o
+  $(DEP_DATASTRUCTURES)auxcal_sph.o \
+  $(DEP_DATASTRUCTURES)cross_check_fh_mph.o

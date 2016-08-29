@@ -43,10 +43,15 @@ module L2B_Geoloc_ADS
   !   20-Jun-2012  J. de Kloe   fix typo in comment on unit of the
   !                             Lat_of_DEM_Intersection field
   !   06-Dec-2012  J. de Kloe   fix typo in AsciiWrite_WindResult_Geoloc
+  !   03-Mar-2014  J. de Kloe   move to buffering file IO for binary files
+  !   16-Apr-2014  J. de Kloe   add SatRange variables and rename 
+  !                             Altitude_COG to Altitude_VCOG
+  !   29-Apr-2014  J. de Kloe   split LOS_Elevation parameter in 3 parameters
   !
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
+  USE DirectBinaryIO, only: DirectBinaryIO_fileunit_type
   USE EE_CFI_Datatypes, only: IntAuc, &
        IntAus,  maxlen_IntAus,  SetIntAus_or_missing, &
        minval_IntAus, c_bytelen_IntAus,  &
@@ -56,6 +61,7 @@ module L2B_Geoloc_ADS
        minval_IntAul, c_bytelen_IntAul,  &
        FAdoxy, maxlen_FAdo32, SetFAdo32, c_bytelen_FAdoxy, &
        missing_indicator_IntAl, missing_indicator_FAdoxy, &
+       missing_indicator_IntAul, &
        write_IntAs_to_bin_file,  read_IntAs_from_bin_file,  &
        write_IntAus_to_bin_file, read_IntAus_from_bin_file,  &
        write_IntAl_to_bin_file,  read_IntAl_from_bin_file,  &
@@ -85,8 +91,12 @@ module L2B_Geoloc_ADS
 
      ! vertical properties
      integer(IntAl) :: Altitude_Bottom       ! [m] from Geoid!
-     integer(IntAl) :: Altitude_COG          ! [m] from Geoid!
+     integer(IntAl) :: Altitude_VCOG         ! [m] from Geoid!
      integer(IntAl) :: Altitude_Top          ! [m] from Geoid!
+
+     integer(IntAul) :: SatRange_Bottom      ! [m] satellite-to-rangebin
+     integer(IntAul) :: SatRange_VCOG        ! [m] satellite-to-rangebin
+     integer(IntAul) :: SatRange_Top         ! [m] satellite-to-rangebin
 
      ! horizontal/time properties
      integer(IntAl) :: Latitude_Start        ! [10^-6 degN]
@@ -103,7 +113,9 @@ module L2B_Geoloc_ADS
 
      ! these are cog values for the current wind result
      real(FAdoxy)   :: LOS_Azimuth           ! [deg]
-     real(FAdoxy)   :: LOS_Elevation         ! [deg]
+     real(FAdoxy)   :: LOS_Elevation_Bottom  ! [deg]
+     real(FAdoxy)   :: LOS_Elevation_VCOG    ! [deg]
+     real(FAdoxy)   :: LOS_Elevation_Top     ! [deg]
      real(FAdoxy)   :: LOS_Sat_Velocity      ! [m/s]
 
      ! these next 4 are cog values for the current obs
@@ -145,8 +157,12 @@ contains
     TYPE(WindResult_Geolocation_type), intent(out) :: WindResult_Geolocation
 
     WindResult_Geolocation%Altitude_Bottom  = missing_indicator_IntAl
-    WindResult_Geolocation%Altitude_COG     = missing_indicator_IntAl
+    WindResult_Geolocation%Altitude_VCOG    = missing_indicator_IntAl
     WindResult_Geolocation%Altitude_Top     = missing_indicator_IntAl
+
+    WindResult_Geolocation%SatRange_Bottom  = missing_indicator_IntAul
+    WindResult_Geolocation%SatRange_VCOG    = missing_indicator_IntAul
+    WindResult_Geolocation%SatRange_Top     = missing_indicator_IntAul
 
     WindResult_Geolocation%Latitude_Start   = missing_indicator_IntAl
     WindResult_Geolocation%Latitude_COG     = missing_indicator_IntAl
@@ -161,7 +177,11 @@ contains
     call InitDateTime(WindResult_Geolocation%DateTime_Stop)
 
     WindResult_Geolocation%LOS_Azimuth      = missing_indicator_FAdoxy
-    WindResult_Geolocation%LOS_Elevation    = missing_indicator_FAdoxy
+
+    WindResult_Geolocation%LOS_Elevation_Bottom = missing_indicator_FAdoxy
+    WindResult_Geolocation%LOS_Elevation_VCOG   = missing_indicator_FAdoxy
+    WindResult_Geolocation%LOS_Elevation_Top    = missing_indicator_FAdoxy
+
     WindResult_Geolocation%LOS_Sat_Velocity = missing_indicator_FAdoxy
 
     WindResult_Geolocation%Lat_of_DEM_Intersection = missing_indicator_IntAl
@@ -196,6 +216,7 @@ contains
 
     ! local variables
     character(len=maxlen_IntAl)        :: str_IntAl
+    character(len=maxlen_IntAul)       :: str_IntAul
     character(len=maxlen_FAdoxy_full)  :: str_FAdoxy
     character(len=maxlen_DateTime_KVT) :: str_DateTime
 
@@ -210,17 +231,36 @@ contains
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Altitude_Bottom  = "//trim(str_IntAl)//" [m]"
 
-    call SetIntAl_or_missing(WindResult_Geolocation%Altitude_COG,&
+    call SetIntAl_or_missing(WindResult_Geolocation%Altitude_VCOG,&
          str_IntAl,error_flag)
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Altitude_COG     = "//trim(str_IntAl)//" [m]"
+         trim(prefix)//"%Altitude_VCOG    = "//trim(str_IntAl)//" [m]"
 
     call SetIntAl_or_missing(WindResult_Geolocation%Altitude_Top,&
          str_IntAl,error_flag)
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Altitude_Top     = "//trim(str_IntAl)//" [m]"
+
+    ! satrange handling
+    call SetIntAul_or_missing(WindResult_Geolocation%SatRange_Top,&
+         str_IntAul,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%SatRange_Top     = "//trim(str_IntAul)//" [m]"
+
+    call SetIntAul_or_missing(WindResult_Geolocation%SatRange_VCOG,&
+         str_IntAul,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%SatRange_VCOG    = "//trim(str_IntAul)//" [m]"
+
+    call SetIntAul_or_missing(WindResult_Geolocation%SatRange_Bottom,&
+         str_IntAul,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%SatRange_Bottom  = "//trim(str_IntAul)//" [m]"
 
     ! latitude handling
     call SetIntAl_or_missing(WindResult_Geolocation%Latitude_Start,&
@@ -310,11 +350,23 @@ contains
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%LOS_Azimuth      = "//trim(str_FAdoxy)//" [deg]"
 
-    call SetFAdoFull_or_Missing(WindResult_Geolocation%LOS_Elevation,&
+    call SetFAdoFull_or_Missing(WindResult_Geolocation%LOS_Elevation_Bottom,&
                                 str_FAdoxy,error_flag)
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%LOS_Elevation    = "//trim(str_FAdoxy)//" [deg]"
+         trim(prefix)//"%LOS_Elevation_Bottom = "//trim(str_FAdoxy)//" [deg]"
+
+    call SetFAdoFull_or_Missing(WindResult_Geolocation%LOS_Elevation_VCOG,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%LOS_Elevation_VCOG   = "//trim(str_FAdoxy)//" [deg]"
+
+    call SetFAdoFull_or_Missing(WindResult_Geolocation%LOS_Elevation_Top,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%LOS_Elevation_Top    = "//trim(str_FAdoxy)//" [deg]"
 
     call SetFAdoFull_or_Missing(WindResult_Geolocation%LOS_Sat_Velocity,&
                                 str_FAdoxy,error_flag)
@@ -367,7 +419,8 @@ contains
   subroutine Write_WindResult_Geolocation(fileunit, WindResult_Geolocation, &
                                           error_flag)
     !  #[
-    integer, intent(in)  :: fileunit
+    !integer, intent(in)  :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(WindResult_Geolocation_type), &
              intent(in)  :: WindResult_Geolocation
     integer, intent(out) :: error_flag
@@ -382,10 +435,21 @@ contains
          WindResult_Geolocation%Altitude_Bottom, error_flag)
     IF (error_flag .ne. no_error) goto 998
     call write_IntAl_to_bin_file(fileunit, &
-         WindResult_Geolocation%Altitude_COG, error_flag)
+         WindResult_Geolocation%Altitude_VCOG, error_flag)
     IF (error_flag .ne. no_error) goto 998
     call write_IntAl_to_bin_file(fileunit, &
          WindResult_Geolocation%Altitude_Top, error_flag)
+    IF (error_flag .ne. no_error) goto 998
+
+    ! handle satranges
+     call write_IntAul_to_bin_file(fileunit, &
+         WindResult_Geolocation%SatRange_Bottom, error_flag)
+    IF (error_flag .ne. no_error) goto 998
+     call write_IntAul_to_bin_file(fileunit, &
+         WindResult_Geolocation%SatRange_VCOG, error_flag)
+    IF (error_flag .ne. no_error) goto 998
+     call write_IntAul_to_bin_file(fileunit, &
+         WindResult_Geolocation%SatRange_Top, error_flag)
     IF (error_flag .ne. no_error) goto 998
     
     ! handle latitudes
@@ -426,7 +490,13 @@ contains
          WindResult_Geolocation%LOS_Azimuth, error_flag)
     IF (error_flag .ne. no_error) goto 998
     call write_FAdoxy_to_bin_file(fileunit, &
-         WindResult_Geolocation%LOS_Elevation, error_flag)
+         WindResult_Geolocation%LOS_Elevation_Bottom, error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    call write_FAdoxy_to_bin_file(fileunit, &
+         WindResult_Geolocation%LOS_Elevation_VCOG, error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    call write_FAdoxy_to_bin_file(fileunit, &
+         WindResult_Geolocation%LOS_Elevation_Top, error_flag)
     IF (error_flag .ne. no_error) goto 998
     call write_FAdoxy_to_bin_file(fileunit, &
          WindResult_Geolocation%LOS_Sat_Velocity, error_flag)
@@ -465,7 +535,8 @@ contains
   subroutine Read_WindResult_Geolocation(fileunit, WindResult_Geolocation, &
                                          error_flag)
     !  #[
-    integer, intent(in)  :: fileunit
+    !integer, intent(in)  :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(WindResult_Geolocation_type), &
              intent(out) :: WindResult_Geolocation
     integer, intent(out) :: error_flag
@@ -480,12 +551,23 @@ contains
          WindResult_Geolocation%Altitude_Bottom, error_flag)
     IF (error_flag .ne. no_error) goto 998
     call read_IntAl_from_bin_file(fileunit, &
-         WindResult_Geolocation%Altitude_COG, error_flag)
+         WindResult_Geolocation%Altitude_VCOG, error_flag)
     IF (error_flag .ne. no_error) goto 998
     call read_IntAl_from_bin_file(fileunit, &
          WindResult_Geolocation%Altitude_Top, error_flag)
     IF (error_flag .ne. no_error) goto 998
     
+    ! handle satranges
+    call read_IntAul_from_bin_file(fileunit, &
+         WindResult_Geolocation%SatRange_Bottom, error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    call read_IntAul_from_bin_file(fileunit, &
+         WindResult_Geolocation%SatRange_VCOG, error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    call read_IntAul_from_bin_file(fileunit, &
+         WindResult_Geolocation%SatRange_Top, error_flag)
+    IF (error_flag .ne. no_error) goto 998
+
     ! handle latitudes
     call read_IntAl_from_bin_file(fileunit, &
          WindResult_Geolocation%Latitude_Start, error_flag)
@@ -524,7 +606,13 @@ contains
          WindResult_Geolocation%LOS_Azimuth, error_flag)
     IF (error_flag .ne. no_error) goto 998
     call read_FAdoxy_from_bin_file(fileunit, &
-         WindResult_Geolocation%LOS_Elevation, error_flag)
+         WindResult_Geolocation%LOS_Elevation_Bottom, error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    call read_FAdoxy_from_bin_file(fileunit, &
+         WindResult_Geolocation%LOS_Elevation_VCOG, error_flag)
+    IF (error_flag .ne. no_error) goto 998
+    call read_FAdoxy_from_bin_file(fileunit, &
+         WindResult_Geolocation%LOS_Elevation_Top, error_flag)
     IF (error_flag .ne. no_error) goto 998
     call read_FAdoxy_from_bin_file(fileunit, &
          WindResult_Geolocation%LOS_Sat_Velocity, error_flag)
@@ -565,13 +653,14 @@ contains
     integer :: c_bytesize ! result
 
     c_bytesize = 13*c_bytelen_IntAl + &
+                 3*c_bytelen_IntAul + &
                  3*c_bytelen_DateTime + &
-                 3*c_bytelen_FAdoxy + &
+                 5*c_bytelen_FAdoxy + &
                  3 ! spare bytes
 
     ! typical sizes
-    ! memory size = 13*4+3*20+3*8   = 136 bytes
-    ! file   size = 13*4+3*12+3*8+3 = 115 bytes
+    ! memory size = 13*4+3*8+3*20+5*8   = 176 bytes
+    ! file   size = 13*4+3*4+3*12+5*8+3 = 143 bytes
 
   end function GetByteSize_WindResult_Geoloc
     !  #]                                           
@@ -640,7 +729,8 @@ contains
     !  #]
   subroutine Write_L2B_Geoloc_ADS(fileunit, Geoloc_ADS, error_flag)
     !  #[
-    integer,                   intent(in)  :: fileunit     ! input
+    !integer,                   intent(in)  :: fileunit     ! input
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L2B_Geoloc_ADS_type), intent(in)  :: Geoloc_ADS   ! input
     integer,                   intent(out) :: error_flag   ! output
 
@@ -667,7 +757,8 @@ contains
     !  #]
   subroutine Read_L2B_Geoloc_ADS(fileunit,Geoloc_ADS,error_flag)
     !  #[
-    integer,                   intent(in)  :: fileunit
+    !integer,                   intent(in)  :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L2B_Geoloc_ADS_type), intent(out) :: Geoloc_ADS
     integer,                   intent(out) :: error_flag
 
@@ -701,8 +792,8 @@ contains
                  GetByteSize_WindResult_Geoloc()
     
     ! typical sizes
-    ! memory size = 8 +20+136 = 164 bytes
-    ! file   size = 4 +12+115 = 131 bytes
+    ! memory size = 8 +20+160 = 188 bytes
+    ! file   size = 4 +12+127 = 143 bytes
     
   end function GetByteSize_L2B_Geoloc_ADS
     !  #]  

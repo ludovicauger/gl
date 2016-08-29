@@ -11,6 +11,7 @@ IMPLICIT NONE
 
 SAVE
 
+TYPE TCVMNH
 !--------------------------------------------
 
 !LDEEP : Control Key to deep convection scheme
@@ -49,4 +50,9 @@ REAL(KIND=JPRB) :: XAW
 REAL(KIND=JPRB) :: XBW
 REAL(KIND=JPRB) :: XATPERT
 REAL(KIND=JPRB) :: XBTPERT
+
+END TYPE TCVMNH
+
+TYPE(TCVMNH), POINTER :: YRCVMNH => NULL()
+
 END MODULE YOMCVMNH

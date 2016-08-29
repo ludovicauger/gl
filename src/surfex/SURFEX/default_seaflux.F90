@@ -1,9 +1,8 @@
 !     #########
-      SUBROUTINE DEFAULT_SEAFLUX(PTSTEP,POUT_TSTEP,HSEA_ALB,HSEA_FLUX, &
-                                   OPWG, OPRECIP, OPWEBB, KGRVWAVES,     &
-                                   OPROGSST, KTIME_COUPLING,             &
-                                   PICHCE, HINTERPOL_SST, HSEA_ICE, KICE_LAYER, &
-                                   XSIC_MAX, XSIC_MIN, OMISSING_ICE_VARIABLES )  
+      SUBROUTINE DEFAULT_SEAFLUX(PTSTEP,POUT_TSTEP,HSEA_ALB,HSEA_FLUX,   &
+                                   OPWG, OPRECIP, OPWEBB, KZ0, KGRVWAVES,&
+                                   OPROGSST, KTIME_COUPLING,POCEAN_TSTEP,&
+                                   PICHCE, HINTERPOL_SST, HINTERPOL_SSS  )  
 !     ########################################################################
 !
 !!****  *DEFAULT_SEAFLUX* - routine to set default values for the configuration for SEAFLUX scheme
@@ -27,13 +26,14 @@
 !!
 !!    AUTHOR
 !!    ------
-!!	V. Masson   *Meteo France*	
+!!      V. Masson   *Meteo France*
 !!
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    01/2004 
 !!      Modified    01/2006 : sea flux parameterization.
-
+!!      S. Belamari 03/2014 : add KZ0 (to choose PZ0SEA formulation)
+!!!
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -53,21 +53,19 @@ IMPLICIT NONE
 !
 REAL,              INTENT(OUT) :: PTSTEP        ! time step for run
 REAL,              INTENT(OUT) :: POUT_TSTEP    ! time step for writing
- CHARACTER(LEN=6),  INTENT(OUT) :: HSEA_FLUX     ! type of sea scheme
- CHARACTER(LEN=4),  INTENT(OUT) :: HSEA_ALB      ! type of sea albedo
+CHARACTER(LEN=6),  INTENT(OUT) :: HSEA_FLUX     ! type of sea scheme
+CHARACTER(LEN=4),  INTENT(OUT) :: HSEA_ALB      ! type of sea albedo
 LOGICAL,           INTENT(OUT) :: OPWG          ! gustiness impact
 LOGICAL,           INTENT(OUT) :: OPRECIP       ! precipitation correction
 LOGICAL,           INTENT(OUT) :: OPWEBB        ! Webb correction
+INTEGER,           INTENT(OUT) :: KZ0           ! PZ0SEA formulation
 INTEGER,           INTENT(OUT) :: KGRVWAVES     ! Wave gravity in roughness length
 LOGICAL,           INTENT(OUT) :: OPROGSST      !two-way coupling
 INTEGER,           INTENT(OUT) :: KTIME_COUPLING!coupling frequency
 REAL,              INTENT(OUT) :: PICHCE        !CE coef calculation for ECUME
- CHARACTER(LEN=6),  INTENT(OUT) :: HINTERPOL_SST ! Quadratic interpolation of monthly SST
-CHARACTER(LEN=6),  INTENT(OUT) :: HSEA_ICE      ! type of sea ice scheme
-INTEGER,           INTENT(OUT) :: KICE_LAYER    ! number of sea ice layers
-REAL,              INTENT(OUT) :: XSIC_MAX
-REAL,              INTENT(OUT) :: XSIC_MIN
-LOGICAL,           INTENT(OUT) :: OMISSING_ICE_VARIABLES
+REAL,              INTENT(OUT) :: POCEAN_TSTEP  !ocean 1D model time-step
+CHARACTER(LEN=6),  INTENT(OUT) :: HINTERPOL_SST ! Quadratic interpolation of monthly SST
+CHARACTER(LEN=6),  INTENT(OUT) :: HINTERPOL_SSS ! Quadratic interpolation of monthly SSS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !*       0.2   Declarations of local variables
@@ -76,6 +74,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
 IF (LHOOK) CALL DR_HOOK('DEFAULT_SEAFLUX',0,ZHOOK_HANDLE)
+!
 PTSTEP     = XUNDEF
 POUT_TSTEP = XUNDEF
 !
@@ -86,22 +85,17 @@ OPWG    = .FALSE.
 OPRECIP = .FALSE. 
 OPWEBB  = .FALSE.
 !
+KZ0 = 0
 KGRVWAVES = 0
 !
 OPROGSST = .FALSE.
 KTIME_COUPLING = 300
+POCEAN_TSTEP = 300.
 !
 PICHCE = 0.0
 !
 HINTERPOL_SST = "NONE"
-!
-HSEA_ICE   = "NONE"
-KICE_LAYER = 4
-
-XSIC_MAX = 1.
-XSIC_MIN = 0.
-
-OMISSING_ICE_VARIABLES = .FALSE.
+HINTERPOL_SSS = "NONE"
 !
 IF (LHOOK) CALL DR_HOOK('DEFAULT_SEAFLUX',1,ZHOOK_HANDLE)
 !

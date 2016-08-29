@@ -16,7 +16,7 @@ CREATE VIEW robody_tc AS     // Time correlation; READONLYBODY-part
          final_obs_error  READONLY,// r/o
          fg_error         READONLY,// r/o
          actual_depar,  // use to store departure (massaged by qc)
-    FROM index, hdr, body, update[1:$NMXUPD], errstat
+    FROM index, hdr, body, errstat
    WHERE obstype = $synop
       OR obstype = $dribu
 ;

@@ -1,20 +1,22 @@
-SUBROUTINE update_obsdb(klog_io, dbname_in, dbname_out, LDtransform, &
- & force_writable, force_swapout, &
- & KANDAT, KANTIM, knmxupd, knumtsl, LDfeedback, LIFS) 
+SUBROUTINE UPDATE_OBSDB(YDGEOMETRY,KLOG_IO, DBNAME_IN, DBNAME_OUT, LDTRANSFORM,&
+ & FORCE_WRITABLE, FORCE_SWAPOUT,&
+ & KANDAT, KANTIM, KNMXUPD, KNUMTSL, LDFEEDBACK, LIFS) 
+!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1  , ONLY : JPIM     ,JPRB
 USE YOMHOOK   , ONLY : LHOOK,   DR_HOOK
 
 USE PARCMA    , ONLY : JPMXOTP, JPMXUP
-USE yomct0    , only : LECMWF 
-USE yomdb
-USE odb_module
+USE YOMCT0    , ONLY : LECMWF 
+USE YOMDB
+USE ODB_MODULE
 USE YOMCMDDR
 USE YOMCOCTP
-USE odbutil   , only : ODB_getval
-USE yomcma    , only : NRESUPD
+USE ODBUTIL   , ONLY : ODB_GETVAL
+USE YOMCMA    , ONLY : NRESUPD
 
-implicit none
+IMPLICIT NONE
 #include "getactivedb.h"
 #include "getdb.h"
 #include "putdb.h"
@@ -27,38 +29,39 @@ implicit none
 #include "setactivedb.h"
 #include "grid_nearest.h"
 
-character(len=*)  , intent(in)  :: dbname_in, dbname_out
-logical           , intent(out) :: LDtransform
-INTEGER(KIND=JPIM), intent(in)  :: klog_io, KANDAT, KANTIM, knmxupd, knumtsl
-logical           , intent(in)  :: force_writable, force_swapout, LDfeedback, LIFS
+TYPE(GEOMETRY), INTENT(IN)      :: YDGEOMETRY
+CHARACTER(LEN=*)  , INTENT(IN)  :: DBNAME_IN, DBNAME_OUT
+LOGICAL           , INTENT(OUT) :: LDTRANSFORM
+INTEGER(KIND=JPIM), INTENT(IN)  :: KLOG_IO, KANDAT, KANTIM, KNMXUPD, KNUMTSL
+LOGICAL           , INTENT(IN)  :: FORCE_WRITABLE, FORCE_SWAPOUT, LDFEEDBACK, LIFS
 
-INTEGER(KIND=JPIM), parameter   :: imult = 100
-INTEGER(KIND=JPIM)              :: iret, iversion, i, j, irows, icols, rc, itype 
-INTEGER(KIND=JPIM)              :: istart_pool, iend_pool
-INTEGER(KIND=JPIM)              :: len_pred, len_slev, len_mlev, len_body
-INTEGER(KIND=JPIM)              :: info(4)
-REAL(KIND=JPRB)                 :: zinfo(0)
-logical                         :: LLsimulated_present, LLtransform
-logical                         :: LLECMA_update_case, LLddr_init, LLmake_tslotindex
-logical                         :: LLhas_errstat, LL_onego
-INTEGER(KIND=JPIM)              :: ibufrtype, isubtype, iobstype, icodetype
-INTEGER(KIND=JPIM)              :: ilast_bufrtype, ilast_subtype, ilast_obstype, ilast_codetype
-INTEGER(KIND=JPIM)              :: iseqno_offset, imxupd
-INTEGER(KIND=JPIM)              :: istype, ilast_stype ! station_type@hdr
-INTEGER(KIND=JPIM), allocatable :: mypools(:)
-INTEGER(KIND=JPIM)              :: ihandle, nmypools, jpool, ipoolno, jup, maxpoolno
-INTEGER(KIND=JPIM)              :: itsl, jtsl, ilen, ioffset
-INTEGER(KIND=JPIM)              :: nrows, ncols
-INTEGER(KIND=JPIM)              :: imxupd_db
-INTEGER(KIND=JPIM)              :: jobs, ichecksum, jb1, jb2, iwindow_offset, iwindow_length_4d
-INTEGER(KIND=JPIM)              :: isimulobs
-INTEGER(KIND=JPIM), parameter   :: ireprod_default = 4 ! used to be 2, and before that 0
-INTEGER(KIND=JPIM)              :: ireprod
-character(len=64)               :: CLtblname
-character(len=8)                :: CLENV
+INTEGER(KIND=JPIM), PARAMETER   :: IMULT = 100
+INTEGER(KIND=JPIM)              :: IRET, IVERSION, I, J, IROWS, ICOLS, RC, ITYPE 
+INTEGER(KIND=JPIM)              :: ISTART_POOL, IEND_POOL
+INTEGER(KIND=JPIM)              :: LEN_PRED, LEN_SLEV, LEN_MLEV, LEN_BODY
+INTEGER(KIND=JPIM)              :: INFO(4)
+REAL(KIND=JPRB)                 :: ZINFO(0)
+LOGICAL                         :: LLSIMULATED_PRESENT, LLTRANSFORM
+LOGICAL                         :: LLECMA_UPDATE_CASE, LLDDR_INIT, LLMAKE_TSLOTINDEX
+LOGICAL                         :: LLHAS_ERRSTAT, LL_ONEGO
+INTEGER(KIND=JPIM)              :: IBUFRTYPE, ISUBTYPE, IOBSTYPE, ICODETYPE
+INTEGER(KIND=JPIM)              :: ILAST_BUFRTYPE, ILAST_SUBTYPE, ILAST_OBSTYPE, ILAST_CODETYPE
+INTEGER(KIND=JPIM)              :: ISEQNO_OFFSET, IMXUPD
+INTEGER(KIND=JPIM)              :: ISTYPE, ILAST_STYPE ! station_type@hdr
+INTEGER(KIND=JPIM), ALLOCATABLE :: MYPOOLS(:)
+INTEGER(KIND=JPIM)              :: IHANDLE, NMYPOOLS, JPOOL, IPOOLNO, JUP, MAXPOOLNO
+INTEGER(KIND=JPIM)              :: ITSL, JTSL, ILEN, IOFFSET
+INTEGER(KIND=JPIM)              :: NROWS, NCOLS
+INTEGER(KIND=JPIM)              :: IMXUPD_DB
+INTEGER(KIND=JPIM)              :: JOBS, ICHECKSUM, JB1, JB2, IWINDOW_OFFSET, IWINDOW_LENGTH_4D
+INTEGER(KIND=JPIM)              :: ISIMULOBS
+INTEGER(KIND=JPIM), PARAMETER   :: IREPROD_DEFAULT = 4 ! used to be 2, and before that 0
+INTEGER(KIND=JPIM)              :: IREPROD
+CHARACTER(LEN=64)               :: CLTBLNAME
+CHARACTER(LEN=8)                :: CLENV
 INTEGER(KIND=JPIM)              :: INSERT,INVAR,INVAL,INBIT
-INTEGER(KIND=JPIM), allocatable :: joff(:), jofftsl(:), jtslcnt(:), jcount(:)
-INTEGER(KIND=JPIM)              :: inumtsl, ioff, itid, iout_of_range, icnt, isum
+INTEGER(KIND=JPIM), ALLOCATABLE :: JOFF(:), JOFFTSL(:), JTSLCNT(:), JCOUNT(:)
+INTEGER(KIND=JPIM)              :: INUMTSL, IOFF, ITID, IOUT_OF_RANGE, ICNT, ISUM
 REAL(KIND=JPRB)                 :: ZHOOK_HANDLE
 INSERT(INVAR,INVAL,INBIT) = IOR(INVAR,ISHFT(INVAL,INBIT))
 
@@ -66,175 +69,175 @@ INSERT(INVAR,INVAL,INBIT) = IOR(INVAR,ISHFT(INVAL,INBIT))
 
 IF (LHOOK) CALL DR_HOOK('UPDATE_OBSDB',0,ZHOOK_HANDLE)
 
-ihandle = getactivedb()
+IHANDLE = GETACTIVEDB()
 
-iwindow_offset = 0; ! no subwindows by default
-LDtransform = .FALSE.
-LLECMA_update_case = &
-& (dbname_in == 'ECMA' .or. dbname_in == 'ECMASCR') .and. (dbname_in == dbname_out)
-LLsimulated_present = .FALSE.
+IWINDOW_OFFSET = 0; ! no subwindows by default
+LDTRANSFORM = .FALSE.
+LLECMA_UPDATE_CASE =&
+& (DBNAME_IN == 'ECMA' .OR. DBNAME_IN == 'ECMASCR') .AND. (DBNAME_IN == DBNAME_OUT)
+LLSIMULATED_PRESENT = .FALSE.
 
-if (LECMWF) then   ! no bufr table at meteo-france
-  call util_cgetenv('SIMULOBS',' ',CLENV,ilen)
-  if (CLENV /= ' ') read(clenv,*) isimulobs
-  LLsimulated_present = (isimulobs == 1)
+IF (LECMWF) THEN   ! no bufr table at meteo-france
+  CALL UTIL_CGETENV('SIMULOBS',' ',CLENV,ILEN)
+  IF (CLENV /= ' ') READ(CLENV,*) ISIMULOBS
+  LLSIMULATED_PRESENT = (ISIMULOBS == 1)
 
-  if (LLsimulated_present) then
-    if (ODBMP_myproc == 1) write(0,*)'***UPDATE_OBSDB: Simulated data has been detected'
-  endif
-else   
-  LDtransform = .FALSE.
-  IF (LHOOK.and..not.LLECMA_update_case) CALL DR_HOOK('UPDATE_OBSDB',1,ZHOOK_HANDLE)
-  if(.not.LLECMA_update_case) return   ! eclatement  ecmascr -> ecma
-endif
+  IF (LLSIMULATED_PRESENT) THEN
+    IF (ODBMP_MYPROC == 1) WRITE(0,*)'***UPDATE_OBSDB: Simulated data has been detected'
+  ENDIF
+ELSE   
+  LDTRANSFORM = .FALSE.
+  IF (LHOOK.AND..NOT.LLECMA_UPDATE_CASE) CALL DR_HOOK('UPDATE_OBSDB',1,ZHOOK_HANDLE)
+  IF(.NOT.LLECMA_UPDATE_CASE) RETURN   ! eclatement  ecmascr -> ecma
+ENDIF
 
 !== Pool information
 
-nmypools = ODB_poolinfo(ihandle)
-allocate(mypools(nmypools))
-nmypools = ODB_poolinfo(ihandle, mypools)
-if (nmypools > 0) then
-  maxpoolno = maxval(mypools)
-else
-  maxpoolno = 0
-endif
-iseqno_offset = log10(dble(max(1,maxpoolno))) + 1
-iseqno_offset = 10**iseqno_offset
+NMYPOOLS = ODB_POOLINFO(IHANDLE)
+ALLOCATE(MYPOOLS(NMYPOOLS))
+NMYPOOLS = ODB_POOLINFO(IHANDLE, MYPOOLS)
+IF (NMYPOOLS > 0) THEN
+  MAXPOOLNO = MAXVAL(MYPOOLS)
+ELSE
+  MAXPOOLNO = 0
+ENDIF
+ISEQNO_OFFSET = LOG10(DBLE(MAX(1,MAXPOOLNO))) + 1
+ISEQNO_OFFSET = 10**ISEQNO_OFFSET
 
 !== BUFR-data is indeed present; now update & fill some tables
 
 
 ! Triggers (lat,lon) degrees=>radians & right shift of STATID & ident@hdr initialization
-if (LECMWF) LDtransform = .TRUE.   
+IF (LECMWF) LDTRANSFORM = .TRUE.   
 
 !== Update @hdr (all pools of 'dbname_out')
 
-imxupd = knmxupd
-imxupd_db = ODB_getval(ihandle, '$nmxupd') ! This is the *TRUE* '$NMXUPD' as defined in data layout
+IMXUPD = KNMXUPD
+IMXUPD_DB = ODB_GETVAL(IHANDLE, '$nmxupd') ! This is the *TRUE* '$NMXUPD' as defined in data layout
 
-if (ODBMP_myproc == 1) write(0,*)'*** No. of reserved updates = ',imxupd,', $NMXUPD=',imxupd_db
+IF (ODBMP_MYPROC == 1) WRITE(0,*)'*** No. of reserved updates = ',IMXUPD,', $NMXUPD=',IMXUPD_DB
 
-call util_igetenv('ODB_REPRODUCIBLE_SEQNO', ireprod_default, ireprod)
-if (ODBMP_myproc == 1) write(0,*)'*** Assuming ODB_REPRODUCIBLE_SEQNO=',ireprod
+CALL UTIL_IGETENV('ODB_REPRODUCIBLE_SEQNO', IREPROD_DEFAULT, IREPROD)
+IF (ODBMP_MYPROC == 1) WRITE(0,*)'*** Assuming ODB_REPRODUCIBLE_SEQNO=',IREPROD
 
-if (LECMWF .and. ireprod == 4) then
-  LL_onego = .FALSE.
-  istart_pool = 1
-  iend_pool   = nmypools
-else
-  LL_onego = .TRUE.
-  istart_pool = -1
-  iend_pool   = -1
-endif
+IF (LECMWF .AND. IREPROD == 4) THEN
+  LL_ONEGO = .FALSE.
+  ISTART_POOL = 1
+  IEND_POOL   = NMYPOOLS
+ELSE
+  LL_ONEGO = .TRUE.
+  ISTART_POOL = -1
+  IEND_POOL   = -1
+ENDIF
 
 ! ECMWF --> creation of INDEX table for each local pool
-if (LECMWF) then
-  do jpool=1,nmypools
-    ipoolno = mypools(jpool)
+IF (LECMWF) THEN
+  DO JPOOL=1,NMYPOOLS
+    IPOOLNO = MYPOOLS(JPOOL)
 
-    iret = 0
-    iversion = 0
-    CALL GETDB('SIZE_HDR', iversion, iret, info, 0, ZINFO, 0, &
-              & MDIDB, MDIDB, ipoolno, MDIDB, MDIDB, MDIDB) 
+    IRET = 0
+    IVERSION = 0
+    CALL GETDB('SIZE_HDR', IVERSION, IRET, INFO, 0, ZINFO, 0,&
+              & MDIDB, MDIDB, IPOOLNO, MDIDB, MDIDB, MDIDB) 
 
-    irows = iret
-    CALL PUTDB('SIZE_HDR', iversion, iret, info, 0, ZINFO, 0)
+    IROWS = IRET
+    CALL PUTDB('SIZE_HDR', IVERSION, IRET, INFO, 0, ZINFO, 0)
 !
 ! How many rows in index table for this pool? --> same than in hdr table
 ! create table @index to be able to set distribtype = 1 for SSMI RAIN
 !-- Index (initial & unsorted) --
-    iret = ODB_remove(ihandle, '@index', poolno=IPOOLNO)
-    INFO(1) = irows  
+    IRET = ODB_REMOVE(IHANDLE, '@index', POOLNO=IPOOLNO)
+    INFO(1) = IROWS  
     INFO(2) = IPOOLNO
     INFO(3) = -1  ! means we do not want to sort data by tslot_at_index
     INFO(4) = 1  ! means we want to set links
     CALL GETATDB('@INDEX', -1, INFO, 2)
-    DO J=1,irows
+    DO J=1,IROWS
       ROBHDR(J,MDB_PROCID_AT_INDEX) = IPOOLNO
-      ROBHDR(J,MDB_ABNOB_AT_INDEX) = -abs(MDIDB)
-      ROBHDR(J,MDB_MAPOMM_AT_INDEX) = -abs(MDIDB)
-      ROBHDR(J,MDB_MAPTOVSCV_AT_INDEX) = -abs(MDIDB)
+      ROBHDR(J,MDB_ABNOB_AT_INDEX) = -ABS(MDIDB)
+      ROBHDR(J,MDB_MAPOMM_AT_INDEX) = -ABS(MDIDB)
+      ROBHDR(J,MDB_MAPTOVSCV_AT_INDEX) = -ABS(MDIDB)
       ROBHDR(J,MLNK_INDEX2HDR(1)) = 0  ! initialise offset to 0; will be rest in putatdb
       ROBHDR(J,MLNK_INDEX2HDR(2)) = 1
     ENDDO
     CALL PUTATDB('@INDEX', -1, INFO, 4)
-  end do
-  info(3) = 0
-end if
+  END DO
+  INFO(3) = 0
+END IF
 
 !*AF Compute distance to the grid point
-   if (LIFS) call grid_nearest(LDtransform)  !*AF no need to run grid_nearest if not called from IFS (we don't know the model grid)
+   IF (LIFS) CALL GRID_NEAREST(YDGEOMETRY,LDTRANSFORM)  !*AF no need to run grid_nearest if not called from IFS (we don't know the model grid)
 !
 !************
 
-do jpool=istart_pool,iend_pool
-  if (LL_onego) then
-    ipoolno = -1
-  else
-    ipoolno = mypools(jpool)
-  endif
+DO JPOOL=ISTART_POOL,IEND_POOL
+  IF (LL_ONEGO) THEN
+    IPOOLNO = -1
+  ELSE
+    IPOOLNO = MYPOOLS(JPOOL)
+  ENDIF
 
 !*AF move definition of LLtransform here
 !== Check if @DESC table has > 0 length 
 !   => disable (lat,lon) & statid transformations, since they were already done for 
 ! this pool in the prev. run
 
-  iret = ODB_getsize(ihandle, '@desc', nrows, ncols, poolno=ipoolno)
-  LLtransform = .FALSE.
-  if (LECMWF) then
-    if (nrows > 0) then
-      write(0,*)'***Warning in UPDATE_OBSDB: (lat,lon) & statid transformations already performed for pool=',ipoolno
-      LLtransform = .FALSE.
-    else
-      LLtransform = .TRUE.
-    endif
-  endif
+  IRET = ODB_GETSIZE(IHANDLE, '@desc', NROWS, NCOLS, POOLNO=IPOOLNO)
+  LLTRANSFORM = .FALSE.
+  IF (LECMWF) THEN
+    IF (NROWS > 0) THEN
+      WRITE(0,*)'***Warning in UPDATE_OBSDB: (lat,lon) & statid transformations already performed for pool=',IPOOLNO
+      LLTRANSFORM = .FALSE.
+    ELSE
+      LLTRANSFORM = .TRUE.
+    ENDIF
+  ENDIF
 !*AF END
 !*AF Add transformation in degrees here as well as definition of satellite_identifier (from statid)
 !*AF was in shuffle_rest before (called in update_ddr_odb)
- if (LDtransform) CALL dotransf(.TRUE., ipoolno)
+ IF (LDTRANSFORM) CALL DOTRANSF(.TRUE., IPOOLNO)
 
 
 
-  iret = 0
-  iversion = 1
-  CALL GETDB('UPDATE_HDR', iversion, iret, info, 0, ZINFO, 0, &
-            & MDIDB, MDIDB, ipoolno, MDIDB, MDIDB, MDIDB) 
+  IRET = 0
+  IVERSION = 1
+  CALL GETDB('UPDATE_HDR', IVERSION, IRET, INFO, 0, ZINFO, 0,&
+            & MDIDB, MDIDB, IPOOLNO, MDIDB, MDIDB, MDIDB) 
 
-  irows = iret
-  if (irows <= 0) goto 100
+  IROWS = IRET
+  IF (IROWS <= 0) GOTO 100
 
-  do j=1,irows
-    ROBHDR(j, MLNK_HDR2ERRSTAT(1)) = ROBHDR(j, MLNK_HDR2BODY(1)) ! offset
-    ROBHDR(j, MLNK_HDR2ERRSTAT(2)) = ROBHDR(j, MLNK_HDR2BODY(2)) ! length
-  enddo
+  DO J=1,IROWS
+    ROBHDR(J, MLNK_HDR2ERRSTAT(1)) = ROBHDR(J, MLNK_HDR2BODY(1)) ! offset
+    ROBHDR(J, MLNK_HDR2ERRSTAT(2)) = ROBHDR(J, MLNK_HDR2BODY(2)) ! length
+  ENDDO
 
-  do jup=1,imxupd
-    do j=1,irows
-      ROBHDR(j, MLNK_HDR2UPDATE(1,jup)) = ROBHDR(j, MLNK_HDR2BODY(1)) ! offset
-      ROBHDR(j, MLNK_HDR2UPDATE(2,jup)) = ROBHDR(j, MLNK_HDR2BODY(2)) ! length
-    enddo
-  enddo
+  DO JUP=1,IMXUPD
+    DO J=1,IROWS
+      ROBHDR(J, MLNK_HDR2UPDATE(1,JUP)) = ROBHDR(J, MLNK_HDR2BODY(1)) ! offset
+      ROBHDR(J, MLNK_HDR2UPDATE(2,JUP)) = ROBHDR(J, MLNK_HDR2BODY(2)) ! length
+    ENDDO
+  ENDDO
 
-  do jup=imxupd+1,imxupd_db
-    do j=1,irows
-      ROBHDR(j, MLNK_HDR2UPDATE(1,jup)) = ROBHDR(j, MLNK_HDR2BODY(1)) ! offset ; for now
-      ROBHDR(j, MLNK_HDR2UPDATE(2,jup)) = ROBHDR(j, MLNK_HDR2BODY(2)) ! length ; for now
-    enddo
-  enddo
+  DO JUP=IMXUPD+1,IMXUPD_DB
+    DO J=1,IROWS
+      ROBHDR(J, MLNK_HDR2UPDATE(1,JUP)) = ROBHDR(J, MLNK_HDR2BODY(1)) ! offset ; for now
+      ROBHDR(J, MLNK_HDR2UPDATE(2,JUP)) = ROBHDR(J, MLNK_HDR2BODY(2)) ! length ; for now
+    ENDDO
+  ENDDO
 
-100 continue
+100 CONTINUE
 
-  iret = irows
-  CALL PUTDB('UPDATE_HDR', iversion, iret, info, 0, ZINFO, 0)
-enddo
+  IRET = IROWS
+  CALL PUTDB('UPDATE_HDR', IVERSION, IRET, INFO, 0, ZINFO, 0)
+ENDDO
 !*AF
 !************ Should redistribute data on model grid here
 !             before creating other tables
-if (LECMWF .and. force_writable .and. LIFS) then
-    call distribute_odb(klog_io, dbname_in, force_writable, &
-                      & force_swapout, kandat, kantim, imxupd, -1, -1, knumtsl)
-end if
+IF (LECMWF .AND. FORCE_WRITABLE .AND. LIFS) THEN
+    CALL DISTRIBUTE_ODB(KLOG_IO, DBNAME_IN, FORCE_WRITABLE,&
+                      & FORCE_SWAPOUT, KANDAT, KANTIM, IMXUPD, -1, -1, KNUMTSL)
+END IF
 !*AF END
 
 !== Update checksum@hdr using ifsaux/support/crc32.c (i.e. Unix cksum)
@@ -245,128 +248,128 @@ end if
 !
 !     export ODB_REPRODUCIBLE_SEQNO=4 
 !
-call util_cgetenv('WINDOW_LENGTH_4D',' ',CLENV,ilen)
+CALL UTIL_CGETENV('WINDOW_LENGTH_4D',' ',CLENV,ILEN)
 !write(0,*) 'WINDOW_LENGTH_4D = ', CLENV
-if (CLENV == ' ' .or.  CLENV == '0') then
-  iwindow_offset = 0;
-else
-  if (CLENV /= ' ') read(clenv,*) iwindow_length_4d
-  iwindow_offset = 0
-  call util_cgetenv('SUBTRAJ',' ',CLENV,ilen)
+IF (CLENV == ' ' .OR.  CLENV == '0') THEN
+  IWINDOW_OFFSET = 0;
+ELSE
+  IF (CLENV /= ' ') READ(CLENV,*) IWINDOW_LENGTH_4D
+  IWINDOW_OFFSET = 0
+  CALL UTIL_CGETENV('SUBTRAJ',' ',CLENV,ILEN)
 !write(0,*) 'SUBTRAJ = ', CLENV
-  if (CLENV /= ' ') then
-    read(clenv,*) iwindow_offset
-    if (iwindow_offset> 0) iwindow_offset = (iwindow_offset -1) * iwindow_length_4d
-  end if
-end if
+  IF (CLENV /= ' ') THEN
+    READ(CLENV,*) IWINDOW_OFFSET
+    IF (IWINDOW_OFFSET> 0) IWINDOW_OFFSET = (IWINDOW_OFFSET -1) * IWINDOW_LENGTH_4D
+  END IF
+END IF
 
 !YT write(0,*) 'iwindow_offset = ', iwindow_offset
 
-if (.not.LL_onego) then
-  do jpool=1,nmypools
-    ipoolno = mypools(jpool)
+IF (.NOT.LL_ONEGO) THEN
+  DO JPOOL=1,NMYPOOLS
+    IPOOLNO = MYPOOLS(JPOOL)
 
-    iret = 0
-    iversion = 3
-    CALL GETDB('UPDATE_HDR', iversion, iret, info, 0, ZINFO, 0, &
-         & MDIDB, MDIDB, ipoolno, MDIDB, MDIDB, MDIDB) 
+    IRET = 0
+    IVERSION = 3
+    CALL GETDB('UPDATE_HDR', IVERSION, IRET, INFO, 0, ZINFO, 0,&
+         & MDIDB, MDIDB, IPOOLNO, MDIDB, MDIDB, MDIDB) 
 
 
-    irows = iret
+    IROWS = IRET
 
-    if (irows > 0) then
-      do jobs=1,irows
-        jb1 = MLNKH2B(jobs)
-        jb2 = MLNKH2B(jobs+1) - 1
-        ichecksum = 0
-        ilen = ODB_SIZEOF_REAL8 * 1
-        call crc32(ROBHDR(jobs,MDBALT),ilen,ichecksum)       ! Let starting point for cksum be stalt@hdr; why not?
-        ilen = ODB_SIZEOF_REAL8 * (jb2 - jb1 + 1)
-        if (ilen > 0) then
-          call crc32(ROBODY(jb1:jb2,MDBPPP),ilen,ichecksum)  ! Generate near-unique key over press@body
-          call crc32(ROBODY(jb1:jb2,MDBVAR),ilen,ichecksum)  ! .. and continue over obsvalue@body
-        endif
-        ROBHDR(jobs,MDB_CHECKSUM_AT_HDR) = ichecksum ! This goes back to dada-baas and we use it next with reprod_seqno_4.sql
-        ROBHDR(jobs, MDB_WINDOW_OFFSET)   =  iwindow_offset ! set window offset to its right value
-      enddo
-    endif
+    IF (IROWS > 0) THEN
+      DO JOBS=1,IROWS
+        JB1 = MLNKH2B(JOBS)
+        JB2 = MLNKH2B(JOBS+1) - 1
+        ICHECKSUM = 0
+        ILEN = ODB_SIZEOF_REAL8 * 1
+        CALL CRC32(ROBHDR(JOBS,MDBALT),ILEN,ICHECKSUM)       ! Let starting point for cksum be stalt@hdr; why not?
+        ILEN = ODB_SIZEOF_REAL8 * (JB2 - JB1 + 1)
+        IF (ILEN > 0) THEN
+          CALL CRC32(ROBODY(JB1:JB2,MDBPPP),ILEN,ICHECKSUM)  ! Generate near-unique key over press@body
+          CALL CRC32(ROBODY(JB1:JB2,MDBVAR),ILEN,ICHECKSUM)  ! .. and continue over obsvalue@body
+        ENDIF
+        ROBHDR(JOBS,MDB_CHECKSUM_AT_HDR) = ICHECKSUM ! This goes back to dada-baas and we use it next with reprod_seqno_4.sql
+        ROBHDR(JOBS, MDB_WINDOW_OFFSET)   =  IWINDOW_OFFSET ! set window offset to its right value
+      ENDDO
+    ENDIF
 
-    CALL PUTDB('UPDATE_HDR', iversion, iret, info, 0, ZINFO, 0)
-  enddo
-endif
+    CALL PUTDB('UPDATE_HDR', IVERSION, IRET, INFO, 0, ZINFO, 0)
+  ENDDO
+ENDIF
 
 !== Update the rest (foreach pool of 'dbname_out' at a time)
 
-do jpool=1,nmypools
-  ipoolno = mypools(jpool)
+DO JPOOL=1,NMYPOOLS
+  IPOOLNO = MYPOOLS(JPOOL)
 
 !   Fill @errstat, if not available
 !== Fill @update_* -tables
 
-  rc = ODB_getsize(ihandle, '@errstat', irows, icols, poolno=ipoolno)
-  LLhas_errstat = (irows > 0)
+  RC = ODB_GETSIZE(IHANDLE, '@errstat', IROWS, ICOLS, POOLNO=IPOOLNO)
+  LLHAS_ERRSTAT = (IROWS > 0)
   
-  rc = ODB_getsize(ihandle, '@body', irows, icols, poolno=ipoolno)
+  RC = ODB_GETSIZE(IHANDLE, '@body', IROWS, ICOLS, POOLNO=IPOOLNO)
 
-  if (.not.LLhas_errstat) then
-    rc = ODB_remove(ihandle, '@errstat', poolno=ipoolno)
-    INFO(1) = irows
-    INFO(2) = ipoolno
+  IF (.NOT.LLHAS_ERRSTAT) THEN
+    RC = ODB_REMOVE(IHANDLE, '@errstat', POOLNO=IPOOLNO)
+    INFO(1) = IROWS
+    INFO(2) = IPOOLNO
     CALL GETATDB('@ERRSTAT', -1, INFO, 2)
     CALL PUTATDB('@ERRSTAT', -1, INFO, 2)
 !!    rc = ODB_swapout(ihandle, '@errstat', poolno=ipoolno, save=.TRUE.)
-    rc = ODB_pack(ihandle, '@errstat', poolno=ipoolno)
-  endif
+    RC = ODB_PACK(IHANDLE, '@errstat', POOLNO=IPOOLNO)
+  ENDIF
   
 
   
-  if (.not.LDfeedback) then
-   do jup=1,imxupd
-    CALL append_num(CLtblname, '@update_', jup)
-    rc = ODB_remove(ihandle, CLtblname, poolno=ipoolno)
-    INFO(1) = irows
-    INFO(2) = ipoolno
-    CALL GETATDB('@UPDATE', jup, INFO, 2)
-    CALL PUTATDB('@UPDATE', jup, INFO, 2)
+  IF (.NOT.LDFEEDBACK) THEN
+   DO JUP=1,IMXUPD
+    CALL APPEND_NUM(CLTBLNAME, '@update_', JUP)
+    RC = ODB_REMOVE(IHANDLE, CLTBLNAME, POOLNO=IPOOLNO)
+    INFO(1) = IROWS
+    INFO(2) = IPOOLNO
+    CALL GETATDB('@UPDATE', JUP, INFO, 2)
+    CALL PUTATDB('@UPDATE', JUP, INFO, 2)
 !!    rc = ODB_swapout(ihandle, CLtblname, poolno=ipoolno, save=.TRUE.)
-    rc = ODB_pack(ihandle, CLtblname, poolno=ipoolno)
-   enddo
-  endif
+    RC = ODB_PACK(IHANDLE, CLTBLNAME, POOLNO=IPOOLNO)
+   ENDDO
+  ENDIF
 
-  do jup=imxupd+1,imxupd_db
-    CALL append_num(CLtblname, '@update_', jup)
-    rc = ODB_remove(ihandle, CLtblname, poolno=ipoolno)
-    INFO(1) = irows
-    INFO(2) = ipoolno
-    CALL GETATDB('@UPDATE', jup, INFO, 2)
-    CALL PUTATDB('@UPDATE', jup, INFO, 2)
+  DO JUP=IMXUPD+1,IMXUPD_DB
+    CALL APPEND_NUM(CLTBLNAME, '@update_', JUP)
+    RC = ODB_REMOVE(IHANDLE, CLTBLNAME, POOLNO=IPOOLNO)
+    INFO(1) = IROWS
+    INFO(2) = IPOOLNO
+    CALL GETATDB('@UPDATE', JUP, INFO, 2)
+    CALL PUTATDB('@UPDATE', JUP, INFO, 2)
 !!    rc = ODB_swapout(ihandle, CLtblname, poolno=ipoolno, save=.TRUE.)
-    rc = ODB_pack(ihandle, CLtblname, poolno=ipoolno)
-  enddo
+    RC = ODB_PACK(IHANDLE, CLTBLNAME, POOLNO=IPOOLNO)
+  ENDDO
 
 !== Check if @DESC table has > 0 length 
 !   => disable (lat,lon) & statid transformations, since they were already done for this pool in the prev. run
 
-  iret = ODB_getsize(ihandle, '@desc', nrows, ncols, poolno=ipoolno)
-  LLtransform = .FALSE.
-  if (LECMWF) then
-    if (nrows > 0) then
-      write(0,*)'***Warning in UPDATE_OBSDB: (lat,lon) & statid transformations already performed for pool=',ipoolno
-      LLtransform = .FALSE.
-    else
-      LLtransform = .TRUE.
-    endif
-  endif
+  IRET = ODB_GETSIZE(IHANDLE, '@desc', NROWS, NCOLS, POOLNO=IPOOLNO)
+  LLTRANSFORM = .FALSE.
+  IF (LECMWF) THEN
+    IF (NROWS > 0) THEN
+      WRITE(0,*)'***Warning in UPDATE_OBSDB: (lat,lon) & statid transformations already performed for pool=',IPOOLNO
+      LLTRANSFORM = .FALSE.
+    ELSE
+      LLTRANSFORM = .TRUE.
+    ENDIF
+  ENDIF
 
 !== Fill/pass to DB: INDEX, TIMESLOT_INDEX, DESC
 !== ... and pass timeslot info to the @index-table
 !== ... and massage (lat,lon), statid right justify etc., if LLtransform is .TRUE.
 
-  LLddr_init = .TRUE.
-  LLmake_tslotindex = .TRUE.
-  CALL update_ddr_odb(klog_io, dbname_in, dbname_out, &
-   & kandat, kantim, ipoolno, imxupd, &
-   & LLtransform, LLddr_init, LLmake_tslotindex) 
+  LLDDR_INIT = .TRUE.
+  LLMAKE_TSLOTINDEX = .TRUE.
+  CALL UPDATE_DDR_ODB(KLOG_IO, DBNAME_IN, DBNAME_OUT,&
+   & KANDAT, KANTIM, IPOOLNO, IMXUPD,&
+   & LLTRANSFORM, LLDDR_INIT, LLMAKE_TSLOTINDEX) 
 
 !== check integrity of (some) @LINKs
 !!  CALL check_linksdb(ihandle, ipoolno, imxupd)
@@ -379,97 +382,97 @@ do jpool=1,nmypools
 !!    CALL SWAPOUTDB('*', ipoolno, .FALSE.)
 !!  endif
 
-enddo
+ENDDO
 
-deallocate(mypools)
+DEALLOCATE(MYPOOLS)
 
 
-if (LLECMA_update_case) LDtransform = .FALSE.
+IF (LLECMA_UPDATE_CASE) LDTRANSFORM = .FALSE.
 !== Make reproducible sequence number ?
 
-if (LLECMA_update_case) then
-  CALL setactivedb(dbname_out)
+IF (LLECMA_UPDATE_CASE) THEN
+  CALL SETACTIVEDB(DBNAME_OUT)
 
 
-  iseqno_offset = 0
-  if (knumtsl < 0) then ! All timeslots in one go
-    CALL reprod_seqno(dbname_out, -1, -1, -1, iseqno_offset) ! Global access to @hdr-data
-  else if (knumtsl > 0) then
-    allocate(joff(knumtsl),jofftsl(knumtsl),jtslcnt(knumtsl),jcount(knumtsl))
-    joff(:) = 0
-    jofftsl(:) = 0
-    jtslcnt(:) = 0
-    jcount(:) = 0
+  ISEQNO_OFFSET = 0
+  IF (KNUMTSL < 0) THEN ! All timeslots in one go
+    CALL REPROD_SEQNO(DBNAME_OUT, -1, -1, -1, ISEQNO_OFFSET) ! Global access to @hdr-data
+  ELSE IF (KNUMTSL > 0) THEN
+    ALLOCATE(JOFF(KNUMTSL),JOFFTSL(KNUMTSL),JTSLCNT(KNUMTSL),JCOUNT(KNUMTSL))
+    JOFF(:) = 0
+    JOFFTSL(:) = 0
+    JTSLCNT(:) = 0
+    JCOUNT(:) = 0
 
     !-- Get global no. of spots per timeslot ordered w.r.t. largest timeslot first
     !   Zero-length timeslots in range [1..knumtsl] not present 
     !   ==> inumtsl, rather than knumtsl, is the effective no. of timeslots
-    CALL GETDB('OBSCOUNT',2,IRET,INFO,0,ZINFO,0, &
+    CALL GETDB('OBSCOUNT',2,IRET,INFO,0,ZINFO,0,&
        & -1, -1, -1, -1, -1, -1)
-    inumtsl = IRET
-    if (inumtsl < 0 .or. inumtsl > knumtsl) then
-      write(0,*) '***Error in UPDATE_OBSDB: inumtsl > knumtsl ; inumtsl, knumtsl =',inumtsl, knumtsl
-      CALL abortdb('UPDATE_OBSDB',"Invalid IRET from GETDB('OBSCOUNT',2,...)",iobstype)
-    endif
-    iout_of_range = 0
-    do jtsl=1,inumtsl
-      itsl = ROBSU(jtsl,MDB_TIMESLOT_AT_TIMESLOT_INDEX)
-      jofftsl(jtsl) = itsl
-      if (itsl >= 1 .and. itsl <= knumtsl) then
-        isum = ROBSU(jtsl,2) ! column#2 == sum(index.len) ; presently no MDB-ptr available
-        jcount(itsl) = isum
-        jtslcnt(itsl) = jtslcnt(itsl) + 1
-      else
-        write(0,*)"***Error in UPDATE_OBSDB[GETDB('OBSCOUNT',2,...)]: timeslot#",itsl," out of range"
-        iout_of_range = iout_of_range + 1
-      endif
-    enddo
-    if (iout_of_range > 0) then
+    INUMTSL = IRET
+    IF (INUMTSL < 0 .OR. INUMTSL > KNUMTSL) THEN
+      WRITE(0,*) '***Error in UPDATE_OBSDB: inumtsl > knumtsl ; inumtsl, knumtsl =',INUMTSL, KNUMTSL
+      CALL ABORTDB('UPDATE_OBSDB',"Invalid IRET from GETDB('OBSCOUNT',2,...)",IOBSTYPE)
+    ENDIF
+    IOUT_OF_RANGE = 0
+    DO JTSL=1,INUMTSL
+      ITSL = ROBSU(JTSL,MDB_TIMESLOT_AT_TIMESLOT_INDEX)
+      JOFFTSL(JTSL) = ITSL
+      IF (ITSL >= 1 .AND. ITSL <= KNUMTSL) THEN
+        ISUM = ROBSU(JTSL,2) ! column#2 == sum(index.len) ; presently no MDB-ptr available
+        JCOUNT(ITSL) = ISUM
+        JTSLCNT(ITSL) = JTSLCNT(ITSL) + 1
+      ELSE
+        WRITE(0,*)"***Error in UPDATE_OBSDB[GETDB('OBSCOUNT',2,...)]: timeslot#",ITSL," out of range"
+        IOUT_OF_RANGE = IOUT_OF_RANGE + 1
+      ENDIF
+    ENDDO
+    IF (IOUT_OF_RANGE > 0) THEN
       CALL ABORTDB('UPDATE_OBSDB',"One or more timeslots out of range from GETDB('OBSCOUNT',2,...)",&
-           & iout_of_range)
-    endif
-    if (ANY(jtslcnt(:) > 1)) then
-      icnt = count(jtslcnt(:) > 1)
+           & IOUT_OF_RANGE)
+    ENDIF
+    IF (ANY(JTSLCNT(:) > 1)) THEN
+      ICNT = COUNT(JTSLCNT(:) > 1)
       CALL ABORTDB('UPDATE_OBSDB',"One or more timeslots provided twice from GETDB('OBSCOUNT',2,...)",&
-           & icnt)
-    endif
+           & ICNT)
+    ENDIF
     CALL PUTDB('OBSCOUNT',2,IRET,INFO,0,ZINFO,0)
 
-    if (inumtsl > 0) then
-      joff(1) = 0
-      do itsl=2,knumtsl ! Here: knumtsl, not inumtsl !!
-        joff(itsl) = joff(itsl-1) + jcount(itsl-1)
-      enddo
-      if (ODBMP_myproc == 1) then
-        write(0,*)"*** UPDATE_OBSDB: Before OpenMP'ed REPROD_SEQNO : knumtsl, inumtsl =",inumtsl, knumtsl
-        write(0,*)"Rank, timeslot#, count, seqno-offset follows [also the processing order]: "
-        do jtsl=1,inumtsl
-          itsl = jofftsl(jtsl)
-          write(0,*) jtsl, itsl, jcount(itsl), joff(itsl)
-        enddo
-      endif ! if (ODBMP_myproc == 1) then ...
+    IF (INUMTSL > 0) THEN
+      JOFF(1) = 0
+      DO ITSL=2,KNUMTSL ! Here: knumtsl, not inumtsl !!
+        JOFF(ITSL) = JOFF(ITSL-1) + JCOUNT(ITSL-1)
+      ENDDO
+      IF (ODBMP_MYPROC == 1) THEN
+        WRITE(0,*)"*** UPDATE_OBSDB: Before OpenMP'ed REPROD_SEQNO : knumtsl, inumtsl =",INUMTSL, KNUMTSL
+        WRITE(0,*)"Rank, timeslot#, count, seqno-offset follows [also the processing order]: "
+        DO JTSL=1,INUMTSL
+          ITSL = JOFFTSL(JTSL)
+          WRITE(0,*) JTSL, ITSL, JCOUNT(ITSL), JOFF(ITSL)
+        ENDDO
+      ENDIF ! if (ODBMP_myproc == 1) then ...
 
 !!$OMP PARALLEL PRIVATE(jtsl,itsl,ioff,itid,isum)
-      itid = OML_MY_THREAD()
+      ITID = OML_MY_THREAD()
 !!$OMP DO SCHEDULE(STATIC,1)
-      do jtsl=1,inumtsl ! The largest (in terms of spots) timeslot first -- due to obscount_2.sql
-        itsl = jofftsl(jtsl)
-        isum = jcount(itsl)
-        ioff = joff(itsl)
-        if (ODBMP_myproc == 1) write(0,*) itid,': jtsl, itsl, isum, ioff > ',jtsl, itsl, isum, ioff
-        CALL REPROD_SEQNO(dbname_out, itsl, knumtsl, isum, ioff) ! Global access to @hdr-data
-        if (ODBMP_myproc == 1) write(0,*) itid,': jtsl, itsl, isum, ioff < ',jtsl, itsl, isum, ioff
-      enddo
+      DO JTSL=1,INUMTSL ! The largest (in terms of spots) timeslot first -- due to obscount_2.sql
+        ITSL = JOFFTSL(JTSL)
+        ISUM = JCOUNT(ITSL)
+        IOFF = JOFF(ITSL)
+        IF (ODBMP_MYPROC == 1) WRITE(0,*) ITID,': jtsl, itsl, isum, ioff > ',JTSL, ITSL, ISUM, IOFF
+        CALL REPROD_SEQNO(DBNAME_OUT, ITSL, KNUMTSL, ISUM, IOFF) ! Global access to @hdr-data
+        IF (ODBMP_MYPROC == 1) WRITE(0,*) ITID,': jtsl, itsl, isum, ioff < ',JTSL, ITSL, ISUM, IOFF
+      ENDDO
 !!$OMP END DO
 !!$OMP END PARALLEL
-    endif ! if (inumtsl > 0) then ...
+    ENDIF ! if (inumtsl > 0) then ...
 
-    deallocate(joff,jofftsl,jtslcnt,jcount)
-  endif
-endif
+    DEALLOCATE(JOFF,JOFFTSL,JTSLCNT,JCOUNT)
+  ENDIF
+ENDIF
 
 IF (LHOOK) CALL DR_HOOK('UPDATE_OBSDB',1,ZHOOK_HANDLE)
 
 #include "openmp_obs_undef.h"
 
-END SUBROUTINE update_obsdb
+END SUBROUTINE UPDATE_OBSDB

@@ -496,7 +496,7 @@ CONTAINS
 #include "lficom2.ixt.h"
 #include "lficom2.llmoer.h"
 
-END SUBROUTINE
+END SUBROUTINE LFIECD_FORT
 
 
 
@@ -521,7 +521,7 @@ IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 CALL LFIECD_FORT                                          &
 &           (LFI, KREP, KRANG, KTAB, KLONG, KPOSEC, KRETIN)
 
-END SUBROUTINE
+END SUBROUTINE LFIECD64
 
 SUBROUTINE LFIECD                                    &
 &           (KREP, KRANG, KTAB, KLONG, KPOSEC, KRETIN)
@@ -543,7 +543,7 @@ IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 CALL LFIECD_MT                                            &
 &           (LFI, KREP, KRANG, KTAB, KLONG, KPOSEC, KRETIN)
 
-END SUBROUTINE
+END SUBROUTINE LFIECD
 
 SUBROUTINE LFIECD_MT                                      &
 &           (LFI, KREP, KRANG, KTAB, KLONG, KPOSEC, KRETIN)
@@ -576,7 +576,7 @@ CALL LFIECD_FORT                                          &
 KREP       = INT (      IREP, JPLIKM)
 KRETIN     = INT (    IRETIN, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE LFIECD_MT
 
 !INTF KREP            OUT                                                              
 !INTF KRANG         IN                                                                 

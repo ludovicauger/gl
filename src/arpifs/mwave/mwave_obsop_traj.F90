@@ -1,4 +1,4 @@
-subroutine mwave_obsop_traj (kobs, klev, kmaxchannels, &  ! in    : dimensions       
+SUBROUTINE MWAVE_OBSOP_TRAJ (KOBS, KLEV, KMAXCHANNELS, &  ! in    : dimensions       
                       & yd_mwave_rad )
 
 !     4D-Var in clouds/precipitation for microwave radiances 
@@ -10,167 +10,216 @@ subroutine mwave_obsop_traj (kobs, klev, kmaxchannels, &  ! in    : dimensions
 !     12-Aug-2010    Alan Geer  First version (moved from mwave_obsop)  
 !     20-Apr-2011    Alan Geer  AMSU-A new error model
 !     21-Dec-2012    Alan Geer  Remove "excess-snow" check for high frequencies
+!     09-Aug-2013    Alan Geer  MHS; sea-ice
+!     02-Jun-2014    Niels Bormann  ATMS all-sky
+!     11-Nov-2014    H. Lawrence add mwhs-2
+!     16-Dec-2014    A. Geer    More generic treatment of cloud-proxy computation
 
 !**** MODULES      
 
 !* KIND     
-use parkind1, only: jpim, jprb
-use yomhook , only: lhook, dr_hook
+USE PARKIND1, ONLY: JPIM, JPRB
+USE YOMHOOK , ONLY: LHOOK, DR_HOOK
 
 !* IFS
-use yommwave, only: mwave_rad_type, mwave_id, mwave_serious, mwave_error_model, &
-                  & cldbit_cloud, cldbit_rain, &
-                  & mwave_chan_imager, mwave_cold_sector, mwave_new_cold_sector, mwave_land
-use parmwave, only: nmwave_p, imwave_p_obs, imwave_p_sim, & 
-                  & imwave_tcwv, imwave_tclw, imwave_tciw, imwave_swp  
-use yomct0  , only: lscreen
-use yomsats , only: msensor_amsua
-use yomancs,  only: rmdi
+USE YOMMWAVE, ONLY: MWAVE_RAD_TYPE, MWAVE_ID, MWAVE_SERIOUS, MWAVE_ERROR_MODEL,              &
+                  & CLDBIT_CLOUD, CLDBIT_RAIN,                                               &
+                  & MWAVE_CHAN_IMAGER, MWAVE_COLD_SECTOR, MWAVE_NEW_COLD_SECTOR, MWAVE_LAND, &
+                  & MWAVE_EXCESS_SI, RLIMIT_SI, MWAVE_OBS_SEA_ICE, MWAVE_IFS_SEA_ICE, MWAVE_SEA_ICE_ASSIM, &
+                  & MWAVE_SNOW_ASSIM, CPROX_TYPE_P37, CPROX_TYPE_LWP, CPROX_TYPE_SI
+USE PARMWAVE, ONLY: NMWAVE_P, IMWAVE_P_OBS, IMWAVE_P_SIM, & 
+                  & IMWAVE_TCWV, IMWAVE_TCLW, IMWAVE_TCIW, IMWAVE_SWP, IMWAVE_THETA700, IMWAVE_THETASFC  
+USE YOMCT0  , ONLY: LSCREEN
+USE YOMANCS,  ONLY: RMDI
 
-implicit none
+IMPLICIT NONE
           
 !* Common variables
-integer (kind=jpim), intent    (in)    :: kobs, klev, kmaxchannels
-type (mwave_rad_type) , intent (inout) :: yd_mwave_rad     (:)
+INTEGER (KIND=JPIM), INTENT    (IN)    :: KOBS, KLEV, KMAXCHANNELS
+TYPE (MWAVE_RAD_TYPE) , INTENT (INOUT) :: YD_MWAVE_RAD     (:)
 
 !* OTHER
-integer (kind=jpim) :: i, inchan, ich, jsat
+INTEGER (KIND=JPIM) :: I, INCHAN, ICH, JSAT, I91, I150, I37V, I37H
 
-real    (kind=jprb), dimension (kmaxchannels)      :: zsafe_bias
-real    (kind=jprb) :: zd37_clr
-real    (kind=jprb) :: zmcprox
+REAL    (KIND=JPRB), DIMENSION (KMAXCHANNELS)      :: ZSAFE_BIAS
+REAL    (KIND=JPRB) :: ZD37_CLR
+REAL    (KIND=JPRB) :: ZMCPROX
 
-real(kind=jprb) :: zlwp
-logical         :: llcloud, ll37_obs, llwp_obs, ll37_fg, llwp_fg 
-integer (kind=jpim) :: itbcloud 
-real    (kind=jprb) :: ztotal_cloud, zcloud_water_fraction
+REAL(KIND=JPRB) :: ZLWP
+LOGICAL         :: LLCLOUD, LL37_OBS, LLWP_OBS, LL37_FG, LLWP_FG 
+INTEGER (KIND=JPIM) :: ITBCLOUD 
+REAL    (KIND=JPRB) :: ZTOTAL_CLOUD, ZCLOUD_WATER_FRACTION
+REAL    (KIND=JPRB) :: ZSI_CLEAR
 
-logical :: llprocess
+LOGICAL :: LLPROCESS
 
 ! adjustment variables
-real (kind=jprb) :: zhook_handle
+REAL (KIND=JPRB) :: ZHOOK_HANDLE
     
 !* INTERFACES
-real(kind=jprb), external :: mwave_lwp
-logical,         external :: mwave_cloud
+REAL(KIND=JPRB), EXTERNAL :: MWAVE_LWP
+LOGICAL,         EXTERNAL :: MWAVE_CLOUD
 
-if (lhook) call dr_hook ('MWAVE_OBSOP_TRAJ',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK ('MWAVE_OBSOP_TRAJ',0,ZHOOK_HANDLE)
 
 !* Loop over all data
-do i = 1, kobs
+DO I = 1, KOBS
 
-  jsat   = yd_mwave_rad (i) % isat
-  inchan = mwave_id (jsat) % nchannels 
+  JSAT   = YD_MWAVE_RAD (I) % ISAT
+  INCHAN = MWAVE_ID (JSAT) % NCHANNELS 
+
+  ! Setup channel indices for clarity
+  I91  = MWAVE_ID(JSAT) % I91H
+  I150 = MWAVE_ID(JSAT) % I150H
+  I37V = MWAVE_ID(JSAT) % I37V
+  I37H = MWAVE_ID(JSAT) % I37H
 
   !* Process any profile with at least one channel with no serious errors
-  llprocess = .false.
-  do ich = 1, inchan
-    if ( .not. mwave_serious(yd_mwave_rad (i) % screen(ich)) ) then 
-      llprocess = .true.
-      exit
-    endif
-  enddo
+  LLPROCESS = .FALSE.
+  DO ICH = 1, INCHAN
+    IF ( .NOT. MWAVE_SERIOUS(YD_MWAVE_RAD (I) % SCREEN(ICH)) ) THEN 
+      LLPROCESS = .TRUE.
+      EXIT
+    ENDIF
+  ENDDO
 
-  if (llprocess) then 
+  IF (LLPROCESS) THEN 
 
     ! Make bias safe for use in following computations (remove RMDIs)
-    zsafe_bias(1:inchan) = yd_mwave_rad (i) % bias (1:inchan)
-    where ( zsafe_bias(1:inchan) == RMDI ) zsafe_bias(1:inchan) = 0.0_JPRB
+    ZSAFE_BIAS(1:INCHAN) = YD_MWAVE_RAD (I) % BIAS (1:INCHAN)
+    WHERE ( ZSAFE_BIAS(1:INCHAN) == RMDI ) ZSAFE_BIAS(1:INCHAN) = 0.0_JPRB
  
-    ! NOT LAND
-    if ( .NOT. btest(yd_mwave_rad (i) % screen(1), mwave_land) )  then  
+    IF ( .NOT. BTEST(YD_MWAVE_RAD (I) % SCREEN(1), MWAVE_LAND) )  THEN  
+
+    ! Ocean, sea-ice
+
+      ITBCLOUD = 0
+      IF ( MWAVE_ID(JSAT) % CPROX_TYPE_OCEAN == CPROX_TYPE_P37 .OR.  &
+         & MWAVE_ID(JSAT) % CPROX_TYPE_OCEAN == CPROX_TYPE_LWP ) THEN
 
       ! Perform simple cloud and rain tests on the brightness temperatures
-      llcloud = mwave_cloud(inchan, yd_mwave_rad (i) % obs (1:inchan), &
-        & yd_mwave_rad (i) % zenith, mwave_id(jsat) % sensid, zlwp, ll37_obs, llwp_obs, .true.) 
-      llcloud = mwave_cloud(inchan, yd_mwave_rad (i) % fw  (1:inchan) + zsafe_bias(1:inchan), &
-        & yd_mwave_rad (i) % zenith, mwave_id(jsat) % sensid, zlwp, ll37_fg,  llwp_fg,  .true.) 
+      LLCLOUD = MWAVE_CLOUD(INCHAN, YD_MWAVE_RAD (I) % OBS (1:INCHAN), &
+        & YD_MWAVE_RAD (I) % ZENITH, MWAVE_ID(JSAT) % SENSID, ZLWP, LL37_OBS, LLWP_OBS, .TRUE.) 
+      LLCLOUD = MWAVE_CLOUD(INCHAN, YD_MWAVE_RAD (I) % FW  (1:INCHAN) + ZSAFE_BIAS(1:INCHAN), &
+        & YD_MWAVE_RAD (I) % ZENITH, MWAVE_ID(JSAT) % SENSID, ZLWP, LL37_FG,  LLWP_FG,  .TRUE.) 
 
       ! Pack a bitfield with the test results (see yommwave.F90)
-      itbcloud = 0
-      if(llwp_obs) itbcloud = ibset(itbcloud,cldbit_cloud) 
-      if(llwp_fg ) itbcloud = ibset(itbcloud,cldbit_cloud + 1) 
-      if(ll37_obs) itbcloud = ibset(itbcloud,cldbit_rain) 
-      if(ll37_fg ) itbcloud = ibset(itbcloud,cldbit_rain + 1) 
-      yd_mwave_rad (i) % tbcloud = itbcloud
+      IF(LLWP_OBS) ITBCLOUD = IBSET(ITBCLOUD,CLDBIT_CLOUD) 
+      IF(LLWP_FG ) ITBCLOUD = IBSET(ITBCLOUD,CLDBIT_CLOUD + 1) 
+      IF(LL37_OBS) ITBCLOUD = IBSET(ITBCLOUD,CLDBIT_RAIN) 
+      IF(LL37_FG ) ITBCLOUD = IBSET(ITBCLOUD,CLDBIT_RAIN + 1) 
+
+      ENDIF
+      YD_MWAVE_RAD (I) % TBCLOUD = ITBCLOUD
 
       ! Derive cloud proxies from TB 
-      if( mwave_id(jsat) % sensid == msensor_amsua) then 
+      IF( ANY(BTEST(YD_MWAVE_RAD (I) % SCREEN(1:INCHAN), MWAVE_OBS_SEA_ICE)) .OR. &
+        & ANY(BTEST(YD_MWAVE_RAD (I) % SCREEN(1:INCHAN), MWAVE_IFS_SEA_ICE)) .OR. &
+        & ANY(BTEST(YD_MWAVE_RAD (I) % SCREEN(1:INCHAN), MWAVE_SEA_ICE_ASSIM)) ) THEN
 
-        ! --- Microwave sounders, e.g. AMSU-A  ---
-        ! Use LWP "retrieval" as cloud indicator. 
+        ! Sea ice: cloud retrievals and scatter indexes don't make sense. 
+        ! We'll use a constant error as if clear-sky - AJGDB
+        YD_MWAVE_RAD (I) % CPROX(IMWAVE_P_OBS) = 0.0_JPRB
+        YD_MWAVE_RAD (I) % CPROX(IMWAVE_P_SIM) = 0.0_JPRB
 
-        if(lscreen) then          
-          yd_mwave_rad (i) % cprox (imwave_p_obs) = mwave_lwp(inchan, &
-            & yd_mwave_rad(i) % obs (1:inchan), &
-            & yd_mwave_rad(i) % zenith, mwave_id(jsat) % sensid, .true., .true. )
-          if(yd_mwave_rad (i) % cprox (imwave_p_obs) == rmdi) & ! treat failed LWP as cloudy
-            & yd_mwave_rad (i) % cprox (imwave_p_obs) = 10.0_JPRB
-        endif
+      ELSE
 
-        yd_mwave_rad (i) % cprox (imwave_p_sim) = mwave_lwp(inchan, &
-          & yd_mwave_rad(i) % fw (1:inchan) + zsafe_bias(1:inchan), &
-          & yd_mwave_rad(i) % zenith, mwave_id(jsat) % sensid, .true., .true. )
-        if(yd_mwave_rad (i) % cprox (imwave_p_sim) == rmdi) & ! treat failed LWP as cloudy
-          & yd_mwave_rad (i) % cprox (imwave_p_sim) = 10.0_JPRB
+        IF( MWAVE_ID(JSAT) % CPROX_TYPE_OCEAN == CPROX_TYPE_LWP ) THEN 
 
-      else
+          ! --- Microwave sounders, e.g. AMSU-A  ---
+          ! Use LWP "retrieval" as cloud indicator. 
 
-        ! --- Microwave imagers ---
-        ! Calculate normalised polarisation differences (e.g. Petty 1994, Meteor. Atm. Phy.)
-        ! Bias correction is to the model in this instance, in case of erroneous offsets 
-        ! between channels, but anyway a 2K bias doesn't matter in up to 80K signal.
-        zd37_clr = yd_mwave_rad (i) % clr(mwave_id(jsat) % i37v) &
-              & - yd_mwave_rad (i) % clr(mwave_id(jsat) % i37h)
-        if ( zd37_clr > 0.0_JPRB) then
+          IF(LSCREEN) THEN          
+            YD_MWAVE_RAD (I) % CPROX (IMWAVE_P_OBS) = MWAVE_LWP(INCHAN, &
+              & YD_MWAVE_RAD(I) % OBS (1:INCHAN), &
+              & YD_MWAVE_RAD(I) % ZENITH, MWAVE_ID(JSAT) % SENSID, .TRUE., .TRUE. )
+            IF(YD_MWAVE_RAD (I) % CPROX (IMWAVE_P_OBS) == RMDI) & ! treat failed LWP as cloudy
+              & yd_mwave_rad (i) % cprox (imwave_p_obs) = 10.0_JPRB
+          ENDIF
 
-          if(lscreen) then
-            ! First trajectory - can calculate only here when all obs channels available
-            yd_mwave_rad (i) % cprox (imwave_p_obs) = 1.0_JPRB - ( 1.0_JPRB / zd37_clr ) * ( &
-              &   yd_mwave_rad (i) % obs  (mwave_id(jsat) % i37v)  &
-              & - yd_mwave_rad (i) % obs  (mwave_id(jsat) % i37h) )
-              
-              ! AJGDB for the future - it would be much better to bias correct first, so as to 
-              ! be consistent with modelled P37. For example, AMSR-E has big v/h biases.  
-              !&   yd_mwave_rad (i) % obs  (mwave_id(jsat) % i37v) - zsafe_bias (mwave_id(jsat) % i37v)  &
-              !& - yd_mwave_rad (i) % obs  (mwave_id(jsat) % i37h) + zsafe_bias (mwave_id(jsat) % i37h) ) 
+          YD_MWAVE_RAD (I) % CPROX (IMWAVE_P_SIM) = MWAVE_LWP(INCHAN, &
+            & YD_MWAVE_RAD(I) % FW (1:INCHAN) + ZSAFE_BIAS(1:INCHAN), &
+            & YD_MWAVE_RAD(I) % ZENITH, MWAVE_ID(JSAT) % SENSID, .TRUE., .TRUE. )
+          IF(YD_MWAVE_RAD (I) % CPROX (IMWAVE_P_SIM) == RMDI) & ! treat failed LWP as cloudy
+            & yd_mwave_rad (i) % cprox (imwave_p_sim) = 10.0_JPRB
 
-          endif
+        ELSEIF( MWAVE_ID(JSAT) % CPROX_TYPE_OCEAN == CPROX_TYPE_SI ) THEN 
 
-          yd_mwave_rad (i) % cprox (imwave_p_sim) = 1.0_JPRB - ( 1.0_JPRB / zd37_clr ) * ( &
-            &   yd_mwave_rad (i) % fw   (mwave_id(jsat) % i37v)  &
-            & - yd_mwave_rad (i) % fw   (mwave_id(jsat) % i37h) ) 
+          ! --- MHS, MWHS-2, ATMS etc.: use 91 - 157 GHz difference (SI) but remove the 
+          ! simulated clear sky part => "Ocean SI" --- This removes a strong component due to 
+          ! water vapour over ocean, which gives unwanted x-scan dependence 
 
-        else
-          yd_mwave_rad (i) % cprox (1:nmwave_p) = 0.0_JPRB ! Pretend it's clear.
-        endif
+          ZSI_CLEAR = (YD_MWAVE_RAD (I) % CLR (I91)  + ZSAFE_BIAS(I91)) &
+                  & - (YD_MWAVE_RAD (I) % CLR (I150) + ZSAFE_BIAS(I150))
 
-      endif
+          YD_MWAVE_RAD (I) % CPROX (IMWAVE_P_SIM) = &
+            &   (YD_MWAVE_RAD (I) % FW (I91)  + ZSAFE_BIAS(I91)) &
+            & - (YD_MWAVE_RAD (I) % FW (I150) + ZSAFE_BIAS(I150)) &
+            & - ZSI_CLEAR
+
+          IF (LSCREEN) THEN
+            YD_MWAVE_RAD (I) % CPROX (IMWAVE_P_OBS) = &
+            & YD_MWAVE_RAD (I) % OBS (I91) - YD_MWAVE_RAD (I) % OBS (I150) - ZSI_CLEAR
+          ENDIF
+
+        ELSEIF( MWAVE_ID(JSAT) % CPROX_TYPE_OCEAN == CPROX_TYPE_P37 ) THEN 
+
+          ! --- Microwave imagers ---
+          ! Calculate normalised polarisation differences (e.g. Petty 1994, Meteor. Atm. Phy.)
+          ! Bias correction is to the model in this instance, in case of erroneous offsets 
+          ! between channels, but anyway a 2K bias doesn't matter in up to 80K signal.
+          ZD37_CLR = YD_MWAVE_RAD (I) % CLR (I37V) - YD_MWAVE_RAD (I) % CLR (I37H)
+          IF ( ZD37_CLR > 0.0_JPRB) THEN
+
+            IF(LSCREEN) THEN
+              ! First trajectory - can calculate only here when all obs channels available
+              YD_MWAVE_RAD (I) % CPROX (IMWAVE_P_OBS) = 1.0_JPRB - ( 1.0_JPRB / ZD37_CLR ) * &
+                &  ( YD_MWAVE_RAD (I) % OBS (I37V) - YD_MWAVE_RAD (I) % OBS (I37H) )
+                
+                ! AJGDB for the future - it would be much better to bias correct first, so as to 
+                ! be consistent with modelled P37. For example, AMSR-E has big v/h biases.  
+                !&   yd_mwave_rad (i) % obs  (i37v) - zsafe_bias (i37v)  &
+                !& - yd_mwave_rad (i) % obs  (i37h) + zsafe_bias (i37h) ) 
+
+            ENDIF
+
+            YD_MWAVE_RAD (I) % CPROX (IMWAVE_P_SIM) = 1.0_JPRB - ( 1.0_JPRB / ZD37_CLR ) * &
+              &  ( YD_MWAVE_RAD (I) % FW (I37V) - YD_MWAVE_RAD (I) % FW (I37H) ) 
+
+          ELSE
+            YD_MWAVE_RAD (I) % CPROX (1:NMWAVE_P) = 0.0_JPRB ! Pretend it's clear.
+          ENDIF
+
+        ELSE
+          YD_MWAVE_RAD (I) % CPROX(IMWAVE_P_OBS) = 0.0_JPRB
+          YD_MWAVE_RAD (I) % CPROX(IMWAVE_P_SIM) = 0.0_JPRB
+        ENDIF
+      ENDIF
 
       ! Avoid cold sectors in winter - model just can't produce enough liquid cloud
       ! See Tech. Memo. 620, section 2.6
       ! Identified by (i)   TCWV < 15 kg m^-2 (ii) CWF < 0.5 
       !               (iii) Total hydrometeors > 0.01 kg m^-2
       ! Do only in screening, to avoid "contaminating" huge numbers of obs
-      if (lscreen) then
+      IF (.FALSE.) THEN
 
-        ztotal_cloud = sum (yd_mwave_rad (i) % diag (imwave_tclw:imwave_tciw))
-        if ( ztotal_cloud > 1.0E-12_JPRB ) then
-          zcloud_water_fraction = yd_mwave_rad (i) % diag (imwave_tclw) / ztotal_cloud
-        else
-          zcloud_water_fraction = 1.0_JPRB
-        endif
-        if ( yd_mwave_rad (i) % diag (imwave_tcwv) < 15.0_JPRB &
-          & .and. sum (yd_mwave_rad (i) % diag (imwave_tclw:imwave_swp)) > 0.01_JPRB &
-          & .and. (zcloud_water_fraction < 0.5_JPRB ) ) then
+        ZTOTAL_CLOUD = SUM (YD_MWAVE_RAD (I) % DIAG (IMWAVE_TCLW:IMWAVE_TCIW))
+        IF ( ZTOTAL_CLOUD > 1.0E-12_JPRB ) THEN
+          ZCLOUD_WATER_FRACTION = YD_MWAVE_RAD (I) % DIAG (IMWAVE_TCLW) / ZTOTAL_CLOUD
+        ELSE
+          ZCLOUD_WATER_FRACTION = 1.0_JPRB
+        ENDIF
+        IF ( YD_MWAVE_RAD (I) % DIAG (IMWAVE_TCWV) < 15.0_JPRB &
+          & .AND. SUM (YD_MWAVE_RAD (I) % DIAG (IMWAVE_TCLW:IMWAVE_SWP)) > 0.01_JPRB &
+          & .AND. (ZCLOUD_WATER_FRACTION < 0.5_JPRB ) ) THEN
 
-          where( mwave_id(jsat) % chantype(1:inchan) == mwave_chan_imager) 
-            yd_mwave_rad (i) % screen(1:inchan) = & 
-            & ibset (yd_mwave_rad (i) % screen(1:inchan), mwave_cold_sector)
-          endwhere
-        endif
+          WHERE( MWAVE_ID(JSAT) % CHANTYPE(1:INCHAN) == MWAVE_CHAN_IMAGER) 
+            YD_MWAVE_RAD (I) % SCREEN(1:INCHAN) = & 
+            & IBSET (YD_MWAVE_RAD (I) % SCREEN(1:INCHAN), MWAVE_COLD_SECTOR)
+          ENDWHERE
+        ENDIF
 
-      endif
+      ENDIF
 
       ! "New cold sector bias" in winter from 37r3: model produces too much liquid cloud
       ! (unfortunately "old cold sector bias" (see above) is still there, in a 
@@ -178,39 +227,117 @@ do i = 1, kobs
       ! The new bias is particularly dangerous where TCWV is very low because the 
       ! increments are negative and tend to go into temperature instead - up to 
       ! 5-10K in some places! Identified rather too broadly by simply TCWV < 8 kg m^-2 
-      if (lscreen) then
+      IF (LSCREEN) THEN
 
-        if ( yd_mwave_rad (i) % diag (imwave_tcwv) < 8.0_JPRB ) then
+        IF ( YD_MWAVE_RAD (I) % DIAG (IMWAVE_TCWV) < 8.0_JPRB ) THEN
 
-          where( mwave_id(jsat) % chantype(1:inchan) == mwave_chan_imager) 
-            yd_mwave_rad (i) % screen(1:inchan) = & 
-            & ibset (yd_mwave_rad (i) % screen(1:inchan), mwave_new_cold_sector)
-          endwhere
-        endif
+          WHERE( MWAVE_ID(JSAT) % CHANTYPE(1:INCHAN) == MWAVE_CHAN_IMAGER) 
+            YD_MWAVE_RAD (I) % SCREEN(1:INCHAN) = & 
+            & IBSET (YD_MWAVE_RAD (I) % SCREEN(1:INCHAN), MWAVE_NEW_COLD_SECTOR)
+          ENDWHERE
+        ENDIF
 
-      endif
+      ENDIF
+      ! New screening of cold sector bias based on the fact that cold air outbreaks are quite unstable
+      ! and that the model predicts to less supercooled liquid water there:
+      ! LTS (= Theta_700hPa - Theta_Sfc) smaller than 12K and cwp/(cwp+iwp) smaller than 0.5
 
-      if (lscreen) then
+      IF (LSCREEN) THEN
+
+        ZTOTAL_CLOUD = SUM (YD_MWAVE_RAD (I) % DIAG (IMWAVE_TCLW:IMWAVE_TCIW))
+        IF ( ZTOTAL_CLOUD > 1.0E-12_JPRB ) THEN
+          ZCLOUD_WATER_FRACTION = YD_MWAVE_RAD (I) % DIAG (IMWAVE_TCLW) / ZTOTAL_CLOUD
+        ELSE
+          ZCLOUD_WATER_FRACTION = 1.0_JPRB
+        ENDIF
+        IF ( ( YD_MWAVE_RAD (I) % DIAG (IMWAVE_THETA700) - YD_MWAVE_RAD (I) % DIAG (IMWAVE_THETASFC)) < 12.0_JPRB &
+          & .AND. (ZCLOUD_WATER_FRACTION < 0.5_JPRB ) ) THEN
+
+          WHERE( MWAVE_ID(JSAT) % CHANTYPE(1:INCHAN) == MWAVE_CHAN_IMAGER) 
+            YD_MWAVE_RAD (I) % SCREEN(1:INCHAN) = & 
+            & IBSET (YD_MWAVE_RAD (I) % SCREEN(1:INCHAN), MWAVE_COLD_SECTOR)
+          ENDWHERE
+        ENDIF
+
+      ENDIF
+
+      IF (LSCREEN) THEN
 
         ! Calculate observation errors based on symmetric cloud model. These errors
         ! will be set in the FG traj and not changed thereafter, except in the
         ! passive monitoring case (see mwave_obsop)
-        zmcprox = 0.5_JPRB * ( yd_mwave_rad (i) % cprox (imwave_p_obs) &
-            &                + yd_mwave_rad (i) % cprox (imwave_p_sim) )
+        ZMCPROX = 0.5_JPRB * ( YD_MWAVE_RAD (I) % CPROX (IMWAVE_P_OBS) &
+            &                + YD_MWAVE_RAD (I) % CPROX (IMWAVE_P_SIM) )
 
-        do ich = 1, inchan
+        DO ICH = 1, INCHAN
           ! Estimated obs error
-          yd_mwave_rad (i) % oerr (ich) = mwave_error_model ( &
-          & zmcprox, jsat, ich, yd_mwave_rad (i) % zenith, ldobs = .true.)
-        enddo
+          YD_MWAVE_RAD (I) % OERR (ICH) = MWAVE_ERROR_MODEL ( &
+          & ZMCPROX, JSAT, ICH, YD_MWAVE_RAD (I) % ZENITH, LDOBS = .TRUE.)
+        ENDDO
 
-      endif
+      ENDIF
 
-    endif    ! NOT LAND
-  endif ! llprocess
+    ELSE
 
-enddo
+      ! Land 
+      IF( (I91 /= -1) .AND. (I150 /= -1) ) THEN
 
-if (lhook) call dr_hook ('MWAVE_OBSOP_TRAJ',1,zhook_handle) 
+      !* COMPUTE SCATTERING INDEX FROM FG: 91H - 150H
+      YD_MWAVE_RAD (I) % LANDSI (IMWAVE_P_SIM) = ( YD_MWAVE_RAD (I) % FW (I91)  + ZSAFE_BIAS(I91)  ) - &
+                                               & ( YD_MWAVE_RAD (I) % FW (I150) + ZSAFE_BIAS(I150) )
+      
+        !* COMPUTE SCATTERING INDEX FROM OBSERVATIONS: 91H - 150H
+        YD_MWAVE_RAD (I) % LANDSI (IMWAVE_P_OBS) = YD_MWAVE_RAD (I) % OBS (I91) - YD_MWAVE_RAD (I) % OBS (I150) 
 
-end subroutine mwave_obsop_traj
+      ENDIF
+
+      IF( ANY(BTEST(YD_MWAVE_RAD (I) % SCREEN(1:INCHAN), MWAVE_SNOW_ASSIM)) ) THEN
+
+        ! Possible snow: cloud retrievals and scatter indexes don't make sense. 
+        ! We'll use a constant error as if clear-sky - AJGDB
+        YD_MWAVE_RAD (I) % CPROX(IMWAVE_P_OBS) = 0.0_JPRB
+        YD_MWAVE_RAD (I) % CPROX(IMWAVE_P_SIM) = 0.0_JPRB
+
+      ELSE
+
+        IF( MWAVE_ID(JSAT) % CPROX_TYPE_LAND == CPROX_TYPE_SI ) THEN
+          ! Scattering index drives the obs error model
+          YD_MWAVE_RAD (I) % CPROX (IMWAVE_P_SIM) = YD_MWAVE_RAD (I) % LANDSI (IMWAVE_P_SIM)
+        YD_MWAVE_RAD (I) % CPROX (IMWAVE_P_OBS) = YD_MWAVE_RAD (I) % LANDSI (IMWAVE_P_OBS)
+        ELSE
+          YD_MWAVE_RAD (I) % CPROX(IMWAVE_P_OBS) = 0.0_JPRB
+          YD_MWAVE_RAD (I) % CPROX(IMWAVE_P_SIM) = 0.0_JPRB
+        ENDIF
+
+      ENDIF
+
+      IF (LSCREEN) THEN
+
+        ZMCPROX = 0.5_JPRB * ( YD_MWAVE_RAD (I) % CPROX (IMWAVE_P_OBS) &
+          &                 + YD_MWAVE_RAD (I) % CPROX (IMWAVE_P_SIM) )
+
+        !* SCREENING OUT EXCESSIVE SI
+        IF (RLIMIT_SI /= 0.0_JPRB) THEN
+          IF ( ZMCPROX > RLIMIT_SI ) THEN
+             YD_MWAVE_RAD (I) % SCREEN(1:INCHAN) = IBSET (YD_MWAVE_RAD (I) % SCREEN(1:INCHAN), MWAVE_EXCESS_SI)
+          ENDIF
+        ENDIF
+
+        ! Calculate observation errors based on symmetric Scattering index. 
+        DO ICH = 1, INCHAN
+           ! Estimated obs error  
+           YD_MWAVE_RAD (I) % OERR (ICH) = MWAVE_ERROR_MODEL ( &
+                                         & ZMCPROX, JSAT, ICH, YD_MWAVE_RAD (I) % ZENITH, LDOBS = .TRUE., LDLAND = .TRUE.)         
+        ENDDO
+
+      ENDIF !lscreen
+
+    ENDIF  ! NOT LAND
+
+  ENDIF   ! llprocess
+
+ENDDO
+
+IF (LHOOK) CALL DR_HOOK ('MWAVE_OBSOP_TRAJ',1,ZHOOK_HANDLE) 
+
+END SUBROUTINE MWAVE_OBSOP_TRAJ

@@ -37,7 +37,7 @@ SUBROUTINE WINDOW_SHADING(PSHGC, PSHGC_SH, O_SHADE, PALB_WALL,      &
 !!    AUTHOR
 !!    ------
 !!
-!!	B. Bueno           * Meteo-France *
+!!      B. Bueno           * Meteo-France *
 !!
 !!    MODIFICATIONS
 !!    -------------
@@ -69,7 +69,7 @@ WHERE(O_SHADE)
   PTRAN_WIN (:) = PSHGC_SH (:)
   PABS_WINSH(:) = PTRAN_WIN(:) * PABS_WIN(:)
   PALB_WIN  (:) = PALB_WALL(:)
-ELSEWHERE
+ELSE WHERE
   PTRAN_WIN(:) = PTRAN_WIN(:)
   PABS_WINSH(:) = PABS_WIN(:)                                
   PALB_WIN  (:) = 1. - PABS_WIN(:) - PTRAN_WIN(:)

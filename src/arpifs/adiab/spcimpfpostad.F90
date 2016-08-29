@@ -1,4 +1,4 @@
-SUBROUTINE SPCIMPFPOSTAD(KM,KSTA,KEND,PSPVOR,PSPDIV)
+SUBROUTINE SPCIMPFPOSTAD(YDGEOMETRY,KM,KSTA,KEND,PSPVOR,PSPDIV)
 
 !**** *SPCIMPFPOSTAD* - INCREMENT VORTICITY FOR IMPLICIT CORIOLIS CASE - ADJOINT
 
@@ -28,24 +28,26 @@ SUBROUTINE SPCIMPFPOSTAD(KM,KSTA,KEND,PSPVOR,PSPDIV)
 !     Author.
 !     -------
 !        Tomas Wilhelmsson *ECMWF*
+!        30-09-2009 Original with code extracted from spcsiad.F90
 
 !     Modifications.
 !     --------------
-!       30-09-2009 Original with code extracted from spcsiad.F90
 !       K. Yessad (Feb 2012): tests on LLDOSI in the caller; simplifications.
+!       K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NSMAX
-USE YOMDIMV  , ONLY : NFLEVL
 USE YOMCST   , ONLY : ROMEGA
-USE YOMDYN   , ONLY : TDT, RBTS2
+USE YOMDYN   , ONLY : YRDYN
+USE YOMRIP   , ONLY : YRRIP
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT)       :: YDGEOMETRY
 INTEGER(KIND=JPIM),INTENT(IN)    :: KM 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
@@ -54,11 +56,11 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPDIV(:,:)
 
 !     ------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZALPHA(0:NSMAX+1)
-REAL(KIND=JPRB) :: ZDENIM(0:NSMAX+1)
-REAL(KIND=JPRB) :: ZEPSI(0:NSMAX)
-REAL(KIND=JPRB) :: ZFPLUS(-1:NSMAX+1)
-REAL(KIND=JPRB) :: ZFMINUS(0:NSMAX+2)
+REAL(KIND=JPRB) :: ZALPHA(0:YDGEOMETRY%YRDIM%NSMAX+1)
+REAL(KIND=JPRB) :: ZDENIM(0:YDGEOMETRY%YRDIM%NSMAX+1)
+REAL(KIND=JPRB) :: ZEPSI(0:YDGEOMETRY%YRDIM%NSMAX)
+REAL(KIND=JPRB) :: ZFPLUS(-1:YDGEOMETRY%YRDIM%NSMAX+1)
+REAL(KIND=JPRB) :: ZFMINUS(0:YDGEOMETRY%YRDIM%NSMAX+2)
 
 INTEGER(KIND=JPIM) :: ILO, IN, JLEV, JN, IMSP, IRSP, JL  
 
@@ -67,6 +69,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SPCIMPFPOSTAD',0,ZHOOK_HANDLE)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(NSMAX=>YDDIM%NSMAX, &
+ & NFLEVL=>YDDIMV%NFLEVL, &
+ & RBTS2=>YRDYN%RBTS2, &
+ & TDT=>YRRIP%TDT)
 !     ------------------------------------------------------------------
 
 !*       1.    SEMI-IMPLICIT SPECTRAL COMPUTATIONS.
@@ -161,5 +168,7 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SPCIMPFPOSTAD',1,ZHOOK_HANDLE)
 END SUBROUTINE SPCIMPFPOSTAD

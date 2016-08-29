@@ -1,4 +1,4 @@
-SUBROUTINE SUPROCFP_DEP(LDFPBUF,PLA,PLO,KPROCFP)
+SUBROUTINE SUPROCFP_DEP(YDGEOMETRY,LDFPBUF,PLA,PLO,KPROCFP)
 
 !**** *SUPROCFP_DEP*  - Setup processor number - Fullpos
 
@@ -30,7 +30,7 @@ SUBROUTINE SUPROCFP_DEP(LDFPBUF,PLA,PLO,KPROCFP)
 !         ** Associate to interpolation point a model grid point, the rule is
 !            the following:
 !            - if the Gaussian/Lobatto latitude of the north-western model
-!              grid-point is between 1 and NDGLG, THEN take it.
+!              grid-point is between 1 and YRDIM%NDGLG, THEN take it.
 !            - if the Gaussian/Lobatto latitude of the north-western model
 !              grid-point is zero (Northern pole or high resolution pole),
 !              add 1 to latitude (SW point instead of NW point).
@@ -47,7 +47,7 @@ SUBROUTINE SUPROCFP_DEP(LDFPBUF,PLA,PLO,KPROCFP)
 !                 be difficult and the communication may increase ?? (Ryad. El Khatib)
 !                 Then define the processor treating the interpolation point 
 !                 (KPROCFP) as the processor treating the associated model 
-!                 grid point (IPROCGP).
+!                 grid point (NGLOBALPROC).
 !        SEE DOCUMENTATION
 
 !     EXTERNALS.
@@ -72,23 +72,23 @@ SUBROUTINE SUPROCFP_DEP(LDFPBUF,PLA,PLO,KPROCFP)
 !        G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TCSGLEG
 !        R. El Khatib 27-Sep-2013 Differentiation between interpolation grid and
 !        output grid
+!        G.Mozdzynski (Nov 2013): delete call to suprocgp, as we have already computed
+!                                 what it is doing (and far more efficiently)
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : LELAM
-USE YOMDIM   , ONLY : NDGLG    ,NDGUNG   ,NDLUNG   ,NDLUXG
 USE YOMFPG   , ONLY : NFPRGPG_DEP
-USE YOMGEM   , ONLY : NLOENG   ,R4JP     ,NGPTOTG
 USE YOMCST   , ONLY : RPI
-USE YOMLEG   , ONLY : YRCSGLEG
-USE YEMGEO   , ONLY : EDELX    ,EDELY
 
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT)    :: YDGEOMETRY
 LOGICAL           ,INTENT(IN)    :: LDFPBUF 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLA(NFPRGPG_DEP)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLO(NFPRGPG_DEP)
@@ -98,20 +98,25 @@ INTEGER(KIND=JPIM),INTENT(OUT)   :: KPROCFP(NFPRGPG_DEP)
 
 INTEGER(KIND=JPIM) :: IASGPLAG, IASGPLOG, IAXNW, IFPLANW, ILAG,&
  & IROF, IZLATG, JGLGLO, JJPG  
-INTEGER(KIND=JPIM) :: ISTAGPG(NDGLG),IPROCGP(NGPTOTG)
+INTEGER(KIND=JPIM) :: ISTAGPG(YDGEOMETRY%YRDIM%NDGLG)
 
 REAL(KIND=JPRB) :: ZFRL, ZLOO, ZLSDEPI
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 
-#include "suprocgp.intfb.h"
 #include "abor1.intfb.h"
 
-!-----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUPROCFP_DEP',0,ZHOOK_HANDLE)
-
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM, &
+  & YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP, YDCSGLEG=>YDGEOMETRY%YRCSGLEG, &
+ & YDEGEO=>YDGEOMETRY%YREGEO)
+ASSOCIATE(NDGLG=>YDDIM%NDGLG, NDGUNG=>YDDIM%NDGUNG, NDLUNG=>YDDIM%NDLUNG, &
+ & NDLUXG=>YDDIM%NDLUXG, &
+ & EDELX=>YDEGEO%EDELX, EDELY=>YDEGEO%EDELY, &
+ & NGPTOTG=>YDGEM%NGPTOTG, NLOENG=>YDGEM%NLOENG, R4JP=>YDGEM%R4JP, &
+ & NGLOBALPROC=>YDMP%NGLOBALPROC)
 !-----------------------------------------------------------------------
 
 !*     1. PRELIMINARY COMPUTATIONS
@@ -124,10 +129,6 @@ DO JGLGLO=1,NDGLG
   ISTAGPG(JGLGLO)=IROF
   IROF=IROF+NLOENG(JGLGLO)
 ENDDO
-
-!     1.2 Processor number each model point belongs
-
-CALL SUPROCGP(IPROCGP)
 
 !*     2. COMPUTE KPROCFP
 !         ---------------
@@ -151,7 +152,7 @@ IF (LDFPBUF) THEN
       IAXNW =INT(ZFRL)+NDLUNG
       IASGPLOG=MAX(NDLUNG,MIN(IAXNW,NDLUXG))
 
-      KPROCFP(JJPG)=IPROCGP(ISTAGPG(IASGPLAG)+IASGPLOG-1)
+      KPROCFP(JJPG)=NGLOBALPROC(ISTAGPG(IASGPLAG)+IASGPLOG-1)
 
     ENDDO
   ELSE
@@ -159,7 +160,7 @@ IF (LDFPBUF) THEN
 
       IZLATG=INT(R4JP*(0.5_JPRB*RPI-PLA(JJPG))+0.75_JPRB)
       ILAG  =INT(R4JP*(0.5_JPRB*RPI-PLA(JJPG))+0.75_JPRB)&
-       & +NINT(SIGN(0.5_JPRB,YRCSGLEG%RLATIG(IZLATG)-PLA(JJPG))-1.5_JPRB)  
+       & +NINT(SIGN(0.5_JPRB,YDCSGLEG%RLATIG(IZLATG)-PLA(JJPG))-1.5_JPRB)  
       ! * IFPLANW: DM-global Gaussian/Lobatto latitude number situated 
       !   immediately north of the interpolation point.
       IFPLANW=ILAG+1
@@ -173,21 +174,24 @@ IF (LDFPBUF) THEN
       IASGPLOG=INT(ZLOO*ZLSDEPI)
       IASGPLOG=IASGPLOG+NLOENG(IASGPLAG)*MAX(0,1-ABS(IASGPLOG))
 
-      KPROCFP(JJPG)=IPROCGP(ISTAGPG(IASGPLAG)+IASGPLOG-1)
+      KPROCFP(JJPG)=NGLOBALPROC(ISTAGPG(IASGPLAG)+IASGPLOG-1)
 
     ENDDO
   ENDIF
 
 ELSE
 
-  IF (SIZE(KPROCFP) /= SIZE(IPROCGP)) THEN
+  IF (SIZE(KPROCFP) /= SIZE(NGLOBALPROC)) THEN
     CALL ABOR1('SUPROCFP_DEP : INTERNAL ERROR NFPRGPG_DEP /= NGPTOTG')
   ENDIF
-  KPROCFP(:)=IPROCGP(:)
+  KPROCFP(:)=NGLOBALPROC(:)
 
 ENDIF
 
 !-----------------------------------------------------------------------
 
+
+END ASSOCIATE
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUPROCFP_DEP',1,ZHOOK_HANDLE)
 END SUBROUTINE SUPROCFP_DEP

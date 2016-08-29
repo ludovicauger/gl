@@ -1,6 +1,7 @@
 SUBROUTINE rttov_calcbt_ad( &
             & chanprof, &
             & coeffs,   &
+            & thermal,  &
             & rad,      &
             & rad_ad)
 !
@@ -65,105 +66,109 @@ SUBROUTINE rttov_calcbt_ad( &
 ! Modules used:
 ! Imported Type Definitions:
   USE rttov_types, ONLY : rttov_chanprof, rttov_coef, radiance_type
+  USE parkind1, ONLY : jplm
 !INTF_OFF
   USE rttov_const, ONLY : sensor_id_po
-  USE parkind1, ONLY : jprb
-  USE parkind1, ONLY : jpim
+  USE parkind1, ONLY : jprb, jpim
 !INTF_ON
   IMPLICIT NONE
 !subroutine arguments:
   TYPE(rttov_chanprof), INTENT(IN)    :: chanprof(:)
   TYPE(rttov_coef    ), INTENT(IN)    :: coeffs
+  LOGICAL(KIND=jplm  ), INTENT(IN)    :: thermal(size(chanprof))
   TYPE(radiance_Type ), INTENT(IN)    :: rad        ! rad%total rad%clear
   TYPE(radiance_Type ), INTENT(INOUT) :: rad_ad
 ! output rad_ad%total AND clear
 ! input  rad_ad%bt AND bt_clear
 !INTF_END
 !local variables:
-  REAL   (KIND=jprb) :: tstar, tstar1, tstar2
-  REAL   (KIND=jprb) :: tstar_ad, tstar1_ad, tstar2_ad
-  REAL   (KIND=jprb) :: radtotal , radclear
-  INTEGER(KIND=jpim) :: chan     , i, pol_id
+  REAL   (KIND=jprb) :: tstar
+  REAL   (KIND=jprb) :: tstar_ad
+  REAL   (KIND=jprb) :: radtotal, radclear
+  INTEGER(KIND=jpim) :: chan, i, pol_id
   INTEGER(KIND=jpim) :: nchannels           ! Number of radiances computed (channels used * profiles)
 !- End of header --------------------------------------------------------
   nchannels = size(chanprof)
   IF (coeffs%id_sensor /= sensor_id_po) THEN! All no polarimetric sensors
     DO i = 1, nchannels
-      chan            = chanprof(i)%chan
+      IF (thermal(i)) THEN
+        chan            = chanprof(i)%chan
 ! total radiance
 ! T star for direct model
-      tstar           = coeffs%ff_bco(chan) + coeffs%ff_bcs(chan) * rad%bt(i)
-      radtotal        = rad%total(i)
+        tstar           = coeffs%ff_bco(chan) + coeffs%ff_bcs(chan) * rad%bt(i)
+        radtotal        = rad%total(i)
 ! AD
-      tstar_ad        = rad_ad%bt(i) / coeffs%ff_bcs(chan)
-      rad_ad%total(i) =                                                                                                &
-        & coeffs%planck1(chan) * tstar ** 2 / (coeffs%planck2(chan) * radtotal * (radtotal + coeffs%planck1(chan))) *  &
-        & tstar_ad
+        tstar_ad        = rad_ad%bt(i) / coeffs%ff_bcs(chan)
+        rad_ad%total(i) = &
+          & coeffs%planck1(chan) * tstar ** 2 / &
+          & (coeffs%planck2(chan) * radtotal * (radtotal + coeffs%planck1(chan))) * tstar_ad
+
+
 ! clear radiance
 ! T star for direct model
-      tstar           = coeffs%ff_bco(chan) + coeffs%ff_bcs(chan) * rad%bt_clear(i)
-      radclear        = rad%clear(i)
+        tstar           = coeffs%ff_bco(chan) + coeffs%ff_bcs(chan) * rad%bt_clear(i)
+        radclear        = rad%clear(i)
 ! AD
-      tstar_ad        = rad_ad%bt_clear(i) / coeffs%ff_bcs(chan)
-      rad_ad%clear(i) = rad_ad%clear(i) +                                                                              &
-        & coeffs%planck1(chan) * tstar ** 2 / (coeffs%planck2(chan) * radclear * (radclear + coeffs%planck1(chan))) *  &
-        & tstar_ad
+        tstar_ad        = rad_ad%bt_clear(i) / coeffs%ff_bcs(chan)
+        rad_ad%clear(i) = &
+          & coeffs%planck1(chan) * tstar ** 2 / &
+          & (coeffs%planck2(chan) * radclear * (radclear + coeffs%planck1(chan))) * tstar_ad
+      ENDIF
     ENDDO
   ELSE! polarimetric case
 ! Add average of 1st two elements of Stokes vector to differences in
 ! 3rd/4th before conversion to BT and subtract after conversion
     DO i = 1, nchannels
-      chan   = chanprof(i)%chan
-      pol_id = coeffs%fastem_polar(chan) + 1_jpim
-      IF (pol_id == 6_jpim) THEN! 3rd element
-        tstar1             = coeffs%ff_bco(chan) + coeffs%ff_bcs(chan) * rad%bt(i)
-        tstar1             = tstar1 + coeffs%ff_bcs(chan) * 0.5_jprb * (rad%bt(i - 2) + rad%bt(i - 1))
-        tstar2             = coeffs%ff_bco(chan) + coeffs%ff_bcs(chan) * rad%bt_clear(i)
-        tstar2             = tstar2 + coeffs%ff_bcs(chan) * 0.5_jprb * (rad%bt_clear(i - 2) + rad%bt_clear(i - 1))
-        radtotal           = rad%total(i) + 0.5 * (rad%total(i - 2) + rad%total(i - 1))
-        radclear           = rad%clear(i) + 0.5 * (rad%clear(i - 2) + rad%clear(i - 1))
+      IF (thermal(i)) THEN
+        chan   = chanprof(i)%chan
+        pol_id = coeffs%fastem_polar(chan) + 1_jpim
+        IF (pol_id == 6_jpim) THEN! 3rd element
+          tstar           = coeffs%ff_bco(chan) + coeffs%ff_bcs(chan) * rad%bt(i)
+          tstar           = tstar + coeffs%ff_bcs(chan) * 0.5_jprb * (rad%bt(i - 2) + rad%bt(i - 1))
+          radtotal        = rad%total(i) + 0.5 * (rad%total(i - 2) + rad%total(i - 1))
 ! AD
-        tstar1_ad        = rad_ad%bt(i) / coeffs%ff_bcs(chan)
-        rad_ad%total(i)  =                                                                                                &
-          & coeffs%planck1(chan) * tstar1 ** 2 / (coeffs%planck2(chan) * radtotal * (radtotal + coeffs%planck1(chan))) *  &
-          & tstar1_ad
-        tstar2_ad          = rad_ad%bt_clear(i) / coeffs%ff_bcs(chan)
-        rad_ad%clear(i)    =                                                                                              &
-          & coeffs%planck1(chan) * tstar2 ** 2 / (coeffs%planck2(chan) * radclear * (radclear + coeffs%planck1(chan))) *  &
-          & tstar2_ad
-      ELSE IF (pol_id == 7_jpim) THEN! 4th element
-        tstar1             = coeffs%ff_bco(chan) + coeffs%ff_bcs(chan) * rad%bt(i)
-        tstar1             = tstar1 + coeffs%ff_bcs(chan) * 0.5_jprb * (rad%bt(i - 3) + rad%bt(i - 2))
-        tstar2             = coeffs%ff_bco(chan) + coeffs%ff_bcs(chan) * rad%bt_clear(i)
-        tstar2             = tstar2 + coeffs%ff_bcs(chan) * 0.5_jprb * (rad%bt_clear(i - 3) + rad%bt_clear(i - 2))
-        radtotal           = rad%total(i) + 0.5 * (rad%total(i - 3) + rad%total(i - 2))
-        radclear           = rad%clear(i) + 0.5 * (rad%clear(i - 3) + rad%clear(i - 2))
+          tstar_ad        = rad_ad%bt(i) / coeffs%ff_bcs(chan)
+          rad_ad%total(i) = coeffs%planck1(chan) * tstar ** 2 / &
+                           (coeffs%planck2(chan) * radtotal * (radtotal + coeffs%planck1(chan))) * tstar_ad
+
+          tstar           = coeffs%ff_bco(chan) + coeffs%ff_bcs(chan) * rad%bt_clear(i)
+          tstar           = tstar + coeffs%ff_bcs(chan) * 0.5_jprb * (rad%bt_clear(i - 2) + rad%bt_clear(i - 1))
+          radclear        = rad%clear(i) + 0.5 * (rad%clear(i - 2) + rad%clear(i - 1))
+          tstar_ad        = rad_ad%bt_clear(i) / coeffs%ff_bcs(chan)
+          rad_ad%clear(i) = coeffs%planck1(chan) * tstar ** 2 / &
+                           (coeffs%planck2(chan) * radclear * (radclear + coeffs%planck1(chan))) * tstar_ad
+        ELSE IF (pol_id == 7_jpim) THEN! 4th element
+          tstar           = coeffs%ff_bco(chan) + coeffs%ff_bcs(chan) * rad%bt(i)
+          tstar           = tstar + coeffs%ff_bcs(chan) * 0.5_jprb * (rad%bt(i - 3) + rad%bt(i - 2))
+          radtotal        = rad%total(i) + 0.5 * (rad%total(i - 3) + rad%total(i - 2))
 ! AD
-        tstar1_ad        = rad_ad%bt(i) / coeffs%ff_bcs(chan)
-        rad_ad%total(i)  =                                                                                                &
-          & coeffs%planck1(chan) * tstar1 ** 2 / (coeffs%planck2(chan) * radtotal * (radtotal + coeffs%planck1(chan))) *  &
-          & tstar1_ad
-        tstar2_ad          = rad_ad%bt_clear(i) / coeffs%ff_bcs(chan)
-        rad_ad%clear(i)    =                                                                                              &
-          & coeffs%planck1(chan) * tstar2 ** 2 / (coeffs%planck2(chan) * radclear * (radclear + coeffs%planck1(chan))) *  &
-          & tstar2_ad
-      ELSE
+          tstar_ad        = rad_ad%bt(i) / coeffs%ff_bcs(chan)
+          rad_ad%total(i) = coeffs%planck1(chan) * tstar ** 2 / &
+                           (coeffs%planck2(chan) * radtotal * (radtotal + coeffs%planck1(chan))) * tstar_ad
+
+          tstar           = coeffs%ff_bco(chan) + coeffs%ff_bcs(chan) * rad%bt_clear(i)
+          tstar           = tstar + coeffs%ff_bcs(chan) * 0.5_jprb * (rad%bt_clear(i - 3) + rad%bt_clear(i - 2))
+          radclear        = rad%clear(i) + 0.5 * (rad%clear(i - 3) + rad%clear(i - 2))
+          tstar_ad        = rad_ad%bt_clear(i) / coeffs%ff_bcs(chan)
+          rad_ad%clear(i) = coeffs%planck1(chan) * tstar ** 2 / &
+                           (coeffs%planck2(chan) * radclear * (radclear + coeffs%planck1(chan))) * tstar_ad
+        ELSE
 ! Clear+cloudy radiance
-        tstar           = coeffs%ff_bco(chan) + coeffs%ff_bcs(chan) * rad%bt(i)
-        radtotal        = rad%total(i)
+          tstar            = coeffs%ff_bco(chan) + coeffs%ff_bcs(chan) * rad%bt(i)
+          radtotal         = rad%total(i)
 ! AD
-        tstar_ad        = rad_ad%bt(i) / coeffs%ff_bcs(chan)
-        rad_ad%total(i) =                                                                                                &
-          & coeffs%planck1(chan) * tstar ** 2 / (coeffs%planck2(chan) * radtotal * (radtotal + coeffs%planck1(chan))) *  &
-          & tstar_ad
+          tstar_ad         = rad_ad%bt(i) / coeffs%ff_bcs(chan)
+          rad_ad%total(i)  = coeffs%planck1(chan) * tstar ** 2 / &
+                            (coeffs%planck2(chan) * radtotal * (radtotal + coeffs%planck1(chan))) * tstar_ad
+
 !clear radiance
-        tstar           = coeffs%ff_bco(chan) + coeffs%ff_bcs(chan) * rad%bt_clear(i)
-        radclear        = rad%clear(i)
+          tstar            = coeffs%ff_bco(chan) + coeffs%ff_bcs(chan) * rad%bt_clear(i)
+          radclear         = rad%clear(i)
 ! AD
-        tstar_ad        = rad_ad%bt_clear(i) / coeffs%ff_bcs(chan)
-        rad_ad%clear(i) =                                                                                                &
-          & coeffs%planck1(chan) * tstar ** 2 / (coeffs%planck2(chan) * radclear * (radclear + coeffs%planck1(chan))) *  &
-          & tstar_ad
+          tstar_ad         = rad_ad%bt_clear(i) / coeffs%ff_bcs(chan)
+          rad_ad%clear(i)  = coeffs%planck1(chan) * tstar ** 2 / &
+                            (coeffs%planck2(chan) * radclear * (radclear + coeffs%planck1(chan))) * tstar_ad
+        ENDIF
       ENDIF
     ENDDO
   ENDIF

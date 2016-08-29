@@ -3,7 +3,8 @@ SUBROUTINE rttov_write_ascii_scaercoef( &
             & coef,          &
             & coef_scatt_ir, &
             & optp,          &
-            & file_id)
+            & file_id,       &
+            & verbose)
 ! Description:
 ! write on unit file_id the coef structure.
 ! If lbinary is false or not present the file is assumed as
@@ -38,7 +39,7 @@ SUBROUTINE rttov_write_ascii_scaercoef( &
 !  1.5       19/02/2008  Another update for RTTOV-9 for inc_top (R Saunders)
 !  1.6       27/06/2008  Introduced the case where no channels are available for
 !                        the phase function in the solar range (M. Matricardi)
-!  1.7       06/03/2009  Conditionals depending on coef % id_comp_lvl == 9
+!  1.7       06/03/2009  Conditionals depending on coef%id_comp_lvl == 9
 !                        extended to >= 9 (P. Rayer)
 !  1.8       02/12/2009  Introduced principal component capability. Marco Matricardi. ECMWF
 !
@@ -56,22 +57,7 @@ SUBROUTINE rttov_write_ascii_scaercoef( &
 #include "throw.h"
 ! Imported Type Definitions:
   USE rttov_types, ONLY : rttov_coef, rttov_optpar_ir, rttov_coef_scatt_ir
-  USE parkind1, ONLY : jpim
-!INTF_OFF
-  USE rttov_const, ONLY :  &
-       & rttov_magic_string, &
-       & rttov_magic_number, &
-       & gas_id_mixed,       &
-       & gas_id_watervapour, &
-       & gas_id_ozone,       &
-       & gas_id_wvcont,      &
-       & gas_id_co2,         &
-       & gas_id_n2o,         &
-       & gas_id_co,          &
-       & gas_id_ch4,         &
-       & gas_name,           &
-       & gas_unit_name
-!INTF_ON
+  USE parkind1, ONLY : jpim, jplm
   IMPLICIT NONE
 ! subroutine arguments
 ! scalar arguments with intent(in):
@@ -79,19 +65,39 @@ SUBROUTINE rttov_write_ascii_scaercoef( &
   TYPE(rttov_coef         ), INTENT(IN)              :: coef         ! coefficients
   TYPE(rttov_optpar_ir    ), INTENT(IN)              :: optp
   TYPE(rttov_coef_scatt_ir), INTENT(IN)              :: coef_scatt_ir
+  LOGICAL(KIND=jplm)       , INTENT(IN), OPTIONAL    :: verbose      ! print out information messages or not
 ! scalar arguments with intent(in):
   INTEGER(KIND=jpim)       , INTENT(OUT)             :: err          ! return code
 !INTF_END
+#include "rttov_errorreport.intfb.h"
 ! local scalars
   INTEGER(KIND=jpim)  :: i, n, nrh
+  INTEGER(KIND=jpim)  :: aer_pha_ioff, aer_pha_chn
+  LOGICAL(KIND=jplm)  :: lverbose
   CHARACTER(LEN = 32) :: section
   CHARACTER(LEN = 80) :: errMessage
 !- End of header --------------------------------------------------------
   TRY
+  IF (PRESENT(verbose)) THEN
+    lverbose = verbose
+  ELSE
+    lverbose = .TRUE._jplm
+  END IF
+
+  ! Ensure we don't write out phase functions unnecessarily
+  IF (ALL(coef%ss_val_chn(:) == 0)) THEN
+    aer_pha_ioff = 0
+    aer_pha_chn  = 0
+  ELSE
+    aer_pha_ioff = coef_scatt_ir%fmv_aer_pha_ioff
+    aer_pha_chn  = coef_scatt_ir%fmv_aer_pha_chn
+  ENDIF
 
 !ASCII file
-  WRITE (errMessage, '( "write coefficient to file_id ", i2, " in ASCII format")')file_id
-  INFO(errMessage)
+  IF (lverbose) THEN
+    WRITE (errMessage, '( "write coefficient to file_id ", i2, " in ASCII format")')file_id
+    INFO(errMessage)
+  END IF
   WRITE (file_id, '(a)', iostat=err)' ! RTTOV coefficient file '//Trim(coef%id_Common_name)
 
   THROW(err.ne.0)
@@ -121,15 +127,20 @@ SUBROUTINE rttov_write_ascii_scaercoef( &
   THROW(err.ne.0)
 
   WRITE(file_id,'(1x,i8,t20,a)')                                                 &
-      & coef_scatt_ir % fmv_aer_chn,                                              &
+      & coef_scatt_ir%fmv_aer_chn,                                              &
       & '! number of channels for which optical parameters are stored',           &
-      & coef_scatt_ir % fmv_aer_pha_chn,                                          &
+      & aer_pha_chn,                                          &
       & '! Number of channels for which phase function values are stored',        &
-      & coef_scatt_ir%fmv_aer_pha_ioff,                                           &
-      & '! index of first channel for which phase function values are available', &
-      & coef_scatt_ir % fmv_aer_comp,                                             &
+      & aer_pha_ioff,                                           &
+      & '! index of first channel for which phase function values are available'
+  IF (aer_pha_ioff == 0 .AND. aer_pha_chn > 0) THEN
+    WRITE(file_id,'(1x,a)') '! Channel list for which phase function values are available'
+    WRITE(file_id,'(10i6)') coef_scatt_ir%aer_pha_chanlist(1:aer_pha_chn)
+  ENDIF
+  WRITE(file_id,'(1x,i8,t20,a)')                                                 &
+      & coef_scatt_ir%fmv_aer_comp,                                             &
       & '! number of aerosols components',                                        &
-      & coef_scatt_ir % fmv_aer_ph,                                               &
+      & coef_scatt_ir%fmv_aer_ph,                                               &
       & '! number of angles for phase function'
 
 
@@ -141,7 +152,11 @@ SUBROUTINE rttov_write_ascii_scaercoef( &
 
 
   DO n = 1, coef_scatt_ir%fmv_aer_comp
-    WRITE (file_id, '(a)', iostat=err)' aerosol ! default name for rttov_writecoef'
+    IF (LEN_TRIM(coef_scatt_ir%fmv_aer_comp_name(n)) > 0) THEN
+      WRITE (file_id, '(a5)', iostat=err)TRIM(coef_scatt_ir%fmv_aer_comp_name(n))
+    ELSE
+      WRITE (file_id, '(a)', iostat=err)' aerosol ! default name for rttov_writecoef'
+    ENDIF
 
     THROW(err.ne.0)
 
@@ -176,7 +191,12 @@ SUBROUTINE rttov_write_ascii_scaercoef( &
 
       THROW(err.ne.0)
 
-      WRITE (file_id, '(a)', iostat=err)' aerosol ! default name for rttov_writecoef'
+      IF (LEN_TRIM(coef_scatt_ir%fmv_aer_comp_name(n)) > 0) THEN
+        WRITE (file_id, '(a5,i2.2)', iostat=err)TRIM(coef_scatt_ir%fmv_aer_comp_name(n)), &
+                                                INT(optp%optpaer(n)%fmv_aer_rh_val(nrh))
+      ELSE
+        WRITE (file_id, '(a)', iostat=err)' aerosol ! default name for rttov_writecoef'
+      ENDIF
 
       THROW(err.ne.0)
 
@@ -192,12 +212,12 @@ SUBROUTINE rttov_write_ascii_scaercoef( &
 
       THROW(err.ne.0)
 
-!Write( file_id, '(5e16.8)' ) ((optp%optpaer(n) % pha(i,nrh,j),&
-!& j = 1,coef_scatt_ir % fmv_aer_ph ),i=1,coef_scatt_ir % fmv_aer_pha_chn)
+!Write( file_id, '(5e16.8)' ) ((optp%optpaer(n)%pha(i,nrh,j),&
+!& j = 1,coef_scatt_ir%fmv_aer_ph ),i=1,aer_pha_chn)
 
-      IF (coef_scatt_ir%fmv_aer_pha_chn > 0) THEN
+      IF (aer_pha_chn > 0) THEN
 
-        DO i = 1, coef_scatt_ir%fmv_aer_pha_chn
+        DO i = 1, aer_pha_chn
           WRITE (file_id, '(5e16.8)', iostat=err)optp%optpaer(n)%pha(i, nrh, :)
 
           THROW(err.ne.0)
@@ -210,6 +230,6 @@ SUBROUTINE rttov_write_ascii_scaercoef( &
 
   ENDDO
 
-  INFO("end of write coefficient")
+  IF (lverbose) INFO("end of write coefficient")
   CATCH
 END SUBROUTINE 

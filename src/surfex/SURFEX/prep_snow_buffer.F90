@@ -1,5 +1,6 @@
 !     #########
-SUBROUTINE PREP_SNOW_BUFFER(HPROGRAM,HSURF,KLUOUT,PFIELD)
+SUBROUTINE PREP_SNOW_BUFFER (IG, U, &
+                             HPROGRAM,HSURF,KLUOUT,KLAYER,PFIELD)
 !     #################################################################################
 !
 !!****  *PREP_SNOW_BUFFER* - prepares snow field from operational BUFFER
@@ -24,27 +25,32 @@ SUBROUTINE PREP_SNOW_BUFFER(HPROGRAM,HSURF,KLUOUT,PFIELD)
 !!------------------------------------------------------------------
 !
 !
+USE MODD_ISBA_GRID_n, ONLY : ISBA_GRID_t
+USE MODD_SURF_ATM_n, ONLY : SURF_ATM_t
+!
+USE MODE_SNOW3L
+!
 USE MODE_READ_BUFFER
 !
 USE MODD_TYPE_DATE_SURF
 !
 USE MODI_PREP_BUFFER_GRID
 USE MODI_SNOW_T_WLIQ_TO_HEAT
+#ifdef SFX_ARO
 USE MODI_OI_HOR_EXTRAPOL_SURF
+#endif
 USE MODI_PACK_SAME_RANK
 USE MODI_UNPACK_SAME_RANK
 USE MODI_ABOR1_SFX
 !
-USE MODD_SURF_ATM_n,     ONLY : NR_NATURE,NSIZE_NATURE
 USE MODD_PREP,           ONLY : CINTERP_TYPE
-USE MODD_PREP_ISBA,      ONLY : LEXTRAP_SN, NDIM_EXTRAP
+USE MODD_PREP_ISBA,      ONLY : LEXTRAP_SN
 USE MODD_PREP_SNOW,      ONLY : XGRID_SNOW
 USE MODD_DATA_COVER_PAR, ONLY : NVEGTYPE
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODD_GRID_BUFFER,    ONLY : NNI
 USE MODD_SNOW_PAR,       ONLY : XANSMIN, XANSMAX, XRHOSMAX
 USE MODD_CSTS,           ONLY : XTT
-USE MODD_ISBA_GRID_n,    ONLY : XLAT, XLON
 !
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -54,9 +60,14 @@ IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
 !
+!
+TYPE(ISBA_GRID_t), INTENT(INOUT) :: IG
+TYPE(SURF_ATM_t), INTENT(INOUT) :: U
+!
 CHARACTER(LEN=6),   INTENT(IN)   :: HPROGRAM  ! program calling surf. schemes
 CHARACTER(LEN=10),  INTENT(IN)   :: HSURF     ! type of field
 INTEGER,            INTENT(IN)   :: KLUOUT    ! logical unit of output listing
+INTEGER,            INTENT(IN)  :: KLAYER        ! Number of layer of output snow scheme
 REAL,DIMENSION(:,:,:), POINTER   :: PFIELD    ! field to interpolate horizontally
 !
 !*      0.2    declarations of local variables
@@ -74,6 +85,7 @@ REAL,ALLOCATABLE,DIMENSION(:)    :: ZFIELD_EP_IN
 REAL,ALLOCATABLE,DIMENSION(:)    :: ZLSM_NATURE
 LOGICAL,ALLOCATABLE,DIMENSION(:) :: OINTERP
 INTEGER                          :: II
+INTEGER,PARAMETER                :: IDIM2=10
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------------
@@ -92,7 +104,9 @@ CALL PREP_BUFFER_GRID(KLUOUT,YINMODEL,TZTIME_BUFFER)
 IF (HSURF(7:8)=='RO') THEN
   ! 
   SELECT CASE(HSURF(1:3))
-    CASE('DEP','ALB','WWW')
+    CASE('DEP')
+      ALLOCATE(PFIELD(NNI,KLAYER,1))
+    CASE('ALB','WWW')
       ALLOCATE(PFIELD(NNI,1,1))
     CASE('HEA','RHO')
       ALLOCATE(PFIELD(NNI,SIZE(XGRID_SNOW),1))
@@ -114,30 +128,30 @@ ELSE
   CASE('WWW')
      CALL READ_BUFFER_SNOW_VEG(KLUOUT,YINMODEL,ZFIELD1D)
      IF ( LEXTRAP_SN ) THEN
-       IF ( SIZE(NR_NATURE) /= NSIZE_NATURE ) THEN
+       IF ( SIZE(U%NR_NATURE) /= U%NSIZE_NATURE ) THEN
          CALL ABOR1_SFX('ABORT: PREP_ISBA_BUFFER - DIFFERENT SIZES')
        ELSE
          ! Allocate working arrays
-         ALLOCATE(ZFIELD_EP(NSIZE_NATURE))
-         ALLOCATE(ZFIELD_EP_IN(NSIZE_NATURE))
-         ALLOCATE(OINTERP(NSIZE_NATURE))
-         ALLOCATE(ZLSM_NATURE(NSIZE_NATURE))
+         ALLOCATE(ZFIELD_EP(U%NSIZE_NATURE))
+         ALLOCATE(ZFIELD_EP_IN(U%NSIZE_NATURE))
+         ALLOCATE(OINTERP(U%NSIZE_NATURE))
+         ALLOCATE(ZLSM_NATURE(U%NSIZE_NATURE))
 
          ! Read LSM
          CALL READ_BUFFER_LAND_MASK(KLUOUT,YINMODEL,ZLSM)
 
          ! Pack nature points to reduce dimension to nsize_nature
-         CALL PACK_SAME_RANK(NR_NATURE,ZLSM,ZLSM_NATURE)
+         CALL PACK_SAME_RANK(U%NR_NATURE,ZLSM,ZLSM_NATURE)
 
          ! Do extrapolation
          WRITE(KLUOUT,*) 'Extrapolating WWW from nearest land point in points where LSM < 0.5.'
 
          ! Pack nature points to reduce dimension
-         CALL PACK_SAME_RANK(NR_NATURE,ZFIELD1D(:),ZFIELD_EP(:))
+         CALL PACK_SAME_RANK(U%NR_NATURE,ZFIELD1D(:),ZFIELD_EP(:))
 
          ! Set values to be extrapolated
          OINTERP=.FALSE.
-         DO II=1,NSIZE_NATURE
+         DO II=1,U%NSIZE_NATURE
            IF ( ZLSM_NATURE(II) < 0.5 ) THEN
              OINTERP(II)  = .TRUE.
              ZFIELD_EP(II) = XUNDEF
@@ -145,11 +159,12 @@ ELSE
          ENDDO
 
          ZFIELD_EP_IN(:) = ZFIELD_EP
-         CALL OI_HOR_EXTRAPOL_SURF(NSIZE_NATURE,XLAT,XLON,ZFIELD_EP_IN(:),XLAT,XLON, &
-              & ZFIELD_EP(:),OINTERP,NDIM2=NDIM_EXTRAP)
+#ifdef SFX_ARO
+         CALL OI_HOR_EXTRAPOL_SURF(U%NSIZE_NATURE,IG%XLAT,IG%XLON,ZFIELD_EP_IN(:),IG%XLAT,IG%XLON,ZFIELD_EP(:),OINTERP,NDIM2=IDIM2)
+#endif
 
          ! Unpack to full rank
-         CALL UNPACK_SAME_RANK(NR_NATURE,ZFIELD_EP(:),ZFIELD1D(:))
+         CALL UNPACK_SAME_RANK(U%NR_NATURE,ZFIELD_EP(:),ZFIELD1D(:))
          DEALLOCATE(ZFIELD_EP)
          DEALLOCATE(ZFIELD_EP_IN)
          DEALLOCATE(ZLSM_NATURE)
@@ -165,34 +180,34 @@ ELSE
      DEALLOCATE(ZFIELD1D)
 !
 !
-!*      3.2    Total snow depth (m)
+!*      3.2    Total snow depth (m) to snow layers ticknesses (m)
 !
   CASE('DEP')
      CALL READ_BUFFER_SNOW_VEG_DEPTH(KLUOUT,YINMODEL,ZFIELD1D)
      IF ( LEXTRAP_SN ) THEN
-       IF ( SIZE(NR_NATURE) /= NSIZE_NATURE ) THEN
+       IF ( SIZE(U%NR_NATURE) /= U%NSIZE_NATURE ) THEN
          CALL ABOR1_SFX('ABORT: PREP_ISBA_BUFFER - DIFFERENT SIZES')
        ELSE
          ! Allocate working arrays
-         ALLOCATE(ZFIELD_EP(NSIZE_NATURE))
-         ALLOCATE(ZFIELD_EP_IN(NSIZE_NATURE))
-         ALLOCATE(OINTERP(NSIZE_NATURE))
-         ALLOCATE(ZLSM_NATURE(NSIZE_NATURE))
+         ALLOCATE(ZFIELD_EP(U%NSIZE_NATURE))
+         ALLOCATE(ZFIELD_EP_IN(U%NSIZE_NATURE))
+         ALLOCATE(OINTERP(U%NSIZE_NATURE))
+         ALLOCATE(ZLSM_NATURE(U%NSIZE_NATURE))
 
          ! Read LSM
          CALL READ_BUFFER_LAND_MASK(KLUOUT,YINMODEL,ZLSM)
 
          ! Pack nature points to reduce dimension to nsize_nature
-         CALL PACK_SAME_RANK(NR_NATURE,ZLSM,ZLSM_NATURE)
+         CALL PACK_SAME_RANK(U%NR_NATURE,ZLSM,ZLSM_NATURE)
 
          ! Do extrapolation
          WRITE(KLUOUT,*) 'Extrapolating DEP from nearest land point in points where LSM < 0.5.'
 
          ! Pack nature points to reduce dimension
-         CALL PACK_SAME_RANK(NR_NATURE,ZFIELD1D(:),ZFIELD_EP(:))
+         CALL PACK_SAME_RANK(U%NR_NATURE,ZFIELD1D(:),ZFIELD_EP(:))
          ! Set values to be extrapolated
          OINTERP=.FALSE.
-         DO II=1,NSIZE_NATURE
+         DO II=1,U%NSIZE_NATURE
            IF ( ZLSM_NATURE(II) < 0.5 ) THEN
              OINTERP(II)  = .TRUE.
              ZFIELD_EP(II) = XUNDEF
@@ -200,11 +215,12 @@ ELSE
          ENDDO
 
          ZFIELD_EP_IN(:) = ZFIELD_EP
-         CALL OI_HOR_EXTRAPOL_SURF(NSIZE_NATURE,XLAT,XLON,ZFIELD_EP_IN(:),XLAT,XLON, &
-              & ZFIELD_EP(:),OINTERP,NDIM2=NDIM_EXTRAP)
+#ifdef SFX_ARO
+         CALL OI_HOR_EXTRAPOL_SURF(U%NSIZE_NATURE,IG%XLAT,IG%XLON,ZFIELD_EP_IN(:),IG%XLAT,IG%XLON,ZFIELD_EP(:),OINTERP,NDIM2=IDIM2)
+#endif
        
          ! Unpack to full rank
-         CALL UNPACK_SAME_RANK(NR_NATURE,ZFIELD_EP(:),ZFIELD1D(:))
+         CALL UNPACK_SAME_RANK(U%NR_NATURE,ZFIELD_EP(:),ZFIELD1D(:))
          DEALLOCATE(ZFIELD_EP)
          DEALLOCATE(ZFIELD_EP_IN)
          DEALLOCATE(ZLSM_NATURE)
@@ -213,9 +229,9 @@ ELSE
      ENDIF
 
      !
-     ALLOCATE(PFIELD(NNI,1,NVEGTYPE))
+     ALLOCATE(PFIELD(NNI,KLAYER,NVEGTYPE))
      DO JVEGTYPE=1,NVEGTYPE
-       PFIELD(:,1,JVEGTYPE)=ZFIELD1D(:)
+        CALL SNOW3LGRID(PFIELD(:,:,JVEGTYPE),ZFIELD1D(:))
      END DO
      DEALLOCATE(ZFIELD1D)
 !

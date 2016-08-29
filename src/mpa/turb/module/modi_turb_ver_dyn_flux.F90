@@ -14,9 +14,9 @@ INTERFACE
                       PRHODJ,                                       &
                       PCDUEFF,PTAU11M,PTAU12M,PTAU33M,              &
                       PTHLM,PRM,PSVM,PUM,PVM,PWM,PUSLOPEM,PVSLOPEM, &
-                      PTKEM,PLM,PWU,PWV,                            &
+                      PTKEM,PLM,MFMOIST,PWU,PWV,                    &
                       PRUS,PRVS,PRWS,                               &
-                      PDP,PTP,MFMOIST                                )
+                      PDP,PTP                                )
 !
 !
 INTEGER,                INTENT(IN)   :: KKA           !near ground array index  

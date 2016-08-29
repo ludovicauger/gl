@@ -1,4 +1,4 @@
-      SUBROUTINE rtoi(real_v, int_v, n)
+      SUBROUTINE RTOI(REAL_V, INT_V, N)
 !
 !**** SUBROUTINE rtoi - To convert from 64-bit REAL to INTEGER
 !
@@ -21,17 +21,17 @@
 !-----------------------------------------------------------------------
 !
       USE PARKIND1, ONLY : JPIM
-      implicit none
-      INTEGER(KIND=JPIM) :: n
+      IMPLICIT NONE
+      INTEGER(KIND=JPIM) :: N
 !-- The following MUST be 64-bit REALs [i.e. REAL(8) on Fortran-90]
-      REAL(KIND=8) :: real_v(n)
-      INTEGER(KIND=JPIM) :: int_v(n)
-      INTEGER(KIND=JPIM) :: i
+      REAL(KIND=8) :: REAL_V(N)
+      INTEGER(KIND=JPIM) :: INT_V(N)
+      INTEGER(KIND=JPIM) :: I
 
-      do i=1,n
+      DO I=1,N
 !J       int_v(i) = min(max(-2147483647,int(real_v(i))),2147483647)
-        int_v(i)=int(min(max(-2000000000.0_8,real_v(i)),2000000000.0_8))
-      enddo
+        INT_V(I)=INT(MIN(MAX(-2000000000.0_8,REAL_V(I)),2000000000.0_8))
+      ENDDO
 
-      return
-      ENDSUBROUTINE rtoi
+      RETURN
+      ENDSUBROUTINE RTOI

@@ -92,6 +92,17 @@ module EE_CFI_Datatypes
   !  16-Feb-2012 J. de Kloe change c_bytelen_* parameters to default integer
   !  14-Mar-2012 J. de Kloe add an extra safety check on missing dates
   !                         in Get_Date_from_DateTime
+  !  10-Feb-2012 J. de Kloe adapt interface statements to F90 standard
+  !  28-Feb-2014 J. de Kloe adapt to rename in directbinaryio
+  !  08-Apr-2014 J. de Kloe adapt to rename in directbinaryio
+  !  11-Mar-2015 J. de Kloe update end-of-mission xml datetime constant
+  !                         and add exception for start-of-mission xml
+  !                         datetime constant.
+  !  08-Jun-2015 J. de Kloe introduce an existing 1970 date as missing datetime
+  !  09-Jun-2015 J. de Kloe add tagname to Convert_XML_to_*_DateTime calls
+  !  10-Jun-2015 J. de Kloe adapt to end-of-mission date handling
+  !  08-Jul-2015 J. de Kloe update some datetime constants
+  !  09-Jul-2015 J. de Kloe implement function Compare_DateTimes
   !
   !  #]
   !  #[ Modules used
@@ -103,8 +114,8 @@ module EE_CFI_Datatypes
   ! calls to c/c++ routines.
   USE DirectBinaryIO, only: &
        DirectBinaryIO_fileunit_type, &
-       write_SpareBytes_to_bin_file  => write_zero_bytes_bin_file, &
-       read_SpareBytes_from_bin_file => read_zero_bytes_bin_file,  &
+       write_SpareBytes_to_bin_file  => write_spare_bytes_to_bin_file, &
+       read_SpareBytes_from_bin_file => read_spare_bytes_from_bin_file,  &
        write_Boolean_to_bin_file     => write_logical1_to_bin_file, &
        read_Boolean_from_bin_file    => read_logical1_from_bin_file, &
        write_IntAc_to_bin_file   => write_int1_to_bin_file,      &
@@ -144,7 +155,7 @@ module EE_CFI_Datatypes
                       is_NaN, is_PosInf, is_NegInf
 
   USE ErrorHandler, only: no_error, error_reading_file, error_writing_file, &
-                          error_programming, &
+                          error_programming, error_xml, &
                           error_numerics_NaN_detected, &
                           error_numerics_Inf_detected
   USE DateTimeMod, only: date_type, init_date, print_date, set_date, &
@@ -154,7 +165,7 @@ module EE_CFI_Datatypes
                          convert_real_to_time, convert_time_to_real, &
                          get_current_date_time, time2string, date2string,&
                          time2string_sep, date2string_sep, test_time, &
-                         test_date, increment_datetime, &
+                         test_date, increment_datetime, end_of_mission, &
                          set_date_to_missing, set_time_to_missing
   USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
   !  #]
@@ -306,26 +317,24 @@ module EE_CFI_Datatypes
   ! use these missing strings to fill missing fields in our files, rather 
   ! than "[missing]" to prevent complaints from ESA that we are using
   ! "invalid" strings that they cannot parse with their validation tools
-  character(len=*), parameter :: missing_DateTime_XML = ""
-!      "UTC=1970-01-01T00:00:00.000000"
+  character(len=*), parameter :: missing_DateTime_XML = &
+       "UTC=1970-01-01T00:00:00.000000"
+  character(len=*), parameter :: missing_DateTime_FH_XML = &
+       "UTC=1970-01-01T00:00:00"
   character(len=*), parameter :: missing_DateTime_KVT = &
-       "                           "
-!      "01-JAN-1970 00:00:00.000000"
+       "01-JAN-1970 00:00:00.000000"
 
   ! Special codes for start and end of mission
-  ! See L1B IODD v1.10 addition, AE-TN-DoRIT-L1B_003-21102008
-  ! by Dorit Huber, page 20, table 3-3.
-  ! NOTE: these codes are only allowed in the Validity_Start
-  !       and Validity_Stop fields of the fixed header.
-  !       This field is not present in the KVT or binary parts
-  !       of our DBL files, so the conversion functions do not
-  !       have to take this into account.
-  !       However these fields are checked by the TestDateTime routine,
-  !       so this one will test for these exceptions
-  character(len=*), parameter :: DateTime_StartOfMission_XML = &
+  ! see AE-IPF-197 for end-of-mission
+  ! start-of-mission seems no longer needed.
+  character(len=*), parameter :: DateTime_StartOfMission_FH_XML = &
                                  "UTC=0000-00-00T00:00:00"
+  character(len=*), parameter :: DateTime_EndOfMission_FH_XML = &
+                                 "UTC=9999-12-31T23:59:59"
+  character(len=*), parameter :: DateTime_StartOfMission_XML = &
+                                 "UTC=0000-00-00T00:00:00.000000"
   character(len=*), parameter :: DateTime_EndOfMission_XML = &
-                                 "UTC=9999-99-99T99:99:99"
+                                 "UTC=9999-12-31T23:59:59.999999"
 
   integer, parameter :: c_bytelen_DateTime = &
        c_bytelen_IntAl + 2*c_bytelen_IntAul ! = 3*4=12
@@ -449,15 +458,15 @@ module EE_CFI_Datatypes
   INTERFACE ee_bit_set
      module procedure ee_bit_set_IntAuc, & !  8-bit version
                       ee_bit_set_IntAus    ! 16-bit version
-  END INTERFACE ee_bit_set
+  END INTERFACE
   INTERFACE ee_bit_clear
      module procedure ee_bit_clear_IntAuc, & !  8-bit version
                       ee_bit_clear_IntAus    ! 16-bit version
-  END INTERFACE ee_bit_clear
+  END INTERFACE
   INTERFACE ee_bit_test
      module procedure ee_bit_test_IntAuc, & !  8-bit version
                       ee_bit_test_IntAus    ! 16-bit version
-  END INTERFACE ee_bit_test
+  END INTERFACE
   !  #]
   !  #[ Module interface
   ! all is public for the moment
@@ -2570,6 +2579,28 @@ contains
 
   end function get_time_difference
     !  #]
+  function Compare_DateTimes(datetime1,datetime2,delta) result(equal)
+    !  #[
+    TYPE(DateTimeType),  intent(in) :: datetime1
+    TYPE(DateTimeType),  intent(in) :: datetime2
+    real(r8_), optional, intent(in) :: delta ! [s]
+    logical                         :: equal ! result
+
+    ! local variables
+    real(FAdoxy) :: delta_value, time_difference
+
+    ! use a default delta of 1 microsecond to account
+    ! for rounding differeces
+    delta_value = 1.e-6_r8_
+    if (present(delta)) delta_value = delta
+
+    time_difference = get_time_difference(datetime1,datetime2)
+
+    equal = .true.
+    if (abs(time_difference) .gt. delta_value) equal=.false.
+    
+  end function Compare_DateTimes
+    !  #]
   function DateTime_1_after_or_eq_2(datetime1,datetime2) &
                                     result(one_after_or_eq_two)
     !  #[
@@ -3190,9 +3221,10 @@ contains
 
   end function Convert_KVT_to_Num_DateTime
     !  #]
-  function Convert_XML_to_Num_DateTime(DateTime_XML) result(DateTime)
+  function Convert_XML_to_Num_DateTime(DateTime_XML, tagname) result(DateTime)
     !  #[
     character(len=maxlen_DateTime_XML), intent(in) :: DateTime_XML
+    character(len=*),                   intent(in) :: tagname
     TYPE(DateTimeType)                             :: DateTime ! result
 
     ! local variables
@@ -3216,11 +3248,11 @@ contains
     call init_time(time)
 
     ! return when datetime is missing
-    ! note that the xml missing indicator currently is just an empty
-    ! string, so having the old or the new format does not make
-    ! any difference here.
-    IF (trim(DateTime_XML) .eq. trim(missing_DateTime_XML)) return
+    if (trim(DateTime_XML) .eq. trim(missing_DateTime_XML)) return
 
+    ! return on StartOfMission code
+    if (trim(DateTime_XML) .eq. trim(DateTime_StartOfMission_XML)) return
+    
     ! allow empty DateTime fields (which need no conversion!)
     ! this will happen a lot during development of the L2BP
     !IF (len_trim(DateTime_XML) .eq. 0) return
@@ -3279,53 +3311,59 @@ contains
 111 continue
 
     ! Verify numerical values
-    if ( (date%day .lt. 1 ) .or. &
-         (date%day .gt. 31)    ) then
-       print *,"Error in Convert_XML_to_Num_DateTime:"
-       print *,"Invalid day number detected: ",date%day
-       CorrectFormat = .false.
-    end if
-    if ( (date%month .lt. 1 ) .or. &
-         (date%month .gt. 12)    ) then
-       print *,"Error in Convert_XML_to_Num_DateTime:"
-       print *,"Invalid month number detected: ",date%month
-       CorrectFormat = .false.
-    end if
-    if ( (date%year .lt. 1900 ) .or. &
-         (date%year .gt. 2100)    ) then
-       print *,"Error in Convert_XML_to_Num_DateTime:"
-       print *,"Unsupported year number detected: ",date%year
-       CorrectFormat = .false.
+
+    ! ensure end-of-mission code 31-12-9999 is accepted
+    if (.not. end_of_mission(date)) then
+       if ( (date%day .lt. 1 ) .or. &
+            (date%day .gt. 31)    ) then
+          call logmsg(log_error,"Error in Convert_XML_to_Num_DateTime: "//&
+               "Invalid day number detected: "//trim(Day))
+          CorrectFormat = .false.
+       end if
+       if ( (date%month .lt. 1 ) .or. &
+            (date%month .gt. 12)    ) then
+          call logmsg(log_error,"Error in Convert_XML_to_Num_DateTime: "//&
+               "Invalid month number detected: "//trim(Month_XML))
+          CorrectFormat = .false.
+       end if
+       if ( (date%year .lt. 1900 ) .or. &
+            (date%year .gt. 2100)    ) then
+          call logmsg(log_error,"Error in Convert_XML_to_Num_DateTime: "//&
+               "Unsupported year number detected: "//trim(Year))
+          CorrectFormat = .false.
+       end if
     end if
 
     if ( (time%hour .lt. 0 ) .or. &
          (time%hour .gt. 23)    ) then
-       print *,"Error in Convert_XML_to_Num_DateTime:"
-       print *,"Invalid hour value detected: ",time%hour
+       call logmsg(log_error,"Error in Convert_XML_to_Num_DateTime: "//&
+            "Invalid hour value detected: "//trim(Hour))
        CorrectFormat = .false.
     end if
     if ( (time%minute .lt. 0 ) .or. &
          (time%minute .gt. 59)    ) then
-       print *,"Error in Convert_XML_to_Num_DateTime:"
-       print *,"Invalid minute value detected: ",time%minute
+       call logmsg(log_error,"Error in Convert_XML_to_Num_DateTime: "//&
+            "Invalid minute value detected: "//trim(Minute))
        CorrectFormat = .false.
     end if
     ! allow the second count to reach 61 to allow for leap seconds
     if ( (time%second .lt. 0._r8_ ) .or. &
          (time%second .gt. 61._r8_)    ) then
-       print *,"REALACC(12)"
-       print *,"Error in Convert_XML_to_Num_DateTime:"
-       print *,"Invalid second value detected: ",time%second
-       print *,"ENDREALACC"
+       call logmsg(log_error,"Error in Convert_XML_to_Num_DateTime: "//&
+            "Invalid second value detected: "//trim(Seconds_XML),&
+            realacc_precision=12)
        CorrectFormat = .false.
     end if
 
     IF (.not. CorrectFormat) THEN
-       print *,"ERROR in Convert_XML_to_Num_DateTime()"
-       print *,"Could not interpret XML DateTime string, since it does"
-       print *,"not conform to the definition: "//&
-               "<UTC=YYYY-MM-DDTHH:MM:SS.UUUUUU>"
-       print *,"DateTime_XML = ",trim(DateTime_XML)
+       call logmsg(log_error,"ERROR in Convert_XML_to_Num_DateTime(): "//&
+            "Could not interpret XML DateTime string, since it does "//&
+            "not conform to the definition: "//&
+            "<UTC=YYYY-MM-DDTHH:MM:SS.UUUUUU>. "//&
+            "DateTime_XML = ["//trim(DateTime_XML)//"] "//&
+            "The problem occurred in xml tag: "//trim(tagname),&
+            SignalFatalError=.true.,&
+            FatalError=error_xml)
        ! leave the DateTime value missing
        return
     END IF
@@ -3443,16 +3481,18 @@ contains
 
   end function Convert_KVT_to_XML_DateTime
     !  #]
-  function Convert_XML_to_KVT_DateTime(DateTime_XML) result(DateTime_KVT)
+  function Convert_XML_to_KVT_DateTime(DateTime_XML, tagname) &
+       result(DateTime_KVT)
     !  #[
     character(len=maxlen_DateTime_XML), &
                             intent(in) :: DateTime_XML ! len = 30 (or 23)
+    character(len=*),       intent(in) :: tagname
     character(len=maxlen_DateTime_KVT) :: DateTime_KVT ! result    ! len = 27
 
     ! local variable
     TYPE(DateTimeType)  :: DateTime
 
-    DateTime     = Convert_XML_to_Num_DateTime(DateTime_XML)
+    DateTime     = Convert_XML_to_Num_DateTime(DateTime_XML, tagname)
     DateTime_KVT = Construct_KVT_DateTime(DateTime)
 
   end function Convert_XML_to_KVT_DateTime

@@ -47,12 +47,12 @@ Subroutine rttov_getenv( key, val )
 #else
   Integer(error_kind) :: errno
 #endif
-  Call getenv( key, val, errno = errno )
+  Call get_environment_variable( key, val, errno = errno )
   If (errno .ne. 0) Then
     val = ""
   EndIf
 #else
-  Call getenv( key, val )
+  Call get_environment_variable( key, val )
 #endif
 End Subroutine
 
@@ -125,6 +125,23 @@ do i=1,nlen
 end do
 end subroutine rttov_lower_case 
 
+elemental subroutine rttov_upper_case(ous,ins)
+! convert a word to upper case
+character (len=*) , intent(out) :: ous
+character (len=*) , intent(in) :: ins
+integer :: i,ic,nlen
+nlen = len(ins)
+ous = ''
+do i=1,nlen
+   ic = ichar(ins(i:i))
+   if (ic >= 97 .and. ic < 122) then
+     ous(i:i) = char(ic-32)
+   else
+     ous(i:i) = ins(i:i)
+   endif
+end do
+end subroutine rttov_upper_case 
+
 logical(Kind=jplm) function rttov_isalpha(c)
 character, intent(in) :: c
 
@@ -175,7 +192,7 @@ close( 77 )
 
 return
 888 continue
-  err = errorstatus_fatal
+  err = 1_jpim
 end subroutine
 
 Integer(Kind=jpim) Function Rttov_CountWords( s )
@@ -256,7 +273,7 @@ subroutine rttov_banner( lun, text, err )
 
   return
 888  continue
-  err = errorstatus_fatal
+  err = 1_jpim
   
 end subroutine
 

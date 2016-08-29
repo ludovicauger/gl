@@ -5,17 +5,18 @@ SUBROUTINE SRTM_KGB23
 !     BAND 16:  8050-12850 cm-1 (low - H2O; high - nothing)
 !     Reformatted for F90 by JJMorcrette, ECMWF
 !     G.Mozdzynski March 2011 read constants from files
-
+!     T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      F. Vana  05-Mar-2015  Support for single precision
 !     ------------------------------------------------------------------
 
 USE PARKIND1  , ONLY : JPRB
 USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
 USE YOMLUN    , ONLY : NULRAD
-USE YOMCT0    , ONLY : NPROC
-USE YOMMP0    , ONLY : MYPROC
+USE YOMMP0    , ONLY : NPROC, MYPROC
 USE MPL_MODULE, ONLY : MPL_BROADCAST
 USE YOMTAG    , ONLY : MTAGRAD
-USE YOESRTA23 , ONLY : KA, SELFREF, FORREF, SFLUXREF, RAYL, GIVFAC, LAYREFFR  
+USE YOESRTA23 , ONLY : KA, SELFREF, FORREF, SFLUXREF, RAYL, GIVFAC, LAYREFFR  ,&
+   &   KA_D
 
 !     ------------------------------------------------------------------
 
@@ -29,7 +30,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SRTM_KGB23',0,ZHOOK_HANDLE)
 
 IF( MYPROC==1 )THEN
-  READ(NULRAD,ERR=1001) KA
+  READ(NULRAD,ERR=1001) KA_D
+  KA = REAL(KA_D,JPRB)
 ENDIF
 IF( NPROC>1 )THEN
   CALL MPL_BROADCAST (KA,MTAGRAD,1,CDSTRING='SRTM_KGB23:')

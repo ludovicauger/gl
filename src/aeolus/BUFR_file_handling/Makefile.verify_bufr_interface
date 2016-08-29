@@ -8,6 +8,7 @@
 # Modifications:                                            #
 # 23-Mar-2012 J. de Kloe fix building verify_bufr_interface #
 #                        object file at ecgate              #
+# 05-Feb-2014 J. de Kloe rename bufr_ to bufrdc_            #
 #                                                           #
 #-----------------------------------------------------------#
 
@@ -15,7 +16,7 @@
 # BUFR variables
 # ../../Systemsettings defines BUFR_VERSION
 include ../../Systemsettings
-BUFRLIBDIR     = ../${BUFR_INSTALL_DIR}/bufr_${BUFR_VERSION}
+BUFRLIBDIR     = ../${BUFR_INSTALL_DIR}/bufrdc_${BUFR_VERSION}
 BUFRCONFIGFILE = ../${BUFRLIBDIR}/config/config.linux_compiler
 #-------------------------------------------#
 

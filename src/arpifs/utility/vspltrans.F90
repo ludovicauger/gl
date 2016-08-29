@@ -1,4 +1,4 @@
-SUBROUTINE VSPLTRANS(KPROMA,KST,KPROF,KFLEV,KFLSA,KFLEN,PX)
+SUBROUTINE VSPLTRANS(YDVSPLIP,KPROMA,KST,KPROF,KFLEV,KFLSA,KFLEN,PX)
 
 !**** *VSPLTRANS* Transforms a field to B-spline space in the vertical
 
@@ -51,15 +51,15 @@ SUBROUTINE VSPLTRANS(KPROMA,KST,KPROF,KFLEV,KFLSA,KFLEN,PX)
 !        K.Yessad (Nov 2008): replace TRIDIAVSPL by TRIDIA + cleanings
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE EINT_MOD , ONLY : RVSPTRI   ,RVSPC
+USE YOMVSPLIP , ONLY : TVSPLIP
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TVSPLIP), INTENT(INOUT) :: YDVSPLIP
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLSA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEN 
@@ -84,6 +84,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('VSPLTRANS',0,ZHOOK_HANDLE)
+ASSOCIATE(RVSPTRI=>YDVSPLIP%RVSPTRI, RVSPC=>YDVSPLIP%RVSPC)
 !     ------------------------------------------------------------------
 
 IDIM=KPROF-KST+1
@@ -112,5 +113,6 @@ PX(KST:KPROF,KFLEV+1)=RVSPC(5)*ZDERI_B(KST:KPROF)&
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('VSPLTRANS',1,ZHOOK_HANDLE)
 END SUBROUTINE VSPLTRANS

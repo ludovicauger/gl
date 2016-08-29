@@ -33,11 +33,12 @@ module L2B_Meas_Map_ADS
   !  15-Feb-2012 J. de Kloe adapt to changes in l2bc_datastructure
   !  08-Mar-2012 J. de Kloe simplified to 1D: removed rows, removed all
   !                         pointers and fixed its size.
+  !  03-Mar-2014 J. de Kloe move to buffering file IO for binary files
   !
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-
+  USE DirectBinaryIO, only: DirectBinaryIO_fileunit_type
   USE EE_CFI_Datatypes, only: &
        IntAuc, c_bytelen_IntAuc, maxlen_IntAuc, SetIntAuc, &
        IntAul, c_bytelen_IntAul, maxlen_IntAul, SetIntAul, &
@@ -217,7 +218,8 @@ contains
     !  #]
   subroutine Write_Meas_Map_Bin(fileunit,Bin,error_flag)
     !  #[
-    integer,                 intent(in)  :: fileunit
+    !integer,                 intent(in)  :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(Meas_Map_Bin_type), intent(in)  :: Bin
     integer,                 intent(out) :: error_flag
 
@@ -236,7 +238,8 @@ contains
   !  #]
   subroutine Read_Meas_Map_Bin(fileunit,Bin,error_flag)
     !  #[
-    integer,                 intent(in)    :: fileunit
+    !integer,                 intent(in)    :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(Meas_Map_Bin_type), intent(inout) :: Bin
     integer,                 intent(out)   :: error_flag
 
@@ -531,7 +534,8 @@ contains
     !  #]
   subroutine Write_Meas_Map(fileunit,Map,error_flag)
     !  #[
-    integer,             intent(in)  :: fileunit
+    !integer,             intent(in)  :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(Meas_Map_type), intent(in)  :: Map
     integer,             intent(out) :: error_flag
 
@@ -554,7 +558,8 @@ contains
   !  #]
   subroutine Read_Meas_Map(fileunit,Map,error_flag)
     !  #[
-    integer,             intent(in)    :: fileunit
+    !integer,             intent(in)    :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(Meas_Map_type), intent(inout) :: Map
     integer,             intent(out)   :: error_flag
 
@@ -654,7 +659,8 @@ contains
   subroutine Write_L2B_Meas_Map_ADS(fileunit, L2B_Meas_Map_ADS, &
                                     error_flag)
     !  #[
-    integer, intent(in)  :: fileunit ! input
+    !integer, intent(in)  :: fileunit ! input
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L2B_Meas_Map_ADS_type), intent(in) :: L2B_Meas_Map_ADS ! input
     integer, intent(out) :: error_flag      ! output
     
@@ -692,7 +698,8 @@ contains
     !  #]
   subroutine Read_L2B_Meas_Map_ADS(fileunit, L2B_Meas_Map_ADS, error_flag)
     !  #[
-    integer, intent(in)  :: fileunit ! input
+    !integer, intent(in)  :: fileunit ! input
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L2B_Meas_Map_ADS_type), intent(inout) :: L2B_Meas_Map_ADS ! output
     integer, intent(out) :: error_flag      ! output
     

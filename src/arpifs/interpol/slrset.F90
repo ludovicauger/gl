@@ -62,6 +62,7 @@ SUBROUTINE SLRSET(YDSL,&
 !      K.Yessad      Jun 2009: Unify RDRSET+PHRSET+SLRSET -> SLRSET
 !      G. Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !      G. Mozdzynski (May 2012): further cleaning
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -69,10 +70,9 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN_IFSAUX, ONLY : NULOUT
 USE MPL_MODULE
 ! arp/ifs dependencies to be solved later.
-USE YOMMP0   , ONLY : NPRCIDS, MYPROC
-USE YOMMP    , ONLY : NGPSET2PE, N_REGIONS, N_REGIONS_NS, N_REGIONS_EW
+USE YOMCT0   , ONLY : LELAM
+USE YOMMP0   , ONLY : NPROC, LOUTPUT, LMPDIAG, NPRCIDS, MYPROC, NGPSET2PE, N_REGIONS, N_REGIONS_NS, N_REGIONS_EW
 USE YOMTAG   , ONLY : MTAGSLAG
-USE YOMCT0   , ONLY : NPROC, LOUTPUT, LMPDIAG, LELAM
 USE EINT_MOD , ONLY : SL_STRUCT
 
 !     ------------------------------------------------------------------

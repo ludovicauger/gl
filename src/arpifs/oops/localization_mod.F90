@@ -12,54 +12,70 @@
 
 !> Handle localization matrix for the IFS
 
-module localization_mod
+MODULE LOCALIZATION_MOD
+USE PARKIND1, ONLY : JPIM, JPRB
+IMPLICIT NONE
+PRIVATE
 
-implicit none
-private
-
-public :: localization, create_localization, delete_localization, localize
-
-! ------------------------------------------------------------------------------
-
-type :: localization
-  integer :: nnn
-end type localization
+PUBLIC :: LOCALIZATION, CREATE_LOCALIZATION, DELETE_LOCALIZATION, LOCALIZE
 
 ! ------------------------------------------------------------------------------
-contains
+
+TYPE :: LOCALIZATION
+  INTEGER(KIND=JPIM) :: NNN
+END TYPE LOCALIZATION
+
+! ------------------------------------------------------------------------------
+CONTAINS
 ! ------------------------------------------------------------------------------
 
 !subroutine create_localization(self, geom, c_config)
-subroutine create_localization(self, geom)
+SUBROUTINE CREATE_LOCALIZATION(SELF, GEOM)
 !use iso_c_binding
-use geometry_mod
-implicit none
-type(localization), intent(inout) :: self
-type(geometry),  intent(in) :: geom
-!type(c_ptr), intent(in)     :: c_config
-self%nnn = 1
-write(0,*)'localization_mod:create_localization not implemented'
-end subroutine create_localization
+USE GEOMETRY_MOD, ONLY : GEOMETRY
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+IMPLICIT NONE
+TYPE(LOCALIZATION), INTENT(INOUT) :: SELF
+TYPE(GEOMETRY),    INTENT(IN)    :: GEOM
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!type(c_ptr),        intent(in)    :: c_config
+
+IF (LHOOK) CALL DR_HOOK('localization_mod:create_localization',0,ZHOOK_HANDLE)
+
+SELF%NNN = 1
+WRITE(0,*)'localization_mod:create_localization not implemented'
+
+IF (LHOOK) CALL DR_HOOK('localization_mod:create_localization',1,ZHOOK_HANDLE)
+
+END SUBROUTINE CREATE_LOCALIZATION
 
 ! ------------------------------------------------------------------------------
 
-subroutine delete_localization(self)
-implicit none
-type(localization), intent(inout) :: self
-self%nnn = 0
-write(0,*)'localization_mod:delete_localization not implemented'
-end subroutine delete_localization
+SUBROUTINE DELETE_LOCALIZATION(SELF)
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+IMPLICIT NONE
+TYPE(LOCALIZATION), INTENT(INOUT) :: SELF
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+IF (LHOOK) CALL DR_HOOK('localization_mod:delete_localization',0,ZHOOK_HANDLE)
+
+SELF%NNN = 0
+WRITE(0,*)'localization_mod:delete_localization not implemented'
+
+IF (LHOOK) CALL DR_HOOK('localization_mod:delete_localization',1,ZHOOK_HANDLE)
+
+END SUBROUTINE DELETE_LOCALIZATION
 
 ! ------------------------------------------------------------------------------
 
-subroutine localize(self, dx)
-use fields_mod
-implicit none
-type(localization), intent(in) :: self
-type(fields), intent(inout)    :: dx
-write(0,*)'localization_mod:localize not implemented'
-end subroutine localize
+SUBROUTINE LOCALIZE(SELF, DX)
+USE FIELDS_MOD, ONLY : FIELDS
+IMPLICIT NONE
+TYPE(LOCALIZATION), INTENT(IN)    :: SELF
+TYPE(FIELDS),      INTENT(INOUT) :: DX
+WRITE(0,*)'localization_mod:localize not implemented'
+END SUBROUTINE LOCALIZE
 
 ! ------------------------------------------------------------------------------
 
-end module localization_mod
+END MODULE LOCALIZATION_MOD

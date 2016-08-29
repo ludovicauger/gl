@@ -13,6 +13,12 @@
 
 PROGRAM fscheduler
 USE PARKIND1  ,ONLY : JPIM
+
+#ifdef NAG
+USE F90_UNIX_ENV, ONLY: GETARG, IARGC
+USE F90_UNIX_IO, ONLY: FLUSH
+#endif
+
 implicit none
 !-- Maximum number of characters in a Fortran90 string (i.e. character(len=maxstrlen))
 !   (see also odb/module/odbshared.F90 definition)
@@ -21,7 +27,9 @@ INTEGER(KIND=JPIM), parameter :: maxstrlen = 32767 ! 65536
 INTEGER(KIND=JPIM) :: iu, nfiles, j, j1, j2, ncmd, ilen, ipos, k, kount, rc
 INTEGER(KIND=JPIM) :: numproc_default, numproc
 INTEGER(KIND=JPIM) :: pbar_default, pbar, pbar_cur, pbar_max
+#ifndef NAG
 INTEGER(KIND=JPIM) :: iargc
+#endif
 character(len=512) :: file
 logical LLclose_file, LLwait, LLcont, LLpbar
 logical LLhas_on_error, LLrun_on_error

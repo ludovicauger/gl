@@ -18,6 +18,7 @@
 #                         accepts variable names upto 20 characters long
 # 25-Aug-2011 J. de kloe  reorder statements a bit to have usefull output
 #                         even in case of processor failure
+# 25-Feb-2014 J. de Kloe  make loglevel an input setting
 #
 ####################################################################
 
@@ -42,6 +43,7 @@ set TESTOUTPUT    = $8
 set OUTPUTFILE    = $9
 set STARTDATETIME = $10
 set STOPDATETIME  = $11
+set STDOUT_LOG_LEVEL = $12
 set N_ARGS      = $#argv
 
 # quick and dirty workaround to allow old format L1B files for test 106
@@ -70,10 +72,11 @@ set N_ARGS      = $#argv
 #echo " 9: OUTPUTFILE    = ${OUTPUTFILE}"
 #echo "10: STARTDATETIME = ${STARTDATETIME}"
 #echo "11: STOPDATETIME  = ${STOPDATETIME}"
+#echi "12: STDOUT_LOG_LEVEL = ${STDOUT_LOG_LEVEL}"
 #echo "N_ARGS     = ${N_ARGS}"
 
-if ( "${N_ARGS}" != "11" ) then
-  echo "ERROR: nr. of arguments differs from the expected 11\!\!\!"
+if ( "${N_ARGS}" != "12" ) then
+  echo "ERROR: nr. of arguments differs from the expected 12\!\!\!"
   goto usage
 endif
 
@@ -137,19 +140,21 @@ set L2C_TESTOUTPUT = ${TESTOUTPUT}.L2C
 set EXP_L2C_TESTOUTPUT = ${L2C_TESTOUTPUT}.expected
 set TESTNR = `echo ${TESTNAME} | cut -c5-`
 set L2C_OUTPUTFILE = `echo ${OUTPUTFILE} | sed -e "s/U_N_2B/U_N_2C/g"`
-set L2C_OUTPUTFILE_HDR = ${L2C_OUTPUTFILE}.HDR
-set L2C_OUTPUTFILE_DBL = ${L2C_OUTPUTFILE}.DBL
-set L2C_OUTPUTFILE_TXT = ${L2C_OUTPUTFILE}.TXT
+set L2C_OUTPUTFILE_HDR  = ${L2C_OUTPUTFILE}.HDR
+set L2C_OUTPUTFILE_DBL  = ${L2C_OUTPUTFILE}.DBL
+set L2C_OUTPUTFILE_TXT  = ${L2C_OUTPUTFILE}.TXT
 set EXP_L2C_OUTFILE_TXT = ${L2C_OUTPUTFILE_TXT}.${TESTNAME}.expected
 
 # adapt the Joborder template to create a valid L2B
 # JobOrder file with correctly filled filenames and start/stop times
 
-# these are the 7 values used (for now) to define the JobOrder
-# (note that later we might implement more elaborate cases,
-#  with varying datatimes for the different files)
-set VAL_JO_STARTDATETIME     = ${STARTDATETIME}
-set VAL_JO_ENDDATETIME       = ${STOPDATETIME}
+# these are the 10 values used (for now) to define the JobOrder
+set VAL_STDOUT_LOG_LEVEL = ${STDOUT_LOG_LEVEL}
+set VAL_STDERR_LOG_LEVEL = NOOP
+#  Warning: NOOP is a non-standard level to prevent duplicate log messages
+#  on the console while testing.
+set VAL_JO_STARTDATETIME = ${STARTDATETIME}
+set VAL_JO_ENDDATETIME   = ${STOPDATETIME}
 # note that we need to escape any `/` characters that might be present
 # in the path specification of these filenames (which will be used
 # in the replace clause of sed below), hence the use of sed here as well
@@ -167,10 +172,12 @@ echo "Creating JobOrder file: ${JOBORDER}"
 \rm -f ${JOBORDER}
 
 cat ${JOBORDERTEMPLATEFILE} | \
-      sed -e "s/JO_STARTDATETIME/${VAL_JO_STARTDATETIME}/g"   | \
-      sed -e "s/JO_ENDDATETIME/${VAL_JO_ENDDATETIME}/g"       | \
-      sed -e "s/JO_L1BFILENAME/${VAL_JO_L1BFILENAME}/g"       | \
-      sed -e "s/JO_L2BAUXPARFILENAME/${VAL_JO_L2BAUXPAR}/g" | \
+      sed -e "s/JO_STDOUT_LOG_LEVEL/${VAL_STDOUT_LOG_LEVEL}/g" | \
+      sed -e "s/JO_STDERR_LOG_LEVEL/${VAL_STDERR_LOG_LEVEL}/g" | \
+      sed -e "s/JO_STARTDATETIME/${VAL_JO_STARTDATETIME}/g"    | \
+      sed -e "s/JO_ENDDATETIME/${VAL_JO_ENDDATETIME}/g"        | \
+      sed -e "s/JO_L1BFILENAME/${VAL_JO_L1BFILENAME}/g"        | \
+      sed -e "s/JO_L2BAUXPARFILENAME/${VAL_JO_L2BAUXPAR}/g"    | \
       sed -e "s/JO_AUXMETFILENAME/${VAL_JO_AUXMETFILE}/g" | \
       sed -e "s/JO_AUXRBCFILENAME/${VAL_JO_AUXRBCFILE}/g" | \
       sed -e "s/JO_AUXCLMFILENAME/${VAL_JO_AUXCLMFILE}/g" | \

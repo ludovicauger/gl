@@ -49,14 +49,13 @@ SUBROUTINE SUECOZV ( KINDAT, KMINUT )
 
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCST   , ONLY : RPI, RDAY
-USE YOERDI   , ONLY : RO3
-USE YOECMIP5 , ONLY : RSINC1  ,ROZT1  ,RPROC1 ,NLON1   ,NLAT1 ,NLV1  ,&
- & RLATCLI ,RLONCLI , CO3DATADIR ,CO3DATAFIL, NRCP
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
+USE YOMCST   , ONLY : RPI, RDAY
+USE YOERDI   , ONLY : YRERDI
+USE YOECMIP5 , ONLY : NLON1, NLAT1, NLV1, CO3DATADIR, CO3DATAFIL, NRCP, &
+ & RLATCLI, RLONCLI, RSINC1, ROZT1, RPROC1
 
 IMPLICIT NONE
 
@@ -107,17 +106,17 @@ IM0=NMM(KINDAT)
 IJ0=NDD(KINDAT)
 IH0=0
 IDD=KMINUT/1440_JPIM ! The number of days since KINDAT
-ISS=Modulo(KMINUT,1440_JPIM)*60_JPIM ! The number of seconds since the start of the current day
+ISS=MODULO(KMINUT,1440_JPIM)*60_JPIM ! The number of seconds since the start of the current day
 CALL UPDCALSEC(IH0,IJ0,IM0,IA0,IDD,ISS, IHR,IMIN,ISC,IDY,IMN,IYR,ILMOIS,-1)
 
 ZXTIME=IDY-1+(60*(60*IHR+IMIN)+ISC)/RDAY - 0.5*ILMOIS(IMN) ! Number of days relative to center of the current month
 IF (ZXTIME < 0.0_JPRB) THEN
-  IM1=Modulo(IMN-2,12)+1
+  IM1=MODULO(IMN-2,12)+1
   IM2=IMN
   ZXTIME=ZXTIME + 0.5*(ILMOIS(IM1) + ILMOIS(IM2)) ! Adjust relative time to the center of the previous month
 ELSE
   IM1=IMN
-  IM2=Modulo(IMN,12)+1
+  IM2=MODULO(IMN,12)+1
 ENDIF
 ZTIMI=ZXTIME/(0.5*(ILMOIS(IM1) + ILMOIS(IM2))) ! Compute interpolation weight between the centers of the two months
 
@@ -204,7 +203,7 @@ ENDIF
 DO JK=1,NLV1
   DO JL=1,NLAT1
     DO JI=1,NLON1
-      ROZT1(JI,JL,JK)=RO3 * (ZOZCL(JI,JL,JK,IM2)&
+      ROZT1(JI,JL,JK)=YRERDI%RO3 * (ZOZCL(JI,JL,JK,IM2)&
         & +ZTIMI*(ZOZCL(JI,JL,JK,IM1)-ZOZCL(JI,JL,JK,IM2)))
     ENDDO
   ENDDO
@@ -235,7 +234,6 @@ SUBROUTINE CMIP5_OZONE_COORD
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SUECOZV:CMIP5_OZONE_COORD',0,ZHOOK_HANDLE)
 
-
 ZMDAY = (/&
  & 31._JPRB,    59.25_JPRB,  90.25_JPRB, 120.25_JPRB, 151.25_JPRB, 181.25_JPRB &
  & ,  212.25_JPRB, 243.25_JPRB, 273.25_JPRB, 304.25_JPRB, 334.25_JPRB, 365.25_JPRB &
@@ -255,14 +253,14 @@ RPROC1 = (/&
 &110000._JPRB &
 & /)
 
-rlatcli= (/&
+RLATCLI= (/&
 & -90.0, -85.0, -80.0, -75.0, -70.0, -65.0, -60.0, -55.0, &
 & -50.0, -45.0, -40.0, -35.0, -30.0, -25.0, -20.0, -15.0, &
 & -10.0,  -5.0,   0.0,   5.0,  10.0,  15.0,  20.0,  25.0, &
 &  30.0,  35.0,  40.0,  45.0,  50.0,  55.0,  60.0,  65.0, &
 &  70.0,  75.0,  80.0,  85.0,  90.0 /)
 
-rloncli=(/&
+RLONCLI=(/&
 &   0.0,   5.0,  10.0,  15.0,  20.0,  25.0,  30.0,  35.0, &
 &  40.0,  45.0,  50.0,  55.0,  60.0,  65.0,  70.0,  75.0, &
 &  80.0,  85.0,  90.0,  95.0, 100.0, 105.0, 110.0, 115.0, &

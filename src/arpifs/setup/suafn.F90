@@ -1,4 +1,4 @@
-SUBROUTINE SUAFN
+SUBROUTINE SUAFN(YDDIMV)
 
 !**** *SUAFN*  - INITIALIZE ARPEGE FIELD DESCRIPTORS
 
@@ -42,6 +42,7 @@ SUBROUTINE SUAFN
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
+USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -49,6 +50,7 @@ USE YOMLUN   , ONLY : NULNAM
 USE YOMAFN
 
 IMPLICIT NONE
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "namafn.nam.h"
@@ -64,7 +66,7 @@ IF (LHOOK) CALL DR_HOOK('SUAFN',0,ZHOOK_HANDLE)
 !*       1. SET DEFAULT VALUES
 !           -------------------
 
-CALL SUAFN1
+CALL SUAFN1(YDDIMV)
 
 !*       2. READ NAMELIST
 !           -------------

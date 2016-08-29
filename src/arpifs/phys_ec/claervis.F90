@@ -1,6 +1,6 @@
 SUBROUTINE CLAERVIS &
   &( KIDIA  , KFDIA , KLON , KLEV, &
-  &  PCLAERS, PI, PL, PR, PS , PAP  , PT  , &
+  &  PCLAERS, PA, PL, PI, PR, PS , PRSF1  , PT  , &
   &  PVISICL  &
   & )
 
@@ -18,46 +18,59 @@ SUBROUTINE CLAERVIS &
 ! OUTPUTS:
 ! --------
 
-!      MODIFICATIONS.
-!      -------------
-!           Original: JJMorcrette, 20120801
+!      AUTHOR.
+!      -------
+!      Original: JJMorcrette, 20120801
 
+!      Modifications:
+!      --------------
+!      R. Forbes  01-Mar-2014  Corrected input variables
+!      K. Yessad (July 2014): Move some variables.
+!      R. Forbes  01-Jun-2015  Changed assumed particle sizes and use grid means
 !-------------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM , JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 
 USE YOMCST   , ONLY : RD
-USE YOERAD   , ONLY : RNS  , RSIGAIR
+!USE YOERAD   , ONLY : RNS  , RSIGAIR
 USE YOESRTCOP, ONLY : RSASWA, RSASWB, RSFUA0, RSFUA1
-!USE YOMCT0   , ONLY : NSTART
+!USE YOMRIP   , ONLY : YRRIP
 !USE YOMCT3   , ONLY : NSTEP
 !USE YOMLUN   , ONLY : NULOUT
+
+!-------------------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN) :: KIDIA, KFDIA, KLON, KLEV
 
-REAL(KIND=JPRB),INTENT(IN)    :: PAP(KLON,KLEV), PT(KLON,KLEV)
-REAL(KIND=JPRB),INTENT(IN)    :: PI(KLON,KLEV)
-REAL(KIND=JPRB),INTENT(IN)    :: PL(KLON,KLEV)
-REAL(KIND=JPRB),INTENT(IN)    :: PR(KLON,KLEV)
-REAL(KIND=JPRB),INTENT(IN)    :: PS(KLON,KLEV)
-REAL(KIND=JPRB),INTENT(IN)    :: PCLAERS(KLON)
+REAL(KIND=JPRB),INTENT(IN)    :: PRSF1(KLON,KLEV) ! pressure on full levels
+REAL(KIND=JPRB),INTENT(IN)    :: PT(KLON,KLEV)    ! temperature
+REAL(KIND=JPRB),INTENT(IN)    :: PA(KLON,KLEV)    ! cloud fraction
+REAL(KIND=JPRB),INTENT(IN)    :: PL(KLON,KLEV)    ! cloud liquid
+REAL(KIND=JPRB),INTENT(IN)    :: PI(KLON,KLEV)    ! cloud ice 
+REAL(KIND=JPRB),INTENT(IN)    :: PR(KLON,KLEV)    ! rain 
+REAL(KIND=JPRB),INTENT(IN)    :: PS(KLON,KLEV)    ! snow
+REAL(KIND=JPRB),INTENT(IN)    :: PCLAERS(KLON)    ! aerosol
                 
 REAL(KIND=JPRB),INTENT(OUT)   :: PVISICL(KLON)
 
-!-- Local variables
+!-------------------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JL, JSW
-REAL(KIND=JPRB)    :: ZDENSVIS, ZRANGE, ZRELRA, ZDESIC , ZQIWP  , ZQLWP
-REAL(KIND=JPRB)    :: Z1CLD   , ZQRWP , ZQSWP , ZSNOICE, ZCFSNIC, ZLIQRAI, ZCFLIRA
-REAL(KIND=JPRB)    :: ZNS     , ZSIGAIR
+REAL(KIND=JPRB)    :: ZDENSVIS, ZRANGE
+REAL(KIND=JPRB)    :: ZRE_LIQ ,ZDE_ICE ,ZRE_RAIN ,ZDE_SNOW
+REAL(KIND=JPRB)    :: ZCFLIQ  ,ZCFICE  ,ZCFRAIN  ,ZCFSNOW
+REAL(KIND=JPRB)    :: ZQLWC   ,ZQIWC   ,ZQRWC    ,ZQSWC 
+REAL(KIND=JPRB)    :: Z1CLD
 REAL(KIND=JPRB)    :: ZCONDEN(KLON), ZRAYL(KLON)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-!-----------------------------------------------------------------------
+
+!-------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CLAERVIS',0,ZHOOK_HANDLE)
+!-------------------------------------------------------------------------------
 
 !-- take the scattering cross-section from RADACA (climatological aerosols)
 
@@ -69,44 +82,62 @@ IF (LHOOK) CALL DR_HOOK('CLAERVIS',0,ZHOOK_HANDLE)
 !   ZCONDEN is the extinction coefficient, sum of the effect of rain and snow 
 
 ZRANGE = 3.912023_JPRB
-ZRELRA=1000._JPRB
-ZDESIC=1000._JPRB
-! values for 0.55 um (in fact 0.6250 - 0.4415 um)
+
+! For this implementation, particle sizes (in microns) for liquid, ice, 
+! rain and snow are fixed
+ZRE_LIQ  = 10._JPRB
+ZDE_ICE  = 60._JPRB
+ZRE_RAIN = 1000._JPRB
+ZDE_SNOW = 2000._JPRB
+
+! Choose index for 0.55 um (in fact 0.6250 - 0.4415 um)
 JSW=10                
+
 DO JL=KIDIA,KFDIA
-  ZDENSVIS = PAP(JL,KLEV)/(RD*PT(JL,KLEV))
-! All ..WP in kg kg-1
-  ZQIWP = 0._JPRB
-  ZQLWP = 0._JPRB
-  IF (PAP(JL,KLEV) > 0.001_JPRB) THEN
-    Z1CLD   = 1._JPRB/PAP(JL,KLEV)
-    ZQIWP   = MAX(0._JPRB, PI(JL,KLEV) * Z1CLD)
-    ZQLWP   = MAX(0._JPRB, PL(JL,KLEV) * Z1CLD)
-  ENDIF
-  ZQRWP   = MAX(0._JPRB, PR(JL,KLEV))
-  ZQSWP   = MAX(0._JPRB, PS(JL,KLEV))
-! ice and snow together
-  ZSNOICE = ZQIWP+ZQSWP
-  ZCFSNIC = RSFUA0(JSW) + RSFUA1(JSW) / ZDESIC
-! liquid and rain together
-  ZLIQRAI = ZQLWP+ZQRWP
-  ZCFLIRA = RSASWA(JSW) + RSASWB(JSW) / ZRELRA
-! cloud+precipitation (1.E+6 is 1.E+3 to go from kg to g, and 1.E+3 from m-1 to km-1)
-  ZCONDEN(JL) = (ZSNOICE * ZCFSNIC + ZLIQRAI * ZCFLIRA) * ZDENSVIS * 1.E+06_JPRB
-! Molecular density in first layer
-  ZNS = RNS*273.15_JPRB/PT(JL,KLEV)
-! Rayleigh scattering cross section (cm2 molec-1)
-  ZSIGAIR = RSIGAIR/(ZNS*ZNS)
-! Rayleigh scattering coefficient (km-1)
-  ZRAYL(JL) = 1.E+05_JPRB * ZSIGAIR * ZNS * PAP(JL,KLEV) / 101325._JPRB
-!-- to follow the Met Office (Clark et al., 2008, QJ, 134, 1801; Claxton, 2008, QJ, 134, 1527) 
-  ZRAYL(JL) = 0.03912023_JPRB
+
+  ZDENSVIS = PRSF1(JL,KLEV)/(RD*PT(JL,KLEV))
+  ! Use grid-box mean values to avoid very low visibilities (all in kg kg-1)
+  ZQIWC   = MAX(0._JPRB, PI(JL,KLEV))
+  ZQLWC   = MAX(0._JPRB, PL(JL,KLEV))
+  ZQRWC   = MAX(0._JPRB, PR(JL,KLEV))
+  ZQSWC   = MAX(0._JPRB, PS(JL,KLEV))
+  
+  ! ice
+  ZCFICE  = RSFUA0(JSW) + RSFUA1(JSW) / ZDE_ICE
+  ! liquid
+  ZCFLIQ  = RSASWA(JSW) + RSASWB(JSW) / ZRE_LIQ
+  ! snow
+  ZCFSNOW = RSFUA0(JSW) + RSFUA1(JSW) / ZDE_SNOW
+  ! rain
+  ZCFRAIN = RSASWA(JSW) + RSASWB(JSW) / ZRE_RAIN
+  
+  ! Calculate extinction coefficient for cloud+precipitation
+  ! Note 1.E+6 factor is 1.E+3 to go from kg to g, and 1.E+3 from m-1 to km-1)
+  ZCONDEN(JL) = (ZQIWC*ZCFICE + ZQLWC*ZCFLIQ + ZQSWC*ZCFSNOW + ZQRWC*ZCFRAIN) * ZDENSVIS * 1.E+06_JPRB
+
+  !---------------------------------------------
+  ! Visibility in clear air (Rayleigh scattering
+  !---------------------------------------------
+  ! This could be calculated explicitly with code below, but in practice 
+  ! the extinction coefficient of clean air generally has no practical 
+  ! impact, and has been taken to be equivalent to a visibility of 100 km 
+  ! to ensure that unrealistically high visibilities are never diagnosed  
+  ! following Clark et al. (2008,QJ) and Claxton (2008,QJ).
+  !---------------------------------------------
+  ! Molecular density in first layer
+  !  ZNS = RNS*273.15_JPRB/PT(JL,KLEV)
+  ! Rayleigh scattering cross section (cm2 molec-1)
+  !  ZSIGAIR = RSIGAIR/(ZNS*ZNS)
+  ! Rayleigh scattering coefficient (km-1)
+  !  ZRAYL(JL) = 1.E+05_JPRB * ZSIGAIR * ZNS * PSRF1(JL,KLEV) / 101325._JPRB
+  ! To follow Clark et al. (2008,QJ) and Claxton (2008,QJ) choose ZRANGE/100.
+  ZRAYL(JL) = ZRANGE/100._JPRB
+
 ! "total" visibility, visi.Rayl+aerosols, visi.Rayl+cloud/precip
   PVISICL(JL)  = ZRANGE / (ZRAYL(JL) + PCLAERS(JL) + ZCONDEN(JL))
+  PVISICL(JL)  = PVISICL(JL)*1000._JPRB ! to convert back from km to m
+
 ENDDO
-!IF (NSTEP <= NSTART+2) THEN
-!  WRITE(NULOUT,FMT='(" claervis ",15F8.3)') (PVISICL(JL),ZRANGE,ZRAYL(JL),PCLAERS(JL),ZCONDEN(JL),JL=KIDIA,KFDIA,5)
-!ENDIF
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CLAERVIS',1,ZHOOK_HANDLE)

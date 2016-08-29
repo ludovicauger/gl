@@ -41,7 +41,7 @@ ELSE
   ZOUT(1:INBNIV)=PIN(1, KKE:KKB:-KKL)
 ENDIF
 
-call lfaecrr(KUNIT,CDNOM,ZOUT(1:INBNIV),INBNIV)
+CALL LFAECRR(KUNIT,CDNOM,ZOUT(1:INBNIV),INBNIV)
 IF (LHOOK) CALL DR_HOOK('WRAROM',1,ZHOOK_HANDLE)
 !---------------------------------------------------------------------------
 END SUBROUTINE WRAROM

@@ -25,8 +25,8 @@ SUBROUTINE M7_EMI_DMS   &
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YO_AERO_M7  ,ONLY : nm7aer, npist
-USE YO_AERO_TRAC,ONLY : idt_dms
+USE YO_AERO_M7  ,ONLY : NM7AER, NPIST
+USE YO_AERO_TRAC,ONLY : IDT_DMS
 USE YOMCST    ,ONLY : RTT
 
 IMPLICIT NONE
@@ -43,7 +43,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCI(KLON), PDMS(KLON), PLSM(KLON), PTS(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWIND(KLON) 
 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFLXM7(KLON,nm7aer)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFLXM7(KLON,NM7AER)
 
 
 !*       0.5   LOCAL VARIABLES
@@ -59,61 +59,61 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('M7_EMI_DMS',0,ZHOOK_HANDLE)
 
-zcons1=32.064E-11_JPRB / 3600._JPRB
+ZCONS1=32.064E-11_JPRB / 3600._JPRB
 
 !----- for development and initial testing
-  zdmscon=0._JPRB
-  zdms_ter(:)=0._JPRB
+  ZDMSCON=0._JPRB
+  ZDMS_TER(:)=0._JPRB
 !-----
 
 DO JL=KIDIA,KFDIA
-  zvdms(JL)= 0._JPRB
+  ZVDMS(JL)= 0._JPRB
 
   IF (PLSM(JL) == 0._JPRB) THEN
 !    zdmscon=PDMS(JL)   
 
 !- 1. Schmidt number
-    zsst=PTS(JL)-RTT
+    ZSST=PTS(JL)-RTT
 
 !- 1.1  DMS Schmidt number after Andreae
 
 !- limit SST to valid range as the polynomial gets negative for T > 35 C.
-    zsst=MIN(35._JPRB, zsst)
+    ZSST=MIN(35._JPRB, ZSST)
   
-    zschmidt_dms=3652.047271_JPRB &
-      &  +zsst*(-246.99_JPRB + zsst*(8.536397_JPRB -0.124397_JPRB*zsst))
+    ZSCHMIDT_DMS=3652.047271_JPRB &
+      &  +ZSST*(-246.99_JPRB + ZSST*(8.536397_JPRB -0.124397_JPRB*ZSST))
 !
 !- 2. piston velocity [cm/hr]
-    zspeed=PWIND(JL)
+    ZSPEED=PWIND(JL)
 
-    if (npist == 1) then     ! Liss & Merlivat, 1986
-      if (zspeed > 3.6_JPRB .and. zspeed <= 13._JPRB) then
-        zkw=2.85_JPRB*zspeed-9.65_JPRB
-        zvdms(JL)=zkw*(zschmidt_dms/600._JPRB)**(-0.5_JPRB)
-      elseif (zspeed <= 3.6_JPRB) then
-        zkw=0.17_JPRB*zspeed
-        zvdms(JL)=zkw*(zschmidt_dms/600._JPRB)**(-0.6667_JPRB)
-      else
-        zkw=5.9_JPRB*zspeed-49.3_JPRB
-        zvdms(JL)=zkw*(zschmidt_dms/600._JPRB)**(-0.5_JPRB)
-      endif
+    IF (NPIST == 1) THEN     ! Liss & Merlivat, 1986
+      IF (ZSPEED > 3.6_JPRB .AND. ZSPEED <= 13._JPRB) THEN
+        ZKW=2.85_JPRB*ZSPEED-9.65_JPRB
+        ZVDMS(JL)=ZKW*(ZSCHMIDT_DMS/600._JPRB)**(-0.5_JPRB)
+      ELSEIF (ZSPEED <= 3.6_JPRB) THEN
+        ZKW=0.17_JPRB*ZSPEED
+        ZVDMS(JL)=ZKW*(ZSCHMIDT_DMS/600._JPRB)**(-0.6667_JPRB)
+      ELSE
+        ZKW=5.9_JPRB*ZSPEED-49.3_JPRB
+        ZVDMS(JL)=ZKW*(ZSCHMIDT_DMS/600._JPRB)**(-0.5_JPRB)
+      ENDIF
 
-    elseif (npist == 2) then ! Wanninkhof, 1992
-        zkw=0.31_JPRB*zspeed*zspeed
-        zvdms(JL)=zkw*(zschmidt_dms/660._JPRB)**(-0.5_JPRB)
+    ELSEIF (NPIST == 2) THEN ! Wanninkhof, 1992
+        ZKW=0.31_JPRB*ZSPEED*ZSPEED
+        ZVDMS(JL)=ZKW*(ZSCHMIDT_DMS/660._JPRB)**(-0.5_JPRB)
 
-    elseif (npist == 3) then ! Nightingale, 2000
-        zkw=zspeed * (0.333_JPRB + zspeed*0.222_JPRB)
-        zvdms(JL)=zkw*(zschmidt_dms/660._JPRB)**(-0.5_JPRB)
+    ELSEIF (NPIST == 3) THEN ! Nightingale, 2000
+        ZKW=ZSPEED * (0.333_JPRB + ZSPEED*0.222_JPRB)
+        ZVDMS(JL)=ZKW*(ZSCHMIDT_DMS/660._JPRB)**(-0.5_JPRB)
 
-    endif
+    ENDIF
 
-    zdmsemiss=zdmscon*zvdms(JL)*zcons1
-    PFLXM7(jl,idt_dms) = PFLXM7(jl,idt_dms) + zdmsemiss*(1._JPRB-PCI(JL))
+    ZDMSEMISS=ZDMSCON*ZVDMS(JL)*ZCONS1
+    PFLXM7(JL,IDT_DMS) = PFLXM7(JL,IDT_DMS) + ZDMSEMISS*(1._JPRB-PCI(JL))
 
   ENDIF
 
-  PFLXM7(jl,idt_dms) = PFLXM7(jl,idt_dms) + zdms_ter(jl)
+  PFLXM7(JL,IDT_DMS) = PFLXM7(JL,IDT_DMS) + ZDMS_TER(JL)
 
 ENDDO
 

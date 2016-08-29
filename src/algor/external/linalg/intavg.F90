@@ -130,10 +130,10 @@
 
 ! --- Subroutine arguments
 
-      INTEGER(KIND=JPIM), INTENT(in) :: KNIDIM, KNI, KNO, KNPROF
-      REAL(KIND=JPRB), INTENT(in)    :: PVLEV(KNIDIM,KNPROF)
-      REAL(KIND=JPRB), INTENT(in)    :: PPO(KNO),PVI(KNIDIM,KNPROF)
-      REAL(KIND=JPRB), INTENT(inout) :: PVO(KNO,KNPROF)
+      INTEGER(KIND=JPIM), INTENT(IN) :: KNIDIM, KNI, KNO, KNPROF
+      REAL(KIND=JPRB), INTENT(IN)    :: PVLEV(KNIDIM,KNPROF)
+      REAL(KIND=JPRB), INTENT(IN)    :: PPO(KNO),PVI(KNIDIM,KNPROF)
+      REAL(KIND=JPRB), INTENT(INOUT) :: PVO(KNO,KNPROF)
 
 ! --- Local scalars and arrays
 !                                
@@ -150,7 +150,7 @@
 !               
 ! --- Initialization
 !                  
-      LLGRADPS=.false.                            
+      LLGRADPS=.FALSE.                            
       ZLNPO(1:KNO)=LOG(PPO(1:KNO))
       ZPZ(1:KNI)=0.0
       ZPZPS=0.0

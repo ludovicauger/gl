@@ -1,4 +1,4 @@
-subroutine raingg_screen (kstart, kend, kproma, klev, &   ! in    : dimensions        
+SUBROUTINE RAINGG_SCREEN (KSTART, KEND, KPROMA, KLEV, &   ! in    : dimensions        
                        & yd_raingg_phys, yd_raingg_rr)     ! in/out: 2d/3d fields
 
 
@@ -15,91 +15,91 @@ subroutine raingg_screen (kstart, kend, kproma, klev, &   ! in    : dimensions
 !**** MODULES      
 
 !* KIND     
-use parkind1, only: jpim, jprb
-use yomhook , only: lhook, dr_hook
+USE PARKIND1, ONLY: JPIM, JPRB
+USE YOMHOOK , ONLY: LHOOK, DR_HOOK
 
 !* IFS
-use yomraingg, only: raingg_phys_type, raingg_rr_type, raingg_no_obs, &
-                   & raingg_obs_rr, raingg_snow, raingg_sea, &
-                   & raingg_oro, raingg_fg_depar, raingg_active, &
-                   & nacclx, kaccl 
-use yomcst  , only: rtt
+USE YOMRAINGG, ONLY: RAINGG_PHYS_TYPE, RAINGG_RR_TYPE, RAINGG_NO_OBS, &
+                   & RAINGG_OBS_RR, RAINGG_SNOW, RAINGG_SEA, &
+                   & RAINGG_ORO, RAINGG_FG_DEPAR, RAINGG_ACTIVE, &
+                   & NACCLX, KACCL 
+USE YOMCST  , ONLY: RTT
    
-implicit none
+IMPLICIT NONE
          
 !* Common variables
-integer (kind=jpim), intent (in) :: kstart, kend, kproma, klev
+INTEGER (KIND=JPIM), INTENT (IN) :: KSTART, KEND, KPROMA, KLEV
 
-type (raingg_phys_type), intent (inout) :: yd_raingg_phys (kproma)
-type (raingg_rr_type)  , intent (inout) :: yd_raingg_rr   (kproma)
+TYPE (RAINGG_PHYS_TYPE), INTENT (INOUT) :: YD_RAINGG_PHYS (KPROMA)
+TYPE (RAINGG_RR_TYPE)  , INTENT (INOUT) :: YD_RAINGG_RR   (KPROMA)
 
 !* Local variables
-integer (kind=jpim) :: i, iaccl
+INTEGER (KIND=JPIM) :: I, IACCL
 
-logical :: llfound_active, lltest(kproma)
+LOGICAL :: LLFOUND_ACTIVE, LLTEST(KPROMA)
 
 ! Adjustment variables
-real (kind=jprb) :: zhook_handle
+REAL (KIND=JPRB) :: ZHOOK_HANDLE
     
 !* INTERFACES
 #include "raingg_obsop.intfb.h"
 
-if (lhook) call dr_hook ('RAINGG_SCREEN',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK ('RAINGG_SCREEN',0,ZHOOK_HANDLE)
 
 ! Loop over possible accumulation lengths
-do iaccl = 1, nacclx
+DO IACCL = 1, NACCLX
 
   !* Loop over active profiles
-  do i = kstart, kend
+  DO I = KSTART, KEND
   
     !* Skip grid points that are not related to an observation
-    if ( btest( yd_raingg_rr (i) % screen (iaccl), raingg_no_obs ) ) cycle
+    IF ( BTEST( YD_RAINGG_RR (I) % SCREEN (IACCL), RAINGG_NO_OBS ) ) CYCLE
   
     !* RR limits (in log[RR+repslog] space)
-    if (yd_raingg_rr (i) % obs (iaccl) < 0.0_JPRB .or. yd_raingg_rr (i) % obs (iaccl) > 5.0_JPRB) &
-      & yd_raingg_rr (i) % screen (iaccl) = ibset (yd_raingg_rr (i) % screen (iaccl), raingg_obs_rr)
+    IF (YD_RAINGG_RR (I) % OBS (IACCL) < 0.0_JPRB .OR. YD_RAINGG_RR (I) % OBS (IACCL) > 5.0_JPRB) &
+      & YD_RAINGG_RR (I) % SCREEN (IACCL) = IBSET (YD_RAINGG_RR (I) % SCREEN (IACCL), RAINGG_OBS_RR)
   
     !* Check for sea points
-    if (yd_raingg_phys (i) % lsm < 0.05_JPRB) &
-      & yd_raingg_rr (i) % screen (iaccl) = ibset (yd_raingg_rr (i) % screen (iaccl), raingg_sea)
+    IF (YD_RAINGG_PHYS (I) % LSM < 0.05_JPRB) &
+      & YD_RAINGG_RR (I) % SCREEN (IACCL) = IBSET (YD_RAINGG_RR (I) % SCREEN (IACCL), RAINGG_SEA)
   
     !* Reject points where ground snowfall is likely to occur (T2m < +2 deg C)
-    if (yd_raingg_phys (i) % t2m < (rtt + 2.0_jprb)) &
-      & yd_raingg_rr (i) % screen (iaccl) = ibset (yd_raingg_rr (i) % screen (iaccl), raingg_snow)
+    IF (YD_RAINGG_PHYS (I) % T2M < (RTT + 2.0_JPRB)) &
+      & YD_RAINGG_RR (I) % SCREEN (IACCL) = IBSET (YD_RAINGG_RR (I) % SCREEN (IACCL), RAINGG_SNOW)
   
     !* Reject points where standard deviation of filtered subgrid scale orography is > 100 m.
-    if (yd_raingg_phys (i) % sdo > 100.0_jprb) &
-      & yd_raingg_rr (i) % screen (iaccl) = ibset (yd_raingg_rr (i) % screen (iaccl), raingg_oro)
+    IF (YD_RAINGG_PHYS (I) % SDO > 100.0_JPRB) &
+      & YD_RAINGG_RR (I) % SCREEN (IACCL) = IBSET (YD_RAINGG_RR (I) % SCREEN (IACCL), RAINGG_ORO)
   
-  enddo  ! i-loop
+  ENDDO  ! i-loop
 
 ! Loop over possible accumulation lengths
-enddo
+ENDDO
 
 ! Look for active observations.
-llfound_active = .false.
-do iaccl = 1, nacclx
-  lltest (kstart:kend) = btest(yd_raingg_rr (kstart:kend) % screen (iaccl), raingg_active)
-  llfound_active = llfound_active .or. any(lltest(kstart:kend))
-enddo
+LLFOUND_ACTIVE = .FALSE.
+DO IACCL = 1, NACCLX
+  LLTEST (KSTART:KEND) = BTEST(YD_RAINGG_RR (KSTART:KEND) % SCREEN (IACCL), RAINGG_ACTIVE)
+  LLFOUND_ACTIVE = LLFOUND_ACTIVE .OR. ANY(LLTEST(KSTART:KEND))
+ENDDO
 
-if (llfound_active) then
+IF (LLFOUND_ACTIVE) THEN
 
   !* Call forward operator
-  call raingg_obsop (kstart, kend, kproma, klev, yd_raingg_phys, yd_raingg_rr)
+  CALL RAINGG_OBSOP (KSTART, KEND, KPROMA, KLEV, YD_RAINGG_PHYS, YD_RAINGG_RR)
 
   !* Check whether FG-departures are not too large
-  do iaccl = 1, nacclx
-    do i = kstart, kend
-      if ( btest(yd_raingg_rr (i) % screen (iaccl), raingg_active) ) then    
-        if (abs (yd_raingg_rr (i) % obs (iaccl) - yd_raingg_rr (i) % fw (iaccl)) > 1.5_jprb ) &
-          &   yd_raingg_rr (i) % screen (iaccl) = ibset (yd_raingg_rr (i) % screen (iaccl), raingg_fg_depar)
-      endif 
-    enddo
-  enddo
+  DO IACCL = 1, NACCLX
+    DO I = KSTART, KEND
+      IF ( BTEST(YD_RAINGG_RR (I) % SCREEN (IACCL), RAINGG_ACTIVE) ) THEN    
+        IF (ABS (YD_RAINGG_RR (I) % OBS (IACCL) - YD_RAINGG_RR (I) % FW (IACCL)) > 1.5_JPRB ) &
+          &   YD_RAINGG_RR (I) % SCREEN (IACCL) = IBSET (YD_RAINGG_RR (I) % SCREEN (IACCL), RAINGG_FG_DEPAR)
+      ENDIF 
+    ENDDO
+  ENDDO
 
-endif
+ENDIF
 
-if (lhook) call dr_hook ('RAINGG_SCREEN',1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK ('RAINGG_SCREEN',1,ZHOOK_HANDLE)
 
-end subroutine raingg_screen 
+END SUBROUTINE RAINGG_SCREEN 

@@ -3,8 +3,8 @@
 #    for the ADM L2B processor                         #
 #                                                      #
 #    Written by:  Jos de Kloe                          #
-#    created:     22-11-2005                           #
-#    last change: 22-11-2005                           #
+#    created:     22-Nov-2005                          #
+#    last change: 03-Mar-2015                          #
 #------------------------------------------------------#
 
 # General settings and compiler options
@@ -30,7 +30,9 @@ all: $(TEST1)
 # and compare the generated outputfile with the expected outputfile
 #--------------------------------------------------------------------
 $(TEST1): $(TESTOUTPUT)
-	@-../compare_result $(TESTOUTPUT) $(EXPECTEDTESTOUTPUT) 1; \
+	@-../simplify_logging_lines $(TESTOUTPUT) $(TESTOUTPUT).tmp
+	@-../simplify_logging_lines $(EXPECTEDTESTOUTPUT) $(EXPECTEDTESTOUTPUT).tmp
+	@-../compare_result $(TESTOUTPUT).tmp $(EXPECTEDTESTOUTPUT).tmp 1; \
         touch $(TEST1)
 
 #--------------------------------------------------------------------

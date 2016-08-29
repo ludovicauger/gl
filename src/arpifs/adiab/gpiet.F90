@@ -7,7 +7,7 @@ USE YOMCST   , ONLY :  RD       ,RV       ,RCPD     ,RCPV     ,RETV     ,&
  & RCW      ,RCS      ,RLVTT    ,RLSTT    ,RTT      ,RATM     ,&
  & RALPW    ,RBETW    ,RGAMW    ,RALPS    ,RBETS    ,&
  & RGAMS    ,RALPD    ,RBETD    ,RGAMD  
-USE YOMPHY   , ONLY : LNEIGE
+USE YOMPHY   , ONLY : YRPHY
 
 !**** *GPIET*    Compute the isobaric equivalent temperature on model levels
 
@@ -72,6 +72,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GPIET',0,ZHOOK_HANDLE)
+ASSOCIATE(LNEIGE=>YRPHY%LNEIGE)
 
 !     ------------------------------------------------------------------
 
@@ -100,5 +101,6 @@ ENDDO
 
 !     -----------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('GPIET',1,ZHOOK_HANDLE)
 END SUBROUTINE GPIET

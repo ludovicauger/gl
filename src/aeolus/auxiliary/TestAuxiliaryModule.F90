@@ -20,6 +20,7 @@ program TestAuxiliaryModule
   !     12-Mar-2008 J. de Kloe   adapted to changed interface of DirectBinaryIO
   !     22-Jul-2008 D. Tan       Pass column_widths for different ODB rpt files
   !     02-Nov-2012 J. de Kloe   remove unused use imports
+  !     27-Feb-2014 J. de Kloe   adapt to changes in DirectBinary module
   !
   !  #]
   !  #[ Modules used:
@@ -62,8 +63,7 @@ program TestAuxiliaryModule
 
   nullify(profiles)
 
-  call InitAuxiliaryModule(standalone_version=.true.,&
-                           error_flag=error_flag,&
+  call InitAuxiliaryModule(error_flag=error_flag,&
                            ChoosenVerbosity=VerbosityError)
   if (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitAuxiliaryModule")

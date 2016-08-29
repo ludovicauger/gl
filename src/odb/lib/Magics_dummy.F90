@@ -8,7 +8,7 @@ CHARACTER(LEN=*), PARAMETER  :: CLMSG = &
 & '***ERROR: The program has not been linked with the proper MAGICS library. This is a dummy version of routine '
 #endif
 WRITE(0,'(1x,a)') CLMSG//CDNAME
-CALL ABOR1(CLMSG//CDNAME)
+!CALL ABOR1(CLMSG//CDNAME)
 END SUBROUTINE MAGICS_DUMMY_ABORT
 #ifndef HAS_MAGICS
 SUBROUTINE POPEN

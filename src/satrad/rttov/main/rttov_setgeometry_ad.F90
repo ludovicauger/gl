@@ -55,8 +55,6 @@ SUBROUTINE rttov_setgeometry_ad( &
 !INTF_OFF
   USE yomhook, ONLY : LHOOK, DR_HOOK
   USE parkind1, ONLY : jpim, jprb
-  USE parkind1, ONLY : JPRB
-  USE parkind1, ONLY : JPRB
 !INTF_ON
   IMPLICIT NONE
 !subroutine arguments:
@@ -71,7 +69,6 @@ SUBROUTINE rttov_setgeometry_ad( &
 !INTF_END
 #include "rttov_locpat_ad.intfb.h"
 !local arguments
-  INTEGER(KIND=jpim) :: i           ! loop index
   INTEGER(KIND=jpim) :: nprofiles   ! Number of profiles
   REAL   (KIND=JPRB) :: ZHOOK_HANDLE
   IF (LHOOK) CALL DR_HOOK('RTTOV_SETGEOMETRY_AD', 0_jpim, ZHOOK_HANDLE)

@@ -19,7 +19,7 @@ SUBROUTINE RGHCHOU (cmem_var)
   
 !---------------------------------------------------------------------------
 
-USE YOMCMEMPAR, ONLY : costheta, LGPRINT, ip_Q
+USE YOMCMEMPAR, ONLY : LGPRINT, ip_Q
 USE YOMCMEMTYPES
 !USE YOMCMEMSOIL, ONLY : r_r, r_s, Nrv,Nrh,hrmodel 
 !USE YOMCMEMFIELDS, ONLY : JJ, N
@@ -33,6 +33,7 @@ TYPE(CMEM_FIELDS) , INTENT(INOUT)  :: cmem_var
   REAL(KIND = JPRB) :: Nrv
   REAL(KIND = JPRB) :: Nrh
   REAL(KIND = JPRB) :: hrmodel
+  REAL(KIND = JPRB), POINTER :: fcostheta
 
 
 ! Define local variables:
@@ -42,11 +43,12 @@ TYPE(CMEM_FIELDS) , INTENT(INOUT)  :: cmem_var
           Nrv = cmem_var % soils % Nrv
           Nrh = cmem_var % soils % Nrh
       hrmodel = cmem_var % soils % hrmodel
+   fcostheta => cmem_var % fcostheta (cmem_var % JJ)
 
 !---------------------------------------------------------------------------
 
-r_r(1) = (ip_Q * r_s(2) + (1.-ip_Q) * r_s(1)) * exp(-hrmodel * costheta**Nrh)
-r_r(2) = (ip_Q * r_s(1) + (1.-ip_Q) * r_s(2)) * exp(-hrmodel * costheta**Nrv)
+r_r(1) = (ip_Q * r_s(2) + (1.-ip_Q) * r_s(1)) * exp(-hrmodel * fcostheta**Nrh)
+r_r(2) = (ip_Q * r_s(1) + (1.-ip_Q) * r_s(2)) * exp(-hrmodel * fcostheta**Nrv)
 
 ! Return local value to structure-type:
 !----------------------------
@@ -69,7 +71,7 @@ SUBROUTINE RGHWEGM (cmem_var)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMCMEMTYPES
-USE YOMCMEMPAR ,ONLY : theta, costheta, LGPRINT
+USE YOMCMEMPAR ,ONLY : LGPRINT
 
 IMPLICIT NONE
 
@@ -79,6 +81,8 @@ TYPE(CMEM_FIELDS) , INTENT(INOUT)  :: cmem_var
   REAL(KIND = JPRB) :: r_s (2)
   INTEGER(KIND = JPIM)      :: JJ
   REAL(KIND = JPRB),POINTER :: fh (:)
+  REAL(KIND = JPRB),POINTER :: ftheta
+  REAL(KIND = JPRB),POINTER :: fcostheta
 
 #include "abor_cmem.h"
 
@@ -90,16 +94,19 @@ TYPE(CMEM_FIELDS) , INTENT(INOUT)  :: cmem_var
       r_s (:) = cmem_var % soils % r_s (:)
            JJ =  cmem_var % JJ
            fh => cmem_var % fh
+      ftheta => cmem_var % ftheta (cmem_var % JJ)
+    fcostheta => cmem_var % fcostheta (cmem_var % JJ)
 
-r_r(1) = r_s(1) * exp(-1.0 * fh(JJ) ** (sqrt(0.10 * costheta)))
+
+r_r(1) = r_s(1) * exp(-1.0 * fh(JJ) ** (sqrt(0.10 * fcostheta)))
 
 IF (fh(JJ) == 0.) THEN
   r_r(2) = r_s(2) 
 ELSE
-  IF (theta <= 60.0) THEN
-    r_r(2) = r_r(1) * (costheta ** 0.655)
-  ELSEIF (theta <= 70.0) THEN
-    r_r(2) = r_r(1) * (0.635_JPRB - 0.0014_JPRB*(theta-60.0_JPRB))
+  IF (ftheta <= 60.0) THEN
+    r_r(2) = r_r(1) * (fcostheta ** 0.655)
+  ELSEIF (ftheta <= 70.0) THEN
+    r_r(2) = r_r(1) * (0.635_JPRB - 0.0014_JPRB*(ftheta-60.0_JPRB))
   ELSE
    CALL ABOR_CMEM('Incidence angle not in [0;70] degrees. not suitable for rough soil reflectivity')
   ENDIF

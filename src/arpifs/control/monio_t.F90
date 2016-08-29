@@ -1,9 +1,23 @@
 SUBROUTINE MONIO_T (K___TS, KN1___, KNFR___, KN___TS, KN___TSMIN, KSTART, LDCOND)
 
+!   Purpose:
+!   --------
+!    ??????
+
+!   Author:
+!   -------
+!    ??????
+
+!   Modifications:
+!   --------------
+!      K. Yessad (July 2014): Move some variables.
+!--------------------------------------------------------------------------------
+
 USE PARKIND1, ONLY : JPRB, JPIM
 USE YOMHOOK, ONLY : LHOOK, DR_HOOK
-USE YOMCT0, ONLY : NSTART, NSTOP
-USE YOMDYN, ONLY : TSTEP
+USE YOMRIP, ONLY : YRRIP
+
+!--------------------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -14,6 +28,8 @@ INTEGER (KIND=JPIM), INTENT (IN)           :: KN___TS (0:)     !  NPOSTS
 INTEGER (KIND=JPIM), INTENT (IN), OPTIONAL :: KN___TSMIN (0:)  !  NPOSTSMIN
 INTEGER (KIND=JPIM), INTENT (IN), OPTIONAL :: KSTART
 LOGICAL,             INTENT (IN), OPTIONAL :: LDCOND
+
+!--------------------------------------------------------------------------------
 
 REAL (KIND=JPRB), PARAMETER :: ZUNIT = 3600._JPRB
 
@@ -26,7 +42,10 @@ LOGICAL          :: LLCOND
 
 REAL (KIND=JPRB) :: ZHOOK_HANDLE
 
+!--------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('MONIO_T',0,ZHOOK_HANDLE)
+ASSOCIATE(NSTART=>YRRIP%NSTART, NSTOP=>YRRIP%NSTOP, TSTEP=>YRRIP%TSTEP)
+!--------------------------------------------------------------------------------
 
 ISTART = NSTART
 IF (PRESENT (KSTART)) ISTART = KSTART
@@ -69,7 +88,8 @@ ELSEIF (LLCOND) THEN
   ENDDO
 ENDIF
 
+!--------------------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('MONIO_T',1,ZHOOK_HANDLE)
-
 END SUBROUTINE MONIO_T
 

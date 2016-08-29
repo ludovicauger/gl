@@ -51,6 +51,8 @@ module L1B_WV_MDS
   !                         ee_bit_set, ee_bit_clear, ee_bit_test
   !  18-Nov-2011 J. de Kloe add 2 forgotten inits for PrintingRayleigh
   !  16-Feb-2012 J. de kloe simplify Get_ByteSize* functions
+  !  15-Jan-2014 J. de Kloe adapted to L1B v6.02
+  !  06-Mar-2014 J. de Kloe move to buffering file IO for binary files
   !
   !  #]
   !  #[ Modules used
@@ -76,7 +78,8 @@ module L1B_WV_MDS
        c_bytelen_FAdoxy, c_bytelen_IntAuc, c_bytelen_IntAc, &
        c_bytelen_DateTime, DateTimeMissing, missing_indicator_IntAc, &
        missing_indicator_IntAuc
-  USE DirectBinaryIO, only: SetFilePointer, AdvanceFilePointer
+  USE DirectBinaryIO, only: SetFilePointer, AdvanceFilePointer, &
+       DirectBinaryIO_fileunit_type
   USE ErrorHandler, only: no_error, error_programming, error_allocate, &
        error_reading_file, error_writing_file
   USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
@@ -86,30 +89,42 @@ module L1B_WV_MDS
 
   implicit none
 
-  TYPE Alt_bin_wind_info_type ! see sec. 6.3.8, table 6-209, of L1B_iodd 3.11
-     ! in IODD 3.11 changed from IntAuc to IntAus type
+  TYPE Alt_bin_wind_info_type ! see sec. 6.3.8, table 6-55, of L1B_iodd 4.02
      integer(IntAus) :: bin_quality_flag
      real(FAdoxy)    :: wind_velocity    ! [m/s]
   END TYPE Alt_bin_wind_info_type
 
-  TYPE Wind_Profile_type ! see sec. 6.3.8, table 6-205+6-207, of L1B_iodd 3.11
+  TYPE Obs_Wind_Profile_type ! see sec. 6.3.8, table 6-53, of L1B_iodd 4.02
      integer(IntAuc) :: Mie_ref_pulse_quality_flag
      integer(IntAuc) :: Rayleigh_ref_pulse_quality_flag
      TYPE(Alt_bin_wind_info_type), &
           dimension(:), pointer :: Mie_alt_bin_wind_info
      TYPE(Alt_bin_wind_info_type), &
           dimension(:), pointer :: Rayleigh_alt_bin_wind_info
-  END TYPE Wind_Profile_type
+  END TYPE Obs_Wind_Profile_type
+
+  TYPE Meas_Wind_Profile_type ! see sec. 6.3.8, table 6-54, of L1B_iodd 4.02
+     integer(IntAuc) :: Mie_ref_pulse_quality_flag
+     integer(IntAuc) :: Rayleigh_ref_pulse_quality_flag
+     TYPE(Alt_bin_wind_info_type), &
+          dimension(:), pointer :: Mie_alt_bin_wind_info
+     integer(IntAus) :: Mie_ground_quality_flag
+     real(FAdoxy)    :: Mie_ground_wind_velocity ! [m/2]
+     TYPE(Alt_bin_wind_info_type), &
+          dimension(:), pointer :: Rayleigh_alt_bin_wind_info
+     integer(IntAus) :: Rayleigh_ground_quality_flag
+     real(FAdoxy)    :: Rayleigh_ground_wind_velocity ! [m/2]
+  END TYPE Meas_Wind_Profile_type
 
   ! Line_of_Sight_wind_flag is a 1-byte enum field and can have
   ! the numerical values "0": indicates a HLOS wind is computed
   ! and                  "1": indicates a LOS wind is computed
 
-  TYPE L1B_WV_MDS_type ! see sec. 6.3.8, table 6-203, of L1B_iodd 3.11
+  TYPE L1B_WV_MDS_type ! see sec. 6.3.8, table 6-52, of L1B_iodd 4.02
      type(DateTimeType)  :: start_of_obs_datetime    ! UTC
      integer(IntAc)      :: Line_of_Sight_wind_flag  ! Enum of 1 byte
-     TYPE(Wind_Profile_type)                        :: Obs_Wind_Profile
-     TYPE(WInd_Profile_type), dimension(:), pointer :: Meas_Wind_Profile
+     TYPE(Obs_Wind_Profile_type)                         :: Obs_Wind_Profile
+     TYPE(Meas_WInd_Profile_type), dimension(:), pointer :: Meas_Wind_Profile
   END TYPE L1B_WV_MDS_type
 
   !  #]
@@ -147,6 +162,9 @@ contains
     integer,          intent(out) :: error_flag       ! output
 
     error_flag = no_error
+    
+    ! The L1B IODD description for these flags is:
+    ! (see table 6-55 in L1B IODD v4.02)
 
     ! bit 1: overall validity. Data invalid 1, otherwise 0
     ! bit 2: SNR below SNR threshold 1, default 0
@@ -154,12 +172,18 @@ contains
     ! bit 4: Data spike found 1, otherwise 0
     ! bit 5: Reference pulse invalid 1, otherwise 0
     ! bit 6: Source packet invalid 1, otherwise 0
-    ! bit 7: Laser Frequency not locked 1, otherwise 0
+    ! bit 7: num. valid pulses is below meas_cavity_lock_status_threshold 1,
+    !        otherwise 0
     ! bit 8: Spacecraft attitude not on target 1, otherwise 0
     ! bit 9: for Mie: peak not found 1, otherwise 0;
     !        for Rayleigh: rayleigh response not found 1, otherwise 0
     ! bit 10: absolute wind above wind velocity threshold 1, default 0
-    ! bits 11-16: reserved for later use
+    ! bit 11: For Rayleigh set to 1 if polynomialfit of errors responses
+    !         was used but no valid root of the polynomial was found,
+    !         otherwise 0.
+    !         For Mie: spare, set to 0.
+    ! bit 12: Bin was detected as ground bin, otherwise 0.
+    ! bits 13-16: reserved for later use
 
     IF (ee_bit_test(Flags, 1)) THEN
        write(fileunit,"(a)",err=999) trim(prefix)//&
@@ -187,7 +211,8 @@ contains
     END IF
     IF (ee_bit_test(Flags, 7)) THEN
        write(fileunit,"(a)",err=999) trim(prefix)//&
-            "==>flag 7: laser frequency not locked"
+            "==>flag 7: num. valid pulses is below "//&
+            "meas_cavity_lock_status_threshold"
     END IF
     IF (ee_bit_test(Flags, 8)) THEN
        write(fileunit,"(a)",err=999) trim(prefix)//&
@@ -207,8 +232,23 @@ contains
        write(fileunit,"(a)",err=999) trim(prefix)//&
             "==>flag 10: absolute wind above wind velocity threshold"
     END IF
-    
-    ! flags/bits 11-16: reserved for later use
+    IF (ee_bit_test(Flags, 11)) THEN
+       if (PrintingRayleigh) then
+          write(fileunit,"(a)",err=999) trim(prefix)//&
+               "==>flag 11: polynomialfit of errors responses was used "//&
+               "but no valid root of the polynomial was found"
+       !else
+          ! for Mie this is supposed to be a spare bit !
+          ! checking for it to be zero has already been done during reading
+          ! of the L1B product, so its no use to repeat that here.
+       end if
+    END IF
+    IF (ee_bit_test(Flags, 12)) THEN
+       write(fileunit,"(a)",err=999) trim(prefix)//&
+            "==>flag 12:  Bin was detected as ground bin"
+    END IF
+
+    ! flags/bits 13-16: reserved for later use
     ! checking for them to be zero has already been done during reading
     ! of the L1B product, so its no use to repeat that here.
     
@@ -268,10 +308,13 @@ contains
   end subroutine AsciiWrite_alt_bin_wind_info
     !  #]
   subroutine Read_Alt_Bin_Wind_Info(alt_bin_wind_info, fileunit, &
-                                    error_flag)
+                                    ReadingRayleigh, error_flag)
     !  #[
     TYPE(Alt_bin_wind_info_type), intent(out) :: alt_bin_wind_info ! result
-    integer, intent(in)  :: fileunit        ! input
+    !integer, intent(in)  :: fileunit        ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
+
+    logical, intent(in)  :: ReadingRayleigh ! input
     integer, intent(out) :: error_flag      ! result
 
     ! local variables
@@ -288,29 +331,36 @@ contains
     alt_bin_wind_info%bin_quality_flag = value_IntAus
 
     ! The L1B IODD description for these flags is:
+    ! (see table 6-55 in L1B IODD v4.02)
 
-    ! Bit 1: Overall validity. Data invalid 1, otherwise 0
-    ! Bit 2: Set to 1 if signal-to-noise below
-    !        SNR_Threshold, default 0
-    ! Bit 3: Data saturation found 1, otherwise 0
-    ! Bit 4: Data spike found 1, otherwise 0
-    ! Bit 5: Reference pulse invalid 1, otherwise 0
-    ! Bit 6: Source packet invalid 1, otherwise 0
-    ! Bit 7: Number of corresponding valid pulses is below
-    !        Meas_Cavity_Lock_Status_Thresh 1, otherwise 0
-    ! Bit 8: Spacecraft attitude not on target 1, otherwise 0
-    ! Bit 9: For Mie, peak not found 1, otherwise 0. For
-    !        Rayleigh, rayleigh response not found 1, otherwise 0
-    ! Bit 10: Set to 1 if the absolute wind velocity above
-    !         Wind_Velocity_Threshold, default 0
+    ! bit 1: overall validity. Data invalid 1, otherwise 0
+    ! bit 2: SNR below SNR threshold 1, default 0
+    ! bit 3: Data saturation found 1, otherwise 0
+    ! bit 4: Data spike found 1, otherwise 0
+    ! bit 5: Reference pulse invalid 1, otherwise 0
+    ! bit 6: Source packet invalid 1, otherwise 0
+    ! bit 7: num. valid pulses is below meas_cavity_lock_status_threshold 1,
+    !        otherwise 0
+    ! bit 8: Spacecraft attitude not on target 1, otherwise 0
+    ! bit 9: for Mie: peak not found 1, otherwise 0;
+    !        for Rayleigh: rayleigh response not found 1, otherwise 0
+    ! bit 10: absolute wind above wind velocity threshold 1, default 0
+    ! bit 11: For Rayleigh set to 1 if polynomialfit of errors responses
+    !         was used but no valid root of the polynomial was found,
+    !         otherwise 0.
+    !         For Mie: spare, set to 0.
+    ! bit 12: Bin was detected as ground bin, otherwise 0.
+    ! bits 13-16: reserved for later use
 
     IF (value_IntAus .ne. 0) THEN
-       ! check to make sure that bits 11 upto 16 are zero
-       ! since these are unused according to the L1B IODD
+       ! Check to make sure that bits 13 upto 16 are zero
+       ! since these are unused according to the L1B IODD.
+       ! Same for bit 11 in case of Mie results.
        invalid_flag_found = .false.
 
-       IF (ee_bit_test(value_IntAus, 11)) invalid_flag_found = .true.
-       IF (ee_bit_test(value_IntAus, 12)) invalid_flag_found = .true.
+       IF (.not. ReadingRayleigh) THEN
+          IF (ee_bit_test(value_IntAus, 11)) invalid_flag_found = .true.
+       END IF
        IF (ee_bit_test(value_IntAus, 13)) invalid_flag_found = .true.
        IF (ee_bit_test(value_IntAus, 14)) invalid_flag_found = .true.
        IF (ee_bit_test(value_IntAus, 15)) invalid_flag_found = .true.
@@ -321,8 +371,9 @@ contains
           if (error_flag .ne. no_error) return
           call logmsg(log_error,"Error in Read_Alt_Bin_Wind_Info: "//&
                "invalid bit value found in: "//&
-               "alt_bin_wind_info%bin_quality_flag; flags 11 to 16 "//&
-               "should be zero, but actual values are: "//&
+               "alt_bin_wind_info%bin_quality_flag; flags 13 to 16 "//&
+               "should be zero (and 11 for Mie results), but actual "//&
+               "values are: "//&
                trim(str_IntAusFlags))
           error_flag = error_reading_file
           return
@@ -339,7 +390,8 @@ contains
   subroutine Write_Alt_Bin_Wind_Info(alt_bin_wind_info, fileunit, error_flag)
     !  #[
     TYPE(Alt_bin_wind_info_type), intent(in) :: alt_bin_wind_info ! input
-    integer, intent(in)  :: fileunit        ! input
+    !integer, intent(in)  :: fileunit        ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     integer, intent(out) :: error_flag      ! result
 
     error_flag = no_error
@@ -367,9 +419,9 @@ contains
   end function GetByteSize_Alt_Bin_Wind_Info
     !  #]
   !---------------------------------------------------------------------
-  subroutine Init_Wind_Profile(Wind_Profile, N_range_gates, error_flag)
+  subroutine Init_Obs_Wind_Profile(Wind_Profile, N_range_gates, error_flag)
     !  #[
-    TYPE(Wind_Profile_type), intent(out) :: Wind_Profile ! output
+    TYPE(Obs_Wind_Profile_type), intent(out) :: Wind_Profile ! output
     integer,   intent(in)  :: N_range_gates ! input
     integer,   intent(out) :: error_flag    ! output
 
@@ -390,7 +442,7 @@ contains
             STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
           call logmsg(log_error,"Allocation failure in "//&
-               "subroutine Init_Wind_Profile")
+               "subroutine Init_Obs_Wind_Profile")
           error_flag = error_allocate
           return
        END IF
@@ -399,7 +451,7 @@ contains
             STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
           call logmsg(log_error,"Allocation failure in "//&
-               "subroutine Init_Wind_Profile")
+               "subroutine Init_Obs_Wind_Profile")
           error_flag = error_allocate
           return
        END IF
@@ -410,11 +462,11 @@ contains
        END DO
     END IF
 
-  end subroutine Init_Wind_Profile
+  end subroutine Init_Obs_Wind_Profile
     !  #]
-  subroutine Delete_Wind_Profile(Wind_Profile)
+  subroutine Delete_Obs_Wind_Profile(Wind_Profile)
     !  #[
-    TYPE(Wind_Profile_type), intent(inout) :: Wind_Profile
+    TYPE(Obs_Wind_Profile_type), intent(inout) :: Wind_Profile
 
     IF ( associated(Wind_Profile%Mie_alt_bin_wind_info)) THEN
        deallocate(Wind_Profile%Mie_alt_bin_wind_info)
@@ -426,20 +478,20 @@ contains
        nullify(Wind_Profile%Rayleigh_alt_bin_wind_info)
     END IF
 
-  end subroutine Delete_Wind_Profile
+  end subroutine Delete_Obs_Wind_Profile
     !  #]
-  subroutine Print_Wind_Profile(Wind_Profile, prefix, PrintAll, &
+  subroutine Print_Obs_Wind_Profile(Wind_Profile, prefix, PrintAll, &
                                 error_flag)
     !  #[
-    TYPE(Wind_Profile_type), intent(in)  :: Wind_Profile
+    TYPE(Obs_Wind_Profile_type), intent(in)  :: Wind_Profile
     character(len=*),        intent(in)  :: prefix       ! input
     logical,                 intent(in)  :: PrintAll     ! input
     integer,                 intent(out) :: error_flag   ! output
 
-    call AsciiWrite_Wind_Profile(Wind_Profile, fileunit_stdout, prefix, &
-                                 PrintAll, error_flag)
+    call AsciiWrite_Obs_Wind_Profile(Wind_Profile, fileunit_stdout, prefix, &
+                                     PrintAll, error_flag)
 
-  end subroutine Print_Wind_Profile
+  end subroutine Print_Obs_Wind_Profile
     !  #]
   subroutine AsciiWr_Ref_Pulse_Quality_Flags(Flags, PrintingRayleigh, &
                                              fileunit, prefix, error_flag)
@@ -462,12 +514,13 @@ contains
             "==>flag 1: overall validity. Data invalid"
     END IF
     IF (ee_bit_test(Flags, 2)) THEN
-       if (PrintingRayleigh) then
-          write(fileunit,"(a)",err=999) trim(prefix)//&
-               "==>flag 2: Rayleigh response not found"
-       else
+       if (.not. PrintingRayleigh) then
           write(fileunit,"(a)",err=999) trim(prefix)//&
                "==>flag 2: Mie peak not found"
+       !else
+          ! for Rayleigh this is supposed to be a allways 0.
+          ! checking for it to be zero has already been done during reading
+          ! of the L1B product, so its no use to repeat that here.
        end if
     END IF
     IF (ee_bit_test(Flags, 3)) THEN
@@ -484,10 +537,10 @@ contains
 
   end subroutine AsciiWr_Ref_Pulse_Quality_Flags
     !  #]
-  subroutine AsciiWrite_Wind_Profile(Wind_Profile, fileunit, prefix, &
+  subroutine AsciiWrite_Obs_Wind_Profile(Wind_Profile, fileunit, prefix, &
                                      PrintAll, error_flag)
     !  #[
-    TYPE(Wind_Profile_type), intent(in)  :: Wind_Profile ! input
+    TYPE(Obs_Wind_Profile_type), intent(in)  :: Wind_Profile ! input
     integer,                 intent(in)  :: fileunit     ! input
     character(len=*),        intent(in)  :: prefix       ! input
     logical,                 intent(in)  :: PrintAll     ! input
@@ -579,28 +632,29 @@ contains
 
     return
 
-998 call logmsg(log_error,"conversion error in AsciiWrite_Wind_Profile: "//&
+998 call logmsg(log_error,"conversion error in AsciiWrite_Obs_Wind_Profile: "//&
          "could not convert the counter r to a string ..")
     error_flag = error_programming
     return
 
-999 call logmsg(log_error,"ERROR in AsciiWrite_Wind_Profile: "//&
+999 call logmsg(log_error,"ERROR in AsciiWrite_Obs_Wind_Profile: "//&
          "error while writing to outputfile: "//trim(get_filename(fileunit)))
     error_flag = error_writing_file
     return
 
-  end subroutine AsciiWrite_Wind_Profile
+  end subroutine AsciiWrite_Obs_Wind_Profile
     !  #]
-  subroutine Read_Wind_Profile(Wind_Profile,fileunit,N_range_gates,&
-                               error_flag)
+  subroutine Read_Obs_Wind_Profile(Wind_Profile,fileunit,N_range_gates,&
+                                   error_flag)
     !  #[
-    TYPE(Wind_Profile_type), intent(inout) :: Wind_Profile ! result
-    integer,   intent(in)  :: fileunit            ! input
+    TYPE(Obs_Wind_Profile_type), intent(inout) :: Wind_Profile ! result
+    !integer,   intent(in)  :: fileunit            ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     integer,   intent(in)  :: N_range_gates       ! input
     integer,   intent(out) :: error_flag          ! result
 
     ! local variables
-    logical         :: invalid_flag_found
+    logical         :: invalid_flag_found, ReadingRayleigh
     integer         :: r
     integer(IntAuc) :: value_IntAuc
     character(len=maxlen_IntAucFlags) :: str_IntAucFlags
@@ -610,14 +664,14 @@ contains
 
     IF (.not. associated(Wind_Profile%Mie_alt_bin_wind_info)) THEN
        call logmsg(log_error,"ERROR in Read_Wind_Profile: "//&
-            "the datastructure Wind_Profile%Mie_alt_bin_wind_info(:) "//&
+            "the datastructure Obs_Wind_Profile%Mie_alt_bin_wind_info(:) "//&
             "seems to be not associated ....")
        error_flag = error_programming
        return
     END IF
     IF (.not. associated(Wind_Profile%Rayleigh_alt_bin_wind_info)) THEN
        call logmsg(log_error,"ERROR in Read_Wind_Profile: "//&
-            "the datastructure Wind_Profile%Mie_alt_bin_wind_info(:) "//&
+            "the datastructure Obs_Wind_Profile%Mie_alt_bin_wind_info(:) "//&
             "seems to be not associated...")
        error_flag = error_programming
     END IF
@@ -650,9 +704,9 @@ contains
        IF (invalid_flag_found) THEN
           call SetIntAucFlags(value_IntAuc,str_IntAucFlags,error_flag)
           if (error_flag .ne. no_error) return
-          call logmsg(log_error,"Error in read_Wind_Profile: "//&
+          call logmsg(log_error,"Error in read_Obs_Wind_Profile: "//&
                "invalid bit value found in: "//&
-               "Wind_Profile%Mie_ref_pulse_quality_flag; flags 4 to 8 "//&
+               "Obs_Wind_Profile%Mie_ref_pulse_quality_flag; flags 4 to 8 "//&
                "should be zero, but actual values are: "//&
                trim(str_IntAucFlags))
           error_flag = error_reading_file
@@ -677,13 +731,13 @@ contains
           call SetIntAucFlags(Wind_Profile%Rayleigh_ref_pulse_quality_flag,&
                               str_IntAucFlags,error_flag)
           if (error_flag .ne. no_error) return
-          call logmsg(log_error,"Error in read_Wind_Profile: "//&
+          call logmsg(log_error,"Error in read_Obs_Wind_Profile: "//&
                "invalid bit value found in: "//&
-               "Wind_Profile%Rayleigh_ref_pulse_quality_flag; flags 4 to 8 "//&
-               "should be zero, but actual values are: "//&
+               "Obs_Wind_Profile%Rayleigh_ref_pulse_quality_flag; flags "//&
+               "4 to 8 should be zero, but actual values are: "//&
                trim(str_IntAucFlags))
-!          error_flag = error_reading_file
-!          return
+          error_flag = error_reading_file
+          return
        END IF
     END IF
 
@@ -691,8 +745,8 @@ contains
     IF (N_range_gates .ne. size(Wind_Profile%Mie_alt_bin_wind_info)) THEN
        write(txt1,*,err=998) size(Wind_Profile%Mie_alt_bin_wind_info)
        write(txt2,*,err=999) N_range_gates
-       call logmsg(log_error,"ERROR in Read_Wind_Profile: "//&
-            "the datastructure Wind_Profile%Mie_alt_bin_wind_info(:) "//&
+       call logmsg(log_error,"ERROR in Read_Obs_Wind_Profile: "//&
+            "the datastructure Obs_Wind_Profile%Mie_alt_bin_wind_info(:) "//&
             "has room for"//trim(adjustl(txt1))//&
             "rangegates, but the nr of rangegates in the current "//&
             "datafile seems to be "//trim(adjustl(txt2)))
@@ -702,8 +756,9 @@ contains
 
     ! read the alt_bin_wind_info structure for the 24 Mie rangegates
     DO r=1,N_range_gates ! 24
+       ReadingRayleigh = .false.
        call read_Alt_Bin_Wind_Info(Wind_Profile%Mie_alt_bin_wind_info(r),&
-                                   fileunit,error_flag)
+                                   fileunit,ReadingRayleigh,error_flag)
        IF (error_flag .ne. no_error) return
     END DO
 
@@ -711,8 +766,8 @@ contains
     IF (N_range_gates .ne. size(Wind_Profile%Rayleigh_alt_bin_wind_info)) THEN
        write(txt1,*,err=997) size(Wind_Profile%Rayleigh_alt_bin_wind_info)
        write(txt2,*,err=999) N_range_gates
-       call logmsg(log_error,"ERROR in Read_Wind_Profile: "//&
-            "the datastructure Wind_Profile%Rayleigh_alt_bin_wind_info(:) "//&
+       call logmsg(log_error,"ERROR in Read_Obs_Wind_Profile: "//&
+            "the datastructure Obs_Wind_Profile%Rayleigh_alt_bin_wind_info(:) "//&
             "has room for"//trim(adjustl(txt1))//&
             "rangegates, but the nr of rangegates in the current "//&
             "datafile seems to be "//trim(adjustl(txt2)))
@@ -722,34 +777,36 @@ contains
 
     ! read the alt_bin_wind_info structure for the 24 Rayleigh rangegates
     DO r=1,N_range_gates ! 24
+       ReadingRayleigh = .true.
        call read_Alt_Bin_Wind_Info(Wind_Profile%Rayleigh_alt_bin_wind_info(r),&
-                                   fileunit,error_flag)
+                                   fileunit,ReadingRayleigh,error_flag)
        IF (error_flag .ne. no_error) return
     END DO
     
     return
 
-997 call logmsg(log_error,"ERROR in Read_Wind_Profile: could not convert "//&
-         "size(Wind_Profile%Rayleigh_alt_bin_wind_info) from integer to string")
+997 call logmsg(log_error,"ERROR in Read_Obs_Wind_Profile: could not convert "//&
+         "size(Obs_Wind_Profile%Rayleigh_alt_bin_wind_info) from integer to string")
     error_flag = error_programming
     return
 
-998 call logmsg(log_error,"ERROR in Read_Wind_Profile: could not convert "//&
-         "size(Wind_Profile%Mie_alt_bin_wind_info) from integer to string")
+998 call logmsg(log_error,"ERROR in Read_Obs_Wind_Profile: could not convert "//&
+         "size(Obs_Wind_Profile%Mie_alt_bin_wind_info) from integer to string")
     error_flag = error_programming
     return
 
-999 call logmsg(log_error,"ERROR in Read_Wind_Profile: could not convert "//&
+999 call logmsg(log_error,"ERROR in Read_Obs_Wind_Profile: could not convert "//&
          "N_range_gates from integer to string")
     error_flag = error_programming
     return
 
-  end subroutine Read_Wind_Profile
+  end subroutine Read_Obs_Wind_Profile
     !  #]
-  subroutine Write_Wind_Profile(Wind_Profile,fileunit,error_flag)
+  subroutine Write_Obs_Wind_Profile(Wind_Profile,fileunit,error_flag)
     !  #[
-    TYPE(Wind_Profile_type), intent(in) :: Wind_Profile ! input
-    integer,   intent(in)  :: fileunit            ! input
+    TYPE(Obs_Wind_Profile_type), intent(in) :: Wind_Profile ! input
+    !integer,   intent(in)  :: fileunit            ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     integer,   intent(out) :: error_flag          ! output
 
     ! local variables
@@ -758,15 +815,15 @@ contains
     error_flag = no_error
 
     IF (.not. associated(Wind_Profile%Mie_alt_bin_wind_info)) THEN
-       call logmsg(log_error,"ERROR in Read_Wind_Profile: "//&
-            "the datastructure Wind_Profile%Mie_alt_bin_wind_info(:) "//&
+       call logmsg(log_error,"ERROR in Write_Obs_Wind_Profile: "//&
+            "the datastructure Obs_Wind_Profile%Mie_alt_bin_wind_info(:) "//&
             "seems to be not associated ....")
        error_flag = error_programming
        return
     END IF
     IF (.not. associated(Wind_Profile%Rayleigh_alt_bin_wind_info)) THEN
-       call logmsg(log_error,"ERROR in Read_Wind_Profile: "//&
-            "the datastructure Wind_Profile%Mie_alt_bin_wind_info(:) "//&
+       call logmsg(log_error,"ERROR in Write_Obs_Wind_Profile: "//&
+            "the datastructure Obs_Wind_Profile%Mie_alt_bin_wind_info(:) "//&
             "seems to be not associated...")
        error_flag = error_programming
     END IF
@@ -792,11 +849,11 @@ contains
        IF (error_flag .ne. no_error) return
     END DO
 
-  end subroutine Write_Wind_Profile
+  end subroutine Write_Obs_Wind_Profile
     !  #]
-  function GetByteSize_Wind_Profile(Wind_Profile) result(c_bytesize)
+  function GetByteSize_Obs_Wind_Profile(Wind_Profile) result(c_bytesize)
     !  #[
-    TYPE(Wind_Profile_type), intent(in) :: Wind_Profile ! input
+    TYPE(Obs_Wind_Profile_type), intent(in) :: Wind_Profile ! input
     integer :: c_bytesize ! result
 
     c_bytesize = 2*c_bytelen_IntAuc
@@ -815,7 +872,594 @@ contains
     ! memory size = 2*2 + 24*12 + 24*12 = 580 bytes
     ! file   size = 2*1 + 24*10 + 24*10 = 482 bytes
 
-  end function GetByteSize_Wind_Profile
+  end function GetByteSize_Obs_Wind_Profile
+    !  #]
+  !---------------------------------------------------------------------
+  subroutine Init_Meas_Wind_Profile(Wind_Profile, N_range_gates, error_flag)
+    !  #[
+    TYPE(Meas_Wind_Profile_type), intent(out) :: Wind_Profile ! output
+    integer,   intent(in)  :: N_range_gates ! input
+    integer,   intent(out) :: error_flag    ! output
+
+    ! local variable
+    integer :: r, AllocStatus
+
+    error_flag = no_error
+
+    Wind_Profile%Mie_ref_pulse_quality_flag      = 0_IntAuc
+    Wind_Profile%Rayleigh_ref_pulse_quality_flag = 0_IntAuc
+
+    IF (N_range_gates .eq. 0) THEN
+       ! init the array to be empty
+       nullify(Wind_Profile%Mie_alt_bin_wind_info)
+    ELSE
+       allocate(Wind_Profile%Mie_alt_bin_wind_info(N_range_gates),&
+            STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          call logmsg(log_error,"Allocation failure in "//&
+               "subroutine Init_Meas_Wind_Profile")
+          error_flag = error_allocate
+          return
+       END IF
+       DO r=1,N_range_gates
+          call Init_Alt_Bin_Wind_Info(Wind_Profile%Mie_alt_bin_wind_info(r))
+       END DO
+    END IF
+
+    Wind_Profile%Mie_ground_quality_flag  = 0_IntAus
+    Wind_Profile%Mie_ground_wind_velocity = missing_indicator_FAdoxy
+
+    IF (N_range_gates .eq. 0) THEN
+       ! init the array to be empty
+       nullify(Wind_Profile%Rayleigh_alt_bin_wind_info)
+    ELSE
+       allocate(Wind_Profile%Rayleigh_alt_bin_wind_info(N_range_gates),&
+            STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          call logmsg(log_error,"Allocation failure in "//&
+               "subroutine Init_Meas_Wind_Profile")
+          error_flag = error_allocate
+          return
+       END IF
+       DO r=1,N_range_gates
+          call Init_Alt_Bin_Wind_Info(&
+                    Wind_Profile%Rayleigh_alt_bin_wind_info(r))
+       END DO
+    END IF
+
+    Wind_Profile%Rayleigh_ground_quality_flag  = 0_IntAus
+    Wind_Profile%Rayleigh_ground_wind_velocity = missing_indicator_FAdoxy
+
+  end subroutine Init_Meas_Wind_Profile
+    !  #]
+  subroutine Delete_Meas_Wind_Profile(Wind_Profile)
+    !  #[
+    TYPE(Meas_Wind_Profile_type), intent(inout) :: Wind_Profile
+
+    IF ( associated(Wind_Profile%Mie_alt_bin_wind_info)) THEN
+       deallocate(Wind_Profile%Mie_alt_bin_wind_info)
+       nullify(Wind_Profile%Mie_alt_bin_wind_info)
+    END IF
+
+    IF ( associated(Wind_Profile%Rayleigh_alt_bin_wind_info)) THEN
+       deallocate(Wind_Profile%Rayleigh_alt_bin_wind_info)
+       nullify(Wind_Profile%Rayleigh_alt_bin_wind_info)
+    END IF
+
+  end subroutine Delete_Meas_Wind_Profile
+    !  #]
+  subroutine Print_Meas_Wind_Profile(Wind_Profile, prefix, PrintAll, &
+                                     error_flag)
+    !  #[
+    TYPE(Meas_Wind_Profile_type), intent(in)  :: Wind_Profile
+    character(len=*),        intent(in)  :: prefix       ! input
+    logical,                 intent(in)  :: PrintAll     ! input
+    integer,                 intent(out) :: error_flag   ! output
+
+    call AsciiWrite_Meas_Wind_Profile(Wind_Profile, fileunit_stdout, prefix, &
+                                 PrintAll, error_flag)
+
+  end subroutine Print_Meas_Wind_Profile
+    !  #]
+!  subroutine AsciiWr_Ref_Pulse_Quality_Flags(Flags, PrintingRayleigh, &
+!                                             fileunit, prefix, error_flag)
+    !  #[
+    ! definition is identical to the one used by Obs_Wind_Profile_type
+    ! above so use that subroutine in stead
+    !
+!  end subroutine AsciiWr_Ref_Pulse_Quality_Flags
+    !  #]
+
+!  subroutine AsciiWrite_Ground_Quality_Flag(Flags, PrintingRayleigh, &
+!                                            fileunit, prefix, error_flag)
+    !  #[
+    ! definition is identical to the one used by Alt_bin_wind_info_type
+    ! above so use AsciiWrite_alt_bin_Quality_Flgs in stead
+    !
+!  end subroutine AsciiWrite_Ground_Quality_Flag
+    !  #]
+  subroutine AsciiWrite_Meas_Wind_Profile(Wind_Profile, fileunit, prefix, &
+                                          PrintAll, error_flag)
+    !  #[
+    TYPE(Meas_Wind_Profile_type), intent(in)  :: Wind_Profile ! input
+    integer,                 intent(in)  :: fileunit     ! input
+    character(len=*),        intent(in)  :: prefix       ! input
+    logical,                 intent(in)  :: PrintAll     ! input
+    integer,                 intent(out) :: error_flag   ! output
+
+    ! local variables
+    integer :: r, s, step
+    logical :: PrintingRayleigh
+    character(len=2) :: str_cntr
+    character(len=maxlen_IntAucFlags) :: str_IntAucFlags
+    character(len=maxlen_IntAusFlags) :: str_IntAusFlags
+    character(len=maxlen_Fadoxy_full) :: str_FAdoxy
+
+    call SetIntAucFlags(Wind_Profile%Mie_ref_pulse_quality_flag,&
+                        str_IntAucFlags,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Mie_ref_pulse_quality_flag      = "//&
+         trim(str_IntAucFlags)
+
+    IF (Wind_Profile%Mie_ref_pulse_quality_flag .ne. 0) THEN
+       PrintingRayleigh = .false.
+       call AsciiWr_Ref_Pulse_Quality_Flags(&
+            Wind_Profile%Mie_ref_pulse_quality_flag, &
+            PrintingRayleigh, fileunit,&
+            trim(prefix)//"%Mie_ref_pulse_quality_flag",error_flag)
+       if (error_flag .ne. no_error) return
+    END IF
+
+    call SetIntAucFlags(Wind_Profile%Rayleigh_ref_pulse_quality_flag,&
+                        str_IntAucFlags,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Rayleigh_ref_pulse_quality_flag = "//&
+         trim(str_IntAucFlags)
+
+    IF (Wind_Profile%Rayleigh_ref_pulse_quality_flag .ne. 0) THEN
+       PrintingRayleigh = .true.
+       call AsciiWr_Ref_Pulse_Quality_Flags(&
+            Wind_Profile%Rayleigh_ref_pulse_quality_flag, &
+            PrintingRayleigh, fileunit,&
+            trim(prefix)//"%Rayleigh_ref_pulse_quality_flag",error_flag)
+       if (error_flag .ne. no_error) return
+    END IF
+
+    IF (associated(Wind_Profile%Mie_alt_bin_wind_info)) THEN
+       s = size(Wind_Profile%Mie_alt_bin_wind_info)
+       IF (PrintAll .or. (s .le. 1) ) THEN
+          step=1
+       ELSE
+          step = s-1
+       END IF
+
+       DO r=1,s,step
+          write(str_cntr,"(i2.2)",err=998) r
+          PrintingRayleigh = .false.
+          call AsciiWrite_Alt_bin_wind_info(&
+                    Wind_Profile%Mie_alt_bin_wind_info(r),&
+                    PrintingRayleigh, fileunit, &
+                    trim(prefix)//"%Mie_alt_bin_wind_info("//&
+                    trim(adjustl(str_cntr))//")", error_flag)
+          if (error_flag .ne. no_error) return
+       END DO
+    ELSE
+        write(fileunit,"(a)",err=999) &
+            trim(prefix)//"%Mie_alt_bin_wind_info [seems not associated]"
+    END IF
+
+    call SetIntAusFlags(Wind_Profile%Mie_ground_quality_flag,&
+                        str_IntAusFlags,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Mie_ground_quality_flag = "//&
+         trim(str_IntAusFlags)
+
+    IF (Wind_Profile%Mie_ground_quality_flag .ne. 0) THEN
+       PrintingRayleigh = .false.
+       call AsciiWrite_alt_bin_Quality_Flgs(&
+            Wind_Profile%Mie_ground_quality_flag, &
+            PrintingRayleigh, fileunit,&
+            trim(prefix)//"%Mie_ground_quality_flag",error_flag)
+       if (error_flag .ne. no_error) return
+    END IF
+
+    write(fileunit,"(a)",err=999) "REALACC(12)"
+
+    call SetFAdoFull_or_Missing(Wind_Profile%Mie_ground_wind_velocity,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Mie_ground_wind_velocity = "//&
+         trim(str_FAdoxy)//" [m/s]"
+
+    write(fileunit,"(a)",err=999) "ENDREALACC"
+
+    IF (associated(Wind_Profile%Rayleigh_alt_bin_wind_info)) THEN
+       s = size(Wind_Profile%Rayleigh_alt_bin_wind_info)
+       IF (PrintAll .or. (s .le. 1) ) THEN
+          step=1
+       ELSE
+          step = s-1
+       END IF
+
+       DO r=1,s,step
+          write(str_cntr,"(i2.2)",err=998) r
+          PrintingRayleigh = .true.
+          call AsciiWrite_Alt_bin_wind_info(&
+                    Wind_Profile%Rayleigh_alt_bin_wind_info(r),&
+                    PrintingRayleigh, fileunit, &
+                    trim(prefix)//"%Rayleigh_alt_bin_wind_info("//&
+                    trim(adjustl(str_cntr))//")", error_flag)
+          if (error_flag .ne. no_error) return
+       END DO
+    ELSE
+        write(fileunit,"(a)",err=999) &
+            trim(prefix)//"%Rayleigh_alt_bin_wind_info [seems not associated]"
+    END IF
+
+    call SetIntAusFlags(Wind_Profile%Rayleigh_ground_quality_flag,&
+                        str_IntAusFlags,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Rayleigh_ground_quality_flag = "//&
+         trim(str_IntAusFlags)
+
+    IF (Wind_Profile%Rayleigh_ground_quality_flag .ne. 0) THEN
+       PrintingRayleigh = .true.
+       call AsciiWrite_alt_bin_Quality_Flgs(&
+            Wind_Profile%Rayleigh_ground_quality_flag, &
+            PrintingRayleigh, fileunit,&
+            trim(prefix)//"%Rayleigh_ground_quality_flag",error_flag)
+       if (error_flag .ne. no_error) return
+    END IF
+
+    write(fileunit,"(a)",err=999) "REALACC(12)"
+
+    call SetFAdoFull_or_Missing(Wind_Profile%Rayleigh_ground_wind_velocity,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Rayleigh_ground_wind_velocity = "//&
+         trim(str_FAdoxy)//" [m/s]"
+
+    write(fileunit,"(a)",err=999) "ENDREALACC"
+
+    return
+
+998 call logmsg(log_error,"conversion error in AsciiWrite_Meas_Wind_Profile: "//&
+         "could not convert the counter r to a string ..")
+    error_flag = error_programming
+    return
+
+999 call logmsg(log_error,"ERROR in AsciiWrite_Meas_Wind_Profile: "//&
+         "error while writing to outputfile: "//trim(get_filename(fileunit)))
+    error_flag = error_writing_file
+    return
+
+  end subroutine AsciiWrite_Meas_Wind_Profile
+    !  #]
+  subroutine Read_Meas_Wind_Profile(Wind_Profile,fileunit,N_range_gates,&
+                               error_flag)
+    !  #[
+    TYPE(Meas_Wind_Profile_type), intent(inout) :: Wind_Profile ! result
+    !integer,   intent(in)  :: fileunit            ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
+    integer,   intent(in)  :: N_range_gates       ! input
+    integer,   intent(out) :: error_flag          ! result
+
+    ! local variables
+    logical         :: invalid_flag_found, ReadingRayleigh
+    integer         :: r
+    integer(IntAuc) :: value_IntAuc
+    integer(IntAus) :: value_IntAus
+    real(FAdoxy)    :: value_FAdoxy
+    character(len=maxlen_IntAucFlags) :: str_IntAucFlags
+    character(len=maxlen_IntAusFlags) :: str_IntAusFlags
+    character(len=2)  :: txt1, txt2
+
+    error_flag = no_error
+
+    IF (.not. associated(Wind_Profile%Mie_alt_bin_wind_info)) THEN
+       call logmsg(log_error,"ERROR in Read_Meas_Wind_Profile: "//&
+            "the datastructure Meas_Wind_Profile%Mie_alt_bin_wind_info(:) "//&
+            "seems to be not associated ....")
+       error_flag = error_programming
+       return
+    END IF
+    IF (.not. associated(Wind_Profile%Rayleigh_alt_bin_wind_info)) THEN
+       call logmsg(log_error,"ERROR in Read_Meas_Wind_Profile: "//&
+            "the datastructure Meas_Wind_Profile%Mie_alt_bin_wind_info(:) "//&
+            "seems to be not associated...")
+       error_flag = error_programming
+    END IF
+
+    ! bit 1: overall validity. Data invalid 1, otherwise 0
+    ! bit 2: for Mie: peak not found 1, otherwise 0; for Rayleigh always 0
+    ! bit 3: all reference pulses corresponding to the current measurement
+    !        eliminated (source packet invalid, data corruption or
+    !        laser frequency unlucked) 1, otherwise 0
+    ! bit 4: always 0
+    ! bit 5: always 0
+    ! bit 6: always 0
+    ! bit 7: always 0
+    ! bit 8: always 0
+
+    call read_IntAuc_from_bin_file(fileunit,value_IntAuc,error_flag)
+    IF (error_flag .ne. no_error) return
+    Wind_Profile%Mie_ref_pulse_quality_flag = value_IntAuc
+
+    IF (value_IntAuc .ne. 0) THEN
+       ! check to make sure that bits 4 upto 8 are zero
+       invalid_flag_found = .false.
+
+       IF (ee_bit_test(value_IntAuc, 4)) invalid_flag_found = .true.
+       IF (ee_bit_test(value_IntAuc, 5)) invalid_flag_found = .true.
+       IF (ee_bit_test(value_IntAuc, 6)) invalid_flag_found = .true.
+       IF (ee_bit_test(value_IntAuc, 7)) invalid_flag_found = .true.
+       IF (ee_bit_test(value_IntAuc, 8)) invalid_flag_found = .true.
+
+       IF (invalid_flag_found) THEN
+          call SetIntAucFlags(value_IntAuc,str_IntAucFlags,error_flag)
+          if (error_flag .ne. no_error) return
+          call logmsg(log_error,"Error in read_Meas_Wind_Profile: "//&
+               "invalid bit value found in: "//&
+               "Meas_Wind_Profile%Mie_ref_pulse_quality_flag; flags 4 to 8 "//&
+               "should be zero, but actual values are: "//&
+               trim(str_IntAucFlags))
+          error_flag = error_reading_file
+          return
+       END IF
+    END IF
+
+    call read_IntAuc_from_bin_file(fileunit,value_IntAuc,error_flag)
+    IF (error_flag .ne. no_error) return
+    Wind_Profile%Rayleigh_ref_pulse_quality_flag = value_IntAuc
+
+    IF (value_IntAuc .ne. 0) THEN
+       ! check to make sure that bits 4 upto 8 are zero
+       invalid_flag_found = .false.
+       IF (ee_bit_test(value_IntAuc, 4)) invalid_flag_found = .true.
+       IF (ee_bit_test(value_IntAuc, 5)) invalid_flag_found = .true.
+       IF (ee_bit_test(value_IntAuc, 6)) invalid_flag_found = .true.
+       IF (ee_bit_test(value_IntAuc, 7)) invalid_flag_found = .true.
+       IF (ee_bit_test(value_IntAuc, 8)) invalid_flag_found = .true.
+
+       IF (invalid_flag_found) THEN
+          call SetIntAucFlags(Wind_Profile%Rayleigh_ref_pulse_quality_flag,&
+                              str_IntAucFlags,error_flag)
+          if (error_flag .ne. no_error) return
+          call logmsg(log_error,"Error in read_Meas_Wind_Profile: "//&
+               "invalid bit value found in: "//&
+               "Meas_Wind_Profile%Rayleigh_ref_pulse_quality_flag; flags 4 to 8 "//&
+               "should be zero, but actual values are: "//&
+               trim(str_IntAucFlags))
+!          error_flag = error_reading_file
+!          return
+       END IF
+    END IF
+
+    ! check if the struct was initialised with the correct nr of rangegates
+    IF (N_range_gates .ne. size(Wind_Profile%Mie_alt_bin_wind_info)) THEN
+       write(txt1,*,err=998) size(Wind_Profile%Mie_alt_bin_wind_info)
+       write(txt2,*,err=999) N_range_gates
+       call logmsg(log_error,"ERROR in Read_Meas_Wind_Profile: "//&
+            "the datastructure Meas_Wind_Profile%Mie_alt_bin_wind_info(:) "//&
+            "has room for"//trim(adjustl(txt1))//&
+            "rangegates, but the nr of rangegates in the current "//&
+            "datafile seems to be "//trim(adjustl(txt2)))
+       error_flag = error_programming
+       return
+    END IF
+
+    ! read the alt_bin_wind_info structure for the 24 Mie rangegates
+    DO r=1,N_range_gates ! 24
+       ReadingRayleigh = .false.
+       call read_Alt_Bin_Wind_Info(Wind_Profile%Mie_alt_bin_wind_info(r),&
+                                   fileunit,ReadingRayleigh,error_flag)
+       IF (error_flag .ne. no_error) return
+    END DO
+
+    call read_IntAus_from_bin_file(fileunit,value_IntAus,error_flag)
+    IF (error_flag .ne. no_error) return
+    Wind_Profile%Mie_ground_quality_flag = value_IntAus
+
+    IF (value_IntAus .ne. 0) THEN
+       ! Check to make sure that bits 11 and 13 upto 16 are zero
+       ! since these are unused according to the L1B IODD.
+       invalid_flag_found = .false.
+
+       IF (ee_bit_test(value_IntAus, 11)) invalid_flag_found = .true.
+       IF (ee_bit_test(value_IntAus, 13)) invalid_flag_found = .true.
+       IF (ee_bit_test(value_IntAus, 14)) invalid_flag_found = .true.
+       IF (ee_bit_test(value_IntAus, 15)) invalid_flag_found = .true.
+       IF (ee_bit_test(value_IntAus, 16)) invalid_flag_found = .true.
+
+       IF (invalid_flag_found) THEN
+          call SetIntAusFlags(value_IntAus,str_IntAusFlags,error_flag)
+          if (error_flag .ne. no_error) return
+          call logmsg(log_error,"Error in Read_Meas_Wind_Profile: "//&
+               "invalid bit value found in: "//&
+               "Wind_Profile%Mie_ground_quality_flag; flags 11 and "//&
+               "13 to 16 should be zero, but actual values are: "//&
+               trim(str_IntAusFlags))
+          error_flag = error_reading_file
+          return
+       END IF
+    END IF
+    
+    ! read the Mie ground wind velocity
+    call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
+    IF (error_flag .ne. no_error) return
+    Wind_Profile%Mie_ground_wind_velocity = value_FAdoxy
+
+    ! check if the struct was initialised with the correct nr of rangegates
+    IF (N_range_gates .ne. size(Wind_Profile%Rayleigh_alt_bin_wind_info)) THEN
+       write(txt1,*,err=997) size(Wind_Profile%Rayleigh_alt_bin_wind_info)
+       write(txt2,*,err=999) N_range_gates
+       call logmsg(log_error,"ERROR in Read_Meas_Wind_Profile: "//&
+            "the datastructure Meas_Wind_Profile%Rayleigh_alt_bin_wind_info(:) "//&
+            "has room for"//trim(adjustl(txt1))//&
+            "rangegates, but the nr of rangegates in the current "//&
+            "datafile seems to be "//trim(adjustl(txt2)))
+       error_flag = error_programming
+       return
+    END IF
+
+    ! read the alt_bin_wind_info structure for the 24 Rayleigh rangegates
+    DO r=1,N_range_gates ! 24
+       ReadingRayleigh = .true.
+       call read_Alt_Bin_Wind_Info(Wind_Profile%Rayleigh_alt_bin_wind_info(r),&
+                                   fileunit,ReadingRayleigh,error_flag)
+       IF (error_flag .ne. no_error) return
+    END DO
+    
+    call read_IntAus_from_bin_file(fileunit,value_IntAus,error_flag)
+    IF (error_flag .ne. no_error) return
+    Wind_Profile%Rayleigh_ground_quality_flag = value_IntAus
+
+    IF (value_IntAus .ne. 0) THEN
+       ! Check to make sure that bits 13 upto 16 are zero
+       ! since these are unused according to the L1B IODD.
+       invalid_flag_found = .false.
+
+       IF (ee_bit_test(value_IntAus, 13)) invalid_flag_found = .true.
+       IF (ee_bit_test(value_IntAus, 14)) invalid_flag_found = .true.
+       IF (ee_bit_test(value_IntAus, 15)) invalid_flag_found = .true.
+       IF (ee_bit_test(value_IntAus, 16)) invalid_flag_found = .true.
+
+       IF (invalid_flag_found) THEN
+          call SetIntAusFlags(value_IntAus,str_IntAusFlags,error_flag)
+          if (error_flag .ne. no_error) return
+          call logmsg(log_error,"Error in Read_Meas_Wind_Profile: "//&
+               "invalid bit value found in: "//&
+               "Wind_Profile%Rayleigh_ground_quality_flag; flags "//&
+               "13 to 16 should be zero, but actual values are: "//&
+               trim(str_IntAusFlags))
+          error_flag = error_reading_file
+          return
+       END IF
+    END IF
+
+    ! read the Rayleigh ground wind velocity
+    call read_FAdoxy_from_bin_file(fileunit,value_FAdoxy,error_flag)
+    IF (error_flag .ne. no_error) return
+    Wind_Profile%Rayleigh_ground_wind_velocity = value_FAdoxy
+    
+    return
+
+997 call logmsg(log_error,"ERROR in Read_Meas_Wind_Profile: could not convert "//&
+         "size(Meas_Wind_Profile%Rayleigh_alt_bin_wind_info) from integer to string")
+    error_flag = error_programming
+    return
+
+998 call logmsg(log_error,"ERROR in Read_Meas_Wind_Profile: could not convert "//&
+         "size(Meas_Wind_Profile%Mie_alt_bin_wind_info) from integer to string")
+    error_flag = error_programming
+    return
+
+999 call logmsg(log_error,"ERROR in Read_Meas_Wind_Profile: could not convert "//&
+         "N_range_gates from integer to string")
+    error_flag = error_programming
+    return
+
+  end subroutine Read_Meas_Wind_Profile
+    !  #]
+  subroutine Write_Meas_Wind_Profile(Wind_Profile,fileunit,error_flag)
+    !  #[
+    TYPE(Meas_Wind_Profile_type), intent(in) :: Wind_Profile ! input
+    !integer,   intent(in)  :: fileunit            ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
+    integer,   intent(out) :: error_flag          ! output
+
+    ! local variables
+    integer         :: r
+
+    error_flag = no_error
+
+    IF (.not. associated(Wind_Profile%Mie_alt_bin_wind_info)) THEN
+       call logmsg(log_error,"ERROR in Write_Meas_Wind_Profile: "//&
+            "the datastructure Meas_Wind_Profile%Mie_alt_bin_wind_info(:) "//&
+            "seems to be not associated ....")
+       error_flag = error_programming
+       return
+    END IF
+    IF (.not. associated(Wind_Profile%Rayleigh_alt_bin_wind_info)) THEN
+       call logmsg(log_error,"ERROR in Write_Meas_Wind_Profile: "//&
+            "the datastructure Meas_Wind_Profile%Mie_alt_bin_wind_info(:) "//&
+            "seems to be not associated...")
+       error_flag = error_programming
+    END IF
+
+    call write_IntAuc_to_bin_file(fileunit,&
+         Wind_Profile%Mie_ref_pulse_quality_flag,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call write_IntAuc_to_bin_file(fileunit,&
+         Wind_Profile%Rayleigh_ref_pulse_quality_flag,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    
+    DO r=1,size(Wind_Profile%Mie_alt_bin_wind_info) ! 24
+       call write_Alt_Bin_Wind_Info(Wind_Profile%Mie_alt_bin_wind_info(r),&
+                                    fileunit,error_flag)
+       IF (error_flag .ne. no_error) return
+    END DO
+
+    call write_IntAus_to_bin_file(fileunit,&
+         Wind_Profile%Mie_ground_quality_flag,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call write_FAdoxy_to_bin_file(fileunit,&
+         Wind_Profile%Mie_ground_wind_velocity,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    DO r=1,size(Wind_Profile%Rayleigh_alt_bin_wind_info) ! 24
+       call write_Alt_Bin_Wind_Info(Wind_Profile%Rayleigh_alt_bin_wind_info(r),&
+                                    fileunit,error_flag)
+       IF (error_flag .ne. no_error) return
+    END DO
+
+    call write_IntAus_to_bin_file(fileunit,&
+         Wind_Profile%Rayleigh_ground_quality_flag,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call write_FAdoxy_to_bin_file(fileunit,&
+         Wind_Profile%Rayleigh_ground_wind_velocity,error_flag)
+    IF (error_flag .ne. no_error) return
+
+  end subroutine Write_Meas_Wind_Profile
+    !  #]
+  function GetByteSize_Meas_Wind_Profile(Wind_Profile) result(c_bytesize)
+    !  #[
+    TYPE(Meas_Wind_Profile_type), intent(in) :: Wind_Profile ! input
+    integer :: c_bytesize ! result
+
+    c_bytesize = 2*c_bytelen_IntAuc
+
+    if (associated(Wind_Profile%Mie_alt_bin_wind_info)) then
+       c_bytesize = c_bytesize + &
+            size(Wind_Profile%Mie_alt_bin_wind_info) * &
+            GetByteSize_Alt_Bin_Wind_Info()
+    end if
+    c_bytesize = c_bytesize + c_bytelen_IntAus
+    c_bytesize = c_bytesize + c_bytelen_FAdoxy
+
+    if (associated(Wind_Profile%Rayleigh_alt_bin_wind_info)) then
+       c_bytesize = c_bytesize + &
+            size(Wind_Profile%Rayleigh_alt_bin_wind_info) * &
+            GetByteSize_Alt_Bin_Wind_Info()
+    end if
+    c_bytesize = c_bytesize + c_bytelen_IntAus
+    c_bytesize = c_bytesize + c_bytelen_FAdoxy
+
+    ! typical sizes
+    ! memory size = 2*2 + 24*12 + 4 + 8 + 24*12 + 4 + 8 = 604 bytes
+    ! file   size = 2*1 + 24*10 + 2 + 8 + 24*10 + 2 + 8 = 502 bytes
+
+  end function GetByteSize_Meas_Wind_Profile
     !  #]
   !---------------------------------------------------------------------
   subroutine Init_L1B_WV_MDS(WV_MDS, N_meas, N_range_gates, error_flag)
@@ -841,7 +1485,7 @@ contains
 
     WV_MDS%Line_of_Sight_wind_flag = missing_indicator_IntAc
 
-    call Init_Wind_Profile(WV_MDS%Obs_Wind_Profile, N_range_gates, error_flag)
+    call Init_Obs_Wind_Profile(WV_MDS%Obs_Wind_Profile, N_range_gates, error_flag)
     IF (error_flag .ne. no_error) return
 
     IF (N_meas .eq. 0) THEN
@@ -857,7 +1501,7 @@ contains
        END IF
        
        DO m=1,N_meas
-          call Init_Wind_Profile(WV_MDS%Meas_Wind_Profile(m), &
+          call Init_Meas_Wind_Profile(WV_MDS%Meas_Wind_Profile(m), &
                N_range_gates, error_flag)
           IF (error_flag .ne. no_error) return
        END DO
@@ -874,11 +1518,11 @@ contains
 
     IF (.not. associated(WV_MDS)) return
     
-    call Delete_Wind_Profile(WV_MDS%Obs_Wind_Profile)
+    call Delete_Obs_Wind_Profile(WV_MDS%Obs_Wind_Profile)
 
     IF (associated(WV_MDS%Meas_Wind_Profile)) THEN
        DO m=1,size(WV_MDS%Meas_Wind_Profile) 
-          call Delete_Wind_Profile(WV_MDS%Meas_Wind_Profile(m))
+          call Delete_Meas_Wind_Profile(WV_MDS%Meas_Wind_Profile(m))
        END DO
        deallocate(WV_MDS%Meas_Wind_Profile)
        nullify(WV_MDS%Meas_Wind_Profile)
@@ -937,7 +1581,7 @@ contains
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Line_of_Sight_wind_flag = "//trim(str_IntAc)
 
-    call AsciiWrite_Wind_Profile(WV_MDS%Obs_Wind_Profile, fileunit, &
+    call AsciiWrite_Obs_Wind_Profile(WV_MDS%Obs_Wind_Profile, fileunit, &
          trim(prefix)//"%Obs_Wind_Profile", PrintAll, error_flag)
     if (error_flag .ne. no_error) return
 
@@ -950,7 +1594,7 @@ contains
        END IF
        DO m=1,s,step
           write(str_cntr,"(i2.2)",err=998) m
-          call AsciiWrite_Wind_Profile(WV_MDS%Meas_Wind_Profile(m),&
+          call AsciiWrite_Meas_Wind_Profile(WV_MDS%Meas_Wind_Profile(m),&
                fileunit,&
                trim(prefix)//"%Meas_Wind_Profile("//&
                trim(adjustl(str_cntr))//")", PrintAll, error_flag)
@@ -980,7 +1624,8 @@ contains
     !  #[
 
     TYPE(DSD_type),        pointer     :: WV_DSD       ! input
-    integer,               intent(in)  :: fileunit     ! input
+    !integer,               intent(in)  :: fileunit     ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     integer,               intent(in)  :: N_Meas_Max   ! input 
     !                      (used for checking validity of the dataset !)
     integer,               intent(in)  :: N_range_gates ! input
@@ -1021,7 +1666,7 @@ contains
     IF (error_flag .ne. no_error) return
     WV_MDS%Line_of_Sight_wind_flag = value_IntAc
 
-    call Read_Wind_Profile(WV_MDS%Obs_Wind_Profile, fileunit, &
+    call Read_Obs_Wind_Profile(WV_MDS%Obs_Wind_Profile, fileunit, &
                            N_range_gates, error_flag)
     IF (error_flag .ne. no_error) return
 
@@ -1047,7 +1692,7 @@ contains
     END IF
 
     DO m=1,size(WV_MDS%Meas_Wind_Profile)
-      call Read_Wind_Profile(WV_MDS%Meas_Wind_Profile(m), fileunit, &
+      call Read_Meas_Wind_Profile(WV_MDS%Meas_Wind_Profile(m), fileunit, &
                               N_range_gates, error_flag)
        IF (error_flag .ne. no_error) return
     END DO
@@ -1069,7 +1714,8 @@ contains
   subroutine Write_L1B_WV_MDS(WV_MDS, fileunit, error_flag)
     !  #[
     TYPE(L1B_WV_MDS_type), pointer     :: WV_MDS       ! result
-    integer,               intent(in)  :: fileunit     ! input
+    !integer,               intent(in)  :: fileunit     ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     integer,               intent(out) :: error_flag   ! result    
 
     ! local variables
@@ -1094,7 +1740,7 @@ contains
          WV_MDS%Line_of_Sight_wind_flag,error_flag)
     IF (error_flag .ne. no_error) return
     
-    call Write_Wind_Profile(WV_MDS%Obs_Wind_Profile, fileunit, error_flag)
+    call Write_Obs_Wind_Profile(WV_MDS%Obs_Wind_Profile, fileunit, error_flag)
     IF (error_flag .ne. no_error) return
 
     IF (.not. associated(WV_MDS%Meas_Wind_Profile)) THEN
@@ -1106,7 +1752,7 @@ contains
     END IF
 
     DO m=1,size(WV_MDS%Meas_Wind_Profile)
-       call Write_Wind_Profile(WV_MDS%Meas_Wind_Profile(m), fileunit, &
+       call Write_Meas_Wind_Profile(WV_MDS%Meas_Wind_Profile(m), fileunit, &
                                error_flag)
        IF (error_flag .ne. no_error) return
     END DO
@@ -1125,17 +1771,17 @@ contains
     !                                     file (mem)
     c_bytesize = c_bytelen_DateTime + & ! 12 (20)
                  c_bytelen_IntAc    + & !  1  (1)
-                 GetByteSize_Wind_Profile(WV_MDS%Obs_Wind_Profile)
+                 GetByteSize_Obs_Wind_Profile(WV_MDS%Obs_Wind_Profile)
 
     if (associated(WV_MDS%Meas_Wind_Profile)) then
        c_bytesize = c_bytesize + &
             size(WV_MDS%Meas_Wind_Profile) * &
-            GetByteSize_Wind_Profile(WV_MDS%Meas_Wind_Profile(1))
+            GetByteSize_Meas_Wind_Profile(WV_MDS%Meas_Wind_Profile(1))
     end if
 
     ! typical sizes
-    ! memory size = 20+1+580+30*580 = 18001 bytes
-    ! file   size = 12+1+482+30*482 = 14955 bytes
+    ! memory size = 20 + 1 + 580 + 30*604 = 18721 bytes
+    ! file   size = 12 + 1 + 482 + 30*502 = 15555 bytes
 
   end function GetByteSize_L1B_WV_MDS
     !  #]

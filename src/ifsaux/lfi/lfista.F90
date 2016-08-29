@@ -92,7 +92,7 @@ CONTAINS
 #include "lficom2.ixnims.h"
 #include "lficom2.llmoer.h"
 
-END SUBROUTINE
+END SUBROUTINE LFISTA_FORT
 
 
 
@@ -113,7 +113,7 @@ IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 CALL LFISTA_MT64               &
 &           (LFI, KREP, KNUMER)
 
-END SUBROUTINE
+END SUBROUTINE LFISTA64
 
 SUBROUTINE LFISTA             &
 &           (KREP, KNUMER)
@@ -131,7 +131,7 @@ IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 CALL LFISTA_MT                &
 &           (LFI, KREP, KNUMER)
 
-END SUBROUTINE
+END SUBROUTINE LFISTA
 
 SUBROUTINE LFISTA_MT             &
 &           (LFI, KREP, KNUMER)
@@ -154,7 +154,7 @@ CALL LFISTA_MT64               &
 
 KREP       = INT (      IREP, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE LFISTA_MT
 
 !INTF KREP            OUT 
 !INTF KNUMER        IN    

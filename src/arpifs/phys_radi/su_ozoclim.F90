@@ -42,15 +42,15 @@ SUBROUTINE SU_OZOCLIM
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     R. Elkhatib 12-10-2005 Split for faster and more robust compilation.
 !     G.Mozdzynski March 2011 read constants from files
-
+!     T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      F. Vana  05-Mar-2015  Support for single precision
 !-----------------------------------------------------------------------
 
-USE PARKIND1  , ONLY : JPRB, JPIM
+USE PARKIND1  , ONLY : JPRD, JPRB, JPIM
 USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
 USE YOMCLIM   , ONLY : RGHG7
 USE YOMLUN    , ONLY : RESERVE_LUN, FREE_LUN
-USE YOMCT0    , ONLY : NPROC
-USE YOMMP0    , ONLY : MYPROC
+USE YOMMP0    , ONLY : NPROC, MYPROC
 USE MPL_MODULE, ONLY : MPL_BROADCAST
 USE YOMTAG    , ONLY : MTAGRAD
 
@@ -68,11 +68,14 @@ IMPLICIT NONE
 !              -------------
 
 ! REAL(KIND=JPRB),SAVE :: ZGHG9(64,91,12)
+REAL(KIND=JPRD),ALLOCATABLE :: ZGHG7_D(:,:,:)
 
 INTEGER(KIND=JPIM) :: IULTMP
 
 LOGICAL,SAVE :: LLFIRSTCALL = .TRUE.
 
+CHARACTER(LEN = 80) :: CLZZZ
+CHARACTER(LEN = 80) :: CLF1
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
@@ -86,11 +89,21 @@ IF(LLFIRSTCALL) THEN
   ALLOCATE(RGHG7(64,91,12))
 
   IF( MYPROC==1 )THEN
+    ALLOCATE(ZGHG7_D(64,91,12))
     IULTMP = RESERVE_LUN()
-    OPEN(IULTMP,FILE='OZOCLIM',FORM="UNFORMATTED",ACTION="READ",ERR=1000)
-    READ(IULTMP,ERR=1001) RGHG7
+    CALL GETENV("DATA",CLZZZ)
+    IF(CLZZZ /= " ") THEN
+      CLF1=TRIM(CLZZZ)//"/ifsdata/OZOCLIM"
+      WRITE(0,*)'Reading ',CLF1
+      OPEN(IULTMP,FILE=CLF1,FORM="UNFORMATTED",ACTION="READ",ERR=1000)
+    ELSE
+      OPEN(IULTMP,FILE='OZOCLIM',FORM="UNFORMATTED",ACTION="READ",ERR=1000)
+    ENDIF
+    READ(IULTMP,ERR=1001) ZGHG7_D
     CLOSE(IULTMP)
     CALL FREE_LUN(IULTMP)
+    RGHG7 = REAL(ZGHG7_D,JPRB)
+    DEALLOCATE(ZGHG7_D)
 
   ENDIF
   IF( NPROC>1 )THEN

@@ -30,7 +30,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST    ,ONLY : RG
 USE YOEAEROP  ,ONLY : ALF_SU
-USE YOEAERSNK ,ONLY : RRHTAB
+USE YOEAERSNK ,ONLY : YREAERSNK
 !USE YOMLUN    ,ONLY : NULOUT
 
 IMPLICIT NONE
@@ -66,6 +66,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('AER_TAU2MIXR',0,ZHOOK_HANDLE)
+ASSOCIATE(RRHTAB=>YREAERSNK%RRHTAB)
 
 !-- units:
 !   ------
@@ -106,6 +107,7 @@ IF (KWHAT == 2) THEN
   ENDDO
 ENDIF
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('AER_TAU2MIXR',1,ZHOOK_HANDLE)
 END SUBROUTINE AER_TAU2MIXR
 

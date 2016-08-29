@@ -14,6 +14,7 @@ USE PARCMA, ONLY   : JPXSATS
 USE YOMVNMB, ONLY  : NVNUMB
 USE YOMDB
 USE BATOR_MODULE
+USE VARNO_MODULE, ONLY : VARNO
 USE BATOR_IMPR_MOD
 
 IMPLICIT NONE
@@ -332,7 +333,7 @@ END SUBROUTINE bator_saisieddr
 
 !=============================================================
 
-SUBROUTINE bator_saisielndiap(kobs,kotp,kcodmes,klndiap)
+SUBROUTINE bator_saisielndiap(kobs,kotp,kcodmes,kformat,klndiap)
 
 !-------------------------------------------------------------
 !  D. Puech   CNRM/GMAP/AAD    01/2000
@@ -343,9 +344,10 @@ SUBROUTINE bator_saisielndiap(kobs,kotp,kcodmes,klndiap)
 !
 !   30/03/2010 F. GUILLAUME : rajout de la variable obs_ident
 !                             pour optimisation.
+!   18/12/2014 F. GUILLAUME : rajout de l'argument kformat
 !-------------------------------------------------------------
 
-  INTEGER(KIND=JPIM), INTENT(IN)                     :: kobs, kotp, kcodmes
+  INTEGER(KIND=JPIM), INTENT(IN)                     :: kobs, kotp, kcodmes, kformat
   INTEGER(KIND=JPIM),DIMENSION(JPMXVNM), INTENT(OUT) :: klndiap
   INTEGER(KIND=JPIM)                                 :: icmd, jst, ival
   CHARACTER(LEN=8)                                   :: obs_ident
@@ -380,27 +382,28 @@ SUBROUTINE bator_saisielndiap(kobs,kotp,kcodmes,klndiap)
       ival = -1
       IF (LN_DIAP(jst)%code == 'PROF') ival = jst
       IF ((obs_ident == LN_DIAP(jst)%cident).AND. &
+        & (kformat == LN_DIAP(jst)%ifmt_mes).AND.&
         & ((kcodmes == LN_DIAP(jst)%icodmes).OR.(icmd == LN_DIAP(jst)%icodmes))) THEN  
         klndiap( LN_DIAP(jst)%ivarno ) = ival
         IF (kotp == NSYNOP) THEN     !------- SYNOP -------------
-          IF (LN_DIAP(jst)%ivarno == NVNUMB(10)) THEN      ! temp 2m
-            klndiap(NVNUMB( 7)) = ival    ! hum 2m
-            klndiap(NVNUMB(63)) = ival    ! hum spec.
-          ELSEIF (LN_DIAP(jst)%ivarno == NVNUMB(7)) THEN  ! hum 2m
-            klndiap(NVNUMB(63)) = ival
+          IF (LN_DIAP(jst)%ivarno == VARNO%T2M) THEN      ! temp 2m
+            klndiap(VARNO%RH2M) = ival    ! hum 2m
+            klndiap(VARNO%Q) = ival    ! hum spec.
+          ELSEIF (LN_DIAP(jst)%ivarno == VARNO%RH2M) THEN  ! hum 2m
+            klndiap(VARNO%Q) = ival
           ENDIF
         ELSEIF (kotp == NTEMP) THEN !------- NTEMP -------------
-          IF (LN_DIAP(jst)%ivarno == NVNUMB(3)) THEN       ! geop.
-            klndiap(NVNUMB( 5)) = ival    ! hum
-            klndiap(NVNUMB( 8)) = ival    ! temp
-            klndiap(NVNUMB( 9)) = ival    ! temp pt de rosee
-            klndiap(NVNUMB(58)) = ival    ! hum. de couche
-            klndiap(NVNUMB(63)) = ival    ! hum spec.
-          ELSEIF (LN_DIAP(jst)%ivarno == NVNUMB(8)) THEN  ! temp
-            klndiap(NVNUMB( 5)) = ival
-            klndiap(NVNUMB(63)) = ival
-          ELSEIF (LN_DIAP(jst)%ivarno == NVNUMB(5)) THEN  ! hum
-            klndiap(NVNUMB(63)) = ival
+          IF (LN_DIAP(jst)%ivarno == VARNO%Z) THEN       ! geop.
+            klndiap(VARNO%RH) = ival    ! hum
+            klndiap(VARNO%T) = ival    ! temp
+            klndiap(VARNO%TD) = ival    ! temp pt de rosee
+            klndiap(VARNO%RHLAY) = ival    ! hum. de couche
+            klndiap(VARNO%Q) = ival    ! hum spec.
+          ELSEIF (LN_DIAP(jst)%ivarno == VARNO%T) THEN  ! temp
+            klndiap(VARNO%RH) = ival
+            klndiap(VARNO%Q) = ival
+          ELSEIF (LN_DIAP(jst)%ivarno == VARNO%RH) THEN  ! hum
+            klndiap(VARNO%Q) = ival
           ENDIF
         ENDIF
       ENDIF

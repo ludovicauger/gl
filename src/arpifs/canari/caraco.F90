@@ -1,26 +1,30 @@
-SUBROUTINE CARACO
+SUBROUTINE CARACO(YDGEM)
 !--------------------------------------------------------------------
 !   CARACO : mise a jour donnees sur observations
 !   ------
 !   auteur : Ph. Caille   04/90
 
-!   modifications:
+!   Modifications:
+!   --------------
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !--------------------------------------------------------------------
 
+USE YOMGEM   , ONLY : TGEM
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARDIMO  , ONLY : JPNOTP
-USE YOMCT0   , ONLY : LELAM    ,LRPLANE  ,NPROC
+USE YOMCT0   , ONLY : LELAM    ,LRPLANE
+USE YOMMP0   , ONLY : NPROC
 USE YOMDIMO  , ONLY : NOBTOT
 USE YOMOBA   , ONLY : MNBOTP   ,MNBOTPG
 USE YOMDB
-USE YOMGEM   , ONLY : RSTRET   ,RC2P1    ,RC2M1
 USE MPL_MODULE
 USE QALORI   , ONLY : QCAOBS   ,RCALPH
 
 IMPLICIT NONE
 
+TYPE(TGEM) , INTENT(INOUT) :: YDGEM
 INTEGER(KIND=JPIM) :: IABOX, IOTP, JO
 
 REAL(KIND=JPRB) :: ZGM, ZMUDEN, ZRMU, ZUS2C
@@ -35,6 +39,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !         ---------------
 
 IF (LHOOK) CALL DR_HOOK('CARACO',0,ZHOOK_HANDLE)
+ASSOCIATE(RC2M1=>YDGEM%RC2M1, RC2P1=>YDGEM%RC2P1, RSTRET=>YDGEM%RSTRET)
 ZUS2C = 0.0_JPRB
 IF ( .NOT. LRPLANE ) ZUS2C = 1.0_JPRB / (2.0_JPRB*RSTRET)
 IF ( LELAM ) ZGM = 3.5_JPRB
@@ -77,6 +82,7 @@ IF (NPROC > 1) THEN
 ENDIF
 
 !--------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('CARACO',1,ZHOOK_HANDLE)
 
 #include "openmp_obs_undef.h"

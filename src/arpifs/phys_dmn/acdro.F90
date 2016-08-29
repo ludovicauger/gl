@@ -110,10 +110,10 @@ SUBROUTINE ACDRO ( KIDIA,KFDIA,KLON,KLEV,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMPHY   , ONLY : LNEIGE
+USE YOMPHY   , ONLY : YRPHY
 USE YOMCST   , ONLY : RDAY     ,RLMLT    ,RTT
-USE YOMPHY1  , ONLY : TMERGL   ,WPMX     ,WSMX
-USE YOMPHY2  , ONLY : TSPHY
+USE YOMPHY1  , ONLY : YRPHY1
+USE YOMPHY2  , ONLY : YRPHY2
 
 !-----------------------------------------------------------------------
 
@@ -157,6 +157,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACDRO',0,ZHOOK_HANDLE)
+ASSOCIATE(WSMX=>YRPHY1%WSMX, WPMX=>YRPHY1%WPMX, TMERGL=>YRPHY1%TMERGL, &
+ & TSPHY=>YRPHY2%TSPHY, &
+ & LNEIGE=>YRPHY%LNEIGE)
 !-----------------------------------------------------------------------
 
 !*
@@ -244,5 +247,6 @@ DO JLON=KIDIA,KFDIA
 ENDDO
 
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACDRO',1,ZHOOK_HANDLE)
 END SUBROUTINE ACDRO

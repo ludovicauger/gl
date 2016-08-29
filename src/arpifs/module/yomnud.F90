@@ -37,6 +37,8 @@ SAVE
 ! NFNUDG : number of analysis time steps in memory
 ! NFRNUDG: frequency of nudging (time-steps)
 ! NTNUDG : first vertical level where nudging is active
+! NTOTFNUDG3 : number of 3D fields when grid point nudging
+! NTOTFNUDG2 : number of 2D fields when grid point nudging
 
 ! NSPNU1 : wave number below which full nudging is applied
 ! NSPNU2 : wave number beyond which no nudging is applied
@@ -63,6 +65,8 @@ SAVE
 INTEGER(KIND=JPIM) :: NFNUDG
 INTEGER(KIND=JPIM) :: NFRNUDG
 INTEGER(KIND=JPIM) :: NTNUDG
+INTEGER(KIND=JPIM) :: NTOTFNUDG3
+INTEGER(KIND=JPIM) :: NTOTFNUDG2
 INTEGER(KIND=JPIM) :: NSPNU1 
 INTEGER(KIND=JPIM) :: NSPNU2
 LOGICAL :: LNUDG

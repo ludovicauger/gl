@@ -8,15 +8,16 @@ SUBROUTINE TRSTOM_SPEC(YDCOLS,YDSPEC)
 !     Author
 !     ------
 !       Y. Tremolet
+!        Original   : 04-Feb-04
 
 !     Modifications
 !     -------------
-!        Original   : 04-Feb-04
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 ! ------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
 USE YOMHOOK , ONLY: LHOOK, DR_HOOK
-USE YOMCT0  , ONLY: NPRTRV
+USE YOMMP0  , ONLY: NPRTRV
 USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_FIELD
 USE SPECTRAL_COLUMNS_MIX
 USE MPL_MODULE
@@ -26,8 +27,8 @@ IMPLICIT NONE
 TYPE(SPECTRAL_COLS),  INTENT(IN)    :: YDCOLS
 TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: YDSPEC
 
-INTEGER(KIND=JPIM) :: ilens(NPRTRV),ilenr(NPRTRV),ioffs(NPRTRV),ioffr(NPRTRV)
-INTEGER(KIND=JPIM) :: ii,jp,jf,js,jl,jb
+INTEGER(KIND=JPIM) :: ILENS(NPRTRV),ILENR(NPRTRV),IOFFS(NPRTRV),IOFFR(NPRTRV)
+INTEGER(KIND=JPIM) :: II,JP,JF,JS,JL,JB
 REAL(KIND=JPRB), ALLOCATABLE :: ZBUFS(:), ZBUFR(:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -39,73 +40,73 @@ IF (LHOOK) CALL DR_HOOK('TRSTOM_SPEC',0,ZHOOK_HANDLE)
 
 IF (NPRTRV==1) THEN
   YDSPEC%SP3D(:,:,:)=YDCOLS%SP3V(:,:,:)
-  IF (YDSPEC%ns2d>0) THEN
+  IF (YDSPEC%NS2D>0) THEN
     YDSPEC%SP2D(:,:)=YDCOLS%SP2V(:,:)
   ENDIF
 ELSE
 ! Allocate work space
-  ALLOCATE(ZBUFS(YDCOLS%nsizel))
-  ALLOCATE(ZBUFR(YDSPEC%nspsizel))
+  ALLOCATE(ZBUFS(YDCOLS%NSIZEL))
+  ALLOCATE(ZBUFR(YDSPEC%NSPSIZEL))
 
 ! Pack data
-  ii=0
-  DO jp=1,NPRTRV
-    DO jf=1,YDSPEC%ns3d
-      DO js=1,YDCOLS%NSPEC2V
-        DO jl=YDCOLS%NPTRLL(jp),YDCOLS%NPTRLL(jp+1)-1
-          ii=ii+1
-          ZBUFS(ii)=YDCOLS%SP3V(jl,js,jf)
+  II=0
+  DO JP=1,NPRTRV
+    DO JF=1,YDSPEC%NS3D
+      DO JS=1,YDCOLS%NSPEC2V
+        DO JL=YDCOLS%NPTRLL(JP),YDCOLS%NPTRLL(JP+1)-1
+          II=II+1
+          ZBUFS(II)=YDCOLS%SP3V(JL,JS,JF)
         ENDDO
       ENDDO
     ENDDO
-    DO jf=1,YDSPEC%ns2l(jp)
-      DO js=1,YDCOLS%NSPEC2V
-        ii=ii+1
-        ZBUFS(ii)=YDCOLS%SP2V(js,jf)
+    DO JF=1,YDSPEC%NS2L(JP)
+      DO JS=1,YDCOLS%NSPEC2V
+        II=II+1
+        ZBUFS(II)=YDCOLS%SP2V(JS,JF)
       ENDDO
     ENDDO
   ENDDO
-  IF (ii/=YDCOLS%nsizel) CALL ABOR1('TRSTOM_SPEC: Error packing')
+  IF (II/=YDCOLS%NSIZEL) CALL ABOR1('TRSTOM_SPEC: Error packing')
 
-  ilens(:)=YDSPEC%numll(:)*YDSPEC%ns3d+YDSPEC%ns2l(:)
-  ilens(:)=YDCOLS%nspec2v*ilens(:)
+  ILENS(:)=YDSPEC%NUMLL(:)*YDSPEC%NS3D+YDSPEC%NS2L(:)
+  ILENS(:)=YDCOLS%NSPEC2V*ILENS(:)
 
-  DO jp=1,NPRTRV
-    ii=YDCOLS%NPTRSV(jp+1)-YDCOLS%NPTRSV(jp)
-    ilenr(jp)=(YDSPEC%ns3d*YDSPEC%NFLEVL+YDSPEC%ns2d)*ii
+  DO JP=1,NPRTRV
+    II=YDCOLS%NPTRSV(JP+1)-YDCOLS%NPTRSV(JP)
+    ILENR(JP)=(YDSPEC%NS3D*YDSPEC%NFLEVL+YDSPEC%NS2D)*II
   ENDDO
 
-  ioffs(1)=0
-  ioffr(1)=0
-  DO jb=2,NPRTRV
-    ioffs(jb)=ioffs(jb-1)+ilens(jb-1)
-    ioffr(jb)=ioffr(jb-1)+ilenr(jb-1)
+  IOFFS(1)=0
+  IOFFR(1)=0
+  DO JB=2,NPRTRV
+    IOFFS(JB)=IOFFS(JB-1)+ILENS(JB-1)
+    IOFFR(JB)=IOFFR(JB-1)+ILENR(JB-1)
   ENDDO
 
 ! Communicate data
-  CALL MPL_ALLTOALLV(zbufs,ilens,zbufr,ilenr,&
-   & KSENDDISPL=ioffs,KRECVDISPL=ioffr,KCOMM=MPL_ALL_LEVS_COMM,&
+  CALL MPL_ALLTOALLV(ZBUFS,ILENS,ZBUFR,ILENR,&
+   & KSENDDISPL=IOFFS,KRECVDISPL=IOFFR,KCOMM=MPL_ALL_LEVS_COMM,&
    & CDSTRING='TRSTOM_SPEC:')
 
 ! Unpack data
-  ii=0
-  DO jp=1,NPRTRV
-    DO jf=1,YDSPEC%ns3d
-      DO js=YDCOLS%NPTRSV(jp),YDCOLS%NPTRSV(jp+1)-1
-        DO jl=1,YDSPEC%NFLEVL
-          ii=ii+1
-          YDSPEC%SP3D(jl,js,jf)=ZBUFR(ii)
+  II=0
+  DO JP=1,NPRTRV
+    DO JF=1,YDSPEC%NS3D
+      DO JS=YDCOLS%NPTRSV(JP),YDCOLS%NPTRSV(JP+1)-1
+        DO JL=1,YDSPEC%NFLEVL
+          II=II+1
+          YDSPEC%SP3D(JL,JS,JF)=ZBUFR(II)
         ENDDO
       ENDDO
     ENDDO
-    DO jf=1,YDSPEC%ns2d
-      DO js=YDCOLS%NPTRSV(jp),YDCOLS%NPTRSV(jp+1)-1
-        ii=ii+1
-        YDSPEC%SP2D(js,jf)=ZBUFR(ii)
+    DO JF=1,YDSPEC%NS2D
+      DO JS=YDCOLS%NPTRSV(JP),YDCOLS%NPTRSV(JP+1)-1
+        II=II+1
+        YDSPEC%SP2D(JS,JF)=ZBUFR(II)
       ENDDO
     ENDDO
   ENDDO
-  IF (ii/=YDSPEC%nspsizel) CALL ABOR1('TRSTOM_SPEC: Error unpacking')
+  IF (II/=YDSPEC%NSPSIZEL) CALL ABOR1('TRSTOM_SPEC: Error unpacking')
 
 ! Clean-up
   DEALLOCATE(ZBUFS)

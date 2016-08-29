@@ -32,18 +32,23 @@ SUBROUTINE SUSAVTEND
 !     Author.
 !     -------
 !         K.Yessad
+!         Original : 10-Feb-2006
 
-! Modifications
-! -------------
-!   Original : 10-Feb-2006
+!     Modifications
+!     -------------
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      K. Yessad (July 2014): Move some variables.
+!      F. Vana  11-Nov-2014: Fix for Eulerian advection
+!     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCT0   , ONLY : NUNDEFLD, LSLPHY
+USE YOMDYNA  , ONLY : LPC_FULL
+USE YOMLUN   , ONLY : NULOUT
+USE YOMSLPHY , ONLY : YRSLPHY
 
-USE YOMDIMF  , ONLY : NUNDEFLD
-USE YOMSLPHY  ,ONLY : LSLPHY, NVTEND, &
- & MU_SAVTEND,MV_SAVTEND,MT_SAVTEND,MSAT_SAVTEND, &
- & MU_SAVTEND_S,MV_SAVTEND_S,MT_SAVTEND_S,MSAVTEND_S,MSAT_SAVTEND_S
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -54,13 +59,34 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUSAVTEND',0,ZHOOK_HANDLE)
+ASSOCIATE(MSAT_SAVTEND=>YRSLPHY%MSAT_SAVTEND, &
+ & MSAT_SAVTEND_S=>YRSLPHY%MSAT_SAVTEND_S, MSAVTEND_S=>YRSLPHY%MSAVTEND_S, &
+ & MT_SAVTEND=>YRSLPHY%MT_SAVTEND, MT_SAVTEND_S=>YRSLPHY%MT_SAVTEND_S, &
+ & MU_SAVTEND=>YRSLPHY%MU_SAVTEND, MU_SAVTEND_S=>YRSLPHY%MU_SAVTEND_S, &
+ & MV_SAVTEND=>YRSLPHY%MV_SAVTEND, MV_SAVTEND_S=>YRSLPHY%MV_SAVTEND_S, &
+ & NVTEND=>YRSLPHY%NVTEND)
 !     ------------------------------------------------------------------
+
+! Calculation of NVTEND.
+
+IF( LSLPHY ) THEN
+  IF(LPC_FULL)THEN
+    NVTEND=8
+  ELSE
+    NVTEND=4
+  ENDIF
+ELSE
+  NVTEND=1
+ENDIF
+
+! Calculation of M.._SAVTEND and MSAVTEND_S.
 
 MU_SAVTEND=NUNDEFLD
 MV_SAVTEND=NUNDEFLD
 MT_SAVTEND=NUNDEFLD
-MSAT_SAVTEND=NUNDEFLD
+MSAT_SAVTEND=1  ! At lest for LEPHYS=.t. this deserves to be defined
 
+! Are the MSAVTEND_S used anywhere?
 MU_SAVTEND_S=NUNDEFLD
 MV_SAVTEND_S=NUNDEFLD
 MT_SAVTEND_S=NUNDEFLD
@@ -84,8 +110,13 @@ IF(LSLPHY)THEN
 
 ENDIF
 
-!     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SUSAVTEND',1,ZHOOK_HANDLE)
+! Printings.
 
+WRITE(NULOUT,*) ' -- YOMSLPHY CONTENT: '
+WRITE(NULOUT,*) ' NVTEND= ',NVTEND
+
+!     ------------------------------------------------------------------
+END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUSAVTEND',1,ZHOOK_HANDLE)
 END SUBROUTINE SUSAVTEND
 

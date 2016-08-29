@@ -1,4 +1,4 @@
-SUBROUTINE CAEINCW
+SUBROUTINE CAEINCW(YDGEOMETRY,YDSURF)
 !****--------------------------------------------------------------------------
 !****  CAEINCW : ECRITURE DES INCREMENTS DE CONTENU EN EAU DU SOL
 !****  --------- 
@@ -29,41 +29,54 @@ SUBROUTINE CAEINCW
 !   M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !   M.Hamrud      01-Jul-2006 Revised surface fields
 !   R. El Khatib : 23-Apr-2010 use diwgrid_mod instead of diwgrid
+!   K. Yessad (July 2014): Move some variables.
 !--------------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NPROMA
-USE YOMGEM   , ONLY : NGPTOT, NGPTOTG
 USE YOMLUN   , ONLY : NULOUT
 USE YOMMP0   , ONLY : MYPROC
-USE YOMRIP   , ONLY : NINDAT, NSSSSS
+USE YOMRIP0  , ONLY : NINDAT, NSSSSS
 USE YOMCT0   , ONLY : CNMEXP
-USE YOMOPH   , ONLY : CNMCA
+USE YOMOPH0  , ONLY : CNMCA
 USE QACVEG   , ONLY : NLISSEW
-USE SURFACE_FIELDS_MIX, ONLY : SP_CI, YSP_CI, YSP_CID
 USE DIWRGRID_MOD, ONLY : DIWRGRID_SEND, DIWRGRID_RECV
+
+!--------------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
+TYPE(TSURF), INTENT(INOUT) :: YDSURF
 INTEGER(KIND=JPIM) :: IDATEF(11)
 CHARACTER :: CLNOMF*16,CLMESS(3)*40
-REAL(KIND=JPRB) :: ZREAL(NGPTOTG,5),ZFIELD(NGPTOT,5)
+REAL(KIND=JPRB) :: ZREAL(YDGEOMETRY%YRGEM%NGPTOTG,5),ZFIELD(YDGEOMETRY%YRGEM%NGPTOT,5)
 
 INTEGER(KIND=JPIM) :: IARI, IARP, IEND, IFLD, ILEC,&
- & IND, IBLK, IPROLEC, IREP, ISBA, IST, IUNIT, &
+ & IND, IBLK, IPROLEC, IREP, ISBA, IST, IUNIT,&
  & J, JD, JFLD, JL, JSTGLO  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!--------------------------------------------------------------------------
 
 #include "fcttim.func.h"
 
 #include "abor1.intfb.h"
 
+!--------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CAEINCW',0,ZHOOK_HANDLE)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(NPROMA=>YDDIM%NPROMA, &
+ & NGPTOT=>YDGEM%NGPTOT, NGPTOTG=>YDGEM%NGPTOTG, &
+ & SP_CI=>YDSURF%SP_CI, YSP_CI=>YDSURF%YSP_CI, YSP_CID=>YDSURF%YSP_CID)
+!--------------------------------------------------------------------------
+
 !**----------------------------------------------------------------------------
 !**   1.    Initialisations.
 !**         ---------------
 
-IF (LHOOK) CALL DR_HOOK('CAEINCW',0,ZHOOK_HANDLE)
 IFLD=5
 ISBA=YSP_CID%NUMFLDS-IFLD+1
 
@@ -92,7 +105,7 @@ DO JSTGLO = 1 , NGPTOT , NPROMA
 ENDDO
 
 IF ( MYPROC /= IPROLEC ) THEN
-  CALL DIWRGRID_SEND(IPROLEC,IFLD,ZFIELD,1)
+  CALL DIWRGRID_SEND(YDGEOMETRY%YRGEM,IPROLEC,IFLD,ZFIELD,1)
 ENDIF
 
 !**----------------------------------------------------------------------------
@@ -132,7 +145,7 @@ IF ( MYPROC == IPROLEC ) THEN
 
 !*    2.4.  attente champs globaux
 
-CALL DIWRGRID_RECV(IFLD,ZFIELD,1,ZREAL)
+CALL DIWRGRID_RECV(YDGEOMETRY,IFLD,ZFIELD,1,ZREAL)
 
 !*    2.5.  boucle sur les reseaux
 
@@ -166,5 +179,7 @@ CALL DIWRGRID_RECV(IFLD,ZFIELD,1,ZREAL)
 ENDIF
 
 !**----------------------------------------------------------------------------
+END ASSOCIATE
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('CAEINCW',1,ZHOOK_HANDLE)
 END SUBROUTINE CAEINCW

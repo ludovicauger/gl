@@ -41,6 +41,11 @@ module WriteAMDdata
   !   01-Mar-2012 J. de Kloe adapt to changed GetByteSize* interface
   !   24-Jan-2012 M. Rennie  added CloseWriteAMDfileModule
   !   27-Nov-2012 J. de Kloe remove no longer needed init_KVT_module routine
+  !   27-Feb-2014 J. de Kloe adapt to changes in DirectBinary module
+  !   04-Mar-2014 J. de Kloe move to buffering file IO for binary files
+  !   02-Dec-2014 J. de Kloe split schema namespace and version
+  !                          as required by AE-IPF-191
+  !   05-Mar-2015 J. de Kloe bug fix in error_flag handling
   !
   !  #]
   !  #[ Modules used:
@@ -66,11 +71,13 @@ module WriteAMDdata
        GetByteSize_DSD_KVT, get_size_of_one_dsr, get_size_of_ds
   USE KVT_module, only: max_str_len
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module , BigEndian, &
-                            SetFilePointer, Close_DirectBinaryIO_module
+                            DirectBinaryIO_fileunit_type, SetFilePointer, &
+                            GetFilePointer, OpenDirectBinaryFile, &
+                            CloseDirectBinaryFile
   USE XML_module, only: xml_node_type, &
        Init_XML, xml_tree_print, xml_tree_write, create_xml_tree, &
        xml_tree_create_header, delete_xml_tree, ee_h_name, &
-       xml_tree_set_namespace, uri_ns_header
+       xml_tree_set_namespace, uri_ns_header, xml_tree_set_schema_version
 
   USE EE_CFI_Datatypes, only: IntAd, IntAul, IntAl, maxlen_IntAd, &
                               SetIntAd, GetIntAl
@@ -102,14 +109,13 @@ module WriteAMDdata
 
   !  #]
   !  #[ Module interface
-  public :: WriteAMDfile, InitWriteAMDfileModule, CloseWriteAMDfileModule
+  public :: WriteAMDfile, InitWriteAMDfileModule
   !  #]
 contains
   !---------------------------------
-  subroutine InitWriteAMDfileModule(standalone_version, error_flag, &
+  subroutine InitWriteAMDfileModule(error_flag, &
                                     ChoosenVerbosity)
     !  #[
-    logical,           intent(in)  :: standalone_version
     integer,           intent(out) :: error_flag
     integer, optional, intent(in)  :: ChoosenVerbosity
 
@@ -121,7 +127,6 @@ contains
          call print_verbosity_setting(LocalVerbosity,ModuleName="WriteAMDfile")
 
     call Init_DirectBinaryIO_module(FileByteOrder=BigEndian,&
-                                    standalone_version=standalone_version,&
                                     error_flag=error_flag)
     if (error_flag .ne. no_error) return
 
@@ -146,6 +151,7 @@ contains
     character(len=12)  :: filesize_string
     character(len=256) :: path
     character(len=256) :: xml_namespace_AMD
+    character(len=256) :: schemaversion
 
     ! general xml items
     TYPE(xml_node_type), pointer :: xml_tree
@@ -188,8 +194,12 @@ contains
     !uri_ns_header    ! defined in xml_module
     !file_type_AMD    ! defined in fixedheader
     !iodd_version_AMD ! defined in AeolusConstants
-    xml_namespace_AMD = trim(uri_ns_header)//trim(file_type_AMD)//&
-                        "_"//trim(iodd_version_AuxMet)
+    xml_namespace_AMD = trim(uri_ns_header)//trim(file_type_AMD)
+    schemaversion = iodd_version_AuxMet
+    
+    ! add the namespace schemaversion attribute/tag
+    call xml_tree_set_schema_version(xml_tree, schemaversion, error_flag)
+    IF (error_flag .ne. no_error) return
 
     ! define which xml namespace should be used
     call xml_tree_set_namespace(xml_tree,xml_namespace_AMD,error_flag)
@@ -249,11 +259,13 @@ contains
 !                                                               Paramfilename
 
     ! local variables
-    integer            :: fileunit, AllocStatus
+    integer            :: AllocStatus, error_flag2
+    !integer            :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit
     integer            :: iBRC
     ! remark: variables used in the inquire() call must be default integers
     ! so don't force them to be 4 or 8 bytes 
-    integer            :: filepos_before, filepos_after, endpos, begpos
+    integer(i8_)       :: filepos_before, filepos_after, endpos, begpos
     integer            :: loc_size, size_of_ds
     integer(IntAl)     :: Dsr_Size, Num_Dsd, Num_Attached_DS
     integer(IntAl)     :: Num_Records_in_DS1, Num_Records_in_DS2
@@ -403,15 +415,8 @@ contains
     !  #]
 
     !  #[ 1. open the binary file
-    fileunit = get_lun()
-    IF (fileunit .lt. 0) THEN
-       ! no fileunits available, so report an error
-       error_flag = error_opening_file
-       return
-    END IF
-
-    open(unit=fileunit,file=filename_dbl,status="replace",&
-         action="write",access="direct",recl=1,form="UNFORMATTED",ERR=999)
+    call OpenDirectBinaryFile(filename_dbl,"write",fileunit,error_flag)
+    IF (error_flag .ne. no_error) return
     !  #]
 
     !  #[ 2. write AMD MPH
@@ -428,7 +433,10 @@ contains
     !  #[ 4. write AMD GeoADS1
 
     ! 4.2 get position before writing GeoADS1
-    inquire(unit=fileunit,nextrec=filepos_before)
+    !inquire(unit=fileunit,nextrec=filepos_before)
+    call GetFilePointer(fileunit, filepos_before, error_flag)
+    if (error_flag .ne. no_error) goto 998 ! abort writing the file
+
     ! 4.3 writing GeoADS1, get size of one DS and check sizes are
     ! constant
     do iBRC=1,Num_Records_in_DS1
@@ -437,13 +445,19 @@ contains
                             'writing Geoloc_ADS_off_nadir (GeoADS1) for '//&
                             'BRC #'//trim(str_cntr))
 
-       inquire(unit=fileunit,nextrec=begpos)
+       !inquire(unit=fileunit,nextrec=begpos)
+       call GetFilePointer(fileunit, begpos, error_flag)
+       if (error_flag .ne. no_error) goto 998 ! abort writing the file
+
        call Write_AMD_Geoloc_ADS(fileunit,AMD(iBRC)%Geoloc_ADS_off_nadir,&
                                  error_flag)
        IF (error_flag .ne. no_error) goto 998 ! abort writing the file
-       inquire(unit=fileunit,nextrec=endpos)
+       !inquire(unit=fileunit,nextrec=endpos)
+       call GetFilePointer(fileunit, endpos, error_flag)
+       if (error_flag .ne. no_error) goto 998 ! abort writing the file
+
        endpos=endpos-1
-       loc_size=endpos-begpos+1
+       loc_size=int(endpos-begpos+1)
        ! verify that all the DSRs have the same size
        IF (loc_size .ne. &
             get_size_of_one_dsr(AMD_Headers%SPH%GeoADS1_DSD)) THEN
@@ -453,7 +467,10 @@ contains
        ENDIF
     enddo
     ! 4.4 get position and size after writing one DS
-    inquire(unit=fileunit,nextrec=filepos_after)
+    !inquire(unit=fileunit,nextrec=filepos_after)
+    call GetFilePointer(fileunit, filepos_after, error_flag)
+    if (error_flag .ne. no_error) goto 998 ! abort writing the file
+
     size_of_ds = get_size_of_ds(AMD_Headers%SPH%GeoADS1_DSD)
     IF (size_of_ds .ne. (filepos_after-filepos_before)) THEN
        call SetIntAd(int(filepos_after-filepos_before,IntAd),&
@@ -469,7 +486,9 @@ contains
     !  #[ 5. write AMD GeoADS2
 
     ! 5.2 get position before writing GeoADS2
-    inquire(unit=fileunit,nextrec=filepos_before)
+    !inquire(unit=fileunit,nextrec=filepos_before)
+    call GetFilePointer(fileunit, filepos_before, error_flag)
+    if (error_flag .ne. no_error) goto 998 ! abort writing the file
 
     ! 5.3 writing GeoADS2, get size of one DS and check sizes are
     ! constant
@@ -479,13 +498,19 @@ contains
                             'writing Geoloc_ADS_nadir (GeoADS2) for '//&
                             'BRC #'//trim(str_cntr))
 
-       inquire(unit=fileunit,nextrec=begpos)
+       !inquire(unit=fileunit,nextrec=begpos)
+       call GetFilePointer(fileunit, begpos, error_flag)
+       if (error_flag .ne. no_error) goto 998 ! abort writing the file
+
        call Write_AMD_Geoloc_ADS(fileunit,AMD(iBRC)%Geoloc_ADS_nadir,&
                                  error_flag)
        IF (error_flag .ne. no_error) goto 998 ! abort writing the file
-       inquire(unit=fileunit,nextrec=endpos)
+       !inquire(unit=fileunit,nextrec=endpos)
+       call GetFilePointer(fileunit, endpos, error_flag)
+       if (error_flag .ne. no_error) goto 998 ! abort writing the file
+
        endpos   = endpos-1
-       loc_size = endpos-begpos+1
+       loc_size = int(endpos-begpos+1)
        ! verify that all the DSRs have the same size
        IF (loc_size .ne. &
             get_size_of_one_dsr(AMD_Headers%SPH%GeoADS2_DSD)) THEN
@@ -495,7 +520,10 @@ contains
        ENDIF
     enddo
     ! 5.4 get position and size after writing one DS
-    inquire(unit=fileunit,nextrec=filepos_after)
+    !inquire(unit=fileunit,nextrec=filepos_after)
+    call GetFilePointer(fileunit, filepos_after, error_flag)
+    if (error_flag .ne. no_error) goto 998 ! abort writing the file
+
     size_of_ds = get_size_of_ds(AMD_Headers%SPH%GeoADS2_DSD)
     IF (size_of_ds .ne. (filepos_after-filepos_before)) THEN
        call SetIntAd(int(filepos_after-filepos_before,IntAd),&
@@ -511,7 +539,9 @@ contains
     !  #[ 6. write AMD MDS1
 
     ! 6.2 get position before writing MDS1
-    inquire(unit=fileunit,nextrec=filepos_before)
+    !inquire(unit=fileunit,nextrec=filepos_before)
+    call GetFilePointer(fileunit, filepos_before, error_flag)
+    if (error_flag .ne. no_error) goto 998 ! abort writing the file
 
     ! 6.3 writing MDS1, get size of one DS and check sizes are
     ! constant
@@ -521,12 +551,18 @@ contains
                             'writing Met_MDS_off_nadir (MDS1) '//&
                             'for BRC #'//trim(str_cntr))
 
-       inquire(unit=fileunit,nextrec=begpos)
+       !inquire(unit=fileunit,nextrec=begpos)
+       call GetFilePointer(fileunit, begpos, error_flag)
+       if (error_flag .ne. no_error) goto 998 ! abort writing the file
+
        call Write_AMD_Met_MDS(fileunit,AMD(iBRC)%Met_MDS_off_nadir,error_flag)
        IF (error_flag .ne. no_error) goto 998 ! abort writing the file
-       inquire(unit=fileunit,nextrec=endpos)
+       !inquire(unit=fileunit,nextrec=endpos)
+       call GetFilePointer(fileunit, endpos, error_flag)
+       if (error_flag .ne. no_error) goto 998 ! abort writing the file
+
        endpos   = endpos-1
-       loc_size = endpos-begpos+1
+       loc_size = int(endpos-begpos+1)
        ! verify that all the DSRs have the same size
        IF (loc_size .ne. &
             get_size_of_one_dsr(AMD_Headers%SPH%MDS1_DSD)) THEN
@@ -536,7 +572,9 @@ contains
        ENDIF
     enddo
     ! 6.4 get position and size after writing one DS
-    inquire(unit=fileunit,nextrec=filepos_after)
+    !inquire(unit=fileunit,nextrec=filepos_after)
+    call GetFilePointer(fileunit, filepos_after, error_flag)
+    if (error_flag .ne. no_error) goto 998 ! abort writing the file
 
     size_of_ds = get_size_of_ds(AMD_Headers%SPH%MDS1_DSD)
     IF (size_of_ds .ne. (filepos_after-filepos_before)) THEN
@@ -553,7 +591,9 @@ contains
     !  #[ 7. write AMD MDS2
 
     ! 7.2 get position before writing MDS2
-    inquire(unit=fileunit,nextrec=filepos_before)
+    !inquire(unit=fileunit,nextrec=filepos_before)
+    call GetFilePointer(fileunit, filepos_before, error_flag)
+    if (error_flag .ne. no_error) goto 998 ! abort writing the file
 
     ! 7.3 writing MDS2, get size of one DS and check sizes are
     ! constant
@@ -562,12 +602,18 @@ contains
        call logmsg(log_info,'WriteAMDtoBinaryFile: '//&
                             'writing Met_MDS_nadir (MDS2) '//&
                             'for BRC #'//trim(str_cntr))
-       inquire(unit=fileunit,nextrec=begpos)
+       !inquire(unit=fileunit,nextrec=begpos)
+       call GetFilePointer(fileunit, begpos, error_flag)
+       if (error_flag .ne. no_error) goto 998 ! abort writing the file
+
        call Write_AMD_Met_MDS(fileunit,AMD(iBRC)%Met_MDS_nadir,error_flag)
        IF (error_flag .ne. no_error) goto 998 ! abort writing the file
-       inquire(unit=fileunit,nextrec=endpos)
+       !inquire(unit=fileunit,nextrec=endpos)
+       call GetFilePointer(fileunit, endpos, error_flag)
+       if (error_flag .ne. no_error) goto 998 ! abort writing the file
+
        endpos   = endpos-1
-       loc_size = endpos-begpos+1
+       loc_size = int(endpos-begpos+1)
        ! verify that all the DSRs have the same size
        IF (loc_size .ne. &
             get_size_of_one_dsr(AMD_Headers%SPH%MDS2_DSD)) THEN
@@ -577,7 +623,9 @@ contains
        ENDIF
     enddo
     ! 7.4 get position and size after writing one DS
-    inquire(unit=fileunit,nextrec=filepos_after)
+    !inquire(unit=fileunit,nextrec=filepos_after)
+    call GetFilePointer(fileunit, filepos_after, error_flag)
+    if (error_flag .ne. no_error) goto 998 ! abort writing the file
 
     size_of_ds = get_size_of_ds(AMD_Headers%SPH%MDS2_DSD)
     IF (size_of_ds .ne. (filepos_after-filepos_before)) THEN
@@ -595,8 +643,7 @@ contains
     !------------------------------
     ! done
     !------------------------------
-    close(unit=fileunit)
-
+    call CloseDirectBinaryFile(fileunit, error_flag)
     return
 
 997 call logmsg(log_error,"Error in WriteAMDtoBinaryFile: "//&
@@ -604,30 +651,22 @@ contains
     error_flag = error_writing_file
     return
 
-998 print *,"ABORTING subroutine WriteAMDtoBinaryFile"
-    close(unit=fileunit)
-    call free_lun(fileunit)    
+998 call logmsg(log_error,"ABORTING subroutine WriteAMDtoBinaryFile")
+    
+    ! note that we already have an error here that should be reported!
+    ! calling CloseDirectBinaryFile may actually yield no_error
+    ! and thus mask the error to be reported. Therefore a different
+    ! error_flag variable is used in this next call.
+    call CloseDirectBinaryFile(fileunit, error_flag2)
     return
 
-999 print *,"ERROR could not open outputfile: ",trim(filename_dbl)
+999 call logmsg(log_error,"ERROR could not open outputfile: "//&
+                trim(filename_dbl))
     error_flag = error_opening_file
     return
 
   end subroutine WriteAMDtoBinaryFile
     !  #]  
-  subroutine CloseWriteAMDfileModule(standalone_version, error_flag)
-    !  #[
-    logical,           intent(in)  :: standalone_version
-    integer,           intent(out) :: error_flag
-
-    error_flag = no_error
-
-    call Close_DirectBinaryIO_module(standalone_version=standalone_version,&
-                                     error_flag=error_flag)
-    if (error_flag .ne. no_error) return
-
-  end subroutine CloseWriteAMDfileModule
-    !  #]
   !---------------------------------
 end module WriteAMDdata
 

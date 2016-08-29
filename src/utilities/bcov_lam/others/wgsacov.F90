@@ -40,12 +40,12 @@ IF (CDTYP=='STABAL96') THEN
 
 !               Write GSA file header
 
-  PRINT*,'Writing out stabal96 vertical covariances on gsa file ',CDFIC
+  PRINT*,'Writing out stabal96 vertical covariances on GSA file ',CDFIC
   OPEN(JPLUN,FILE=CDFIC,FORM='UNFORMATTED')
   CLID='STABAL96'
   PRINT*,' ID=',clid
   WRITE(JPLUN) CLID
-  CLCOM='CY19T1 COVARIANCES REDONE BY JEAN-NOEL THEPAUT'
+  CLCOM='cy19t1 covariances redone by Jean-Noel Thepaut'
   PRINT*,' Comment=',clcom
   WRITE(JPLUN) CLCOM
 !       WMO centre, YYMMDD date, HHMMSS time, INBSET
@@ -162,12 +162,12 @@ ELSEIF (CDTYP=='NONSEP93') THEN
 
 !               Write GSA file header
 
-  PRINT*,'Writing out nonsep93 vertical covariances on gsa file ',CDFIC
+  PRINT*,'Writing out nonsep93 vertical covariances on GSA file ',CDFIC
   OPEN(JPLUN,FILE=CDFIC,FORM='UNFORMATTED')
   CLID='NONSEP93'
   PRINT*,' ID=',clid
   WRITE(JPLUN) CLID
-  CLCOM='NONSEP93 COVARIANCES REDONE BY F.BOUTTIER, EXP571'
+  CLCOM='nonsep93 covariances redone by F.Bouttier, exp571'
   PRINT*,' Comment=',clcom
   WRITE(JPLUN) CLCOM
 !       WMO centre, YYMMDD date, HHMMSS time, INBSET

@@ -10,6 +10,7 @@ program TestAeolusConstants
   !   22-Jun-2011  J. de Kloe  add print for software_TaskName_SBRC
   !   10-Nov-2011  J. de Kloe  rename N_Meas_Max to N_Meas_Max_L1B
   !   20-Mar-2012  J. de Kloe  phase out N_Obs_Max_Mie/N_Obs_Max_Rayleigh
+  !   20-Mar-2014  J. de Kloe  add new Taskname for L2B-to-BUFR converter
   !
   !  #]
   !  #[ modules used
@@ -22,7 +23,7 @@ program TestAeolusConstants
   !  #[ main program
   print *,"Defined real constants:"
   print *,"REALACC(12)"
-  print *,"pi = ",pi
+  print *,"pi     = ",pi
   print *,"lambda = ",lambda
   print *,"kwvn   = ",kwvn
   print *,"kb     = ",kb
@@ -34,14 +35,10 @@ program TestAeolusConstants
   print *,"software_version  = ",software_version
   print *,"software_ProcName = ",software_ProcName
   print *,"software_TaskName_L2BP = ",software_TaskName_L2BP
-  print *,"software_TaskName_SBRC = ",software_TaskName_SBRC
+  print *,"software_TaskName_L2B_EE2BUFR = ",software_TaskName_L2B_EE2BUFR
   print *,""
   print *,"Defined integer constants:"
   print *,"N_range_gates      = ",N_range_gates
 
-! phased out
-!  print *,"N_Meas_Max_L1B     = ",N_Meas_Max_L1B
-!  print *,"N_Obs_Max_Mie      = ",N_Obs_Max_Mie
-!  print *,"N_Obs_Max_Rayleigh = ",N_Obs_Max_Rayleigh
   !  #]
 end program TestAeolusConstants

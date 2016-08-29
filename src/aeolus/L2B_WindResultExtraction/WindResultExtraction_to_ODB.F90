@@ -19,6 +19,17 @@ program WindResultExtraction_to_ODB
   ! 16-May-2012 M. Rennie   read in file number as an argument
   ! 30-May-2012 M. Rennie   Use the odb2_module (wrapper)
   ! 28-Nov-2012 J. de Kloe  make conversions explicit
+  ! 01-Aug-2013 M. Rennie   Use proper Aeolus groupid and reportype
+  ! 21-Nov-2013 M. Rennie   Set QC ODB columns
+  ! 26-Nov-2013 M. Rennie   QC Mie-clear, Rayleigh-cloudy results
+  ! 04-Feb-2014 M. Rennie   Include @desc variables
+  ! 14-Feb-2014 J. de Kloe  Split a very long line in 2 parts
+  ! 17-Feb-2014 M. Rennie   Reduce stdout to speed-up
+  ! 27-Feb-2014 J. de Kloe  adapt to changes in DirectBinary module
+  ! 27-Mar-2014 M. Rennie   Don't set data active, since then will be
+  !                         assimilated regardless of rejection flags
+  !                         set in IFS
+  ! 16-Apr-2014 J. de Kloe  rename COG->VCOG
   !
   !  #]
   !  #[ Modules used
@@ -28,8 +39,9 @@ program WindResultExtraction_to_ODB
   USE L2BC_DataStructure, only: L2BC_HDR_DataType, L2BC_BRC_DataType, &
        Init_L2BC_HDR_DataStructure, Init_L2BC_BRC_DataStructure, &
        Delete_L2BC_HDR_DataStructure, Delete_L2BC_BRC_DataStructure
-  USE ReadL2BCdata, only: ReadL2BCfile, InitReadL2BCfileModule, &
-       CloseReadL2BCfileModule
+  USE L2B_parameters, only: Obs_Type_cloudy_returns, Obs_Type_clear_returns
+                          ! Obs_Type_undefined [not used]
+  USE ReadL2BCdata, only: ReadL2BCfile, InitReadL2BCfileModule
   USE DataSetDescriptor, only: get_nr_of_dataset_records
   USE AeolusConstants, only: Mie_Channel, Rayleigh_Channel, pi
   USE StringTools, only: Split_path_and_filename
@@ -38,7 +50,8 @@ program WindResultExtraction_to_ODB
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
   USE EE_CFI_Datatypes, only:  Get_Date_from_DateTime, &
        Get_Time_from_DateTime ! IntAs, IntAuc,
-  USE Logging, only: Init_Logging, program_abort
+  USE Logging, only: Init_Logging, program_abort, &
+                     log_progress, logmsg !, log_info
   USE DateTimeMod,  only: date_type, time_type
   USE height_conv, only: geom_to_geop
   USE Numerics, only: r8_
@@ -60,10 +73,16 @@ program WindResultExtraction_to_ODB
   integer            :: num_Rayleigh_winds
   integer            :: hlos_wind
   integer            :: file_number
+  integer            :: type_number
+  integer            :: class_number
+  integer            :: stream_number
+  integer            :: andate
+  integer            :: antime
   logical            :: hlos_wind_valid
   logical            :: extract_only_valid_results
   character(len=256) :: path_and_filename ! without extension
   character(len=256) :: txt_count
+  character(len=256) :: exp_ver
   character(len=256) :: path
   character(len=256) :: filename ! without extension
   character(len=4)   :: extension
@@ -85,17 +104,22 @@ program WindResultExtraction_to_ODB
   ! Height conversion variables for ODB
   real(r8_)   :: lat, tmp_lon
   real(r8_)   :: geop_hgt, geom_hgt, geop
-  real(r8_), parameter    :: ifs_g   = 9.80665_r8_   !standard g, m/s2
+  real(r8_), parameter    :: ifs_g   = 9.80665_r8_   ! standard g, m/s^2
+
+  ! QC thresholds
+  real(r8_), parameter    :: error_est_threshold_Mie = 5._r8_  ! m/s
+  real(r8_), parameter    :: error_est_threshold_Ray = 7._r8_  ! m/s
+  integer                 :: QC_event  ! e.g. 10 for observation error too big
 
   ! Unit conversions and parameters for ODB
   real(r8_), parameter   :: latlonfac   = 1.0E-6_r8_ !convert from 10-6 deg to deg
   real(r8_), parameter   :: windfac     = 1.0E-2_r8_ !convert from cm/s to m/s
-  integer,   parameter   :: obstype     = 15         !NLIDAR
-  integer,   parameter   :: codetype    = 187        !Aeolus
+  integer,   parameter   :: obstype     = 15         !LIDAR
+  integer,   parameter   :: codetype    = 187        !Doppler Wind Lidar
   integer,   parameter   :: varno       = 187        !HLS
   integer,   parameter   :: vertco_type = 2          !geop. height
-  integer,   parameter   :: groupid     = 99         !testing value for now
-  integer,   parameter   :: reportype   = 98001      !testing value for now
+  integer,   parameter   :: groupid     = 46         !Doppler Wind Lidar
+  integer,   parameter   :: reportype   = 45001      !AEOLUS HLOS Wind Level 2B 
   integer,   parameter   :: missing_int = 2147483647 !missing integer value
   real(r8_), parameter   :: missing_real = -missing_int !missing integer value
   
@@ -108,10 +132,11 @@ program WindResultExtraction_to_ODB
   !----------------
 
   !fill in ODB_settings structure
-  ODB_settings%ncolumns = 30 !no. of odb columns to write
+  ODB_settings%ncolumns = 40 !no. of odb columns to write
   ODB_settings%nreal = 18 !no. of columns with real values
-  ODB_settings%ninteger = 11 !no. of columns with integer values
-  ODB_settings%nbitfield = 1 !no. of columns with bitfield values
+  ODB_settings%ninteger = 16 !no. of columns with integer values
+  ODB_settings%nstring = 1 !no. of columns with string values
+  ODB_settings%nbitfield = 5 !no. of columns with bitfield values
   ODB_settings%filename = "aeolus_l2b"
   
   ! reals first
@@ -146,21 +171,42 @@ program WindResultExtraction_to_ODB
   ODB_settings%column_names(27) = "entryno@body"
   ODB_settings%column_names(28) = "varno@body"
   ODB_settings%column_names(29) = "vertco_type@body"
+  ODB_settings%column_names(30) = "type@desc"
+  ODB_settings%column_names(31) = "class@desc"
+  ODB_settings%column_names(32) = "stream@desc"
+  ODB_settings%column_names(33) = "andate@desc"
+  ODB_settings%column_names(34) = "antime@desc"
+
+  !strings third
+  ODB_settings%column_names(35) = "expver@desc"
 
   !bitfields last
-  ODB_settings%column_names(30) = "aeolus_hdrflag@aeolus_hdr"
+  ODB_settings%column_names(36) = "aeolus_hdrflag@aeolus_hdr"
+  ODB_settings%column_names(37) = "report_status@hdr"
+  ODB_settings%column_names(38) = "report_event1@hdr"  
+  ODB_settings%column_names(39) = "datum_status@body"
+  ODB_settings%column_names(40) = "datum_event1@body" 
 
   ODB_settings%bitfield_names(1) = "nadir_location:orbit_predicted:omit_from_EE:" 
   ODB_settings%bitfield_vals(1) = "1:1:1:"
 
-  print *, 'ODB_settings%column_names(1:ODB_settings%ncolumns)', &
-            ODB_settings%column_names(1:ODB_settings%ncolumns)
-  print *, 'ODB_settings%filename',ODB_settings%filename
-  print *, 'ODB_settings%ncolumns',ODB_settings%ncolumns
-  print *, 'ODB_settings%nreal',ODB_settings%nreal
-  print *, 'ODB_settings%ninteger',ODB_settings%ninteger
-  print *, 'ODB_settings%nbitfield',ODB_settings%nbitfield
-  print *, 'ODB_settings%one_row',ODB_settings%one_row(1:ODB_settings%ncolumns)
+  !see odb/ddl/{type_definitions.h,hdr.h,body.h} for details 
+  !report_status@hdr has 5 bits
+  ODB_settings%bitfield_names(2) = "a:b:c:d:e:"
+  ODB_settings%bitfield_vals(2) =  "1:1:1:1:1:"
+
+  !report_event1@hdr has 8 bits
+  ODB_settings%bitfield_names(3) = "a:b:c:d:e:f:g:h:"
+  ODB_settings%bitfield_vals(3) =  "1:1:1:1:1:1:1:1:"
+
+  !datum_status@body has 5 bits
+  ODB_settings%bitfield_names(4) = "a:b:c:d:e:"
+  ODB_settings%bitfield_vals(4) =  "1:1:1:1:1:"
+
+  
+  !datum_event1@body has 26 bits
+  ODB_settings%bitfield_names(5) = "a:b:c:d:e:f:g:h:i:j:k:l:m:n:o:p:q:r:s:t:u:v:w:x:y:z:"
+  ODB_settings%bitfield_vals(5) =  "1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:1:"
 
   call ODB2_write_setup(ODB_settings, odb_error)  
 
@@ -170,15 +216,14 @@ program WindResultExtraction_to_ODB
   error_flag = no_error
 
   ! initialise the logging system
-  call Init_Logging(Stdout_Log_Level_txt="DEBUG",&
+  call Init_Logging(Stdout_Log_Level_txt="ERROR",&
                     Stderr_Log_Level_txt="NOOP",&
                     error_flag=error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"Init_Logging")  
 
   ! initialise the read module 
-  call InitReadL2BCfileModule(standalone_version=.true.,&
-                              error_flag=error_flag)
+  call InitReadL2BCfileModule(error_flag=error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitReadL2BCfileModule")
 
@@ -187,7 +232,7 @@ program WindResultExtraction_to_ODB
 
   ! read the filename without extension as 1st commandline parameter:
   nr_of_arguments = iargc_aeolus()
-  IF (nr_of_arguments .ne. 2) THEN
+  IF (nr_of_arguments .ne. 8) THEN
      call Print_Usage
      call program_abort(error_cmdline_options, "WindResultExtraction_to_ODB")
   END IF
@@ -219,6 +264,29 @@ program WindResultExtraction_to_ODB
   ! get the file number
   call getarg_aeolus(2,txt_count)
   read(txt_count,"(i6)",err=998) file_number
+
+  ! get the type number
+  call getarg_aeolus(3,txt_count)
+  read(txt_count,"(i6)",err=998) type_number
+
+  ! get the exp. version string
+  call getarg_aeolus(4,exp_ver)
+
+  ! get the class number
+  call getarg_aeolus(5,txt_count)
+  read(txt_count,"(i6)",err=998) class_number
+
+  ! get the stream number
+  call getarg_aeolus(6,txt_count)
+  read(txt_count,"(i6)",err=998) stream_number
+
+  ! get the andate
+  call getarg_aeolus(7,txt_count)
+  read(txt_count,"(i8)",err=998) andate
+
+  ! get the antime
+  call getarg_aeolus(8,txt_count)
+  read(txt_count,"(i6)",err=998) antime
 
   !  #] end of commandline handling
 
@@ -257,7 +325,6 @@ program WindResultExtraction_to_ODB
   IF (error_flag .ne. no_error) &
       call program_abort(error_flag,"ReadL2BCfile")
 
-
   extract_only_valid_results = .false.
   !extract_only_valid_results = .true.
 
@@ -272,9 +339,7 @@ program WindResultExtraction_to_ODB
   if (error_flag .ne. no_error) &
        call program_abort(error_allocate,"get_num_wind_results")
 
-  print *, "-----------------"
-  print *, "Entering Mie loop"
-  print *, "-----------------"
+  call logmsg(log_progress,"Entering Mie loop")
   mie_wind_loop: DO
      call extract_next_windresult(WindResultIterator, WindResult, error_flag)
      if (error_flag .eq. stop_iteration) exit mie_wind_loop
@@ -285,7 +350,7 @@ program WindResultExtraction_to_ODB
      hlos_wind       = WindResult%Mie_Wind_Result%Mie_Wind_Velocity
      if (hlos_wind_valid) then
         valid_count_Mie = valid_count_Mie + 1
-        print *," hlos wind = ", hlos_wind, " [cm/s]"
+        !print *," hlos wind = ", hlos_wind, " [cm/s]"
 
         !---------------------------------------
         ! Fill ODB-2 file with valid Mie results
@@ -325,7 +390,7 @@ program WindResultExtraction_to_ODB
         ODB_settings%one_row(3)  = real(hlos_wind*windfac,ODB_C_DOUBLE)  !obsvalue@body, units m/s
         
         !convert geometric height to geopotential for the IFS
-        geom_hgt = WindResult%Geolocation%Altitude_COG  !geometric height, units m
+        geom_hgt = WindResult%Geolocation%Altitude_VCOG  !geometric height, units m
         geop_hgt = geom_to_geop(geom_hgt,lat) !convert geometric height to geopotential height, m
         geop     = ifs_g*geop_hgt             !convert to geopotential, m^2/s^2
         ODB_settings%one_row(4) = real(geop,ODB_C_DOUBLE)  !vertco_reference_1@body, geopotential, units m^2/s^2
@@ -334,15 +399,56 @@ program WindResultExtraction_to_ODB
         ODB_settings%one_row(29) = real(vertco_type,ODB_C_DOUBLE)   !vertco_type@body, geopotential height vertical co-ordinate type
         ODB_settings%one_row(6)  = real(WindResult%Mie_Wind_QC%Hlos_Error_Estimate,ODB_C_DOUBLE) !obs_error@errstat, units m/s 
         ODB_settings%one_row(7)  = real(WindResult%Mie_Wind_QC%Hlos_Error_Estimate,ODB_C_DOUBLE) !final_obs_error@errstat, units m/s
-        ODB_settings%one_row(30) = real(0,ODB_C_DOUBLE)     !aeolus_hdrflag@aeolus_hdr, needed to create aeolus_hdr table
+
+        ! QC information
+        ! Reject if obs error estimate is too large or if Mie-clear results
+        IF ((WindResult%Mie_Wind_QC%Hlos_Error_Estimate .GT. error_est_threshold_Mie) .OR. &
+            (WindResult%Obs_type .EQ. Obs_Type_clear_returns) ) THEN
+          !note, if set rejected then it will still be monitored, i.e. O-B departures produced        
+          QC_event=3
+          ODB_settings%one_row(37) = real(2**(QC_event-1),ODB_C_DOUBLE) !report_status@hdr, event 3=rejected
+
+          QC_event=2
+          ODB_settings%one_row(38) = real(2**(QC_event-1),ODB_C_DOUBLE) !report_event1@hdr, event 2= all rejected
+
+          QC_event=3
+          ODB_settings%one_row(39) = real(2**(QC_event-1),ODB_C_DOUBLE) !datum_status@body, event 3=rejected
+
+          QC_event=10
+          ODB_settings%one_row(40) = real(2**(QC_event-1),ODB_C_DOUBLE) !datum_event1@body, event 10=too big observation error
+        ELSE
+          !QC_event=1
+          !ODB_settings%one_row(37) = real(2**(QC_event-1),ODB_C_DOUBLE) !report_status@hdr, event 1=active
+          !Do not set to active, since then it will be assimilated (via CCMA) no matter what e.g. ignores rejected
+          !from FG-check         
+          ODB_settings%one_row(37) = real(0,ODB_C_DOUBLE)   !report_status@hdr, nothing flagged
+ 
+          ODB_settings%one_row(38) = real(0,ODB_C_DOUBLE)   !report_event1@hdr, nothing flagged
+          
+          !QC_event=1
+          !ODB_settings%one_row(39) = real(2**(QC_event-1),ODB_C_DOUBLE) !datum_status@body, event 1=active
+          ODB_settings%one_row(39) = real(0,ODB_C_DOUBLE) !datum_status@body, nothing flagged
+          ODB_settings%one_row(40) = real(0,ODB_C_DOUBLE) !datum_event1@body, nothing flagged
+
+        END IF
+
+        ODB_settings%one_row(36) = real(0,ODB_C_DOUBLE)     !aeolus_hdrflag@aeolus_hdr, needed to create aeolus_hdr table
         !fill aeolus_l2c table with missing, to be filled in within ifstraj
         ODB_settings%one_row(8:18) = real(missing_real,ODB_C_DOUBLE)
+
+        !fill description info
+        ODB_settings%one_row(30) = real(type_number,ODB_C_DOUBLE) !type@desc, passed into code as argument
+        ODB_settings%one_row(31) = real(class_number,ODB_C_DOUBLE) !class@desc, passed into code as argument
+        ODB_settings%one_row(32) = real(stream_number,ODB_C_DOUBLE) !stream@desc, passed into code as argument
+        ODB_settings%one_row(33) = real(andate,ODB_C_DOUBLE) !andate@desc, passed into code as argument
+        ODB_settings%one_row(34) = real(antime,ODB_C_DOUBLE) !antime@desc, passed into code as argument
+        ODB_settings%one_row(35) = transfer(exp_ver, ODB_settings%one_row(35))!expver@desc, passed into code as argument
 
         call ODB2_write_row(ODB_settings, odb_error)
 
      else
         invalid_count_Mie = invalid_count_Mie + 1
-        print *," invalid hlos wind", hlos_wind*windfac, 'm/s'
+        !print *," invalid hlos wind", hlos_wind*windfac, 'm/s'
      end if
   END DO mie_wind_loop
   !  #]
@@ -359,9 +465,7 @@ program WindResultExtraction_to_ODB
   if (error_flag .ne. no_error) &
        call program_abort(error_allocate,"get_num_wind_results")
 
-  print *, "----------------------"
-  print *, "Entering Rayleigh loop"
-  print *, "----------------------"
+  call logmsg(log_progress,"Entering Rayleigh loop")
   rayl_wind_loop: DO
      call extract_next_windresult(WindResultIterator, WindResult, error_flag)
      if (error_flag .eq. stop_iteration) exit rayl_wind_loop
@@ -372,7 +476,7 @@ program WindResultExtraction_to_ODB
      hlos_wind       = WindResult%Rayleigh_Wind_Result%Rayleigh_Wind_Velocity
      if (hlos_wind_valid) then
         valid_count_Rayleigh = valid_count_Rayleigh + 1
-        print *," hlos wind = ", hlos_wind, " [cm/s]"
+        !print *," hlos wind = ", hlos_wind, " [cm/s]"
         
         !--------------------------------------------
         ! Fill ODB-2 file with valid Rayleigh results
@@ -411,7 +515,7 @@ program WindResultExtraction_to_ODB
         ODB_settings%one_row(3)  = real(hlos_wind*windfac,ODB_C_DOUBLE) !obsvalue@body, units m/s
 
         !convert geometric height to geopotential for the IFS
-        geom_hgt = WindResult%Geolocation%Altitude_COG  !geometric height, units m
+        geom_hgt = WindResult%Geolocation%Altitude_VCOG  !geometric height, units m
         geop_hgt = geom_to_geop(geom_hgt,lat) !convert geometric height to geopotential height, m
         geop     = ifs_g*geop_hgt             !convert to geopotential, m^2/s^2
         ODB_settings%one_row(4) = real(geop,ODB_C_DOUBLE)   !vertco_reference_1@body, geopotential, units m^2/s^2
@@ -420,16 +524,53 @@ program WindResultExtraction_to_ODB
         ODB_settings%one_row(29) = real(vertco_type,ODB_C_DOUBLE)   !vertco_type@body, geopotential height vertical co-ordinate type
         ODB_settings%one_row(6)  = real(WindResult%Rayleigh_Wind_QC%Hlos_Error_Estimate,ODB_C_DOUBLE) !obs_error@errstat, units m/s
         ODB_settings%one_row(7)  = real(WindResult%Rayleigh_Wind_QC%Hlos_Error_Estimate,ODB_C_DOUBLE) !final_obs_error@errstat, units m/s
-        ODB_settings%one_row(30) = real(0,ODB_C_DOUBLE)     !aeolus_hdrflag@aeolus_hdr, needed to create aeolus_hdr table
+
+        ! QC information
+        ! Reject if obs error estimate is too large or if Rayleigh-cloudy results
+        IF ((WindResult%Rayleigh_Wind_QC%Hlos_Error_Estimate .GT. error_est_threshold_Ray) .OR. &
+            (WindResult%Obs_type .EQ. Obs_Type_cloudy_returns) ) THEN 
+          QC_event=3
+          ODB_settings%one_row(37) = real(2**(QC_event-1),ODB_C_DOUBLE) !report_status@hdr, event 3=rejected
+
+          QC_event=2
+          ODB_settings%one_row(38) = real(2**(QC_event-1),ODB_C_DOUBLE) !report_event1@hdr, event 2= all rejected
+
+          QC_event=3
+          ODB_settings%one_row(39) = real(2**(QC_event-1),ODB_C_DOUBLE) !datum_status@body, event 3=rejected
+
+          QC_event=10
+          ODB_settings%one_row(40) = real(2**(QC_event-1),ODB_C_DOUBLE) !datum_event1@body, event 10=too big observation error
+        ELSE
+          !QC_event=1
+          !ODB_settings%one_row(37) = real(2**(QC_event-1),ODB_C_DOUBLE) !report_status@hdr, event 1=active
+          ODB_settings%one_row(37) = real(0,ODB_C_DOUBLE) !report_status@hdr,nothing flagged
+          ODB_settings%one_row(38) = real(0,ODB_C_DOUBLE)   !report_event1@hdr, nothing flagged
+
+          !QC_event=1
+          !ODB_settings%one_row(39) = real(2**(QC_event-1),ODB_C_DOUBLE) !datum_status@body, event 1=active
+          ODB_settings%one_row(39) = real(0,ODB_C_DOUBLE) !datum_status@body, nothing flagged
+          ODB_settings%one_row(40) = real(0,ODB_C_DOUBLE) !datum_event1@body, nothing flagged
+
+        END IF
+
+        ODB_settings%one_row(36) = real(0,ODB_C_DOUBLE)     !aeolus_hdrflag@aeolus_hdr, needed to create aeolus_hdr table
         !fill aeolus_l2c table with missing, to be filled in within ifstraj
         ODB_settings%one_row(8:18) = real(missing_real,ODB_C_DOUBLE)
+
+        !fill description info
+        ODB_settings%one_row(30) = real(type_number,ODB_C_DOUBLE) !type@desc, passed into code as argument
+        ODB_settings%one_row(31) = real(class_number,ODB_C_DOUBLE) !class@desc, passed into code as argument
+        ODB_settings%one_row(32) = real(stream_number,ODB_C_DOUBLE) !stream@desc, passed into code as argument
+        ODB_settings%one_row(33) = real(andate,ODB_C_DOUBLE) !andate@desc, passed into code as argument
+        ODB_settings%one_row(34) = real(antime,ODB_C_DOUBLE) !antime@desc, passed into code as argument
+        ODB_settings%one_row(35) = transfer(exp_ver, ODB_settings%one_row(35))!expver@desc, passed into code as argument
 
         call ODB2_write_row(ODB_settings, odb_error)
 
      else
         invalid_count_Rayleigh = invalid_count_Rayleigh + 1
-        print *," invalid hlos wind, altitude", WindResult%Geolocation%Altitude_COG, ' m'
-        print *, hlos_wind*windfac, 'm/s'
+        !print *," invalid hlos wind, altitude", WindResult%Geolocation%Altitude_VCOG, ' m'
+        !print *, hlos_wind*windfac, 'm/s'
      end if
   END DO rayl_wind_loop
 
@@ -447,17 +588,11 @@ program WindResultExtraction_to_ODB
 
   !  #]
 
-  print *,"Deleting L2BC datasets"
+  call logmsg(log_progress,"Deleting L2BC datasets")
   call Delete_L2BC_BRC_DataStructure(L2BC)
 
-  print *,"Deleting Header datastructure"
+  call logmsg(log_progress,"Deleting Header datastructure")
   call Delete_L2BC_HDR_DataStructure(L2BC_Headers)
-
-  ! close the read module 
-  call CloseReadL2BCfileModule(standalone_version=.true.,&
-                              error_flag=error_flag)
-  IF (error_flag .ne. no_error) &
-       call program_abort(error_flag,"CloseReadL2BCfileModule")
 
   goto 111
 
@@ -475,7 +610,8 @@ contains ! helper subroutines
     print *,"============================================"
     print *,""
     print *,"Usage: "
-    print *,"WindResultExtraction_to_ODB <filename[without extension]> <file number>"
+    print *,"WindResultExtraction_to_ODB <filename[without extension]> "//&
+         "<file number> <type> <expver> <class> <stream> <andate> <antime>"
     print *,"or:"
     print *,"WindResultExtraction_to_ODB -help"
     print *,""

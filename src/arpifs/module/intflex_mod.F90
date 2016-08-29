@@ -26,7 +26,7 @@ LOGICAL :: LRADFLEX                ! use flexible interface for AROME radiation 
 TYPE TYPE_INTFIELD
   CHARACTER(LEN=20)  :: CNAME             ! name of the field
   CHARACTER(LEN=1)   :: CVAR              ! 'U', 'V', 'H' (enthalpy) or 'G' (GFL variable)
-  INTEGER(KIND=JPIM) :: JGFL              ! index of GFL variable in YGFLC array
+  INTEGER(KIND=JPIM) :: JGFL              ! index of GFL variable in YGFL%YCOMP array
   INTEGER(KIND=JPIM) :: JGFLTARGET        ! index of target GFL variable (only for pseudofluxes)
   CHARACTER(LEN=1)   :: CTYPE             ! for all fields: 'F' (flux), 'T' (tendency)
                                           ! for water species: 'P' (precipitation flux), 'D' (diffusive flux)

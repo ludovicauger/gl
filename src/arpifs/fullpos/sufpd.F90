@@ -1,4 +1,4 @@
-SUBROUTINE SUFPD
+SUBROUTINE SUFPD(YDDIM,YDEGEO)
 
 !**** *SUFPD*  - INITIALIZE FULL-POS HORIZONTAL SUBDOMAINS
 
@@ -6,6 +6,13 @@ SUBROUTINE SUFPD
 !     --------
 !        SETS DEFAULT VALUES, THEN READS NAMELIST NAMFPD AND CHECKS IT.
 !        COMPUTES TOTAL NUMBER OF OUTPUT POINTS.
+!        Computes YOMFPD variables.
+
+!        Important remark for angles (longitudes, latitudes):
+!        - input angles of YEMGEO are in radians (ELON.., ELAT..)
+!        - angles of YOMFPD are in degrees (RLON.., RLAT..)
+!        - local variables appended by _DG are in degrees.
+!        - local variables appended by _RD are in radians.
 
 !**   INTERFACE.
 !     ----------
@@ -58,42 +65,43 @@ SUBROUTINE SUFPD
 !      R. El Khatib : 01-Mar-2012 LFPSPEC => NFPOS
 !      R. El Khatib : 27-Jul-2012 More prints
 !      R. El Khatib : 05-Sep-2012 Cleanings
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      R. El Khatib 27-Sep-2013 Boyd periodization in Fullpos-2
+!      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
+!      LF. Meunier  20-Jul-2015 Introduce ATOURX01 domain
 !     ------------------------------------------------------------------
 
+USE YOMDIM   , ONLY : TDIM
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR
-USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NDGUXG   ,NDLUXG   ,NDGUNG   ,NDLUNG
-USE YOMFPC   , ONLY : CFPFMT   ,CFPDOM   ,NFPDOM   ,LTRACEFP, NFPBOYD  ,&
- & LAGGED_BIPER, LRAW_BIPER
+USE YOMFPC   , ONLY : CFPFMT   ,CFPDOM   ,NFPDOM   ,LTRACEFP, NFPBOYD
 USE YOMFPD   , ONLY : NLAT     ,NLON     ,RLATC    ,RLONC    ,RDELX    ,RDELY    ,&
  & RFPMS    ,NFPLUX   ,NFPGUX   ,&
- & RLONW    ,RLONE    ,RLATS    ,RLATN    , &
+ & RLONW    ,RLONE    ,RLATS    ,RLATN    ,&
  & NFPBWX, NFPBLX, NFPBUX, NFPBEX,&
  & NFPBWY, NFPBLY, NFPBUY, NFPBEY, RFPBSCAL,&
- & NFPNOEXTZG, NFPNOEXTZL
-USE YEMGEO   , ONLY : EDELX    ,EDELY    ,&
- & ELONC    ,ELATC    ,ELON0    ,ELAT0    ,RCORI_ACAD ,&
- & LMRT     ,LMAP , RLAT_ACAD, RLON_ACAD
-USE YOMCT0   , ONLY : LFPART2  ,LELAM  ,LRPLANE ,NFPOS
+ & NFPNOEXTZG, NFPNOEXTZL, NFPBZONL, NFPBZONG
+USE YEMGEO   , ONLY : TEGEO
+USE YOMCT0   , ONLY : LELAM, LRPLANE, NFPOS
 USE YOMCST   , ONLY : RPI      ,RA
-USE YOMARG   , ONLY : NSUPERSEDE,UGEMU
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TDIM) , INTENT(INOUT) :: YDDIM
+TYPE(TEGEO) , INTENT(INOUT) :: YDEGEO
 CHARACTER(LEN=132)            :: CL
 
 INTEGER(KIND=JPIM)            :: IERR, J, JI, IROTEQ, ISOTRP, IGIVO
 
-REAL(KIND=JPRB)               :: ZDELX, ZDELY, ZEPS, ZLAMAX,ZLAMIN, ZLATC, ZLAT0,  &
- & ZLOMAX, ZLOMIN, ZLONC, ZLON0, ZLON1, ZLAT1, ZLON2, ZLAT2, ZRPK, ZRD2DG, ZDG2RD, &
- & ZLONR, ZLATR, ZBETA
+REAL(KIND=JPRB)               :: ZDELX, ZDELY, ZEPS, ZRPK, ZRD2DG, ZDG2RD, ZBETA
+REAL(KIND=JPRB)               :: ZLONC_DG, ZLATC_DG, ZLON0_DG, ZLAT0_DG, ZLON1_DG, ZLAT1_DG, ZLON2_DG, ZLAT2_DG
+REAL(KIND=JPRB)               :: ZLAMAX_RD, ZLAMIN_RD, ZLOMAX_RD, ZLOMIN_RD, ZLONR_RD, ZLATR_RD
 
-REAL(KIND=JPRB) , ALLOCATABLE :: ZGLON(:,:),ZGLAT(:,:),ZNORX(:,:),ZNORY(:,:),ZGM(:,:)
+REAL(KIND=JPRB) , ALLOCATABLE :: ZGLON_RD(:,:),ZGLAT_RD(:,:),ZNORX(:,:),ZNORY(:,:),ZGM(:,:)
 REAL(KIND=JPRB)               :: ZHOOK_HANDLE
 LOGICAL                       :: LLMRT
 
@@ -105,11 +113,15 @@ LOGICAL                       :: LLMRT
 #include "posnam.intfb.h"
 
 #include "namfpd.nam.h"
-#include "nemgeo.nam.h"
 
 !     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SUFPD',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUFPD',0,ZHOOK_HANDLE)
+ASSOCIATE(NDGLG=>YDDIM%NDGLG, NDGUNG=>YDDIM%NDGUNG, NDGUXG=>YDDIM%NDGUXG, &
+ & NDLON=>YDDIM%NDLON, NDLUNG=>YDDIM%NDLUNG, NDLUXG=>YDDIM%NDLUXG, &
+ & EDELX=>YDEGEO%EDELX, EDELY=>YDEGEO%EDELY, ELAT0=>YDEGEO%ELAT0, &
+ & ELATC=>YDEGEO%ELATC, ELON0=>YDEGEO%ELON0, ELONC=>YDEGEO%ELONC, &
+ & LMRT=>YDEGEO%LMRT, LREDEL_IN_METRES=>YDEGEO%LREDEL_IN_METRES)
 
 ZEPS=EPSILON(1.0_JPRB)*100._JPRB
 ZRD2DG=180.0_JPRB/RPI
@@ -132,22 +144,7 @@ IF (.NOT.LELAM.AND.(CFPFMT == 'GAUSS'.OR.CFPFMT == 'MODEL')) THEN
   NFPGUX=0
 ELSEIF (LELAM.AND.(CFPFMT == 'LELAM'.OR.CFPFMT == 'MODEL')) THEN
   ! * Arrival grid = LELAM grid
-  !   (RDELX,RDELY) is given in metres.
-  !   Read namelist or use value computed in suarg, waiting for a cleanup
-  CALL POSNAM(NULNAM,'NEMGEO')
-  READ(NULNAM,NEMGEO)
-  IF (NSUPERSEDE==1.OR.LFPART2) THEN
-    ELATC=MOD(UGEMU(6)*ZRD2DG,360._JPRB)
-    ELONC=MOD(UGEMU(5)*ZRD2DG,360._JPRB)
-    IF (UGEMU(2) < 0.0_JPRB) THEN
-      EDELX=MOD(UGEMU(7)*ZRD2DG,360._JPRB)
-      EDELY=MOD(UGEMU(8)*ZRD2DG,360._JPRB)
-    ELSE
-      EDELX=UGEMU(7)
-      EDELY=UGEMU(8)
-    ENDIF
-  ENDIF
-  !     Default values as the LAM model
+  !   (RDELX,RDELY) is given in metres, EDELX and EDELY are assumed to be in metres.
   NFPLUX=NDLUXG
   NFPGUX=NDGUXG
   IF (CFPFMT == 'MODEL'.OR.NFPOS > 1) THEN
@@ -157,13 +154,21 @@ ELSEIF (LELAM.AND.(CFPFMT == 'LELAM'.OR.CFPFMT == 'MODEL')) THEN
     NLON(1)=NDLUXG
     NLAT(1)=NDGUXG
   ENDIF
-  RLATC(1)=ELATC
-  RLONC(1)=ELONC
+  RLATC(1)=ELATC*ZRD2DG
+  RLONC(1)=ELONC*ZRD2DG
   IF (RLONC(1) > 180._JPRB+ZEPS) THEN
     RLONC(1)=RLONC(1)-360._JPRB
   ENDIF
-  RDELX(1)=EDELX
-  RDELY(1)=EDELY
+  IF (LREDEL_IN_METRES) THEN
+    RDELX(1)=EDELX
+    RDELY(1)=EDELY
+  ELSE
+    IF (NFPOS /= 0) THEN
+      IERR=IERR+1
+      WRITE(UNIT=CL,FMT='(''ERROR IN SUFPD: EDELX and EDELY are not in the right unit, expected metres'')')
+      WRITE(NULERR,*) CL
+    ENDIF
+  ENDIF
 ELSEIF (.NOT.LELAM.AND.CFPFMT == 'LELAM') THEN
   ! * Arrival grid = LELAM grid
   !   (RDELX,RDELY) is given in metres.
@@ -409,6 +414,13 @@ ELSE
       RLATC(J)=35._JPRB
       RDELX(J)=0.5_JPRB
       RDELY(J)=0.5_JPRB
+    ELSEIF (CFPDOM(J) == 'ATOURX01') THEN
+      NLAT(J)=901
+      NLON(J)=2001
+      RLONC(J)=0._JPRB
+      RLATC(J)=35._JPRB
+      RDELX(J)=0.1_JPRB
+      RDELY(J)=0.1_JPRB
     ELSEIF (CFPDOM(J) == 'EURAT01') THEN
       NLAT(J)=521
       NLON(J)=741
@@ -421,81 +433,73 @@ ELSE
         NLON(J)=NDLUXG
         NLAT(J)=NDGUXG
         ! Find largest LALON domain included
-        IF (NSUPERSEDE==1.OR.LFPART2) THEN
-          ZLON0=UGEMU(3)
-          ZLAT0=UGEMU(4)
-          ZLONC=UGEMU(5)
-          ZLATC=UGEMU(6)
-          ZDELX=UGEMU(7)
-          ZDELY=UGEMU(8)
-          LLMRT = (INT(UGEMU(1)) == -2)
-        ELSE
-          ELONC = 10._JPRB
-          ELATC = 60._JPRB
-          ELON0 = 10._JPRB
-          ELAT0 = 60._JPRB
-          EDELX = 10000._JPRB
-          EDELY = 10000._JPRB
-          LMRT  = .FALSE.
-          CALL POSNAM(NULNAM,'NEMGEO')
-          READ(NULNAM,NEMGEO)
-          ZLON0 = ELON0*ZDG2RD
-          ZLAT0 = ELAT0*ZDG2RD
-          ZLONC = ELONC*ZDG2RD
-          ZLATC = ELATC*ZDG2RD
-          ZDELX = EDELX
-          ZDELY = EDELY
-          LLMRT = LMRT
-        ENDIF
+        ZLON0_DG = ELON0
+        ZLAT0_DG = ELAT0
+        ZLONC_DG = ELONC
+        ZLATC_DG = ELATC
+        ZDELX = EDELX
+        ZDELY = EDELY
+        LLMRT = LMRT
         IF (.NOT.LRPLANE) THEN
-          ELON0 = 0._JPRB  ! forcing init at 0 (latlon), may be wrong values
-          ELAT0 = 0._JPRB  ! when reading them in NEMGEO few lines above 
-          RLONC(J)=ZLONC
-          RLATC(J)=ZLATC
-          RDELX(J)=ZDELX*ZRD2DG
-          RDELY(J)=ZDELY*ZRD2DG         
+          RLONC(J)=ZLONC_DG
+          RLATC(J)=ZLATC_DG
+          IF (.NOT.LREDEL_IN_METRES) THEN
+            RDELX(J)=ZDELX*ZRD2DG
+            RDELY(J)=ZDELY*ZRD2DG         
+          ELSE
+            IF (NFPOS /= 0) THEN
+              IERR=IERR+1
+              WRITE(UNIT=CL,FMT='(''ERROR IN SUFPD: EDELX and EDELY are not in the right unit, expected radians'')')
+              WRITE(NULERR,*) CL
+            ENDIF
+          ENDIF
         ELSE
-          ALLOCATE(ZGLON(NDLUNG:NDLUXG,NDGUNG:NDGUXG))
-          ALLOCATE(ZGLAT(NDLUNG:NDLUXG,NDGUNG:NDGUXG))
+          ALLOCATE(ZGLON_RD(NDLUNG:NDLUXG,NDGUNG:NDGUXG))
+          ALLOCATE(ZGLAT_RD(NDLUNG:NDLUXG,NDGUNG:NDGUXG))
           ALLOCATE(ZGM  (NDLUNG:NDLUXG,NDGUNG:NDGUXG))
           ALLOCATE(ZNORX(NDLUNG:NDLUXG,NDGUNG:NDGUXG))
           ALLOCATE(ZNORY(NDLUNG:NDLUXG,NDGUNG:NDGUXG))
           IROTEQ=-1_JPIM
           IF (LLMRT) IROTEQ=IROTEQ-1_JPIM
-          ZLONR=0._JPRB
-          ZLATR=0._JPRB
+          ZLONR_RD=0._JPRB
+          ZLATR_RD=0._JPRB
           ZBETA=0._JPRB
           ISOTRP=0_JPIM
           IGIVO=0_JPIM
           ! The next 4 ones are preinitialisation for safety:
-          ZLON1=0._JPRB
-          ZLAT1=0._JPRB
-          ZLON2=0._JPRB
-          ZLAT2=0._JPRB
+          ZLON1_DG=0._JPRB
+          ZLAT1_DG=0._JPRB
+          ZLON2_DG=0._JPRB
+          ZLAT2_DG=0._JPRB
 
           WRITE(NULOUT,*) 'Call EGGX_N by SUFPD'
+          IF (LREDEL_IN_METRES) THEN
+            WRITE(NULOUT,*) ' Info: input (ZDELX,ZDELY) to EGGX_N is in metres'
+          ELSE
+            WRITE(NULOUT,*) ' Info: input (ZDELX,ZDELY) to EGGX_N is in radians'
+          ENDIF
 
-          CALL EGGX_N(RPI,RA,IROTEQ,ZLONR,ZLATR,ZBETA,ZLON1,ZLAT1,ZLON2,ZLAT2,&
-           & ZLON0,ZLAT0,ZRPK,NULOUT,ISOTRP,IGIVO,&
-           & ZGLON,ZGLAT,ZGM,ZNORX,ZNORY,NDLUNG,&
+          CALL EGGX_N(RPI,RA,IROTEQ,ZLONR_RD,ZLATR_RD,ZBETA,ZLON1_DG,ZLAT1_DG,ZLON2_DG,ZLAT2_DG,&
+           & ZLON0_DG,ZLAT0_DG,ZRPK,NULOUT,ISOTRP,IGIVO,&
+           & ZGLON_RD,ZGLAT_RD,ZGM,ZNORX,ZNORY,NDLUNG,&
            & NDLUXG,NDGUNG,NDGUXG,NDLUNG,NDLUXG,NDGUNG,NDGUXG,&
-           & ZDELX,ZDELY,ZLONC,ZLATC)  
-          ZLAMAX= ZGLAT(2,NDGUXG-1)
-          ZLAMIN= ZGLAT(2,2)
-          ZLOMAX= ZGLON(NDLUXG-1,2)
-          ZLOMIN= ZGLON(2,2)
+           & ZDELX,ZDELY,ZLONC_DG,ZLATC_DG)  
+          ZLAMAX_RD= ZGLAT_RD(2,NDGUXG-1)
+          ZLAMIN_RD= ZGLAT_RD(2,2)
+          ZLOMAX_RD= ZGLON_RD(NDLUXG-1,2)
+          ZLOMIN_RD= ZGLON_RD(2,2)
           DO JI=2,NDLUXG-1
-            ZLAMAX=MIN(ZGLAT(JI,NDGUXG-1),ZLAMAX)
-            ZLAMIN=MAX(ZGLAT(JI,1+1),ZLAMIN)
+            ZLAMAX_RD=MIN(ZGLAT_RD(JI,NDGUXG-1),ZLAMAX_RD)
+            ZLAMIN_RD=MAX(ZGLAT_RD(JI,1+1),ZLAMIN_RD)
           ENDDO
           DO JI=2,NDGUXG-1
-            ZLOMAX=MIN(ZGLON(NDLUXG-1,JI),ZLOMAX)
-            ZLOMIN=MAX(ZGLON(1+1,JI),ZLOMIN)
+            ZLOMAX_RD=MIN(ZGLON_RD(NDLUXG-1,JI),ZLOMAX_RD)
+            ZLOMIN_RD=MAX(ZGLON_RD(1+1,JI),ZLOMIN_RD)
           ENDDO
-          RLATN(J)=(ZLAMAX*ZRD2DG)-0.01_JPRB
-          RLATS(J)=(ZLAMIN*ZRD2DG)+0.01_JPRB
-          RLONW(J)=(ZLOMIN*ZRD2DG)+0.01_JPRB
-          RLONE(J)=(ZLOMAX*ZRD2DG)-0.01_JPRB
+          RLATN(J)=(ZLAMAX_RD*ZRD2DG)-0.01_JPRB
+          RLATS(J)=(ZLAMIN_RD*ZRD2DG)+0.01_JPRB
+          RLONW(J)=(ZLOMIN_RD*ZRD2DG)+0.01_JPRB
+          RLONE(J)=(ZLOMAX_RD*ZRD2DG)-0.01_JPRB
           IF (RLONE(J) < RLONW(J)) THEN
             RLONW(J)=RLONW(J)-360._JPRB
           ENDIF
@@ -503,8 +507,8 @@ ELSE
           RLATC(J)=0.5_JPRB*(RLATN(J)+RLATS(J))
           RDELX(J)=(RLONE(J)-RLONW(J))/REAL(NLON(J)-1,JPRB)
           RDELY(J)=(RLATN(J)-RLATS(J))/REAL(NLAT(J)-1,JPRB)
-          DEALLOCATE(ZGLON)
-          DEALLOCATE(ZGLAT)
+          DEALLOCATE(ZGLON_RD)
+          DEALLOCATE(ZGLAT_RD)
           DEALLOCATE(ZGM)
           DEALLOCATE(ZNORX)
           DEALLOCATE(ZNORY)
@@ -523,30 +527,22 @@ ELSE
   NFPGUX=0
 ENDIF
 
+! width of I zone
+NFPBZONL=8
+NFPBZONG=8
+
 ! width of E' zone
 NFPNOEXTZL=0
 NFPNOEXTZG=0
 
-IF (NFPBOYD == -1) THEN
-! Boyd defaults; values < 0 are set to appropriate defaults after reading the namelist
-  NFPBWX=11
-  NFPBWY=11
-  NFPBLX=-1
-  NFPBLY=-1
-  NFPBUX=-1
-  NFPBUY=-1
-  NFPBEX=-1
-  NFPBEY=-1
-ELSE
-  NFPBWX=0
-  NFPBWY=0
-  NFPBEX=NLON(1)-NFPLUX
-  NFPBEY=NLAT(1)-NFPGUX
-  NFPBLX=1
-  NFPBLY=1
-  NFPBUX=NFPLUX
-  NFPBUY=NFPGUX
-ENDIF
+NFPBWX=0
+NFPBWY=0
+NFPBEX=NLON(1)-NFPLUX
+NFPBEY=NLAT(1)-NFPGUX
+NFPBLX=1
+NFPBLY=1
+NFPBUX=NFPLUX
+NFPBUY=NFPGUX
 RFPBSCAL=3.
 
 !*       2. READ NAMELIST
@@ -561,17 +557,7 @@ IF (CFPFMT /= 'MODEL') THEN
     NFPBWX=0
     NFPBWY=0
   ENDIF
-  IF (NFPBOYD == -1) THEN
-!   Old-style management
-    NLAT(:)=NFPGUX
-    NLON(:)=NFPLUX
-    IF (NFPBLX<0) NFPBLX=NFPBWX+1
-    IF (NFPBUX<0) NFPBUX=NFPLUX-NFPBWX
-    IF (NFPBEX<0) NFPBEX=NFPBWX
-    IF (NFPBLY<0) NFPBLY=NFPBWY+1
-    IF (NFPBUY<0) NFPBUY=NFPGUX-NFPBWY
-    IF (NFPBEY<0) NFPBEY=NFPBWY
-  ELSEIF (NFPBOYD == 1 .AND.((.NOT.LAGGED_BIPER).AND.LRAW_BIPER)) THEN
+  IF (NFPBOYD == 1) THEN
     NFPBEX=NLON(1)-NFPLUX
     NFPBEY=NLAT(1)-NFPGUX
     NFPBLX=NFPBWX+1
@@ -705,30 +691,10 @@ IF (CFPFMT == 'LELAM') THEN
   ENDDO
 ENDIF
 
-! Boyd checks (only for old-style management)
-IF (NFPBOYD == -1) THEN
-  ! check if G+P zone is still in C+I zone
-  IF (NFPBLX<=NFPBWX.OR.NFPBLY<=NFPBWY) THEN
+IF (NFPBOYD == 1) THEN
+  IF (NFPBEX /= NFPBEY) THEN
     IERR=IERR+1
-    WRITE(UNIT=CL,FMT='(''ERROR : NFPBWX > NFPBLX and/or NFPBWY > NFPBLY'')') 
-    WRITE(NULERR,*) CL
-  ENDIF
-  ! check what ?
-  IF (NFPBUX>NFPLUX-NFPBWX.OR.NFPBUY>NFPGUX-NFPBWY) THEN
-    IERR=IERR+1
-    WRITE(UNIT=CL,FMT='(''ERROR : NFPBUX > NFPLUX-NFPBWX and/or NFPBUY > NFPGUX-NFPBWY'')')
-    WRITE(NULERR,*) CL
-  ENDIF
-  ! check if technical E-zone (E) is smaller than the scientific E-zone (W)
-  IF (NFPBWX<NFPBEX .OR. NFPBWY<NFPBEY ) THEN
-    IERR=IERR+1
-    WRITE(UNIT=CL,FMT='(''ERROR : NFPBWX<NFPBEX or NFPBWY<NFPBEY'')')
-    WRITE(NULERR,*) CL
-  ENDIF
-  ! check if remainder of E-zone (W-E) can be divided into left and right zones
-  IF (MODULO(NFPBWX-NFPBEX,2) /= 0 .OR. MODULO(NFPBWY-NFPBEY,2) /=0 ) THEN
-    IERR=IERR+1
-    WRITE(UNIT=CL,FMT='(''ERROR : NFPBWX-NFPBEX and NFPBWY-NFPBEY should be even numbers'')')
+    WRITE(UNIT=CL,FMT='(''ERROR : WITH BOYD, WIDTH OF EXTENSION ZONE SHOULD BE THE SAME IN BOTH DIRECTIONS'')')
     WRITE(NULERR,*) CL
   ENDIF
 ENDIF
@@ -737,7 +703,9 @@ ENDIF
 !           ----------------------
 
 IF(LTRACEFP) THEN
-  WRITE(UNIT=NULOUT,FMT='('' COMMON YOMFPD'')')
+  WRITE(NULOUT,*) ' '
+  WRITE(UNIT=NULOUT,FMT='('' --- Printings in SUFPD (module YOMFPD)'')')
+  WRITE(UNIT=NULOUT,FMT='('' Angles RLATN, RLATS, RLONW, RLONE, RLONC, RLATC are in degrees '')')
   IF (NFPDOM > 0) THEN
     IF (CFPFMT == 'LALON') THEN
       WRITE(UNIT=NULOUT,FMT='('' &
@@ -765,5 +733,8 @@ ENDIF
 IF (IERR > 0) CALL ABOR1('SUFPD: ABOR1 CALLED')
 
 !     ------------------------------------------------------------------
+
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUFPD',1,ZHOOK_HANDLE)
 END SUBROUTINE SUFPD
+

@@ -1,5 +1,6 @@
 !     #################################################################################
-SUBROUTINE PREP_OCEAN_ASCLLV(HPROGRAM,HSURF,HFILE, & 
+SUBROUTINE PREP_OCEAN_ASCLLV (DTCO, UG, U, &
+                              HPROGRAM,HSURF,HFILE, & 
      &                       KLUOUT,PFIELD)
 !     #################################################################################
 !
@@ -35,12 +36,17 @@ SUBROUTINE PREP_OCEAN_ASCLLV(HPROGRAM,HSURF,HFILE, &
 !!      J.Escobar   11/2013   Add USE MODI_ABOR1_SFX and USE MODI_GET_SURF_MASK_N
 !!------------------------------------------------------------------
 !
+!
+!
+!
+USE MODD_DATA_COVER_n, ONLY : DATA_COVER_t
+USE MODD_SURF_ATM_GRID_n, ONLY : SURF_ATM_GRID_t
+USE MODD_SURF_ATM_n, ONLY : SURF_ATM_t
+!
 USE MODD_PREP,       ONLY : CINTERP_TYPE, CINGRID_TYPE
 USE MODD_PGD_GRID,       ONLY : NL,LLATLONMASK,CGRID,XGRID_PAR,NGRID_PAR
-USE MODD_OCEAN_CSTS , ONLY : NOCKMAX
+USE MODD_OCEAN_GRID , ONLY : NOCKMAX
 USE MODD_PGDWORK,        ONLY : XSUMVAL, NSIZE
-USE MODD_SURF_ATM_n,     ONLY : XNATURE, XSEA, XTOWN, XWATER
-USE MODD_SEAFLUX_GRID_n , ONLY : NDIM
 !
 USE MODI_OPEN_FILE
 USE MODI_CLOSE_FILE
@@ -57,6 +63,11 @@ USE PARKIND1  ,ONLY : JPRB
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
+!
+!
+TYPE(DATA_COVER_t), INTENT(INOUT) :: DTCO
+TYPE(SURF_ATM_GRID_t), INTENT(INOUT) :: UG
+TYPE(SURF_ATM_t), INTENT(INOUT) :: U
 !
  CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
  CHARACTER(LEN=7),   INTENT(IN)  :: HSURF     ! type of field
@@ -88,14 +99,17 @@ IF (LHOOK) CALL DR_HOOK('PREP_OCEAN_ASCLLV',0,ZHOOK_HANDLE)
 CINGRID_TYPE='CONF PROJ '
 
 !*      1.    get full dimension of grid
- CALL GET_TYPE_DIM_n('FULL  ',NL)
+ CALL GET_TYPE_DIM_n(DTCO, U, &
+                     'FULL  ',NL)
 !*      2.    get Ocean dimension
 !
- CALL GET_TYPE_DIM_n('SEA   ',IL)
+ CALL GET_TYPE_DIM_n(DTCO, U, &
+                     'SEA   ',IL)
 
 !*      3.    get grid informations known over full grid
 !
- CALL GET_LATLONMASK_n(LLATLONMASK,CGRID,XGRID_PAR,NGRID_PAR)
+ CALL GET_LATLONMASK_n(UG, &
+                       LLATLONMASK,CGRID,XGRID_PAR,NGRID_PAR)
 !
 !!
 
@@ -163,7 +177,8 @@ CINTERP_TYPE='NONE  '
 !
 
 YMASK = 'SEA   '
- CALL GET_TYPE_DIM_n(YMASK,IDIM)
+ CALL GET_TYPE_DIM_n(DTCO, U, &
+                     YMASK,IDIM)
 WRITE(KLUOUT,*) "IDIM (dim sea) =", IDIM
 
 ALLOCATE(PFIELD(1:IDIM,1:SIZE(ZFIELD,2),1:SIZE(ZFIELD,3)))
@@ -175,7 +190,8 @@ ENDIF
 
 ALLOCATE(IMASK(IDIM))
 ILU=0
- CALL GET_SURF_MASK_n(YMASK,IDIM,IMASK,ILU,KLUOUT)
+ CALL GET_SURF_MASK_n(DTCO, U, &
+                      YMASK,IDIM,IMASK,ILU,KLUOUT)
 DO JK=1,NOCKMAX
   CALL PACK_SAME_RANK(IMASK,ZFIELD(:,JK,1),PFIELD(:,JK,1))
 END DO

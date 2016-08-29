@@ -1,4 +1,5 @@
-SUBROUTINE AMV_REASSIGN(kdlen,klen,kgrp,plat,plon,pdp)  
+SUBROUTINE AMV_REASSIGN(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, & 
+                      & KDLEN,KLEN,KGRP,PLAT,PLON,PDP)  
 
 !**** *AMV_REASSIGN - Performs the pressure reassignment for AMV/SATOBs
 
@@ -35,16 +36,17 @@ SUBROUTINE AMV_REASSIGN(kdlen,klen,kgrp,plat,plon,pdp)
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE yomsats  , ONLY : satobgrp_table
-USE yom_amv_reassign, ONLY : tpc_info, npc_info
-USE yomlun   , ONLY : nulout
-USE yomdb
-USE yomancs  , ONLY : rmdi
+USE YOMSATS  , ONLY : SATOBGRP_TABLE
+USE YOM_AMV_REASSIGN, ONLY : TPC_INFO, NPC_INFO
+USE YOMLUN   , ONLY : NULOUT
+USE ODB_INTERFACE, ONLY: AVIEW
+USE YOMANCS  , ONLY : RMDI
 
 !----------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(AVIEW), INTENT(INOUT)       :: ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN ! Number of obs
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN ! Number of obs in set
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGRP ! Correction model to be used
@@ -55,16 +57,15 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDP(KDLEN) ! Assigned/reassigned pressure of
 !----------------------------------------------------------------------
 
 
-REAL(KIND=JPRB), ALLOCATABLE, DIMENSION(:,:)   :: zpreds    ! Predictors needed
-REAL(KIND=JPRB), DIMENSION(kdlen)              :: zp        ! Original pressure
-REAL(KIND=JPRB), DIMENSION(kdlen)              :: zexparg
+REAL(KIND=JPRB), ALLOCATABLE, DIMENSION(:,:)   :: ZPREDS    ! Predictors needed
+REAL(KIND=JPRB), DIMENSION(KDLEN)              :: ZP        ! Original pressure
+REAL(KIND=JPRB), DIMENSION(KDLEN)              :: ZEXPARG
 
-INTEGER(KIND=JPIM)                             :: jpred, jcor
+INTEGER(KIND=JPIM)                             :: JPRED, JCOR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !----------------------------------------------------------------------
 
-#include "openmp_obs.h"
 
 !----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('AMV_REASSIGN',0,ZHOOK_HANDLE)
@@ -75,74 +76,74 @@ IF (LHOOK) CALL DR_HOOK('AMV_REASSIGN',0,ZHOOK_HANDLE)
 !*       1   Preparations
 !            ------------
 
-IF(npc_info <= 0 .AND. LHOOK) CALL DR_HOOK('AMV_REASSIGN',1,ZHOOK_HANDLE)
-IF(npc_info <= 0) RETURN
+IF(NPC_INFO <= 0 .AND. LHOOK) CALL DR_HOOK('AMV_REASSIGN',1,ZHOOK_HANDLE)
+IF(NPC_INFO <= 0) RETURN
 
-WHERE ( pdp(1:klen) < 10000._JPRB) pdp(1:klen) = 10000._JPRB
+WHERE ( PDP(1:KLEN) < 10000._JPRB) PDP(1:KLEN) = 10000._JPRB
 
 ! Avoid problems if re-assignment has been done (e.g., in case of 
 ! re-run of 4dvar job after crash)
-IF(ANY(SATHDR(1:klen,MDB_P_OLD_AT_SATOB) /= rmdi ))THEN
-  satobgrp_table(kgrp)%oerr_factor = 1._JPRB
-  WRITE(nulout,*) 'WARNING amv_reassign: Detected rerun of amv_reassign.'
-  WRITE(nulout,*) '  No obs error adjustments will be applied to avoid '
-  WRITE(nulout,*) '  potential problems.'
+IF(ANY(SATHDR%DATA(1:KLEN,SATHDR%P_OLD_AT_SATOB) /= RMDI ))THEN
+  SATOBGRP_TABLE(KGRP)%OERR_FACTOR = 1._JPRB
+  WRITE(NULOUT,*) 'WARNING amv_reassign: Detected rerun of amv_reassign.'
+  WRITE(NULOUT,*) '  No obs error adjustments will be applied to avoid '
+  WRITE(NULOUT,*) '  potential problems.'
 ENDIF
 
-WHERE ( SATHDR(1:klen,MDB_P_OLD_AT_SATOB) /= rmdi )
-  zp(1:klen) = SATHDR(1:klen,MDB_P_OLD_AT_SATOB)
+WHERE ( SATHDR%DATA(1:KLEN,SATHDR%P_OLD_AT_SATOB) /= RMDI )
+  ZP(1:KLEN) = SATHDR%DATA(1:KLEN,SATHDR%P_OLD_AT_SATOB)
 ELSEWHERE
-  zp(1:klen) = pdp(1:klen)
+  ZP(1:KLEN) = PDP(1:KLEN)
 ENDWHERE
 
-jcor = satobgrp_table(kgrp)%ipcor
+JCOR = SATOBGRP_TABLE(KGRP)%IPCOR
 
 !*       3   Select predictors needed
 !            ------------------------
 
-IF(tpc_info(jcor)%npreds > 0)THEN
-  ALLOCATE(zpreds(kdlen,tpc_info(jcor)%npreds))
+IF(TPC_INFO(JCOR)%NPREDS > 0)THEN
+  ALLOCATE(ZPREDS(KDLEN,TPC_INFO(JCOR)%NPREDS))
 
-  DO jpred = 1, tpc_info(jcor)%npreds
-    SELECT CASE (TRIM(tpc_info(jcor)%pred_name(jpred)))
+  DO JPRED = 1, TPC_INFO(JCOR)%NPREDS
+    SELECT CASE (TRIM(TPC_INFO(JCOR)%PRED_NAME(JPRED)))
     CASE ('tb')
-      IF( ALL(SATHDR(1:klen,MDB_TB_AT_SATOB) /= rmdi) )THEN
-        zpreds(1:klen,jpred) = SATHDR(1:klen,MDB_TB_AT_SATOB)
+      IF( ALL(SATHDR%DATA(1:KLEN,SATHDR%TB_AT_SATOB) /= RMDI) )THEN
+        ZPREDS(1:KLEN,JPRED) = SATHDR%DATA(1:KLEN,SATHDR%TB_AT_SATOB)
       ELSE
-        WRITE(nulout,*) 'ERROR amv_reassign: tb not avail. for these AMVs.'
-        WRITE(nulout,*) ' satid,comp_method',tpc_info(jcor)%sat_id,&
-         & tpc_info(jcor)%comp_method  
-        WRITE(nulout,*) ' No corrections calculated.'
-        DEALLOCATE(zpreds)
+        WRITE(NULOUT,*) 'ERROR amv_reassign: tb not avail. for these AMVs.'
+        WRITE(NULOUT,*) ' satid,comp_method',TPC_INFO(JCOR)%SAT_ID,&
+         & TPC_INFO(JCOR)%COMP_METHOD  
+        WRITE(NULOUT,*) ' No corrections calculated.'
+        DEALLOCATE(ZPREDS)
         IF (LHOOK) CALL DR_HOOK('AMV_REASSIGN',1,ZHOOK_HANDLE)
         RETURN
       ENDIF
     CASE ('t')
-      zpreds(1:klen,jpred) = SATHDR(1:klen,MDB_T_AT_SATOB)
+      ZPREDS(1:KLEN,JPRED) = SATHDR%DATA(1:KLEN,SATHDR%T_AT_SATOB)
     CASE ('t200')
-      zpreds(1:klen,jpred) = SATHDR(1:klen,MDB_T200_AT_SATOB)
+      ZPREDS(1:KLEN,JPRED) = SATHDR%DATA(1:KLEN,SATHDR%T200_AT_SATOB)
     CASE ('t500')
-      zpreds(1:klen,jpred) = SATHDR(1:klen,MDB_T500_AT_SATOB)
+      ZPREDS(1:KLEN,JPRED) = SATHDR%DATA(1:KLEN,SATHDR%T500_AT_SATOB)
     CASE ('dt_by_dp')
-      zpreds(1:klen,jpred) = SATHDR(1:klen,MDB_DT_BY_DP_AT_SATOB)
+      ZPREDS(1:KLEN,JPRED) = SATHDR%DATA(1:KLEN,SATHDR%DT_BY_DP_AT_SATOB)
     CASE ('top_mean_t')
-      zpreds(1:klen,jpred) = SATHDR(1:klen,MDB_TOP_MEAN_T_AT_SATOB)
+      ZPREDS(1:KLEN,JPRED) = SATHDR%DATA(1:KLEN,SATHDR%TOP_MEAN_T_AT_SATOB)
     CASE ('top_wv')
-      zpreds(1:klen,jpred) = SATHDR(1:klen,MDB_TOP_WV_AT_SATOB)
+      ZPREDS(1:KLEN,JPRED) = SATHDR%DATA(1:KLEN,SATHDR%TOP_WV_AT_SATOB)
     CASE ('|shear+4|')
-      zpreds(1:klen,jpred) = ABS(SATHDR(1:klen,MDB_SHEAR_AT_SATOB) &
+      ZPREDS(1:KLEN,JPRED) = ABS(SATHDR%DATA(1:KLEN,SATHDR%SHEAR_AT_SATOB) &
        & + 4._JPRB)  
     CASE ('|shear|')
-      zpreds(1:klen,jpred) = ABS(SATHDR(1:klen,MDB_SHEAR_AT_SATOB))
+      ZPREDS(1:KLEN,JPRED) = ABS(SATHDR%DATA(1:KLEN,SATHDR%SHEAR_AT_SATOB))
     CASE ('shear')
-      zpreds(1:klen,jpred) = SATHDR(1:klen,MDB_SHEAR_AT_SATOB)
+      ZPREDS(1:KLEN,JPRED) = SATHDR%DATA(1:KLEN,SATHDR%SHEAR_AT_SATOB)
     CASE ('zenith')
-      zpreds(1:klen,jpred) = SATHDR(1:klen,MDB_ZENITH_AT_SAT)
+      ZPREDS(1:KLEN,JPRED) = SATHDR%DATA(1:KLEN,SATHDR%ZENITH_AT_SAT)
     CASE DEFAULT
-      WRITE(nulout,*) 'ERROR amv_reassign: Unimplemented predictor name: '//&
-       & TRIM(tpc_info(jcor)%pred_name(jpred))  
-      WRITE(nulout,*) ' No corrections calculated.'
-      DEALLOCATE(zpreds)
+      WRITE(NULOUT,*) 'ERROR amv_reassign: Unimplemented predictor name: '//&
+       & TRIM(TPC_INFO(JCOR)%PRED_NAME(JPRED))  
+      WRITE(NULOUT,*) ' No corrections calculated.'
+      DEALLOCATE(ZPREDS)
       IF (LHOOK) CALL DR_HOOK('AMV_REASSIGN',1,ZHOOK_HANDLE)
       RETURN
     END SELECT
@@ -151,30 +152,29 @@ IF(tpc_info(jcor)%npreds > 0)THEN
 
 !*       4   Apply corrections
 !            -----------------
-  zexparg(1:klen) = LOG(0.1_JPRB) - 1.0_JPRB
+  ZEXPARG(1:KLEN) = LOG(0.1_JPRB) - 1.0_JPRB
   
-  WHERE ( zp(1:klen) <= 60000.0_JPRB .AND. ABS(plat(1:klen)) >= 20.0_JPRB )
-    zexparg(1:klen) = LOG(zp(1:klen)) + tpc_info(jcor)%coef(0)     &
-     & + MATMUL(zpreds(1:klen,:),tpc_info(jcor)%coef(1:tpc_info(jcor)%npreds))  
+  WHERE ( ZP(1:KLEN) <= 60000.0_JPRB .AND. ABS(PLAT(1:KLEN)) >= 20.0_JPRB )
+    ZEXPARG(1:KLEN) = LOG(ZP(1:KLEN)) + TPC_INFO(JCOR)%COEF(0)     &
+     & + MATMUL(ZPREDS(1:KLEN,:),TPC_INFO(JCOR)%COEF(1:TPC_INFO(JCOR)%NPREDS))  
   ENDWHERE
-  WHERE  ( zexparg(1:klen) > LOG(0.1_JPRB) &
-     & .AND. zexparg(1:klen) < LOG(110000._JPRB) )  
-    pdp(1:klen) = EXP(zexparg(1:klen))
+  WHERE  ( ZEXPARG(1:KLEN) > LOG(0.1_JPRB) &
+     & .AND. ZEXPARG(1:KLEN) < LOG(110000._JPRB) )  
+    PDP(1:KLEN) = EXP(ZEXPARG(1:KLEN))
   ELSEWHERE
-    pdp(1:klen) = rmdi
+    PDP(1:KLEN) = RMDI
   ENDWHERE
 
 !*       4   Tidy up
 !            -------
 
-  DEALLOCATE(zpreds)
+  DEALLOCATE(ZPREDS)
 ELSE
-  WRITE(nulout,*) 'AMV_REASSIGN: No corrections applied'
+  WRITE(NULOUT,*) 'AMV_REASSIGN: No corrections applied'
 ENDIF
 
 !----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('AMV_REASSIGN',1,ZHOOK_HANDLE)
 
-#include "openmp_obs_undef.h"
 
-END SUBROUTINE amv_reassign
+END SUBROUTINE AMV_REASSIGN

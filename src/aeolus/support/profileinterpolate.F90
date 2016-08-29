@@ -1129,6 +1129,8 @@ contains
        !  #]
     case(interp_type_spline)
        !  #[
+       ! this does basically the same as Spline_Calc in interp1.F90 but without
+       ! calling the numerical recipes hunt function
        dx=wanted_z-z_below
        value = data_below + dx*(          profile%b(SceneLevel) + &
                                  dx*(     profile%c(SceneLevel) + &

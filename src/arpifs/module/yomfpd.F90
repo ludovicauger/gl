@@ -40,6 +40,8 @@ SAVE
 
 ! NFPNOEXTZL : alternative extension zone (E') zonal dimension
 ! NFPNOEXTZG : alternative extension zone (E') meridional dimension
+! NFPBZONL : half-width of relaxation zone (I) zonal dimension
+! NFPBZONG : half-width of relaxation zone (I) meridional dimension
 
 !========== DEFINITION OF BOYD DOMAIN =============
 
@@ -84,6 +86,9 @@ REAL(KIND=JPRB) :: RFPBSCAL
 
 INTEGER(KIND=JPIM) :: NFPNOEXTZL
 INTEGER(KIND=JPIM) :: NFPNOEXTZG
+
+INTEGER(KIND=JPIM) :: NFPBZONL
+INTEGER(KIND=JPIM) :: NFPBZONG
 
 !     ------------------------------------------------------------------
 END MODULE YOMFPD

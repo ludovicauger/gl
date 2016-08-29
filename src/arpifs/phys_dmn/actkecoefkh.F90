@@ -1,5 +1,5 @@
 !OPTIONS XOPT(NOEVAL)
-SUBROUTINE ACTKECOEFKH ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
+SUBROUTINE ACTKECOEFKH (YDEGEO, KIDIA,KFDIA,KLON,KTDIA,KLEV,&
  !-----------------------------------------------------------------------
  ! - INPUT  2D .
  & PTKE, PTENDPTKE, &
@@ -86,8 +86,6 @@ SUBROUTINE ACTKECOEFKH ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! LDTKE      : .TRUE. :SECOND PART OF COMPUTATION - EXCH. COEFFICIENTS
 
 ! * OUTPUT ARGUMENTS
-
-! * OUTPUT ARGUMENTS
 ! - 2D (1:KLEV) .
 ! PKUROV_H    : HORIZONTAL EXCHANGE COEFFICIENT FOR MOMENTUM
 ! PKTROV_H    : HORIZONTAL EXCHANGE COEFFICIENT FOR HEAT
@@ -104,24 +102,25 @@ SUBROUTINE ACTKECOEFKH ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !                                  coefficients
 !                                  + computation of source term for TKE solver
 !                                  + stab. function, mix.length at input
-
+!       K. Yessad (July 2014): Move some variables.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG    
-USE YOMPHY   , ONLY : CGTURS
-USE YOMPHY0  , ONLY : NUPTKE,C_EPSILON
-USE YOMPHY2  , ONLY : TSPHY
-USE YEMGEO   , ONLY : EDELX    ,EDELY
-USE YOMDYN   , ONLY : TDT
+USE YOMPHY   , ONLY : YRPHY
+USE YOMPHY0  , ONLY : YRPHY0
+USE YOMPHY2  , ONLY : YRPHY2
+USE YEMGEO   , ONLY : TEGEO
 USE YOMCT0   , ONLY : LRPLANE, LTWOTL, LNHDYN
+USE YOMRIP   , ONLY : YRRIP
 
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TEGEO), INTENT(IN)          :: YDEGEO
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
@@ -178,6 +177,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACTKECOEFKH',0,ZHOOK_HANDLE)
+ASSOCIATE(NUPTKE=>YRPHY0%NUPTKE, C_EPSILON=>YRPHY0%C_EPSILON, &
+ & TSPHY=>YRPHY2%TSPHY, &
+ & EDELY=>YDEGEO%EDELY, EDELX=>YDEGEO%EDELX, &
+ & CGTURS=>YRPHY%CGTURS, TDT=>YRRIP%TDT)
 !     ------------------------------------------------------------------
 
 ! * Initialization of constants
@@ -186,10 +189,15 @@ ZALTKE=1.0_JPRB/(NUPTKE*NUPTKE)
 ZSQRTH=SQRT(0.5_JPRB)
 
 ! to be moved into setup...
+!! ky: that could become:
+!!     ZDXY=YRGEM%RDELXM
+!!     ZTRDXY2=TSPHY/(ZDXY*ZDXY) 
 IF (LRPLANE) THEN
-  ZDXY= SQRT(EDELX*EDELY)
-  ZTRDXY2=TDT/(EDELX*EDELY)
+  ZDXY= SQRT(EDELX*EDELY)   !! ky: new attribute RDELXM to add?
+  ZTRDXY2=TDT/(EDELX*EDELY) !! ky: why not using TSPHY there?
 ELSE
+  !! ky: formula for ZDXY would be (2.0_JPRB*RPI*RA)/REAL(NDLON,JPRB), identical to YRGEM%RDELXN,
+  !!     at least for unstretched global model.
   CALL ABOR1('3D Turbulence is not yet coded for global geometry')
 ENDIF
 
@@ -328,6 +336,8 @@ DO JLEV=KTDIA,KLEV
 ENDDO
 
 ENDIF
+
 !     -----------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACTKECOEFKH',1,ZHOOK_HANDLE)
 END SUBROUTINE ACTKECOEFKH

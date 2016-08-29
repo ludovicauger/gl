@@ -1,11 +1,11 @@
 !!!#ifdef RS6K
 !!!@PROCESS HOT NOSTRICT
 !!!#endif
-SUBROUTINE SRTM_REFTRA &
- & ( KIDIA , KFDIA, KLEV  , KMODTS, &
- &   LDRTCHK, &
- &   PGG   , PRMUZ, PTAU , PW, &
- &   PREF  , PREFD, PTRA , PTRAD &
+SUBROUTINE SRTM_REFTRA&
+ & (YDDIMV, KIDIA , KFDIA, KLEV  , KMODTS, &
+ & LDRTCHK,&
+ & PGG   , PRMUZ, PTAU , PW,&
+ & PREF  , PREFD, PTRA , PTRAD&
  & )  
 
 !**** *SRTM_REFTRA* - REFLECTIVITY AND TRANSMISSIVITY
@@ -62,53 +62,61 @@ SUBROUTINE SRTM_REFTRA &
 !        Mike Iacono, AER, Mar 2004: bug fix 
 !        D.Salmond  31-Oct-2007 Vector version in the style of RRTM from Meteo France & NEC
 !        JJMorcrette/MJIacono 20080724 Look-up table replacing exponential
+!        ABozzo 19Mar2014 fixed bug in the comptutation of ZDEND (removed the ZBETA variable)
+!      F. Vana  05-Mar-2015  Support for single precision
 
 !     ------------------------------------------------------------------
 
 !*       0.1   ARGUMENTS
 !              ---------
 
+USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOERDU   , ONLY : REPLOG
 USE YOESRTAB , ONLY : BPADE, TRANS, RODLOW, RTBLINT
-USE YOMDIMV  , ONLY : NFLEVG
 
 IMPLICIT NONE
 
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA, KFDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KMODTS 
-LOGICAL           ,INTENT(IN)    :: LDRTCHK(KIDIA:KFDIA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGG(KIDIA:KFDIA,NFLEVG) 
+LOGICAL           ,INTENT(IN)    :: LDRTCHK(KIDIA:KFDIA,YDDIMV%NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGG(KIDIA:KFDIA,YDDIMV%NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRMUZ(KIDIA:KFDIA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTAU(KIDIA:KFDIA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PW(KIDIA:KFDIA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PREF(KIDIA:KFDIA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PREFD(KIDIA:KFDIA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PTRA(KIDIA:KFDIA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PTRAD(KIDIA:KFDIA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTAU(KIDIA:KFDIA,YDDIMV%NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PW(KIDIA:KFDIA,YDDIMV%NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PREF(KIDIA:KFDIA,YDDIMV%NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PREFD(KIDIA:KFDIA,YDDIMV%NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PTRA(KIDIA:KFDIA,YDDIMV%NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PTRAD(KIDIA:KFDIA,YDDIMV%NFLEVG) 
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JK, JL, IC, INDEX(KIDIA:KFDIA), ICOUNT, ITIND
 
 REAL(KIND=JPRB) :: ZA, ZA1, ZA2
-REAL(KIND=JPRB) :: ZBETA, ZDEND, ZDENR, ZDENT
+REAL(KIND=JPRB) :: ZDEND, ZDENR, ZDENT
 REAL(KIND=JPRB) :: ZE1, ZE2, ZEM1, ZEM2, ZEMM, ZEP1, ZEP2
 REAL(KIND=JPRB) :: ZG, ZG3, ZGAMMA1, ZGAMMA2, ZGAMMA3, ZGAMMA4, ZGT
 REAL(KIND=JPRB) :: ZR1, ZR2, ZR3, ZR4, ZR5, ZRK, ZRK2, ZRKG, ZRM1, ZRP, ZRP1, ZRPP
 REAL(KIND=JPRB) :: ZSR3, ZT1, ZT2, ZT3, ZT4, ZT5, ZTO1, ZTBLIND
 REAL(KIND=JPRB) :: ZW, ZWCRIT,ZTEMP,ZSQRT_REPLOG,ZZZ
+REAL(KIND=JPRB) :: ZEPSILON
 !!!REAL(KIND=JPRB) :: ZWO, ZEXP500,ZEXPM500,ZEXP500R
+REAL(KIND=JPRB), PARAMETER :: EPS = 1.E-08_JPRB
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SRTM_REFTRA',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG)
 
 !!!ZEXP500=EXP(500.0_JPRB)
 !!!ZEXP500R=1.0_JPRB/ZEXP500
 !!!ZEXPM500=EXP(-500.0_JPRB)
+
+ZEPSILON=100._JPRB*TINY(ZEPSILON)
 
 ZSR3=SQRT(3._JPRB)
 ZWCRIT=0.9995_JPRB
@@ -240,7 +248,7 @@ DO JK=1,KLEV
         ZT3  = ZRK2 * (ZGAMMA4 + ZA1 * PRMUZ(JL) )
         ZT4  = ZR4
         ZT5  = ZR5
-        ZBETA = - ZR5 / ZR4
+        
 
         !-- Homogeneous reflectance and transmittance
 
@@ -281,7 +289,7 @@ DO JK=1,KLEV
           ZTBLIND = ZE1 / (BPADE + ZE1)
           ITIND = RTBLINT * ZTBLIND + 0.5_JPRB
           ZEM1 = TRANS(ITIND)
-          ZEP1 = 1._JPRB / ZEM1
+          ZEP1 = 1._JPRB / SIGN(MAX(ABS(ZEM1),ZEPSILON),ZEM1)
         ENDIF
 
         IF (ZE2 <= RODLOW) THEN
@@ -291,26 +299,35 @@ DO JK=1,KLEV
           ZTBLIND = ZE2 / (BPADE + ZE2)
           ITIND = RTBLINT * ZTBLIND + 0.5_JPRB
           ZEM2 = TRANS(ITIND)
-          ZEP2 = 1._JPRB / ZEM2
+          ZEP2 = 1._JPRB / SIGN(MAX(ABS(ZEM2),ZEPSILON),ZEM2)
         ENDIF
 !---
 
         ! collimated beam
 
         ZDENR = ZR4*ZEP1 + ZR5*ZEM1
-        !- bug noticed by Mike Iacono
-        !      PREF(JK) = ZWO * (ZR1*ZEP1 - ZR2*ZEM1 - ZR3*ZEM2) / ZDENR
-        PREF(JL,JK) = ZW  * (ZR1*ZEP1 - ZR2*ZEM1 - ZR3*ZEM2) / ZDENR
-
         ZDENT = ZT4*ZEP1 + ZT5*ZEM1
         !- bug noticed by Mike Iacono
+        !      PREF(JK) = ZWO * (ZR1*ZEP1 - ZR2*ZEM1 - ZR3*ZEM2) / ZDENR
+        !      PREF(JL,JK) = ZW  * (ZR1*ZEP1 - ZR2*ZEM1 - ZR3*ZEM2) / ZDENR
         !      PTRA(JK) = ZEM2 * (1._JPRB - ZWO * (ZT1*ZEP1 - ZT2*ZEM1 - ZT3*ZEP2) / ZDENT)
-        PTRA(JL,JK) = ZEM2 * (1._JPRB - ZW  * (ZT1*ZEP1 - ZT2*ZEM1 - ZT3*ZEP2) / ZDENT)
+        !      PTRA(JL,JK) = ZEM2 * (1._JPRB - ZW  * (ZT1*ZEP1 - ZT2*ZEM1 - ZT3*ZEP2) / ZDENT)
+        IF ((ZDENR > -EPS .AND. ZDENR < EPS)) THEN 
+            PREF(JL,JK) = EPS
+            PTRA(JL,JK) = ZEM2
+        ELSE
+            PREF(JL,JK) = ZW  * (ZR1*ZEP1 - ZR2*ZEM1 - ZR3*ZEM2) / ZDENR
+            PTRA(JL,JK) = ZEM2 * (1._JPRB - ZW  * (ZT1*ZEP1 - ZT2*ZEM1 - ZT3*ZEP2) / &
+             & SIGN(MAX(ABS(ZDENT),ZEPSILON),ZDENT))
+        ENDIF
+
+
 
         ! diffuse beam
 
         ZEMM = ZEM1*ZEM1
-        ZDEND = 1._JPRB / ( (1._JPRB - ZBETA*ZEMM ) * ZRKG)
+        ZDEND =  1._JPRB / (ZRKG + (ZRK - ZGAMMA1)*ZEMM)
+        !ZDEND = 1._JPRB / ( (1._JPRB - ZBETA*ZEMM ) * ZRKG) !ZBETA was -ZR5/ZR4. Potentially caused 0/0
         PREFD(JL,JK) =  ZGAMMA2 * (1._JPRB - ZEMM) * ZDEND
         PTRAD(JL,JK) =  ZRK2*ZEM1*ZDEND
 
@@ -322,5 +339,6 @@ DO JK=1,KLEV
 ENDDO
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SRTM_REFTRA',1,ZHOOK_HANDLE)
 END SUBROUTINE SRTM_REFTRA

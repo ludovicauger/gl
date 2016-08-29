@@ -1,4 +1,4 @@
-subroutine mwave_setup (knproc, kmyproc, kerror, kfile_id, ksatgrp_dim, knrtchannels)
+SUBROUTINE MWAVE_SETUP (KNPROC, KMYPROC, KERROR, KFILE_ID, KSATGRP_DIM, KNRTCHANNELS)
 
 !**** Set up coefficients, constants, namelist for
 !     4D-Var in clouds/precipitation for microwave radiances 
@@ -21,164 +21,250 @@ subroutine mwave_setup (knproc, kmyproc, kerror, kfile_id, ksatgrp_dim, knrtchan
 !     A. Geer       21-Sep-2010   All-sky AMSU-A
 !     A. Geer       13-Dec-2012   Remove snow scaling; add possibility of ICA in trajectories
 !     F. Baordo     01-Feb-2013   SSMIS F17 obs over land introduced
+!     A. Geer       04-Oct-2013   MHS; obs over sea-ice
+!     A. Geer       10-Feb-2014   Optional M. Kazumori azimuth scheme
+!     C. Lupu       19-Nov-2014   Updates to sensors and platform lists from rttov_consts
+!     N. Bormann    03-Jun-2014   ATMS all-sky
+!     H. Lawrence   20-Jun-2014   Add MWHS2 (allsky)
+!     A. Geer       06-Oct-2014   Land/sea-ice for all SSMIS (activate F18)
+!     A. Geer       16-Dec-2014   More generic treatment of cloud-proxy computation
 
 !**** Modules
-use yomlun,   only: nulout, nulnam
+USE YOMLUN,   ONLY: NULOUT, NULNAM
 
 !* kind     
-use parkind1, only: jpim, jprb
-use yomhook,  only: lhook, dr_hook
+USE PARKIND1, ONLY: JPIM, JPRB
+USE YOMHOOK,  ONLY: LHOOK, DR_HOOK
 
-use yommwave, only: rlimit_sd, rlimit_lat, ldmwave_test, &
-  & ldmwave_sens, n_satsens, mwave_id, rlimit_obs_err, &
-  & rsplit_obs_err, ldmwave_land, nica_number
-use parmwave, only: nmax_chan
-use yomsats,  only: satgrp_table, msensor_amsre, &
-  & msensor_amsua, msensor_amsub, msensor_mhs, mseries_eos
-use yomcoctp, only: nssmi
+USE YOMMWAVE, ONLY: RLIMIT_SD, RLIMIT_LAT, LDMWAVE_TEST, &
+  & N_SATSENS, MWAVE_ID, RLIMIT_OBS_ERR, &
+  & RSPLIT_OBS_ERR, LDMWAVE_LAND, NICA_NUMBER, EMIS_FROM_RETRIEVAL_AND_ATLAS, &
+  & IDEMIS_ASSIGN, RLIMIT_SI, LUSE_TAU_SCREENING, LDMWAVE_SEAICE, LDREVISED_AZIMUTH, &
+  & CPROX_TYPE_P37, CPROX_TYPE_LWP, CPROX_TYPE_SI 
+USE PARMWAVE, ONLY: NMAX_CHAN
+USE YOMSATS,  ONLY: SATGRP_TABLE
+USE RTTOV_CONST,  ONLY: INST_ID_AMSRE, &
+  & INST_ID_AMSUA, INST_ID_AMSUB, INST_ID_MHS, INST_ID_ATMS, &
+  & INST_ID_SSMIS, INST_ID_MWHS2, PLATFORM_ID_EOS
+USE YOMCOCTP, ONLY: NSSMI
 
-implicit none      
+IMPLICIT NONE      
 
-integer (kind=jpim), intent ( in) :: kmyproc
-integer (kind=jpim), intent ( in) :: knproc
-integer (kind=jpim), intent ( in) :: kfile_id
-integer (kind=jpim), intent ( in) :: ksatgrp_dim
-integer (kind=jpim), intent ( in) :: knrtchannels(ksatgrp_dim)
-integer (kind=jpim), intent (out) :: kerror
+INTEGER (KIND=JPIM), INTENT ( IN) :: KMYPROC
+INTEGER (KIND=JPIM), INTENT ( IN) :: KNPROC
+INTEGER (KIND=JPIM), INTENT ( IN) :: KFILE_ID
+INTEGER (KIND=JPIM), INTENT ( IN) :: KSATGRP_DIM
+INTEGER (KIND=JPIM), INTENT ( IN) :: KNRTCHANNELS(KSATGRP_DIM)
+INTEGER (KIND=JPIM), INTENT (OUT) :: KERROR
 
-real (kind=jprb), allocatable :: zsats_ch_cwn(:,:)
-real (kind=jprb)    :: zhook_handle
-integer (kind=jpim) :: isat, ind_sat(ksatgrp_dim)
+REAL (KIND=JPRB), ALLOCATABLE :: ZSATS_CH_CWN(:,:)
+REAL (KIND=JPRB)    :: ZHOOK_HANDLE
+INTEGER (KIND=JPIM) :: ISAT, IND_SAT(KSATGRP_DIM), ISURFACE_SCREENING
 
 #include "abor1.intfb.h"  
 #include "posnam.intfb.h"  
 #include "mwave_read_sat_error.intfb.h"
 #include "nammwave.nam.h"
 
-if (lhook) call dr_hook ('MWAVE_SETUP',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK ('MWAVE_SETUP',0,ZHOOK_HANDLE)
 
+!* Set default constants
+RLIMIT_SD        = 10000.0_JPRB
+RLIMIT_LAT       = 0.866_JPRB
+
+RLIMIT_OBS_ERR   = 80.0_JPRB
+
+RSPLIT_OBS_ERR   = 1.0_JPRB
+
+NICA_NUMBER      = 1
+
+LDMWAVE_TEST     = .FALSE.
+LDMWAVE_LAND     = .FALSE.
+LDMWAVE_SEAICE   = .FALSE.
+LDREVISED_AZIMUTH = .FALSE.
+IDEMIS_ASSIGN    = EMIS_FROM_RETRIEVAL_AND_ATLAS
+RLIMIT_SI        = 20.0_JPRB
+LUSE_TAU_SCREENING = .FALSE.
+
+!* Read Namelist
+CALL POSNAM (NULNAM,'NAMMWAVE')
+READ (NULNAM,NAMMWAVE)
+ 
+WRITE (NULOUT,*) ' Namelist entries'
+WRITE (NULOUT,*) ' Gridpoint-Obs. max. dist.:    ', RLIMIT_SD                   
+WRITE (NULOUT,*) ' SIN(Latitude) limit:          ', RLIMIT_LAT                     
+WRITE (NULOUT,*) ' Obs error computation limit:  ', RLIMIT_OBS_ERR     
+WRITE (NULOUT,*) ' Error fraction given to obs:  ', RSPLIT_OBS_ERR                           
+WRITE (NULOUT,*) ' Number of columns in ICA (traj only): ', NICA_NUMBER                                                   
+WRITE (NULOUT,*) ' Linearity/adjoint test:       ', LDMWAVE_TEST
+WRITE (NULOUT,*) ' Assimilation over land surface', LDMWAVE_LAND
+WRITE (NULOUT,*) ' Assimilation over sea-ice     ', LDMWAVE_SEAICE
+WRITE (NULOUT,*) ' Emissivity over land assignment type (0=Ret 1=Atlas 2=Ret&Atlas else=Const): ', IDEMIS_ASSIGN
+WRITE (NULOUT,*) ' Scattering index limit over land (screen out obs if greater than): ', RLIMIT_SI
+ISURFACE_SCREENING = 0
+IF (LUSE_TAU_SCREENING) THEN
+  ISURFACE_SCREENING = 1
+ENDIF
+WRITE (NULOUT,*) ' Surface screening over land (0=orography 1=tau): ', ISURFACE_SCREENING
+WRITE (NULOUT,*) ' M. Kazumori revised ocean emis vs. azimuth', LDREVISED_AZIMUTH
+ 
 !* Look for satellites requiring all-sky radiance processing
-n_satsens=0
-do isat=1,ksatgrp_dim
-  if( satgrp_table(isat)%codetype == nssmi .and. &
-    & satgrp_table(isat)%rtseries /= -9) then
-    n_satsens          = n_satsens + 1
-    ind_sat(n_satsens) = isat
-  endif
-enddo
+N_SATSENS=0
+DO ISAT=1,KSATGRP_DIM
+  IF( SATGRP_TABLE(ISAT)%CODETYPE == NSSMI .AND. &
+    & SATGRP_TABLE(ISAT)%RTSERIES /= -9) THEN
+    N_SATSENS          = N_SATSENS + 1
+    IND_SAT(N_SATSENS) = ISAT
+  ENDIF
+ENDDO
 
-if ( n_satsens == 0 ) then
+IF ( N_SATSENS == 0 ) THEN
   !* No data for all-sky processing
-  if (lhook) call dr_hook ('MWAVE_SETUP',1,zhook_handle)
-  return
-endif
+  IF (LHOOK) CALL DR_HOOK ('MWAVE_SETUP',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 
-allocate( mwave_id(n_satsens) )
+ALLOCATE( MWAVE_ID(N_SATSENS) )
 
-do isat=1,n_satsens
+DO ISAT=1,N_SATSENS
 
   ! Save satellite info in our own private table 
-  mwave_id(isat) % satgrp    = ind_sat(isat)                            ! Index in satgrp table
-  mwave_id(isat) % bufr_id   = satgrp_table( ind_sat(isat) ) % bufrid   ! Sat BUFR ID, eg F08=241
-  mwave_id(isat) % satseries = satgrp_table( ind_sat(isat) ) % rtseries ! Sat series. eg noaa=1, dmsp=2
-  mwave_id(isat) % satid     = satgrp_table( ind_sat(isat) ) % rtid     ! Platform num. eg noaa17=17, f15=15
-  mwave_id(isat) % sensid    = satgrp_table( ind_sat(isat) ) % sensor   ! Sensor num., eg ssmi=6, amsua=3
-  mwave_id(isat) % nchannels = knrtchannels( ind_sat(isat) )            ! number of channels 
-  mwave_id(isat) % land_passive  = .false.                             ! obs over land
-      
-  ! Allow passive SSMIS F17 over land
-  if (mwave_id(isat) % bufr_id == 285) then
-      mwave_id(isat) % land_passive  = .true.
-  endif
-
-  if (mwave_id(isat) % sensid == msensor_amsre) then
+  MWAVE_ID(ISAT) % SATGRP    = IND_SAT(ISAT)                            ! Index in satgrp table
+  MWAVE_ID(ISAT) % BUFR_ID   = SATGRP_TABLE( IND_SAT(ISAT) ) % BUFRID   ! Sat BUFR ID, eg F08=241
+  MWAVE_ID(ISAT) % SATSERIES = SATGRP_TABLE( IND_SAT(ISAT) ) % RTSERIES ! Sat series. eg noaa=1, dmsp=2
+  MWAVE_ID(ISAT) % SATID     = SATGRP_TABLE( IND_SAT(ISAT) ) % RTID     ! Platform num. eg noaa17=17, f15=15
+  MWAVE_ID(ISAT) % SENSID    = SATGRP_TABLE( IND_SAT(ISAT) ) % SENSOR   ! Sensor num., eg ssmi=6, amsua=3
+  MWAVE_ID(ISAT) % NCHANNELS = KNRTCHANNELS( IND_SAT(ISAT) )            ! number of channels 
+  MWAVE_ID(ISAT) % OBS_OVER_LAND  = .FALSE.                             ! obs over land available for a sensor
+  MWAVE_ID(ISAT) % OBS_OVER_SEAICE= .FALSE.                             ! obs over sea-ice available for a sensor
+   
+  IF (MWAVE_ID(ISAT) % SENSID == INST_ID_AMSRE) THEN
 
     ! A fix to set number of channels to 12 (was 14)
     ! Channels 11 and 12 are missing due to a bug (ask Niels Borman)
     ! and set to RMDI in the observation data.
     ! Channels 13 and 14 are ...where?
-    mwave_id (isat) % nchannels = 12 
+    MWAVE_ID (ISAT) % NCHANNELS = 12 
 
-  endif
+  ENDIF
 
-  if (mwave_id(isat) % satseries == mseries_eos) then
+  IF (MWAVE_ID(ISAT) % SATSERIES == PLATFORM_ID_EOS) THEN
   
     ! Fix for EOS-AQUA (AMSU-A and AMSR-E) to get correct platform number.
-    mwave_id (isat) % satid = 2  
+    MWAVE_ID (ISAT) % SATID = 2  
   
-  endif
+  ENDIF
 
-  if ( mwave_id(isat) % sensid == msensor_amsua .or. &
-    &  mwave_id(isat) % sensid == msensor_amsub .or. &
-    &  mwave_id(isat) % sensid == msensor_mhs ) then
+  IF ( MWAVE_ID(ISAT) % SENSID == INST_ID_AMSUA .OR. &
+    &  MWAVE_ID(ISAT) % SENSID == INST_ID_AMSUB .OR. &
+    &  MWAVE_ID(ISAT) % SENSID == INST_ID_ATMS  .OR. &
+    &  MWAVE_ID(ISAT) % SENSID == INST_ID_MHS   .OR. &
+    &  MWAVE_ID(ISAT) % SENSID == INST_ID_MWHS2 ) THEN
 
     ! With variable zenith angles and strong sensitivity to temperature
     ! interpolation, sounders must be treated in observation space
     ! (i.e. one R/T sim per observation)
-    mwave_id (isat) % lgridpoint = .false. 
+    MWAVE_ID (ISAT) % LGRIDPOINT = .FALSE. 
 
-  else
+    IF ( MWAVE_ID(ISAT) % SENSID == INST_ID_AMSUA ) THEN
+      MWAVE_ID (ISAT) % CPROX_TYPE_OCEAN = CPROX_TYPE_LWP
+      MWAVE_ID (ISAT) % CPROX_TYPE_LAND  = -1
+    ELSE
+      MWAVE_ID (ISAT) % CPROX_TYPE_OCEAN = CPROX_TYPE_SI
+      MWAVE_ID (ISAT) % CPROX_TYPE_LAND  = CPROX_TYPE_SI
+    ENDIF
+
+  ELSE
 
     ! Conical sounders have constant zenith angles and can be
     ! treated in grid-point space (i.e. one R/T sim per grid point, 
     ! which is much faster in the lower resolution minimisations)
-    mwave_id (isat) % lgridpoint = .true.  
-  
-  endif
+    MWAVE_ID (ISAT) % LGRIDPOINT = .TRUE.  
+
+    ! All imagers (so far) have v/h 37 GHz channels for identifying cloud over ocean
+    MWAVE_ID (ISAT) % CPROX_TYPE_OCEAN = CPROX_TYPE_P37
+    MWAVE_ID (ISAT) % CPROX_TYPE_LAND  = CPROX_TYPE_SI
+
+  ENDIF
+
+  ! Allow observations over land and sea-ice
+  IF( (MWAVE_ID(ISAT) % SENSID == INST_ID_SSMIS) .OR. (MWAVE_ID(ISAT) % SENSID == INST_ID_MHS) &
+    & .OR. (MWAVE_ID(ISAT) % SENSID == INST_ID_MWHS2) .OR. (MWAVE_ID(ISAT) % SENSID == INST_ID_ATMS)) THEN 
+    IF ( LDMWAVE_LAND )   MWAVE_ID(ISAT) % OBS_OVER_LAND   = .TRUE.  
+    IF ( LDMWAVE_SEAICE ) MWAVE_ID(ISAT) % OBS_OVER_SEAICE = .TRUE.  
+  ENDIF
 
   ! Get observation errors from a data file
-  call mwave_read_sat_error( mwave_id(isat), kfile_id)
+  CALL MWAVE_READ_SAT_ERROR( MWAVE_ID(ISAT), KFILE_ID)
 
-enddo    
+ENDDO    
 
 !* Read RTTOV clear-sky/scattering coefficients and get indices
 !* of some useful channels. 
-kerror = 0
-allocate(zsats_ch_cwn(n_satsens,nmax_chan))
+KERROR = 0
+ALLOCATE(ZSATS_CH_CWN(N_SATSENS,NMAX_CHAN))
 
-call mwave_get_rtcoeff (knproc, kmyproc, kerror, kfile_id, &
-  & n_satsens, nmax_chan, mwave_id(:) % satseries, mwave_id(:) % satid, mwave_id(:) % sensid, &
-  & mwave_id(:) % i37v, mwave_id(:) % i37h, &
-  & zsats_ch_cwn)
+CALL MWAVE_GET_RTCOEFF (KNPROC, KMYPROC, KERROR, KFILE_ID, &
+  & N_SATSENS, NMAX_CHAN, MWAVE_ID(:) % SATSERIES, MWAVE_ID(:) % SATID, MWAVE_ID(:) % SENSID, &
+  & MWAVE_ID(:) % I19V, MWAVE_ID(:) % I19H, MWAVE_ID(:) % I22V, MWAVE_ID(:) % I37V, MWAVE_ID(:) % I37H, &
+  & MWAVE_ID(:) % I50V, MWAVE_ID(:) % I50H, MWAVE_ID(:) % I91V, MWAVE_ID(:) % I91H, MWAVE_ID(:) % I150H, &
+  & ZSATS_CH_CWN)
+
+! Channel numbers for 183 GHz channels, where it's not easy to determine the +/- frequency from the rtcoef files.
+DO ISAT=1,N_SATSENS
+
+  MWAVE_ID(ISAT) % I183PM7    = -1  
+  MWAVE_ID(ISAT) % I183PM4_5  = -1
+  MWAVE_ID(ISAT) % I183PM3    = -1
+  MWAVE_ID(ISAT) % I183PM1_8  = -1 
+  MWAVE_ID(ISAT) % I183PM1    = -1 
+
+  IF (MWAVE_ID(ISAT) % SENSID == INST_ID_SSMIS) THEN
+
+    MWAVE_ID(ISAT) % I183PM7  = 9  
+    MWAVE_ID(ISAT) % I183PM4_5 = -1
+    MWAVE_ID(ISAT) % I183PM3  = 10
+    MWAVE_ID(ISAT) % I183PM1_8 = -1
+    MWAVE_ID(ISAT) % I183PM1  = 11 
+
+  ELSEIF (MWAVE_ID(ISAT) % SENSID == INST_ID_MHS) THEN
+
+    MWAVE_ID(ISAT) % I183PM7  = 5 
+    MWAVE_ID(ISAT) % I183PM4_5 = -1
+    MWAVE_ID(ISAT) % I183PM3  = 4
+    MWAVE_ID(ISAT) % I183PM1_8 = -1
+    MWAVE_ID(ISAT) % I183PM1  = 3 
+
+  ELSEIF (MWAVE_ID(ISAT) % SENSID == INST_ID_ATMS) THEN
+
+    MWAVE_ID(ISAT) % I183PM7   = 18
+    MWAVE_ID(ISAT) % I183PM4_5 = 19
+    MWAVE_ID(ISAT) % I183PM3   = 20
+    MWAVE_ID(ISAT) % I183PM1_8 = 21
+    MWAVE_ID(ISAT) % I183PM1   = 22
+
+  ELSEIF (MWAVE_ID(ISAT) % SENSID == INST_ID_MWHS2) THEN
+
+    MWAVE_ID(ISAT) % I183PM7    = 15
+    MWAVE_ID(ISAT) % I183PM4_5  = 14
+    MWAVE_ID(ISAT) % I183PM3    = 13
+    MWAVE_ID(ISAT) % I183PM1_8  = 12 
+    MWAVE_ID(ISAT) % I183PM1    = 11 
+
+  ENDIF
+
+ENDDO
   
-if (kerror  /= 0) call abor1 ('MWAVE_SETUP: MWAVE_GET_RTCOEFF PROBLEM')
-write (nulout,*) 'MWAVE_SETUP: DONE MWAVE_GET_RTCOEFF'
+IF (KERROR  /= 0) CALL ABOR1 ('MWAVE_SETUP: MWAVE_GET_RTCOEFF PROBLEM')
+WRITE (NULOUT,*) 'MWAVE_SETUP: DONE MWAVE_GET_RTCOEFF'
 
 ! now copy 2d array of channel cwns into mwave_id structure.
-do isat=1,n_satsens 
-  mwave_id(isat) % rcwn (:) = zsats_ch_cwn (isat,:)
-enddo
+DO ISAT=1,N_SATSENS 
+  MWAVE_ID(ISAT) % RCWN (:) = ZSATS_CH_CWN (ISAT,:)
+ENDDO
 
-deallocate(zsats_ch_cwn)
+DEALLOCATE(ZSATS_CH_CWN)
 
-!* Set default constants
-rlimit_sd        = 10000.0_JPRB
-rlimit_lat       = 0.866_JPRB
+IF (LHOOK) CALL DR_HOOK ('MWAVE_SETUP',1,ZHOOK_HANDLE)
 
-rlimit_obs_err   = 80.0_JPRB
-
-rsplit_obs_err   = 1.0_JPRB
-
-nica_number      = 1
-
-ldmwave_test     = .false.
-ldmwave_sens     = .false.
-ldmwave_land     = .false.
-
-!* Read Namelist
-call posnam (nulnam,'NAMMWAVE')
-read (nulnam,NAMMWAVE)
- 
-write (nulout,*) ' Namelist entries'
-write (nulout,*) ' Gridpoint-Obs. max. dist.:    ', rlimit_sd                   
-write (nulout,*) ' SIN(Latitude) limit:          ', rlimit_lat                     
-write (nulout,*) ' Obs error computation limit:  ', rlimit_obs_err     
-write (nulout,*) ' Error fraction given to obs:  ', rsplit_obs_err                           
-write (nulout,*) ' Number of columns in ICA (traj only): ', nica_number                                                   
-write (nulout,*) ' Linearity/adjoint test:       ', ldmwave_test
-write (nulout,*) ' Sensitivity test:             ', ldmwave_sens
-write (nulout,*) ' Mwave-allsky observations over land (ldmwave_land): ', ldmwave_land
-  
-if (lhook) call dr_hook ('MWAVE_SETUP',1,zhook_handle)
-
-end subroutine mwave_setup
+END SUBROUTINE MWAVE_SETUP

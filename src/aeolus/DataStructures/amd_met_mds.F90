@@ -35,6 +35,9 @@ module AMD_Met_MDS
   !  25-Mar-2011  J. de Kloe adapt to changed datasetdescriptor interface
   !  04-Jan-2012  J. de Kloe disable some debug prints
   !  16-Feb-2012  J. de kloe simplify Get_ByteSize* functions
+  !  06-Feb-2014  M. Rennie  Control prints with scientific_debug
+  !  04-Mar-2014  J. de Kloe move to buffering file IO for binary files
+  !  03-Jun-2015  J. de Kloe implement AsciiWrite routines
   !
   !  #]
   !  #[ Modules used
@@ -58,21 +61,23 @@ module AMD_Met_MDS
        DateTimeType, InitDateTime, maxlen_DateTime_XML, &
        c_bytelen_DateTime, Construct_XML_DateTime, Construct_KVT_DateTime, &
        write_DateTime_to_bin_file, read_DateTime_from_bin_file, &
-       maxlen_DateTime_KVT, &
+       maxlen_DateTime_KVT, maxlen_FAdoxy, &
        missing_indicator_IntAuc, missing_indicator_IntAs, &
        missing_indicator_IntAus, missing_indicator_IntAul, &
        missing_indicator_IntAl, missing_indicator_FAdoxy, &
        write_SpareBytes_to_bin_file, &
-       read_SpareBytes_from_bin_file
+       read_SpareBytes_from_bin_file, SetFAdoFull_or_Missing
 
-  USE DirectBinaryIO, only: SetFilePointer
+  USE DirectBinaryIO, only: DirectBinaryIO_fileunit_type, &
+                            GetFilePointer, SetFilePointer
   USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
   USE Numerics, only: i8_, real2txt, &
                       missing_indicator_integer, &
                       missing_indicator_real
   USE ErrorHandler, only: no_error, error_programming, error_allocate,&
-                          error_reading_file
-
+                          error_reading_file, error_writing_file
+  USE L2B_Proc_Settings, only: scientific_debug
+  USE LunManager, only: fileunit_stdout
   !  #]
   !  #[ type definitions
 
@@ -99,12 +104,11 @@ module AMD_Met_MDS
      Integer(IntAuc) :: rh        ! Relative humidity at pnom
      real(FAdoxy)    :: err_rh    ! Std error for rh
 
-     real(FAdoxy)    :: q         ! Specific humidity at pnom
-     Integer(IntAuc) :: cc        ! Cloud cover
-     real(FAdoxy)    :: clwc      ! Cloud liquid water content
-     real(FAdoxy)    :: ciwc      ! Cloud ice    water content
-
-     !                  1234567890123456789012345678901
+     real(FAdoxy)    :: q         ! Specific humidity at pnom in kg/kg
+     Integer(IntAuc) :: cc        ! Cloud cover in %
+     real(FAdoxy)    :: clwc      ! Cloud liquid water content in kg/kg
+     real(FAdoxy)    :: ciwc      ! Cloud ice    water content in kg/kg
+     !
   END TYPE AMD_Met_Layer_type
      !  #]
 
@@ -127,7 +131,6 @@ module AMD_Met_MDS
      ! meteorological profile
      TYPE(AMD_Met_Layer_type), dimension(:), &
           pointer :: Met_Layer
-     !              1234567890123456789012345678901
      !
      ! spare_3 (2 bytes)
      !
@@ -137,19 +140,9 @@ module AMD_Met_MDS
   !  #]
 contains
   !---------------------------------------------------------------------
-! phased out since it has nothing more to do
-!  subroutine Init_AMD_Met_MDS_module()
-    !  #[
-!
-!  end subroutine Init_AMD_Met_MDS_module
-    !  #]
-  !---------------------------------------------------------------------
-  subroutine Init_AMD_Met_Layer(Met_Layer, error_flag)
+  subroutine Init_AMD_Met_Layer(Met_Layer)
     !  #[
     TYPE(AMD_Met_Layer_type), intent(out) :: Met_Layer ! output
-    integer,    intent(out) :: error_flag    ! output
-
-    error_flag = no_error
 
     Met_Layer%Validity_Flag = 0_IntAc ! .false.
 
@@ -175,15 +168,16 @@ contains
 
   end subroutine Init_AMD_Met_Layer
     !  #]
-  subroutine Print_Met_Layer(Met_Layer, error_flag)
+  subroutine AsciiWrite_AMD_Met_Layer(Met_Layer, fileunit, &
+                                      prefix, error_flag)
     !  #[
-    TYPE(AMD_Met_Layer_type), intent(in)  :: Met_Layer
-    integer,                  intent(out) :: error_flag    ! output
+    TYPE(AMD_Met_Layer_type), intent(in)  :: Met_Layer  ! input
+    integer,                  intent(in)  :: fileunit   ! input
+    character(len=*),         intent(in)  :: prefix     ! input
+    integer,                  intent(out) :: error_flag ! output
 
     ! local variables
-
-    character(len=13) :: txt
-
+    character(len=maxlen_FAdoxy) :: str_FAdoxy
     character(len=maxlen_IntAs)  :: str_IntAs
     character(len=maxlen_IntAus) :: str_IntAus
     character(len=maxlen_IntAl)  :: str_IntAl
@@ -193,102 +187,122 @@ contains
     error_flag = no_error
 
     if (Met_Layer%Validity_Flag .eq. 1_IntAc) then
-       print *,"    ...%Validity_Flag  = Valid"
+       write(fileunit,"(a)",err=999) trim(prefix)//"%Validity_Flag  = Valid"
     else
-       print *,"    ...%Validity_Flag  = Not Valid"
+       write(fileunit,"(a)",err=999) trim(prefix)//"%Validity_Flag  = Not Valid"
     endif
 
-    print *,"REALABSACC(1.1)"
+    write(fileunit,"(a)",err=999) "REALABSACC(1.1)"
 
-    call SetIntAul(Met_Layer%pbase,&
-                  str_IntAul,error_flag)
+    call SetIntAul(Met_Layer%pbase,str_IntAul,error_flag)
     if (error_flag .ne. no_error) return
-    print *,"    ...%pbase          = ",str_IntAul
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%pbase          = "//trim(str_IntAul)//" [Pa]"
 
-    call SetIntAul(Met_Layer%ptop,&
-                  str_IntAul,error_flag)
+    call SetIntAul(Met_Layer%ptop,str_IntAul,error_flag)
     if (error_flag .ne. no_error) return
-    print *,"    ...%ptop           = ",str_IntAul
-
-    call SetIntAul(Met_Layer%pnom,&
-                  str_IntAul,error_flag)
     if (error_flag .ne. no_error) return
-    print *,"    ...%pnom           = ",str_IntAul
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%ptop           = "//trim(str_IntAul)//" [Pa]"
 
-    call SetIntAl(Met_Layer%zbase,&
-                  str_IntAl,error_flag)
+    call SetIntAul(Met_Layer%pnom,str_IntAul,error_flag)
     if (error_flag .ne. no_error) return
-    print *,"    ...%zbase          = ",str_IntAl
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%pnom           = "//trim(str_IntAul)//" [Pa]"
 
-    call SetIntAl(Met_Layer%ztop,&
-                  str_IntAl,error_flag)
+    call SetIntAl(Met_Layer%zbase,str_IntAl,error_flag)
     if (error_flag .ne. no_error) return
-    print *,"    ...%ztop           = ",str_IntAl
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%zbase          = "//trim(str_IntAl)//" [cm]"
 
-    call SetIntAl(Met_Layer%znom,&
-                  str_IntAl,error_flag)
+    call SetIntAl(Met_Layer%ztop,str_IntAl,error_flag)
     if (error_flag .ne. no_error) return
-    print *,"    ...%znom           = ",str_IntAl
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%ztop           = "//trim(str_IntAl)//" [cm]"
 
-    call SetIntAus(Met_Layer%T,&
-                  str_IntAus,error_flag)
+    call SetIntAl(Met_Layer%znom,str_IntAl,error_flag)
     if (error_flag .ne. no_error) return
-    print *,"    ...%T              = ",str_IntAus
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%znom           = "//trim(str_IntAl)//" [cm]"
 
-    call SetIntAus(Met_Layer%err_T,&
-                  str_IntAus,error_flag)
+    call SetIntAus(Met_Layer%T,str_IntAus,error_flag)
     if (error_flag .ne. no_error) return
-    print *,"    ...%err_T          = ",str_IntAus
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%T              = "//trim(str_IntAus)//" [10-2K]"
 
-    call SetIntAs(Met_Layer%u,&
-                  str_IntAs,error_flag)
+    call SetIntAus(Met_Layer%err_T,str_IntAus,error_flag)
     if (error_flag .ne. no_error) return
-    print *,"    ...%u              = ",str_IntAs
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%err_T          = "//trim(str_IntAus)//" [10-2K]"
 
-    call SetIntAs(Met_Layer%v,&
-                  str_IntAs,error_flag)
+    call SetIntAs(Met_Layer%u,str_IntAs,error_flag)
     if (error_flag .ne. no_error) return
-    print *,"    ...%v              = ",str_IntAs
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%u              = "//trim(str_IntAs)//" [cm/s]"
 
-    call SetIntAuc(Met_Layer%rh,&
-                   str_IntAuc,error_flag)
+    call SetIntAs(Met_Layer%v,str_IntAs,error_flag)
     if (error_flag .ne. no_error) return
-    print *,"    ...%rh             = ",str_IntAuc
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%v              = "//trim(str_IntAs)//" [cm/s]"
 
-    print *,"ENDREALABSACC"
+    call SetIntAuc(Met_Layer%rh,str_IntAuc,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%rh             = "//trim(str_IntAuc)//" [%]"
 
-    print *,"REALACC(6)"
+    write(fileunit,"(a)",err=999) "ENDREALABSACC"
+    write(fileunit,"(a)",err=999) "REALACC(6)"
 
-    txt = real2txt(Met_Layer%err_rh)
-    print *,"    ...%err_rh         = ",txt
+    call SetFAdoFull_or_Missing(Met_Layer%err_rh,str_FAdoxy,error_flag)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%err_rh         = "//trim(str_FAdoxy)//" [%]"
 
-    txt = real2txt(Met_Layer%q)
-    print *,"    ...%q              = ",txt
+    call SetFAdoFull_or_Missing(Met_Layer%q,str_FAdoxy,error_flag)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%q              = "//trim(str_FAdoxy)//" [kg/kg]"
+
+    write(fileunit,"(a)",err=999) "ENDREALACC"
+    write(fileunit,"(a)",err=999) "REALABSACC(1.1)"
+
+    call SetIntAuc(Met_Layer%cc,str_IntAuc,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%cc             = "//trim(str_IntAuc)//" [%]"
+
+    write(fileunit,"(a)",err=999) "ENDREALABSACC"
+    write(fileunit,"(a)",err=999) "REALACC(6)"
+
+    call SetFAdoFull_or_Missing(Met_Layer%clwc,str_FAdoxy,error_flag)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%clwc           = "//trim(str_FAdoxy)//" [kg/kg]"
+
+    call SetFAdoFull_or_Missing(Met_Layer%ciwc,str_FAdoxy,error_flag)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%ciwc           = "//trim(str_FAdoxy)//" [kg/kg]"
+
+    write(fileunit,"(a)",err=999) "ENDREALACC"
+
+    return
     
-    print *,"ENDREALACC"
-
-    print *,"REALABSACC(1.1)"
-
-    call SetIntAuc(Met_Layer%cc,&
-                  str_IntAuc,error_flag)
-    if (error_flag .ne. no_error) return
-    print *,"    ...%cc             = ",str_IntAuc
-
-    print *,"ENDREALABSACC"
-
-    print *,"REALACC(6)"
-
-    txt = real2txt(Met_Layer%clwc)
-    print *,"    ...%clwc           = ",txt
-
-    txt = real2txt(Met_Layer%ciwc)
-    print *,"    ...%ciwc           = ",txt
-
-    print *,"ENDREALACC"
-
-  end subroutine Print_Met_Layer
+999 call logmsg(log_error,"ERROR in AsciiWrite_AMD_Met_Layer: "//&
+         "error while writing to outputfile")
+    error_flag = error_writing_file
+    return
+    
+  end subroutine AsciiWrite_AMD_Met_Layer
     !  #]
-  function GetByteSize_Met_Layer() result(c_bytesize)
+  subroutine Print_AMD_Met_Layer(Met_Layer,prefix,error_flag)
+    !  #[
+    TYPE(AMD_Met_Layer_type), intent(in)  :: Met_Layer  ! input
+    character(len=*),         intent(in)  :: prefix     ! input
+    integer,                  intent(out) :: error_flag ! output
+
+    call AsciiWrite_AMD_Met_Layer(Met_Layer, fileunit_stdout, &
+                                  prefix, error_flag)
+
+  end subroutine Print_AMD_Met_Layer
+    !  #]
+  function GetByteSize_AMD_Met_Layer() result(c_bytesize)
     !  #[
     integer :: c_bytesize ! result
     
@@ -308,13 +322,14 @@ contains
     ! fortran size = 1+3*8+3*4+2*4+2*2+4+2+2*8+2+2*8 = 99 bytes
     ! c       size = 1+3*4+3*4+2*2+2*2+4+1+2*8+1+2*8 = 71 bytes
 
-  end function GetByteSize_Met_Layer
+  end function GetByteSize_AMD_Met_Layer
     !  #]
-  subroutine Write_Met_Layer(fileunit,Met_Layer,error_flag)
+  subroutine Write_AMD_Met_Layer(fileunit,Met_Layer,error_flag)
     !  #[
     !  P. Poli   09-02-2006   Original code
 
-    integer,                 intent(in)   :: fileunit    ! input
+    !integer,                 intent(in)   :: fileunit    ! input
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(AMD_Met_Layer_type),intent(inout):: Met_Layer   ! input
     integer,                 intent(out)  :: error_flag  ! output
     
@@ -413,23 +428,25 @@ contains
             Met_Layer%ciwc, error_flag)
     IF (error_flag .ne. no_error) goto 998
 
-    !call logmsg(log_debug,"Write_Met_Layer: done with Write_Met_Layer")
+    !call logmsg(log_debug,"Write_AMD_Met_Layer: done with Write_AMD_Met_Layer")
 
     !------------------------------
     ! done
     !------------------------------
     return
 
-998 print *,"ABORTING subroutine Write_Met_Layer"
+998 call logmsg(log_error,"ABORTING subroutine Write_AMD_Met_Layer")
+
     return
 
-  end subroutine Write_Met_Layer
+  end subroutine Write_AMD_Met_Layer
     !  #]
   subroutine Read_Met_Layer(fileunit,Met_Layer,error_flag)
     !  #[
     !  P. Poli   09-02-2006   Original code
 
-    integer,                 intent(in)    :: fileunit    ! input
+    !integer,                 intent(in)    :: fileunit    ! input
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(AMD_Met_Layer_type),intent(inout) :: Met_Layer   ! input
     integer,                 intent(out)   :: error_flag  ! output
     
@@ -535,7 +552,7 @@ contains
     !------------------------------
     return
 
-998 print *,"ABORTING subroutine Read_Met_Layer"
+998 call logmsg(log_error,"ABORTING subroutine Read_Met_Layer")
     return
 
   end subroutine Read_Met_Layer
@@ -543,7 +560,7 @@ contains
   !---------------------------------------------------------------------
   subroutine Init_AMD_Met_MDS(AMD_Met_MDS, N_Model_Layers, error_flag)
     !  #[
-    TYPE(AMD_Met_MDS_type), pointer     :: AMD_Met_MDS    ! input/output
+    TYPE(AMD_Met_MDS_type), intent(out) :: AMD_Met_MDS    ! output
     integer,                intent(in)  :: N_Model_Layers ! input
     integer,                intent(out) :: error_flag     ! output
 
@@ -552,13 +569,6 @@ contains
 
     error_flag = no_error
 
-    IF (.not. associated(AMD_Met_MDS)) THEN
-       print *,"ERROR in Init_AMD_Met_MDS: "
-       print *,"pointer AMD_Met_MDS seems not associated !!!"
-       error_flag = error_programming
-       return
-    END IF
-    
 !    call InitDateTime(AMD_Met_MDS%Start_of_Obs_DateTime)
     
     AMD_Met_MDS%us     = missing_indicator_IntAs
@@ -571,17 +581,16 @@ contains
        ! init it to be empty
        nullify(AMD_Met_MDS%Met_Layer)
     ELSE
-       allocate(AMD_Met_MDS%Met_Layer(N_Model_Layers),&
-                STAT=AllocStatus)
+       allocate(AMD_Met_MDS%Met_Layer(N_Model_Layers),STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine Init_AMD_Met_MDS"
+          call logmsg(log_error,&
+                      "Allocation failure in subroutine Init_AMD_Met_MDS")
           error_flag = error_allocate
           return
        END IF
 
        DO p=1,N_Model_Layers
-          call Init_AMD_Met_Layer(AMD_Met_MDS%Met_Layer(p),&
-                                     error_flag)
+          call Init_AMD_Met_Layer(AMD_Met_MDS%Met_Layer(p))
           IF (error_flag .ne. no_error) return
        END DO
     END IF
@@ -590,10 +599,8 @@ contains
     !  #]
   subroutine Delete_AMD_Met_MDS(AMD_Met_MDS)
     !  #[
-    TYPE(AMD_Met_MDS_type), pointer :: AMD_Met_MDS
-
-    IF (.not. associated(AMD_Met_MDS)) return
-    
+    TYPE(AMD_Met_MDS_type), intent(inout) :: AMD_Met_MDS
+   
     IF (associated(AMD_Met_MDS%Met_Layer)) THEN
        deallocate(AMD_Met_MDS%Met_Layer)
     END IF
@@ -613,7 +620,7 @@ contains
              1*c_bytelen_FAdoxy    + &
              1*c_bytelen_IntAl     + &
              2                     + & ! spare bytes
-             size(Met_MDS%Met_Layer)*GetByteSize_Met_Layer() + &
+             size(Met_MDS%Met_Layer)*GetByteSize_AMD_Met_Layer() + &
              2                         ! spare bytes
 
     ! typical size:
@@ -622,97 +629,125 @@ contains
 
   end function GetByteSize_AMD_Met_MDS
     !  #]
-  !---------------------------------------------------------------------
-  subroutine Print_AMD_Met_MDS(Met_MDS,error_flag,PrintAll)
+  subroutine AsciiWrite_AMD_Met_MDS(Met_MDS,fileunit, &
+                                    prefix,PrintAll,error_flag)
     !  #[
 
-    TYPE(AMD_Met_MDS_type), pointer     :: Met_MDS
-    integer,                intent(out) :: error_flag       ! output
-    logical, optional,      intent(in)  :: PrintAll
+    TYPE(AMD_Met_MDS_type), pointer     :: Met_MDS    ! input
+    integer,                intent(in)  :: fileunit   ! input
+    character(len=*),       intent(in)  :: prefix     ! input
+    logical,                intent(in)  :: PrintAll   ! input 
+    integer,                intent(out) :: error_flag ! output
 
     ! local variables
     integer           :: p, s, step
-    logical           :: do_PrintAll
-
-    character(len=13) :: txt
-
     character(len=maxlen_IntAs)  :: str_IntAs
     character(len=maxlen_IntAl)  :: str_IntAl
     character(len=maxlen_IntAul) :: str_IntAul
+    character(len=maxlen_FAdoxy) :: str_FAdoxy
     !character(len=maxlen_DateTime_KVT) :: DateTimeString
-
+    character(len=3)             :: str_cntr
+    
     error_flag = no_error
 
-    do_PrintAll = .false.
-    IF (present(PrintAll)) do_PrintAll = PrintAll
-
     IF (associated(Met_MDS)) THEN
-       print *,"Met_MDS%..."
+       IF (scientific_debug) print *,"Met_MDS%..."
     ELSE
-       print *,"Met_MDS [seems not associated]"
+       call logmsg(log_error,"Met_MDS [seems not associated]")
        return
     END IF
 
-!    ! print the date and time
-!    DateTimeString = Construct_KVT_DateTime(Met_MDS%Start_of_Obs_DateTime)
-!    print *,"...%start_of_obs_datetime: "//trim(DateTimeString)
+    !! print the date and time
+    !if (DateTimeMissing(Met_MDS%Start_of_Obs_DateTime)) then
+    !   DateTimeString = "[missing]"
+    !else
+    !   DateTimeString = Construct_KVT_DateTime(Met_MDS%Start_of_Obs_DateTime)
+    !end if
+    !write(fileunit,"(a)",err=999) &
+    !     trim(prefix)//"%Start_of_Obs_DateTime = "//trim(DateTimeString)
 
-    print *,"REALABSACC(1.1)"
+    write(fileunit,"(a)",err=999) "REALABSACC(1.1)"
 
-    call SetIntAs(Met_MDS%us,&
-                  str_IntAs,error_flag)
+    call SetIntAs(Met_MDS%us,str_IntAs,error_flag)
     if (error_flag .ne. no_error) return
-    print *,"...%us                = ",str_IntAs
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%us                = "//trim(str_IntAs)//" [cm/s]"
 
-    call SetIntAs(Met_MDS%vs,&
-                  str_IntAs,error_flag)
+    call SetIntAs(Met_MDS%vs,str_IntAs,error_flag)
     if (error_flag .ne. no_error) return
-    print *,"...%vs                = ",str_IntAs
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%vs                = "//trim(str_IntAs)//" [cm/s]"
 
-    call SetIntAul(Met_MDS%ps,&
-                  str_IntAul,error_flag)
+    call SetIntAul(Met_MDS%ps,str_IntAul,error_flag)
     if (error_flag .ne. no_error) return
-    print *,"...%ps                = ",str_IntAul
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%ps                = "//trim(str_IntAul)//" [Pa]"
 
-    print *,"ENDREALABSACC"
+    write(fileunit,"(a)",err=999) "ENDREALABSACC"
+    write(fileunit,"(a)",err=999) "REALACC(12)"
 
-    print *,"REALACC(12)"
+    call SetFAdoFull_or_Missing(Met_MDS%err_ps,str_FAdoxy,error_flag)
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%err_ps            = "//trim(str_FAdoxy)//" [Pa]"
 
-    txt = real2txt(Met_MDS%err_ps)
-    print *,"...%err_ps            = ",txt
+    write(fileunit,"(a)",err=999) "ENDREALACC"
+    write(fileunit,"(a)",err=999) "REALABSACC(1.1)"
 
-    print *,"ENDREALACC"
-
-    print *,"REALABSACC(1.1)"
-
-    call SetIntAl(Met_MDS%zs,&
-                  str_IntAl,error_flag)
+    call SetIntAl(Met_MDS%zs,str_IntAl,error_flag)
     if (error_flag .ne. no_error) return
-    print *,"...%zs                = ",str_IntAl
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%zs                = "//trim(str_IntAl)//" [cm]"
 
-    print *,"ENDREALABSACC"
+    write(fileunit,"(a)",err=999) "ENDREALABSACC"
 
     IF (associated(Met_MDS%Met_Layer)) THEN
        s = size(Met_MDS%Met_Layer)
 
-       IF (do_PrintAll .or. (s .le. 1) ) THEN
+       IF (PrintAll .or. (s .le. 1) ) THEN
           step=1
-          print "(a,i2)"," ==> Num_of_Model_Layers = ",s
+          !IF (scientific_debug) print "(a,i2)"," ==> Num_of_Model_Layers = ",s
        ELSE
           step = s-1
-          print "(a,i2,a)",&
-               " ==> Num_of_Model_Layers = ",s," [printing first and last one]"
+          !IF (scientific_debug) print "(a,i2,a)",&
+          !     " ==> Num_of_Model_Layers = ",s," [printing first and last one]"
        END IF
 
        DO p=1,s,step
-          print "(' ...%Met_Layer(',i2.2,')%...')",p
-          call Print_Met_Layer(&
-                   Met_MDS%Met_Layer(p), error_flag)
+          write(str_cntr,"(i3.3)",err=998) p
+          call AsciiWrite_AMD_Met_Layer(Met_MDS%Met_Layer(p), fileunit, &
+               trim(prefix)//"%Met_Layer("//trim(str_cntr)//")", &
+               error_flag)
           if (error_flag .ne. no_error) return
        END DO
     ELSE
-       print *,"...%Met_Layer(:) = [NOT ASSOCIATED]"
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//"%Met_Layer(:) = [NOT ASSOCIATED]"
     END IF
+
+    return
+
+998 call logmsg(log_error,"conversion error in AsciiWrite_AMD_Met_MDS: "//&
+         "could not convert the counter p to a string ..")
+    error_flag = error_programming
+    return
+
+999 call logmsg(log_error,"ERROR in AsciiWrite_AMD_Met_MDS: "//&
+         "error while writing to outputfile")
+    error_flag = error_writing_file
+    return
+
+  end subroutine AsciiWrite_AMD_Met_MDS
+    !  #]
+  subroutine Print_AMD_Met_MDS(Met_MDS,prefix,PrintAll,error_flag)
+    !  #[
+
+    TYPE(AMD_Met_MDS_type), pointer     :: Met_MDS    ! input
+    character(len=*),       intent(in)  :: prefix     ! input
+    logical,                intent(in)  :: PrintAll   ! input
+    integer,                intent(out) :: error_flag ! output
+
+    call AsciiWrite_AMD_Met_MDS(Met_MDS,fileunit_stdout, &
+                                prefix,PrintAll,error_flag)
 
   end subroutine Print_AMD_Met_MDS
     !  #]
@@ -720,7 +755,8 @@ contains
     !  #[
     !  P. Poli   09-02-2006   Original code
 
-    integer,                intent(in)  :: fileunit    ! input
+    !integer,                intent(in)  :: fileunit    ! input
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(AMD_Met_MDS_type), pointer     :: Met_MDS
     integer,                intent(out) :: error_flag  ! output
     
@@ -730,8 +766,9 @@ contains
     error_flag = no_error
 
     IF (.not. associated(Met_MDS)) THEN
-       print *,"ERROR in Write_AMD_Met_MDS():"
-       print *,"The pointer to this Met_MDS seems not associated !!"
+
+       call logmsg(log_error,"ERROR in Write_AMD_Met_MDS():"// &
+        "The pointer to this Met_MDS seems not associated !!")
        error_flag = error_programming
        return
     END IF
@@ -772,7 +809,7 @@ contains
        s = size(Met_MDS%Met_Layer)
     
        DO i=1,s
-          call Write_Met_Layer(fileunit, Met_MDS%Met_Layer(i), error_flag)
+          call Write_AMD_Met_Layer(fileunit, Met_MDS%Met_Layer(i), error_flag)
           IF (error_flag .ne. no_error) goto 998
        ENDDO
     END IF
@@ -800,7 +837,8 @@ contains
     !  P. Poli   09-02-2006   Original code
 
     TYPE(DSD_type),         pointer     :: Met_DSD    ! input
-    integer,                intent(in)  :: fileunit    ! input
+    !integer,                intent(in)  :: fileunit    ! input
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     integer,                intent(in)  :: which_DSR      ! input
     TYPE(AMD_Met_MDS_type), pointer     :: Met_MDS
     integer,                intent(out) :: error_flag  ! output
@@ -808,13 +846,13 @@ contains
     ! local variable
     integer      :: s, i, nr_of_zero_bytes
     integer(i8_) :: pos, endpos
-    integer      :: currentpos
+    integer(i8_) :: currentpos
 
     error_flag = no_error
 
     IF (.not. associated(Met_MDS)) THEN
-       print *,"ERROR in Read_AMD_Met_MDS():"
-       print *,"The pointer to this Met_MDS seems not associated !!"
+       call logmsg(log_error,"ERROR in Read_AMD_Met_MDS():"// &
+        "The pointer to this Met_MDS seems not associated !!")
        error_flag = error_programming
        return
     END IF
@@ -823,7 +861,7 @@ contains
     call SetFilePointer(fileunit,pos,error_flag)
     IF (error_flag .ne. no_error) return
     
-    print *,"trying to read the binary Met_MDS nr. ",which_DSR
+    IF (scientific_debug) print *,"trying to read the binary Met_MDS nr. ",which_DSR
     
     ! 2 spare bytes
     nr_of_zero_bytes = 2
@@ -874,14 +912,18 @@ contains
     ! calculate expected end-position after reading this block of data
     endpos = get_end_of_dsr(Met_DSD,which_DSR)
     ! request the current file position
-    inquire(unit=fileunit,nextrec=currentpos)
-    
+    !inquire(unit=fileunit,nextrec=currentpos)
+    call GetFilePointer(fileunit,currentpos,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+
     IF (currentpos .ne. endpos) THEN
-       print *,"ERROR in Read_AMD_Met_MDS():"
-       print *,"there seems to be a problem while reading this binary dataset"
-       print *,"expected file position after this DSR is: ",endpos
-       print *,"but the actual position seems to be:      ",currentpos
-       print *,"Maybe the fileformat definition has changed ???"
+       IF (scientific_debug) THEN
+         print *,"ERROR in Read_AMD_Met_MDS():"
+         print *,"there seems to be a problem while reading this binary dataset"
+         print *,"expected file position after this DSR is: ",endpos
+         print *,"but the actual position seems to be:      ",currentpos
+         print *,"Maybe the fileformat definition has changed ???"
+       END IF
        error_flag = error_reading_file
        return
     END IF

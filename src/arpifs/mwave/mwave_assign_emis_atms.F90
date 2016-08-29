@@ -1,0 +1,66 @@
+SUBROUTINE MWAVE_ASSIGN_EMIS_ATMS ( KSAT, KCHAN, LDSEAICE, PEMIS_MIN, PDEMIS, KMAP)
+
+!**** Emissivity assignments for ATMS over land and sea-ice 
+
+!* Note slight differences to actual ATMS spec:
+!  "i91h" instead of 88v
+!  "i150h" instead of 165h 
+
+!     N. Bormann   ECMWF    Jun 2014
+
+!     Modifications:
+
+!**** MODULES      
+
+!* KIND     
+USE PARKIND1,   ONLY: JPIM, JPRB
+USE YOMHOOK ,   ONLY: LHOOK, DR_HOOK
+
+USE YOMMWAVE, ONLY: MWAVE_ID
+
+IMPLICIT NONE
+
+INTEGER (KIND=JPIM),    INTENT (IN)    :: KSAT, KCHAN ! Satellite number in mwave_id; number of channels
+LOGICAL,                INTENT (IN)    :: LDSEAICE    ! Sea ice (true) or land (false)
+REAL (KIND=JPRB),       INTENT (OUT)   :: PEMIS_MIN(KCHAN) ! Minimum acceptable emissivity retrieval   
+REAL (KIND=JPRB),       INTENT (OUT)   :: PDEMIS(KCHAN) ! Maximum acceptable emissivity difference in atlas/retrieval mode
+INTEGER(KIND=JPIM),     INTENT (OUT)   :: KMAP(KCHAN) ! Channel to supply emissivity retrieval 
+
+INTEGER (KIND=JPIM) :: I91H, I150H
+REAL (KIND=JPRB) :: ZHOOK_HANDLE
+
+IF (LHOOK) CALL DR_HOOK('MWAVE_ASSIGN_EMIS_ATMS',0,ZHOOK_HANDLE)
+
+I91H  = MWAVE_ID(KSAT)%I91H
+I150H = MWAVE_ID(KSAT)%I150H
+
+KMAP(:)    = -1
+PDEMIS(:) = 0.07_JPRB
+PEMIS_MIN(:) = 0.55_JPRB
+
+IF (.NOT. LDSEAICE) THEN
+
+  ! Land surfaces
+  KMAP(MWAVE_ID(KSAT)%I150H)     = I91H
+  KMAP(MWAVE_ID(KSAT)%I183PM7)   = I91H
+  KMAP(MWAVE_ID(KSAT)%I183PM4_5) = I91H
+  KMAP(MWAVE_ID(KSAT)%I183PM3)   = I91H
+  KMAP(MWAVE_ID(KSAT)%I183PM1_8) = I91H
+  KMAP(MWAVE_ID(KSAT)%I183PM1)   = I91H
+
+ELSE
+
+  ! Sea-ice
+  PEMIS_MIN(I150H) = 0.65_JPRB
+  KMAP(MWAVE_ID(KSAT)%I150H)     = I91H
+  KMAP(MWAVE_ID(KSAT)%I183PM7)   = I150H
+  KMAP(MWAVE_ID(KSAT)%I183PM4_5) = I150H
+  KMAP(MWAVE_ID(KSAT)%I183PM3)   = I150H
+  KMAP(MWAVE_ID(KSAT)%I183PM1_8) = I150H
+  KMAP(MWAVE_ID(KSAT)%I183PM1)   = I150H
+
+ENDIF
+
+IF (LHOOK) CALL DR_HOOK('MWAVE_ASSIGN_EMIS_ATMS',1,ZHOOK_HANDLE)
+
+END SUBROUTINE MWAVE_ASSIGN_EMIS_ATMS

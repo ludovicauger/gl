@@ -1,7 +1,7 @@
 SUBROUTINE LAITRE_GMV( &
  ! --- INPUT ---------------------------------------------------------
  & KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,KWK, &
- & LDCOMAD,LDSLHD,LDQM,LDQMH,KL0,PLSCAW,PRSCAW,PXSL, &
+ & LDCOMAD,LDSLHD,LDMOM,LDQM,LDQMH,KL0,PLSCAW,PRSCAW,PXSL, &
  ! --- OUTPUT --------------------------------------------------------
  & POUT)
 
@@ -24,6 +24,7 @@ SUBROUTINE LAITRE_GMV( &
 !     LDCOMAD    - switch for COMAD interpolation
 !     LDSLHD     - switch: .T. = diffusive interpolation (SLHD)
 !                          .F. = normal interpolation
+!     LDMOM      - if .T. momentum variable, otherwise heat variable
 !     LDQM       - use three-dimensional quasi-monotone interpolation
 !     LDQMH      - use quasi-monotone interpolation in the horizontal
 !     KL0        - indices of the four western points of the 16 point 
@@ -59,12 +60,13 @@ SUBROUTINE LAITRE_GMV( &
 !    M. Diamantakis (May 2012): add option for Bermejo & Staniforth QMSL filter
 !                               for consistency with the quasi-monotone mass fixer 
 !    S. Malardel (Nov 2013): COMAD weights for SL interpolations
+!    F. Vana 13-Feb-2014 Distinguish between momentum and heat SLHD.
 ! End Modifications
 !    ----------------------------------------------------------------------
 
 USE PARKIND1  , ONLY : JPIM     ,JPRB
 USE YOMHOOK   , ONLY : LHOOK    ,DR_HOOK
-USE INTDYN_MOD, ONLY : YYTLSCAW ,YYTRSCAW
+USE INTDYNSL_MOD, ONLY : YYTLSCAW ,YYTRSCAW
 
 !    ----------------------------------------------------------------------
 
@@ -80,6 +82,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF
 INTEGER(KIND=JPIM),INTENT(IN)    :: KWK
 LOGICAL           ,INTENT(IN)    :: LDCOMAD
 LOGICAL           ,INTENT(IN)    :: LDSLHD
+LOGICAL           ,INTENT(IN)    :: LDMOM
 LOGICAL           ,INTENT(IN)    :: LDQM
 LOGICAL           ,INTENT(IN)    :: LDQMH
 INTEGER(KIND=JPIM),INTENT(IN)    :: KL0(KPROMA,KFLEV,0:3)
@@ -115,11 +118,21 @@ ELSE
 ENDIF
 
 IF (LDSLHD) THEN
-  CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,IQM, &
-   & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PRSCAW(1,1,YYTRSCAW%M_WCLASLD(KWK)), &
-   & PLSCAW(1,1,YYTLSCAW%M_WDLO),PRSCAW(1,1,YYTRSCAW%M_WCLOSLD(KWK)), &
-   & KL0,PRSCAW(1,1,YYTRSCAW%M_WVINTWSLD), &
-   & PXSL,POUT)
+  IF (LDMOM) THEN
+    ! Momentum variables
+    CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,IQM, &
+     & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PRSCAW(1,1,YYTRSCAW%M_WCLASLD(KWK)), &
+     & PLSCAW(1,1,YYTLSCAW%M_WDLO),PRSCAW(1,1,YYTRSCAW%M_WCLOSLD(KWK)), &
+     & KL0,PRSCAW(1,1,YYTRSCAW%M_WVINTWSLD), &
+     & PXSL,POUT)
+  ELSE
+    ! Heat variables
+    CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,IQM, &
+     & PLSCAW(1,1,YYTLSCAW%M_WDLAT),PRSCAW(1,1,YYTRSCAW%M_WCLASLT), &
+     & PLSCAW(1,1,YYTLSCAW%M_WDLO),PRSCAW(1,1,YYTRSCAW%M_WCLOSLT), &
+     & KL0,PRSCAW(1,1,YYTRSCAW%M_WVINTWSLT), &
+     & PXSL,POUT)
+  ENDIF
 ELSEIF (LDCOMAD) THEN
   CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,IQM, &
    & PLSCAW(1,1,YYTLSCAW%M_WDLAMAD),PRSCAW(1,1,YYTRSCAW%M_WCLAMAD(KWK)), &

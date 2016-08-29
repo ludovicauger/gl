@@ -42,28 +42,32 @@ SUBROUTINE UPDTIER(KSTEP,KRADFR,PTSTEP)
 !      P Bechtold 18/05/2012   Introduce invariant RDAYI for ZWSOVRM
 !                              otherwise SW wrong for small planet
 !      N.Semane+P.Bechtold 04-10-2012 replace RDAYI by RDAY consistently with utility/updtim.F90
+!      K. Yessad (July 2014): Move some variables.
+!      R Hogan       Dec 2014  Correct time by half a timestep
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LTWOTL
-USE YOERIP   , ONLY : RCODECM  ,RSIDECM  ,RCOVSRM  ,RSIVSRM
-USE YOMRIP   , ONLY : NSSSSS   ,RTIMST   ,RTIMTR
-USE YOMCST   , ONLY : RPI      ,RDAY     ,REA      ,REPSM    ,&
- & RI0      ,RV       ,RCPV     ,RETV     ,RCW      ,&
- & RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
- & RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
- & RALPD    ,RBETD    ,RGAMD  
-USE YOERAD   , ONLY : LPERPET, NHINCSOL
-USE YOERDI   , ONLY : RSOLINC
-USE YOMDYNCORE, ONLY : LAQUA
+USE YOERIP   , ONLY : YRERIP
+USE YOMRIP0  , ONLY : NSSSSS, RTIMST
+USE YOMRIP   , ONLY : YRRIP
+USE YOMCST   , ONLY : RPI, RDAY, REA, REPSM, RI0, RV, RCPV, RETV, RCW, RCS, RTT, &
+ & RLVTT, RLSTT, RALPW, RBETW, RGAMW, RALPS, RBETS, RGAMS, RALPD, RBETD, RGAMD  
+USE YOERAD   , ONLY : YRERAD
+USE YOERDI   , ONLY : YRERDI
+USE YOMDYNCORE,ONLY : LAQUA
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KRADFR 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSTEP 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: ISTADD, ISTASS, ITIME, IZT, ISEC
 
 REAL(KIND=JPRB) :: ZANGOZC, ZCOTHOZ, ZDEASOM, ZDECLIM, ZEQTIMM,&
@@ -71,19 +75,33 @@ REAL(KIND=JPRB) :: ZANGOZC, ZCOTHOZ, ZDEASOM, ZDECLIM, ZEQTIMM,&
  & ZTIMTR, ZWSOVRM  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "suecozo.intfb.h"
 
 #include "fctast.func.h"
 #include "fcttim.func.h"
 #include "fcttrm.func.h"
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('UPDTIER',0,ZHOOK_HANDLE)
+ASSOCIATE(LCENTREDTIMESZA=>YRERAD%LCENTREDTIMESZA, LPERPET=>YRERAD%LPERPET, &
+ & NHINCSOL=>YRERAD%NHINCSOL, &
+ & RSOLINC=>YRERDI%RSOLINC, &
+ & RCODECM=>YRERIP%RCODECM, RSIDECM=>YRERIP%RSIDECM, RCOVSRM=>YRERIP%RCOVSRM, &
+ & RSIVSRM=>YRERIP%RSIVSRM, &
+ & RTIMTR=>YRRIP%RTIMTR)
 !     ------------------------------------------------------------------
 
 !          1.  TIME EQUATION
 !              -------------
 
-IF (LHOOK) CALL DR_HOOK('UPDTIER',0,ZHOOK_HANDLE)
 ITIME=NINT(PTSTEP)
 IF (LTWOTL) THEN
+  ! In the two-level timestepping scheme, the solar zenith angle
+  ! should be computed at a time half-way between the current and
+  ! future timestep, hence the 0.5 here.  IZT is the number of seconds
+  ! since the start of the forecast.
   IZT=NINT(PTSTEP*(REAL(KSTEP,JPRB)+0.5_JPRB))
 ELSE
   IZT=ITIME*KSTEP
@@ -97,7 +115,17 @@ IF (LPERPET) THEN
 ENDIF
 !--
 
-ZSTATI=REAL(IZT,JPRB)+0.5_JPRB*KRADFR*ITIME
+
+IF (LCENTREDTIMESZA) THEN
+  ! IZT is the number of seconds into the forecast and is already half
+  ! a model timestep ahead.  For radiation every timestep (KRADFR=1),
+  ! we don't want to modify this, hence the -1 below.
+  ZSTATI=REAL(IZT,JPRB)+0.5_JPRB*(KRADFR-1)*ITIME
+ELSE
+  ! The older scheme adds half a radiation timestep to a time that
+  ! is already half a model timestep ahead.
+  ZSTATI=REAL(IZT,JPRB)+0.5_JPRB*KRADFR*ITIME
+ENDIF
 ISTADD=IZT/NINT(RDAY)
 ISTASS=MOD(IZT,NINT(RDAY))
 ZTIMTR=RTIMST+ZSTATI
@@ -140,5 +168,6 @@ ZSITHOZ=SIN(ZANGOZC)
 CALL SUECOZO (ZANGOZC)
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('UPDTIER',1,ZHOOK_HANDLE)
 END SUBROUTINE UPDTIER

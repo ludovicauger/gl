@@ -1,237 +1,270 @@
-SUBROUTINE GHG_AK_TL(KDLEN,KLEN,KDCOUNT,CDPAR,KCOUNT,&
- & KAK,PWAK,PAPAK,PRESO,PXP,PXPD,YDGEMSPROF,&
- & KDPP,PXGEMS, &
- & PRESH5,PRESF5,PXP5,PXPD5,YDGEMSPROF5)  
+SUBROUTINE GHG_AK_TL(KFLEVG,KDLEN,KLEN,KDCOUNT,KGRIBC,KCOUNT,&
+ & KAK,PWAK,PAPAK,PRESO,YDGP_TL,&
+ & KDPP,PXGEMS,&
+ & PRESH5,PRESF5,YDGP5)
 
-!**** GHG_AK_TL - Observation operator for GHG based on ppobsatl.F90
+!**** GHG_AK_TL - Observation operator for GHG based on GRG_AK_OP
 !                 Tangent linear version.
 
-!     A. Dethof              ECMWF           22-Feb-2006
+!     S. Massart              ECMWF           22-Feb-15
 
 !     PURPOSE
 !     -------
 
-!        FIND OUT AN EQUIVALENT MODEL PARAMETER FOR A GIVEN OBSERVED.
+!        COMPUTE THE COLUMN-AVERAGED DRY-AIR MOLE FRACTIONS OF GHG TRACE GASES.
 
 !**   INTERFACE
 !     ---------
 
-!        CALL GHG_AK_TL(KDLEN,KLEN,KDCOUNT,CDPAR,KCOUNT,
-!    I                  KAK,PWAK,PAPAK,PRESO,PXP,PXPD,YDGEMSPROF,
-!    O                  KDPP,PXGEMS, &
-!    R                  PRESH5,PRESF5,PXP5,PXPD5,YDGEMSPROF5)
-! WHERE KDLEN   : FIRST DIMENSION (Observations)                      (INPUT)
-!       KLEN    : ACTUAL NUMBER OF OBSERVATIONS                       (INPUT)
-!       KDCOUNT : SECOND DIMENSION (Data)                             (INPUT)
-!       CDPAR   : PARAMETER FOR POST-PROCESSING                       (INPUT)
-!       KCOUNT  : COUNTER FOR THE PARTICULAR OBS. PARAMETER           (INPUT)
-!       KAK     : Number of averaging kernel elements                 (INPUT)
-!       PWAK    : Weights for averaging kernels                       (INPUT)
-!       PAPAK   : Apriori values for averaging kernels                (INPUT)
-!       PRESO   : Output PRESSURES (ak pressures)                     (INPUT)
-!       PXP     : Perturb in INTERMEDIATE ARRAY                       (INPUT)
-!       PXPD    : Perturb in ..................                       (INPUT)
-!       YDGEMSPROF: Perturb in GEMS species (GHG) AT MODEL FULL LEVELS (INPUT)
-!       KDPP    : Number of fields, dimension of PXPP.
-!       PXGEMS   : GHG layer value                                     (OUTPUT)
-!       PRESH5  : HALF LEVEL PRESSURES                                (INPUT)
-!       PRESF5  : FULL LEVEL PRESSURES                                (INPUT)
-!       PXP5    : INTERMEDIATE ARRAY                                  (INPUT)
-!       PXPD5   : ..................                                  (INPUT)
-!       YDGEMSPROF5: GEMS species (GHG) AT MODEL FULL LEVELS           (INPUT)
+
+!     WHERE KDLEN   : FIRST DIMENSION (Observations)            (INPUT)
+!           KLEN    : ACTUAL NUMBER OF OBSERVATIONS             (INPUT)
+!           KDCOUNT : SECOND DIMENSION (Data/bodies per observation),
+!                     =1 for total columns, > 1 for partial columns (INPUT)
+!           CDPAR   : PARAMETER FOR POST-PROCESSING             (INPUT)
+!           KCOUNT  : COUNTER FOR THE PARTICULAR OBS. PARAMETER (INPUT)
+!           KAK     : Number of averaging kernel elements       (INPUT)
+!           PWAK    : Weights for averaging kernels             (INPUT)
+!           PAPAK   : Apriori values for averaging kernels      (INPUT)
+!           PRESO   : Output PRESSURES (ak pressures)           (INPUT)
+
+!           KDPP    : Number of fields, dimension of PXPP
+!           PXGEMS   : GHG layer value                          (OUTPUT)
+!           PRESH5  : HALF LEVEL PRESSURES                      (INPUT)
+!           PRESF5  : FULL LEVEL PRESSURES                      (INPUT)
 
 !        GHG_AK_TL IS CALLED FROM HOPTL
 
 !**   METHOD
 !     ------
 
-!        CALL TO PPPWCTL POST-PROCESSING ROUTINE
+!        COMPUTE THE WEIGHT FOR EACH LAYER OF THE MODEL VERTICAL GRID
 
 !**   EXTERNALS
 !     ---------
 
-!        PPFLEV  - FIND PRESSURE LEVEL UNDER SPECIFIED PRESSURES
-!        PPPWCTL - CALCULATE Columns above model levels
-
 !**   AUTHOR  
 !     ------
-!     A.Dethof    22-Feb-2006: Obs operator for GHG variables 
-!                              using averaging kernels
+!     S.Massart    22-Feb-2015: Obs operator for GHG variables 
+!                              using TCCON-like vertical integration
 
 !**   MODIFICATIONS
+!O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+!     A. Geer     29-Dec-2015    OOPS cleaning: remove GEMSPROF and GFL references
+
 !     -------------
-!     S.Massart    12-Nov-2012: Adapt from GRG_AK_TL
+
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE PARCMA   , ONLY : JPMX_AK
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIMV  , ONLY : NFLEVG
-USE YOMDIMF  , ONLY : NPPM
-USE YOM_YGFL , ONLY : NGHG, YGHG
 USE YOMLUN   , ONLY : NULERR
-USE YOMCST   , ONLY : RG, RMD, RMCH4
-USE TYPE_GEMS_PROFILES, ONLY : TYPE_GEMSPROF, NGEMS
+USE YOMCST   , ONLY : RG, RMD, RMCH4, RMCO2
+USE GOM_PLUS , ONLY : TYPE_GOM_PLUS, IH
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEVG
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDCOUNT
-CHARACTER(LEN=*)  ,INTENT(IN)    :: CDPAR 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KGRIBC 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCOUNT(KDLEN) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KAK(KDLEN,KDCOUNT)  
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWAK(KDLEN,KDCOUNT,JPMX_AK) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPAK(KDLEN,KDCOUNT,JPMX_AK)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESO(KDLEN,KDCOUNT,JPMX_AK) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PXP(KDLEN,0:NFLEVG,NPPM) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PXPD(KDLEN,0:NFLEVG,NPPM) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESH5(KDLEN,0:KFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESF5(KDLEN,KFLEVG)
+TYPE (TYPE_GOM_PLUS),INTENT(IN)  :: YDGP5
+TYPE (TYPE_GOM_PLUS),INTENT(IN)  :: YDGP_TL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDPP
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXGEMS(KDLEN,KDCOUNT,KDPP) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESH5(KDLEN,0:NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESF5(KDLEN,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PXP5(KDLEN,0:NFLEVG,NPPM)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PXPD5(KDLEN,0:NFLEVG,NPPM)
-TYPE (TYPE_GEMSPROF),INTENT(IN)  :: YDGEMSPROF(KDLEN,NGEMS)
-TYPE (TYPE_GEMSPROF),INTENT(IN)  :: YDGEMSPROF5(KDLEN,NGEMS)
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM), ALLOCATABLE :: ILEVB(:,:,:)
-LOGICAL, ALLOCATABLE :: LLBELO(:,:),LLBLOW(:),LLBELS(:,:),LLBLES(:)
-REAL(KIND=JPRB), ALLOCATABLE :: ZLNPRESO(:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZGEMS_Q5(:)
 
-REAL(KIND=JPRB), ALLOCATABLE :: ZGEMSMODEL(:,:),ZGEMSMODEL5(:,:),ZGEMS_AK(:,:)
+INTEGER(KIND=JPIM)            :: JGEMS,JLEN
+INTEGER(KIND=JPIM)            :: IMXCNT,INPP,IAK
+INTEGER(KIND=JPIM)            :: JLEVP
 
-REAL(KIND=JPRB) :: ZPRESO(KDLEN,JPMX_AK),ZDP, ZDPSUM, ZCOL
+REAL(KIND=JPRB)               :: ZRGI, ZMMR2VMR
+REAL(KIND=JPRB)               :: ZHOOK_HANDLE
 
-INTEGER(KIND=JPIM) :: JGEMS,JGHG,JLEN
-INTEGER(KIND=JPIM) :: ILEN,IMXCNT,IMXKAK,INPP,IAK
-INTEGER(KIND=JPIM) :: JLEVP
-LOGICAL, DIMENSION(NGHG) :: LLGHG
-REAL(KIND=JPRB) :: ZRGI, ZMMR2VMRCH4
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRB), ALLOCATABLE :: ZDP(:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZWEIGHT(:) 
+REAL(KIND=JPRB), ALLOCATABLE :: ZWAK_MOD(:,:) 
+REAL(KIND=JPRB), ALLOCATABLE :: ZGEMSMODELH(:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZGEMSMODELF(:)
+
+INTEGER(KIND=JPIM)            :: IMXKAK
+REAL(KIND=JPRB)               :: PMXPAK, SLOPE, OFFSET
+CHARACTER(LEN=1), PARAMETER   :: LLVINT='L' 
+! 'C' for constant vertical interpolation
+! 'L' for logarithmic vertical interpolation
 
 !     ------------------------------------------------------------------
 
-#include "pppwctl.intfb.h"
-#include "ppflev.intfb.h"
-
-!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('GHG_AK_TL',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
+
+
+!*    0. Safety checks
+
+DO JLEN=1,KLEN
+  IF ( KAK(JLEN,1) > JPMX_AK ) THEN 
+    CALL ABOR1('GHG_AK_TL: STOP BECAUSE JPMX_AK TOO LOW')
+  ENDIF
+ENDDO
+
 !*    1.  PREPARATION
 
-ZMMR2VMRCH4=RMD/RMCH4
+IF (KGRIBC==210061) THEN 
+  ZMMR2VMR=RMD/RMCO2
+ELSEIF (KGRIBC==210062) THEN 
+  ZMMR2VMR=RMD/RMCH4
+ELSE   
+  WRITE(NULERR,*) 'GHG_AK_TL: ROUTINE DOES NOT RECONIZE PARAMETER =',KGRIBC
+  CALL ABOR1('GHG_AK_TL: ROUTINE DOES NOT RECONIZE THE INPUT PARAMETER')
+ENDIF 
 ZRGI=1.0_JPRB/RG
-
+INPP=0
 
 !*    1.1 MAX. NO. OF LEVELS/obs
 
-ILEN   = KLEN
-IMXCNT = MAXVAL(KCOUNT(1:ILEN))
+IMXCNT = MAXVAL(KCOUNT(1:KLEN))
 IF(IMXCNT > 1) THEN
   WRITE(NULERR,*) 'GHG_AK_TL: ROUTINE DOES NOT WORK FOR IMXCNT>1. IMXCNT=',IMXCNT
   CALL ABOR1('GHG_AK_TL: ROUTINE DOES NOT WORK FOR IMXCNT>1.')
 ENDIF
-IMXKAK=MAXVAL(KAK(1:ILEN,1:IMXCNT))
 
-DO JGHG=1,NGHG
-  LLGHG(JGHG)=CDPAR == TRIM(YGHG(JGHG)%cname)
-ENDDO
+!*    1.3 INTERPOLATION OF PWAK AND PAPAK ON MODEL LEVELS
 
-INPP=0
+ALLOCATE(ZWAK_MOD(KDLEN,KFLEVG))
+ZWAK_MOD(:,:)=0.0_JPRB
 
-ALLOCATE(ILEVB(KDLEN,IMXKAK+1,NPPM))
-ALLOCATE(LLBELO(KDLEN,IMXKAK+1))
-ALLOCATE(LLBELS(KDLEN,IMXKAK+1))
-ALLOCATE(LLBLOW(IMXKAK+1))
-ALLOCATE(LLBLES(IMXKAK+1))
-ALLOCATE(ZLNPRESO(KDLEN,IMXKAK+1))
-
-!*    1.2 FIND OUT PRESSURE LEVEL BELOW SPECIFIED (OBSERVED) PRESSURES
-
-ZPRESO(:,:)=0.0_JPRB
-ZLNPRESO(:,:)=0.0_JPRB
-
-ZPRESO(1:ILEN,1:IMXKAK)=PRESO(1:ILEN,1,1:IMXKAK)
-ZPRESO(1:ILEN,IMXKAK+1)=PRESH5(1:ILEN,NFLEVG)
-
-CALL PPFLEV(KDLEN,1,ILEN,NFLEVG,IMXKAK+1,NPPM,&
- & ZPRESO,PRESH5,PRESF5,&
- & ILEVB,&
- & LLBELO,LLBELS,LLBLOW,LLBLES)  
-
-!*    1.3 LN(P)
-
-DO JLEVP=1,IMXKAK+1
-  ZLNPRESO(1:ILEN,JLEVP) = LOG(ZPRESO(1:ILEN,JLEVP))
+DO JLEN=1,KLEN
+  IMXKAK = KAK(JLEN,1)
+  PMXPAK = PRESO(JLEN,1,IMXKAK)
+  IF (IMXKAK > 0 ) THEN 
+    IAK = 1 
+    ! Constant value between the levels
+    IF (LLVINT=='C' ) THEN 
+      DO JLEVP=1, KFLEVG
+        IF (PRESF5(JLEN,JLEVP) > PRESO(JLEN,1,IAK)) IAK = IAK + 1
+        IF (IAK > KAK(JLEN,1)) IAK = KAK(JLEN,1)
+        ZWAK_MOD(JLEN,JLEVP) = PWAK(JLEN,1,IAK)
+      ENDDO
+    ! logarithmic interpolation
+    ELSEIF (LLVINT=='L' ) THEN 
+      DO JLEVP=1, KFLEVG
+        IF (PRESF5(JLEN,JLEVP) > PRESO(JLEN,1,IAK)) IAK = IAK + 1
+        IF (IAK > IMXKAK) IAK = IMXKAK
+        IF (IAK == 1 ) THEN 
+          ZWAK_MOD(JLEN,JLEVP) = PWAK(JLEN,1,IAK)
+        ELSEIF (PRESF5(JLEN,JLEVP) > PMXPAK) THEN 
+          ZWAK_MOD(JLEN,JLEVP) = PWAK(JLEN,1,IMXKAK)
+        ELSE
+          SLOPE = (PWAK(JLEN,1,IAK) - PWAK(JLEN,1,IAK-1)) &
+            & / (LOG(PRESO(JLEN,1,IAK)) - LOG(PRESO(JLEN,1,IAK-1)))
+          OFFSET = PWAK(JLEN,1,IAK) - SLOPE * LOG(PRESO(JLEN,1,IAK))
+          ZWAK_MOD(JLEN,JLEVP) = SLOPE * LOG(PRESF5(JLEN,JLEVP)) + OFFSET
+        ENDIF	
+      ENDDO
+    ENDIF
+  ENDIF
 ENDDO
 
 !*    2. GHG variables:
 !        Interpolate model values to averaging kernel  pressures 
 !        and calculate model equivalent of obs as SUM(pgrg*wak)
 
-JGHG=0
-DO JGEMS=1,NGEMS
-  IF(YDGEMSPROF5(1,JGEMS)%CSPECIES=='GHG') THEN
-    JGHG=JGHG+1
-    IF(LLGHG(JGHG)) THEN
+
+PXGEMS(:,:,:)=0.0_JPRB
+
+DO JGEMS=1,YDGP5%NGEMS
+  IF(YDGP5%GEMS_IGRIB(JGEMS)==KGRIBC) THEN
+
       IF(INPP+1 > KDPP) CALL ABOR1('GHG_AK_TL: KDPP EXCEEDED, GHG')
       INPP=INPP+1
-      ALLOCATE(ZGEMSMODEL(KDLEN,0:NFLEVG))
-      ALLOCATE(ZGEMSMODEL5(KDLEN,0:NFLEVG))
-      ALLOCATE(ZGEMS_AK(KDLEN,IMXKAK+1))
-      DO JLEN=1,ILEN
-        ZGEMSMODEL(JLEN,0)=YDGEMSPROF(JLEN,JGEMS)%MODELPROF(1)*ZMMR2VMRCH4
-        ZGEMSMODEL(JLEN,1:NFLEVG)=YDGEMSPROF(JLEN,JGEMS)%MODELPROF(1:NFLEVG)*ZMMR2VMRCH4
-        ZGEMSMODEL5(JLEN,0)=YDGEMSPROF5(JLEN,JGEMS)%MODELPROF(1)*ZMMR2VMRCH4
-        ZGEMSMODEL5(JLEN,1:NFLEVG)=YDGEMSPROF5(JLEN,JGEMS)%MODELPROF(1:NFLEVG)*ZMMR2VMRCH4
+
+!*    2.1. Preparation (memory allocation)      
+
+      ALLOCATE(ZGEMSMODELF(KFLEVG))
+      ALLOCATE(ZGEMS_Q5(KFLEVG))
+      ALLOCATE(ZWEIGHT(0:KFLEVG))
+      ALLOCATE(ZDP(0:KFLEVG))
+      ALLOCATE(ZGEMSMODELH(0:KFLEVG))
+
+!*    2.3. Preparation (compute the layer weight)      
+
+      DO JLEN=1,KLEN    
+
+        IF (KAK(JLEN,1) > 0 ) THEN 
+
+          ! Preparation (extraction of the data)      
+
+          ZGEMSMODELF(1:KFLEVG)= &
+           & YDGP_TL%GEMS(JLEN,1:KFLEVG,IH,JGEMS)*ZMMR2VMR
+          ZGEMS_Q5(1:KFLEVG)=YDGP5%QF(JLEN,1:KFLEVG,IH)
+
+          ! Delta P 
+
+          ZDP(1:KFLEVG-1) = PRESF5(JLEN,2:KFLEVG) - PRESF5(JLEN,1:KFLEVG-1)
+          ZDP(0) = PRESF5(JLEN,1)
+          ZDP(KFLEVG) = PRESH5(JLEN,KFLEVG) - PRESF5(JLEN,KFLEVG)
+
+          ! 1-Q at half levels (average)
+
+          ZWEIGHT(1:KFLEVG) = 1.0_JPRB - ZGEMS_Q5(1:KFLEVG)
+          ZWEIGHT(1:KFLEVG-1) = 0.5_JPRB * &
+            & (ZWEIGHT(1:KFLEVG-1) + ZWEIGHT(2:KFLEVG))
+          ZWEIGHT(0) = 1.0_JPRB - 0.5_JPRB * ZGEMS_Q5(1) 
+          ZWEIGHT(KFLEVG) = 1.0_JPRB - ZGEMS_Q5(KFLEVG)
+
+          ! Multiplication by delta P and normalisation
+
+          ZWEIGHT(0:KFLEVG) = ZWEIGHT(0:KFLEVG) * ZDP(0:KFLEVG)
+          ZWEIGHT(0:KFLEVG) = ZWEIGHT(0:KFLEVG) / SUM(ZWEIGHT(0:KFLEVG))
+
+          ! Intergration of the weighted model profile 
+
+          ZGEMSMODELH(1:KFLEVG-1) = &
+            & 0.5_JPRB * (ZGEMSMODELF(1:KFLEVG-1) *  ZWAK_MOD(JLEN,1:KFLEVG-1) &
+            &           + ZGEMSMODELF(2:KFLEVG) *  ZWAK_MOD(JLEN,2:KFLEVG))
+          ZGEMSMODELH(0) = 0.5_JPRB * ZGEMSMODELF(1) *  ZWAK_MOD(JLEN,1)
+          ZGEMSMODELH(KFLEVG) = ZGEMSMODELF(KFLEVG) *  ZWAK_MOD(JLEN,KFLEVG)
+
+          PXGEMS(JLEN,1,INPP) = &
+            & SUM(ZGEMSMODELH(0:KFLEVG)*ZWEIGHT(0:KFLEVG))
+
+       ENDIF
+
       ENDDO
 
-      CALL PPPWCTL(KDLEN,1,ILEN,NFLEVG,IMXKAK+1,1,NPPM,ILEVB,&
-       & PRESO,ZLNPRESO,LLBELS,LLBLES,&
-       & PXP,PXPD,ZGEMSMODEL,&
-       & ZGEMS_AK,&
-       & PXP5,PXPD5,ZGEMSMODEL5)  
+!*    2.5. Free memory
 
-      PXGEMS(:,:,:)=0.0_JPRB
-      DO JLEN=1,ILEN     ! loop over observations  (header entries)
-        ZDPSUM = 0.0_JPRB
-        DO IAK=1,IMXKAK
-          ! If the first AK pressure level is the top of the model
-          IF (( IAK == 1) .AND. (ZPRESO(JLEN,IAK) == 0.0_JPRB)) THEN
-            ZDP=ZPRESO(JLEN,IAK+1)
-            ZCOL=ZGEMS_AK(jlen,IAK+1)
-          ! If the first AK pressure level is not the top of the model
-          ELSE 
-            ZDP=ZPRESO(JLEN,IAK+1)-ZPRESO(JLEN,IAK)
-            ZCOL=ZGEMS_AK(jlen,IAK+1)-ZGEMS_AK(jlen,IAK)
-          ENDIF
-          ! Add the partial colunm
-          ZDPSUM = ZDPSUM + PWAK(JLEN,1,IAK) * ZDP * ZRGI
-          PXGEMS(JLEN,1,INPP)=PXGEMS(JLEN,1,INPP) + &
-           &    ZCOL*PWAK(JLEN,1,IAK) 
-        ENDDO
-        ! A priori profile avalailable
-        IF ( MAXVAL(PAPAK(JLEN,1,1:IMXKAK)) > 0.0 ) THEN 
-          ZDPSUM = (ZPRESO(JLEN,IMXKAK+1)-ZPRESO(JLEN,1)) * ZRGI
-        ENDIF
-        PXGEMS(JLEN,1,INPP)=PXGEMS(JLEN,1,INPP) / ZDPSUM 
-      ENDDO
+      DEALLOCATE(ZDP)      
+      DEALLOCATE(ZGEMS_Q5)
+      DEALLOCATE(ZGEMSMODELH)
+      DEALLOCATE(ZGEMSMODELF)
+      DEALLOCATE(ZWEIGHT)
 
-      DEALLOCATE(ZGEMSMODEL,ZGEMS_AK)
-      DEALLOCATE(ZGEMSMODEL5)
-    ENDIF
+
   ENDIF
 ENDDO
 
-DEALLOCATE(ILEVB,LLBELO,LLBELS,LLBLOW,LLBLES,ZLNPRESO)
-DEALLOCATE(ZLNPRESO)
+!*    3. End
+
+DEALLOCATE(ZWAK_MOD)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('GHG_AK_TL',1,ZHOOK_HANDLE)
+
 END SUBROUTINE GHG_AK_TL
+

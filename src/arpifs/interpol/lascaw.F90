@@ -1,7 +1,7 @@
 !option! -O extendreorder
 SUBROUTINE LASCAW(&
  ! --- INPUT -------------------------------------------------
- & YDSL,KPROMB,KDIMK,KST,KPROF,KSLEV,KFLEV,&
+ & YDVSPLIP,YDSL,KPROMB,KDIMK,KST,KPROF,KSLEV,KFLEV,&
  & KFLDN,KSTABUF,KWIS,KHOR,KHVI,&
  & LDSLHD,LDSLHDQUAD,LDSLHD_OLD,LD3DTURB,&
  & LDCOMAD,LDCOMADH,LDCOMADV,KSPLTHOI,&
@@ -10,13 +10,13 @@ SUBROUTINE LASCAW(&
  & PLON,PLAT,PLEV,&
  & PVETAF,PVETAH,KVAUT,&
  & PVCUICO,PVSLD,PVSLDW,KRLEVX,PVRLEVX,&
- & PKAPPA,PKAPPAM,PKAPPAH,&
+ & PKAPPA,PKAPPAT,PKAPPAM,PKAPPAH,&
  & PSTDDISU,PSTDDISV,PSTDDISW,&
  ! --- OUTPUT ------------------------------------------------
- & PDLAT,PDLAMAD,PCLA,PCLASLD,PCLAMAD,&
- & PDLO ,PDLOMAD,PCLO,PCLOSLD,PCLOMAD,&
+ & PDLAT,PDLAMAD,PCLA,PCLASLD,PCLASLT,PCLAMAD,&
+ & PDLO ,PDLOMAD,PCLO,PCLOSLD,PCLOSLT,PCLOMAD,&
  & KL0,KLH0,KLEV,&
- & PDVER,PDVERMAD,PVINTW,PVINTWSLD,PVINTWMAD,PVINTWS,&
+ & PDVER,PDVERMAD,PVINTW,PVINTWSLD,PVINTWSLT,PVINTWMAD,PVINTWS,&
  & PVDERW,PHVW&
  & )  
 
@@ -94,6 +94,7 @@ SUBROUTINE LASCAW(&
 !          PKAPPA  - kappa function ("coefficient of SLHD") based on the
 !                    rescaled horizontal deformation of the flow evaluated
 !                    at instant "t" for the final point F
+!          PKAPPAT - PKAPPA for heat variable
 !          PKAPPAM - horizontal exchange coefficient for momentum in 3D turb. 
 !          PKAPPAH - horizontal exchange coefficient for heat in 3D turb.
 !          PSTDDISU- COMAD correction coefficient based on estimated flow deformation
@@ -111,6 +112,7 @@ SUBROUTINE LASCAW(&
 !          PCLA      - weights for horizontal cubic interpolations in latitude
 !          PCLASLD   - weights for horizontal cubic interpolations in latitude, SLHD case
 !          PCLAMAD   - PCLA, COMAD case
+!          PCLASLT   - weights for horizontal cubic interpolations in latitude, SLHD case on T
 !          PDLO      - distances for horizontal linear interpolations
 !                      in longitude (latitude rows 0, 1, 2, 3)
 !          PDLOMAD   - PDLO, COMAD case
@@ -119,6 +121,8 @@ SUBROUTINE LASCAW(&
 !          PCLOSLD   - weights for horizontal cubic interpolations in
 !                      longitude, SLHD case (latitude rows 1, 2)
 !          PCLOMAD   - PCLO, COMAD case
+!          PCLOSLT   - weights for horizontal cubic interpolations in
+!                      longitude, SLHD case (latitude rows 1, 2) on T
 !          KL0       - index of the four western points
 !                      of the 16 points interpolation grid.
 !          KLH0      - second value of index of the four western points
@@ -130,6 +134,7 @@ SUBROUTINE LASCAW(&
 !          PVINTW    - vertical cubic interpolation weights
 !          PVINTWSLD - vertical cubic interpolation weights, SLHD case
 !          PVINTWMAD - PVINTW, COMAD case
+!          PVINTWSLT - vertical cubic interpolation weights, SLHD case on T
 !          PVINTWS   - Vertical spline interpolation weights.
 !          PVDERW    - weights to compute vertical derivatives necessary for
 !                      Hermite cubic vertical interpolation.
@@ -175,23 +180,27 @@ SUBROUTINE LASCAW(&
 !      G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !      G.Mozdzynski (Aug 2011): support higher order interpolation
 !      G. Mozdzynski (May 2012): further cleaning
+!      F. Vana 13-feb-2014 SLHD weights for heat variables
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      S. Malardel (Nov 2013): COMAD weights for SL interpolations
 ! End Modifications
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
+USE YOMVSPLIP , ONLY : TVSPLIP
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 
 ! arp/ifs dependencies to be solved later.
-USE YOMDYNA  , ONLY : LSLHD    ,LSLHDQUAD
-USE YOMCT0   , ONLY : NPROC
-
-USE EINT_MOD , ONLY : SL_STRUCT,JPDUP,RFVV
+USE YOMDYNA  , ONLY : LSLHD, LSLHDQUAD
+USE YOMDYN   , ONLY : YRDYN
+USE YOMMP0   , ONLY : NPROC
+USE EINT_MOD , ONLY : SL_STRUCT, JPDUP
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TVSPLIP), INTENT(INOUT) :: YDVSPLIP
 TYPE(SL_STRUCT),   INTENT(INOUT) :: YDSL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMB 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDIMK
@@ -217,7 +226,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: P4JP
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PIS2 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSDEPI(YDSL%NDGSAH:YDSL%NDGENH) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLATI(YDSL%NDGSAH:YDSL%NDGENH) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PIPI(YDSL%NDGSAH:YDSL%NDGENH,3)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PIPI(YDSL%NDGSAH:YDSL%NDGENH,3) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLD(YDSL%NDGSAH:YDSL%NDGENH,3) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLDW(3,3,YDSL%NDGSAH:YDSL%NDGENH)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P3DTW(3,3,YDSL%NDGSAH:YDSL%NDGENH)
@@ -232,6 +241,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PVSLD(3,0:KFLEV-KSLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVSLDW(3,3,0:KFLEV-KSLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVRLEVX
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAPPA(KPROMB,KFLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAPPAT(KPROMB,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAPPAM(KPROMB,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAPPAH(KPROMB,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSTDDISU(KPROMB,KFLEV)
@@ -244,10 +254,12 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLASLD(KPROMB,KSLEV:KFLEV+KSLEV-1,3,KDIMK)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLAMAD(KPROMB,KSLEV:KFLEV+KSLEV-1,3,KDIMK)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDLO(KPROMB,KSLEV:KFLEV+KSLEV-1,0:3)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDLOMAD(KPROMB,KSLEV:KFLEV+KSLEV-1,0:3)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLASLT(KPROMB,KSLEV:KFLEV+KSLEV-1,3)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLO(KPROMB,KSLEV:KFLEV+KSLEV-1,3,2,KDIMK)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLOSLD(KPROMB,KSLEV:KFLEV+KSLEV-1,3,2,KDIMK)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLOMAD(KPROMB,KSLEV:KFLEV+KSLEV-1,3,2,KDIMK)
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KL0(KPROMB,KSLEV:KFLEV+KSLEV-1,0:3)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLOSLT(KPROMB,KSLEV:KFLEV+KSLEV-1,3,2)
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KLH0(KPROMB,KSLEV:KFLEV+KSLEV-1,0:3) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KLEV(KPROMB,KSLEV:KFLEV+KSLEV-1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDVER(KPROMB,KSLEV:KFLEV+KSLEV-1)
@@ -255,6 +267,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDVERMAD(KPROMB,KSLEV:KFLEV+KSLEV-1)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTW(KPROMB,KSLEV:KFLEV+KSLEV-1,3) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTWSLD(KPROMB,KSLEV:KFLEV+KSLEV-1,3)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTWMAD(KPROMB,KSLEV:KFLEV+KSLEV-1,3)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTWSLT(KPROMB,KSLEV:KFLEV+KSLEV-1,3)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTWS(KPROMB,KSLEV:KFLEV+KSLEV-1,1:4) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVDERW(KPROMB,KSLEV:KFLEV+KSLEV-1,2*KHVI,2*KHVI) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHVW(KPROMB,KSLEV:KFLEV+KSLEV-1,4*KHVI) 
@@ -272,7 +285,7 @@ REAL(KIND=JPRB) :: PD, ZD2, ZDA, ZDB, ZDC, ZDD,&
  & ZDEN1, ZDEN2, ZDVER, ZFAC, ZLO, ZLO1, ZLO2, ZLO3, ZNUM
 
 REAL(KIND=JPRB) :: ZVETA(0:KFLEV+KSLEV)
-REAL(KIND=JPRB) :: ZKAPPA(KPROMB,0:KFLEV)
+REAL(KIND=JPRB) :: ZKAPPA(KPROMB,0:KFLEV), ZKAPPAT(KPROMB,0:KFLEV) 
 REAL(KIND=JPRB) :: ZKHTURB(KPROMB,0:KFLEV,KDIMK)
 REAL(KIND=JPRB) :: ZSTDDISU(KPROMB,0:KFLEV)
 REAL(KIND=JPRB) :: ZSTDDISV(KPROMB,0:KFLEV)
@@ -323,7 +336,7 @@ FHLO4(PD)=-PD*PD*(1.0_JPRB-PD)
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('LASCAW',0,ZHOOK_HANDLE)
-
+ASSOCIATE(RFVV=>YDVSPLIP%RFVV,LSLHDHEAT=>YRDYN%LSLHDHEAT)
 !     ------------------------------------------------------------------
 
 !*       0.    PRELIMINARY INITIALISATIONS.
@@ -393,12 +406,24 @@ IF ( LLSLHD ) THEN
     ZKAPPA(KST:KPROF,KFLEV)=PKAPPA(KST:KPROF,KFLEV)
     DO JLEV=1,KFLEV-1
       DO JROF=KST,KPROF
-        ZKAPPA(JROF,JLEV)=0.5_JPRB*(PKAPPA(JROF,JLEV)+PKAPPA(JROF,JLEV+1))
+        ZKAPPA(JROF,JLEV)=0.5_JPRB*(ABS(PKAPPA(JROF,JLEV))+ABS(PKAPPA(JROF,JLEV+1)))
+        ZKAPPA(JROF,JLEV)=SIGN(ZKAPPA(JROF,JLEV),PKAPPA(JROF,JLEV+1))
       ENDDO
     ENDDO
+    IF (LSLHDHEAT) THEN
+      ZKAPPAT(KST:KPROF,0)=PKAPPAT(KST:KPROF,1)
+      ZKAPPAT(KST:KPROF,KFLEV)=PKAPPAT(KST:KPROF,KFLEV)
+      DO JLEV=1,KFLEV-1
+        DO JROF=KST,KPROF
+          ZKAPPAT(JROF,JLEV)=0.5_JPRB*(ABS(PKAPPAT(JROF,JLEV))+ABS(PKAPPAT(JROF,JLEV+1)))
+          ZKAPPAT(JROF,JLEV)=SIGN(ZKAPPAT(JROF,JLEV),PKAPPAT(JROF,JLEV+1))
+        ENDDO
+      ENDDO
+    ENDIF
   ELSEIF (KSLEV==1) THEN
     ! copy full level kappa
     ZKAPPA(KST:KPROF,1:KFLEV)=PKAPPA(KST:KPROF,1:KFLEV)
+    IF (LSLHDHEAT) ZKAPPAT(KST:KPROF,1:KFLEV)=PKAPPAT(KST:KPROF,1:KFLEV)
   ENDIF
 ENDIF
 IF ( LL3DTURB ) THEN
@@ -474,6 +499,7 @@ IF (KWIS == 101) THEN
 
     ! * Calculation of linear weights, KL0.
 !CDIR NODEP
+!DIR$ PREFERVECTOR
     DO JROF=KST,KPROF
 
       IJ_ = MOD(JROF+1-KST,JPDUP)+1
@@ -520,6 +546,8 @@ IF (KWIS == 101) THEN
     ! * Mask calculation for on-demand communications:
     IF(NPROC > 1.AND.YDSL%LSLONDEM_ACTIVE)THEN
 !CDIR NODEP
+!DIR$ PREFERVECTOR
+!DIR IVDEP
       DO JROF=KST,KPROF
         YDSL%MASK_SL2(ILO (JROF)-IDIF  )=1
         YDSL%MASK_SL2(ILO (JROF)-IDIF+1)=1
@@ -559,6 +587,7 @@ IF (KWIS == 103 .OR. KWIS == 104 .OR. KWIS == 105) THEN
 
     ! * Calculation of linear weights, KL0, KLH0.
 !CDIR NODEP
+!DIR$ PREFERVECTOR
     DO JROF=KST,KPROF
 
       IJ_ = MOD(JROF+1-KST,JPDUP)+1
@@ -673,6 +702,7 @@ IF (KWIS == 103 .OR. KWIS == 104 .OR. KWIS == 105) THEN
     ! * Mask calculation for on-demand communications:
     IF(NPROC > 1.AND.YDSL%LSLONDEM_ACTIVE)THEN
 !CDIR NODEP
+!DIR$ PREFERVECTOR
       DO JROF=KST,KPROF
         YDSL%MASK_SL2(ILO (JROF)-IDIF  )=1
         YDSL%MASK_SL2(ILO (JROF)-IDIF+1)=1
@@ -693,6 +723,31 @@ IF (KWIS == 103 .OR. KWIS == 104 .OR. KWIS == 105) THEN
       ENDDO
     ENDIF
   ENDDO
+
+
+  IF (LLSLHD.AND.LSLHDHEAT) THEN
+    ! Computes the weights for heat fields affected by SLHD
+    !  all the rest is recomputed once again bellow.
+    LLT_SLHD(4)=.FALSE.
+
+    ! * Calculation of PCLA and PCLASLD:
+    CALL LASCAW_CLA(YDSL,KFLEV,KSLEV,KFLEV+KSLEV-1,&
+     & KPROMB,KST,KPROF,LLT_SLHD,&
+     & IILA,ZZWH,ZZWHMAD,PDLAT,PDLAMAD,ZKAPPAT,ZKHTURB(:,:,1),&
+     & ZSLD1_,ZSLD2_,ZSLD3_,ZSLDW_,Z3DTW_,&
+     & PCLA(:,:,:,1),PCLAMAD(:,:,:,1),PCLASLT(:,:,:))
+
+    ! * Calculation of PCLO and PCLOSLD:
+    CALL LASCAW_CLO(KFLEV,KSLEV,KFLEV+KSLEV-1,&
+     & KPROMB,KST,KPROF,LLT_SLHD,PDLO(:,:,1),PDLOMAD(:,:,1),&
+     & ZKAPPAT,ZKHTURB(:,:,1),&
+     & PCLO(:,:,:,1:1,1),PCLOMAD(:,:,:,1:1,1),PCLOSLT(:,:,:,1:1))
+    CALL LASCAW_CLO(KFLEV,KSLEV,KFLEV+KSLEV-1,&
+     & KPROMB,KST,KPROF,LLT_SLHD,PDLO(:,:,2),PDLOMAD(:,:,2),&
+     & ZKAPPAT,ZKHTURB(:,:,1),&
+     & PCLO(:,:,:,2:2,1),PCLOMAD(:,:,:,2:2,1),PCLOSLT(:,:,:,2:2))
+
+  ENDIF
 
   ! Loop over all horiz. weights for 3Dturb (computing in addition
   !                         two sets with and without SLHD)
@@ -751,8 +806,8 @@ IF (KWIS == 103 .OR. KWIS == 104 .OR. KWIS == 105) THEN
   ! * Calculation of PVINTW and PVINTWSLD:
   CALL LASCAW_VINTW(KSLEV,KFLEV+KSLEV-1,&
    & KPROMB,KFLEV,KSLEV,KST,KPROF,LLCOMADV,LLT_SLHD,KLEV,&
-   & PLEV,PDVER,PDVERMAD,ZSTDDISW,ZKAPPA,ZVETA,ZVCUICO_,ZVSLD_,ZVSLDW_,&
-   & PVINTW,PVINTWMAD,PVINTWSLD)
+   & PLEV,PDVER,PDVERMAD,ZSTDDISW,ZKAPPA,ZKAPPAT,ZVETA,ZVCUICO_,ZVSLD_,ZVSLDW_,&
+   & PVINTW,PVINTWMAD,PVINTWSLD,PVINTWSLT)
 
   IF (KWIS == 104) THEN
     IF (KSLEV == 0) THEN
@@ -831,6 +886,7 @@ IF (KWIS == 201) THEN
 
     ! * Calculation of linear weights, KL0.
 !CDIR NODEP
+!DIR$ PREFERVECTOR
     DO JROF=KST,KPROF
 
       IJ_ = MOD(JROF+1-KST,JPDUP)+1
@@ -855,6 +911,7 @@ IF (KWIS == 201) THEN
     ! * Mask calculation for on-demand communications:
     IF(NPROC > 1.AND.YDSL%LSLONDEM_ACTIVE)THEN
 !CDIR NODEP
+!DIR$ PREFERVECTOR
       DO JROF=KST,KPROF
         YDSL%MASK_SL2(KL0(JROF,JLEV,1)  )=1
         YDSL%MASK_SL2(KL0(JROF,JLEV,1)+1)=1
@@ -881,6 +938,7 @@ IF (KWIS == 203) THEN
 
     ! * Calculation of linear weights, KL0.
 !CDIR NODEP
+!DIR$ PREFERVECTOR
     DO JROF=KST,KPROF
 
       IJ_ = MOD(JROF+1-KST,JPDUP)+1
@@ -974,6 +1032,7 @@ IF (KWIS == 203) THEN
     ! * Mask calculation for on-demand communications:
     IF(NPROC > 1.AND.YDSL%LSLONDEM_ACTIVE)THEN
 !CDIR NODEP
+!DIR$ PREFERVECTOR
       DO JROF=KST,KPROF
         YDSL%MASK_SL2(KL0(JROF,JLEV,0)  )=1
         YDSL%MASK_SL2(KL0(JROF,JLEV,0)+1)=1
@@ -1017,5 +1076,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('LASCAW',1,ZHOOK_HANDLE)
 END SUBROUTINE LASCAW

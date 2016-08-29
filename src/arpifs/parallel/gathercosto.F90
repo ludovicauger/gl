@@ -39,14 +39,15 @@ SUBROUTINE GATHERCOSTO
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      Y.Tremolet    29-May-2008 Print Jo table by bins
 !      A. Geer          22-Nov-2010 Event summary table 
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE PARDIMO  , ONLY : JPXVAR   
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMANCS  , ONLY : RMDI
-USE YOMCT0   , ONLY : NPROC, LSCREEN
-USE YOMMP0   , ONLY : MYPROC
+USE YOMCT0   , ONLY : LSCREEN
+USE YOMMP0   , ONLY : MYPROC, NPROC
 USE MPL_MODULE
 USE YOMCOSJO , ONLY : JOT, NJOTTSZ, NPRTBINS, JPST
 USE YOMCMA   , ONLY : NMXOTP
@@ -58,7 +59,7 @@ REAL(KIND=JPRB) :: ZCOMSEND(NJOTTSZ)
 REAL(KIND=JPRB),ALLOCATABLE :: ZCOMRECV(:)
 
 INTEGER(KIND=JPIM) :: ISZSEND,  IOFF
-INTEGER(KIND=JPIM) :: JROC, JOTP, JCTP, jbin
+INTEGER(KIND=JPIM) :: JROC, JOTP, JCTP, JBIN
 INTEGER(KIND=JPIM) :: IRECVCOUNTS(NPROC)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -86,30 +87,30 @@ ELSE
     
   IOFF=0
   DO JOTP=1,NMXOTP
-    DO JCTP=1,JOT(JOTP)%size
-      DO jbin=1,NPRTBINS
-        ZCOMSEND(IOFF+1:IOFF+JPXVAR)=JOT(JOTP)%jost(JCTP)%cost(:,jbin)
+    DO JCTP=1,JOT(JOTP)%SIZE
+      DO JBIN=1,NPRTBINS
+        ZCOMSEND(IOFF+1:IOFF+JPXVAR)=JOT(JOTP)%JOST(JCTP)%COST(:,JBIN)
         IOFF=IOFF+JPXVAR
-        ZCOMSEND(IOFF+1:IOFF+JPXVAR)=JOT(JOTP)%jost(JCTP)%count(:,jbin)
+        ZCOMSEND(IOFF+1:IOFF+JPXVAR)=JOT(JOTP)%JOST(JCTP)%COUNT(:,JBIN)
         IOFF=IOFF+JPXVAR
-        ZCOMSEND(IOFF+1:IOFF+JPXVAR)=JOT(JOTP)%jost(JCTP)%countall(:,jbin)
+        ZCOMSEND(IOFF+1:IOFF+JPXVAR)=JOT(JOTP)%JOST(JCTP)%COUNTALL(:,JBIN)
         IOFF=IOFF+JPXVAR
-        ZCOMSEND(IOFF+1:IOFF+JPXVAR)=JOT(JOTP)%jost(JCTP)%obimpact(:,jbin)
+        ZCOMSEND(IOFF+1:IOFF+JPXVAR)=JOT(JOTP)%JOST(JCTP)%OBIMPACT(:,JBIN)
         IOFF=IOFF+JPXVAR
       ENDDO
       IF (LSCREEN) THEN
-        DO jbin=1,JPST
-          ZCOMSEND(IOFF+1:IOFF+JPXVAR)=JOT(JOTP)%jost(JCTP)%status(:,jbin)
+        DO JBIN=1,JPST
+          ZCOMSEND(IOFF+1:IOFF+JPXVAR)=JOT(JOTP)%JOST(JCTP)%STATUS(:,JBIN)
           IOFF=IOFF+JPXVAR
         ENDDO
-        DO jbin=1,NODEV1
-          ZCOMSEND(IOFF+1:IOFF+JPXVAR)=JOT(JOTP)%jost(JCTP)%event1(:,jbin)
+        DO JBIN=1,NODEV1
+          ZCOMSEND(IOFF+1:IOFF+JPXVAR)=JOT(JOTP)%JOST(JCTP)%EVENT1(:,JBIN)
           IOFF=IOFF+JPXVAR
         ENDDO
       ENDIF
-      ZCOMSEND(IOFF+1:IOFF+JPXVAR)=JOT(JOTP)%jost(JCTP)%obserr(:)
+      ZCOMSEND(IOFF+1:IOFF+JPXVAR)=JOT(JOTP)%JOST(JCTP)%OBSERR(:)
       IOFF=IOFF+JPXVAR
-      ZCOMSEND(IOFF+1:IOFF+JPXVAR)=JOT(JOTP)%jost(JCTP)%bgerr(:)
+      ZCOMSEND(IOFF+1:IOFF+JPXVAR)=JOT(JOTP)%JOST(JCTP)%BGERR(:)
       IOFF=IOFF+JPXVAR
     ENDDO
   ENDDO
@@ -132,41 +133,41 @@ ELSE
       IF(JROC /= MYPROC ) THEN
         CALL GSTATS(1826,0)
         DO JOTP=1,NMXOTP
-          DO JCTP=1,JOT(JOTP)%size
-            DO jbin=1,NPRTBINS
-              JOT(JOTP)%jost(JCTP)%cost(:,jbin)  = &
-               & JOT(JOTP)%jost(JCTP)%cost(:,jbin) + ZCOMRECV(IOFF+1:IOFF+JPXVAR)
+          DO JCTP=1,JOT(JOTP)%SIZE
+            DO JBIN=1,NPRTBINS
+              JOT(JOTP)%JOST(JCTP)%COST(:,JBIN)  = &
+               & JOT(JOTP)%JOST(JCTP)%COST(:,JBIN) + ZCOMRECV(IOFF+1:IOFF+JPXVAR)
               IOFF=IOFF+JPXVAR
-              JOT(JOTP)%jost(JCTP)%count(:,jbin) = &
-               & JOT(JOTP)%jost(JCTP)%count(:,jbin) + ZCOMRECV(IOFF+1:IOFF+JPXVAR)
+              JOT(JOTP)%JOST(JCTP)%COUNT(:,JBIN) = &
+               & JOT(JOTP)%JOST(JCTP)%COUNT(:,JBIN) + ZCOMRECV(IOFF+1:IOFF+JPXVAR)
               IOFF=IOFF+JPXVAR
-              JOT(JOTP)%jost(JCTP)%countall(:,jbin) = &
-               & JOT(JOTP)%jost(JCTP)%countall(:,jbin) + ZCOMRECV(IOFF+1:IOFF+JPXVAR)
+              JOT(JOTP)%JOST(JCTP)%COUNTALL(:,JBIN) = &
+               & JOT(JOTP)%JOST(JCTP)%COUNTALL(:,JBIN) + ZCOMRECV(IOFF+1:IOFF+JPXVAR)
               IOFF=IOFF+JPXVAR
-              JOT(JOTP)%jost(JCTP)%obimpact(:,jbin) = &
-               & JOT(JOTP)%jost(JCTP)%obimpact(:,jbin) + ZCOMRECV(IOFF+1:IOFF+JPXVAR)  
+              JOT(JOTP)%JOST(JCTP)%OBIMPACT(:,JBIN) = &
+               & JOT(JOTP)%JOST(JCTP)%OBIMPACT(:,JBIN) + ZCOMRECV(IOFF+1:IOFF+JPXVAR)  
               IOFF=IOFF+JPXVAR
             ENDDO
             IF (LSCREEN) THEN
-              DO jbin=1,JPST
-                JOT(JOTP)%jost(JCTP)%status(:,jbin) = &
-                 & JOT(JOTP)%jost(JCTP)%status(:,jbin) + ZCOMRECV(IOFF+1:IOFF+JPXVAR)
+              DO JBIN=1,JPST
+                JOT(JOTP)%JOST(JCTP)%STATUS(:,JBIN) = &
+                 & JOT(JOTP)%JOST(JCTP)%STATUS(:,JBIN) + ZCOMRECV(IOFF+1:IOFF+JPXVAR)
                 IOFF=IOFF+JPXVAR
               ENDDO
-              DO jbin=1,NODEV1
-                JOT(JOTP)%jost(JCTP)%event1(:,jbin) = &
-                 & JOT(JOTP)%jost(JCTP)%event1(:,jbin) + ZCOMRECV(IOFF+1:IOFF+JPXVAR)
+              DO JBIN=1,NODEV1
+                JOT(JOTP)%JOST(JCTP)%EVENT1(:,JBIN) = &
+                 & JOT(JOTP)%JOST(JCTP)%EVENT1(:,JBIN) + ZCOMRECV(IOFF+1:IOFF+JPXVAR)
                 IOFF=IOFF+JPXVAR
               ENDDO
             ENDIF
-            JOT(JOTP)%jost(JCTP)%obserr(:) = &
-             & JOT(JOTP)%jost(JCTP)%obserr(:) + ZCOMRECV(IOFF+1:IOFF+JPXVAR)
+            JOT(JOTP)%JOST(JCTP)%OBSERR(:) = &
+             & JOT(JOTP)%JOST(JCTP)%OBSERR(:) + ZCOMRECV(IOFF+1:IOFF+JPXVAR)
             IOFF=IOFF+JPXVAR
             WHERE(ZCOMRECV(IOFF+1:IOFF+JPXVAR) == RMDI)
-               JOT(JOTP)%jost(JCTP)%bgerr(:) = RMDI
+               JOT(JOTP)%JOST(JCTP)%BGERR(:) = RMDI
             ELSEWHERE
-               JOT(JOTP)%jost(JCTP)%bgerr(:) = &
-             &   JOT(JOTP)%jost(JCTP)%bgerr(:) + ZCOMRECV(IOFF+1:IOFF+JPXVAR)
+               JOT(JOTP)%JOST(JCTP)%BGERR(:) = &
+             &   JOT(JOTP)%JOST(JCTP)%BGERR(:) + ZCOMRECV(IOFF+1:IOFF+JPXVAR)
             ENDWHERE
             IOFF=IOFF+JPXVAR
           ENDDO

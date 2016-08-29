@@ -8,6 +8,7 @@ SUBROUTINE SRFCOTWO(KIDIA,KFDIA,KLON,KLEVS,KTILES,&
  & PWSOIL,PTSOIL,&
  & PMSN,PDSN, &
  & PANTI,PAGTI,PRDTI,&
+ & YDCST,YDVEG,YDSOIL,YDAGS,&
  & PANDAYVT,PANFMVT,&
  & PAG,PRD,PAN,PRSOIL_STR,PRECO,PCO2FLUX,&
  & PDHCO2S)
@@ -36,16 +37,16 @@ SUBROUTINE SRFCOTWO(KIDIA,KFDIA,KLON,KLEVS,KTILES,&
 !     *KIDIA*        START POINT
 !     *KFDIA*        END POINT
 !     *KLON*         NUMBER OF GRID POINTS PER PACKET
-!     *KTILES*       NUMBER OF TILES (I.E. SUBGRID AREAS WITH DIFFERENT
+!     *KTILES*       NUMBER OF TILES (I.E. SUBGRID AREAS WITH DIFFERENT 
 !                    OF SURFACE BOUNDARY CONDITION)
-!     *KVTTL*        CROSS-REFERENCE BETWEEN TILES AND VEGETATION TYPES
+!     *KVTTL*        CROSS-REFERENCE BETWEEN TILES AND VEGETATION TYPES 
 
 !     INPUT PARAMETERS (REAL):
 
 !     *PTSTEP*       TIMESTEP
 !     *PTLEV*         TEMPERATURE AT T-1                            K
-!     *PQLEV*         SPECIFIC HUMIDITY AT T-1                      KG/KG
-!     *PAPHMS*       PRESSURE AT T-1                                PA
+!     *PQLEV*         SPECIFIC HUMIDITY AT T-1                      KG/KG 
+!     *PAPHMS*       PRESSURE AT T-1				   PA
 !     *PCVT*         VEGETATION TYPE FRACTION                    (0-1)
 !            1: LOW  : 0-1
 !            2: HIGH : 0-1
@@ -58,7 +59,7 @@ SUBROUTINE SRFCOTWO(KIDIA,KFDIA,KLON,KLEVS,KTILES,&
 !            4 : DRY SNOW-FREE LOW-VEG  8 : BARE SOIL
 !     *PLAIVT*       LEAF AREA INDEX                                (-)
 !     *PWSOIL*       SOIL MOISTURE OF LAYER X (SEE CALL FROM VDFMAIN)
-!     *PTSOIL*       SOIL TEMPERATURE OF LAYER X (SEE CALL FROM VDFMAIN)
+!     *PTSOIL*       SOIL TEMPERATURE OF LAYER X (SEE CALL FROM VDFMAIN) 
 
 !     *PMSN*         SNOW MASS (per unit area)                 KG/M**2
 !     *PDSN*         SNOW DENSITY                              KG/M**3
@@ -86,7 +87,7 @@ SUBROUTINE SRFCOTWO(KIDIA,KFDIA,KLON,KLEVS,KTILES,&
 
 !     *PCO2FLUX*     CO2 FLUX                                  KG_CO2/M2/S
 
-!     *PDHCO2S*      Diagnostic array for CO2 (see module yomcdh)
+!     *PDHCO2S*      Diagnostic array for CO2 (see module yomcdh) 
 !                      (kgCO2 m-2 s-1 for fluxes)
 
 
@@ -97,29 +98,28 @@ SUBROUTINE SRFCOTWO(KIDIA,KFDIA,KLON,KLEVS,KTILES,&
 
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOS_CST   ,ONLY : RD, RETV, RTT
-USE YOS_VEG   ,ONLY : NVTILES ,RVROOTSA
-USE YOS_SOIL  ,ONLY : RWCAP, RWPWP, RWCAPM, LEVGEN
-USE YOS_AGS   ,ONLY : RQ10,RVR0VT
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOS_CST  , ONLY : TCST
+USE YOS_VEG  , ONLY : TVEG
+USE YOS_SOIL , ONLY : TSOIL
+USE YOS_AGS  , ONLY : TAGS
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
-INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEVS
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSOTY(:)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSOTY(:) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTILES
-INTEGER(KIND=JPIM),INTENT(IN)    :: KVTTL(:)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSTEP
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTMLEV(:)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PQMLEV(:)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHMS(:)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KVTTL(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSTEP 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTMLEV(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQMLEV(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHMS(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVT(:,:)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PFRTI(:,:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFRTI(:,:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAIVT(:,:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWSOIL(:,:)
 
@@ -131,6 +131,10 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PANTI(:,:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAGTI(:,:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDTI(:,:)
 
+TYPE(TCST)        ,INTENT(IN)    :: YDCST
+TYPE(TVEG)        ,INTENT(IN)    :: YDVEG
+TYPE(TSOIL)       ,INTENT(IN)    :: YDSOIL
+TYPE(TAGS)        ,INTENT(IN)    :: YDAGS
 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PANDAYVT(:,:)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PANFMVT(:,:)
@@ -153,49 +157,49 @@ REAL(KIND=JPRB) ::ZRWCAP
 
 INTEGER(KIND=JPIM) :: JL, JTILE, JVT, JS, JK ,IVT
 REAL(KIND=JPRB)    :: ZRHO,ZCVS
-REAL(KIND=JPRB)    :: ZAGVT(KLON,NVTILES),ZRDVT(KLON,NVTILES),&
- &                    ZANVT(KLON,NVTILES),ZRSOIL_STRVT(KLON,NVTILES),&
- &                    ZRECOVT(KLON,NVTILES),ZCO2FLUXVT(KLON,NVTILES)
+REAL(KIND=JPRB)    :: ZAGVT(KLON,YDVEG%NVTILES),ZRDVT(KLON,YDVEG%NVTILES),&
+ &                    ZANVT(KLON,YDVEG%NVTILES),ZRSOIL_STRVT(KLON,YDVEG%NVTILES),&
+ &                    ZRECOVT(KLON,YDVEG%NVTILES),ZCO2FLUXVT(KLON,YDVEG%NVTILES)
 REAL(KIND=JPRB)    :: ZTSOIL,ZWSOIL,ZRSWC,ZS
-REAL(KIND=JPRB)    :: ZSNDEP(KLON)
+REAL(KIND=JPRB)    :: ZSNDEP(KLON) 
 REAL(KIND=JPRB)    :: ZFSN(KLON)
 REAL(KIND=JPRB)    :: ZOMEGASN(KLON)
 REAL(KIND=JPRB)    :: ZFITAUSN(KLON)
 
 REAL(KIND=JPRB)    :: ZBARE(KLON)
-REAL(KIND=JPRB)    :: ZRQ10
+REAL(KIND=JPRB)    :: ZRQ10 
 REAL(KIND=JPRB)    :: ZEPSR  !limit value for ZRQ10 when temperature is very high (>56deg)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+ 
 
-
-!  ZTSOIL  = 2nd soil layer temperature (degrees C)
+!  ZTSOIL  = 2nd soil layer temperature (degrees C) 
 !  ZWSOIL  = 2nd soil layer mooisture (m3 m-3)
 !  ZRSWC   = relative soil water content used in respiration parameterization
 !  ZS      = soil moist stress function used in respiration parameterization
 
 
 ! It is assumed that wet leaves assimilate CO2 in the same way as dry leaves.
-! Stomata are mostly located at the bottom side of leaves, so they are assumed
-! not to be influenced by the interception water.
+! Stomata are mostly located at the bottom side of leaves, so they are assumed 
+! not to be influenced by the interception water. 
 ! Therefore, to get the grid box averaged Ag, Rd and An, the tiled values must
-! not be multiplied by the tile fraction (PFRTI = (1-Ci)(1-Csn)*PCVT) but by
+! not be multiplied by the tile fraction (PFRTI = (1-Ci)(1-Csn)*PCVT) but by 
 ! (1-Csn)*PCVT. Since there is only one shaded snow tile, this needs special
-! treatment too.
+! treatment too. 
 ! For convenience, first Ag, Rd and An are derived per vegetation type. From
-! those values the grid box averages are calculated.
+! those values the grid box averages are calculated. 
 
 
-!*         1.1     Ag, Rd AND An PER VEGETATION TYPE
+!*         1.1     Ag, Rd AND An PER VEGETATION TYPE 
 !                  ---------------------------------
 
 ! For interactive vegetation, assimilation from the shaded snow tile needs to be
-! addresses to the corresponding vegetation type.
+! addresses to the corresponding vegetation type. 
 ! For "tiled" output validation, it is also more convenient to work with values
 ! per vegetation type than values per tile.
 
-! The shaded snow tile only contains the dominant high vegetation type. The
-! assimilation of the snow-covered part of the non-dominant high vegetation
+! The shaded snow tile only contains the dominant high vegetation type. The 
+! assimilation of the snow-covered part of the non-dominant high vegetation 
 ! types is assumed to be zero.
 
 ! ASSIMILATION DIAGRAM, valid for Agross, Rdark and Anet NOT normalised to the
@@ -206,25 +210,30 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !|               |           |       |             |                           |
 !|  Vegetation   | Intercep. | Snow  | Uncov. part | Corrected assimilation    |
 !|_______________|___________|_______|_____________|___________________________|
-!|               |           |       |             |                           |
+!|               |           |       |             |  	                       |
 !| low           |   Aun     | Asn=0 |     Aun     |    (1-Csn)*Aun            |
 !|_______________|___________|_______|_____________|___________________________|
-!|               |           |       |             |                           |
+!|               |           |       |             |  	                       |
 !| dominant high |   Aun     |  Asn  |     Aun     | Csn*Asn+(1-Csn)*Aun       |
 !|               |           |       |             |                           |
 !|               |           |       |             |                           |
-!|_______________|___________|_______|_____________|___________________________|
-!|               |           |       |             |                           |
+!|_______________|___________|_______|_____________|___________________________| 
+!|               |           |       |             |  	                       |
 !| not dom. high |   Aun     | Asn=0 |     Aun     |    (1-Csn)*Aun            |
 !|_______________|___________|_______|_____________|___________________________|
 
-! Asn is the assimilation from the shaded snow tile. Aun is the assimilation
+! Asn is the assimilation from the shaded snow tile. Aun is the assimilation 
 ! from the vegetation tiles.
 ! Csn can either be derived from the exposed or shaded snow tile. If no
-! vegetation is present at all, there is no CO2 assimilation. In that case, Csn
+! vegetation is present at all, there is no CO2 assimilation. In that case, Csn 
 ! doesn't play a role and is set to 0.Here, the
 ! shaded snow tile is used.
 IF (LHOOK) CALL DR_HOOK('SRFCOTWO_MOD:SRFCOTWO',0,ZHOOK_HANDLE)
+ASSOCIATE(RQ10=>YDAGS%RQ10, RVR0VT=>YDAGS%RVR0VT, &
+ & RD=>YDCST%RD, RETV=>YDCST%RETV, RTT=>YDCST%RTT, &
+ & LEVGEN=>YDSOIL%LEVGEN, RWCAP=>YDSOIL%RWCAP, RWCAPM=>YDSOIL%RWCAPM, &
+ & RWPWP=>YDSOIL%RWPWP, &
+ & NVTILES=>YDVEG%NVTILES, RVROOTSA=>YDVEG%RVROOTSA)
 
 ! initialization of local variables
 
@@ -249,16 +258,16 @@ IF (LHOOK) CALL DR_HOOK('SRFCOTWO_MOD:SRFCOTWO',0,ZHOOK_HANDLE)
     ZS=0._JPRB
     ZRQ10=2.0_JPRB
 
-ZEPSR=0.0001_JPRB !limit value for ZRQ10 when soil temperature is above 56deg
+ZEPSR=0.0001_JPRB !limit value for ZRQ10 when soil temperature is above 56deg 
 
 
 ! End initialization
 
 DO JL=KIDIA,KFDIA
    ZBARE(JL)=1._JPRB-PCVT(JL,KVTTL(4))-PCVT(JL,KVTTL(6))
-   ! Csn if there is some vegetation
+   ! Csn if there is some vegetation  
    ! high veg
-   IF (PCVT(JL,KVTTL(6)) .GT. 0._JPRB) THEN
+   IF (PCVT(JL,KVTTL(6)) .GT. 0._JPRB) THEN 
       ZCVS=PFRTI(JL,7)/PCVT(JL,KVTTL(6))
    ! low veg
    ELSEIF  (PCVT(JL,KVTTL(4)) .GT. 0._JPRB) THEN
@@ -275,7 +284,7 @@ DO JL=KIDIA,KFDIA
    IF (PCVT(JL,KVTTL(4)) == 0._JPRB) THEN
       ZAGVT(JL,KVTTL(4))=0._JPRB
       ZRDVT(JL,KVTTL(4))=0._JPRB
-      ZANVT(JL,KVTTL(4))=0._JPRB
+      ZANVT(JL,KVTTL(4))=0._JPRB      
    ELSE
       ZAGVT(JL,KVTTL(4))=(1._JPRB-ZCVS)*PAGTI(JL,4)
       ZAGVT(JL,KVTTL(4))=MAX(ZAGVT(JL,KVTTL(4)),0.0_JPRB)
@@ -291,21 +300,21 @@ DO JL=KIDIA,KFDIA
       ZAGVT(JL,KVTTL(6))=MAX(ZAGVT(JL,KVTTL(6)),0.0_JPRB)
       ZRDVT(JL,KVTTL(6))=ZCVS*PRDTI(JL,7)+(1._JPRB-ZCVS)*PRDTI(JL,6)
       ZANVT(JL,KVTTL(6))=ZCVS*PANTI(JL,7)+(1._JPRB-ZCVS)*PANTI(JL,6)
-   ELSE
+   ELSE 
       ZAGVT(JL,KVTTL(6))=0._JPRB
       ZRDVT(JL,KVTTL(6))=0._JPRB
-      ZANVT(JL,KVTTL(6))=0._JPRB
+      ZANVT(JL,KVTTL(6))=0._JPRB  
    ENDIF
 
 ENDDO
 
-!*         1.2     RESPIRATION PER VEGETATION TYPE
+!*         1.2     RESPIRATION PER VEGETATION TYPE 
 !                  -----------------------------------------
 
 !Introducing the Soil moisture effect on Reco through a scaling factor
 !after Alberget et al. 2010 Biogeosciences
 ! ZFWCO2=wg/wfc
-DO JL=KIDIA,KFDIA
+DO JL=KIDIA,KFDIA  
     ZWROOT(JL)=0._JPRB
   DO JTILE=1,KTILES
     DO JK=1,KLEVS
@@ -321,10 +330,10 @@ DO JL=KIDIA,KFDIA
   ZFWCO2(JL)=MIN(1.0_JPRB,(ZWROOT(JL)*ZRWCAP))
 ENDDO
 
-! Reco is the sum of Rd and Rsoil_str. Rsoil_str is calculated via a Q10
+! Reco is the sum of Rd and Rsoil_str. Rsoil_str is calculated via a Q10 
 ! function for each vegetation type in each grid box.
 ! The reference respiration R0 is calculated via the respiration
-! calibration (outside the model code: multi-annual accumulated net assimilation
+! calibration (outside the model code: multi-annual accumulated net assimilation 
 ! equals Rsoil_str + "harvest").
 ! The temperature is from the second soil layer.
 
@@ -341,7 +350,7 @@ DO JL=KIDIA,KFDIA
 
    ZBARE(JL)=1._JPRB-PCVT(JL,KVTTL(4))-PCVT(JL,KVTTL(6))
 
-   IF (PCVT(JL,KVTTL(6)) .GT. 0._JPRB) THEN
+   IF (PCVT(JL,KVTTL(6)) .GT. 0._JPRB) THEN 
       ZCVS=PFRTI(JL,7)/PCVT(JL,KVTTL(6))
    ! low veg
    ELSEIF  (PCVT(JL,KVTTL(4)) .GT. 0._JPRB) THEN
@@ -360,7 +369,7 @@ ZSNDEP(JL)=MAX(ZSNDEP(JL),0._JPRB)
 !FSN=1-fsn*(1-exp(ws*z))
 !z=snow depth, ws=snow attenuation factor=2 10^4*(1-Fi*tau)*Dco2*rho(Mco2,STP)
 !Fi=snow porosity = 1-snd/973 , tau=tortuosity=Fi^(1/3) , Dco2= 0.1381 10^-4 m2/s Co2 diffusivity in the air
-!rho(Mco2,STP)= 44.613 molecular density of CO2 at STP, T0 standard temperature = 273.16K,
+!rho(Mco2,STP)= 44.613 molecular density of CO2 at STP, T0 standard temperature = 273.16K, 
 ! ==> ws= 12.322*(1-Fi*tau)
 
 !ZFITAUSN(JL)=(1._JPRB-PDSN(JL)/973._JPRB)**1.3333_JPRB
@@ -371,14 +380,14 @@ ZSNDEP(JL)=MAX(ZSNDEP(JL),0._JPRB)
 ZFSN(JL)=1._JPRB-ZCVS*(1._JPRB-exp(-2._JPRB*ZSNDEP(JL)))
 
 !For respiration Q10 is computed after (McGuire et al., Global Biochemical cycles vol6 n 2, 101-124, June 1992)
-! to take into account Q10 temperature dependency esspecially for low values
+! to take into account Q10 temperature dependency esspecially for low values  
 ZRQ10=2.5665_JPRB-0.05308_JPRB*ZTSOIL+0.00238_JPRB*ZTSOIL*ZTSOIL-0.00004_JPRB*ZTSOIL*ZTSOIL*ZTSOIL
 !ZRQ10=RQ10 previously fixed to 2.
 ZRQ10=MAX(ZRQ10,ZEPSR)
 
 
   DO JVT=1,NVTILES
-! ! For low temperature season respiration should be lower (Q10 higher) (McDowell et al.Tree Physiology 20, 2000)
+! ! For low temperature season respiration should be lower (Q10 higher) (McDowell et al.Tree Physiology 20, 2000) 
 
 !  correspondancy between tiles and high/low types
      IF  (JVT  ==  1 ) THEN
@@ -392,12 +401,12 @@ ZRQ10=MAX(ZRQ10,ZEPSR)
     ZRSOIL_STRVT(JL,JVT)=ZFWCO2(JL)*RVR0VT(KVEG(JL,IVT))*ZRQ10**(0.1_JPRB*(ZTSOIL-25._JPRB))
 
     ZRSOIL_STRVT(JL,JVT)=ZFSN(JL)*ZRSOIL_STRVT(JL,JVT)
-
+ 
     ZRECOVT(JL,JVT)=ZRDVT(JL,JVT)+ZRSOIL_STRVT(JL,JVT)
   ENDDO
 ENDDO
 
-!*         1.3     NET CO2-FLUX PER VEGETATION TYPE
+!*         1.3     NET CO2-FLUX PER VEGETATION TYPE 
 !                  --------------------------------
 
 ! The net CO2 flux is the sum of Ag and Reco
@@ -408,7 +417,7 @@ DO JL=KIDIA,KFDIA
 ENDDO
 
 
-!*         2.1     GRID AVERAGED VALUES
+!*         2.1     GRID AVERAGED VALUES 
 !                  --------------------
 
 PAG(KIDIA:KFDIA)=0._JPRB
@@ -421,7 +430,7 @@ DO JL=KIDIA,KFDIA
   DO JVT=1,NVTILES
 !sign changed to ECMWF convention (CO2 flux positif downward)
     PAG(JL)=PAG(JL)+PCVT(JL,JVT)*ZAGVT(JL,JVT)
-    PRD(JL)=PRD(JL)+PCVT(JL,JVT)*ZRDVT(JL,JVT)*(-1._JPRB)
+    PRD(JL)=PRD(JL)+PCVT(JL,JVT)*ZRDVT(JL,JVT)*(-1._JPRB)     
     PAN(JL)=PAN(JL)+PCVT(JL,JVT)*ZANVT(JL,JVT)
     PRSOIL_STR(JL)=PRSOIL_STR(JL)+PCVT(JL,JVT)*ZRSOIL_STRVT(JL,JVT)*(-1._JPRB)
     PRECO(JL)=PRECO(JL)+PCVT(JL,JVT)*ZRECOVT(JL,JVT)*(-1._JPRB)
@@ -441,7 +450,7 @@ DO JL=KIDIA,KFDIA
     ! not normalised to grid square
 !sign changed to ECMWF convention (CO2 flux positif downward)
 
-    PDHCO2S(JL,JVT,1)=ZAGVT(JL,JVT)
+    PDHCO2S(JL,JVT,1)=ZAGVT(JL,JVT) 
     PDHCO2S(JL,JVT,2)=ZRDVT(JL,JVT)*(-1._JPRB)
     PDHCO2S(JL,JVT,3)=ZANVT(JL,JVT)
     PDHCO2S(JL,JVT,4)=ZRSOIL_STRVT(JL,JVT)*(-1._JPRB)
@@ -464,6 +473,7 @@ DO JL=KIDIA,KFDIA
   ENDDO
 ENDDO
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SRFCOTWO_MOD:SRFCOTWO',1,ZHOOK_HANDLE)
 END SUBROUTINE SRFCOTWO
 END MODULE SRFCOTWO_MOD

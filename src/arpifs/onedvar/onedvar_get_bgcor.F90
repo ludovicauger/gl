@@ -1,4 +1,4 @@
-subroutine onedvar_get_bgcor (knproc, kmyproc, kerror, kfile_id)
+SUBROUTINE ONEDVAR_GET_BGCOR(YDDIMV,KNPROC, KMYPROC, KERROR, KFILE_ID)
     
 !**** Read background error correlation matrices for T, and q from files for 
 !     1D-Var in clouds/precipitation for SSM/I radiances 
@@ -16,81 +16,84 @@ subroutine onedvar_get_bgcor (knproc, kmyproc, kerror, kfile_id)
 !**** Modules
 
 !* kind     
-use parkind1  , only: jpim, jprb
-use yomhook   , only: lhook, dr_hook
+USE YOMDIMV  , ONLY : TDIMV
+USE PARKIND1  , ONLY: JPIM, JPRB
+USE YOMHOOK   , ONLY: LHOOK, DR_HOOK
 
 !* ifs
-use yomdimv   , only: nflevg            
-use yomonedvar, only: rcor_t, rcor_q
+USE YOMONEDVAR, ONLY: RCOR_T, RCOR_Q
    
-implicit none      
+IMPLICIT NONE      
 
-integer (kind=jpim), intent ( in) :: kmyproc
-integer (kind=jpim), intent ( in) :: knproc
-integer (kind=jpim), intent ( in) :: kfile_id
-integer (kind=jpim), intent (out) :: kerror
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
+INTEGER (KIND=JPIM), INTENT ( IN) :: KMYPROC
+INTEGER (KIND=JPIM), INTENT ( IN) :: KNPROC
+INTEGER (KIND=JPIM), INTENT ( IN) :: KFILE_ID
+INTEGER (KIND=JPIM), INTENT (OUT) :: KERROR
 
-integer (kind=jpim) :: ilev, i_lev, j_lev, i_dum, j_dum
-Logical             :: llexistence
-real (kind=jprb)    :: zhook_handle
-character (len=2)   :: clflevg
+INTEGER (KIND=JPIM) :: ILEV, I_LEV, J_LEV, I_DUM, J_DUM
+LOGICAL             :: LLEXISTENCE
+REAL (KIND=JPRB)    :: ZHOOK_HANDLE
+CHARACTER (LEN=2)   :: CLFLEVG
 
 #include "abor1.intfb.h"  
 
-if (lhook) call dr_hook ('ONEDVAR_GET_BGCOR',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK ('ONEDVAR_GET_BGCOR',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG)
 
 !if (kmyproc == kioproc ) then
-    allocate (rcor_t (nflevg,nflevg))
-    allocate (rcor_q (nflevg,nflevg))
+    ALLOCATE (RCOR_T (NFLEVG,NFLEVG))
+    ALLOCATE (RCOR_Q (NFLEVG,NFLEVG))
 
-    write (clflevg, "(i2)") nflevg
+    WRITE (CLFLEVG, "(i2)") NFLEVG
    
-    kerror = 0
+    KERROR = 0
 
-    rcor_t (:,:) = 0.0_JPRB
-    rcor_q (:,:) = 0.0_JPRB
+    RCOR_T (:,:) = 0.0_JPRB
+    RCOR_Q (:,:) = 0.0_JPRB
    
 !* read BG-error correlations
-    inquire (FILE = 'cor_t_norm' // clflevg // '.dat', EXIST = llexistence)
-    if (.not. llexistence) then 
-       call abor1 ('ONEDVAR_GET_BGCOR: T - BG-error correlation file not found.')
-       kerror = 1
-    else
-       open (kfile_id, file = 'cor_t_norm' // clflevg // '.dat', form = 'formatted')
-       read (kfile_id,*) ilev
-       if (ilev /= nflevg) then 
-           call abor1 ('ONEDVAR_GET_BGCOR: T - BG-error No. of levels wrong.')
-           kerror = 1
-       else 
-           do i_lev = 1, nflevg
-              do j_lev = 1, nflevg
-                 read (kfile_id,*) i_dum, j_dum, rcor_t (i_lev,j_lev)
-              enddo
-           enddo
-       endif
-       close (kfile_id)
-    endif
+    INQUIRE (FILE = 'cor_t_norm' // CLFLEVG // '.dat', EXIST = LLEXISTENCE)
+    IF (.NOT. LLEXISTENCE) THEN 
+       CALL ABOR1 ('ONEDVAR_GET_BGCOR: T - BG-error correlation file not found.')
+       KERROR = 1
+    ELSE
+       OPEN (KFILE_ID, FILE = 'cor_t_norm' // CLFLEVG // '.dat', FORM = 'formatted')
+       READ (KFILE_ID,*) ILEV
+       IF (ILEV /= NFLEVG) THEN 
+           CALL ABOR1 ('ONEDVAR_GET_BGCOR: T - BG-error No. of levels wrong.')
+           KERROR = 1
+       ELSE 
+           DO I_LEV = 1, NFLEVG
+              DO J_LEV = 1, NFLEVG
+                 READ (KFILE_ID,*) I_DUM, J_DUM, RCOR_T (I_LEV,J_LEV)
+              ENDDO
+           ENDDO
+       ENDIF
+       CLOSE (KFILE_ID)
+    ENDIF
 
-    inquire (FILE = 'cor_q_norm' // clflevg // '.dat', EXIST = llexistence)
-    if (.not. llexistence) then 
-       call abor1 ('ONEDVAR_GET_BGCOR: Q - BG-error correlation file not found.')
-       kerror = 1
-    else
-       open (kfile_id, file = 'cor_q_norm' // clflevg // '.dat', form = 'formatted')
-       read (kfile_id,*) ilev
-       if (ilev /= nflevg) then 
-           call abor1 ('ONEDVAR_GET_BGCOR: Q - BG-error No. of levels wrong.')
-           kerror = 1
-       else 
-           do i_lev = 1, nflevg
-              do j_lev = 1, nflevg
-                 read (kfile_id,*) i_dum, j_dum, rcor_q (i_lev,j_lev)
-              enddo
-           enddo
-       endif
-       close (kfile_id)
-    endif
+    INQUIRE (FILE = 'cor_q_norm' // CLFLEVG // '.dat', EXIST = LLEXISTENCE)
+    IF (.NOT. LLEXISTENCE) THEN 
+       CALL ABOR1 ('ONEDVAR_GET_BGCOR: Q - BG-error correlation file not found.')
+       KERROR = 1
+    ELSE
+       OPEN (KFILE_ID, FILE = 'cor_q_norm' // CLFLEVG // '.dat', FORM = 'formatted')
+       READ (KFILE_ID,*) ILEV
+       IF (ILEV /= NFLEVG) THEN 
+           CALL ABOR1 ('ONEDVAR_GET_BGCOR: Q - BG-error No. of levels wrong.')
+           KERROR = 1
+       ELSE 
+           DO I_LEV = 1, NFLEVG
+              DO J_LEV = 1, NFLEVG
+                 READ (KFILE_ID,*) I_DUM, J_DUM, RCOR_Q (I_LEV,J_LEV)
+              ENDDO
+           ENDDO
+       ENDIF
+       CLOSE (KFILE_ID)
+    ENDIF
 !endif
 
-if (lhook) call dr_hook ('ONEDVAR_GET_BGCOR',1,zhook_handle)
-end subroutine onedvar_get_bgcor
+END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK ('ONEDVAR_GET_BGCOR',1,ZHOOK_HANDLE)
+END SUBROUTINE ONEDVAR_GET_BGCOR

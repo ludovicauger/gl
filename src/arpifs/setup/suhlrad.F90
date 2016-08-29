@@ -1,7 +1,7 @@
 ! Library:phys $Id$
 
 !options xopt(noeval)
-subroutine suhlrad
+SUBROUTINE SUHLRAD
 
 !     Purpose:
 !     --------
@@ -73,13 +73,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     Declaration of working variables
 
 
-REAL(KIND=JPRB) :: zgravi,zpref,zincr,zx,zco2
+REAL(KIND=JPRB) :: ZGRAVI,ZPREF,ZINCR,ZX,ZCO2
 
-INTEGER(KIND=JPIM), PARAMETER :: jptabm = 5000
-INTEGER(KIND=JPIM) :: j
+INTEGER(KIND=JPIM), PARAMETER :: JPTABM = 5000
+INTEGER(KIND=JPIM) :: J
 
 
-      if (lhook) call dr_hook('suhlrad',0,zhook_handle)
+      IF (LHOOK) CALL DR_HOOK('suhlrad',0,ZHOOK_HANDLE)
 
 !     Constants used in longwave radiation.
 !     =====================================
@@ -87,21 +87,21 @@ INTEGER(KIND=JPIM) :: j
 !     -------------------------------------------------------
 !     Minimum water path length "cqpmin"
 !     -------------------------------------------------------
-      cqpmin=2.E-5_JPRB
+      CQPMIN=2.E-5_JPRB
 
 !     -------------------------------------------------------
 !     Scaling factor "cpat" involved in calculating water
 !     path in cm of precipitable water.
 !     -------------------------------------------------------
-      zgravi=gravit
-      zpref=101325._JPRB
-      cpat=1._JPRB/( zgravi*zpref*10._JPRB )
+      ZGRAVI=GRAVIT
+      ZPREF=101325._JPRB
+      CPAT=1._JPRB/( ZGRAVI*ZPREF*10._JPRB )
 
 !     -------------------------------------------------------
 !     emissivity constants
 !     -------------------------------------------------------
-      cfrac1=1.0_JPRB
-      cfrac2=2.0E4_JPRB
+      CFRAC1=1.0_JPRB
+      CFRAC2=2.0E4_JPRB
 
 !     -------------------------------------------------------
 !     Emission constants "csur1,csur2,csur3" for surface flux
@@ -111,57 +111,57 @@ INTEGER(KIND=JPIM) :: j
 !     "csur2" not use anymore.
 !     -------------------------------------------------------
 
-      csur1 = 15._JPRB
+      CSUR1 = 15._JPRB
 
-      csur3=1.00_JPRB
+      CSUR3=1.00_JPRB
 
 !     -------------------------------------------------------
 !     conversion factor "ckilgr" from kilo to gram.
 !     -------------------------------------------------------
-      ckilgr=1000._JPRB
+      CKILGR=1000._JPRB
 
 !     =======================================================
 !     Constants and arrays used in shortwave radiation.
 !     =======================================================
 
-      csac=1.E-9_JPRB
+      CSAC=1.E-9_JPRB
 
-      cosmin=0.00001_JPRB
-      cpatsh=0.05_JPRB
+      COSMIN=0.00001_JPRB
+      CPATSH=0.05_JPRB
 
-      cdegr=0.0174533_JPRB
+      CDEGR=0.0174533_JPRB
 
-      caadry=0.05_JPRB
-      caahum=0.03_JPRB
-      cbbdry=0.63_JPRB
-      cbbhum=0.81_JPRB
+      CAADRY=0.05_JPRB
+      CAAHUM=0.03_JPRB
+      CBBDRY=0.63_JPRB
+      CBBHUM=0.81_JPRB
 
 
 !     ---------------------------------------------------------
 !     Table "shtab(j)" applied in humid clear air absorbtion
 !     ---------------------------------------------------------
 
-      ntabm=jptabm
-      zincr=0.01_JPRB
+      NTABM=JPTABM
+      ZINCR=0.01_JPRB
 
-      IF (.NOT. ALLOCATED(shtab)) ALLOCATE(shtab(ntabm))
+      IF (.NOT. ALLOCATED(SHTAB)) ALLOCATE(SHTAB(NTABM))
 
-      DO j=1,ntabm
-        shtab(j)=( REAL(j)*0.5_JPRB*zincr )**(-cbbhum)
+      DO J=1,NTABM
+        SHTAB(J)=( REAL(J)*0.5_JPRB*ZINCR )**(-CBBHUM)
       ENDDO
 
-      caak=1.20_JPRB
-      cask=1.25_JPRB
-      cpf=2500._JPRB
+      CAAK=1.20_JPRB
+      CASK=1.25_JPRB
+      CPF=2500._JPRB
 
 !     correct coefficient associated with cooling
 !     rate below clouds, to get better agreement
 !     with reference comparisons for thick cirrus clouds.
 
-      cpc=7.0E4_JPRB
-      cpsref=100000._JPRB
-      cdpsur=2500._JPRB
-      crefrad=1.66_JPRB
+      CPC=7.0E4_JPRB
+      CPSREF=100000._JPRB
+      CDPSUR=2500._JPRB
+      CREFRAD=1.66_JPRB
 
 !     ---------------------------------------------------------
 !     Constants and coefficients for the modified
@@ -172,88 +172,88 @@ INTEGER(KIND=JPIM) :: j
 !     -------------------------------------------
 !      zco2 = 882.5e-6_JPRB   ! CO2 Hadley fakt=2.5
 !      zco2 = 706.e-6_JPRB ! CO2 ECHAM, ERA  fakt=2.0
-      zco2 = 353.e-6_JPRB ! cntr Hadley, ECHAM, ERA
+      ZCO2 = 353.E-6_JPRB ! cntr Hadley, ECHAM, ERA
 
-      cqco2 = zco2 *44._JPRB/28.9644_JPRB
+      CQCO2 = ZCO2 *44._JPRB/28.9644_JPRB
 
 !     ----------------------------------------------------------
 !     Water vapor line (&p-type continuum) emissivity parameters
 !     ----------------------------------------------------------
-      ceml1 = 6.54860_JPRB
-      ceml2 = -11.9669_JPRB
-      ceml3 = 7.82396_JPRB
-      ceml4 = -1.79180_JPRB
+      CEML1 = 6.54860_JPRB
+      CEML2 = -11.9669_JPRB
+      CEML3 = 7.82396_JPRB
+      CEML4 = -1.79180_JPRB
 
 !     ----------------------------------------------------------
 !     Water vapor e-type continuum emissivity parameters
 !     ----------------------------------------------------------
 
-      cpate  = 10._JPRB**(-2.5_JPRB)
-      ceme1a = 31.811_JPRB
-      ceme2a = -1463.1_JPRB
-      ceme1b = -8.2253e-2_JPRB
-      ceme2b = 3.1258_JPRB
-      ceme3b = -2.1966_JPRB
-      ceme4b = -3.6719_JPRB
-      ceme5b = 4.0475_JPRB
+      CPATE  = 10._JPRB**(-2.5_JPRB)
+      CEME1A = 31.811_JPRB
+      CEME2A = -1463.1_JPRB
+      CEME1B = -8.2253E-2_JPRB
+      CEME2B = 3.1258_JPRB
+      CEME3B = -2.1966_JPRB
+      CEME4B = -3.6719_JPRB
+      CEME5B = 4.0475_JPRB
 
 !     ----------------------------------------------------------
 !     Carbon dioxide emissivity parameters
 !     ----------------------------------------------------------
 
-      cpatc  = 0.001_JPRB
-      cemc1a = 4.5297_JPRB
-      cemc2a = -109.83_JPRB
-      cemc3a = 1264.4_JPRB
-      cemc1b = 0.21332_JPRB
-      cemc2b = 2.8000e-2_JPRB
-      cemc3b = 2.2341e-3_JPRB
-      cemc4b = 1.6113e-4_JPRB
+      CPATC  = 0.001_JPRB
+      CEMC1A = 4.5297_JPRB
+      CEMC2A = -109.83_JPRB
+      CEMC3A = 1264.4_JPRB
+      CEMC1B = 0.21332_JPRB
+      CEMC2B = 2.8000E-2_JPRB
+      CEMC3B = 2.2341E-3_JPRB
+      CEMC4B = 1.6113E-4_JPRB
 
 !     -----------------------------------------------------------
 !     Coefficients for water vapour line and continuum absorption
 !     overlap factor
 !     -----------------------------------------------------------
 
-      ca1 = 1.8062_JPRB
-      ca2 = -8.0828_JPRB
-      ca3 = 10.029_JPRB
-      ca4 = -4.948_JPRB
-      ca5 = 0.88512_JPRB
+      CA1 = 1.8062_JPRB
+      CA2 = -8.0828_JPRB
+      CA3 = 10.029_JPRB
+      CA4 = -4.948_JPRB
+      CA5 = 0.88512_JPRB
 
 !     ---------------------------------------------------------------
 !     Coefficients for water vapour and carbon dioxide overlap factor
 !     ---------------------------------------------------------------
-      zx = 2.1449_JPRB*((zco2/500.e-6_JPRB)**(1._JPRB/3._JPRB)-1._JPRB)
-      cb1 = 0.11293_JPRB
-      cb2 = 4.4780_JPRB +1.4774e-2_JPRB*zx
-      cb3 = -9.777_JPRB -8.5438e-2_JPRB*zx
-      cb4 = 6.313_JPRB +0.19318_JPRB*zx
-      cb5 = -1.317_JPRB -8.1497e-2_JPRB*zx
+      ZX = 2.1449_JPRB*((ZCO2/500.E-6_JPRB)**(1._JPRB/3._JPRB)-1._JPRB)
+      CB1 = 0.11293_JPRB
+      CB2 = 4.4780_JPRB +1.4774E-2_JPRB*ZX
+      CB3 = -9.777_JPRB -8.5438E-2_JPRB*ZX
+      CB4 = 6.313_JPRB +0.19318_JPRB*ZX
+      CB5 = -1.317_JPRB -8.1497E-2_JPRB*ZX
 
 !     ---------------------------------------------------------------
 !     Typical contribution of other factors than H2O line absorption
 !     to single-layer clear-sky emissivity:
 !     ---------------------------------------------------------------
-      cemadd = 0.12_JPRB
+      CEMADD = 0.12_JPRB
 
 !     ---------------------------------------------------------
 !     Definitions needed for effective radius parameterization
 !     ---------------------------------------------------------
-      cmmy=1.0E+06_JPRB
-      remn=4._JPRB
-      creland=9.528e-5_JPRB
-      cresea= 1.434e-4_JPRB
-      b10a = 1.55e-4_JPRB
-      b10b = 8.18e-3_JPRB
-      b11 = 1.29_JPRB
-      b12 = 0.545_JPRB
-      b13a = 7.00_JPRB
-      b13b = -4.75_JPRB
-      b14 = 8.30e-2_JPRB
-      a1=0.522_JPRB
-      a2=-4.551_JPRB
-      a3=4.115_JPRB
+      CMMY=1.0E+06_JPRB
+      REMN=4._JPRB
+      CRELAND=9.528E-5_JPRB
+      CRESEA= 1.434E-4_JPRB
+      B10A = 1.55E-4_JPRB
+      B10B = 8.18E-3_JPRB
+      B11 = 1.29_JPRB
+      B12 = 0.545_JPRB
+      B13A = 7.00_JPRB
+      B13B = -4.75_JPRB
+      B14 = 8.30E-2_JPRB
+      A1=0.522_JPRB
+      A2=-4.551_JPRB
+      A3=4.115_JPRB
 
-      if (lhook) call dr_hook('suhlrad',1,zhook_handle)
-end subroutine suhlrad
+      IF (LHOOK) CALL DR_HOOK('suhlrad',1,ZHOOK_HANDLE)
+END SUBROUTINE SUHLRAD

@@ -1,4 +1,4 @@
-SUBROUTINE GPHLWI(KPROMA,KSTART,KPROF,PLNPR,PALPH,PWW)
+SUBROUTINE GPHLWI(YDDIMV,KPROMA,KSTART,KPROF,PLNPR,PALPH,PWW)
 
 !**** *GPHLWI* - to half-levels interpolation weights
 
@@ -52,20 +52,21 @@ SUBROUTINE GPHLWI(KPROMA,KSTART,KPROF,PLNPR,PALPH,PWW)
 !        K. Yessad (Dec 2008): remove dummy CDLOCK
 !     ----------------------------------------------------------------------
 
+USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIMV  , ONLY : NFLEVG
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TDIMV),       INTENT(IN)    :: YDDIMV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPR(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPH(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWW(KPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPR(KPROMA,YDDIMV%NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPH(KPROMA,YDDIMV%NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWW(KPROMA,YDDIMV%NFLEVG) 
 
 !     ------------------------------------------------------------------
 
@@ -75,6 +76,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GPHLWI',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG)
 
 !     ------------------------------------------------------------------
 
@@ -94,5 +96,6 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('GPHLWI',1,ZHOOK_HANDLE)
 END SUBROUTINE GPHLWI

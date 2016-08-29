@@ -1,4 +1,4 @@
-SUBROUTINE CNT1
+SUBROUTINE CNT1(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
 
 !**** *CNT1*  - Controls integration job at level 1.
 
@@ -51,30 +51,39 @@ SUBROUTINE CNT1
 !      Dick Dee : 01-03-08  New VarBC setup
 !      Y.Tremolet    17-Nov-2008 Jc-DFI diagnostics in outer loop
 !      R. El Khatib: 09-08-28  Disable call to  deallocate subroutines  when NFPCT0>0  
+!      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
+!      A. Geer      27-Jul-2015   VarBC is now an object, for OOPS
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
+USE FIELDS_MOD , ONLY : FIELDS
+USE MTRAJ_MOD  , ONLY : MTRAJ
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : LOBS, LOBSC1, LSCREEN, L_SCREEN_CALL
 USE YOMVAR   , ONLY : LVARBC, LJCDFI
-USE YOMSATS  , ONLY : SATGRP_TABLE
 USE YOMSCC,    ONLY : LPERTURB
-USE YOMFPCT0 , ONLY : NFPCT0
 USE YOMLUN,    ONLY : NULOUT
-USE VARBC_SETUP, ONLY : VARBC_SETUP_TRAJ, VARBC_STATS, VARBC_PRINT, VARBC_SAVE
+USE VARBC_CLASS, ONLY : CLASS_VARBC
 
 IMPLICIT NONE
+
+TYPE(GEOMETRY),    INTENT(INOUT) :: YDGEOMETRY
+TYPE(FIELDS),      INTENT(INOUT) :: YDFIELDS
+TYPE(MTRAJ),       INTENT(INOUT) :: YDMTRAJ
+TYPE(CLASS_VARBC), INTENT(INOUT) :: YDVARBC
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "cnt2.intfb.h"
-#include "dealshu.intfb.h"
 #include "dealxmo.intfb.h"
+#include "atlas_deallo.intfb.h"
 #include "pertobs.intfb.h"
 #include "sacmac1.intfb.h"
 #include "screen.intfb.h"
 #include "su1yom.intfb.h"
 #include "suobs.intfb.h"
+#include "suobsb.intfb.h"
 #include "sualldfi.intfb.h"
 #include "suprepjcdfi.intfb.h"
 #include "evjcdfi.intfb.h"
@@ -85,16 +94,19 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !              ------------------
 
 IF (LHOOK) CALL DR_HOOK('CNT1',0,ZHOOK_HANDLE)
-CALL SU1YOM
+CALL SU1YOM(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
 !      -----------------------------------------------------------------
 !*       2.    set up observations (LOBSC1)
 !              ----------------------------
 
-IF (LOBSC1 .AND. LOBS) CALL SUOBS
+IF (LOBSC1 .AND. LOBS) THEN
+  CALL SUOBS(YDGEOMETRY)
+  CALL SUOBSB(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
+ENDIF
 
 IF (LJCDFI) THEN
-  CALL SUPREPJCDFI(NULOUT)
-  CALL SUALLDFI(NULOUT)
+  CALL SUPREPJCDFI(YDGEOMETRY,NULOUT)
+  CALL SUALLDFI(YDGEOMETRY,NULOUT)
 ENDIF
 
 !      -----------------------------------------------------------------
@@ -102,7 +114,7 @@ ENDIF
 !              ---------------------
 
 IF(LOBSC1 .AND. LVARBC) THEN
-  CALL VARBC_SETUP_TRAJ
+  CALL YDVARBC%SETUP_TRAJ
 ENDIF
 
 !      -----------------------------------------------------------------
@@ -110,16 +122,20 @@ ENDIF
 !*       3.    Call level 2 control routine.
 !              -----------------------------
 
-CALL CNT2
-CALL DEALXMO()
+CALL CNT2(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
+CALL DEALXMO(YDFIELDS%YRGFL,YDFIELDS%YRGMV)
 
+! Free as much memory as possible
+IF (LSCREEN) THEN
+  CALL ATLAS_DEALLO()
+ENDIF
 
 !      -----------------------------------------------------------------
 !*       3.5   perturb observations (LOBSC1)
 !              ----------------------------
 
 IF (LOBSC1 .AND. LPERTURB) THEN
-  CALL PERTOBS
+  CALL PERTOBS(YDGEOMETRY)
 ENDIF
 
 !      -----------------------------------------------------------------
@@ -129,7 +145,7 @@ ENDIF
 
 IF (LSCREEN.AND.L_SCREEN_CALL) THEN
   CALL GSTATS(45,0)
-  CALL SCREEN
+  CALL SCREEN(YDGEOMETRY)
   CALL GSTATS(45,1)
 ENDIF
 
@@ -138,12 +154,7 @@ ENDIF
 !*       5.    Save VarBC information for cycling
 !              ----------------------------------
 
-IF (LOBS .AND. LVARBC) THEN
-!  IF (LSCREEN) CALL VARBC_MODE_HISTOGRAM()
-  CALL VARBC_STATS()
-  CALL VARBC_SAVE()
-  CALL VARBC_PRINT(1)
-ENDIF
+IF (LOBS .AND. LVARBC) CALL YDVARBC%FINALISE_TRAJ
 
 !      -----------------------------------------------------------------
 
@@ -152,20 +163,10 @@ ENDIF
 
 IF(LSCREEN.OR.LOBSC1) CALL GSTATS(46,0)
 
-IF (LJCDFI) CALL EVJCDFI(NULOUT,.true.)
+IF (LJCDFI) CALL EVJCDFI(YDGEOMETRY,NULOUT,.TRUE.)
 
-IF(LOBSC1) THEN
-  CALL GSTATS(1814,0)
-  IF (NFPCT0<=0) THEN
-    CALL DEALSHU()
-    CALL RTTOV_DEALLOC_ALLCOEF(SIZE(SATGRP_TABLE))
-    CALL DEALSUR()
-  ENDIF
-  CALL GSTATS(1814,1)
-
-ENDIF
 IF (LOBSC1) THEN
-  CALL SACMAC1 
+  CALL SACMAC1(YDGEOMETRY,YDVARBC%AFJPCOST) 
 ENDIF
 IF(LSCREEN.OR.LOBSC1) CALL GSTATS(46,1)
 

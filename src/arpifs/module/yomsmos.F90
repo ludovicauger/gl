@@ -1,68 +1,77 @@
-module yomsmos
+MODULE YOMSMOS
       
-use parkind1, only: jpim, jprb
-use pardim,   only: jpmxgl
-use parsmos,  only: npol_max, nang_max, nsmos_max
-use yomcmempar, only: jpcharlen
+USE PARKIND1, ONLY: JPIM, JPRB
+USE PARDIM,   ONLY: JPMXGL
+!use parsmos,  only: npol_max, nang_max, nsmos_max
+USE YOMCMEMPAR, ONLY: JPCHARLEN
 
-implicit none
+IMPLICIT NONE
 
-save
+SAVE
 
-integer(kind=jpim)   :: nlenmax      ! max number of obs for allocation 
+INTEGER(KIND=JPIM)   :: NLENMAX      ! max number of obs for allocation 
 
-logical :: lesmos_active, lesmos_sekf
+LOGICAL :: LESMOS_ACTIVE, LESMOS_SEKF
 
-type smos_phys_type
- integer (kind=jpim) :: nlevelsur          ! number of surface levels
+! Variables needed to assimilate SMOS data in the SEKF
+INTEGER (KIND=JPIM) :: NPOL_MAX              ! number of pols monitored
+INTEGER (KIND=JPIM) :: NANG_MAX              ! number of angles monitored
+INTEGER (KIND=JPIM) :: NSMOS_MAX             ! maximum number of assimilated observations per gp
+REAL    (KIND=JPRB), ALLOCATABLE :: NSMOS_ANG(:)  ! which angles monitored
+REAL    (KIND=JPRB) :: DELTA_ANG             ! offset for incidence angle
+
+
+TYPE SMOS_PHYS_TYPE
+ INTEGER (KIND=JPIM) :: NLEVELSUR          ! number of surface levels
 ! prognostic/diagnostic meteo variables 
-  real    (kind=jprb), pointer :: sm (:)   ! soil moisture 
-  real    (kind=jprb), pointer :: st (:)   ! soil temperature
-  real    (kind=jprb)   :: skt             ! skin temperature
-  real    (kind=jprb)   :: t2m             ! 2m temperature
-  real    (kind=jprb)   :: sndt            ! snow density
-  real    (kind=jprb)   :: sndp            ! snow depth
+  REAL    (KIND=JPRB), POINTER :: SM (:)   ! soil moisture 
+  REAL    (KIND=JPRB), POINTER :: ST (:)   ! soil temperature
+  REAL    (KIND=JPRB)   :: SKT             ! skin temperature
+  REAL    (KIND=JPRB)   :: T2M             ! 2m temperature
+  REAL    (KIND=JPRB)   :: TLK             ! mixed-layer lake temperature
+  REAL    (KIND=JPRB)   :: SNDT            ! snow density
+  REAL    (KIND=JPRB)   :: SNDP            ! snow depth
 ! vegetation
-  real    (kind=jprb)   :: laih            ! LAI high vegetation
-  real    (kind=jprb)   :: lail            ! LAI low vegetation
-  real    (kind=jprb)   :: fch             ! fraction cover high vegetation
-  real    (kind=jprb)   :: fcl             ! fraction cover low vegetation
- integer  (kind=jpim)   :: vegth           ! high vegetation type
- integer  (kind=jpim)   :: vegtl           ! low vegetation type
+  REAL    (KIND=JPRB)   :: LAIH            ! LAI high vegetation
+  REAL    (KIND=JPRB)   :: LAIL            ! LAI low vegetation
+  REAL    (KIND=JPRB)   :: FCH             ! fraction cover high vegetation
+  REAL    (KIND=JPRB)   :: FCL             ! fraction cover low vegetation
+ INTEGER  (KIND=JPIM)   :: VEGTH           ! high vegetation type
+ INTEGER  (KIND=JPIM)   :: VEGTL           ! low vegetation type
 ! static variables
-  real    (kind=jprb)   :: or              ! geopotential at surface (orography)
-  real    (kind=jprb)   :: lsm             ! land-sea mask
- integer  (kind=jpim)   :: stp             ! soil type
-end type smos_phys_type  
+  REAL    (KIND=JPRB)   :: OR              ! geopotential at surface (orography)
+  REAL    (KIND=JPRB)   :: LSM             ! land-sea mask
+ INTEGER  (KIND=JPIM)   :: STP             ! soil type
+END TYPE SMOS_PHYS_TYPE  
 
-type smos_tb_type
-  integer (kind=jpim) :: screen (0:npol_max-1,nang_max) ! screening flag 
-  real    (kind=jprb) :: obs    (0:npol_max-1,nang_max) ! observed brightness temperature
-  real    (kind=jprb) :: fw     (0:npol_max-1,nang_max) ! modelled brightness temperature
-  real    (kind=jprb) :: ang    (0:npol_max-1,nang_max) ! incidence angle 
-  real    (kind=jprb) :: far    (0:npol_max-1,nang_max) ! faraday rotational angle
-  real    (kind=jprb) :: geo    (0:npol_max-1,nang_max) ! geometrical rotational angle
-  real    (kind=jprb) :: oerr              ! observation error 
-  real    (kind=jprb) :: bias              ! observation bias  
-end type smos_tb_type  
+TYPE SMOS_TB_TYPE
+  INTEGER (KIND=JPIM), POINTER :: SCREEN (:,:) ! screening flag 
+  REAL    (KIND=JPRB), POINTER :: OBS    (:,:) ! observed brightness temperature
+  REAL    (KIND=JPRB), POINTER :: FW     (:,:) ! modelled brightness temperature
+  REAL    (KIND=JPRB), POINTER :: ANG    (:,:) ! incidence angle 
+  REAL    (KIND=JPRB), POINTER :: FAR    (:,:) ! faraday rotational angle
+  REAL    (KIND=JPRB), POINTER :: GEO    (:,:) ! geometrical rotational angle
+  REAL    (KIND=JPRB), POINTER :: OERR              ! observation error 
+  REAL    (KIND=JPRB), POINTER :: BIAS              ! observation bias  
+END TYPE SMOS_TB_TYPE
 
-type smos_cmem_type
-  character(len=jpcharlen) :: cidiel
-  character(len=jpcharlen) :: citeff
-  character(len=jpcharlen) :: cismr
-  character(len=jpcharlen) :: cirghr
-  character(len=jpcharlen) :: civeg
-  character(len=jpcharlen) :: ciatm
-  character(len=jpcharlen) :: citveg
-  character(len=jpcharlen) :: cidveg 
-  character(len=jpcharlen) :: citdiel 
-end type smos_cmem_type 
+TYPE SMOS_CMEM_TYPE
+  CHARACTER(LEN=JPCHARLEN) :: CIDIEL
+  CHARACTER(LEN=JPCHARLEN) :: CITEFF
+  CHARACTER(LEN=JPCHARLEN) :: CISMR
+  CHARACTER(LEN=JPCHARLEN) :: CIRGHR
+  CHARACTER(LEN=JPCHARLEN) :: CIVEG
+  CHARACTER(LEN=JPCHARLEN) :: CIATM
+  CHARACTER(LEN=JPCHARLEN) :: CITVEG
+  CHARACTER(LEN=JPCHARLEN) :: CIDVEG 
+  CHARACTER(LEN=JPCHARLEN) :: CITDIEL 
+END TYPE SMOS_CMEM_TYPE 
 
-type(smos_cmem_type)  :: yd_smos_cmem
+TYPE(SMOS_CMEM_TYPE)  :: YD_SMOS_CMEM
 
 ! Status code bitfield.  
-integer (kind=jpim), parameter :: &
- & smos_use            = 0 , & ! Observation active if no other bits set
+INTEGER (KIND=JPIM), PARAMETER :: &
+ & SMOS_USE            = 0 , & ! Observation active if no other bits set
  & smos_obs_tb         = 1 , & ! Observed TB out of bounds
  & smos_anaprop        = 2 , & ! Anomalous propagation in model
  & smos_sea            = 3 , & ! Sea or lake point in model
@@ -72,17 +81,16 @@ integer (kind=jpim), parameter :: &
  & smos_obs_pos        = 7     ! Position of obs in ILEN to active model 
 
 ! Value of status code bitfield when observation is active
-integer (kind=jpim), parameter :: smos_active = ibset(0,smos_use)
-integer (kind=jpim), parameter :: smos_active_sea = ibset(0,smos_sea)
-
+INTEGER (KIND=JPIM), PARAMETER :: SMOS_ACTIVE = IBSET(0,SMOS_USE)
+INTEGER (KIND=JPIM), PARAMETER :: SMOS_ACTIVE_SEA = IBSET(0,SMOS_SEA)
 
 !Variables for SMOS CDF matching 
 !     ASMOS, BSMOS - parameters for linear scaling of TB 
 !            derived from an offline analysis (stored in grib fields at T511 res.)
 !     INROWS, ILONE, ZLAT0, ZLATI0 - define the geometry of the ASMOS, BSMOS grib fields
-integer(kind=jpim)             :: inrows
-integer(kind=jpim)             :: ilone(jpmxgl)
-real  (kind=jprb)              :: zlat0, zlati0
-real  (kind=jprb), allocatable :: asmos(:), bsmos(:)
+INTEGER(KIND=JPIM)             :: INROWS
+INTEGER(KIND=JPIM)             :: ILONE(JPMXGL)
+REAL  (KIND=JPRB)              :: ZLAT0, ZLATI0
+REAL  (KIND=JPRB), ALLOCATABLE :: ASMOS(:,:,:), BSMOS(:,:,:)
 
-end module yomsmos
+END MODULE YOMSMOS

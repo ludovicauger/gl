@@ -139,6 +139,11 @@ module AuxiliaryModule
   !                          who want to do it in the L2BP itself.  
   !  27-Nov-2012 J. de Kloe  remove no longer needed init_KVT_module routine
   !  19-Dec-2012 J. de Kloe  bugfix in geopotential height conversion code
+  !  25-Feb-2014 J. de Kloe  remove unused variable
+  !  27-Feb-2014 J. de Kloe  adapt to changes in DirectBinary module
+  !  25-Jun-2015 J. de Kloe  ensure a warning is logged in case aux_met data
+  !                          interpolation is not possible at a given altitude
+  !  20-Jul-2015 M. Rennie   Set Validity_Flag for Met_Layer to -1 by default
   !
   !  #]
   !  #[ Modules used:
@@ -148,17 +153,16 @@ module AuxiliaryModule
   USE MainProductHeader, only: MPH_type
   USE L2B_AMD_SPH, only: L2B_AMD_SPH_type
   USE EE_CFI_Datatypes, only: DateTimeType,SetDateTime, IncrementDateTime, &
-                         InitDateTime,&
-                         Get_Date_from_DateTime, &
-                         TestDateTime, write_DateTime_to_bin_file, &
-                         read_DateTime_from_bin_file, maxval_IntAl, &
-                         IntAuc, IntAul,IntAl, IntAus, IntAs, FAdoxy, &
-                         GetIntAus, &
-                         format_IntAl, format_IntAus, format_IntAs, &
-                         FAdoxy_to_IntAuc, FAdoxy_to_IntAs, FAdoxy_to_IntAus, &
-                         FAdoxy_to_IntAl, FAdoxy_to_IntAul, IntAd, &
-                         IntAuc_to_FAdoxy, IntAs_to_FAdoxy, IntAus_to_FAdoxy, &
-                         IntAl_to_FAdoxy, IntAul_to_FAdoxy
+       InitDateTime, Get_Date_from_DateTime, &
+       TestDateTime, write_DateTime_to_bin_file, &
+       read_DateTime_from_bin_file, maxval_IntAl, &
+       IntAuc, IntAul,IntAl, IntAus, IntAs, FAdoxy, GetIntAus, &
+       format_IntAl, format_IntAus, format_IntAs, &
+       FAdoxy_to_IntAuc, FAdoxy_to_IntAs, FAdoxy_to_IntAus, &
+       FAdoxy_to_IntAl, FAdoxy_to_IntAul, IntAd, &
+       IntAuc_to_FAdoxy, IntAs_to_FAdoxy, IntAus_to_FAdoxy, &
+       IntAl_to_FAdoxy, IntAul_to_FAdoxy, &
+       maxlen_FAdoxy_full, SetFAdoFull_or_missing
   USE DateTimeMod, only: date_type
 
  ! define the default integer and real to be used by the module
@@ -211,6 +215,8 @@ module AuxiliaryModule
                       WD_RayleighRangeGateType => RayleighRangeGateType
   ! WorkingDataType
   USE AeolusConstants, only: N_range_gates
+  USE Logging, only: logmsg, log_warn, log_error, log_info, log_debug
+  USE Numerics, only: missing_real
   !  #]
   !  #[ Parameter/Variable/Type declarations
 
@@ -293,10 +299,8 @@ module AuxiliaryModule
   !  #]
 contains
   !------------------------------------------
-  subroutine InitAuxiliaryModule(standalone_version,error_flag,&
-                                 ChoosenVerbosity)
+  subroutine InitAuxiliaryModule(ChoosenVerbosity, error_flag)
     !  #[
-    logical,           intent(in)  :: standalone_version
     integer,           intent(out) :: error_flag
     integer, optional, intent(in)  :: ChoosenVerbosity
 
@@ -312,7 +316,6 @@ contains
     IF (error_flag .ne. no_error) return
 
     call Init_DirectBinaryIO_module(FileByteOrder=BigEndian,&
-                                    standalone_version=standalone_version,&
                                     error_flag=error_flag)
     IF (error_flag .ne. no_error) return
 
@@ -1679,7 +1682,7 @@ contains
 !    Met_MDS_selected%zs           = maxval_IntAl ! missing
 
     do i_layer = 1, size(RawProfile%P_base)
-       Met_MDS_selected%Met_Layer(i_layer)%Validity_Flag = -2 ! -1 when p,z,T all valid, 0 when everything valid
+       Met_MDS_selected%Met_Layer(i_layer)%Validity_Flag = -1 ! -1 when p,z,T all valid, 0 when everything valid
 
        Met_MDS_selected%Met_Layer(i_layer)%pbase = FAdoxy_to_IntAul(RawProfile%P_base(i_layer) )
        Met_MDS_selected%Met_Layer(i_layer)%ptop  = FAdoxy_to_IntAul(RawProfile%P_top (i_layer) )
@@ -1775,7 +1778,7 @@ contains
     TYPE(AMD_Geoloc_ADS_type), pointer :: AMD_Geoloc_ADS_Selected
     TYPE(AMD_Met_MDS_type),    pointer :: AMD_Met_MDS_Selected
     integer :: i_layer, n_model_layers
-    integer :: n_raw_profiles ! only needed for testoutput preservation
+    !integer :: n_raw_profiles ! only needed for testoutput preservation
     real(r8_) :: tmp_z
     logical :: convert_Z_to_z  ! Set to .TRUE. if want to convert from
                                ! geopotenital height to geometric height
@@ -1847,9 +1850,9 @@ contains
        ! TODO: Decide whether to remove the following 
        !       prints, resulting in testoutput changes
        !
-       print *, 'Conversion from AMD_DataStructure to RawProfile ...'
-       n_raw_profiles = 1
-       print *,"n_raw_profiles = ",n_raw_profiles
+       call logmsg(log_info, 'Conversion from AMD_DataStructure to RawProfile ...')
+       !n_raw_profiles = 1 ! no longer used
+       !print *,"n_raw_profiles = ",n_raw_profiles
        !call TestPrintAuxiliaryData(RawProfile)
 
   end subroutine Copy_AMD_to_RawProfile
@@ -1873,13 +1876,14 @@ contains
 !                               ! geopotenital height to geometric height
 !    real(r8_)  :: lat, tmp_z
     
-
     ! to enable interpolation using the ProfileInterpolate module
     type(ProfileInterpolate_type) :: Interp_P_nom
     type(ProfileInterpolate_type) :: Interp_T_nom
     type(ProfileInterpolate_type) :: Interp_u
     type(ProfileInterpolate_type) :: Interp_v
 
+    character(len=maxlen_FAdoxy_full) :: alt_txt
+    
     ! init
     error_flag = no_error
 
@@ -1994,6 +1998,34 @@ contains
        WD_RayleighRangeGate%T = interpolate(Interp_T_nom,altitude_mid)
        WD_RayleighRangeGate%u = interpolate(Interp_u,    altitude_mid)
        WD_RayleighRangeGate%v = interpolate(Interp_v,    altitude_mid)
+
+       ! log warnings in case the interpolation yields missing
+       ! log warnings in case the interpolation yields missing
+       if ( missing_real(WD_RayleighRangeGate%p) .or. &
+            missing_real(WD_RayleighRangeGate%T)      ) then
+          call SetFAdoFull_or_Missing(altitude_mid, alt_txt, error_flag)
+          if (error_flag .ne. no_error) then
+             call logmsg(log_error,'ERROR in Interp_RawProf_to_WorkingData: '//&
+                  'could not convert altitude to text string')
+             error_flag = error_programming
+             return
+          end if
+          
+          call logmsg(log_warn,'WARNING: interpolation of meteo data '//&
+               'failed for pressure and/or temperature at altitude: '//&
+               trim(alt_txt)//&
+               ' Rayleigh processing will not be possible for this range bin')
+       end if
+
+       ! disabled since these are not essential inputs for Rayleigh processing
+       !if (missing_real(WD_RayleighRangeGate%u)) then
+       !   print *,'Rayleigh: interpolation failed for wind u component '//&
+       !        'at level: ',altitude_mid
+       !end if
+       !if (missing_real(WD_RayleighRangeGate%v)) then
+       !   print *,'Rayleigh: interpolation failed for wind v component '//&
+       !        'at level: ',altitude_mid
+       !end if
        
        !=============================================================
        ! copy the needed Mie data
@@ -2007,6 +2039,26 @@ contains
        WD_MieRangeGate%T = interpolate(Interp_T_nom,altitude_mid)
        WD_MieRangeGate%u = interpolate(Interp_u,    altitude_mid)
        WD_MieRangeGate%v = interpolate(Interp_v,    altitude_mid)
+
+       ! disabled since these are not essential inputs for our processing
+       
+       ! log warnings in case the interpolation yields missing
+       !if (missing_real(WD_MieRangeGate%p)) then
+       !   print *,'Mie: interpolation failed for pressure at level: ',&
+       !        altitude_mid
+       !end if
+       !if (missing_real(WD_MieRangeGate%T)) then
+       !   print *,'Mie: interpolation failed for temperature at level: ',&
+       !        altitude_mid
+       !end if
+       !if (missing_real(WD_MieRangeGate%u)) then
+       !   print *,'Mie: interpolation failed for wind u component at level: ',&
+       !        altitude_mid
+       !end if
+       !if (missing_real(WD_MieRangeGate%v)) then
+       !   print *,'Mie: interpolation failed for wind v component at level: ',&
+       !        altitude_mid
+       !end if
        
     END DO rangegate_loop
     

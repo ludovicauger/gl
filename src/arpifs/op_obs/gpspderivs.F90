@@ -1,4 +1,4 @@
-SUBROUTINE gpspderivs(klev,   & ! no.of observations
+SUBROUTINE GPSPDERIVS(KLEV,   & ! no.of observations
                     & khoriz, & ! no. of horizontal layers  ODD
                     & kk, &
                     & pdsep, &
@@ -65,28 +65,28 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 IMPLICIT NONE
 
                    
-INTEGER(KIND=JPIM), INTENT(IN)  :: klev           ! no. of refractivity levels
-INTEGER(KIND=JPIM), INTENT(IN)  :: khoriz         ! no. of horizontal locations
-INTEGER(KIND=JPIM), INTENT(IN)  :: kk 
-REAL(KIND=JPRB),    INTENT(IN)  :: pdsep           ! angular spacing of grid
-REAL(KIND=JPRB),    INTENT(IN)  :: ptheta_min
-REAL(KIND=JPRB),    INTENT(IN)  :: ptheta_max
-REAL(KIND=JPRB),    INTENT(IN)  :: ptheta_tan
-REAL(KIND=JPRB),    INTENT(IN)  :: prtan
-REAL(KIND=JPRB),    INTENT(IN)  :: pamult          !
-REAL(KIND=JPRB),    INTENT(IN)  :: prefrac(klev,khoriz)   ! refractivity values on levels
-REAL(KIND=JPRB),    INTENT(IN)  :: pradius(klev,khoriz)   ! radius values
-REAL(KIND=JPRB),    INTENT(IN)  :: py(4)   !  current location
-REAL(KIND=JPRB),    INTENT(OUT) :: pdydh(4)
+INTEGER(KIND=JPIM), INTENT(IN)  :: KLEV           ! no. of refractivity levels
+INTEGER(KIND=JPIM), INTENT(IN)  :: KHORIZ         ! no. of horizontal locations
+INTEGER(KIND=JPIM), INTENT(IN)  :: KK 
+REAL(KIND=JPRB),    INTENT(IN)  :: PDSEP           ! angular spacing of grid
+REAL(KIND=JPRB),    INTENT(IN)  :: PTHETA_MIN
+REAL(KIND=JPRB),    INTENT(IN)  :: PTHETA_MAX
+REAL(KIND=JPRB),    INTENT(IN)  :: PTHETA_TAN
+REAL(KIND=JPRB),    INTENT(IN)  :: PRTAN
+REAL(KIND=JPRB),    INTENT(IN)  :: PAMULT          !
+REAL(KIND=JPRB),    INTENT(IN)  :: PREFRAC(KLEV,KHORIZ)   ! refractivity values on levels
+REAL(KIND=JPRB),    INTENT(IN)  :: PRADIUS(KLEV,KHORIZ)   ! radius values
+REAL(KIND=JPRB),    INTENT(IN)  :: PY(4)   !  current location
+REAL(KIND=JPRB),    INTENT(OUT) :: PDYDH(4)
 
 ! local
 
-INTEGER(KIND=JPIM) :: ik,ikp1
-REAL(KIND=JPRB) :: zhwt1,zhwt2
-REAL(KIND=JPRB) :: zref_up,zref_low
-REAL(KIND=JPRB) :: zrad_up,zrad_low
-REAL(KIND=JPRB) :: zkval,zdndr,zdndr2
-REAL(KIND=JPRB) :: zed
+INTEGER(KIND=JPIM) :: IK,IKP1
+REAL(KIND=JPRB) :: ZHWT1,ZHWT2
+REAL(KIND=JPRB) :: ZREF_UP,ZREF_LOW
+REAL(KIND=JPRB) :: ZRAD_UP,ZRAD_LOW
+REAL(KIND=JPRB) :: ZKVAL,ZDNDR,ZDNDR2
+REAL(KIND=JPRB) :: ZED
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 
@@ -96,54 +96,54 @@ IF (LHOOK) CALL DR_HOOK('GPSPDERIVS',0,ZHOOK_HANDLE)
 ! the easy bits
 
 
-pdydh(1) = MAX(1.0E-10_JPRB,COS(py(3)))
+PDYDH(1) = MAX(1.0E-10_JPRB,COS(PY(3)))
 
-pdydh(2) = pamult*SIN(py(3))/(py(1)+prtan)
+PDYDH(2) = PAMULT*SIN(PY(3))/(PY(1)+PRTAN)
 
 
-IF ( py(2) >= ptheta_min .AND. py(2) <= ptheta_max) THEN
+IF ( PY(2) >= PTHETA_MIN .AND. PY(2) <= PTHETA_MAX) THEN
 
-   ik = INT((py(2) + ptheta_tan)/pdsep)+1
-   ik = MIN(MAX(1,ik),khoriz)
-   ikp1 = MIN(khoriz,ik+1)        
+   IK = INT((PY(2) + PTHETA_TAN)/PDSEP)+1
+   IK = MIN(MAX(1,IK),KHORIZ)
+   IKP1 = MIN(KHORIZ,IK+1)        
 
 ! horizontal weighting factor               
                
-   zhwt1 = (REAL(ik)*pdsep - (py(2)+ptheta_tan))/pdsep   
-   zhwt2 = 1.0_JPRB - zhwt1
+   ZHWT1 = (REAL(IK)*PDSEP - (PY(2)+PTHETA_TAN))/PDSEP   
+   ZHWT2 = 1.0_JPRB - ZHWT1
 
-ELSEIF (py(2) < ptheta_min ) THEN
+ELSEIF (PY(2) < PTHETA_MIN ) THEN
 
-   ik = 1
-   ikp1 = 2
-   zhwt1 = 1.0_JPRB
-   zhwt2 = 0.0_JPRB
+   IK = 1
+   IKP1 = 2
+   ZHWT1 = 1.0_JPRB
+   ZHWT2 = 0.0_JPRB
    
-ELSEIF  (py(2) > ptheta_max) THEN
+ELSEIF  (PY(2) > PTHETA_MAX) THEN
 
-   ik = khoriz -1 
-   ikp1 = khoriz
-   zhwt1 = 0.0_JPRB
-   zhwt2 = 1.0_JPRB
+   IK = KHORIZ -1 
+   IKP1 = KHORIZ
+   ZHWT1 = 0.0_JPRB
+   ZHWT2 = 1.0_JPRB
    
 ENDIF    
 
 ! now calculate the local radial gradient of n
       
-zref_up  = zhwt1*prefrac(kk+1,ik)+zhwt2*prefrac(kk+1,ikp1)
-zref_low = zhwt1*prefrac(kk,ik) + zhwt2*prefrac(kk,ikp1)
+ZREF_UP  = ZHWT1*PREFRAC(KK+1,IK)+ZHWT2*PREFRAC(KK+1,IKP1)
+ZREF_LOW = ZHWT1*PREFRAC(KK,IK) + ZHWT2*PREFRAC(KK,IKP1)
 
-zrad_up = zhwt1*pradius(kk+1,ik)+zhwt2*pradius(kk+1,ikp1)
-zrad_low = zhwt1*pradius(kk,ik) + zhwt2*pradius(kk,ikp1)
+ZRAD_UP = ZHWT1*PRADIUS(KK+1,IK)+ZHWT2*PRADIUS(KK+1,IKP1)
+ZRAD_LOW = ZHWT1*PRADIUS(KK,IK) + ZHWT2*PRADIUS(KK,IKP1)
 
 
-zkval = LOG(zref_low/zref_up)/(zrad_up-zrad_low)
+ZKVAL = LOG(ZREF_LOW/ZREF_UP)/(ZRAD_UP-ZRAD_LOW)
 
-zed = MAX(0.0_JPRB,(py(1)+prtan-zrad_low))
+ZED = MAX(0.0_JPRB,(PY(1)+PRTAN-ZRAD_LOW))
 
-zdndr = - 1.0E-6_JPRB*zkval*zref_low*EXP(-zkval*zed)
+ZDNDR = - 1.0E-6_JPRB*ZKVAL*ZREF_LOW*EXP(-ZKVAL*ZED)
 
-zdndr2 = MAX(-1.5E-7_JPRB,zdndr)
+ZDNDR2 = MAX(-1.5E-7_JPRB,ZDNDR)
 
 
 !!if (abs(zdndr) > 0.15E-6_JPRB) then
@@ -167,11 +167,11 @@ zdndr2 = MAX(-1.5E-7_JPRB,zdndr)
 
 !endif 
 
-pdydh(3) = -SIN(py(3))*(1.0_JPRB/(py(1)+prtan) + zdndr2)
+PDYDH(3) = -SIN(PY(3))*(1.0_JPRB/(PY(1)+PRTAN) + ZDNDR2)
 
-pdydh(4) = - SIN(py(3))*zdndr
+PDYDH(4) = - SIN(PY(3))*ZDNDR
 
 
 IF (LHOOK) CALL DR_HOOK('GPSPDERIVS',1,ZHOOK_HANDLE)
 
-END SUBROUTINE gpspderivs
+END SUBROUTINE GPSPDERIVS

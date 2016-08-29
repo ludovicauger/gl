@@ -578,7 +578,7 @@ newio_Write32(int *fp_idx,
 		      bytes, ptbl->n_alloc, ptbl->incore_ptr, ptbl->n_incore, ptbl->incore);
 	      TableDump(stderr, ptbl->mypool, ptbl);
 	    }
-	    ptbl->n_alloc = RNDUP(ptbl->n_alloc + bytes, io_bufsize);
+            ptbl->n_alloc = RNDUP(ptbl->n_alloc + bytes, io_bufsize);
 	    REALLOC(ptbl->incore, ptbl->n_alloc);
 	  }
 	  memcpy(&ptbl->incore[ptbl->incore_ptr], data, bytes);

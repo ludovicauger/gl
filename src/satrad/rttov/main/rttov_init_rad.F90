@@ -1,4 +1,4 @@
-SUBROUTINE rttov_init_rad(rad)
+SUBROUTINE rttov_init_rad(rad, rad2)
 ! Description:
 !   Initialise radiance structure
 !
@@ -27,23 +27,29 @@ SUBROUTINE rttov_init_rad(rad)
 !   Language:           Fortran 90.
 !   Software Standards: "European Standards for Writing and
 !     Documenting Exchangeable Fortran 90 Code".
-  USE rttov_types, ONLY : radiance_type
+  USE rttov_types, ONLY : radiance_type, radiance2_type
 !INTF_OFF
   USE parkind1, ONLY : jprb
 !INTF_ON
   IMPLICIT NONE
-  TYPE(radiance_type), INTENT(INOUT) :: rad
+  TYPE(radiance_type),  INTENT(INOUT)           :: rad
+  TYPE(radiance2_type), INTENT(INOUT), OPTIONAL :: rad2
 !INTF_END
-  rad%clear     = 0._jprb
-  rad%cloudy    = 0._jprb
-  rad%bt_clear  = 0._jprb
-  rad%upclear   = 0._jprb
-  rad%dnclear   = 0._jprb
-  rad%reflclear = 0._jprb
-  rad%overcast  = 0._jprb
-  rad%up        = 0._jprb
-  rad%down      = 0._jprb
-  rad%surf      = 0._jprb
-  rad%bt        = 0._jprb
-  rad%total     = 0._jprb
-END SUBROUTINE 
+  rad%clear       = 0._jprb
+  rad%total       = 0._jprb
+  rad%bt_clear    = 0._jprb
+  rad%bt          = 0._jprb
+  rad%refl_clear  = 0._jprb
+  rad%refl        = 0._jprb
+  rad%cloudy      = 0._jprb
+  rad%overcast    = 0._jprb
+
+  IF (PRESENT(rad2)) THEN
+    rad2%upclear     = 0._jprb
+    rad2%dnclear     = 0._jprb
+    rad2%refldnclear = 0._jprb
+    rad2%up          = 0._jprb
+    rad2%down        = 0._jprb
+    rad2%surf        = 0._jprb
+  ENDIF
+END SUBROUTINE

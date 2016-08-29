@@ -37,7 +37,7 @@ CREATE TABLE enda[1:$NMXENDA] AS (
   final_obs_error       pk9real,                     // FINAL OBSERVATION ERROR (combination of Prescribed and persistence errors)
   obs_error             pk9real,                     // Prescribed observation error
   fg_error              pk9real,                     // FIRST GUESS ERROR
-  skintemp[$NMXUPD]     pk9real,                     // SKIN TEMPERATURE, per NRESUPD
+  skintemp[$NMXUPD+1]   pk9real,                     // skin temperture per NRESUPD, 1 - FG, 2 - end of 1st min, 3 - end of 2nd min, etc
 );
 
 CREATE TABLE surfbody_feedback[1:$NMXENDA] AS (

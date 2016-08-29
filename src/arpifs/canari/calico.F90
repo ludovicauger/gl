@@ -40,7 +40,6 @@ USE YOMANCS  , ONLY : RMDI
 USE QAETEO   , ONLY : ECTERO   ,ETEOST
 USE QAREF    , ONLY : REF_STAT
 USE YOMDB
-USE YOMVNMB  , ONLY : NVNUMB
 USE YOMCOCTP , ONLY : NSYNOP   ,NSRSCD   ,NATSCD   ,NSHSCD   ,NRADOH   ,&
  & NABSCD   ,NSHRED   ,NATSHS   ,NSYRCD   ,NAIREP   ,&
  & NSATOB   ,NTEMP    ,NPILOT   ,NSATEM   ,NSTMCD  
@@ -50,6 +49,7 @@ USE QAKEKI   , ONLY : NDBCVF   ,NCQFCO   ,NCQFPC   ,NCQFPI   ,&
  & NCQKCO   ,NCQKPC   ,NCQKPI   ,NCQKIN   ,NCUPS    ,&
  & NCUUVT   ,NCUHU    ,NCUT2M   ,NCUH2M   ,NCUV10   ,&
  & NCURR    ,NCUSN    ,NCUSST  
+USE VARNO_MODULE, ONLY : VARNO
 USE QACTEX   , ONLY : LVERAL
 
 IMPLICIT NONE
@@ -145,26 +145,26 @@ DO JO = 1 , NOBTOT
 
     IWAG = MLNKH2B(JO)+(J1-1)
     INOVAR = ROBODY(IWAG,MDBVNM)
-    IF ( INOVAR == NVNUMB( 3) ) THEN
+    IF ( INOVAR == VARNO%Z ) THEN
       IOPARO = 1
-    ELSEIF ( INOVAR == NVNUMB( 8) .OR.INOVAR == NVNUMB(10)      ) THEN
+    ELSEIF ( INOVAR == VARNO%T .OR.INOVAR == VARNO%T2M      ) THEN
       IOPARO = 2
-    ELSEIF ( INOVAR == NVNUMB(12) ) THEN
+    ELSEIF ( INOVAR == VARNO%TS ) THEN
       IOPARO = 5
-    ELSEIF ( INOVAR == NVNUMB( 1) .OR.&
-       & INOVAR == NVNUMB( 2) .OR.&
-       & INOVAR == NVNUMB(56) .OR.&
-       & INOVAR == NVNUMB(57)      ) THEN  
+    ELSEIF ( INOVAR == VARNO%U .OR.&
+       & INOVAR == VARNO%V .OR.&
+       & INOVAR == VARNO%U10M .OR.&
+       & INOVAR == VARNO%V10M      ) THEN  
       IOPARO = 3
-    ELSEIF ( INOVAR == NVNUMB( 5) .OR.&
-       & INOVAR == NVNUMB( 7) .OR.&
-       & INOVAR == NVNUMB(34) .OR.&
-       !lg         &INOVAR == NVNUMB(46) .OR.&
-       & INOVAR == NVNUMB(58) ) THEN  
+    ELSEIF ( INOVAR == VARNO%RH .OR.&
+       & INOVAR == VARNO%RH2M .OR.&
+       & INOVAR == VARNO%RR .OR.&
+       !lg         &INOVAR == VARNO%SFALL .OR.&
+       & INOVAR == VARNO%RHLAY ) THEN  
       IOPARO = 4
-    ELSEIF ( INOVAR == NVNUMB(4) ) THEN
+    ELSEIF ( INOVAR == VARNO%DZ ) THEN
       IOPARO = 5
-    ELSEIF ( INOVAR == NVNUMB(46) ) THEN
+    ELSEIF ( INOVAR == VARNO%SFALL ) THEN
       IOPARO = 6  
     ELSE
       GOTO 440
@@ -303,8 +303,8 @@ DO JO = 1 , NOBTOT
 
 ! id pour PRL pour les donnees de couches
 
-    IF ( INOVAR == NVNUMB(4) .OR. INOVAR == NVNUMB(58) .OR. &
-       & INOVAR == NVNUMB(6)                                 ) THEN  
+    IF ( INOVAR == VARNO%DZ .OR. INOVAR == VARNO%RHLAY .OR. &
+       & INOVAR == VARNO%PWC                                 ) THEN  
       IF ( ROBODY(IWAG,MDBPRL) > 110000._JPRB .OR.&
          & ROBODY(IWAG,MDBPRL) <= 0.0_JPRB      .OR.&
          & ROBODY(IWAG,MDBPRL) == RMDI       ) THEN  
@@ -318,10 +318,10 @@ DO JO = 1 , NOBTOT
 
 !  - 4.8 -  initialisation MDBRBPIO (modifie ulterieurement par HRETR en surface)
 
-    IF ( INOVAR == NVNUMB(58) ) THEN
+    IF ( INOVAR == VARNO%RHLAY ) THEN
       ROBODY(IWAG,MDBRBPIO) = &
        & LOG( (ROBODY(IWAG,MDBPPP)+ROBODY(IWAG,MDBPRL) * 0.5_JPRB ) )  
-    ELSEIF ( INOVAR == NVNUMB(50)) THEN
+    ELSEIF ( INOVAR == VARNO%RAWBT) THEN
       ROBODY(IWAG,MDBRBPIO) = RMDI
     ELSE
       ROBODY(IWAG,MDBRBPIO) = LOG(ROBODY(IWAG,MDBPPP))
@@ -329,13 +329,13 @@ DO JO = 1 , NOBTOT
 
 !  - 4.9 -  passage de PRL en Log P pour les SATEM
 
-    IF ( INOVAR == NVNUMB(4) .OR. INOVAR ==NVNUMB(6) ) THEN
+    IF ( INOVAR == VARNO%DZ .OR. INOVAR ==VARNO%PWC ) THEN
       ROBODY(IWAG,MDBPRL) = LOG(ROBODY(IWAG,MDBPRL))
     ENDIF
 
 !  - 4.10 - transformation of snow depth in cm to kg/m2
 
-    IF ( INOVAR == NVNUMB(46) ) THEN
+    IF ( INOVAR == VARNO%SFALL ) THEN
       ROBODY(IWAG,MDBVAR) = ROBODY(IWAG,MDBVAR) * ZSNDENS(IM)
     ENDIF
 

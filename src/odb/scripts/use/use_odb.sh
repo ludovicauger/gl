@@ -12,7 +12,7 @@
 #
 
 # save settings
-savesetx=$(echo $- | sed 's/[eEilu]//g')
+savesetx=$(echo $- | sed 's/[eEiluc]//g')
 
 # auto-export
 set -a

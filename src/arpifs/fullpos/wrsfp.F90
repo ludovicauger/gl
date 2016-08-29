@@ -1,4 +1,4 @@
-SUBROUTINE WRSFP(CDCONF)
+SUBROUTINE WRSFP(YDGEOMETRY,CDCONF,CDFPFN,KDATEF)
 
 !**** *WRSFP*  - WRITE OUT POST-PROCESSED DYNAMIC FIELDS TO ARPEGE/ALADIN FILE
 !                AS SPECTRAL COEFFICIENTS OR GRID-POINT FIELDS FOR THOSE WHICH 
@@ -16,6 +16,8 @@ SUBROUTINE WRSFP(CDCONF)
 !        EXPLICIT ARGUMENTS
 !        ------------------
 !        CDCONF : configuration of work
+!        CDFPFN : output filenames
+!        KDATEF : date of output file
 
 !        IMPLICIT ARGUMENTS
 !        ------------------
@@ -55,19 +57,21 @@ SUBROUTINE WRSFP(CDCONF)
 !      P.Marguinaud: 11-Sep-2012 Cleaning + change PREPACKA interface
 !      P.Marguinaud: 08-Feb-2013 Add LDCLOSE argument to WRHFP
 !      P.Marguinaud: 10-Oct-2013 Use FACTX & WRGATHFLNM
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
+!      R. El Khatib 20-Nov-2015 move out computation of norms
+!      R. El Khatib 10-Dec-2015 KDATEF, CDFPFN
 !     -----------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NPROC   
 USE YOMFPC   , ONLY : NFPGRIB, NFPDOM
 USE YOMFP4L  , ONLY : NDYNFPL  ,NFPSSETG
 USE YOMFPSP  , ONLY : SPBFP
 USE YOMFPTRANS,ONLY : NFPRESOL
-USE YOMMP0   , ONLY : MYPROC   ,NSTROUT
-USE YOMFPCT0 , ONLY : NFPCT0
+USE YOMMP0   , ONLY : MYPROC   ,NSTROUT ,NPROC
 USE FACTX_MOD, ONLY : FACTX, NEWFACTX, FREEFACTX
 USE MFIOOPTS_MOD, ONLY : MFIOOPTS, MFIOOPTS_GETOPTS
 USE YOMIO_SERV, ONLY : IO_SERV_C001
@@ -77,7 +81,11 @@ USE YOMTAG, ONLY : MTAG_MFIO_WRSFP
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
+CHARACTER(LEN=*)  ,INTENT(IN)    :: CDFPFN(:)
+INTEGER(KIND=JPIM), INTENT(IN)   :: KDATEF(:)
+
 !     ILEV    : field level to be written out on file
 !     IPTR    : pointer of each subdomain in the global overdimensionned
 !               output array
@@ -85,12 +93,10 @@ CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF
 !     ISIZPK  : overdimensionned value of ISIZEG for safety while packing
 !     IREC    : number of fields to be written out on file
 !     LLDYN   : .TRUE. if dynamic fields conf. ; else physical fields
-
 !     IFILE  : kind of file to open
 !     IDTIME : time indicator ;
 !              1 = date of the starting file + model forecast range
 !     INFG   : total number of spectral fields to write out
-
 !     INFL   : local number of spectral fields in packing distribution
 !              (NSTROUT)
 !     INFD   : number of spectral fields for each processor in packing
@@ -98,14 +104,11 @@ CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF
 !     IFLDOFF: fields offset after distribution among NSTROUT procs.
 !     IOPROC : processor number each field belongs
 !     IFLDA  : absolute field pointer to be extracted
-
 !     ZVALCO: field-distributed spectral array of packed data
 !     ZSPECG : gathered field-distributed spectral array
-!     ZAVEG  : global norms of the fields
 
 INTEGER(KIND=JPIM) :: INFD(NPROC), IFLDOFF(NPROC)
 
-REAL(KIND=JPRB),     ALLOCATABLE :: ZAVEG(:)
 REAL(KIND=JPRB),     ALLOCATABLE :: ZVALCO(:,:), ZSPECG(:,:)
 INTEGER(KIND=JPIM),  ALLOCATABLE :: IMASK(:,:)
 INTEGER(KIND=JPIM),  ALLOCATABLE :: IOPROC(:)
@@ -113,15 +116,12 @@ INTEGER(KIND=JPIM),  ALLOCATABLE :: IOPROC(:)
 LOGICAL,            PARAMETER :: LLCOSP = .TRUE.
 
 INTEGER(KIND=JPIM) :: IRESOL, INFG, INFL, JFLD, JROC, IDOM
-INTEGER(KIND=JPIM) :: JFLDG, JFLDG1, JFLDG2
+INTEGER(KIND=JPIM) :: JFLDG1, JFLDG2
 INTEGER(KIND=JPIM) :: IPTR(NFPDOM), IREC(NFPDOM), ISIZEG(NFPDOM), ISIZPK(NFPDOM)
 
 LOGICAL :: LLDYN
 TYPE (IOFLDDESC), ALLOCATABLE :: YLFLDSC (:)
 TYPE (IOCPTDESC), ALLOCATABLE :: YLCPDSC (:,:)
-INTEGER(KIND=JPIM) :: IREP
-INTEGER(KIND=JPIM) :: ILNOMA
-CHARACTER(LEN=16)  :: CLNOMA, CLPRINT
 
 TYPE (FACTX)       :: YLFACTX (NFPDOM)
 TYPE (MFIOOPTS)    :: YLIOOPTS
@@ -135,7 +135,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sumpioh.intfb.h"
 #include "trwvtof.intfb.h"
 #include "wrhfp.intfb.h"
-#include "fpspnorm.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -151,15 +150,14 @@ CALL INI1WRFP(CDCONF,LLCOSP,INFG,IPTR,IREC,LLDYN,ISIZEG,ISIZPK)
 CALL MFIOOPTS_GETOPTS (YLIOOPTS, IO_SERV_C001)
 
 DO IDOM = 1, NFPDOM
-  CALL NEWFACTX (YLFACTX (IDOM), YLIOOPTS, KDOM=IDOM, KFPCT0=NFPCT0)
+  CALL NEWFACTX(YLFACTX (IDOM), YLIOOPTS, KDATEF=KDATEF, KDOM=IDOM)
 ENDDO
 
 IF (INFG > 0) THEN
 
   ALLOCATE (YLFLDSC (INFG), IMASK (INFG, NFPDOM))
 
-  CALL INI2WRFP (CDCONF, LLDYN, LLCOSP, INFG, NFPDOM, 0_JPIM, YLFLDSC%CPREF,YLFLDSC%CSUFF, &
-               & YLFLDSC%ILEVG,YLFLDSC%IBPDG, IMASK)  
+  CALL INI2WRFP (CDCONF, LLDYN, LLCOSP, INFG, NFPDOM, 0_JPIM, YLFLDSC, IMASK)
   YLFLDSC%LSPEC = LLCOSP
   YLFLDSC%NGRIBL = NFPGRIB
 
@@ -183,14 +181,6 @@ IF (INFG > 0) THEN
 
   INFL=INFD(MYPROC)
 
-!*      2.3 COMPUTE SPECTRAL NORMS AND SEND TO OUTPUT PROCESSOR
-
-  ALLOCATE (ZAVEG (INFG))
-  IF (NFPDOM > 1) CALL ABOR1('WRSFP : NOT READY FOR MULTI-SPECTRAL NORMS')
-  IRESOL = NFPRESOL(1)
-  CALL FPSPNORM (KRESOL=IRESOL, PSPEC=SPBFP, KVSET=NFPSSETG, KMASTER=1_JPIM, PNORM=ZAVEG)
-  WHERE (ZAVEG < EPSILON(1._JPRB)) ZAVEG = 0._JPRB
-
 !*      2.4 TRANSPOSE THE WAVE-DISTRIBUTED SET OF FIELDS TO THE 
 !           FIELD-DISTRIBUTED SET OF SPECTRA
 
@@ -198,7 +188,7 @@ IF (INFG > 0) THEN
 
   IRESOL=NFPRESOL(1)
 
-  CALL TRWVTOF(KRESOL=IRESOL,PSPECG=ZSPECG(:,:),KFGATHG=INFG,KTO=IOPROC(:), &
+  CALL TRWVTOF(KRESOL=IRESOL,PSPECG=ZSPECG(:,:),KFGATHG=INFG,KTO=IOPROC(:),&
      & KVSET=NFPSSETG,PSPEC=SPBFP(:,:))
 
   DEALLOCATE(IOPROC)
@@ -214,30 +204,12 @@ IF (INFG > 0) THEN
 
 !         2.5.4 Pack data & buid field names
 
-  IRESOL=NFPRESOL(1)
+  CALL PREPACKA (YLFACTX, 1, YLFLDSC (JFLDG1:JFLDG2), INFL, IMASK (JFLDG1:JFLDG2,:),&
+               & YLCPDSC, IPTR, ISIZEG, PFIELD=ZSPECG, PVALCO=ZVALCO)
 
-  CALL PREPACKA (YLFACTX, 1, YLFLDSC (JFLDG1:JFLDG2), INFL, IMASK (JFLDG1:JFLDG2,:), &
-               & YLCPDSC, IPTR, ISIZEG, PFIELD=ZSPECG, PVALCO=ZVALCO, KRESOL=IRESOL)
+  CALL WRGATHFLNM(YDGEOMETRY,1, INFL, ISIZPK(1), INFD, IFLDOFF, ZVALCO, YLCPDSC, KPTR=IPTR,&
+                 & KMASK=IMASK(JFLDG1:JFLDG2,:), YDFACTXS=YLFACTX, KTAG=MTAG_MFIO_WRSFP,CDFPFN=CDFPFN)
 
-  CALL WRGATHFLNM (1, INFL, ISIZPK(1), INFD, IFLDOFF, ZVALCO, YLCPDSC, KPTR=IPTR, &
-                 & KMASK=IMASK(JFLDG1:JFLDG2,:), YDFACTXS=YLFACTX, KTAG=MTAG_MFIO_WRSFP)
-
-
-  IF (MYPROC == 1_JPIM)  THEN
-!   Print title the first time : 
-
-    WRITE (NULOUT,FMT='(''FULL-POS SPNORMS'')')
-
-    DO JFLDG = 1, INFG
-      CALL FANFAN (IREP, YLFACTX (1)%IUNITCP, YLFLDSC (JFLDG)%CPREF, YLFLDSC (JFLDG)%ILEVG, &
-                 & YLFLDSC (JFLDG)%CSUFF, CLNOMA, ILNOMA)
-      CLPRINT=ADJUSTL(CLNOMA(1:ILNOMA))
-      WRITE (NULOUT, FMT='(1X, A16,'' : '',E21.15)') CLPRINT, ZAVEG(JFLDG)  
-    ENDDO
-
-  ENDIF
-
-  DEALLOCATE (ZAVEG)
 
   DEALLOCATE (ZVALCO, YLCPDSC)
 
@@ -251,7 +223,7 @@ ENDIF
 !        -------------------------------------------
 
 IF (NDYNFPL > 0) THEN
-  CALL WRHFP (CDCONF, YDFACTX=YLFACTX)
+  CALL WRHFP(YDGEOMETRY,CDCONF,CDFPFN,KDATEF,YDFACTX=YLFACTX)
 ENDIF
 
 DO IDOM = 1, NFPDOM

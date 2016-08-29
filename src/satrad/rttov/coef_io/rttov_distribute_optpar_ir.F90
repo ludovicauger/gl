@@ -21,6 +21,7 @@ SUBROUTINE rttov_distribute_optpar_ir(ioproc, optp)
 ! Version   Date     Comment
 ! -------   ----     -------
 ! 2011/01 Initial version Tomas Wilhelmsson
+! 2014/03 Dangling pointers fixed - Alan Geer
 !
 !
 ! Code Description:
@@ -40,6 +41,7 @@ SUBROUTINE rttov_distribute_optpar_ir(ioproc, optp)
 !INTF_END
 
 #include "rttov_distribute_coef_scatt_ir.intfb.h"
+#include "rttov_nullify_coef_scatt_ir.intfb.h"
 
   INTEGER(KIND=JPIM) :: n, ndim, err
   REAL(KIND=JPRB)    :: ZHOOK_HANDLE
@@ -59,6 +61,9 @@ SUBROUTINE rttov_distribute_optpar_ir(ioproc, optp)
     IF (.NOT. ASSOCIATED(optp%optpaer)) THEN
       ALLOCATE (optp%optpaer(ndim), STAT = ERR)
       THROWM( ERR .NE. 0, "allocation of optp %optpaer arrays")
+      DO n = 1, ndim
+        call rttov_nullify_coef_scatt_ir(optp%optpaer(n))
+      ENDDO
     ENDIF
     DO n = 1, ndim
       CALL rttov_distribute_coef_scatt_ir(ioproc, optp%optpaer(n)) 
@@ -75,27 +80,8 @@ SUBROUTINE rttov_distribute_optpar_ir(ioproc, optp)
     IF (.NOT. ASSOCIATED(optp%optpwcl)) THEN
       ALLOCATE (optp%optpwcl(ndim), STAT = ERR)
       THROWM( ERR .NE. 0, "allocation of optp %optpwcl arrays")
-      DO n = 1,ndim
-        NULLIFY(optp%optpwcl(n)%fmv_aer_rh)
-        NULLIFY(optp%optpwcl(n)%fmv_wcl_rh)
-        NULLIFY(optp%optpwcl(n)%fmv_aer_rh_val)
-        NULLIFY(optp%optpwcl(n)%fmv_wcl_rh_val)
-        NULLIFY(optp%optpwcl(n)%fmv_wcl_ph_val_cos)
-        NULLIFY(optp%optpwcl(n)%ifmv_wcl_ph_val)
-        NULLIFY(optp%optpwcl(n)%fmv_aer_ph_val)
-        NULLIFY(optp%optpwcl(n)%fmv_aer_ph_val_cos)
-        NULLIFY(optp%optpwcl(n)%ifmv_aer_ph_val)
-        NULLIFY(optp%optpwcl(n)%fmv_wcl_ph_val)
-        NULLIFY(optp%optpwcl(n)%fmv_icl_ph_val)
-        NULLIFY(optp%optpwcl(n)%fmv_icl_ph_val_cos)
-        NULLIFY(optp%optpwcl(n)%ifmv_icl_ph_val)
-        NULLIFY(optp%optpwcl(n)%fmv_icl_dg)
-        NULLIFY(optp%optpwcl(n)%channels_solar)
-        NULLIFY(optp%optpwcl(n)%abs)
-        NULLIFY(optp%optpwcl(n)%sca)
-        NULLIFY(optp%optpwcl(n)%bpr)
-        NULLIFY(optp%optpwcl(n)%pha)
-        NULLIFY(optp%optpwcl(n)%confac)
+      DO n = 1, ndim
+        call rttov_nullify_coef_scatt_ir(optp%optpwcl(n))
       ENDDO
     ENDIF
     DO n = 1, ndim
@@ -113,27 +99,8 @@ SUBROUTINE rttov_distribute_optpar_ir(ioproc, optp)
     IF (.NOT. ASSOCIATED(optp%optpicl)) THEN
       ALLOCATE (optp%optpicl(ndim), STAT = ERR)
       THROWM( ERR .NE. 0, "allocation of optp %optpicl arrays")
-      DO n = 1,ndim
-        NULLIFY(optp%optpicl(n)%fmv_aer_rh)
-        NULLIFY(optp%optpicl(n)%fmv_wcl_rh)
-        NULLIFY(optp%optpicl(n)%fmv_aer_rh_val)
-        NULLIFY(optp%optpicl(n)%fmv_wcl_rh_val)
-        NULLIFY(optp%optpicl(n)%fmv_wcl_ph_val_cos)
-        NULLIFY(optp%optpicl(n)%ifmv_wcl_ph_val)
-        NULLIFY(optp%optpicl(n)%fmv_aer_ph_val)
-        NULLIFY(optp%optpicl(n)%fmv_aer_ph_val_cos)
-        NULLIFY(optp%optpicl(n)%ifmv_aer_ph_val)
-        NULLIFY(optp%optpicl(n)%fmv_wcl_ph_val)
-        NULLIFY(optp%optpicl(n)%fmv_icl_ph_val)
-        NULLIFY(optp%optpicl(n)%fmv_icl_ph_val_cos)
-        NULLIFY(optp%optpicl(n)%ifmv_icl_ph_val)
-        NULLIFY(optp%optpicl(n)%fmv_icl_dg)
-        NULLIFY(optp%optpicl(n)%channels_solar)
-        NULLIFY(optp%optpicl(n)%abs)
-        NULLIFY(optp%optpicl(n)%sca)
-        NULLIFY(optp%optpicl(n)%bpr)
-        NULLIFY(optp%optpicl(n)%pha)
-        NULLIFY(optp%optpicl(n)%confac)
+      DO n = 1, ndim
+        call rttov_nullify_coef_scatt_ir(optp%optpicl(n))
       ENDDO
     ENDIF
     DO n = 1, ndim

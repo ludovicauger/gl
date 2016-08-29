@@ -16,15 +16,24 @@
 # J. de Kloe  07-Dec-2012 adapt to run on older unix machines,         #
 #                         following NEC modification suggested         #
 #                         by C.Payan 11-Sep-2012                       #
+# J. de Kloe  31-Mar-2014 updated to CM and new L2B_ee2bufr testcase   #
+# J. de Kloe  14-Apr-2014 added Regexp test case                       #
 #                                                                      #
 #----------------------------------------------------------------------#
 
 # implemented tests:
-# run the L1B_ee2bufr program with these input test datasets:
-# A: N=67 case taken from test TN3_1_0054
-# B: N=30 case taken from test TN3_1_0055
+# ==>run the L1B_ee2bufr, TestL1B_ee2bufr, and L1B_bufr2ee programs
+# with these input test datasets:
+# NF: test to trigger error when input file is missing
+# A: N=30 case taken from test TN3_1_0054
+# B: N=25 case taken from test TN3_1_0055
 # C: N=30 case taken from the L1B installtest dataset
-#
+# ==>run the TestBufrWrapper program
+# ==>run the L2B_ee2bufr program
+# with these input test datasets:
+# D: on the resultfile from Test/main:test#107q
+# E: ditto, but now using Regexp filetype in the joborder file
+
 # remark: the @ makes the commands silent
 #         the - makes the makefile continue, also in case of errors
 
@@ -52,29 +61,32 @@ BUFR_TABLES = ../$(BUFR_TABLE_DIR)/
 include  ../../Makeoptions
 
 # this causes the BUFR library to write all stdoutput to 
-# a file named fort.12
-STDOUT_FILEUNIT = 12
+# a file named fort.22
+STDOUT_FILEUNIT = 22
 
 # ***NOTE***:
 # "true" shell sh needs export in 2 steps,  only bash allows this in 1 command.
 # make does not allow this in the heading, so it has to be redone for
 # every sub-shell. Therefore combine the commands into a shorter
 # variable for convenience.
-DEFINE_ENVIRONMENT = BUFR_TABLES=../$(BUFR_TABLE_DIR)/;export BUFR_TABLES;STD_OUT=$(STDOUT_FILEUNIT);export STD_OUT
+DEFINE_ENVIRONMENT = BUFR_TABLES=../$(BUFR_TABLE_DIR)/;export BUFR_TABLES;STD_OUT=$(STDOUT_FILEUNIT);export STD_OUT;PRINT_TABLE_NAMES=FALSE;export PRINT_TABLE_NAMES
 
 # directory in which the module to be tested can be found
 TESTINGDIR  = ../../BUFR_file_handling/
 
 # executable to be used for testing
-EXECUTABLE_ENC_EE2BUFR = L1B_ee2bufr
-EXECUTABLE_DEC_PRINT   = TestL1B_ee2bufr
-EXECUTABLE_DEC_BUFR2EE = L1B_bufr2ee
-EXECUTABLE_TESTWRAPPER = TestBufrWrapper
+EXECUTABLE_ENC_L1B_EE2BUFR = L1B_ee2bufr
+EXECUTABLE_DEC_PRINT       = TestL1B_ee2bufr
+EXECUTABLE_DEC_BUFR2EE     = L1B_bufr2ee
+EXECUTABLE_TESTWRAPPER     = TestBufrWrapper
+EXECUTABLE_ENC_L2B_EE2BUFR = L2B_ee2bufr
 
 # NOTE:
-# EXECUTABLE_ENC_EE2BUFR and EXECUTABLE_DEC_BUFR2EE are proper converters
+# EXECUTABLE_ENC_L1B_EE2BUFR and EXECUTABLE_DEC_BUFR2EE are proper converters
+# but L1B_bufr2ee is only a placeholder for now. Not fully implemented.
 # EXECUTABLE_DEC_PRINT only unpacks the BUFR and prints the values array
 # EXECUTABLE_TESTWRAPPER does some basic testing for the bufrwrapper module
+# EXECUTABLE_ENC_L2B_EE2BUFR is also a proper converter
 
 # data files to be used for testing
 
@@ -98,7 +110,7 @@ BUFRFILE_B = $(DATAFILE_B).B.BUFR
 
 # case C: N=30, NumBRC=104 (from the L1B installtest)
 DATADIR_C  = ../../input_data/l1b_current_install_test_file/
-DATAFILE_C = AE_TEST_ALD_U_N_1B_20071002T002412059_003360000_000005_0001
+DATAFILE_C = AE_OPER_ALD_U_N_1B_20141002T002412059_003384000_039821_0001
 DATAFILE_C_DBL = $(DATAFILE_C).DBL
 DATAFILE_C_HDR = $(DATAFILE_C).HDR
 BUFRFILE_C = $(DATAFILE_C).C.BUFR
@@ -107,10 +119,34 @@ BUFRFILE_C = $(DATAFILE_C).C.BUFR
 # used for testing the BUFR wrapper
 BUFRFILE_TESTWRAPPER = Testfile.BUFR
 
-TESTOUTPUT_NF_ENC_EE2BUFR   = testoutput_nf.$(EXECUTABLE_ENC_EE2BUFR)
-TESTOUTPUT_A_ENC_EE2BUFR    = testoutput_A.$(EXECUTABLE_ENC_EE2BUFR)
-TESTOUTPUT_B_ENC_EE2BUFR    = testoutput_B.$(EXECUTABLE_ENC_EE2BUFR)
-TESTOUTPUT_C_ENC_EE2BUFR    = testoutput_C.$(EXECUTABLE_ENC_EE2BUFR)
+# case D: use the resultfile from Test/main:test#107q
+DATADIR_D  = ../main/
+DATAFILE_D     = AE_TEST_ALD_U_N_2B_20101002T000000_20101002T000224_0001
+DATAFILE_D_HDR = $(DATAFILE_D).HDR
+DATAFILE_D_DBL = $(DATAFILE_D).DBL
+DATAFILE_D_HDR_107q = $(DATAFILE_D_HDR).test107q
+DATAFILE_D_DBL_107q = $(DATAFILE_D_DBL).test107q
+BUFRFILE_D_tmp = AE_TEST_ALD_B_N_2B_20101002T000000_20101002T000224_0001.BUFR
+BUFRFILE_D     = AE_TEST_ALD_B_N_2B_20101002T000000_20101002T000224_0001.D.BUFR
+
+TESTINPUT_D_ENC_L2B_EE2BUFR = JobOrder.test_l2b_ee2bufr.xml
+
+# case E: copy of case D, but with adapted Joborder file
+DATADIR_E      = ../main/
+DATAFILE_E     = AE_TEST_ALD_U_N_2B_20101002T000000_20101002T000224_0001
+DATAFILE_E_HDR = $(DATAFILE_E).HDR
+DATAFILE_E_DBL = $(DATAFILE_E).DBL
+DATAFILE_E_HDR_107q = $(DATAFILE_E_HDR).test107q
+DATAFILE_E_DBL_107q = $(DATAFILE_E_DBL).test107q
+BUFRFILE_E_tmp = AE_TEST_ALD_B_N_2B_20101002T000000_20101002T000224_0001.BUFR
+BUFRFILE_E     = AE_TEST_ALD_B_N_2B_20101002T000000_20101002T000224_0001.E.BUFR
+
+TESTINPUT_E_ENC_L2B_EE2BUFR = JobOrder.regexp_test_l2b_ee2bufr.xml
+
+TESTOUTPUT_NF_ENC_L1B_EE2BUFR   = testoutput_nf.$(EXECUTABLE_ENC_L1B_EE2BUFR)
+TESTOUTPUT_A_ENC_L1B_EE2BUFR    = testoutput_A.$(EXECUTABLE_ENC_L1B_EE2BUFR)
+TESTOUTPUT_B_ENC_L1B_EE2BUFR    = testoutput_B.$(EXECUTABLE_ENC_L1B_EE2BUFR)
+TESTOUTPUT_C_ENC_L1B_EE2BUFR    = testoutput_C.$(EXECUTABLE_ENC_L1B_EE2BUFR)
 
 TESTOUTPUT_NF_DEC_PRINT   = testoutput_nf.$(EXECUTABLE_DEC_PRINT)
 TESTOUTPUT_A_DEC_PRINT    = testoutput_A.$(EXECUTABLE_DEC_PRINT)
@@ -124,10 +160,14 @@ TESTOUTPUT_C_DEC_BUFR2EE  = testoutput_C.$(EXECUTABLE_DEC_BUFR2EE)
 
 TESTOUTPUT_TESTWRAPPER    = testoutput61.$(EXECUTABLE_TESTWRAPPER)
 
-EXPECTEDTESTOUTPUT_NF_ENC_EE2BUFR = $(TESTOUTPUT_NF_ENC_EE2BUFR).expected
-EXPECTEDTESTOUTPUT_A_ENC_EE2BUFR  = $(TESTOUTPUT_A_ENC_EE2BUFR).expected
-EXPECTEDTESTOUTPUT_B_ENC_EE2BUFR  = $(TESTOUTPUT_B_ENC_EE2BUFR).expected
-EXPECTEDTESTOUTPUT_C_ENC_EE2BUFR  = $(TESTOUTPUT_C_ENC_EE2BUFR).expected
+TESTOUTPUT_D_ENC_L2B_EE2BUFR = testoutput_D.$(EXECUTABLE_ENC_L2B_EE2BUFR)
+
+TESTOUTPUT_E_ENC_L2B_EE2BUFR = testoutput_E.$(EXECUTABLE_ENC_L2B_EE2BUFR)
+
+EXPECTEDTESTOUTPUT_NF_ENC_L1B_EE2BUFR = $(TESTOUTPUT_NF_ENC_L1B_EE2BUFR).expected
+EXPECTEDTESTOUTPUT_A_ENC_L1B_EE2BUFR  = $(TESTOUTPUT_A_ENC_L1B_EE2BUFR).expected
+EXPECTEDTESTOUTPUT_B_ENC_L1B_EE2BUFR  = $(TESTOUTPUT_B_ENC_L1B_EE2BUFR).expected
+EXPECTEDTESTOUTPUT_C_ENC_L1B_EE2BUFR  = $(TESTOUTPUT_C_ENC_L1B_EE2BUFR).expected
 
 EXPECTEDTESTOUTPUT_NF_DEC_PRINT = $(TESTOUTPUT_NF_DEC_PRINT).expected
 EXPECTEDTESTOUTPUT_A_DEC_PRINT  = $(TESTOUTPUT_A_DEC_PRINT).expected
@@ -141,10 +181,14 @@ EXPECTEDTESTOUTPUT_C_DEC_BUFR2EE  = $(TESTOUTPUT_C_DEC_BUFR2EE).expected
 
 EXPECTEDTESTOUTPUT_TESTWRAPPER = $(TESTOUTPUT_TESTWRAPPER).expected
 
-STDOUT_NF_ENC_EE2BUFR = stdout_nf.$(EXECUTABLE_ENC_EE2BUFR)
-STDOUT_A_ENC_EE2BUFR  = stdout_A.$(EXECUTABLE_ENC_EE2BUFR)
-STDOUT_B_ENC_EE2BUFR  = stdout_B.$(EXECUTABLE_ENC_EE2BUFR)
-STDOUT_C_ENC_EE2BUFR  = stdout_C.$(EXECUTABLE_ENC_EE2BUFR)
+EXPECTEDTESTOUTPUT_D_ENC_L2B_EE2BUFR  = $(TESTOUTPUT_D_ENC_L2B_EE2BUFR).expected
+
+EXPECTEDTESTOUTPUT_E_ENC_L2B_EE2BUFR  = $(TESTOUTPUT_E_ENC_L2B_EE2BUFR).expected
+
+STDOUT_NF_ENC_L1B_EE2BUFR = stdout_nf.$(EXECUTABLE_ENC_L1B_EE2BUFR)
+STDOUT_A_ENC_L1B_EE2BUFR  = stdout_A.$(EXECUTABLE_ENC_L1B_EE2BUFR)
+STDOUT_B_ENC_L1B_EE2BUFR  = stdout_B.$(EXECUTABLE_ENC_L1B_EE2BUFR)
+STDOUT_C_ENC_L1B_EE2BUFR  = stdout_C.$(EXECUTABLE_ENC_L1B_EE2BUFR)
 
 STDOUT_NF_DEC_PRINT = stdout_nf.$(EXECUTABLE_DEC_PRINT)
 STDOUT_A_DEC_PRINT  = stdout_A.$(EXECUTABLE_DEC_PRINT)
@@ -158,10 +202,14 @@ STDOUT_C_DEC_BUFR2EE  = stdout_C.$(EXECUTABLE_DEC_BUFR2EE)
 
 STDOUT_TESTWRAPPER = stdout_61.$(EXECUTABLE_TESTWRAPPER)
 
-EXPECTEDSTDOUT_NF_ENC_EE2BUFR = $(STDOUT_NF_ENC_EE2BUFR).expected
-EXPECTEDSTDOUT_A_ENC_EE2BUFR  = $(STDOUT_A_ENC_EE2BUFR).expected
-EXPECTEDSTDOUT_B_ENC_EE2BUFR  = $(STDOUT_B_ENC_EE2BUFR).expected
-EXPECTEDSTDOUT_C_ENC_EE2BUFR  = $(STDOUT_C_ENC_EE2BUFR).expected
+STDOUT_D_ENC_L2B_EE2BUFR  = stdout_D.$(EXECUTABLE_ENC_L2B_EE2BUFR)
+
+STDOUT_E_ENC_L2B_EE2BUFR  = stdout_E.$(EXECUTABLE_ENC_L2B_EE2BUFR)
+
+EXPECTEDSTDOUT_NF_ENC_L1B_EE2BUFR = $(STDOUT_NF_ENC_L1B_EE2BUFR).expected
+EXPECTEDSTDOUT_A_ENC_L1B_EE2BUFR  = $(STDOUT_A_ENC_L1B_EE2BUFR).expected
+EXPECTEDSTDOUT_B_ENC_L1B_EE2BUFR  = $(STDOUT_B_ENC_L1B_EE2BUFR).expected
+EXPECTEDSTDOUT_C_ENC_L1B_EE2BUFR  = $(STDOUT_C_ENC_L1B_EE2BUFR).expected
 
 EXPECTEDSTDOUT_NF_DEC_PRINT = $(STDOUT_NF_DEC_PRINT).expected
 EXPECTEDSTDOUT_A_DEC_PRINT  = $(STDOUT_A_DEC_PRINT).expected
@@ -175,11 +223,14 @@ EXPECTEDSTDOUT_C_DEC_BUFR2EE  = $(STDOUT_C_DEC_BUFR2EE).expected
 
 EXPECTEDSTDOUT_TESTWRAPPER = $(STDOUT_TESTWRAPPER).expected
 
+EXPECTEDSTDOUT_D_ENC_L2B_EE2BUFR  = $(STDOUT_D_ENC_L2B_EE2BUFR).expected
 
-TEST_NF_ENC_EE2BUFR = test_nf_enc_ee2bufr.done
-TEST_A_ENC_EE2BUFR  = test_A_enc_ee2bufr.done
-TEST_B_ENC_EE2BUFR  = test_B_enc_ee2bufr.done
-TEST_C_ENC_EE2BUFR  = test_C_enc_ee2bufr.done
+EXPECTEDSTDOUT_E_ENC_L2B_EE2BUFR  = $(STDOUT_E_ENC_L2B_EE2BUFR).expected
+
+TEST_NF_ENC_L1B_EE2BUFR = test_nf_enc_l1b_ee2bufr.done
+TEST_A_ENC_L1B_EE2BUFR  = test_A_enc_l1b_ee2bufr.done
+TEST_B_ENC_L1B_EE2BUFR  = test_B_enc_l1b_ee2bufr.done
+TEST_C_ENC_L1B_EE2BUFR  = test_C_enc_l1b_ee2bufr.done
 
 TEST_NF_DEC_PRINT = test_nf_dec_print.done
 TEST_A_DEC_PRINT  = test_A_dec_print.done
@@ -193,42 +244,46 @@ TEST_C_DEC_BUFR2EE  = test_C_dec_bufr2ee.done
 
 TEST_TESTWRAPPER = test_testwrapper.done
 
-all: $(TEST_NF_ENC_EE2BUFR) $(TEST_NF_DEC_PRINT) $(TEST_NF_DEC_BUFR2EE) \
-     $(TEST_A_ENC_EE2BUFR)  $(TEST_A_DEC_PRINT)  $(TEST_A_DEC_BUFR2EE) \
-     $(TEST_B_ENC_EE2BUFR)  $(TEST_B_DEC_PRINT)  $(TEST_B_DEC_BUFR2EE) \
-     $(TEST_C_ENC_EE2BUFR)  $(TEST_C_DEC_PRINT)  $(TEST_C_DEC_BUFR2EE) \
-     $(TEST_TESTWRAPPER)
+TEST_D_ENC_L2B_EE2BUFR = test_D_enc_l1b_ee2bufr.done
+
+TEST_E_ENC_L2B_EE2BUFR = test_E_enc_l1b_ee2bufr.done
+
+all: $(TEST_NF_ENC_L1B_EE2BUFR) $(TEST_NF_DEC_PRINT) $(TEST_NF_DEC_BUFR2EE) \
+     $(TEST_A_ENC_L1B_EE2BUFR)  $(TEST_A_DEC_PRINT)  $(TEST_A_DEC_BUFR2EE) \
+     $(TEST_B_ENC_L1B_EE2BUFR)  $(TEST_B_DEC_PRINT)  $(TEST_B_DEC_BUFR2EE) \
+     $(TEST_C_ENC_L1B_EE2BUFR)  $(TEST_C_DEC_PRINT)  $(TEST_C_DEC_BUFR2EE) \
+     $(TEST_TESTWRAPPER) $(TEST_D_ENC_L2B_EE2BUFR) $(TEST_E_ENC_L2B_EE2BUFR)
 
 #--------------------------------------------------------------------
 # compare the new testresult with the expected testresult
 #--------------------------------------------------------------------
-$(TEST_NF_ENC_EE2BUFR): $(TESTOUTPUT_NF_ENC_EE2BUFR) $(STDOUT_NF_ENC_EE2BUFR)
-	@-../compare_result_reals $(TESTOUTPUT_NF_ENC_EE2BUFR) \
-                     $(EXPECTEDTESTOUTPUT_NF_ENC_EE2BUFR) NF_ENC_EE2BUFR
-	@-../compare_result $(STDOUT_NF_ENC_EE2BUFR) \
-                     $(EXPECTEDSTDOUT_NF_ENC_EE2BUFR) NF_ENC_EE2BUFR.STDOUT
-	@-touch $(TEST_NF_ENC_EE2BUFR)
+$(TEST_NF_ENC_L1B_EE2BUFR): $(TESTOUTPUT_NF_ENC_L1B_EE2BUFR) $(STDOUT_NF_ENC_L1B_EE2BUFR)
+	@-../compare_result_reals $(TESTOUTPUT_NF_ENC_L1B_EE2BUFR) \
+                     $(EXPECTEDTESTOUTPUT_NF_ENC_L1B_EE2BUFR) NF_ENC_L1B_EE2BUFR
+	@-../compare_result $(STDOUT_NF_ENC_L1B_EE2BUFR) \
+                     $(EXPECTEDSTDOUT_NF_ENC_L1B_EE2BUFR) NF_ENC_L1B_EE2BUFR.STDOUT
+	@-touch $(TEST_NF_ENC_L1B_EE2BUFR)
 
-$(TEST_A_ENC_EE2BUFR): $(TESTOUTPUT_A_ENC_EE2BUFR) $(STDOUT_A_ENC_EE2BUFR)
-	@-../compare_result_reals $(TESTOUTPUT_A_ENC_EE2BUFR) \
-                     $(EXPECTEDTESTOUTPUT_A_ENC_EE2BUFR) A_ENC_EE2BUFR
-	@-../compare_result $(STDOUT_A_ENC_EE2BUFR) \
-                     $(EXPECTEDSTDOUT_A_ENC_EE2BUFR) A_ENC_EE2BUFR.STDOUT
-	@-touch $(TEST_A_ENC_EE2BUFR)
+$(TEST_A_ENC_L1B_EE2BUFR): $(TESTOUTPUT_A_ENC_L1B_EE2BUFR) $(STDOUT_A_ENC_L1B_EE2BUFR)
+	@-../compare_result_reals $(TESTOUTPUT_A_ENC_L1B_EE2BUFR) \
+                     $(EXPECTEDTESTOUTPUT_A_ENC_L1B_EE2BUFR) A_ENC_L1B_EE2BUFR
+	@-../compare_result $(STDOUT_A_ENC_L1B_EE2BUFR) \
+                     $(EXPECTEDSTDOUT_A_ENC_L1B_EE2BUFR) A_ENC_L1B_EE2BUFR.STDOUT
+	@-touch $(TEST_A_ENC_L1B_EE2BUFR)
 
-$(TEST_B_ENC_EE2BUFR): $(TESTOUTPUT_B_ENC_EE2BUFR) $(STDOUT_B_ENC_EE2BUFR)
-	@-../compare_result_reals $(TESTOUTPUT_B_ENC_EE2BUFR) \
-                     $(EXPECTEDTESTOUTPUT_B_ENC_EE2BUFR) B_ENC_EE2BUFR
-	@-../compare_result $(STDOUT_B_ENC_EE2BUFR) \
-                     $(EXPECTEDSTDOUT_B_ENC_EE2BUFR) B_ENC_EE2BUFR.STDOUT
-	@-touch $(TEST_B_ENC_EE2BUFR)
+$(TEST_B_ENC_L1B_EE2BUFR): $(TESTOUTPUT_B_ENC_L1B_EE2BUFR) $(STDOUT_B_ENC_L1B_EE2BUFR)
+	@-../compare_result_reals $(TESTOUTPUT_B_ENC_L1B_EE2BUFR) \
+                     $(EXPECTEDTESTOUTPUT_B_ENC_L1B_EE2BUFR) B_ENC_L1B_EE2BUFR
+	@-../compare_result $(STDOUT_B_ENC_L1B_EE2BUFR) \
+                     $(EXPECTEDSTDOUT_B_ENC_L1B_EE2BUFR) B_ENC_L1B_EE2BUFR.STDOUT
+	@-touch $(TEST_B_ENC_L1B_EE2BUFR)
 
-$(TEST_C_ENC_EE2BUFR): $(TESTOUTPUT_C_ENC_EE2BUFR) $(STDOUT_C_ENC_EE2BUFR)
-	@-../compare_result_reals $(TESTOUTPUT_C_ENC_EE2BUFR) \
-                     $(EXPECTEDTESTOUTPUT_C_ENC_EE2BUFR) C_ENC_EE2BUFR
-	@-../compare_result $(STDOUT_C_ENC_EE2BUFR) \
-                     $(EXPECTEDSTDOUT_C_ENC_EE2BUFR) C_ENC_EE2BUFR.STDOUT
-	@-touch $(TEST_C_ENC_EE2BUFR)
+$(TEST_C_ENC_L1B_EE2BUFR): $(TESTOUTPUT_C_ENC_L1B_EE2BUFR) $(STDOUT_C_ENC_L1B_EE2BUFR)
+	@-../compare_result_reals $(TESTOUTPUT_C_ENC_L1B_EE2BUFR) \
+                     $(EXPECTEDTESTOUTPUT_C_ENC_L1B_EE2BUFR) C_ENC_L1B_EE2BUFR
+	@-../compare_result $(STDOUT_C_ENC_L1B_EE2BUFR) \
+                     $(EXPECTEDSTDOUT_C_ENC_L1B_EE2BUFR) C_ENC_L1B_EE2BUFR.STDOUT
+	@-touch $(TEST_C_ENC_L1B_EE2BUFR)
 
 $(TEST_NF_DEC_PRINT): $(TESTOUTPUT_NF_DEC_PRINT) $(STDOUT_NF_DEC_PRINT)
 	@-../compare_result_reals $(TESTOUTPUT_NF_DEC_PRINT) \
@@ -293,19 +348,33 @@ $(TEST_TESTWRAPPER): $(TESTOUTPUT_TESTWRAPPER) $(STDOUT_TESTWRAPPER)
                      $(EXPECTEDSTDOUT_TESTWRAPPER) TESTWRAPPER.STDOUT
 	@-touch $(TEST_TESTWRAPPER)
 
+$(TEST_D_ENC_L2B_EE2BUFR): $(TESTOUTPUT_D_ENC_L2B_EE2BUFR) $(STDOUT_D_ENC_L2B_EE2BUFR)
+	@-../compare_result_reals $(TESTOUTPUT_D_ENC_L2B_EE2BUFR) \
+                     $(EXPECTEDTESTOUTPUT_D_ENC_L2B_EE2BUFR) D_ENC_L2B_EE2BUFR
+	@-../compare_result $(STDOUT_D_ENC_L2B_EE2BUFR) \
+                     $(EXPECTEDSTDOUT_D_ENC_L2B_EE2BUFR) D_ENC_L2B_EE2BUFR.STDOUT
+	@-touch $(TEST_D_ENC_L2B_EE2BUFR)
+
+$(TEST_E_ENC_L2B_EE2BUFR): $(TESTOUTPUT_E_ENC_L2B_EE2BUFR) $(STDOUT_E_ENC_L2B_EE2BUFR)
+	@-../compare_result_reals $(TESTOUTPUT_E_ENC_L2B_EE2BUFR) \
+                     $(EXPECTEDTESTOUTPUT_E_ENC_L2B_EE2BUFR) E_ENC_L2B_EE2BUFR
+	@-../compare_result $(STDOUT_E_ENC_L2B_EE2BUFR) \
+                     $(EXPECTEDSTDOUT_E_ENC_L2B_EE2BUFR) E_ENC_L2B_EE2BUFR.STDOUT
+	@-touch $(TEST_E_ENC_L2B_EE2BUFR)
+
 #--------------------------------------------------------------------
 # execute the executable to be tested
 #--------------------------------------------------------------------
-# --- test ENcoding; robustness test without datafile
-$(TESTOUTPUT_NF_ENC_EE2BUFR) $(STDOUT_NF_ENC_EE2BUFR): $(EXECUTABLE_ENC_EE2BUFR)
+# --- test L1B ENcoding; robustness test without datafile
+$(TESTOUTPUT_NF_ENC_L1B_EE2BUFR) $(STDOUT_NF_ENC_L1B_EE2BUFR): $(EXECUTABLE_ENC_L1B_EE2BUFR)
 	@echo "==>an error is expected at this position"
-	@echo executing ./$(EXECUTABLE_ENC_EE2BUFR)
+	@echo executing ./$(EXECUTABLE_ENC_L1B_EE2BUFR)
 	@-$(DEFINE_ENVIRONMENT); \
-          ./$(EXECUTABLE_ENC_EE2BUFR) > $(TESTOUTPUT_NF_ENC_EE2BUFR).tmp
-	@-../simplify_logging_lines $(TESTOUTPUT_NF_ENC_EE2BUFR).tmp \
-                                    $(TESTOUTPUT_NF_ENC_EE2BUFR) > /dev/null
+          ./$(EXECUTABLE_ENC_L1B_EE2BUFR) > $(TESTOUTPUT_NF_ENC_L1B_EE2BUFR).tmp
+	@-../simplify_logging_lines $(TESTOUTPUT_NF_ENC_L1B_EE2BUFR).tmp \
+                                    $(TESTOUTPUT_NF_ENC_L1B_EE2BUFR) > /dev/null
 	@-touch fort.$(STDOUT_FILEUNIT)
-	@-mv fort.$(STDOUT_FILEUNIT) $(STDOUT_NF_ENC_EE2BUFR) 
+	@-mv fort.$(STDOUT_FILEUNIT) $(STDOUT_NF_ENC_L1B_EE2BUFR) 
 
 # NOTE: (this is probably obsolete now, but keeping this doesn't hurt)
 # The symlinks are created only just before running the actual test
@@ -314,61 +383,61 @@ $(TESTOUTPUT_NF_ENC_EE2BUFR) $(STDOUT_NF_ENC_EE2BUFR): $(EXECUTABLE_ENC_EE2BUFR)
 # Renaming them is not a good solution because then the filename becomes
 # inconsistent with the FixedHeader content. JK.
 
-# --- test ENcoding for test case A
-$(TESTOUTPUT_A_ENC_EE2BUFR) $(BUFRFILE_A) \
-   $(STDOUT_A_ENC_EE2BUFR) : $(EXECUTABLE_ENC_EE2BUFR)
+# --- test L1B ENcoding for test case A
+$(TESTOUTPUT_A_ENC_L1B_EE2BUFR) $(BUFRFILE_A) \
+   $(STDOUT_A_ENC_L1B_EE2BUFR) : $(EXECUTABLE_ENC_L1B_EE2BUFR)
 	@-../check_datafile_exists $(DATADIR_A)$(DATAFILE_A_DBL)
 	@-../check_datafile_exists $(DATADIR_A)$(DATAFILE_A_HDR)
 	@$(LN) $(LNFLAGS) $(DATADIR_A)$(DATAFILE_A_DBL) $(DATAFILE_A_DBL)
 	@$(LN) $(LNFLAGS) $(DATADIR_A)$(DATAFILE_A_HDR) $(DATAFILE_A_HDR)
-	@echo executing command: ./$(EXECUTABLE_ENC_EE2BUFR) $(DATAFILE_A)
+	@echo executing command: ./$(EXECUTABLE_ENC_L1B_EE2BUFR) $(DATAFILE_A)
 	@-$(DEFINE_ENVIRONMENT); \
-          ./$(EXECUTABLE_ENC_EE2BUFR) $(DATAFILE_A) > \
-          $(TESTOUTPUT_A_ENC_EE2BUFR).tmp
-	@-../simplify_logging_lines $(TESTOUTPUT_A_ENC_EE2BUFR).tmp \
-                                    $(TESTOUTPUT_A_ENC_EE2BUFR) > /dev/null
+          ./$(EXECUTABLE_ENC_L1B_EE2BUFR) $(DATAFILE_A) > \
+          $(TESTOUTPUT_A_ENC_L1B_EE2BUFR).tmp
+	@-../simplify_logging_lines $(TESTOUTPUT_A_ENC_L1B_EE2BUFR).tmp \
+                                    $(TESTOUTPUT_A_ENC_L1B_EE2BUFR) > /dev/null
 	@mv $(DATAFILE_A).BUFR $(BUFRFILE_A)
 	@$(RM) $(RMFLAGS) $(DATAFILE_A_DBL) $(DATAFILE_A_HDR)
 	@-touch fort.$(STDOUT_FILEUNIT)
-	@-mv fort.$(STDOUT_FILEUNIT) $(STDOUT_A_ENC_EE2BUFR) 
+	@-mv fort.$(STDOUT_FILEUNIT) $(STDOUT_A_ENC_L1B_EE2BUFR) 
 
-# --- test ENcoding for test case B
-$(TESTOUTPUT_B_ENC_EE2BUFR) $(BUFRFILE_B) \
-   $(STDOUT_B_ENC_EE2BUFR) : $(EXECUTABLE_ENC_EE2BUFR)
+# --- test L1B ENcoding for test case B
+$(TESTOUTPUT_B_ENC_L1B_EE2BUFR) $(BUFRFILE_B) \
+   $(STDOUT_B_ENC_L1B_EE2BUFR) : $(EXECUTABLE_ENC_L1B_EE2BUFR)
 	@-../check_datafile_exists $(DATADIR_B)$(DATAFILE_B_DBL)
 	@-../check_datafile_exists $(DATADIR_B)$(DATAFILE_B_HDR)
 	@$(LN) $(LNFLAGS) $(DATADIR_B)$(DATAFILE_B_DBL) $(DATAFILE_B_DBL)
 	@$(LN) $(LNFLAGS) $(DATADIR_B)$(DATAFILE_B_HDR) $(DATAFILE_B_HDR)
-	@echo executing command: ./$(EXECUTABLE_ENC_EE2BUFR) $(DATAFILE_B)
+	@echo executing command: ./$(EXECUTABLE_ENC_L1B_EE2BUFR) $(DATAFILE_B)
 	@-$(DEFINE_ENVIRONMENT); \
-          ./$(EXECUTABLE_ENC_EE2BUFR) $(DATAFILE_B) > \
-          $(TESTOUTPUT_B_ENC_EE2BUFR).tmp
-	@-../simplify_logging_lines $(TESTOUTPUT_B_ENC_EE2BUFR).tmp \
-                                    $(TESTOUTPUT_B_ENC_EE2BUFR) > /dev/null
+          ./$(EXECUTABLE_ENC_L1B_EE2BUFR) $(DATAFILE_B) > \
+          $(TESTOUTPUT_B_ENC_L1B_EE2BUFR).tmp
+	@-../simplify_logging_lines $(TESTOUTPUT_B_ENC_L1B_EE2BUFR).tmp \
+                                    $(TESTOUTPUT_B_ENC_L1B_EE2BUFR) > /dev/null
 	@mv $(DATAFILE_B).BUFR $(BUFRFILE_B)
 	@$(RM) $(RMFLAGS) $(DATAFILE_B_DBL) $(DATAFILE_B_HDR)
 	@-touch fort.$(STDOUT_FILEUNIT)
-	@-mv fort.$(STDOUT_FILEUNIT) $(STDOUT_B_ENC_EE2BUFR) 
+	@-mv fort.$(STDOUT_FILEUNIT) $(STDOUT_B_ENC_L1B_EE2BUFR) 
 
-# --- test ENcoding for test case C
-$(TESTOUTPUT_C_ENC_EE2BUFR) $(BUFRFILE_C) \
-   $(STDOUT_C_ENC_EE2BUFR) : $(EXECUTABLE_ENC_EE2BUFR)
+# --- test L1B ENcoding for test case C
+$(TESTOUTPUT_C_ENC_L1B_EE2BUFR) $(BUFRFILE_C) \
+   $(STDOUT_C_ENC_L1B_EE2BUFR) : $(EXECUTABLE_ENC_L1B_EE2BUFR)
 	@-../check_datafile_exists $(DATADIR_C)$(DATAFILE_C_DBL)
 	@-../check_datafile_exists $(DATADIR_C)$(DATAFILE_C_HDR)
 	@$(LN) $(LNFLAGS) $(DATADIR_C)$(DATAFILE_C_DBL) $(DATAFILE_C_DBL)
 	@$(LN) $(LNFLAGS) $(DATADIR_C)$(DATAFILE_C_HDR) $(DATAFILE_C_HDR)
-	@echo executing command: ./$(EXECUTABLE_ENC_EE2BUFR) $(DATAFILE_C)
+	@echo executing command: ./$(EXECUTABLE_ENC_L1B_EE2BUFR) $(DATAFILE_C)
 	@-$(DEFINE_ENVIRONMENT); \
-          ./$(EXECUTABLE_ENC_EE2BUFR) $(DATAFILE_C) > \
-          $(TESTOUTPUT_C_ENC_EE2BUFR).tmp
-	@-../simplify_logging_lines $(TESTOUTPUT_C_ENC_EE2BUFR).tmp \
-                                    $(TESTOUTPUT_C_ENC_EE2BUFR) > /dev/null
+          ./$(EXECUTABLE_ENC_L1B_EE2BUFR) $(DATAFILE_C) > \
+          $(TESTOUTPUT_C_ENC_L1B_EE2BUFR).tmp
+	@-../simplify_logging_lines $(TESTOUTPUT_C_ENC_L1B_EE2BUFR).tmp \
+                                    $(TESTOUTPUT_C_ENC_L1B_EE2BUFR) > /dev/null
 	@mv $(DATAFILE_C).BUFR $(BUFRFILE_C)
 	@$(RM) $(RMFLAGS) $(DATAFILE_C_DBL) $(DATAFILE_C_HDR)
 	@-touch fort.$(STDOUT_FILEUNIT)
-	@-mv fort.$(STDOUT_FILEUNIT) $(STDOUT_C_ENC_EE2BUFR) 
+	@-mv fort.$(STDOUT_FILEUNIT) $(STDOUT_C_ENC_L1B_EE2BUFR) 
 
-# --- test DEcoding; robustness test without input file
+# --- test L1B DEcoding; robustness test without input file
 $(TESTOUTPUT_NF_DEC_PRINT) $(STDOUT_NF_DEC_PRINT): $(EXECUTABLE_DEC_PRINT)
 	@echo executing command: ./$(EXECUTABLE_DEC_PRINT) nonexistingfile 1 1
 	@-$(DEFINE_ENVIRONMENT); \
@@ -379,7 +448,7 @@ $(TESTOUTPUT_NF_DEC_PRINT) $(STDOUT_NF_DEC_PRINT): $(EXECUTABLE_DEC_PRINT)
 	@-touch fort.$(STDOUT_FILEUNIT)
 	@-mv fort.$(STDOUT_FILEUNIT) $(STDOUT_NF_DEC_PRINT) 
 
-# --- test DEcoding for test case A
+# --- test L1B DEcoding for test case A
 $(TESTOUTPUT_A_DEC_PRINT) \
    $(STDOUT_A_DEC_PRINT): $(EXECUTABLE_DEC_PRINT) $(BUFRFILE_A)
 	@-$(LN) $(LNFLAGS) $(BUFRFILE_A) $(DATAFILE_A).BUFR
@@ -393,7 +462,7 @@ $(TESTOUTPUT_A_DEC_PRINT) \
 	@-touch fort.$(STDOUT_FILEUNIT)
 	@-mv fort.$(STDOUT_FILEUNIT) $(STDOUT_A_DEC_PRINT) 
 
-# --- test DEcoding for test case B
+# --- test L1B DEcoding for test case B
 $(TESTOUTPUT_B_DEC_PRINT) \
    $(STDOUT_B_DEC_PRINT) : $(EXECUTABLE_DEC_PRINT) $(BUFRFILE_B)
 	@-$(LN) $(LNFLAGS) $(BUFRFILE_B) $(DATAFILE_B).BUFR
@@ -407,7 +476,7 @@ $(TESTOUTPUT_B_DEC_PRINT) \
 	@-touch fort.$(STDOUT_FILEUNIT)
 	@-mv fort.$(STDOUT_FILEUNIT) $(STDOUT_B_DEC_PRINT) 
 
-# --- test DEcoding for test case C
+# --- test L1B DEcoding for test case C
 $(TESTOUTPUT_C_DEC_PRINT) \
    $(STDOUT_C_DEC_PRINT) : $(EXECUTABLE_DEC_PRINT) $(BUFRFILE_C)
 	@-$(LN) $(LNFLAGS) $(BUFRFILE_C) $(DATAFILE_C).BUFR
@@ -421,7 +490,7 @@ $(TESTOUTPUT_C_DEC_PRINT) \
 	@-touch fort.$(STDOUT_FILEUNIT)
 	@-mv fort.$(STDOUT_FILEUNIT) $(STDOUT_C_DEC_PRINT) 
 
-# --- test converting BUFR 2 EE; robustness test without input file
+# --- test converting L1B BUFR 2 EE; robustness test without input file
 $(TESTOUTPUT_NF_DEC_BUFR2EE) \
    $(STDOUT_NF_DEC_BUFR2EE) : $(EXECUTABLE_DEC_BUFR2EE)
 	@echo executing command: ./$(EXECUTABLE_DEC_BUFR2EE) $(DATAFILE_F)
@@ -432,7 +501,7 @@ $(TESTOUTPUT_NF_DEC_BUFR2EE) \
 	@-touch fort.$(STDOUT_FILEUNIT)
 	@-mv fort.$(STDOUT_FILEUNIT) $(STDOUT_NF_DEC_BUFR2EE) 
 
-# --- test converting BUFR 2 EE for test case A
+# --- test converting L1B BUFR 2 EE for test case A
 $(TESTOUTPUT_A_DEC_BUFR2EE) \
    $(STDOUT_A_DEC_BUFR2EE) : $(EXECUTABLE_DEC_BUFR2EE) $(BUFRFILE_A)
 	@-$(LN) $(LNFLAGS) $(BUFRFILE_A) $(DATAFILE_A).BUFR
@@ -446,7 +515,7 @@ $(TESTOUTPUT_A_DEC_BUFR2EE) \
 	@-touch fort.$(STDOUT_FILEUNIT)
 	@-mv fort.$(STDOUT_FILEUNIT) $(STDOUT_A_DEC_BUFR2EE) 
 
-# --- test converting BUFR 2 EE for test case B
+# --- test converting L1B BUFR 2 EE for test case B
 $(TESTOUTPUT_B_DEC_BUFR2EE) \
    $(STDOUT_B_DEC_BUFR2EE) : $(EXECUTABLE_DEC_BUFR2EE) $(BUFRFILE_B)
 	@-$(LN) $(LNFLAGS) $(BUFRFILE_B) $(DATAFILE_B).BUFR
@@ -460,7 +529,7 @@ $(TESTOUTPUT_B_DEC_BUFR2EE) \
 	@-touch fort.$(STDOUT_FILEUNIT)
 	@-mv fort.$(STDOUT_FILEUNIT) $(STDOUT_B_DEC_BUFR2EE) 
 
-# --- test converting BUFR 2 EE for test case C
+# --- test converting L1B BUFR 2 EE for test case C
 $(TESTOUTPUT_C_DEC_BUFR2EE) \
    $(STDOUT_C_DEC_BUFR2EE) : $(EXECUTABLE_DEC_BUFR2EE) $(BUFRFILE_C)
 	@-$(LN) $(LNFLAGS) $(BUFRFILE_C) $(DATAFILE_C).BUFR
@@ -488,13 +557,39 @@ $(TESTOUTPUT_TESTWRAPPER) \
 	@-touch fort.$(STDOUT_FILEUNIT)
 	@-mv fort.$(STDOUT_FILEUNIT) $(STDOUT_TESTWRAPPER) 
 
+# --- test L2B ENcoding for test case D
+$(TESTOUTPUT_D_ENC_L2B_EE2BUFR) $(BUFRFILE_D) \
+   $(STDOUT_D_ENC_L2B_EE2BUFR) : $(EXECUTABLE_ENC_L2B_EE2BUFR) $(DATAFILE_D_DBL) $(DATAFILE_D_HDR)
+	@echo executing command: ./$(EXECUTABLE_ENC_L2B_EE2BUFR) $(TESTINPUT_D_ENC_L2B_EE2BUFR)
+	@-$(DEFINE_ENVIRONMENT); \
+          ./$(EXECUTABLE_ENC_L2B_EE2BUFR) $(TESTINPUT_D_ENC_L2B_EE2BUFR) > \
+              $(TESTOUTPUT_D_ENC_L2B_EE2BUFR).tmp
+	@-../simplify_logging_lines $(TESTOUTPUT_D_ENC_L2B_EE2BUFR).tmp \
+                                    $(TESTOUTPUT_D_ENC_L2B_EE2BUFR) > /dev/null
+	@mv $(BUFRFILE_D_tmp) $(BUFRFILE_D)
+	@-touch fort.$(STDOUT_FILEUNIT)
+	@-mv fort.$(STDOUT_FILEUNIT) $(STDOUT_D_ENC_L2B_EE2BUFR) 
+
+# --- test L2B ENcoding for test case E
+$(TESTOUTPUT_E_ENC_L2B_EE2BUFR) $(BUFRFILE_E) \
+   $(STDOUT_E_ENC_L2B_EE2BUFR) : $(EXECUTABLE_ENC_L2B_EE2BUFR) $(DATAFILE_E_DBL) $(DATAFILE_E_HDR)
+	@echo executing command: ./$(EXECUTABLE_ENC_L2B_EE2BUFR) $(TESTINPUT_E_ENC_L2B_EE2BUFR)
+	@-$(DEFINE_ENVIRONMENT); \
+          ./$(EXECUTABLE_ENC_L2B_EE2BUFR) $(TESTINPUT_E_ENC_L2B_EE2BUFR) > \
+              $(TESTOUTPUT_E_ENC_L2B_EE2BUFR).tmp
+	@-../simplify_logging_lines $(TESTOUTPUT_E_ENC_L2B_EE2BUFR).tmp \
+                                    $(TESTOUTPUT_E_ENC_L2B_EE2BUFR) > /dev/null
+	@mv $(BUFRFILE_E_tmp) $(BUFRFILE_E)
+	@-touch fort.$(STDOUT_FILEUNIT)
+	@-mv fort.$(STDOUT_FILEUNIT) $(STDOUT_E_ENC_L2B_EE2BUFR) 
+
 #--------------------------------------------------------------------
 # make symlinks to the executables
 #--------------------------------------------------------------------
-$(EXECUTABLE_ENC_EE2BUFR):
-	@-../check_executable_exists $(TESTINGDIR)$(EXECUTABLE_ENC_EE2BUFR)
-	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(EXECUTABLE_ENC_EE2BUFR) \
-                                       $(EXECUTABLE_ENC_EE2BUFR)
+$(EXECUTABLE_ENC_L1B_EE2BUFR):
+	@-../check_executable_exists $(TESTINGDIR)$(EXECUTABLE_ENC_L1B_EE2BUFR)
+	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(EXECUTABLE_ENC_L1B_EE2BUFR) \
+                                       $(EXECUTABLE_ENC_L1B_EE2BUFR)
 $(EXECUTABLE_DEC_PRINT):
 	@-../check_executable_exists $(TESTINGDIR)$(EXECUTABLE_DEC_PRINT)
 	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(EXECUTABLE_DEC_PRINT) \
@@ -508,20 +603,38 @@ $(EXECUTABLE_TESTWRAPPER):
 	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(EXECUTABLE_TESTWRAPPER) \
                                        $(EXECUTABLE_TESTWRAPPER)
 
+$(EXECUTABLE_ENC_L2B_EE2BUFR):
+	@-../check_executable_exists $(TESTINGDIR)$(EXECUTABLE_ENC_L2B_EE2BUFR)
+	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(EXECUTABLE_ENC_L2B_EE2BUFR) \
+                                       $(EXECUTABLE_ENC_L2B_EE2BUFR)
+
+#--------------------------------------------------------------------
+# make symlinks to the datafiles
+#--------------------------------------------------------------------
+$(DATAFILE_D_DBL) $(DATAFILE_D_HDR):$(DATADIR_D)$(DATAFILE_D_DBL_107q) $(DATADIR_D)$(DATAFILE_D_HDR_107q)
+	@$(LN) $(LNFLAGS) $(DATADIR_D)$(DATAFILE_D_DBL_107q) $(DATAFILE_D_DBL)
+	@$(LN) $(LNFLAGS) $(DATADIR_D)$(DATAFILE_D_HDR_107q) $(DATAFILE_D_HDR)
+
+$(DATADIR_D)$(DATAFILE_D_DBL_107q) $(DATADIR_D)$(DATAFILE_D_HDR_107q):
+	cd ../main; $(MAKE) -f Makefile.aeolus
+
+# DATA files for case E are the same as for case D so no new rule needed.
+
 #--------------------------------------------------------------------
 # some code to clean up 
 #--------------------------------------------------------------------
 .PHONY : clean
 clean:
-	@$(RM) $(RMFLAGS) $(EXECUTABLE_ENC_EE2BUFR)
+	@$(RM) $(RMFLAGS) $(EXECUTABLE_ENC_L1B_EE2BUFR)
 	@$(RM) $(RMFLAGS) $(EXECUTABLE_DEC_PRINT)
 	@$(RM) $(RMFLAGS) $(EXECUTABLE_DEC_BUFR2EE)
 	@$(RM) $(RMFLAGS) $(EXECUTABLE_TESTWRAPPER)
+	@$(RM) $(RMFLAGS) $(EXECUTABLE_ENC_L2B_EE2BUFR)
 
-	@$(RM) $(RMFLAGS) $(TESTOUTPUT_NF_ENC_EE2BUFR) $(STDOUT_NF_ENC_EE2BUFR)
-	@$(RM) $(RMFLAGS) $(TESTOUTPUT_A_ENC_EE2BUFR) $(STDOUT_A_ENC_EE2BUFR)
-	@$(RM) $(RMFLAGS) $(TESTOUTPUT_B_ENC_EE2BUFR) $(STDOUT_B_ENC_EE2BUFR)
-	@$(RM) $(RMFLAGS) $(TESTOUTPUT_C_ENC_EE2BUFR) $(STDOUT_C_ENC_EE2BUFR)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT_NF_ENC_L1B_EE2BUFR) $(STDOUT_NF_ENC_L1B_EE2BUFR)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT_A_ENC_L1B_EE2BUFR) $(STDOUT_A_ENC_L1B_EE2BUFR)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT_B_ENC_L1B_EE2BUFR) $(STDOUT_B_ENC_L1B_EE2BUFR)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT_C_ENC_L1B_EE2BUFR) $(STDOUT_C_ENC_L1B_EE2BUFR)
 
 	@$(RM) $(RMFLAGS) $(TESTOUTPUT_NF_DEC_PRINT) $(STDOUT_NF_DEC_PRINT)
 	@$(RM) $(RMFLAGS) $(TESTOUTPUT_A_DEC_PRINT) $(STDOUT_A_DEC_PRINT)
@@ -535,10 +648,16 @@ clean:
 
 	@$(RM) $(RMFLAGS) $(TESTOUTPUT_TESTWRAPPER) $(STDOUT_TESTWRAPPER)
 
-	@$(RM) $(RMFLAGS) $(TEST_NF_ENC_EE2BUFR)
-	@$(RM) $(RMFLAGS) $(TEST_A_ENC_EE2BUFR)
-	@$(RM) $(RMFLAGS) $(TEST_B_ENC_EE2BUFR)
-	@$(RM) $(RMFLAGS) $(TEST_C_ENC_EE2BUFR)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT_D_ENC_L2B_EE2BUFR) $(STDOUT_D_ENC_L2B_EE2BUFR)
+
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT_E_ENC_L2B_EE2BUFR) $(STDOUT_E_ENC_L2B_EE2BUFR)
+
+	@$(RM) $(RMFLAGS) $(TEST_NF_ENC_L1B_EE2BUFR)
+	@$(RM) $(RMFLAGS) $(TEST_A_ENC_L1B_EE2BUFR)
+	@$(RM) $(RMFLAGS) $(TEST_B_ENC_L1B_EE2BUFR)
+	@$(RM) $(RMFLAGS) $(TEST_C_ENC_L1B_EE2BUFR)
+	@$(RM) $(RMFLAGS) $(TEST_D_ENC_L2B_EE2BUFR)
+	@$(RM) $(RMFLAGS) $(TEST_E_ENC_L2B_EE2BUFR)
 
 	@$(RM) $(RMFLAGS) $(TEST_NF_DEC_PRINT)
 	@$(RM) $(RMFLAGS) $(TEST_A_DEC_PRINT)
@@ -552,9 +671,15 @@ clean:
 
 	@$(RM) $(RMFLAGS) $(TEST_TESTWRAPPER)
 
+	@$(RM) $(RMFLAGS) $(TEST_D_ENC_L2B_EE2BUFR)
+	@$(RM) $(RMFLAGS) $(TEST_E_ENC_L2B_EE2BUFR)
+	@$(RM) $(RMFLAGS) $(DATAFILE_D_DBL) $(DATAFILE_D_HDR)
+
 	@$(RM) $(RMFLAGS) $(BUFRFILE_A) $(DATAFILE_A).A.BUFR
 	@$(RM) $(RMFLAGS) $(BUFRFILE_B) $(DATAFILE_B).B.BUFR
 	@$(RM) $(RMFLAGS) $(BUFRFILE_C) $(DATAFILE_C).C.BUFR
+	@$(RM) $(RMFLAGS) $(BUFRFILE_D) $(BUFRFILE_D_tmp)
+	@$(RM) $(RMFLAGS) $(BUFRFILE_E) $(BUFRFILE_E_tmp)
 	@$(RM) $(RMFLAGS) test*.tmp Testfile2.BUFR
 	@$(RM) $(RMFLAGS) fort.$(STDOUT_FILEUNIT)
 

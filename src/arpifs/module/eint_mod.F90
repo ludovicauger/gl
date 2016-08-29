@@ -7,19 +7,18 @@ MODULE EINT_MOD
 !   Modifications.
 !   --------------
 !     M. Fisher   7-March-2012 Use DEALLOCATE_IF_ASSOCIATED
+!     T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !--------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMLUN    ,ONLY : NULOUT
 
 IMPLICIT NONE
 SAVE
 
 PRIVATE
-PUBLIC SL_STRUCT, DEALLO_SL_STRUCT, UNUSED_HALO_STATS, &
+PUBLIC SL_STRUCT, DEALLO_SL_STRUCT, UNUSED_HALO_STATS, SLHALO_DEBUG, &
        & YRSL, YRAD, YROB, YROA, YRFP, YRRI, YRRO, YRPI, YRPO, &
-       & YRVSLETA, RVSPTRI, RVSPC, RFVV, RIPI, RSLD, RSLDW, R3DTW, &
-       & TVSLETA, DEALLO_TVSLETA, JPDUP
+       & JPDUP
 
 TYPE SL_STRUCT
 
@@ -45,6 +44,14 @@ TYPE SL_STRUCT
 
   ! NSLOFF: interpolation buffer offset to start of each row in.
   INTEGER(KIND=JPIM),POINTER :: NSLOFF(:)     => NULL()
+
+  ! NSLPTSWEST: number of grid points on western side of core points
+  !             only for LCOMPLAT=F
+  INTEGER(KIND=JPIM),POINTER :: NSLPTSWEST(:)     => NULL()
+
+  ! NSLPTSEAST: number of grid points on esatern side of core points
+  !             only for LCOMPLAT=F
+  INTEGER(KIND=JPIM),POINTER :: NSLPTSEAST(:)     => NULL()
 
   ! NSLEXT: pointer that makes sure addressing of points in the east-west
   !         extension zone is correct. It also handles the half latitude 
@@ -122,6 +129,9 @@ TYPE SL_STRUCT
   INTEGER(KIND=JPIM),POINTER :: MASK_SL2(:)     => NULL()
   INTEGER(KIND=JPIM),POINTER :: MASK_SL2T(:,:)  => NULL()
 
+  ! MASK for SL debugging (LSLDEBUG=T)
+  INTEGER(KIND=JPIM),POINTER :: MASK_SLD(:)     => NULL()
+
   ! NSLPROCS: number of processors to communicate with.
   INTEGER(KIND=JPIM) :: NSLPROCS=0
 
@@ -184,40 +194,6 @@ TYPE SL_STRUCT
 END TYPE SL_STRUCT
 
 
-!*    * Vertical geometry-dependent intermediate quantities used to
-!       compute vertical weights in the interpolator.
-TYPE TVSLETA
-  !   VCUICO: is used to compute denominators of weights
-  !           for vertical interpolations
-  !           applied to full-level variables.
-  REAL(KIND=JPRB),POINTER :: VCUICO(:,:)   => NULL()
-  !   VCUICOH:is used to compute denominators of weights 
-  !           for vertical interpolations
-  !           applied to half-level variables.
-  REAL(KIND=JPRB),POINTER :: VCUICOH(:,:)  => NULL()
-  !   VSLD  : auxiliary quantity for SLHD interpolation weights on full levels
-  REAL(KIND=JPRB),POINTER :: VSLD(:,:)     => NULL()
-  !   VSLDH : auxiliary quantity for SLHD interpolation weights on half levels
-  REAL(KIND=JPRB),POINTER :: VSLDH(:,:)    => NULL()
-  !   VSLDW : weights for SLHD vertical Laplacian smoother on full levels
-  REAL(KIND=JPRB),POINTER :: VSLDW(:,:,:)  => NULL()
-  !   VSLDWH: weights for SLHD vertical Laplacian smoother on half levels
-  REAL(KIND=JPRB),POINTER :: VSLDWH(:,:,:) => NULL()
-  !   VRDETAR: ratio (eta(lbar)-eta(lbar-1))/(eta(lbar-1)-eta(lbar-2)),
-  !            is used in the interpolation routine LAITVSPCQM to
-  !            ensure monotonicity and conservation properties.
-  REAL(KIND=JPRB),POINTER :: VRDETAR(:)    => NULL()
-  !   VRLEVX: REAL(NRLEVX)
-  REAL(KIND=JPRB)         :: VRLEVX = 0
-  !   NVAUTF: NVAUTF(VRLEVX*eta) is the number of the layer (full level)
-  !           immediately above "eta", and is bounded by 1 and nflevg-1.
-  INTEGER(KIND=JPIM),POINTER :: NVAUTF(:)  => NULL()
-  !   NVAUTH: NVAUTH(VRLEVX*eta) is the number of the interlayer (half level)
-  !           immediately above "eta", and is bounded by 0 and nflevg-1.
-  INTEGER(KIND=JPIM),POINTER :: NVAUTH(:)  => NULL()
-END TYPE TVSLETA
-
-
 ! structures used to compute and fill halo for interpolations
 ! YRSL : semi-lagrangian advection
 TYPE(SL_STRUCT),TARGET :: YRSL
@@ -238,29 +214,7 @@ TYPE(SL_STRUCT),TARGET :: YROB
 ! YROB : for observations (adjoint)
 TYPE(SL_STRUCT),TARGET :: YROA
 
-TYPE(TVSLETA)          :: YRVSLETA
-
 ! -----------------------------------------------------------------------------
-
-! * Variables related to use of spline cubic vertical interpolations.
-! RVSPTRI,RVSPC      : are used to re-profile the field to be interpolated
-!                      in routine VSPLTRANS.
-! RFVV: is used in the computation of the vertical weights.
-REAL(KIND=JPRB),ALLOCATABLE :: RVSPTRI(:,:)
-REAL(KIND=JPRB),ALLOCATABLE :: RVSPC(:)
-REAL(KIND=JPRB),ALLOCATABLE :: RFVV(:,:,:)
-
-! * Horizontal geometry-dependent intermediate quantities used to
-!   compute horizontal weights in the interpolator.
-! RIPI        : bi-cubic interpolation coefficients: RIPI(.,j)=RIPI[j-1](.)
-! RSLD        : auxiliary quantity for SLHD interpolation weights: RSLD(.,j)=RSLD[j](.)
-! RSLDW       : weights for SLHD  Laplacian smoother in latitude
-! R3DTW       : weights for 3D turb. Laplacian smoother in latitude
-
-REAL(KIND=JPRB),ALLOCATABLE:: RIPI(:,:)
-REAL(KIND=JPRB),ALLOCATABLE:: RSLD(:,:)
-REAL(KIND=JPRB),ALLOCATABLE:: RSLDW(:,:,:)
-REAL(KIND=JPRB),ALLOCATABLE:: R3DTW(:,:,:)
 
 ! * Duplication of some dummy or local arrays for optimisation on NEC platform.
 #ifdef NECSX
@@ -285,6 +239,8 @@ SUBROUTINE DEALLO_SL_STRUCT(YDSL)
   CALL DEALLOCATE_IF_ASSOCIATED(YDSL%NSLSTA    )
   CALL DEALLOCATE_IF_ASSOCIATED(YDSL%NSLONL    )
   CALL DEALLOCATE_IF_ASSOCIATED(YDSL%NSLOFF    )
+  CALL DEALLOCATE_IF_ASSOCIATED(YDSL%NSLPTSWEST)
+  CALL DEALLOCATE_IF_ASSOCIATED(YDSL%NSLPTSEAST)
   CALL DEALLOCATE_IF_ASSOCIATED(YDSL%NSLEXT    )
   CALL DEALLOCATE_IF_ASSOCIATED(YDSL%LCOMPLAT  )
   CALL DEALLOCATE_IF_ASSOCIATED(YDSL%NLATGLO   )
@@ -300,6 +256,7 @@ SUBROUTINE DEALLO_SL_STRUCT(YDSL)
   CALL DEALLOCATE_IF_ASSOCIATED(YDSL%MASK_SL1  )
   CALL DEALLOCATE_IF_ASSOCIATED(YDSL%MASK_SL2  )
   CALL DEALLOCATE_IF_ASSOCIATED(YDSL%MASK_SL2T )
+  CALL DEALLOCATE_IF_ASSOCIATED(YDSL%MASK_SLD  )
   CALL DEALLOCATE_IF_ASSOCIATED(YDSL%NSLMAP    )
   CALL DEALLOCATE_IF_ASSOCIATED(YDSL%NLOENG    )
   IF (LHOOK) CALL DR_HOOK('EINT_MOD:DEALLO_SL_STRUCT',1,ZHOOK_HANDLE)
@@ -309,6 +266,7 @@ END SUBROUTINE DEALLO_SL_STRUCT
 
 SUBROUTINE UNUSED_HALO_STATS
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMLUN    ,ONLY : NULOUT
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -331,6 +289,7 @@ END SUBROUTINE UNUSED_HALO_STATS
 
 SUBROUTINE UNUSED_HALO_STATS1(YDSL)
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMLUN    ,ONLY : NULOUT
 
 TYPE(SL_STRUCT), INTENT(IN) :: YDSL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -343,25 +302,18 @@ ENDIF
 IF (LHOOK) CALL DR_HOOK('EINT_MOD:UNUSED_HALO_STATS1',1,ZHOOK_HANDLE)
 END SUBROUTINE UNUSED_HALO_STATS1
 
-! ------------------------------------------------------------------
-
-SUBROUTINE DEALLO_TVSLETA(YDVSLETA)
-USE DEALLOCATE_IF_ASSOCIATED_MOD, ONLY : DEALLOCATE_IF_ASSOCIATED
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-TYPE(TVSLETA) :: YDVSLETA
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('EINT_MOD:DEALLO_TVSLETA',0,ZHOOK_HANDLE)
-CALL DEALLOCATE_IF_ASSOCIATED(YDVSLETA%VCUICO)
-CALL DEALLOCATE_IF_ASSOCIATED(YDVSLETA%VCUICOH)
-CALL DEALLOCATE_IF_ASSOCIATED(YDVSLETA%VSLD   )
-CALL DEALLOCATE_IF_ASSOCIATED(YDVSLETA%VSLDH  )
-CALL DEALLOCATE_IF_ASSOCIATED(YDVSLETA%VSLDW  )
-CALL DEALLOCATE_IF_ASSOCIATED(YDVSLETA%VSLDWH )
-CALL DEALLOCATE_IF_ASSOCIATED(YDVSLETA%NVAUTF )
-CALL DEALLOCATE_IF_ASSOCIATED(YDVSLETA%NVAUTH )
-CALL DEALLOCATE_IF_ASSOCIATED(YDVSLETA%VRDETAR)
-IF (LHOOK) CALL DR_HOOK('EINT_MOD:DEALLO_TVSLETA',1,ZHOOK_HANDLE)
-END SUBROUTINE DEALLO_TVSLETA
+SUBROUTINE SLHALO_DEBUG(YDSL,KIND)
+USE YOMLUN   , ONLY : NULERR
+USE YOMMP0   , ONLY : MYPROC
+IMPLICIT NONE
+TYPE(SL_STRUCT),   INTENT(IN) :: YDSL
+INTEGER(KIND=JPIM),INTENT(IN) ::KIND
+#include "abor1.intfb.h"
+IF( YDSL%MASK_SLD(KIND) /= 888888 .AND. YDSL%MASK_SLD(KIND) /= 999999 )THEN
+  WRITE(NULERR,'("SLHALO_DEBUG: HALO INDEX INVALID, MYPROC=",I6," KIND=",I10)')MYPROC,KIND
+  CALL ABOR1('SLHALO_DEBUG: HALO INDEX INVALID')
+ENDIF
+END SUBROUTINE SLHALO_DEBUG
 
 ! ------------------------------------------------------------------
 

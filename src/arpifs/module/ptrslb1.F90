@@ -12,6 +12,7 @@ SAVE
 !     "O" stands for "origin point", "M" stands for medium point.
 !     "NH" stands for "non hydrostatic", "SI" stands for "semi-implicit". 
 
+!     * NFLDSLB1  : Number of fields in semi-lagrangian buffer 1
 !     * RPARSL1   : parities for extrapolar extensions for interpol. buffers.
 !     * MSLBUF1   : start pointer for interpolation buffer 1.
 !     * MSLB1U9   : pointer for U-wind eqn term to be interpolated at O.
@@ -64,6 +65,9 @@ SAVE
 !                   second part of the quantity to be interpolated at O
 !                   by high order interpolation. ([X]=U,V,T,GFL,VD,GFLSP)
 
+TYPE :: TPTRSLB1
+INTEGER(KIND=JPIM) :: NFLDSLB1
+
 REAL(KIND=JPRB),ALLOCATABLE:: RPARSL1(:)
 
 INTEGER(KIND=JPIM) :: MSLBUF1
@@ -110,4 +114,8 @@ INTEGER(KIND=JPIM) :: MSLB1TF9
 INTEGER(KIND=JPIM) :: MSLB1GFLF9
 INTEGER(KIND=JPIM) :: MSLB1VDF9
 INTEGER(KIND=JPIM) :: MSLB1GFLSPF9
+END TYPE TPTRSLB1
+
+TYPE(TPTRSLB1), POINTER :: YRPTRSLB1 => NULL()
+
 END MODULE PTRSLB1

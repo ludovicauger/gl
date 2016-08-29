@@ -9,6 +9,7 @@ SAVE
 !     -----------------------------------------------------------------
 !*    ** *YOERRTA14* - RRTM COEFFICIENTS FOR INTERVAL 14
 !     BAND 14:  2250-2380 cm-1 (low - CO2; high - CO2)
+!     ABozzo 201306 updated to rrtmg v4.85
 !     -----------------------------------------------------------------
 
 INTEGER(KIND=JPIM), PARAMETER :: NG14 = 2
@@ -19,6 +20,7 @@ REAL(KIND=JPRB) , DIMENSION(NG14) :: FRACREFB
 REAL(KIND=JPRB) :: KA(5,13,NG14)   ,ABSA(65,NG14)
 REAL(KIND=JPRB) :: KB(5,13:59,NG14),ABSB(235,NG14)
 REAL(KIND=JPRB) :: SELFREF(10,NG14)
+REAL(KIND=JPRB) :: FORREF(4,NG14)
 
 EQUIVALENCE (KA(1,1,1),ABSA(1,1)), (KB(1,13,1),ABSB(1,1))
 

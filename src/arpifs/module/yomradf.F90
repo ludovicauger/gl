@@ -6,10 +6,10 @@ IMPLICIT NONE
 
 SAVE
 
-! EMTD    - longwave emissivity
-! TRSW    - shortwave absorptivity
-! EMTC    - clear-sky longwave emissivity
-! TRSC    - clear-sky shortwave absorptivity
+! EMTD    - longwave net flux
+! TRSW    - shortwave net transmissivity (multiply by incoming SW to get flux)
+! EMTC    - clear-sky net longwave flux
+! TRSC    - clear-sky net shortwave transmissivity
 
 ! TAUAER  - prognostic aerosol variable for radiation and clouds
 
@@ -29,30 +29,40 @@ SAVE
 ! SRSWTINC- TOA incident solar radiation
 ! SRFDIR  - total sky direct downward SW radiation
 ! SRCDIR  - clear-sky direct downward SW radiation
+! DerivativeLw - derivative to update LW radiation between calls to full radiation scheme
 
-REAL(KIND=JPRB),ALLOCATABLE, target :: EMTD(:,:,:)
-REAL(KIND=JPRB),ALLOCATABLE, target :: TRSW(:,:,:)
-REAL(KIND=JPRB),ALLOCATABLE, target :: EMTC(:,:,:)
-REAL(KIND=JPRB),ALLOCATABLE, target :: TRSC(:,:,:)
+TYPE :: TRADF
+REAL(KIND=JPRB),ALLOCATABLE :: EMTD(:,:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: TRSW(:,:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: EMTC(:,:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: TRSC(:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: EMTU(:,:,:)
 
-REAL(KIND=JPRB),ALLOCATABLE, target :: TAUAER(:,:,:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: TAUAER(:,:,:,:)
 
-REAL(KIND=JPRB),ALLOCATABLE, target :: SRSWD(:,:)
-REAL(KIND=JPRB),ALLOCATABLE, target :: SRLWDC(:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: SRSWD(:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: SRLWDC(:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: SRLWD(:,:)
-REAL(KIND=JPRB),ALLOCATABLE, target :: SRSWDC(:,:)
-REAL(KIND=JPRB),ALLOCATABLE, target :: SRSWDCS(:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: SRSWDC(:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: SRSWDCS(:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: SRLWDCS(:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: SRSWDV(:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: SRSWDUV(:,:)
-REAL(KIND=JPRB),ALLOCATABLE, target :: EDRO(:,:)
-REAL(KIND=JPRB),ALLOCATABLE, target :: SRSWPAR(:,:)
-REAL(KIND=JPRB),ALLOCATABLE, target :: SRSWUVB(:,:)
-REAL(KIND=JPRB),ALLOCATABLE, target :: SRSWPARC(:,:)
-REAL(KIND=JPRB),ALLOCATABLE, target :: SRSWTINC(:,:)
-REAL(KIND=JPRB),ALLOCATABLE, target :: SRFDIR(:,:)
-REAL(KIND=JPRB),ALLOCATABLE, target :: SRCDIR(:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: EDRO(:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: SRSWPAR(:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: SRSWUVB(:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: SRSWPARC(:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: SRSWTINC(:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: SRFDIR(:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: SRCDIR(:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: RMOON(:,:)
+! The following is a pointer rather than an allocatable in order that
+! pointers to it may be passed to subroutines (specifically to
+! RADHEATN) even if it is not associated with any data, which occurs
+! if LApproxLwUpdate is set to .FALSE.
+REAL(KIND=JPRB),POINTER      :: DERIVATIVELW(:,:,:)
+END TYPE TRADF
+
+TYPE(TRADF), POINTER :: YRRADF => NULL()
 
 END MODULE YOMRADF

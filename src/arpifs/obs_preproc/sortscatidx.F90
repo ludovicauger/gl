@@ -1,4 +1,4 @@
-SUBROUTINE SortScatIdx(kbdx,pdir,pmle,pmiss,kdxsort)
+SUBROUTINE SORTSCATIDX(KBDX,PDIR,PMLE,PMISS,KDXSORT)
 
 !Author: christophe.payan@meteo.fr  April/2010
 
@@ -23,79 +23,79 @@ SUBROUTINE SortScatIdx(kbdx,pdir,pmle,pmiss,kdxsort)
 
 !---------------------------------------------------------------------------------
 
-USE PARKIND1    ,ONLY : jpim   ,jprb
+USE PARKIND1    ,ONLY : JPIM   ,JPRB
 USE YOMHOOK     ,ONLY : LHOOK  ,DR_HOOK
-USE YOMLUN      ,ONLY : nulout
+USE YOMLUN      ,ONLY : NULOUT
 
 USE ECSORT_MIX  ,ONLY : KEYSORT
 
-implicit none
+IMPLICIT NONE
 
-integer(kind=jpim) ,intent(in)                 :: kbdx
-real(kind=jprb)    ,intent(in)  ,dimension(1:) :: pdir ,pmle !size: nb bodies
-real(kind=jprb)    ,intent(in)                 :: pmiss
-integer(kind=jpim) ,intent(out) ,dimension(1:) :: kdxsort    !size: max idx supported
+INTEGER(KIND=JPIM) ,INTENT(IN)                 :: KBDX
+REAL(KIND=JPRB)    ,INTENT(IN)  ,DIMENSION(1:) :: PDIR ,PMLE !size: nb bodies
+REAL(KIND=JPRB)    ,INTENT(IN)                 :: PMISS
+INTEGER(KIND=JPIM) ,INTENT(OUT) ,DIMENSION(1:) :: KDXSORT    !size: max idx supported
 
-integer(kind=jpim)   :: j ,iret ,inbodies ,inbidx ,isizekdx ,idxskip
-integer(kind=jpim) ,dimension(1:kbdx)   :: idxmle ,idxopp    !for KEYSORT, tab(1:)
-integer(kind=jpim) ,dimension(1:max(2,kbdx)) :: idxsort      !local sorting array, size>1
-real(kind=jprb)    ,dimension(1:kbdx)   :: zmlevalid ,zdirvalid
-real(kind=jprb)    ,dimension(1:kbdx,1) :: zsort
-real(kind=jprb)      :: zmxopp
-real(kind=jprb)      :: ZHOOK_HANDLE
+INTEGER(KIND=JPIM)   :: J ,IRET ,INBODIES ,INBIDX ,ISIZEKDX ,IDXSKIP
+INTEGER(KIND=JPIM) ,DIMENSION(1:KBDX)   :: IDXMLE ,IDXOPP    !for KEYSORT, tab(1:)
+INTEGER(KIND=JPIM) ,DIMENSION(1:MAX(2,KBDX)) :: IDXSORT      !local sorting array, size>1
+REAL(KIND=JPRB)    ,DIMENSION(1:KBDX)   :: ZMLEVALID ,ZDIRVALID
+REAL(KIND=JPRB)    ,DIMENSION(1:KBDX,1) :: ZSORT
+REAL(KIND=JPRB)      :: ZMXOPP
+REAL(KIND=JPRB)      :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('SORTSCATIDX',0,ZHOOK_HANDLE)
 
-iret=0
-inbodies=size(pmle)
-isizekdx =size(kdxsort)
-IF(inbodies<isizekdx) iret=2
-IF(inbodies/=size(pdir)) iret=3
-IF(kbdx<1) iret=4 ! nothing to sort
-IF(iret/=0) then
-  WRITE(nulout,*)'** ERROR SortScatIdx: iret=',iret
+IRET=0
+INBODIES=SIZE(PMLE)
+ISIZEKDX =SIZE(KDXSORT)
+IF(INBODIES<ISIZEKDX) IRET=2
+IF(INBODIES/=SIZE(PDIR)) IRET=3
+IF(KBDX<1) IRET=4 ! nothing to sort
+IF(IRET/=0) THEN
+  WRITE(NULOUT,*)'** ERROR SortScatIdx: iret=',IRET
   STOP 1
 ENDIF
 
-inbidx = 0
-bodies_valid : DO j=1,inbodies
-  IF (pmle(j) == pmiss) CYCLE bodies_valid 
-  IF (pdir(j) < 0._jprb .OR. pdir(j) > 360._jprb) CYCLE bodies_valid
-  IF (inbidx>kbdx) EXIT bodies_valid
-  inbidx = inbidx + 1                    ! nbr of (mle,dd) valid
-  zmlevalid(inbidx)=pmle(j)
-  zdirvalid(inbidx)=pdir(j)
-ENDDO bodies_valid
-IF (inbidx /= kbdx) THEN          ! no consistency nbwind/info(mle,dd)
-  CALL Abor1('**ERROR SortScatIdx:  no consistency nbwind/info(mle,dd)')
+INBIDX = 0
+BODIES_VALID : DO J=1,INBODIES
+  IF (PMLE(J) == PMISS) CYCLE BODIES_VALID 
+  IF (PDIR(J) < 0._JPRB .OR. PDIR(J) > 360._JPRB) CYCLE BODIES_VALID
+  IF (INBIDX>KBDX) EXIT BODIES_VALID
+  INBIDX = INBIDX + 1                    ! nbr of (mle,dd) valid
+  ZMLEVALID(INBIDX)=PMLE(J)
+  ZDIRVALID(INBIDX)=PDIR(J)
+ENDDO BODIES_VALID
+IF (INBIDX /= KBDX) THEN          ! no consistency nbwind/info(mle,dd)
+  CALL ABOR1('**ERROR SortScatIdx:  no consistency nbwind/info(mle,dd)')
 ENDIF
 
 ! positive sign for mle values checking
-IF (ANY(zmlevalid(:)<0._jprb)) THEN
-  CALL Abor1('**ERROR SortScatIdx:  some mle values are negative, check them!')
+IF (ANY(ZMLEVALID(:)<0._JPRB)) THEN
+  CALL ABOR1('**ERROR SortScatIdx:  some mle values are negative, check them!')
 ENDIF
 
 ! mle sort
-zsort(:,1)=zmlevalid(:)
-call KEYSORT(iret,zsort,kbdx,key=1,index=idxmle,init=.true.)
+ZSORT(:,1)=ZMLEVALID(:)
+CALL KEYSORT(IRET,ZSORT,KBDX,KEY=1,INDEX=IDXMLE,INIT=.TRUE.)
 
 ! opp dd sort (can be itself in case kbdx=1)
-zmxopp=mod(zdirvalid(idxmle(1))+180._jprb,360._jprb)
-zsort(:,1)=180._jprb-abs(180._jprb-abs(zdirvalid(:)-zmxopp))
-call KEYSORT(iret,zsort,kbdx,key=1,index=idxopp,init=.true.)
+ZMXOPP=MOD(ZDIRVALID(IDXMLE(1))+180._JPRB,360._JPRB)
+ZSORT(:,1)=180._JPRB-ABS(180._JPRB-ABS(ZDIRVALID(:)-ZMXOPP))
+CALL KEYSORT(IRET,ZSORT,KBDX,KEY=1,INDEX=IDXOPP,INIT=.TRUE.)
 
 ! kdxsort filling
-DO j=1,isizekdx
-  IF(idxmle(j)==idxopp(1)) EXIT
+DO J=1,ISIZEKDX
+  IF(IDXMLE(J)==IDXOPP(1)) EXIT
 ENDDO
-idxskip=j
+IDXSKIP=J
 
-idxsort(:)=(/ idxmle(1),idxopp(1) &
-          & ,(idxmle(j),j=2,idxskip-1) &
-          & ,(idxmle(j),j=idxskip+1,isizekdx) /)
-kdxsort(:)=idxsort(1:isizekdx)
+IDXSORT(:)=(/ IDXMLE(1),IDXOPP(1) &
+          & ,(IDXMLE(J),J=2,IDXSKIP-1) &
+          & ,(IDXMLE(J),J=IDXSKIP+1,ISIZEKDX) /)
+KDXSORT(:)=IDXSORT(1:ISIZEKDX)
 
 ! poor debugging
 !write(*,*)'kbdx=',kbdx
@@ -110,4 +110,4 @@ kdxsort(:)=idxsort(1:isizekdx)
 
 IF (LHOOK) CALL DR_HOOK('SORTSCATIDX',1,ZHOOK_HANDLE)
 
-END SUBROUTINE SortScatIdx
+END SUBROUTINE SORTSCATIDX

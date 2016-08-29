@@ -1,6 +1,6 @@
 MODULE YOMGPPCB
 
-USE GRIDPOINT_BUFFERS_MIX , ONLY : gridpoint_buffer
+USE PARKIND1, ONLY : JPRB
 
 IMPLICIT NONE
 
@@ -19,9 +19,10 @@ SAVE
 
 ! GPPCBUF  : buffer
 
-TYPE(gridpoint_buffer) :: GPPCBUF
+REAL (KIND=JPRB), POINTER :: GPPCBUF (:,:,:) => NULL ()
 
 !      containing pointers
 
 !     ------------------------------------------------------------------
 END MODULE YOMGPPCB
+

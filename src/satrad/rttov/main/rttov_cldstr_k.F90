@@ -57,6 +57,7 @@ SUBROUTINE rttov_cldstr_k( &
 !     5           15/09/2009   User defined ToA. Layers distinct from levels (P.Rayer)
 !     6           02/12/2009   All variables stored as layer arrays (Marco Matricardi)
 !     7           03/12/2009   Fixed bug (Marco Matricardi)
+!     8           23/06/2014   ircld_k%XSTR initialized to zero to avoid being undefined in clear sky (S. Migliorini)
 !
 ! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
 !
@@ -71,7 +72,6 @@ SUBROUTINE rttov_cldstr_k( &
        & profile_Type,   &
        & ircld_type
 !INTF_OFF
-  USE rttov_const, ONLY : ncldtyp
   USE yomhook, ONLY : LHOOK, DR_HOOK
   USE parkind1, ONLY : jpim, jprb
 !INTF_ON
@@ -91,6 +91,7 @@ SUBROUTINE rttov_cldstr_k( &
 !       Local tangent linear arrays:
   REAL   (KIND=jprb) :: ntot  (profiles(1)%nlevels)
 !       Local direct arrays arrays:
+  INTEGER(KIND=jpim) :: icount1ref(2*profiles(1)%nlayers)
   REAL   (KIND=JPRB) :: ZHOOK_HANDLE
 !-----End of header-------------------------------------------------------------
 !---------Compute number of streams and cloud distribution in each stream-------
@@ -98,7 +99,6 @@ SUBROUTINE rttov_cldstr_k( &
   nchannels = size(chanprof)
   DO J = 1, nchannels
     jpk = chanprof(j)%prof
-    profiles_k(j)%cfrac(:,:) = 0._jprb
     loop2 : DO istr = 2, ircld%icount(jpk) - 1
       DO i = istr - 1, 1,  - 1
         ircld%xstrref1(istr, I, Jpk) = ircld%xstrref(i, Jpk)
@@ -117,6 +117,7 @@ SUBROUTINE rttov_cldstr_k( &
     ircld_k%CLDCFR(:, J)  = 0._jprb
     ircld_k%XSTRMIN(:, J) = 0._jprb
     ircld_k%XSTRMAX(:, J) = 0._jprb
+    ircld_k%XSTR(:, J)    = 0._jprb ! SM - important when there is no cloud, as it would be undefined otherwise
     NTOT(:)               = 0._jprb
 !---------Consider only the streams whose weight is greater than cldstr_threshold-------
     IF (ircld%nstreamref(Jpk) /= 0_jpim) THEN
@@ -159,10 +160,12 @@ SUBROUTINE rttov_cldstr_k( &
     ircld_k%xstr(1, j)                         = ircld_k%xstr(1, j) + ircld_k%xstrclr(j)
 !---------Re-arrange the limits of each stream in ascending order---------------
     outer : DO i = ircld%iloop(jpk), 1,  - 1
+      icount1ref(i) = ircld%icount1ref(i, jpk)
       inner : DO istr = ircld%iloopin(i, jpk), 1,  - 1
         IF (ircld%xstrref2(i, istr, jpk) == ircld%xstrref2(i, istr + 1, jpk)) THEN
           IF (ircld%xstrref2(i, istr, jpk) /= 1.) THEN
-            DO ijstr = ircld%icount1ref(i, jpk), istr,  - 1
+            icount1ref(i) = icount1ref(i) - 1
+            DO ijstr = icount1ref(i), istr,  - 1
               ircld_k%xstr(ijstr + 1, j) = ircld_k%xstr(ijstr + 1, j) + ircld_k%xstr(ijstr, j)
               ircld_k%xstr(ijstr, J)     = 0._jprb
             ENDDO
@@ -191,7 +194,7 @@ SUBROUTINE rttov_cldstr_k( &
 !---------Determine the limits of each stream----------------------------------
     ic = ircld%icount(jpk)
     DO ilay = profiles(1)%nlayers, 1,  - 1
-      IF (ircld%xstrmax(ilay, jpk) /= 0._jprb .AND. ic < profiles(1)%nlayers) THEN
+      IF (ircld%xstrmax(ilay, jpk) /= 0._jprb) THEN
         ic = ic - 1
         ircld_k%xstrmax(ilay, j) = ircld_k%xstrmax(ilay, j) + ircld_k%xstr(ic, j)
         IC = IC - 1
@@ -239,11 +242,9 @@ SUBROUTINE rttov_cldstr_k( &
     ircld_k%cldcfr(1, J) = ircld_k%cldcfr(1, J) - ntot(1)
 !---------Compute number of streams and cloud distribution in each stream-------
     DO ilay = profiles(1)%nlayers, 1,  - 1
-      DO i = ncldtyp, 1,  - 1
-        IF (profiles(jpk)%cfrac(i, ilay) /= 0._jprb) THEN
-          profiles_k(j)%cfrac(i, ilay) = profiles_k(j)%cfrac(i, ilay) + ircld_k%cldcfr(ilay, j)
-        ENDIF
-      ENDDO
+      IF (profiles(jpk)%cfrac(ilay) > 0.) THEN
+        profiles_k(j)%cfrac(ilay) = profiles_k(j)%cfrac(ilay) + ircld_k%cldcfr(ilay, j)
+      ENDIF
     ENDDO
     ircld_k%CLDCFR(:, j)  = 0._jprb
     ircld_k%XSTRMIN(:, j) = 0._jprb

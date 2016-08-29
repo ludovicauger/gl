@@ -119,9 +119,8 @@ SUBROUTINE ACVEG ( KIDIA,KFDIA,KLON,KLEV,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMPHY   , ONLY : LNEIGE
-USE YOMPHY1  , ONLY : GF3      ,GF4      ,TREF4    ,RGL      ,&
- & GCONV    ,GF1      ,GWLEX    ,GWLMX    ,RSMAX  
+USE YOMPHY   , ONLY : YRPHY
+USE YOMPHY1  , ONLY : YRPHY1
 
 !-----------------------------------------------------------------------
 
@@ -166,6 +165,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACVEG',0,ZHOOK_HANDLE)
+ASSOCIATE(GWLMX=>YRPHY1%GWLMX, GCONV=>YRPHY1%GCONV, GF3=>YRPHY1%GF3, &
+ & GF1=>YRPHY1%GF1, GWLEX=>YRPHY1%GWLEX, GF4=>YRPHY1%GF4, TREF4=>YRPHY1%TREF4, &
+ & RSMAX=>YRPHY1%RSMAX, RGL=>YRPHY1%RGL, &
+ & LNEIGE=>YRPHY%LNEIGE)
 !-----------------------------------------------------------------------
 
 ZEPS=1.E-5_JPRB
@@ -228,5 +231,6 @@ DO JLON=KIDIA,KFDIA
 ENDDO
 
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACVEG',1,ZHOOK_HANDLE)
 END SUBROUTINE ACVEG

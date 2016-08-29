@@ -1,4 +1,4 @@
-SUBROUTINE GRID_NEAREST( LDtransform)
+SUBROUTINE GRID_NEAREST(YDGEOMETRY, LDTRANSFORM)
   
 !**** *GRID_NEAREST* - FIND NEAREST GRID-POINT
 
@@ -30,43 +30,39 @@ SUBROUTINE GRID_NEAREST( LDtransform)
 !     01-Feb-2011  G.Mozdzynski OOPS cleaning, use of derived type TCSGLEG
 !     ------------------------------------------------------------------
 
-  USE PARKIND1  ,ONLY  : JPIM     ,JPRB
+USE GEOMETRY_MOD , ONLY : GEOMETRY
+  USE PARKIND1 , ONLY : JPIM, JPRB
+  USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
   USE YOMDB
   USE YOMOBS
-  USE YOMMP0   , ONLY  : MYPROC
-  USE YOMMP    , ONLY  : NFRSTLAT,NLSTLAT,NPTRFRSTLAT,&
-       & NSTA, NONL, NGPSET2PE, N_REGIONS_NS, N_REGIONS
-  USE YOMGEM   , ONLY  : NLOENG, NGPTOT
-  USE YOMCT0   , ONLY  : NPROC
-  USE YOMLEG   , ONLY  : YRCSGLEG
-  USE YOMCST   , ONLY  : RPI, RA
-  USE YOMNUMC   , ONLY  : RDEGREE, RADIANS
-  USE MPL_MODULE, ONLY : MPL_SEND, MPL_RECV, MPL_BARRIER, MPL_BROADCAST
-  USE YOMHOOK   ,ONLY  : LHOOK,   DR_HOOK
-  
+  USE YOMMP0   , ONLY : NPROC, MYPROC, NGPSET2PE, N_REGIONS_NS, N_REGIONS
+  USE YOMCST   , ONLY : RPI, RA
+  USE YOMNUMC  , ONLY : RDEGREE, RADIANS
+  USE MPL_MODULE,ONLY : MPL_SEND, MPL_RECV, MPL_BARRIER, MPL_BROADCAST
   USE ODB_MODULE
   
   IMPLICIT NONE
   
   
-  LOGICAL,INTENT(IN)              :: LDtransform
+TYPE(GEOMETRY), INTENT(IN)     :: YDGEOMETRY
+  LOGICAL,INTENT(IN)              :: LDTRANSFORM
   
 #include "getdb.h"
 #include "putdb.h"
   
   REAL(KIND=JPRB),    PARAMETER   :: ZMAX_DIST = 9999999.0_JPRB
   
-  INTEGER(KIND=JPIM)              :: nb_rows
-  REAL(KIND=JPRB),    allocatable :: PLATOBS(:)
-  REAL(KIND=JPRB),    allocatable :: PLONOBS(:)
-  REAL(KIND=JPRB),    allocatable :: KSEQNO(:)
-  REAL(KIND=JPRB),    allocatable :: POB_DIST_TO_GP(:)
+  INTEGER(KIND=JPIM)              :: NB_ROWS
+  REAL(KIND=JPRB),    ALLOCATABLE :: PLATOBS(:)
+  REAL(KIND=JPRB),    ALLOCATABLE :: PLONOBS(:)
+  REAL(KIND=JPRB),    ALLOCATABLE :: KSEQNO(:)
+  REAL(KIND=JPRB),    ALLOCATABLE :: POB_DIST_TO_GP(:)
     
   REAL(KIND=JPRB)                 :: ZLAT,ZLON,ZD,ZDPISNL
   INTEGER(KIND=JPIM)              :: IGPTOT(NPROC)
   INTEGER(KIND=JPIM)              :: OB_COUNT(NPROC)
   REAL(KIND=JPRB)                 :: ZDLON, ZDLAT, ZA, ZC
-  REAL(KIND=JPRB)                 :: ZLAT_DIST(SIZE(YRCSGLEG%RLATIG))
+  REAL(KIND=JPRB)                 :: ZLAT_DIST(SIZE(YDGEOMETRY%YRCSGLEG%RLATIG))
   REAL(KIND=JPRB), ALLOCATABLE    :: ZOB_DIST(:,:)
   INTEGER(KIND=JPIM), ALLOCATABLE :: IOB_TO(:,:),IOB_JROF(:,:)
   INTEGER(KIND=JPIM), ALLOCATABLE :: IOB_SEQ(:,:)
@@ -92,37 +88,40 @@ SUBROUTINE GRID_NEAREST( LDtransform)
 #include "openmp_obs.h"
   
   IF (LHOOK) CALL DR_HOOK('GRID_NEAREST',0,ZHOOK_HANDLE)
+ASSOCIATE(NLOENG=>YDGEOMETRY%YRGEM%NLOENG, NGPTOT=>YDGEOMETRY%YRGEM%NGPTOT, &
+ & NFRSTLAT=>YDGEOMETRY%YRMP%NFRSTLAT, NLSTLAT=>YDGEOMETRY%YRMP%NLSTLAT, &
+ & NPTRFRSTLAT=>YDGEOMETRY%YRMP%NPTRFRSTLAT, NSTA=>YDGEOMETRY%YRMP%NSTA, NONL=>YDGEOMETRY%YRMP%NONL)
    
-  CALL GETDB('GRID_DISTRIBUTE',0, nb_rows, INFO, 0, ZINFO, 0, &
+  CALL GETDB('GRID_DISTRIBUTE',0, NB_ROWS, INFO, 0, ZINFO, 0, &
        & -1, -1, -1, -1, -1, -1)
   
-  if (nb_rows > 0 ) then
-     ALLOCATE(PLATOBS(nb_rows))
-     ALLOCATE(PLONOBS(nb_rows))
-     ALLOCATE(KSEQNO(nb_rows))
-     ALLOCATE(POB_DIST_TO_GP(nb_rows))
+  IF (NB_ROWS > 0 ) THEN
+     ALLOCATE(PLATOBS(NB_ROWS))
+     ALLOCATE(PLONOBS(NB_ROWS))
+     ALLOCATE(KSEQNO(NB_ROWS))
+     ALLOCATE(POB_DIST_TO_GP(NB_ROWS))
      
-     if (LDtransform) then
-        do jobs=1,nb_rows
-           PLATOBS(jobs) = DEG2RAD(ROBHDR(jobs, MDBLAT))
-           PLONOBS(jobs) = DEG2RAD(ROBHDR(jobs, MDBLON))
-        end do
-     else
-        do jobs=1,nb_rows
-           PLATOBS(jobs) = ROBHDR(jobs, MDBLAT)
-           PLONOBS(jobs) = ROBHDR(jobs, MDBLON)
-        end do
-     end if
-     do jobs=1,nb_rows
-        KSEQNO(jobs)  = ROBHDR(jobs, MDBONM)
-     enddo
-  end if
+     IF (LDTRANSFORM) THEN
+        DO JOBS=1,NB_ROWS
+           PLATOBS(JOBS) = DEG2RAD(ROBHDR(JOBS, MDBLAT))
+           PLONOBS(JOBS) = DEG2RAD(ROBHDR(JOBS, MDBLON))
+        END DO
+     ELSE
+        DO JOBS=1,NB_ROWS
+           PLATOBS(JOBS) = ROBHDR(JOBS, MDBLAT)
+           PLONOBS(JOBS) = ROBHDR(JOBS, MDBLON)
+        END DO
+     END IF
+     DO JOBS=1,NB_ROWS
+        KSEQNO(JOBS)  = ROBHDR(JOBS, MDBONM)
+     ENDDO
+  END IF
      
      !*AFwrite(0,*) ' grid_nearest minlat,maxlat ', minval(PLATOBS(:)),maxval(PLATOBS(:)), &
      !*AF           ' minlon, maxlon ', minval(PLONOBS(:)), maxval(PLONOBS(:)),            &
      !*AF           ' minseqno, maxseqno ', minval(KSEQNO(:)), maxval(KSEQNO(:))
      
-  OB_COUNT(MYPROC)=nb_rows
+  OB_COUNT(MYPROC)=NB_ROWS
   
   IGPTOT(MYPROC)=NGPTOT
   
@@ -150,7 +149,7 @@ SUBROUTINE GRID_NEAREST( LDtransform)
      IOB_COUNT_DIM=OB_COUNT(MYPROC)
   ENDIF
   
-  if (nb_rows > 0) then   
+  IF (NB_ROWS > 0) THEN   
      ALLOCATE(ZOB_DIST(IOB_COUNT_DIM,NPROC))
      ALLOCATE(IOB_TO(IOB_COUNT_DIM,NPROC))
      ALLOCATE(IOB_JROF(IOB_COUNT_DIM,NPROC))
@@ -164,10 +163,10 @@ SUBROUTINE GRID_NEAREST( LDtransform)
      
      ! FOR EACH OBS LOOP ROUND ALL GP 
      
-     !$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) & 
-     !$OMP& PRIVATE(JOBS,JA,IGLOFF,JB,NLATS,ZLAT_DIST,JCLOSE,JLATL,JLAT,ZLAT, &
-     !$OMP&         ZDPISNL,J1,J2,JLON,JROF,ZLON,ZDLON,ZDLAT,ZA,ZC,ZD,LL_FOUND, &
-     !$OMP&         LTOP, LBOT)
+!    !$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) & 
+!    !$OMP& PRIVATE(JOBS,JA,IGLOFF,JB,NLATS,ZLAT_DIST,JCLOSE,JLATL,JLAT,ZLAT, &
+!    !$OMP&         ZDPISNL,J1,J2,JLON,JROF,ZLON,ZDLON,ZDLAT,ZA,ZC,ZD,LL_FOUND, &
+!    !$OMP&         LTOP, LBOT)
      DO JOBS = 1,OB_COUNT(MYPROC)
         
         ! Look for the requested observations only (distribtype=1); skip otherwise
@@ -183,16 +182,16 @@ SUBROUTINE GRID_NEAREST( LDtransform)
            ! The RLATIG array is guaranteed to extend to -1 and nlats+2
            
            !*AFwrite(0,*) "NFRSTLAT(JA)= ", NFRSTLAT(JA), ' NLSTLAT(JA) = ', NLSTLAT(JA)
-           !*AFwrite(0,*) "PLATOBS(JOBS) = ", PLATOBS(JOBS), " YRCSGLEG%RLATIG(NFRSTLAT(JA)-1) ", &
+           !*AFwrite(0,*) "PLATOBS(JOBS) = ", PLATOBS(JOBS), " YDGEOMETRY%YRCSGLEG%RLATIG(NFRSTLAT(JA)-1) ", &
            !*AFYRCSGLEG%RLATIG(NFRSTLAT(JA)-1), " PLATOBS(JOBS) = ", PLATOBS(JOBS) , &
-           !*AF" YRCSGLEG%RLATIG(NLSTLAT(JA)+1)) = ", YRCSGLEG%RLATIG(NLSTLAT(JA)+1)
-           IF(PLATOBS(JOBS) < YRCSGLEG%RLATIG(NFRSTLAT(JA)-1) .AND. &
-                & PLATOBS(JOBS) > YRCSGLEG%RLATIG(NLSTLAT(JA)+1)) THEN
+           !*AF" YRCSGLEG%RLATIG(NLSTLAT(JA)+1)) = ", YDGEOMETRY%YRCSGLEG%RLATIG(NLSTLAT(JA)+1)
+           IF(PLATOBS(JOBS) < YDGEOMETRY%YRCSGLEG%RLATIG(NFRSTLAT(JA)-1) .AND. &
+                & PLATOBS(JOBS) > YDGEOMETRY%YRCSGLEG%RLATIG(NLSTLAT(JA)+1)) THEN
               IGLOFF=NPTRFRSTLAT(JA)-1 
               
               DO JB=1,N_REGIONS(JA)
                  NLATS = NLSTLAT(JA)-NFRSTLAT(JA)+1
-                 ZLAT_DIST(1:NLATS) = PLATOBS(JOBS) - YRCSGLEG%RLATIG(NFRSTLAT(JA):NLSTLAT(JA))        
+                 ZLAT_DIST(1:NLATS) = PLATOBS(JOBS) - YDGEOMETRY%YRCSGLEG%RLATIG(NFRSTLAT(JA):NLSTLAT(JA))        
                  
                  ! Find closest and second closest latitude (where the gaussian
                  ! grid is staggered in longitude, the closest point may not be the
@@ -202,7 +201,7 @@ SUBROUTINE GRID_NEAREST( LDtransform)
                     ZLAT_DIST(JLATL) = ZMAX_DIST  ! Eliminate closest latitude for next iteration
                     
                     JLAT  = JLATL+NFRSTLAT(JA)-1
-                    ZLAT = YRCSGLEG%RLATIG(JLAT)
+                    ZLAT = YDGEOMETRY%YRCSGLEG%RLATIG(JLAT)
                     !*AFwrite(0,*) 'JLAT = ', JLAT, ' NLOENG(JLAT) = ', NLOENG(JLAT)
                     ZDPISNL = 2.0_JPRB*RPI/REAL(NLOENG(JLAT),JPRB)
                     
@@ -248,7 +247,7 @@ SUBROUTINE GRID_NEAREST( LDtransform)
            ENDIF
         ENDDO !JA
      ENDDO !JOBS
-     !$OMP END PARALLEL DO
+!    !$OMP END PARALLEL DO
      
      
      DEALLOCATE(ZOB_DIST)
@@ -261,7 +260,7 @@ SUBROUTINE GRID_NEAREST( LDtransform)
      DEALLOCATE(KSEQNO)
      DEALLOCATE(POB_DIST_TO_GP)
      CALL PUTDB('GRID_DISTRIBUTE', 0, IRET, INFO, 0, ZINFO, 0)
-  end if
+  END IF
   !write(0,*) nb_rows,'myproc  distribid, gp_dist, gp_number, distribtype'
   !do JOBS=1, nb_rows
   !  write(0,*) myproc, ': ', ROBHDR(JOBS,MDB_DISTRIBID_AT_HDR), &
@@ -269,6 +268,7 @@ SUBROUTINE GRID_NEAREST( LDtransform)
   !             ROBHDR(JOBS,MDB_DISTRIBTYPE_AT_HDR)
   !end do
   
+END ASSOCIATE
   IF (LHOOK) CALL DR_HOOK('GRID_NEAREST',1,ZHOOK_HANDLE)
 
 #include "openmp_obs_undef.h"

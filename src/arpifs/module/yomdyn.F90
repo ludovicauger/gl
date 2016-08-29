@@ -6,53 +6,32 @@ IMPLICIT NONE
 
 SAVE
 
-!!! Remark: some of non geometry-dependent variables currently in YOMDYN
-!!! must later go in YOMDYNA (a subset of this work will be necessary to
-!!! reorganise other parts of the set-up, for example to call the setup of GMV
-!!! pointers before calling SUDYN).
+! JPSLDIMK  : maximum possible value for NSLDIMK
+INTEGER(KIND=JPIM),PARAMETER :: JPSLDIMK=4
 
-!!! The following variables are good candidates to be moved in YOMDYNA:
-!!! - Asselin timefiltering constants REPS1 to REPSP1.
-!!! - RTEMRB, NRUBC
-!!! - LSETTLS, LSETTLST, LELTRA
-!!! - LSLINLC1, LSLINLC2, LSLINL (computed from LSETTLS, used in the GMV pointers setup)
-!!! - VNORM
-!!! - N[X]LAG
-!!! - NITMP
-!!! - VETAON, VETAOX
-!!! - LADVF, LADVFW, L2TLFF, RW2TLFF, LIMPF
-!!!   (but LIMPF can be T only for global unstretched untilted geometry)
-!!! - VESL, XIDT
-!!! - LQM.. and LQMH... (monotonic interpolations)
-!!! - RCMSLP0
-!!! - LDRY_ECMWF (to be renamed, for ex LRINC_RCPDRY)
-
-!!! Additionally, TSTEP must go in YOMCT0.
+TYPE :: TDYN
 
 !     -------------------------------------------------------------------------
 
 !*    Control variables for the DYNAMICS
 !     We put there geometry-dependent variables used in dynamics.
+!     Values may be different for the different models run under the OOPS layer.
 
-!=========== TIME STEPPING ====================================================
+!====== ASSELIN TIMEFILTERING =================================================
 
-! TSTEP   : length of the timestep in seconds
-! TDT     : For leap-frog scheme:
-!            2*TSTEP except at the first time step where it is TSTEP
-!           For a two-time level scheme (semi-Lagrangian), TDT is always TSTEP.
 ! REPS1   : timefiltering constant applied to t-1
 ! REPS2   : timefiltering constant applied to t+1
 ! REPSM1  : timefiltering constant applied to t-1 (moisture vars.)
 ! REPSM2  : timefiltering constant applied to t+1 (moisture vars.)
 ! REPSP1  : timefiltering constant applied to t-1 for all surface fields
+! RSETTLF : constant used when LSETTLSVF=true
 
-REAL(KIND=JPRB) :: TSTEP
-REAL(KIND=JPRB) :: TDT
 REAL(KIND=JPRB) :: REPS1
 REAL(KIND=JPRB) :: REPS2
 REAL(KIND=JPRB) :: REPSM1
 REAL(KIND=JPRB) :: REPSM2
 REAL(KIND=JPRB) :: REPSP1
+REAL(KIND=JPRB),ALLOCATABLE :: RSETTLF(:)
 
 !====== MAIN HORIZONTAL DIFFUSION SCHEME ======================================
 
@@ -189,13 +168,21 @@ REAL(KIND=JPRB) :: HDTIME_STRHD
 ! SLHDA0  :    Namelist variable allowing to compute SLHDA
 !              (scaling factor of the deformation in f(d) function
 !              without the model resolution correction)
+! SLHDA0T :    Namelist variable to influence T
 ! SLHDB   :    Exponent of the deformation in f(d) function
+! SLHDBT  :    Exponent of the deformation in f(d) function for T
 ! SLHDD0  :    Treshold for deformation tensor enhancement
+! SLHDD00 :    Namelist value for deformation tensor enhancement treshold 
+! SLHDD00T:    Namelist value for deformation tensor enhancement treshold for T
 ! SLHDDIV :    Weight for including horizontal divergence into deformation
 ! SLHDRATDDIV: Nondimensional enhancer of divergence based diffusion
 ! SLHDHOR :    Switch for computing flow deformation:
 !                0 - along eta levels (sloped)
 !                1 - along pressure levels (quasi horizontal)
+! SLHDKREF:    Reference SLHDKMIN to which SLHD interpolation is relaxed
+!               in areas with increased diffusivity (0 stands for Lagrangian cubic)
+! LSLHDHEAT:   If true, the triggering function for heat variables differs from 
+!              the one for momentum variables.
 
 ! * THE "HDS" CHARACTERISTIC TIMES (obsolete):
 ! HDSRVOR : for diffusion of vorticity.
@@ -229,11 +216,17 @@ REAL(KIND=JPRB) :: HDTIME_STRHD
 
 REAL(KIND=JPRB),ALLOCATABLE :: SLHDA(:)
 REAL(KIND=JPRB) :: SLHDA0
+REAL(KIND=JPRB) :: SLHDA0T
 REAL(KIND=JPRB) :: SLHDB
+REAL(KIND=JPRB) :: SLHDBT
 REAL(KIND=JPRB),ALLOCATABLE :: SLHDD0(:)
+REAL(KIND=JPRB) :: SLHDD00
+REAL(KIND=JPRB) :: SLHDD00T
 REAL(KIND=JPRB) :: SLHDDIV
 REAL(KIND=JPRB) :: SLHDRATDDIV
 REAL(KIND=JPRB) :: SLHDHOR
+REAL(KIND=JPRB) :: SLHDKREF
+LOGICAL :: LSLHDHEAT
 REAL(KIND=JPRB) :: HDSRVOR
 REAL(KIND=JPRB) :: HDSRDIV
 REAL(KIND=JPRB) :: HDSRVD
@@ -273,6 +266,14 @@ REAL(KIND=JPRB),ALLOCATABLE:: RCORDIF(:)
 
 REAL(KIND=JPRB) :: VMAX1
 REAL(KIND=JPRB) :: VMAX2
+
+!==== MAXIMUM D3 ALLOWED ======================================================
+
+! LBOUND_D3  : bound absolute value of D3
+! RMAX_D3    : maximum value allowed for absolute value of D3 when LBOUND_D3=.T.
+
+REAL(KIND=JPRB) :: RMAX_D3
+LOGICAL :: LBOUND_D3
 
 !==== RAYLEIGH FRICTION =======================================================
 
@@ -360,13 +361,6 @@ INTEGER(KIND=JPIM) :: NRUBC
 
 ! VNORM : constant for new scaling.
 
-! LSLINLC1 : separate linear terms from non-linear terms in continuity equation
-!            case LRNHC1=T.
-! LSLINLC2 : separate linear terms from non-linear terms in continuity equation
-!            case (LGWADV,LSETTLS)=(T,T).
-! LSLINL   : separate linear terms from non-linear terms in other equations
-!            case (LGWADV,LSETTLS)=(T,T).
-
 LOGICAL :: LSIDG
 REAL(KIND=JPRB) :: BETADT
 REAL(KIND=JPRB) :: RBT
@@ -403,10 +397,6 @@ REAL(KIND=JPRB),ALLOCATABLE:: SIHEGB2(:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: SIFAC(:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: SIFACI(:,:)
 REAL(KIND=JPRB) :: VNORM
-
-LOGICAL :: LSLINLC1
-LOGICAL :: LSLINLC2
-LOGICAL :: LSLINL
 
 !=========== SEMI-LAGRANGIAN SWITCHES AND WEIGHTS =============================
 !=========== + ADDITIONAL "ADVECTION" SWITCHES ALSO USED IN EULERIAN ========== 
@@ -449,7 +439,6 @@ LOGICAL :: LSLINL
 !            * L3DTURB=.T. adds +2 (first for KM, second for KH)
 !            * NSPLITHOI=1 adds +1 (always the last one) for weights
 !                         applied to physical tendencies
-! JPSLDIMK  : maximum possible value for NSLDIMK
 
 ! * Research of semi-Lagrangian trajectory:
 ! NITMP   : Number of iterations for computing the medium point of the
@@ -460,13 +449,6 @@ LOGICAL :: LSLINL
 ! VETAOX  : VETAOX*eta(bottom layer)+(1.-VETAOX)*eta(ground) is the
 !           upper value allowed for ETA of the origin/anterior point
 !           in the 3D model.
-! LSETTLST: type of extrapolations needed in the algorithm of trajectory
-!           research in the 2TL SL scheme.
-!           .F.: linear extrapolations (conventional algorithm).
-!           .T.: stable extrapolations combining spatio-temporal extrapolations.
-! LSETTLS : cf. LSETTLST for the RHS of equations (SL2TL).
-! LELTRA  : if TRUE then use "elegant" algorithm to find departure point
-!           (only applicable in 2TL scheme for the shallow-water equations)
 ! RW2TLFF : when computing the refined position of the origin point for
 !           Coriolis term, the new wind used is:
 !           0.5*RW2TLFF*(V(F)+V(O)) + (1-RW2TLFF)*V(M)
@@ -489,7 +471,6 @@ LOGICAL :: LSLINL
 ! LQMHPD  :  Use quasi-monotone interpolations in the horizontal for P-hat eqn.
 ! LQMVD   :  Use quasi-monotone three-dimensional interpolations for d-hat eqn.
 ! LQMHVD  :  Use quasi-monotone interpolations in the horizontal for d-hat eqn.
-
 
 ! * Treatment of Coriolis term:
 ! LADVF   : if TRUE then use "advective" treatment of Coriolis terms (SL);
@@ -526,6 +507,16 @@ LOGICAL :: LSLINL
 ! LSVTSM : Stratospheric vertical trajectory smoothed
 ! RPRES_SVTSM : smoothing done for standard pressure < RPRES_SVTSM
 
+! * SETTLST filter for vertical trajectories in SL scheme 
+! LSETTLSVF : filter applied - vertical SL traj with stable scheme
+! LSETFSTAT : enable printing of output diagnostics when LSETTLSVF=true
+!             specifying the % of pts that SETTLST extrapol switched off 
+! RPRES_SETTLSTF : filter applied for standard pressure < RPRES_SETTLSTF
+! RMAX_SETTLSTF : Threshold specifying the SETTLSTF scheme sensitivity:
+!                = 0.  all trajectories are treated with 1st order scheme
+!                = 1.1 all trajectories are treated with 2nd order scheme
+! REPSDYN   :   precision tolerance determining threshold for SETTLSTF
+! NFLEVSF : number of levels to apply SETTLST filter
 ! -----------------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: NVLAG
@@ -536,13 +527,11 @@ INTEGER(KIND=JPIM) :: NSVDLAG
 INTEGER(KIND=JPIM) :: NSPLTHOI
 LOGICAL :: LSPLTHOIGFL
 INTEGER(KIND=JPIM) :: NSLDIMK
-INTEGER(KIND=JPIM),PARAMETER :: JPSLDIMK=4
 INTEGER(KIND=JPIM) :: NITMP
 REAL(KIND=JPRB) :: VETAON
 REAL(KIND=JPRB) :: VETAOX
-LOGICAL :: LSETTLST
-LOGICAL :: LSETTLS
-LOGICAL :: LELTRA
+LOGICAL :: LSETTLSVF
+LOGICAL :: LSETFSTAT
 REAL(KIND=JPRB) :: RW2TLFF
 REAL(KIND=JPRB) :: VESL
 REAL(KIND=JPRB) :: XIDT
@@ -563,6 +552,10 @@ REAL(KIND=JPRB) :: RCMSLP0
 INTEGER(KIND=JPIM) :: NCOMP_CVGQ
 LOGICAL :: LSVTSM
 REAL(KIND=JPRB) :: RPRES_SVTSM
+REAL(KIND=JPRB) :: RPRES_SETTLSTF
+REAL(KIND=JPRB) :: RMAX_SETTLSTF
+REAL(KIND=JPRB) :: REPSDYN
+INTEGER(KIND=JPIM) :: NFLEVSF
 
 ! -----------------------------------------------------------------------------
 
@@ -586,6 +579,97 @@ LOGICAL :: LADVFW
 ! LDRY_ECMWF     : .FALSE. = COMPUTE Cp, R AND R/Cp WITH    Q REALTED TERMS
 
 LOGICAL :: LDRY_ECMWF
+
+!=========== VARIABLES FOR ECMWF DIFFUSION SETUP =========================!
+
+! horizontal diffusion serves 4 purposes, 
+! a) to compensate for actual viscosity (physics)
+! b) to stop the build-up of energy/enstrophy at the smallest scales
+! c) as a sponge at the top of the model
+! d) to keep the TL and NL evolution similar 
+! With LGRADSP=T (b) does not happen anymore, but there is still "physics" missing 
+! (i.e. averaged fluctuations on the resolved grid) due to the closure problem. 
+! We also still need the sponge layer to prevent unphysical reflections of vertically 
+! propagating gravity waves from the model top.
+! Given that (b) is solved by the LGRADSP=T filter, less strong (horizontal) diffusion may be applied 
+! in the model integration.
+! The switches LHDIFFM and NDIFFACT express the strength of horizontal diffusion as a multiple of the time-step.
+! The switch LGPSTRESS=T (+tuning parameters RCLSTRESS, RCLPOLE) provide
+! an alternative non-linear diffusion (together with spectral viscosity) to add physically based averaged
+! fluctuations. For simplicity the sponge is left as tuned in the standard diffusion case.
+
+! LGRADSP   : special switch for de-aliasing the pressure gradient term ( now in YOMDYNA)
+! LHDIFFM   : if true, apply horizontal diffusion as a multiple of the time-step (outside sponge)
+! NDIFFACT  : specifies the multiple of the time-step for horizontal diffusion (outside sponge)
+! LGPSTRESS : switch for computing 2D stress tensor with dynamic similarity model (default==FALSE),
+!             in this case spectral viscosity is used instead of horizontal diffusion (outside sponge)
+! LSPECVIS  : use spectral viscosity, this is the default for the cubic grid (see Gelb+Gleeson, MWR 129, 2001)
+
+! 1) default for model run: LGRADSP=T, LGPSTRESS=F, LHDIFFM=T, NDIFFACT=6-8
+! 2) default for data assimilation: LGRADSP=T, LGPSTRESS=F, LHDIFFM=F
+! 3) default for quadratic and cubic grid: LSPECVIS=T, LHDIFFM=F
+
+LOGICAL :: LHDIFFM
+LOGICAL :: LSPECVIS
+INTEGER(KIND=JPIM) :: NDIFFACT
+LOGICAL :: LGPSTRESS
+REAL(KIND=JPRB) :: RCLSTRESS
+REAL(KIND=JPRB) :: RCLPOLE
+
+!     ------------------------------------------------------------------
+
+!     USED TO IMPROVE VECTORIZATION OF SEMI-LAGRANGIAN ADJOINT
+
+!     (=> safe vertical separation for updates)
+
+! NVSEPC    : number of vertical blocks of layers for vertical loops
+!             in the cubic interpolation routines.
+! NVSEPL    : number of vertical blocks of layers for vertical loops
+!             in the linear interpolation routines.
+! LFINDVSEP : computation of NVSEPC and NVSEPL is done if .TRUE.
+INTEGER(KIND=JPIM) :: NVSEPC, NVSEPL
+LOGICAL ::      LFINDVSEP
+
+!-----------------------------------------------------------------------
+
+!*    Global mass variables required for mass correction,
+!     to prevent mass-drift in extended integrations.
+
+!     Global average values are calculated in spnorm
+!     Nils Wedi, 2008-02-08
+
+! GMASSI    : mass at start of integration.
+! GMASS0    : mass at current timestep.
+! GMASSINC  : mass increment to be applied at current time step
+
+! LMASCOR   : .T. apply mass correction
+! LMASDRY   : .F. by default, if .T. only correct the dry mass by subtracting
+!             the total mass of water vapour (see cormass2 used at Meteo-France)
+
+
+LOGICAL         :: LMASCOR
+LOGICAL         :: LMASDRY
+
+LOGICAL         :: LGPMASCOR
+
+INTEGER(KIND=JPIM) :: NGPMASCOR
+
+REAL(KIND=JPRB) :: GPMASSI
+
+REAL(KIND=JPRB) :: GMASSI
+REAL(KIND=JPRB) :: GMASS0
+REAL(KIND=JPRB) :: GMASSINC
+
+!-------------------------------------------------------------------------------
+!     SIBI    : INVERSE OF VERTICAL STRUCTURE MATRIX (B) - NEEDED FOR CVAR2...
+!
+! It is in here, rather than in YOMJG, because it is set up in SUDYN!
+
+REAL(KIND=JPRB), ALLOCATABLE :: SIBI(:,:)
+
+END TYPE TDYN
+
+TYPE(TDYN), POINTER :: YRDYN => NULL()
 
 !     ------------------------------------------------------------------
 END MODULE YOMDYN

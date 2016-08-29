@@ -3,7 +3,7 @@ MODULE YOMSCC
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE PARCMA   , ONLY : JPMXOCT
 USE PARDIMO  , ONLY : JPXAMVPROD
-USE YOMSATS 
+USE RTTOV_CONST, ONLY: NINST 
 
 IMPLICIT NONE
 
@@ -31,7 +31,16 @@ SAVE
 !            36t2 ice-sea QC now handled in blacklist, NICE_SEAMASK no longer used
 !        CHRIS PAYAN       MF          /10/2012
 !            base 38t1_bf, LOSCAT_OUTERSWATH_REJ
-
+!        P CHAMBON LF MEUNIER MF       24/04/2014 
+!            BC_QCSAPHIR: add fixed bias correction coefficient for SAPHIR quality control    
+!        BRUCE INGLEBY     ECMWF     25/04/2014
+!            addition of LBTEMDUP, RDUPD_BTEM/SURF, RDUPT_BTEM and RFACV_BTEM
+!        CRISTINA LUPU    ECMWF     19/11/2014
+!            Updates to sensors and platform lists from rttov_consts
+!        GIOVANNA DE CHIARA  ECMWF     01/02/2015
+!            Updates for RapiSCAT and HY-2A Scat sensors 
+!        CHRIS PAYAN       MF         11/12/2014
+!            base 40_op2, LHSCAT_OUTERSWATH_REJ, LRSCAT_OUTERSWATH_REJ added (H/RSCAT)
 
 !     NAME      TYPE                  MEANING
 !     ----      ----                  -------
@@ -62,11 +71,22 @@ SAVE
 !     RFIND_GPSRO - Average distance (degrees) between GPSRO obs
 !     RMIND_RADAR - Minimum distance (degrees) between RADAR obs
 !     RFIND_RADAR - Average distance (degrees) between RADAR obs
+!     RDUPD_SURF  - Maximum distance (degrees) in surface duplicate check
+!     RDUPD_BTEM  - Maximum distance (degrees) in BTEM duplicate check
+!     RDUPT_BTEM  - Maximum time diff (minutes) in BTEM duplicate check
+!     RFACV_BTEM  - Vertical thinning factor for BTEM
+!     NBTEMDUP    - if 0, then no special BTEM duplicate check
+!                 - if 1, then BTEM/TEMP duplicate check
+!                 - if 2, then BTEM/TEMPorBTEM duplicate check + BTEM thinning
 !     NTHINSCA    I    Thinning parameter for ERS scatterometer
 !     NSCAWSOLMAX - Maximum allowed number or ambigious scatterometer wind solutions
 !     LQSCATAZI   - if T, perform QC on azimith diversity for QuikSCAT
 !     LOSCATAZI   - if T, perform QC on azimith diversity for OCEANSAT2
-!     LOSCAT_OUTERSWATH_REJ - if T, OSCAT cellnos 1,2,3,4 and 33,34,35,36 rejected
+!     LHSCATAZI   - if T, perform QC on azimith diversity for OCEANSAT2
+!     LRSCATAZI   - if T, perform QC on azimith diversity for OCEANSAT2
+!     LOSCAT_OUTERSWATH_REJ - if T, OSCAT wvc 1,2,3,4 and 33,34,35,36 rejected
+!     LHSCAT_OUTERSWATH_REJ - if T, HSCAT wvc 1,2,3,4 and 35,36,37,38 rejected
+!     LRSCAT_OUTERSWATH_REJ - if T, RSCAT wvc 1,2 and 20,21 rejected
 !     NSCAT5_RQC  - /1,2/ Quikscat RainQC based on /raincontamination,dist2cone/
 !     FL_MAXSPEED - Maximum speed expected for aircrafts in km/hour
 !                   (used to remove unrealistic AIREP reports)
@@ -85,6 +105,7 @@ SAVE
 !     LPERT_SATOB_CORR  L  SPATIAL CORRELATIONS IN SATOB PERTURBATIONS (DEFAULT=.T. IF.NOT.LELAM)
 
 !     RGPSROTHIN - Vertical thinning distance [m] used for GPSRO thinning
+!     BC_QCSAPHIR - fixed bias correction coefficient for SAPHIR/Megha-Tropiques MW sounder quality control    
 
 LOGICAL :: LSCDPR
 LOGICAL :: LSCRE4D
@@ -94,12 +115,16 @@ LOGICAL :: LPERTURB
 LOGICAL :: LPERT_SATOB_CORR
 LOGICAL :: LQSCATAZI
 LOGICAL :: LOSCATAZI
+LOGICAL :: LHSCATAZI
+LOGICAL :: LRSCATAZI
 LOGICAL :: LOSCAT_OUTERSWATH_REJ
+LOGICAL :: LHSCAT_OUTERSWATH_REJ
+LOGICAL :: LRSCAT_OUTERSWATH_REJ
 
 REAL(KIND=JPRB) :: RMIND_TOV
 REAL(KIND=JPRB) :: RFIND_TOV
-REAL(KIND=JPRB) :: RMIND_RAD1C(0:MXSENSOR)
-REAL(KIND=JPRB) :: RFIND_RAD1C(0:MXSENSOR)
+REAL(KIND=JPRB) :: RMIND_RAD1C(0:NINST-1)
+REAL(KIND=JPRB) :: RFIND_RAD1C(0:NINST-1)
 REAL(KIND=JPRB) :: RMIND_SSMI
 REAL(KIND=JPRB) :: RFIND_SSMI_PWC
 REAL(KIND=JPRB) :: RFIND_SSMI_WSP
@@ -114,12 +139,17 @@ REAL(KIND=JPRB) :: RMIND_GPSRO
 REAL(KIND=JPRB) :: RFIND_GPSRO
 REAL(KIND=JPRB) :: RMIND_RADAR
 REAL(KIND=JPRB) :: RFIND_RADAR
+REAL(KIND=JPRB) :: RDUPD_SURF
+REAL(KIND=JPRB) :: RDUPD_BTEM
+REAL(KIND=JPRB) :: RDUPT_BTEM
+REAL(KIND=JPRB) :: RFACV_BTEM
 REAL(KIND=JPRB) :: FL_MAXSPEED
 REAL(KIND=JPRB), ALLOCATABLE :: SELAIREPPRE(:)
 REAL(KIND=JPRB) :: RAIREPTHIN
 REAL(KIND=JPRB) :: RAIREPPCENTTHIN
 REAL(KIND=JPRB) :: RAIREPTOPPRES
 REAL(KIND=JPRB) :: RGPSROTHIN
+REAL(KIND=JPRB) :: BC_QCSAPHIR(1:6)
 
 INTEGER(KIND=JPIM) :: NTHINSCA
 INTEGER(KIND=JPIM) :: NSCAWSOLMAX(JPMXOCT)
@@ -127,6 +157,7 @@ INTEGER(KIND=JPIM) :: NSCAT5_RQC
 INTEGER(KIND=JPIM) :: NAENSEMBLE, NAEMEMBER
 INTEGER(KIND=JPIM) :: NSATAM_THINPRODLST(JPXAMVPROD)
 INTEGER(KIND=JPIM) :: NSATAM_CHOSENQIBYPROD(JPXAMVPROD)
+INTEGER(KIND=JPIM) :: NBTEMDUP
 
 !-----------------------------------------------------------------------
 

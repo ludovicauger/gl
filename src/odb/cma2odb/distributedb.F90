@@ -7,7 +7,7 @@ USE odbmp     ,only : ODBMP_myproc
 USE odb       ,only : ODB_swapout, ODB_pack
 USE odbutil   ,only : ODB_getnames, ODB_poolinfo
 USE yomvirt  , ONLY : vnproc
-USE YOMCT0   , ONLY : NPROC 
+USE YOMMP0   , ONLY : NPROC 
 USE str, only       : toupper, tolower
 USE yomdb
 USE YOMCOCTP  ,only : NGTHRB, NSCAT2, NSTRESAT, NRADA1, NSATEM, NSSMI, &

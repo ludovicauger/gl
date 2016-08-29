@@ -1,4 +1,4 @@
-subroutine n1cg1 (simul,K_N,YD_X,P_EPSNEG,P_EPS,K_ITER,K_IMP,K_IO,K_MODE,&
+SUBROUTINE N1CG1 (SIMUL,K_N,YD_X,P_EPSNEG,P_EPS,K_ITER,K_IMP,K_IO,K_MODE,&
  & K_PRECO,K_M0,K_ILM0,K_NILM0,YD_YBAR0,YD_SBAR0,P_SIZE0,&
  & K_BFGSB,K_M1,K_ILM1,K_NILM1,YD_YBAR1,YD_SBAR1,P_SIZE1,&
  & K_SELECT,K_NUPTRA,P_F,YD_R,YD_YS,YD_YRS)  
@@ -138,7 +138,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND2  ,ONLY : JPRH
 
-use CONTROL_VECTORS
+USE CONTROL_VECTORS
 
 !-----------------------------------------------------------------------
 
@@ -179,7 +179,7 @@ TYPE(CONTROL_VECTOR) ,INTENT(IN)    :: YD_YRS
 INTEGER(KIND=JPIM) :: INDIC
 REAL(KIND=JPRB) :: Z_OL1(K_M1)
 REAL(KIND=JPRB) :: Z_EPS2,Z_F0,Z_RHO(K_M0)
-type(control_vector) :: YL_B, YL_Q, YL_V, YL_RM, YL_NUL
+TYPE(CONTROL_VECTOR) :: YL_B, YL_Q, YL_V, YL_RM, YL_NUL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
@@ -190,52 +190,52 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('N1CG1',0,ZHOOK_HANDLE)
 !-----------------------------------------------------------------------
 
-call allocate_ctlvec(YL_B)
-call allocate_ctlvec(YL_Q)
-call allocate_ctlvec(YL_V)
-call allocate_ctlvec(YL_RM)
+CALL ALLOCATE_CTLVEC(YL_B)
+CALL ALLOCATE_CTLVEC(YL_Q)
+CALL ALLOCATE_CTLVEC(YL_V)
+CALL ALLOCATE_CTLVEC(YL_RM)
 
 !---- initial printings and check the arguments
 
-if (K_IMP >= 1) then
-  write (K_IO,900) K_N,P_EPSNEG,P_EPS,K_ITER,K_IMP
-  if (K_PRECO == 0) then
-    write (K_IO,901)
-  elseif (K_PRECO == 1) then
-    write (K_IO,902)
-  elseif (K_PRECO == 2) then
-    write (K_IO,903) K_M0
-  endif
-  if (K_BFGSB == 0) then
-    write (K_IO,904)
-  elseif (K_BFGSB == 1) then
-    write (K_IO,905)
-  elseif (K_BFGSB == 2) then
-    write (K_IO,906) K_M1
-  endif
-  if (K_IMP >= 2) write (K_IO,910)
-endif
-900 format (/" n1cg1 (Version 1.0_JPRB, July 1998): entry point"/&
- & 4x,"dimension of the problem (K_N):",i14/&
- & 4x,"Rayleigh quotient threshold (P_EPSNEG):",4x,1pe9.2/&
- & 4x,"relative precision on Z_G (P_EPS):",11x,e9.2/&
- & 4x,"maximal number of iterations (K_ITER):",i7/&
- & 4x,"printing level (K_IMP):",i22)  
-901 format (/4x,"Plain CG iterations")
-902 format (/4x,"Preconditionned CG iterations")
-903 format (/4x,"l-BFGS preconditioned CG iterations, with",i3," pairs")
-904 format (4x,"No preconditioning matrix is built")
-905 format (4x,"A full BFGS preconditioning matrix is built")
-906 format (4x,"An l-BFGS preconditioning matrix is built, with",i3," pairs")
-910 format (/1x,79("-"))
+IF (K_IMP >= 1) THEN
+  WRITE (K_IO,900) K_N,P_EPSNEG,P_EPS,K_ITER,K_IMP
+  IF (K_PRECO == 0) THEN
+    WRITE (K_IO,901)
+  ELSEIF (K_PRECO == 1) THEN
+    WRITE (K_IO,902)
+  ELSEIF (K_PRECO == 2) THEN
+    WRITE (K_IO,903) K_M0
+  ENDIF
+  IF (K_BFGSB == 0) THEN
+    WRITE (K_IO,904)
+  ELSEIF (K_BFGSB == 1) THEN
+    WRITE (K_IO,905)
+  ELSEIF (K_BFGSB == 2) THEN
+    WRITE (K_IO,906) K_M1
+  ENDIF
+  IF (K_IMP >= 2) WRITE (K_IO,910)
+ENDIF
+900 FORMAT (/" n1cg1 (Version 1.0_JPRB, July 1998): entry point"/&
+ & 4X,"dimension of the problem (K_N):",I14/&
+ & 4X,"Rayleigh quotient threshold (P_EPSNEG):",4X,1PE9.2/&
+ & 4X,"relative precision on Z_G (P_EPS):",11X,E9.2/&
+ & 4X,"maximal number of iterations (K_ITER):",I7/&
+ & 4X,"printing level (K_IMP):",I22)  
+901 FORMAT (/4X,"Plain CG iterations")
+902 FORMAT (/4X,"Preconditionned CG iterations")
+903 FORMAT (/4X,"l-BFGS preconditioned CG iterations, with",I3," pairs")
+904 FORMAT (4X,"No preconditioning matrix is built")
+905 FORMAT (4X,"A full BFGS preconditioning matrix is built")
+906 FORMAT (4X,"An l-BFGS preconditioning matrix is built, with",I3," pairs")
+910 FORMAT (/1X,79("-"))
 
-if (K_N <= 0.or. K_ITER <= 0.or.P_EPS <= 0.e+0_JPRB .or. P_EPS > 1.e+0_JPRB) then
+IF (K_N <= 0.OR. K_ITER <= 0.OR.P_EPS <= 0.E+0_JPRB .OR. P_EPS > 1.E+0_JPRB) THEN
   K_MODE=1
-  if (K_IMP >= 1) write (K_IO,920)
+  IF (K_IMP >= 1) WRITE (K_IO,920)
   IF (LHOOK) CALL DR_HOOK('N1CG1',1,ZHOOK_HANDLE)
-  return
-endif
-920 format (/" >>> n1cg1: inconsistent call")
+  RETURN
+ENDIF
+920 FORMAT (/" >>> n1cg1: inconsistent call")
 
 !      nq=1
 !      nr=nq+n
@@ -254,18 +254,18 @@ Z_EPS2=P_EPS*P_EPS
 
 !------- computation of b (RHS)
 
-if (K_NUPTRA == 0) then
+IF (K_NUPTRA == 0) THEN
   Z_F0 = P_F
-  YL_B%data = -YD_R%data
-else
-  call allocate_ctlvec(YL_NUL)
+  YL_B%DATA = -YD_R%DATA
+ELSE
+  CALL ALLOCATE_CTLVEC(YL_NUL)
   YL_NUL = 0.0_JPRB
-  call simul (indic,K_N,YL_NUL,Z_F0,YL_B,0)
-  YL_B%data = - YL_B%data
-  call deallocate_ctlvec(YL_NUL)
-endif
+  CALL SIMUL (INDIC,K_N,YL_NUL,Z_F0,YL_B,0)
+  YL_B%DATA = - YL_B%DATA
+  CALL DEALLOCATE_CTLVEC(YL_NUL)
+ENDIF
 
-call n1cga (simul,K_N,YD_X,YL_B,YL_Q,YD_R,YL_V,YL_RM,P_EPSNEG,Z_EPS2,&
+CALL N1CGA (SIMUL,K_N,YD_X,YL_B,YL_Q,YD_R,YL_V,YL_RM,P_EPSNEG,Z_EPS2,&
  & K_ITER,K_IMP,K_IO,K_MODE,&
  & K_PRECO,&
  & K_M0,K_ILM0(1),K_ILM0(2),K_ILM0(3),YD_YBAR0,&
@@ -291,11 +291,11 @@ call n1cga (simul,K_N,YD_X,YL_B,YL_Q,YD_R,YL_V,YL_RM,P_EPSNEG,Z_EPS2,&
 !     &        /4x,"relative |g| = ",10x,e22.15
 !     &        /4x,"|g| = ",19x,d22.15)
 
-call deallocate_ctlvec(YL_B)
-call deallocate_ctlvec(YL_Q)
-call deallocate_ctlvec(YL_V)
-call deallocate_ctlvec(YL_RM)
+CALL DEALLOCATE_CTLVEC(YL_B)
+CALL DEALLOCATE_CTLVEC(YL_Q)
+CALL DEALLOCATE_CTLVEC(YL_V)
+CALL DEALLOCATE_CTLVEC(YL_RM)
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('N1CG1',1,ZHOOK_HANDLE)
-end subroutine n1cg1
+END SUBROUTINE N1CG1

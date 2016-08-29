@@ -32,6 +32,7 @@ module Match_AMD_Module
   !   09-Mar-2012 J. de Kloe  add use of l2b_meas_pcd_ads needed
   !                           for the Matchup_* definitions
   !   20-Jun-2012 J. de Kloe  fix a small typo in Matchup_Failed_timeanddistance
+  !   06-Feb-2014 M. Rennie   Control for prints
   !
   !  #]
   !  #[ modules used
@@ -43,7 +44,7 @@ module Match_AMD_Module
   USE L2B_AuxPar_DataStructure, only: L2B_AuxPar_Type, &
                             AMD_Matchup_Params_type, &
                             Matchup_Dummy, Matchup_Nearest_Neighbour
-  USE L2B_Proc_Settings, only: L2BP_Settings_type
+  USE L2B_Proc_Settings, only: L2BP_Settings_type, scientific_debug
   USE Working_DataStructure, only: Meas_Level_Data_Type
   USE L2B_Meas_PCD_ADS, only: &
        Matchup_OK, Matchup_Failed_dummyprofnr, Matchup_Failed_timewindow, &
@@ -212,9 +213,11 @@ contains
        IF (AMD_DSR_for_dummy_matchup .le. nr_of_AMD_profiles) THEN
           which_AMD_DSR = AMD_DSR_for_dummy_matchup
 
-          ! a test print
-          print *,"Find_Matching_AMD_Profile dummy result; ",&
-               "which_AMD_DSR = ",which_AMD_DSR
+          IF (scientific_debug) THEN
+            ! a test print
+            print *,"Find_Matching_AMD_Profile dummy result; ",&
+                 "which_AMD_DSR = ",which_AMD_DSR
+          END IF
 
           call calc_timediff_and_distance(Meas_Level_Data,AMD(which_AMD_DSR), &
                                           time_diff, distance)
@@ -343,8 +346,9 @@ contains
           !  #]
        end do AMD_loop
 
-       print *,"Find_Matching_AMD_Profile result:"
-       print *,"closest_AMD_profile = ",closest_AMD_profile
+       IF (scientific_debug) THEN
+         print *,"Find_Matching_AMD_Profile result:"
+         print *,"closest_AMD_profile = ",closest_AMD_profile
        !print *,"closest_distance_in_timewindow = ",&
        !         closest_distance_in_timewindow
        !print *,"closest_distance_all           = ",&
@@ -354,16 +358,18 @@ contains
        !print *,"closest_time_diff_all          = ",&
        !         closest_time_diff_all
 
+       END IF
        matchup_QC = Matchup_Undefined
 
        if (closest_AMD_profile .eq. -1) then
           !  #[ compose a proper error message to describe what went wrong
           txt = ""
-          print *,"AMD_Matchup_Params%Max_Allowed_Distance = ",&
-                   AMD_Matchup_Params%Max_Allowed_Distance
-          print *,"AMD_Matchup_Params%Max_Allowed_Time_Diff = ",&
-                   AMD_Matchup_Params%Max_Allowed_Time_Diff
-
+          IF (scientific_debug) THEN
+            print *,"AMD_Matchup_Params%Max_Allowed_Distance = ",&
+                     AMD_Matchup_Params%Max_Allowed_Distance
+            print *,"AMD_Matchup_Params%Max_Allowed_Time_Diff = ",&
+                     AMD_Matchup_Params%Max_Allowed_Time_Diff
+          END IF
           if ( closest_distance_all .gt. &
                AMD_Matchup_Params%Max_Allowed_Distance ) then
              call SetFAdoFull_or_Missing(&

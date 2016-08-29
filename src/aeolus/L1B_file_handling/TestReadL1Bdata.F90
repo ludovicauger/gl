@@ -34,6 +34,9 @@ program TestReadL1Bdata
   !  12-Apr-2011 J. de Kloe   small bugfix in commandline handling
   !  03-Nov-2011 J. de Kloe   remove workarounds
   !  02-Nov-2012 J. de Kloe   remove unused use imports
+  !  15-Jan-2014 J. de Kloe   small bugfix in commandline handling
+  !  27-Feb-2014 J. de Kloe   adapt to changes in DirectBinary module
+  !  25-Jun-2015 J. de Kloe   bugfix in handling of CAL and MieCorePars DSRs
   !
   !  #]
   !  #[ Modules used
@@ -45,7 +48,7 @@ program TestReadL1Bdata
   USE L1B_SPH, only: get_N_Meas_Max
   USE DataSetDescriptor, only: get_nr_of_dataset_records
   USE ReadL1Bdata, only: ReadL1Bfile, InitReadL1BfileModule
-  USE StringTools, only: Split_path_and_filename
+  USE StringTools, only: Split_path_and_filename, to_lowercase
   USE ErrorHandler, only: no_error, error_cmdline_options, &
                           error_writing_file, error_opening_file, &
                           request_program_to_stop
@@ -112,8 +115,7 @@ program TestReadL1Bdata
        call program_abort(error_flag,"Init_Logging")  
 
   ! initialise the module 
-  call InitReadL1BfileModule(standalone_version=.true.,&
-                             error_flag=error_flag)
+  call InitReadL1BfileModule(error_flag=error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitReadL1BfileModule")
 
@@ -271,29 +273,29 @@ program TestReadL1Bdata
               first_ds_switch = .false.
            END IF
 
-           SELECT CASE (trim(ds_name))
+           SELECT CASE (trim(to_lowercase(ds_name)))
               CASE("geoloc")
                  print *,"switching geoloc dataset on"
                  UseGeoloc   = .true.
               CASE("pcd") 
                  print *,"switching pcd dataset on"
                  UsePCD      = .true.
-              CASE("mie")
+              CASE("gwd")
                  print *,"switching gwd dataset on"
                  UseGWD      = .true.
-              CASE("Meas")
+              CASE("meas")
                  print *,"switching meas dataset on"
                  UseMeas     = .true.
-              CASE("MieCorePars")
+              CASE("miecorepars")
                  print *,"switching miecorepars dataset on"
                  UseMieCorePars = .true.
-              CASE("Cal")
+              CASE("cal")
                  print *,"switching cal dataset on"
                  UseCal      = .true.
-              CASE("US")
+              CASE("us")
                  print *,"switching us dataset on"
                  UseUS       = .true.
-              CASE("WV")
+              CASE("wv")
                  print *,"switching wv dataset on"
                  UseWV     = .true.
               CASE DEFAULT
@@ -462,6 +464,10 @@ program TestReadL1Bdata
 
      ! read all datablocks
      print *,"Reading L1B file, BRC = ",iBRC
+     if (iBRC .gt. 1) then
+        UseMieCorePars = .false.
+        UseCal = .false.
+     end if
      call ReadL1Bfile(L1B_Headers, trim(path_and_filename), error_flag, &
                       L1B             = L1B,            &
                       Which_DSR       = iBRC,           &
@@ -494,7 +500,7 @@ program TestReadL1Bdata
                    error_flag       = error_flag)
                    
         IF (error_flag .ne. no_error) &
-             call program_abort(error_flag,"AsciiWrite_L2BC_BRC_DataStruct")
+             call program_abort(error_flag,"AsciiWrite_L1B_BRC_DataStruct")
      END IF
 
 

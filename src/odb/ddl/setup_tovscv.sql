@@ -18,8 +18,9 @@ CREATE VIEW setup_tovscv AS
 	       abnob, 
          maptovscv,
          skintemper,
-         skintemp[1:$NMXUPD]@radiance,
-   FROM  index, hdr, sat, radiance
+         skintemp[1:($NMXUPD+1)]@radiance,
+         tsfc,
+   FROM  index, hdr, sat, radiance, modsurf
   WHERE  (obstype = $satem)
      AND (codetype = $atovs)
 ORDERBY  timeslot, seqno

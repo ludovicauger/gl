@@ -43,15 +43,16 @@ use rttov_options_default_mod
 
   Implicit None
 
+#include "rttov_errorreport.intfb.h"
 #include "rttov_get_pc_predictindex.intfb.h"
 
   ! Local variables
   !-------------------
   Type(rttov_options)  :: opts
   Integer(Kind=jpim)   :: ERR
-  Integer(Kind=jpim)   :: ipcreg
+  Integer(Kind=jpim)   :: ipcbnd, ipcreg
 
-  Character*256 :: f_pccoef_in = ""
+  Character(Len=256)   :: f_pccoef_in = ""
 
   Integer (Kind=jpim), pointer ::predictindex(:)
 
@@ -64,15 +65,17 @@ TRY
 #endif
 
   If( rttov_iargc() .eq. 0 ) Then
-    Print *, "Usage:  --pccoef-in  ...  --ipcreg .. "
+    Print *, "Usage:  --pccoef-in  ...  --ipcbnd ... --ipcreg ... "
     Stop
   EndIf
   
   Call getoption( "--pccoef-in",  f_pccoef_in  )
+  Call getoption( "--ipcbnd",  ipcbnd )
   Call getoption( "--ipcreg",  ipcreg )
 
-  opts%addpc  = f_pccoef_in .ne. ""
-  opts%ipcreg = ipcreg
+  opts%rt_ir%pc%addpc  = f_pccoef_in .ne. ""
+  opts%rt_ir%pc%ipcbnd = ipcbnd
+  opts%rt_ir%pc%ipcreg = ipcreg
 
   Call rttov_get_pc_predictindex( &
             & err,           &

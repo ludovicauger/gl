@@ -1,5 +1,5 @@
 !
-SUBROUTINE rttov_init_transmission_aux(transmission_aux)
+SUBROUTINE rttov_init_transmission_aux(opts, transmission_aux)
 ! Description:
 ! allocation/deallocation of a profile structure
 !
@@ -38,40 +38,49 @@ SUBROUTINE rttov_init_transmission_aux(transmission_aux)
 ! Modules used:
 ! Imported Parameters:
 ! Imported Type Definitions:
-  USE rttov_types, ONLY : transmission_Type_aux
-  USE parkind1, ONLY : jpim
+  USE rttov_types, ONLY : rttov_options, transmission_Type_aux
 !INTF_OFF
   USE parkind1, ONLY : jprb
 !INTF_ON
   IMPLICIT NONE
 ! subroutine arguments
 ! scalar arguments with intent(out):
+  TYPE(rttov_options),         INTENT(IN)    :: opts
   TYPE(transmission_type_aux), INTENT(INOUT) :: transmission_aux
 !INTF_END
 ! Local Arrays and Scalars:
 !- End of header --------------------------------------------------------
+  
+  ! Don't need to initialise these:
+!   IF (Associated (transmission_aux%fac1))            transmission_aux%fac1            = 0._jprb
 
-  IF (Associated (transmission_aux%tau_surf))           transmission_aux%tau_surf           = 0._jprb
-  IF (Associated (transmission_aux%tau_level))          transmission_aux%tau_level          = 0._jprb
-  IF (Associated (transmission_aux%od_level))           transmission_aux%od_level           = 0._jprb
-  IF (Associated (transmission_aux%od_singlelayer))     transmission_aux%od_singlelayer     = 0._jprb
-  IF (Associated (transmission_aux%odsun_singlelayer))  transmission_aux%odsun_singlelayer  = 0._jprb
-  IF (Associated (transmission_aux%tausun_surf))        transmission_aux%tausun_surf        = 0._jprb
-  IF (Associated (transmission_aux%tausun_level))       transmission_aux%tausun_level       = 0._jprb
-  IF (Associated (transmission_aux%od_sfrac))           transmission_aux%od_sfrac           = 0._jprb
-  IF (Associated (transmission_aux%odsun_sfrac))        transmission_aux%odsun_sfrac        = 0._jprb
-  IF (Associated (transmission_aux%od_frac_ac))         transmission_aux%od_frac_ac         = 0._jprb
-  IF (Associated (transmission_aux%odsun_frac_ac))      transmission_aux%odsun_frac_ac      = 0._jprb
-  IF (Associated (transmission_aux%tau_surf_ac))        transmission_aux%tau_surf_ac        = 0._jprb
-  IF (Associated (transmission_aux%tau_surf_acsun))     transmission_aux%tau_surf_acsun     = 0._jprb
-  IF (Associated (transmission_aux%tau_ref_surf_ac))    transmission_aux%tau_ref_surf_ac    = 0._jprb
-  IF (Associated (transmission_aux%tau_ref_surf_acsun)) transmission_aux%tau_ref_surf_acsun = 0._jprb
-  IF (Associated (transmission_aux%od_frac_t))          transmission_aux%od_frac_t          = 0._jprb
-  IF (Associated (transmission_aux%odsun_frac_t))       transmission_aux%odsun_frac_t       = 0._jprb
-  IF (Associated (transmission_aux%tau_surf_t))         transmission_aux%tau_surf_t         = 0._jprb
-  IF (Associated (transmission_aux%tausun_surf_t))      transmission_aux%tausun_surf_t      = 0._jprb
-  IF (Associated (transmission_aux%tau_ref_surf_t))     transmission_aux%tau_ref_surf_t     = 0._jprb
-  IF (Associated (transmission_aux%tausun_ref_surf_t))  transmission_aux%tausun_ref_surf_t  = 0._jprb
+  ! Thermal path1
+  IF (Associated (transmission_aux%thermal_path1%tau_surf))       transmission_aux%thermal_path1%tau_surf       = 0._jprb
+  IF (Associated (transmission_aux%thermal_path1%tau_level))      transmission_aux%thermal_path1%tau_level      = 0._jprb
+  IF (Associated (transmission_aux%thermal_path1%od_singlelayer)) transmission_aux%thermal_path1%od_singlelayer = 0._jprb
+  IF (Associated (transmission_aux%thermal_path1%od_sfrac))       transmission_aux%thermal_path1%od_sfrac       = 0._jprb
+  IF (Associated (transmission_aux%thermal_path1%od_frac_ac))     transmission_aux%thermal_path1%od_frac_ac     = 0._jprb
+  IF (Associated (transmission_aux%thermal_path1%tau_surf_ac))    transmission_aux%thermal_path1%tau_surf_ac    = 0._jprb
 
+  IF (opts%rt_ir%addsolar) THEN
+    ! Solar path2
+    IF (Associated (transmission_aux%solar_path2%tau_surf))       transmission_aux%solar_path2%tau_surf       = 0._jprb
+    IF (Associated (transmission_aux%solar_path2%tau_level))      transmission_aux%solar_path2%tau_level      = 0._jprb
+    IF (Associated (transmission_aux%solar_path2%od_singlelayer)) transmission_aux%solar_path2%od_singlelayer = 0._jprb
+    IF (Associated (transmission_aux%solar_path2%od_sfrac))       transmission_aux%solar_path2%od_sfrac       = 0._jprb
+    IF (Associated (transmission_aux%solar_path2%od_frac_ac))     transmission_aux%solar_path2%od_frac_ac     = 0._jprb
+    IF (Associated (transmission_aux%solar_path2%tau_surf_ac))    transmission_aux%solar_path2%tau_surf_ac    = 0._jprb
+
+    ! Solar path1
+    IF (Associated (transmission_aux%solar_path1%tau_level))      transmission_aux%solar_path1%tau_level      = 0._jprb
+    IF (Associated (transmission_aux%solar_path1%tau_surf))       transmission_aux%solar_path1%tau_surf       = 0._jprb
+    IF (opts%rt_ir%addclouds .OR. opts%rt_ir%addaerosl) THEN
+      IF (Associated (transmission_aux%solar_path1%tau_surf_r))     transmission_aux%solar_path1%tau_surf_r     = 0._jprb
+      IF (Associated (transmission_aux%solar_path1%tau_level_r))    transmission_aux%solar_path1%tau_level_r    = 0._jprb
+      IF (Associated (transmission_aux%solar_path1%od_singlelayer)) transmission_aux%solar_path1%od_singlelayer = 0._jprb
+      IF (Associated (transmission_aux%solar_path1%od_sfrac))       transmission_aux%solar_path1%od_sfrac       = 0._jprb
+      IF (Associated (transmission_aux%solar_path1%tau_surf_ac))    transmission_aux%solar_path1%tau_surf_ac    = 0._jprb
+    ENDIF
+  ENDIF
 
 END SUBROUTINE 

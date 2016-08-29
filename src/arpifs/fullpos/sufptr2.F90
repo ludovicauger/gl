@@ -57,7 +57,11 @@ SUBROUTINE SUFPTR2
 !      R. El Khatib 22-Aug-2012 cfpfmt=model replaced by .not.lhpos
 !      Y. Seity    : 4-Sep-2012 bf for prepsurfex (PHI was over-written)
 !      R. El Khatib 17-Jul-2013 FABEC post-processing
+!      R. El Khatib 01-Sep-2014 Generalize option LFPCLSTOGMV
 !      T. Aspelien : 09-Sep-2013 Make LSM visible for SURFEX 
+!      R. El Khatib 07-Apr-2015 Bugfix to allow the computation of CAPE under
+!      certain specific condtions (no climatology, no interpolation).
+!      R. El Khatib 08-Dec-2015 Interoperability GRIB2 vs FA
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -65,7 +69,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARFPOS  , ONLY : JPOSPHY
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LALLOPR  ,LARPEGEF
+USE YOMCT0   , ONLY : LALLOPR, LECMWF
 USE YOMAFN   , ONLY : GFP_ACOT ,GFP_DPAT ,GFP_SFIS ,GFP_LSM  ,GFP_SDOG , &
  & GFP_RDST ,GFP_ST   ,GFP_SD   ,GFP_SSW  ,GFP_HV   ,GFP_FSSW , &
  & GFP_PADOU,GFP_PADOV,GFP_X2T  ,GFP_XX2T ,GFP_XN2T ,GFP_PSRHU, &
@@ -74,19 +78,19 @@ USE YOMAFN   , ONLY : GFP_ACOT ,GFP_DPAT ,GFP_SFIS ,GFP_LSM  ,GFP_SDOG , &
  & GFP_INCTX,GFP_INCTN,GFP_INCHX,GFP_INCHN,GFP_PHYDS,GFP_O3A  , &
  & GFP_O3B  ,GFP_O3C  ,GFP_ASEA ,GFP_ALAN ,GFP_ASOO ,GFP_ADES , &
  & GFP_DST  ,GFP_ARG  ,GFP_SAB  ,GFP_D2   ,GFP_DSW  ,GFP_FDSW , &
- & GFP_SST  ,GFP_LAN  ,&
+ & GFP_SST  ,GFP_LAN  ,GFP_IVEG ,GFP_VEG  ,&
  & TFP_SP   ,TFP_LNSP ,TFP_WWS  ,TFP_UCLS , &
  & TFP_VCLS ,TFP_TCLS ,TFP_QCLS ,TFP_RCLS ,TFP_FCLS ,TFP_TX   , &
  & TFP_TN   ,TFP_CAPE ,TFP_CIEN ,TFP_UGST ,TFP_VGST ,TFP_FGST , &
  & TFP_HTPW ,TFP_HUX  ,TFP_HUN  ,TFP_UJET , &
- & TFP_VJET ,TFP_PJET ,TFP_TCAO ,TFP_PCAO
+ & TFP_VJET ,TFP_PJET ,TFP_TCAO ,TFP_PCAO ,TFP_HTPW1
 USE YOMFPC   , ONLY : CFPPHY   ,NFPPHY   ,CFPXFU   ,NFPXFU   ,CFP2DF   , &
  & NFP2DF   ,NFP3H    ,NFP3S    ,LTRACEFP ,NFPCLI   ,NFPMASK ,NFP3F    , &
- & NFPLAKE  ,NFPSURFEX,LFPCAPEX
+ & NFPLAKE  ,NFPSURFEX,LFPCAPEX ,LFPCLSTOGMV       ,NFPINPHY
 USE YOMFPG   , ONLY : LFPOSHOR ,LFPEZO   ,LHPOS
 USE PTRFPB2  , ONLY : NFPVT0   ,MFPVT0   ,MAFPTR   ,NFP2SX1  ,MFP2SX1  ,CFP2SX1
-USE YOMPHY   , ONLY : LMPHYS
-USE YOEPHY   , ONLY : LEPHYS
+USE YOMPHY   , ONLY : YRPHY
+USE YOEPHY   , ONLY : YREPHY
 
 IMPLICIT NONE
 
@@ -118,6 +122,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !              -------------------
 
 IF (LHOOK) CALL DR_HOOK('SUFPTR2',0,ZHOOK_HANDLE)
+ASSOCIATE(LMPHYS=>YRPHY%LMPHYS)
 MAFPTR(:)=0
 
 !*       2.  COMPUTE MAIN LOGICAL KEYS
@@ -169,7 +174,8 @@ DO JFLD=1,NFP2DF
      & CFP2DF(JFLD)==TFP_PJET%CLNAME .OR. &
      & CFP2DF(JFLD)==TFP_TCAO%CLNAME .OR. &
      & CFP2DF(JFLD)==TFP_PCAO%CLNAME .OR. &
-     & CFP2DF(JFLD)==TFP_HTPW%CLNAME ) THEN  
+     & CFP2DF(JFLD)==TFP_HTPW%CLNAME.OR.&
+     & CFP2DF(JFLD)==TFP_HTPW1%CLNAME  ) THEN  
     LLDY2D=.TRUE.
     EXIT
   ENDIF
@@ -204,7 +210,7 @@ IF (LLFPSX1 .AND. NFPCLI /= 0) CALL SET_NEXT(GFP_GFIS%ICOD,'PHIS')
 
 !        2.2 Surface physical fields
 
-IF (LMPHYS.OR.LEPHYS) THEN
+IF (LMPHYS.OR.YREPHY%LEPHYS) THEN
 
 !        2.2.1 Climatology fields
 
@@ -256,8 +262,8 @@ IF (LMPHYS.OR.LEPHYS) THEN
     CALL SET_NEXT(GFP_SST%ICOD,'SST')
   ENDIF
 
-! Cls temperature needed for XFU extreme temperatures and sometimes CAPE
-  LLTCLS=(LLCAPE.AND.LFPCAPEX)
+! Cls temperature needed for XFU extreme temperatures, gmv-to-cls option and sometimes CAPE
+  LLTCLS=(LLCAPE.AND.LFPCAPEX).OR.LFPCLSTOGMV
   IF (NFPCLI > 0 .OR. LFPOSHOR .OR. LFPEZO) THEN
     DO JFLD=1,NFPXFU
       IF (CFPXFU(JFLD)==GFP_XX2T%CLNAME.OR.CFPXFU(JFLD)==GFP_XN2T%CLNAME) THEN
@@ -269,8 +275,8 @@ IF (LMPHYS.OR.LEPHYS) THEN
     CALL SET_NEXT(GFP_X2T%ICOD)
   ENDIF
 
-! Cls relative moisture needed for XFU extreme moistures and CAPE sometimes
-  LLRHCLS=(LLCAPE.AND.LFPCAPEX)
+! Cls relative moisture needed for XFU extreme moistures, gmv-to-cls option, and CAPE sometimes
+  LLRHCLS=(LLCAPE.AND.LFPCAPEX).OR.LFPCLSTOGMV
   IF (NFPCLI > 0 .OR. LFPOSHOR .OR. LFPEZO) THEN
     DO JFLD=1,NFPXFU
       IF (CFPXFU(JFLD)==GFP_XX2HU%CLNAME.OR. &
@@ -414,13 +420,23 @@ IF (LMPHYS.OR.LEPHYS) THEN
     ENDIF
   ENDDO
 
-! Other preparatory fields for Surfex :
-  IF (LLFPSX1) THEN
+! Preparatory fields CAPE under certain conditions (no interpolations) :
+  IF (LLCAPE.AND.NFPINPHY==0.AND.NFPCLI==0) THEN
+    CALL SET_NEXT(GFP_IVEG%ICOD)
+    CALL SET_NEXT(GFP_VEG%ICOD)
+  ENDIF
+
+! Other preparatory fields for Surfex or CAPE under certain conditions (no interpolations) :
+  IF (LLFPSX1.OR.(LLCAPE.AND.NFPINPHY==0.AND.NFPCLI==0)) THEN
     CALL SET_NEXT(GFP_LSM%ICOD,'LSM')
-    CALL SET_NEXT(GFP_DST%ICOD,'TG2')
     CALL SET_NEXT(GFP_ARG%ICOD,'CLAY')
     CALL SET_NEXT(GFP_SAB%ICOD,'SAND')
     CALL SET_NEXT(GFP_D2%ICOD,'D2')
+  ENDIF
+
+! Other preparatory fields for Surfex :
+  IF (LLFPSX1) THEN
+    CALL SET_NEXT(GFP_DST%ICOD,'TG2')
     CALL SET_NEXT(GFP_DSW%ICOD,'WG2')
     CALL SET_NEXT(GFP_FDSW%ICOD,'WGI2')
   ENDIF
@@ -454,7 +470,7 @@ IF (LTRACEFP) THEN
   WRITE(UNIT=NULOUT,FMT='('' NFPVT0 = '',I2,'' NFP2SX1 = '',I2)') NFPVT0, &
    & NFP2SX1
   IF (NFPVT0 > 0) THEN
-    IF (LARPEGEF) THEN
+    IF (.NOT.LECMWF) THEN
       WRITE(NULOUT,FMT='(''(MAFPTR GFP_PHYDS%CLNAME)'')')
       WRITE(UNIT=NULOUT,FMT='(6('' ('',I2,1X,A16,'')''))') &
        & (MAFPTR(MFPVT0(JFLD)),GFP_PHYDS(MFPVT0(JFLD))%CLNAME, JFLD=1,NFPVT0)  
@@ -471,6 +487,7 @@ IF (LTRACEFP) THEN
   ENDIF
 ENDIF
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUFPTR2',1,ZHOOK_HANDLE)
 
 !------------------------------------------------------------------------------
@@ -484,6 +501,7 @@ CHARACTER(LEN=*), INTENT(IN), OPTIONAL :: CD
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('SUFPTR2:SET_NEXT',0,ZHOOK_HANDLE)
+
 IPTR=IPTR+1
 IFPVT0(IPTR)=KCOD
 MAFPTR(KCOD)=IPTR
@@ -492,6 +510,7 @@ IF (LLFPSX1 .AND. PRESENT(CD)) THEN
   CLFP2SX1(NFP2SX1)=CD
   IFP2SX1(NFP2SX1)=IPTR
 ENDIF
+
 IF (LHOOK) CALL DR_HOOK('SUFPTR2:SET_NEXT',1,ZHOOK_HANDLE)
 
 END SUBROUTINE SET_NEXT

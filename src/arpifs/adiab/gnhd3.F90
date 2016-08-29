@@ -2,6 +2,7 @@ SUBROUTINE GNHD3( &
  ! --- INPUT -----------------------------------------------------------------
  & KFLEV,KPROMA,KSTART,KEND, &
  & PDIV,PNHX,PDVER,PR, &
+ & PMAX_D3,LDBOUND_D3, &
  ! --- OUTPUT ----------------------------------------------------------------
  & P3DIVG, &
  ! --- OPTIONAL INPUT --------------------------------------------------------
@@ -30,6 +31,9 @@ SUBROUTINE GNHD3( &
 !   PNHX    - NHX-term at full levels.
 !   PDVER   - vertical divergence at full levels.
 !   PR      - R at full levels.
+!   PMAX_D3 - maximum value allowed for absolute value of D3 when LDBOUND_D3=.T.
+!   LDBOUND_D3 - bound absolute value of D3
+
 
 !   * OUTPUT:
 !   P3DIVG  - D3-term at full levels.
@@ -59,11 +63,8 @@ SUBROUTINE GNHD3( &
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMCST   , ONLY : RD
-USE YOMDYN   , ONLY : TSTEP
-USE YOMDYNA  , ONLY : LRWSDLR,GRID_TYPE_LCQ
+USE YOMDYNA  , ONLY : LRWSDLR
 USE PAR_RDLR , ONLY : JP_ASRF  ,JP_DIMR
-USE YOMCT3 , ONLY : NSTEP
-USE YOMDYNA , ONLY : NFOST
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
 ! -----------------------------------------------------------------------------
@@ -78,8 +79,10 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIV(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PNHX(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDVER(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PR(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PMAX_D3
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: P3DIVG(KPROMA,KFLEV) 
 REAL(KIND=JPRB),OPTIONAL,INTENT(IN)    :: PRDLR(KPROMA,0:KFLEV,JP_DIMR)
+LOGICAL,INTENT(IN) :: LDBOUND_D3
 
 ! -----------------------------------------------------------------------------
 
@@ -107,20 +110,19 @@ IF (LRWSDLR) THEN
        & +PNHX(JROF,JLEV)+PDVER(JROF,JLEV)*(RD/PR(JROF,JLEV))
     ENDDO
   ENDDO
-ELSEIF (GRID_TYPE_LCQ .OR. NSTEP<NFOST) THEN
+ELSE
   DO JLEV=1,KFLEV
     DO JROF=KSTART,KEND
       P3DIVG(JROF,JLEV)=PDIV(JROF,JLEV) &
        & +PNHX(JROF,JLEV)+PDVER(JROF,JLEV)*(RD/PR(JROF,JLEV))
-      P3DIVG(JROF,JLEV)=SIGN(MIN(ABS(P3DIVG(JROF,JLEV)),0.5_JPRB/TSTEP),&
-       &P3DIVG(JROF,JLEV))
     ENDDO
   ENDDO
-ELSE
- DO JLEV=1,KFLEV
+ENDIF
+
+IF (LDBOUND_D3) THEN
+  DO JLEV=1,KFLEV
     DO JROF=KSTART,KEND
-      P3DIVG(JROF,JLEV)=PDIV(JROF,JLEV) &
-       & +PNHX(JROF,JLEV)+PDVER(JROF,JLEV)*(RD/PR(JROF,JLEV))
+      P3DIVG(JROF,JLEV)=SIGN(MIN(ABS(P3DIVG(JROF,JLEV)),PMAX_D3),P3DIVG(JROF,JLEV))
     ENDDO
   ENDDO
 ENDIF

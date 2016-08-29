@@ -56,13 +56,17 @@ SUBROUTINE AER_CLCLD ( &
 ! PCCN    : liquid cloud condensation nuclei
 ! PNICE   : ice number concentration (cf. CCN)
 
+!     Modifications:
+!     --------------
+!      K. Yessad (July 2014): Move some variables.
+! -----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG       ,RD       ,RETV     ,&
  & RLVTT    ,RLSTT    ,RTT     ,RPI
-USE YOMCT0    ,ONLY : NSTART
+USE YOMRIP    ,ONLY : YRRIP
 USE YOMCT3    ,ONLY : NSTEP
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
@@ -70,12 +74,12 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & RTICE    ,RTICECU  ,&
  & RTWAT_RTICE_R      ,RTWAT_RTICECU_R,&
  & RKOOP1   ,RKOOP2
-USE YOECLDP  , ONLY : RCLCRIT  ,RLCRITSNOW, RCLDMAX,&
- & RNICE    ,RCCNSU   ,RCCNSS, &
- & LAERLIQAUTOLSP, LAERLIQCOLL, LAERICESED, LAERICEAUTO    
+USE YOECLDP  , ONLY : YRECLDP
 USE YOEAEROP , ONLY : ALF_BC, ALF_DD, ALF_SS, ALF_SU
-USE YOEAERSNK, ONLY : RRHTAB
-USE YOERAD   , ONLY : LEPO3RA
+USE YOEAERSNK, ONLY : YREAERSNK
+USE YOERAD   , ONLY : YRERAD
+
+! -----------------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -109,7 +113,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PNICE(KLON,KLEV)    ! ice number concentr
 ! diagnostics
 !INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDX
 !REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEXTRA(KLON,KLEV,KFLDX) 
-LOGICAL, PARAMETER :: LDUMPEXTRA=.FALSE.
+!! LOGICAL, PARAMETER :: LDUMPEXTRA=.FALSE.
 
 !----------------------------------------------------------------------
 
@@ -125,6 +129,7 @@ REAL(KIND=JPRB) :: ZECPO3(KLON,KLEV)   ! dummy prognostic ozone array
 !REAL(KIND=JPRB) :: ZRE_ICE(KLON,KLEV)  ! ice effect radius
 REAL(KIND=JPRB) :: ZICENUCLEI(KLON,KLEV) ! number concentration of ice nuclei
 REAL(KIND=JPRB) :: ZQS(KLON,KLEV)      ! saturation
+REAL(KIND=JPRB) :: ZDUMAER(KLON,KLEV,12)
 
 REAL(KIND=JPRB) :: ZS0, ZSCRITHOMO, ZSVP, ZTEMPC
 REAL(KIND=JPRB) :: ZNCRIT_GIERENS, ZNCRIT_REN
@@ -163,6 +168,8 @@ INTEGER(KIND=JPIM) :: JK, JL
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!--------------------------------------------------------------------------
+
 !------------------------
 ! interface include files
 !------------------------
@@ -172,8 +179,16 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fccld.func.h"
 
 !--------------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('AER_CLCLD',0,ZHOOK_HANDLE)
+ASSOCIATE(RRHTAB=>YREAERSNK%RRHTAB, &
+ & LAERICEAUTO=>YRECLDP%LAERICEAUTO, LAERICESED=>YRECLDP%LAERICESED, &
+ & LAERLIQAUTOLSP=>YRECLDP%LAERLIQAUTOLSP, LAERLIQCOLL=>YRECLDP%LAERLIQCOLL, &
+ & RCCNSS=>YRECLDP%RCCNSS, RCCNSU=>YRECLDP%RCCNSU, RCLCRIT=>YRECLDP%RCLCRIT, &
+ & RCLDMAX=>YRECLDP%RCLDMAX, RLCRITSNOW=>YRECLDP%RLCRITSNOW, &
+ & RNICE=>YRECLDP%RNICE, &
+ & LEPO3RA=>YRERAD%LEPO3RA, &
+ & NSTART=>YRRIP%NSTART)
+!--------------------------------------------------------------------------
 
 
 !######################################################################
@@ -240,7 +255,7 @@ CALL RADACT ( KIDIA , KFDIA, KLON , KLEV,&
      & PAPH , &
      & PGELAM, PGEMU, PCLON, PSLON, ZTHF,&
      & PQ   , PQSAT , ZECPO3,&
-     & ZQAER, ZQOZ  )  
+     & ZQAER, ZDUMAER, ZQOZ  )  
 
 ! 1=sulphate+organic
 ! 2=sea salt
@@ -383,7 +398,7 @@ IF (LAERLIQAUTOLSP.OR.LAERLIQCOLL) THEN
       ZCLD=MIN(MAX(ZCLD,0.0_JPRB),RCLDMAX)
 
 ! number is 3/(4*pi*rho_liq*10^6)  [10^6 for N in right units]
-      PRE_LIQ(JL,JK)=(2.387e-10_JPRB*ZRHO(JL,JK)*ZCLD/PCCN(JL,JK))**0.333_JPRB
+      PRE_LIQ(JL,JK)=(2.387E-10_JPRB*ZRHO(JL,JK)*ZCLD/PCCN(JL,JK))**0.333_JPRB
 !      IF (KFLDX>0 .AND. LDUMPEXTRA) PEXTRA(JL,JK,11)=1.e6_JPRB*PRE_LIQ(JL,JK) ! microns
     ENDDO
   ENDDO
@@ -533,5 +548,6 @@ ENDIF
 
 !----------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('AER_CLCLD',1,ZHOOK_HANDLE)
 END SUBROUTINE AER_CLCLD

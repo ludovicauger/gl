@@ -48,9 +48,6 @@ SUBROUTINE rttov_alloc_predictor( &
 ! Imported Type Definitions:
   USE rttov_types, ONLY : rttov_coef, predictors_Type
   USE parkind1, ONLY : jpim, jplm
-!INTF_OFF
-  USE parkind1, ONLY : jprb
-!INTF_ON
   IMPLICIT NONE
 ! subroutine arguments
 ! scalar arguments with intent(out):
@@ -62,6 +59,7 @@ SUBROUTINE rttov_alloc_predictor( &
   LOGICAL(KIND=jplm)   , INTENT(IN)              :: addsolar
   LOGICAL(KIND=jplm)   , INTENT(IN)   , OPTIONAL :: init
 !INTF_END
+#include "rttov_errorreport.intfb.h"
 #include "rttov_init_predictor.intfb.h"
 ! Local Arrays and Scalars:
   INTEGER(KIND=jpim) :: nlayers
@@ -73,23 +71,26 @@ SUBROUTINE rttov_alloc_predictor( &
   nlayers   = coef%nlayers
 !  Allocate section
   IF (asw .EQ. 1) THEN
-    NULLIFY (predictors%mixedgas)
-    NULLIFY (predictors%watervapour)
-    NULLIFY (predictors%ozone)
-    NULLIFY (predictors%wvcont)
-    NULLIFY (predictors%co2)
-    NULLIFY (predictors%n2o)
-    NULLIFY (predictors%co)
-    NULLIFY (predictors%ch4)
-    NULLIFY (predictors%clw)
-    NULLIFY (predictors%mixedgas_sun)
-    NULLIFY (predictors%watervapour_sun)
-    NULLIFY (predictors%ozone_sun)
-    NULLIFY (predictors%wvcont_sun)
-    NULLIFY (predictors%co2_sun)
-    NULLIFY (predictors%n2o_sun)
-    NULLIFY (predictors%co_sun)
-    NULLIFY (predictors%ch4_sun)
+    NULLIFY (predictors%path1%mixedgas)
+    NULLIFY (predictors%path1%watervapour)
+    NULLIFY (predictors%path1%ozone)
+    NULLIFY (predictors%path1%wvcont)
+    NULLIFY (predictors%path1%co2)
+    NULLIFY (predictors%path1%n2o)
+    NULLIFY (predictors%path1%co)
+    NULLIFY (predictors%path1%ch4)
+    NULLIFY (predictors%path1%clw)
+    NULLIFY (predictors%path1%pmc)
+    NULLIFY (predictors%path2%mixedgas)
+    NULLIFY (predictors%path2%watervapour)
+    NULLIFY (predictors%path2%ozone)
+    NULLIFY (predictors%path2%wvcont)
+    NULLIFY (predictors%path2%co2)
+    NULLIFY (predictors%path2%n2o)
+    NULLIFY (predictors%path2%co)
+    NULLIFY (predictors%path2%ch4)
+    NULLIFY (predictors%path2%clw)
+    NULLIFY (predictors%path2%pmc)
     predictors%nlevels = coef%nlevels
     predictors%nmixed  = coef%nmixed
     predictors%nwater  = coef%nwater
@@ -100,152 +101,162 @@ SUBROUTINE rttov_alloc_predictor( &
     predictors%nco     = coef%nco
     predictors%nch4    = coef%nch4
     predictors%ncloud  = 0
+    predictors%npmc    = coef%pmc_nvar
   ENDIF
   IF (asw .EQ. 1) THEN
-    ALLOCATE (predictors%mixedgas(coef%nmixed, nlayers, npredictors), STAT = ERR)
-    THROWM( ERR .NE. 0 , "allocation of predictors%mixedgas")
-    ALLOCATE (predictors%watervapour(coef%nwater, nlayers, npredictors), STAT = ERR)
-    THROWM( ERR .NE. 0 , "allocation of predictors%watervapour")
-    ALLOCATE (predictors%clw(nlayers, npredictors), STAT = ERR)
-    THROWM( ERR .NE. 0 , "allocation of predictors%clw")
+    ALLOCATE (predictors%path1%mixedgas(coef%nmixed, nlayers, npredictors), STAT = ERR)
+    THROWM( ERR .NE. 0 , "allocation of predictors%path1%mixedgas")
+    ALLOCATE (predictors%path1%watervapour(coef%nwater, nlayers, npredictors), STAT = ERR)
+    THROWM( ERR .NE. 0 , "allocation of predictors%path1%watervapour")
+    ALLOCATE (predictors%path1%clw(nlayers, npredictors), STAT = ERR)
+    THROWM( ERR .NE. 0 , "allocation of predictors%path1%clw")
     IF (coef%nozone > 0) THEN
-      ALLOCATE (predictors%ozone(coef%nozone, nlayers, npredictors), STAT = ERR)
-      THROWM( ERR .NE. 0 , "allocation of predictors%ozone")
+      ALLOCATE (predictors%path1%ozone(coef%nozone, nlayers, npredictors), STAT = ERR)
+      THROWM( ERR .NE. 0 , "allocation of predictors%path1%ozone")
     ENDIF
     IF (coef%nwvcont > 0) THEN
-      ALLOCATE (predictors%wvcont(coef%nwvcont, nlayers, npredictors), STAT = ERR)
-      THROWM( ERR .NE. 0 , "allocation of predictors%wvcont")
+      ALLOCATE (predictors%path1%wvcont(coef%nwvcont, nlayers, npredictors), STAT = ERR)
+      THROWM( ERR .NE. 0 , "allocation of predictors%path1%wvcont")
     ENDIF
     IF (coef%nco2 > 0) THEN
-      ALLOCATE (predictors%co2(coef%nco2, nlayers, npredictors), STAT = ERR)
-      THROWM( ERR .NE. 0 , "allocation of predictors%co2")
+      ALLOCATE (predictors%path1%co2(coef%nco2, nlayers, npredictors), STAT = ERR)
+      THROWM( ERR .NE. 0 , "allocation of predictors%path1%co2")
     ENDIF
     IF (coef%nn2o > 0) THEN
-      ALLOCATE (predictors%n2o(coef%nn2o, nlayers, npredictors), STAT = ERR)
-      THROWM( ERR .NE. 0 , "allocation of predictors%n2o")
+      ALLOCATE (predictors%path1%n2o(coef%nn2o, nlayers, npredictors), STAT = ERR)
+      THROWM( ERR .NE. 0 , "allocation of predictors%path1%n2o")
     ENDIF
     IF (coef%nco > 0) THEN
-      ALLOCATE (predictors%co(coef%nco, nlayers, npredictors), STAT = ERR)
-      THROWM( ERR .NE. 0 , "allocation of predictors%co")
+      ALLOCATE (predictors%path1%co(coef%nco, nlayers, npredictors), STAT = ERR)
+      THROWM( ERR .NE. 0 , "allocation of predictors%path1%co")
     ENDIF
     IF (coef%nch4 > 0) THEN
-      ALLOCATE (predictors%ch4(coef%nch4, nlayers, npredictors), STAT = ERR)
-      THROWM( ERR .NE. 0 , "allocation of predictors%ch4")
+      ALLOCATE (predictors%path1%ch4(coef%nch4, nlayers, npredictors), STAT = ERR)
+      THROWM( ERR .NE. 0 , "allocation of predictors%path1%ch4")
+    ENDIF
+    IF (coef%pmc_shift) THEN
+      ALLOCATE (predictors%path1%pmc(coef%pmc_nvar, nlayers+1, npredictors, coef%fmv_chn), STAT = ERR)
+      THROWM( ERR .NE. 0 , "allocation of predictors%path1%pmc")
     ENDIF
     IF (addsolar) THEN
-      ALLOCATE (predictors%mixedgas_sun(coef%nmixed, nlayers, npredictors), STAT = ERR)
-      THROWM( ERR .NE. 0 , "allocation of predictors%mixedgas_sun")
-      ALLOCATE (predictors%watervapour_sun(coef%nwater, nlayers, npredictors), STAT = ERR)
-      THROWM( ERR .NE. 0 , "allocation of predictors%watervapour_sun")
+      ALLOCATE (predictors%path2%mixedgas(coef%nmixed, nlayers, npredictors), STAT = ERR)
+      THROWM( ERR .NE. 0 , "allocation of predictors%path2%mixedgas")
+      ALLOCATE (predictors%path2%watervapour(coef%nwater, nlayers, npredictors), STAT = ERR)
+      THROWM( ERR .NE. 0 , "allocation of predictors%path2%watervapour")
       IF (coef%nozone > 0) THEN
-        ALLOCATE (predictors%ozone_sun(coef%nozone, nlayers, npredictors), STAT = ERR)
-        THROWM( ERR .NE. 0 , "allocation of predictors%ozone_sun")
+        ALLOCATE (predictors%path2%ozone(coef%nozone, nlayers, npredictors), STAT = ERR)
+        THROWM( ERR .NE. 0 , "allocation of predictors%path2%ozone")
       ENDIF
       IF (coef%nwvcont > 0) THEN
-        ALLOCATE (predictors%wvcont_sun(coef%nwvcont, nlayers, npredictors), STAT = ERR)
-        THROWM( ERR .NE. 0 , "allocation of predictors%wvcont_sun")
+        ALLOCATE (predictors%path2%wvcont(coef%nwvcont, nlayers, npredictors), STAT = ERR)
+        THROWM( ERR .NE. 0 , "allocation of predictors%path2%wvcont")
       ENDIF
       IF (coef%nco2 > 0) THEN
-        ALLOCATE (predictors%co2_sun(coef%nco2, nlayers, npredictors), STAT = ERR)
-        THROWM( ERR .NE. 0 , "allocation of predictors%co2_sun")
+        ALLOCATE (predictors%path2%co2(coef%nco2, nlayers, npredictors), STAT = ERR)
+        THROWM( ERR .NE. 0 , "allocation of predictors%path2%co2")
       ENDIF
       IF (coef%nn2o > 0) THEN
-        ALLOCATE (predictors%n2o_sun(coef%nn2o, nlayers, npredictors), STAT = ERR)
-        THROWM( ERR .NE. 0 , "allocation of predictors%n2o_sun")
+        ALLOCATE (predictors%path2%n2o(coef%nn2o, nlayers, npredictors), STAT = ERR)
+        THROWM( ERR .NE. 0 , "allocation of predictors%path2%n2o")
       ENDIF
       IF (coef%nco > 0) THEN
-        ALLOCATE (predictors%co_sun(coef%nco, nlayers, npredictors), STAT = ERR)
-        THROWM( ERR .NE. 0 , "allocation of predictors%co_sun")
+        ALLOCATE (predictors%path2%co(coef%nco, nlayers, npredictors), STAT = ERR)
+        THROWM( ERR .NE. 0 , "allocation of predictors%path2%co")
       ENDIF
       IF (coef%nch4 > 0) THEN
-        ALLOCATE (predictors%ch4_sun(coef%nch4, nlayers, npredictors), STAT = ERR)
-        THROWM( ERR .NE. 0 , "allocation of predictors%ch4_sun")
+        ALLOCATE (predictors%path2%ch4(coef%nch4, nlayers, npredictors), STAT = ERR)
+        THROWM( ERR .NE. 0 , "allocation of predictors%path2%ch4")
       ENDIF
     ENDIF
   ENDIF
   IF (asw .EQ. 0) THEN
-    DEALLOCATE (predictors%mixedgas, STAT = ERR)
-    THROWM( ERR .NE. 0 , "deallocation of predictors%mixedgas")
-    DEALLOCATE (predictors%watervapour, STAT = ERR)
-    THROWM( ERR .NE. 0 , "deallocation of predictors%watervapour")
-    DEALLOCATE (predictors%clw, STAT = ERR)
-    THROWM( ERR .NE. 0 , "deallocation of predictors%clw")
+    DEALLOCATE (predictors%path1%mixedgas, STAT = ERR)
+    THROWM( ERR .NE. 0 , "deallocation of predictors%path1%mixedgas")
+    DEALLOCATE (predictors%path1%watervapour, STAT = ERR)
+    THROWM( ERR .NE. 0 , "deallocation of predictors%path1%watervapour")
+    DEALLOCATE (predictors%path1%clw, STAT = ERR)
+    THROWM( ERR .NE. 0 , "deallocation of predictors%path1%clw")
     IF (coef%nozone > 0) THEN
-      DEALLOCATE (predictors%ozone, STAT = ERR)
-      THROWM( ERR .NE. 0 , "deallocation of predictors%ozone")
+      DEALLOCATE (predictors%path1%ozone, STAT = ERR)
+      THROWM( ERR .NE. 0 , "deallocation of predictors%path1%ozone")
     ENDIF
     IF (coef%nwvcont > 0) THEN
-      DEALLOCATE (predictors%wvcont, STAT = ERR)
-      THROWM( ERR .NE. 0 , "deallocation of predictors%wvcont")
+      DEALLOCATE (predictors%path1%wvcont, STAT = ERR)
+      THROWM( ERR .NE. 0 , "deallocation of predictors%path1%wvcont")
     ENDIF
     IF (coef%nco2 > 0) THEN
-      DEALLOCATE (predictors%co2, STAT = ERR)
-      THROWM( ERR .NE. 0 , "deallocation of predictors%co2")
+      DEALLOCATE (predictors%path1%co2, STAT = ERR)
+      THROWM( ERR .NE. 0 , "deallocation of predictors%path1%co2")
     ENDIF
     IF (coef%nn2o > 0) THEN
-      DEALLOCATE (predictors%n2o, STAT = ERR)
-      THROWM( ERR .NE. 0 , "deallocation of predictors%n2o")
+      DEALLOCATE (predictors%path1%n2o, STAT = ERR)
+      THROWM( ERR .NE. 0 , "deallocation of predictors%path1%n2o")
     ENDIF
     IF (coef%nco > 0) THEN
-      DEALLOCATE (predictors%co, STAT = ERR)
-      THROWM( ERR .NE. 0 , "deallocation of predictors%co")
+      DEALLOCATE (predictors%path1%co, STAT = ERR)
+      THROWM( ERR .NE. 0 , "deallocation of predictors%path1%co")
     ENDIF
     IF (coef%nch4 > 0) THEN
-      DEALLOCATE (predictors%ch4, STAT = ERR)
-      THROWM( ERR .NE. 0 , "deallocation of predictors%ch4")
+      DEALLOCATE (predictors%path1%ch4, STAT = ERR)
+      THROWM( ERR .NE. 0 , "deallocation of predictors%path1%ch4")
+    ENDIF
+    IF (coef%pmc_shift) THEN
+      DEALLOCATE (predictors%path1%pmc, STAT = ERR)
+      THROWM( ERR .NE. 0 , "deallocation of predictors%path1%pmc")
     ENDIF
     IF (addsolar) THEN
-      DEALLOCATE (predictors%mixedgas_sun, STAT = ERR)
-      THROWM( ERR .NE. 0 , "deallocation of predictors%mixedgas_sun")
-      DEALLOCATE (predictors%watervapour_sun, STAT = ERR)
-      THROWM( ERR .NE. 0 , "deallocation of predictors%watervapour_sun")
+      DEALLOCATE (predictors%path2%mixedgas, STAT = ERR)
+      THROWM( ERR .NE. 0 , "deallocation of predictors%path2%mixedgas")
+      DEALLOCATE (predictors%path2%watervapour, STAT = ERR)
+      THROWM( ERR .NE. 0 , "deallocation of predictors%path2%watervapour")
       IF (coef%nozone > 0) THEN
-        DEALLOCATE (predictors%ozone_sun, STAT = ERR)
-        THROWM( ERR .NE. 0 , "deallocation of predictors%ozone_sun")
+        DEALLOCATE (predictors%path2%ozone, STAT = ERR)
+        THROWM( ERR .NE. 0 , "deallocation of predictors%path2%ozone")
       ENDIF
       IF (coef%nwvcont > 0) THEN
-        DEALLOCATE (predictors%wvcont_sun, STAT = ERR)
-        THROWM( ERR .NE. 0 , "deallocation of predictors%wvcont_sun")
+        DEALLOCATE (predictors%path2%wvcont, STAT = ERR)
+        THROWM( ERR .NE. 0 , "deallocation of predictors%path2%wvcont")
       ENDIF
       IF (coef%nco2 > 0) THEN
-        DEALLOCATE (predictors%co2_sun, STAT = ERR)
-        THROWM( ERR .NE. 0 , "deallocation of predictors%co2_sun")
+        DEALLOCATE (predictors%path2%co2, STAT = ERR)
+        THROWM( ERR .NE. 0 , "deallocation of predictors%path2%co2")
       ENDIF
       IF (coef%nn2o > 0) THEN
-        DEALLOCATE (predictors%n2o_sun, STAT = ERR)
-        THROWM( ERR .NE. 0 , "deallocation of predictors%n2o_sun")
+        DEALLOCATE (predictors%path2%n2o, STAT = ERR)
+        THROWM( ERR .NE. 0 , "deallocation of predictors%path2%n2o")
       ENDIF
       IF (coef%nco > 0) THEN
-        DEALLOCATE (predictors%co_sun, STAT = ERR)
-        THROWM( ERR .NE. 0 , "deallocation of predictors%co_sun")
+        DEALLOCATE (predictors%path2%co, STAT = ERR)
+        THROWM( ERR .NE. 0 , "deallocation of predictors%path2%co")
       ENDIF
       IF (coef%nch4 > 0) THEN
-        DEALLOCATE (predictors%ch4_sun, STAT = ERR)
-        THROWM( ERR .NE. 0 , "deallocation of predictors%ch4_sun")
+        DEALLOCATE (predictors%path2%ch4, STAT = ERR)
+        THROWM( ERR .NE. 0 , "deallocation of predictors%path2%ch4")
       ENDIF
     ENDIF
   ENDIF
   IF (init1 .AND. (asw .EQ. 1)) THEN
-    CALL rttov_init_predictor(predictors)
+    CALL rttov_init_predictor(addsolar,predictors)
   ENDIF
   IF (asw .EQ. 0) THEN
-    NULLIFY (predictors%mixedgas)
-    NULLIFY (predictors%watervapour)
-    NULLIFY (predictors%ozone)
-    NULLIFY (predictors%wvcont)
-    NULLIFY (predictors%co2)
-    NULLIFY (predictors%n2o)
-    NULLIFY (predictors%co)
-    NULLIFY (predictors%ch4)
-    NULLIFY (predictors%clw)
-    NULLIFY (predictors%mixedgas_sun)
-    NULLIFY (predictors%watervapour_sun)
-    NULLIFY (predictors%ozone_sun)
-    NULLIFY (predictors%wvcont_sun)
-    NULLIFY (predictors%co2_sun)
-    NULLIFY (predictors%n2o_sun)
-    NULLIFY (predictors%co_sun)
-    NULLIFY (predictors%ch4_sun)
+    NULLIFY (predictors%path1%mixedgas)
+    NULLIFY (predictors%path1%watervapour)
+    NULLIFY (predictors%path1%ozone)
+    NULLIFY (predictors%path1%wvcont)
+    NULLIFY (predictors%path1%co2)
+    NULLIFY (predictors%path1%n2o)
+    NULLIFY (predictors%path1%co)
+    NULLIFY (predictors%path1%ch4)
+    NULLIFY (predictors%path1%clw)
+    NULLIFY (predictors%path2%mixedgas)
+    NULLIFY (predictors%path2%watervapour)
+    NULLIFY (predictors%path2%ozone)
+    NULLIFY (predictors%path2%wvcont)
+    NULLIFY (predictors%path2%co2)
+    NULLIFY (predictors%path2%n2o)
+    NULLIFY (predictors%path2%co)
+    NULLIFY (predictors%path2%ch4)
+    NULLIFY (predictors%path2%clw)
   ENDIF
   CATCH
 END SUBROUTINE rttov_alloc_predictor

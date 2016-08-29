@@ -1,6 +1,6 @@
 MODULE YOESRTA16
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRD, JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -9,12 +9,15 @@ SAVE
 !     -----------------------------------------------------------------
 !*    ** *YOESRTA16* - SRTM COEFFICIENTS FOR INTERVAL 16
 !     BAND 16:  2600-3250 cm-1 (low - H2O,CH4; high - CH4)
+!     F. Vana  05-Mar-2015  Support for single precision
 !     -----------------------------------------------------------------
 
 INTEGER(KIND=JPIM), PARAMETER :: JPG=16, NG16 = 16, NGS15 = 0
 
 REAL(KIND=JPRB) :: KA(9,5,13,JPG) 
 REAL(KIND=JPRB) :: KB(5,13:59,JPG)
+REAL(KIND=JPRD) :: KA_D(9,5,13,JPG) 
+REAL(KIND=JPRD) :: KB_D(5,13:59,JPG)
 REAL(KIND=JPRB) :: SELFREF(10,JPG),FORREF(3,JPG)
 REAL(KIND=JPRB) :: SFLUXREF(JPG)
 REAL(KIND=JPRB) :: RAYL            ,STRRAT1

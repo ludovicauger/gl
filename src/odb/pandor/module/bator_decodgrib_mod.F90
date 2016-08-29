@@ -3,6 +3,7 @@ MODULE BATOR_DECODGRIB_MOD
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE BATOR_MODULE
+USE BATOR_DATETIME_MOD, ONLY : TDAte, ReturnDateArray
 
 CONTAINS
 
@@ -197,7 +198,7 @@ END SUBROUTINE BATOR_DECODGRIB_SEV
 !  MSG/Seviri data Grib to bator converter
 !=============================================================
 
-SUBROUTINE bator_lgrib_sev(kobs,kw)
+SUBROUTINE bator_lgrib_sev(kobs,kw,AnalysisDate)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -206,6 +207,8 @@ implicit none
 
 INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs
 INTEGER(KIND=JPIB), INTENT(INOUT) :: kw
+TYPE(TDate),INTENT(IN)            :: AnalysisDate
+INTEGER(KIND=jpim),dimension(6)   :: t_date
 INTEGER, PARAMETER :: nbfic = 17          ! Number of SEVIRI fields to extract
 
 ! For grib decoding (using rgb lib)
@@ -272,8 +275,8 @@ write(BATOUT,101) nbfov,nbscan,NFREQ_SEV
 
 !* Initialisations
 !------------------
-itdatdeb(1) = int(NDATE/10000); itdatdeb(2) = mod(int(NDATE/100.),100)
-itdatdeb(3) = mod(NDATE,100); itdatdeb(4) = NRESO
+t_date(:) = ReturnDateArray(AnalysisDate)
+itdatdeb(1:4) = t_date(1:4)
 itdatfin(:) = itdatdeb(:)
 itdtime(1) = 0; itdtime(2) = 1500
 
@@ -385,8 +388,8 @@ subset : do jscan=1,nbscan
   ZENT(kobs,NCIRFL) = 11111
   ZENT(kobs,NCIOCH) = 211210
   ZENT(kobs,NCIALT) = 36000000        ! Altitude of the measurements
-  ZENT(kobs,NCIDAT) = NDATE           ! YYYYMMDD
-  ZENT(kobs,NCIETM) = NRESO*10000     ! HHmm
+  ZENT(kobs,NCIDAT) = t_date(1)*10000+t_date(2)*100+t_date(3)  ! YYYYMMDD
+  ZENT(kobs,NCIETM) = t_date(4)*10000+t_date(5)*100+t_date(6)  ! HHmm
   ZENT(kobs,NCILAT) = values(jfov,jscan,14)  ! Latitude
   ZENT(kobs,NCILON) = values(jfov,jscan,15)  ! Longitude
   ZENT(kobs,NCINLV) = nbchannels      ! Channels number
@@ -445,12 +448,14 @@ END SUBROUTINE bator_lgrib_sev
 !  MSG/Seviri data Grib to bator converter
 !=============================================================
 
-SUBROUTINE bator_lgrib_sevb(kobs,kw) 
+SUBROUTINE bator_lgrib_sevb(kobs,kw,AnalysisDate) 
 
 implicit none
 
 INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs
 INTEGER(KIND=JPIB), INTENT(INOUT) :: kw
+TYPE(TDate),INTENT(IN)            :: AnalysisDate
+INTEGER(KIND=jpim),dimension(6)   :: t_date
 INTEGER, PARAMETER :: nbfic = 17          ! Number of SEVIRI fields to extract
 
 CHARACTER(LEN=13) :: nomfic             ! input grib file name
@@ -473,6 +478,10 @@ WRITE(BATOUT,*) "NFREQ_SEV=",NFREQ_SEV,"NLON_GRIB=",NLON_GRIB,"NLAT_GRIB=",NLAT_
 nomfic='GRIB.sevb'
 nbfovtot=NLON_GRIB
 nbscantot=NLAT_GRIB
+
+
+! date and time conversion
+t_date(:) = ReturnDateArray(AnalysisDate)
 
 ! Grid size
 
@@ -527,8 +536,8 @@ subset : do jscan=1,nbscan
   ZENT(kobs,NCIRFL) = 11111 
   ZENT(kobs,NCIOCH) = 211210
   ZENT(kobs,NCIALT) = 36000000        ! Altitude of the measurements
-  ZENT(kobs,NCIDAT) = NDATE           ! YYYYMMDD
-  ZENT(kobs,NCIETM) = NRESO*10000     ! HHmm
+  ZENT(kobs,NCIDAT) = t_date(1)*10000+t_date(2)*100+t_date(3)  ! YYYYMMDD
+  ZENT(kobs,NCIETM) = t_date(4)*10000+t_date(5)*100+t_date(6)  ! HHmm
   ZENT(kobs,NCILAT) = values(jfov,jscan,14)  ! Latitude
   ZENT(kobs,NCILON) = values(jfov,jscan,15)  ! Longitude
   ZENT(kobs,NCINLV) = nbchannels      ! Channels number

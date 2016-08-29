@@ -1,135 +1,175 @@
-SUBROUTINE EXTFPF(KNFG,KNFL,KFIELDS,PGPBUF,KSTAF,PREALG,KFPD1,&
- & KNFD,KFLDOFF)  
+SUBROUTINE EXTFPF(KNFG,KNFD,KFLDOFF,KBFA,KFPROMA,KFIELDS,KBLOCKS,KLAST,KGPG,KGPD,KGPIND,PGP,PREALG)
 
-!**** *EXTFPF*  - extracts 2-D fields from gridpoint post-processing file
+!**** *EXTFPF* - extracts gridpoint fields in the framework of Fullpos
 
-!     PURPOSE.
+!     Purpose.
 !     --------
-!        Write out the post-processed fields of the post-processing gridpoint
-!        buffer. 
-!        Performs a transposision from ordering by the NFPROMA-based
-!        sub-rows of packets used in the gridpoint calculations to an ordering
-!        by fields. The result is in the form of an array PREALG dimensioned
-!        PREALG containing the global extracted fields sorted out from the 
-!        first subdomain to the last subdomain.
-!        Before leaving the subroutine, the data is distributed by fields
-!        among the "I/O" processors.
+!       To transpose a gridpoint sliced and distributed set of fields to a 
+!       field-distributed set of global gridpoint fields.
 
-!**   INTERFACE.
+!**   Interface.
 !     ----------
-!       *CALL* *EXTFPF*
+!        *CALL* *EXTFPF*
 
-!        EXPLICIT ARGUMENTS
-!        --------------------
-!        INPUT:
-!          KNFG     - number of fields to be extracted from work file
-!          KNFL     - (local) number of global field treated by my proc.
-!          KFIELDS  - number of fields in work file
-!          PGPBUF   - memory buffer ( used in case of no real IO)
-!          KSTAF    - first field to be extracted
-!          KFPD1    - first dimension of output array PREALG
-!          KNFD     - number of fields for each processor
-!          KFLDOFF  - offset before the first global field belonging to my proc.
-!        OUTPUT:
-!          PREALG   - extracted fields (output)
-
-!        IMPLICIT ARGUMENTS
+!        Explicit arguments :
 !        --------------------
 
-!     METHOD.
+!        KNFG   : Total number of fields in the current chunk
+!        KNFD   : number of fields in the current chunk for each MPI task (in output arrays)
+!        KFLDOFF: offset to the first local field for each MPI task
+!        KBFA   : Absolute first field to be extracted
+!        KFPROMA: size of cache blocks (in input array)
+!        KFIELDS: Total number of fields (in input array)
+!        KBLOCKS: Number of cache blocks (in input array)
+!        KLAST  : last rank of each block (in input array)
+!        KGPG   : global number of gridpoints (in output array)
+!        KGPD   : number of gridpoints for each MPI task (in input arrays)
+!        KGPIND : KGPIND(i,j)=k means : i-th gridpoint on j-th processor is k-th global gp
+!        PGP    : sliced and gridpoint-distributed fields (input)
+!        PREALG : field-distributed gridpoints (output)
+
+!        Implicit arguments :
+!        --------------------
+!           See modules above.
+
+!     Method.
 !     -------
-!        SEE DOCUMENTATION
+!        See documentation
 
-!     EXTERNALS.
+!     Externals.  
 !     ----------
 
-!     REFERENCE.
+!     Reference.
 !     ----------
 !        ECMWF Research Department documentation of the IFS
-!        Documentation about FULL-POS.
 
-!     AUTHOR.
+!     Author.
 !     -------
-!      RYAD EL KHATIB *METEO-FRANCE*
-!      ORIGINAL : 94-04-08
+!      01-Dec-2015 R. El Khatib *METEO-FRANCE* merge and optimization of the former extfpf + diwrgrfp
 
-!     MODIFICATIONS.
+!     Modifications.
 !     --------------
-!      R. El Khatib : 01-08-07 Pruning options
-!      R. El Khatib : 03-01-29 Remove SM aspects.
-!      R. El Khatib : 03-04-17 Fullpos improvemnts
-!      M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!      K. Yessad    : 31-01-2007 Cleanings + adapt call to DIWRGRFP.
-!      P.Marguinaud : 26-04-2012 Add extra agument KHDRS (IO server header size)
-!      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
-!      P.Marguinaud : 10-10-2013 Remove KHDRS argument
-!     ------------------------------------------------------------------
+!     -------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMFPSC2 , ONLY : NFPBLOCS ,NFPSTART ,NFPEND   ,NFPSORT
-USE YOMFPG   , ONLY : NFPRGPL  ,NFPRGPLX
-USE YOMCT0   , ONLY : NPROC
-USE YOMFPGIND, ONLY : NFPRGPNUM,NFPRGPIND
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMMP0   , ONLY : MYPROC, NPRCIDS, NPROC
 USE YOMTAG   , ONLY : MTAGDISTGP
+USE MPL_MODULE, ONLY : MPL_SEND, MPL_RECV, MPL_WAIT, JP_NON_BLOCKING_STANDARD
 
-!     ------------------------------------------------------------------
+!     -------------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KNFL 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFPD1 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KNFG 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELDS 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGPBUF(:,:,:) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTAF 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PREALG(:,:) ! KFPD1,KNFL
-INTEGER(KIND=JPIM),INTENT(IN)    :: KNFD(NPROC) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDOFF(NPROC) 
+INTEGER(KIND=JPIM), INTENT(IN)  :: KNFG 
+INTEGER(KIND=JPIM), INTENT(IN)  :: KNFD(NPROC) 
+INTEGER(KIND=JPIM), INTENT(IN)  :: KFLDOFF(NPROC) 
+INTEGER(KIND=JPIM), INTENT(IN)  :: KBFA
+INTEGER(KIND=JPIM), INTENT(IN)  :: KFPROMA
+INTEGER(KIND=JPIM), INTENT(IN)  :: KFIELDS
+INTEGER(KIND=JPIM), INTENT(IN)  :: KBLOCKS
+INTEGER(KIND=JPIM), INTENT(IN)  :: KLAST(KBLOCKS)
+INTEGER(KIND=JPIM), INTENT(IN)  :: KGPG 
+INTEGER(KIND=JPIM), INTENT(IN)  :: KGPD(NPROC) 
+INTEGER(KIND=JPIM), INTENT(IN)  :: KGPIND(MAXVAL(KGPD),NPROC) 
+REAL(KIND=JPRB),    INTENT(IN)  :: PGP(KFPROMA,KFIELDS,KBLOCKS) 
+REAL(KIND=JPRB),    INTENT(OUT) :: PREALG(KGPG,KNFD(MYPROC))
 
-!     ------------------------------------------------------------------
+!     -------------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZREALL(NFPRGPL,KNFG)
+INTEGER(KIND=JPIM) :: JROC, IRSND, IOFFPROC, JI, JFLD, JFP, JBL
+INTEGER(KIND=JPIM) :: ISIZERCV(NPROC) ! Size of received messages from each task
+INTEGER(KIND=JPIM) :: IREQRCV(NPROC), IREQSND(NPROC) ! maximum possible number of recv/send requests
+INTEGER(KIND=JPIM) :: ITAG(NPROC) ! Tag for each task (useful ?)
 
-INTEGER(KIND=JPIM) :: IEND, IFLD, IST, JBLOC, JFLD, JFP
+REAL(KIND=JPRB) :: ZSENDBUF(KGPD(MYPROC),KNFG) ! Send buffer
+REAL(KIND=JPRB) :: ZRECVBUF(KGPG*KNFD(MYPROC)) ! Recv buffer
+REAL(KIND=JPRB) :: ZDUM(2)
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     ------------------------------------------------------------------
-
-#include "diwrgrfp.intfb.h"
-
-!     ------------------------------------------------------------------
+!     -------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('EXTFPF',0,ZHOOK_HANDLE)
 
-!     ------------------------------------------------------------------
+!     -------------------------------------------------------------------------
 
-!*       1. COPY FROM LOCAL NFPROMA FORMAT TO LOCAL FIELD FORMAT
-!           -----------------------------------------------------
+!*     1. NON-BLOCKING PEER-TO-PEER COMMUNICATIONS
+!         ----------------------------------------
 
-DO JBLOC=1,NFPBLOCS
-  
-  IST =NFPSTART(JBLOC)
-  IEND=NFPEND(JBLOC)
-  DO JFLD=1,KNFG
-    IFLD=JFLD+KSTAF-1
-    DO JFP=IST,IEND
-      ZREALL(NFPSORT(JFP,JBLOC),JFLD)=PGPBUF(JFP,IFLD,JBLOC)
-    ENDDO
-  ENDDO
+!      1.1 Post recv first
 
+DO JROC = 1, NPROC
+  ITAG(JROC) = MTAGDISTGP + JROC
+  ISIZERCV(JROC)=KGPD(JROC)*KNFD(MYPROC)
+ENDDO
+IOFFPROC=0
+DO JROC = 1, NPROC
+  IF (ISIZERCV(JROC) > 0 .AND. JROC /= MYPROC) THEN
+    CALL MPL_RECV(ZRECVBUF(IOFFPROC+1:IOFFPROC+ISIZERCV(JROC)), &
+     & KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=IREQRCV(JROC), &
+     & KOUNT=ISIZERCV(JROC),KSOURCE=NPRCIDS(JROC),KTAG=ITAG(JROC),CDSTRING='EXTFPF:')  
+    IOFFPROC=IOFFPROC+ISIZERCV(JROC)
+  ENDIF
 ENDDO
 
-!     ------------------------------------------------------------------
+!      1.2 pack and send chunks of fields
 
-!*       2. DISTRIBUTE FIELDS TO "I/O" PROCESSORS
-!           -------------------------------------
+IRSND=0
+DO JROC = 1, NPROC
+  IF (KGPD(MYPROC)*KNFD(JROC) > 0 .AND. JROC /= MYPROC) THEN
+    IRSND=IRSND+1
+!$OMP PARALLEL DO PRIVATE(JFLD,JBL,JFP) COLLAPSE(2)
+    DO JFLD=KFLDOFF(JROC)+1,KFLDOFF(JROC)+KNFD(JROC)
+      DO JBL=1,KBLOCKS
+        DO JFP=1,KLAST(JBL)
+          ZSENDBUF(JFP+KFPROMA*(JBL-1),JFLD)=PGP(JFP,KBFA-1+JFLD,JBL)
+        ENDDO
+      ENDDO
+    ENDDO
+!$OMP END PARALLEL DO
+    CALL MPL_SEND(ZSENDBUF(:,KFLDOFF(JROC)+1:KFLDOFF(JROC)+KNFD(JROC)), &
+     & KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=IREQSND(IRSND), &
+     & KTAG=ITAG(MYPROC),KDEST=NPRCIDS(JROC),CDSTRING='EXTFPF:')  
+  ENDIF
+ENDDO
 
-CALL DIWRGRFP(MTAGDISTGP,KNFG,KFPD1,NFPRGPL,NFPRGPLX,KNFL, &
- & NFPRGPIND,NFPRGPNUM,KNFD,KFLDOFF,ZREALL,PREALG)
+!      1.3 Local contribution
 
-!     ------------------------------------------------------------------
+!$OMP PARALLEL DO PRIVATE(JFLD,JBL,JFP) COLLAPSE(2)
+DO JFLD=1,KNFD(MYPROC)
+  DO JBL=1,KBLOCKS
+    DO JFP=1,KLAST(JBL)
+      PREALG(KGPIND(JFP+KFPROMA*(JBL-1),MYPROC),JFLD)=PGP(JFP,KBFA-1+KFLDOFF(MYPROC)+JFLD,JBL)
+    ENDDO
+  ENDDO
+ENDDO
+!$OMP END PARALLEL DO
+
+!      1.4 Wait for receive and unpack
+
+IOFFPROC=0
+DO JROC = 1, NPROC
+  IF (ISIZERCV(JROC) > 0 .AND. JROC /= MYPROC) THEN
+    CALL MPL_WAIT(ZDUM,KREQUEST=IREQRCV(JROC),CDSTRING='EXTFPF: WAIT FOR RECVS')
+!$OMP PARALLEL DO PRIVATE(JFLD,JI)
+    DO JFLD=1,KNFD(MYPROC)
+      DO JI=1,KGPD(JROC)
+        PREALG(KGPIND(JI,JROC),JFLD)=ZRECVBUF(JI+(JFLD-1)*KGPD(JROC)+IOFFPROC)
+      ENDDO
+    ENDDO
+!$OMP END PARALLEL DO
+    IOFFPROC=IOFFPROC+ISIZERCV(JROC)
+  ENDIF
+ENDDO
+
+!      1.5 Wait completion of sends
+
+IF (IRSND > 0) THEN
+  CALL MPL_WAIT(ZDUM,KREQUEST=IREQSND(1:IRSND),CDSTRING='EXTFPF: WAIT FOR SENDS')
+ENDIF
+
+!     -------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('EXTFPF',1,ZHOOK_HANDLE)
 END SUBROUTINE EXTFPF

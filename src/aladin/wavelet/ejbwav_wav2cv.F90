@@ -1,4 +1,4 @@
-SUBROUTINE EJBWAV_WAV2CV(PCV,KDIM)
+SUBROUTINE EJBWAV_WAV2CV(YDDIMV,PCV,KDIM)
 
 !     Purpose.
 !     --------
@@ -17,18 +17,20 @@ SUBROUTINE EJBWAV_WAV2CV(PCV,KDIM)
 !      29-Sep-2008     Original
 !      19-May-2011     OOPS
 !      B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN    ,ONLY : NULOUT
-USE YOMDIMV   ,ONLY : NFLEVG
 USE YOMJG     ,ONLY : JB_STRUCT
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDIM
 REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PCV(KDIM) 
 
@@ -43,6 +45,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EJBWAV_WAV2CV',0,ZHOOK_HANDLE)
+
+ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG)
 !     ------------------------------------------------------------------
 
 WRITE(NULOUT,*) '---- EJBWAV_WAV2CV : inject wavelet coefficients into control vector'
@@ -116,5 +120,7 @@ WRITE(NULOUT,*)'--------> CHECK: COUNT, LENGTH',II,KDIM
 WRITE(NULOUT,*)'--------> CHECK: MIN MAX:',MINVAL(PCV),MAXVAL(PCV)
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
+
 IF (LHOOK) CALL DR_HOOK('EJBWAV_WAV2CV',1,ZHOOK_HANDLE)
 END SUBROUTINE EJBWAV_WAV2CV

@@ -27,6 +27,11 @@ module WriteAuxClimData
   ! 12-Apr-2011 J. de Kloe  adapt to changed interface of Fill_FH_Items
   ! 27-Feb-2012 J. de Kloe  remove an unused parameter
   ! 27-Nov-2012 J. de Kloe  remove no longer needed init_KVT_module routine
+  ! 27-Feb-2014 J. de Kloe  adapt to changes in DirectBinary module
+  ! 04-Nov-2014 J. de Kloe  adapt to new baseline field in mph
+  ! 02-Dec-2014 J. de kloe  split schema namespace and version
+  !                         as required by AE-IPF-191
+  ! 05-Mar-2015 J. de Kloe  bug fix in error_flag handling
   !
   !  #]
   !  #[ Modules used:
@@ -44,7 +49,7 @@ module WriteAuxClimData
   USE MainProductHeader, only: Init_MPH, Copy_MPH_to_xml_tree, &
                                GetByteSize_MPH_KVT, Fill_MPH_items, &
                                maxlen_Product, maxlen_Ref_Doc, &
-                               maxlen_Software_Ver
+                               maxlen_Software_Ver, maxlen_Baseline
   USE AuxClim_SPH, only: Copy_AuxClim_SPH_to_xml_tree, &
                          Write_AuxClim_SPH_to_KVT, &
                          maxlen_SPH_Descriptor, maxlen_AuxClim_Ref_Name, &
@@ -56,13 +61,12 @@ module WriteAuxClimData
   USE XML_module, only: xml_node_type, &
        Init_XML, xml_tree_print, xml_tree_write, create_xml_tree, &
        xml_tree_create_header, delete_xml_tree, ee_h_name, &
-       xml_tree_set_namespace, uri_ns_header
+       xml_tree_set_namespace, uri_ns_header, xml_tree_set_schema_version
 
   USE KVT_module, only: max_str_len
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module , &
                             OpenDirectBinaryFile, CloseDirectBinaryFile, &
-                            BigEndian, write_zero_bytes_bin_file, &
-                            DirectBinaryIO_fileunit_type
+                            BigEndian, DirectBinaryIO_fileunit_type
 
   ! support modules
   USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
@@ -91,15 +95,13 @@ module WriteAuxClimData
   !  #]
 contains
   !---------------------------------
-  subroutine InitWriteAuxClimFileModule(standalone_version, error_flag)
+  subroutine InitWriteAuxClimFileModule(error_flag)
     !  #[
-    logical,           intent(in)  :: standalone_version
     integer,           intent(out) :: error_flag
 
     error_flag = no_error
 
     call Init_DirectBinaryIO_module(FileByteOrder=BigEndian,&
-                                    standalone_version=standalone_version,&
                                     error_flag=error_flag)
     if (error_flag .ne. no_error) return
 
@@ -124,7 +126,8 @@ contains
 
     ! general xml items
     TYPE(xml_node_type), pointer :: xml_tree
-
+    character(len=256) :: schemaversion
+    
     ! init
     error_flag = no_error
 
@@ -189,8 +192,12 @@ contains
     !uri_ns_header       ! defined in xml_module
     !file_type_AuxClim   ! defined in FixedHeader
     !iodd_version_AuxCLM ! defined in AeolusConstants
-    xml_namespace_CLM = trim(uri_ns_header)//trim(file_type_AuxClim)//&
-                        "_"//trim(iodd_version_AuxClim)
+    xml_namespace_CLM = trim(uri_ns_header)//trim(file_type_AuxClim)
+    schemaversion = iodd_version_AuxClim
+
+    ! add the namespace schemaversion attribute/tag
+    call xml_tree_set_schema_version(xml_tree, schemaversion, error_flag)
+    IF (error_flag .ne. no_error) return
 
     ! define which  xml namespace should be used
     call xml_tree_set_namespace(xml_tree,xml_namespace_CLM,error_flag)
@@ -238,7 +245,8 @@ contains
 
     ! local variables
     TYPE(DirectBinaryIO_fileunit_type) :: fileunit
-
+    integer :: error_flag2
+    
     error_flag = no_error
 
     call logmsg(log_debug,"WriteAuxClimtoBinaryFile: "//&
@@ -260,7 +268,12 @@ contains
     return
 
 999 call logmsg(log_error,"ABORTING subroutine WriteAuxCLimtoBinaryFile")
-    call CloseDirectBinaryFile(fileunit, error_flag)
+
+    ! note that we already have an error here that should be reported!
+    ! calling CloseDirectBinaryFile may actually yield no_error
+    ! and thus mask the error to be reported. Therefore a different
+    ! error_flag variable is used in this next call.
+    call CloseDirectBinaryFile(fileunit, error_flag2)
     return
     
   end subroutine WriteAuxClimtoBinaryFile
@@ -305,6 +318,7 @@ contains
     character(len=maxlen_Product)      :: product
     character(len=maxlen_Ref_Doc)      :: ref_doc
     character(len=maxlen_Software_Ver) :: software_version
+    character(len=maxlen_Baseline)     :: Baseline
     integer(IntAd) :: tot_size
     integer(IntAl) :: sph_size, num_DSD, num_data_sets
     
@@ -366,7 +380,8 @@ contains
     !proc_center      = defined in the calling program
     software_version = software_version_L2BP
     !product_err      = defined in the calling program
-    
+    baseline         = '0001'
+
     ! these are constants for the AuxClim filetype
     ! see L2B IODD V1.0, sec. 5.2
     tot_size      = GetByteSize_AuxClimDataStr_KVT(AuxClim) ! = variable !
@@ -375,7 +390,8 @@ contains
     num_data_sets = 1_IntAl
 
     call Fill_MPH_items(AuxClim%MPH, product, proc_stage, ref_doc, &
-                        proc_center, software_version, product_err, tot_size, &
+                        proc_center, software_version, baseline, &
+                        product_err, tot_size, &
                         sph_size, num_dsd, num_data_sets, &
                         validity_start_datetime, validity_stop_datetime, &
                         error_flag)

@@ -106,7 +106,7 @@ INTEGER(KIND=JPIM) :: mdb_qc_pge_at_enda(jpmxenda)   ! 'qc_pge@enda[$NENDA]'
 INTEGER(KIND=JPIM) :: mdb_final_obs_error_at_enda(jpmxenda)   ! 'final_obs_error@enda[$NENDA]'
 INTEGER(KIND=JPIM) :: mdb_obs_error_at_enda(jpmxenda)   ! 'obs_error@enda[$NENDA]'
 INTEGER(KIND=JPIM) :: mdb_fg_error_at_enda(jpmxenda)   ! 'fg_error@enda[$NENDA]'
-INTEGER(KIND=JPIM) :: mdb_skintemp_at_enda(3,jpmxenda)   ! 'skintemp[3]@enda[$NENDA]'
+INTEGER(KIND=JPIM) :: mdb_skintemp_at_enda(jpmxup+1,jpmxenda)   ! 'skintemp[$NMXUPD]@enda[$NENDA]'
 
 ! enda columns for surface analysis feedback
 INTEGER(KIND=JPIM) :: mdb_fg_depar_at_sfc_fb(jpmxenda)   ! 'fg_depar@surfbody_feedback[$NENDA]'
@@ -636,8 +636,9 @@ INTEGER(KIND=JPIM) :: mdb_pak_at_resat_ak(jpmx_ak) ! 'pak@resat_avergaing_kernel
 INTEGER(KIND=JPIM) :: mdb_wak_at_resat_ak(jpmx_ak) ! 'wak@resat_averaging_kernel'
 INTEGER(KIND=JPIM) :: mlnk_resat2resat_ak(2)
 
-!*** Yannick : Note: hardcoded #2 ;-(
-INTEGER(KIND=JPIM) ::  mdb_obs_diags(2,jpmxup) ! f.ex. obs_diags[7]@update[5] i.e. obs_diags@update_5 :== ROBODY(JBODY, MDB_OBS_DIAGS(7,5))
+!*** Yannick : Note: hardcoded #3 ;-(
+INTEGER(KIND=JPIM) ::  mdb_obs_diags(3,jpmxup) ! f.ex. obs_diags[7]@update[5] i.e. obs_diags@update_5 :== ROBODY(JBODY, MDB_OBS_DIAGS(7,5))
+
 !*** Changes due to BoM/MetOffice -compatibility (by SS, from their odb_CY32R2.039.tgz around 21-Nov-2007)
 INTEGER(KIND=JPIM) :: mdb_dd_best_at_satob ! 'dd_best@satob'
 INTEGER(KIND=JPIM) :: mdb_ff_best_at_satob ! 'ff_best@satob'
@@ -650,6 +651,7 @@ INTEGER(KIND=JPIM) :: mdb_obs_ak_error_at_errstat ! obs_ak_error@errstat
 INTEGER(KIND=JPIM) :: mdb_ch4cor_at_resat ! 'methane_correction@resat'
 !*** New @atovs_body entry proposed by Fatima Karbou [16/04/2007]
 INTEGER(KIND=JPIM) :: mdb_emis_atlas  ! emis_atlas@radiance_body
+INTEGER(KIND=JPIM) :: mdb_emis_atlas_error  ! emis_atlas_error@radiance_body
 INTEGER(KIND=JPIM) :: mdb_emis_retr   ! emis_retr@radiance_body
 INTEGER(KIND=JPIM) :: mdb_emis_fg     ! emis_fg@radiance_body
 INTEGER(KIND=JPIM) :: mdb_emis_rtin   ! emis_rtin@radiance_body
@@ -677,6 +679,9 @@ INTEGER(KIND=JPIM) :: mdb_fg_iwp                ! fg_iwp@allsky
 INTEGER(KIND=JPIM) :: mdb_fg_rwp                ! fg_rwp@allsky
 INTEGER(KIND=JPIM) :: mdb_fg_swp                ! fg_swp@allsky
 INTEGER(KIND=JPIM) :: mdb_fg_rttov_cld_frac     ! fg_rttov_cld_fraction@allsky
+INTEGER(KIND=JPIM) :: mdb_fg_theta700           ! fg_theta700@allsky
+INTEGER(KIND=JPIM) :: mdb_fg_thetasfc           ! fg_thetasfc@allsky
+INTEGER(KIND=JPIM) :: mdb_fg_uth                ! fg_uth@allsky
 
 INTEGER(KIND=JPIM) :: mdb_an_rain_rate          ! an_rain_rate@allsky
 INTEGER(KIND=JPIM) :: mdb_an_snow_rate          ! an_snow_rate@allsky
@@ -686,6 +691,9 @@ INTEGER(KIND=JPIM) :: mdb_an_iwp                ! an_iwp@allsky
 INTEGER(KIND=JPIM) :: mdb_an_rwp                ! an_rwp@allsky
 INTEGER(KIND=JPIM) :: mdb_an_swp                ! an_swp@allsky
 INTEGER(KIND=JPIM) :: mdb_an_rttov_cld_frac     ! an_rttov_cld_fraction@allsky
+INTEGER(KIND=JPIM) :: mdb_an_theta700           ! an_theta700@allsky
+INTEGER(KIND=JPIM) :: mdb_an_thetasfc           ! an_thetasfc@allsky
+INTEGER(KIND=JPIM) :: mdb_an_uth                ! an_uth@allsky
 
 INTEGER(KIND=JPIM) :: mdb_gnorm_10mwind         ! gnorm_10mwind@allsky
 INTEGER(KIND=JPIM) :: mdb_gnorm_skintemp        ! gnorm_skintemp@allsky
@@ -708,7 +716,6 @@ INTEGER(KIND=JPIM) :: mdb_tbvalue               ! tbvalue@allsky
 INTEGER(KIND=JPIM) :: mdb_tbvaluead             ! tbvaluead@allsky
 INTEGER(KIND=JPIM) :: mdb_tbvaluetl             ! tbvaluetl@allsky
 INTEGER(KIND=JPIM) :: mdb_datum_tbflag          ! datum_tbflag@allsky
-INTEGER(KIND=JPIM) :: mdb_tbclear               ! tbclear@allsky
 
 !*** New item for radar rain rate and rain gauges
 INTEGER(KIND=JPIM) :: mdb_rrvalue        ! 'rrvalue@gbrad_body' or 'rrvalue@raingg_body'
@@ -731,7 +738,7 @@ INTEGER(KIND=JPIM) :: mdb_typesurf_at_radiance           ! typesurf@radiance
 INTEGER(KIND=JPIM) :: mdb_corr_version_at_radiance      ! corr_version@radiance
 INTEGER(KIND=JPIM) :: mdb_tbcorr_at_body                ! tbcorr@body
 INTEGER(KIND=JPIM) :: mdb_skintemper_at_radiance         ! skintemper@radiance
-INTEGER(KIND=JPIM) :: mdb_skintemp_at_radiance(jpmxup)  ! skintemp@radiance
+INTEGER(KIND=JPIM) :: mdb_skintemp_at_radiance(jpmxup+1)  ! skintemp@radiance
 INTEGER(KIND=JPIM) :: mdb_scatterindex_89_157           ! scatterindex_89_157@radiance
 INTEGER(KIND=JPIM) :: mdb_scatterindex_23_89            ! scatterindex_23_89@radiance
 INTEGER(KIND=JPIM) :: mdb_scatterindex_23_165           ! scatterindex_23_165@radiance
@@ -743,6 +750,9 @@ INTEGER(KIND=JPIM) :: mdb_jacobian_peak   ! 'jacobian_peak@body'
 INTEGER(KIND=JPIM) :: mdb_jacobian_peakl  ! 'jacobian_peakl@body'
 INTEGER(KIND=JPIM) :: mdb_jacobian_hpeak  ! 'jacobian_hpeak@body'
 INTEGER(KIND=JPIM) :: mdb_jacobian_hpeakl ! 'jacobian_hpeakl@body'
+
+!*** New @radiance_body entry to replace that @allsky_body (S. Migliorini and A. Geer) [27/08/2014]
+INTEGER(KIND=JPIM) :: mdb_tbclear ! 'tbclear@radiance_body'
 
 !*** New entries for forecast_diagnostic table - asked by Gabor Radnoti
 INTEGER(KIND=JPIM) :: mdb_max_fcdiag_at_fcdiag                ! 'max_fcdiag@fcdiagnostic'
@@ -759,9 +769,14 @@ INTEGER(KIND=JPIM) :: mdb_sonde_type_at_conv                   ! 'sonde_type@con
 INTEGER(KIND=JPIM) :: mdb_flight_phase_at_conv                 ! 'flight_phase@conv'
 INTEGER(KIND=JPIM) :: mdb_flight_dp_o_dt_at_conv               ! flight_dp_o_dt@conv
 INTEGER(KIND=JPIM) :: mdb_station_type_at_conv                 ! 'station_type@conv'
+INTEGER(KIND=JPIM) :: mdb_country_at_conv                      ! 'country@conv'
 INTEGER(KIND=JPIM) :: mlnk_hdr2conv(2)                            
 INTEGER(KIND=JPIM) :: mlnk_conv2conv_body(2)
 
-!*** New entry for re-analysis [21/06/2011] - asked by Hans Hersbach
-INTEGER(KIND=JPIM) :: mdb_cid_at_conv     ! 'collection_identifier@conv'
+!*** New entry for reanalysis [21/06/2011] - asked by Hans Hersbach
+INTEGER(KIND=JPIM) :: mdb_cid_at_conv      ! 'collection_identifier@conv'
+INTEGER(KIND=JPIM) :: mdb_uid_at_conv      ! 'unique_identifier@conv'
 
+!*** New entry for reanalysis [25/06/2012] - added by Paul Poli
+INTEGER(KIND=JPIM) :: mdb_tsix_at_conv     ! 'timeseries_index@conv'
+INTEGER(KIND=JPIM) :: mdb_biasvolatility   ! 'bias_volatility@body'

@@ -106,6 +106,8 @@ SUBROUTINE ECHIEN(CDNAMC,KTYPTR,LDMAP,&
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        Modification : 17-Nov-2004 JD Gril (Mercator Rotated-Tilted)
 !      R. El Khatib 27-Sep-2013 Boyd window in frame
+!      R. El Khatib 01-Sep-2014 Ref point and Center of domain printed in
+!        radians and degrees for an easier debugging of namelists
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -355,26 +357,30 @@ IF((KINF == 0).OR.(KINF == -1).OR.(KINF == -2).OR.(KINF == -3)) THEN
     ZDIFF=ABS(MOD(ZLON0-PSINLA(3),Z2PI))
     IF(ZDIFF > ZEPS.AND.(Z2PI-ZDIFF) > ZEPS) THEN
       WRITE(KULOUT,*) ' REFERENCE LONGITUDE MISMATCH : '&
-       & ,'FILE = ',ZLON0, ' ; ARGUMENT = ',PSINLA(3)  
+       & ,'FILE = ',ZLON0,' (',ZLON0*180._JPRB/XRPI,' DEGREES)', &
+       & ' ; ARGUMENT = ',PSINLA(3),' (',PSINLA(3)*180._JPRB/XRPI,' DEGREES)'
       IERR=1
     ENDIF
 
     IF(ABS(ZLAT0-PSINLA(4)) > ZEPS) THEN
       WRITE(KULOUT,*) ' REFERENCE LATITUDE MISMATCH : '&
-       & ,'FILE = ',ZLAT0, ' ; ARGUMENT = ',PSINLA(4)  
+       & ,'FILE = ',ZLAT0,' (',ZLAT0*180._JPRB/XRPI,' DEGREES)', &
+       & ' ; ARGUMENT = ',PSINLA(4),' (',PSINLA(4)*180._JPRB/XRPI,' DEGREES)'  
       IERR=1
     ENDIF
 
     ZDIFF=ABS(MOD(ZLONC-PSINLA(5),Z2PI))
     IF(ZDIFF > ZEPS.AND.(Z2PI-ZDIFF) > ZEPS) THEN
       WRITE(KULOUT,*) ' DOMAIN CENTRE LONGITUDE MISMATCH : '&
-       & ,'FILE = ',ZLONC, ' ; ARGUMENT = ',PSINLA(5)  
+       & ,'FILE = ',ZLONC,' (',ZLONC*180._JPRB/XRPI,' DEGREES)', & 
+       & ' ; ARGUMENT = ',PSINLA(5),' (',PSINLA(5)*180._JPRB/XRPI,' DEGREES)'  
       IERR=1
     ENDIF
 
     IF(ABS(ZLATC-PSINLA(6)) > ZEPS) THEN
       WRITE(KULOUT,*) ' DOMAIN CENTRE LATITUDE MISMATCH : '&
-       & ,'FILE = ',ZLATC, ' ; ARGUMENT = ',PSINLA(6)  
+       & ,'FILE = ',ZLATC,' (',ZLATC*180._JPRB/XRPI,' DEGREES)', & 
+       & ' ; ARGUMENT = ',PSINLA(6),' (',PSINLA(6)*180._JPRB/XRPI,' DEGREES)'  
       IERR=1
     ENDIF
 

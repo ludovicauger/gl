@@ -1,4 +1,4 @@
-SUBROUTINE SU4FPOS(KTIME)
+SUBROUTINE SU4FPOS(YDGEOMETRY,KTIME)
 
 !**** *SU4FPOS*  - INITIALIZE FULL-POS level 4
 
@@ -41,27 +41,36 @@ SUBROUTINE SU4FPOS(KTIME)
 !      R. El Khatib : 03-04-17 Fullpos improvemnts
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      R. El Khatib 17-Jul-2013 FABEC post-processing
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1  ,ONLY :  JPIM     ,JPRB
 USE YOMHOOK   ,ONLY :  LHOOK    ,DR_HOOK
 USE YOMLUN   , ONLY :  NULOUT
 USE YOMAFN   , ONLY :  TFP_DYNDS
 USE YOMFPC   , ONLY :  CFPDOM   ,RFP3P    ,RFP3H    ,RFP3TH   ,RFP3PV   ,&
  & RFP3I    ,RFP3F  ,NRFP3S   ,LTRACEFP ,LFPCNT
-USE YOM4FPOS , ONLY :  NOFPP    ,NOFPH    ,NOFPS    ,NOFPPV   , &
- & NOFPTH   ,NOFPI    ,NCPFP    ,NCHFP    ,NCTFP    ,NCIFP    , &
+USE YOM4FPOS , ONLY :  NOFPP    ,NOFPH    ,NOFPS    ,NOFPPV   ,&
+ & NOFPTH   ,NOFPI    ,NCPFP    ,NCHFP    ,NCTFP    ,NCIFP    ,&
  & NCVFP    ,NCSFP    ,NAFPP    ,NAFPH    ,NAFPT    ,NAFPV    ,NAFPI   ,&
  & NAFPS    ,NIPFP    ,NIHFP    ,NITFP    ,NIVFP    ,NISFP    ,NIIFP   ,&
  & NPFP     ,NHFP     ,NTFP     ,NVFP     ,NSFP     ,NIFP     ,NOFP2A  ,&
  & NC2FP    ,NI2FP    ,NOFP2F   ,NTFPP    ,NTFPH    ,NTFPTH   ,NTFPI   ,&
  & NTFPPV   ,NTFPS    ,NOFPF    ,NCFFP    ,NAFPF    ,NIFFP    ,NFFP    ,&
  & NTFPF
-USE YOMCT0   , ONLY :  LECMWF   ,NPRINTLEV
+USE YOMMP0   , ONLY :  NPRINTLEV
+USE YOMCT0   , ONLY :  LECMWF
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT)       :: YDGEOMETRY
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTIME
+
+!     ------------------------------------------------------------------
+
 CHARACTER(LEN=16)  :: CL
 CHARACTER(LEN=120) :: CLYFILE
 
@@ -70,18 +79,23 @@ INTEGER(KIND=JPIM) :: ILEV, JD, JFLD, JLEV
 LOGICAL :: LLNOPPFIL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "ppreq.intfb.h"
 #include "ppreset.intfb.h"
 #include "sufpdyn.intfb.h"
 #include "sufpphy.intfb.h"
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SU4FPOS',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 !*       1. INITIALIZE REQUESTS ON PHYSICS AND FLUXES
 !           -----------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SU4FPOS',0,ZHOOK_HANDLE)
 LLNOPPFIL=.TRUE.
 IF (LECMWF) THEN
-  CALL PPRESET(KTIME,LLNOPPFIL,CLYFILE)
+  CALL PPRESET(YDGEOMETRY,KTIME,LLNOPPFIL,CLYFILE)
 ELSE
   IF (LFPCNT) THEN
     CALL PPREQ(KTIME,LLNOPPFIL,CLYFILE)
@@ -106,10 +120,10 @@ CALL SUFPDYN(NTFPP,NTFPH,NTFPTH,NTFPPV,NTFPS,NTFPI,NTFPF,NOFP2F,&
 !*       3. PRINT OUT REQUESTS
 !           ------------------
 
-IF (LTRACEFP .AND. NPRINTLEV >= 2 .AND. &
+IF (LTRACEFP .AND. NPRINTLEV >= 2 .AND.&
    & (NTFPP+NTFPH+NTFPTH+NTFPPV+NTFPS+NTFPI+NTFPF+NOFP2F) > 0) THEN
 
-  WRITE(NULOUT,*) ' THE FOLLOWING DYNAMIC FIELDS WILL BE POST_PROCESSED ', &
+  WRITE(NULOUT,*) ' THE FOLLOWING DYNAMIC FIELDS WILL BE POST_PROCESSED ',&
    & 'AT THE CURRENT TIME STEP :'
 
 !        Post-processing on P levels :
@@ -199,5 +213,6 @@ IF (LTRACEFP .AND. NPRINTLEV >= 2 .AND. &
 
 ENDIF
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SU4FPOS',1,ZHOOK_HANDLE)
 END SUBROUTINE SU4FPOS

@@ -6,7 +6,7 @@ SUBROUTINE KPP_OCNINT &
   &   PTRI0    ,PTRI1    ,KBL      ,PUO      ,PXO      ,&
   &   PF       ,PCP      ,PRHO     ,PDIFM    ,PDIFT    ,&
   &   PDIFS    ,PGHAT    ,PADV     ,PUN      ,PXN      ,&
-  &   PWX      ,PWXNT    ,PWU      ,PDTO     )
+  &   PWX      ,PWXNT    ,PWU      ,PDTO     ,YDOCEAN_ML )
 
 ! Purpose :
 ! -------
@@ -35,9 +35,9 @@ SUBROUTINE KPP_OCNINT &
 !---------------------------------------------------------------------
 
 
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
-USE YOS_OCEAN_ML , ONLY : NVELO   ,NSCLRO
+USE PARKIND1,     ONLY : JPIM, JPRB
+USE YOMHOOK,      ONLY : LHOOK, DR_HOOK
+USE YOS_OCEAN_ML, ONLY : TOCEAN_ML, NVELO, NSCLRO
 
 USE KPP_TRIDCOF_MOD
 USE KPP_TRIDMAT_MOD
@@ -76,6 +76,8 @@ REAL(KIND=JPRB),INTENT(OUT) :: PUN(KIDIA:KFDIA,KLEVOP1,NVELO)  ! new velocity pr
 REAL(KIND=JPRB),INTENT(OUT) :: PXN(KIDIA:KFDIA,KLEVOP1,NSCLRO) ! new scalar profiles
 
 LOGICAL,INTENT(IN) :: LDKPPCAL(KLON)            
+
+TYPE(TOCEAN_ML), INTENT(IN) :: YDOCEAN_ML
 
 INTEGER(KIND=JPIM) :: JZ                   ! loop control variable
 INTEGER(KIND=JPIM) :: JL                   ! loop control variable
@@ -145,7 +147,8 @@ ENDDO
 CALL KPP_TRIDMAT &
  & ( KIDIA    ,KFDIA    ,KLON     ,KLEVO    ,KLEVOP1  ,&
  &   LDKPPCAL ,ZCU      ,ZCC      ,ZCL      ,ZRHS     ,&
- &   PUO(KIDIA,1,1) ,PUN(KIDIA,1,1) )
+ &   PUO(KIDIA,1,1)     ,YDOCEAN_ML,&
+ &   PUN(KIDIA,1,1) )
 
 
 ! 1.3 Set V right hand side and solve matrix
@@ -175,7 +178,8 @@ ENDDO
 CALL KPP_TRIDMAT &
  & ( KIDIA    ,KFDIA    ,KLON     ,KLEVO    ,KLEVOP1  ,&
  &   LDKPPCAL ,ZCU      ,ZCC      ,ZCL      ,ZRHS     ,&
- &   PUO(KIDIA,1,2) ,PUN(KIDIA,1,2) )
+ &   PUO(KIDIA,1,2) ,    YDOCEAN_ML,&
+ &   PUN(KIDIA,1,2) )
 
 
 ! 2. Calculate T and S solution of tridiagonal matrix
@@ -209,12 +213,13 @@ CALL KPP_TRIDRHS &
  &   LDKPPCAL ,PHO      ,PHO_INV  ,PTRI0    ,PTRI1    ,&
  &   PXO(KIDIA,1,1), ZNTFLX(KIDIA,0,1), PDIFT ,PGHAT,ZSTURFLUX,&
  &   ZGHATFLUX,ZRHS     ,PDTO     ,PADV     ,PRHO     ,&
- &   PCP      ,1_JPIM   )
+ &   PCP      ,1_JPIM   ,YDOCEAN_ML)
 
 CALL KPP_TRIDMAT &
  & ( KIDIA    ,KFDIA    ,KLON     ,KLEVO    ,KLEVOP1  ,&
  &   LDKPPCAL ,ZCU      ,ZCC      ,ZCL      ,ZRHS     ,&
- &   PXO(KIDIA,1,1) ,PXN(KIDIA,1,1) )
+ &   PXO(KIDIA,1,1)     ,YDOCEAN_ML,&
+ &   PXN(KIDIA,1,1) )
 
 ! 2.2 Set S right hand side and solve matrix
 !     --------------------------------------
@@ -241,12 +246,13 @@ DO JS = 2, NSCLRO
     &   LDKPPCAL ,PHO      ,PHO_INV  ,PTRI0    ,PTRI1    ,&
     &   PXO(KIDIA,1,JS),ZNTFLX(KIDIA,0,JS),PDIFS ,PGHAT,ZSTURFLUX,&
     &   ZGHATFLUX,ZRHS     ,PDTO     ,PADV     ,PRHO     ,&
-    &   PCP      ,JS       )
+    &   PCP      ,JS       ,YDOCEAN_ML)
 
    CALL KPP_TRIDMAT &
     & ( KIDIA    ,KFDIA    ,KLON     ,KLEVO    ,KLEVOP1  ,&
     &   LDKPPCAL ,ZCU      ,ZCC      ,ZCL      ,ZRHS     ,&
-    &   PXO(KIDIA,1,JS),PXN(KIDIA,1,JS) )
+    &   PXO(KIDIA,1,JS)    ,YDOCEAN_ML,&
+    &   PXN(KIDIA,1,JS) )
 
 ENDDO
 

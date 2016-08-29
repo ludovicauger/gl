@@ -9,6 +9,8 @@ program TestL2B_Wind_PCD_ADS
   !   23-Feb-2012 J. de Kloe adapted to interface changes
   !   06-Mar-2012 J. de Kloe phase out extinction field
   !   02-Nov-2012 J. de Kloe remove unused use imports
+  !   27-Feb-2014 J. de Kloe adapt to changes in DirectBinary module
+  !   03-Mar-2014 J. de Kloe move to buffering file IO for binary files
   !
   !  #]
   !  #[ modules used
@@ -22,8 +24,8 @@ program TestL2B_Wind_PCD_ADS
        AsciiWrite_L2B_RaylWind_PCD_ADS, &
        GetByteSize_L2BRaylWind_PCDADS
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module, &
-       Close_DirectBinaryIO_module, &
-       OpenDirectBinaryFile, CloseDirectBinaryFile, BigEndian
+       OpenDirectBinaryFile, CloseDirectBinaryFile, BigEndian, &
+       DirectBinaryIO_fileunit_type
 !  USE EE_CFI_Datatypes, only: IntAus, IntAl
   ! support modules
   USE ErrorHandler, only: no_error !, error_opening_file, error_deleting_file
@@ -37,7 +39,8 @@ program TestL2B_Wind_PCD_ADS
   implicit none
   TYPE(Rayleigh_Wind_QC_Type)          :: test_Rayleigh_Wind_QC
   TYPE(L2B_Rayleigh_Wind_PCD_ADS_type) :: test_L2B_Rayleigh_Wind_PCD_ADS
-  integer  :: fileunit, error_flag, s_actual, s
+  integer  :: error_flag, s_actual, s
+  TYPE(DirectBinaryIO_fileunit_type) :: fileunit
   character(len=*), parameter :: filename_test = "testfile_L2B_Wind_pcd.bin"
 
   !  #]
@@ -48,8 +51,7 @@ program TestL2B_Wind_PCD_ADS
   error_flag = no_error
 
   ! this automatically selects the proper byteswapping to be used if needed
-  call Init_DirectBinaryIO_module(standalone_version=.true.,&
-                                  FileByteOrder=BigEndian,&
+  call Init_DirectBinaryIO_module(FileByteOrder=BigEndian,&
                                   error_flag=error_flag)
   call catch_error(error_flag, "Init_DirectBinaryIO_module")
   !  #]
@@ -74,7 +76,8 @@ program TestL2B_Wind_PCD_ADS
   call Write_Rayleigh_Wind_QC(fileunit, test_Rayleigh_Wind_QC, error_flag)
   call catch_error(error_flag,"Write_Rayleigh_Wind_QC")
 
-  call CloseDirectBinaryFile(fileunit)
+  call CloseDirectBinaryFile(fileunit, error_flag)
+  call catch_error(error_flag, "CloseDirectBinaryFile")
 
   ! init again 
   print *,"=== test init"
@@ -88,7 +91,9 @@ program TestL2B_Wind_PCD_ADS
   call Read_Rayleigh_Wind_QC(fileunit, test_Rayleigh_Wind_QC,error_flag)
   call catch_error(error_flag,"Read_Rayleigh_Wind_QC")
 
-  call CloseDirectBinaryFile(fileunit)
+  call CloseDirectBinaryFile(fileunit, error_flag)
+  call catch_error(error_flag, "CloseDirectBinaryFile")
+
   ! print test
 !  print *,"=== test print"
 !  call Print_Rayleigh_Wind_QC(test_Rayleigh_Wind_QC)
@@ -136,7 +141,8 @@ program TestL2B_Wind_PCD_ADS
                                        error_flag)
   call catch_error(error_flag, "Write_L2B_Rayleigh_Wind_PCD_ADS")
 
-  call CloseDirectBinaryFile(fileunit)
+  call CloseDirectBinaryFile(fileunit, error_flag)
+  call catch_error(error_flag, "CloseDirectBinaryFile")
 
   ! init again 
   print *,"=== test init"
@@ -150,7 +156,9 @@ program TestL2B_Wind_PCD_ADS
   call Read_L2B_Rayleigh_Wind_PCD_ADS(fileunit,test_L2B_Rayleigh_Wind_PCD_ADS,error_flag)
   call catch_error(error_flag,"Read_L2B_Rayleigh_Wind_PCD_ADS")
 
-  call CloseDirectBinaryFile(fileunit)
+  call CloseDirectBinaryFile(fileunit, error_flag)
+  call catch_error(error_flag, "CloseDirectBinaryFile")
+
   ! print test
 !  print *,"=== test print"
 !  call Print_L2B_Rayleigh_Wind_PCD_ADS(test_L2B_Rayleigh_Wind_PCD_ADS)
@@ -184,11 +192,6 @@ program TestL2B_Wind_PCD_ADS
   call catch_error(error_flag,"remove_file")
 
   print *,"Done testing type: Rayleigh_Wind_QC_Type"
-  !  #]
-  !  #[ close down
-  call Close_DirectBinaryIO_module(standalone_version=.true.,&
-                                   error_flag=error_flag)
-  call catch_error(error_flag,"Close_DirectBinaryIO_module")
   !  #]
   print *,"test ended succesfull"
 

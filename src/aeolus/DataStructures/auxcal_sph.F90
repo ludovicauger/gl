@@ -13,6 +13,9 @@ module AuxCal_SPH
   ! History:
   ! 04-Jul-2011  J. de Kloe   Initial version
   ! 07-Jul-2011  J. de Kloe   Correct case for a few field name definitions
+  ! 04-Mar-2014  J. de Kloe   move to buffering file IO for binary files
+  ! 19-Nov-2014  J. de Kloe   update to CAL IODD v2.5, dd. 6-Oct-2014
+  !                           and implement needed workarounds
   !
   !  #] 
   !  #[ Modules used
@@ -23,10 +26,8 @@ module AuxCal_SPH
                     xml_tree_set_string_node_value, xml_tree_add_child, &
                     ee_vh_name, ee_sph_name, xml_add_SPH_item, &
                     xml_tree_add_and_set_attribute
-  USE EE_CFI_Datatypes, only: IntAul,  maxlen_IntAul,  SetIntAul, &
+  USE EE_CFI_Datatypes, only: IntAl,  maxlen_IntAl,  SetIntAl, &
                               IntAus,  maxlen_IntAus,  SetIntAus, &
-                              IntAl, &
-                              FAdoxy,  maxlen_FAdo56,  SetFAdoxy, &
                               Remove_Plus_Sign
   USE DataSetDescriptor, only: DSD_type, Init_DSD, Print_DSD, &
                                Add_DSD_to_xml_SPH, Write_DSD_to_KVT, &
@@ -53,20 +54,40 @@ module AuxCal_SPH
 
   character(len=maxlen_DS_Name) ,parameter :: AUXCAL_DS_Name_CAL_ADS=&
                                               "CAL_ADS"
+  character(len=maxlen_DS_Name) ,parameter :: AUXCAL_DS_Name_PAR_ADS=&
+                                              "PAR_ADS"
   character(len=maxlen_DS_Name) ,parameter :: AUXCAL_DS_Name_CSR_ADS=&
                                               "CSR_ADS"
-  character(len=maxlen_DS_Name) ,parameter :: AUXCAL_DS_Name_Met_ADS=&
-                                              "MET_ADS"
-  character(len=maxlen_DS_Name) ,parameter :: AUXCAL_DS_Name_IRC_ADS=&
-                                              "IRC_ADS"
+  character(len=maxlen_DS_Name) ,parameter :: AUXCAL_DS_Name_ISR_ADS=&
+                                              "ISR_ADS"
+!NOTE: MRC and RRC datasets seem reversed in IODD w.r.t. sample file!
+!      implemented sample file ordering for now
+  character(len=maxlen_DS_Name) ,parameter :: AUXCAL_DS_Name_MRC_ADS=&
+                                              "MRC_ADS"
+  character(len=maxlen_DS_Name) ,parameter :: AUXCAL_DS_Name_RRC_ADS=&
+                                              "RRC_ADS"
+  character(len=maxlen_DS_Name) ,parameter :: AUXCAL_DS_Name_MT1_ADS=&
+                                              "MT1_ADS"
+  character(len=maxlen_DS_Name) ,parameter :: AUXCAL_DS_Name_MT2_ADS=&
+                                              "MT2_ADS"
 
   character(len=maxlen_DS_Type) ,parameter :: AUXCAL_DS_Type_CAL_ADS="A"
+  character(len=maxlen_DS_Type) ,parameter :: AUXCAL_DS_Type_PAR_ADS="R"
   character(len=maxlen_DS_Type) ,parameter :: AUXCAL_DS_Type_CSR_ADS="R"
-  character(len=maxlen_DS_Type) ,parameter :: AUXCAL_DS_Type_Met_ADS="R"
-  character(len=maxlen_DS_Type) ,parameter :: AUXCAL_DS_Type_IRC_ADS="R"
+  character(len=maxlen_DS_Type) ,parameter :: AUXCAL_DS_Type_ISR_ADS="R"
+!NOTE: MRC and RRC datasets seem reversed in IODD w.r.t. sample file!
+!      implemented sample file ordering for now
+  character(len=maxlen_DS_Type) ,parameter :: AUXCAL_DS_Type_MRC_ADS="R"
+  character(len=maxlen_DS_Type) ,parameter :: AUXCAL_DS_Type_RRC_ADS="R"
+  character(len=maxlen_DS_Type) ,parameter :: AUXCAL_DS_Type_MT1_ADS="R"
+  character(len=maxlen_DS_Type) ,parameter :: AUXCAL_DS_Type_MT2_ADS="R"
 
   integer, parameter :: maxlen_SPH_Descriptor   = 28
   integer, parameter :: maxlen_Ref_CAL_Suite    = 20
+
+  ! activate a temporary workaround to allow reading files
+  ! with formatting mistakes
+  logical, parameter :: workaround_kvt_formatting=.false.
 
   TYPE AuxCal_SPH_type
      !  #[
@@ -76,19 +97,23 @@ module AuxCal_SPH
      character(len=maxlen_IntAus)         :: Num_P  ! (typical value:   23)
      character(len=maxlen_IntAus)         :: Num_T  ! (typical value:  161)
      character(len=maxlen_IntAus)         :: Num_Fd ! (typical value:   61)
-     character(len=maxlen_IntAus)         :: Num_FP ! (typical value: 1201)
+     character(len=maxlen_IntAus)         :: Num_Fp ! (typical value: 1201)
      ! Spare 2
-     character(len=maxlen_IntAul)         :: P_min ! in [Pa]
-     character(len=maxlen_IntAul)         :: P_max ! in [Pa]
-     character(len=maxlen_IntAus)         :: T_min ! in [10^-2 K]
-     character(len=maxlen_IntAus)         :: T_max ! in [10^-2 K]
-     character(len=maxlen_FAdo56)         :: fd_min ! in [MHz]
-     character(len=maxlen_FAdo56)         :: fd_max ! in [MHz]
+     character(len=maxlen_IntAus)         :: P_Min ! in [Pa]
+     character(len=maxlen_IntAus)         :: P_Max ! in [Pa]
+     character(len=maxlen_IntAus)         :: T_Min ! in [10^-2 K]
+     character(len=maxlen_IntAus)         :: T_Max ! in [10^-2 K]
+     character(len=maxlen_IntAl)          :: Fd_Min ! in [MHz]
+     character(len=maxlen_IntAl)          :: Fd_Max ! in [MHz]
      ! Spare 3
      TYPE(DSD_type), pointer :: CAL_ADS_DSD ! attached dataset
+     TYPE(DSD_type), pointer :: PAR_ADS_DSD ! reference dataset
      TYPE(DSD_type), pointer :: CSR_ADS_DSD ! reference dataset
-     TYPE(DSD_type), pointer :: Met_ADS_DSD ! reference dataset
-     TYPE(DSD_type), pointer :: IRC_ADS_DSD ! reference dataset
+     TYPE(DSD_type), pointer :: ISR_ADS_DSD ! reference dataset
+     TYPE(DSD_type), pointer :: RRC_ADS_DSD ! reference dataset
+     TYPE(DSD_type), pointer :: MRC_ADS_DSD ! reference dataset
+     TYPE(DSD_type), pointer :: MT1_ADS_DSD ! reference dataset
+     TYPE(DSD_type), pointer :: MT2_ADS_DSD ! reference dataset
      !
   END TYPE AuxCal_SPH_type
     !  #]
@@ -121,19 +146,23 @@ contains
     AuxCal_SPH%Num_P  = ' '
     AuxCal_SPH%Num_T  = ' '
     AuxCal_SPH%Num_Fd = ' '
-    AuxCal_SPH%Num_FP = ' '
+    AuxCal_SPH%Num_Fp = ' '
     ! Spare 2
-    AuxCal_SPH%P_min  = ' '
-    AuxCal_SPH%P_max  = ' '
-    AuxCal_SPH%T_min  = ' '
-    AuxCal_SPH%T_max  = ' '
-    AuxCal_SPH%fd_min = ' '
-    AuxCal_SPH%fd_max = ' '
+    AuxCal_SPH%P_Min  = ' '
+    AuxCal_SPH%P_Max  = ' '
+    AuxCal_SPH%T_Min  = ' '
+    AuxCal_SPH%T_Max  = ' '
+    AuxCal_SPH%Fd_Min = ' '
+    AuxCal_SPH%Fd_Max = ' '
     ! Spare 3
     nullify(AuxCal_SPH%CAL_ADS_DSD)
+    nullify(AuxCal_SPH%PAR_ADS_DSD)
     nullify(AuxCal_SPH%CSR_ADS_DSD)
-    nullify(AuxCal_SPH%Met_ADS_DSD)
-    nullify(AuxCal_SPH%IRC_ADS_DSD)
+    nullify(AuxCal_SPH%ISR_ADS_DSD)
+    nullify(AuxCal_SPH%MRC_ADS_DSD)
+    nullify(AuxCal_SPH%RRC_ADS_DSD)
+    nullify(AuxCal_SPH%MT1_ADS_DSD)
+    nullify(AuxCal_SPH%MT2_ADS_DSD)
 
   end subroutine Init_AuxCal_SPH
     !  #]
@@ -193,42 +222,42 @@ contains
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Num_Fd              = "//trim(txt)
     
-    txt = AuxCal_SPH%Num_FP
+    txt = AuxCal_SPH%Num_Fp
     IF (len_trim(txt).eq.0) txt = "[empty]"
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%Num_FP              = "//trim(txt)
+         trim(prefix)//"%Num_Fp              = "//trim(txt)
     
     ! Spare 2
     
-    txt = AuxCal_SPH%P_min
+    txt = AuxCal_SPH%P_Min
     IF (len_trim(txt).eq.0) txt = "[empty]"
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%P_min               = "//trim(txt)//" <Pa>"
+         trim(prefix)//"%P_Min               = "//trim(txt)//" <Pa>"
     
-    txt = AuxCal_SPH%P_max
+    txt = AuxCal_SPH%P_Max
     IF (len_trim(txt).eq.0) txt = "[empty]"
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%P_max               = "//trim(txt)//" <Pa>"
+         trim(prefix)//"%P_Max               = "//trim(txt)//" <Pa>"
     
-    txt = AuxCal_SPH%T_min
+    txt = AuxCal_SPH%T_Min
     IF (len_trim(txt).eq.0) txt = "[empty]"
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%T_min               = "//trim(txt)//" <10-2K>"
+         trim(prefix)//"%T_Min               = "//trim(txt)//" <10-2K>"
 
-    txt = AuxCal_SPH%T_max
+    txt = AuxCal_SPH%T_Max
     IF (len_trim(txt).eq.0) txt = "[empty]"
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%T_max               = "//trim(txt)//" <10-2K>"
+         trim(prefix)//"%T_Max               = "//trim(txt)//" <10-2K>"
 
-    txt = AuxCal_SPH%fd_min ! Laser_Freq_Offset_Start
+    txt = AuxCal_SPH%Fd_Min ! Laser_Freq_Offset_Start
     IF (len_trim(txt).eq.0) txt = "[empty]"
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%fd_min              = "//trim(txt)//" <MHz>"
+         trim(prefix)//"%Fd_Min              = "//trim(txt)//" <MHz>"
 
-    txt = AuxCal_SPH%fd_max ! Laser_Freq_Offset_Stop
+    txt = AuxCal_SPH%Fd_Max ! Laser_Freq_Offset_Stop
     IF (len_trim(txt).eq.0) txt = "[empty]"
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%fd_max              = "//trim(txt)//" <MHz>"
+         trim(prefix)//"%Fd_Max              = "//trim(txt)//" <MHz>"
 
     ! Spare 3
 
@@ -236,16 +265,32 @@ contains
                         trim(prefix)//"%CAL_ADS_DSD", error_flag)
     if (error_flag .ne. no_error) return
 
+    call AsciiWrite_DSD(AuxCal_SPH%PAR_ADS_DSD, fileunit, &
+                        trim(prefix)//"%PAR_ADS_DSD", error_flag)
+    if (error_flag .ne. no_error) return
+
     call AsciiWrite_DSD(AuxCal_SPH%CSR_ADS_DSD, fileunit, &
                         trim(prefix)//"%CSR_ADS_DSD", error_flag)
     if (error_flag .ne. no_error) return
 
-    call AsciiWrite_DSD(AuxCal_SPH%Met_ADS_DSD, fileunit, &
-                        trim(prefix)//"%Mat_ADS_DSD", error_flag)
+    call AsciiWrite_DSD(AuxCal_SPH%ISR_ADS_DSD, fileunit, &
+                        trim(prefix)//"%ISR_ADS_DSD", error_flag)
     if (error_flag .ne. no_error) return
 
-    call AsciiWrite_DSD(AuxCal_SPH%IRC_ADS_DSD, fileunit, &
-                        trim(prefix)//"%IRC_ADS_DSD", error_flag)
+    call AsciiWrite_DSD(AuxCal_SPH%MRC_ADS_DSD, fileunit, &
+                        trim(prefix)//"%MRC_ADS_DSD", error_flag)
+    if (error_flag .ne. no_error) return
+
+    call AsciiWrite_DSD(AuxCal_SPH%RRC_ADS_DSD, fileunit, &
+                        trim(prefix)//"%RRC_ADS_DSD", error_flag)
+    if (error_flag .ne. no_error) return
+
+    call AsciiWrite_DSD(AuxCal_SPH%MT1_ADS_DSD, fileunit, &
+                        trim(prefix)//"%MT1_ADS_DSD", error_flag)
+    if (error_flag .ne. no_error) return
+
+    call AsciiWrite_DSD(AuxCal_SPH%MT2_ADS_DSD, fileunit, &
+                        trim(prefix)//"%MT2_ADS_DSD", error_flag)
     if (error_flag .ne. no_error) return
 
     return
@@ -264,20 +309,32 @@ contains
     IF (associated(AuxCal_SPH%CAL_ADS_DSD)) &
          deallocate(AuxCal_SPH%CAL_ADS_DSD)
 
+    IF (associated(AuxCal_SPH%PAR_ADS_DSD)) &
+         deallocate(AuxCal_SPH%PAR_ADS_DSD)
+
     IF (associated(AuxCal_SPH%CSR_ADS_DSD)) &
          deallocate(AuxCal_SPH%CSR_ADS_DSD)
 
-    IF (associated(AuxCal_SPH%Met_ADS_DSD)) &
-         deallocate(AuxCal_SPH%Met_ADS_DSD)
+    IF (associated(AuxCal_SPH%ISR_ADS_DSD)) &
+         deallocate(AuxCal_SPH%ISR_ADS_DSD)
 
-    IF (associated(AuxCal_SPH%IRC_ADS_DSD)) &
-         deallocate(AuxCal_SPH%IRC_ADS_DSD)
+    IF (associated(AuxCal_SPH%MRC_ADS_DSD)) &
+         deallocate(AuxCal_SPH%MRC_ADS_DSD)
+
+    IF (associated(AuxCal_SPH%RRC_ADS_DSD)) &
+         deallocate(AuxCal_SPH%RRC_ADS_DSD)
+
+    IF (associated(AuxCal_SPH%MT1_ADS_DSD)) &
+         deallocate(AuxCal_SPH%MT1_ADS_DSD)
+
+    IF (associated(AuxCal_SPH%MT2_ADS_DSD)) &
+         deallocate(AuxCal_SPH%MT2_ADS_DSD)
 
   end subroutine Delete_AuxCal_SPH
     !  #]
   subroutine Fill_AuxCal_SPH_items(AuxCal_SPH, error_flag, &
-       SPH_Descriptor, Ref_CAL_Suite, Num_P, Num_T, Num_Fd, Num_FP,&
-       P_min, P_max, T_min, T_max, fd_min, fd_max)
+       SPH_Descriptor, Ref_CAL_Suite, Num_P, Num_T, Num_Fd, Num_Fp,&
+       P_Min, P_Max, T_Min, T_Max, Fd_Min, Fd_Max)
     !  #[
     ! Remark: the DSD structures are not yet filled inside this routine
     ! To get the needed sizes the GetByteSize functions are used,
@@ -293,13 +350,13 @@ contains
     integer(IntAus),    intent(in)  :: Num_P
     integer(IntAus),    intent(in)  :: Num_T
     integer(IntAus),    intent(in)  :: Num_Fd
-    integer(IntAus),    intent(in)  :: Num_FP
-    integer(IntAul),    intent(in)  :: P_min
-    integer(IntAul),    intent(in)  :: P_max
-    integer(IntAus),    intent(in)  :: T_min
-    integer(IntAus),    intent(in)  :: T_max
-    real(FAdoxy),       intent(in)  :: fd_min ! Laser_Freq_Offset_Start
-    real(FAdoxy),       intent(in)  :: fd_max ! Laser_Freq_Offset_Stop
+    integer(IntAus),    intent(in)  :: Num_Fp
+    integer(IntAus),    intent(in)  :: P_Min
+    integer(IntAus),    intent(in)  :: P_Max
+    integer(IntAus),    intent(in)  :: T_Min
+    integer(IntAus),    intent(in)  :: T_Max
+    integer(IntAl),     intent(in)  :: Fd_Min ! Laser_Freq_Offset_Start
+    integer(IntAl),     intent(in)  :: Fd_Max ! Laser_Freq_Offset_Stop
 
     error_flag = no_error
     IF (.not. associated(AuxCal_SPH)) THEN
@@ -326,25 +383,25 @@ contains
     call SetIntAus(Num_Fd,AuxCal_SPH%Num_Fd,error_flag)
     IF (error_flag .ne. no_error) return
 
-    call SetIntAus(Num_FP,AuxCal_SPH%Num_FP,error_flag)
+    call SetIntAus(Num_Fp,AuxCal_SPH%Num_Fp,error_flag)
     IF (error_flag .ne. no_error) return
 
-    call SetIntAul(P_min,AuxCal_SPH%P_min,error_flag)
+    call SetIntAus(P_Min,AuxCal_SPH%P_Min,error_flag)
     IF (error_flag .ne. no_error) return
 
-    call SetIntAul(P_max,AuxCal_SPH%P_max,error_flag)
+    call SetIntAus(P_Max,AuxCal_SPH%P_Max,error_flag)
     IF (error_flag .ne. no_error) return
 
-    call SetIntAus(T_min,AuxCal_SPH%T_min,error_flag)
+    call SetIntAus(T_Min,AuxCal_SPH%T_Min,error_flag)
     IF (error_flag .ne. no_error) return
 
-    call SetIntAus(T_max,AuxCal_SPH%T_max,error_flag)
+    call SetIntAus(T_Max,AuxCal_SPH%T_Max,error_flag)
     IF (error_flag .ne. no_error) return
 
-    call SetFAdoxy(fd_min,5,6,AuxCal_SPH%fd_min,error_flag)
+    call SetIntAl(Fd_Min,AuxCal_SPH%Fd_Min,error_flag)
     IF (error_flag .ne. no_error) return
 
-    call SetFAdoxy(fd_max,5,6,AuxCal_SPH%fd_max,error_flag)
+    call SetIntAl(Fd_Max,AuxCal_SPH%Fd_Max,error_flag)
     IF (error_flag .ne. no_error) return
 
     ! the DSDs are not filled in this subroutine
@@ -391,40 +448,40 @@ contains
                           Remove_Plus_Sign(AuxCal_SPH%Num_T),error_flag )
     IF (error_flag .ne. no_error) return
 
-    call xml_add_SPH_item(xml_tree, path_in, "Num_fd",&
+    call xml_add_SPH_item(xml_tree, path_in, "Num_Fd",&
                           Remove_Plus_Sign(AuxCal_SPH%Num_Fd),error_flag )
     IF (error_flag .ne. no_error) return
 
-    call xml_add_SPH_item(xml_tree, path_in, "Num_FP",&
-                          Remove_Plus_Sign(AuxCal_SPH%Num_FP),error_flag )
+    call xml_add_SPH_item(xml_tree, path_in, "Num_Fp",&
+                          Remove_Plus_Sign(AuxCal_SPH%Num_Fp),error_flag )
     IF (error_flag .ne. no_error) return
 
     ! Spare_2
     call xml_add_SPH_item(xml_tree, path_in, "Spare_2",newline,error_flag)
     IF (error_flag .ne. no_error) return
 
-    call xml_add_SPH_item(xml_tree, path_in, "P_min",&
-                          Remove_Plus_Sign(AuxCal_SPH%P_min),error_flag )
+    call xml_add_SPH_item(xml_tree, path_in, "P_Min",&
+                          Remove_Plus_Sign(AuxCal_SPH%P_Min),error_flag )
     IF (error_flag .ne. no_error) return
 
-    call xml_add_SPH_item(xml_tree, path_in, "P_max",&
-                          Remove_Plus_Sign(AuxCal_SPH%P_max),error_flag )
+    call xml_add_SPH_item(xml_tree, path_in, "P_Max",&
+                          Remove_Plus_Sign(AuxCal_SPH%P_Max),error_flag )
     IF (error_flag .ne. no_error) return
 
-    call xml_add_SPH_item(xml_tree, path_in, "T_min",&
-                          Remove_Plus_Sign(AuxCal_SPH%T_min),error_flag )
+    call xml_add_SPH_item(xml_tree, path_in, "T_Min",&
+                          Remove_Plus_Sign(AuxCal_SPH%T_Min),error_flag )
     IF (error_flag .ne. no_error) return
 
-    call xml_add_SPH_item(xml_tree, path_in, "T_max",&
-                          Remove_Plus_Sign(AuxCal_SPH%T_max),error_flag )
+    call xml_add_SPH_item(xml_tree, path_in, "T_Max",&
+                          Remove_Plus_Sign(AuxCal_SPH%T_Max),error_flag )
     IF (error_flag .ne. no_error) return
 
-    call xml_add_SPH_item(xml_tree, path_in, "fd_min",&
-                          Remove_Plus_Sign(AuxCal_SPH%fd_min),error_flag )
+    call xml_add_SPH_item(xml_tree, path_in, "Fd_Min",&
+                          Remove_Plus_Sign(AuxCal_SPH%Fd_Min),error_flag )
     IF (error_flag .ne. no_error) return
 
-    call xml_add_SPH_item(xml_tree, path_in, "fd_max",&
-                          Remove_Plus_Sign(AuxCal_SPH%fd_max),error_flag )
+    call xml_add_SPH_item(xml_tree, path_in, "Fd_Max",&
+                          Remove_Plus_Sign(AuxCal_SPH%Fd_Max),error_flag )
     IF (error_flag .ne. no_error) return
 
     ! Spare_3
@@ -437,22 +494,38 @@ contains
     IF (error_flag .ne. no_error) return
 
     path_dsd = trim(path)//"/List_of_Dsds"
-    call xml_tree_add_and_set_attribute(xml_tree,path_dsd,"count","4",&
+    call xml_tree_add_and_set_attribute(xml_tree,path_dsd,"count","8",&
                                         error_flag)
 
     call Add_DSD_to_xml_SPH(xml_tree, path_in, AuxCal_SPH%CAL_ADS_DSD, 1, &
                             error_flag)
     IF (error_flag .ne. no_error) return
     
-    call Add_DSD_to_xml_SPH(xml_tree, path_in, AuxCal_SPH%CSR_ADS_DSD, 2, &
+    call Add_DSD_to_xml_SPH(xml_tree, path_in, AuxCal_SPH%PAR_ADS_DSD, 2, &
                             error_flag)
     IF (error_flag .ne. no_error) return
     
-    call Add_DSD_to_xml_SPH(xml_tree, path_in, AuxCal_SPH%Met_ADS_DSD, 3, &
+    call Add_DSD_to_xml_SPH(xml_tree, path_in, AuxCal_SPH%CSR_ADS_DSD, 3, &
                             error_flag)
     IF (error_flag .ne. no_error) return
     
-    call Add_DSD_to_xml_SPH(xml_tree, path_in, AuxCal_SPH%IRC_ADS_DSD, 4, &
+    call Add_DSD_to_xml_SPH(xml_tree, path_in, AuxCal_SPH%ISR_ADS_DSD, 4, &
+                            error_flag)
+    IF (error_flag .ne. no_error) return
+    
+    call Add_DSD_to_xml_SPH(xml_tree, path_in, AuxCal_SPH%MRC_ADS_DSD, 5, &
+                            error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call Add_DSD_to_xml_SPH(xml_tree, path_in, AuxCal_SPH%RRC_ADS_DSD, 6, &
+                            error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call Add_DSD_to_xml_SPH(xml_tree, path_in, AuxCal_SPH%MT1_ADS_DSD, 7, &
+                            error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call Add_DSD_to_xml_SPH(xml_tree, path_in, AuxCal_SPH%MT2_ADS_DSD, 8, &
                             error_flag)
     IF (error_flag .ne. no_error) return
 
@@ -524,65 +597,67 @@ contains
          check_length_xml_item(text,path,maxlen_IntAus,&
                                "Get_AuxCal_SPH_from_xml_tree")
 
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//"/Num_fd"
+    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//"/Num_Fd"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     AuxCal_SPH%Num_Fd = &
          check_length_xml_item(text,path,maxlen_IntAus,&
                                "Get_AuxCal_SPH_from_xml_tree")
 
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//"/Num_FP"
+    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//"/Num_Fp"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
-    AuxCal_SPH%Num_FP = &
+    AuxCal_SPH%Num_Fp = &
          check_length_xml_item(text,path,maxlen_IntAus,&
                                "Get_AuxCal_SPH_from_xml_tree")
 
     ! Spare_2: no need to read this one
 
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//"/P_min"
+    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//"/P_Min"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
-    AuxCal_SPH%P_min = &
-         check_length_xml_item(text,path,maxlen_IntAul,&
-                               "Get_AuxCal_SPH_from_xml_tree")
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//"/P_max"
-    call xml_node_get_string(xml_tree,path,text,error_flag)
-    IF (error_flag .ne. no_error) return
-    AuxCal_SPH%P_max = &
-         check_length_xml_item(text,path,maxlen_IntAul,&
-                               "Get_AuxCal_SPH_from_xml_tree")
-
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//"/T_min"
-    call xml_node_get_string(xml_tree,path,text,error_flag)
-    IF (error_flag .ne. no_error) return
-    AuxCal_SPH%T_min = &
+    AuxCal_SPH%P_Min = &
          check_length_xml_item(text,path,maxlen_IntAus,&
                                "Get_AuxCal_SPH_from_xml_tree")
 
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//"/T_max"
+    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//"/P_Max"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
-    AuxCal_SPH%T_max = &
+    AuxCal_SPH%P_Max = &
          check_length_xml_item(text,path,maxlen_IntAus,&
                                "Get_AuxCal_SPH_from_xml_tree")
 
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//"/fd_min"
+    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//"/T_Min"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
-    AuxCal_SPH%fd_min = &
-         check_length_xml_item(text,path,maxlen_FAdo56,&
+    AuxCal_SPH%T_Min = &
+         check_length_xml_item(text,path,maxlen_IntAus,&
                                "Get_AuxCal_SPH_from_xml_tree")
 
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//"/fd_max"
+    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//"/T_Max"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
-    AuxCal_SPH%fd_max = &
-         check_length_xml_item(text,path,maxlen_FAdo56,&
+    AuxCal_SPH%T_Max = &
+         check_length_xml_item(text,path,maxlen_IntAus,&
+                               "Get_AuxCal_SPH_from_xml_tree")
+
+    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//"/Fd_Min"
+    call xml_node_get_string(xml_tree,path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+    AuxCal_SPH%Fd_Min = &
+         check_length_xml_item(text,path,maxlen_IntAl,&
+                               "Get_AuxCal_SPH_from_xml_tree")
+
+    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//"/Fd_Max"
+    call xml_node_get_string(xml_tree,path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+    AuxCal_SPH%Fd_Max = &
+         check_length_xml_item(text,path,maxlen_IntAl,&
                                "Get_AuxCal_SPH_from_xml_tree")
 
     ! Spare_3: no need to read this one
+
+    !  #[ load the CAL_ADS DSD
     allocate(AuxCal_SPH%CAL_ADS_DSD,STAT=AllocStatus)
     IF (AllocStatus .ne. 0) THEN
        error_flag = error_allocate
@@ -598,7 +673,25 @@ contains
                                AuxCal_DS_Type_CAL_ADS, &
                                error_flag)
     IF (error_flag .ne. no_error) return
+    !  #]
+    !  #[ load the PAR_ADS DSD
+    allocate(AuxCal_SPH%PAR_ADS_DSD,STAT=AllocStatus)
+    IF (AllocStatus .ne. 0) THEN
+       error_flag = error_allocate
+       return
+    END IF
 
+    call Init_DSD(AuxCal_SPH%PAR_ADS_DSD,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    ! get the PAR_ADS_DSD from the xml_tree structure
+    call Get_DSD_from_xml_tree(xml_tree, path_in, AuxCal_SPH%PAR_ADS_DSD, 2, &
+                               AuxCal_DS_Name_PAR_ADS, &
+                               AuxCal_DS_Type_PAR_ADS, &
+                               error_flag)
+    IF (error_flag .ne. no_error) return
+    !  #]
+    !  #[ load the CSR_ADS DSD
     allocate(AuxCal_SPH%CSR_ADS_DSD,STAT=AllocStatus)
     IF (AllocStatus .ne. 0) THEN
        error_flag = error_allocate
@@ -609,43 +702,97 @@ contains
     IF (error_flag .ne. no_error) return
 
     ! get the CSR_ADS_DSD from the xml_tree structure
-    call Get_DSD_from_xml_tree(xml_tree, path_in, AuxCal_SPH%CSR_ADS_DSD, 2, &
+    call Get_DSD_from_xml_tree(xml_tree, path_in, AuxCal_SPH%CSR_ADS_DSD, 3, &
                                AuxCal_DS_Name_CSR_ADS, &
                                AuxCal_DS_Type_CSR_ADS, &
                                error_flag)
     IF (error_flag .ne. no_error) return
-
-    allocate(AuxCal_SPH%Met_ADS_DSD,STAT=AllocStatus)
+    !  #]
+    !  #[ load the ISR_ADS DSD
+    allocate(AuxCal_SPH%ISR_ADS_DSD,STAT=AllocStatus)
     IF (AllocStatus .ne. 0) THEN
        error_flag = error_allocate
        return
     END IF
 
-    call Init_DSD(AuxCal_SPH%Met_ADS_DSD,error_flag)
+    call Init_DSD(AuxCal_SPH%ISR_ADS_DSD,error_flag)
     IF (error_flag .ne. no_error) return
 
-    ! get the Met_ADS_DSD from the xml_tree structure
-    call Get_DSD_from_xml_tree(xml_tree, path_in, AuxCal_SPH%Met_ADS_DSD, 3, &
-                               AuxCal_DS_Name_Met_ADS, &
-                               AuxCal_DS_Type_Met_ADS, &
+    ! get the ISR_ADS_DSD from the xml_tree structure
+    call Get_DSD_from_xml_tree(xml_tree, path_in, AuxCal_SPH%ISR_ADS_DSD, 4, &
+                               AuxCal_DS_Name_ISR_ADS, &
+                               AuxCal_DS_Type_ISR_ADS, &
                                error_flag)
     IF (error_flag .ne. no_error) return
-
-    allocate(AuxCal_SPH%IRC_ADS_DSD,STAT=AllocStatus)
+    !  #]
+    !  #[ load the MRC_ADS DSD
+    allocate(AuxCal_SPH%MRC_ADS_DSD,STAT=AllocStatus)
     IF (AllocStatus .ne. 0) THEN
        error_flag = error_allocate
        return
     END IF
 
-    call Init_DSD(AuxCal_SPH%IRC_ADS_DSD,error_flag)
+    call Init_DSD(AuxCal_SPH%MRC_ADS_DSD,error_flag)
     IF (error_flag .ne. no_error) return
 
-    ! get the IRC_ADS_DSD from the xml_tree structure
-    call Get_DSD_from_xml_tree(xml_tree, path_in, AuxCal_SPH%IRC_ADS_DSD, 4, &
-                               AuxCal_DS_Name_IRC_ADS, &
-                               AuxCal_DS_Type_IRC_ADS, &
+    ! get the MRC_ADS_DSD from the xml_tree structure
+    call Get_DSD_from_xml_tree(xml_tree, path_in, AuxCal_SPH%MRC_ADS_DSD, 5, &
+                               AuxCal_DS_Name_MRC_ADS, &
+                               AuxCal_DS_Type_MRC_ADS, &
                                error_flag)
     IF (error_flag .ne. no_error) return
+    !  #]
+    !  #[ load the RRC_ADS DSD
+    allocate(AuxCal_SPH%RRC_ADS_DSD,STAT=AllocStatus)
+    IF (AllocStatus .ne. 0) THEN
+       error_flag = error_allocate
+       return
+    END IF
+
+    call Init_DSD(AuxCal_SPH%RRC_ADS_DSD,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    ! get the RRC_ADS_DSD from the xml_tree structure
+    call Get_DSD_from_xml_tree(xml_tree, path_in, AuxCal_SPH%RRC_ADS_DSD, 6, &
+                               AuxCal_DS_Name_RRC_ADS, &
+                               AuxCal_DS_Type_RRC_ADS, &
+                               error_flag)
+    IF (error_flag .ne. no_error) return
+    !  #]
+    !  #[ load the MT1_ADS DSD
+    allocate(AuxCal_SPH%MT1_ADS_DSD,STAT=AllocStatus)
+    IF (AllocStatus .ne. 0) THEN
+       error_flag = error_allocate
+       return
+    END IF
+
+    call Init_DSD(AuxCal_SPH%MT1_ADS_DSD,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    ! get the MT1_ADS_DSD from the xml_tree structure
+    call Get_DSD_from_xml_tree(xml_tree, path_in, AuxCal_SPH%MT1_ADS_DSD, 7, &
+                               AuxCal_DS_Name_MT1_ADS, &
+                               AuxCal_DS_Type_MT1_ADS, &
+                               error_flag)
+    IF (error_flag .ne. no_error) return
+    !  #]
+    !  #[ load the MT2_ADS DSD
+    allocate(AuxCal_SPH%MT2_ADS_DSD,STAT=AllocStatus)
+    IF (AllocStatus .ne. 0) THEN
+       error_flag = error_allocate
+       return
+    END IF
+
+    call Init_DSD(AuxCal_SPH%MT2_ADS_DSD,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    ! get the MT2_ADS_DSD from the xml_tree structure
+    call Get_DSD_from_xml_tree(xml_tree, path_in, AuxCal_SPH%MT2_ADS_DSD, 8, &
+                               AuxCal_DS_Name_MT2_ADS, &
+                               AuxCal_DS_Type_MT2_ADS, &
+                               error_flag)
+    IF (error_flag .ne. no_error) return
+    !  #]
 
   end subroutine Get_AuxCal_SPH_from_xml_tree
     !  #]
@@ -655,7 +802,8 @@ contains
     ! Writes the AuxCal Specific Product Header (KVT values).
 
     TYPE(AuxCal_SPH_type), pointer     :: AuxCal_SPH
-    integer,               intent(in)  :: fileunit
+    !integer,               intent(in)  :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit
     integer,               intent(out) :: error_flag
 
     ! local variables
@@ -663,7 +811,7 @@ contains
     character(len=64) :: kvt_value
     character(len=64) :: phys_unit
     integer           :: max_value_length
-    integer           :: filepos_end,filepos_start
+    integer(i8_)      :: filepos_end,filepos_start
     integer           :: nbytes_written, nbytes_expected
     character(len=30) :: filepos_txt
 
@@ -682,7 +830,9 @@ contains
     ! as double check, compare the number of bytes written
     ! to what was expected from the GetByteSize_AuxCal_SPH_KVT() function
     ! so store the filepointer before we write anything
-    inquire(unit=fileunit,nextrec=filepos_start)
+    !inquire(unit=fileunit,nextrec=filepos_start)
+    call GetFilePointer(fileunit,filepos_start,error_flag)
+    IF (error_flag .ne. no_error) goto 998
 
     write(filepos_txt,*,err=999) filepos_start
     call logmsg(log_debug,"in Write_AuxCal_SPH_to_KVT: "//&
@@ -731,7 +881,7 @@ contains
     IF (error_flag .ne. no_error) goto 998
 
     varname          = "NUM_FP"
-    kvt_value        = AuxCal_SPH%Num_FP
+    kvt_value        = AuxCal_SPH%Num_Fp
     max_value_length = maxlen_IntAus
     call write_kvt_string(fileunit,varname,kvt_value,max_value_length,&
                           error_flag)
@@ -743,23 +893,23 @@ contains
     IF (error_flag .ne. no_error) goto 998
 
     varname          = "P_MIN"
-    kvt_value        = AuxCal_SPH%P_min
+    kvt_value        = AuxCal_SPH%P_Min
     phys_unit        = "Pa"
-    max_value_length = maxlen_IntAul
+    max_value_length = maxlen_IntAus
     call write_kvt_string(fileunit,varname,kvt_value,max_value_length,&
                           error_flag, phys_unit=phys_unit)
     IF (error_flag .ne. no_error) goto 998
 
     varname          = "P_MAX"
-    kvt_value        = AuxCal_SPH%P_max
+    kvt_value        = AuxCal_SPH%P_Max
     phys_unit        = "Pa"
-    max_value_length = maxlen_IntAul
+    max_value_length = maxlen_IntAus
     call write_kvt_string(fileunit,varname,kvt_value,max_value_length,&
                           error_flag, phys_unit=phys_unit)
     IF (error_flag .ne. no_error) goto 998
 
     varname          = "T_MIN"
-    kvt_value        = AuxCal_SPH%T_min
+    kvt_value        = AuxCal_SPH%T_Min
     phys_unit        = "10-2K"
     max_value_length = maxlen_IntAus
     call write_kvt_string(fileunit,varname,kvt_value,max_value_length,&
@@ -767,7 +917,7 @@ contains
     IF (error_flag .ne. no_error) goto 998
 
     varname          = "T_MAX"
-    kvt_value        = AuxCal_SPH%T_max
+    kvt_value        = AuxCal_SPH%T_Max
     phys_unit        = "10-2K"
     max_value_length = maxlen_IntAus
     call write_kvt_string(fileunit,varname,kvt_value,max_value_length,&
@@ -776,17 +926,17 @@ contains
 
     !
     varname          = "FD_MIN"
-    kvt_value        = AuxCal_SPH%fd_min ! Laser_Freq_Offset_Start
+    kvt_value        = AuxCal_SPH%Fd_Min ! Laser_Freq_Offset_Start
     phys_unit        = "MHz"
-    max_value_length = maxlen_FAdo56
+    max_value_length = maxlen_IntAl
     call write_kvt_string(fileunit,varname,kvt_value,max_value_length,&
                           error_flag, phys_unit=phys_unit)
     IF (error_flag .ne. no_error) goto 998
 
     varname          = "FD_MAX"
-    kvt_value        = AuxCal_SPH%fd_max ! Laser_Freq_Offset_Stop
+    kvt_value        = AuxCal_SPH%Fd_Max ! Laser_Freq_Offset_Stop
     phys_unit        = "MHz"
-    max_value_length = maxlen_FAdo56
+    max_value_length = maxlen_IntAl
     call write_kvt_string(fileunit,varname,kvt_value,max_value_length,&
                           error_flag, phys_unit=phys_unit)
     IF (error_flag .ne. no_error) goto 998
@@ -800,27 +950,45 @@ contains
     call Write_DSD_to_KVT(AuxCal_SPH%CAL_ADS_DSD,fileunit,error_flag)
     IF (error_flag .ne. no_error) goto 998
 
+    ! Write PAR_ADS_DSD
+    call Write_DSD_to_KVT(AuxCal_SPH%PAR_ADS_DSD,fileunit,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+
     ! Write CSR_ADS_DSD
     call Write_DSD_to_KVT(AuxCal_SPH%CSR_ADS_DSD,fileunit,error_flag)
     IF (error_flag .ne. no_error) goto 998
 
-    ! Write Met_ADS_DSD
-    call Write_DSD_to_KVT(AuxCal_SPH%Met_ADS_DSD,fileunit,error_flag)
+    ! Write ISR_ADS_DSD
+    call Write_DSD_to_KVT(AuxCal_SPH%ISR_ADS_DSD,fileunit,error_flag)
     IF (error_flag .ne. no_error) goto 998
 
-    ! Write IRC_ADS_DSD
-    call Write_DSD_to_KVT(AuxCal_SPH%IRC_ADS_DSD,fileunit,error_flag)
+    ! Write MRC_ADS_DSD
+    call Write_DSD_to_KVT(AuxCal_SPH%MRC_ADS_DSD,fileunit,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+
+    ! Write RRC_ADS_DSD
+    call Write_DSD_to_KVT(AuxCal_SPH%RRC_ADS_DSD,fileunit,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+
+    ! Write MT1_ADS_DSD
+    call Write_DSD_to_KVT(AuxCal_SPH%MT1_ADS_DSD,fileunit,error_flag)
+    IF (error_flag .ne. no_error) goto 998
+
+    ! Write MT2_ADS_DSD
+    call Write_DSD_to_KVT(AuxCal_SPH%MT2_ADS_DSD,fileunit,error_flag)
     IF (error_flag .ne. no_error) goto 998
 
     ! as double check, compare the number of bytes written
     ! to what was expected from the GetByteSize_AuxCal_SPH_KVT() function
-    inquire(unit=fileunit,nextrec=filepos_end)
+    !inquire(unit=fileunit,nextrec=filepos_end)
+    call GetFilePointer(fileunit,filepos_end,error_flag)
+    IF (error_flag .ne. no_error) goto 998
 
     write(filepos_txt,*,err=999) filepos_end
     call logmsg(log_debug,"in Write_AuxCal_SPH_to_KVT: "//&
          "filepos_end = "//trim(adjustl(filepos_txt)))
 
-    nbytes_written  = filepos_end-filepos_start
+    nbytes_written  = int(filepos_end-filepos_start)
     nbytes_expected = GetByteSize_AuxCal_SPH_KVT()
 
     IF (nbytes_written .ne. nbytes_expected) THEN
@@ -848,7 +1016,7 @@ contains
   end subroutine Write_AuxCal_SPH_to_KVT
     !  #]
   subroutine Read_AuxCal_SPH_from_KVT(AuxCal_SPH, fileunit, error_flag, &
-                                      Compare)
+                                      Compare, WarnOnly)
     !  #[
     ! Reads the AuxCal Specific Product Header (KVT values).
 
@@ -859,10 +1027,12 @@ contains
     ! convention of choice.
 
     TYPE(AuxCal_SPH_type), pointer     :: AuxCal_SPH
-    integer,               intent(in)  :: fileunit
+    !integer,               intent(in)  :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit
     integer,               intent(out) :: error_flag
     ! optional input
     logical, optional,     intent(in)  :: Compare
+    logical, optional,     intent(in)  :: WarnOnly
 
     ! local variables
     character(len=max_str_len) :: exp_name
@@ -904,7 +1074,8 @@ contains
 
     IF (do_Compare) THEN
        call Compare_XML_to_KVT_item_Repl(AuxCal_SPH%SPH_Descriptor,kvt_value,&
-                                    "AuxCal_SPH%Sph_Descriptor",error_flag)
+                                    "AuxCal_SPH%Sph_Descriptor",error_flag,&
+                                    WarnOnly=WarnOnly)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        AuxCal_SPH%SPH_Descriptor = kvt_value(1:maxlen_SPH_Descriptor)
@@ -925,7 +1096,8 @@ contains
     IF (do_Compare) THEN
        call Compare_XML_to_KVT_item_Repl(AuxCal_SPH%Ref_CAL_Suite, &
                                     kvt_value, &
-                                    "AuxCal_SPH%Ref_CAL_Suite",error_flag)
+                                    "AuxCal_SPH%Ref_CAL_Suite",error_flag,&
+                                    WarnOnly=WarnOnly)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        AuxCal_SPH%Ref_CAL_Suite = kvt_value(1:maxlen_Ref_CAL_Suite)
@@ -940,7 +1112,8 @@ contains
 
     IF (do_Compare) THEN
        call Compare_XML_to_KVT_item_Repl(AuxCal_SPH%Num_P, kvt_value, &
-            "AuxCal_SPH%Num_P",error_flag,CompareAsInteger=.true.)
+            "AuxCal_SPH%Num_P",error_flag,CompareAsInteger=.true.,&
+            WarnOnly=WarnOnly)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        AuxCal_SPH%Num_P = kvt_value(1:maxlen_IntAus)
@@ -955,7 +1128,8 @@ contains
 
     IF (do_Compare) THEN
        call Compare_XML_to_KVT_item_Repl(AuxCal_SPH%Num_T, kvt_value, &
-            "AuxCal_SPH%Num_T",error_flag,CompareAsInteger=.true.)
+            "AuxCal_SPH%Num_T",error_flag,CompareAsInteger=.true.,&
+            WarnOnly=WarnOnly)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        AuxCal_SPH%Num_T = kvt_value(1:maxlen_IntAus)
@@ -970,25 +1144,27 @@ contains
 
     IF (do_Compare) THEN
        call Compare_XML_to_KVT_item_Repl(AuxCal_SPH%Num_Fd, kvt_value, &
-            "AuxCal_SPH%Num_Fd",error_flag,CompareAsInteger=.true.)
+            "AuxCal_SPH%Num_Fd",error_flag,CompareAsInteger=.true.,&
+            WarnOnly=WarnOnly)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        AuxCal_SPH%Num_Fd = kvt_value(1:maxlen_IntAus)
     END IF
 
-    ! read the Num_FP
-    exp_val_length = len(AuxCal_SPH%Num_FP)
+    ! read the Num_Fp
+    exp_val_length = len(AuxCal_SPH%Num_Fp)
     exp_name       = "NUM_FP"
     call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(AuxCal_SPH%Num_FP, kvt_value, &
-            "AuxCal_SPH%Num_FP",error_flag,CompareAsInteger=.true.)
+       call Compare_XML_to_KVT_item_Repl(AuxCal_SPH%Num_Fp, kvt_value, &
+            "AuxCal_SPH%Num_Fp",error_flag,CompareAsInteger=.true.,&
+            WarnOnly=WarnOnly)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       AuxCal_SPH%Num_FP = kvt_value(1:maxlen_IntAus)
+       AuxCal_SPH%Num_Fp = kvt_value(1:maxlen_IntAus)
     END IF
 
     ! Spare_2: this is a spare value without content
@@ -996,8 +1172,8 @@ contains
     call read_spare_kvt_string(fileunit,exp_val_length,error_flag)
     IF (error_flag .ne. no_error) goto 998
 
-    ! read the P_min
-    exp_val_length = len(AuxCal_SPH%P_min)
+    ! read the P_Min
+    exp_val_length = len(AuxCal_SPH%P_Min)
     exp_name       = "P_MIN"
     exp_phys_unit  = "Pa"
     call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
@@ -1006,15 +1182,16 @@ contains
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(AuxCal_SPH%P_min, kvt_value, &
-            "AuxCal_SPH%P_min",error_flag,CompareAsInteger=.true.)
+       call Compare_XML_to_KVT_item_Repl(AuxCal_SPH%P_Min, kvt_value, &
+            "AuxCal_SPH%P_Min",error_flag,CompareAsInteger=.true.,&
+            WarnOnly=WarnOnly)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       AuxCal_SPH%P_min = kvt_value(1:maxlen_IntAul)
+       AuxCal_SPH%P_Min = kvt_value(1:maxlen_IntAus)
     END IF
 
-    ! read the P_max
-    exp_val_length = len(AuxCal_SPH%P_max)
+    ! read the P_Max
+    exp_val_length = len(AuxCal_SPH%P_Max)
     exp_name       = "P_MAX"
     exp_phys_unit  = "Pa"
     call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
@@ -1023,82 +1200,119 @@ contains
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(AuxCal_SPH%P_max, kvt_value, &
-            "AuxCal_SPH%P_max",error_flag,CompareAsInteger=.true.)
+       call Compare_XML_to_KVT_item_Repl(AuxCal_SPH%P_Max, kvt_value, &
+            "AuxCal_SPH%P_Max",error_flag,CompareAsInteger=.true.,&
+            WarnOnly=WarnOnly)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       AuxCal_SPH%P_max = kvt_value(1:maxlen_IntAul)
+       AuxCal_SPH%P_Max = kvt_value(1:maxlen_IntAus)
     END IF
 
-    ! read the T_min
-    exp_val_length = len(AuxCal_SPH%T_min)
+    ! read the T_Min
+    exp_val_length = len(AuxCal_SPH%T_Min)
     exp_name       = "T_MIN"
     exp_phys_unit  = "10-2K"
+
+if (workaround_kvt_formatting) then
+   call logmsg(log_warn,"WARNING in Read_AuxCal_SPH_from_KVT: "//&
+        "AuxCal_SPH%T_Min has type IntAul and should have a length of 6. "//&
+        "Using a length of 5 for now as workaround...")
+   exp_val_length = 5
+end if
+
     call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,&
          expected_phys_unit=exp_phys_unit, is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(AuxCal_SPH%T_min, kvt_value, &
-            "AuxCal_SPH%T_min",error_flag,CompareAsInteger=.true.)
+       call Compare_XML_to_KVT_item_Repl(AuxCal_SPH%T_Min, kvt_value, &
+            "AuxCal_SPH%T_Min",error_flag,CompareAsInteger=.true.,&
+            WarnOnly=WarnOnly)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       AuxCal_SPH%T_min = kvt_value(1:maxlen_IntAus)
+       AuxCal_SPH%T_Min = kvt_value(1:maxlen_IntAus)
     END IF
 
-    ! read the T_max
-    exp_val_length = len(AuxCal_SPH%T_max)
+    ! read the T_Max
+    exp_val_length = len(AuxCal_SPH%T_Max)
     exp_name       = "T_MAX"
     exp_phys_unit  = "10-2K"
+
+if (workaround_kvt_formatting) then
+   call logmsg(log_warn,"WARNING in Read_AuxCal_SPH_from_KVT: "//&
+        "AuxCal_SPH%T_Max has type IntAul and should have a length of 6. "//&
+        "Using a length of 5 for now as workaround...")
+   exp_val_length = 5
+end if
+
     call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,&
          expected_phys_unit=exp_phys_unit, is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(AuxCal_SPH%T_max, kvt_value, &
-            "AuxCal_SPH%T_max",error_flag,CompareAsInteger=.true.)
+       call Compare_XML_to_KVT_item_Repl(AuxCal_SPH%T_Max, kvt_value, &
+            "AuxCal_SPH%T_Max",error_flag,CompareAsInteger=.true.,&
+            WarnOnly=WarnOnly)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       AuxCal_SPH%T_max = kvt_value(1:maxlen_IntAus)
+       AuxCal_SPH%T_Max = kvt_value(1:maxlen_IntAus)
     END IF
 
     !
-    ! read the fd_min ! Laser_Freq_Offset_Start
-    exp_val_length = len(AuxCal_SPH%fd_min)
+    ! read the Fd_Min ! Laser_Freq_Offset_Start
+    exp_val_length = len(AuxCal_SPH%Fd_Min)
     exp_name       = "FD_MIN"
     exp_phys_unit  = "MHz"
+
+if (workaround_kvt_formatting) then
+   call logmsg(log_warn,"WARNING in Read_AuxCal_SPH_from_KVT: "//&
+        "AuxCal_SPH%FD_Min has type IntAl and should have a length of 11. "//&
+        "Using a length of 4 for now as workaround...")
+   exp_val_length = 4
+end if
+
     call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,&
          expected_phys_unit=exp_phys_unit, is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(AuxCal_SPH%fd_min, kvt_value, &
-                               "AuxCal_SPH%fd_min",&
-                               error_flag,CompareAsReal=.true.)
+       call Compare_XML_to_KVT_item_Repl(AuxCal_SPH%Fd_Min, kvt_value, &
+                               "AuxCal_SPH%Fd_Min",&
+                               error_flag,CompareAsReal=.true.,&
+                               WarnOnly=WarnOnly)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       AuxCal_SPH%fd_min = kvt_value(1:maxlen_FAdo56)
+       AuxCal_SPH%Fd_Min = kvt_value(1:maxlen_IntAl)
     END IF
 
-    ! read the fd_max ! Laser_Freq_Offset_Stop
-    exp_val_length = len(AuxCal_SPH%fd_max)
+    ! read the Fd_Max ! Laser_Freq_Offset_Stop
+    exp_val_length = len(AuxCal_SPH%Fd_Max)
     exp_name       = "FD_MAX"
     exp_phys_unit  = "MHz"
+
+if (workaround_kvt_formatting) then
+   call logmsg(log_warn,"WARNING in Read_AuxCal_SPH_from_KVT: "//&
+        "AuxCal_SPH%FD_Max has type IntAl and should have a length of 11. "//&
+        "Using a length of 4 for now as workaround...")
+   exp_val_length = 4
+end if
+
     call read_kvt_string(fileunit,exp_name,kvt_value,error_flag,&
          expected_value_length=exp_val_length,&
          expected_phys_unit=exp_phys_unit, is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
-       call Compare_XML_to_KVT_item_Repl(AuxCal_SPH%fd_max, kvt_value, &
-                               "AuxCal_SPH%fd_max",&
-                               error_flag,CompareAsReal=.true.)
+       call Compare_XML_to_KVT_item_Repl(AuxCal_SPH%Fd_Max, kvt_value, &
+                               "AuxCal_SPH%Fd_Max",&
+                               error_flag,CompareAsReal=.true.,&
+                               WarnOnly=WarnOnly)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       AuxCal_SPH%fd_max = kvt_value(1:maxlen_FAdo56)
+       AuxCal_SPH%Fd_Max = kvt_value(1:maxlen_IntAl)
     END IF
 
     ! Spare_3: this is a spare value without content
@@ -1106,6 +1320,7 @@ contains
     call read_spare_kvt_string(fileunit,exp_val_length,error_flag)
     IF (error_flag .ne. no_error) goto 998
 
+    !  #[ read CAL_ADS DSD
     IF (.not. associated(AuxCal_SPH%CAL_ADS_DSD)) THEN
        ! allow this, to enable the possibility of reading the dbl file only,
        ! without reading the HDR files.
@@ -1129,10 +1344,41 @@ contains
        call Read_DSD_from_KVT(AuxCal_SPH%CAL_ADS_DSD,fileunit,&
                               AuxCal_DS_Name_CAL_ADS, &
                               AuxCal_DS_Type_CAL_ADS, &
-                              error_flag,Compare)
+                              error_flag,&
+                              Compare=Compare,WarnOnly=WarnOnly)
        IF (error_flag .ne. no_error) goto 998
     END IF
-    
+    !  #]
+    !  #[ read PAR_ADS DSD
+    IF (.not. associated(AuxCal_SPH%PAR_ADS_DSD)) THEN
+       ! allow this, to enable the possibility of reading the dbl file only,
+       ! without reading the HDR files.
+       allocate(AuxCal_SPH%PAR_ADS_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          print *,"Allocation failure in subroutine Read_AuxCal_SPH_from_KVT()"
+          error_flag = error_allocate
+          goto 998
+       END IF
+       call Init_DSD(AuxCal_SPH%PAR_ADS_DSD,error_flag)
+       IF (error_flag .ne. no_error) goto 998
+
+       ! Read the PAR_ADS_DSD without comparing
+       call Read_DSD_from_KVT(AuxCal_SPH%PAR_ADS_DSD,fileunit,&
+                              AuxCal_DS_Name_PAR_ADS, &
+                              AuxCal_DS_Type_PAR_ADS, &
+                              error_flag)
+       IF (error_flag .ne. no_error) goto 998
+    ELSE
+       ! Read the PAR_ADS_DSD and compare if needed
+       call Read_DSD_from_KVT(AuxCal_SPH%PAR_ADS_DSD,fileunit,&
+                              AuxCal_DS_Name_PAR_ADS, &
+                              AuxCal_DS_Type_PAR_ADS, &
+                              error_flag,&
+                              Compare=Compare,WarnOnly=WarnOnly)
+       IF (error_flag .ne. no_error) goto 998
+    END IF
+    !  #]
+    !  #[ read CSR_ADS DSD
     IF (.not. associated(AuxCal_SPH%CSR_ADS_DSD)) THEN
        ! allow this, to enable the possibility of reading the dbl file only,
        ! without reading the HDR files.
@@ -1156,63 +1402,156 @@ contains
        call Read_DSD_from_KVT(AuxCal_SPH%CSR_ADS_DSD,fileunit,&
                               AuxCal_DS_Name_CSR_ADS, &
                               AuxCal_DS_Type_CSR_ADS, &
-                              error_flag,Compare)
+                              error_flag,&
+                              Compare=Compare,WarnOnly=WarnOnly)
        IF (error_flag .ne. no_error) goto 998
     END IF
-    
-    IF (.not. associated(AuxCal_SPH%Met_ADS_DSD)) THEN
+    !  #]
+    !  #[ read ISR_ADS DSD
+    IF (.not. associated(AuxCal_SPH%ISR_ADS_DSD)) THEN
        ! allow this, to enable the possibility of reading the dbl file only,
        ! without reading the HDR files.
-       allocate(AuxCal_SPH%Met_ADS_DSD,STAT=AllocStatus)
+       allocate(AuxCal_SPH%ISR_ADS_DSD,STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
           print *,"Allocation failure in subroutine Read_AuxCal_SPH_from_KVT()"
           error_flag = error_allocate
           goto 998
        END IF
-       call Init_DSD(AuxCal_SPH%Met_ADS_DSD,error_flag)
+       call Init_DSD(AuxCal_SPH%ISR_ADS_DSD,error_flag)
        IF (error_flag .ne. no_error) goto 998
 
-       ! Read the Met_ADS_DSD without comparing
-       call Read_DSD_from_KVT(AuxCal_SPH%Met_ADS_DSD,fileunit,&
-                              AuxCal_DS_Name_Met_ADS, &
-                              AuxCal_DS_Type_Met_ADS, &
+       ! Read the ISR_ADS_DSD without comparing
+       call Read_DSD_from_KVT(AuxCal_SPH%ISR_ADS_DSD,fileunit,&
+                              AuxCal_DS_Name_ISR_ADS, &
+                              AuxCal_DS_Type_ISR_ADS, &
                               error_flag)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       ! Read the Met_ADS_DSD and compare if needed
-       call Read_DSD_from_KVT(AuxCal_SPH%Met_ADS_DSD,fileunit,&
-                              AuxCal_DS_Name_Met_ADS, &
-                              AuxCal_DS_Type_Met_ADS, &
-                              error_flag,Compare)
+       ! Read the ISR_ADS_DSD and compare if needed
+       call Read_DSD_from_KVT(AuxCal_SPH%ISR_ADS_DSD,fileunit,&
+                              AuxCal_DS_Name_ISR_ADS, &
+                              AuxCal_DS_Type_ISR_ADS, &
+                              error_flag,&
+                              Compare=Compare,WarnOnly=WarnOnly)
        IF (error_flag .ne. no_error) goto 998
     END IF
-    
-    IF (.not. associated(AuxCal_SPH%IRC_ADS_DSD)) THEN
+    !  #]
+    !  #[ read MRC_ADS DSD
+    IF (.not. associated(AuxCal_SPH%MRC_ADS_DSD)) THEN
        ! allow this, to enable the possibility of reading the dbl file only,
        ! without reading the HDR files.
-       allocate(AuxCal_SPH%IRC_ADS_DSD,STAT=AllocStatus)
+       allocate(AuxCal_SPH%MRC_ADS_DSD,STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
           print *,"Allocation failure in subroutine Read_AuxCal_SPH_from_KVT()"
           error_flag = error_allocate
           goto 998
        END IF
-       call Init_DSD(AuxCal_SPH%IRC_ADS_DSD,error_flag)
+       call Init_DSD(AuxCal_SPH%MRC_ADS_DSD,error_flag)
        IF (error_flag .ne. no_error) goto 998
 
-       ! Read the CAL_IRC_DSD without comparing
-       call Read_DSD_from_KVT(AuxCal_SPH%IRC_ADS_DSD,fileunit,&
-                              AuxCal_DS_Name_IRC_ADS, &
-                              AuxCal_DS_Type_IRC_ADS, &
+       ! Read the CAL_MRC_DSD without comparing
+       call Read_DSD_from_KVT(AuxCal_SPH%MRC_ADS_DSD,fileunit,&
+                              AuxCal_DS_Name_MRC_ADS, &
+                              AuxCal_DS_Type_MRC_ADS, &
                               error_flag)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       ! Read the IRC_ADS_DSD and compare if needed
-       call Read_DSD_from_KVT(AuxCal_SPH%IRC_ADS_DSD,fileunit,&
-                              AuxCal_DS_Name_IRC_ADS, &
-                              AuxCal_DS_Type_IRC_ADS, &
-                              error_flag,Compare)
+       ! Read the MRC_ADS_DSD and compare if needed
+       call Read_DSD_from_KVT(AuxCal_SPH%MRC_ADS_DSD,fileunit,&
+                              AuxCal_DS_Name_MRC_ADS, &
+                              AuxCal_DS_Type_MRC_ADS, &
+                              error_flag,&
+                              Compare=Compare,WarnOnly=WarnOnly)
        IF (error_flag .ne. no_error) goto 998
     END IF
+    !  #]
+    !  #[ read RRC_ADS DSD
+    IF (.not. associated(AuxCal_SPH%RRC_ADS_DSD)) THEN
+       ! allow this, to enable the possibility of reading the dbl file only,
+       ! without reading the HDR files.
+       allocate(AuxCal_SPH%RRC_ADS_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          print *,"Allocation failure in subroutine Read_AuxCal_SPH_from_KVT()"
+          error_flag = error_allocate
+          goto 998
+       END IF
+       call Init_DSD(AuxCal_SPH%RRC_ADS_DSD,error_flag)
+       IF (error_flag .ne. no_error) goto 998
+
+       ! Read the RRC_ADS_DSD without comparing
+       call Read_DSD_from_KVT(AuxCal_SPH%RRC_ADS_DSD,fileunit,&
+                              AuxCal_DS_Name_RRC_ADS, &
+                              AuxCal_DS_Type_RRC_ADS, &
+                              error_flag)
+       IF (error_flag .ne. no_error) goto 998
+    ELSE
+       ! Read the RRC_ADS_DSD and compare if needed
+       call Read_DSD_from_KVT(AuxCal_SPH%RRC_ADS_DSD,fileunit,&
+                              AuxCal_DS_Name_RRC_ADS, &
+                              AuxCal_DS_Type_RRC_ADS, &
+                              error_flag,&
+                              Compare=Compare,WarnOnly=WarnOnly)
+       IF (error_flag .ne. no_error) goto 998
+    END IF
+    !  #]
+    !  #[ read MT1_ADS DSD
+    IF (.not. associated(AuxCal_SPH%MT1_ADS_DSD)) THEN
+       ! allow this, to enable the possibility of reading the dbl file only,
+       ! without reading the HDR files.
+       allocate(AuxCal_SPH%MT1_ADS_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          print *,"Allocation failure in subroutine Read_AuxCal_SPH_from_KVT()"
+          error_flag = error_allocate
+          goto 998
+       END IF
+       call Init_DSD(AuxCal_SPH%MT1_ADS_DSD,error_flag)
+       IF (error_flag .ne. no_error) goto 998
+
+       ! Read the CAL_MT1_DSD without comparing
+       call Read_DSD_from_KVT(AuxCal_SPH%MT1_ADS_DSD,fileunit,&
+                              AuxCal_DS_Name_MT1_ADS, &
+                              AuxCal_DS_Type_MT1_ADS, &
+                              error_flag)
+       IF (error_flag .ne. no_error) goto 998
+    ELSE
+       ! Read the MT1_ADS_DSD and compare if needed
+       call Read_DSD_from_KVT(AuxCal_SPH%MT1_ADS_DSD,fileunit,&
+                              AuxCal_DS_Name_MT1_ADS, &
+                              AuxCal_DS_Type_MT1_ADS, &
+                              error_flag,&
+                              Compare=Compare,WarnOnly=WarnOnly)
+       IF (error_flag .ne. no_error) goto 998
+    END IF
+    !  #]
+    !  #[ read MT2_ADS DSD
+    IF (.not. associated(AuxCal_SPH%MT2_ADS_DSD)) THEN
+       ! allow this, to enable the possibility of reading the dbl file only,
+       ! without reading the HDR files.
+       allocate(AuxCal_SPH%MT2_ADS_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          print *,"Allocation failure in subroutine Read_AuxCal_SPH_from_KVT()"
+          error_flag = error_allocate
+          goto 998
+       END IF
+       call Init_DSD(AuxCal_SPH%MT2_ADS_DSD,error_flag)
+       IF (error_flag .ne. no_error) goto 998
+
+       ! Read the CAL_MT2_DSD without comparing
+       call Read_DSD_from_KVT(AuxCal_SPH%MT2_ADS_DSD,fileunit,&
+                              AuxCal_DS_Name_MT2_ADS, &
+                              AuxCal_DS_Type_MT2_ADS, &
+                              error_flag)
+       IF (error_flag .ne. no_error) goto 998
+    ELSE
+       ! Read the MT2_ADS_DSD and compare if needed
+       call Read_DSD_from_KVT(AuxCal_SPH%MT2_ADS_DSD,fileunit,&
+                              AuxCal_DS_Name_MT2_ADS, &
+                              AuxCal_DS_Type_MT2_ADS, &
+                              error_flag,&
+                              Compare=Compare,WarnOnly=WarnOnly)
+       IF (error_flag .ne. no_error) goto 998
+    END IF
+    !  #]
 
     !------------------------------
     ! done
@@ -1239,19 +1578,38 @@ contains
              len("Num_P")          + 1 + maxlen_IntAus                  + 1 + &
              len("Num_T")          + 1 + maxlen_IntAus                  + 1 + &
              len("Num_Fd")         + 1 + maxlen_IntAus                  + 1 + &
-             len("Num_FP")         + 1 + maxlen_IntAus                  + 1 + &
+             len("Num_Fp")         + 1 + maxlen_IntAus                  + 1 + &
              40+1+& ! spare_2
-             len("P_min")          + 1 + maxlen_IntAul + len("<Pa>")    + 1 + &
-             len("P_max")          + 1 + maxlen_IntAul + len("<Pa>")    + 1 + &
-             len("T_min")          + 1 + maxlen_IntAus + len("<10-2K>") + 1 + &
-             len("T_max")          + 1 + maxlen_IntAus + len("<10-2K>") + 1,  &
+             len("P_Min")          + 1 + maxlen_IntAus + len("<Pa>")    + 1 + &
+             len("P_Max")          + 1 + maxlen_IntAus + len("<Pa>")    + 1,  &
              IntAl)
+    if (workaround_kvt_formatting) then
+       KVT_bytesize = KVT_bytesize + &
+         int(len("T_Min")          + 1 + 5             + len("<10-2K>") + 1 + &
+             len("T_Max")          + 1 + 5             + len("<10-2K>") + 1,  &
+             IntAl)
+    else
+       KVT_bytesize = KVT_bytesize + &
+         int(len("T_Min")          + 1 + maxlen_IntAus + len("<10-2K>") + 1 + &
+             len("T_Max")          + 1 + maxlen_IntAus + len("<10-2K>") + 1,  &
+             IntAl)
+    end if
     !
+    if (workaround_kvt_formatting) then
+       KVT_bytesize = KVT_bytesize + &
+         int(len("Fd_Min")         + 1 + 4             + len("<MHz>") + 1 + &
+             len("Fd_Max")         + 1 + 4             + len("<MHz>") + 1,  &
+             IntAl)
+    else
+       KVT_bytesize = KVT_bytesize + &
+         int(len("Fd_Min")         + 1 + maxlen_IntAl  + len("<MHz>") + 1 + &
+             len("Fd_Max")         + 1 + maxlen_IntAl  + len("<MHz>") + 1,  &
+             IntAl)
+    end if
+
     KVT_bytesize = KVT_bytesize + &
-         int(len("fd_min")         + 1 + maxlen_FAdo56 + len("<MHz>") + 1 + &
-             len("fd_max")         + 1 + maxlen_FAdo56 + len("<MHz>") + 1 + &
-             40+1+& ! spare_3
-             4 * GetByteSize_DSD_KVT(), &
+         int(40+1+& ! spare_3
+             8 * GetByteSize_DSD_KVT(), &
              IntAl)
 
   end function GetByteSize_AuxCal_SPH_KVT

@@ -420,6 +420,17 @@ static drhook_watch_t *watch = NULL;
 static drhook_watch_t *last_watch = NULL;
 static int watch_count = 0; /* No. of *active* watch points */
 
+#if !defined(NCALLSTACK)
+#ifdef SINGLE
+/* > 0 : USE call stack approach : needed for single precision version */
+#define NCALLSTACK 64
+#else
+/* == 0 : do NOT use call stack approach : usually for double precision version */
+#define NCALLSTACK  0
+#endif
+#endif
+static int cstklen = NCALLSTACK;
+
 #define HASHSIZE(n) ((unsigned int)1<<(n))
 #define HASHMASK(n) (HASHSIZE(n)-1)
 
@@ -483,6 +494,85 @@ calloc_drhook(size_t nmemb, size_t size)
 /*--- free_drhook ---*/
 
 #define free_drhook(x) { if (x) { free(x); x = NULL; } }
+
+/*--- callstack ---*/
+
+/* Note: For single precision calls -- small performance penalty */
+
+typedef struct callstack_t {
+  drhook_key_t **keyptr;
+  unsigned int next;
+  unsigned int maxdepth;
+} callstack_t;
+
+static callstack_t **cstk = NULL;
+
+static drhook_key_t *callstack(int tid, void *key, drhook_key_t *keyptr)
+{
+  /* Single routine -- two usages:
+
+     (1) Upon c_drhook_start_() we call:
+
+         (void) callstack(tid, key, u.keyptr);
+	 - store keyptr into thread specific call stack
+	 - fill *key up to 4-bytes index stating the position in the aforementioned call stack
+
+     (2) Upon c_drhook_end_() we call:
+
+         u.keyptr = callstack(tid, (void *)key, NULL);
+	 - pass 4-byte index in
+         - obtain keyptr from call stack
+	 - decrement call stack
+
+  */
+
+  static const unsigned int inc = 64;
+  unsigned int idx, *Index = key;
+  callstack_t *c = cstk[tid-1];
+  if (keyptr) {
+    if (!c) {
+      cstk[tid-1] = c = calloc_drhook(1, sizeof(*c));
+      c->keyptr = (drhook_key_t **) calloc_drhook(cstklen, sizeof(drhook_key_t *));
+      c->next = 0;
+      c->maxdepth = cstklen;
+    }
+    idx = (c->next)++;
+    if (idx >= c->maxdepth) {
+      drhook_key_t **kptr;
+      unsigned int maxdepth = idx + inc;
+      fprintf(stderr,
+	      "callstack[%s:%d pid=%d tid=%d]: "
+	      "Call stack index %u out of range [0,%u) : extending the range to [0,%u) for this thread\n",
+	      __FILE__,__LINE__,(int)pid,tid,idx,c->maxdepth,maxdepth);
+      kptr = (drhook_key_t **) calloc_drhook(maxdepth, sizeof(drhook_key_t *));
+      memcpy(kptr,c->keyptr,c->maxdepth * sizeof(drhook_key_t *));
+      free_drhook(c->keyptr);
+      c->keyptr = kptr;
+      c->maxdepth = maxdepth;
+    }
+    if (idx >= c->maxdepth) {
+      fprintf(stderr,
+	      "callstack[%s:%d pid=%d tid=%d]: "
+	      "Call stack index %u still out of range [0,%u). Aborting ...\n",
+	      __FILE__,__LINE__,(int)pid,tid,idx,c->maxdepth);
+      RAISE(SIGABRT);
+    }
+    c->keyptr[idx] = keyptr;
+    *Index = idx;
+  }
+  else {
+    idx = --(c->next);
+    if (idx != *Index) {
+      fprintf(stderr,
+	      "callstack[%s:%d pid=%d tid=%d]: "
+	      "Invalid index to call stack %u : out of range [0,%u). Expecting the exact value of %u\n",
+	      __FILE__,__LINE__,(int)pid,tid,idx,c->maxdepth,*Index);
+      RAISE(SIGABRT);
+    }
+    keyptr = c->keyptr[idx];
+  }
+  return keyptr;
+}
 
 /*--- strdup_drhook ---*/
 
@@ -949,8 +1039,8 @@ static void gdb__sigdump(int sig SIG_EXTRA_ARGS)
   sl->ignore_atexit = ignore_flag;\
   flptrap(x);\
   { \
-    const char *fmt = "%s(%s=%d): New handler installed at %p; old preserved at %p\n"; \
-    fprintf(stderr,fmt,\
+    const char *fmt = "[%s-l%d] %s(%s=%d): New handler installed at %p; old preserved at %p\n"; \
+    fprintf(stderr,fmt, __FILE__, __LINE__, \
             "signal_harakiri", sl->name, x, \
             sl->new.sa_handler, \
             sl->old.sa_handler);\
@@ -981,8 +1071,8 @@ signal_gencore(int sig SIG_EXTRA_ARGS)
 	  r.rlim_cur = r.rlim_max;
 	  if (DRH_SETRLIMIT(RLIMIT_CORE, &r) == 0) {
 	    int tid = get_thread_id_();
-	    fprintf(stderr,"signal_gencore(sig=%d): pid#%d, tid#%d : Calling abort() ...\n",
-		    sig, pid, tid);
+	    fprintf(stderr,"[%s-l%d] signal_gencore(sig=%d): pid#%d, tid#%d : Calling abort() ...\n",
+		    __FILE__,__LINE__,sig, pid, tid);
 	    linux_trbk_();
 	    abort(); /* Dump core, too */
 	  }
@@ -1005,10 +1095,16 @@ signal_harakiri(int sig SIG_EXTRA_ARGS)
 static void 
 signal_drhook(int sig SIG_EXTRA_ARGS)
 {
+  int nsigs;
   /* signal(sig, SIG_IGN); */
   if (signals_set && sig >= 1 && sig <= NSIG) { 
     /* Signal catching */
-    int nsigs = (++signal_handler_called); /* A tiny chance for a race condition between threads */
+#ifdef _OPENMP
+#pragma omp critical
+    nsigs = (++signal_handler_called);
+#else
+    nsigs = (++signal_handler_called); /* A tiny chance for a race condition between threads */
+#endif
     drhook_sig_t *sl = &siglist[sig];
     drhook_sigfunc_t u;
     sigset_t newmask, oldmask;
@@ -1027,6 +1123,10 @@ signal_drhook(int sig SIG_EXTRA_ARGS)
       
     /* if (sig != SIGTERM) signal(SIGTERM, SIG_DFL); */  /* Let the default SIGTERM to occur */
 
+#ifdef _OPENMP
+    max_threads = (int) omp_get_num_threads();
+#endif
+    tid = get_thread_id_();
     if (nsigs == 1) {
       /*---- First call to signal handler: call alarm(10), tracebacks,  exit ------*/
       
@@ -1059,7 +1159,7 @@ signal_drhook(int sig SIG_EXTRA_ARGS)
 
     /*----- 2nd (and subsequent) calls to signal handler: spin 20 sec,  _exit ---------*/
     if (nsigs > 1) {
-      if (nsigs < max_threads) {
+      if (nsigs <= max_threads) {
 	double tt, ttt=0;
 	int is;
 	tt=WALLTIME();
@@ -1113,13 +1213,22 @@ signal_drhook(int sig SIG_EXTRA_ARGS)
       fflush(NULL);
       c_drhook_print_(&ftnunitno, &tid, &print_option, &level);
       fflush(NULL);
-      fprintf(stderr,"tid#%d starting sigdump traceback, time =%8.2f\n",tid,WALLTIME());
-      fflush(NULL);
 #ifdef RS6K
       xl__sigdump(sig SIG_PASS_EXTRA_ARGS); /* Can't use xl__trce(...), since it also stops */
 #endif
-#ifdef INTEL
+/* To make it less likely that another thread generates a signal while we are
+   doing a traceback lets wait a while (seems to fix problems of the traceback
+   terminating abnormally. Probably a better way of doing this involving holding
+   off signals but sigprocmask is not safe in multithreaded code -  P Towers Dec 10 2012 
+   This was originally an issue with the Intel compiler but may be of benefit for other
+   compilers. Cannot see it doing harm - P Towers Aug 29 2013 */ 
+      sleep(tid);
+#ifdef __INTEL_COMPILER
       intel_trbk_(); /* from ../utilities/gentrbk.F90 */
+#else
+  #if (defined(LINUX) || defined(SUN4)) && !defined(XT3) && !defined(XD1) && !defined(_CRAYC)
+        gdb__sigdump(sig SIG_PASS_EXTRA_ARGS);
+  #endif
 #endif
 #if defined(NECSX)
       necsx_trbk_("signal_drhook",13); /* from ../utilities/gentrbk.F90 */
@@ -1129,43 +1238,46 @@ signal_drhook(int sig SIG_EXTRA_ARGS)
       _TraceCalls(sigcontextptr); /* Need VPP's libmp.a by Pierre Lagier */
 #endif
 #endif
-#if (defined(LINUX) || defined(SUN4)) && !defined(XT3) && !defined(XD1)
-      gdb__sigdump(sig SIG_PASS_EXTRA_ARGS);
-#endif
       fflush(NULL);
-      fprintf(stderr,"Done tracebacks, calling exit with sig=%d, time =%8.2f\n",sig,WALLTIME());
+      fprintf(stderr, "[%s-l%d] done with tracebacks for sig=%d, time =%8.2f\n", __FILE__, __LINE__, sig,WALLTIME());
       fflush(NULL);
-      if (sig != SIGABRT && sig != SIGTERM) ABOR1("Dr.Hook calls ABOR1 ...");
-      _exit(1);
     }
+
     /* sigprocmask(SIG_SETMASK, &oldmask, 0); */
     /* End critical region : the original signal state restored */
 
 #if 1
-    /*-------------- Following code currently redundant---------------*/
     if (opt_propagate_signals &&
 	sl->old.sa_handler != SIG_DFL && 
 	sl->old.sa_handler != SIG_IGN && 
 	sl->old.sa_handler != u.func1args) {
-      /*
+
       fprintf(stderr,
 	      ">>%s(at %p): Calling previous signal handler in chain at %p (if possible)\n",
 	      "signal_drhook",signal_drhook,sl->old.sa_handler); 
       u.func1args = sl->old.sa_handler;
       u.func3args(sig SIG_PASS_EXTRA_ARGS);
-      */
-      fprintf(stderr,
-              ">>%s(at %p): Do not call previous signal handler in chain at %p\n",
-              "signal_drhook",signal_drhook,sl->old.sa_handler);
     }
+		else
+		{
+      fprintf(stderr,
+              ">>%s(at %p): configured to not call previous signal handler in chain at %p\n",
+              "signal_drhook",signal_drhook,sl->old.sa_handler);
+		}
+
+
+#endif
+
     /* Make sure that the process really exits now */
-    fprintf(stderr,
-	    "[myproc#%d,tid#%d,pid#%d,signal#%d(%s)]: Error exit due to this signal\n",
+    fprintf(stderr, "[%s-l%d] [myproc#%d,tid#%d,pid#%d,signal#%d(%s)]: Error exit due to this signal\n",
+            __FILE__, __LINE__,
 	    myproc,tid,pid,sig,sl->name);
+
+    if (sig != SIGABRT && sig != SIGTERM) ABOR1("Dr.Hook calls ABOR1 ...");
+
     fflush(NULL);
     _exit(1);
-    /*---------------- End of redundant code---------------------*/
-#endif
+
 
   }
   else {
@@ -1175,16 +1287,18 @@ signal_drhook(int sig SIG_EXTRA_ARGS)
 #ifdef RS6K
     xl__sigdump(sig SIG_PASS_EXTRA_ARGS);
 #endif
-#ifdef INTEL
+#ifdef __INTEL
     intel_trbk_(); /* from ../utilities/gentrbk.F90 */
+#else
+  #if (defined(LINUX) || defined(SUN4)) && !defined(XT3) && !defined(XD1) && !defined(_CRAYC)
+    gdb__sigdump(sig SIG_PASS_EXTRA_ARGS);
+  #endif
+
 #endif
 #ifdef VPP
 #if defined(SA_SIGINFO) && SA_SIGINFO > 0
     _TraceCalls(sigcontextptr); /* Need VPP's libmp.a by Pierre Lagier */
 #endif
-#endif
-#if (defined(LINUX) || defined(SUN4)) && !defined(XT3) && !defined(XD1)
-    gdb__sigdump(sig SIG_PASS_EXTRA_ARGS);
 #endif
     fflush(NULL);
     _exit(1);
@@ -1494,6 +1608,14 @@ process_options()
     hashsize = HASHSIZE(nhash);
     hashmask = HASHMASK(nhash);
     if (fp) fprintf(fp,">>>process_options(): DR_HOOK_HASHBITS=%d\n",nhash);
+  }
+
+  env = getenv("DR_HOOK_NCALLSTACK");
+  if (env) {
+    int value = atoi(env);
+    if (value < 1) value = NCALLSTACK;
+    cstklen = value;
+    if (fp) fprintf(fp,">>>process_options(): DR_HOOK_NCALLSTACK=%d\n",cstklen);
   }
 
   env = getenv("DR_HOOK_GENCORE");
@@ -1925,7 +2047,7 @@ putkey(int tid, drhook_key_t *keyptr, const char *name, int name_len,
 static void
 init_drhook(int ntids)
 {
-  if (numthreads == 0 || !keydata || !calltree || !keyself || !overhead || !curkeyptr) {
+  if (numthreads == 0 || !keydata || !calltree || !keyself || !overhead || !curkeyptr || !cstk) {
     int j;
     if (pid == -1) { /* Ensure that just called once */
       {
@@ -1989,6 +2111,9 @@ init_drhook(int ntids)
       for (j=0; j<ntids; j++) {
 	keydata[j] = calloc_drhook(hashsize, sizeof(drhook_key_t));
       }
+    }
+    if (!cstk) {
+      cstk = calloc_drhook(ntids, sizeof(**cstk));
     }
     if (!calltree) {
       calltree = malloc_drhook(sizeof(**calltree) * ntids);
@@ -2534,7 +2659,14 @@ c_drhook_start_(const char *name,
 		      callpath, callpath_len, &free_callpath);
     if (free_callpath) free_drhook(callpath);
   }
-  *key = u.d;
+  if (cstklen == 0) {
+    /* Double precision */
+    *key = u.d;
+  }
+  else {
+    /* Single precision : The variable "*key" is treated like max 4-byte entity -- "an index" */
+    (void) callstack(*thread_id, key, u.keyptr);
+  }
   ITSELF_1;
   if (opt_calltrace) {      
     coml_set_lockid_(&DRHOOK_lock);
@@ -2594,7 +2726,14 @@ c_drhook_end_(const char *name,
   TIMERS;
   equivalence_t u;
   ITSELF_0;
-  u.d = *key;
+  if (cstklen == 0) {
+    /* Double precision */
+    u.d = *key;
+  }
+  else {
+    /* Single precision : The variable "*key" is treated like max 4-byte entity -- "an index" */
+    u.keyptr = callstack(*thread_id, (void *)key, NULL);
+  }
   /*
   if (opt_calltrace) {
     coml_set_lockid_(&DRHOOK_lock);
@@ -2912,12 +3051,26 @@ c_drhook_print_(const int *ftnunitno,
 		int *level
 		)
 {
+  static int first_time = 0;
   int tid = (thread_id && (*thread_id >= 1) && (*thread_id <= numthreads))
     ? *thread_id : get_thread_id_();
+  int mytid = get_thread_id_();
   if (ftnunitno && keydata && calltree) {
     char line[4096];
     int abs_print_option = ABS(*print_option);
     int j;
+
+  /* Mod to call traceback and continue if called with level=99 */
+      if(*level == 99) {
+        *level=0;
+      }
+      else {
+        if(*print_option == 2) {
+          if(first_time == 1) return;
+          first_time = 1;
+        }
+      }
+  /* end of Mod  */
 
     if (*print_option == 1) { /* raw call counts */
       for (j=0; j<hashsize; j++) {
@@ -2973,10 +3126,11 @@ c_drhook_print_(const int *ftnunitno,
       }
 
       if (tid > 1) {
-	if (*print_option == 2) { 
+	if (*print_option == 2) {
 	  /* I'm not a master thread, but my master has the beginning of the calltree */
 	  int initlev = 0;
 	  const int master = 1;
+          first_time = 0;
 	  c_drhook_print_(ftnunitno, &master, print_option, &initlev);
 	  *level += initlev;
 	}
@@ -3028,6 +3182,12 @@ c_drhook_print_(const int *ftnunitno,
 	  (*level)++;
 	  for (j=0; j<(*level); j++) *s++ = ' ';
 	  if (*print_option == 2) {
+            if(mytid != tid) { /* We are printing the master call tree as far as >OMP*/
+              if(strncmp(">OMP",keyptr->name,4) == 0) {
+                (*level)--;
+                return;
+              }
+            }
 	    sprintf(s,"%s ",keyptr->name);
 	    s += strlen(s);
 	  }
@@ -4251,6 +4411,10 @@ mip_count(const drhook_key_t *keyptr)
 /* #include <malloc.h> */
 #include <stdlib.h>
 #include <signal.h>
+
+#ifdef _OPENMP
+#include <omp.h>
+#endif
 
 #define FORTRAN_CALL
 

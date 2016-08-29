@@ -52,9 +52,9 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMANCS  , ONLY : RMDI
 USE YOMOERR  , ONLY : OEWIND   ,OETEMP   ,OEHEIG
-USE YOMVNMB  , ONLY : NVNUMB
 USE YOMCOCTP , ONLY : NTEMP    ,NPILOT
 USE YOMERR   , ONLY : LHEAREAD
+USE VARNO_MODULE, ONLY : VARNO
 USE YOMLUN   , ONLY : NULOUT
 
 IMPLICIT NONE
@@ -122,10 +122,10 @@ ZLONA34  = -20._JPRB
 !        1.       WIND ERRORS
 !                 -----------
 
-IF(KVAR == NVNUMB( 1).OR.&
-   & KVAR == NVNUMB( 2).OR.&
-   & KVAR == NVNUMB(56).OR.&
-   & KVAR == NVNUMB(57)    ) THEN  
+IF(KVAR == VARNO%U.OR.&
+   & KVAR == VARNO%V.OR.&
+   & KVAR == VARNO%U10M.OR.&
+   & KVAR == VARNO%V10M    ) THEN  
 
 !*          1.1   INTERPOLATE WIND ERRORS
 
@@ -136,7 +136,7 @@ IF(KVAR == NVNUMB( 1).OR.&
 !        2.       HEIGHT ERRORS
 !                 -------------
 
-ELSEIF(KVAR == NVNUMB( 3))                       THEN
+ELSEIF(KVAR == VARNO%Z)                       THEN
 
 !*          2.1   FIND OUT AREA
 
@@ -206,7 +206,7 @@ ELSEIF(KVAR == NVNUMB( 3))                       THEN
 !        3.       TEMPERATURE ERRORS
 !                 ------------------
 
-ELSEIF(KVAR == NVNUMB( 8).OR.KVAR == NVNUMB(10)    )                    THEN
+ELSEIF(KVAR == VARNO%T.OR.KVAR == VARNO%T2M    )                    THEN
 
 !*          3.2   INTERPOLATE TEMPERATURE ERRORS
 

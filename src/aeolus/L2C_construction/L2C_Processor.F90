@@ -25,14 +25,24 @@ program L2C_processor
   !  19-Apr-2012 J. de Kloe    adapt to changed L2BC_SPH definition
   !  04-May-2012 J. de Kloe    bugfix in optional arguments of ReadL2BCfile
   !  10-May-2012 J. de Kloe    adapt to changed interfaces
-  !
   !  17-May-2012 M. Rennie     make it a working L2C_processor via interfacing 
   !                            to ODB-2 file
   !  31-May-2012 M. Rennie     put ODB-2 in wrapper module    
   !  14-Nov-2012 J. de Kloe    remove unused use imports
   !                            and make some integer conversions explicit
-  !  6-Dec-2012 M. Rennie      Ensure that L2B file number is matched to value in ODB
-  !                            and fill in some fields left empty
+  !  06-Dec-2012 M. Rennie     Ensure that L2B file number is matched to value
+  !                            in ODB and fill in some fields left empty
+  !  27-Feb-2014 J. de Kloe    adapt to changes in DirectBinary module
+  !  12-Mar-2014 M. Rennie     Fill in L2B_?_Obs_QC_Flags, so can tell
+  !                            whether L2B ob was used in data assimilation
+  !  13-May-2014 J. de Kloe    use  Ref_Doc_L2BC from aeolusconstants.F90
+  !  03-Oct-2014 M. Rennie     Ensure that final_error is OK for IntAus
+  !  04-Nov-2014 J. de Kloe    adapt to new baseline field in mph
+  !  06-Nov-2014 M. Rennie     Put logging to WARNING level
+  !  13-Nov-2014 M. Rennie     Default log mode for Dummy, some tidying
+  !  25-Nov-2014 M. Rennie     Fill in SPH properly for L2C
+  !  05-mar-2015 J. de Kloe    add a missing catch_error call
+  !
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -51,27 +61,29 @@ program L2C_processor
   !USE L2BC_Sph, only: AsciiWrite_L2BC_SPH
   USE DataSetDescriptor, only: get_nr_of_dataset_records
   USE FixedHeader, only: file_type_L2C_N, Fill_FH_items, Print_FH
-  USE MainProductHeader, only: Fill_MPH_items, Print_MPH
-  USE ReadL2BCdata, only: InitReadL2BCfileModule, ReadL2BCfile, &
-                          CloseReadL2BCfileModule
+  USE MainProductHeader, only: Fill_MPH_items, Print_MPH, maxlen_Baseline
+  USE ReadL2BCdata, only: InitReadL2BCfileModule, ReadL2BCfile
   USE WriteL2BCdata, only: InitWriteL2BCfileModule, WriteL2BCfile
   USE StringTools, only: Split_path_and_filename
   USE ErrorHandler, only: no_error, error_cmdline_options, &
                           error_allocate, error_writing_file, &
                           error_reading_file
   USE Logging, only: logmsg, catch_error, program_abort, &
-                     log_error, log_progress
+                     log_error, log_progress, Init_Logging, &
+                     log_warn,log_info
   ! log_warn, log_info, log_debug
 
 
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
   USE EE_CFI_Datatypes, only: IntAs, IntAuc, IntAus, IntAl, IntAul, IntAd, &
                               DateTimeType, Convert_XML_to_Num_DateTime, &
-                              Convert_KVT_to_Num_DateTime
+                              Convert_KVT_to_Num_DateTime, maxval_IntAus
   USE LunManager, only: get_lun, free_lun !, fileunit_stdout
-  USE AeolusConstants, only: software_version,Mie_Channel, &
-                             Rayleigh_Channel ! N_range_gates, 
+  USE AeolusConstants, only: software_version, Ref_Doc_L2BC, &
+                             Mie_Channel, Rayleigh_Channel ! N_range_gates, 
   USE Numerics, only: r8_
+  USE L2B_parameters, only: Obs_Type_cloudy_returns, Obs_Type_clear_returns
+                          ! not used: Obs_Type_undefined, 
 
   ! ODB-2 wrapper module
   USE odb2_module, only: ODB2_type,ODB2_read_setup, ODB2_read_row, &
@@ -86,6 +98,15 @@ program L2C_processor
   integer             :: Num_Rayleigh_Winds
   integer             :: iwind
   integer             :: file_number_in
+  integer(IntAul)     :: Num_Valid_Clear_Winds_L2C_Mie
+  integer(IntAul)     :: Num_Valid_Clear_Winds_L2C_Ray
+  integer(IntAul)     :: Num_Valid_Cloud_Winds_L2C_Mie
+  integer(IntAul)     :: Num_Valid_Cloud_Winds_L2C_Ray
+  integer(IntAul)     :: Num_Invalid_Clear_Winds_L2C_Mie
+  integer(IntAul)     :: Num_Invalid_Clear_Winds_L2C_Ray
+  integer(IntAul)     :: Num_Invalid_Cloud_Winds_L2C_Mie
+  integer(IntAul)     :: Num_Invalid_Cloud_Winds_L2C_Ray
+
   character(len=256)  :: L2B_Path_and_FileName ! without extension
   character(len=256)  :: L2B_FileName          ! without extension
   character(len=256)  :: Path
@@ -108,6 +129,7 @@ program L2C_processor
   character(len=256) :: exe_path
   character(len=256) :: arg0
   logical            :: dummy_mode
+  character(len=maxlen_Baseline) :: Baseline
 
   !-----------------------
   ! ODB-2 declarations
@@ -118,13 +140,13 @@ program L2C_processor
   integer            :: obstype, new_retrtype, channel_type
   integer            :: file_number, wind_id_odb
 
-
   !  #]
   !  #[ program code
 
   !  #[ initialisations
   error_flag = no_error
-
+  baseline = '0001'
+  
   ! init the datastructure
   ! note: allocation is done inside ReadL2BCfile
   ! so no need to call Allocate_L2BC_BRC_DataStructure here
@@ -151,9 +173,16 @@ program L2C_processor
 
     call getarg_aeolus(1,L2B_Path_and_FileName)
     call Split_path_and_filename(L2B_Path_and_FileName,Path,L2B_FileName)
-    print *,"L2B_Path_and_FileName = ",trim(L2B_Path_and_FileName)
-    print *,"Path                  = ",trim(Path)
-    print *,"L2B_FileName          = ",trim(L2B_FileName)
+
+    call logmsg(log_info,"L2B_Path_and_FileName = "//trim(L2B_Path_and_FileName))
+    call logmsg(log_info,"Path                  = "//trim(Path))
+    call logmsg(log_info,"L2B_FileName          = "//trim(L2B_FileName))    
+
+    !stick to defaults in dummy mode
+    !call Init_Logging("INFO","NOOP",error_flag)
+    !call catch_error(error_flag,"Init_Logging")
+
+    call logmsg(log_progress,"Running L2C processor in Dummy mode")
 
   ELSE IF (executable_name == "L2C_Processor") THEN
     IF (nr_of_arguments /= 2) THEN
@@ -164,13 +193,20 @@ program L2C_processor
     ! first argument is filename
     call getarg_aeolus(1,L2B_Path_and_FileName)
     call Split_path_and_filename(L2B_Path_and_FileName,Path,L2B_FileName)
-    print *,"L2B_Path_and_FileName = ",trim(L2B_Path_and_FileName)
-    print *,"Path                  = ",trim(Path)
-    print *,"L2B_FileName          = ",trim(L2B_FileName)
+
+    call logmsg(log_info,"L2B_Path_and_FileName = "//trim(L2B_Path_and_FileName))
+    call logmsg(log_info,"Path                  = "//trim(Path))
+    call logmsg(log_info,"L2B_FileName          = "//trim(L2B_FileName))
 
     ! get the file number, 2nd argument
     call getarg_aeolus(2,txt_count)
     read(txt_count,"(i6)",err=998) file_number_in
+
+    ! avoid lots of output in operational processor
+    call Init_Logging("PROGRESS","NOOP",error_flag)
+    call catch_error(error_flag,"Init_Logging")
+
+    call logmsg(log_progress,"Running L2C processor in operational mode")
 
   ELSE
     print *,"Please don't rename this tool, since it uses its name"
@@ -208,13 +244,12 @@ program L2C_processor
   ! 1= lat@hdr, 2= lon@hdr, 3= retrtype@hdr, 4= hlos_ob_err@aeolus_l2c, 5= hlos_fg@aeolus_l2c, 
   ! 6= u_fg@aeolus_l2c, 7= u_fg_err@aeolus_l2c, 8= v_fg@aeolus_l2c,9= v_fg_err@aeolus_l2c,
   ! 10= hlos_fg_err@aeolus_l2c,11= hlos_an@aeolus_l2c, 12= hlos_an_err@aeolus_l2c, 
-  ! 13= u_an@aeolus_l2c, 14= v_an@aeolus_l2c, 15 = final_obs_error@errstat
+  ! 13= u_an@aeolus_l2c, 14= v_an@aeolus_l2c, 15 = final_obs_error@errstat, 16 = datum_status@body
 
   !  #] end set-up of ODB-2 reading
   !  #[ reading L2B file and add dummy L2C datasets
 
-  call InitReadL2BCfileModule(standalone_version=.true.,&
-                              error_flag=error_flag)
+  call InitReadL2BCfileModule(error_flag=error_flag)
   call catch_error(error_flag, "InitReadL2BCfileModule")
 
   ! read the headers only, to retrieve the nr of BRC's in this file
@@ -247,8 +282,14 @@ program L2C_processor
   Num_Mie_Winds      = size(L2BC%Mie_Wind_MDS)
   Num_Rayleigh_Winds = size(L2BC%Rayleigh_Wind_MDS)
 
-  print *,"Num_Mie_Winds      = ",Num_Mie_Winds
-  print *,"Num_Rayleigh_Winds = ",Num_Rayleigh_Winds
+  write(str_cntr,"(i6)",err=999) Num_Mie_Winds
+  call logmsg(log_info,&
+                 "Num_Mie_Winds = "//&
+                 trim(adjustl(str_cntr))) 
+  write(str_cntr,"(i6)",err=999) Num_Rayleigh_Winds
+  call logmsg(log_info,&
+                 "Num_Rayleigh_Winds = "//&
+                 trim(adjustl(str_cntr)))
 
   allocate(L2BC%Mie_Assim_PCD_ADS(Num_Mie_Winds), &
            L2BC%Rayleigh_Assim_PCD_ADS(Num_Rayleigh_Winds), &
@@ -264,30 +305,34 @@ program L2C_processor
   ! initialise the L2C Mie datasets
   wind_loop1: DO iwind=1,Num_Mie_Winds
      !  #[ loop
-     write(str_cntr,"(i6)",err=999) iwind
 
      call Init_L2C_Mie_AssimPCD_ADS(L2BC%Mie_Assim_PCD_ADS(iwind))
      call Init_L2C_MieVec_MDS(L2BC%Mie_VecWind_MDS(iwind))
 
-     call logmsg(log_progress,&
-                 "Successfully added dummy L2C Mie DSRs for wind: "//&
-                 trim(adjustl(str_cntr)))
      !  #]
   END DO wind_loop1
+
+  write(str_cntr,"(i6)",err=999) Num_Mie_Winds
+  call logmsg(log_progress,&
+              "Successfully added L2C Mie DSRs for all winds, count: "//&
+               trim(adjustl(str_cntr)))
+
+
 
   ! initialise the L2C Rayleigh datasets
   wind_loop2: DO iwind=1,Num_Rayleigh_Winds
      !  #[ loop
-     write(str_cntr,"(i6)",err=999) iwind
 
      call Init_L2C_Rayleigh_AssimPCD_ADS(L2BC%Rayleigh_Assim_PCD_ADS(iwind))
      call Init_L2C_RayleighVec_MDS(L2BC%Rayleigh_VecWind_MDS(iwind))
 
-     call logmsg(log_progress,&
-                 "Successfully added dummy L2C Rayleigh DSRs for wind: "//&
-                 trim(adjustl(str_cntr)))
      !  #]
   END DO wind_loop2
+
+  write(str_cntr,"(i6)",err=999) Num_Rayleigh_Winds
+  call logmsg(log_progress,&
+              "Successfully added L2C Rayleigh DSRs for all winds, count: "//&
+               trim(adjustl(str_cntr)))
 
   call logmsg(log_progress,"Successfully read L2B file: "//trim(L2B_FileName))
 
@@ -340,9 +385,11 @@ program L2C_processor
   call Fill_MPH_items(L2BC_Headers%MPH, &
        product           = L2BC_Headers%MPH%Product,&
        proc_stage        = L2BC_Headers%MPH%Proc_Stage, &
-       ref_doc           = L2BC_Headers%MPH%Ref_Doc, &
+       ref_doc           = Ref_Doc_L2BC, &
+       !ref_doc           = L2BC_Headers%MPH%Ref_Doc, &
        proc_center       = L2BC_Headers%MPH%Proc_Center, &
        software_version  = software_version, &
+       baseline          = baseline, &
        product_err       = SwitchProductError, &
        tot_size          = 0_IntAd,& ! filled by WriteL2BCfile below
        sph_size          = 0_IntAl,& ! filled by WriteL2BCfile below
@@ -353,19 +400,15 @@ program L2C_processor
        error_flag        = error_flag)
   call catch_error(error_flag, "Fill_MPH_items")
 
-  ! update the SPH element Sph_Descriptor
-  !TODO: fill in these values properly
-  call Fill_L2C_SPH_items(L2BC_Headers%SPH, &
-       SPH_Descriptor = "AEOLUS_L2C_SPECIFIC_HEADER", &
-       Num_Valid_Clear_Winds_L2C_Mie = 0_IntAul, &
-       Num_Valid_Clear_Winds_L2C_Ray = 0_IntAul, &
-       Num_Valid_Cloud_Winds_L2C_Mie = 0_IntAul, &
-       Num_Valid_Cloud_Winds_L2C_Ray = 0_IntAul, &
-       Num_Invalid_Clear_Winds_L2C_Mie = 0_IntAul, &
-       Num_Invalid_Clear_Winds_L2C_Ray = 0_IntAul, &
-       Num_Invalid_Cloud_Winds_L2C_Mie = 0_IntAul, &
-       Num_Invalid_Cloud_Winds_L2C_Ray = 0_IntAul, &
-       error_flag = error_flag)
+  ! Initialise values for the Sph_Descriptor
+   Num_Valid_Clear_Winds_L2C_Mie = 0_IntAul
+   Num_Valid_Clear_Winds_L2C_Ray = 0_IntAul
+   Num_Valid_Cloud_Winds_L2C_Mie = 0_IntAul
+   Num_Valid_Cloud_Winds_L2C_Ray = 0_IntAul
+   Num_Invalid_Clear_Winds_L2C_Mie = 0_IntAul
+   Num_Invalid_Clear_Winds_L2C_Ray = 0_IntAul
+   Num_Invalid_Cloud_Winds_L2C_Mie = 0_IntAul
+   Num_Invalid_Cloud_Winds_L2C_Ray = 0_IntAul
 
   ! handling of the extra DSD's is done in WriteL2BCfile below
 
@@ -377,7 +420,7 @@ program L2C_processor
   !-----------------------------------
   if (.not. dummy_mode) then
 
-    call logmsg(log_progress, "Appending L2C data")
+    call logmsg(log_progress, "Starting adding L2C data from ODB-2 file")
     
     iodb = 1
 
@@ -386,8 +429,12 @@ program L2C_processor
 
       ! Read next row of ODB
       call ODB2_read_row(ODB_settings, odb_error)
-      if ( odb_error /= 0) print *, 'problem reading odb, probably the last row'
-      if ( odb_error /= 0) exit
+ 
+      if ( odb_error /= 0) then
+        call logmsg(log_warn,"Problem reading ODB-2 file. "// &
+                    "Could be the last row (which is normal behaviour).")
+        exit
+      end if
 
       ! Extract variables from hashed variable retrtype@hdr,
       ! in particular the wind_id
@@ -398,7 +445,10 @@ program L2C_processor
       file_number=new_retrtype/100000
       wind_id_odb=new_retrtype - file_number*100000
     
-      print *,'odb wind id', wind_id_odb
+      write(str_cntr,"(i6)",err=999) wind_id_odb
+      call logmsg(log_info,&
+                 "ODB wind id = "//&
+                 trim(adjustl(str_cntr)))
         
       ! only proceed if the odb file number matches the input L2B file
       if (file_number .eq. file_number_in) then 
@@ -408,7 +458,7 @@ program L2C_processor
           do iwind=1,Num_Mie_Winds
               !  #[ loop
             if (L2BC%Mie_Wind_MDS(iwind)%wind_result_id .eq. wind_id_odb) then 
-              print *, "found Mie match"
+              call logmsg(log_info,"Found Mie match.")
               ! Fill Mie L2C elements
                             
               ! Mie_Assim_PCD_ADS
@@ -418,16 +468,64 @@ program L2C_processor
               L2BC%Mie_Assim_PCD_ADS(iwind)% & 
               L2C_Mie_Quality_Params%Obs_Type = int(obstype, IntAuc)
 
-              ! to be determined:
-              ! L2BC%Mie_Assim_PCD_ADS(iwind)%L2C_Mie_Quality_Params% &
-              ! L2C_Mie_Bin_QC% &
-              ! L2B_Mie_Obs_Screening%
- 
+              ! screening flags from datum_status@body
               L2BC%Mie_Assim_PCD_ADS(iwind)%L2C_Mie_Quality_Params% &
               L2C_Mie_Bin_QC% &
-              Assimilation_Model_PCD%HLOS_Observation_Errors% &
-              final_error = NINT(100.0_r8_*ODB_settings%one_row(15),IntAus) ! [cm/s] integer
+              L2B_Mie_Obs_Screening% &
+              L2B_Mie_Obs_QC_Flags=NINT(ODB_settings%one_row(16),IntAuc)
 
+              !N.B. the meaning of datum_status@body
+              !active bit1,    bit 0
+              !passive bit1,   bit 1
+              !rejected bit1,    bit 2
+              !blacklisted bit1,  bit 3
+              !use_emiskf_only bit1, bit4
+
+              ! Fill in some information for SPH              
+              if (int(obstype, IntAuc) .EQ. Obs_Type_cloudy_returns) then
+                !check if rejected 
+                if (BTEST(NINT(ODB_settings%one_row(16),IntAuc), 2)) then 
+                  !rejected
+                  Num_Invalid_Cloud_Winds_L2C_Mie=Num_Invalid_Cloud_Winds_L2C_Mie + 1_IntAul
+                else
+                  !not rejected
+                  Num_Valid_Cloud_Winds_L2C_Mie=Num_Valid_Cloud_Winds_L2C_Mie + 1_IntAul 
+                 
+                end if 
+
+              else if (int(obstype, IntAuc) .EQ. Obs_Type_clear_returns) then
+                !check if rejected 
+                if (BTEST(NINT(ODB_settings%one_row(16),IntAuc), 2)) then
+                  !rejected
+                  Num_Invalid_Clear_Winds_L2C_Mie=Num_Invalid_Clear_Winds_L2C_Mie + 1_IntAul
+                else
+                  !not rejected
+                  Num_Valid_Clear_Winds_L2C_Mie=Num_Valid_Clear_Winds_L2C_Mie + 1_IntAul
+
+                end if
+
+              else
+                call logmsg(log_error,"Obstype not recognised, Mie!")
+              end if
+
+              ! to be determined
+              !L2BC%Mie_Assim_PCD_ADS(iwind)%L2C_Mie_Quality_Params% &
+              !L2C_Mie_Bin_QC% &
+              !L2B_Mie_Obs_Screening% &
+              !L2B_Mie_Obs_QC=
+
+              !check on final_error size
+              if (100.0_r8_*ODB_settings%one_row(15) .GT. maxval_IntAus) then
+                L2BC%Mie_Assim_PCD_ADS(iwind)% &
+                L2C_Mie_Quality_Params%L2C_Mie_Bin_QC% &
+                Assimilation_Model_PCD%HLOS_Observation_Errors% &
+                final_error=maxval_IntAus
+              else
+                L2BC%Mie_Assim_PCD_ADS(iwind)% &
+                L2C_Mie_Quality_Params%L2C_Mie_Bin_QC% &
+                Assimilation_Model_PCD%HLOS_Observation_Errors% &
+                final_error = NINT(100.0_r8_*ODB_settings%one_row(15),IntAus) ! [cm/s] integer
+              end if
 
               !L2BC%Mie_Assim_PCD_ADS(iwind)%L2C_Mie_Quality_Params% &
               !L2C_Mie_Bin_QC% &
@@ -495,7 +593,7 @@ program L2C_processor
           do iwind=1,Num_Rayleigh_Winds
             !  #[ loop
             if (L2BC%Rayleigh_Wind_MDS(iwind)%wind_result_id .eq. wind_id_odb) then 
-              print *, "found Rayleigh match"
+              call logmsg(log_info,"Found Rayleigh match.")
               ! Fill Mie L2C elements
 
               ! Rayleigh_Assim_PCD_ADS
@@ -505,14 +603,57 @@ program L2C_processor
               L2BC%Rayleigh_Assim_PCD_ADS(iwind)% &
               L2C_Rayleigh_Quality_Params%Obs_Type = int(obstype,IntAuc)
 
-              ! to be determined:
-              ! L2BC%Rayleigh_Assim_PCD_ADS(iwind)%L2C_Rayleigh_Bin_QC% &
-              ! L2B_Rayleigh_Obs_Screening%
+              ! screening flags from datum_status@body
+              L2BC%Rayleigh_Assim_PCD_ADS(iwind)%L2C_Rayleigh_Quality_Params% &
+              L2C_Rayleigh_Bin_QC% &
+              L2B_Rayleigh_Obs_Screening% &
+              L2B_Rayleigh_Obs_QC_Flags=NINT(ODB_settings%one_row(16),IntAuc)
 
-              L2BC%Rayleigh_Assim_PCD_ADS(iwind)% &
-              L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC% &
-              Assimilation_Model_PCD%HLOS_Observation_Errors% &
-              final_error = NINT(100.0_r8_*ODB_settings%one_row(15),IntAus) ! [cm/s] integer
+              ! Fill in some information for SPH
+              if (int(obstype, IntAuc) .EQ. Obs_Type_cloudy_returns) then
+                !check if rejected 
+                if (BTEST(NINT(ODB_settings%one_row(16),IntAuc), 2)) then
+                  !rejected
+                  Num_Invalid_Cloud_Winds_L2C_Ray=Num_Invalid_Cloud_Winds_L2C_Ray + 1_IntAul
+                else
+                  !not rejected
+                  Num_Valid_Cloud_Winds_L2C_Ray=Num_Valid_Cloud_Winds_L2C_Ray + 1_IntAul
+
+                end if
+
+              else if (int(obstype, IntAuc) .EQ. Obs_Type_clear_returns) then
+                !check if rejected 
+                if (BTEST(NINT(ODB_settings%one_row(16),IntAuc), 2)) then
+                  !rejected
+                  Num_Invalid_Clear_Winds_L2C_Ray=Num_Invalid_Clear_Winds_L2C_Ray + 1_IntAul
+                else
+                  !not rejected
+                  Num_Valid_Clear_Winds_L2C_Ray=Num_Valid_Clear_Winds_L2C_Ray + 1_IntAul
+
+                end if
+
+              else
+                call logmsg(log_error,"Obstype not recognised, Ray!")
+              end if
+
+              ! to be determined
+              !L2BC%Rayleigh_Assim_PCD_ADS(iwind)%L2C_Rayleigh_Quality_Params% &
+              !L2C_Rayleigh_Bin_QC% &
+              !L2B_Rayleigh_Obs_Screening% &
+              !L2B_Rayleigh_Obs_QC=
+
+              !check on final_error size
+              if (100.0_r8_*ODB_settings%one_row(15) .GT. maxval_IntAus) then 
+                L2BC%Rayleigh_Assim_PCD_ADS(iwind)% &
+                L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC% &
+                Assimilation_Model_PCD%HLOS_Observation_Errors% &
+                final_error=maxval_IntAus
+              else
+                L2BC%Rayleigh_Assim_PCD_ADS(iwind)% &
+                L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC% &
+                Assimilation_Model_PCD%HLOS_Observation_Errors% &
+                final_error = NINT(100.0_r8_*ODB_settings%one_row(15),IntAus) ! [cm/s] integer
+              end if
 
               !L2BC%Rayleigh_Assim_PCD_ADS(iwind)% &
               !L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC% &
@@ -579,18 +720,44 @@ program L2C_processor
       !  #]
     end do odb_loop
 
+    write(str_cntr,"(i6)",err=999) iodb
     ! Finish ODB-2 stage
+    call logmsg(log_progress, "Closing ODB-2 file, after reading " // &
+                               trim(str_cntr) // " rows")
+
     call ODB2_read_close(ODB_settings, odb_error)
 
     if (error_flag .ne. no_error) call program_abort (error_flag, "AppendL2C")
-    call logmsg(log_progress, "L2C data appended succesfuly")
-  endif
+    call logmsg(log_progress, "L2C data appended succesfully")
+  endif  ! if .not. dummy_mode
+
+!   print *, "Num_Valid_Clear_Winds_L2C_Mie", Num_Valid_Clear_Winds_L2C_Mie
+!   print *, "Num_Valid_Clear_Winds_L2C_Ray", Num_Valid_Clear_Winds_L2C_Ray
+!   print *, "Num_Valid_Cloud_Winds_L2C_Mie", Num_Valid_Cloud_Winds_L2C_Mie
+!   print *, "Num_Valid_Cloud_Winds_L2C_Ray", Num_Valid_Cloud_Winds_L2C_Ray
+!   print *, "Num_Invalid_Clear_Winds_L2C_Mie", Num_Invalid_Clear_Winds_L2C_Mie
+!   print *, "Num_Invalid_Clear_Winds_L2C_Ray", Num_Invalid_Clear_Winds_L2C_Ray
+!   print *, "Num_Invalid_Cloud_Winds_L2C_Mie", Num_Invalid_Cloud_Winds_L2C_Mie
+!   print *, "Num_Invalid_Cloud_Winds_L2C_Ray", Num_Invalid_Cloud_Winds_L2C_Ray
+
+  ! update the SPH element Sph_Descriptor
+  call Fill_L2C_SPH_items(L2BC_Headers%SPH, &
+       SPH_Descriptor = "AEOLUS_L2C_SPECIFIC_HEADER", &
+       Num_Valid_Clear_Winds_L2C_Mie = Num_Valid_Clear_Winds_L2C_Mie, &
+       Num_Valid_Clear_Winds_L2C_Ray = Num_Valid_Clear_Winds_L2C_Ray, &
+       Num_Valid_Cloud_Winds_L2C_Mie = Num_Valid_Cloud_Winds_L2C_Mie, &
+       Num_Valid_Cloud_Winds_L2C_Ray = Num_Valid_Cloud_Winds_L2C_Ray, &
+       Num_Invalid_Clear_Winds_L2C_Mie = Num_Invalid_Clear_Winds_L2C_Mie, &
+       Num_Invalid_Clear_Winds_L2C_Ray = Num_Invalid_Clear_Winds_L2C_Ray, &
+       Num_Invalid_Cloud_Winds_L2C_Mie = Num_Invalid_Cloud_Winds_L2C_Mie, &
+       Num_Invalid_Cloud_Winds_L2C_Ray = Num_Invalid_Cloud_Winds_L2C_Ray, &
+       error_flag = error_flag)
+  call catch_error(error_flag, "Fill_L2C_SPH_items")
 
   !  #[ writing L2C product file
   call logmsg(log_progress,"Writing L2C product file")
 
-  call InitWriteL2BCfileModule(standalone_version=.true.,&
-                               error_flag=error_flag)
+  call InitWriteL2BCfileModule(error_flag=error_flag)
   call catch_error(error_flag, "InitWriteL2BCfileModule")
 
   Dummy_L2C_Proc_Params_File = &
@@ -656,12 +823,6 @@ program L2C_processor
   call Delete_L2BC_BRC_DataStructure(L2BC)
   call Delete_L2BC_HDR_DataStructure(L2BC_Headers)
   !  #]
-
-  ! Close the read module
-  call CloseReadL2BCfileModule(standalone_version=.true.,&
-                              error_flag=error_flag)
-  IF (error_flag .ne. no_error) &
-       call program_abort(error_flag,"CloseReadL2BCfileModule")
 
   !  #] end of the main program
   goto 111

@@ -111,7 +111,7 @@ IF (LHOOK) CALL DR_HOOK('SEKF_GAIN',0,ZHOOK_HANDLE)
 !     --------------------------------------
 
 KINFO = 0
-ZEPS = 100.0_JPRB * tiny (1.0_JPRB)
+ZEPS = 100.0_JPRB * TINY (1.0_JPRB)
 
 ZMAT(:,:) = 0.0_JPRB
 ZMAT3(:,:) = 0.0_JPRB

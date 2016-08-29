@@ -42,9 +42,9 @@ SUBROUTINE SIPC_READ_MODEL(KINDEX,KDIM,CDJOBNAM_R,KINFOS,PINP_FIELD)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOM_OAS   , ONLY : cpmodinf
-USE PAR_SIPC  , ONLY : jpbyteint, jpbyterea, jpbytecha
-USE YOM_INPC  , ONLY : mpoolread
+USE YOM_OAS   , ONLY : CPMODINF
+USE PAR_SIPC  , ONLY : JPBYTEINT, JPBYTEREA, JPBYTECHA
+USE YOM_INPC  , ONLY : MPOOLREAD
 USE YOMLUN    , ONLY : NULOUT
 
 ! --------------------------------------------------------------------
@@ -59,7 +59,7 @@ REAL(KIND=JPRB)    ,INTENT(OUT)   :: PINP_FIELD(KDIM)
 
 ! --------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: isizeinp, imrc
+INTEGER(KIND=JPIM) :: ISIZEINP, IMRC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
@@ -83,16 +83,16 @@ WRITE (NULOUT,*) ' '
 !        (experiment name, initial date, time since start, iteration number)
 !        -------------------------------------------------------------------
 
-IF(cpmodinf == 'YES') then
-  imrc = 0
-  isizeinp = 3*jpbytecha
-  CALL SVIPC_read(mpoolread(kindex), cdjobnam_r, isizeinp, imrc)
-  isizeinp = 3*jpbyteint
-  CALL SVIPC_read(mpoolread(kindex), kinfos, isizeinp, imrc)
+IF(CPMODINF == 'YES') THEN
+  IMRC = 0
+  ISIZEINP = 3*JPBYTECHA
+  CALL SVIPC_READ(MPOOLREAD(KINDEX), CDJOBNAM_R, ISIZEINP, IMRC)
+  ISIZEINP = 3*JPBYTEINT
+  CALL SVIPC_READ(MPOOLREAD(KINDEX), KINFOS, ISIZEINP, IMRC)
 
 !*        Find error if any
 
-  IF (imrc < 0) THEN
+  IF (IMRC < 0) THEN
     WRITE(NULOUT,*)&
      & 'Problem in reading encapsulated infos for field',&
      & kindex   
@@ -102,12 +102,12 @@ ENDIF
 
 !*    3. Read field in field-specific shared memory pool
 !        -----------------------------------------------
-isizeinp = kdim*jpbyterea
-CALL SVIPC_read(mpoolread(kindex), pinp_field, isizeinp, imrc)
+ISIZEINP = KDIM*JPBYTEREA
+CALL SVIPC_READ(MPOOLREAD(KINDEX), PINP_FIELD, ISIZEINP, IMRC)
 
 !*    Find error and STOP if any
 
-IF (imrc < 0) THEN
+IF (IMRC < 0) THEN
   WRITE(NULOUT,*) &
    & 'Problem in reading in the SHM pool for field',&
    & kindex   
@@ -115,7 +115,7 @@ IF (imrc < 0) THEN
 ENDIF
 
 WRITE(NULOUT,*) 'Read the SHM pool for field:', kindex, cdjobnam_r
-WRITE(NULOUT,*)  pinp_field(1), pinp_field(kdim)
+WRITE(NULOUT,*)  PINP_FIELD(1), PINP_FIELD(KDIM)
 
 !*    4. End of routine
 !        --------------

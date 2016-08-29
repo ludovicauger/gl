@@ -10,6 +10,7 @@
 #                          that should be skipped
 # 25-May-2011  J. de Kloe  update excluded lists
 # 23-Sep-2011  J. de Kloe  update excluded lists
+# 06-Mar-2015  J. de Kloe  remove AUX_MET workaround
 #
 #  #]
 #  #[ modules used
@@ -19,6 +20,8 @@ import os, glob
 
 # retrieve the full list of all the files and dirs in the L2BP software
 StartDir = "../"
+use_xmllint = True
+#use_xmllint = False
 
 # define which filetypes to check
 Check_L2B_HDR     = True
@@ -26,6 +29,7 @@ Check_L2C_HDR     = True
 Check_RBC_HDR     = True
 Check_MET_HDR     = True
 Check_CLM_HDR     = True
+Check_CAL_HDR     = True
 Check_L2B_AUX_PAR = True
 #Check_L2C_AUX_PAR = True # we have no L2C_AUX_PAR files at the moment
 Check_PROD_REPORTS = False # True
@@ -44,7 +48,6 @@ ExcludedFiles = ["../Test/ee_cfi_wrapper_module/simple_testdata_written.xml.expe
                  "../Test/simple_xml/parsing_result.xml.expected",
                  "../Test/ee_cfi_wrapper_module/test.xml.expected",
                  "../ThinLayer/TaskTable.AE_L1B_L2B_WIND.xml",
-                 "../ThinLayer/AE_TEST_AUX_CFG_2B_20050331T000000_20111231T000000_0000.EEF",
                  "../ThinLayer/WorkstationConfigurationFile.xml",
                  "../ThinLayer/order.5.xml",
                  "../Test/L1B_geolocation_extraction/NWPmetaData.hdr",
@@ -52,6 +55,10 @@ ExcludedFiles = ["../Test/ee_cfi_wrapper_module/simple_testdata_written.xml.expe
                  ]
 
 ExcludedPatterns = ["../simple_xml/simple_testdata.*",
+                    "../L1B_geolocation_extraction/*.hdr",
+                    "../input_data/aux_rbc_sample_files_20150206/AE_TEST_AUX_RBC*",
+                    "../input_data/aux_cal_l2_20090626_L2AP_Runtime_2_05/AE_TEST_AUX_CAL_L2_*",
+                    "../input_data/aux_cal_sample_files_20141112/AE_TEST_AUX_CAL_L2*",
                     ]
 #  #]
 #  #[ init bookkeeping
@@ -62,7 +69,7 @@ for pattern in ExcludedPatterns:
     additional_excluded_files = glob.glob(pattern)
     if len(additional_excluded_files)==0:
         excluded_files_usage[pattern] = 0
-    print 'additional_excluded_files = ',additional_excluded_files
+    # print 'additional_excluded_files = ',additional_excluded_files
     ExcludedFiles.extend(additional_excluded_files)
 
 dircount         = 0
@@ -146,27 +153,33 @@ for (dirpath,dirnames,filenames) in walkresult:
                         if (Check_MET_HDR):
                             # a different schema is needed for files with different xmlns attributes
                             # so first retrieve the xmlns in this file
-                            version = None
-                            for line in open(fullfilename).readlines():
-                                if (line.find("xmlns") != -1):
-                                    # print "line="+line
-                                    version = line.split('AUX_MET_12_')[1][:5]
-                            # and then add the proper check
-                            if (version == "01.50"):
-                                fs.append((fullfilename,"AUX_MET_HDR.xsd"))
-                            else:
-                                # NOTE: this is a temporary workaround needed to let the script
-                                #       check the old AUX_MET file versions present in:
-                                #       ../input_data/l1bv501_e2sv208_20090506/
-                                # TODO: remove this exception as soon as we have removed these
-                                #       old file versions
-                                fs.append((fullfilename,"AUX_MET_HDR_v"+version+".xsd"))
+                            #version = None
+                            #for line in open(fullfilename).readlines():
+                            #    if (line.find("xmlns") != -1):
+                            #        # print "line="+line
+                            #        version = line.split('AUX_MET_12_')[1][:5]
+                            ## and then add the proper check
+                            #if (version == "01.50"):
+                            fs.append((fullfilename,"AUX_MET_HDR.xsd"))
+                            #else:
+                            #    # NOTE: this is a temporary workaround needed to let the script
+                            #    #       check the old AUX_MET file versions present in:
+                            #    #       ../input_data/l1bv501_e2sv208_20090506/
+                            #    # TODO: remove this exception as soon as we have removed these
+                            #    #       old file versions
+                            #    fs.append((fullfilename,"AUX_MET_HDR_v"+version+".xsd"))
                         else:
                             skippedfilecount=skippedfilecount+1
                     elif (file.find("AUX_CLM_L2") > -1):
                         # add CLM HDR test
                         if (Check_CLM_HDR):
                             fs.append((fullfilename,"AUX_CLM_HDR.xsd"))
+                        else:
+                            skippedfilecount=skippedfilecount+1
+                    elif (file.find("AUX_CAL_L2") > -1):
+                        # add CAL HDR test
+                        if (Check_CAL_HDR):
+                            fs.append((fullfilename,"AUX_CAL_HDR.xsd"))
                         else:
                             skippedfilecount=skippedfilecount+1
                     elif (file.find("ALD_U_N_1B") > -1):
@@ -197,7 +210,7 @@ for (dirpath,dirnames,filenames) in walkresult:
                     else:
                         print "unhandled eef file: "+fullfilename
 #  #]
-#  #[ do the actual schema checking using xmllint
+#  #[ do the actual schema checking using xmllint or Validate.py
 
 # fs is a list containing all file to be validated, with
 # its associated schema, and looks like this:
@@ -207,18 +220,38 @@ for (dirpath,dirnames,filenames) in walkresult:
 #      ("FixedHeader.xml","FixedHeader.xsd"),
 #      ("PROD_REPORT.xml","PROD_REPORT.xsd")]
 
+
+if not use_xmllint:
+    from Validate import ValidateFile
+    from minixsv import XsvalError
+    
 for (file,schema) in fs:
-    Cmd = "xmllint --noout --schema "+schema+" "+file
-    print "running command: "+Cmd
-    ExitStatus = os.system(Cmd)
-    if (ExitStatus != 0):
-        print "\n\nERROR detected !!!"
-        print "file:   "+file
-        print "schema: "+schema
-        print "this schema does not validate this file properly...\n\n"
-        print "failing command was:"
-        print "   "+Cmd
-        os._exit(1)
+    if use_xmllint:
+        Cmd = "xmllint --noout --schema "+schema+" "+file
+        print "running command: "+Cmd
+        ExitStatus = os.system(Cmd)
+        if (ExitStatus != 0):
+            print "\n\nERROR detected !!!"
+            print "file:   "+file
+            print "schema: "+schema
+            print "this schema does not validate this file properly...\n\n"
+            print "failing command was:"
+            print "   "+Cmd
+            os._exit(1)
+    else:
+        try:
+            ValidateFile(file,SchemaFile=schema,verbosity=0)
+        except XsvalError:
+            print ''
+            print "\n\nERROR detected !!!"
+            print "file:   "+file
+            print "schema: "+schema
+            print "this schema does not validate this file properly...\n\n"
+            # rerun with verbosity turned on, to get some feedback
+            # on what the problem is with this file.
+            ValidateFile(file,SchemaFile=schema,verbosity=1)
+            os._exit(1)
+
 #  #]
 #  #[ display the results
 #print "\n\n",len(fs)," files validated against ",len(fs)," schemas"

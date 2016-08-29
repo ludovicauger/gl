@@ -9,6 +9,7 @@ SAVE
 !     -----------------------------------------------------------------
 !*    ** *YOERRTA6* - RRTM COEFFICIENTS FOR INTERVAL 6
 !     BAND 6:  820-980 cm-1 (low - H2O; high - nothing)
+!     ABozzo 201306 updaten to rrtmg v4.85
 !     -----------------------------------------------------------------
 
 INTEGER(KIND=JPIM), PARAMETER :: NG6  = 8
@@ -17,10 +18,12 @@ REAL(KIND=JPRB) , DIMENSION(NG6) :: FRACREFA
 
 REAL(KIND=JPRB) , DIMENSION(NG6) :: CFC11ADJ
 REAL(KIND=JPRB) , DIMENSION(NG6) :: CFC12
-REAL(KIND=JPRB) , DIMENSION(NG6) :: ABSCO2
+
 
 REAL(KIND=JPRB) :: KA(5,13,NG6),ABSA(65,NG6)
 REAL(KIND=JPRB) :: SELFREF(10,NG6)
+REAL(KIND=JPRB) :: KA_MCO2(19,NG6)
+REAL(KIND=JPRB) :: FORREF(4,NG6)
 
 EQUIVALENCE (KA(1,1,1),ABSA(1,1))
 

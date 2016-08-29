@@ -18,93 +18,88 @@ MODULE VARBC_GBRAD
 !   Paul Poli       ECMWF  2011/03/03  Specify quality control parameters, GBRAD-only coldstart
 !-----------------------------------------------------------------------------------------
 
-USE parkind1, ONLY : JPIM, JPRB
-USE yomhook , ONLY : LHOOK, DR_HOOK
-USE yomlun  , ONLY : NULOUT, NULNAM
-USE yomancs , ONLY : RMDI 
-USE varbc_pred, ONLY: NPREDCS_GBRAD, NQCPARMS
-USE varbc_table, ONLY: CSTART_ZERO
+USE PARKIND1, ONLY : JPIM, JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+USE YOMLUN  , ONLY : NULOUT, NULNAM
+USE YOMANCS , ONLY : RMDI 
+USE VARBC_PRED, ONLY: JPMXNPARAM
+USE VARBC_TABLE, ONLY: CSTART_ZERO, JPMXNQCPARMS
 
-USE yomdb
+USE YOMDB
 
 IMPLICIT NONE
 
 SAVE
 
 PRIVATE
-PUBLIC lbc_gbrad, lcoldstart_gbrad
-PUBLIC varbc_gbrad_config, varbc_gbrad_groups
-PUBLIC varbc_gbrad_varbcix, varbc_gbrad_pred
-PUBLIC varbc_gbrad_min, varbc_gbrad_groupdescr
-PUBLIC lbc_NEXRAD
+PUBLIC LBC_GBRAD, LCOLDSTART_GBRAD
+PUBLIC VARBC_GBRAD_CONFIG, VARBC_GBRAD_GROUPS
+PUBLIC VARBC_GBRAD_VARBCIX, VARBC_GBRAD_PRED
+PUBLIC VARBC_GBRAD_MIN, VARBC_GBRAD_GROUPDESCR
 
-INTERFACE varbc_gbrad_config
-  MODULE PROCEDURE config
-END INTERFACE varbc_gbrad_config
+INTERFACE VARBC_GBRAD_CONFIG
+  MODULE PROCEDURE CONFIG
+END INTERFACE VARBC_GBRAD_CONFIG
 
-INTERFACE varbc_gbrad_groups
-  MODULE PROCEDURE find_groups
-END INTERFACE varbc_gbrad_groups
+INTERFACE VARBC_GBRAD_GROUPS
+  MODULE PROCEDURE FIND_GROUPS
+END INTERFACE VARBC_GBRAD_GROUPS
 
-INTERFACE varbc_gbrad_groupdescr
-  MODULE PROCEDURE groupdescr
-END INTERFACE varbc_gbrad_groupdescr
+INTERFACE VARBC_GBRAD_GROUPDESCR
+  MODULE PROCEDURE GROUPDESCR
+END INTERFACE VARBC_GBRAD_GROUPDESCR
 
-INTERFACE varbc_gbrad_pred
-  MODULE PROCEDURE get_predictors
-END INTERFACE varbc_gbrad_pred
+INTERFACE VARBC_GBRAD_PRED
+  MODULE PROCEDURE GET_PREDICTORS
+END INTERFACE VARBC_GBRAD_PRED
 
-INTERFACE varbc_gbrad_varbcix
-  MODULE PROCEDURE set_varbcix
-END INTERFACE varbc_gbrad_varbcix
+INTERFACE VARBC_GBRAD_VARBCIX
+  MODULE PROCEDURE SET_VARBCIX
+END INTERFACE VARBC_GBRAD_VARBCIX
 
-INTERFACE varbc_gbrad_min
-  MODULE PROCEDURE get_min
-END INTERFACE varbc_gbrad_min
+INTERFACE VARBC_GBRAD_MIN
+  MODULE PROCEDURE GET_MIN
+END INTERFACE VARBC_GBRAD_MIN
 
-CHARACTER(LEN=*), PARAMETER :: modname = 'VarBC_GBRAD'
-
-INTEGER(KIND=JPIM), PARAMETER :: jpmxnp = SIZE(NPREDCS_GBRAD) ! max number of parameters per group
-INTEGER(KIND=JPIM), PARAMETER :: jpmxnqc = NQCPARMS ! max number of quality control parameters
+CHARACTER(LEN=*), PARAMETER :: MODNAME = 'VarBC_GBRAD'
 
 ! Table for settings by sensor/channel
 ! ------------------------------------
-TYPE type_config
-  CHARACTER(LEN=20)  :: name              ! name of radar rain composite
-  INTEGER(KIND=JPIM) :: nparam            ! number of parameters
-  INTEGER(KIND=JPIM) :: npredcs(jpmxnp)   ! list of predictors
-  LOGICAL            :: llconst(jpmxnp)   ! flags for constant parameters
-  REAL(KIND=JPRB)    :: zparams(jpmxnp)   ! a priori parameter values
-  REAL(KIND=JPRB)    :: dfgdep            ! histogram range, for estimating the mode
-  REAL(KIND=JPRB)    :: qcparms(jpmxnqc)  ! quality control parameters
-  INTEGER(KIND=JPIM) :: ncstart           ! cold start option
-  INTEGER(KIND=JPIM) :: nbgstdv           ! eqv #obs for background constraint
-  INTEGER(KIND=JPIM) :: nbufrid           ! bufr type of given radar composite
-  LOGICAL            :: lreset            ! flag to reset parameters
-  LOGICAL            :: llmode            ! flag for mode correction
-END TYPE type_config
+TYPE TYPE_CONFIG
+  CHARACTER(LEN=20)  :: NAME              ! name of radar rain composite
+  INTEGER(KIND=JPIM) :: NPARAM            ! number of parameters
+  INTEGER(KIND=JPIM) :: NPREDCS(JPMXNPARAM)   ! list of predictors
+  LOGICAL            :: LLCONST(JPMXNPARAM)   ! flags for constant parameters
+  REAL(KIND=JPRB)    :: ZPARAMS(JPMXNPARAM)   ! a priori parameter values
+  REAL(KIND=JPRB)    :: DFGDEP            ! histogram range, for estimating the mode
+  REAL(KIND=JPRB)    :: QCPARMS(JPMXNQCPARMS)  ! quality control parameters
+  INTEGER(KIND=JPIM) :: NCSTART           ! cold start option
+  INTEGER(KIND=JPIM) :: NBGSTDV           ! eqv #obs for background constraint
+  INTEGER(KIND=JPIM) :: NBUFRID           ! bufr type of given radar composite
+  CHARACTER(LEN=8)   :: COMPOID           ! radar composite name
+  LOGICAL            :: LRESET            ! flag to reset parameters
+END TYPE TYPE_CONFIG
 
 !-----------------------------------------------------------------------
 ! Namelist parameters
 !-----------------------------------------------------------------------
-TYPE(type_config)  :: yconfig(2)
-LOGICAL            :: lbc_gbrad, lcoldstart_gbrad
-LOGICAL            :: lbc_NEXRAD
-INTEGER(KIND=JPIM) :: nbg_NEXRAD
-INTEGER(KIND=JPIM) :: nbg_NEXRAD_min     ! Minimum eqv #obs for background constraint
-LOGICAL            :: lconst             ! Keep all VarBC parameters fixed
-LOGICAL            :: lmode              ! Correct pdf mode rather than mean
-INTEGER(KIND=JPIM) :: nhresol            ! resolution of 4D-Var trajectories
-INTEGER(KIND=JPIM) :: ncstart_gbrad     ! Global cold start configuration
+TYPE(TYPE_CONFIG)  :: YCONFIG(2)
+LOGICAL            :: LBC_GBRAD, LCOLDSTART_GBRAD
+LOGICAL            :: LBC_NEXRAD, LBC_OPERA
+INTEGER(KIND=JPIM) :: NBG_NEXRAD, NBG_OPERA
+INTEGER(KIND=JPIM) :: NBG_NEXRAD_MIN, NBG_OPERA_MIN  ! Minimum eqv #obs for background constraint
+LOGICAL            :: LCONST             ! Keep all VarBC parameters fixed
+INTEGER(KIND=JPIM) :: NHRESOL            ! resolution of 4D-Var trajectories
+INTEGER(KIND=JPIM) :: NCSTART_GBRAD     ! Global cold start configuration
 
-NAMELIST /NAMVARBC_GBRAD/ yconfig, &
-                      & lbc_gbrad, &
-                      & lcoldstart_gbrad, &
-                      & lbc_NEXRAD, &
-                      & nbg_NEXRAD, &
-                      & nbg_NEXRAD_min, &
-                      & lconst, lmode, nhresol ,&
-                      & ncstart_gbrad 
+NAMELIST /NAMVARBC_GBRAD/ YCONFIG, &
+                      & LBC_GBRAD, &
+                      & LCOLDSTART_GBRAD, &
+                      & LBC_NEXRAD, LBC_OPERA, &
+                      & NBG_NEXRAD, NBG_OPERA, &
+                      & NBG_NEXRAD_MIN, NBG_OPERA_MIN, &
+                      & LCONST, NHRESOL ,&
+                      & NCSTART_GBRAD 
 !-----------------------------------------------------------------------
 
 #include "getdb.h"
@@ -117,7 +112,7 @@ NAMELIST /NAMVARBC_GBRAD/ yconfig, &
 CONTAINS
 ! ========
 
-SUBROUTINE config
+SUBROUTINE CONFIG
 
 !-----------------------------------------------------------------------
 !   config - Configure ground-based radar VarBC
@@ -134,161 +129,182 @@ SUBROUTINE config
 !   --------------
 !   Original    2008/10/01
 !   2010/09/17  Philippe Lopez, ECMWF : ground-based radar rain composites.
+!   2013/08/13  Philippe Lopez, ECMWF : added OPERA rain composites.
 !--------------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: is, ic
-REAL(KIND=JPRB)    :: zhook_handle
+INTEGER(KIND=JPIM) :: IS, IC
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
-CHARACTER(LEN=*), PARAMETER :: myname = modname//' (config)'
+CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (config)'
 
-IF (lhook) CALL dr_hook('VarBC_gbrad:config',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VarBC_gbrad:config',0,ZHOOK_HANDLE)
 
-WRITE(nulout,'(/,a)') myname//': Configuring ground-based radar VarBC'
+WRITE(NULOUT,'(/,a)') MYNAME//': Configuring ground-based radar VarBC'
 
 ! default settings:
 ! ----------------
-DO is = 1, SIZE(yconfig,1)
-  yconfig(is)%name       = ' '  
-  yconfig(is)%nbufrid    = -1
-  yconfig(is)%nparam     = 0  
-  yconfig(is)%npredcs(:) = 0
-  yconfig(is)%zparams(:) = RMDI
-  yconfig(is)%llconst(:) = .false.
-  yconfig(is)%dfgdep     = 5.0_JPRB
-  yconfig(is)%qcparms    = (/999.0_JPRB,30.0_JPRB/)  ! quality control parameters
-  yconfig(is)%nbgstdv    = 0
-  yconfig(is)%llmode     = .false. 
+DO IS = 1, SIZE(YCONFIG,1)
+  YCONFIG(IS)%NAME       = ' '  
+  YCONFIG(IS)%NBUFRID    = -1
+  YCONFIG(IS)%COMPOID    = ' '
+  YCONFIG(IS)%NPARAM     = 0  
+  YCONFIG(IS)%NPREDCS(:) = 0
+  YCONFIG(IS)%ZPARAMS(:) = RMDI
+  YCONFIG(IS)%LLCONST(:) = .FALSE.
+  YCONFIG(IS)%DFGDEP     = 5.0_JPRB
+  YCONFIG(IS)%QCPARMS    = (/999.0_JPRB,30.0_JPRB/)  ! quality control parameters
+  YCONFIG(IS)%NBGSTDV    = 0
 ENDDO
 
 ! Default resolution used in 4D-Var trajectories (to be overwritten from namelist)
-nhresol=1279
+NHRESOL=1279
  
-ic = 0
-ic = ic + 1
-yconfig(ic)%name = 'NCEP Stage IV'
-yconfig(ic)%nbufrid = 125
-yconfig(ic)%nparam = 6
-yconfig(ic)%npredcs(1:6) = (/19,20,21,22,23,24/)
+IC = 0
+IC = IC + 1
+YCONFIG(IC)%NAME = 'NCEP Stage IV'
+YCONFIG(IC)%COMPOID = 'STAGE IV'
+YCONFIG(IC)%NBUFRID = 125
+YCONFIG(IC)%NPARAM = 6
+YCONFIG(IC)%NPREDCS(1:6) = (/19,20,21,22,23,24/)
 ! A-priori values of VarBC coefficients
 !yconfig(ic)%zparams(1:6) = (/-0.01,0.0,0.0,0.02,0.025,0.03/)
 
+IC = IC + 1
+YCONFIG(IC)%NAME = 'OPERA/Odyssey'
+YCONFIG(IC)%COMPOID = 'OPERA'
+YCONFIG(IC)%NBUFRID = 125
+YCONFIG(IC)%NPARAM = 6
+YCONFIG(IC)%NPREDCS(1:6) = (/19,20,21,22,23,24/)
+
 ! Switches by radar type:
 ! -----------------------
-lbc_NEXRAD = .true.
+LBC_NEXRAD = .TRUE.
+LBC_OPERA = .TRUE.
 
 ! Panic button:
 ! ------------
-lbc_gbrad = .true. ! If this is false then no bias correction
+LBC_GBRAD = .TRUE. ! If this is false then no bias correction
 
 ! Background error parameters by radar type.
 ! Reference value for T1279 resolution:
 ! -----------------------------------------
-nbg_NEXRAD=20000
+NBG_NEXRAD=20000
+NBG_OPERA=20000
 
 ! Minimum eq #obs
 ! ---------------
-nbg_NEXRAD_min=100
+NBG_NEXRAD_MIN=100
+NBG_OPERA_MIN=100
+
 ! Force coldstart: (should only be activated occasionally, via namelist)
 !----------------
-lcoldstart_gbrad = .false. ! If this is true, then force cold-start
+LCOLDSTART_GBRAD = .FALSE. ! If this is true, then force cold-start
 
 ! All parameters constant:
 ! -----------------------
-lconst = .false.
-
-! Correct mode rather than mean:
-! -----------------------------
-lmode = .false.
+LCONST = .FALSE.
 
 ! Cold start option:
 ! ------------------
-ncstart_gbrad = CSTART_ZERO
+NCSTART_GBRAD = CSTART_ZERO
 
-WRITE(nulout,'(a)') myname//': Reading namelist NAMVARBC_GBRAD, first iteration'
-CALL posnam(nulnam,'NAMVARBC_GBRAD')
-READ(nulnam,NAMVARBC_GBRAD)
+WRITE(NULOUT,'(a)') MYNAME//': Reading namelist NAMVARBC_GBRAD, first iteration'
+CALL POSNAM(NULNAM,'NAMVARBC_GBRAD')
+READ(NULNAM,NAMVARBC_GBRAD)
 
-ic = 0
-ic = ic + 1
-IF (.NOT. (lbc_gbrad .AND. lbc_NEXRAD)) yconfig(ic)%nparam = 0       
+IC = 0
+IC = IC + 1
+IF (.NOT. (LBC_GBRAD .AND. LBC_NEXRAD)) YCONFIG(IC)%NPARAM = 0       
+IC = IC + 1
+IF (.NOT. (LBC_GBRAD .AND. LBC_OPERA)) YCONFIG(IC)%NPARAM = 0       
 
-ic = 0
-ic = ic + 1
 ! Background error parameters by radar type.
 ! Dependent on 4D-Var trajectory resolution
-! with minimum value set to nbg_NEXRAD_min.
+! with minimum value set to nbg_XXX_min.
 ! ------------------------------------------
-yconfig(ic)%nbgstdv = MAX(NINT(REAL(nbg_NEXRAD,JPRB)*(REAL(nhresol,JPRB)/REAL(1279,JPRB))**2), &
-                   &      nbg_NEXRAD_min)
+IC = 0
+IC = IC + 1
+YCONFIG(IC)%NBGSTDV = MAX(NINT(REAL(NBG_NEXRAD,JPRB)*(REAL(NHRESOL,JPRB)/REAL(1279,JPRB))**2), &
+                   &      NBG_NEXRAD_MIN)
+IC = IC + 1
+YCONFIG(IC)%NBGSTDV = MAX(NINT(REAL(NBG_OPERA,JPRB)*(REAL(NHRESOL,JPRB)/REAL(1279,JPRB))**2), &
+                   &      NBG_OPERA_MIN)
 
-DO is = 1, SIZE(yconfig,1)
-  yconfig(is)%llconst(:) = lconst  
-  yconfig(is)%llmode     = lmode  
-  yconfig(is)%ncstart    = ncstart_gbrad 
+DO IS = 1, SIZE(YCONFIG,1)
+  YCONFIG(IS)%LLCONST(:) = LCONST  
+  YCONFIG(IS)%NCSTART    = NCSTART_GBRAD 
 ENDDO
 
 ! Override settings for individual radar types/predictors:
 ! --------------------------------------------------------
-WRITE(nulout,'(a)') myname//': Reading namelist NAMVARBC_GBRAD, second iteration'
-CALL posnam(nulnam,'NAMVARBC_GBRAD')
-READ(nulnam,NAMVARBC_GBRAD)
+WRITE(NULOUT,'(a)') MYNAME//': Reading namelist NAMVARBC_GBRAD, second iteration'
+CALL POSNAM(NULNAM,'NAMVARBC_GBRAD')
+READ(NULNAM,NAMVARBC_GBRAD)
 
-IF (lbc_gbrad .AND. lbc_NEXRAD) THEN
-  WRITE(nulout,'(a,1x,i8)') myname//': nbgstdv for NEXRAD data :',yconfig(ic)%nbgstdv 
+IC = 0
+IC = IC + 1
+IF (LBC_GBRAD .AND. LBC_NEXRAD) THEN
+  WRITE(NULOUT,'(a,1x,i8)') MYNAME//': nbgstdv for NEXRAD data :',YCONFIG(IC)%NBGSTDV 
+ENDIF
+IC = IC + 1
+IF (LBC_GBRAD .AND. LBC_OPERA) THEN
+  WRITE(NULOUT,'(a,1x,i8)') MYNAME//': nbgstdv for OPERA data :',YCONFIG(IC)%NBGSTDV 
 ENDIF
    
-IF (lhook) CALL dr_hook('VarBC_gbrad:config',1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VarBC_gbrad:config',1,ZHOOK_HANDLE)
 
-END SUBROUTINE config
+END SUBROUTINE CONFIG
 !-----------------------------------------------------------------------
 
-SUBROUTINE encode_groupkey (cdkey, kbufrid)
+SUBROUTINE ENCODE_GROUPKEY (CDKEY, KBUFRID, CDCOMPOID)
 
 !-----------------------------------------------------------------------
 ! Encodes group description
 
 ! cdkey:  encoded string defining a group of radar composite data
 !-----------------------------------------------------------------------
-CHARACTER(LEN=*)  , INTENT(OUT) :: cdkey
-INTEGER(KIND=JPIM), INTENT(IN)  :: kbufrid
+CHARACTER(LEN=*)  , INTENT(OUT) :: CDKEY
+INTEGER(KIND=JPIM), INTENT(IN)  :: KBUFRID
+CHARACTER(LEN=8)  , INTENT(IN)  :: CDCOMPOID
 
-REAL(KIND=JPRB) :: zhook_handle
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-CHARACTER(LEN=*), PARAMETER :: myname = modname//' (encode_groupkey)'
+CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (encode_groupkey)'
 
-IF (LHOOK) CALL dr_hook('VARBC_GBRAD:ENCODE_GROUPKEY',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_GBRAD:ENCODE_GROUPKEY',0,ZHOOK_HANDLE)
 
-WRITE(cdkey,'(i10)') kbufrid
+WRITE(CDKEY,'(i10,1x,a8)') KBUFRID, CDCOMPOID
 
-IF (LHOOK) CALL dr_hook('VARBC_GBRAD:ENCODE_GROUPKEY',1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_GBRAD:ENCODE_GROUPKEY',1,ZHOOK_HANDLE)
 
-END SUBROUTINE encode_groupkey
+END SUBROUTINE ENCODE_GROUPKEY
 !-----------------------------------------------------------------------
 
-SUBROUTINE decode_groupkey (cdkey, kbufrid)
+SUBROUTINE DECODE_GROUPKEY (CDKEY, KBUFRID, CDCOMPOID)
 
 !-----------------------------------------------------------------------
 ! Decodes group description
 
 ! cdkey:  encoded string defining a group of radar composite data
 !-----------------------------------------------------------------------
-CHARACTER(LEN=*)  , INTENT(IN)  :: cdkey
-INTEGER(KIND=JPIM), INTENT(OUT) :: kbufrid
+CHARACTER(LEN=*)  , INTENT(IN)  :: CDKEY
+INTEGER(KIND=JPIM), INTENT(OUT) :: KBUFRID
+CHARACTER(LEN=8)  , INTENT(OUT) :: CDCOMPOID
 
-REAL(KIND=JPRB) :: zhook_handle
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-CHARACTER(LEN=*), PARAMETER :: myname = modname//' (decode_groupkey)'
+CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (decode_groupkey)'
 
-IF (LHOOK) CALL dr_hook('VARBC_GBRAD:DECODE_GROUPKEY',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_GBRAD:DECODE_GROUPKEY',0,ZHOOK_HANDLE)
 
-READ(cdkey,'(i10)') kbufrid
+READ(CDKEY,'(i10,1x,a8)') KBUFRID, CDCOMPOID
 
-IF (LHOOK) CALL dr_hook('VARBC_GBRAD:DECODE_GROUPKEY',1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_GBRAD:DECODE_GROUPKEY',1,ZHOOK_HANDLE)
 
-END SUBROUTINE decode_groupkey
+END SUBROUTINE DECODE_GROUPKEY
 !-----------------------------------------------------------------------
 
-SUBROUTINE groupdescr (cdkey, cdescr)
+SUBROUTINE GROUPDESCR (CDKEY, CDESCR)
 
 !-----------------------------------------------------------------------
 ! Returns group description
@@ -297,35 +313,36 @@ SUBROUTINE groupdescr (cdkey, cdescr)
 ! cdescr:     string suitable for printing
 
 !-----------------------------------------------------------------------
-CHARACTER(LEN=*), INTENT(IN)  :: cdkey
-CHARACTER(LEN=*), INTENT(OUT) :: cdescr
+CHARACTER(LEN=*), INTENT(IN)  :: CDKEY
+CHARACTER(LEN=*), INTENT(OUT) :: CDESCR
 
-CHARACTER(LEN=80)  :: cldesc
-INTEGER(KIND=JPIM) :: ibufrid, j, ilen
-REAL(KIND=JPRB)    :: zhook_handle
+CHARACTER(LEN=80)  :: CLDESC
+CHARACTER(LEN=8)   :: CLCOMPOID
+INTEGER(KIND=JPIM) :: IBUFRID, J, ILEN
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
-CHARACTER(LEN=*), PARAMETER :: myname = modname//' (groupdescr)'
+CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (groupdescr)'
 
-IF (lhook) CALL dr_hook('VarBC_gbrad:groupdescr',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VarBC_gbrad:groupdescr',0,ZHOOK_HANDLE)
 
-CALL decode_groupkey (cdkey, ibufrid)
+CALL DECODE_GROUPKEY (CDKEY, IBUFRID, CLCOMPOID)
 
 ! Fallback string
 
-WRITE(cldesc,'(a,4x,a,i0)') 'ground-based radar composites', &
-          & ' bufrid=', ibufrid
+WRITE(CLDESC,'(a,4x,a,i0,a,1x,a8)') 'ground-based radar composites', &
+          & ' bufrid=', IBUFRID,' compoid=', CLCOMPOID
 
-ilen = LEN(cldesc)
-IF (LEN(cdescr)<ilen) CALL ABOR1(myname//': Increase string length')
+ILEN = LEN(CLDESC)
+IF (LEN(CDESCR)<ILEN) CALL ABOR1(MYNAME//': Increase string length')
 
-cdescr(1:ilen) = cldesc
+CDESCR(1:ILEN) = CLDESC
 
-IF (lhook) CALL dr_hook('VarBC_gbrad:groupdescr',1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VarBC_gbrad:groupdescr',1,ZHOOK_HANDLE)
 
-END SUBROUTINE groupdescr
+END SUBROUTINE GROUPDESCR
 !-----------------------------------------------------------------------
 
-SUBROUTINE find_groups (cdkeys, kng)
+SUBROUTINE FIND_GROUPS (CDKEYS, KNG)
 
 !-----------------------------------------------------------------------
 !   find_groups - Find data groups present in ODB requiring VarBC
@@ -344,74 +361,86 @@ SUBROUTINE find_groups (cdkeys, kng)
 !   --------------
 !   Original    2008/10/01
 !   2010/09/17  Philippe Lopez, ECMWF : ground-based radar rain composites.
+!   2013/08/13  Philippe Lopez, ECMWF : added OPERA rain composites.
 !-----------------------------------------------------------------------
 
-CHARACTER(LEN=*)  , INTENT(OUT) :: cdkeys(:)
-INTEGER(KIND=JPIM), INTENT(OUT) :: kng
+CHARACTER(LEN=*)  , INTENT(OUT) :: CDKEYS(:)
+INTEGER(KIND=JPIM), INTENT(OUT) :: KNG
 
-INTEGER(KIND=JPIM) :: ibufrid
-INTEGER(KIND=JPIM) :: iret, info(1), ic, is, js, j
-INTEGER(KIND=JPIM) :: i_ybufrid(size(yconfig))
-REAL(KIND=JPRB)    :: zinfo(0)
-REAL(KIND=JPRB)    :: zhook_handle
+INTEGER(KIND=JPIM) :: IRET, INFO(1), IC, IS, JS, J
+INTEGER(KIND=JPIM) :: IBUFRID
+INTEGER(KIND=JPIM) :: I_YBUFRID(SIZE(YCONFIG))
+CHARACTER(LEN=1)   :: COUT(8) 
+CHARACTER(LEN=8)   :: CLCOMPOID, CLCOMPOID_ODB
+CHARACTER(LEN=8)   :: CL_YCOMPOID(SIZE(YCONFIG))
+REAL(KIND=JPRB)    :: ZINFO(0)
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
-CHARACTER(LEN=*), PARAMETER :: myname = modname//' (find_groups)'
+CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (find_groups)'
 
 #include "openmp_obs.h"
 
-IF (lhook) CALL dr_hook('VarBC_gbrad:find_groups',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VarBC_gbrad:find_groups',0,ZHOOK_HANDLE)
 
-WRITE(nulout,'(a)') myname//': Looking for ground-based radar data groups (composites)..'
+WRITE(NULOUT,'(a)') MYNAME//': Looking for ground-based radar data groups (composites)..'
 
 ! Find all radar composites in the present data 
 ! ---------------------------------------------
 
-CALL getdb('GETGBRADID', 0, iret, info, 0, zinfo, 0, &
+CALL GETDB('GETGBRADID', 0, IRET, INFO, 0, ZINFO, 0, &
           & -1, -1, -1, -1, -1, -1)  
 
 ! ROBSU(:,MDB_SUBTYPE_AT_HDR) contains bufrid
+! ROBSU(:,MDB_SOURCE_AT_HDR) contains radar composite name
 
-ic = 0
-DO is = 1, size(yconfig)  ! For each type of radar composite, ..
-  ibufrid = yconfig(is)%nbufrid
-  DO j = 1, NROWS_ROBSU ! .. find all distinct bufrid's
-    IF (ROBSU(j,MDB_SUBTYPE_AT_HDR) /= ibufrid) CYCLE 
-    ic = ic + 1
-    WRITE(nulout,'(a,i4)') myname//': bufrid=', ibufrid
-    i_ybufrid(ic)=ibufrid
+IC = 0
+DO IS = 1, SIZE(YCONFIG)  ! For each type of radar composite, ..
+  IBUFRID = YCONFIG(IS)%NBUFRID
+  CLCOMPOID = YCONFIG(IS)%COMPOID
+  DO J = 1, NROWS_ROBSU ! .. find all distinct bufrid's
+!   ODB source info needs to be converted from type real to character string.
+    COUT = TRANSFER(ROBSU(J,MDB_SOURCE_AT_HDR),COUT)
+    WRITE(CLCOMPOID_ODB,'(8a1)') COUT
+    IF (ROBSU(J,MDB_SUBTYPE_AT_HDR) /= IBUFRID .OR. CLCOMPOID_ODB /= CLCOMPOID) CYCLE 
+    IC = IC + 1
+    WRITE(NULOUT,'(a,i4,a,a8)') MYNAME//': bufrid=', IBUFRID,' radar composite=', CLCOMPOID
+    I_YBUFRID(IC)=IBUFRID
+    CL_YCOMPOID(IC)=CLCOMPOID
     EXIT
   ENDDO
 ENDDO
 
-CALL putdb('GETGBRADID', 0, iret, info, 0, zinfo, 0)
+CALL PUTDB('GETGBRADID', 0, IRET, INFO, 0, ZINFO, 0)
 
 ! Return group descriptions for VarBC
 ! -----------------------------------
-kng=0
-IF (lbc_gbrad .and. ic > 0) THEN
-  DO is = 1, ic  ! Look at each radar composite
-    ibufrid = i_ybufrid(is)
-    DO js = 1, size(yconfig)     
-      IF (yconfig(js)%nbufrid == ibufrid .AND. yconfig(js)%nparam > 0) THEN
+KNG=0
+IF (LBC_GBRAD .AND. IC > 0) THEN
+  DO IS = 1, IC  ! Look at each radar composite
+    IBUFRID = I_YBUFRID(IS)
+    CLCOMPOID = CL_YCOMPOID(IS)
+    DO JS = 1, SIZE(YCONFIG)     
+      IF (YCONFIG(JS)%NBUFRID == IBUFRID .AND. YCONFIG(JS)%COMPOID == CLCOMPOID .AND. &
+        & YCONFIG(JS)%NPARAM > 0) THEN
 !       This group requires bias correction; add it to the list of keys
-        kng = kng + 1
-        IF (kng > size(cdkeys)) CALL ABOR1(myname//': Insufficient allocation.')
-        CALL encode_groupkey (cdkeys(kng), ibufrid)
+        KNG = KNG + 1
+        IF (KNG > SIZE(CDKEYS)) CALL ABOR1(MYNAME//': Insufficient allocation.')
+        CALL ENCODE_GROUPKEY (CDKEYS(KNG), IBUFRID, CLCOMPOID)
       ENDIF
     ENDDO
   ENDDO
-  WRITE(nulout,'(a,i3,a)') myname//': ', kng, ' radar composite(s) for VarBC'
+  WRITE(NULOUT,'(a,i3,a)') MYNAME//': ', KNG, ' radar composite(s) for VarBC'
 ENDIF
 
-IF (lhook) CALL dr_hook('VarBC_gbrad:find_groups',1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VarBC_gbrad:find_groups',1,ZHOOK_HANDLE)
 
 #include "openmp_obs_undef.h"
 
-END SUBROUTINE find_groups
+END SUBROUTINE FIND_GROUPS
 !-----------------------------------------------------------------------------
 
-SUBROUTINE get_min ( cdkey, knparam, &
-                   & ldconst, kbgstdv, ldmode, pdfgdep )
+SUBROUTINE GET_MIN ( CDKEY, KNPARAM, &
+                   & LDCONST, KBGSTDV, PDFGDEP )
 
 !-----------------------------------------------------------------------
 !   get_min - Return parameters used in the minimisation for a particular 
@@ -425,99 +454,101 @@ SUBROUTINE get_min ( cdkey, knparam, &
 !   --------------
 !   Original    2008/10/01
 !   2010/09/17  Philippe Lopez, ECMWF : ground-based radar rain composites.
+!   2013/08/13  Philippe Lopez, ECMWF : added OPERA rain composites.
 !-----------------------------------------------------------------------
 
-CHARACTER(LEN=*)  , INTENT(IN)  :: cdkey
-INTEGER(KIND=JPIM), INTENT(IN)  :: knparam
-INTEGER(KIND=JPIM), INTENT(OUT) :: kbgstdv
-LOGICAL           , INTENT(OUT) :: ldconst(knparam), ldmode
-REAL(KIND=JPRB)   , INTENT(OUT) :: pdfgdep
+CHARACTER(LEN=*)  , INTENT(IN)  :: CDKEY
+INTEGER(KIND=JPIM), INTENT(IN)  :: KNPARAM
+INTEGER(KIND=JPIM), INTENT(OUT) :: KBGSTDV
+LOGICAL           , INTENT(OUT) :: LDCONST(KNPARAM)
+REAL(KIND=JPRB)   , INTENT(OUT) :: PDFGDEP
 
-INTEGER(KIND=JPIM) :: js, ibufrid
-LOGICAL            :: llmatch
-REAL(KIND=JPRB)    :: zhook_handle
+INTEGER(KIND=JPIM) :: JS, IBUFRID
+LOGICAL            :: LLMATCH
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+CHARACTER(LEN=8)   :: CLCOMPOID
 
-CHARACTER(LEN=*), PARAMETER :: myname = modname//' (get_min)'
+CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (get_min)'
 
-IF (lhook) CALL dr_hook('VarBC_gbrad:get_min',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VarBC_gbrad:get_min',0,ZHOOK_HANDLE)
 
-CALL decode_groupkey (cdkey, ibufrid)
+CALL DECODE_GROUPKEY (CDKEY, IBUFRID, CLCOMPOID)
 
-DO js = 1, size(yconfig)
-  IF (yconfig(js)%nbufrid == ibufrid) THEN
-    IF (knparam /= yconfig(js)%nparam) THEN
-      WRITE(nulout,'(a)'   ) myname//': Parameter mismatch!'
-      WRITE(nulout,'(2a)'  ) ' groupkey=', cdkey
-      WRITE(nulout,'(a,i0)') ' nparam=', knparam
-      WRITE(nulout,'(a,i0)') ' yconfig(js)%nparam=', yconfig(js)%nparam  
-      CALL ABOR1(myname//': Number of parameters does not match.')
+DO JS = 1, SIZE(YCONFIG)
+  IF (YCONFIG(JS)%NBUFRID == IBUFRID .AND. YCONFIG(JS)%COMPOID == CLCOMPOID) THEN
+    IF (KNPARAM /= YCONFIG(JS)%NPARAM) THEN
+      WRITE(NULOUT,'(a)'   ) MYNAME//': Parameter mismatch!'
+      WRITE(NULOUT,'(2a)'  ) ' groupkey=', CDKEY
+      WRITE(NULOUT,'(a,i0)') ' nparam=', KNPARAM
+      WRITE(NULOUT,'(a,i0)') ' yconfig(js)%nparam=', YCONFIG(JS)%NPARAM  
+      CALL ABOR1(MYNAME//': Number of parameters does not match.')
     ENDIF
   ENDIF
 ENDDO
 
-llmatch = .false.    
-DO js = 1, size(yconfig)
-  IF (yconfig(js)%nbufrid == ibufrid) THEN
-    ldconst(:) = yconfig(js)%llconst(1:knparam)
-    kbgstdv    = yconfig(js)%nbgstdv
-    ldmode     = yconfig(js)%llmode
-    pdfgdep    = yconfig(js)%dfgdep
-    llmatch = .true.
+LLMATCH = .FALSE.    
+DO JS = 1, SIZE(YCONFIG)
+  IF (YCONFIG(JS)%NBUFRID == IBUFRID .AND. YCONFIG(JS)%COMPOID == CLCOMPOID) THEN
+    LDCONST(:) = YCONFIG(JS)%LLCONST(1:KNPARAM)
+    KBGSTDV    = YCONFIG(JS)%NBGSTDV
+    PDFGDEP    = YCONFIG(JS)%DFGDEP
+    LLMATCH = .TRUE.
     EXIT
   ENDIF
 ENDDO
 
-IF (.NOT. llmatch) CALL ABOR1(myname//': No match.')
+IF (.NOT. LLMATCH) CALL ABOR1(MYNAME//': No match.')
 
-IF (lhook) CALL dr_hook('VarBC_gbrad:get_min',1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VarBC_gbrad:get_min',1,ZHOOK_HANDLE)
 
-END SUBROUTINE get_min
+END SUBROUTINE GET_MIN
 !-----------------------------------------------------------------------------
 
-SUBROUTINE get_predictors ( cdkey, knparam, &
-                          & kpredcs, pparams, ldreset, kcstart, pdfgdep, pqcparms)
+SUBROUTINE GET_PREDICTORS ( CDKEY, KNPARAM, &
+                          & KPREDCS, PPARAMS, LDRESET, KCSTART, PDFGDEP, PQCPARMS)
 
 ! Return list of predictors, a-priori parameter values, ..
  
-CHARACTER(LEN=*)  , INTENT(IN)  :: cdkey
-INTEGER(KIND=JPIM), INTENT(OUT) :: knparam, kcstart
-LOGICAL           , INTENT(OUT) :: ldreset
-INTEGER(KIND=JPIM), INTENT(OUT) :: kpredcs(jpmxnp)
-REAL(KIND=JPRB)   , INTENT(OUT) :: pparams(jpmxnp)
-REAL(KIND=JPRB)   , INTENT(OUT) :: pdfgdep
-REAL(KIND=JPRB)   , INTENT(OUT) :: pqcparms(jpmxnqc)
+CHARACTER(LEN=*)  , INTENT(IN)  :: CDKEY
+INTEGER(KIND=JPIM), INTENT(OUT) :: KNPARAM, KCSTART
+LOGICAL           , INTENT(OUT) :: LDRESET
+INTEGER(KIND=JPIM), INTENT(OUT) :: KPREDCS(JPMXNPARAM)
+REAL(KIND=JPRB)   , INTENT(OUT) :: PPARAMS(JPMXNPARAM)
+REAL(KIND=JPRB)   , INTENT(OUT) :: PDFGDEP
+REAL(KIND=JPRB)   , INTENT(OUT) :: PQCPARMS(JPMXNQCPARMS)
 
-CHARACTER(LEN=*), PARAMETER :: myname = modname//' (get_predictors)'
+CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (get_predictors)'
 
-INTEGER(KIND=JPIM) :: ibufrid, js
-REAL(KIND=JPRB)    :: zhook_handle
+INTEGER(KIND=JPIM) :: IBUFRID, JS
+CHARACTER(LEN=8)   :: CLCOMPOID
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
-IF (lhook) CALL dr_hook('VarBC_gbrad:get_predictors',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VarBC_gbrad:get_predictors',0,ZHOOK_HANDLE)
 
-CALL decode_groupkey (cdkey, ibufrid)
+CALL DECODE_GROUPKEY (CDKEY, IBUFRID, CLCOMPOID)
 
-knparam=0
+KNPARAM=0
 
-DO js = 1, size(yconfig)
-  IF (yconfig(js)%nbufrid == ibufrid) THEN
-    knparam = yconfig(js)%nparam
-    IF (knparam > 0) THEN
-      kpredcs(1:knparam) = yconfig(js)%npredcs(1:knparam)
-      pparams(1:knparam) = yconfig(js)%zparams(1:knparam)
+DO JS = 1, SIZE(YCONFIG)
+  IF (YCONFIG(JS)%NBUFRID == IBUFRID .AND. YCONFIG(JS)%COMPOID == CLCOMPOID) THEN
+    KNPARAM = YCONFIG(JS)%NPARAM
+    IF (KNPARAM > 0) THEN
+      KPREDCS(1:KNPARAM) = YCONFIG(JS)%NPREDCS(1:KNPARAM)
+      PPARAMS(1:KNPARAM) = YCONFIG(JS)%ZPARAMS(1:KNPARAM)
     ENDIF 
-    kcstart = yconfig(js)%ncstart
-    ldreset = yconfig(js)%lreset
-    pdfgdep = yconfig(js)%dfgdep
-    pqcparms(1:jpmxnqc)= yconfig(js)%qcparms(1:jpmxnqc)
+    KCSTART = YCONFIG(JS)%NCSTART
+    LDRESET = YCONFIG(JS)%LRESET
+    PDFGDEP = YCONFIG(JS)%DFGDEP
+    PQCPARMS(1:JPMXNQCPARMS)= YCONFIG(JS)%QCPARMS(1:JPMXNQCPARMS)
   ENDIF
 ENDDO
 
-IF (lhook) CALL dr_hook('VarBC_gbrad:get_predictors',1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VarBC_gbrad:get_predictors',1,ZHOOK_HANDLE)
 
-END SUBROUTINE get_predictors
+END SUBROUTINE GET_PREDICTORS
 !-----------------------------------------------------------------------------
 
-SUBROUTINE set_varbcix (cdkeys, kix, kng)
+SUBROUTINE SET_VARBCIX (CDKEYS, KIX, KNG)
 
 !-----------------------------------------------------------------------
 !   set_varbcix - Set VarBC group indices in ODB
@@ -530,37 +561,44 @@ SUBROUTINE set_varbcix (cdkeys, kix, kng)
 !   --------------
 !   Original    2008/03/01
 !   2010/09/17  Philippe Lopez, ECMWF : ground-based radar rain composites.
+!   2013/08/13  Philippe Lopez, ECMWF : added OPERA rain composites.
 !-----------------------------------------------------------------------
 
-INTEGER(KIND=JPIM), INTENT(IN) :: kix(kng), kng
-CHARACTER(LEN=*)  , INTENT(IN) :: cdkeys(kng)
+INTEGER(KIND=JPIM), INTENT(IN) :: KIX(KNG), KNG
+CHARACTER(LEN=*)  , INTENT(IN) :: CDKEYS(KNG)
 
-INTEGER(KIND=JPIM) :: iret, ilen, jg, info(1), jobs
-INTEGER(KIND=JPIM) :: ibufrid, ibody
-REAL(KIND=JPRB)    :: zinfo(0), zhook_handle
+INTEGER(KIND=JPIM) :: IRET, ILEN, JG, INFO(1), JOBS
+INTEGER(KIND=JPIM) :: IBUFRID, IBODY
+REAL(KIND=JPRB)    :: ZINFO(0), ZHOOK_HANDLE
+CHARACTER(LEN=1)   :: COUT(8)
+CHARACTER(LEN=8)   :: CLCOMPOID, CLCOMPOID_ODB
 
-CHARACTER(LEN=*), PARAMETER :: myname = modname//' (set_varbcix)'
+CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (set_varbcix)'
 
 
 #include "openmp_obs.h"
 
-IF (lhook) CALL dr_hook('VarBC_gbrad:set_varbcix',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VarBC_gbrad:set_varbcix',0,ZHOOK_HANDLE)
 
-WRITE (nulout,'(/,a)') myname//': Setting VarBC group indices (varbc_ix@body) in ODB'
+WRITE (NULOUT,'(/,a)') MYNAME//': Setting VarBC group indices (varbc_ix@body) in ODB'
 
 CALL GETDB('VARBC_GBRAD',0,iret,info,0,zinfo,0, -1, -1, -1, -1, -1, -1)  
 
-ilen = iret
-DO jg = 1, kng
+ILEN = IRET
+DO JG = 1, KNG
 
-  CALL decode_groupkey (cdkeys(jg), ibufrid)
+  CALL DECODE_GROUPKEY (CDKEYS(JG), IBUFRID, CLCOMPOID)
 
-  DO jobs = 1, ilen
+  DO JOBS = 1, ILEN
 
-    IF (ROBHDR(jobs,MDB_SUBTYPE_AT_HDR) == ibufrid) THEN  
+!   ODB source info needs to be converted from type real to character string.
+    COUT = TRANSFER(ROBHDR(JOBS,MDB_SOURCE_AT_HDR),COUT)
+    WRITE(CLCOMPOID_ODB,'(8a1)') COUT
 
-      DO ibody = MLNKH2B(jobs), MLNKH2B(jobs+1)-1
-        ROBODY(ibody,MDB_VARBC_IX_AT_BODY) = kix(jg)
+    IF (ROBHDR(JOBS,MDB_SUBTYPE_AT_HDR) == IBUFRID .AND. CLCOMPOID_ODB == CLCOMPOID) THEN  
+
+      DO IBODY = MLNKH2B(JOBS), MLNKH2B(JOBS+1)-1
+        ROBODY(IBODY,MDB_VARBC_IX_AT_BODY) = KIX(JG)
       ENDDO
 
     ENDIF
@@ -571,11 +609,11 @@ ENDDO
 
 CALL PUTDB('VARBC_GBRAD',0,iret,info,0,zinfo,0)
 
-IF (lhook) CALL dr_hook('VarBC_gbrad:set_varbcix',1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VarBC_gbrad:set_varbcix',1,ZHOOK_HANDLE)
 
 #include "openmp_obs_undef.h"
 
-END SUBROUTINE set_varbcix
+END SUBROUTINE SET_VARBCIX
 !-----------------------------------------------------------------------------
 
 END MODULE VARBC_GBRAD

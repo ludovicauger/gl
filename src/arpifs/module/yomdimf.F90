@@ -6,6 +6,8 @@ IMPLICIT NONE
 
 SAVE
 
+TYPE :: TDIMF
+
 ! === NUMBER OF FIELDS ========================================================
 
 ! NFTHER : number of spectral thermodynamic variables
@@ -38,14 +40,9 @@ LOGICAL :: LADER
 LOGICAL :: LUVDER
 LOGICAL :: LSPT
 
-! === OTHER QUANTITIES ========================================================
+END TYPE TDIMF
 
-! NUNDEFLD: index value for unused/undefined fields (default=-9999)
-!         : should be set to 1 when using compiler subscript checking
-! NTOTFNUDG : number of fields when grid point nudging
-
-INTEGER(KIND=JPIM) :: NUNDEFLD
-INTEGER(KIND=JPIM) :: NTOTFNUDG
+TYPE(TDIMF), POINTER :: YRDIMF => NULL()
 
 !     ------------------------------------------------------------------
 END MODULE YOMDIMF

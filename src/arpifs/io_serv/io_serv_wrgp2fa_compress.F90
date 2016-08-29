@@ -10,6 +10,7 @@ SUBROUTINE IO_SERV_WRGP2FA_COMPRESS (YDIOS, YDH1, YDFA, YDFLDSC, PGPG, YDCPDSC, 
 !      Modifications :
 !      P.Marguinaud : 11-09-2012 : Compute norms 
 !      P.Marguinaud : 10-10-2013 : Use field descriptors
+!      P.Marguinaud : 10-10-2014 : Fix verbosity level
 
 
 USE YOMHOOK,  ONLY : LHOOK, DR_HOOK
@@ -38,7 +39,6 @@ TYPE (IOCPTDESC),               INTENT (INOUT) :: YDCPDSC
 REAL (KIND=JPRB),               INTENT (INOUT) :: PCPT (:)
 
 #include "wrgp2fa_compress_mt.intfb.h"
-#include "wrgp2fa_remove_undef.intfb.h"
 #include "io_serv_log.intfb.h"
 
 CHARACTER (LEN=256) :: CLMESS
@@ -54,26 +54,26 @@ IUNIT = NUNIT + YDH1%IDOM
 
 CALL FANDAX_MT (YDFA, IERR, IUNIT, YDH1%IDATEF)
 
-IF (YDFLDSC%LUNDF) THEN
-  CALL WRGP2FA_REMOVE_UNDEF (PGPG, YDFLDSC)
-ENDIF
-
 CALL WRGP2FA_COMPRESS_MT (YDFA, IUNIT, YDFLDSC, PGPG, ZCPBUF, YDCPDSC)
 
 ! Dump norms
 
-CALL FPGPNORMX (PGPG, YDCPDSC%ZAVE, YDCPDSC%ZMIN, YDCPDSC%ZMAX)
+IF (YDIOS%LINFO) THEN
 
-WRITE (CLMESS, '("field name=""",A,""" ave=""",E21.15,&
-     & """ min=""",E21.15,""" max=""",E21.15,"""")')  &
-     & TRIM (YDCPDSC%CNOMA), YDCPDSC%ZAVE,            &
-     & YDCPDSC%ZMIN, YDCPDSC%ZMAX
+  CALL FPGPNORMX (PGPG, YDCPDSC%ZAVE, YDCPDSC%ZMIN, YDCPDSC%ZMAX, LDUNDF=YDFLDSC%LUNDF, PUNDEF=YDFLDSC%XUNDF)
 
-IF ( YDIOS%LINFO ) &
-CALL IO_SERV_LOG (YDIOS, CLMESS, 3_JPIM)
+  WRITE (CLMESS, '("field name=""",A,""" ave=""",E21.15,&
+       & """ min=""",E21.15,""" max=""",E21.15,"""")')  &
+       & TRIM (YDCPDSC%CNOMA), YDCPDSC%ZAVE,            &
+       & YDCPDSC%ZMIN, YDCPDSC%ZMAX
+
+  CALL IO_SERV_LOG (YDIOS, CLMESS, 3_JPIM)
+
+ENDIF
 
 PCPT (1:YDCPDSC%ILONGD) = ZCPBUF (1:YDCPDSC%ILONGD)
 
 IF (LHOOK) CALL DR_HOOK ('IO_SERV_WRGP2FA_COMPRESS',1,ZHOOK_HANDLE)
 
 END SUBROUTINE IO_SERV_WRGP2FA_COMPRESS
+

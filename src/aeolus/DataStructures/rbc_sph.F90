@@ -35,6 +35,8 @@ module RBC_SPH
   !    30-Oct-2012 J. de Kloe add case_insensitive_name and WarnOnly switches
   !                           and adapt to AuxRBC version 2.0
   !    27-Nov-2012 J. de Kloe use uppercase KVT tagnames
+  !    21-Jan-2014 J. de Kloe remove workaround for lowercase KVT tag names
+  !    04-Mar-2014 J. de Kloe  move to buffering file IO for binary files
   !
   !  #] 
   !  #[ Modules used
@@ -60,12 +62,15 @@ module RBC_SPH
   USE KVT_module, only: write_kvt_string, write_spare_kvt_string, &
                         read_kvt_string, read_spare_kvt_string, &
                         Compare_XML_to_KVT_item_Repl
+  USE DirectBinaryIO, only: DirectBinaryIO_fileunit_type, &
+                            GetFilePointer
   ! support modules
   USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
   USE ErrorHandler, only: no_error, error_allocate, error_programming, &
                           error_reading_file, error_writing_file
   USE Compiler_Features, only: newline
   USE LunManager, only: fileunit_stdout
+  USE Numerics, only: i8_
   !  #]
   !  #[ Type definitions and parameters
   implicit none
@@ -917,7 +922,8 @@ contains
     ! Writes the RBC Specific Product Header (KVT values).
 
     TYPE(RBC_SPH_type), pointer     :: RBC_SPH
-    integer,            intent(in)  :: fileunit
+    !integer,            intent(in)  :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit
     integer,            intent(out) :: error_flag
 
     ! local variables
@@ -925,7 +931,7 @@ contains
     character(len=64) :: value
     character(len=64) :: phys_unit
     integer           :: max_value_length
-    integer           :: filepos_end,filepos_start
+    integer(i8_)      :: filepos_end,filepos_start
     integer           :: nbytes_written, nbytes_expected
     character(len=30) :: filepos_txt
 
@@ -944,7 +950,9 @@ contains
     ! as double check, compare the number of bytes written
     ! to what was expected from the GetByteSize_RBC_SPH_KVT() function
     ! so store the filepointer before we write anything
-    inquire(unit=fileunit,nextrec=filepos_start)
+    !inquire(unit=fileunit,nextrec=filepos_start)
+    call GetFilePointer(fileunit,filepos_start,error_flag)
+    IF (error_flag .ne. no_error) goto 998
 
     write(filepos_txt,*,err=999) filepos_start
     call logmsg(log_debug,"in Write_RBC_SPH_to_KVT: "//&
@@ -1138,13 +1146,15 @@ contains
 
     ! as double check, compare the number of bytes written
     ! to what was expected from the GetByteSize_RBC_SPH_KVT() function
-    inquire(unit=fileunit,nextrec=filepos_end)
+    !inquire(unit=fileunit,nextrec=filepos_end)
+    call GetFilePointer(fileunit,filepos_end,error_flag)
+    IF (error_flag .ne. no_error) goto 998
 
     write(filepos_txt,*,err=999) filepos_end
     call logmsg(log_debug,"in Write_RBC_SPH_to_KVT: "//&
          "filepos_end = "//trim(adjustl(filepos_txt)))
 
-    nbytes_written  = filepos_end-filepos_start
+    nbytes_written  = int(filepos_end-filepos_start)
     nbytes_expected = GetByteSize_RBC_SPH_KVT()
 
     IF (nbytes_written .ne. nbytes_expected) THEN
@@ -1182,7 +1192,8 @@ contains
     ! convention of choice.
 
     TYPE(RBC_SPH_type), pointer    :: RBC_SPH
-    integer,           intent(in)  :: fileunit
+    !integer,           intent(in)  :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit
     integer,           intent(out) :: error_flag
     logical, optional, intent(in)  :: Compare
 
@@ -1210,18 +1221,19 @@ contains
     IF (present(Compare)) do_Compare = Compare
 
     IF (do_Compare) THEN
-       print *,"Read_RBC_SPH_from_KVT: reading and comparing RBC SPH-KVT items"
-       print *,"with the XML items in memory"
+       call logmsg(log_debug,"Read_RBC_SPH_from_KVT: reading " // &
+                              "and comparing RBC SPH-KVT items"// &
+                              "with the XML items in memory")
     ELSE
-       print *,"Read_RBC_MPH_from_KVT: reading RBC SPH-KVT items "
+       call logmsg(log_debug,"Read_RBC_SPH_from_KVT: reading " // &
+                             "RBC SPH-KVT items ")
     END IF
 
     ! read the SPH_Descriptor 
     exp_val_length = len(RBC_SPH%SPH_Descriptor)
     exp_name       = "SPH_DESCRIPTOR"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,expect_quotes=.true.,&
-         case_insensitive_name=.true.)
+         expected_value_length=exp_val_length,expect_quotes=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
@@ -1242,8 +1254,7 @@ contains
     exp_val_length = len(RBC_SPH%Ref_RBC_Suite)
     exp_name       = "REF_RBC_SUITE"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,expect_quotes=.true.,&
-         case_insensitive_name=.true.)
+         expected_value_length=exp_val_length,expect_quotes=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
@@ -1259,8 +1270,7 @@ contains
     exp_val_length = len(RBC_SPH%Num_P)
     exp_name       = "NUM_P"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.,&
-         case_insensitive_name=.true.)
+         expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
@@ -1276,8 +1286,7 @@ contains
     exp_val_length = len(RBC_SPH%Num_T)
     exp_name       = "NUM_T"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.,&
-         case_insensitive_name=.true.)
+         expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
@@ -1293,8 +1302,7 @@ contains
     exp_val_length = len(RBC_SPH%Num_F)
     exp_name       = "NUM_F"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.,&
-         case_insensitive_name=.true.)
+         expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
@@ -1310,8 +1318,7 @@ contains
     exp_val_length = len(RBC_SPH%Num_FP)
     exp_name       = "NUM_FP"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.,&
-         case_insensitive_name=.true.)
+         expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
@@ -1327,8 +1334,7 @@ contains
     exp_val_length = len(RBC_SPH%Num_Fd)
     exp_name       = "NUM_FD"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.,&
-         case_insensitive_name=.true.)
+         expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
@@ -1344,8 +1350,7 @@ contains
     exp_val_length = len(RBC_SPH%Num_RR)
     exp_name       = "NUM_RR"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.,&
-         case_insensitive_name=.true.)
+         expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
@@ -1368,8 +1373,7 @@ contains
     exp_phys_unit  = "Pa"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
          expected_value_length=exp_val_length,&
-         expected_phys_unit=exp_phys_unit, is_numerical=.true.,&
-         case_insensitive_name=.true.)
+         expected_phys_unit=exp_phys_unit, is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
@@ -1387,8 +1391,7 @@ contains
     exp_phys_unit  = "Pa"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
          expected_value_length=exp_val_length,&
-         expected_phys_unit=exp_phys_unit, is_numerical=.true.,&
-         case_insensitive_name=.true.)
+         expected_phys_unit=exp_phys_unit, is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
@@ -1406,8 +1409,7 @@ contains
     exp_phys_unit  = "10-2K"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
          expected_value_length=exp_val_length,&
-         expected_phys_unit=exp_phys_unit, is_numerical=.true.,&
-         case_insensitive_name=.true.)
+         expected_phys_unit=exp_phys_unit, is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
@@ -1425,8 +1427,7 @@ contains
     exp_phys_unit  = "10-2K"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
          expected_value_length=exp_val_length,&
-         expected_phys_unit=exp_phys_unit, is_numerical=.true.,&
-         case_insensitive_name=.true.)
+         expected_phys_unit=exp_phys_unit, is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
@@ -1445,8 +1446,7 @@ contains
     exp_phys_unit  = "MHz"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
          expected_value_length=exp_val_length,&
-         expected_phys_unit=exp_phys_unit, is_numerical=.true.,&
-         case_insensitive_name=.true.)
+         expected_phys_unit=exp_phys_unit, is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
@@ -1464,8 +1464,7 @@ contains
     exp_phys_unit  = "MHz"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
          expected_value_length=exp_val_length,&
-         expected_phys_unit=exp_phys_unit, is_numerical=.true.,&
-         case_insensitive_name=.true.)
+         expected_phys_unit=exp_phys_unit, is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
@@ -1481,8 +1480,7 @@ contains
     exp_val_length = len(RBC_SPH%Total_Num_of_Observations)
     exp_name       = "TOTAL_NUM_OF_OBSERVATIONS"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.,&
-         case_insensitive_name=.true.)
+         expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
@@ -1498,8 +1496,7 @@ contains
     exp_val_length = len(RBC_SPH%Total_Num_of_Measurements)
     exp_name       = "TOTAL_NUM_OF_MEASUREMENTS"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.,&
-         case_insensitive_name=.true.)
+         expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
@@ -1515,8 +1512,7 @@ contains
     exp_val_length = len(RBC_SPH%Total_Num_of_Reference_Pulses)
     exp_name       = "TOTAL_NUM_OF_REFERENCE_PULSES"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.,&
-         case_insensitive_name=.true.)
+         expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
@@ -1532,8 +1528,7 @@ contains
     exp_val_length = len(RBC_SPH%Total_Num_of_Corrupt_Mie_Meas)
     exp_name       = "TOTAL_NUM_OF_CORRUPT_MIE_MEAS"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.,&
-         case_insensitive_name=.true.)
+         expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
@@ -1549,8 +1544,7 @@ contains
     exp_val_length = len(RBC_SPH%Total_Num_of_Corrupt_Ray_Meas)
     exp_name       = "TOTAL_NUM_OF_CORRUPT_RAY_MEAS"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.,&
-         case_insensitive_name=.true.)
+         expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
@@ -1566,8 +1560,7 @@ contains
     exp_val_length = len(RBC_SPH%Total_Num_of_Corrupt_Mie_RefP)
     exp_name       = "TOTAL_NUM_OF_CORRUPT_MIE_REFP"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.,&
-         case_insensitive_name=.true.)
+         expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
@@ -1583,8 +1576,7 @@ contains
     exp_val_length = len(RBC_SPH%Total_Num_of_Corrupt_Ray_RefP)
     exp_name       = "TOTAL_NUM_OF_CORRUPT_RAY_REFP"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
-         expected_value_length=exp_val_length,is_numerical=.true.,&
-         case_insensitive_name=.true.)
+         expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
@@ -1603,8 +1595,7 @@ contains
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
          expected_value_length=exp_val_length,&
          ! expected_phys_unit=exp_phys_unit, 
-         is_numerical=.true.,&
-         case_insensitive_name=.true.)
+         is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
@@ -1623,8 +1614,7 @@ contains
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
          expected_value_length=exp_val_length,&
         ! expected_phys_unit=exp_phys_unit, 
-         is_numerical=.true.,&
-         case_insensitive_name=.true.)
+         is_numerical=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN

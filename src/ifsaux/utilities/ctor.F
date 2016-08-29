@@ -1,4 +1,4 @@
-      SUBROUTINE ctor(cDChar_v, Preal_v, K)
+      SUBROUTINE CTOR(CDCHAR_V, PREAL_V, K)
 !
 !**** SUBROUTINE ctor - To convert from CHAR to 64-bit REAL
 !
@@ -20,18 +20,18 @@
 !-----------------------------------------------------------------------
 !
       USE PARKIND1, ONLY : JPIM
-      implicit none
+      IMPLICIT NONE
       INTEGER(KIND=JPIM) :: K
 !-- The following MUST be 64-bit REALs [i.e. REAL(8) on Fortran-90]
 !#ifdef F90
 !      real(8) Preal_v(K)
 !#else
-      REAL(KIND=8) :: Preal_v(K)
+      REAL(KIND=8) :: PREAL_V(K)
 !#endif
-      CHARACTER(LEN=*) :: cDChar_v
-      INTEGER(KIND=JPIM) :: i
+      CHARACTER(LEN=*) :: CDCHAR_V
+      INTEGER(KIND=JPIM) :: I
 
-      do i=1,K
-         Preal_v(i) = ichar(cdChar_v(i:i))
-      enddo
-      ENDSUBROUTINE ctor
+      DO I=1,K
+         PREAL_V(I) = ICHAR(CDCHAR_V(I:I))
+      ENDDO
+      ENDSUBROUTINE CTOR

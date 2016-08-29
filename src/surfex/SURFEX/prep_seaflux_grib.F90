@@ -32,11 +32,11 @@ USE MODD_TYPE_DATE_SURF
 USE MODI_PREP_GRIB_GRID
 !
 USE MODD_PREP,       ONLY : CINGRID_TYPE, CINTERP_TYPE
-USE MODD_GRID_GRIB,  ONLY : CGRIB_FILE
+USE MODD_GRID_GRIB,  ONLY : CGRIB_FILE, NNI
 !
 !
-USE YOMHOOK ,        ONLY : LHOOK, DR_HOOK
-USE PARKIND1,        ONLY : JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPRB
 !
 IMPLICIT NONE
 !
@@ -67,7 +67,7 @@ IF (TRIM(HFILE).NE.CGRIB_FILE) CGRIB_FILE=""
 !
  CALL PREP_GRIB_GRID(HFILE,KLUOUT,YINMODEL,CINGRID_TYPE,TZTIME_GRIB)
 !
-IF(HSURF/='SIC    ') CALL READ_GRIB_LAND_MASK(HFILE,KLUOUT,YINMODEL,ZMASK)
+ CALL READ_GRIB_LAND_MASK(HFILE,KLUOUT,YINMODEL,ZMASK)
 !
 !*      2.     Reading of field
 !              ----------------
@@ -88,7 +88,7 @@ SELECT CASE(HSURF)
     END SELECT
 
 !
-!* 3.  Temperature profiles
+!* 2.  Temperature profiles
 !      --------------------
 !
   CASE('SST    ')
@@ -99,23 +99,17 @@ SELECT CASE(HSURF)
         PFIELD(:,1) = ZFIELD(:)
         DEALLOCATE(ZFIELD)
     END SELECT
-
 !
-!* 3.  Sea ice concentration
-!      --------------------
+!* 3.  Sea surface salinity and ice fraction
+!      -------------------------------------
 !
-  CASE('SIC    ')
-    SELECT CASE (YINMODEL)
-      CASE ('ECMWF ','ARPEGE','ALADIN','MOCAGE')
-        CALL READ_GRIB_SIC(HFILE,KLUOUT,YINMODEL,ZMASK,ZFIELD)
-        ALLOCATE(PFIELD(SIZE(ZFIELD),1))
-        PFIELD(:,1) = ZFIELD(:)
-        DEALLOCATE(ZFIELD)
-    END SELECT
-
+  CASE('SSS    ','SIC    ')
+      ALLOCATE(PFIELD(NNI,1))
+      PFIELD = 0.0
+!
 END SELECT
 !
-IF(HSURF/='SIC    ')  DEALLOCATE(ZMASK)
+DEALLOCATE(ZMASK)
 !
 !*      4.     Interpolation method
 !              --------------------

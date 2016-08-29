@@ -1,50 +1,50 @@
-subroutine onedvar_screen ( knumb, &
-      & k1d_x      , &   ! in:  size of control vector
-      & k1d_y      , &   ! in:  number of channels (size of obs vector)
-      & k1d_z      , &   ! in:  size of extra-parameters vector
-      & ksat       , &   ! in:  satellite ID
-      & kfov       , &   ! in:  IFOV number 
-      & pt         , &   ! in:  temperature profile
-      & pq         , &   ! in:  spec. humidity profile
-      & pten_t     , &   ! in:  temperature tendency profile
-      & pten_q     , &   ! in:  spec. humidity tendency profile         
-      & prain      , &   ! in:  liquid precipitation profile 
-      & psnow      , &   ! in:  solid precipitation profile  
-      & pclfr      , &   ! in:  3-d cloud fraction    
-      & pcllw      , &   ! in:  3-d cloud liquid water content   
-      & pcliw      , &   ! in:  3-d cloud ice water content         
-      & pt_2m      , &   ! in:  temperature @ 2m 
-      & pq_2m      , &   ! in:  spec. humidity @ 2m
-      & ptd_2m     , &   ! in:  dew-point temperature @ 2m 
-      & pu_star    , &   ! in:  wind stress, u
-      & pv_star    , &   ! in:  wind stress, v                        
-      & pu_10m     , &   ! in:  wind speed, u @ 10m
-      & pv_10m     , &   ! in:  wind speed, v @ 10m 
-      & psh_sfc    , &   ! in:  sensible heat flux @ sfc
-      & plh_sfc    , &   ! in:  latent heat flux @ sfc
-      & psea_ice   , &   ! in:  sea-ice matrix
-      & pland_sea  , &   ! in:  land-sea matrix
-      & p_sfc      , &   ! in:  pressure @ sfc
-      & pt_sfc     , &   ! in:  skin temperature @ sfc
-      & pzen_obs   , &   ! in:  zenith angle [degrees]
-      & plat_obs   , &   ! in:  obs latitude [radians]
-      & plon_obs   , &   ! in:  obs longitude [radians]
-      & ptb_obs    , &   ! in:  radiance array  
-      & p_fg       , &   ! out: pressure profile FG
-      & ph_fg      , &   ! out: half-pressure profile FG
-      & prr_fg     , &   ! out: rain rate profile FG
-      & prs_fg     , &   ! out: snow rate profile FG
-      & prl_fg     , &   ! out: liq cloud profile FG
-      & pri_fg     , &   ! out: ice cloud profile FG
-      & prc_fg     , &   ! out: cloud fraction profile FG
-      & prst_fg    , &   ! out: stratiform rain flux at FG
-      & prco_fg    , &   ! out: convective rain flux at FG
-      & ptcwv_fg   , &   ! out: tcwv fg 
-      & ptb_bi     , &   ! out: TB bias array
-      & ptb_fg     , &   ! out: TB first-guess array
-      & ptb_fg_3d  , &   ! out: FG calculated from 3D clouds, not 1D
-      & ptb_fg_3d_clear, & ! out: FG calculated from 3D ; clear sky part 
-      & kid_dv       )   ! out: ondevar failure code
+SUBROUTINE ONEDVAR_SCREEN(YDVAB,YDDIMV, KNUMB,&
+      & K1D_X      ,&! in:  size of control vector
+      & K1D_Y      ,&! in:  number of channels (size of obs vector)
+      & K1D_Z      ,&! in:  size of extra-parameters vector
+      & KSAT       ,&! in:  satellite ID
+      & KFOV       ,&! in:  IFOV number 
+      & PT         ,&! in:  temperature profile
+      & PQ         ,&! in:  spec. humidity profile
+      & PTEN_T     ,&! in:  temperature tendency profile
+      & PTEN_Q     ,&! in:  spec. humidity tendency profile         
+      & PRAIN      ,&! in:  liquid precipitation profile 
+      & PSNOW      ,&! in:  solid precipitation profile  
+      & PCLFR      ,&! in:  3-d cloud fraction    
+      & PCLLW      ,&! in:  3-d cloud liquid water content   
+      & PCLIW      ,&! in:  3-d cloud ice water content         
+      & PT_2M      ,&! in:  temperature @ 2m 
+      & PQ_2M      ,&! in:  spec. humidity @ 2m
+      & PTD_2M     ,&! in:  dew-point temperature @ 2m 
+      & PU_STAR    ,&! in:  wind stress, u
+      & PV_STAR    ,&! in:  wind stress, v                        
+      & PU_10M     ,&! in:  wind speed, u @ 10m
+      & PV_10M     ,&! in:  wind speed, v @ 10m 
+      & PSH_SFC    ,&! in:  sensible heat flux @ sfc
+      & PLH_SFC    ,&! in:  latent heat flux @ sfc
+      & PSEA_ICE   ,&! in:  sea-ice matrix
+      & PLAND_SEA  ,&! in:  land-sea matrix
+      & P_SFC      ,&! in:  pressure @ sfc
+      & PT_SFC     ,&! in:  skin temperature @ sfc
+      & PZEN_OBS   ,&! in:  zenith angle [degrees]
+      & PLAT_OBS   ,&! in:  obs latitude [radians]
+      & PLON_OBS   ,&! in:  obs longitude [radians]
+      & PTB_OBS    ,&! in:  radiance array  
+      & P_FG       ,&! out: pressure profile FG
+      & PH_FG      ,&! out: half-pressure profile FG
+      & PRR_FG     ,&! out: rain rate profile FG
+      & PRS_FG     ,&! out: snow rate profile FG
+      & PRL_FG     ,&! out: liq cloud profile FG
+      & PRI_FG     ,&! out: ice cloud profile FG
+      & PRC_FG     ,&! out: cloud fraction profile FG
+      & PRST_FG    ,&! out: stratiform rain flux at FG
+      & PRCO_FG    ,&! out: convective rain flux at FG
+      & PTCWV_FG   ,&! out: tcwv fg 
+      & PTB_BI     ,&! out: TB bias array
+      & PTB_FG     ,&! out: TB first-guess array
+      & PTB_FG_3D  ,&! out: FG calculated from 3D clouds, not 1D
+      & PTB_FG_3D_CLEAR,&! out: FG calculated from 3D ; clear sky part 
+      & KID_DV       )   ! out: ondevar failure code)
      
 !**** 1D-Var in clouds/precipitation for SSM/I radiances
 
@@ -65,234 +65,237 @@ subroutine onedvar_screen ( knumb, &
 !**** MODULES
 
 !* KIND     
-use parkind1     , only: jpim, jprb
-use yomhook      , only: lhook, dr_hook
-use yomancs      , only: rmdi 
+USE YOMVERT     , ONLY : TVAB, TVETA, TVFE
+USE YOMDIMV     , ONLY : TDIMV
+USE PARKIND1     , ONLY: JPIM, JPRB
+USE YOMHOOK      , ONLY: LHOOK, DR_HOOK
+USE YOMANCS      , ONLY: RMDI 
 
 !* IFS
-use yomdimv      , only: nflevg  
-use yomvert      , only: yrvab
-use yomcst       , only: rg, rpi
+USE YOMCST       , ONLY: RG, RPI
       
-use paronedvar, only: npred_bias, rt_min, rt_max, rq_min, rq_max
-use yomonedvar, only: rlimit_err, rlimit_sf, onedvar_id, &
- & ifail_fg_t_q, ifail_frozen_precip, ifail_fg_tb_depar
+USE PARONEDVAR, ONLY: NPRED_BIAS, RT_MIN, RT_MAX, RQ_MIN, RQ_MAX
+USE YOMONEDVAR, ONLY: RLIMIT_ERR, RLIMIT_SF, ONEDVAR_ID,&
+ & IFAIL_FG_T_Q, IFAIL_FROZEN_PRECIP, IFAIL_FG_TB_DEPAR
       
-implicit none                         
+IMPLICIT NONE                         
 
 !**** VARIABLES
 !* IN/OUTPUT
-integer (kind=jpim), intent (in) :: knumb, k1d_x, k1d_y, k1d_z
+TYPE(TVAB) , INTENT(INOUT) :: YDVAB
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
+INTEGER (KIND=JPIM), INTENT (IN) :: KNUMB, K1D_X, K1D_Y, K1D_Z
 
-real (kind=jprb), intent (inout), dimension (nflevg) :: &
-  & pt, &
-  & pq      
+REAL (KIND=JPRB), INTENT (INOUT), DIMENSION (YDDIMV%NFLEVG) ::&
+  & PT,&
+  & PQ      
 
-real (kind=jprb), intent (in) , dimension (nflevg) :: &
-  & pten_t, &
-  & pten_q, &
-  & prain, &
-  & psnow, &
-  & pclfr, &
-  & pcllw, &
-  & pcliw    
+REAL (KIND=JPRB), INTENT (IN) , DIMENSION (YDDIMV%NFLEVG) ::&
+  & PTEN_T,&
+  & PTEN_Q,&
+  & PRAIN,&
+  & PSNOW,&
+  & PCLFR,&
+  & PCLLW,&
+  & PCLIW    
          
-real (kind=jprb), intent (in) :: &
-  & pt_2m, &
-  & pq_2m, &
-  & ptd_2m, &
-  & pu_star, &
-  & pv_star, &
-  & pu_10m, &
-  & pv_10m, &
-  & psh_sfc, &
-  & plh_sfc, &
-  & psea_ice, &
-  & pland_sea, &
-  & p_sfc, &
-  & pt_sfc, &
-  & pzen_obs, &
-  & plat_obs, &
-  & plon_obs
+REAL (KIND=JPRB), INTENT (IN) ::&
+  & PT_2M,&
+  & PQ_2M,&
+  & PTD_2M,&
+  & PU_STAR,&
+  & PV_STAR,&
+  & PU_10M,&
+  & PV_10M,&
+  & PSH_SFC,&
+  & PLH_SFC,&
+  & PSEA_ICE,&
+  & PLAND_SEA,&
+  & P_SFC,&
+  & PT_SFC,&
+  & PZEN_OBS,&
+  & PLAT_OBS,&
+  & PLON_OBS
 
-real (kind=jprb), intent (in), dimension (k1d_y) :: ptb_obs
+REAL (KIND=JPRB), INTENT (IN), DIMENSION (K1D_Y) :: PTB_OBS
 
-real (kind=jprb), intent (out), dimension (nflevg) :: &
-  & p_fg, &
-  & prr_fg, &  
-  & prs_fg, &  
-  & prl_fg, &  
-  & pri_fg, &  
-  & prc_fg    
+REAL (KIND=JPRB), INTENT (OUT), DIMENSION (YDDIMV%NFLEVG) ::&
+  & P_FG,&
+  & PRR_FG,&
+  & PRS_FG,&
+  & PRL_FG,&
+  & PRI_FG,&
+  & PRC_FG    
   
-real (kind=jprb), intent (out), dimension (nflevg+1) ::   ph_fg  
+REAL (KIND=JPRB), INTENT (OUT), DIMENSION (YDDIMV%NFLEVG+1) ::   PH_FG  
       
-real (kind=jprb), intent (out) :: &
-  & ptcwv_fg, &
-  & prst_fg, &
-  & prco_fg  
+REAL (KIND=JPRB), INTENT (OUT) ::&
+  & PTCWV_FG,&
+  & PRST_FG,&
+  & PRCO_FG  
   
-real (kind=jprb), intent (out), dimension (k1d_y) :: &
-  & ptb_bi, &
-  & ptb_fg, &
-  & ptb_fg_3d, &
-  & ptb_fg_3d_clear
+REAL (KIND=JPRB), INTENT (OUT), DIMENSION (K1D_Y) ::&
+  & PTB_BI,&
+  & PTB_FG,&
+  & PTB_FG_3D,&
+  & PTB_FG_3D_CLEAR
   
-integer (kind=jpim), intent (in) :: ksat, kfov
-integer (kind=jpim), intent (inout) :: kid_dv
+INTEGER (KIND=JPIM), INTENT (IN) :: KSAT, KFOV
+INTEGER (KIND=JPIM), INTENT (INOUT) :: KID_DV
 
 !* LOCAL
-real (kind=jprb), dimension (knumb,k1d_x) :: z1d_x 
-real (kind=jprb), dimension (knumb,k1d_y) :: z1d_y, z1d_y_clear
-real (kind=jprb), dimension (knumb,k1d_z) :: z1d_x_xt 
-real (kind=jprb), dimension (knumb)       :: zcfrac
+LOGICAL, EXTERNAL :: ONEDVAR_PASSIVE_OK
+REAL (KIND=JPRB), DIMENSION (KNUMB,K1D_X) :: Z1D_X 
+REAL (KIND=JPRB), DIMENSION (KNUMB,K1D_Y) :: Z1D_Y, Z1D_Y_CLEAR
+REAL (KIND=JPRB), DIMENSION (KNUMB,K1D_Z) :: Z1D_X_XT 
+REAL (KIND=JPRB), DIMENSION (KNUMB)       :: ZCFRAC
 
-real (kind=jprb), dimension (npred_bias) :: zbias_pred
+REAL (KIND=JPRB), DIMENSION (NPRED_BIAS) :: ZBIAS_PRED
 
-real    (kind=jprb) :: zrwp, zswp
-integer (kind=jpim) :: i_lev, jy
-real (kind=jprb) :: zhook_handle
+REAL    (KIND=JPRB) :: ZRWP, ZSWP
+INTEGER (KIND=JPIM) :: I_LEV, JY
+REAL (KIND=JPRB) :: ZHOOK_HANDLE
 
 !* External functions
-logical, external :: onedvar_passive_ok
 
 !* INTERFACES
 #include "onedvar_get_bias.intfb.h"
 #include "onedvar_obsop.intfb.h"
 
-if (lhook) call dr_hook ('ONEDVAR_SCREEN',0,zhook_handle)
-
+IF (LHOOK) CALL DR_HOOK ('ONEDVAR_SCREEN',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG)
 !* Initialize output
-p_fg    (:) = RMDI
-ph_fg   (:) = RMDI
-prr_fg  (:) = RMDI
-prs_fg  (:) = RMDI 
-prl_fg  (:) = RMDI
-pri_fg  (:) = RMDI
-prc_fg  (:) = RMDI
-prst_fg  = RMDI
-prco_fg  = RMDI
-ptcwv_fg = RMDI
-ptb_bi (:) = RMDI
-ptb_fg (:) = RMDI
-ptb_fg_3d (:) = RMDI
+P_FG    (:) = RMDI
+PH_FG   (:) = RMDI
+PRR_FG  (:) = RMDI
+PRS_FG  (:) = RMDI 
+PRL_FG  (:) = RMDI
+PRI_FG  (:) = RMDI
+PRC_FG  (:) = RMDI
+PRST_FG  = RMDI
+PRCO_FG  = RMDI
+PTCWV_FG = RMDI
+PTB_BI (:) = RMDI
+PTB_FG (:) = RMDI
+PTB_FG_3D (:) = RMDI
 
 ! Test for temperature and moisture out-of-bounds (most profiles should pass)
-do i_lev = 1, nflevg      
-  if (pt (i_lev) < rt_min) kid_dv = ibset(kid_dv, ifail_fg_t_q)
-  if (pt (i_lev) > rt_max) kid_dv = ibset(kid_dv, ifail_fg_t_q)
-  if (pq (i_lev) < rq_min) kid_dv = ibset(kid_dv, ifail_fg_t_q)
-  if (pq (i_lev) > rq_max) kid_dv = ibset(kid_dv, ifail_fg_t_q)
-enddo
+DO I_LEV = 1, NFLEVG      
+  IF (PT (I_LEV) < RT_MIN) KID_DV = IBSET(KID_DV, IFAIL_FG_T_Q)
+  IF (PT (I_LEV) > RT_MAX) KID_DV = IBSET(KID_DV, IFAIL_FG_T_Q)
+  IF (PQ (I_LEV) < RQ_MIN) KID_DV = IBSET(KID_DV, IFAIL_FG_T_Q)
+  IF (PQ (I_LEV) > RQ_MAX) KID_DV = IBSET(KID_DV, IFAIL_FG_T_Q)
+ENDDO
   
-if (onedvar_passive_ok(kid_dv)) then
+IF (ONEDVAR_PASSIVE_OK(KID_DV)) THEN
 
   ! Successful obervations only        
-  z1d_x    (knumb,         1:  nflevg) = pt        (1:nflevg)
-  z1d_x    (knumb,  nflevg+1:2*nflevg) = pq        (1:nflevg)
-  z1d_x    (knumb,         2*nflevg+1) = pu_10m    
-  z1d_x    (knumb,         2*nflevg+2) = pv_10m
-  z1d_x_xt (knumb,         1:  nflevg) = pten_t    (1:nflevg)
-  z1d_x_xt (knumb,  nflevg+1:2*nflevg) = pten_q    (1:nflevg)
-  z1d_x_xt (knumb,7*nflevg+1         ) = pt_2m    
-  z1d_x_xt (knumb,7*nflevg+2         ) = pq_2m     
-  z1d_x_xt (knumb,7*nflevg+3         ) = ptd_2m    
-  z1d_x_xt (knumb,7*nflevg+4         ) = pu_star   
-  z1d_x_xt (knumb,7*nflevg+5         ) = pv_star   
-  z1d_x_xt (knumb,7*nflevg+6         ) = psh_sfc   
-  z1d_x_xt (knumb,7*nflevg+7         ) = plh_sfc   
-  z1d_x_xt (knumb,7*nflevg+8         ) = pland_sea 
-  z1d_x_xt (knumb,7*nflevg+9         ) = p_sfc     
-  z1d_x_xt (knumb,7*nflevg+10        ) = pt_sfc 
-  if (pzen_obs >= 0.0_JPRB) then
-    z1d_x_xt (knumb,7*nflevg+13) = pzen_obs
-  else
-    z1d_x_xt (knumb,7*nflevg+13) = onedvar_id(ksat) % zenangle
-  endif
-  z1d_x_xt (knumb,7*nflevg+14        ) = plat_obs * 180.0_JPRB / rpi
+  Z1D_X    (KNUMB,         1:  NFLEVG) = PT        (1:NFLEVG)
+  Z1D_X    (KNUMB,  NFLEVG+1:2*NFLEVG) = PQ        (1:NFLEVG)
+  Z1D_X    (KNUMB,         2*NFLEVG+1) = PU_10M    
+  Z1D_X    (KNUMB,         2*NFLEVG+2) = PV_10M
+  Z1D_X_XT (KNUMB,         1:  NFLEVG) = PTEN_T    (1:NFLEVG)
+  Z1D_X_XT (KNUMB,  NFLEVG+1:2*NFLEVG) = PTEN_Q    (1:NFLEVG)
+  Z1D_X_XT (KNUMB,7*NFLEVG+1         ) = PT_2M    
+  Z1D_X_XT (KNUMB,7*NFLEVG+2         ) = PQ_2M     
+  Z1D_X_XT (KNUMB,7*NFLEVG+3         ) = PTD_2M    
+  Z1D_X_XT (KNUMB,7*NFLEVG+4         ) = PU_STAR   
+  Z1D_X_XT (KNUMB,7*NFLEVG+5         ) = PV_STAR   
+  Z1D_X_XT (KNUMB,7*NFLEVG+6         ) = PSH_SFC   
+  Z1D_X_XT (KNUMB,7*NFLEVG+7         ) = PLH_SFC   
+  Z1D_X_XT (KNUMB,7*NFLEVG+8         ) = PLAND_SEA 
+  Z1D_X_XT (KNUMB,7*NFLEVG+9         ) = P_SFC     
+  Z1D_X_XT (KNUMB,7*NFLEVG+10        ) = PT_SFC 
+  IF (PZEN_OBS >= 0.0_JPRB) THEN
+    Z1D_X_XT (KNUMB,7*NFLEVG+13) = PZEN_OBS
+  ELSE
+    Z1D_X_XT (KNUMB,7*NFLEVG+13) = ONEDVAR_ID(KSAT) % ZENANGLE
+  ENDIF
+  Z1D_X_XT (KNUMB,7*NFLEVG+14        ) = PLAT_OBS * 180.0_JPRB / RPI
 
   ! Construct Pressures & TCWV
-  ptcwv_fg = 0.0_JPRB
-  ph_fg (1:nflevg+1) = yrvab%vbh (0:nflevg) * p_sfc + yrvab%vah (0:nflevg)      
-  do i_lev = 1, nflevg
-    p_fg (i_lev) = 0.5 * (ph_fg (i_lev+1) + ph_fg (i_lev))
-    ptcwv_fg = ptcwv_fg + pq (i_lev) &
-        & * (ph_fg (i_lev+1) - ph_fg (i_lev)) / rg
-  enddo       
+  PTCWV_FG = 0.0_JPRB
+  PH_FG (1:NFLEVG+1) = YDVAB%VBH (0:NFLEVG) * P_SFC + YDVAB%VAH (0:NFLEVG)      
+  DO I_LEV = 1, NFLEVG
+    P_FG (I_LEV) = 0.5 * (PH_FG (I_LEV+1) + PH_FG (I_LEV))
+    PTCWV_FG = PTCWV_FG + PQ (I_LEV)&
+        & * (PH_FG (I_LEV+1) - PH_FG (I_LEV)) / RG
+  ENDDO       
 
   !* FG-TB (Using 1D physics)
-  call onedvar_obsop (ksat, knumb, k1d_x, k1d_y, k1d_z, z1d_x, z1d_x_xt, z1d_y)
+  CALL ONEDVAR_OBSOP(YDVAB,YDDIMV,KSAT, KNUMB, K1D_X, K1D_Y, K1D_Z, Z1D_X, Z1D_X_XT, Z1D_Y)
 
   !* Background precip fluxes / cloud water/ice/coverage
-  prr_fg (1:nflevg) = z1d_x_xt (knumb,2*nflevg+1:3*nflevg)
-  prs_fg (1:nflevg) = z1d_x_xt (knumb,3*nflevg+1:4*nflevg) 
-  prl_fg (1:nflevg) = z1d_x_xt (knumb,4*nflevg+1:5*nflevg)
-  pri_fg (1:nflevg) = z1d_x_xt (knumb,5*nflevg+1:6*nflevg)
-  prc_fg (1:nflevg) = z1d_x_xt (knumb,6*nflevg+1:7*nflevg)
+  PRR_FG (1:NFLEVG) = Z1D_X_XT (KNUMB,2*NFLEVG+1:3*NFLEVG)
+  PRS_FG (1:NFLEVG) = Z1D_X_XT (KNUMB,3*NFLEVG+1:4*NFLEVG) 
+  PRL_FG (1:NFLEVG) = Z1D_X_XT (KNUMB,4*NFLEVG+1:5*NFLEVG)
+  PRI_FG (1:NFLEVG) = Z1D_X_XT (KNUMB,5*NFLEVG+1:6*NFLEVG)
+  PRC_FG (1:NFLEVG) = Z1D_X_XT (KNUMB,6*NFLEVG+1:7*NFLEVG)
 
-  prst_fg = z1d_x_xt (knumb,7*nflevg+11)
-  prco_fg = z1d_x_xt (knumb,7*nflevg+12)
+  PRST_FG = Z1D_X_XT (KNUMB,7*NFLEVG+11)
+  PRCO_FG = Z1D_X_XT (KNUMB,7*NFLEVG+12)
 
   !* TB-Bias
-  zbias_pred (1) = ptcwv_fg                                     ! FG TCWV
-  zbias_pred (2) = sqrt (pu_10m * pu_10m + pv_10m * pv_10m )    ! FG SWS
-  zbias_pred (3) = (pt_sfc - 273.2) * 6.0 * (prst_fg + prco_fg) ! FG rain column
+  ZBIAS_PRED (1) = PTCWV_FG                                     ! FG TCWV
+  ZBIAS_PRED (2) = SQRT (PU_10M * PU_10M + PV_10M * PV_10M )    ! FG SWS
+  ZBIAS_PRED (3) = (PT_SFC - 273.2) * 6.0 * (PRST_FG + PRCO_FG) ! FG rain column
 
-  call onedvar_get_bias (ksat, kfov, k1d_y, zbias_pred, ptb_bi (1:k1d_y))    
+  CALL ONEDVAR_GET_BIAS (KSAT, KFOV, K1D_Y, ZBIAS_PRED, PTB_BI (1:K1D_Y))    
 
   !* Screening excessive snow
-  zrwp = 0.0_jprb
-  zswp = 0.0_jprb
+  ZRWP = 0.0_JPRB
+  ZSWP = 0.0_JPRB
 
-  do i_lev = 1, nflevg
-    zrwp = zrwp + prr_fg (i_lev) * (ph_fg (i_lev+1) - ph_fg (i_lev))
-    zswp = zswp + prs_fg (i_lev) * (ph_fg (i_lev+1) - ph_fg (i_lev))
-  enddo
+  DO I_LEV = 1, NFLEVG
+    ZRWP = ZRWP + PRR_FG (I_LEV) * (PH_FG (I_LEV+1) - PH_FG (I_LEV))
+    ZSWP = ZSWP + PRS_FG (I_LEV) * (PH_FG (I_LEV+1) - PH_FG (I_LEV))
+  ENDDO
 
-  if (zswp >= rlimit_sf * zrwp) then
-    kid_dv = ibset (kid_dv, ifail_frozen_precip)
-  endif
+  IF (ZSWP >= RLIMIT_SF * ZRWP) THEN
+    KID_DV = IBSET (KID_DV, IFAIL_FROZEN_PRECIP)
+  ENDIF
   !Load FG TB
-  do jy = 1, k1d_y
-    ptb_fg (jy) = z1d_y (knumb,jy)
-  enddo
+  DO JY = 1, K1D_Y
+    PTB_FG (JY) = Z1D_Y (KNUMB,JY)
+  ENDDO
 
   !* Screening excessive dTB FG
-  if (kid_dv == 0) then  ! Obsop must have run succesfully
-    do jy = 1, k1d_y
+  IF (KID_DV == 0) THEN  ! Obsop must have run succesfully
+    DO JY = 1, K1D_Y
 
       ! Only for actively assimilated channels
-      if (onedvar_id(ksat)%robs_err(jy) < rlimit_err) then
+      IF (ONEDVAR_ID(KSAT)%ROBS_ERR(JY) < RLIMIT_ERR) THEN
 
-        if (abs (ptb_obs(jy) - ptb_bi(jy) - ptb_fg(jy)) > &
-     &    onedvar_id(ksat) % rlimit_dep(jy) ) then
+        IF (ABS (PTB_OBS(JY) - PTB_BI(JY) - PTB_FG(JY)) >&
+     &    ONEDVAR_ID(KSAT) % RLIMIT_DEP(JY) ) THEN
 
-          kid_dv = ibset (kid_dv, ifail_fg_tb_depar)  
+          KID_DV = IBSET (KID_DV, IFAIL_FG_TB_DEPAR)  
   
-        endif 
+        ENDIF 
 
-      endif  
+      ENDIF  
 
-    enddo
-  endif
+    ENDDO
+  ENDIF
 
   ! Replace the 1D-generated cloud parameters with those from ec_phys:
   ! NB the surface rain and snow fluxes are not used in obsop - we
   ! leave them set to 1D values.
-  z1d_x_xt (knumb,2*nflevg+1:3*nflevg) = prain(1:nflevg)
-  z1d_x_xt (knumb,3*nflevg+1:4*nflevg) = psnow(1:nflevg)
-  z1d_x_xt (knumb,4*nflevg+1:5*nflevg) = pcllw(1:nflevg)
-  z1d_x_xt (knumb,5*nflevg+1:6*nflevg) = pcliw(1:nflevg)
-  z1d_x_xt (knumb,6*nflevg+1:7*nflevg) = pclfr(1:nflevg)
+  Z1D_X_XT (KNUMB,2*NFLEVG+1:3*NFLEVG) = PRAIN(1:NFLEVG)
+  Z1D_X_XT (KNUMB,3*NFLEVG+1:4*NFLEVG) = PSNOW(1:NFLEVG)
+  Z1D_X_XT (KNUMB,4*NFLEVG+1:5*NFLEVG) = PCLLW(1:NFLEVG)
+  Z1D_X_XT (KNUMB,5*NFLEVG+1:6*NFLEVG) = PCLIW(1:NFLEVG)
+  Z1D_X_XT (KNUMB,6*NFLEVG+1:7*NFLEVG) = PCLFR(1:NFLEVG)
 
   ! Calculate FG-TB from 3D cloud/rain amounts: 
-  call onedvar_obsop (ksat, knumb, k1d_x, k1d_y, k1d_z, z1d_x, z1d_x_xt, z1d_y, &
-    &  ld1d_physics = .false., p1d_y_clear = z1d_y_clear, pcfrac = zcfrac) 
-  ptb_fg_3d (:) = z1d_y (knumb,:)
+  CALL ONEDVAR_OBSOP(YDVAB,YDDIMV,KSAT, KNUMB, K1D_X, K1D_Y, K1D_Z, Z1D_X, Z1D_X_XT, Z1D_Y, &
+    &  LD1D_PHYSICS = .FALSE., P1D_Y_CLEAR = Z1D_Y_CLEAR, PCFRAC = ZCFRAC)
+  PTB_FG_3D (:) = Z1D_Y (KNUMB,:)
 
-  ptb_fg_3d_clear (:) = z1d_y_clear (knumb,:)  
+  PTB_FG_3D_CLEAR (:) = Z1D_Y_CLEAR (KNUMB,:)  
 
-endif
+ENDIF
 
-if (lhook) call dr_hook ('ONEDVAR_SCREEN',1,zhook_handle)
-end subroutine onedvar_screen
+END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK ('ONEDVAR_SCREEN',1,ZHOOK_HANDLE)
+END SUBROUTINE ONEDVAR_SCREEN

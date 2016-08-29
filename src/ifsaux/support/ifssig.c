@@ -20,6 +20,7 @@
 
 #include <stdio.h>
 #include <signal.h>
+#include <unistd.h>
 
 #undef SIGNAL_STACK                /* Signals do not stack */
 
@@ -160,11 +161,12 @@ void sigmaster_()
 {
   FILE *out;
   char v1[132];
-  char v2[132];
   int i;
-  out=popen("hostname","r");
+  size_t len;
+  len=132;
+/*   out=popen("hostname","r"); */
+  i=gethostname(v1,len);
   i=getpid();
-  fscanf(out,"%s",v1);
   fprintf(stderr,"MASTER-HOSTNAME-PID %s %d\n",v1,i);
 }
 

@@ -36,12 +36,12 @@ SUBROUTINE DISTDDH(PCOMM,LDFLAG)
 !     Modifications.
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : NPROC
-USE YOMMP0   , ONLY : NPRCIDS, MYPROC
+USE YOMMP0   , ONLY : NPRCIDS, MYPROC, NPROC
 USE YOMTAG   , ONLY : MTAGDDH1
 USE YOMLUN   , ONLY : NULERR
 USE MPL_MODULE
@@ -120,7 +120,7 @@ PCOMM(:)=ZCOMMOUT(1:7)
 !      LDFLAG = true for the processor that owns the point
 !              false otherwise
 
-IF(IMAXPROC == MYPROC) LDFLAG=.true.
+IF(IMAXPROC == MYPROC) LDFLAG=.TRUE.
 
 IF (LHOOK) CALL DR_HOOK('DISTDDH',1,ZHOOK_HANDLE)
 END SUBROUTINE DISTDDH

@@ -3,6 +3,7 @@ MODULE BATOR_ECRITURES_MOD
 USE PARKIND1, ONLY : JPIM, JPRB
 USE YOMHOOK, ONLY  : LHOOK, DR_HOOK
 USE PARDIMO, ONLY  : JPNOTP
+USE PARERSCA, ONLY : JPOOCEANSAT2,JPHHY2A,JPRISS
 USE YOMCMA, ONLY   : NO1DVLV, NO1DVVA, NO1DVSLV, NO1DVLVS, NO1DVVAS, NO1DSLVS
 USE YOMCOCTP, ONLY : NGTHRB, NSATOB, NSATEM, NSYNOP, NRADAR, NPGPS, &
                    & NPILOT, NTEMP, NDRIBU, NSTB87, NSCATT, NSHSCD, NATSHS, NSSMI , NLIMB, &
@@ -10,7 +11,6 @@ USE YOMCOCTP, ONLY : NGTHRB, NSATOB, NSATEM, NSYNOP, NRADAR, NPGPS, &
                    & NSCAT3 ,NSCAT6
 USE YOMDB
 USE CONTEXT, ONLY  : mctx_debug_proc
-USE YOMVNMB, ONLY  : NVNUMB
 USE YOMERSCA, ONLY : ASCAT_XYGRID
 USE YOMCST, ONLY   : RD, RG
 ! plus de table hdr
@@ -23,7 +23,10 @@ USE BATOR_MODULE
 USE BATOR_INIT_MOD
 USE BATOR_UTIL_MOD
 USE BATOR_SAISIES_MOD
+USE BATOR_POOL_BALANCE_MOD
+USE VARNO_MODULE, ONLY : VARNO
 USE RANDOM_NUMBERS_MIX
+USE BATOR_DATETIME_MOD, ONLY : TDate,ReturnDateArray
 
 IMPLICIT NONE
 
@@ -55,14 +58,12 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
 !   KTNBDATA : nb de donnees
 !-------------------------------------------------------------
 
-! USE YOMVNMB, ONLY : NVNUMB
-
 #include "bator_fonction.func.h"
 
   INTEGER(KIND=JPIM),INTENT(IN)                             :: KPOOL
   INTEGER(KIND=JPIM),DIMENSION(INBPOOL,JPNOTP,6),INTENT(IN) :: KTNBDATA
   INTEGER(KIND=JPIM)                                        :: jobs, j, josat, joconv, icodmes, iotp,&
-                                                             & isat, iobs0, ident, iprod, iprodsec
+                                                             & isat, ident, iprod, iprodsec
   INTEGER(KIND=JPIM)                                        :: igroupid, isensor, ireportype, isatinst
   INTEGER(KIND=JPIM)                                        :: irfl, jcq, id, istd, iamend,&
                                                              & itypcol, inbosat, inlv, iret, &
@@ -71,6 +72,7 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
   INTEGER(KIND=JPIM),DIMENSION(5)                           :: icq, ihandle
   INTEGER(KIND=JPIM),DIMENSION(3)                           :: info
   INTEGER(KIND=JPIM)                                        :: jb
+  INTEGER(KIND=JPIM),ALLOCATABLE                            :: iobs_glob(:)
   REAL(KIND=JPRB),DIMENSION(1)                              :: zinfo
   REAL(KIND=JPRB)                                           :: ZHOOK_HANDLE
 
@@ -80,16 +82,18 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
   info(:)  = 0
   inbosat  = 0
   inboconv = 0
-  iobs0 = INT(SUM(ITNBOPO(0:kpool-1)))
+
+  ALLOCATE(iobs_glob(pool_balance_nobs(kpool)))
+  iobs_glob(:) = pool_balance_iobs_loc2global(kpool)
 
 ! - I -  initialisation table HDR
 !=========================================================
-  info(1) = ITNBOPO(kpool)
+  info(1) = pool_balance_nobs(kpool)
   info(2) = NUMPOOL
   CALL getatdb('@HDR',-1,info,2)  ! allocate ROBHDR
   IF (mctx_debug_proc > 0) WRITE(BATOUT,*) 'table HDR : ROBHDR(',info(1),',',UBOUND(ROBHDR,2),')'
-  DO j=1,ITNBOPO(kpool)
-    jobs    = iobs0+j
+  DO j=1,pool_balance_nobs(kpool)
+    jobs    = iobs_glob(j)
     iotp    = INT(ZENT(jobs,NCIOTP))
     icodmes = INT(ZDATALOC(jobs,2))
 
@@ -119,10 +123,6 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
     ROBHDR(j,MDBREV2) = 0.0_JPRB
     IF ( iotp==NSCATT .OR. ANY(icodmes==(/NGTHRB,NSTB87,NDWLPCD/)) ) THEN
       ROBHDR(j,MDBSSIA) = INT(ZDATALOC(jobs,8))       ! sensor@hdr
-!     LFM For ATMS initialize seqno@hdr (needed for pixel averaging)
-      IF ( ROBHDR(j,MDBSSIA) == 19 ) THEN
-        ROBHDR(j,MDBONM) = jobs
-      ENDIF
     ELSEIF (icodmes == NSSMI) THEN
       ROBHDR(j,MDBSSIA) = 6
     ENDIF
@@ -142,11 +142,15 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
     case default           ! unknown type of data
       igroupid   = NABSO
       ireportype = NABSO
-      write(batout,'("WARNING -- ",I2," iotp unknown. call to map_mfids() skipped.")') iotp
+!      write(batout,'("WARNING -- ",I2," iotp unknown. call to map_mfids() skipped.")') iotp
     end select
 
     ROBHDR(j,MDB_GROUPID_AT_HDR)   = igroupid
     ROBHDR(j,MDB_REPORTYPE_AT_HDR) = ireportype
+!FGFG
+    ROBHDR(j,MDB_BUFRTYPE_AT_HDR) = ZENT(jobs,NCIRLN)
+!FGFG
+    !ROBHDR(josat,MDB_SATINST_AT_SAT) = isatinst
 
 !*DP*  -> lecture dans @sat quand utilisation
 !*DP*     IF ( ANY(iotp==(/NSATOB,NSATEM,NSCATT,NRADAR/)) .OR. &
@@ -173,6 +177,7 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
 ! - I.2.1 - caracteristique de l'obs NCMOCH
 !.........................................................
     ROBHDR(j,MDB_CODETYPE_AT_HDR) =  ZDATALOC(jobs,2)    ! ex OBSCHAR_t:obschar@hdr
+    IF (icodmes == NPGPS) ROBHDR(j,MDB_SUBTYPE_AT_HDR) = ZDATALOC(jobs,2)
     ROBHDR(j,MDB_INSTTYPE_AT_HDR) =  ZDATALOC(jobs,3)
     ROBHDR(j,MDB_RETRTYPE_AT_HDR) =  ZDATALOC(jobs,4)
     ROBHDR(j,MDB_AREATYPE_AT_HDR) =  ZDATALOC(jobs,5)
@@ -244,8 +249,8 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
     if (mctx_debug_proc > 0) WRITE(BATOUT,*) 'table CONV : SATHDR(',info(1),',',UBOUND(SATHDR,2),')'
     joconv = 0
     inlv=0
-    boucle_obs_conv : DO j=1,ITNBOPO(kpool)
-      jobs    = iobs0+j
+    boucle_obs_conv : DO j=1,pool_balance_nobs(kpool)
+      jobs    = iobs_glob(j)
       icodmes = INT(ZDATALOC(jobs,2))
       iotp    = INT(ZENT(jobs,NCIOTP))
       if ( ANY(iotp==(/NSYNOP,NAIREP,NDRIBU,NTEMP,NPILOT,NPAOB/)) ) then
@@ -260,7 +265,9 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
 !*DP*  =0 pour airep  en cycle 37  initialisation implicite   RABSO en cycle 38
         SATHDR(joconv,MDB_ANEMOHT_AT_CONV) = RABSO
         SATHDR(joconv,MDB_BAROHT_AT_CONV) = RABSO
+        SATHDR(joconv,MDB_COUNTRY_AT_CONV) = RABSO
         IF (iotp == NSYNOP) THEN
+          IF (icodmes /= 110 .and. ZENT(jobs,NCIRLN) /= RABSO) SATHDR(joconv,MDB_COUNTRY_AT_CONV) = ZENTSUP(jobs,1)
           IF ((icodmes >= NSHSCD).AND.(icodmes <= NATSHS)) THEN   ! ship
             IF (ZENT(jobs,NCIALT) <= 0) THEN
               SATHDR(joconv,MDB_ANEMOHT_AT_CONV) = 24.
@@ -328,8 +335,8 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
     CALL getdb('BATOR_HDR',1,iret,info,0,zinfo,0,-1,-1,kpool,-1,-1,-1)
     IF (mctx_debug_proc > 0) WRITE(BATOUT,*) 'bator_hdr NSATOB : ',UBOUND(ROBHDR,1),UBOUND(ROBHDR,2)
     josat = 0
-    boucle_obs_satob : DO j=1,ITNBOPO(kpool)
-      jobs    = iobs0+j
+    boucle_obs_satob : DO j=1,pool_balance_nobs(kpool)
+      jobs    = iobs_glob(j)
       icodmes = INT(ZDATALOC(jobs,2))
       iotp    = INT(ZENT(jobs,NCIOTP))
       IF (iotp /= NSATOB) CYCLE boucle_obs_satob
@@ -365,7 +372,6 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
         ROBHDR(josat,MDB_RFF_AT_SATOB) = ZENTSUP(jobs,2)     ! mdb_rff_at_satob     - rff@satob
         ROBHDR(josat,MDB_QI_NOFC_AT_SATOB) = ZENTSUP(jobs,3) ! mdb_qi_nofc_at_satob - qi_nofc@satob
         ROBHDR(josat,MDBSBDPT) = ZENTSUP(jobs,4)     ! mdbsbdpt - dataproc@satob
-        IF (INT(ZENT(jobs,NCIRLN)) == 310014) THEN  !BUFR by BUFR file only
           ROBHDR(josat,MDBSBCMM)                              = ZENTSUP(jobs, 5)    ! comp_method@satob - bufr
           ROBHDR(josat,MDB_CHAN_FREQ_AT_SATOB)                = ZENTSUP(jobs, 6)    ! chan_freq@satob
           ROBHDR(josat,MDB_TB_AT_SATOB)                       = ZENTSUP(jobs, 7)    ! tb@satob
@@ -376,7 +382,6 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
           ROBHDR(josat,MDB_HEIGHT_ASSIGNMENT_METHOD_AT_SATOB) = ZENTSUP(jobs,12)
           ROBHDR(josat,MDB_TRACER_CORRELATION_METHOD_AT_SATOB) = ZENTSUP(jobs,13)   ! tracer_correlation@satob
           ROBHDR(josat,MDB_LAND_SEA_AT_SATOB)                 = ZENTSUP(jobs,14)    ! land_sea@satob a/c 36r3
-        ENDIF
       ENDIF
     ENDDO boucle_obs_satob
     CALL putdb('BATOR_HDR',1,iret,info,0,zinfo,0)
@@ -391,8 +396,8 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
     IF (mctx_debug_proc > 0) WRITE(BATOUT,*) 'bator_hdr NSATEM/NGTHRB : ',UBOUND(ROBHDR,1),UBOUND(ROBHDR,2)
     josat = 0
     inlv  = 0
-    boucle_obs_ngthrb : DO j=1,ITNBOPO(kpool)
-      jobs    = iobs0+j
+    boucle_obs_ngthrb : DO j=1,pool_balance_nobs(kpool)
+      jobs    = iobs_glob(j)
       icodmes = INT(ZDATALOC(jobs,2))
       IF (icodmes /= NGTHRB) CYCLE boucle_obs_ngthrb
       READ(CLSID(jobs),'(i8)') isat
@@ -446,7 +451,7 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
         ROBHDR(josat,MDB_CLDCOVER_AT_RADIANCE) = ZENTSUP(jobs,12)   ! couche nuageuse
         ROBHDR(josat,MDB_SCANPOS_AT_RADIANCE)  = ZENTSUP(jobs,11)   ! scanpos@radiance
         ROBHDR(josat,MDB_SCANLINE_AT_RADIANCE) = ZENTSUP(jobs,3)    ! scanline@radiance
-      CASE (21,22,29)  ! seviri HR and CSR
+      CASE (20,21,22,24,29)  ! seviri HR and CSR
 !        SATHDR(josat,MDBSTHA) = ZENTSUP(jobs,5)    ! ncmstha - station_height@atovs
 !        SATHDR(josat,MDBSAZA) = ZENTSUP(jobs,6)    ! ncmsaza - zenith@atovs
 !        SATHDR(josat,MDBSOZA) = ZENTSUP(jobs,9)    ! ncmsoza - solar_zenith
@@ -481,8 +486,8 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
     IF (mctx_debug_proc > 0) WRITE(BATOUT,*) 'bator_hdr NSCATT : ',UBOUND(ROBHDR,1),UBOUND(ROBHDR,2)
     josat = 0
     inlv  = 0
-    boucle_obs_scatt : DO j=1,ITNBOPO(kpool)
-      jobs    = iobs0+j
+    boucle_obs_scatt : DO j=1,pool_balance_nobs(kpool)
+      jobs    = iobs_glob(j)
       icodmes = INT(ZDATALOC(jobs,2))
       iotp    = INT(ZENT(jobs,NCIOTP))
       IF (iotp /= NSCATT) CYCLE boucle_obs_scatt
@@ -519,8 +524,8 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
     CALL getdb('BATOR_HDR',4,iret,info,0,zinfo,0,-1,-1,kpool,-1,-1,-1)
     IF (mctx_debug_proc > 0) WRITE(BATOUT,*) 'bator_hdr NSSMI : ',UBOUND(ROBHDR,1),UBOUND(ROBHDR,2)
     josat   = 0
-    boucle_obs_ssmi : DO j=1,ITNBOPO(kpool)
-      jobs    = iobs0+j
+    boucle_obs_ssmi : DO j=1,pool_balance_nobs(kpool)
+      jobs    = iobs_glob(j)
       icodmes = INT(ZDATALOC(jobs,2))
       IF (icodmes /= NSSMI) CYCLE boucle_obs_ssmi
       READ(CLSID(jobs),'(i8)') isat
@@ -554,8 +559,8 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
     IF (mctx_debug_proc > 0) WRITE(BATOUT,*) 'bator_hdr NRADAR : ',UBOUND(ROBHDR,1),UBOUND(ROBHDR,2)
     josat   = 0
     inlv    = 0
-    boucle_obs_radar : DO j=1,ITNBOPO(kpool)
-      jobs = iobs0+j
+    boucle_obs_radar : DO j=1,pool_balance_nobs(kpool)
+      jobs = iobs_glob(j)
       iotp = INT(ZENT(jobs,NCIOTP))
       IF (iotp /= NRADAR) CYCLE boucle_obs_radar
       josat = josat + 1
@@ -585,8 +590,8 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
     IF (mctx_debug_proc > 0) WRITE(BATOUT,*) 'bator_hdr GNSSRO : ',UBOUND(ROBHDR,1),UBOUND(ROBHDR,2)
     josat   = 0
     inlv    = 0
-    boucle_obs_gnssro : DO j=1,ITNBOPO(kpool)
-      jobs = iobs0+j
+    boucle_obs_gnssro : DO j=1,pool_balance_nobs(kpool)
+      jobs = iobs_glob(j)
       iotp = INT(ZENT(jobs,NCIOTP))
       icodmes = INT(ZDATALOC(jobs,2))
       IF (icodmes /= NGPSRO) CYCLE boucle_obs_gnssro
@@ -620,8 +625,8 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
     CALL getdb('BATOR_HDR',7,iret,info,0,zinfo,0,-1,-1,kpool,-1,-1,-1)
     IF (mctx_debug_proc > 0) WRITE(BATOUT,*) 'bator_hdr NDWLPCD : ',UBOUND(ROBHDR,1),UBOUND(ROBHDR,2)
     josat       = 0
-    boucle_aeolus_hdr : DO j=1,ITNBOPO(kpool)
-      jobs    = iobs0+j
+    boucle_aeolus_hdr : DO j=1,pool_balance_nobs(kpool)
+      jobs    = iobs_glob(j)
       iotp    = INT(ZENT(jobs,NCIOTP))
       icodmes = INT(ZDATALOC(jobs,2))
       IF (icodmes == NDWLPCD) jobsaeo = jobsaeo + 1
@@ -681,6 +686,8 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
     CALL putdb('BATOR_HDR',6,iret,info,0,zinfo,0)
   ENDIF
 
+  DEALLOCATE(iobs_glob)
+
   IF (LHOOK) CALL DR_HOOK('BATOR_ECRLOCO',1,ZHOOK_HANDLE)
 
 #include "openmp_obs_undef.h"
@@ -689,30 +696,30 @@ END SUBROUTINE bator_ecrloco
 
 !======================================================================
 
-SUBROUTINE bator_ecrbody(kpool,kw0)
+SUBROUTINE bator_ecrbody(kpool)
 
 !-------------------------------------------------------------
 !  D. Puech   CNRM/GMAP/AAD    01/2000
 !
-!  arguments
-!    kw0 = numero du 1er wagon correspondant au pool
 !  F. Guillaume 06/12/2010 : appel de bator_saisielnloc avec
 !                            sous-centre producteur
+!  F. Guillaume 18/12/2014 : appel de bator_saisielndiap avec
+!                            format du message
 !-------------------------------------------------------------
 
 #include "bator_fonction.func.h"
 
   INTEGER(KIND=JPIM), intent(IN)         :: kpool
-  INTEGER(KIND=JPIM), intent(INOUT)      :: kw0
-  INTEGER(KIND=JPIM)                     :: jobs, iwagon, jw, iw0, iobs0, icodmes, irdfl, ivcv, ivpa, ivref
+  INTEGER(KIND=JPIM)                     :: jobs, iw0, iwagon, jw, icodmes, irdfl, ivcv, ivpa, ivref
   INTEGER(KIND=JPIM)                     :: ibnsv, ibnst, ibnvx, ibtro, ibsur, ibpar, iidnv
-  INTEGER(KIND=JPIM)                     :: idsta, iotp, iprod, iprodsec, inlv, iflgz, iflg
+  INTEGER(KIND=JPIM)                     :: idsta, iotp, iprod, iprodsec, inlv, iflgz, iflg, iformat
   INTEGER(KIND=JPIM)                     :: iflgp, iniv, iovnm, j, jj, jw0
-  INTEGER(KIND=JPIM)                     :: iovnm2,iwagon2,jw2, iw00 !*DP*
+  INTEGER(KIND=JPIM)                     :: iovnm2,iwagon2,jw2 !*DP*
   INTEGER(KIND=JPIM),DIMENSION(JPMXVNM)  :: ilndiap
   INTEGER(KIND=JPIM),DIMENSION(NBLOCMAX) :: itlnloc
   INTEGER(KIND=JPIM)                     :: ilndiapw, ilnlocw
   INTEGER(KIND=JPIM),DIMENSION(3)        :: info
+  INTEGER(KIND=JPIM),ALLOCATABLE         :: iobs_glob(:), iwag_glob(:)
   REAL(KIND=JPRB)                        :: zalt, zpres, zzdt, zzdz, zff, zdd, vppp, ZT4HU
   REAL(KIND=JPRB)                        :: ZHOOK_HANDLE
   REAL(KIND=JPRB)                        :: EWS,EWL
@@ -733,6 +740,11 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
 
 #include "openmp_obs.h"
 
+  ALLOCATE(iobs_glob(pool_balance_nobs(kpool)))
+  ALLOCATE(iwag_glob(pool_balance_nobs(kpool)))
+  iobs_glob(:) = pool_balance_iobs_loc2global(kpool)
+  iwag_glob(:) = pool_balance_iwag_loc2global_off(kpool)
+
 !  initialisation table BODY
 !===================================
   IF (LHOOK) CALL DR_HOOK('BATOR_ECRBODY',0,ZHOOK_HANDLE)
@@ -743,9 +755,6 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
 !x  ROBODY(1:INBWAG,:) = 0
   ROBODY(1:INBWAG,MDBPRL)             = RABSO
   iwagon                              = 0
-  iobs0                               = INT(SUM(ITNBOPO(0:kpool-1)))
-  iw00                                = kw0
-  iw0                                 = kw0
 
 ! Generation de nombres aleatoires de variance 1
   IF (LPERTOBS) THEN
@@ -756,15 +765,21 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
     CALL GAUSSIAN_DISTRIBUTION(ZRAND,YDSTREAM)
   ENDIF
 
-  boucle_obs_body : DO j=1,ITNBOPO(kpool)
-    jobs     = iobs0 + j
+  boucle_obs_body : DO j=1,pool_balance_nobs(kpool)
+    jobs     = iobs_glob(j)
+    iw0      = iwag_glob(j)
     iotp     = INT(ZENT(jobs,NCIOTP))
     icodmes  = INT(ZDATALOC(jobs,2))
     iprod    = INT(ZDATALOC(jobs,3))
     iprodsec = INT(ZDATALOC(jobs,9))
     inlv     = INT(ZENT(jobs,NCINLV))
+    iformat  = -1
+    IF (ZENT(jobs,NCIRLN) /= RABSO .AND. iotp == NTEMP) THEN
+      iformat = MOD(NINT(ZENT(jobs,NCIRLN)),1000)/100
+    ENDIF
 
-    CALL bator_saisielndiap(jobs,iotp,icodmes,ilndiap)
+
+    CALL bator_saisielndiap(jobs,iotp,icodmes,iformat,ilndiap)
     CALL bator_saisielnloc(0,iotp,icodmes,CLSID(jobs),iprod,iprodsec,itlnloc)
 
 !  - I.1 -  Saisie des parametres "simples" des wagons et
@@ -813,7 +828,7 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
           SELECT CASE (INT(ZDATALOC(jobs,8)))  ! sensor
           CASE (11)
             ROBODY(iwagon,MDBPRL) = abs( ZWAGON(iw0+jw,NCIPRL) )
-          CASE (21,22)
+          CASE (20,21,22,24,56)
             ROBODY(iwagon,MDBPRL) = ZWAGON(iw0+jw,NCIPRL)
           END SELECT
         ENDIF
@@ -911,7 +926,7 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
 
 ! - 4.1.a - Saisie d'un vent (conversion de DD et FF en u et v)
 !---------------------------------------------------------------
-      IF ((iovnm == NVNUMB(1)).OR.(iovnm == NVNUMB(56).AND.iotp /= NSCATT)) THEN
+      IF ((iovnm == VARNO%U).OR.(iovnm == VARNO%U10M.AND.iotp /= NSCATT)) THEN
         iwagon = iwagon + 1    ! dedoublement du wagon
 !*AF is it in conv_body???        ROBODY(iwagon,MDBVCO:MDBTELID)  = ROBODY(iwagon-1,MDBVCO:MDBTELID)
 !*DP*  dedoublement du wagon   sans VARBC ??? a vérifier
@@ -938,11 +953,11 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
 
 ! - 4.1.b - Saisie des composantes u et v des PROFILER
 !----------------------------------------------------
-      ELSEIF (iovnm == NVNUMB(2)) THEN
+      ELSEIF (iovnm == VARNO%V) THEN
         iwagon = iwagon + 1    ! dedoublement du wagon
-        ROBODY(iwagon-1,MDBVNM) = NVNUMB(1)    ! wagon 1
+        ROBODY(iwagon-1,MDBVNM) = VARNO%U    ! wagon 1
         ROBODY(iwagon-1,MDBVAR) = ZWAGON(iw0+jw,NCIVAR)
-        ROBODY(iwagon,MDBVNM) = NVNUMB(2)      ! wagon 2
+        ROBODY(iwagon,MDBVNM) = VARNO%V      ! wagon 2
         ROBODY(iwagon,MDBVCO)  = ROBODY(iwagon-1,MDBVCO)
         ROBODY(iwagon,MDBRDFL) = ROBODY(iwagon-1,MDBRDFL)
         ROBODY(iwagon,MDBFLG)  = ROBODY(iwagon-1,MDBFLG)
@@ -960,13 +975,13 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
 
 ! - 4.1.c - Saisie des vents scatt et calcul ddff
 !--------------------------------------------------------
-      ELSEIF ((iovnm == NVNUMB(62)).OR.(iovnm == NVNUMB(61)).OR. &
-         & (iovnm == NVNUMB(48)).OR.(iovnm == NVNUMB(49))    .OR. &
-         & (iovnm == NVNUMB(56)).OR.(iovnm == NVNUMB(57))) THEN
+      ELSEIF ((iovnm == VARNO%SCATU).OR.(iovnm == VARNO%SCATV).OR. &
+         & (iovnm == VARNO%DD).OR.(iovnm == VARNO%FF)    .OR. &
+         & (iovnm == VARNO%U10M).OR.(iovnm == VARNO%V10M)) THEN
         ROBODY(iwagon,MDBVAR) = ZWAGON(iw0+jw,NCIVAR)
         ZDATAWAG(iwagon,3) = ZWAGON(iw0+jw,NCIPPP) ! MDBSCRES - invresid@scatt_body
         ZDATAWAG(iwagon,4)  = ZWAGON(iw0+jw,3)      ! MDB_LIKELIHOOD_AT_SCATT_BODY - likelihood@scatt_body
-        IF (iovnm == NVNUMB(61).OR.ROBODY(iwagon,MDBVNM) == NVNUMB(57)) THEN
+        IF (iovnm == VARNO%SCATV.OR.ROBODY(iwagon,MDBVNM) == VARNO%V10M) THEN
 !*DP*  inutile  IF (ROBODY(iwagon-1,MDBVAR)/=RABSO.AND.ROBODY(iwagon,MDBVAR)/=RABSO) &
 !*DP*            & CALL DDFF(ROBODY(iwagon-1,MDBVAR),ROBODY(iwagon,MDBVAR),zdd,zff)
 !*DP*  supprime          ROBODY(iwagon-1,MDB_AUX_AT_BODY(1)) = zff
@@ -975,7 +990,7 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
 
 ! - 4.1.d - Saisie des sigma0s scatt !ERS/ASCAT only
 !--------------------------------------------------------
-      ELSEIF (iovnm == NVNUMB(53)) THEN
+      ELSEIF (iovnm == VARNO%SCATSS) THEN
         ROBODY(iwagon,MDBVAR)   = ZWAGON(iw0+jw,NCIVAR) ! backscatter value (dB) (in LMKCMARPL(IFS) db-->watt)
         ZDATAWAG(iwagon,5) = ZWAGON(iw0+jw, 6)  ! MDB_MPC_AT_SCATT_BODY - mpc
         ZDATAWAG(iwagon,6) = ZWAGON(iw0+jw, 7)  ! MDBSCBAA - azimuth (deg) (in LMKCMARPL(IFS) deg-->rad)
@@ -987,7 +1002,7 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
 
 ! - 4.1.e - Saisie des parties Normalized Soil Moisture / Soil Moisture !ASCAT only
 !---------------------------------------------------------
-      ELSEIF (iovnm == NVNUMB(89).OR.iovnm == NVNUMB(90)) THEN
+      ELSEIF (iovnm == VARNO%NSOILM.OR.iovnm == VARNO%SOILM) THEN
         ROBODY(iwagon,MDBVAR) = ZWAGON(iw0+jw,NCIVAR) ! soil moisture
         ZDATAWAG(iwagon,12)   = ZWAGON(iw0+jw,13)     ! MDBSCSMS - soilmoist_sd@scatt_body
         ZDATAWAG(iwagon,13)   = ZWAGON(iw0+jw,14)     ! MDBSCSMC - soilmoist_cf@scatt_body
@@ -997,23 +1012,23 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
 
 ! - 4.1.f - Saisie horizontal line-of-sight wind component !doppler wind lidar (aeolus)
 !--------------------------------------------------------------------------------------
-      ELSEIF (iovnm == NVNUMB(77)) THEN
+      ELSEIF (iovnm == VARNO%LOS) THEN
         ROBODY(iwagon,MDBPPP) = ZWAGON(iw0+jw,NCIPPP) !2 press@body
         ROBODY(iwagon,MDBVAR) = ZWAGON(iw0+jw,NCIVAR) !4 obsvalue
         ZDATAWAG(iwagon,3)    = ZWAGON(iw0+jw,NCIPRL) !3 rlos_error - obs_error@errstat
 
 ! - 4.2 - Saisie d'une humidite (passage de pourcents a l'intervalle 0,1)
 !----------------------------------------------------
-      ELSEIF ((iovnm == NVNUMB(5)).OR.(iovnm == NVNUMB(7)).OR.  &
-        & (iovnm == NVNUMB(58))) THEN
+      ELSEIF ((iovnm == VARNO%RH).OR.(iovnm == VARNO%RH2M).OR.  &
+        & (iovnm == VARNO%RHLAY)) THEN
 
-        IF ((iotp == NSYNOP).AND.(iovnm == NVNUMB(7))) THEN
+        IF ((iotp == NSYNOP).AND.(iovnm == VARNO%RH2M)) THEN
           iwagon2 = iwagon-jw-1
           ZT4HU=-999.
           boucle_wagon_body2 : DO jw2=1,inlv   ! on cherche la temperature
             iwagon2 = iwagon2 + 1
             iovnm2 = INT(ZWAGON(iw0+jw2,NCIVNM))
-            IF (iovnm2 == NVNUMB(10)) ZT4HU=ZWAGON(iw0+jw2,NCIVAR)
+            IF (iovnm2 == VARNO%T2M) ZT4HU=ZWAGON(iw0+jw2,NCIVAR)
           ENDDO boucle_wagon_body2
           IF ((ZT4HU > 0.).AND.(ZT4HU < 400.)) THEN
             ZWAGON(iw0+jw,NCIVAR) = ZWAGON(iw0+jw,NCIVAR)*EWL(ZT4HU)/EWS(ZT4HU)
@@ -1021,7 +1036,7 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
         ENDIF
 
         ROBODY(iwagon,MDBVAR) = ZWAGON(iw0+jw,NCIVAR) * 0.01_JPRB
-        IF ((iovnm == NVNUMB(5)).AND.(iotp == NRADAR)) THEN
+        IF ((iovnm == VARNO%RH).AND.(iotp == NRADAR)) THEN
           ROBODY(iwagon,MDBPRL) = RABSO
           ROBODY(iwagon,MDBPPP) = ZWAGON(iw0+jw,NCIPRL)
 !*DP*  voir avec EW l'utilisation   création colonne dans radar_body ?
@@ -1038,20 +1053,20 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
 
 ! - 4.3 - Saisie d'une humidite specifique
 !----------------------------------------------------
-      ELSEIF (iovnm == NVNUMB(63)) THEN
+      ELSEIF (iovnm == VARNO%Q) THEN
         ROBODY(iwagon,MDBVAR) = ZWAGON(iw0+jw,NCIVAR)
         ZDATAWAG(iwagon,3) = ZWAGON(iw0+jw,NCIPRL)
 
 ! - 4.4 - Saisie de temperature de brillance
 !----------------------------------------------------
-      ELSEIF (iovnm == NVNUMB(50)) THEN
+      ELSEIF (iovnm == VARNO%RAWBT) THEN
         ROBODY(iwagon,MDBVAR) = ZWAGON(iw0+jw,NCIVAR)
 !x      ROBODY(iwagon,MDBRBVC) = 3
 
 ! - 4.5 - Saisie de temperature virtuelle (conversion en epaisseur)
 !----------------------------------------------------
-      ELSEIF (iovnm == NVNUMB(67)) THEN
-        ROBODY(iwagon,MDBVNM) = NVNUMB(4)
+      ELSEIF (iovnm == VARNO%VT) THEN
+        ROBODY(iwagon,MDBVNM) = VARNO%DZ
         ROBODY(iwagon,MDBPRL) = ZWAGON(iw0+jw,NCIPRL)
         ROBODY(iwagon,MDBVAR) = RCOEF * ZWAGON(iw0+jw,NCIVAR) * &
           & LOG10(ROBODY(iwagon,MDBPRL)/ROBODY(iwagon,MDBPPP)) * RG
@@ -1059,29 +1074,29 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
 ! - 4.6 - Saisie des precipitations (passage de mm en kg/m2/s)
 !  (duree stockee dans NCMPRL)
 !----------------------------------------------------
-      ELSEIF (iovnm == NVNUMB(34)) THEN
+      ELSEIF (iovnm == VARNO%RR) THEN
         ROBODY(iwagon,MDBPRL) = ZWAGON(iw0+jw,NCIPRL)
         ROBODY(iwagon,MDBVAR) = ZWAGON(iw0+jw,NCIVAR) / ROBODY(iwagon,MDBPRL)
 
 ! - 4.7 - Saisie de la neige (passage de  m en kg.m-2 avec d = 100 kg.m-3)
 !----------------------------------------------------
-      ELSEIF (iovnm == NVNUMB(46)) THEN
+      ELSEIF (iovnm == VARNO%SFALL) THEN
         IF (ZWAGON(iw0+jw,NCIPRL) /= RABSO)  &
           & ROBODY(iwagon,MDBPRL) = ZWAGON(iw0+jw,NCIPRL)
         ROBODY(iwagon,MDBVAR) = ZWAGON(iw0+jw,NCIVAR) * 100._JPRB
 
 ! - 4.8 - Saisie VAR + PRL
 !----------------------------------------------------
-      ELSEIF (iovnm == NVNUMB(4)) THEN  ! epaisseur de couche (pour les SATEM)
+      ELSEIF (iovnm == VARNO%DZ) THEN  ! epaisseur de couche (pour les SATEM)
         ROBODY(iwagon,MDBVAR) = ZWAGON(iw0+jw,NCIVAR)
         ROBODY(iwagon,MDBPRL) = ZWAGON(iw0+jw,NCIPRL)
-      ELSEIF (iovnm == NVNUMB(6)) THEN  ! contenus en eau precipitable
+      ELSEIF (iovnm == VARNO%PWC) THEN  ! contenus en eau precipitable
         ROBODY(iwagon,MDBVAR) = ZWAGON(iw0+jw,NCIVAR)
         ROBODY(iwagon,MDBPRL) = ZWAGON(iw0+jw,NCIPRL)
 
 ! - 4.9 - Saisie radar
 !----------------------------------------------------
-      ELSEIF (iovnm == NVNUMB(74) .OR. iovnm == NVNUMB(93)) THEN
+      ELSEIF (iovnm == VARNO%REFL .OR. iovnm == VARNO%DOPP) THEN
         ROBODY(iwagon,MDBVAR) = ZWAGON(iw0+jw,NCIVAR)
         ROBODY(iwagon,MDBPRL) = ZWAGON(iw0+jw,NCIPRL)
         ROBODY(iwagon,MDBPPP) = RABSO
@@ -1098,20 +1113,20 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
 
 ! - 4.10 - Saisie VAR
 !----------------------------------------------------
-      ELSEIF (iovnm == NVNUMB(3)) THEN    ! geopotentiel
+      ELSEIF (iovnm == VARNO%Z) THEN    ! geopotentiel
         ROBODY(iwagon,MDBVAR) = ZWAGON(iw0+jw,NCIVAR)
-      ELSEIF ((iovnm == NVNUMB(8)).OR.(iovnm == NVNUMB(9)).OR.   &! temperature
-        & (iovnm == NVNUMB(10)).OR.(iovnm == NVNUMB(11)).OR.    &
-        & (iovnm == NVNUMB(12))) THEN
+      ELSEIF ((iovnm == VARNO%T).OR.(iovnm == VARNO%TD).OR.   &! temperature
+        & (iovnm == VARNO%T2M).OR.(iovnm == VARNO%TD2M).OR.    &
+        & (iovnm == VARNO%TS)) THEN
         ROBODY(iwagon,MDBVAR) = ZWAGON(iw0+jw,NCIVAR)
-      ELSEIF (iovnm == NVNUMB(45)) THEN  ! nebulosites
+      ELSEIF (iovnm == VARNO%N) THEN  ! nebulosites
         ROBODY(iwagon,MDBVAR) = ZWAGON(iw0+jw,NCIVAR)
-      ELSEIF (iovnm == NVNUMB(68)) THEN  ! ozone
+      ELSEIF (iovnm == VARNO%O3LAY) THEN  ! ozone
         ROBODY(iwagon,MDBVAR) = ZWAGON(iw0+jw,NCIVAR)
 
 ! - 4.11 - ground-based GPS
 !----------------------------------------------------
-      ELSEIF (iovnm == NVNUMB(75)) THEN ! ground-based GPS
+      ELSEIF (iovnm == VARNO%APDSS) THEN ! ground-based GPS
         ROBODY(iwagon,MDBVAR) = ZWAGON(iw0+jw,NCIVAR) ! ZTD observation
         ROBODY(iwagon,MDBASO) = ZWAGON(iw0+jw,NCIPPP) ! integration time
         IF (ZWAGON(iw0+jw,NCIPRL) .GE. 1.E-6_JPRB .AND. &
@@ -1124,10 +1139,16 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
 
 ! - 4.12 - gps radio occultation
 !----------------------------------------------------
-      ELSEIF (iovnm == NVNUMB(76)) THEN ! gpsro
+      ELSEIF (iovnm == VARNO%BEND_ANGLE) THEN ! gpsro
         ROBODY(iwagon,MDBPPP) = ZWAGON(iw0+jw,NCIPPP) !2 impact parameter
         ROBODY(iwagon,MDBPRL) = ZWAGON(iw0+jw,NCIPRL) !3 height above geoid
         ROBODY(iwagon,MDBVAR) = ZWAGON(iw0+jw,NCIVAR) !4 observation (bending angle)
+
+! - 4.12b - Pmer (land synop & radomeh) only used in fcqodb
+!---------------------------------------------------------
+      ELSEIF (iovnm == VARNO%PMSL) THEN ! Pmer
+        ROBODY(iwagon,MDBVAR) = ZWAGON(iw0+jw,NCIVAR)
+        ROBODY(iwagon,MDBPRL) = ZWAGON(iw0+jw,NCIPRL)
 
 ! - 4.13 - Autre parametre
 !----------------------------------------------------
@@ -1140,18 +1161,16 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
 !     Perturbation Hu2m (7), T2m (10), SST (12) pour les SYNOP et les DRIBU
       IF (LPERTOBS) THEN
         IF ( (iotp == NSYNOP .OR.  iotp == NDRIBU) &
-      & .AND.(iovnm == NVNUMB(7) .OR. iovnm == NVNUMB(10) &
-      &  .OR. iovnm == NVNUMB(12)) ) THEN
+      & .AND.(iovnm == VARNO%RH2M .OR. iovnm == VARNO%T2M &
+      &  .OR. iovnm == VARNO%TS) ) THEN
           ROBODY(iwagon,MDBVAR) = ROBODY(iwagon,MDBVAR) + &
       &                           ECTERO(iotp,1,iovnm,1)*ZRAND(iwagon)
         ENDIF
       ENDIF
 
     ENDDO boucle_wagon_body
-    iw0 = iw0 + inlv
 
   ENDDO boucle_obs_body
-  kw0 = iw0  ! sans decompte des vents
 
   DO jw = 1,INBWAG ! ex table "update"
     ROBODY(jw,MDBOMN) = RABSO
@@ -1175,8 +1194,8 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
 ! table CONV_BODY
 !================================
   inlv = 0
-  DO j=1,ITNBOPO(kpool)
-    jobs = iobs0 + j
+  DO j=1,pool_balance_nobs(kpool)
+    jobs = iobs_glob(j)
     iotp = INT(ZENT(jobs,NCIOTP))
     if ( ANY(iotp==(/NSYNOP,NAIREP,NDRIBU,NTEMP,NPILOT,NPAOB/)) ) inlv = inlv + INT(ZDATALOC(jobs,1))
   ENDDO
@@ -1186,10 +1205,9 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
     CALL getatdb('@CONV_BODY',-1,info,2)  ! allocate SATBODY
     IF (mctx_debug_proc > 0) WRITE(BATOUT,*) 'table CONV_BODY : SATBODY(',info(1),',',UBOUND(SATBODY,2),')'
     iwagon = 0
-    jw0    = 0
-    iw0=iw00
-    boucle_conv_body : DO j=1,ITNBOPO(kpool)
-      jobs     = iobs0 + j
+    boucle_conv_body : DO j=1,pool_balance_nobs(kpool)
+      jobs     = iobs_glob(j)
+      iw0      = iwag_glob(j)
       iotp     = INT(ZENT(jobs,NCIOTP))
       icodmes  = INT(ZDATALOC(jobs,2))
       if ( ANY(iotp==(/NSYNOP,NAIREP,NDRIBU,NTEMP,NPILOT,NPAOB/)) ) then
@@ -1197,7 +1215,7 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
         boucle_wagon_conv_body : DO jw=1,inlv   ! boucle sans decompte des vents
           iwagon = iwagon + 1
           iovnm = INT(ZWAGON(iw0+jw,NCIVNM))
-          IF (iotp == NSYNOP) SATBODY(iwagon,MDB_PPCODE_AT_CONV_BODY) = RABSO  ! pk9int:ppcode@body
+          IF ( ANY(iotp == (/NSYNOP,NAIREP,NDRIBU,NPAOB/)) ) SATBODY(iwagon,MDB_PPCODE_AT_CONV_BODY) = RABSO  ! pk9int:ppcode@body
           IF ( (iotp == NTEMP).OR.(iotp == NPILOT .AND. icodmes /= NDWLPCD) ) THEN
             ibnsv = KBITLU(INT(ZWAGON(iw0+jw,NCIFLG)), 5,1) ! niveau significatif de vent
             ibnst = KBITLU(INT(ZWAGON(iw0+jw,NCIFLG)), 6,1) ! niveau significatif de temperature
@@ -1214,17 +1232,16 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
             iidnv = KBITEC(iidnv,ibnst,9)     ! NPSTLBP
             SATBODY(iwagon,MDB_LEVEL_AT_CONV_BODY) = iidnv   ! LEVEL_t:level@body   MDBTELID=MDBPILID
           ENDIF
-!*DP*          IF ((iovnm == NVNUMB(1)).OR.(iovnm == NVNUMB(56).AND.iotp /= NSCATT)) THEN
-          IF ((iovnm == NVNUMB(1)).OR.(iovnm == NVNUMB(56))) THEN
+!*DP*          IF ((iovnm == VARNO%U).OR.(iovnm == VARNO%U10M.AND.iotp /= NSCATT)) THEN
+          IF ((iovnm == VARNO%U).OR.(iovnm == VARNO%U10M)) THEN
             iwagon = iwagon + 1    ! dedoublement du wagon
             SATBODY(iwagon,MDB_PPCODE_AT_CONV_BODY) = SATBODY(iwagon-1,MDB_PPCODE_AT_CONV_BODY)
             SATBODY(iwagon,MDB_LEVEL_AT_CONV_BODY) = SATBODY(iwagon-1,MDB_LEVEL_AT_CONV_BODY)
-          ELSEIF (iovnm == NVNUMB(2)) THEN  ! Saisie des composantes u et v des PROFILER
+          ELSEIF (iovnm == VARNO%V) THEN  ! Saisie des composantes u et v des PROFILER
             iwagon = iwagon + 1    ! dedoublement du wagon
             SATBODY(iwagon,MDB_LEVEL_AT_CONV_BODY) = SATBODY(iwagon-1,MDB_LEVEL_AT_CONV_BODY)
           ENDIF
         ENDDO boucle_wagon_conv_body
-        iw0 = iw0 + inlv
       ENDIF
     ENDDO boucle_conv_body
     CALL putatdb('@CONV_BODY',-1,info,2)
@@ -1233,8 +1250,8 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
 ! table SCATT_BODY
 !================================
   inlv = 0
-  DO j=1,ITNBOPO(kpool)
-    jobs = iobs0 + j
+  DO j=1,pool_balance_nobs(kpool)
+    jobs = iobs_glob(j)
     iotp = INT(ZENT(jobs,NCIOTP))
     IF (iotp == NSCATT) inlv = inlv + INT(ZDATALOC(jobs,1))
   ENDDO
@@ -1247,17 +1264,17 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
     iwagon = 0
     jw0    = 0
 !    SATBODY(:,:) = 0
-    boucle_body_scatt : DO j=1,ITNBOPO(kpool)
-      jobs = iobs0+j
+    boucle_body_scatt : DO j=1,pool_balance_nobs(kpool)
+      jobs = iobs_glob(j)
       iotp = INT(ZENT(jobs,NCIOTP))
       inlv = INT(ZDATALOC(jobs,1))
       IF (iotp == NSCATT) THEN
         DO jw=1,inlv
           iwagon = iwagon+1
-!x  if ((ZDATAWAG(jw0+jw,1) == NVNUMB(61)).or.(ZDATAWAG(jw0+jw,1) == NVNUMB(62))) then
+!x  if ((ZDATAWAG(jw0+jw,1) == VARNO%SCATV).or.(ZDATAWAG(jw0+jw,1) == VARNO%SCATU)) then
           SATBODY(iwagon,MDBSCRES)  = ZDATAWAG(jw0+jw,3)   ! invresid@scatt_body
           SATBODY(iwagon,MDB_LIKELIHOOD_AT_SCATT_BODY) = ZDATAWAG(jw0+jw,4) ! likelihood@scatt_body
-!x        elseif (ZDATAWAG(jw0+jw,1) == NVNUMB(53)) then
+!x        elseif (ZDATAWAG(jw0+jw,1) == VARNO%SCATSS) then
           SATBODY(iwagon,MDB_MPC_AT_SCATT_BODY) = ZDATAWAG(jw0+jw,5)  ! mpc@scatt_body
           SATBODY(iwagon,MDBSCBAA)  = ZDATAWAG(jw0+jw,6)   ! azimuth@scatt_body
           SATBODY(iwagon,MDBSCBIA)  = ZDATAWAG(jw0+jw,7)   ! incidence@scatt_body
@@ -1265,7 +1282,7 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
           SATBODY(iwagon,MDBSCKPQ)  = ZDATAWAG(jw0+jw,9)   ! kp_qf@scatt_body
           SATBODY(iwagon,MDBSCS0Q)  = ZDATAWAG(jw0+jw,10)   ! sigma0_qf@scatt_body
           SATBODY(iwagon,MDBSCLFR)  = ZDATAWAG(jw0+jw,11)  ! land_fraction@scatt_body
-!x        elseif (ZDATAWAG(jw0+jw,1) == NVNUMB(89)) then
+!x        elseif (ZDATAWAG(jw0+jw,1) == VARNO%NSOILM) then
           SATBODY(iwagon,MDBSCSMS)  = ZDATAWAG(jw0+jw,12)  ! soilmoist_sd@scatt_body
           SATBODY(iwagon,MDBSCSMC)  = ZDATAWAG(jw0+jw,13)  ! soilmoist_cf@scatt_body
           SATBODY(iwagon,MDBSCSMP)  = ZDATAWAG(jw0+jw,14)  ! soilmoist_pf@scatt_body
@@ -1282,8 +1299,8 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
 ! tables RADAR_BODY
 !================================
   inlv = 0
-  DO j=1,ITNBOPO(kpool)
-    jobs = iobs0 + j
+  DO j=1,pool_balance_nobs(kpool)
+    jobs = iobs_glob(j)
     iotp = INT(ZENT(jobs,NCIOTP))
     IF (iotp == NRADAR) inlv = inlv + INT(ZDATALOC(jobs,1))
   ENDDO
@@ -1297,8 +1314,8 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
     iwagon = 0
     jw0    = 0
 !    SATBODY(:,:)=0
-    boucle_body_radar : DO j=1,ITNBOPO(kpool)
-      jobs = iobs0+j
+    boucle_body_radar : DO j=1,pool_balance_nobs(kpool)
+      jobs = iobs_glob(j)
       iotp = INT(ZENT(jobs,NCIOTP))
       inlv=INT(ZDATALOC(jobs,1))
       IF (iotp == NRADAR) THEN
@@ -1321,8 +1338,8 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
 ! LFM ! table RADIANCE_BODY
 !================================
   inlv = 0
-  DO j=1,ITNBOPO(kpool)
-    jobs = iobs0 + j
+  DO j=1,pool_balance_nobs(kpool)
+    jobs = iobs_glob(j)
     icodmes  = INT(ZDATALOC(jobs,2))
     ! IF (ANY(icodmes==(/NGTHRB,NSSMI/))) inlv = inlv + INT(ZDATALOC(jobs,1))
     IF (ANY(icodmes==(/NGTHRB/))) inlv = inlv + INT(ZDATALOC(jobs,1))
@@ -1333,20 +1350,19 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
     CALL getatdb('@RADIANCE_BODY',-1,info,2)  ! allocate SATBODY
     IF (mctx_debug_proc > 0) WRITE(BATOUT,*) 'table RADIANCE_BODY : SATBODY(',info(1),',',UBOUND(SATBODY,2),')'
     iwagon = 0
-    jw0    = iw00
     ! SATBODY(:,:) = 0 
-    boucle_body_radiance : DO j=1,ITNBOPO(kpool)
-      jobs = iobs0+j
+    boucle_body_radiance : DO j=1,pool_balance_nobs(kpool)
+      jobs = iobs_glob(j)
+      iw0 = iwag_glob(j)
       icodmes  = INT(ZDATALOC(jobs,2))
       inlv = INT(ZDATALOC(jobs,1))
       IF (icodmes == NGTHRB) THEN
         DO jw=1,inlv
           iwagon = iwagon+1
-          SATBODY(iwagon,MDB_STDEV_AVERAGED)        = ZWAGON(jw0+jw,6) !6 Obs std dev
-          SATBODY(iwagon,MDB_NOBS_AVERAGED)         = ZWAGON(jw0+jw,7) !7 Navg obs
+          SATBODY(iwagon,MDB_STDEV_AVERAGED)        = ZWAGON(iw0+jw,6) !6 Obs std dev
+          SATBODY(iwagon,MDB_NOBS_AVERAGED)         = ZWAGON(iw0+jw,7) !7 Navg obs
         ENDDO
       ENDIF
-      jw0 = jw0+inlv
     ENDDO boucle_body_radiance
     CALL putatdb('@RADIANCE_BODY',-1,info,2)
   ENDIF
@@ -1355,8 +1371,8 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
 ! table GNSSRO_BODY
 !================================
   inlv = 0
-  DO j=1,ITNBOPO(kpool)
-    jobs = iobs0 + j
+  DO j=1,pool_balance_nobs(kpool)
+    jobs = iobs_glob(j)
     icodmes  = INT(ZDATALOC(jobs,2))
     IF (icodmes == NGPSRO) inlv = inlv + INT(ZDATALOC(jobs,1))
   ENDDO
@@ -1367,11 +1383,10 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
     CALL getatdb('@SATBODY',-1,info,3)  ! allocate SATBODY
     IF (mctx_debug_proc > 0) WRITE(BATOUT,*) 'table GNSSRO_BODY : SATBODY(',info(1),',',UBOUND(SATBODY,2),')'
     iwagon = 0
-    jw0    = 0
-    iw0=iw00
 !??    SATBODY(:,:) = 0
-    boucle_body_gnssro : DO j=1,ITNBOPO(kpool)
-      jobs = iobs0+j
+    boucle_body_gnssro : DO j=1,pool_balance_nobs(kpool)
+      jobs = iobs_glob(j)
+      iw0 = iwag_glob(j)
       icodmes  = INT(ZDATALOC(jobs,2))
       inlv = INT(ZDATALOC(jobs,1))
       IF (icodmes == NGPSRO) THEN
@@ -1383,10 +1398,12 @@ SUBROUTINE bator_ecrbody(kpool,kw0)
           SATBODY(iwagon,MDB_OBS_ZVALUE_AT_ROBODY)       = ZWAGON(iw0+jw,9) !9 geop. hgt
         ENDDO
       ENDIF
-      iw0 = iw0+inlv
     ENDDO boucle_body_gnssro
     CALL putatdb('@SATBODY',-1,info,3)
   ENDIF
+
+  DEALLOCATE(iobs_glob)
+  DEALLOCATE(iwag_glob)
 
   IF (LHOOK) CALL DR_HOOK('BATOR_ECRBODY',1,ZHOOK_HANDLE)
   RETURN
@@ -1409,16 +1426,13 @@ SUBROUTINE bator_ecrerrstat(kpool)
 !  arguments
 !-------------------------------------------------------------
 
-!USE YOMVNMB, ONLY : NVNUMB
-!USE YOMCST, ONLY : RD, RG
-
 #include "bator_fonction.func.h"
 
   INTEGER(KIND=JPIM), INTENT(IN)     :: kpool
   INTEGER(KIND=JPIM)                 :: jobs, jw, j, jj, iotp, ioch, icodmes, icell
-  INTEGER(KIND=JPIM)                 :: iovnm, inivo, istp, inumsat, iobs0, inlv, iwagon
-  INTEGER(KIND=JPIM)                 :: idx0
+  INTEGER(KIND=JPIM)                 :: iovnm, inivo, istp, inumsat, inlv, iwagon
   INTEGER(KIND=JPIM),DIMENSION(2)    :: info
+  INTEGER(KIND=JPIM),ALLOCATABLE     :: iobs_glob(:)
   REAL(KIND=JPRB)                    :: zpress
   REAL(KIND=JPRB),DIMENSION(JPNVS-1) :: zouave
   REAL(KIND=JPRB),DIMENSION(JPNVS)   :: zlogp
@@ -1438,6 +1452,9 @@ SUBROUTINE bator_ecrerrstat(kpool)
     zouave(jj) =  1. / (zlogp(jj) - zlogp(jj+1))
   ENDDO
 
+  ALLOCATE(iobs_glob(pool_balance_nobs(kpool)))
+  iobs_glob(:) = pool_balance_iobs_loc2global(kpool)
+
 ! - 2 - initialisation table ERRSTAT
 !-----------------------------------------
   info(1) = INBWAG    ! nb total de wagons
@@ -1456,15 +1473,16 @@ SUBROUTINE bator_ecrerrstat(kpool)
 ! - 4 - sigmao
 !--------------------------------------------------
   iwagon = 0
-  iobs0 = INT(SUM(ITNBOPO(0:kpool-1)))
-  boucle_obs : DO j=1,ITNBOPO(kpool)
-    jobs = iobs0 + j
+  boucle_obs : DO j=1,pool_balance_nobs(kpool)
+    jobs = iobs_glob(j)
     ioch = INT(ZENT(jobs,NCIOCH))
     iotp = INT(ZENT(jobs,NCIOTP))
     icodmes = INT(ZDATALOC(jobs,2))
 
     istp = 1
-    IF (iotp == NSATOB) THEN
+    IF (iotp == NSCATT) THEN
+      READ(CLSID(jobs),'(i8)') inumsat
+    ELSEIF (iotp == NSATOB) THEN
       READ(CLSID(jobs),'(i8)') inumsat
       SELECT CASE (inumsat/100) ! code instrument
       CASE (0)
@@ -1494,7 +1512,7 @@ SUBROUTINE bator_ecrerrstat(kpool)
 ! saisie de l'ecart-type d'erreur d'obs. final
 !......................................................................
       ROBODY(iwagon,MDBFOE) = ROBODY(iwagon,MDBOER) ! valeur par defaut
-      IF (iovnm == NVNUMB(63)) THEN    ! humidite relative  synop/temp
+      IF (iovnm == VARNO%Q) THEN    ! humidite relative  synop/temp
         ROBODY(iwagon,MDBOER) = ZDATAWAG(iwagon,3)   ! pk9real:obs_error@errstat
         ROBODY(iwagon,MDBFOE) = ZDATAWAG(iwagon,3)   ! pk9real:final_obs_error@errstat
 ! Modification sigmao par le coefficient SIGMAO_COEF
@@ -1503,7 +1521,7 @@ SUBROUTINE bator_ecrerrstat(kpool)
         CYCLE boucle_wagon
       ENDIF
 ! GROUND-BASED GPS
-      IF (iovnm == NVNUMB(75)) THEN
+      IF (iovnm == VARNO%APDSS) THEN
         ROBODY(iwagon,MDBOER) = ZDATAWAG(iwagon,3)
 ! Modification sigmao par le coefficient SIGMAO_COEF
         ROBODY(iwagon,MDBOER) = ROBODY(iwagon,MDBOER) * SIGMAO_COEF(iotp)
@@ -1513,10 +1531,12 @@ SUBROUTINE bator_ecrerrstat(kpool)
 ! NSCATT
       IF (iotp == NSCATT) THEN
         ! sigmao only for (u/v) onwards cy37t1/38t1
-        IF (.NOT.ANY(iovnm==(/NVNUMB(62),NVNUMB(61)/))) CYCLE boucle_wagon
+        IF (.NOT.ANY(iovnm==(/VARNO%SCATU,VARNO%SCATV/))) CYCLE boucle_wagon
         ROBODY(iwagon,MDBOER) = ECTERO(NSCATT,MSQBYCTP(icodmes),iovnm,1) !default obs error value
+        IF (inumsat==JPHHY2A) ROBODY(iwagon,MDBOER) =  ECTERO(NSCATT,MSQBYCTP(icodmes),iovnm,2)
+        IF (inumsat==JPRISS) ROBODY(iwagon,MDBOER) =  ECTERO(NSCATT,MSQBYCTP(icodmes),iovnm,3)
         ! ASCAT and OSCAT cases: cellno dependency
-        llscat_uvbycell=LSCAT_UVBYCELL(MSQBYCTP(icodmes))
+        llscat_uvbycell=LSCAT_UVBYCELL(MSQBYCTP(icodmes)) 
         IF (llscat_uvbycell) icell=NINT(ZENTSUP(jobs,3))
         IF (llscat_uvbycell .AND. icodmes == NSCAT3) THEN
           IF (ASCAT_XYGRID==25000._JPRB) &
@@ -1525,13 +1545,20 @@ SUBROUTINE bator_ecrerrstat(kpool)
                                             & UBOUND(ECTERR_ASCAT25_UVBYCELL,DIM=1)),iovnm)
         ELSEIF (llscat_uvbycell .AND. icodmes == NSCAT6) THEN
           !IF ((/OSCAT_XGRID,OSCAT_YGRID/)==(/50000._JPRB,50000._JPRB/)) & !to activate if several resolutions later
+          IF (inumsat==JPOOCEANSAT2) &
           ROBODY(iwagon,MDBOER) = ROBODY(iwagon,MDBOER) * &
             & ECTERR_OSCAT50_UVBYCELL(MIN(MAX(icell,LBOUND(ECTERR_OSCAT50_UVBYCELL,DIM=1)), &
                                         & UBOUND(ECTERR_OSCAT50_UVBYCELL,DIM=1)),iovnm)
+          IF (inumsat==JPHHY2A) &
+          ROBODY(iwagon,MDBOER) = ROBODY(iwagon,MDBOER) * &
+            & ECTERR_HSCAT50_UVBYCELL(MIN(MAX(icell,LBOUND(ECTERR_HSCAT50_UVBYCELL,DIM=1)), &
+                                        & UBOUND(ECTERR_HSCAT50_UVBYCELL,DIM=1)),iovnm)
+          IF (inumsat==JPRISS) &
+          ROBODY(iwagon,MDBOER) = ROBODY(iwagon,MDBOER) * &
+            & ECTERR_RSCAT50_UVBYCELL(MIN(MAX(icell,LBOUND(ECTERR_RSCAT50_UVBYCELL,DIM=1)), &
+                                        & UBOUND(ECTERR_RSCAT50_UVBYCELL,DIM=1)),iovnm)
         ENDIF
         ROBODY(iwagon,MDBOER)=ANINT(ROBODY(iwagon,MDBOER)*PPSCAT_ECTERO_PRECIS)/PPSCAT_ECTERO_PRECIS
-! Sigmao tuning by SIGMAO_COEF coefficient
-        !ROBODY(iwagon,MDBOER) = ROBODY(iwagon,MDBOER) * SIGMAO_COEF(iotp) CP: now made in bator_init (to remove)
         ROBODY(iwagon,MDBFOE) = ROBODY(iwagon,MDBOER)
         CYCLE boucle_wagon
 ! PAOB
@@ -1559,10 +1586,11 @@ SUBROUTINE bator_ecrerrstat(kpool)
                 & (LOG(zpress)-zlogp(inivo+1))*ECTERO(iotp,istp,iovnm,inivo))
         ENDIF
 ! DOPPLER WIND
-      ELSEIF ((iotp == NRADAR).AND.(iovnm == NVNUMB(93))) THEN
-        ROBODY(iwagon,MDBOER) = 2._JPRB/250000._JPRB*ZDATAWAG(iwagon,4) + 1._JPRB
+      ELSEIF ((iotp == NRADAR).AND.(iovnm == VARNO%DOPP)) THEN
+        ROBODY(iwagon,MDBOER) = (2._JPRB/3._JPRB)*& 
+&        (2._JPRB/250000._JPRB*ZDATAWAG(iwagon,4) + 1._JPRB)
 ! RADAR RETRIEVAL RELATIVE HUMIDITY
-      ELSEIF ((iotp == NRADAR).AND.(iovnm == NVNUMB(5))) THEN
+      ELSEIF ((iotp == NRADAR).AND.(iovnm == VARNO%RH)) THEN
 !      ROBODY(iwagon,MDBOER) = 0.2_JPRB
         ROBODY(iwagon,MDBOER) = 0.25_JPRB*ZDATAWAG(iwagon,4)/160000._JPRB + 0.15_JPRB
 ! autres cas
@@ -1577,6 +1605,8 @@ SUBROUTINE bator_ecrerrstat(kpool)
 
   CALL putatdb('@ERRSTAT',-1,info,2)
 
+  DEALLOCATE(iobs_glob)
+
   IF (LHOOK) CALL DR_HOOK('BATOR_ECRERRSTAT',1,ZHOOK_HANDLE)
 
 #include "openmp_obs_undef.h"
@@ -1585,7 +1615,7 @@ END SUBROUTINE bator_ecrerrstat
 
 !=======================================================================
 
-SUBROUTINE bator_ecrgene(kpool)
+SUBROUTINE bator_ecrgene(kpool,TabSlots,AnalysisDate)
 
 !-------------------------------------------------------------
 !  D. Puech   CNRM/GMAP/AAD    01/2000
@@ -1600,11 +1630,14 @@ SUBROUTINE bator_ecrgene(kpool)
 ! & NCD1TSL_INIT_TIME, NCD1TSL_END_DATE, NCD1TSL_END_TIME, NCD1TSL_WORDS, &
 ! & NCD1TSL_TIMESLOT_NO, NCD1DR, NTSL_STEPSIZE
 
-  INTEGER(KIND=JPIM), INTENT(IN)  :: kpool
-  INTEGER(KIND=JPIM)              :: j, icd1soh, ioffset, nbarg, iargc
-  INTEGER(KIND=JPIM),DIMENSION(2) :: info
-  REAL(KIND=JPRB)                 :: ZHOOK_HANDLE
-  CHARACTER(LEN=8)                :: nomexpr
+  TYPE(TDATE),DIMENSION(:),INTENT(IN) :: TabSlots
+  TYPE(TDATE),INTENT(IN)              :: AnalysisDate
+  INTEGER(KIND=JPIM), INTENT(IN)      :: kpool
+  INTEGER(KIND=JPIM)                  :: j, icd1soh, ioffset, nbarg, iargc
+  INTEGER(KIND=JPIM),DIMENSION(2)     :: info
+  INTEGER(KIND=jpim),DIMENSION(6)     :: t_date
+  REAL(KIND=JPRB)                     :: ZHOOK_HANDLE
+  CHARACTER(LEN=8)                    :: nomexpr
 
 !xxxx pb pc + yomdb_vars.h
 #include "yomdb_vars.h"
@@ -1622,11 +1655,13 @@ SUBROUTINE bator_ecrgene(kpool)
   CALL getatdb('@DESC',-1,info,2)  ! allocate ROBDDR
   IF (mctx_debug_proc > 0) WRITE(BATOUT,*) 'table DESC : ROBHDR(',info(1),',',UBOUND(ROBHDR,2),')'
   ROBHDR(1,MDB_EXPVER_AT_DESC) = TRANSFER(nomexpr,ROBHDR(1,MDB_EXPVER_AT_DESC))
-  ROBHDR(1,MDB_ANDATE_AT_DESC) = NDATE
-  ROBHDR(1,MDB_ANTIME_AT_DESC) = NRESO*10000
+  t_date = ReturnDateArray(AnalysisDate)
+  ROBHDR(1,MDB_ANDATE_AT_DESC) = t_date(1)*10000+t_date(2)*100+t_date(3)
+  ROBHDR(1,MDB_ANTIME_AT_DESC) = t_date(4)*10000+t_date(5)*100+t_date(6)
   IF (INBSLOT > 0) THEN
-    ROBHDR(1,MDB_INIDATE_AT_DESC)         = IT_DATE_SLOT(0,1)
-    ROBHDR(1,MDB_INITIME_AT_DESC)         = IT_DATE_SLOT(0,2)
+    t_date = ReturnDateArray(TabSlots(1))
+    ROBHDR(1,MDB_INIDATE_AT_DESC)         = t_date(1)*10000+t_date(2)*100+t_date(3)
+    ROBHDR(1,MDB_INITIME_AT_DESC)         = t_date(4)*10000+t_date(5)*100+t_date(6)
     ROBHDR(1,MLNK_DESC2TIMESLOT_INDEX(1)) = 0
     ROBHDR(1,MLNK_DESC2TIMESLOT_INDEX(2)) = INBSLOT
   ENDIF
@@ -1639,9 +1674,10 @@ SUBROUTINE bator_ecrgene(kpool)
     info(2) = kpool
     CALL getatdb('@TIMESLOT_INDEX', -1, info, 2)
     DO j=1,INBSLOT
+      t_date = ReturnDateArray(TabSlots(j+1))
       ROBHDR(j,MDB_TIMESLOT_AT_TIMESLOT_INDEX) = j
-      ROBHDR(j,MDB_ENDDATE_AT_TIMESLOT_INDEX) = IT_DATE_SLOT(j,1)
-      ROBHDR(j,MDB_ENDTIME_AT_TIMESLOT_INDEX) = IT_DATE_SLOT(j,2)
+      ROBHDR(j,MDB_ENDDATE_AT_TIMESLOT_INDEX) = t_date(1)*10000+t_date(2)*100+t_date(3)
+      ROBHDR(j,MDB_ENDTIME_AT_TIMESLOT_INDEX) = t_date(4)*10000+t_date(5)*100+t_date(6)
 !x      ROBHDR(j,MLNK_TIMESLOT_INDEX2INDEX(2)) = icounts(jts)  voir odbtools
     ENDDO
     CALL PUTATDB('@TIMESLOT_INDEX', -1, info, 2)
@@ -1709,21 +1745,24 @@ SUBROUTINE bator_tables_sat(KPOOL,KTNBDATA,knbosat)
   INTEGER(KIND=JPIM),DIMENSION(INBPOOL,JPNOTP,6),INTENT(IN) :: KTNBDATA
   INTEGER(KIND=JPIM),INTENT(IN)        :: knbosat
   INTEGER(KIND=JPIM),DIMENSION(3)      :: info
-  INTEGER(KIND=JPIM)   :: iobs0, iobsat, j, jobs, iotp, icodmes
+  INTEGER(KIND=JPIM)                   :: iobsat, j, jobs, iotp, icodmes
+  INTEGER(KIND=JPIM),ALLOCATABLE       :: iobs_glob(:)
 
 #include "openmp_obs.h"
+
+  ALLOCATE(iobs_glob(pool_balance_nobs(kpool)))
+  iobs_glob(:) = pool_balance_iobs_loc2global(kpool)
 
 !  initialisation table SAT
 !=========================================================
   info(1) = knbosat
   info(2) = NUMPOOL
-  iobs0 = INT(SUM(ITNBOPO(0:kpool-1)))
   CALL getatdb('@SAT',-1,info,2)  ! allocate SATHDR
   IF (mctx_debug_proc > 0) WRITE(BATOUT,*) 'creation/liens table sat : ',info(1)
 !x  SATHDR(:,:) = 0
   iobsat      = 0
-  DO j=1,ITNBOPO(kpool)
-    jobs    = iobs0+j
+  DO j=1,pool_balance_nobs(kpool)
+    jobs    = iobs_glob(j)
     iotp    = INT(ZENT(jobs,NCIOTP))
     icodmes = INT(ZDATALOC(jobs,2))
     IF (icodmes == NGTHRB)   THEN                     ! ngthrb
@@ -1852,6 +1891,8 @@ SUBROUTINE bator_tables_sat(KPOOL,KTNBDATA,knbosat)
     CALL putatdb('@SATHDR',-1,info,3)
   ENDIF
 
+  DEALLOCATE(iobs_glob)
+
 #include "openmp_obs_undef.h"
 
 END SUBROUTINE bator_tables_sat
@@ -1859,4 +1900,3 @@ END SUBROUTINE bator_tables_sat
 
 END MODULE BATOR_ECRITURES_MOD
 !=======================================================================
-

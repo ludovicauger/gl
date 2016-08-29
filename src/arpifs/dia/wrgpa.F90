@@ -1,3 +1,0 @@
-SUBROUTINE WRGPA
-! Obsolete; to be removed
-END SUBROUTINE WRGPA

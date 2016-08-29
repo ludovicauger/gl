@@ -122,17 +122,15 @@ SUBROUTINE ACMODO( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 USE PARKIND1 , ONLY: JPIM, JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMPHY   , ONLY : NBITER   ,NPHYREP  ,LCVCAS
+USE YOMPHY   , ONLY : YRPHY
 USE YOMCST   , ONLY : RG       ,RD       ,RV       ,RCPD     ,&
             &RCPV     ,RETV     ,RCW      ,RCS      ,RDT     ,RLVTT ,&
             &RLSTT    ,RTT      ,RALPW    ,RBETW    ,RGAMW    ,&
             &RALPS    ,RBETS    ,RGAMS    ,RALPD    ,RBETD    ,&
             &RGAMD
 
-USE YOMPHY0  , ONLY : GCVADS  , TDDGP, RDTFAC, TFVR, TFVS  ,&
-            &TDDBU    ,TDDFR   ,GCVACHI ,GDDEVF  ,&
-            &GDDWPF   ,TENTRD  ,GDDBETA ,GDDDP   ,GDDFXM, RCIN
-USE YOMPHY2  , ONLY : TSPHY
+USE YOMPHY0  , ONLY : YRPHY0
+USE YOMPHY2  , ONLY : YRPHY2
 
 ! -----------------------------------------------------------------------
 
@@ -239,6 +237,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! -----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACMODO',0,ZHOOK_HANDLE)
+ASSOCIATE(TDDBU=>YRPHY0%TDDBU, RDTFAC=>YRPHY0%RDTFAC, RCIN=>YRPHY0%RCIN, &
+ & GDDBETA=>YRPHY0%GDDBETA, GCVADS=>YRPHY0%GCVADS, TDDFR=>YRPHY0%TDDFR, &
+ & GDDWPF=>YRPHY0%GDDWPF, GDDFXM=>YRPHY0%GDDFXM, TDDGP=>YRPHY0%TDDGP, &
+ & GDDEVF=>YRPHY0%GDDEVF, TENTRD=>YRPHY0%TENTRD, GCVACHI=>YRPHY0%GCVACHI, &
+ & GDDDP=>YRPHY0%GDDDP, TFVR=>YRPHY0%TFVR, TFVS=>YRPHY0%TFVS, &
+ & TSPHY=>YRPHY2%TSPHY, &
+ & NPHYREP=>YRPHY%NPHYREP, NBITER=>YRPHY%NBITER, LCVCAS=>YRPHY%LCVCAS)
 ! -----------------------------------------------------------------------
 
 ! *
@@ -1134,6 +1139,7 @@ ELSE ! pseudo return: BUT beware to the prognostic variables !
 ENDIF !itop pseudo return
 
 ! -----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACMODO',1,ZHOOK_HANDLE)
 END SUBROUTINE ACMODO
 

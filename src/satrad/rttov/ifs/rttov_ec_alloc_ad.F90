@@ -2,8 +2,8 @@
 !
 SUBROUTINE RTTOV_EC_ALLOC_AD( &
      & errorstatus, ksat, nchannels, nprofiles, nlevels,  &
-     & lcloud, linterp, ltracer, &
-     & asw)
+     & ec_opts, &
+     & asw, ladtest)
 !
 !    This software was developed within the context of 
 !    the EUMETSAT Satellite Application Facility on 
@@ -27,6 +27,8 @@ SUBROUTINE RTTOV_EC_ALLOC_AD( &
 ! -------   ----        -------
 !        21/10/2009     Intial version (T. Wilhelmsson)
 !        08/03/2011     Initial updates for RTTOV-10 (N. Bormann)
+!        0102/2013      RTTOV-11 (C. Lupu)
+!        27/06/2013     Interface improvements: options and PAV array (A. Geer)
 !
 ! Code Description:
 !   Language:          Fortran 90.
@@ -54,12 +56,12 @@ use rttov_options_default_mod
 
   Use rttov_ec_traj, only : &
     & traj, traj_ad 
-! traj and traj_ad are thread private, so we need to add an OpenMP directive prefix,
-! in order for xlf_wrap to enable -qsmp=omp
-!$
+
+  use rttov_ec_mod, only: rttov_ec_opts
 
   !
   Use parkind1, Only : jpim     ,jprb
+  Use oml_mod,  Only : oml_my_thread
 
   IMPLICIT NONE
 
@@ -76,9 +78,8 @@ use rttov_options_default_mod
   Integer(Kind=jpim), INTENT(in) :: nlevels     ! Number of input levels
   Integer(Kind=jpim), INTENT(in) :: asw         ! Allocate/Deallocate flag
 
-  LOGICAL, INTENT(in) :: lcloud      ! switch for cloud computations
-  LOGICAL, INTENT(in) :: linterp     ! switch for internal RTTOV interpolation
-  LOGICAL, DIMENSION(4), INTENT(in) :: ltracer   ! switch for tracers
+  Type(rttov_ec_opts), INTENT(in) :: ec_opts ! Options
+  LOGICAL, INTENT(in), OPTIONAL :: ladtest     ! If this call is part of an adjoint test
 
   ! Array  arguments with intent(out):
   Integer(Kind=jpim) , INTENT(out):: errorstatus  !  return flag 
@@ -91,6 +92,8 @@ use rttov_options_default_mod
 
   Character (len=80) :: errMessage  
   Character (len=17) :: NameOfRoutine = 'rttov_ec_alloc_ad'
+
+  Integer(Kind=jpim) :: itid
 
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -107,7 +110,7 @@ use rttov_options_default_mod
 
   coef_pt          => coef(ksat)
 
-  If ( .Not. linterp .And. coef_pt % coef % nlevels /= nlevels ) Then
+  If ( .Not. ec_opts%linterp .And. coef_pt % coef % nlevels /= nlevels ) Then
     errorstatus = errorstatus_fatal
     Write( errMessage, &
      & '( "Number of input levels differs from coef file for ",i4,i4,i4)' ) &
@@ -117,10 +120,12 @@ use rttov_options_default_mod
     Return
   End If
 
-  Call rttov_ec_setopts(coef_pt, lcloud, linterp, ltracer, opts)
-  opts % switchrad = .true.  ! for adjoint only
+  Call rttov_ec_setopts(coef_pt, ec_opts, opts)
+  opts % rt_all % switchrad = .true.  ! for adjoint only
 
-  call rttov_alloc_traj( &
+   itid = oml_my_thread()
+  if (.not.present(ladtest)) then
+    call rttov_alloc_traj( &
       & errorstatus,     &! out
       & nprofiles,       &! in
       & nchannels,       &! in
@@ -128,8 +133,19 @@ use rttov_options_default_mod
       & nlevels,         &! in
       & coef_pt,         &! in
       & asw,             &! in
-      & traj=traj,       &! inout
-      & traj_ad=traj_ad ) ! inout
+      & traj=traj(itid),       &! inout
+      & traj_ad=traj_ad(itid) ) ! inout
+  else
+    call rttov_alloc_traj( &
+      & errorstatus,     &! out
+      & nprofiles,       &! in
+      & nchannels,       &! in
+      & opts,            &! in
+      & nlevels,         &! in
+      & coef_pt,         &! in
+      & asw,             &! in
+      & traj_ad=traj_ad(itid) ) ! inout
+  endif
 
   If( errorstatus .ne. errorstatus_success ) Then
     Write( errMessage, '( "rttov_ec_alloc_ad fatal error ")' )

@@ -30,6 +30,7 @@ Implicit None
 Private
 Public :: make_chain_profile, free_chain_profile, assign_chain_profile
 
+#include "rttov_errorreport.intfb.h"
 
 CONTAINS
 

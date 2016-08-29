@@ -10,6 +10,7 @@ SAVE
 !*    ** *YOS_SW* - COEFFICIENTS FOR SHORTWAVE RADIATION TRANSFER
 !       ----------------------------------------------------------------
 
+TYPE :: TSW
 REAL(KIND=JPRB), ALLOCATABLE :: RSUN(:)      ! SOLAR FRACTION IN SPECTRAL INTERVALS
 REAL(KIND=JPRB), ALLOCATABLE :: RALBICE_AR(:,:) ! monthly sea-ice albedo 
                                        ! in SW spectral intervals 
@@ -25,5 +26,6 @@ REAL(KIND=JPRB), ALLOCATABLE :: RWEIGHT(:,:) ! S.W. SPECTR WEIGHT
 !                     7 - snow under high vegetation   (Warren, 1982)
 !                     8 - bare soil (Briegleb, Ramanathan, 1986)
 !     -----------------------------------------------------------------
+END TYPE TSW
 
 END MODULE YOS_SW

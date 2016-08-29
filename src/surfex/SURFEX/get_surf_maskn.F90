@@ -1,5 +1,6 @@
 !     #####################################################
-      SUBROUTINE GET_SURF_MASK_n(HTYPE,KDIM,KMASK,KLU,KLUOUT)
+      SUBROUTINE GET_SURF_MASK_n (DTCO, U, &
+                                  HTYPE,KDIM,KMASK,KLU,KLUOUT)
 !     #####################################################
 !
 !!****  *GET_SURF_MASK_n* - routine to define the masks between all surface 
@@ -17,7 +18,7 @@
 !!
 !!    AUTHOR
 !!    ------
-!!	V. Masson    *Meteo France*	
+!!      V. Masson    *Meteo France*
 !!
 !!    MODIFICATIONS
 !!    -------------
@@ -27,7 +28,11 @@
 !*       0.    DECLARATIONS
 !              ------------
 !
-USE MODD_SURF_ATM_n, ONLY : XCOVER, LCOVER, XNATURE, XSEA, XTOWN, XWATER
+!
+!
+USE MODD_DATA_COVER_n, ONLY : DATA_COVER_t
+USE MODD_SURF_ATM_n, ONLY : SURF_ATM_t
+!
 USE MODD_SURf_PAR,   ONLY : NUNDEF
 !
 USE MODI_CONVERT_COVER_FRAC
@@ -44,6 +49,10 @@ IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
 !              -------------------------
+!
+!
+TYPE(DATA_COVER_t), INTENT(INOUT) :: DTCO
+TYPE(SURF_ATM_t), INTENT(INOUT) :: U
 !
  CHARACTER(LEN=*),  INTENT(IN)    :: HTYPE    ! Type of surface
 INTEGER, INTENT(IN)              :: KDIM     ! dimension of mask
@@ -62,7 +71,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !               -------------------------
 !
 IF (LHOOK) CALL DR_HOOK('GET_SURF_MASK_N',0,ZHOOK_HANDLE)
-IF (.NOT. ASSOCIATED(XCOVER)) THEN
+IF (.NOT. ASSOCIATED(U%XCOVER)) THEN
   CALL GET_MASK(KLU,'FULL',KMASK)
   IF (LHOOK) CALL DR_HOOK('GET_SURF_MASK_N',1,ZHOOK_HANDLE)
   RETURN
@@ -73,7 +82,7 @@ END IF
 !*        2.    Fractions
 !              ---------
 !
-ILU = SIZE(XCOVER,1)
+ILU = SIZE(U%XCOVER,1)
 !
 IF (KLU==NUNDEF .OR. KLU==0) KLU = ILU
 !
@@ -111,13 +120,14 @@ IF (LHOOK) CALL DR_HOOK('GET_SURF_MASK_N:GET_MASK',0,ZHOOK_HANDLE)
 !
 IF (YTYPE.NE.'FULL' .AND. YTYPE.NE.'EXTZON') THEN
   !      
-  IF (.NOT. ASSOCIATED(XSEA)) THEN
-    CALL CONVERT_COVER_FRAC(XCOVER,LCOVER,ZSEA,ZNATURE,ZTOWN,ZWATER)
+  IF (.NOT. ASSOCIATED(U%XSEA)) THEN
+    CALL CONVERT_COVER_FRAC(DTCO, &
+                            U%XCOVER,U%LCOVER,ZSEA,ZNATURE,ZTOWN,ZWATER)
   ELSE
-    ZSEA    = XSEA
-    ZNATURE = XNATURE
-    ZWATER  = XWATER
-    ZTOWN   = XTOWN
+    ZSEA    = U%XSEA
+    ZNATURE = U%XNATURE
+    ZWATER  = U%XWATER
+    ZTOWN   = U%XTOWN
   END IF
   ZLAND =  ZNATURE + ZTOWN
   !

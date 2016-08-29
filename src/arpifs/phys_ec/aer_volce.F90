@@ -1,8 +1,8 @@
-SUBROUTINE AER_VOLCE &
- &( KIDIA, KFDIA, KLON  , KTDIA, KLEV , KSTART, KSTEP, KSTGLO, &
- &  KTRAC, KAERO, KNBAER, &
- &  PALTH, PAPHI, PCEN  , PGLAT, PGLON, PRHO  , &
- &  PCFLX, PTENC  &
+SUBROUTINE AER_VOLCE&
+ &(YDGEOMETRY, KIDIA, KFDIA, KLON  , KTDIA, KLEV , KSTART, KSTEP, KSTGLO, &
+ &KTRAC, KAERO, KNBAER,&
+ &PALTH, PAPHI, PCEN  , PGLAT, PGLON, PRHO  ,&
+ &PCFLX, PTENC&
  &)
 
 !*** * AER_VOLCE* - SOURCE TERMS OF AEROSOLS FOR VOLCANIC AEROSOLS 
@@ -14,28 +14,24 @@ SUBROUTINE AER_VOLCE &
 !     AUTHOR.
 !     -------
 !        JEAN-JACQUES MORCRETTE  *ECMWF*
+!        ORIGINAL : 2011-07-19
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 2011-07-19
+!      K. Yessad (July 2014): Move some variables.
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE GEOMETRY_MOD , ONLY : GEOMETRY
+USE PARKIND1  ,ONLY : JPIM, JPRB
+USE YOMHOOK   ,ONLY : LHOOK,  DR_HOOK
 USE YOMCST    ,ONLY : RA, RPI, RDAY, RG
-USE YOMDIM    ,ONLY : NDGLG
-USE YOMGEM    ,ONLY : NLOENG
 USE YOMLUN    ,ONLY : NULOUT
-!USE YOMMP     ,ONLY : NGLOBALAT, MYLATS
-USE YOMMP     ,ONLY : NGLOBALAT
-USE YOMRIP    ,ONLY : NINDAT, NSSSSS, NSTASS, RSTATI
-USE YOM_YGFL  ,ONLY : NAERO
-
-USE YOEAERSRC ,ONLY : NTYPAER
-USE YOEAERVOL ,ONLY : NAERVOLC, RAERVOLC, NAERVOLE, RAERVOLE, NVOLDATS, &
-                    & NVOLERUZ, RVOLERUZ
-!USE YOE_AERVOLE,ONLY: RVEMHGHT, RVMASSVI
+USE YOMRIP0   ,ONLY : NINDAT, NSSSSS
+USE YOMRIP    ,ONLY : YRRIP
+USE YOM_YGFL  ,ONLY : YGFL
+USE YOEAERATM ,ONLY : YREAERATM
+!! USE YOEAERSRC ,ONLY : NTYPAER
+USE YOEAERVOL ,ONLY : YREAERVOL
 USE YOE_AERVOLE,ONLY: RVMASSVI, RVHGHTEM
 
 IMPLICIT NONE
@@ -45,11 +41,12 @@ IMPLICIT NONE
 !*       0.1   ARGUMENTS IN
 !              ------------
 
+TYPE(GEOMETRY), INTENT(INOUT)    :: YDGEOMETRY
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON  , KIDIA, KFDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV  , KTDIA, KSTGLO
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART, KSTEP
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTRAC
-INTEGER(KIND=JPIM),INTENT(IN)    :: KAERO(NAERO)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KAERO(YGFL%NAERO)
 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALTH(KLON,0:KLEV), PAPHI(KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGLAT(KLON), PGLON(KLON)
@@ -91,10 +88,24 @@ REAL(KIND=JPRB)    :: ZVOLEASH(KLON), ZVOLESO2(KLON)
 
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
+!-----------------------------------------------------------------------
+
 #include "updcal.intfb.h"
 #include "fcttim.func.h"
+
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('AER_VOLCE',0,ZHOOK_HANDLE)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(NAERO=>YGFL%NAERO, &
+ & NDGLG=>YDDIM%NDGLG, &
+ & LAERVOL=>YREAERATM%LAERVOL, &
+ & NAERVOLC=>YREAERVOL%NAERVOLC, NAERVOLE=>YREAERVOL%NAERVOLE, &
+ & NVOLDATS=>YREAERVOL%NVOLDATS, NVOLERUZ=>YREAERVOL%NVOLERUZ, &
+ & RAERVOLC=>YREAERVOL%RAERVOLC, RAERVOLE=>YREAERVOL%RAERVOLE, &
+ & RVOLERUZ=>YREAERVOL%RVOLERUZ, &
+ & NLOENG=>YDGEM%NLOENG, &
+ & NGLOBALAT=>YDMP%NGLOBALAT, &
+ & NSTASS=>YRRIP%NSTASS, RSTATI=>YRRIP%RSTATI)
 
 !-----------------------------------------------------------------------
 
@@ -112,7 +123,8 @@ IMDATE=IYY*10000+IMM*100+IDD
 
 !*       6.0   FLY ASH FROM VOLCANIC ERUPTIONS
 !              -------------------------------
-IF (NTYPAER(6) /= 0) THEN
+!IF (NTYPAER(6) /= 0) THEN
+IF (LAERVOL) THEN
 !
   ZDLAT  = 180._JPRB / NDGLG
 
@@ -183,18 +195,21 @@ IF (NTYPAER(6) /= 0) THEN
               ITOPPL=JK
             ENDIF
           ENDDO
+          IF (IBASPL == ITOPPL) THEN
+            ITOPPL=ITOPPL-1
+          ENDIF
           ZDEEPLUME=(PAPHI(JL,ITOPPL)-PAPHI(JL,IBASPL))/RG
           ZVOLUME=ZAREA*ZDEEPLUME
-          ZVOLCASH(JL)=RAERVOLC(JVOLC,3)/ZVOLUME
-          ZVOLCSO2(JL)=RAERVOLC(JVOLC,4)/ZVOLUME
+          ZVOLCASH(JL)=RAERVOLC(JVOLC,3)*RAERVOLC(JVOLC,7)/ZVOLUME
+          ZVOLCSO2(JL)=RAERVOLC(JVOLC,4)*RAERVOLC(JVOLC,8)/ZVOLUME
 
           DO JK=ITOPPL,IBASPL
-!- updating SO2 tendency
-            PTENC(JL,JK,KAERO(KNBAER ))=PTENC(JL,JK,KAERO(KNBAER ))+&
-             & ZVOLCSO2(JL)*(PAPHI(JL,JK-1)-PAPHI(JL,JK))/RG
-!- updating fly ash tendency
+!- updating fly ash tendency (should be in variable 13)
             PTENC(JL,JK,KAERO(KNBAER+1))=PTENC(JL,JK,KAERO(KNBAER+1))+&
              & ZVOLCASH(JL)*(PAPHI(JL,JK-1)-PAPHI(JL,JK))/RG
+!- updating volcanic SO2 tendency (should be in variable 14)
+            PTENC(JL,JK,KAERO(KNBAER+2))=PTENC(JL,JK,KAERO(KNBAER+2))+&
+             & ZVOLCSO2(JL)*(PAPHI(JL,JK-1)-PAPHI(JL,JK))/RG
           ENDDO
 
         ENDIF
@@ -261,19 +276,22 @@ IF (NTYPAER(6) /= 0) THEN
                   ITOPPL=JK
                 ENDIF
               ENDDO
+              IF (IBASPL == ITOPPL) THEN
+                ITOPPL=ITOPPL-1
+              ENDIF
               ZDEEPLUME=(PAPHI(JL,ITOPPL)-PAPHI(JL,IBASPL))/RG
 !-- NB: ZVOLUME refers to a "pile of grid-boxes" over the depth of the plume
               ZVOLUME=ZAREA*ZDEEPLUME
-              ZVOLEASH(JL)=RAERVOLE(JVOLE,3)/ZVOLUME
-              ZVOLESO2(JL)=RAERVOLE(JVOLE,4)/ZVOLUME
+              ZVOLEASH(JL)=RAERVOLE(JVOLE,3)*RAERVOLE(JVOLE,7)/ZVOLUME
+              ZVOLESO2(JL)=RAERVOLE(JVOLE,4)*RAERVOLE(JVOLE,8)/ZVOLUME
 
               DO JK=ITOPPL,IBASPL
-!- updating SO2 tendency
-                PTENC(JL,JK,KAERO(KNBAER ))=PTENC(JL,JK,KAERO(KNBAER ))+&
-                 & ZVOLESO2(JL)*(PAPHI(JL,JK-1)-PAPHI(JL,JK))/RG
-!- updating fly ash tendency
+!- updating fly ash tendency (should be in variable 13)
                 PTENC(JL,JK,KAERO(KNBAER+1))=PTENC(JL,JK,KAERO(KNBAER+1))+&
                  & ZVOLEASH(JL)*(PAPHI(JL,JK-1)-PAPHI(JL,JK))/RG
+!- updating volcanic SO2 tendency (should be in variable 14)
+                PTENC(JL,JK,KAERO(KNBAER+2))=PTENC(JL,JK,KAERO(KNBAER+2))+&
+                 & ZVOLESO2(JL)*(PAPHI(JL,JK-1)-PAPHI(JL,JK))/RG
               ENDDO
 
 !------ as defined by profile information entered as an additional file or routine 
@@ -293,8 +311,11 @@ IF (NTYPAER(6) /= 0) THEN
 !-- corresponding increment in mass mixing ratio  
 !                 [ kg kg^-1 s^-1 = mass (kg s-1) / (density (kg m^-3) * volume (m^3)) ]
                     ZVKGKG = ZADDMASS / (PRHO(JL,JK) * ZVOLUME) * RVOLERUZ(JVOLE)
-                    PTENC(JL,JK,KAERO(KNBAER+1))=PTENC(JL,JK,KAERO(KNBAER+1)) + ZVKGKG
 
+! NB: In this very specific configuration, volcanic matter is divided equally between 
+!     varaibales 13 and 14
+                    PTENC(JL,JK,KAERO(KNBAER+1))=PTENC(JL,JK,KAERO(KNBAER+1)) + ZVKGKG*0.5_JPRB
+                    PTENC(JL,JK,KAERO(KNBAER+1))=PTENC(JL,JK,KAERO(KNBAER+1)) + ZVKGKG*0.5_JPRB
                   ENDIF
                 ENDDO
               ENDDO
@@ -307,5 +328,7 @@ IF (NTYPAER(6) /= 0) THEN
 ENDIF
 
 !-----------------------------------------------------------------------
+END ASSOCIATE
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('AER_VOLCE',1,ZHOOK_HANDLE)
 END SUBROUTINE AER_VOLCE

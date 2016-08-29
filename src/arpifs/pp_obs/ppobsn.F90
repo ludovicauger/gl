@@ -1,5 +1,4 @@
-SUBROUTINE PPOBSN(KDLEN,KLEN,KDCOUNT,CDPAR,KCOUNT,KFLEVG,PALTI,POROG,&
- & PTF5,PTSF5,KDPP,PXPP,YDGOM)
+SUBROUTINE PPOBSN(YDGP5,KLEN,KDCOUNT,CDPAR,KCOUNT,KDPP,PXPP)
 !****-------------------------------------------------------------------
 !****   PPOBSN : CANARI SURFACE POST-PROCESSING FOR SNOW
 !****-------------------------------------------------------------------
@@ -40,6 +39,7 @@ SUBROUTINE PPOBSN(KDLEN,KLEN,KDCOUNT,CDPAR,KCOUNT,KFLEVG,PALTI,POROG,&
 !      F. Taillefer : 30-04-10 Delete BU snow clim operator (for CY36T2)
 !      J.Hague      : 21-04-11 YDGOM Derived Type added
 !      A.Geer       : 26-03-12 GOM modernisation
+!      A.Geer         12-Aug-2015 Pre-OOPS: now get things from GOM-PLUS, not GOM
 !****-------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -48,44 +48,34 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LCANARI
 USE YOMDB
-USE GOM_MOD , ONLY : TYPE_GOM, GOM_GET, GID
+USE GOM_PLUS , ONLY : TYPE_GOM_PLUS, IH
 
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN 
+TYPE(TYPE_GOM_PLUS),INTENT(IN) :: YDGP5
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDCOUNT
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEVG
 CHARACTER(LEN=*)  ,INTENT(IN)    :: CDPAR 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KCOUNT(KDLEN) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PALTI(KDLEN) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG(KDLEN) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTF5(KDLEN,0:KFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSF5(KDLEN) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KCOUNT(KLEN) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDPP
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PXPP(KDLEN,KDCOUNT,KDPP) 
-TYPE(TYPE_GOM) ,INTENT(IN) :: YDGOM
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PXPP(KLEN,KDCOUNT,KDPP) 
+
 
 !-----------------------------------------------------------------------
 !     ZSNS    : HAUTEUR DE NEIGE.
 !     ZRRRR   : PRECIPITATIONS LIQUIDES
 !     ZRRSN   : PRECIPITATIONS NEIGEUSES
 
-REAL(KIND=JPRB) :: ZSNS(KDLEN,1)
-REAL(KIND=JPRB) :: ZRRSN(KDLEN,1),        ZRRRR(KDLEN,1)
-
 REAL(KIND=JPRB) :: ZHUGE
 
-INTEGER(KIND=JPIM) :: ILEN, IPOSM, IST, JROF, IMXCNT
+INTEGER(KIND=JPIM) :: ILEN, IST, JROF, IMXCNT
 
 LOGICAL::LLGOT
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!-----------------------------------------------------------------------
-#include "openmp_obs.h"
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PPOBSN',0,ZHOOK_HANDLE)
 !**---------------------------------------------------------------------
@@ -107,14 +97,6 @@ IF ( .NOT. LCANARI ) THEN
   RETURN
 ENDIF
 
-DO JROF = IST , ILEN
-  IPOSM = ROBHDR(JROF,MDB_MAPOMM_AT_INDEX)
-
-  LLGOT = GOM_GET(YDGOM, IPOSM, GID%SG_F,    ZSNS(JROF,:),  LD_NO_MULTIPOINT=.TRUE.)
-  LLGOT = GOM_GET(YDGOM, IPOSM, GID%X2_PRWA, ZRRRR(JROF,:), LD_NO_MULTIPOINT=.TRUE.)
-  LLGOT = GOM_GET(YDGOM, IPOSM, GID%X2_PRSN, ZRRSN(JROF,:), LD_NO_MULTIPOINT=.TRUE.)
-ENDDO
-
 !**---------------------------------------------------------------------
 !**  - 2 - ANALYSE PROPREMENT DITE.
 !**        -----------------------
@@ -122,13 +104,13 @@ ENDDO
 DO JROF = IST , ILEN
 
   IF (CDPAR == 'SN') THEN
-    PXPP(JROF,1,1) = ZSNS(JROF,1)
+    PXPP(JROF,1,1) = YDGP5%SN(JROF,IH)
   ELSEIF (CDPAR == 'RR') THEN
     !  ZRRRR est le flux de precipitations non-neigeuses cumulees sur la meme
     !  duree que l'observation
     !  ZRRSN est le flux de precipitations neigeuses cumulees sur la meme
     !  duree que l'observation
-    PXPP(JROF,1,1) = ZRRRR(JROF,1) + ZRRSN(JROF,1)
+    PXPP(JROF,1,1) = YDGP5%RRR(JROF,IH) + YDGP5%RSN(JROF,IH)
   ELSE
     WRITE(NULOUT,'('' *** ERROR IN PPOBSN'')')
     WRITE(NULOUT,'('' *** REQUESTED PARAMETER='',A)') CDPAR
@@ -138,7 +120,5 @@ ENDDO
 
 !**---------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PPOBSN',1,ZHOOK_HANDLE)
-
-#include "openmp_obs_undef.h"
 
 END SUBROUTINE PPOBSN

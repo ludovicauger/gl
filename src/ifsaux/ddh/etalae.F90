@@ -1,4 +1,4 @@
-subroutine etalae(kul,cdcha,kdcha,kncha)
+SUBROUTINE ETALAE(KUL,CDCHA,KDCHA,KNCHA)
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! --------------------------------------------------------------------------
@@ -26,37 +26,37 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! kncha contient le nombre d'articles de ce fichier.
 ! cdcha(1, ..., kncha) contient le nom de ces articles.
 ! --------------------------------------------------------------------------
-implicit none
-integer(kind=4) kdcha,kul,kncha,irep,ierr,ilong,iposex
-character*16 clnoma
-character*(*) cdcha(kdcha)
+IMPLICIT NONE
+INTEGER(KIND=4) KDCHA,KUL,KNCHA,IREP,IERR,ILONG,IPOSEX
+CHARACTER*16 CLNOMA
+CHARACTER*(*) CDCHA(KDCHA)
 !
 ! On positionne le pointeur en début de fichier.
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ETALAE',0,ZHOOK_HANDLE)
-call lfipos(irep,kul)
-kncha=0
-ierr=0
-  100 continue
+CALL LFIPOS(IREP,KUL)
+KNCHA=0
+IERR=0
+  100 CONTINUE
 !
 ! Lecture de l'article suivant.
 !
-call lficas(irep,kul,clnoma,ilong,iposex,.true.)
-if(ilong == 0) goto 200 ! on est en fin de fichier.
-kncha=kncha+1
-if(kncha > kdcha) then
-        ierr=1
-else
-        cdcha(kncha)=clnoma
-endif
-goto 100
-  200 continue
-if(ierr == 1) then
-        write(*,*) 'ERREUR etalae: kdcha plus petit'
-        write(*,*) 'que le nombre de champs du fichier!...'
-        write(*,*) kncha, kdcha
-        stop 'call abort'
-endif
+CALL LFICAS(IREP,KUL,CLNOMA,ILONG,IPOSEX,.TRUE.)
+IF(ILONG == 0) GOTO 200 ! on est en fin de fichier.
+KNCHA=KNCHA+1
+IF(KNCHA > KDCHA) THEN
+        IERR=1
+ELSE
+        CDCHA(KNCHA)=CLNOMA
+ENDIF
+GOTO 100
+  200 CONTINUE
+IF(IERR == 1) THEN
+        WRITE(*,*) 'ERREUR etalae: kdcha plus petit'
+        WRITE(*,*) 'que le nombre de champs du fichier!...'
+        WRITE(*,*) KNCHA, KDCHA
+        STOP 'call abort'
+ENDIF
 IF (LHOOK) CALL DR_HOOK('ETALAE',1,ZHOOK_HANDLE)
-end
+END SUBROUTINE ETALAE

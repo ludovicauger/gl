@@ -1,5 +1,6 @@
 !     ###########################################################
-      SUBROUTINE ZOOM_PGD_SURF_ATM(HPROGRAM,HINIFILE,HINIFILETYPE,HFILE,HFILETYPE)
+      SUBROUTINE ZOOM_PGD_SURF_ATM (YSC, &
+                                    HPROGRAM,HINIFILE,HINIFILETYPE,HFILE,HFILETYPE)
 !     ###########################################################
 
 !!
@@ -35,15 +36,9 @@
 !*    0.     DECLARATION
 !            -----------
 !
-USE MODD_SURF_ATM_GRID_n, ONLY : CGRID, XGRID_PAR, NGRID_PAR
-USE MODD_SURF_ATM_n,      ONLY : CNATURE, CSEA, CWATER, CTOWN, &
-                                   XSEA, XWATER,                 &
-                                   NDIM_NATURE, NDIM_SEA,        &
-                                   NDIM_TOWN,NDIM_WATER,         &
-                                   XNATURE, NDIM_FULL, LGARDEN,  &
-                                   LECOCLIMAP
-USE MODD_CH_SURF_n,       ONLY : LCH_EMIS
-USE MODD_DUMMY_SURF_FIELDS_n, ONLY : NDUMMY_NBR
+!
+!
+USE MODD_SURFEX_n, ONLY : SURFEX_t
 !
 USE MODI_INI_CSTS
 USE MODI_READ_NAM_WRITE_COVER_TEX
@@ -69,6 +64,9 @@ IMPLICIT NONE
 !
 !*    0.1    Declaration of dummy arguments
 !            ------------------------------
+!
+!
+TYPE(SURFEX_t), INTENT(INOUT) :: YSC
 !
  CHARACTER(LEN=6),     INTENT(IN)  :: HPROGRAM    ! program calling
  CHARACTER(LEN=28),    INTENT(IN)  :: HINIFILE    ! input atmospheric file name
@@ -99,16 +97,24 @@ IF (LHOOK) CALL DR_HOOK('ZOOM_PGD_SURF_ATM',0,ZHOOK_HANDLE)
 !*    2.      Initialisation of output grid and schemes
 !             -----------------------------------------
 !
- CALL PGD_GRID(HPROGRAM,HFILE,HFILETYPE,.TRUE.,CGRID,NGRID_PAR,XGRID_PAR)
+ CALL PGD_GRID(&
+               YSC%UG, YSC%U, &
+               HPROGRAM,HFILE,HFILETYPE,.TRUE.,YSC%UG%CGRID,YSC%UG%NGRID_PAR,YSC%UG%XGRID_PAR)
 !
- CALL OPEN_AUX_IO_SURF(HINIFILE,HINIFILETYPE,'FULL  ')
- CALL READ_SURF(HINIFILETYPE,'SEA',   CSEA,   IRESP)
- CALL READ_SURF(HINIFILETYPE,'NATURE',CNATURE,IRESP)
- CALL READ_SURF(HINIFILETYPE,'WATER', CWATER, IRESP)
- CALL READ_SURF(HINIFILETYPE,'TOWN',  CTOWN,  IRESP)
- CALL READ_COVER_GARDEN(HINIFILETYPE,LGARDEN)
+ CALL OPEN_AUX_IO_SURF(&
+                       HINIFILE,HINIFILETYPE,'FULL  ')
+ CALL READ_SURF(&
+                HINIFILETYPE,'SEA',   YSC%U%CSEA,   IRESP)
+ CALL READ_SURF(&
+                HINIFILETYPE,'NATURE',YSC%U%CNATURE,IRESP)
+ CALL READ_SURF(&
+                HINIFILETYPE,'WATER', YSC%U%CWATER, IRESP)
+ CALL READ_SURF(&
+                HINIFILETYPE,'TOWN',  YSC%U%CTOWN,  IRESP)
+ CALL READ_COVER_GARDEN(&
+                        HINIFILETYPE,YSC%U%LGARDEN)
  CALL INIT_READ_DATA_COVER(HPROGRAM)
- CALL INI_DATA_COVER
+ CALL INI_DATA_COVER(YSC%DTCO, YSC%U)
  CALL CLOSE_AUX_IO_SURF(HINIFILE,HINIFILETYPE)
 !
 !-------------------------------------------------------------------------------
@@ -116,56 +122,67 @@ IF (LHOOK) CALL DR_HOOK('ZOOM_PGD_SURF_ATM',0,ZHOOK_HANDLE)
 !*    3.      surface cover
 !             -------------
 !
- CALL ZOOM_PGD_COVER(HPROGRAM,HINIFILE,HINIFILETYPE,LECOCLIMAP)
+ CALL ZOOM_PGD_COVER(YSC%DTCO, YSC%UG, YSC%U, &
+                     HPROGRAM,HINIFILE,HINIFILETYPE,YSC%U%LECOCLIMAP)
 !
 !-------------------------------------------------------------------------------
 !
 !*    4.      Orography
 !             ---------
 !
- CALL ZOOM_PGD_OROGRAPHY(HPROGRAM,XSEA,XWATER,HINIFILE,HINIFILETYPE)
+ CALL ZOOM_PGD_OROGRAPHY(YSC%DTCO, &
+                         YSC%UG, YSC%U, YSC%USS, &
+                         HPROGRAM,YSC%U%XSEA,YSC%U%XWATER,HINIFILE,HINIFILETYPE)
 !
 !_______________________________________________________________________________
 !
 !*    5.      Additionnal fields for nature scheme
 !             ------------------------------------
 !
-IF (NDIM_NATURE>0)                                 &
-  CALL ZOOM_PGD_NATURE(HPROGRAM,HINIFILE,HINIFILETYPE,HFILE,HFILETYPE,LECOCLIMAP)  
+IF (YSC%U%NDIM_NATURE>0)                                 &
+  CALL ZOOM_PGD_NATURE(YSC%IM%CHI, YSC%DTCO, YSC%IM%DTI, YSC%IM%IG, &
+                        YSC%IM%I, YSC%UG, YSC%U, YSC%USS, &
+                       HPROGRAM,HINIFILE,HINIFILETYPE,HFILE,HFILETYPE,YSC%U%LECOCLIMAP)  
 !_______________________________________________________________________________
 !
 !*    6.      Additionnal fields for town scheme
 !             ----------------------------------
 !
-IF (NDIM_TOWN>0)                                 &
-  CALL ZOOM_PGD_TOWN(HPROGRAM,HINIFILE,HINIFILETYPE,HFILE,HFILETYPE,LECOCLIMAP,LGARDEN)  
+IF (YSC%U%NDIM_TOWN>0)                                 &
+  CALL ZOOM_PGD_TOWN(YSC%TM%B, YSC%TM%DGCT, YSC%TM%DGMT, YSC%TM%T, YSC%GDM%TGD, &
+                     YSC%GDM%TGDPE, YSC%GRM%TGR, YSC%GRM%TGRPE, &
+                     YSC%TM%BOP, YSC%TM%BDD, YSC%TM%DTB, YSC%DTCO, YSC%TM%DTT, YSC%UG, YSC%U, &
+                     YSC%GDM%TGDO, YSC%GDM%TGDP, YSC%TM%TG, YSC%TM%TOP, YSC%GDM%TVG, &
+                     HPROGRAM,HINIFILE,HINIFILETYPE,HFILE,HFILETYPE,YSC%U%LECOCLIMAP,YSC%U%LGARDEN)  
 !_______________________________________________________________________________
 !
 !*    7.      Additionnal fields for inland water scheme
 !             ------------------------------------------
 !
-IF (NDIM_WATER>0)                                 &
-  CALL ZOOM_PGD_INLAND_WATER(HPROGRAM,HINIFILE,HINIFILETYPE,HFILE,HFILETYPE)  
+IF (YSC%U%NDIM_WATER>0)                                 &
+  CALL ZOOM_PGD_INLAND_WATER(YSC%DTCO, YSC%FM%FG, YSC%FM%F, YSC%UG, YSC%U, YSC%USS, YSC%WM%WG, YSC%WM%W, &
+                             HPROGRAM,HINIFILE,HINIFILETYPE,HFILE,HFILETYPE,YSC%U%LECOCLIMAP)  
 !_______________________________________________________________________________
 !
 !*    8.      Additionnal fields for sea scheme
 !             ---------------------------------
 !
-IF (NDIM_SEA>0)                                 &
-  CALL ZOOM_PGD_SEA(HPROGRAM,HINIFILE,HINIFILETYPE,HFILE,HFILETYPE)  
+IF (YSC%U%NDIM_SEA>0)                                 &
+  CALL ZOOM_PGD_SEA(YSC%DTCO, YSC%SM%DTS, YSC%SM%SG, YSC%SM%S, YSC%UG, YSC%U, &
+                    HPROGRAM,HINIFILE,HINIFILETYPE,HFILE,HFILETYPE)  
 !
 !_______________________________________________________________________________
 !
 !*    9.      Dummy fields
 !             ------------
 !
-NDUMMY_NBR = 0
+YSC%DUU%NDUMMY_NBR = 0
 !_______________________________________________________________________________
 !
 !*   10.      Chemical Emission fields
 !             ------------------------
 !
-LCH_EMIS = .FALSE.
+YSC%CHU%LCH_EMIS = .FALSE.
 IF (LHOOK) CALL DR_HOOK('ZOOM_PGD_SURF_ATM',1,ZHOOK_HANDLE)
 !_______________________________________________________________________________
 !

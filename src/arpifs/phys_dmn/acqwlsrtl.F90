@@ -94,14 +94,14 @@ SUBROUTINE ACQWLSRTL ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMPHY   , ONLY : NBITER   ,LNEIGE
-USE YOMPHY0  , ONLY : RNEGAT   ,RNLCURV
-USE YOMPHY2  , ONLY : TSPHY
+USE YOMPHY   , ONLY : YRPHY
+USE YOMPHY0  , ONLY : YRPHY0
+USE YOMPHY2  , ONLY : YRPHY2
 USE YOMCST   , ONLY : RG       ,RV       ,RCPD     ,RCPV     ,&
  & RETV     ,RCW      ,RCS      ,RLVTT    ,RLSTT    ,&
  & RTT      ,RALPW    ,RBETW    ,RGAMW    ,RALPS    ,&
  & RBETS    ,RGAMS    ,RALPD    ,RBETD    ,RGAMD  
-USE YOMSIMPHL, ONLY : LSMOOTHA ,LSMOOTHB
+USE YOMSIMPHL, ONLY : YRSIMPHL
 
 !-----------------------------------------------------------------------
 
@@ -152,6 +152,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACQWLSRTL',0,ZHOOK_HANDLE)
+ASSOCIATE(RNEGAT=>YRPHY0%RNEGAT, RNLCURV=>YRPHY0%RNLCURV, &
+ & TSPHY=>YRPHY2%TSPHY, &
+ & LSMOOTHB=>YRSIMPHL%LSMOOTHB, LSMOOTHA=>YRSIMPHL%LSMOOTHA, &
+ & NBITER=>YRPHY%NBITER, LNEIGE=>YRPHY%LNEIGE)
 !-----------------------------------------------------------------------
 
 !*
@@ -459,5 +463,6 @@ DO JLEV=KTDIA,KLEV
 ENDDO
 
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACQWLSRTL',1,ZHOOK_HANDLE)
 END SUBROUTINE ACQWLSRTL

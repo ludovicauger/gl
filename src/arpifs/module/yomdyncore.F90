@@ -23,11 +23,11 @@ LOGICAL         :: LVERTINI
 LOGICAL         :: LPPSTEPS
 
 ! small planet earth radius factor
-REAL(KIND=JPRB)     :: RPLRADI
+REAL(KIND=JPRB)     :: RPLRADI, RUSPLRADI
 ! Coriolis acceleration factor
-REAL(KIND=JPRB)     :: RCORIOI
+REAL(KIND=JPRB)     :: RCORIOI, RUSCORIOI
 ! small planet gravity factor
-REAL(KIND=JPRB)     :: RPLRG
+REAL(KIND=JPRB)     :: RPLRG, RUSPLRG
 ! small planet DARE factor
 REAL(KIND=JPRB)     :: RPLDARE
 
@@ -146,8 +146,8 @@ LOGICAL         :: L_HS_WILLIAMSON=.FALSE.
 ! RPHSW_PL         - HSW extension: vertical transition threshold in hPa
 ! RPHSW_EQ_PL_HALF - HSW extension: 0.5_JPRB*(RPHSW_EQ-RPHSW_PL)
 ! RPHSW_D_REV      - HSW extension: 1.0_JPRB/RPHSW_D
-REAL(KIND=JPRB), PARAMETER :: RGAMMA_D = 2.e-3_JPRB
-REAL(KIND=JPRB), PARAMETER :: RGAMMA_I = -3.345e-3_JPRB
+REAL(KIND=JPRB), PARAMETER :: RGAMMA_D = 2.E-3_JPRB
+REAL(KIND=JPRB), PARAMETER :: RGAMMA_I = -3.345E-3_JPRB
 REAL(KIND=JPRB) :: RTHSW_0
 REAL(KIND=JPRB) :: RPHSW_D
 REAL(KIND=JPRB) :: RPHSW_EQ

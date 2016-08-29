@@ -1,9 +1,10 @@
 ! Oct-2012 P. Marguinaud 64b LFI
 ! Jan-2011 P. Marguinaud Thread-safe FA
-SUBROUTINE FACODX_MT64                                            &
+SUBROUTINE FACODX_MT64                                              &
 &                     (FA,  KREP,   KRANG,  CDPREF, KNIVAU, CDSUFF, &
-&                    PSEC4, LDCOSP, KVALCO, KLONGD )
-USE FA_MOD, ONLY : FA_COM, JPNIIL
+&                      PSEC4, LDCOSP, KVALCO, KLONGD,               &
+&                      LDUNDF, PUNDF, YDGR1TAB)
+USE FA_MOD, ONLY : FA_COM, JPNIIL, NUNDEF, FAGR1TAB
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 USE LFI_PRECISION
@@ -33,20 +34,22 @@ IMPLICIT NONE
 !         R. El Ouaraini : 03-Oct-06, introduire la nouvelle geometrie pour tester ERPK
 !
 !         JM AUDOIN  :  15 mai 2007 partie 5 changement unite 
+!         R. El Khatib 22-May-2015 : Bypass errror message in case of underflows
 !
 !
 !
-TYPE(FA_COM) :: FA
+TYPE(FA_COM)   :: FA
+TYPE(FAGR1TAB) :: YDGR1TAB
 INTEGER (KIND=JPLIKB) KREP, KRANG, KNIVAU, KLONGD
 !
 INTEGER (KIND=JPDBLE) KVALCO(*)
-REAL (KIND=JPDBLR) PSEC4(*)
+REAL (KIND=JPDBLR) PSEC4(*), PUNDF, ZUNDF
 !
-LOGICAL LDCOSP
+LOGICAL LDCOSP, LDUNDF, LLUNDF
 !
 CHARACTER CDPREF*(*), CDSUFF*(*)
 !
-#include "fagribexr.h"
+#include "fagribex.h"
 !
 REAL (KIND=JPDBLR), ALLOCATABLE :: ZSEC4(:)
 INTEGER (KIND=JPDBLE), ALLOCATABLE :: IVALCO(:)
@@ -67,14 +70,13 @@ LOGICAL LLMLAM
 !
 CHARACTER(LEN=1) CLOPER
 !
-INTEGER (KIND=JPLIKB) DECF10
-EXTERNAL DECF10
 INTRINSIC LEN_TRIM
 !
 CHARACTER(LEN=FA%JPXNOM) CLACTI 
 CHARACTER(LEN=FA%JPLMES) CLMESS 
 CHARACTER(LEN=FA%JPLSPX) CLNSPR
 LOGICAL                  LLFATA
+LOGICAL                  LLFACDE
 
 !**
 !     1.  -  CONTROLES ET INITIALISATIONS.
@@ -82,6 +84,17 @@ LOGICAL                  LLFATA
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('FACODX_MT',0,ZHOOK_HANDLE)
+
+ISEC0 = 0
+ISEC1 = 0
+ISEC2 = 0
+ISEC3 = 0
+ISEC4 = 0
+ZSEC2 = 0
+ZSEC3 = 0
+
+LLUNDF = LDUNDF
+
 CLACTI=''
 IF (KRANG.LE.0.OR.KRANG.GT.FA%JPNXFA) THEN
   KREP=-66
@@ -125,6 +138,7 @@ ENDIF
 KVALCO(3)=INBITS
 IILCHAM = ILCHAM
 IDECOPT = 0
+LLFACDE = FA%FICHIER(KRANG)%NCOGRIF(11) /= 0
 !**
 !     2.  -  PREPARATION DU TABLEAU DE DONNEES A ECRIRE SUR LE FICHIER.
 !-----------------------------------------------------------------------
@@ -147,7 +161,7 @@ IF (LDCOSP .AND. LLMLAM) THEN
 !       ZPULAP=0.
 !       IPULAP=0
   IF (FA%LFAMOP) THEN
-    print *,'FACODX: puissance de laplacien selectionee ',ZPULAP, &
+    PRINT *,'FACODX: puissance de laplacien selectionee ',ZPULAP, &
 &          ' pour une sous-tronc de ',ICPACK
   ENDIF
   IF (KREP.NE.0) GOTO 1001
@@ -169,11 +183,10 @@ IF (LDCOSP .AND. LLMLAM) THEN
 &         ((REAL(JN**2+JM**2, JPDBLR))**ZPULAP)
     ENDDO
   ENDDO
+
 ! Number of elements in sub-triangle+axes:IDIMNC
   IDIMNC=ILCHAM-IILCHAM
 ! Recherche de l'amplitude et du min du champ
-  ZMIN=ZSEC4(1)
-  ZA=0._JPDBLR
   ZMIN = MINVAL(ZSEC4(1:IILCHAM))
   ZA   = MAXVAL(ZSEC4(1:IILCHAM)) - ZMIN
 ! Recherche du facteur decimal optimal pour utiliser
@@ -182,10 +195,9 @@ IF (LDCOSP .AND. LLMLAM) THEN
     WRITE (UNIT=FA%NULOUT,FMT=*)'FACODX: traitement du champ: ', &
 &          CDPREF,KNIVAU,CDSUFF
   ENDIF
-  CALL FACDEC_MT64                                    &
-&                 (FA, KREP, ZA, ZMIN, INBITS, IDECOPT)
+  KREP = 0
+  IF (LLFACDE) CALL FACDEC_MT64 (FA, KREP, ZA, ZMIN, INBITS, IDECOPT)
   IF (KREP.NE.0) THEN
-    IDECOPT = 0
     KREP = 0
   ENDIF
 ELSEIF(LDCOSP .AND. .NOT.LLMLAM) THEN
@@ -213,7 +225,7 @@ IF (FA%CADRE(IRANGC)%SINLAT(1) .GE. 0) THEN
 !  Le but est de satisfaire la BDAP qui attend un rangt NW-->SE.
 !
     IF (FA%LFAMOP) THEN
-      WRITE (UNIT=FA%NULOUT,FMT=*)                             &
+      WRITE (UNIT=FA%NULOUT,FMT=*)                              &
 &              ' FACODX: Grille LAT-LON pour BDAP -> ',         &
 &              ' renversement des valeurs pour etre rangees NS'
     ENDIF
@@ -230,7 +242,7 @@ IF (FA%CADRE(IRANGC)%SINLAT(1) .GE. 0) THEN
 ELSE
   IF (LLMLAM .AND. FA%CADRE(IRANGC)%SINLAT(2).LT.0) THEN
     IF (FA%LFAMOP) THEN
-      WRITE (UNIT=FA%NULOUT,FMT=*)                             &
+      WRITE (UNIT=FA%NULOUT,FMT=*)                              &
 &              ' FACODX: Grille LAT-LON pour BDAP -> ',         &
 &              ' renversement des valeurs pour etre rangees NS'
     ENDIF
@@ -256,11 +268,25 @@ ENDIF
   WRITE (UNIT=FA%NULOUT,FMT=*)'FACODX: traitement du champ: ', &
 &          CDPREF,KNIVAU,CDSUFF
   ENDIF
-  CALL FACDEC_MT64                                    &
-&                 (FA, KREP, ZA, ZMIN, INBITS, IDECOPT)
-  IF (KREP.NE.0) THEN
-    IDECOPT = 0
-    KREP = 0
+  KREP = 0
+  IF (LLFACDE) THEN
+    IF (ABS(ZA) <= EPSILON(ZA)) THEN
+!     On anticipe le retour d'erreur de facdec dans le cas ou le champs est quasi-constant
+!     (cad : son amplitude est inferieur a la precision de la machine).
+      IDECOPT = 0
+      KREP = 0
+    ELSEIF (ZMIN /= 0_JPDBLR .AND. ABS(ZMIN) < EPSILON(ZMIN)) THEN
+!     On anticipe le retour d'erreur de facdec dans le cas ou le champ contient un "underflow"
+      IDECOPT = 0
+      KREP = 0
+    ELSE 
+      CALL FACDEC_MT64 (FA, KREP, ZA, ZMIN, INBITS, IDECOPT)
+      IF (KREP.NE.0) THEN
+        WRITE (UNIT=FA%NULOUT,FMT=*)'FACODX: field incriminated by FACDEC was ', CDPREF,KNIVAU,CDSUFF
+        IDECOPT = 0
+        KREP = 0
+      ENDIF
+    ENDIF
   ENDIF
 ENDIF
 !*
@@ -269,21 +295,54 @@ ENDIF
 !
 !     3.1 -  Sections 1, 2, 3 et 4 (sf la partie reelle pour 4)
 !
-CALL FAINIG_MT64                                                 &
+CALL FAINIG_MT64                                                   &
 &               (FA,  KREP, KRANG, CDPREF, KNIVAU, CDSUFF, LDCOSP, &
-&              IILCHAM, ISEC1, ISEC2, ZSEC2, ISEC3, ZSEC3, ISEC4)
+&                IILCHAM, ISEC1, ISEC2, ZSEC2, ISEC3, ZSEC3, ISEC4,&
+&                YDGR1TAB)
+
 IF (KREP.NE.0) THEN
   GOTO 1001
 ENDIF
 ! Prise en compte du facteur decimal
-ISEC1(23) = IDECOPT
+IF (LLFACDE .AND. ISEC1(23) == 0) THEN
+  ISEC1(23) = IDECOPT
+ENDIF
 !
 !     3.2 -  Definition du type de codage
 !
 CLOPER='C'
 IF (FA%FICHIER(KRANG)%NCOGRIF(1)==1) CLOPER='K'
 !*
-!     4.  -  CODAGE GRIB PROPREMENT DIT
+!     4.  -  CHANGEMENT D'UNITE DE CERTAINS CHAMPS.
+!            Il s'agit de champs dont les valeurs sont comprises
+!            entre 0 et 1 dans le modele mais dont l'unite
+!            conventionnelle dans le GRIB est le %.
+!---------------------------------------------------------------
+!
+ZUNDF = PUNDF
+IF (YDGR1TAB%LMULTI) THEN
+  ZSEC4 = ZSEC4 * YDGR1TAB%FMULTI
+  ZUNDF = ZUNDF * YDGR1TAB%FMULTI
+ENDIF
+!
+! Traitement des valeurs indefinies; on verifie d'abord que le champ
+! contient de telles valeurs afin d'eviter de polluer le resultat
+! final avec un bitmap inutile
+!
+IF (LLUNDF) THEN
+  LLUNDF = ANY (ZSEC4 == ZUNDF)
+ENDIF
+!
+! Ajustement des parametres d'encodage
+!
+IF (LLUNDF) THEN
+  ISEC1(5)=192
+  ZSEC3(2)=ZUNDF
+  ISEC3(1)=0
+  ISEC3(2)=INT (ZUNDF)
+ENDIF
+!*
+!     5.  -  CODAGE GRIB PROPREMENT DIT
 !-----------------------------------------------------------------------
 !
 IRET=-1
@@ -300,15 +359,15 @@ IWORD=0
 !DP
 IF (FA%LFAMOP) THEN
   WRITE (UNIT=FA%NULOUT,FMT=*)' FACODX: CLOPER = ',CLOPER
-  WRITE (UNIT=FA%NULOUT,FMT=*)                                    &
+  WRITE (UNIT=FA%NULOUT,FMT=*)                                     &
 &                    ' FACODX: IILCHAM, ILCHAM, IDECAL, ILENG = ', &
 &                    IILCHAM, ILCHAM, IDECAL, ILENG
   WRITE (UNIT=FA%NULOUT,FMT=*)'       * ISEC1 = ',ISEC1
-  WRITE (UNIT=FA%NULOUT,FMT=*)                                  &
+  WRITE (UNIT=FA%NULOUT,FMT=*)                                   &
 &                    '       * ILONSEC2 ! ISEC2(1:ILONSEC2) = ', &
 &                    ILONSEC2,' ! ', ISEC2(1:ILONSEC2)
   WRITE (UNIT=FA%NULOUT,FMT=*) '       * ZSEC2(1:2) = ',ZSEC2(1:2)
-  IF (ISEC2(12).GT.0) WRITE (UNIT=FA%NULOUT,FMT=*)           &
+  IF (ISEC2(12).GT.0) WRITE (UNIT=FA%NULOUT,FMT=*)            &
 &          '       * ISEC2(12) ! ZSEC2(11:10+ISEC2(12)) = ',  &
 &                    ISEC2(12), ' ! ', ZSEC2(11:10+ISEC2(12))
   WRITE (UNIT=FA%NULOUT,FMT=*)'       * FA%JPSEC4 ! ISEC4 = ', &
@@ -316,13 +375,40 @@ IF (FA%LFAMOP) THEN
   WRITE (UNIT=FA%NULOUT,FMT=*)'       * ZSEC4(1:20) = ', &
 &                              ZSEC4(1:20)
 ENDIF
+
 !     WARNING GRIBEX ENLEVE 
-CALL GRSDBG(0)
-CALL GRSVCK(0)
+CALL GRSDBG (0)
+CALL GRSVCK (0)
+
+! Defauts
+
+CALL GRSX2O (1)
+CALL GRSN2O (1)
+
+! Defaults FA
+
+IF (FA%IOPTGRSX2O /= NUNDEF) &
+& CALL GRSX2O(INT (FA%IOPTGRSX2O, JPLIKM))
+
+IF (FA%IOPTGRSN2O /= NUNDEF) &
+& CALL GRSN2O(INT (FA%IOPTGRSN2O, JPLIKB))
+
+! Defauts pour cette unite
+
+IF (FA%FICHIER(KRANG)%IOPTGRSX2O /= NUNDEF) &
+& CALL GRSX2O(INT (FA%FICHIER(KRANG)%IOPTGRSX2O, JPLIKM))
+
+IF (FA%FICHIER(KRANG)%IOPTGRSN2O /= NUNDEF) &
+& CALL GRSN2O(INT (FA%FICHIER(KRANG)%IOPTGRSN2O, JPLIKB))
+
+!  1/ On force GRIBEX a calculer la puissance de laplacien
+CALL GRSMKP(1)
+!  2/ On retire l'arrondi du message GRIB a un multiple de 120 octets
+CALL GRSRND(0)
 
 CALL FAGRIBEX(ISEC0,ISEC1,ISEC2,ZSEC2,ISEC3,ZSEC3,ISEC4,  &
-&              ZSEC4,IILCHAM,KVALCO(IDECAL+1),ILENG,IWORD, &
-&              CLOPER,IRET)
+&             ZSEC4,IILCHAM,KVALCO(IDECAL+1),ILENG,IWORD, &
+&             CLOPER,IRET)
 !
 IF (IRET.GT.0) THEN
 ! Erreur rapportee par GRIBEX
@@ -347,14 +433,14 @@ ENDIF
 IWORD=1+(ISEC0(1)-1)/JPDBLE
 KLONGD=IDECAL+IWORD+IDIMNC
 IF (FA%LFAMOP) THEN
-  WRITE (UNIT=FA%NULOUT,FMT=*)                                   &
+  WRITE (UNIT=FA%NULOUT,FMT=*)                                    &
 &         ' FACODX: longueur du GRIB en nb octets et en mots = ', &
 &         ISEC0(1), IWORD
-  WRITE (UNIT=FA%NULOUT,FMT=*)                            &
+  WRITE (UNIT=FA%NULOUT,FMT=*)                             &
 &         ' FACODX: longueur de l''article FA en mots = ', &
 &         KLONGD
   IF (ISEC4(4).EQ.64 .AND. ISEC4(3).EQ.128) THEN
-    WRITE (UNIT=FA%NULOUT,FMT=*)                         &
+    WRITE (UNIT=FA%NULOUT,FMT=*)                          &
 &           ' FACODX: complex packing with P=',ISEC4(17), &
 &           ' and sub trunc = ',ISEC4(18)
   ENDIF
@@ -365,68 +451,13 @@ ENDIF
 !
 IF (KLONGD.GT.ILCHAM+2) THEN
   IF (FA%LFAMOP) THEN
-    WRITE (UNIT=FA%NULOUT,FMT=*)                          &
+    WRITE (UNIT=FA%NULOUT,FMT=*)                           &
 &            ' FACODX: article FA + long avec compactage', &
 &            ' que sans => on le supprime'
   ENDIF
   IRET=710
   KREP=-1000-IRET
   GOTO 1001
-ENDIF
-!
-!
-!*
-!     5.  -  CHANGEMENT D'UNITE DE CERTAINS CHAMPS.
-!            Il s'agit de champs dont les valeurs sont comprises
-!            entre 0 et 1 dans le modele mais dont l'unite
-!            conventionnelle dans le GRIB est le %.
-!---------------------------------------------------------------
-!
-IDX = 0
-IF (CDPREF=='SURF') THEN
-  IF (CDSUFF(1:6)=='NEBUL.'  .OR. CDSUFF(1:6)=='ALBEDO'  .OR. &
-&      CDSUFF=='PROP.VEGETAT' ) THEN
-    IDX = 1
-  ENDIF
-ELSEIF (CDPREF(1:LEN(TRIM(CDPREF)))=='CLS') THEN
-  IF (CDSUFF=='HUMI.RELATIVE' .OR. CDSUFF=='MAXI.HUMI.REL' .OR. &
-&      CDSUFF=='MINI.HUMI.REL' ) THEN
-    IDX = 1
-  ENDIF
-ELSEIF (CDPREF(1:1)=='P'.OR.CDPREF(1:1)=='H') THEN
-!         blindage 
-  IF (CDSUFF(1:10)=='HUMI_RELAT') THEN
-    IDX = 1
-  ENDIF
-ENDIF
-IF (IDX==1) THEN
-  IADD = -2
-  INBIMO = 32  ! Nombre de BIts par mot (un mot=INTEGER)
-  IDX = DECF10 ( KVALCO(IDECAL+1), ILENG, IADD, &
-&                   IFAORI, IFAMOD, INBIMO )
-  IF (IDX==-1) THEN
-    WRITE (UNIT=FA%NULOUT,FMT=*)                   &
-&           'FACODX: pas d''entete GRIB au debut !'
-    KREP=-128
-    GOTO 1001
-  ELSEIF (IDX==-2) THEN
-    WRITE (UNIT=FA%NULOUT,FMT=*)                           &
-&           'FACODX: edition du GRIB invalid pour DECF10 !'
-    KREP=-128
-    GOTO 1001
-  ELSEIF (IDX > 0) THEN
-    WRITE (UNIT=FA%NULOUT,FMT=*)                             &
-&           'FACODX: ERREUR dans appel a INXBIT par DECF10 !'
-    WRITE (UNIT=FA%NULOUT,FMT=*)                       &
-&           '        avec code retour de INXBIT = ',IDX
-    KREP=-128
-    GOTO 1001
-  ELSEIF (IDX < -2) THEN
-    WRITE (UNIT=FA%NULOUT,FMT=*)                          &
-&           'FACODX: code retour inconnu de DECF10 : ',IDX
-    KREP=-126
-    GOTO 1001
-  ENDIF
 ENDIF
 !
 !*
@@ -457,7 +488,7 @@ IF (LDCOSP) THEN
       ENDDO
     ENDDO
     IF (IILCHAM.NE.IDIMNC) THEN
-      WRITE (UNIT=FA%NULOUT,FMT='(A35,I10,A11,I10)')       &
+      WRITE (UNIT=FA%NULOUT,FMT='(A35,I10,A11,I10)')        &
 &            'FACODX: incoherence entre IILCHAM= ',IILCHAM, &
 &            'et IDIMNC= ',IDIMNC
       KREP=-126
@@ -481,7 +512,7 @@ IF (LDCOSP) THEN
     ENDDO
     ENDDO
     IF (IILCHAM+1.NE.IDIMNC) THEN
-      WRITE (UNIT=FA%NULOUT,FMT='(A35,I10,A11,I10)')           &
+      WRITE (UNIT=FA%NULOUT,FMT='(A35,I10,A11,I10)')            &
 &            'FACODX: incoherence entre IILCHAM+1= ',IILCHAM+1, &
 &            'et IDIMNC= ',IDIMNC
       KREP=-126
@@ -518,18 +549,18 @@ IF (IRET==710) THEN
   INIMES=2
   INUMER=JPNIIL
 !
-  WRITE (UNIT=CLMESS,FMT='(''KREP='',I5,'', KRANG='',I4, &
+  WRITE (UNIT=CLMESS,FMT='(''KREP='',I5,'', KRANG='',I4,  &
 &         '', CDPREF='''''',A,'''''', KNIVAU='',I6,       &
 &         '', CDSUFF='''''',A,'''''', LDCOSP= '',L1,      &
 &         '', KLONGD='',I6)')                             &
 &     KREP, KRANG, CDPREF(1:LEN_TRIM(CDPREF)), KNIVAU,    &
 &     CDSUFF(1:LEN_TRIM(CDSUFF)), LDCOSP, KLONGD
-  CALL FAIPAR_MT64                                      &
+  CALL FAIPAR_MT64                                        &
 &                 (FA, INUMER,INIMES,KREP,.FALSE.,CLMESS, &
 &                  CLNSPR,CLACTI,.FALSE.)
   CLMESS=                                                          &
 & ' CAUTION: this field is not packed or it will occupy more space'
-  CALL FAIPAR_MT64                                      &
+  CALL FAIPAR_MT64                                        &
 &                 (FA, INUMER,INIMES,KREP,.FALSE.,CLMESS, &
 &                  CLNSPR,CLACTI,.FALSE.)
   IF (LHOOK) CALL DR_HOOK('FACODX_MT',1,ZHOOK_HANDLE)
@@ -545,13 +576,13 @@ IF (FA%LFAMOP.OR.LLFATA) THEN
   CLNSPR='FACODX'
   INUMER=JPNIIL
 !
-  WRITE (UNIT=CLMESS,FMT='(''KREP='',I5,'', KRANG='',I4, &
+  WRITE (UNIT=CLMESS,FMT='(''KREP='',I5,'', KRANG='',I4,  &
 &         '', CDPREF='''''',A,'''''', KNIVAU='',I6,       &
 &         '', CDSUFF='''''',A,'''''', LDCOSP= '',L1,      &
 &         '', KLONGD='',I6)')                             &
 &     KREP, KRANG, CDPREF(1:LEN_TRIM(CDPREF)), KNIVAU,    &
 &     CDSUFF(1:LEN_TRIM(CDSUFF)), LDCOSP, KLONGD
-  CALL FAIPAR_MT64                                      &
+  CALL FAIPAR_MT64                                        &
 &                 (FA, INUMER,INIMES,KREP,.FALSE.,CLMESS, &
 &                  CLNSPR,CLACTI,.FALSE.)
 ENDIF
@@ -562,100 +593,7 @@ CONTAINS
 
 #include "facom2.llmoer.h"
 
-END SUBROUTINE
-
-
-
-! Oct-2012 P. Marguinaud 64b LFI
-SUBROUTINE FACODX64                                            &
-&           (KREP, KRANG, CDPREF, KNIVAU, CDSUFF, PSEC4, LDCOSP, &
-&           KVALCO, KLONGD)
-USE FA_MOD, ONLY : FA => FA_COM_DEFAULT, &
-&                   FA_COM_DEFAULT_INIT,  &
-&                   NEW_FA_DEFAULT
-USE LFI_PRECISION
-IMPLICIT NONE
-! Arguments
-INTEGER (KIND=JPLIKB)  KREP                                   !   OUT
-INTEGER (KIND=JPLIKB)  KRANG                                  ! IN   
-CHARACTER (LEN=*)      CDPREF                                 ! IN   
-INTEGER (KIND=JPLIKB)  KNIVAU                                 ! IN   
-CHARACTER (LEN=*)      CDSUFF                                 ! IN   
-REAL (KIND=JPDBLR)     PSEC4      (*)                         ! IN   
-LOGICAL                LDCOSP                                 ! IN   
-INTEGER (KIND=JPDBLE)  KVALCO     (*)                         !   OUT
-INTEGER (KIND=JPLIKB)  KLONGD                                 !   OUT
-
-IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
-
-CALL FACODX_MT64                                           &
-&           (FA, KREP, KRANG, CDPREF, KNIVAU, CDSUFF, PSEC4, &
-&           LDCOSP, KVALCO, KLONGD)
-
-END SUBROUTINE
-
-SUBROUTINE FACODX                                              &
-&           (KREP, KRANG, CDPREF, KNIVAU, CDSUFF, PSEC4, LDCOSP, &
-&           KVALCO, KLONGD)
-USE FA_MOD, ONLY : FA => FA_COM_DEFAULT, &
-&                   FA_COM_DEFAULT_INIT,  &
-&                   NEW_FA_DEFAULT
-USE LFI_PRECISION
-IMPLICIT NONE
-! Arguments
-INTEGER (KIND=JPLIKM)  KREP                                   !   OUT
-INTEGER (KIND=JPLIKM)  KRANG                                  ! IN   
-CHARACTER (LEN=*)      CDPREF                                 ! IN   
-INTEGER (KIND=JPLIKM)  KNIVAU                                 ! IN   
-CHARACTER (LEN=*)      CDSUFF                                 ! IN   
-REAL (KIND=JPDBLR)     PSEC4      (*)                         ! IN   
-LOGICAL                LDCOSP                                 ! IN   
-INTEGER (KIND=JPDBLE)  KVALCO     (*)                         !   OUT
-INTEGER (KIND=JPLIKM)  KLONGD                                 !   OUT
-
-IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
-
-CALL FACODX_MT                                             &
-&           (FA, KREP, KRANG, CDPREF, KNIVAU, CDSUFF, PSEC4, &
-&           LDCOSP, KVALCO, KLONGD)
-
-END SUBROUTINE
-
-SUBROUTINE FACODX_MT                                       &
-&           (FA, KREP, KRANG, CDPREF, KNIVAU, CDSUFF, PSEC4, &
-&           LDCOSP, KVALCO, KLONGD)
-USE FA_MOD, ONLY : FA_COM
-USE LFI_PRECISION
-IMPLICIT NONE
-! Arguments
-TYPE (FA_COM)          FA                                     ! INOUT
-INTEGER (KIND=JPLIKM)  KREP                                   !   OUT
-INTEGER (KIND=JPLIKM)  KRANG                                  ! IN   
-CHARACTER (LEN=*)      CDPREF                                 ! IN   
-INTEGER (KIND=JPLIKM)  KNIVAU                                 ! IN   
-CHARACTER (LEN=*)      CDSUFF                                 ! IN   
-REAL (KIND=JPDBLR)     PSEC4      (*)                         ! IN   
-LOGICAL                LDCOSP                                 ! IN   
-INTEGER (KIND=JPDBLE)  KVALCO     (*)                         !   OUT
-INTEGER (KIND=JPLIKM)  KLONGD                                 !   OUT
-! Local integers
-INTEGER (KIND=JPLIKB)  IREP                                   !   OUT
-INTEGER (KIND=JPLIKB)  IRANG                                  ! IN   
-INTEGER (KIND=JPLIKB)  INIVAU                                 ! IN   
-INTEGER (KIND=JPLIKB)  ILONGD                                 !   OUT
-! Convert arguments
-
-IRANG      = INT (     KRANG, JPLIKB)
-INIVAU     = INT (    KNIVAU, JPLIKB)
-
-CALL FACODX_MT64                                           &
-&           (FA, IREP, IRANG, CDPREF, INIVAU, CDSUFF, PSEC4, &
-&           LDCOSP, KVALCO, ILONGD)
-
-KREP       = INT (      IREP, JPLIKM)
-KLONGD     = INT (    ILONGD, JPLIKM)
-
-END SUBROUTINE
+END SUBROUTINE FACODX_MT64
 
 !INTF KREP            OUT                                                              
 !INTF KRANG         IN                                                                 
@@ -666,3 +604,6 @@ END SUBROUTINE
 !INTF LDCOSP        IN                                                                 
 !INTF KVALCO          OUT DIMS=*                         KIND=JPDBLE                   
 !INTF KLONGD          OUT                                                              
+!INTF LDUNDF        IN                                                                 
+!INTF PUNDF         IN                                                                 
+!INTF YDGR1TAB      IN                                                                 

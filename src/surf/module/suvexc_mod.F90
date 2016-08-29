@@ -1,14 +1,12 @@
 MODULE SUVEXC_MOD
 CONTAINS
 SUBROUTINE SUVEXC(LD_LEOCWA,LD_LEOCCO,LD_LEOCSA,LD_LEOCLA,&
-          & LD_LSCMEC,LD_LROUGH,PEXTZ0M,PEXTZ0H,PRPLRG)
+          & LD_LSCMEC,LD_LROUGH,PEXTZ0M,PEXTZ0H,PRPLRG,&
+          & YDEXC)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOS_EXC   , ONLY :  LELWDD, LEOCWA, LEOCCO, LEOCSA, LEOCLA, RKAP &
- & ,  RCHAR, REPDU2 , RPARZI, RZ0ICE, REPUST, RNUM, RNUH, RNUQ, LSCMEC &
- & ,  LROUGH, REXTZ0M, REXTZ0H
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOS_EXC  , ONLY : TEXC
 !     ------------------------------------------------------------------
 
 !**   *SUVEXC* IS THE SET-UP ROUTINE FOR COMMON BLOCK *YOS_EXC*
@@ -50,7 +48,7 @@ USE YOS_EXC   , ONLY :  LELWDD, LEOCWA, LEOCCO, LEOCSA, LEOCLA, RKAP &
 !     M.Hamrud                01-Oct-2003     CY28 Cleaning
 !     P. Viterbo              09/06/2005      Externalise surf
 !     N.Semane+P.Bechtold 04-10-2012 Add PRPLRG factor for small planet
-
+!     E. Dutra                10/10/2014      add LELWTL
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -63,7 +61,8 @@ LOGICAL           ,INTENT(IN)    :: LD_LSCMEC
 LOGICAL           ,INTENT(IN)    :: LD_LROUGH
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEXTZ0M
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEXTZ0H
-REAL(KIND=JPRB),INTENT(IN)       :: PRPLRG
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPLRG
+TYPE(TEXC)        ,INTENT(INOUT) :: YDEXC
 
 REAL(KIND=JPRB) :: Z_CEPZ0O, ZNU
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -71,6 +70,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUVEXC_MOD:SUVEXC',0,ZHOOK_HANDLE)
+ASSOCIATE(LELWDD=>YDEXC%LELWDD, LELWTL=>YDEXC%LELWTL, LEOCCO=>YDEXC%LEOCCO, &
+ & LEOCLA=>YDEXC%LEOCLA, LEOCSA=>YDEXC%LEOCSA, LEOCWA=>YDEXC%LEOCWA, &
+ & LROUGH=>YDEXC%LROUGH, LSCMEC=>YDEXC%LSCMEC, RCHAR=>YDEXC%RCHAR, &
+ & REPDU2=>YDEXC%REPDU2, REPUST=>YDEXC%REPUST, REXTZ0H=>YDEXC%REXTZ0H, &
+ & REXTZ0M=>YDEXC%REXTZ0M, RKAP=>YDEXC%RKAP, RNUH=>YDEXC%RNUH, RNUM=>YDEXC%RNUM, &
+ & RNUQ=>YDEXC%RNUQ, RPARZI=>YDEXC%RPARZI, RZ0ICE=>YDEXC%RZ0ICE)
 
 ! First set of constants
 RKAP   =0.4_JPRB
@@ -98,6 +103,10 @@ RPARZI=1000._JPRB/PRPLRG
 
 LELWDD=.TRUE.
 
+!     COMPUTATION OF Tiled net longwave 
+
+LELWTL=.TRUE.   ! if true use the Tiled net longwave in the surface scheme
+
 !     Ocean skin effects and ocean salinity effect on esat
 
 LEOCWA=LD_LEOCWA
@@ -115,6 +124,7 @@ REXTZ0H=PEXTZ0H
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUVEXC_MOD:SUVEXC',1,ZHOOK_HANDLE)
 END SUBROUTINE SUVEXC
 END MODULE SUVEXC_MOD

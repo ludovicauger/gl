@@ -27,8 +27,8 @@ Subroutine rttov_dealloc_scattcoeffs  (&
   !   1.0    04/2010      Initial version  (A Geer)
 
   ! Imported Type Definitions:
-#include"throw.h"
-  Use rttov_types, Only : rttov_scatt_coef 
+#include "throw.h"
+  Use rttov_types, Only : rttov_scatt_coef
 !INTF_OFF
   USE parkind1, ONLY : jpim, jprb
   USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

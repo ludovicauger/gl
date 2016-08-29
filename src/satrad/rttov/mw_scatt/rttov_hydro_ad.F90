@@ -57,7 +57,7 @@ Subroutine rttov_hydro_ad (&
 
   Use parkind1, Only : jpim, jplm, jprb
 
-!INTF_OFF   
+!INTF_OFF
   Use rttov_const, Only:      &
        & rgp,                 &
        & rm,                  &
@@ -101,7 +101,6 @@ Subroutine rttov_hydro_ad (&
   Real    (Kind=jprb), Dimension (nprofiles,nlevels)   :: clw_precf, ciw_precf, &
    & rain_precf, sp_precf, totalice_precf
 
-  Character (len=80) :: errMessage
   Character (len=15) :: NameOfRoutine = 'rttov_hydro_ad '
   
   REAL(KIND=JPRB) :: ZHOOK_HANDLE

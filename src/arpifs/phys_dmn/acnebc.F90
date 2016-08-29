@@ -98,7 +98,7 @@ SUBROUTINE ACNEBC ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMPHY0  , ONLY : SNNBCO   ,SPNBCO   ,SXNBCO
+USE YOMPHY0  , ONLY : YRPHY0
 
 !-----------------------------------------------------------------------
 
@@ -124,6 +124,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACNEBC',0,ZHOOK_HANDLE)
+ASSOCIATE(SPNBCO=>YRPHY0%SPNBCO, SNNBCO=>YRPHY0%SNNBCO, SXNBCO=>YRPHY0%SXNBCO)
 !-----------------------------------------------------------------------
 
 !*
@@ -147,5 +148,6 @@ DO JLEV=KTDIA,KLEV
 ENDDO
 
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACNEBC',1,ZHOOK_HANDLE)
 END SUBROUTINE ACNEBC

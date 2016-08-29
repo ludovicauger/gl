@@ -34,6 +34,7 @@
 ! 
 !     P. Lopez, ECMWF, July 2010  : New version with GRIB_API and tighter checks on times.
 !     P. Lopez, ECMWF, March 2011 : Use Julian time for time slot identification.
+!     A. Geer,  ECMWF, Oct 2013   : Missing data checks
 !
 ! ----------------------------------------------------------------------------------------
 !
@@ -136,9 +137,12 @@
 ! Open output BUFR file
       IRET=0
       CALL PBOPEN(IUNIT2,'nexrad_rr.psc','W',IRET)
-      IF(IRET == -1) STOP 'OPEN FAILED'
-      IF(IRET == -2) STOP 'INVALID FILE NAME'
-      IF(IRET == -3) STOP 'INVALID OPEN MODE SPECIFIED'
+      IF( IRET /= 0 ) THEN
+        IF(IRET == -1) PRINT*,'OPEN FAILED'
+        IF(IRET == -2) PRINT*,'INVALID FILE NAME'
+        IF(IRET == -3) PRINT*,'INVALID OPEN MODE SPECIFIED'
+        CALL EXIT(1)
+      ENDIF
 
 ! -----------------------------------------------------------------------------
 !* read NEXRAD GRIB Land/Sea mask (4-km polar-stereographic grid)
@@ -155,10 +159,10 @@
       DO WHILE (IRET /= GRIB_END_OF_FILE)
         JCOUNT=JCOUNT+1
         PRINT *, "===== Message #",JCOUNT
-        CALL GRIB_GET(IGRIB,'indicatorOfParameter',IGRBCODE)
+        CALL GRIB_GET(IGRIB,'paramId',IGRBCODE)
         PRINT*,'Reading GRIB field ',IGRBCODE
 
-        IF (IGRBCODE == 81) THEN
+        IF (IGRBCODE == 172) THEN
           CALL GRIB_GET(IGRIB,'numberOfPoints',NPT0)
           CALL GRIB_GET(IGRIB,'latitudeOfFirstGridPointInDegrees',ALAT1)
           CALL GRIB_GET(IGRIB,'longitudeOfFirstGridPointInDegrees',ALON1)
@@ -210,9 +214,9 @@
         CALL GRIB_GET(IGRIB,'numberOfPoints',NPT1)
         IF (NPT1 /= NPT0) THEN
           PRINT*,'Mismatching number of points between LSM and OROG:',NPT0,NPT1
-          STOP
+          CALL EXIT(1)
         ENDIF
-        CALL GRIB_GET(IGRIB,'indicatorOfParameter',IGRBCODE)
+        CALL GRIB_GET(IGRIB,'paramId',IGRBCODE)
         CALL GRIB_SET(IGRIB,'missingValue',ZMISSING)
     
 ! Orography (meters)
@@ -259,7 +263,7 @@
       DO WHILE (IRET /= GRIB_END_OF_FILE)
         JCOUNT=JCOUNT+1
         print *, "===== Message #",JCOUNT
-        CALL GRIB_GET(IGRIB,'indicatorOfParameter',IGRBCODE)
+        CALL GRIB_GET(IGRIB,'paramId',IGRBCODE)
 
         IF (IGRBCODE == 172) THEN
           CALL GRIB_GET(IGRIB,'numberOfPoints',NPTGG)
@@ -386,10 +390,12 @@
 !* open file containing original bufr data.
         CALL PBOPEN (IUNIT,CFILENAME,'R',IRET)
 
-        IF(IRET == -1) STOP 'OPEN FAILED'
-        IF(IRET == -2) STOP 'Invalid file name'
-        IF(IRET == -3) STOP 'Invalid open mode specified'
-        
+        IF( IRET /= 0 ) THEN
+          IF(IRET == -1) PRINT*,'OPEN FAILED'
+          IF(IRET == -2) PRINT*,'Invalid file name'
+          IF(IRET == -3) PRINT*,'Invalid open mode specified'
+          CALL EXIT(1)
+        ENDIF
         I_MESSAGE = 0
         IRET      = 0
               
@@ -422,7 +428,7 @@
               IF (JERR /= 0) CALL EXIT (2)
 
               DO IK = 1, KSUP (6)
-                IF (VALUES ((IK-1)*IEL + 13) /= RVIND) THEN
+                IF (BUFR_VALID_DATA(VALUES ((IK-1)*IEL + 13))) THEN
                   IORIG   = VALUES ((IK-1)*IEL + 1)
                   IPTYP   = VALUES ((IK-1)*IEL + 2)
                   ZSOURCE = VALUES ((IK-1)*IEL + 3)

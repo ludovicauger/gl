@@ -1,3 +1,0 @@
-SUBROUTINE GATHFLNM
-! Obsolete; to be remove
-END SUBROUTINE GATHFLNM

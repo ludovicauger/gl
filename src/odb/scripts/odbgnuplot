@@ -265,11 +265,10 @@ if [[ $recompile -eq 1 ]] || \
    [[ ! -f ${EXE} ]] || \
    [[ lib$dbname.a -nt ${EXE} ]] || \
    [[ $ODB_LIBPATH/libodbmain.a -nt ${EXE} ]] ; then
-  if [[ ! -f Odbgnuplot.o ]] || [[ $ODB_LIBPATH/libodbmain.a -nt Odbgnuplot.o ]] ; then
-    ar x $ODB_LIBPATH/libodbmain.a Odbgnuplot.o
-  fi
-  odbf90 Odbgnuplot.o -l$dbname -o ${EXE}
-  rm -f Odbgnuplot.o
+  obj=$($ODB_AR t $ODB_LIBPATH/libodbmain.a | grep Odbgnuplot)
+  $ODB_AR x $ODB_LIBPATH/libodbmain.a $obj
+  odbf90 $obj -l$dbname -o ${EXE}
+  rm -f $obj
 fi
 
 export ODB_LAT=${ODB_LAT:="lat@hdr"}

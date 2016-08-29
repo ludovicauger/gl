@@ -6,11 +6,18 @@ program ODB_to_AMDdata
   !     written by: Michael Rennie (ECMWF)
   !     created:    13-Jan-2012
   !
-  !     Modifications:
-  !     13-Jan-2012  M. Rennie   Original version.  Based on TestWriteAMDadata
-  !     11-May-2012  M. Rennie   Adapt to interface changes
-  !     31-May-2012  M. Rennie   Use odb2 wrapper module
-  !     02-Nov-2012  J. de Kloe  remove unused use imports
+  ! Modifications:
+  ! 13-Jan-2012  M. Rennie   Original version.  Based on TestWriteAMDadata
+  ! 11-May-2012  M. Rennie   Adapt to interface changes
+  ! 31-May-2012  M. Rennie   Use odb2 wrapper module
+  ! 02-Nov-2012  J. de Kloe  remove unused use imports
+  ! 17-Feb-2014  M. Rennie   Speed up by reducing std. output
+  ! 25-Feb-2014  J. de Kloe  some clean-ups
+  ! 27-Feb-2014  J. de Kloe  adapt to changes in DirectBinary module
+  ! 04-Nov-2014  J. de Kloe  adapt to new baseline field in mph
+  ! 19-Dec-2014  M. Rennie   Add model resolution and timestep as arguments
+  ! 03-Jun-2015  J. de Kloe  adapt no changes in init routines
+  ! 09-Jun-2015  J. de Kloe  adapt to changed missing_datetime handling
   !
   !  #]
   !  #[ Modules used
@@ -23,8 +30,8 @@ program ODB_to_AMDdata
   ! define some parameters for verbosity control
 !  USE VerbosityControl, only: VerbosityError, VerbosityWarn, VerbosityReport
   ! define a module to handle errors and program aborts
-  USE ErrorHandler, only: no_error, error_allocate, &
-                          error_programming, error_cmdline_options
+  USE ErrorHandler, only: no_error, error_allocate, error_cmdline_options
+                          !error_programming, 
 
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
 
@@ -34,11 +41,12 @@ program ODB_to_AMDdata
        InitAuxiliaryModule, RawProfile_to_AMD_DataStructure
 
   USE EE_CFI_Datatypes, only: DateTimeType,SetDateTime, IntAus, IntAl, &
-                              Convert_XML_to_Num_DateTime, &
+                              IntAs, Convert_XML_to_Num_DateTime, &
                               InitDateTime, DateTimeMissing, &
                               Get_Date_from_DateTime, IncrementDateTime, &
                               DateTime2String
   USE FixedHeader, only: maxlen_System, systemstr_LOCAL_MET_INST
+  USE MainProductHeader, only: maxlen_Baseline
   USE DataSetDescriptor, only: maxlen_dsd_filename=>maxlen_filename
 
   ! define a module to hold the AMD_DataStructure
@@ -53,9 +61,12 @@ program ODB_to_AMDdata
   USE AMD_Geoloc_ADS,   only: Init_AMD_Geoloc_ADS
   USE AMD_Met_MDS,      only: Init_AMD_Met_MDS
   USE L2B_AMD_SPH, only: maxlen_ref_nwp_suite
-  USE WriteAMDdata,     only: InitWriteAMDfileModule, WriteAMDfile, &
-                              CloseWriteAMDfileModule
-  USE Logging, only: program_abort
+  USE WriteAMDdata,     only: InitWriteAMDfileModule, WriteAMDfile
+  USE Logging, only: program_abort, logmsg, log_info, &
+                     log_progress, init_logging, &
+                     CheckIfFatalErrorOccurred,GetFatalError
+                     ! log_warn,log_error, log_debug, ! not used
+
 
   ! ODB-2 wrapper module
   USE odb2_module, only: ODB2_type,ODB2_read_setup, ODB2_read_row, &
@@ -74,17 +85,21 @@ program ODB_to_AMDdata
   TYPE(DateTimeType)  :: datetime_point, fake_an_datetime, real_an_datetime
   real(r8_)   :: time_change
 
+  character(len=maxlen_Baseline)      :: Baseline
+
   TYPE(DateTimeType)                  :: ForceDateTimeStart ! struct(YYYY,MM,DD)
   TYPE(DateTimeType)                  :: ForceDateTimeStop  ! struct(YYYY,MM,DD)
   character(len=maxlen_Ref_NWP_Suite) :: ForceRef_NWP_Suite_txt
   character(len=maxlen_System)        :: ForceSystemString
+  integer                             :: ForceResol
+  integer                             :: ForceTimeStep
 
   TYPE(DateTimeType) :: FakeAnDate        ! To override dates in ascii file
   integer            :: FakeYear          ! To override year  in ascii file
 
   integer            :: nprofiles  ! nr of profiles read
   TYPE(profile_type), dimension(:), pointer :: profiles
-  character(len=256) :: text_string, conversion_message
+  !character(len=256) :: text_string, conversion_message ! not used
 
   integer            :: Num_DSR1
   integer            :: Num_DSR2
@@ -125,7 +140,12 @@ program ODB_to_AMDdata
   !  #]
   !  #[ program code
 
-  print *,"ODB_to_AMDdata"
+  !set logging level locally
+  call Init_Logging(Stdout_Log_Level_txt="ERROR",&
+                    Stderr_Log_Level_txt="NOOP",&
+                    error_flag=error_flag)
+
+  call logmsg(log_progress,"Starting ODB_to_AMDdata")
 
   !*** initialisations ***
   error_flag = no_error
@@ -136,16 +156,17 @@ program ODB_to_AMDdata
   END DO
   count_input_dsd_filenames = 0
 
+  Baseline         = '0001'
+
   ! init to missing
   call InitDateTime(FakeAnDate)
   FakeYear=0 ! Only used if set to positive via commandline option
 
-  call InitWriteAMDfileModule(standalone_version=.true.,&
-                              error_flag=error_flag)
+  call InitWriteAMDfileModule(error_flag=error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitWriteAMDfileModule()")
 
-  call InitAuxiliaryModule(standalone_version=.true.,error_flag=error_flag)
+  call InitAuxiliaryModule(error_flag=error_flag)
   if (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitAuxiliaryModule")
 
@@ -154,6 +175,8 @@ program ODB_to_AMDdata
   call SetDateTime(ForceDateTimeStop ,2004,12,01,00,29,59.999000_r8_)
   ForceRef_NWP_Suite_txt = "CY31R1_hlosdir_reint"
   ForceSystemString = systemstr_LOCAL_MET_INST
+  ForceResol = 399
+  ForceTimeStep = 1800  
 
   ! num_expected_L1B_obs is set to 1542 for the 12-hour assimilation
   ! window used at ECMWF
@@ -165,13 +188,13 @@ program ODB_to_AMDdata
   ! Handle commandline arguments
   nr_of_arguments = iargc_aeolus()
   current_argument_nr = 0
-    argloop: DO WHILE (current_argument_nr .lt. nr_of_arguments)
-       !  #[ process the given commandline arguments
-       current_argument_nr = current_argument_nr+1
-       call getarg_aeolus(current_argument_nr,current_argument)
-
-       SELECT CASE (trim(current_argument))
-       CASE ("-NumModelLayers")
+  argloop: DO WHILE (current_argument_nr .lt. nr_of_arguments)
+     !  #[ process the given commandline arguments
+     current_argument_nr = current_argument_nr+1
+     call getarg_aeolus(current_argument_nr,current_argument)
+     
+     SELECT CASE (trim(current_argument))
+     CASE ("-NumModelLayers")
         !  #[
         current_argument_nr = current_argument_nr+1
         IF (current_argument_nr .gt. nr_of_arguments) THEN
@@ -183,11 +206,11 @@ program ODB_to_AMDdata
         END IF
         call getarg_aeolus(current_argument_nr,txt_count)
         read(txt_count,"(i6)",err=998) num_model_layers
-
+        
         print *,'setting num_model_layers to: ',num_model_layers
-         !  #]
-
-       CASE ("-NumEcmwfProfiles")
+        !  #]
+        
+     CASE ("-NumEcmwfProfiles")
         !  #[
         current_argument_nr = current_argument_nr+1
         IF (current_argument_nr .gt. nr_of_arguments) THEN
@@ -199,11 +222,11 @@ program ODB_to_AMDdata
         END IF
         call getarg_aeolus(current_argument_nr,txt_count)
         read(txt_count,"(i6)",err=998) num_ecmwf_profiles
-
+        
         print *,'setting num_ecmwf_profiles to: ',num_ecmwf_profiles
-         !  #]
-
-       CASE ("-FakeAnDate")
+        !  #]
+        
+     CASE ("-FakeAnDate")
         !  #[
         ! read a datetime from the commandline and store in FakeAnDate
         ! fill the time part with zeros, since that part is not used
@@ -218,10 +241,14 @@ program ODB_to_AMDdata
         call getarg_aeolus(current_argument_nr,arg_value)
         print *,"Using fake Date: "//trim(arg_value)
         FakeAnDate = Convert_XML_to_Num_DateTime(&
-                              "UTC="//trim(arg_value)//"T00:00:00.000000")
-         !  #]
-
-       CASE ("-FakeYear")
+             "UTC="//trim(arg_value)//"T00:00:00.000000",&
+             'commandline arg: FakeAnDate')
+        if (CheckIfFatalErrorOccurred()) then
+           error_flag = GetFatalError()
+           call program_abort(error_flag,"Convert_XML_to_Num_DateTime()")
+        end if
+        !  #]
+     CASE ("-FakeYear")
         !  #[
         ! read a year from the commandline and store in FakeYear
         current_argument_nr = current_argument_nr + 1
@@ -232,84 +259,129 @@ program ODB_to_AMDdata
            print *,"============================================"
            goto 999
         END IF
-
+        
         ! read a year from the commandline and store in FakeYear
         call getarg_aeolus(current_argument_nr,arg_value)
         print *,"Using fake DateYear: "//trim(arg_value)
         read(arg_value,*,iostat=ios) FakeYear
         if (ios .ne. 0) then
            print *,"ERROR: could not convert string: ["//trim(arg_value)//&
-                   "] to a valid year..."
+                "] to a valid year..."
            goto 999
-
+           
         end if
-         !  #]
-
-       CASE ("-ForceDateTimeStart")
+        !  #]
+        
+     CASE ("-ForceDateTimeStart")
         !  #[
         ! read a datetime from the commandline and store in ForceDateTimeStart
         current_argument_nr = current_argument_nr + 1
         IF (current_argument_nr .gt. nr_of_arguments) THEN
            print *,"============================================"
-           print *,"ForceDateTimeStart <yyyy-mm-ddThh:mm:ss.uuuuuu> is missing after "//&
-                trim(current_argument)//" option !!!"
+           print *,"ForceDateTimeStart <yyyy-mm-ddThh:mm:ss.uuuuuu> "//&
+                "is missing after "//trim(current_argument)//" option !!!"
            print *,"============================================"
            goto 999
         END IF
         call getarg_aeolus(current_argument_nr,arg_value)
         print *,"Using DateTimeStart: "//trim(arg_value)
-        ForceDateTimeStart = Convert_XML_to_Num_DateTime("UTC="//trim(arg_value))
-         !  #]
-
-       CASE ("-ForceDateTimeStop")
+        ForceDateTimeStart = Convert_XML_to_Num_DateTime(&
+             "UTC="//trim(arg_value),'commandline arg: ForceDateTimeStart')
+        if (CheckIfFatalErrorOccurred()) then
+           error_flag = GetFatalError()
+           call program_abort(error_flag,"Convert_XML_to_Num_DateTime()")
+        end if
+        !  #]
+        
+     CASE ("-ForceDateTimeStop")
         !  #[
         ! read a datetime from the commandline and store in ForceDateTimeStop
         current_argument_nr = current_argument_nr + 1
         IF (current_argument_nr .gt. nr_of_arguments) THEN
            print *,"============================================"
-           print *,"ForceDateTimeStop <yyyy-mm-ddThh:mm:ss.uuuuuu> is missing after "//&
-                trim(current_argument)//" option !!!"
+           print *,"ForceDateTimeStop <yyyy-mm-ddThh:mm:ss.uuuuuu> "//&
+                "is missing after "//trim(current_argument)//" option !!!"
            print *,"============================================"
            goto 999
         END IF
         call getarg_aeolus(current_argument_nr,arg_value)
         print *,"Using DateTimeStop: "//trim(arg_value)
-        ForceDateTimeStop = Convert_XML_to_Num_DateTime("UTC="//trim(arg_value))
-         !  #]
-
-       CASE ("-ForceRef_NWP_Suite_txt")
+        ForceDateTimeStop = Convert_XML_to_Num_DateTime(&
+             "UTC="//trim(arg_value),'commandline arg: ForceDateTimeStop')
+        if (CheckIfFatalErrorOccurred()) then
+           error_flag = GetFatalError()
+           call program_abort(error_flag,"Convert_XML_to_Num_DateTime()")
+        end if
+        !  #]
+        
+     CASE ("-ForceRef_NWP_Suite_txt")
         !  #[
-        ! read a datetime from the commandline and store in ForceRef_NWP_Suite_txt
+        ! read a datetime from the commandline and 
+        ! store in ForceRef_NWP_Suite_txt
         current_argument_nr = current_argument_nr + 1
         IF (current_argument_nr .gt. nr_of_arguments) THEN
            print *,"============================================"
-           print *,"ForceRef_NWP_Suite_txt <string_without_spaces> is missing after "//&
-                trim(current_argument)//" option !!!"
+           print *,"ForceRef_NWP_Suite_txt <string_without_spaces> "//&
+                "is missing after "//trim(current_argument)//" option !!!"
            print *,"============================================"
            goto 999
         END IF
         call getarg_aeolus(current_argument_nr,arg_value)
-        print *,"Using ForceRef_NWP_Suite_txt: "//trim(arg_value(1:maxlen_Ref_NWP_suite))
+        print *,"Using ForceRef_NWP_Suite_txt: "//&
+             trim(arg_value(1:maxlen_Ref_NWP_suite))
         ForceRef_NWP_Suite_txt = trim(arg_value(1:maxlen_Ref_NWP_suite))
-         !  #]
-
-       CASE ("-ForceSystemString")
+        !  #]
+        
+     CASE ("-ForceResol")
+        !  #[
+        ! read resolution from the commandline and store in ForceResol
+        current_argument_nr = current_argument_nr + 1
+        IF (current_argument_nr .gt. nr_of_arguments) THEN
+           print *,"============================================"
+           print *,"ForceResol <string_without_spaces> is missing after "//&
+                trim(current_argument)//" option !!!"
+           print *,"============================================"
+           goto 999
+        END IF
+        call getarg_aeolus(current_argument_nr,txt_count)
+        read(txt_count,"(i6)",err=998) ForceResol
+        print *,'Using ForceResol: ',ForceResol
+        !  #]
+        
+     CASE ("-ForceTimeStep")
+        !  #[
+        ! read model integration time step from the commandline and 
+        ! store in ForceTimeStep
+        current_argument_nr = current_argument_nr + 1
+        IF (current_argument_nr .gt. nr_of_arguments) THEN
+           print *,"============================================"
+           print *,"ForceTimeStep <string_without_spaces> is missing after "//&
+                trim(current_argument)//" option !!!"
+           print *,"============================================"
+           goto 999
+        END IF
+        call getarg_aeolus(current_argument_nr,txt_count)
+        read(txt_count,"(i6)",err=998) ForceTimeStep
+        print *,'Using ForceTimeStep: ',ForceTimeStep
+        !  #]
+        
+     CASE ("-ForceSystemString")
         !  #[
         ! read a datetime from the commandline and store in ForceSystemString
         current_argument_nr = current_argument_nr + 1
         IF (current_argument_nr .gt. nr_of_arguments) THEN
            print *,"============================================"
-           print *,"ForceSystemString <string_without_spaces> is missing after "//&
-                trim(current_argument)//" option !!!"
+           print *,"ForceSystemString <string_without_spaces> "//&
+                "is missing after "//trim(current_argument)//" option !!!"
            print *,"============================================"
            goto 999
         END IF
         call getarg_aeolus(current_argument_nr,arg_value)
         print *,"Using ForceSystemString: "//trim(arg_value(1:maxlen_System))
         ForceSystemString = trim(arg_value(1:maxlen_System))
-         !  #]
-
-       CASE ("-InputDSDfilename")
+        !  #]
+        
+     CASE ("-InputDSDfilename")
         !  #[
         ! read a filename from the commandline and store in input_dsd_filenames
         current_argument_nr = current_argument_nr + 1
@@ -322,43 +394,46 @@ program ODB_to_AMDdata
         END IF
         call getarg_aeolus(current_argument_nr,arg_value)
         count_input_dsd_filenames = count_input_dsd_filenames + 1
-        if ( count_input_dsd_filenames <= 10 ) then ! TODO: 10 -> max_amd_input_dsds
+        if ( count_input_dsd_filenames <= 10 ) then
+           ! TODO: 10 -> max_amd_input_dsds
            print *,"Using InputDSDfilename(",count_input_dsd_filenames,"): "//&
-                   trim(arg_value(1:maxlen_dsd_filename))
+                trim(arg_value(1:maxlen_dsd_filename))
            input_dsd_filenames(count_input_dsd_filenames) = &
-                              trim(arg_value(1:maxlen_dsd_filename))
+                trim(arg_value(1:maxlen_dsd_filename))
         else
            print *,"Limit exceeded, ignoring InputDSDfilename "//&
-                   trim(arg_value(1:maxlen_dsd_filename))
+                trim(arg_value(1:maxlen_dsd_filename))
         endif
-
-         !  #]
-
-       CASE DEFAULT
-          !  #[
-          CALL Print_Usage_ODB_to_AMDdata;
-          print *,"============================================"
-          print *,"unrecognised commandline option: ",trim(current_argument)
-          IF (current_argument(1:1) .ne. '-') THEN
-             print *,"This argument does not start with: -"
-             print *,"Maybe you forgot the - character to indicate that this"
-             print *,"is an option, or maybe you supplied the wrong number"
-             print *,"of items to an option."
-          END IF
-          print *,"============================================"
-          error_flag = error_cmdline_options
-          call program_abort(error_flag,"ODB_to_AMDdata")
-          !  #]
-       END SELECT
-
-       !  #]
-    END DO argloop
-
+        
+        !  #]
+        
+     CASE DEFAULT
+        !  #[
+        CALL Print_Usage_ODB_to_AMDdata;
+        print *,"============================================"
+        print *,"unrecognised commandline option: ",trim(current_argument)
+        IF (current_argument(1:1) .ne. '-') THEN
+           print *,"This argument does not start with: -"
+           print *,"Maybe you forgot the - character to indicate that this"
+           print *,"is an option, or maybe you supplied the wrong number"
+           print *,"of items to an option."
+        END IF
+        print *,"============================================"
+        error_flag = error_cmdline_options
+        call program_abort(error_flag,"ODB_to_AMDdata")
+        !  #]
+     END SELECT
+     
+     !  #]
+  END DO argloop
+  
   print *,"-------------------------------------"
   print *,'ODB_to_AMDdata: assuming ',Num_model_layers,' model layers'
   print *,'ODB_to_AMDdata: assuming ',Num_ecmwf_profiles,' ecmwf profiles'
   print *,'ODB_to_AMDdata: Ref_NWP_Suite_txt  = ', ForceRef_NWP_Suite_txt
   print *,'ODB_to_AMDdata: ForceSystemString  = ', ForceSystemString
+  print *,'ODB_to_AMDdata: ForceResol  = ', ForceResol
+  print *,'ODB_to_AMDdata: ForceTimeStep  = ', ForceTimeStep
   DO input_dsd_counter=1,10 ! max_amd_input_dsds
      print *,'ODB_to_AMDdata: input_dsd_filenames(',input_dsd_counter,&
              ') = '//trim(input_dsd_filenames(input_dsd_counter))
@@ -366,8 +441,8 @@ program ODB_to_AMDdata
 
   ODB_settings%filename="aeolus_auxmet_result"
 
-  print *,'ODB_to_AMDdata: using geolocation and met data from '//trim(ODB_settings%filename)
-  print *,"-------------------------------------"
+  call logmsg(log_info,'ODB_to_AMDdata: using geolocation and met data from ' &
+                       //trim(ODB_settings%filename))
 
   ! Initialize counters
   current_dsr_DS1 = 0
@@ -616,18 +691,14 @@ program ODB_to_AMDdata
      IF (error_flag .ne. no_error) &
           call program_abort(error_flag,"Init_AMD_BRC_DataStructure")
 
-     print *,'ODB_to_AMDdata: initialized AMD(',i,')'
+     !print *,'ODB_to_AMDdata: initialized AMD(',i,')'
 
      ! Initialize all Geoloc_ADS and Met_MDS, for both
      ! off-nadir and nadir, even if they remain unused.
      ! The not used one will just contain missing values.
 
      !if ( i .le. Num_DSR1 ) then
-        call Init_AMD_Geoloc_ADS(AMD(i)%Geoloc_ADS_off_nadir, &
-                                 error_flag)
-        if (error_flag .ne. no_error) &
-           call Program_Abort(error_flag,"Init_AMD_Geoloc_ADS(offnadir)")
-
+        call Init_AMD_Geoloc_ADS(AMD(i)%Geoloc_ADS_off_nadir)
         call Init_AMD_Met_MDS(AMD(i)%Met_MDS_off_nadir, &
                               Num_Model_Layers, error_flag)
         if (error_flag .ne. no_error) &
@@ -635,10 +706,7 @@ program ODB_to_AMDdata
      !end if
 
      !if ( i .le. Num_DSR2 ) then
-        call Init_AMD_Geoloc_ADS(AMD(i)%Geoloc_ADS_nadir, &
-                                 error_flag)
-        if (error_flag .ne. no_error) &
-           call Program_Abort(error_flag,"Init_AMD_Geoloc_ADS(nadir)")
+        call Init_AMD_Geoloc_ADS(AMD(i)%Geoloc_ADS_nadir)
 
         call Init_AMD_Met_MDS(AMD(i)%Met_MDS_nadir, &
                               Num_Model_Layers, error_flag)
@@ -654,8 +722,8 @@ program ODB_to_AMDdata
      !print *,'ODB_to_AMDdata: Processing BRC #',i,' =============='
 
      ! print the result before conversion
-     print *,"Pre-conversion result, profile number ", i
-     call TestPrintAuxiliaryData(profiles(i))
+     !print *,"Pre-conversion result, profile number ", i
+     !call TestPrintAuxiliaryData(profiles(i))
 
      ! Check the OffNadir flag to know whether DS1 or DS2 should be filled
      fill_off_nadir_flag=profiles(i)%OffNadir
@@ -667,27 +735,27 @@ program ODB_to_AMDdata
        dsr_for_filling = current_dsr_DS2
      endif
 
-     write(text_string,'(I5)',err=997)i
-     conversion_message = 'ODB_to_AMDdata: converting profile '//&
-                          trim(text_string)//' to AMD('
-     write(text_string,'(I5)',err=996)dsr_for_filling
-     conversion_message=trim(conversion_message)//trim(text_string)//')%'
-     if(fill_off_nadir_flag)then
-        conversion_message=trim(conversion_message)//'...DS1 (off_nadir)'
-     else
-        conversion_message=trim(conversion_message)//'...DS2 (nadir)'
-     endif
-     print *,trim(conversion_message)
+     !write(text_string,'(I5)',err=997)i
+     !conversion_message = 'ODB_to_AMDdata: converting profile '//&
+     !                     trim(text_string)//' to AMD('
+     !write(text_string,'(I5)',err=996)dsr_for_filling
+     !conversion_message=trim(conversion_message)//trim(text_string)//')%'
+     !if(fill_off_nadir_flag)then
+     !   conversion_message=trim(conversion_message)//'...DS1 (off_nadir)'
+     !else
+     !   conversion_message=trim(conversion_message)//'...DS2 (nadir)'
+     !endif
+     !print *,trim(conversion_message)
 
      ! Transfer from raw profiles to AMD_DataStructure
      call RawProfile_to_AMD_DataStructure(fill_off_nadir_flag,profiles(i),&
                                           AMD(dsr_for_filling),error_flag)
 
      ! Print after conversion has been applied
-     print *,"Post-conversion result:"
-     call Print_AMD_BRC_DataStructure(AMD(dsr_for_filling), error_flag)
-     IF (error_flag .ne. no_error) &
-          & call program_abort(error_flag,"Print_AMD_BRC_DataStructure")
+     !print *,"Post-conversion result:"
+     !call Print_AMD_BRC_DataStructure(AMD(dsr_for_filling), error_flag)
+     !IF (error_flag .ne. no_error) &
+     !     & call program_abort(error_flag,"Print_AMD_BRC_DataStructure")
 
   !  #]
   end do profile_loop ! i
@@ -695,7 +763,7 @@ program ODB_to_AMDdata
   ! Handle Headers
      num_missing_L1B_Obs = num_expected_L1B_obs - num_profiles_L1B_Obs ! current_dsr_DS2 ! TODO: remove placeholder
 
-     print *,'ODB_to_AMDdata: initializing AMD_Headers'
+     call logmsg(log_progress,'ODB_to_AMDdata: initializing AMD_Headers')
 
      ! there is no need to call this routine twice!
      !call InitWriteAMDfileModule(error_flag)
@@ -705,6 +773,7 @@ program ODB_to_AMDdata
      call Handle_AMDHeaders(AMD_Headers, &
 !          AMD(1), &
           error_flag, &
+          Baseline, &
           int(profiles(1)%nlevels,IntAus), &
           int(num_DSR1,IntAl), &
           int(num_DSR2,IntAl), &
@@ -715,17 +784,18 @@ program ODB_to_AMDdata
           ForceDateTimeStart     = ForceDateTimeStart,     &
           ForceDateTimeStop      = ForceDateTimeStop,      &
           ForceRef_NWP_Suite_txt = ForceRef_NWP_Suite_txt, &
+          ForceResol = int(ForceResol, IntAs),    &
+          ForceTimeStep = int(ForceTimeStep, IntAl), &
           ForceSystemString      = ForceSystemString       )
      IF (error_flag .ne. no_error) &
           & call program_abort(error_flag,"Handle_AMDHeaders")
-     print *,'ODB_to_AMDdata: initialized AMD(1) Headers'
+     call logmsg(log_progress,'ODB_to_AMDdata: initialized AMD(1) Headers')
 
   ! Write AMD DataStructure to EE file
 
-  print *,'ODB_to_AMDdata: finished processing BRCs'
-  print *,'=========================================='
+  call logmsg(log_progress,'ODB_to_AMDdata: finished processing BRCs')
 
-  print *,'ODB_to_AMDdata: calling WriteAMDfile'
+  call logmsg(log_progress,'ODB_to_AMDdata: calling WriteAMDfile')
   call WriteAMDfile(Num_DSR, AMD_Headers, AMD, error_flag)
   IF (error_flag .ne. no_error) call program_abort(error_flag,"WriteAMDfile")
 
@@ -739,20 +809,15 @@ program ODB_to_AMDdata
   call DeallocAuxiliaryData(profiles)
   
 
-  ! close the write module 
-  call CloseWriteAMDfileModule(standalone_version=.true.,&
-                              error_flag=error_flag)
-  IF (error_flag .ne. no_error) &
-       call program_abort(error_flag,"CloseWriteAMDfileModule")
-
+  call logmsg(log_progress,"Finished ODB_to_AMDdata")
 
   goto 111
 
-996 print *,"ERROR: could not convert dsr_for_filling ",dsr_for_filling," to a string ..."
-  call program_abort(error_programming,"ODB_to_AMDdata")
+!996 print *,"ERROR: could not convert dsr_for_filling ",dsr_for_filling," to a string ..."
+!  call program_abort(error_programming,"ODB_to_AMDdata")
 
-997 print *,"ERROR: could not convert profile_number i=",i," to a string ..."
-  call program_abort(error_programming,"ODB_to_AMDdata")
+!997 print *,"ERROR: could not convert profile_number i=",i," to a string ..."
+!  call program_abort(error_programming,"ODB_to_AMDdata")
 
 998 print *,"ERROR: could not convert count: "//trim(txt_count)
   print *,"given as commandline argument for option "//trim(current_argument)
@@ -786,6 +851,8 @@ contains
     print *,"                   <yyyy-mm-ddThh:mm:ss.uuuuuu>"
     print *,"   [-ForceRef_NWP_Suite_txt <text_without_spaces> ]"
     print *,"   [-ForceSystemString      <text_without_spaces> ]"
+    print *,"   [-ForceResol <text_without_spaces> ]"
+    print *,"   [-ForceTimeStep <text_without_spaces> ]"
     print *,"   [ [-InputDSDfilename     <text_without_spaces> ] ... ]"
     print *,""
   end subroutine Print_Usage_ODB_to_AMDdata

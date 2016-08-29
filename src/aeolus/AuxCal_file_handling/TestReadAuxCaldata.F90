@@ -6,6 +6,7 @@ program TestReadAuxCaldata
   !
   ! Modifications:
   !     06-Jul-2011  J. de Kloe  Initial version
+  !     27-Feb-2014  J. de Kloe  adapt to changes in DirectBinary module
   !
   !  #]
   !  #[ Modules used
@@ -39,8 +40,7 @@ program TestReadAuxCaldata
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"Init_AuxCal_DataStructure")  
 
-  call InitReadAuxCalfileModule(standalone_version=.true.,&
-                                error_flag=error_flag)
+  call InitReadAuxCalfileModule(error_flag=error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitReadAuxCalfileModule")
 

@@ -1,6 +1,9 @@
-      subroutine mlis0r (n,simulr,proscar,xn,fn,fpn,t,tmin,tmax,d,g,    &
-     &                   amd,amf,imp,io,logic,nap,napmax,x,niter)
+      SUBROUTINE MLIS0R (YDGEOMETRY,                                    &
+     &                   N,SIMULR,PROSCAR,XN,FN,FPN,T,TMIN,TMAX,D,G,    &
+     &                   AMD,AMF,IMP,IO,LOGIC,NAP,NAPMAX,X,NITER)
 !AUTOPROMOTE
+
+      USE GEOMETRY_MOD , ONLY : GEOMETRY
       USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! ----
@@ -29,257 +32,260 @@
 !
       IMPLICIT NONE
 !
-      EXTERNAL :: simulr,proscar
-      INTEGER(KIND=JPIM) :: n
-      INTEGER(KIND=JPIM) :: imp
-      INTEGER(KIND=JPIM) :: io
-      INTEGER(KIND=JPIM) :: logic
-      INTEGER(KIND=JPIM) :: nap
-      INTEGER(KIND=JPIM) :: napmax
+      TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
+      EXTERNAL :: SIMULR,PROSCAR
+      INTEGER(KIND=JPIM) :: N
+      INTEGER(KIND=JPIM) :: IMP
+      INTEGER(KIND=JPIM) :: IO
+      INTEGER(KIND=JPIM) :: LOGIC
+      INTEGER(KIND=JPIM) :: NAP
+      INTEGER(KIND=JPIM) :: NAPMAX
       INTEGER(KIND=JPIM) :: NITER
-      REAL(KIND=JPRB) :: xn(n)
-      REAL(KIND=JPRB) :: fn
-      REAL(KIND=JPRB) :: fpn
-      REAL(KIND=JPRB) :: t
-      REAL(KIND=JPRB) :: tmin
-      REAL(KIND=JPRB) :: tmax
-      REAL(KIND=JPRB) :: d(n)
-      REAL(KIND=JPRB) :: g(n)
-      REAL(KIND=JPRB) :: amd
-      REAL(KIND=JPRB) :: amf
-      REAL(KIND=JPRB) :: x(n)
+      REAL(KIND=JPRB) :: XN(N)
+      REAL(KIND=JPRB) :: FN
+      REAL(KIND=JPRB) :: FPN
+      REAL(KIND=JPRB) :: T
+      REAL(KIND=JPRB) :: TMIN
+      REAL(KIND=JPRB) :: TMAX
+      REAL(KIND=JPRB) :: D(N)
+      REAL(KIND=JPRB) :: G(N)
+      REAL(KIND=JPRB) :: AMD
+      REAL(KIND=JPRB) :: AMF
+      REAL(KIND=JPRB) :: X(N)
 !
 ! --- variables locales
 !
-      INTEGER(KIND=JPIM) :: i,indic,indica,indicd
-      REAL(KIND=JPRB) :: tesf,tesd,tg,fg,fpg,td,ta
-      REAL(KIND=JPRB) :: fa,fpa,d2,f,fp,ffn,fd,fpd
-      REAL(KIND=JPRB) :: z,test,barmin,barmul,barmax,barr
-      REAL(KIND=JPRB) :: gauche,droite,taa
-      REAL(KIND=JPRB) :: ps
+      INTEGER(KIND=JPIM) :: I,INDIC,INDICA,INDICD
+      REAL(KIND=JPRB) :: TESF,TESD,TG,FG,FPG,TD,TA
+      REAL(KIND=JPRB) :: FA,FPA,D2,F,FP,FFN,FD,FPD
+      REAL(KIND=JPRB) :: Z,TEST,BARMIN,BARMUL,BARMAX,BARR
+      REAL(KIND=JPRB) :: GAUCHE,DROITE,TAA
+      REAL(KIND=JPRB) :: PS
 !
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
- 1000 format (/4x,9h mlis0   ,4x,4hfpn=,e10.3,4h d2=,e9.2,              &
-     & 7h  tmin=,e9.2,6h tmax=,e9.2)
- 1001 format (/4x,7h mlis0r,3x,"stop on tmin",8x,                       &
-     &   "step",11x,"functions",5x,"derivatives")
- 1002 format (4x,7h mlis0r,37x,e10.3,2e11.3)
- 1003 format (4x,7h mlis0r,e14.3,2e11.3)
- 1004 format (4x,7h mlis0r,37x,e10.3,7h indic=,i3)
- 1005 format (4x,7h mlis0r,14x,2e18.8,e11.3)
- 1006 format (4x,7h mlis0r,14x,e18.8,12h      indic=,i3)
- 1007 format (/4x,7h mlis0r,10x,"tmin forced to tmax")
- 1008 format (/4x,7h mlis0r,10x,"inconsistent call")
+ 1000 FORMAT (/4X,9H MLIS0   ,4X,4HFPN=,E10.3,4H D2=,E9.2,              &
+     & 7H  TMIN=,E9.2,6H TMAX=,E9.2)
+ 1001 FORMAT (/4X,7H MLIS0R,3X,"stop on tmin",8X,                       &
+     &   "step",11X,"functions",5X,"derivatives")
+ 1002 FORMAT (4X,7H MLIS0R,37X,E10.3,2E11.3)
+ 1003 FORMAT (4X,7H MLIS0R,E14.3,2E11.3)
+ 1004 FORMAT (4X,7H MLIS0R,37X,E10.3,7H INDIC=,I3)
+ 1005 FORMAT (4X,7H MLIS0R,14X,2E18.8,E11.3)
+ 1006 FORMAT (4X,7H MLIS0R,14X,E18.8,12H      INDIC=,I3)
+ 1007 FORMAT (/4X,7H MLIS0R,10X,"tmin forced to tmax")
+ 1008 FORMAT (/4X,7H MLIS0R,10X,"inconsistent call")
       IF (LHOOK) CALL DR_HOOK('MLIS0R',0,ZHOOK_HANDLE)
-      if (n.gt.0 .and. fpn.lt.0. .and. t.gt.0.                          &
-     & .and. tmax.gt.0.0_JPRB .and. amf.gt.0.0_JPRB                     &
-     & .and. amd.gt.amf .and. amd.lt.1.0_JPRB) go to 5
-      logic=6
-      go to 999
-    5 tesf=amf*fpn
-      tesd=amd*fpn
-      barmin=0.01_JPRB
-      barmul=5.0_JPRB
-      barmax=0.3_JPRB
-      barr=barmin
-      td=0.0_JPRB
-      tg=0.0_JPRB
-      fg=fn
-      fpg=fpn
-      ta=0.0_JPRB
-      fa=fn
-      fpa=fpn
-      call proscar (n,d,d,ps)
-      d2=ps
+      ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM)
+      IF (N.GT.0 .AND. FPN.LT.0. .AND. T.GT.0.                          &
+     & .AND. TMAX.GT.0.0_JPRB .AND. AMF.GT.0.0_JPRB                     &
+     & .AND. AMD.GT.AMF .AND. AMD.LT.1.0_JPRB) GO TO 5
+      LOGIC=6
+      GO TO 999
+    5 TESF=AMF*FPN
+      TESD=AMD*FPN
+      BARMIN=0.01_JPRB
+      BARMUL=5.0_JPRB
+      BARMAX=0.3_JPRB
+      BARR=BARMIN
+      TD=0.0_JPRB
+      TG=0.0_JPRB
+      FG=FN
+      FPG=FPN
+      TA=0.0_JPRB
+      FA=FN
+      FPA=FPN
+      CALL PROSCAR (YDDIM,N,D,D,PS)
+      D2=PS
 !
 !               elimination d'un t initial ridiculement petit
 !
-      if (t.gt.tmin) go to 20
-      t=tmin
-      if (t.le.tmax) go to 20
-      if (imp.gt.0) write (io,1007)
-      tmin=tmax
-   20 if (fn+t*fpn.lt.fn+0.9_JPRB*t*fpn) go to 30
-      t=2.*t
-      go to 20
-   30 indica=1
-      logic=0
-      if (t.gt.tmax) then
-          t=tmax
-          logic=1
-      endif
-      if (imp.ge.4) write (io,1000) fpn,d2,tmin,tmax
+      IF (T.GT.TMIN) GO TO 20
+      T=TMIN
+      IF (T.LE.TMAX) GO TO 20
+      IF (IMP.GT.0) WRITE (IO,1007)
+      TMIN=TMAX
+   20 IF (FN+T*FPN.LT.FN+0.9_JPRB*T*FPN) GO TO 30
+      T=2.*T
+      GO TO 20
+   30 INDICA=1
+      LOGIC=0
+      IF (T.GT.TMAX) THEN
+          T=TMAX
+          LOGIC=1
+      ENDIF
+      IF (IMP.GE.4) WRITE (IO,1000) FPN,D2,TMIN,TMAX
 !
 !     --- nouveau x
 !
-      do 50 i=1,n
-          x(i)=xn(i)+t*d(i)
-   50 continue
+      DO 50 I=1,N
+          X(I)=XN(I)+T*D(I)
+   50 CONTINUE
 !
 ! --- boucle
 !
-  100 nap=nap+1
-      if(nap.gt.napmax) then
-          logic=4
-          fn=fg
-          do 120 i=1,n
-              xn(i)=xn(i)+tg*d(i)
-  120     continue
-          go to 999
-      endif
-      indic=4
+  100 NAP=NAP+1
+      IF(NAP.GT.NAPMAX) THEN
+          LOGIC=4
+          FN=FG
+          DO 120 I=1,N
+              XN(I)=XN(I)+TG*D(I)
+  120     CONTINUE
+          GO TO 999
+      ENDIF
+      INDIC=4
 !
 !     --- appel simulateur
 !
-      call simulr(indic,n,x,f,g,niter)
-      if(indic.eq.0) then
+      CALL SIMULR(YDGEOMETRY,INDIC,N,X,F,G,NITER)
+      IF(INDIC.EQ.0) THEN
 !
 !         --- arret demande par l'utilisateur
 !
-          logic=5
-          fn=f
-          do 170 i=1,n
-              xn(i)=x(i)
-  170     continue
-          go to 999
-      endif
-      if(indic.lt.0) then
+          LOGIC=5
+          FN=F
+          DO 170 I=1,N
+              XN(I)=X(I)
+  170     CONTINUE
+          GO TO 999
+      ENDIF
+      IF(INDIC.LT.0) THEN
 !
 !         --- les calculs n'ont pas pu etre effectues par le simulateur
 !
-          td=t
-          indicd=indic
-          logic=0
-          if (imp.ge.4) write (io,1004) t,indic
-          t=tg+0.1_JPRB*(td-tg)
-          go to 905
-      endif
+          TD=T
+          INDICD=INDIC
+          LOGIC=0
+          IF (IMP.GE.4) WRITE (IO,1004) T,INDIC
+          T=TG+0.1_JPRB*(TD-TG)
+          GO TO 905
+      ENDIF
 !
 !     --- les tests elementaires sont faits, on y va
 !
-      call proscar (n,d,g,ps)
-      fp=ps
+      CALL PROSCAR (YDDIM,N,D,G,PS)
+      FP=PS
 !
 !     --- premier test de Wolfe
 !
-      ffn=f-fn
-      if(ffn.gt.t*tesf) then
-          td=t
-          fd=f
-          fpd=fp
-          indicd=indic
-          logic=0
-          if(imp.ge.4) write (io,1002) t,ffn,fp
-          go to 500
-      endif
+      FFN=F-FN
+      IF(FFN.GT.T*TESF) THEN
+          TD=T
+          FD=F
+          FPD=FP
+          INDICD=INDIC
+          LOGIC=0
+          IF(IMP.GE.4) WRITE (IO,1002) T,FFN,FP
+          GO TO 500
+      ENDIF
 !
 !     --- test 1 ok, donc deuxieme test de Wolfe
 !
-      if(imp.ge.4) write (io,1003) t,ffn,fp
-      if(fp.gt.tesd) then
-          logic=0
-          go to 320
-      endif
-      if (logic.eq.0) go to 350
+      IF(IMP.GE.4) WRITE (IO,1003) T,FFN,FP
+      IF(FP.GT.TESD) THEN
+          LOGIC=0
+          GO TO 320
+      ENDIF
+      IF (LOGIC.EQ.0) GO TO 350
 !
 !     --- test 2 ok, donc pas serieux, on sort
 !
-  320 fn=f
-      do 330 i=1,n
-          xn(i)=x(i)
-  330 continue
-      go to 999
+  320 FN=F
+      DO 330 I=1,N
+          XN(I)=X(I)
+  330 CONTINUE
+      GO TO 999
 !
 !
 !
-  350 tg=t
-      fg=f
-      fpg=fp
-      if(td.ne.0.0_JPRB) go to 500
+  350 TG=T
+      FG=F
+      FPG=FP
+      IF(TD.NE.0.0_JPRB) GO TO 500
 !
 !              extrapolation
 !
-      taa=t
-      gauche=(1.0_JPRB+barmin)*t
-      droite=10.0_JPRB*t
-      call ecuber (t,f,fp,ta,fa,fpa,gauche,droite)
-      ta=taa
-      if(t.lt.tmax) go to 900
-      logic=1
-      t=tmax
-      go to 900
+      TAA=T
+      GAUCHE=(1.0_JPRB+BARMIN)*T
+      DROITE=10.0_JPRB*T
+      CALL ECUBER (T,F,FP,TA,FA,FPA,GAUCHE,DROITE)
+      TA=TAA
+      IF(T.LT.TMAX) GO TO 900
+      LOGIC=1
+      T=TMAX
+      GO TO 900
 !
 !              interpolation
 !
-  500 if(indica.le.0) then
-          ta=t
-          t=0.9_JPRB*tg+0.1_JPRB*td
-          go to 900
-      endif
-      test=barr*(td-tg)
-      gauche=tg+test
-      droite=td-test
-      taa=t
-      call ecuber (t,f,fp,ta,fa,fpa,gauche,droite)
-      ta=taa
-      if (t.gt.gauche .and. t.lt.droite) then
-          barr=max(barmin,barr/barmul)
+  500 IF(INDICA.LE.0) THEN
+          TA=T
+          T=0.9_JPRB*TG+0.1_JPRB*TD
+          GO TO 900
+      ENDIF
+      TEST=BARR*(TD-TG)
+      GAUCHE=TG+TEST
+      DROITE=TD-TEST
+      TAA=T
+      CALL ECUBER (T,F,FP,TA,FA,FPA,GAUCHE,DROITE)
+      TA=TAA
+      IF (T.GT.GAUCHE .AND. T.LT.DROITE) THEN
+          BARR=MAX(BARMIN,BARR/BARMUL)
 !         barr=barmin
-        else
-          barr=min(barmul*barr,barmax)
-      endif
+        ELSE
+          BARR=MIN(BARMUL*BARR,BARMAX)
+      ENDIF
 !
 ! --- fin de boucle
 !     - t peut etre bloque sur tmax
 !       (venant de l'extrapolation avec logic=1)
 !
-  900 fa=f
-      fpa=fp
-  905 indica=indic
+  900 FA=F
+      FPA=FP
+  905 INDICA=INDIC
 !
 ! --- faut-il continuer ?
 !
-      if (td.eq.0.0_JPRB) go to 950
-      if (td-tg.lt.tmin) go to 920
+      IF (TD.EQ.0.0_JPRB) GO TO 950
+      IF (TD-TG.LT.TMIN) GO TO 920
 !
 !     --- limite de precision machine (arret de secours) ?
 !
-      do 910 i=1,n
-          z=xn(i)+t*d(i)
-          if (z.ne.xn(i).and.z.ne.x(i)) go to 950
-  910 continue
+      DO 910 I=1,N
+          Z=XN(I)+T*D(I)
+          IF (Z.NE.XN(I).AND.Z.NE.X(I)) GO TO 950
+  910 CONTINUE
 !
 ! --- arret sur dxmin ou de secours
 !
-  920 logic=6
+  920 LOGIC=6
 !
 !     si indicd<0, derniers calculs non faits par simul
 !
-      if (indicd.lt.0) logic=indicd
+      IF (INDICD.LT.0) LOGIC=INDICD
 !
 !     si tg=0, xn = xn_depart,
 !     sinon on prend xn=x_gauche qui fait decroitre f
 !
-      if (tg.eq.0.0_JPRB) go to 940
-      fn=fg
-      do 930 i=1,n
-  930 xn(i)=xn(i)+tg*d(i)
-  940 if (imp.le.0) go to 999
-      write (io,1001)
-      write (io,1005) tg,fg,fpg
-      if (logic.eq.6) write (io,1005) td,fd,fpd
-      if (logic.eq.7) write (io,1006) td,indicd
-      go to 999
+      IF (TG.EQ.0.0_JPRB) GO TO 940
+      FN=FG
+      DO 930 I=1,N
+  930 XN(I)=XN(I)+TG*D(I)
+  940 IF (IMP.LE.0) GO TO 999
+      WRITE (IO,1001)
+      WRITE (IO,1005) TG,FG,FPG
+      IF (LOGIC.EQ.6) WRITE (IO,1005) TD,FD,FPD
+      IF (LOGIC.EQ.7) WRITE (IO,1006) TD,INDICD
+      GO TO 999
 !
 !               recopiage de x et boucle
 !
-  950 do 960 i=1,n
-  960 x(i)=xn(i)+t*d(i)
-      go to 100
-  999 continue
+  950 DO 960 I=1,N
+  960 X(I)=XN(I)+T*D(I)
+      GO TO 100
+  999 CONTINUE
+      END ASSOCIATE
       IF (LHOOK) CALL DR_HOOK('MLIS0R',1,ZHOOK_HANDLE)
-      return
-      endsubroutine mlis0r
+      RETURN
+      ENDSUBROUTINE MLIS0R
 !
 !-----------------------------------------------------------------------
 !

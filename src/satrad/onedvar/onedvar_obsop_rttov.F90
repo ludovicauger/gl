@@ -33,6 +33,7 @@
 !     C. O'Dell    30-Jan-2006   Zenith angle put into extra stuff vector
 !     A. Geer      11-Nov-2007   RTTOV9 compatible
 !     N. Bormann   08-Mar-2011   RTTOV-10
+!     C. Lupu      24-Jan-2013   RTTOV-11
 
 !**** MODULES
     use yomlun       , only: nulout, nulerr      
@@ -50,6 +51,9 @@
                            & npolar_return       , npolar_compute, &
                            & q_mixratio_to_ppmv
     use rttov_types  , only: rttov_coefs         , &
+                           & rttov_options_scatt , &
+                           & rttov_emissivity    , &
+                           & rttov_scatt_coef    , &
                            & rttov_scatt_coef    , &
                            & profile_type        , &
                            & profile_cloud_type  , &
@@ -72,6 +76,7 @@
     real    (kind=jprb), intent   (out), dimension (kproma)          :: pcfrac  
    
 !* RTTOV/RTTOVSCATT   
+    type (rttov_options_scatt)       :: opts_scatt    
     type (profile_type)              :: profiles_d     (kproma)
     type (profile_cloud_type)        :: cld_profiles_d (kproma)
     type (radiance_type)             :: radiance_d             
@@ -89,8 +94,7 @@
     real (Kind=jprb), target :: cp__rain (kflevg,kproma)
     real (Kind=jprb), target :: cp__sp   (kflevg,kproma)
    
-    real    (kind=jprb) :: emissivity_d  (nchannels)     
-    real    (kind=jprb) :: emissivity_out  (nchannels)
+    type (rttov_emissivity) :: emissivity_d  (nchannels)      
     integer (kind=jpim) :: frequencies   (nchannels) 
     type(rttov_chanprof):: chanprof      (nchannels)
     logical             :: calcemiss     (nchannels)
@@ -121,8 +125,8 @@
     scatt_coef_pointer => coef_scatt (ksat)   
 
 !* Set index arrays
-    emissivity_d (1:nchannels) = 0.0_jprb
-    calcemiss (1:nchannels)    = emissivity_d (1:nchannels) < 0.01_JPRB
+    emissivity_d (1:nchannels)%emis_in = 0.0_jprb
+    calcemiss (1:nchannels)    = emissivity_d (1:nchannels)%emis_in < 0.01_JPRB
 
     call rttov_scatt_setupindex ( kproma, &  ! in  
       & k1d_y,       & ! in 
@@ -151,7 +155,7 @@
     enddo
 
 ! Allocate radiance results arrays
-    call rttov_alloc_rad ( erroralloc, nchannels, radiance_d, kflevg, iallocate)
+    call rttov_alloc_rad ( erroralloc, nchannels, radiance_d, kflevg-1, iallocate)
     if ( erroralloc /= errorstatus_success ) then
       call ABOR1('ONEDVAR_OBSOP_RTTOV: memory allocation failed')
     endif 
@@ -205,6 +209,7 @@
 !* RTTOVSCATT
     call rttov_scatt ( &
       & errorstatus,          & ! out 
+      & opts_scatt,           & ! in
       & kflevg,               & ! in
       & chanprof,             & ! in
       & frequencies,          & ! in
@@ -214,9 +219,7 @@
       & scatt_coef_pointer,   & ! in
       & calcemiss,            & ! in
       & emissivity_d,         & ! in
-      & emissivity_out,       & ! out
-      & radiance_d,           & ! inout
-      & pcfrac )                ! out (forward model diagnostic only)
+      & radiance_d)             ! inout
 
     if (errorstatus == errorstatus_fatal) then
        write (nulerr,*) 'ONEDVAR_OBSOP_RTTOV: rttov_scatt error '
@@ -230,7 +233,7 @@
     end do    
 
 ! De-allocate radiance results arrays 
-    call rttov_alloc_rad ( erroralloc, nchannels, radiance_d, kflevg, ideallocate)
+    call rttov_alloc_rad ( erroralloc, nchannels, radiance_d, kflevg-1, ideallocate)
     if ( erroralloc /= errorstatus_success ) then
       call ABOR1('ONEDVAR_OBSOP_RTTOV: memory deallocation failed')
     endif 

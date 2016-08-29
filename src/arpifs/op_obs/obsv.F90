@@ -1,4 +1,4 @@
-SUBROUTINE OBSV(CDOBJOB)
+SUBROUTINE OBSV(YDGEOMETRY,YDVARBC,CDOBJOB)
 !----------------------------------------------------------------------------
 !**** *OBSV* - VERTICAL PART OF THE OBSERVATION OPERATORS.
 !**
@@ -24,37 +24,47 @@ SUBROUTINE OBSV(CDOBJOB)
 !     -------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      R. El Kathib  :  28-Aug-2009 Optimization.
+!      K. Yessad (July 2014): Move some variables.
+!      A. Geer       27 Jul 2015 More OOPS cleaning: VARBC
+!      A. Geer        12-Oct-2015 Encapsulate sets in an object
 !----------------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIMO  , ONLY : NACTIM, NOBTOT
 USE YOMLUN   , ONLY : NULOUT   
-USE YOMCT0   , ONLY : LECMWF, NCONF, LCANARI, LSCREEN, LOBSC1, LOBSREF, NPRINTLEV 
+USE YOMMP0   , ONLY : NPRINTLEV 
+USE YOMCT0   , ONLY : LECMWF, NCONF, LCANARI, LSCREEN, LOBSC1, LOBSREF
 USE YOMCOSJO , ONLY : LTC
 USE YOMECTAB , ONLY : YECVAR, NTSLTOB, NTSLTOBOFF
-USE YOMOBSET , ONLY : NSETOT
 USE YOMVAR   , ONLY : NSIM4D, NDIAG, NSIM4DL
 USE GOM_MOD  , ONLY : GOM, GOM_PRINT_RMS
+USE VARBC_CLASS, ONLY : CLASS_VARBC
+USE OBSOP_SETS, ONLY : CLASS_OBSOP_SETS, GENERATE_SETS, NUMBER_OF_SETS, &
+  OBSOP_SETS_FINAL
+
+!----------------------------------------------------------------------------
+
 IMPLICIT NONE
 
 #include "user_clock.h"
 
-#include "castor.intfb.h"
 #include "comtc.intfb.h"
-#include "ecset.intfb.h"
 #include "taskob.intfb.h"
 
+TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
+TYPE(CLASS_VARBC), INTENT(INOUT) :: YDVARBC
 CHARACTER(LEN=2)  ,INTENT(IN)    :: CDOBJOB 
+
 INTEGER(KIND=JPIM) :: IOBTOT,IOFFTOT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+TYPE(CLASS_OBSOP_SETS)  :: YOBSET
 
-!*    ------------------------------------------------------------------
-!*    0. SET UP TO 0. THE LOCAL ARRAY CONTAINING THE COST FUNCTION
-!*       FOR EACH SEPARATE TASK AND SOME ADDITONAL POINTERS
-!        ---------------------------------------------------------
-
+!----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('OBSV',0,ZHOOK_HANDLE)
+!----------------------------------------------------------------------------
+
 WRITE(NULOUT,*) ' START JO COMPUTATIONS   config=',CDOBJOB
 
 CALL GSTATS(40,0)
@@ -66,16 +76,16 @@ CALL GSTATS(40,0)
 !*      1.1. COMPUTATION OF THE OBSERVATION SETS
 
 IF(LCANARI)THEN
-  CALL CASTOR
+  CALL GENERATE_SETS(YOBSET,-1,NOBTOT,0)
 ELSEIF(LOBSC1.OR.((NCONF == 131).AND.(LOBSREF))) THEN
-  CALL ECSET(-1,NOBTOT,0)
+  CALL GENERATE_SETS(YOBSET,-1,NOBTOT,0)
 ELSE
   IOBTOT = NTSLTOB(YECVAR%NTSLOTNO)
   IOFFTOT = NTSLTOBOFF(YECVAR%NTSLOTNO)
-  CALL ECSET(YECVAR%NTSLOTNO,IOBTOT,IOFFTOT)
+  CALL GENERATE_SETS(YOBSET,YECVAR%NTSLOTNO,IOBTOT,IOFFTOT)
 ENDIF
 
-WRITE(NULOUT,*) ' Total number of observation sets: ',NSETOT
+WRITE(NULOUT,*) ' Total number of observation sets: ',NUMBER_OF_SETS(YOBSET)
 
 !*      1.2. MULTITASKED PROCESSING OF THE DIFFERENT SETS OF OBSERVATIONS
 
@@ -83,7 +93,9 @@ WRITE(NULOUT,*) ' Total number of observation sets: ',NSETOT
 !       THIS IS DONE BACKWARDS, BECAUSE IN THAT WAY TOVS WILL BE DONE FIRST
 !       AND THE RELATIVELY INEXPENSIVE SCAT WILL BE DONE LAST
 
-CALL TASKOB(CDOBJOB)
+CALL TASKOB(YDGEOMETRY,YOBSET,YDVARBC,CDOBJOB)
+
+CALL OBSOP_SETS_FINAL(YOBSET)
 
 CALL GSTATS(40,1)
 
@@ -114,8 +126,8 @@ ENDIF
 !!mf  IF(MOD(NSIM4D,10).EQ.0) WRITE(NULERR,*) ' OBSV TIMING: '
 !!mf &         ,MYPROC,ZTIME,(NOOPOT(J),J=1,10)
 
-IF((NCONF/100 == 1 .OR. LSCREEN) .AND. NDIAG /= 0 .AND. &
-   & (NSIM4D == 0 .OR. NSIM4D == NSIM4DL) ) THEN  
+IF((NCONF/100 == 1 .OR. LSCREEN) .AND. NDIAG /= 0 .AND. (&
+   & NSIM4D == 0 .OR. NSIM4D == NSIM4DL) ) THEN  
   IF(LECMWF.OR.NPRINTLEV/= 0) THEN
 
     WRITE(NULOUT,*) '------------------------------------------------------'

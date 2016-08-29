@@ -52,7 +52,7 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & RTICE    ,RTICECU  ,&
  & RTWAT_RTICE_R      ,RTWAT_RTICECU_R  ,&
  & RKOOP1   ,RKOOP2
-USE YOECLDP  , ONLY : NSSOPT 
+USE YOECLDP  , ONLY : YRECLDP
 
 IMPLICIT NONE
 
@@ -75,6 +75,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('QSUPERSATCLIP',0,ZHOOK_HANDLE)
+ASSOCIATE(NSSOPT=>YRECLDP%NSSOPT)
 DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
 
@@ -101,5 +102,6 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('QSUPERSATCLIP',1,ZHOOK_HANDLE)
 END SUBROUTINE QSUPERSATCLIP

@@ -1,4 +1,4 @@
-      subroutine ystblr (store,ybar,sbar,n,j)
+      SUBROUTINE YSTBLR (STORE,YBAR,SBAR,N,J)
 !----
 !
 !     This subroutine should store (if store = .true.) or restore
@@ -18,13 +18,13 @@
 !
       IMPLICIT NONE
 !
-      LOGICAL :: store
-      INTEGER(KIND=JPIM) :: n
-      INTEGER(KIND=JPIM) :: j
-      REAL(KIND=JPRB) :: ybar(n)
-      REAL(KIND=JPRB) :: sbar(n)
+      LOGICAL :: STORE
+      INTEGER(KIND=JPIM) :: N
+      INTEGER(KIND=JPIM) :: J
+      REAL(KIND=JPRB) :: YBAR(N)
+      REAL(KIND=JPRB) :: SBAR(N)
 !
 !RJ: does not feel right
       CALL ABOR1("where I in ystblr? zRJ") !RJ-debug
-      return
-      endsubroutine ystblr
+      RETURN
+      ENDSUBROUTINE YSTBLR

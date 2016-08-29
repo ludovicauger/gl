@@ -1,4 +1,0 @@
-SUBROUTINE INIFAOUT
-! Obsolete; to be removed
-END SUBROUTINE INIFAOUT
-

@@ -1,5 +1,6 @@
-subroutine mwave_obsop (kobs, klev, kmaxchannels, &  ! in    : dimensions       
-                      & yd_mwave_phys_fw, yd_mwave_rad)  ! in/out: 2d/3d fields, FW/TL
+SUBROUTINE MWAVE_OBSOP (ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, & 
+                      & KOBS, KLEV, KMAXCHANNELS, &  ! in    : dimensions       
+                      & yd_mwave_phys_fw, yd_mwave_rad, YDGP5, YDVARBC)  ! in/out: 2d/3d fields, FW/TL
 
 !**** Observation operator for 
 !     4D-Var in clouds/precipitation for microwave radiances 
@@ -39,70 +40,85 @@ subroutine mwave_obsop (kobs, klev, kmaxchannels, &  ! in    : dimensions
 !     02-Jun-2011    Alan Geer  Runs in obs space (HOP) rather than model (CALLPAR)
 !     13-Dec-2012    Alan Geer  Use mass mixing ratio; remove snow rescaling
 !     01-Feb-2013    F. Baordo obs over land passive + store rttov emis out
+!     10-Feb-2014    Alan Geer  Optional M. Kazumori azimuth scheme
+!     01-Nov-2012    Alan Geer  Compute weighting function peak for EnKF localisation
+!     28-Jul-2015    Alan Geer  Pre-OOPS cleaning: main VarBC work moved to hop
 
 !**** MODULES      
 
 !* KIND     
-use parkind1,   only: jpim, jprb
-use yomhook ,   only: lhook, dr_hook
+USE PARKIND1,   ONLY: JPIM, JPRB
+USE YOMHOOK ,   ONLY: LHOOK, DR_HOOK
 
 !* IFS
-use yommwave,   only: mwave_phys_type, mwave_rad_type, mwave_id, &
-                    & mwave_negative_q, nica_number, &
-                    & mwave_land, mwave_ocean, mwave_coast, mwave_contaminated,&
-                    & mwave_serious, ldmwave_land
-use parmwave,   only: rmissing_angle, imwave_cfrac, rmostly_ocean, rmostly_land
-use yomcst  ,   only: rg
-use yomct0  ,   only: lifstraj
-use yomsats,    only: msensor_windsat
-use yomancs,    only: rmdi
-use yomvar,     only: lvarbc, lrepro4dvar
-use varbc_eval, only: varbc_bias, varbc_hist
-use varbc_pred, only: jpmxnpred, varbc_pred_rad
-use yomcoctp,   only: nssmi
+USE YOMMWAVE,   ONLY: MWAVE_PHYS_TYPE, MWAVE_RAD_TYPE, MWAVE_ID, &
+                    & MWAVE_NEGATIVE_Q, NICA_NUMBER, &
+                    & MWAVE_LAND, MWAVE_OCEAN, MWAVE_COAST, MWAVE_CONTAMINATED,&
+                    & MWAVE_SERIOUS, LDREVISED_AZIMUTH
+USE PARMWAVE,   ONLY: RMISSING_ANGLE, IMWAVE_CFRAC, RMOSTLY_OCEAN, RMOSTLY_LAND
+USE YOMCST  ,   ONLY: RG
+USE YOMCT0  ,   ONLY: LIFSTRAJ
+USE YOMANCS,    ONLY: RMDI
+USE YOMVAR,     ONLY: LVARBC, LREPRO4DVAR
+USE YOMCOCTP,   ONLY: NSSMI
+USE VARBC_PRED, ONLY: TYPE_VARBC_PRED
+USE VARBC_CLASS, ONLY : CLASS_VARBC
+USE ODB_INTERFACE, ONLY: AVIEW
+USE GOM_PLUS, ONLY: TYPE_GOM_PLUS
 
-implicit none
+IMPLICIT NONE
           
 !* Common variables
-integer (kind=jpim), intent    (in)    :: kobs, klev, kmaxchannels
-type (mwave_phys_type), intent (inout) :: yd_mwave_phys_fw (kobs)
-type (mwave_rad_type) , intent (inout) :: yd_mwave_rad     (kobs)
+TYPE(AVIEW), INTENT(INOUT)             :: ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU 
+INTEGER (KIND=JPIM), INTENT    (IN)    :: KOBS, KLEV, KMAXCHANNELS
+TYPE (MWAVE_PHYS_TYPE), INTENT (INOUT) :: YD_MWAVE_PHYS_FW (KOBS)
+TYPE (MWAVE_RAD_TYPE) , INTENT (INOUT) :: YD_MWAVE_RAD     (KOBS)
+TYPE(TYPE_GOM_PLUS), INTENT(IN) :: YDGP5 
+TYPE(CLASS_VARBC), INTENT(IN) :: YDVARBC 
 
 !* OTHER
-integer (kind=jpim) :: iprof, inproc, inrt, i, inchan, ich, jsat, jduplicate, irt
-integer (kind=jpim) :: iduplicate
-integer (kind=jpim), dimension (kobs) :: jprof, jrt
+INTEGER (KIND=JPIM) :: IPROF, INPROC, INRT, I, INCHAN, ICH, JSAT, JDUPLICATE, IRT
+INTEGER (KIND=JPIM) :: IDUPLICATE
+INTEGER (KIND=JPIM), DIMENSION (KOBS) :: JPROF, JRT
 
-real    (kind=jprb), dimension (kobs,klev+1) :: zphys_ph_fw
-real    (kind=jprb), dimension (kobs,klev)   :: zphys_rain_fw, zphys_snow_fw, zphys_crain_fw, zphys_csnow_fw
-real    (kind=jprb), dimension (kobs,klev)   :: zphys_cwc_fw, zphys_cic_fw, zphys_cc_fw
-real    (kind=jprb), dimension (kobs,klev)   :: zphys_p_fw, zphys_t_fw, zphys_z_fw, zphys_q_fw
-real    (kind=jprb), dimension (kobs)        :: zphys_u10_fw, zphys_v10_fw , zphys_t2m_fw , zphys_q2m_fw
-real    (kind=jprb), dimension (kobs)        :: zphys_lsm, zphys_sim, zphys_tsfc_fw, zphys_lat, zphys_elevation
-real    (kind=jprb), dimension (kobs)        :: zrad_zen, zrad_azi
+REAL    (KIND=JPRB), DIMENSION (KOBS,KLEV+1) :: ZPHYS_PH_FW
+REAL    (KIND=JPRB), DIMENSION (KOBS,KLEV)   :: ZPHYS_RAIN_FW, ZPHYS_SNOW_FW, ZPHYS_CRAIN_FW, ZPHYS_CSNOW_FW
+REAL    (KIND=JPRB), DIMENSION (KOBS,KLEV)   :: ZPHYS_CWC_FW, ZPHYS_CIC_FW, ZPHYS_CC_FW
+REAL    (KIND=JPRB), DIMENSION (KOBS,KLEV)   :: ZPHYS_P_FW, ZPHYS_T_FW, ZPHYS_Z_FW, ZPHYS_Q_FW
+REAL    (KIND=JPRB), DIMENSION (KOBS)        :: ZPHYS_U10_FW, ZPHYS_V10_FW , ZPHYS_T2M_FW , ZPHYS_Q2M_FW
+REAL    (KIND=JPRB), DIMENSION (KOBS)        :: ZPHYS_LSM, ZPHYS_SIM, ZPHYS_TSFC_FW, ZPHYS_LAT, ZPHYS_ELEVATION
+REAL    (KIND=JPRB), DIMENSION (KOBS)        :: ZRAD_ZEN, ZRAD_AZI
 
-real    (kind=jprb), dimension (kobs,kmaxchannels) :: zrad_tb_fw
-real    (kind=jprb), dimension (kobs,kmaxchannels) :: zrad_tb_clr
-real    (kind=jprb), dimension (kobs,kmaxchannels) :: zrad_ee_fw
-real    (kind=jprb), dimension (kobs,kmaxchannels) :: zrad_ee_out
-real    (kind=jprb), dimension (kobs,kmaxchannels) :: zrad_bias
+REAL    (KIND=JPRB), DIMENSION (KOBS,KMAXCHANNELS) :: ZRAD_TB_FW
+REAL    (KIND=JPRB), DIMENSION (KOBS,KMAXCHANNELS) :: ZRAD_TB_CLR
+REAL    (KIND=JPRB), DIMENSION (KOBS,KMAXCHANNELS) :: ZRAD_EE_FW
+REAL    (KIND=JPRB), DIMENSION (KOBS,KMAXCHANNELS) :: ZRAD_EE_OUT
+REAL    (KIND=JPRB), DIMENSION (KOBS,KMAXCHANNELS) :: ZRAD_TAUSFC_CLR
+REAL    (KIND=JPRB), DIMENSION (KOBS,KMAXCHANNELS) :: ZRAD_BIAS
 
-real    (kind=jprb), dimension (kobs)              :: zcfrac_fw
+REAL    (KIND=JPRB), DIMENSION (KOBS)              :: ZCFRAC_FW
 
 ! Varbc stuff
-integer (kind=jpim), dimension (kobs)              :: icount
-real    (kind=jprb), dimension (kobs)              :: znv, zsolzenang, zsolhour
-integer (kind=jpim), dimension (kobs,kmaxchannels) :: ixvarbc
-real    (kind=jprb), dimension (kobs,kmaxchannels) :: zomf
-real    (kind=jprb), dimension (0:jpmxnpred,kobs)  :: zxpred
-integer (kind=jpim)                                :: iscanpos(1)
-real    (kind=jprb)                                :: zzeang(1), znvang(1)
+INTEGER (KIND=JPIM), DIMENSION (KOBS)              :: ICOUNT
+REAL    (KIND=JPRB), DIMENSION (KOBS)              :: ZNV, ZLON, ZLAT
+INTEGER (KIND=JPIM), DIMENSION (KOBS)              :: IOBTIME, IOBDATE
+INTEGER (KIND=JPIM), DIMENSION (KOBS,KMAXCHANNELS) :: IXVARBC
+REAL    (KIND=JPRB), DIMENSION (0:YDVARBC%MXNPRED,KOBS)  :: ZXPRED
+REAL    (KIND=JPRB), POINTER :: ZBODYPRED(:,:,:)=>NULL()
+INTEGER (KIND=JPIM)                                :: ISCANPOS(1)
+REAL    (KIND=JPRB)                                :: ZZEANG(1), ZNVANG(1)
+TYPE(TYPE_VARBC_PRED) :: YEXTRA_PRED
 
-logical :: llprocess
-logical :: llrtsim
+LOGICAL :: LLPROCESS
+LOGICAL :: LLRTSIM
+
+INTEGER (KIND=JPIM), DIMENSION (KMAXCHANNELS) :: ICHANID
+INTEGER (KIND=JPIM), DIMENSION (KMAXCHANNELS,2) :: IPEAKL
+REAL    (KIND=JPRB), DIMENSION (KMAXCHANNELS,2) :: ZPEAKP
+REAL    (KIND=JPRB), DIMENSION (KOBS,KMAXCHANNELS,KLEV+1) :: ZTAU
 
 ! adjustment variables
-real (kind=jprb) :: zhook_handle
+REAL (KIND=JPRB) :: ZHOOK_HANDLE
     
 !* INTERFACES
 !#include "mwave_obsop_rttov.intfb.h"
@@ -111,280 +127,269 @@ real (kind=jprb) :: zhook_handle
 #include "mwave_flux_to_mmr.intfb.h"
 #include "hsatang.intfb.h"
 #include "mwave_obsop_traj.intfb.h"
+#include "jacobian_peak.intfb.h"
 
-if (lhook) call dr_hook ('MWAVE_OBSOP',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK ('MWAVE_OBSOP',0,ZHOOK_HANDLE)
+
+ICHANID(:) = 0 ! AJGDB Gotcha k__chanid in jacobian_peak.F90 does nothing more than reject channels!
 
 ! Assume only one sensor per call
-jsat = yd_mwave_rad (1) % isat 
-inchan = mwave_id (jsat) % nchannels 
+JSAT = YD_MWAVE_RAD (1) % ISAT 
+INCHAN = MWAVE_ID (JSAT) % NCHANNELS 
 
 ! Preparations
-do i = 1, kobs
+DO I = 1, KOBS
 
   !* Re-check land-sea contamination (resolution dependent) and for negative q after screening
-  if (ldmwave_land) then
+  IF ( MWAVE_ID(JSAT) % OBS_OVER_LAND) THEN
   
-    ! obs over land active for passive monitoring 
-    if ( (yd_mwave_phys_fw (i) % lsm > rmostly_ocean) .AND. ( btest(yd_mwave_rad (i) % screen(1), mwave_ocean) ) ) then
-      yd_mwave_rad (i) % screen(:) = ibset (yd_mwave_rad (i) % screen(:), mwave_coast)
-    endif
+    WHERE ( ( YD_MWAVE_PHYS_FW (I) % LSM > RMOSTLY_OCEAN ) .AND. ( BTEST(YD_MWAVE_RAD (I) % SCREEN(:), MWAVE_OCEAN) ) ) &
+      & YD_MWAVE_RAD (I) % SCREEN(:) = IBSET (YD_MWAVE_RAD (I) % SCREEN(:), MWAVE_COAST)
 
-    if ( (yd_mwave_phys_fw (i) % lsm <= rmostly_land) .AND. ( btest(yd_mwave_rad (i) % screen(1), mwave_land) ) ) then
-      yd_mwave_rad (i) % screen(:) = ibset (yd_mwave_rad (i) % screen(:), mwave_coast)
-    endif
+
+    WHERE ( ( YD_MWAVE_PHYS_FW (I) % LSM <= RMOSTLY_LAND ) .AND. ( BTEST(YD_MWAVE_RAD (I) % SCREEN(:), MWAVE_LAND) ) ) &
+      & YD_MWAVE_RAD (I) % SCREEN(:) = IBSET (YD_MWAVE_RAD (I) % SCREEN(:), MWAVE_COAST)
   
-  else
+  ELSE
 
     ! obs over land not active - "mwave_coast" applies to both coast and land surfaces and means the data are rejected
-    if (yd_mwave_phys_fw (i) % lsm > rmostly_ocean) &
-        & yd_mwave_rad (i) % screen(:) = ibset (yd_mwave_rad (i) % screen(:), mwave_coast)
+    IF (YD_MWAVE_PHYS_FW (I) % LSM > RMOSTLY_OCEAN) &
+        & YD_MWAVE_RAD (I) % SCREEN(:) = IBSET (YD_MWAVE_RAD (I) % SCREEN(:), MWAVE_COAST)
 
-  endif
+  ENDIF
 
-  if (any (yd_mwave_phys_fw (i) % q (1:klev) < 0.0_JPRB)) &
-    & yd_mwave_rad (i) % screen(:) = ibset (yd_mwave_rad (i) % screen(:), mwave_negative_q)
+  IF (ANY (YD_MWAVE_PHYS_FW (I) % Q (1:KLEV) < 0.0_JPRB)) &
+    & YD_MWAVE_RAD (I) % SCREEN(:) = IBSET (YD_MWAVE_RAD (I) % SCREEN(:), MWAVE_NEGATIVE_Q)
 
   !* Calculate condensate paths 
-  call mwave_diags ( &
-   & klev,                       &  ! in  : dimensions   
+  CALL MWAVE_DIAGS ( &
+   & KLEV,                       &  ! in  : dimensions   
    & jsat,            &  ! in : satellite ID (for mwave) 
    & yd_mwave_phys_fw (i),       &  ! in: 2d/3d fields, FW
    & yd_mwave_rad (i) % diag)       ! inout: diagnostics array
 
   !* Calculate cloud / precip fraction
-  call mwave_cpfrac ( &
-   & klev,                       &  ! in  : dimensions   
+  CALL MWAVE_CPFRAC ( &
+   & KLEV,                       &  ! in  : dimensions   
    & jsat,                       &  ! in : satellite ID (for mwave) 
    & yd_mwave_phys_fw (i),       &  ! in: 2d/3d fields, FW
    & yd_mwave_rad (i) % diag (imwave_cfrac)) ! out: cloud / precip fraction
       
   !* Get zenith (if not already known) and nadir viewing angles
-  iscanpos = yd_mwave_rad (i) % scanpos
-  call hsatang( 1, 1, 0, mwave_id(jsat) % satseries, nssmi, &
-    & mwave_id(jsat) % satgrp, znvang, zzeang, iscanpos)
-  if ( yd_mwave_rad (i) % zenith == rmissing_angle ) then 
-    yd_mwave_rad (i) % zenith = zzeang(1) ! Not in ODB for SSM/I, SSMIS, AMSR-E
-  endif
-  yd_mwave_rad (i) % nvang = znvang(1)
+  ISCANPOS = YD_MWAVE_RAD (I) % SCANPOS
+  CALL HSATANG(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, & 
+             &  1, 1, 0, MWAVE_ID(JSAT) % SATSERIES, NSSMI, &
+    & MWAVE_ID(JSAT) % SATGRP, ZNVANG, ZZEANG, ISCANPOS)
+  IF ( YD_MWAVE_RAD (I) % ZENITH == RMISSING_ANGLE ) THEN 
+    YD_MWAVE_RAD (I) % ZENITH = ZZEANG(1) ! Not in ODB for SSM/I, SSMIS, AMSR-E
+  ENDIF
+  YD_MWAVE_RAD (I) % NVANG = ZNVANG(1)
 
-enddo
+ENDDO
 
-inproc = 0
-inrt   = 0
+INPROC = 0
+INRT   = 0
 
-do i = 1, kobs
+DO I = 1, KOBS
 
   !* Process any profile with at least one channel with no serious errors
-  llprocess = .false.
-  do ich = 1, inchan
-    if ( .not. mwave_serious(yd_mwave_rad (i) % screen(ich)) ) then 
-      llprocess = .true.
-      exit
-    endif
-  enddo
-  if (llprocess) then 
+  LLPROCESS = .FALSE.
+  DO ICH = 1, INCHAN
+    IF ( .NOT. MWAVE_SERIOUS(YD_MWAVE_RAD (I) % SCREEN(ICH)) ) THEN 
+      LLPROCESS = .TRUE.
+      EXIT
+    ENDIF
+  ENDDO
+  IF (LLPROCESS) THEN 
 
-    inproc = inproc + 1
-    jprof (inproc) = i
+    INPROC = INPROC + 1
+    JPROF (INPROC) = I
     
     ! avoid simulating the same grid point more than once, if we don't need to
-    llrtsim = .true.
-    do jduplicate = 1, inproc-1  
-      iduplicate = jprof(jduplicate)     
+    LLRTSIM = .TRUE.
+    DO JDUPLICATE = 1, INPROC-1  
+      IDUPLICATE = JPROF(JDUPLICATE)     
 
-      if (     (yd_mwave_rad (iduplicate) % jrof == yd_mwave_rad (i) % jrof) &
-        & .and. (yd_mwave_rad (iduplicate) % proc == yd_mwave_rad (i) % proc) ) then
-        if( (.not. lrepro4dvar) .and. (mwave_id(jsat) % lgridpoint  .or. &
-          &  abs(zrad_zen(jrt(jduplicate)) - yd_mwave_rad (i) % zenith) < 0.2_JPRB) ) then
+      IF (     (YD_MWAVE_RAD (IDUPLICATE) % JROF == YD_MWAVE_RAD (I) % JROF) &
+        & .AND. (YD_MWAVE_RAD (IDUPLICATE) % PROC == YD_MWAVE_RAD (I) % PROC) ) THEN
+        IF( (.NOT. LREPRO4DVAR) .AND. (MWAVE_ID(JSAT) % LGRIDPOINT  .OR. &
+          &  ABS(ZRAD_ZEN(JRT(JDUPLICATE)) - YD_MWAVE_RAD (I) % ZENITH) < 0.2_JPRB) ) THEN
 
-          llrtsim = .false. 
-          exit
+          LLRTSIM = .FALSE. 
+          EXIT
 
-        endif
-      endif
-    enddo                          
-    if(llrtsim) then
+        ENDIF
+      ENDIF
+    ENDDO                          
+    IF(LLRTSIM) THEN
   
-      inrt = inrt + 1
-      jrt(inproc) = inrt
+      INRT = INRT + 1
+      JRT(INPROC) = INRT
 
-      zphys_p_fw    (inrt,1:klev)   = yd_mwave_phys_fw (i) % p   (1:klev)
-      zphys_ph_fw   (inrt,1:klev+1) = yd_mwave_phys_fw (i) % ph  (1:klev+1)
-      zphys_t_fw    (inrt,1:klev)   = yd_mwave_phys_fw (i) % t   (1:klev) 
-      zphys_z_fw    (inrt,1:klev)   = yd_mwave_phys_fw (i) % z   (1:klev) 
-      zphys_q_fw    (inrt,1:klev)   = yd_mwave_phys_fw (i) % q   (1:klev) 
+      ZPHYS_P_FW    (INRT,1:KLEV)   = YD_MWAVE_PHYS_FW (I) % P   (1:KLEV)
+      ZPHYS_PH_FW   (INRT,1:KLEV+1) = YD_MWAVE_PHYS_FW (I) % PH  (1:KLEV+1)
+      ZPHYS_T_FW    (INRT,1:KLEV)   = YD_MWAVE_PHYS_FW (I) % T   (1:KLEV) 
+      ZPHYS_Z_FW    (INRT,1:KLEV)   = YD_MWAVE_PHYS_FW (I) % Z   (1:KLEV) 
+      ZPHYS_Q_FW    (INRT,1:KLEV)   = YD_MWAVE_PHYS_FW (I) % Q   (1:KLEV) 
 
-      zphys_cwc_fw  (inrt,1:klev)   = yd_mwave_phys_fw (i) % cwc (1:klev) 
-      zphys_cic_fw  (inrt,1:klev)   = yd_mwave_phys_fw (i) % cic (1:klev) 
-      zphys_cc_fw   (inrt,1:klev)   = yd_mwave_phys_fw (i) % cc  (1:klev)
+      ZPHYS_CWC_FW  (INRT,1:KLEV)   = YD_MWAVE_PHYS_FW (I) % CWC (1:KLEV) 
+      ZPHYS_CIC_FW  (INRT,1:KLEV)   = YD_MWAVE_PHYS_FW (I) % CIC (1:KLEV) 
+      ZPHYS_CC_FW   (INRT,1:KLEV)   = YD_MWAVE_PHYS_FW (I) % CC  (1:KLEV)
 
       ! Convert to kg/kg - no fluxes in RTTOV-SCATT now
-      call mwave_flux_to_mmr(klev, jsat, ldrain=.true., pflux_fw=yd_mwave_phys_fw(i) % rfl, &
-        & pcont_fw=zphys_rain_fw  (inrt,1:klev), ppres_fw=yd_mwave_phys_fw(i) % p, &
-        & ptemp_fw=yd_mwave_phys_fw(i) % t )
+      CALL MWAVE_FLUX_TO_MMR(KLEV, JSAT, LDRAIN=.TRUE., PFLUX_FW=YD_MWAVE_PHYS_FW(I) % RFL, &
+        & PCONT_FW=ZPHYS_RAIN_FW  (INRT,1:KLEV), PPRES_FW=YD_MWAVE_PHYS_FW(I) % P, &
+        & PTEMP_FW=YD_MWAVE_PHYS_FW(I) % T )
 
-      call mwave_flux_to_mmr(klev, jsat, ldrain=.true., pflux_fw=yd_mwave_phys_fw(i) % crfl, &
-        & pcont_fw=zphys_crain_fw (inrt,1:klev), ppres_fw=yd_mwave_phys_fw(i) % p, &
-        & ptemp_fw=yd_mwave_phys_fw(i) % t )
+      CALL MWAVE_FLUX_TO_MMR(KLEV, JSAT, LDRAIN=.TRUE., PFLUX_FW=YD_MWAVE_PHYS_FW(I) % CRFL, &
+        & PCONT_FW=ZPHYS_CRAIN_FW (INRT,1:KLEV), PPRES_FW=YD_MWAVE_PHYS_FW(I) % P, &
+        & PTEMP_FW=YD_MWAVE_PHYS_FW(I) % T )
 
-      call mwave_flux_to_mmr(klev, jsat, ldrain=.false., pflux_fw=yd_mwave_phys_fw(i) % sfl, &
-        & pcont_fw=zphys_snow_fw (inrt,1:klev),  ppres_fw=yd_mwave_phys_fw(i) % p, &
-        & ptemp_fw=yd_mwave_phys_fw(i) % t )
+      CALL MWAVE_FLUX_TO_MMR(KLEV, JSAT, LDRAIN=.FALSE., PFLUX_FW=YD_MWAVE_PHYS_FW(I) % SFL, &
+        & PCONT_FW=ZPHYS_SNOW_FW (INRT,1:KLEV),  PPRES_FW=YD_MWAVE_PHYS_FW(I) % P, &
+        & PTEMP_FW=YD_MWAVE_PHYS_FW(I) % T )
 
-      call mwave_flux_to_mmr(klev, jsat, ldrain=.false., pflux_fw=yd_mwave_phys_fw(i) % csfl, &
-        & pcont_fw=zphys_csnow_fw (inrt,1:klev), ppres_fw=yd_mwave_phys_fw(i) % p, & 
-        & ptemp_fw=yd_mwave_phys_fw(i) % t )
+      CALL MWAVE_FLUX_TO_MMR(KLEV, JSAT, LDRAIN=.FALSE., PFLUX_FW=YD_MWAVE_PHYS_FW(I) % CSFL, &
+        & PCONT_FW=ZPHYS_CSNOW_FW (INRT,1:KLEV), PPRES_FW=YD_MWAVE_PHYS_FW(I) % P, & 
+        & PTEMP_FW=YD_MWAVE_PHYS_FW(I) % T )
 
-      zphys_t2m_fw  (inrt) = yd_mwave_phys_fw (i) % t2m
-      zphys_q2m_fw  (inrt) = yd_mwave_phys_fw (i) % q2m
-      zphys_u10_fw  (inrt) = yd_mwave_phys_fw (i) % u10
-      zphys_v10_fw  (inrt) = yd_mwave_phys_fw (i) % v10
-      zphys_tsfc_fw (inrt) = yd_mwave_phys_fw (i) % tsk 
+      ZPHYS_T2M_FW  (INRT) = YD_MWAVE_PHYS_FW (I) % T2M
+      ZPHYS_Q2M_FW  (INRT) = YD_MWAVE_PHYS_FW (I) % Q2M
+      ZPHYS_U10_FW  (INRT) = YD_MWAVE_PHYS_FW (I) % U10
+      ZPHYS_V10_FW  (INRT) = YD_MWAVE_PHYS_FW (I) % V10
+      ZPHYS_TSFC_FW (INRT) = YD_MWAVE_PHYS_FW (I) % TSK 
 
-      zphys_lsm     (inrt) = yd_mwave_phys_fw (i) % lsm
-      zphys_sim     (inrt) = yd_mwave_phys_fw (i) % sim
-      zphys_elevation (inrt) = yd_mwave_phys_fw (i) % orog / rg ! convert to metres
+      ZPHYS_LSM     (INRT) = YD_MWAVE_PHYS_FW (I) % LSM
+      ZPHYS_SIM     (INRT) = YD_MWAVE_PHYS_FW (I) % SIM
+      ZPHYS_ELEVATION (INRT) = YD_MWAVE_PHYS_FW (I) % OROG / RG ! convert to metres
 
-      zcfrac_fw (inrt) = yd_mwave_rad (i) % diag (imwave_cfrac)
-      zrad_zen  (inrt) = yd_mwave_rad (i) % zenith
-      zphys_lat (inrt) = yd_mwave_rad (i) % lat 
+      ZCFRAC_FW (INRT) = YD_MWAVE_RAD (I) % DIAG (IMWAVE_CFRAC)
+      ZRAD_ZEN  (INRT) = YD_MWAVE_RAD (I) % ZENITH
+      ZPHYS_LAT (INRT) = YD_MWAVE_RAD (I) % LAT 
 
-      if ( yd_mwave_rad (i) % azimuth /= rmissing_angle .and. &
-      &  mwave_id(jsat) % sensid == msensor_windsat ) then 
-        ! Windsat requires azimuth angle for emissivity calculation
-        zrad_azi (inrt) = yd_mwave_rad (i) % azimuth
-      else
+      IF ( YD_MWAVE_RAD (I) % AZIMUTH /= RMISSING_ANGLE .AND. LDREVISED_AZIMUTH) THEN 
+        ZRAD_AZI (INRT) = YD_MWAVE_RAD (I) % AZIMUTH
+      ELSE
         ! Set azimuth angle to RMDI to trigger FASTEM-2 behaviour, i.e.
         ! no azimuth dependence.
-        zrad_azi (inrt) = rmdi 
-      endif
+        ZRAD_AZI (INRT) = RMDI 
+      ENDIF
 
-      zrad_ee_fw (inrt,1:inchan) = yd_mwave_rad (i) % emis_rtin (1:inchan)
+      ZRAD_EE_FW (INRT,1:INCHAN) = YD_MWAVE_RAD (I) % EMIS_RTIN (1:INCHAN)
 
-    else
+    ELSE
 
       ! This observation will not be explicitly simulated but will
       ! use R/T output from another observation at same grid point
-      jrt(inproc) = jrt(jduplicate)
+      JRT(INPROC) = JRT(JDUPLICATE)
 
       ! But watch out for big variations in emissivity (e.g. at land/sea/ice boundaries)
-      do ich = 1, inchan
-        if (abs(zrad_ee_fw (jrt(inproc),ich) - yd_mwave_rad (i) % emis_rtin (ich)) > 0.05_JPRB) &
-          & yd_mwave_rad (i) % screen (ich) = ibset (yd_mwave_rad (i) % screen (ich), mwave_contaminated)
-      enddo
+      DO ICH = 1, INCHAN
+        IF (ABS(ZRAD_EE_FW (JRT(INPROC),ICH) - YD_MWAVE_RAD (I) % EMIS_RTIN (ICH)) > 0.05_JPRB) &
+          & YD_MWAVE_RAD (I) % SCREEN (ICH) = IBSET (YD_MWAVE_RAD (I) % SCREEN (ICH), MWAVE_CONTAMINATED)
+      ENDDO
 
-    endif
-  endif
-enddo                          
+    ENDIF
+  ENDIF
+ENDDO                          
 
-if (inrt > 0) then
+IF (INRT > 0) THEN
 
   !* RTTOV-SCATT
-  call mwave_obsop_rttov (klev, inrt,   &  ! in: levels, profiles
-    &  inchan                           , &  ! in: channels
-    &  jsat                             , &  ! in: satellite/sensor index
-    &  nica_number                    , &  ! in: number of independent columns (normally 1 => no ICA)
-    &  zphys_p_fw    (1:inrt,:)       , &  ! in: pressure
-    &  zphys_ph_fw   (1:inrt,:)       , &  ! in: pressure half levels
-    &  zphys_t_fw    (1:inrt,:)       , &  ! in: temperature
-    &  zphys_q_fw    (1:inrt,:)       , &  ! in: spec. humidity
-    &  zphys_rain_fw  (1:inrt,:)       , &  ! in: rain mmr
-    &  zphys_snow_fw  (1:inrt,:)       , &  ! in: snow mmr
-    &  zphys_crain_fw (1:inrt,:)       , &  ! in: rain mmr (covnective)
-    &  zphys_csnow_fw (1:inrt,:)       , &  ! in: snow mmr (convective)
-    &  zphys_cwc_fw  (1:inrt,:)       , &  ! in: cloud water content 
-    &  zphys_cic_fw  (1:inrt,:)       , &  ! in: cloud ice content 
-    &  zphys_cc_fw   (1:inrt,:)       , &  ! in: cloud coverage    
-    &  zphys_t2m_fw  (1:inrt)         , &  ! in: 2m-temperature
-    &  zphys_q2m_fw  (1:inrt)         , &  ! in: 2m-spec. humdity                            
-    &  zphys_u10_fw  (1:inrt)         , &  ! in: 10m-u windspeed
-    &  zphys_v10_fw  (1:inrt)         , &  ! in: 10m-v windspeed
-    &  zphys_tsfc_fw (1:inrt)         , &  ! in: skin temperature
-    &  zcfrac_fw     (1:inrt)         , &  ! in: cloud frac 
-    &  zphys_lsm     (1:inrt)         , &  ! in: land fraction
-    &  zphys_lat     (1:inrt)         , &  ! in: latitude (degrees)
-    &  zphys_elevation (1:inrt)       , &  ! in: surface elevation (m)
-    &  zrad_zen      (1:inrt)         , &  ! in: satellite zenith angle
-    &  zrad_azi      (1:inrt)         , &  ! in: satellite azimuth angle
-    &  zrad_ee_fw    (1:inrt,1:inchan), &  ! inout: emissivity
-    &  zrad_ee_out   (1:inrt,1:inchan), &  ! rttov emis out
-    &  zrad_tb_fw    (1:inrt,1:inchan), &  ! out: TB's
-    &  zrad_tb_clr   (1:inrt,1:inchan))    ! out: TB's assuming clear sky (forward only)
+  CALL MWAVE_OBSOP_RTTOV (KLEV, INRT,   &  ! in: levels, profiles
+    &  INCHAN                           , &  ! in: channels
+    &  JSAT                             , &  ! in: satellite/sensor index
+    &  NICA_NUMBER                    , &  ! in: number of independent columns (normally 1 => no ICA)
+    &  LDREVISED_AZIMUTH              , &  ! in: new RWD ocean emis scheme
+    &  ZPHYS_P_FW    (1:INRT,:)       , &  ! in: pressure
+    &  ZPHYS_PH_FW   (1:INRT,:)       , &  ! in: pressure half levels
+    &  ZPHYS_T_FW    (1:INRT,:)       , &  ! in: temperature
+    &  ZPHYS_Q_FW    (1:INRT,:)       , &  ! in: spec. humidity
+    &  ZPHYS_RAIN_FW  (1:INRT,:)       , &  ! in: rain mmr
+    &  ZPHYS_SNOW_FW  (1:INRT,:)       , &  ! in: snow mmr
+    &  ZPHYS_CRAIN_FW (1:INRT,:)       , &  ! in: rain mmr (covnective)
+    &  ZPHYS_CSNOW_FW (1:INRT,:)       , &  ! in: snow mmr (convective)
+    &  ZPHYS_CWC_FW  (1:INRT,:)       , &  ! in: cloud water content 
+    &  ZPHYS_CIC_FW  (1:INRT,:)       , &  ! in: cloud ice content 
+    &  ZPHYS_CC_FW   (1:INRT,:)       , &  ! in: cloud coverage    
+    &  ZPHYS_T2M_FW  (1:INRT)         , &  ! in: 2m-temperature
+    &  ZPHYS_Q2M_FW  (1:INRT)         , &  ! in: 2m-spec. humdity                            
+    &  ZPHYS_U10_FW  (1:INRT)         , &  ! in: 10m-u windspeed
+    &  ZPHYS_V10_FW  (1:INRT)         , &  ! in: 10m-v windspeed
+    &  ZPHYS_TSFC_FW (1:INRT)         , &  ! in: skin temperature
+    &  ZCFRAC_FW     (1:INRT)         , &  ! in: cloud frac 
+    &  ZPHYS_LSM     (1:INRT)         , &  ! in: land fraction
+    &  ZPHYS_LAT     (1:INRT)         , &  ! in: latitude (degrees)
+    &  ZPHYS_ELEVATION (1:INRT)       , &  ! in: surface elevation (m)
+    &  ZRAD_ZEN      (1:INRT)         , &  ! in: satellite zenith angle
+    &  ZRAD_AZI      (1:INRT)         , &  ! in: satellite azimuth angle
+    &  ZRAD_EE_FW    (1:INRT,1:INCHAN), &  ! inout: emissivity
+    &  ZRAD_EE_OUT   (1:INRT,1:INCHAN), &  ! out: rttov emis out
+    &  ZRAD_TAUSFC_CLR (1:INRT,1:INCHAN), & ! out: rttov trasmittance from surface (clear column)
+    &  ZRAD_TB_FW      (1:INRT,1:INCHAN), &  ! out: TB's
+    &  ZRAD_TB_CLR     (1:INRT,1:INCHAN), &  ! out: TB's assuming clear sky (forward only)
+    &  ZTAU          (1:INRT,1:INCHAN,:))  ! out: space-to-level transmittances
 
   !* Restore to kproma-array                     
-  do iprof = 1, inproc
-    i = jprof (iprof)
-    irt = jrt   (iprof) 
+  DO IPROF = 1, INPROC
+    I = JPROF (IPROF)
+    IRT = JRT   (IPROF) 
 
-    yd_mwave_rad (i) % fw    (1:inchan) = zrad_tb_fw (irt,1:inchan)
-    yd_mwave_rad (i) % clr   (1:inchan) = zrad_tb_clr(irt,1:inchan)
-    yd_mwave_rad (i) % emis_rtin (1:inchan) = zrad_ee_fw (irt,1:inchan)
-    yd_mwave_rad (i) % emis_rtout (1:inchan) = zrad_ee_out (irt,1:inchan)
+    YD_MWAVE_RAD (I) % FW         (1:INCHAN) = ZRAD_TB_FW      (IRT,1:INCHAN)
+    YD_MWAVE_RAD (I) % CLR        (1:INCHAN) = ZRAD_TB_CLR     (IRT,1:INCHAN)
+    YD_MWAVE_RAD (I) % EMIS_RTIN  (1:INCHAN) = ZRAD_EE_FW      (IRT,1:INCHAN)
+    YD_MWAVE_RAD (I) % EMIS_RTOUT (1:INCHAN) = ZRAD_EE_OUT     (IRT,1:INCHAN)
+    YD_MWAVE_RAD (I) % TAUSFC_CLR (1:INCHAN) = ZRAD_TAUSFC_CLR (IRT,1:INCHAN) 
 
-  enddo
+    ! Compute "jacobian" (really weighting function) peak and half-width for EnKF localisation    
+    CALL JACOBIAN_PEAK( MWAVE_ID(JSAT) % SENSID, INCHAN, ICHANID(1:INCHAN), KLEV+1, &
+      & ZTAU(IRT,1:INCHAN,:), ZPHYS_PH_FW(IRT,:), ZPEAKP(1:INCHAN,:), &
+      & IPEAKL(1:INCHAN,:))        
 
-endif
+    YD_MWAVE_RAD (I) % JACOBIAN_PEAK  (1:INCHAN) = ZPEAKP (1:INCHAN,1)
+    YD_MWAVE_RAD (I) % JACOBIAN_HPEAK (1:INCHAN) = ZPEAKP (1:INCHAN,2)
+
+  ENDDO
+
+ENDIF
    
-! Perform VarBC bias correction
-if (lvarbc .and. lifstraj) then
+! Preview the VarBC bias correction
+IF (LVARBC .AND. LIFSTRAJ) THEN
 
-  zomf(:,:) = rmdi
+  CALL YEXTRA_PRED%SETUP(YDGP5%NDLEN,(/YEXTRA_PRED%NVANG/))
+
+  ZXPRED(:,:) = RMDI
+  IXVARBC(:,:)=0.0_JPRB
 
   ! Fill arrays for varbc
-  do i = 1, kobs
+  DO I = 1, KOBS
+    ICOUNT(I)            = INCHAN
+    IXVARBC(I,1:INCHAN)  = YD_MWAVE_RAD (I) % VARBC_IX (1:INCHAN)
+    YEXTRA_PRED%VALUE(I,1) = YD_MWAVE_RAD (I) % NVANG
+    ZLON(I)    = YD_MWAVE_RAD (I) % LON
+    ZLAT(I)    = YD_MWAVE_RAD (I) % LAT
+    IOBTIME(I) = YD_MWAVE_RAD (I) % OBTIME 
+    IOBDATE(I) = YD_MWAVE_RAD (I) % OBDATE 
+  ENDDO
 
-    icount(i)            = inchan
-    ixvarbc(i,1:inchan)  = yd_mwave_rad (i) % varbc_ix (1:inchan)
-    znv(i)               = yd_mwave_rad (i) % nvang
-    zsolzenang(i)        = RMDI ! not needed for all-sky yet
-    zsolhour(i)          = mod( yd_mwave_rad (i) % obtime / 10000 &
-                       & + mod( yd_mwave_rad (i) % obtime / 100, 100) / 60.0_jprb &
-                       & + yd_mwave_rad (i) % lon / 15.0_jprb + 24.0_jprb, 24.0_jprb) 
-    zphys_p_fw(i,1:klev) = yd_mwave_phys_fw (i) % p (1:klev) ! ugly to copy but F90 leaves no choice?
-    zphys_z_fw(i,1:klev) = yd_mwave_phys_fw (i) % z (1:klev)
-    zphys_q_fw(i,1:klev) = yd_mwave_phys_fw (i) % q (1:klev)
-    zphys_lsm(i)         = yd_mwave_phys_fw (i) % lsm
-    zphys_sim(i)         = yd_mwave_phys_fw (i) % sim
-    zphys_tsfc_fw(i)     = yd_mwave_phys_fw (i) % tsk
-    zphys_u10_fw(i)      = yd_mwave_phys_fw (i) % u10
-    zphys_v10_fw(i)      = yd_mwave_phys_fw (i) % v10
-
-    do ich = 1, inchan
-      if (.not. mwave_serious(yd_mwave_rad (i) % screen (ich)) ) then
-        ! departure before bias correction for VarBC histogram
-        zomf(i,ich) = yd_mwave_rad (i) % obs (ich) - yd_mwave_rad (i) % fw (ich)
-      endif
-    enddo
-
-  enddo
-
-  ! VarBC predictor computations  
-  call varbc_pred_rad (kobs, kobs, maxval(icount), icount, ixvarbc(:,1:maxval(icount)), &
-   & zphys_p_fw, zphys_z_fw, zphys_q_fw, zphys_lsm, &
-   & zphys_sim, zphys_tsfc_fw, zphys_u10_fw, zphys_v10_fw, &
-   & znv, zsolzenang, zsolhour, &
-   & klev, jpmxnpred, zxpred, ldstats=.true.)
+  CALL YDVARBC%PREDICTORS(YDGP5, IOBDATE, IOBTIME, ZLAT, ZLON, ZXPRED, YEXTRA_PRED, LD_MWAVE=.TRUE.)
 
   ! VarBC bias computation 
-  call varbc_bias (ixvarbc(:,1:maxval(icount)), maxval(icount), icount, kobs, kobs, &
-   & jpmxnpred, zxpred, zrad_bias(:,1:maxval(icount)))
+  CALL YDVARBC%BIAS (IXVARBC(:,1:MAXVAL(ICOUNT)), MAXVAL(ICOUNT), ICOUNT, KOBS, &
+   & ZXPRED, ZRAD_BIAS(:,1:MAXVAL(ICOUNT)), ZBODYPRED)
 
-  ! Acumulate FG departure histograms
-  call varbc_hist (ixvarbc(:,1:maxval(icount)), maxval(icount), icount, kobs, kobs, &
-   & zomf(:,1:maxval(icount)))
-
-else
-  zrad_bias(:,:) = RMDI
-endif
+ELSE
+  ZRAD_BIAS(:,:) = RMDI
+ENDIF
 
 ! Store bias
-do i = 1, kobs     
-  yd_mwave_rad (i) % bias (1:inchan) = zrad_bias (i,1:inchan)
-    enddo
+DO I = 1, KOBS     
+  YD_MWAVE_RAD (I) % BIAS (1:INCHAN) = ZRAD_BIAS (I,1:INCHAN)
+ENDDO
 
 ! Setup observation errors, perform further QC, and get diagnostics
-if (lifstraj) call mwave_obsop_traj(kobs, klev, kmaxchannels, yd_mwave_rad)
+IF (LIFSTRAJ) CALL MWAVE_OBSOP_TRAJ(KOBS, KLEV, KMAXCHANNELS, YD_MWAVE_RAD)
 
-if (lhook) call dr_hook ('MWAVE_OBSOP',1,zhook_handle) 
+IF (LHOOK) CALL DR_HOOK ('MWAVE_OBSOP',1,ZHOOK_HANDLE) 
 
-end subroutine mwave_obsop
+END SUBROUTINE MWAVE_OBSOP

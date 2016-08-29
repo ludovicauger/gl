@@ -65,8 +65,7 @@ SUBROUTINE ACMIXLENTM ( KIDIA,KFDIA,KLON,KLEV,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMPHY0  , ONLY : ALMAV    ,SENSL    ,VKARMN   ,EDD, BEDIFV       ,&
- & XMAXLM, XMINLM, USURID
+USE YOMPHY0  , ONLY : YRPHY0
 USE YOMCST   , ONLY : RG       
 
 !-----------------------------------------------------------------------
@@ -98,6 +97,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACMIXLENTM',0,ZHOOK_HANDLE)
+ASSOCIATE(VKARMN=>YRPHY0%VKARMN, XMAXLM=>YRPHY0%XMAXLM, EDD=>YRPHY0%EDD, &
+ & ALMAV=>YRPHY0%ALMAV, XMINLM=>YRPHY0%XMINLM, BEDIFV=>YRPHY0%BEDIFV, &
+ & USURID=>YRPHY0%USURID, SENSL=>YRPHY0%SENSL)
 !-----------------------------------------------------------------------
 
 PLMU(:,:)=0.0_JPRB
@@ -143,5 +145,6 @@ DO JLEV=1,KLEV-1
 ENDDO
 
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACMIXLENTM',1,ZHOOK_HANDLE)
 END SUBROUTINE ACMIXLENTM

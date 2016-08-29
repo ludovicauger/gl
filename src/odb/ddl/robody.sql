@@ -3,14 +3,17 @@
 //
 //   Last updated:  08/04/2010 A. Fouilloux Remove tcwv_fg
 //
+// Yannick: hardcoded 3 in obs_diags_*
 
-READONLY;
+UPDATED;
 
 SET $tslot = -1;
 SET $kset = 0;
 
-CREATE VIEW robody AS   
-  SELECT entryno, varno,               // r/o
+CREATE VIEW robody AS
+  SELECT seqno  READONLY,              // r/o; MUST BECOME FIRST
+         entryno READONLY,
+         varno,
          datum_anflag UPDATED,                           // possibly updated
          datum_event1@body UPDATED, datum_status@body UPDATED, // possibly updated
          an_depar UPDATED, fg_depar UPDATED,       // possibly updated
@@ -20,23 +23,34 @@ CREATE VIEW robody AS
          qc_a UPDATED,                    // possibly updated
          qc_l UPDATED,                    // possibly updated
          qc_pge UPDATED,                    // possibly updated
-
          obs_diags_1@update[1:$NMXUPD] UPDATED,
          obs_diags_2@update[1:$NMXUPD] UPDATED,
-
-         obsvalue,                     // r/o
-         final_obs_error,              // r/o
+         obs_diags_3@update[1:$NMXUPD] UPDATED,
+         obsvalue,
+         final_obs_error UPDATED,    // r/o
          fg_error UPDATED,           // r/o
          fc_sens_obs UPDATED,      // r/o
          repres_error UPDATED,           // r/o
          obs_corr_ev[1:$NUMEV],          // r/o
          obs_corr_mask@errstat,          // r/o
          an_sens_obs UPDATED,            // r/o
-         vertco_reference_1, vertco_reference_2,              // r/o
-         varbc_ix,                     // r/o
-         biascorr,                     // r/o
+         vertco_reference_1,
+         vertco_reference_2,
+         varbc_ix READONLY,                     // r/o
+         biascorr,
+         datum_event2,
+         datum_status,                 // possibly updated
+         datum_blacklist,              // possibly updated
+         datum_rdbflag,                // possibly updated
+         vertco_type,                  // possibly updated
+         obs_error,                    // possibly updated
+         pers_error,                   // possibly updated
+         biascorr_fg,                     // possibly updated
+         jacobian_peak              UPDATED, // MDB_JACOBIAN_PEAK
+         jacobian_hpeak             UPDATED, // MDB_JACOBIAN_HPEAK
   FROM   timeslot_index, index, hdr, body, update[1:$NMXUPD], errstat
   WHERE	 (($tslot == -1 AND timeslot@timeslot_index > 0) OR
 (timeslot@timeslot_index == $tslot))
     AND  kset = $kset
+   ORDERBY seqno
 ;

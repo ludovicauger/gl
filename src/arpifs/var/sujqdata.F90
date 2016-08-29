@@ -1,4 +1,4 @@
-SUBROUTINE SUJQDATA(klev,ksmax,pcovt,pcovv,pcovd,k3d,pcov3)
+SUBROUTINE SUJQDATA(KLEV,KSMAX,PCOVT,PCOVV,PCOVD,K3D,PCOV3)
 
 !     Purpose:
 !     --------
@@ -8,31 +8,31 @@ SUBROUTINE SUJQDATA(klev,ksmax,pcovt,pcovv,pcovd,k3d,pcov3)
 !     Author.
 !     -------
 !       Y. Tremolet
+!       Original 11-May-2004
 
 !     Modifications.
 !     --------------
-!       Original 11-May-2004
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 ! ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT, NULERR, RESERVE_LUN, FREE_LUN
 USE YOMMODERR, ONLY : ALPHAQ_Q,ALPHAQ_O
-USE YOMMP0   , ONLY : MYPROC
-USE YOMCT0   , ONLY : NPROC
+USE YOMMP0   , ONLY : NPROC, MYPROC
 
 IMPLICIT NONE
-INTEGER(KIND=JPIM), INTENT(IN) :: klev,ksmax,k3d
-REAL(KIND=JPRB), INTENT(OUT) :: pcovt(klev+1,klev+1,0:ksmax)
-REAL(KIND=JPRB), INTENT(OUT) :: pcovv(klev,klev,0:ksmax)
-REAL(KIND=JPRB), INTENT(OUT) :: pcovd(klev,klev,0:ksmax)
-REAL(KIND=JPRB), INTENT(OUT) :: pcov3(klev,klev,0:ksmax,k3d)
+INTEGER(KIND=JPIM), INTENT(IN) :: KLEV,KSMAX,K3D
+REAL(KIND=JPRB), INTENT(OUT) :: PCOVT(KLEV+1,KLEV+1,0:KSMAX)
+REAL(KIND=JPRB), INTENT(OUT) :: PCOVV(KLEV,KLEV,0:KSMAX)
+REAL(KIND=JPRB), INTENT(OUT) :: PCOVD(KLEV,KLEV,0:KSMAX)
+REAL(KIND=JPRB), INTENT(OUT) :: PCOV3(KLEV,KLEV,0:KSMAX,K3D)
 
-CHARACTER(LEN=3)  :: clvar
-CHARACTER(LEN=10) :: clid
-CHARACTER(LEN=72) :: clcom
-CHARACTER(LEN=32) :: clfile
-INTEGER(KIND=JPIM) :: ioproc,i3d
+CHARACTER(LEN=3)  :: CLVAR
+CHARACTER(LEN=10) :: CLID
+CHARACTER(LEN=72) :: CLCOM
+CHARACTER(LEN=32) :: CLFILE
+INTEGER(KIND=JPIM) :: IOPROC,I3D
 INTEGER(KIND=JPIM) :: IULTMP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -45,62 +45,62 @@ IF (LHOOK) CALL DR_HOOK('SUJQDATA',0,ZHOOK_HANDLE)
 
 ! Read data on ioproc
 ! -------------------
-clfile='moderr.cov'
+CLFILE='moderr.cov'
 WRITE(NULOUT,*)'Reading covariances from file ',clfile
-ioproc=1
+IOPROC=1
 CALL GSTATS(1798,0)
-IF (MYPROC==ioproc) THEN
+IF (MYPROC==IOPROC) THEN
   IULTMP = RESERVE_LUN()
-  OPEN(IULTMP,file=clfile,form='unformatted')
+  OPEN(IULTMP,FILE=CLFILE,FORM='unformatted')
 
 ! File header
 ! -----------
-  READ(IULTMP)clid
-  READ(IULTMP)clcom
+  READ(IULTMP)CLID
+  READ(IULTMP)CLCOM
 
   WRITE(NULOUT,*)'ID=',clid
   WRITE(NULOUT,*)'Comment=',clcom
 
 ! Read covariance T-ps
 ! ---------------------
-  READ(IULTMP)clvar
+  READ(IULTMP)CLVAR
   WRITE(NULOUT,*)'Reading vertical ',clvar,' total covariances'
-  IF (clvar/="TPS") CALL ABOR1('SUJQDATA: Error TPS')
-  CALL READCOVAR(IULTMP,klev+1,ksmax,pcovt)
+  IF (CLVAR/="TPS") CALL ABOR1('SUJQDATA: Error TPS')
+  CALL READCOVAR(IULTMP,KLEV+1,KSMAX,PCOVT)
 
 ! Read covariance Vor
 ! -------------------
-  READ(IULTMP)clvar
+  READ(IULTMP)CLVAR
   WRITE(NULOUT,*)'Reading vertical ',clvar,' total covariances'
-  IF (clvar/="VOR") CALL ABOR1('SUJQDATA: Error VOR')
-  CALL READCOVAR(IULTMP,klev,ksmax,pcovv)
+  IF (CLVAR/="VOR") CALL ABOR1('SUJQDATA: Error VOR')
+  CALL READCOVAR(IULTMP,KLEV,KSMAX,PCOVV)
 
 ! Read covariance Div
 ! -------------------
-  READ(IULTMP)clvar
+  READ(IULTMP)CLVAR
   WRITE(NULOUT,*)'Reading vertical ',clvar,' total covariances'
-  IF (clvar/="DIV") CALL ABOR1('SUJQDATA: Error DIV')
-  CALL READCOVAR(IULTMP,klev,ksmax,pcovd)
+  IF (CLVAR/="DIV") CALL ABOR1('SUJQDATA: Error DIV')
+  CALL READCOVAR(IULTMP,KLEV,KSMAX,PCOVD)
 
 ! Read covariance Hum
 ! -------------------
-  i3d=0
+  I3D=0
   IF (ALPHAQ_Q>0.0_JPRB) THEN
-    i3d=i3d+1
-    READ(IULTMP)clvar
+    I3D=I3D+1
+    READ(IULTMP)CLVAR
     WRITE(NULOUT,*)'Reading vertical ',clvar,' total covariances'
-    IF (clvar/="HUM") CALL ABOR1('SUJQDATA: Error HUM')
-    CALL READCOVAR(IULTMP,klev,ksmax,pcov3(:,:,:,i3d))
+    IF (CLVAR/="HUM") CALL ABOR1('SUJQDATA: Error HUM')
+    CALL READCOVAR(IULTMP,KLEV,KSMAX,PCOV3(:,:,:,I3D))
   ENDIF
 
 ! Read covariance Ozn
 ! -------------------
   IF (ALPHAQ_O>0.0_JPRB) THEN
-    i3d=i3d+1
-    READ(IULTMP)clvar
+    I3D=I3D+1
+    READ(IULTMP)CLVAR
     WRITE(NULOUT,*)'Reading vertical ',clvar,' total covariances'
-    IF (clvar/="OZN") CALL ABOR1('SUJQDATA: Error OZN')
-    CALL READCOVAR(IULTMP,klev,ksmax,pcov3(:,:,:,i3d))
+    IF (CLVAR/="OZN") CALL ABOR1('SUJQDATA: Error OZN')
+    CALL READCOVAR(IULTMP,KLEV,KSMAX,PCOV3(:,:,:,I3D))
   ENDIF
 
   CLOSE(IULTMP)
@@ -111,57 +111,57 @@ CALL GSTATS(1798,1)
 ! Broadcast data on all PEs
 ! -------------------------
 IF (NPROC>1) THEN
-  CALL BCASTCOV(klev,ksmax,PCOVT,PCOVV,PCOVD,k3d,PCOV3,ioproc)
+  CALL BCASTCOV(KLEV,KSMAX,PCOVT,PCOVV,PCOVD,K3D,PCOV3,IOPROC)
 ENDIF
 
 !mf  Security : force covariances for vor/div at n=0 to n=1 values
-pcovv(:,:,0)=pcovv(:,:,1)
-pcovd(:,:,0)=pcovd(:,:,1)
+PCOVV(:,:,0)=PCOVV(:,:,1)
+PCOVD(:,:,0)=PCOVD(:,:,1)
 
 IF (LHOOK) CALL DR_HOOK('SUJQDATA',1,ZHOOK_HANDLE)
 ! ------------------------------------------------------------------
 CONTAINS
 ! ------------------------------------------------------------------
-SUBROUTINE READCOVAR(kuin,klev,ksmax,pcov)
+SUBROUTINE READCOVAR(KUIN,KLEV,KSMAX,PCOV)
 
 IMPLICIT NONE
-INTEGER(KIND=JPIM), INTENT(IN) :: kuin,klev,ksmax
-REAL(KIND=JPRB), INTENT(OUT) :: pcov(klev,klev,0:ksmax)
+INTEGER(KIND=JPIM), INTENT(IN) :: KUIN,KLEV,KSMAX
+REAL(KIND=JPRB), INTENT(OUT) :: PCOV(KLEV,KLEV,0:KSMAX)
 
-INTEGER(KIND=JPIM) :: jn,ii,ip,ilev,ismax
-REAL(KIND=JPRB) :: zzz(klev,klev)
+INTEGER(KIND=JPIM) :: JN,II,IP,ILEV,ISMAX
+REAL(KIND=JPRB) :: ZZZ(KLEV,KLEV)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('SUJQDATA:READCOVAR',0,ZHOOK_HANDLE)
 
 ! Read dimensions
-READ(kuin)ilev,ismax
-IF (ilev/=klev) CALL ABOR1('SUJQDATA:READCOVAR: Error levels')
-IF (ismax<ksmax) CALL ABOR1('SUJQDATA:READCOVAR: Error resolution')
+READ(KUIN)ILEV,ISMAX
+IF (ILEV/=KLEV) CALL ABOR1('SUJQDATA:READCOVAR: Error levels')
+IF (ISMAX<KSMAX) CALL ABOR1('SUJQDATA:READCOVAR: Error resolution')
 
 ! Read covariances up to wavenumber KSMAX.
-DO jn=0,ksmax
-  READ(kuin)ii
-  IF (ii/=jn) THEN
+DO JN=0,KSMAX
+  READ(KUIN)II
+  IF (II/=JN) THEN
     WRITE(NULERR,*)'SUJQDATA:READCOVAR: Wrong N: ii,jn=',ii,jn
     CALL ABOR1('SUJQDATA:READCOVAR: Error N')
   ENDIF
-  READ(kuin)pcov(:,:,jn)
+  READ(KUIN)PCOV(:,:,JN)
 ENDDO
 
 ! Advance to next variable in file
-DO jn=ksmax+1,ismax
-  READ(kuin)ii
-  IF (ii/=jn) THEN
+DO JN=KSMAX+1,ISMAX
+  READ(KUIN)II
+  IF (II/=JN) THEN
     WRITE(NULERR,*)'SUJQDATA:READCOVAR: Wrong N: ii,jn=',ii,jn
     CALL ABOR1('SUJQDATA:READCOVAR: Error N')
   ENDIF
-  READ(kuin)zzz(:,:)
+  READ(KUIN)ZZZ(:,:)
 ENDDO
 
 ! Security...
-READ(kuin)ip
-IF (ip/=31415927) THEN
+READ(KUIN)IP
+IF (IP/=31415927) THEN
   WRITE(NULERR,*)'SUJQDATA:READCOVAR: Wrong Pi',ip
   CALL ABOR1('SUJQDATA:READCOVAR: Error Pi')
 ENDIF

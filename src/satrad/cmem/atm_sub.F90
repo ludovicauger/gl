@@ -26,15 +26,16 @@ SUBROUTINE ATMPELLARIN (cmem_var)
 !   24-Sept-2006 Thomas Holmes, ECMWF
 !   January 2008 Patricia de Rosnay, ECMWF
 !   Febr 2010    Joaquin Munoz Sabater, ECMWF (IFS interface) 
+!   Sept 2012    Joaquin Munoz Sabater, bug-fixed with inc.angle
 ! End Modifications
 
 ! Internal variables :
-!  GOSSAT : ATMOSPHERIC LOSS FACTOR: GOSSAT = EXP( -tau_atm / costheta)
+!  GOSSAT : ATMOSPHERIC LOSS FACTOR: GOSSAT = EXP( -tau_atm / fcostheta)
 !  TAEQ : equivalent layer temperature [K]
 !---------------------------------------------------------------------------
 
 USE PARKIND1, ONLY : JPRB
-USE YOMCMEMPAR, ONLY : costheta, LGPRINT,LOFIELDEXP
+USE YOMCMEMPAR, ONLY : LGPRINT,LOFIELDEXP
 USE YOMCMEMTYPES
 !USE YOMCMEMATM, ONLY : tair, Z,  t_sky, tau_atm, tb_ad, tb_au
 
@@ -49,8 +50,9 @@ REAL(KIND=JPRB) :: GOSSAT, TAEQ
    REAL(KIND = JPRB) :: tau_atm
    REAL(KIND = JPRB) :: tb_ad
    REAL(KIND = JPRB) :: tb_au
+   REAL(KIND = JPRB),POINTER :: fcostheta 
 
-! 0.0 Define local variables:
+! 0.0 Define local variables and pointers:
 !----------------------------
          tair = cmem_var % atmos % tair
             Z = cmem_var % atmos % Z
@@ -58,7 +60,7 @@ REAL(KIND=JPRB) :: GOSSAT, TAEQ
       tau_atm = cmem_var % atmos % tau_atm
         tb_ad = cmem_var % atmos % tb_ad
         tb_au = cmem_var % atmos % tb_au
-
+    fcostheta => cmem_var % fcostheta (cmem_var % JJ)
 !---------------------------------------------------------------------------
 
 ! 1. Zenith atmospheric opacity
@@ -68,7 +70,7 @@ tau_atm = EXP( -3.926 - 0.2211 * Z - 0.00369 *tair)
 
 ! 2. Calculate up- and downward atmospheric radiation
 
-GOSSAT = EXP(-tau_atm/ costheta)
+GOSSAT = EXP(-tau_atm/ fcostheta )
 
 
 TAEQ = EXP( 4.927 + 0.002195 * tair)
@@ -117,7 +119,7 @@ END SUBROUTINE ATMPELLARIN
 !!---------------------------------------------------------------------------
 !
 !USE PARKIND1, ONLY : JPIM, JPRB
-!USE YOMCMEMPAR, ONLY : fghz , pi , costheta, nobs_atm , tfreeze, LGPRINT
+!USE YOMCMEMPAR, ONLY : fghz , pi , fcostheta, nobs_atm , tfreeze, LGPRINT
 !USE YOMCMEMTYPES
 !!USE YOMCMEMATM  ! z_atm, p_atm, t_atm, rh_atm, t_sky, rw, twv, t02
 !
@@ -217,7 +219,7 @@ END SUBROUTINE ATMPELLARIN
 !
 !tb_ad = t_sky
 !DO j = toplay,1, -1
-!  cc = exp(-cabsf(j) * dz_lay(j) / costheta)
+!  cc = exp(-cabsf(j) * dz_lay(j) / fcostheta)
 !  tb_ad = cc * tb_ad + (1.-cc) * t_lay(j)
 !ENDDO
 !
@@ -225,7 +227,7 @@ END SUBROUTINE ATMPELLARIN
 !
 !tb_au = 0.
 !DO j = 1,toplay
-!  cc = exp(-cabsf(j) * dz_lay(j) / costheta)
+!  cc = exp(-cabsf(j) * dz_lay(j) / fcostheta)
 !  tb_au = cc * tb_au + (1.-cc) * t_lay(j)
 !ENDDO
 !
@@ -271,7 +273,7 @@ SUBROUTINE ATMULABY (cmem_var)
 !---------------------------------------------------------------------------
 
 USE PARKIND1, ONLY : JPRB
-USE YOMCMEMPAR, ONLY : costheta, LGPRINT
+USE YOMCMEMPAR, ONLY : LGPRINT
 USE YOMCMEMTYPES
 !USE YOMCMEMATM, ONLY : tair, t_sky, tau_atm, tb_ad, tb_au
 
@@ -287,14 +289,16 @@ REAL(KIND=JPRB) :: LOSSAT
    REAL(KIND = JPRB) :: tau_atm
    REAL(KIND = JPRB) :: tb_ad
    REAL(KIND = JPRB) :: tb_au
+   REAL(KIND = JPRB),POINTER :: fcostheta 
 
-! Define local variables:
+! Define local variables and pointers:
 !----------------------------
          tair = cmem_var % atmos % tair
         t_sky = cmem_var % atmos % t_sky
       tau_atm = cmem_var % atmos % tau_atm
         tb_ad = cmem_var % atmos % tb_ad
         tb_au = cmem_var % atmos % tb_au
+    fcostheta => cmem_var % fcostheta (cmem_var % JJ)
 !---------------------------------------------------------------------------
 
 ! 1. Zenith atmospheric opacity
@@ -303,7 +307,7 @@ CALL ULABY_TAU_ATM (cmem_var)
 
 ! 2. Calculate up- and downward atmospheric radiation
 
-LOSSAT = EXP((tau_atm/costheta)/4.34)
+LOSSAT = EXP((tau_atm/fcostheta)/4.34)
 
 tb_ad = tair*(1. -1./LOSSAT) + t_sky/LOSSAT
 

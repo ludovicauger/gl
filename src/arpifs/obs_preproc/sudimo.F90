@@ -1,4 +1,4 @@
-SUBROUTINE SUDIMO(KULOUT)
+SUBROUTINE SUDIMO(YDGEOMETRY,KULOUT)
 !****-------------------------------------------------------------------
 !**** *SUDIMO* - Setting up the dimensioning of the arrays related
 !****            to observations.
@@ -18,35 +18,38 @@ SUBROUTINE SUDIMO(KULOUT)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      S.Saarinen    04-Sep-2007 NMXLEN from namelist NAMDIMO
 !      K. Yessad (Jan 2010): remove useless variables.
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE PARCMA   , ONLY : JPMXOTP, JPMXOCT
 USE PARDIMO  , ONLY : JPXSOBT, JPXVAR, JPXAREA
-USE YOMDIMO  , ONLY : NOBTOT, NOBSLN, NACTIM, NMXSOBT, NMXAREA, &
- & NMXSET, NMXLEN, L_SPAN_KSETS_ACROSS_TSLOTS, NMXTCH, &
- & NOBTOV, NOBSCA, NOBNTV, NOBTOVG, NOBTOVBP, NOBNTVBP, NOBNTVG, &
- & L_TASKOB_USE_SORTED_TIMES, &
- & L_TASKOBAD_USE_SORTED_TIMES, &
+USE YOMDIMO  , ONLY : NOBTOT, NOBSLN, NACTIM, NMXSOBT, NMXAREA,&
+ & NMXSET, NMXLEN, L_SPAN_KSETS_ACROSS_TSLOTS, NMXTCH,&
+ & NOBTOV, NOBSCA, NOBNTV, NOBTOVG, NOBTOVBP, NOBNTVBP, NOBNTVG,&
+ & L_TASKOB_USE_SORTED_TIMES,&
+ & L_TASKOBAD_USE_SORTED_TIMES,&
  & L_TASKOBTL_USE_SORTED_TIMES
-USE YOMCT0   , ONLY : LECMWF, LCANARI, LOBS, LSIMOB, NPROC  
+USE YOMCT0   , ONLY : LECMWF, LCANARI, LOBS, LSIMOB
+USE YOMMP0   , ONLY : LOPT_SCALAR, NPROC  
 USE YOMCMA   , ONLY : NMXNVO, NMXVAR, NMXOTP, NMXOCT, NMXDCL, NODEPT, NRESUPD  
 USE YOMLUN   , ONLY : NULNAM
-USE YOMPLDSW , ONLY : LOPT_SCALAR
 USE YOMCOCTP , ONLY : SUCOCTP
-
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT)    :: YDGEOMETRY
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: imxlen
-character(len=20) ::  CL_ENV
+INTEGER(KIND=JPIM) :: IMXLEN
+CHARACTER(LEN=20) ::  CL_ENV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -135,7 +138,7 @@ ELSE
   NOBSLN   = 0
   NODEPT   = 0
   NRESUPD  = 0
-  CALL OBADAT
+  CALL OBADAT(YDGEOMETRY)
 ENDIF
 
 !*    ------------------------------------------------------------------
@@ -158,16 +161,16 @@ ELSE
   CALL POSNAM(NULNAM,'NAMDIMO')
   READ(NULNAM,NAMDIMO)
 !-- Override from export NMXLEN=<value>
-  imxlen=0
-  call ec_getenv('NMXLEN',CL_ENV)
-  if (CL_ENV /= ' ') then
-    read(CL_ENV,*,err=9999) imxlen
-    if (imxlen > 0) NMXLEN = imxlen
-  endif
-  9999 continue
+  IMXLEN=0
+  CALL GET_ENVIRONMENT_VARIABLE('NMXLEN',CL_ENV)
+  IF (CL_ENV /= ' ') THEN
+    READ(CL_ENV,*,ERR=9999) IMXLEN
+    IF (IMXLEN > 0) NMXLEN = IMXLEN
+  ENDIF
+  9999 CONTINUE
 !-- Keep within a sane interval [1..8191]
   NMXLEN = MIN(MAX(NMXLEN, 1), 8191)
-  WRITE(KULOUT,'(1X,A,I6,A,L3)') &
+  WRITE(KULOUT,'(1X,A,I6,A,L3)')&
        & 'SUDIMO: NMXLEN = ',NMXLEN,&
        & ', L_SPAN_KSETS_ACROSS_TSLOTS = ',L_SPAN_KSETS_ACROSS_TSLOTS
   NMXSET = NOBTOT/NMXLEN + 80*NACTIM

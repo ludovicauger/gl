@@ -91,11 +91,11 @@ REAL         :: XCOEFRADMIN  = 0.1    ! maximum decreasement for Rg mode dust
 !Minimum allowed number concentration for any mode (#/m3)
 !REAL, DIMENSION(3)          :: XN0MIN  = (/1.e2 , 1.e1 , 1.e-2 /)
 !
-! NEW PARAMETERIZATION FROM AMMA, defalut
+! NEW PARAMETERIZATION FROM AMMA, default
 !Initial dry number median radius (um) 
-REAL, DIMENSION(3)          :: XINIRADIUS= 0.5*(/0.078, 0.641, 5.00 /)
+REAL, DIMENSION(3)          :: XINIRADIUS= 0.5*(/0.088, 0.643, 3.75 /)
 !Initial, standard deviation from Alfaro et al 1998
-REAL, DIMENSION(3)          :: XINISIG =  (/1.75, 1.76, 1.70/)
+REAL, DIMENSION(3)          :: XINISIG =  (/2.0, 1.78, 1.85/)
 !Minimum allowed number concentration for any mode (#/m3)
 REAL, DIMENSION(3)          :: XN0MIN  = (/1.e3 , 1.e1 , 1.e-2 /)
 CHARACTER(LEN=9),DIMENSION(:),ALLOCATABLE :: CDEDSTNAMES

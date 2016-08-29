@@ -20,4 +20,5 @@ CREATE VIEW sat_smos AS
   WHERE (($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot))
     AND kset = $kset
     AND obstype = $satem AND codetype = 400
+ ORDERBY seqno
 ;

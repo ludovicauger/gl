@@ -9,6 +9,9 @@ program TestReadRBCdata
   !     16-Jan-2008 J. de Kloe   phase out integer kind i_
   !     12-Mar-2008 J. de Kloe   adapted to changed interface of DirectBinaryIO
   !     06-Jul-2011 J. de Kloe   phase out verbosity module
+  !     27-Nov-2013 M. Rennie    Include debugging output option
+  !     15-Jan-2014 J. de Kloe   remove some illegal return statements
+  !     27-Feb-2015 J. de Kloe   add an error check
   !
   !  #]
   !  #[ Modules used
@@ -20,6 +23,7 @@ program TestReadRBCdata
   USE ErrorHandler, only: no_error, error_cmdline_options
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
   USE Logging, only: Init_Logging, program_abort
+  USE EE_CFI_Datatypes, only: GetIntAs, maxlen_IntAs, IntAs
   !  #]
   !  #[ variables
   implicit none
@@ -29,6 +33,12 @@ program TestReadRBCdata
   character(len=256) :: argument
   TYPE(RBC_DataType) :: RBC
   logical            :: check_dummy_content
+
+  ! a debug switch
+  logical, parameter :: debug = .false.
+  integer :: nfreq,nP,nT,nfr,nRR,nfd,j
+  character(len=maxlen_IntAs) :: str_IntAs
+  integer(IntAs)              :: value_IntAs
 
   !  #]
   !  #[ program code
@@ -44,8 +54,7 @@ program TestReadRBCdata
        call program_abort(error_flag,"Init_RBC_DataStructure")  
 
   !call InitReadRBCfileModule(error_flag)
-  call InitReadRBCfileModule(standalone_version=.true.,&
-                             error_flag=error_flag)
+  call InitReadRBCfileModule(error_flag=error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitReadRBCfileModule")
 
@@ -75,6 +84,137 @@ program TestReadRBCdata
   ! read all datablocks
   call ReadRBCfile(RBC, filename, error_flag)
   !call ReadRBCfile(RBC, filename, error_flag, Only_DBL=.true.)
+  IF (error_flag .ne. no_error) call program_abort(error_flag,"ReadRBCfile")
+
+  IF (debug) THEN
+
+    str_IntAs = RBC%SPH%Num_P
+    call GetIntAs(str_IntAs,value_IntAs,error_flag)
+    IF (error_flag .ne. no_error) stop 1
+    nP=INT(value_IntAs)
+    str_IntAs = RBC%SPH%Num_T
+    call GetIntAs(str_IntAs,value_IntAs,error_flag)
+    IF (error_flag .ne. no_error) stop 1
+    nT=INT(value_IntAs)
+    str_IntAs = RBC%SPH%Num_F
+    call GetIntAs(str_IntAs,value_IntAs,error_flag)
+    IF (error_flag .ne. no_error) stop 1
+    nfr=INT(value_IntAs)
+    str_IntAs = RBC%SPH%Num_FP
+    call GetIntAs(str_IntAs,value_IntAs,error_flag)
+    IF (error_flag .ne. no_error) stop 1
+    nfreq=INT(value_IntAs)
+    str_IntAs = RBC%SPH%Num_RR
+    call GetIntAs(str_IntAs,value_IntAs,error_flag)
+    IF (error_flag .ne. no_error) stop 1
+    nRR=INT(value_IntAs)
+    str_IntAs = RBC%SPH%Num_fd
+    call GetIntAs(str_IntAs,value_IntAs,error_flag)
+    IF (error_flag .ne. no_error) stop 1
+    nfd=INT(value_IntAs)
+ 
+    DO j=1,nT 
+      IF (j .EQ. 1) THEN
+        print *,'Tgrid=[',RBC%RBC_DS%T_Grid(j)/100,', $'
+      ELSE IF (j .EQ. nT) THEN
+        print *,RBC%RBC_DS%T_Grid(j)/100,']'
+      ELSE
+        print *,RBC%RBC_DS%T_Grid(j)/100,', $'  ! need Temperatures in K
+      END IF
+    END DO
+
+    DO j=1,nP
+      IF (j .EQ. 1) THEN
+        print *,'Pgrid=[',RBC%RBC_DS%P_Grid(j)/100,', $'
+      ELSE IF (j .EQ. nP) THEN
+        print *,RBC%RBC_DS%P_Grid(j)/100,']'
+      ELSE
+        print *,RBC%RBC_DS%P_Grid(j)/100,', $'  ! need Pressures in hPa
+      END IF
+    END DO
+
+    DO j=1,nRR
+      IF (j .EQ. 1) THEN
+        print *,'RR0=[',RBC%RBC_DS%RR(j),', $'
+      ELSE IF (j .EQ. nRR) THEN
+        print *,RBC%RBC_DS%RR(j),']'
+      ELSE
+        print *,RBC%RBC_DS%RR(j),', $'  ! between -0.5 and +0.5 (approx.)
+      END IF
+    END DO
+
+    DO j=1,nfreq
+      IF (j .EQ. 1) THEN
+        print *,'TA=[',RBC%RBC_DS%TA_FP(j),', $'
+      ELSE IF (j .EQ. nfreq) THEN
+        print *,RBC%RBC_DS%TA_FP(j),']'
+      ELSE
+        print *,RBC%RBC_DS%TA_FP(j),', $'  ! LSB counts
+      END IF
+    END DO
+
+    DO j=1,nfreq
+      IF (j .EQ. 1) THEN
+        print *,'TB=[',RBC%RBC_DS%TB_FP(j),', $'
+      ELSE IF (j .EQ. nfreq) THEN
+        print *,RBC%RBC_DS%TB_FP(j),']'
+      ELSE
+        print *,RBC%RBC_DS%TB_FP(j),', $'  ! LSB counts
+      END IF
+    END DO
+
+    DO j=1,nfreq
+      IF (j .EQ. 1) THEN
+        print *,'freq=[',RBC%RBC_DS%F_FP(j),', $'
+      ELSE IF (j .EQ. nfreq) THEN
+        print *,RBC%RBC_DS%F_FP(j),']'
+      ELSE
+        print *,RBC%RBC_DS%F_FP(j),', $'  ! in Hz
+      END IF
+    END DO
+
+    DO j=1,nfd
+      IF (j .EQ. 1) THEN
+        print *,'fd=[',RBC%RBC_DS%Fd(j),', $'
+      ELSE IF (j .EQ. nfd) THEN
+        print *,RBC%RBC_DS%Fd(j),']'
+      ELSE
+        print *,RBC%RBC_DS%Fd(j),', $'  ! in Hz
+      END IF
+    END DO
+
+    DO j=1,nfr
+      IF (j .EQ. 1) THEN
+        print *,'F_Gridtmp=[',RBC%RBC_DS%F_Gridtmp(j),', $'
+      ELSE IF (j .EQ. nfr) THEN
+        print *,RBC%RBC_DS%F_Gridtmp(j),']'
+      ELSE
+        print *,RBC%RBC_DS%F_Gridtmp(j),', $'  ! in Hz
+      END IF
+    END DO
+
+    DO j=1,nRR
+      IF (j .EQ. 1) THEN
+        print *,'example_FcalibR=[',RBC%RBC_DS%Fcalib_PTR(1)%Fcalib_TR(1)%Fcalib_R(j),', $'
+      ELSE IF (j .EQ. nRR) THEN
+        print *,RBC%RBC_DS%Fcalib_PTR(1)%Fcalib_TR(1)%Fcalib_R(j),']'
+      ELSE
+        print *,RBC%RBC_DS%Fcalib_PTR(1)%Fcalib_TR(1)%Fcalib_R(j),', $'
+      END IF
+    END DO
+
+    DO j=1,nRR
+      IF (j .EQ. 1) THEN
+        print *,'Fint_R=[',RBC%RBC_DS%Fint_R(j),', $'
+      ELSE IF (j .EQ. nRR) THEN
+        print *,RBC%RBC_DS%Fint_R(j),']'
+      ELSE
+        print *,RBC%RBC_DS%Fint_R(j),', $'  
+      END IF
+    END DO 
+ 
+  END IF
+
   IF (error_flag .ne. no_error) call program_abort(error_flag,"ReadRBCfile")
 
   if (check_dummy_content) then

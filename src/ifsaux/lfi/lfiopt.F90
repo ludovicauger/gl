@@ -66,7 +66,7 @@ KNIMES=LFI%NIVMES(IRANG)
 KREP=IREP
 
 IF (LHOOK) CALL DR_HOOK('LFIOPT_FORT',1,ZHOOK_HANDLE)
-END SUBROUTINE
+END SUBROUTINE LFIOPT_FORT
 
 
 
@@ -96,7 +96,7 @@ CALL LFIOPT_MT64                                               &
 &           (LFI, KREP, KNUMER, LDNOMM, CDNOMF, CDSTTO, LDERFA, &
 &           LDIMST, KNIMES)
 
-END SUBROUTINE
+END SUBROUTINE LFIOPT64
 
 SUBROUTINE LFIOPT                                        &
 &           (KREP, KNUMER, LDNOMM, CDNOMF, CDSTTO, LDERFA, &
@@ -122,7 +122,7 @@ CALL LFIOPT_MT                                                &
 &           (LFI, KREP, KNUMER, LDNOMM, CDNOMF, CDSTTO, LDERFA, &
 &           LDIMST, KNIMES)
 
-END SUBROUTINE
+END SUBROUTINE LFIOPT
 
 SUBROUTINE LFIOPT_MT                                          &
 &           (LFI, KREP, KNUMER, LDNOMM, CDNOMF, CDSTTO, LDERFA, &
@@ -155,7 +155,7 @@ CALL LFIOPT_MT64                                               &
 KREP       = INT (      IREP, JPLIKM)
 KNIMES     = INT (    INIMES, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE LFIOPT_MT
 
 !INTF KREP            OUT 
 !INTF KNUMER        IN    

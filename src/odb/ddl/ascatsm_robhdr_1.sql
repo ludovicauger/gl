@@ -25,7 +25,7 @@ CREATE VIEW ascatsm_robhdr_1 AS
          lat, lon,                     // r/o
          statid,                       // r/o
          stalt,                        // r/o
-  FROM   timeslot_index, index, hdr, sat, scatt
+  FROM   timeslot_index, index, hdr
   WHERE  obstype = $scatt
     AND  (($codetype == -1) OR (codetype == $codetype))
     AND  (($sensor == -1) OR (sensor == $sensor))

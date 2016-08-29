@@ -27,7 +27,11 @@
 # J. de Kloe, 24-Aug-2011 upgrade to BUFR library version 000387
 # J. de Kloe, 08-Sep-2011 small cleanup in libxml settings and 
 #                         PROC_NAME handling
-# J. de Kloe, 04-may-2012 move 2 use_ scripts to the Scripts dir
+# J. de Kloe, 04-May-2012 move 2 use_ scripts to the Scripts dir
+# J. de Kloe, 25-Jun-2014 add a RTENV variable to allow defining commands
+#                         that modify the shell environment before running a
+#                         test executable (as is needed on the CRAY machine
+#                         at ECMWF)
 #
 ##############################################################
 # set some variables for settings and paths needed during compilation
@@ -89,9 +93,25 @@ endif
 #NOTE: use as alternative libxml, libxml2, libxml-devel, libxml2-devel
 
 # directories should be relative to the BUFR_file_handling 
-set BUFR_VERSION=000387
+set BUFR_VERSION=000400
 set BUFR_INSTALL_DIR=../BUFR_install
 set BUFR_TABLE_DIR=../BUFR_tables
+
+# optionally define some code that modifies the runtime environment
+# of the test executables that we run in our automatic test sequence.
+# This string should contain bash compatible shell script code, and will
+# be run by the Makefile just before executing an executable.
+# NOTE1: the string must be quoted here if it contains multiple words
+#        like this: set RTENV = "test jos"
+# NOTE2: the string must end with a semicolon. This cannot be added in the
+#        Makefiles since it gives errors when RTENV is empty.
+
+# default is empty:
+set RTENV =
+# for testing:
+#set RTENV = "echo 'Hello Jos';"
+# needed for CRAY ftn on ECMWF
+#set RTENV = "export FILENV=FILETMP;assign -y on g:sf;"
 
 # having this number in a variable is usefull to allow
 # printing it to the logfile. This may come in very usefull when
@@ -332,6 +352,11 @@ echo "PYTHON_AVAILABLE=${PYTHON_AVAILABLE}"     >> ${file}
 echo " "                                        >> ${file}
 echo "#     tar executable to be used:"         >> ${file}
 echo "TAR_EXE=${TAR_EXE}"                       >> ${file}
+echo " "                                        >> ${file}
+echo "#     Runtime env settings:"              >> ${file}
+#echo 'RTENV="'${RTENV}'"'                       >> ${file}
+echo 'RTENV='${RTENV}                           >> ${file}
+echo " "                                        >> ${file}
 
 #echo "using the following System settings:"
 #cat ${file}

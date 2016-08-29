@@ -144,15 +144,15 @@ SUBROUTINE ACFLUSO (KIDIA,KFDIA,KLON,KLEV,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMPHY   , ONLY : LNEIGE   ,NITERFL
+USE YOMPHY   , ONLY : YRPHY
 USE YOMCST   , ONLY :       RG       ,RV       ,&
  & RCPD     ,RCPV     ,RETV     ,RCW      ,&
  & RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
  & RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
  & RALPD    ,RBETD    ,RGAMD  
-USE YOMPHY0  , ONLY : VKARMN   ,GCISMIN  ,RFLCHCE, GEVAVF
-USE YOMPHY1  , ONLY : TMERGL 
-USE YOMPHY2  , ONLY : LRAFTUR  ,GZ0RAF   ,FACRAF
+USE YOMPHY0  , ONLY : YRPHY0
+USE YOMPHY1  , ONLY : YRPHY1
+USE YOMPHY2  , ONLY : YRPHY2
 
 !-----------------------------------------------------------------------
 
@@ -215,6 +215,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACFLUSO',0,ZHOOK_HANDLE)
+ASSOCIATE(GCISMIN=>YRPHY0%GCISMIN, VKARMN=>YRPHY0%VKARMN, GEVAVF=>YRPHY0%GEVAVF, &
+ & RFLCHCE=>YRPHY0%RFLCHCE, &
+ & TMERGL=>YRPHY1%TMERGL, &
+ & GZ0RAF=>YRPHY2%GZ0RAF, LRAFTUR=>YRPHY2%LRAFTUR, FACRAF=>YRPHY2%FACRAF, &
+ & NITERFL=>YRPHY%NITERFL, LNEIGE=>YRPHY%LNEIGE)
 !-----------------------------------------------------------------------
 
 !     ------------------------------------------------------------------
@@ -441,6 +446,7 @@ IF (LRAFTUR) THEN
 ENDIF
 
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACFLUSO',1,ZHOOK_HANDLE)
 END SUBROUTINE ACFLUSO
 

@@ -1,5 +1,6 @@
 #include "iostuff.h"
 #include "cmaio.h"
+#include <stdbool.h>
 
 char *
 IOstrdup(const char *str, const int *len_str)
@@ -58,7 +59,7 @@ char *
 IOstrdup_fmt(const char *fmt, int nproc)
 {
   char *p = NULL;
-  int len = strlen(fmt) + 20;
+  size_t len = strlen(fmt) + 20;
 
   ALLOC(p, len);
   snprintf(p, len, fmt, nproc);
@@ -66,75 +67,197 @@ IOstrdup_fmt(const char *fmt, int nproc)
   return p;
 }
 
-
-int
-IOstrequ(const char *fmt, 
-	 int maxproc, 
-	 const char *str, 
-	 int *nproc)
+char *
+IOstrdup_fmt2(const char *fmt, int nproc, char *table_name)
 {
-  /* New version as of 12-Dec-2005 by SS */
-  /* This version does not use maxproc, but figures out
-     the no. of proc (nproc) automatically, if format (fmt) contains
-     '%....d', like '%d', '%4d' or '%3.3d' (treated as %3d, though) */
-  /* After this mod we do not have to worry about the last element (=maxproc)
-     of every row in the IOASSIGN-file being too small !! */
+  // TODO: deal with case where table_name comes before nproc in format string
+  char *p = NULL;
+  size_t len = strlen(fmt) + 100; // table names can be large
 
-  int match = 0;
-  const char *p = strchr(fmt,'%');
-  if (nproc) *nproc = 0;
+  ALLOC(p, len);
+  snprintf(p, len, fmt, nproc, table_name);
 
-  if ((p = strchr(fmt,'%')) != NULL) {
-    char *pd = strchr(p+1,'d'); /* locate "d" in "xxx.%???d.zzz" */
-    int len = p - fmt;
-    match = (pd && (len == 0 || (len > 0 && strnequ(fmt,str,len))));
-
-    if (match) {
-#if 0
-      /* obsolete coding ; depended on maxproc and potentially very slow (sequential search) */
-      int j;
-      int len = strlen(fmt) + 20;
-      for (j=1; j<=maxproc; j++) {
-	ALLOC(p, len);
-	snprintf(p, len, fmt, j);
-	match = strequ(p, str);
-	if (match) {
-	  if (nproc) *nproc = j;
-	  break;
-	}
-	FREE(p);
-	if (match) break;
-      } /* for (j=1; j<=maxproc; j++) */
-#else
-      /* the new version */
-      char *dfmt = STRDUP(p);
-      pd = strchr(dfmt,'d'); /* the ending 'd' */
-      match = 0; /* reset to no-match for the time being */
-      if (pd) {
-	char *dot;
-	int nelem = 0;
-	int j = 0;
-	*++pd = 0;
-	dot = strchr(dfmt,'.');
-	if (dot) { *dot++ = 'd'; *dot = 0; }
-	/* fprintf(stderr, "str='%s' : str+len='%s', dfmt='%s'\n",str,str+len,dfmt); */
-	nelem = sscanf(str+len,dfmt,&j);
-	if (nelem == 1) {
-	  match = 1;
-	  if (nproc) *nproc = j;
-	}
-      }
-      FREE(dfmt);
-#endif
-    } /* if (match) */
-  }
-  else {
-    match = strequ(fmt, str);
-  }
-
-  return match;
+  return p;
 }
 
+
+char *
+IOstrdup_fmt3(const char *fmt, char *table_name)
+{
+  // TODO: deal with case where table_name comes before nproc in format string
+  char *p = NULL;
+  size_t len = strlen(fmt) + 100; // table names can be large
+
+  ALLOC(p, len);
+  snprintf(p, len, fmt, table_name);
+
+  return p;
+}
+
+
+int count_format_specifiers_in_string(char *mystring){
+   // count how many format specifiers
+    int count=0;
+    char *p = strchr(mystring,'%'); /* location of first '%' */
+    while (p != NULL) {
+       count += 1;
+       p = strchr(p+1,'%'); /* location of next '%' */
+    }
+    return count;
+}
+
+
+/* return a new string with every instance of orig replaced by new_char */
+char *replace_char_with(const char *s, char *orig_char, char *new_char) {
+    size_t len = strlen(s)+1;
+    char *new_string = malloc(len);
+    memcpy(new_string, s,len);
+    int i;
+    for (i=0;i<len;i++){
+        if(s[i] == *orig_char) new_string[i]=*new_char;
+    }
+    return new_string;
+}
+
+
+int calc_local_pool_number(int extracted_nproc, int fromproc, int toproc, int *nproc) {
+     int match = 0;
+     if((fromproc != 0)&&(toproc != 0)){ // if filled in then use them to check valid range
+       if (extracted_nproc>=fromproc && extracted_nproc<=toproc){
+            if (nproc) *nproc = extracted_nproc - (fromproc-1);
+            match = 1;
+       }
+     }
+     else {
+          match = 1;
+          if (nproc) *nproc = extracted_nproc;
+     }
+    return match;
+}
+
+
+int IOstrequ(const char *fmt,
+             const char *str,
+             int *nproc,
+             char *table_name,
+             int fromproc,
+             int toproc)
+{
+    // Initialize
+    bool is_percent_d = false;
+    bool is_percent_s = false;
+    bool contains_dot = false;
+    int match = 0;
+    int i,j,j2;
+    int extracted_nproc;
+    int index_in_char;
+    int index_of_start_of_fmt;
+    int nelem;
+    char *p;
+    
+    if (nproc) *nproc = 0;
+
+    if ((p = strchr(fmt,'%')) != NULL) {
+
+        // Remove all delimiter '.' from the strings
+        char* a = replace_char_with(fmt,"."," ");
+        char* b = replace_char_with(str,"."," ");
+        // Does everything up to the first format specifier match?
+        p = strchr(a,'%'); /* location of first '%' */
+        int len = p-a;
+        bool possible_match = (p && (len == 0 || (len > 0 && strnequ(fmt,str,len))));
+        bool s_first = false;
+        bool d_first = false;
+
+
+        if (possible_match) {
+           
+            size_t lena = strlen(a);
+            size_t lenb = strlen(b);
+
+            // Count how many format specifiers
+            int n_fmt = count_format_specifiers_in_string(a);
+
+            // How long is the string?
+            len = strlen(a);
+
+            is_percent_d = false;
+            is_percent_s = false;
+
+            // Loop over all format specifiers 
+            for (i=1;i<=n_fmt;i++){
+                j=1;
+
+                // Loop over characters after the '%' until either a 'd' or an 's' is reached
+                contains_dot = false;
+                index_of_start_of_fmt = p-a;
+                while (j<(len-(p-a))) {
+                   index_in_char = p+j-a;
+
+                   // do not allow spaces inside format specifiers
+                   if (a[index_in_char] == ' ') {
+                        a[index_in_char] = '.';
+                   }
+
+                   if (a[index_in_char] == '.') {
+                        contains_dot = true;
+                   }
+
+                   // If %..d
+                   if (a[index_in_char] == 'd') { /* is next character a 'd'  */
+                        is_percent_d = true; 
+                        if (!s_first) d_first = true;
+                        
+                        // Special case for %X.Yd format specifiers: %3.3d -> %d
+                        if (contains_dot) {
+                            a[index_of_start_of_fmt+1]='d';
+                            for (j2=2;j2<index_in_char-index_of_start_of_fmt;j2++) {
+                                a[index_of_start_of_fmt+j2] = ' ';
+                            }
+                        }
+                        break;
+                   }
+
+                   // If %s
+                   if( a[index_in_char] == 's') { /* is next character an 's' */
+                        is_percent_s = true;
+                        if (!d_first) s_first = true;
+
+                        break;
+                   }
+                   j++;
+                }
+                p = strchr(p+1,'%'); /* move on to next '%' */
+            }
+
+            if (is_percent_d && is_percent_s && s_first) {
+                // Extract table name and pool number
+                nelem = sscanf(b,a,table_name,&extracted_nproc);
+                if (nelem == 2) match = calc_local_pool_number(extracted_nproc, fromproc, toproc, nproc);
+            }       
+            else if (is_percent_d && is_percent_s && d_first) {
+                // Extract table name and pool number
+                nelem = sscanf(b,a,&extracted_nproc,table_name);
+                if (nelem == 2) match = calc_local_pool_number(extracted_nproc, fromproc, toproc, nproc);
+            }       
+            else if (is_percent_d && !is_percent_s) {
+                // Extract table name and pool number
+                nelem = sscanf(b,a,&extracted_nproc);
+                if (nelem == 1) match = calc_local_pool_number(extracted_nproc, fromproc, toproc, nproc);
+            }
+            else if (is_percent_s && !is_percent_d) {
+                nelem = sscanf(b,a,table_name);
+                if (nelem ==1) match = 1;
+            }
+        }   // if probable match
+        FREE(a);
+        FREE(b);
+  }
+  else {
+        match = strequ(fmt, str);
+  }
+  return match;
+}
 
 /* Crack enviroment variables from a given string */
 
@@ -162,8 +285,8 @@ getit(const char *p, int *step, char **out, const char *target)
   while ( *s && !finish ) {
     if (curl) {
       if (*s == '}') {
-	Step++;
-	finish = 1;
+   Step++;
+   finish = 1;
       }
     }
     else {
@@ -188,8 +311,8 @@ getit(const char *p, int *step, char **out, const char *target)
     cma_get_perror_(&rc);
     if (rc) {
       fprintf(stderr,
-	      "*** Warning: Cannot resolve the environment variable '%s' in '%s'\n",
-	      e, target);
+         "*** Warning: Cannot resolve the environment variable '%s' in '%s'\n",
+         e, target);
     }
   }
 
@@ -216,13 +339,13 @@ crack(const char *s)
     while ( *p ) {
       /* fprintf(stderr,"\t at current *p = '%s'\n",p); */
       if ( *p != '$' ) {
-	count++;
-	p++;
+   count++;
+   p++;
       }
       else {
-	int step;
-	count += getit(++p,&step,NULL,s);
-	p += step;
+   int step;
+   count += getit(++p,&step,NULL,s);
+   p += step;
       }
     }
 
@@ -235,18 +358,18 @@ crack(const char *s)
     while ( *p ) {
       /* fprintf(stderr,"\t at current *p = '%s'\n",p); */
       if ( *p != '$' ) {
-	*pr++ = *p++;
+   *pr++ = *p++;
       }
       else {
-	int step;
-	char *out;
-	count = getit(++p,&step,&out,NULL);
-	if (out) {
-	  strcpy(pr,out);
-	  pr += count;
-	  FREE(out);
-	}
-	p += step;
+   int step;
+   char *out;
+   count = getit(++p,&step,&out,NULL);
+   if (out) {
+     strcpy(pr,out);
+     pr += count;
+     FREE(out);
+   }
+   p += step;
       }
     }
 

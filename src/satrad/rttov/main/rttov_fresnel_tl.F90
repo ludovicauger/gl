@@ -2,6 +2,7 @@
 SUBROUTINE rttov_fresnel_tl( &
             & chanprof,     &
             & profiles,     &
+            & solar,        &
             & coef,         &
             & sunglint,     &
             & sunglint_tl,  &
@@ -55,13 +56,12 @@ SUBROUTINE rttov_fresnel_tl( &
        & profile_Type,   &
        & rttov_coef,     &
        & sunglint_type
-  USE parkind1, ONLY : jprb
+  USE parkind1, ONLY : jprb, jplm
 !INTF_OFF
   USE rttov_const, ONLY :       &
        & surftype_sea,          &
        & watertype_fresh_water, &
-       & watertype_ocean_water, &
-       & max_sol_zen
+       & watertype_ocean_water
   USE yomhook, ONLY : LHOOK, DR_HOOK
   USE parkind1, ONLY : jpim
 !INTF_ON
@@ -69,6 +69,7 @@ SUBROUTINE rttov_fresnel_tl( &
 !     Subroutine arguments:
   TYPE(rttov_chanprof), INTENT(IN)  :: chanprof(:)
   TYPE(profile_type  ), INTENT(IN)  :: profiles(:)
+  LOGICAL(KIND=jplm)  , INTENT(IN)  :: solar(size(chanprof))
   TYPE(rttov_coef    ), INTENT(IN)  :: coef
   TYPE(sunglint_type ), INTENT(IN)  :: sunglint
   TYPE(sunglint_type ), INTENT(IN)  :: sunglint_tl
@@ -107,8 +108,7 @@ SUBROUTINE rttov_fresnel_tl( &
   DO i = 1, nchannels!Loop over channels.
     chan = chanprof(i)%chan
     prof = chanprof(i)%prof
-    IF (profiles(prof)%sunzenangle >= 0.0 .AND. &
-        profiles(prof)%sunzenangle < max_sol_zen) THEN
+    IF (solar(i)) THEN
       IF (profiles(prof)%skin%surftype == surftype_sea) THEN!Water surface type
         IF (profiles(prof)%skin%watertype == watertype_fresh_water) THEN
           waopc(i) = coef%woc_waopc_fw(chan)
@@ -118,28 +118,28 @@ SUBROUTINE rttov_fresnel_tl( &
 !-------Compute infrared sunglint for a flat water surface-------------------
         coscsi          = cos(sunglint%s(prof)%omega)
         sincsi          = sin(sunglint%s(prof)%omega)
-        sincsi1         = (1 / waopc(i)) * sincsi
-        coscsi1         = sqrt(1 - sincsi1 ** 2)
+        sincsi1         = sincsi / waopc(i)
+        coscsi1         = sqrt(1._jprb - sincsi1 ** 2_jpim)
         crefpar         =  - (waopc(i) * coscsi - coscsi1) / (waopc(i) * coscsi + coscsi1)
         crefparj        = conjg(crefpar)
         crefperp        = (coscsi - waopc(i) * coscsi1) / (coscsi + waopc(i) * coscsi1)
         crefperpj       = conjg(crefperp)
-        coscsi_tl       =  - sin(sunglint%s(prof)%omega) * sunglint_tl%s(prof)%omega
-        sincsi_tl       = cos(sunglint%s(prof)%omega) * sunglint_tl%s(prof)%omega
-        sincsi1_tl      = (1 / waopc(i)) * sincsi_tl
-        coscsi1_tl      =  - sincsi1_tl * sincsi1 / sqrt(1 - sincsi1 ** 2)
-        crefpar_tl      =                                                                                           &
-          &  - coscsi_tl * waopc(i) / (waopc(i) * coscsi + coscsi1) + coscsi1_tl / (waopc(i) * coscsi + coscsi1) +  &
-          & coscsi_tl * waopc(i) * ( - coscsi1 + waopc(i) * coscsi) / (waopc(i) * coscsi + coscsi1) ** 2 +          &
-          & coscsi1_tl * ( - coscsi1 + waopc(i) * coscsi) / (waopc(i) * coscsi + coscsi1) ** 2
+        coscsi_tl       =  - sincsi * sunglint_tl%s(prof)%omega
+        sincsi_tl       = coscsi * sunglint_tl%s(prof)%omega
+        sincsi1_tl      = sincsi_tl / waopc(i)
+        coscsi1_tl      =  - sincsi1_tl * sincsi1 / coscsi1
+        crefpar_tl      =                                                             &
+          &  - (waopc(i) * coscsi_tl - coscsi1_tl) / (waopc(i) * coscsi + coscsi1) +  &
+          & (waopc(i) * coscsi_tl + coscsi1_tl) *                                     &
+          & (waopc(i) * coscsi - coscsi1) / (waopc(i) * coscsi + coscsi1) ** 2_jpim
         crefparj_tl     = conjg(crefpar_tl)
-        crefperp_tl     =                                                                                        &
-          & coscsi_tl / (coscsi + waopc(i) * coscsi1) - coscsi1_tl * waopc(i) / (coscsi + waopc(i) * coscsi1) -  &
-          & coscsi_tl * (coscsi - waopc(i) * coscsi1) / (coscsi + waopc(i) * coscsi1) ** 2 -                     &
-          & coscsi1_tl * waopc(i) * (coscsi - waopc(i) * coscsi1) / (coscsi + waopc(i) * coscsi1) ** 2
+        crefperp_tl     =                                                          &
+          & (coscsi_tl - waopc(i) * coscsi1_tl) / (coscsi + waopc(i) * coscsi1) -  &
+          & (coscsi_tl + waopc(i) * coscsi1_tl) *                                  &
+          & (coscsi - waopc(i) * coscsi1) / (coscsi + waopc(i) * coscsi1) ** 2_jpim
         crefperpj_tl    = conjg(crefperp_tl)
-        fresnrefl_tl(i) = REAL (crefpar_tl * 0.5 * crefparj + crefparj_tl * 0.5 * crefpar + crefperp_tl * 0.5 * crefperpj +      &
-          & crefperpj_tl * 0.5 * crefperp, jprb)
+        fresnrefl_tl(i) = REAL (crefpar_tl * 0.5_jprb * crefparj + crefparj_tl * 0.5_jprb * crefpar + &
+                                crefperp_tl * 0.5_jprb * crefperpj + crefperpj_tl * 0.5_jprb * crefperp, jprb)
       ENDIF
     ENDIF
   ENDDO

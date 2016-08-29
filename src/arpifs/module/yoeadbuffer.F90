@@ -9,17 +9,17 @@ SAVE
 ! A. BENEDETTI - ECMWF 07.08.2008
 !     ------------------------------------------------------------------
 
-LOGICAL :: adl4buf(512), adl4lbuf(512)
-INTEGER(KIND=JPIM) :: adl4ibuf,adl4ilbuf
-LOGICAL :: adl4inlbuf
+LOGICAL :: ADL4BUF(512), ADL4LBUF(512)
+INTEGER(KIND=JPIM) :: ADL4IBUF,ADL4ILBUF
+LOGICAL :: ADL4INLBUF
 
-INTEGER(KIND=JPIM) :: adi4buf(512), adi4lbuf(512)
-INTEGER(KIND=JPIM) :: adi4ibuf,adi4ilbuf
-LOGICAL :: adi4inlbuf
+INTEGER(KIND=JPIM) :: ADI4BUF(512), ADI4LBUF(512)
+INTEGER(KIND=JPIM) :: ADI4IBUF,ADI4ILBUF
+LOGICAL :: ADI4INLBUF
 
-REAL(KIND=JPRB) :: adr8buf(512), adr8lbuf(512)
-INTEGER(KIND=JPIM) :: adr8ibuf,adr8ilbuf
-LOGICAL :: adr8inlbuf
+REAL(KIND=JPRB) :: ADR8BUF(512), ADR8LBUF(512)
+INTEGER(KIND=JPIM) :: ADR8IBUF,ADR8ILBUF
+LOGICAL :: ADR8INLBUF
 
 !     ------------------------------------------------------------------
 END MODULE YOEADBUFFER 

@@ -30,8 +30,8 @@ USE YOMCST    ,ONLY : RG
 USE YOEAEROP  ,ONLY : ALF_SU, ALF_OM, ALF_DD, ALF_SS, ALF_BC &
                   & , ASY_SU, ASY_OM, ASY_DD, ASY_SS, ASY_BC &
                   & , OMG_SU, OMG_OM, OMG_DD, OMG_SS, OMG_BC
-USE YOEAERSNK ,ONLY : RRHTAB
-USE YOEAERSRC ,ONLY : NMAXTAER, NTYPAER 
+USE YOEAERSNK ,ONLY : YREAERSNK
+USE YOEAERSRC ,ONLY : YREAERSRC
 !USE YOEDBUG   ,ONLY : KSTPDBG, NSTPDBG
 
 IMPLICIT NONE
@@ -78,6 +78,8 @@ REAL(KIND=JPRB) :: ZEPSTAU
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('AER_TAU',0,ZHOOK_HANDLE)
+ASSOCIATE(RRHTAB=>YREAERSNK%RRHTAB, &
+ & NMAXTAER=>YREAERSRC%NMAXTAER, NTYPAER=>YREAERSRC%NTYPAER)
 
 ZEPSTAU=1.E-20_JPRB
 LLPRINT=.FALSE.
@@ -86,7 +88,7 @@ LLPRINT=.FALSE.
 !    LLPRINT=.TRUE.
 !  ENDIF
 !ENDDO
-LLPRINT=.false.
+LLPRINT=.FALSE.
 
 !-- units:
 !   ------
@@ -142,8 +144,8 @@ DO JWAVL=1,KNWAVL
     ITYP=INAER(JAER)/10
     IBIN=INAER(JAER)-ITYP*10
 
-!-- ITYP is the aerosol type 1:SS,   2:DD,   3:OM    4:BC,   5:SU,   6:FA,   7:BS,   8=VS,
-!   IBIN is the bin index: 1-3:SS, 1-3:DD,   2:OM,   2:BC,   2:SU,   1:FA,   1:SB    1=VS,
+!-- ITYP is the aerosol type 1:SS,   2:DD,   3:OM    4:BC,   5:SU,   6:vFA,   7:vSU,   8=undef,
+!   IBIN is the bin index: 1-3:SS, 1-3:DD,   2:OM,   2:BC,   2:SU,   1:vFA,   1:vSU,   1=undef,
 !   N.B.: extinction coefficients are in m2 g-1
 
     DO JK=1,KLEV
@@ -160,11 +162,11 @@ DO JWAVL=1,KNWAVL
           ZALF(JAER)=ALF_OM(IRH(JL,JK),IWAVL)
           ZOMG(JAER)=OMG_OM(IRH(JL,JK),IWAVL)
           ZASY(JAER)=ASY_OM(IRH(JL,JK),IWAVL)
-        ELSEIF (ITYP == 4 .OR. ITYP == 6) THEN
+        ELSEIF (ITYP == 4 .OR. ITYP == 6) THEN    ! tropospheric BC (4) or volcanic-related ash (6)
           ZALF(JAER)=ALF_BC(IWAVL)
           ZOMG(JAER)=OMG_BC(IWAVL)
           ZASY(JAER)=ASY_BC(IWAVL)
-        ELSEIF (ITYP == 5 .OR. ITYP == 7 .OR. ITYP == 8) THEN
+        ELSEIF (ITYP == 5 .OR. ITYP == 7) THEN    ! tropospheric SO4 (5) or volcanic-related SO4 (7)
           IF (ITYP == 5 .AND. IBIN ==2) THEN
             ZALF(JAER)=0._JPRB
             ZOMG(JAER)=0._JPRB
@@ -174,6 +176,10 @@ DO JWAVL=1,KNWAVL
             ZOMG(JAER)=OMG_SU(IRH(JL,JK),IWAVL)
             ZASY(JAER)=ASY_SU(IRH(JL,JK),IWAVL)
           ENDIF
+        ELSEIF (ITYP == 8) THEN                              ! not used at present
+          ZALF(JAER)=0._JPRB
+          ZOMG(JAER)=0._JPRB
+          ZASY(JAER)=0._JPRB
         ENDIF
 
 !- ZAERTAU (ND = g m-2 * m2 g-1)
@@ -209,5 +215,6 @@ DO JK=1,KLEV
 ENDDO
 
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('AER_TAU',1,ZHOOK_HANDLE)
 END SUBROUTINE AER_TAU

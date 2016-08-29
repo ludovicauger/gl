@@ -6,9 +6,12 @@ USE OML_MOD    ,ONLY : OML_INIT_LOCK, OML_MAX_THREADS
 USE STACK_MIX  ,ONLY : INIT_STACK
 USE YOMABRT    ,ONLY : MAB_LOCK
 USE YOMIO_SERV ,ONLY : IO_SERV_C001
+USE YOMFP_SERV ,ONLY : FP_SERV_C001
 #ifdef RS6K
 USE YOMERRTRAP ,ONLY : SET_ERR_TRAP
 #endif
+USE MPL_MPIF, ONLY : MPI_COMM_WORLD
+USE MPL_MODULE, ONLY : LMPLUSERCOMM, MPLUSERCOMM
 
 IMPLICIT NONE
 
@@ -18,23 +21,90 @@ IMPLICIT NONE
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 LOGICAL :: LLHOOK_SAVE
+INTEGER (KIND=JPIM) :: ICOMM_IFS_PLUS_IFS_IO_SERV
+INTEGER (KIND=JPIM) :: ICOMM_IFS_PLUS_NEMO_IO_SERV
+LOGICAL :: LLINIT, LLSERV
+INTEGER :: IERR, ICOL, INUM
 
 #ifdef RS6K
 INTEGER(KIND=JPIB) :: IRTC,JI
 #endif
+LOGICAL :: LLNEMOIO, LLNEMOIOSERVER
 
 #include "cnt0.intfb.h"
-#include "couplo4_inimpi.intfb.h"
-#include "couplo4_endmpi.intfb.h"
-#include "io_serv_init.intfb.h"
+!#include "couplo4_inimpi.intfb.h"
+!#include "couplo4_endmpi.intfb.h"
+#include "io_serv_init_part1.intfb.h"
+#include "io_serv_init_part2.intfb.h"
 #include "io_serv_exit.intfb.h"
 #include "io_serv_run.intfb.h"
+#include "fp_serv_init_part1.intfb.h"
+#include "fp_serv_init_part2.intfb.h"
+#include "fp_serv_exit.intfb.h"
+#include "ininemoio.intfb.h"
+#include "ininemoio2.intfb.h"
+#include "endnemoio.intfb.h"
 
-! IO_SERV has to be initialized before any DR_HOOK call.
-CALL IO_SERV_INIT (IO_SERV_C001)
 
 LLHOOK_SAVE = LHOOK
 LHOOK = .FALSE.
+LLNEMOIOSERVER = .FALSE.
+LLNEMOIO = .FALSE.
+
+! OASIS3 or OASIS4 interface must be initialized before any DR_HOOK call.
+!CALL COUPLO4_INIMPI
+
+#ifdef WITH_OASIS
+CALL INIOASIS3
+#endif
+
+#ifdef WITH_NEMO
+CALL ININEMOIO (LLNEMOIO, LLNEMOIOSERVER)
+#endif
+
+CALL MPI_INITIALIZED (LLINIT, IERR)
+IF (IERR /= 0) CALL ABOR1 ('MASTER: MPI_INITIALIZED FAILED')
+
+IF (.NOT. LLINIT) THEN
+  CALL MPI_INIT (IERR)
+  IF (IERR /= 0) CALL ABOR1 ('MASTER: MPI_INIT FAILED')
+ENDIF
+
+IF (LMPLUSERCOMM) THEN
+  ICOMM_IFS_PLUS_IFS_IO_SERV = MPLUSERCOMM
+ELSE
+  ICOMM_IFS_PLUS_IFS_IO_SERV = MPI_COMM_WORLD
+ENDIF
+
+
+! IO_SERV has to be initialized before any DR_HOOK call.
+CALL IO_SERV_INIT_PART1 (IO_SERV_C001, ICOMM_IFS_PLUS_IFS_IO_SERV)
+
+! FP_SERV has to be initialized before any DR_HOOK call.
+CALL FP_SERV_INIT_PART1 (FP_SERV_C001, ICOMM_IFS_PLUS_IFS_IO_SERV)
+
+LLSERV = IO_SERV_C001%LIO_SERVER .OR. FP_SERV_C001%LFP_SERVER
+
+! Create a communicator for IFS compute tasks and NEMO/IO server
+
+IF (LLSERV) THEN
+  ICOL = 2
+  INUM = 0
+ELSE
+  ICOL = 1
+  CALL MPI_COMM_RANK (MPI_COMM_WORLD, INUM, IERR)
+ENDIF
+CALL MPI_COMM_SPLIT (MPI_COMM_WORLD, ICOL, INUM, ICOMM_IFS_PLUS_NEMO_IO_SERV, IERR)
+
+IF (.NOT.LLSERV .AND. LLNEMOIO) THEN
+#ifdef WITH_NEMO
+  CALL ININEMOIO2 (ICOMM_IFS_PLUS_NEMO_IO_SERV)
+#endif
+ENDIF
+
+CALL IO_SERV_INIT_PART2 (IO_SERV_C001, ICOMM_IFS_PLUS_IFS_IO_SERV)
+
+CALL FP_SERV_INIT_PART2 (FP_SERV_C001, ICOMM_IFS_PLUS_IFS_IO_SERV)
 
 #ifdef RS6K
 ! Must be first for signal handlers
@@ -45,20 +115,13 @@ ENDDO
 !$OMP END PARALLEL DO 
 #endif
 
-! OASIS3 or OASIS4 interface must be initialized before any DR_HOOK call.
-CALL COUPLO4_INIMPI
-
-#ifdef WITH_OASIS
-CALL INIOASIS3
-#endif
-
 LHOOK = LLHOOK_SAVE
 
-IF (IO_SERV_C001%LIO_SERV) THEN
+IF (IO_SERV_C001%LIO_SERVER) THEN
 
   CALL IO_SERV_RUN (IO_SERV_C001)
 
-ELSE
+ELSEIF (.NOT. LLNEMOIOSERVER) THEN
 
   IF (LHOOK) CALL DR_HOOK('MASTER',0,ZHOOK_HANDLE)
   CALL INIT_STACK(1)
@@ -86,12 +149,25 @@ ENDIF
 
 ! OASIS3 or OASIS4 interface must be finalised after last DR_HOOK call.
 
-#ifdef WITH_OASIS
-CALL ENDOASIS3
+IF (.NOT.LLNEMOIOSERVER) THEN
+
+  CALL IO_SERV_EXIT (IO_SERV_C001)
+
+  CALL FP_SERV_EXIT (FP_SERV_C001)
+
+  IF (.NOT. LLINIT) CALL MPI_FINALIZE (IERR)
+
+#ifdef WITH_NEMO
+  IF (.NOT. LLSERV) CALL ENDNEMOIO
 #endif
 
-CALL COUPLO4_ENDMPI
+#ifdef WITH_OASIS
+  CALL ENDOASIS3
+#endif
 
-CALL IO_SERV_EXIT (IO_SERV_C001)
+!  CALL COUPLO4_ENDMPI
+
+ENDIF
 
 END PROGRAM MASTER
+

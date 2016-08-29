@@ -1,18 +1,18 @@
-      subroutine mupdts_1dv (sscale,inmemo,n,m,nrz)
+      SUBROUTINE MUPDTS_1DV (SSCALE,INMEMO,N,M,NRZ)
 !AUTOPROMOTE
       USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !         arguments
 !
-      implicit none
+      IMPLICIT NONE
 
-      INTEGER(KIND=JPIM) :: nrz
-      INTEGER(KIND=JPIM) :: n
-      INTEGER(KIND=JPIM) :: m
+      INTEGER(KIND=JPIM) :: NRZ
+      INTEGER(KIND=JPIM) :: N
+      INTEGER(KIND=JPIM) :: M
 
-      LOGICAL :: sscale
-      LOGICAL :: inmemo
+      LOGICAL :: SSCALE
+      LOGICAL :: INMEMO
 !----
 !
 !     This routine has to return:
@@ -27,7 +27,7 @@
 !
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('MUPDTS_1DV',0,ZHOOK_HANDLE)
-      m=(nrz-4*n)/(2*n+1)
-      inmemo=.true.
+      M=(NRZ-4*N)/(2*N+1)
+      INMEMO=.TRUE.
       IF (LHOOK) CALL DR_HOOK('MUPDTS_1DV',1,ZHOOK_HANDLE)
-      endsubroutine mupdts_1dv
+      ENDSUBROUTINE MUPDTS_1DV

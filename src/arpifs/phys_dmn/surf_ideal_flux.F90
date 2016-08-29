@@ -1,5 +1,5 @@
 SUBROUTINE SURF_IDEAL_FLUX(LDAROME,KIDIA, KFDIA, KLON, PZ, PRHOA, PSFORC, &
-          &       PTN,PTS, PQS, PU, PV, PTHETAS, PSFTH, PSFTQ, PSFU, PSFV)
+          &       PTN,PTS, PLSM, PQS, PU, PV, PTHETAS, PSFTH, PSFTQ, PSFU, PSFV)
 
 !     ------------------------------------------------------------------
 !           Computes the surface fluxes for the temperature, 
@@ -11,23 +11,24 @@ SUBROUTINE SURF_IDEAL_FLUX(LDAROME,KIDIA, KFDIA, KLON, PZ, PRHOA, PSFORC, &
 !       Original : Yves Bouteloup
 !             
 !              modified by E. Bazile 18/07/2013 Ustar and Ts forcing
+!                          E. Bazile 16/03/2016 Phasing and cleaning for Ts.
 
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
-USE YOMRIP   , ONLY : RSTATI
+USE YOMRIP   , ONLY : YRRIP
 USE YOMLSFORC, ONLY : NT_SH_ADV_TIME,NSH_FORC_DEB,NSH_FORC_NUM, &
                     & NT_LH_ADV_TIME,NLH_FORC_DEB,NLH_FORC_NUM, &
                     & RZ0_FORC, &
                     & NT_US_ADV_TIME,NUS_FORC_DEB, NUS_FORC_NUM, &
                     & NT_TS_ADV_TIME,NTS_FORC_DEB, NTS_FORC_NUM, &
-                    & LMUSCLFA,IMUSCLFA
-USE YOMPHYDS , ONLY : NSFORC
+                    & LMUSCLFA,NMUSCLFA
+USE YOMPHYDS , ONLY : YRPHYDS
 
 USE YOMCST   , ONLY : RG, RD, RV, RPI, RCPD, RLVTT, RALPD, RALPS, RALPW, &
  &          RBETD, RBETS, RBETW, RCPV, RCS, RCW, RETV, RGAMD, RGAMS, RGAMW, &
  &          RLSTT, RTT
-USE YOMPHY0   ,ONLY : VKARMN
+USE YOMPHY0   ,ONLY : YRPHY0
 
 !     ------------------------------------------------------------------
 
@@ -35,14 +36,15 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSFORC(KLON,NSFORC)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSFORC(KLON,YRPHYDS%NSFORC)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRHOA (KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PZ(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PU(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PV(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQS(KLON)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSM(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTS(KLON)   ! Surface temperature 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTN(KLON)   ! PT(KLEV) in APLPAR
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTN(KLON)   ! PT(KLEV) in APLPAR
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTHETAS(KLON)  ! ThetaV en surface
 LOGICAL           ,INTENT(IN)    :: LDAROME
 
@@ -69,6 +71,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE,ZDELTA,ZUNDEF
 #include "fcttrm.func.h"
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SURF_IDEAL_FLUX',0,ZHOOK_HANDLE)
+ASSOCIATE(VKARMN=>YRPHY0%VKARMN, &
+ & NSFORC=>YRPHYDS%NSFORC, RSTATI=>YRRIP%RSTATI)
 !     ------------------------------------------------------------------
 
 ! Lecture de la Ts prescrite utile pour calculer sigma*Ts**4
@@ -93,6 +97,16 @@ IF (LHOOK) CALL DR_HOOK('SURF_IDEAL_FLUX',0,ZHOOK_HANDLE)
             EXIT
          ENDIF
       ENDDO
+      DO JLON=KIDIA,KFDIA
+         ZDELTA=MAX(0.0_JPRB,SIGN(1.0_JPRB,RTT-PTS(JLON)))
+         ZLH(JLON)   = FOLH (PTS(JLON),ZDELTA)
+      ENDDO
+    ELSE
+      DO JLON=KIDIA,KFDIA
+!         ZDELTA=MAX(0.0_JPRB,SIGN(1.0_JPRB,RTT-PTN(JLON)))
+         ZDELTA=0. ! pour retrouver exactement les memes resultats mais pas propre !
+         ZLH(JLON)   = FOLH (PTN(JLON),ZDELTA)
+      ENDDO
     ENDIF ! fin de ts 
 
 IF (NLH_FORC_NUM<0) THEN  ! Buoyancy forcing only one surface flux to be split into SH and LH
@@ -112,7 +126,6 @@ IF (NLH_FORC_NUM<0) THEN  ! Buoyancy forcing only one surface flux to be split i
     ZDELTA=0
     DO JLON=KIDIA,KFDIA
        ZSFBUO(JLON) = PSFORC(JLON,NSH_FORC_DEB+NSH_FORC_NUM-1)
-       ZLH(JLON)    = FOLH (PTN(JLON),ZDELTA)
     ENDDO
 ! Presently no time modulation of surface buoyancy flux (only Stevens case)
     
@@ -252,15 +265,15 @@ ZHFX = PSFTH(1)/PRHOA(1)/RCPD
 ZSKT = PTN(1) + ZHFX/ZUSTAR(1)
 
 IF(LMUSCLFA) THEN 
-   CALL LFAECRR(IMUSCLFA,'SKT',ZSKT,1)
-   CALL LFAECRR(IMUSCLFA,'LHSF',PSFTQ(1),1)
-   CALL LFAECRR(IMUSCLFA,'SHSF',PSFTH(1),1)
+   CALL LFAECRR(NMUSCLFA,'SKT',ZSKT,1)
+   CALL LFAECRR(NMUSCLFA,'LHSF',PSFTQ(1),1)
+   CALL LFAECRR(NMUSCLFA,'SHSF',PSFTH(1),1)
 ENDIF   
 
-! Overwrite APLPAR surface temperature !
+! Overwrite APLPAR surface temperature only over land !
 IF (NTS_FORC_NUM==0) THEN
    DO JLON=KIDIA,KFDIA
-      PTS(JLON)=ZSKT
+      PTS(JLON)=ZSKT*PLSM(JLON)+(1.-PLSM(JLON))*PTS(JLON)
    ENDDO
 ENDIF
 
@@ -285,6 +298,7 @@ ELSE
 ENDIF
 
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SURF_IDEAL_FLUX',1,ZHOOK_HANDLE)
 
 CONTAINS 
@@ -319,7 +333,7 @@ FUNCTION LMO(PUSTAR,PTHETA,PRV,PSFTH,PSFRV)
 
   USE PARKIND1  ,ONLY : JPIM     ,JPRB
   USE YOMCST   , ONLY : RG, RD, RV
-  USE YOMPHY0   ,ONLY : VKARMN
+  USE YOMPHY0   ,ONLY : YRPHY0
   USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
   
   REAL(KIND=JPRB), DIMENSION(:), INTENT(IN)  :: PUSTAR
@@ -335,6 +349,8 @@ FUNCTION LMO(PUSTAR,PTHETA,PRV,PSFTH,PSFRV)
 
 
   IF (LHOOK) CALL DR_HOOK('SURF_IDEAL_FLUX:LMO',0,ZHOOK_HANDLE)
+  ASSOCIATE(VKARMN=>YRPHY0%VKARMN)
+
   ZEPS   = (RV-RD)/RD
   ZUNDEF = 1.E+20_JPRB
 
@@ -347,6 +363,7 @@ FUNCTION LMO(PUSTAR,PTHETA,PRV,PSFTH,PSFRV)
     &                         + RG * ZEPS * PSFRV(:) )  ) 
 
   WHERE(ABS(LMO)>10000._JPRB) LMO=ZUNDEF
+  END ASSOCIATE
   IF (LHOOK) CALL DR_HOOK('SURF_IDEAL_FLUX:LMO',1,ZHOOK_HANDLE)
 
 END FUNCTION LMO
@@ -356,7 +373,7 @@ END FUNCTION LMO
 FUNCTION USTAR(PWIND,PZ,PZ0,PLMO)
 
   USE PARKIND1  ,ONLY : JPIM     ,JPRB
-  USE YOMPHY0   ,ONLY : VKARMN
+  USE YOMPHY0   ,ONLY : YRPHY0
   USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
   
   REAL(KIND=JPRB), DIMENSION(:), INTENT(IN)               :: PWIND
@@ -372,6 +389,7 @@ FUNCTION USTAR(PWIND,PZ,PZ0,PLMO)
 
 !* purely unstable case
   IF (LHOOK) CALL DR_HOOK('SURF_IDEAL_FLUX:USTAR',0,ZHOOK_HANDLE)
+  ASSOCIATE(VKARMN=>YRPHY0%VKARMN)
   
   ZUNDEF = 1.E+20_JPRB
   USTAR (:) = 0.
@@ -395,6 +413,7 @@ FUNCTION USTAR(PWIND,PZ,PZ0,PLMO)
            &        * VKARMN / LOG(PZ(:)/PZ0(:)) 
   ENDWHERE
   
+  END ASSOCIATE
   IF (LHOOK) CALL DR_HOOK('SURF_IDEAL_FLUX:USTAR',1,ZHOOK_HANDLE)
 
 END FUNCTION USTAR

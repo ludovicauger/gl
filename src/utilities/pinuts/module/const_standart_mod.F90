@@ -8,7 +8,7 @@ USE PARKIND1 ,ONLY : JPIM, JPRB
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM), PARAMETER, PUBLIC            :: LENCH = 16_JPIM,  &
- & LENNF = 80_JPIM                  ,  &
+ & LENNF = 256_JPIM                 ,  &
  & LENDD = 11_JPIM                  ,  &
  & LENST = 14_JPIM                  ,  &
  & LNSTR = 255_JPIM                 ,  &       

@@ -1,14 +1,20 @@
-#--------------------------------------------------------#
-#    makefile to run the tests on the MieResponse module #
-#    for the ADM L2B processor                           #
-#                                                        #
-#    Written by:  David Tan                              #
-#    created:     22-May-2006                            #
-#    last change: 28-Jan-2008                            #
-#--------------------------------------------------------#
+#------------------------------------------------------------#
+#    makefile to run the tests on the MieResponse module     #
+#    for the ADM L2B processor                               #
+#                                                            #
+#    Written by:  David Tan                                  #
+#    created:     22-May-2006                                #
+#                                                            #
+#    Modifications:                                          #
+#    25-Jun-2014 J. de Kloe  introduce use of RTENV setting  #
+#                                                            #
+#------------------------------------------------------------#
 
 # General settings and compiler options
 include  ../../Makeoptions
+
+# RTENV is defined in Systemsettings
+include  ../../Systemsettings
 
 # directory in which the module to be tested can be found
 TESTINGDIR  = ../../MieCoreProcessing/
@@ -65,17 +71,17 @@ $(TEST6): $(TESTOUTPUT6)
 # execute the executable to be tested
 #--------------------------------------------------------------------
 $(TESTOUTPUT1): $(EXECUTABLE1)
-	@-./$(EXECUTABLE1) > $(TESTOUTPUT1)
+	@-$(RTENV)./$(EXECUTABLE1) > $(TESTOUTPUT1)
 $(TESTOUTPUT2): $(EXECUTABLE1)
-	@-./$(EXECUTABLE1) TestCase2.dat > $(TESTOUTPUT2)
+	@-$(RTENV)./$(EXECUTABLE1) TestCase2.dat > $(TESTOUTPUT2)
 $(TESTOUTPUT3): $(EXECUTABLE1)
-	@-./$(EXECUTABLE1) TestCase3.dat > $(TESTOUTPUT3)
+	@-$(RTENV)./$(EXECUTABLE1) TestCase3.dat > $(TESTOUTPUT3)
 $(TESTOUTPUT4): $(EXECUTABLE1)
-	@-./$(EXECUTABLE1) TestCase4.dat > $(TESTOUTPUT4)
+	@-$(RTENV)./$(EXECUTABLE1) TestCase4.dat > $(TESTOUTPUT4)
 $(TESTOUTPUT5): $(EXECUTABLE1)
-	@-./$(EXECUTABLE1) TestCase5.dat > $(TESTOUTPUT5)
+	@-$(RTENV)./$(EXECUTABLE1) TestCase5.dat > $(TESTOUTPUT5)
 $(TESTOUTPUT6): $(EXECUTABLE1)
-	@-./$(EXECUTABLE1) TestCase6.dat > $(TESTOUTPUT6)
+	@-$(RTENV)./$(EXECUTABLE1) TestCase6.dat > $(TESTOUTPUT6)
 
 #--------------------------------------------------------------------
 # make a symlink to the executable

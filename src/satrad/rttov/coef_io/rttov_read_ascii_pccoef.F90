@@ -1,6 +1,7 @@
 !
 SUBROUTINE rttov_read_ascii_pccoef( &
             & err,           &
+            & opts,          &
             & coef,          &
             & coef_pccomp,   &
             & file_lu,       &
@@ -42,7 +43,7 @@ SUBROUTINE rttov_read_ascii_pccoef( &
 !                        any I/O error is coded as fatal
 !                        Add GAZ_UNITS section
 !  1.3       02/06/2004  New format for FMV section with RTTOV8 (P. Brunel)
-!  1.4       15/06/2004  Corrected array dimension for coef % fmv_gas_pos (R Saunders)
+!  1.4       15/06/2004  Corrected array dimension for coef%fmv_gas_pos (R Saunders)
 !  1.5        June 2005  Added Additional arrays for RTTOV8M Marco Matricardi
 !  1.6       05/12/2005  Corrected some array types for optical  const (R Saunders)
 !  1.7       19/03/2007  Reduced no of continuation lines to below 39 (R Saunders)
@@ -53,7 +54,7 @@ SUBROUTINE rttov_read_ascii_pccoef( &
 !  1.11      27/02/2009  Profile levels to include ToA. Allocate coef arrays
 !                        according to number of layers, not levels (P. Rayer)
 !  1.12      06/03/2009  Separation of flags for IncZeeman and IncTop.
-!                        Conditionals depending on coef % id_comp_lvl == 9
+!                        Conditionals depending on coef%id_comp_lvl == 9
 !                        extended to >= 9 (P. Rayer)
 !  1.13      08/06/2009  Made interim fix to allocate cloud/aerosol arrays with right shape (R Saunders)
 !                        Ideally the channel order in all IR files needs to be in frequency not wavelength
@@ -61,6 +62,7 @@ SUBROUTINE rttov_read_ascii_pccoef( &
 !            18/10/2010  Control on channels list against reference regression channels
 !
 ! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
+! 2011/11 Introduced PC multiple band and cloudy computations, Marco Matricardi, ECMWF
 !
 !
 ! Code Description:
@@ -74,13 +76,12 @@ SUBROUTINE rttov_read_ascii_pccoef( &
 #include "throw.h"
 ! Imported Type Definitions:
   USE rttov_types, ONLY :  &
-       & rttov_coef,          &
-       & rttov_coef_pccomp
+       & rttov_coef,       &
+       & rttov_coef_pccomp,&
+       & rttov_options
   USE parkind1, ONLY : jpim
 !INTF_OFF
   USE rttov_const, ONLY :  &
-       & version_compatible_min, &
-       & version_compatible_max, &
        & sensor_id_hi,           &
        & lensection
   USE parkind1, ONLY : jprb, jplm
@@ -91,12 +92,14 @@ SUBROUTINE rttov_read_ascii_pccoef( &
   INTEGER(KIND=jpim)       , INTENT(IN)                :: file_lu        ! file logical unit number
   INTEGER(KIND=jpim)       , OPTIONAL     , INTENT(IN) :: channels    (:)! list of channels to extract
   INTEGER(KIND=jpim)       , OPTIONAL     , INTENT(IN) :: channels_rec(:)
+  TYPE(rttov_options      ), INTENT(IN)                :: opts
 ! scalar arguments with intent(inout):
   TYPE(rttov_coef         ), INTENT(INOUT)             :: coef          ! coefficients
   TYPE(rttov_coef_pccomp  ), INTENT(INOUT)             :: coef_pccomp
 ! scalar arguments with intent(out):
   INTEGER(KIND=jpim)       , INTENT(OUT)               :: err           ! return code
 !INTF_END
+#include "rttov_errorreport.intfb.h"
 #include "rttov_skipcommentline.intfb.h"
 #include "rttov_findnextsection.intfb.h"
 #include "rttov_nullify_coef_pccomp.intfb.h"
@@ -106,8 +109,7 @@ SUBROUTINE rttov_read_ascii_pccoef( &
   LOGICAL(KIND=jplm) :: all_channels
   LOGICAL(KIND=jplm) :: all_channels_rec
   INTEGER(KIND=jpim) :: io_status
-  INTEGER(KIND=jpim) :: i, j, n
-  INTEGER(KIND=jpim) :: ipcreg
+  INTEGER(KIND=jpim) :: i, j, m, n
 ! pointers for generic inputs
   REAL   (KIND=jprb), POINTER :: values0      (:)
   REAL   (KIND=jprb), POINTER :: values1      (:)
@@ -119,7 +121,7 @@ SUBROUTINE rttov_read_ascii_pccoef( &
   REAL   (KIND=jprb), POINTER :: values7      (:)
   REAL   (KIND=jprb), POINTER :: values8      (:)
   INTEGER(KIND=jpim), POINTER :: ivalues0     (:)
-  REAL   (KIND=jprb), POINTER :: eigenarray   (:, :   )
+  REAL   (KIND=jprb), POINTER :: eigenarray   (:,:)
   REAL   (KIND=jprb), POINTER :: noisearray   (:)
   REAL   (KIND=jprb), POINTER :: pcbcoarray   (:)
   REAL   (KIND=jprb), POINTER :: pcbcsarray   (:)
@@ -131,6 +133,12 @@ SUBROUTINE rttov_read_ascii_pccoef( &
 ! 0 Initialise variables
 !---------------------------------------------
 ! test presence of channels argument
+
+  IF (coef%id_sensor /= sensor_id_hi) THEN
+    err = errorstatus_fatal
+
+    THROWM( ERR .NE. 0, "PC-RTTOV only compatible with hi-res sounders")
+  ENDIF
 
   IF (Present(channels)) THEN
     all_channels = .FALSE.
@@ -159,67 +167,110 @@ SUBROUTINE rttov_read_ascii_pccoef( &
 
       THROWM( ERR .NE. 0, 'io status while reading section '//section)
 
+
       READ (file_lu,  * , iostat=ERR)coef_pccomp%fmv_pc_comp_pc
 
       THROWM( ERR .NE. 0, 'io status while reading section '//section)
 
 
-      IF ((coef%id_sensor == sensor_id_hi)) THEN
+      IF (coef%id_comp_pc /= coef_pccomp%fmv_pc_comp_pc) THEN
 
-        IF (coef%id_comp_pc /= coef_pccomp%fmv_pc_comp_pc) THEN
+        err = errorstatus_fatal
+
+        THROWM( ERR .NE. 0, "Version of PC coef file is incompatible with RTTOV regression file")
+
+      ENDIF
+
+      READ (file_lu,  * , iostat=ERR)coef_pccomp%fmv_pc_cld
+
+      THROWM( ERR .NE. 0, 'io status while reading section '//section)
+
+      IF (opts%rt_ir%pc%addpc .AND. opts%rt_ir%addclouds) THEN
+
+        IF(coef_pccomp%fmv_pc_cld==0)THEN
 
           err = errorstatus_fatal
 
-          THROWM( ERR .NE. 0, "Version of PC coef file is incompatible with RTTOV regression file")
+          THROWM( ERR .NE. 0, "Version of PC coef file is incompatible with cloudy computations")
 
         ENDIF
 
       ENDIF
 
-      READ (file_lu,  * , iostat=ERR)coef_pccomp%fmv_pc_sets
+      READ (file_lu,  * , iostat=ERR)coef_pccomp%fmv_pc_bands
 
       THROWM( ERR .NE. 0, 'io status while reading section '//section)
 
-      ALLOCATE (coef_pccomp%pcreg(coef_pccomp%fmv_pc_sets), STAT = ERR)
+      ALLOCATE (coef_pccomp%fmv_pc_sets(coef_pccomp%fmv_pc_bands), STAT = ERR)
 
-      THROWM( ERR .NE. 0, "allocation of coef_pccomp %pcreg arrays")
+      THROWM( ERR .NE. 0, "allocation of coef_pccomp%fmv_pc_sets array")
 
-! loop on predictor sets
+      ALLOCATE (coef_pccomp%eigen(coef_pccomp%fmv_pc_bands), STAT = ERR)
 
-      DO n = 1, coef_pccomp%fmv_pc_sets
-        READ (file_lu,  * , iostat=ERR)coef_pccomp%pcreg(n)%fmv_pc_npred
+      THROWM( ERR .NE. 0, "allocation of coef_pccomp%eigen")
+      
 
-        THROWM( ERR .NE. 0, 'io status while reading section '//section)
-
-        CALL rttov_skipcommentline(file_lu, ERR)
-
-        THROWM( ERR .NE. 0, 'io status while reading section '//section)
-
-        ALLOCATE (coef_pccomp%pcreg(n)%predictindex(coef_pccomp%pcreg(n)%fmv_pc_npred), STAT = ERR)
-
-        THROWM( ERR .NE. 0, "allocation of predictindex arrays")
-
-        READ (file_lu,  * , iostat=ERR)(coef_pccomp%pcreg(n)%predictindex(i), i = 1, coef_pccomp%pcreg(n)%fmv_pc_npred)
-        THROW(err.ne.0)
-
-      ENDDO
-
-    CASE ('PRINCOMP_EIGENVECTORS')
-      CALL rttov_skipcommentline(file_lu, ERR)
+      READ (file_lu,  * , iostat=ERR)coef_pccomp%fmv_pc_msets
 
       THROWM( ERR .NE. 0, 'io status while reading section '//section)
+
+
+      ALLOCATE (coef_pccomp%pcreg(coef_pccomp%fmv_pc_bands,coef_pccomp%fmv_pc_msets), STAT = ERR)
+
+      THROWM( ERR .NE. 0, "allocation of coef_pccomp%pcreg arrays")
+
 
       READ (file_lu,  * , iostat=ERR)coef_pccomp%fmv_pc_mnum
 
       THROWM( ERR .NE. 0, 'io status while reading section '//section)
 
-      READ (file_lu,  * , iostat=ERR)coef_pccomp%fmv_pc_nchn
+
+      READ (file_lu,  * , iostat=ERR)coef_pccomp%fmv_pc_mchn
 
       THROWM( ERR .NE. 0, 'io status while reading section '//section)
 
+! loop on bands 
+
+      DO m = 1, coef_pccomp%fmv_pc_bands
+
+        READ (file_lu,  * , iostat=ERR)coef_pccomp%fmv_pc_sets(m)
+
+        THROWM( ERR .NE. 0, 'io status while reading section '//section)
+
+! loop on predictor sets
+
+        DO n = 1,  coef_pccomp%fmv_pc_sets(m)
+
+          READ (file_lu,  * , iostat=ERR)coef_pccomp%pcreg(m,n)%fmv_pc_npred
+
+          THROWM( ERR .NE. 0, 'io status while reading section '//section)
+
+
+          CALL rttov_skipcommentline(file_lu, ERR)
+
+          THROWM( ERR .NE. 0, 'io status while reading section '//section)
+
+          ALLOCATE (coef_pccomp%pcreg(m,n)%predictindex(coef_pccomp%pcreg(m,n)%fmv_pc_npred), STAT = ERR)
+
+          THROWM( ERR .NE. 0, "allocation of predictindex arrays")
+
+          READ (file_lu,  * , iostat=ERR) &
+            & (coef_pccomp%pcreg(m,n)%predictindex(i), i = 1, coef_pccomp%pcreg(m,n)%fmv_pc_npred)
+
+          THROWM( ERR .NE. 0, "io status while reading predictindex arrays")
+
+        ENDDO
+      ENDDO
+
+
+
+    CASE ('PRINCOMP_EIGENVECTORS')
+
+      coef_pccomp%fmv_pc_nchn = coef_pccomp%fmv_pc_mchn
+
 ! Take care of the user list of channels
 ! file_channels store the number of channels in the file
-! coef % fmv_chn is the number of channels that the user requests
+! coef%fmv_chn is the number of channels that the user requests
       file_channels_rec = coef_pccomp%fmv_pc_nchn
 
       IF (.NOT. all_channels_rec) THEN
@@ -230,61 +281,79 @@ SUBROUTINE rttov_read_ascii_pccoef( &
       IF (.NOT. all_channels) THEN
         coef_pccomp%fmv_pc_nchn_noise = Size(channels)
       ELSE
-        coef_pccomp%fmv_pc_nchn_noise = coef_pccomp%fmv_pc_nchn
+        coef_pccomp%fmv_pc_nchn_noise = coef_pccomp%fmv_pc_mchn
       ENDIF
 
-      ALLOCATE (coef_pccomp%eigenvectors(coef_pccomp%fmv_pc_nchn, coef_pccomp%fmv_pc_mnum), STAT = ERR)
-
-      THROWM( ERR .NE. 0, "allocation of eigenvectors")
-
-
-      IF (all_channels_rec) THEN
-
-        DO n = 1, coef_pccomp%fmv_pc_mnum
-          READ (file_lu,  * , iostat=ERR)(coef_pccomp%eigenvectors(i, n), i = 1, coef_pccomp%fmv_pc_nchn)
-
-          THROWM( ERR .NE. 0, 'io status while reading section '//section)
-
-        ENDDO
-
-      ELSE
-        ALLOCATE (eigenarray(file_channels_rec, coef_pccomp%fmv_pc_mnum), STAT = ERR)
-
-        THROWM( ERR .NE. 0, "allocation of eigenarray")
-
-
-        DO n = 1, coef_pccomp%fmv_pc_mnum
-          READ (file_lu,  * , iostat=ERR)(eigenarray(i, n), i = 1, file_channels_rec)
-
-          THROWM( ERR .NE. 0, 'io status while reading section '//section)
-
-        ENDDO
-
-        coef_pccomp%eigenvectors(:,:) = eigenarray(channels_rec(:), :)
-      ENDIF
-
-    CASE ('PRINCOMP_COEFFICIENTS')
-
-      DO n = 1, coef_pccomp%fmv_pc_sets
-        ALLOCATE (coef_pccomp%pcreg(n)%coefficients(coef_pccomp%pcreg(n)%fmv_pc_npred, coef_pccomp%fmv_pc_mnum), STAT =      &
-          & ERR)
-
-        THROWM( ERR .NE. 0, "allocation of pcreg(n)%coefficients")
+      DO m = 1,  coef_pccomp%fmv_pc_bands
 
         CALL rttov_skipcommentline(file_lu, ERR)
 
         THROWM( ERR .NE. 0, 'io status while reading section '//section)
 
 
-        DO j = 1, coef_pccomp%fmv_pc_mnum
+        ALLOCATE (coef_pccomp%eigen(m)%eigenvectors(coef_pccomp%fmv_pc_nchn, coef_pccomp%fmv_pc_mnum), STAT = ERR)
 
-          READ (file_lu,  * , iostat=ERR)     &
-            & (coef_pccomp%pcreg(n)%coefficients(i, j), i = 1, coef_pccomp%pcreg(n)%fmv_pc_npred)
+        THROWM( ERR .NE. 0, "allocation of eigenvectors")
+
+
+        IF (all_channels_rec) THEN
+
+          DO n = 1, coef_pccomp%fmv_pc_mnum
+            READ (file_lu,  * , iostat=ERR)(coef_pccomp%eigen(m)%eigenvectors(i, n), i = 1, coef_pccomp%fmv_pc_nchn)
+
+            THROWM( ERR .NE. 0, 'io status while reading section '//section)
+
+          ENDDO
+
+        ELSE
+
+          ALLOCATE (eigenarray(file_channels_rec, coef_pccomp%fmv_pc_mnum), STAT = ERR)
+
+          THROWM( ERR .NE. 0, "allocation of eigenarray")
+
+
+          DO n = 1, coef_pccomp%fmv_pc_mnum
+            READ (file_lu,  * , iostat=ERR)(eigenarray(i, n), i = 1, file_channels_rec)
+
+            THROWM( ERR .NE. 0, 'io status while reading section '//section)
+
+          ENDDO
+
+
+          coef_pccomp%eigen(m)%eigenvectors(:,:) = eigenarray(channels_rec(:), :)
+        ENDIF
+      ENDDO
+
+    CASE ('PRINCOMP_COEFFICIENTS')
+
+
+
+      DO m=1,coef_pccomp%fmv_pc_bands
+
+        DO n = 1, coef_pccomp%fmv_pc_sets(m)
+
+
+          ALLOCATE (coef_pccomp%pcreg(m,n)%coefficients(coef_pccomp%pcreg(m,n)%fmv_pc_npred, coef_pccomp%fmv_pc_mnum), STAT =      &
+            & ERR)
+
+          THROWM( ERR .NE. 0, "allocation of pcreg(n)%coefficients")
+
+          CALL rttov_skipcommentline(file_lu, ERR)
+
           THROWM( ERR .NE. 0, 'io status while reading section '//section)
 
-        ENDDO
 
+          DO j = 1, coef_pccomp%fmv_pc_mnum
+
+            READ (file_lu,  * , iostat=ERR)     &
+              & (coef_pccomp%pcreg(m,n)%coefficients(i, j), i = 1, coef_pccomp%pcreg(m,n)%fmv_pc_npred)
+            THROWM( ERR .NE. 0, 'io status while reading section '//section)
+
+          ENDDO
+
+        ENDDO
       ENDDO
+
 
     CASE ('EMISSIVITY_COEFFICIENTS')
       CALL rttov_skipcommentline(file_lu, ERR)
@@ -297,7 +366,7 @@ SUBROUTINE rttov_read_ascii_pccoef( &
 
 ! Take care of the user list of channels
 ! file_channels store the number of channels in the file
-! coef % fmv_chn is the number of channels that the user requests
+! coef%fmv_chn is the number of channels that the user requests
       file_channels = coef_pccomp%fmv_pc_nche
 
       IF (.NOT. all_channels) THEN
@@ -348,8 +417,8 @@ SUBROUTINE rttov_read_ascii_pccoef( &
       IF (all_channels) THEN
 
         DO i = 1, coef_pccomp%fmv_pc_nche
-          READ (file_lu,  * , iostat=ERR)coef_pccomp%emiss_chn(i), coef_pccomp%emiss_c1(i), coef_pccomp%emiss_c2(i),      &
-            & coef_pccomp%emiss_c3(i), coef_pccomp%emiss_c4(i), coef_pccomp%emiss_c5(i), coef_pccomp%emiss_c6(i),         &
+          READ (file_lu,  * , iostat=ERR)coef_pccomp%emiss_chn(i), coef_pccomp%emiss_c1(i), coef_pccomp%emiss_c2(i), &
+            & coef_pccomp%emiss_c3(i), coef_pccomp%emiss_c4(i), coef_pccomp%emiss_c5(i), coef_pccomp%emiss_c6(i),    &
             & coef_pccomp%emiss_c7(i), coef_pccomp%emiss_c8(i), coef_pccomp%emiss_c9(i)
 
           THROWM( ERR .NE. 0, 'io status while reading section '//section)
@@ -359,47 +428,47 @@ SUBROUTINE rttov_read_ascii_pccoef( &
       ELSE
         ALLOCATE (ivalues0(file_channels), STAT = ERR)
 
-        THROWM( ERR .NE. 0, "allocation of coef_pccomp %emiss iv0")
+        THROWM( ERR .NE. 0, "allocation of coef_pccomp%emiss iv0")
 
         ALLOCATE (values0(file_channels), STAT = ERR)
 
-        THROWM( ERR .NE. 0, "allocation of coef_pccomp %emiss v0")
+        THROWM( ERR .NE. 0, "allocation of coef_pccomp%emiss v0")
 
         ALLOCATE (values1(file_channels), STAT = ERR)
 
-        THROWM( ERR .NE. 0, "allocation of coef_pccomp %emiss v1")
+        THROWM( ERR .NE. 0, "allocation of coef_pccomp%emiss v1")
 
         ALLOCATE (values2(file_channels), STAT = ERR)
 
-        THROWM( ERR .NE. 0, "allocation of coef_pccomp %emiss v2")
+        THROWM( ERR .NE. 0, "allocation of coef_pccomp%emiss v2")
 
         ALLOCATE (values3(file_channels), STAT = ERR)
 
-        THROWM( ERR .NE. 0, "allocation of coef_pccomp %emiss v3")
+        THROWM( ERR .NE. 0, "allocation of coef_pccomp%emiss v3")
 
         ALLOCATE (values4(file_channels), STAT = ERR)
 
-        THROWM( ERR .NE. 0, "allocation of coef_pccomp %emiss v4")
+        THROWM( ERR .NE. 0, "allocation of coef_pccomp%emiss v4")
 
         ALLOCATE (values5(file_channels), STAT = ERR)
 
-        THROWM( ERR .NE. 0, "allocation of coef_pccomp %emiss v5")
+        THROWM( ERR .NE. 0, "allocation of coef_pccomp%emiss v5")
 
         ALLOCATE (values6(file_channels), STAT = ERR)
 
-        THROWM( ERR .NE. 0, "allocation of coef_pccomp %emiss v6")
+        THROWM( ERR .NE. 0, "allocation of coef_pccomp%emiss v6")
 
         ALLOCATE (values7(file_channels), STAT = ERR)
 
-        THROWM( ERR .NE. 0, "allocation of coef_pccomp %emiss v7")
+        THROWM( ERR .NE. 0, "allocation of coef_pccomp%emiss v7")
 
         ALLOCATE (values8(file_channels), STAT = ERR)
 
-        THROWM( ERR .NE. 0, "allocation of coef_pccomp %emiss v8")
+        THROWM( ERR .NE. 0, "allocation of coef_pccomp%emiss v8")
 
 
         DO i = 1, file_channels
-          READ (file_lu,  * , iostat=ERR)ivalues0(i), values0(i), values1(i), values2(i), values3(i), values4(i),      &
+          READ (file_lu,  * , iostat=ERR)ivalues0(i), values0(i), values1(i), values2(i), values3(i), values4(i), &
             & values5(i), values6(i), values7(i), values8(i)
 
           THROWM(err.ne.0,"io status while reading section "//section)
@@ -473,11 +542,11 @@ SUBROUTINE rttov_read_ascii_pccoef( &
 
       ALLOCATE (coef_pccomp%ref_pc_prfl_p(coef_pccomp%fmv_pc_nlev), STAT = ERR)
 
-      THROWM( ERR .NE. 0, "allocation of pccomp % ref_pc_prfl_p")
+      THROWM( ERR .NE. 0, "allocation of pccomp%ref_pc_prfl_p")
 
       ALLOCATE (coef_pccomp%ref_pc_prfl_mr(coef_pccomp%fmv_pc_nlev, coef_pccomp%fmv_pc_gas), STAT = ERR)
 
-      THROWM( ERR .NE. 0, "allocation of pccomp % ref_pc_prfl_mr")
+      THROWM( ERR .NE. 0, "allocation of pccomp%ref_pc_prfl_mr")
 
 
       DO n = 1, coef_pccomp%fmv_pc_gas
@@ -502,27 +571,27 @@ SUBROUTINE rttov_read_ascii_pccoef( &
 
       ALLOCATE (coef_pccomp%lim_pc_prfl_tmax(coef_pccomp%fmv_pc_nlev), STAT = ERR)
 
-      THROWM( ERR .NE. 0, "allocation of pccomp % lim_pc_prfl_tmax")
+      THROWM( ERR .NE. 0, "allocation of pccomp%lim_pc_prfl_tmax")
 
       ALLOCATE (coef_pccomp%lim_pc_prfl_tmin(coef_pccomp%fmv_pc_nlev), STAT = ERR)
 
-      THROWM( ERR .NE. 0, "allocation of pccomp % lim_pc_prfl_tmin")
+      THROWM( ERR .NE. 0, "allocation of pccomp%lim_pc_prfl_tmin")
 
       ALLOCATE (coef_pccomp%lim_pc_prfl_qmax(coef_pccomp%fmv_pc_nlev), STAT = ERR)
 
-      THROWM( ERR .NE. 0, "allocation of pccomp % lim_pc_prfl_qmax")
+      THROWM( ERR .NE. 0, "allocation of pccomp%lim_pc_prfl_qmax")
 
       ALLOCATE (coef_pccomp%lim_pc_prfl_qmin(coef_pccomp%fmv_pc_nlev), STAT = ERR)
 
-      THROWM( ERR .NE. 0, "allocation of pccomp % lim_pc_prfl_qmin")
+      THROWM( ERR .NE. 0, "allocation of pccomp%lim_pc_prfl_qmin")
 
       ALLOCATE (coef_pccomp%lim_pc_prfl_ozmax(coef_pccomp%fmv_pc_nlev), STAT = ERR)
 
-      THROWM( ERR .NE. 0, "allocation of pccomp % lim_pc_prfl_ozmax")
+      THROWM( ERR .NE. 0, "allocation of pccomp%lim_pc_prfl_ozmax")
 
       ALLOCATE (coef_pccomp%lim_pc_prfl_ozmin(coef_pccomp%fmv_pc_nlev), STAT = ERR)
 
-      THROWM( ERR .NE. 0, "allocation of pccomp % lim_pc_prfl_ozmin")
+      THROWM( ERR .NE. 0, "allocation of pccomp%lim_pc_prfl_ozmin")
 
 
       DO i = 1, coef_pccomp%fmv_pc_nlev
@@ -598,7 +667,7 @@ SUBROUTINE rttov_read_ascii_pccoef( &
     CASE ('INSTRUMENT_NOISE')
       ALLOCATE (coef_pccomp%noise_in(coef_pccomp%fmv_pc_nchn), STAT = ERR)
 
-      THROWM( ERR .NE. 0, "allocation of pccomp %noise_in")
+      THROWM( ERR .NE. 0, "allocation of pccomp%noise_in")
 
       ALLOCATE (coef_pccomp%ff_ori_chn_in(coef_pccomp%fmv_pc_nchn), STAT = ERR)
 
@@ -618,7 +687,7 @@ SUBROUTINE rttov_read_ascii_pccoef( &
 
       ALLOCATE (coef_pccomp%noise(coef_pccomp%fmv_pc_nchn_noise), STAT = ERR)
 
-      THROWM( ERR .NE. 0, "allocation of pccomp %noise")
+      THROWM( ERR .NE. 0, "allocation of pccomp%noise")
 
       CALL rttov_skipcommentline(file_lu, ERR)
 
@@ -691,28 +760,6 @@ SUBROUTINE rttov_read_ascii_pccoef( &
     END SELECT
 
   ENDDO readfile
-
-
-  IF (.not. all_channels) THEN
-    ! Control the coherence of the channels list against reference
-    ipcreg = 0_jpim
-    DO n = 1, coef_pccomp%fmv_pc_sets
-      IF( Size(channels) .EQ. coef_pccomp%pcreg(n)%fmv_pc_npred ) THEN
-         ERR = 0_jpim
-         ipcreg = n
-         EXIT
-      ELSE
-         ERR = 1_jpim
-      ENDIF
-    ENDDO
-    THROWM( ERR .NE. 0, "invalid number of regression channels")
-
-    IF( ANY ((coef%ff_ori_chn(:) - coef_pccomp%pcreg(ipcreg)%predictindex(:)) .ne. 0_jpim )) THEN
-      ERR = 1_jpim
-    ENDIF
-    THROWM( ERR .NE. 0 , "invalid regression channels indices")
-
-  ENDIF
 
   CATCH
 END SUBROUTINE rttov_read_ascii_pccoef

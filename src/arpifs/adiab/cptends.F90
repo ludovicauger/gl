@@ -108,10 +108,9 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RDAY     ,RLMLT
-USE YOMPHY   , ONLY : LNEIGE   ,LSNV     ,LSOLV    ,LFGEL    ,LVGSN
-USE YOMPHY1  , ONLY : SODELX   ,ALBMIN   ,RHOMAX   ,RHOMIN   ,&
- & RTINER   ,TOEXP    ,TOLIN    ,WNEW  
-USE YOMPHY0  , ONLY : USUPRC
+USE YOMPHY   , ONLY : YRPHY
+USE YOMPHY1  , ONLY : YRPHY1
+USE YOMPHY0  , ONLY : YRPHY0
 
 !     ------------------------------------------------------------------
 
@@ -173,6 +172,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CPTENDS',0,ZHOOK_HANDLE)
+ASSOCIATE(USUPRC=>YRPHY0%USUPRC, &
+ & SODELX=>YRPHY1%SODELX, TOLIN=>YRPHY1%TOLIN, RTINER=>YRPHY1%RTINER, &
+ & TOEXP=>YRPHY1%TOEXP, ALBMIN=>YRPHY1%ALBMIN, RHOMIN=>YRPHY1%RHOMIN, &
+ & RHOMAX=>YRPHY1%RHOMAX, WNEW=>YRPHY1%WNEW, &
+ & LSOLV=>YRPHY%LSOLV, LVGSN=>YRPHY%LVGSN, LNEIGE=>YRPHY%LNEIGE, &
+ & LSNV=>YRPHY%LSNV, LFGEL=>YRPHY%LFGEL)
 !     ------------------------------------------------------------------
 
 !     ------------------------------------------------------------------
@@ -318,5 +323,6 @@ ENDIF
 !     ------------------------------------------------------------------
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('CPTENDS',1,ZHOOK_HANDLE)
 END SUBROUTINE CPTENDS

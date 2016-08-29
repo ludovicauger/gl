@@ -1,4 +1,4 @@
-SUBROUTINE READOBA
+SUBROUTINE READOBA(YDGEOMETRY)
 
 !*    ROUTINE TO READ AND EXTRACT OBSERVATIONS FROM OBS. (CMA) ARRAY
 !     FILE
@@ -26,45 +26,54 @@ SUBROUTINE READOBA
 !        R. El khatib  21/01/11 : LLFULL arg to merge (neutral)
 !        V Guidard     12/06/11 : Properly initialize new variable LL_ecmwf
 !        P.Marguinaud  07/11/12 : Fix uninitialized variable
+!        T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!        K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1  ,ONLY : JPIM, JPRB
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 USE YOMCOCTP
-USE YOMCT0   , ONLY : LECMWF, NPROC, NPRINTLEV, LALLOPR, LSCREEN, LCANARI
+USE YOMCT0   , ONLY : LECMWF, LALLOPR, LSCREEN, LCANARI
 USE YOMOBA   , ONLY : ROBDD1, ROBDD2, MOBDD1, MOBDD2, COBDD1, COBDD2  
 USE YOMCMDDR
 USE YOMLUN   , ONLY : NULOUT, NULERR
 USE YOMDB
 USE YOMCMA   , ONLY : LECFIO, NRESUPD
 USE MPL_MODULE
-USE YOMMP0   , ONLY : MYPROC
+USE YOMMP0   , ONLY : NPRINTLEV, MYPROC, NPROC
 USE YOMOBS   , ONLY : LMKCMARPL, LRPLSWAPOUT
 USE YOMVAR   , ONLY : LMONITOR_OBSTATFC
 USE YOMGRIB  , ONLY : NENSFNB
+
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
 REAL(KIND=JPRB) :: ZDDRS (NLENCD1+NLENCD2)
 INTEGER(KIND=JPIM) :: INFO(2)
 LOGICAL :: LLP, LLSCREEN
 INTEGER(KIND=JPIM) :: IRET,ILENDDRS
 INTEGER(KIND=JPIM) :: IU
 INTEGER(KIND=JPIM) :: J
-character(len=20) ::  CL_dbname, CL_dbmode
-character(len=200) ::  CL_member
+CHARACTER(LEN=20) ::  CL_DBNAME, CL_DBMODE
+CHARACTER(LEN=200) ::  CL_MEMBER
 REAL(KIND=JPRB) :: ZINFO(0)
-character(len=1) ::  CL_print_ddrs
-INTEGER(KIND=JPIM) :: imxupd, inantim, inandat
-INTEGER(KIND=JPIM) :: itslots, ileft_margin, iright_margin
-INTEGER(KIND=JPIM) :: i_date, i_time, iref0 , iref
-character(len=20) ::  clenv
+CHARACTER(LEN=1) ::  CL_PRINT_DDRS
+INTEGER(KIND=JPIM) :: IMXUPD, INANTIM, INANDAT
+INTEGER(KIND=JPIM) :: ITSLOTS, ILEFT_MARGIN, IRIGHT_MARGIN
+INTEGER(KIND=JPIM) :: I_DATE, I_TIME, IREF0 , IREF
+CHARACTER(LEN=20) ::  CLENV
 LOGICAL   :: LLSAVE, LLSWAPOUT, LLFULL
-INTEGER(KIND=JPIM) :: inproca, inprocb, idummy, ienv
-INTEGER(KIND=JPIM) :: ii, iobstype, icodetype, inmxupd
-logical :: LLdummy
-logical :: LL_ecmwf
-logical :: LLfintraj_ECMA, LLsink
+INTEGER(KIND=JPIM) :: INPROCA, INPROCB, IDUMMY, IENV
+INTEGER(KIND=JPIM) :: II, IOBSTYPE, ICODETYPE, INMXUPD
+LOGICAL :: LLDUMMY
+LOGICAL :: LL_ECMWF
+LOGICAL :: LLFINTRAJ_ECMA, LLSINK
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "getdb.h"
 #include "putdb.h"
@@ -81,259 +90,262 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "convddr.intfb.h"
 
 #include "openmp_obs.h"
+
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('READOBA',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 !*       1.       INITIAL DEFINITIONS
 !                 -------------------
 
-IF (LHOOK) CALL DR_HOOK('READOBA',0,ZHOOK_HANDLE)
-LL_ecmwf = .TRUE.
+LL_ECMWF = LECMWF
 LLSCREEN= LSCREEN .AND. .NOT.LMONITOR_OBSTATFC
 !--ODB
-CALL ec_getenv('NENSFNB', CL_member)
+CALL GET_ENVIRONMENT_VARIABLE('NENSFNB', CL_MEMBER)
 NENSFNB=0
-if (CL_member /= ' ') then
-  read(CL_member,*) NENSFNB
-endif
-CALL ec_getenv('ODB_CMA', CL_dbname)
-if (CL_dbname /= ' ') then
-  call ec_getenv('ODB_CMA_MODE', CL_dbmode)
-  if (CL_dbmode == ' ') CL_dbmode = 'OLD' ! Could be 'READONLY', too; for testing etc. purposes
+IF (CL_MEMBER /= ' ') THEN
+  READ(CL_MEMBER,*) NENSFNB
+ENDIF
+CALL GET_ENVIRONMENT_VARIABLE('ODB_CMA', CL_DBNAME)
+IF (CL_DBNAME /= ' ') THEN
+  CALL GET_ENVIRONMENT_VARIABLE('ODB_CMA_MODE', CL_DBMODE)
+  IF (CL_DBMODE == ' ') CL_DBMODE = 'OLD' ! Could be 'READONLY', too; for testing etc. purposes
 
-  if (ANY(LMKCMARPL) .and. LRPLSWAPOUT .and. &
-     & (CL_dbmode == 'READONLY' .or. CL_dbmode == 'readonly')) then  
-    LRPLSWAPOUT = .false.
-  endif
+  IF (ANY(LMKCMARPL) .AND. LRPLSWAPOUT .AND.&
+     & (CL_DBMODE == 'READONLY' .OR. CL_DBMODE == 'readonly')) THEN  
+    LRPLSWAPOUT = .FALSE.
+  ENDIF
 
   CALL GSTATS(1791,0)
   INFO=0
-  CALL OPENDB(trim(CL_dbname), trim(CL_dbmode), INFO, size(INFO))
+  CALL OPENDB(TRIM(CL_DBNAME), TRIM(CL_DBMODE), INFO, SIZE(INFO))
   CALL GSTATS(1791,1)
-  if (MYPROC == 1) THEN
-    WRITE(NULERR,*) 'READOBA: Opened ODB-database="'//trim(CL_dbname)//&
-     & ' with mode="'//trim(CL_dbmode)//'" : npools & $NMXUPD are ',INFO(1:2),&
+  IF (MYPROC == 1) THEN
+    WRITE(NULERR,*) 'READOBA: Opened ODB-database="'//TRIM(CL_DBNAME)//&
+     & ' with mode="'//TRIM(CL_DBMODE)//'" : npools & $NMXUPD are ',INFO(1:2),&
      & ' LECFIO=',LECFIO  
-  endif
+  ENDIF
 
-  inmxupd = info(2)
+  INMXUPD = INFO(2)
 !  write(0,*) 'READOBA LECMWF = ', LECMWF, ' LLSCREEN = ', LLSCREEN, ' CL_dbname = ', trim(CL_dbname), LMONITOR_OBSTATFC
-  if (LECMWF .and. .not. LLSCREEN .and. CL_dbname == 'CCMA' .OR. LMONITOR_OBSTATFC) then
+  IF (LECMWF .AND. .NOT. LLSCREEN .AND. CL_DBNAME == 'CCMA' .OR. LMONITOR_OBSTATFC) THEN
     !-- Reserved no. of updates from MXUP_TRAJ or rely on $NMXUPD in database layout
     CALL GSTATS(1778,0)
-    call grid_nearest(.FALSE.) !LDtransform = .FALSE. 
+    CALL GRID_NEAREST(YDGEOMETRY,.FALSE.) !LDtransform = .FALSE. 
     CALL GSTATS(1778,1)
     LLSAVE    = .TRUE.
     LLSWAPOUT = .FALSE. ! to avoid I/O-burst
-    iret=0
+    IRET=0
 !*AF BEGIN CHANGES 13/04/2010
     CALL GSTATS(1791,0)
-    CALL GETDB('TIME_INFO',0,iret,info,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
-    inandat = int(ROBDDR(1, MDB_ANDATE_AT_DESC))  ! because andate@desc is the same for all rows
-    inantim = int(ROBDDR(1, MDB_ANTIME_AT_DESC))
-    i_date=int(ROBDDR(1, MDB_INIDATE_AT_DESC))
-    i_time=int(ROBDDR(1, MDB_INITIME_AT_DESC))
-    itslots=int(ROBDDR(1,MDB_NUMTSL_AT_DESC))
-    CALL PUTDB('TIME_INFO',0,iret,info,0,ZINFO,0)
+    CALL GETDB('TIME_INFO',0,IRET,INFO,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
+    INANDAT = INT(ROBDDR(1, MDB_ANDATE_AT_DESC))  ! because andate@desc is the same for all rows
+    INANTIM = INT(ROBDDR(1, MDB_ANTIME_AT_DESC))
+    I_DATE=INT(ROBDDR(1, MDB_INIDATE_AT_DESC))
+    I_TIME=INT(ROBDDR(1, MDB_INITIME_AT_DESC))
+    ITSLOTS=INT(ROBDDR(1,MDB_NUMTSL_AT_DESC))
+    CALL PUTDB('TIME_INFO',0,IRET,INFO,0,ZINFO,0)
     CALL GSTATS(1791,1)
-    iret=0
-    CALL GETDB('TIME_INFO',1,iret,info,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
-    if (iret > 0) then
-      CALL ref_time(inandat,inantim,iref0)
-      CALL ref_time(i_date,i_time,iref)
-      ileft_margin = iref - iref0
-      i_date=int(ROBHDR(iret, MDB_ENDDATE_AT_TIMESLOT_INDEX)) 
+    IRET=0
+    CALL GETDB('TIME_INFO',1,IRET,INFO,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
+    IF (IRET > 0) THEN
+      CALL REF_TIME(INANDAT,INANTIM,IREF0)
+      CALL REF_TIME(I_DATE,I_TIME,IREF)
+      ILEFT_MARGIN = IREF - IREF0
+      I_DATE=INT(ROBHDR(IRET, MDB_ENDDATE_AT_TIMESLOT_INDEX)) 
 ! last row contains last timeslot because it is ordered in time_info.sql
-      i_time=int(ROBHDR(iret, MDB_ENDTIME_AT_TIMESLOT_INDEX))
-      CALL ref_time(i_date,i_time,iref)
-      iright_margin = iref - iref0
+      I_TIME=INT(ROBHDR(IRET, MDB_ENDTIME_AT_TIMESLOT_INDEX))
+      CALL REF_TIME(I_DATE,I_TIME,IREF)
+      IRIGHT_MARGIN = IREF - IREF0
       CALL GSTATS(1791,0)
-      CALL PUTDB('TIME_INFO',1,iret,info,0,ZINFO,0)
+      CALL PUTDB('TIME_INFO',1,IRET,INFO,0,ZINFO,0)
       CALL GSTATS(1791,1)
-    endif
+    ENDIF
   
-   if (.NOT. LMONITOR_OBSTATFC) then
-     imxupd = -1
+   IF (.NOT. LMONITOR_OBSTATFC) THEN
+     IMXUPD = -1
       CALL GSTATS(1774,0)
-      call distribute_odb(NULOUT, CL_dbname, &
-         & LLSAVE, LLSWAPOUT, &
-         & inandat, inantim, imxupd, &
-         & ileft_margin, iright_margin, &
-         & itslots)
+      CALL DISTRIBUTE_ODB(NULOUT, CL_DBNAME,&
+         & LLSAVE, LLSWAPOUT,&
+         & INANDAT, INANTIM, IMXUPD,&
+         & ILEFT_MARGIN, IRIGHT_MARGIN,&
+         & ITSLOTS)
       CALL GSTATS(1774,1)
-    endif
+    ENDIF
 !*AF    CALL CLOSEDB(.TRUE.)  
-  elseif (.not. LLSCREEN .and. .not. LCANARI .and. CL_dbname == 'ECMA') then
+  ELSEIF (.NOT. LLSCREEN .AND. .NOT. LCANARI .AND. CL_DBNAME == 'ECMA') THEN
 !*AF Add matchup in the last trajectory only if ODB_MATCHUP_DIRECT=1
-    call ec_getenv('ODB_MATCHUP_DIRECT', clenv)
-    ienv = 0
-    if (clenv /= ' ') read(clenv,*) ienv
+    CALL GET_ENVIRONMENT_VARIABLE('ODB_MATCHUP_DIRECT', CLENV)
+    IENV = 0
+    IF (CLENV /= ' ') READ(CLENV,*) IENV
 
-    if (ienv == 1) then ! perform incore matchusink and keep database open
-      call ec_getenv('MXUP_TRAJ', clenv)
-      if (clenv /= ' ') read(clenv,*) imxupd  !Max number of update
-      LLfintraj_ECMA = .TRUE. ! use ECMA for the last trajectory
-      LLsink = .TRUE. 
-      write(0,*) 'Last trajectory matchup'
+    IF (IENV == 1) THEN ! perform incore matchusink and keep database open
+      CALL GET_ENVIRONMENT_VARIABLE('MXUP_TRAJ', CLENV)
+      IF (CLENV /= ' ') READ(CLENV,*) IMXUPD  !Max number of update
+      LLFINTRAJ_ECMA = .TRUE. ! use ECMA for the last trajectory
+      LLSINK = .TRUE. 
+      WRITE(0,*) 'Last trajectory matchup'
       CALL GSTATS(1777,0)
-      CALL matchupdb(-1, LLfintraj_ECMA, .FALSE., LLsink, imxupd)
+      CALL MATCHUPDB(-1, LLFINTRAJ_ECMA, .FALSE., LLSINK, IMXUPD)
       CALL GSTATS(1777,1)
-    endif
+    ENDIF
 
 !*AF last trajectory 
-  elseif ((LLSCREEN .OR. LCANARI) .and. CL_dbname == 'ECMA') then ! To reduce I/O ...
-    call ec_getenv('ODB_MERGEODB_DIRECT', clenv)
-    ienv = 0
-    if (clenv /= ' ') read(clenv,*) ienv
+  ELSEIF ((LLSCREEN .OR. LCANARI) .AND. CL_DBNAME == 'ECMA') THEN ! To reduce I/O ...
+    CALL GET_ENVIRONMENT_VARIABLE('ODB_MERGEODB_DIRECT', CLENV)
+    IENV = 0
+    IF (CLENV /= ' ') READ(CLENV,*) IENV
 
-    if (ienv == 1) then ! perform incore MERGEODB and keep database open
+    IF (IENV == 1) THEN ! perform incore MERGEODB and keep database open
       LLSAVE    = .TRUE.
       LLSWAPOUT = .FALSE. ! to avoid I/O-burst
       LLFULL = .FALSE. ! default value to make it neutral (anyway useless for merge)
 
     !-- Reserved no. of updates from MXUP_TRAJ or rely on $NMXUPD in database layout
-      call ec_getenv('MXUP_TRAJ', clenv)
-      NRESUPD = info(2) ! from OPENDB; the best we can offer as an initial value
-      imxupd = -1
-      if (clenv /= ' ') then
-        read(clenv,*) imxupd
-        NRESUPD = imxupd
-      endif
+      CALL GET_ENVIRONMENT_VARIABLE('MXUP_TRAJ', CLENV)
+      NRESUPD = INFO(2) ! from OPENDB; the best we can offer as an initial value
+      IMXUPD = -1
+      IF (CLENV /= ' ') THEN
+        READ(CLENV,*) IMXUPD
+        NRESUPD = IMXUPD
+      ENDIF
   
       !-- Share some settings from CCMA (small change to ifstraj-script required)
-      call ec_getenv('ODB_CCMA_TSLOTS', clenv)
-      itslots = 1
-      if (clenv /= ' ') read(clenv,*) itslots
+      CALL GET_ENVIRONMENT_VARIABLE('ODB_CCMA_TSLOTS', CLENV)
+      ITSLOTS = 1
+      IF (CLENV /= ' ') READ(CLENV,*) ITSLOTS
       
-      call ec_getenv('ODB_CCMA_LEFT_MARGIN', clenv)
-      ileft_margin = 0
-      if (clenv /= ' ') read(clenv,*) ileft_margin
+      CALL GET_ENVIRONMENT_VARIABLE('ODB_CCMA_LEFT_MARGIN', CLENV)
+      ILEFT_MARGIN = 0
+      IF (CLENV /= ' ') READ(CLENV,*) ILEFT_MARGIN
   
-      call ec_getenv('ODB_CCMA_RIGHT_MARGIN', clenv)
-      iright_margin = 0
-      if (clenv /= ' ') read(clenv,*) iright_margin
+      CALL GET_ENVIRONMENT_VARIABLE('ODB_CCMA_RIGHT_MARGIN', CLENV)
+      IRIGHT_MARGIN = 0
+      IF (CLENV /= ' ') READ(CLENV,*) IRIGHT_MARGIN
   
       !-- Analysis date & time (note: NANTIM & NANDAT not available at this stage yet !!)
-      if (LL_ECMWF) then
-        call ec_getenv('BASETIME', clenv) ! Format: YYYYMMDDHH --> dat=YYYYMMDD, tim=HH * 10000
-        if (clenv /= ' ') then
-          read(clenv,'(i8,i2)') inandat, inantim
-          inantim = inantim * 10000
-        else
+      IF (LL_ECMWF) THEN
+        CALL GET_ENVIRONMENT_VARIABLE('BASETIME', CLENV) ! Format: YYYYMMDDHH --> dat=YYYYMMDD, tim=HH * 10000
+        IF (CLENV /= ' ') THEN
+          READ(CLENV,'(i8,i2)') INANDAT, INANTIM
+          INANTIM = INANTIM * 10000
+        ELSE
           WRITE(NULERR,*) 'READOBA: Warning : BASETIME environment variable not defined !'
-          inandat = -1
-          inantim = -1
-        endif
-      else  ! meteo-france lecture directe sur la base
-        iret=0
+          INANDAT = -1
+          INANTIM = -1
+        ENDIF
+      ELSE  ! meteo-france lecture directe sur la base
+        IRET=0
         CALL GSTATS(1791,0)
-        CALL GETDB('TIME_INFO',0,iret,info,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
-        inandat = int(ROBDDR(1, MDB_ANDATE_AT_DESC))  ! because andate@desc is the same for all rows
-        inantim = int(ROBDDR(1, MDB_ANTIME_AT_DESC))
-        i_date=int(ROBDDR(1, MDB_INIDATE_AT_DESC))
-        i_time=int(ROBDDR(1, MDB_INITIME_AT_DESC))
-        itslots= int(ROBDDR(1,MDB_NUMTSL_AT_DESC))
-        CALL PUTDB('TIME_INFO',0,iret,info,0,ZINFO,0)
+        CALL GETDB('TIME_INFO',0,IRET,INFO,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
+        INANDAT = INT(ROBDDR(1, MDB_ANDATE_AT_DESC))  ! because andate@desc is the same for all rows
+        INANTIM = INT(ROBDDR(1, MDB_ANTIME_AT_DESC))
+        I_DATE=INT(ROBDDR(1, MDB_INIDATE_AT_DESC))
+        I_TIME=INT(ROBDDR(1, MDB_INITIME_AT_DESC))
+        ITSLOTS= INT(ROBDDR(1,MDB_NUMTSL_AT_DESC))
+        CALL PUTDB('TIME_INFO',0,IRET,INFO,0,ZINFO,0)
         CALL GSTATS(1791,1)
-        iret=0
-        CALL GETDB('TIME_INFO',1,iret,info,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
-        if (iret > 0) then
-          if (ileft_margin == 0) then
-            CALL ref_time(inandat,inantim,iref0)
-            CALL ref_time(i_date,i_time,iref)
-            ileft_margin = iref - iref0
-            i_date=int(ROBHDR(iret, MDB_ENDDATE_AT_TIMESLOT_INDEX)) 
+        IRET=0
+        CALL GETDB('TIME_INFO',1,IRET,INFO,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
+        IF (IRET > 0) THEN
+          IF (ILEFT_MARGIN == 0) THEN
+            CALL REF_TIME(INANDAT,INANTIM,IREF0)
+            CALL REF_TIME(I_DATE,I_TIME,IREF)
+            ILEFT_MARGIN = IREF - IREF0
+            I_DATE=INT(ROBHDR(IRET, MDB_ENDDATE_AT_TIMESLOT_INDEX)) 
 ! last row contains last timeslot because it is ordered in time_info.sql
-            i_time=int(ROBHDR(iret, MDB_ENDTIME_AT_TIMESLOT_INDEX))
-            CALL ref_time(i_date,i_time,iref)
-            iright_margin = iref - iref0
-          endif
-        endif
+            I_TIME=INT(ROBHDR(IRET, MDB_ENDTIME_AT_TIMESLOT_INDEX))
+            CALL REF_TIME(I_DATE,I_TIME,IREF)
+            IRIGHT_MARGIN = IREF - IREF0
+          ENDIF
+        ENDIF
         CALL GSTATS(1791,0)
-        CALL PUTDB('TIME_INFO',1,iret,info,0,ZINFO,0)
+        CALL PUTDB('TIME_INFO',1,IRET,INFO,0,ZINFO,0)
         CALL GSTATS(1791,1)
-      endif
+      ENDIF
 
       !-- dummies --
-      inproca = NPROC
-      inprocb = 1
-      LLdummy = .FALSE.
-      idummy = 0
+      INPROCA = NPROC
+      INPROCB = 1
+      LLDUMMY = .FALSE.
+      IDUMMY = 0
 
       !-- Run incore MERGEODB on already opened ECMA-database
       !   (compare with ../var/writeoba.F90 for CCMA direct creation procedure)
-      CALL SHUFFLE_ODB(NULOUT, 'ECMA', 'ECMA', &
-       & LLSAVE, LLSWAPOUT, &
-       & inandat, inantim, imxupd, &
-       & ileft_margin, iright_margin, &
-       & itslots, &
-       & inproca, inprocb, &
-       & idummy, LLdummy, LLdummy, .TRUE.) !*AF last argument is true because run in IFS (to call grid_nearest) 
+      CALL SHUFFLE_ODB(YDGEOMETRY,NULOUT, 'ECMA', 'ECMA',&
+       & LLSAVE, LLSWAPOUT,&
+       & INANDAT, INANTIM, IMXUPD,&
+       & ILEFT_MARGIN, IRIGHT_MARGIN,&
+       & ITSLOTS,&
+       & INPROCA, INPROCB,&
+       & IDUMMY, LLDUMMY, LLDUMMY, .TRUE.) !*AF last argument is true because run in IFS (to call grid_nearest) 
 
-    endif ! if (ienv == 1) then ...
-  endif  
-else
+    ENDIF ! if (ienv == 1) then ...
+  ENDIF  
+ELSE
   CALL ABOR1('READOBA: Undefined ODB_CMA')
-endif
+ENDIF
 
 LLP = NPRINTLEV >= 1.OR. LALLOPR
 IU = NULOUT
 ILENDDRS = NLENCD1+NLENCD2
 
 ZDDRS(1:ILENDDRS) = 0
-ZDDRS(NCD1NPU)  = inmxupd  ! We need to initialise NCD1NPU even if empty pool...
+ZDDRS(NCD1NPU)  = INMXUPD  ! We need to initialise NCD1NPU even if empty pool...
 IF (LLSCREEN) THEN
   ZDDRS(NCD1NUP) = -1
 ELSE
   ZDDRS(NCD1NUP) = 0
 ENDIF
 
-CALL GETDB('EXP_INFO', 1, IRET, INFO, 0, ZINFO, 0, &
+CALL GETDB('EXP_INFO', 1, IRET, INFO, 0, ZINFO, 0,&
          & -1, -1, -1, -1, -1, -1)  
 
 IF (IRET > 0) THEN
   ZDDRS(NCD1OD)   = ROBHDR(1, MDB_ANDATE_AT_DESC)
   ZDDRS(NCD1OT)   = ROBHDR(1, MDB_ANTIME_AT_DESC)
   ZDDRS(NCD1TSL_NUMSLOTS) = ROBHDR(1, MDB_NUMTSL_AT_DESC)  ! to get the total number of timeslots
-  if (CL_dbname == 'ECMA') then
+  IF (CL_DBNAME == 'ECMA') THEN
     ZDDRS(NCD1NPU)  = ROBHDR(1, MDB_MXUP_TRAJ_AT_DESC) ! to get the number of planned updates 
-  else
-    ZDDRS(NCD1NPU)  = inmxupd   ! for CCMA max number of update from ODB was used
-  endif
+  ELSE
+    ZDDRS(NCD1NPU)  = INMXUPD   ! for CCMA max number of update from ODB was used
+  ENDIF
   IRET=0
   CALL PUTDB('EXP_INFO', 1, IRET, INFO, 0, ZINFO, 0)
 ENDIF
 
-CALL GETDB('STAT_OBS', 1, IRET, INFO, 0, ZINFO, 0, &
+CALL GETDB('STAT_OBS', 1, IRET, INFO, 0, ZINFO, 0,&
          & -1, -1, -1, -1, -1, -1)  
 
 IF (IRET > 0) THEN
   
   ZDDRS(NCD1DR)   = IRET ! total number of reports for the pools of the PE
-  ZDDRS(NCD1MOT)  = maxval(ROBHDR(1:IRET,MDBOTP))            ! max(obstype)
+  ZDDRS(NCD1MOT)  = MAXVAL(ROBHDR(1:IRET,MDBOTP))            ! max(obstype)
   ZDDRS(NCD1TO)   = ZDDRS(NCD1DR)
-  DO ii=1, IRET
-    iobstype = ROBHDR(ii, MDBOTP) 
-    IF (iobstype == NSYNOP)  ZDDRS(NCD1NSY)  =  ZDDRS(NCD1NSY) + 1
-    IF (iobstype == NAIREP)  ZDDRS(NCD1NAI)  =  ZDDRS(NCD1NAI) + 1
-    IF (iobstype == NSATOB)  ZDDRS(NCD1NSA)  =  ZDDRS(NCD1NSA) + 1
-    IF (iobstype == NDRIBU)  ZDDRS(NCD1NDB)  =  ZDDRS(NCD1NDB) + 1
-    IF (iobstype == NTEMP)   ZDDRS(NCD1NTE)  =  ZDDRS(NCD1NTE) + 1
-    IF (iobstype == NPILOT)  ZDDRS(NCD1NPI)  =  ZDDRS(NCD1NPI) + 1
-    IF (iobstype == NPAOB)   ZDDRS(NCD1NPA)  =  ZDDRS(NCD1NPA) + 1
-    IF (iobstype == NSCATT)  ZDDRS(NCD1SC)   =  ZDDRS(NCD1SC)  + 1
-    IF (iobstype == NLIMB)   ZDDRS(NCD1NLM)  =  ZDDRS(NCD1NLM) + 1
-    IF (iobstype == NRALT)   ZDDRS(NCD1NRAL) =  ZDDRS(NCD1NRAL)+ 1
+  DO II=1, IRET
+    IOBSTYPE = ROBHDR(II, MDBOTP) 
+    IF (IOBSTYPE == NSYNOP)  ZDDRS(NCD1NSY)  =  ZDDRS(NCD1NSY) + 1
+    IF (IOBSTYPE == NAIREP)  ZDDRS(NCD1NAI)  =  ZDDRS(NCD1NAI) + 1
+    IF (IOBSTYPE == NSATOB)  ZDDRS(NCD1NSA)  =  ZDDRS(NCD1NSA) + 1
+    IF (IOBSTYPE == NDRIBU)  ZDDRS(NCD1NDB)  =  ZDDRS(NCD1NDB) + 1
+    IF (IOBSTYPE == NTEMP)   ZDDRS(NCD1NTE)  =  ZDDRS(NCD1NTE) + 1
+    IF (IOBSTYPE == NPILOT)  ZDDRS(NCD1NPI)  =  ZDDRS(NCD1NPI) + 1
+    IF (IOBSTYPE == NPAOB)   ZDDRS(NCD1NPA)  =  ZDDRS(NCD1NPA) + 1
+    IF (IOBSTYPE == NSCATT)  ZDDRS(NCD1SC)   =  ZDDRS(NCD1SC)  + 1
+    IF (IOBSTYPE == NLIMB)   ZDDRS(NCD1NLM)  =  ZDDRS(NCD1NLM) + 1
+    IF (IOBSTYPE == NRALT)   ZDDRS(NCD1NRAL) =  ZDDRS(NCD1NRAL)+ 1
 ! SATEM obstype
-    IF (iobstype == NSATEM .or. iobstype == NALLSKY) THEN
-      icodetype = ROBHDR(ii,MDB_CODETYPE_AT_HDR)
-      if (icodetype == NSTMCD .or. icodetype == NSTOVS) then
+    IF (IOBSTYPE == NSATEM .OR. IOBSTYPE == NALLSKY) THEN
+      ICODETYPE = ROBHDR(II,MDB_CODETYPE_AT_HDR)
+      IF (ICODETYPE == NSTMCD .OR. ICODETYPE == NSTOVS) THEN
         ZDDRS(NCD1NSM)  =  ZDDRS(NCD1NSM) + 1
-      ELSEIF (icodetype == NGTHR2.or. icodetype == NGTHR1) then
+      ELSEIF (ICODETYPE == NGTHR2.OR. ICODETYPE == NGTHR1) THEN
         ZDDRS(NCD1NT)   =  ZDDRS(NCD1NT) + 1
-      ELSEIF (icodetype == NGTHRB)                     then
+      ELSEIF (ICODETYPE == NGTHRB)                     THEN
         ZDDRS(NCD1NAT)  =  ZDDRS(NCD1NAT) + 1
-      ELSEIF (icodetype == NSSMI.or. icodetype == NSMOS .or. icodetype == NTCWC) then
+      ELSEIF (ICODETYPE == NSSMI.OR. ICODETYPE == NSMOS .OR. ICODETYPE == NTCWC) THEN
         ZDDRS(NCD1NSSM) =  ZDDRS(NCD1NSSM) + 1
-      ELSEIF (icodetype == NSTRESAT )                    then
+      ELSEIF (ICODETYPE == NSTRESAT )                    THEN
         ZDDRS(NCD1NRO3) =  ZDDRS(NCD1NRO3) + 1
       ENDIF
     ENDIF
@@ -354,19 +366,19 @@ IF(.NOT.ALLOCATED(MOBDD1)) THEN
   IF(LLP)WRITE(IU,9) 'ROBDD2   ',SIZE(ROBDD2   ),SHAPE(ROBDD2   )
 ENDIF
 
-call ec_getenv('ODB_PRINT_DDRS', CL_print_ddrs)
-if (CL_print_ddrs == '1') then
-  write(nulout,*) '*** READOBA: print of ddrs on pe#',myproc,' ***'
-  write(nulout,*) 'start of ddr#1:'
-  do j=1,NLENCD1
-    write(nulout,'(1x,i4,2x,g25.15)') j,zddrs(j)
-  enddo
-  write(nulout,*) 'start of ddr#2:'
-  do j=NLENCD1+1,NLENCD1+NLENCD2
-    write(nulout,'(1x,i4,2x,g25.15)') j-NLENCD1,zddrs(j)
-  enddo
-  write(nulout,*) '*** READOBA: end of print of ddrs on pe#',myproc,' ***'
-endif
+CALL GET_ENVIRONMENT_VARIABLE('ODB_PRINT_DDRS', CL_PRINT_DDRS)
+IF (CL_PRINT_DDRS == '1') THEN
+  WRITE(NULOUT,*) '*** READOBA: print of ddrs on pe#',MYPROC,' ***'
+  WRITE(NULOUT,*) 'start of ddr#1:'
+  DO J=1,NLENCD1
+    WRITE(NULOUT,'(1x,i4,2x,g25.15)') J,ZDDRS(J)
+  ENDDO
+  WRITE(NULOUT,*) 'start of ddr#2:'
+  DO J=NLENCD1+1,NLENCD1+NLENCD2
+    WRITE(NULOUT,'(1x,i4,2x,g25.15)') J-NLENCD1,ZDDRS(J)
+  ENDDO
+  WRITE(NULOUT,*) '*** READOBA: end of print of ddrs on pe#',MYPROC,' ***'
+ENDIF
 
 CALL CONVDDR(1,ZDDRS,&
  & MOBDD1(1),ROBDD1(1),COBDD1,&

@@ -49,6 +49,9 @@ module BufrWrapper
   !                            more consistent, as suggested by David
   !                            in his email of 1-Sep-2009
   !   07-Sep-2011 J. de Kloe   a few corrections needed for 64-bit gfortran
+  !   20-Mar-2014 J. de Kloe   add a logmsg call
+  !   15-Apr-2014 J. de Kloe   adapt to use inside ThinLayer
+  !   16-Mar-2015 M. Rennie    Change to REALACC(9) on a couple of checks
   !
   !  #]
 
@@ -144,12 +147,16 @@ module BufrWrapper
   ! string length in CVALS array
 #define STRLENVALS           80
 
+  ! max. number of BUFR tables stored in memory
+#define JTMAX                10
+
   !  #]
   !  #[ types, variables and parameters
   implicit none
 
   ! set this debug to true to see when the actual
   ! BUFRDC and PBIO subroutines are being called
+  !logical, save :: debug = .true.
   logical, save :: debug = .false.
   integer, save :: nbytes_default_integer
 
@@ -274,6 +281,39 @@ module BufrWrapper
   ! BUFR interface has been hardcoded to always use 4 byte integers
   ! (for the reason see the interface remarks below)
   integer(i4_), parameter :: NumBytesPerBufrWord=4
+
+  ! it seems the BUFR library can handle multiple sets of tables,
+  ! and this name is used to discriminate them, so make sure
+  ! we always use the same table by hardcoding this
+  character(len=24), parameter :: table_b_name = "default table B"
+  
+  ! the BUFR code has this very weird feature that it depends on 
+  ! at least one space at the end of the filename string, 
+  ! so please leave it in ....
+  ! (otherwise it CANNOT load the file !!!!)
+  character(len=35) :: table_b_filename
+  !"B0000000000098015002.TXT "
+  ! 1234567890123456789012345
+  
+  !  BUFR EDITION 4 NAMING CONVENTION
+  !
+  !  BSSSWWWWWXXXXXYYYZZZ , CSSSWWWWWXXXXXYYYZZZ , DSSSWWWWWXXXXXYYYZZZ
+  !
+  !  B/C/D  - BUFR TABLE 'B' or 'C' or 'D'
+  !  SSS    - MASTER TABLE NUMBER ( zero for WMO tables)
+  !  WWWWWW - ORIGINATING SUB-CENTRE
+  !  XXXXXX - ORIGINATING CENTRE
+  !  YYY    - VERSION NUMBER OF MASTER
+  !           TABLE USED( CURRENTLY 12 )
+  !  ZZZ    - VERSION NUMBER OF LOCAL TABLE USED
+  character(len=*), parameter :: &
+       table_name_format = "(a1,i3.3,2i5.5,2i3.3,a4,1x)"
+  
+  character(len=*), parameter :: table_b_pathname1 = "../../BUFR_tables/"
+  character(len=*), parameter :: table_b_pathname2 = "../BUFR_tables/"
+  character(len=*), parameter :: table_b_pathname3 = "../conf/"
+  ! third option is needed when the converter is running
+  ! inside the ThinLayer or ThinLayer emulator
 
   !  #]
   !  #[ interface specifications for pbio routines
@@ -649,7 +689,7 @@ module BufrWrapper
   interface fill_one_element
     module procedure fill_one_element_i2, fill_one_element_i4, &
     fill_one_element_i8, fill_one_element_r8, fill_one_element_new
-  end interface fill_one_element
+  end interface
   !  #]
 contains
   !-----------------------------------------------------
@@ -1086,9 +1126,9 @@ contains
     end if
     if (BufrFile%BufrFileMode .eq. mode_write) then
        if (size .ge. 0) then
-          print *,"WARNING in OpenBufrFile: "
-          print *,"BUFR file already exists: ",trim(BufrFile%BufrFileName)
-          print *,"It will be overwritten ..."
+          call logmsg(log_warn,"WARNING in OpenBufrFile: "//&
+               "BUFR file already exists: "//trim(BufrFile%BufrFileName)//&
+               " It will be overwritten ...")
        end if
     end if
 
@@ -1415,14 +1455,17 @@ contains
        return
     end if
     
-    deallocate(BufrMsg%Buffer)
-    nullify(BufrMsg%Buffer)
+
+    if (associated(BufrMsg%Buffer)) then
+       deallocate(BufrMsg%Buffer)
+       nullify(BufrMsg%Buffer)
+    end if
+    
     BufrMsg%ActualBufferSizeWords = -1
     BufrMsg%ActualBufferSizeBytes = -1
     BufrMsg%SizeBytes        = -1
     BufrMsg%SizeWords        = -1
     BufrMsg%StructWasProperlyInitialised = -1
-
     BufrMsg%ktdlst_size = 0
     BufrMsg%ktdexp_size = 0
     BufrMsg%descriptor_list_expanded = .false.
@@ -1616,7 +1659,7 @@ contains
                  nsubset,&
                  BCOMPRESSION_FLAG,&
                  error_flag)
-    !  #[
+    !  #[ fill ksec0,1,3
     Type(BufrMessageType), intent(inout) :: BufrMsg
     integer,               intent(in)    :: BEDITION
     integer,               intent(in)    :: BCODE_CENTRE
@@ -1686,6 +1729,292 @@ contains
     BufrMsg%ksec3( 4)= int(BCOMPRESSION_FLAG,i4_) ! 64 FOR COMPRESSION/ 0 MANY SUBSETS
 
   end subroutine FillBufrMsgSections
+    !  #]
+  subroutine preload_BUFR_tables(BufrMsg, error_flag)
+    !  #[ pre-load bufr tables, and do some sanity checks
+    Type(BufrMessageType), intent(inout) :: BufrMsg
+    integer,               intent(out)   :: error_flag
+
+    ! local variables and parameters
+    integer(i4_) :: bufr_error_flag
+    integer      :: fileunit, ios
+    integer            :: size_CTABBEN, size_CTABBU
+    integer            :: val_JTAB64, val_JTAB32
+
+    character(len=*), parameter :: filename_systemsettings1 = "../Systemsettings"
+    character(len=*), parameter :: filename_systemsettings2 = "../../Systemsettings"
+    character(len=*), parameter :: dir_bufrinstall1 = "../BUFR_install"
+    character(len=*), parameter :: dir_bufrinstall2 = "../../BUFR_install"
+    character(len=256) :: filename, bufrtablefilename, bufrdc_dir, dir
+    character(len=256) :: table_b_path
+    character(len=50)  :: BUFR_version
+    character(len=256) :: line, size_CTABBEN_str, size_CTABBU_str
+    character(len=256) :: JTAB_str64, JTAB_str32
+
+    error_flag = no_error
+
+    ! now construct the table B name to be used
+    table_b_filename(:) = ' '
+    write(table_b_filename, table_name_format, err=877) &
+         'B',&
+         BufrMsg%ksec1(14),& ! BTABLE_MASTER
+         BufrMsg%ksec1(16),& ! BCODE_SUBCENTRE
+         BufrMsg%ksec1( 3),& ! BCODE_CENTRE
+         BufrMsg%ksec1(15),& ! BTABLE_MASTER_VERSION
+         BufrMsg%ksec1(08),& ! BTABLE_LOCAL_VERSION
+         '.TXT'
+
+    ! retrieve the BUFR version from ../BUFR_tables or ../../BUFR_tables
+    filename = ""
+    if (get_filesize(filename_systemsettings1) .gt. -1) &
+         filename = filename_systemsettings1
+    if (get_filesize(filename_systemsettings2) .gt. -1) &
+         filename = filename_systemsettings2
+
+    if (len_trim(filename) .gt. 0) then
+       !  #[ runtime check for BUFR library array sizes
+       BUFR_version = ""
+       fileunit = get_lun()
+       open(unit=fileunit,file=filename,status="old",&
+            action="read",form="formatted",err=999)
+       readloop: do
+          read(fileunit,"(a)",err=998,end=111) line
+          if (line(1:13) == "BUFR_VERSION=") &
+               BUFR_version = line(14:19)
+       end do readloop
+111    close(unit=fileunit)
+       call free_lun(fileunit)
+       
+       !print *,"BUFR_VERSION = "//trim(BUFR_VERSION)
+       
+       ! localise the bufrdc directory
+       ! possible locations:
+       ! ../BUFR_install/bufr_000360/bufrdc
+       ! ../../BUFR_install/bufr_000360/bufrdc
+       bufrdc_dir = ""
+       dir = dir_bufrinstall1//"/bufr_"//trim(BUFR_version)//"/bufrdc"
+       if (is_dir(dir)) bufrdc_dir = dir
+       dir = dir_bufrinstall2//"/bufr_"//trim(BUFR_version)//"/bufrdc"
+       if (is_dir(dir)) bufrdc_dir = dir
+       
+       !print *,"bufrdc_dir = "//trim(bufrdc_dir)
+       
+       if (len_trim(bufrdc_dir) .gt. 0) then
+          ! if the bufrdc directory is present do a runtime check for the 
+          ! hardcoded parameters (note that it may be absent if the L1B_ee2bufr
+          ! converter is copied/moved out of the build directory
+          ! (as is done by our build script for example).
+          ! to check: BUFR_table_B_name_string_size 
+          !      and: BUFR_table_B_unit_string_size
+          filename = trim(bufrdc_dir)//"/get_tables.F"
+          size_CTABBEN_str = ""
+          size_CTABBU_str  = ""
+          fileunit = get_lun()
+          open(unit=fileunit,file=filename,status="old",&
+               action="read",form="formatted",err=999)
+          readloop2: do
+             read(fileunit,"(a)",err=998,end=222) line
+             if (line(1:16) == "      CHARACTER*") then
+                if (line(20:35) == "CTABBEN,CCTABBEN") &
+                     size_CTABBEN_str = line(17:18)
+                if (line(20:45) == "CTABBU,CCTABBU,CTABLE_LIST") &
+                     size_CTABBU_str = line(17:18)
+             end if
+          end do readloop2
+222       close(unit=fileunit)
+          call free_lun(fileunit)
+          
+          read(size_CTABBEN_str,*,iostat=ios) size_CTABBEN
+          if (ios .ne. 0) goto 888
+          read(size_CTABBU_str,*,iostat=ios) size_CTABBU
+          if (ios .ne. 0) goto 889
+          !print *,"size_CTABBEN = ",size_CTABBEN
+          !print *,"size_CTABBU  = ",size_CTABBU
+          
+          if (size_CTABBEN .ne. BUFR_table_B_name_string_size) then
+             print *,"ERROR in get_descriptor_properties()"
+             print *,"The string size used by the entries in the BUFR table"
+             print *,"is assumed to be: ",BUFR_table_B_name_string_size
+             print *,"but the current version of the BUFR library seems"
+             print *,"to use a value of: ",size_CTABBEN
+             print *,"This is not compatible with our software..."
+             stop 1
+          end if
+          if (size_CTABBU .ne. BUFR_table_B_unit_string_size) then
+             print *,"ERROR in get_descriptor_properties()"
+             print *,"The string size used by the units in the BUFR table"
+             print *,"is assumed to be: ",BUFR_table_B_unit_string_size
+             print *,"but the current version of the BUFR library seems"
+             print *,"to use a value of: ",size_CTABBU
+             print *,"This is not compatible with our software..."
+             stop 1
+          end if
+          
+          ! check the JTAB value
+          ! see file ../BUFR_install/bufr_000360/bufrdc/parameter.F;
+          ! lines 12 and 14
+          filename = trim(bufrdc_dir)//"/parameter.F"
+          JTAB_str64 = ""
+          JTAB_str32 = ""
+          fileunit = get_lun()
+          open(unit=fileunit,file=filename,status="old",&
+               action="read",form="formatted",err=999)
+          readloop3: do
+             read(fileunit,"(a)",err=998,end=333) line
+             if (line(1:33) == "     2          JBPW =  64,JTAB =") &
+                  JTAB_str64 = line(34:37)
+             if (line(1:33) == "     2          JBPW =  32,JTAB =") &
+                  JTAB_str32 = line(34:37)
+          end do readloop3
+333       close(unit=fileunit)
+          call free_lun(fileunit)
+          
+          read(JTAB_str64,*,iostat=ios) val_JTAB64
+          if (ios .ne. 0) goto 878
+          read(JTAB_str32,*,iostat=ios) val_JTAB32
+          if (ios .ne. 0) goto 879
+          !print *,"val_JTAB64 = ",val_JTAB64
+          !print *,"val_JTAB32 = ",val_JTAB32
+          
+          if (val_JTAB64 .ne. JTAB) then
+             print *,"ERROR in get_descriptor_properties()"
+             print *,"The BUFR table size is assumed to be: ",JTAB
+             print *,"but the current version of the BUFR library seems"
+             print *,"to use a 64 bit value of: ",val_JTAB64
+             print *,"This is not compatible with our software..."
+             stop 1
+          end if
+          if (val_JTAB32 .ne. JTAB) then
+             print *,"ERROR in get_descriptor_properties()"
+             print *,"The BUFR table size is assumed to be: ",JTAB
+             print *,"but the current version of the BUFR library seems"
+             print *,"to use a 32 bit value of: ",val_JTAB32
+             print *,"This is not compatible with our software..."
+             stop 1
+          end if
+          
+       end if
+       !  #]
+    !else
+       ! in this case a system settings file is not present
+       ! this may happen if the BUFR conversion software is used 
+       ! outside the BUILD directory, and should be allowed
+       ! so ignore this case silently
+    end if
+
+    ! *CNAMES*  -  CHARACTER*64  ARRAY OF KELEM CONTAINING
+    !              BUFR TABLE B ELEMENT NAMES
+    ! *CUNITS*  -  CHARACTER*24 ARRAY OF KELEM CONTAINIG
+    !              BUFR TABLE B UNITS
+    
+    ! retrieve B-table name and unit strings
+    
+    !includes needed
+    !include "parameter.F" defines table sizes
+    !include "bcomtab.F" defines common block that holds all table B data
+    !include "bcomtabc.F" defines common block that holds all
+    !                     table B character data
+    
+    ! this code is needed to get the index for table B
+    ! (borrowed from GET_NAME_UNIT.F):
+    !      ICLASS=descriptor_code/1000
+    !      IYYY  =descriptor_code-ICLASS*1000+1
+    !      ICLASS=ICLASS+1
+    !      I=NTABP(ICLASS,IYYY)
+    !      YNAME=CTABBEN(I)
+    !      YUNIT=CTABBU(I)
+    
+    ! check for the presence of the BUFR file before trying
+    ! to read it with the BTABLE routine
+    filename     = ""
+    table_b_path = ""
+    
+    bufrtablefilename = trim(table_b_pathname1)//trim(table_b_filename)
+    if (get_filesize(bufrtablefilename) .gt. -1) then
+       filename = bufrtablefilename
+    else
+       bufrtablefilename = trim(table_b_pathname2)//trim(table_b_filename)
+       if (get_filesize(bufrtablefilename) .gt. -1) then
+          filename = bufrtablefilename
+       else
+          bufrtablefilename = trim(table_b_pathname3)//trim(table_b_filename)
+          if (get_filesize(bufrtablefilename) .gt. -1) then
+             filename = bufrtablefilename
+          else
+             call getenv_aeolus("BUFR_TABLES",table_b_path)
+             if (len_trim(table_b_path) .gt. 0) then
+                filename = trim(table_b_path)//"/"//trim(table_b_filename)
+             end if
+          end if
+       end if
+    end if
+    
+    if (len_trim(filename) .le. 0) then
+       print *,"ERROR in fill_one_element():"
+       print *,"Loading BUFR table B failed, could not find file "
+       print *,trim(table_b_filename)
+       print *,"In these directories:"
+       print *,"table_b_pathname1   = "//trim(table_b_pathname1)
+       print *,"table_b_pathname2   = "//trim(table_b_pathname2)
+       print *,"table_b_pathname3   = "//trim(table_b_pathname3)
+       print *,"getenv(BUFR_TABLES) = "//trim(table_b_path)
+       stop 1
+       ! return
+    end if
+    
+    bufr_error_flag = 0
+    if (debug) print *,"DEBUG: calling BTABLE"
+    call BTABLE(filename,table_b_name,bufr_error_flag)
+    ! note that this error handling differs from what we are used to, 
+    ! since the BUFR library has its own conventions.
+    ! However, luckily if no error occurs, the input error_flag is unchanged
+    ! so by setting it to no_error before calling it, it is save to test
+    ! again on no_error after the call.
+    ! err=6 dimension J too small, or read error
+    ! err=61: could not open file
+    if (bufr_error_flag .ne. 0) then
+       print *,"ERROR in fill_one_element():"
+       print *,"Loading BUFR table B failed, filename = "//trim(filename)
+       stop 1
+       !return
+    end if
+    
+    return
+
+877 print *,"ERROR in FillBufrMsgSections while defining table_b_filename"
+    error_flag = error_programming
+    return
+
+    ! error handlers
+878 print *,"ERROR in get_descriptor_properties():"
+    print *,"could not convert string: "//trim(JTAB_str64)
+    print *,"to a proper integer"
+    stop 1
+
+879 print *,"ERROR in get_descriptor_properties():"
+    print *,"could not convert string: "//trim(JTAB_str32)
+    print *,"to a proper integer"
+    stop 1
+
+888 print *,"ERROR in get_descriptor_properties():"
+    print *,"could not convert string: "//trim(size_CTABBEN_str)
+    print *,"to a proper integer"
+    stop 1
+
+889 print *,"ERROR in get_descriptor_properties():"
+    print *,"could not convert string: "//trim(size_CTABBU_str)
+    print *,"to a proper integer"
+    stop 1
+
+998 print *,"ERROR in get_descriptor_properties():"
+    print *,"could not read from file: "//trim(filename)
+    stop 1
+
+999 print *,"ERROR in get_descriptor_properties():"
+    print *,"could not open file: "//trim(filename)
+    stop 1
+
+  end subroutine preload_BUFR_tables
     !  #]
   subroutine AddBufrDescriptor(BufrMsg,new_descriptor,error_flag)
     !  #[
@@ -2115,9 +2444,9 @@ contains
     do i=1,BufrMsg%ktdlst_size
        descr = BufrMsg%ktdlst(i)
        if (is_replication(descr)) then
-          print *,"replication found !!!!: ",descr
+          if (debug) print *,"replication found !!!!: ",descr
           num_descr = get_replication_num_descr(descr)
-          print *,"num_descr = ",num_descr
+          if (debug) print *,"num_descr = ",num_descr
           if (i+num_descr .gt. BufrMsg%ktdlst_size) then
              print *,"ERROR in do_replication_check:"
              print *,"replication operator at location ",i," in unexpanded descriptor list"
@@ -2168,9 +2497,9 @@ contains
     do i=1,size(descr_list)
        descr = descr_list(i)
        if (is_replication(descr)) then
-          print *,"nested replication found !!!!: ",descr
+          if (debug) print *,"nested replication found !!!!: ",descr
           num_descr = get_replication_num_descr(descr)
-          print *,"num_descr = ",num_descr
+          if (debug) print *,"num_descr = ",num_descr
           if (i+num_descr .gt. size(descr_list)) then
              print *,"ERROR in do_nested_replication_check:"
              print *,"replication operator at relative location ",i
@@ -2233,7 +2562,28 @@ contains
 
     ! local variables
     integer(i4_) :: bufr_error_flag
-    !integer :: i
+    integer :: i
+
+    ! defines common block that holds already loaded tables
+!this is impossible, since it is fixed format F77 style code
+!#include "../BUFR_install/bufr_000360/bufrdc/bcmtabloadc.F"
+    CHARACTER(len=BUFR_table_B_name_string_size) CCTABBEN
+    CHARACTER(len=BUFR_table_B_unit_string_size) CCTABBU
+    CHARACTER(len=BUFR_table_B_unit_string_size) CTABLE_LIST
+    COMMON /BCMTABLOADC/ CCTABBEN(JTAB,JTMAX),CCTABBU (JTAB,JTMAX),&
+                         CTABLE_LIST(JTMAX)
+    !
+    !             CTABBEN      -  TABLE B, ELEMENT NAME           ARRAY
+    !             CTABBU       -  TABLE B, UNIT                   ARRAY
+    !             CTABLE_LIST  -  LIST OF TABLES                  ARRAY
+    
+    if (debug) then
+       do i=1,JTMAX
+          if (trim(CTABLE_LIST(i)) .ne. "") then
+             print *,"DEBUG: CTABLE_LIST(",i,") = ",trim(CTABLE_LIST(i))
+          end if
+       end do
+    end if
 
     error_flag = no_error
 
@@ -2255,6 +2605,7 @@ contains
     ! 3.0 encode message
     bufr_error_flag = 0
     if (debug) print *,"DEBUG: calling BUFREN"
+
     call bufren( &
          BufrMsg%ksec0, BufrMsg%ksec1, &
          BufrMsg%ksec2, BufrMsg%ksec3, BufrMsg%ksec4, &
@@ -2353,8 +2704,9 @@ contains
     
   end subroutine EraseDecodedData
     !  #]
-  subroutine PrintSections012BufrMsg(BufrMsg, error_flag)
+  subroutine PrintSections0123BufrMsg(BufrMsg, error_flag)
     !  #[
+
     type(BufrMessageType), intent(inout) :: BufrMsg
     integer,               intent(out)   :: error_flag
 
@@ -2429,7 +2781,8 @@ contains
                 BufrMsg%ktdexp_size, BufrMsg%ktdexp, &
                 kelem, BufrMsg%cnames)
 
-  end subroutine PrintSections012BufrMsg
+  end subroutine PrintSections0123BufrMsg
+
     !  #]
   subroutine PrintBufrError(bufr_error_flag)
     !  #[
@@ -2479,8 +2832,10 @@ contains
     integer,   intent(in)  :: descriptor_code   ! input
     real(r8_), intent(out) :: min_allowed_value ! output
     real(r8_), intent(out) :: max_allowed_value ! output
-    character(len=BUFR_table_B_name_string_size), intent(out)  :: name_string ! output
-    character(len=BUFR_table_B_unit_string_size), intent(out)  :: unit_string ! output
+    character(len=BUFR_table_B_name_string_size), &
+         intent(out)  :: name_string ! output
+    character(len=BUFR_table_B_unit_string_size), &
+         intent(out)  :: unit_string ! output
     integer,   intent(out) :: B_Table_scale           ! output
     integer,   intent(out) :: B_Table_reference_value ! output
     integer,   intent(out) :: B_Table_data_width      ! output
@@ -2488,21 +2843,9 @@ contains
     ! local variables and parameters
     integer :: B_table_index !, B_Table_reference
     integer :: class_index, descriptor_class
-    integer(i4_) :: bufr_error_flag
+    character(len=35) :: txt_descriptor_code
 
-    ! it seems the BUFR library can handle multiple sets of tables,
-    ! and this name is used to discriminate them
-    character(len=24), parameter :: table_b_name = "default table B"
-    ! the BUFR code has this very weird feature that it depends on 
-    ! at least one space at the end of the filename string, 
-    ! so please leave it in ....
-    ! (otherwise it CANNOT load the file !!!!)
-    character(len=*), parameter :: table_b_filename = &
-         "B0000000000098015001.TXT "
-    character(len=*), parameter :: table_b_pathname1 = "../../BUFR_tables/"
-    character(len=*), parameter :: table_b_pathname2 = "../BUFR_tables/"
-
-    logical, save :: first_call = .true.
+    ! note: table_b_filename is now defined inside FillBufrMsgSections
 
     ! defines common block that holds all table B data
 !this is impossible, since it is fixed format F77 style code
@@ -2535,242 +2878,48 @@ contains
     !             CTABBEN      -  TABLE B, ELEMENT NAME           ARRAY
     !             CTABBU       -  TABLE B, UNIT                   ARRAY
     
-    character(len=*), parameter :: filename_systemsettings1 = "../Systemsettings"
-    character(len=*), parameter :: filename_systemsettings2 = "../../Systemsettings"
-    character(len=*), parameter :: dir_bufrinstall1 = "../BUFR_install"
-    character(len=*), parameter :: dir_bufrinstall2 = "../../BUFR_install"
-    character(len=256) :: filename, bufrtablefilename, bufrdc_dir, dir
-    character(len=256) :: table_b_path
-    character(len=50)  :: BUFR_version
-    character(len=256) :: line, size_CTABBEN_str, size_CTABBU_str
-    character(len=256) :: JTAB_str64, JTAB_str32
-    integer            :: size_CTABBEN, size_CTABBU
-    integer            :: val_JTAB64, val_JTAB32
-    integer            :: fileunit, ios
 
-    if (first_call) then
-       first_call = .false.
-       
-       ! retrieve the BUFR version from ../BUFR_tables or ../../BUFR_tables
-       filename = ""
-       if (get_filesize(filename_systemsettings1) .gt. -1) &
-            filename = filename_systemsettings1
-       if (get_filesize(filename_systemsettings2) .gt. -1) &
-            filename = filename_systemsettings2
-
-       if (len_trim(filename) .gt. 0) then
-          !  #[ runtime check for BUFR library array sizes
-          BUFR_version = ""
-          fileunit = get_lun()
-          open(unit=fileunit,file=filename,status="old",&
-               action="read",form="formatted",err=999)
-          readloop: do
-             read(fileunit,"(a)",err=998,end=111) line
-             if (line(1:13) == "BUFR_VERSION=") &
-                  BUFR_version = line(14:19)
-          end do readloop
-111       close(unit=fileunit)
-          call free_lun(fileunit)
-
-          !print *,"BUFR_VERSION = "//trim(BUFR_VERSION)
-
-          ! localise the bufrdc directory
-          ! possible locations:
-          ! ../BUFR_install/bufr_000360/bufrdc
-          ! ../../BUFR_install/bufr_000360/bufrdc
-          bufrdc_dir = ""
-          dir = dir_bufrinstall1//"/bufr_"//trim(BUFR_version)//"/bufrdc"
-          if (is_dir(dir)) bufrdc_dir = dir
-          dir = dir_bufrinstall2//"/bufr_"//trim(BUFR_version)//"/bufrdc"
-          if (is_dir(dir)) bufrdc_dir = dir
-
-          !print *,"bufrdc_dir = "//trim(bufrdc_dir)
-
-          if (len_trim(bufrdc_dir) .gt. 0) then
-             ! if the bufrdc directory is present do a runtime check for the 
-             ! hardcoded parameters (note that it may be absent if the L1B_ee2bufr
-             ! converter is copied/moved out of the build directory (as is done by our
-             ! build script for example).
-
-             ! check: BUFR_table_B_name_string_size and BUFR_table_B_unit_string_size
-             filename = trim(bufrdc_dir)//"/get_tables.F"
-             size_CTABBEN_str = ""
-             size_CTABBU_str  = ""
-             fileunit = get_lun()
-             open(unit=fileunit,file=filename,status="old",&
-                  action="read",form="formatted",err=999)
-             readloop2: do
-                read(fileunit,"(a)",err=998,end=222) line
-                if (line(1:16) == "      CHARACTER*") then
-                   if (line(20:35) == "CTABBEN,CCTABBEN") &
-                        size_CTABBEN_str = line(17:18)
-                   if (line(20:45) == "CTABBU,CCTABBU,CTABLE_LIST") &
-                        size_CTABBU_str = line(17:18)
-                end if
-             end do readloop2
-222          close(unit=fileunit)
-             call free_lun(fileunit)
-
-             read(size_CTABBEN_str,*,iostat=ios) size_CTABBEN
-             if (ios .ne. 0) goto 888
-             read(size_CTABBU_str,*,iostat=ios) size_CTABBU
-             if (ios .ne. 0) goto 889
-             !print *,"size_CTABBEN = ",size_CTABBEN
-             !print *,"size_CTABBU  = ",size_CTABBU
-
-             if (size_CTABBEN .ne. BUFR_table_B_name_string_size) then
-                print *,"ERROR in get_descriptor_properties()"
-                print *,"The string size used by the entries in the BUFR table"
-                print *,"is assumed to be: ",BUFR_table_B_name_string_size
-                print *,"but the current version of the BUFR library seems"
-                print *,"to use a value of: ",size_CTABBEN
-                print *,"This is not compatible with our software..."
-                stop 1
-             end if
-             if (size_CTABBU .ne. BUFR_table_B_unit_string_size) then
-                print *,"ERROR in get_descriptor_properties()"
-                print *,"The string size used by the units in the BUFR table"
-                print *,"is assumed to be: ",BUFR_table_B_unit_string_size
-                print *,"but the current version of the BUFR library seems"
-                print *,"to use a value of: ",size_CTABBU
-                print *,"This is not compatible with our software..."
-                stop 1
-             end if
-
-             ! check the JTAB value
-             ! see file ../BUFR_install/bufr_000360/bufrdc/parameter.F; lines 12 and 14
-             filename = trim(bufrdc_dir)//"/parameter.F"
-             JTAB_str64 = ""
-             JTAB_str32 = ""
-             fileunit = get_lun()
-             open(unit=fileunit,file=filename,status="old",&
-                  action="read",form="formatted",err=999)
-             readloop3: do
-                read(fileunit,"(a)",err=998,end=333) line
-                if (line(1:33) == "     2          JBPW =  64,JTAB =") &
-                     JTAB_str64 = line(34:37)
-                if (line(1:33) == "     2          JBPW =  32,JTAB =") &
-                     JTAB_str32 = line(34:37)
-             end do readloop3
-333          close(unit=fileunit)
-             call free_lun(fileunit)
-
-             read(JTAB_str64,*,iostat=ios) val_JTAB64
-             if (ios .ne. 0) goto 878
-             read(JTAB_str32,*,iostat=ios) val_JTAB32
-             if (ios .ne. 0) goto 879
-             !print *,"val_JTAB64 = ",val_JTAB64
-             !print *,"val_JTAB32 = ",val_JTAB32
-
-             if (val_JTAB64 .ne. JTAB) then
-                print *,"ERROR in get_descriptor_properties()"
-                print *,"The BUFR table size is assumed to be: ",JTAB
-                print *,"but the current version of the BUFR library seems"
-                print *,"to use a 64 bit value of: ",val_JTAB64
-                print *,"This is not compatible with our software..."
-                stop 1
-             end if
-             if (val_JTAB32 .ne. JTAB) then
-                print *,"ERROR in get_descriptor_properties()"
-                print *,"The BUFR table size is assumed to be: ",JTAB
-                print *,"but the current version of the BUFR library seems"
-                print *,"to use a 32 bit value of: ",val_JTAB32
-                print *,"This is not compatible with our software..."
-                stop 1
-             end if
-
-          end if
-          !  #]
-       !else
-          ! in this case a system settings file is not present
-          ! this may happen if the BUFR conversion software is used 
-          ! outside the BUILD directory, and should be allowed
-          ! so ignore this case silently
-       end if
-
-       ! *CNAMES*  -  CHARACTER*64  ARRAY OF KELEM CONTAINING
-       !              BUFR TABLE B ELEMENT NAMES
-       ! *CUNITS*  -  CHARACTER*24 ARRAY OF KELEM CONTAINIG
-       !              BUFR TABLE B UNITS
-       
-       ! retrieve B-table name and unit strings
-       
-       !includes needed
-       !include "parameter.F" defines table sizes
-       !include "bcomtab.F" defines common block that holds all table B data
-       !include "bcomtabc.F" defines common block that holds all table B character data
-       
-       ! this code is needed to get the index for table B (borrowed from GET_NAME_UNIT.F):
-       !      ICLASS=descriptor_code/1000
-       !      IYYY  =descriptor_code-ICLASS*1000+1
-       !      ICLASS=ICLASS+1
-       !      I=NTABP(ICLASS,IYYY)
-       !      YNAME=CTABBEN(I)
-       !      YUNIT=CTABBU(I)
-       
-
-       ! check for the presence of the BUFR file before trying
-       ! to read it with the BTABLE routine
-       filename     = ""
-       table_b_path = ""
-
-       bufrtablefilename = trim(table_b_pathname1)//trim(table_b_filename)
-       if (get_filesize(bufrtablefilename) .gt. -1) then
-          filename = bufrtablefilename
-       else
-          bufrtablefilename = trim(table_b_pathname2)//trim(table_b_filename)
-          if (get_filesize(bufrtablefilename) .gt. -1) then
-             filename = bufrtablefilename
-          else
-             call getenv_aeolus("BUFR_TABLES",table_b_path)
-             if (len_trim(table_b_path) .gt. 0) then
-                filename = trim(table_b_path)//"/"//trim(table_b_filename)
-             end if
-          end if
-       end if
-
-       if (len_trim(filename) .le. 0) then
-          print *,"ERROR in fill_one_element():"
-          print *,"Loading BUFR table B failed, could not find file "
-          print *,trim(table_b_filename)
-          print *,"In these directories:"
-          print *,"table_b_pathname1   = "//trim(table_b_pathname1)
-          print *,"table_b_pathname2   = "//trim(table_b_pathname2)
-          print *,"getenv(BUFR_TABLES) = "//trim(table_b_path)
-          stop 1
-          ! return
-       end if
-
-       bufr_error_flag = 0
-       if (debug) print *,"DEBUG: calling BTABLE"
-       call BTABLE(filename,table_b_name,bufr_error_flag)
-       ! note that this error handling differs from what we are used to, 
-       ! since the BUFR library has its own conventions.
-       ! However, luckily if no error occurs, the input error_flag is unchanged
-       ! so by setting it to no_error before calling it, it is save to test
-       ! again on no_error after the call.
-       ! err=6 dimension J too small, or read error
-       ! err=61: could not open file
-       if (bufr_error_flag .ne. 0) then
-          print *,"ERROR in fill_one_element():"
-          print *,"Loading BUFR table B failed, filename = "//trim(filename)
-          stop 1
-          !return
-       end if
-    end if
+    integer :: iclass,iyyy ! debug
 
     if (debug) print *,"DEBUG: calling GET_NAME_UNIT"
+    ! get the string outputs for this subroutine
     call GET_NAME_UNIT(int(descriptor_code,i4_),name_string,unit_string)
-    !print *,"TESTJOS: filling element; descriptor=",descriptor_code," value=",value," pos=",index
+
+    ! this code is needed to get the index for table B 
+    ! (borrowed from GET_NAME_UNIT.F):
+    descriptor_class = descriptor_code/1000
+    class_index      = descriptor_code-descriptor_class*1000+1
+    descriptor_class = descriptor_class+1
+
+    B_table_index    = NTABP(descriptor_class,class_index)
+
+    if (B_table_index .eq. 0) then
+       do iclass=1,64
+          do iyyy=1,255
+             if (NTABP(iclass,iyyy) .ne. 0) &
+                  print *,'NTABP(',iclass,iyyy,') = ',NTABP(iclass,iyyy)
+          end do
+       end do
+    end if
+
+    !print *,"TESTJOS: filling element; descriptor=",descriptor_code,&
+    !     " B_table_index=",B_table_index
     !print *,"TESTJOS: name_string ["//name_string//"]"
     !print *,"TESTJOS: unit_string:["//unit_string//"]"
-    ! this code is needed to get the index for table B (borrowed from GET_NAME_UNIT.F):
-    descriptor_class = descriptor_code/1000
-    class_index      =descriptor_code-descriptor_class*1000+1
-    descriptor_class = descriptor_class+1
-    B_table_index    = NTABP(descriptor_class,class_index)
+
     !      YNAME=CTABBEN(I)
     !      YUNIT=CTABBU(I)
+
+    if ((B_table_index .lt. 1) .or. (B_table_index .gt. JTAB)) then
+       call logmsg(log_error,"ERROR in get_descriptor_properties: "//&
+            "could not find requested descriptor "//&
+            "in current BUFR tables!!!")
+       write(txt_descriptor_code,*,err=999) descriptor_code
+       call logmsg(log_error,"ERROR: descriptor_code = "//&
+            trim(adjustl(txt_descriptor_code)))
+       stop 1
+    end if
+
     !B_Table_reference       = NTABBTR(B_table_index)
     B_Table_scale           = NTABBS( B_table_index)
     B_Table_reference_value = NTABBRV(B_table_index)
@@ -2805,33 +2954,8 @@ contains
 
     return
 
-    ! error handlers
-878 print *,"ERROR in get_descriptor_properties():"
-    print *,"could not convert string: "//trim(JTAB_str64)
-    print *,"to a proper integer"
-    stop 1
-
-879 print *,"ERROR in get_descriptor_properties():"
-    print *,"could not convert string: "//trim(JTAB_str32)
-    print *,"to a proper integer"
-    stop 1
-
-888 print *,"ERROR in get_descriptor_properties():"
-    print *,"could not convert string: "//trim(size_CTABBEN_str)
-    print *,"to a proper integer"
-    stop 1
-
-889 print *,"ERROR in get_descriptor_properties():"
-    print *,"could not convert string: "//trim(size_CTABBU_str)
-    print *,"to a proper integer"
-    stop 1
-
-998 print *,"ERROR in get_descriptor_properties():"
-    print *,"could not read from file: "//trim(filename)
-    stop 1
-
-999 print *,"ERROR in get_descriptor_properties():"
-    print *,"could not open file: "//trim(filename)
+999 call logmsg(log_error,"ERROR in get_descriptor_properties: "//&
+         "could not convert descriptor_code to string")
     stop 1
 
   end subroutine get_descriptor_properties
@@ -3116,7 +3240,7 @@ contains
        ! take the optional conversion to dB into account
        if ( (temp_value .lt. min_allowed_value) .or. &
             (temp_value .gt. max_allowed_value)      ) then
-          print *,"REALACC(12)"
+          print *,"REALACC(9)"
           print *,"WARNING: value seems out of valid range for "//&
                   "this descriptor !!!! value=",temp_value
           print *,"name_string ["//name_string//"] unit_string:["//unit_string//"]"
@@ -3385,7 +3509,7 @@ contains
        ! take the optional conversion to dB into account
        if ( (temp_value .lt. min_allowed_value) .or. &
             (temp_value .gt. max_allowed_value)      ) then
-          print *,"REALACC(12)"
+          print *,"REALACC(9)"
           print *,"WARNING: value seems out of valid range for "//&
                   "this descriptor !!!! value=",temp_value
           print *,"name_string ["//name_string//"] unit_string:["//unit_string//"]"

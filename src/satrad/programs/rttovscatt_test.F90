@@ -19,23 +19,21 @@ program rttovscatt_test
 !-------------------------------------------------------
 use parkind1, only: jpim, jprb, jplm
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-  
-Use rttov_types, only : rttov_coefs, rttov_scatt_coef, rttov_options, rttov_chanprof 
-Use rttov_const, only : inst_id_ssmi, inst_id_amsua, inst_id_amsub
 
-use mod_rttovscatt_test, only: kproma, ioin, inproc, imyproc, iioproc, zenangle, ioout, ioout2
+Use rttov_types, only : rttov_coefs, rttov_scatt_coef, rttov_options, rttov_chanprof, rttov_options_scatt
+
+use mod_rttovscatt_test, only: kproma, zenangle, ioout, ioout2
 
 #ifdef NECSX
 use rttov_options_default_mod
 #endif
 
-implicit none  
-   
+implicit none
+
 #include "rttov_read_coefs.intfb.h"
 #include "rttov_dealloc_coefs.intfb.h"
 #include "rttov_read_scattcoeffs.intfb.h"
 #include "rttov_dealloc_scattcoeffs.intfb.h"
-#include "rttov_init_coefs.intfb.h"
 #include "rttov_scatt_setupindex.intfb.h"
 #include "rttovscatt_test_one.intfb.h"
 
@@ -43,18 +41,20 @@ integer (kind=jpim) :: nchannels,n_chan
 real    (kind=jprb), allocatable :: emissivity    (:), surfem (:)
 integer (kind=jpim), allocatable :: frequencies   (:)
 Type(rttov_chanprof), allocatable :: chanprof(:) ! Channel and profile indices
- 
-type (rttov_coefs     ) :: coef_rttov        
-type (rttov_scatt_coef) :: coef_scatt
-      
-Type(rttov_options)  :: opts ! defaults to everything off
 
-integer (kind=jpim) :: errorstatus, instrument (3)
+type (rttov_coefs     ) :: coef_rttov
+type (rttov_scatt_coef) :: coef_scatt
+
+Type(rttov_options)       :: opts ! defaults to everything off
+Type(rttov_options_scatt) :: opts_scatt
+
+character(len=256)  :: coef_filename
+integer (kind=jpim) :: errorstatus
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !- End of header ------------------------------------------------------
 
-!* Read satellite/instrument ID's
+!* Read coefficient filename
 IF (LHOOK) CALL DR_HOOK('RTTOVSCATT_TEST',0_jpim,ZHOOK_HANDLE)
 
 ! Compiler workaround. REK (11-Apr-2012)
@@ -62,15 +62,11 @@ IF (LHOOK) CALL DR_HOOK('RTTOVSCATT_TEST',0_jpim,ZHOOK_HANDLE)
   call rttov_options_default(opts)
 #endif
 
-read (*,*) instrument (1)
-read (*,*) instrument (2)
-read (*,*) instrument (3)
+read (*,'(a)') coef_filename
 read (*,*) zenangle
   
 !* Read coefficients
-call rttov_read_coefs (errorstatus,coef_rttov, opts, instrument=instrument)
-
-call rttov_init_coefs  (errorstatus, opts, coef_rttov)
+call rttov_read_coefs (errorstatus,coef_rttov, opts, file_coef = coef_filename)
 
 call rttov_read_scattcoeffs (errorstatus, coef_rttov%coef, coef_scatt)
   
@@ -95,25 +91,31 @@ call rttov_scatt_setupindex ( kproma, &  ! in
 open (ioout, file='outputscatt_full.ascii',form='formatted')
 open (ioout2, file='outputscatt.ascii',form='formatted')
 
-! Run tests with new cloud, with and without totalice 
+! Run tests with and without totalice 
+opts_scatt%lusercfrac = .FALSE._jplm
 call rttovscatt_test_one ( nchannels,         &
+          & opts_scatt,                       &
           & coef_rttov, coef_scatt         ,  &
           & chanprof                       ,  &
           & frequencies                    ,  &
-          & emissivity, .FALSE._jplm, .FALSE._jplm )     
-   
+          & emissivity, .FALSE._jplm )
+
+opts_scatt%lusercfrac = .FALSE._jplm
 call rttovscatt_test_one ( nchannels,         &
+          & opts_scatt,                       &
           & coef_rttov, coef_scatt         ,  &
           & chanprof                       ,  &
           & frequencies                    ,  &
-          & emissivity, .TRUE._jplm, .FALSE._jplm )        
-  
-! Test with new cloud and with imposed cloud fraction   
+          & emissivity, .TRUE._jplm )
+
+! Test with imposed cloud fraction
+opts_scatt%lusercfrac = .TRUE._jplm
 call rttovscatt_test_one ( nchannels,         &
+          & opts_scatt,                       &
           & coef_rttov, coef_scatt         ,  &
           & chanprof                       ,  &
           & frequencies                    ,  &
-          & emissivity, .FALSE._jplm, .TRUE._jplm  )        
+          & emissivity, .FALSE._jplm )
 
 close (ioout)
 close (ioout2)

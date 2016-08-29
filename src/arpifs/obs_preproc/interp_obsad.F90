@@ -1,24 +1,34 @@
-SUBROUTINE INTERP_OBSAD(KMASK,PGRID,PLAT,PLON,PSLOT,POBS,KNOBS,KNLEVS,KNVARS,PPRES)
+SUBROUTINE INTERP_OBSAD(YDDIM,KMASK,PGRID,PLAT,PLON,PSLOT,POBS,KNOBS,KNLEVS,KNVARS,PPRES)
+
 !**** *INTERP_OBSAD*  -Adjoint of Interpolator to obs space (for obs error correlations)
+
 !     Purpose.
 !     --------
-!Adjoint of  Interpolator in space and time from PGRID(NGPTOT,NACTIM*KNLEVS,KNVARS) to POBS
+!      Adjoint of  Interpolator in space and time from PGRID(NGPTOT,NACTIM*KNLEVS,KNVARS) to POBS
+
 !     Author.
 !     -------
 !        Gabor Radnoti  *ECMWF*
+!        Original   : 2006-August-16
+
 !     Modifications.
 !     --------------
-!        Original   : 2006-August-16
+!      K. Yessad (July 2014): Move some variables.
+! -----------------------------------------------------------------------------------------
+
+USE YOMDIM   , ONLY : TDIM
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMDIM   , ONLY : NDGLG
-USE YOMDYN   , ONLY : TSTEP
 USE YOMCST   , ONLY : RPI
-USE YOMCT0   , ONLY : NSTART, NSTOP
+USE YOMRIP   , ONLY : YRRIP
 USE YOMDIMO  , ONLY : NACTIM
-USE YOMCOSJO , ONLY : OBSCOR_P_UPPER, OBSCOR_P_LOWER, OBSCOR_AUTO_COR, &
+USE YOMCOSJO , ONLY : OBSCOR_P_UPPER, OBSCOR_P_LOWER, OBSCOR_AUTO_COR,&
               & OBSCOR_GRID_DEF, NACTIM_START, NACTIM_END
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+! -----------------------------------------------------------------------------------------
+
 IMPLICIT NONE
+TYPE(TDIM) , INTENT(INOUT) :: YDDIM
 INTEGER(KIND=JPIM),INTENT(IN) :: KMASK
 INTEGER(KIND=JPIM),INTENT(IN) :: KNOBS
 INTEGER(KIND=JPIM),INTENT(IN) :: KNLEVS
@@ -30,6 +40,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLOT(KNOBS)
 REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PPRES(KNOBS)
 REAL(KIND=JPRB)   ,INTENT(IN)   :: POBS(KNVARS*KNOBS)
 
+! -----------------------------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: Z_TSLOT_LEN, ZALPHA,  ZNORM
 REAL(KIND=JPRB) :: ZLON0E(OBSCOR_GRID_DEF%NDGLG), ZDLONE(OBSCOR_GRID_DEF%NDGLG), ZLATE(OBSCOR_GRID_DEF%NDGLG)
 REAL(KIND=JPRB) :: ZGRIDG(OBSCOR_GRID_DEF%NGPTOTG,KNLEVS,2)  ! indices are: (point,level,var)
@@ -40,9 +52,20 @@ INTEGER(KIND=JPIM) :: JSLOT, IACTIM
 INTEGER(KIND=JPIM) ::  ILOENG(OBSCOR_GRID_DEF%NDGLG)
 INTEGER(KIND=JPIM) :: IMYOBS(KNOBS)
 LOGICAL            :: LLPRES
+
+! -----------------------------------------------------------------------------------------
+
 #include "suhifcead.intfb.h"
+
+! -----------------------------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('INTERP_OBSAD',0,ZHOOK_HANDLE)
-call gstats(301,0)
+ASSOCIATE(NDGLG=>YDDIM%NDGLG, &
+ & NSTART=>YRRIP%NSTART, NSTOP=>YRRIP%NSTOP, TSTEP=>YRRIP%TSTEP)
+
+! -----------------------------------------------------------------------------------------
+
+CALL GSTATS(301,0)
 IACTIM=NACTIM_END(KMASK)-NACTIM_START(KMASK)+1
 LLPRES=PRESENT(PPRES)
 ZLON0E(:) = 0.0_JPRB
@@ -97,7 +120,7 @@ DO JSLOT = IACTIM,1,-1
       DO JOBS=1,KNOBS
         IF ( NACTIM_START(KMASK) + JSLOT - 1 == NINT(PSLOT(JOBS)) ) IMYOBS(JOBS)=1
       ENDDO 
-      call gstats(302,0)
+      CALL GSTATS(302,0)
       CALL SUHIFCEAD(ZLON0E(1),ZDLONE(1),ZLATE(1),OBSCOR_GRID_DEF%NDGLG, &
       & ILOENG(1),PLON,PLAT,KNOBS,&
       & OBSCOR_GRID_DEF%NGPTOTG,KNLEVS,ZGRIDG(1,1,1),ZIGRID(1:KNOBS,1:KNLEVS),LDNG=.FALSE.,KMASK=IMYOBS)
@@ -106,7 +129,7 @@ DO JSLOT = IACTIM,1,-1
         & ILOENG(1),PLON,PLAT,KNOBS,&
         & OBSCOR_GRID_DEF%NGPTOTG,KNLEVS,ZGRIDG(1,1,2),ZIGRID(1:KNOBS,KNLEVS+1:2*KNLEVS),LDNG=.FALSE.,KMASK=IMYOBS)
       ENDIF
-      call gstats(302,1)
+      CALL GSTATS(302,1)
 !   Account for time correlation using a lag-one Markov process.
       Z_TSLOT_LEN = REAL(NSTOP-NSTART,JPRB)*TSTEP/REAL(NACTIM-1,JPRB)
       IF (JSLOT == 1) THEN
@@ -126,6 +149,9 @@ DO JSLOT = IACTIM,1,-1
         ENDIF
       ENDDO
 ENDDO ! JSLOT  
-call gstats(301,1)
+CALL GSTATS(301,1)
+
+! -----------------------------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('INTERP_OBSAD',1,ZHOOK_HANDLE)
 END SUBROUTINE INTERP_OBSAD 

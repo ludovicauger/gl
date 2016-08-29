@@ -1,4 +1,4 @@
-FUNCTION fcseradi(P_LAT_IN_DEG)
+FUNCTION FCSERADI(P_LAT_IN_DEG)
 
 !**** *fcseradi* - calculates effective radius used in geopotential/geometric height conversion.
 
@@ -46,14 +46,14 @@ REAL(KIND=JPRB) :: Z_GVAL,Z_LAT_IN_RAD,Z_DG_DZ
 
 ! function
       
-REAL(KIND=JPRB) :: fcsglat
-REAL(KIND=JPRB) :: fcseradi
+REAL(KIND=JPRB) :: FCSGLAT
+REAL(KIND=JPRB) :: FCSERADI
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! surface gravity at location
 
 IF (LHOOK) CALL DR_HOOK('FCSERADI',0,ZHOOK_HANDLE)
-Z_GVAL=fcsglat(P_LAT_IN_DEG)
+Z_GVAL=FCSGLAT(P_LAT_IN_DEG)
 
 ! lat in radians
 
@@ -64,7 +64,7 @@ Z_DG_DZ= &
  & 2.27E-9_JPRB*COS(2.0_JPRB*Z_LAT_IN_RAD)- &
  & 2.0E-12_JPRB*COS(4.0_JPRB*Z_LAT_IN_RAD)  
 
-fcseradi=2.0_JPRB*Z_GVAL/Z_DG_DZ
+FCSERADI=2.0_JPRB*Z_GVAL/Z_DG_DZ
 
 IF (LHOOK) CALL DR_HOOK('FCSERADI',1,ZHOOK_HANDLE)
-END FUNCTION fcseradi
+END FUNCTION FCSERADI

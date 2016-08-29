@@ -28,9 +28,6 @@ SUBROUTINE LAIDLIOBS(KPROMA,KFIELDS,PDLAT,PDLO,KL0,PRE,POST)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-! arp/ifs dependencies to be solved later.
-USE YOMANCS  , ONLY : RMDI
-
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -60,33 +57,25 @@ IF (LHOOK) CALL DR_HOOK('LAIDLIOBS',0,ZHOOK_HANDLE)
 !*       1.    INTERPOLATIONS.
 !              ---------------
 
-IF(PDLAT/=0.0_JPRB .OR. ANY(PDLO/=0.0_JPRB)) THEN
-
   !     Computation of coordinates and distances.
 
-  ZDLAT =PDLAT
+ZDLAT =PDLAT
 
-  ZDLO1 =PDLO(1)
-  ZDLO2 =PDLO(2)
+ZDLO1 =PDLO(1)
+ZDLO2 =PDLO(2)
 
-  IP11 = KL0(1,1)
-  IP12 = KL0(1,2)
-  IP21 = KL0(2,1)
-  IP22 = KL0(2,2)
+IP11 = KL0(1,1)
+IP12 = KL0(1,2)
+IP21 = KL0(2,1)
+IP22 = KL0(2,2)
 
   !     Interpolation.
   ! Yes, there is a stride in this copy, but that needs to happen somewhere
   ! Here's as good as any.
-  ZVALLO1=PRE(IP11,:) + ZDLO1*( PRE(IP12,:)-PRE(IP11,:) )
-  ZVALLO2=PRE(IP21,:) + ZDLO2*( PRE(IP22,:)-PRE(IP21,:) )
+ZVALLO1=PRE(IP11,:) + ZDLO1*( PRE(IP12,:)-PRE(IP11,:) )
+ZVALLO2=PRE(IP21,:) + ZDLO2*( PRE(IP22,:)-PRE(IP21,:) )
 
-  POST(:) = ZVALLO1 + ZDLAT*(ZVALLO2-ZVALLO1)
-
-ELSE
-  ! Weights set to all zeros are used by Canari to signify an invalid
-  ! interpolation (e.g. ocean surfaces for a land observation, etc.)
-  POST(:) = RMDI
-ENDIF
+POST(:) = ZVALLO1 + ZDLAT*(ZVALLO2-ZVALLO1)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('LAIDLIOBS',1,ZHOOK_HANDLE)

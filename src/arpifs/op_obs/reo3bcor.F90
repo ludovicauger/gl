@@ -1,4 +1,5 @@
-SUBROUTINE REO3BCOR(KOBS,KSAT,KSENS,P_ZSOE)
+SUBROUTINE REO3BCOR(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, & 
+                  & KOBS,KSAT,KSENS,P_ZSOE)
 
 !**** *REO3BCOR - Calculates bias correction for ozone data
 
@@ -35,28 +36,28 @@ SUBROUTINE REO3BCOR(KOBS,KSAT,KSENS,P_ZSOE)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDB
-USE yom_reo3_bcor, ONLY : o3bc_info,nbc_info
+USE YOM_REO3_BCOR, ONLY : O3BC_INFO,NBC_INFO
 USE YOMLUN   , ONLY : NULOUT   
 USE YOMANCS  , ONLY : RMDI
-USE YOMVNMB  , ONLY : NVNUMB
+USE VARNO_MODULE, ONLY : VARNO
+USE ODB_INTERFACE, ONLY: AVIEW
 
 IMPLICIT NONE
 
+TYPE(AVIEW), INTENT(INOUT)       :: ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KOBS 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSAT 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSENS 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P_ZSOE 
 ! Local variables
-INTEGER(KIND=JPIM) :: jc,jcor,jpred,jbody
-REAL(KIND=JPRB)    :: zbias
-REAL(KIND=JPRB), ALLOCATABLE    :: zpreds(:)    ! Predictors needed
-LOGICAL, ALLOCATABLE :: llgood_preds(:)
+INTEGER(KIND=JPIM) :: JC,JCOR,JPRED,JBODY
+REAL(KIND=JPRB)    :: ZBIAS
+REAL(KIND=JPRB), ALLOCATABLE    :: ZPREDS(:)    ! Predictors needed
+LOGICAL, ALLOCATABLE :: LLGOOD_PREDS(:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "fcobs.func.h"
 
-#include "openmp_obs.h"
 
 !====================================================
 
@@ -64,13 +65,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !         ------------
 
 IF (LHOOK) CALL DR_HOOK('REO3BCOR',0,ZHOOK_HANDLE)
-IF(nbc_info <= 0 .AND. LHOOK) CALL DR_HOOK('REO3BCOR',1,ZHOOK_HANDLE)
-IF(nbc_info <= 0) RETURN
+IF(NBC_INFO <= 0 .AND. LHOOK) CALL DR_HOOK('REO3BCOR',1,ZHOOK_HANDLE)
+IF(NBC_INFO <= 0) RETURN
 
-jcor=0
-DO jc=1,nbc_info
-  IF(o3bc_info(jc)%sat_id == ksat   &
-   & .AND. o3bc_info(jc)%sensor == ksens) jcor = jc  
+JCOR=0
+DO JC=1,NBC_INFO
+  IF(O3BC_INFO(JC)%SAT_ID == KSAT   &
+   & .AND. O3BC_INFO(JC)%SENSOR == KSENS) JCOR = JC  
 ENDDO
 
 !IF (jcor <= 0) THEN
@@ -83,31 +84,31 @@ ENDDO
 !     2   Compute bias from model input
 !         -----------------------------
 
-IF(o3bc_info(jcor)%npreds > 0)THEN
+IF(O3BC_INFO(JCOR)%NPREDS > 0)THEN
 
-  ALLOCATE(zpreds(o3bc_info(jcor)%npreds))
-  ALLOCATE(llgood_preds(o3bc_info(jcor)%npreds))
-  llgood_preds=.false.
+  ALLOCATE(ZPREDS(O3BC_INFO(JCOR)%NPREDS))
+  ALLOCATE(LLGOOD_PREDS(O3BC_INFO(JCOR)%NPREDS))
+  LLGOOD_PREDS=.FALSE.
 
-  DO jpred = 1, o3bc_info(jcor)%npreds
-    SELECT CASE (TRIM(o3bc_info(jcor)%pred_name(jpred)))
+  DO JPRED = 1, O3BC_INFO(JCOR)%NPREDS
+    SELECT CASE (TRIM(O3BC_INFO(JCOR)%PRED_NAME(JPRED)))
     CASE ('soe')
-      IF( P_ZSOE /= rmdi )THEN
-        zpreds(jpred) = P_ZSOE
+      IF( P_ZSOE /= RMDI )THEN
+        ZPREDS(JPRED) = P_ZSOE
       ELSE
-        WRITE(nulout,*) 'WARNING REO3BCOR: soe not avail.'
-        WRITE(nulout,*) '  satid,sensor',o3bc_info(jcor)%sat_id,&
-         & o3bc_info(jcor)%sensor  
-        WRITE(nulout,*) '  No bias correction calculated.'
-        DEALLOCATE(zpreds)
+        WRITE(NULOUT,*) 'WARNING REO3BCOR: soe not avail.'
+        WRITE(NULOUT,*) '  satid,sensor',O3BC_INFO(JCOR)%SAT_ID,&
+         & O3BC_INFO(JCOR)%SENSOR  
+        WRITE(NULOUT,*) '  No bias correction calculated.'
+        DEALLOCATE(ZPREDS)
         IF (LHOOK) CALL DR_HOOK('REO3BCOR',1,ZHOOK_HANDLE)
         RETURN
       ENDIF
     CASE DEFAULT
-      WRITE(nulout,*) 'WARNING REO3BCOR: Unimplemented predictor name: '//&
-       & TRIM(o3bc_info(jcor)%pred_name(jpred))  
-      WRITE(nulout,*) '  No bias correction calculated.'
-      DEALLOCATE(zpreds)
+      WRITE(NULOUT,*) 'WARNING REO3BCOR: Unimplemented predictor name: '//&
+       & TRIM(O3BC_INFO(JCOR)%PRED_NAME(JPRED))  
+      WRITE(NULOUT,*) '  No bias correction calculated.'
+      DEALLOCATE(ZPREDS)
       IF (LHOOK) CALL DR_HOOK('REO3BCOR',1,ZHOOK_HANDLE)
       RETURN
     END SELECT
@@ -116,32 +117,32 @@ IF(o3bc_info(jcor)%npreds > 0)THEN
 !     3   Apply correction
 !         ----------------
 
-  zbias=0.0_JPRB
-  WHERE(zpreds >= o3bc_info(jcor)%pred_min .AND. &
-     & zpreds <= o3bc_info(jcor)%pred_max)  
-    llgood_preds = .true.
+  ZBIAS=0.0_JPRB
+  WHERE(ZPREDS >= O3BC_INFO(JCOR)%PRED_MIN .AND. &
+     & ZPREDS <= O3BC_INFO(JCOR)%PRED_MAX)  
+    LLGOOD_PREDS = .TRUE.
   ELSEWHERE
-    llgood_preds = .false.
+    LLGOOD_PREDS = .FALSE.
   ENDWHERE
 
-  IF (ANY(llgood_preds)) THEN
-    zbias = o3bc_info(jcor)%coef(0)     &
-     & + SUM(zpreds*o3bc_info(jcor)%coef(1:o3bc_info(jcor)%npreds), &
-     & MASK = llgood_preds)  
+  IF (ANY(LLGOOD_PREDS)) THEN
+    ZBIAS = O3BC_INFO(JCOR)%COEF(0)     &
+     & + SUM(ZPREDS*O3BC_INFO(JCOR)%COEF(1:O3BC_INFO(JCOR)%NPREDS), &
+     & MASK = LLGOOD_PREDS)  
   ELSE
-    WRITE(nulout,*) 'INFO REO3BCOR: Outside valid range of predictors.'
-    WRITE(nulout,*) '  No bias correction calculated.'
+    WRITE(NULOUT,*) 'INFO REO3BCOR: Outside valid range of predictors.'
+    WRITE(NULOUT,*) '  No bias correction calculated.'
   ENDIF
 
 !     4   Load biases into ODB
 !         --------------------
 
-  DO JBODY= MLNKH2B(KOBS),MLNKH2B(KOBS+1)-1      ! loop body entries 
-    IF(ROBODY(JBODY,MDBVNM) == NVNUMB(68)) THEN  ! Found reo3 datum
-      IF(ROBODY(JBODY,MDBVAR) /= RMDI) THEN 
-        ROBODY(JBODY,MDBTORB)= ROBODY(JBODY,MDBVAR)*zbias !Bias estimate
+  DO JBODY= ROBODY%MLNKH2B(KOBS),ROBODY%MLNKH2B(KOBS+1)-1      ! loop body entries 
+    IF(ROBODY%DATA(JBODY,ROBODY%VARNO_AT_BODY) == VARNO%O3LAY) THEN  ! Found reo3 datum
+      IF(ROBODY%DATA(JBODY,ROBODY%OBSVALUE_AT_BODY) /= RMDI) THEN 
+        ROBODY%DATA(JBODY,ROBODY%BIASCORR_AT_BODY)= ROBODY%DATA(JBODY,ROBODY%OBSVALUE_AT_BODY)*ZBIAS !Bias estimate
       ELSE
-        ROBODY(JBODY,MDBTORB)=RMDI
+        ROBODY%DATA(JBODY,ROBODY%BIASCORR_AT_BODY)=RMDI
       ENDIF
     ENDIF
   ENDDO
@@ -149,8 +150,8 @@ IF(o3bc_info(jcor)%npreds > 0)THEN
 !*    5   Tidy up
 !         -------
 
-  DEALLOCATE(zpreds)
-  DEALLOCATE(llgood_preds)
+  DEALLOCATE(ZPREDS)
+  DEALLOCATE(LLGOOD_PREDS)
 !ELSE
 !  WRITE(nulout,*) 'REO3BCOR: No bias correction applied'
 !  WRITE(nulout,*) '  satid,sensor',o3bc_info(jcor)%sat_id,&
@@ -159,6 +160,5 @@ ENDIF
 
 IF (LHOOK) CALL DR_HOOK('REO3BCOR',1,ZHOOK_HANDLE)
 
-#include "openmp_obs_undef.h"
 
 END SUBROUTINE REO3BCOR

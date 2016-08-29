@@ -1,4 +1,4 @@
-SUBROUTINE SUGRIB
+SUBROUTINE SUGRIB(YDDIM)
 
 !**** *SUGRIB* - Routine to intitialize parameters for GRIB coding
 
@@ -38,35 +38,46 @@ SUBROUTINE SUGRIB
 !      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TCSGLEG
 !      M.Leutbecher  28-Mar-2011 correction for VAREPS
 !      G. Radnoti    20-Nov-2012 NWINOFF window offset for long window 4DVAR
+!      R. El Khatib 27-Apr-2015 systematic inquiry of the surface
 !     ------------------------------------------------------------------
 
+USE YOMDIM   , ONLY : TDIM
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NSMAX
 USE YOMLUN   , ONLY : NULNAM, NULOUT
-USE YOMCT0   , ONLY : NCONF
-USE YOMGRIB  , ONLY : JPN3SP   ,JPN2SP   ,&
- & NGRBS3   ,NGRBS2   ,NSTEPLPP ,NLOCGRB  ,&
- & NTOTENS  ,NENSFNB  ,NWINOFF, NWINOFF_4V, NSMAXNP  ,NBITSSH  ,&
- & NJDIAG   ,NJDOMAI  ,NJITER   ,NGRBZ    ,NGRBT    ,&
- & NGRBQ    ,NGRBVO   ,NGRBLNSP ,NGRBD    ,NSTREAM  ,&
- & NSYSTEM  ,NMETHOD  ,NREFERENCE, NCONSENSUS  ,NDWD  ,NMFR      ,&
- & NNCEP    ,NUKM     ,NLEG
+USE YOMPHY   , ONLY : YRPHY
+USE YOEPHY   , ONLY : YREPHY
+USE YOMDPHY  , ONLY : YRDPHY
+USE YOM_GRIB_CODES,ONLY : NGRBMX2T, NGRBMN2T, NGRB10FG, NGRBMXTPR, NGRBMNTPR,&
+ & NGRBSTL1, NGRBSTL2, NGRBSTL3, NGRBSTL4, NGRBSWVL1, NGRBSWVL2, NGRBSWVL3,&
+ & NGRBSWVL4, NGRBISTL1, NGRBISTL2, NGRBISTL3, NGRBISTL4
+USE YOMGRIB  , ONLY : NSTEPLPP, NLOCGRB, NTOTENS, NENSFNB, NWINOFF, NWINOFF_4V,&
+ & NSMAXNP, NBITSSH, NJDIAG, NJDOMAI, NJITER, NSTREAM, NSYSTEM, NMETHOD,&
+ & NREFERENCE, NCONSENSUS, NDWD, NMFR, NNCEP, NUKM, NLEG, NSFLEVS
+USE SURFACE_FIELDS_MIX, ONLY : TSURF
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM) :: J
+TYPE(TDIM) , INTENT(INOUT) :: YDDIM
+INTEGER(KIND=JPIM) :: JC,JV,II,ITOP,IBOT
+INTEGER(KIND=JPIM) :: IGRBCODES(YRDPHY%NCSS), IGRBTMP (4)
+REAL(KIND=JPRB) :: ZRDA(YRDPHY%NCSS)
+REAL(KIND=JPRB) :: ZBOT,ZTOP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+#include "surf_inq.h"
 
 #include "namgrib.nam.h"
 #include "posnam.intfb.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUGRIB',0,ZHOOK_HANDLE)
+ASSOCIATE(NSMAX=>YDDIM%NSMAX, &
+ & NCSS=>YRDPHY%NCSS, &
+ & LRAY=>YRPHY%LRAY, LRAYFM15=>YRPHY%LRAYFM15)
 !     ------------------------------------------------------------------
 
 !*       0.    READ NAMELIST
@@ -141,37 +152,55 @@ WRITE(NULOUT,'(''SUGRIB: OUTPUT STREAM SET TO '',I6)') NSTREAM
 
 !     ------------------------------------------------------------------
 
+
+II=0
+
+DO JV = 1, 3
+  SELECT CASE(JV)
+    CASE(1)
+      IGRBTMP = (/NGRBSTL1,NGRBSTL2,NGRBSTL3,NGRBSTL4/)
+      IGRBCODES(1:MIN (NCSS, 4)) = IGRBTMP (1:MIN (NCSS, 4))
+      CALL SURF_INQ(YREPHY%YSURF,PRDAT=ZRDA)
+    CASE(2)
+      IGRBTMP = (/NGRBSWVL1,NGRBSWVL2,NGRBSWVL3,NGRBSWVL4/)
+      IGRBCODES(1:MIN (NCSS, 4)) = IGRBTMP (1:MIN (NCSS, 4))
+      CALL SURF_INQ(YREPHY%YSURF,PRDAW=ZRDA)
+    CASE(3)
+      IGRBTMP = (/NGRBISTL1,NGRBISTL2,NGRBISTL3,NGRBISTL4/)
+      IGRBCODES(1:MIN (NCSS, 4)) = IGRBTMP (1:MIN (NCSS, 4))
+! Should be:     CALL SURF_INQ(YREPHY%YSURF,PRDAI=ZRDA)
+      CALL SURF_INQ(YREPHY%YSURF,PRDAW=ZRDA)
+    END SELECT
+    
+    DO JC=1,NCSS
+      ZBOT = SUM(ZRDA(1:JC))
+      ZTOP = ZBOT-ZRDA(JC)
+      ITOP = MIN( ZTOP*100.0_JPRB+0.1_JPRB, 255._JPRB)
+      IBOT = MIN( ZBOT*100.0_JPRB+0.1_JPRB, 255._JPRB)
+      II=II+1
+      NSFLEVS(II,1) = IGRBCODES(JC)
+      NSFLEVS(II,2) = IBOT
+      NSFLEVS(II,3) = ITOP
+  ENDDO
+ENDDO
+
+
+
 !     ------------------------------------------------------------------
 
-!*       2.    SET UP GRIB FIELD CODES.
-!              ------------------------
 
-!*       2.1   SPECTRAL FIELDS.
-
-DO J=0,JPN3SP
-  NGRBS3(J)=0
-ENDDO
-NGRBS3(1)=NGRBVO
-NGRBS3(2)=NGRBD
-NGRBS3(3)=NGRBT
-NGRBS3(4)=NGRBQ
-DO J=0,JPN2SP
-  NGRBS2(J)=0
-ENDDO
-IF(NCONF == 201.OR.NCONF == 421.OR.NCONF == 521) THEN
-  NGRBS2(1)=NGRBZ
-ELSE
-  NGRBS2(1)=NGRBLNSP
-ENDIF
-
-!     ------------------------------------------------------------------
-
-!*       3.    SET TIME OF PREVIOUS P.P. TO 0 FOR ALL GRIB CODES.
+!*       3.    SET TIME OF PREVIOUS P.P. TO 0 FOR GRIB CODES.
 !              --------------------------------------------------
 
-NSTEPLPP(:)=0
+NSTEPLPP(:,2) = 0
+NSTEPLPP(1,1) = NGRBMX2T
+NSTEPLPP(2,1) = NGRBMN2T
+NSTEPLPP(3,1) = NGRB10FG
+NSTEPLPP(4,1) = NGRBMXTPR
+NSTEPLPP(5,1) = NGRBMNTPR
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUGRIB',1,ZHOOK_HANDLE)
 END SUBROUTINE SUGRIB

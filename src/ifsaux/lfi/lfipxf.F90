@@ -470,7 +470,7 @@ CONTAINS
 #include "lficom2.ixnims.h"
 #include "lficom2.llmoer.h"
 
-END SUBROUTINE
+END SUBROUTINE LFIPXF_FORT
 
 
 
@@ -501,7 +501,7 @@ CALL LFIPXF_MT64                                               &
 &           (LFI, KREP, KNUMER, KNUMEX, CDCFGX, KLAREX, KXCNEX, &
 &           KFACEX, KNUTRA, CDNOMA, KLONG)
 
-END SUBROUTINE
+END SUBROUTINE LFIPXF64
 
 SUBROUTINE LFIPXF                                        &
 &           (KREP, KNUMER, KNUMEX, CDCFGX, KLAREX, KXCNEX, &
@@ -529,7 +529,7 @@ CALL LFIPXF_MT                                                &
 &           (LFI, KREP, KNUMER, KNUMEX, CDCFGX, KLAREX, KXCNEX, &
 &           KFACEX, KNUTRA, CDNOMA, KLONG)
 
-END SUBROUTINE
+END SUBROUTINE LFIPXF
 
 SUBROUTINE LFIPXF_MT                                          &
 &           (LFI, KREP, KNUMER, KNUMEX, CDCFGX, KLAREX, KXCNEX, &
@@ -574,7 +574,7 @@ CALL LFIPXF_MT64                                               &
 KREP       = INT (      IREP, JPLIKM)
 KLONG      = INT (     ILONG, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE LFIPXF_MT
 
 !INTF KREP            OUT 
 !INTF KNUMER        IN    

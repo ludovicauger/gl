@@ -60,6 +60,13 @@ MODULE AeolusConstants
   ! 19-Apr-2012 J. de Kloe  fix a small typo
   ! 30-Oct-2012 J. de Kloe  move to AuxRBC IODD v.2.0
   ! 28-Nov-2012 J. de Kloe  move to L2BC IODD v.2.0
+  ! 20-Mar-2014 J. de Kloe  add new Taskname for L2B-to-BUFR converter
+  ! 15-Apr-2014 J. de Kloe  move software to version 2.10
+  ! 17-Jun-2014 J. de Kloe  new L1B IODD version 4.03
+  ! 06-Feb-2015 M. Rennie   Latest laser wavelength value
+  ! 19-Feb-2015 M. Rennie   move software to version 2.20
+  !                         and update IODD versions
+  ! 09-Mar-2015 J. de Kloe  update AuxClim IODD version
   !
   !---------------------------------------------------
   !  #]
@@ -83,27 +90,30 @@ MODULE AeolusConstants
   ! This version is used to fill the version field in the Fixed Header
   ! when writing ee_cfi formatted output files, like the L2B 
   ! or the Aux. Met. Data output files
-  character(len=*), parameter :: software_version  = "02.00"
+  character(len=*), parameter :: software_version  = "02.20"
   ! the next name is used/reported by the Logging module
   character(len=*), parameter :: software_ProcName = "L2BP"
+
   ! the name that will be used to refer to the main executable program 
   ! of the L2BP by the ThinLayer 
-  character(len=*), parameter :: software_TaskName_L2BP = "IPF2B_L1B_L2B"
-  character(len=*), parameter :: software_TaskName_SBRC = "IPF2B_L1BSL1B"
+  character(len=*), parameter :: &
+                    software_TaskName_L2BP = "IPF2B_L1B_L2B"
+  character(len=*), parameter :: &
+                    software_TaskName_L2B_EE2BUFR = "IPF2B_L2B2BUFR"
 
   ! define IODD version numbers used by the current software version;
   ! these are used to identify the fileformat of input files (L1B especially)
   ! and are used to construct the namespace strings, which we
   ! have to use in the root-tag of our xml output files         ! issue date
-  character(len=*), parameter :: iodd_version_L1B_N   = "04.00" ! 20111028
-  character(len=*), parameter :: iodd_version_L2B_N   = "02.00" ! 201212..
+  character(len=*), parameter :: iodd_version_L1B_N   = "04.04" ! 201503??
+  character(len=*), parameter :: iodd_version_L2B_N   = "02.20" ! 201503??
   character(len=*), parameter :: iodd_version_L2C_N   = iodd_version_L2B_N
-  character(len=*), parameter :: iodd_version_AuxMet  = "01.50"
-  character(len=*), parameter :: iodd_version_AuxRBC  = "02.00" ! 20120130
-  character(len=*), parameter :: iodd_version_AuxClim = "01.50"
+  character(len=*), parameter :: iodd_version_AuxMet  = "02.20"
+  character(len=*), parameter :: iodd_version_AuxRBC  = "02.30" ! 201503??
+  character(len=*), parameter :: iodd_version_AuxClim = "02.20" ! 201503??
   character(len=*), parameter :: iodd_version_L2A_N   = "02.05" ! 20120512
   character(len=*), parameter :: iodd_version_AuxCal  = iodd_version_L2A_N
-  character(len=*), parameter :: iodd_version_AuxPar  = iodd_version_L2B_N
+  character(len=*), parameter :: iodd_version_AuxPar  = "02.20"
 
   ! Strings for the Ref_Doc tag
   character(len=*), parameter :: Ref_Doc_Root_L1B  = "L1B IODD Iss. "
@@ -116,7 +126,7 @@ MODULE AeolusConstants
   character(len=*), parameter :: Ref_Doc_AuxMet = Ref_Doc_L2BC
   character(len=*), parameter :: Ref_Doc_AuxCLM = Ref_Doc_L2BC
   character(len=*), parameter :: Ref_Doc_AuxCal = Ref_Doc_Root_L2A//iodd_version_L2A_N
-  character(len=*), parameter :: Ref_Doc_AuxPar = Ref_Doc_L2BC
+  character(len=*), parameter :: Ref_Doc_AuxPar = Ref_Doc_Root_L2BC//iodd_version_AuxPar
   character(len=*), parameter :: Ref_Doc_AuxRBC = Ref_Doc_Root_RBC//iodd_version_AuxRBC
 
   ! a string to be copied into the filename field of the reference 
@@ -151,33 +161,10 @@ MODULE AeolusConstants
   ! define maximum values for number of range gates, measurements
   ! and observations to be used to setup the L2B datastructures
   integer(i2_), parameter :: N_range_gates      = 24 ! current used nr of gates
-
-  ! never used
-  !integer(i2_), parameter :: N_Meas_Max_L1B     = 30 ! max. nr. of meas.
-  ! N_Meas_Max is no longer applicable to L2B, 
-  ! thanks to the new grouping scheme, and all arrays and strings previously
-  ! dimensioned with N_Meas_Max should now be allocated on the fly using 
-  ! the value N_Meas_Actual. Therefore it has been renamed to make
-  ! explicit that this limitation is only for L1B from now on.
-
-  ! these 2 have been phased out now:
-  !integer(i2_), parameter :: N_Obs_Max_Mie      = 2  ! max. nr. of obs. Mie
-  !integer(i2_), parameter :: N_Obs_Max_Rayleigh = 2  ! max. nr. of obs. Rayl
-  ! NOTE: the i2_ integer type corresponds to the IntAuc type used in the 
-  ! rest of the software. We should not use IntAuc here since this is defined
-  ! in ee_cfi_datatypes in directory and that would give a circular dependency
-  ! between the support and DataStructures directories, which cannot
-  ! easily be compiled.
-
-  ! NOTE2: besides the cloud/no_cloud classification
-  ! the measurements may also be split in 2 sets if there
-  ! is for example a strong wind shear (or other phenomenon that 
-  ! would justify it). So multiple observations with the same
-  ! observation type are possible. Therefore nr_of_obs_types
-  ! is not identical to the max nr. of allowed observations!
-
+  
+  ! some math and physics constants
   real(r8_), parameter :: pi=3.14159265358979323846264338328_r8_
-  real(r8_), parameter :: lambda=355e-9_r8_      ! Laser wavelength [m]
+  real(r8_), parameter :: lambda=354.8e-9_r8_      ! Laser wavelength [m]
   real(r8_)            :: kwvn=2._r8_*pi/lambda  ! Laser wavenumber [m^-1]
   real(r8_), parameter :: kb=1.3806503e-23_r8_   ! Boltzmann constant [J/K]
   real(r8_), parameter :: M=28.86e-3_r8_/6.022e23_r8_ 

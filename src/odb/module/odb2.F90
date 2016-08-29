@@ -20,7 +20,7 @@ module odb2
      type(C_PTR)                     :: h,it
      character(kind=C_CHAR,len=mlen) :: file
      integer                         :: ncol,nrow
-     character                       :: status              ! 'r' or 'w'
+     character                       :: status              ! 'r', 'w' or 'a'
      character(len=mlen), pointer    :: cname(:) => NULL()  ! column name@table
      integer            , pointer    :: itype(:) => NULL()  ! column type
      real*8             , pointer    :: data(:,:)=> NULL()  ! odb2 contents
@@ -79,6 +79,22 @@ end function xval
 
 !-----------------------------------------------------------------------------------------
 
+subroutine lower_case(string)
+! convert a string to lower case
+ implicit none
+ character (len=*),intent(inout) :: string
+
+ integer :: i,j=iachar('A')-iachar('a')
+ character :: c
+
+ do i=1,len_trim(string)
+    c=string(i:i)
+    if(c>='A' .and. c<='Z') string(i:i)=achar(iachar(c)-j)
+ enddo
+end subroutine lower_case
+
+!-----------------------------------------------------------------------------------------
+
 function s2x(c)
 ! Place 8-character string into real*8
   implicit none
@@ -130,6 +146,7 @@ subroutine odb2_open(o2,odb2file,status)
   if (present(status)) stat=status
   if (stat=='R'      ) stat='r'
   if (stat=='W'      ) stat='w'
+  if (stat=='A'      ) stat='a'
   o2%status=stat
 
 ! Open file and set ODB-2 pointers
@@ -145,6 +162,11 @@ subroutine odb2_open(o2,odb2file,status)
   if (o2%status=='r') then
      odb_handle = odb_read_new (config, cerr)
      odb_it     = odb_read_iterator_new (odb_handle, o2%file, cerr)
+  endif
+
+  if (o2%status=='a') then
+     odb_handle = odb_write_new(config, cerr)
+     odb_it     = odb_append_iterator_new(odb_handle, o2%file, cerr)
   endif
 
   o2%h = odb_handle
@@ -195,11 +217,13 @@ subroutine odb2_get(o2,ncol,cname,status)
   do j=1,o2%ncol
      cerr = odb_read_get_column_type(o2%it, j-1, o2%itype(j))
      cerr = odb_read_get_column_name(o2%it, j-1, ptr_colname,c_nchar)
-     call C_F_POINTER(CPTR=ptr_colname, FPTR=f_ptr_colname, shape=(/cerr/));
+     call C_F_POINTER(CPTR=ptr_colname, FPTR=f_ptr_colname, shape=(/c_nchar/));
+
      o2%cname(j)=""
      do i=1, c_nchar
         o2%cname(j)(i:i)  = f_ptr_colname(i)
      end do
+     call lower_case( o2%cname(j))
   enddo
 
   if (present(cname)) then
@@ -207,6 +231,7 @@ subroutine odb2_get(o2,ncol,cname,status)
         select case (o2%itype(j))
           case (ODB_INTEGER ) ; ctype="pk1int"
           case (ODB_REAL    ) ; ctype="pk9real"
+          case (ODB_DOUBLE  ) ; ctype="pk9double"
           case (ODB_STRING  ) ; ctype="string"
           case (ODB_BITFIELD) ; call odb_find_ctype(o2%cname(j),ctype)
         end select
@@ -223,6 +248,7 @@ end subroutine odb2_get
 !-----------------------------------------------------------------------------------------
 
 subroutine odb2_set_columns(o2,ncol,cname)
+! any upper-case characters are converted to lower case, and changed on input cname as well
 
   implicit none
   type (todb2)     :: o2
@@ -240,54 +266,60 @@ subroutine odb2_set_columns(o2,ncol,cname)
   odb_it=o2%it
   cerr = odb_write_set_no_of_columns(odb_it,c_ncol)
 
+  if (o2%ncol==0) then
+     o2%ncol=ncol
+     if (.not.associated(o2%cname)) allocate(o2%cname(ncol))
+     if (.not.associated(o2%itype)) allocate(o2%itype(ncol))
+  endif
+
   do ic=1,ncol
      i=index(cname(ic),":")
+     call lower_case(cname(ic)(i+1:))
      c_cname=cstr(cname(ic)(i+1:))
      ctype  =     cname(ic)(1:i-1)
   
-     if (trim(ctype)=="pk1int" ) then
+     if     (trim(ctype)=="pk1int"    ) then
         itype=ODB_INTEGER
         cerr=odb_write_set_column(odb_it,ic-1,itype,c_cname)
         cerr=odb_write_set_missing_value(odb_it,ic-1,iundef)
-        cycle
-     endif
 
-     if (trim(ctype)=="pk9real" ) then
+     elseif (trim(ctype)=="pk9real"   ) then
         itype=ODB_REAL
         cerr=odb_write_set_column(odb_it,ic-1,itype,c_cname)
         cerr=odb_write_set_missing_value(odb_it,ic-1,rundef)
-        cycle
-     endif
 
-     if (trim(ctype)=="string" ) then
+     elseif (trim(ctype)=="pk9double" ) then
+        itype=ODB_DOUBLE
+        cerr=odb_write_set_column(odb_it,ic-1,itype,c_cname)
+        cerr=odb_write_set_missing_value(odb_it,ic-1,rundef)
+
+     elseif (trim(ctype)=="string"    ) then
         itype=ODB_STRING
         cerr=odb_write_set_column(odb_it,ic-1,itype,c_cname)
         cerr=odb_write_set_missing_value(odb_it,ic-1,cundef)
-        cycle
-     endif
- 
-     if (trim(ctype)=="datum_event2_t" .or. trim(ctype)=="report_event2_t" ) then
+
+     elseif (trim(ctype)=="datum_event2_t" .or. trim(ctype)=="report_event2_t" ) then
         itype=ODB_INTEGER
         cerr=odb_write_set_column(odb_it,ic-1,itype,c_cname)
         cerr=odb_write_set_missing_value(odb_it,ic-1,iundef)
-        cycle
+
+     else ! assume bit field
+        itype=ODB_BITFIELD
+        call get_odb_flags(ctype,bdef,bits)
+           if(trim(bdef)=="") call abort()
+           cbdef=cstr(trim(bdef))
+           cbits=cstr(trim(bits))
+           cerr=odb_write_set_bitfield(odb_it,ic-1,itype,c_cname,cbdef,cbits)
+           cerr=odb_write_set_missing_value(odb_it,ic-1,iundef)
      endif
 
-   !- Else assume bit field
-     itype=ODB_BITFIELD
-     call get_odb_flags(ctype,bdef,bits)
-        if(trim(bdef)=="") call abort()
-        cbdef=cstr(trim(bdef))
-        cbits=cstr(trim(bits))
-        cerr=odb_write_set_bitfield(odb_it,ic-1,itype,c_cname,cbdef,cbits)
-        cerr=odb_write_set_missing_value(odb_it,ic-1,iundef)
-        cycle
+   !-Fill arrays in o2
+     i=index(cname(ic),":")
+     o2%cname(ic)=trim(cname(ic)(i+1:))
+     o2%itype(ic)=itype
 
   enddo
   cerr = odb_write_header(odb_it)
-
-! Let's find out what we really defined
-  call odb2_get(o2,ncol,cname=cname)
 
 end subroutine odb2_set_columns
 
@@ -360,6 +392,8 @@ subroutine odb2_read_all(o2,odbfile)
      call abort()
   endif
 
+  call odb2_close(o2)
+
   deallocate(cname)
 
 end subroutine odb2_read_all
@@ -401,6 +435,7 @@ subroutine odb2_set_undefined(o2,xrow,ncol,nrow)
         case (ODB_REAL    ) ; xrow(icol,1:nrow)=rundef
         case (ODB_STRING  ) ; xrow(icol,1:nrow)=cundef
         case (ODB_BITFIELD) ; xrow(icol,1:nrow)=iundef
+        case (ODB_DOUBLE  ) ; xrow(icol,1:nrow)=rundef
         case default        ; call abort()
      end select
   enddo
@@ -423,6 +458,11 @@ subroutine odb2_close(o2)
   if (o2%status == 'r') then
      cerr = odb_read_iterator_delete(o2%it)
      cerr = odb_read_delete(o2%h)
+  endif
+
+  if (o2%status == 'a') then
+     cerr = odb_write_iterator_delete(o2%it)
+     cerr = odb_write_delete(o2%h)
   endif
 
 end subroutine odb2_close

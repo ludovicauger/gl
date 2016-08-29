@@ -1,4 +1,4 @@
-SUBROUTINE EBALSTATAD(KSMAX,KMYMS,KNCPL4M,KESM0,KSPEC2,PVOR,PZZP,PFACT)
+SUBROUTINE EBALSTATAD(YDGEOMETRY,KSMAX,KMYMS,KNCPL4M,KESM0,KSPEC2,PVOR,PZZP,PFACT)
 
 !**** *EBALSTATAD*  - statistical linear balance equation,adjoint
 
@@ -54,25 +54,26 @@ SUBROUTINE EBALSTATAD(KSMAX,KMYMS,KNCPL4M,KESM0,KSPEC2,PVOR,PZZP,PFACT)
 !        Original : 98-04-21 M. Siroka
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NUMP     ,NMSMAX
-USE YOMDIMV  , ONLY : NFLSUR
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KNCPL4M(0:NMSMAX)
-INTEGER(KIND=JPIM),INTENT(IN)    :: KMYMS(NUMP)
+TYPE(GEOMETRY), INTENT(INOUT)    :: YDGEOMETRY
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNCPL4M(0:YDGEOMETRY%YRDIM%NMSMAX)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMYMS(YDGEOMETRY%YRDIM%NUMP)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSMAX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSPEC2 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KESM0(0:KSMAX) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVOR(NFLSUR,KSPEC2) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PZZP(NFLSUR,KSPEC2) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVOR(YDGEOMETRY%YRDIMV%NFLSUR,KSPEC2) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PZZP(YDGEOMETRY%YRDIMV%NFLSUR,KSPEC2) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFACT(KSPEC2) 
 
 !     ------------------------------------------------------------------
@@ -81,7 +82,10 @@ INTEGER(KIND=JPIM) :: INM, JM, JMLOC, JN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('EBALSTATAD',0,ZHOOK_HANDLE)
+
+ASSOCIATE(NUMP=>YDGEOMETRY%YRDIM%NUMP, NMSMAX=>YDGEOMETRY%YRDIM%NMSMAX, NFLSUR=>YDGEOMETRY%YRDIMV%NFLSUR )
 !     ------------------------------------------------------------------
 
 !      1. Solve balance equation.
@@ -102,5 +106,6 @@ DO JMLOC=1,NUMP
 ENDDO
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('EBALSTATAD',1,ZHOOK_HANDLE)
 END SUBROUTINE EBALSTATAD

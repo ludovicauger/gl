@@ -29,7 +29,7 @@ CALL OML_INIT_LOCK(MAB_LOCK(1))
 
 ! Initialize message passing
 
-CALL EC_GETENV('DR_HOOK_NOT_MPI',CLENV)
+CALL GET_ENVIRONMENT_VARIABLE('DR_HOOK_NOT_MPI',CLENV)
 IF (CLENV == '1' .OR. CLENV == 'true' .OR. CLENV == 'TRUE') THEN
   CALL MPL_INIT(LDINFO=.FALSE.) ! Do not produce any output
   CALL C_DRHOOK_INIT_SIGNALS(1) ! Get Dr.Hooks signals anyway

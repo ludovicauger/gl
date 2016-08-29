@@ -39,13 +39,20 @@ module MieResponse
   !  23-May-2011 J. de Kloe  remove a number of unused ChoosenVerbosity
   !                          switches
   !  25-Jan-2012 J. de Kloe  added boolean flags to signal Mie problems
+  !  05-Mar-2013 M. Rennie   Modify according to AE-IPF-131 to match L1BP
+  !  19-Feb-2014 J. de Kloe  add a note on an equality test and remove 
+  !                          optional keyword from InnerLoopIterations
+  !                          (since it was always used anyway)
+  !  27-Feb-2014 M. Rennie   Modify to match L1Bp in AE-IPF-161.  Different
+  !                          meaning to Residual Error Threshold
+  !  17-Mar-2014 M. Rennie   Add a refined SNR calculation
+  !  07-Apr-2014 J. de Kloe  phase out verbosity module and add some REALACC keywords
   !
   !---------------------------------------------------
   !  #]
   !  #[ Modules used
   !
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE VerbosityControl, only: VerbosityError, VerbosityWarn, VerbosityReport
   USE ErrorHandler, only: no_error, error_programming, error_allocate
   USE EE_CFI_Datatypes, only: IntAs, IntAuc, FAdoxy
   !  #]
@@ -72,7 +79,7 @@ module MieResponse
   !  #]
 contains 
   !-----------------------------------
-  subroutine ComputeMieResponse(ChoosenVerbosity,StartFWHM, &
+  subroutine ComputeMieResponse(StartFWHM, &
                 ResErrThresh,MaxItLorFit, FWHMUpThresh, &
                 FWHMLoThresh, PeakHeightUpThresh, &
                 PeakHeightLoThresh, PeakLocThresh, &
@@ -84,14 +91,13 @@ contains
                 flag_PeakHeightLoThresh,flag_PeakHeightUpThresh,&
                 flag_FWHMLoThresh,flag_FWHMUpThresh,flag_PeakLocThresh,&
                 ValFlag, ResErr, isMeas, weight_col20, NumIt, error_flag, &
-                InnerLoopIterations_out)
+                SNR_refined, InnerLoopIterations_out, debug_in)
     !  #[
 
     ! A routine to process a single accd line in 8 steps as described
     ! in AE.TN.DLR.ACS-L1B.100306. 
     
     ! interface
-    integer,        intent(in) :: ChoosenVerbosity                    ! input
     real(FAdoxy),   intent(in) :: StartFWHM,ResErrThresh,FWHMUpThresh ! input
     real(FAdoxy),   intent(in) :: FWHMLoThresh, PeakHeightUpThresh    ! input
     real(FAdoxy),   intent(in) :: PeakHeightLoThresh,PeakLocThresh    ! input
@@ -103,7 +109,7 @@ contains
     logical,        intent(in) :: isMeas                              ! input
     real(FAdoxy),   intent(in) :: weight_col20                        ! input
     real(FAdoxy),   intent(out) :: PeakLoc,FWHM,Offset,OffsetSub, &   ! output
-                                   PeakHeight,ResErr                  ! output
+                                   PeakHeight,ResErr, SNR_refined     ! output
     logical,        intent(out) :: flag_MaxItLorFit                   ! output
     logical,        intent(out) :: flag_ResErrThresh                  ! output
     logical,        intent(out) :: flag_MaxItNonLinOpt                ! output
@@ -117,14 +123,21 @@ contains
     integer(IntAs), intent(out) :: error_flag                         ! output
     ! optional output (size usually should be MaxItLorFit+1)
     integer, dimension(:), optional, intent(out) :: InnerLoopIterations_out
+    logical, optional, intent(in) :: debug_in
 
     ! local variables
     real(FAdoxy)  :: PeakDiff
+    real(FAdoxy), dimension(1:numACCDCols) :: tmp_accd
+    real(FAdoxy), parameter  :: ResErr_large=1.0
     integer :: status
     integer, dimension(:), allocatable :: InnerLoopIterations
+    logical :: debug
+
+    debug = .false.
+    IF (present(debug_in)) debug = debug_in
 
     ! Check input
-    IF (ChoosenVerbosity .ge. VerbosityReport) THEN
+    IF (debug) THEN
        print *, "Input accd line"
        print *, "REALACC(12)"
        print *, "accdLocal           = ", accd
@@ -152,7 +165,7 @@ contains
     ! step 1
     call OffsetSubtraction(accd,weight_col20,OffsetSub)
     ! Check step 1
-    IF (ChoosenVerbosity .ge. VerbosityReport) THEN
+    IF (debug) THEN
        print *, "step 1"
        print *, "REALACC(12)"
        print *, "accdLocal           = ", accdLocal
@@ -164,7 +177,7 @@ contains
        call ObscurationCorrection(tobs)
 
        ! Check step 2
-       IF (ChoosenVerbosity .ge. VerbosityReport) THEN
+       IF (debug) THEN
           print *, "step 2"
           print *, "REALACC(12)"
           print *, "accdLocal           = ", accdLocal
@@ -175,7 +188,7 @@ contains
     ! step 3
     call CorrectBackground()
     ! Check step 3
-    IF (ChoosenVerbosity .ge. VerbosityReport) THEN
+    IF (debug) THEN
        print *, "step 3"
        print *, "REALACC(12)"
        print *, "accdLocal           = ", accdLocal
@@ -190,11 +203,14 @@ contains
        error_flag = error_programming
        return 
     END IF  
+    
+    !store ACCD here ready for SNR calculation later
+    tmp_accd=accdLocal
 
     ! step 4
     call DivideByLargest(error_flag)
     ! Check step 4
-    IF (ChoosenVerbosity .ge. VerbosityReport) THEN
+    IF (debug) THEN
        print *, "step 4"
        print *, "REALACC(12)"
        print *, "accdLocal           = ", accdLocal
@@ -206,7 +222,7 @@ contains
     ! step 5
     call FindStartPeakLoc()
     ! Check step 5
-    IF (ChoosenVerbosity .ge. VerbosityReport) THEN
+    IF (debug) THEN
        print *, "step 5"
        print *, "REALACC(12)"
        print *, "accdLocal           = ", accdLocal
@@ -215,12 +231,12 @@ contains
     END IF 
 
     ! step 6
-    IF (ChoosenVerbosity .ge. VerbosityReport) THEN
+    IF (debug) THEN
        print *, "step 6"
     END IF
     call IterativeOptSearch(StartFWHM, ResErrThresh, MaxItNonLinOpt, & 
                             NumSpecSubSamp, MaxItLorFit, NonLinOptThresh, &
-                            NumIt, FWHM, ResErr, ChoosenVerbosity,&
+                            NumIt, FWHM, ResErr, debug,&
                             InnerLoopIterations)
 
     ! Again compatibility with C++ Mie Core we should only add 2.0 here. 
@@ -229,10 +245,12 @@ contains
 
     PeakLoc = SUM(com) + 3.0_FAdoxy
 
-    flag_MaxItLorFit    = (NumIt  .le. MaxItLorFit)
-    flag_ResErrThresh   = (ResErr .le. ResErrThresh)
+    flag_MaxItLorFit    = (NumIt  .ge. MaxItLorFit)
+    !hard-code check, following change in meaning of ResErrThresh
+    flag_ResErrThresh   = (ResErr .ge. ResErr_large)
+  
     flag_MaxItNonLinOpt = .true.
-    flag_MaxItNonLinOpt = (InnerLoopIterations(NumIt+1) .le. MaxItNonLinOpt)
+    flag_MaxItNonLinOpt = (InnerLoopIterations(NumIt+1) .ge. MaxItNonLinOpt)
 
     ! step 7
     PeakDiff = ABS(PeakLoc - SUM(maxj))
@@ -251,18 +269,31 @@ contains
        ValFlag = .true.
     END IF
 
-    IF (ChoosenVerbosity .ge. VerbosityReport) THEN
+    IF (debug) THEN
        print *, "step 7"
-       print *, "peak height lower threshold: ", (PeakHeightLoThresh .LT.  peakHeightLocal)
-       print *, "peak height upper threshold: ", (peakHeightLocal .LT. PeakHeightUpThresh)
-       print *, "FWHM lower threshold       : ", (FWHMLoThresh .LT. FWHM)
-       print *, "FWHM upper threshold       : ", (FWHM .LT. FWHMUpThresh)
-       print *, "peak location threshold    : ", (ABS(PeakLoc - maxj) .LT. PeakLocThresh)
+       print *, "peak height lower threshold: ", flag_PeakHeightLoThresh
+       print *, "peak height upper threshold: ", flag_PeakHeightUpThresh
+       print *, "FWHM lower threshold       : ", flag_FWHMLoThresh
+       print *, "FWHM upper threshold       : ", flag_FWHMUpThresh
+       print *, "peak location threshold    : ", flag_PeakLocThresh
     END IF 
 
     ! step 8
-    Offset     = offsetLocal + miny
+    Offset     = (offsetLocal * maxy) + miny  ! following suggestion of AE-IPF-131
     PeakHeight = peakHeightLocal * maxy
+
+    !refined SNR calculation, see eqn 79.5? of L1B DPM
+    SNR_refined =  &
+    (sum(tmp_accd(1+spectrometer_index_offset:numUsefulACCDCols + &
+    spectrometer_index_offset)) - numUsefulACCDCols*Offset) / &
+    sqrt(sum(tmp_accd(1+spectrometer_index_offset:numUsefulACCDCols+spectrometer_index_offset)))
+  
+    IF (debug) THEN  
+       print *, "REALACC(12)"
+       print *, 'SNR_refined',SNR_refined
+       print *, "ENDREALACC"
+    END IF 
+
     error_flag = no_error
     if (present(InnerLoopIterations_out)) &
          InnerLoopIterations_out(:) = InnerLoopIterations(:)
@@ -282,6 +313,12 @@ contains
 
     isZero = .false.
 
+    ! note: normally comparing a real with .eq. inside an if statement
+    ! is not very wise because the test may fail due to rounding issues.
+    ! However, in this case the test is inserted on purpose:
+    ! testing for equality may be cheaper than taking an abs value and testing
+    ! for an epsilon threshold. This may slightly speed up the code,
+    ! which is why this is implemented in 2 steps here.
     IF ((value .EQ. 0.0_FAdoxy) .OR. &
         (ABS(value) .LT. ZeroEpsilon)) THEN
       isZero = .true.
@@ -405,7 +442,6 @@ contains
 
   function SubSamplesf_j(x_i, peakHeight, FWHM, offset, y_j, NumSpecSubSamp, j) &
                         result (f_j)
-!                         ChoosenVerbosity) result (f_j)
     !  #[
     ! Function to calculate a single f_j as described in step 6
     ! of AE.TN.DLR.ACS-L1B.100306.
@@ -415,7 +451,6 @@ contains
     real(FAdoxy),    intent(in) :: x_i, peakHeight, FWHM, offset, y_j ! input
     integer(IntAs),  intent(in) :: NumSpecSubSamp                     ! input
     integer(IntAuc), intent(in) :: j                                  ! input 
-!    integer,         intent(in) :: ChoosenVerbosity                   ! input  ! not used
     real(FAdoxy)                :: f_j                                ! result  
 
     ! local variables 
@@ -448,7 +483,6 @@ contains
     !  #] 
 
   function TargetFunc(x_i, StartFWHM, NumSpecSubSamp) result (residual)
-!,ChoosenVerbosity) result (residual)
     !  #[
     ! Function to be optimized by simplex as described
     ! in AE.TN.DLR.ACS-L1B.100306.
@@ -456,7 +490,6 @@ contains
     ! interface
     real(FAdoxy),   intent(in) :: x_i, StartFWHM             ! input 
     integer(IntAs), intent(in) :: NumSpecSubSamp             ! input 
-!    integer,        intent(in) :: ChoosenVerbosity           ! input  
     real(FAdoxy)               :: residual                   ! result 
 
     ! local variables
@@ -474,7 +507,6 @@ contains
     DO j = 3,18
        squares(j) = SubSamplesf_j(x_i_local, peakHeightLocal, StartFWHM, offsetLocal, &
                                   accdLocal(j), NumSpecSubSamp, j )
-!                                  accdLocal(j), NumSpecSubSamp, j,ChoosenVerbosity )
     END DO
     ! do square of addends
     squares(3:18) = squares(3:18) * squares(3:18) 
@@ -486,8 +518,7 @@ contains
 
   subroutine IterativeOptSearch(StartFWHM, ResErrThresh, MaxItNonLinOpt, & 
                                 NumSpecSubSamp, MaxItLorFit, NonLinOptThresh, &
-                                NumIt, FWHM, ResErr, ChoosenVerbosity,&
-                                InnerLoopIterations)
+                                NumIt, FWHM, ResErr, debug, InnerLoopIterations)
     !  #[
     ! Iterative optimization search as described in step 6
     ! of AE.TN.DLR.ACS-L1B.100306.
@@ -496,11 +527,11 @@ contains
     real(FAdoxy),   intent(in)  :: ResErrThresh,StartFWHM, NonLinOptThresh ! input 
     integer(IntAs), intent(in)  :: MaxItNonLinOpt, NumSpecSubSamp          ! input  
     integer(IntAs), intent(in)  :: MaxItLorFit                             ! input 
-    integer,        intent(in)  :: ChoosenVerbosity                        ! input
+    logical,        intent(in)  :: debug                                   ! input
     real(FAdoxy),   intent(out) :: FWHM,ResErr                             ! output
     integer(IntAs), intent(out) :: NumIt                                   ! output
     ! optional output
-    integer, dimension(:), optional, intent(out) :: InnerLoopIterations 
+    integer, dimension(:), intent(out) :: InnerLoopIterations 
 
     ! local variables
     real(FAdoxy), dimension(1:numACCDCols)    :: fieldf_j, fieldf_jsquare, f_jy_j
@@ -511,18 +542,21 @@ contains
     real(FAdoxy), dimension(1:3)              :: funcvalues
 !    real(FAdoxy), dimension(1:2)              :: xmin  ! never used
     real(FAdoxy)                              :: tmpResError, tmpFWHM, tmpcom
-
+    real(FAdoxy)                              :: oldtmpResError, ResErrorChange
  
     dummy1 = 1.0_FAdoxy
     dummy0 = 0.0_FAdoxy
+    InnerLoopIterations(:) = -1
+
     DO j = 3,18
       fieldf_j(j)  = SubSamplesf_j(SUM(com), dummy1, StartFWHM, dummy0, dummy0, &
                                    NumSpecSubSamp, j )
-!                                   NumSpecSubSamp, j, ChoosenVerbosity)
     END DO
 
     ! Loop over alternating linear/non-linear approach
     tmpResError = 1.0_FAdoxy
+    oldtmpResError = 1.0_FAdoxy
+    ResErrorChange = 1.0_FAdoxy
     NumIt = 0_IntAs
     tmpFWHM = StartFWHM
 
@@ -532,7 +566,7 @@ contains
     ! by three pixels.
     com = com - 3.0_FAdoxy
 
-    DO WHILE ((tmpResError .GT. ResErrThresh) .AND. &
+    DO WHILE ((ResErrorChange .GT. ResErrThresh) .AND. &
               (NumIt .LT. MaxItLorFit))
 
       ! calculate f_j for every pixel; f_j is coded to
@@ -541,7 +575,6 @@ contains
       DO j = 3,18
       fieldf_j(j)  = SubSamplesf_j(tmpcom, dummy1, tmpFWHM, dummy0, dummy0, &
                                    NumSpecSubSamp, j )
-!                                   NumSpecSubSamp, j, ChoosenVerbosity)
       END DO
       ! prepare linear equation system
       fieldf_jsquare(3:18) = fieldf_j(3:18) * fieldf_j(3:18)
@@ -557,7 +590,7 @@ contains
                         (16.0_FAdoxy * sumf_jsquare - sumf_j *  sumf_j)
     
       offsetLocal = (sumy_j / 16.0_FAdoxy) - (sumf_j / 16.0_FAdoxy)*peakHeightLocal 
-      IF (ChoosenVerbosity .ge. VerbosityReport) THEN
+      IF (debug) THEN
          print *, "Solution linear equation "
          print *, "REALACC(12)"
          print *, "peakHeightLocal           = ", peakHeightLocal
@@ -566,22 +599,19 @@ contains
       END IF  
 
       ! Prepare input vertices and function values
-
+      ! Changed to follow suggestions of AE-IPF-131
       vertices(1,1) = SUM(com)
       vertices(1,2) = tmpFWHM
-      vertices(2,1) = 1.1_FAdoxy * SUM(com)
+      vertices(2,1) = 1.0_FAdoxy + SUM(com)
       vertices(2,2) = tmpFWHM
       vertices(3,1) = SUM(com)
-      vertices(3,2) = 1.1_FAdoxy * tmpFWHM
+      vertices(3,2) = 1.0_FAdoxy + tmpFWHM
 
       funcvalues(1) = TargetFunc(vertices(1,1), vertices(1,2), NumSpecSubSamp)
-!, ChoosenVerbosity)
       funcvalues(2) = TargetFunc(vertices(2,1), vertices(2,2), NumSpecSubSamp)
-!, ChoosenVerbosity)
       funcvalues(3) = TargetFunc(vertices(3,1), vertices(3,2), NumSpecSubSamp)
-!, ChoosenVerbosity)
     
-      IF (ChoosenVerbosity .ge. VerbosityReport) THEN
+      IF (debug) THEN
          print *, " input vertices and function values"
          print *, "REALACC(12)"
          print *, " funcvalues         = ", funcvalues
@@ -591,27 +621,31 @@ contains
 
       ! Call simplex routine
 
-      if (present(InnerLoopIterations)) then
+!      if (present(InnerLoopIterations)) then
          call simplex(vertices, funcvalues, NonLinOptThresh, NumSpecSubSamp, &
                       MaxItNonLinOpt, InnerLoopIterations(NumIt+1)) 
-!                      MaxItNonLinOpt, ChoosenVerbosity,InnerLoopIterations(NumIt+1)) 
-      else
-         call simplex(vertices, funcvalues, NonLinOptThresh, NumSpecSubSamp, &
-                      MaxItNonLinOpt) !, ChoosenVerbosity)
-      end if
+!      else
+!         call simplex(vertices, funcvalues, NonLinOptThresh, NumSpecSubSamp, &
+!                      MaxItNonLinOpt)
+!      end if
 
       ! Find best new vertice in array of vertices
       call findGoodWorst(funcvalues, good, worse, worst)
       com = vertices(good ,1)
       tmpFWHM = vertices(good ,2)
       ! set new residual error
-      tmpResError = funcvalues(good)    
+      tmpResError = funcvalues(good)
+      ! calculate change in residual error
+      ResErrorChange = ABS(tmpResError - oldtmpResError)
+      oldtmpResError = tmpResError
+
       NumIt = NumIt + 1_IntAs
-      IF (ChoosenVerbosity .ge. VerbosityReport) THEN
+      IF (debug) THEN
          print *, " output of simplex iteration"
          print *, "REALACC(12)"
          print *, " tmpResError        = ", tmpResError
          print *, " NumIt              = ", NumIt
+         print *, " com                = ", com + 3.0
          print *, "ENDREALACC"
       END IF     
     END DO
@@ -621,18 +655,16 @@ contains
     !  #] 
 
   subroutine simplex(vertices, funcvalues, NonLinOptThresh, NumSpecSubSamp, &
-                     MaxItNonLinOpt, & ! ChoosenVerbosity,&
-                     InnerLoopIterations) 
+                     MaxItNonLinOpt, InnerLoopIterations) 
     !  #[
     ! Nelder/Mead algorithm
     
     ! interface 
     integer(IntAs), intent(in) :: MaxItNonLinOpt, NumSpecSubSamp  ! input 
     real(FAdoxy),   intent(in) :: NonLinOptThresh                 ! input  
-!    integer,        intent(in) :: ChoosenVerbosity                ! input 
     real(FAdoxy), dimension(1:3,1:2), intent(inout) :: vertices   ! input/output
     real(FAdoxy), dimension(1:3),     intent(inout) :: funcvalues ! input/output
-    integer, optional, intent(out) :: InnerLoopIterations ! optional output
+    integer, intent(out) :: InnerLoopIterations ! optional output
 
     ! local variables 
     integer(IntAuc)               :: good, worse, worst, conv, it 
@@ -657,7 +689,6 @@ contains
       call reflectVertice(vertices, good, worse, worst, reflected)
 
       residual = TargetFunc(reflected(1), reflected(2), NumSpecSubSamp)
-!, ChoosenVerbosity)
       it = it + 1_IntAuc
       IF (residual .LE. funcvalues(worst)) THEN     
 
@@ -672,7 +703,6 @@ contains
          call extendVertice(vertices, good, worse, worst, extended)
 
          residual = TargetFunc(extended(1), extended(2), NumSpecSubSamp)
-!, ChoosenVerbosity)
          it = it + 1_IntAuc
          ! Check if extensions is even better than reflection
          IF (residual .LE. funcvalues(worst)) THEN
@@ -686,7 +716,6 @@ contains
         call contractVertice(vertices, good, worse, worst, contracted) 
 
         residual = TargetFunc(contracted(1), contracted(2), NumSpecSubSamp)
-!, ChoosenVerbosity)
         it = it + 1_IntAuc
         IF (residual .LE. funcvalues(worst)) THEN
 
@@ -699,20 +728,16 @@ contains
            vertices(worse,:) = 0.5_FAdoxy * (vertices(worse,:) + vertices(good,:))
            vertices(worst,:) = 0.5_FAdoxy * (vertices(worst,:) + vertices(good,:))
            ! Calculate new function values 
-
            funcvalues(worse) = TargetFunc(vertices(worse,1), vertices(worse,2), & 
                                           NumSpecSubSamp)
-!, ChoosenVerbosity) 
-
            funcvalues(worst) = TargetFunc(vertices(worst,1), vertices(worst,2), &
                                           NumSpecSubSamp)
-!, ChoosenVerbosity)
            it = it + 2_IntAuc
         END IF
       END IF
     END DO 
            
-    if (present(InnerLoopIterations)) InnerLoopIterations = it
+    InnerLoopIterations = it
 
   end subroutine simplex
     !  #]

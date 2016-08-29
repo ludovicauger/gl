@@ -1,5 +1,5 @@
 !OPTIONS XOPT(HSFUN)
-SUBROUTINE SUPHLI
+SUBROUTINE SUPHLI(YDSTA,YDDIMV)
 
 !     ------------------------------------------------------------------
 
@@ -40,39 +40,60 @@ SUBROUTINE SUPHLI
 !        M.Janiskova   18-Mar-2008 switch for optimized TL/AD of SW radiation
 !                      01-May-2008 frequency of calling linearized LW
 !        H.Hersbach    04-Dec-2009 trigger LEPPCFLS on LVDFTRAJ
+!        T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !----------------------------------------------------------------------
 
+USE YOMSTA   , ONLY : TSTA
+USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOETHF   , ONLY : RTWAT, RTICE
-USE YOEPHLI  , ONLY : LTLEVOL, LPHYLIN, LEPPCFLS, LRAISANEN,&
- & RLPTRC, RLPAL1, RLPAL2, RLPBB, RLPCC, RLPDD, &
- & RLPMIXL, RLPBETA, RLPDRAG, RLPEVAP, RLPP00 
-USE YOERAD   , ONLY : LRRTM, NOVLP
+USE YOEPHLI  , ONLY : YREPHLI
+USE YOERAD   , ONLY : YRERAD
 USE YOMLUN   , ONLY : NULNAM
-USE YOEPHY   , ONLY : LEMWAVE
-USE YOMSTA   , ONLY : STZ
-USE YOMDIMV  , ONLY : NFLEVG
-USE YOPHNC   , ONLY : LERADLW2, LH2OCO2, LWLOPT, LWSOPT
-USE YOELWRAD , ONLY : NLEVLWC
+USE YOEPHY   , ONLY : YREPHY
+USE YOPHNC   , ONLY : YRPHNC
+USE YOELWRAD , ONLY : YRELWRAD
 USE YOMOBS   , ONLY : LVDFTRAJ
 
 IMPLICIT NONE
 
-#include "naephli.nam.h"
 
+TYPE(TSTA) , INTENT(INOUT) :: YDSTA
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 INTEGER(KIND=JPIM) :: JLEV
 LOGICAL :: LLEVLWC
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "posnam.intfb.h"
+
+LOGICAL, POINTER :: LPHYLIN, LTLEVOL
+
+#include "naephli.nam.h"
 
 !     ------------------------------------------------------------------
 
 !*         1.     SET LOGICAL TO SWICH ON LINEARIZED PHYSICS
 !                 ------------------------------------------
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-#include "posnam.intfb.h"
 IF (LHOOK) CALL DR_HOOK('SUPHLI',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG, &
+ & NLEVLWC=>YRELWRAD%NLEVLWC, &
+ & LEPPCFLS=>YREPHLI%LEPPCFLS, LRAISANEN=>YREPHLI%LRAISANEN, &
+ & RLPAL1=>YREPHLI%RLPAL1, RLPAL2=>YREPHLI%RLPAL2, RLPBB=>YREPHLI%RLPBB, &
+ & RLPBETA=>YREPHLI%RLPBETA, RLPCC=>YREPHLI%RLPCC, RLPDD=>YREPHLI%RLPDD, &
+ & RLPDRAG=>YREPHLI%RLPDRAG, RLPEVAP=>YREPHLI%RLPEVAP, RLPMIXL=>YREPHLI%RLPMIXL, &
+ & RLPP00=>YREPHLI%RLPP00, RLPTRC=>YREPHLI%RLPTRC, &
+ & LEMWAVE=>YREPHY%LEMWAVE, &
+ & LRRTM=>YRERAD%LRRTM, NOVLP=>YRERAD%NOVLP, &
+ & LERADLW2=>YRPHNC%LERADLW2, LH2OCO2=>YRPHNC%LH2OCO2, LWLOPT=>YRPHNC%LWLOPT, &
+ & LWSOPT=>YRPHNC%LWSOPT, LERADI2=>YRPHNC%LERADI2, &
+ & STZ=>YDSTA%STZ)
+! Associate pointers for variables in namelist
+LPHYLIN => YREPHLI%LPHYLIN
+LTLEVOL => YREPHLI%LTLEVOL
+
 LPHYLIN = .FALSE.
 LTLEVOL = .FALSE.
 
@@ -143,6 +164,7 @@ ENDIF
 !     Transmission functions computed only for H2O and CO2 absorbers
 !     in LW radiation
 
+IF(LERADI2) THEN
 LH2OCO2 = .TRUE.
 
 !     Optimized version for TL/AD of LW radiation
@@ -152,6 +174,11 @@ LWLOPT = .TRUE.
 !     Optimized version for TL/AD of SW radiation
 
 LWSOPT = .TRUE.
+ELSE
+LH2OCO2=.FALSE.
+LWLOPT=.FALSE.
+LWSOPT=.FALSE.
+ENDIF
 
 !     Level hight up to which cloud effects on LW radiation are accounted
 !     for (based on the standard atmosphere height)
@@ -172,5 +199,6 @@ ENDIF
 
 !     -------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUPHLI',1,ZHOOK_HANDLE)
 END SUBROUTINE SUPHLI

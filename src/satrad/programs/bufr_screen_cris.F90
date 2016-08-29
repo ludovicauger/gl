@@ -1,243 +1,585 @@
 PROGRAM BUFR_SCREEN_CRIS
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
- 
-      IMPLICIT NONE
 
-!
+   USE PARKIND1  ,ONLY : JPIM     ,JPRB
+   USE BUFR_MODULE ,ONLY : RVIND
+
+   IMPLICIT NONE
+
 !**** *BUFR*
 !
-!     PURPOSE.
-!     --------
-!     Pre-screen input CRIS 1c satellite data     
+!  PURPOSE
+!  -------
+!  Pre-screen input CRIS 1c satellite data
 !
-!     METHOD
-!     ------
-!     Decode input BUFR file - screen/thin data and recode output BUFR file
+!  METHOD
+!  ------
+!  Decode input BUFR file - screen/thin data and recode output BUFR file
 !
-!     EXTERNALS.
-!     ----------
-!         CALL BUSEL
-!         CALL BUFREX
-!         CALL BUFREN
-!         CALL BUPRS0
-!         CALL BUPRS1
-!         CALL BUPRS2
-!         CALL BUPRS3
-!         CALL BUPRT
-!         CALL BUUKEY
+!  EXTERNALS
+!  ---------
 !
-!     AUTHOR.
-!     -------
-!          TONY MCNALLY     *ECMWF*       April 98  
-!          erik and graeme  *ECMWF*       march 2001
-!          Qifeng Lu        *ECMWF*       Feb   2009 add FY3A (IRAS, MWTS, MWHS )
-!          Qifeng Lu        *ECMWF*       May   2010 add FY3B (IRAS, MWTS, MWHS )
-!          Alan Geer        *ECMWF*       Sep   2010 unhack Aqua AMSU-A (was "NOAA-20")
-!          Niels Bormann    *ECMWF*       Mar   2011 correct azimuth for AMSU-A (was ascending/decending flag)
+!  CALL PBOPEN
+!  CALL PBCLOSE
+!  CALL PBBUFR
+!  CALL PBWRITE
+!  CALL BUS012
+!  CALL BUFREX
+!  CALL BUFREN
+!  CALL BUSEL
+!  CALL BEXIT
+!  CALL ABOR1
 !
-      INTEGER(KIND=JPIM), PARAMETER :: JSUP =     9, &
-                            JSEC0=     3, &
-			    JSEC1=    40, &
-			    JSEC2=  4096, &
-			    JSEC3=     4, &
-                            JSEC4=     2, &
-			    JSUBS=   400, &
-			    JCVAL=   150, &
-			    JBUFL=  5000000, &
-                            JBPW =    32, &
-			    JTAB =  1000, &
-			    JCTAB=   120, &
-			    JCTST=  1800, &
-			    JCTEXT= 1200, &
-			    JKEY=     46, &
-			    JBYTE= 160000
+!  AUTHOR
+!  ------
+!  Reima Eresmaa    *ECMWF*       31/12/2013
 !
-      INTEGER(KIND=JPIM), PARAMETER :: KELEM= 40000
-      INTEGER(KIND=JPIM), PARAMETER :: KVALS= 1024000
-      INTEGER(KIND=JPIM), PARAMETER :: KDLEN=     3
-! 
-      INTEGER(KIND=JPIM) :: KBUFF(JBUFL)
-      INTEGER(KIND=JPIM) :: KBUFR(JBUFL)
-      INTEGER(KIND=JPIM) :: KSUP(JSUP)  ,KSEC0(JSEC0),KSEC1(JSEC1)
-      INTEGER(KIND=JPIM) :: KSEC2(JSEC2),KSEC3(JSEC3),KSEC4(JSEC4)
-      INTEGER(KIND=JPIM) :: KEY  (JKEY),KREQ(2)
-!
-      REAL(KIND=JPRB) :: VALUES(KVALS),XVALUES(KVALS),VALUE(KVALS),VALS(KVALS),RQV(KELEM)
-      
-      INTEGER(KIND=JPIM) :: KTDLST(KELEM),KTDEXP(KELEM),KRQ(KELEM)
-      INTEGER(KIND=JPIM) :: KDATA(KDLEN),KBOXR(KVALS)
-      INTEGER(KIND=JPIM) :: IPOS(20),ICHAN,EX_SATS(10)
-      REAL(KIND=JPRB) :: ZDATE,XZEN,XALT
-      
-      
-      INTEGER(KIND=JPIM) :: CRIS,CRIS_LINE_SELECT,CRIS_FOV_SELECT,iac,icc,iccn
-     
-      INTEGER(KIND=JPIM) :: IUNIT, OUNIT, NVIND, N, IRET,IRETO, IERR, KBUFL, KERR, KEL, KTDLEN, KTDEXL, NPASS, IK
-      INTEGER(KIND=JPIM) :: ISAT, ISSI, IHOUR, IFOV, LINE, IOK, IE, IWLEN, KRET, I ,IX ,EXT
+!  MODIFICATIONS
+!  -------------
+!  NONE
 
-      INTEGER(KIND=JPIM) :: IGENC, NGENC_REJ
-      INTEGER(KIND=JPIM) :: IGENC_REJ(50)
-      
-      REAL(KIND=JPRB) :: RVIND, EPS, XLAT, XLON, XOB8, XQC, XANG, GLAT, GLON, SKINTOB, TCWVOB, RTX, XMISS
+   INTEGER(KIND=JPIM), PARAMETER ::     &
+                         JSUP =      9, &
+                         JSEC0=      3, &
+                         JSEC1=     40, &
+                         JSEC2=   4096, &
+                         JSEC3=      4, &
+                         JSEC4=      2, &
+                         JBUFL=5000000, &
+                         JBYTE= 160000, &
+                         KELEM=  40000, &
+                         KVALS=1024000, &
+                         KDLEN=      3
 
-!
-      INTEGER(KIND=JPIM) :: LAST_SCAN, LAST_IORB, LAST_IFOV, ICT
-      INTEGER(KIND=JPIM) :: NO_SATS,EX_THIN_HIRS,EX_THIN_AMSUA
-      REAL(KIND=JPRB)    :: LAST_XLON
-!
-      CHARACTER*64 CNAMES(KELEM),CBOXN(KELEM)
-      CHARACTER*24 CUNITS(KELEM),CBOXU(KELEM)
-      CHARACTER*80 CVALS(KVALS)
-      CHARACTER*80 CVAL(KVALS)
-!                                                                       
+   INTEGER(KIND=JPIM) :: KBUFF(JBUFL)
+   INTEGER(KIND=JPIM) :: KBUFR(JBUFL)
+   INTEGER(KIND=JPIM),TARGET :: KSUP(JSUP)  ,KSEC0(JSEC0),KSEC1(JSEC1)
+   INTEGER(KIND=JPIM),TARGET :: KSEC2(JSEC2),KSEC3(JSEC3),KSEC4(JSEC4)
+
+   REAL(KIND=JPRB) :: VALUES(KVALS),VALUES2(KVALS),XVALUES(KVALS)
+
+   INTEGER(KIND=JPIM) :: KTDLST(KELEM),KTDEXP(KELEM),KRQ(KELEM)
+   INTEGER(KIND=JPIM) :: KDATA(KDLEN),KBOXR(KVALS)
+   INTEGER(KIND=JPIM) :: ICHAN
+
+   INTEGER(KIND=JPIM) :: IUNIT, OUNIT, IRET, IERR, KBUFL, KERR, KEL, KTDLEN, KTDEXL
+   INTEGER(KIND=JPIM) :: IWLEN, KRET, I
+
+   CHARACTER(LEN=64) :: CNAMES(KELEM)
+   CHARACTER(LEN=24) :: CUNITS(KELEM)
+   CHARACTER(LEN=80) :: CVALS(KVALS)
+
+   INTEGER(KIND=JPIM), PARAMETER :: Max_Subsets = KVALS/KELEM
+   INTEGER(KIND=JPIM), PARAMETER :: MaxChans=1305
+   INTEGER(KIND=JPIM), PARAMETER :: N__Pixels=9
+
+   INTEGER(KIND=JPIM),POINTER :: Number_of_Subsets
+   INTEGER(KIND=JPIM),POINTER :: Number_of_Subsets3
+   INTEGER(KIND=JPIM) :: Number_of_Subsets_Target
+
+   REAL(KIND=JPRB) :: Input_Subset(KELEM)
+   REAL(KIND=JPRB) :: Radiance(Max_Subsets)
+   REAL(KIND=JPRB) :: Radiance_FOR_Mean, Radiance_FOR_Sdev
+   REAL(KIND=JPRB) :: Latitude, Longitude, Zenith_Angle
+
+   INTEGER(KIND=JPIM) :: UsedFOVs(Max_Subsets), U_FOV(1), &
+&                        FOVTAB(Max_Subsets), FORTAB(Max_Subsets)
+
+   INTEGER(KIND=JPIM) :: Num_Msgs, Num_Found, Num_In, Num_Out
+   INTEGER(KIND=JPIM) :: I__ChooseFOV, I__IgnoreFOVs
+   INTEGER(KIND=JPIM) :: WindowChannels(10)
+
+   INTEGER(KIND=JPIM) :: Scanline(Max_Subsets), FOR(Max_Subsets), &
+&                        FOV(Max_Subsets)
+   INTEGER(KIND=JPIM) :: BUFR_Channels_Mask(MaxChans)
+   INTEGER(KIND=JPIM) :: Subsets_to_Process, Subsets_in_Queue, I__Copied
+   INTEGER(KIND=JPIM) :: Subset1, Subset2, Subsets_in_FOR
+   INTEGER(KIND=JPIM) :: First_in_Queue, I_Useful_Count
+   INTEGER(KIND=JPIM) :: N__Count_Per_Pixel(N__Pixels)
+
+   LOGICAL :: L__Useful(Max_Subsets), L__IgnoreFOV(N__Pixels)
+
 !     ------------------------------------------------------------------
-!  SET PARAMETERS FOR PRE-SCREENING
-      iccn=0
-      READ(5,*)CRIS,CRIS_LINE_SELECT,CRIS_FOV_SELECT             
-      
-      print*,&
-     'Pre-screening parameters: (on/off, CRIS_LINE_SELECT,CRIS_FOV_SELECT)'
-!
-      IUNIT=1
-      OUNIT=2
+
+!* Read input parameters
+
+!  I__ChooseFOV in range [1-9] refers to pixel numbers 1 to 9
+!  I__ChooseFOV=-1 will choose the warmest FOV
+!  I__ChooseFOV=-2 will choose the coldest FOV
+
+   READ (*,*) I__ChooseFOV, I__IgnoreFOVs
+   WRITE(*,*) 'Pre-screening parameters: (I__ChooseFOV, I__IgnoreFOVs) ', &
+&             I__ChooseFOV, I__IgnoreFOVs
+
+   IF (I__ChooseFOV>=1 .AND. I__ChooseFOV<=9) THEN
+      WRITE(*,*) 'Choosing pixel ', I__ChooseFOV, ' from each Field-of-Regard'
+   ELSE IF (I__ChooseFOV==-1) THEN
+      WRITE(*,*) 'Choosing the warmest pixel from each Field-of-Regard'
+   ELSE IF (I__ChooseFOV==-2) THEN
+      WRITE(*,*) 'Choosing the coldest pixel from each Field-of-Regard'
+   ELSE
+      WRITE(*,*) 'Option not implemented: I__ChooseFOV=', I__ChooseFOV
+      WRITE(*,*) 'As a default, middle pixel (pixel 5) will be chosen ' // &
+&                'from each Field-of-Regard'
+      I__ChooseFOV=5
+   ENDIF
+
+   L__IgnoreFOV(:)=.FALSE.
+
+   DO WHILE (I__IgnoreFOVs>0)
+     I=MOD(I__IgnoreFOVs,10)
+     IF (I>0 .AND. I<=N__Pixels) THEN
+       WRITE(*,*) 'Ignoring pixel ', I
+       L__IgnoreFOV(I)=.TRUE.
+     ENDIF
+     I__IgnoreFOVs=I__IgnoreFOVs/10
+   ENDDO
 
 
-!* INITIALIZE CONSTANTS AND VARIABLES.
-      RVIND=1.7E+38
-      XMISS=1.0E+38
-      nvind=2147483647
-      eps=10.E-10
-      n=0
-      ict=0
-      NGENC_REJ = 0
-!
+   IUNIT=1
+   OUNIT=2
+
+
+!* Set some pointers for clarity
+
+   Number_of_Subsets => KSUP(6)
+   Number_of_Subsets3 => KSEC3(3)
+
+
+!* Set BUFR channel mask
+
+   DO I=1,MaxChans
+     BUFR_Channels_Mask(I)=57+2*I
+   END DO
+
+
+!* Define window channel list to be used for selection of the warmest
+!  (or coldest) FOV
+
+   WindowChannels = (/ 403, 408, 458, 464, 498, 499, 501, 503, 710, 711 /)
+
+
+!* Initialize variables
+
+   Num_Msgs = 0
+   Num_In   = 0
+   Num_Out  = 0
+
+   Subsets_to_Process=0  ! Un-processed data that have been read in VALUES
+                         ! array earlier
+
+   Subsets_in_Queue=0    ! Data that have not been copied to VALUES array so
+                         ! far, but has been read from the input BUFR file
+
+   First_in_Queue=1      ! Array index of the first subset in queue
+                         ! for processing
+
+   Subset1=1
+   Subset2=1
+
+   FORTAB(:)=0
+   FOVTAB(:)=0
+
+   N__Count_Per_Pixel(:)=0_JPIM
+
 
 !* OPEN FILE CONTAINING ORIGINAL BUFR DATA.
-      IRET=0 
-      IRETO=0 
-      CALL PBOPEN(OUNIT,'bufr.psc','w',IRET)
-      CALL PBOPEN(IUNIT,'bufr.full','r',IRET)
-
-      IF(IRET.EQ.-1) STOP 'open failed'
-      IF(IRET.EQ.-2) STOP 'Invalid file name'
-      IF(IRET.EQ.-3) STOP 'Invalid open mode specified'
-!
-!* READ BUFR MESSAGE.
+   IRET=0
+   CALL PBOPEN(IUNIT,'bufr.full','r',IRET)
+   CALL PBOPEN(OUNIT,'bufr.psc','w',IRET)
 
 
-300  CONTINUE
-      IERR=0
-      KBUFL=0
-      IRET=0
-      CALL PBBUFR(IUNIT,KBUFF,JBYTE,KBUFL,IRET) 
+   IF(IRET == -1) STOP 'open failed'
+   IF(IRET == -2) STOP 'Invalid file name'
+   IF(IRET == -3) STOP 'Invalid open mode specified'
 
-      IF(IRET.EQ.-1) GO TO 400 
+   KBUFL=0
+   IRET=0
+   KERR=1
+   IERR=1
+   Number_of_Subsets_Target=17
 
-      N=N+1
-!
-!* EXPAND BUFR MESSAGE.
 
+!* READ THE FIRST MESSAGE FROM THE INPUT FILE.
+
+   DO WHILE (KERR/=0 .OR. IERR/=0)
+
+!*    READ BUFR MESSAGE.
+
+      CALL PBBUFR(IUNIT,KBUFF,JBYTE,KBUFL,IRET)
+
+      Num_Msgs=Num_Msgs+1
       CALL BUS012(KBUFL,KBUFF,KSUP,KSEC0,KSEC1,KSEC2,KERR)
 
-      IF(KERR.NE.0) THEN
-         PRINT*,'Error in BUS012: ',KERR
-         PRINT*,' BUFR MESSAGE NUMBER ',N,' CORRUPTED.'
+      IF (KERR /= 0) THEN
+         WRITE(*,*) 'Error in BUS012: ',KERR
+         WRITE(*,*) 'BUFR MESSAGE NUMBER ',Num_Msgs,' CORRUPTED.'
          KERR=0
-         GO TO 300
-      END IF
-!
-      KEL = KELEM
-      IF(KSUP(6)>1)THEN
-        KEL=KVALS/KSUP(6)
-        IF(KEL > KELEM) KEL=KELEM
+         IRET=0
+         CALL PBBUFR(IUNIT,KBUFF,JBYTE,KBUFL,IRET)
+         CYCLE
       ENDIF
 
-      IERR = 0
+      KEL=MIN((KVALS/Number_of_Subsets_Target),KELEM)
+      VALUES(:)=0.0_JPRB
       CALL BUFREX(KBUFL,KBUFF,KSUP,KSEC0 ,KSEC1,KSEC2 ,KSEC3 ,KSEC4,&
-               KEL,CNAMES,CUNITS,KVALS,VALUES,CVALS,IERR)
+&                 KEL,CNAMES,CUNITS,KVALS,VALUES,CVALS,IERR)
 
-      IF(IERR /= 0)THEN
-        PRINT*, 'BUFREX error'
-        CALL EXIT(2)
+      IF (IERR /= 0) THEN
+         WRITE (*,*) 'Error in BUFREX: ',IERR
+         WRITE (*,*) 'BUFR MESSAGE NUMBER ',Num_Msgs,' CANNOT BE READ.'
+         CALL PBBUFR(IUNIT,KBUFF,JBYTE,KBUFL,IRET)
+         CYCLE
       ENDIF
+
+
+!*    RETRIEVE DESCRIPTORS
 
       CALL BUSEL(KTDLEN,KTDLST,KTDEXL,KTDEXP,KERR)
-      IF(KERR.NE.0) CALL EXIT(2)
-!
-      NPASS=0
-!     print*,'input pack contains:',KSUP(6),' subs: len=',KEL
+      IF(KERR /= 0) CALL BEXIT(2)
 
-!     
-!     LOOP OVER ALL SUBSETS IN ORIGINAL PACKET
-	    
-     DO IK=1,KSUP(6)
-      ict=ict+1
-
-      ISSI=NINT( VALUES((IK-1)*KEL+3) )
-      ISAT=NINT( VALUES((IK-1)*KEL+1) )
-
-      IF(CRIS.EQ.1.AND.ISSI.EQ.620)THEN !NPP CRIS 
-
-        IOK=1
-
-        IFOV=NINT( VALUES((IK-1)*KEL+23) )
-        LINE=NINT( VALUES((IK-1)*KEL+21) )
-        IF(IFOV.EQ.CRIS_FOV_SELECT) IOK=0 
-
+      IF (Number_of_Subsets3 > Max_Subsets) THEN
+         WRITE(0,*) 'Number_of_Subsets3, Max_Subsets = ', &
+&                    Number_of_Subsets3, Max_Subsets
+         CALL ABOR1('BUFR_SCREEN_CRIS: Number_of_Subsets3 > Max_Subsets: ' &
+&                   // ' Increase Max_Subsets')
       ENDIF
 
-      IF(IOK.EQ.0)THEN
-         NPASS=NPASS+1
-         DO IE=1,KEL
-            XVALUES((NPASS-1)*KEL+IE)=VALUES((IK-1)*KEL+IE)
-         ENDDO
-      ENDIF
+   ENDDO
 
-      ENDDO   
+   Subsets_to_Process=Number_of_Subsets
 
-      KSEC3(3)=NPASS
-      KBUFL=JBUFL
-      KDATA(1)=0
-      KDATA(2)=0
-      KDATA(3)=0
-      IWLEN=0
-      DO I=1,KTDEXL
-       IF(KTDEXP(I).EQ.031001 .OR. KTDEXP(I).EQ.031002) THEN
-       IWLEN=IWLEN+1
-       KDATA(IWLEN)=NINT(XVALUES(I))
-       ENDIF
+   XVALUES(:) = 0.0  ! Output array
+   Num_Found  = 0    ! Number of output subsets in the loop
+
+
+!  Process subsets from one field-of-regard (FOR) at a time
+
+   Outerloop: DO WHILE (IRET/=-1 .OR. Subsets_to_Process>0)
+
+      FORTAB(:)=0
+      FOVTAB(:)=0
+
+      FORTAB(1:Max_Subsets) = &
+&        NINT(VALUES(22:(Max_Subsets-1)*KEL+22:KEL))
+
+      FOVTAB(1:Max_Subsets) = &
+&        NINT(VALUES(23:(Max_Subsets-1)*KEL+23:KEL))
+
+      Subset2=Subset1
+
+      DO WHILE (((Subset2+1)<=Max_Subsets) .AND. &
+&        FORTAB(Subset2+1)==FORTAB(Subset1))
+         Subset2=Subset2+1
       ENDDO
 
-      IF(IWLEN.EQ.0) IWLEN=3
+      Subsets_in_FOR=Subset2-Subset1+1
 
-!     print*,'output pack contains:',NPASS,' subs: len=',KEL
-!     print*,' '
-!     print*,' count ',ict
+      Radiance(Subset1:Subset2)=0.0
+      Radiance_FOR_Mean=0.0
+      Radiance_FOR_Sdev=0.0
+      I_Useful_Count=0
 
-      IF(NPASS.GT.0) THEN
-      IRETO=IRETO+1
-! ears
-      IF(KSEC1(7) == 155 )THEN
-         KSEC1(7) =55
-      ENDIF  
-      CALL BUFREN( KSEC0,KSEC1,KSEC2,KSEC3,KSEC4,&
-                  KTDLEN,KTDLST,IWLEN,KDATA,KEL,&
-                  KVALS,XVALUES,CVALS,KBUFL,KBUFR,KERR) 
-      CALL PBWRITE(OUNIT,KBUFR,KBUFL*4,KRET)
+      Subsetloop: DO I=Subset1,Subset2
+
+         FOV(I)       = NINT ( Values(KEL*(I-1)+23) )
+         Scanline(I)  = NINT ( Values(KEL*(I-1)+21) )
+         FOR(I) = NINT ( Values(KEL*(I-1)+22) )
+         Latitude     = Values(KEL*(I-1)+14)
+         Longitude    = Values(KEL*(I-1)+15)
+         Zenith_Angle = Values(KEL*(I-1)+16)
+
+         L__Useful(I) = .TRUE.    ! Default
+
+         IF (L__IgnoreFOV(FOV(I))) L__Useful(I)=.FALSE.
+
+         IF ( ABS(Latitude)>90.0_JPRB) L__Useful(I)=.FALSE.
+         IF ( ABS(Longitude)>360.0_JPRB) L__Useful(I)=.FALSE.
+         IF ( Zenith_Angle>84.0_JPRB .OR. Zenith_Angle<0.0_JPRB ) L__Useful(I)=.FALSE.
+
+!        Flag useless if at least one non-positive radiance is found in
+!        first 1146 channels or if all radiances in the LW band are missing
+
+         IF ( ANY( (VALUES(KEL*(I-1)+BUFR_Channels_Mask(1:1146))) <= 0. ) &
+&           .OR. ALL( (VALUES(KEL*(I-1)+BUFR_Channels_Mask(1:713))) &
+&            > 1.E20 ) ) THEN
+            L__Useful(I) = .FALSE.
+         ENDIF
+
+         IF (.NOT. L__Useful(I)) THEN
+            Radiance(I)=1.0E21_JPRB
+         ELSE IF (I__ChooseFOV==-1) THEN
+            Radiance(I) = SUM(Values(KEL*(I-1) + 57 + 2*WindowChannels(:)))
+         ELSE IF (I__ChooseFOV==-2) THEN
+            Radiance(I) = -SUM(Values(KEL*(I-1) + 57 + 2*WindowChannels(:)))
+         ELSE IF (FOV(I)==I__ChooseFOV) THEN
+            Radiance(I) = 1.0_JPRB
+         ELSE
+            Radiance(I) = 0.0_JPRB
+         ENDIF
+
+! Missing data values are being used so filter out with RVIND
+
+         IF(Radiance(I) == RVIND)Radiance(I) = 0.0_JPRB
+
+         IF (L__Useful(I)) THEN
+           I_Useful_Count=I_Useful_Count+1
+           IF(VALUES(KEL*(I-1) + BUFR_Channels_Mask(WindowChannels(1))) /= RVIND)THEN
+             Radiance_FOR_Mean=Radiance_FOR_Mean+VALUES(KEL*(I-1) + &
+&                            BUFR_Channels_Mask(WindowChannels(1)))
+             Radiance_FOR_Sdev=Radiance_FOR_Sdev+VALUES(KEL*(I-1) + &
+&                            BUFR_Channels_Mask(WindowChannels(1)))**2
+           ENDIF
+         ENDIF
+
+      ENDDO Subsetloop
+
+      IF (I_Useful_Count>1) THEN
+        Radiance_FOR_Sdev=Radiance_FOR_Sdev-Radiance_FOR_Mean**2/I_Useful_Count
+        IF(Radiance_FOR_Sdev >= 0.0_JPRB)THEN
+          Radiance_FOR_Sdev=SQRT(Radiance_FOR_Sdev/(I_Useful_Count-1))
+        ELSE
+          write(0,*)'Bad values for Radiance_FOR_Sdev,Radiance_FOR_Mean',Radiance_FOR_Sdev,Radiance_FOR_Mean
+          Radiance_FOR_Sdev=0.0
+        ENDIF
+      ELSE
+         Radiance_FOR_Sdev=0.0
       ENDIF
-!
 
-    GO TO 300
-	
-!     -----------------------------------------------------------------
-!
- 400     print*,'Number of messages    ',n,' IRET=',IRET
-         print*,'Number of messages out',ireto            
-         print*,'Number of messages airs missing all ',iccn
-         print*,' end of pre screening'
+      IF (I_Useful_Count>0) THEN
+         Radiance_FOR_Mean=Radiance_FOR_Mean/I_Useful_Count
+      ELSE
+         Radiance_FOR_Mean=0.0
+      ENDIF
 
-      CALL PBCLOSE(IUNIT,IRET)
-      CALL PBCLOSE(OUNIT,IRET)
-!     
-   STOP
+!     Select one FOV from this footprint
+
+      U_FOV=0
+      IF (I__ChooseFOV>=-2 .AND. I__ChooseFOV<=9 .AND. I__ChooseFOV/=0) THEN
+
+         U_FOV=MAXLOC(Radiance(Subset1:Subset2), &
+&                 MASK=(Radiance(Subset1:Subset2)<1.0E20_JPRB))
+
+      ELSE
+
+         U_FOV=0
+
+      ENDIF
+      IF (U_FOV(1)>0) U_FOV(1)=U_FOV(1)+Subset1-1
+
+!     Check that the chosen FOV is not flagged useless earlier
+
+      IF (U_FOV(1)>0) THEN
+
+         Num_Found=Num_Found+1
+         UsedFOVs(Num_Found)=U_FOV(1)
+
+      ENDIF
+
+
+!     Copy the chosen FOV from input to output array
+
+      IF (U_FOV(1)>0) THEN
+
+         Input_Subset(1:KEL) = VALUES( (UsedFOVs(Num_Found)-1)*KEL+1 : &
+&                                 UsedFOVs(Num_Found)*KEL )
+
+         DO I=1,KEL
+            XVALUES((Num_Found-1)*KEL+I)=Input_Subset(I)
+         ENDDO
+         XVALUES((Num_Found-1)*KEL+24)=Radiance_FOR_Mean
+         XVALUES((Num_Found-1)*KEL+20)=Radiance_FOR_Sdev
+         N__Count_Per_Pixel(NINT(XVALUES((Num_Found-1)*KEL+23))) = &
+&          N__Count_Per_Pixel(NINT(XVALUES((Num_Found-1)*KEL+23)))+1_JPIM
+         Num_Out = Num_Out + 1
+
+      ENDIF
+
+      Num_In = Num_In + Subsets_in_FOR
+
+      Subsets_to_Process=Subsets_to_Process-Subsets_in_FOR
+      Subset1=Subset2+1
+
+
+!     Proceed to writing output message if either output array is full or
+!     all input data has been processed.
+
+      IF ( Num_Found>0 .AND. &
+&          ( (Num_Found>=Number_of_Subsets_Target-2 .AND. &
+&             Number_of_Subsets>1) .OR. &
+&            (IRET==-1 .AND. Subsets_to_Process==0 .AND. &
+&             Subsets_in_Queue==0) ) ) THEN
+
+!        Update other bufr values for writing the output
+
+         Number_of_Subsets3 = Num_Found
+         KBUFL = JBUFL
+         KDATA(1)=0
+         KDATA(2)=0
+         KDATA(3)=0
+         IWLEN=0
+
+         DO I=1,KTDEXL
+            IF(KTDEXP(I) == 031001 .OR. KTDEXP(I) == 031002) THEN
+               IWLEN=IWLEN+1
+               KDATA(IWLEN)=NINT(XVALUES(I))
+            ENDIF
+         ENDDO
+
+         IF(IWLEN == 0) IWLEN=3
+
+         DO I=1,KVALS
+           IF(XVALUES(I) > 1.0E9_JPRB)THEN
+             IF(XVALUES(I) /= RVIND) THEN
+                write(0,*)'Strange large values reset to missing data',I,XVALUES(I)
+                XVALUES(I)=RVIND
+             ENDIF
+           ENDIF
+         ENDDO
+
+         CALL BUFREN( KSEC0,KSEC1,KSEC2,KSEC3,KSEC4,&
+                      KTDLEN,KTDLST,&
+                      IWLEN,KDATA,KEL,&
+                      KVALS,XVALUES,CVALS,KBUFL,KBUFR,KERR)
+         IF(KERR>0) CALL BEXIT(2)
+         CALL PBWRITE(OUNIT,KBUFR,KBUFL*4,KRET)
+
+         XVALUES(:)=0.0
+         Num_Found=0
+
+      ENDIF
+
+
+!     If there are less than nine subsets left un-processed, move remaining
+!     subsets to beginning of the VALUES array and complete the array from
+!     next BUFR message.
+
+      IF (Subsets_to_Process<9 .AND. IRET/=-1) THEN
+
+!        Move un-processed subsets to beginning of VALUES array
+
+         DO I=1,Subsets_to_Process
+            Values((I-1)*KEL+1:I*KEL) = &
+&              Values((Subset2+I-1)*KEL+1:(Subset2+I)*KEL)
+         ENDDO
+         Subset1=1
+
+
+!        Copy as many as possible subsets from VALUES2 to VALUES array
+
+         I__Copied=0
+         DO I=Subsets_to_Process+1, Subsets_to_Process+Subsets_in_Queue
+            IF (I>Max_Subsets) EXIT
+            Values((I-1)*KEL+1:I*KEL) = &
+&              Values2((First_in_Queue+I-Subsets_to_Process-2)*KEL+1: &
+&                       (First_in_Queue+I-Subsets_to_Process-1)*KEL)
+            I__Copied=I__Copied+1
+         ENDDO
+         First_in_Queue=First_in_Queue+I__Copied
+
+
+         Subsets_to_Process=Subsets_to_Process+I__Copied
+         Subsets_in_Queue=Subsets_in_Queue-I__Copied
+
+
+!        If there are no subsets in queue, read next BUFR message into
+!        VALUES2 array
+
+         IF (Subsets_in_Queue==0 .AND. IRET/=-1) THEN
+
+            KBUFL=0
+            IRET=0
+            KERR=1
+            IERR=1
+
+            CALL PBBUFR(IUNIT,KBUFF,JBYTE,KBUFL,IRET)
+
+            DO WHILE (IRET/=-1 .AND. (KERR/=0 .OR. IERR/=0) )
+
+               Num_Msgs=Num_Msgs+1
+               CALL BUS012(KBUFL,KBUFF,KSUP,KSEC0,KSEC1,KSEC2,KERR)
+
+               IF (KERR /= 0) THEN
+                  WRITE(*,*) 'Error in BUS012: ',KERR
+                  WRITE(*,*) 'BUFR MESSAGE NUMBER ',Num_Msgs,' CORRUPTED.'
+                  KERR=0
+                  IRET=0
+                  CALL PBBUFR(IUNIT,KBUFF,JBYTE,KBUFL,IRET)
+                  CYCLE
+               ENDIF
+
+               IF (Number_of_Subsets > Max_Subsets) THEN
+                  WRITE(0,*) 'Too many subsets in BUFR message number ', &
+&                            Num_Msgs
+                  WRITE(0,*) 'Message will be skipped'
+                  CALL PBBUFR(IUNIT,KBUFF,JBYTE,KBUFL,IRET)
+                  CYCLE
+               ENDIF
+
+               VALUES2(:)=0.0_JPRB
+               CALL BUFREX(KBUFL,KBUFF,KSUP,KSEC0,KSEC1,KSEC2,KSEC3,KSEC4, &
+&                          KEL,CNAMES,CUNITS,KVALS,VALUES2,CVALS,IERR)
+
+               IF (IERR /= 0) THEN
+                  WRITE (*,*) 'Error in BUFREX: ',IERR
+                  WRITE (*,*) 'BUFR MESSAGE NUMBER ',Num_Msgs,' CANNOT BE READ.'
+                  WRITE(0,*) 'Message will be skipped'
+                  CALL PBBUFR(IUNIT,KBUFF,JBYTE,KBUFL,IRET)
+                  CYCLE
+               ENDIF
+
+
+!*             RETRIEVE DESCRIPTORS
+
+               CALL BUSEL(KTDLEN,KTDLST,KTDEXL,KTDEXP,KERR)
+               IF(KERR /= 0) CALL BEXIT(2)
+
+               Subsets_in_Queue=Number_of_Subsets
+
+               First_in_Queue=1
+
+               IF (Subsets_to_Process<9*(Max_Subsets/9)) THEN
+
+
+!                 Move as many as possible subsets from new VALUES2 array
+!                 to VALUES
+
+                  I__Copied=0
+                  DO I=Subsets_to_Process+1,Subsets_to_Process+Subsets_in_Queue
+                     IF (I>Max_Subsets) EXIT
+                     Values((I-1)*KEL+1:I*KEL) = &
+&                       Values2((First_in_Queue+I-Subsets_to_Process-2)*KEL+1: &
+&                               (First_in_Queue+I-Subsets_to_Process-1)*KEL)
+                     I__Copied=I__Copied+1
+                  ENDDO
+                  First_in_Queue=First_in_Queue+I__Copied
+
+
+                  Subsets_to_Process=Subsets_to_Process+I__Copied
+                  Subsets_in_Queue=Subsets_in_Queue-I__Copied
+
+               ENDIF
+
+            ENDDO
+
+         ENDIF
+
+      ENDIF
+
+      IF ((Subset1+Subsets_to_Process-1)<Max_Subsets) THEN
+         VALUES((Subset1+Subsets_to_Process-1)*KEL+1:KVALS)=0.0
+      ENDIF
+
+   END DO Outerloop
+
+   WRITE(*,*) 'Number of subsets in: ',Num_In
+   WRITE(*,*) 'Number of subsets out',Num_Out
+   WRITE(*,*) 'End of pre-screening'
+   WRITE(*,*) 'Counts per pixel: '
+   DO I=1,N__Pixels
+      WRITE (*,*) I, N__Count_Per_Pixel(I)
+   ENDDO
+
+   CALL PBCLOSE(IUNIT,IRET)
+   CALL PBCLOSE(OUNIT,IRET)
+
 END PROGRAM BUFR_SCREEN_CRIS

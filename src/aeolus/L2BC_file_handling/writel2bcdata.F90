@@ -89,6 +89,10 @@ module WriteL2BCdata
   ! 16-Mar-2012 J. de Kloe added Mie/Rayleigh grouping datasets
   ! 10-May-2012 J. de Kloe adapt to changed interfaces
   ! 27-Nov-2012 J. de Kloe remove no longer needed init_KVT_module routine
+  ! 27-Feb-2014 J. de Kloe adapt to changes in DirectBinary module
+  ! 28-Feb-2014 J. de Kloe apply directbinaryio fileunits to allow buffering
+  !                        (and remove inquire statements as a bonus)
+  ! 02-Dec-2014 J. de Kloe split schema namespace and version (AE-IPF-191)
   !
   !  #]
   !  #[ Modules used:
@@ -160,11 +164,12 @@ module WriteL2BCdata
   USE XML_module, only: xml_node_type, &
        Init_XML, xml_tree_print, xml_tree_write, create_xml_tree, &
        xml_tree_create_header, delete_xml_tree, ee_h_name, &
-       xml_tree_set_namespace, uri_ns_header
+       xml_tree_set_namespace, uri_ns_header, xml_tree_set_schema_version
 
   USE KVT_module, only: max_str_len
-  USE DirectBinaryIO, only: Init_DirectBinaryIO_module , &
-                            SetFilePointer, BigEndian
+  USE DirectBinaryIO, only: Init_DirectBinaryIO_module, OpenDirectBinaryFile, &
+                            CloseDirectBinaryFile, SetFilePointer, BigEndian, &
+                            DirectBinaryIO_fileunit_type, GetFilePointer
 
   ! support modules
   USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
@@ -176,7 +181,7 @@ module WriteL2BCdata
   USE StringTools, only: Join_path_and_filename, Split_path_and_filename
   USE c_support, only: get_filesize
   USE AeolusConstants, only: iodd_version_L2B_N, iodd_version_L2C_N
-
+  USE numerics, only: i8_
   !  #]  
   !  #[ Parameter/Variable/Type declarations
 
@@ -194,15 +199,13 @@ module WriteL2BCdata
   !  #]
 contains
   !---------------------------------
-  subroutine InitWriteL2BCfileModule(standalone_version, error_flag)
+  subroutine InitWriteL2BCfileModule(error_flag)
     !  #[
-    logical,           intent(in)  :: standalone_version
     integer,           intent(out) :: error_flag
 
     error_flag = no_error
 
     call Init_DirectBinaryIO_module(FileByteOrder=BigEndian,&
-                                    standalone_version=standalone_version,&
                                     error_flag=error_flag)
     if (error_flag .ne. no_error) return
 
@@ -218,6 +221,7 @@ contains
        CLMfilename, CALfilename, Paramfilename, error_flag, &
        L2Bfilename,Param2Cfilename, L2C_flag )
     !  #[
+
     type(L2BC_HDR_DataType), intent(inout) :: L2BC_Headers
     type(L2BC_BRC_DataType), intent(inout) :: L2BC
     character(len=*), intent(in)  :: L2BCresultdir
@@ -248,6 +252,7 @@ contains
     character(len=256) :: L2Bfilename_local     ! only needed for L2C products
     character(len=256) :: Param2Cfilename_local ! only needed for L2C products
     character(len=256) :: xml_namespace_L2BC
+    character(len=256) :: schemaversion
 
     ! general xml items
     TYPE(xml_node_type), pointer :: xml_tree
@@ -328,12 +333,16 @@ contains
     !file_type_L2B_N  ! defined in FixedHeader
     !iodd_version_L2B ! defined in AeolusConstants
     IF (L2C_flag_local) THEN
-       xml_namespace_L2BC = trim(uri_ns_header)//trim(file_type_L2C_N)//&
-                            "_"//trim(iodd_version_L2C_N)
+       xml_namespace_L2BC = trim(uri_ns_header)//trim(file_type_L2C_N)
+       schemaversion = iodd_version_L2C_N
     ELSE
-       xml_namespace_L2BC = trim(uri_ns_header)//trim(file_type_L2B_N)//&
-                            "_"//trim(iodd_version_L2B_N)
+       xml_namespace_L2BC = trim(uri_ns_header)//trim(file_type_L2B_N)
+       schemaversion = iodd_version_L2B_N
     END IF
+
+    ! add the namespace schemaversion attribute/tag
+    call xml_tree_set_schema_version(xml_tree, schemaversion, error_flag)
+    IF (error_flag .ne. no_error) return
 
     ! set the namespace tag
     call xml_tree_set_namespace(xml_tree,xml_namespace_L2BC,error_flag)
@@ -412,7 +421,8 @@ contains
     integer,            intent(out) :: error_flag ! output
 
     ! local variables
-    integer            :: fileunit, AllocStatus
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit
+    integer            :: AllocStatus, error_flag_close
     character(len=30)  :: actual_size_str
 
     ! remark: this routine has no optional inputs anymore, which simplifies
@@ -422,8 +432,9 @@ contains
 
     ! remark: variables used in the inquire() call must be default integers
     ! so don't force them to be 4 or 8 bytes 
-    integer            :: endpos, begpos, loc_size, size_of_ds, size_of_dsr
-    integer            :: filepos_before, filepos_after, i
+    integer            :: loc_size, size_of_ds, size_of_dsr, i
+    integer(i8_)       :: endpos, begpos
+    integer(i8_)       :: filepos_before, filepos_after
     integer(IntAl)     :: Dsr_Size, Num_Dsd, Num_Attached_DS, Num_Ds
     integer(IntAd)     :: Ds_Offset
     integer(IntAd)     :: Tot_Product_Size
@@ -1124,15 +1135,19 @@ contains
     !  #]
 
     !  #[ open file
-    fileunit = get_lun()
-    IF (fileunit .lt. 0) THEN
-       ! no fileunits available, so report an error
-       error_flag = error_opening_file
-       return
-    END IF
+    !fileunit = get_lun()
+    !IF (fileunit .lt. 0) THEN
+    !   ! no fileunits available, so report an error
+    !   error_flag = error_opening_file
+    !   return
+    !END IF
+    !
+    !open(unit=fileunit,file=filename_dbl,status="replace",&
+    !     action="write",access="direct",recl=1,form="UNFORMATTED",ERR=996)
+    
+    call OpenDirectBinaryFile(filename_dbl,"write",fileunit,error_flag)
+    IF (error_flag .ne. no_error) goto 996
 
-    open(unit=fileunit,file=filename_dbl,status="replace",&
-         action="write",access="direct",recl=1,form="UNFORMATTED",ERR=996)
     !  #]
     !  #[ write L2BC MPH
     call logmsg(log_info,'WriteL2BCtoBinaryFile: writing MPH')
@@ -1149,7 +1164,10 @@ contains
     !  #[ write L2B Meas_Map_ADS
 
     ! get position before writing Geolocation ADS
-    inquire(unit=fileunit,nextrec=filepos_before)
+    !inquire(unit=fileunit,nextrec=filepos_before)
+    call GetFilePointer(fileunit, filepos_before, error_flag)
+    if (error_flag .ne. no_error) goto 998 ! abort writing the file
+
     ! writing Meas_Map_ADS, get size of one DS and check sizes
     Num_Ds = 0
     IF (associated(L2BC%Meas_Map_ADS)) &
@@ -1161,13 +1179,19 @@ contains
        call logmsg(log_info,'WriteL2BCtoBinaryFile: '//&
                    'writing Meas_Map_ADS for DSR #'//trim(str_cntr))
 
-       inquire(unit=fileunit,nextrec=begpos)
+       !inquire(unit=fileunit,nextrec=begpos)
+       call GetFilePointer(fileunit, begpos, error_flag)
+       if (error_flag .ne. no_error) goto 998 ! abort writing the file
+
        call Write_L2B_Meas_Map_ADS(fileunit, L2BC%Meas_Map_ADS(i), &
                                    error_flag)
        IF (error_flag .ne. no_error) goto 998
-       inquire(unit=fileunit,nextrec=endpos)
+       !inquire(unit=fileunit,nextrec=endpos)
+       call GetFilePointer(fileunit, endpos, error_flag)
+       if (error_flag .ne. no_error) goto 998 ! abort writing the file
+
        endpos   = endpos-1
-       loc_size = endpos-begpos+1
+       loc_size = int(endpos-begpos+1)
        ! verify that all the DSRs have the same size
        IF (loc_size .ne. size_of_dsr) THEN
           call logmsg(log_error,"WriteL2BCtoBinaryFile: ERROR: "//&
@@ -1177,7 +1201,10 @@ contains
        ENDIF
     enddo
     ! get position and size after writing this DS
-    inquire(unit=fileunit,nextrec=filepos_after)
+    !inquire(unit=fileunit,nextrec=filepos_after)
+    call GetFilePointer(fileunit, filepos_after, error_flag)
+    if (error_flag .ne. no_error) goto 998 ! abort writing the file
+
     IF (size_of_ds .ne. (filepos_after-filepos_before)) THEN
        write(actual_size_str,*,err=995) filepos_after-filepos_before
        call logmsg(log_error,"ERROR in WriteL2BCtoBinaryFile:"//&
@@ -1193,7 +1220,10 @@ contains
     !  #[ write L2B Mie_Grouping_ADS
 
     ! get position before writing Geolocation ADS
-    inquire(unit=fileunit,nextrec=filepos_before)
+    !inquire(unit=fileunit,nextrec=filepos_before)
+    call GetFilePointer(fileunit, filepos_before, error_flag)
+    if (error_flag .ne. no_error) goto 998 ! abort writing the file
+
     ! writing Mie_Grouping_ADS, get size of one DS and check sizes
     Num_Ds = 0
     IF (associated(L2BC%Mie_Grouping_ADS)) &
@@ -1205,13 +1235,19 @@ contains
        call logmsg(log_info,'WriteL2BCtoBinaryFile: '//&
                    'writing Mie_Grouping_ADS for DSR #'//trim(str_cntr))
 
-       inquire(unit=fileunit,nextrec=begpos)
+       !inquire(unit=fileunit,nextrec=begpos)
+       call GetFilePointer(fileunit, begpos, error_flag)
+       if (error_flag .ne. no_error) goto 998 ! abort writing the file
+
        call Write_L2B_Grouping_ADS(fileunit, L2BC%Mie_Grouping_ADS(i), &
                                    error_flag)
        IF (error_flag .ne. no_error) goto 998
-       inquire(unit=fileunit,nextrec=endpos)
+       !inquire(unit=fileunit,nextrec=endpos)
+       call GetFilePointer(fileunit, endpos, error_flag)
+       if (error_flag .ne. no_error) goto 998 ! abort writing the file
+
        endpos   = endpos-1
-       loc_size = endpos-begpos+1
+       loc_size = int(endpos-begpos+1)
        ! verify that all the DSRs have the same size
        IF (loc_size .ne. size_of_dsr) THEN
           call logmsg(log_error,"WriteL2BCtoBinaryFile: ERROR: "//&
@@ -1221,7 +1257,10 @@ contains
        ENDIF
     enddo
     ! get position and size after writing this DS
-    inquire(unit=fileunit,nextrec=filepos_after)
+    !inquire(unit=fileunit,nextrec=filepos_after)
+    call GetFilePointer(fileunit, filepos_after, error_flag)
+    if (error_flag .ne. no_error) goto 998 ! abort writing the file
+    
     IF (size_of_ds .ne. (filepos_after-filepos_before)) THEN
        write(actual_size_str,*,err=995) filepos_after-filepos_before
        call logmsg(log_error,"ERROR in WriteL2BCtoBinaryFile:"//&
@@ -1237,7 +1276,10 @@ contains
     !  #[ write L2B Rayleigh_Grouping_ADS
 
     ! get position before writing Geolocation ADS
-    inquire(unit=fileunit,nextrec=filepos_before)
+    !inquire(unit=fileunit,nextrec=filepos_before)
+    call GetFilePointer(fileunit, filepos_before, error_flag)
+    if (error_flag .ne. no_error) goto 998 ! abort writing the file
+
     ! writing Rayleigh_Grouping_ADS, get size of one DS and check sizes
     Num_Ds = 0
     IF (associated(L2BC%Rayleigh_Grouping_ADS)) &
@@ -1249,13 +1291,19 @@ contains
        call logmsg(log_info,'WriteL2BCtoBinaryFile: '//&
                    'writing Rayleigh_Grouping_ADS for DSR #'//trim(str_cntr))
 
-       inquire(unit=fileunit,nextrec=begpos)
+       !inquire(unit=fileunit,nextrec=begpos)
+       call GetFilePointer(fileunit, begpos, error_flag)
+       if (error_flag .ne. no_error) goto 998 ! abort writing the file
+
        call Write_L2B_Grouping_ADS(fileunit, L2BC%Rayleigh_Grouping_ADS(i), &
                                    error_flag)
        IF (error_flag .ne. no_error) goto 998
-       inquire(unit=fileunit,nextrec=endpos)
+       !inquire(unit=fileunit,nextrec=endpos)
+       call GetFilePointer(fileunit, endpos, error_flag)
+       if (error_flag .ne. no_error) goto 998 ! abort writing the file
+
        endpos   = endpos-1
-       loc_size = endpos-begpos+1
+       loc_size = int(endpos-begpos+1)
        ! verify that all the DSRs have the same size
        IF (loc_size .ne. size_of_dsr) THEN
           call logmsg(log_error,"WriteL2BCtoBinaryFile: ERROR: "//&
@@ -1265,7 +1313,10 @@ contains
        ENDIF
     enddo
     ! get position and size after writing this DS
-    inquire(unit=fileunit,nextrec=filepos_after)
+    !inquire(unit=fileunit,nextrec=filepos_after)
+    call GetFilePointer(fileunit, filepos_after, error_flag)
+    if (error_flag .ne. no_error) goto 998 ! abort writing the file
+
     IF (size_of_ds .ne. (filepos_after-filepos_before)) THEN
        write(actual_size_str,*,err=995) filepos_after-filepos_before
        call logmsg(log_error,"ERROR in WriteL2BCtoBinaryFile:"//&
@@ -1281,7 +1332,9 @@ contains
     !  #[ write L2B Mie_Geolocation_ADS
 
     ! get position before writing Mie_Geolocation ADS
-    inquire(unit=fileunit,nextrec=filepos_before)
+    !inquire(unit=fileunit,nextrec=filepos_before)
+    call GetFilePointer(fileunit, filepos_before, error_flag)
+    if (error_flag .ne. no_error) goto 998 ! abort writing the file
 
     ! writing Mie_Geolocation_ADS, get size of one DS and check sizes
     Num_Ds = 0
@@ -1294,13 +1347,19 @@ contains
        call logmsg(log_info,'WriteL2BCtoBinaryFile: '//&
                    'writing Mie_Geolocation_ADS for DSR #'//trim(str_cntr))
 
-       inquire(unit=fileunit,nextrec=begpos)
+       !inquire(unit=fileunit,nextrec=begpos)
+       call GetFilePointer(fileunit, begpos, error_flag)
+       if (error_flag .ne. no_error) goto 998 ! abort writing the file
+
        call Write_L2B_Geoloc_ADS(fileunit,L2BC%Mie_Geoloc_ADS(i), &
                                  error_flag)
        IF (error_flag .ne. no_error) goto 998
-       inquire(unit=fileunit,nextrec=endpos)
+       !inquire(unit=fileunit,nextrec=endpos)
+       call GetFilePointer(fileunit, endpos, error_flag)
+       if (error_flag .ne. no_error) goto 998 ! abort writing the file
+
        endpos   = endpos-1
-       loc_size = endpos-begpos+1
+       loc_size = int(endpos-begpos+1)
        ! verify that all the DSRs have the same size
        IF (loc_size .ne. size_of_dsr) THEN
           call logmsg(log_error,"WriteL2BCtoBinaryFile: ERROR: "//&
@@ -1310,7 +1369,10 @@ contains
        ENDIF
     enddo
     ! get position and size after writing this DS
-    inquire(unit=fileunit,nextrec=filepos_after)
+    !inquire(unit=fileunit,nextrec=filepos_after)
+    call GetFilePointer(fileunit, filepos_after, error_flag)
+    if (error_flag .ne. no_error) goto 998 ! abort writing the file
+
     IF (size_of_ds .ne. (filepos_after-filepos_before)) THEN
        write(actual_size_str,*,err=995) filepos_after-filepos_before
        call logmsg(log_error,"ERROR in WriteL2BCtoBinaryFile:"//&
@@ -1326,7 +1388,9 @@ contains
     !  #[ write L2B Rayleigh_Geolocation_ADS
 
     ! get position before writing Rayleigh_Geolocation_ADS
-    inquire(unit=fileunit,nextrec=filepos_before)
+    !inquire(unit=fileunit,nextrec=filepos_before)
+    call GetFilePointer(fileunit, filepos_before, error_flag)
+    if (error_flag .ne. no_error) goto 998 ! abort writing the file
 
     ! writing Rayleigh_Geolocation_ADS, get size of one DS and check sizes
     Num_Ds = 0
@@ -1339,13 +1403,19 @@ contains
        call logmsg(log_info,'WriteL2BCtoBinaryFile: '//&
                'writing Rayleigh_Geolocation_ADS for DSR #'//trim(str_cntr))
 
-       inquire(unit=fileunit,nextrec=begpos)
+       !inquire(unit=fileunit,nextrec=begpos)
+       call GetFilePointer(fileunit, begpos, error_flag)
+       if (error_flag .ne. no_error) goto 998 ! abort writing the file
+       
        call Write_L2B_Geoloc_ADS(fileunit, &
                   L2BC%Rayleigh_Geoloc_ADS(i), error_flag)
        IF (error_flag .ne. no_error) goto 998
-       inquire(unit=fileunit,nextrec=endpos)
+       !inquire(unit=fileunit,nextrec=endpos)
+       call GetFilePointer(fileunit, endpos, error_flag)
+       if (error_flag .ne. no_error) goto 998 ! abort writing the file
+
        endpos   = endpos-1
-       loc_size = endpos-begpos+1
+       loc_size = int(endpos-begpos+1)
        ! verify that all the DSRs have the same size
        IF (loc_size .ne. size_of_dsr) THEN
           call logmsg(log_error,"WriteL2BCtoBinaryFile: ERROR: "//&
@@ -1355,7 +1425,10 @@ contains
        ENDIF
     enddo
     ! get position and size after writing this DS
-    inquire(unit=fileunit,nextrec=filepos_after)
+    !inquire(unit=fileunit,nextrec=filepos_after)
+    call GetFilePointer(fileunit, filepos_after, error_flag)
+    if (error_flag .ne. no_error) goto 998 ! abort writing the file
+
     IF (size_of_ds .ne. (filepos_after-filepos_before)) THEN
        write(actual_size_str,*,err=995) filepos_after-filepos_before
        call logmsg(log_error,"ERROR in WriteL2BCtoBinaryFile:"//&
@@ -1371,7 +1444,9 @@ contains
     !  #[ write L2B AMD_PCD_ADS
 
     ! get position before writing AMD PCD ADS
-    inquire(unit=fileunit,nextrec=filepos_before)
+    !inquire(unit=fileunit,nextrec=filepos_before)
+    call GetFilePointer(fileunit, filepos_before, error_flag)
+    if (error_flag .ne. no_error) goto 998 ! abort writing the file
 
     ! writing AMD_PCD_ADS, get size of one DS and check sizes
     Num_Ds = 0
@@ -1384,12 +1459,18 @@ contains
        call logmsg(log_info,'WriteL2BCtoBinaryFile: '//&
                    'writing AMD_PCD_ADS for DSR #'//trim(str_cntr))
 
-       inquire(unit=fileunit,nextrec=begpos)
+       !inquire(unit=fileunit,nextrec=begpos)
+       call GetFilePointer(fileunit, begpos, error_flag)
+       if (error_flag .ne. no_error) goto 998 ! abort writing the file
+
        call Write_L2B_AMD_PCD_ADS(fileunit,L2BC%AMD_PCD_ADS(i), error_flag)
        IF (error_flag .ne. no_error) goto 998
-       inquire(unit=fileunit,nextrec=endpos)
+       !inquire(unit=fileunit,nextrec=endpos)
+       call GetFilePointer(fileunit, endpos, error_flag)
+       if (error_flag .ne. no_error) goto 998 ! abort writing the file
+
        endpos   = endpos-1
-       loc_size = endpos-begpos+1
+       loc_size = int(endpos-begpos+1)
        IF (loc_size .ne. size_of_dsr) THEN
           call logmsg(log_error,"WriteL2BCtoBinaryFile: ERROR: "//&
                       "AMD_PCD_ADS DSR has an unexpected size!")
@@ -1398,7 +1479,9 @@ contains
        ENDIF
     enddo
     ! get position and size after writing one DS
-    inquire(unit=fileunit,nextrec=filepos_after)
+    !inquire(unit=fileunit,nextrec=filepos_after)
+    call GetFilePointer(fileunit, filepos_after, error_flag)
+    if (error_flag .ne. no_error) goto 998 ! abort writing the file
 
     IF (size_of_ds .ne. (filepos_after-filepos_before)) THEN
        write(actual_size_str,*,err=995) filepos_after-filepos_before
@@ -1415,8 +1498,10 @@ contains
     !  #[ write L2B Meas_PCD_ADS
 
     ! get position before writing BRC PCD ADS
-    inquire(unit=fileunit,nextrec=filepos_before)
-
+    !inquire(unit=fileunit,nextrec=filepos_before)
+    call GetFilePointer(fileunit, filepos_before, error_flag)
+    if (error_flag .ne. no_error) goto 998 ! abort writing the file
+    
     ! writing BRC PCD_ADS, get size of one DS and check sizes
     Num_Ds = 0
     IF (associated(L2BC%Meas_PCD_ADS)) &
@@ -1428,12 +1513,18 @@ contains
        call logmsg(log_info,'WriteL2BCtoBinaryFile: '//&
                    'writing Meas_PCD_ADS for DSR #'//trim(str_cntr))
 
-       inquire(unit=fileunit,nextrec=begpos)
+       !inquire(unit=fileunit,nextrec=begpos)
+       call GetFilePointer(fileunit, begpos, error_flag)
+       if (error_flag .ne. no_error) goto 998 ! abort writing the file
+
        call Write_L2B_Meas_PCD_ADS(fileunit,L2BC%Meas_PCD_ADS(i), error_flag)
        IF (error_flag .ne. no_error) goto 998
-       inquire(unit=fileunit,nextrec=endpos)
+       !inquire(unit=fileunit,nextrec=endpos)
+       call GetFilePointer(fileunit, endpos, error_flag)
+       if (error_flag .ne. no_error) goto 998 ! abort writing the file
+
        endpos   = endpos-1
-       loc_size = endpos-begpos+1
+       loc_size = int(endpos-begpos+1)
        IF (loc_size .ne. size_of_dsr) THEN
           call logmsg(log_error,"WriteL2BCtoBinaryFile: ERROR: "//&
                       "Meas_PCD_ADS DSR has an unexpected size!")
@@ -1442,7 +1533,9 @@ contains
        ENDIF
     enddo
     ! get position and size after writing one DS
-    inquire(unit=fileunit,nextrec=filepos_after)
+    !inquire(unit=fileunit,nextrec=filepos_after)
+    call GetFilePointer(fileunit, filepos_after, error_flag)
+    if (error_flag .ne. no_error) goto 998 ! abort writing the file
 
     IF (size_of_ds .ne. (filepos_after-filepos_before)) THEN
        write(actual_size_str,*,err=995) filepos_after-filepos_before
@@ -1459,7 +1552,9 @@ contains
     !  #[ write L2B Mie_Wind_PCD_ADS
 
     ! get position before writing Mie_Wind_PCD_ADS
-    inquire(unit=fileunit,nextrec=filepos_before)
+    !inquire(unit=fileunit,nextrec=filepos_before)
+    call GetFilePointer(fileunit, filepos_before, error_flag)
+    if (error_flag .ne. no_error) goto 998 ! abort writing the file
 
     ! writing Mie_Wind PCD_ADS, get size of one DS and check sizes
     Num_Ds = 0
@@ -1472,13 +1567,19 @@ contains
        call logmsg(log_info,'WriteL2BCtoBinaryFile: '//&
                    'writing Mie_Wind_PCD_ADS for DSR #'//trim(str_cntr))
 
-       inquire(unit=fileunit,nextrec=begpos)
+       !inquire(unit=fileunit,nextrec=begpos)
+       call GetFilePointer(fileunit, begpos, error_flag)
+       if (error_flag .ne. no_error) goto 998 ! abort writing the file
+
        call Write_L2B_Mie_Wind_PCD_ADS(fileunit,L2BC%Mie_Wind_PCD_ADS(i), &
                                        error_flag)
        IF (error_flag .ne. no_error) goto 998
-       inquire(unit=fileunit,nextrec=endpos)
+       !inquire(unit=fileunit,nextrec=endpos)
+       call GetFilePointer(fileunit, endpos, error_flag)
+       if (error_flag .ne. no_error) goto 998 ! abort writing the file
+
        endpos   = endpos-1
-       loc_size = endpos-begpos+1
+       loc_size = int(endpos-begpos+1)
        IF (loc_size .ne. size_of_dsr) THEN
           call logmsg(log_error,"WriteL2BCtoBinaryFile: ERROR: "//&
                       "Mie_Wind_PCD_ADS DSR has an unexpected size!")
@@ -1487,7 +1588,9 @@ contains
        ENDIF
     enddo
     ! get position and size after writing one DS
-    inquire(unit=fileunit,nextrec=filepos_after)
+    !inquire(unit=fileunit,nextrec=filepos_after)
+    call GetFilePointer(fileunit, filepos_after, error_flag)
+    if (error_flag .ne. no_error) goto 998 ! abort writing the file
 
     IF (size_of_ds .ne. (filepos_after-filepos_before)) THEN
        write(actual_size_str,*,err=995) filepos_after-filepos_before
@@ -1504,7 +1607,9 @@ contains
     !  #[ write L2B Rayleigh_Wind_PCD_ADS
 
     ! get position before writing Rayleigh_Wind_PCD_ADS
-    inquire(unit=fileunit,nextrec=filepos_before)
+    !inquire(unit=fileunit,nextrec=filepos_before)
+    call GetFilePointer(fileunit, filepos_before, error_flag)
+    if (error_flag .ne. no_error) goto 998 ! abort writing the file
 
     ! writing RayleighWind PCD_ADS, get size of one DS and check sizes
     Num_Ds = 0
@@ -1517,13 +1622,19 @@ contains
        call logmsg(log_info,'WriteL2BCtoBinaryFile: '//&
                    'writing Rayleigh_Wind_PCD_ADS for DSR #'//trim(str_cntr))
 
-       inquire(unit=fileunit,nextrec=begpos)
+       !inquire(unit=fileunit,nextrec=begpos)
+       call GetFilePointer(fileunit, begpos, error_flag)
+       if (error_flag .ne. no_error) goto 998 ! abort writing the file
+
        call Write_L2B_Rayleigh_Wind_PCD_ADS(fileunit,&
                   L2BC%Rayleigh_Wind_PCD_ADS(i), error_flag)
        IF (error_flag .ne. no_error) goto 998
-       inquire(unit=fileunit,nextrec=endpos)
+       !inquire(unit=fileunit,nextrec=endpos)
+       call GetFilePointer(fileunit, endpos, error_flag)
+       if (error_flag .ne. no_error) goto 998 ! abort writing the file
+
        endpos   = endpos-1
-       loc_size = endpos-begpos+1
+       loc_size = int(endpos-begpos+1)
        IF (loc_size .ne. size_of_dsr) THEN
           call logmsg(log_error,"WriteL2BCtoBinaryFile: ERROR: "//&
                       "Rayleigh_Wind_PCD_ADS DSR has an unexpected size!")
@@ -1532,7 +1643,9 @@ contains
        ENDIF
     enddo
     ! get position and size after writing one DS
-    inquire(unit=fileunit,nextrec=filepos_after)
+    !inquire(unit=fileunit,nextrec=filepos_after)
+    call GetFilePointer(fileunit, filepos_after, error_flag)
+    if (error_flag .ne. no_error) goto 998 ! abort writing the file
 
     IF (size_of_ds .ne. (filepos_after-filepos_before)) THEN
        write(actual_size_str,*,err=995) filepos_after-filepos_before
@@ -1549,7 +1662,9 @@ contains
     !  #[ write L2B Mie_Wind_MDS
 
     ! get position before writing Mie_Wind_MDS
-    inquire(unit=fileunit,nextrec=filepos_before)
+    !inquire(unit=fileunit,nextrec=filepos_before)
+    call GetFilePointer(fileunit, filepos_before, error_flag)
+    if (error_flag .ne. no_error) goto 998 ! abort writing the file
     
     !  writing Mie_Wind_MDS, get size of one DS and check sizes
     Num_Ds = 0
@@ -1562,12 +1677,18 @@ contains
        call logmsg(log_info,'WriteL2BCtoBinaryFile: '//&
                    'writing Mie_Wind_MDS for DSR #'//trim(str_cntr))
 
-       inquire(unit=fileunit,nextrec=begpos)
+       !inquire(unit=fileunit,nextrec=begpos)
+       call GetFilePointer(fileunit, begpos, error_flag)
+       if (error_flag .ne. no_error) goto 998 ! abort writing the file
+
        call Write_L2B_Mie_MDS(fileunit,L2BC%Mie_Wind_MDS(i),error_flag)
        IF (error_flag .ne. no_error) goto 998
-       inquire(unit=fileunit,nextrec=endpos)
+       !inquire(unit=fileunit,nextrec=endpos)
+       call GetFilePointer(fileunit, endpos, error_flag)
+       if (error_flag .ne. no_error) goto 998 ! abort writing the file
+
        endpos   = endpos-1
-       loc_size = endpos-begpos+1
+       loc_size = int(endpos-begpos+1)
        IF (loc_size.ne.size_of_dsr) THEN
           call logmsg(log_error,"'WriteL2BCtoBinaryFile: ERROR: "//&
                "Mie_Wind_MDS DSR has an unexpected size!")
@@ -1577,7 +1698,9 @@ contains
     enddo
 
     ! get position and size after writing one DS
-    inquire(unit=fileunit,nextrec=filepos_after)
+    !inquire(unit=fileunit,nextrec=filepos_after)
+    call GetFilePointer(fileunit, filepos_after, error_flag)
+    if (error_flag .ne. no_error) goto 998 ! abort writing the file
 
     IF (size_of_ds .ne. (filepos_after-filepos_before)) THEN
        write(actual_size_str,*,err=995) filepos_after-filepos_before
@@ -1594,7 +1717,9 @@ contains
     !  #[ write L2B Rayleigh_Wind_MDS
 
     ! get position before writing Rayleigh_Wind_MDS
-    inquire(unit=fileunit,nextrec=filepos_before)
+    !inquire(unit=fileunit,nextrec=filepos_before)
+    call GetFilePointer(fileunit, filepos_before, error_flag)
+    if (error_flag .ne. no_error) goto 998 ! abort writing the file
 
     ! writing Rayleigh_Wind_MDS, get size of one DS and check sizes
     Num_Ds = 0
@@ -1607,13 +1732,19 @@ contains
        call logmsg(log_info,'WriteL2BCtoBinaryFile: '//&
                    'writing Rayleigh_Wind_MDS for DSR #'//trim(str_cntr))
 
-       inquire(unit=fileunit,nextrec=begpos)
+       !inquire(unit=fileunit,nextrec=begpos)
+       call GetFilePointer(fileunit, begpos, error_flag)
+       if (error_flag .ne. no_error) goto 998 ! abort writing the file
+
        call Write_L2B_Rayleigh_MDS(fileunit,&
                   L2BC%Rayleigh_Wind_MDS(i), error_flag)
        IF (error_flag .ne. no_error) goto 998
-       inquire(unit=fileunit,nextrec=endpos)
+       !inquire(unit=fileunit,nextrec=endpos)
+       call GetFilePointer(fileunit, endpos, error_flag)
+       if (error_flag .ne. no_error) goto 998 ! abort writing the file
+
        endpos   = endpos-1
-       loc_size = endpos-begpos+1
+       loc_size = int(endpos-begpos+1)
        IF (loc_size .ne. &
             get_size_of_one_dsr(L2BC_Headers%SPH%Rayleigh_Wind_DSD)) THEN
           call logmsg(log_error,"WriteL2BCtoBinaryFile: ERROR: "//&
@@ -1624,7 +1755,10 @@ contains
     enddo
 
     ! get position and size after writing one DS
-    inquire(unit=fileunit,nextrec=filepos_after)
+    !inquire(unit=fileunit,nextrec=filepos_after)
+    call GetFilePointer(fileunit, filepos_after, error_flag)
+    if (error_flag .ne. no_error) goto 998 ! abort writing the file
+
     IF (size_of_ds .ne. (filepos_after-filepos_before)) THEN
        write(actual_size_str,*,err=995) filepos_after-filepos_before
        call logmsg(log_error,"ERROR in WriteL2BCtoBinaryFile:"//&
@@ -1640,7 +1774,9 @@ contains
     !  #[ write L2B Mie_Wind_Profile_MDS
 
     ! get position before writing Mie_Wind_Profile_MDS
-    inquire(unit=fileunit,nextrec=filepos_before)
+    !inquire(unit=fileunit,nextrec=filepos_before)
+    call GetFilePointer(fileunit, filepos_before, error_flag)
+    if (error_flag .ne. no_error) goto 998 ! abort writing the file
     
     !  writing Mie_Profile_MDS, get size of one DS and check sizes
     Num_Ds = 0
@@ -1653,13 +1789,19 @@ contains
        call logmsg(log_info,'WriteL2BCtoBinaryFile: '//&
                    'writing Mie_Wind_Profile_MDS for DSR #'//trim(str_cntr))
 
-       inquire(unit=fileunit,nextrec=begpos)
+       !inquire(unit=fileunit,nextrec=begpos)
+       call GetFilePointer(fileunit, begpos, error_flag)
+       if (error_flag .ne. no_error) goto 998 ! abort writing the file
+
        call Write_L2B_Wind_Profile_MDS(fileunit,L2BC%Mie_Wind_Profile_MDS(i), &
                                       error_flag)
        IF (error_flag .ne. no_error) goto 998
-       inquire(unit=fileunit,nextrec=endpos)
+       !inquire(unit=fileunit,nextrec=endpos)
+       call GetFilePointer(fileunit, endpos, error_flag)
+       if (error_flag .ne. no_error) goto 998 ! abort writing the file
+
        endpos   = endpos-1
-       loc_size = endpos-begpos+1
+       loc_size = int(endpos-begpos+1)
        IF (loc_size.ne.size_of_dsr) THEN
           call logmsg(log_error,"'WriteL2BCtoBinaryFile: ERROR: "//&
                "Mie_Wind_Profile_MDS DSR has an unexpected size!")
@@ -1669,7 +1811,9 @@ contains
     enddo
 
     ! get position and size after writing one DS
-    inquire(unit=fileunit,nextrec=filepos_after)
+    !inquire(unit=fileunit,nextrec=filepos_after)
+    call GetFilePointer(fileunit, filepos_after, error_flag)
+    if (error_flag .ne. no_error) goto 998 ! abort writing the file
 
     IF (size_of_ds .ne. (filepos_after-filepos_before)) THEN
        write(actual_size_str,*,err=995) filepos_after-filepos_before
@@ -1686,7 +1830,9 @@ contains
     !  #[ write L2B Rayleigh_Wind_Profile_MDS
 
     ! get position before writing Rayleigh_Wind_Profile_MDS
-    inquire(unit=fileunit,nextrec=filepos_before)
+    !inquire(unit=fileunit,nextrec=filepos_before)
+    call GetFilePointer(fileunit, filepos_before, error_flag)
+    if (error_flag .ne. no_error) goto 998 ! abort writing the file
 
     ! writing Rayleigh_Wind_Profile_MDS, get size of one DS and check sizes
     Num_Ds = 0
@@ -1699,13 +1845,19 @@ contains
        call logmsg(log_info,'WriteL2BCtoBinaryFile: '//&
                 'writing Rayleigh_Wind_Profile_MDS for DSR #'//trim(str_cntr))
 
-       inquire(unit=fileunit,nextrec=begpos)
+       !inquire(unit=fileunit,nextrec=begpos)
+       call GetFilePointer(fileunit, begpos, error_flag)
+       if (error_flag .ne. no_error) goto 998 ! abort writing the file
+
        call Write_L2B_Wind_Profile_MDS(fileunit,&
                   L2BC%Rayleigh_Wind_Profile_MDS(i), error_flag)
        IF (error_flag .ne. no_error) goto 998
-       inquire(unit=fileunit,nextrec=endpos)
+       !inquire(unit=fileunit,nextrec=endpos)
+       call GetFilePointer(fileunit, endpos, error_flag)
+       if (error_flag .ne. no_error) goto 998 ! abort writing the file
+
        endpos   = endpos-1
-       loc_size = endpos-begpos+1
+       loc_size = int(endpos-begpos+1)
        IF (loc_size .ne. size_of_dsr) THEN
           call logmsg(log_error,"WriteL2BCtoBinaryFile: ERROR: "//&
                    "Rayleigh_Wind_Profile_MDS DSR has an unexpected size!")
@@ -1715,7 +1867,10 @@ contains
     enddo
 
     ! get position and size after writing one DS
-    inquire(unit=fileunit,nextrec=filepos_after)
+    !inquire(unit=fileunit,nextrec=filepos_after)
+    call GetFilePointer(fileunit, filepos_after, error_flag)
+    if (error_flag .ne. no_error) goto 998 ! abort writing the file
+
     IF (size_of_ds .ne. (filepos_after-filepos_before)) THEN
        write(actual_size_str,*,err=995) filepos_after-filepos_before
        call logmsg(log_error,"ERROR in WriteL2BCtoBinaryFile:"//&
@@ -1732,7 +1887,9 @@ contains
        !  #[ write L2C Mie_AssimPCD_ADS
 
        ! get position before writing Mie_Assim_PCD ADS
-       inquire(unit=fileunit,nextrec=filepos_before)
+       !inquire(unit=fileunit,nextrec=filepos_before)
+       call GetFilePointer(fileunit, filepos_before, error_flag)
+       if (error_flag .ne. no_error) goto 998 ! abort writing the file
 
        ! writing Mie_Assim_PCD_ADS, get size of one DS and check sizes
        Num_Ds = 0
@@ -1745,13 +1902,19 @@ contains
           call logmsg(log_info,'WriteL2BCtoBinaryFile: '//&
                'writing Mie_Assim_PCD_ADS for DSR #'//trim(str_cntr))
 
-          inquire(unit=fileunit,nextrec=begpos)
+          !inquire(unit=fileunit,nextrec=begpos)
+          call GetFilePointer(fileunit, begpos, error_flag)
+          if (error_flag .ne. no_error) goto 998 ! abort writing the file
+
           call Write_L2C_Mie_AssimPCD_ADS(fileunit,L2BC%Mie_Assim_PCD_ADS(i),&
                                           error_flag)
           IF (error_flag .ne. no_error) goto 998
-          inquire(unit=fileunit,nextrec=endpos)
+          !inquire(unit=fileunit,nextrec=endpos)
+          call GetFilePointer(fileunit, endpos, error_flag)
+          if (error_flag .ne. no_error) goto 998 ! abort writing the file
+
           endpos   = endpos-1
-          loc_size = endpos-begpos+1
+          loc_size = int(endpos-begpos+1)
           IF (loc_size .ne. size_of_dsr) THEN
              call logmsg(log_error,"WriteL2BCtoBinaryFile: ERROR: "//&
                   "Mie_Assim_PCD_ADS DSR has an unexpected size!")
@@ -1761,7 +1924,9 @@ contains
        enddo
 
        ! get position and size after writing one DS
-       inquire(unit=fileunit,nextrec=filepos_after)
+       !inquire(unit=fileunit,nextrec=filepos_after)
+       call GetFilePointer(fileunit, filepos_after, error_flag)
+       if (error_flag .ne. no_error) goto 998 ! abort writing the file
 
        IF (size_of_ds .ne. (filepos_after-filepos_before)) THEN
           write(actual_size_str,*,err=995) filepos_after-filepos_before
@@ -1778,7 +1943,9 @@ contains
        !  #[ write L2C Rayleigh_AssimPCD_ADS
 
        ! get position before writing Rayleigh_Assim_PCD ADS
-       inquire(unit=fileunit,nextrec=filepos_before)
+       !inquire(unit=fileunit,nextrec=filepos_before)
+       call GetFilePointer(fileunit, filepos_before, error_flag)
+       if (error_flag .ne. no_error) goto 998 ! abort writing the file
 
        ! writing Rayleigh_Assim_PCD_ADS, get size of one DS and check sizes
        Num_Ds = 0
@@ -1792,13 +1959,19 @@ contains
           call logmsg(log_info,'WriteL2BCtoBinaryFile: '//&
                'writing Rayleigh_Assim_PCD_ADS for DSR #'//trim(str_cntr))
 
-          inquire(unit=fileunit,nextrec=begpos)
+          !inquire(unit=fileunit,nextrec=begpos)
+          call GetFilePointer(fileunit, begpos, error_flag)
+          if (error_flag .ne. no_error) goto 998 ! abort writing the file
+
           call Write_L2C_Rayleigh_AssimPCD_ADS(fileunit,&
                      L2BC%Rayleigh_Assim_PCD_ADS(i),error_flag)
           IF (error_flag .ne. no_error) goto 998
-          inquire(unit=fileunit,nextrec=endpos)
+          !inquire(unit=fileunit,nextrec=endpos)
+          call GetFilePointer(fileunit, endpos, error_flag)
+          if (error_flag .ne. no_error) goto 998 ! abort writing the file
+
           endpos   = endpos-1
-          loc_size = endpos-begpos+1
+          loc_size = int(endpos-begpos+1)
           IF (loc_size .ne. size_of_dsr) THEN
              call logmsg(log_error,"WriteL2BCtoBinaryFile: ERROR: "//&
                   "Rayleigh_Assim_PCD_ADS DSR has an unexpected size!")
@@ -1808,7 +1981,9 @@ contains
        enddo
 
        ! get position and size after writing one DS
-       inquire(unit=fileunit,nextrec=filepos_after)
+       !inquire(unit=fileunit,nextrec=filepos_after)
+       call GetFilePointer(fileunit, filepos_after, error_flag)
+       if (error_flag .ne. no_error) goto 998 ! abort writing the file
 
        IF (size_of_ds .ne. (filepos_after-filepos_before)) THEN
           write(actual_size_str,*,err=995) filepos_after-filepos_before
@@ -1825,7 +2000,9 @@ contains
        !  #[ write L2C Mie VecWind MDS
 
        ! get position before writing Mie VecWind MDS
-       inquire(unit=fileunit,nextrec=filepos_before)
+       !inquire(unit=fileunit,nextrec=filepos_before)
+       call GetFilePointer(fileunit, filepos_before, error_flag)
+       if (error_flag .ne. no_error) goto 998 ! abort writing the file
 
        ! writing Mie_VecWind_MDS, get size of one DS and check sizes
        Num_Ds = 0
@@ -1839,13 +2016,19 @@ contains
           call logmsg(log_info,'WriteL2BCtoBinaryFile: '//&
                       'writing Mie_VecWind_MDS for DSR #'//trim(str_cntr))
 
-          inquire(unit=fileunit,nextrec=begpos)
+          !inquire(unit=fileunit,nextrec=begpos)
+          call GetFilePointer(fileunit, begpos, error_flag)
+          if (error_flag .ne. no_error) goto 998 ! abort writing the file
+
           call Write_L2C_MieVec_MDS(fileunit, L2BC%Mie_VecWind_MDS(i),&
                                     error_flag=error_flag)
           IF (error_flag .ne. no_error) goto 998
-          inquire(unit=fileunit,nextrec=endpos)
+          !inquire(unit=fileunit,nextrec=endpos)
+          call GetFilePointer(fileunit, endpos, error_flag)
+          if (error_flag .ne. no_error) goto 998 ! abort writing the file
+
           endpos   = endpos-1
-          loc_size = endpos-begpos+1
+          loc_size = int(endpos-begpos+1)
           IF (loc_size .ne. size_of_dsr) THEN
              call logmsg(log_error,"WriteL2BCtoBinaryFile: ERROR: "//&
                       "Mie_VecWind_MDS has an unexpected size!")
@@ -1855,7 +2038,9 @@ contains
        enddo
 
        ! get position and size after writing one DS
-       inquire(unit=fileunit,nextrec=filepos_after)
+       !inquire(unit=fileunit,nextrec=filepos_after)
+       call GetFilePointer(fileunit, filepos_after, error_flag)
+       if (error_flag .ne. no_error) goto 998 ! abort writing the file
 
        size_of_ds = get_size_of_ds(L2BC_Headers%SPH%Mie_VecWind_DSD)
        IF (size_of_ds .ne. (filepos_after-filepos_before)) THEN
@@ -1873,7 +2058,9 @@ contains
        !  #[ write L2C Rayleigh VecWind MDS
 
        ! get position before writing Rayleigh VecWind MDS
-       inquire(unit=fileunit,nextrec=filepos_before)
+       !inquire(unit=fileunit,nextrec=filepos_before)
+       call GetFilePointer(fileunit, filepos_before, error_flag)
+       if (error_flag .ne. no_error) goto 998 ! abort writing the file
 
        ! writing Rayleigh_VecWind_MDS, get size of one DS and check sizes
        Num_Ds = 0
@@ -1887,13 +2074,19 @@ contains
           call logmsg(log_info,'WriteL2BCtoBinaryFile: '//&
                'writing Rayleigh_VecWind_MDS for DSR #'//trim(str_cntr))
 
-          inquire(unit=fileunit,nextrec=begpos)
+          !inquire(unit=fileunit,nextrec=begpos)
+          call GetFilePointer(fileunit, begpos, error_flag)
+          if (error_flag .ne. no_error) goto 998 ! abort writing the file
+
           call Write_L2C_RayleighVec_MDS(fileunit,&
                      L2BC%Rayleigh_VecWind_MDS(i),error_flag=error_flag)
           IF (error_flag .ne. no_error) goto 998
-          inquire(unit=fileunit,nextrec=endpos)
+          !inquire(unit=fileunit,nextrec=endpos)
+          call GetFilePointer(fileunit, endpos, error_flag)
+          if (error_flag .ne. no_error) goto 998 ! abort writing the file
+
           endpos   = endpos-1
-          loc_size = endpos-begpos+1
+          loc_size = int(endpos-begpos+1)
           IF (loc_size .ne. size_of_dsr) THEN
              call logmsg(log_error,"WriteL2BCtoBinaryFile: ERROR: "//&
                          "Rayleigh_VecWind_MDS DSR has an unexpected size!")
@@ -1902,7 +2095,9 @@ contains
           ENDIF
        enddo
        ! get position and size after writing one DS
-       inquire(unit=fileunit,nextrec=filepos_after)
+       !inquire(unit=fileunit,nextrec=filepos_after)
+       call GetFilePointer(fileunit, filepos_after, error_flag)
+       if (error_flag .ne. no_error) goto 998 ! abort writing the file
 
        IF (size_of_ds .ne. (filepos_after-filepos_before)) THEN
           write(actual_size_str,*,err=995) filepos_after-filepos_before
@@ -1921,7 +2116,10 @@ contains
     !------------------------------
     ! close the file
     !------------------------------
-    close(unit=fileunit)
+    !close(unit=fileunit)
+
+    call CloseDirectBinaryFile(fileunit, error_flag)
+    IF (error_flag .ne. no_error) return
 
     !------------------------------
     ! done
@@ -1946,8 +2144,10 @@ contains
     goto 998
 
     ! jump point in case the file was open
-998 close(unit=fileunit)
-    call free_lun(fileunit)    
+!998 !close(unit=fileunit)
+    !call free_lun(fileunit)    
+    
+998 call CloseDirectBinaryFile(fileunit, error_flag_close)
     ! no return here, since we use the ABORT print below
 
     ! jump point in case the file was not yet open

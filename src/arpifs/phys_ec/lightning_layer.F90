@@ -1,6 +1,6 @@
 SUBROUTINE LIGHTNING_LAYER( &
  ! Input quantities
- &  KDIM, PAUX, LLKEYS, state, AUXL, PDIAG, FLUX, &
+ &  KDIM, PAUX, LLKEYS, state, PDIAG, FLUX, &
  ! Output quantity
  &  PNOEMI) 
 
@@ -20,7 +20,6 @@ SUBROUTINE LIGHTNING_LAYER( &
 ! LLKEYS   : Derived variable with keys
 ! state    : Derived variable for model state
 ! tendency : D. V. for model tendencies (entering convection) from processes before 
-! AUXL     : Derived variables for local auxiliary quantities
 ! PDIAG    : Derived variable for diagnostic quantities
 ! FLUX     : Derived variable for fluxes
 
@@ -56,7 +55,7 @@ USE PARKIND1  ,ONLY : JPIM ,   JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHYDER ,ONLY : DIMENSION_TYPE, STATE_TYPE, AUX_TYPE, &
-  &  AUX_DIAG_TYPE, AUX_DIAG_LOCAL_TYPE, KEYS_LOCAL_TYPE, FLUX_TYPE
+  &  AUX_DIAG_TYPE, KEYS_LOCAL_TYPE, FLUX_TYPE
 
 !-----------------------------------------------------------------------
 
@@ -65,8 +64,7 @@ IMPLICIT NONE
 TYPE (DIMENSION_TYPE)          , INTENT (IN)   :: KDIM
 TYPE (AUX_TYPE)                , INTENT (IN)   :: PAUX
 TYPE (KEYS_LOCAL_TYPE)         , INTENT (IN)   :: LLKEYS
-TYPE (STATE_TYPE)              , INTENT (IN)   :: state
-TYPE (AUX_DIAG_LOCAL_TYPE)     , INTENT (IN)   :: AUXL
+TYPE (STATE_TYPE)              , INTENT (IN)   :: STATE
 TYPE (AUX_DIAG_TYPE)           , INTENT (IN)   :: PDIAG
 TYPE (FLUX_TYPE)               , INTENT (IN)   :: FLUX
 REAL(KIND=JPRB)                , INTENT (OUT)  :: PNOEMI(KDIM%KLON,KDIM%KLEV)
@@ -94,11 +92,11 @@ IF (LHOOK) CALL DR_HOOK('LIGHTNING_LAYER',0,ZHOOK_HANDLE)
 ILMODE=4
 
 CALL CULIGHT ( ILMODE, KDIM%KSMAX, &
-  &    KDIM%KIDIA,     KDIM%KFDIA,     KDIM%KLON,    KDIM%KLEV, PAUX%PGAW, &
+  &    KDIM%KIDIA,     KDIM%KFDIA,     KDIM%KLON,    KDIM%KLEV, PAUX%PGAW, PAUX%PGELAT,&
   &    PAUX%PRSF1,     PAUX%PRS1,      PAUX%PAPHI,   PAUX%PAPHIF,  LLKEYS%LLLAND,&
-  &    state%T,       AUXL%ZLU,       PDIAG%PMFU,&
+  &    STATE%T,        PDIAG%ZLU,      PDIAG%PMFU,&
   &    FLUX%PFPLCL,    FLUX%PFPLCN,&
-  &    LLKEYS%LLCUM,     AUXL%ICBOT,     AUXL%ICTOP,&
+  &    LLKEYS%LLCUM,   PDIAG%ICBOT,    PDIAG%ICTOP,&
   &    ZLIGH_TOT, ZLIGH_CTG, ZCTOPH,&
   &    ZPRECMX,   ZICETOT,   ZCDEPTH, ZWMFU, PNOEMI, ZLIGH_EMI)
 

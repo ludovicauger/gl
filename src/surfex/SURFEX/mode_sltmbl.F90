@@ -52,7 +52,7 @@ contains
     real, intent(in), dimension(KSIZE)   :: PWIND10M ![m/s] wind at 10m altitude
 
     !OUTPUT the flux of salt
-    real, intent(in), dimension(KSIZE)   :: PSFSLT   ! [kg m-2 s-1] Output flux of atmospheric salt
+    real, intent(out), dimension(KSIZE)  :: PSFSLT   ! [kg m-2 s-1] Output flux of atmospheric salt
 
 !!!!!!!&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&!!!!!!
 

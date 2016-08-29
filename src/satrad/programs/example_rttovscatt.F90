@@ -1,4 +1,4 @@
-program example_fwd_rttovscatt
+program example_rttovscatt
 ! Copyright:
 !
 !    This software was developed within the context of
@@ -37,16 +37,15 @@ program example_fwd_rttovscatt
 !-------------------------------------------------------
    
 Use rttov_types, only :   &
-  & geometry_type        ,&
   & rttov_coefs          ,&
   & rttov_scatt_coef     ,&
   & rttov_chanprof       ,&
   & rttov_options        ,&
+  & rttov_options_scatt  ,&
   & profile_type         ,&
   & profile_cloud_type   ,&
-  & transmission_type    ,&
-  & profile_scatt_aux    ,&
-  & radiance_type   
+  & radiance_type        ,&
+  & rttov_emissivity
 
 
 Use parkind1, only: jpim, jprb, jplm
@@ -62,17 +61,16 @@ use rttov_options_default_mod
 #include "rttov_dealloc_coefs.intfb.h"
 #include "rttov_read_scattcoeffs.intfb.h"
 #include "rttov_dealloc_scattcoeffs.intfb.h"
-#include "rttov_init_coefs.intfb.h"
 #include "rttov_scatt_setupindex.intfb.h"
 #include "rttov_scatt.intfb.h"
 #include "rttov_scatt_ad.intfb.h"
 #include "rttov_alloc_rad.intfb.h"
+#include "rttov_init_rad.intfb.h"
 #include "rttov_alloc_prof.intfb.h"
 #include "rttov_alloc_scatt_prof.intfb.h"      
-#include "rttov_init_rad.intfb.h"
 
 logical (kind=jplm) , allocatable :: calcemiss   (:)
-real    (kind=jprb) , allocatable :: emissivity  (:), emissivity_k (:), emissivity_out(:)
+type (rttov_emissivity)   , allocatable :: emissivity  (:), emissivity_k (:)
 integer (kind=jpim) , allocatable :: frequencies (:)
 type (rttov_chanprof)     , allocatable :: chanprof    (:) ! Channel and profile indices
 type (profile_type)       , allocatable :: profiles    (:), profiles_k    (:)
@@ -81,6 +79,7 @@ type (profile_cloud_type) , allocatable :: cld_profiles(:), cld_profiles_k(:)
 integer (kind=jpim)  :: errorstatus
 type (radiance_type) :: radiance, radiance_k  
 type (rttov_options) :: opts     ! Defaults to everything optional switched off
+type (rttov_options_scatt) :: opts_scatt
 type (rttov_coefs     ) :: coef_rttov        
 type (rttov_scatt_coef) :: coef_scatt
 
@@ -115,7 +114,6 @@ read (fin,*) nlev
 ! Read / initialise RTTOV coefficients for this instrument
 write(*,*) 'Reading coefficients' 
 call rttov_read_coefs      (err, coef_rttov, opts, instrument=instrument)
-call rttov_init_coefs      (err, opts, coef_rttov)
 call rttov_read_scattcoeffs (err, coef_rttov%coef, coef_scatt)
   
 nchan     = coef_rttov%coef%fmv_chn   ! number of channels on instrument
@@ -124,14 +122,13 @@ nchannels = nprof * nchan             ! total channels to simulate
 allocate (chanprof     (nchannels))
 allocate (frequencies  (nchannels))
 allocate (emissivity   (nchannels))
-allocate (emissivity_out (nchannels))
 allocate (calcemiss    (nchannels))
 allocate (profiles     (nprof))
 allocate (cld_profiles (nprof))
 
 ! Request RTTOV / FASTEM to calculate surface emissivity
 calcemiss  = .true.
-emissivity = 0.0_JPRB
+emissivity % emis_in = 0.0_JPRB
 
 ! Setup indices
 call rttov_scatt_setupindex ( &
@@ -164,7 +161,7 @@ do iprof = 1, nprof
 
   ! Surface and other initialisations
   profiles (iprof) % skin % surftype = 1  ! Ocean
-  profiles (iprof) % skin % watertype = 0 ! Ocean water  
+  profiles (iprof) % skin % watertype = 1 ! Ocean water
   profiles (iprof) % ctp = 500.0_JPRB     ! Not used but still required by RTTOV
 
   ! Surface pressure is lowest half-level pressure
@@ -188,8 +185,8 @@ do iprof = 1, nprof
       & cld_profiles (iprof) % cc   (ilev), &   ! cloud cover    (0-1)
       & cld_profiles (iprof) % clw  (ilev), &   ! liquid water   (kg/kg)
       & cld_profiles (iprof) % ciw  (ilev), &   ! ice water      (kg/kg)
-      & cld_profiles (iprof) % rain (ilev), &   ! rain           (kg/m2/s)
-      & cld_profiles (iprof) % sp   (ilev)      ! frozen precip. (kg/m2/s)
+      & cld_profiles (iprof) % rain (ilev), &   ! rain           (kg/kg)
+      & cld_profiles (iprof) % sp   (ilev)      ! frozen precip. (kg/kg)
   
   enddo 
 enddo  
@@ -200,6 +197,7 @@ write(*,*) 'Calling forward model'
 ! Forward model run
 call rttov_scatt ( &
   & errorstatus,         &! out 
+  & opts_scatt,          &! in
   & nlev,                &! in
   & chanprof,            &! in
   & frequencies,         &! in
@@ -209,7 +207,6 @@ call rttov_scatt ( &
   & coef_scatt,          &! in
   & calcemiss,           &! in
   & emissivity,          &! in
-  & emissivity_out,      &! out
   & radiance)             ! out
 
 ! Write output
@@ -238,10 +235,12 @@ call rttov_init_rad        ( radiance_k)
 radiance_k % bt(:)       = 1.0_JPRB ! (ACTIVATES K behaviour in adjoint code)
   
 allocate (emissivity_k(nchannels))
-emissivity_k(1:nchannels) = 0.0_JPRB 
+emissivity_k(1:nchannels) % emis_in  = 0.0_JPRB
+emissivity_k(1:nchannels) % emis_out = 0.0_JPRB
 
 call rttov_scatt_ad ( &
   & errorstatus,        &! out
+  & opts_scatt,         &! in
   & nlev,               &! in
   & chanprof,           &! in
   & frequencies,        &! in
@@ -282,7 +281,7 @@ call rttov_alloc_rad          ( err, nchannels, radiance, nlev-1_jpim,   0_jpim)
 call rttov_alloc_prof         ( err, nchannels, profiles_k, nlev, opts,    0_jpim)
 call rttov_alloc_scatt_prof   (      nchannels, cld_profiles_k, nlev, .false., 0_jpim)
 call rttov_alloc_rad          ( err, nchannels, radiance_k, nlev-1_jpim,   0_jpim)  
-deallocate (chanprof, frequencies, emissivity, emissivity_k, emissivity_out, calcemiss)
+deallocate (chanprof, frequencies, emissivity, emissivity_k, calcemiss)
 deallocate (profiles, profiles_k, cld_profiles, cld_profiles_k)
 
-end program example_fwd_rttovscatt
+end program example_rttovscatt

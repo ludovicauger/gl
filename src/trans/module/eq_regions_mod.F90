@@ -69,16 +69,65 @@ SAVE
 PRIVATE
 
 PUBLIC eq_regions,l_regions_debug,n_regions_ns,n_regions_ew,n_regions,my_region_ns,my_region_ew
+PUBLIC eq_regions_t, eq_regions_save, eq_regions_load, eq_regions_free
 
 real(kind=jprb) pi
+
+type eq_regions_t
 logical :: l_regions_debug=.false.
 integer(kind=jpim) :: n_regions_ns
 integer(kind=jpim) :: n_regions_ew
 integer(kind=jpim) :: my_region_ns
 integer(kind=jpim) :: my_region_ew
-integer(kind=jpim),allocatable :: n_regions(:)
+integer(kind=jpim),pointer :: n_regions(:) => null ()
+end type eq_regions_t
+
+logical :: l_regions_debug=.false.
+integer(kind=jpim) :: n_regions_ns
+integer(kind=jpim) :: n_regions_ew
+integer(kind=jpim) :: my_region_ns
+integer(kind=jpim) :: my_region_ew
+integer(kind=jpim),pointer :: n_regions(:) => null ()
 
 CONTAINS
+
+subroutine eq_regions_save (yder)
+type (eq_regions_t), intent (inout) :: yder
+
+yder%l_regions_debug =  l_regions_debug 
+yder%n_regions_ns    =  n_regions_ns    
+yder%n_regions_ew    =  n_regions_ew    
+yder%my_region_ns    =  my_region_ns    
+yder%my_region_ew    =  my_region_ew    
+yder%n_regions       => n_regions
+
+nullify (n_regions)
+
+end subroutine
+
+subroutine eq_regions_load (yder)
+type (eq_regions_t), intent (inout) :: yder
+
+l_regions_debug =  yder%l_regions_debug 
+n_regions_ns    =  yder%n_regions_ns    
+n_regions_ew    =  yder%n_regions_ew    
+my_region_ns    =  yder%my_region_ns    
+my_region_ew    =  yder%my_region_ew    
+n_regions       => yder%n_regions
+
+nullify (yder%n_regions)
+
+end subroutine
+
+subroutine eq_regions_free (yder)
+type (eq_regions_t), intent (inout) :: yder
+
+if (associated (yder%n_regions)) then
+  deallocate (yder%n_regions)
+  nullify (yder%n_regions)
+endif
+
+end subroutine
 
 subroutine eq_regions(N)
 !

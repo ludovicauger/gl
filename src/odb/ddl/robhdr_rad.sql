@@ -18,7 +18,7 @@ CREATE VIEW robhdr_rad AS
 	     date, time,                   // r/o
          lat, lon,                     // r/o
          skintemper,
-         skintemp[1:$NMXUPD],
+         skintemp[1:($NMXUPD+1)],
          cldne[1:3],
          cldptop[1:3],
          zenith,

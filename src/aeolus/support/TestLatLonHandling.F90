@@ -7,6 +7,8 @@ program Test_latlon_handling
   !  10-Aug-2009  J. de Kloe   added test_normalise_lon
   !  18-Jul-2011  J. de Kloe   added call to InitLatLonhandlingModule
   !  09-Nov-2011  J. de Kloe   added an error flag to InitLatLonhandlingModule
+  !  26-Feb-2014  J. de Kloe   allow lon to differ at the pole, since it is
+  !                            meaningless there
   !
   !  #]
   !  #[ modules used
@@ -198,12 +200,18 @@ contains
     real(r8_) :: x,y,z
     ! define the allowed angle difference for a test to pass
     real(r8_), parameter :: delta = 1.e-6_r8_ ! [deg]
+    logical   :: near_the_pole
+
+    near_the_pole = .false.
+    if (abs(lat-90._r8_) .lt. delta) near_the_pole=.true.
+    if (abs(lat+90._r8_) .lt. delta) near_the_pole=.true.
 
     call latlon2xyz_radius1(lat,lon,x,y,z)
     call xyz2latlon_radius1(x,y,z,lat_result,lon_result)
 
     if ( ( abs(lat_result - lat) .gt. delta) .or. &
-         ( abs(lon_result - lon) .gt. delta)      ) then
+         ( ( abs(lon_result - lon) .gt. delta) .and. &
+           (.not. near_the_pole)     ) ) then
        print *,"testcase for latlon_xyz_latlon_conversion FAILED"
        print *,"lat,       lon        = ",lat,lon 
        print *,"lat_result,lon_result = ",lat_result,lon_result
@@ -223,7 +231,8 @@ contains
     real(r8_), parameter :: delta = 0.1_r8_ ! [deg]
     real(r8_) :: delta_lat, delta_lon
     integer   :: wrap_count
-    
+    logical   :: near_the_pole
+
     call get_midpoint(lat1,lon1,lat2,lon2,lat_mid,lon_mid)
 
     delta_lat = abs(lat_exp - lat_mid)
@@ -235,8 +244,13 @@ contains
        delta_lon = abs(delta_lon - 360._r8_*wrap_count)
     end if
 
-    if ( ( delta_lat .gt. delta) .or. &
-         ( delta_lon .gt. delta)      ) then
+    near_the_pole = .false.
+    if (abs(lat_exp-90._r8_) .lt. delta) near_the_pole=.true.
+    if (abs(lat_exp+90._r8_) .lt. delta) near_the_pole=.true.
+
+    if ( ( delta_lat .gt. delta)                  .or. &
+         ( ( delta_lon .gt. delta) .and. (.not. near_the_pole) ) ) then
+
        print *,"testcase for get_midpoint: ",trim(txt)," FAILED"
        print *,"input lat1,lat2        = ",lat1,lat2," [deg]"
        print *,"input lon1,lon2        = ",lon1,lon2," [deg]"

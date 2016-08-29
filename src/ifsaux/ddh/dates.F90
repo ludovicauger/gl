@@ -1,4 +1,4 @@
-subroutine dates_demo
+SUBROUTINE DATES_DEMO
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! --------------------------------------------------------------
@@ -53,8 +53,8 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 
 IMPLICIT NONE
-end
-subroutine date_plus_ech(kan,kmo,kqu,psssss,pstati,cdtit)
+END SUBROUTINE DATES_DEMO
+SUBROUTINE DATE_PLUS_ECH(KAN,KMO,KQU,PSSSSS,PSTATI,CDTIT)
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! --------------------------------------------------------------
@@ -76,13 +76,13 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 
 IMPLICIT NONE
-INTEGER(KIND=4) :: kan,kmo,kqu,ihe,imi,imiv,ihev,iquv,imov,ianv,ilze
-REAL(KIND=8) :: psssss,pstati
-REAL(KIND=8) :: zs
-REAL(KIND=8) :: zsssss,zdj,zsv
-REAL(KIND=8) :: zech
-character*200 clzue,clze,clech
-character *(*) cdtit
+INTEGER(KIND=4) :: KAN,KMO,KQU,IHE,IMI,IMIV,IHEV,IQUV,IMOV,IANV,ILZE
+REAL(KIND=8) :: PSSSSS,PSTATI
+REAL(KIND=8) :: ZS
+REAL(KIND=8) :: ZSSSSS,ZDJ,ZSV
+REAL(KIND=8) :: ZECH
+CHARACTER*200 CLZUE,CLZE,CLECH
+CHARACTER *(*) CDTIT
 !
 !-------------------------------------------------
 ! Date de validité.
@@ -90,81 +90,81 @@ character *(*) cdtit
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DATE_PLUS_ECH',0,ZHOOK_HANDLE)
-zs=0.
-zsssss=psssss/3600.
-ihe=int(zsssss) ! heure de la base.
-zsssss=(zsssss-real(ihe))*60.
-imi=int(zsssss) ! minute de la base.
-zsssss=zsssss-real(imi)
-call amqhms_vers_dj(kan,kmo,kqu,ihe,imi,zs,zdj)
-zdj=zdj+pstati/86400. ! date julienne de validité.
-call dj_vers_amqhms(zdj,ianv,imov,iquv,ihev,imiv,zsv) ! date grégorienne de validité.
-if(pstati < 3600.) then
+ZS=0.
+ZSSSSS=PSSSSS/3600.
+IHE=INT(ZSSSSS) ! heure de la base.
+ZSSSSS=(ZSSSSS-REAL(IHE))*60.
+IMI=INT(ZSSSSS) ! minute de la base.
+ZSSSSS=ZSSSSS-REAL(IMI)
+CALL AMQHMS_VERS_DJ(KAN,KMO,KQU,IHE,IMI,ZS,ZDJ)
+ZDJ=ZDJ+PSTATI/86400. ! date julienne de validité.
+CALL DJ_VERS_AMQHMS(ZDJ,IANV,IMOV,IQUV,IHEV,IMIV,ZSV) ! date grégorienne de validité.
+IF(PSTATI < 3600.) THEN
 !
 !-------------------------------------------------
 ! Echéance en minutes.
 !-------------------------------------------------
 !
-        zech=pstati/60. ; clzue='mn'
-elseif(pstati < 259200.) then
+        ZECH=PSTATI/60. ; CLZUE='mn'
+;ELSEIF(PSTATI < 259200.) THEN
 !
 !-------------------------------------------------
 ! Echéance en heures.
 !-------------------------------------------------
 !
-        zech=pstati/3600. ; clzue='h'
-else
+        ZECH=PSTATI/3600. ; CLZUE='h'
+;ELSE
 !
 !-------------------------------------------------
 ! Echéance en jours.
 !-------------------------------------------------
 !
-        zech=pstati/86400. ; clzue='j'
-endif
+        ZECH=PSTATI/86400. ; CLZUE='j'
+;ENDIF
 !
 ! Affichage de l'echeance avec deux chiffres apres la virgule.
 !
-write(clze,fmt='(f9.2)') zech
+WRITE(CLZE,FMT='(f9.2)') ZECH
 !
 ! Si l'echeance est voisine d'un entier a mieux que 10**-2 pres,
 ! on l'affiche au format entier.
 !
-if(clze(len_trim(clze)-2:len_trim(clze)) == '.00') then
-        clze=clze(1:len_trim(clze)-3)
-endif
-clze=adjustl(clze)
-ilze=len_trim(clze)
-clech=clze(1:ilze)//clzue
+IF(CLZE(LEN_TRIM(CLZE)-2:LEN_TRIM(CLZE)) == '.00') THEN
+        CLZE=CLZE(1:LEN_TRIM(CLZE)-3)
+ENDIF
+CLZE=ADJUSTL(CLZE)
+ILZE=LEN_TRIM(CLZE)
+CLECH=CLZE(1:ILZE)//CLZUE
 !
 !-------------------------------------------------
 ! Titre 3, de type
 ! BASE 2000.01.15 00:00 +72H VALID 2000.01.18 15:00.
 !-------------------------------------------------
 !
-if(imi == 0 .and. imiv == 0) then
+IF(IMI == 0 .AND. IMIV == 0) THEN
 !
 !-------------------------------------------------
 ! Les minutes de base et validité sont nulles.
 ! On ne les affiche pas.
 !-------------------------------------------------
 !
-        write(cdtit,fmt='(a,i2,a,i2.2,a,i4.4,a,i2.2,3a,i2,a,i2.2,a,i4.4,a,i2.2,a)')&
-        &'BASE ',kqu,'.',kmo,'.',kan,' ',ihe,'h UTC + ',clech(1:len_trim(clech))&
-        &,', VALID ',iquv,'.',imov,'.',ianv,' ',ihev,'h UTC'
-else
+        WRITE(CDTIT,FMT='(a,i2,a,i2.2,a,i4.4,a,i2.2,3a,i2,a,i2.2,a,i4.4,a,i2.2,a)')&
+        &'BASE ',KQU,'.',KMO,'.',KAN,' ',IHE,'h UTC + ',CLECH(1:LEN_TRIM(CLECH))&
+        &,', VALID ',IQUV,'.',IMOV,'.',IANV,' ',IHEV,'h UTC'
+ELSE
 !
 !-------------------------------------------------
 ! Les minutes de base ou validité sont non nulles.
 ! On les affiche.
 !-------------------------------------------------
 !
-        write(cdtit,fmt='(a,i2,a,i2.2,a,i4.4,a,i2.2,a,i2.2,3a,i2,a,i2.2,a,i4.4,a,i2.2,a,i2.2,a)')&
-        &'BASE ',kqu,'.',kmo,'.',kan,' ',ihe,':',imi,' UTC + ',clech(1:len_trim(clech))&
-        &,' VALID ',iquv,'.',imov,'.',ianv,' ',ihev,':',imiv,' UTC'
-endif
+        WRITE(CDTIT,FMT='(a,i2,a,i2.2,a,i4.4,a,i2.2,a,i2.2,3a,i2,a,i2.2,a,i4.4,a,i2.2,a,i2.2,a)')&
+        &'BASE ',KQU,'.',KMO,'.',KAN,' ',IHE,':',IMI,' UTC + ',CLECH(1:LEN_TRIM(CLECH))&
+        &,' VALID ',IQUV,'.',IMOV,'.',IANV,' ',IHEV,':',IMIV,' UTC'
+ENDIF
 IF (LHOOK) CALL DR_HOOK('DATE_PLUS_ECH',1,ZHOOK_HANDLE)
-end
-subroutine datc(kaaaa,kmm,kqq,khh,kmi,kss,kjs,cdjs,cddt)
+END SUBROUTINE DATE_PLUS_ECH
+SUBROUTINE DATC(KAAAA,KMM,KQQ,KHH,KMI,KSS,KJS,CDJS,CDDT)
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! --------------------------------------------------------------
@@ -199,22 +199,22 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 
 IMPLICIT NONE
-INTEGER(KIND=4) :: idatat(8)
-INTEGER(KIND=4) :: kjs
-INTEGER(KIND=4) :: kss
-INTEGER(KIND=4) :: kmi
-INTEGER(KIND=4) :: khh
-INTEGER(KIND=4) :: kqq
-INTEGER(KIND=4) :: kmm
-INTEGER(KIND=4) :: kaaaa
-INTEGER(KIND=4) :: iaaaammqq
-INTEGER(KIND=4) :: ijoursem
-REAL(KIND=8) :: zs
-character*200 clgol1,clgol2,clgol3
-character*3 cdjs
-character*(*) cddt
-character*3 cljour(0:6)
-data cljour/'Dim','Lun','Mar','Mer','Jeu','Ven','Sam'/
+INTEGER(KIND=4) :: IDATAT(8)
+INTEGER(KIND=4) :: KJS
+INTEGER(KIND=4) :: KSS
+INTEGER(KIND=4) :: KMI
+INTEGER(KIND=4) :: KHH
+INTEGER(KIND=4) :: KQQ
+INTEGER(KIND=4) :: KMM
+INTEGER(KIND=4) :: KAAAA
+INTEGER(KIND=4) :: IAAAAMMQQ
+INTEGER(KIND=4) :: IJOURSEM
+REAL(KIND=8) :: ZS
+CHARACTER*200 CLGOL1,CLGOL2,CLGOL3
+CHARACTER*3 CDJS
+CHARACTER*(*) CDDT
+CHARACTER*3 CLJOUR(0:6)
+DATA CLJOUR/'Dim','Lun','Mar','Mer','Jeu','Ven','Sam'/
 !
 !-------------------------------------------------
 ! Date courante à la f90.
@@ -222,42 +222,42 @@ data cljour/'Dim','Lun','Mar','Mer','Jeu','Ven','Sam'/
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DATC',0,ZHOOK_HANDLE)
-clgol1=' '
-clgol2=' '
-clgol3=' '
-call date_and_time(clgol1,clgol2,clgol3,idatat)
+CLGOL1=' '
+CLGOL2=' '
+CLGOL3=' '
+CALL DATE_AND_TIME(CLGOL1,CLGOL2,CLGOL3,IDATAT)
 !
 !-------------------------------------------------
 ! clgol1 est du type "AAAAMMQQ".
 !-------------------------------------------------
 !
-read(clgol1,fmt='(i4,2i2)') kaaaa,kmm,kqq
+READ(CLGOL1,FMT='(i4,2i2)') KAAAA,KMM,KQQ
 !
 !-------------------------------------------------
 ! clgol2 est du type "HHMMSS.SSS".
 !-------------------------------------------------
 !
-read(clgol2,fmt='(2i2)') khh,kmi
-read(clgol2(5:),fmt=*) zs
-kss=nint(zs)
-read(clgol1,fmt='(i8)') iaaaammqq
+READ(CLGOL2,FMT='(2i2)') KHH,KMI
+READ(CLGOL2(5:),FMT=*) ZS
+KSS=NINT(ZS)
+READ(CLGOL1,FMT='(i8)') IAAAAMMQQ
 !
 !-------------------------------------------------
 ! Jour de la semaine.
 !-------------------------------------------------
 !
-kjs=ijoursem(iaaaammqq)
-cdjs=cljour(kjs)
+KJS=IJOURSEM(IAAAAMMQQ)
+CDJS=CLJOUR(KJS)
 !
 !-------------------------------------------------
 ! Date totale.
 !-------------------------------------------------
 !
-write(cddt,fmt='(i4.4,a,2(i2.2,a),2a,i2.2,a,i2.2,a,i2.2)') &
-&kaaaa,'_',kmm,'_',kqq,'_',cdjs,'_',khh,':',kmi,':',kss
+WRITE(CDDT,FMT='(i4.4,a,2(i2.2,a),2a,i2.2,a,i2.2,a,i2.2)') &
+&KAAAA,'_',KMM,'_',KQQ,'_',CDJS,'_',KHH,':',KMI,':',KSS
 IF (LHOOK) CALL DR_HOOK('DATC',1,ZHOOK_HANDLE)
-end
-subroutine amqhms_vers_dj(kaaaa,kmm,kqq,khh,kmn,ps,pdj)
+END SUBROUTINE DATC
+SUBROUTINE AMQHMS_VERS_DJ(KAAAA,KMM,KQQ,KHH,KMN,PS,PDJ)
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! --------------------------------------------------------------------------
@@ -297,25 +297,25 @@ REAL(KIND=8) :: PS
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('AMQHMS_VERS_DJ',0,ZHOOK_HANDLE)
-idate1=20000101
-idate2=kaaaa*10000+kmm*100+kqq
+IDATE1=20000101
+IDATE2=KAAAA*10000+KMM*100+KQQ
 !
 !-------------------------------------------------
 ! Nombre de jours écoulés entre la date
 ! d'entrée à 0h UTC et le 1er janvier 2000 à 0h UTC.
 !-------------------------------------------------
 !
-call ecartdj(idate1,idate2,iecart)
+CALL ECARTDJ(IDATE1,IDATE2,IECART)
 !
 !-------------------------------------------------
 ! Date julienne.
 !-------------------------------------------------
 !
-pdj=2451545.0- 0.5 +real(iecart)+real(khh)/24. &
-& +real(kmn)/1440.+ps/86400.
+PDJ=2451545.0- 0.5 +REAL(IECART)+REAL(KHH)/24. &
+& +REAL(KMN)/1440.+PS/86400.
 IF (LHOOK) CALL DR_HOOK('AMQHMS_VERS_DJ',1,ZHOOK_HANDLE)
-end
-subroutine daplus(kdat1,kopt,kdelt,kdat2)
+END SUBROUTINE AMQHMS_VERS_DJ
+SUBROUTINE DAPLUS(KDAT1,KOPT,KDELT,KDAT2)
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! --------------------------------------------------------------------------
@@ -367,12 +367,12 @@ INTEGER(KIND=4) :: KDELT
 INTEGER(KIND=4) :: KOPT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DAPLUS',0,ZHOOK_HANDLE)
-call gregod(kdat1,kopt,igre)
-igre=igre+kdelt
-call gregoi(igre,kopt,kdat2)
+CALL GREGOD(KDAT1,KOPT,IGRE)
+IGRE=IGRE+KDELT
+CALL GREGOI(IGRE,KOPT,KDAT2)
 IF (LHOOK) CALL DR_HOOK('DAPLUS',1,ZHOOK_HANDLE)
-end
-subroutine daplusj(k1,kec,k2)
+END SUBROUTINE DAPLUS
+SUBROUTINE DAPLUSJ(K1,KEC,K2)
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! --------------------------------------------------------------
@@ -409,10 +409,10 @@ INTEGER(KIND=4) :: K2
 INTEGER(KIND=4) :: KEC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DAPLUSJ',0,ZHOOK_HANDLE)
-call daplus(k1,1,kec,k2)
+CALL DAPLUS(K1,1,KEC,K2)
 IF (LHOOK) CALL DR_HOOK('DAPLUSJ',1,ZHOOK_HANDLE)
-end
-subroutine dapluss(cd1,kec,cd2)
+END SUBROUTINE DAPLUSJ
+SUBROUTINE DAPLUSS(CD1,KEC,CD2)
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! --------------------------------------------------------------
@@ -456,7 +456,7 @@ INTEGER(KIND=4) :: IS1
 INTEGER(KIND=4) :: IS2
 INTEGER(KIND=4) :: ISEC
 INTEGER(KIND=4) :: KEC
-character*(*) cd1,cd2
+CHARACTER*(*) CD1,CD2
 !
 ! -------------------------------------------------
 ! On lit les dates sur des entiers.
@@ -464,37 +464,37 @@ character*(*) cd1,cd2
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DAPLUSS',0,ZHOOK_HANDLE)
-read(cd1,fmt='(i8,3i2)') iamq1,ih1,im1,is1
+READ(CD1,FMT='(i8,3i2)') IAMQ1,IH1,IM1,IS1
 !
 ! -------------------------------------------------
 ! Calculs d'ecarts et de leur partition
 ! en multiples de 86400 et sous-multiples.
 ! -------------------------------------------------
 !
-isec=ih1*3600+im1*60+is1 ! nombre de secondes ecoulees depuis cd10h.
-idelta=kec+isec ! nombre de secondes entre cd10h et cd2.
-ireste=modulo(idelta,86400) ! nombre de secondes entre cd20h et cd2.
-iecjours=(idelta-ireste)/86400 ! nombre de jours entre cd10h et cd20h.
+ISEC=IH1*3600+IM1*60+IS1 ! nombre de secondes ecoulees depuis cd10h.
+IDELTA=KEC+ISEC ! nombre de secondes entre cd10h et cd2.
+IRESTE=MODULO(IDELTA,86400) ! nombre de secondes entre cd20h et cd2.
+IECJOURS=(IDELTA-IRESTE)/86400 ! nombre de jours entre cd10h et cd20h.
 !
 ! -------------------------------------------------
 ! Date d'arrivee au jour pres.
 ! -------------------------------------------------
 !
-call daplus(iamq1,1,iecjours,iamq2)
+CALL DAPLUS(IAMQ1,1,IECJOURS,IAMQ2)
 !
 ! -------------------------------------------------
 ! Date finale a la seconde pres.
 ! -------------------------------------------------
 !
-ih2=ireste/3600
-ireste=ireste-3600*ih2
-im2=ireste/60
-ireste=ireste-60*im2
-is2=ireste
-write(cd2,fmt='(i8,3i2.2)') iamq2,ih2,im2,is2
+IH2=IRESTE/3600
+IRESTE=IRESTE-3600*IH2
+IM2=IRESTE/60
+IRESTE=IRESTE-60*IM2
+IS2=IRESTE
+WRITE(CD2,FMT='(i8,3i2.2)') IAMQ2,IH2,IM2,IS2
 IF (LHOOK) CALL DR_HOOK('DAPLUSS',1,ZHOOK_HANDLE)
-end
-subroutine dj_vers_amqhms(pdj,kaaaa,kmm,kqq,khh,kmn,ps)
+END SUBROUTINE DAPLUSS
+SUBROUTINE DJ_VERS_AMQHMS(PDJ,KAAAA,KMM,KQQ,KHH,KMN,PS)
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! --------------------------------------------------------------------------
@@ -542,38 +542,38 @@ REAL(KIND=8) :: ZECART
 REAL(KIND=8) :: ZFRAC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DJ_VERS_AMQHMS',0,ZHOOK_HANDLE)
-zecart=pdj-2451544.5
+ZECART=PDJ-2451544.5
 !
 !-------------------------------------------------
 ! Nombre entier de jours.
 !-------------------------------------------------
 !
-zfrac=modulo(zecart, 1._8 )
-iecart=nint(zecart-zfrac)
+ZFRAC=MODULO(ZECART, 1._8 )
+IECART=NINT(ZECART-ZFRAC)
 !
 !-------------------------------------------------
 ! Date grégorienne associée.
 !-------------------------------------------------
 !
-idate1=20000101
-call daplusj(idate1,iecart,idate2)
-kqq=mod(idate2,100)
-knouv=idate2/100
-kmm=mod(knouv,100)
-kaaaa=knouv/100
+IDATE1=20000101
+CALL DAPLUSJ(IDATE1,IECART,IDATE2)
+KQQ=MOD(IDATE2,100)
+KNOUV=IDATE2/100
+KMM=MOD(KNOUV,100)
+KAAAA=KNOUV/100
 !
 !-------------------------------------------------
 ! Calcul de des heure, minute et seconde.
 !-------------------------------------------------
 !
-zfrac=(zecart-real(iecart))*24.
-khh=int(zfrac)
-zfrac=(zfrac-real(khh))*60.
-kmn=int(zfrac)
-ps=(zfrac-real(kmn))*60.
+ZFRAC=(ZECART-REAL(IECART))*24.
+KHH=INT(ZFRAC)
+ZFRAC=(ZFRAC-REAL(KHH))*60.
+KMN=INT(ZFRAC)
+PS=(ZFRAC-REAL(KMN))*60.
 IF (LHOOK) CALL DR_HOOK('DJ_VERS_AMQHMS',1,ZHOOK_HANDLE)
-end
-subroutine dj_vers_amqhmsree(pdj,pgrer)
+END SUBROUTINE DJ_VERS_AMQHMS
+SUBROUTINE DJ_VERS_AMQHMSREE(PDJ,PGRER)
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! --------------------------------------------------------------------------
@@ -595,10 +595,10 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 
 IMPLICIT NONE
-REAL(KIND=8), intent(in) :: PDJ
-REAL(KIND=8), intent(out) :: pgrer
+REAL(KIND=8), INTENT(IN) :: PDJ
+REAL(KIND=8), INTENT(OUT) :: PGRER
 REAL(KIND=8) :: ZS
-INTEGER(KIND=4) :: iaaaa,imm,iqq,ihh,imn
+INTEGER(KIND=4) :: IAAAA,IMM,IQQ,IHH,IMN
 !
 !-------------------------------------------------
 ! Conversion grégorien julien; cible 5 entiers et un réel.
@@ -606,18 +606,18 @@ INTEGER(KIND=4) :: iaaaa,imm,iqq,ihh,imn
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('DJ_VERS_AMQHMSREE',0,ZHOOK_HANDLE)
-call dj_vers_amqhms(pdj,iaaaa,imm,iqq,ihh,imn,zs)
+CALL DJ_VERS_AMQHMS(PDJ,IAAAA,IMM,IQQ,IHH,IMN,ZS)
 !
 !-------------------------------------------------
 ! On passe de ces 5 entiers et un réel à un seul réel.
 !-------------------------------------------------
 !
-pgrer=real(iaaaa)*10000.+real(imm)*100. &
-& + real(iqq)+real(ihh)/100. &
-& + real(imn)/10000.+zs/1.E+06
+PGRER=REAL(IAAAA)*10000.+REAL(IMM)*100. &
+& + REAL(IQQ)+REAL(IHH)/100. &
+& + REAL(IMN)/10000.+ZS/1.E+06
 IF (LHOOK) CALL DR_HOOK('DJ_VERS_AMQHMSREE',1,ZHOOK_HANDLE)
-end
-subroutine amqhmsree_vers_dj(pgrer,pdj)
+END SUBROUTINE DJ_VERS_AMQHMSREE
+SUBROUTINE AMQHMSREE_VERS_DJ(PGRER,PDJ)
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! --------------------------------------------------------------------------
@@ -639,10 +639,10 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 
 IMPLICIT NONE
-REAL(KIND=8), intent(out) :: PDJ
-REAL(KIND=8), intent(in) :: pgrer
-REAL(KIND=8) :: ZS,zloc
-INTEGER(KIND=4) :: iaaaa,imm,iqq,ihh,imn,iloc
+REAL(KIND=8), INTENT(OUT) :: PDJ
+REAL(KIND=8), INTENT(IN) :: PGRER
+REAL(KIND=8) :: ZS,ZLOC
+INTEGER(KIND=4) :: IAAAA,IMM,IQQ,IHH,IMN,ILOC
 !
 !-------------------------------------------------
 ! On passe de cette date grégorienne donnée
@@ -651,26 +651,26 @@ INTEGER(KIND=4) :: iaaaa,imm,iqq,ihh,imn,iloc
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('AMQHMSREE_VERS_DJ',0,ZHOOK_HANDLE)
-iloc=int(pgrer)
-iqq=mod(iloc,100)
-iloc=iloc/100
-imm=mod(iloc,100)
-iaaaa=iloc/100
+ILOC=INT(PGRER)
+IQQ=MOD(ILOC,100)
+ILOC=ILOC/100
+IMM=MOD(ILOC,100)
+IAAAA=ILOC/100
 
-iloc=nint((pgrer-real(int(pgrer)))*1.E+06)
-zs=real(mod(iloc,100))
-iloc=iloc/100
-imn=mod(iloc,100)
-ihh=iloc/100
+ILOC=NINT((PGRER-REAL(INT(PGRER)))*1.E+06)
+ZS=REAL(MOD(ILOC,100))
+ILOC=ILOC/100
+IMN=MOD(ILOC,100)
+IHH=ILOC/100
 !
 !-------------------------------------------------
 ! Conversion grégorien julien; cible 5 entiers et un réel.
 !-------------------------------------------------
 !
-call amqhms_vers_dj(iaaaa,imm,iqq,ihh,imn,zs,pdj)
+CALL AMQHMS_VERS_DJ(IAAAA,IMM,IQQ,IHH,IMN,ZS,PDJ)
 IF (LHOOK) CALL DR_HOOK('AMQHMSREE_VERS_DJ',1,ZHOOK_HANDLE)
-end
-subroutine ecartd(kdat1,kdat2,kopt,kgre)
+END SUBROUTINE AMQHMSREE_VERS_DJ
+SUBROUTINE ECARTD(KDAT1,KDAT2,KOPT,KGRE)
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! --------------------------------------------------------------------------
@@ -726,12 +726,12 @@ INTEGER(KIND=4) :: KGRE
 INTEGER(KIND=4) :: KOPT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ECARTD',0,ZHOOK_HANDLE)
-call gregod(kdat1,kopt,igre1)
-call gregod(kdat2,kopt,igre2)
-kgre=igre2-igre1
+CALL GREGOD(KDAT1,KOPT,IGRE1)
+CALL GREGOD(KDAT2,KOPT,IGRE2)
+KGRE=IGRE2-IGRE1
 IF (LHOOK) CALL DR_HOOK('ECARTD',1,ZHOOK_HANDLE)
-end
-subroutine ecartdj(k1,k2,kec)
+END SUBROUTINE ECARTD
+SUBROUTINE ECARTDJ(K1,K2,KEC)
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! --------------------------------------------------------------
@@ -772,10 +772,10 @@ INTEGER(KIND=4) :: K2
 INTEGER(KIND=4) :: KEC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ECARTDJ',0,ZHOOK_HANDLE)
-call ecartd(k1,k2,1,kec)
+CALL ECARTD(K1,K2,1,KEC)
 IF (LHOOK) CALL DR_HOOK('ECARTDJ',1,ZHOOK_HANDLE)
-end
-subroutine ecartds(cd1,cd2,kec)
+END SUBROUTINE ECARTDJ
+SUBROUTINE ECARTDS(CD1,CD2,KEC)
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! --------------------------------------------------------------
@@ -816,7 +816,7 @@ INTEGER(KIND=4) :: IS1
 INTEGER(KIND=4) :: IS2
 INTEGER(KIND=4) :: KEC
 INTEGER(KIND=4) :: KECQ
-character*(*) cd1,cd2
+CHARACTER*(*) CD1,CD2
 !
 ! -------------------------------------------------
 ! On lit les dates sur des entiers.
@@ -824,23 +824,23 @@ character*(*) cd1,cd2
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ECARTDS',0,ZHOOK_HANDLE)
-read(cd1,fmt='(i8,3i2)') iamq1,ih1,im1,is1
-read(cd2,fmt='(i8,3i2)') iamq2,ih2,im2,is2
+READ(CD1,FMT='(i8,3i2)') IAMQ1,IH1,IM1,IS1
+READ(CD2,FMT='(i8,3i2)') IAMQ2,IH2,IM2,IS2
 !
 ! -------------------------------------------------
 ! Ecart entre les deux dates au jour pres.
 ! -------------------------------------------------
 !
-call ecartd(iamq1,iamq2,1,kecq)
+CALL ECARTD(IAMQ1,IAMQ2,1,KECQ)
 !
 ! -------------------------------------------------
 ! Ecart en secondes.
 ! -------------------------------------------------
 !
-kec=kecq*86400+(ih2-ih1)*3600+(im2-im1)*60+is2-is1
+KEC=KECQ*86400+(IH2-IH1)*3600+(IM2-IM1)*60+IS2-IS1
 IF (LHOOK) CALL DR_HOOK('ECARTDS',1,ZHOOK_HANDLE)
-end
-subroutine gregod(kdat,kopt,kgre)
+END SUBROUTINE ECARTDS
+SUBROUTINE GREGOD(KDAT,KOPT,KGRE)
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! --------------------------------------------------------------------------
@@ -879,7 +879,7 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 
 IMPLICIT NONE
-INTEGER(KIND=4) :: idebm(12)
+INTEGER(KIND=4) :: IDEBM(12)
 INTEGER(KIND=4) :: I0
 INTEGER(KIND=4) :: IA100
 INTEGER(KIND=4) :: IA4
@@ -899,7 +899,7 @@ INTEGER(KIND=4) :: IQQ
 INTEGER(KIND=4) :: KDAT
 INTEGER(KIND=4) :: KGRE
 INTEGER(KIND=4) :: KOPT
-data idebm/0,31,59,90,120,151,181,212,243,273,304,334/
+DATA IDEBM/0,31,59,90,120,151,181,212,243,273,304,334/
 !
 ! --------------------------------------------------------------------------
 ! **      1. Calcul du nb de jours separant ki2 du 1er janv 1900
@@ -907,111 +907,111 @@ data idebm/0,31,59,90,120,151,181,212,243,273,304,334/
 ! *       1.1 Extraction des quantieme, mois et annee
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('GREGOD',0,ZHOOK_HANDLE)
-if(kopt == 1) then
+IF(KOPT == 1) THEN
   ! Date de type AAAAMMQQ
-  iconv=1
-  ifrjour=0
-  ii=kdat
-elseif(kopt == 2) then
+  ICONV=1
+  IFRJOUR=0
+  II=KDAT
+ELSEIF(KOPT == 2) THEN
   ! Date de type AAAAMMQQHH
-  iconv=24
-  ifrjour=mod(kdat,100)
-  ii=kdat/100
-elseif(kopt == 3) then
+  ICONV=24
+  IFRJOUR=MOD(KDAT,100)
+  II=KDAT/100
+ELSEIF(KOPT == 3) THEN
   ! Date de type AAAAMMQQHHMM
-  iconv=1440
-  ifrjour=mod(kdat,100)
-  ii=kdat/100
-  ifrjour=ifrjour+mod(ii,100)*60
-  ii=ii/100
-elseif(kopt == 4) then
+  ICONV=1440
+  IFRJOUR=MOD(KDAT,100)
+  II=KDAT/100
+  IFRJOUR=IFRJOUR+MOD(II,100)*60
+  II=II/100
+ELSEIF(KOPT == 4) THEN
   ! Date de type AAAAMMQQHHMMSS
-  iconv=86400
-  ifrjour=mod(kdat,100)
-  ii=kdat/100
-  ifrjour=ifrjour+mod(ii,100)*60
-  ii=ii/100
-  ifrjour=ifrjour+mod(ii,100)*3600
-  ii=ii/100
-else
+  ICONV=86400
+  IFRJOUR=MOD(KDAT,100)
+  II=KDAT/100
+  IFRJOUR=IFRJOUR+MOD(II,100)*60
+  II=II/100
+  IFRJOUR=IFRJOUR+MOD(II,100)*3600
+  II=II/100
+ELSE
   ! Cas d'entree erronee de l'utilisateur.
-  print*,'GREGODR/ERREUR: argument kopt errone!...'
-  print*,kopt
-  stop 'call abort'
-endif
-iqq=ii-(ii/100)*100
-in=(ii-iqq)/100
-imm=in-(in/100)*100
-iaaaa=(in-imm)/100
+  PRINT*,'GREGODR/ERREUR: argument kopt errone!...'
+  PRINT*,KOPT
+  STOP 'call abort'
+ENDIF
+IQQ=II-(II/100)*100
+IN=(II-IQQ)/100
+IMM=IN-(IN/100)*100
+IAAAA=(IN-IMM)/100
 ! *       1.2 L'annee est-elle bissextile?
 ! Une annee est bissextile ssi elle est
 ! (mult de 4 et non mult de 100) ou (mult de 400)
-iaaaa=iaaaa
-ia400=400*(iaaaa/400)
-ia100=100*(iaaaa/100)
-ia4=4*(iaaaa/4)
-if((iaaaa == ia400).or.((iaaaa == ia4).and.(iaaaa /= ia100)))then
-  ibissext=1
-else
-  ibissext=0
-endif
-if ((ibissext == 1).and.(imm > 2)) then
-  ijourp=1
-else
-  ijourp=0
-endif
+IAAAA=IAAAA
+IA400=400*(IAAAA/400)
+IA100=100*(IAAAA/100)
+IA4=4*(IAAAA/4)
+IF((IAAAA == IA400).OR.((IAAAA == IA4).AND.(IAAAA /= IA100)))THEN
+  IBISSEXT=1
+ELSE
+  IBISSEXT=0
+ENDIF
+IF ((IBISSEXT == 1).AND.(IMM > 2)) THEN
+  IJOURP=1
+ELSE
+  IJOURP=0
+ENDIF
 ! *       1.3 Nombre de jours ecoules depuis le 1er janv
-if(imm > 12) then
-  print*,'GREGODR/ERREUR: mois errone.'
-  print*,imm
-  stop 'call abort'
-endif
-in2=idebm(imm)+ijourp+iqq-1
+IF(IMM > 12) THEN
+  PRINT*,'GREGODR/ERREUR: mois errone.'
+  PRINT*,IMM
+  STOP 'call abort'
+ENDIF
+IN2=IDEBM(IMM)+IJOURP+IQQ-1
 ! *       1.4 Calcul du nb de jours separant les 1er janvier de ii et 1900
-i0=1900
-in2=in2+365*(iaaaa-i0)+int((iaaaa-1)/4)-int((i0-1)/4)&
-&-int((iaaaa-1)/100)+int((i0-1)/100)&
-&+int((iaaaa-1)/400)-int((i0-1)/400)
+I0=1900
+IN2=IN2+365*(IAAAA-I0)+INT((IAAAA-1)/4)-INT((I0-1)/4)&
+&-INT((IAAAA-1)/100)+INT((I0-1)/100)&
+&+INT((IAAAA-1)/400)-INT((I0-1)/400)
 ! --------------------------------------------------------------------------
 ! **      2. Calcul du nb de jours separant ii1 du 1er janv 1900
 !
 ! *       2.1 Extraction des quantieme, mois et annee
-ii1=19000101
-ii=ii1
-iqq=ii-(ii/100)*100
-in=(ii-iqq)/100
-imm=in-(in/100)*100
-iaaaa=(in-imm)/100
+II1=19000101
+II=II1
+IQQ=II-(II/100)*100
+IN=(II-IQQ)/100
+IMM=IN-(IN/100)*100
+IAAAA=(IN-IMM)/100
 ! *       2.2 L'annee est-elle bissextile?
 ! Une annee est bissextile ssi elle est
 ! (mult de 4 et non mult de 100) ou (mult de 400)
-iaaaa=iaaaa
-ia400=400*(iaaaa/400)
-ia100=100*(iaaaa/100)
-ia4=4*(iaaaa/4)
-if((iaaaa == ia400).or.((iaaaa == ia4).and.(iaaaa /= ia100)))then
-  ibissext=1
-else
-  ibissext=0
-endif
-if ((ibissext == 1).and.(imm > 2)) then
-  ijourp=1
-else
-  ijourp=0
-endif
+IAAAA=IAAAA
+IA400=400*(IAAAA/400)
+IA100=100*(IAAAA/100)
+IA4=4*(IAAAA/4)
+IF((IAAAA == IA400).OR.((IAAAA == IA4).AND.(IAAAA /= IA100)))THEN
+  IBISSEXT=1
+ELSE
+  IBISSEXT=0
+ENDIF
+IF ((IBISSEXT == 1).AND.(IMM > 2)) THEN
+  IJOURP=1
+ELSE
+  IJOURP=0
+ENDIF
 ! *       2.3 Nombre de jours ecoules depuis le 1er janv
-in1=idebm(imm)+ijourp+iqq-1
+IN1=IDEBM(IMM)+IJOURP+IQQ-1
 ! *       2.4 Calcul du nb de jours separant les 1er janvier de ii et 1900
-i0=1900
-in1=in1+365*(iaaaa-i0)+int((iaaaa-1)/4)-int((i0-1)/4)&
-&-int((iaaaa-1)/100)+int((i0-1)/100)&
-&+int((iaaaa-1)/400)-int((i0-1)/400)
+I0=1900
+IN1=IN1+365*(IAAAA-I0)+INT((IAAAA-1)/4)-INT((I0-1)/4)&
+&-INT((IAAAA-1)/100)+INT((I0-1)/100)&
+&+INT((IAAAA-1)/400)-INT((I0-1)/400)
 ! --------------------------------------------------------------------------
 ! **      3. Difference in2-in1
-kgre=(in2-in1)*iconv+ifrjour
+KGRE=(IN2-IN1)*ICONV+IFRJOUR
 IF (LHOOK) CALL DR_HOOK('GREGOD',1,ZHOOK_HANDLE)
-end
-subroutine gregoi(kgre,kopt,kdat)
+END SUBROUTINE GREGOD
+SUBROUTINE GREGOI(KGRE,KOPT,KDAT)
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! --------------------------------------------------------------------------
@@ -1050,7 +1050,7 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 
 IMPLICIT NONE
-INTEGER(KIND=4) :: ijours(12)
+INTEGER(KIND=4) :: IJOURS(12)
 INTEGER(KIND=4) :: IA100
 INTEGER(KIND=4) :: IA4
 INTEGER(KIND=4) :: IA400
@@ -1069,103 +1069,103 @@ INTEGER(KIND=4) :: KDAT
 INTEGER(KIND=4) :: KGRE
 INTEGER(KIND=4) :: KOPT
 REAL(KIND=8) :: ZARRDEC
-data ijours/31,28,31,30,31,30,31,31,30,31,30,31/
+DATA IJOURS/31,28,31,30,31,30,31,31,30,31,30,31/
 ! --------------------------------------------------------------------------
 ! **   On determine la date approximative d'arrivee en annees decimales
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('GREGOI',0,ZHOOK_HANDLE)
-if(kopt == 1) then
+IF(KOPT == 1) THEN
   ! Date de type AAAAMMQQ
-  iconv=1
-elseif(kopt == 2) then
+  ICONV=1
+ELSEIF(KOPT == 2) THEN
   ! Date de type AAAAMMQQHH
-  iconv=24
-elseif(kopt == 3) then
+  ICONV=24
+ELSEIF(KOPT == 3) THEN
   ! Date de type AAAAMMQQHHMM
-  iconv=1440
-elseif(kopt == 4) then
+  ICONV=1440
+ELSEIF(KOPT == 4) THEN
   ! Date de type AAAAMMQQHHMMSS
-  iconv=86400
-else
+  ICONV=86400
+ELSE
   ! Cas d'entree erronee de l'utilisateur.
-  print*,'GREGOI/ERREUR: argument kopt errone!...'
-  print*,kopt
-  stop 'call abort'
-endif
-zarrdec=1900.+(real(kgre)/real(iconv)-5.)/365.2425
+  PRINT*,'GREGOI/ERREUR: argument kopt errone!...'
+  PRINT*,KOPT
+  STOP 'call abort'
+ENDIF
+ZARRDEC=1900.+(REAL(KGRE)/REAL(ICONV)-5.)/365.2425
 ! --------------------------------------------------------------------------
 ! **   On determine la date en clair ii2p associee a la date decimale
 !
-iaaaa=int(zarrdec)
-zarrdec=12.*(zarrdec-real(iaaaa))
-imm=int(zarrdec)+1
-zarrdec=28.*(zarrdec-real(imm-1))
-iqq=int(zarrdec)+1
-ii2p=iqq+imm*100+iaaaa*10000
+IAAAA=INT(ZARRDEC)
+ZARRDEC=12.*(ZARRDEC-REAL(IAAAA))
+IMM=INT(ZARRDEC)+1
+ZARRDEC=28.*(ZARRDEC-REAL(IMM-1))
+IQQ=INT(ZARRDEC)+1
+II2P=IQQ+IMM*100+IAAAA*10000
 ! --------------------------------------------------------------------------
 ! **   On calcule le nombre de jours separant 19000101 de ii2p
 !
-call gregod(ii2p,1,igii2p)
-imod=mod(kgre,iconv)
-if(imod < 0) imod=imod+iconv
-iec=(kgre-imod)/iconv-igii2p
+CALL GREGOD(II2P,1,IGII2P)
+IMOD=MOD(KGRE,ICONV)
+IF(IMOD < 0) IMOD=IMOD+ICONV
+IEC=(KGRE-IMOD)/ICONV-IGII2P
 ! --------------------------------------------------------------------------
 ! **   On avance de iec jours par rapport a ii2p
 !
 ! *       L'annee est-elle bissextile?
 ! Une annee est bissextile ssi elle est
 ! (mult de 4 et non mult de 100) ou (mult de 400)
-iaaaa=iaaaa
-ia400=400*(iaaaa/400)
-ia100=100*(iaaaa/100)
-ia4=4*(iaaaa/4)
-if((iaaaa == ia400).or.((iaaaa == ia4).and.(iaaaa /= ia100)))then
-  ibissext=1
-else
-  ibissext=0
-endif
+IAAAA=IAAAA
+IA400=400*(IAAAA/400)
+IA100=100*(IAAAA/100)
+IA4=4*(IAAAA/4)
+IF((IAAAA == IA400).OR.((IAAAA == IA4).AND.(IAAAA /= IA100)))THEN
+  IBISSEXT=1
+ELSE
+  IBISSEXT=0
+ENDIF
 ! Si oui, 29 jours en fevrier
-if(ibissext == 1) ijours(2)=29
+IF(IBISSEXT == 1) IJOURS(2)=29
 ! *       Boucle sur les jours
-do ieci=1,iec
-  iqq=iqq+1
-  if(iqq > ijours(imm)) then
-    iqq=1
-    imm=imm+1
-  endif
-  if(imm > 12) then
-    imm=1
-    iaaaa=iaaaa+1
-  endif
-enddo
+DO IECI=1,IEC
+  IQQ=IQQ+1
+  IF(IQQ > IJOURS(IMM)) THEN
+    IQQ=1
+    IMM=IMM+1
+  ENDIF
+  IF(IMM > 12) THEN
+    IMM=1
+    IAAAA=IAAAA+1
+  ENDIF
+ENDDO
 ! --------------------------------------------------------------------------
 ! **   On met en forme la date finale
 !
-idat=iqq+imm*100+iaaaa*10000
-if(kopt == 2) then
-  imod=mod(kgre,iconv)
-  if(imod < 0) imod=imod+iconv
-  idat=idat*100+imod
-elseif(kopt == 3) then
-  imod=mod(kgre,iconv)
-  if(imod < 0) imod=imod+iconv
-  idat=idat*100+imod/60
-  imod=mod(imod,60)
-  idat=idat*100+imod
-elseif(kopt == 4) then
-  imod=mod(kgre,iconv)
-  if(imod < 0) imod=imod+iconv
-  idat=idat*100+imod/3600
-  imod=mod(imod,3600)
-  idat=idat*100+imod/60
-  imod=mod(imod,60)
-  idat=idat*100+imod
-endif
-kdat=idat
+IDAT=IQQ+IMM*100+IAAAA*10000
+IF(KOPT == 2) THEN
+  IMOD=MOD(KGRE,ICONV)
+  IF(IMOD < 0) IMOD=IMOD+ICONV
+  IDAT=IDAT*100+IMOD
+ELSEIF(KOPT == 3) THEN
+  IMOD=MOD(KGRE,ICONV)
+  IF(IMOD < 0) IMOD=IMOD+ICONV
+  IDAT=IDAT*100+IMOD/60
+  IMOD=MOD(IMOD,60)
+  IDAT=IDAT*100+IMOD
+ELSEIF(KOPT == 4) THEN
+  IMOD=MOD(KGRE,ICONV)
+  IF(IMOD < 0) IMOD=IMOD+ICONV
+  IDAT=IDAT*100+IMOD/3600
+  IMOD=MOD(IMOD,3600)
+  IDAT=IDAT*100+IMOD/60
+  IMOD=MOD(IMOD,60)
+  IDAT=IDAT*100+IMOD
+ENDIF
+KDAT=IDAT
 IF (LHOOK) CALL DR_HOOK('GREGOI',1,ZHOOK_HANDLE)
-end
-function ijoursem(kdat)
+END SUBROUTINE GREGOI
+FUNCTION IJOURSEM(KDAT)
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! --------------------------------------------------------------------------
@@ -1192,17 +1192,17 @@ INTEGER(KIND=4) :: IECART
 INTEGER(KIND=4) :: IGRE
 INTEGER(KIND=4) :: IGREDIM
 INTEGER(KIND=4) :: KDAT
-INTEGER(KIND=4) :: ijoursem
+INTEGER(KIND=4) :: IJOURSEM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('IJOURSEM',0,ZHOOK_HANDLE)
-call gregod(kdat,1,igre)
-idatdim=19941030 ! cette date etait un dimanche.
-call gregod(idatdim,1,igredim)
-iecart=igre-igredim
-ijoursem=modulo(iecart,7)
+CALL GREGOD(KDAT,1,IGRE)
+IDATDIM=19941030 ! cette date etait un dimanche.
+CALL GREGOD(IDATDIM,1,IGREDIM)
+IECART=IGRE-IGREDIM
+IJOURSEM=MODULO(IECART,7)
 IF (LHOOK) CALL DR_HOOK('IJOURSEM',1,ZHOOK_HANDLE)
-end
-subroutine qqmmaa(kdatd,cdresd)
+END FUNCTION IJOURSEM
+SUBROUTINE QQMMAA(KDATD,CDRESD)
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! --------------------------------------------------------------------------
@@ -1225,36 +1225,36 @@ INTEGER(KIND=4) :: ILOC
 INTEGER(KIND=4) :: IMM
 INTEGER(KIND=4) :: IQQ
 INTEGER(KIND=4) :: KDATD
-character*(*) cdresd
-character*03 cljour
+CHARACTER*(*) CDRESD
+CHARACTER*03 CLJOUR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('QQMMAA',0,ZHOOK_HANDLE)
-iqq=mod(kdatd,100)
-iloc=kdatd/100
-imm=mod(iloc,100)
-ian=iloc/100
-call gregod(kdatd,1,igre)
-igre=mod(igre,7)
-if(igre == 0) then
-  cljour='Lun'
-elseif(igre == 1) then
-  cljour='Mar'
-elseif(igre == 2) then
-  cljour='Mer'
-elseif(igre == 3) then
-  cljour='Jeu'
-elseif(igre == 4) then
-  cljour='Ven'
-elseif(igre == 5) then
-  cljour='Sam'
-elseif(igre == 6) then
-  cljour='Dim'
-endif
-write(cdresd,fmt='(a3,a1,i2,a1,i2.2,a1,i4.4)')&
-&cljour,' ',iqq,'.',imm,'.',ian
+IQQ=MOD(KDATD,100)
+ILOC=KDATD/100
+IMM=MOD(ILOC,100)
+IAN=ILOC/100
+CALL GREGOD(KDATD,1,IGRE)
+IGRE=MOD(IGRE,7)
+IF(IGRE == 0) THEN
+  CLJOUR='Lun'
+ELSEIF(IGRE == 1) THEN
+  CLJOUR='Mar'
+ELSEIF(IGRE == 2) THEN
+  CLJOUR='Mer'
+ELSEIF(IGRE == 3) THEN
+  CLJOUR='Jeu'
+ELSEIF(IGRE == 4) THEN
+  CLJOUR='Ven'
+ELSEIF(IGRE == 5) THEN
+  CLJOUR='Sam'
+ELSEIF(IGRE == 6) THEN
+  CLJOUR='Dim'
+ENDIF
+WRITE(CDRESD,FMT='(a3,a1,i2,a1,i2.2,a1,i4.4)')&
+&CLJOUR,' ',IQQ,'.',IMM,'.',IAN
 IF (LHOOK) CALL DR_HOOK('QQMMAA',1,ZHOOK_HANDLE)
-end
-subroutine quant(kdate,kquant)
+END SUBROUTINE QQMMAA
+SUBROUTINE QUANT(KDATE,KQUANT)
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! --------------------------------------------------------------
@@ -1282,8 +1282,8 @@ INTEGER(KIND=4) :: KDATE
 INTEGER(KIND=4) :: KQUANT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('QUANT',0,ZHOOK_HANDLE)
-ibase=10000*(kdate/10000)+0101 ! 1er janvier de l'annee courante.
-call ecartdj(ibase,kdate,iec)
-kquant=iec+1
+IBASE=10000*(KDATE/10000)+0101 ! 1er janvier de l'annee courante.
+CALL ECARTDJ(IBASE,KDATE,IEC)
+KQUANT=IEC+1
 IF (LHOOK) CALL DR_HOOK('QUANT',1,ZHOOK_HANDLE)
-end
+END SUBROUTINE QUANT

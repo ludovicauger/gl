@@ -1,29 +1,26 @@
-SUBROUTINE AOD_DUALCV_TL &
- & ( KDLEN  , KLEN  , KMXCOUNT, & 
- &   PQF, PTF, PPRESH, PPRESF, &
- &   YDGEMSPROF, &  
- &   PQF5, PTF5, PPRESH5, PPRESF5, &
- &   YDGEMSPROF5, &
- &   PAEROD_PRIME)
+SUBROUTINE AOD_DUALCV_TL&
+ & (KFLEVG, KDLEN  , KLEN  , KMXCOUNT, &
+ & YDGP_TL,&
+ & YDGP5,&
+ & PAEROD_PRIME)
 
 !*** *AOD_DUALCV_TL* Tangent Linear Operator routine for aerosol optical depth observations.
 
 !**   INTERFACE.
 !     ----------
-!          *AOD_DUALCV_TL* IS CALLED FROM *HOPTL*.
-!     CALL AOD_DUALCV_TL(KDLEN,ILEN,IMXCOUNT,ZQF, ZTF, ZPRESH, ZPRESF, ZLS, ZGEMSPROF,
+!          *AOD_DUALCV_TL* IS CALLED FROM *HOPTL*|*OBSOP_COMPOSITION* (oops design).
+!     CALL AOD_DUALCV_TL(KFLEVG,KDLEN,ILEN,IMXCOUNT,ZQF, ZTF, ZPRESH, ZPRESF, ZLS, ZGEMSPROF,
 !                  ZQF5, ZTF5, ZPRESH5, ZPRESF5, ZLS5, ZGEMSPROF5, ZXPP)
-!     WHERE KDLEN      = First dimension: Max number of observations, this set (INPUT)
-!           KLEN       = Number of aerosol optical depth obs (INPUT)
-!           IMXCOUNT   = Number of channels (INPUT)
-!           ZQF       =  Perturb in specific humidity at observation points, model levels (INPUT)
-!           ZTF       =  Perturb in temperature at observation points, model levels (INPUT)
+!     WHERE KFLEVG    = Number of vertical levels
+!           KDLEN     = First dimension: Max number of observations, this set (INPUT)
+!           KLEN      = Number of aerosol optical depth obs (INPUT)
+!           IMXCOUNT  = Number of channels (INPUT)
+!           ZQF       = Perturb in specific humidity at observation points, model levels (INPUT)
+!           ZTF       = Perturb in temperature at observation points, model levels (INPUT)
 !           ZPRESH,ZPRESF = Perturb in Half/Full level pressure values at obs points, model levels (INPUT)
-!           ZGEMSPROF     =  Perturb in GEMS species, including aerosol mixing ratios (INPUT)
-!           ZQF5       =  Specific humidity at observation points, model levels (INPUT)
-!           ZTF5       =  Temperature at observation points, model levels (INPUT)
-!           ZPRESH5,ZPRESF5 =   Half/Full level pressure values at obs points, model levels (INPUT)
-!           ZGEMSPROF5     = GEMS species including aerosol mixing ratios (INPUT)
+!           ZQF5      = Specific humidity at observation points, model levels (INPUT)
+!           ZTF5      = Temperature at observation points, model levels (INPUT)
+!           ZPRESH5,ZPRESF5 = Half/Full level pressure values at obs points, model levels (INPUT)
 
 !           ZXPP       = Aerosol optical depth at different wavelengths (OUTPUT)
 
@@ -36,6 +33,8 @@ SUBROUTINE AOD_DUALCV_TL &
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 2005-06-17
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+!     A. Geer     29-Dec-2015    OOPS cleaning: remove GEMSPROF and GFL references
 
 !     PURPOSE.
 !     --------
@@ -60,15 +59,13 @@ SUBROUTINE AOD_DUALCV_TL &
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOM_YGFL , ONLY : NAERO, NACTAERO
-USE YOMDIMV  , ONLY : NFLEVG
 USE YOMDB
 USE YOMCST   , ONLY : RG
 USE YOMLUN   , ONLY : NULERR
 USE YOEAEROP , ONLY : ALF_SU, ALF_OM, ALF_DD, ALF_SS, ALF_BC
-USE YOEAERSNK, ONLY : RRHTAB
-USE YOEAERSRC, ONLY : NMAXTAER, NTYPAER, NTYP, NBIN 
-USE TYPE_GEMS_PROFILES, ONLY : TYPE_GEMSPROF, NGEMS
+USE YOEAERSNK, ONLY : YREAERSNK
+USE YOEAERSRC, ONLY : YREAERSRC
+USE GOM_PLUS , ONLY : TYPE_GOM_PLUS, IH
 
 IMPLICIT NONE
 
@@ -77,20 +74,10 @@ IMPLICIT NONE
 !*       0.1   ARGUMENTS
 !              ---------
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN, KLEN, KMXCOUNT
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEVG, KDLEN, KLEN, KMXCOUNT
 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PPRESH5(KDLEN,0:NFLEVG) ! PRESSURE ON HALF LEVELS FROM TRAJ
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PPRESF5(KDLEN,NFLEVG)   ! PRESSURE ON FULL LEVELS FROM TRAJ
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTF5(KDLEN,0:NFLEVG)    ! temperature FROM TRAJ
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PQF5(KDLEN,0:NFLEVG)    ! specific humidity FROM TRAJ
-
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PPRESH(KDLEN,0:NFLEVG) ! perturbation on PRESSURE ON HALF LEVELS
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PPRESF(KDLEN,NFLEVG) !  " "    PRESSURE ON FULL LEVELS
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTF(KDLEN,NFLEVG)    !  " "    temperature 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PQF(KDLEN,NFLEVG)    !  " "    specific humidity
-
-TYPE (TYPE_GEMSPROF)   ,INTENT(INOUT) :: YDGEMSPROF(KDLEN,NGEMS)
-TYPE (TYPE_GEMSPROF)   ,INTENT(IN)    :: YDGEMSPROF5(KDLEN,NGEMS)
+TYPE (TYPE_GOM_PLUS),INTENT(IN)  :: YDGP_TL
+TYPE (TYPE_GOM_PLUS),INTENT(IN)  :: YDGP5
 
 REAL(KIND=JPRB)   ,INTENT(OUT) :: PAEROD_PRIME(KDLEN,KMXCOUNT) ! AEROSOL OPT DEPTH PERTURBATION 
 
@@ -99,26 +86,26 @@ REAL(KIND=JPRB)   ,INTENT(OUT) :: PAEROD_PRIME(KDLEN,KMXCOUNT) ! AEROSOL OPT DEP
 
 !INTEGER(KIND=JPIM), PARAMETER :: IWAVLMX=7 ! Max number of MODIS channels
 !INTEGER(KIND=JPIM), DIMENSION(IWAVLMX) :: IWAVL=(/6, 9, 11, 14, 17, 18, 19/) ! Index for MODIS channels
-INTEGER(KIND=JPIM) :: IACTAEROP ! Number of optically active aerosol species (NACTAERO-1, for now)
+INTEGER(KIND=JPIM) :: IACTAEROP ! Number of optically active aerosol species (YGFL%NACTAERO-1, for now)
 INTEGER(KIND=JPIM) :: IAER, ITYP, IBIN, ISUM, IWAVLINDEX
 INTEGER(KIND=JPIM) :: JAER, JK, JL, JJ, JF, JLEN, JLEV, JTAB
 INTEGER(KIND=JPIM) :: IFLAG 
 INTEGER(KIND=JPIM), PARAMETER  :: JTABMX=12
 INTEGER(KIND=JPIM), ALLOCATABLE :: ITYPE(:) !index to determine optically active aerosol species
-INTEGER(KIND=JPIM), DIMENSION(KLEN,NFLEVG) :: IRH
+INTEGER(KIND=JPIM), DIMENSION(KLEN,KFLEVG) :: IRH
 
-REAL(KIND=JPRB), DIMENSION(KLEN,NFLEVG)   :: ZQSAT5, ZT5, ZPF5
-REAL(KIND=JPRB), DIMENSION(KLEN,NFLEVG)   :: ZT, ZPF
+REAL(KIND=JPRB), DIMENSION(KLEN,KFLEVG)   :: ZQSAT5, ZT5, ZPF5
+REAL(KIND=JPRB), DIMENSION(KLEN,KFLEVG)   :: ZT, ZPF
 REAL(KIND=JPRB), ALLOCATABLE   :: ZAERTAU5(:,:)
 REAL(KIND=JPRB), ALLOCATABLE   :: ZAERTAU(:,:)
 REAL(KIND=JPRB), ALLOCATABLE   :: ZAER5(:,:,:) ! single-species aer mixing ratios from traj (interpolated to obs locations)
 REAL(KIND=JPRB), ALLOCATABLE   :: ZAER(:,:,:) ! single-species pert aer mixing ratios from traj (interpolated to obs locations)
-REAL(KIND=JPRB), DIMENSION(KLEN,NFLEVG) :: ZAERFT5 ! sum of single contributions of fine aer mixing ratio
-REAL(KIND=JPRB), DIMENSION(KLEN,NFLEVG) :: ZAERCT5 ! sum of single contributions of coarse aer mixing ratio
-REAL(KIND=JPRB), DIMENSION(KLEN,NFLEVG) :: ZAERSMMR5 ! fine aer mixing ratios from traj 
-REAL(KIND=JPRB), DIMENSION(KLEN,NFLEVG) :: ZAERSMMR ! fine aer mixing ratios pert 
-REAL(KIND=JPRB), DIMENSION(KLEN,NFLEVG) :: ZAERLGMR5 ! coarse aer mixing ratios from traj
-REAL(KIND=JPRB), DIMENSION(KLEN,NFLEVG) :: ZAERLGMR !  coarse aer mixing ratios pert
+REAL(KIND=JPRB), DIMENSION(KLEN,KFLEVG) :: ZAERFT5 ! sum of single contributions of fine aer mixing ratio
+REAL(KIND=JPRB), DIMENSION(KLEN,KFLEVG) :: ZAERCT5 ! sum of single contributions of coarse aer mixing ratio
+REAL(KIND=JPRB), DIMENSION(KLEN,KFLEVG) :: ZAERSMMR5 ! fine aer mixing ratios from traj
+REAL(KIND=JPRB), DIMENSION(KLEN,KFLEVG) :: ZAERSMMR ! fine aer mixing ratios pert
+REAL(KIND=JPRB), DIMENSION(KLEN,KFLEVG) :: ZAERLGMR5 ! coarse aer mixing ratios from traj
+REAL(KIND=JPRB), DIMENSION(KLEN,KFLEVG) :: ZAERLGMR !  coarse aer mixing ratios pert
 
 
 REAL(KIND=JPRB), ALLOCATABLE :: ZFRAERSM5(:,:,:) ! fraction of mixing ratios wrt fine mass
@@ -133,24 +120,127 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZALF5(:)
 
 REAL(KIND=JPRB)    :: ZRHCL5, ZAEREXT5, ZDP5
 REAL(KIND=JPRB)    :: ZAEREXT, ZDP
-
+INTEGER(KIND=JPIM) :: INACTAERO, INAER
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "satur.intfb.h"
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('AOD_DUALCV_TL',0,ZHOOK_HANDLE)
+ASSOCIATE(&
+ & RRHTAB=>YREAERSNK%RRHTAB, &
+ & NBIN=>YREAERSRC%NBIN, NMAXTAER=>YREAERSRC%NMAXTAER, NTYP=>YREAERSRC%NTYP, &
+ & NTYPAER=>YREAERSRC%NTYPAER)
 
 ! Check that total number of aerosol bins is not larger than NACTAERO
 ISUM=0
 DO IAER=1,NMAXTAER
   ISUM=ISUM+NTYPAER(IAER)
 ENDDO
-IF (ISUM > NACTAERO) THEN
+
+
+ALLOCATE(ZAER5(KLEN,KFLEVG,YDGP5%NGEMS))
+ALLOCATE(ZAER(KLEN,KFLEVG,YDGP5%NGEMS))
+ALLOCATE(ITYPE(YDGP5%NGEMS))
+ALLOCATE(ZAERTAU(KLEN,YDGP5%NGEMS))
+ALLOCATE(ZAERTAU5(KLEN,YDGP5%NGEMS))
+ALLOCATE(ZFRAERSM5(KLEN,KFLEVG,YDGP5%NGEMS))
+ALLOCATE(ZFRAERLG5(KLEN,KFLEVG,YDGP5%NGEMS))
+ALLOCATE(ZALF5(YDGP5%NGEMS))
+
+ZAER5(:,:,:)=0.0_JPRB
+ZAER(:,:,:)=0.0_JPRB
+
+! Initialize ITYPE
+ITYPE(:)=0
+
+DO JLEN=1,KLEN
+  INAER=0
+  DO JF=1,YDGP5%NGEMS
+    IF(YDGP5%GEMS_IGRIB(JF) == 210001) THEN ! Sea-salt first bin
+     IAER=1
+     ITYPE(IAER)=1   
+     ZAER5(JLEN,:,IAER) = YDGP5%GEMS(JLEN,1:KFLEVG,IH,JF)
+     INAER=INAER+1
+    ENDIF
+    IF(YDGP5%GEMS_IGRIB(JF) == 210002) THEN ! Sea-salt second bin
+     IAER=2
+     ITYPE(IAER)=1
+     ZAER5(JLEN,:,IAER) = YDGP5%GEMS(JLEN,1:KFLEVG,IH,JF)
+     INAER=INAER+1
+    ENDIF
+    IF(YDGP5%GEMS_IGRIB(JF) == 210003) THEN ! Sea-salt third bin
+     IAER=3
+     ITYPE(IAER)=1
+     ZAER5(JLEN,:,IAER) = YDGP5%GEMS(JLEN,1:KFLEVG,IH,JF)
+     INAER=INAER+1
+    ENDIF
+    IF(YDGP5%GEMS_IGRIB(JF) == 210004) THEN ! Desert dust first bin
+     IAER=4
+     ITYPE(IAER)=2
+     ZAER5(JLEN,:,IAER) = YDGP5%GEMS(JLEN,1:KFLEVG,IH,JF)
+     INAER=INAER+1
+    ENDIF
+    IF(YDGP5%GEMS_IGRIB(JF) == 210005) THEN ! Desert dust second bin
+     IAER=5
+     ITYPE(IAER)=2
+     ZAER5(JLEN,:,IAER) = YDGP5%GEMS(JLEN,1:KFLEVG,IH,JF)
+     INAER=INAER+1
+    ENDIF
+    IF(YDGP5%GEMS_IGRIB(JF) == 210006) THEN ! Desert dust third bin
+     IAER=6
+     ITYPE(IAER)=2
+     ZAER5(JLEN,:,IAER) = YDGP5%GEMS(JLEN,1:KFLEVG,IH,JF)
+     INAER=INAER+1
+    ENDIF
+    IF(YDGP5%GEMS_IGRIB(JF) == 210007) THEN ! Organic matter hydrophobic 
+     IAER=7
+     ITYPE(IAER)=3
+     ZAER5(JLEN,:,IAER) = YDGP5%GEMS(JLEN,1:KFLEVG,IH,JF)
+     INAER=INAER+1
+    ENDIF
+    IF(YDGP5%GEMS_IGRIB(JF) == 210008) THEN ! Organic matter hydrophilic
+     IAER=8
+     ITYPE(IAER)=3
+     ZAER5(JLEN,:,IAER) = YDGP5%GEMS(JLEN,1:KFLEVG,IH,JF)
+     INAER=INAER+1
+    ENDIF
+    IF(YDGP5%GEMS_IGRIB(JF) == 210009) THEN ! Black carbon hydrophobic
+     IAER=9
+     ITYPE(IAER)=4
+     ZAER5(JLEN,:,IAER) = YDGP5%GEMS(JLEN,1:KFLEVG,IH,JF)
+     INAER=INAER+1
+    ENDIF
+    IF(YDGP5%GEMS_IGRIB(JF) == 210010) THEN ! Black carbon hydrophilic
+     IAER=10
+     ITYPE(IAER)=4
+     ZAER5(JLEN,:,IAER) = YDGP5%GEMS(JLEN,1:KFLEVG,IH,JF)
+     INAER=INAER+1
+    ENDIF
+    IF(YDGP5%GEMS_IGRIB(JF) == 210011) THEN ! Sulphate  (SO4)
+     IAER=11
+     ITYPE(IAER)=5
+     ZAER5(JLEN,:,IAER) = YDGP5%GEMS(JLEN,1:KFLEVG,IH,JF)
+     INAER=INAER+1
+    ENDIF
+
+    IF(YDGP5%GEMS_IGRIB(JF) == 210048) THEN ! Coarse aerosol mixing ratio and pert
+      ZAERLGMR5(JLEN,:)=YDGP5%GEMS(JLEN,1:KFLEVG,IH,JF)
+      ZAERLGMR(JLEN,:)=YDGP_TL%GEMS(JLEN,1:KFLEVG,IH,JF)
+    ENDIF
+    IF(YDGP5%GEMS_IGRIB(JF) == 210047) THEN ! Fine aerosol mixing ratio and pert
+      ZAERSMMR5(JLEN,:)=YDGP5%GEMS(JLEN,1:KFLEVG,IH,JF)
+      ZAERSMMR(JLEN,:)=YDGP_TL%GEMS(JLEN,1:KFLEVG,IH,JF)
+    ENDIF
+  ENDDO ! loop over GEMS species
+ENDDO
+
+INACTAERO=INAER
+IF (ISUM > INACTAERO) THEN
   CALL ABOR1('AOD_DUALCV_TL:TOTAL NUMBER OF REQUESTED BINS PER TYPE EXCEEDS NAERO')
 ENDIF
 
-IACTAEROP=NACTAERO-1 ! Number of optically active aerosol species
+IACTAEROP=INACTAERO-1 ! Number of optically active aerosol species
 
 ! Check that sum of active fine mode and coarse mode does not exceed total number of 
 ! optically active species
@@ -159,91 +249,6 @@ IACTAEROP=NACTAERO-1 ! Number of optically active aerosol species
   CALL ABOR1('AOD_DUALCV_TL:SUM OF FINE AND COARSE EXCEEDS IACTAEROP')
  ENDIF
 
-ALLOCATE(ZAER5(KLEN,NFLEVG,IACTAEROP))
-ALLOCATE(ZAER(KLEN,NFLEVG,IACTAEROP))
-ALLOCATE(ITYPE(IACTAEROP))
-ALLOCATE(ZAERTAU(KLEN,IACTAEROP))
-ALLOCATE(ZAERTAU5(KLEN,IACTAEROP))
-ALLOCATE(ZFRAERSM5(KLEN,NFLEVG,IACTAEROP))
-ALLOCATE(ZFRAERLG5(KLEN,NFLEVG,IACTAEROP))
-ALLOCATE(ZALF5(IACTAEROP))
-
-ZAER5(:,:,:)=0.0_JPRB
-ZAER(:,:,:)=0.0_JPRB
-
-! Initialize ITYPE
-ITYPE(:)=0
-
- IF(NAERO > 0) THEN
-  DO JLEN=1,KLEN
-    DO JF=1,NGEMS
-      IF(YDGEMSPROF5(JLEN,JF)%IGRIB == 210001) THEN ! Sea-salt first bin
-       IAER=1
-       ITYPE(IAER)=1   
-       ZAER5(JLEN,:,IAER) = YDGEMSPROF5(JLEN,JF)%MODELPROF(:)
-      ENDIF
-      IF(YDGEMSPROF5(JLEN,JF)%IGRIB == 210002) THEN ! Sea-salt second bin
-       IAER=2
-       ITYPE(IAER)=1
-       ZAER5(JLEN,:,IAER) = YDGEMSPROF5(JLEN,JF)%MODELPROF(:)
-      ENDIF
-      IF(YDGEMSPROF5(JLEN,JF)%IGRIB == 210003) THEN ! Sea-salt third bin
-       IAER=3
-       ITYPE(IAER)=1
-       ZAER5(JLEN,:,IAER) = YDGEMSPROF5(JLEN,JF)%MODELPROF(:)
-      ENDIF
-      IF(YDGEMSPROF5(JLEN,JF)%IGRIB == 210004) THEN ! Desert dust first bin
-       IAER=4
-       ITYPE(IAER)=2
-       ZAER5(JLEN,:,IAER) = YDGEMSPROF5(JLEN,JF)%MODELPROF(:)
-      ENDIF
-      IF(YDGEMSPROF5(JLEN,JF)%IGRIB == 210005) THEN ! Desert dust second bin
-       IAER=5
-       ITYPE(IAER)=2
-       ZAER5(JLEN,:,IAER) = YDGEMSPROF5(JLEN,JF)%MODELPROF(:)
-      ENDIF
-      IF(YDGEMSPROF5(JLEN,JF)%IGRIB == 210006) THEN ! Desert dust third bin
-       IAER=6
-       ITYPE(IAER)=2
-       ZAER5(JLEN,:,IAER) = YDGEMSPROF5(JLEN,JF)%MODELPROF(:)
-      ENDIF
-      IF(YDGEMSPROF5(JLEN,JF)%IGRIB == 210007) THEN ! Organic matter hydrophobic 
-       IAER=7
-       ITYPE(IAER)=3
-       ZAER5(JLEN,:,IAER) = YDGEMSPROF5(JLEN,JF)%MODELPROF(:)
-      ENDIF
-      IF(YDGEMSPROF5(JLEN,JF)%IGRIB == 210008) THEN ! Organic matter hydrophilic
-       IAER=8
-       ITYPE(IAER)=3
-       ZAER5(JLEN,:,IAER) = YDGEMSPROF5(JLEN,JF)%MODELPROF(:)
-      ENDIF
-      IF(YDGEMSPROF5(JLEN,JF)%IGRIB == 210009) THEN ! Black carbon hydrophobic
-       IAER=9
-       ITYPE(IAER)=4
-       ZAER5(JLEN,:,IAER) = YDGEMSPROF5(JLEN,JF)%MODELPROF(:)
-      ENDIF
-      IF(YDGEMSPROF5(JLEN,JF)%IGRIB == 210010) THEN ! Black carbon hydrophilic
-       IAER=10
-       ITYPE(IAER)=4
-       ZAER5(JLEN,:,IAER) = YDGEMSPROF5(JLEN,JF)%MODELPROF(:)
-      ENDIF
-      IF(YDGEMSPROF5(JLEN,JF)%IGRIB == 210011) THEN ! Sulphate  (SO4)
-       IAER=11
-       ITYPE(IAER)=5
-       ZAER5(JLEN,:,IAER) = YDGEMSPROF5(JLEN,JF)%MODELPROF(:)
-      ENDIF
-
-      IF(YDGEMSPROF5(JLEN,JF)%IGRIB == 210048) THEN ! Coarse aerosol mixing ratio and pert
-        ZAERLGMR5(JLEN,:)=YDGEMSPROF5(JLEN,JF)%MODELPROF(:)
-        ZAERLGMR(JLEN,:)=YDGEMSPROF(JLEN,JF)%MODELPROF(:)
-      ENDIF
-      IF(YDGEMSPROF5(JLEN,JF)%IGRIB == 210047) THEN ! Fine aerosol mixing ratio and pert
-        ZAERSMMR5(JLEN,:)=YDGEMSPROF5(JLEN,JF)%MODELPROF(:)
-        ZAERSMMR(JLEN,:)=YDGEMSPROF(JLEN,JF)%MODELPROF(:)
-      ENDIF
-     ENDDO ! loop over GEMS species
-    ENDDO
-  ENDIF
 
 ! Compute fine mode mixing ratio by summing single contributions 
     ZAERFT5(:,:) = 0.0_JPRB
@@ -278,7 +283,7 @@ IACTAERLG(3)=5
 IACTAERLG(4)=6
 
 DO JLEN=1,KLEN
-  DO JLEV=1,NFLEVG
+  DO JLEV=1,KFLEVG
 
 ! Fine mode 
     DO JAER=1,JPACTAERSM
@@ -305,7 +310,7 @@ ENDDO
 
 !DO JLEN=1,KLEN
 !  DO JAER=1,IACTAEROP
-!    DO JLEV=1,NFLEVG 
+!    DO JLEV=1,KFLEVG
 !      IF(ZAERTMR5(JLEN,JLEV) /= 0.0_JPRB) THEN
 !        ZFRACAER5(JLEN,JLEV,JAER) = ZAER5(JLEN,JLEV,JAER)/ZAERTMR5(JLEN,JLEV)       
 !      ELSE
@@ -323,23 +328,23 @@ ZAEROD5(:,:) = 0.0_JPRB
 
 ! Compute relative humidity at observation points, on model levels
 
-ZT5(1:KLEN,:) = PTF5(1:KLEN,1:NFLEVG) ! trajectory
-ZPF5(1:KLEN,:)= PPRESF5(1:KLEN,:)     ! trajectory
-ZT(1:KLEN,:) = PTF(1:KLEN,1:NFLEVG)   ! perturb
-ZPF(1:KLEN,:)= PPRESF(1:KLEN,:)       ! perturb
-!CALL SATURTL (1 , KLEN , KLEN  , 1 , NFLEVG,&
+ZT5(1:KLEN,:) = YDGP5%TF(1:KLEN,1:KFLEVG,IH) ! trajectory
+ZPF5(1:KLEN,:)= YDGP5%PRESF(1:KLEN,:,IH)     ! trajectory
+ZT(1:KLEN,:) = YDGP_TL%TF(1:KLEN,1:KFLEVG,IH)   ! perturb
+ZPF(1:KLEN,:)= YDGP_TL%PRESF(1:KLEN,:,IH)       ! perturb
+!CALL SATURTL (1 , KLEN , KLEN  , 1 , KFLEVG,&
 !  & ZPF5, ZT5 , ZQSAT5,&  
 !  & ZPF, ZT , ZQSAT )
 
 IFLAG=2
-CALL SATUR (1 , KLEN , KLEN  , 1 , NFLEVG,&
+CALL SATUR (1 , KLEN , KLEN  , 1 , KFLEVG,&
   & ZPF5, ZT5 , ZQSAT5 , IFLAG)
 
 !-- define RH index from "clear-sky" relative humidity
 IRH(:,:)=1
-DO JK=1,NFLEVG
+DO JK=1,KFLEVG
   DO JL=1,KLEN
-    ZRHCL5=(PQF5(JL,JK)/ZQSAT5(JL,JK))*100._JPRB
+    ZRHCL5=(YDGP5%QF(JL,JK,IH)/ZQSAT5(JL,JK))*100._JPRB
     DO JTAB=1,JTABMX
       IF (ZRHCL5 > RRHTAB(JTAB)) THEN
         IRH(JL,JK)=JTAB
@@ -381,7 +386,7 @@ DO JJ=1,KMXCOUNT
      ZAERTAU5(JL,JAER)=0.0_JPRB
 
         
-      DO JK=1,NFLEVG
+      DO JK=1,KFLEVG
 
          IF (ITYP == 1) THEN
           ZALF5(JAER)=ALF_SS(IRH(JL,JK),IWAVLINDEX,IBIN)
@@ -397,8 +402,8 @@ DO JJ=1,KMXCOUNT
 
             ZALF5(JAER)=ZALF5(JAER)*1000._JPRB ! conversion from m^2/g to m^2/kg
 
-            ZDP5=PPRESH5(JL,JK)-PPRESH5(JL,JK-1)
-            ZDP=PPRESH(JL,JK)-PPRESH(JL,JK-1)
+            ZDP5=YDGP5%PRESH(JL,JK,IH)-YDGP5%PRESH(JL,JK-1,IH)
+            ZDP=YDGP_TL%PRESH(JL,JK,IH)-YDGP_TL%PRESH(JL,JK-1,IH)
 
         ZAEREXT5=ZAER5(JL,JK,JAER)*ZALF5(JAER)
         ZAEREXT=ZAER(JL,JK,JAER)*ZALF5(JAER)
@@ -433,5 +438,6 @@ DEALLOCATE(ZFRAERSM5)
 DEALLOCATE(ZFRAERLG5)
 DEALLOCATE(ZALF5)
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('AOD_DUALCV_TL',1,ZHOOK_HANDLE)
 END SUBROUTINE AOD_DUALCV_TL

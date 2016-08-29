@@ -1,7 +1,7 @@
-SUBROUTINE m7_nuck &
+SUBROUTINE M7_NUCK &
   &( KIDIA  , KFDIA, KLON   , KLEV , &
-  &  pso4g  , ptp1 , prelhum, panew, &
-  &  pa4delt, pdz  , PTSPHY          &
+  &  PSO4G  , PTP1 , PRELHUM, PANEW, &
+  &  PA4DELT, PDZ  , PTSPHY          &
   &)
   !      
   !  Authors:
@@ -96,7 +96,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !  USE mo_aero_nucl,     ONLY: nucl_kulmala, nucl_vehkamaeki
 
 !   USE YO_AERO_M7,       ONLY: critn, naermod, nnucl, avo
-   USE YO_AERO_M7,       ONLY: critn, naermod, nnucl
+   USE YO_AERO_M7,       ONLY: CRITN, NAERMOD, NNUCL
 
   IMPLICIT NONE
 
@@ -124,19 +124,19 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 INTEGER(KIND=JPIM),INTENT(IN) :: KIDIA, KFDIA, KLON, KLEV
 
 REAL(KIND=JPRB),INTENT(IN)    :: PTSPHY 
-REAL(KIND=JPRB),INTENT(IN)    :: pdz(klon ,klev), ptp1(klon ,klev), prelhum(klon ,klev)
+REAL(KIND=JPRB),INTENT(IN)    :: PDZ(KLON ,KLEV), PTP1(KLON ,KLEV), PRELHUM(KLON ,KLEV)
 
-REAL(KIND=JPRB),INTENT(INOUT) :: pso4g(klon ,klev)
+REAL(KIND=JPRB),INTENT(INOUT) :: PSO4G(KLON ,KLEV)
 
-REAL(KIND=JPRB),INTENT(OUT)   :: pa4delt(klon ,klev,naermod), panew(klon ,klev)
+REAL(KIND=JPRB),INTENT(OUT)   :: PA4DELT(KLON ,KLEV,NAERMOD), PANEW(KLON ,KLEV)
 
   ! Local variables:
 
-INTEGER(KIND=JPIM) :: jk,          jl
+INTEGER(KIND=JPIM) :: JK,          JL
 
-REAL(KIND=JPRB):: ztmst,       zqtmst,       zf1,          zeps
+REAL(KIND=JPRB):: ZTMST,       ZQTMST,       ZF1,          ZEPS
 
-REAL(KIND=JPRB):: znucrate(klon ,klev),  & ! nucleation rate [m-3 s-1] !@@@ Make consistent with Kulmala
+REAL(KIND=JPRB):: ZNUCRATE(KLON ,KLEV),  & ! nucleation rate [m-3 s-1] !@@@ Make consistent with Kulmala
   &               zso4g_new(klon ,klev), & ! new gas phase sulfate concentration [molec. cm-3]
   &               zalpha(klon ,klev),    & ! auxiliary coefficient for the analytical integration of Kulmala
   &               zbeta(klon ,klev),     & ! auxiliary coefficient for the analytical integration of Kulmala
@@ -151,21 +151,21 @@ IF (LHOOK) CALL DR_HOOK('M7_NUCK',0,ZHOOK_HANDLE)
 
   !--- 0) Initialisations: ------------------------------------------------------
   
-ztmst=PTSPHY
+ZTMST=PTSPHY
 
-zqtmst=1._JPRB/ztmst
+ZQTMST=1._JPRB/ZTMST
 
 !!zeps=EPSILON(1.0_JPRB)
 !zeps=TINY(1.0_JPRB)
-zeps=1.E-32_JPRB
+ZEPS=1.E-32_JPRB
 
   !--- 1) Calculate nucleation rate:
 
-  IF(nnucl==1) THEN
+  IF(NNUCL==1) THEN
  
 !-- nucleation rate from Vehkamaeki
 
-     CALL m7_nucl_ve &
+     CALL M7_NUCL_VE &
        &( KIDIA   , KFDIA  , KLON , KLEV, & ! ECMWF dimensions
        &  ptp1    , prelhum, pso4g      , & ! ECMWF temperature, relative humidity
        &  znucrate, zncrit                )  
@@ -175,23 +175,23 @@ zeps=1.E-32_JPRB
      !    N(t)   = N(0)   - znucrate   * zncrit * dt
      !    [cm-3] = [cm-3] - [cm-3 s-1] * [1]    * [s] 
 
-     DO jk=1, klev
-        DO jl=KIDIA,KFDIA
+     DO JK=1, KLEV
+        DO JL=KIDIA,KFDIA
 
-           zso4g_new(jl,jk)=pso4g(jl,jk)-(znucrate(jl,jk)*zncrit(jl,jk)*ztmst)
+           ZSO4G_NEW(JL,JK)=PSO4G(JL,JK)-(ZNUCRATE(JL,JK)*ZNCRIT(JL,JK)*ZTMST)
 
         ENDDO
      ENDDO
 
-  ELSEIF (nnucl==2) THEN
+  ELSEIF (NNUCL==2) THEN
 
-     zncrit(:,:)=critn
+     ZNCRIT(:,:)=CRITN
 
 !-- nucleation rate from Kulmala
-     CALL m7_nucl_ku &
+     CALL M7_NUCL_KU &
        &( KIDIA   , KFDIA , KLON   , KLEV, &
-       &  pso4g   , ptp1  , prelhum,       &
-       &  znucrate, zalpha, zbeta          )
+       &  PSO4G   , PTP1  , PRELHUM,       &
+       &  ZNUCRATE, ZALPHA, ZBETA          )
 
      !--- 2) Analytical integration of the nucleation rate (Eq. 19) ----------------
      !       over timestep ztmst assuming no new H2SO4(g) production:
@@ -202,14 +202,14 @@ zeps=1.E-32_JPRB
      !       [N_av(t0)**(1-beta) + critn*(1-beta)exp(alpha)*dt]**(1/(1-beta)
      !
 
-     DO jk=1, klev
-        DO jl=KIDIA,KFDIA
+     DO JK=1, KLEV
+        DO JL=KIDIA,KFDIA
 
-           IF (znucrate(jl,jk) > 1e-10_JPRB) THEN
-              zf1 = pso4g(jl,jk)**(1.0_JPRB-zbeta(jl,jk))-critn*EXP(zalpha(jl,jk))*(1.0_JPRB-zbeta(jl,jk))*ztmst
-              zso4g_new(jl,jk) = EXP(LOG(zf1)/(1.0_JPRB - zbeta(jl,jk)))
+           IF (ZNUCRATE(JL,JK) > 1E-10_JPRB) THEN
+              ZF1 = PSO4G(JL,JK)**(1.0_JPRB-ZBETA(JL,JK))-CRITN*EXP(ZALPHA(JL,JK))*(1.0_JPRB-ZBETA(JL,JK))*ZTMST
+              ZSO4G_NEW(JL,JK) = EXP(LOG(ZF1)/(1.0_JPRB - ZBETA(JL,JK)))
            ELSE
-              zso4g_new(jl,jk) = pso4g(jl,jk)
+              ZSO4G_NEW(JL,JK) = PSO4G(JL,JK)
            ENDIF
 
         ENDDO
@@ -219,29 +219,29 @@ zeps=1.E-32_JPRB
 
   !--- 3) Calculate changes in gas-phase and aerosol mass and aerosol numbers: --
 
-  DO jk=1, klev
-     DO jl=KIDIA,KFDIA
+  DO JK=1, KLEV
+     DO JL=KIDIA,KFDIA
 
-        IF( znucrate(jl,jk) > zeps  ) THEN
+        IF( ZNUCRATE(JL,JK) > ZEPS  ) THEN
 
   !--- 3.1) Security check:
 
-           zso4g_new(jl,jk) = MAX(zso4g_new(jl,jk), 0.0_JPRB)
-           zso4g_new(jl,jk) = MIN(zso4g_new(jl,jk), pso4g(jl,jk))
+           ZSO4G_NEW(JL,JK) = MAX(ZSO4G_NEW(JL,JK), 0.0_JPRB)
+           ZSO4G_NEW(JL,JK) = MIN(ZSO4G_NEW(JL,JK), PSO4G(JL,JK))
    
   !--- 3.2) Calculate mass of nucleated H2SO4 (equals the net 
   !         gas phase H2SO4 loss):
   ! 
-           pa4delt(jl,jk,1) = (pso4g(jl,jk)-zso4g_new(jl,jk))
+           PA4DELT(JL,JK,1) = (PSO4G(JL,JK)-ZSO4G_NEW(JL,JK))
   !
   !--- 3.3) Calculate the number of nucleated particles (nucleated mass 
   !         divided by the assumed mass of a critical cluster critn):
 
-           panew(jl,jk)=pa4delt(jl,jk,1)/zncrit(jl,jk)      
+           PANEW(JL,JK)=PA4DELT(JL,JK,1)/ZNCRIT(JL,JK)      
   !
   !--- 3.4) Calculate changes in gas phase H2SO4 due to nucleation:
   !
-           pso4g(jl,jk)=pso4g(jl,jk)-pa4delt(jl,jk,1)
+           PSO4G(JL,JK)=PSO4G(JL,JK)-PA4DELT(JL,JK,1)
 
   !--- 4) Vertically integrate mass of nucleated sulfate for diagnostics
   !       Convert [molec. cm-3] to [kg(S) m-2]:
@@ -256,4 +256,4 @@ zeps=1.E-32_JPRB
 
 !--------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('M7_NUCK',1,ZHOOK_HANDLE)
-END SUBROUTINE m7_nuck
+END SUBROUTINE M7_NUCK

@@ -29,16 +29,16 @@ SUBROUTINE PPOPEN(CDLFN)
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
-!        P.Marguinaud  28-May-2010 Use SUMPIOH to test wether current proc
-!                                  will be doing IO
+!      P.Marguinaud  28-May-2010 Use SUMPIOH to test wether current proc will be doing IO
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMMP0   , ONLY : MYPROC, NSTROUT, NOUTTYPE
+USE YOMMP0   , ONLY : MYPROC, NSTROUT, NOUTTYPE, NPROC
 USE YOMIO    , ONLY : NPPFILES, LPPTSF, NPPBUFL, NPPBUFH, &
  & NPPBUFS, NPPBUF2, NPPBUFA, CPPLFN, NPPOUTTYPE  
-USE YOMCT0   , ONLY : CNMEXP, NPROC
+USE YOMCT0   , ONLY : CNMEXP
 USE YOMLUN   , ONLY : NULOUT
 USE MPL_MODULE
 

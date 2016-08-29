@@ -1,4 +1,4 @@
-subroutine orthnorm (pvecs,klen,kvecs)
+SUBROUTINE ORTHNORM (PVECS,KLEN,KVECS)
 
 !-----------------------------------------------------------------------
 !   ORTHNORM - orthonormalize vectors
@@ -41,73 +41,73 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KVECS 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVECS(KLEN,KVECS) 
-REAL(KIND=JPRB) :: zsign(kvecs)
+REAL(KIND=JPRB) :: ZSIGN(KVECS)
 
-INTEGER(KIND=JPIM) :: jj, jk, jl
+INTEGER(KIND=JPIM) :: JJ, JK, JL
 
-REAL(KIND=JPRB) :: zdot, zuk
+REAL(KIND=JPRB) :: ZDOT, ZUK
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !--- calculate Householder vectors
 
 IF (LHOOK) CALL DR_HOOK('ORTHNORM',0,ZHOOK_HANDLE)
-do jk=1,kvecs
-  zdot = 0.0_JPRB
-  do jj=jk+1,klen
-    zdot = zdot + pvecs(jj,jk)*pvecs(jj,jk)
-  enddo
+DO JK=1,KVECS
+  ZDOT = 0.0_JPRB
+  DO JJ=JK+1,KLEN
+    ZDOT = ZDOT + PVECS(JJ,JK)*PVECS(JJ,JK)
+  ENDDO
 
-  if (pvecs(jk,jk) < 0.0_JPRB) then
-    zsign(jk) = 1.0_JPRB
-    pvecs(jk,jk) = pvecs(jk,jk)-sqrt(zdot + pvecs(jk,jk)*pvecs(jk,jk))
-  else
-    zsign(jk) = -1.0_JPRB
-    pvecs(jk,jk) = pvecs(jk,jk)+sqrt(zdot + pvecs(jk,jk)*pvecs(jk,jk))
-  endif
+  IF (PVECS(JK,JK) < 0.0_JPRB) THEN
+    ZSIGN(JK) = 1.0_JPRB
+    PVECS(JK,JK) = PVECS(JK,JK)-SQRT(ZDOT + PVECS(JK,JK)*PVECS(JK,JK))
+  ELSE
+    ZSIGN(JK) = -1.0_JPRB
+    PVECS(JK,JK) = PVECS(JK,JK)+SQRT(ZDOT + PVECS(JK,JK)*PVECS(JK,JK))
+  ENDIF
 
-  do jj=1,jk-1
-    pvecs(jj,jk) = 0.0_JPRB
-  enddo
+  DO JJ=1,JK-1
+    PVECS(JJ,JK) = 0.0_JPRB
+  ENDDO
 
-  zdot = zdot + pvecs(jk,jk)*pvecs(jk,jk)
+  ZDOT = ZDOT + PVECS(JK,JK)*PVECS(JK,JK)
 
-  do jj=jk,klen
-    pvecs(jj,jk) = pvecs(jj,jk)*sqrt(2.0_JPRB/zdot)
-  enddo
+  DO JJ=JK,KLEN
+    PVECS(JJ,JK) = PVECS(JJ,JK)*SQRT(2.0_JPRB/ZDOT)
+  ENDDO
 
-  do jj=jk+1,kvecs
-    zdot = 0.0_JPRB
-    do jl=jk,klen
-      zdot = zdot + pvecs(jl,jk)*pvecs(jl,jj)
-    enddo
-    do jl=jk,klen
-      pvecs(jl,jj) = pvecs(jl,jj) - zdot*pvecs(jl,jk)
-    enddo
-  enddo
-enddo
+  DO JJ=JK+1,KVECS
+    ZDOT = 0.0_JPRB
+    DO JL=JK,KLEN
+      ZDOT = ZDOT + PVECS(JL,JK)*PVECS(JL,JJ)
+    ENDDO
+    DO JL=JK,KLEN
+      PVECS(JL,JJ) = PVECS(JL,JJ) - ZDOT*PVECS(JL,JK)
+    ENDDO
+  ENDDO
+ENDDO
 
 !--- apply to the identity matrix
 
-do jk=kvecs,1,-1
-  do jl=jk+1,kvecs
-    zdot = 0.0_JPRB
-    do jj=jk,klen
-      zdot = zdot + pvecs(jj,jl)*pvecs(jj,jk)
-    enddo
+DO JK=KVECS,1,-1
+  DO JL=JK+1,KVECS
+    ZDOT = 0.0_JPRB
+    DO JJ=JK,KLEN
+      ZDOT = ZDOT + PVECS(JJ,JL)*PVECS(JJ,JK)
+    ENDDO
 
-    do jj=jk,klen
-      pvecs(jj,jl) = pvecs(jj,jl) - zdot*pvecs(jj,jk)
-    enddo
-  enddo
+    DO JJ=JK,KLEN
+      PVECS(JJ,JL) = PVECS(JJ,JL) - ZDOT*PVECS(JJ,JK)
+    ENDDO
+  ENDDO
 
-  zuk = -zsign(jk)*pvecs(jk,jk)
-  do jj=jk,klen
-    pvecs(jj,jk) = pvecs(jj,jk)*zuk
-  enddo
+  ZUK = -ZSIGN(JK)*PVECS(JK,JK)
+  DO JJ=JK,KLEN
+    PVECS(JJ,JK) = PVECS(JJ,JK)*ZUK
+  ENDDO
 
-  pvecs(jk,jk) = pvecs(jk,jk) + zsign(jk)
-enddo
+  PVECS(JK,JK) = PVECS(JK,JK) + ZSIGN(JK)
+ENDDO
 
 IF (LHOOK) CALL DR_HOOK('ORTHNORM',1,ZHOOK_HANDLE)
-end subroutine orthnorm
+END SUBROUTINE ORTHNORM
 

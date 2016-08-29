@@ -1,11 +1,5 @@
-subroutine mwave_wrapper (kdlen, klen, klev, &
- & presf5, presh5, ptf5, pgeopf5, &
- & pqf5, prfl5, psfl5, pcrfl5, pcsfl5, pfrc5, pclwf5, pciwf5, pccf5, &
- & pu10m5, pv10m5, pt2m5, pq2m5, pts5, pls5, pci5, porog5, &
- & presf, presh, ptf, pgeopf, &
- & pqf, prfl, psfl, pcrfl, pcsfl, pfrc, pclwf, pciwf, pccf, &
- & pu10m, pv10m, pt2m, pq2m, pts, &
- & ldtl, ldad, kset )    
+SUBROUTINE MWAVE_WRAPPER (ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, & 
+                        & YDGP5, YDVARBC, YDGP_TL, YDGP_AD, LDSCREEN, KSET )    
               
 ! Interface between hop/tl/ad and the mwave/ad/tl routines, necessary now that
 ! mwave is called in the observation operator and not directly in the
@@ -22,48 +16,37 @@ subroutine mwave_wrapper (kdlen, klen, klev, &
 ! MWAVE_WRAPPER is called from HOP/TL/AD
 
 ! A. Geer   Jan 2011  First version
+! P. Towers Jan 2014  Workaround for memory problems on Cray
+! A. Geer   Jun 2015  First use of GOM_PLUS, replacing a million arguments and global modules.
        
-use parkind1, only: jpim, jprb
-use yomhook,  only: lhook, dr_hook
+USE PARKIND1, ONLY: JPIM, JPRB
+USE YOMHOOK,  ONLY: LHOOK, DR_HOOK
 
-use yomct0,   only: lscreen
-use yommwave, only: mwave_rad_type, mwave_phys_type, ldmwave_test
-use parmwave, only: nmax_chan
+USE YOMMWAVE, ONLY: MWAVE_RAD_TYPE, MWAVE_PHYS_TYPE, LDMWAVE_TEST
+USE PARMWAVE, ONLY: NMAX_CHAN
+USE GOM_PLUS, ONLY: TYPE_GOM_PLUS, IH
+USE ODB_INTERFACE, ONLY: AVIEW
+USE VARBC_CLASS, ONLY : CLASS_VARBC
 
-implicit none
+IMPLICIT NONE
 
-integer (kind=jpim), intent(in) :: kdlen, klen, klev
+TYPE(AVIEW), INTENT(INOUT)      :: ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU 
+TYPE(TYPE_GOM_PLUS), INTENT(IN) :: YDGP5 ! model variables at observation locations
+TYPE(CLASS_VARBC), INTENT(IN) :: YDVARBC 
+TYPE(TYPE_GOM_PLUS), INTENT(IN), OPTIONAL :: YDGP_TL   ! model variables - TL 
+TYPE(TYPE_GOM_PLUS), INTENT(INOUT), OPTIONAL :: YDGP_AD   ! model variables - AD
+LOGICAL,  INTENT(IN), OPTIONAL :: LDSCREEN  ! Do one-off screening and other preparations 
+INTEGER (KIND=JPIM), INTENT(IN), OPTIONAL :: KSET
 
-real (kind=jprb), intent(in), dimension(kdlen,klev), target :: &
-  & presf5, pgeopf5
+LOGICAL :: LLSCREEN, LLTL, LLAD
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-real (kind=jprb), intent(in), dimension(kdlen,0:klev), target :: &
-  & presh5, ptf5, pqf5, prfl5, psfl5, pcrfl5, pcsfl5, pfrc5, pclwf5, pciwf5, pccf5
+INTEGER (KIND=JPIM)       :: JOBS
 
-real (kind=jprb), intent(in), dimension(kdlen), target :: &
-  & pu10m5, pv10m5, pt2m5, pq2m5, pts5, pls5, pci5, porog5
-
-real (kind=jprb), intent(inout), dimension(kdlen,klev), target, optional :: &
-  & presf, pgeopf, ptf, pqf, prfl, psfl, pcrfl, pcsfl, pfrc, pclwf, pciwf, pccf
-
-real (kind=jprb), intent(inout), dimension(kdlen,0:klev), target, optional :: &
-  & presh
-
-real (kind=jprb), intent(inout), dimension(kdlen), target, optional :: &
-  & pu10m, pv10m, pt2m, pq2m, pts
-
-logical, intent(in), optional :: ldtl, ldad
-integer (kind=jpim), intent(in), optional :: kset
-
-logical :: lltl, llad
-real(kind=jprb) :: zhook_handle
-
-integer (kind=jpim)       :: jobs
-
-type (mwave_rad_type)  :: yl_mwave_rad (klen)   
-type (mwave_phys_type) :: yl_mwave_phys_fw (klen)
-type (mwave_phys_type), allocatable :: yl_mwave_phys (:) 
-real (kind=jprb), dimension(klen), target :: zls, zci, zorog
+TYPE (MWAVE_RAD_TYPE)  :: YL_MWAVE_RAD (YDGP5%NDLEN)   
+TYPE (MWAVE_PHYS_TYPE) :: YL_MWAVE_PHYS_FW (YDGP5%NDLEN)
+TYPE (MWAVE_PHYS_TYPE) :: YL_MWAVE_PHYS (YDGP5%NDLEN) 
+REAL (KIND=JPRB), DIMENSION(YDGP5%NDLEN), TARGET :: ZLS, ZCI, ZOROG
   
 #include "mwave_get.intfb.h"
 #include "mwave_put.intfb.h"
@@ -76,121 +59,155 @@ real (kind=jprb), dimension(klen), target :: zls, zci, zorog
 #include "mwave_obsop_ad.intfb.h"
 #include "mwave_obsop_test.intfb.h"
 
-if (lhook) call dr_hook ('MWAVE_WRAPPER',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK ('MWAVE_WRAPPER',0,ZHOOK_HANDLE)
 
-zls   = 0.0_JPRB
-zci   = 0.0_JPRB
-zorog = 0.0_JPRB
+ZLS   = 0.0_JPRB
+ZCI   = 0.0_JPRB
+ZOROG = 0.0_JPRB
 
-! Decide if TL or AD behaviour 
-lltl = present(ldtl) 
-llad = present(ldad) .and. present(kset) 
+! Decide if alternative behaviour required: TL or AD or screening 
+LLTL=.FALSE.
+IF(PRESENT(YDGP_TL)) LLTL=.TRUE. 
+LLAD=.FALSE.
+IF(PRESENT(YDGP_AD) .AND. PRESENT(KSET)) LLAD=.TRUE. 
+LLSCREEN=.FALSE.
+IF(PRESENT(LDSCREEN)) LLSCREEN = LDSCREEN
+
 
 ! Get observational data from ODB
-if(lscreen) then
-  call mwave_get(klen, yl_mwave_rad)
-elseif(llad) then
-  call mwave_get_ad(klen, yl_mwave_rad)
-else 
+IF(LLSCREEN) THEN
+  CALL MWAVE_GET(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, & 
+               & YDGP5%NDLEN, YL_MWAVE_RAD)
+ELSEIF(LLAD) THEN
+  CALL MWAVE_GET_AD(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, & 
+                  & YDGP5%NDLEN, YL_MWAVE_RAD)
+ELSE 
   ! For both tl and non-screen forward
-  call mwave_get_tl(klen, yl_mwave_rad) 
-endif
-
-if( lltl .or. llad) allocate(yl_mwave_phys(klen))
+  CALL MWAVE_GET_TL(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, & 
+                  & YDGP5%NDLEN, YL_MWAVE_RAD) 
+ENDIF
 
 ! Prepare input arrays
-do jobs = 1, klen
+DO JOBS = 1, YDGP5%NDLEN
 
   ! See yommmwave.F90 for units:
-  yl_mwave_phys_fw (jobs) % p   => presf5  (jobs,1:klev) 
-  yl_mwave_phys_fw (jobs) % ph  => presh5  (jobs,0:klev)
-  yl_mwave_phys_fw (jobs) % t   => ptf5    (jobs,1:klev)
-  yl_mwave_phys_fw (jobs) % z   => pgeopf5 (jobs,1:klev)  
-  yl_mwave_phys_fw (jobs) % q   => pqf5    (jobs,1:klev)
-  yl_mwave_phys_fw (jobs) % rfl => prfl5   (jobs,1:klev)
-  yl_mwave_phys_fw (jobs) % sfl => psfl5   (jobs,1:klev)
-  yl_mwave_phys_fw (jobs) % crfl=> pcrfl5  (jobs,1:klev)
-  yl_mwave_phys_fw (jobs) % csfl=> pcsfl5  (jobs,1:klev)
-  yl_mwave_phys_fw (jobs) % pfrc=> pfrc5   (jobs,1:klev)
-  yl_mwave_phys_fw (jobs) % cwc => pclwf5  (jobs,1:klev)
-  yl_mwave_phys_fw (jobs) % cic => pciwf5  (jobs,1:klev)
-  yl_mwave_phys_fw (jobs) % cc  => pccf5   (jobs,1:klev)
+  YL_MWAVE_PHYS_FW (JOBS) % P   => YDGP5%PRESF (JOBS,1:YDGP5%NFLEVG,IH) 
+  YL_MWAVE_PHYS_FW (JOBS) % PH  => YDGP5%PRESH (JOBS,0:YDGP5%NFLEVG,IH)
+  YL_MWAVE_PHYS_FW (JOBS) % T   => YDGP5%TF    (JOBS,1:YDGP5%NFLEVG,IH)
+  YL_MWAVE_PHYS_FW (JOBS) % Z   => YDGP5%GEOPF (JOBS,1:YDGP5%NFLEVG,IH)  
+  YL_MWAVE_PHYS_FW (JOBS) % Q   => YDGP5%QF    (JOBS,1:YDGP5%NFLEVG,IH)
+  YL_MWAVE_PHYS_FW (JOBS) % RFL => YDGP5%RFL   (JOBS,1:YDGP5%NFLEVG,IH)
+  YL_MWAVE_PHYS_FW (JOBS) % SFL => YDGP5%SFL   (JOBS,1:YDGP5%NFLEVG,IH)
+  YL_MWAVE_PHYS_FW (JOBS) % CRFL=> YDGP5%CRFL  (JOBS,1:YDGP5%NFLEVG,IH)
+  YL_MWAVE_PHYS_FW (JOBS) % CSFL=> YDGP5%CSFL  (JOBS,1:YDGP5%NFLEVG,IH)
+  YL_MWAVE_PHYS_FW (JOBS) % PFRC=> YDGP5%PFRC  (JOBS,1:YDGP5%NFLEVG,IH)
+  YL_MWAVE_PHYS_FW (JOBS) % CWC => YDGP5%CLWD  (JOBS,1:YDGP5%NFLEVG,IH)
+  YL_MWAVE_PHYS_FW (JOBS) % CIC => YDGP5%CIWD  (JOBS,1:YDGP5%NFLEVG,IH)
+  YL_MWAVE_PHYS_FW (JOBS) % CC  => YDGP5%CCD   (JOBS,1:YDGP5%NFLEVG,IH)
 
-  yl_mwave_phys_fw (jobs) % u10  => pu10m5 (jobs) 
-  yl_mwave_phys_fw (jobs) % v10  => pv10m5 (jobs)
-  yl_mwave_phys_fw (jobs) % t2m  => pt2m5  (jobs)
-  yl_mwave_phys_fw (jobs) % q2m  => pq2m5  (jobs)
-  yl_mwave_phys_fw (jobs) % tsk  => pts5   (jobs)
-  yl_mwave_phys_fw (jobs) % lsm  => pls5   (jobs)
-  yl_mwave_phys_fw (jobs) % sim  => pci5   (jobs)
-  yl_mwave_phys_fw (jobs) % orog => porog5 (jobs) 
+  YL_MWAVE_PHYS_FW (JOBS) % U10  => YDGP5%UF   (JOBS,YDGP5%NFLEVG,IH) 
+  YL_MWAVE_PHYS_FW (JOBS) % V10  => YDGP5%VF   (JOBS,YDGP5%NFLEVG,IH)
+  YL_MWAVE_PHYS_FW (JOBS) % T2M  => YDGP5%TF   (JOBS,YDGP5%NFLEVG,IH)
+  YL_MWAVE_PHYS_FW (JOBS) % Q2M  => YDGP5%QF   (JOBS,YDGP5%NFLEVG,IH)
+  YL_MWAVE_PHYS_FW (JOBS) % TSK  => YDGP5%TS   (JOBS,IH)
+  YL_MWAVE_PHYS_FW (JOBS) % LSM  => YDGP5%LS   (JOBS,IH)
+  YL_MWAVE_PHYS_FW (JOBS) % SIM  => YDGP5%CI   (JOBS,IH)
+  YL_MWAVE_PHYS_FW (JOBS) % OROG => YDGP5%OROG (JOBS,IH) 
 
-  if (lltl .or. llad) then
+  IF (LLTL) THEN
 
-    yl_mwave_phys (jobs) % p   => presf  (jobs,1:klev) 
-    yl_mwave_phys (jobs) % ph  => presh  (jobs,0:klev)
-    yl_mwave_phys (jobs) % t   => ptf    (jobs,1:klev)
-    yl_mwave_phys (jobs) % z   => pgeopf (jobs,1:klev)  
-    yl_mwave_phys (jobs) % q   => pqf    (jobs,1:klev)
-    yl_mwave_phys (jobs) % rfl => prfl   (jobs,1:klev)
-    yl_mwave_phys (jobs) % sfl => psfl   (jobs,1:klev)
-    yl_mwave_phys (jobs) % crfl=> pcrfl  (jobs,1:klev)
-    yl_mwave_phys (jobs) % csfl=> pcsfl  (jobs,1:klev)
-    yl_mwave_phys (jobs) % pfrc=> pfrc   (jobs,1:klev)
-    yl_mwave_phys (jobs) % cwc => pclwf  (jobs,1:klev)
-    yl_mwave_phys (jobs) % cic => pciwf  (jobs,1:klev)
-    yl_mwave_phys (jobs) % cc  => pccf   (jobs,1:klev)
+    YL_MWAVE_PHYS (JOBS) % P   => YDGP_TL%PRESF (JOBS,1:YDGP5%NFLEVG,IH) 
+    YL_MWAVE_PHYS (JOBS) % PH  => YDGP_TL%PRESH (JOBS,0:YDGP5%NFLEVG,IH)
+    YL_MWAVE_PHYS (JOBS) % T   => YDGP_TL%TF    (JOBS,1:YDGP5%NFLEVG,IH)
+    YL_MWAVE_PHYS (JOBS) % Z   => YDGP_TL%GEOPF (JOBS,1:YDGP5%NFLEVG,IH)  
+    YL_MWAVE_PHYS (JOBS) % Q   => YDGP_TL%QF    (JOBS,1:YDGP5%NFLEVG,IH)
+    YL_MWAVE_PHYS (JOBS) % RFL => YDGP_TL%RFL   (JOBS,1:YDGP5%NFLEVG,IH)
+    YL_MWAVE_PHYS (JOBS) % SFL => YDGP_TL%SFL   (JOBS,1:YDGP5%NFLEVG,IH)
+    YL_MWAVE_PHYS (JOBS) % CRFL=> YDGP_TL%CRFL  (JOBS,1:YDGP5%NFLEVG,IH)
+    YL_MWAVE_PHYS (JOBS) % CSFL=> YDGP_TL%CSFL  (JOBS,1:YDGP5%NFLEVG,IH)
+    YL_MWAVE_PHYS (JOBS) % PFRC=> YDGP_TL%PFRC  (JOBS,1:YDGP5%NFLEVG,IH)
+    YL_MWAVE_PHYS (JOBS) % CWC => YDGP_TL%CLWD  (JOBS,1:YDGP5%NFLEVG,IH)
+    YL_MWAVE_PHYS (JOBS) % CIC => YDGP_TL%CIWD  (JOBS,1:YDGP5%NFLEVG,IH)
+    YL_MWAVE_PHYS (JOBS) % CC  => YDGP_TL%CCD   (JOBS,1:YDGP5%NFLEVG,IH)
 
-    yl_mwave_phys (jobs) % u10  => pu10m (jobs) 
-    yl_mwave_phys (jobs) % v10  => pv10m (jobs)
-    yl_mwave_phys (jobs) % t2m  => pt2m  (jobs)
-    yl_mwave_phys (jobs) % q2m  => pq2m  (jobs)
-    yl_mwave_phys (jobs) % tsk  => pts   (jobs)
-    yl_mwave_phys (jobs) % lsm  => zls   (jobs)
-    yl_mwave_phys (jobs) % sim  => zci   (jobs)
-    yl_mwave_phys (jobs) % orog => zorog (jobs)
+    YL_MWAVE_PHYS (JOBS) % U10  => YDGP_TL%UF   (JOBS,YDGP5%NFLEVG,IH) 
+    YL_MWAVE_PHYS (JOBS) % V10  => YDGP_TL%VF   (JOBS,YDGP5%NFLEVG,IH)
+    YL_MWAVE_PHYS (JOBS) % T2M  => YDGP_TL%TF   (JOBS,YDGP5%NFLEVG,IH)
+    YL_MWAVE_PHYS (JOBS) % Q2M  => YDGP_TL%QF   (JOBS,YDGP5%NFLEVG,IH)
+    YL_MWAVE_PHYS (JOBS) % TSK  => YDGP_TL%TS   (JOBS,IH)
+    YL_MWAVE_PHYS (JOBS) % LSM  => YDGP_TL%LS   (JOBS,IH)
+    YL_MWAVE_PHYS (JOBS) % SIM  => YDGP_TL%CI   (JOBS,IH)
+    YL_MWAVE_PHYS (JOBS) % OROG => YDGP_TL%OROG (JOBS,IH)
 
-  endif  
+  ELSEIF (LLAD) THEN
 
-enddo
+    YL_MWAVE_PHYS (JOBS) % P   => YDGP_AD%PRESF (JOBS,1:YDGP5%NFLEVG,IH) 
+    YL_MWAVE_PHYS (JOBS) % PH  => YDGP_AD%PRESH (JOBS,0:YDGP5%NFLEVG,IH)
+    YL_MWAVE_PHYS (JOBS) % T   => YDGP_AD%TF    (JOBS,1:YDGP5%NFLEVG,IH)
+    YL_MWAVE_PHYS (JOBS) % Z   => YDGP_AD%GEOPF (JOBS,1:YDGP5%NFLEVG,IH)  
+    YL_MWAVE_PHYS (JOBS) % Q   => YDGP_AD%QF    (JOBS,1:YDGP5%NFLEVG,IH)
+    YL_MWAVE_PHYS (JOBS) % RFL => YDGP_AD%RFL   (JOBS,1:YDGP5%NFLEVG,IH)
+    YL_MWAVE_PHYS (JOBS) % SFL => YDGP_AD%SFL   (JOBS,1:YDGP5%NFLEVG,IH)
+    YL_MWAVE_PHYS (JOBS) % CRFL=> YDGP_AD%CRFL  (JOBS,1:YDGP5%NFLEVG,IH)
+    YL_MWAVE_PHYS (JOBS) % CSFL=> YDGP_AD%CSFL  (JOBS,1:YDGP5%NFLEVG,IH)
+    YL_MWAVE_PHYS (JOBS) % PFRC=> YDGP_AD%PFRC  (JOBS,1:YDGP5%NFLEVG,IH)
+    YL_MWAVE_PHYS (JOBS) % CWC => YDGP_AD%CLWD  (JOBS,1:YDGP5%NFLEVG,IH)
+    YL_MWAVE_PHYS (JOBS) % CIC => YDGP_AD%CIWD  (JOBS,1:YDGP5%NFLEVG,IH)
+    YL_MWAVE_PHYS (JOBS) % CC  => YDGP_AD%CCD   (JOBS,1:YDGP5%NFLEVG,IH)
+
+    YL_MWAVE_PHYS (JOBS) % U10  => YDGP_AD%UF   (JOBS,YDGP5%NFLEVG,IH) 
+    YL_MWAVE_PHYS (JOBS) % V10  => YDGP_AD%VF   (JOBS,YDGP5%NFLEVG,IH)
+    YL_MWAVE_PHYS (JOBS) % T2M  => YDGP_AD%TF   (JOBS,YDGP5%NFLEVG,IH)
+    YL_MWAVE_PHYS (JOBS) % Q2M  => YDGP_AD%QF   (JOBS,YDGP5%NFLEVG,IH)
+    YL_MWAVE_PHYS (JOBS) % TSK  => YDGP_AD%TS   (JOBS,IH)
+    YL_MWAVE_PHYS (JOBS) % LSM  => YDGP_AD%LS   (JOBS,IH)
+    YL_MWAVE_PHYS (JOBS) % SIM  => YDGP_AD%CI   (JOBS,IH)
+    YL_MWAVE_PHYS (JOBS) % OROG => YDGP_AD%OROG (JOBS,IH)
+
+  ENDIF  
+
+ENDDO
 
 ! Call observation operators
-if (lscreen) then
+IF ( (.NOT. LLTL) .AND. (.NOT. LLAD) ) THEN
 
-  ! Screening incl. forward operator
-  call mwave_screen (klen, klev, nmax_chan, yl_mwave_phys_fw, yl_mwave_rad)
-
-elseif ( (.not. lltl) .and. (.not. llad) ) then
+  IF (LLSCREEN) CALL MWAVE_SCREEN (ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, & 
+    & YDGP5%NDLEN, YDGP5%NFLEVG, NMAX_CHAN, YL_MWAVE_PHYS_FW, YL_MWAVE_RAD, &
+    & YDGP5, YDVARBC)
 
   ! Basic forward operator for updates
-  call mwave_obsop  (klen, klev, nmax_chan, yl_mwave_phys_fw, yl_mwave_rad)
+  CALL MWAVE_OBSOP  (ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, YDGP5%NDLEN, &
+    & YDGP5%NFLEVG, NMAX_CHAN, YL_MWAVE_PHYS_FW, YL_MWAVE_RAD, YDGP5, YDVARBC)
 
-elseif (lltl) then
+ELSEIF (LLTL) THEN
 
   ! Tangent linear
-  call mwave_obsop_tl (klen, klev, nmax_chan, yl_mwave_phys_fw, yl_mwave_phys, yl_mwave_rad)     
-  if (ldmwave_test) then
-    call mwave_obsop_test (klen, klev, nmax_chan, yl_mwave_phys_fw, yl_mwave_phys, yl_mwave_rad)   
-  endif
+  CALL MWAVE_OBSOP_TL (ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, YDGP5%NDLEN, &
+    & YDGP5%NFLEVG, NMAX_CHAN, YL_MWAVE_PHYS_FW, YL_MWAVE_PHYS, YL_MWAVE_RAD)     
 
-elseif (llad) then
+  IF (LDMWAVE_TEST) THEN
+    CALL MWAVE_OBSOP_TEST (ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, YDGP5%NDLEN, &
+      & YDGP5%NFLEVG, NMAX_CHAN, YL_MWAVE_PHYS_FW, YL_MWAVE_PHYS, YL_MWAVE_RAD, &
+      & YDGP5, YDVARBC)   
+  ENDIF
+
+ELSEIF (LLAD) THEN
 
   ! Adjoint  
-  call mwave_obsop_ad (klen, klev, nmax_chan, kset, yl_mwave_phys_fw, yl_mwave_phys, yl_mwave_rad)
+  CALL MWAVE_OBSOP_AD (ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, YDGP5%NDLEN, &
+    & YDGP5%NFLEVG, NMAX_CHAN, KSET, YL_MWAVE_PHYS_FW, YL_MWAVE_PHYS, YL_MWAVE_RAD)
 
-endif
-
-if( lltl .or. llad) deallocate(yl_mwave_phys)
+ENDIF
 
 ! Store observation-related information to odb
-if ( (.not. lltl) .and. (.not. llad) ) then
-  call mwave_put(klen, yl_mwave_rad)
-elseif (lltl) then
-  call mwave_put_tl(klen, yl_mwave_rad)
-elseif (llad) then
+IF ( (.NOT. LLTL) .AND. (.NOT. LLAD) ) THEN
+  CALL MWAVE_PUT(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU,YDGP5%NDLEN,YL_MWAVE_RAD)
+ELSEIF (LLTL) THEN
+  CALL MWAVE_PUT_TL(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU,YDGP5%NDLEN,YL_MWAVE_RAD)
+ELSEIF (LLAD) THEN
   ! adjoint - do nothing 
-endif
+ENDIF
 
-if (lhook) call dr_hook ('MWAVE_WRAPPER',1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK ('MWAVE_WRAPPER',1,ZHOOK_HANDLE)
 
-end subroutine mwave_wrapper
+END SUBROUTINE MWAVE_WRAPPER

@@ -141,12 +141,9 @@ USE YOMCST   , ONLY : RPI      ,RG       ,RD       ,RV       ,&
  & RCS      ,RLVTT    ,RLSTT   ,RTT     ,RALPW     ,RBETW    ,&
  & RGAMW    ,RALPS    ,RBETS   ,RGAMS   ,RALPD     ,RBETD    ,&
  & RGAMD
-USE YOMPHY   , ONLY : LNEIGE   ,LSNV     ,LSOLV    ,LFGEL    ,&
- & LZ0HSREL
-USE YOMPHY0  , ONLY : VKARMN, GCISMIN,&
- &  VZIUSTAR0,C3TKEFREE
-USE YOMPHY1  , ONLY : ALRCN1   ,ALRCN2   ,GCONV    ,&
- & RD1      ,WCRIN    ,WSMX     ,RZHZ0M  
+USE YOMPHY   , ONLY : YRPHY
+USE YOMPHY0  , ONLY : YRPHY0
+USE YOMPHY1  , ONLY : YRPHY1
 USE YOMCLI   , ONLY : STHER    ,SZZ0D
 
 !-----------------------------------------------------------------------
@@ -219,6 +216,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACTKEZOT',0,ZHOOK_HANDLE)
+ASSOCIATE(GCISMIN=>YRPHY0%GCISMIN, VKARMN=>YRPHY0%VKARMN, &
+ & C3TKEFREE=>YRPHY0%C3TKEFREE, VZIUSTAR0=>YRPHY0%VZIUSTAR0, &
+ & RD1=>YRPHY1%RD1, WSMX=>YRPHY1%WSMX, ALRCN2=>YRPHY1%ALRCN2, &
+ & ALRCN1=>YRPHY1%ALRCN1, WCRIN=>YRPHY1%WCRIN, GCONV=>YRPHY1%GCONV, &
+ & RZHZ0M=>YRPHY1%RZHZ0M, &
+ & LSOLV=>YRPHY%LSOLV, LNEIGE=>YRPHY%LNEIGE, LSNV=>YRPHY%LSNV, &
+ & LZ0HSREL=>YRPHY%LZ0HSREL, LFGEL=>YRPHY%LFGEL)
 !-----------------------------------------------------------------------
 !*
 !     ------------------------------------------------------------------
@@ -457,5 +461,6 @@ ENDDO
 
 #undef FZH
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACTKEZOT',1,ZHOOK_HANDLE)
 END SUBROUTINE ACTKEZOT

@@ -1,5 +1,6 @@
 !
-  SUBROUTINE rttov_fastem5_tl( Frequency   ,   &  ! Input
+  SUBROUTINE rttov_fastem5_tl(fastem_version,  &  ! Input
+                              Frequency   ,    &  ! Input
                               Zenith_Angle,    &  ! Input
                               Temperature ,    &  ! Input
                               Salinity    ,    &  ! Input
@@ -13,8 +14,10 @@
                               Reflectivity_tl, &  ! Output
                               Transmittance,   &  ! Input, may not be used
                               Rel_Azimuth,     &  ! Input, may not be used
+                              lrevised_azimuth,&  ! Input
                               Transmittance_tl,&  ! Input, may not be used
-                              Rel_Azimuth_tl )    ! Input, may not be used
+                              Rel_Azimuth_tl )   ! Input, may not be used
+                           
 
   ! Description:
   ! Tangent-linear of rttov_fastem5
@@ -44,6 +47,7 @@
   ! Version   Date     Comment
   ! -------   ----     -------
   !  1.0       27/08/2009  New F90 code (Q. Liu)
+  !  1.1       10-Feb-2014 Revised wind azimuth dependence (M. Kazumori)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -54,13 +58,17 @@
   ! Modules used:
   !
   ! Imported Parameters:
+!INTF_OFF
     USE mod_rttov_fastem5_coef, ONLY : FresnelVariables_type, PermittivityVariables_type,&
-        fp, ZERO, POINT_5, ONE, TWO, THREE,PI,DEGREES_TO_RADIANS,transmittance_limit_lower,&
-        transmittance_limit_upper, e0, min_f, max_f, min_wind, max_wind, A_COEF, Lcoef,&
-        Scoef, t_c, b_coef, FR_COEFF,x,y, Large_Scale_Correction_LUT,&
-        Large_Scale_Correction_LUT_TL,FASTEM5_LUT
+        ZERO, POINT_5, ONE, TWO, THREE,PI,DEGREES_TO_RADIANS,transmittance_limit_lower,&
+        transmittance_limit_upper, e0_4, e0_5, min_f, max_f, min_wind, max_wind, A_COEF, Lcoef4, Lcoef5,&
+        Scoef, t_c4, t_c5, b_coef, FR_COEFF,x,y, coef_mk_azi
+!INTF_ON
+    USE mod_rttov_fastem5_coef, ONLY: fp
+    USE parkind1, ONLY : jpim
     IMPLICIT NONE
     ! Arguments
+    INTEGER(jpim),   INTENT(IN)     :: fastem_version
     REAL(fp),        INTENT(IN)     :: Frequency
     REAL(fp),        INTENT(IN)     :: Zenith_Angle
     REAL(fp),        INTENT(IN)     :: Temperature
@@ -76,11 +84,13 @@
     REAL(fp),        INTENT(INOUT)    :: Emissivity_tl(4), Reflectivity_tl(4)
     REAL(fp), OPTIONAL, INTENT(IN)  :: Transmittance_tl
     REAL(fp), OPTIONAL, INTENT(IN)  :: Rel_Azimuth_tl
+    logical, INTENT(IN)   :: lrevised_azimuth
 
 !INTF_END
 
   !local variable
 
+    REAL(fp) :: e0
     REAL(fp) :: cos_z, Foam_Cover
     REAL(fp) :: scor, small_corr, Azimuth_Emi(4),RV_Fresnel,RH_Fresnel
     REAL(fp) :: Ev,Eh,RvL,RhL,RvS,RhS
@@ -111,6 +121,8 @@
     REAL(fp) :: Fv, Fh, Foam_ref
     ! Local variables for azimuth angle
     REAL(fp) :: ac, sc, fre_c, phi, wind10
+    ! Local arrays to hold FASTEM-4/5 coefs
+    REAL(fp) :: Lcoef(size(Lcoef5)), t_c(size(t_c5))
 
 ! TL internal variables
     REAL(fp) :: sigma_TL
@@ -131,6 +143,36 @@
     REAL(fp) :: Ev_tl,Eh_tl,RvL_tl,RhL_tl,RvS_tl,RhS_tl
     REAL(fp) :: variance_tl,varm_tl,opdpsfc_tl,zx_tl(9),zrough_v_tl,zrough_h_tl
     REAL(fp) :: ac_tl, sc_tl, wind10_tl, phi_tl
+
+    INTEGER  :: ifreq,ipol
+    REAL(fp) :: azimuth_component(2,6) ! pol,  freq
+    REAL(fp) :: azimuth_component_tl(2,6)
+    REAL(fp),parameter :: xs11=2
+    REAL(fp),parameter :: xs12=2
+    REAL(fp),parameter :: xs21=1
+    REAL(fp),parameter :: xs22=4
+    REAL(fp),parameter :: theta_ref=55.2d0
+    REAL(fp) :: theta
+
+    REAL(fp),dimension(6) :: A1v,A1h,A2v,A2h
+    REAL(fp),dimension(6) :: A1s1,A1s2,A2s1,A2s2
+    REAL(fp),dimension(6) :: A2s2_theta0, A1s1_theta,A2s1_theta,A1s2_theta,A2s2_theta
+    REAL(fp),dimension(6) :: A1v_theta, A1h_theta,A2v_theta,A2h_theta
+    REAL(fp),dimension(6) :: A1v_tl,A1h_tl,A2v_tl,A2h_tl
+    REAL(fp),dimension(6) :: A1s1_tl,A1s2_tl,A2s1_tl,A2s2_tl
+    REAL(fp),dimension(6) :: A2s2_theta0_tl, A1s1_theta_tl,A2s1_theta_tl,A1s2_theta_tl,A2s2_theta_tl
+    REAL(fp),dimension(6) :: A1v_theta_tl, A1h_theta_tl,A2v_theta_tl,A2h_theta_tl
+    REAL(fp) :: fratio
+
+    IF (fastem_version == 4) THEN
+      e0 = e0_4
+      Lcoef = Lcoef4
+      t_c = t_c4
+    ELSE
+      e0 = e0_5
+      Lcoef = Lcoef5
+      t_c = t_c5
+    ENDIF
 
     cos_z = cos( Zenith_Angle*DEGREES_TO_RADIANS )
 
@@ -315,33 +357,27 @@
       zc(j) = Lcoef(j*3-2) + Lcoef(j*3-1)*frequency + Lcoef(j*3)*frequency**2
     END DO
 
-    ! using LUT to replace regression equations
-    IF( FASTEM5_LUT ) THEN
-      CALL Large_Scale_Correction_LUT( Wind_Speed, Temperature, Zenith_Angle, Frequency, &
-                                 RvL, RhL )
-      CALL Large_Scale_Correction_LUT_TL( Wind_Speed, Temperature, Zenith_Angle,  &
-             Frequency, Wind_Speed_TL, Temperature_TL, RvL_tl, RhL_tl )
+    RvL = zc(1) + zc(2)*seczen + zc(3)*seczen**2 + zc(4)*Wind_Speed &
+      + zc(5)*Wind_Speed**2 + zc(6)*Wind_Speed*seczen
+    RhL = zc(7) + zc(8)*seczen + zc(9)*seczen**2 + zc(10)*Wind_Speed &
+      + zc(11)*Wind_Speed**2 + zc(12)*Wind_Speed*seczen 
+      
+    RvL_tl = zc(4)*Wind_Speed_tl &
+      + TWO*zc(5)*Wind_Speed*Wind_Speed_tl + zc(6)*Wind_Speed_tl*seczen
+
+    RhL_tl = zc(10)*Wind_Speed_tl &
+      + TWO*zc(11)*Wind_Speed*Wind_Speed_tl + zc(12)*Wind_Speed_tl*seczen     
+
+    ! change foam coverage back to FASTEM1,2,3 for FASTEM5
+    IF (fastem_version == 4) THEN
+      ! Compute foam coverage after Tang, 1974
+      Foam_Cover = 7.75E-06_fp * Wind_Speed ** 3.231_fp
+      Foam_Cover_tl = 3.231_fp*7.75E-06_fp *Wind_Speed**(3.231_fp-ONE)*Wind_Speed_tl
     ELSE
-      RvL = zc(1) + zc(2)*seczen + zc(3)*seczen**2 + zc(4)*Wind_Speed &
-       + zc(5)*Wind_Speed**2 + zc(6)*Wind_Speed*seczen
-      RhL = zc(7) + zc(8)*seczen + zc(9)*seczen**2 + zc(10)*Wind_Speed &
-       + zc(11)*Wind_Speed**2 + zc(12)*Wind_Speed*seczen 
-       
-      RvL_tl = zc(4)*Wind_Speed_tl &
-       + TWO*zc(5)*Wind_Speed*Wind_Speed_tl + zc(6)*Wind_Speed_tl*seczen
-
-      RhL_tl = zc(10)*Wind_Speed_tl &
-       + TWO*zc(11)*Wind_Speed*Wind_Speed_tl + zc(12)*Wind_Speed_tl*seczen     
+      ! Monahan et al., 1986 without surface stability term
+      Foam_Cover = 1.95E-05_fp * Wind_Speed ** 2.55_fp
+      Foam_Cover_tl = 2.55_fp*1.95E-05_fp *Wind_Speed**(2.55_fp-ONE)*Wind_Speed_tl
     END IF
-
-    ! change foam coverage back to FASTEM1,2,3
-    ! Compute foam coverage after Tang, 1974
-!    Foam_Cover = 7.75E-06_fp * Wind_Speed ** 3.231_fp
-!    Foam_Cover_tl = 3.231_fp*7.75E-06_fp *Wind_Speed**(3.231_fp-ONE)*Wind_Speed_tl
-    ! Monahan et al., 1986 without surface stability term
-    Foam_Cover = 1.95E-05_fp * Wind_Speed ** 2.55_fp
-    Foam_Cover_tl = 2.55_fp*1.95E-05_fp *Wind_Speed**(2.55_fp-ONE)*Wind_Speed_tl
-
 
   ! The foam vertical and horizontal reflectanc codes, adopted from Masahiro Kazumori, JMA
   ! ----------------------------------
@@ -451,7 +487,185 @@
   ! --------------------------------
     Azimuth_Emi = ZERO
     Azimuth_Emi_tl = ZERO
+    if(lrevised_azimuth)then
+    azimuth_component = ZERO
+    azimuth_component_tl = ZERO
+    endif
+
     IF( abs(Rel_Azimuth) <= 360.0_fp ) THEN
+    if(lrevised_azimuth)then ! M.Kazumori azimuth model function
+
+      phi = Rel_Azimuth * DEGREES_TO_RADIANS
+      phi_tl = Rel_Azimuth_tl * DEGREES_TO_RADIANS
+      wind10 = Wind_Speed
+      wind10_tl = Wind_Speed_tl
+      theta = Zenith_Angle
+
+! freq.
+      DO ifreq = 1,6
+        IF(wind10>18.0_fp)THEN
+          ipol=1
+          A1v(ifreq) = coef_mk_azi(1,ifreq,ipol) * ( exp(-coef_mk_azi(5,ifreq,ipol) * 18.0_fp * 18.0_fp ) - ONE ) * &
+                     & ( coef_mk_azi(2,ifreq,ipol) * 18.0_fp + coef_mk_azi(3,ifreq,ipol) * 18.0_fp * 18.0_fp + &
+                     & coef_mk_azi(4,ifreq,ipol) * 18.0_fp * 18.0_fp * 18.0_fp )
+          A1v_tl(ifreq) = ZERO
+
+          A2v(ifreq) = coef_mk_azi(6,ifreq,ipol) * 18.0_fp
+          A2v_tl(ifreq) =  ZERO
+
+          ipol=2
+          A1h(ifreq) = coef_mk_azi(1,ifreq,ipol) * 18.0_fp
+          A1h_tl(ifreq) = ZERO
+          A2h(ifreq) = coef_mk_azi(2,ifreq,ipol) * ( exp(-coef_mk_azi(6,ifreq,ipol) * 18.0_fp * 18.0_fp ) - ONE ) * &
+                     & ( coef_mk_azi(3,ifreq,ipol) * 18.0_fp + coef_mk_azi(4,ifreq,ipol) * 18.0_fp * 18.0_fp + &
+                     & coef_mk_azi(5,ifreq,ipol) * 18.0_fp * 18.0_fp * 18.0_fp )
+          A2h_tl(ifreq) = ZERO
+        ELSE
+          ipol=1
+          A1v(ifreq) = coef_mk_azi(1,ifreq,ipol) * ( exp(-coef_mk_azi(5,ifreq,ipol) * wind10 * wind10 ) - ONE ) * &
+                     & ( coef_mk_azi(2,ifreq,ipol) * wind10 + coef_mk_azi(3,ifreq,ipol) * wind10 * wind10 + &
+                     & coef_mk_azi(4,ifreq,ipol) * wind10 * wind10 * wind10 )
+          A1v_tl(ifreq) = coef_mk_azi(1,ifreq,ipol)*( -TWO*wind10*coef_mk_azi(5,ifreq,ipol)* &
+                        & ( exp(-coef_mk_azi(5,ifreq,ipol) * wind10 * wind10 ) )*wind10_tl * &
+                        & ( coef_mk_azi(2,ifreq,ipol) * wind10 + coef_mk_azi(3,ifreq,ipol) * wind10 * &
+                        & wind10 + coef_mk_azi(4,ifreq,ipol) * wind10 * wind10 * wind10 ) + &
+                        & ( exp(-coef_mk_azi(5,ifreq,ipol) * wind10 * wind10 ) - ONE ) * &
+                        & ( coef_mk_azi(2,ifreq,ipol) * wind10_tl + TWO*coef_mk_azi(3,ifreq,ipol) * &
+                        & wind10 * wind10_tl + THREE*coef_mk_azi(4,ifreq,ipol) * wind10 * &
+                        & wind10 * wind10_tl ) )
+          A2v(ifreq) = coef_mk_azi(6,ifreq,ipol) * wind10
+          A2v_tl(ifreq) = coef_mk_azi(6,ifreq,ipol) * wind10_tl
+
+          ipol=2
+          A1h(ifreq) = coef_mk_azi(1,ifreq,ipol) * wind10
+          A1h_tl(ifreq) = coef_mk_azi(1,ifreq,ipol) * wind10_tl
+
+          A2h(ifreq) = coef_mk_azi(2,ifreq,ipol) * ( exp(-coef_mk_azi(6,ifreq,ipol) * wind10 * wind10 ) - ONE ) * &
+                     & ( coef_mk_azi(3,ifreq,ipol) * wind10 + coef_mk_azi(4,ifreq,ipol) * wind10 * wind10 + &
+                     & coef_mk_azi(5,ifreq,ipol) * wind10 * wind10 * wind10 )
+
+          A2h_tl(ifreq) = coef_mk_azi(2,ifreq,ipol) * ( ( -TWO*coef_mk_azi(6,ifreq,ipol) * wind10* &
+                        & exp(-coef_mk_azi(6,ifreq,ipol) * wind10 * wind10 ) *wind10_tl ) * &
+                        & ( coef_mk_azi(3,ifreq,ipol) * wind10 + coef_mk_azi(4,ifreq,ipol) * wind10 * &
+                        & wind10 + coef_mk_azi(5,ifreq,ipol) * wind10 * wind10 * wind10 ) + &
+                        & ( exp(-coef_mk_azi(6,ifreq,ipol) * wind10 * wind10 ) - ONE ) * &
+                        & ( coef_mk_azi(3,ifreq,ipol) * wind10_tl + TWO*coef_mk_azi(4,ifreq,ipol) * &
+                        & wind10 * wind10_tl + THREE*coef_mk_azi(5,ifreq,ipol) * wind10 * wind10 * &
+                        & wind10_tl ) )
+
+        END IF
+        A1s1(ifreq) = (A1v(ifreq) + A1h(ifreq))/TWO
+        A1s1_tl(ifreq) = (A1v_tl(ifreq) + A1h_tl(ifreq))/TWO
+        A1s2(ifreq) =  A1v(ifreq) - A1h(ifreq)
+        A1s2_tl(ifreq) =  A1v_tl(ifreq) - A1h_tl(ifreq)
+        A2s1(ifreq) = (A2v(ifreq) + A2h(ifreq))/TWO
+        A2s1_tl(ifreq) = (A2v_tl(ifreq) + A2h_tl(ifreq))/TWO
+        A2s2(ifreq) =  A2v(ifreq) - A2h(ifreq)
+        A2s2_tl(ifreq) =  A2v_tl(ifreq) - A2h_tl(ifreq)
+
+        IF(Frequency>37.0_fp)THEN
+          IF(wind10>15.0_fp)THEN
+            A2s2_theta0(ifreq) = (15.0_fp*15.0_fp - 15.0_fp*15.0_fp*15.0_fp/22.5d0)/55.5556d0 * &
+                               & (2.d0/290.d0)*(1.0d0 - log10(30.0d0/37.0_fp) )
+            A2s2_theta0_tl(ifreq) = 0.0_fp
+          ELSE
+            A2s2_theta0(ifreq) = (wind10*wind10 - wind10*wind10*wind10/22.5d0)/55.5556d0 * &
+                               & (2.d0/290.d0)*(1.0d0 - log10(30.0d0/37.0_fp) )
+            A2s2_theta0_tl(ifreq) = (TWO*wind10*wind10_tl - THREE*wind10*wind10*wind10_tl/22.5d0)/ &
+                                  & 55.5556d0 * (2.d0/290.d0)*(1.0d0 - log10(30.0d0/37.0_fp) )
+          END IF
+        ELSE
+          IF(wind10>15.0_fp)THEN
+            A2s2_theta0(ifreq) = (15.0_fp*15.0_fp - 15.0_fp*15.0_fp*15.0_fp/22.5d0)/ &
+                               & 55.5556d0 * (2.d0/290.d0)*(1.0d0 - log10(30.0d0/Frequency) )
+            A2s2_theta0_tl(ifreq) = 0.0_fp
+          ELSE
+            A2s2_theta0(ifreq) = (wind10*wind10 - wind10*wind10*wind10/22.5d0)/ &
+                               & 55.5556d0 * (2.d0/290.d0)*(1.0d0 - log10(30.0d0/Frequency) )
+            A2s2_theta0_tl(ifreq) = (TWO*wind10*wind10_tl - THREE*wind10*wind10*wind10_tl/22.5d0)/ &
+                                  & 55.5556d0 * (2.d0/290.d0)*(1.0d0 - log10(30.0d0/Frequency) )
+          END IF
+        END IF
+
+        A1s1_theta(ifreq)= A1s1(ifreq)*((theta/theta_ref)**xs11)
+        A1s1_theta_tl(ifreq)= A1s1_tl(ifreq)*((theta/theta_ref)**xs11)
+        A2s1_theta(ifreq)= A2s1(ifreq)*((theta/theta_ref)**xs12)
+        A2s1_theta_tl(ifreq)= A2s1_tl(ifreq)*((theta/theta_ref)**xs12)
+        A1s2_theta(ifreq)= A1s2(ifreq)*((theta/theta_ref)**xs21)
+        A1s2_theta_tl(ifreq)= A1s2_tl(ifreq)*((theta/theta_ref)**xs21)
+        A2s2_theta(ifreq)= A2s2_theta0(ifreq) + (A2s2(ifreq) - A2s2_theta0(ifreq))*((theta/theta_ref)**xs22)
+        A2s2_theta_tl(ifreq)= A2s2_theta0_tl(ifreq) + (A2s2_tl(ifreq) - A2s2_theta0_tl(ifreq))*((theta/theta_ref)**xs22)
+
+        A1v_theta(ifreq) = 0.5d0*(2.d0*A1s1_theta(ifreq) + A1s2_theta(ifreq))
+        A1v_theta_tl(ifreq) = 0.5d0*(2.d0*A1s1_theta_tl(ifreq) + A1s2_theta_tl(ifreq))
+        A1h_theta(ifreq) = 0.5d0*(2.d0*A1s1_theta(ifreq) - A1s2_theta(ifreq))
+        A1h_theta_tl(ifreq) = 0.5d0*(2.d0*A1s1_theta_tl(ifreq) - A1s2_theta_tl(ifreq))
+        A2v_theta(ifreq) = 0.5d0*(2.d0*A2s1_theta(ifreq) + A2s2_theta(ifreq))
+        A2v_theta_tl(ifreq) = 0.5d0*(2.d0*A2s1_theta_tl(ifreq) + A2s2_theta_tl(ifreq))
+        A2h_theta(ifreq) = 0.5d0*(2.d0*A2s1_theta(ifreq) - A2s2_theta(ifreq))
+        A2h_theta_tl(ifreq) = 0.5d0*(2.d0*A2s1_theta_tl(ifreq) - A2s2_theta_tl(ifreq))
+
+        azimuth_component(1,ifreq) = A1v_theta(ifreq) * cos (real(1,8)*phi) + A2v_theta(ifreq) * cos(real(2,8)*phi)
+        azimuth_component_tl(1,ifreq) = A1v_theta_tl(ifreq) * cos (real(1,8)*phi) + A1v_theta(ifreq) * &
+                                      & (-real(1,8))*sin (real(1,8)*phi)*phi_tl + &
+                                      & A2v_theta_tl(ifreq) * cos (real(2,8)*phi) + &
+                                      & A2v_theta(ifreq) * (-real(2,8))*sin(real(2,8)*phi) *phi_tl
+
+        azimuth_component(2,ifreq) = A1h_theta(ifreq) * cos (real(1,8)*phi) + A2h_theta(ifreq) * cos(real(2,8)*phi)
+        azimuth_component_tl(2,ifreq) = A1h_theta_tl(ifreq) * cos (real(1,8)*phi) + A1h_theta(ifreq) * &
+                                      & (-real(1,8))*sin (real(1,8)*phi)*phi_tl + &
+                                      & A2h_theta_tl(ifreq) * cos (real(2,8)*phi) + &
+                                      & A2h_theta(ifreq) * (-real(2,8))*sin(real(2,8)*phi) *phi_tl
+      END DO
+
+      IF( Frequency >= 1.4_fp .and. Frequency < 6.925_fp ) THEN
+        Azimuth_Emi(1) = azimuth_component(1,1)
+        Azimuth_Emi(2) = azimuth_component(2,1)
+        Azimuth_Emi_tl(1) = azimuth_component_tl(1,1)
+        Azimuth_Emi_tl(2) = azimuth_component_tl(2,1)
+      ELSE IF( Frequency >= 6.925_fp .and. Frequency < 10.65_fp ) THEN
+        fratio = ONE-(Frequency - 6.925_fp)/(10.65_fp - 6.925_fp)
+        Azimuth_Emi(1) = azimuth_component(1,1)*fratio + (ONE-fratio)*azimuth_component(1,2)
+        Azimuth_Emi(2) = azimuth_component(2,1)*fratio + (ONE-fratio)*azimuth_component(2,2)
+        Azimuth_Emi_tl(1) = azimuth_component_tl(1,1)*fratio + (ONE-fratio)*azimuth_component_tl(1,2)
+        Azimuth_Emi_tl(2) = azimuth_component_tl(2,1)*fratio + (ONE-fratio)*azimuth_component_tl(2,2)
+      ELSE IF( Frequency > 10.65_fp .and. Frequency <= 18.7_fp ) THEN
+        fratio = ONE-(Frequency - 10.65_fp)/(18.7_fp - 10.65_fp)
+        Azimuth_Emi(1) = azimuth_component(1,2)*fratio + (ONE-fratio)*azimuth_component(1,3)
+        Azimuth_Emi(2) = azimuth_component(2,2)*fratio + (ONE-fratio)*azimuth_component(2,3)
+        Azimuth_Emi_tl(1) = azimuth_component_tl(1,2)*fratio + (ONE-fratio)*azimuth_component_tl(1,3)
+        Azimuth_Emi_tl(2) = azimuth_component_tl(2,2)*fratio + (ONE-fratio)*azimuth_component_tl(2,3)
+      ELSE IF( Frequency > 18.7_fp .and. Frequency <= 23.8_fp ) THEN
+        fratio = ONE-(Frequency - 18.7_fp)/(23.8_fp - 18.7_fp)
+        Azimuth_Emi(1) = azimuth_component(1,3)*fratio + (ONE-fratio)*azimuth_component(1,4)
+        Azimuth_Emi(2) = azimuth_component(2,3)*fratio + (ONE-fratio)*azimuth_component(2,4)
+        Azimuth_Emi_tl(1) = azimuth_component_tl(1,3)*fratio + (ONE-fratio)*azimuth_component_tl(1,4)
+        Azimuth_Emi_tl(2) = azimuth_component_tl(2,3)*fratio + (ONE-fratio)*azimuth_component_tl(2,4)
+      ELSE IF( Frequency > 23.8_fp .and. Frequency <= 36.5_fp ) THEN
+        fratio = ONE-(Frequency - 23.8_fp)/(36.5_fp - 23.8_fp)
+        Azimuth_Emi(1) = azimuth_component(1,4)*fratio + (ONE-fratio)*azimuth_component(1,5)
+        Azimuth_Emi(2) = azimuth_component(2,4)*fratio + (ONE-fratio)*azimuth_component(2,5)
+        Azimuth_Emi_tl(1) = azimuth_component_tl(1,4)*fratio + (ONE-fratio)*azimuth_component_tl(1,5)
+        Azimuth_Emi_tl(2) = azimuth_component_tl(2,4)*fratio + (ONE-fratio)*azimuth_component_tl(2,5)
+      ELSE IF( Frequency > 36.5_fp .and. Frequency <= 89.0_fp ) THEN
+        fratio = ONE-(Frequency - 36.5_fp)/(89.0_fp - 36.5_fp)
+        Azimuth_Emi(1) = azimuth_component(1,5)*fratio + (ONE-fratio)*azimuth_component(1,6)
+        Azimuth_Emi(2) = azimuth_component(2,5)*fratio + (ONE-fratio)*azimuth_component(2,6)
+        Azimuth_Emi_tl(1) = azimuth_component_tl(1,5)*fratio + (ONE-fratio)*azimuth_component_tl(1,6)
+        Azimuth_Emi_tl(2) = azimuth_component_tl(2,5)*fratio + (ONE-fratio)*azimuth_component_tl(2,6)
+      ELSE IF( Frequency > 89.0_fp .and. Frequency <= 200.0_fp ) THEN
+        Azimuth_Emi(1) = azimuth_component(1,6)
+        Azimuth_Emi(2) = azimuth_component(2,6)
+        Azimuth_Emi_tl(1) = azimuth_component_tl(1,6)
+        Azimuth_Emi_tl(2) = azimuth_component_tl(2,6)
+      END IF
+
+      Emissivity(1) = Emissivity(1) + Azimuth_Emi(1)
+      Emissivity(2) = Emissivity(2) + Azimuth_Emi(2)
+      Emissivity_tl(1) = Emissivity_tl(1) + Azimuth_Emi_tl(1)
+      Emissivity_tl(2) = Emissivity_tl(2) + Azimuth_Emi_tl(2)
+
+    else                     ! M.Liu      azimuth model function 
       Fre_C = ZERO
       IF( Frequency >= min_f .or. Frequency <= max_f ) THEN
         DO i = 1, 8
@@ -518,12 +732,17 @@
       Azimuth_Emi = Azimuth_Emi * Fre_C
       Azimuth_Emi_tl = Azimuth_Emi_tl * Fre_C
 
+    endif
     END IF
 
+    if(lrevised_azimuth) then
+      continue
+    else
     Emissivity(1) = Emissivity(1) + Azimuth_Emi(1)
     Emissivity_tl(1) = Emissivity_tl(1) + Azimuth_Emi_tl(1)
     Emissivity(2) = Emissivity(2) + Azimuth_Emi(2)
     Emissivity_tl(2) = Emissivity_tl(2) + Azimuth_Emi_tl(2)
+    end if
     Emissivity(3) = Azimuth_Emi(3)
     Emissivity_tl(3) = Azimuth_Emi_tl(3)
     Emissivity(4) = Azimuth_Emi(4)

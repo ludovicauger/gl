@@ -1,19 +1,25 @@
-!
+
 SUBROUTINE rttov_setpredictors_7_k( &
-            & opts,         &
-            & nlayers,      &
-            & angles,       &
-            & chanprof,     &
-            & profiles,     &
-            & profiles_k,   &
-            & coef,         &
-            & aux_prof,     &
-            & predictors,   &
-            & predictors_k, &
-            & raytracing,   &
+            & opts,          &
+            & chanprof,      &
+            & profiles,      &
+            & profiles_k,    &
+            & geom,          &
+            & coef,          &
+            & aux,           &
+            & aux_k,         &
+            & predictors,    &
+            & predictors_k,  &
+            & raytracing,    &
             & raytracing_k)
+!
 ! Description
-! RTTOV-9 Model
+! RTTOV-7 Model
+! AD of rttov_setpredictors
+! To calculate and store the profile variables (predictors) required
+! in subsequent transmittance calculations.
+! Code based on PRFTAU from previous versions of RTTOV
+! Only one profile per call
 !
 ! Copyright:
 !    This software was developed within the context of
@@ -24,7 +30,7 @@ SUBROUTINE rttov_setpredictors_7_k( &
 !    within the NWP SAF. The partners in the NWP SAF are
 !    the Met Office, ECMWF, KNMI and MeteoFrance.
 !
-!    Copyright 2005, EUMETSAT, All Rights Reserved.
+!    Copyright 2002, EUMETSAT, All Rights Reserved.
 !
 ! Method:
 ! see RTTOV7 science and validation report pages 18/19
@@ -35,16 +41,17 @@ SUBROUTINE rttov_setpredictors_7_k( &
 ! History:
 ! Version   Date     Comment
 ! -------   ----     -------
-!  1.0       22/06/2005  initial (P Brunel)
-!                        based on version 1.2 (29/03/05) of AD code
-!  1.1       07/12/2005  Add surface humidity (R. Saunders)
-!  1.2       06/03/2006  Add RTIASI features (RTTOV-8M) (R. Saunders)
-!  1.3       12/02/2007  Removed polarisation indexing ( R Saunders)
-!  1.4       12/08/2008  Zeeman effect based on Yong Han (P. Rayer)
-!  1.5       15/09/2009  User defined ToA. Layers distinct from levels (P.Rayer)
-!  1.6       02/12/2009  Pathsat, Pathsun and related quantities are now layer arrays
-!                       (Marco Matricardi).
-!  1.7       17/06/2010  Combined non-Zeeman and Zeeman predictors for SSMIS for
+!  1.0       01/12/2002  New F90 code with structures (P Brunel A Smith)
+!  1.1       04/12/2003  Optimisation (J Hague and D Salmond ECMWF)
+!  1.2       29/03/2005  Add end of header comment (J. Cameron)
+!  1.3       07/12/2005  Add surface humidity (R. Saunders)
+!  1.4       03/03/2006  Marco Matricardi (ECMWF):
+!               --       Altitude dependent local zenith angle introduced.
+!  1.5       12/08/2008  Zeeman effect based on Yong Han (P. Rayer)
+!  1.6       15/08/2009  User defined ToA. Layers distinct from levels (P.Rayer)
+!  1.7       02/12/2009  Pathsat, Pathsun and related quantities are now layer arrays
+!                        (Marco Matricardi).
+!  1.8       17/06/2010  Combined non-Zeeman and Zeeman predictors for SSMIS for
 !                        use with single coefficient file  (P Rayer)                       (Marco Matricardi).
 !
 ! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
@@ -57,7 +64,6 @@ SUBROUTINE rttov_setpredictors_7_k( &
 !
 ! Declarations:
 ! Modules used:
-! Imported Parameters:
 ! Imported Type Definitions:
   USE rttov_types, ONLY :  &
        & rttov_chanprof,  &
@@ -66,753 +72,373 @@ SUBROUTINE rttov_setpredictors_7_k( &
        & profile_Type,    &
        & geometry_Type,   &
        & profile_aux,     &
-       & predictors_Type, &
+       & rttov_path_pred, &
        & raytracing_type
-  USE parkind1, ONLY : jpim
 !INTF_OFF
-  USE rttov_const, ONLY : gravity, sensor_id_mw
+  USE rttov_const, ONLY : &
+       & gravity,         &
+       & sensor_id_mw,    &
+       & inst_id_ssmis,   &
+       & inst_id_amsua
   USE yomhook, ONLY : LHOOK, DR_HOOK
-  USE parkind1, ONLY : jprb
+  USE parkind1, ONLY : jpim, jprb
 !INTF_ON
+  USE rttov_math_mod
   IMPLICIT NONE
 !subroutine arguments:
-  TYPE(rttov_options)  , INTENT(IN)    :: opts
-  INTEGER(KIND=jpim)   , INTENT(IN)    :: nlayers                   ! Number of layers
-  TYPE(rttov_chanprof ), INTENT(IN)    :: chanprof  (:)
-  TYPE(profile_Type   ), INTENT(IN)    :: profiles  (:)
-  TYPE(profile_Type   ), INTENT(INOUT) :: profiles_k(size(chanprof))
-  TYPE(geometry_Type  ), INTENT(IN)    :: angles    (size(profiles))
-  TYPE(predictors_Type), INTENT(IN)    :: predictors
-  TYPE(predictors_Type), INTENT(INOUT) :: predictors_k
+  TYPE(rttov_options  ), INTENT(IN)    :: opts
+  TYPE(rttov_chanprof ), INTENT(IN)    :: chanprof(:)
+  TYPE(profile_Type   ), INTENT(IN)    :: profiles(:)
+  TYPE(profile_Type   ), INTENT(INOUT) :: profiles_k(:)
+  TYPE(rttov_coef     ), INTENT(IN)    :: coef
+  TYPE(geometry_Type  ), INTENT(IN)    :: geom(:)
+  TYPE(rttov_path_pred), INTENT(IN)    :: predictors
+  TYPE(rttov_path_pred), INTENT(INOUT) :: predictors_k
   TYPE(raytracing_type), INTENT(IN)    :: raytracing
   TYPE(raytracing_type), INTENT(INOUT) :: raytracing_k
-  TYPE(profile_aux    ), INTENT(IN)    :: aux_prof                  ! auxillary profiles info.
-  TYPE(rttov_coef     ), INTENT(IN)    :: coef
+  TYPE(profile_aux    ), INTENT(IN)    :: aux               ! auxillary profiles info.
+  TYPE(profile_aux    ), INTENT(INOUT) :: aux_k             ! auxillary profiles info.
 !INTF_END
 !local variables:
-  INTEGER(KIND=jpim) :: level, layer
-  INTEGER(KIND=jpim) :: i                                                        ! channel indice
-  INTEGER(KIND=jpim) :: j                                                        ! profile indice
-  INTEGER(KIND=jpim) :: iv2lev , iv3lev(size(profiles))
-  INTEGER(KIND=jpim) :: iv2lay
-! user profile
-  REAL   (KIND=jprb) :: t(size(profiles), nlayers)
-  REAL   (KIND=jprb) :: w(size(profiles), nlayers)
-  REAL   (KIND=jprb) :: o(size(profiles), nlayers)
-! reference profile
-  REAL   (KIND=jprb) :: tr      (size(profiles), nlayers)
-  REAL   (KIND=jprb) :: wr      (size(profiles), nlayers)
-  REAL   (KIND=jprb) :: or      (size(profiles), nlayers)
-! user - reference
-  REAL   (KIND=jprb) :: dt      (size(profiles), nlayers)
-! pressure weighted
-  REAL   (KIND=jprb) :: tw      (size(profiles), nlayers)
-  REAL   (KIND=jprb) :: ww      (size(profiles), nlayers)
-  REAL   (KIND=jprb) :: ow      (size(profiles), nlayers)
-  REAL   (KIND=jprb) :: sum1    (size(chanprof)         ), sum2  (size(chanprof))
-  REAL   (KIND=jprb) :: deltac  (nlayers                )
-  REAL   (KIND=jprb) :: sec_wr  (nlayers                )
-  REAL   (KIND=jprb) :: sum2_ww (size(profiles), nlayers)
-  REAL   (KIND=jprb) :: sum2_ow (size(profiles), nlayers)
-! K variables
-  REAL   (KIND=jprb) :: t_k     (size(chanprof), nlayers)
-  REAL   (KIND=jprb) :: w_k     (size(chanprof), nlayers)
-  REAL   (KIND=jprb) :: o_k     (size(chanprof), nlayers)
-  REAL   (KIND=jprb) :: tr_k    (size(chanprof), nlayers)
-  REAL   (KIND=jprb) :: wr_k    (size(chanprof), nlayers)
-  REAL   (KIND=jprb) :: or_k    (size(chanprof), nlayers)
-  REAL   (KIND=jprb) :: dt_k    (size(chanprof), nlayers)
-  REAL   (KIND=jprb) :: dto_k   (size(chanprof), nlayers)
-  REAL   (KIND=jprb) :: tw_k    (size(chanprof), nlayers)
-  REAL   (KIND=jprb) :: ww_k    (size(chanprof), nlayers)
-  REAL   (KIND=jprb) :: ow_k    (size(chanprof), nlayers)
-  REAL   (KIND=jprb) :: sec_or_k(nlayers                )
-  REAL   (KIND=jprb) :: sec_wr_k(nlayers                )
-  REAL   (KIND=jprb) :: zsqrt       , zrecip
-  INTEGER(KIND=jpim) :: nprofiles                                                ! Number of profiles
-  INTEGER(KIND=jpim) :: nchannels                                                ! Number of radiances computed (channels used * profiles)
+  INTEGER(KIND=jpim) :: lev , lay, prof, i
+  REAL   (KIND=jprb) :: deltac   (profiles(1)%nlayers                 )
+
+  REAL   (KIND=jprb) :: sec_or_k(profiles(1)%nlayers), sec_or_sqrt_k(profiles(1)%nlayers) 
+  REAL   (KIND=jprb) :: sec_wr_sqrt(profiles(1)%nlayers), sec_or_sqrt(profiles(1)%nlayers)
+  REAL   (KIND=jprb) :: sec_wr_k(profiles(1)%nlayers), sec_wr_sqrt_k(profiles(1)%nlayers) 
+
+  REAL   (KIND=jprb) :: mgtemp(4,profiles(1)%nlayers), wtemp(16,profiles(1)%nlayers), o3temp(11,profiles(1)%nlayers)
+  INTEGER(KIND=jpim) :: nlayers, nchannels
+  INTEGER(KIND=jpim) :: last_prof
   REAL   (KIND=JPRB) :: ZHOOK_HANDLE
+
+ 
 !- End of header --------------------------------------------------------
-!
-! Keep use of prof%nlevels in the code instead of input argument nlevels
-! This is to allow profiles on variable levels, for future version.
-!!!profiles_k(:) % nlevels =nlevels
-!
   IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_7_K', 0_jpim, ZHOOK_HANDLE)
-  nprofiles = size(profiles)
-  nchannels = size(chanprof)
-! profile layer quantities
-! Direct variables
-!CDIR NOLOOPCHG
 
-  DO layer = 1, profiles(1)%nlayers
-    level = layer + 1
+  nchannels = SIZE(chanprof)
+  nlayers = profiles(1)%nlayers
 
-    DO j = 1, nprofiles
-      t(j, layer) = (profiles(j)%t(level - 1) + profiles(j)%t(level)) * 0.5_JPRB
-      w(j, layer) = (profiles(j)%q(level - 1) + profiles(j)%q(level)) * 0.5_JPRB
-    ENDDO
-
-  ENDDO
-
-!
-
-  IF (opts%use_q2m) THEN
-
-    DO j = 1, nprofiles
-! include surface humidity
-      iv3lev(j) = aux_prof%s(j)%nearestlev_surf - 1
-      iv2lev    = aux_prof%s(j)%nearestlev_surf
-
-      IF (iv2lev <= coef%nlevels) THEN
-        iv2lay    = iv2lev - 1
-        w(j, iv2lay) = (profiles(j)%s2m%q + profiles(j)%q(iv3lev(j))) * 0.5_JPRB
-      ENDIF
-
-    ENDDO
-
-  ENDIF
-
-!
-!CDIR NOLOOPCHG
-
-  DO layer = 1, profiles(1)%nlayers
-    level = layer + 1
-
-    DO j = 1, nprofiles
-
-      IF (opts%ozone_Data .AND. coef%nozone > 0) THEN
-        o(j, layer) = (profiles(j)%o3(level - 1) + profiles(j)%o3(level)) * 0.5_JPRB
-      ELSE
-        o(j, layer) = 0.0_JPRB
-      ENDIF
-
-    ENDDO
-
-  ENDDO
-
-
-!3) calculate deviations from reference profile (layers)
-! if no input O3 profile, set to reference value (dto =0)
-! Direct variables
-!CDIR NOLOOPCHG
-
-  DO layer = 1, profiles(1)%nlayers
-
-    DO j = 1, nprofiles
-      dt(j, layer) = t(j, layer) - coef%tstar(layer)
-!2) calculate (profile / reference profile) ratios; tr wr or
-! if no input O3 profile, set to reference value (or =1)
-! Direct variables
-      tr(j, layer) = t(j, layer) / coef%tstar(layer)
-      wr(j, layer) = w(j, layer) / coef%wstar(layer)
-! if no input O3 profile, set to reference value (or =1)
-
-      IF (opts%ozone_Data .AND. coef%nozone > 0) THEN
-        or(j, layer) = o(j, layer) / coef%ostar(layer)
-      ELSE
-        or(j, layer) = 1._JPRB
-      ENDIF
-
-    ENDDO
-
-  ENDDO
-
-! calculate profile / reference profile sums: tw ww ow
-! if no input O3 profile, set to reference value (ow =1)
-! Direct variables
-
-  DO j = 1, nprofiles
-    tw(j, 1) = 0._JPRB
-  ENDDO
-
-
-  DO layer = 2, profiles(1)%nlayers
-
-    DO j = 1, nprofiles
-      tw(j, layer) = tw(j, layer - 1) + coef%dpp(layer - 1) * tr(j, layer - 1)
-    ENDDO
-
-  ENDDO
-
-  sum1 = 0._JPRB
-  sum2 = 0._JPRB
-
-  DO layer = 1, profiles(1)%nlayers
-
-    DO j = 1, nprofiles
-      sum1(j)           = sum1(j) + coef%dpp(layer - 1) * w(j, layer)
-      sum2(j)           = sum2(j) + coef%dpp(layer - 1) * coef%wstar(layer)
-      sum2_ww(j, layer) = sum2(j)
-      ww(j, layer)      = sum1(j) / sum2(j)
-    ENDDO
-
-  ENDDO
-
-! if no input O3 profile, set to reference value (ow =1)
-  sum1 = 0._JPRB
-  sum2 = 0._JPRB
-
-  DO layer = 1, profiles(1)%nlayers
-
-    DO j = 1, nprofiles
-
-      IF (opts%ozone_Data .AND. coef%nozone > 0) THEN
-        sum1(j)           = sum1(j) + coef%dpp(layer - 1) * o(j, layer)
-        sum2(j)           = sum2(j) + coef%dpp(layer - 1) * coef%ostar(layer)
-        sum2_ow(j, layer) = sum2(j)
-        ow(j, layer)      = sum1(j) / sum2(j)
-      ELSE
-        sum2_ow(j, layer) = 0.0_JPRB
-        ow(j, layer)      = 1.0_JPRB
-      ENDIF
-
-    ENDDO
-
-  ENDDO
-
-! Ajoint code
-!-------------
-  w_k(:,:)  = 0._JPRB
-  wr_k(:,:) = 0._JPRB
-  ww_k(:,:) = 0._JPRB
-  dt_k(:,:) = 0._JPRB
-  t_k(:,:)  = 0._JPRB
-  tr_k(:,:) = 0._JPRB
-  tw_k(:,:) = 0._JPRB
-
-  IF (coef%nozone > 0) THEN
-    o_k(:,:)   = 0._JPRB
-    or_k(:,:)  = 0._JPRB
-    ow_k(:,:)  = 0._JPRB
-    dto_k(:,:) = 0._JPRB
-  ENDIF
+  IF(aux%on_COEF_levels) raytracing_k%pathsat = 0._JPRB
 
 !5.4 cloud
 !---------
-
-  IF (coef%id_sensor == sensor_id_mw) THEN
-
-    DO layer = 1, profiles(1)%nlayers
-      deltac(layer) = 0.1820_JPRB * 100.0_JPRB * coef%dp(layer) / (4.3429_JPRB * gravity)
+  IF (coef%id_sensor == sensor_id_mw .AND. opts%rt_mw%clw_Data) THEN
+    DO lay = 1, profiles(1)%nlayers
+      deltac(lay) = 0.1820_JPRB * 100.0_JPRB * coef%dp(lay) / (4.3429_JPRB * gravity)
     ENDDO
 
 !CDIR NOLOOPCHG
-
-    DO layer = 2, profiles(1)%nlayers
-      level = layer + 1
-
+    DO lay = 2, profiles(1)%nlayers
+      lev = lay + 1
       DO i = 1, nchannels
-        j = chanprof(i)%prof
-
-        IF (opts%clw_Data) THEN
-          profiles_k(i)%clw(level - 1) =      &
-            & profiles_k(i)%clw(level - 1) + 0.5_JPRB * predictors_k%clw(layer, i) * deltac(layer) * angles(j)%seczen
-          predictors_k%clw(layer, i)   = 0.5_JPRB * predictors_k%clw(layer, i)
-        ENDIF
-
+        prof = chanprof(i)%prof
+        profiles_k(i)%clw(lev - 1) =      &
+          & profiles_k(i)%clw(lev - 1) + 0.5_JPRB * predictors_k%clw(lay, i) * deltac(lay) * geom(prof)%seczen
+        predictors_k%clw(lay, i)   = 0.5_JPRB * predictors_k%clw(lay, i)
       ENDDO
-
     ENDDO
 
 !CDIR NOLOOPCHG
-
-    DO layer = 1, profiles(1)%nlayers
-      level = layer + 1
-
+    DO lay = 1, profiles(1)%nlayers
+      lev = lay + 1
       DO i = 1, nchannels
-        j = chanprof(i)%prof
-
-        IF (opts%clw_Data) THEN
-          profiles_k(i)%clw(level) =      &
-            & profiles_k(i)%clw(level) + predictors_k%clw(layer, i) * deltac(layer) * angles(j)%seczen
-        ENDIF
-
+        prof = chanprof(i)%prof
+        profiles_k(i)%clw(lev) =      &
+          & profiles_k(i)%clw(lev) + predictors_k%clw(lay, i) * deltac(lay) * geom(prof)%seczen
       ENDDO
-
     ENDDO
-
   ENDIF
+
+!5) set predictors
+!
+!5.1 mixed gases
+!---
+
+  last_prof = -1
+  DO i = 1, nchannels
+    prof = chanprof(i)%prof
+    IF (prof .NE. last_prof) THEN
+      DO lay=1, nlayers
+        mgtemp(1,lay) = 2._jprb * raytracing%pathsat(lay, prof)
+        mgtemp(2,lay) = mgtemp(1,lay) * aux%tr(lay, prof)
+        mgtemp(3,lay) = aux%tw(lay, prof) * aux%tr_r(lay, prof)
+        mgtemp(4,lay) = raytracing%pathsat(lay, prof) * aux%tw(lay, prof)
+      ENDDO
+      last_prof = prof
+    ENDIF
+
+    DO lay = 1, nlayers
+ ! only effective for non-Zeeman chans 1-18,23-24 - coefficient file will have zeros for chan 19-22
+      raytracing_k%pathsat(lay, i) = raytracing_k%pathsat(lay, i) + &
+                                     predictors_k%mixedgas(1, lay, i) + &
+        mgtemp(1,lay)   *            predictors_k%mixedgas(2, lay, i) + &
+        aux%tr(lay, prof) *          predictors_k%mixedgas(3, lay, i) + &
+        aux%tr(lay, prof) **2_jpim * predictors_k%mixedgas(4, lay, i) + &
+        aux%tw(lay, prof) *          predictors_k%mixedgas(7, lay, i) + &
+        mgtemp(3,lay)   *            predictors_k%mixedgas(8, lay, i) 
+      
+      aux_k%tr(lay, i) = &!aux_k%tr(lay, i) + &
+        raytracing%pathsat(lay, prof) * predictors_k%mixedgas(3, lay, i) + &
+        mgtemp(2,lay) *                 predictors_k%mixedgas(4, lay, i) + &
+                                        predictors_k%mixedgas(5, lay, i) + &
+        2._jprb * aux%tr(lay, prof) *   predictors_k%mixedgas(6, lay, i)
+
+      aux_k%tw(lay, i) = &!aux_k%tw(lay, i) + 
+        raytracing%pathsat(lay, prof) * (                   predictors_k%mixedgas(7, lay, i) + &
+                                      aux%tr_r(lay, prof) * predictors_k%mixedgas(8, lay, i))
+
+      aux_k%tr_r(lay, i) = &!aux_k%tr_r(lay, i) + &
+        mgtemp(4,lay) * predictors_k%mixedgas(8, lay, i)
+
+      raytracing_k%pathsat_sqrt(lay, i) = &!raytracing_k%pathsat_sqrt(lay, i) + 
+                                predictors_k%mixedgas(9, lay, i) + &
+        aux%tw_4rt(lay, prof) * predictors_k%mixedgas(10, lay, i)
+
+      aux_k%tw_4rt(lay, i) = &!aux_k%tw_4rt(lay, i) + &
+        raytracing%pathsat_sqrt(lay, prof) * predictors_k%mixedgas(10, lay, i)
+    ENDDO
+  ENDDO
+
+  IF (coef%id_inst == inst_id_ssmis .AND. coef%IncZeeman) THEN
+    DO i = 1, nchannels
+      prof = chanprof(i)%prof
+      DO lay = 1, nlayers
+        ! SSMIS with Zeeman coefficient file
+        ! geomagnetic field variables (Be, cosbk) are part of the user input
+
+        ! only effective for Zeeman chans 19-22 - coefficient file will have zeros for chan 1-18,23-24
+        ! NB require prof(i) % Be >0. (divisor)
+
+ ! X11 -> X21
+ ! only effective for Zeeman chans 19-22 - coefficient file will have zeros for chan 1-18,23-24
+        Predictors_k%mixedgas(20, lay, i) = Predictors_k%mixedgas(20, lay, i) + &
+           Predictors_k%mixedgas(21, lay, i) * profiles(prof)%Be
+        Predictors_k%mixedgas(13, lay, i) = Predictors_k%mixedgas(13, lay, i) + &
+           Predictors_k%mixedgas(20, lay, i) * profiles(prof)%Be
+
+        raytracing_k%pathsat(lay, i) = raytracing_k%pathsat(lay, i) + &
+           profiles(prof)%Be ** 3_jpim * Predictors_k%mixedgas(19, lay, i)
+        raytracing_k%pathsat(lay, i) = raytracing_k%pathsat(lay, i) + &
+           profiles(prof)%Be * Predictors_k%mixedgas(18, lay, i)
+        Predictors_k%mixedgas(16, lay, i) = Predictors_k%mixedgas(16, lay, i) + &
+           Predictors_k%mixedgas(17, lay, i) / profiles(prof)%Be
+        raytracing_k%pathsat(lay, i) = raytracing_k%pathsat(lay, i) + &
+           Predictors_k%mixedgas(16, lay, i) / profiles(prof)%Be
+        Predictors_k%mixedgas(12, lay, i) = Predictors_k%mixedgas(12, lay, i) + &
+           Predictors_k%mixedgas(15, lay, i) * profiles(prof)%cosbk ** 2_jpim
+        Predictors_k%mixedgas(12, lay, i) = Predictors_k%mixedgas(12, lay, i) + &
+           Predictors_k%mixedgas(14, lay, i) / profiles(prof)%Be
+
+        raytracing_k%pathsat(lay, i) = raytracing_k%pathsat(lay, i) + &
+           profiles(prof)%cosbk ** 2_jpim * Predictors_k%mixedgas(13, lay, i)
+
+        aux_k%t_layer(lay, i) = &!aux_k%t_layer(lay, i) 
+          -(Predictors%mixedgas(12, lay, prof) / &
+           aux%t_layer(lay, prof)) * Predictors_k%mixedgas(12, lay, i)
+
+        raytracing_k%pathsat(lay, i) = raytracing_k%pathsat(lay, i) + &
+           (300.0_JPRB / aux%t_layer(lay, prof)) * Predictors_k%mixedgas(12, lay, i)
+        raytracing_k%pathsat(lay, i) =  raytracing_k%pathsat(lay, i) + Predictors_k%mixedgas(11, lay, i)
+      ENDDO
+    ENDDO
+  ELSEIF (coef%id_inst == inst_id_amsua .AND. coef%IncZeeman) THEN
+    ! AMSU-A with Zeeman coefficient file
+    ! only effective for Zeeman chan 14 - coefficient file will have zeros for chan 1-13
+    ! NB some of YH's original predictors omitted - effectively duplicated by predictors 1-4 above
+    DO i = 1, nchannels
+      prof = chanprof(i)%prof
+      DO lay = 1, nlayers
+        
+        raytracing_k%pathsat(lay, i) = raytracing_k%pathsat(lay, i) + &
+           profiles(prof)%cosbk ** 2_jpim * predictors_k%mixedgas(11, lay, i)
+        raytracing_k%pathsat(lay, i) = raytracing_k%pathsat(lay, i) +     &
+          & 2.0_JPRB * profiles(prof)%Be * raytracing%pathsat(lay, prof) * predictors_k%mixedgas(12, lay, i)
+        raytracing_k%pathsat(lay, i) = raytracing_k%pathsat(lay, i) + &
+           profiles(prof)%Be ** 3_jpim * predictors_k%mixedgas(13, lay, i)
+        raytracing_k%pathsat(lay, i) = raytracing_k%pathsat(lay, i) + &
+          & 2.0_JPRB * (profiles(prof)%cosbk * profiles(prof)%Be) ** 2_jpim * &
+          raytracing%pathsat(lay, prof) * predictors_k%mixedgas(14, lay, i) 
+      ENDDO
+    ENDDO
+  ENDIF
+
+!--
+!5.2 water vapour  ( numbers in right hand are predictor numbers
+! in the reference document for RTTOV7 (science and validation report)
+!----------------
+  last_prof = -1
+  DO i = 1, nchannels
+    prof = chanprof(i)%prof
+    IF (prof .NE. last_prof) THEN
+      sec_wr_sqrt(:) = raytracing%pathsat_sqrt(:, prof) * aux%wr_sqrt(:, prof)
+      wtemp(1,:) = sec_wr_sqrt(:)
+      wtemp(2,:) = wtemp(1,:)**2_jpim
+      
+      DO lay=1, nlayers
+        wtemp(3,lay) = aux%tr_r(lay, prof)**3_jpim 
+        wtemp(4,lay) = wtemp(2,lay) * aux%ww_r(lay, prof) 
+        wtemp(5,lay) = wtemp(1,lay) * aux%ww_r(lay, prof) 
+        wtemp(6,lay) = wtemp(2,lay) * aux%tr_r(lay, prof)
+        wtemp(7,lay) = wtemp(2,lay) * aux%wr(lay, prof) 
+        wtemp(8,lay) = 2._jprb * raytracing%pathsat(lay, prof) * aux%ww(lay, prof)**2_jpim
+        wtemp(9,lay) = 2._jprb * raytracing%pathsat(lay, prof)**2_jpim * aux%ww(lay, prof)
+        wtemp(10,lay) = ABS(aux%dt(lay, prof)) * wtemp(2,lay) * 2._jprb
+        wtemp(11,lay) = aux%wr(lay, prof) * aux%ww_r(lay, prof)
+        wtemp(12,lay) = ABS(aux%dt(lay, prof)) * aux%dt(lay, prof)
+        wtemp(13,lay) = aux%wr(lay, prof) * aux%tr_r(lay, prof)
+        wtemp(15,lay) = wtemp(1,lay) * aux%wr(lay, prof) 
+        wtemp(16,lay) = 3._jprb * aux%tr_r(lay, prof)**2_jpim * predictors%watervapour(14, lay, prof)
+      ENDDO
+      
+      wtemp(14,:) = 0.5_jprb * SQRT(raytracing%pathsat_rsqrt(:, prof) * aux%wr_rsqrt(:, prof))
+      last_prof = prof
+    ENDIF
+
+    DO lay = 1, nlayers
+      predictors_k%watervapour(14, lay, i) = predictors_k%watervapour(14, lay, i) + &
+       wtemp(3,lay) * predictors_k%watervapour(15, lay, i) 
+
+      aux_k%wr(lay, i) = &!aux_k%wr(lay, i) + &
+         wtemp(4,lay) * predictors_k%watervapour(3, lay, i)  + &  !12
+         wtemp(5,lay) * predictors_k%watervapour(8, lay, i) + &!13
+         wtemp(6,lay) * predictors_k%watervapour(14, lay, i)
+
+      aux_k%tr_r(lay, i) = aux_k%tr_r(lay, i) + &!aux_k%tr_r(lay, i) + &
+         wtemp(7,lay)  * predictors_k%watervapour(14, lay, i) + &
+         wtemp(16,lay) * predictors_k%watervapour(15, lay, i)
+                                   
+      predictors_k%watervapour(13, lay, i) = predictors_k%watervapour(13, lay, i) + &
+         2._jprb * predictors%watervapour(13, lay, prof) * predictors_k%watervapour(12, lay, i)  ! 3    
+
+      raytracing_k%pathsat(lay, i) = raytracing_k%pathsat(lay, i) + &
+         wtemp(8,lay) * predictors_k%watervapour(13, lay, i) !12
+                        
+      aux_k%ww(lay, i) = &!aux_k%ww(lay, i) + &
+         wtemp(9,lay) * predictors_k%watervapour(13, lay, i)  !12
+
+      aux_k%dt(lay, i) = &!aux_k%dt(lay, i) + &
+         wtemp(2,lay) *  predictors_k%watervapour(4, lay, i) + & !4
+         wtemp(1,lay) *  predictors_k%watervapour(6, lay, i) + & !11
+         wtemp(10,lay) * predictors_k%watervapour(11, lay, i)    ! 10
+   ENDDO
+
+    DO lay = 1, nlayers
+      predictors_k%watervapour(9, lay, i) = predictors_k%watervapour(9, lay, i) + &
+         (4._jprb / 3._jprb) * wtemp(2,lay) *           predictors_k%watervapour(10, lay, i)        ! 9
+      predictors_k%watervapour(5, lay, i) = predictors_k%watervapour(5, lay, i) + &
+         1.5_jprb * wtemp(2,lay) *                      predictors_k%watervapour(9, lay, i) 
+
+      sec_wr_k(lay) = &!sec_wr_k(lay) + &
+                                 predictors_k%watervapour(1, lay, i) + &  !  7 
+        wtemp(11,lay) *          predictors_k%watervapour(3, lay, i) + &  ! 12
+        aux%dt(lay, prof) *      predictors_k%watervapour(4, lay, i) + &  !  4
+        2._jprb * wtemp(2,lay) * predictors_k%watervapour(5, lay, i) + &  !  1
+        wtemp(12,lay) *          predictors_k%watervapour(11, lay, i)+ &  ! 10
+        wtemp(13,lay) *          predictors_k%watervapour(14, lay, i)     ! 14
+
+      sec_wr_sqrt_k(lay) = &!sec_wr_sqrt_k(lay) + &
+                            predictors_k%watervapour(2, lay, i) + &                  !  5 
+        aux%dt(lay, prof) * predictors_k%watervapour(6, lay, i) + &!11
+        wtemp(14,lay) *     predictors_k%watervapour(7, lay, i) + &! 6
+        wtemp(11,lay) *     predictors_k%watervapour(8, lay, i) !13
+
+      aux_k%ww_r(lay, i) = &!aux_k%ww_r(lay, i) + &
+         wtemp(7,lay) *  predictors_k%watervapour(3, lay, i) + &!12
+         wtemp(15,lay) * predictors_k%watervapour(8, lay, i) ! 13
+    ENDDO
+
+    sec_wr_sqrt_k(:) = sec_wr_sqrt_k(:) + &
+      2._jprb * sec_wr_sqrt(:) * sec_wr_k(:)
+
+    raytracing_k%pathsat_sqrt(:, i) = raytracing_k%pathsat_sqrt(:, i) + &
+      sec_wr_sqrt_k(:) * aux%wr_sqrt(:, prof)
+
+    aux_k%wr_sqrt(:, i) = &!aux_k%wr_sqrt(:, i) + &
+      raytracing%pathsat_sqrt(:, prof) * sec_wr_sqrt_k(:) 
+  ENDDO
 
 !5.3 ozone
 !---------
+! if no input O3 profile, variables or, ow and dto have been set
+! to the reference profile values (1, 1, 0)
 
+  last_prof = -1
   IF (coef%nozone > 0) THEN
-
-    DO layer = 1, profiles_k(1)%nlayers
-      level = layer + 1
-
-      DO i = 1, nchannels
-        j = chanprof(i)%prof
-        sec_or_k(layer)                = 0._JPRB
-! One can pack all ow_k lines in one longer statement
-! same for sec_or_k and dto_k
-        ow_k(i, layer)                 = ow_k(i, layer) +      &
-          & predictors_k%ozone(11, layer, i) * 2 * raytracing%pathsat(layer, j) * predictors%ozone(10, layer, j)
-        raytracing_k%pathsat(layer, i) = raytracing_k%pathsat(layer, i) +      &
-          & predictors_k%ozone(11, layer, i) * 2 * ow(j, layer) * predictors%ozone(10, layer, j)
-        ow_k(i, layer)                 =      &
-          & ow_k(i, layer) + predictors_k%ozone(10, layer, i) * raytracing%pathsat(layer, j)
-        raytracing_k%pathsat(layer, i) =      &
-          & raytracing_k%pathsat(layer, i) + predictors_k%ozone(10, layer, i) * ow(j, layer)
-        or_k(i, layer)                 = or_k(i, layer) +                                          &
-          & predictors_k%ozone(9, layer, i) * SQRT(raytracing%pathsat(layer, j) * ow(j, layer)) *  &
-          & raytracing%pathsat(layer, j)
-        ow_k(i, layer)                 = ow_k(i, layer) +                                                           &
-          & predictors_k%ozone(9, layer, i) * predictors%ozone(1, layer, j) * 0.5 * raytracing%pathsat(layer, j) /  &
-          & SQRT(raytracing%pathsat(layer, j) * ow(j, layer))
-        raytracing_k%pathsat(layer, i) = raytracing_k%pathsat(layer, i) +      &
-          & predictors_k%ozone(9, layer, i) * 1.5 * or(j, layer) * SQRT(predictors%ozone(10, layer, j))
-        or_k(i, layer)                 =      &
-          & or_k(i, layer) + predictors_k%ozone(8, layer, i) * predictors%ozone(10, layer, j)
-        ow_k(i, layer)                 =      &
-          & ow_k(i, layer) + predictors_k%ozone(8, layer, i) * raytracing%pathsat(layer, j) * or(j, layer)
-        raytracing_k%pathsat(layer, i) =      &
-          & raytracing_k%pathsat(layer, i) + predictors_k%ozone(8, layer, i) * or(j, layer) * ow(j, layer)
-        or_k(i, layer)                 =      &
-          & or_k(i, layer) + predictors_k%ozone(7, layer, i) * 1.5 * predictors%ozone(2, layer, j) / ow(j, layer)
-        ow_k(i, layer)                 =      &
-          & ow_k(i, layer) - predictors_k%ozone(7, layer, i) * predictors%ozone(7, layer, j) / ow(j, layer)
-        raytracing_k%pathsat(layer, i) = raytracing_k%pathsat(layer, i) +      &
-          & predictors_k%ozone(7, layer, i) * 0.5 * or(j, layer) ** 1.5 /      &
-          & (raytracing%pathsat(layer, j) ** 0.5 * ow(j, layer))
-        or_k(i, layer)                 =      &
-          & or_k(i, layer) + predictors_k%ozone(6, layer, i) * 2 * predictors%ozone(1, layer, j) * ow(j, layer)
-        ow_k(i, layer)                 =      &
-          & ow_k(i, layer) + predictors_k%ozone(6, layer, i) * predictors%ozone(4, layer, j) / raytracing%pathsat(layer, j)
-        raytracing_k%pathsat(layer, i) =      &
-          & raytracing_k%pathsat(layer, i) + predictors_k%ozone(6, layer, i) * or(j, layer) ** 2 * ow(j, layer)
-        sec_or_k(layer)                = sec_or_k(layer) +                                &
-          & predictors_k%ozone(5, layer, i) * 0.5_JPRB * predictors%ozone(3, layer, j) /  &
-          & (predictors%ozone(1, layer, j) * predictors%ozone(2, layer, j))
-        dto_k(i, layer)                =      &
-          & dto_k(i, layer) + predictors_k%ozone(5, layer, i) * predictors%ozone(2, layer, j)
-        sec_or_k(layer)                =      &
-          & sec_or_k(layer) + predictors_k%ozone(4, layer, i) * 2 * predictors%ozone(1, layer, j)
-        sec_or_k(layer)                = sec_or_k(layer) +      &
-          & predictors_k%ozone(3, layer, i) * predictors%ozone(3, layer, j) / predictors%ozone(1, layer, j)
-        dto_k(i, layer)                =      &
-          & dto_k(i, layer) + predictors_k%ozone(3, layer, i) * predictors%ozone(1, layer, j)
-        sec_or_k(layer)                =      &
-          & sec_or_k(layer) + predictors_k%ozone(2, layer, i) * 0.5_JPRB / predictors%ozone(2, layer, j)
-        sec_or_k(layer)                = sec_or_k(layer) + predictors_k%ozone(1, layer, i)
-        or_k(i, layer)                 = or_k(i, layer) + sec_or_k(layer) * raytracing%pathsat(layer, j)
-        raytracing_k%pathsat(layer, i) = raytracing_k%pathsat(layer, i) + sec_or_k(layer) * or(j, layer)
-      ENDDO
-
-    ENDDO
-
-  ENDIF
-
-!5.2 water vapour  ( numbers in right hand are predictorsictor numbers
-! in the reference document for RTTOV7 (science and validation report)
-!----------------
-
-  DO layer = 1, profiles_k(1)%nlayers
-    level = layer + 1
-
     DO i = 1, nchannels
-      j = chanprof(i)%prof
-      sec_wr_k(layer)                       = 0._JPRB
-      sec_wr(layer)                         = raytracing%pathsat(layer, j) * wr(j, layer)
-      sec_wr_k(layer)                       =      &
-        & sec_wr_k(layer) + predictors_k%watervapour(15, layer, i) * wr(j, layer) / tr(j, layer) ** 4
-      wr_k(i, layer)                        =      &
-        & wr_k(i, layer) + predictors_k%watervapour(15, layer, i) * sec_wr(layer) / tr(j, layer) ** 4
-      tr_k(i, layer)                        =      &
-        & tr_k(i, layer) - predictors_k%watervapour(15, layer, i) * 4 * sec_wr(layer) * wr(j, layer) / tr(j, layer) ** 5
-      sec_wr_k(layer)                       =      &
-        & sec_wr_k(layer) + predictors_k%watervapour(14, layer, i) * wr(j, layer) / tr(j, layer)
-      wr_k(i, layer)                        =      &
-        & wr_k(i, layer) + predictors_k%watervapour(14, layer, i) * sec_wr(layer) / tr(j, layer)
-      tr_k(i, layer)                        =      &
-        & tr_k(i, layer) - predictors_k%watervapour(14, layer, i) * sec_wr(layer) * wr(j, layer) / tr(j, layer) ** 2
-      zsqrt = Sqrt(predictors%watervapour(13, layer, j))
-      ww_k(i, layer)                        =      &
-        & ww_k(i, layer) + predictors_k%watervapour(13, layer, i) * 2 * raytracing%pathsat(layer, j) * zsqrt
-      raytracing_k%pathsat(layer, i)        =      &
-        & raytracing_k%pathsat(layer, i) + predictors_k%watervapour(13, layer, i) * 2 * ww(j, layer) * zsqrt
-      ww_k(i, layer)                        = ww_k(i, layer) +                                                             &
-        & predictors_k%watervapour(12, layer, i) * 4 * raytracing%pathsat(layer, j) * predictors%watervapour(12, layer, j) &
-        &  / zsqrt
-      raytracing_k%pathsat(layer, i)        = raytracing_k%pathsat(layer, i) +      &
-        & predictors_k%watervapour(12, layer, i) * 4 * ww(j, layer) * predictors%watervapour(12, layer, j) / zsqrt
-      sec_wr_k(layer)                       =      &
-        & sec_wr_k(layer) + predictors_k%watervapour(11, layer, i) * Abs(dt(j, layer)) * dt(j, layer)
-      dt_k(i, layer)                        =      &
-        & dt_k(i, layer) + predictors_k%watervapour(11, layer, i) * Abs(dt(j, layer)) * 2 * sec_wr(layer)
-      sec_wr_k(layer)                       =      &
-        & sec_wr_k(layer) + predictors_k%watervapour(10, layer, i) * 4 * predictors%watervapour(9, layer, j)
-      sec_wr_k(layer)                       =      &
-        & sec_wr_k(layer) + predictors_k%watervapour(9, layer, i) * 3 * predictors%watervapour(5, layer, j)
-      predictors_k%watervapour(2, layer, i) =      &
-        & predictors_k%watervapour(2, layer, i) + predictors_k%watervapour(8, layer, i) * wr(j, layer) / ww(j, layer)
-      wr_k(i, layer)                        =      &
-        & wr_k(i, layer) + predictors_k%watervapour(8, layer, i) * predictors%watervapour(2, layer, j) / ww(j, layer)
-      ww_k(i, layer)                        = ww_k(i, layer) -      &
-        & predictors_k%watervapour(8, layer, i) * predictors%watervapour(2, layer, j) * wr(j, layer) / ww(j, layer) ** 2
-      sec_wr_k(layer)                       =      &
-        & sec_wr_k(layer) + predictors_k%watervapour(7, layer, i) * 0.25_JPRB / predictors%watervapour(7, layer, j) ** 3
-      zrecip = 1.0_JPRB / predictors%watervapour(1, layer, j)
-      dt_k(i, layer)                        =      &
-        & dt_k(i, layer) + predictors_k%watervapour(6, layer, i) * predictors%watervapour(2, layer, j)
-      sec_wr_k(layer)                       =      &
-        & sec_wr_k(layer) + predictors_k%watervapour(6, layer, i) * 0.5_JPRB * predictors%watervapour(6, layer, j) * zrecip
-      sec_wr_k(layer)                       =      &
-        & sec_wr_k(layer) + predictors_k%watervapour(5, layer, i) * 2 * predictors%watervapour(1, layer, j)
-      sec_wr_k(layer)                       =      &
-        & sec_wr_k(layer) + predictors_k%watervapour(4, layer, i) * predictors%watervapour(4, layer, j) * zrecip
-      dt_k(i, layer)                        =      &
-        & dt_k(i, layer) + predictors_k%watervapour(4, layer, i) * predictors%watervapour(1, layer, j)
-      sec_wr_k(layer)                       =      &
-        & sec_wr_k(layer) + predictors_k%watervapour(3, layer, i) * wr(j, layer) / ww(j, layer)
-      wr_k(i, layer)                        =      &
-        & wr_k(i, layer) + predictors_k%watervapour(3, layer, i) * sec_wr(layer) / ww(j, layer)
-      ww_k(i, layer)                        =      &
-        & ww_k(i, layer) - predictors_k%watervapour(3, layer, i) * wr(j, layer) * sec_wr(layer) / ww(j, layer) ** 2
-      sec_wr_k(layer)                       =      &
-        & sec_wr_k(layer) + predictors_k%watervapour(2, layer, i) * 0.5_JPRB / predictors%watervapour(2, layer, j)
-      sec_wr_k(layer)                       = sec_wr_k(layer) + predictors_k%watervapour(1, layer, i)
-      raytracing_k%pathsat(layer, i)        = raytracing_k%pathsat(layer, i) + sec_wr_k(layer) * wr(j, layer)
-      wr_k(i, layer)                        = wr_k(i, layer) + sec_wr_k(layer) * raytracing%pathsat(layer, j)
-    ENDDO
+      prof = chanprof(i)%prof
+      IF(prof .NE. last_prof) THEN
+        sec_or_sqrt(:) = raytracing%pathsat_sqrt(:, prof) * aux%or_sqrt(:, prof)
+        o3temp(1,:) = sec_or_sqrt(:)
+        o3temp(2,:) = sec_or_sqrt(:)**2_jpim
 
-  ENDDO
-
-!5.1 mixed gases
-!---------------
-
-  IF (coef%id_inst == 10 .and. coef%IncZeeman) THEN
-  ! SSMIS with Zeeman coefficient file
-  ! geomagnetic field variables (Be, cosbk) are part of the user input
-
-  ! X21 -> X11
-    DO layer = 1, profiles_k(1)%nlayers
-      level = layer + 1
-
-      DO i = 1, nchannels
-        j = chanprof(i)%prof
-
-  ! only effective for Zeeman chans 19-22 - coefficient file will have zeros for chan 1-18,23-24
-        Predictors_k%mixedgas(20, layer, i)   =      &
-          & Predictors_k%mixedgas(20, layer, i) + Predictors_k%mixedgas(21, layer, i) * profiles(j)%Be
-        Predictors_k%mixedgas(13, layer, i)    =      &
-          & Predictors_k%mixedgas(13, layer, i) + Predictors_k%mixedgas(20, layer, i) * profiles(j)%Be
-        raytracing_k%pathsat(layer, i)        =                                                          &
-          & raytracing_k%pathsat(layer, i) + Predictors_k%mixedgas(19, layer, i) * profiles(j)%Be ** 3 +  &
-          & Predictors_k%mixedgas(18, layer, i) * profiles(j)%Be
-        Predictors_k%mixedgas(16, layer, i)    =      &
-          & Predictors_k%mixedgas(16, layer, i) + Predictors_k%mixedgas(17, layer, i) / profiles(j)%Be
-        raytracing_k%pathsat(layer, i)        =      &
-          & raytracing_k%pathsat(layer, i) + Predictors_k%mixedgas(16, layer, i) / profiles(j)%Be
-        Predictors_k%mixedgas(12, layer, i)    =      &
-          & Predictors_k%mixedgas(12, layer, i) + Predictors_k%mixedgas(15, layer, i) * profiles(j)%cosbk ** 2
-        Predictors_k%mixedgas(12, layer, i)    =      &
-          & Predictors_k%mixedgas(12, layer, i) + Predictors_k%mixedgas(14, layer, i) / profiles(j)%Be
-        raytracing_k%pathsat(layer, i)        =                                                             &
-          & raytracing_k%pathsat(layer, i) + Predictors_k%mixedgas(13, layer, i) * profiles(j)%cosbk ** 2 +  &
-          & Predictors_k%mixedgas(12, layer, i) * (300.0_JPRB / t(j, layer))
-        t_k(i, layer)                         =      &
-          & t_k(i, layer) - (Predictors%mixedgas(12, layer, j) / t(j, layer)) * Predictors_k%mixedgas(12, layer, i)
-        raytracing_k%pathsat(layer, i)        = raytracing_k%pathsat(layer, i) + Predictors_k%mixedgas(11, layer, i)
-
-      ENDDO
-
-    ENDDO
-
-  ! X10 -  NB tw(i,1) set to zero in direct
-
-    DO layer = 2, profiles_k(1)%nlayers
-      level = layer + 1
-
-      DO i = 1, nchannels
-        j = chanprof(i)%prof
- 
-  ! only effective for non-Zeeman chans 1-18,23-24 - coefficient file will have zeros for chan 19-22
-        raytracing_k%pathsat(layer, i) = raytracing_k%pathsat(layer, i) +      &
-          & predictors_k%mixedgas(10, layer, i) * 0.5_JPRB * tw(j, layer) ** 0.25_JPRB / predictors%mixedgas(9, layer, j)
-        tw_k(i, layer)                 = tw_k(i, layer) +      &
-          & predictors_k%mixedgas(10, layer, i) * 0.25_JPRB * predictors%mixedgas(9, layer, j) / tw(j, layer) ** 0.75
-      ENDDO
-
-    ENDDO
-
-
-  ! X9 -> X1
-    DO layer = 1, profiles_k(1)%nlayers
-      level = layer + 1
-
-      DO i = 1, nchannels
-        j = chanprof(i)%prof
-
-  ! only effective for non-Zeeman chans 1-18,23-24 - coefficient file will have zeros for chan 19-22
-        raytracing_k%pathsat(layer, i) = raytracing_k%pathsat(layer, i) +      &
-          & predictors_k%mixedgas(9, layer, i) * 0.5_JPRB / predictors%mixedgas(9, layer, j)
-        raytracing_k%pathsat(layer, i) =      &
-          & raytracing_k%pathsat(layer, i) + predictors_k%mixedgas(8, layer, i) * tw(j, layer) / tr(j, layer)
-        tw_k(i, layer)                 =      &
-          & tw_k(i, layer) + predictors_k%mixedgas(8, layer, i) * raytracing%pathsat(layer, j) / tr(j, layer)
-        tr_k(i, layer)                 = tr_k(i, layer) -      &
-          & predictors_k%mixedgas(8, layer, i) * tw(j, layer) * raytracing%pathsat(layer, j) / tr(j, layer) ** 2._JPRB
-        raytracing_k%pathsat(layer, i) =      &
-          & raytracing_k%pathsat(layer, i) + predictors_k%mixedgas(7, layer, i) * tw(j, layer)
-        tw_k(i, layer)                 =      &
-          & tw_k(i, layer) + predictors_k%mixedgas(7, layer, i) * raytracing%pathsat(layer, j)
-        tr_k(i, layer)                 =      &
-          & tr_k(i, layer) + predictors_k%mixedgas(6, layer, i) * 2 * predictors%mixedgas(5, layer, j)
-        tr_k(i, layer)                 = tr_k(i, layer) + predictors_k%mixedgas(5, layer, i)
-        tr_k(i, layer)                 =      &
-          & tr_k(i, layer) + predictors_k%mixedgas(4, layer, i) * 2 * predictors%mixedgas(3, layer, j)
-        raytracing_k%pathsat(layer, i) =      &
-          & raytracing_k%pathsat(layer, i) + predictors_k%mixedgas(4, layer, i) * predictors%mixedgas(5, layer, j) ** 2
-        tr_k(i, layer)                 =      &
-          & tr_k(i, layer) + predictors_k%mixedgas(3, layer, i) * raytracing%pathsat(layer, j)
-        raytracing_k%pathsat(layer, i) =      &
-          & raytracing_k%pathsat(layer, i) + predictors_k%mixedgas(3, layer, i) * tr(j, layer)
-        raytracing_k%pathsat(layer, i) =      &
-          & raytracing_k%pathsat(layer, i) + predictors_k%mixedgas(2, layer, i) * 2 * raytracing%pathsat(layer, j)
-        raytracing_k%pathsat(layer, i) = raytracing_k%pathsat(layer, i) + predictors_k%mixedgas(1, layer, i)
-
-        Predictors_k%mixedgas(1:21, layer, i) = 0.0_JPRB
-      ENDDO
-
-    ENDDO
-
-
-  ELSE ! no Zeeman effect
-  ! all sensors, except when running SSMIS with Zeeman coefficient file
-
-  ! X14 -> X11
-    IF (coef%id_inst == 3 .AND. coef%IncZeeman) THEN
-    ! AMSU-A with Zeeman coefficient file
-
-      DO layer = 1, profiles_k(1)%nlayers
-        level = layer + 1
-
-        DO i = 1, nchannels
-          j = chanprof(i)%prof
-
-  ! only effective for Zeeman chan 14 - coefficient file will have zeros for chan 1-13
-          raytracing_k%pathsat(layer, i)         = raytracing_k%pathsat(layer, i) +                              &
-            & 2.0_JPRB * (profiles(j)%cosbk * profiles(j)%Be) ** 2 * raytracing%pathsat(layer, j) *              &
-            & predictors_k%mixedgas(14, layer, i) + profiles(j)%Be ** 3 * predictors_k%mixedgas(13, layer, i) +  &
-            & 2.0_JPRB * profiles(j)%Be * raytracing%pathsat(layer, j) * predictors_k%mixedgas(12, layer, i) +   &
-            & profiles(j)%cosbk ** 2 * predictors_k%mixedgas(11, layer, i)
-          predictors_k%mixedgas(11:14, layer, i) = 0.0_JPRB
-  ! NB some of YH's original predictors omitted - effectively duplicated by predictors 1-4 above
+        DO lay=1, nlayers
+          o3temp(3, lay)  = o3temp(2,lay) * aux%ow_sqrt(lay, prof)
+          o3temp(4, lay)  = o3temp(2,lay) * aux%or(lay, prof)
+          o3temp(5, lay)  = aux%ow(lay, prof) * aux%or(lay, prof)
+          o3temp(6, lay)  = raytracing%pathsat_sqrt(lay, prof) * aux%ow_sqrt(lay, prof)
+          o3temp(7, lay)  = aux%or(lay, prof) * aux%ow_r(lay, prof)
+          o3temp(8, lay)  = o3temp(2,lay) * aux%ow(lay, prof)
+          o3temp(9, lay)  = o3temp(1,lay) * aux%ow_r(lay, prof)
+          o3temp(10, lay) = o3temp(1,lay) * aux%or(lay, prof)
+          o3temp(11, lay) = o3temp(2,lay) * raytracing%pathsat_sqrt(lay, prof)
         ENDDO
+        last_prof = prof
+      ENDIF
+      
+      DO lay = 1, nlayers
+        predictors_k%ozone(10, lay, i) = predictors_k%ozone(10, lay, i) + &
+           2._jprb * predictors%ozone(10, lay, prof) * predictors_k%ozone(11, lay, i)
 
+        raytracing_k%pathsat(lay, i) = raytracing_k%pathsat(lay, i) + &
+          aux%ow(lay, prof) * predictors_k%ozone(10, lay, i) 
+
+        raytracing_k%pathsat_sqrt(lay, i) = raytracing_k%pathsat_sqrt(lay, i) + &
+          o3temp(3,lay) * predictors_k%ozone(9, lay, i)
+
+        aux_k%ow(lay, i) = &!aux_k%ow(lay, i) + &
+           o3temp(4,lay) *                 predictors_k%ozone(6, lay, i) + &
+           o3temp(2,lay) *                 predictors_k%ozone(8, lay, i) + & ! * sec_or(lay)
+           raytracing%pathsat(lay, prof) * predictors_k%ozone(10, lay, i)
+
+        sec_or_k(lay) = &!sec_or_k(lay) + &
+                                    predictors_k%ozone(1, lay, i) + &
+          aux%dto(lay, prof) *      predictors_k%ozone(3, lay, i) + &
+          2._jprb * o3temp(2,lay) * predictors_k%ozone(4, lay, i) + &
+          o3temp(5,lay) *           predictors_k%ozone(6, lay, i) + &
+          aux%ow(lay, prof) *       predictors_k%ozone(8, lay, i)+ &
+          o3temp(6,lay) *           predictors_k%ozone(9, lay, i)
+
+        sec_or_sqrt_k(lay) = &!sec_or_sqrt_k(lay) + &
+                               predictors_k%ozone(2, lay, i) + &
+          aux%dto(lay, prof) * predictors_k%ozone(5, lay, i) + & 
+          o3temp(7,lay)    *   predictors_k%ozone(7, lay, i)
+
+        aux_k%dto(lay, i) = &!aux_k%dto(lay, i) + &
+          o3temp(2,lay) * predictors_k%ozone(3, lay, i) + &
+          o3temp(1,lay) * predictors_k%ozone(5, lay, i) 
+
+        aux_k%or(lay, i) = &!aux_k%or(lay, i) + &
+          o3temp(8,lay) * predictors_k%ozone(6, lay, i) + &
+          o3temp(9,lay) * predictors_k%ozone(7, lay, i) 
+       
+        aux_k%ow_r(lay, i) = &!aux_k%ow_r(lay, i) + 
+          o3temp(10,lay) * predictors_k%ozone(7, lay, i)
+        
+        aux_k%ow_sqrt(lay, i) = &!aux_k%ow_sqrt(lay, i) + &
+          o3temp(11,lay) * predictors_k%ozone(9, lay, i)
       ENDDO
 
-    ENDIF
+      sec_or_sqrt_k(:) = sec_or_sqrt_k(:) + &
+        2._jprb * sec_or_sqrt(:) * sec_or_k(:)
 
-  ! X10 -  NB tw(i,1) set to zero in direct
-    DO layer = 2, profiles_k(1)%nlayers
-      level = layer + 1
+      raytracing_k%pathsat_sqrt(:, i) = raytracing_k%pathsat_sqrt(:, i) + &
+        aux%or_sqrt(:, prof) * sec_or_sqrt_k(:)
 
-      DO i = 1, nchannels
-        j = chanprof(i)%prof
-
-  ! only effective for non-Zeeman chans 1-18,23-24 - coefficient file will have zeros for chan 19-22
-        raytracing_k%pathsat(layer, i) = raytracing_k%pathsat(layer, i) +      &
-          & predictors_k%mixedgas(10, layer, i) * 0.5_JPRB * tw(j, layer) ** 0.25_JPRB / predictors%mixedgas(9, layer, j)
-        tw_k(i, layer)                 = tw_k(i, layer) +      &
-          & predictors_k%mixedgas(10, layer, i) * 0.25_JPRB * predictors%mixedgas(9, layer, j) / tw(j, layer) ** 0.75
-      ENDDO
-
+      aux_k%or_sqrt(:, i) = &!aux_k%or_sqrt(:, i) + &
+        raytracing%pathsat_sqrt(:, prof) * sec_or_sqrt_k(:)
     ENDDO
-
-  ! X9 -> X1...
-
-    DO layer = 1, profiles_k(1)%nlayers
-      level = layer + 1
-
-      DO i = 1, nchannels
-        j = chanprof(i)%prof
-
-  ! only effective for non-Zeeman chans 1-18,23-24 - coefficient file will have zeros for chan 19-22
-        raytracing_k%pathsat(layer, i) = raytracing_k%pathsat(layer, i) +      &
-          & predictors_k%mixedgas(9, layer, i) * 0.5_JPRB / predictors%mixedgas(9, layer, j)
-        raytracing_k%pathsat(layer, i) =      &
-          & raytracing_k%pathsat(layer, i) + predictors_k%mixedgas(8, layer, i) * tw(j, layer) / tr(j, layer)
-        tw_k(i, layer)                 =      &
-          & tw_k(i, layer) + predictors_k%mixedgas(8, layer, i) * raytracing%pathsat(layer, j) / tr(j, layer)
-        tr_k(i, layer)                 = tr_k(i, layer) -      &
-          & predictors_k%mixedgas(8, layer, i) * tw(j, layer) * raytracing%pathsat(layer, j) / tr(j, layer) ** 2._JPRB
-        raytracing_k%pathsat(layer, i) =      &
-          & raytracing_k%pathsat(layer, i) + predictors_k%mixedgas(7, layer, i) * tw(j, layer)
-        tw_k(i, layer)                 =      &
-          & tw_k(i, layer) + predictors_k%mixedgas(7, layer, i) * raytracing%pathsat(layer, j)
-        tr_k(i, layer)                 =      &
-          & tr_k(i, layer) + predictors_k%mixedgas(6, layer, i) * 2 * predictors%mixedgas(5, layer, j)
-        tr_k(i, layer)                 = tr_k(i, layer) + predictors_k%mixedgas(5, layer, i)
-        tr_k(i, layer)                 =      &
-          & tr_k(i, layer) + predictors_k%mixedgas(4, layer, i) * 2 * predictors%mixedgas(3, layer, j)
-        raytracing_k%pathsat(layer, i) =      &
-          & raytracing_k%pathsat(layer, i) + predictors_k%mixedgas(4, layer, i) * predictors%mixedgas(5, layer, j) ** 2
-        tr_k(i, layer)                 =      &
-          & tr_k(i, layer) + predictors_k%mixedgas(3, layer, i) * raytracing%pathsat(layer, j)
-        raytracing_k%pathsat(layer, i) =      &
-          & raytracing_k%pathsat(layer, i) + predictors_k%mixedgas(3, layer, i) * tr(j, layer)
-        raytracing_k%pathsat(layer, i) =      &
-          & raytracing_k%pathsat(layer, i) + predictors_k%mixedgas(2, layer, i) * 2 * raytracing%pathsat(layer, j)
-        raytracing_k%pathsat(layer, i) = raytracing_k%pathsat(layer, i) + predictors_k%mixedgas(1, layer, i)
-      ENDDO
-
-    ENDDO
-
-
   ENDIF
-
-  sum1 = 0._JPRB
-
-  DO layer = profiles_k(1)%nlayers, 1,  - 1
-
-    DO i = 1, nchannels
-      j = chanprof(i)%prof
-
-      IF (opts%ozone_Data .AND. coef%nozone > 0) THEN
-        sum1(i)       = sum1(i) + ow_k(i, layer) / sum2_ow(j, layer)
-        o_k(i, layer) = o_k(i, layer) + sum1(i) * coef%dpp(layer - 1)
-      ELSE
-        o_k(i, layer) = 0._JPRB
-      ENDIF
-
-    ENDDO
-
-  ENDDO
-
-  sum1 = 0._JPRB
-
-  DO layer = profiles_k(1)%nlayers, 1,  - 1
-
-    DO i = 1, nchannels
-      j = chanprof(i)%prof
-      sum1(i)       = sum1(i) + ww_k(i, layer) / sum2_ww(j, layer)
-      w_k(i, layer) = w_k(i, layer) + sum1(i) * coef%dpp(layer - 1)
-    ENDDO
-
-  ENDDO
-
-
-  DO layer = profiles_k(1)%nlayers, 2,  - 1
-
-    DO i = 1, nchannels
-      tw_k(i, layer - 1) = tw_k(i, layer - 1) + tw_k(i, layer)
-      tr_k(i, layer - 1) = tr_k(i, layer - 1) + tw_k(i, layer) * coef%dpp(layer - 1)
-    ENDDO
-
-  ENDDO
-
-!CDIR NOLOOPCHG
-
-  DO layer = 1, profiles(1)%nlayers
-
-    DO i = 1, nchannels
-      j = chanprof(i)%prof
-
-      IF (opts%ozone_Data .AND. coef%nozone > 0) THEN
-        o_k(i, layer) = o_k(i, layer) + or_k(i, layer) / coef%ostar(layer)
-      ENDIF
-
-    ENDDO
-
-  ENDDO
-
-!CDIR NOLOOPCHG
-
-  DO layer = 1, profiles(1)%nlayers
-
-    DO i = 1, nchannels
-      w_k(i, layer) = w_k(i, layer) + wr_k(i, layer) / coef%wstar(layer)
-      t_k(i, layer) = t_k(i, layer) + tr_k(i, layer) / coef%tstar(layer)
-    ENDDO
-
-  ENDDO
-
-
-  DO layer = 1, profiles(1)%nlayers
-
-    DO i = 1, nchannels
-      j = chanprof(i)%prof
-
-      IF (opts%ozone_Data .AND. coef%nozone > 0) THEN
-        t_k(i, layer) = t_k(i, layer) + dto_k(i, layer)
-      ENDIF
-
-      t_k(i, layer) = t_k(i, layer) + dt_k(i, layer)
-    ENDDO
-
-  ENDDO
-
-
-  DO level = 2, profiles(1)%nlevels
-    layer = level - 1
-
-    DO i = 1, nchannels
-      j = chanprof(i)%prof
-
-      IF (opts%ozone_Data .AND. coef%nozone > 0) THEN
-        profiles_k(i)%o3(level - 1) = profiles_k(i)%o3(level - 1) + 0.5_JPRB * o_k(i, layer)
-        profiles_k(i)%o3(level)     = profiles_k(i)%o3(level) + 0.5_JPRB * o_k(i, layer)
-      ENDIF
-
-    ENDDO
-
-  ENDDO
-
-
-!
-! include (or not) adjoint surface humidity
-!
-
-  IF (opts%use_q2m) THEN
-
-    DO i = 1, nchannels
-      j = chanprof(i)%prof
-! include surface humidity
-      iv2lev = aux_prof%s(j)%nearestlev_surf
-      iv2lay = iv2lev - 1
-      profiles_k(i)%s2m%q        = profiles_k(i)%s2m%q + 0.5_JPRB * w_k(i, iv2lay)
-      profiles_k(i)%q(iv3lev(j)) = profiles_k(i)%q(iv3lev(j)) + 0.5_JPRB * w_k(i, iv2lay)
-    ENDDO
-
-
-    DO i = 1, nchannels
-      j = chanprof(i)%prof
-
-      DO level = 2, iv3lev(j)
-        layer = level - 1
-        profiles_k(i)%q(level - 1) = profiles_k(i)%q(level - 1) + 0.5_JPRB * w_k(i, layer)
-        profiles_k(i)%q(level)     = profiles_k(i)%q(level) + 0.5_JPRB * w_k(i, layer)
-      ENDDO
-
-    ENDDO
-
-  ELSE
-
-    DO level = 2, profiles_k(1)%nlevels
-      layer = level - 1
-
-      DO i = 1, nchannels
-        profiles_k(i)%q(level - 1) = profiles_k(i)%q(level - 1) + 0.5_JPRB * w_k(i, layer)
-        profiles_k(i)%q(level)     = profiles_k(i)%q(level) + 0.5_JPRB * w_k(i, layer)
-      ENDDO
-
-    ENDDO
-
-  ENDIF
-
-
-  DO level = 2, profiles_k(1)%nlevels
-    layer = level - 1
-
-    DO i = 1, nchannels
-      profiles_k(i)%t(level - 1) = profiles_k(i)%t(level - 1) + 0.5_JPRB * t_k(i, layer)
-      profiles_k(i)%t(level)     = profiles_k(i)%t(level) + 0.5_JPRB * t_k(i, layer)
-    ENDDO
-
-  ENDDO
 
   IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_7_K', 1_jpim, ZHOOK_HANDLE)
 END SUBROUTINE rttov_setpredictors_7_k

@@ -16,12 +16,15 @@
                               MainProductHeader.xsd
                               added l2bsph: to all items imported from 
                               L2B_SpecificProductHeader.xsd
-      J. de Kloe  28-Nov-2012 Increase xmlns and ref_doc to 02.00
+      J. de Kloe  28-Nov-2012 Increase xmlns to 02.00
+      J. de Kloe  18-Apr-2014 Increase xmlns to 02.10
+      M. Rennie   19-Feb-2015 Increase xmlns to 02.20
 
 ==========================================================================-->
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" 
-           xmlns:l2bhdr="http://www.esa.int/schemas/ae/ALD_U_N_2B_02.00"
-           targetNamespace="http://www.esa.int/schemas/ae/ALD_U_N_2B_02.00"
+           xmlns:l2bhdr="http://www.esa.int/schemas/ae/ALD_U_N_2B"
+           targetNamespace="http://www.esa.int/schemas/ae/ALD_U_N_2B"
+	   version="02.20"
            elementFormDefault="qualified" attributeFormDefault="unqualified">
 
 <!-- include the schema definition for the standard Earth Explorer types -->
@@ -52,6 +55,13 @@
         </xs:complexType>
       </xs:element> <!-- "Variable_Header" -->
     </xs:sequence>
+    <xs:attribute name="schemaversion" use="required">
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:pattern value="[0-9]{2}.[0-9]{2}"/>
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:attribute>
   </xs:complexType>
 </xs:element> <!-- "Earth_Explorer_Header" -->
 

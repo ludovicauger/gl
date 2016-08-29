@@ -30,6 +30,9 @@ program TestBRCgrouping
   !  27-Feb-2012 J. de Kloe  cleanup L2B_AuxPar usage
   !  20-Mar-2012 J. de Kloe  rename from CreateSuperBRCs to TestBRCgrouping
   !  02-Nov-2012 J. de Kloe  remove unused use imports
+  !  27-Feb-2014 J. de Kloe  adapt to changes in DirectBinary module
+  !  10-Jun-2015 J. de Kloe  small adaptation of cmdline arg handling
+  !  07-Jul-2015 J. de Kloe  bugfix in L1B file handling
   !
   !  #]
   !  #[ Modules used
@@ -58,9 +61,8 @@ program TestBRCgrouping
 
   ! support modules
   USE StringTools, only: Split_path_and_filename
-  USE ErrorHandler, only: no_error, error_cmdline_options
-  !                        request_program_to_stop, &
-  !                        error_writing_file, error_opening_file, &
+  USE ErrorHandler, only: no_error, error_cmdline_options, &
+                          request_program_to_stop
   USE Compiler_Features, only: iargc_aeolus, getarg_aeolus, bs
   USE Logging, only: Init_Logging, logmsg, log_info, log_progress,&
        Close_Logging, start_buffering_logmsgs, &
@@ -86,6 +88,7 @@ program TestBRCgrouping
   type(meas_group_type), pointer :: meas_group_Rayleigh
   integer :: mie_group_count, rayleigh_group_count
   integer :: nr_of_arguments
+  logical :: ReadCal, ReadMieCorePars
   !  #]
   !  #[ program code
 
@@ -102,21 +105,31 @@ program TestBRCgrouping
   call logmsg(log_progress,"Starting test program: TestBRCgrouping")
 
   ! initialise the module L1B read and write modules
-  call InitReadL1BfileModule(standalone_version=.true.,&
-                             error_flag=error_flag)
+  call InitReadL1BfileModule(error_flag=error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitReadL1BfileModule")
 
   !  #]
   !  #[ commandline handling
   nr_of_arguments = iargc_aeolus()
-  IF (nr_of_arguments .lt. 2) THEN
+
+  IF (nr_of_arguments .lt. 1) THEN
      call print_usage
      call program_abort(error_cmdline_options,'TestBRCgrouping')
   END IF
 
   ! get the input L1B filename
   call getarg_aeolus(1,filename_L1B)
+
+  if (trim(filename_L1B) .eq. '-h') then
+     call print_usage
+     call program_abort(request_program_to_stop,'TestBRCgrouping')
+  end if
+
+  IF (nr_of_arguments .lt. 2) THEN
+     call print_usage
+     call program_abort(error_cmdline_options,'TestBRCgrouping')
+  END IF
 
   ! get the L2B auxpar filename                                        
   call getarg_aeolus(2,filename_auxpar)
@@ -157,6 +170,9 @@ program TestBRCgrouping
   allocate(L1B(Num_BRC), stat=AllocStatus)
   if (AllocStatus .ne. 0) call program_abort(error_flag,"allocation problem")
 
+  ReadMieCorePars = .true.
+  ReadCal = .true.
+  
   ! loop over the BRCs and read them from the file 
   total_num_L1B_meas_to_process = 0
   brc_loop: DO iBRC=1, Num_BRC
@@ -167,6 +183,11 @@ program TestBRCgrouping
      ! inside ReadL1Bfile below)
      call Init_L1B_BRC_DataStructure(L1B(iBRC))
 
+     if (iBRC .gt. 1) then
+        ReadMieCorePars = .false.
+        ReadCal = .false.
+     end if
+     
      ! read all datablocks
      print *,"Reading L1B file, BRC = ",iBRC
      call ReadL1Bfile(L1B_Headers, trim(filename_L1B), &
@@ -178,8 +199,8 @@ program TestBRCgrouping
                       ReadPCD         = .true., &
                       ReadGWD         = .true., &
                       ReadMeas        = .true., &
-                      ReadMieCorePars = .true., &
-                      ReadCal         = .true., &
+                      ReadMieCorePars = ReadMieCorePars, &
+                      ReadCal         = ReadCal, &
                       ReadUS          = .true., &
                       ReadWV          = .true.   )
      IF (error_flag .ne. no_error) &

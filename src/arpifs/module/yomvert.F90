@@ -26,17 +26,20 @@ SAVE
 
 !     WE HAVE THEN FOR THE HALF LEVEL PRESSURE : VAH + VBH*(SURFACE PRESSURE)
 
+
+!! scalar reference values moved out from type TVAB
+REAL(KIND=JPRB)         :: VP00
+REAL(KIND=JPRB)         :: TOPPRES
+
 TYPE TVAB
-  REAL(KIND=JPRB),POINTER :: VALH(:)       => NULL()
-  REAL(KIND=JPRB),POINTER :: VBH(:)        => NULL()
-  REAL(KIND=JPRB),POINTER :: VAH(:)        => NULL()
-  REAL(KIND=JPRB),POINTER :: VC(:)         => NULL()
-  REAL(KIND=JPRB),POINTER :: VAF(:)        => NULL()
-  REAL(KIND=JPRB),POINTER :: VBF(:)        => NULL()
-  REAL(KIND=JPRB),POINTER :: VDELA(:)      => NULL()
-  REAL(KIND=JPRB),POINTER :: VDELB(:)      => NULL()
-  REAL(KIND=JPRB)         :: VP00
-  REAL(KIND=JPRB)         :: TOPPRES
+  REAL(KIND=JPRB), ALLOCATABLE :: VALH(:)
+  REAL(KIND=JPRB), ALLOCATABLE :: VBH(:)
+  REAL(KIND=JPRB), ALLOCATABLE :: VAH(:)
+  REAL(KIND=JPRB), ALLOCATABLE :: VC(:)
+  REAL(KIND=JPRB), ALLOCATABLE :: VAF(:)
+  REAL(KIND=JPRB), ALLOCATABLE :: VBF(:)
+  REAL(KIND=JPRB), ALLOCATABLE :: VDELA(:)
+  REAL(KIND=JPRB), ALLOCATABLE :: VDELB(:)
 END TYPE TVAB
 
 !     ------------------------------------------------------------------
@@ -51,59 +54,68 @@ END TYPE TVAB
 !     VFE_ETAF_VDA: used if LVFE_VDA=T.
 
 TYPE TVETA
-  REAL(KIND=JPRB),POINTER :: VETAH(:)        => NULL()
-  REAL(KIND=JPRB),POINTER :: VFE_ETAH(:)     => NULL()
-  REAL(KIND=JPRB),POINTER :: VETAF(:)        => NULL()
-  REAL(KIND=JPRB),POINTER :: VFE_ETAF(:)     => NULL()
-  REAL(KIND=JPRB),POINTER :: VFE_RDETAH(:)   => NULL()
-  REAL(KIND=JPRB),POINTER :: VFE_ETAF_VDA(:) => NULL()
+  REAL(KIND=JPRB), ALLOCATABLE :: VETAH(:)
+  REAL(KIND=JPRB), ALLOCATABLE :: VFE_ETAH(:)
+  REAL(KIND=JPRB), ALLOCATABLE :: VETAF(:)
+  REAL(KIND=JPRB), ALLOCATABLE :: VFE_ETAF(:)
+  REAL(KIND=JPRB), ALLOCATABLE :: VFE_RDETAH(:)
+  REAL(KIND=JPRB), ALLOCATABLE :: VFE_ETAF_VDA(:)
 END TYPE TVETA
 
-TYPE(TVAB   )         :: YRVAB
+! -----------------------------------------------------------------------------
 
-TYPE(TVETA  )         :: YRVETA
+! * Matricial operators related to vertical discretisation in finite elements
+!   (to compute integrals or derivatives):
+! RINTE   : matricial operator for vertical integrations in the
+!           finite element vertical discretisation.
+! RDERI   : matricial operator for vertical first-order derivatives in the
+!           finite element vertical discretisation.
+!           Does not take account of top and bottom boundary conditions.
+! RDERB   : version of RDERI taking account of top and bottom boundary conds.
+! RDDERI  : matricial operator for vertical second-order derivatives in the
+!           finite element vertical discretisation (NH model only).
 
+! * Matricial operators related to vertical discretisation in finite elements
+!   (to compute integrals or derivatives):
+! RINTE    : matricial operator for vertical integrations in the
+!            finite element vertical discretisation.
+! RINTBF11 : alternate matricial operator "KINT" for vertical integrations,
+!            operating on full levels, with given top and bottom BC.
+!            input boundary conditions: (dX/deta)_0=0, (dX/deta)_{L+1}=0
+!            output boundary conditions: KX_{0}=0
+! RDERI    : matricial operator for vertical first-order derivatives in the
+!            finite element vertical discretisation.
+!            Does not take account of top and bottom boundary conditions.
+! RDERB    : version of RDERI taking account of top and bottom boundary conds.
+! RDDERI   : matricial operator for vertical second-order derivatives in the
+!            finite element vertical discretisation (NH model only).
+! RDERBH00 : matricial operator for vertical derivatives: on half levels.
+!            input boundary conditions: X_0=0, X_L+1=X_L
+!            output boundary conditions: none
+! RDERBF00 : matricial operator for vertical derivatives: on full levels.
+!            input boundary conditions: X_0=0, X_L+1=X_L
+!            output boundary conditions: none
+! RDERBF01 : matricial operator for vertical derivatives: on full levels.
+!            input boundary conditions: X_0=0, (dX/deta)_{L+1}=0
+!            output boundary conditions: DX_{L+1}=0
+! RDDERBF01: matricial operator for 2nd order vertical derivatives: on full levels.
+!            input boundary conditions: X_0=0, (dX/deta)_{L+1}=0
+!            output boundary conditions: DDX_{L+1}=0
 
-! ------------------------------------------------------------------
-CONTAINS
-! ------------------------------------------------------------------
+TYPE TVFE
+  REAL(KIND=JPRB),ALLOCATABLE :: RINTE(:,:)
+  REAL(KIND=JPRB),ALLOCATABLE :: RINTBF11 (:,:)
+  REAL(KIND=JPRB),ALLOCATABLE :: RDERI(:,:)
+  REAL(KIND=JPRB),ALLOCATABLE :: RDERB(:,:)
+  REAL(KIND=JPRB),ALLOCATABLE :: RDDERI(:,:)
+  REAL(KIND=JPRB),ALLOCATABLE :: RDERBH00 (:,:)
+  REAL(KIND=JPRB),ALLOCATABLE :: RDERBF00 (:,:)
+  REAL(KIND=JPRB),ALLOCATABLE :: RDERBF01 (:,:)
+  REAL(KIND=JPRB),ALLOCATABLE :: RDDERBF01(:,:)
+END TYPE TVFE
 
-SUBROUTINE DEALLO_TVAB(YDVAB)
-USE DEALLOCATE_IF_ASSOCIATED_MOD, ONLY : DEALLOCATE_IF_ASSOCIATED
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+TYPE(TVAB),  POINTER :: YRVAB  => NULL()
+TYPE(TVETA), POINTER :: YRVETA => NULL()
+TYPE(TVFE),  POINTER :: YRVFE  => NULL()
 
-TYPE(TVAB), INTENT(INOUT) :: YDVAB
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-IF (LHOOK) CALL DR_HOOK('YOMVERT:DEALLO_TVAB',0,ZHOOK_HANDLE)
-CALL DEALLOCATE_IF_ASSOCIATED(YDVAB%VALH )
-CALL DEALLOCATE_IF_ASSOCIATED(YDVAB%VBH  )
-CALL DEALLOCATE_IF_ASSOCIATED(YDVAB%VAH  )
-CALL DEALLOCATE_IF_ASSOCIATED(YDVAB%VC   )
-CALL DEALLOCATE_IF_ASSOCIATED(YDVAB%VAF  )
-CALL DEALLOCATE_IF_ASSOCIATED(YDVAB%VBF  )
-CALL DEALLOCATE_IF_ASSOCIATED(YDVAB%VDELA)
-CALL DEALLOCATE_IF_ASSOCIATED(YDVAB%VDELB)
-IF (LHOOK) CALL DR_HOOK('YOMVERT:DEALLO_TVAB',1,ZHOOK_HANDLE)
-END SUBROUTINE DEALLO_TVAB
-
-
-SUBROUTINE DEALLO_TVETA(YDVETA)
-USE DEALLOCATE_IF_ASSOCIATED_MOD, ONLY : DEALLOCATE_IF_ASSOCIATED
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-TYPE(TVETA), INTENT(INOUT) :: YDVETA
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-IF (LHOOK) CALL DR_HOOK('YOMVERT:DEALLO_TVETA',0,ZHOOK_HANDLE)
-CALL DEALLOCATE_IF_ASSOCIATED(YDVETA%VETAH       )
-CALL DEALLOCATE_IF_ASSOCIATED(YDVETA%VETAF       )
-CALL DEALLOCATE_IF_ASSOCIATED(YDVETA%VFE_ETAH    )
-CALL DEALLOCATE_IF_ASSOCIATED(YDVETA%VFE_ETAF    )
-CALL DEALLOCATE_IF_ASSOCIATED(YDVETA%VFE_RDETAH  )
-CALL DEALLOCATE_IF_ASSOCIATED(YDVETA%VFE_ETAF_VDA)
-IF (LHOOK) CALL DR_HOOK('YOMVERT:DEALLO_TVETA',1,ZHOOK_HANDLE)
-END SUBROUTINE DEALLO_TVETA
-
-!     ------------------------------------------------------------------
 END MODULE YOMVERT

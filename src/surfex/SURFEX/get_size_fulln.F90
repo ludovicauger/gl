@@ -1,5 +1,6 @@
 !     #########
-      SUBROUTINE GET_SIZE_FULL_n(HPROGRAM,KDIM_FULL,KSIZE_FULL)
+      SUBROUTINE GET_SIZE_FULL_n (U, &
+                                  HPROGRAM,KDIM_FULL,KSIZE_FULL)
 !     #######################################################
 !
 !!****  *GET_SIZE_FULL_n* - get number of points for this proc
@@ -23,7 +24,7 @@
 !!
 !!    AUTHOR
 !!    ------
-!!	S.Malardel   *Meteo France*	
+!!      S.Malardel   *Meteo France*
 !!
 !!    MODIFICATIONS
 !!    -------------
@@ -33,15 +34,17 @@
 !*       0.    DECLARATIONS
 !              ------------
 !
+!
+USE MODD_SURF_ATM_n, ONLY : SURF_ATM_t
+!
 USE MODD_SURFEX_MPI, ONLY : WLOG_MPI
 !
 USE MODD_SURF_PAR,   ONLY : NUNDEF
-USE MODD_SURF_ATM_n, ONLY : NSIZE_FULL, NDIM_FULL
 !
 USE MODD_SURFEX_MPI, ONLY : NINDEX, NRANK, NPROC
 USE MODD_SURFEX_OMP, ONLY : NINDX1SFX, NINDX2SFX
 !
-#ifdef MNH
+#ifdef SFX_MNH
 USE MODI_MNHGET_SIZE_FULL_n
 #endif
 !
@@ -52,6 +55,9 @@ IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
 !              -------------------------
+!
+!
+TYPE(SURF_ATM_t), INTENT(INOUT) :: U
 !
  CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! main program
 INTEGER         ,  INTENT(IN)  :: KDIM_FULL  ! total number of points
@@ -66,16 +72,16 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 IF (LHOOK) CALL DR_HOOK('GET_SIZE_FULL_N',0,ZHOOK_HANDLE)
 IF (HPROGRAM=='MESONH') THEN
-#ifdef MNH
+#ifdef SFX_MNH
   CALL MNHGET_SIZE_FULL_n(HPROGRAM,KDIM_FULL,KSIZE_FULL)
 #endif
 END IF
 !
 IF ( HPROGRAM=='OFFLIN' .OR. HPROGRAM=='ASCII ' .OR. HPROGRAM=='FA    ' .OR. HPROGRAM=='LFI   ' .OR. &
      HPROGRAM=='TEXTE ' .OR. HPROGRAM=='BINARY' .OR. HPROGRAM=='NC    ') THEN
-#ifdef OL
-  IF (NSIZE_FULL/=NUNDEF .AND. NSIZE_FULL/=0) THEN
-    KSIZE_FULL = NSIZE_FULL
+#ifdef SFX_OL
+  IF (U%NSIZE_FULL/=NUNDEF .AND. U%NSIZE_FULL/=0) THEN
+    KSIZE_FULL = U%NSIZE_FULL
   ELSEIF (ALLOCATED(NINDEX)) THEN
     KSIZE_FULL = 0
     DO J=1,SIZE(NINDEX)
@@ -89,7 +95,7 @@ IF ( HPROGRAM=='OFFLIN' .OR. HPROGRAM=='ASCII ' .OR. HPROGRAM=='FA    ' .OR. HPR
 ENDIF
 !
 IF (HPROGRAM=='AROME ') THEN
-#ifdef ARO
+#ifdef SFX_ARO
   CALL AROGET_SIZE_FULL_n(HPROGRAM,KDIM_FULL,KSIZE_FULL)
 #endif
 ENDIF

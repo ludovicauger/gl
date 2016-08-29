@@ -93,7 +93,7 @@ ZMAT1(:) = 0.0_JPRB
 
 INFO = 0
 
-ZEPS = 100.0_JPRB * tiny (1.0_JPRB)
+ZEPS = 100.0_JPRB * TINY (1.0_JPRB)
 
 !*    2.0 Compute Jo
 !     ---------------------------------------------

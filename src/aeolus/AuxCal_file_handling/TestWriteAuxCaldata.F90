@@ -7,6 +7,8 @@ program TestWriteAuxCaldata
   !     Modifications:
   !     06-Jul-2011  J. de Kloe  Initial version
   !     02-Nov-2012  J. de Kloe  remove unused use imports
+  !     27-Feb-2014  J. de Kloe  adapt to changes in DirectBinary module
+  !     19-Nov-2014  J. de Kloe  case change in several variables
   !
   !  #]
   !  #[ Modules used
@@ -50,14 +52,14 @@ program TestWriteAuxCaldata
   ! used to fill the SPH
   integer(IntAus)   :: Num_P
   integer(IntAus)   :: Num_T
-  integer(IntAus)   :: Num_fd
-  integer(IntAus)   :: Num_FP
-  real(r8_)        :: P_min  ! in [Pa]
-  real(r8_)        :: P_max  ! in [Pa]
-  real(r8_)        :: T_min  ! in [K]
-  real(r8_)        :: T_max  ! in [K]
-  real(FAdoxy)     :: fd_min
-  real(FAdoxy)     :: fd_max
+  integer(IntAus)   :: Num_Fd
+  integer(IntAus)   :: Num_Fp
+  real(r8_)        :: P_Min  ! in [Pa]
+  real(r8_)        :: P_Max  ! in [Pa]
+  real(r8_)        :: T_Min  ! in [K]
+  real(r8_)        :: T_Max  ! in [K]
+  real(FAdoxy)     :: Fd_Min
+  real(FAdoxy)     :: Fd_Max
 
   integer            :: error_flag, AllocStatus
   TYPE(AuxCal_DataType) :: AuxCal
@@ -69,9 +71,7 @@ program TestWriteAuxCaldata
   !*** initialisations ***
   error_flag = no_error
 
-!  call InitWriteAuxCalfileModule(error_flag)
-  call InitWriteAuxCalfileModule(standalone_version=.true.,&
-                                 error_flag=error_flag)
+  call InitWriteAuxCalfileModule(error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitWriteAuxCalfileModule()")
 
@@ -86,11 +86,11 @@ program TestWriteAuxCaldata
   ! specify the dimensions of the look-up table
   Num_P  =  104
   Num_T  =  201
-  Num_fd =   61
-  Num_FP = 1201
+  Num_Fd =   61
+  Num_Fp = 1201
 
   ! allocate and initialise the whole structure
-  call Init_CAL_DS(AuxCal%CAL_DS, Num_P, Num_T, Num_fd, Num_FP,&
+  call Init_CAL_DS(AuxCal%CAL_DS, Num_P, Num_T, Num_Fd, Num_Fp,&
                    error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"Init_CAL_DS")
@@ -122,12 +122,12 @@ program TestWriteAuxCaldata
   product_err = .false. ! no errors in this test product
 
   ! set some test values for SPH input
-  P_min          = 1013._r8_! in [Pa]
-  P_max          = 1013._r8_! in [Pa]
-  T_min          =  273._r8_! in [K]
-  T_max          =  273._r8_! in [K]
-  fd_min         =    0._r8_ ! in [Mhz]
-  fd_max         =    0._r8_ ! in [Mhz]
+  P_Min          = 1013._r8_! in [Pa]
+  P_Max          = 1013._r8_! in [Pa]
+  T_Min          =  273._r8_! in [K]
+  T_Max          =  273._r8_! in [K]
+  Fd_Min         =    0._r8_ ! in [Mhz]
+  Fd_Max         =    0._r8_ ! in [Mhz]
 
   ! some test prints
   call PrintDateTime(validity_start_datetime)
@@ -139,8 +139,8 @@ program TestWriteAuxCaldata
        validity_start_datetime, validity_stop_datetime,  & ! FH inputs
        file_version, system, &                             ! FH inputs
        proc_stage, proc_center, product_err, &             ! MPH inputs
-       Num_P, Num_T, Num_fd, Num_FP, &                     ! SPH inputs
-       P_min, P_max, T_min, T_max, fd_min, fd_max, &       ! SPH inputs
+       Num_P, Num_T, Num_Fd, Num_Fp, &                     ! SPH inputs
+       P_Min, P_Max, T_Min, T_Max, Fd_Min, Fd_Max, &       ! SPH inputs
        error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"Fill_AuxCal_Headers()")

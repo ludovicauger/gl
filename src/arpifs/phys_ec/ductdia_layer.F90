@@ -1,8 +1,8 @@
-SUBROUTINE DUCTDIA_LAYER( &
+SUBROUTINE DUCTDIA_LAYER(YDSURF, &
  ! Input quantities
- &  KDIM, PAUX, state,  &
+  & KDIM, PAUX, STATE,  &
  ! Input/Output quantities
- &  PSURF)
+  & PSURF)
 
 !**** *DUCTDIA_LAYER* - Layer routine calling ducting diagnostics
 
@@ -45,24 +45,23 @@ SUBROUTINE DUCTDIA_LAYER( &
 
 !-----------------------------------------------------------------------
 
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHYDER ,ONLY : DIMENSION_TYPE, STATE_TYPE, AUX_TYPE, &
-  &  SURF_AND_MORE_TYPE
-USE SURFACE_FIELDS_MIX , ONLY : YSD_VD
+   & SURF_AND_MORE_TYPE
 
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TSURF), INTENT(INOUT) :: YDSURF
 TYPE (DIMENSION_TYPE)          , INTENT (IN)   :: KDIM
 TYPE (AUX_TYPE)                , INTENT (IN)   :: PAUX
-TYPE (STATE_TYPE)              , INTENT (IN)   :: state
+TYPE (STATE_TYPE)              , INTENT (IN)   :: STATE
 TYPE (SURF_AND_MORE_TYPE)      , INTENT(INOUT) :: PSURF
-
 !-----------------------------------------------------------------------
-
 REAL(KIND=JPRB) :: ZREFRAC(KDIM%KLON,KDIM%KLEV)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -74,6 +73,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('DUCTDIA_LAYER',0,ZHOOK_HANDLE)
+ASSOCIATE(YSD_VD=>YDSURF%YSD_VD)
 
 !     ------------------------------------------------------------------
 
@@ -81,10 +81,11 @@ IF (LHOOK) CALL DR_HOOK('DUCTDIA_LAYER',0,ZHOOK_HANDLE)
 
 CALL DUCTDIA &
  &( KDIM%KIDIA   , KDIM%KFDIA , KDIM%KLON   , KDIM%KLEV   , &
- &  state%T      , state%q    , PAUX%PAPRSF , PAUX%PGEOM1 , &
+ &  STATE%T      , STATE%Q    , PAUX%PAPRSF , PAUX%PGEOM1 , &
  &  ZREFRAC , PSURF%PSD_VD(:,YSD_VD%YDNDZN%MP), PSURF%PSD_VD(:,YSD_VD%YDNDZA%MP), PSURF%PSD_VD(:,YSD_VD%YDCTB%MP), &
  &  PSURF%PSD_VD(:,YSD_VD%YTPLB%MP), PSURF%PSD_VD(:,YSD_VD%YTPLT%MP))
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('DUCTDIA_LAYER',1,ZHOOK_HANDLE)
 END SUBROUTINE DUCTDIA_LAYER

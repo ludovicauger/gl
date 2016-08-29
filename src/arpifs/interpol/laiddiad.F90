@@ -89,11 +89,11 @@ SUBROUTINE LAIDDIAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
 !      Modified Nov 2009 by K. Yessad: renaming (formerly LAIDDITLAD).
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK   ,DR_HOOK
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 
 ! arp/ifs dependencies to be solved later.
-USE YOMSLREP, ONLY : LSLADREP
+USE YOMVAR   , ONLY : LSLADREP
 
 !     ------------------------------------------------------------------
 
@@ -358,7 +358,7 @@ IF( LSLADREP )THEN
               PZINC(IB+5,JROF)=PZINC(IB+5,JROF)+PZINC(IB+2,JROF)
               PZINC(IB+1,JROF)=0.0_JPRB
               PZINC(IB+2,JROF)=0.0_JPRB
-            ELSEIF (KDEP(JROF,JLEV) == 4) then
+            ELSEIF (KDEP(JROF,JLEV) == 4) THEN
               KINC(IB+11,JROF)=KINC(IB+1,JROF)-1
               KINC(IB+12,JROF)=KINC(IB+2,JROF)+1
               PZINC(IB+8,JROF)=PZINC(IB+8,JROF)+PZINC(IB+11,JROF)
@@ -680,7 +680,7 @@ ELSE         !(non-reproducible)
               PZINC(IB+5,JROF)=PZINC(IB+5,JROF)+PZINC(IB+2,JROF)
               PZINC(IB+1,JROF)=0.0_JPRB
               PZINC(IB+2,JROF)=0.0_JPRB
-            ELSEIF (KDEP(JROF,JLEV) == 4) then
+            ELSEIF (KDEP(JROF,JLEV) == 4) THEN
               KINC(IB+11,JROF)=KINC(IB+1,JROF)-1
               KINC(IB+12,JROF)=KINC(IB+2,JROF)+1
               PZINC(IB+8,JROF)=PZINC(IB+8,JROF)+PZINC(IB+11,JROF)

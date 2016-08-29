@@ -29,10 +29,12 @@ module L2C_MieVec_MDS
   ! 16-Feb-2012 J. de kloe  simplify Get_ByteSize* functions
   ! 01-Mar-2012 J. de kloe  adapt to changes in l2bc_datastructure
   ! 10-May-2012 J. de Kloe  adapt to CM
+  ! 03-Mar-2014 J. de Kloe  move to buffering file IO for binary files
   !
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
+  USE DirectBinaryIO, only: DirectBinaryIO_fileunit_type
   USE EE_CFI_Datatypes, only: &
        IntAc,  IntAuc, IntAl, &
        IntAs,  maxlen_IntAs,  SetIntAs,  &
@@ -185,7 +187,8 @@ contains
   subroutine Write_L2C_Height_Bin_VecWind(fileunit, &
              L2C_Height_Bin_VecWind, error_flag)
     !  #[
-    integer,                           intent(in)  :: fileunit
+    !integer,                           intent(in)  :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L2C_Height_Bin_VecWind_type), intent(in)  :: L2C_Height_Bin_VecWind
     integer,                           intent(out) :: error_flag
 
@@ -227,7 +230,8 @@ contains
              L2C_Height_Bin_VecWind, error_flag)
     !  #[
 
-    integer,                           intent(in)  :: fileunit
+    !integer,                           intent(in)  :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L2C_Height_Bin_VecWind_type), intent(inout):: L2C_Height_Bin_VecWind
     integer,                           intent(out) :: error_flag
 
@@ -343,7 +347,8 @@ contains
     !  #]
   subroutine Write_L2C_MieVec_MDS(fileunit,MieVec_MDS,error_flag)
     !  #[
-    integer,                   intent(in)  :: fileunit           ! input
+    !integer,                   intent(in)  :: fileunit           ! input
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L2C_MieVec_MDS_type), intent(in)  :: MieVec_MDS         ! input
     integer,                   intent(out) :: error_flag         ! output
 
@@ -370,7 +375,8 @@ contains
     !  #]
   subroutine Read_L2C_MieVec_MDS(fileunit,MieVec_MDS,error_flag)
     !  #[
-    integer,                   intent(in)  :: fileunit
+    !integer,                   intent(in)  :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L2C_MieVec_MDS_type), intent(inout) :: MieVec_MDS
     integer,                   intent(out) :: error_flag
 

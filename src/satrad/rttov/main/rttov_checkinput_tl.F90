@@ -114,8 +114,8 @@ Do iprof = 1, nprofiles
   !2. Check against basis values
   !-----------------------------
 
-  If(.not.opts%addpc)then
-    If ( opts%apply_reg_limits ) Then
+  If(.not.opts%rt_ir%pc%addpc)then
+    If ( opts%config%apply_reg_limits ) Then
       Do ilev = 1, firstlevel
         If ( prof(iprof) % t(ilev) > coef % lim_prfl_tmax(ilev) ) Then
           prof_tl(iprof) % t(ilev) = 0.0_JPRB
@@ -131,7 +131,7 @@ Do iprof = 1, nprofiles
         End If
       End Do
 
-      If ( opts%ozone_Data .And. coef % nozone > 0) Then
+      If ( opts%rt_ir%ozone_Data .And. coef % nozone > 0) Then
         ig = coef % fmv_gas_pos( gas_id_ozone )
         Do ilev = 1, firstlevel
           If ( prof(iprof) % o3(ilev) > coef % lim_prfl_gmax(ilev, ig) ) Then
@@ -142,7 +142,7 @@ Do iprof = 1, nprofiles
         End Do
       End If
 
-      If ( opts%co2_Data .And. coef % nco2 > 0) Then
+      If ( opts%rt_ir%co2_Data .And. coef % nco2 > 0) Then
         ig = coef % fmv_gas_pos( gas_id_co2 )
         Do ilev = 1, firstlevel
           If ( prof(iprof) % co2(ilev) > coef % lim_prfl_gmax(ilev, ig) ) Then
@@ -153,7 +153,7 @@ Do iprof = 1, nprofiles
         End Do
       End If
 
-      If ( opts%co_Data .And. coef % nco > 0) Then
+      If ( opts%rt_ir%co_Data .And. coef % nco > 0) Then
         ig = coef % fmv_gas_pos( gas_id_co )
         Do ilev = 1, firstlevel
           If ( prof(iprof) % co(ilev) > coef % lim_prfl_gmax(ilev, ig) ) Then
@@ -164,7 +164,7 @@ Do iprof = 1, nprofiles
         End Do
       End If
 
-      If ( opts%n2o_Data .And. coef % nn2o > 0) Then
+      If ( opts%rt_ir%n2o_Data .And. coef % nn2o > 0) Then
         ig = coef % fmv_gas_pos( gas_id_n2o )
         Do ilev = 1, firstlevel
           If ( prof(iprof) % n2o(ilev) > coef % lim_prfl_gmax(ilev, ig) ) Then
@@ -175,7 +175,7 @@ Do iprof = 1, nprofiles
         End Do
       End If
 
-      If ( opts%ch4_Data .And. coef % nch4 > 0) Then
+      If ( opts%rt_ir%ch4_Data .And. coef % nch4 > 0) Then
         ig = coef % fmv_gas_pos( gas_id_ch4 )
         Do ilev = 1, firstlevel
           If ( prof(iprof) % ch4(ilev) > coef % lim_prfl_gmax(ilev, ig) ) Then
@@ -187,8 +187,8 @@ Do iprof = 1, nprofiles
       End If
 
     End If
-  else if(opts%addpc)then
-    If ( opts%apply_reg_limits ) Then
+  else if(opts%rt_ir%pc%addpc)then
+    If ( opts%config%apply_reg_limits ) Then
       Do ilev = 1, firstlevel
         If ( prof(iprof) % t(ilev) > coef_pccomp % lim_pc_prfl_tmax(ilev) ) Then
           prof_tl(iprof) % t(ilev) = 0.0_JPRB
@@ -203,7 +203,7 @@ Do iprof = 1, nprofiles
         End If
       End Do
 
-      If ( opts%ozone_Data .And. coef % nozone > 0) Then
+      If ( opts%rt_ir%ozone_Data .And. coef % nozone > 0) Then
         Do ilev = 1, firstlevel
           If ( prof(iprof) % o3(ilev) > coef_pccomp % lim_pc_prfl_ozmax(ilev) ) Then
             prof_tl(iprof) % o3(ilev) = 0.0_JPRB

@@ -3,7 +3,6 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE odbmp, only : ODBMP_myproc
 USE yomdb
-USE yomobset, only : MTSLSET, MLNSET, MTYPOB, MMXBDY
 implicit none
 INTEGER(KIND=JPIM),        intent(in) :: kio
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -30,18 +29,6 @@ if (associated(SATBODY)) then
 endif
 if (associated(MLNKH2B)) then
   write(kio,1000) ODBMP_myproc,': MLNKH2B       : ',size(MLNKH2B), shape(MLNKH2B)
-endif
-if (allocated(MLNSET)) then
-  write(kio,1000) ODBMP_myproc,': MLNSET        : ',size(MLNSET), shape(MLNSET)
-endif
-if (allocated(MMXBDY)) then
-  write(kio,1000) ODBMP_myproc,': MMXBDY        : ',size(MMXBDY), shape(MMXBDY)
-endif
-if (allocated(MTYPOB)) then
-  write(kio,1000) ODBMP_myproc,': MTYPOB        : ',size(MTYPOB), shape(MTYPOB)
-endif
-if (allocated(MTSLSET)) then
-  write(kio,1000) ODBMP_myproc,': MTSLSET       : ',size(MTSLSET), shape(MTSLSET)
 endif
 IF (LHOOK) CALL DR_HOOK('PRTARRAYDB',1,ZHOOK_HANDLE)
 

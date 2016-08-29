@@ -84,6 +84,7 @@ SUBROUTINE CASPIA(KANTY,LDFLAJ,PDELTA,PDELPI,PRESS,PPHAUT,PPBAS,KH,KTASK, &
 !   O.Spaniel     03-04-15 cleaning-a same named entity from modules
 !   R. El Khatib  04-Sep-2011 Optimizations
 !   C. Soci       28-Feb-2012 Orog + lsm diff for Mesan corr fct
+!   K. Yessad (July 2014): Move some variables.
 !--------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -93,13 +94,15 @@ USE QAPABL   , ONLY : JPKZMA
 USE QAPAVU   , ONLY : JPNVY    ,JPNINV
 USE PARDIMO  , ONLY : JPNOTP
 USE YOMDB
-USE YOMVNMB  , ONLY : NVNUMB
 USE YOMLUN   , ONLY : NULOUT
 USE QAVARA   , ONLY : NVXINV
 USE QAKEKI   , ONLY : NCQFCO   ,NCQFIN
 USE QANADA   , ONLY : NINSELG  ,NIASELG  ,RZDSELG  ,RZDOROG  , RZDLSMG
-USE YOMPLDSW , ONLY : LOPT_SCALAR
+USE YOMMP0   , ONLY : LOPT_SCALAR
+USE VARNO_MODULE, ONLY : VARNO
 USE QALORI   , ONLY : LMESCAN
+
+!--------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -122,6 +125,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIFLSM(JPNVY,JPKZMA,KH)
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KNSELS(JPNVY,KH)
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KNOUT(KH)
 
+!--------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IAWAG(JPNVY,KMXWAG), INEXT(JPNVY), IPROCH(JPNVY)
 INTEGER(KIND=JPIM) :: IAWAG1(KMXWAG,KMXSELG), INWAG(KMXSELG), IADO(KMXSELG)
 INTEGER(KIND=JPIM) :: IOB(KALLWAG), IWG(KALLWAG)
@@ -135,14 +140,16 @@ LOGICAL :: LLWAG1(KMXWAG,KMXSELG), LLWAG2(KMXWAG)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!--------------------------------------------------------------------
+
 #include "qabitu.func.h"
 #include "openmp_obs.h"
 
 !--------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CASPIA',0,ZHOOK_HANDLE)
+!--------------------------------------------------------------------
 !  - 1 -  Preambule
 !         ---------
-
-IF (LHOOK) CALL DR_HOOK('CASPIA',0,ZHOOK_HANDLE)
 
 KNSELS(:,:) = 0
 KNOUT(:)    = 0
@@ -200,7 +207,7 @@ DO JH = 1 , KH
             ICODY = ROBODY(IADW,MDBVNM)
             IF (LDFLAJ(ICODY)) THEN
 !             Compute the pressure
-              IF ( ICODY == NVNUMB(4) ) THEN
+              IF ( ICODY == VARNO%DZ ) THEN
 !               cas des epaisseurs
                 ZPRES1(JWAG,JOB) = (ROBODY(IADW,MDBRBPIO)+ROBODY(IADW,MDBPRL))*0.5_JPRB
               ELSE
@@ -246,7 +253,7 @@ DO JH = 1 , KH
 !                a la couche (zphaut,zpbas)
           IADW  = MLNKH2B(IADO(JOB))+JWAG-1
           ICODY = ROBODY(IADW,MDBVNM)
-          IF ( ICODY == NVNUMB(4) ) THEN
+          IF ( ICODY == VARNO%DZ ) THEN
 !         cas des epaisseurs
             ZPRES1(JWAG,JOB) = (ROBODY(IADW,MDBRBPIO)+ROBODY(IADW,MDBPRL))*0.5_JPRB
           ELSE

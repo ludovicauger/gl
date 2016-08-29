@@ -47,12 +47,13 @@ USE YOMCMBDY , ONLY : NTLIDBP  ,NTDPABP  ,NTDPAOC  ,NTCPABP  ,&
  & NPAPABP  ,NPAPAOC  
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCOCTP , ONLY : NTEMP    ,NPILOT   ,NEWPPCD
+USE YOMCT0   , ONLY : LECMWF
 USE YOMANA   , ONLY : NANDAT   ,NANTIM
 USE YOMNMEV  , ONLY : ND1EVENT
 USE YOMSCC   , ONLY : LSCDPR
 USE YOMLEVSE , ONLY : NSTDPL   ,NLLNVA   ,NVCOUN   ,NVPOIN   ,&
  & GVDIST  
-USE YOMVNMB  , ONLY : NVNUMB
+USE VARNO_MODULE, ONLY : VARNO
 USE YOMDB
 
 IMPLICIT NONE
@@ -154,7 +155,7 @@ LEVEL_LOOP: DO JLEV = 1, NSTDPL
         ICDTY1 = ROBHDR(IOBS1,MDB_CODETYPE_AT_HDR)
         ICDTY2 = ROBHDR(IOBS2,MDB_CODETYPE_AT_HDR)
 
-        IF(IVNM /= NVNUMB( 3)) THEN
+        IF(IVNM /= VARNO%Z) THEN
           IF(IOBTY1 == NTEMP .AND. IOBTY2 == NTEMP) THEN
             IF(ZPP1 /= ZPP2) CYCLE
           ELSE
@@ -164,6 +165,8 @@ LEVEL_LOOP: DO JLEV = 1, NSTDPL
             IF(ABS(ZPP1-ZPP2) > ZPABSDIF*ZFAC .OR. &
              & ABS(ZPP1-ZPP2)/(0.5_JPRB*(ZPP1+ZPP2)) > ZPPERCDIF*ZFAC) CYCLE  
           ENDIF
+        ELSE
+          IF(.NOT. LECMWF) CYCLE
         ENDIF
 !*
 !     ------------------------------------------------------------------
@@ -208,7 +211,7 @@ LEVEL_LOOP: DO JLEV = 1, NSTDPL
 
         ZDIST1 = GVDIST(JLEV,JVAR,J1)
         ZDIST2 = GVDIST(JLEV,JVAR,J2)
-        IF(IVNM == NVNUMB( 3) ) THEN
+        IF(IVNM == VARNO%Z ) THEN
           IF(ZDIST1 > ZDIST2) GOTO 41
           IF(ZDIST1 < ZDIST2) GOTO 42
         ENDIF
@@ -254,11 +257,12 @@ LEVEL_LOOP: DO JLEV = 1, NSTDPL
            & IBPART1 /= IBPART2.OR. IDPART1 /= IDPART2)) THEN  
           WRITE(NULOUT,'('' IN LEVEL SELECTION: '')')
           WRITE(NULOUT,'('' A/C/B/D PARTS FOR 1 '',I1,''/'',&
-           & I1,''/'',&
-           & I1,''/'',I1,''/'')') IAPART1,ICPART1,IBPART1,IDPART1  
+           & I1,''/'',I1,''/'',I1,''/'',F9.1,5I6)') &
+           & IAPART1,ICPART1,IBPART1,IDPART1,ZPP1, &
+           & JLEV,JVAR,J1,J2,NVCOUN(JLEV,JVAR) 
           WRITE(NULOUT,'('' A/C/B/D PARTS FOR 2 '',I1,''/'',&
-           & I1,''/'',&
-           & I1,''/'',I1,''/'')') IAPART2,ICPART2,IBPART2,IDPART2  
+           & I1,''/'',I1,''/'',I1,''/'',F9.1)') &
+           & IAPART2,ICPART2,IBPART2,IDPART2,ZPP2 
           WRITE(NULOUT,'('' '')')
         ENDIF
 !*
@@ -402,3 +406,4 @@ IF (LHOOK) CALL DR_HOOK('SELEC',1,ZHOOK_HANDLE)
 #include "openmp_obs_undef.h"
 
 END SUBROUTINE SELEC
+

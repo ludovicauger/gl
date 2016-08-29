@@ -113,8 +113,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG     ,RKAPPA      ,RETV     ,     RATM
-USE YOMPHY0  , ONLY : VKARMN &
- & ,       XBLM ,XMINLM, XMAXLM, RICRLM,XWSALM,XWSBLM  
+USE YOMPHY0  , ONLY : YRPHY0
 
 !-----------------------------------------------------------------------
 
@@ -160,6 +159,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACPBLH',0,ZHOOK_HANDLE)
+ASSOCIATE(XMINLM=>YRPHY0%XMINLM, XMAXLM=>YRPHY0%XMAXLM, XWSBLM=>YRPHY0%XWSBLM, &
+ & XWSALM=>YRPHY0%XWSALM, VKARMN=>YRPHY0%VKARMN, RICRLM=>YRPHY0%RICRLM, &
+ & XBLM=>YRPHY0%XBLM)
 !-----------------------------------------------------------------------
 
 !*
@@ -242,5 +244,6 @@ DO JLON=KIDIA,KFDIA
 ENDDO
 
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACPBLH',1,ZHOOK_HANDLE)
 END SUBROUTINE ACPBLH

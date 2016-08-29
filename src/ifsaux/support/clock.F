@@ -16,16 +16,16 @@
 !
       INTEGER(KIND=JPIM) :: CLOCK
       INTEGER(KIND=JPIM) :: IC, ICR, ICM
-      call system_clock(ic,icr,icm)
-      if(icm.eq.0) then
-        print *,' no system clock'
-        clock=-99
-      else
+      CALL SYSTEM_CLOCK(IC,ICR,ICM)
+      IF(ICM.EQ.0) THEN
+        PRINT *,' no system clock'
+        CLOCK=-99
+      ELSE
 #ifdef VPP
-        clock=ic
+        CLOCK=IC
 #else
-        clock=INT(1000.0_JPRB*REAL(ic,KIND=JPRB)/icr)
+        CLOCK=INT(1000.0_JPRB*REAL(IC,KIND=JPRB)/ICR)
 #endif
-      endif
+      ENDIF
       RETURN
       ENDFUNCTION CLOCK

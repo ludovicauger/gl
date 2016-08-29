@@ -1,4 +1,3 @@
-
 SUBROUTINE LIFTEMIS (KIDIA  , KFDIA , KLON, KLEV, KTRAC, KCHEM, KSTGLO, PDELP, PAPHIF, &
  &      PFLUX ,PTENC, KFLDX, KLEVX, PEXTRA) 
 
@@ -32,24 +31,24 @@ SUBROUTINE LIFTEMIS (KIDIA  , KFDIA , KLON, KLEV, KTRAC, KCHEM, KSTGLO, PDELP, P
 !     AUTHOR.
 !     -------
 !        JOHANNES FLEMMING  *ECMWF*
+!        ORIGINAL : 2013-01-22
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 2013-01-22
+!      K. Yessad (July 2014): Move some variables.
+!-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-! NCHEM : number of chemical species
-! YCHEM : Data structure with Chemistry meta data 
-USE YOM_YGFL , ONLY : NCHEM , YCHEM 
-USE YOMRIP   , ONLY : NINDAT   ,NSSSSS   ,RSTATI
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOM_YGFL , ONLY : YGFL
+USE YOMRIP0  , ONLY : NINDAT, NSSSSS
+USE YOMRIP   , ONLY : YRRIP
 USE YOMCST   , ONLY : RG, RDAY  
 USE YOMLUN   , ONLY : NULOUT
 !USE YOMPHY2  , ONLY : TSPHY
-
 USE YOMVOLCANO, ONLY : SEMIVOCFLX, SEMIVOC, SEMIVOCFLXENS, LVOCMP, IVOCGP, &
 & IVOCBLK, SLVOC1, SLVOC2, NVOCDATES, IVOCSTART, SLVOCES1, SLVOCES2, LVOCENS
-!USE CHEM_MIX , ONLY : LCHEM_DIA, IEXTR_EM
+!USE YOMCHEM , ONLY : YRCHEM, IEXTR_EM
 
 IMPLICIT NONE
 
@@ -58,7 +57,7 @@ IMPLICIT NONE
 !             ---------
 
 INTEGER(KIND=JPIM),INTENT(IN) :: KIDIA , KFDIA , KLON , KLEV, KTRAC, KLEVX,KFLDX 
-INTEGER(KIND=JPIM),INTENT(IN) :: KCHEM(NCHEM), KSTGLO
+INTEGER(KIND=JPIM),INTENT(IN) :: KCHEM(YGFL%NCHEM), KSTGLO
 REAL(KIND=JPRB) ,INTENT(IN)    :: PDELP(KLON,KLEV)
 REAL(KIND=JPRB),INTENT(IN)    :: PAPHIF(KLON,KLEV) 
 REAL(KIND=JPRB),INTENT(INOUT) :: PTENC(KLON,KLEV,KTRAC) 
@@ -75,15 +74,16 @@ REAL(KIND=JPRB) :: ZDELPVOC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE  
 CHARACTER(LEN=8) :: CLTEST     
 
-
-
+!-----------------------------------------------------------------------
 
 #include "fcttim.func.h"
 #include "updcal.intfb.h"
-!-----------------------------------------------------------------------
-!-----------------------------------------------------------------------
+
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('LIFTEMIS',0,ZHOOK_HANDLE)
+ASSOCIATE(NCHEM=>YGFL%NCHEM, YCHEM=>YGFL%YCHEM, &
+ & RSTATI=>YRRIP%RSTATI)
+!-----------------------------------------------------------------------
 
 ! find index of volcanic SO2 in YCHEM
 IVOL = -999_JPIM
@@ -151,7 +151,7 @@ IF ( LVOCMP .AND. NCHEM > 0  ) THEN
       ENDDO
      ! set surface fluc to zero 
       PFLUX(JL,KCHEM(IVOL)) = 0.0_JPRB       
-!     IF (LCHEM_DIA) THEN
+!     IF (YRCHEM%LCHEM_DIA) THEN
 !        PEXTRA(JL,IVOL,IEXTR_EM)= PEXTRA(JL,IVOL,IEXTR_EM) + SEMIVOCFLX(IT) * TSPHY 
 !     ENDIF
  
@@ -178,7 +178,7 @@ IF ( LVOCMP .AND. NCHEM > 0  ) THEN
       &     SEMIVOCFLXENS * RG / ZDELPVOC
           ENDDO
 ! the emissions appear as flux err, since no surface flux data 
-!         IF (LCHEM_DIA) THEN
+!         IF (YRCHEM%LCHEM_DIA) THEN
 !           PEXTRA(JL,JT,IEXTR_EM)= PEXTRA(JL,JT,IEXTR_EM) + SEMIVOCFLXENS * TSPHY 
 !        ENDIF
         ENDIF  
@@ -188,6 +188,7 @@ IF ( LVOCMP .AND. NCHEM > 0  ) THEN
   ENDIF
 ENDIF
 
+!-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('LIFTEMIS',1,ZHOOK_HANDLE )
 END SUBROUTINE LIFTEMIS 
-

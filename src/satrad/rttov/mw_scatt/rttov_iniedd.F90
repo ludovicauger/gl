@@ -45,6 +45,7 @@ Subroutine rttov_iniedd (&
   !  1.6       07/2008   Consistent mininimum SSA (A. Geer)
   !  1.7       07/2008   Clear sky speed-ups (A. Geer)
   !  1.8       03/2010   Optimisation + don't delta scale outside Eddington (A. Geer)
+  !  1.9       12/2010   Allow tau computation even if no cloud (A. Geer)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -141,6 +142,9 @@ Subroutine rttov_iniedd (&
     
         endif
 
+      endif
+
+      ! AJGDB moved endif so as to compute Tau even if cfrac < ccthres, i.e. no cloud signal
         scatt_aux % delta  (ichan,ilayer) = (scatt_aux % ext (ichan,ilayer) * scatt_aux % dz (iprof,ilayer)) &
                                   & / angles (iprof) % coszen
 
@@ -148,7 +152,6 @@ Subroutine rttov_iniedd (&
 
         scatt_aux % tau    (ichan,ilayer) = 1.0_JPRB / exp (scatt_aux % delta (ichan,ilayer))
                 
-      endif
     end do
   end do
   

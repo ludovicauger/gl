@@ -21,6 +21,7 @@ SUBROUTINE PREP_ISBA_UNIF(KLUOUT,HSURF,PFIELD)
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    01/2004
+!!      P. Samuelsson  02/2012  MEB
 !!------------------------------------------------------------------
 !
 !
@@ -28,9 +29,11 @@ USE MODD_PREP,           ONLY : CINTERP_TYPE
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODD_PREP_ISBA,      ONLY : XHUG_SURF, XHUG_ROOT, XHUG_DEEP,    &
                                   XTG_SURF, XTG_ROOT, XTG_DEEP,     &
-                                  XWR_DEF,                          &
+                                  XWR_DEF, XWRV_DEF, XWRVN_DEF,     &
+                                  XQC_DEF,                          &
                                   XHUGI_SURF, XHUGI_ROOT, XHUGI_DEEP  
 !
+USE MODI_ABOR1_SFX
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -50,6 +53,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------------
 !
 IF (LHOOK) CALL DR_HOOK('PREP_ISBA_UNIF',0,ZHOOK_HANDLE)
+!
 SELECT CASE(HSURF)
 !
 !*      3.0    Orography
@@ -89,16 +93,52 @@ SELECT CASE(HSURF)
     ALLOCATE(PFIELD(1,1,1))
     PFIELD = XWR_DEF
 
+  CASE('WRL    ')
+    ALLOCATE(PFIELD(1,1,1))
+    PFIELD = XWRV_DEF
+
+  CASE('WRLI    ')
+    ALLOCATE(PFIELD(1,1,1))
+    PFIELD = XWRV_DEF
+
+  CASE('WRVN   ')
+    ALLOCATE(PFIELD(1,1,1))
+    PFIELD = XWRVN_DEF
+
+  CASE('TV     ')
+    ALLOCATE(PFIELD(1,1,1))
+    PFIELD = XTG_SURF
+
+  CASE('TL     ')
+    ALLOCATE(PFIELD(1,1,1))
+    PFIELD = XTG_SURF
+
+  CASE('TC     ')
+    ALLOCATE(PFIELD(1,1,1))
+    PFIELD = XTG_SURF
+
+  CASE('QC     ')
+    ALLOCATE(PFIELD(1,1,1))
+    PFIELD = XQC_DEF
+
   CASE('LAI    ')
     ALLOCATE(PFIELD(1,1,1))
     PFIELD = XUNDEF
 
+  CASE('ICE_STO')
+    ALLOCATE(PFIELD(1,1,1))
+    PFIELD = 0.0
+!
+  CASE DEFAULT
+    CALL ABOR1_SFX('PREP_ISBA_UNIF: '//TRIM(HSURF)//" initialization not implemented !")
+!
 END SELECT
 !
 !*      4.     Interpolation method
 !              --------------------
 !
 CINTERP_TYPE='UNIF  '
+!
 IF (LHOOK) CALL DR_HOOK('PREP_ISBA_UNIF',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------

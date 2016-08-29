@@ -32,7 +32,11 @@ SAVE
 !     XWC_KAPPA_T         Coefficient controlling the Weaver&Courtier (2001) spectrum
 !     NWAVES_TESTSPEC_SDT number of wave numbers with nonzero power in test spectrum
 !     NWN_TESTSPEC_SDT    wavenumbers with nonzero power in test spectrum
-!     XCLIP_RATIO_SDT     Relative amplitude at which the clipping takes place
+!     NCLIP_KIND_SDT      Kind of threshold used to define clipping:
+!                           0: use XCLIP_RATIO_SDT
+!                           1: compute XCLIP_RATIO_SDT from XCLIPM_SDT
+!     XCLIP_RATIO_SDT     Relative amplitude at which the clipping takes place (if NCLIP_KIND=0)
+!     XCLIPM_SDT          Maximum modulus of perturbation in gridpoint space (if NCLIP_KIND=1)
 !
 !     LRDPATINIT_SDT       .T. read initial state of pattern from a grib file
 !     LWRPATTRUN_SDT       .T. write state of pattern at truncation time to grib file
@@ -60,11 +64,13 @@ INTEGER(KIND=JPIM), DIMENSION(4000) :: NWN_TESTSPEC_SDT
 INTEGER(KIND=JPIM) :: NSEED_SDT
 INTEGER(KIND=JPIM) :: NHOUR_PATTRUN 
 INTEGER(KIND=JPIM) :: NSTEP_PATTRUN 
+INTEGER(KIND=JPIM) :: NCLIP_KIND_SDT
 
 REAL(KIND=JPRB), DIMENSION(NMAXSCALES_SDT)    :: SDEV_SDT 
 REAL(KIND=JPRB), DIMENSION(NMAXSCALES_SDT)    :: TAU_SDT
 REAL(KIND=JPRB), DIMENSION(NMAXSCALES_SDT)    :: XWC_KAPPA_T
 REAL(KIND=JPRB), DIMENSION(NMAXSCALES_SDT)    :: XLCOR_SDT 
+REAL(KIND=JPRB)    :: XCLIPM_SDT
 REAL(KIND=JPRB)    :: XCLIP_RATIO_SDT
 REAL(KIND=JPRB)    :: XMEANRED_THICKNESS_SDT
 REAL(KIND=JPRB)    :: SDEVTOT_SDT

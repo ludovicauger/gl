@@ -1,6 +1,5 @@
 <?xml version='1.0' encoding='UTF-8'?>
-<Earth_Explorer_File xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
-                     xsi:noNamespaceSchemaLocation="PROD_REPORT.xsd">
+<Earth_Explorer_File xmlns='http://www.esa.int/schemas/ae/Product_Report' schemaversion='02.20'>
   <Earth_Explorer_Header>
     <Fixed_Header>
       <File_Name>AE_OPER_ALD_REP_2B_xxxxxxxxTxxxxxx_00000001_0001</File_Name>

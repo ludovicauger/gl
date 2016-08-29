@@ -12,13 +12,15 @@ SUBROUTINE CAUPFLG(KBUFR,KDIM)
 !    KBUFR : tableau des flags pour tous les parametres
 !    KDIM  : dimension de KBUFR
 
+!  Modifications:
+!  --------------
+!    T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !-----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMMP0   , ONLY : NPRCIDS, MYPROC
+USE YOMMP0   , ONLY : NPRCIDS, MYPROC, NPROC
 USE YOMTAG   , ONLY : MTAGGSUM
-USE YOMCT0   , ONLY : NPROC
 USE MPL_MODULE
 
 !-----------------------------------------------------------------------

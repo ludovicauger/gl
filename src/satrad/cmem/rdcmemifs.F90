@@ -4,6 +4,7 @@ SUBROUTINE RDCMEMIFS(klevs, kproma   ,& ! in: soil levels, profiles
             & phys_st_fw             ,& ! in: soil temperature
             & phys_skt_fw            ,& ! in: skin temperature
             & phys_t2m_fw            ,& ! in: 2m temperature
+            & phys_tlk_fw            ,& ! in: mixed-layer lake temperature
             & phys_sndt_fw           ,& ! in: snow density
             & phys_sndp_fw           ,& ! in: snow depth
             & phys_laih_fw           ,& ! in: LAI high vegetation
@@ -48,7 +49,7 @@ IMPLICIT NONE
  INTEGER(KIND=JPIM), INTENT(IN)     :: klevs, kproma
  TYPE(CMEM_FIELDS) , INTENT(INOUT)  :: cmem_var
  REAL   (KIND=JPRB), INTENT(IN), DIMENSION (kproma,klevs) ::  phys_sm_fw, phys_st_fw
- REAL   (KIND=JPRB), INTENT(IN), DIMENSION (kproma)       ::  phys_skt_fw, phys_t2m_fw, &
+ REAL   (KIND=JPRB), INTENT(IN), DIMENSION (kproma)       ::  phys_skt_fw, phys_t2m_fw, phys_tlk_fw,&
                                  & phys_sndt_fw, phys_sndp_fw, phys_laih_fw, phys_lail_fw, phys_fch_fw, &
                                  & phys_fcl_fw, phys_or_fw, phys_lsm_fw, phys_ang_fw
  INTEGER(KIND=JPIM), INTENT(IN), DIMENSION (kproma)       ::  phys_vegth_fw, phys_vegtl_fw, phys_stp_fw 
@@ -99,6 +100,7 @@ REAL(KIND=JPRB) ::  zdoy,zsand,zclay, zfZ,zfTVL,zfTVH,zfvegl,zfvegh,zfwater,zlai
   REAL(KIND = JPRB),POINTER :: fs_laiL(:)
   REAL(KIND = JPRB),POINTER :: ftl2(:)
   REAL(KIND = JPRB),POINTER :: ftskin(:)
+  REAL(KIND = JPRB),POINTER :: ftlake(:)
   REAL(KIND = JPRB),POINTER :: fwc(:)
   REAL(KIND = JPRB),POINTER :: fwc2(:)
   REAL(KIND = JPRB),POINTER :: fwc3(:)
@@ -134,6 +136,7 @@ REAL(KIND=JPRB) ::  zdoy,zsand,zclay, zfZ,zfTVL,zfTVH,zfvegl,zfvegh,zfwater,zlai
       fs_laiL => cmem_var % fs_laiL
          ftl2 => cmem_var % ftl2
        ftskin => cmem_var % ftskin 
+       ftlake => cmem_var % ftlake
           fwc => cmem_var % fwc
          fwc2 => cmem_var % fwc2
          fwc3 => cmem_var % fwc3
@@ -160,6 +163,7 @@ DO JJ = 1,N
     fwc2(JJ) = phys_sm_fw(JJ,2) 
     fwc3(JJ) = phys_sm_fw(JJ,3) 
   ftskin(JJ) = phys_skt_fw(JJ)
+  ftlake(JJ) = phys_tlk_fw(JJ)
   ftsurf(JJ) = phys_st_fw(JJ,1) 
     ftl2(JJ) = phys_st_fw(JJ,2) 
   ftdeep(JJ) = phys_st_fw(JJ,3) 
@@ -174,7 +178,7 @@ WHERE(fsnowd == 1.e-2_JPRB) fsnowd(:) = 0.0
    SELECT CASE (LOMASK_AUTO)
    CASE (.True.)
      WHERE (ftsurf <100.0_JPRB .or. ftl2 < 100.0_JPRB .or. ftdeep < 100.0_JPRB .or. &
-     & ftskin < 100.0_JPRB) mask = 0_JPIM  ! unrealistic temperature
+     & ftskin < 100.0_JPRB .or. ftlake < 100.0_JPRB) mask = 0_JPIM  ! unrealistic temperature
      WHERE (fwc < 0.0_JPRB .or. fwc2 < 0.0_JPRB .or. fwc3 < 0.0_JPRB ) mask = 0_JPIM  ! Unrealistic SM
    CASE (.False.)
      ! in case we don't mask unrealistic values, ensure sm is positive

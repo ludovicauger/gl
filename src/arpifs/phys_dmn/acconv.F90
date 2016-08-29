@@ -97,14 +97,14 @@ SUBROUTINE ACCONV ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMPHY   , ONLY : NBITER   ,LNEIGE
+USE YOMPHY   , ONLY : YRPHY
 USE YOMCST   , ONLY : RG       ,RD       ,RV       ,RCPD     ,&
  & RCPV     ,RETV     ,RCW      ,RCS      ,RLVTT    ,&
  & RLSTT    ,RTT      ,RALPW    ,RBETW    ,RGAMW    ,&
  & RALPS    ,RBETS    ,RGAMS    ,RALPD    ,RBETD    ,&
  & RGAMD  
-USE YOMPHY0  , ONLY : ECMNP    ,SCO      ,USDMLT
-USE YOMPHY2  , ONLY : TSPHY
+USE YOMPHY0  , ONLY : YRPHY0
+USE YOMPHY2  , ONLY : YRPHY2
 
 !-----------------------------------------------------------------------
 
@@ -172,6 +172,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACCONV',0,ZHOOK_HANDLE)
+ASSOCIATE(SCO=>YRPHY0%SCO, USDMLT=>YRPHY0%USDMLT, ECMNP=>YRPHY0%ECMNP, &
+ & TSPHY=>YRPHY2%TSPHY, &
+ & NBITER=>YRPHY%NBITER, LNEIGE=>YRPHY%LNEIGE)
 !-----------------------------------------------------------------------
 
 !*
@@ -889,5 +892,6 @@ ENDIF
 ! -------------
 
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACCONV',1,ZHOOK_HANDLE)
 END SUBROUTINE ACCONV

@@ -1,4 +1,4 @@
-SUBROUTINE SU_AERW
+SUBROUTINE SU_AERW(YDGSGEOM_NB,YDGEM)
 
 !**** *SU_AERW*   - DEFINES INDICES AND PARAMETERS FOR VARIOUS AEROSOL VARIABLES
 
@@ -34,59 +34,46 @@ SUBROUTINE SU_AERW
 !     AUTHOR.
 !     -------
 !        JEAN-JACQUES MORCRETTE *ECMWF*
+!        ORIGINAL : 2005-07-08
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 2005-07-08
-
-!        G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
-!    H. Hersbach  : 01-04-2011 Initialize extinction coeffs for historical aerosols
+!     G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived type TGSGEOM
+!     H. Hersbach  : 01-04-2011 Initialize extinction coeffs for historical aerosols
+!     T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!     K. Yessad (July 2014): Move some variables.
+!     S.Remy (Jan 2015): Change the dust emissions, RDDUSRC, more larger particles
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOEAERATM, ONLY : LAERGBUD, LAERSCAV ,LAERSEDIM, LAERSURF, LAERELVS, LAER6SDIA, &
- & LAERCLIMG, LAERCLIMZ, LAERCLIST, LAERDRYDP, LAERGTOP, LAERLISI, LAERNGAT , LAERPRNT ,&
- & LAERHYGRO, LAERCCN  , LAEROPT  , LAERRAD  , LAERCSTR, LAERRRTM, LAERDIAG1, LAERDIAG2,&
- & LAEREXTR , LAERINIT , LAERUVP  , LUVINDX  , LAERVOL , LAERCALIP,&
- & REPSCAER , NAERCONF , NXT3DAER , NINIDAY  , NDRYDEP , NWHTSCAV, NTINDEX  , NINDICES ,&
- & NBCOPTP  , NDDOPTP  , NOMOPTP  , NSSOPTP  , NSUOPTP , NVISWL
-USE YOEAERLID, ONLY : NAERLISI
-USE YOEAERMAP ,ONLY : RDDUAER , NDUSRCP, RDUSRCP
-USE YOEAERSNK ,ONLY : RVSEDSS , RVSEDDU, RVSEDOM, RVSEDBC, RVSEDSU, &
- &                    RVDEPSS , RVDEPDU, RVDEPOM, RVDEPBC, RVDEPSU, &
- &                    RWDEPSS , RWDEPDU, RWDEPOM, RWDEPBC, RWDEPSU, &
- &                    RSUCV1  , RSUCV2
-USE YOEAERSRC, ONLY : LEPAERO , NAERWND, &
- & NINDAER, NMAXTAER, NTAER   , NTYPAER, &
- & RSSFLX , RLATVOL , RLONVOL , NDDUST , NSSALT , RAERDUB, &
- & RBCPHIL, RBCPHOB , ROMPHIL , ROMPHOB, RFCTSS , RFCTDU , RFCTDUR, RFCTSSR, &
- & RDDUSRC, NBIN    , NTYP    , LAEROMIN
-USE YOEAERVOL, ONLY : NAERVOLC, RAERVOLC, NAERVOLE, RAERVOLE, &
- & NVOLDATS, NVOLERUP, NVOLERUZ, RVOLERUZ, NVOLHOMO, &
- & NVOLOPTP, RVSEDVOL, RWDEPVOL, NINTERPT
-
-USE YOEDBUG  , ONLY : KSTPDBG , NSTPDBG
-
+USE YOMGSGEOM , ONLY : TGSGEOM
+USE YOMGEM   , ONLY : TGEM
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOEAERATM, ONLY : YREAERATM
+USE YOEAERLID, ONLY : YREAERLID
+USE YOEAERMAP, ONLY : YREAERMAP
+USE YOEAERSNK, ONLY : YREAERSNK
+USE YOEAERSRC, ONLY : YREAERSRC
+USE YOEAERVOL, ONLY : YREAERVOL
+USE YOEDBUG  , ONLY : YREDBUG
 USE YOMCST   , ONLY : RPI
-USE YOMGC    , ONLY : YRGSGEOM_NB
-USE YOMGEM   , ONLY : NGPTOT
 USE YOMLUN   , ONLY : NULNAM, NULOUT
-USE YOMRIP   , ONLY : NINDAT, NSSSSS
-
-USE YOM_YGFL , ONLY : NAERO, NACTAERO
-USE YOERAD   , ONLY : LESO4HIS
+USE YOMRIP0  , ONLY : NINDAT, NSSSSS
+USE YOM_YGFL , ONLY : YGFL
+USE YOERAD   , ONLY : YRERAD
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TGSGEOM), INTENT(INOUT) :: YDGSGEOM_NB
+TYPE(TGEM) , INTENT(INOUT) :: YDGEM
 INTEGER(KIND=JPIM) :: IAER, ICAER, ITAER
 INTEGER(KIND=JPIM) :: J, JAER, JL, JVOLE
 
 !-- map 
 INTEGER(KIND=JPIM) :: IFF
 REAL(KIND=JPRB) :: ZDDUAER(50)
-REAL(KIND=JPRB) :: ZBNDA, ZBNDB, ZBNDC, ZBNDD, ZBNDE, ZBNDF, ZBNDG, ZBNDH, &
+REAL(KIND=JPRB) :: ZBNDA, ZBNDB, ZBNDC, ZBNDD, ZBNDE, ZBNDF, ZBNDG, ZBNDH,&
   & ZBNDI, ZBNDJ, ZBNDK, ZBNDL, ZBNDM
 REAL(KIND=JPRB) :: ZDEGRAD, ZINCLAT, ZLAT, ZLON, ZLONE, ZLONGB, ZLONW
 CHARACTER(LEN=45) :: CLAERWND(0:3)
@@ -100,11 +87,136 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "su_aerop.intfb.h"
 !      ----------------------------------------------------------------
 
+LOGICAL, POINTER :: LAERCLIMG, LAERCLIMZ, LAERCLIST, LAERDRYDP, LAERELVS,&
+ & LAEREXTR, LAERGBUD, LAERHYGRO, LAERLISI, LAERNGAT, LAERPRNT, LAERSCAV,&
+ & LAERSEDIM, LAERSURF, LAERGTOP, LAER6SDIA, LAERCCN,&
+ & LAERINIT, LAERCSTR, LAERRRTM, LAERDIAG1, LAERDIAG2, LAERUVP, LUVINDX,&
+ & LAERVOL, LAERCALIP, LEPAERO, LAEROMIN, LOCNDMS, LAERSCAV_CHEM
+
+INTEGER(KIND=JPIM), POINTER :: NAERCONF, NXT3DAER, NINIDAY, NBCOPTP,&
+ & NDDOPTP, NOMOPTP, NSSOPTP, NSUOPTP, NVISWL, NDRYDEP, NWHTSCAV,&
+ & NTAER, NTYPAER(:), NDDUST, NSSALT, NDMSO, NPIST, KSTPDBG(:), NSTPDBG,&
+ & NAERWND, NAERLISI, NDUSRCP(:), NAERVOLC, NAERVOLE, NVOLDATS(:), NVOLERUP,&
+ & NVOLERUZ(:), NVOLOPTP, NVOLHOMO, NINTERPT
+
+REAL(KIND=JPRB), POINTER :: RAERDUB, RDDUAER(:), RFCTDUR, RFCTSSR, RLATVOL,&
+ & RLONVOL, RVSEDSS(:), RVSEDDU(:), RVSEDOM(:), RVSEDBC(:), RVSEDSU(:),&
+ & RVDEPSS(:), RVDEPDU(:), RVDEPOM(:), RVDEPBC(:), RVDEPSU(:), RWDEPSS(:),&
+ & RWDEPOM(:), RWDEPBC(:), RWDEPSU(:), RWDEPDU(:), RSUCV1, RSUCV2,&
+ & RAERVOLC(:,:), RAERVOLE(:,:), RVOLERUZ(:), RVSEDVOL, RWDEPVOL
+
 #include "naeaer.nam.h"
 #include "naevol.nam.h"
 
 !      ----------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('SU_AERW',0,ZHOOK_HANDLE)
+ASSOCIATE(NGPTOT=>YDGEM%NGPTOT, &
+ & NINDDDEP=>YREAERATM%NINDDDEP, NINDSCAV=>YREAERATM%NINDSCAV, &
+ & NINDSEDM=>YREAERATM%NINDSEDM, NTDDEP=>YREAERATM%NTDDEP, &
+ & NTSCAV=>YREAERATM%NTSCAV, NTSEDM=>YREAERATM%NTSEDM, &
+ & NWHTDDEP=>YREAERATM%NWHTDDEP, NWHTSEDM=>YREAERATM%NWHTSEDM, &
+ & REPSCAER=>YREAERATM%REPSCAER, &
+ & LFIRE=>YGFL%LFIRE, NACTAERO=>YGFL%NACTAERO, NAERO=>YGFL%NAERO, &
+ & NBIN=>YREAERSRC%NBIN, NINDAER=>YREAERSRC%NINDAER, &
+ & NMAXTAER=>YREAERSRC%NMAXTAER, NTYP=>YREAERSRC%NTYP, &
+ & RBCPHIL=>YREAERSRC%RBCPHIL, RBCPHOB=>YREAERSRC%RBCPHOB, &
+ & RDDUSRC=>YREAERSRC%RDDUSRC, RFCTSS=>YREAERSRC%RFCTSS, &
+ & ROMPHIL=>YREAERSRC%ROMPHIL, ROMPHOB=>YREAERSRC%ROMPHOB, &
+ & RSSFLX=>YREAERSRC%RSSFLX, RDMSMIN=>YREAERSRC%RDMSMIN, &
+ & RDUSRCP=>YREAERMAP%RDUSRCP, RFCTDU=>YREAERSRC%RFCTDU, &
+ & LESO4HIS=>YRERAD%LESO4HIS)
+! Associate pointers for variables in namelist
+LAERCLIMG => YREAERATM%LAERCLIMG
+LAERCLIMZ => YREAERATM%LAERCLIMZ
+LAERCLIST => YREAERATM%LAERCLIST
+LAERDRYDP => YREAERATM%LAERDRYDP
+LAERELVS  => YREAERATM%LAERELVS
+LAEREXTR  => YREAERATM%LAEREXTR
+LAERGBUD  => YREAERATM%LAERGBUD 
+LAERHYGRO => YREAERATM%LAERHYGRO
+LAERLISI  => YREAERATM%LAERLISI
+LAERNGAT  => YREAERATM%LAERNGAT
+LAERPRNT  => YREAERATM%LAERPRNT
+LAERSCAV  => YREAERATM%LAERSCAV
+LAERSEDIM => YREAERATM%LAERSEDIM
+LAERSURF  => YREAERATM%LAERSURF
+LAERGTOP  => YREAERATM%LAERGTOP
+LAER6SDIA => YREAERATM%LAER6SDIA
+LAERCCN   => YREAERATM%LAERCCN
+LAERINIT  => YREAERATM%LAERINIT
+LAERCSTR  => YREAERATM%LAERCSTR
+LAERRRTM  => YREAERATM%LAERRRTM
+LAERDIAG1 => YREAERATM%LAERDIAG1
+LAERDIAG2 => YREAERATM%LAERDIAG2
+LAERUVP   => YREAERATM%LAERUVP
+LUVINDX   => YREAERATM%LUVINDX
+LAERVOL   => YREAERATM%LAERVOL
+LAERCALIP => YREAERATM%LAERCALIP
+NAERCONF  => YREAERATM%NAERCONF
+NXT3DAER  => YREAERATM%NXT3DAER
+NINIDAY   => YREAERATM%NINIDAY
+NBCOPTP   => YREAERATM%NBCOPTP
+NDDOPTP   => YREAERATM%NDDOPTP
+NOMOPTP   => YREAERATM%NOMOPTP
+NSSOPTP   => YREAERATM%NSSOPTP
+NSUOPTP   => YREAERATM%NSUOPTP
+NVISWL    => YREAERATM%NVISWL
+LAERSCAV_CHEM => YREAERATM%LAERSCAV_CHEM
+NDRYDEP   => YREAERATM%NDRYDEP
+NWHTSCAV  => YREAERATM%NWHTSCAV
+LEPAERO   => YREAERSRC%LEPAERO 
+LAEROMIN  => YREAERSRC%LAEROMIN
+LOCNDMS   => YREAERSRC%LOCNDMS
+NTAER     => YREAERSRC%NTAER
+NTYPAER   => YREAERSRC%NTYPAER
+NDDUST    => YREAERSRC%NDDUST
+NSSALT    => YREAERSRC%NSSALT
+NDMSO     => YREAERSRC%NDMSO
+NPIST     => YREAERSRC%NPIST
+KSTPDBG   => YREDBUG%KSTPDBG
+NSTPDBG   => YREDBUG%NSTPDBG
+NAERWND   => YREAERSRC%NAERWND
+NAERLISI  => YREAERLID%NAERLISI
+NDUSRCP   => YREAERMAP%NDUSRCP
+RAERDUB   => YREAERSRC%RAERDUB
+RDDUAER   => YREAERMAP%RDDUAER
+RFCTDUR   => YREAERSRC%RFCTDUR
+RFCTSSR   => YREAERSRC%RFCTSSR
+RLATVOL   => YREAERSRC%RLATVOL
+RLONVOL   => YREAERSRC%RLONVOL
+RVSEDSS   => YREAERSNK%RVSEDSS 
+RVSEDDU   => YREAERSNK%RVSEDDU
+RVSEDOM   => YREAERSNK%RVSEDOM
+RVSEDBC   => YREAERSNK%RVSEDBC
+RVSEDSU   => YREAERSNK%RVSEDSU
+RVDEPSS   => YREAERSNK%RVDEPSS
+RVDEPDU   => YREAERSNK%RVDEPDU
+RVDEPOM   => YREAERSNK%RVDEPOM
+RVDEPBC   => YREAERSNK%RVDEPBC
+RVDEPSU   => YREAERSNK%RVDEPSU
+RWDEPSS   => YREAERSNK%RWDEPSS
+RWDEPOM   => YREAERSNK%RWDEPOM
+RWDEPBC   => YREAERSNK%RWDEPBC
+RWDEPSU   => YREAERSNK%RWDEPSU
+RWDEPDU   => YREAERSNK%RWDEPDU
+RSUCV1    => YREAERSNK%RSUCV1
+RSUCV2    => YREAERSNK%RSUCV2
+NAERVOLC  => YREAERVOL%NAERVOLC
+NAERVOLE  => YREAERVOL%NAERVOLE
+NVOLDATS  => YREAERVOL%NVOLDATS
+NVOLERUP  => YREAERVOL%NVOLERUP
+NVOLERUZ  => YREAERVOL%NVOLERUZ
+NVOLOPTP  => YREAERVOL%NVOLOPTP
+NVOLHOMO  => YREAERVOL%NVOLHOMO
+NINTERPT  => YREAERVOL%NINTERPT
+RAERVOLC  => YREAERVOL%RAERVOLC
+RAERVOLE  => YREAERVOL%RAERVOLE
+RVOLERUZ  => YREAERVOL%RVOLERUZ
+RVSEDVOL  => YREAERVOL%RVSEDVOL
+RWDEPVOL  => YREAERVOL%RWDEPVOL
+
+!      ----------------------------------------------------------------
 
 !*       1.       DEFAULT VALUES OF PARAMETERS
 !                 ----------------------------
@@ -115,7 +227,7 @@ NMAXTAER=8
 !     1       1- 3  sea-salt  0.03 - 0.5 -  5  - 20 microns
 !     2       4- 6  dust      0.03 - 0.5 - 0.9 - 20 microns
 !     3       7- 8  POM    hydrophilic, hydrophobic
-!     4       9-10  BC    hydrophilic, hydrophobic
+!     4       9-10  BC     hydrophilic, hydrophobic
 !     5      11-12  SO4/SO2 including sulfate prognostic stratospheric aerosols (SO4 is 11)
 !     6      13     fly ash
 !     7      14     pseudo-prognostic stratospheric aerosols
@@ -154,7 +266,7 @@ DO J=1,NSTPDBG
 ENDDO
 
 NBCOPTP = 1
-NDDOPTP = 1
+NDDOPTP = 3
 NOMOPTP = 1
 NSSOPTP = 1
 NSUOPTP = 1
@@ -162,6 +274,15 @@ NVISWL  = 7
 
 RSUCV1  = 0._JPRB
 RSUCV2  = 0._JPRB
+RDMSMIN = 0._JPRB
+
+NWHTDDEP = 0
+NWHTSCAV = 0
+NWHTSEDM = 0
+NINDDDEP(:) = 0
+NINDSCAV(:) = 0
+NINDSEDM(:) = 0
+
 
 IF (NAERO == 0) THEN
   LEPAERO  =.FALSE.
@@ -176,17 +297,18 @@ IF (NAERO == 0) THEN
   LAERCALIP=.FALSE.
   LAERNGAT =.FALSE.
   LAERSCAV =.FALSE.
+  LAERSCAV_CHEM =.FALSE.
   LAERSEDIM=.FALSE.
   LAERSURF =.FALSE.
   LAERELVS =.FALSE.
   LAER6SDIA=.FALSE.
   LAERCCN  =.FALSE.
-  LAERRAD  =.FALSE.
-  LAEROPT(:)=.FALSE.
   LAERCSTR =.FALSE.
   LAERRRTM =.FALSE.
   LAERUVP  =.FALSE. 
   LUVINDX  =.FALSE.
+  LOCNDMS  =.FALSE.
+  NDMSO = 0
 
   NAERLISI =0
   NDUSRCP(:) = 0
@@ -205,7 +327,13 @@ IF (NAERO == 0) THEN
   NVOLERUZ(:)= 0
   RAERVOLC(:,:)=0._JPRB
   RAERVOLE(:,:)=0._JPRB
-  RVOLERUZ(:)= 1._JPRB  
+  RVOLERUZ(:)= 1._JPRB
+  
+  IF (YRERAD%NAERMACC == 1) THEN
+    LAERRRTM=.TRUE.
+    CALL SU_AERP
+    CALL SU_AEROP
+  ENDIF    
 
 ELSE
 !-- define a default configuration that can be modified through the "naeaer" namelist
@@ -222,17 +350,19 @@ ELSE
   LAERCALIP=.FALSE.
   LAERNGAT =.TRUE.
   LAERSCAV =.TRUE.
+  LAERSCAV_CHEM =.FALSE.
   LAERSEDIM=.TRUE.
   LAERSURF =.TRUE.
   LAERELVS =.FALSE. 
   LAER6SDIA=.FALSE.
   LAERCCN  =.FALSE.
-  LAERRAD  =.FALSE.
-  LAEROPT(:)=.FALSE.
   LAERCSTR =.FALSE.
   LAERRRTM =.FALSE.
   LAERUVP  =.TRUE. 
   LUVINDX  =.TRUE.
+  LOCNDMS  =.TRUE.
+  NDMSO = 2
+  NPIST = 1
 
   NTYPAER(1)=3
   NTYPAER(2)=3
@@ -241,10 +371,14 @@ ELSE
   NTYPAER(5)=2
 !-- NB: if volcanic activity is to be accounted for, it has to appear in naerad
   NTYPAER(6)=0
+  NTYPAER(7)=0 
 
   NAERLISI  =1
-!-- NWHTSCAV defines which aerosols are scavenged ( =0 SS+DU, =1 SS+DU+VOL, =2 SS+DU+OM+BC+SU+VOL, =3 SS3+DU3+OMphil+BCphil+SO4)
-  NWHTSCAV  =3
+!-- NWHTDDEP, NWHTSCAV, NWHTSEDM respectively define which aerosols are
+!   dery deposited,  scavenged and sedimented
+  NWHTDDEP  =0
+  NWHTSCAV  =0
+  NWHTSEDM  =0
 
   LAERDIAG1=.FALSE.
   LAERDIAG2=.FALSE.
@@ -267,7 +401,7 @@ ELSE
 
 
 !-- default value are for use of "plain" or "gusty" 10-m wind as predictor for SS and DU 
-  NAERWND    = 2
+  NAERWND  = 2
 !--  other values would be: (see *aer_src*)
 !- NAERWND = 0 for "plain" 10-m wind as predictor for sea salt and desert dust emissions
 !- NAERWND = 1 for wind+gust in sea salt emission
@@ -281,7 +415,9 @@ ELSE
 !-- DDust : 2 is "a la Ginoux et al., 2001"   =f(DEP*WND3 +filter on ALUV and FrBaS) NB: now obsolete
 !           3 is "pre-operational" with filter on StDevOrog, MODIS Albedo
   NDDUST =3       
-  RAERDUB=2.E-11_JPRB   !  dust emission potential modulated by the areas' RDDUAER
+  RAERDUB=1.E-11_JPRB   !  dust emission potential modulated by the areas' RDDUAER  
+!                       !  (default value when gustiness is accounted for in dust emission)
+! NB: if no gustiness is accounted for (NAERWND=0, explicit need to enter RAERDUB ~5.E-11
 
 !-- default values are for use of 10-m wind as predictor for SS and DU
   RFCTDU     = 1.0_JPRB
@@ -292,6 +428,9 @@ ELSE
 
 !-- dry deposition as in GEMS
   NDRYDEP = 1
+
+!-- minimum oceanic production of DMS
+  RDMSMIN = 5.E-11_JPRB
 
 ENDIF
 
@@ -391,32 +530,6 @@ CLAERWND(0) = '10-M WIND AS PREDICTOR FOR SS AND DU         '
 CLAERWND(1) = 'PREDICTORS: WIND GUST FOR SS, 10M-WIND FOR DU'
 CLAERWND(2) = 'PREDICTORS: WIND GUST FOR DU, 10M-WIND FOR SS'
 CLAERWND(3) = 'WIND GUST AS PREDICTORS FOR SS AND DU        '
-
-!-- what is being scavenged
-IF (NWHTSCAV == 3) THEN         ! all SS, all DU, hydrophilic BC and OM, and SO4 aerosols
-  NTINDEX=9
-  DO JAER=1,7
-    NINDICES(JAER)=JAER
-  ENDDO
-  NINDICES(8)=9
-  NINDICES(9)=11
-ELSEIF (NWHTSCAV == 2) THEN     ! all considered aerosols
-  NTINDEX = NACTAERO
-  DO JAER=1,NACTAERO
-    NINDICES(JAER)=JAER
-  ENDDO
-ELSE
-  IF (NWHTSCAV <= 1) THEN    ! only SS3 + DU3
-    NTINDEX = 6
-    DO JAER=1,NTINDEX
-      NINDICES(JAER)=JAER
-    ENDDO
-    IF (NWHTSCAV == 1) THEN
-      NTINDEX=NTINDEX+1
-      NINDICES(NTINDEX)=13   ! SS3 + DU3 + VOL
-    ENDIF
-  ENDIF
-ENDIF
 
 
 !     ------------------------------------------------------------------
@@ -565,303 +678,425 @@ IF (NINDAT == NINIDAY .AND. NSSSSS == 00000) THEN
   LAERCLIST=.TRUE.
 ENDIF
 
+!-- if some volcanic aerosols are present (LAERVOL=true in NAERAD), default 
+!   configuration NTYPAER((6) and defaults values for volcanic optical 
+!   properties and volcanic eruption handling are set up (if nothing 
+!   else has been read in from namelist NAEVOL)
+!
+IF (LAERVOL .AND. (NAERVOLC /= 0 .OR. NAERVOLE /= 0)) THEN
+  NTYPAER(6)=1            ! fly ash
+  NTYPAER(7)=2            ! SO4 and SO2 of volcanic origin
+  IF (NVOLERUP == 0) THEN
+    NVOLERUP = 1          ! a priori no knowledge of the height distribution of the plume
+  ENDIF                   ! if such knowledge exists NVOLERUP=2 and provide a proper file ...
+ENDIF
+
+!*       2.1      DEFINING THE CONFIGURATION FOR DRY DEPOSITION
+!                 ---------------------------------------------
+
+!-- what is being dry deposited
+!IF (NWHTDDEP == 0) THEN            ! all aerosols and SO2     NB: default configuration
+  NTDDEP =NACTAERO
+  DO JAER=1,NTDDEP
+    NINDDDEP(JAER)=JAER
+  ENDDO
+!ENDIF
+
+
+!*       2.2      DEFINING THE CONFIGURATION FOR SEDIMENTATION
+!                 --------------------------------------------
+
+!-- what is being sedimentated
+IF (NWHTSEDM == 0) THEN             ! 3rd bin SS, 3rd bin DU   NB:  default configuration
+  NTSEDM =2
+  NINDSEDM(1)=3
+  NINDSEDM(2)=6
+  IF (LAERVOL) THEN
+    NTSEDM =4
+    NINDSEDM(1)=3
+    NINDSEDM(2)=6
+    NINDSEDM(3)=13
+    NINDSEDM(4)=14
+  ENDIF
+ELSEIF (NWHTSEDM == 4) THEN         ! 2nd-3rd bin SS, 2nd-3rd bin DU
+  NTSEDM =4
+  NINDSEDM(1)=2
+  NINDSEDM(2)=3
+  NINDSEDM(3)=5
+  NINDSEDM(4)=6
+ELSEIF (NWHTSEDM == 3) THEN         ! 2nd-3rd bin SS, 2nd-3rd bin DU, hydrophilic OM, SO4
+  NTSEDM =6
+  NINDSEDM(1)=2
+  NINDSEDM(2)=3
+  NINDSEDM(3)=5
+  NINDSEDM(4)=6
+  NINDSEDM(5)=7
+  NINDSEDM(6)=11
+ELSEIF (NWHTSEDM == 2) THEN         ! all SS, all DU, hydrophilic BC and OM, and SO4 aerosols
+  NTSEDM =9
+  DO JAER=1,7
+    NINDSEDM(JAER)=JAER
+  ENDDO
+  NINDSEDM(8)=9
+  NINDSEDM(9)=11
+ELSEIF (NWHTSEDM == 1) THEN         ! all considered aerosols
+  NTSEDM  = NACTAERO
+  DO JAER=1,NTSEDM
+    NINDSEDM(JAER)=JAER
+  ENDDO
+ENDIF
+
+
+
+!*       2.3      DEFINING THE CONFIGURATION FOR SCAVENGING
+!                 -----------------------------------------
+
+!-- what is being scavenged
+IF (NWHTSCAV == 0) THEN             ! all aerosols             NB: default configuration
+  NTSCAV =11
+  DO JAER=1,NTSCAV
+    NINDSCAV(JAER)=JAER
+  ENDDO
+  IF (LAERVOL) THEN
+    NTSCAV =13
+    NINDSCAV(12)=13
+    NINDSCAV(13)=14
+  ENDIF
+ELSEIF (NWHTSCAV == 4) THEN         ! 3rd bin SS, 3rd bin DU, SO4
+  NTSCAV =3
+  NINDSCAV(1)=3
+  NINDSCAV(2)=6
+  NINDSCAV(3)=11
+ELSEIF (NWHTSCAV == 3) THEN         ! 2nd-3rd bin SS, 2nd-3rd bin DU, hydrophilic OM, SO4
+  NTSCAV =6
+  NINDSCAV(1)=2
+  NINDSCAV(2)=3
+  NINDSCAV(3)=5
+  NINDSCAV(4)=6
+  NINDSCAV(5)=7
+  NINDSCAV(6)=11
+ELSEIF (NWHTSCAV == 2) THEN         ! all SS, all DU, hydrophilic BC and OM, and SO4 aerosols
+  NTSCAV =9
+  DO JAER=1,7
+    NINDSCAV(JAER)=JAER
+  ENDDO
+  NINDSCAV(8)=9
+  NINDSCAV(9)=11
+ELSEIF (NWHTSCAV == 1) THEN         ! all considered aerosols (including SO2)
+  NTSCAV  = NACTAERO
+  DO JAER=1,NTSCAV
+    NINDSCAV(JAER)=JAER
+  ENDDO
+ENDIF
+
+!  IF (NWHTSCAV <= 1) THEN    ! only all SS + all DU
+!    NTSCAV  = 6
+!    DO JAER=1,NTSCAV 
+!      NINDSCAV(JAER)=JAER
+!    ENDDO
+!    IF (NWHTSCAV == 1) THEN
+!      NTSCAV =NTSCAV +1
+!      NINDSCAV(NTSCAV )=13   ! all SS + all DU + VOL
+!    ENDIF
+!  ENDIF
+
 !     ------------------------------------------------------------------
 
 !*       3.       DISTRIBUTE DUST AEROSOL SOURCE FUNCTIONS
 !                 ----------------------------------------
 
 IF (NTYPAER(2) /= 9) THEN
-  RDDUSRC(:,1)=0.5_JPRB
-  RDDUSRC(:,2)=2.0_JPRB
-  RDDUSRC(:,3)=4.0_JPRB
+  RDDUSRC(:,1)=0.3_JPRB
+  RDDUSRC(:,2)=0.8_JPRB
+  RDDUSRC(:,3)=5.5_JPRB
 ELSE
   RDDUSRC(:,:)=1.0_JPRB
 ENDIF
   
 ZDEGRAD=180._JPRB/RPI
 DO JL=1,NGPTOT
-  ZLON=YRGSGEOM_NB%GELAM(JL)*ZDEGRAD
-  ZLAT=ASIN(YRGSGEOM_NB%GEMU(JL))*ZDEGRAD
+  ZLON=YDGSGEOM_NB%GELAM(JL)*ZDEGRAD
+  ZLAT=ASIN(YDGSGEOM_NB%GEMU(JL))*ZDEGRAD
 
-  zbnda= 30._JPRB+(36._JPRB -zlat)*14._JPRB/24._JPRB
-  zbndb= 30._JPRB+(36._JPRB -zlat)*40._JPRB/16._JPRB
-  zbndc= 38._JPRB+(zlon-124._JPRB)*12._JPRB/29._JPRB
-  zbndd= 32._JPRB-(zlon-243._JPRB)* 6._JPRB/21._JPRB
+  ZBNDA= 30._JPRB+(36._JPRB -ZLAT)*14._JPRB/24._JPRB
+  ZBNDB= 30._JPRB+(36._JPRB -ZLAT)*40._JPRB/16._JPRB
+  ZBNDC= 38._JPRB+(ZLON-124._JPRB)*12._JPRB/29._JPRB
+  ZBNDD= 32._JPRB-(ZLON-243._JPRB)* 6._JPRB/21._JPRB
 
 !-- Eastern border Canada/USA
-  zbnde= 49._JPRB
-  if (zlon > 268._JPRB .and. zlon < 277._JPRB) then
-    zbnde= 49._JPRB-(zlon-268._JPRB)*7._JPRB/9._JPRB
-  elseif (zlon >= 277._JPRB .and. zlon < 285._JPRB) then
-    zbnde= 42._JPRB+(zlon-277._JPRB)*2._JPRB/8._JPRB
-  elseif (zlon >= 285._JPRB .and. zlon < 310._JPRB) then
-    zbnde= 44._JPRB+(zlon-285._JPRB)*3._JPRB/25._JPRB
-  endif
+  ZBNDE= 49._JPRB
+  IF (ZLON > 268._JPRB .AND. ZLON < 277._JPRB) THEN
+    ZBNDE= 49._JPRB-(ZLON-268._JPRB)*7._JPRB/9._JPRB
+  ELSEIF (ZLON >= 277._JPRB .AND. ZLON < 285._JPRB) THEN
+    ZBNDE= 42._JPRB+(ZLON-277._JPRB)*2._JPRB/8._JPRB
+  ELSEIF (ZLON >= 285._JPRB .AND. ZLON < 310._JPRB) THEN
+    ZBNDE= 44._JPRB+(ZLON-285._JPRB)*3._JPRB/25._JPRB
+  ENDIF
 
 !-- limits Britain
-  zlongb=-9999._JPRB
-  if (zlon > 354._JPRB .and. zlon < 360._JPRB) then
-    zlongb=zlon
-  elseif (zlon >= 0._JPRB .and. zlon < 3._JPRB) then
-    zlongb=zlon+360._JPRB
-  endif
-  zbndf= 47._JPRB+(zlongb-349._JPRB)*4.5_JPRB/14._JPRB
+  ZLONGB=-9999._JPRB
+  IF (ZLON > 354._JPRB .AND. ZLON < 360._JPRB) THEN
+    ZLONGB=ZLON
+  ELSEIF (ZLON >= 0._JPRB .AND. ZLON < 3._JPRB) THEN
+    ZLONGB=ZLON+360._JPRB
+  ENDIF
+  ZBNDF= 47._JPRB+(ZLONGB-349._JPRB)*4.5_JPRB/14._JPRB
 
 !-- limits Ireland
-  zbndg= 61._JPRB-(zlon-349._JPRB)*7._JPRB/6._JPRB
-  zbndh= 45._JPRB+(zlon-349._JPRB)*9._JPRB/6._JPRB
+  ZBNDG= 61._JPRB-(ZLON-349._JPRB)*7._JPRB/6._JPRB
+  ZBNDH= 45._JPRB+(ZLON-349._JPRB)*9._JPRB/6._JPRB
 
 !-- Western border Brazil
-  if (zlat <= 4._JPRB .and. zlat > 2._JPRB) then
-    zbndi= 296._JPRB
-  elseif (zlat <= 2._JPRB .and. zlat > -4._JPRB) then
-    zbndi= 290._JPRB
-  elseif (zlat <= -4._JPRB .and. zlat > -7._JPRB) then
-    zbndi= 290._JPRB-(-4._JPRB-zlat)*4._JPRB/3._JPRB
-  elseif (zlat <= -7._JPRB .and. zlat > -11._JPRB) then
-    zbndi= 286._JPRB+(-7._JPRB-zlat)*4._JPRB/4._JPRB
-  endif
+  IF (ZLAT <= 4._JPRB .AND. ZLAT > 2._JPRB) THEN
+    ZBNDI= 296._JPRB
+  ELSEIF (ZLAT <= 2._JPRB .AND. ZLAT > -4._JPRB) THEN
+    ZBNDI= 290._JPRB
+  ELSEIF (ZLAT <= -4._JPRB .AND. ZLAT > -7._JPRB) THEN
+    ZBNDI= 290._JPRB-(-4._JPRB-ZLAT)*4._JPRB/3._JPRB
+  ELSEIF (ZLAT <= -7._JPRB .AND. ZLAT > -11._JPRB) THEN
+    ZBNDI= 286._JPRB+(-7._JPRB-ZLAT)*4._JPRB/4._JPRB
+  ENDIF
 
-  if (zlat <= -11._JPRB .and. zlat > -18._JPRB) then
-    zbndj= 294._JPRB+(-11._JPRB-zlat)*8._JPRB/7._JPRB
-  elseif (zlat <= -18._JPRB .and. zlat > -27._JPRB) then
-    zbndj= 302._JPRB+(-18._JPRB-zlat)*4._JPRB/9._JPRB
-  elseif (zlat <= -27._JPRB .and. zlat > -30._JPRB) then
-    zbndj= 306._JPRB-(-27._JPRB-zlat)*3._JPRB/3._JPRB
-  elseif (zlat <= -30._JPRB .and. zlat >= -34._JPRB) then
-    zbndj= 303._JPRB+(-30._JPRB-zlat)*4._JPRB/4._JPRB
-  endif
+  IF (ZLAT <= -11._JPRB .AND. ZLAT > -18._JPRB) THEN
+    ZBNDJ= 294._JPRB+(-11._JPRB-ZLAT)*8._JPRB/7._JPRB
+  ELSEIF (ZLAT <= -18._JPRB .AND. ZLAT > -27._JPRB) THEN
+    ZBNDJ= 302._JPRB+(-18._JPRB-ZLAT)*4._JPRB/9._JPRB
+  ELSEIF (ZLAT <= -27._JPRB .AND. ZLAT > -30._JPRB) THEN
+    ZBNDJ= 306._JPRB-(-27._JPRB-ZLAT)*3._JPRB/3._JPRB
+  ELSEIF (ZLAT <= -30._JPRB .AND. ZLAT >= -34._JPRB) THEN
+    ZBNDJ= 303._JPRB+(-30._JPRB-ZLAT)*4._JPRB/4._JPRB
+  ENDIF
 
 !-- Northern border India
-  if (zlon > 70._JPRB .and. zlon <= 90._JPRB) then
-    zbndk= 35._JPRB-(zlon-70._JPRB)*0.5_JPRB
-  endif
+  IF (ZLON > 70._JPRB .AND. ZLON <= 90._JPRB) THEN
+    ZBNDK= 35._JPRB-(ZLON-70._JPRB)*0.5_JPRB
+  ENDIF
 
 !-- South border of Asian deserts
-  if (zlon > 90._JPRB .and. zlon <= 135._JPRB) then
-    zbndl= 25._JPRB+(zlon-90._JPRB)*15._JPRB/45._JPRB
-  endif
+  IF (ZLON > 90._JPRB .AND. ZLON <= 135._JPRB) THEN
+    ZBNDL= 25._JPRB+(ZLON-90._JPRB)*15._JPRB/45._JPRB
+  ENDIF
 
 !-- North limit of the Argentinian pampas
-  if (zlon > 285._JPRB .and. zlon <= 297._JPRB) then
-    zbndm= -42._JPRB+(zlon-285._JPRB)*6._JPRB/12._JPRB 
-  endif
+  IF (ZLON > 285._JPRB .AND. ZLON <= 297._JPRB) THEN
+    ZBNDM= -42._JPRB+(ZLON-285._JPRB)*6._JPRB/12._JPRB 
+  ENDIF
 
-  iff=0
+  IFF=0
  
 !-- North America
 !----- Canada
-  if ( zlat >= zbnde .and.                      &
-    &      (zlon > 190._JPRB .and. zlon < 330._JPRB) ) then
-    iff=1
+  IF ( ZLAT >= ZBNDE .AND.                      &
+    &      (ZLON > 190._JPRB .AND. ZLON < 330._JPRB) ) THEN
+    IFF=1
 !----- USA
-  elseif ( (zlat >= zbndd .and. zlat < zbnde ) &
-    &      .and. (zlon > 190._JPRB .and. zlon < 330._JPRB) ) then
-    iff=3
-  endif
+  ELSEIF ( (ZLAT >= ZBNDD .AND. ZLAT < ZBNDE ) &
+    &      .AND. (ZLON > 190._JPRB .AND. ZLON < 330._JPRB) ) THEN
+    IFF=3
+  ENDIF
 !-- Alaska
-  if ( (zlat < 72._JPRB .and. zlat > 52._JPRB) &
-    & .and. (zlon > 190._JPRB .and. zlon <= 219._JPRB) ) then
-    iff=2
-  endif
+  IF ( (ZLAT < 72._JPRB .AND. ZLAT > 52._JPRB) &
+    & .AND. (ZLON > 190._JPRB .AND. ZLON <= 219._JPRB) ) THEN
+    IFF=2
+  ENDIF
 
 !-- Central America
-  if (zlat < zbndd .and. &
-    & (zlon > 190._JPRB .and. zlon < 330._JPRB) ) then
-    iff=4
-  endif
+  IF (ZLAT < ZBNDD .AND. &
+    & (ZLON > 190._JPRB .AND. ZLON < 330._JPRB) ) THEN
+    IFF=4
+  ENDIF
 
 !-- South America
-  if ( zlat < 12._JPRB .and. &
-    & (zlon > 190._JPRB .and. zlon < 330._JPRB) ) then
-    iff=5
-  endif
+  IF ( ZLAT < 12._JPRB .AND. &
+    & (ZLON > 190._JPRB .AND. ZLON < 330._JPRB) ) THEN
+    IFF=5
+  ENDIF
 !-- Brazil
-  if ( (zlat <= 4._JPRB .and. zlat > 2._JPRB) &
-    & .and. (zlon >= 296._JPRB .and. zlon <= 300._JPRB) ) then
-    iff=6 
-  endif
-  if ( (zlat <= 2._JPRB .and. zlat > -11._JPRB) &
-    & .and. (zlon >= zbndi .and. zlon < 330._JPRB) ) then
-    iff=6
-  endif
-  if ( (zlat <= -11._JPRB .and. zlat >= -34._JPRB) &
-    & .and. (zlon >= zbndj .and. zlon < 330._JPRB) ) then
-    iff=6
-  endif
+  IF ( (ZLAT <= 4._JPRB .AND. ZLAT > 2._JPRB) &
+    & .AND. (ZLON >= 296._JPRB .AND. ZLON <= 300._JPRB) ) THEN
+    IFF=6 
+  ENDIF
+  IF ( (ZLAT <= 2._JPRB .AND. ZLAT > -11._JPRB) &
+    & .AND. (ZLON >= ZBNDI .AND. ZLON < 330._JPRB) ) THEN
+    IFF=6
+  ENDIF
+  IF ( (ZLAT <= -11._JPRB .AND. ZLAT >= -34._JPRB) &
+    & .AND. (ZLON >= ZBNDJ .AND. ZLON < 330._JPRB) ) THEN
+    IFF=6
+  ENDIF
 
 !-- Western Europe
-  if ( zlat > 36._JPRB .and. ( zlon >= 330._JPRB .or. zlon <= 30._JPRB) ) then
-    iff=10
-  endif
+  IF ( ZLAT > 36._JPRB .AND. ( ZLON >= 330._JPRB .OR. ZLON <= 30._JPRB) ) THEN
+    IFF=10
+  ENDIF
 
 !----- Iceland
-  if ( (zlat < 67._JPRB .and. zlat > 63._JPRB) &
-    & .and. ( zlon > 335._JPRB .and. zlon < 353._JPRB) ) then
-    iff=7
-  endif
+  IF ( (ZLAT < 67._JPRB .AND. ZLAT > 63._JPRB) &
+    & .AND. ( ZLON > 335._JPRB .AND. ZLON < 353._JPRB) ) THEN
+    IFF=7
+  ENDIF
 !----- Britain  
-  if ( (zlat < 63._JPRB .and. zlat > zbndf) &
-    & .and. ( zlon > 354._JPRB .or. zlon < 3._JPRB) ) then
-    iff=9
-  endif
+  IF ( (ZLAT < 63._JPRB .AND. ZLAT > ZBNDF) &
+    & .AND. ( ZLON > 354._JPRB .OR. ZLON < 3._JPRB) ) THEN
+    IFF=9
+  ENDIF
 !----- Ireland
-  if ( (zlat < zbndg .and. zlat > zbndh) &
-    & .and. ( zlon > 349._JPRB .and. zlon < 355._JPRB) ) then
-    iff=8
-  endif
+  IF ( (ZLAT < ZBNDG .AND. ZLAT > ZBNDH) &
+    & .AND. ( ZLON > 349._JPRB .AND. ZLON < 355._JPRB) ) THEN
+    IFF=8
+  ENDIF
 
 
 !-- Russia to Urals
-  if ( zlon > 30._JPRB .and. zlon <= 70._JPRB ) then
-    if ( zlat > 51._JPRB ) then
-      iff=11
-    elseif ( zlat > 36._JPRB ) then
-      iff=12
-    endif
-  endif
+  IF ( ZLON > 30._JPRB .AND. ZLON <= 70._JPRB ) THEN
+    IF ( ZLAT > 51._JPRB ) THEN
+      IFF=11
+    ELSEIF ( ZLAT > 36._JPRB ) THEN
+      IFF=12
+    ENDIF
+  ENDIF
 
 !-- Northern Sahara
 !  if ( ( zlat <= 36._JPRB .and. zlat >= 21._JPRB) &
 !    & .and. ( zlon >= 330._JPRB .or. zlon <= zbnda) ) then
 !    iff=13
 !-- Northern Sahara (West)
-  if ( ( zlat <= 36._JPRB .and. zlat >= 21._JPRB) &
-    & .and. ( zlon >= 330._JPRB .or. zlon < 2._JPRB) ) then
-    iff=36
+  IF ( ( ZLAT <= 36._JPRB .AND. ZLAT >= 21._JPRB) &
+    & .AND. ( ZLON >= 330._JPRB .OR. ZLON < 2._JPRB) ) THEN
+    IFF=36
 !-- Northern Sahara (East)
-  elseif ( ( zlat <= 36._JPRB .and. zlat >= 21._JPRB) &
-    & .and. ( zlon >= 2._JPRB .or. zlon <= zbnda) ) then
-    iff=37
+  ELSEIF ( ( ZLAT <= 36._JPRB .AND. ZLAT >= 21._JPRB) &
+    & .AND. ( ZLON >= 2._JPRB .OR. ZLON <= ZBNDA) ) THEN
+    IFF=37
 !-- Southern Sahara (West)
-  elseif ( ( zlat < 21._JPRB .and. zlat >= 12._JPRB) &
-    & .and. ( zlon >= 330._JPRB .or. zlon < 8._JPRB) ) then
-    iff=34
+  ELSEIF ( ( ZLAT < 21._JPRB .AND. ZLAT >= 12._JPRB) &
+    & .AND. ( ZLON >= 330._JPRB .OR. ZLON < 8._JPRB) ) THEN
+    IFF=34
 !-- Southern Sahara (East)
-  elseif ( ( zlat < 21._JPRB .and. zlat >= 12._JPRB) &
-    & .and. ( zlon >= 8._JPRB .and. zlon <= zbnda) ) then
-    iff=35
+  ELSEIF ( ( ZLAT < 21._JPRB .AND. ZLAT >= 12._JPRB) &
+    & .AND. ( ZLON >= 8._JPRB .AND. ZLON <= ZBNDA) ) THEN
+    IFF=35
 !-- Central Africa
-  elseif ( (zlat < 12._JPRB .and. zlat >= -12._JPRB) &
-    & .and. ( zlon >= 330._JPRB .or. zlon <= 60._JPRB) ) then
-    iff=14
+  ELSEIF ( (ZLAT < 12._JPRB .AND. ZLAT >= -12._JPRB) &
+    & .AND. ( ZLON >= 330._JPRB .OR. ZLON <= 60._JPRB) ) THEN
+    IFF=14
 !-- Southern Africa
-  elseif ( zlat < -12._JPRB .and. zlat >= -60._JPRB &
-    & .and. ( zlon >= 330._JPRB .or. zlon <= 60._JPRB) ) then
-    iff=15
-  endif
+  ELSEIF ( ZLAT < -12._JPRB .AND. ZLAT >= -60._JPRB &
+    & .AND. ( ZLON >= 330._JPRB .OR. ZLON <= 60._JPRB) ) THEN
+    IFF=15
+  ENDIF
 
 
 !-- Australasia
-  if (zlon > 70._JPRB .and. zlon <= 190._JPRB) then
-    iff=26
+  IF (ZLON > 70._JPRB .AND. ZLON <= 190._JPRB) THEN
+    IFF=26
 
 !-- Siberia
-    if (zlat <= 90._JPRB .and. zlat > 51._JPRB) then
-      iff=16
+    IF (ZLAT <= 90._JPRB .AND. ZLAT > 51._JPRB) THEN
+      IFF=16
 
 !-- Australasia
 !---- Tropical Pacific Islands
-    elseif ( zlat > -10.5_JPRB) then
-      iff=27
+    ELSEIF ( ZLAT > -10.5_JPRB) THEN
+      IFF=27
 !---- Australia
-    elseif ( zlat <= -10.5_JPRB .and. zlat >= -60._JPRB) then
-      iff=28
-    endif
-  endif
+    ELSEIF ( ZLAT <= -10.5_JPRB .AND. ZLAT >= -60._JPRB) THEN
+      IFF=28
+    ENDIF
+  ENDIF
 
 !-- Asian deserts
-  if ((zlon > 90._JPRB .and. zlon <= 135._JPRB) &
-    & .and. (zlat <= 51._JPRB .and. zlat > zbndl)) then
-      iff=17
-  endif
+  IF ((ZLON > 90._JPRB .AND. ZLON <= 135._JPRB) &
+    & .AND. (ZLAT <= 51._JPRB .AND. ZLAT > ZBNDL)) THEN
+      IFF=17
+  ENDIF
 
 
 
 !-- Saudi Arabia
- if ((zlat <= 36._JPRB .and. zlat >= 12._JPRB) &
-    & .and.( zlon > zbnda .and. zlon < zbndb) ) then
-    iff=18
-  endif
+ IF ((ZLAT <= 36._JPRB .AND. ZLAT >= 12._JPRB) &
+    & .AND.( ZLON > ZBNDA .AND. ZLON < ZBNDB) ) THEN
+    IFF=18
+  ENDIF
 !-- Irak, Iran, Pakistan
-  if ((zlat <= 36._JPRB   .and. zlat >= 20._JPRB) &
-    & .and.( zlon > zbndb .and. zlon < 70._JPRB) ) then
-    iff=19
-  endif
+  IF ((ZLAT <= 36._JPRB   .AND. ZLAT >= 20._JPRB) &
+    & .AND.( ZLON > ZBNDB .AND. ZLON < 70._JPRB) ) THEN
+    IFF=19
+  ENDIF
 
 
 
 !-- Central Asia and India
-  if ( zlon > 70._JPRB .and. zlon <= 90._JPRB) then
+  IF ( ZLON > 70._JPRB .AND. ZLON <= 90._JPRB) THEN
 !----- Central Asia: Taklamakan
-    if (zlat <= 43._JPRB .and. zlat >= zbndk) then
-      iff=20
+    IF (ZLAT <= 43._JPRB .AND. ZLAT >= ZBNDK) THEN
+      IFF=20
 !----- India
-    elseif (zlat <= zbndk .and. zlat > 7._JPRB) then
-      iff=21
-    endif
-  endif
+    ELSEIF (ZLAT <= ZBNDK .AND. ZLAT > 7._JPRB) THEN
+      IFF=21
+    ENDIF
+  ENDIF
 !-- other Gobi(s) in South Mongolia and Central China
-  if ( zlat <= 49._JPRB .and. zlat > 35._JPRB) then
-    if (zlon > 90._JPRB .and. zlon <= 110._JPRB)  then
-      iff=22
-    elseif (zlon > 110._JPRB .and. zlon <= 125._JPRB) then
-      iff=23
-    endif
-  endif
+  IF ( ZLAT <= 49._JPRB .AND. ZLAT > 35._JPRB) THEN
+    IF (ZLON > 90._JPRB .AND. ZLON <= 110._JPRB)  THEN
+      IFF=22
+    ELSEIF (ZLON > 110._JPRB .AND. ZLON <= 125._JPRB) THEN
+      IFF=23
+    ENDIF
+  ENDIF
 
 !-- South China  
-  if ( (zlon > 90._JPRB .and. zlon <= 135._JPRB) .and. &
-    & (zlat <= zbndl .and. zlat > 7._JPRB) ) then
-      iff=24
-  endif
+  IF ( (ZLON > 90._JPRB .AND. ZLON <= 135._JPRB) .AND. &
+    & (ZLAT <= ZBNDL .AND. ZLAT > 7._JPRB) ) THEN
+      IFF=24
+  ENDIF
 
 
 
 !-- Japan and S.Korea
-  if ( (zlon > 124._JPRB .and. zlon < 153._JPRB) &
-    & .and. (zlat > 24._JPRB .and. zlat < zbndc) ) then
-    iff=25
-  endif
+  IF ( (ZLON > 124._JPRB .AND. ZLON < 153._JPRB) &
+    & .AND. (ZLAT > 24._JPRB .AND. ZLAT < ZBNDC) ) THEN
+    IFF=25
+  ENDIF
 
 !-- Greenland
-  if (zlat > 50._JPRB) then
-    zinclat=(90._JPRB-zlat)/40._JPRB*45._JPRB
-    zlonw=270._JPRB +zinclat
-    zlone=360._JPRB -zinclat
-    if ( zlon > zlonw .and. zlon <  zlone ) then
-      iff=29
-    endif
-  endif
+  IF (ZLAT > 50._JPRB) THEN
+    ZINCLAT=(90._JPRB-ZLAT)/40._JPRB*45._JPRB
+    ZLONW=270._JPRB +ZINCLAT
+    ZLONE=360._JPRB -ZINCLAT
+    IF ( ZLON > ZLONW .AND. ZLON <  ZLONE ) THEN
+      IFF=29
+    ENDIF
+  ENDIF
 
 !-- Antarctica
-  if (zlat < -60._JPRB) then
-    iff=30
-  endif
+  IF (ZLAT < -60._JPRB) THEN
+    IFF=30
+  ENDIF
 
 !-- awaiting a proper recoding, new areas are set between iff=31 and 35
 
-  if ( zlon > 285._JPRB .and. zlon < 295._JPRB) then
+  IF ( ZLON > 285._JPRB .AND. ZLON < 295._JPRB) THEN
 !- Atacama desert and Salar de Uyuni
-    if ( zlat < -16._JPRB  .and. zlat > -28._JPRB) then
-      iff=31
-    endif
+    IF ( ZLAT < -16._JPRB  .AND. ZLAT > -28._JPRB) THEN
+      IFF=31
+    ENDIF
 !- Salar de Pipanaco and other small ones
-    if ( zlat <= -28._JPRB .and. zlat >  zbndm) then
-      iff=32
-    endif
-  endif
+    IF ( ZLAT <= -28._JPRB .AND. ZLAT >  ZBNDM) THEN
+      IFF=32
+    ENDIF
+  ENDIF
 !- Argentianian pampas
-  if ( (zlon > 285._JPRB .and. zlon < 297._JPRB) &
-    & .and. zlat <= zbndm ) then
-    iff=33
-  endif
+  IF ( (ZLON > 285._JPRB .AND. ZLON < 297._JPRB) &
+    & .AND. ZLAT <= ZBNDM ) THEN
+    IFF=33
+  ENDIF
        
 !-- if area is recognized       
   IF (IFF /= 0) THEN
 !-- either use the default value
-    IF (RDDUAER(iff) == 0._JPRB) THEN
-      RDDUAER(iff) = ZDDUAER(iff)
+    IF (RDDUAER(IFF) == 0._JPRB) THEN
+      RDDUAER(IFF) = ZDDUAER(IFF)
     ELSE
 !-- or what is read in via the namelist is kept as such
   ENDIF
@@ -898,6 +1133,11 @@ IF (NACTAERO > 0) THEN
     ENDIF
   ENDDO
 
+!-- if MACC model includes volcanic aerosol, no startospheric adjustment is included
+  IF (NACTAERO == 15 .AND. LAERVOL) THEN
+    LAERCSTR=.FALSE.
+  ENDIF
+
 !     ------------------------------------------------------------------
 
 !*       5.    INITIALIZE PROGNOSTIC AEROSOL PHYSICAL AND OPTICAL PARAMETERS
@@ -905,12 +1145,6 @@ IF (NACTAERO > 0) THEN
 
   CALL SU_AERP
   CALL SU_AEROP
-
-  DO JAER=1,NMAXTAER
-    IF (LAEROPT(JAER)) THEN
-      LAERRAD=.TRUE.
-    ENDIF
-  ENDDO
 
 !      ----------------------------------------------------------------
 
@@ -928,14 +1162,18 @@ IF (NACTAERO > 0) THEN
    & NINIDAY, (NTYP(JAER),JAER=1,15), (NBIN(JAER),JAER=1,15)
     
   WRITE(UNIT=NULOUT,FMT='('' NAERO = '',I2,'' NACTAERO = '',I2,&
-   &'' NXT3DAER = '',I2,'' NAERCONF = '',I3)') &
-   & NAERO,NACTAERO,NXT3DAER,NAERCONF
+   &'' NXT3DAER = '',I2,'' NAERCONF = '',I3,'' LFIRE = '',L5)') &
+   & NAERO,NACTAERO,NXT3DAER,NAERCONF,LFIRE
 
   WRITE(UNIT=NULOUT,FMT='('' LAERINIT = '',L1)') LAERINIT
   WRITE(UNIT=NULOUT,FMT='(" LAERSURF = ",L1 &
    & ,'' LAERELVS = '',L1 &
+   & ,'' LOCNDMS  = '',L1 &
+   & ,'' RDMSMIN  = '',E10.3 &
+   & ,'' NDMSO = '',I1 &
+   & ,'' NPIST = '',I1 &
    & )')&
-   & LAERSURF,LAERELVS
+   & LAERSURF,LAERELVS, LOCNDMS, RDMSMIN, NDMSO, NPIST
   WRITE(UNIT=NULOUT,FMT='('' LAERGBUD = '',L1 &
    & ,'' LAERNGAT = '',L1 &
    & ,'' LAERDRYDP= '',L1 &
@@ -943,12 +1181,13 @@ IF (NACTAERO > 0) THEN
    & ,'' LAERGTOP = '',L1 &
    & ,'' LAERHYGRO= '',L1 &
    & ,'' LAERSCAV = '',L1 &
+   & ,'' LAERSCAV_CHEM = '',L1 &
    & ,'' LAER6SDIA= '',L1 &
    & ,'' LAERCLIMZ= '',L1 &
    & ,'' LAERCLIMG= '',L1 &
    & ,'' LAERCLIST= '',L1 &
    & )')&
-   & LAERGBUD,LAERNGAT,LAERDRYDP,LAERSEDIM,LAERGTOP,LAERHYGRO,LAERSCAV,LAER6SDIA, &
+   & LAERGBUD,LAERNGAT,LAERDRYDP,LAERSEDIM,LAERGTOP,LAERHYGRO,LAERSCAV,LAERSCAV_CHEM,LAER6SDIA, &
    & LAERCLIMZ,LAERCLIMG,LAERCLIST
   WRITE(UNIT=NULOUT,FMT='('' LAERLISI = '',L1 &
    & ,'' LAERCALIP= '',L1 &
@@ -970,8 +1209,8 @@ IF (NACTAERO > 0) THEN
   WRITE(UNIT=NULOUT,FMT='('' NDUSRCP= '',25I6  )') (NDUSRCP(J),J=26,50)
   WRITE(UNIT=NULOUT,FMT='('' LUVINDX= '',L3,'' LAERUVP= '',L3)') LUVINDX, LAERUVP
 
-  WRITE(UNIT=NULOUT,FMT='('' Interaction prognostic aerosols and radiation: LAERRAD= '',L1,&
-    &'' LAERCSTR= '',L1,'' LAERRRTM= '',L1,'' LAEROPT= '',8L3)') LAERRAD,LAERCSTR,LAERRRTM,LAEROPT
+  WRITE(UNIT=NULOUT,FMT='('' Interaction prognostic aerosols and radiation: '',&
+    &'' LAERCSTR= '',L1,'' LAERRRTM= '',L1)') LAERCSTR,LAERRRTM
   WRITE(UNIT=NULOUT,FMT='('' Progn. aerosol optical properties: NBCOPTP = '',I1 &
    & ,'' NDDOPTP = '',I1 &
    & ,'' NOMOPTP = '',I1 &
@@ -983,11 +1222,15 @@ IF (NACTAERO > 0) THEN
   WRITE(UNIT=NULOUT,FMT='('' Interaction prognostic aerosols and eff.radius of liq.wat.clouds: LAERCCN= '',&
     &L1)') LAERCCN
   WRITE(UNIT=NULOUT,FMT='(" Visibility calculations for wavelength NVISWL= ",I2)') NVISWL
-  WRITE(UNIT=NULOUT,FMT='(" Aerosol being scavenged: NWHTSCAV=",I2)') NWHTSCAV
-  WRITE(UNIT=NULOUT,FMT='(" Aerosol being scavenged: NTINDEX =",I3," Indices=",15I3)') NTINDEX,(NINDICES(JAER),JAER=1,NTINDEX)
+  WRITE(UNIT=NULOUT,FMT='(" Aerosol being dry deposited: NWHTDDEP=",I2," NDRYDEP=",I2)') NWHTDDEP, NDRYDEP
+  WRITE(UNIT=NULOUT,FMT='(" Aerosol being dry deposited: NTDDEP  =",I3," Indices=",15I3)') NTDDEP ,(NINDDDEP(JAER),JAER=1,NTDDEP )
+  WRITE(UNIT=NULOUT,FMT='(" Aerosol being scavenged    : NWHTSCAV=",I2)') NWHTSCAV
+  WRITE(UNIT=NULOUT,FMT='(" Aerosol being scavenged    : NTSCAV  =",I3," Indices=",15I3)') NTSCAV ,(NINDSCAV(JAER),JAER=1,NTSCAV )
+  WRITE(UNIT=NULOUT,FMT='(" Aerosol being sedimented   : NWHTSEDM=",I2)') NWHTSEDM
+  WRITE(UNIT=NULOUT,FMT='(" Aerosol being sedimented   : NTSEDM  =",I3," Indices=",15I3)') NTSEDM ,(NINDSEDM(JAER),JAER=1,NTSEDM )
 
   IF (LAERVOL) THEN
-    WRITE(UNIT=NULOUT,FMT='(" NVOLOPTP=",I3)') NVOLOPTP
+    WRITE(UNIT=NULOUT,FMT='(" LAERVOL= ",L2,"  NVOLOPTP=",I3)') LAERVOL,NVOLOPTP
     WRITE(UNIT=NULOUT,FMT='(" NAERVOLC=",I3,"  NAERVOLE=",I3,"  NVOLERUP =",I3)') &
      & NAERVOLC,NAERVOLE,NVOLERUP
     IF (NAERVOLC /=  0) THEN
@@ -997,6 +1240,8 @@ IF (NACTAERO > 0) THEN
       WRITE(UNIT=NULOUT,FMT='(" VOLC mssu",10E12.5)') (RAERVOLC(J,4),J= 1,NAERVOLC)
       WRITE(UNIT=NULOUT,FMT='(" VOLC bsp ",10E12.5)') (RAERVOLC(J,5),J= 1,NAERVOLC)
       WRITE(UNIT=NULOUT,FMT='(" VOLC tpp ",10E12.5)') (RAERVOLC(J,6),J= 1,NAERVOLC)
+      WRITE(UNIT=NULOUT,FMT='(" VOLC fAsh",10E12.5)') (RAERVOLC(J,7),J= 1,NAERVOLC)
+      WRITE(UNIT=NULOUT,FMT='(" VOLC fSO2",10E12.5)') (RAERVOLC(J,8),J= 1,NAERVOLC)
     ENDIF
     IF (NAERVOLE /=  0) THEN
       WRITE(UNIT=NULOUT,FMT='(" VOLE lat ",10F12.3)') (RAERVOLE(J,1),J= 1,NAERVOLE)
@@ -1005,6 +1250,8 @@ IF (NACTAERO > 0) THEN
       WRITE(UNIT=NULOUT,FMT='(" VOLE mssu",10E12.5)') (RAERVOLE(J,4),J= 1,NAERVOLE)
       WRITE(UNIT=NULOUT,FMT='(" VOLE bsp ",10E12.5)') (RAERVOLE(J,5),J= 1,NAERVOLE)
       WRITE(UNIT=NULOUT,FMT='(" VOLE tpp ",10E12.5)') (RAERVOLE(J,6),J= 1,NAERVOLE)
+      WRITE(UNIT=NULOUT,FMT='(" VOLE fAsh",10E12.5)') (RAERVOLE(J,7),J= 1,NAERVOLE)
+      WRITE(UNIT=NULOUT,FMT='(" VOLE fSO2",10E12.5)') (RAERVOLE(J,8),J= 1,NAERVOLE)
       IF (NVOLERUP /= 0) THEN 
         DO JVOLE=1,NAERVOLE
           IF (NVOLERUZ(JVOLE) == 1) THEN
@@ -1025,41 +1272,6 @@ ELSEIF (LESO4HIS) THEN
 ENDIF
 
 !     ----------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SU_AERW',1,ZHOOK_HANDLE)
 END SUBROUTINE SU_AERW
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

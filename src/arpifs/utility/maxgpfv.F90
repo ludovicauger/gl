@@ -1,4 +1,4 @@
-SUBROUTINE MAXGPFV(PFLD,PMAX)
+SUBROUTINE MAXGPFV(YDGEOMETRY,PFLD,PMAX)
 
 !**** *MAXGPFV*  - COMPUTE MAXIMUM VALUE OF A GRIDPOINT FIELD
 
@@ -49,142 +49,68 @@ SUBROUTINE MAXGPFV(PFLD,PMAX)
 !      M.Hamrud      01-Jul-2006  Revised surface fields
 !      K.Yessad (Oct 2009) Use DIWRGRID for DM communications.
 !      R. El Khatib : 23-Apr-2010 use diwgrid_mod instead of diwgrid
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      R. El Khatib : 02-Mar-2015 Rewrite
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NPROC, LMPOFF  
-USE YOMDIM   , ONLY : NDGLG, NDGUNG, NDGUXG, NDLUNG, NDLUXG, NPROMA  
-USE YOMGEM   , ONLY : NLOENG, NGPTOT, NGPTOTG
-USE YOMMP0   , ONLY : NPRCIDS
-USE YOMMP    , ONLY : MY_REGION_NS, MY_REGION_EW, NGPSET2PE, &
- & N_REGIONS, N_REGIONS_NS 
-USE YOMTAG   , ONLY : MTAGDISTGP
-USE DIWRGRID_MOD,ONLY : DIWRGRID_SEND, DIWRGRID_RECV
-USE MPL_MODULE, ONLY : MPL_BARRIER, MPL_SEND, MPL_RECV
+USE YOMCT0   , ONLY : LELAM
+USE YOMMP0   , ONLY : MYPROC
+USE MPL_MODULE, ONLY : MPL_BROADCAST
 
 IMPLICIT NONE
 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PFLD(:,:) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PMAX 
+TYPE(GEOMETRY), INTENT(INOUT)       :: YDGEOMETRY
+REAL(KIND=JPRB) ,INTENT(IN)  :: PFLD(:,:) 
+REAL(KIND=JPRB) ,INTENT(OUT) :: PMAX 
 
 !     ------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZREALG(NGPTOTG)
-REAL(KIND=JPRB) :: ZMAX(1)
-REAL(KIND=JPRB) :: ZREALL(NGPTOT)
+REAL(KIND=JPRB),ALLOCATABLE :: ZREALG(:,:), ZREALL(:,:,:)
 
-INTEGER(KIND=JPIM) :: IEND, IGL1, IGL2, ILEN, ILRECV,&
- & IBL, IPROC1, IPROCA1, IPROCB1, IRCV, &
- & ISND, IST, ITAG, JA, &
- & JB, JGL, JKGLO, JLON, JROF  
+INTEGER(KIND=JPIM) :: IPROC1, IGPTOTG, IPROMA, IGPBLKS
+INTEGER(KIND=JPIM) :: ITO(1)
 
-LOGICAL :: LLPROC1
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     ------------------------------------------------------------------
-
-#include "abor1.intfb.h"
+#include "trans_inq.h"
+#include "gath_grid.h"
+#include "etrans_inq.h"
+#include "egath_grid.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('MAXGPFV',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
-!*    1.  EXTRACT FIELD AND COMPUTE MAXIMUM VALUE
-!         ---------------------------------------
+IPROC1=1
+ITO(1)=IPROC1
 
-! * Define "main" processor IPROC1.
+IPROMA=SIZE(PFLD,DIM=1)
+IGPBLKS=SIZE(PFLD,DIM=2)
 
-IPROCA1=1
-IPROCB1=1
-IPROC1=NGPSET2PE(IPROCA1,IPROCB1)
-LLPROC1=(MY_REGION_NS == IPROCA1).AND.(MY_REGION_EW == IPROCB1)
+ALLOCATE(ZREALL(IPROMA,1,IGPBLKS))
+ZREALL(:,1,:)=PFLD(:,:)
+IF (LELAM) THEN
+  CALL ETRANS_INQ(KGPTOTG=IGPTOTG)
+  ALLOCATE(ZREALG(IGPTOTG,1))
+  CALL EGATH_GRID(PGPG=ZREALG,KPROMA=IPROMA,KFGATHG=1,KTO=ITO,PGP=ZREALL)
+ELSE
+  CALL TRANS_INQ(KGPTOTG=IGPTOTG)
+  ALLOCATE(ZREALG(IGPTOTG,1))
+  CALL GATH_GRID(PGPG=ZREALG,KPROMA=IPROMA,KFGATHG=1,KTO=ITO,PGP=ZREALL)
+ENDIF
+DEALLOCATE(ZREALL)
 
+IF (MYPROC==IPROC1) THEN
+  PMAX=MAXVAL(ZREALG)
+  DEALLOCATE(ZREALG)
+  WRITE (NULOUT,*) ' MAXGPFV : MAX. VALUE = ', PMAX
+ENDIF
 
-! * Fetch DM-local data ZREALL in GPPBUF.
-
-  DO JKGLO=1,NGPTOT,NPROMA
-
-    IST=1
-    IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
-    IBL=(JKGLO-1)/NPROMA + 1
-    
-    DO JROF=IST,IEND
-      ZREALL(JROF+JKGLO-1)=PFLD(JROF,IBL)
-    ENDDO
-
-  ENDDO
-
-! * Communicate DM-local data ZREALL to the DM-global array 
-!   ZREALG in the "main" processor IPROC1.
-
-  IF( NPROC > 1 )THEN
-    IF (.NOT.LLPROC1) THEN
-      CALL DIWRGRID_SEND(IPROC1,1,ZREALL,1)
-    ELSE
-      CALL DIWRGRID_RECV(1,ZREALL,1,ZREALG)
-    ENDIF
-    CALL MPL_BARRIER(CDSTRING='MAXGPFV:')
-  ELSE
-    ZREALG(1:NGPTOTG)=ZREALL(1:NGPTOT)
-  ENDIF
-
-! First and last rows in ZREALG: 
-  IGL1=1
-  IGL2=NDGLG
-
-  IF (LLPROC1) THEN
-
-!   * Computes the maximum PMAX of field ZREALG in the "main" processor
-!     IPROC1 and prints it.
-
-    ILEN=0
-    PMAX=ZREALG(ILEN+MAX(NDLUNG,1))
-
-    DO JGL=MAX(NDGUNG,IGL1),MIN(NDGUXG,IGL2)
-      DO JLON=MAX(NDLUNG,1),MIN(NDLUXG,NLOENG(JGL))
-        PMAX=MAX(PMAX,ZREALG(ILEN+JLON))
-      ENDDO
-      ILEN=ILEN+NLOENG(JGL)
-    ENDDO
-
-    WRITE (NULOUT,*) ' MAXGPFV : MAX. VALUE = ', PMAX
-
-  ENDIF
-
-! * Communicates PMAX to all other processors if DM.
-
-  IF (.NOT.LMPOFF .AND. NPROC > 1) THEN
-
-!   send PMAX 
-
-    IF( LLPROC1 )THEN
-      DO JA=1,N_REGIONS_NS
-        DO JB=1,N_REGIONS(JA)
-          ISND=NGPSET2PE(JA,JB)
-          ITAG=MTAGDISTGP
-          ZMAX(1)=PMAX
-          CALL MPL_SEND(ZMAX,KDEST=NPRCIDS(ISND),KTAG=ITAG, &
-           & CDSTRING='MAXGPFV:')  
-        ENDDO
-      ENDDO
-    ENDIF
-
-!   receive PMAX
-
-    ILEN=1
-    IRCV=1
-    ITAG=MTAGDISTGP
-    CALL MPL_RECV(ZMAX,KSOURCE=NPRCIDS(IRCV),KTAG=ITAG, &
-     & KOUNT=ILRECV,CDSTRING='MAXGPFV:')  
-    IF (ILRECV /= ILEN ) THEN
-      CALL ABOR1(' MAXGPFV:ERROR IN MPL_RECV')
-    ENDIF
-
-    CALL MPL_BARRIER(CDSTRING='MAXGPFV:')
-
-  ENDIF
+CALL MPL_BROADCAST(PMAX,KTAG=0,KROOT=IPROC1,CDSTRING='MAXGPFV:')
 
 !     ------------------------------------------------------------------
 

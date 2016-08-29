@@ -47,10 +47,12 @@ module L2B_Rayleigh_MDS
   !  17-Feb-2012 J. de Kloe relocate wind_result_id field and clean up
   !  01-Mar-2012 J. de Kloe clean-up use of logical1 from DirectBinaryIO
   !  06-Mar-2012 J. de Kloe added new N_Meas_in_class field
+  !  03-Mar-2014 J. de Kloe move to buffering file IO for binary files
   !
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
+  USE DirectBinaryIO, only: DirectBinaryIO_fileunit_type
   USE EE_CFI_Datatypes, only:            c_bytelen_Bool,   &
        IntAuc, maxlen_IntAuc, SetIntAuc_or_missing, c_bytelen_IntAuc, &
        IntAc,                                       c_bytelen_IntAc,  &
@@ -304,7 +306,8 @@ contains
   subroutine Write_L2B_RayleighWindResult(fileunit, &
              RayleighWindResult, error_flag)
     !  #[
-    integer,                           intent(in)  :: fileunit
+    !integer,                           intent(in)  :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L2B_RayleighWindResult_type), intent(in)  :: RayleighWindResult
     integer,                           intent(out) :: error_flag
 
@@ -375,7 +378,8 @@ contains
   subroutine Read_L2B_RayleighWindResult(fileunit, &
              RayleighWindResult, error_flag)
     !  #[
-    integer,                           intent(in)   :: fileunit
+    !integer,                           intent(in)   :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L2B_RayleighWindResult_type), intent(inout):: RayleighWindResult
     integer,                           intent(out)  :: error_flag
 
@@ -527,7 +531,8 @@ contains
     !  #]
   subroutine Write_L2B_Rayleigh_MDS(fileunit, Rayleigh_MDS, error_flag)
     !  #[
-    integer,                     intent(in)  :: fileunit
+    !integer,                     intent(in)  :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L2B_Rayleigh_MDS_type), intent(in)  :: Rayleigh_MDS
     integer,                     intent(out) :: error_flag
 
@@ -567,7 +572,8 @@ contains
     !  #]
   subroutine Read_L2B_Rayleigh_MDS(fileunit, Rayleigh_MDS,error_flag)
     !  #[
-    integer,                     intent(in)  :: fileunit
+    !integer,                     intent(in)  :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L2B_Rayleigh_MDS_type), intent(out) :: Rayleigh_MDS
     integer,                     intent(out) :: error_flag
 

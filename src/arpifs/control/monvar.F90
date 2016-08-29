@@ -41,26 +41,34 @@ SUBROUTINE MONVAR(KREFTS,KANATS,KGRATS)
 !     --------------
 !      Modified by R. Brozkova   : 01-04-27 AVARC events added
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : NSTART   ,NSTOP
+USE YOMRIP   , ONLY : YRRIP
 USE YOMVAR   , ONLY : NREFTS   ,NANATS   ,NGRATS   ,&
- & NSIMU    ,NDIAG    ,NFRREF   ,NFRANA   ,&
- & NFRGRA   ,NSIM4DL  
-USE YOMDYN   , ONLY : TSTEP
+ & NSIMU    ,NDIAG    ,NFRREF   ,NFRANA   ,NFRGRA   ,NSIM4DL  
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KREFTS(0:NSTOP/NFRREF) 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KREFTS(0:YRRIP%NSTOP/NFRREF) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KANATS(0:NSIM4DL/NFRANA) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KGRATS(0:NSIM4DL/NFRGRA) 
-INTEGER(KIND=JPIM) :: ISS, JS
 
+!     ------------------------------------------------------------------
+
+INTEGER(KIND=JPIM) :: ISS, JS
 REAL(KIND=JPRB) :: ZLS, ZTSTEP, ZUNIT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('MONVAR',0,ZHOOK_HANDLE)
+ASSOCIATE(NSTART=>YRRIP%NSTART, NSTOP=>YRRIP%NSTOP, TSTEP=>YRRIP%TSTEP)
+!     ------------------------------------------------------------------
 
 !      -----------------------------------------------------------
 
@@ -68,7 +76,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !              --------------------------------------------
 
 !  ZUNIT  : NUMBER OF SECONDS IN TIME UNIT
-IF (LHOOK) CALL DR_HOOK('MONVAR',0,ZHOOK_HANDLE)
 ZUNIT=3600._JPRB
 IF(ABS(TSTEP) < TINY(ZLS))THEN
   ZTSTEP=TINY(ZLS)
@@ -142,7 +149,7 @@ ELSE
 ENDIF
 
 !     ------------------------------------------------------------------
-
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('MONVAR',1,ZHOOK_HANDLE)
 END SUBROUTINE MONVAR
 

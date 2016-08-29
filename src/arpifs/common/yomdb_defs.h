@@ -581,6 +581,7 @@
 #define MDB_CH4COR_AT_RESAT             o_(it)%mdb_ch4cor_at_resat
 !*** New @atovs_body entries proposed by Fatima Karbou [16/04/2007]
 #define MDB_EMIS_ATLAS                  o_(it)%mdb_emis_atlas
+#define MDB_EMIS_ATLAS_ERROR            o_(it)%mdb_emis_atlas_error
 #define MDB_EMIS_RETR                   o_(it)%mdb_emis_retr
 #define MDB_EMIS_FG                     o_(it)%mdb_emis_fg
 #define MDB_EMIS_RTIN                   o_(it)%mdb_emis_rtin
@@ -630,6 +631,9 @@
 #define MDB_FG_RWP                      o_(it)%mdb_fg_rwp
 #define MDB_FG_SWP                      o_(it)%mdb_fg_swp
 #define MDB_FG_RTTOV_CLD_FRAC           o_(it)%mdb_fg_rttov_cld_frac
+#define MDB_FG_THETA700                 o_(it)%mdb_fg_theta700
+#define MDB_FG_THETASFC                 o_(it)%mdb_fg_thetasfc
+#define MDB_FG_UTH                      o_(it)%mdb_fg_uth
 
 #define MDB_AN_RAIN_RATE                o_(it)%mdb_an_rain_rate
 #define MDB_AN_SNOW_RATE                o_(it)%mdb_an_snow_rate
@@ -639,6 +643,9 @@
 #define MDB_AN_RWP                      o_(it)%mdb_an_rwp
 #define MDB_AN_SWP                      o_(it)%mdb_an_swp
 #define MDB_AN_RTTOV_CLD_FRAC           o_(it)%mdb_an_rttov_cld_frac
+#define MDB_AN_THETA700                 o_(it)%mdb_an_theta700
+#define MDB_AN_THETASFC                 o_(it)%mdb_an_thetasfc
+#define MDB_AN_UTH                      o_(it)%mdb_an_uth
 
 #define MDB_GNORM_10MWIND               o_(it)%mdb_gnorm_10mwind
 #define MDB_GNORM_SKINTEMP              o_(it)%mdb_gnorm_skintemp
@@ -735,6 +742,12 @@
 #define MDB_STATION_TYPE_AT_CONV        o_(it)%mdb_station_type_at_conv
 #define MLNK_HDR2CONV                   o_(it)%mlnk_hdr2conv
 #define MLNK_CONV2CONV_BODY             o_(it)%mlnk_conv2conv_body
+#define MDB_COUNTRY_AT_CONV             o_(it)%mdb_country_at_conv
 
-!*** New entry for re-analysis [21/06/2011] - asked by Hans Hersbach
+!*** New entry for reanalysis [21/06/2011] - asked by Hans Hersbach
 #define MDB_CID_AT_CONV                 o_(it)%mdb_cid_at_conv
+#define MDB_UID_AT_CONV                 o_(it)%mdb_uid_at_conv
+
+!*** New entry for reanalysis [23/05/2012] - added by Paul Poli
+#define MDB_TSIX_AT_CONV                o_(it)%mdb_tsix_at_conv
+#define MDB_BIASVOLATILITY              o_(it)%mdb_biasvolatility

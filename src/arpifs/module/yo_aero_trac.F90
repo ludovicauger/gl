@@ -30,53 +30,53 @@ SAVE
   !            D:  i  = insoluble,  s = soluble
 
 !-- aerosol components: 
-  INTEGER(KIND=JPIM) :: idt_ms4ns  ! mass mixing ratio sulfate        nuclea. soluble
-  INTEGER(KIND=JPIM) :: idt_ms4ks  ! mass mixing ratio sulfate        aitken  soluble
-  INTEGER(KIND=JPIM) :: idt_ms4as  ! mass mixing ratio sulfate        accum.  soluble
-  INTEGER(KIND=JPIM) :: idt_ms4cs  ! mass mixing ratio sulfate        coarse  soluble
-  INTEGER(KIND=JPIM) :: idt_mbcki  ! mass mixing ratio black carbon   aitken  insoluble
-  INTEGER(KIND=JPIM) :: idt_mbcks  ! mass mixing ratio black carbon   aitken  soluble
-  INTEGER(KIND=JPIM) :: idt_mbcas  ! mass mixing ratio black carbon   accum.  soluble
-  INTEGER(KIND=JPIM) :: idt_mbccs  ! mass mixing ratio black carbon   coarse  soluble
-  INTEGER(KIND=JPIM) :: idt_mocki  ! mass mixing ratio organic carbon aitken  insoluble
-  INTEGER(KIND=JPIM) :: idt_mocks  ! mass mixing ratio organic carbon aitken  soluble
-  INTEGER(KIND=JPIM) :: idt_mocas  ! mass mixing ratio organic carbon accum.  soluble
-  INTEGER(KIND=JPIM) :: idt_moccs  ! mass mixing ratio organic carbon coarse  soluble
-  INTEGER(KIND=JPIM) :: idt_mssas  ! mass mixing ratio seasalt        accum.  soluble
-  INTEGER(KIND=JPIM) :: idt_msscs  ! mass mixing ratio seasalt        coarse  soluble
-  INTEGER(KIND=JPIM) :: idt_mduai  ! mass mixing ratio dust           accum.  insoluble
-  INTEGER(KIND=JPIM) :: idt_mduas  ! mass mixing ratio dust           accum.  soluble
-  INTEGER(KIND=JPIM) :: idt_mduci  ! mass mixing ratio dust           coarse  insoluble
-  INTEGER(KIND=JPIM) :: idt_mducs  ! mass mixing ratio dust           coarse  soluble
+  INTEGER(KIND=JPIM) :: IDT_MS4NS  ! mass mixing ratio sulfate        nuclea. soluble
+  INTEGER(KIND=JPIM) :: IDT_MS4KS  ! mass mixing ratio sulfate        aitken  soluble
+  INTEGER(KIND=JPIM) :: IDT_MS4AS  ! mass mixing ratio sulfate        accum.  soluble
+  INTEGER(KIND=JPIM) :: IDT_MS4CS  ! mass mixing ratio sulfate        coarse  soluble
+  INTEGER(KIND=JPIM) :: IDT_MBCKI  ! mass mixing ratio black carbon   aitken  insoluble
+  INTEGER(KIND=JPIM) :: IDT_MBCKS  ! mass mixing ratio black carbon   aitken  soluble
+  INTEGER(KIND=JPIM) :: IDT_MBCAS  ! mass mixing ratio black carbon   accum.  soluble
+  INTEGER(KIND=JPIM) :: IDT_MBCCS  ! mass mixing ratio black carbon   coarse  soluble
+  INTEGER(KIND=JPIM) :: IDT_MOCKI  ! mass mixing ratio organic carbon aitken  insoluble
+  INTEGER(KIND=JPIM) :: IDT_MOCKS  ! mass mixing ratio organic carbon aitken  soluble
+  INTEGER(KIND=JPIM) :: IDT_MOCAS  ! mass mixing ratio organic carbon accum.  soluble
+  INTEGER(KIND=JPIM) :: IDT_MOCCS  ! mass mixing ratio organic carbon coarse  soluble
+  INTEGER(KIND=JPIM) :: IDT_MSSAS  ! mass mixing ratio seasalt        accum.  soluble
+  INTEGER(KIND=JPIM) :: IDT_MSSCS  ! mass mixing ratio seasalt        coarse  soluble
+  INTEGER(KIND=JPIM) :: IDT_MDUAI  ! mass mixing ratio dust           accum.  insoluble
+  INTEGER(KIND=JPIM) :: IDT_MDUAS  ! mass mixing ratio dust           accum.  soluble
+  INTEGER(KIND=JPIM) :: IDT_MDUCI  ! mass mixing ratio dust           coarse  insoluble
+  INTEGER(KIND=JPIM) :: IDT_MDUCS  ! mass mixing ratio dust           coarse  soluble
 
 !-- aerosol numbers in various modes
-  INTEGER(KIND=JPIM) :: idt_nns    ! number mixing ratio              nuclea. soluble
-  INTEGER(KIND=JPIM) :: idt_nki    ! number mixing ratio              aitken  insoluble
-  INTEGER(KIND=JPIM) :: idt_nks    ! number mixing ratio              aitken  soluble
-  INTEGER(KIND=JPIM) :: idt_nai    ! number mixing ratio              accum.  insoluble
-  INTEGER(KIND=JPIM) :: idt_nas    ! number mixing ratio              accum.  soluble
-  INTEGER(KIND=JPIM) :: idt_nci    ! number mixing ratio              coarse  insoluble
-  INTEGER(KIND=JPIM) :: idt_ncs    ! number mixing ratio              coarse  soluble
+  INTEGER(KIND=JPIM) :: IDT_NNS    ! number mixing ratio              nuclea. soluble
+  INTEGER(KIND=JPIM) :: IDT_NKI    ! number mixing ratio              aitken  insoluble
+  INTEGER(KIND=JPIM) :: IDT_NKS    ! number mixing ratio              aitken  soluble
+  INTEGER(KIND=JPIM) :: IDT_NAI    ! number mixing ratio              accum.  insoluble
+  INTEGER(KIND=JPIM) :: IDT_NAS    ! number mixing ratio              accum.  soluble
+  INTEGER(KIND=JPIM) :: IDT_NCI    ! number mixing ratio              coarse  insoluble
+  INTEGER(KIND=JPIM) :: IDT_NCS    ! number mixing ratio              coarse  soluble
 
 !-- precursors
-  INTEGER(KIND=JPIM) :: idt_dms    ! mass mixing ratio dms
-  INTEGER(KIND=JPIM) :: idt_so2    ! mass mixing ratio so2
-  INTEGER(KIND=JPIM) :: idt_so4    ! mass mixing ratio so4
+  INTEGER(KIND=JPIM) :: IDT_DMS    ! mass mixing ratio dms
+  INTEGER(KIND=JPIM) :: IDT_SO2    ! mass mixing ratio so2
+  INTEGER(KIND=JPIM) :: IDT_SO4    ! mass mixing ratio so4
 
-  INTEGER(KIND=JPIM) :: idt_oh     ! mass mixing ratio oh    - currently prescribed offline
-  INTEGER(KIND=JPIM) :: idt_h2o2   ! mass mixing ratio h2o2  - currently prescribed offline
-  INTEGER(KIND=JPIM) :: idt_o3     ! mass mixing ratio o3    - currently prescribed offline
-  INTEGER(KIND=JPIM) :: idt_no2    ! mass mixing ratio no2   - currently prescribed offline
+  INTEGER(KIND=JPIM) :: IDT_OH     ! mass mixing ratio oh    - currently prescribed offline
+  INTEGER(KIND=JPIM) :: IDT_H2O2   ! mass mixing ratio h2o2  - currently prescribed offline
+  INTEGER(KIND=JPIM) :: IDT_O3     ! mass mixing ratio o3    - currently prescribed offline
+  INTEGER(KIND=JPIM) :: IDT_NO2    ! mass mixing ratio no2   - currently prescribed offline
 
 !-- water vapour amounts relevant for modes of soluble aerosols
-  INTEGER(KIND=JPIM) :: idt_mwans  ! mass mixing ratio aerosol water  nuclea. soluble
-  INTEGER(KIND=JPIM) :: idt_mwaks  ! mass mixing ratio aerosol water  aitken  soluble
-  INTEGER(KIND=JPIM) :: idt_mwaas  ! mass mixing ratio aerosol water  accum.  soluble
-  INTEGER(KIND=JPIM) :: idt_mwacs  ! mass mixing ratio aerosol water  coarse  soluble
+  INTEGER(KIND=JPIM) :: IDT_MWANS  ! mass mixing ratio aerosol water  nuclea. soluble
+  INTEGER(KIND=JPIM) :: IDT_MWAKS  ! mass mixing ratio aerosol water  aitken  soluble
+  INTEGER(KIND=JPIM) :: IDT_MWAAS  ! mass mixing ratio aerosol water  accum.  soluble
+  INTEGER(KIND=JPIM) :: IDT_MWACS  ! mass mixing ratio aerosol water  coarse  soluble
 
 !-- cloud particle
-  INTEGER(KIND=JPIM) :: idt_cdnc   ! cloud droplet number concentration
-  INTEGER(KIND=JPIM) :: idt_icnc   ! ice   cristal number concentration
+  INTEGER(KIND=JPIM) :: IDT_CDNC   ! cloud droplet number concentration
+  INTEGER(KIND=JPIM) :: IDT_ICNC   ! ice   cristal number concentration
 
 !     ------------------------------------------------------------------
 END MODULE YO_AERO_TRAC

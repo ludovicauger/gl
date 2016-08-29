@@ -39,6 +39,7 @@ USE YOMCMEMPAR
        deallocate( surfields % ftair  )
        deallocate( surfields % ftveg  )
        deallocate( surfields % ftskin  )
+       deallocate( surfields % ftlake  )
        deallocate( surfields % ftsurf  )
        deallocate( surfields % ftl2  )
        deallocate( surfields % ftdeep  )
@@ -82,6 +83,9 @@ USE YOMCMEMPAR
        deallocate( surfields % fb )
        deallocate( surfields % ftauN )
        deallocate( surfields % fsal_wat  )
+       deallocate( surfields % ftheta  )
+       deallocate( surfields % fcostheta  )
+       deallocate( surfields % fsintheta  )
 
        deallocate( surfields % soils % tsoil )
        deallocate( surfields % soils % zsoil  )

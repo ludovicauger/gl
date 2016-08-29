@@ -44,6 +44,9 @@ SUBROUTINE SULUN
 !      K. Yessad (Aug 2009): prune conf 912.
 !      P. Marguinaud 01-Jan-2011 IO server LUN reservation.
 !      P. Marguinaud 10-Oct-2013 Cleaning
+!      K. Yessad (Oct 2013): call to SUMPOUT moved in SUMPINI_PRT.
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -63,15 +66,13 @@ USE YOMLUN   , ONLY :  NULOUT   ,NULNAM   ,NPOSSH   ,&
  & NULRAD   ,NTCSR    ,NULRTL   ,&
  & NEGASH   ,NULTRAJHR,NULTRAJBG,&
  & NUIO_SERV_LOG
-USE YOMCT0   , ONLY : LSCMEC
+USE YOMMP0   , ONLY : LSCMEC
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-!     ------------------------------------------------------------------
-
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-!     ------------------------------------------------------------------
 
 #include "sumpout.intfb.h"
 

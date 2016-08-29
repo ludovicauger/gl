@@ -1,4 +1,4 @@
-SUBROUTINE WRMLPP(CDCONF)
+SUBROUTINE WRMLPP(YDGEOMETRY,YDGFL,YDGFL5,YDSURF,CDCONF,YDSPEC,PTRAJEC)
 
 !**** *WRMLPP*  - writes out the model level fields of the model
 
@@ -41,20 +41,30 @@ SUBROUTINE WRMLPP(CDCONF)
 !      K.Yessad (Dec 2003): cleaning of horizontal diffusion.
 !      M.Hamrud      01-DEC-2003 CY28R1 Cleaning
 !      R. El Khatib : 01-Mar-2012 LFPOS => LECFPOS
+!      F. Vana  28-Nov-2013 : Redesigned trajectory handling
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMCT0   , ONLY : LGRBOP   ,LECFPOS
+USE GEOMETRY_MOD , ONLY : GEOMETRY
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
+USE YOMGFL   , ONLY : TGFL
+USE PARKIND1 , ONLY : JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCT0   , ONLY : LGRBOP, LECFPOS
+USE YOMTRAJ  , ONLY : TRAJ_TYPE
+USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
-
+TYPE(GEOMETRY),            INTENT(INOUT) :: YDGEOMETRY
+TYPE(TGFL),                INTENT(INOUT) :: YDGFL
+TYPE(TGFL),                INTENT(INOUT) :: YDGFL5
+TYPE(TSURF),               INTENT(INOUT) :: YDSURF
+CHARACTER(LEN=1),          INTENT(IN)    :: CDCONF 
+TYPE(SPECTRAL_FIELD),      INTENT(INOUT) :: YDSPEC
+TYPE(TRAJ_TYPE), OPTIONAL, INTENT(IN)    :: PTRAJEC
 !     ------------------------------------------------------------------
-
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -74,13 +84,13 @@ IF (LHOOK) CALL DR_HOOK('WRMLPP',0,ZHOOK_HANDLE)
 !*       1.1   GRIB OUTPUT
 
 IF(LGRBOP.AND.(.NOT.LECFPOS)) THEN
-  CALL WRMLPPG
+  CALL WRMLPPG(YDGEOMETRY,YDGFL,YDGFL5,YDSURF,YDSPEC, PTRAJEC=PTRAJEC)
 ENDIF
 
 !*       1.2   ARPEGE FILE OUTPUT
 
 IF(.NOT.LGRBOP) THEN
-  CALL WRMLPPA(CDCONF)
+  CALL WRMLPPA(YDGEOMETRY,YDGFL,YDGFL5,YDSURF,CDCONF)
 ENDIF
 
 !     ------------------------------------------------------------------

@@ -1,4 +1,4 @@
-Module rttov_coef_io_mod
+MODULE rttov_coef_io_mod
 ! Description:
 !   Useful functions for I/O
 !
@@ -21,200 +21,228 @@ Module rttov_coef_io_mod
 ! Version   Date     Comment
 ! -------   ----     -------
 ! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
+! 2014/10 Uses fully qualified file name if $RTTOV_COEFDIR set: John Hague
 !
 !
 ! Code Description:
 !   Language:           Fortran 90.
 !   Software Standards: "European Standards for Writing and
 !     Documenting Exchangeable Fortran 90 Code".
-use parkind1, Only : jpim, jprb, jplm
+USE parkind1, ONLY : jpim, jprb, jplm
 
 #include "throw.h"
 
-Implicit None
+IMPLICIT NONE
 
+#include "rttov_errorreport.intfb.h"
 
+CONTAINS
 
-contains
-
-
-!
-! open a coefficient file; if lun was passed as input, use it, otherwise open the file
-! whose name was passed in f, otherwise create the coefficient file name from the instrument
-! definition
-!
-subroutine getlun( err, lun1, form1, loutput, t, lun, f, form, instrument )
+SUBROUTINE getlun(err, lun1, f1, form1, loutput, filetype, lun, f, form, instrument)
+  ! Open a coefficient file for I/O: if lun was passed as input, use it, otherwise open the file
+  ! whose name was passed in f, otherwise create the coefficient file name from the instrument
+  ! definition
 
   USE rttov_const, ONLY :  &
        & rttov_magic_string
 
-integer(kind=jpim), intent(out) :: err
-integer(Kind=jpim), intent(out) :: lun1    ! logical unit the file was opened with
-character(len=*),   intent(out) :: form1   ! form (= unformatted, formatted) the file was opened with
-logical(Kind=jplm), intent(in)  :: loutput 
-character(len=*),   intent(in)  :: t       ! type = "rtcoef", "pccoef", ...
-integer(Kind=jpim), intent(in), optional :: lun
-character(len=*),   intent(in), optional :: f
-character(len=*),   intent(in), optional :: form
-integer(kind=jpim), intent(in), optional :: instrument(3)
-!
+  INTEGER(KIND=jpim), INTENT(OUT)          :: err
+  INTEGER(KIND=jpim), INTENT(OUT)          :: lun1     ! logical unit the file was opened with
+  CHARACTER(LEN=*),   INTENT(OUT)          :: f1       ! filename of opened file
+  CHARACTER(LEN=*),   INTENT(OUT)          :: form1    ! format (unformatted/formatted/hdf5) the file was opened with
+  LOGICAL(KIND=jplm), INTENT(IN)           :: loutput  ! FALSE => open for input, TRUE => open for output
+  CHARACTER(LEN=*),   INTENT(IN)           :: filetype ! file type = 'rtcoef', 'pccoef', ...
+  INTEGER(KIND=jpim), INTENT(IN), OPTIONAL :: lun
+  CHARACTER(LEN=*),   INTENT(IN), OPTIONAL :: f
+  CHARACTER(LEN=*),   INTENT(IN), OPTIONAL :: form
+  INTEGER(KIND=jpim), INTENT(IN), OPTIONAL :: instrument(3)
 
-#include "rttov_coeffname.intfb.h"
 #include "rttov_cmpuc.intfb.h"
+#include "rttov_coeffname.intfb.h"
 
-Logical(Kind=jplm) :: lopen, lexist
-character(256) :: f1
+  CHARACTER(LEN=8)   :: hdf5_format_signature
+  LOGICAL(KIND=jplm) :: lopen, lexist
+  CHARACTER(LEN=4)   :: int4ch
+  CHARACTER(LEN=8)   :: int8ch
+  INTEGER(KIND=jpim) :: recl
+  CHARACTER(LEN=16)  :: bin_check_string
+  CHARACTER(LEN=8)   :: hdf5_check_signature
+  CHARACTER(LEN=128) :: filestem
 
-CHARACTER(LEN = 16) :: bin_check_string
+CHARACTER(LEN = 80) :: ZZZ
+
 
 TRY
 
-form1 = ""
-if(present(form))then
-  if(form.ne."") then
-    form1 = form
-  endif
-endif
+call getenv("RTTOV_COEFDIR",ZZZ)
+write(0,*) "RTTOV_COEFDIR=",ZZZ
 
-!
-! if lun was passed as argument, then take it and return
-!
-if(present(lun)) then
-  lun1 = lun
-!
-! if form was passed as argument, then take it,
-! otherwise make a guess
-!
-  if(form.ne."")then
-    form1 = form
-  else
-    inquire(lun1, form = form1)
-  endif
-  return
-endif
+hdf5_format_signature = CHAR(137)//'HDF'//CHAR(13)//CHAR(10)//CHAR(26)//CHAR(10)
 
-!
-! Try to guess the filename
-!
-!
-! If f was passed as argument, then take it
-!
-if(present(f)) then
-  f1 = f
-  if (loutput.and.(form1.eq."")) then
+  form1 = ''
+  IF (PRESENT(form)) form1 = form
+
+  ! If lun was passed as argument, then take it and return
+  IF (PRESENT(lun)) THEN
+    lun1 = lun
+
+    ! If form was passed as argument then take it, otherwise make a guess
+    IF (PRESENT(form)) THEN
+      IF (form /= '') RETURN ! form1 = form (see above)
+    ENDIF
+    INQUIRE(lun1, form = form1)
+    RETURN
+  ENDIF
+
+  ! Try to guess the filename
+  IF (PRESENT(f)) THEN
+
+    ! If f was passed as argument, then take it
+    f1 = f
+    IF (loutput .AND. (form1 == '')) THEN
+      err = errorstatus_fatal
+      THROWM(err.ne.0,'Format argument missing for output file')
+    ENDIF
+
+  ELSE IF (PRESENT(instrument)) THEN
+    ! Guess the filename from the instrument triplet
+
+    ! Get the filename from instrument triplet (excluding file extension)
+    CALL rttov_coeffname(err, instrument, filetype, filestem)
+    THROW(err.ne.0)
+    if(ZZZ /= " ") f1=Trim(ZZZ)//"/"//TRIM(filestem)
+
+    IF (loutput .OR. form1 /= '') THEN
+
+      ! Formatted output is the default
+      IF (rttov_cmpuc('unformatted', form1)) THEN
+        f1 = Trim(ZZZ)//"/"//TRIM(filestem)//'.bin'
+      ELSE IF (rttov_cmpuc('hdf5', form1)) THEN
+        f1 = Trim(ZZZ)//"/"//TRIM(filestem)//'.H5'
+      ELSE
+        form1 = 'formatted'
+        f1 = Trim(ZZZ)//"/"//TRIM(filestem)//'.dat'
+      ENDIF
+
+    ELSE
+
+      ! Guess the input format (check for file existence)
+      form1 = 'unformatted'
+      f1 = Trim(ZZZ)//"/"//TRIM(filestem)//'.bin'
+      INQUIRE(file = f1, exist = lexist)
+
+      IF (.NOT. lexist) THEN
+        form1 = 'hdf5'
+        f1 = Trim(ZZZ)//"/"//TRIM(filestem)//'.h5'
+        INQUIRE(file = f1, exist = lexist)
+      ENDIF
+
+      IF (.NOT. lexist) THEN
+        form1 = 'hdf5'
+        f1 = Trim(ZZZ)//"/"//TRIM(filestem)//'.H5'
+        INQUIRE(file = f1, exist = lexist)
+      ENDIF
+
+      IF (.NOT. lexist) THEN
+        form1 = 'formatted'
+        f1 = Trim(ZZZ)//"/"//TRIM(filestem)//'.dat'
+        INQUIRE(file = f1, exist = lexist)
+      ENDIF
+
+      IF (.NOT. lexist) THEN
+        err = errorstatus_fatal
+        THROWM(err.ne.0,'Cannot find any coefficient file named: '//TRIM(filestem)//'.dat/.bin/.h5/.H5')
+      ENDIF
+
+    ENDIF
+  ELSE
     err = errorstatus_fatal
-    THROWM(err.ne.0,"Format argument missing for output file")
-  endif
+    THROWM(err.ne.0,'Opening the coefficient file requires the filename or the instrument ID')
+  ENDIF
 
-!
-! Guess the filename from the instrument triplet
-!
-else if(present(instrument)) then
+  ! Look for a free logical unit (not thread-safe)
+  DO lun1 = 9, 99
+    INQUIRE(lun1, opened = lopen)
+    IF (.NOT. lopen) EXIT
+  ENDDO
+  IF (lopen) THEN
+    err = errorstatus_fatal
+    THROWM(err.ne.0,'Cannot find a free lun')
+  ENDIF
 
-  if (loutput) then
+  ! HDF5 files are not opened by this routine: just return file name,
+  !   open will be done by load/save routines from rttov_hdf modules
+  IF (loutput) THEN
 
-!
-! Formatted output is the default
-!
-    if ((.not.rttov_cmpuc ("unformatted", form1)).and.(.not.rttov_cmpuc ("formatted", form1))) then
-      form1 = "formatted"
-    endif
-    call rttov_coeffname(err, instrument, f1, t, rttov_cmpuc ("unformatted", form1))
-    THROW(err.ne.0)
+    IF ( .NOT. rttov_cmpuc('hdf5', form1)) THEN
+      OPEN(lun1, file = f1, form = form1, status = 'replace', action = 'write', iostat = err)
+      THROWM(err.ne.0,'Cannot open '//TRIM(f1))
+    ENDIF
 
-  else if (form1 .ne. "") then
+  ELSE
 
-    call rttov_coeffname(err, instrument, f1, t, rttov_cmpuc ("unformatted", form1))
-    THROW(err.ne.0)
+    IF (form1 == '') THEN
+      ! Guess the input file format with the embedded magic string
 
-  else
+      ! Do not just open as unformatted and try reading the magic string because ifort takes the
+      ! first 4/8 bytes as the record length and may allocate a huge amount of memory for the read
+      ! if the file is actually formatted.
+      form1 = 'formatted'
 
-!
-! Guess the input format (check for file existence)
-!
+      INQUIRE(iolength = recl) int4ch, bin_check_string
+      OPEN(lun1, file = f1, form = 'unformatted', access = 'direct',recl = recl, &
+                  status = 'old', action = 'read', iostat = err)
+      THROWM(err.ne.0,'Cannot open '//TRIM(f1))
+      READ(lun1, rec = 1, iostat = err) int4ch, bin_check_string
+      CLOSE(lun1, iostat = err)
+      THROW(err.ne.0)
+      IF (bin_check_string == rttov_magic_string) form1 = 'unformatted'
 
-   form1 = "unformatted"
-   call rttov_coeffname(err, instrument, f1, t, .true._jplm)
-   THROW(err.ne.0)
-   Inquire (file = f1, exist = lexist)
-
-   If(.not.lexist) then
-     form1 = "formatted"
-     call rttov_coeffname(err, instrument, f1, t, .false._jplm)
-     THROW(err.ne.0)
-   endif
-
-  endif
-
-else
-  err = errorstatus_fatal
-  THROWM(err.ne.0,"Opening the coefficient file requires the filename or the instrument id")
-endif
-
-!
-! Look for a free logical unit (not thread-safe)
-!
-do lun1 = 9, 99
-  Inquire( lun1, opened = lopen )
-  If(.Not. lopen) Exit
-End do
-If(lopen) then
-  err = errorstatus_fatal
-  THROWM(err.ne.0,"Cannot find a free lun")
-endif
+      INQUIRE(iolength = recl) int8ch, bin_check_string
+      OPEN(lun1, file = f1, form = 'unformatted', access = 'direct',recl = recl, &
+                  status = 'old', action = 'read', iostat = err)
+      THROWM(err.ne.0,'Cannot open '//TRIM(f1))
+      READ(lun1, rec = 1, iostat = err) int8ch, bin_check_string
+      CLOSE(lun1, iostat = err)
+      THROW(err.ne.0)
+      IF (bin_check_string == rttov_magic_string) form1 = 'unformatted'
 
 
-if (loutput) then
-  open (lun1, file = f1, form = form1, status = 'replace', action = 'write', iostat = err)
-  THROWM(err.ne.0,"Cannot open "//Trim(f1))
-else
+      INQUIRE(iolength = recl) hdf5_check_signature
+      OPEN(lun1, file = f1, form = 'unformatted', access = 'direct',recl = recl, &
+                  status = 'old', action = 'read', iostat = err)
+      THROWM(err.ne.0,'Cannot open '//TRIM(f1))
+      READ(lun1, rec = 1, iostat = err) hdf5_check_signature
+      CLOSE(lun1, iostat = err)
+      THROW(err.ne.0)
+      IF (hdf5_check_signature == hdf5_format_signature) form1 = 'hdf5'
 
-  if (form1.eq."") then
+    ENDIF
 
-!
-! Guess the input file format with the embedded magic string
-!
+    IF (.NOT. rttov_cmpuc('hdf5', form1)) THEN
+      OPEN(lun1, file = f1, form = form1, status = 'old', action = 'read', iostat = err)
+      THROWM(err.ne.0,'Cannot open '//TRIM(f1))
+    ENDIF
 
-    open (lun1, file = f1, form = 'unformatted', status = 'old', action = 'read', iostat = err)
-    THROWM(err.ne.0,"Cannot open "//Trim(f1))
-    READ (lun1, iostat=err) bin_check_string
-    close (lun1, iostat = err)
-    THROW(err.ne.0)
-
-    if (bin_check_string /= rttov_magic_string) then
-      form1 = "formatted"
-    else
-      form1 = "unformatted"
-    endif
-
-  endif
-
-  INFO("Opening coefficient file"//Trim(f1))
-  open (lun1, file = f1, form = form1, status = 'old', action = 'read', iostat = err)
-  THROWM(err.ne.0,"Cannot open "//Trim(f1))
-endif
+  ENDIF
 
 CATCH
 
-end subroutine
+END SUBROUTINE getlun
 
-subroutine closelun(err, lun1, lun)
-integer(kind=jpim), intent(out) :: err
-integer(kind=jpim), intent(in) :: lun1
-integer(kind=jpim), intent(in), optional :: lun
-
+SUBROUTINE closelun(err, lun1, lun)
+  ! Only close lun1 if lun is not present (so we can avoid
+  ! avoid closing a logical unit that was opened by a user)
+  INTEGER(KIND=jpim), INTENT(OUT)          :: err
+  INTEGER(KIND=jpim), INTENT(IN)           :: lun1
+  INTEGER(KIND=jpim), INTENT(IN), OPTIONAL :: lun
 
 TRY
-
-if(.not.present(lun)) then
-  close (lun1, iostat = err)
-  THROW(err.ne.0)
-endif
-
-
+  IF (.NOT. PRESENT(lun)) THEN
+    CLOSE(lun1, iostat = err)
+    THROW(err.ne.0)
+  ENDIF
 CATCH
+END SUBROUTINE closelun
 
-end subroutine
-
-
-end module
+END MODULE

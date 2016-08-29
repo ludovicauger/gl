@@ -37,11 +37,12 @@ SUBROUTINE SU2YOM
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMCT0   , ONLY : NSTART   ,NSTOP
+USE YOMRIP   , ONLY : YRRIP
 USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2   ,NSTP
 
 !     ------------------------------------------------------------------
@@ -52,6 +53,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SU2YOM',0,ZHOOK_HANDLE)
+ASSOCIATE(NSTART=>YRRIP%NSTART, NSTOP=>YRRIP%NSTOP)
 !     ------------------------------------------------------------------
 
 !*       1.    Initialize YOMCT2, set default values.
@@ -62,5 +64,6 @@ NSTOP2=NSTOP
 NSTP=1
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SU2YOM',1,ZHOOK_HANDLE)
 END SUBROUTINE SU2YOM

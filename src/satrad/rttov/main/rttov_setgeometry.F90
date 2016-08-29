@@ -64,7 +64,6 @@ SUBROUTINE rttov_setgeometry( &
   USE rttov_const, ONLY : deg2rad
   USE yomhook, ONLY : LHOOK, DR_HOOK
   USE parkind1, ONLY : jpim, jprb
-  USE parkind1, ONLY : JPRB
 !INTF_ON
   IMPLICIT NONE
 !subroutine arguments:
@@ -108,6 +107,11 @@ SUBROUTINE rttov_setgeometry( &
     angles(i)%cosview_sq       = 1.0_JPRB - angles(i)%sinview_sq
     angles(i)%normzen          = profiles(i)%zenangle / 60.0_JPRB                 !normalized zenith angle
     angles(i)%viewang          = asin(angles(i)%sinview) / deg2rad
+    
+    angles(i)%sinzen_sun       = SIN(profiles(i)%sunzenangle * deg2rad)
+
+    angles(i)%sinlat           = SIN(profiles(i)%latitude * deg2rad)
+    angles(i)%coslat           = COS(profiles(i)%latitude * deg2rad)
     IF (Present(raytracing)) raytracing%pathsat(:, i) = angles(i)%seczen
   ENDDO
   IF (Present(raytracing) .AND. Present(aux)) THEN

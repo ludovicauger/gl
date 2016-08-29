@@ -49,9 +49,6 @@ SUBROUTINE rttov_alloc_raytracing( &
 ! Imported Type Definitions:
   USE rttov_types, ONLY : raytracing_Type
   USE parkind1, ONLY : jpim, jplm
-!INTF_OFF
-  USE parkind1, ONLY : jprb
-!INTF_ON
   IMPLICIT NONE
 ! subroutine arguments
 ! scalar arguments with intent(out):
@@ -62,6 +59,7 @@ SUBROUTINE rttov_alloc_raytracing( &
   INTEGER(KIND=jpim)   , INTENT(IN)              :: asw         ! 1=allocate, 0=deallocate
   LOGICAL(KIND=jplm)   , INTENT(IN)   , OPTIONAL :: init
 !INTF_END
+#include "rttov_errorreport.intfb.h"
 #include "rttov_init_raytracing.intfb.h"
 ! Local Arrays and Scalars:
   INTEGER(KIND=jpim) :: nlayers
@@ -73,20 +71,31 @@ SUBROUTINE rttov_alloc_raytracing( &
   IF (Present(init)) init1 = init
 !  Allocate section
   IF (asw .EQ. 1) THEN
-    ALLOCATE (raytracings%HGPL(nlevels + 1, nraytracings), raytracings%DAIR(nlevels, nraytracings),      &
-      & raytracings%DMAIR(nlevels, nraytracings), raytracings%R(nlevels, nraytracings),                  &
-      & raytracings%RATOESUN(nlevels, nraytracings), raytracings%RATOESAT(nlevels, nraytracings),        &
-      & raytracings%ZASUN(nlevels, nraytracings), raytracings%ZASAT(nlevels, nraytracings),              &
-      & raytracings%INT(nlevels, nraytracings), raytracings%HL(nlevels, nraytracings),                   &
+    ALLOCATE (raytracings%HGPL(nlevels, nraytracings), raytracings%DAIR(nlevels, nraytracings),      &
+      & raytracings%DMAIR(nlevels, nraytracings), raytracings%DMAIR_R(nlevels, nraytracings), &
+      raytracings%R(nlevels, nraytracings), raytracings%REFRACTIVITY(nlevels, nraytracings),             &
+      &  raytracings%R_R(nlevels, nraytracings), raytracings%Z_R(nlayers, nraytracings), &
+      & raytracings%RATOESUN(nlayers, nraytracings), raytracings%RATOESAT(nlayers, nraytracings),        &
+      & raytracings%ZASUN(nlayers, nraytracings), raytracings%ZASAT(nlayers, nraytracings),              &
+      & raytracings%INT(nlevels, nraytracings), raytracings%ZTEMP(nlevels, nraytracings), &
+        raytracings%HL(nlevels, nraytracings),                   &
       & raytracings%PPW(nlevels, nraytracings), raytracings%DISPCO2(nlevels, nraytracings),              &
-      & raytracings%PATHSAT(nlayers, nraytracings), raytracings%PATHSUN(nlayers, nraytracings),          &
-      & raytracings%PATHEFF(nlayers, nraytracings), raytracings%LTICK(nlayers, nraytracings), STAT = err)
+      & raytracings%PATHSAT(nlayers, nraytracings), raytracings%PATHSAT_rsqrt(nlayers, nraytracings), & 
+        raytracings%PATHSAT_sqrt(nlayers, nraytracings), raytracings%PATHSUN(nlayers, nraytracings),          &
+      & raytracings%PATHEFF(nlayers, nraytracings), raytracings%LTICK(nlayers, nraytracings),            &
+      & raytracings%CO2_CM(nraytracings), STAT = err)
     THROWM(err.ne.0,"Allocation of raytracings failed")
   ENDIF
   IF (asw .EQ. 0) THEN
-    DEALLOCATE (raytracings%HGPL, raytracings%DAIR, raytracings%DMAIR, raytracings%R, raytracings%RATOESUN,            &
-      & raytracings%RATOESAT, raytracings%ZASUN, raytracings%ZASAT, raytracings%INT, raytracings%HL, raytracings%PPW,  &
-      & raytracings%DISPCO2, raytracings%PATHSAT, raytracings%PATHSUN, raytracings%PATHEFF, raytracings%LTICK, STAT = err)
+    DEALLOCATE (raytracings%HGPL, raytracings%DAIR, raytracings%DMAIR, &
+      raytracings%REFRACTIVITY, raytracings%R, raytracings%RATOESUN,            &
+      & raytracings%DMAIR_R, raytracings%R_R, raytracings%Z_R, &
+      & raytracings%RATOESAT, raytracings%ZASUN, raytracings%ZASAT, raytracings%INT, raytracings%ZTEMP, &
+      & raytracings%HL, raytracings%PPW,  &
+      & raytracings%DISPCO2, raytracings%PATHSAT, &
+      raytracings%PATHSAT_sqrt, raytracings%PATHSAT_rsqrt, &
+      raytracings%PATHSUN, raytracings%PATHEFF, raytracings%LTICK,         &
+      & raytracings%CO2_CM,  STAT = err)
     THROWM(err.ne.0,"DeAllocation of raytracings failed")
   ENDIF
   IF (asw .EQ. 0) THEN
@@ -94,18 +103,26 @@ SUBROUTINE rttov_alloc_raytracing( &
     NULLIFY (raytracings%HGPL)
     NULLIFY (raytracings%DAIR)
     NULLIFY (raytracings%DMAIR)
+    NULLIFY (raytracings%DMAIR_R)
     NULLIFY (raytracings%R)
+    NULLIFY (raytracings%REFRACTIVITY)
+    NULLIFY (raytracings%R_R)
+    NULLIFY (raytracings%Z_R)
     NULLIFY (raytracings%RATOESUN)
     NULLIFY (raytracings%RATOESAT)
     NULLIFY (raytracings%ZASUN)
     NULLIFY (raytracings%ZASAT)
     NULLIFY (raytracings%INT)
+    NULLIFY (raytracings%ZTEMP)
     NULLIFY (raytracings%HL)
     NULLIFY (raytracings%PPW)
     NULLIFY (raytracings%DISPCO2)
     NULLIFY (raytracings%PATHSAT)
+    NULLIFY (raytracings%PATHSAT_SQRT)
+    NULLIFY (raytracings%PATHSAT_RSQRT)
     NULLIFY (raytracings%PATHSUN)
     NULLIFY (raytracings%PATHEFF)
+    NULLIFY (raytracings%CO2_CM)
   ENDIF
   IF (init1 .AND. (asw .EQ. 1)) THEN
     CALL rttov_init_raytracing(raytracings)

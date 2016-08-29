@@ -5,6 +5,7 @@ SUBROUTINE rttov_calcemis_ir_tl( &
             & coef,          &
             & addpc,         &
             & coef_pccomp,   &
+            & thermal,       &
             & chanprof,      &
             & calcemis,      &
             & emissivity_tl)
@@ -71,6 +72,7 @@ SUBROUTINE rttov_calcemis_ir_tl( &
   TYPE(profile_Type     ), INTENT(IN)    :: profiles   (:)
   TYPE(rttov_coef       ), INTENT(IN)    :: coef
   TYPE(rttov_coef_pccomp), INTENT(IN)    :: coef_pccomp
+  LOGICAL(KIND=jplm)     , INTENT(IN)    :: thermal(size(chanprof))
   LOGICAL(KIND=jplm)     , INTENT(IN)    :: calcemis     (size(chanprof))
   REAL(KIND=jprb)        , INTENT(INOUT) :: emissivity_tl(size(chanprof))
 !INTF_END
@@ -94,52 +96,51 @@ SUBROUTINE rttov_calcemis_ir_tl( &
   IF (LHOOK) CALL DR_HOOK('RTTOV_CALCEMIS_IR_TL', 0_jpim, ZHOOK_HANDLE)
   nchannels = size(chanprof)
   DO j = 1, nchannels
+
+    IF (.NOT. thermal(j)) CYCLE
+
     chan  = chanprof(j)%chan
     iprof = chanprof(j)%prof
 
     IF (addpc) THEN
-    
+
       IF (profiles(iprof)%skin%surftype == surftype_sea) THEN
         !------------------------------------------------------------------
         !1. Over sea, emissivity is computed using RTIASI model
         !------------------------------------------------------------------
-        windsp = sqrt(profiles(iprof)%s2m%u ** 2 + profiles(iprof)%s2m%v ** 2)
-        IF (profiles(iprof)%s2m%u /= 0. .AND. profiles(iprof)%s2m%v /= 0.) THEN
-          windsp_tl =      &
-            & (profiles_tl(iprof)%s2m%u * profiles(iprof)%s2m%u + profiles_tl(iprof)%s2m%v * profiles(iprof)%s2m%v) / windsp
-        ELSE IF (profiles(iprof)%s2m%u == 0. .AND. profiles(iprof)%s2m%v == 0.) THEN
-          windsp_tl = (profiles_tl(iprof)%s2m%u + profiles_tl(iprof)%s2m%v) / sqrt(2.)
-        ELSE IF (profiles(iprof)%s2m%u == 0. .AND. profiles(iprof)%s2m%v /= 0.) THEN
-          windsp_tl = profiles_tl(iprof)%s2m%v
-        ELSE IF (profiles(iprof)%s2m%u /= 0. .AND. profiles(iprof)%s2m%v == 0.) THEN
-          windsp_tl = profiles_tl(iprof)%s2m%u
+        windsp = sqrt(profiles(iprof)%s2m%u ** 2_jpim + profiles(iprof)%s2m%v ** 2_jpim)
+        IF (profiles(iprof)%s2m%u /= 0._jprb .OR. profiles(iprof)%s2m%v /= 0._jprb) THEN
+          windsp_tl = (profiles_tl(iprof)%s2m%u * profiles(iprof)%s2m%u + &
+                       profiles_tl(iprof)%s2m%v * profiles(iprof)%s2m%v) / windsp
+        ELSE
+          windsp_tl = (profiles_tl(iprof)%s2m%u + profiles_tl(iprof)%s2m%v) / sqrt(2._jprb)
         ENDIF
-        aems(j)          =      &
-          & coef_pccomp%emiss_c1(chan) + coef_pccomp%emiss_c2(chan) * windsp + coef_pccomp%emiss_c3(chan) * windsp ** 2
-        aems_tl(j)       = coef_pccomp%emiss_c2(chan) * windsp_tl + 2 * coef_pccomp%emiss_c3(chan) * windsp * windsp_tl
-        bems(j)          =      &
-          & coef_pccomp%emiss_c4(chan) + coef_pccomp%emiss_c5(chan) * windsp + coef_pccomp%emiss_c6(chan) * windsp ** 2
-        bems_tl(j)       = coef_pccomp%emiss_c5(chan) * windsp_tl + 2 * coef_pccomp%emiss_c6(chan) * windsp * windsp_tl
-        cems(j)          = coef_pccomp%emiss_c7(chan) + coef_pccomp%emiss_c8(chan) * windsp
-        cems_tl(j)       = coef_pccomp%emiss_c8(chan) * windsp_tl
-        expf             = exp(                                                                                           &
-          & ((coef_pccomp%emiss_c9(chan) - 60.) ** 2_jpim - (profiles(iprof)%zenangle - coef_pccomp%emiss_c9(chan)) ** 2_jpim) /  &
-          & cems(j))
-        fac =  -                                                                                                          &
-          & ((coef_pccomp%emiss_c9(chan) - 60.) ** 2_jpim - (profiles(iprof)%zenangle - coef_pccomp%emiss_c9(chan)) ** 2_jpim) /  &
-          & cems(j) ** 2
-        emissivity_tl(J) = Aems_tl(j) + Bems_tl(j) * EXPF - Aems_tl(j) * EXPF + cems_tl(j) * Bems(j) * EXPF * FAC -      &
-          & cems_tl(j) * Aems(j) * EXPF * FAC
+        aems(j)    = coef_pccomp%emiss_c1(chan) + coef_pccomp%emiss_c2(chan) * windsp + &
+                     coef_pccomp%emiss_c3(chan) * windsp ** 2_jpim
+        aems_tl(j) = coef_pccomp%emiss_c2(chan) * windsp_tl + &
+                     2._jprb * coef_pccomp%emiss_c3(chan) * windsp * windsp_tl
+        bems(j)    = coef_pccomp%emiss_c4(chan) + coef_pccomp%emiss_c5(chan) * windsp + &
+                     coef_pccomp%emiss_c6(chan) * windsp ** 2_jpim
+        bems_tl(j) = coef_pccomp%emiss_c5(chan) * windsp_tl + &
+                     2._jprb * coef_pccomp%emiss_c6(chan) * windsp * windsp_tl
+        cems(j)    = coef_pccomp%emiss_c7(chan) + coef_pccomp%emiss_c8(chan) * windsp
+        cems_tl(j) = coef_pccomp%emiss_c8(chan) * windsp_tl
+        expf       = exp( ((coef_pccomp%emiss_c9(chan) - 60._jprb) ** 2_jpim - &
+                                (profiles(iprof)%zenangle - coef_pccomp%emiss_c9(chan)) ** 2_jpim) / cems(j) )
+        fac        = - ((coef_pccomp%emiss_c9(chan) - 60._jprb) ** 2_jpim - &
+                        (profiles(iprof)%zenangle - coef_pccomp%emiss_c9(chan)) ** 2_jpim) / cems(j) ** 2_jpim
+        emissivity_tl(J) = Aems_tl(j) + Bems_tl(j) * EXPF - Aems_tl(j) * EXPF + &
+                           cems_tl(j) * Bems(j) * EXPF * FAC - cems_tl(j) * Aems(j) * EXPF * FAC
 !          emissivity_tl(J)= aems(j)+ (bems(j)-aems(j))*                                &
 !                         Exp(( (coef_pccomp%emiss_c9(chan)-60.)**2_jpim-                     &
 !                         (profiles(iprof)  % zenangle-coef_pccomp%emiss_c9(chan))**2_jpim )/ &
 !                         cems(j))
       END IF
-    
-    ELSE ! Not PC-RTTOV      
-    
+
+    ELSE ! Not PC-RTTOV
+
       IF (.NOT. calcemis(j)) CYCLE
-      
+
 ! In the manual, it is written that the user give RTTOV an emissivity variation "around"
 ! the calculated value
 !         emissivity_tl(J) = 0._jprb

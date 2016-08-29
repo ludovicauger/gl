@@ -48,7 +48,7 @@ Subroutine rttov_check_traj( &
 
 !INTF_OFF
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-  Use parkind1, only : jprb, jplm
+  Use parkind1, only : jprb
 !INTF_ON
 
   Use rttov_types, Only : &
@@ -67,18 +67,18 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
   Integer(Kind=jpim),       Intent(out)   :: ERR
   Integer(Kind=jpim),       Intent(in)    :: asw
-  Type(rttov_traj),   Pointer, Optional   :: traj0, traj0_tl, traj0_ad, traj0_k
+  Type(rttov_traj),   Pointer, Optional                :: traj0, traj0_tl, traj0_ad, traj0_k
   Type(rttov_traj),   Target,  Optional, Intent(inout) :: traj1, traj1_tl, traj1_ad, traj1_k
-  Type(rttov_traj),   Target,  Optional, Intent(in)    :: traj2, traj2_tl, traj2_ad, traj2_k
+  Type(rttov_traj),   Target,  Optional, Intent(inout) :: traj2, traj2_tl, traj2_ad, traj2_k
 
 !INTF_END
 
+#include "rttov_errorreport.intfb.h"
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
 TRY
 
-IF (LHOOK) CALL DR_HOOK('RTTOV_CHECK_TRAJ',0_jpim,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_CHECK_TEMP',0_jpim,ZHOOK_HANDLE)
   If( present( traj0 ) ) THEN
       Call check_traj(        &
        & ERR,                &
@@ -129,7 +129,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_CHECK_TRAJ',0_jpim,ZHOOK_HANDLE)
   If( present( traj0_k ) )  THEN
       Call check_traj(       &
        & ERR,                &
-       & nprofiles,          &
+       & nchannels,          &
        & nchannels,          &
        & opts,               &
        & nlevels,            &
@@ -141,10 +141,10 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_CHECK_TRAJ',0_jpim,ZHOOK_HANDLE)
    THROWM( ERR .NE. 0 , "check traj0_k")
    ENDIF
 
-IF (LHOOK) CALL DR_HOOK('RTTOV_CHECK_TRAJ',1_jpim,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_CHECK_TEMP',1_jpim,ZHOOK_HANDLE)
 
 CATCH
-IF (LHOOK) CALL DR_HOOK('RTTOV_CHECK_TRAJ',1_jpim,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_CHECK_TEMP',1_jpim,ZHOOK_HANDLE)
   Contains
 
   Subroutine check_traj(  &
@@ -179,23 +179,18 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_CHECK_TRAJ',1_jpim,ZHOOK_HANDLE)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 TRY
-IF (LHOOK) CALL DR_HOOK('CHECK_TRAJ',0_jpim,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('CHECK_TEMP',0_jpim,ZHOOK_HANDLE)
   If( asw .eq. 1_jpim ) Then
     If( Present( traj2 ) ) Then
+
       If( ( .not. associated( traj2%coefs, coefs ) )              .or. &
-         & ( size(traj2%profiles_COEF) .lt. nprofiles )           .or. &
-         & ( traj2%nchannels .lt. nchannels )                     .or. &
+         & ( traj2%nchannels .ne. nchannels )                     .or. &
          & ( .not. rttov_opts_eq (opts, traj2%opts) )             .or. &
          & ( traj2%nlevels   .ne. nlevels   ) ) Then
         err = errorstatus_fatal
         THROWM( ERR .NE. 0 , "rttov_check_traj fatal error dimensions mismatch")
       EndIf
       traj0 => traj2
-      If (size(traj2%profiles_COEF) .gt. nprofiles) Then
-        Allocate( traj0 )
-        traj0 = traj2
-        traj0%profiles_COEF => traj2%profiles_COEF(1:nprofiles)
-      Endif
     Else
       Call rttov_alloc_traj( &
          & ERR,               &
@@ -212,11 +207,7 @@ IF (LHOOK) CALL DR_HOOK('CHECK_TRAJ',0_jpim,ZHOOK_HANDLE)
     EndIf
   Else
     If( Present( traj2 ) ) Then
-      If( Associated( traj0, traj2) ) Then
-        Nullify( traj0 )
-      Else
-        Deallocate( traj0 )
-      Endif
+      nullify(traj0)
     Else
       Call rttov_alloc_traj( &
          & ERR,               &
@@ -231,10 +222,10 @@ IF (LHOOK) CALL DR_HOOK('CHECK_TRAJ',0_jpim,ZHOOK_HANDLE)
       traj0 => traj1
     EndIf
   EndIf
-IF (LHOOK) CALL DR_HOOK('CHECK_TRAJ',1_jpim,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('CHECK_TEMP',1_jpim,ZHOOK_HANDLE)
 
 CATCH
-IF (LHOOK) CALL DR_HOOK('CHECK_TRAJ',1_jpim,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('CHECK_TEMP',1_jpim,ZHOOK_HANDLE)
   End Subroutine
 
 End Subroutine

@@ -55,7 +55,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDB
 USE YOMCOCTP , ONLY :       NSATOB   ,&
  & NSTBCD   ,NSTB86   ,NSTB87     
-USE YOMMKODB , ONLY : LSATOB
 USE YOMLUN   , ONLY : NULOUT   
 
 !     ------------------------------------------------------------------
@@ -122,7 +121,6 @@ OBS_LOOP: DO JOBS = 1, ILEN
 !*          1.3   SATOB
 
   IF(IOBTYP == NSATOB )              THEN
-    IF(LSATOB)                         THEN
 
 !*          1.3.1 STANDARD SATOB
 
@@ -145,7 +143,6 @@ OBS_LOOP: DO JOBS = 1, ILEN
         WRITE(NULOUT,'(''0MKCMARPL; UNKNOWN SATOB CODE TYPE'',I10)') ICDTYPE
         CALL ABOR1(' MKCMARPL; WRONG SATOB CODE TYPE ')
       ENDIF
-    ENDIF
 
 !*          1.2.11UNKNOWN SATOB OBS TYPE
 

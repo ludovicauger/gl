@@ -1,5 +1,5 @@
 SUBROUTINE FPINT4(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDBUF,KDER, &
- & KDMP,LDML,LDNRST,KBOX,KL0,PWXX,PWXY,LDMASK,PBUF,PROW)  
+ & KDMP,LDML,LDNRST,KBOX,KL0,PWXX,PWXY,LDMASK,PBUF,PROW,PUNDEF)
 
 !**** *FPINT4*  - FULL-POS horizontal interpolator.
 
@@ -45,6 +45,7 @@ SUBROUTINE FPINT4(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDBUF,KDER, &
 !         PWXY     : additional weights array for multi-linear interpolations.
 !         LDMASK   : logical mask : .TRUE. => no computation
 !         PBUF     : buffer which contain the fields to interpolate.
+!         PUNDEF   : value for undefined points
 
 !        OUTPUT:
 !         PROW     : interpolated fields.
@@ -82,6 +83,8 @@ SUBROUTINE FPINT4(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDBUF,KDER, &
 !      R. El Khatib  20-May-2005 YRFP%NSLWIDE moved to YOMWFPDS
 !      K. Yessad (oct 2010): multi-linear interpolations.
 !      G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
+!      P.Marguinaud (Oct 2014): Accept undefined values in fields to be
+!      interpolated, allow a wider halo
 !     -----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -109,6 +112,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PWXY(KGPEND,5:16)
 LOGICAL           ,INTENT(IN)    :: LDMASK(KFIELDS)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBUF(YRFP%NASLB1*KFLDBUF)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PROW(KFPROMA,KFIELDS)
+REAL(KIND=JPRB)   ,INTENT(IN)  ,OPTIONAL :: PUNDEF
 
 !     -----------------------------------------------------------------------
 !     IADD : field index in input buffer.
@@ -118,6 +122,7 @@ INTEGER(KIND=JPIM) :: IADD(KFPROMA), INRST(KFPROMA)
 INTEGER(KIND=JPIM) :: IADDFLD, IMAX0(KFPROMA,1)
 
 INTEGER(KIND=JPIM) :: JDER, JF, JI, IPW, IFLDBUF
+LOGICAL :: LLIZNA
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     -----------------------------------------------------------------------
@@ -128,10 +133,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('FPINT4',0,ZHOOK_HANDLE)
 !     -----------------------------------------------------------------------
 
+LLIZNA = PRESENT (PUNDEF)
+
 !*    1. CHECK DIMENSIONS
 !        ----------------
 
-IF (YRFP%NSLWIDE == 3) THEN
+IF (YRFP%NSLWIDE >= 3) THEN
   IPW=4
 ELSE
   CALL ABOR1('FPINT4 : ERROR YRFP%NSLWIDE')
@@ -189,13 +196,27 @@ DO JF = 1, KFIELDS
     !*  3.2 COMPUTE OUTPUT POINT
 
     IF (.NOT.LDNRST(JF)) THEN
-      DO JI=KGPST,KGPEND
-        PROW(JI,JF)=&
-         & ( PWXX(JI, 1)*PBUF(IADD(JI)+KL0(JI,2)+1)&
-         & + PWXX(JI, 2)*PBUF(IADD(JI)+KL0(JI,2)+2)&
-         & + PWXX(JI, 3)*PBUF(IADD(JI)+KL0(JI,3)+1)&
-         & + PWXX(JI, 4)*PBUF(IADD(JI)+KL0(JI,3)+2) )  
-      ENDDO
+      IF (LLIZNA) THEN
+        DO JI=KGPST,KGPEND
+          IF (ANY (PWXX(JI,1:4) > 0._JPRB)) THEN
+            PROW(JI,JF)=&
+             & ( PWXX(JI, 1)*PBUF(IADD(JI)+KL0(JI,2)+1)&
+             & + PWXX(JI, 2)*PBUF(IADD(JI)+KL0(JI,2)+2)&
+             & + PWXX(JI, 3)*PBUF(IADD(JI)+KL0(JI,3)+1)&
+             & + PWXX(JI, 4)*PBUF(IADD(JI)+KL0(JI,3)+2) )  
+          ELSE
+            PROW(JI,JF)=PUNDEF
+          ENDIF
+        ENDDO
+      ELSE
+        DO JI=KGPST,KGPEND
+          PROW(JI,JF)=&
+           & ( PWXX(JI, 1)*PBUF(IADD(JI)+KL0(JI,2)+1)&
+           & + PWXX(JI, 2)*PBUF(IADD(JI)+KL0(JI,2)+2)&
+           & + PWXX(JI, 3)*PBUF(IADD(JI)+KL0(JI,3)+1)&
+           & + PWXX(JI, 4)*PBUF(IADD(JI)+KL0(JI,3)+2) )  
+        ENDDO
+      ENDIF
       IF (LDML) THEN
         DO JI=KGPST,KGPEND
           PROW(JI,JF)=PROW(JI,JF) &

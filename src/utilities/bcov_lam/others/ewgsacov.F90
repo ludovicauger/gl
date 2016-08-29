@@ -41,7 +41,7 @@ IF (CDTYP=='ALADIN98') THEN
 !
 !                Write GSA file header
 !
-  PRINT*,'wgsacov: Writing out ALADIN98 vertical covariances ',   &
+  PRINT*,'ewgsacov: Writing out ALADIN98 vertical covariances ',   &
           & 'on GSA file ',CDFIC 
   OPEN(JPLUN,FILE=CDFIC,FORM='UNFORMATTED')
 
@@ -60,7 +60,7 @@ IF (CDTYP=='ALADIN98') THEN
 !
 !       Write GSA set 1 : model geometry
 !
-PRINT*,'wgsacov:  writing a set of model geometry'
+PRINT*,'ewgsacov:  writing a set of model geometry'
 !        INBMAT, weight, ITYPMAT, ISETDIST,      ILENDEF
 !                        0->model geometry
 WRITE(JPLUN) 1,JPDAYS,0,1,0
@@ -142,7 +142,7 @@ WRITE(JPLUN) ELON1,ELAT1,ELON2,ELAT2,ELON0,ELAT0,                 &
     WRITE(JPLUN) ((PCQ(JK,JJ,JN),JK=1,NFLEV),JJ=1,NFLEV),3141592
   ENDDO
 !
-  PRINT*,'wgsacov: GSA file written ok.'
+  PRINT*,'ewgsacov: GSA file written ok.'
   CLOSE(JPLUN)
 !
 !     ---------------------------------------------------------
@@ -158,7 +158,7 @@ ELSEIF (CDTYP=='NONSEP93') THEN
 !
 !                Write GSA file header
 !
-  PRINT*,'wgsacov: Writing out nonsep93 vertical covariances ',   &
+  PRINT*,'ewgsacov: Writing out nonsep93 vertical covariances ',   &
           & 'on GSA file ',CDFIC 
   OPEN(JPLUN,FILE=CDFIC,FORM='UNFORMATTED')
   CLID='NONSEP93'
@@ -239,7 +239,7 @@ ELSEIF (CDTYP=='NONSEP93') THEN
     WRITE(JPLUN) ((PCD(JK,JJ,JN),JK=1,NFLEV),JJ=1,NFLEV),3141592
   ENDDO
 !
-  PRINT*,'wgsacov: GSA file written ok.'
+  PRINT*,'ewgsacov: GSA file written ok.'
   CLOSE(JPLUN)
 !
 ELSE

@@ -39,11 +39,13 @@ module L2C_Common_AssimPCD
   !  15-Feb-2012 J. de Kloe  adapt to changes in l2bc_datastructure
   !  16-Feb-2012 J. de kloe  simplify Get_ByteSize* functions
   !  20-Feb-2012 J. de Kloe  split from l2c_assimpcd_ads.F90
+  !  03-Mar-2014 J. de Kloe  move to buffering file IO for binary files
   !
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L2B_parameters, only: Obs_Type_undefined, GetObsTypeText
+  USE DirectBinaryIO, only: DirectBinaryIO_fileunit_type
   USE EE_CFI_Datatypes, only: IntAc, &
        IntAl, &
        IntAs,  c_bytelen_IntAs,  maxlen_IntAs,  SetIntAs_or_Missing,  &
@@ -178,7 +180,8 @@ contains
     !  #[
     !  Writes the HLOS_Observation_Errors in binary format
     
-    integer,     intent(in)  :: fileunit      ! input
+    !integer,     intent(in)  :: fileunit      ! input
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(HLOS_Observation_Errors_Type), &
                  intent(in)  :: HLOS_Observation_Errors ! input
     integer,     intent(out) :: error_flag    ! output
@@ -233,7 +236,8 @@ contains
   subroutine Read_HLOS_Observation_Errors(fileunit, &
              HLOS_Observation_Errors, error_flag)
     !  #[
-    integer,     intent(in)    :: fileunit
+    !integer,     intent(in)    :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(HLOS_Observation_Errors_Type), &
                  intent(inout) :: HLOS_Observation_Errors
     integer,     intent(out)   :: error_flag
@@ -397,7 +401,8 @@ contains
     !  #[
     !  Writes the Assimilation_Model_PCD in binary format
     
-    integer,     intent(in)  :: fileunit      ! input
+    !integer,     intent(in)  :: fileunit      ! input
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(Assimilation_Model_PCD_Type), &
                  intent(in)  :: Assimilation_Model_PCD ! input
     integer,     intent(out) :: error_flag    ! output
@@ -468,7 +473,8 @@ contains
   subroutine Read_Assimilation_Model_PCD(fileunit, &
              Assimilation_Model_PCD, error_flag)
     !  #[
-    integer,     intent(in)   :: fileunit
+    !integer,     intent(in)   :: fileunit
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(Assimilation_Model_PCD_Type), &
                  intent(inout):: Assimilation_Model_PCD
     integer,     intent(out)  :: error_flag

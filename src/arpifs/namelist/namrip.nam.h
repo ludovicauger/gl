@@ -1,4 +1,4 @@
 !     ------------------------------------------------------------------
-NAMELIST/NAMRIP/NINDAT,NSSSSS,LASTRF
+NAMELIST/NAMRIP/TSTEP,TSTEP_TRAJ,NSTOP,NFOST
 !     ------------------------------------------------------------------
 

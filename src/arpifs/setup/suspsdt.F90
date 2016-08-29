@@ -1,4 +1,4 @@
-SUBROUTINE SUSPSDT
+SUBROUTINE SUSPSDT(YDGEOMETRY)
 
 !**** *SUSPSDT*  - Initialize stochastically perturbed parametrization tendency scheme
 !                     (SPPT a.k.a. stochastic physics with a spectral pattern generator)
@@ -34,51 +34,58 @@ SUBROUTINE SUSPSDT
 !     Author.
 !     -------
 !        M. Leutbecher,  ECMWF
+!        2009-01-02   *Original*
 
 !     Modifications.
 !     --------------
-!        2009-01-02   *Original*
 !        2009-01-03   M Leutbecher:     Refinements
 !        2009-11-05   M Leutbecher:     Supersaturation treatment and multi-scale version
 !        2012-07-31   F Bouttier:       Support for LAM geometry
+!        K. Yessad (July 2014): Move some variables.
+!        2014-03-05   M Leutbecher:     Changed defaults
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NSMAX,    NMSMAX
-USE YOMDYN   , ONLY : TDT
 USE YOMGRIB  , ONLY : NENSFNB 
 USE YOMCST   , ONLY : RA
 USE YOMLUN   , ONLY : NULOUT, NULNAM
-USE YOMSPSDT , ONLY : LSPSDT, LCLIP_SPEC_SDT, LCLIP_GRID_SDT, &
-                    & NSCALES_SDT, NMAXSCALES_SDT, SDEVTOT_SDT, &
-                    & LRDPATINIT_SDT, LWRPATTRUN_SDT, CIPATINIT_SDT, COPATTRUN_SDT, &
-                    & NHOUR_PATTRUN, NSTEP_PATTRUN, &
-                    & SDEV_SDT, TAU_SDT, XCLIP_RATIO_SDT, CSPEC_SHAPE_SDT, &
-                    & NWAV_TESTSPEC_SDT, NWN_TESTSPEC_SDT, XLCOR_SDT, &
-                    & XWC_KAPPA_T, YSPSDT_AR1, YGPSDT, LWRITE_ARP, &
-                    & COPATSP_SDT, COPATGP_SDT, &
-                    & LQPERTLIMIT2, NQSAT_SDT, XMEANRED_THICKNESS_SDT, &
-                    & LTAPER_BL0, XSIGMATOP, XSIGMABOT, &
-                    & XTAPER0, XTAPER1, XTAPER2, XTAPER3, &
-                    & LTAPER_ST0, XPRESSTOP_ST0, XPRESSBOT_ST0, &
-                    & XTAPER0_ST0, XTAPER1_ST0, XTAPER2_ST0, XTAPER3_ST0, &
+USE YOMRIP   , ONLY : YRRIP
+USE YOMSPSDT , ONLY : LSPSDT, LCLIP_SPEC_SDT, LCLIP_GRID_SDT,&
+                    & NSCALES_SDT, NMAXSCALES_SDT, SDEVTOT_SDT,&
+                    & LRDPATINIT_SDT, LWRPATTRUN_SDT, CIPATINIT_SDT, COPATTRUN_SDT,&
+                    & NHOUR_PATTRUN, NSTEP_PATTRUN,&
+                    & NCLIP_KIND_SDT, XCLIPM_SDT,&
+                    & SDEV_SDT, TAU_SDT, XCLIP_RATIO_SDT, CSPEC_SHAPE_SDT,&
+                    & NWAV_TESTSPEC_SDT, NWN_TESTSPEC_SDT, XLCOR_SDT,&
+                    & XWC_KAPPA_T, YSPSDT_AR1, YGPSDT, LWRITE_ARP,&
+                    & COPATSP_SDT, COPATGP_SDT,&
+                    & LQPERTLIMIT2, NQSAT_SDT, XMEANRED_THICKNESS_SDT,&
+                    & LTAPER_BL0, XSIGMATOP, XSIGMABOT,&
+                    & XTAPER0, XTAPER1, XTAPER2, XTAPER3,&
+                    & LTAPER_ST0, XPRESSTOP_ST0, XPRESSBOT_ST0,&
+                    & XTAPER0_ST0, XTAPER1_ST0, XTAPER2_ST0, XTAPER3_ST0,&
                     & NSEED_SDT, LUSESETRAN_SDT, LRESETSEED_SDT                     
 USE SPECTRAL_ARP_MOD,     ONLY : ALLOCATE_ARP, SET_ARP2D, EVOLVE_ARP, SUM_ARPS
 USE SPECTRAL_FIELDS_MOD,  ONLY : SPECTRAL_NORM
 USE GRIDPOINT_FIELDS_MIX, ONLY : ALLOCATE_GRID
 
-IMPLICIT NONE
 !     ------------------------------------------------------------------
 
+IMPLICIT NONE
+
+TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-INTEGER(KIND=JPIM), DIMENSION(:),  allocatable:: IGRIB
-REAL(KIND=JPRB), DIMENSION(:),     allocatable:: zchi
-REAL(KIND=JPRB), DIMENSION(:,:),   allocatable:: zsdev2d, zphi2d
+INTEGER(KIND=JPIM), DIMENSION(:),  ALLOCATABLE:: IGRIB
+REAL(KIND=JPRB), DIMENSION(:),     ALLOCATABLE:: ZCHI
+REAL(KIND=JPRB), DIMENSION(:,:),   ALLOCATABLE:: ZSDEV2D, ZPHI2D
 INTEGER(KIND=JPIM) :: JN, JSCALE, INWAVE
-INTEGER(KIND=JPIM) :: iseed
+INTEGER(KIND=JPIM) :: ISEED
 REAL(KIND=JPRB)    :: ZGAMMAN, ZPHI,  ZCONSTF0
 REAL(KIND=JPRB)    :: ZDSIGMA_M3, ZDPRESS_M3
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "fcttim.func.h"
@@ -88,8 +95,15 @@ REAL(KIND=JPRB)    :: ZDSIGMA_M3, ZDPRESS_M3
 #include "read_spec_grib.intfb.h"
 #include "write_spec_grib.intfb.h"
 
+!     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUSPSDT',0,ZHOOK_HANDLE)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(NSMAX=>YDDIM%NSMAX, &
+ & TDT=>YRRIP%TDT)
+
+!     ------------------------------------------------------------------
+
 !     -----------------------------------------------------------------
 !*    1. Set default values for spectral stochastic diabatic tendencies
 !     -----------------------------------------------------------------
@@ -104,8 +118,8 @@ COPATGP_SDT   ='sppt_pat_gp'
 LQPERTLIMIT2   =.TRUE.
 LUSESETRAN_SDT =.TRUE.
 NSEED_SDT= NENSFNB+1000
-XMEANRED_THICKNESS_SDT=50.E2_JPRB
-NQSAT_SDT = 0
+XMEANRED_THICKNESS_SDT=200.E2_JPRB
+NQSAT_SDT = 3
 !
 !   default setting for pattern
 !
@@ -114,13 +128,14 @@ LRESETSEED_SDT =.FALSE.
 NSEED_SDT= NENSFNB+1000
 NSCALES_SDT   = 1
 CSPEC_SHAPE_SDT='WeaverCourtier'
-SDEV_SDT( 1:5)= (/ 0.50_JPRB, 0.25_JPRB, 0.125_JPRB, 0.05_JPRB, 0.025_JPRB /)
+SDEV_SDT( 1:5)= (/ 0.52_JPRB, 0.18_JPRB, 0.060_JPRB, 0.05_JPRB, 0.025_JPRB /)
 !                  6 h,       3d,            30d,           90d,         365d 
 TAU_SDT(  1:5)= (/ 2.16E4_JPRB, 2.592E5_JPRB, 2.592E6_JPRB, 7.776E6_JPRB, 3.1536E7_JPRB /)
 XLCOR_SDT(1:5)=(/ 500.E3_JPRB, 1000.E3_JPRB, 2000.E3_JPRB, 2000.E3_JPRB, 2000.E3_JPRB /)
 
-
-XCLIP_RATIO_SDT=2.0_JPRB 
+NCLIP_KIND_SDT = 1
+XCLIP_RATIO_SDT=1.8_JPRB ! used if NCLIP_KIND_SDT=0
+XCLIPM_SDT=1.0_JPRB      ! used if NCLIP_KIND_SDT=1
 
 NWAV_TESTSPEC_SDT=1
 !ALLOCATE(NWN_TESTSPEC_SDT(NSMAX+1))
@@ -157,6 +172,9 @@ IF (LSPSDT) THEN
     SDEVTOT_SDT=SDEVTOT_SDT+ SDEV_SDT(JSCALE)**2
   ENDDO
   SDEVTOT_SDT=SQRT(SDEVTOT_SDT)
+  IF (NCLIP_KIND_SDT==1) THEN
+    XCLIP_RATIO_SDT=XCLIPM_SDT/SDEVTOT_SDT
+  ENDIF
   
   IF (LWRPATTRUN_SDT) THEN
     NSTEP_PATTRUN = NINT( NHOUR_PATTRUN*3600/ TDT )
@@ -165,23 +183,23 @@ IF (LSPSDT) THEN
   !
   !     tapering in boundary layer
   !
-  zdsigma_m3 = 1._jprb/(xsigmabot-xsigmatop)**3
+  ZDSIGMA_M3 = 1._JPRB/(XSIGMABOT-XSIGMATOP)**3
 
-  xtaper3 =  2._jprb                      *zdsigma_m3  
-  xtaper2 = -3._jprb*(xsigmatop+xsigmabot)*zdsigma_m3
-  xtaper1 =  6._jprb* xsigmatop*xsigmabot *zdsigma_m3
-  xtaper0 =  xsigmabot**2 * &
-       &  (xsigmabot - 3._jprb*xsigmatop) *zdsigma_m3
+  XTAPER3 =  2._JPRB                      *ZDSIGMA_M3  
+  XTAPER2 = -3._JPRB*(XSIGMATOP+XSIGMABOT)*ZDSIGMA_M3
+  XTAPER1 =  6._JPRB* XSIGMATOP*XSIGMABOT *ZDSIGMA_M3
+  XTAPER0 =  XSIGMABOT**2 *&
+       &  (XSIGMABOT - 3._JPRB*XSIGMATOP) *ZDSIGMA_M3
   !
   !     tapering above tropopause
   !
-  zdpress_m3=1./(xpressbot_st0-xpresstop_st0)**3
+  ZDPRESS_M3=1./(XPRESSBOT_ST0-XPRESSTOP_ST0)**3
 
-  xtaper3_st0 = -2._jprb                              *zdpress_m3
-  xtaper2_st0 =  3._jprb*(xpresstop_st0+xpressbot_st0)*zdpress_m3
-  xtaper1_st0 = -6._jprb* xpresstop_st0*xpressbot_st0 *zdpress_m3
-  xtaper0_st0 =  1._jprb -xpressbot_st0**2 * &
-             &  (xpressbot_st0-3._jprb*xpresstop_st0) *zdpress_m3
+  XTAPER3_ST0 = -2._JPRB                              *ZDPRESS_M3
+  XTAPER2_ST0 =  3._JPRB*(XPRESSTOP_ST0+XPRESSBOT_ST0)*ZDPRESS_M3
+  XTAPER1_ST0 = -6._JPRB* XPRESSTOP_ST0*XPRESSBOT_ST0 *ZDPRESS_M3
+  XTAPER0_ST0 =  1._JPRB -XPRESSBOT_ST0**2 *&
+             &  (XPRESSBOT_ST0-3._JPRB*XPRESSTOP_ST0) *ZDPRESS_M3
 ENDIF
 !     -----------------------------------------------------------------
 !*    4. Write settings to NULOUT
@@ -197,32 +215,32 @@ IF (LSPSDT) THEN
   WRITE(NULOUT,'(''      SCALE'',4A14)') 'SDEV_SDT','TAU_SDT','XLCOR_SDT','XWC_KAPPA_T'
   WRITE(NULOUT,'(''      ---------------------------------------------------------------------'')')
   DO JSCALE=1, NSCALES_SDT
-    WRITE(NULOUT,'(''      '',I5,4E14.5)') JSCALE, &
+    WRITE(NULOUT,'(''      '',I5,4E14.5)') JSCALE,&
          &SDEV_SDT(JSCALE), TAU_SDT(JSCALE),XLCOR_SDT(JSCALE), XWC_KAPPA_T(JSCALE)
   ENDDO
   WRITE(NULOUT,'(''      ---------------------------------------------------------------------'')')
   WRITE(NULOUT,'(''      SDEVTOT_SDT='',E20.14)') SDEVTOT_SDT
-  WRITE(NULOUT,'(''      CSPEC_SHAPE_SDT='',A)') trim(CSPEC_SHAPE_SDT)
+  WRITE(NULOUT,'(''      CSPEC_SHAPE_SDT='',A)') TRIM(CSPEC_SHAPE_SDT)
   IF (CSPEC_SHAPE_SDT=='testSpectrum') THEN
     WRITE(NULOUT,'(''  testSpectrum: NWAV_TESTSPEC_SDT='',I5)') NWAV_TESTSPEC_SDT
     WRITE(NULOUT,'(10X,10I5)') NWN_TESTSPEC_SDT(1:NWAV_TESTSPEC_SDT)
   ENDIF
-  WRITE(NULOUT,'(''      LCLIP_SPEC_SDT='',L1,'', LCLIP_GRID_SDT='',L1)') &
+  WRITE(NULOUT,'(''      LCLIP_SPEC_SDT='',L1,'', LCLIP_GRID_SDT='',L1)')&
        &                 LCLIP_SPEC_SDT,          LCLIP_GRID_SDT
-  WRITE(NULOUT,'(''      LRDPATINIT_SDT='',L1,'', CIPATINIT_SDT='',A)') &
+  WRITE(NULOUT,'(''      LRDPATINIT_SDT='',L1,'', CIPATINIT_SDT='',A)')&
        &                 LRDPATINIT_SDT,     TRIM(CIPATINIT_SDT)
-  WRITE(NULOUT,'(''      LWRPATTRUN_SDT='',L1,'', COPATTRUN_SDT='',A)') &
+  WRITE(NULOUT,'(''      LWRPATTRUN_SDT='',L1,'', COPATTRUN_SDT='',A)')&
        &                 LWRPATTRUN_SDT,     TRIM(COPATTRUN_SDT)
   IF (LWRPATTRUN_SDT) THEN
-    WRITE(NULOUT,'(''        NHOUR_PATTRUN='',I8,''NSTEP_PATTRUN='',I8)') &
+    WRITE(NULOUT,'(''        NHOUR_PATTRUN='',I8,''NSTEP_PATTRUN='',I8)')&
          & NHOUR_PATTRUN, NSTEP_PATTRUN
   ENDIF
   WRITE(NULOUT,'(''      LQPERTLIMIT2='',L1,'', NQSAT_SDT='',I5)')&
        &  LQPERTLIMIT2, NQSAT_SDT
-  WRITE(NULOUT,'(''      XMEANRED_THICKNESS_SDT='',E14.5)') &
+  WRITE(NULOUT,'(''      XMEANRED_THICKNESS_SDT='',E14.5)')&
        &  XMEANRED_THICKNESS_SDT
   WRITE(NULOUT,'(''      XCLIP_RATIO_SDT='',F12.5)') XCLIP_RATIO_SDT
-  WRITE(NULOUT,'(''      LUSESETRAN_SDT='',L1,'', LRESETSEED_SDT='',L1)') &
+  WRITE(NULOUT,'(''      LUSESETRAN_SDT='',L1,'', LRESETSEED_SDT='',L1)')&
        & LUSESETRAN_SDT, LRESETSEED_SDT
   WRITE(NULOUT,'(''      NSEED_SDT='',I12)')  NSEED_SDT
   WRITE(NULOUT,'(''      LWRITE_ARP='',L1)')  LWRITE_ARP
@@ -232,26 +250,26 @@ IF (LSPSDT) THEN
   ENDIF
   WRITE(NULOUT,'(''      LTAPER_BL0='',L1)')  LTAPER_BL0
   IF (LTAPER_BL0) THEN
-    WRITE(NULOUT,'(''XSIGMATOP='',F12.5,'', XSIGMABOT='',F12.5)') &
+    WRITE(NULOUT,'(''XSIGMATOP='',F12.5,'', XSIGMABOT='',F12.5)')&
          & XSIGMATOP, XSIGMABOT
     IF (XSIGMATOP > XSIGMABOT) THEN
       CALL ABOR1('XSIGMATOP > XSIGMABOT is not allowed for tapering.')
     ENDIF
-    WRITE(NULOUT,'(''XTAPER3='',E14.5,'', XTAPER2='',E14.5)') &
+    WRITE(NULOUT,'(''XTAPER3='',E14.5,'', XTAPER2='',E14.5)')&
          & XTAPER3,XTAPER2
-    WRITE(NULOUT,'(''XTAPER1='',E14.5,'', XTAPER0='',E14.5)') &
+    WRITE(NULOUT,'(''XTAPER1='',E14.5,'', XTAPER0='',E14.5)')&
          & XTAPER1,XTAPER0
   ENDIF
   WRITE(NULOUT,'(''      LTAPER_ST0='',L1)')  LTAPER_ST0
   IF (LTAPER_ST0) THEN
-    WRITE(NULOUT,'(''XPRESSTOP_ST0='',F12.5,'', XPRESSBOT_ST0='',F12.5)') &
+    WRITE(NULOUT,'(''XPRESSTOP_ST0='',F12.5,'', XPRESSBOT_ST0='',F12.5)')&
          & XPRESSTOP_ST0, XPRESSBOT_ST0
     IF (XPRESSTOP_ST0 > XPRESSBOT_ST0) THEN
       CALL ABOR1('XPRESSTOP_ST0 > XPRESSBOT_ST0 is not allowed for tapering.')
     ENDIF
-    WRITE(NULOUT,'(''XTAPER3_ST0='',E14.5,'', XTAPER2_ST0='',E14.5)') &
+    WRITE(NULOUT,'(''XTAPER3_ST0='',E14.5,'', XTAPER2_ST0='',E14.5)')&
          & XTAPER3_ST0,XTAPER2_ST0
-    WRITE(NULOUT,'(''XTAPER1_ST0='',E14.5,'', XTAPER0_ST0='',E14.5)') &
+    WRITE(NULOUT,'(''XTAPER1_ST0='',E14.5,'', XTAPER0_ST0='',E14.5)')&
          & XTAPER1_ST0,XTAPER0_ST0
   ENDIF
 ELSE
@@ -268,15 +286,15 @@ IF (LSPSDT) THEN
     ISEED=NSEED_SDT
   ENDIF
   WRITE(NULOUT,'('' SUSPSDT: Using seed '',I12)')  ISEED     
-  CALL ALLOCATE_ARP(  YSPSDT_AR1,NSMAX,NMSMAX,0,NSCALES_SDT,0,IGRIB,ISEED,LDCLIP=LCLIP_SPEC_SDT,LDSUM=.TRUE.)
+  CALL ALLOCATE_ARP(YDGEOMETRY,YSPSDT_AR1,0,NSCALES_SDT,0,IGRIB,ISEED,LDCLIP=LCLIP_SPEC_SDT,LDSUM=.TRUE.)
   DEALLOCATE(IGRIB)
   ALLOCATE(IGRIB(1))
   IGRIB=101
-  CALL ALLOCATE_GRID( YGPSDT, 0, 1, IGRIB )
+  CALL ALLOCATE_GRID(YDGEOMETRY, YGPSDT, 0, 1, IGRIB )
   DEALLOCATE(IGRIB)
-  allocate(zchi(0:nsmax))
-  allocate(zsdev2d(0:nsmax,NSCALES_SDT))
-  allocate(zphi2d( 0:nsmax,NSCALES_SDT))
+  ALLOCATE(ZCHI(0:NSMAX))
+  ALLOCATE(ZSDEV2D(0:NSMAX,NSCALES_SDT))
+  ALLOCATE(ZPHI2D( 0:NSMAX,NSCALES_SDT))
   DO JSCALE=1, NSCALES_SDT
     ZCHI    =  0._JPRB
     SELECT CASE (CSPEC_SHAPE_SDT)
@@ -298,14 +316,14 @@ IF (LSPSDT) THEN
       ENDDO
     CASE ('WeaverCourtier1')
       DO JN=1,NSMAX
-        ZCHI(JN)=exp(-0.5* XWC_KAPPA_T(JSCALE) * REAL(JN*(JN+1),KIND=JPRB))
+        ZCHI(JN)=EXP(-0.5* XWC_KAPPA_T(JSCALE) * REAL(JN*(JN+1),KIND=JPRB))
       ENDDO
     CASE ('WeaverCourtier')
       DO JN=0,NSMAX
-        ZCHI(JN)=exp(-0.5* XWC_KAPPA_T(JSCALE) * REAL(JN*(JN+1),KIND=JPRB))
+        ZCHI(JN)=EXP(-0.5* XWC_KAPPA_T(JSCALE) * REAL(JN*(JN+1),KIND=JPRB))
       ENDDO
     CASE DEFAULT
-      WRITE(NULOUT,'(''CSPEC_SHAPE_SDT='',A)') trim(CSPEC_SHAPE_SDT)
+      WRITE(NULOUT,'(''CSPEC_SHAPE_SDT='',A)') TRIM(CSPEC_SHAPE_SDT)
       CALL ABOR1('SURAND1: unknown shape of variance spectrum.')
     END SELECT
 
@@ -319,26 +337,28 @@ IF (LSPSDT) THEN
     ZSDEV2D(:,JSCALE) = ZCONSTF0*ZCHI(:)
     ZPHI2D(:, JSCALE) = ZPHI
   ENDDO
-  CALL set_arp2d(YSPSDT_AR1, zsdev2d, zphi2d )
+  CALL SET_ARP2D(YSPSDT_AR1, ZSDEV2D, ZPHI2D )
   IF (LRDPATINIT_SDT) THEN
-    CALL READ_SPEC_GRIB(CIPATINIT_SDT, YSPSDT_AR1%SF)
+    CALL READ_SPEC_GRIB(YDMP,CIPATINIT_SDT, YSPSDT_AR1%SF)
   ELSE
-    CALL evolve_arp(YSPSDT_AR1, ldinit=.true.)
+    CALL EVOLVE_ARP(YSPSDT_AR1, LDINIT=.TRUE.)
   ENDIF
-  CALL sum_arps(YSPSDT_AR1)
-  if (lwrite_arp) then
-    call write_spec_grib(COPATSP_SDT , yspsdt_ar1%sf)
-  endif
-  call spectral_norm(YSPSDT_AR1%SF,    'SUSPSDT, YSPSDT_AR1(1,...), ')
-  call spectral_norm(YSPSDT_AR1%SFSUM, 'SUSPSDT, YSPSDT_AR1( sum ), ')
-  deallocate(zsdev2d, zphi2d, zchi)
+  CALL SUM_ARPS(YSPSDT_AR1)
+  IF (LWRITE_ARP) THEN
+    CALL WRITE_SPEC_GRIB(YDGEOMETRY,COPATSP_SDT , YSPSDT_AR1%SF)
+  ENDIF
+  CALL SPECTRAL_NORM(YSPSDT_AR1%SF,    'SUSPSDT, YSPSDT_AR1(1,...), ')
+  CALL SPECTRAL_NORM(YSPSDT_AR1%SFSUM, 'SUSPSDT, YSPSDT_AR1( sum ), ')
+  DEALLOCATE(ZSDEV2D, ZPHI2D, ZCHI)
 ELSE
   ALLOCATE(IGRIB(0))
-  CALL ALLOCATE_GRID( YGPSDT, 0, 0, igrib )
+  CALL ALLOCATE_GRID(YDGEOMETRY, YGPSDT, 0, 0, IGRIB )
   DEALLOCATE(IGRIB)
 ENDIF
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUSPSDT',1,ZHOOK_HANDLE)
 END SUBROUTINE SUSPSDT

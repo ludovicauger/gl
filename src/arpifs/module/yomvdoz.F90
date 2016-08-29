@@ -6,6 +6,7 @@ IMPLICIT NONE
 
 SAVE
 
+TYPE TVDOZ
 ! --------------------------------------------------------------------
 !            L'OBJET DE CE  EST DE FOURNIR
 !   LES VITESSES DE DEPOT DE L'OZONE.
@@ -72,5 +73,10 @@ REAL(KIND=JPRB) :: VOZNJ
 REAL(KIND=JPRB) :: VOZHS
 LOGICAL :: LRDIFOZ
 LOGICAL :: LRDEPOZ
+
+END TYPE TVDOZ
+
+TYPE(TVDOZ), POINTER :: YRVDOZ => NULL()
+
 !   ---------------------------------------------------------------------
 END MODULE YOMVDOZ

@@ -22,6 +22,7 @@ CREATE TABLE body AS (
   biascorr              pk9real,                     // RADIANCE BIAS CORRECTION
   biascorr_fg           pk9real,                     // FG bias correction
   tbcorr                pk9real,                     // Correction to Brightness temperature (radiance only)
+  bias_volatility       pk9real,                     // Estimated volatility of the observation bias
   wdeff_bcorr           pk9real,                     // Wind-induced error bias correction for rain gauges
 
   an_depar              pk9real,                     // OBSERVED MINUS ANALYSED VALUE
@@ -40,11 +41,9 @@ CREATE TABLE body AS (
   jacobian_hpeakl       pk9real, // used for ENKF; to move to radiance_body and gnssro_body
 
 
-#ifdef CANARI
   mf_vertco_type        pk1int,                      // vertical coordinate type
   mf_log_p              pk9real,                     // pressure used in CANARI (Log P)
   mf_stddev             pk9real,                     // obs. std dev at bottom layer
-#endif //* CANARI *//
 
 // for resat data only
   nlayer                pk1int,                      // layer number used in resat varbc  

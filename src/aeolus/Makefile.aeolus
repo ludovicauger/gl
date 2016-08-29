@@ -11,12 +11,12 @@
 #    04-Dec-2009 J. de Kloe added Scripts/build_echo.sc script          #
 #    18-Jun-2010 J. de Kloe handle groundtrack directory                #
 #    08-Sep-2011 J. de Kloe add make exception for BUFR_tables dir      #
-#                      and some cleaning up                             #
+#                           and some cleaning up                        #
 #    11-Apr-2012 J. de Kloe added an install step                       #
 #    04-May-2012 J. de Kloe move 2 use_ scripts to the Scripts dir      #
 #    20-Jun-2012 J. de Kloe activate compilation of the external        #
 #                           directory                                   #
-#                                                                       #
+#    25-Jun-2014 J. de Kloe start using $(MAKE)                         #
 #                                                                       #
 #-----------------------------------------------------------------------#
 
@@ -62,15 +62,15 @@ all: Makeoptions Systemsettings xml_module Preproc_module \
 	@-Scripts/build_echo.sc "Compiling L2BP software, version: "$(L2BP_VERSION)
 	@for name in $(SUBDIRS2); do\
         ( Scripts/build_echo.sc "Make in $$name "; \
-        cd $$name ; make -f $(MAKEFILE_NAME) ; ); \
+        cd $$name ; $(MAKE) -f $(MAKEFILE_NAME) ; ); \
         done
 	@./Scripts/Set_Permissions.sc
 
 ee2bufr: Makeoptions Systemsettings xml_module
 	@chmod a+x ./Scripts/Set_Permissions.sc
 	@./Scripts/Set_Permissions.sc
-	@cd Tools; make -f $(MAKEFILE_NAME)
-	@cd BUFR_file_handling; make -f $(MAKEFILE_NAME)
+	@cd Tools; $(MAKE) -f $(MAKEFILE_NAME)
+	@cd BUFR_file_handling; $(MAKE) -f $(MAKEFILE_NAME)
 	@./Scripts/Set_Permissions.sc
 
 help: Set_Makeoptions.sc
@@ -93,7 +93,7 @@ install:
 clean: Preproc_module xml_module Makeoptions
 	@-for name in $(SUBDIRS2); do\
         ( Scripts/build_echo.sc "Clean in $$name"; \
-        cd $$name ; make -f $(MAKEFILE_NAME) clean ; ); \
+        cd $$name ; $(MAKE) -f $(MAKEFILE_NAME) clean ; ); \
         done 
 	@-\rm -f Preproc_module
 	@-\rm -f Scripts/running_build_script
@@ -112,21 +112,21 @@ cleanall: clean cleanmakeoptions cleansystemsettings
 # execute all available tests
 #--------------------------------------------------------------------
 test:
-	cd Test; make -f $(MAKEFILE_NAME)
+	cd Test; $(MAKE) -f $(MAKEFILE_NAME)
 	@./Scripts/Set_Permissions.sc
 
 #--------------------------------------------------------------------
 # execute the tests related to the ee2bufr tool
 #--------------------------------------------------------------------
 ee2bufrtest:
-	@cd BUFR_file_handling; make -f $(MAKEFILE_NAME) test
+	@cd BUFR_file_handling; $(MAKE) -f $(MAKEFILE_NAME) test
 	@./Scripts/Set_Permissions.sc
 
 #--------------------------------------------------------------------
 # clean all available test directories
 #--------------------------------------------------------------------
 cleantest:
-	cd Test; make -f $(MAKEFILE_NAME) clean
+	cd Test; $(MAKE) -f $(MAKEFILE_NAME) clean
 
 #--------------------------------------------------------------------
 # below this point are targets used by the targets above

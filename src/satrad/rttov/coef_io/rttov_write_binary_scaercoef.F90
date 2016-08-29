@@ -3,7 +3,8 @@ SUBROUTINE rttov_write_binary_scaercoef( &
             & coef,          &
             & coef_scatt_ir, &
             & optp,          &
-            & file_id)
+            & file_id,       &
+            & verbose)
 ! Description:
 ! write on unit file_id the coef structure.
 ! If lbinary is false or not present the file is assumed as
@@ -38,7 +39,7 @@ SUBROUTINE rttov_write_binary_scaercoef( &
 !  1.5       19/02/2008  Another update for RTTOV-9 for inc_top (R Saunders)
 !  1.6       27/06/2008  Introduced the case where no channels are available for
 !                        the phase function in the solar range (M. Matricardi)
-!  1.7       06/03/2009  Conditionals depending on coef % id_comp_lvl == 9
+!  1.7       06/03/2009  Conditionals depending on coef%id_comp_lvl == 9
 !                        extended to >= 9 (P. Rayer)
 !  1.8       02/12/2009  Introduced principal component capability. Marco Matricardi. ECMWF
 !
@@ -59,7 +60,7 @@ SUBROUTINE rttov_write_binary_scaercoef( &
        & rttov_coef,          &
        & rttov_optpar_ir,     &
        & rttov_coef_scatt_ir
-  USE parkind1, ONLY : jpim
+  USE parkind1, ONLY : jpim, jplm
 !INTF_OFF
   USE rttov_const, ONLY :  &
        & rttov_magic_string, &
@@ -72,19 +73,37 @@ SUBROUTINE rttov_write_binary_scaercoef( &
   TYPE(rttov_coef         ), INTENT(IN)              :: coef         ! coefficients
   TYPE(rttov_optpar_ir    ), INTENT(IN)              :: optp
   TYPE(rttov_coef_scatt_ir), INTENT(IN)              :: coef_scatt_ir
+  LOGICAL(KIND=jplm)       , INTENT(IN), OPTIONAL    :: verbose      ! print out information messages or not
 ! scalar arguments with intent(in):
   INTEGER(KIND=jpim)       , INTENT(OUT)             :: err          ! return code
 !INTF_END
+#include "rttov_errorreport.intfb.h"
 ! local scalars
   INTEGER(KIND=jpim)  :: n
+  INTEGER(KIND=jpim)  :: aer_pha_ioff, aer_pha_chn
+  LOGICAL(KIND=jplm)  :: lverbose
   CHARACTER(LEN = 80) :: errMessage
 !- End of header --------------------------------------------------------
   TRY
+  IF (PRESENT(verbose)) THEN
+    lverbose = verbose
+  ELSE
+    lverbose = .TRUE._jplm
+  END IF
 
+  IF (ALL(coef%ss_val_chn(:) == 0)) THEN
+    aer_pha_ioff = 0
+    aer_pha_chn  = 0
+  ELSE
+    aer_pha_ioff = coef_scatt_ir%fmv_aer_pha_ioff
+    aer_pha_chn  = coef_scatt_ir%fmv_aer_pha_chn
+  ENDIF
 
 ! Binary file
-  WRITE (errMessage, '( "write coefficient to file_id ", i2, " in binary format")')file_id
-  INFO(errMessage)
+  IF (lverbose) THEN
+    WRITE (errMessage, '( "write coefficient to file_id ", i2, " in binary format")')file_id
+    INFO(errMessage)
+  END IF
 ! Write a string that could be displayed
 ! Write a real number to be able to check single/double precision
   WRITE (file_id, iostat=err)rttov_magic_string, rttov_magic_number
@@ -93,10 +112,16 @@ SUBROUTINE rttov_write_binary_scaercoef( &
 
 ! COEF structure (V10)
 
-    WRITE (file_id, iostat=err)coef_scatt_ir%fmv_aer_chn, coef_scatt_ir%fmv_aer_pha_chn, coef_scatt_ir%fmv_aer_pha_ioff     &
+    WRITE (file_id, iostat=err)coef_scatt_ir%fmv_aer_chn, aer_pha_chn, aer_pha_ioff     &
       & , coef_scatt_ir%fmv_aer_comp, coef_scatt_ir%fmv_aer_ph
 
     THROW(err.ne.0)
+
+    IF (aer_pha_ioff == 0 .AND. aer_pha_chn > 0) THEN
+      WRITE (file_id, iostat=err)coef_scatt_ir%aer_pha_chanlist(:)
+
+      THROW(err.ne.0)
+    ENDIF
 
     WRITE (file_id, iostat=err)coef_scatt_ir%fmv_aer_ph_val
 
@@ -140,7 +165,7 @@ SUBROUTINE rttov_write_binary_scaercoef( &
     ENDDO
 
 
-    IF (coef_scatt_ir%fmv_aer_pha_chn > 0) THEN
+    IF (aer_pha_chn > 0) THEN
 
       DO n = 1, coef_scatt_ir%fmv_aer_comp
         WRITE (file_id, iostat=err)optp%optpaer(n)%pha
@@ -151,6 +176,6 @@ SUBROUTINE rttov_write_binary_scaercoef( &
 
     ENDIF
 
-  INFO("end of write coefficient")
+  IF (lverbose) INFO("end of write coefficient")
   CATCH
 END SUBROUTINE 

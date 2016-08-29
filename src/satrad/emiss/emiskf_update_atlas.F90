@@ -6,20 +6,18 @@
 
 !**   Interface.
 !     ----------
-!        *CALL* *EMISKF_UPDATE_ATLAS (MSENSOR, LON, LAT, CHAN, EMIS, FOV,
-!                                       BGEMIS, NEWEMIS, QC)
+!        *CALL* *EMISKF_UPDATE_ATLAS (NOBS, SATID, SENSOR, LON, LAT, CHAN, EMIS, ZENITH)
 
 !        Explicit arguments :
 !        --------------------
-!        MSENSOR - sensor ID (as defined in ifs/module/yomsats.F90) (IN)
+!        NOBS    - number of observations
+!        SATID   - satellite identifier
+!        SENSOR  - sensor ID (as defined in ifs/module/yomsats.F90) (IN)
 !        LON     - longitude (IN)
 !        LAT     - latitude (IN)
 !        CHAN    - channel number (IN)
+!        ZENITH  - zenith angle in degrees (IN)
 !        EMIS    - dynamic emissivity datum (IN)
-!        FOV     - scan position (relevant for cross-track instruments) (IN)
-!        BGEMIS  - a priori atlas emissivity (OUT)
-!        NEWEMIS - a posteriori atlas emissivity (OUT)
-!        QC      - quality control info (OUT)
 
 !        Implicit arguments :
 !        --------------------
@@ -30,13 +28,11 @@
 !       * Call EMISKF_PREP_H to prepare Kalman Filter observation operator
 !       * Call KFGRID_GET to get a priori emissivity
 !       * Reject emissivity datum if it is too far from a priori emissivity
-!       * Call KFGRID_UPDATE to update atlas with (good quality) emissivity datum.
-!       * Give some feedback to the calling routine: return a priori
-!         emissivity, a posteriori emissivity, quality control info
+!       * Update atlas with (good quality) emissivity datum.
 
 !     Externals.
 !     ----------
-!       EMISKF_PREP_H, KFGRID_GET, KFGRID_UPDATE
+!       EMISKF_PREP_H, KFGRID_GET, EMISKF_UPDATE_STATS
 
 !     Reference.
 !     ----------
@@ -49,107 +45,176 @@
 !     --------------
 !       Original : 08-02-10
 !     E. Di Tomaso  29-Nov-2011 : revised QC of atlas updating
+!     N. Bormann 20-Nov-2013 : Revised Kalman Filter atlas
 !     ------------------------------------------------------------------
 
 
-SUBROUTINE EMISKF_UPDATE_ATLAS (MSENSOR, LON, LAT, CHAN, EMIS, FOV, BGEMIS, NEWEMIS, QC)
+SUBROUTINE EMISKF_UPDATE_ATLAS (NOBS, SATID, SENSOR, LON, LAT, CHAN, ZENITH, EMIS)
 
   USE PARKIND1, ONLY: JPIM, JPRB
-  USE MOD_EMISKF
+  USE MOD_EMISKF, ONLY : EMISKF, EMISKF_CFG_DEFAULT_EMIS, &
+   &    EMISKF_QC_INVALID_INPUT, EMISKF_QC_OK, EMISKF_OBS, IOBS_SENSOR
+  USE MOD_EMISKF_STATS
   USE MOD_KFGRID
   USE YOMHOOK, ONLY: LHOOK, DR_HOOK
   USE YOMANCS, ONLY: RMDI
 
   IMPLICIT NONE
 
-  INTEGER (KIND=JPIM), INTENT(IN) ::  MSENSOR
-  REAL (KIND=JPRB),    INTENT(IN) ::  LON, LAT
-  REAL (KIND=JPRB),    INTENT(IN) ::  EMIS
-  INTEGER (KIND=JPIM), INTENT(IN) ::  CHAN
-  INTEGER (KIND=JPIM), INTENT(IN) ::  FOV
-  REAL (KIND=JPRB),    INTENT(OUT) :: BGEMIS
-  REAL (KIND=JPRB),    INTENT(OUT) :: NEWEMIS
-  INTEGER (KIND=JPIM), INTENT(OUT) :: QC
+  INTEGER (KIND=JPIM), INTENT(IN) ::  NOBS
+  INTEGER (KIND=JPIM), INTENT(IN) ::  SATID(NOBS)
+  INTEGER (KIND=JPIM), INTENT(IN) ::  SENSOR(NOBS)
+  REAL (KIND=JPRB), INTENT(IN)    ::  LON(NOBS)
+  REAL (KIND=JPRB), INTENT(IN)    ::  LAT(NOBS)
+  REAL (KIND=JPRB), INTENT(IN)    ::  ZENITH(NOBS)
+  INTEGER (KIND=JPIM), INTENT(IN) ::  CHAN(NOBS)
+  REAL (KIND=JPRB), INTENT(IN)    ::  EMIS(NOBS)
 
-  TYPE (EMISKF_SENSOR_TYPE), POINTER :: SE
   TYPE (KFGRID_TYPE), POINTER :: KF
-  INTEGER (KIND=JPIM) :: I
-  REAL (KIND=JPRB) :: OB
-  REAL (KIND=JPRB), ALLOCATABLE :: Y (:)
+  INTEGER (KIND=JPIM) :: I, J, K, IOBS, IKF
+  INTEGER (KIND=JPIM) :: QC(NOBS)
+  REAL (KIND=JPRB) :: S
+  REAL (KIND=JPRB) :: BGEMIS2(NOBS)
+  REAL (KIND=JPRB) :: BGEMIS_ERR2(NOBS)
+  REAL (KIND=JPRB) :: NEWEMIS(1)
+  REAL (KIND=JPRB) :: NEWEMIS_ERR(1,1)
   REAL (KIND=JPRB), ALLOCATABLE :: H (:,:)
-  INTEGER (KIND=JPIM) :: IX,IY, M, N
+  REAL (KIND=JPRB), ALLOCATABLE :: GAIN (:,:)
+  REAL (KIND=JPRB), ALLOCATABLE :: TMP  (:,:)
+  REAL (KIND=JPRB), ALLOCATABLE :: TMQ  (:,:)
+  INTEGER (KIND=JPIM) :: IX,IY, N
+  INTEGER (KIND=2*JPIM) :: DUMMY
   LOGICAL :: ERR
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!=====================================================================
+
   IF (LHOOK) CALL DR_HOOK('EMISKF_UPDATE_ATLAS',0,ZHOOK_HANDLE)
 
-  BGEMIS = RMDI
-  NEWEMIS = RMDI
+  IF (EMISKF%NKF==0) THEN
+    ! hmm, but there is nothing to update!
+    IF (LHOOK) CALL DR_HOOK('EMISKF_UPDATE_ATLAS',1,ZHOOK_HANDLE)
+    RETURN
+  ENDIF
+
   QC = EMISKF_QC_OK
 
-  SE => EMISKF(MSENSOR)%P
-  IF (SE%NKF==0) THEN
-    ! hmm, but there is nothing to update!
-    GOTO 9999
-  ENDIF
+  DO IKF = 1, EMISKF%NKF
+    KF => EMISKF%KF(IKF)
 
-  I = SE%C2I(CHAN)
-  KF => SE%KF(I)
-  M = KF%M
-  N = KF%N
-
-  ALLOCATE (H (M,N))
-  ALLOCATE (Y (M))
-
-  CALL EMISKF_PREP_H (MSENSOR, CHAN, FOV, M, N, H, ERR)
-  IF (ERR) THEN
-    ! atlas not available for parameters outside valid range
-    QC = EMISKF_QC_INVALID_INPUT
-    GOTO 9999
-  ENDIF
-
-  IX = NINT(FLOOR((LON-KF%MINX)/KF%DX) + 1.0)
-  IY = NINT(FLOOR((LAT-KF%MINY)/KF%DY) + 1.0)
-  IF (IX<1 .OR. IX>KF%NX .OR. IY<1 .OR. IY>KF%NY) THEN
-    QC = EMISKF_QC_INVALID_INPUT
-    GOTO 9999
-  ENDIF
-
-  ! Calculate a priori emissivity estimation
-
-  CALL KFGRID_GET (KF, LON, LAT, H, Y)
-
-  BGEMIS = Y(1)
-
-  ! Detect and ignore outliers (except for the first 30 observations
-  ! - if the atlas was initialized with gross outlier, we give it
-  ! a chance to recover by accepting any incoming data)
-
-  OB = EMIS - BGEMIS
-  IF (KF%NOBS(IX,IY) > 30) THEN
-    IF (ABS(OB) > KF%R(1,1) * 10.0_JPRB) THEN
-      QC = EMISKF_QC_OUTLIER
-      GOTO 9999
+    IF( KF%M /= 1)THEN
+      PRINT*, 'Multivariate Kalman Filter not supported.'
+      STOP
     ENDIF
-  ENDIF
 
+    N = KF%N
 
-  ! update atlas with good data
+    ! Perform update
 
-  Y(1) = EMIS
+    ALLOCATE (H (NOBS, N))
+    ALLOCATE (GAIN (NOBS,N))
+    ALLOCATE (TMP (N,N))
+    ALLOCATE (TMQ (N,N))
+    DO IOBS = 1, NOBS
+      IF(EMISKF%C2I(SENSOR(IOBS),CHAN(IOBS)) /= IKF) CYCLE
 
-  CALL KFGRID_UPDATE (KF, LON, LAT, H, Y)
+      IX = NINT(FLOOR((LON(IOBS)-KF%MINX)/KF%DX) + 1.0)
+      IY = NINT(FLOOR((LAT(IOBS)-KF%MINY)/KF%DY) + 1.0)
 
-  ! calculate a posteriori emissivity estimation
+      IF (IX<1 .OR. IX>KF%NX .OR. IY<1 .OR. IY>KF%NY) THEN
+        QC(IOBS) = EMISKF_QC_INVALID_INPUT
+        CYCLE
+      ENDIF
 
-  CALL KFGRID_GET (KF, LON, LAT, H, Y)
+      !(Update.1) compute gain matrix K = PH'(HPH'+R)**-1 --------------
 
-  NEWEMIS = Y(1)
+      ! Calculate a priori emissivity estimation
 
-9999 CONTINUE
+      CALL EMISKF_PREP_H (EMISKF%C2POL(SENSOR(IOBS),CHAN(IOBS)),&
+       &                  ZENITH(IOBS), 1, N, H(IOBS:IOBS,:), ERR)
 
-  IF (ALLOCATED(H)) DEALLOCATE (H)
-  IF (ALLOCATED(Y)) DEALLOCATE (Y)
+      IF (ERR) THEN
+        ! atlas not available for parameters outside valid range
+        QC(IOBS) = EMISKF_QC_INVALID_INPUT
+        CYCLE
+      ENDIF
+
+      CALL KFGRID_GET (KF, LON(IOBS), LAT(IOBS), H(IOBS:IOBS,:), &
+       &               BGEMIS2(IOBS:IOBS), NEWEMIS_ERR)
+
+      BGEMIS_ERR2(IOBS) = NEWEMIS_ERR(1,1)
+
+                    !tmq = H*P*H' + R
+      TMQ(1,1) = BGEMIS_ERR2(IOBS) + KF%R(1,1)
+
+                    !tmp = inv(tmq). 
+      TMP(1,1) = 1.0_JPRB / TMQ(1,1)
+
+                    !tmp = H'*tmp
+      DO I=1,N
+        TMQ(I,1) = H(IOBS,I) * TMP(1,1)
+      ENDDO
+                     !K = P*tmq
+      DO I=1,N
+        S = 0.0_JPRB
+        DO K=1,N
+          S = S + KF%P(IX,IY,I,K) * TMQ(K,1)
+        ENDDO
+        GAIN(IOBS,I) = S
+      ENDDO
+
+      !(Update.2) update X with new measurement: x = x + K(y - Hx)
+
+      IF(BGEMIS2(IOBS) /= RMDI)THEN
+        DO I=1,N      
+          KF%X(IX,IY,I) = KF%X(IX,IY,I) + GAIN(IOBS,I)*(EMIS(IOBS) - BGEMIS2(IOBS)) 
+        ENDDO
+      ELSE
+        IF(KF% NOBS(IX,IY) == 0)THEN
+          KF%X(IX,IY,1) = EMISKF_CFG_DEFAULT_EMIS/H(IOBS,1)
+          KF%X(IX,IY,2:KF%N) = 0.0_JPRB
+        ENDIF
+        DO I=1,N      
+          KF%X(IX,IY,I) = KF%X(IX,IY,I) + GAIN(IOBS,I)*(EMIS(IOBS) - EMISKF_CFG_DEFAULT_EMIS)
+        ENDDO
+      ENDIF
+
+      !(Update.3) update estimate of covariance matrix:  P = (I - KH)P
+                   !tmp = I - KH
+      DO I=1,N
+        DO J=1,N
+          S=0.0_JPRB
+          IF (I==J) S=1.0_JPRB
+          TMP(I,J) = S - GAIN(IOBS,I) * H(IOBS,J)
+        ENDDO
+      ENDDO
+                    !P = tmp*P
+      DO I=1,N
+        DO J=1,N
+          S=0.0_JPRB
+          DO K=1,N
+            S = S + TMP(I,K) * KF%P(IX,IY,K,J)
+          ENDDO
+          TMQ(I,J) = S
+        ENDDO
+      ENDDO
+
+      KF%P(IX,IY,1:N,1:N) = TMQ(1:N,1:N)
+
+  ! increase obs count for that gridbox
+  ! (but stop doing it at some point to avoid overflow)
+
+      IF (KF% NOBS (IX,IY) < 999999) THEN
+        KF% NOBS(IX,IY) = KF% NOBS(IX,IY) + 1
+      ENDIF
+
+    ENDDO
+
+    DEALLOCATE(GAIN, TMP, TMQ)
+    DEALLOCATE (H)
+
+  ENDDO
+
   IF (LHOOK) CALL DR_HOOK('EMISKF_UPDATE_ATLAS',1,ZHOOK_HANDLE)
 
 END SUBROUTINE

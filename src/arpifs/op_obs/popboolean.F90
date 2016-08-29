@@ -1,4 +1,4 @@
-     SUBROUTINE POPBOOLEAN(ldx)
+     SUBROUTINE POPBOOLEAN(LDX)
 
       USE PARKIND1  ,ONLY : JPIM, JPRB
       USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -7,26 +7,26 @@
 
       IMPLICIT NONE
 
-      LOGICAL, INTENT(OUT) :: ldx
+      LOGICAL, INTENT(OUT) :: LDX
 
-      INTEGER(KIND=JPIM) :: i_adl4ilbuf
-      LOGICAL :: ll_adl4inlbuf
+      INTEGER(KIND=JPIM) :: I_ADL4ILBUF
+      LOGICAL :: LL_ADL4INLBUF
 
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
       IF (LHOOK) CALL DR_HOOK('POPBOOLEAN',0,ZHOOK_HANDLE)
 
-      IF (i_adl4ilbuf /= -1) THEN
-         i_adl4ilbuf = -1
-         ll_adl4inlbuf = .FALSE.
+      IF (I_ADL4ILBUF /= -1) THEN
+         I_ADL4ILBUF = -1
+         LL_ADL4INLBUF = .FALSE.
       ENDIF
-      IF (adl4ibuf <= 1) THEN
-         CALL POPBOOLEANARRAY(adl4buf, 512)
-         adl4ibuf = 512
-         ldx = adl4buf(512)
+      IF (ADL4IBUF <= 1) THEN
+         CALL POPBOOLEANARRAY(ADL4BUF, 512)
+         ADL4IBUF = 512
+         LDX = ADL4BUF(512)
       ELSE
-         adl4ibuf = adl4ibuf-1
-         ldx = adl4buf(adl4ibuf)
+         ADL4IBUF = ADL4IBUF-1
+         LDX = ADL4BUF(ADL4IBUF)
       ENDIF
 
       IF (LHOOK) CALL DR_HOOK('POPBOOLEAN',1,ZHOOK_HANDLE)

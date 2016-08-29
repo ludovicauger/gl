@@ -1,4 +1,4 @@
-SUBROUTINE SMOS_UPDATE(PSMOS_TB_BUF,KSMOS_BUF)
+SUBROUTINE SMOS_UPDATE(YDGEM,PSMOS_TB_BUF,KSMOS_BUF)
 
 !*****SMOS_UPDATE* - 
 !
@@ -23,21 +23,23 @@ SUBROUTINE SMOS_UPDATE(PSMOS_TB_BUF,KSMOS_BUF)
 !
 !     ------------------------------------------------------------------
 
+USE YOMGEM     , ONLY : TGEM
  USE PARKIND1   ,ONLY : JPIM     ,JPRB
  USE YOMHOOK    ,ONLY : LHOOK,   DR_HOOK
  USE YOMDB
- USE YOMVNMB   , ONLY : NVNUMB
  USE YOMCT3    , ONLY : NSTEP
  USE YOMNMEV   , ONLY : NR1EVENT
- USE YOMGEM    , ONLY : NGPTOT
  USE YOMLUN    , ONLY : NULOUT
- USE YOMSMOS   , ONLY : NPOL_MAX, NANG_MAX, SMOS_OBS_POS
- USE PARSMOS    ,ONLY : NSMOS_ANG, DELTA_ANG
+ USE YOMANCS   , ONLY : RMDI
+ USE VARNO_MODULE, ONLY : VARNO
+ USE YOMSMOS   , ONLY : NPOL_MAX, NANG_MAX, SMOS_OBS_POS, NSMOS_ANG, DELTA_ANG
+ !USE PARSMOS    ,ONLY : NSMOS_ANG, DELTA_ANG
 
  IMPLICIT NONE
 
- REAL(KIND=JPRB)   ,INTENT(IN)  :: PSMOS_TB_BUF (NGPTOT,0:NPOL_MAX-1,NANG_MAX)
- INTEGER(KIND=JPIM),INTENT(IN)  :: KSMOS_BUF    (NGPTOT,0:NPOL_MAX-1,NANG_MAX)
+TYPE(TGEM) , INTENT(INOUT) :: YDGEM
+ REAL(KIND=JPRB)   ,INTENT(IN)  :: PSMOS_TB_BUF (YDGEM%NGPTOT,0:NPOL_MAX-1,NANG_MAX)
+ INTEGER(KIND=JPIM),INTENT(IN)  :: KSMOS_BUF    (YDGEM%NGPTOT,0:NPOL_MAX-1,NANG_MAX)
 
  INTEGER(KIND=JPIM) :: JOBS
  INTEGER(KIND=JPIM)             :: IPOL, IANG, JROF
@@ -46,7 +48,6 @@ SUBROUTINE SMOS_UPDATE(PSMOS_TB_BUF,KSMOS_BUF)
  INTEGER(KIND=JPIM)             :: ICMBDY
  REAL(KIND=JPRB)                :: ZINFO(0), ZOBSERR, ZOBS
  REAL(KIND=JPRB)                :: ZHOOK_HANDLE, ZOBSANG
-
 
 #include "getdb.h"
 #include "putdb.h"
@@ -65,7 +66,7 @@ SUBROUTINE SMOS_UPDATE(PSMOS_TB_BUF,KSMOS_BUF)
   CALL GETDB('MWAVE_UPDATE_SMOS',0, ILEN, INFO, 3, ZINFO, 0, &
        & -1, -1, -1, -1, -1, -1)  
 
-     WRITE(NULOUT,*) 'SMOS_UPDATE: IPOL,ILEN FROM GETDB,NGPTOT,NSTEP=',IPOL,ILEN,NGPTOT,NSTEP
+     WRITE(NULOUT,*) 'SMOS_UPDATE: IPOL,ILEN FROM GETDB,NGPTOT,NSTEP=',IPOL,ILEN,YDGEM%NGPTOT,NSTEP
 
    DO IANG = 1, NANG_MAX
 
@@ -84,7 +85,14 @@ SUBROUTINE SMOS_UPDATE(PSMOS_TB_BUF,KSMOS_BUF)
      ! Grid point index
      JROF = ROBHDR(JOBS,MDB_GP_NUMBER)
 
-       IF (ROBHDR (JOBS,MDB_TB_FLAG_SMOS) == SMOS_OBS_POS ) THEN  ! Only active obs is mapped back to obs space
+       ! If a RMDI is found, but this observation was still selected in smos_process as  
+       ! being the closest to a grid point, then I still want to keep the flag as defined in yomsmos
+       IF (ROBHDR (JOBS,MDB_TB_FLAG_SMOS) == SMOS_OBS_POS .AND. PSMOS_TB_BUF (JROF,IPOL,IANG)==RMDI) &
+         &   ROBHDR (JOBS,MDB_TB_FLAG_SMOS)  = KSMOS_BUF (JROF,IPOL,IANG)
+
+       ! Only active obs is mapped back to obs space 
+       ! Protect also in case the observation is not active by the smos screening
+       IF (ROBHDR (JOBS,MDB_TB_FLAG_SMOS) == SMOS_OBS_POS .AND. PSMOS_TB_BUF (JROF,IPOL,IANG) /= RMDI) THEN 
 
          ! Obs flag and first-guess
          ROBHDR (JOBS,MDB_TB_FLAG_SMOS)  = KSMOS_BUF   (JROF,IPOL,IANG)    ! grid-point flag
@@ -99,7 +107,7 @@ SUBROUTINE SMOS_UPDATE(PSMOS_TB_BUF,KSMOS_BUF)
           ! Retrieve obsvalue
           ZOBS  = ROBODY(IBODY,MDBVAR)
 
-          IF (IVNM == NVNUMB(97)) THEN          
+          IF (IVNM == VARNO%BT_REAL) THEN          
             ! Compute and store fg
             ROBODY(IBODY,MDBOMF)  = ZOBS - PSMOS_TB_BUF (JROF,IPOL,IANG) 
             ROBODY(IBODY,MDBDSTA) = ZCHSTAT_REJECT( ROBODY(IBODY,MDBDSTA))

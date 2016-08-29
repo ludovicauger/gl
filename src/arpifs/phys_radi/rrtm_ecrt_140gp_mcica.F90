@@ -1,11 +1,13 @@
-SUBROUTINE RRTM_ECRT_140GP_MCICA &
- &( KIDIA, KFDIA, KLON, KLEV, KCOLS ,&
- &  PAER , PAPH , PAP , PAERTAUL, PAERASYL, PAEROMGL, &
- &  PTS  , PTH  , PT  , &
- &  PEMIS, PEMIW, &
- &  PQ   , PCO2 , PCH4, PN2O  , PNO2, PC11, PC12, PC22, PCL4, POZN, PCLDF  , PTAUCLDI, &
- &  PCLDFRAC, PTAUCLD, PCOLDRY, PWKL, PWX , &
+SUBROUTINE RRTM_ECRT_140GP_MCICA&
+ &(YDDIMV, KIDIA, KFDIA, KLON, KLEV, KCOLS ,&
+ &PAER , PAPH , PAP , PAERTAUL, PAERASYL, PAEROMGL,&
+ &PTS  , PTH  , PT  ,&
+ &PEMIS, PEMIW,&
+ &PQ   , PCO2 , PCH4, PN2O  , PNO2, PC11, PC12, PC22, PCL4, POZN, PCLDF  , PTAUCLDI,&
+ &PCLDFRAC, PTAUCLD, PCOLDRY, PWBRODL, PWKL, PWX ,&
  &  PTAUAERL, PAVEL  , PTAVEL , PZ  , PTZ , PTBOUND, PSEMISS , KREFLECT)  
+
+!----compiled for Cray with -h nopattern----
 
 !     Reformatted for F90 by JJMorcrette, ECMWF, 980714
 
@@ -19,20 +21,25 @@ SUBROUTINE RRTM_ECRT_140GP_MCICA &
 !     JJMorcrette 20050110  McICA version
 !        NEC           25-Oct-2007 Optimisations
 !     PBechtold+NSemane        09-Jul-2012 Gravity
+!     201305 ABozzo added PWBRODL and O2 mix. ratio as in the latest version of RRTMG-LW
+!     JJMorcrette 20130805 climatol.stratos.aero. with MACC-derived aero.climatol.
 
+USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCST   , ONLY : RG
 USE PARRRTM  , ONLY : JPBAND, JPXSEC, JPINPX  
+USE YOERAD   , ONLY : YRERAD
 USE YOESW    , ONLY : RAER
-USE YOEAERATM, ONLY : LAERRRTM
-USE YOMDIMV  , ONLY : NFLEVG
+USE YOEAERATM, ONLY : YREAERATM
+USE YOM_YGFL , ONLY : YGFL
 USE YOMDYNCORE,ONLY : RPLRG
 
 !------------------------------Arguments--------------------------------
 
 IMPLICIT NONE
 
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON! Number of atmospheres (longitudes) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV! Number of atmospheric layers 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA, KFDIA 
@@ -61,17 +68,18 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: POZN(KLON,KLEV) ! O3 mass mixing ratio
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLDF(KLON,KCOLS,KLEV)    ! Cloud fraction
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTAUCLDI(KLON,KLEV,KCOLS) ! Cloud optical depth
 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLDFRAC(KIDIA:KFDIA,KCOLS,NFLEVG)   ! Cloud fraction
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTAUCLD(KIDIA:KFDIA,NFLEVG,KCOLS)    ! Spectral optical thickness
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLDFRAC(KIDIA:KFDIA,KCOLS,YDDIMV%NFLEVG)   ! Cloud fraction
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTAUCLD(KIDIA:KFDIA,YDDIMV%NFLEVG,KCOLS)    ! Spectral optical thickness
 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOLDRY(KIDIA:KFDIA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWKL(KIDIA:KFDIA,JPINPX,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWX(KIDIA:KFDIA,JPXSEC,NFLEVG) ! Amount of trace gases
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTAUAERL(KIDIA:KFDIA,NFLEVG,JPBAND) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAVEL(KIDIA:KFDIA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTAVEL(KIDIA:KFDIA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZ(KIDIA:KFDIA,0:NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTZ(KIDIA:KFDIA,0:NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOLDRY(KIDIA:KFDIA,YDDIMV%NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWBRODL(KIDIA:KFDIA,YDDIMV%NFLEVG) ! broadening gas column density (mol/cm2)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWKL(KIDIA:KFDIA,JPINPX,YDDIMV%NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWX(KIDIA:KFDIA,JPXSEC,YDDIMV%NFLEVG) ! Amount of trace gases
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTAUAERL(KIDIA:KFDIA,YDDIMV%NFLEVG,JPBAND) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAVEL(KIDIA:KFDIA,YDDIMV%NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTAVEL(KIDIA:KFDIA,YDDIMV%NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZ(KIDIA:KFDIA,0:YDDIMV%NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTZ(KIDIA:KFDIA,0:YDDIMV%NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTBOUND(KIDIA:KFDIA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSEMISS(KIDIA:KFDIA,JPBAND) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KREFLECT(KIDIA:KFDIA) 
@@ -85,7 +93,7 @@ INTEGER(KIND=JPIM),INTENT(OUT)   :: KREFLECT(KIDIA:KFDIA)
 !- from AER
 !- from PROFILE             
 !- from SURFACE             
-REAL(KIND=JPRB) :: ztauaer(5)
+REAL(KIND=JPRB) :: ZTAUAER(5)
 REAL(KIND=JPRB) :: ZAMD                  ! Effective molecular weight of dry air (g/mol)
 REAL(KIND=JPRB) :: ZAMW                  ! Molecular weight of water vapor (g/mol)
 REAL(KIND=JPRB) :: ZAMCO2                ! Molecular weight of carbon dioxide (g/mol)
@@ -99,19 +107,21 @@ REAL(KIND=JPRB) :: ZAMCL4                ! Molecular weight of CCl4  (g/mol) - C
 REAL(KIND=JPRB) :: ZAVGDRO               ! Avogadro's number (molecules/mole)
 REAL(KIND=JPRB) :: ZGRAVIT               ! Gravitational acceleration (cm/s**2)
 
+REAL(KIND=JPRB) :: ZSUMMOL
+
 ! Atomic weights for conversion from mass to volume mixing ratios; these
 !  are the same values used in ECRT to assure accurate conversion to vmr
-data ZAMD   /  28.970_JPRB    /
-data ZAMW   /  18.0154_JPRB   /
-data ZAMCO2 /  44.011_JPRB    /
-data ZAMO   /  47.9982_JPRB   /
-data ZAMCH4 /  16.043_JPRB    /
-data ZAMN2O /  44.013_JPRB    /
-data ZAMC11 / 137.3686_JPRB   /
-data ZAMC12 / 120.9140_JPRB   /
-data ZAMC22 /  86.4690_JPRB   /
-data ZAMCL4 / 153.8230_JPRB   /
-data ZAVGDRO/ 6.02214E23_JPRB /
+DATA ZAMD   /  28.970_JPRB    /
+DATA ZAMW   /  18.0154_JPRB   /
+DATA ZAMCO2 /  44.011_JPRB    /
+DATA ZAMO   /  47.9982_JPRB   /
+DATA ZAMCH4 /  16.043_JPRB    /
+DATA ZAMN2O /  44.013_JPRB    /
+DATA ZAMC11 / 137.3686_JPRB   /
+DATA ZAMC12 / 120.9140_JPRB   /
+DATA ZAMC22 /  86.4690_JPRB   /
+DATA ZAMCL4 / 153.8230_JPRB   /
+DATA ZAVGDRO/ 6.02214E23_JPRB /
 
 INTEGER(KIND=JPIM) :: IATM, JMOL, IXMAX, J1, J2, IAE, IKL, JK, JCOLS, JL, JLW
 INTEGER(KIND=JPIM) :: ITMOL, INXMOL
@@ -146,6 +156,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !      NXMOL=KXMOL
 
 IF (LHOOK) CALL DR_HOOK('RRTM_ECRT_140GP_MCICA',0,ZHOOK_HANDLE)
+ASSOCIATE(NACTAERO=>YGFL%NACTAERO, &
+ & NFLEVG=>YDDIMV%NFLEVG, &
+ & LAERCSTR=>YREAERATM%LAERCSTR, LAERRRTM=>YREAERATM%LAERRRTM, &
+ & LAERADCLI=>YRERAD%LAERADCLI, NAERMACC=>YRERAD%NAERMACC, &
+ & NSPMAPL=>YRERAD%NSPMAPL)
 
 ZGRAVIT=(RG/RPLRG)*1.E2_JPRB
 
@@ -209,7 +224,7 @@ DO JL = KIDIA, KFDIA
 !     molecular weight of moist air (amm) is calculated for each layer.
 !     Note: RRTM levels count from bottom to top, while the ECRT input
 !     variables count from the top down and must be reversed 
-  ITMOL = 6
+  ITMOL = 7
   PZ(JL,0) = PAPH(JL,KLEV+1)/100._JPRB
   PTZ(JL,0) = PTH(JL,KLEV+1)
 ENDDO
@@ -225,26 +240,52 @@ DO JL = KIDIA, KFDIA
     PWKL(JL,3,JK) = POZN(JL,KLEV-JK+1)*ZAMD/ZAMO
     PWKL(JL,4,JK) = PN2O(JL,KLEV-JK+1)*ZAMD/ZAMN2O
     PWKL(JL,6,JK) = PCH4(JL,KLEV-JK+1)*ZAMD/ZAMCH4
-    ZAMM = (1-PWKL(JL,1,JK))*ZAMD + PWKL(JL,1,JK)*ZAMW
-    PCOLDRY(JL,JK) = (PZ(JL,JK-1)-PZ(JL,JK))*1.E3_JPRB*ZAVGDRO/(ZGRAVIT*ZAMM*(1+PWKL(JL,1,JK)))
+    PWKL(JL,7,JK) = 0.209488_JPRB
+    ZAMM = (1.0_JPRB-PWKL(JL,1,JK))*ZAMD + PWKL(JL,1,JK)*ZAMW
+    PCOLDRY(JL,JK) = (PZ(JL,JK-1)-PZ(JL,JK))*1.E3_JPRB*ZAVGDRO/(ZGRAVIT*ZAMM*(1.0_JPRB+PWKL(JL,1,JK)))
 ENDDO
   ENDDO
 
-!- If prognostic aerosols with proper RRTM optical properties, fill the RRTM aerosol arrays
+!- If prognostic aerosols with proper RRTM optical properties, 
+!  or alternatively if MACC-aerosol climatology is to be used, 
+!  fill the RRTM aerosol arrays without or with stratospheric 
+!  aerosol contributions.
+!  AB added multiplication by (1-omega) to PAERTAUL 
+!  to compute the absorption optical thickness
+!  (otherwise the extinction is used)
 
-IF (LAERRRTM) THEN
-  DO JLW=1,16
-    DO JK=1,KLEV
-      IKL=KLEV-JK+1
-      DO JL=KIDIA,KFDIA
-        PTAUAERL(JL,JK,JLW)=PAERTAUL(JL,IKL,JLW)
+IF (LAERRRTM .OR. LAERADCLI) THEN
+  IF (LAERCSTR) THEN
+    DO JLW=1,16
+      DO JK=1,KLEV
+        IKL=KLEV-JK+1
+          DO JL=KIDIA,KFDIA
+            PTAUAERL(JL,JK,JLW)=PAERTAUL(JL,IKL,JLW)*(1.0_JPRB-PAEROMGL(JL,IKL,JLW))
+          ENDDO
       ENDDO
     ENDDO
-  ENDDO
 
-ELSE
+  ELSEIF (.NOT.LAERCSTR .OR. NAERMACC == 1) THEN
+    DO JLW=1,16
+      DO JK=1,KLEV
+        IKL=KLEV-JK+1
+        DO JL=KIDIA,KFDIA
+          PTAUAERL(JL,JK,JLW)=PAERTAUL(JL,IKL,JLW)*(1.0_JPRB-PAEROMGL(JL,IKL,JLW)) &
+ &                           +RAER(NSPMAPL(JLW),6)*PAER(JL,6,IKL) &
+ &                           +RAER(NSPMAPL(JLW),1)*PAER(JL,1,IKL) !tropospheric background
+!here for the BC climatology Tegen is used
+!          PTAUAERL(JL,JK,JLW)=PAERTAUL(JL,IKL,JLW)*(1.0_JPRB-PAEROMGL(JL,IKL,JLW)) &
+! &                           +RAER(NSPMAPL(JLW),6)*PAER(JL,6,IKL) &
+! &                           +RAER(NSPMAPL(JLW),1)*PAER(JL,1,IKL) & !tropospheric background
+! &                           +RAER(NSPMAPL(JLW),4)*PAER(JL,4,IKL) !BC
+        ENDDO
+      ENDDO
+    ENDDO
+  ENDIF
 
-!- Fill RRTM aerosol arrays with operational ECMWF aerosols,
+ELSEIF (.NOT.LAERRRTM .AND. .NOT.LAERADCLI) THEN
+
+!- Fill RRTM aerosol arrays with operational ECMWF (Tegen) aerosols,
 !  do the mixing and distribute over the 16 spectral intervals
 
   DO JK=1,KLEV
@@ -319,6 +360,12 @@ DO JL = KIDIA, KFDIA
 !  molec/cm2 based on COLDRY for use in RRTM
 
 !CDIR UNROLL=6
+ZSUMMOL = 0.0_JPRB
+!AB broadening gases
+    DO JMOL = 2, ITMOL
+      ZSUMMOL = ZSUMMOL + PWKL(JL,JMOL,JK)
+    ENDDO
+    PWBRODL(JL,JK) = PCOLDRY(JL,JK) * (1._JPRB - ZSUMMOL)
     DO JMOL = 1, ITMOL
       PWKL(JL,JMOL,JK) = PCOLDRY(JL,JK) * PWKL(JL,JMOL,JK)
     ENDDO    
@@ -337,5 +384,6 @@ ENDDO
   ENDDO
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('RRTM_ECRT_140GP_MCICA',1,ZHOOK_HANDLE)
 END SUBROUTINE RRTM_ECRT_140GP_MCICA

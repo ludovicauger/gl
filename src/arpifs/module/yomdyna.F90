@@ -10,6 +10,8 @@ SAVE
 
 !=========== VARIABLES FOR DYNAMICS: FIRST PART ===============================
 ! We put there not geometry-dependent variables for dynamics.
+! Values are identical for all models run under the OOPS layer.
+!==============================================================================
 
 ! ------ NH model ------------------------------------------------------
 
@@ -49,7 +51,7 @@ SAVE
 !           NGWADVSI=1: linear terms set to 0 in LATTEX, LATTES for all eqns;
 !            linear terms evaluated at O and linear terms evaluated at F
 !            added to the RHS of equations in GPENDTR.
-!           NGWADVSI=2 (relevant for LSETTLS but not for LPC_NESC):
+!           NGWADVSI=2 (relevant for LSETTLS but not for LNESC):
 !            linear terms set to 0 in LATTEX, LATTES for all eqns;
 !            linear terms evaluated at O added to the RHS of equations in
 !            LAPINEB (after the call to GNHGW2SVD); linear terms evaluated
@@ -95,6 +97,7 @@ LOGICAL :: LGWOPT1
 ! SLHDKMAX  : maximum value for the kappa function
 ! SLHDEPSH  : dimensionless strength of horizontal Laplacian smoothing
 ! SLHDEPSV  : dimensionless strength of vertical Laplacian smoothing
+! LSLHDVER  : switch activating vertical dependency of SLHDEPSV to B coefficient
 
 LOGICAL :: LSLHD
 LOGICAL :: LSLHD_W
@@ -105,6 +108,7 @@ LOGICAL :: LSLHD_GFL
 LOGICAL :: LSLHD_OLD
 LOGICAL :: LSLHD_STATIC
 LOGICAL :: LSLHDQUAD
+LOGICAL :: LSLHDVER
 REAL(KIND=JPRB) :: SLHDKMIN
 REAL(KIND=JPRB) :: SLHDKMAX
 REAL(KIND=JPRB) :: SLHDEPSH
@@ -112,9 +116,19 @@ REAL(KIND=JPRB) :: SLHDEPSV
 
 ! ------ Other diffusive processes ------------------------------------------
 
-! LRFRICISOTR: isotropic Rayleigh friction.
+! LRFRIC     : .T. = Rayleigh friction in horizontal (zonal) wind.
+! LRFRICISOTR: isotropic Rayleigh friction (acts on zonal and meridian horizontal wind).
+! LGRADSP    : special switch for de-aliasing the pressure gradient term
 
+LOGICAL :: LRFRIC
 LOGICAL :: LRFRICISOTR
+LOGICAL :: LGRADSP
+
+! ------ Deep-layer equations: White and Bromley formulation ---------
+
+! LVERCOR   : .T. deep layer formulation switched on.
+
+LOGICAL :: LVERCOR
 
 ! ------ Deep-layer equations: Wood and Staniforth formulation ---------
 
@@ -164,9 +178,6 @@ LOGICAL :: LRPRSLTRJ
 
 ! LRALTVDISP : alternate way to compute vertical displacement (semi-Lagrangian advection),
 !              in order to avoid trajectories going out of the atmosphere.
-! NFOST      : Number of first-order time steps at the start of the run
-
-!              in order to avoid trajectories going out of the atmosphere.
 ! LVSPLIP    : .T. if vertical spline cubic SL interpolations.
 ! LCOMAD     : swith for COMAD (will be T if any variable needs COMAD interpolation).
 ! LCOMADH/LCOMADV : COMAD in the horizontal/vertical directions of interpolation
@@ -177,6 +188,16 @@ LOGICAL :: LRPRSLTRJ
 ! LCOMAD_SVD : COMAD for (NH) vertical divergence vs 'gw' var.
 ! LCOMAD_SP  : COMAD for surface pressure.
 ! LCOMAD_GFL : COMAD for GFL (must be T if one of GFL attribut LCOMAD=T).
+! LNESCT     : non-extrapolating horizontal displacement in SL2TL.
+! LNESCV     : non-extrapolating vertical displacement in SL2TL.
+! LNESC      : non-extrapolating RHS in SL2TL.
+! LSETTLST   : stable extrapolating horizontal displacement in SL2TL.
+! LSETTLSV   : stable extrapolating vertical displacement in SL2TL.
+! LSETTLS    : stable extrapolating RHS in SL2TL.
+! LELTRA     : alternate ``elegant" calculation of horizontal and vertical displacement in SL2TL.
+! LSLINLC1   : separate linear terms from non-linear terms in continuity equation (case LRNHC1=T).
+! LSLINLC2   : separate linear terms from non-linear terms in continuity equation (case (LGWADV,LSETTLS)=(T,T)).
+! LSLINL     : separate linear terms from non-linear terms in other equations (case (LGWADV,LSETTLS)=(T,T)).
 
 LOGICAL :: LRALTVDISP
 LOGICAL :: LVSPLIP
@@ -189,6 +210,16 @@ LOGICAL :: LCOMAD_SPD
 LOGICAL :: LCOMAD_SVD
 LOGICAL :: LCOMAD_SP
 LOGICAL :: LCOMAD_GFL
+LOGICAL :: LNESCT
+LOGICAL :: LNESCV
+LOGICAL :: LNESC
+LOGICAL :: LSETTLST
+LOGICAL :: LSETTLSV
+LOGICAL :: LSETTLS
+LOGICAL :: LELTRA
+LOGICAL :: LSLINLC1
+LOGICAL :: LSLINLC2
+LOGICAL :: LSLINL
 
 ! ------ Vertical discretisation --------------------------------------------
 
@@ -206,11 +237,21 @@ LOGICAL :: LCOMAD_GFL
 !           This quantity is never used in the following cases:
 !            LVERTFE=T.
 !            LVERTFE=F with NDLNPR=1.
+! LRUBC   : .T. if radiational upper boundary condition
 
 LOGICAL :: LAPRXPK
 INTEGER(KIND=JPIM) :: NDLNPR
 REAL(KIND=JPRB) :: RHYDR0
-INTEGER(KIND=JPIM) :: NFOST
-LOGICAL :: GRID_TYPE_LCQ
+LOGICAL :: LRUBC
+
+! ------ PC (ICI) schemes ---------------------------------------------------
+
+! LPC_FULL  : full PC scheme switch (with reiterations of trajectories)
+! LPC_CHEAP : 'cheap PC scheme': when LPC_FULL=T and semi-Lagrangian advection,
+!             the PC update is not done on the calculation of the SL trajectory.
+
+LOGICAL :: LPC_FULL
+LOGICAL :: LPC_CHEAP
+
 ! ----------------------------------------------------------------------
 END MODULE YOMDYNA

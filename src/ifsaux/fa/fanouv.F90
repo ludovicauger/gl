@@ -2,10 +2,10 @@
 ! Oct-2012 P. Marguinaud 64b LFI
 ! Jan-2011 P. Marguinaud Thread-safe FA
 ! Sep-2012 P. Marguinaud Remove unused local variables
-SUBROUTINE FANOUV_MT64                                           &
-&                     (FA,  KREP, KNUMER, LDNOMM, CDNOMF, CDSTTU,  &
+SUBROUTINE FANOUV_MT64                                             &
+&                     (FA, KREP, KNUMER, LDNOMM, CDNOMF, CDSTTU,   &
 &                      LDERFA, LDIMST, KNIMES, KNBARP, KNBARI,     &
-&                      CDNOMC )
+&                      CDNOMC)
 USE FA_MOD, ONLY : FA_COM, NEW_FICHIER, JPNIIL
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
@@ -110,7 +110,7 @@ CALL FANUMU_MT64                 &
 !        Si KNUMER est nul, alors le numero d'unite logique est
 !     attribué automatiquement
 IF (KNUMER == 0) THEN
-  CALL FAAUTO_MT64  (FA, KNUMER)
+  CALL FAAUTO_MT64  (FA, KNUMER, .FALSE.)
   IRANG=0
 ENDIF
 !
@@ -185,7 +185,7 @@ ENDIF
 ITRONC=FA%CADRE(IRANGC)%MTRONC
 ITYPTR=FA%CADRE(IRANGC)%NTYPTR
 
-CALL NEW_FICHIER (FA%FICHIER(IRANG), FA%JPLDAT, ITRONC, ITYPTR)
+CALL NEW_FICHIER (FA, FA%FICHIER(IRANG), FA%JPLDAT, ITRONC, ITYPTR)
 
 !*
 !        Controle de la Date fichier, et stockage dans FA%MADATE.
@@ -326,7 +326,7 @@ CONTAINS
 #include "facom2.llmoer.h"
 #include "facom2.ixnvms.h"
 
-END SUBROUTINE
+END SUBROUTINE FANOUV_MT64
 
 
 
@@ -359,7 +359,7 @@ CALL FANOUV_MT64                                             &
 &           (FA, KREP, KNUMER, LDNOMM, CDNOMF, CDSTTU, LDERFA, &
 &           LDIMST, KNIMES, KNBARP, KNBARI, CDNOMC)
 
-END SUBROUTINE
+END SUBROUTINE FANOUV64
 
 SUBROUTINE FANOUV                                        &
 &           (KREP, KNUMER, LDNOMM, CDNOMF, CDSTTU, LDERFA, &
@@ -388,7 +388,7 @@ CALL FANOUV_MT                                               &
 &           (FA, KREP, KNUMER, LDNOMM, CDNOMF, CDSTTU, LDERFA, &
 &           LDIMST, KNIMES, KNBARP, KNBARI, CDNOMC)
 
-END SUBROUTINE
+END SUBROUTINE FANOUV
 
 SUBROUTINE FANOUV_MT                                         &
 &           (FA, KREP, KNUMER, LDNOMM, CDNOMF, CDSTTU, LDERFA, &
@@ -432,7 +432,7 @@ IF (KNUMER == 0) THEN
   KNUMER = INT (    INUMER, JPLIKM)
 ENDIF
 
-END SUBROUTINE
+END SUBROUTINE FANOUV_MT
 
 
 

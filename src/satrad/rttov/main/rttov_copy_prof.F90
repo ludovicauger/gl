@@ -97,6 +97,8 @@ SUBROUTINE rttov_copy_prof( &
         &  profiles1(iprof)%cloud    = profiles2(iprof)%cloud
       IF (Associated(profiles1(iprof)%cfrac) .AND. Associated(profiles2(iprof)%cfrac)      )     &
         &  profiles1(iprof)%cfrac    = profiles2(iprof)%cfrac
+      IF (Associated(profiles1(iprof)%icede) .AND. Associated(profiles2(iprof)%icede)      )     &
+        &  profiles1(iprof)%icede    = profiles2(iprof)%icede
     ENDIF
   ENDDO
 END SUBROUTINE 

@@ -11,7 +11,8 @@ CREATE VIEW set_active AS
          entryno,
          report_status UPDATED,
          datum_status  UPDATED,
+         distribtype   UPDATED,
     FROM hdr, radiance, body, radiance_body
-    where nobs_averaged > 0
+    where nobs_averaged IS NOT NULL AND nobs_averaged > 0
 ;
 

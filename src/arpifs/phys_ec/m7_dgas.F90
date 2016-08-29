@@ -1,9 +1,9 @@
-SUBROUTINE m7_dgas &
-  &( kidia , kfdia , klon  , klev, &
-  &  pso4g , paerml, paernl, &
-  &  ptp1  , papp1 , pm6rp , &
-  &  pso4_5, pso4_6, pso4_7, &
-  &  pdz                     )
+SUBROUTINE M7_DGAS &
+  &( KIDIA , KFDIA , KLON  , KLEV, &
+  &  PSO4G , PAERML, PAERNL, &
+  &  PTP1  , PAPP1 , PM6RP , &
+  &  PSO4_5, PSO4_6, PSO4_7, &
+  &  PDZ                     )
   !
   !**** *m7_dgas*  calculates the transfer of mass due to 
   !                sulfate condensation on soluble and 
@@ -49,12 +49,12 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 
 !USE mo_time_control,  ONLY: time_step_len, delta_time
-USE YOMPHY2   ,ONLY : TSPHY
+USE YOMPHY2   ,ONLY : YRPHY2
 !USE YO_AERO_M7,ONLY : wh2so4,  rerg,    avo,                     &
-USE YO_AERO_M7,ONLY : wh2so4,  rerg,                     &
-  &                   fmax,    caccso4,                  &
-  &                   nmod,    naermod,                  &
-  &                   iso4ns,  iso4ks,  iso4as,  iso4cs
+USE YO_AERO_M7,ONLY : WH2SO4,  RERG,                     &
+  &                   FMAX,    CACCSO4,                  &
+  &                   NMOD,    NAERMOD,                  &
+  &                   ISO4NS,  ISO4KS,  ISO4AS,  ISO4CS
 
 !no_diag USE YO_DIA_M7  ,ONLY : d_cond_so4 ! ??????
 USE YOMCST    ,ONLY : RPI
@@ -94,91 +94,92 @@ USE YOMCST    ,ONLY : RPI
   ! zfcond    = total mass of condensing sulfate for one timestep []
 
 !no_diag INTEGER(KIND=JPIM),INTENT(IN) :: kidia, kfdia, klon, klev, krow
-INTEGER(KIND=JPIM),INTENT(IN) :: kidia, kfdia, klon, klev
+INTEGER(KIND=JPIM),INTENT(IN) :: KIDIA, KFDIA, KLON, KLEV
 
-REAL(KIND=JPRB),INTENT(IN) :: ptp1(klon ,klev), papp1(klon ,klev)     , &
-  &                           pdz(klon ,klev) , pm6rp(klon ,klev,nmod)
+REAL(KIND=JPRB),INTENT(IN) :: PTP1(KLON ,KLEV), PAPP1(KLON ,KLEV)     , &
+  &                           PDZ(KLON ,KLEV) , PM6RP(KLON ,KLEV,NMOD)
   !
-REAL(KIND=JPRB),INTENT(OUT):: paernl(klon ,klev,nmod), paerml(klon ,klev,naermod), &
-  &                           pso4_5(klon ,klev)     , &
-  &                           pso4_6(klon ,klev)     , pso4_7(klon ,klev)
+REAL(KIND=JPRB),INTENT(OUT):: PAERNL(KLON ,KLEV,NMOD), PAERML(KLON ,KLEV,NAERMOD), &
+  &                           PSO4_5(KLON ,KLEV)     , &
+  &                           PSO4_6(KLON ,KLEV)     , PSO4_7(KLON ,KLEV)
 
-REAL(KIND=JPRB),INTENT(INOUT)::pso4g(klon ,klev)
+REAL(KIND=JPRB),INTENT(INOUT)::PSO4G(KLON ,KLEV)
   
   !
   ! Local variables:
 
-INTEGER(KIND=JPIM) :: jl,         jk,         jmod
+INTEGER(KIND=JPIM) :: JL,         JK,         JMOD
   
-REAL(KIND=JPRB) :: zfcond,     zftot,      zpbyone,    zde2,                   & 
-  &                zvelb,      zxibc,      zm6rp,      zf1,                    &
-  &                zqtmst,     ztsphy
+REAL(KIND=JPRB) :: ZFCOND,     ZFTOT,      ZPBYONE,    ZDE2,                   & 
+  &                ZVELB,      ZXIBC,      ZM6RP,      ZF1,                    &
+  &                ZQTMST,     ZTSPHY
 
-REAL(KIND=JPRB) :: zcondo(klon ,klev)
+REAL(KIND=JPRB) :: ZCONDO(KLON ,KLEV)
 
-REAL(KIND=JPRB) :: zc2(klon ,klev,nmod)
+REAL(KIND=JPRB) :: ZC2(KLON ,KLEV,NMOD)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !--------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('M7_DGAS',0,ZHOOK_HANDLE)
+ASSOCIATE(TSPHY=>YRPHY2%TSPHY)
 
 
   !--- 0) Initialisations: -------------------------------------------------
 
-ztsphy=TSPHY
+ZTSPHY=TSPHY
 
-  zcondo(:,:)=0.0_JPRB
+  ZCONDO(:,:)=0.0_JPRB
       
-  zc2(:,:,:) = 0.0_JPRB  
+  ZC2(:,:,:) = 0.0_JPRB  
 
-  zqtmst=1._JPRB/ztsphy
+  ZQTMST=1._JPRB/ZTSPHY
   
   !--- 1) Calculate condensation rate for cm diameter sulphate aerosols: ---
   !
-  DO jmod=1,nmod
-     DO jk=1,klev
-        DO jl=kidia,kfdia
-           IF (pm6rp(jl,jk,jmod) > 0._JPRB) THEN
+  DO JMOD=1,NMOD
+     DO JK=1,KLEV
+        DO JL=KIDIA,KFDIA
+           IF (PM6RP(JL,JK,JMOD) > 0._JPRB) THEN
 
               !--- Diffusion coefficient (Reference???):
 
-              zpbyone=1000.0_JPRB / (papp1(jl,jk)/100.0_JPRB)
+              ZPBYONE=1000.0_JPRB / (PAPP1(JL,JK)/100.0_JPRB)
 
-              zde2=0.073_JPRB * zpbyone * (ptp1(jl,jk) / 298.15_JPRB)**1.5_JPRB  
+              ZDE2=0.073_JPRB * ZPBYONE * (PTP1(JL,JK) / 298.15_JPRB)**1.5_JPRB  
 
               !--- Mean molecule velocity (Moore, 1962 (S+P equ. 8.2)):
 
-              zvelb=SQRT(8.0_JPRB * rerg * ptp1(jl,jk) / rpi / wh2so4)  
+              ZVELB=SQRT(8.0_JPRB * RERG * PTP1(JL,JK) / RPI / WH2SO4)  
 
               !--- ???Fuchs???
 
-              zxibc=8.0_JPRB * zde2 / rpi / zvelb
+              ZXIBC=8.0_JPRB * ZDE2 / RPI / ZVELB
               !
               ! Use count median radius:
 
-              zm6rp=pm6rp(jl,jk,jmod)
+              ZM6RP=PM6RP(JL,JK,JMOD)
 
               !--- Distance from particle up to which the kinetic regime applies:
 
-              zf1=( (zm6rp + zxibc)**3 - (zm6rp**2 + zxibc**2)**1.5_JPRB ) / &
-                &   (3.0_JPRB * zm6rp * zxibc) - zm6rp
+              ZF1=( (ZM6RP + ZXIBC)**3 - (ZM6RP**2 + ZXIBC**2)**1.5_JPRB ) / &
+                &   (3.0_JPRB * ZM6RP * ZXIBC) - ZM6RP
 
               !--- Diffusive flux to single particle surface:
               !    (Elisabetta's thesis: fraction in equ. 2.26)
 
-              zc2(jl,jk,jmod)=(4.0_JPRB * rpi * zde2 * zm6rp ) /                      &
-                &            ((4.0_JPRB * zde2) / (zvelb * zm6rp * caccso4(jmod)) +   &
-                &             (zm6rp/(zm6rp+zf1))                              )
+              ZC2(JL,JK,JMOD)=(4.0_JPRB * RPI * ZDE2 * ZM6RP ) /                      &
+                &            ((4.0_JPRB * ZDE2) / (ZVELB * ZM6RP * CACCSO4(JMOD)) +   &
+                &             (ZM6RP/(ZM6RP+ZF1))                              )
 
               !--- Total diffusive flux to all particles in the respective mode:
               !    (per concentration of gas phase sulfate)
 
-              zc2(jl,jk,jmod)=zc2(jl,jk,jmod) * paernl(jl,jk,jmod)
+              ZC2(JL,JK,JMOD)=ZC2(JL,JK,JMOD) * PAERNL(JL,JK,JMOD)
 
               !--- Total diffusive flux to all particles in all modes:
               !    (per concentration of gas phase sulfate)
 
-              zcondo(jl,jk)=zcondo(jl,jk)+ zc2(jl,jk,jmod)  
+              ZCONDO(JL,JK)=ZCONDO(JL,JK)+ ZC2(JL,JK,JMOD)  
 
            ENDIF
         ENDDO
@@ -188,26 +189,26 @@ ztsphy=TSPHY
   !--- 2) Calculation of the new sulfate aerosol masses and of the ---------
   !       mass of sulfate condensing on the respective modes:
   !
-  DO jk=1,klev
-     DO jl=kidia,kfdia
-        IF(zcondo(jl,jk) > 0._JPRB.AND.pso4g(jl,jk) > 1.e-10_JPRB) THEN
+  DO JK=1,KLEV
+     DO JL=KIDIA,KFDIA
+        IF(ZCONDO(JL,JK) > 0._JPRB.AND.PSO4G(JL,JK) > 1.E-10_JPRB) THEN
 
            !--- Total diffusive flux to all particles in all modes:
 
-           zfcond=zcondo(jl,jk)*pso4g(jl,jk)
+           ZFCOND=ZCONDO(JL,JK)*PSO4G(JL,JK)
 
            !--- Total mass of sulfate condensing during 1 timestep:
 
-           zftot=zfcond*ztsphy
+           ZFTOT=ZFCOND*ZTSPHY
            
            !--- Limit condensing sulfate to 
            !    fmax[%] x (available gas-phase sulfate) :
 
-           zfcond=MIN(zftot,(pso4g(jl,jk)*fmax)) 
+           ZFCOND=MIN(ZFTOT,(PSO4G(JL,JK)*FMAX)) 
 
            !--- Remaining gas phase sulfate:
            
-           pso4g(jl,jk)=pso4g(jl,jk)-zfcond
+           PSO4G(JL,JK)=PSO4G(JL,JK)-ZFCOND
            
            !--- Add mass to sulfate compounds:
            !    zc2(:,:,jmod)/zcondo = fraction of total sulfate flux
@@ -215,22 +216,22 @@ ztsphy=TSPHY
            !    => (   "    )*zfcond = mass of sulfate condensing on
            !                           the respective mode
 
-           paerml(jl,jk,iso4ns)=paerml(jl,jk,iso4ns)+ &
-             &                  zc2(jl,jk,iso4ns)/zcondo(jl,jk)*zfcond
-           paerml(jl,jk,iso4ks)=paerml(jl,jk,iso4ks)+ &
-             &                  zc2(jl,jk,iso4ks)/zcondo(jl,jk)*zfcond
-           paerml(jl,jk,iso4as)=paerml(jl,jk,iso4as)+ &
-             &                  zc2(jl,jk,iso4as)/zcondo(jl,jk)*zfcond
-           paerml(jl,jk,iso4cs)=paerml(jl,jk,iso4cs)+ &
-             &                  zc2(jl,jk,iso4cs)/zcondo(jl,jk)*zfcond
+           PAERML(JL,JK,ISO4NS)=PAERML(JL,JK,ISO4NS)+ &
+             &                  ZC2(JL,JK,ISO4NS)/ZCONDO(JL,JK)*ZFCOND
+           PAERML(JL,JK,ISO4KS)=PAERML(JL,JK,ISO4KS)+ &
+             &                  ZC2(JL,JK,ISO4KS)/ZCONDO(JL,JK)*ZFCOND
+           PAERML(JL,JK,ISO4AS)=PAERML(JL,JK,ISO4AS)+ &
+             &                  ZC2(JL,JK,ISO4AS)/ZCONDO(JL,JK)*ZFCOND
+           PAERML(JL,JK,ISO4CS)=PAERML(JL,JK,ISO4CS)+ &
+             &                  ZC2(JL,JK,ISO4CS)/ZCONDO(JL,JK)*ZFCOND
 
            !--- Mass of sulphate condensing on the insoluble modes:
            !    (Transfer from insoluble to soluble modes 
            !     calculated in m7_concoag.)
            
-           pso4_5(jl,jk)=zc2(jl,jk,5)/zcondo(jl,jk)*zfcond
-           pso4_6(jl,jk)=zc2(jl,jk,6)/zcondo(jl,jk)*zfcond
-           pso4_7(jl,jk)=zc2(jl,jk,7)/zcondo(jl,jk)*zfcond
+           PSO4_5(JL,JK)=ZC2(JL,JK,5)/ZCONDO(JL,JK)*ZFCOND
+           PSO4_6(JL,JK)=ZC2(JL,JK,6)/ZCONDO(JL,JK)*ZFCOND
+           PSO4_7(JL,JK)=ZC2(JL,JK,7)/ZCONDO(JL,JK)*ZFCOND
 
            !--- Vertically integrate mass of condensated sulfate for diagnostics
            !    Convert [molec. cm-3] to [kg(S) m-2]:
@@ -241,14 +242,15 @@ ztsphy=TSPHY
 
         ELSE 
 
-           pso4_5(jl,jk)=0._JPRB
-           pso4_6(jl,jk)=0._JPRB
-           pso4_7(jl,jk)=0._JPRB
+           PSO4_5(JL,JK)=0._JPRB
+           PSO4_6(JL,JK)=0._JPRB
+           PSO4_7(JL,JK)=0._JPRB
 
         ENDIF
      ENDDO
   ENDDO
 
 !--------------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('M7_DGAS',1,ZHOOK_HANDLE)
-END SUBROUTINE m7_dgas
+END SUBROUTINE M7_DGAS

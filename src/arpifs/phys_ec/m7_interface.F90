@@ -1,9 +1,9 @@
-SUBROUTINE m7_interface &
-  &( kidia, kfdia, klon, klev, ktracer,&  ! ECMWF IFS indices 
-  &  papp1, paphp1,                    &  !   "   thermodynamics
-  &  ptp1,                             &  !   "     "
-  &  pqp1,                             &  !   "     " 
-  &  paclc,                            &  !   "   cloud
+SUBROUTINE M7_INTERFACE &
+  &( KIDIA, KFDIA, KLON, KLEV, KTRACER,&  ! ECMWF IFS indices 
+  &  PAPP1, PAPHP1,                    &  !   "   thermodynamics
+  &  PTP1,                             &  !   "     "
+  &  PQP1,                             &  !   "     " 
+  &  PACLC,                            &  !   "   cloud
   &  PTSPHY,                           &  !   "   time-step
   &  PCEN , PTENC,                     &  !   "   tracers and tendencies
   &  PAERODDF,                         &  !   "   2D flux diagnostics
@@ -44,9 +44,9 @@ SUBROUTINE m7_interface &
   !     The above defines the order in which the YAERO fields are filled when M7 is used.
   !     At the end, vertically integrated quantities are computed (as in M7's "xt_burden")
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
-
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+ 
 !  USE mo_geoloc,         ONLY: gboxarea_2d
 !  USE mo_time_control,   ONLY: time_step_len
 !  USE mo_convect_tables, ONLY: tlucuaw, jptlucu1, jptlucu2
@@ -55,24 +55,19 @@ USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 
 USE YOMCST   , ONLY : RD    , RG    , RLSTT , RLVTT , RTT
 !USE YOMLUN   , ONLY : NULOUT
-USE YOM_YGFL  ,ONLY : NGHG, NGRG, NTRAC, NACTAERO
-
+USE YOM_YGFL , ONLY : YGFL
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
  & RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  ,&
  & RTWAT_RTICE_R      ,RTWAT_RTICECU_R    ,RVTMP2
-
-
-USE YO_AERO_M7, ONLY : lsnucl, lscoag , lscond , lmass_diag &
-  & ,         naermod, nmod   , nss   , nsol  ,                 nm7aer &
-  & , iso4ns, iso4ks , iso4as , iso4cs, ibcks , ibcas , ibccs , ibcki  & 
-  & , iocks , iocas  , ioccs  , iocki , issas , isscs &
-  & , iduas , iducs  , iduai  , iduci , inucs , iaits , iaccs , icoas  &
-  & , iaiti , iacci  , icoai                                           &
-  & , ctrac  
-
-
-USE YO_AERO_TRAC, ONLY :            idt_so2  , idt_so4              & ! mass mixing ratio dms, so2, so4
+USE YO_AERO_M7, ONLY : LSNUCL, LSCOAG , LSCOND , LMASS_DIAG &
+  & ,         NAERMOD, NMOD   , NSS   , NSOL  ,                 NM7AER &
+  & , ISO4NS, ISO4KS , ISO4AS , ISO4CS, IBCKS , IBCAS , IBCCS , IBCKI  & 
+  & , IOCKS , IOCAS  , IOCCS  , IOCKI , ISSAS , ISSCS &
+  & , IDUAS , IDUCS  , IDUAI  , IDUCI , INUCS , IAITS , IACCS , ICOAS  &
+  & , IAITI , IACCI  , ICOAI                                           &
+  & , CTRAC  
+USE YO_AERO_TRAC, ONLY :            IDT_SO2  , IDT_SO4              & ! mass mixing ratio dms, so2, so4
   &                    , idt_ms4ns, idt_ms4ks, idt_ms4as, idt_ms4cs & ! mass mixing ratio sulfate 
   &                    , idt_mbcki, idt_mbcks, idt_mbcas, idt_mbccs & ! mass mixing ratio black carbon
   &                    , idt_mocki, idt_mocks, idt_mocas, idt_moccs & ! mass mixing ratio organic carbon
@@ -81,10 +76,8 @@ USE YO_AERO_TRAC, ONLY :            idt_so2  , idt_so4              & ! mass mix
   &                    , idt_mwans, idt_mwaks, idt_mwaas, idt_mwacs & ! mass mixing ratio aerosol water
   &                    , idt_nns  , idt_nki  , idt_nks  , idt_nai   & ! number mixing ratio      
   &                    , idt_nas  , idt_nci  , idt_ncs                ! number mixing ratio
-
-
-USE YOEAEROP  ,ONLY : ALF_SU, ALF_OM, ALF_DD, ALF_SS, ALF_BC 
-USE YOEAERSNK ,ONLY : RRHTAB
+USE YOEAEROP , ONLY : ALF_SU, ALF_OM, ALF_DD, ALF_SS, ALF_BC 
+USE YOEAERSNK, ONLY : YREAERSNK
 
 
   IMPLICIT NONE 
@@ -96,30 +89,30 @@ USE YOEAERSNK ,ONLY : RRHTAB
   ! Parameters:
 
 !!INTEGER(KIND=JPIM),INTENT(IN) :: kidia, kfdia, klon, klev, ktrac, krow
-INTEGER(KIND=JPIM),INTENT(IN) :: kidia, kfdia, klon, klev, ktracer
+INTEGER(KIND=JPIM),INTENT(IN) :: KIDIA, KFDIA, KLON, KLEV, KTRACER
 
 REAL(KIND=JPRB),INTENT(IN) :: PTSPHY
 
-REAL(KIND=JPRB),INTENT(IN) :: papp1(klon ,klev),         paclc(klon ,klev),&
-  &                           ptp1(klon ,klev),          pqp1(klon ,klev)
+REAL(KIND=JPRB),INTENT(IN) :: PAPP1(KLON ,KLEV),         PACLC(KLON ,KLEV),&
+  &                           PTP1(KLON ,KLEV),          PQP1(KLON ,KLEV)
 !!  &                           ptm1(klon ,klev),          ptte(klon ,klev), &
 !!  &                           pqm1(klon ,klev),          pqte(klon ,klev)
 
-REAL(KIND=JPRB),INTENT(IN) :: paphp1(klon ,klev+1)
+REAL(KIND=JPRB),INTENT(IN) :: PAPHP1(KLON ,KLEV+1)
 
 !REAL(KIND=JPRB),INTENT(INOUT) :: pxtm1(klon ,klev,ktrac)
 !REAL(KIND=JPRB),INTENT(OUT):: pxtte(klon ,klev,ktrac)
-REAL(KIND=JPRB),INTENT(INOUT) :: PCEN (klon ,klev,ktracer)
-REAL(KIND=JPRB),INTENT(OUT)   :: PTENC(klon ,klev,ktracer)
+REAL(KIND=JPRB),INTENT(INOUT) :: PCEN (KLON ,KLEV,KTRACER)
+REAL(KIND=JPRB),INTENT(OUT)   :: PTENC(KLON ,KLEV,KTRACER)
 
-REAL(KIND=JPRB),INTENT(INOUT) :: PAERODDF(klon,NACTAERO,8)
-REAL(KIND=JPRB),INTENT(INOUT) :: PAEROU1(klon,klev), PAEROU2(klon,klev), PAEROU3(klon,klev), PAEROU4(klon,klev) 
-REAL(KIND=JPRB),INTENT(INOUT) :: PAEROU5(klon,klev), PAEROU6(klon,klev), PAEROU7(klon,klev), PAEROU8(klon,klev)
+REAL(KIND=JPRB),INTENT(INOUT) :: PAERODDF(KLON,YGFL%NACTAERO,8)
+REAL(KIND=JPRB),INTENT(INOUT) :: PAEROU1(KLON,KLEV), PAEROU2(KLON,KLEV), PAEROU3(KLON,KLEV), PAEROU4(KLON,KLEV) 
+REAL(KIND=JPRB),INTENT(INOUT) :: PAEROU5(KLON,KLEV), PAEROU6(KLON,KLEV), PAEROU7(KLON,KLEV), PAEROU8(KLON,KLEV)
 
-REAL(KIND=JPRB) :: zxtm1(klon ,klev,nm7aer)
-REAL(KIND=JPRB) :: zxtte(klon ,klev,nm7aer)
-REAL(KIND=JPRB) :: zxtp1(klon ,klev,nm7aer), ztotmss(klon ,nm7aer)
-REAL(KIND=JPRB) :: zfaerng(klon,klev+1,nm7aer)
+REAL(KIND=JPRB) :: ZXTM1(KLON ,KLEV,NM7AER)
+REAL(KIND=JPRB) :: ZXTTE(KLON ,KLEV,NM7AER)
+REAL(KIND=JPRB) :: ZXTP1(KLON ,KLEV,NM7AER), ZTOTMSS(KLON ,NM7AER)
+REAL(KIND=JPRB) :: ZFAERNG(KLON,KLEV+1,NM7AER)
 
   ! Streams and stream elements:
 
@@ -127,49 +120,49 @@ REAL(KIND=JPRB) :: zfaerng(klon,klev+1,nm7aer)
 !REAL(KIND=JPRB),        POINTER :: rwet_p(:,:,:)
 !REAL(KIND=JPRB),        POINTER :: densaer_p(:,:,:)
 
-REAL(KIND=JPRB) :: zrdry(klon,klev,nmod)
-REAL(KIND=JPRB) :: zrwet(klon,klev,nmod)
-REAL(KIND=JPRB) :: zdensaer(klon,klev,nmod)
+REAL(KIND=JPRB) :: ZRDRY(KLON,KLEV,NMOD)
+REAL(KIND=JPRB) :: ZRWET(KLON,KLEV,NMOD)
+REAL(KIND=JPRB) :: ZDENSAER(KLON,KLEV,NMOD)
 
   ! Local variables:
 
-INTEGER(KIND=JPIM) :: jl,jk,jmod,ilevp1, ISHFTAER, IAEM7BEG, IAEM7END, ISTO1, ISTO2, ITRACM7
+INTEGER(KIND=JPIM) :: JL,JK,JMOD,ILEVP1, ISHFTAER, IAEM7BEG, IAEM7END, ISTO1, ISTO2, ITRACM7
 INTEGER(KIND=JPIM) :: JAER, JTAB
 
-REAL(KIND=JPRB) :: ztmst, zqtmst, zqp1, zqsp1, zqp1_amb
+REAL(KIND=JPRB) :: ZTMST, ZQTMST, ZQP1, ZQSP1, ZQP1_AMB
 
 !! REAL(KIND=JPRB) :: ZALFA, ZCOR, ZEW, ZFOEEW, ZFOEEWI, ZFOEEWL, ZQMAX, ZQS, ZTARG
 REAL(KIND=JPRB) :: ZALFA, ZCOR, ZFOEEW, ZFOEEWL, ZQMAX, ZQS, ZTARG
 
-REAL(KIND=JPRB) :: zfac,                       zqfac,                   &
-  &                zfacm,                      zqfacm,                  &
-  &                zfacn,                      zqfacn,                  &
-  &                zrhofacm,                   zqrhofacm,               &
-  &                zrhofacn,                   zqrhofacn,               & 
-  &                zrhofac,                    zqrhofac,                &
-  &                zeps,                       zaclc
+REAL(KIND=JPRB) :: ZFAC,                       ZQFAC,                   &
+  &                ZFACM,                      ZQFACM,                  &
+  &                ZFACN,                      ZQFACN,                  &
+  &                ZRHOFACM,                   ZQRHOFACM,               &
+  &                ZRHOFACN,                   ZQRHOFACN,               & 
+  &                ZRHOFAC,                    ZQRHOFAC,                &
+  &                ZEPS,                       ZACLC
 
-REAL(KIND=JPRB) :: zmass_pre(5),               zmass_post(5)
+REAL(KIND=JPRB) :: ZMASS_PRE(5),               ZMASS_POST(5)
 
 !!nodiag  REAL(KIND=JPRB) :: zgboxarea(klon )
 
-REAL(KIND=JPRB) :: zgso4(klon ,klev),          zgso2(klon ,klev),       &
-  &                ztp1(klon ,klev),           zrhoa(klon ,klev),       &
-  &                zrelhum(klon ,klev),        zdpg(klon ,klev),        &
-  &                zdz(klon ,klev)
+REAL(KIND=JPRB) :: ZGSO4(KLON ,KLEV),          ZGSO2(KLON ,KLEV),       &
+  &                ZTP1(KLON ,KLEV),           ZRHOA(KLON ,KLEV),       &
+  &                ZRELHUM(KLON ,KLEV),        ZDPG(KLON ,KLEV),        &
+  &                ZDZ(KLON ,KLEV)
 
-REAL(KIND=JPRB) :: zaerml(klon ,klev,naermod), zaernl(klon ,klev,nmod), &
-  &                zm6rp(klon ,klev,nmod),     zm6dry(klon ,klev,nsol), &
-  &                zrhop(klon ,klev,nmod),     zww(klon ,klev,nmod)
+REAL(KIND=JPRB) :: ZAERML(KLON ,KLEV,NAERMOD), ZAERNL(KLON ,KLEV,NMOD), &
+  &                ZM6RP(KLON ,KLEV,NMOD),     ZM6DRY(KLON ,KLEV,NSOL), &
+  &                ZRHOP(KLON ,KLEV,NMOD),     ZWW(KLON ,KLEV,NMOD)
 
-INTEGER(KIND=JPIM) :: IRH(klon ,klev), IRHH(klon), IRRH, IWAVL
-REAL(KIND=JPRB) :: ZOPDEPTH(klon ,8), ZOPTHICK(klon ,klev,8)
+INTEGER(KIND=JPIM) :: IRH(KLON ,KLEV), IRHH(KLON), IRRH, IWAVL
+REAL(KIND=JPRB) :: ZOPDEPTH(KLON ,8), ZOPTHICK(KLON ,KLEV,8)
 
 REAL(KIND=JPRB) :: ZALF_SU, ZALF_BC, ZALF_OM, ZALF_SS, ZALF_DD         
 
 
 !LOGICAL :: lmass_diag, loabort(5)=.FALSE.
-LOGICAL :: loabort(5)=.FALSE.
+LOGICAL :: LOABORT(5)=.FALSE.
 
 !!! #include "xt_borrow.intfb.h"
 #include "m7_negat.intfb.h"
@@ -184,6 +177,8 @@ LOGICAL :: loabort(5)=.FALSE.
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !--------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('M7_INTERFACE',0,ZHOOK_HANDLE)
+ASSOCIATE(NACTAERO=>YGFL%NACTAERO, NGHG=>YGFL%NGHG, NTRAC=>YGFL%NTRAC, &
+ & RRHTAB=>YREAERSNK%RRHTAB)
 
 
 
@@ -197,33 +192,30 @@ ENDDO
 DO JAER=1,NTRAC
   ISHFTAER=ISHFTAER+1
 ENDDO
-DO JAER=1,NGRG
-  ISHFTAER=ISHFTAER+1
-ENDDO
 IAEM7BEG=ISHFTAER+1
-IAEM7END=ISHFTAER+nm7aer
+IAEM7END=ISHFTAER+NM7AER
 
-ITRACM7=naermod+nmod
+ITRACM7=NAERMOD+NMOD
 
-ZXTM1(KIDIA:KFDIA, 1:KLEV, 1:nm7aer) = &
+ZXTM1(KIDIA:KFDIA, 1:KLEV, 1:NM7AER) = &
   &   PCEN (KIDIA:KFDIA, 1:KLEV, IAEM7BEG:IAEM7END)
-ZXTTE(KIDIA:KFDIA, 1:KLEV, 1:nm7aer) = &
+ZXTTE(KIDIA:KFDIA, 1:KLEV, 1:NM7AER) = &
   &   PTENC(KIDIA:KFDIA, 1:KLEV, IAEM7BEG:IAEM7END)
 
 
   !--- 0. Initialisations: -----------------------------------------------
 
-  zmass_pre  = 0._JPRB
-  zmass_post = 0._JPRB
+  ZMASS_PRE  = 0._JPRB
+  ZMASS_POST = 0._JPRB
 
   ZQMAX = 0.5_JPRB
 
-  ztmst  = PTSPHY
-  zqtmst = 1._JPRB/PTSPHY
+  ZTMST  = PTSPHY
+  ZQTMST = 1._JPRB/PTSPHY
 
-  zeps=1.E-10_JPRB
+  ZEPS=1.E-10_JPRB
 
-  ilevp1=klev+1
+  ILEVP1=KLEV+1
 
   !--- Mass conserving correction of negative tracer values:
 
@@ -231,49 +223,49 @@ ZXTTE(KIDIA:KFDIA, 1:KLEV, 1:nm7aer) = &
 !    &            papp1,  paphp1,                             &
 !    &            zxtm1,  zxtte                               )
 
-  CALL m7_negat & 
-    &( kidia , kfdia, klon  , klev, nm7aer, &
+  CALL M7_NEGAT & 
+    &( KIDIA , KFDIA, KLON  , KLEV, NM7AER, &
     &  PTSPHY, &
-    &  ZXTM1 , ZXTTE, paphp1, &
+    &  ZXTM1 , ZXTTE, PAPHP1, &
     &  ZFAERNG &
     &)
 
 ISTO1=1
 ISTO2=ITRACM7
-PAEROU7(kidia:kfdia,ISTO1:ISTO2)=ZFAERNG(kidia:kfdia,klev+1,1:ITRACM7)
+PAEROU7(KIDIA:KFDIA,ISTO1:ISTO2)=ZFAERNG(KIDIA:KFDIA,KLEV+1,1:ITRACM7)
 
   !--- 1. Calculate necessary parameters:---------------------------------
 
   !--- Factor to transform mass sulfur in kg into molecules per kg:
 
-  zfacm  = 6.022e+20_JPRB/32._JPRB
+  ZFACM  = 6.022E+20_JPRB/32._JPRB
 
   !--- Factor to transform kg into micro gram:
 
-  zfac   = 1.e09_JPRB
+  ZFAC   = 1.E09_JPRB
 
   !--- Factor to transform N/m**3 into N/cm**3:
 
-  zfacn  = 1.0e-06_JPRB
+  ZFACN  = 1.0E-06_JPRB
 
-  zqfac  = 1.0_JPRB/zfac
-  zqfacm = 1.0_JPRB/zfacm
-  zqfacn = 1.0_JPRB/zfacn
+  ZQFAC  = 1.0_JPRB/ZFAC
+  ZQFACM = 1.0_JPRB/ZFACM
+  ZQFACN = 1.0_JPRB/ZFACN
 
   !--- 2) Calculate ambient properties: ----------------------------------
 
-  DO jk=1,klev
-     DO  jl=kidia,kfdia
+  DO JK=1,KLEV
+     DO  JL=KIDIA,KFDIA
 
 !!        zqp1        =pqm1(jl,jk) +pqte(jl,jk) *ztmst
 !!        ztp1(jl,jk) =ptm1(jl,jk) +ptte(jl,jk) *ztmst
-        zqp1        =pqp1(jl,jk)
-        ztp1(jl,jk) =ptp1(jl,jk)
+        ZQP1        =PQP1(JL,JK)
+        ZTP1(JL,JK) =PTP1(JL,JK)
 
         !--- 2.1) Calculate air density:
         !         (currently neglects volume occupied by liquid and ice water => physc)
 
-        zrhoa(jl,jk)=papp1(jl,jk)/(ztp1(jl,jk)*rd*(1._JPRB+RVTMP2*zqp1))
+        ZRHOA(JL,JK)=PAPP1(JL,JK)/(ZTP1(JL,JK)*RD*(1._JPRB+RVTMP2*ZQP1))
 
         !--- 2.2) New calculation of the relative humidity:
         !         Only with respect to water.
@@ -285,7 +277,7 @@ PAEROU7(kidia:kfdia,ISTO1:ISTO2)=ZFAERNG(kidia:kfdia,klev+1,1:ITRACM7)
 !        zqsp1       = MIN(zqsp1,0.5_JPRB)
 !        zqsp1       = zqsp1/(1._JPRB-RVTMP2*zqsp1)
 
-        ZTARG=ztp1(jl,jk)
+        ZTARG=ZTP1(JL,JK)
         ZALFA = FOEALFA(ZTARG)
 
         ZFOEEWL = R2ES*EXP(R3LES*(ZTARG-RTT)/(ZTARG-R4LES))
@@ -298,25 +290,25 @@ PAEROU7(kidia:kfdia,ISTO1:ISTO2)=ZFAERNG(kidia:kfdia,klev+1,1:ITRACM7)
           ZQS=ZQMAX
         ENDIF
         ZCOR = 1.0_JPRB/(1.0_JPRB-RVTMP2*ZQS)
-        zqsp1= ZQS*ZCOR
+        ZQSP1= ZQS*ZCOR
 
-        zaclc=MIN(paclc(jl,jk),1.0_JPRB-zeps)
+        ZACLC=MIN(PACLC(JL,JK),1.0_JPRB-ZEPS)
 
-        zqp1_amb=MAX( 0.0_JPRB , (zqp1-zqsp1*zaclc)/(1._JPRB-zaclc) )
+        ZQP1_AMB=MAX( 0.0_JPRB , (ZQP1-ZQSP1*ZACLC)/(1._JPRB-ZACLC) )
 
-        zrelhum(jl,jk)=zqp1_amb/zqsp1
+        ZRELHUM(JL,JK)=ZQP1_AMB/ZQSP1
 !-- replaced from original M7
 !       zrelhum(jl,jk)=zqp1 / zqsp1
 
-        zrelhum(jl,jk)=MAX(0.0_JPRB,MIN(zrelhum(jl,jk),1.0_JPRB))
+        ZRELHUM(JL,JK)=MAX(0.0_JPRB,MIN(ZRELHUM(JL,JK),1.0_JPRB))
 
         !--- Air mass auxiliary variable:
 
-        zdpg(jl,jk)=(paphp1(jl,jk+1)-paphp1(jl,jk))/rg
+        ZDPG(JL,JK)=(PAPHP1(JL,JK+1)-PAPHP1(JL,JK))/RG
 
         !--- Layer thickness zdz=dp/(rho*rg) [m]:
 
-        zdz(jl,jk)=zdpg(jl,jk)/zrhoa(jl,jk)
+        ZDZ(JL,JK)=ZDPG(JL,JK)/ZRHOA(JL,JK)
 
      ENDDO
 !ham_ps:changed position to suppress loop-fusion on NEC-SX6
@@ -334,75 +326,75 @@ PAEROU7(kidia:kfdia,ISTO1:ISTO2)=ZFAERNG(kidia:kfdia,klev+1,1:ITRACM7)
   !
   !--- 3.1 Gases:
 
-  DO jk=1,klev
-     DO jl=kidia,kfdia
+  DO JK=1,KLEV
+     DO JL=KIDIA,KFDIA
 
         !--- Calculate auxiliary factors:
 
-        zrhofac =zrhoa(jl,jk)*zfac
-        zrhofacm=zrhoa(jl,jk)*zfacm
-        zrhofacn=zrhoa(jl,jk)*zfacn
+        ZRHOFAC =ZRHOA(JL,JK)*ZFAC
+        ZRHOFACM=ZRHOA(JL,JK)*ZFACM
+        ZRHOFACN=ZRHOA(JL,JK)*ZFACN
 
         !--- 3.1 Gases:
 
-        zgso2(jl,jk)=zrhofacm*(zxtm1(jl,jk,idt_so2)+zxtte(jl,jk,idt_so2)*ztmst)
-        zgso4(jl,jk)=zrhofacm*(zxtm1(jl,jk,idt_so4)+zxtte(jl,jk,idt_so4)*ztmst)
+        ZGSO2(JL,JK)=ZRHOFACM*(ZXTM1(JL,JK,IDT_SO2)+ZXTTE(JL,JK,IDT_SO2)*ZTMST)
+        ZGSO4(JL,JK)=ZRHOFACM*(ZXTM1(JL,JK,IDT_SO4)+ZXTTE(JL,JK,IDT_SO4)*ZTMST)
 
         !--- 3.2 Particle mass:
 
         !--- 3.2.1) Sulfate mass:
 
-        zaerml(jl,jk,iso4ns)=zrhofacm*(zxtm1(jl,jk,idt_ms4ns)+zxtte(jl,jk,idt_ms4ns)*ztmst)
-        zaerml(jl,jk,iso4ks)=zrhofacm*(zxtm1(jl,jk,idt_ms4ks)+zxtte(jl,jk,idt_ms4ks)*ztmst)
-        zaerml(jl,jk,iso4as)=zrhofacm*(zxtm1(jl,jk,idt_ms4as)+zxtte(jl,jk,idt_ms4as)*ztmst)
-        zaerml(jl,jk,iso4cs)=zrhofacm*(zxtm1(jl,jk,idt_ms4cs)+zxtte(jl,jk,idt_ms4cs)*ztmst)
+        ZAERML(JL,JK,ISO4NS)=ZRHOFACM*(ZXTM1(JL,JK,IDT_MS4NS)+ZXTTE(JL,JK,IDT_MS4NS)*ZTMST)
+        ZAERML(JL,JK,ISO4KS)=ZRHOFACM*(ZXTM1(JL,JK,IDT_MS4KS)+ZXTTE(JL,JK,IDT_MS4KS)*ZTMST)
+        ZAERML(JL,JK,ISO4AS)=ZRHOFACM*(ZXTM1(JL,JK,IDT_MS4AS)+ZXTTE(JL,JK,IDT_MS4AS)*ZTMST)
+        ZAERML(JL,JK,ISO4CS)=ZRHOFACM*(ZXTM1(JL,JK,IDT_MS4CS)+ZXTTE(JL,JK,IDT_MS4CS)*ZTMST)
         
         !--- 3.2.2) Black Carbon:
 
-        zaerml(jl,jk,ibcks)=zrhofac*(zxtm1(jl,jk,idt_mbcks)+zxtte(jl,jk,idt_mbcks)*ztmst)
-        zaerml(jl,jk,ibcas)=zrhofac*(zxtm1(jl,jk,idt_mbcas)+zxtte(jl,jk,idt_mbcas)*ztmst)
-        zaerml(jl,jk,ibccs)=zrhofac*(zxtm1(jl,jk,idt_mbccs)+zxtte(jl,jk,idt_mbccs)*ztmst)
-        zaerml(jl,jk,ibcki)=zrhofac*(zxtm1(jl,jk,idt_mbcki)+zxtte(jl,jk,idt_mbcki)*ztmst)
+        ZAERML(JL,JK,IBCKS)=ZRHOFAC*(ZXTM1(JL,JK,IDT_MBCKS)+ZXTTE(JL,JK,IDT_MBCKS)*ZTMST)
+        ZAERML(JL,JK,IBCAS)=ZRHOFAC*(ZXTM1(JL,JK,IDT_MBCAS)+ZXTTE(JL,JK,IDT_MBCAS)*ZTMST)
+        ZAERML(JL,JK,IBCCS)=ZRHOFAC*(ZXTM1(JL,JK,IDT_MBCCS)+ZXTTE(JL,JK,IDT_MBCCS)*ZTMST)
+        ZAERML(JL,JK,IBCKI)=ZRHOFAC*(ZXTM1(JL,JK,IDT_MBCKI)+ZXTTE(JL,JK,IDT_MBCKI)*ZTMST)
 
         !--- 3.2.3) Organic Carbon:
 
-        zaerml(jl,jk,iocks)=zrhofac*(zxtm1(jl,jk,idt_mocks)+zxtte(jl,jk,idt_mocks)*ztmst)
-        zaerml(jl,jk,iocas)=zrhofac*(zxtm1(jl,jk,idt_mocas)+zxtte(jl,jk,idt_mocas)*ztmst)
-        zaerml(jl,jk,ioccs)=zrhofac*(zxtm1(jl,jk,idt_moccs)+zxtte(jl,jk,idt_moccs)*ztmst)
-        zaerml(jl,jk,iocki)=zrhofac*(zxtm1(jl,jk,idt_mocki)+zxtte(jl,jk,idt_mocki)*ztmst)
+        ZAERML(JL,JK,IOCKS)=ZRHOFAC*(ZXTM1(JL,JK,IDT_MOCKS)+ZXTTE(JL,JK,IDT_MOCKS)*ZTMST)
+        ZAERML(JL,JK,IOCAS)=ZRHOFAC*(ZXTM1(JL,JK,IDT_MOCAS)+ZXTTE(JL,JK,IDT_MOCAS)*ZTMST)
+        ZAERML(JL,JK,IOCCS)=ZRHOFAC*(ZXTM1(JL,JK,IDT_MOCCS)+ZXTTE(JL,JK,IDT_MOCCS)*ZTMST)
+        ZAERML(JL,JK,IOCKI)=ZRHOFAC*(ZXTM1(JL,JK,IDT_MOCKI)+ZXTTE(JL,JK,IDT_MOCKI)*ZTMST)
 
         !--- 3.2.4) Sea Salt:
 
-        zaerml(jl,jk,issas)=zrhofac*(zxtm1(jl,jk,idt_mssas)+zxtte(jl,jk,idt_mssas)*ztmst)
-        zaerml(jl,jk,isscs)=zrhofac*(zxtm1(jl,jk,idt_msscs)+zxtte(jl,jk,idt_msscs)*ztmst)
+        ZAERML(JL,JK,ISSAS)=ZRHOFAC*(ZXTM1(JL,JK,IDT_MSSAS)+ZXTTE(JL,JK,IDT_MSSAS)*ZTMST)
+        ZAERML(JL,JK,ISSCS)=ZRHOFAC*(ZXTM1(JL,JK,IDT_MSSCS)+ZXTTE(JL,JK,IDT_MSSCS)*ZTMST)
 
         !--- 3.2.5) Dust:
 
-        zaerml(jl,jk,iduas)=zrhofac*(zxtm1(jl,jk,idt_mduas)+zxtte(jl,jk,idt_mduas)*ztmst)
-        zaerml(jl,jk,iducs)=zrhofac*(zxtm1(jl,jk,idt_mducs)+zxtte(jl,jk,idt_mducs)*ztmst)
-        zaerml(jl,jk,iduai)=zrhofac*(zxtm1(jl,jk,idt_mduai)+zxtte(jl,jk,idt_mduai)*ztmst)
-        zaerml(jl,jk,iduci)=zrhofac*(zxtm1(jl,jk,idt_mduci)+zxtte(jl,jk,idt_mduci)*ztmst)
+        ZAERML(JL,JK,IDUAS)=ZRHOFAC*(ZXTM1(JL,JK,IDT_MDUAS)+ZXTTE(JL,JK,IDT_MDUAS)*ZTMST)
+        ZAERML(JL,JK,IDUCS)=ZRHOFAC*(ZXTM1(JL,JK,IDT_MDUCS)+ZXTTE(JL,JK,IDT_MDUCS)*ZTMST)
+        ZAERML(JL,JK,IDUAI)=ZRHOFAC*(ZXTM1(JL,JK,IDT_MDUAI)+ZXTTE(JL,JK,IDT_MDUAI)*ZTMST)
+        ZAERML(JL,JK,IDUCI)=ZRHOFAC*(ZXTM1(JL,JK,IDT_MDUCI)+ZXTTE(JL,JK,IDT_MDUCI)*ZTMST)
 
         !--- 3.3) Particle numbers:
 
-        zaernl(jl,jk,inucs)=zrhofacn*(zxtm1(jl,jk,idt_nns)+zxtte(jl,jk,idt_nns)*ztmst)
-        zaernl(jl,jk,iaits)=zrhofacn*(zxtm1(jl,jk,idt_nks)+zxtte(jl,jk,idt_nks)*ztmst)
-        zaernl(jl,jk,iaccs)=zrhofacn*(zxtm1(jl,jk,idt_nas)+zxtte(jl,jk,idt_nas)*ztmst)
-        zaernl(jl,jk,icoas)=zrhofacn*(zxtm1(jl,jk,idt_ncs)+zxtte(jl,jk,idt_ncs)*ztmst)
-        zaernl(jl,jk,iaiti)=zrhofacn*(zxtm1(jl,jk,idt_nki)+zxtte(jl,jk,idt_nki)*ztmst)
-        zaernl(jl,jk,iacci)=zrhofacn*(zxtm1(jl,jk,idt_nai)+zxtte(jl,jk,idt_nai)*ztmst)
-        zaernl(jl,jk,icoai)=zrhofacn*(zxtm1(jl,jk,idt_nci)+zxtte(jl,jk,idt_nci)*ztmst)
+        ZAERNL(JL,JK,INUCS)=ZRHOFACN*(ZXTM1(JL,JK,IDT_NNS)+ZXTTE(JL,JK,IDT_NNS)*ZTMST)
+        ZAERNL(JL,JK,IAITS)=ZRHOFACN*(ZXTM1(JL,JK,IDT_NKS)+ZXTTE(JL,JK,IDT_NKS)*ZTMST)
+        ZAERNL(JL,JK,IACCS)=ZRHOFACN*(ZXTM1(JL,JK,IDT_NAS)+ZXTTE(JL,JK,IDT_NAS)*ZTMST)
+        ZAERNL(JL,JK,ICOAS)=ZRHOFACN*(ZXTM1(JL,JK,IDT_NCS)+ZXTTE(JL,JK,IDT_NCS)*ZTMST)
+        ZAERNL(JL,JK,IAITI)=ZRHOFACN*(ZXTM1(JL,JK,IDT_NKI)+ZXTTE(JL,JK,IDT_NKI)*ZTMST)
+        ZAERNL(JL,JK,IACCI)=ZRHOFACN*(ZXTM1(JL,JK,IDT_NAI)+ZXTTE(JL,JK,IDT_NAI)*ZTMST)
+        ZAERNL(JL,JK,ICOAI)=ZRHOFACN*(ZXTM1(JL,JK,IDT_NCI)+ZXTTE(JL,JK,IDT_NCI)*ZTMST)
 
      ENDDO
   ENDDO
 
   !--- Discard potential remaining negative values:
 
-  zgso2(kidia:kfdia,:)=MAX(zgso2(kidia:kfdia,:),0._JPRB)
-  zgso4(kidia:kfdia,:)=MAX(zgso4(kidia:kfdia,:),0._JPRB)
+  ZGSO2(KIDIA:KFDIA,:)=MAX(ZGSO2(KIDIA:KFDIA,:),0._JPRB)
+  ZGSO4(KIDIA:KFDIA,:)=MAX(ZGSO4(KIDIA:KFDIA,:),0._JPRB)
 
-  zaerml(kidia:kfdia,:,:)=MAX(zaerml(kidia:kfdia,:,:),0._JPRB)
-  zaernl(kidia:kfdia,:,:)=MAX(zaernl(kidia:kfdia,:,:),0._JPRB)
+  ZAERML(KIDIA:KFDIA,:,:)=MAX(ZAERML(KIDIA:KFDIA,:,:),0._JPRB)
+  ZAERNL(KIDIA:KFDIA,:,:)=MAX(ZAERNL(KIDIA:KFDIA,:,:),0._JPRB)
 
   !--- Sum total mass of all compounds for mass diagnostics:
         
@@ -411,71 +403,71 @@ PAEROU7(kidia:kfdia,ISTO1:ISTO2)=ZFAERNG(kidia:kfdia,klev+1,1:ITRACM7)
 
   !--- 4) Call of m7: -----------------------------------------------------
 
-  CALL m7(kidia, kfdia,   klon,   klev,   &  ! ECMWF indices
-    &     papp1, zrelhum, ztp1,   zdz,    &  !   "   thermodynamics
-    &     zgso4, zgso2,   zaerml, zaernl, &  !  M7   tracers
-    &     zm6rp, zm6dry,  zrhop,  zww      ) !   "   aerosol properties 
+  CALL M7(KIDIA, KFDIA,   KLON,   KLEV,   &  ! ECMWF indices
+    &     PAPP1, ZRELHUM, ZTP1,   ZDZ,    &  !   "   thermodynamics
+    &     ZGSO4, ZGSO2,   ZAERML, ZAERNL, &  !  M7   tracers
+    &     ZM6RP, ZM6DRY,  ZRHOP,  ZWW      ) !   "   aerosol properties 
 
   !--- 5) Reconvert masses and numbers into mixing ratios, other ----------
   !       quantities to SI units and calculate the tendencies (xtte):
   !
 
-  DO jk=1,klev
-     DO jl=kidia,kfdia
+  DO JK=1,KLEV
+     DO JL=KIDIA,KFDIA
 
-        zqrhofac=zqfac/zrhoa(jl,jk)
-        zqrhofacm=zqfacm/zrhoa(jl,jk)
-        zqrhofacn=zqfacn/zrhoa(jl,jk)
+        ZQRHOFAC=ZQFAC/ZRHOA(JL,JK)
+        ZQRHOFACM=ZQFACM/ZRHOA(JL,JK)
+        ZQRHOFACN=ZQFACN/ZRHOA(JL,JK)
 
         !--- 5.1 Gases:
 
-        zxtte(jl,jk,idt_so2)=(zgso2(jl,jk)*zqrhofacm-zxtm1(jl,jk,idt_so2))*zqtmst
-        zxtte(jl,jk,idt_so4)=(zgso4(jl,jk)*zqrhofacm-zxtm1(jl,jk,idt_so4))*zqtmst
+        ZXTTE(JL,JK,IDT_SO2)=(ZGSO2(JL,JK)*ZQRHOFACM-ZXTM1(JL,JK,IDT_SO2))*ZQTMST
+        ZXTTE(JL,JK,IDT_SO4)=(ZGSO4(JL,JK)*ZQRHOFACM-ZXTM1(JL,JK,IDT_SO4))*ZQTMST
 
         !--- 5.2) Particle mass:
         
         !--- 5.2.1) Sulfate mass:
         
-        zxtte(jl,jk,idt_ms4ns)=(zaerml(jl,jk,iso4ns)*zqrhofacm-zxtm1(jl,jk,idt_ms4ns))*zqtmst
-        zxtte(jl,jk,idt_ms4ks)=(zaerml(jl,jk,iso4ks)*zqrhofacm-zxtm1(jl,jk,idt_ms4ks))*zqtmst
-        zxtte(jl,jk,idt_ms4as)=(zaerml(jl,jk,iso4as)*zqrhofacm-zxtm1(jl,jk,idt_ms4as))*zqtmst
-        zxtte(jl,jk,idt_ms4cs)=(zaerml(jl,jk,iso4cs)*zqrhofacm-zxtm1(jl,jk,idt_ms4cs))*zqtmst
+        ZXTTE(JL,JK,IDT_MS4NS)=(ZAERML(JL,JK,ISO4NS)*ZQRHOFACM-ZXTM1(JL,JK,IDT_MS4NS))*ZQTMST
+        ZXTTE(JL,JK,IDT_MS4KS)=(ZAERML(JL,JK,ISO4KS)*ZQRHOFACM-ZXTM1(JL,JK,IDT_MS4KS))*ZQTMST
+        ZXTTE(JL,JK,IDT_MS4AS)=(ZAERML(JL,JK,ISO4AS)*ZQRHOFACM-ZXTM1(JL,JK,IDT_MS4AS))*ZQTMST
+        ZXTTE(JL,JK,IDT_MS4CS)=(ZAERML(JL,JK,ISO4CS)*ZQRHOFACM-ZXTM1(JL,JK,IDT_MS4CS))*ZQTMST
 
         !--- 5.2.2) Black Carbon:
 
-        zxtte(jl,jk,idt_mbcks)=(zaerml(jl,jk,ibcks)*zqrhofac-zxtm1(jl,jk,idt_mbcks))*zqtmst
-        zxtte(jl,jk,idt_mbcas)=(zaerml(jl,jk,ibcas)*zqrhofac-zxtm1(jl,jk,idt_mbcas))*zqtmst
-        zxtte(jl,jk,idt_mbccs)=(zaerml(jl,jk,ibccs)*zqrhofac-zxtm1(jl,jk,idt_mbccs))*zqtmst
-        zxtte(jl,jk,idt_mbcki)=(zaerml(jl,jk,ibcki)*zqrhofac-zxtm1(jl,jk,idt_mbcki))*zqtmst
+        ZXTTE(JL,JK,IDT_MBCKS)=(ZAERML(JL,JK,IBCKS)*ZQRHOFAC-ZXTM1(JL,JK,IDT_MBCKS))*ZQTMST
+        ZXTTE(JL,JK,IDT_MBCAS)=(ZAERML(JL,JK,IBCAS)*ZQRHOFAC-ZXTM1(JL,JK,IDT_MBCAS))*ZQTMST
+        ZXTTE(JL,JK,IDT_MBCCS)=(ZAERML(JL,JK,IBCCS)*ZQRHOFAC-ZXTM1(JL,JK,IDT_MBCCS))*ZQTMST
+        ZXTTE(JL,JK,IDT_MBCKI)=(ZAERML(JL,JK,IBCKI)*ZQRHOFAC-ZXTM1(JL,JK,IDT_MBCKI))*ZQTMST
 
         !--- 5.2.3) Organic Carbon:
 
-        zxtte(jl,jk,idt_mocks)=(zaerml(jl,jk,iocks)*zqrhofac-zxtm1(jl,jk,idt_mocks))*zqtmst
-        zxtte(jl,jk,idt_mocas)=(zaerml(jl,jk,iocas)*zqrhofac-zxtm1(jl,jk,idt_mocas))*zqtmst
-        zxtte(jl,jk,idt_moccs)=(zaerml(jl,jk,ioccs)*zqrhofac-zxtm1(jl,jk,idt_moccs))*zqtmst
-        zxtte(jl,jk,idt_mocki)=(zaerml(jl,jk,iocki)*zqrhofac-zxtm1(jl,jk,idt_mocki))*zqtmst
+        ZXTTE(JL,JK,IDT_MOCKS)=(ZAERML(JL,JK,IOCKS)*ZQRHOFAC-ZXTM1(JL,JK,IDT_MOCKS))*ZQTMST
+        ZXTTE(JL,JK,IDT_MOCAS)=(ZAERML(JL,JK,IOCAS)*ZQRHOFAC-ZXTM1(JL,JK,IDT_MOCAS))*ZQTMST
+        ZXTTE(JL,JK,IDT_MOCCS)=(ZAERML(JL,JK,IOCCS)*ZQRHOFAC-ZXTM1(JL,JK,IDT_MOCCS))*ZQTMST
+        ZXTTE(JL,JK,IDT_MOCKI)=(ZAERML(JL,JK,IOCKI)*ZQRHOFAC-ZXTM1(JL,JK,IDT_MOCKI))*ZQTMST
 
         !--- 5.2.4) Sea Salt:
 
-        zxtte(jl,jk,idt_mssas)=(zaerml(jl,jk,issas)*zqrhofac-zxtm1(jl,jk,idt_mssas))*zqtmst
-        zxtte(jl,jk,idt_msscs)=(zaerml(jl,jk,isscs)*zqrhofac-zxtm1(jl,jk,idt_msscs))*zqtmst
+        ZXTTE(JL,JK,IDT_MSSAS)=(ZAERML(JL,JK,ISSAS)*ZQRHOFAC-ZXTM1(JL,JK,IDT_MSSAS))*ZQTMST
+        ZXTTE(JL,JK,IDT_MSSCS)=(ZAERML(JL,JK,ISSCS)*ZQRHOFAC-ZXTM1(JL,JK,IDT_MSSCS))*ZQTMST
 
         !--- 5.2.5) Dust:
 
-        zxtte(jl,jk,idt_mduas)=(zaerml(jl,jk,iduas)*zqrhofac-zxtm1(jl,jk,idt_mduas))*zqtmst
-        zxtte(jl,jk,idt_mducs)=(zaerml(jl,jk,iducs)*zqrhofac-zxtm1(jl,jk,idt_mducs))*zqtmst
-        zxtte(jl,jk,idt_mduai)=(zaerml(jl,jk,iduai)*zqrhofac-zxtm1(jl,jk,idt_mduai))*zqtmst
-        zxtte(jl,jk,idt_mduci)=(zaerml(jl,jk,iduci)*zqrhofac-zxtm1(jl,jk,idt_mduci))*zqtmst
+        ZXTTE(JL,JK,IDT_MDUAS)=(ZAERML(JL,JK,IDUAS)*ZQRHOFAC-ZXTM1(JL,JK,IDT_MDUAS))*ZQTMST
+        ZXTTE(JL,JK,IDT_MDUCS)=(ZAERML(JL,JK,IDUCS)*ZQRHOFAC-ZXTM1(JL,JK,IDT_MDUCS))*ZQTMST
+        ZXTTE(JL,JK,IDT_MDUAI)=(ZAERML(JL,JK,IDUAI)*ZQRHOFAC-ZXTM1(JL,JK,IDT_MDUAI))*ZQTMST
+        ZXTTE(JL,JK,IDT_MDUCI)=(ZAERML(JL,JK,IDUCI)*ZQRHOFAC-ZXTM1(JL,JK,IDT_MDUCI))*ZQTMST
 
         !--- 5.3 Particle numbers:
 
-        zxtte(jl,jk,idt_nns)=(zaernl(jl,jk,inucs)*zqrhofacn-zxtm1(jl,jk,idt_nns))*zqtmst
-        zxtte(jl,jk,idt_nks)=(zaernl(jl,jk,iaits)*zqrhofacn-zxtm1(jl,jk,idt_nks))*zqtmst
-        zxtte(jl,jk,idt_nas)=(zaernl(jl,jk,iaccs)*zqrhofacn-zxtm1(jl,jk,idt_nas))*zqtmst
-        zxtte(jl,jk,idt_ncs)=(zaernl(jl,jk,icoas)*zqrhofacn-zxtm1(jl,jk,idt_ncs))*zqtmst
-        zxtte(jl,jk,idt_nki)=(zaernl(jl,jk,iaiti)*zqrhofacn-zxtm1(jl,jk,idt_nki))*zqtmst
-        zxtte(jl,jk,idt_nai)=(zaernl(jl,jk,iacci)*zqrhofacn-zxtm1(jl,jk,idt_nai))*zqtmst
-        zxtte(jl,jk,idt_nci)=(zaernl(jl,jk,icoai)*zqrhofacn-zxtm1(jl,jk,idt_nci))*zqtmst
+        ZXTTE(JL,JK,IDT_NNS)=(ZAERNL(JL,JK,INUCS)*ZQRHOFACN-ZXTM1(JL,JK,IDT_NNS))*ZQTMST
+        ZXTTE(JL,JK,IDT_NKS)=(ZAERNL(JL,JK,IAITS)*ZQRHOFACN-ZXTM1(JL,JK,IDT_NKS))*ZQTMST
+        ZXTTE(JL,JK,IDT_NAS)=(ZAERNL(JL,JK,IACCS)*ZQRHOFACN-ZXTM1(JL,JK,IDT_NAS))*ZQTMST
+        ZXTTE(JL,JK,IDT_NCS)=(ZAERNL(JL,JK,ICOAS)*ZQRHOFACN-ZXTM1(JL,JK,IDT_NCS))*ZQTMST
+        ZXTTE(JL,JK,IDT_NKI)=(ZAERNL(JL,JK,IAITI)*ZQRHOFACN-ZXTM1(JL,JK,IDT_NKI))*ZQTMST
+        ZXTTE(JL,JK,IDT_NAI)=(ZAERNL(JL,JK,IACCI)*ZQRHOFACN-ZXTM1(JL,JK,IDT_NAI))*ZQTMST
+        ZXTTE(JL,JK,IDT_NCI)=(ZAERNL(JL,JK,ICOAI)*ZQRHOFACN-ZXTM1(JL,JK,IDT_NCI))*ZQTMST
 
      ENDDO
   ENDDO
@@ -507,31 +499,31 @@ PAEROU7(kidia:kfdia,ISTO1:ISTO2)=ZFAERNG(kidia:kfdia,klev+1,1:ITRACM7)
 !  ENDDO
 
 
-  DO jmod=1, nmod 
+  DO JMOD=1, NMOD 
      !--- Mean mode density from [g/cm3] to [kg/m3]:
      
-     zdensaer(kidia:kfdia,:,jmod)=zrhop(kidia:kfdia,:,jmod)*1.E3_JPRB
+     ZDENSAER(KIDIA:KFDIA,:,JMOD)=ZRHOP(KIDIA:KFDIA,:,JMOD)*1.E3_JPRB
 
      !--- Ambient Count Median Radius from [cm] to [m]:
 
-     zrwet(kidia:kfdia,:,jmod)=zm6rp(kidia:kfdia,:,jmod)/100._JPRB
+     ZRWET(KIDIA:KFDIA,:,JMOD)=ZM6RP(KIDIA:KFDIA,:,JMOD)/100._JPRB
 
      !--- Dry Count Median Radius from [cm] to [m]:
 
-     IF (nmod <=nsol) THEN 
-        zrdry(kidia:kfdia,:,jmod)=zm6dry(kidia:kfdia,:,jmod)/100._JPRB
+     IF (NMOD <=NSOL) THEN 
+        ZRDRY(KIDIA:KFDIA,:,JMOD)=ZM6DRY(KIDIA:KFDIA,:,JMOD)/100._JPRB
      ELSE
-        zrdry(kidia:kfdia,:,jmod)=zm6rp(kidia:kfdia,:,jmod)/100._JPRB
+        ZRDRY(KIDIA:KFDIA,:,JMOD)=ZM6RP(KIDIA:KFDIA,:,JMOD)/100._JPRB
      ENDIF
 
   ENDDO
 
   !--- Store diagnostic aerosol properties in pseudo-tracers:
 
-  zxtm1(kidia:kfdia,:,idt_mwans)=zww(kidia:kfdia,:,1)/zrhoa(kidia:kfdia,:)
-  zxtm1(kidia:kfdia,:,idt_mwaks)=zww(kidia:kfdia,:,2)/zrhoa(kidia:kfdia,:)
-  zxtm1(kidia:kfdia,:,idt_mwaas)=zww(kidia:kfdia,:,3)/zrhoa(kidia:kfdia,:)
-  zxtm1(kidia:kfdia,:,idt_mwacs)=zww(kidia:kfdia,:,4)/zrhoa(kidia:kfdia,:)
+  ZXTM1(KIDIA:KFDIA,:,IDT_MWANS)=ZWW(KIDIA:KFDIA,:,1)/ZRHOA(KIDIA:KFDIA,:)
+  ZXTM1(KIDIA:KFDIA,:,IDT_MWAKS)=ZWW(KIDIA:KFDIA,:,2)/ZRHOA(KIDIA:KFDIA,:)
+  ZXTM1(KIDIA:KFDIA,:,IDT_MWAAS)=ZWW(KIDIA:KFDIA,:,3)/ZRHOA(KIDIA:KFDIA,:)
+  ZXTM1(KIDIA:KFDIA,:,IDT_MWACS)=ZWW(KIDIA:KFDIA,:,4)/ZRHOA(KIDIA:KFDIA,:)
 
 
 !-------------------------------------------------------------------------------
@@ -539,26 +531,26 @@ PAEROU7(kidia:kfdia,ISTO1:ISTO2)=ZFAERNG(kidia:kfdia,klev+1,1:ITRACM7)
 !*      7.   APPLY SEDIMENTATION
 !            -------------------
 
-  CALL m7_aero_prop &
+  CALL M7_AERO_PROP &
     &( KIDIA   , KFDIA , KLON, KLEV, & ! ECMWF indices
-    &  zxtm1   , zxtte ,             & !   "   tracers
-    &  zdensaer, zrwet ,             & !
+    &  ZXTM1   , ZXTTE ,             & !   "   tracers
+    &  ZDENSAER, ZRWET ,             & !
     &  PTSPHY                        &
     &)
 
-  CALL m7_sedimentation &
+  CALL M7_SEDIMENTATION &
     &( KIDIA   , KFDIA , KLON, KLEV, & ! ECMWF indices
-    &  zxtm1   , zxtte ,             & !   "   tracers
-    &  ptp1    ,                     & !   "   temperature
-    &  pqp1    ,                     & !   "   humidity
-    &  papp1   , paphp1,             & !   "   pressure (full/half levels)
-    &  zrhoa   , zdensaer, zrwet,    & !
+    &  ZXTM1   , ZXTTE ,             & !   "   tracers
+    &  PTP1    ,                     & !   "   temperature
+    &  PQP1    ,                     & !   "   humidity
+    &  PAPP1   , PAPHP1,             & !   "   pressure (full/half levels)
+    &  ZRHOA   , ZDENSAER, ZRWET,    & !
     &  PTSPHY  , PAERODDF            &
     &)
 
 ISTO1=30+1
 ISTO2=30+ITRACM7
-PAEROU7(kidia:kfdia,ISTO1:ISTO2)=PAERODDF(kidia:kfdia,1:ITRACM7,3)
+PAEROU7(KIDIA:KFDIA,ISTO1:ISTO2)=PAERODDF(KIDIA:KFDIA,1:ITRACM7,3)
 
 !-------------------------------------------------------------------------------
 
@@ -577,14 +569,14 @@ PAEROU7(kidia:kfdia,ISTO1:ISTO2)=PAERODDF(kidia:kfdia,1:ITRACM7,3)
 !*      9.   PUT BACK THE M7 INFORMATION IN THE RELEVANT GFL FIELDS
 !            ------------------------------------------------------
 
-PCEN (KIDIA:KFDIA, 1:KLEV, IAEM7BEG:IAEM7END) = ZXTM1(KIDIA:KFDIA, 1:KLEV, 1:nm7aer)
-PTENC(KIDIA:KFDIA, 1:KLEV, IAEM7BEG:IAEM7END) = ZXTTE(KIDIA:KFDIA, 1:KLEV, 1:nm7aer)
+PCEN (KIDIA:KFDIA, 1:KLEV, IAEM7BEG:IAEM7END) = ZXTM1(KIDIA:KFDIA, 1:KLEV, 1:NM7AER)
+PTENC(KIDIA:KFDIA, 1:KLEV, IAEM7BEG:IAEM7END) = ZXTTE(KIDIA:KFDIA, 1:KLEV, 1:NM7AER)
 
 
 
   !--- 7.1) Perform mass conservation check: 
 
-lmass_diag=.false.
+LMASS_DIAG=.FALSE.
 !  IF(lmass_diag) THEN
 !
 !     !--- Sum total mass of all compounds for mass diagnostics:
@@ -698,20 +690,20 @@ lmass_diag=.false.
 
 ! NB: diagnostics equivalent to what was done in the original M7's "xt_burden"
 
-ZTOTMSS(kidia:kfdia,1:nm7aer)=0._JPRB
-DO jaer=1, nm7AER
-  if (ctrac(jaer) /= 'NUM') then
+ZTOTMSS(KIDIA:KFDIA,1:NM7AER)=0._JPRB
+DO JAER=1, NM7AER
+  IF (CTRAC(JAER) /= 'NUM') THEN
     DO JK=1,KLEV
-      zxtp1(kidia:kfdia,jk,jaer) = zxtm1(kidia:kfdia,jk,jaer) + zxtte(kidia:kfdia,jk,jaer)*PTSPHY
-      ztotmss(kidia:kfdia,jaer)  = ztotmss(kidia:kfdia,jaer) + zxtp1(kidia:kfdia,jk,jaer)
+      ZXTP1(KIDIA:KFDIA,JK,JAER) = ZXTM1(KIDIA:KFDIA,JK,JAER) + ZXTTE(KIDIA:KFDIA,JK,JAER)*PTSPHY
+      ZTOTMSS(KIDIA:KFDIA,JAER)  = ZTOTMSS(KIDIA:KFDIA,JAER) + ZXTP1(KIDIA:KFDIA,JK,JAER)
     ENDDO
-  endif 
-  PAERODDF(kidia:kfdia,jaer,8) = ztotmss(kidia:kfdia,jaer)
+  ENDIF 
+  PAERODDF(KIDIA:KFDIA,JAER,8) = ZTOTMSS(KIDIA:KFDIA,JAER)
 ENDDO
 
 ISTO1=30+1
 ISTO2=30+ITRACM7
-PAEROU8(kidia:kfdia,ISTO1:ISTO2)=PAERODDF(kidia:kfdia,1:ITRACM7,8)
+PAEROU8(KIDIA:KFDIA,ISTO1:ISTO2)=PAERODDF(KIDIA:KFDIA,1:ITRACM7,8)
     
 !-------------------------------------------------------------------------------
 
@@ -727,7 +719,7 @@ PAEROU8(kidia:kfdia,ISTO1:ISTO2)=PAERODDF(kidia:kfdia,1:ITRACM7,8)
 DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
     DO JTAB=1,12
-      IF (zrelhum(JL,JK)*100._JPRB >= RRHTAB(JTAB)) THEN
+      IF (ZRELHUM(JL,JK)*100._JPRB >= RRHTAB(JTAB)) THEN
         IRH(JL,JK)=JTAB
       ENDIF
     ENDDO
@@ -747,49 +739,50 @@ DO JK=1,KLEV
     ZALF_SS = ALF_SS(IRRH, IWAVL, 1)
     ZALF_DD = ALF_DD( 1 ,IWAVL)
 !--
-    ZOPTHICK(JL,JK,1)= zdpg(JL,jk) * &
-      & (zxtp1(JL,jk,iso4ns) &
-      & +zxtp1(JL,jk,iso4ks) &
-      & +zxtp1(JL,jk,iso4as) &
-      & +zxtp1(JL,jk,iso4cs) ) * 1000._JPRB * ALF_SU(IRH(JL,JK),IWAVL)
+    ZOPTHICK(JL,JK,1)= ZDPG(JL,JK) * &
+      & (ZXTP1(JL,JK,ISO4NS) &
+      & +ZXTP1(JL,JK,ISO4KS) &
+      & +ZXTP1(JL,JK,ISO4AS) &
+      & +ZXTP1(JL,JK,ISO4CS) ) * 1000._JPRB * ALF_SU(IRH(JL,JK),IWAVL)
     ZOPDEPTH(JL,1) = ZOPDEPTH(JL,1)+ZOPTHICK(JL,JK,1)
-    ZOPTHICK(JL,JK,2)= zdpg(JL,jk) *  &
-      & (zxtp1(JL,jk,ibcks) &
-      & +zxtp1(JL,jk,ibcas) &
-      & +zxtp1(JL,jk,ibccs) ) * 1000._JPRB * ALF_BC(IWAVL)
+    ZOPTHICK(JL,JK,2)= ZDPG(JL,JK) *  &
+      & (ZXTP1(JL,JK,IBCKS) &
+      & +ZXTP1(JL,JK,IBCAS) &
+      & +ZXTP1(JL,JK,IBCCS) ) * 1000._JPRB * ALF_BC(IWAVL)
     ZOPDEPTH(JL,2) = ZOPDEPTH(JL,2)+ZOPTHICK(JL,JK,2)
-    ZOPTHICK(JL,JK,3)= zdpg(JL,jk) *  &
-      & (zxtp1(JL,jk,ibcki) ) * 1000._JPRB * ALF_BC(IWAVL)
+    ZOPTHICK(JL,JK,3)= ZDPG(JL,JK) *  &
+      & (ZXTP1(JL,JK,IBCKI) ) * 1000._JPRB * ALF_BC(IWAVL)
     ZOPDEPTH(JL,3) = ZOPDEPTH(JL,3)+ZOPTHICK(JL,JK,3)
-    ZOPTHICK(JL,JK,4)= zdpg(JL,jk) *  &
-      & (zxtp1(JL,jk,iocks) &
-      & +zxtp1(JL,jk,iocas) &
-      & +zxtp1(JL,jk,ioccs) ) * 1000._JPRB * ALF_OM(IRH(JL,JK),IWAVL)
+    ZOPTHICK(JL,JK,4)= ZDPG(JL,JK) *  &
+      & (ZXTP1(JL,JK,IOCKS) &
+      & +ZXTP1(JL,JK,IOCAS) &
+      & +ZXTP1(JL,JK,IOCCS) ) * 1000._JPRB * ALF_OM(IRH(JL,JK),IWAVL)
     ZOPDEPTH(JL,4) = ZOPDEPTH(JL,4)+ZOPTHICK(JL,JK,4)
-    ZOPTHICK(JL,JK,5)= zdpg(JL,jk) *  &
-      & (zxtp1(JL,jk,iocki) ) * 1000._JPRB * ALF_OM( 1 , IWAVL)
+    ZOPTHICK(JL,JK,5)= ZDPG(JL,JK) *  &
+      & (ZXTP1(JL,JK,IOCKI) ) * 1000._JPRB * ALF_OM( 1 , IWAVL)
     ZOPDEPTH(JL,5) = ZOPDEPTH(JL,5)+ZOPTHICK(JL,JK,5)
-    ZOPTHICK(JL,JK,6)= zdpg(JL,jk) *  &
-      & (zxtp1(JL,jk,issas) * 1000._JPRB * ALF_SS(IRH(JL,JK),IWAVL, 1) &
-      & +zxtp1(JL,jk,isscs) * 1000._JPRB * ALF_SS(IRH(JL,JK),IWAVL, 3))
+    ZOPTHICK(JL,JK,6)= ZDPG(JL,JK) *  &
+      & (ZXTP1(JL,JK,ISSAS) * 1000._JPRB * ALF_SS(IRH(JL,JK),IWAVL, 1) &
+      & +ZXTP1(JL,JK,ISSCS) * 1000._JPRB * ALF_SS(IRH(JL,JK),IWAVL, 3))
     ZOPDEPTH(JL,6) = ZOPDEPTH(JL,6)+ZOPTHICK(JL,JK,6)
-    ZOPTHICK(JL,JK,7)= zdpg(JL,jk) *  &
-      & (zxtp1(JL,jk,iduas) * 1000._JPRB * ALF_DD( 1 ,IWAVL) &
-      & +zxtp1(JL,jk,iducs) * 1000._JPRB * ALF_DD( 3 ,IWAVL))
+    ZOPTHICK(JL,JK,7)= ZDPG(JL,JK) *  &
+      & (ZXTP1(JL,JK,IDUAS) * 1000._JPRB * ALF_DD( 1 ,IWAVL) &
+      & +ZXTP1(JL,JK,IDUCS) * 1000._JPRB * ALF_DD( 3 ,IWAVL))
     ZOPDEPTH(JL,7) = ZOPDEPTH(JL,7)+ZOPTHICK(JL,JK,7)
-    ZOPTHICK(JL,JK,8)= zdpg(JL,jk) *  &
-      & (zxtp1(JL,jk,iduai) * 1000._JPRB * ALF_DD( 1 ,IWAVL) &
-      & +zxtp1(JL,jk,iduci) * 1000._JPRB * ALF_DD( 3 ,IWAVL))
+    ZOPTHICK(JL,JK,8)= ZDPG(JL,JK) *  &
+      & (ZXTP1(JL,JK,IDUAI) * 1000._JPRB * ALF_DD( 1 ,IWAVL) &
+      & +ZXTP1(JL,JK,IDUCI) * 1000._JPRB * ALF_DD( 3 ,IWAVL))
     ZOPDEPTH(JL,8) = ZOPDEPTH(JL,8)+ZOPTHICK(JL,JK,8)
   ENDDO
 ENDDO
 
 ISTO1=1
 ISTO2=8
-PAEROU8(kidia:kfdia,ISTO1:ISTO2)=ZOPDEPTH(KIDIA:KFDIA,1:8)
+PAEROU8(KIDIA:KFDIA,ISTO1:ISTO2)=ZOPDEPTH(KIDIA:KFDIA,1:8)
 
 
 
 !--------------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('M7_INTERFACE',1,ZHOOK_HANDLE)
-END SUBROUTINE m7_interface
+END SUBROUTINE M7_INTERFACE

@@ -33,10 +33,11 @@ SUBROUTINE rttov_make_radiance_inc( &
 !   Language:           Fortran 90.
 !   Software Standards: "European Standards for Writing and
 !     Documenting Exchangeable Fortran 90 Code".
-  USE parkind1, ONLY : jpim, jprb
+  USE parkind1, ONLY : jpim
   USE rttov_types, ONLY : rttov_coef, radiance_type, rttov_options
-!
-!
+!INTF_OFF
+  USE parkind1, ONLY : jprb
+!INTF_ON
   IMPLICIT NONE
   TYPE(rttov_coef   ), INTENT(IN)    :: coef
   TYPE(radiance_type), INTENT(INOUT) :: radiance_inc
@@ -46,15 +47,15 @@ SUBROUTINE rttov_make_radiance_inc( &
 !INTF_END
   INTEGER(KIND=jpim) :: ichan
 
-  IF (opts%switchrad) THEN
-    radiance_inc%bt = .1_jprb
-  ELSE
+  IF (opts%rt_all%switchrad) radiance_inc%bt = .1_jprb
 
-    DO ichan = 1, nchannels
+  DO ichan = 1, nchannels
+    IF (coef%ss_val_chn(channels(ichan)) < 2) THEN
       radiance_inc%total(ichan) = .1_jprb * dbdt(coef%ff_cwn(channels(ichan)), 280._jprb)
-    ENDDO
-
-  ENDIF
+    ELSE
+      radiance_inc%total(ichan) = .1_jprb
+    ENDIF
+  ENDDO
 
 CONTAINS
   REAL(KIND=jprb) FUNCTION dbdt(nu, t)

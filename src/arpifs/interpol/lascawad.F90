@@ -8,11 +8,11 @@ SUBROUTINE LASCAWAD(YDSL,KPROMB,KST,KPROF,KFLEV,&
  & LDSLHD,LDSLHDQUAD,LDSLHD_OLD,&
  & P4JP,PIS2,PLSDEPI,PLATI,&
  & PIPI,PSLD,PSLDW,&
- & PLON,PLAT,PLEV,PKAPPA,&
- & PLON5,PLAT5,PLEV5,PKAPPA5,&
+ & PLON,PLAT,PLEV,PKAPPA,PKAPPAT,&
+ & PLON5,PLAT5,PLEV5,PKAPPA5,PKAPPAT5,&
  & PVETAF,KVAUT,&
  & PVCUICO,PVSLD,PVSLDW,KRLEVX,PVRLEVX,&
- & PDLAT,PCLA,PCLASLD,PDLO,PCLO,PCLOSLD,PDVER,PVINTW,PVINTWSLD )  
+ & PDLAT,PCLA,PCLASLD,PCLASLT,PDLO,PCLO,PCLOSLD,PCLOSLT,PDVER,PVINTW,PVINTWSLD,PVINTWSLT)  
 
 !**** *LASCAWAD - Externalisable interpolator:   (adjoint version)
 !                 Storage of Coordinates And Weights.
@@ -54,28 +54,36 @@ SUBROUTINE LASCAWAD(YDSL,KPROMB,KST,KPROF,KFLEV,&
 !          PLSDEPI - (Number of points by latitude) / (2 * PI) .
 !          PLATI   - latitude on the computational sphere.
 !          PIPI    - coefficients for the bicubic interpolations.
-!          PSLD    - auxiliary quantity for SLHD interpolation in latitude
-!          PSLDW   - weights for SLHD Laplacian smoother in latitude
+!          PSLD    - auxiliary quantity for SLHD interpolation in latitude.
+!          PSLDW   - weights for SLHD Laplacian smoother in latitude.
 ! ------------------ input variables (output in TL) ----------------
-!          PDLAT     - distance for horizontal linear interpolations in latitude.
-!          PCLA      - weights for horizontal cubic interpolations in latitude.
-!          PCLASLD   - weights for horizontal cubic interpolations in latitude, SLHD case
+!          PDLAT     - distance for horizontal linear interpolations
+!                      in latitude.
+!          PCLA      - weights for horizontal cubic interpolations
+!                      in latitude.
+!          PCLASLD   - weights for horizontal cubic interpolations
+!                      in latitude, SLHD case
+!          PCLASLT   - weights for horizontal cubic interpolations
+!                      in latitude, SLHD case on T
 !          PDLO      - distances for horizontal linear interpolations
 !                      in longitude (latitude rows 0, 1, 2, 3)
 !          PCLO      - weights for horizontal cubic interpolations in
 !                      longitude (latitude rows 1, 2)
 !          PCLOSLD   - weights for horizontal cubic interpolations in
 !                      longitude, SLHD case (latitude rows 1, 2)
+!          PCLOSLT   - weights for horizontal cubic interpolations in
+!                      longitude, SLHD case (latitude rows 1, 2) on T
 !          PDVER     - distance for vertical linear interpolation
 !          PVINTW    - vertical cubic interpolation weights
 !          PVINTWSLD - vertical cubic interpolation weights, SLHD case
+!          PVINTWSLT - vertical cubic interpolation weights, SLHD case on T
 ! ---------------------- trajectory variables ------------------------
 !          PLON5   - Interpolation point longitude on the work sphere.
 !          PLAT5   - Interpolation point latitude on the work sphere.
 !          PLEV5   - vertical coordinate of the interpolation point.
-!          PKAPPA5 - kappa function ("coefficient of SLHD") based on the
+!          PKAPPA(T)5 - kappa function ("coefficient of SLHD") based on the
 !                    rescaled horizontal deformation of the flow evaluated
-!                    at instant "t" for the final point F
+!                    at instant "t" for the final point F for momentum and heat
 ! --------------------------------------------------------------------
 !          PVETAF  - Values of ETA at full levels
 !          KVAUT   - Help table for vertical box search: gives the number
@@ -94,6 +102,7 @@ SUBROUTINE LASCAWAD(YDSL,KPROMB,KST,KPROF,KFLEV,&
 !          PKAPPA  - kappa function ("coefficient of SLHD") based on the
 !                    rescaled horizontal deformation of the flow evaluated
 !                    at instant "t" for the final point F
+!          PKAPPAT - kappa function for heat (scalar) variables
 
 !        Implicit arguments :
 !        --------------------
@@ -126,15 +135,17 @@ SUBROUTINE LASCAWAD(YDSL,KPROMB,KST,KPROF,KFLEV,&
 !      K. Yessad + F. Vana (Feb 2009): split loops, rewrite in a shorter way.
 !      K. Yessad (Aug 2009): use RIPI, RSLD
 !      G. Mozdzynski (May 2012): further cleaning
+!      K. Yessad (July 2014): Move some variables.
+!      F. Vana 13-feb-2014 SLHD weights for heat variables
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 
 ! arp/ifs dependencies to be solved later.
-USE YOMPLDSW , ONLY : LOPT_SCALAR
+USE YOMMP0 , ONLY : LOPT_SCALAR
 
-USE EINT_MOD , ONLY : SL_STRUCT,JPDUP
+USE EINT_MOD , ONLY : SL_STRUCT, JPDUP
 
 !     ------------------------------------------------------------------
 
@@ -156,17 +167,19 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: P4JP
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PIS2 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSDEPI(YDSL%NDGSAH:YDSL%NDGENH) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLATI(YDSL%NDGSAH:YDSL%NDGENH) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PIPI(YDSL%NDGSAH:YDSL%NDGENH,3)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PIPI(YDSL%NDGSAH:YDSL%NDGENH,3) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLD(YDSL%NDGSAH:YDSL%NDGENH,3) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLDW(3,3,YDSL%NDGSAH:YDSL%NDGENH)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLON(KPROMB,KFLEV)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLON(KPROMB,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLAT(KPROMB,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLEV(KPROMB,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PKAPPA(KPROMB,KFLEV)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PKAPPAT(KPROMB,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLON5(KPROMB,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAT5(KPROMB,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLEV5(KPROMB,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAPPA5(KPROMB,KFLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAPPAT5(KPROMB,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVETAF(0:KFLEV+1) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KVAUT(0:KRLEVX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCUICO(4,0:KFLEV-1) 
@@ -176,12 +189,15 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PVRLEVX
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDLAT(KPROMB,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLA(KPROMB,KFLEV,3)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLASLD(KPROMB,KFLEV,3)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLASLT(KPROMB,KFLEV,3)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDLO(KPROMB,KFLEV,0:3)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLO(KPROMB,KFLEV,3,2)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLOSLD(KPROMB,KFLEV,3,2)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLOSLT(KPROMB,KFLEV,3,2)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDVER(KPROMB,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTW(KPROMB,KFLEV,3)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTWSLD(KPROMB,KFLEV,3)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTWSLT(KPROMB,KFLEV,3)
 
 !     ------------------------------------------------------------------
 
@@ -388,21 +404,26 @@ IF (KWIS == 103 .OR. KWIS == 104 .OR. KWIS == 105) THEN
 
   ! * AD of calculation of PVINTW and PVINTWSLD:
   CALL LASCAW_VINTW_AD(KPROMB,KFLEV,1,KST,KPROF,LLT_SLHD,IILEV,&
-   & PLEV,PDVER,PKAPPA,PVETAF,ZVCUICO_,ZVSLD_,ZVSLDW_,PLEV5,ZDVER5,PKAPPA5,&
-   & PVINTW,PVINTWSLD)
+   & PLEV,PDVER,PKAPPA,PKAPPAT,PVETAF,ZVCUICO_,ZVSLD_,ZVSLDW_,&
+   & PLEV5,ZDVER5,PKAPPA5,PKAPPAT5,&
+   & PVINTW,PVINTWSLD,PVINTWSLT)
 
-  ! * AD of calculation of PCLO and PCLOSLD:
+    ! * AD of calculation of PCLO and PCLOSLD:
   CALL LASCAW_CLO_AD(KFLEV,KPROMB,KST,KPROF,LLT_SLHD,&
-   & PDLO(:,:,2),PKAPPA,ZDLO5(:,:,2),PKAPPA5,&
-   & PCLO(:,:,:,2),PCLOSLD(:,:,:,2))
+   & PDLO(:,:,2),PKAPPA,PKAPPAT,&
+   & ZDLO5(:,:,2),PKAPPA5,PKAPPAT5,&
+   & PCLO(:,:,:,2),PCLOSLD(:,:,:,2),PCLOSLT(:,:,:,2))
   CALL LASCAW_CLO_AD(KFLEV,KPROMB,KST,KPROF,LLT_SLHD,&
-   & PDLO(:,:,1),PKAPPA,ZDLO5(:,:,1),PKAPPA5,&
-   & PCLO(:,:,:,1),PCLOSLD(:,:,:,1))
+   & PDLO(:,:,1),PKAPPA,PKAPPAT,&
+   & ZDLO5(:,:,1),PKAPPA5,PKAPPAT5,&
+   & PCLO(:,:,:,1),PCLOSLD(:,:,:,1),PCLOSLT(:,:,:,1))
 
   ! * AD of calculation of PCLA and PCLASLD:
   CALL LASCAW_CLA_AD(YDSL,KFLEV,KPROMB,KST,KPROF,LLT_SLHD,&
-   & IILA,ZZWH,PDLAT,PKAPPA,ZSLD1_,ZSLD2_,ZSLD3_,ZSLDW_,ZZWH5,ZDLAT5,PKAPPA5,&
-   & PCLA,PCLASLD)
+   & IILA,ZZWH,PDLAT,PKAPPA,PKAPPAT,ZSLD1_,ZSLD2_,ZSLD3_,ZSLDW_,&
+   & ZZWH5,ZDLAT5,PKAPPA5,PKAPPAT5,&
+   & PCLA,PCLASLD,PCLASLT)
+    
 
   DO JLEV=1,KFLEV
     ! * AD of calculation of linear weights: increments.
@@ -524,16 +545,19 @@ IF (KWIS == 203) THEN
 
   ! * AD of calculation of PCLO and PCLOSLD:
   CALL LASCAW_CLO_AD(KFLEV,KPROMB,KST,KPROF,LLT_SLHD,&
-   & PDLO(:,:,2),PKAPPA,ZDLO5(:,:,2),PKAPPA5,&
-   & PCLO(:,:,:,2),PCLOSLD(:,:,:,2))
+   & PDLO(:,:,2),PKAPPA,PKAPPAT,&
+   & ZDLO5(:,:,2),PKAPPA5,PKAPPAT5,&
+   & PCLO(:,:,:,2),PCLOSLD(:,:,:,2),PCLOSLT(:,:,:,2))
   CALL LASCAW_CLO_AD(KFLEV,KPROMB,KST,KPROF,LLT_SLHD,&
-   & PDLO(:,:,1),PKAPPA,ZDLO5(:,:,1),PKAPPA5,&
-   & PCLO(:,:,:,1),PCLOSLD(:,:,:,1))
+   & PDLO(:,:,1),PKAPPA,PKAPPAT,&
+   & ZDLO5(:,:,1),PKAPPA5,PKAPPAT5,&
+   & PCLO(:,:,:,1),PCLOSLD(:,:,:,1),PCLOSLT(:,:,:,1))
 
   ! * AD of calculation of PCLA and PCLASLD:
   CALL LASCAW_CLA_AD(YDSL,KFLEV,KPROMB,KST,KPROF,LLT_SLHD,&
-   & IILA,ZZWH,PDLAT,PKAPPA,ZSLD1_,ZSLD2_,ZSLD3_,ZSLDW_,ZZWH5,ZDLAT5,PKAPPA5,&
-   & PCLA,PCLASLD)
+   & IILA,ZZWH,PDLAT,PKAPPA,PKAPPAT,ZSLD1_,ZSLD2_,ZSLD3_,ZSLDW_,&
+   & ZZWH5,ZDLAT5,PKAPPA5,PKAPPAT5,&
+   & PCLA,PCLASLD,PCLASLT)
 
   DO JLEV=1,KFLEV
     ! * AD of calculation of linear weights: increments.

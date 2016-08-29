@@ -91,8 +91,7 @@ USE YOMEMIS  , ONLY : ATLAS_GRIDDEF
 !INTF_OFF
 USE YOMHOOK  , ONLY : LHOOK,  DR_HOOK
 USE YOMANCS  , ONLY : RMDI
-USE YOMCT0   , ONLY : NPROC
-USE YOMMP0   , ONLY : MYPROC
+USE YOMMP0   , ONLY : MYPROC, NPROC
 
 ! ----------------------------------------------------------------------------
 

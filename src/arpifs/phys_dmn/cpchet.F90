@@ -17,17 +17,6 @@ SUBROUTINE CPCHET(KPROMA, KSTART, KPROF, KFLEV, KTSNO,&
  & PTENDQI, PTENDQL, PTENDQR, PTENDQS,&
  & PGEMU  , PGELAM , PHI    , PHIF )
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB 
-USE YOMCHET   ,ONLY : GCHET ,GCHETN
-USE YOMCST    ,ONLY : RG
-USE YOMCT0    ,ONLY : CNMEXP
-USE YOMDYN    ,ONLY : TSTEP
-USE YOMLUN    ,ONLY : NULOUT
-USE YOMPHY    ,ONLY : NDPSFI
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-IMPLICIT NONE
-
 !**** *CPCHET
 
 !     Purpose.
@@ -81,14 +70,26 @@ IMPLICIT NONE
 
 !   Modifications
 !   -------------
-
 !   2006-01-25 : F.Bouyssel : Introduction of PFPEVPL, PFPEVPN
 !   2006-06-01 : B. Sass : Modified call to CPTEND
 !   2009-08    : A. Alias Modified call to CPTEND (Humidity Mesopheric flux added)
 !   2011-06: M. Jerczynski - some cleaning to meet norms
-!----------------------------------------------------------------
+!   K. Yessad (July 2014): Move some variables.
+!    -------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB 
+USE YOMCHET   ,ONLY : GCHET ,GCHETN
+USE YOMCST    ,ONLY : RG
+USE YOMCT0    ,ONLY : CNMEXP
+USE YOMRIP   , ONLY : YRRIP
+USE YOMLUN    ,ONLY : NULOUT
+USE YOMPHY    ,ONLY : YRPHY
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+!    -------------------------------------------------------------------
+
+IMPLICIT NONE
   
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
@@ -161,7 +162,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGELAM (KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PHI    (KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PHIF   (KPROMA,KFLEV) 
 
-!  LOCAL VARIABLES
+!    -------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: J, JLEV, JROF, JVAR, JCLASS, JWIDTH, JIND
 INTEGER(KIND=JPIM), DIMENSION(GCHET%NWIDTH+1) :: JQDIST
 INTEGER(KIND=JPIM), DIMENSION(KPROMA*KFLEV)   :: JJROF
@@ -224,9 +226,15 @@ REAL(KIND=JPRB), DIMENSION(KPROMA*KFLEV,6) :: ZREEL
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
   
+!    -------------------------------------------------------------------
+
 #include "cptend.intfb.h"
 
+!    -------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('CPCHET',0,ZHOOK_HANDLE)
+ASSOCIATE(TSTEP=>YRRIP%TSTEP, &
+ & NDPSFI=>YRPHY%NDPSFI)
 
 !    -------------------------------------------------------------------
 
@@ -400,7 +408,7 @@ ZABSTD(:,:,:) = ABS(ZTEND(:,:,:))
 !              --------------------------------------
 
 JWIDTH   = GCHET%NWIDTH
-ZEPS     = 1.0E-20_JPRB
+ZEPS     = 1.0E-30_JPRB
 ZPREC    = LOG(GCHETN%APREC)
 ZSTCL(:) = LOG(GCHETN%STARTCLASS(:))
 
@@ -477,6 +485,7 @@ IF ((GCHETN%LCOORD).OR.(GCHETN%LPROFV)) THEN
   ENDDO
 ENDIF
 
+!    -------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('CPCHET',1,ZHOOK_HANDLE)
-
 END SUBROUTINE CPCHET

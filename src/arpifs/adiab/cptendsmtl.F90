@@ -179,10 +179,10 @@ SUBROUTINE CPTENDSMTL( KPROMA, KSTART, KPROF, KFLEV,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMSIMPHL, ONLY : LPROCLDTL
+USE YOMSIMPHL, ONLY : YRSIMPHL
 USE YOMCST   , ONLY : RG       ,RCPD     ,RCPV     ,RCW      ,&
  & RCS      ,RLVZER   ,RLSZER  
-USE YOMPHY   , ONLY : NDPSFI
+USE YOMPHY   , ONLY : YRPHY
 
 !------------------------------------------------------------------------
 
@@ -306,6 +306,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CPTENDSMTL',0,ZHOOK_HANDLE)
+ASSOCIATE(LPROCLDTL=>YRSIMPHL%LPROCLDTL, &
+ & NDPSFI=>YRPHY%NDPSFI)
 !------------------------------------------------------------------------
 
 !     ---------------------------------------------------
@@ -844,6 +846,7 @@ IF ( NDPSFI == 1 ) THEN
 ENDIF
 
 !------------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('CPTENDSMTL',1,ZHOOK_HANDLE)
 END SUBROUTINE CPTENDSMTL
 

@@ -4,7 +4,10 @@
 #
 # This script (inspired on the quality feeback agent from firefox)
 # is intended to be run after completion of the test suite.
-# It should:
+# It must be run inside the Test/ directory of the L2bP source code tree
+# after performing the test stage.
+#
+# This script should:
 #
 # 1) check if there are any fails
 # 2) if there are failing tests, collect the needed outputfiles
@@ -63,7 +66,16 @@
 # 11-Jan-2012 J. de Kloe  updated expected number of tests to 284
 # 20-Mar-2012 J. de Kloe  number of tests to 286 and a small bugfix
 # 22-Mar-2012 J. de Kloe  number of tests to 299
-# 23-Aug-2012 M. Rennie  number of tests to 298, removed lexer test
+# 23-Aug-2012 M. Rennie   number of tests to 298, removed lexer test
+# 25-Mar-2013 J. de Kloe  number of tests to 301
+# 25-Feb-2014 J. de Kloe  number of tests to 305
+# 04-Mar-2014 J. de Kloe  number of tests to 304, remove unbuff test
+# 14-Mar-2014 J. de Kloe  add logfiles from BUFR_install stage
+# 14-Mar-2014 J. de Kloe  retrieve ulimit settings
+# 02-Apr-2014 J. de Kloe  updated expected number of tests to 306
+# 15-Apr-2014 J. de Kloe  updated expected number of tests to 309
+# 23-Jun-2014 J. de Kloe  updated expected number of tests to 312
+# 10-Jun-2015 J. de Kloe  updated expected number of tests to 320
 #
 #  #]
 #  #[ imported modules
@@ -79,7 +91,7 @@ if (not os.path.exists(Destination)):
 from retrieve_compiler_versions import *
 #  #]
 #  #[ settings
-expected_nr_of_testresults = 298
+expected_nr_of_testresults = 320
 contact_info = "kloedej@knmi.nl, or Michael.Rennie@ecmwf.int"
 Tmpfiles     = "../Scripts/TmpFiles"
 TestDirName  = "Test"
@@ -232,13 +244,21 @@ if (problems_found):
     cmd = 'cat /proc/cpuinfo > '+os.path.join(Tmpfiles,'cpuinfo2')
     os.system(cmd)
     #  #]
-    #  #[ collect settings files:
+    #  #[ cat ulimit settings to a text file
+    # assume the default shell used by os.system is bash
+    cmd = 'ulimit -a > '+os.path.join(Tmpfiles,'ulimit_settings')
+    os.system(cmd)
+    #  #]
+    #  #[ collect settings and log files:
     FilesToCollect = ["../Systemsettings",
                       "../Makeoptions",
                       "../build_L2BP.log",
                       "../build_L2BP.testlog",
+                      "../BUFR_install/BUFR_BUILD_LOG.txt",
+                      "../BUFR_install/BUFR_BUILD_ERRORLOG.txt",
                       "/proc/cpuinfo",
                       os.path.join(Tmpfiles,'cpuinfo2'),
+                      os.path.join(Tmpfiles,'ulimit_settings'),
                       ] # note: cpuinfo is present on linux only 
                       
     for file in FilesToCollect:

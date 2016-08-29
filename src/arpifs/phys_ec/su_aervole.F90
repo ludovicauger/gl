@@ -4,6 +4,13 @@ SUBROUTINE SU_AERVOLE &
 
 !** TEST: ERUPTION DATA FOR ISLANDIC VOLCANO In 2010/04-05
 
+!   Original:
+!   ---------
+!    ???
+
+!   Modifications:
+!   --------------
+!      K. Yessad (July 2014): Move some variables.
 !-------------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -12,16 +19,19 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCST    ,ONLY : RDAY
 USE YOMCT3    ,ONLY : NSTEP
 USE YOMLUN    ,ONLY : NULOUT
-USE YOMRIP    ,ONLY : NINDAT, NSSSSS, RHGMT, RSTATI
+USE YOMRIP0   ,ONLY : NINDAT, NSSSSS
+USE YOMRIP    ,ONLY : YRRIP
 
 USE YOE_AERVOLE,ONLY : NVDATES, RVEMHGHT, RVEMMAS, JVEMTIM, RVMASSEM, RVMASSVI, RVHGHTEM
-USE YOEAERVOL ,ONLY : NVOLHOMO, NINTERPT
+USE YOEAERVOL ,ONLY : YREAERVOL
+
+!-------------------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN) :: KINDAT, KMINUT
 
-
+!-------------------------------------------------------------------------------
 
 !*       LOCAL VARIABLES
 !        ---------------
@@ -41,11 +51,16 @@ LOGICAL,SAVE :: LLFIRSTCALL = .TRUE.
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     --------------------------------------------------------------------------
+
 #include "updcal.intfb.h"
 #include "fcttim.func.h"
+
 !     --------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SU_AERVOLE',0,ZHOOK_HANDLE)
-
+ASSOCIATE(NINTERPT=>YREAERVOL%NINTERPT, NVOLHOMO=>YREAERVOL%NVOLHOMO, &
+ & RHGMT=>YRRIP%RHGMT, RSTATI=>YRRIP%RSTATI)
+!     --------------------------------------------------------------------------
 
 IF(LLFIRSTCALL) THEN
 
@@ -1057,5 +1072,6 @@ IF (NSTEP <= 12) THEN
 ENDIF
 
 !------------------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SU_AERVOLE',1,ZHOOK_HANDLE)
 END SUBROUTINE SU_AERVOLE

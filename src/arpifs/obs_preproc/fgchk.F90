@@ -39,7 +39,6 @@ SUBROUTINE FGCHK(KOBS,KBODY,KGRP)
 !     12-11-03 S. Healy    set the fg-error to ob error for GPSRO 
 !     23-12-04 N. Bormann  Introduce limb radiances; fg-err set to 2.5*obs-err ]
 !     30-Mar-05 A.Benedetti introduce aerosol optical depth    
-!     05-May-05 A. Dethof - Introduce GRG variables
 !     16-03-06 G. Desroziers: Specify constant sigmabs for only not yet assimilated channels
 !     22-08-06 S Healy Modify the fg error for GPSRO.  
 !     R. El Khatib & NEC 01-Aug-2006 Optimization (initialize a saved ZFGERR
@@ -50,7 +49,7 @@ SUBROUTINE FGCHK(KOBS,KBODY,KGRP)
 !     31-07-09 V. Guidard - bugfix on fg-err for IASI
 !     06-08-10 P. Lopez - BgQC for ground-based radar surface rain rates (ECMWF)
 !     23-09-11 R. Dragani - More strict FG check for O3 using a max FGdep of 30DU 
-!     14-01-13 A. Inness  - Introduce CHEM fields to replace GRG
+!     14-01-13 A. Inness  - Introduce CHEM fields
 !     05-02-13 P.Marguinaud - Move allocation of ZFGERR in fgchk_setup.F90
 !     -------------------------------------------------------------------------
 
@@ -66,13 +65,16 @@ USE YOMCOSJO , ONLY : RBGQC, RBGQC_RAD1C, NVAR_T, NVAR_Z, &
  & NVAR_PS, NVAR_DZ, NVAR_Q, NVAR_H, &
  & NVAR_RAD, NVAR_PWC ,NVAR_TO3, NVAR_APD, NVAR_RO, NVAR_AOD, NVAR_LRA, NVAR_CHEM, &
  & NVAR_GHG,NVAR_COD, NVAR_RAO, NVAR_RFA, NVAR_ODA, NVAR_RFL, NVAR_DOW,  NVAR_LRR, &
- & NVAR_HLS, NVAR_LBS, NHLSFGOPT, ZHLSFGOPT, NVAR_GRG,&
+ & NVAR_HLS, NVAR_LBS, NHLSFGOPT, ZHLSFGOPT, &
  & LHUBERBGQC, & 
- & RHUBERBGQC_SONDEGOOD, RHUBERBGQC_SONDEOK, RHUBERBGQC
+ & RHUBERBGQC_SONDEGOOD, RHUBERBGQC_SONDEOK, RHUBERBGQC, &
+ & FGERRGROWTH
 USE YOMDB
-USE YOM_YGFL , ONLY : JPCHEM_ASSIM,NCHEM_ASSIM,JPGRG
+USE YOM_YGFL , ONLY : YGFL, JPCHEM_ASSIM
 USE YOMCMBDY , ONLY : NCMAGFOC, NCMAGFBP
 USE YOMSCREE , ONLY : NDFLMX, NDFLMN, NFLLIM
+USE YOMMKODB , ONLY : NTBMAR, NTFMAR
+USE VARNO_MODULE, ONLY : VARNO
 USE YOMFGCHK, ONLY : ZFGERR
  
 !     -------------------------------------------------------------------------
@@ -86,25 +88,26 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KGRP
 !     -------------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: ICDTYP,ICMVNM,IFLAG,IOBTYP,IVAR,IVCO,ISENSOR,ICHAN,ICMFLG
-INTEGER(KIND=JPIM) :: JFLAG,JCHEM,IOBT,ICDT,IHULEV,ISONDETYPE,JGRG
+INTEGER(KIND=JPIM) :: JFLAG,JCHEM,IOBT,ICDT,IHULEV,ISONDETYPE
 
 REAL(KIND=JPRB) :: Z, ZDEP, ZFAC, ZFG, ZFGE, ZFOE, ZLEFT, &
- & ZPPP, ZRHSIDE, ZRIGHT 
+ & ZPPP, ZRHSIDE, ZRIGHT, ZLEFTTM, ZTIME, ZERRGROWTH
 
+INTEGER(KIND=JPIM) :: IOBDATE, IOBTIME
 REAL(KIND=JPRB) :: ZFOELIM
-
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     -------------------------------------------------------------------------
 
 #include "fcobs.func.h"
-
+#include "timdif.intfb.h"
 #include "cmoctmap.intfb.h"
 #include "openmp_obs.h"
 
 !     -------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('FGCHK',0,ZHOOK_HANDLE)
+ASSOCIATE(NCHEM_ASSIM=>YGFL%NCHEM_ASSIM)
 
 !     -------------------------------------------------------------------------
 !*
@@ -148,36 +151,32 @@ ZPPP = ROBODY(KBODY,MDBPPP)         ! VERTICAL COORDINATE / PRESSURE
 IF(ICDTYP == NGTHRB .AND. .NOT. LECMWF ) THEN
   IF(ZFGERR(ISENSOR,NINT(ZPPP)) /= RMDI) THEN
     ZFGE = ZFGERR(ISENSOR,NINT(ZPPP))
-    ROBODY(KBODY,MDBFGE) = ZFGE
   ENDIF
 ENDIF
 
 !           2.2.3   FOR OZONE set fg-error = 0.20*ZFG
-IF(ICMVNM == NVNUMB(68)) THEN
+IF(ICMVNM == VARNO%O3LAY) THEN
   ZFGE = 0.20_JPRB*ZFG            ! FIRST GUESS ERROR
-!!  ROBODY(KBODY,MDBFGE) = ZFGE
 ENDIF
 !           2.2.4   FOR reo3 PWC set fg-error = 0.50*ZFG
-IF(ICDTYP == NSTRESAT .AND. ICMVNM == NVNUMB(6)) THEN
+IF(ICDTYP == NSTRESAT .AND. ICMVNM == VARNO%PWC) THEN
   ZFGE = 0.50_JPRB*ZFG            ! FIRST GUESS ERROR 
-!!  ROBODY(KBODY,MDBFGE) = ZFGE
 ENDIF
 
 !           2.2.5   FOR GPSRO set fg-error = 2*obs-error
-IF(ICMVNM == NVNUMB(76) .AND. LECMWF) THEN
+IF(ICMVNM == VARNO%BEND_ANGLE .AND. LECMWF) THEN
   ZFGE = 2.0_JPRB*ZFOE            ! FIRST GUESS ERROR sbh
 ENDIF
 
 !           2.2.6   FOR limb radiances set fg-error = 2.0*obs-error
-IF(ICMVNM == NVNUMB(79)) THEN
+IF(ICMVNM == VARNO%LIMB_RADIANCE) THEN
   ZFGE = 2._JPRB*ZFOE            ! FIRST GUESS ERROR
 ENDIF
 
 !           2.2.7   FOR Radar reflectivities set fg-error = 3.0
 ! eric wattrelot temporary  for radar reflectivity
-IF(ICMVNM == NVNUMB(74)) THEN
+IF(ICMVNM == VARNO%REFL) THEN
    ZFGE = 3.0_JPRB               ! FIRST GUESS ERROR
-   ROBODY(KBODY,MDBFGE) = ZFGE
 ENDIF
 
 !           2.2.8   FOR CHEM variables set fg-error = 0.2*fgvalue
@@ -185,36 +184,27 @@ IF(NCHEM_ASSIM>0) THEN
   DO JCHEM=1,JPCHEM_ASSIM
     IF(ICMVNM == NVNUMB(79+JCHEM)) THEN
       ZFGE = 0.2_JPRB*ZFG            ! FIRST GUESS ERROR
-  !    IF(ICMVNM == NVNUMB(82)) ZFGE=0.10_JPRB*ZFG  !CO test
-      ROBODY(KBODY,MDBFGE) = ZFGE
+  !    IF(ICMVNM == VARNO%CHEM3) ZFGE=0.10_JPRB*ZFG  !CO test
     ENDIF
   ENDDO
 ENDIF
 
-DO JGRG=1,JPGRG
-  IF(ICMVNM == NVNUMB(79+JGRG)) THEN
-    ZFGE = 0.2_JPRB*ZFG            ! FIRST GUESS ERROR
-!    IF(ICMVNM == NVNUMB(82)) ZFGE=0.10_JPRB*ZFG  !CO test
-    ROBODY(KBODY,MDBFGE) = ZFGE
-  ENDIF
-ENDDO
 !           2.2.8   For reo3 GHG set fg-error = 0.50*ZFG
-IF(ICMVNM == NVNUMB(94)) THEN
+IF(ICMVNM == VARNO%GHG1) THEN
   ZFGE = 0.02_JPRB*ZFG            ! CO2 FIRST GUESS ERROR
 ENDIF
-IF(ICMVNM == NVNUMB(95)) THEN
+IF(ICMVNM == VARNO%GHG2) THEN
   ZFGE = 0.10_JPRB*ZFG            ! CH4 FIRST GUESS ERROR
 ENDIF
 
 !           2.2.9   For aerosol optical depth set fg-error = 0.20*ZFG
-IF(ICMVNM == NVNUMB(78)) THEN
+IF(ICMVNM == VARNO%AEROD) THEN
 !  ZFGE = 2._JPRB*ZFOE            ! FIRST GUESS ERROR
   ZFGE = 0.2_JPRB*ZFG             ! FIRST GUESS ERROR
-  ROBODY(KBODY,MDBFGE) = ZFGE
 ENDIF
 
 !           2.2.10   FOR HLoS, adjust obs error (ZFOE) via options
-IF(ICMVNM == NVNUMB(77)) THEN
+IF(ICMVNM == VARNO%LOS) THEN
 
   ZFOELIM = ZFOE                    ! Max limit on OBS ERROR 
 
@@ -241,15 +231,13 @@ ENDIF
 !*
 
 !           2.2.11  DOPPLER WIND
-IF(ICMVNM == NVNUMB(93)) THEN
+IF(ICMVNM == VARNO%DOPP) THEN
    ZFGE = 3.0_JPRB
-   ROBODY(KBODY,MDBFGE) = ZFGE
 ENDIF
 
 !           2.2.12   GROUND-BASED RADAR PRECIPITATION (ECMWF)
-IF(ICMVNM == NVNUMB(100)) THEN
+IF(ICMVNM == VARNO%LNPRC) THEN
    ZFGE = 0.18_JPRB          
-   ROBODY(KBODY,MDBFGE) = ZFGE
 ENDIF
 
 !*
@@ -258,10 +246,27 @@ ENDIF
 IF(ZDEP == RMDI .OR.ZFOE == RMDI .OR.ZFGE == RMDI) GOTO 4
 
 !           2.5   CHECK THAT DIAGNOSED SIGMAB IS NOT TOO SMALL COMPARED TO SIGMAO
-IF((ZFGE < (0.10_JPRB*ZFOE)).AND..NOT.LECMWF.AND.(ICMVNM /= NVNUMB(93))) THEN
+IF((ZFGE < (0.10_JPRB*ZFOE)).AND..NOT.LECMWF.AND.(ICMVNM /= VARNO%DOPP)) THEN
   ZFGE = 0.10_JPRB*ZFOE
-  ROBODY(KBODY,MDBFGE) = ZFGE
 ENDIF
+
+!           2.6   Inflate error with time
+
+IF (FGERRGROWTH > 0.0_JPRB) THEN
+  ZLEFTTM = REAL(NTBMAR,JPRB)
+
+  IOBDATE= ROBHDR(KOBS,MDBDAT)
+  IOBTIME= ROBHDR(KOBS,MDBETM)
+  CALL TIMDIF(IOBDATE,IOBTIME,ZTIME)
+
+  ZERRGROWTH = EXP( (ZTIME-ZLEFTTM) * FGERRGROWTH )
+
+  ZFGE = ZFGE * ZERRGROWTH
+ENDIF
+
+!           2.7   Put FGE back into ODB
+
+ROBODY(KBODY,MDBFGE) = ZFGE
 
 !*
 !     ------------------------------------------------------------------
@@ -285,148 +290,128 @@ ZFAC=1.0_JPRB
 FLAG_LOOP: DO JFLAG = 1, 3
 
 !              3.2.1   GEOPOTENTIAL
-  IF(ICMVNM == NVNUMB( 3)) THEN
+  IF(ICMVNM == VARNO%Z) THEN
     IVAR=NVAR_Z
 
 !              3.2.2   SURFACE PRESSURE
-  ELSEIF(ICMVNM == NVNUMB(47)) THEN
+  ELSEIF(ICMVNM == VARNO%PS) THEN
     IVAR=NVAR_PS
 
 !              3.2.3   THICKNESS
 !                      - MODIFY REJECTION LIMITS BY ZFAC
-  ELSEIF(ICMVNM == NVNUMB( 4)) THEN
+  ELSEIF(ICMVNM == VARNO%DZ) THEN
     IVAR=NVAR_DZ
 
 !              3.2.4   TEMPERATURE
-  ELSEIF(ICMVNM == NVNUMB( 8) .OR. ICMVNM == NVNUMB(10)) THEN
+  ELSEIF(ICMVNM == VARNO%T .OR. ICMVNM == VARNO%T2M) THEN
     IVAR=NVAR_T
 
 !              3.2.5   SPECIFIC HUMIDITY
-  ELSEIF(ICMVNM == NVNUMB(63)) THEN
+  ELSEIF(ICMVNM == VARNO%Q) THEN
     IVAR=NVAR_Q
 
 !              3.2.6   RELATIVE HUMIDITY
-  ELSEIF(ICMVNM == NVNUMB( 5) .OR. ICMVNM == NVNUMB( 7)) THEN
+  ELSEIF(ICMVNM == VARNO%RH .OR. ICMVNM == VARNO%RH2M) THEN
     IVAR=NVAR_H
 
 !              3.2.7   RADIANCE
-  ELSEIF(ICMVNM == NVNUMB(50)) THEN
+  ELSEIF(ICMVNM == VARNO%RAWBT) THEN
     IVAR=NVAR_RAD
 
 !              3.2.8   TOTAL COLUMN WATER VAPOUR/PWC
-  ELSEIF(ICMVNM == NVNUMB(6)) THEN
+  ELSEIF(ICMVNM == VARNO%PWC) THEN
     IVAR=NVAR_PWC
     
 !              3.2.9   TOTAL COLUMN OZONE
-  ELSEIF(ICMVNM == NVNUMB(68)) THEN
+  ELSEIF(ICMVNM == VARNO%O3LAY) THEN
     IVAR=NVAR_TO3
 ! Rossana: Modify ZFAC (initially =1) so that O3 obs that give 
 !          FG departures larger than 30DU are screened out!
     ZFAC = (0.000642_JPRB * 0.000642_JPRB)/(ZRIGHT*RBGQC(IVAR,IOBTYP,JFLAG))  ! about 30 DU
 
 !              3.2.10   GPS ATMOSPHERIC PATH DELAY
-  ELSEIF(ICMVNM == NVNUMB(75)) THEN
+  ELSEIF(ICMVNM == VARNO%APDSS) THEN
     IVAR=NVAR_APD
 
 !              3.2.11   GPS RO measurements
-  ELSEIF(ICMVNM == NVNUMB(76)) THEN
+  ELSEIF(ICMVNM == VARNO%BEND_ANGLE) THEN
     IVAR=NVAR_RO       
                      
 !              3.2.12   Limb radiances
-  ELSEIF(ICMVNM == NVNUMB(79)) THEN
+  ELSEIF(ICMVNM == VARNO%LIMB_RADIANCE) THEN
     IVAR=NVAR_LRA                            
 
 !              3.2.13   AEROSOL OPTICAL DEPTH AT 0.55 MICRONS
-  ELSEIF(ICMVNM == NVNUMB(78)) THEN
+  ELSEIF(ICMVNM == VARNO%AEROD) THEN
     IVAR=NVAR_AOD
     ZRIGHT = ZFOE*ZFOE + MINVAL( (/ZFGE*ZFGE,(0.2*Z)**2/) )
 
-!              3.2.14   GRG1: NO2
-  ELSEIF(ICMVNM == NVNUMB(80)) THEN
-    IF(NCHEM_ASSIM>0 ) THEN
-      IVAR=NVAR_CHEM(1)
-    ELSE
-      IVAR=NVAR_GRG(1)
-    ENDIF
+!              3.2.14   CHEM1: NO2
+  ELSEIF(ICMVNM == VARNO%CHEM1) THEN
+    IVAR=NVAR_CHEM(1)
 
-!              3.2.15   GRG2: SO2
-  ELSEIF(ICMVNM == NVNUMB(81)) THEN
-    IF(NCHEM_ASSIM>0 ) THEN
-      IVAR=NVAR_CHEM(2)
-    ELSE
-      IVAR=NVAR_GRG(2)
-    ENDIF
+!              3.2.15   CHEM2: SO2
+  ELSEIF(ICMVNM == VARNO%CHEM2) THEN
+    IVAR=NVAR_CHEM(2)
 
-!              3.2.16   GRG3: CO
-  ELSEIF(ICMVNM == NVNUMB(82)) THEN
-    IF(NCHEM_ASSIM>0 ) THEN
-      IVAR=NVAR_CHEM(3)
-    ELSE
-      IVAR=NVAR_GRG(3)
-    ENDIF
+!              3.2.16   CHEM3: CO
+  ELSEIF(ICMVNM == VARNO%CHEM3) THEN
+    IVAR=NVAR_CHEM(3)
 
-!              3.2.17   GRG4: CH2O/For
-  ELSEIF(ICMVNM == NVNUMB(83)) THEN
-    IF(NCHEM_ASSIM>0 ) THEN
-      IVAR=NVAR_CHEM(4)
-    ELSE
-      IVAR=NVAR_GRG(4)
-    ENDIF
+!              3.2.17   CHEM4: CH2O/For
+  ELSEIF(ICMVNM == VARNO%CHEM4) THEN
+    IVAR=NVAR_CHEM(4)
 
-!              3.2.18   GRG5: O3/GO3   
-  ELSEIF(ICMVNM == NVNUMB(84)) THEN
-    IF(NCHEM_ASSIM>0 ) THEN
-      IVAR=NVAR_CHEM(5)
-    ELSE
-      IVAR=NVAR_GRG(5)
-    ENDIF
+!              3.2.18   CHEM5: O3/GO3   
+  ELSEIF(ICMVNM == VARNO%CHEM5) THEN
+    IVAR=NVAR_CHEM(5)
 ! Rossana: Modify ZFAC (initially =1) so that O3 obs that give 
 !          FG departures larger than 30DU are screened out!
     ZFAC = (0.000642_JPRB * 0.000642_JPRB)/(ZRIGHT*RBGQC(IVAR,IOBTYP,JFLAG))  ! about 30 DU
 
 !              3.2.19  CLOUD OPTICAL DEPTH 
-  ELSEIF(ICMVNM == NVNUMB(85)) THEN
+  ELSEIF(ICMVNM == VARNO%COD) THEN
     IVAR=NVAR_COD
 
 !              3.2.20  RATIO OF FINE MODE TO TOTAL AEROSOL OPTICAL DEPTH AT 0.55 MICRONS
-  ELSEIF(ICMVNM == NVNUMB(86)) THEN
+  ELSEIF(ICMVNM == VARNO%RAO) THEN
     IVAR=NVAR_RAO
 
 !              3.2.21  AEROSOL OPTICAL DEPTH (MULTI-CHANNEL)
-  ELSEIF(ICMVNM == NVNUMB(87)) THEN
+  ELSEIF(ICMVNM == VARNO%OD) THEN
     IVAR=NVAR_ODA
 
 !              3.2.22  AEROSOL REFLECTANCE 
-  ELSEIF(ICMVNM == NVNUMB(88)) THEN
+  ELSEIF(ICMVNM == VARNO%RFLTNC) THEN
     IVAR=NVAR_RFA
 
 !              3.2.23   GHG1: CO2   
-  ELSEIF(ICMVNM == NVNUMB(94)) THEN
+  ELSEIF(ICMVNM == VARNO%GHG1) THEN
     IVAR=NVAR_GHG(1)
 
 !              3.2.24   GHG2: CH4   
-  ELSEIF(ICMVNM == NVNUMB(95)) THEN
+  ELSEIF(ICMVNM == VARNO%GHG2) THEN
     IVAR=NVAR_GHG(2)
 
 !              3.2.25  HLoS (LINE-OF-SIGHT) WIND COMPONENT
-  ELSEIF(ICMVNM == NVNUMB(77)) THEN
+  ELSEIF(ICMVNM == VARNO%LOS) THEN
     IVAR=NVAR_HLS
 
 !              3.2.26 REFLECTIVITY RADAR
-  ELSEIF(ICMVNM == NVNUMB(74)) THEN
+  ELSEIF(ICMVNM == VARNO%REFL) THEN
     IVAR=NVAR_RFL
 
 !              3.2.27 DOPPLER WIND
-  ELSEIF(ICMVNM == NVNUMB(93)) THEN
+  ELSEIF(ICMVNM == VARNO%DOPP) THEN
     IVAR=NVAR_DOW
     ZFAC = 400.0_JPRB/(ZRIGHT*RBGQC(IVAR,IOBTYP,JFLAG))  ! 20 m/s
 
 !              3.2.28 GROUND-BASED RADAR PRECIPITATION (LOG TRANSFORM, ECMWF)
-  ELSEIF(ICMVNM == NVNUMB(100)) THEN
+  ELSEIF(ICMVNM == VARNO%LNPRC) THEN
     IVAR=NVAR_LRR
 
 !              3.2.29 AEROSOL LIDAR BACKSCATTERING
-  ELSEIF(ICMVNM == NVNUMB(101)) THEN
+  ELSEIF(ICMVNM == VARNO%LIBKSC) THEN
     IVAR=NVAR_LBS
 
 
@@ -514,6 +499,7 @@ ENDIF
 
 !     -------------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('FGCHK',1,ZHOOK_HANDLE)
 
 #include "openmp_obs_undef.h"

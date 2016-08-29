@@ -39,15 +39,15 @@ SUBROUTINE SUOBSORT
 !     Modifications.
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT, NULERR
-USE YOMCT0   , ONLY : NPROC, LSCREEN, LCANARI  
+USE YOMCT0   , ONLY : LSCREEN, LCANARI  
 USE YOMOBS   , ONLY : LINCREM
-USE YOMMP0   , ONLY : MYPROC
-USE YOMMP    , ONLY : N_REGIONS_NS, N_REGIONS_EW
+USE YOMMP0   , ONLY : NPROC, MYPROC, N_REGIONS_NS, N_REGIONS_EW
 
 IMPLICIT NONE
 
@@ -88,11 +88,11 @@ IOUT = NULOUT
 !     Pass consistent defaults to OBSORT and bail out
 !     from subsequent problems in SUCMA under SETUP_OBSORT
 
-CALL setparam_obsort(NULOUT,'INCREMENTAL_RUN', LINCREM, IRET)
-CALL setparam_obsort(NULOUT,'CANARI_RUN', LCANARI, IRET)
+CALL SETPARAM_OBSORT(NULOUT,'INCREMENTAL_RUN', LINCREM, IRET)
+CALL SETPARAM_OBSORT(NULOUT,'CANARI_RUN', LCANARI, IRET)
 
-CALL setparam_obsort(NULOUT,'VNPROCA', IPROC, IRET)
-CALL setparam_obsort(NULOUT,'VNPROCB',     1, IRET)
+CALL SETPARAM_OBSORT(NULOUT,'VNPROCA', IPROC, IRET)
+CALL SETPARAM_OBSORT(NULOUT,'VNPROCB',     1, IRET)
 
 !           1.2   SETUP OBSORT
 

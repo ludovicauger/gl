@@ -19,6 +19,7 @@
 #                          BUFR_install/ to support/                   #
 #   05-Sep-2011 J. de Kloe adapt clean target to take current BUFR     #
 #                          library version from ../Systemsettings      #
+#   05-Feb-2014 J. de Kloe rename bufr to bufrdc                       #
 #                                                                      #
 #----------------------------------------------------------------------#
 
@@ -48,5 +49,5 @@ $(OBJECTS_SUPPORT):
 
 clean:
 	@$(RM) $(RMFLAGS) libbufr.a
-	@$(RM) $(RMFLAGS) -r bufr_$(BUFR_VERSION)
+	@$(RM) $(RMFLAGS) -r bufrdc_$(BUFR_VERSION)
 	@$(RM) $(RMFLAGS) config.linux_compiler

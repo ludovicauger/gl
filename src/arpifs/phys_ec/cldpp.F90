@@ -94,18 +94,21 @@ SUBROUTINE CLDPP ( KIDIA  , KFDIA , KLON   , KLEV,&
 !        G.Mozdzynski  30-Jun-2008 Compute cloud cover diagnostics only when needed
 !        R.Forbes      01-Apr-2010 Add latitude dependence of decorr scale
 !        P.Bechtold    24-Apr-2012 Use correct general parameters RG, RD
+!        K. Yessad (July 2014): Move some variables.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM    ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK   ,DR_HOOK
 USE YOMCT3    ,ONLY : NSTEP
-USE YOMDYN    ,ONLY : TSTEP
-USE YOMRIP    ,ONLY : NINDAT
+USE YOMRIP0   ,ONLY : NINDAT
+USE YOMRIP   , ONLY : YRRIP
 USE YOMCST    ,ONLY : RPI, RG, RD
-USE YOECLD    ,ONLY : RETAHB  ,RETAMB  ,REPSEC  ,RDECORR_CF
-USE YOERDI    ,ONLY : REPCLC
-USE YOERAD    ,ONLY : NMcICA, NDECOLAT
+USE YOECLD    ,ONLY : YRECLD
+USE YOERDI    ,ONLY : YRERDI
+USE YOERAD    ,ONLY : YRERAD
 USE RANDOM_NUMBERS_MIX  , ONLY : RANDOMNUMBERSTREAM, UNIFORM_DISTRIBUTION
+
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -184,7 +187,7 @@ REAL(KIND=JPRB) :: ZZX (KLEV)
 REAL(KIND=JPRB) :: ZZX1(KLEV)
 REAL(KIND=JPRB) :: ZZX2(KLEV)
 
-TYPE(randomNumberStream) :: YL_RANDOM_STREAM
+TYPE(RANDOMNUMBERSTREAM) :: YL_RANDOM_STREAM
 
 ! Parameters
 INTEGER(KIND=JPIM), PARAMETER :: JPX_LOC=100      ! Number of sub-columns
@@ -193,9 +196,15 @@ INTEGER(KIND=JPIM) :: JKM1
 ! Include variables for random number seed/generator
 #include "fcttim.func.h"
 #include "setran.intfb.h"
-! ----------------------------------------------------------------------
 
+! ----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CLDPP',0,ZHOOK_HANDLE)
+ASSOCIATE(RDECORR_CF=>YRECLD%RDECORR_CF, REPSEC=>YRECLD%REPSEC, &
+ & RETAHB=>YRECLD%RETAHB, RETAMB=>YRECLD%RETAMB, &
+ & NDECOLAT=>YRERAD%NDECOLAT, NMCICA=>YRERAD%NMCICA, &
+ & REPCLC=>YRERDI%REPCLC, &
+ & TSTEP=>YRRIP%TSTEP)
+! ----------------------------------------------------------------------
 
 ! Cloud overlap algorithm options:
 ! NMcICA == 0   Old version of maximum-random cloud overlap 
@@ -205,7 +214,7 @@ IF (LHOOK) CALL DR_HOOK('CLDPP',0,ZHOOK_HANDLE)
 
 IF (LDCLDCOVER) THEN
 
-  IF (NMcICA == 0) THEN
+  IF (NMCICA == 0) THEN
 
 !-----------------------------------------------------------------------
 
@@ -263,7 +272,7 @@ IF (LDCLDCOVER) THEN
       PCL(JL) = 1.0_JPRB-PCL(JL)
     ENDDO
   
-  ELSEIF (NMcICA == 1 .OR. NMcICA == 2) THEN
+  ELSEIF (NMCICA == 1 .OR. NMCICA == 2) THEN
   
 !-----------------------------------------------------------------------
 
@@ -273,8 +282,8 @@ IF (LDCLDCOVER) THEN
 ! Function of maximum overlap and random overlap
 ! Maximum-random is a special case of the generalised overlap
 
-    IF (NMcICA == 1) LLMAXRAN = .True.   ! Maximum-random overlap
-    IF (NMcICA == 2) LLMAXRAN = .False.  ! Generalised overlap
+    IF (NMCICA == 1) LLMAXRAN = .TRUE.   ! Maximum-random overlap
+    IF (NMCICA == 2) LLMAXRAN = .FALSE.  ! Generalised overlap
   
     ! ---------------------------------------------------------------
     ! Initialize cloud indicator arrays
@@ -512,5 +521,6 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('CLDPP',1,ZHOOK_HANDLE)
 END SUBROUTINE CLDPP

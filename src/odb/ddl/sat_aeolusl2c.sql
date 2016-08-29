@@ -26,4 +26,5 @@ CREATE VIEW sat_aeolusl2c AS
      AND kset = $kset
      AND obstype = $lidar
      AND codetype = 187
+ ORDERBY seqno
 ;

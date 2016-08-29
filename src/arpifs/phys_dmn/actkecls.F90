@@ -119,18 +119,21 @@ SUBROUTINE ACTKECLS ( KIDIA,KFDIA,KLON,KLEV,&
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      2008-11, C.Payan, Neutral Wind.
 !      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+!      2009-09, Correction of acntcls under LZ0HSREL - J.F. Gueremy
 !      R. Brozkova   17-Nov-2014 Creation of ACTKECLS from ACNTCLS.
+!      M. Dian          May-2016 New 2m interpolation in stable case.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMPHY   , ONLY : LNEIGE,  LBLVAR
+USE YOMPHY   , ONLY : YRPHY
 USE YOMCST   , ONLY : RV       ,RCPD     ,RCPV     ,RETV     ,&
  & RCW      ,RCS      ,RLVTT    ,RLSTT    ,RTT      ,&
  & RALPW    ,RBETW    ,RGAMW    ,RALPS    ,RBETS    ,&
  & RGAMS    ,RALPD    ,RBETD    ,RGAMD  
-USE YOMPHY0  , ONLY : VKARMN    ,C3TKEFREE
+USE YOMPHY0  , ONLY : YRPHY0
+USE YOMPHY1  , ONLY : YRPHY1
 
 !-----------------------------------------------------------------------
 
@@ -175,7 +178,8 @@ INTEGER(KIND=JPIM) :: JLON
 
 REAL(KIND=JPRB) :: ZBD, ZBH, ZBN, ZBNH, ZCORS, ZCORU, ZCPVMD,&
  & ZDELTA, ZEW, ZIV, ZLOGS, ZLOGU, ZRS, ZRU, ZAH, ZSECU, ZDBHX, ZDBHN,&
- & ZCORSG, ZCORSK, ZCORSI, ZIDZDBH, ZWEIGHT
+ & ZCORSG, ZCORSK, ZCORSI, ZIDZDBH, ZWEIGHT,&
+ & ZAUX, ZEPS1, ZEPS2, ZDS, ZGL, ZGZ0H
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
@@ -184,6 +188,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACTKECLS',0,ZHOOK_HANDLE)
+ASSOCIATE(VKARMN=>YRPHY0%VKARMN, C3TKEFREE=>YRPHY0%C3TKEFREE, &
+ & LBLVAR=>YRPHY%LBLVAR, LNEIGE=>YRPHY%LNEIGE, &
+ & LCLS_HS=>YRPHY1%LCLS_HS,ACLS_HS=>YRPHY1%ACLS_HS)
 !-----------------------------------------------------------------------
 
 !*
@@ -194,8 +201,11 @@ IF (LHOOK) CALL DR_HOOK('ACTKECLS',0,ZHOOK_HANDLE)
 
 ZCPVMD=RCPV-RCPD
 
+ZEPS1=1.E-80_JPRB             ! protection against division by zero
+ZEPS2=SQRT(EPSILON(1._JPRB))  ! protection of LOG(1 + X)
+ZSECU=400._JPRB               ! maximum argument of EXP() function
+
 ZAH=35.0_JPRB
-ZSECU=400._JPRB
 ZDBHN=400._JPRB
 ZDBHX=800._JPRB
 ZIDZDBH=1.0_JPRB/(ZDBHX-ZDBHN)
@@ -215,18 +225,40 @@ DO JLON=KIDIA,KFDIA
   ZBNH=C3TKEFREE*VKARMN*SQRT(PCDNMR(JLON))/PCDNH(JLON)
   ZBD=VKARMN/SQRT(PCD(JLON))
   ZBH=C3TKEFREE*VKARMN*SQRT(PCDMR(JLON))/PCH(JLON)
-  ZBH=MIN(ZBH,ZBNH+ZSECU*ZAH)
   ZRU=PDPHIV(JLON)/PDPHI(JLON)
   ZRS=PDPHIT(JLON)/PDPHI(JLON)
+
+  ! neutrality term for wind and dry static energy
   ZLOGU=LOG(1.0_JPRB+ZRU*(EXP(ZBN)-1.0_JPRB))
   ZLOGS=LOG(1.0_JPRB+ZRS*(EXP(ZBNH)-1.0_JPRB))
+
+  ! correction term for wind
   ZCORU=PSTAB(JLON)*ZRU*(ZBN-ZBD)+(1.0_JPRB-PSTAB(JLON))*LOG(1.0_JPRB+ZRU &
    & *(EXP(MAX(0.0_JPRB,ZBN-ZBD))-1.0_JPRB))
-  ZCORSG=-ZRS*(ZBH-ZBNH)
-  ZCORSK=-ZAH*LOG(1.0_JPRB+ZRS*(EXP(MAX(0.0_JPRB,(ZBH-ZBNH)/ZAH))-1.0_JPRB))
-  ZWEIGHT=(MAX(ZDBHN,MIN(ZDBHX,ZBH-ZBNH))-ZDBHN)*ZIDZDBH
-  ZWEIGHT=(3.0_JPRB-2.0_JPRB*ZWEIGHT)*ZWEIGHT*ZWEIGHT
-  ZCORSI=ZWEIGHT*ZCORSG+(1.0_JPRB-ZWEIGHT)*ZCORSK
+
+  ! correction term for dry static energy
+  IF ( .NOT.LCLS_HS ) THEN
+    ! stable case: mix of Geleyn 1988 and Kullmann 2009 solutions (oscillates)
+    ZBH=MIN(ZBH,ZBNH+ZSECU*ZAH)
+    ZCORSG=-ZRS*(ZBH-ZBNH)
+    ZCORSK=-ZAH*LOG(1.0_JPRB+ZRS*(EXP(MAX(0.0_JPRB,(ZBH-ZBNH)/ZAH))-1.0_JPRB))
+    ZWEIGHT=(MAX(ZDBHN,MIN(ZDBHX,ZBH-ZBNH))-ZDBHN)*ZIDZDBH
+    ZWEIGHT=(3.0_JPRB-2.0_JPRB*ZWEIGHT)*ZWEIGHT*ZWEIGHT
+    ZCORSI=ZWEIGHT*ZCORSG+(1.0_JPRB-ZWEIGHT)*ZCORSK
+  ELSEIF ( ACLS_HS == 0._JPRB ) THEN
+    ! stable case: Geleyn 1988 solution
+    ZCORSI=ZRS*(ZBNH-ZBH)
+  ELSE
+    ! stable case: revised Kullmann 2009 solution
+    ZDS=PCP(JLON,KLEV)*PT(JLON,KLEV)+PDPHI(JLON)-PCPS(JLON)*PTS(JLON)
+    ZGL=PCPS(JLON)*PTS(JLON)*PCD(JLON)*SQRT(PCD(JLON))*             &
+     & (PU(JLON,KLEV)*PU(JLON,KLEV)+PV(JLON,KLEV)*PV(JLON,KLEV))/   &
+     & (VKARMN*PCH(JLON)*MAX(ZDS,ZEPS1))   ! g.L
+    ZGZ0H=PDPHI(JLON)/(EXP(ZBNH)-1._JPRB)  ! g.z_0H
+    ZAUX=MAX(ZEPS2,PDPHI(JLON)*ACLS_HS/(ACLS_HS*ZGZ0H+ZGL))
+    ZCORSI=(ZBNH-ZBH)*                                              &
+     & LOG(1._JPRB+ZAUX*PDPHIT(JLON)/PDPHI(JLON))/LOG(1._JPRB+ZAUX)
+  ENDIF
   ZCORS=PSTAB(JLON)*ZCORSI+(1.0_JPRB-PSTAB(JLON))*LOG(1.0_JPRB+ZRS &
    & *(EXP(MAX(0.0_JPRB,ZBNH-ZBH))-1.0_JPRB))
 
@@ -249,11 +281,11 @@ DO JLON=KIDIA,KFDIA
 
   ZIV=MAX(0.0_JPRB,MIN(1.0_JPRB,(ZLOGS-ZCORS)/ZBH))
   IF (LBLVAR) THEN
-     PQCLS(JLON)=PQ(JLON,KLEV)
-     PTCLS(JLON)=PT(JLON,KLEV)
+    PQCLS(JLON)=PQ(JLON,KLEV)
+    PTCLS(JLON)=PT(JLON,KLEV)
   ELSE
-     PQCLS(JLON)=PQS(JLON)+ZIV*(PQ(JLON,KLEV)-PQS(JLON))
-     PTCLS(JLON)=(PCPS(JLON)*PTS(JLON)+ZIV*(PCP(JLON,KLEV)&
+    PQCLS(JLON)=PQS(JLON)+ZIV*(PQ(JLON,KLEV)-PQS(JLON))
+    PTCLS(JLON)=(PCPS(JLON)*PTS(JLON)+ZIV*(PCP(JLON,KLEV)&
      & *PT(JLON,KLEV)-PCPS(JLON)*PTS(JLON)+PDPHI(JLON))&
      & -PDPHIT(JLON))/(RCPD+ZCPVMD*PQCLS(JLON))
   ENDIF
@@ -274,6 +306,6 @@ DO JLON=KIDIA,KFDIA
 ENDDO
 
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACTKECLS',1,ZHOOK_HANDLE)
 END SUBROUTINE ACTKECLS
-

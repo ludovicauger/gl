@@ -575,8 +575,7 @@ subroutine aeolus_l2bp_primary_ec( &
   call l2bp_primary( &
      WorkingData, DAS_RBC, &
      DAS_L2BP_Settings%L2B_AuxPar, channel=Mie_channel,&
-     group_nr=1, &
-     standalone_version=.false.,error_flag=error_flag )
+     group_nr=1,error_flag=error_flag )
   IF (error_flag .ne. no_error) THEN
         call logmsg(log_error,"failed l2bp_primary")
         return
@@ -597,8 +596,7 @@ subroutine aeolus_l2bp_primary_ec( &
   call l2bp_primary( &
        WorkingData, DAS_RBC, &
        DAS_L2BP_Settings%L2B_AuxPar, channel=Mie_channel,&
-       group_nr=1,&
-       standalone_version=.false.,error_flag=error_flag )
+       group_nr=1,error_flag=error_flag )
   IF (error_flag .ne. no_error) THEN
         call logmsg(log_error,"failed l2bp_primary")
         return

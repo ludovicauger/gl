@@ -6,9 +6,19 @@ IMPLICIT NONE
 
 SAVE
 
+TYPE :: TEGEO
+
 !     ------------------------------------------------------------------
 
-!*    Defining the geometry
+!*    Defining specific geometry variables for LAM model.
+!     These variables are set-up in SUEGEM_NAML and should not be modified elsewhere.
+
+!     IMPORTANT REMARK ABOUT UNITS OF ANGLES (ELON.., ELAT.. RLON_ACAD, RLAT_ACAD):
+!      - Namelist values are in degrees.
+!      - Printings done in SUEGEM_NAML are in degrees.
+!      - Final values are computed in SUEGEM_NAML.
+!      - When leaving SUEGEM_NAML, values SHOULD be in radians.
+!      - Other routines using these values assume that they are in radians.
 
 !   LMAP :
 !        .T. : COORDINATES OF THE DOMAIN IN NAMELIST
@@ -60,6 +70,9 @@ SAVE
 !                  .T.   Mercator Rotated Tilted
 !                  .F.   other projection
 
+!   LREDEL_IN_METRES         : T: EDELX, EDELY, ELX, ELY are in metres.
+!                              F: EDELX, EDELY, ELX, ELY are in radians.
+
 REAL(KIND=JPRB) :: ERPK
 REAL(KIND=JPRB) :: ELON1
 REAL(KIND=JPRB) :: ELAT1
@@ -80,6 +93,9 @@ REAL(KIND=JPRB) :: RLAT_ACAD
 REAL(KIND=JPRB) :: RLON_ACAD
 LOGICAL :: LMAP
 LOGICAL :: LMRT
+LOGICAL :: LREDEL_IN_METRES
+
+END TYPE TEGEO
 
 !     ------------------------------------------------------------------
 END MODULE YEMGEO

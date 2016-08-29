@@ -1,450 +1,342 @@
-SUBROUTINE SUJBVARENS
-
-!      SUJBVARENS - Calculate and filter ensemble bg variances
-
-
-!     Interface: CALL SUJBVARENS
-!     ---------
- 
-!     Author: Laure Raynaud '09
-
-!     ------
-!     Modifications.
-!     --------------
+SUBROUTINE SUJBVARENS(YDGEOMETRY)
+!DEC$ NOOPTIMIZE
+!*** *SUJBVARENS* ***
+!
+!   SUJBVARENS
+!
+!   Purpose:
+!   --------
+!      Calculate and filter ensemble variance and tensors
+! 
+!   Interface:
+!   ----------
+!      CALL SUJBVARENS(YDGEOMETRY)
+! 
+!   Explicit arguments : 
+!   --------------------   
+!      YDGEOMETRY : geometry type  
+! 
+!   Author:
+!   -------
+!      Laure Raynaud
+! 
+!   Modifications:
+!   --------------
 !      Original   09-
 !      Modified   09-11-25 S.Martinez - Fix norms violations
 !      Modified   11-01-06 L.Berre    - cleaning (eg IPTJBPS and N_BGMEMBERS)
-!     ------------------------------------------------------------------
-
+!      Modified   14-02-25 Y. Michel and B. Ménétrier 
+!                - Criterion with Non-Gaussian case, on the fly computations
+!      Modified   15-04-17 B. Ménétrier and Y. Michel
+!                - Split into subroutines, add LCT calculation and filtering
+!                 15-07-03 Y. Michel - test for >0 of variances and tensors
+!-----------------------------------------------------------------------
 USE PARKIND1, ONLY : JPIM, JPRB
 USE YOMHOOK,  ONLY : LHOOK, DR_HOOK
-USE YOMCST,   ONLY : RPI
-USE YOMCT0,   ONLY : LECMWF
-USE YOMLAP,   ONLY : YRLAP
-USE YOMLUN,   ONLY : NULOUT   
-USE YOMDIM,   ONLY : NSMAX, NSPEC2, NPROMA, NUMP
-USE YOMDIMV,  ONLY : NFLEVL, NFLEVG
-USE YOMDIMF,  ONLY : NS3D, NS2D
-USE YOMVERT,  ONLY : YRVAB
-USE YOMGEM,   ONLY : NGPTOT
-USE YOMGRIB,  ONLY : NGRBVO, NGRBT
+USE YOMLUN,   ONLY : NULOUT
+USE YOMVAR,   ONLY : LWRISIGB, LDIAG_LCT
 USE YOMJG,    ONLY : JB_STRUCT
-USE YOMMP0,   ONLY : MYPROC
-USE YOMMP,    ONLY : NBSETLEV, NBSETSP, NPSP
-USE YOM_GRIB_CODES, ONLY : NGRBUCTP, NGRBUCLN, NGRBUCDV
-USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=)
-USE MPL_MODULE
-
-!     ------------------------------------------------------------------
- 
+USE YOMCT0,   ONLY : LELAM
+USE YOM_GRIB_CODES,  ONLY : NGRBVO, NGRBQ, NGRBUCDV, NGRBUCTP, NGRBUCLN
+USE GEOMETRY_MOD, ONLY : GEOMETRY
+!-----------------------------------------------------------------------
 IMPLICIT NONE
- 
-INTEGER(KIND=JPIM) :: j, j2, JFIELD, JLEV, INM, IG, IM, JN, JFIE, &
-& IPTJB, jmember, jdate, IGPBLKS, IOMASTER, JMLOC, JIR, IPTJBVO, IPTJBT,&
-& IPTJBPS, ITRUNC_PS
-INTEGER(KIND=JPIM),ALLOCATABLE :: ITRUNC(:,:),ITRUNC_MODEL(:,:)
-
-INTEGER(KIND=JPIM), ALLOCATABLE :: IVSETSC2(:)
-
-REAL(KIND=JPRB),ALLOCATABLE :: ZZP(:,:), ZDIV(:,:),&
-& ZSP3VAR_epsilon(:,:,:), ZSP2VAR_epsilon(:,:),&
-& ZSP2MEM_epsilon(:,:,:), ZSP2MEMR_epsilon(:,:,:), ZSP3MEM_epsilon(:,:,:,:),&
-& ZSP3MEAN(:,:,:), ZSP2MEAN(:,:)
-
-REAL(KIND=JPRB),ALLOCATABLE :: ZGP3VAR_epsilon(:,:,:,:), ZGP2VAR_epsilon(:,:,:),&
-& ZGP3MEM_epsilon(:,:,:,:,:), ZGP2MEM_epsilon(:,:,:,:)
-
-REAL(KIND=JPRB),ALLOCATABLE :: ZTRUNC_MODEL(:,:)
-REAL(KIND=JPRB),ALLOCATABLE :: ZPS(:),ZPSTD(:),ZPSSOURCE(:,:)
-REAL(KIND=JPRB),ALLOCATABLE :: ZFILT(:)
-REAL(KIND=JPRB) :: ZPREF
-!REAL(KIND=JPRB) :: ZPA2JB(NSPEC2,NS2D)
+!-----------------------------------------------------------------------
+TYPE(GEOMETRY),INTENT(INOUT) :: YDGEOMETRY
+!-----------------------------------------------------------------------
+INTEGER(KIND=JPIM) :: IGPBLKS, I3D, I2D
+INTEGER(KIND=JPIM),ALLOCATABLE :: IGRB3(:), IGRB2(:)
+REAL(KIND=JPRB),ALLOCATABLE :: ZSP3MEAN(:,:,:), &
+       & ZGP3MEAN(:,:,:,:), ZGP2MEAN(:,:,:), &
+       & ZGP3VAR(:,:,:,:), ZGP2VAR(:,:,:), &
+       & ZGP3M4(:,:,:,:), ZGP2M4(:,:,:), &
+       & ZGP3VARFLT(:,:,:,:), ZGP2VARFLT(:,:,:), &
+       & ZGP3XX(:,:,:,:), ZGP2XX(:,:,:), &
+       & ZGP3YY(:,:,:,:), ZGP2YY(:,:,:), &
+       & ZGP3XY(:,:,:,:), ZGP2XY(:,:,:), &
+       & ZGP3XM4(:,:,:,:), ZGP2XM4(:,:,:), &
+       & ZGP3YM4(:,:,:,:), ZGP2YM4(:,:,:), &
+       & ZGP3LB(:,:,:,:), ZGP2LB(:,:,:), &
+       & ZGP3XXFLT(:,:,:,:), ZGP2XXFLT(:,:,:), &
+       & ZGP3YYFLT(:,:,:,:), ZGP2YYFLT(:,:,:), &
+       & ZGP3XYFLT(:,:,:,:), ZGP2XYFLT(:,:,:), &
+       & ZGP3LBFLT(:,:,:,:), ZGP2LBFLT(:,:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: ZGP3FILTER(:,:,:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: ZTRUNC3XX(:,:), ZTRUNC2XX(:), &
+     & ZTRUNC3YY(:,:), ZTRUNC2YY(:)
+REAL(KIND=JPRB), PARAMETER :: ZLIMIT_VARIANCES=1.0E-16
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
- CHARACTER (LEN = 16) ::  clfile
-
-!     ------------------------------------------------------------------
-
-#include "dir_trans.h"
-#include "inv_trans.h"
-
-#include "intavg.h"
- 
-#include "readvec.intfb.h"
-#include "balstat.intfb.h"
-#include "balverti.intfb.h"
-#include "balomegatl.intfb.h"
-#include "balnonlintl.intfb.h"
-#include "fltbgvarens.intfb.h"
+CHARACTER(LEN=1024) :: CLFILE
+LOGICAL :: LLNORMALIZE
+!-----------------------------------------------------------------------
+#include "diag_filter.intfb.h"
+#include "varcalc.intfb.h"
+#include "varflt.intfb.h"
+#include "lchtcalc.intfb.h"
+#include "lchtflt.intfb.h"
 #include "writestd.intfb.h"
-
-!     ------------------------------------------------------------------
-
+#include "ewritestd.intfb.h"
+#include "test_sdp_variances.intfb.h"
+#include "test_sdp_lct.intfb.h"
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUJBVARENS',0,ZHOOK_HANDLE)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM)
+ASSOCIATE(NPROMA=>YDDIM%NPROMA, NFLEVL=>YDDIMV%NFLEVL, &
+ & NFLEVG=>YDDIMV%NFLEVG, NSPEC2=>YDDIM%NSPEC2, NGPTOT=>YDGEM%NGPTOT)
+!-----------------------------------------------------------------------
+!* Setup which variable we work with
+I3D=4!+2+2 ! control variables (vor/unbal_div/unbal_T/q) + total variables (div/T) +  wind (U/V)
+I2D=1!+1 ! control variable (unbal_lnsp) + total variable (lnsp)
 
-!     ------------------------------------------------------------------
+!* GRIB indices
+ALLOCATE(IGRB3(I3D))
+ALLOCATE(IGRB2(I2D))
+IGRB3(1)=NGRBVO
+IGRB3(2)=NGRBUCDV
+IGRB3(3)=NGRBUCTP
+IGRB3(4)=NGRBQ
+IGRB2(1)=NGRBUCLN
 
-9990 FORMAT ('ALLOCATED MEMORY FOR FORECAST DIFFERENCES',8(1X,I8))
-
-!       Allocate memory to store the vectors
-
-ALLOCATE (ZSP3MEM_epsilon(NFLEVL,NSPEC2,NS3D,JB_STRUCT%WJBCONF%N_BGMEMBERS))
-ALLOCATE (ZSP2MEM_epsilon(NSPEC2,NS2D,JB_STRUCT%WJBCONF%N_BGMEMBERS))
-
-ALLOCATE (ZSP3MEAN(NFLEVL,NSPEC2,NS3D))
-ALLOCATE (ZSP2MEAN(NSPEC2,NS2D))
-
+!* Allocation
 IGPBLKS=(NGPTOT-1)/NPROMA+1
+ALLOCATE(ZSP3MEAN(NFLEVL,NSPEC2,I3D))
+ALLOCATE(ZGP3MEAN(NPROMA,NFLEVG,I3D,IGPBLKS))
+ALLOCATE(ZGP2MEAN(NPROMA,I2D,IGPBLKS))
+ALLOCATE(ZGP3VAR(NPROMA,NFLEVG,I3D,IGPBLKS))
+ALLOCATE(ZGP2VAR(NPROMA,I2D,IGPBLKS))
+ALLOCATE(ZGP3M4(NPROMA,NFLEVG,I3D,IGPBLKS))
+ALLOCATE(ZGP2M4(NPROMA,I2D,IGPBLKS))
+ALLOCATE(ZGP3VARFLT(NPROMA,NFLEVG,I3D,IGPBLKS))
+ALLOCATE(ZGP2VARFLT(NPROMA,I2D,IGPBLKS))
+ALLOCATE(ZGP3FILTER(NPROMA,NFLEVG,I3D,IGPBLKS))
 
-ALLOCATE(ZSP2MEMR_epsilon(NS2D,NSPEC2,JB_STRUCT%WJBCONF%N_BGMEMBERS))
+!* Compute mean, variance and fourth-order moment
+WRITE (NULOUT,*) 'Compute mean, variance and fourth-order moment'
+CALL VARCALC(YDGEOMETRY,I3D,I2D,ZSP3MEAN,ZGP3MEAN,ZGP2MEAN,ZGP3VAR,ZGP2VAR,ZGP3M4,ZGP2M4)
+CALL TEST_SDP_VARIANCES(YDGEOMETRY,I3D,I2D,IGRB3,IGRB2,ZGP3VAR,ZGP2VAR)
 
-ALLOCATE(ZGP3MEM_epsilon(NPROMA,NFLEVL,NS3D,IGPBLKS,JB_STRUCT%WJBCONF%N_BGMEMBERS))
-ALLOCATE(ZGP2MEM_epsilon(NPROMA,NS2D,IGPBLKS,JB_STRUCT%WJBCONF%N_BGMEMBERS))
-
-ALLOCATE(ZGP3VAR_epsilon(NPROMA,NFLEVL,NS3D,IGPBLKS))
-ALLOCATE(ZGP2VAR_epsilon(NPROMA,NS2D,IGPBLKS))
-
-ALLOCATE(ZSP3VAR_epsilon(NFLEVL,NSPEC2,NS3D))
-ALLOCATE(ZSP2VAR_epsilon(NS2D,NSPEC2))
-
-IPTJBPS = HUGE(IPTJBPS)
-IPTJBVO = HUGE(IPTJBVO)
-IPTJBT  = HUGE(IPTJBT)
-
-DO JFIELD=1,JB_STRUCT%CONFIG%N_SPJB_VARS
-  IF (JB_STRUCT%SPJB_VARS_INFO(JFIELD)%L_IN_SPA2) THEN
-    IPTJBPS = JB_STRUCT%SPJB_VARS_INFO(JFIELD)%IPTJB
-  ELSEIF (JB_STRUCT%SPJB_VARS_INFO(JFIELD)%IGRIBCODE==NGRBVO) THEN
-    IPTJBVO = JB_STRUCT%SPJB_VARS_INFO(JFIELD)%IPTJB
-  ELSEIF (JB_STRUCT%SPJB_VARS_INFO(JFIELD)%IGRIBCODE==NGRBT) THEN
-    IPTJBT  = JB_STRUCT%SPJB_VARS_INFO(JFIELD)%IPTJB
-  ENDIF
-ENDDO
-
-! Using the index IPTJBPS is (sometimes) important to ensure that
-! significant calculations are applied only to Surface Pressure in SP2 arrays
-! (instead of applying them also to the "Orography part" of SP2 arrays)
-!
-WRITE (NULOUT,*) 'IPTJBPS=',IPTJBPS
-
-!       Calculate the background perturbations
-
-WRITE (NULOUT,*) 'Calculating background differences and the mean background difference'
-
-ZSP3MEM_epsilon(:,:,:,:) = 0.0_JPRB
-ZSP2MEM_epsilon(:,:,:) = 0.0_JPRB
-
-JB_STRUCT%JB_DATA%SPJB = 0.0_JPRB
-! ZPA2JB is always allocated while JB_STRUCT%JB_DATA%SPJB%SP2D is only present
-! on procs that have surface pressure. It would be cleaner to
-! do 2D work only on these procs... YT
-!ZPA2JB(:,:) = 0.0_JPRB
-
-ZSP3MEAN(:,:,:) = 0.0_JPRB
-ZSP2MEAN(:,:) = 0.0_JPRB
-
-jdate=1
-
-DO jmember=1,JB_STRUCT%WJBCONF%N_BGMEMBERS
-
-        !   read a background state
-
-  clfile = JB_STRUCT%WJBCONF%CINBGSTATES
-  WRITE (clfile(7:16),'(''m'',I3.3,''_d'',I3.3,'' '')') jmember,jdate
- 
-  WRITE (NULOUT,*) 'reading member ',jmember,' from file ',clfile
-  
-  CALL READVEC(clfile)
-  
-  !   save current background state
-  !   and calculate ensemble mean
-
-  ZSP3MEM_epsilon(:,:,:,jmember) = JB_STRUCT%JB_DATA%SPJB%SP3D(:,:,:)
-  IF (NPSP==1) ZSP2MEM_epsilon(:,:,jmember)   = JB_STRUCT%JB_DATA%SPJB%SP2D(:,:)
-  ZSP3MEAN(:,:,:) = ZSP3MEAN(:,:,:) + &
-&            ZSP3MEM_epsilon(:,:,:,jmember)/REAL(JB_STRUCT%WJBCONF%N_BGMEMBERS,JPRB)
-  ZSP2MEAN(:,IPTJBPS) = ZSP2MEAN(:,IPTJBPS) + &
-&                ZSP2MEM_epsilon(:,IPTJBPS,jmember)/REAL(JB_STRUCT%WJBCONF%N_BGMEMBERS,JPRB)
-
-ENDDO
-
-! Calculate differences to the mean
-
-DO jmember=1,JB_STRUCT%WJBCONF%N_BGMEMBERS
-  ZSP3MEM_epsilon(:,:,:,jmember) = &
-& ZSP3MEM_epsilon(:,:,:,jmember) - ZSP3MEAN(:,:,:)
-  ZSP2MEM_epsilon(:,IPTJBPS,jmember) = &
-& ZSP2MEM_epsilon(:,IPTJBPS,jmember) - ZSP2MEAN(:,IPTJBPS)
-
-! to avoid aliasing pad with 0
-
-  DO JMLOC=1,NUMP
-    IM=YRLAP%MYMS(JMLOC)
-    DO JIR=0,MIN(1,IM)
-      DO JN=IM,NSMAX
-        INM  = YRLAP%NASM0(IM)+(JN-IM)*2+JIR  
-        IF (JN>JB_STRUCT%CONFIG%NSMAXT) THEN
-          ZSP3MEM_epsilon(1:NFLEVL,INM,1:NS3D,jmember)=0.0_JPRB
-          ZSP2MEM_epsilon(INM,1:NS2D,jmember)=0.0_JPRB
-        ENDIF
-      ENDDO
-    ENDDO
-  ENDDO
-
-  JB_STRUCT%JB_DATA%SPJB%SP3D(:,:,:) = ZSP3MEM_epsilon(:,:,:,jmember)
-  IF (NPSP==1) JB_STRUCT%JB_DATA%SPJB%SP2D(:,:) = ZSP2MEM_epsilon(:,:,jmember)
-  
-  !   Apply the TL balance operator
-
-  IF (.NOT.JB_STRUCT%CONFIG%LJB_UNIVARIATE) THEN
-    IF (JB_STRUCT%CONFIG%LJB_OMEGA_BALANCE) THEN
-      ALLOCATE (ZDIV(NFLEVL,NSPEC2))
-      IF (.NOT.(ASSOCIATED(JB_STRUCT%JB_DATA%SPJB%VOR).AND. &
-          &     ASSOCIATED(JB_STRUCT%JB_DATA%SPJB%TEM).AND. &
-          &     ASSOCIATED(JB_STRUCT%JB_DATA%SPJB%DIV)     ) ) THEN
-        CALL ABOR1('SUJBVARENS: JB_STRUCT%CONFIG%LJB_OMEGA_BALANCE REQUIRES VOR, T AND DIV IN JB')
-      ENDIF
-      CALL BALOMEGATL (YRLAP,JB_STRUCT%JB_DATA%SPJB%VOR, &
-                     & JB_STRUCT%JB_DATA%SPJB%TEM,ZSP3MEAN(:,:,IPTJBVO), &
-                     & ZSP3MEAN(:,:,IPTJBT),ZDIV)
-      JB_STRUCT%JB_DATA%SPJB%DIV(:,:) = &
-                   & JB_STRUCT%JB_DATA%SPJB%DIV(:,:) - ZDIV(:,:)
-      DEALLOCATE (ZDIV)
-    ENDIF
- 
-    ALLOCATE (ZZP(NFLEVG,NSPEC2))
-    IF (JB_STRUCT%CONFIG%LJB_NONLINEAR_BALANCE) THEN
-      IF (.NOT.(ASSOCIATED(JB_STRUCT%JB_DATA%SPJB%VOR))) THEN
-        CALL ABOR1('SUJBVARENS: BALNONLINTL REQUIRES VORTICITY IN JB')
-      ENDIF
-      CALL BALNONLINTL(YRLAP,JB_STRUCT%JB_DATA%SPJB%VOR,ZSP3MEAN(:,:,IPTJBVO),ZZP)
-    ELSE
-      IF (.NOT.(ASSOCIATED(JB_STRUCT%JB_DATA%SPJB%VOR).AND. &
-          &     ASSOCIATED(JB_STRUCT%JB_DATA%SPJB%DIV))) THEN
-        CALL ABOR1('SUJBVARENS: BALSTAT REQUIRES VOR AND DIV IN JB')
-      ENDIF
-      CALL BALSTAT (NFLEVL,NSMAX,YRLAP%MYMS,YRLAP%NASM0,NSPEC2,JB_STRUCT%JB_DATA%SPJB%VOR, &
-                  & JB_STRUCT%JB_DATA%SPJB%DIV, &
-                  & ZZP,JB_STRUCT%JB_DATA%BFACT1,JB_STRUCT%JB_DATA%BFACT2)
-    ENDIF
- 
-    IF (.NOT.ASSOCIATED(JB_STRUCT%JB_DATA%SPJB%TEM).OR. &
-           & (NPSP==1.AND..NOT.ASSOCIATED(JB_STRUCT%JB_DATA%SPJB%SPR))) THEN
-      CALL ABOR1('SUJBVARENS: BALVERTI REQUIRES T AND LNSP IN JB')
-    ENDIF
-    CALL BALVERTI (YRLAP,ZZP,JB_STRUCT%JB_DATA%SPJB)
-  
-    DEALLOCATE (ZZP)
-  ENDIF
-
-  ZSP3MEM_epsilon(:,:,:,jmember) = JB_STRUCT%JB_DATA%SPJB%SP3D(:,:,:)
-  IF (NPSP==1) ZSP2MEM_epsilon(:,:,jmember) = JB_STRUCT%JB_DATA%SPJB%SP2D(:,:)
-
-ENDDO
-
-DEALLOCATE (ZSP3MEAN)
-DEALLOCATE (ZSP2MEAN)
-
-ZSP2MEMR_epsilon=0.0_JPRB
-
-ZGP3MEM_epsilon=0.0_JPRB
-ZGP2MEM_epsilon=0.0_JPRB
-ZGP3VAR_epsilon=0.0_JPRB
-ZGP2VAR_epsilon=0.0_JPRB
-
-! Transform bkg members from spectral to gridpoint space
-
-!     Calculate IVSETSC (The distribution over B-sets)
-
-ALLOCATE (IVSETSC2(NS2D))
-
-IG=0
-DO JFIE=1,NS2D
-  IVSETSC2(IG+1) = NBSETSP
-  IG=IG+1
-ENDDO
-
-DO jmember=1,JB_STRUCT%WJBCONF%N_BGMEMBERS
-  DO j2=1,NSPEC2
-    ZSP2MEMR_epsilon(IPTJBPS,j2,jmember)=ZSP2MEM_epsilon(j2,IPTJBPS,jmember)
-  ENDDO
-  CALL INV_TRANS (PSPSC3A=ZSP3MEM_epsilon(:,:,:,jmember), &
-                & PSPSC2=ZSP2MEMR_epsilon(:,:,jmember),&
-                & KPROMA=NPROMA,KVSETSC3A=NBSETLEV,KVSETSC2=IVSETSC2, &
-                & PGP3A=ZGP3MEM_epsilon(:,:,:,:,jmember),&
-                & PGP2=ZGP2MEM_epsilon(:,:,:,jmember))
-ENDDO
-
-DEALLOCATE (ZSP3MEM_epsilon)
-DEALLOCATE (ZSP2MEM_epsilon)
-DEALLOCATE (ZSP2MEMR_epsilon)
- 
-! Calculate gridpoint variances
-
-DO jmember=1,JB_STRUCT%WJBCONF%N_BGMEMBERS
-  ZGP3VAR_epsilon(:,:,:,:)=ZGP3VAR_epsilon(:,:,:,:)+&
-& ZGP3MEM_epsilon(:,:,:,:,jmember)*ZGP3MEM_epsilon(:,:,:,:,jmember)
-  ZGP2VAR_epsilon(:,:,:)=ZGP2VAR_epsilon(:,:,:)+&
-& ZGP2MEM_epsilon(:,:,:,jmember)*ZGP2MEM_epsilon(:,:,:,jmember)
-ENDDO
-
-DEALLOCATE (ZGP3MEM_epsilon)
-DEALLOCATE (ZGP2MEM_epsilon)
-
-ZGP3VAR_epsilon(:,:,:,:)= &
-       & ZGP3VAR_epsilon(:,:,:,:)/REAL(JB_STRUCT%WJBCONF%N_BGMEMBERS-1,JPRB)
-ZGP2VAR_epsilon(:,:,:)= &
-       & ZGP2VAR_epsilon(:,:,:)/REAL(JB_STRUCT%WJBCONF%N_BGMEMBERS-1,JPRB)
-
-! Transform gridpoint variances to spectral space
-
-ZSP3VAR_epsilon=0.0_JPRB
-ZSP2VAR_epsilon=0.0_JPRB
-
- CALL DIR_TRANS (PSPSC3A=ZSP3VAR_epsilon(:,:,:),PSPSC2=ZSP2VAR_epsilon(:,:),&
-               & KPROMA=NPROMA,KVSETSC3A=NBSETLEV,KVSETSC2=IVSETSC2, &
-               & PGP3A=ZGP3VAR_epsilon(:,:,:,:),&
-               & PGP2=ZGP2VAR_epsilon(:,:,:))
-
-DEALLOCATE (ZGP3VAR_epsilon)
-DEALLOCATE (ZGP2VAR_epsilon)
-
-DEALLOCATE (IVSETSC2)
-
-! ---------------------------------------------------
-! Filter the raw ensemble variances in spectral space
-! ---------------------------------------------------
-  
+!* Filter variance
+ZGP3VARFLT=ZGP3VAR
+ZGP2VARFLT=ZGP2VAR
 IF (JB_STRUCT%CONFIG%LFLTBGVARENS) THEN
-
-  ALLOCATE(ZFILT(0:NSMAX))
-  ALLOCATE(ITRUNC(JB_STRUCT%CONFIG%NFLEVTR,NS3D))
-
-  ZFILT=0.0_JPRB
-  ITRUNC=42_JPIM
-  ITRUNC_PS=42_JPIM
-  ! This initialization value 42 is chosen so that if there is a problem in retrieving
-  ! ITRUNC, the filtering will be performed at truncation 42, which is known to work 
-  ! quite well 
-
-  ! Call to subroutine FLTBGVARENS which retrieves the objective truncations from an ascii file
-  CALL FLTBGVARENS(ITRUNC,ITRUNC_PS)
-  
-  
-  
-
-  ! Vertical interpolation of the truncation profiles
-  IOMASTER=1
-  ZPREF=101325._JPRB
-
-  IF (JB_STRUCT%CONFIG%NFLEVTR /= NFLEVL) THEN
-    ALLOCATE(ITRUNC_MODEL(NFLEVL,NS3D))
-    ALLOCATE(ZPSTD(NFLEVL))
-
-    ITRUNC_MODEL=42_JPIM
-    ZPSTD=0.0_JPRB
-
-    DO JLEV=1,NFLEVL
-      ZPSTD(JLEV)=YRVAB%VAH(JLEV)+YRVAB%VBH(JLEV)*ZPREF
-    ENDDO
-    
-    clfile='std_pressure_L60'
-    ALLOCATE(ZPS(JB_STRUCT%CONFIG%NFLEVTR))
-    IF (MYPROC==IOMASTER .OR. .NOT.LECMWF) THEN
-      OPEN(UNIT=60,FILE=TRIM(clfile),FORM='FORMATTED',ACCESS='SEQUENTIAL', &
-         & STATUS='OLD')
-      DO j=1,JB_STRUCT%CONFIG%NFLEVTR
-        READ(60,*)ZPS(j)
-      ENDDO
-      CLOSE(60)
-    ENDIF
-  
-    ALLOCATE(ZPSSOURCE(JB_STRUCT%CONFIG%NFLEVTR,NS3D))
-    DO JFIELD=1,JB_STRUCT%CONFIG%N_SPJB_VARS
-      IPTJB = JB_STRUCT%SPJB_VARS_INFO(JFIELD)%IPTJB
-      IF (JB_STRUCT%SPJB_VARS_INFO(JFIELD)%L_IN_SPA3 .OR. &
-        & JB_STRUCT%SPJB_VARS_INFO(JFIELD)%L_IN_SPGFL) THEN
-        ZPSSOURCE(:,IPTJB)=ZPS
-      ENDIF
-    ENDDO
-    DEALLOCATE(ZPS)
-
-    ALLOCATE(ZTRUNC_MODEL(NFLEVL,NS3D))
-    CALL INTAVG(ZPSSOURCE,REAL(ITRUNC,JPRB),JB_STRUCT%CONFIG%NFLEVTR, &
-         &      JB_STRUCT%CONFIG%NFLEVTR,NS3D,NFLEVL,ZPSTD,ZTRUNC_MODEL)
-
-    ITRUNC_MODEL=NINT(ZTRUNC_MODEL,JPIM)
-    
-    DEALLOCATE(ZPSTD)
-    DEALLOCATE(ZPSSOURCE)
-    DEALLOCATE(ZTRUNC_MODEL)
-
-  ELSE
-    ALLOCATE(ITRUNC_MODEL(NFLEVL,NS3D))
-    ITRUNC_MODEL=ITRUNC
-  ENDIF
-  DEALLOCATE(ITRUNC)
-  
-  ! Apply the filter to ensemble spectral variances
-  
-  DO JFIELD=1,JB_STRUCT%CONFIG%N_SPJB_VARS
-    
-    IPTJB = JB_STRUCT%SPJB_VARS_INFO(JFIELD)%IPTJB
-    IF (JB_STRUCT%SPJB_VARS_INFO(JFIELD)%L_IN_SPA2) THEN
-      DO JMLOC=1,NUMP
-        IM=YRLAP%MYMS(JMLOC)
-          DO JIR=0,MIN(1,IM)
-            DO JN=IM,NSMAX
-              INM  = YRLAP%NASM0(IM)+(JN-IM)*2+JIR  
-              IF (JN<(JB_STRUCT%CONFIG%NSMAXT+1)) THEN
-                ZFILT(JN)=COS(0.5_JPRB*RPI*REAL(MIN(JN,ITRUNC_PS),JPRB)/ &
-                         & REAL(ITRUNC_PS,JPRB))**2 
-                ZSP2VAR_epsilon(IPTJB,INM)=ZFILT(JN)*ZSP2VAR_epsilon(IPTJB,INM)
-              ELSE
-                ZSP2VAR_epsilon(IPTJB,INM)=0.0_JPRB
-              ENDIF
-          ENDDO
-        ENDDO
-      ENDDO
-    
-    ELSE
-      DO JLEV=1,NFLEVL
-        DO JMLOC=1,NUMP
-          IM=YRLAP%MYMS(JMLOC)
-          DO JIR=0,MIN(1,IM)
-            DO JN=IM,NSMAX
-              ZFILT(JN)=COS(0.5_JPRB*RPI* &
-                     &  REAL(MIN(JN,ITRUNC_MODEL(JLEV,IPTJB)),JPRB)/ &
-                     &  REAL(ITRUNC_MODEL(JLEV,IPTJB),JPRB))**2 
-              INM  = YRLAP%NASM0(IM)+(JN-IM)*2+JIR  
-              IF (JN<(JB_STRUCT%CONFIG%NSMAXT+1)) THEN
-                ZSP3VAR_epsilon(JLEV,INM,IPTJB)=ZFILT(JN)* &
-              & ZSP3VAR_epsilon(JLEV,INM,IPTJB)
-              ELSE
-                ZSP3VAR_epsilon(JLEV,INM,IPTJB)=0.0_JPRB
-              ENDIF
-            ENDDO
-          ENDDO
-        ENDDO
-      ENDDO
-    ENDIF
-
-  ENDDO
-
-  DEALLOCATE(ZFILT)
-  DEALLOCATE(ITRUNC_MODEL)
-
-  ! Write the filtered std in a GRIB file
-  clfile='filtered_std_ens'
-
-  CALL WRITESTD(ZSP3VAR_epsilon(:,:,:),ZSP2VAR_epsilon(:,:), &
-              & NGRBUCDV,NGRBUCTP,NGRBUCLN,clfile)
-    
+   !* Diagnose filter
+   WRITE (NULOUT,*) 'Diagnose filter'
+   CALL DIAG_FILTER(YDGEOMETRY,2,1,IGRB3(1:2),IGRB2(1:1))
+   !* Filter variance
+   WRITE (NULOUT,*) 'Filter variance'
+   CALL VARFLT(YDGEOMETRY,I3D,I2D,IGRB3,IGRB2,ZGP3VARFLT,ZGP2VARFLT,ZGP3M4,ZGP2M4)
+   CALL TEST_SDP_VARIANCES(YDGEOMETRY,I3D,I2D,IGRB3,IGRB2,ZGP3VARFLT,ZGP2VARFLT)
 ENDIF
 
-DEALLOCATE (ZSP3VAR_epsilon)
-DEALLOCATE (ZSP2VAR_epsilon)
+!* Compute standard deviations
+!* (carefully, but raw variances shouldn't be negative)
+ZGP3VAR=SQRT(MAX(ZLIMIT_VARIANCES,ZGP3VAR))
+ZGP2VAR=SQRT(MAX(ZLIMIT_VARIANCES,ZGP2VAR))
 
-!     ------------------------------------------------------------------
+IF (LWRISIGB) THEN
+  !* Write mean in a GRIB file
+  WRITE (NULOUT,*) 'Write mean in a GRIB file'
+  CLFILE='mean_ens'
+  IF (LELAM) THEN
+    CALL EWRITESTD(YDGEOMETRY,I3D,I2D,IGRB3,IGRB2,ZGP3MEAN,ZGP2MEAN,TRIM(CLFILE))
+  ELSE
+    CALL WRITESTD(YDGEOMETRY,I3D,I2D,IGRB3,IGRB2,ZGP3MEAN,ZGP2MEAN,TRIM(CLFILE))
+  ENDIF
+  !* Write standard-deviations in a GRIB file
+  WRITE (NULOUT,*) 'Write raw standard-deviations in a GRIB file'
+  CLFILE='raw_std_ens'
+  IF (LELAM) THEN
+    CALL EWRITESTD(YDGEOMETRY,I3D,I2D,IGRB3,IGRB2,ZGP3VAR,ZGP2VAR,TRIM(CLFILE))
+  ELSE
+    CALL WRITESTD(YDGEOMETRY,I3D,I2D,IGRB3,IGRB2,ZGP3VAR,ZGP2VAR,TRIM(CLFILE))
+  ENDIF
+  !* Write 4th order moment in a GRIB file
+  WRITE (NULOUT,*) 'Write raw M4 in a GRIB file'
+  CLFILE='raw_m4_ens'
+  IF (LELAM) THEN
+     CALL EWRITESTD(YDGEOMETRY,I3D,I2D,IGRB3,IGRB2,ZGP3M4,ZGP2M4,TRIM(CLFILE))
+  ELSE
+     CALL WRITESTD(YDGEOMETRY,I3D,I2D,IGRB3,IGRB2,ZGP3M4,ZGP2M4,TRIM(CLFILE))
+  ENDIF
+ENDIF
+
+!* Compute standard deviations
+!* (carefully: filtered variances are sometimes negative with improper filter)
+ZGP3VARFLT=SQRT(MAX(ZLIMIT_VARIANCES,ZGP3VARFLT))
+ZGP2VARFLT=SQRT(MAX(ZLIMIT_VARIANCES,ZGP2VARFLT))
+
+!* Write filtered standard-deviations
+CLFILE='filtered_std_ens'
+IF (LELAM) THEN
+  CALL EWRITESTD(YDGEOMETRY,I3D,I2D,IGRB3,IGRB2,ZGP3VARFLT,ZGP2VARFLT,TRIM(CLFILE))
+ELSE
+  CALL WRITESTD(YDGEOMETRY,I3D,I2D,IGRB3,IGRB2,ZGP3VARFLT,ZGP2VARFLT,TRIM(CLFILE))
+ENDIF
+
+!* Memory release
+DEALLOCATE(ZGP3MEAN)
+DEALLOCATE(ZGP2MEAN)
+DEALLOCATE(ZGP3M4)
+DEALLOCATE(ZGP2M4)
+DEALLOCATE(ZGP3VARFLT)
+DEALLOCATE(ZGP2VARFLT)
+
+!* Tensor computation and filtering
+IF (LDIAG_LCT) THEN
+    
+  !* Allocate
+  ALLOCATE(ZGP3XX(NPROMA,NFLEVG,I3D,IGPBLKS))
+  ALLOCATE(ZGP2XX(NPROMA,I2D,IGPBLKS))
+  ALLOCATE(ZGP3YY(NPROMA,NFLEVG,I3D,IGPBLKS))
+  ALLOCATE(ZGP2YY(NPROMA,I2D,IGPBLKS))
+  ALLOCATE(ZGP3XY(NPROMA,NFLEVG,I3D,IGPBLKS))
+  ALLOCATE(ZGP2XY(NPROMA,I2D,IGPBLKS))
+  ALLOCATE(ZGP3XM4(NPROMA,NFLEVG,I3D,IGPBLKS))
+  ALLOCATE(ZGP2XM4(NPROMA,I2D,IGPBLKS))
+  ALLOCATE(ZGP3YM4(NPROMA,NFLEVG,I3D,IGPBLKS))
+  ALLOCATE(ZGP2YM4(NPROMA,I2D,IGPBLKS))
+  ALLOCATE(ZGP3LB(NPROMA,NFLEVG,I3D,IGPBLKS))
+  ALLOCATE(ZGP2LB(NPROMA,I2D,IGPBLKS))
+  ALLOCATE(ZGP3XXFLT(NPROMA,NFLEVG,I3D,IGPBLKS))
+  ALLOCATE(ZGP2XXFLT(NPROMA,I2D,IGPBLKS))
+  ALLOCATE(ZGP3YYFLT(NPROMA,NFLEVG,I3D,IGPBLKS))
+  ALLOCATE(ZGP2YYFLT(NPROMA,I2D,IGPBLKS))
+  ALLOCATE(ZGP3XYFLT(NPROMA,NFLEVG,I3D,IGPBLKS))
+  ALLOCATE(ZGP2XYFLT(NPROMA,I2D,IGPBLKS))
+  ALLOCATE(ZGP3LBFLT(NPROMA,NFLEVG,I3D,IGPBLKS))
+  ALLOCATE(ZGP2LBFLT(NPROMA,I2D,IGPBLKS))
+!* Allocate
+  ALLOCATE(ZTRUNC3XX(NFLEVG,I3D))
+  ALLOCATE(ZTRUNC2XX(I2D))
+  ALLOCATE(ZTRUNC3YY(NFLEVG,I3D))
+  ALLOCATE(ZTRUNC2YY(I2D))
+
+  !* Compute LCT
+  LLNORMALIZE = .TRUE.
+  WRITE (NULOUT,*) 'Compute LCT - LLNORMALIZE=',LLNORMALIZE
+  CALL LCHTCALC(YDGEOMETRY,I3D,I2D,ZSP3MEAN,ZGP3VAR,ZGP2VAR,ZGP3XX,ZGP2XX,ZGP3YY,ZGP2YY,ZGP3XY,ZGP2XY,&
+       & ZGP3XM4,ZGP2XM4,ZGP3YM4,ZGP2YM4,LLNORMALIZE)
+  CALL TEST_SDP_LCT(YDGEOMETRY,I3D,I2D,IGRB3,IGRB2,ZGP3XX,ZGP2XX,ZGP3YY,ZGP2YY,ZGP3XY,ZGP2XY)
+
+  !* Compute tensor length-scale
+  WRITE (NULOUT,*) 'Compute LCT length-scale'
+  ZGP3LB=ZGP3XX*ZGP3YY-ZGP3XY**2
+  ZGP2LB=ZGP2XX*ZGP2YY-ZGP2XY**2
+  WHERE (ZGP3LB>0)
+     ZGP3LB=1.0_JPRB/SQRT(SQRT(ZGP3LB))
+  ELSEWHERE
+     ZGP3LB=0.0_JPRB
+  ENDWHERE
+  WHERE (ZGP2LB>0)
+     ZGP2LB=1.0_JPRB/SQRT(SQRT(ZGP2LB))
+  ELSEWHERE
+     ZGP2LB=0.0_JPRB
+  ENDWHERE
+
+  !* Write raw LCT terms and length-scale
+  IF (LWRISIGB) THEN
+     WRITE (NULOUT,*) 'Write raw LCT terms and associated length-scale'
+     IF (LELAM) THEN
+        CLFILE='raw_lct_xx'
+        CALL EWRITESTD(YDGEOMETRY,I3D,I2D,IGRB3,IGRB2,ZGP3XX,ZGP2XX,TRIM(CLFILE))
+        CLFILE='raw_lct_yy'
+        CALL EWRITESTD(YDGEOMETRY,I3D,I2D,IGRB3,IGRB2,ZGP3YY,ZGP2YY,TRIM(CLFILE))
+        CLFILE='raw_lct_xy'
+        CALL EWRITESTD(YDGEOMETRY,I3D,I2D,IGRB3,IGRB2,ZGP3XY,ZGP2XY,TRIM(CLFILE))
+        CLFILE='raw_lct_lb'
+        CALL EWRITESTD(YDGEOMETRY,I3D,I2D,IGRB3,IGRB2,ZGP3LB,ZGP2LB,TRIM(CLFILE))
+     ELSE
+        CLFILE='raw_lct_xx'
+        CALL WRITESTD(YDGEOMETRY,I3D,I2D,IGRB3,IGRB2,ZGP3XX,ZGP2XX,TRIM(CLFILE))
+        CLFILE='raw_lct_yy'
+        CALL WRITESTD(YDGEOMETRY,I3D,I2D,IGRB3,IGRB2,ZGP3YY,ZGP2YY,TRIM(CLFILE))
+        CLFILE='raw_lct_xy'
+        CALL WRITESTD(YDGEOMETRY,I3D,I2D,IGRB3,IGRB2,ZGP3XY,ZGP2XY,TRIM(CLFILE))
+        CLFILE='raw_lct_lb'
+        CALL WRITESTD(YDGEOMETRY,I3D,I2D,IGRB3,IGRB2,ZGP3LB,ZGP2LB,TRIM(CLFILE))
+     ENDIF
+  ENDIF
+
+  !* Filter LCT
+  ZGP3XXFLT=ZGP3XX
+  ZGP2XXFLT=ZGP2XX
+  ZGP3YYFLT=ZGP3YY
+  ZGP2YYFLT=ZGP2YY
+  ZGP3XYFLT=ZGP3XY
+  ZGP2XYFLT=ZGP2XY
+  WRITE (NULOUT,*) 'Filter LCT'
+  CALL LCHTFLT(YDGEOMETRY,I3D,I2D,IGRB3,IGRB2,ZGP3XXFLT,ZGP2XXFLT,ZGP3YYFLT,ZGP2YYFLT,ZGP3XYFLT,ZGP2XYFLT,&
+       & ZGP3XM4,ZGP2XM4,ZGP3YM4,ZGP2YM4,.FALSE.)
+  CALL TEST_SDP_LCT(YDGEOMETRY,I3D,I2D,IGRB3,IGRB2,ZGP3XXFLT,ZGP2XXFLT,ZGP3YYFLT,ZGP2YYFLT,ZGP3XYFLT,ZGP2XYFLT)
+
+  !* Compute tensor length-scale
+  WRITE (NULOUT,*) 'Compute LCT length-scale'
+  ZGP3LBFLT=ZGP3XXFLT*ZGP3YYFLT-ZGP3XYFLT**2
+  ZGP2LBFLT=ZGP2XXFLT*ZGP2YYFLT-ZGP2XYFLT**2
+  WHERE (ZGP3LBFLT>0)
+     ZGP3LBFLT=1.0_JPRB/SQRT(SQRT(ZGP3LBFLT))
+  ELSEWHERE
+     ZGP3LBFLT=0.0_JPRB
+  ENDWHERE
+  WHERE (ZGP2LBFLT>0)
+     ZGP2LBFLT=1.0_JPRB/SQRT(SQRT(ZGP2LBFLT))
+  ELSEWHERE
+     ZGP2LBFLT=0.0_JPRB
+  ENDWHERE
+
+  !* Write filtered LCT terms and associated length-scale
+  WRITE (NULOUT,*) 'Write filtered LCT terms and associated length-scale'
+  IF (LELAM) THEN
+     CLFILE='filtered_lct_xx'
+     CALL EWRITESTD(YDGEOMETRY,I3D,I2D,IGRB3,IGRB2,ZGP3XXFLT,ZGP2XXFLT,TRIM(CLFILE))
+     CLFILE='filtered_lct_yy'
+     CALL EWRITESTD(YDGEOMETRY,I3D,I2D,IGRB3,IGRB2,ZGP3YYFLT,ZGP2YYFLT,TRIM(CLFILE))
+     CLFILE='filtered_lct_xy'
+     CALL EWRITESTD(YDGEOMETRY,I3D,I2D,IGRB3,IGRB2,ZGP3XYFLT,ZGP2XYFLT,TRIM(CLFILE))
+     CLFILE='filtered_lct_lb'
+     CALL EWRITESTD(YDGEOMETRY,I3D,I2D,IGRB3,IGRB2,ZGP3LBFLT,ZGP2LBFLT,TRIM(CLFILE))
+  ELSE
+     CLFILE='filtered_lct_xx'
+     CALL WRITESTD(YDGEOMETRY,I3D,I2D,IGRB3,IGRB2,ZGP3XXFLT,ZGP2XXFLT,TRIM(CLFILE))
+     CLFILE='filtered_lct_yy'
+     CALL WRITESTD(YDGEOMETRY,I3D,I2D,IGRB3,IGRB2,ZGP3YYFLT,ZGP2YYFLT,TRIM(CLFILE))
+     CLFILE='filtered_lct_xy'
+     CALL WRITESTD(YDGEOMETRY,I3D,I2D,IGRB3,IGRB2,ZGP3XYFLT,ZGP2XYFLT,TRIM(CLFILE))
+     CLFILE='filtered_lct_lb'
+     CALL WRITESTD(YDGEOMETRY,I3D,I2D,IGRB3,IGRB2,ZGP3LBFLT,ZGP2LBFLT,TRIM(CLFILE))
+  ENDIF
+
+  !* Memory release
+  DEALLOCATE(ZGP3XX)
+  DEALLOCATE(ZGP2XX)
+  DEALLOCATE(ZGP3YY)
+  DEALLOCATE(ZGP2YY)
+  DEALLOCATE(ZGP3XY)
+  DEALLOCATE(ZGP2XY)
+  DEALLOCATE(ZGP3LB)
+  DEALLOCATE(ZGP2LB)
+  DEALLOCATE(ZGP3XXFLT)
+  DEALLOCATE(ZGP2XXFLT)
+  DEALLOCATE(ZGP3YYFLT)
+  DEALLOCATE(ZGP2YYFLT)
+  DEALLOCATE(ZGP3XYFLT)
+  DEALLOCATE(ZGP2XYFLT)
+  DEALLOCATE(ZGP3LBFLT)
+  DEALLOCATE(ZGP2LBFLT)
+  !*
+  DEALLOCATE(ZTRUNC3XX)
+  DEALLOCATE(ZTRUNC2XX)
+  DEALLOCATE(ZTRUNC3YY)
+  DEALLOCATE(ZTRUNC2YY)
+ENDIF
+
+!* Memory release
+DEALLOCATE(ZGP3VAR)
+DEALLOCATE(ZGP2VAR)
+!-----------------------------------------------------------------------
+END ASSOCIATE
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUJBVARENS',1,ZHOOK_HANDLE)
+!-----------------------------------------------------------------------
 END SUBROUTINE SUJBVARENS
+!-----------------------------------------------------------------------

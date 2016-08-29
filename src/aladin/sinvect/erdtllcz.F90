@@ -53,8 +53,8 @@ USE CONTROL_VECTORS
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KUNIT
-TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_PCV
+INTEGER(KIND=JPIM),INTENT(IN)    :: KUNIT 
+TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_PCV 
 
 !     ------------------------------------------------------------------
 

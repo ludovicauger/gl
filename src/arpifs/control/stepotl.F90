@@ -1,4 +1,4 @@
-SUBROUTINE STEPOTL(CDCONF)
+SUBROUTINE STEPOTL(YDGEOMETRY,YDFIELDS,YDMTRAJ,CDCONF, YDSPEC)
 
 !**** *STEPOTL*  - Controls tangent linear integration at lowest level
 
@@ -51,28 +51,39 @@ SUBROUTINE STEPOTL(CDCONF)
 !   K. Yessad (Sep 2010): organigramme simplification.
 !   K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !   K. Yessad (Dec 2011): various contributions.
+!   F. Vana  28-Nov-2013: Redesigned trajectory handling
+!   K. Yessad (July 2014): Move some variables.
+!     F. Vana  05-Mar-2015  Support for single precision
+!      R. El khatib 22-Feb-2016 NSTEP passed to opdis
 ! End Modifications
 !------------------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMCT0   , ONLY : LR2D, NCONF, NSTART, NSTOP, LOPDIS, LELAM, LRUBC
+USE GEOMETRY_MOD , ONLY : GEOMETRY
+USE FIELDS_MOD , ONLY : FIELDS
+USE MTRAJ_MOD  , ONLY : MTRAJ
+USE PARKIND1 , ONLY : JPRD, JPIM, JPRB
+USE YOMCT0   , ONLY : LR2D, NCONF, LOPDIS, LELAM
+USE YOMRIP   , ONLY : YRRIP
+USE YOMDYNA  , ONLY : LRUBC
 USE YOMCT3   , ONLY : NSTEP
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
-USE YEMLAP   , ONLY : YRLEP
-USE YOMLAP   , ONLY : YRLAP
 USE YOMTIM   , ONLY : RSTART, RVSTART, RTIMEF
-USE ELBC0A_MOD,ONLY : NECRIPL, NECOTL
-USE ELBC0B_MOD,ONLY : LECOBI
+USE ELBC0A_MOD,ONLY : NECRIPL, NECOTL, LUNBC
+USE ELBC0B_MOD,ONLY : YRELBC0B
+USE YOMTRAJ  , ONLY : TRAJEC
+USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF 
-
+TYPE(GEOMETRY), INTENT(INOUT)          :: YDGEOMETRY
+TYPE(FIELDS), INTENT(INOUT)         :: YDFIELDS
+TYPE(MTRAJ), INTENT(INOUT)          :: YDMTRAJ
+CHARACTER(LEN=9)  ,INTENT(IN)       :: CDCONF 
+TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: YDSPEC
 !     ------------------------------------------------------------------
-
 CHARACTER(LEN=1)   :: CLCONF_TRANSDIR
 INTEGER(KIND=JPIM) :: ISPEC2, ISPEC2V
 INTEGER(KIND=JPIM) :: IJUM
@@ -81,8 +92,10 @@ LOGICAL :: LLESPCL      ! do spectral nudging in LAM models
 LOGICAL :: LLCPL        ! do coupling in LAM models
 LOGICAL :: LL_TST_GPGFL ! do timestepping on grid-point GFL
 LOGICAL :: LL_DFISTEP
+LOGICAL :: LLIAU        ! do IAU in LAM models
 
-REAL(KIND=JPRB) :: ZCT, ZJUM, ZVT, ZWT
+REAL(KIND=JPRB) :: ZJUM
+REAL(KIND=JPRD) :: ZCT, ZVT, ZWT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -91,6 +104,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "ecoupl1.intfb.h"
+#include "ecoupl2.intfb.h"
 #include "espcm.intfb.h"
 #include "etransdirh.intfb.h"
 #include "etransinvh.intfb.h"
@@ -105,6 +119,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('STEPOTL',0,ZHOOK_HANDLE)
+ASSOCIATE(YDGFL5=>YDMTRAJ%YRGFL5, &
+ & YDGMV5=>YDMTRAJ%YRGMV5, YDGFL=>YDFIELDS%YRGFL,YDGMV=>YDFIELDS%YRGMV, YDSURF=>YDFIELDS%YRSURF, &
+ & YDDIM=>YDGEOMETRY%YRDIM, YDDIMV=>YDGEOMETRY%YRDIMV, &
+ & YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP, YDLAP=>YDGEOMETRY%YRLAP)
+
+ASSOCIATE(NSTART=>YRRIP%NSTART, NSTOP=>YRRIP%NSTOP)
 
 !     ------------------------------------------------------------------
 
@@ -116,7 +136,7 @@ IF (LHOOK) CALL DR_HOOK('STEPOTL',0,ZHOOK_HANDLE)
 ! - direct spectral transforms are required
 LL_TST_GPGFL=(CDCONF(7:8) /= '00')
 
-call gstats(1889,0)
+CALL GSTATS(1889,0)
 CALL USER_CLOCK(PELAPSED_TIME=ZWT,PVECTOR_CP=ZVT,PTOTAL_CP=ZCT)
 ZCT=ZCT-RSTART
 ZVT=ZVT-RVSTART
@@ -129,20 +149,20 @@ IJUM=NINT(MAX(ZJUM/100._JPRB,1.0_JPRB))
 IF(NSTEP-NSTART <= 10.OR.MOD(NSTEP,IJUM) == 0)THEN
   WRITE(NULOUT,'('' NSTEP ='',I6,'' STEPOTL '',A9)') NSTEP,CDCONF
 ENDIF
-call gstats(1889,1)
+CALL GSTATS(1889,1)
 
 IF (LOPDIS) THEN
-  CALL OPDIS(CDCONF,'STEPOTL ',ZCT,ZVT,ZWT,RSTART,RTIMEF)
+  CALL OPDIS(CDCONF,'STEPOTL ',ZCT,ZVT,ZWT,RSTART,RTIMEF,NSTEP)
 ENDIF
 
 !        0.1   Define configurations for coupling LBC in LAM
 
 IF (LELAM) THEN
-  LLCPL = (LECOBI.AND.NECRIPL == 1.AND..NOT.LRUBC) .AND.&
-   & ((CDCONF(3:3) == 'A'.OR.CDCONF(3:3) == 'B'.OR.&
-   & CDCONF(6:6) == '1').AND.CDCONF(5:5) == '0')&
-   & .AND.&
-   & (NCONF/100 == 0.OR.NCONF/100 == 2.OR.&
+  LLCPL = (YRELBC0B%LECOBI.AND.NECRIPL == 1.AND..NOT.LRUBC) .AND.((&
+   & CDCONF(3:3) == 'A'.OR.CDCONF(3:3) == 'B'.OR.&
+   & CDCONF(6:6) == '1')&
+   & .AND.CDCONF(5:5) == '0').AND.(&
+   & NCONF/100 == 0.OR.NCONF/100 == 2.OR.&
    & NCONF/100 == 7.OR.NCONF == 801.OR. NECOTL < 0)
 ELSE
   LLCPL=.FALSE.
@@ -160,7 +180,7 @@ ENDIF
 !              ----------------------------------------------------
 
 IF(CDCONF(1:1) /= '0')THEN
-  CALL IOPACK(CDCONF(1:1))
+  CALL IOPACK(YDGEOMETRY,YDFIELDS,YDGFL5,CDCONF(1:1), YDSPEC, PTRAJEC=TRAJEC(NSTEP))
 ENDIF
 !     ------------------------------------------------------------------
 
@@ -170,9 +190,9 @@ ENDIF
 IF(CDCONF(2:2) /= '0')THEN
 
   IF (LELAM) THEN
-    CALL ETRANSINVH(CDCONF)
+    CALL ETRANSINVH(YDGEOMETRY,YDMTRAJ,YDGFL,YDGMV,CDCONF, YDSPEC)
   ELSE
-    CALL TRANSINVH(CDCONF)
+    CALL TRANSINVH(YDGEOMETRY,YDMTRAJ,YDFIELDS%YRGFL,YDFIELDS%YRGMV,CDCONF, YDSPEC)
   ENDIF
 
 ENDIF
@@ -182,7 +202,7 @@ ENDIF
 !             ------------------------
 
 IF(CDCONF(3:8) /= '000000') THEN
-  CALL SCAN2MTL(CDCONF,LL_TST_GPGFL,LL_DFISTEP)
+  CALL SCAN2MTL(YDGEOMETRY,YDFIELDS,YDMTRAJ,CDCONF,LL_TST_GPGFL,LL_DFISTEP,TRAJEC(NSTEP))
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -199,10 +219,13 @@ ENDIF
 IF(CDCONF(7:8) /= '00')THEN
   CLCONF_TRANSDIR=CDCONF(8:8)
   IF (LELAM) THEN
-    IF (LLCPL) CALL ECOUPL1(LL_DFISTEP)
-    CALL ETRANSDIRH(CLCONF_TRANSDIR)
+    IF (LLCPL) THEN
+      CALL ECOUPL1(YDGEOMETRY,YDGFL,YDGMV,LL_DFISTEP)
+      IF(LUNBC) CALL ECOUPL2(YDGEOMETRY,YDGFL,YDGMV,LL_DFISTEP)
+    ENDIF
+    CALL ETRANSDIRH(YDGEOMETRY,YDGFL,YDGMV,CLCONF_TRANSDIR, YDSPEC)
   ELSE
-    CALL TRANSDIRH(CLCONF_TRANSDIR)
+    CALL TRANSDIRH(YDGEOMETRY,YDFIELDS%YRGFL,YDFIELDS%YRGMV,CLCONF_TRANSDIR, YDSPEC)
   ENDIF
 ENDIF
 
@@ -219,21 +242,24 @@ IF(CDCONF(9:9) /= '0')THEN
     ELSE
       ! no spectral nudging in TL code for the time being
       LLESPCL=.FALSE.
+      ! no IAU in TL code 
+      LLIAU=.FALSE.
       ISPEC2=0
       ISPEC2V=0
-      CALL ESPCM(CDCONF(9:9),LLESPCL,ISPEC2,ISPEC2V,YRLAP,YRLEP)
+      CALL ESPCM(YDGEOMETRY,CDCONF(9:9),LLESPCL,LLIAU,ISPEC2,ISPEC2V,YDLAP,YDGEOMETRY%YRELAP,YDSPEC)
     ENDIF
   ELSE
     IF (LR2D) THEN
-      CALL SPC2M(CDCONF(9:9),YRLAP)
+      CALL SPC2M(YDGEOMETRY,CDCONF(9:9),YDLAP,YDSPEC)
     ELSE
-      CALL SPCM(CDCONF(9:9),YRLAP)
+      CALL SPCM(YDGEOMETRY,CDCONF(9:9),YDLAP,YDSPEC)
     ENDIF
   ENDIF
 
 ENDIF
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('STEPOTL',1,ZHOOK_HANDLE)
 END SUBROUTINE STEPOTL
-

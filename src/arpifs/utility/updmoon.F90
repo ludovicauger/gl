@@ -48,7 +48,9 @@ SUBROUTINE UPDMOON
 USE PARKIND1  ,ONLY : JPRB
 USE YOMCST   , ONLY : RPI, RA, RDAY
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMRIP   , ONLY : RTIMTR, RTMOLT, RIP0LU, RDECLU
+USE YOMRIP   , ONLY : YRRIP
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -84,6 +86,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('UPDMOON',0,ZHOOK_HANDLE)
+ASSOCIATE(RDECLU=>YRRIP%RDECLU, RIP0LU=>YRRIP%RIP0LU, RTIMTR=>YRRIP%RTIMTR, &
+ & RTMOLT=>YRRIP%RTMOLT)
 !     ------------------------------------------------------------------
 
 !     INITIALISATIONS
@@ -220,6 +224,7 @@ ZGST = ZC(1) + (ZC(2) * ZT) + ZT0**2*(ZC(3) - ZT0/ ZC(4) )
 ZTMOLT=RPI-(ZRAM-ZGST*RPI/180._JPRB)
 RTMOLT = MODULO(ZTMOLT,Z2PI)
 RDECLU = ZDECM
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('UPDMOON',1,ZHOOK_HANDLE)
 
 END SUBROUTINE UPDMOON

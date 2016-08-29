@@ -11,6 +11,8 @@ program Test_L2C_Common_AssimPCD
   !    01-Sep-2011 J. de Kloe  adapted to interface changes
   !    13-Sep-2011 J. de Kloe  change counters for meas. and obs. to IntAus
   !    23-Feb-2012 J. de Kloe  split from Test_L2C_AssimPCD_ADS.F90
+  !    27-Feb-2014 J. de Kloe  adapt to changes in DirectBinary module
+  !    03-Mar-2014 J. de Kloe  move to buffering file IO for binary files
   !
   !  #]
   !  #[ modules used
@@ -25,8 +27,8 @@ program Test_L2C_Common_AssimPCD
        Read_Assimilation_Model_PCD
   USE EE_CFI_Datatypes, only: IntAus, IntAs !, IntAl
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module, &
-       Close_DirectBinaryIO_module, &
-       OpenDirectBinaryFile, CloseDirectBinaryFile, BigEndian
+       OpenDirectBinaryFile, CloseDirectBinaryFile, BigEndian, &
+       DirectBinaryIO_fileunit_type
   ! support modules
   USE ErrorHandler, only: no_error !, error_opening_file, error_deleting_file
   USE Logging, only: catch_error
@@ -38,7 +40,8 @@ program Test_L2C_Common_AssimPCD
   implicit none
   TYPE(HLOS_Observation_Errors_Type) :: test_HLOS_Observation_Errors
   TYPE(Assimilation_Model_PCD_Type) :: test_Assimilation_Model_PCD
-  integer ::  fileunit, error_flag, s_actual, s
+  integer ::  error_flag, s_actual, s
+  TYPE(DirectBinaryIO_fileunit_type) :: fileunit
   character(len=*), parameter :: filename_test = "testfile_L2C_CommonAssimPCD"
   
   !  #]
@@ -48,8 +51,7 @@ program Test_L2C_Common_AssimPCD
   error_flag = no_error
 
   ! this automatically selects the proper byteswapping to be used if needed
-  call Init_DirectBinaryIO_module(standalone_version=.true.,&
-                                  FileByteOrder=BigEndian,&
+  call Init_DirectBinaryIO_module(FileByteOrder=BigEndian,&
                                   error_flag=error_flag)
   call catch_error(error_flag, "Init_DirectBinaryIO_module")
   !  #]
@@ -73,7 +75,8 @@ program Test_L2C_Common_AssimPCD
        test_HLOS_Observation_Errors, error_flag)
   call catch_error(error_flag,"Write_HLOS_Observation_Errors")
 
-  call CloseDirectBinaryFile(fileunit)
+  call CloseDirectBinaryFile(fileunit, error_flag)
+  call catch_error(error_flag, "CloseDirectBinaryFile")
 
   ! init again
   print *,"=== test init"
@@ -88,7 +91,8 @@ program Test_L2C_Common_AssimPCD
        test_HLOS_Observation_Errors, error_flag)
   call catch_error(error_flag,"Read_HLOS_Observation_Errors")
 
-  call CloseDirectBinaryFile(fileunit)
+  call CloseDirectBinaryFile(fileunit, error_flag)
+  call catch_error(error_flag, "CloseDirectBinaryFile")
 
   ! print test
   print *,"=== test print"
@@ -127,7 +131,8 @@ program Test_L2C_Common_AssimPCD
        test_Assimilation_Model_PCD, error_flag)
   call catch_error(error_flag,"Write_Assimilation_Model_PCD")
 
-  call CloseDirectBinaryFile(fileunit)
+  call CloseDirectBinaryFile(fileunit, error_flag)
+  call catch_error(error_flag, "CloseDirectBinaryFile")
 
   ! init again
   print *,"=== test init"
@@ -142,7 +147,8 @@ program Test_L2C_Common_AssimPCD
        test_Assimilation_Model_PCD, error_flag)
   call catch_error(error_flag,"Read_Assimilation_Model_PCD")
 
-  call CloseDirectBinaryFile(fileunit)
+  call CloseDirectBinaryFile(fileunit, error_flag)
+  call catch_error(error_flag, "CloseDirectBinaryFile")
 
   ! print test
   print *,"=== test print"

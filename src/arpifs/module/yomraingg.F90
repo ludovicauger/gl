@@ -1,55 +1,55 @@
-module yomraingg
+MODULE YOMRAINGG
       
-use parkind1, only: jpim, jprb
+USE PARKIND1, ONLY: JPIM, JPRB
 
-implicit none
+IMPLICIT NONE
 
-save
+SAVE
 
-real (kind=jprb) :: rlimit_sd  ! obs-grid search distance limit  [m]
-real (kind=jprb) :: repslog    ! offset in rain rate log transform
-real (kind=jprb) :: rr_min     ! threshold minimum RR [mm/h]
+REAL (KIND=JPRB) :: RLIMIT_SD  ! obs-grid search distance limit  [m]
+REAL (KIND=JPRB) :: REPSLOG    ! offset in rain rate log transform
+REAL (KIND=JPRB) :: RR_MIN     ! threshold minimum RR [mm/h]
 
-logical :: leraingg_active
+LOGICAL :: LERAINGG_ACTIVE
 
-integer (kind=jpim), allocatable :: ob_from    (:,:)
-integer (kind=jpim), allocatable :: ob_jobs    (:,:)
-integer (kind=jpim), allocatable :: ob_jrof_gp (:,:)
-integer (kind=jpim), allocatable :: ob_index   (:)
-integer (kind=jpim), allocatable :: gp_count   (:)
-integer (kind=jpim), allocatable :: ob_count   (:)
+INTEGER (KIND=JPIM), ALLOCATABLE :: OB_FROM    (:,:)
+INTEGER (KIND=JPIM), ALLOCATABLE :: OB_JOBS    (:,:)
+INTEGER (KIND=JPIM), ALLOCATABLE :: OB_JROF_GP (:,:)
+INTEGER (KIND=JPIM), ALLOCATABLE :: OB_INDEX   (:)
+INTEGER (KIND=JPIM), ALLOCATABLE :: GP_COUNT   (:)
+INTEGER (KIND=JPIM), ALLOCATABLE :: OB_COUNT   (:)
 
 ! Accumulation periods definition
-integer (kind=jpim), parameter   :: nacclx = 3, nacctotx = 33
-integer (kind=jpim)              :: kaccl(nacclx), naccp(nacclx), kreptyp(nacclx)
-integer (kind=jpim)              :: nacctot
-integer (kind=jpim), allocatable :: naccst(:), naccend(:), kacclt(:)
+INTEGER (KIND=JPIM), PARAMETER   :: NACCLX = 3, NACCTOTX = 33
+INTEGER (KIND=JPIM)              :: KACCL(NACCLX), NACCP(NACCLX), KREPTYP(NACCLX)
+INTEGER (KIND=JPIM)              :: NACCTOT
+INTEGER (KIND=JPIM), ALLOCATABLE :: NACCST(:), NACCEND(:), KACCLT(:)
 
-type raingg_phys_type
-  real    (kind=jprb) :: precs   (nacclx)   ! accumulated surface precipitation (mm/s)
-  real    (kind=jprb) :: precsad (nacctotx) ! accumulated surface precipitation (mm/s) (in adjoint)
-  real    (kind=jprb) :: t2m                ! 2m temperature (K)
-  real    (kind=jprb) :: lsm                ! land-sea mask ()
-  real    (kind=jprb) :: sdo                ! orography standard deviation (m)
-  real    (kind=jprb) :: slat               ! sin (latitude) ()
-  real    (kind=jprb) :: slon               ! sin (longitude) ()
-  real    (kind=jprb) :: clon               ! cos (longitude) ()
-end type raingg_phys_type      
+TYPE RAINGG_PHYS_TYPE
+  REAL    (KIND=JPRB) :: PRECS   (NACCLX)   ! accumulated surface precipitation (mm/s)
+  REAL    (KIND=JPRB) :: PRECSAD (NACCTOTX) ! accumulated surface precipitation (mm/s) (in adjoint)
+  REAL    (KIND=JPRB) :: T2M                ! 2m temperature (K)
+  REAL    (KIND=JPRB) :: LSM                ! land-sea mask ()
+  REAL    (KIND=JPRB) :: SDO                ! orography standard deviation (m)
+  REAL    (KIND=JPRB) :: SLAT               ! sin (latitude) ()
+  REAL    (KIND=JPRB) :: SLON               ! sin (longitude) ()
+  REAL    (KIND=JPRB) :: CLON               ! cos (longitude) ()
+END TYPE RAINGG_PHYS_TYPE      
 
-type raingg_rr_type
-  integer (kind=jpim) :: screen   (nacclx)   ! screening flag
-  integer (kind=jpim) :: screenad (nacctotx) ! screening flag (in adjoint)
-  real    (kind=jprb) :: obs      (nacclx)   ! observed precipitation [log(mm/h +repslog)]
-  real    (kind=jprb) :: fw       (nacclx)   ! modelled precipitation [log(mm/h +repslog)], forward
-  real    (kind=jprb) :: tl       (nacclx)   ! modelled precipitation [log(mm/h +repslog)], perturbation 
-  real    (kind=jprb) :: ad       (nacctotx) ! modelled precipitation [log(mm/h +repslog)], gradient
-  real    (kind=jprb) :: oerr     (nacclx)   ! observation error [log(mm/h +repslog)]
-  real    (kind=jprb) :: bias     (nacclx)   ! observation bias  [log(mm/h +repslog)]
-end type raingg_rr_type  
+TYPE RAINGG_RR_TYPE
+  INTEGER (KIND=JPIM) :: SCREEN   (NACCLX)   ! screening flag
+  INTEGER (KIND=JPIM) :: SCREENAD (NACCTOTX) ! screening flag (in adjoint)
+  REAL    (KIND=JPRB) :: OBS      (NACCLX)   ! observed precipitation [log(mm/h +repslog)]
+  REAL    (KIND=JPRB) :: FW       (NACCLX)   ! modelled precipitation [log(mm/h +repslog)], forward
+  REAL    (KIND=JPRB) :: TL       (NACCLX)   ! modelled precipitation [log(mm/h +repslog)], perturbation 
+  REAL    (KIND=JPRB) :: AD       (NACCTOTX) ! modelled precipitation [log(mm/h +repslog)], gradient
+  REAL    (KIND=JPRB) :: OERR     (NACCLX)   ! observation error [log(mm/h +repslog)]
+  REAL    (KIND=JPRB) :: BIAS     (NACCLX)   ! observation bias  [log(mm/h +repslog)]
+END TYPE RAINGG_RR_TYPE  
 
 ! Status code bitfield.  
-integer (kind=jpim), parameter :: &
- & raingg_active        = 0 , & ! Observation active if no other bits set
+INTEGER (KIND=JPIM), PARAMETER :: &
+ & RAINGG_ACTIVE        = 0 , & ! Observation active if no other bits set
  & raingg_obs_rr        = 1 , & ! Observed rain amount out of bounds
  & raingg_oro           = 2 , & ! Rugged terrain in model
  & raingg_sea           = 3 , & ! Sea or lake point in model
@@ -60,31 +60,27 @@ integer (kind=jpim), parameter :: &
  & raingg_rr_low        = 8 , & ! FG or OBS rain rate below rr_min
  & raingg_passive       = 9     ! Passive observation
 
-! Global array to transfer trajectory accumulated precipitation from TL to AD
-real (kind=jprb), allocatable :: traj_raingg_rr (:,:,:)
-! Global array to transfer trajectory accumulated precipitation from NL to TL & AD
-real (kind=jprb), allocatable :: traj_raingg_rr2 (:,:,:,:)
 ! Global array for precipitation accumulations in NL 
 ! and associated perturbations in TL & AD.
-real (kind=jprb), allocatable :: raccpr3 (:,:,:)
+REAL (KIND=JPRB), ALLOCATABLE :: RACCPR3 (:,:,:)
 
-contains
+CONTAINS
  
 ! ---------------------------------------------------------------------
 
-function raingg_ok (kstatus) 
+FUNCTION RAINGG_OK (KSTATUS) 
 
 ! Test status flag to see if observation is OK to process.
 ! Function works for scalar
      
-integer (kind=jpim), intent (in) :: kstatus
-logical                          :: raingg_ok
+INTEGER (KIND=JPIM), INTENT (IN) :: KSTATUS
+LOGICAL                          :: RAINGG_OK
 
-raingg_ok = kstatus == ibset(0,raingg_active)  &
-   &  .or. kstatus == ibset(ibset(0,raingg_active),raingg_passive) 
+RAINGG_OK = KSTATUS == IBSET(0,RAINGG_ACTIVE)  &
+   &  .OR. KSTATUS == IBSET(IBSET(0,RAINGG_ACTIVE),RAINGG_PASSIVE) 
 
-end function raingg_ok 
+END FUNCTION RAINGG_OK 
 
 ! ---------------------------------------------------------------------
 
-end module yomraingg
+END MODULE YOMRAINGG

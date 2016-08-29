@@ -1,10 +1,10 @@
-SUBROUTINE LAINOR2AD(YDSL,KPROMA,KSTART,KPROF,KFLDN,KFLDX,&
+SUBROUTINE LAINOR2AD(YDGEOMETRY,YDSL,KPROMA,KSTART,KPROF,KFLDN,KFLDX,&
  & KSTABUF,&
  & KVLAG,KWLAG,LDPLANE,&
  & KFLDSLB1,PSLBUF1,&
  & PUL9,PVL9,PCL9,PUL0,PVL0,PCL0,&
  & PUL95,PVL95,PCL95,PUL05,PVL05,PCL05,&
- & YDGSGEOM,YDCSGEOM,&
+ & KIBL,&
  & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2,&
  & PLOCEN,PMUCEN,PLSDEPI,PLATI,&
  & PCOSCO,PSINCO,PSINLA,PCOPHI,&
@@ -69,8 +69,7 @@ SUBROUTINE LAINOR2AD(YDSL,KPROMA,KSTART,KPROF,KFLDN,KFLDX,&
 !          PVL05   - cf. PVL0.
 !          PCL05   - cf. PCL0.
 ! ---------------------------------------------------------------------------
-!          YDGSGEOM- grid point geometry.
-!          YDCSGEOM- computational sphere geometry.
+!          KIBL    - index into YRGSGEOM/YRCSGEOM instances in YDGEOMETRY 
 !          KSTTYP  - 1: Not tilted pole;  2: Tilted pole.
 !          PDSTRET - 2*c (where c is the stretching factor).
 !          PC2M1   - c*c-1.
@@ -158,18 +157,19 @@ SUBROUTINE LAINOR2AD(YDSL,KPROMA,KSTART,KPROF,KFLDN,KFLDX,&
 !      G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !      G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TGSGEOM and TCSGEOM
 !      G. Mozdzynski (May 2012): further cleaning
+!      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+USE GEOMETRY_MOD , ONLY : GEOMETRY
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE EINT_MOD , ONLY : SL_STRUCT
-USE YOMGC    , ONLY : TGSGEOM
-USE YOMGEM   , ONLY : TCSGEOM
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT)    :: YDGEOMETRY
 TYPE(SL_STRUCT),   INTENT(INOUT) :: YDSL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDN 
@@ -194,8 +194,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PCL95(YDSL%NASLB1,KFLDN:KFLDX)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUL05(YDSL%NASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVL05(YDSL%NASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCL05(YDSL%NASLB1,KFLDN:KFLDX) 
-TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM
-TYPE(TCSGEOM)     ,INTENT(IN)    :: YDCSGEOM
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIBL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTTYP 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDSTRET
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PC2M1 
@@ -256,7 +255,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('LAINOR2AD',0,ZHOOK_HANDLE)
-
+ASSOCIATE(YDCSGEOM=>YDGEOMETRY%YRCSGEOM(KIBL), YDGSGEOM=>YDGEOMETRY%YRGSGEOM(KIBL))
 !     ------------------------------------------------------------------
 
 !*       1.    COMPUTATION OF THE ORIGIN POINT "O" COORDINATES.
@@ -307,12 +306,12 @@ IINC=36
 IF (KWLAG == 3) IINC=IINC+8
 IF (KVLAG == 3) IINC=IINC+4
 
-CALL LARCIN2AD(YDSL,KPROMA,KSTART,KPROF,KFLDN,KFLDX,&
+CALL LARCIN2AD(YDGEOMETRY,YDSL,KPROMA,KSTART,KPROF,KFLDN,KFLDX,&
  & KSTABUF,IWISA,IXLAG,IROT,&
  & LDPLANE,IINC,KFLDSLB1,PSLBUF1,&
  & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2,&
  & PLOCEN,PMUCEN,PLSDEPI,PLATI,&
- & YDGSGEOM,YDCSGEOM,&
+ & KIBL,&
  & PCOSCO,PSINCO,PSINLA,PCOPHI,&
  & PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,&
  & ZURL0,ZVRL0,&
@@ -327,7 +326,7 @@ CALL LARCIN2AD(YDSL,KPROMA,KSTART,KPROF,KFLDN,KFLDX,&
  & PO5,PQ5,&
  & ZUF05,ZVF05,&
  & PU95,PV95,PC95,&
- & PZUZ9,PZVZ9)  
+ & PZUZ9,PZVZ9)
 
 !     ------------------------------------------------------------------
 
@@ -359,6 +358,7 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('LAINOR2AD',1,ZHOOK_HANDLE)
 END SUBROUTINE LAINOR2AD
 

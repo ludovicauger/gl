@@ -30,9 +30,10 @@ SUBROUTINE PPCLOSE
 !     Modifications.
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     F. Vana  05-Mar-2015  Support for single precision
 !     ------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM, JPRB
+USE PARKIND1 , ONLY : JPRD, JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMMP0   , ONLY : MYPROC
 USE YOMIO    , ONLY : NPPFILES, NPPBUFL, NPPBUFH, NPPBUFS, NPPBUF2, NPPBUFA, &
@@ -47,7 +48,7 @@ INTEGER(KIND=JPIM) :: IDUM(1)
 
 INTEGER(KIND=JPIM) :: IBUF, IERR, IOP, IREQ, IU, J, JA
 
-REAL(KIND=JPRB) :: Z0, Z1
+REAL(KIND=JPRD) :: Z0, Z1
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "user_clock.h"

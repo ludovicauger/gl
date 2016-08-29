@@ -1,4 +1,4 @@
-SUBROUTINE ERLBC(KFILE)
+SUBROUTINE ERLBC(YDGEOMETRY,YDFIELDS,YDMTRAJ,KFILE)
 
 !**** *ERLBC* - Read LBC
 !     Purpose :  read lateral boundary data and write them to the
@@ -39,128 +39,59 @@ SUBROUTINE ERLBC(KFILE)
 !      A.Bogatchev 11-04-2013 phasing cy40, coherence with modified modules
 !                             and renamed namelists and functions
 !      B. Bochenek (Oct 2013): cubic interpolation added
+!      P.Marguinaud(Oct 2014): Read coupling files with IO server
+!      B. Bochenek (Apr 2015): Phasing: move some variables.
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !----------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
+USE FIELDS_MOD , ONLY : FIELDS
+USE MTRAJ_MOD  , ONLY : MTRAJ
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE ELBC0A_MOD,ONLY : LCCPL
-USE ELBC0B_MOD,ONLY : NEFRCL
-USE YOMCT0   , ONLY : NSTOP
+USE ERLBC_MOD, ONLY : ERLBC_CTX, ERLBC_SAVE_CTX, ERLBC_LOAD_CTX
+USE ELBC0B_MOD,ONLY : YRELBC0B
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDIM   , ONLY : NPROMA ,NSPEC2
-USE YOMDIMV  , ONLY : NFLEVG ,NFLEVL   ,NFLSUR
-USE YOMDIMF  , ONLY : NS3D     ,NS2D
-USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPA1
-USE YOMGEM   , ONLY : NGPTOT
-USE YOM_YGFL , ONLY : YGFL ,YGFLC
-USE YOMGFL   , ONLY : GFL
-
-!----------------------------------------------------------------------
+USE YOMRIP   , ONLY : YRRIP
+USE YOMSP    , ONLY : SPA3
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN) :: KFILE
-
-!----------------------------------------------------------------------
-
-REAL(KIND=JPRB),ALLOCATABLE :: ZGPF(:,:)   ! data fields to be stored
-REAL(KIND=JPRB),ALLOCATABLE :: ZSPA3BC(:,:,:),ZSPA2BC(:,:),ZSPA1BC(:,:)
-
-INTEGER(KIND=JPIM) :: JGFL, IGFL, JLEV, IOFF, JKGLO, IBL, IST, IEND, JROF
-LOGICAL :: LLFIRST
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-!----------------------------------------------------------------------
-
+TYPE(GEOMETRY), INTENT(INOUT)       :: YDGEOMETRY
+TYPE(FIELDS), INTENT(INOUT)      :: YDFIELDS
+TYPE(MTRAJ), INTENT(INOUT)       :: YDMTRAJ
+INTEGER (KIND=JPIM), INTENT (IN) :: KFILE
 #include "sueinif.intfb.h"
 #include "elswa3.intfb.h"
 
-!----------------------------------------------------------------------
+TYPE (ERLBC_CTX) :: YLCTX
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
 IF (LHOOK) CALL DR_HOOK('ERLBC',0,ZHOOK_HANDLE)
-!----------------------------------------------------------------------
+ASSOCIATE(YDGFL5=>YDMTRAJ%YRGFL5,YDGMV5=>YDMTRAJ%YRGMV5, YDGFL=>YDFIELDS%YRGFL,YDGMV=>YDFIELDS%YRGMV, &
+ & YDSURF=>YDFIELDS%YRSURF, YDDIM=>YDGEOMETRY%YRDIM, &
+ & YDDIMV=>YDGEOMETRY%YRDIMV, YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
 
-!*    1    ALLOCATIONS
-!          -----------
+ASSOCIATE( &
+ & NSTOP=>YRRIP%NSTOP)
+CALL ERLBC_SAVE_CTX(YDGEOMETRY,YDFIELDS%YRGFL,YLCTX)
 
-ALLOCATE(ZSPA3BC(NFLSUR,NSPEC2,NS3D))
-ALLOCATE(ZSPA2BC(NSPEC2,NS2D))
-ALLOCATE(ZSPA1BC(NFLEVL,2))
-ALLOCATE(ZGPF(NGPTOT,YGFL%NUMGPFLDS*NFLEVG))
-
-!----------------------------------------------------------------------
-
-!*    2   Save the content of SPA3, SPA2, SPA1, GFL
-!         -----------------------------------------
-
-ZSPA3BC = SPA3
-ZSPA2BC = SPA2
-ZSPA1BC = SPA1
-
-DO JKGLO=1,NGPTOT,NPROMA
-  IBL=(JKGLO-1)/NPROMA+1
-  IST=1
-  IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
-  IGFL=0
-  DO JGFL=1,YGFL%NUMFLDS
-    SELECT CASE (YGFLC(JGFL)%LGP)
-    CASE(.TRUE.)
-      IGFL=IGFL+1
-      IOFF=(IGFL-1)*NFLEVG
-      DO JLEV=1,NFLEVG
-        DO JROF=IST,IEND
-          ZGPF(JROF+JKGLO-1,IOFF+JLEV)=GFL(JROF,JLEV,YGFLC(JGFL)%MP,IBL)
-        ENDDO
-      ENDDO
-    END SELECT
-  ENDDO
-ENDDO
-
-!----------------------------------------------------------------------
-
-!*    3. Read and write boundary file
-!        ----------------------------
-
-LLFIRST=.FALSE.
-IF ((LCCPL).AND.(NSTEP>=(NSTOP-NEFRCL))) THEN
-  CALL ELSWA3
-ELSE
-  CALL SUEINIF(KFILE,LLFIRST)
-  CALL ELSWA3
+IF ((LCCPL).AND.(NSTEP>=(NSTOP-YRELBC0B%NEFRCL))) THEN
+  CALL ELSWA3(YDGEOMETRY,YDMTRAJ,YDGFL,YDGMV,0)
+ELSE 
+  CALL SUEINIF(YDGEOMETRY,YDFIELDS%YRGFL,YDMTRAJ%YRGFL5,YDFIELDS%YRSURF,KFILE,.FALSE.,SPA3)
+  CALL ELSWA3(YDGEOMETRY,YDMTRAJ,YDGFL,YDGMV,0)
 ENDIF
 
-!----------------------------------------------------------------------
+CALL ERLBC_LOAD_CTX(YDGEOMETRY,YDFIELDS%YRGFL,YLCTX)
 
-!*    4   Restore SPA3, SPA2, SPA1, GFL and deallocations
-
-SPA3 = ZSPA3BC
-SPA2 = ZSPA2BC
-SPA1 = ZSPA1BC
-
-DO JKGLO=1,NGPTOT,NPROMA
-IBL=(JKGLO-1)/NPROMA+1
-  IST=1
-  IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
-  IGFL=0
-  DO JGFL=1,YGFL%NUMFLDS
-    SELECT CASE (YGFLC(JGFL)%LGP)
-    CASE(.TRUE.)
-      IGFL=IGFL+1
-      IOFF=(IGFL-1)*NFLEVG
-      DO JLEV=1,NFLEVG
-        DO JROF=IST,IEND
-          GFL(JROF,JLEV,YGFLC(JGFL)%MP,IBL)=ZGPF(JROF+JKGLO-1,IOFF+JLEV)
-        ENDDO
-      ENDDO
-    END SELECT
-  ENDDO
-ENDDO
-
-DEALLOCATE(ZSPA3BC)
-DEALLOCATE(ZSPA2BC)
-DEALLOCATE(ZSPA1BC)
-DEALLOCATE(ZGPF)
-
-!----------------------------------------------------------------------
+END ASSOCIATE
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ERLBC',1,ZHOOK_HANDLE)
+
 END SUBROUTINE ERLBC
+

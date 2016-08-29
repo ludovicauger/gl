@@ -4,22 +4,17 @@ SUBROUTINE rttov_transmit_9_solar( &
             & addclouds,                    &
             & nlayers,                      &
             & chanprof,                     &
-            & profiles,                     &
-            & sun,                          &
+            & solar,                        &
             & aux,                          &
             & coef,                         &
             & raytracing,                   &
             & ircld,                        &
             & opdp_path,                    &
-            & odsun_level,                  &
-            & odsun_singlelayer,            &
-            & od_frac,                      &
+            & path2,                        &
+            & path1,                        &
+            & transmission,                 &
             & transmission_aux,             &
-            & transmission_scatt_ir_stream, &
-            & tausun_ref,                   &
-            & tausun_ref_surf,              &
-            & tausun_surf,                  &
-            & tausun_level)
+            & transmission_scatt_ir_stream)
 !
 ! Description:
 !  To calculate optical depths for a number of channels
@@ -64,7 +59,7 @@ SUBROUTINE rttov_transmit_9_solar( &
 !                     layer arrays (Marco Matricardi).
 !  1.6    05/07/2010  Remove addsolar flag from profiles structure (J Hocking)
 !  1.7    04/08/2010  Move addsolar check to calling routine (J Hocking)
-!  1.8    14/12/2010  Use traj0_sta%sun array to flag channels for which solar calculations
+!  1.8    14/12/2010  Use traj0_sta%solar array to flag channels for which solar calculations
 !                     should be performed (J Hocking)
 !
 ! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
@@ -83,45 +78,42 @@ SUBROUTINE rttov_transmit_9_solar( &
        & rttov_chanprof,             &
        & rttov_coef,                 &
        & opdp_path_Type,             &
+       & rttov_path_traj_trans,      &
+       & transmission_Type,          &
        & transmission_Type_aux,      &
        & transmission_scatt_ir_type, &
        & profile_aux,                &
        & ircld_type,                 &
-       & raytracing_type,            &
-       & profile_Type
-  USE parkind1, ONLY : jpim, jprb, jplm
+       & raytracing_type
+  USE parkind1, ONLY : jpim, jplm
 !INTF_OFF
-  USE rttov_const, ONLY : max_optical_depth, max_sol_zen
+  USE parkind1, ONLY : jprb
+  USE rttov_const, ONLY : max_optical_depth, sensor_id_hi, min_tau
   USE yomhook, ONLY : LHOOK, DR_HOOK
 !INTF_ON
   IMPLICIT NONE
 !subroutine arguments:
   LOGICAL(KIND=jplm), INTENT(IN)    :: addaerosl
   LOGICAL(KIND=jplm), INTENT(IN)    :: addclouds
-  INTEGER(KIND=jpim)              , INTENT(IN)    :: nlayers                                          ! Number of pressure levels
-  TYPE(rttov_chanprof            ), INTENT(IN)    :: chanprof(:)                                      ! Channel indices
-  TYPE(profile_Type              ), INTENT(IN)    :: profiles(:)                                      ! Atmospheric profiles
-  LOGICAL(KIND=jplm)              , INTENT(IN)    :: sun(size(chanprof))
-  TYPE(rttov_coef                ), INTENT(IN)    :: coef                                             ! Coefficients
+  INTEGER(KIND=jpim)              , INTENT(IN)    :: nlayers                  ! Number of pressure levels
+  TYPE(rttov_chanprof            ), INTENT(IN)    :: chanprof(:)              ! Channel indices
+  LOGICAL(KIND=jplm)              , INTENT(IN)    :: solar(size(chanprof))
+  TYPE(rttov_coef                ), INTENT(IN)    :: coef                     ! Coefficients
   TYPE(opdp_path_Type            ), INTENT(INOUT) :: opdp_path
-  TYPE(transmission_Type_aux     ), INTENT(INOUT) :: transmission_aux                                 ! Transmittances and single-layer od
+  TYPE(rttov_path_traj_trans     ), INTENT(INOUT) :: path2
+  TYPE(rttov_path_traj_trans     ), INTENT(INOUT) :: path1
+  TYPE(transmission_Type         ), INTENT(INOUT) :: transmission             ! Transmittances and single-layer od
+  TYPE(transmission_Type_aux     ), INTENT(INOUT) :: transmission_aux         ! Transmittances and single-layer od
   TYPE(transmission_scatt_ir_type), INTENT(INOUT) :: transmission_scatt_ir_stream
-  TYPE(profile_aux               ), INTENT(IN)    :: aux                                              ! auxillary profiles informations
+  TYPE(profile_aux               ), INTENT(IN)    :: aux                      ! auxillary profiles informations
   TYPE(ircld_type                ), INTENT(IN)    :: ircld
   TYPE(raytracing_type           ), INTENT(IN)    :: raytracing
-  REAL(KIND=jprb)                 , INTENT(OUT)   :: odsun_level      (nlayers + 1   , size(chanprof))! sat to level optical depth
-  REAL(KIND=jprb)                 , INTENT(OUT)   :: odsun_singlelayer(nlayers       , size(chanprof))! single layer optical depth
-  REAL(KIND=jprb)                 , INTENT(OUT)   :: od_frac          (size(chanprof)                )
-  REAL(KIND=jprb)                 , INTENT(OUT)   :: tausun_ref_surf  (size(chanprof)                )! sat to surface transmittance
-  REAL(KIND=jprb)                 , INTENT(OUT)   :: tausun_ref       (nlayers + 1   , size(chanprof))! sat to level transmittance
-  REAL(KIND=jprb)                 , INTENT(OUT)   :: tausun_level     (nlayers + 1   , size(chanprof))! sat to level transmittance
-  REAL(KIND=jprb)                 , INTENT(OUT)   :: tausun_surf      (size(chanprof)                )! sat to surface transmittance
 !INTF_END
 !local variables:
   REAL   (KIND=jprb) :: od_surf_ac    (size(chanprof)                )
-  REAL   (KIND=jprb) :: od_surf       (size(chanprof)                )   ! sat to surface optical depth
-  REAL   (KIND=jprb) :: od_level      (nlayers + 1   , size(chanprof))   ! sat to level optical depth
-  REAL   (KIND=jprb) :: od_singlelayer(nlayers       , size(chanprof))   ! single layer optical depth
+  REAL   (KIND=jprb) :: od_surf       (size(chanprof)                )   ! sat to surface optical depth (path2)
+  REAL   (KIND=jprb) :: od_level      (nlayers + 1   , size(chanprof))   ! sat to level optical depth (path2)
+  REAL   (KIND=jprb) :: od_singlelayer(nlayers       , size(chanprof))   ! single layer optical depth (path2)
   INTEGER(KIND=jpim) :: lev         , lay    , chan   , j, prof, ist     ! loop variables
   INTEGER(KIND=jpim) :: nlevels
 ! cloud liquid water local variables
@@ -129,6 +121,18 @@ SUBROUTINE rttov_transmit_9_solar( &
   INTEGER(KIND=jpim) :: nchannels                                        ! Number of radiances computed (channels used * profiles)
   REAL   (KIND=JPRB) :: ZHOOK_HANDLE
 !- End of header --------------------------------------------------------
+
+! For the most part, solar_path2 variables indicate optical depths and transmittances
+! along the combined sun-surface-satellite path based on the effective path length
+! given by (pathsat+pathsun). However, some solar_path2 variables are actually along
+! the sun-surface path, in particular solar_path2%od_singlelayer and
+! solar_path2%od_sfrac.
+
+! All solar_path1 variables are along the surface-satellite path, but note that
+! these are derived explicitly from the solar predictor calculations (on path2)
+! so that they are consistent with the solar_path2 variables. Therefore these
+! will always be slightly different to equivalent the thermal_path1 quantities.
+
 !--------------------------------------------------------------
 !1. Assemble layer optical depths and convert to transmittances
 !--------------------------------------------------------------
@@ -138,22 +142,22 @@ SUBROUTINE rttov_transmit_9_solar( &
   nchannels = size(chanprof)
   nlevels   = nlayers + 1
   DO j = 1, nchannels
-    IF (sun(j)) THEN
+    IF (solar(j)) THEN
       DO lay = 1, nlayers
-        od_singlelayer(lay, j) =  - (opdp_path%sun_level(lay + 1, j) - opdp_path%sun_level(lay, j))
+        od_singlelayer(lay, j) =  - (opdp_path%sun_level_path2(lay + 1, j) - opdp_path%sun_level_path2(lay, j))
       ENDDO
     ENDIF
   ENDDO
   DO j = 1, nchannels
-    IF (sun(j)) THEN
+    IF (solar(j)) THEN
       DO lev = 1, nlevels
-        od_level(lev, j) = opdp_path%sun_level(lev, j)
+        od_level(lev, j) = opdp_path%sun_level_path2(lev, j)
       ENDDO
     ENDIF
   ENDDO
   DO j = 1, nchannels
-    chan = chanprof(j)%chan
-    IF (sun(j)) THEN
+    IF (solar(j)) THEN
+      chan = chanprof(j)%chan
       DO lev = 1, nlevels
         od_level(lev, j) = coef%ff_gam(chan) * od_level(lev, j)
       ENDDO
@@ -167,32 +171,58 @@ SUBROUTINE rttov_transmit_9_solar( &
 ! transmittances. In that case uncomment following line
 ! and the declaration statement of max_optical_depth
   DO j = 1, nchannels
-    IF (sun(j)) THEN
+    IF (solar(j)) THEN
       DO lev = 1, nlevels
         od_level(lev, j) = Max(od_level(lev, j),  - max_optical_depth)
       ENDDO
     ENDIF
   ENDDO
   DO j = 1, nchannels
-    IF (sun(j)) THEN
+    IF (solar(j)) THEN
       DO lev = 1, nlevels
-        tausun_level(lev, j) = Exp(od_level(lev, j))
-        tausun_ref(lev, j)   = tausun_level(lev, j)
+        path2%tau_level(lev, j) = Exp(od_level(lev, j))
+        path2%tau_ref(lev, j)   = path2%tau_level(lev, j)
+        transmission%tausun_levels_path2(lev, j) = path2%tau_level(lev, j)
       ENDDO
     ENDIF
   ENDDO
+
+  ! solar_path1 transmittances: the top-level-to-space transmittance is set to 1.0
   DO j = 1, nchannels
-    chan = chanprof(j)%chan
-    IF (sun(j)) THEN
-      IF (coef%tt_val_chn(chan) == 1) THEN
-        DO lev = 1, nlevels
-          IF (tausun_level(lev, j) < coef%tt_a0(chan)) THEN
-            tausun_level(lev, j) = coef%tt_a1(chan)
-          ENDIF
-        ENDDO
-      ENDIF
+    IF (solar(j)) THEN
+      prof = chanprof(j)%prof
+      path1%tau_level(1, j) = 1.0_jprb
+      transmission%tausun_levels_path1(1, j) = path1%tau_level(1, j)
+      DO lev = 2, nlevels
+        lay = lev - 1
+        path1%tau_level(lev, j) = Exp(od_level(lev, j) * &
+          & raytracing%pathsat(lay, prof) / (raytracing%pathsun(lay, prof) + raytracing%pathsat(lay, prof)))
+        path1%tau_ref(lev, j)   = path1%tau_level(lev, j)
+        transmission%tausun_levels_path1(lev, j) = path1%tau_level(lev, j)
+      ENDDO
     ENDIF
   ENDDO
+
+  ! JAH - I made this for hi-res only as in rttov_transmit
+  IF (coef%id_sensor == sensor_id_hi) THEN
+    DO j = 1, nchannels
+      IF (solar(j)) THEN
+        chan = chanprof(j)%chan
+        IF (coef%tt_val_chn(chan) == 1) THEN
+          DO lev = 1, nlevels
+            IF (path2%tau_level(lev, j) < coef%tt_a0(chan)) THEN
+              path2%tau_level(lev, j) = coef%tt_a1(chan)
+              transmission%tausun_levels_path2(lev, j) = path2%tau_level(lev, j)
+            ENDIF
+            IF (path1%tau_level(lev, j) < coef%tt_a0(chan)) THEN
+              path1%tau_level(lev, j) = coef%tt_a1(chan)
+              transmission%tausun_levels_path1(lev, j) = path1%tau_level(lev, j)
+            ENDIF
+          ENDDO
+        ENDIF
+      ENDIF
+    ENDDO
+  ENDIF
 !---------------------------------------------------------------------------------------
 !2. Compute optical depth and transmittance at surface
 !---------------------------------------------------------------------------------------
@@ -202,19 +232,28 @@ SUBROUTINE rttov_transmit_9_solar( &
 ! as defined in rttov_profaux
     levsurf = aux%s(prof)%nearestlev_surf
 ! layer above this
-    IF (sun(j)) THEN
-      od_surf(j) =      &
-        & od_level(levsurf, j) + aux%s(prof)%pfraction_surf * (od_level(levsurf - 1, j) - od_level(levsurf, j))
+    IF (solar(j)) THEN
+      od_surf(j) = od_level(levsurf, j) + &
+        & aux%s(prof)%pfraction_surf * (od_level(levsurf - 1, j) - od_level(levsurf, j))
       IF (aux%s(prof)%pfraction_surf >= 0._jprb) THEN
-        od_frac(J) = od_surf(j) - od_level(levsurf - 1, j)
+        path2%od_frac(J) = od_surf(j) - od_level(levsurf - 1, j)
       ELSE
-        od_frac(J) = od_surf(j) - od_level(levsurf, j)
+        path2%od_frac(J) = od_surf(j) - od_level(levsurf, j)
       ENDIF
-      tausun_surf(j)     = Exp(od_surf(j))
-      tausun_ref_surf(j) = tausun_surf(j)
-      IF (coef%tt_val_chn(chan) == 1) THEN
-        IF (tausun_surf(j) < coef%tt_a0(chan)) THEN
-          tausun_surf(j) = coef%tt_a1(chan)
+      path2%tau_surf(j)     = Exp(od_surf(j))
+      path2%tau_ref_surf(j) = path2%tau_surf(j)
+      path1%tau_surf(j)     = Exp(od_surf(j) * raytracing%pathsat(levsurf - 1, prof) / &
+        & (raytracing%pathsun(levsurf - 1, prof) + raytracing%pathsat(levsurf - 1, prof)))
+      path1%tau_ref_surf(j) = path1%tau_surf(j)
+      ! JAH - I made this for hi-res only as in rttov_transmit
+      IF (coef%id_sensor == sensor_id_hi) THEN
+        IF (coef%tt_val_chn(chan) == 1) THEN
+          IF (path2%tau_surf(j) < coef%tt_a0(chan)) THEN
+            path2%tau_surf(j) = coef%tt_a1(chan)
+          ENDIF
+          IF (path1%tau_surf(j) < coef%tt_a0(chan)) THEN
+            path1%tau_surf(j) = coef%tt_a1(chan)
+          ENDIF
         ENDIF
       ENDIF
 !---Loop over the streams-----------------------------------------------------------------
@@ -224,23 +263,44 @@ SUBROUTINE rttov_transmit_9_solar( &
             & transmission_scatt_ir_stream%opdpacsun(ist, j, levsurf - 1) -                                            &
             & transmission_scatt_ir_stream%opdpacsun(ist, j, levsurf))
           IF (aux%s(prof)%pfraction_surf >= 0._jprb) THEN
-            transmission_aux%odsun_frac_ac(ist, J) =      &
+            transmission_aux%solar_path2%od_frac_ac(ist, J) =      &
               & od_surf_ac(j) - transmission_scatt_ir_stream%opdpacsun(ist, j, levsurf - 1)
           ELSE
-            transmission_aux%odsun_frac_ac(ist, J) =      &
+            transmission_aux%solar_path2%od_frac_ac(ist, J) =      &
               & od_surf_ac(j) - transmission_scatt_ir_stream%opdpacsun(ist, j, levsurf)
           ENDIF
-          transmission_aux%tau_surf_acsun(ist, j)     = Exp( - od_surf_ac(j))
-          transmission_aux%tau_ref_surf_acsun(ist, j) = transmission_aux%tau_surf_acsun(ist, j)
-          transmission_aux%odsun_frac_t(ist, J)       =                                                           &
-            & ( - od_frac(j) + transmission_aux%odsun_frac_ac(ist, J)) * raytracing%pathsun(levsurf - 1, prof) /  &
+          transmission_aux%solar_path2%tau_surf_ac(ist, j)     = Exp( - od_surf_ac(j))
+
+          transmission_aux%solar_path1%tau_surf_ac(ist, j)     =     &
+            & Exp( - od_surf_ac(j) * raytracing%pathsat(levsurf - 1, prof) / &
+            & (raytracing%pathsun(levsurf - 1, prof) + raytracing%pathsat(levsurf - 1, prof)))
+
+          ! solar_path2%od_sfrac is actually along the sun-surface path (not "path2")
+          transmission_aux%solar_path2%od_sfrac(ist, J)        =                  &
+            & ( - path2%od_frac(j) + transmission_aux%solar_path2%od_frac_ac(ist, J)) * &
+            & raytracing%pathsun(levsurf - 1, prof) / &
             & (raytracing%pathsun(levsurf - 1, prof) + raytracing%pathsat(levsurf - 1, prof))
-          IF (tausun_surf(j) >= 0) THEN
-            transmission_aux%tausun_surf_t(ist, j) = tausun_surf(j) * transmission_aux%tau_surf_acsun(ist, J)
+
+          transmission_aux%solar_path1%od_sfrac(ist, J)        =  &
+            & ( - path2%od_frac(j) + transmission_aux%solar_path2%od_frac_ac(ist, J)) * &
+            & raytracing%pathsat(levsurf - 1, prof) / &
+            & (raytracing%pathsun(levsurf - 1, prof) + raytracing%pathsat(levsurf - 1, prof))
+
+          IF (path2%tau_surf(j) >= 0) THEN
+            transmission_aux%solar_path2%tau_surf(ist, j) = path2%tau_surf(j) * &
+              & transmission_aux%solar_path2%tau_surf_ac(ist, J)
           ELSE
-            transmission_aux%tausun_surf_t(ist, j) = tausun_surf(j)
+            transmission_aux%solar_path2%tau_surf(ist, j) = path2%tau_surf(j)
           ENDIF
-          transmission_aux%tausun_ref_surf_t(ist, j) = transmission_aux%tausun_surf_t(ist, j)
+
+          IF (path1%tau_surf(j) >= 0) THEN
+            transmission_aux%solar_path1%tau_surf(ist, j) = path1%tau_surf(j) * &
+              & transmission_aux%solar_path1%tau_surf_ac(ist, J)
+          ELSE
+            transmission_aux%solar_path1%tau_surf(ist, j) = path1%tau_surf(j)
+          ENDIF
+          transmission_aux%solar_path1%tau_surf_r(ist, j) = 1.0_jprb / transmission_aux%solar_path1%tau_surf(ist, j)
+
         ENDDO
       ENDIF
 !-----------------------------------------------------------------------------------------
@@ -249,34 +309,59 @@ SUBROUTINE rttov_transmit_9_solar( &
 !---------------------------------------------------------------------------------------
 !3. Store transmittances for other streams
 !---------------------------------------------------------------------------------------
+  IF (addaerosl .OR. addclouds) THEN
+    DO j = 1, nchannels
+      IF (solar(j)) THEN
+        transmission%tausun_total_path2(j) = transmission_aux%solar_path2%tau_surf(0, j)
+        transmission%tausun_total_path1(j) = transmission_aux%solar_path1%tau_surf(0, j)
+      ENDIF
+    ENDDO
+  ELSE
+    DO j = 1, nchannels
+      IF (solar(j)) THEN
+        transmission%tausun_total_path2(j) = path2%tau_surf(j)
+        transmission%tausun_total_path1(j) = path1%tau_surf(j)
+      ENDIF
+    ENDDO
+  ENDIF
   DO j = 1, nchannels
     prof = chanprof(j)%prof! Profile index
-    IF (sun(j)) THEN
-      DO ist = 0, ircld%nstream(prof)
-        transmission_aux%tausun_level(:, ist, j)      = 1.0_JPRB
-        transmission_aux%tausun_surf(ist, j)          = 1.0_JPRB
-        transmission_aux%odsun_singlelayer(:, ist, j) = 1.0_JPRB
-        transmission_aux%odsun_sfrac(ist, j)          = 1.0_JPRB
-      ENDDO
-      odsun_level(:, j)       = 0.0_JPRB
-      odsun_singlelayer(:, j) = 0.0_JPRB
+    IF (solar(j)) THEN
       DO ist = 0, ircld%nstream(prof)
         IF (addaerosl .OR. addclouds) THEN
           DO lev = 1, nlevels
-            IF (tausun_level(lev, j) >= 0) THEN
-              transmission_aux%tausun_level(lev, ist, j) =      &
-                & tausun_level(lev, j) * exp( - transmission_scatt_ir_stream%opdpacsun(ist, j, lev))
+            IF (path2%tau_level(lev, j) >= 0) THEN
+              transmission_aux%solar_path2%tau_level(lev, ist, j) =      &
+                & path2%tau_level(lev, j) * exp( - transmission_scatt_ir_stream%opdpacsun(ist, j, lev))
             ELSE
-              transmission_aux%tausun_level(lev, ist, j) = tausun_level(lev, j)
+              transmission_aux%solar_path2%tau_level(lev, ist, j) = path2%tau_level(lev, j)
             ENDIF
+            IF (path1%tau_level(lev, j) >= 0) THEN
+              IF (lev > 1) THEN
+                lay = lev - 1
+                transmission_aux%solar_path1%tau_level(lev, ist, j) =      &
+                  & path1%tau_level(lev, j) * exp( - transmission_scatt_ir_stream%opdpacsun(ist, j, lev) * &
+                  & raytracing%pathsat(lay, prof) / (raytracing%pathsun(lay, prof) + raytracing%pathsat(lay, prof)))
+              ELSE
+                ! for lev == 1, opdpacsun(ist, j, lev) == 0.
+                transmission_aux%solar_path1%tau_level(lev, ist, j) = path1%tau_level(lev, j)
+              ENDIF
+            ELSE
+              transmission_aux%solar_path1%tau_level(lev, ist, j) = path1%tau_level(lev, j)
+            ENDIF
+            transmission_aux%solar_path1%tau_level_r(lev, ist, j) = &
+              & 1.0_jprb / transmission_aux%solar_path1%tau_level(lev, ist, j)
           ENDDO
-          transmission_aux%tausun_surf(ist, j) = transmission_aux%tausun_surf_t(ist, j)
-          transmission_aux%odsun_sfrac(ist, j) = transmission_aux%odsun_frac_t(ist, J)
           DO lay = 1, nlayers
-            lev = lay + 1
-            transmission_aux%odsun_singlelayer(lay, ist, j)   =                                    &
+            ! solar_path2%od_singlelayer is actually along the sun-surface path (not "path2")
+            transmission_aux%solar_path2%od_singlelayer(lay, ist, j)   =                                    &
               & (od_singlelayer(lay, j) + transmission_scatt_ir_stream%opdpaclsun(ist, j, lay)) *  &
               & raytracing%pathsun(lay, prof) / (raytracing%pathsun(lay, prof) + raytracing%pathsat(lay, prof))
+
+            transmission_aux%solar_path1%od_singlelayer(lay, ist, j)   =                                    &
+              & (od_singlelayer(lay, j) + transmission_scatt_ir_stream%opdpaclsun(ist, j, lay)) *  &
+              & raytracing%pathsat(lay, prof) / (raytracing%pathsun(lay, prof) + raytracing%pathsat(lay, prof))
+
             transmission_scatt_ir_stream%opdpext(ist, j, lay) =                               &
               & od_singlelayer(lay, j) + transmission_scatt_ir_stream%opdpabs(ist, j, lay) +  &
               & transmission_scatt_ir_stream%opdpsca(ist, j, lay)
@@ -285,16 +370,50 @@ SUBROUTINE rttov_transmit_9_solar( &
                 & transmission_scatt_ir_stream%opdpsca(ist, j, lay) / transmission_scatt_ir_stream%opdpext(ist, j, lay)
             ENDIF
           ENDDO
-          odsun_level(:, j)       = od_level(:, j)
-          odsun_singlelayer(:, j) = od_singlelayer(:, j)
+          path2%od_level(:, j)       = od_level(:, j)
+          path2%od_singlelayer(:, j) = od_singlelayer(:, j)
         ELSE
-          transmission_aux%tausun_level(:, ist, j) = tausun_level(:, j)
-          transmission_aux%tausun_surf(ist, j)     = tausun_surf(j)
-          odsun_level(:, j)                        = od_level(:, j)
-          odsun_singlelayer(:, j)                  = od_singlelayer(:, j)
+          transmission_aux%solar_path2%tau_level(:, ist, j) = path2%tau_level(:, j)
+          transmission_aux%solar_path2%tau_surf(ist, j)     = path2%tau_surf(j)
+          path2%od_level(:, j)                        = od_level(:, j)
+          path2%od_singlelayer(:, j)                  = od_singlelayer(:, j)
+          transmission_aux%solar_path1%tau_level(:, ist, j) = path1%tau_level(:, j)
+          transmission_aux%solar_path1%tau_surf(ist, j)     = path1%tau_surf(j)
         ENDIF
       ENDDO
     ENDIF
   ENDDO
+
+! See notes in rttov_transmit.F90 regarding fac2
+  IF (addaerosl .OR. addclouds) THEN
+    DO j = 1, nchannels
+      IF (solar(j)) THEN
+        prof = chanprof(j)%prof
+        DO ist = 0, ircld%nstream(prof)
+          DO lay = 1, nlayers
+#ifdef RTTOV_XLF
+! IBM codepath uses fsel intrinsic that doesn't generated branched code
+            transmission_aux%solar_path1%fac2(lay,ist,j) = &
+              fsel(transmission_aux%solar_path1%tau_level(lay,ist,j) - min_tau, 1.0_jprb, 0.0_jprb)
+#else
+! Non-IBM codepath
+            lev = lay + 1
+            IF (transmission_aux%solar_path1%tau_level(lay,ist,j) < min_tau) THEN
+              transmission_aux%solar_path1%fac2(lay,ist,j) = 0.0_jprb
+            ELSE
+              transmission_aux%solar_path1%fac2(lay,ist,j) = 1.0_jprb
+            ENDIF
+#endif
+          ENDDO
+          IF (transmission_aux%solar_path1%tau_level(nlevels,ist,j) < min_tau) THEN
+              transmission_aux%solar_path1%fac2(nlevels,ist,j) = 0.0_jprb
+          ELSE
+              transmission_aux%solar_path1%fac2(nlevels,ist,j) = 1.0_jprb
+          ENDIF
+        ENDDO
+      ENDIF
+    ENDDO
+  ENDIF
+
   IF (LHOOK) CALL DR_HOOK('RTTOV_TRANSMIT_9_SOLAR', 1_jpim, ZHOOK_HANDLE)
 END SUBROUTINE rttov_transmit_9_solar

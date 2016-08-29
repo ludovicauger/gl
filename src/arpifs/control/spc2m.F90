@@ -1,10 +1,10 @@
-SUBROUTINE SPC2M(CDCONF,YDLAP)
+SUBROUTINE SPC2M(YDGEOMETRY,CDCONF,YDLAP,YDSPEC)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NUMP
-USE YOMLAP   , ONLY : TYPE_LAP
+USE GEOMETRY_MOD , ONLY : GEOMETRY
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMLAP   , ONLY : TLAP
+USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 
 !**** *SPC2M* - Multi tasking interface to SPC2
 
@@ -41,12 +41,15 @@ USE YOMLAP   , ONLY : TYPE_LAP
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K. Yessad 15-May-2006: memory optimisations for stretched geometry
+!      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT)    :: YDGEOMETRY
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
-TYPE(TYPE_LAP)    ,INTENT(IN)    :: YDLAP
+TYPE(TLAP)        ,INTENT(IN)    :: YDLAP
+TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: YDSPEC
 
 !     ------------------------------------------------------------------
 
@@ -60,6 +63,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SPC2M',0,ZHOOK_HANDLE)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(NUMP=>YDDIM%NUMP)
 
 !     ------------------------------------------------------------------
 
@@ -68,10 +73,12 @@ IF (LHOOK) CALL DR_HOOK('SPC2M',0,ZHOOK_HANDLE)
 
 DO JM=1,NUMP
   IM=YDLAP%MYMS(JM)
-  CALL SPC2(CDCONF,IM,JM,YDLAP)
+  CALL SPC2(YDGEOMETRY,CDCONF,IM,JM,YDLAP,YDSPEC)
 ENDDO
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SPC2M',1,ZHOOK_HANDLE)
 END SUBROUTINE SPC2M

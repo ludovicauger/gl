@@ -106,6 +106,9 @@ SUBROUTINE rttov_add_prof( &
       IF (Associated(profiles(iprof)%cfrac) .AND. Associated(profiles1(iprof)%cfrac) .AND.      &
         & Associated(profiles2(iprof)%cfrac)         )                                          &
         &  profiles(iprof)%cfrac    = profiles1(iprof)%cfrac + profiles2(iprof)%cfrac
+      IF (Associated(profiles(iprof)%icede) .AND. Associated(profiles1(iprof)%icede) .AND.      &
+        & Associated(profiles2(iprof)%icede)         )                                          &
+        &  profiles(iprof)%icede    = profiles1(iprof)%icede + profiles2(iprof)%icede
     ENDIF
   ENDDO
 END SUBROUTINE 

@@ -1,7 +1,7 @@
 SUBROUTINE GP_KAPPATL( &
  ! --- INPUT --------------------------------------------------
  & KPROMA,KSTART,KPROF,KFLEV,&
- & PDTS2,&
+ & PDTS2, &
  & PUT0L5,PVT0L5,PVORT05,PDIVT05,&
  & PUT0L,PVT0L,PVORT0,PDIVT0,&
  & PSLHDA,PSLHDD0,&
@@ -82,7 +82,7 @@ USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
 USE YOMDYNA  , ONLY : LSLHD_STATIC
-USE YOMDYN   , ONLY : SLHDB    ,SLHDDIV  ,SLHDRATDDIV
+USE YOMDYN   , ONLY : YRDYN
 
 !     ------------------------------------------------------------------
 
@@ -117,13 +117,18 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     -------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GP_KAPPATL',0,ZHOOK_HANDLE)
+ASSOCIATE(SLHDB=>YRDYN%SLHDB, SLHDDIV=>YRDYN%SLHDDIV, &
+ & SLHDRATDDIV=>YRDYN%SLHDRATDDIV)
 
 !    --------------------------------------------------------
 
+!*       0.   Basic settings
+
+!  Positive time step (required in DFI)
+ZABSDTS2=ABS(PDTS2)
+
 
 !*       1.   Kappa function computation
-
-ZABSDTS2=ABS(PDTS2)
 
 IF (LSLHD_STATIC) THEN
   PKAPPA(KSTART:KPROF,1:KFLEV) =0.0_JPRB
@@ -163,9 +168,11 @@ ELSE
 
     ENDDO
   ENDDO
+
 ENDIF
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('GP_KAPPATL',1,ZHOOK_HANDLE)
 END SUBROUTINE GP_KAPPATL

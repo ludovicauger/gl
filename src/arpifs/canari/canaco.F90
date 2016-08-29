@@ -17,6 +17,10 @@ SUBROUTINE CANACO ( KOPT )
 !                       . KOPT > 0 : analyse elle-meme
 !                       . KOPT < 0 : controle de qualite
 
+!   Modifications:
+!   --------------
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      K. Yessad (July 2014): Move some variables.
 !****-----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
@@ -25,21 +29,26 @@ USE YOMDIMO  , ONLY : NOBTOTG
 USE YOMOBA   , ONLY : MUTILW
 USE YOMDB
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
-USE YOMCT0   , ONLY : NPROC    ,NPRINTLEV
-USE YOMMP0   , ONLY : MYPROC
+USE YOMMP0   , ONLY : NPRINTLEV, MYPROC   ,NPROC
 USE QABOIT   , ONLY : MNBOBO   ,MPROBO
 USE QACTEX   , ONLY : LAECHK   ,LAEUPFLG
+
+!---------------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KOPT 
+
+!---------------------------------------------------------------------------
+
 INTEGER(KIND=JPIM), ALLOCATABLE :: IBUFR(:)
 
-INTEGER(KIND=JPIM) :: IBOX, IND, ITYPO, IRET, INFO(1), IVERS, JOBS, JWAG,&
-                      &INUM
+INTEGER(KIND=JPIM) :: IBOX, IND, ITYPO, IRET, INFO(1), IVERS, JOBS, JWAG, INUM
 
 REAL(KIND=JPRB) :: ZINFO(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!---------------------------------------------------------------------------
 
 #include "getdb.h"
 #include "putdb.h"
@@ -53,8 +62,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "openmp_obs.h"
 
 !---------------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('CANACO',0,ZHOOK_HANDLE)
+!---------------------------------------------------------------------------
+
 IF (KOPT > 0) THEN
 !  cas de l'analyse en point de grille
   IVERS=1

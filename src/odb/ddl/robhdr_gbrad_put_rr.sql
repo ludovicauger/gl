@@ -13,6 +13,8 @@ CREATE VIEW robhdr_gbrad_put_rr AS
          report_status,               // MDBRST hdr
          report_event1,               // MDBREV1 hdr
          report_rrflag@gbrad,         // MDB_REPORT_RRFLAG gbrad
+         retrtype@hdr,                // MDB_RETRTYPE_AT_HDR
+         source@hdr,                  // MDB_SOURCE_AT_HDR
 
   FROM   timeslot_index, index, hdr, gbrad
   WHERE  (timeslot@timeslot_index BETWEEN $hdr_min AND $hdr_max) 

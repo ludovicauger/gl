@@ -6,6 +6,9 @@
 #  Modifications:                                                     #
 #  07-Jun-2011 J. de Kloe  initial version                            #
 #  10-Nov-2011 J. de Kloe  adapted to new L1B filenames               #
+#  15-Jan-2014 J. de Kloe  adapted to new L1B filenames               #
+#  25-Feb-2014 J. de Kloe  use symlinks to prevent fails for ifort    #
+#  10-Jun-2015 J. de Kloe  add -h option to testcase 1                #
 #                                                                     #
 #---------------------------------------------------------------------#
 
@@ -21,7 +24,7 @@ EXECUTABLE1 = Extract_Geolocation
 # data file to be used for testing
 # N=30, NumBrc=4, taken from TN3_1_0027
 DATADIR  = ../../input_data/l1b_current_version/Test_TN3_1_0027_Pauls_4BRC_case/
-DATAFILE = AE_TEST_ALD_U_N_1B_20101002T000000059_000036000_017071_0001
+DATAFILE = AE_TEST_ALD_U_N_1B_20101002T000000059_000131999_017071_0001
 DATAFILE_DBL = $(DATAFILE).DBL
 DATAFILE_HDR = $(DATAFILE).HDR
 DATAFILE_TXT = $(DATAFILE).TXT
@@ -30,9 +33,9 @@ TESTOUTPUTFILE_3      = NWPmetaData
 TESTOUTPUTFILE_3_body = $(TESTOUTPUTFILE_3).body
 TESTOUTPUTFILE_3_hdr  = $(TESTOUTPUTFILE_3).hdr
 
-TESTOPTIONS_1 =
-TESTOPTIONS_2 = $(DATADIR)$(DATAFILE)
-TESTOPTIONS_3 = $(DATADIR)$(DATAFILE) $(TESTOUTPUTFILE_3)
+TESTOPTIONS_1 = -h
+TESTOPTIONS_2 = $(DATAFILE)
+TESTOPTIONS_3 = $(DATAFILE) $(TESTOUTPUTFILE_3)
 
 TESTOUTPUT_1 = testoutput_1.$(EXECUTABLE1)
 TESTOUTPUT_2 = testoutput_2.$(EXECUTABLE1)
@@ -83,21 +86,17 @@ $(TESTOUTPUT_1): $(EXECUTABLE1)
 	@-../simplify_logging_lines $(TESTOUTPUT_1).tmp $(TESTOUTPUT_1)
 
 # test with only the L1B filename as input
-$(TESTOUTPUT_2): $(EXECUTABLE2)
+$(TESTOUTPUT_2): $(EXECUTABLE2) $(DATAFILE_DBL) $(DATAFILE_HDR)
 	@echo "==>an error is expected at this position"
 	@-./$(EXECUTABLE1) $(TESTOPTIONS_2) > $(TESTOUTPUT_2).tmp
 	@-../simplify_logging_lines $(TESTOUTPUT_2).tmp $(TESTOUTPUT_2)
 
 # test with correct inputs
 $(TESTOUTPUT_3) $(TESTOUTPUTFILE_3_body) \
-                $(TESTOUTPUTFILE_3_hdr): $(EXECUTABLE1)
-	@-../check_datafile_exists $(DATADIR)$(DATAFILE_DBL)
-	@-../check_datafile_exists $(DATADIR)$(DATAFILE_HDR)
-	@$(LN) $(LNFLAGS) $(DATADIR)$(DATAFILE_DBL) $(DATAFILE_DBL)
-	@$(LN) $(LNFLAGS) $(DATADIR)$(DATAFILE_HDR) $(DATAFILE_HDR)
+                $(TESTOUTPUTFILE_3_hdr): $(EXECUTABLE1) \
+                                         $(DATAFILE_DBL) $(DATAFILE_HDR)
 	@-./$(EXECUTABLE1) $(TESTOPTIONS_3) > $(TESTOUTPUT_3).tmp
 	@-../simplify_logging_lines $(TESTOUTPUT_3).tmp $(TESTOUTPUT_3)
-	@$(RM) $(RMFLAGS) $(DATAFILE_DBL) $(DATAFILE_HDR)
 
 #--------------------------------------------------------------------
 # make a symlink to the executable
@@ -105,6 +104,15 @@ $(TESTOUTPUT_3) $(TESTOUTPUTFILE_3_body) \
 $(EXECUTABLE1):
 	@-../check_executable_exists $(TESTINGDIR)$(EXECUTABLE1)
 	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(EXECUTABLE1) $(EXECUTABLE1)
+
+#--------------------------------------------------------------------
+# make a symlink to the test datafiles
+#--------------------------------------------------------------------
+$(DATAFILE_DBL) $(DATAFILE_HDR):
+	@-../check_datafile_exists $(DATADIR)$(DATAFILE_DBL)
+	@-../check_datafile_exists $(DATADIR)$(DATAFILE_HDR)
+	@$(LN) $(LNFLAGS) $(DATADIR)$(DATAFILE_DBL) $(DATAFILE_DBL)
+	@$(LN) $(LNFLAGS) $(DATADIR)$(DATAFILE_HDR) $(DATAFILE_HDR)
 
 #--------------------------------------------------------------------
 # some code to clean up 
@@ -116,5 +124,6 @@ clean:
 	@$(RM) $(RMFLAGS) $(TEST_3A) $(TEST_3B)
 	@$(RM) $(RMFLAGS) $(EXECUTABLE1)
 	@$(RM) $(RMFLAGS) $(TESTOUTPUTFILE_3_body) $(TESTOUTPUTFILE_3_hdr)
+	@$(RM) $(RMFLAGS) $(DATAFILE_DBL) $(DATAFILE_HDR)
 	@$(RM) $(RMFLAGS) *.tmp
 #--------------------------------------------------------------------

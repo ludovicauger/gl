@@ -21,7 +21,7 @@
 
 #elif REAL_VERSION == 8
 
-#define DATA_TYPE            REAL(KIND=JPRB)
+#define DATA_TYPE            REAL(KIND=JPRD)
 #define SIZEOF_ME            sizeof_real8
 #define KEYSORT_1D           REAL8_KEYSORT_1D
 #define KEYSORT_1D_DRHOOKSTR 'ECSORT_MIX:REAL8_KEYSORT_1D'
@@ -312,7 +312,7 @@ LLadjusted = .FALSE.
 LLomp_prefix = .FALSE.
 !$ LLomp_prefix = (istride == 1 .and. nomp >= inumt .and. n >= nomp)
 if (LLomp_prefix) then
-  call ec_getenv('EC_SORTING_DEBUG',clenv)
+  call get_environment_variable('EC_SORTING_DEBUG',clenv)
   LLdebug = (clenv == '1' .and. n < 10000)
   if (LLdebug) write(0,*)'>> EC_SORTING_DEBUG=1'
 else

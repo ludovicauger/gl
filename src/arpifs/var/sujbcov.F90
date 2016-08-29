@@ -1,4 +1,4 @@
-SUBROUTINE SUJBCOV
+SUBROUTINE SUJBCOV(YDGEOMETRY,YDFIELDS,YDMTRAJ,YD_JB_STRUCT)
 
 !**** *SUJBCOV* - Setup of the background error constraint Jb
 
@@ -33,19 +33,26 @@ SUBROUTINE SUJBCOV
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !      M.Fisher      15-Feb-2013 Move call to SUJBEST up a level
+
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
+USE FIELDS_MOD , ONLY : FIELDS
+USE MTRAJ_MOD  , ONLY : MTRAJ
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NSMAX
-USE YOMDIMV  , ONLY : NFLEVG
-USE YOMJG    , ONLY : JB_STRUCT
+USE YOMJG    , ONLY : TYPE_JB_STRUCT
 USE YOMLUN   , ONLY : NULOUT
 
 IMPLICIT NONE
 
 !       Type of Jb setup (use it to maintain self-consistent options !)
 !       Shall depend only on namelist variables
+TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
+TYPE(FIELDS), INTENT(INOUT)  :: YDFIELDS
+TYPE(MTRAJ), INTENT(INOUT)   :: YDMTRAJ
+TYPE(TYPE_JB_STRUCT), INTENT(INOUT) :: YD_JB_STRUCT
+
 CHARACTER :: CLJBTYPE*10
 !       Covariance matrices for each parameter :
 REAL(KIND=JPRB),ALLOCATABLE :: ZCOVTPS(:,:,:)    ! (T,Ps) for diagnostics
@@ -65,6 +72,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     -----------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUJBCOV',0,ZHOOK_HANDLE)
+ASSOCIATE(YDGFL5=>YDMTRAJ%YRGFL5,YDGMV5=>YDMTRAJ%YRGMV5, YDGFL=>YDFIELDS%YRGFL,YDGMV=>YDFIELDS%YRGMV, &
+ & YDSURF=>YDFIELDS%YRSURF, YDDIM=>YDGEOMETRY%YRDIM, &
+ & YDDIMV=>YDGEOMETRY%YRDIMV, YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+
+ASSOCIATE(NSMAX=>YDDIM%NSMAX, &
+ & NFLEVG=>YDDIMV%NFLEVG)
 CLINE='----------------------------------'
 
 !        1. Set up parameters and data
@@ -73,7 +86,7 @@ CLINE='----------------------------------'
 
 !           1.1 Select and describe type of Jb configuration
 
-IF (JB_STRUCT%CONFIG%LJBENER) THEN
+IF (YD_JB_STRUCT%CONFIG%LJBENER) THEN
   CLJBTYPE='TOTENRGY'
   WRITE(NULOUT,*) ' Using a total energy formulation ',CLJBTYPE
   WRITE(NULOUT,*) ' to simulate a scaled energy inner product ',&
@@ -88,8 +101,8 @@ ENDIF
 
 !          1.2 Allocate work arrays
 
-IF ((CLJBTYPE == 'STABAL96').OR.&
-   & (CLJBTYPE == 'TOTENRGY')    ) THEN  
+IF ((CLJBTYPE == 'STABAL96').OR.(&
+   & CLJBTYPE == 'TOTENRGY')    ) THEN  
 !       covariances are function of total wavenumber n
   ALLOCATE (ZCOVTPS(NFLEVG+1,NFLEVG+1,0:NSMAX))
   ALLOCATE (ZCOVP  (NFLEVG,  NFLEVG,  0:NSMAX))
@@ -104,24 +117,24 @@ ENDIF
 !     Read data from ad hoc files for model geometry & variables
 !     Also compute the P->(T,Ps) operator when converting covTPs into covP
 IF (CLJBTYPE == 'STABAL96') THEN
-  CALL SUJBDAT(CLJBTYPE,JB_STRUCT%CONFIG%NJBVERB,ZCOVTPS,ZCOVP,ZCOVU,ZCOVD, &
-   & ZCOVQ,ZCOVO3,SIZE(ZCOVP,1),SIZE(ZCOVP,3))  
+  CALL SUJBDAT(YDGEOMETRY,CLJBTYPE,YD_JB_STRUCT%CONFIG%NJBVERB,ZCOVTPS,ZCOVP,ZCOVU,ZCOVD,&
+   & ZCOVQ,ZCOVO3,SIZE(ZCOVP,1),SIZE(ZCOVP,3),YD_JB_STRUCT)
 ENDIF
 
 !        2. Set up error covariance operator
 
 !     Set up main correlation operator (spectral)
-CALL SUJBCOR(CLJBTYPE,JB_STRUCT%CONFIG%NJBVERB,ZCOVTPS,ZCOVP,ZCOVU,ZCOVD, &
- & ZCOVQ,ZCOVO3,SIZE(ZCOVP,1),SIZE(ZCOVP,3))  
+CALL SUJBCOR(YDGEOMETRY,CLJBTYPE,YD_JB_STRUCT%CONFIG%NJBVERB,ZCOVTPS,ZCOVP,ZCOVU,ZCOVD,&
+ & ZCOVQ,ZCOVO3,SIZE(ZCOVP,1),SIZE(ZCOVP,3),YD_JB_STRUCT)
 !     Set up standard error profiles
-CALL SUJBSTD(CLJBTYPE,JB_STRUCT%CONFIG%NJBVERB,ZCOVTPS,ZCOVP,ZCOVD,ZCOVQ,&
- & ZCOVO3,SIZE(ZCOVP,1),SIZE(ZCOVP,3))  
+CALL SUJBSTD(YDGEOMETRY,YDFIELDS,YDMTRAJ,CLJBTYPE,YD_JB_STRUCT%CONFIG%NJBVERB,ZCOVTPS,ZCOVP,ZCOVD,ZCOVQ,&
+ & ZCOVO3,SIZE(ZCOVP,1),SIZE(ZCOVP,3),YD_JB_STRUCT)
 
 !        3. Postprocessing
 
 
-IF ((CLJBTYPE == 'STABAL96').OR.&
-   & (CLJBTYPE == 'TOTENRGY')    ) THEN  
+IF ((CLJBTYPE == 'STABAL96').OR.(&
+   & CLJBTYPE == 'TOTENRGY')    ) THEN  
   DEALLOCATE (ZCOVTPS)
   DEALLOCATE (ZCOVP)
   DEALLOCATE (ZCOVU)
@@ -133,5 +146,7 @@ ENDIF
 WRITE(NULOUT,*) 'Jb covariances have been set up now'
 WRITE(NULOUT,*) ' '
 
+END ASSOCIATE
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUJBCOV',1,ZHOOK_HANDLE)
 END SUBROUTINE SUJBCOV

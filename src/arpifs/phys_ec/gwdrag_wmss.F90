@@ -1,5 +1,6 @@
 SUBROUTINE GWDRAG_WMSS(KIDIA, KFDIA, KLON  , KLEV  , PTSTEP,&
                      & PTM1 , PUM1 , PVM1  , PAPM1 , PAPHM1, PGEO1 ,&
+                     & PGELAT,&
                      & PTENU, PTENV, PFLUXU, PFLUXV)
 
 !**** *GWDRAG_WMSS*  MASTER ROUTINE FOR NON-OROGRAPHIC GRAVITY WAVE DRAG
@@ -37,10 +38,10 @@ SUBROUTINE GWDRAG_WMSS(KIDIA, KFDIA, KLON  , KLEV  , PTSTEP,&
 
 
 USE PARKIND1,    ONLY : JPIM, JPRB
-USE YOEGWWMS,    ONLY : GCSTAR, GFLUXLAUN, NLAUNCH
+USE YOEGWWMS,    ONLY : YREGWWMS
 USE YOMCST,      ONLY : RG, RD, RCPD, RPI
 USE YOMHOOK,     ONLY : LHOOK,   DR_HOOK
-USE YOEGWD,      ONLY : GSSEC
+USE YOEGWD,      ONLY : YREGWD
 
 IMPLICIT NONE
 
@@ -48,6 +49,7 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN) :: KIDIA, KFDIA
 INTEGER(KIND=JPIM),INTENT(IN) :: KLON              ! horizontal dimension
 INTEGER(KIND=JPIM),INTENT(IN) :: KLEV              ! vertical levels
+!INTEGER(KIND=JPIM),INTENT(IN) :: KLAUNCH           ! index for launch level selection
 REAL(KIND=JPRB),INTENT(IN) :: PTSTEP               ! model time step
 REAL(KIND=JPRB),INTENT(IN) :: PUM1(KLON,KLEV)      ! full model level zonal 
                                                    ! velocity (t-dt)
@@ -60,6 +62,7 @@ REAL(KIND=JPRB),INTENT(IN) :: PAPM1(KLON,KLEV)     ! full model level pressure
 REAL(KIND=JPRB),INTENT(IN) :: PAPHM1(KLON,KLEV+1)  ! half-model level pressure 
                                                    ! (t-dt)
 REAL(KIND=JPRB),INTENT(IN) :: PGEO1(KLON,KLEV)     ! full mod.level geopotential
+REAL(KIND=JPRB),INTENT(IN) :: PGELAT(KLON)         ! latitude
 
 !inout
 REAL(KIND=JPRB),INTENT(OUT):: PTENU(KLON,KLEV)     ! full-model level zonal 
@@ -71,13 +74,14 @@ REAL(KIND=JPRB),INTENT(OUT):: PFLUXU(KLON,KLEV+1)  ! zonal component of vertical
 REAL(KIND=JPRB),INTENT(OUT):: PFLUXV(KLON,KLEV+1)  ! meridional component of 
                                                    ! vertical momentum flux (Pa)
 !work
-INTEGER(KIND=JPIM), PARAMETER  :: IAZIDIM=4     !number of azimuths
-INTEGER(KIND=JPIM), PARAMETER  :: INCDIM=20     !number of discretized c 
-                                           !spectral elements in launch spectrum
-REAL(KIND=JPRB) :: ZUHM1(KLON,KLEV)        !half-model level zonal velocity
-REAL(KIND=JPRB) :: ZVHM1(KLON,KLEV)        !half-model level meridional velocity
-REAL(KIND=JPRB) :: ZBVFHM1(KLON,KLEV)      !half-model level Brunt-Vaisalla 
-                                           !frequency
+INTEGER(KIND=JPIM), PARAMETER  :: IAZIDIM=4   !number of azimuths
+INTEGER(KIND=JPIM), PARAMETER  :: INCDIM=20   !number of discretized c
+                                              !spectral elements in launch spectrum
+
+REAL(KIND=JPRB) :: ZUHM1(KLON,KLEV)           !half-model level zonal velocity
+REAL(KIND=JPRB) :: ZVHM1(KLON,KLEV)           !half-model level meridional velocity
+REAL(KIND=JPRB) :: ZBVFHM1(KLON,KLEV)         !half-model level Brunt-Vaisalla 
+                                              !frequency
 REAL(KIND=JPRB) :: ZRHOHM1(KLON,KLEV)         !half-model level density
 REAL(KIND=JPRB) :: ZX(INCDIM)                 !coordinate transformation
 REAL(KIND=JPRB) :: ZCI(INCDIM)                !phase speed element
@@ -100,19 +104,20 @@ REAL(KIND=JPRB) :: ZACT(KLON,INCDIM,IAZIDIM)  !if =1 then critical level
                                               !encountered  
 REAL(KIND=JPRB) :: ZACC(KLON,INCDIM,IAZIDIM)
 REAL(KIND=JPRB) :: ZCRT(KLON,KLEV,IAZIDIM)
+REAL(KIND=JPRB) :: ZPUI(KLON)
 
 INTEGER(KIND=JPIM) :: INC, JK, JL, IAZI
-REAL(KIND=JPRB) :: ZRADTODEG, ZPTWO
+REAL(KIND=JPRB) :: ZRADTODEG, ZPTWO, ZGELATDEG
 REAL(KIND=JPRB) :: ZCIMIN, ZCIMAX
 REAL(KIND=JPRB) :: ZGAM, ZPEXP, ZXMAX, ZXMIN, ZXRAN, ZDX, ZX1, ZX2
 REAL(KIND=JPRB) :: ZANG, ZAZ_FCT, ZNORM, ZANG1, ZTX
 REAL(KIND=JPRB) :: ZU, ZCIN
 REAL(KIND=JPRB) :: ZCIN4, ZBVFL4, ZCINC
 REAL(KIND=JPRB) :: ZATMP, ZFLUXS, ZDEP, ZULM, ZDFT
-REAL(KIND=JPRB) :: ZMS_L,ZMS, Z0p5, Z0p0 
-REAL(KIND=JPRB) :: ZCNGL(KLON)
+REAL(KIND=JPRB) :: ZMS_L,ZMS, Z0P5, Z0P0 
+REAL(KIND=JPRB) :: ZGAUSS(KLON), ZFLUXLAUN(KLON), ZCNGL(KLON)
 REAL(KIND=JPRB) :: ZCONS1,ZCONS2,ZDELP,ZRGPTS
-REAL(KIND=JPRB) :: ZEXP1, ZDIV1, ZPUI, ZDFLI, ZPRULM
+REAL(KIND=JPRB) :: ZEXP1, ZDIV1, ZDFLI, ZPRULM
 REAL(KIND=JPRB) :: ZTHMI1, ZTHMIB, ZDELPI, ZBVFHMI1
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -120,6 +125,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !--------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GWDRAG_WMSS',0,ZHOOK_HANDLE)
+ASSOCIATE(GSSEC=>YREGWD%GSSEC, &
+ & GCSTAR=>YREGWWMS%GCSTAR, GFLUXLAUN=>YREGWWMS%GFLUXLAUN, &
+ & GGAUSSA=>YREGWWMS%GGAUSSA, GGAUSSB=>YREGWWMS%GGAUSSB, LOZPR=>YREGWWMS%LOZPR, &
+ & NGAUSS=>YREGWWMS%NGAUSS, NLAUNCH=>YREGWWMS%NLAUNCH)
 
 !--------------------------------------------------------------------------
 
@@ -332,13 +341,25 @@ ENDDO
 
 ! A=ZFNORM in Scinocca 2003.  A is independent of height.
 DO JL=KIDIA,KFDIA       
-  ZPUI = 1.0_JPRB/ZPU(JL,NLAUNCH,1)
-  ZFNORM(JL)=GFLUXLAUN*ZPUI
+  ZFLUXLAUN(JL)=GFLUXLAUN
+  ZPUI(JL) = 1.0_JPRB/ZPU(JL,NLAUNCH,1)
+  ZFNORM(JL)=GFLUXLAUN*ZPUI(JL)
 ENDDO
+
+IF (LOZPR) THEN
+  IF (NGAUSS==2) THEN           
+    DO JL=KIDIA,KFDIA       
+      ZGELATDEG=PGELAT(JL)*ZRADTODEG 
+      ZGAUSS(JL)=GGAUSSB(1)*EXP((-ZGELATDEG*ZGELATDEG)/(2*GGAUSSA*GGAUSSA))
+      ZFLUXLAUN(JL)=(1.0_JPRB+ZGAUSS(JL))*GFLUXLAUN
+      ZFNORM(JL)=ZFLUXLAUN(JL)*ZPUI(JL)
+    ENDDO
+  ENDIF
+ENDIF
 
 DO IAZI=1,IAZIDIM
   DO JL=KIDIA,KFDIA
-    ZPU(JL,NLAUNCH,IAZI)=GFLUXLAUN
+    ZPU(JL,NLAUNCH,IAZI)=ZFLUXLAUN(JL)
   ENDDO
 ENDDO
 
@@ -399,11 +420,11 @@ DO IAZI=1,IAZIDIM
 !* set ZACT to zero if critical level encountered
 !* ----------------------------------------------
 
-    Z0p5=0.5_JPRB
+    Z0P5=0.5_JPRB
     DO INC=1,INCDIM
       ZCIN=ZCI(INC)
       DO JL=KIDIA,KFDIA
-        ZATMP=Z0p5+SIGN(Z0p5,ZCIN-ZCI_MIN(JL,IAZI))
+        ZATMP=Z0P5+SIGN(Z0P5,ZCIN-ZCI_MIN(JL,IAZI))
         ZACC(JL,INC,IAZI)=ZACT(JL,INC,IAZI)-ZATMP
         ZACT(JL,INC,IAZI)=ZATMP
       ENDDO
@@ -481,7 +502,7 @@ ENDDO
 !*       MAKE CORRECTION FOR CRITICAL-LEVEL MOMENTUM DEPOSITION
 !*       ------------------------------------------------------
 
-Z0p0=0.0_JPRB
+Z0P0=0.0_JPRB
 ZRGPTS=1.0_JPRB/(RG*PTSTEP)
 DO IAZI=1,IAZIDIM
   DO JL=KIDIA,KFDIA
@@ -494,7 +515,7 @@ DO IAZI=1,IAZIDIM
       ZPRULM = 2.0_JPRB*(PAPM1(JL,JK-1)-PAPM1(JL,JK)) &
        & * (ZCRT(JL,JK-1,IAZI)-ZULM)*ZRGPTS
       ZDFT=MIN(ZDFL(JL,JK-1,IAZI),ZPRULM)
-      ZDFT=MAX(ZDFT,Z0p0)
+      ZDFT=MAX(ZDFT,Z0P0)
       ZCNGL(JL)=(ZDFL(JL,JK-1,IAZI)-ZDFT)
       ZPU(JL,JK,IAZI)=ZPU(JL,JK,IAZI)-ZCNGL(JL)
     ENDDO
@@ -528,6 +549,7 @@ ENDDO
 
 !--------------------------------------------------------------------------- 
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('GWDRAG_WMSS',1,ZHOOK_HANDLE)
 
 END SUBROUTINE GWDRAG_WMSS

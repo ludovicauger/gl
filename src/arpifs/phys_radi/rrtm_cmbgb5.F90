@@ -3,17 +3,20 @@ SUBROUTINE RRTM_CMBGB5
 !***************************************************************************
 
 !     BAND 5:  700-820 cm-1 (low - H2O,CO2; high - O3,CO2)
+!     ABozzo 201306 updated to rrtmg v4.85
+!     band 5:  700-820 cm-1 (low key - h2o,co2; low minor - o3, ccl4)
+!                           (high key - o3,co2)
 !***************************************************************************
 
 ! Parameters
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOERRTO5 , ONLY : KAO     ,KBO     ,SELFREFO   ,FRACREFAO  ,&
- & FRACREFBO, CCL4O  
-USE YOERRTA5 , ONLY : KA      ,KB      ,SELFREF    ,FRACREFA   ,&
- & FRACREFB , CCL4  
-USE YOERRTRWT, ONLY : FREFA    ,FREFB    ,FREFADF  ,FREFBDF   ,RWGT
+USE YOERRTO5 , ONLY : KAO     ,KBO     ,SELFREFO   ,FORREFO, FRACREFAO  ,&
+ & FRACREFBO, CCL4O, KAO_MO3
+USE YOERRTA5 , ONLY : KA      ,KB      ,SELFREF    ,FORREF, FRACREFA   ,&
+ & FRACREFB , CCL4, KA_MO3  
+USE YOERRTRWT, ONLY : RWGT
 USE YOERRTFTR, ONLY : NGC      ,NGS      ,NGN      
 
 IMPLICIT NONE
@@ -59,6 +62,22 @@ DO JN = 1,5
   ENDDO
 ENDDO
 
+ DO JN = 1,9
+    DO JT = 1,19
+       IPRSM = 0
+       DO IGC = 1,NGC(5)
+          Z_SUMK = 0.0_JPRB
+          DO IPR = 1, NGN(NGS(4)+IGC)
+               IPRSM = IPRSM + 1
+               Z_SUMK = Z_SUMK + KAO_MO3(JN,JT,IPRSM)*RWGT(IPRSM+64)
+          ENDDO
+          KA_MO3(JN,JT,IGC) = Z_SUMK
+       ENDDO
+    ENDDO
+ENDDO
+
+
+
 DO JT = 1,10
   IPRSM = 0
   DO IGC = 1,NGC(5)
@@ -72,6 +91,20 @@ DO JT = 1,10
     SELFREF(JT,IGC) = Z_SUMK
   ENDDO
 ENDDO
+
+DO JT = 1,4
+   IPRSM = 0
+   DO IGC = 1,NGC(5)
+      Z_SUMK = 0.0_JPRB
+      DO IPR = 1, NGN(NGS(4)+IGC)
+         IPRSM = IPRSM + 1
+         Z_SUMK = Z_SUMK + FORREFO(JT,IPRSM)*RWGT(IPRSM+64)
+      ENDDO
+      FORREF(JT,IGC) = Z_SUMK
+   ENDDO
+ENDDO
+
+
 
 DO JP = 1,9
   IPRSM = 0
@@ -113,30 +146,6 @@ DO IGC = 1,NGC(5)
   CCL4(IGC) = Z_SUMK
 ENDDO
 
-DO JP = 1,9
-  DO IGC = 1,NGC(5)
-
-    FREFA(NGS(4)+IGC,JP) = FRACREFA(IGC,JP)
-  ENDDO
-ENDDO
-DO JP = 1,8
-  DO IGC = 1,NGC(5)
-
-    FREFADF(NGS(4)+IGC,JP) = FRACREFA(IGC,JP+1) -FRACREFA(IGC,JP)
-  ENDDO
-ENDDO
-DO JP = 1,5
-  DO IGC = 1,NGC(5)
-
-    FREFB(NGS(4)+IGC,JP) = FRACREFB(IGC,JP)
-  ENDDO
-ENDDO
-DO JP = 1,4
-  DO IGC = 1,NGC(5)
-
-    FREFBDF(NGS(4)+IGC,JP) = FRACREFB(IGC,JP+1) -FRACREFB(IGC,JP)
-  ENDDO
-ENDDO
 
 IF (LHOOK) CALL DR_HOOK('RRTM_CMBGB5',1,ZHOOK_HANDLE)
 END SUBROUTINE RRTM_CMBGB5

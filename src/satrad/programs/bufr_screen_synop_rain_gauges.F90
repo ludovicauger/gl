@@ -494,8 +494,8 @@
                           IF (LLFOUND) THEN
                             ! Save ancillary data.
                             IWMOIN_TMP (IPT,ISLOT) = IPT
-                            ZLATIN_TMP (IPT,ISLOT) = VALUES (ILAT)
-                            ZLONIN_TMP (IPT,ISLOT) = VALUES (ILON) 
+                            ZLATIN_TMP (IPT,ISLOT) = BUFR_ROUND(VALUES (ILAT))
+                            ZLONIN_TMP (IPT,ISLOT) = BUFR_ROUND(VALUES (ILON)) 
                             ZALTIN_TMP (IPT,ISLOT) = VALUES (IALT) 
                             ZT2M_TMP   (IPT,ISLOT) = VALUES (IT2M)
                             ZWS10M_TMP (IPT,ISLOT) = VALUES (IW10M) 
@@ -713,7 +713,7 @@
         DO WHILE (IRET /= GRIB_END_OF_FILE)
           JCOUNT=JCOUNT+1
           PRINT*, "===== Message #",JCOUNT
-          CALL GRIB_GET(IGRIB,'indicatorOfParameter',IGRBCODE)
+          CALL GRIB_GET(IGRIB,'paramId',IGRBCODE)
 
           IF (IGRBCODE == 172) THEN
             ! Model land/sea mask

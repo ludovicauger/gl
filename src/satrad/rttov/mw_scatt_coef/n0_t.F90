@@ -19,8 +19,9 @@ SUBroutine n0_t (i_type, lwc, temp, n0_mp)
 
 
 use parkind1, only: jprb, jpim
+!INTF_OFF
 use mod_mie , only: t_fl, lwc2rr_a, lwc2rr_b, i_rain, i_snow, i_graupel
-
+!INTF_ON
 implicit none
 
 !* common variables

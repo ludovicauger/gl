@@ -3,8 +3,8 @@
 #    module for the ADM L2B processor                  #
 #                                                      #
 #    Written by:  Jos de Kloe                          #
-#    created:     17-01-2006                           #
-#    last change: 18-01-2006                           #
+#    created:     17-Jan-2006                          #
+#    last change: 03-Mar-2015                          #
 #------------------------------------------------------#
 
 # General settings and compiler options
@@ -38,10 +38,14 @@ all: $(TEST1) $(TEST2)
 # and compare the generated outputfile with the expected outputfile
 #--------------------------------------------------------------------
 $(TEST1): $(TESTOUTPUT1)
-	@-../compare_result_reals $(TESTOUTPUT1) $(EXPECTEDTESTOUTPUT1) 1; \
+	@-../simplify_logging_lines $(TESTOUTPUT1) $(TESTOUTPUT1).tmp
+	@-../simplify_logging_lines $(EXPECTEDTESTOUTPUT1) $(EXPECTEDTESTOUTPUT1).tmp
+	@-../compare_result_reals $(TESTOUTPUT1).tmp $(EXPECTEDTESTOUTPUT1).tmp 1; \
         touch $(TEST1)
 $(TEST2): $(TESTOUTPUT2)
-	@-../compare_result_reals $(TESTOUTPUT2) $(EXPECTEDTESTOUTPUT2) 2; \
+	@-../simplify_logging_lines $(TESTOUTPUT2) $(TESTOUTPUT2).tmp
+	@-../simplify_logging_lines $(EXPECTEDTESTOUTPUT2) $(EXPECTEDTESTOUTPUT2).tmp
+	@-../compare_result_reals $(TESTOUTPUT2).tmp $(EXPECTEDTESTOUTPUT2).tmp 2; \
         touch $(TEST2)
 
 #--------------------------------------------------------------------

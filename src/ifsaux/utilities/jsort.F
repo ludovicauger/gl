@@ -3,7 +3,7 @@
 !-- Thanks to John Hague (IBM) and Deborah Salmond (ECMWF) -- 2002
 !   real --> real*8 by Sami Saarinen, ECMWF, 16-Jan-2004
 
-      subroutine jdsort(N, istride, iptr, c, index)
+      SUBROUTINE JDSORT(N, ISTRIDE, IPTR, C, INDEX)
 !
 !**C* *JDSORT* - interface to IBM essl dsorts
 !
@@ -17,31 +17,33 @@
 !           C = array to be sorted
 !           INDEX = index into array
 !
-      implicit none
-      integer N,istride, iptr
-      real*8 c(*)
-      integer index(N)
+      USE PARKIND1, ONLY : JPRB
+
+      IMPLICIT NONE
+      INTEGER N,ISTRIDE, IPTR
+      REAL(KIND=JPRB) :: C(*)
+      INTEGER INDEX(N)
 
 ! local variables
 
-      integer i,j,ixx(N),ix(N)
-      real*8 cc(N)
-      real*8 w(N/2+1)
+      INTEGER I,J,IXX(N),IX(N)
+      REAL(KIND=JPRB) :: CC(N)
+      REAL(KIND=JPRB) :: W(N/2+1)
 
-      do i=1,N
-        j=(i-1)*istride+1
-        cc(i)=c(iptr+(index(i)-1)*istride)
-        ixx(i)=index(i)
-      enddo
-      call dsorts(cc,1,N,ix,w,size(w))
-      do i=1,N
-        index(i)=ixx(ix(i))
-      enddo
-      return
-      end
+      DO I=1,N
+        J=(I-1)*ISTRIDE+1
+        CC(I)=C(IPTR+(INDEX(I)-1)*ISTRIDE)
+        IXX(I)=INDEX(I)
+      ENDDO
+      CALL DSORTS(CC,1,N,IX,W,SIZE(W))
+      DO I=1,N
+        INDEX(I)=IXX(IX(I))
+      ENDDO
+      RETURN
+      END SUBROUTINE JDSORT
 
 
-      subroutine jisort(N, istride, iptr, c, index)
+      SUBROUTINE JISORT(N, ISTRIDE, IPTR, C, INDEX)
 !
 !**** *JISORT* - interface to IBM essl isorts
 !
@@ -55,30 +57,30 @@
 !           C = array to be sorted
 !           INDEX = index into array
 !
-      implicit none
-      integer N,istride, iptr
-      integer c(*),index(N)
+      IMPLICIT NONE
+      INTEGER N,ISTRIDE, IPTR
+      INTEGER C(*),INDEX(N)
 
 ! local variables
 
-      integer cc(N)
-      integer i,j,ixx(N),ix(N)
-      integer w(N/2+1)
+      INTEGER CC(N)
+      INTEGER I,J,IXX(N),IX(N)
+      INTEGER W(N/2+1)
 
-      do i=1,N
-        j=(i-1)*istride+1
-        cc(i)=c(iptr+(index(i)-1)*istride)
-        ixx(i)=index(i)
-      enddo
-      call isorts(cc,1,N,ix,w,size(w))
-      do i=1,N
-        index(i)=ixx(ix(i))
-      enddo
-      return
-      end
+      DO I=1,N
+        J=(I-1)*ISTRIDE+1
+        CC(I)=C(IPTR+(INDEX(I)-1)*ISTRIDE)
+        IXX(I)=INDEX(I)
+      ENDDO
+      CALL ISORTS(CC,1,N,IX,W,SIZE(W))
+      DO I=1,N
+        INDEX(I)=IXX(IX(I))
+      ENDDO
+      RETURN
+      END SUBROUTINE JISORT
 #else
 !-- other machines --
-      subroutine jsort_dummy()
-      end
+      SUBROUTINE JSORT_DUMMY()
+      END SUBROUTINE JSORT_DUMMY
 #endif
 

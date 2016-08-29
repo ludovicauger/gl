@@ -1,4 +1,4 @@
-SUBROUTINE SUGEM1B
+SUBROUTINE SUGEM1B(YDGEOMETRY)
 
 !**** *SUGEM1B*  - Initialize geometry parameters - first part - b
 
@@ -11,7 +11,7 @@ SUBROUTINE SUGEM1B
 !         * part 1: R4JP,RC2P1,RC2M1,RCOR0,RCOR1
 !         * part 2: NLOEN,NMEN,NMENTC
 !         * part 3: NSTAGP,NTSTAGP
-!         * Part 4: TEQK,TEQC,TEQK.
+!         * Part 4: RDELXN.
 
 !**   Interface.
 !     ----------
@@ -51,24 +51,23 @@ SUBROUTINE SUGEM1B
 !      K. Yessad (jul 2011): move YRGSGEOM and YRCSGEOM calculations in SUGEM2.
 !      K. Yessad (jul 2011): reorder calculations for better consistency LAM/global model.
 !      K. Yessad (dec 2011): ensure consistency with LAM model (comments); rm useless RCOR2.
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCST   , ONLY : RPI, RA
-USE YOMDIM   , ONLY : NDGLG, NDGLL, NDGSAL, NDGENL, NTCMAX, NDLON
-USE YOMGEM   , ONLY : NLOEN, NLOENG, NMEN, NMENTC, NMENG, NSTAGP, RMUCEN, &
- & RSTRET, R4JP, RC2P1, RC2M1, RCOR0, RCOR1, REFLCAPE, REFLKUO, &
- & REFLRHC, TEQC, TEQK, TEQH
-USE YOMCT0   , ONLY : NPRINTLEV, LOUTPUT, LALLOPR, LRETCFOU, LWRTCFOU   
+USE YOMCT0   , ONLY : LALLOPR, LRETCFOU, LWRTCFOU   
 USE YOMLUN   , ONLY : NULOUT
-USE YOMMP0   , ONLY : MYSETW
-USE YOMMP    , ONLY : MY_REGION_EW, NPTRLS, NONL, NPTRFLOFF  
+USE YOMMP0   , ONLY : NPRINTLEV, LOUTPUT, MYSETW, MY_REGION_EW
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
 INTEGER(KIND=JPIM) :: IENDL, IENDLAT, IGLGLO,&
  & IROF, ISTAL, ISTALAT, IU, JGL, JGLGLO  
 LOGICAL :: LLP
@@ -77,6 +76,15 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUGEM1B',0,ZHOOK_HANDLE)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(NDGENL=>YDDIM%NDGENL, NDGLG=>YDDIM%NDGLG, NDGLL=>YDDIM%NDGLL, &
+ & NDGSAL=>YDDIM%NDGSAL, NDLON=>YDDIM%NDLON, NTCMAX=>YDDIM%NTCMAX, &
+ & NLOEN=>YDGEM%NLOEN, NLOENG=>YDGEM%NLOENG, NMEN=>YDGEM%NMEN, &
+ & NMENG=>YDGEM%NMENG, NMENTC=>YDGEM%NMENTC, &
+ & R4JP=>YDGEM%R4JP, RC2M1=>YDGEM%RC2M1, RC2P1=>YDGEM%RC2P1, RCOR0=>YDGEM%RCOR0, &
+ & RCOR1=>YDGEM%RCOR1, RDELXN=>YDGEM%RDELXN, RMUCEN=>YDGEM%RMUCEN, &
+ & RSTRET=>YDGEM%RSTRET, &
+ & NONL=>YDMP%NONL, NPTRFLOFF=>YDMP%NPTRFLOFF, NPTRLS=>YDMP%NPTRLS)
 !     ------------------------------------------------------------------
 
 !*       1.     Initialize constants
@@ -166,43 +174,36 @@ IENDLAT=NDGENL
 
 LLP = NPRINTLEV >= 1.OR. LALLOPR
 IU = NULOUT
-ALLOCATE(NSTAGP(ISTALAT:IENDLAT))
-IF(LLP)WRITE(IU,'(1X,"ARRAY ",A10," ALLOCATED ",8I8)') 'NSTAGP   ',SIZE(NSTAGP ),SHAPE(NSTAGP )
+ALLOCATE(YDGEM%NSTAGP(ISTALAT:IENDLAT))
+IF(LLP)WRITE(IU,'(1X,"ARRAY ",A10," ALLOCATED ",8I8)') 'NSTAGP   ',&
+ & SIZE(YDGEM%NSTAGP ),SHAPE(YDGEM%NSTAGP )
 
 IROF=1
 DO JGL=ISTALAT,IENDLAT
   IF (NONL(NPTRFLOFF+JGL,MY_REGION_EW) > 0) THEN
-    NSTAGP(JGL)=IROF
+    YDGEM%NSTAGP(JGL)=IROF
     IROF=IROF+NONL(NPTRFLOFF+JGL,MY_REGION_EW)
   ELSE
-    NSTAGP(JGL)=0
+    YDGEM%NSTAGP(JGL)=0
   ENDIF
 ENDDO
 
 IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
   WRITE(UNIT=NULOUT,FMT='('' NSTAGP'')')
-  WRITE(UNIT=NULOUT,FMT='(16(1X,I6))')(NSTAGP(JGL),JGL=ISTALAT,IENDLAT)
+  WRITE(UNIT=NULOUT,FMT='(16(1X,I6))')(YDGEM%NSTAGP(JGL),JGL=ISTALAT,IENDLAT)
 ENDIF
 
 !     ------------------------------------------------------------------
 
-!*       4.     Compute TEQK,TEQC,TEQH
-!               ----------------------
+!*       4.     Compute RDELXN
+!               --------------
 
-! ky: LAM counterpart of these calculations is in part 4 of SUEGEM1B.
-!     In case of modification consistency must be checked between SUEGEM1B and SUGEM1B.
-
-!     Constant TEQC, TEQK, TEQH used as a threshold in the physics for inhibating convection.
-TEQK=REFLKUO*NDLON/(2.0_JPRB*RPI*RA)
-TEQC=REFLCAPE*NDLON/(2.0_JPRB*RPI*RA)
-TEQH=REFLRHC*NDLON/(2.0_JPRB*RPI*RA)
-
-WRITE(UNIT=NULOUT,FMT='(6(A,E16.7))')&
- & ' REFLKUO= ',REFLKUO,' TEQK= ',TEQK,&
- & ' REFLCAPE= ',REFLCAPE,' TEQC= ',TEQC,&
- & ' REFLRHC= ',REFLRHC,' TEQH= ',TEQH
+RDELXN=(2.0_JPRB*RPI*RA)/REAL(NDLON,JPRB)
+WRITE(UNIT=NULOUT,FMT='(A,E16.7)') ' RDELXN= ',RDELXN
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUGEM1B',1,ZHOOK_HANDLE)
 END SUBROUTINE SUGEM1B

@@ -7,7 +7,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARCMA   , ONLY : JPMXVAR
-USE YOMVNMB  , ONLY : NOVARIB  ,NVNUMB  ,NVNUMAX
+USE YOMVNMB  , ONLY : NOVARIB  ,NVNUMB
 
 !*       1.       CMA VARIABLE'S NUMBERING
 !                 ------------------------
@@ -337,23 +337,23 @@ NVNUMB(  78 ) =  174
 
 NVNUMB(  79 ) =  163  
 
-!*                CHEM1: NO2/NOX   ( $grg1 )
+!*                CHEM1: NO2/NOX   ( $chem1 )
 
 NVNUMB(  80 ) =  181  
 
-!*                CHEM2: SO2   ( $grg2 )
+!*                CHEM2: SO2   ( $chem2 )
 
 NVNUMB(  81 ) =  182  
 
-!*                CHEM2: SO   ( $grg3 )
+!*                CHEM2: SO   ( $chem3 )
 
 NVNUMB(  82 ) =  183  
 
-!*                CHEM2: CH2O/HCHO   ( $grg4 )
+!*                CHEM2: CH2O/HCHO   ( $chem4 )
 
 NVNUMB(  83 ) =  184  
 
-!*                CHEM2: O3/GO3   ( $grg5 )
+!*                CHEM2: O3/GO3   ( $chem5 )
 
 NVNUMB(  84 ) =  185  
 
@@ -445,9 +445,21 @@ NVNUMB( 105 ) =  194
 
 NVNUMB( 106 ) =  223  
 
+!*                OCEAN SALINITY   ( $salinity )
 
-NOVARIB     =   106 
-NVNUMAX     =  223 
+NVNUMB( 107 ) =  224  
+
+!*                POTENTIAL TEMPERATURE   ( $potential_temp )
+
+NVNUMB( 108 ) =  225  
+
+!*                HUMIDITY MIXING RATIO   ( $humidity_mixing_ratio )
+
+NVNUMB( 109 ) =  226
+
+
+
+NOVARIB     =   109
 IF(NOVARIB > JPMXVAR)        THEN
   WRITE(KOUT,'(''0ERROR IN SUBROUTINE SUVNMB'')')
   WRITE(KOUT,'('' NO. OF VARIABLES BIGGER THAN ALLOWED'')')

@@ -126,7 +126,7 @@ USE YOETHF   , ONLY : R2ES     , R3LES    , R3IES    , &
                      &RTWAT_RTICE_R       , RTWAT_RTICECU_R
                      
 USE YOMCST   , ONLY : RG  , RLSTT , RCPD , RLVTT , RETV ,RTT         
-USE YOMPARAR , ONLY : LLCRIT
+USE YOMPARAR , ONLY : YRPARAR
 
 
 IMPLICIT NONE
@@ -165,13 +165,14 @@ REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PZPTOP(KLON,KDRAFT)
 REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PZPLCL(KLON,KDRAFT) 
 REAL(KIND=JPRB)   ,INTENT(IN)      :: PTAUEPS(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)      :: PW2THRESH
-LOGICAL           ,INTENT(INOUT)   :: LDLDONE(KLON,KDRAFT) 
+LOGICAL           ,INTENT(INOUT)   :: LDLDONE(KLON,KDRAFT)
 REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PBUOF(KLON,KLEV,KDRAFT) 
 REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PUPGENL(KLON,KLEV,KDRAFT)
 REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PUPGENN(KLON,KLEV,KDRAFT)
 
 !*         0.2    LOCAL VARIABLES
 
+LOGICAL           , POINTER   :: LLCRIT
 LOGICAL ::            LLDOIT(KLON), LLCLOUD(KLON), LLPREC
 
 ! ZBUOYRED = buoyancy reduction factor (Simpson & Wiggert 1969)
@@ -208,6 +209,8 @@ REAL(KIND=JPRB) ::    ZHOOK_HANDLE
 !                 --------------------
 
 IF (LHOOK) CALL DR_HOOK('VDFPARCELHL',0,ZHOOK_HANDLE)
+
+LLCRIT => YRPARAR%LLCRIT
 
 !__________________________________________________________________________
 ! Take vertical velocity equations constants as found in literature, i.e.
@@ -315,11 +318,11 @@ DO IITER=1,INITER
         ZDZ           = (PGEOH(JL,JK) - PGEOH(JL,JK+1))*ZRG
         PEPS(JL,JK+1,KD) = 1.0_JPRB / ( ZWUH(JL,JK+1) * PTAUEPS(JL) ) ! ! eps=1/(w,up*tau)
        
-        IF (KD == 1 ) then  ! testparcel ; 
+        IF (KD == 1 ) THEN  ! testparcel ; 
 
           PEPS(JL,JK+1,KD) = 1.0_JPRB / ( ZWUH(JL,JK+1) * PTAUEPS(JL)  ) ! ! eps=1/(w,up*tau)
         
-        ELSEIF (KD == 2 ) then 
+        ELSEIF (KD == 2 ) THEN 
 
             IF (IITER == 1) THEN
               IF ( KPLCL(JL,IPARCEL) /= 0 ) THEN 
@@ -331,25 +334,25 @@ DO IITER=1,INITER
               IITOP = KPTOP(JL,IPARCEL) ! take BLT
             ENDIF   
 
-            if (JK+1 >= IITOP ) then
+            IF (JK+1 >= IITOP ) THEN
                ! below inversion; fixes at top of ~ 1 / 40. better numerics
                PEPS(JL,JK+1,KD)=0.40_JPRB* ( 1._JPRB/(ZRG*(PGEOH(JL,JK+1)-PGEOH(JL,KLEV)))  &
                & +1._JPRB/(ZRG*(PGEOH(JL,IITOP)-PGEOH(JL,KLEV))-ZRG*(PGEOH(JL,JK+1)-PGEOH(JL,KLEV)) + 40.) )
-            else 
+            ELSE 
                !  something has to be done if z > z_dry inversion (lcl,or blt); take eps(jk+1)=eps(jk+2) ie constant with height 
                PEPS(JL,JK+1,KD) =  MAX(PEPS(JL,JK+2,KD),1E-10_JPRB)
-            endif
+            ENDIF
  
         ELSEIF (KD == 3 ) THEN 
 
 !   Refinement eps function for moist updraft.
 !   zeps_lcl=1.65/zlcl
 !
-            ZEPS_LCL = max(0.0005_JPRB,1.65_JPRB/(ZRG*(PGEOH(JL,KPLCL(JL,IPARCEL)) &
+            ZEPS_LCL = MAX(0.0005_JPRB,1.65_JPRB/(ZRG*(PGEOH(JL,KPLCL(JL,IPARCEL)) &
       &              -PGEOH(JL,KLEV))))
-            ZEPS_LCL = min(0.05_JPRB,ZEPS_LCL)
+            ZEPS_LCL = MIN(0.05_JPRB,ZEPS_LCL)
   
-            if (JK+1 > KPLCL(JL,IPARCEL) ) then  
+            IF (JK+1 > KPLCL(JL,IPARCEL) ) THEN  
 
              ! below LCL; take quad. profile
               ZCOR =  0.2_JPRB * (ZRG*(PGEOH(JL,KPLCL(JL,IPARCEL)) &
@@ -388,7 +391,7 @@ DO IITER=1,INITER
 !*         3.2  Ascent of slg and qt (exact)
 
  
-        ZMIX(JL,JK+1) = exp( - ZDZ * PEPS(JL,JK+1,KD) )
+        ZMIX(JL,JK+1) = EXP( - ZDZ * PEPS(JL,JK+1,KD) )
         PQTUH(JL,JK,KD)  = ( PQTUH (JL,JK+1,KD) - PQTM1 (JL,JK+1) ) * ZMIX(JL,JK+1) &
                     & + PQTM1 (JL,JK+1)
         PSLGUH(JL,JK,KD) = ( PSLGUH(JL,JK+1,KD) - PSLGM1(JL,JK+1) ) * ZMIX(JL,JK+1) &

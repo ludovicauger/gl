@@ -34,7 +34,12 @@ Reading order of nadir and 35 deg swath files corrected
  *               |    1,4  |27/07/10|        ESA        | Bug in interpolate when crossing 0 deg fixed
  *                                                      | sec_anx correctly computed
  *               |    1.5  |01/11/10|        ESA        | Modified header text (disclaimer added) |
- *
+ *               
+ *               |    1.6  |16/01/14|        ECMWF      | Fixed bug when number of orbit points is > 
+ *                                                        number in LUT.  Created new sec_anx_interp
+ *                                                        array, rather than overwriting sec_anx
+ *                                                        Also fixed bug in calculated time since 2000.
+ *                                                        M. Rennie                               | 
  ******************************************************************************/
 
 #include <math.h>
@@ -144,7 +149,7 @@ int groundtrack(char conffile[])
 	   
    FILE *fp_in,*fp_in2, *fp_in3, *fp_out;
    
-   double *sec_anx, *longitude_35deg, *latitude_35deg, *longitude_nadir, *latitude_nadir;
+   double *sec_anx, *sec_anx_interp, *longitude_35deg, *latitude_35deg, *longitude_nadir, *latitude_nadir;
    double *groundtrack_lon_35deg, *groundtrack_lat_35deg, *utc_time, *groundtrack_lon_nadir, *groundtrack_lat_nadir;
    double sec, lon, lat;
    double t, x, y, z, vx, vy, vz;
@@ -194,6 +199,7 @@ int groundtrack(char conffile[])
   /* ------------------------------------------------------------------------ */
 	   
 	 sec_anx  = (double *)  malloc ( num_swath_points1 * sizeof(double) );
+   sec_anx_interp = (double *)  malloc ( num_swath_points * sizeof(double) );
 	 longitude_35deg  = (double *)  malloc ( num_swath_points1 * sizeof(double) );
 	 latitude_35deg  = (double *)  malloc ( num_swath_points1 * sizeof(double) );
 	 groundtrack_lon_35deg  = (double *)  malloc ( num_swath_points * sizeof(double) );
@@ -269,9 +275,12 @@ int groundtrack(char conffile[])
 		groundtrack_lat_nadir[j] = interpolate(latitude_nadir,j,num_swath_points);
 		groundtrack_lon_35deg[j] =  to_360(anx_lon + interpolate(longitude_35deg,j,num_swath_points));
 		groundtrack_lat_35deg[j] = interpolate(latitude_35deg,j,num_swath_points);
-                sec_anx[j] = interpolate(sec_anx,j,num_swath_points);
-		utc_time[j] = t_anx + sec_anx[j]/86400.0;
-		fprintf(fp_out,"%14.9lf %ld %lf %lf %lf %lf %lf\n",utc_time[j], orbit, sec_anx[j], groundtrack_lon_nadir[j], groundtrack_lat_nadir[j], groundtrack_lon_35deg[j], groundtrack_lat_35deg[j]);
+    /*
+    printf("sec_anx[j]=%14.9lf sec_anx[j+1]=%14.9lf\n",sec_anx[j],sec_anx[j+1]);
+    */
+    sec_anx_interp[j] = interpolate(sec_anx,j,num_swath_points);
+		utc_time[j] = t_anx + sec_anx_interp[j]/86400.0;
+		fprintf(fp_out,"%14.9lf %ld %lf %lf %lf %lf %lf\n",utc_time[j], orbit, sec_anx_interp[j], groundtrack_lon_nadir[j], groundtrack_lat_nadir[j], groundtrack_lon_35deg[j], groundtrack_lat_35deg[j]);
    }
 	
 	
@@ -285,6 +294,7 @@ int groundtrack(char conffile[])
 	free(groundtrack_lon_35deg);
 	free(groundtrack_lat_35deg); 
 	free(sec_anx);
+    free(sec_anx_interp);
 	free(longitude_nadir);
 	free(latitude_nadir);
 	free(groundtrack_lon_nadir);
@@ -566,7 +576,7 @@ else
    if (slope > 350.0) slope -=360.0;
   vald=val[j1]+slope*(j1d - ((double) j1));
 /*
-printf("j=%d j1=%d j1d=%lfvald=%lf\n",entry,j1,j1d,vald);
+printf("j=%d j1=%d j1d=%lf slope=%lf vald=%lf\n",entry,j1,j1d,slope,vald);
 */
 return vald;
 }

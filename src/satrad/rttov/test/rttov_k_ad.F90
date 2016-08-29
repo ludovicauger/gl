@@ -6,12 +6,16 @@ SUBROUTINE rttov_k_ad( &
             & profiles,         &
             & profiles_k,       &
             & coefs,            &
+            & transmission,     &
+            & radiancedata,     &
             & calcemis,         &
             & emissivity,       &
             & emissivity_k,     &
-            & emissivity_out,   &
-            & transmission,     &
-            & radiancedata,     &
+            & calcrefl,         &
+            & reflectance,      &
+            & reflectance_k,    &
+            & aer_opt_param,    &
+            & cld_opt_param,    &
             & pccomp,           &
             & profiles_k_pc,    &
             & profiles_k_rec,   &
@@ -55,29 +59,38 @@ SUBROUTINE rttov_k_ad( &
        & profile_Type,      &
        & transmission_Type, &
        & rttov_chanprof,    &
-       & radiance_Type,     & 
+       & rttov_emissivity,  &
+       & rttov_reflectance, &
+       & rttov_opt_param,   &
+       & radiance_Type,     &
        & rttov_pccomp
-  USE parkind1, ONLY : jpim, jprb, jplm
-
+  USE parkind1, ONLY : jpim, jplm
+!INTF_OFF
+  USE parkind1, ONLY : jprb
+!INTF_ON
   IMPLICIT NONE
 !subroutine arguments:
-  TYPE(profile_Type  )   , INTENT(IN)   , TARGET :: profiles  (:)
-  TYPE(rttov_chanprof)   , INTENT(IN)            :: chanprof  (:)
+  INTEGER(KIND=jpim)     , INTENT(OUT)           :: errorstatus
+  TYPE(profile_Type  )   , INTENT(IN)   , TARGET :: profiles(:)
+  TYPE(rttov_chanprof)   , INTENT(IN)            :: chanprof(:)
   TYPE(profile_Type  )   , INTENT(INOUT), TARGET :: profiles_k(size(chanprof))
 ! for calls from RTTOV_CLD_K and RTTOV_SCATT_K.
   TYPE(rttov_options )   , INTENT(IN)            :: opts
   TYPE(rttov_coefs   )   , INTENT(IN)            :: coefs
-  LOGICAL(KIND=jplm)     , INTENT(IN)            :: calcemis        (size(chanprof))
-  INTEGER(KIND=jpim)     , INTENT(OUT)           :: errorstatus
-  REAL   (KIND=jprb)     , INTENT(IN)            :: emissivity      (size(chanprof))
-  REAL   (KIND=jprb)     , INTENT(INOUT)         :: emissivity_k    (size(chanprof))
-  REAL   (KIND=jprb)     , INTENT(OUT)           :: emissivity_out  (size(chanprof))
-  TYPE(transmission_Type), INTENT(INOUT)         :: transmission                    ! in because of meme allocation
-  TYPE(radiance_Type    ), INTENT(INOUT)         :: radiancedata                    ! in because of meme allocation
-  TYPE(rttov_pccomp     ), OPTIONAL     , INTENT(INOUT)         :: pccomp
-  TYPE(profile_Type     ), OPTIONAL     , INTENT(INOUT), TARGET :: profiles_k_pc(:)
-  TYPE(profile_Type     ), OPTIONAL     , INTENT(INOUT), TARGET :: profiles_k_rec(:)
-  INTEGER(KIND=jpim)     , OPTIONAL     , INTENT(IN)            :: channels_rec(:)
+  TYPE(transmission_Type), INTENT(INOUT)         :: transmission                    ! in because of mem allocation
+  TYPE(radiance_Type    ), INTENT(INOUT)         :: radiancedata                    ! in because of mem allocation
+  LOGICAL(KIND=jplm)     , INTENT(IN)   , OPTIONAL         :: calcemis(size(chanprof))
+  TYPE(rttov_emissivity) , INTENT(INOUT), OPTIONAL         :: emissivity(size(chanprof))
+  TYPE(rttov_emissivity) , INTENT(INOUT), OPTIONAL         :: emissivity_k(size(chanprof))
+  LOGICAL(KIND=jplm)     , INTENT(IN)   , OPTIONAL         :: calcrefl(size(chanprof))
+  TYPE(rttov_reflectance), INTENT(INOUT), OPTIONAL         :: reflectance(size(chanprof))
+  TYPE(rttov_reflectance), INTENT(INOUT), OPTIONAL         :: reflectance_k(size(chanprof))
+  TYPE(rttov_opt_param  ), INTENT(IN)   , OPTIONAL         :: aer_opt_param
+  TYPE(rttov_opt_param  ), INTENT(IN)   , OPTIONAL         :: cld_opt_param
+  TYPE(rttov_pccomp     ), INTENT(INOUT), OPTIONAL         :: pccomp
+  TYPE(profile_Type     ), INTENT(INOUT), OPTIONAL, TARGET :: profiles_k_pc(:)
+  TYPE(profile_Type     ), INTENT(INOUT), OPTIONAL, TARGET :: profiles_k_rec(:)
+  INTEGER(KIND=jpim)     , INTENT(IN)   , OPTIONAL         :: channels_rec(:)
 !INTF_END
 
 #include "rttov_ad.intfb.h"
@@ -90,11 +103,12 @@ SUBROUTINE rttov_k_ad( &
 #include "rttov_init_pccomp.intfb.h"
 #include "rttov_init_rad.intfb.h"
 #include "rttov_init_transmission.intfb.h"
+#include "rttov_errorreport.intfb.h"
 
   TYPE(rttov_pccomp)      :: pccomp_ad
   TYPE(profile_Type), TARGET :: profiles_ad(size(profiles))
-  REAL(KIND=jprb)         :: emissivity_ad    (size(chanprof))
-  REAL(KIND=jprb)         :: emissivity_out_ad(size(chanprof))
+  TYPE(rttov_emissivity)     :: emissivity_ad(size(chanprof))
+  TYPE(rttov_reflectance)    :: reflectance_ad(size(chanprof))
   TYPE(transmission_Type) :: transmission_ad
   TYPE(radiance_Type    ) :: radiancedata_ad
   INTEGER(KIND=jpim)      :: ichan          , err
@@ -115,14 +129,14 @@ TRY
   npcscores = -1_jpim
   nchannels_rec = -1_jpim
 
-  IF (opts%addpc) THEN
+  IF (opts%rt_ir%pc%addpc) THEN
     npcscores = size(pccomp%pcscores)
-    IF (opts%addradrec) THEN
+    IF (opts%rt_ir%pc%addradrec) THEN
       nchannels_rec = size(pccomp%bt_pccomp)
     ENDIF
   ENDIF
 
-  IF (opts%addpc) THEN
+  IF (opts%rt_ir%pc%addpc) THEN
     CALL rttov_alloc_pccomp (err, pccomp_ad, npcscores, 1_jpim, nchannels_rec = nchannels_rec)
     THROW(err.ne.0)
   ENDIF
@@ -154,20 +168,25 @@ TRY
 !
   DO ichan = 1, nchannels
 
-    emissivity_ad                = 0._jprb
-    emissivity_out_ad            = 0._jprb
+    emissivity_ad%emis_in             = 0._jprb
+    emissivity_ad%emis_out            = 0._jprb
+    reflectance_ad%refl_in            = 0._jprb
+    reflectance_ad%refl_out           = 0._jprb
 
     CALL rttov_init_transmission (transmission_ad)
     CALL rttov_init_rad (radiancedata_ad)
-    IF (opts%switchrad) THEN
+    IF (opts%rt_ir%pc%addpc) THEN
+      radiancedata_ad%total(ichan) = 1._jprb
+    ELSE IF (opts%rt_all%switchrad .and. &
+             coefs%coef%ss_val_chn(chanprof(ichan)%chan) < 2) THEN
       radiancedata_ad%bt(ichan) = 1._jprb
     ELSE
       radiancedata_ad%total(ichan) = 1._jprb
     ENDIF
-      
+
     CALL rttov_init_prof (profiles_ad)
 
-    IF (opts%addpc) THEN
+    IF (opts%rt_ir%pc%addpc) THEN
       CALL rttov_init_pccomp (pccomp_ad)
     ENDIF
 
@@ -178,15 +197,18 @@ TRY
           & profiles,                  &
           & profiles_ad,               &
           & coefs,                     &
-          & calcemis,                  &
-          & emissivity,                &
-          & emissivity_ad,             &
-          & emissivity_out,            &
-          & emissivity_out_ad,         &
           & transmission,              &
           & transmission_ad,           &
           & radiancedata,              &
           & radiancedata_ad,           &
+          & calcemis,                  &
+          & emissivity,                &
+          & emissivity_ad,             &
+          & calcrefl,                  &
+          & reflectance,               &
+          & reflectance_ad,            &
+          & aer_opt_param,             &
+          & cld_opt_param,             &
           & pccomp       = pccomp,     &
           & pccomp_ad    = pccomp_ad,  &
           & channels_rec = channels_rec)
@@ -198,13 +220,14 @@ TRY
 
     iprof = chanprof(ichan)%prof
     CALL rttov_copy_prof (profiles_k(ichan:ichan), profiles_ad(iprof:iprof))
-    emissivity_k(ichan) = emissivity_ad(ichan)
+    emissivity_k(ichan)%emis_in = emissivity_ad(ichan)%emis_in
+    reflectance_k(ichan)%refl_in = reflectance_ad(ichan)%refl_in
 
   ENDDO
 
-  IF (opts%addpc) THEN
+  IF (opts%rt_ir%pc%addpc) THEN
 
-    IF (opts%addradrec) THEN
+    IF (opts%rt_ir%pc%addradrec) THEN
 
 !
 ! Reconstructed radiance
@@ -212,18 +235,20 @@ TRY
 
       DO ichannels_rec = 1, nchannels_rec
       
-        emissivity_ad                = 0._jprb
-        emissivity_out_ad            = 0._jprb
+        emissivity_ad%emis_in             = 0._jprb
+        emissivity_ad%emis_out            = 0._jprb
+        reflectance_ad%refl_in            = 0._jprb
+        reflectance_ad%refl_out           = 0._jprb
 
         CALL rttov_init_transmission (transmission_ad)
         CALL rttov_init_rad (radiancedata_ad)
       
         CALL rttov_init_pccomp (pccomp_ad)
 
-        IF (opts%switchrad) THEN
+        IF (opts%rt_all%switchrad) THEN
           pccomp_ad%bt_pccomp(ichannels_rec) = 1._jprb
         ELSE
-          pccomp_ad%clear_pccomp(ichannels_rec) = 1._jprb
+          pccomp_ad%total_pccomp(ichannels_rec) = 1._jprb
         ENDIF
       
         CALL rttov_init_prof (profiles_ad)
@@ -235,15 +260,18 @@ TRY
               & profiles,                  &
               & profiles_ad,               &
               & coefs,                     &
-              & calcemis,                  &
-              & emissivity,                &
-              & emissivity_ad,             &
-              & emissivity_out,            &
-              & emissivity_out_ad,         &
               & transmission,              &
               & transmission_ad,           &
               & radiancedata,              &
               & radiancedata_ad,           &
+              & calcemis,                  &
+              & emissivity,                &
+              & emissivity_ad,             &
+              & calcrefl,                  &
+              & reflectance,               &
+              & reflectance_ad,            &
+              & aer_opt_param,             &
+              & cld_opt_param,             &
               & pccomp       = pccomp,     &
               & pccomp_ad    = pccomp_ad,  &
               & channels_rec = channels_rec)
@@ -264,8 +292,10 @@ TRY
 !
       DO ipcscore = 1, npcscores
      
-        emissivity_ad                = 0._jprb
-        emissivity_out_ad            = 0._jprb
+        emissivity_ad%emis_in             = 0._jprb
+        emissivity_ad%emis_out            = 0._jprb
+        reflectance_ad%refl_in            = 0._jprb
+        reflectance_ad%refl_out           = 0._jprb
 
         CALL rttov_init_transmission (transmission_ad)
         CALL rttov_init_rad (radiancedata_ad)
@@ -283,15 +313,18 @@ TRY
               & profiles,                  &
               & profiles_ad,               &
               & coefs,                     &
-              & calcemis,                  &
-              & emissivity,                &
-              & emissivity_ad,             &
-              & emissivity_out,            &
-              & emissivity_out_ad,         &
               & transmission,              &
               & transmission_ad,           &
               & radiancedata,              &
               & radiancedata_ad,           &
+              & calcemis,                  &
+              & emissivity,                &
+              & emissivity_ad,             &
+              & calcrefl,                  &
+              & reflectance,               &
+              & reflectance_ad,            &
+              & aer_opt_param,             &
+              & cld_opt_param,             &
               & pccomp       = pccomp,     &
               & pccomp_ad    = pccomp_ad,  &
               & channels_rec = channels_rec)
@@ -310,7 +343,7 @@ TRY
 
   ENDIF
 
-  IF (opts%addpc) THEN
+  IF (opts%rt_ir%pc%addpc) THEN
     CALL rttov_alloc_pccomp (err, pccomp_ad, npcscores, 0_jpim, nchannels_rec = nchannels_rec)
     THROW(err.ne.0)
   ENDIF

@@ -23,7 +23,6 @@ USE YOMDIMO  , ONLY : NOBTOT
 USE YOMCT0   , ONLY : LELAM
 USE YOMANCS  , ONLY : RMDI
 USE YOMDB
-USE YOMVNMB  , ONLY : NVNUMB
 USE YOMCOCTP , ONLY : NSYNOP   ,NSRSCD   ,NATSCD   ,NSYRCD   ,NRADOH
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMMP0   , ONLY : MYPROC
@@ -37,6 +36,7 @@ USE QAKEKI   , ONLY : NCQFCO   ,NCQFPC   ,NCQFPI   ,NCQFIN   ,&
  & NCQECO   ,NCQEPC   ,NCQEPI   ,NCQEIN   ,NCLNIN
 USE QAVARA   , ONLY : NVXINV   ,NVMXINV
 USE QACTEX   , ONLY : LVERAL
+USE VARNO_MODULE, ONLY : VARNO
 USE GOM_MOD , ONLY : GOM, GOM_GET, GID
 
 IMPLICIT NONE
@@ -214,8 +214,8 @@ DO JOBS = 1 , NOBTOT
     IF ( INM < 0.OR. INM > JPMXVAR ) CALL ABOR1('CANCER')
     INMS  = NVXINV(IVNM)
     IBAD  = 0
-    IF (IVNM == NVNUMB( 1).OR.IVNM == NVNUMB( 2).OR.&
-     & IVNM == NVNUMB(56).OR.IVNM == NVNUMB(57)) ICODW(JOBS,INOW)=1  
+    IF (IVNM == VARNO%U.OR.IVNM == VARNO%V.OR.&
+     & IVNM == VARNO%U10M.OR.IVNM == VARNO%V10M) ICODW(JOBS,INOW)=1  
 
 !  elimination des parametres visiblement mauvais
 !  ----------------------------------------------
@@ -224,12 +224,12 @@ DO JOBS = 1 , NOBTOT
 
 !  traitement d'une donnee de couche
 !  ---------------------------------
-    IF ( IVNM == NVNUMB(4) .OR. IVNM == NVNUMB(58) ) THEN
+    IF ( IVNM == VARNO%DZ .OR. IVNM == VARNO%RHLAY ) THEN
 
-      IF ( IVNM == NVNUMB(4) ) THEN
+      IF ( IVNM == VARNO%DZ ) THEN
         ZPRB = EXP( ROBODY(IBODY,MDBPRL) )
         ZPRM(1) = LOG( (ZPRB+ZPRH)*0.5_JPRB )
-      ELSEIF ( IVNM == NVNUMB(58) ) THEN
+      ELSEIF ( IVNM == VARNO%RHLAY ) THEN
         ZPRB = ROBODY(IBODY,MDBPRL)
         ZPRM(1) = ROBODY(IBODY,MDBRBPIO)
       ENDIF
@@ -243,12 +243,12 @@ DO JOBS = 1 , NOBTOT
       ELSE
         ZCORVE = 1.0_JPRB/(1.0_JPRB+ZKZ*LOG(ZPRB/ZPRH)**2)
 
-        IF ( IVNM == NVNUMB(4) ) THEN
+        IF ( IVNM == VARNO%DZ ) THEN
           ZSIGG = SQRT(ROBODY(IBODY,MDBFGE)**2 + &
            & ROBODY(IBODY,MDBRBOE)**2 - &
            & 2.0_JPRB*ROBODY(IBODY,MDBFGE)* &
            & ROBODY(IBODY,MDBRBOE)*ZCORVE)  
-        ELSEIF ( IVNM == NVNUMB(58) ) THEN
+        ELSEIF ( IVNM == VARNO%RHLAY ) THEN
           IF ( LRESCPL ) THEN
             ROBODY(IBODY,MDBFGE) = 0.5_JPRB *&
              & SQRT(ROBODY(IBODY,MDBFGE)**2 + &

@@ -50,7 +50,7 @@ SUBROUTINE GPRTAD(LDSPRT,KPROMA,KSTART,KEND,KLEV,PRD,PRV,&
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDYN    ,ONLY : LDRY_ECMWF
+USE YOMDYN    ,ONLY : YRDYN
 
 !----------------------------------------------------------
 
@@ -87,6 +87,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GPRTAD',0,ZHOOK_HANDLE)
+ASSOCIATE(LDRY_ECMWF=>YRDYN%LDRY_ECMWF)
 
 !----------------------------------------------------------
 !---------------------------------------------------------------
@@ -130,6 +131,7 @@ DO JLEV=1,KLEV
 ENDDO
 
 !----------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('GPRTAD',1,ZHOOK_HANDLE)
 END SUBROUTINE GPRTAD
 

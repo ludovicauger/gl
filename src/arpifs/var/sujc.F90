@@ -40,7 +40,7 @@ SUBROUTINE SUJC
 
 USE PARKIND1 , ONLY : JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIMF  , ONLY : NF3D     
+USE YOMDIMF  , ONLY : YRDIMF
 USE YOMCOSJC , ONLY : FJCCOST, RINCLJC
 
 IMPLICIT NONE
@@ -52,6 +52,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !              -------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUJC',0,ZHOOK_HANDLE)
+ASSOCIATE(NF3D=>YRDIMF%NF3D)
 FJCCOST(:,:)=0.0_JPRB
 
 !      -----------------------------------------------------------
@@ -84,5 +85,6 @@ RINCLJC(NF3D+1)=1.0_JPRB
 
 !      -----------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUJC',1,ZHOOK_HANDLE)
 END SUBROUTINE SUJC

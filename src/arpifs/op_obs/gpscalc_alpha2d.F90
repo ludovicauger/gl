@@ -1,4 +1,4 @@
-SUBROUTINE gpscalc_alpha2d(kobs,    & ! no.of observations
+SUBROUTINE GPSCALC_ALPHA2D(KOBS,    & ! no.of observations
                          & klev,    & ! no. of vertical levels
                          & khoriz,  & ! no. of horizontal layers  ODD
                          & pdsep,   & ! the angular spacing 
@@ -67,38 +67,38 @@ IMPLICIT NONE
 ! subroutine args. 
 
 
-INTEGER(KIND=JPIM), INTENT(IN)  :: kobs                 ! size of ob. vector
-INTEGER(KIND=JPIM), INTENT(IN)  :: klev                 ! no. of refractivity levels
-INTEGER(KIND=JPIM), INTENT(IN)  :: khoriz               ! no. of horizontal locations
-REAL(KIND=JPRB),    INTENT(IN)  :: pdsep                ! angular spacing of grid
-REAL(KIND=JPRB),    INTENT(IN)  :: pa(kobs)             ! impact parameter
-REAL(KIND=JPRB),    INTENT(IN)  :: prefrac(klev,khoriz) ! refractivity values on levels
-REAL(KIND=JPRB),    INTENT(IN)  :: pradius(klev,khoriz) ! radius values
-REAL(KIND=JPRB),    INTENT(IN)  :: pnr(klev,khoriz)     ! index * radius product
-REAL(KIND=JPRB),    INTENT(OUT) :: pa_path(kobs,2)        
-REAL(KIND=JPRB),    INTENT(OUT) :: palpha(kobs)         ! 2d bending angles 
+INTEGER(KIND=JPIM), INTENT(IN)  :: KOBS                 ! size of ob. vector
+INTEGER(KIND=JPIM), INTENT(IN)  :: KLEV                 ! no. of refractivity levels
+INTEGER(KIND=JPIM), INTENT(IN)  :: KHORIZ               ! no. of horizontal locations
+REAL(KIND=JPRB),    INTENT(IN)  :: PDSEP                ! angular spacing of grid
+REAL(KIND=JPRB),    INTENT(IN)  :: PA(KOBS)             ! impact parameter
+REAL(KIND=JPRB),    INTENT(IN)  :: PREFRAC(KLEV,KHORIZ) ! refractivity values on levels
+REAL(KIND=JPRB),    INTENT(IN)  :: PRADIUS(KLEV,KHORIZ) ! radius values
+REAL(KIND=JPRB),    INTENT(IN)  :: PNR(KLEV,KHORIZ)     ! index * radius product
+REAL(KIND=JPRB),    INTENT(OUT) :: PA_PATH(KOBS,2)        
+REAL(KIND=JPRB),    INTENT(OUT) :: PALPHA(KOBS)         ! 2d bending angles 
        
 
 ! local variables
 
 
-INTEGER(KIND=JPIM) :: i,in,ibot,jbot,ikbot,iside,ik,ikp1
-INTEGER(KIND=JPIM) :: icen
-REAL(KIND=JPRB) :: zkval
-REAL(KIND=JPRB) :: zroot_halfpi
-REAL(KIND=JPRB) :: fcserf,zdiff_erf
-REAL(KIND=JPRB) :: zdalpha
-REAL(KIND=JPRB) :: zdthi,zthi_up,zthi_low
-REAL(KIND=JPRB) :: zrad,zds
-REAL(KIND=JPRB) :: zsinthi,zrad_over_sinthi
-REAL(KIND=JPRB) :: zavar
-REAL(KIND=JPRB) :: zhwt1,zhwt2
-REAL(KIND=JPRB) :: zdn_dtheta
-REAL(KIND=JPRB) :: zalpha_half(2)
-REAL(KIND=JPRB) :: ztheta,zdtheta,ztheta_tan,ztheta_min,ztheta_max
-REAL(KIND=JPRB) :: zref_low,zref_up
-REAL(KIND=JPRB) :: znr_low,znr_up
-REAL(KIND=JPRB) :: ztup,ztlow
+INTEGER(KIND=JPIM) :: I,IN,IBOT,JBOT,IKBOT,ISIDE,IK,IKP1
+INTEGER(KIND=JPIM) :: ICEN
+REAL(KIND=JPRB) :: ZKVAL
+REAL(KIND=JPRB) :: ZROOT_HALFPI
+REAL(KIND=JPRB) :: FCSERF,ZDIFF_ERF
+REAL(KIND=JPRB) :: ZDALPHA
+REAL(KIND=JPRB) :: ZDTHI,ZTHI_UP,ZTHI_LOW
+REAL(KIND=JPRB) :: ZRAD,ZDS
+REAL(KIND=JPRB) :: ZSINTHI,ZRAD_OVER_SINTHI
+REAL(KIND=JPRB) :: ZAVAR
+REAL(KIND=JPRB) :: ZHWT1,ZHWT2
+REAL(KIND=JPRB) :: ZDN_DTHETA
+REAL(KIND=JPRB) :: ZALPHA_HALF(2)
+REAL(KIND=JPRB) :: ZTHETA,ZDTHETA,ZTHETA_TAN,ZTHETA_MIN,ZTHETA_MAX
+REAL(KIND=JPRB) :: ZREF_LOW,ZREF_UP
+REAL(KIND=JPRB) :: ZNR_LOW,ZNR_UP
+REAL(KIND=JPRB) :: ZTUP,ZTLOW
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('GPSCALC_ALPHA2D',0,ZHOOK_HANDLE)
@@ -107,44 +107,44 @@ IF (LHOOK) CALL DR_HOOK('GPSCALC_ALPHA2D',0,ZHOOK_HANDLE)
 ! the central profile icen
 
 
-icen = khoriz/2 + 1
+ICEN = KHORIZ/2 + 1
 
-ztheta_tan = REAL(icen-1)*pdsep 
-ztheta_min = -ztheta_tan
-ztheta_max =  ztheta_tan
+ZTHETA_TAN = REAL(ICEN-1)*PDSEP 
+ZTHETA_MIN = -ZTHETA_TAN
+ZTHETA_MAX =  ZTHETA_TAN
 
 
 ! cannot integrate through super refracting layer
 
 
-jbot = 1
+JBOT = 1
 
-DO in = 1,khoriz
+DO IN = 1,KHORIZ
 
   DO
 
-    IF ((prefrac(jbot,in) > 0.0_JPRB .AND. pnr(jbot,in) > 0.0_JPRB) .OR. &
-    &jbot == klev) EXIT
+    IF ((PREFRAC(JBOT,IN) > 0.0_JPRB .AND. PNR(JBOT,IN) > 0.0_JPRB) .OR. &
+    &JBOT == KLEV) EXIT
   
-    jbot = jbot + 1
+    JBOT = JBOT + 1
 
   ENDDO
 
 ENDDO
 
-DO in = 1,khoriz
+DO IN = 1,KHORIZ
 
-   ikbot = klev
+   IKBOT = KLEV
 
-   DO i=klev,jbot+1,-1
+   DO I=KLEV,JBOT+1,-1
 
-      IF (pnr(ikbot,in) < pnr(ikbot-1,in)) EXIT 
+      IF (PNR(IKBOT,IN) < PNR(IKBOT-1,IN)) EXIT 
 
-      ikbot = ikbot - 1
+      IKBOT = IKBOT - 1
 
    ENDDO
  
-   jbot = MAX(jbot,ikbot)
+   JBOT = MAX(JBOT,IKBOT)
 
 ENDDO
 
@@ -152,79 +152,79 @@ ENDDO
 ! set the outputs to missing
 
 
-palpha(:)=RMDI
-pa_path(:,:)= RMDI
+PALPHA(:)=RMDI
+PA_PATH(:,:)= RMDI
 
 
 ! now calculate the bending angles
 
 
-zRoot_halfPI = SQRT(0.5_JPRB*RPI)
+ZROOT_HALFPI = SQRT(0.5_JPRB*RPI)
 
-DO in=1,kobs
+DO IN=1,KOBS
 
-   IF (pa(in) < pnr(jbot,icen) .OR. pa(in) > pnr(klev,icen)) CYCLE  
+   IF (PA(IN) < PNR(JBOT,ICEN) .OR. PA(IN) > PNR(KLEV,ICEN)) CYCLE  
 
-   ibot = jbot
+   IBOT = JBOT
 
    DO 
 
-      IF (pa(in) < pnr(ibot+1,icen)) EXIT   !
+      IF (PA(IN) < PNR(IBOT+1,ICEN)) EXIT   !
 
-      ibot=ibot+1
+      IBOT=IBOT+1
 
    ENDDO
  
 
 !  initialise bending angle value   
 
-   zalpha_half(:) = 0.0_JPRB
+   ZALPHA_HALF(:) = 0.0_JPRB
 
-   DO iside = 1,2 
+   DO ISIDE = 1,2 
     
-      zavar = pa(in) 
-      ztheta = 0.0_JPRB
-      zthi_low = 0.5_JPRB*RPI
+      ZAVAR = PA(IN) 
+      ZTHETA = 0.0_JPRB
+      ZTHI_LOW = 0.5_JPRB*RPI
       
-      DO i = ibot, klev-1
+      DO I = IBOT, KLEV-1
      
 
-         IF (i == ibot) THEN
+         IF (I == IBOT) THEN
 
-            ik = icen  
+            IK = ICEN  
           
-            znr_low = zavar  
-            znr_up  = pnr(i+1,ik)
+            ZNR_LOW = ZAVAR  
+            ZNR_UP  = PNR(I+1,IK)
 
 ! refractivity at tangent point   
 
-            zkval=&
-             & LOG(prefrac(i,ik)/prefrac(i+1,ik))/ &
-             & MAX(1.0_JPRB,(pnr(i+1,ik)-pnr(i,ik)))
-            zkval = MAX(1.0E-6_JPRB,zkval)
+            ZKVAL=&
+             & LOG(PREFRAC(I,IK)/PREFRAC(I+1,IK))/ &
+             & MAX(1.0_JPRB,(PNR(I+1,IK)-PNR(I,IK)))
+            ZKVAL = MAX(1.0E-6_JPRB,ZKVAL)
    
-            zref_low = prefrac(i,ik)*EXP(-zkval*(zavar-pnr(i,ik)))       
-            zref_up  = prefrac(i+1,ik)
+            ZREF_LOW = PREFRAC(I,IK)*EXP(-ZKVAL*(ZAVAR-PNR(I,IK)))       
+            ZREF_UP  = PREFRAC(I+1,IK)
 
-            ztlow = 0.0_JPRB
-            ztup = SQRT(zkval*(znr_up-zavar))
+            ZTLOW = 0.0_JPRB
+            ZTUP = SQRT(ZKVAL*(ZNR_UP-ZAVAR))
 
 
 ! calculate the horizontal gradient - for the impact parameter change
 
    
-            IF (iside == 1) THEN  ! LEO side 
+            IF (ISIDE == 1) THEN  ! LEO side 
     
-              zdn_dtheta = 0.5E-6_JPRB* &
-               & (prefrac(i,ik+1) + prefrac(i+1,ik+1) - &
-               & prefrac(i,ik)   - prefrac(i+1,ik))/pdsep 
+              ZDN_DTHETA = 0.5E-6_JPRB* &
+               & (PREFRAC(I,IK+1) + PREFRAC(I+1,IK+1) - &
+               & PREFRAC(I,IK)   - PREFRAC(I+1,IK))/PDSEP 
 
 
             ELSE 
     
-              zdn_dtheta = 0.5E-6_JPRB* &
-               & (prefrac(i,ik)   + prefrac(i+1,ik) - &
-               & prefrac(i,ik-1) - prefrac(i+1,ik-1))/pdsep 
+              ZDN_DTHETA = 0.5E-6_JPRB* &
+               & (PREFRAC(I,IK)   + PREFRAC(I+1,IK) - &
+               & PREFRAC(I,IK-1) - PREFRAC(I+1,IK-1))/PDSEP 
 
             ENDIF 
  
@@ -235,49 +235,49 @@ DO in=1,kobs
 ! not the first level
 
 
-            ik=INT((ztheta + ztheta_tan)/pdsep)+1
-            ik = MIN(MAX(1,ik),khoriz-1)
-            ikp1 = MIN(khoriz,ik+1)
+            IK=INT((ZTHETA + ZTHETA_TAN)/PDSEP)+1
+            IK = MIN(MAX(1,IK),KHORIZ-1)
+            IKP1 = MIN(KHORIZ,IK+1)
 
 ! horizontal weighting factor       
        
-            zhwt1 = (REAL(ik)*pdsep - (ztheta+ztheta_tan))/pdsep 
-            zhwt1 = MAX(MIN(1.0_JPRB,zhwt1),0.0_JPRB) 
-            zhwt2 = 1.0_JPRB - zhwt1
+            ZHWT1 = (REAL(IK)*PDSEP - (ZTHETA+ZTHETA_TAN))/PDSEP 
+            ZHWT1 = MAX(MIN(1.0_JPRB,ZHWT1),0.0_JPRB) 
+            ZHWT2 = 1.0_JPRB - ZHWT1
     
 
 !  interpolated nr value
                
-            znr_low = zhwt1*pnr(i,ik) + zhwt2*pnr(i,ikp1)
-            znr_up  = zhwt1*pnr(i+1,ik) + zhwt2*pnr(i+1,ikp1)
+            ZNR_LOW = ZHWT1*PNR(I,IK) + ZHWT2*PNR(I,IKP1)
+            ZNR_UP  = ZHWT1*PNR(I+1,IK) + ZHWT2*PNR(I+1,IKP1)
 
 ! intepolated refractivity value
       
-            zref_low = zhwt1*prefrac(i,ik) + zhwt2*prefrac(i,ikp1)
-            zref_up  = zhwt1*prefrac(i+1,ik) + zhwt2*prefrac(i+1,ikp1)
+            ZREF_LOW = ZHWT1*PREFRAC(I,IK) + ZHWT2*PREFRAC(I,IKP1)
+            ZREF_UP  = ZHWT1*PREFRAC(I+1,IK) + ZHWT2*PREFRAC(I+1,IKP1)
 
 
-            zkval = LOG(zref_low/zref_up)/MAX(1.0_JPRB,(znr_up-znr_low))
-            zkval = MAX(1.0E-6_JPRB,zkval)
+            ZKVAL = LOG(ZREF_LOW/ZREF_UP)/MAX(1.0_JPRB,(ZNR_UP-ZNR_LOW))
+            ZKVAL = MAX(1.0E-6_JPRB,ZKVAL)
 
-            ztlow = 0.0_JPRB
-            IF (znr_low > zavar) &
-             &  ztlow = SQRT(zkval*(znr_low-zavar)) 
+            ZTLOW = 0.0_JPRB
+            IF (ZNR_LOW > ZAVAR) &
+             &  ZTLOW = SQRT(ZKVAL*(ZNR_LOW-ZAVAR)) 
     
-            ztup = 0.0_JPRB
-            IF (znr_up > zavar) &    
-             & ztup = SQRT(zkval*(znr_up-zavar))
+            ZTUP = 0.0_JPRB
+            IF (ZNR_UP > ZAVAR) &    
+             & ZTUP = SQRT(ZKVAL*(ZNR_UP-ZAVAR))
   
 
 ! calculate the horizontal gradient - for the impact parameter change
 
 
-            zdn_dtheta = 0.0_JPRB
+            ZDN_DTHETA = 0.0_JPRB
    
     
-            IF (ztheta > ztheta_min .AND. ztheta < ztheta_max) &
-             & zdn_dtheta = 0.5E-6*(prefrac(i,ikp1)  + prefrac(i+1,ikp1) - &
-             & prefrac(i,ik)    - prefrac(i+1,ik))/pdsep    
+            IF (ZTHETA > ZTHETA_MIN .AND. ZTHETA < ZTHETA_MAX) &
+             & ZDN_DTHETA = 0.5E-6*(PREFRAC(I,IKP1)  + PREFRAC(I+1,IKP1) - &
+             & PREFRAC(I,IK)    - PREFRAC(I+1,IK))/PDSEP    
          
          ENDIF
 
@@ -285,84 +285,84 @@ DO in=1,kobs
 ! the bending over the element of path 
 
 
-         IF (i == klev-1) THEN 
+         IF (I == KLEV-1) THEN 
  
 ! this will handle the extrapolation above the model top
  
-           zdiff_erf = 1.0_JPRB - fcserf(ztlow)  
+           ZDIFF_ERF = 1.0_JPRB - FCSERF(ZTLOW)  
      
          ELSE    
 
-           zdiff_erf = fcserf(ztup) - fcserf(ztlow)
+           ZDIFF_ERF = FCSERF(ZTUP) - FCSERF(ZTLOW)
 
          ENDIF 
  
  
  
-         zdalpha = 1.0E-6_JPRB*zRoot_halfPI*SQRT(zavar*zkval)* &
-          & zref_low*EXP(zkval*(znr_low-zavar))*zdiff_erf
+         ZDALPHA = 1.0E-6_JPRB*ZROOT_HALFPI*SQRT(ZAVAR*ZKVAL)* &
+          & ZREF_LOW*EXP(ZKVAL*(ZNR_LOW-ZAVAR))*ZDIFF_ERF
 
 
 ! total bending angle on current side
 
 
-         zalpha_half(iside) = zalpha_half(iside) + zdalpha
+         ZALPHA_HALF(ISIDE) = ZALPHA_HALF(ISIDE) + ZDALPHA
 
 
 ! change in angle made with local radius vector
 
 
-         zthi_up  = ASIN(MIN(1.0_JPRB,zavar/znr_up))
-         zdthi = zthi_up - zthi_low
+         ZTHI_UP  = ASIN(MIN(1.0_JPRB,ZAVAR/ZNR_UP))
+         ZDTHI = ZTHI_UP - ZTHI_LOW
 
 ! For next calculation
  
-         zthi_low = zthi_up
+         ZTHI_LOW = ZTHI_UP
  
 
 ! change in angular position in plane
 
         
-         zdtheta = zdalpha - zdthi  ! (dthi is always -ve, )
+         ZDTHETA = ZDALPHA - ZDTHI  ! (dthi is always -ve, )
  
 ! radius and sinthi value used for path-length calculation, ds = rad_over_sinthi*dtheta.
 
                            
-         zrad    = 0.5_JPRB*(pradius(i,ik)+pradius(i+1,ik))
-         zsinthi = 0.5_JPRB*zavar*(1.0_JPRB/pnr(i,ik) + 1.0_JPRB/pnr(i+1,ik))
-         zrad_over_sinthi = zrad/zsinthi
+         ZRAD    = 0.5_JPRB*(PRADIUS(I,IK)+PRADIUS(I+1,IK))
+         ZSINTHI = 0.5_JPRB*ZAVAR*(1.0_JPRB/PNR(I,IK) + 1.0_JPRB/PNR(I+1,IK))
+         ZRAD_OVER_SINTHI = ZRAD/ZSINTHI
 
 
 ! element of path
 
-         zds = zrad_over_sinthi*zdtheta
+         ZDS = ZRAD_OVER_SINTHI*ZDTHETA
 
-         IF (iside == 1) THEN
+         IF (ISIDE == 1) THEN
     
-           ztheta = ztheta + zdtheta    ! LEO satellite side
+           ZTHETA = ZTHETA + ZDTHETA    ! LEO satellite side
 
-           ztheta = MIN(ztheta,ztheta_max)
+           ZTHETA = MIN(ZTHETA,ZTHETA_MAX)
 
-           zavar = zavar + zdn_dtheta*zds
+           ZAVAR = ZAVAR + ZDN_DTHETA*ZDS
 
          ELSE
     
-           ztheta = ztheta - zdtheta  ! back towards the GPS transmitter
+           ZTHETA = ZTHETA - ZDTHETA  ! back towards the GPS transmitter
 
-             ztheta = MAX(ztheta,ztheta_min)
+             ZTHETA = MAX(ZTHETA,ZTHETA_MIN)
 
-             zavar = zavar - zdn_dtheta*zds
+             ZAVAR = ZAVAR - ZDN_DTHETA*ZDS
 
          ENDIF 
  
       ENDDO  ! i the layers
  
-      pa_path(in,iside) = zavar
+      PA_PATH(IN,ISIDE) = ZAVAR
 
    ENDDO ! iside
    
 
-   palpha(in) = zalpha_half(1) + zalpha_half(2)
+   PALPHA(IN) = ZALPHA_HALF(1) + ZALPHA_HALF(2)
 
 
 ENDDO ! all the observations
@@ -371,4 +371,4 @@ ENDDO ! all the observations
 IF (LHOOK) CALL DR_HOOK('GPSCALC_ALPHA2D',1,ZHOOK_HANDLE)
 
 
-END SUBROUTINE gpscalc_alpha2d
+END SUBROUTINE GPSCALC_ALPHA2D

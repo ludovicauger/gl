@@ -4,7 +4,7 @@
 #                                             #
 #    Written by:  Jos de Kloe/David Tan       #
 #    created:     09-Jun-2006                 #
-#    last change: 02-Dec-2011                 #
+#    last change: 13-Nov-2014                 #
 #---------------------------------------------#
 
 # General settings and compiler options
@@ -90,7 +90,9 @@ OBJECTS2     = screening_rbc_data.o \
 OBJECTS3     = screening_amd_data.o \
                screening_checks.o \
                $(DEP_OBJECTS) \
-               $(OBJECTS_AMD_FILE_HANDLING)
+               $(OBJECTS_AMD_FILE_HANDLING) \
+               $(OBJECTS_L2B_AUXPAR_FILE_HANDLING)
+
 
 # make all test programs and symlinks to datafiles 
 # when make is used without options

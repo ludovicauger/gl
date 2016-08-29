@@ -1,4 +1,4 @@
-SUBROUTINE SI_MXPTCO(KM,KSMAX,KFLEV,KFLSUR,LDVECHOR,PF,PALPHA,PDENIM,&
+SUBROUTINE SI_MXPTCO(KM,KSMAX,KFLEV,KFLSUR,PF,PALPHA,PDENIM,&
  & PEPSI,PIN,POU)  
 
 !**** *SI_MXPTCO* - Complex multiplication by a penta-diagonal matrix
@@ -16,8 +16,6 @@ SUBROUTINE SI_MXPTCO(KM,KSMAX,KFLEV,KFLSUR,LDVECHOR,PF,PALPHA,PDENIM,&
 !          are computed from input values.
 !       2/ The matrix multiplication itself is done.
 
-!       About LDVECHOR, .F. is probably better on computers with deep
-!       vectorisation lengths.
 
 !**   Interface.
 !     ----------
@@ -29,7 +27,6 @@ SUBROUTINE SI_MXPTCO(KM,KSMAX,KFLEV,KFLSUR,LDVECHOR,PF,PALPHA,PDENIM,&
 !         KSMAX       - Truncation limit                            (input)
 !         KFLEV       - Number of levels                            (input)
 !         KFLSUR      - Surdimension corresponding to KFLEV         (input)
-!         LDVECHOR    - Vectorisation on JN                         (input)
 !         PF          - Help constant (2*OMEGA*BETA*DT)             (input)
 !         PALPHA      - Help array                                  (input)
 !         PDENIM      - Help array                                  (input)
@@ -59,7 +56,7 @@ SUBROUTINE SI_MXPTCO(KM,KSMAX,KFLEV,KFLSUR,LDVECHOR,PF,PALPHA,PDENIM,&
 
 !     Modifications.
 !     --------------
-
+!        Oct. 2012, G. Mozdzynski: OMP optimisations and remove LDVECHOR 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -73,7 +70,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KM
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSMAX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLSUR 
-LOGICAL           ,INTENT(IN)    :: LDVECHOR
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PF
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPHA(KM:KSMAX+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDENIM(KM:KSMAX+1) 
@@ -164,74 +160,62 @@ ENDDO
 !*       2.    MATRIX MULTIPLICATION
 !              ---------------------
 
-POU(1:KFLSUR,1:2,KM:KSMAX)=0.0_JPRB
-
-IF (LDVECHOR) THEN
-
-  ! Vectorisation on JN:
-
-  ! * Add main diagonal terms:
-  DO JLEV=1,KFLEV
-    DO JN=KM,KSMAX
-      POU(JLEV,1,JN)=POU(JLEV,1,JN) &
-       & +ZREK0(JN)*PIN(JLEV,1,JN)-ZIMK0(JN)*PIN(JLEV,2,JN)
-      POU(JLEV,2,JN)=POU(JLEV,2,JN) &
-       & +ZIMK0(JN)*PIN(JLEV,1,JN)+ZREK0(JN)*PIN(JLEV,2,JN)
-    ENDDO
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JN,JLEV)
+DO JN=KM,KSMAX
+  DO JLEV=1,KFLSUR
+    POU(JLEV,1:2,JN)=0.0_JPRB
   ENDDO
+ENDDO
+!$OMP END PARALLEL DO
 
-  ! * Add lower non-zero diagonal terms:
+! Vectorisation on JN:
+
+! * Add main diagonal terms:
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JN,JLEV)
+DO JN=KM,KSMAX
   DO JLEV=1,KFLEV
-    DO JN=KM+2,KSMAX
-      POU(JLEV,1,JN)=POU(JLEV,1,JN) &
-       & +ZREKM2(JN)*PIN(JLEV,1,JN-2)-ZIMKM2(JN)*PIN(JLEV,2,JN-2)
-      POU(JLEV,2,JN)=POU(JLEV,2,JN) &
-       & +ZIMKM2(JN)*PIN(JLEV,1,JN-2)+ZREKM2(JN)*PIN(JLEV,2,JN-2)
-    ENDDO
+    POU(JLEV,1,JN)=POU(JLEV,1,JN) &
+     & +ZREK0(JN)*PIN(JLEV,1,JN)-ZIMK0(JN)*PIN(JLEV,2,JN)
+    POU(JLEV,2,JN)=POU(JLEV,2,JN) &
+     & +ZIMK0(JN)*PIN(JLEV,1,JN)+ZREK0(JN)*PIN(JLEV,2,JN)
   ENDDO
+ENDDO
+!$OMP END PARALLEL DO
+
+! * Add lower non-zero diagonal terms:
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JN,JLEV)
+DO JN=KM+2,KSMAX
+  DO JLEV=1,KFLEV
+    POU(JLEV,1,JN)=POU(JLEV,1,JN) &
+     & +ZREKM2(JN)*PIN(JLEV,1,JN-2)-ZIMKM2(JN)*PIN(JLEV,2,JN-2)
+    POU(JLEV,2,JN)=POU(JLEV,2,JN) &
+     & +ZIMKM2(JN)*PIN(JLEV,1,JN-2)+ZREKM2(JN)*PIN(JLEV,2,JN-2)
+  ENDDO
+ENDDO
+!$OMP END PARALLEL DO
 
   ! * Add upper non-zero diagonal terms:
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JN,JLEV)
+DO JN=KM,KSMAX-2
   DO JLEV=1,KFLEV
-    DO JN=KM,KSMAX-2
-      POU(JLEV,1,JN)=POU(JLEV,1,JN) &
-       & +ZREKP2(JN)*PIN(JLEV,1,JN+2)-ZIMKP2(JN)*PIN(JLEV,2,JN+2)
-      POU(JLEV,2,JN)=POU(JLEV,2,JN) &
-       & +ZIMKP2(JN)*PIN(JLEV,1,JN+2)+ZREKP2(JN)*PIN(JLEV,2,JN+2)
-    ENDDO
+    POU(JLEV,1,JN)=POU(JLEV,1,JN) &
+     & +ZREKP2(JN)*PIN(JLEV,1,JN+2)-ZIMKP2(JN)*PIN(JLEV,2,JN+2)
+    POU(JLEV,2,JN)=POU(JLEV,2,JN) &
+     & +ZIMKP2(JN)*PIN(JLEV,1,JN+2)+ZREKP2(JN)*PIN(JLEV,2,JN+2)
   ENDDO
-
-ELSE
-
-  ! Vectorisation on JLEV:
-
-  ! * Add main diagonal terms:
-  DO JN=KM,KSMAX
-    POU(1:KFLEV,1,JN)=POU(1:KFLEV,1,JN) &
-     & +ZREK0(JN)*PIN(1:KFLEV,1,JN)-ZIMK0(JN)*PIN(1:KFLEV,2,JN)
-    POU(1:KFLEV,2,JN)=POU(1:KFLEV,2,JN) &
-     & +ZIMK0(JN)*PIN(1:KFLEV,1,JN)+ZREK0(JN)*PIN(1:KFLEV,2,JN)
-  ENDDO
-
-  ! * Add lower non-zero diagonal terms:
-  DO JN=KM+2,KSMAX
-    POU(1:KFLEV,1,JN)=POU(1:KFLEV,1,JN) &
-     & +ZREKM2(JN)*PIN(1:KFLEV,1,JN-2)-ZIMKM2(JN)*PIN(1:KFLEV,2,JN-2)
-    POU(1:KFLEV,2,JN)=POU(1:KFLEV,2,JN) &
-     & +ZIMKM2(JN)*PIN(1:KFLEV,1,JN-2)+ZREKM2(JN)*PIN(1:KFLEV,2,JN-2)
-  ENDDO
-
-  ! * Add upper non-zero diagonal terms:
-  DO JN=KM,KSMAX-2
-    POU(1:KFLEV,1,JN)=POU(1:KFLEV,1,JN) &
-     & +ZREKP2(JN)*PIN(1:KFLEV,1,JN+2)-ZIMKP2(JN)*PIN(1:KFLEV,2,JN+2)
-    POU(1:KFLEV,2,JN)=POU(1:KFLEV,2,JN) &
-     & +ZIMKP2(JN)*PIN(1:KFLEV,1,JN+2)+ZREKP2(JN)*PIN(1:KFLEV,2,JN+2)
-  ENDDO
-
-ENDIF
+ENDDO
+!$OMP END PARALLEL DO
 
 ! * Reset to zero the imaginary part of POU for KM=0:
-IF (KM == 0) POU(1:KFLEV,2,0:KSMAX)=0.0_JPRB
+IF (KM == 0) THEN
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JN,JLEV)
+  DO JN=0,KSMAX
+    DO JLEV=1,KFLEV
+      POU(JLEV,2,JN)=0.0_JPRB
+    ENDDO
+  ENDDO
+!$OMP END PARALLEL DO
+ENDIF
 
 !       ----------------------------------------------------------------
 

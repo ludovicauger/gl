@@ -1,4 +1,4 @@
-SUBROUTINE PREDYNFPOS(LDBEFORE)
+SUBROUTINE PREDYNFPOS(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC,LDBEFORE, YDSP, LDOOPS)
 
 !**** *PREDYNFPOS*  - Prepare before dynamic post-processing
 
@@ -36,30 +36,45 @@ SUBROUTINE PREDYNFPOS(LDBEFORE)
 !     Author.
 !     -------
 !        R. El Khatib  *METEO-FRANCE*
+!        Original : 31-Jul-2012 from PRESPFPOS
 
 !     Modifications.
 !     --------------
-!        Original : 31-Jul-2012 from PRESPFPOS
+!        J Hague  : Sep-2013  optional YDSP added
+!        K. Yessad (July 2014): Move some variables.
+!      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
+!      R. El khatib 16-May-2014 Optimization of in-line/off-line post-processing reproducibility
+!      A. Geer      27-Jul-2015   VarBC is now an object passed by argument, for OOPS
+
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCT0   , ONLY : LARPEGEF ,NSTOP    ,NFPOS    ,LFPART2 ,LALLOPR
+USE GEOMETRY_MOD , ONLY : GEOMETRY
+USE FIELDS_MOD , ONLY : FIELDS
+USE MTRAJ_MOD  , ONLY : MTRAJ
+USE PARKIND1 , ONLY : JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCT0   , ONLY : LALLOPR
+USE YOMRIP   , ONLY : YRRIP
 USE YOMLUN   , ONLY : NULOUT
 USE YOMINI   , ONLY : LDFI
-USE YOMSP    , ONLY : SPA3     ,SPA2
-USE SURFACE_FIELDS_MIX  , ONLY : SURF_STORE, SURF_RESTORE, YSP_RRD
-USE YOMDIMF  , ONLY : LVOR
+USE YOMDIMF  , ONLY : YRDIMF
+USE YOMFPC   , ONLY : LFPPACKING
+USE SPECTRAL_FIELDS_MOD , ONLY : SPECTRAL_FIELD, ASSIGNMENT(=), DEALLOCATE_SPEC
+USE VARBC_CLASS, ONLY : CLASS_VARBC
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
+TYPE(GEOMETRY), INTENT(INOUT)  :: YDGEOMETRY
+TYPE(FIELDS), INTENT(INOUT) :: YDFIELDS
+TYPE(MTRAJ), INTENT(INOUT) :: YDMTRAJ
+TYPE(CLASS_VARBC), INTENT(INOUT) :: YDVARBC
+
 LOGICAL  ,INTENT(IN)    :: LDBEFORE
-
+TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: YDSP
+LOGICAL, OPTIONAL, INTENT(IN) :: LDOOPS
 !     ------------------------------------------------------------------
-
-LOGICAL :: LLKEEP,LLPACKING_ACTIVE,LLAFTER,LLVOR_SAVE
+LOGICAL :: LLKEEP,LLPACKING_ACTIVE,LLAFTER,LLVOR_SAVE,LLOOPS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -68,9 +83,16 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "wrspec.intfb.h"
 #include "prespfpos.intfb.h"
 #include "stepo.intfb.h"
+#include "stepo_oops.intfb.h"
 
 !      -----------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PREDYNFPOS',0,ZHOOK_HANDLE)
+ASSOCIATE(YDGFL5=>YDMTRAJ%YRGFL5,YDGMV5=>YDMTRAJ%YRGMV5, YDGFL=>YDFIELDS%YRGFL,YDGMV=>YDFIELDS%YRGMV, &
+ & YDSURF=>YDFIELDS%YRSURF, YDDIM=>YDGEOMETRY%YRDIM, &
+ & YDDIMV=>YDGEOMETRY%YRDIMV, YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+
+ASSOCIATE(LVOR=>YRDIMF%LVOR, &
+ & NSTOP=>YRRIP%NSTOP)
 !      -----------------------------------------------------------
 
 !*       1.    VARIOUS INITIALIZATION
@@ -79,7 +101,7 @@ IF (LHOOK) CALL DR_HOOK('PREDYNFPOS',0,ZHOOK_HANDLE)
 CALL GSTATS(1776,0)
 
 LLKEEP=.TRUE.
-LLPACKING_ACTIVE=(NSTOP > 0 .OR. LDFI) .AND. LARPEGEF
+LLPACKING_ACTIVE=(NSTOP > 0 .OR. LDFI) .AND. LFPPACKING
 LLAFTER=.NOT.LDBEFORE
 
 !*       2.    SAVE MODEL DATA AND PACK INPUT DATA
@@ -90,16 +112,12 @@ IF (LDBEFORE .AND. LLPACKING_ACTIVE) THEN
 !        2.1 Save input I/O data
 
 ! Save model spectral arrays
-  CALL WRSPEC
-! And surface temperature
-  IF (YSP_RRD%NUMFLDS > 0) THEN
-    CALL SURF_STORE
-  ENDIF
+  CALL WRSPEC(YDDIMV,YDSP)
 
 !        2.2 Pack input I/O data
 
   IF (LLPACKING_ACTIVE) THEN  
-    CALL PRESPFPOS
+    CALL PRESPFPOS(YDGEOMETRY,YDFIELDS%YRGFL,YDMTRAJ%YRGFL5,YDSP)
   ENDIF
 
 ENDIF
@@ -118,31 +136,23 @@ IF (LDBEFORE) THEN
 ! and that way we convert TV into T if (lsprt) in scan2m.
 ! After all, it is meaningfull not to separate these two operations since RT
 ! applies for spectral variables.
-! Furthermore this trick works also for nfpos=928 since we can't call sprt(0) 
-! in specfita if nfpos=928.
 ! How clever, isn't it ? And how dangerous, too, to enter scan2m with "zero"
 ! gridpoint action ... REK.
-  IF (.NOT.(NFPOS == 928 .AND. LFPART2)) THEN
 ! Get Vorticity for FULLPOS
-    LLVOR_SAVE=LVOR
-    LVOR=.TRUE.
-    CALL STEPO('0AA000000')
-    LVOR=LLVOR_SAVE 
+  LLVOR_SAVE=LVOR
+  LVOR=.TRUE.
+  LLOOPS=.FALSE.
+  IF (PRESENT(LDOOPS)) LLOOPS=LDOOPS
+  IF (LLOOPS) THEN
+    CALL STEPO_OOPS(YDGEOMETRY,YDFIELDS,YDMTRAJ,'0AA000000')
+  ELSE
+    CALL STEPO(YDGEOMETRY,YDFIELDS,YDMTRAJ,'0AA000000',YDSP,YDVARBC)
   ENDIF
+  LVOR=LLVOR_SAVE 
 
   IF (.NOT.(NSTOP > 0 .OR. LDFI)) THEN
-    IF (ASSOCIATED(SPA3)) THEN
-      DEALLOCATE(SPA3)
-      NULLIFY (SPA3)
-    ENDIF
-    IF (ASSOCIATED(SPA2)) THEN
-      DEALLOCATE(SPA2)
-      NULLIFY (SPA2)
-    ENDIF
-    IF (LALLOPR) THEN
-      WRITE(NULOUT,*) 'SPA3 DEALLOCATED'
-      WRITE(NULOUT,*) 'SPA2 DEALLOCATED'
-    ENDIF
+    CALL DEALLOCATE_SPEC(YDSP)
+    IF (LALLOPR) WRITE(NULOUT,*) 'SPA3 DEALLOCATED'
   ENDIF
 ENDIF
 
@@ -152,16 +162,14 @@ ENDIF
 IF (LLAFTER .AND. LLPACKING_ACTIVE) THEN
 
 ! Read back model spectral arrays
-  CALL RDSPEC(LLKEEP)
-! And surface temperature
-  IF (YSP_RRD%NUMFLDS > 0) THEN
-    CALL SURF_RESTORE
-  ENDIF
+  CALL RDSPEC(YDDIMV,LLKEEP, YDSP)
 
 ENDIF
 
 CALL GSTATS(1776,1)
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('PREDYNFPOS',1,ZHOOK_HANDLE)
 END SUBROUTINE PREDYNFPOS

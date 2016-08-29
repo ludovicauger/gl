@@ -6,7 +6,7 @@ SUBROUTINE ARO_GROUND_PARAM (KBL, KGPCOMP, KLON, KST, KEND, KSTEP, KRR, KSW, KSV
                            & PGEMU, PSW_BANDS, PINPRR, PINPRS, PINPRG, PFRTHDS, PFRSOSCDS,&
                            & PFRSODIDS, PCFAQ, PCFATH, PCFAU, PCFBQ,PCFBTH, PCFBU, PCFBV, &
                            & PSFTH, PSFRV, PSFSV, PSFCO2, PSFU, PSFV, PDIR_ALB, PSCA_ALB, &
-                           & PEMIS, PTSRAD )
+                           & PEMIS, PTSRAD, LWNETF )
 
 USE PARKIND1, ONLY : JPRB, JPIM
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
@@ -57,17 +57,19 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !       F. Bouyssel 05/11 Initialization of ZCFAQ
 !       A. Alias    05/11 threshold added for computation of ZQA
 !       P. Marguinaud 09/12 control threshold for orography; check SURFEX orography vs model
-
+!       C. Wastl 09/14 Adaptations for orographic shadowing
 
 !-------------------------------------------------------------------------------
 
 !*       0.     DECLARATIONS
 !               ------------
+
+USE MODD_SURFEX_ARO, ONLY : YSURFEX_ARO_CUR, YSURFEX_ARO_ALL
 USE MODD_CSTS,          ONLY : XP00, XCPD, XRD, XRV, XRHOLW, XDAY, XPI, XLVTT, XMD, XAVOGADRO, XSTEFAN
 
 USE MODD_SURF_PAR,     ONLY :  XUNDEF
 
-USE MODD_IO_SURF_ARO,  ONLY : XLON0,XBETA,XRPK,LGAUSS,NLUOUT
+USE MODD_IO_SURF_ARO,  ONLY : XLON0,XBETA,XRPK,NLUOUT
 USE MODD_FROMMPA,      ONLY : LCARTESIAN_MSE, CPROGRAM_MSE,         &
                               CSV_MSE, NSV_CHEMBEG_MSE, NSV_CHEMEND_MSE,&
                               NSV_AERBEG_MSE, NSV_AEREND_MSE,       &
@@ -78,18 +80,19 @@ USE MODD_FROMMPA,      ONLY : LCARTESIAN_MSE, CPROGRAM_MSE,         &
                               LUSECHEM_MSE,              &
                               LCH_SURFACE_FLUX_MSE
 USE MODD_DST_SURF,     ONLY : XMOLARWEIGHT_DST
-USE MODD_SURF_ATM_n,   ONLY : CWATER, CTOWN, CNATURE, CSEA, XSFXZS => XZS
-USE MODI_GET_SURF_VAR_n
+USE MODI_GET_SURF_VAR_N
 USE MODI_CORRECT_TIME_FLAKE
 USE MODI_CORRECT_TIME_ISBA
 USE MODI_CORRECT_TIME_SEA
 USE MODI_CORRECT_TIME_SURF
 USE MODI_CORRECT_TIME_TEB
 USE MODI_CORRECT_TIME_WAT
-USE MODI_COUPLING_SURF_ATM_n
-USE MODI_GOTO_SURFEX
+USE MODI_COUPLING_SURF_ATM_N
 
-USE MODD_ISBA_n
+USE MODD_ISBA_N
+
+USE MPL_BARRIER_MOD, ONLY : MPL_BARRIER
+USE YOMCT0, ONLY : LELAM
 
 IMPLICIT NONE
 
@@ -144,9 +147,9 @@ REAL(KIND=JPRB), DIMENSION(KSW),     INTENT(IN)   :: PSW_BANDS ! solar spectral 
 REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(INOUT):: PINPRR    ! liquid precipitation surface flux
 REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(INOUT):: PINPRS    ! snow precipitation surface flux
 REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(INOUT):: PINPRG    ! graupel precipitation surface flux
-REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(IN)   :: PFRTHDS   ! flux thermique descendant à la surface
-REAL(KIND=JPRB), DIMENSION(KLON,KSW),INTENT(IN)   :: PFRSOSCDS ! flux solaire diffus descendant à la surface for each spectral band
-REAL(KIND=JPRB), DIMENSION(KLON,KSW),INTENT(IN)   :: PFRSODIDS ! flux solaire direct descendant à la surface for each spectral band
+REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(INOUT)   :: PFRTHDS   ! flux thermique descendant a la surface
+REAL(KIND=JPRB), DIMENSION(KLON,KSW),INTENT(INOUT)   :: PFRSOSCDS ! flux solaire diffus descendant a la surface for each spectral band
+REAL(KIND=JPRB), DIMENSION(KLON,KSW),INTENT(INOUT)   :: PFRSODIDS ! flux solaire direct descendant a la surface for each spectral band
 REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(IN)   :: PCFAQ
 REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(IN)   :: PCFATH
 REAL(KIND=JPRB), DIMENSION(KLON),    INTENT(IN)   :: PCFAU
@@ -166,11 +169,12 @@ REAL(KIND=JPRB), DIMENSION(KLON),     INTENT(OUT) :: PSFCO2    ! surface flux of
 REAL(KIND=JPRB), DIMENSION(KLON),     INTENT(OUT) :: PSFU      ! surface fluxes of horizontal
 REAL(KIND=JPRB), DIMENSION(KLON),     INTENT(OUT) :: PSFV      ! momentum in x and y directions        (m2/s2)
 
-REAL(KIND=JPRB), DIMENSION(KLON,KSW), INTENT(OUT) :: PDIR_ALB  ! direct  albedo for each spectral band (-)
-REAL(KIND=JPRB), DIMENSION(KLON,KSW), INTENT(OUT) :: PSCA_ALB  ! diffuse albedo for each spectral band (-)
+REAL(KIND=JPRB), DIMENSION(KLON,KSW), INTENT(INOUT) :: PDIR_ALB  ! direct  albedo for each spectral band (-)
+REAL(KIND=JPRB), DIMENSION(KLON,KSW), INTENT(INOUT) :: PSCA_ALB  ! diffuse albedo for each spectral band (-)
 REAL(KIND=JPRB), DIMENSION(KLON),     INTENT(INOUT) :: PEMIS     ! surface emissivity                    (-)
 REAL(KIND=JPRB), DIMENSION(KLON),     INTENT(INOUT) :: PTSRAD    ! surface radiative temperature         (K)
-
+!orographic shadowing
+REAL(KIND=JPRB), DIMENSION(KLON),     INTENT(INOUT) :: LWNETF    ! longwave net flux            (W/m2)
 !-------------------------------------------------------------------------------
 
 !*      0.2    declarations of local variables
@@ -221,6 +225,11 @@ REAL, DIMENSION(KLON)    :: ZZ1
 REAL, DIMENSION(KLON)    :: ZZ2
 REAL, DIMENSION(KLON)    :: ZSFMOD
 REAL, DIMENSION(KLON,KSV):: ZSVM
+REAL, DIMENSION(KLON)    :: ZTSURF    ! surface effective tempe
+REAL, DIMENSION(KLON)    :: ZZ0       ! roughness length for mo
+REAL, DIMENSION(KLON)    :: ZZ0H      ! roughness length for he
+REAL, DIMENSION(KLON)    :: ZQSURF    ! specific humidity at su
+
 
 CHARACTER(LEN=6),DIMENSION(:), ALLOCATABLE      :: YSV     ! used for chemistry
 
@@ -256,26 +265,27 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('ARO_GROUND_PARAM',0,ZHOOK_HANDLE)
 
-CALL GOTO_SURFEX(KBL,LD_SURFEX_KFROM)
+YSURFEX_ARO_CUR => YSURFEX_ARO_ALL (KBL)
 
 IF ((KSTEP == 0) .AND. (PZSEPS >= 0)) THEN
 
-  IF (ANY (ABS (PZS (KST:KEND) - XSFXZS (KST:KEND)) > &
-         &  MAX(PZSEPS * ABS (PZS (KST:KEND)),10._JPRB*PZSEPS) &
-         & .AND. (XSFXZS (KST:KEND) > 0._JPRB))) THEN
+  IF (ANY ((ABS (PZS (KST:KEND) - YSURFEX_ARO_CUR%U%XZS (KST:KEND)) > &
+         &  MAX(PZSEPS * ABS (PZS (KST:KEND)),10._JPRB*PZSEPS))             &
+         & .AND. (YSURFEX_ARO_CUR%U%XZS (KST:KEND) > 0._JPRB))) THEN
 
     WRITE (NLUOUT, '("ARO_GROUND_PARAM: OROGRAPHY MISMATCH")')
     WRITE (NLUOUT, '(5X,2A12)') 'MODEL', 'SURFEX'
     II = 0
     DO JI = KST, KEND
-      IF ((ABS (PZS (JI) - XSFXZS (JI)) > PZSEPS * ABS (PZS (JI))) &
-        & .AND. (XSFXZS (JI) > 0._JPRB)) THEN
-        WRITE (NLUOUT, '(I4," ",2E12.5)') JI, PZS (JI), XSFXZS (JI)
+      IF ((ABS (PZS (JI) - YSURFEX_ARO_CUR%U%XZS (JI)) > PZSEPS * ABS (PZS (JI))) &
+        & .AND. (YSURFEX_ARO_CUR%U%XZS (JI) > 0._JPRB)) THEN
+        WRITE (NLUOUT, '(I4," ",2E12.5)') JI, PZS (JI), YSURFEX_ARO_CUR%U%XZS (JI)
         II = II + 1
         IF (II > 10) EXIT
       ENDIF
     ENDDO
     CALL FLUSH (NLUOUT)
+    CALL MPL_BARRIER (CDSTRING='ARO_GROUND_PARAM:')
     CALL ABOR1 ('ARO_GROUND_PARAM: OROGRAPHY MISMATCH')
   ENDIF
 
@@ -288,8 +298,8 @@ PSFSV    = 0.
 PSFCO2   = 0.
 PSFU     = 0.
 PSFV     = 0.
-PDIR_ALB = 0.
-PSCA_ALB = 0.
+!PDIR_ALB = 0.
+!PSCA_ALB = 0.
 PEMIS    = 0.
 PTSRAD   = 0.
 ZSVM     = 0.
@@ -498,10 +508,12 @@ ENDIF
 
 ILEN=KEND-KST+1
 
+  ZTSURF(KST:KEND) = 0._JPRB
+  ZZ0(KST:KEND)    = 0._JPRB
+  ZZ0H(KST:KEND)   = 0._JPRB
+  ZQSURF(KST:KEND) = 0._JPRB
 
-
-
-  CALL COUPLING_SURF_ATM_n(CPROGRAM_MSE, CCOUPLING, PTIMEC, &
+  CALL COUPLING_SURF_ATM_N(YSURFEX_ARO_CUR, CPROGRAM_MSE, CCOUPLING, PTIMEC, &
      PTSTEP, IYEAR, IMONTH, IDAY, PRHGMT, ILEN, KSV, KSW,&
      ZTSUN(KST:KEND), ZZENITH(KST:KEND), ZZENITH2(KST:KEND), ZAZIM(KST:KEND),&
      ZZREF(KST:KEND), ZZREF(KST:KEND), PZS(KST:KEND),&
@@ -515,11 +527,14 @@ ILEN=KEND-KST+1
      ZSFTS(KST:KEND,:),ZSFCO2(KST:KEND),&
      ZSFU(KST:KEND), ZSFV(KST:KEND),&
      PTSRAD(KST:KEND), PDIR_ALB(KST:KEND,:),&
-     PSCA_ALB(KST:KEND,:) , PEMIS(KST:KEND),&
+     PSCA_ALB(KST:KEND,:), LWNETF(KST:KEND), PEMIS(KST:KEND),&
+     ZTSURF(KST:KEND), ZZ0(KST:KEND), ZZ0H(KST:KEND), ZQSURF(KST:KEND), &
      PCFAU(KST:KEND), ZCFBUV(KST:KEND),&
      PCFATH(KST:KEND), ZCFAQ(KST:KEND),&
      PCFBTH(KST:KEND), ZCFBQ(KST:KEND),&
      'OK'                                                                           )
+
+  !LWNETF(KST:KEND) = 0._JPRB
 
 ! Friction of components along slope axes (U: largest local slope axis, V: zero slope axis)
 
@@ -581,7 +596,7 @@ ELSE
 
 ENDIF
 
-IF (.NOT.LGAUSS) THEN
+IF (LELAM) THEN
   !  In E zone, pemis=0. so Tsrad -> +Inf. Initialisations for security for radiation
   ZDGUN = REAL(KDGUNG)
   ZDGUX = REAL(KDGUXG)
@@ -666,12 +681,12 @@ ENDIF
 DEALLOCATE(YSV)
 
 IF (LDXFUMSE) THEN
-  IF (CWATER == 'FLAKE' ) CALL CORRECT_TIME_FLAKE(PTSTEP)
-  IF (CWATER == 'WATFLX') CALL CORRECT_TIME_WAT(PTSTEP)
-  IF (CNATURE == 'ISBA') CALL CORRECT_TIME_ISBA(PTSTEP)
-  IF (CSEA  == 'SEAFLX') CALL CORRECT_TIME_SEA(PTSTEP)
-  IF (CTOWN == 'TEB') CALL CORRECT_TIME_TEB(PTSTEP)
-  CALL CORRECT_TIME_SURF(PTSTEP)
+  IF (YSURFEX_ARO_CUR%U%CWATER == 'FLAKE' ) CALL CORRECT_TIME_FLAKE(YSURFEX_ARO_CUR, PTSTEP)
+  IF (YSURFEX_ARO_CUR%U%CWATER == 'WATFLX') CALL CORRECT_TIME_WAT(YSURFEX_ARO_CUR, PTSTEP)
+  IF (YSURFEX_ARO_CUR%U%CNATURE == 'ISBA') CALL CORRECT_TIME_ISBA(YSURFEX_ARO_CUR, PTSTEP)
+  IF (YSURFEX_ARO_CUR%U%CSEA  == 'SEAFLX') CALL CORRECT_TIME_SEA(YSURFEX_ARO_CUR, PTSTEP)
+  IF (YSURFEX_ARO_CUR%U%CTOWN == 'TEB') CALL CORRECT_TIME_TEB(YSURFEX_ARO_CUR, PTSTEP)
+  CALL CORRECT_TIME_SURF(YSURFEX_ARO_CUR, PTSTEP)
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('ARO_GROUND_PARAM',1,ZHOOK_HANDLE)

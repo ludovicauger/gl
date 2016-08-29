@@ -175,10 +175,6 @@ case ('@TIMESLOT_INDEX')
 
 case ('@INDEX')
   cltable = '@index'
-!*AF  write(0,*) 'putatdb llput = ', llput, ' itype = ', itype, 'LLECMA = ', LLeCMA
-!*AF    do i=1, size(ROBHDR(:,1))
-!*AF      write(0,*) 'ROBHDR-0 in putatdb ', ROBHDR(i,MDB_TSLOT_AT_INDEX), ROBHDR(i, MLNK_INDEX2HDR(1))
-!*AF    end do
   if (llput) then
     if (itype .ne. 1 .or. LLeCMA) then  ! if CCMA in minimization, links are already computed
     CALL rlinks('hdr' , MLNK_INDEX2HDR , ROBHDR, .TRUE.)
@@ -188,14 +184,9 @@ case ('@INDEX')
       ikey(2) =  MLNK_INDEX2HDR(1)
       CALL keysort(iret,ROBHDR(:,1:),inrow,multikey=ikey(1:2))
     else if (itype .eq. -1) then
-!     write(0,*)'*** @INDEX-table for pool=',ipool,' has NOT been time-sorted yet'
       timesort_index = timesort_index_default
     else
-!     write(0,*)'***Warning: @INDEX-table for pool=',ipool,' has NOT been time-sorted'
     endif
-!*AF    do i=1, size(ROBHDR(:,1))
-!*AF      write(0,*) 'RBOHDR in putatdb ', ROBHDR(i,MDB_TSLOT_AT_INDEX), ROBHDR(i, MLNK_INDEX2HDR(1))
-!*AF    end do
     iret = ODB_put(ihandle, cltable, ROBHDR, inrow, poolno=ipool)
   endif
   if (associated(ROBHDR)) then

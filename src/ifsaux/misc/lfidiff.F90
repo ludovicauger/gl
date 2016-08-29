@@ -4,8 +4,7 @@ SUBROUTINE LFIDIFF
 ! P.Marguinaud : 16-04-2012
 ! P.Marguinaud : 11-09-2012 : More options + more display
 
-USE PARKIND1, ONLY : JPIM, JPRB
-USE FA_MOD, ONLY : FA => FA_COM_DEFAULT
+USE PARKIND1, ONLY : JPIM, JPRB, JPIB
 USE XRD_GETOPTIONS
 
 IMPLICIT NONE
@@ -25,7 +24,11 @@ CHARACTER(LEN=256), POINTER :: CLNOM1 (:), CLNOM2 (:)
 INTEGER(KIND=JPRB), ALLOCATABLE :: IBUF1 (:), IBUF2 (:)
 
 CHARACTER (LEN=16), POINTER :: CLSKIP (:)
-CHARACTER (LEN=16), TARGET  :: CLSKIP0 (0)
+CHARACTER (LEN=16), POINTER :: CLZERO (:)
+CHARACTER (LEN=16), TARGET  :: CLDUM0 (0)
+INTEGER (KIND=JPIB) :: IP0, IM0
+LOGICAL             :: LLZERO
+LOGICAL             :: LLPRALL
 
 REAL (KIND=JPRB) :: Z1, Z2
 CHARACTER        :: CL1, CL2
@@ -33,8 +36,7 @@ CHARACTER        :: CL1, CL2
 ! 
 CHARACTER(LEN=256) :: CLNOM
 INTEGER (KIND=JPIM) :: ILON
-
-
+INTEGER (KIND=JPIM) :: ILSKIP
 
 #define TESTIREP(M) IF(IREP/=0)THEN;PRINT*,M,'@','LFIDIFF:',__LINE__;STOP 1;ENDIF
 
@@ -46,10 +48,22 @@ CALL GETOPTION ('--lfi-file-2', CLF2, MND = .TRUE., USE = "LFI file 2")
 IMAXPRINT = 10
 CALL GETOPTION ('--max-print-diff', IMAXPRINT, MND = .FALSE., USE = "Maximum number of values to print")
 
-CLSKIP => CLSKIP0
+CLSKIP => CLDUM0
 CALL GETOPTION ('--lfi-skip-fields', CLSKIP, MND = .FALSE., USE = "LFI fields not to be compared")
 
+CLZERO => CLDUM0
+CALL GETOPTION ('--lfi-zero-fields', CLZERO, MND = .FALSE., USE = "LFI fields with +/- 0.")
+
+ILSKIP = 0
+CALL GETOPTION ('--lfi-skip-length', ILSKIP, MND = .FALSE., &
+              & USE = "Offset at which the comparison starts for each LFI record")
+
+CALL GETOPTION ('--print-all', LLPRALL)
+
 CALL CHECKOPTIONS ()
+
+IP0 = TRANSFER (+0._JPRB, IP0)
+IM0 = TRANSFER (-0._JPRB, IM0)
 
 CALL GRLFI (ILUN1, ILON1, CLNOM1, CLF1)
 CALL GRLFI (ILUN2, ILON2, CLNOM2, CLF2)
@@ -60,9 +74,13 @@ LF1:DO I1 = 1, SIZE (CLNOM1)
 
   IF (ANY (CLSKIP == CLNOM1 (I1))) CYCLE LF1
 
+  LLZERO = ANY (CLZERO == CLNOM1 (I1))
+
   LF2:DO I2 = 1, SIZE (CLNOM2)
 
     IF (CLNOM2 (I2) == '') CYCLE LF2
+
+    IF (ANY (CLSKIP == CLNOM2 (I2))) CYCLE LF2
 
     IF (CLNOM1 (I1) /= CLNOM2 (I2)) CYCLE LF2
 
@@ -84,35 +102,44 @@ LF1:DO I1 = 1, SIZE (CLNOM1)
     CALL LFILEC (IREP, ILUN2, CLNOM, IBUF2, ILON2 (I2))
     TESTIREP("CANNOT READ "//TRIM (CLNOM)//" IN "//TRIM (CLF2))
 
-    IF (ANY (IBUF1 (1:ILON) /= IBUF2 (1:ILON))) THEN
-      WRITE (*, *) '!= '//TRIM (CLNOM)
-  
+    IF (ANY (IBUF1 (ILSKIP+1:ILON) /= IBUF2 (ILSKIP+1:ILON)) .OR. LLPRALL) THEN
+
       K = 0
-      DO J = 1, ILON
-        IF (IBUF1 (J) /= IBUF2 (J)) THEN
-          K = K + 1
-          IF (K == IMAXPRINT+1) THEN
-            WRITE (*, '("    ...")')
-            CYCLE
-          ELSEIF (K > IMAXPRINT) THEN
-            CYCLE
-          ENDIF
+      DO J = ILSKIP+1, ILON
 
-          Z1 = TRANSFER (IBUF1 (J), Z1)
-          Z2 = TRANSFER (IBUF2 (J), Z2)
+        IF (IBUF1 (J) == IBUF2 (J) .AND. .NOT. LLPRALL) CYCLE
 
-          CL1 = ' '
-          CL2 = ' '
-
-          IF ((IBUF1 (J) >= 32) .AND. (IBUF1 (J) <= 126)) &
-            & CL1 = CHAR (IBUF1 (J))
-          IF ((IBUF2 (J) >= 32) .AND. (IBUF2 (J) <= 126)) &
-            & CL2 = CHAR (IBUF2 (J))
-
-          WRITE (*, '(I6,2(" 0x",Z16.16," "),2(E20.13," "),2(A1," "))') &
-         & J, IBUF1 (J), IBUF2 (J), Z1, Z2, CL1, CL2
-
+        IF (LLZERO) THEN
+          IF ((IBUF1 (J) == IP0) .AND. (IBUF2 (J) == IM0)) CYCLE
+          IF ((IBUF1 (J) == IM0) .AND. (IBUF2 (J) == IP0)) CYCLE
         ENDIF
+
+        IF (K == 0) THEN
+          WRITE (*, *) '!= '//TRIM (CLNOM)
+        ENDIF
+
+        K = K + 1
+        IF (K == IMAXPRINT+1) THEN
+          WRITE (*, '("    ...")')
+          CYCLE
+        ELSEIF (K > IMAXPRINT) THEN
+          CYCLE
+        ENDIF
+
+        Z1 = TRANSFER (IBUF1 (J), Z1)
+        Z2 = TRANSFER (IBUF2 (J), Z2)
+
+        CL1 = ' '
+        CL2 = ' '
+
+        IF ((IBUF1 (J) >= 32) .AND. (IBUF1 (J) <= 126)) &
+          & CL1 = CHAR (IBUF1 (J))
+        IF ((IBUF2 (J) >= 32) .AND. (IBUF2 (J) <= 126)) &
+          & CL2 = CHAR (IBUF2 (J))
+
+        WRITE (*, '(I6,2(" 0x",Z16.16," "),2(E24.17," "),2(A1," "))') &
+       & J, IBUF1 (J), IBUF2 (J), Z1, Z2, CL1, CL2
+
       ENDDO
       IF (K > 0) WRITE (*, '(I6," DIFFs")') K
 
@@ -157,7 +184,7 @@ TESTIREP("CANNOT CLOSE "//TRIM(CDF))
 
 DEALLOCATE (KLON, CDNOM)
 
-END SUBROUTINE
+END SUBROUTINE FRLFI
 
 SUBROUTINE GRLFI (KLUN, KLON, CDNOM, CDF)
 INTEGER (KIND=JPIM), INTENT (IN) :: KLUN
@@ -220,3 +247,5 @@ LALPHA = ((CDC >= 'a') .AND. (CDC <= 'z')) .OR. ((CDC >= 'A') .AND. (CDC <= 'Z')
 END FUNCTION LALPHA
 
 END SUBROUTINE LFIDIFF
+
+

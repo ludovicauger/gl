@@ -233,11 +233,10 @@ cat $ODB_SRCPATH_REF/REF.IOASSIGN $ODB_SRCPATH_CMP/CMP.IOASSIGN > $IOASSIGN
 export ODB_READONLY=1
 export ODB_IO_METHOD=5
 
-if [[ ! -f Odbdiff.o ]] || \
-   [[ $ODB_LIBPATH/libodbmain.a -nt Odbdiff.o ]] ; then
-  ar -x $ODB_LIBPATH/libodbmain.a Odbdiff.o
-fi
-odbf90 Odbdiff.o -o odbdiff.x -L$ODB_DATAPATH_REF -lREF -L$ODB_DATAPATH_CMP -lCMP
+obj=$($ODB_AR t $ODB_LIBPATH/libodbmain.a | grep Odbdiff)
+$ODB_AR x $ODB_LIBPATH/libodbmain.a $obj
+
+odbf90 $obj -o odbdiff.x -L$ODB_DATAPATH_REF -lREF -L$ODB_DATAPATH_CMP -lCMP
 
 if [[ $simulobs -eq 1 ]] ; then
   simulobs_file2="only_in_cmp.txt.$label"

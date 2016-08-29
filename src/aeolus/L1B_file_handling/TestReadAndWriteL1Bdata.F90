@@ -13,6 +13,9 @@ program TestReadAndWriteL1Bdata
   !  13-Apr-2011 J. de Kloe  initial version (based on TestReadL1Bdata.F90)
   !  03-Nov-2011 J. de Kloe  remove workarounds
   !  02-Nov-2012 J. de Kloe  remove unused use imports
+  !  27-Feb-2014 J. de Kloe  adapt to changes in DirectBinary module
+  !  03-Mar-2015 J. de Kloe  adapt to changed DSD list in L1B v6.04
+  !  25-Jun-2015 J. de Kloe  bugfix in handling of CAL and MieCorePars DSRs
   !
   !  #]
   !  #[ Modules used
@@ -61,6 +64,12 @@ program TestReadAndWriteL1Bdata
   character(len=maxlen_file_name) :: OrbitScenfilename
   character(len=maxlen_file_name) :: DEMfilename
   character(len=maxlen_file_name) :: GeoidModelfilename
+  character(len=maxlen_file_name) :: HBEfilename
+  character(len=maxlen_file_name) :: RDBfilename
+  character(len=maxlen_file_name) :: DCMZfilename
+
+  logical :: UseMieCorePars, UseCal
+
   ! for debugging only
   !character(len=25) :: prefix
   !  #]
@@ -77,13 +86,11 @@ program TestReadAndWriteL1Bdata
        call program_abort(error_flag,"Init_Logging")  
 
   ! initialise the module 
-  call InitReadL1BfileModule(standalone_version=.true.,&
-                             error_flag=error_flag)
+  call InitReadL1BfileModule(error_flag=error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitReadL1BfileModule")
 
-  call InitWriteL1BfileModule(standalone_version=.true.,&
-                              error_flag=error_flag)
+  call InitWriteL1BfileModule(error_flag=error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitWriteL1BfileModule")
 
@@ -143,6 +150,12 @@ program TestReadAndWriteL1Bdata
 
      ! read all datablocks
      print *,"Reading L1B file, BRC = ",iBRC
+     UseMieCorePars = .true.
+     UseCal = .true.
+     if (iBRC .gt. 1) then
+        UseMieCorePars = .false.
+        UseCal = .false.
+     end if
      call ReadL1Bfile(L1B_Headers, trim(path_and_filename), error_flag, &
                       L1B             = L1B(iBRC),      &
                       Which_DSR       = iBRC,           &
@@ -151,8 +164,8 @@ program TestReadAndWriteL1Bdata
                       ReadPCD         = .true., &
                       ReadGWD         = .true., &
                       ReadMeas        = .true., &
-                      ReadMieCorePars = .true., &
-                      ReadCal         = .true., &
+                      ReadMieCorePars = UseMieCorePars, &
+                      ReadCal         = UseCal, &
                       ReadUS          = .true., &
                       ReadWV          = .true.   )
      IF (error_flag .ne. no_error) &
@@ -184,7 +197,9 @@ program TestReadAndWriteL1Bdata
   OrbitScenfilename  = L1B_Headers%SPH%Orbit_Scenario_File_DSD%Filename
   DEMfilename        = L1B_Headers%SPH%Digital_Elevation_Model_DSD%Filename
   GeoidModelfilename = L1B_Headers%SPH%Geoid_Model_DSD%Filename
-
+  HBEfilename        = L1B_Headers%SPH%HBE_DSD%Filename
+  RDBfilename        = L1B_Headers%SPH%RDB_DSD%Filename
+  DCMZfilename       = L1B_Headers%SPH%DCMZ_DSD%Filename
   print *,'TestWriteL1Bdata: calling WriteL1Bfile'
   call WriteL1Bfile(Num_BRC, L1B_Headers, L1B, &
        L1Bresultdir       = "./", &
@@ -197,6 +212,9 @@ program TestReadAndWriteL1Bdata
        OrbitScenfilename  = OrbitScenfilename, &
        DEMfilename        = DEMfilename, &
        GeoidModelfilename = GeoidModelfilename, &
+       HBEfilename        = HBEfilename, &
+       RDBfilename        = RDBfilename, &
+       DCMZfilename       = DCMZfilename, &
        error_flag         = error_flag)
   IF (error_flag .ne. no_error) call program_abort(error_flag,"WriteL1Bfile")
 

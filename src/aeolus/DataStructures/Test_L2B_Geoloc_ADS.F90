@@ -19,6 +19,8 @@ program TestL2B_Geoloc_ADS
   !  21-Feb-2012 J. de Kloe  completely rewritten
   !  21-Mar-2012 J. de Kloe  add forgotten call to CloseDirectBinaryFile
   !  02-Nov-2012 J. de Kloe  remove unused use imports
+  !  27-Feb-2014 J. de Kloe  adapt to changes in DirectBinary module
+  !  03-Mar-2014 J. de Kloe  move to buffering file IO for binary files
   !
   !  #]
   !  #[ modules used
@@ -32,8 +34,8 @@ program TestL2B_Geoloc_ADS
        GetByteSize_L2B_Geoloc_ADS, &
        Write_L2B_Geoloc_ADS, Read_L2B_Geoloc_ADS
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module, &
-       Close_DirectBinaryIO_module, &
-       OpenDirectBinaryFile, CloseDirectBinaryFile, BigEndian
+       OpenDirectBinaryFile, CloseDirectBinaryFile, BigEndian, &
+       DirectBinaryIO_fileunit_type
   USE EE_CFI_Datatypes, only: FAdoxy
   USE Logging, only: catch_error, Init_Logging
   USE ErrorHandler, only: no_error !, error_deleting_file, error_opening_file
@@ -45,15 +47,15 @@ program TestL2B_Geoloc_ADS
   TYPE(WindResult_Geolocation_type) :: Test_WindResult_Geolocation
   TYPE(L2B_Geoloc_ADS_type)         :: Test_L2B_Geoloc_ADS
   character(len=*), parameter :: filename_test = "testfile_L2B_Geoloc_ADS.bin"
-  integer                     :: fileunit, error_flag, s, s_actual
+  integer                     :: error_flag, s, s_actual
+  TYPE(DirectBinaryIO_fileunit_type) :: fileunit
   !  #]
   print *,"Testing L2B_Geoloc_ADS module"
   !  #[ initialise 
   error_flag = no_error
 
   ! this automatically selects the proper byteswapping to be used if needed
-  call Init_DirectBinaryIO_module(standalone_version=.true.,&
-                                  FileByteOrder=BigEndian,&
+  call Init_DirectBinaryIO_module(FileByteOrder=BigEndian,&
                                   error_flag=error_flag)
   call catch_error(error_flag,"Init_DirectBinaryIO_module")
 
@@ -78,7 +80,8 @@ program TestL2B_Geoloc_ADS
                                     error_flag)
   call catch_error(error_flag, "Write_WindResult_Geolocation")
 
-  call CloseDirectBinaryFile(fileunit)
+  call CloseDirectBinaryFile(fileunit, error_flag)
+  call catch_error(error_flag, "CloseDirectBinaryFile")
 
   ! init again
   print *,"=== test init again"
@@ -94,7 +97,8 @@ program TestL2B_Geoloc_ADS
                                    error_flag)
   call catch_error(error_flag,"Read_WindResult_Geolocation")
 
-  call CloseDirectBinaryFile(fileunit)
+  call CloseDirectBinaryFile(fileunit, error_flag)
+  call catch_error(error_flag, "CloseDirectBinaryFile")
 
   ! print test
   print *,"=== test print:"
@@ -145,7 +149,8 @@ program TestL2B_Geoloc_ADS
   call Write_L2B_Geoloc_ADS(fileunit,test_L2B_Geoloc_ADS, error_flag)
   call catch_error(error_flag,"Write_L2B_Geoloc_ADS")
 
-  call CloseDirectBinaryFile(fileunit)
+  call CloseDirectBinaryFile(fileunit, error_flag)
+  call catch_error(error_flag, "CloseDirectBinaryFile")
 
   ! init again
   print *,"=== test init again"
@@ -161,7 +166,8 @@ program TestL2B_Geoloc_ADS
   call Read_L2B_Geoloc_ADS(fileunit,test_L2B_Geoloc_ADS,error_flag)
   call catch_error(error_flag,"Read_L2B_Geoloc_ADS")
 
-  call CloseDirectBinaryFile(fileunit)
+  call CloseDirectBinaryFile(fileunit, error_flag)
+  call catch_error(error_flag, "CloseDirectBinaryFile")
 
   ! print test
   print *,"=== test print:"
@@ -192,11 +198,6 @@ program TestL2B_Geoloc_ADS
 
   print *,"Done testing type: L2B_Geoloc_ADS_type"
   print *,"==="
-  !  #]
-  !  #[ close down
-  call Close_DirectBinaryIO_module(standalone_version=.true.,&
-                                   error_flag=error_flag)
-  call catch_error(error_flag,"Close_DirectBinaryIO_module")
   !  #]
   print *,"test ended succesfull"
 end program TestL2B_Geoloc_ADS

@@ -3,16 +3,26 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
        implicit none
 
+interface bufr_missing_data
+  module procedure bufr_missing_data_real, bufr_missing_data_int
+end interface
+
+interface bufr_valid_data
+  module procedure bufr_valid_data_real, bufr_valid_data_int
+end interface
+public :: bufr_round
 !-- BUFR variable
 
 
     REAL(KIND=JPRB)   , parameter      :: rvind=1.7E38_JPRB
+    REAL(KIND=JPRB)   , parameter      :: eps  =1.0E-3_JPRB
+    REAL(KIND=JPRB)   , parameter      :: xround = 100000. 
     INTEGER(KIND=JPIM), parameter      :: nvind=2147483647
 
     INTEGER(KIND=JPIM), parameter :: jsup =   9
     INTEGER(KIND=JPIM), parameter :: jsec0=   3
-    INTEGER(KIND=JPIM), parameter :: jsec1=  40
-    INTEGER(KIND=JPIM), parameter :: jsec2=4096
+    INTEGER(KIND=JPIM), parameter :: jsec1=  80
+    INTEGER(KIND=JPIM), parameter :: jsec2=16384
     INTEGER(KIND=JPIM), parameter :: jsec3=   4
     INTEGER(KIND=JPIM), parameter :: jsec4=   2
     INTEGER(KIND=JPIM), parameter :: jelem=160000
@@ -58,69 +68,126 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
  contains
 
-
        function my_nint(r)
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
 !
 !
 !**** *my_nint*
-!
-!
-!     Purpose.
-!     --------
-!
-! 
-!
-!
-!**   Interface.
-!     ----------
-!
-!
-!     Method.
-!     -------
-!
-!
-!
-!
-!
-!     Externals.
-!     ----------
-!
-!
-!
-!     Reference.
-!     ----------
-!
-!
-!
-!     Author.
-!     -------
-!
 !          M. Dragosavac    *ECMWF*       
 !
 !
 !     Modifications.
 !     --------------
 !
-!          NONE.
+! 31-Oct-2013      A. Geer   Make it work for -ve numbers too
 !---------------------------------------------------------------------------
-
-      implicit none
 
       REAL(KIND=JPRB)    :: r
       INTEGER(KIND=JPIM) :: my_nint
 
       if( r > float(nvind)) then
           my_nint=nvind 
-      endif
-!     else
-      if( r <= float(nvind)) then
+      elseif ( r < -float(nvind)) then
+          my_nint=-nvind 
+      else
           my_nint=nint(r)
       end if
 
       return
  end function my_nint
 !================================
+function bufr_round(x)
+
+REAL(KIND=JPRB) :: bufr_round
+REAL(KIND=JPRB) :: x
+if (abs(x) .lt. 10000000.) then 
+  bufr_round= (anint(xround*x))/xround
+else
+  bufr_round=x
+endif
+
+end function bufr_round
+!
+!**** *bufr_missing_data*
+!
+! Design note: "eps" is chosen as 1e-3 because differences between floating
+! point representations can lead to surprisingly large differences between numbers that 
+! are ostensibly "the same". 
+!
+! For example, on intel desktop, abs(1.7E38-1.7D38)/1.7D38 = 1.4E-8
+!
+! Here, 1.7E38 is a real*4 and 1.7D38 is a real*8. And this is just internally to one 
+! machine. Given that some data formats (and BUFR?) use their own mechanisms for packing 
+! and representing floating point numbers, and that encoding can be done on all sorts of
+! different platforms, there could potentially be even larger differences, so 1e-3 (+/- 0.1%) 
+! is chosen to give a cautious but realistic range around the expected value of 
+! the missing data indicator.
+!
+! 31-Oct-2013      A. Geer   First version - replaces lots of ad-hoc, non-standard tests
+!----------------------------------------------------------------------------------------
+function bufr_missing_data_real(r)
+
+real(kind=jprb) :: r
+logical         :: bufr_missing_data_real
+
+bufr_missing_data_real = ((abs (r - rvind) / rvind) < eps)
+
+return
+end function bufr_missing_data_real
+
+function bufr_missing_data_int(k)
+
+integer(kind=jpim) :: k
+logical            :: bufr_missing_data_int
+
+bufr_missing_data_int = (k == nvind)
+
+return
+end function bufr_missing_data_int
+
+!
+!**** *bufr_valid_data*
+!
+! 31-Oct-2013      A. Geer   First version - replaces lots of ad-hoc, non-standard tests
+!----------------------------------------------------------------------------------------
+function bufr_valid_data_real(r)
+
+real(kind=jprb) :: r
+logical         :: bufr_valid_data_real
+
+bufr_valid_data_real = ((abs (r - rvind) / rvind) >= eps)
+
+return
+end function bufr_valid_data_real
+
+function bufr_valid_data_int(k)
+
+integer(kind=jpim) :: k
+logical            :: bufr_valid_data_int
+
+bufr_valid_data_int = (k /= nvind)
+
+return
+end function bufr_valid_data_int
+
+
+!**** *b2o_missing_value*
+
+! Converts missing value in bufr data into missing value for ODB
+
+! 31-Oct-2013      A. Geer   First version 
+!----------------------------------------------------------------------------------------
+subroutine b2o_missing_value(r)
+
+real(kind=jprb) :: r(:,:)
+
+where ((abs (r - rvind) / rvind) < eps)
+  r(:,:)=-nvind
+endwhere
+
+end subroutine b2o_missing_value
+
+!================================
+
 SUBROUTINE BUFR_ALLOC
 
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

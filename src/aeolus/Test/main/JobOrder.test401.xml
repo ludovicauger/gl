@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--=========================================================================
+Filename      : JobOrder.template.xml
+Project       : ADM-Aeolus
+Document Type : XML
+Purpose       : this is a template for creating a 
+                ADM-Aeolus L2bP-ThinLayer Job Order File
+
+NOTE: this file is not suitable to feed the L2BP directly !
+      First the template fields must be filled properly.
+      In this test environment this will typically be done
+      by the script run_one_main_test.sc
+
+Author             Date          Changes
+*****************  ************  ******************************************
+J. de Kloe         16-Jun-2009   Initial version
+J. de Kloe         22-Mar-2010   added AuxCal file
+D. Tan             12-Apr-2010   Software_version 01.50
+J. de Kloe         31-Aug-2011   Software_version 02.00
+J. de Kloe         11-Nov-2011   Updated L1B filename
+J. de Kloe         16-Apr-2014   Software_version 02.10
+J. de Kloe         03-Nov-2014   Add Baseline parameter
+M. Rennie          19-Feb-2015   Software_version 02.20
+
+==========================================================================-->
+<Ipf_Job_Order xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="JobOrder.xsd">
+   <Ipf_Conf>
+      <Processor_Name>AE_L1B_L2B_WIND</Processor_Name>
+      <Version>02.20</Version>
+      <Order_Type>RPRO</Order_Type>
+      <Stdout_Log_Level>DEBUG</Stdout_Log_Level>
+      <Stderr_Log_Level>NOOP</Stderr_Log_Level> <!-- Warning: non-standard level to prevent duplicate log messages on the console while testing -->
+      <Test>true</Test>
+      <Breakpoint_Enable>false</Breakpoint_Enable>
+      <Acquisition_Station>Kiruna</Acquisition_Station>
+      <Processing_Station>LOCAL</Processing_Station>
+      <Config_Files></Config_Files>
+      <Sensing_Time>
+         <Start>20011002_000000000000</Start>
+         <Stop>20021002_000441000000</Stop>
+      </Sensing_Time>
+      <Dynamic_Processing_Parameters>
+         <Processing_Parameter>
+            <Name>Baseline</Name>
+            <Value>0001</Value>
+         </Processing_Parameter>
+      </Dynamic_Processing_Parameters>
+   </Ipf_Conf>
+   <List_of_Ipf_Procs count="2">
+      <Ipf_Proc> <!-- Level 2B Processor Task -->
+         <Task_Name>IPF2B_L1B_L2B</Task_Name>
+         <Task_Version>02.20</Task_Version>
+         <Breakpoint>
+            <List_of_Brk_Files count="0"></List_of_Brk_Files>
+         </Breakpoint>
+         <List_of_Inputs count="6">
+            <Input> <!-- Level 1B Product -->
+               <File_Type>ALD_U_N_1B</File_Type>
+               <File_Name_Type>Stem</File_Name_Type>
+               <List_of_File_Names count="1">
+                  <File_Name>../../input_data/l1b_current_version/Test_TN3_1_0105/AE_TEST_ALD_U_N_1B_20101002T000000059_000084000_017071_0001</File_Name>
+               </List_of_File_Names>
+               <List_of_Time_Intervals count="1">
+                  <Time_Interval>
+                     <Start>20011002_000000000000</Start>
+                     <Stop>20021002_000441000000</Stop>
+                     <File_Name>../../input_data/l1b_current_version/Test_TN3_1_0105/AE_TEST_ALD_U_N_1B_20101002T000000059_000084000_017071_0001</File_Name>
+                  </Time_Interval>
+               </List_of_Time_Intervals>
+            </Input>
+            <Input> <!-- Level 2B Processor Config Aux Product -->
+               <File_Type>AUX_PAR_2B</File_Type>
+               <File_Name_Type>Physical</File_Name_Type>
+               <List_of_File_Names count="1">
+                  <File_Name>./AE_TEST_AUX_PAR_2B_20050101T000000_20110101T000000_0101.EEF</File_Name>
+               </List_of_File_Names>
+               <List_of_Time_Intervals count="1">
+                  <Time_Interval>
+                     <Start>20011002_000000000000</Start>
+                     <Stop>20021002_000441000000</Stop>
+                     <File_Name>./AE_TEST_AUX_PAR_2B_20050101T000000_20110101T000000_0101.EEF</File_Name>
+                  </Time_Interval>
+               </List_of_Time_Intervals>
+            </Input>
+            <Input> <!-- Aux Meteorological Product -->
+               <File_Type>AUX_MET_12</File_Type>
+               <File_Name_Type>Stem</File_Name_Type>
+               <List_of_File_Names count="1">
+                  <File_Name>../../input_data/l1b_current_version/Test_TN3_1_0105/AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001</File_Name>
+               </List_of_File_Names>
+               <List_of_Time_Intervals count="1">
+                  <Time_Interval>
+                     <Start>20011002_000000000000</Start>
+                     <Stop>20021002_000441000000</Stop>
+                     <File_Name>../../input_data/l1b_current_version/Test_TN3_1_0105/AE_TEST_AUX_MET_12_20041201T000000_20041201T003000_0001</File_Name>
+                  </Time_Interval>
+               </List_of_Time_Intervals>
+            </Input>
+            <Input> <!-- Rayleigh-Brillouin Response Calibration Aux Product -->
+               <File_Type>AUX_RBC_L2</File_Type>
+               <File_Name_Type>Stem</File_Name_Type>
+               <List_of_File_Names count="1">
+                  <File_Name>../../RayleighBrillouinProcessing/AE_TEST_AUX_RBC_L2_20071026T123456_20081025T123456_0001</File_Name>
+               </List_of_File_Names>
+               <List_of_Time_Intervals count="1">
+                  <Time_Interval>
+                     <Start>20011002_000000000000</Start>
+                     <Stop>20021002_000441000000</Stop>
+                     <File_Name>../../RayleighBrillouinProcessing/AE_TEST_AUX_RBC_L2_20071026T123456_20081025T123456_0001</File_Name>
+                  </Time_Interval>
+               </List_of_Time_Intervals>
+            </Input>
+            <Input> <!-- Auxiliary-Climatology Look-up_table Aux file -->
+               <File_Type>AUX_CLM_L2</File_Type>
+               <File_Name_Type>Stem</File_Name_Type>
+               <List_of_File_Names count="1">
+                  <File_Name>../AuxClim_file_handling/AE_TEST_AUX_CLM_L2_20010312T123456_20110312T123456_0001</File_Name>
+               </List_of_File_Names>
+               <List_of_Time_Intervals count="1">
+                  <Time_Interval>
+                     <Start>20011002_000000000000</Start>
+                     <Stop>20021002_000441000000</Stop>
+                     <File_Name>../AuxClim_file_handling/AE_TEST_AUX_CLM_L2_20010312T123456_20110312T123456_0001</File_Name>
+                  </Time_Interval>
+               </List_of_Time_Intervals>
+            </Input>
+            <Input> <!-- Auxiliary-Calibration Look-up_table Aux file -->
+               <File_Type>AUX_CAL_L2</File_Type>
+               <File_Name_Type>Stem</File_Name_Type>
+               <List_of_File_Names count="1">
+                  <File_Name>../../input_data/aux_cal/AE_TEST_AUX_CAL_L2_20071002T000000_20171002T000000_0001</File_Name>
+               </List_of_File_Names>
+               <List_of_Time_Intervals count="1">
+                  <Time_Interval>
+                     <Start>20011002_000000000000</Start>
+                     <Stop>20021002_000441000000</Stop>
+                     <File_Name>../../input_data/aux_cal/AE_TEST_AUX_CAL_L2_20071002T000000_20171002T000000_0001</File_Name>
+                  </Time_Interval>
+               </List_of_Time_Intervals>
+            </Input>
+         </List_of_Inputs>
+         <List_of_Outputs count="1">
+            <Output> <!-- Level 2B Product -->
+               <File_Type>ALD_U_N_2B</File_Type>
+               <File_Name_Type>Directory</File_Name_Type>
+               <File_Name>./</File_Name>
+            </Output>
+         </List_of_Outputs>
+      </Ipf_Proc>
+      <Ipf_Proc> <!-- Report Generation Task -->
+         <Task_Name>IPF2_REP_GEN</Task_Name>
+         <Task_Version>00.35</Task_Version>
+         <Breakpoint>
+            <List_of_Brk_Files count="0"></List_of_Brk_Files>
+         </Breakpoint>
+         <List_of_Inputs count="1">
+            <Input> <!-- Log File -->
+               <File_Type>LOG</File_Type>
+               <File_Name_Type>Physical</File_Name_Type>
+               <List_of_File_Names count="1">
+                  <File_Name>working/90001/90001.log</File_Name>
+               </List_of_File_Names>
+               <List_of_Time_Intervals count="1">
+                  <Time_Interval>
+                     <Start>20040704_154927000000</Start>
+                     <Stop>20040704_155100000000</Stop>
+                     <File_Name>working/90001/90001.log</File_Name>
+                  </Time_Interval>
+               </List_of_Time_Intervals>
+            </Input>
+         </List_of_Inputs>
+         <List_of_Outputs count="1">
+            <Output> <!-- Product Report -->
+               <File_Type>ALD_REP_2B</File_Type>
+               <File_Name_Type>Directory</File_Name_Type>
+               <File_Name>working/90001/</File_Name>
+            </Output>
+         </List_of_Outputs>
+      </Ipf_Proc>
+   </List_of_Ipf_Procs>
+   <Processor_Conf><!-- Processor Config File -->
+      <File_Name>./etc/Processor_Configuration_AE_L1B_L2B_REPROC.xml</File_Name>
+   </Processor_Conf>
+   <Parameter_File>
+      <File_Name></File_Name>
+   </Parameter_File>
+</Ipf_Job_Order>

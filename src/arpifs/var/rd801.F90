@@ -1,4 +1,4 @@
-SUBROUTINE RD801
+SUBROUTINE RD801(YDGEOMETRY,YDGFL,YDGFL5)
 
 !**** *RD801*  - reads in the inputs for sensitivity job 801
 
@@ -31,28 +31,39 @@ SUBROUTINE RD801
 
 !     Modifications.
 !     --------------
-!      P.Smolikova  : 02-09-30 - Interface to SUSPEC for d4 in NH
+!      P.Smolikova   02-09-30 - Interface to SUSPEC for d4 in NH
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !      K.Yessad      Sep 2010  - Organigramme simplification
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
+USE YOMGFL   , ONLY : TGFL
 USE PARKIND1 , ONLY : JPRB, JPIM
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMSP5   , ONLY : SP5A3, SP5A2, SP5A1
-USE YOMSPJB  , ONLY : SP7A3, SP7A2, SP7A1
+USE YOMSP    , ONLY : SPA3
+USE YOMCT0   , ONLY : LELAM
+USE YOMSP5   , ONLY : SPA5
+USE YOMSPJB  , ONLY : BACKGROUND
 USE YOMVAR   , ONLY : LTRREF
 USE YOMLUN   , ONLY : NULOUT
+USE YOMVRTLX , ONLY : L801TL
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
+TYPE(TGFL),     INTENT(INOUT) :: YDGFL
+TYPE(TGFL),     INTENT(INOUT) :: YDGFL5
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+#include "add3to5.intfb.h"
 #include "suspec.intfb.h"
+#include "suspe0.intfb.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('RD801',0,ZHOOK_HANDLE)
@@ -62,12 +73,18 @@ IF (LHOOK) CALL DR_HOOK('RD801',0,ZHOOK_HANDLE)
 !              ----------------------------------------
 
 IF (LTRREF) THEN
-  WRITE(NULOUT,*) 'RD801:reading the ICMRF file into spa7 (LTRREF=.T.)'
-  CALL SUSPEC(SP7A3,SP7A2,SP7A1,KFILE=2 )
+  WRITE(NULOUT,*) 'RD801:reading the ICMRF file into background%sp (LTRREF=.T.)'
+  CALL ABOR1('CODE IS BROKEN BECAUSE SPA7 NO LONGER EXISTS')
+!!  CALL SUSPEC(YDGFL,YDGFL5,BACKGROUND%SP,KFILE=2 )
 ELSE
   WRITE(NULOUT,*) 'RD801:reading the ICMSHINIT file into spa5 (LTRREF=.T.)'
   WRITE(NULOUT,*) '      and adding spa5=spa5+spa3=forecast+perturb'
-  CALL SUSPEC(SP5A3,SP5A2,SP5A1,KFILE=0)
+  CALL SUSPEC(YDGEOMETRY,YDGFL,YDGFL5,SPA5,KFILE=0)
+  IF(L801TL) THEN
+    CALL ADD3TO5(YDGEOMETRY%YRMP)
+    CALL SUSPE0(YDGEOMETRY)
+    IF (LELAM) SPA3%SP1D(1:YDGEOMETRY%YRDIMV%NFLEVL,1:2)=0.0_JPRB
+  ENDIF
 ENDIF
 
 !     ------------------------------------------------------------------

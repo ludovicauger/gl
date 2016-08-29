@@ -1,15 +1,11 @@
 !
-Subroutine rttov_coeffname (ERR, instrument, coeffname, type, lbinary)
+SUBROUTINE rttov_coeffname (err, instrument, filetype, coeffname)
   ! Description:
   !
   ! Returns the file name of a coefficent file for the instrument given
-  ! in argument.
+  ! in argument excluding the file extension.
   ! Instrument refers to an array of 3 integers defining the satellite platform,
   ! satellite number and instrument number.
-  ! The optional logical argument lbinary determines the filename extension
-  ! and expected data storage. If lbinary is false or not present the file
-  ! is assumed as a sequential formatted, in other case it is sequential
-  ! unformatted. The default option is ASCII file.
   !
   ! Copyright:
   !    This software was developed within the context of
@@ -42,97 +38,72 @@ Subroutine rttov_coeffname (ERR, instrument, coeffname, type, lbinary)
   ! Declarations:
   ! Modules used:
   ! Imported Parameters:
+  !
 
 #include "throw.h"
-  
-  Use parkind1, Only : jpim, jplm
+
+  USE parkind1, ONLY : jpim
 
 !INTF_OFF
-Use rttov_const, Only : &
-    nplatforms,&
-    ninst,&
-    inst_name,&
-    platform_name
+  USE rttov_const, ONLY : &
+      nplatforms,         &
+      ninst,              &
+      inst_name,          &
+      platform_name
 !INTF_ON
 
+  IMPLICIT NONE
 
-  Implicit None
-
-
-  ! subroutine arguments
-  ! scalar arguments with intent(in):
-  Character(len=*), Intent(in) :: type
-  Integer(Kind=jpim), Intent (in) :: instrument(3)  ! (platform, sat_id, inst) numbers
-  Logical(Kind=jplm), Optional, Intent (in) :: lbinary  ! if binary file wanted
-  ! scalar arguments with intent(out):
-  Integer(Kind=jpim), Intent (out)       :: ERR! return code
-  Character (*), Intent (out) :: coeffname  ! filename of the coefficient file
-
+  INTEGER(KIND=jpim), INTENT(OUT) :: err            ! return code
+  INTEGER(KIND=jpim), INTENT(IN)  :: instrument(3)  ! (platform, sat_id, inst) numbers
+  CHARACTER(LEN=*),   INTENT(IN)  :: filetype       ! file type e.g. "rtcoef", "pccoef", etc
+  CHARACTER(LEN=*),   INTENT(OUT) :: coeffname      ! filename of the coefficient file (excluding extension)
 !INTF_END
 
+#include "rttov_errorreport.intfb.h"
 
-
-
-
-  ! Local Scalars:
-  Integer(Kind=jpim) :: platform
-  Integer(Kind=jpim) :: sat_id
-  Integer(Kind=jpim) :: inst
-  Character (len=4)  :: ext         ! filename extension
-  Character (len=2)  :: ch_sat_id
+  INTEGER(KIND=jpim) :: platform
+  INTEGER(KIND=jpim) :: sat_id
+  INTEGER(KIND=jpim) :: inst
+  CHARACTER(LEN=2)   :: ch_sat_id
   !- End of header --------------------------------------------------------
 TRY
-  coeffname  = 'no_name'
-  ERR       = errorstatus_success
+  coeffname = 'no_name'
+  err = errorstatus_success
 
-  ! Consider lbinary option to create the extension character string
-  If(Present(lbinary)) Then
-     If(lbinary) Then
-        ext = '.bin'
-     Else
-        ext = '.dat'
-     Endif
-  Else
-     ext = '.dat'
-  Endif
-
-  ! expand instrument triplet
+  ! Expand instrument triplet
   platform = instrument(1)
   sat_id   = instrument(2)
   inst     = instrument(3)
 
   ! Test sat_id and convert to string
-  If( sat_id < 10 .And. sat_id >= 0 ) Then
-     ! one digit
-     Write(ch_sat_id,'(i1)') sat_id
-  Else If( sat_id >= 10 .And. sat_id < 99 ) Then
-     ! two digits
-     Write(ch_sat_id,'(i2)') sat_id
-  Else
-     ! ERROR and exit
-     ERR = sat_id
-     THROWM(ERR .NE. 0,"invalid sat_id")
-  Endif
+  IF (sat_id < 10 .AND. sat_id >= 0) THEN
+    ! one digit
+    WRITE(ch_sat_id,'(i1)') sat_id
+  ELSE IF (sat_id >= 10 .AND. sat_id < 99) THEN
+    ! two digits
+    WRITE(ch_sat_id,'(i2)') sat_id
+  ELSE
+    ! ERROR and exit
+    err = sat_id
+    THROWM(err .NE. 0,"invalid sat_id")
+  ENDIF
 
   ! Test platform number
-  If( platform <= 0 .Or. platform > nplatforms ) err = errorstatus_fatal
-  THROWM(ERR .NE. 0,"invalid platform number")
-
+  IF (platform <= 0 .OR. platform > nplatforms) err = errorstatus_fatal
+  THROWM(err .NE. 0,"invalid platform number")
 
   ! Test instrument number  (0 is HIRS)
-  If( inst < 0 .Or. inst > ninst) err = errorstatus_fatal
-  THROWM(ERR .NE. 0,"invalid instrument number")
+  IF (inst < 0 .OR. inst > ninst) err = errorstatus_fatal
+  THROWM(err .NE. 0,"invalid instrument number")
 
-  ! create the file name "pccoef_platform_satellite_inst.dat"
-  coeffname = trim(type) //'_'           // &
-         & Trim(platform_name(platform)) // &
+  ! Create the file name e.g. "rtcoef_platform_satellite_inst"
+  coeffname = TRIM(filetype) // '_'      // &
+         & TRIM(platform_name(platform)) // &
          & '_'                           // &
-         & Trim(ch_sat_id)               // &
+         & TRIM(ch_sat_id)               // &
          & '_'                           // &
-         & Trim(inst_name(inst))         // &
-         & ext
-
-
+         & TRIM(inst_name(inst))
 
 CATCH
-End Subroutine rttov_coeffname
+END SUBROUTINE rttov_coeffname

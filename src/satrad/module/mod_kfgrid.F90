@@ -39,6 +39,9 @@ TYPE KFGRID_TYPE
   REAL (KIND=JPRB), DIMENSION(:,:,:,:),POINTER :: P   ! atlas of error covariances (NX,NY,N,N)
   !number of observations processed so far for each gridpoint
   INTEGER (KIND=JPIM), DIMENSION(:,:), POINTER :: NOBS
+  REAL (KIND=JPRB), DIMENSION(:,:), POINTER    :: QSIT  ! Situation-dependent Q (NX,NY) 
+  REAL (KIND=JPRB), DIMENSION(:,:), POINTER    :: DEPSUM ! Sum of departures (NX,NY)
+  INTEGER (KIND=JPIM), DIMENSION(:,:), POINTER :: NSUM   ! Number of observations (NX,NY)
 END TYPE
 
 

@@ -8,6 +8,8 @@ SAVE
 
 !     ------------------------------------------------------------------
 
+TYPE :: TDIMV
+
 !*    Dimensions of model working arrays
 
 ! === VERTICAL RESOLUTION =====================================================
@@ -31,10 +33,10 @@ INTEGER(KIND=JPIM) :: NFLSA
 INTEGER(KIND=JPIM) :: NFLEN
 INTEGER(KIND=JPIM) :: NIOLEVG
 
-! === OTHER QUANTITIES ========================================================
+END TYPE TDIMV
 
-! NRLEVX: dimension of NVAUTF in YOMGEM.
+!!TYPE(TDIMV), POINTER :: YRDIMV => NULL() !! now obsolete
 
-INTEGER(KIND=JPIM) :: NRLEVX
+!     ------------------------------------------------------------------
 
 END MODULE YOMDIMV

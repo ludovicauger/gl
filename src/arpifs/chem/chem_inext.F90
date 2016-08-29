@@ -41,6 +41,7 @@ USE YOMCST , ONLY :  RG
 
 IMPLICIT NONE
 
+#include "abor1.intfb.h"
 !-----------------------------------------------------------------------
 
 !*       0.1  ARGUMENTS
@@ -66,6 +67,7 @@ IF (LHOOK) CALL DR_HOOK('CHEM_INEXT',0,ZHOOK_HANDLE)
 
 ITOP(:)=1
 IF (PRESENT(KTOP)) ITOP=KTOP
+IF (KCHEM > KCEXTR )  CALL ABOR1(" NOT ENOUGH LEVELS IN EXTRA FIELDS IN CHEM_INEXT ")
 
 DO JT=1,KCHEM
   ZTC(:) = 0.0_JPRB 

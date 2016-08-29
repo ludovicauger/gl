@@ -11,6 +11,7 @@ MODULE YOMWAVELET
 !         NSMIN_WAVELET     =  Minimum spherical transform resolution
 !                              (The transform package insists on having
 !                               more wavenumbers than processors.)
+!         JPNSCALES      =  Max. number of allowed spactral bands in wavelet decomp. (default is 19)
 !         SKYLINE_TOL    =  To reduce computational cost, small elements of the symmetric
 !                           square roots of the vertical covariance matrices are replaced
 !                           by zero. This is done by constructing a "skyline" for each matrix.
@@ -23,6 +24,16 @@ MODULE YOMWAVELET
 
 !         LJBWSTATS      =  .T. => calculate and output covariance
 !                           matrices, rather than reading them. 
+!         LHYBRID_JB: .T. => hybrid computation of B from a pre-existing wavelet file and a set of 
+!                        new ensemble background forecasts. Relative weight of the two is controlled by ALPHA_HYBRID_JB
+!         ALPHA_HYBRID_JB: Relative weight of new ensemble perturbations to input wavelet B in the
+!                         computation of a new B [0.,1.]
+!         L_TAPER_ALPHA_HYBRID_JB: Reduce relative weight gradually towards zero between 1hPa and 0.2hPa
+!         LONLINEWEIGHTED_HYBRID_JB: - Change weight (=ALPHA) with number of samples/matrix per state (=N),
+!                                        ALPHA0 = ALPHA_HYBRID_JB
+!                                        ALPHA  = N*ALPHA0/((1-ALPHA0)+N*ALPHA0)
+!                                        Example: For ALPHA0=0.3, ALPHA=0.3<T63 increasing to ALPHA=0.94 at T399.
+!                                    - Use only samples of the day in powerspectrum/variance (=>ALPHA=1)
 !         L_IN_WAVELET_STATS_CALC = .true. when under SUJBWAVSTATS, .false. otherwise
 !         L_CALCULATE_JBW_INV = active only when SUJBWAVSTATS = .T. ; if .T. both JB and JB-1
 !                           are computed and written out in wavelet_out.cv, otherwise only JB
@@ -35,6 +46,8 @@ MODULE YOMWAVELET
 !                           in memory. .F. => reduce memory at the expense
 !                           of more I/O.
 !         LJBWHYB        =  .T. => calculate an hybrid Jb term
+!         N_FirstScale   =1  => First scale for diagnostics of wavelet variance
+!         N_LastScale    =-1 => Last scale for diagnostics of wavelet variance
 !         CINBGSTATES    =  file name prefix for input background states
 !         N_BGDATES      =  number of states per member for the input analysis ensemble
 !         N_BGSTEPBY     =  number of hours between successive BG states in JB computation
@@ -100,6 +113,7 @@ MODULE YOMWAVELET
 !    M. Fisher   7-Mar-2012 : Moved DEALLOCATES out of DEALGES into module
 !    M.Bonavita 11-May-2012 : L_CALCULATE_JBW_INV, LJBWFDMEM
 !    E.Holm     20-Apr-2013 : LEDA_READ_AV
+!    V. Chabot 30-Mar-2016  : Possibility to specify some scales for wavelet diagnostic.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -112,23 +126,33 @@ PRIVATE
 PUBLIC :: TYPE_WAVELETJB_CONFIG, TYPE_WAVELETJB_DATA, &
         & TYPE_WAVELETJB_VCOR_STRUCT, TYPE_WAVELETJB_GRID_STRUCT, &
         & DEALLOCATE_WAVELETJB_DATA, DEALLOCATE_WAVELETJB_VCOR_STRUCT, &
-        & DEALLOCATE_WAVELETJB_GRID_STRUCT
+        & DEALLOCATE_WAVELETJB_GRID_STRUCT, &
+        & JPNSCALES
 
 !     ------------------------------------------------------------------
+
+INTEGER(KIND=JPIM), PARAMETER   :: JPNSCALES=19
 
 TYPE TYPE_WAVELETJB_CONFIG
   LOGICAL              :: LJBWAVELET
   LOGICAL              :: LJBWSTATS
+  LOGICAL              :: LHYBRID_JB
+  LOGICAL              :: L_TAPER_ALPHA_HYBRID_JB
+  LOGICAL              :: LONLINEWEIGHTED_HYBRID_JB
   LOGICAL              :: LJBWFDMEM
   LOGICAL              :: L_CALCULATE_JBW_INV
   LOGICAL              :: LEDA_READ_AV
   LOGICAL              :: LJBWHYB
+  INTEGER(KIND=JPIM)   :: N_FirstScale 
+  INTEGER(KIND=JPIM)   :: N_LastScale 
   INTEGER(KIND=JPIM)   :: N_WAVELET_SCALES
   INTEGER(KIND=JPIM)   :: N_BGMEMBERS
   INTEGER(KIND=JPIM)   :: N_BGDATES
   INTEGER(KIND=JPIM)   :: N_BGSTEPBY
   INTEGER(KIND=JPIM)   :: NSMIN_WAVELET  
+  INTEGER(KIND=JPIM)   :: JB_WAVELET_SCALES(JPNSCALES)
   REAL(KIND=JPRB)      :: SKYLINE_TOL
+  REAL(KIND=JPRB)      :: ALPHA_HYBRID_JB
   CHARACTER (LEN = 16) ::  CINBGSTATES
 END TYPE TYPE_WAVELETJB_CONFIG
 

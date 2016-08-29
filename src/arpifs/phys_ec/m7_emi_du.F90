@@ -21,16 +21,15 @@ SUBROUTINE M7_EMI_DU &
 
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YO_AERO_M7  ,ONLY : nm7aer, rfcon_ai, rfcon_ci, rmmr_ai, rmmr_ci
-USE YO_AERO_TRAC,ONLY : idt_mduai, idt_mduci, idt_nai, idt_nci
-
-USE YOEPHY    ,ONLY : LE4ALB
-USE YOS_SOIL  ,ONLY : RWSAT, RWPWP
+USE PARKIND1  , ONLY : JPIM, JPRB
+USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
+USE YO_AERO_M7, ONLY : NM7AER, RFCON_AI, RFCON_CI, RMMR_AI, RMMR_CI
+USE YO_AERO_TRAC,ONLY: IDT_MDUAI, IDT_MDUCI, IDT_NAI, IDT_NCI
+USE YOEPHY    , ONLY : YREPHY
 
 IMPLICIT NONE
+
+#include "surf_inq.h"
 
 !-----------------------------------------------------------------------
 
@@ -47,7 +46,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGUST(KLON), PHSDFOR(KLON)  , PLSM(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSNS(KLON) , PWIND(KLON)    , PWS1(KLON)
 
 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFLXM7(KLON,nm7aer)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFLXM7(KLON,NM7AER)
 
 
 !*       0.5   LOCAL VARIABLES
@@ -64,11 +63,12 @@ REAL(KIND=JPRB) :: ZRWPWP, ZRWSAT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('M7_EMI_DU',0,ZHOOK_HANDLE)
+ASSOCIATE(LE4ALB=>YREPHY%LE4ALB, YSURF=>YREPHY%YSURF)
 
-ZRWPWP=RWPWP
-ZRWSAT=RWSAT
-ZMMR_AI = rmmr_ai*1.E+06_JPRB
-ZMMR_CI = rmmr_ci*1.E+06_JPRB
+CALL SURF_INQ(YSURF,PRWPWP=ZRWPWP,PRWSAT=ZRWSAT)
+
+ZMMR_AI = RMMR_AI*1.E+06_JPRB
+ZMMR_CI = RMMR_CI*1.E+06_JPRB
 
 IF (KAERWND < 2) THEN
   ZWNDDU(KIDIA:KFDIA)=PWIND(KIDIA:KFDIA)
@@ -88,41 +88,42 @@ ENDDO
 
 
 DO JL=KIDIA,KFDIA
-  ZEMI_ai=0._JPRB
-  ZEMI_ci=0._JPRB 
+  ZEMI_AI=0._JPRB
+  ZEMI_CI=0._JPRB 
   IF (LLDUST(JL)) THEN
     ZSWETN = MIN(1._JPRB, MAX(0.001_JPRB, (PWS1(JL)-ZRWPWP)/(ZRWSAT-ZRWPWP) ) )
     ZFSWET = 1.2_JPRB+0.2_JPRB*LOG10(ZSWETN)
-    ZLTS_ai(JL) = 1.5_JPRB * ZFSWET * (ZMMR_AI/0.15_JPRB)**0.25_JPRB
-    ZLTS_ci(JL) = 1.5_JPRB * ZFSWET * (ZMMR_CI/0.15_JPRB)**0.25_JPRB
+    ZLTS_AI(JL) = 1.5_JPRB * ZFSWET * (ZMMR_AI/0.15_JPRB)**0.25_JPRB
+    ZLTS_CI(JL) = 1.5_JPRB * ZFSWET * (ZMMR_CI/0.15_JPRB)**0.25_JPRB
 
-    IF (ZWNDDU(JL) > ZLTS_ai(JL)) THEN
-      ZWND_ai = MAX(0._JPRB, (ZWNDDU(JL)-ZLTS_ai(JL)) *ZWNDDU(JL)*ZWNDDU(JL) )
-      ZEMI_ai = ZDEP(JL) * ZWND_ai
+    IF (ZWNDDU(JL) > ZLTS_AI(JL)) THEN
+      ZWND_AI = MAX(0._JPRB, (ZWNDDU(JL)-ZLTS_AI(JL)) *ZWNDDU(JL)*ZWNDDU(JL) )
+      ZEMI_AI = ZDEP(JL) * ZWND_AI
     ENDIF
-    IF (ZWNDDU(JL) > ZLTS_ai(JL)) THEN
-      ZWND_ci = MAX(0._JPRB, (ZWNDDU(JL)-ZLTS_ci(JL)) *ZWNDDU(JL)*ZWNDDU(JL) )
-      ZEMI_ci = ZDEP(JL) * ZWND_ci
+    IF (ZWNDDU(JL) > ZLTS_AI(JL)) THEN
+      ZWND_CI = MAX(0._JPRB, (ZWNDDU(JL)-ZLTS_CI(JL)) *ZWNDDU(JL)*ZWNDDU(JL) )
+      ZEMI_CI = ZDEP(JL) * ZWND_CI
     ENDIF
   ENDIF
 
 !*       1.    EMITTED MASS-FLUX
 !              -----------------
 
-  PFLXM7(JL,idt_mduai)= ZEMI_ai
-  PFLXM7(JL,idt_mduci)= ZEMI_ci
+  PFLXM7(JL,IDT_MDUAI)= ZEMI_AI
+  PFLXM7(JL,IDT_MDUCI)= ZEMI_CI
 
 
 !*       2.    EMITTED NUMBER-FLUX
 !              -------------------
 
 ! accumulation soluble
-  PFLXM7(JL,idt_nai)=PFLXM7(JL,idt_nai)+PFLXM7(JL,idt_mduai) * rfcon_ai
+  PFLXM7(JL,IDT_NAI)=PFLXM7(JL,IDT_NAI)+PFLXM7(JL,IDT_MDUAI) * RFCON_AI
 ! coarse soluble
-  PFLXM7(JL,idt_nci)=PFLXM7(JL,idt_nci)+PFLXM7(JL,idt_mduci) * rfcon_ci
+  PFLXM7(JL,IDT_NCI)=PFLXM7(JL,IDT_NCI)+PFLXM7(JL,IDT_MDUCI) * RFCON_CI
 
 ENDDO
 
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('M7_EMI_DU',1,ZHOOK_HANDLE)
 END SUBROUTINE M7_EMI_DU

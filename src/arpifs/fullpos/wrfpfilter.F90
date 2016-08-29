@@ -37,6 +37,7 @@ SUBROUTINE WRFPFILTER(KRESOL,KFPCMAX)
 
 !     MODIFICATIONS.
 !     --------------
+!      R. El Khatib 25-Feb-2016 getfplun
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -47,7 +48,7 @@ USE YOMFPC   , ONLY : NFPDOM
 USE YOMFPF   , ONLY : NFMAX    ,NFPGLFI  ,LFPBED   ,LFPFIL  , &
  & RFPBED   ,RFPLTF   ,RFPMAT ,CFPMATWR
 USE YOMLFI   , ONLY : NIMES
-USE YOMCT0   , ONLY : NPRTRV
+USE YOMMP0   , ONLY : NPRTRV
 USE MPL_MODULE, ONLY : MPL_SEND, MPL_RECV, MPL_BARRIER
 
 !     ------------------------------------------------------------------
@@ -80,7 +81,7 @@ REAL(KIND=JPRB) :: ZHEADER(5)
 #include "mxmaop.h"
 
 #include "updtrans.intfb.h"
-#include "ini3wrfp.intfb.h"
+#include "getfplun.intfb.h"
 #include "abor1.intfb.h"
 #include "set2pe.intfb.h"
 
@@ -153,7 +154,7 @@ DO JM=0,IKSMAX
   IF (JM  > 0) WRITE (CLWAVE(JM),'(A,I5.4)') 'WNUM',JM
 ENDDO
 
-CALL INI3WRFP(KUNIT=IULFP)
+CALL GETFPLUN(IULFP)
 WRITE (CLHEAD,'(A)') 'HEADER'
 INARI=0
 INAR=IKSMAX+1

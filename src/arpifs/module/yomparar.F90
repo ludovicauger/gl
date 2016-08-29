@@ -6,6 +6,7 @@ IMPLICIT NONE
 
 SAVE
 
+TYPE TPARAR
 !*
 !     ------------------------------------------------------------------
 
@@ -53,7 +54,7 @@ LOGICAL :: LOLSMC      ! Land/sea mask for cloud droplet number conc.
 LOGICAL :: LOTOWNC     ! Town mask for cloud droplet number conc.
 
 LOGICAL :: LOCND2      ! Separate solid and liquid phase
-LOGICAL :: LGRSN       ! Turn graupel to snow for high supersaturation wrt ice
+LOGICAL :: LGRSN       ! Turn graupel to snow for high supersaturation wrt ice 
 REAL(KIND=JPRB) :: RADGR,RADSN  ! Tuning of ice for radiation, TO BE REMOVED
 
 REAL(KIND=JPRB) :: VSIGQSAT ! coeff applied to qsat variance contribution
@@ -141,5 +142,17 @@ CHARACTER(LEN=80) :: CSUBG_RPR_PDF ! PDF chosen for rain production
 !* for autoconversion qi,qc
 REAL(KIND=JPRB) :: RCRIAUTI, RCRIAUTC, RT0CRIAUTI
 LOGICAL :: LCRIAUTI ! to activate use of namelists parameters
+!* For total cumulative 3D prec flux for MOCAGE
+LOGICAL :: LFPREC3D
+REAL(KIND=JPRB) :: XCQVR ! reduction factor of water vapour used for radiation computation.
+REAL(KIND=JPRB) :: GQVPLIM ! pressure value over which qv is damped towards 0 for radiation.
+REAL(KIND=JPRB) :: GQVTOP ! qv value at the top of the atmopshere.
+LOGICAL :: LQVTOP ! to activate modification of qv in input to radiation.
+
+END TYPE TPARAR
+
+TYPE(TPARAR), POINTER :: YRPARAR => NULL()
+
+
 !     ------------------------------------------------------------------
 END MODULE YOMPARAR

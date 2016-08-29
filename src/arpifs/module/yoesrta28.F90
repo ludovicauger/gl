@@ -1,6 +1,6 @@
 MODULE YOESRTA28
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRD, JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -9,12 +9,15 @@ SAVE
 !     -----------------------------------------------------------------
 !*    ** *YOESRTA28* - SRTM COEFFICIENTS FOR INTERVAL 28
 !     BAND 28: 38000-50000 cm-1 (low - O3, O2; high - O3, O2)
+!     F. Vana  05-Mar-2015  Support for single precision
 !     -----------------------------------------------------------------
 
 INTEGER(KIND=JPIM), PARAMETER :: JPG = 16, NG28 = 16
 
 REAL(KIND=JPRB) :: KA(9,5,13,JPG)   
 REAL(KIND=JPRB) :: KB(5,5,13:59,JPG)
+REAL(KIND=JPRD) :: KA_D(9,5,13,JPG)   
+REAL(KIND=JPRD) :: KB_D(5,5,13:59,JPG)
 REAL(KIND=JPRB) :: SFLUXREF(JPG,5)
 REAL(KIND=JPRB) :: RAYL              ,STRRAT
 INTEGER(KIND=JPIM) :: LAYREFFR

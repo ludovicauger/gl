@@ -225,7 +225,7 @@ CONTAINS
 
 #include "lficom2.llmoer.h"
 
-END SUBROUTINE
+END SUBROUTINE LFIDST_FORT
 
 
 
@@ -249,7 +249,7 @@ IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 CALL LFIDST_FORT                                    &
 &           (LFI, KREP, KRANG, KRANIE, CDSTRU, KLONG)
 
-END SUBROUTINE
+END SUBROUTINE LFIDST64
 
 SUBROUTINE LFIDST                              &
 &           (KREP, KRANG, KRANIE, CDSTRU, KLONG)
@@ -270,7 +270,7 @@ IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 CALL LFIDST_MT                                      &
 &           (LFI, KREP, KRANG, KRANIE, CDSTRU, KLONG)
 
-END SUBROUTINE
+END SUBROUTINE LFIDST
 
 SUBROUTINE LFIDST_MT                                &
 &           (LFI, KREP, KRANG, KRANIE, CDSTRU, KLONG)
@@ -300,7 +300,7 @@ CALL LFIDST_FORT                                    &
 
 KREP       = INT (      IREP, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE LFIDST_MT
 
 !INTF KREP            OUT 
 !INTF KRANG         IN    

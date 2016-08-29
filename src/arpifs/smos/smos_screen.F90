@@ -1,4 +1,4 @@
-SUBROUTINE smos_screen (kstart,kend,kproma,klevs, &    ! in    : dimensions  
+SUBROUTINE SMOS_SCREEN (KSTART,KEND,KPROMA,KLEVS, &    ! in    : dimensions  
                        &  yd_smos_phys, yd_smos_tb)    ! in/out: 2d/3d fields, fw TB
 !
 !**** Observation operator (land emission model) for passive microwave TB modelling 
@@ -12,68 +12,69 @@ SUBROUTINE smos_screen (kstart,kend,kproma,klevs, &    ! in    : dimensions
 !
 !     Modifications:
 !          Oct-2010   Joaquin Munoz Sabater   angular dimension added
-!
+!          Nov-2012   Joaquin Munoz Sabater   Adapt to use only one namelist for obs config
 !         
 !**** MODULES
 !
 !* KIND     
- USE parkind1, ONLY: jpim, jprb
- USE yomhook , ONLY: lhook, dr_hook
+ USE PARKIND1, ONLY: JPIM, JPRB
+ USE YOMHOOK , ONLY: LHOOK, DR_HOOK
 
 !* IFS
- USE yomsmos , ONLY: npol_max, nang_max, smos_phys_type, smos_tb_type, &
-                   & smos_active, smos_active_sea, smos_no_obs,&
-                   & smos_obs_tb, smos_use, smos_sea
+ USE YOMSMOS , ONLY: NPOL_MAX, NANG_MAX, SMOS_PHYS_TYPE, SMOS_TB_TYPE, &
+                   & SMOS_ACTIVE, SMOS_ACTIVE_SEA, SMOS_NO_OBS,&
+                   & SMOS_OBS_TB, SMOS_USE, SMOS_SEA, SMOS_SNOW
 
  IMPLICIT NONE
           
 !* Common variables
- INTEGER (KIND=jpim)  , INTENT (IN)    :: kstart, kend, kproma, klevs
+ INTEGER (KIND=JPIM)  , INTENT (IN)    :: KSTART, KEND, KPROMA, KLEVS
 
- TYPE (smos_phys_type), INTENT (INOUT) :: yd_smos_phys (kproma)
- TYPE (smos_tb_type)  , INTENT (INOUT) :: yd_smos_tb   (kproma)
+ TYPE (SMOS_PHYS_TYPE), INTENT (INOUT) :: YD_SMOS_PHYS (KPROMA)
+ TYPE (SMOS_TB_TYPE)  , INTENT (INOUT) :: YD_SMOS_TB   (KPROMA)
 
 ! Local variables
- INTEGER (KIND=jpim) :: i
- INTEGER (KIND=jpim) :: ipol, iang
+ INTEGER (KIND=JPIM) :: I
+ INTEGER (KIND=JPIM) :: IPOL, IANG
+ LOGICAL             :: LLSMOS_OBSOP
 
 ! adjustment variables
- real (kind=jprb) :: zhook_handle
+ REAL (KIND=JPRB) :: ZHOOK_HANDLE
 
 !* INTERFACES
 #include "smos_obsop.intfb.h"
 
 
- IF (lhook) CALL dr_hook ('SMOS_SCREEN',0,zhook_handle)
+ IF (LHOOK) CALL DR_HOOK ('SMOS_SCREEN',0,ZHOOK_HANDLE)
   
 
- DO ipol = 0, npol_max-1 
+ DO IPOL = 0, NPOL_MAX-1 
     
-  DO iang = 1, nang_max 
+  DO IANG = 1, NANG_MAX 
 
-   DO i = kstart, kend
+   DO I = KSTART, KEND
      !* Skip grid points that are not related to an observation
-     IF ( btest( yd_smos_tb (i) % screen (ipol,iang), smos_no_obs ) ) cycle
+     IF ( BTEST( YD_SMOS_TB (I) % SCREEN (IPOL,IANG), SMOS_NO_OBS ) ) CYCLE
      
      !* TB limits
-     IF (yd_smos_tb (i) % obs (ipol,iang) < 50.0_JPRB .or. yd_smos_tb (i) % obs (ipol,iang) > 350.0_JPRB) &
-       & yd_smos_tb (i) % screen(ipol,iang) = ibset (yd_smos_tb (i) % screen(ipol,iang), smos_obs_tb)
+     IF (YD_SMOS_TB (I) % OBS (IPOL,IANG) < 50.0_JPRB .OR. YD_SMOS_TB (I) % OBS (IPOL,IANG) > 340.0_JPRB) &
+       & YD_SMOS_TB (I) % SCREEN(IPOL,IANG) = IBSET (YD_SMOS_TB (I) % SCREEN(IPOL,IANG), SMOS_OBS_TB)
      
      !* Check for sea or lake points (just for information)
-     IF (yd_smos_phys (i) % lsm < 0.5_JPRB) &
-       & yd_smos_tb (i) % screen (ipol,iang) = ibset (yd_smos_tb (i) % screen(ipol,iang), smos_sea)
+     IF (YD_SMOS_PHYS (I) % LSM < 0.5_JPRB) &
+       & YD_SMOS_TB (I) % SCREEN (IPOL,IANG) = IBSET (YD_SMOS_TB (I) % SCREEN(IPOL,IANG), SMOS_SEA)
      
      !* Check for snow forecasted pixels (reject if > 1 cm of snow) 
-     IF (yd_smos_phys (i) % sndp > 0.01_JPRB) &
-       & yd_smos_tb (i) % screen (ipol,iang) = ibset (yd_smos_tb (i) % screen(ipol,iang), smos_sea)
+     IF (YD_SMOS_PHYS (I) % SNDP > 0.01_JPRB) &
+       & YD_SMOS_TB (I) % SCREEN (IPOL,IANG) = IBSET (YD_SMOS_TB (I) % SCREEN(IPOL,IANG), SMOS_SNOW)
 
      !* Check for frozen soil (reject if t2m > 0 degrees)
-     IF (yd_smos_phys (i) % t2m < 273.0_JPRB) &
-       & yd_smos_tb (i) % screen (ipol,iang) = ibset (yd_smos_tb (i) % screen(ipol,iang), smos_sea)
+     IF (YD_SMOS_PHYS (I) % T2M < 273.0_JPRB) &
+       & YD_SMOS_TB (I) % SCREEN (IPOL,IANG) = IBSET (YD_SMOS_TB (I) % SCREEN(IPOL,IANG), SMOS_SNOW)
 
      !* Set active flag    
-     IF (yd_smos_tb (i) % screen (ipol,iang) == 0) &
-       & yd_smos_tb (i) % screen (ipol,iang) = ibset (yd_smos_tb (i) % screen(ipol,iang), smos_use)
+     IF (YD_SMOS_TB (I) % SCREEN (IPOL,IANG) == 0) &
+       & YD_SMOS_TB (I) % SCREEN (IPOL,IANG) = IBSET (YD_SMOS_TB (I) % SCREEN(IPOL,IANG), SMOS_USE)
      
      ! All other possible rejections here
      
@@ -83,22 +84,31 @@ SUBROUTINE smos_screen (kstart,kend,kproma,klevs, &    ! in    : dimensions
 
  ENDDO  ! i-loop
  
- DO ipol = 0, npol_max-1
+ DO IPOL = 0, NPOL_MAX-1
   
-  DO iang = 1, nang_max
-  
-    IF (any ( yd_smos_tb (kstart:kend) % screen (ipol,iang) == smos_active ) .OR. &
-       &any ( yd_smos_tb (kstart:kend) % screen (ipol,iang) == smos_active_sea )) THEN
-       
-       !* Call forward operator
-       CALL smos_obsop (kstart, kend, kproma, klevs, ipol, iang, yd_smos_phys, yd_smos_tb)
-       
-    ENDIF
-    
+  DO IANG = 1, NANG_MAX
+
+    LLSMOS_OBSOP=.FALSE.
+
+    DO I = KSTART,KEND
+
+     IF (.NOT.LLSMOS_OBSOP) THEN
+        IF  (( YD_SMOS_TB (I) % SCREEN (IPOL,IANG) == SMOS_ACTIVE ) .OR. &
+           & ( YD_SMOS_TB (I) % SCREEN (IPOL,IANG) == SMOS_ACTIVE_SEA )) THEN
+
+                LLSMOS_OBSOP=.TRUE.
+                !* Call forward operator
+                CALL SMOS_OBSOP (KSTART, KEND, KPROMA, KLEVS, IPOL, IANG, YD_SMOS_PHYS, YD_SMOS_TB)
+                EXIT
+
+        ENDIF
+     ENDIF
+
+    ENDDO ! kstart, kend
   ENDDO ! iang_loop
 
  ENDDO ! ipol-loop          
  
- IF (lhook) CALL dr_hook ('SMOS_SCREEN',1,zhook_handle)        
+ IF (LHOOK) CALL DR_HOOK ('SMOS_SCREEN',1,ZHOOK_HANDLE)        
     
-END SUBROUTINE smos_screen
+END SUBROUTINE SMOS_SCREEN

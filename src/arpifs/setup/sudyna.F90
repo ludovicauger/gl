@@ -46,10 +46,10 @@ SUBROUTINE SUDYNA(KULOUT)
 !     Author.
 !     -------
 !        K. YESSAD (CNRM/GMAP)
+!        Original : September 2002
 
 ! Modifications
 ! -------------
-!   Original : September 2002
 !   Modified 03-08-20 by F. Vana: option LSLHD
 !   Modified August 2003: option LRDBBC.
 !   01-Oct-2003 M. Hamrud  CY28 Cleaning
@@ -68,26 +68,28 @@ SUBROUTINE SUDYNA(KULOUT)
 !   K. Yessad (Sep 2013): final value of LSLHD, and LSLHDQUAD set-up there.
 !   P. Smolikova and J. Vivoda (Oct 2013): new options for VFE-NH
 !   S. Malardel (Nov 2013): setup COMAD switches and tests
+!   K. Yessad (July 2014): Various setup and module refactoring.
+!   F. Vana 13-Feb-2014  LSLHDVER
 ! End Modifications
 !------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDYNDIFF, ONLY : LGRADSP
-USE YOMCT0   , ONLY : LRUBC, LSLAG, LNHDYN, LTWOTL, LRPLANE, LELAM, LECMWF, &
- & NPRINTLEV,LRFRIC   ,LVERCOR
-USE YOMCVER  , ONLY : PRT_CVER, SUCVER, LVERTFE
+USE YOMMP0   , ONLY : NPRINTLEV
+USE YOMCT0   , ONLY : LSLAG, LNHDYN, LTWOTL, LRPLANE, LELAM, LECMWF, LR2D, NCONF
+USE YOMCVER  , ONLY : PRT_CVER, SUCVER, LVERTFE, LRNHC1
 USE YOMLUN , ONLY : NULNAM
 USE YOMDYNA, ONLY : LGWADV, LRDBBC, NPDVAR, NVDVAR, &
  & LSLHD, LSLHD_W, LSLHD_T, LSLHD_SPD, LSLHD_SVD, LSLHD_GFL, LSLHD_OLD, &
- & LSLHD_STATIC, LSLHDQUAD, SLHDKMIN, SLHDKMAX, SLHDEPSH, SLHDEPSV, &
- & ND4SYS, NFOST,GRID_TYPE_LCQ, LNHX, LNHXDER, LNH_PDVD, LNH_GEOGW, LGWOPT1, &
- & LRWSDLW, LRWSDLR, LRWSDLR2, LRWSDLG, NGWADVSI, LSLDIA, L3DTURB, &
- & LRALTVDISP,LRPRSLTRJ,LCURVW,LRFRICISOTR, &
- & LVSPLIP,LAPRXPK,NDLNPR,RHYDR0,NITPRHS,RC_PD1, &
+ & LSLHD_STATIC, LSLHDQUAD, SLHDKMIN, SLHDKMAX, SLHDEPSH, SLHDEPSV, LSLHDVER, &
+ & ND4SYS, LNHX, LNHXDER, LNH_PDVD, LNH_GEOGW, LGWOPT1, &
+ & LVERCOR, LRWSDLW, LRWSDLR, LRWSDLR2, LRWSDLG, NGWADVSI, LSLDIA, L3DTURB, &
+ & LRALTVDISP,LRPRSLTRJ,LCURVW,LRFRIC,LRFRICISOTR, &
+ & LVSPLIP,LAPRXPK,NDLNPR,RHYDR0,NITPRHS,RC_PD1,LGRADSP,LRUBC, &
  & LCOMAD,LCOMADH,LCOMADV,&
- & LCOMAD_W,LCOMAD_T,LCOMAD_SPD,LCOMAD_SVD,LCOMAD_SP,LCOMAD_GFL, &
- & NFOST
+ & LCOMAD_W,LCOMAD_T,LCOMAD_SPD,LCOMAD_SVD,LCOMAD_SP,LCOMAD_GFL,&
+ & LPC_FULL, LPC_CHEAP, LNESC, LNESCT, LNESCV, LSETTLST, LSETTLSV, LSETTLS, LELTRA, &
+ & LSLINL, LSLINLC1, LSLINLC2
 
 !------------------------------------------------------------------
 
@@ -105,6 +107,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sudyncore.intfb.h"
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
+
 #include "namdyna.nam.h"
 
 !     ------------------------------------------------------------------
@@ -122,8 +125,6 @@ LGWADV=.FALSE.
 NGWADVSI=1
 LGWOPT1=.FALSE.
 NPDVAR=2
-NFOST=0
-GRID_TYPE_LCQ=.FALSE.
 IF (LNHDYN) THEN
   NVDVAR=4
   LRDBBC=LSLAG
@@ -152,21 +153,21 @@ LCOMAD_SPD=.FALSE.
 LCOMAD_SVD=.FALSE.
 LCOMAD_SP =.FALSE.
 LCOMAD_GFL =.FALSE.
+LSLHDVER=LECMWF
 
 LGRADSP=.FALSE.
 IF (LECMWF) THEN
   IF (LSLAG) THEN
     LGRADSP=.TRUE.
   ENDIF
-  IF (LSLAG.AND.LNHDYN.AND.(NVDVAR == 4)) THEN
-    ND4SYS=2
-  ELSE
-    ND4SYS=1
-  ENDIF
+ENDIF
+IF (LSLAG.AND.LNHDYN.AND.(NVDVAR == 4)) THEN
+  ND4SYS=2
 ELSE
   ND4SYS=1
 ENDIF
 
+LVERCOR=.FALSE.
 LRWSDLW=.FALSE.
 LRWSDLR=.FALSE.
 LRWSDLR2=.FALSE.
@@ -185,12 +186,9 @@ ELSE
   LAPRXPK=.FALSE.
   RHYDR0=1._JPRB
 ENDIF
+NDLNPR=0
 
-IF (LRUBC) THEN
-  NDLNPR=1
-ELSE
-  NDLNPR=0
-ENDIF
+LRUBC=.FALSE.
 
 LRALTVDISP=.FALSE.
 IF (LECMWF) THEN
@@ -199,7 +197,24 @@ ELSE
   LRPRSLTRJ=(NPRINTLEV > 0)
 ENDIF
 LCURVW=.FALSE.
+IF (LECMWF) THEN
+  LRFRIC=.TRUE.
+ELSE
+  LRFRIC=.FALSE.
+ENDIF
 LRFRICISOTR=.FALSE.
+
+LPC_FULL=.FALSE.
+LPC_CHEAP=.FALSE.
+
+LNESCT=.FALSE.
+LNESCV=.FALSE.
+LNESC=.FALSE.
+
+LELTRA=.FALSE.
+LSETTLST=LTWOTL
+LSETTLSV=LTWOTL
+LSETTLS=LTWOTL
 
 !     ------------------------------------------------------------------
 
@@ -257,6 +272,12 @@ ELSE
   LGWOPT1=.FALSE.
 ENDIF
 
+! * Switch off 'LVERCOR' deep layer model key when not relevant.
+IF (LVERCOR.AND.LR2D) LVERCOR=.FALSE.
+IF (LVERCOR.AND.(NCONF /= 1.AND.NCONF /= 302)) LVERCOR=.FALSE.
+IF (LVERCOR.AND.LNHDYN) LVERCOR=.FALSE.
+
+! * Reset NITPRHS and RC_PD1 to zero when necessary.
 IF (.NOT.LRWSDLR) NITPRHS=0
 IF (.NOT.(LNHDYN.AND.(NPDVAR==2).AND.LRWSDLR)) RC_PD1=0.0_JPRB
 
@@ -329,18 +350,8 @@ IF (LGWADV.AND.LSLAG.AND.(.NOT.LTWOTL)) THEN
   WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
   WRITE(KULOUT,*) ' LGWADV=true is not coded in the SL3TL dynamics.'
   ! ky: in this case additional interpolations are required
-  !     for the linear terms of "dver" equation, and they are
-  !     not coded.
+  !     for the linear terms of "dver" equation, and they are not coded.
 ENDIF
-! IF (LGWADV.AND.LSLAG.AND.LTWOTL.AND.(.NOT.LPC_NESC)) THEN
-!   ! * Use SL2TL scheme with LPC_NESC=F when LGWADV=true?
-!   IERR=IERR+1
-!   WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
-!   WRITE(KULOUT,*) ' LGWADV=true is not coded for LPC_NESC=F in the SL2TL dyn.'
-!   ! ky: in this case additional interpolations are required
-!   !     for the linear terms of "dver" equation, and they are
-!   !     not coded.
-! ENDIF
 
 IF(LGWADV .AND. LRUBC) THEN
   ! * these two options actually can run together on an informatic
@@ -542,6 +553,134 @@ IF( LRALTVDISP.AND.(.NOT.LSLAG) ) THEN
   WRITE(KULOUT,*) ' LRALTVDISP must be F for Eulerian advection scheme.'
 ENDIF
 
+!* --- Tests on SETTLS and NESC keys ---
+
+! * Keys SETTLS.. can be T only for SL2TL advection.
+IF ( (LSETTLST.OR.LSETTLSV.OR.LSETTLS).AND..NOT.LTWOTL ) THEN
+  IERR=IERR+1
+  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
+  WRITE(KULOUT,*) ' LTWOTL=F requires LSETTLST=LSETTLSV=LSETTLS=F '
+ENDIF
+
+! * Keys NESC.. can be T only for SL2TL advection.
+IF ( (LNESCT.OR.LNESCV.OR.LNESC).AND..NOT.LTWOTL ) THEN
+  IERR=IERR+1
+  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
+  WRITE(KULOUT,*) ' LTWOTL=F requires LNESCT=LNESCV=LNESC=F '
+ENDIF
+
+! * Keys NESC and SETTLS are exclusive.
+IF( LNESCT.AND.LSETTLST )THEN
+  IERR=IERR+1
+  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
+  WRITE(KULOUT,*) ' LNESCT and LSETTLST cannot be both TRUE'
+ENDIF
+IF( LNESCV.AND.LSETTLSV )THEN
+  IERR=IERR+1
+  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
+  WRITE(KULOUT,*) ' LNESCV and LSETTLSV cannot be both TRUE'
+ENDIF
+IF( LNESC.AND.LSETTLS )THEN
+  IERR=IERR+1
+  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
+  WRITE(KULOUT,*) ' LNESC and LSETTLS cannot be both TRUE'
+ENDIF
+  
+! * Additional testings.
+IF (.NOT.LR2D) THEN
+  ! * Use .NOT.(LNESCT.OR.LSETTLST)=T (not coded any more)?
+  IF (LSLAG.AND.LTWOTL.AND.(.NOT.(LNESCT.OR.LSETTLST))) THEN
+    ! * Use SL2TL scheme with LNESCT=F and LSETTLST=F?
+    IERR=IERR+1
+    WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
+    WRITE(KULOUT,*) ' LNESCT or LSETTLST must be T in the SL2TL.'
+  ENDIF
+  ! * Use .NOT.(LNESCV.OR.LSETTLSV)=T (not coded any more)?
+  IF (LSLAG.AND.LTWOTL.AND.(.NOT.(LNESCV.OR.LSETTLSV))) THEN
+    ! * Use SL2TL scheme with LNESCV=F and LSETTLSV=F?
+    IERR=IERR+1
+    WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
+    WRITE(KULOUT,*) ' LNESCV or LSETTLSV must be T in the SL2TL.'
+  ENDIF
+  ! * Use .NOT.(LNESC.OR.LSETTLS)=T when not coded?
+  IF (LGWADV.AND.LSLAG.AND.LTWOTL.AND.(.NOT.(LNESC.OR.LSETTLS))) THEN
+    ! * Use SL2TL scheme with LNESC=F and LSETTLS=F when LGWADV=true?
+    IERR=IERR+1
+    WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
+    WRITE(KULOUT,*) ' LGWADV=T requires LNESC=T or LSETTLS=T in the SL2TL.'
+  ENDIF
+ENDIF 
+
+!* --- Tests on LPC_FULL and LPC_CHEAP keys ---
+  
+! *  Use LPC_CHEAP when not available?
+IF ( LPC_CHEAP.AND..NOT.LPC_FULL ) THEN
+  IERR=IERR+1
+  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
+  WRITE(KULOUT,*) ' LPC_CHEAP (cheap PC_FULL scheme) HAS MEANING ONLY WITH PC SCHEME LPC_FULL'
+ENDIF
+IF ( LPC_CHEAP.AND..NOT.LSLAG ) THEN
+  IERR=IERR+1
+  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
+  WRITE(KULOUT,*) ' LPC_CHEAP IS CODED ONLY IN THE SL SCHEME'
+ENDIF
+IF ( LPC_CHEAP.AND..NOT.LNESC ) THEN
+  ! LPC_CHEAP is not coded for extrapolating schemes in the eqns RHS
+  !  (for LNESC=F interpolated quantities are not the same ones
+  !  at the predictor and corrector steps, and the LPC_CHEAP code
+  !  currently assumes that they are identical; changes are to be expected
+  !  at least in lattex.F90, lattex_dnt.F90, lattes.F90, lavabo.F90,
+  !  lapineb.F90, larcinb.F90, suslb.F90, ptrslb1.F90 due to additional
+  !  SL interpolations to code in the predictor step).
+  IERR=IERR+1
+  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
+  WRITE(KULOUT,*) ' LPC_CHEAP WITH .NOT.LNESC not yet coded'
+ENDIF
+
+! * Use LPC_FULL for SL3TL (not coded)?
+IF ( LPC_FULL.AND.(.NOT.LTWOTL.AND.LSLAG) ) THEN
+  IERR=IERR+1
+  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
+  WRITE(KULOUT,*) ' LPC_FULL is not yet coded for SL3TL scheme'
+ENDIF
+
+! * Use LRUBC=T without LPC_FULL (not allowed)?
+IF ( LRUBC .AND. .NOT.LPC_FULL ) THEN
+  IERR=IERR+1
+  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
+  WRITE(KULOUT,*) ' When LRUBC=true, LPC_FULL must be T'
+ENDIF
+
+!* --- Tests on LRUBC ---
+
+! * Use LRUBC in spherical geometry (not allowed)?
+IF (LRUBC .AND. .NOT.LELAM) THEN
+  IERR=IERR+1
+  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
+  WRITE(KULOUT,*) ' LRUBC=T can be used with LAM models only'
+ENDIF
+
+! * Use LRUBC with improper options for vertical discretisations?
+IF ( LRUBC .AND. (LVERTFE .OR. NDLNPR /= 1) ) THEN
+  IERR=IERR+1
+  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
+  WRITE(KULOUT,*) ' LRUBC=T requires FD vertical discretisation and NDLNPR=1 '
+ENDIF
+
+!* --- Tests on L3DTURB ---
+
+IF (L3DTURB.AND.(.NOT.LSLAG)) THEN
+  IERR=IERR+1
+  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
+  WRITE(KULOUT,*) ' L3DTURB=.T. works only with SL advection!'
+ENDIF
+IF (L3DTURB.AND.(NCONF /= 1)) THEN
+  IERR=IERR+1
+  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
+  WRITE(KULOUT,*) ' L3DTURB=.T. works only with configuration 001'
+ENDIF
+
+
 IF (IERR >= 1) THEN
   CALL FLUSH(KULOUT)
   CALL ABOR1(' SUDYNA: ABOR1 CALLED')
@@ -562,6 +701,14 @@ IF (LVERTFE) THEN
   NDLNPR=0
   WRITE(UNIT=KULOUT,FMT='('' SUDYNA: VFE => NDLNPR reset to 0 '')')
 ENDIF
+
+!*      2.9   LSLINL.. keys (after SUCVER because requires LRNHC1)
+
+! Separate linear from other terms in continuity equation
+LSLINLC1=LNHDYN.AND.LNH_PDVD.AND.(LVERTFE.AND.LRNHC1)
+LSLINLC2=LNHDYN.AND.LNH_PDVD.AND.(LTWOTL.AND.LGWADV.AND.LSETTLS)
+! Separate linear from other terms in other equations
+LSLINL=LNHDYN.AND.LNH_PDVD.AND.(LTWOTL.AND.LGWADV.AND.LSETTLS)
 
 !     ------------------------------------------------------------------
 
@@ -602,6 +749,7 @@ WRITE(UNIT=KULOUT,FMT='('' ND4SYS = '',I1)') ND4SYS
 WRITE(UNIT=KULOUT,FMT='('' LNHX = '',L2)') LNHX
 WRITE(UNIT=KULOUT,FMT='('' LNHXDER = '',L2)') LNHXDER
 WRITE(UNIT=KULOUT,FMT='('' LGWOPT1 = '',L2)') LGWOPT1
+WRITE(UNIT=KULOUT,FMT='('' LVERCOR = '',L2)') LVERCOR
 WRITE(UNIT=KULOUT,FMT='('' LRWSDLW = '',L2)') LRWSDLW
 WRITE(UNIT=KULOUT,FMT='('' LRWSDLR = '',L2)') LRWSDLR
 WRITE(UNIT=KULOUT,FMT='('' LRWSDLR2 = '',L2)') LRWSDLR2
@@ -613,10 +761,23 @@ WRITE(UNIT=KULOUT,FMT='('' LGRADSP = '',L2)') LGRADSP
 WRITE(UNIT=KULOUT,FMT='('' L3DTURB = '',L2)') L3DTURB
 WRITE(UNIT=KULOUT,FMT='('' LAPRXPK = '',L2,'' NDLNPR = '',I2,'' RHYDR0 = '',E10.4)') &
  & LAPRXPK,NDLNPR,RHYDR0
+WRITE(UNIT=KULOUT,FMT='('' LRUBC = '',L2)') LRUBC
 WRITE(UNIT=KULOUT,FMT='('' LRALTVDISP = '',L2)') LRALTVDISP
 WRITE(UNIT=KULOUT,FMT='('' LRPRSLTRJ = '',L2)') LRPRSLTRJ
 WRITE(UNIT=KULOUT,FMT='('' LCURVW = '',L2)') LCURVW
-WRITE(UNIT=KULOUT,FMT='('' Rayleigh friction: LRFRICISOTR = '',L2)') LRFRICISOTR
+WRITE(UNIT=KULOUT,FMT='('' Rayleigh friction: LRFRIC = '',L2,'' LRFRICISOTR = '',L2)') LRFRIC,LRFRICISOTR
+WRITE(UNIT=KULOUT,FMT='('' LPC_FULL = '',L2)') LPC_FULL
+WRITE(UNIT=KULOUT,FMT='('' LPC_CHEAP = '',L2)') LPC_CHEAP
+WRITE(UNIT=KULOUT,FMT='('' LNESCT = '',L2)') LNESCT
+WRITE(UNIT=KULOUT,FMT='('' LNESCV = '',L2)') LNESCV
+WRITE(UNIT=KULOUT,FMT='('' LNESC = '',L2)') LNESC
+WRITE(UNIT=KULOUT,FMT='('' LSETTLST = '',L2)') LSETTLST
+WRITE(UNIT=KULOUT,FMT='('' LSETTLSV = '',L2)') LSETTLSV
+WRITE(UNIT=KULOUT,FMT='('' LSETTLS = '',L2)') LSETTLS
+WRITE(UNIT=KULOUT,FMT='('' LELTRA = '',L2)') LELTRA
+WRITE(UNIT=KULOUT,FMT='('' LSLINLC1 = '',L2)') LSLINLC1
+WRITE(UNIT=KULOUT,FMT='('' LSLINLC2 = '',L2)') LSLINLC2
+WRITE(UNIT=KULOUT,FMT='('' LSLINL = '',L2)') LSLINL
 
 CALL PRT_CVER
 

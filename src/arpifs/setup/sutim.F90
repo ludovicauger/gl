@@ -39,6 +39,7 @@ SUBROUTINE SUTIM(KULOUT)
 !     --------------
 !        Original : 87-10-15
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!   R. El Khatib : 01-Dec-2014 EC_DATE_AND_TIME
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -49,12 +50,15 @@ USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
+
 INTEGER(KIND=JPIM) :: J
 
 #include "user_clock.h"
 
 INTEGER(KIND=JPIM) :: IVALUES(8)
-CHARACTER (LEN = 10) ::  CLDAT(3)
+CHARACTER (LEN = 10) :: CLDATEOD,CLTIMEOD,CLZONEOD
+CHARACTER (LEN = 1) ::  CLENV
+LOGICAL :: LLTIMER, LLDATER
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -63,17 +67,34 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !           ------------------
 
 IF (LHOOK) CALL DR_HOOK('SUTIM',0,ZHOOK_HANDLE)
+
+CALL GET_ENVIRONMENT_VARIABLE('EC_DATE_AND_TIME', CLENV)
+! EC_DATE_AND_TIME =  0 : no date nor time
+! EC_DATE_AND_TIME =  1 : time only
+! EC_DATE_AND_TIME = -1 : date only
+! EC_DATE_AND_TIME =  any other value : date and time
+LLTIMER = (CLENV /= '0').AND.(CLENV /= '-1')
+LLDATER = (CLENV /= '0').AND.(CLENV /= '1')
+
+IF (LLTIMER) THEN
+  CALL DATE_AND_TIME(CLDATEOD,CLTIMEOD,CLZONEOD,IVALUES)
+  WRITE(KULOUT,'(A,A,'':'',A,'':'',A/)') ' TIME OF START= ',&
+   & CLTIMEOD(1:2),CLTIMEOD(3:4),CLTIMEOD(5:10)
+ENDIF
+
 CALL USER_CLOCK(PELAPSED_TIME=RTIMEF,PVECTOR_CP=RVSTART,PTOTAL_CP=RSTART)
 
-CALL DATE_AND_TIME(CLDAT(1),CLDAT(2),CLDAT(3),IVALUES)
-
-WRITE(UNIT=KULOUT,FMT='('' ***   Real world time    ***'')')
-WRITE(UNIT=KULOUT,&
- & FMT='('' Date : '',I4.4,''-'',I2.2,''-'',I2.2,'' Time : ''&
- & ,I2.2,'':'',I2.2,'':'',I2.2)')&
- & (IVALUES(J),J=1,3),(IVALUES(J),J=5,7)  
-WRITE(KULOUT,'(1X,F17.10,'' s since start of run'')')RSTART
-WRITE(KULOUT,'(1X,F17.10,'' s from last call  '')')RTIMEF
+IF (LLDATER) THEN
+  WRITE(UNIT=KULOUT,FMT='('' ***   Real world time    ***'')')
+  WRITE(UNIT=KULOUT,&
+   & FMT='('' Date : '',I4.4,''-'',I2.2,''-'',I2.2,'' Time : ''&
+   & ,I2.2,'':'',I2.2,'':'',I2.2)')&
+   & (IVALUES(J),J=1,3),(IVALUES(J),J=5,7)  
+ENDIF
+IF (LLTIMER) THEN
+  WRITE(KULOUT,'(1X,F17.10,'' s since start of run'')')RSTART
+  WRITE(KULOUT,'(1X,F17.10,'' s from last call  '')')RTIMEF
+ENDIF
 
 !     ------------------------------------------------------------------
 

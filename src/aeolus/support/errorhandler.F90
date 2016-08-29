@@ -37,6 +37,9 @@ module ErrorHandler
   !                             equals request_program_to_stop
   !     02-Nov-2011 J. de Kloe  added stop_iteration as special flag value
   !     24-Nov-2011 J. de Kloe  added error_deleting_file
+  !     26-Feb-2014 J. de Kloe  disable MPI related errors
+  !     26-Feb-2015 J. de Kloe  implement request_exit_code function
+  !     09-Jun-2015 J. de Kloe  update error_xml definition
   !
   !  #]
   !  #[ Modules used
@@ -74,7 +77,7 @@ module ErrorHandler
   ! error codes used by specific support modules       ! used in which module:
   integer, parameter :: error_invalid_date  = 50001 ! datetime module
   integer, parameter :: error_invalid_time  = 50002 ! datetime module
-  integer, parameter :: error_xml           = 50101 ! ee_xml module
+  integer, parameter :: error_xml           = 50101 ! xml module
   integer, parameter :: error_bufr_encode   = 50201 ! bufr module
   integer, parameter :: error_bufr_decode   = 50202 ! bufr module
   integer, parameter :: error_bufr_corr_msg = 50203 ! bufr module
@@ -104,7 +107,7 @@ module ErrorHandler
   integer, parameter :: error_diff_tool_syntax_error = 60001
 
   ! error code used by the mpi wrapper
-  integer, parameter :: error_mpi = 70001
+!  integer, parameter :: error_mpi = 70001
 
   ! save settings to be used throughout the program
   logical, save :: do_abort_on_error = .true.
@@ -202,7 +205,8 @@ contains
        !  #[ error codes used by the ee_xml module
     case(error_xml)
        error_text = trim(error_text)//&
-            "an error was reported by the ee_cfi_software"
+            "an error was reported by the xml handling software"
+!            "an error was reported by the ee_cfi_software"
        !  #]
        !  #[ error codes used by the bufr module
     case(error_bufr_encode)
@@ -279,9 +283,9 @@ contains
             "a syntax error was reported by the difftool"
        !  #]
        !  #[ error codes used by the mpi wrapper
-    case(error_mpi)
-       error_text = trim(error_text)//&
-            "an error was reported from within the MPI library"
+!    case(error_mpi)
+!       error_text = trim(error_text)//&
+!            "an error was reported from within the MPI library"
        !  #]
     case default
        write(error_flag_txt,*,err=999) error_flag
@@ -330,6 +334,55 @@ contains
 
   end subroutine program_abort1
     !  #]
+  function request_exit_code(error_flag) result(code)
+    !  #[
+    ! a function that reports the exit code that will be used
+    ! when the abort_with_given_code() subroutine is run with
+    ! the same error_flag. This is needed to allow writing the
+    ! exit code to the log file before actually terminating the program.
+
+    integer, intent(in) :: error_flag ! input
+    integer             :: code       ! result
+
+    select case(error_flag)
+    case(no_error,request_program_to_stop,stop_iteration)
+       code = 0 ! normal exit
+    case(end_of_file_reached,error_opening_file,error_closing_file,&
+         error_reading_file,error_writing_file,error_xml, &
+         error_deleting_file)
+       code = 128 ! file related trouble
+    case(error_allocate,error_deallocate)
+       code = 129 ! allocation related trouble
+    case(error_cmdline_options,error_program_usage)
+       code = 130 ! wrong program usage
+    case(error_programming,error_not_yet_implemented,error_phased_out)
+       code = 131 ! programming related
+    case(error_no_data_selected)
+       code = 132 ! no data selected
+    case(error_out_of_valid_range,error_numerics_intsize,&
+         error_numerics_realsize,error_numerics_charsize,&
+         error_numerics_hexval,error_numerics_NaN_detected,&
+         error_numerics_Inf_detected)
+       code = 133 ! range error
+    case(error_invalid_date,error_invalid_time)
+       code = 134 ! date/time error
+    case(error_bufr_encode,error_bufr_decode,error_bufr_corr_msg,&
+         error_bufr_interface,error_bufr_bufren,error_bufr_bufrex,&
+         error_bufr_busel,error_bufr_bus012,error_bufr_buxdes,&
+         error_bufr_bupkey)
+       code = 135 ! BUFR related trouble
+    case(error_c_interface)
+       code = 136 ! c interface trouble
+    case(error_diff_tool_syntax_error)
+       code = 137 ! diff tool trouble
+    case default
+       code = 255
+    end select
+    ! don't forget to also update abort_with_given_code
+    ! if more codes are added here!
+    
+  end function request_exit_code
+    !  #]
   subroutine abort_with_given_code(error_flag)
     !  #[
     ! a subroutine to help make sure the exit status of the program will
@@ -373,11 +426,11 @@ contains
        call exit_aeolus(136) ! c interface trouble
     case(error_diff_tool_syntax_error)
        call exit_aeolus(137) ! diff tool trouble
-    case(error_mpi)
-       call exit_aeolus(138) ! MPI related trouble
     case default
        call exit_aeolus(255)
     end select
+    ! don't forget to also update request_exit_code
+    ! if more codes are added here!
     
   end subroutine abort_with_given_code
     !  #]

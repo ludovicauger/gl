@@ -16,17 +16,29 @@ module c_support
   !   08-Jan-2009 J. de Kloe added is_dir() function
   !   23-Jan-2009 J. de Kloe added system_cmd() subroutine
   !   20-Mar-2009 J. de Kloe adapted to changed get_size_of_long function
+  !   11-Apr-2014 J. de Kloe implement dirlisting, glob and regexp support
+  !   24-Apr-2014 J. de Kloe implement open_dir_for_listing_sorted
+  !   30-Apr-2014 J. de Kloe fix sorting in open_dir_for_listing
+  !                          which crashed for the pgf90 compiler
   !
   !-------------------------------------------
   !  #]
   !  #[ use statements
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
+  USE StringTools, only: string2chararray, chararray2string
   USE numerics, only: i2_, i4_, i8_, nbytes_i4_, nbytes_i8_
-  USE ErrorHandler, only: error_programming, error_c_interface, no_error
+  USE ErrorHandler, only: error_programming, error_c_interface, &
+       error_allocate, no_error
   !  #]
   !  #[ variables and parameters 
 
   implicit none
+
+  ! the next 4 saved global variables are used by open_dir_for_listing_sorted,
+  ! get_next_direntry_sorted, and close_dir_for_listing_sorted
+  integer, save :: count, max_len, last_reported_direntry
+  character(len=1), dimension(:,:), pointer, save :: stored_names
+
 
   ! see the manpage of stat for a description of these elements 
   integer, parameter :: stat_dev     = 1  ! device
@@ -114,6 +126,78 @@ module c_support
        character(len=*), intent(in) :: command
        integer(i8_)                 :: err
      end function system_c8
+     function opendir_c4(dirname) result(err)
+       USE numerics, only: i4_
+       character(len=*), intent(in) :: dirname
+       integer(i4_)                 :: err
+     end function opendir_c4
+     function opendir_c8(dirname) result(err)
+       USE numerics, only: i8_
+       character(len=*), intent(in) :: dirname
+       integer(i8_)                 :: err
+     end function opendir_c8
+     function get_next_direntry_c4(direntry257) result(err)
+       USE numerics, only: i4_
+       character(len=*), intent(in) :: direntry257
+       integer(i4_)                 :: err
+     end function get_next_direntry_c4
+     function get_next_direntry_c8(direntry257) result(err)
+       USE numerics, only: i8_
+       character(len=*), intent(in) :: direntry257
+       integer(i8_)                 :: err
+     end function get_next_direntry_c8
+     function closedir() result(err)
+       USE numerics, only: i4_
+       integer(i4_)                 :: err
+     end function closedir
+     function openglob_c4(pattern) result(err)
+       USE numerics, only: i4_
+       character(len=*), intent(in) :: pattern
+       integer(i4_)                 :: err
+     end function openglob_c4
+     function openglob_c8(pattern) result(err)
+       USE numerics, only: i8_
+       character(len=*), intent(in) :: pattern
+       integer(i8_)                 :: err
+     end function openglob_c8
+     function getnextglobentry_c4(match257) result(err)
+       USE numerics, only: i4_
+       character(len=*), intent(in) :: match257
+       integer(i4_)                 :: err
+     end function getnextglobentry_c4
+     function getnextglobentry_c8(match257) result(err)
+       USE numerics, only: i8_
+       character(len=*), intent(in) :: match257
+       integer(i8_)                 :: err
+     end function getnextglobentry_c8
+     function closeglob() result(err)
+       USE numerics, only: i4_
+       integer(i4_)                 :: err
+     end function closeglob
+     function regexp_compile_c4(pattern) result(err)
+       USE numerics, only: i4_
+       character(len=*), intent(in) :: pattern
+       integer(i4_)                 :: err
+     end function regexp_compile_c4
+     function regexp_compile_c8(pattern) result(err)
+       USE numerics, only: i8_
+       character(len=*), intent(in) :: pattern
+       integer(i8_)                 :: err
+     end function regexp_compile_c8
+     function regexp_search_c4(text) result(err)
+       USE numerics, only: i4_
+       character(len=*), intent(in) :: text
+       integer(i4_)                 :: err
+     end function regexp_search_c4
+     function regexp_search_c8(text) result(err)
+       USE numerics, only: i8_
+       character(len=*), intent(in) :: text
+       integer(i8_)                 :: err
+     end function regexp_search_c8
+     function regexp_close() result(err)
+       USE numerics, only: i4_
+       integer(i4_)                 :: err
+     end function regexp_close
   end interface
   !  #]
   !  #[ overload some functions with multiple input interfaces
@@ -492,6 +576,559 @@ contains
     !print *,"succesfully executed command: ",trim(command)
 
   end subroutine system_cmd
+    !  #]
+  subroutine open_dir_for_listing(dirname, error_flag)
+    !  #[ open directory for retrieving its listing
+    character(len=*), intent(in)  :: dirname    ! input
+    integer,          intent(out) :: error_flag ! output
+    
+    ! local variables
+    integer(i2_)       :: longsize
+    integer(i4_)       :: err4,err
+    integer(i8_)       :: err8
+    character(len=256) :: dirname256
+
+    error_flag = no_error
+    IF (len_trim(dirname) .gt. 256) THEN
+       print *,"Error in open_dir_for_listing():"
+       print *,"dirname too long ..... (max length is 256 chars)"
+       error_flag = error_programming
+       return
+    END IF
+    dirname256 = dirname
+    
+    longsize = get_size_of_long()
+    IF (longsize .eq. nbytes_i4_) THEN
+       err4 = opendir_c4(dirname256)
+       err  = err4
+    ELSEIF (longsize .eq. nbytes_i8_) THEN
+       err8 = opendir_c8(dirname256)
+       err = int(err8,i4_)
+    ELSE
+       print *,"ERROR in open_dir_for_listing():"
+       print *,"The interface between c and Fortran90 expects the long integer"
+       print *,"type in c to hold either 4 or 8 bytes, but in stead the"
+       print *,"current machine seems to use: ",longsize
+       error_flag = error_c_interface
+       return
+    END IF
+
+    IF (err .ne. 0) THEN
+       print *,"ERROR in open_dir_for_listing():"
+       print *,"failed dirname: ",trim(dirname)
+       print *,"reported c error is: ",err
+       error_flag = error_programming
+       return
+    END IF
+
+    !print *,"succesfully opened dir for listing: ",trim(dirname)
+
+  end subroutine open_dir_for_listing
+    !  #]
+  subroutine get_next_direntry(direntry, end_reached, error_flag)
+    !  #[ get next directory list entry
+    character(len=*), intent(out) :: direntry    ! output
+    logical,          intent(out) :: end_reached ! output
+    integer,          intent(out) :: error_flag  ! output
+    
+    ! local variables
+    integer(i2_)       :: longsize
+    integer(i4_)       :: err4,err
+    integer(i8_)       :: err8
+    character(len=257) :: direntry257
+
+    direntry(:) = ' '
+    end_reached = .false.
+    error_flag = no_error
+
+    IF (len_trim(direntry) .gt. 256) THEN
+       print *,"Error in get_next_direntry():"
+       print *,"direntry variable too long ..... (max length is 256 chars)"
+       error_flag = error_programming
+       return
+    END IF
+    
+    longsize = get_size_of_long()
+    IF (longsize .eq. nbytes_i4_) THEN
+       err4 = get_next_direntry_c4(direntry257)
+       err  = err4
+    ELSEIF (longsize .eq. nbytes_i8_) THEN
+       err8 = get_next_direntry_c8(direntry257)
+       err = int(err8,i4_)
+    ELSE
+       print *,"ERROR in get_next_direntry():"
+       print *,"The interface between c and Fortran90 expects the long integer"
+       print *,"type in c to hold either 4 or 8 bytes, but in stead the"
+       print *,"current machine seems to use: ",longsize
+       error_flag = error_c_interface
+       return
+    END IF
+
+    ! a value of 2 signals that no more entries are available
+    IF (err .eq. 2) THEN
+       !print *,"No more entries!"
+       end_reached = .true.
+       return
+    END IF
+
+    ! this should never occur
+    IF (err .ne. 0) THEN
+       print *,"ERROR in get_next_direntry():"
+       print *,"reported c error is: ",err
+       error_flag = error_programming
+       return
+    END IF
+
+    direntry257 = convert_string_c_to_fortran(direntry257)
+    if (len_trim(direntry257) .gt. len(direntry)) then
+       print *,"ERROR in get_next_direntry: "
+       print *,"direntry variable too short, cannot return full result."
+       print *,'len_trim(direntry257) = ',len_trim(direntry257)
+       print *,'len(direntry) = ',len(direntry)
+       error_flag = error_programming
+       return
+    end if
+    direntry = direntry257
+    !print *,"succesfully retrieved direntry: ",trim(direntry)
+
+  end subroutine get_next_direntry
+    !  #]
+  subroutine close_dir_for_listing(error_flag)
+    !  #[ close directory after retrieving its listing
+    integer, intent(out) :: error_flag ! output
+    
+    ! local variables
+    integer(i4_)       :: err
+
+    error_flag = no_error
+    
+    err = closedir()
+    IF (err .ne. 0) THEN
+       print *,"ERROR in close_dir_for_listing():"
+       print *,"reported c error is: ",err
+       error_flag = error_programming
+       return
+    END IF
+
+    !print *,"succesfully closed dir for listing "
+
+  end subroutine close_dir_for_listing
+    !  #]
+
+  subroutine open_dir_for_listing_sorted(dirname, error_flag)
+    !  #[ same as open_dir_for_listing, but ensure sorted results
+    character(len=*), intent(in)  :: dirname    ! input
+    integer,          intent(out) :: error_flag ! output
+
+    ! local variables
+    integer :: i, j, n, status
+    logical :: end_reached
+    character(len=256) :: direntry, name1, name2
+
+    ! these are global saved module variables:
+    !integer :: count, max_len
+    !character(len=1), dimension(:,:), pointer :: stored_names
+
+    error_flag = no_error
+    nullify(stored_names)
+    
+    ! now first loop over all results to get count and longest name
+    call open_dir_for_listing(dirname,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    count = 0
+    max_len = 0
+    end_reached = .false.
+    do while (.not. end_reached)
+       call get_next_direntry(direntry, end_reached, error_flag)
+       IF (error_flag .ne. no_error) return
+       IF (.not. end_reached) THEN
+          n = len_trim(direntry)
+          if (n .gt. max_len) max_len = n
+          count = count + 1
+          !print *,"debug: n, maxlen, count, direntry = ",&
+          !     n, max_len, count, trim(direntry)
+       END IF
+    end do
+
+    call close_dir_for_listing(error_flag)
+    IF (error_flag .ne. no_error) return
+
+    !print *,'Debug: result: count, max_len = ', count, max_len
+
+    allocate(stored_names(count,max_len),stat=status)
+    if (status .ne. 0) then
+       error_flag = error_allocate
+       return
+    end if
+
+    ! init
+    stored_names(:,:) = ' '
+
+    ! now loop again over all results and store them
+    call open_dir_for_listing(dirname,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    end_reached = .false.
+    i = 0
+    do while (.not. end_reached)
+       direntry(:) = ' '
+       call get_next_direntry(direntry, end_reached, error_flag)
+       IF (error_flag .ne. no_error) return
+       IF (.not. end_reached) THEN
+          n = len_trim(direntry)
+          i = i + 1
+          !print *,"debug: storing result: i, direntry = ",&
+          !     i, trim(direntry)
+          !stored_names(i,1:n) = transfer(direntry(1:n), stored_names(i,1:n))
+          ! this transfer does the same as the next do loop over j
+          ! but fails for the pgf90 compiler ...
+          !do j=1,n
+          !   stored_names(i,j) = direntry(j:j)
+          !end do
+          ! this helper function works correct for all compilers ...
+          stored_names(i,1:n) = string2chararray(direntry(1:n))
+       END IF
+    end do
+
+    call close_dir_for_listing(error_flag)
+    IF (error_flag .ne. no_error) return
+
+    ! copy for shorter notation
+    n = max_len
+
+    !print *,'debug: results1:'
+    !name1(:) = ' '
+    !do i=1,count
+    !   name1(1:n) = transfer(stored_names(i,1:n),name1(1:n))
+    !   print *,i,' : ',trim(name1)
+    !end do
+
+    ! sort the results
+    do i=1,count-1
+       do j=i+1,count
+          name1(:) = ' '
+          name2(:) = ' '
+          direntry(:) = ' '
+          name1(1:n) = chararray2string(stored_names(i,1:n))
+          name2(1:n) = chararray2string(stored_names(j,1:n))
+          if (name2(1:n) .lt. name1(1:n)) then
+             ! swap them
+             direntry(1:n) = name1(1:n)
+             name1(1:n) = name2(1:n)
+             name2(1:n) = direntry(1:n)
+             stored_names(i,1:n) = string2chararray(name1(1:n))
+             stored_names(j,1:n) = string2chararray(name2(1:n))
+          end if
+       end do
+    end do
+    
+    !print *,'debug: results2:'
+    !do i=1,count
+    !   name1(1:n) = transfer(stored_names(i,1:n),name1(1:n))
+    !   print *,i,' : ',trim(name1(1:n))
+    !end do
+
+    last_reported_direntry = 0
+
+    !print *,"succesfully opened dir for listing (sorted): ",trim(dirname)
+
+  end subroutine open_dir_for_listing_sorted
+    !  #]
+
+  subroutine get_next_direntry_sorted(direntry, end_reached, error_flag)
+    !  #[ get next directory list entry (sorted)
+    character(len=*), intent(out) :: direntry    ! output
+    logical,          intent(out) :: end_reached ! output
+    integer,          intent(out) :: error_flag  ! output
+    
+    ! local variables
+    integer :: i, n
+
+    direntry(:) = ' '
+    end_reached = .false.
+    error_flag = no_error
+
+    if (last_reported_direntry .ge. count) then
+       !print *,"No more entries!"
+       end_reached = .true.
+       return
+    END IF
+
+    last_reported_direntry = last_reported_direntry + 1
+    i = last_reported_direntry
+    n = max_len
+    direntry(1:n) = transfer(stored_names(i,1:n),direntry(1:n))
+
+    !print *,"succesfully retrieved direntry: ",trim(direntry)
+
+  end subroutine get_next_direntry_sorted
+    !  #]
+
+  subroutine close_dir_for_listing_sorted(error_flag)
+    !  #[ close directory after retrieving its sorted listing
+    integer, intent(out) :: error_flag ! output
+    
+    error_flag = no_error
+    if (associated(stored_names)) deallocate(stored_names)
+    count = 0
+    max_len = 0
+    last_reported_direntry = 0
+
+    !print *,"succesfully closed dir for listing (sorted)"
+
+  end subroutine close_dir_for_listing_sorted
+    !  #]
+
+  subroutine openglobhandle(pattern, error_flag)
+    !  #[ open glob for pattern search
+    character(len=*), intent(in)  :: pattern    ! input
+    integer,          intent(out) :: error_flag ! output
+    
+    ! local variables
+    integer(i2_)       :: longsize
+    integer(i4_)       :: err4,err
+    integer(i8_)       :: err8
+    character(len=256) :: pattern256
+
+    error_flag = no_error
+    IF (len_trim(pattern) .gt. 256) THEN
+       print *,"Error in openglobhandle():"
+       print *,"pattern too long ..... (max length is 256 chars)"
+       error_flag = error_programming
+       return
+    END IF
+    pattern256 = pattern
+    
+    longsize = get_size_of_long()
+    IF (longsize .eq. nbytes_i4_) THEN
+       err4 = openglob_c4(pattern256)
+       err  = err4
+    ELSEIF (longsize .eq. nbytes_i8_) THEN
+       err8 = openglob_c8(pattern256)
+       err = int(err8,i4_)
+    ELSE
+       print *,"ERROR in openglobhandle():"
+       print *,"The interface between c and Fortran90 expects the long integer"
+       print *,"type in c to hold either 4 or 8 bytes, but in stead the"
+       print *,"current machine seems to use: ",longsize
+       error_flag = error_c_interface
+       return
+    END IF
+
+    IF (err .ne. 0) THEN
+       print *,"ERROR in openglobhandle():"
+       print *,"failed pattern: ",trim(pattern)
+       print *,"reported c error is: ",err
+       error_flag = error_programming
+       return
+    END IF
+
+    !print *,"succesfully opened glob for pattern: ",trim(pattern)
+    
+  end subroutine openglobhandle
+    !  #]
+  subroutine getnextglobentry(match, end_reached, error_flag)
+    !  #[ get next glob search result
+    character(len=*), intent(out) :: match       ! output
+    logical,          intent(out) :: end_reached ! output
+    integer,          intent(out) :: error_flag  ! output
+    
+    ! local variables
+    integer(i2_)       :: longsize
+    integer(i4_)       :: err4,err
+    integer(i8_)       :: err8
+    character(len=257) :: match257
+
+    match(:) = ' '
+    end_reached = .false.
+    error_flag = no_error
+
+    IF (len_trim(match) .gt. 256) THEN
+       print *,"Error in getnextglobentry():"
+       print *,"match variable too long ..... (max length is 256 chars)"
+       error_flag = error_programming
+       return
+    END IF
+    
+    longsize = get_size_of_long()
+    IF (longsize .eq. nbytes_i4_) THEN
+       err4 = getnextglobentry_c4(match257)
+       err  = err4
+    ELSEIF (longsize .eq. nbytes_i8_) THEN
+       err8 = getnextglobentry_c8(match257)
+       err = int(err8,i4_)
+    ELSE
+       print *,"ERROR in getnextglobentry():"
+       print *,"The interface between c and Fortran90 expects the long integer"
+       print *,"type in c to hold either 4 or 8 bytes, but in stead the"
+       print *,"current machine seems to use: ",longsize
+       error_flag = error_c_interface
+       return
+    END IF
+
+    ! a value of 2 signals that no more entries are available
+    IF (err .eq. 2) THEN
+       !print *,"No more entries!"
+       end_reached = .true.
+       return
+    END IF
+
+    ! this should never occur
+    IF (err .ne. 0) THEN
+       print *,"ERROR in getnextglobentry():"
+       print *,"reported c error is: ",err
+       error_flag = error_programming
+       return
+    END IF
+
+    match257 = convert_string_c_to_fortran(match257)
+    if (len_trim(match257) .gt. len(match)) then
+       print *,"ERROR in getnextglobentry: "
+       print *,"match variable too short, cannot return full result."
+       print *,'len_trim(match257) = ',len_trim(match257)
+       print *,'len(match) = ',len(match)
+       error_flag = error_programming
+       return
+    end if
+    match = match257
+    !print *,"succesfully retrieved glob pattern match: ",trim(match)
+
+  end subroutine getnextglobentry
+    !  #]
+  subroutine closeglobhandle(error_flag)
+    !  #[ close glob after retrieving pattern search results
+    integer, intent(out) :: error_flag ! output
+    
+    ! local variables
+    integer(i4_)       :: err
+
+    error_flag = no_error
+    
+    err = closeglob()
+    IF (err .ne. 0) THEN
+       print *,"ERROR in closeglob():"
+       print *,"reported c error is: ",err
+       error_flag = error_programming
+       return
+    END IF
+
+    !print *,"succesfully closed glob"
+
+  end subroutine closeglobhandle
+    !  #]
+  subroutine regexp_compile(pattern,error_flag)
+    !  #[ compile regexp for pattern search
+    character(len=*), intent(in)  :: pattern    ! input
+    integer,          intent(out) :: error_flag ! output
+    
+    ! local variables
+    integer(i2_)       :: longsize
+    integer(i4_)       :: err4,err
+    integer(i8_)       :: err8
+    character(len=256) :: pattern256
+
+    error_flag = no_error
+    IF (len_trim(pattern) .gt. 256) THEN
+       print *,"Error in regexp_compile():"
+       print *,"pattern too long ..... (max length is 256 chars)"
+       error_flag = error_programming
+       return
+    END IF
+    pattern256 = pattern
+    
+    longsize = get_size_of_long()
+    IF (longsize .eq. nbytes_i4_) THEN
+       err4 = regexp_compile_c4(pattern256)
+       err  = err4
+    ELSEIF (longsize .eq. nbytes_i8_) THEN
+       err8 = regexp_compile_c8(pattern256)
+       err = int(err8,i4_)
+    ELSE
+       print *,"ERROR in regexp_compile():"
+       print *,"The interface between c and Fortran90 expects the long integer"
+       print *,"type in c to hold either 4 or 8 bytes, but in stead the"
+       print *,"current machine seems to use: ",longsize
+       error_flag = error_c_interface
+       return
+    END IF
+
+    IF (err .ne. 0) THEN
+       print *,"ERROR in regexp_compile():"
+       print *,"failed pattern: ",trim(pattern)
+       print *,"reported c error is: ",err
+       error_flag = error_programming
+       return
+    END IF
+
+    !print *,"succesfully compiled pattern: ",trim(pattern)
+
+  end subroutine regexp_compile
+    !  #]
+  subroutine regexp_search(text, matches, error_flag)
+    !  #[ do pattern search
+    character(len=*), intent(in)  :: text       ! input
+    logical,          intent(out) :: matches    ! output
+    integer,          intent(out) :: error_flag ! output
+    
+    ! local variables
+    integer(i2_)       :: longsize
+    integer(i4_)       :: res4,res
+    integer(i8_)       :: res8
+    character(len=256) :: text256
+
+    matches = .false.
+    error_flag = no_error
+
+    IF (len_trim(text) .gt. 256) THEN
+       print *,"Error in regexp_search():"
+       print *,"text too long ..... (max length is 256 chars)"
+       error_flag = error_programming
+       return
+    END IF
+    text256 = text
+    
+    longsize = get_size_of_long()
+    IF (longsize .eq. nbytes_i4_) THEN
+       res4 = regexp_search_c4(text256)
+       res  = res4
+    ELSEIF (longsize .eq. nbytes_i8_) THEN
+       res8 = regexp_search_c8(text256)
+       res = int(res8,i4_)
+    ELSE
+       print *,"ERROR in regexp_search():"
+       print *,"The interface between c and Fortran90 expects the long integer"
+       print *,"type in c to hold either 4 or 8 bytes, but in stead the"
+       print *,"current machine seems to use: ",longsize
+       error_flag = error_c_interface
+       return
+    END IF
+
+    if (res .eq.0) matches = .true.
+    
+    !print *,'regexp_search(): ',res
+    !print *,"search complete for text: ",trim(text)
+
+  end subroutine regexp_search
+    !  #]
+  subroutine regexp_closesearch(error_flag)
+    !  #[ close regexp searcher
+    integer, intent(out) :: error_flag ! output
+    
+    ! local variables
+    integer(i4_)       :: err
+
+    err = regexp_close()
+    IF (err .ne. 0) THEN
+       print *,"ERROR in regexp_close():"
+       print *,"reported c error is: ",err
+       error_flag = error_programming
+       return
+    END IF
+
+    !print *,"succesfully closed regexp"
+    
+  end subroutine regexp_closesearch
     !  #]
   !------------------------------------------
 end module c_support

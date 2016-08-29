@@ -15,6 +15,7 @@ SUBROUTINE VDFHGHTN (KIDIA   , KFDIA   , KLON    , KLEV   , KHPBL    , PTMST,&
 !     P. Lopez         02/06/2005 Removed useless option LPHYLIN
 !     N.Semane+P.Becht 08/06/2012 Scaling for small planet
 !     N. Semane+P.Bechtold     04-10-2012 Add RPLRG/RPLDARE factors for small planet
+!     R. El Khatib 06-Oct-2014 R. El Khatib disable a potentially risky vectorization with Intel 
 
 !     PURPOSE
 !     -------
@@ -66,7 +67,8 @@ SUBROUTINE VDFHGHTN (KIDIA   , KFDIA   , KLON    , KLEV   , KHPBL    , PTMST,&
 !                    AT HALF LEVEL                                M2/S2
 !     *PQTUH*        UPDRAFT SPECIFIC TOTAL WATER AT HALF LEVEL   KG/KG
 !     *PZINV*        PBL HEIGHT                                   M
-!     *PMFLX*        PBL MASS FLUX                                M/S
+!     *PMFLX*        PBL MASS FLUX                                KGM-2S-2
+
 
 !     OUTPUT PARAMETERS (INTEGER):
 
@@ -84,20 +86,17 @@ SUBROUTINE VDFHGHTN (KIDIA   , KFDIA   , KLON    , KLEV   , KHPBL    , PTMST,&
 
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RETV     ,RLVTT    ,&
-                     &RLSTT    ,RTT      ,RV      
-USE YOEVDF   , ONLY : RKAP     ,RVDIFTS 
-USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,R4IES    ,&
-                     &R5LES    ,R5IES    ,RVTMP2   ,R5ALVCP  ,R5ALSCP  ,&
-                     &RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  ,&
-                     &RTWAT_RTICE_R      ,RTWAT_RTICECU_R
-USE YOMDYNCORE, ONLY :RPLRG,RPLDARE
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCST   , ONLY : RG, RD, RCPD, RETV, RLVTT, RLSTT, RTT, RV      
+USE YOEVDF   , ONLY : RKAP
+USE YOETHF   , ONLY : R2ES, R3LES, R3IES, R4LES, R4IES, R5LES, R5IES, &
+ & RVTMP2, R5ALVCP, R5ALSCP, RALVDCP, RALSDCP, RTWAT, RTICE, RTICECU, &
+ & RTWAT_RTICE_R, RTWAT_RTICECU_R
+USE YOMDYNCORE,ONLY : RPLRG, RPLDARE
+USE YOEPHY   , ONLY : YREPHY
 
 IMPLICIT NONE
-
 
 !*         0.1    GLOBAL VARIABLES
 
@@ -165,6 +164,8 @@ REAL(KIND=JPRB) ::    ZQS(KLON,0:KLEV)  , ZALFAW  , ZFACW   , ZFACI   , ZFAC    
                     & ZESDP   , ZCOR    , ZDQSDTEMP(KLON)   , ZSTABILITY(KLON)  , &
                     & ZDZCLOUD(KLON)    , ZREPUST , ZEIS(KLON), ZT850 , ZGAMMA850
 
+REAL(KIND=JPRB) ::    ZTM1
+
 INTEGER(KIND=JPIM) :: ICLDBASE(KLON), I700(KLON), I850(KLON)
 REAL(KIND=JPRB) ::    ZHOOK_HANDLE
 
@@ -182,6 +183,7 @@ REAL(KIND=JPRB) ::    ZHOOK_HANDLE
 !                 --------------------
 
 IF (LHOOK) CALL DR_HOOK('VDFHGHTN',0,ZHOOK_HANDLE)
+
 ZENTSTPC1   = 0.8_JPRB     ! prefactor of the entrainment function
 ZENTSTPC2   = 2.E-4_JPRB*RPLRG   ! constant entrainment function
 ZDETRC      = 0.0003_JPRB*RPLRG  ! detrainment (1/z)
@@ -196,12 +198,13 @@ ZEISTHRESH  = 7.0_JPRB     ! threshold stability (Wood & Bretherton) [K]
 ZBIRTHRESH  = 0.1_JPRB     ! threshold BIR (TKE decoupling criteria) [1]
 ZTVLIM      = 0.1_JPRB     ! cloud fraction limit in Tv,env calculation
 
-CALL SURF_INQ(PREPUST=ZREPUST)
+CALL SURF_INQ(YREPHY%YSURF,PREPUST=ZREPUST)
 
 ! optimization
 ZRG         = 1.0_JPRB/RG
 ZRTVLIM     = 1.0_JPRB/ZTVLIM
 
+!DIR$ LOOP_INFO EST_TRIPS(16)
 DO JL=KIDIA,KFDIA
   PZCLDBASE(JL)  = -100._JPRB  ! default value: no PBL cloud
   PWUAVG(JL)     = 0.0_JPRB
@@ -211,6 +214,7 @@ DO JL=KIDIA,KFDIA
   LLCLOUD(JL)    = .FALSE.
 ENDDO
 DO JK=0,KLEV
+!DIR$ LOOP_INFO EST_TRIPS(16)
   DO JL=KIDIA,KFDIA
     PSLGUH(JL,JK)= 0.0_JPRB
     PQTUH(JL,JK) = 0.0_JPRB
@@ -233,6 +237,7 @@ ENDDO
 !*         2.1  full level cpm, slg, qt and Tv
 
   DO JK=1,KLEV
+!DIR$ LOOP_INFO EST_TRIPS(16)
     DO JL=KIDIA,KFDIA
       ZCPM          = RCPD * ( 1.0_JPRB + RVTMP2 * PQM1(JL,JK) )
       ZSLGM1(JL,JK) = ZCPM * PTM1(JL,JK) + PGEOM1(JL,JK) &
@@ -258,6 +263,7 @@ ENDDO
 !*              better:     interpolate conserved variables and derive rest!!!
 
   JK=KLEV-1
+!DIR$ LOOP_INFO EST_TRIPS(16)
   DO JL=KIDIA,KFDIA
     ZQTENH(JL,JK) = ( ZQTM1(JL,JK+1) *(PGEOH(JL,JK-1)-PGEOH(JL,JK  )) &
                 & +   ZQTM1(JL,JK)   *(PGEOH(JL,JK  )-PGEOH(JL,JK+1)) &
@@ -279,6 +285,7 @@ ENDDO
 !*         3.     CALCULATE EXCESS VALUES AT LOWEST HALF MODEL LEVEL
 !                 --------------------------------------------------
 
+!DIR$ LOOP_INFO EST_TRIPS(16)
   DO JL=KIDIA,KFDIA
  
 
@@ -342,6 +349,9 @@ ENDDO
 
   DO JK=KLEV-2,1,-1
     IS=0
+! Disable vectorization with Intel compiler as it may conflict with fp speculation,
+! leading to non-reproducible results.
+!DEC$ NOVECTOR
     DO JL=KIDIA,KFDIA
       IF (.NOT. LLDONE(JL)) THEN
         IS            = IS+1
@@ -357,7 +367,7 @@ ENDDO
 
 !*         4.2  ascent of slg and qt (exact)
  
-        ZMIX(JL,JK+1) = exp( - ZDZ * ZEPS(JL,JK+1) )
+        ZMIX(JL,JK+1) = EXP( - ZDZ * ZEPS(JL,JK+1) )
         PQTUH(JL,JK)  = ( PQTUH (JL,JK+1) - ZQTM1 (JL,JK+1) ) * ZMIX(JL,JK+1) &
                     & + ZQTM1 (JL,JK+1)
         PSLGUH(JL,JK) = ( PSLGUH(JL,JK+1) - ZSLGM1(JL,JK+1) ) * ZMIX(JL,JK+1) &
@@ -397,6 +407,7 @@ ENDDO
      & ( KIDIA,    KFDIA,    KLON,     KLEV,    JK,&
      &   ZPH,      ZTTEMP,   ZQTEMP,   LLDOIT,  4)  
 
+!DIR$ LOOP_INFO EST_TRIPS(16)
     DO JL=KIDIA,KFDIA
       IF ( LLDOIT(JL) ) THEN
         IF ( ZQTEMP(JL,JK) < PQTUH(JL,JK) ) THEN !allow evaporation up to qt
@@ -416,6 +427,7 @@ ENDDO
 
 !*         4.4  ESTIMATION OF PARCEL CLOUD BASE (INTERPOLATED)
 
+!DIR$ LOOP_INFO EST_TRIPS(16)
     DO JL=KIDIA,KFDIA
       IF ( ZQCUH(JL,JK) > 0.0_JPRB  .AND.  .NOT. LLCLOUD(JL) ) THEN
         LLCLOUD(JL)   = .TRUE.
@@ -500,6 +512,7 @@ ENDDO
 !*         5.     PBL TYPE (0, 1, 2)
 !                 ------------------
 
+!DIR$ LOOP_INFO EST_TRIPS(16)
   DO JL=KIDIA,KFDIA
     IF ( PZCLDBASE(JL) > PZINV(JL) .OR. ICLDBASE(JL) == 0 ) THEN
       PZCLDBASE(JL) = -100._JPRB          !default value (no cloud)
@@ -525,6 +538,7 @@ ENDDO
 !               (ignore u* term following Anton's suggestion
 !               - consistency with similarity theory close to the surface)
 
+!DIR$ LOOP_INFO EST_TRIPS(16)
   DO JL=KIDIA,KFDIA
     PMFLX(JL,:)        = 0.0_JPRB
     IF ( PZINV(JL) > 0.0_JPRB ) THEN
@@ -542,6 +556,7 @@ ENDDO
 !               forward and exact is OK, implicit is instable for eps*dz>1)
 
   DO JK=KLEV-2,1,-1
+!DIR$ LOOP_INFO EST_TRIPS(16)
     DO JL=KIDIA,KFDIA
       IF ( PZINV(JL) > 0.0_JPRB ) THEN
         IF ( PGEOH(JL,JK-1)*ZRG < PZINV(JL) ) THEN !exclude entrainment layer
@@ -557,8 +572,11 @@ ENDDO
 !*         6.3  limit mass flux covering 50% area (M<rho*w,up*0.5)
 !               (detrainment is initiated if strong w,up slowdown)
 
+          !FV This place indicates an instability in the single precision runs
+          ZTM1 = MAX(PTM1(JL,JK),150._JPRB)  ! simply don't allow any temperature bellow 150K
           PMFLX(JL,JK) = MIN( PMFLX(JL,JK), ZWUH(JL,JK) * 0.5_JPRB &
-                           & *PAPHM1(JL,JK)/RD/PTM1(JL,JK) )         !rho
+                           & *PAPHM1(JL,JK)/RD/ZTM1 )         !rho
+                          !& *PAPHM1(JL,JK)/RD/PTM1(JL,JK) )         !rho
         ENDIF
       ENDIF
     ENDDO
@@ -569,10 +587,12 @@ ENDDO
 !               (reduce M profile uniformly by maximum excess)
 
   ZCONS10 = 1.0_JPRB/(RG*PTMST)
+!DIR$ LOOP_INFO EST_TRIPS(16)
   DO JL=KIDIA,KFDIA
     ZMFS(JL) = 1.0_JPRB  ! mass flux scaling value (reduction)
   ENDDO
   DO JK=1,KLEV-1
+!DIR$ LOOP_INFO EST_TRIPS(16)
     DO JL=KIDIA,KFDIA
       IF ( PGEOH(JL,JK-1)*ZRG < PZINV(JL) ) THEN
         ZMFMAX = (PAPM1(JL,JK+1)-PAPM1(JL,JK)) * ZCONS10
@@ -585,6 +605,7 @@ ENDDO
     ENDDO
   ENDDO
   DO JK=1,KLEV
+!DIR$ LOOP_INFO EST_TRIPS(16)
     DO JL=KIDIA,KFDIA
       IF ( PGEOH(JL,JK-1)*ZRG < PZINV(JL) ) THEN
         PMFLX(JL,JK) = PMFLX(JL,JK)*ZMFS(JL)
@@ -595,9 +616,10 @@ ENDDO
 !*         6.5  scaling (see vdfexcu)
 
   DO JK=1,KLEV-1
+!DIR$ LOOP_INFO EST_TRIPS(16)
     DO JL=KIDIA,KFDIA
       ZMGEOM(JL)   = PGEOM1(JL,JK)-PGEOM1(JL,JK+1)      
-      ZCFNC1       = RVDIFTS * PTMST * RG**2 * PAPHM1(JL,JK) &
+      ZCFNC1       = RG * PAPHM1(JL,JK) &
                  & /( ZMGEOM(JL) * RD * 0.5_JPRB &
                  & *( PTM1(JL,JK  )*(1.0_JPRB+RETV*PQM1(JL,JK  )) &
                  & +  PTM1(JL,JK+1)*(1.0_JPRB+RETV*PQM1(JL,JK+1))))  
@@ -618,22 +640,26 @@ ENDDO
 
 !          find index I700 of pressure closest to 700hPa
 
+!DIR$ LOOP_INFO EST_TRIPS(16)
   DO JL=KIDIA,KFDIA
     I700(JL) = 0
     I850(JL) = 0
   ENDDO
   DO JK=1,KLEV
+!DIR$ LOOP_INFO EST_TRIPS(16)
     DO JL=KIDIA,KFDIA
       IF ( I700(JL) == 0  .AND.  PAPM1(JL,JK) > 70000.0_JPRB ) THEN
         I700(JL) = JK
       ENDIF
     ENDDO
+!DIR$ LOOP_INFO EST_TRIPS(16)
     DO JL=KIDIA,KFDIA
       IF ( I850(JL) == 0  .AND.  PAPM1(JL,JK) > 85000.0_JPRB ) THEN
         I850(JL) = JK
       ENDIF
     ENDDO
   ENDDO
+!DIR$ LOOP_INFO EST_TRIPS(16)
   DO JL=KIDIA,KFDIA
     IF ( I700(JL) > 1  .AND. &
        & ABS(PAPM1(JL,I700(JL)-1)-70000.0_JPRB) <  &
@@ -646,8 +672,8 @@ ENDDO
       I850(JL) = I850(JL)-1
     ENDIF
     IF ( I700(JL) > 0 ) THEN
-      ZSTABILITY(JL) = PTM1(JL,I700(JL)) * ( 1.0e5_JPRB/PAPM1(JL,I700(JL)) ) ** (RD/RCPD) &
-                   & - PTM1(JL,KLEV)     * ( 1.0e5_JPRB/PAPM1(JL,KLEV) )     ** (RD/RCPD)  
+      ZSTABILITY(JL) = PTM1(JL,I700(JL)) * ( 1.0E5_JPRB/PAPM1(JL,I700(JL)) ) ** (RD/RCPD) &
+                   & - PTM1(JL,KLEV)     * ( 1.0E5_JPRB/PAPM1(JL,KLEV) )     ** (RD/RCPD)  
     ELSE
       ZSTABILITY(JL) = 0.0_JPRB
     ENDIF
@@ -658,6 +684,7 @@ ENDDO
 
 !          find index I700 of pressure closest to 700hPa
 
+!DIR$ LOOP_INFO EST_TRIPS(16)
   DO JL=KIDIA,KFDIA
     IF ( I700(JL) > 0  .AND.  I850(JL) > 0  .AND.  KPBLTYPE(JL) == 2 ) THEN
       ZT850      = ( PTM1(JL,KLEV) + PTM1(JL,I700(JL)) ) / 2 
@@ -676,6 +703,7 @@ ENDDO
   ENDDO
 
 
+!DIR$ LOOP_INFO EST_TRIPS(16)
   DO JL=KIDIA,KFDIA
 
 !*         7.3  decoupling criteria (options)
@@ -719,11 +747,13 @@ ENDDO
 !*         8.     MEAN PARCEL W (USED IN CLOUD VARIANCE DISSIPATION)
 !                 --------------------------------------------------
 
+!DIR$ LOOP_INFO EST_TRIPS(16)
   DO JL=KIDIA,KFDIA
     ZTOTW2(JL) = 0.0_JPRB
     ZTOTP(JL)  = 0.0_JPRB
   ENDDO
   DO JK=1,KLEV-1
+!DIR$ LOOP_INFO EST_TRIPS(16)
     DO JL=KIDIA,KFDIA
       IF ( JK >= KHPBL(JL) ) THEN   ! only up to PBL top (to cloud base if decoupled)
         ZTOTW2(JL) = ZTOTW2(JL) + ( PAPM1(JL,JK+1) - PAPM1(JL,JK) ) * MAX(ZWU2H(JL,JK),0.0_JPRB)
@@ -731,6 +761,7 @@ ENDDO
       ENDIF
     ENDDO
   ENDDO
+!DIR$ LOOP_INFO EST_TRIPS(16)
   DO JL=KIDIA,KFDIA
     IF (ZTOTP(JL) > 0.0_JPRB) THEN  ! protect against single layer PBL
       PWUAVG(JL) = SQRT ( ZTOTW2(JL) / ZTOTP(JL)  )
@@ -746,6 +777,7 @@ ENDDO
 !                 --------
 
   DO JK=0,KLEV
+!DIR$ LOOP_INFO EST_TRIPS(16)
     DO JL=KIDIA,KFDIA
       IF ( JK <= KHPBL(JL) ) THEN  ! entrainment layer: M=0 (K does entrainment)
         PMFLX(JL,JK)  = 0.0_JPRB   ! important for shallow convection criteria

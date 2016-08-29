@@ -19,9 +19,24 @@ SAVE
 !    CNMEXP     : Name of the experiment
 !    LSLAG      : .T. if semi-Lagrangian advection; .F. otherwise
 !    CUSTOP     : Forecast range
-!    TSTEP      : Time step in second
+!    UTSTEP     : Time step in second
 !    NSUPERSEDE : =1 date and geometry are read in intial file,
 !                 =0 date and geoemtry are read in namelists
+!    NFPSERVER  : configuration of post-processing server.
+!             = 0 : disabled unless configured by an external script
+!                   (filename CSCRIPT_PPSERVER, defined in namelist NAMCT0)
+!                   In this case the external script should handle the input,
+!                   output, climatology and events files rotation.
+!             = 1 : automatic configuration :
+!                   input files and output files have the same suffix ("time
+!                   stamp") but different prefix.
+!                   The list of files is determined by the time stamps
+!                   controlled by the model variables LINC, NTIMEFMT for the
+!                   format ; and NFRPOS, NPOSTS for the number and values of
+!                   iterations.
+!                   The initial file (...INIT) is excluded.
+!             =-1 : same as NFPSERVER=1, but the initial file (...INIT) is included.
+!
 
 LOGICAL:: LELAM=.FALSE.
 INTEGER(KIND=JPIM) :: NCONF=-1
@@ -29,23 +44,28 @@ LOGICAL:: LECMWF=.TRUE.
 CHARACTER (LEN = 4):: CNMEXP='-9'
 LOGICAL:: LSLAG=.TRUE.
 CHARACTER (LEN = 8)  :: CUSTOP='-9'
-REAL(KIND=JPRB) :: TSTEP=-9._JPRB
+REAL(KIND=JPRB) :: UTSTEP=-9._JPRB
 INTEGER(KIND=JPIM) :: NSUPERSEDE
+INTEGER (KIND=JPIM) :: NFPSERVER=0
 
 !    * Complement to NAMARG variables:
 
-!    NSTOP      : Number of time step (can be given in hours)
+!    NUSTOP     : Number of time step (can be given in hours)
 !    NECMWF     : Linked with LECMWF
 !    NSLAG      : Linked with LSLAG
 
-INTEGER(KIND=JPIM) :: NSTOP=-9
+INTEGER(KIND=JPIM) :: NUSTOP=-9
 INTEGER(KIND=JPIM) :: NECMWF=-1
 INTEGER(KIND=JPIM) :: NSLAG=-1
 
+!    * Input file structure (0=FA ; 1=GRIB)
+
+INTEGER(KIND=JPIM) :: NGRIBFILE
+
 !    * Date:
 
-!    NUDATE     : Time
-!    NUSSSS     : ????
+!    NUDATE     : Initial date in the form AAAAMMDD
+!    NUSSSS     : Initial time in seconds (e.g. for 12h, 43200)
 
 INTEGER(KIND=JPIM) :: NUDATE
 INTEGER(KIND=JPIM) :: NUSSSS

@@ -1,5 +1,5 @@
 
-SUBROUTINE BLACKHAT(KTSLOT,KSET)
+SUBROUTINE BLACKHAT(YDSTA,KTSLOT,KSET)
 
 !**** SUBROUTINE BLACKHAT - CONTROLS BLACKLISTING
 
@@ -43,8 +43,10 @@ SUBROUTINE BLACKHAT(KTSLOT,KSET)
 !     22/09/11  Antje Inness: Add new codetype for in-situ atm. compostion data
 !     12-Jan-2012 A. Geer  : New obstype for all-sky 
 !     25-May-2012 P. Poli  : Clean-up all non-CONV data from view no.1
+!     19-Jul-2013 A. Geer  : Tidied SQLs to make this code slightly less dangerous
 !     ------------------------------------------------------------------
 
+USE YOMSTA   , ONLY : TSTA
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIMO  , ONLY : NMXSET
@@ -56,10 +58,11 @@ USE OML_MOD, ONLY : OML_MY_THREAD
 
 IMPLICIT NONE
 
+TYPE(TSTA) , INTENT(INOUT) :: YDSTA
 INTEGER(KIND=JPIM), INTENT(IN)   :: KTSLOT
 INTEGER(KIND=JPIM), INTENT(IN)   :: KSET
-INTEGER(KIND=JPIM), parameter    :: IBLACK_VIEWS=10
-logical :: LL_USE_BLACK_VIEWS(IBLACK_VIEWS)
+INTEGER(KIND=JPIM), PARAMETER    :: IBLACK_VIEWS=10
+LOGICAL :: LL_USE_BLACK_VIEWS(IBLACK_VIEWS)
 INTEGER(KIND=JPIM) :: IRET, INFO(1), IOBSTYPE,ICDTYP_TOVS,JVIEW,ISATGRP
 INTEGER(KIND=JPIM) :: IREPCOUNT, ITID, ISENSOR
 REAL(KIND=JPRB) :: ZINFO(1)
@@ -82,7 +85,7 @@ ITID = OML_MY_THREAD()
 !WRITE(NULOUT,'('' *** BLACKHAT (BLACKLIST)     SET:'',I10)') KSET
 
 IF (KSET < 1 .OR. KSET > NMXSET) THEN
-  WRITE(NULERR,'(1X,A,I10,A,I10)') &
+  WRITE(NULERR,'(1X,A,I10,A,I10)')&
       & '***ERROR IN BLACKHAT:  INVALID KSET =',KSET,&
       & '. MUST BE BETWEEN 1 AND NMXSET =',NMXSET
   CALL ABORTDB('BLACKHAT','INVALID KSET. MUST BE BETWEEN 1 AND NMXSET',KSET)
@@ -103,8 +106,8 @@ IRET = 0
 IOBSTYPE = MOD(OBSET(ITID)%MTYPOB(KSET),100)
 IF(IOBSTYPE == NSATEM .OR. IOBSTYPE == NALLSKY) THEN
   ISATGRP = MOD(OBSET(ITID)%MTYPOB(KSET)/100,100)
-  ICDTYP_TOVS = SATGRP_TABLE(ISATGRP)%codetype
-  ISENSOR = SATGRP_TABLE(ISATGRP)%sensor
+  ICDTYP_TOVS = SATGRP_TABLE(ISATGRP)%CODETYPE
+  ISENSOR = SATGRP_TABLE(ISATGRP)%SENSOR
 ELSE
   ICDTYP_TOVS=-1
   ISENSOR = -1
@@ -117,36 +120,36 @@ ENDIF
 !                 ---------------------------------------
 
 !           2.1   There are N ODB-views defined for BLACK, LOOP
-!                 But only *one* of the views per KSET is *really* needed
-!                 So lets start using LL_USE_BLACK_VIEWS(:) more effectively!
 !                 For reference, see ODB-sqls in files "odb/ddl.ECMA/black_*.sql"
 !                 and -- of course -- the monster routine "odb/cma2odb/ctxinitdb.F90"
 !                 (SS/15-Dec-2004)
 
-LL_USE_BLACK_VIEWS(1) = (IOBSTYPE == NSYNOP .OR. &
-                       & IOBSTYPE == NAIREP .OR. &
-                       & IOBSTYPE == NDRIBU .OR. &
-                       & IOBSTYPE == NTEMP  .OR. &
-                       & IOBSTYPE == NPILOT .OR. &
-                       & IOBSTYPE == NPAOB)
+LL_USE_BLACK_VIEWS(:) = .FALSE.
 
-LL_USE_BLACK_VIEWS(2) = (IOBSTYPE == NSATOB)
-LL_USE_BLACK_VIEWS(3) = (IOBSTYPE == NSCATT)
-LL_USE_BLACK_VIEWS(4) = (IOBSTYPE == NSATEM .AND. ICDTYP_TOVS == NGTHRB)
-LL_USE_BLACK_VIEWS(5) = .FALSE. ! rtovs has been shut down for good
-LL_USE_BLACK_VIEWS(6) = ((IOBSTYPE == NSATEM .OR. IOBSTYPE == NALLSKY) &
-                      & .AND. (ICDTYP_TOVS == NSSMI .OR. ICDTYP_TOVS == NTCWC) )
-LL_USE_BLACK_VIEWS(7) = (IOBSTYPE == NSATEM .AND. ICDTYP_TOVS == NSTRESAT)
-LL_USE_BLACK_VIEWS(8) = (IOBSTYPE == NLIMB) 
-LL_USE_BLACK_VIEWS(9) = (IOBSTYPE == NRADAR)
-LL_USE_BLACK_VIEWS(10) = ((IOBSTYPE == NSATEM .AND. &
-                       & (ICDTYP_TOVS == NSTMCD .OR. ICDTYP_TOVS == NSTOVS)) .OR. &
-                       & (IOBSTYPE == NSATEM .AND. ICDTYP_TOVS == NTCWC)  .OR.&
-                       & IOBSTYPE == NRALT  .OR. &
-                       & IOBSTYPE == NGBRAD .OR. &
-                       & IOBSTYPE == NRAINGG .OR. &
-                       & IOBSTYPE == NISAC  .OR. &
-                       & IOBSTYPE == NLIDAR)
+IF (IOBSTYPE == NSYNOP .OR.&
+ &  IOBSTYPE == NAIREP .OR.&
+ &  IOBSTYPE == NDRIBU .OR.&
+ &  IOBSTYPE == NTEMP  .OR.&
+ &  IOBSTYPE == NPILOT .OR.&
+ &  IOBSTYPE == NPAOB) THEN
+  LL_USE_BLACK_VIEWS(1) = .TRUE.
+ELSEIF (IOBSTYPE == NSATOB) THEN
+  LL_USE_BLACK_VIEWS(2) = .TRUE.
+ELSEIF (IOBSTYPE == NSCATT) THEN
+  LL_USE_BLACK_VIEWS(3) = .TRUE.
+ELSEIF ((IOBSTYPE == NSATEM  .AND. ICDTYP_TOVS == NGTHRB) .OR.&
+ &      (IOBSTYPE == NALLSKY .AND. ICDTYP_TOVS == NSSMI)) THEN
+  LL_USE_BLACK_VIEWS(4) = .TRUE.
+ELSEIF (IOBSTYPE == NSATEM .AND. ICDTYP_TOVS == NSTRESAT) THEN
+  LL_USE_BLACK_VIEWS(7) = .TRUE.
+ELSEIF (IOBSTYPE == NLIMB) THEN
+  LL_USE_BLACK_VIEWS(8) = .TRUE.
+ELSEIF (IOBSTYPE == NRADAR) THEN
+  LL_USE_BLACK_VIEWS(9) = .TRUE.
+ELSE
+  ! Default for all other types of data
+  LL_USE_BLACK_VIEWS(10) = .TRUE.
+ENDIF
 
 IREPCOUNT=0
 
@@ -154,7 +157,7 @@ IREPCOUNT=0
 !  & ', SENSOR=',ISENSOR, ' LL_USE_BLACK_VIEWS(1:10) = ', LL_USE_BLACK_VIEWS(:)
 
 DO JVIEW=1,IBLACK_VIEWS
-  IF (.not.LL_USE_BLACK_VIEWS(JVIEW)) CYCLE
+  IF (.NOT.LL_USE_BLACK_VIEWS(JVIEW)) CYCLE
 
 !           2.1.1 INITIALIZE DB (LOCAL; CONVENTIONAL REPs)
 
@@ -166,7 +169,7 @@ DO JVIEW=1,IBLACK_VIEWS
 
 !           2.1.2 BLACKLISTING
 
-    CALL BLACK(KSET,IRET)
+    CALL BLACK(YDSTA,KSET,IRET)
 
   ENDIF
 

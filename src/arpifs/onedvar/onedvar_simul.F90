@@ -1,18 +1,18 @@
-subroutine onedvar_simul &
- & (ksat, k1d_x, k1d_y, k1d_z, k_max, knumb, kstglo, &
- &  pxn                , &
- &  p1d_x_fg           , &
- &  p1d_x_xt           , &
- &  p1d_b_evec         , &
- &  p1d_b_eval         , &
- &  p1d_x_sigb         , &
- &  p1d_y              , &     
- &  p1d_r_inv          , &
- &  k_iter             , &
- &  pxj_o              , &
- &  pxj_b              , &
- &  pdj                , &
- &  kfail)
+SUBROUTINE ONEDVAR_SIMUL&
+ & (YDVAB,YDDIMV,KSAT, K1D_X, K1D_Y, K1D_Z, K_MAX, KNUMB, KSTGLO,&
+ & PXN                ,&
+ & P1D_X_FG           ,&
+ & P1D_X_XT           ,&
+ & P1D_B_EVEC         ,&
+ & P1D_B_EVAL         ,&
+ & P1D_X_SIGB         ,&
+ & P1D_Y              ,&
+ & P1D_R_INV          ,&
+ & K_ITER             ,&
+ & PXJ_O              ,&
+ & PXJ_B              ,&
+ & PDJ                ,&
+ &  KFAIL)
     
 !**** Interface between M1QN3 minimizer and observation operator for 
 !     1D-Var in clouds/precipitation for SSM/I radiances 
@@ -38,167 +38,171 @@ subroutine onedvar_simul &
 !**** MODULES      
 
 !* KIND     
-use parkind1,   only: jpim, jprb
-use yomhook,    only: lhook, dr_hook
-use yomdimv,    only: nflevg
-use paronedvar, only: rt_min, rt_max, rq_min, rq_max
-use yomonedvar, only: ifail_minim_inc, ifail_minim_wind, ifail_minim_t, &
- & ifail_minim_q
+USE YOMVERT  , ONLY : TVAB, TVETA, TVFE
+USE YOMDIMV  , ONLY : TDIMV
+USE PARKIND1,   ONLY: JPIM, JPRB
+USE YOMHOOK,    ONLY: LHOOK, DR_HOOK
+USE PARONEDVAR, ONLY: RT_MIN, RT_MAX, RQ_MIN, RQ_MAX
+USE YOMONEDVAR, ONLY: IFAIL_MINIM_INC, IFAIL_MINIM_WIND, IFAIL_MINIM_T,&
+ & IFAIL_MINIM_Q
 
-implicit none
+IMPLICIT NONE
     
 !**** VARIABLES
 !* IN/OUTPUT
-integer (kind=jpim), intent (   in)                          :: ksat, k1d_x, k1d_y, k1d_z, k_max, k_iter
-integer (kind=jpim), intent (   in)                          :: knumb, kstglo
-real    (kind=jprb), intent (   in), dimension (k1d_x,k1d_x) :: p1d_b_evec
-real    (kind=jprb), intent (   in), dimension (k1d_x)       :: pxn, p1d_x_fg, p1d_b_eval, p1d_x_sigb
-real    (kind=jprb), intent (inout), dimension (k1d_z)       :: p1d_x_xt
-real    (kind=jprb), intent (   in), dimension (k1d_y)       :: p1d_y   
-real    (kind=jprb), intent (   in), dimension (k1d_y,k1d_y) :: p1d_r_inv  
-real    (kind=jprb), intent (inout), dimension (0:k_max)     :: pxj_o, pxj_b
-real    (kind=jprb), intent (  out), dimension (k1d_x)       :: pdj
-integer (kind=jpim), intent (inout)                          :: kfail
+TYPE(TVAB) , INTENT(INOUT) :: YDVAB
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
+INTEGER (KIND=JPIM), INTENT (   IN)                          :: KSAT, K1D_X, K1D_Y, K1D_Z, K_MAX, K_ITER
+INTEGER (KIND=JPIM), INTENT (   IN)                          :: KNUMB, KSTGLO
+REAL    (KIND=JPRB), INTENT (   IN), DIMENSION (K1D_X,K1D_X) :: P1D_B_EVEC
+REAL    (KIND=JPRB), INTENT (   IN), DIMENSION (K1D_X)       :: PXN, P1D_X_FG, P1D_B_EVAL, P1D_X_SIGB
+REAL    (KIND=JPRB), INTENT (INOUT), DIMENSION (K1D_Z)       :: P1D_X_XT
+REAL    (KIND=JPRB), INTENT (   IN), DIMENSION (K1D_Y)       :: P1D_Y   
+REAL    (KIND=JPRB), INTENT (   IN), DIMENSION (K1D_Y,K1D_Y) :: P1D_R_INV  
+REAL    (KIND=JPRB), INTENT (INOUT), DIMENSION (0:K_MAX)     :: PXJ_O, PXJ_B
+REAL    (KIND=JPRB), INTENT (  OUT), DIMENSION (K1D_X)       :: PDJ
+INTEGER (KIND=JPIM), INTENT (INOUT)                          :: KFAIL
 
 !* OTHER
-real    (kind=jprb), dimension (knumb,k1d_x) ::z1d_x, z1d_dj_ox
-real    (kind=jprb), dimension (knumb,k1d_z) ::z1d_x_xt
-real    (kind=jprb), dimension (knumb,k1d_y) ::z1d_y, z1d_dj_o
+REAL    (KIND=JPRB), DIMENSION (KNUMB,K1D_X) ::Z1D_X, Z1D_DJ_OX
+REAL    (KIND=JPRB), DIMENSION (KNUMB,K1D_Z) ::Z1D_X_XT
+REAL    (KIND=JPRB), DIMENSION (KNUMB,K1D_Y) ::Z1D_Y, Z1D_DJ_O
 
-real    (kind=jprb), dimension (k1d_x)   :: zx, zdx, zdj_ox, zdj_oxn, zdj_b, zdj_x
-real    (kind=jprb), dimension (k1d_y)   :: zy, zdj_o
-real    (kind=jprb), dimension (0:k_max) :: zdj_n
-integer (kind=jpim)                      :: ix, jx, inumb
-real    (kind=jprb) :: zhook_handle
+REAL    (KIND=JPRB), DIMENSION (K1D_X)   :: ZX, ZDX, ZDJ_OX, ZDJ_OXN, ZDJ_B, ZDJ_X
+REAL    (KIND=JPRB), DIMENSION (K1D_Y)   :: ZY, ZDJ_O
+REAL    (KIND=JPRB), DIMENSION (0:K_MAX) :: ZDJ_N
+INTEGER (KIND=JPIM)                      :: IX, JX, INUMB
+REAL    (KIND=JPRB) :: ZHOOK_HANDLE
 
-character(len=1) :: cld_conf
+CHARACTER(LEN=1) :: CLD_CONF
                      
 !* INTERFACES
 #include "onedvar_obsop.intfb.h"
 #include "onedvar_obsop_gr.intfb.h"
 #include "abor1.intfb.h"
 
-if (lhook) call dr_hook('ONEDVAR_SIMUL',0,zhook_handle)
-
-if (k_iter > k_max) call abor1 ('ONEDVAR_SIMUL: Too many iterations')
+IF (LHOOK) CALL DR_HOOK('ONEDVAR_SIMUL',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG)
+IF (K_ITER > K_MAX) CALL ABOR1 ('ONEDVAR_SIMUL: Too many iterations')
 
 !* Initialize
-z1d_x     (:,:) = 0.0_JPRB
-z1d_y     (:,:) = 0.0_JPRB
-z1d_x_xt  (:,:) = 0.0_JPRB
-z1d_dj_o  (:,:) = 0.0_JPRB
-z1d_dj_ox (:,:) = 0.0_JPRB
+Z1D_X     (:,:) = 0.0_JPRB
+Z1D_Y     (:,:) = 0.0_JPRB
+Z1D_X_XT  (:,:) = 0.0_JPRB
+Z1D_DJ_O  (:,:) = 0.0_JPRB
+Z1D_DJ_OX (:,:) = 0.0_JPRB
 
-zx      (:) = 0.0_JPRB
-zdx     (:) = 0.0_JPRB
-zy      (:) = 0.0_JPRB
-zdj_o   (:) = 0.0_JPRB
-zdj_o   (:) = 0.0_JPRB
-zdj_ox  (:) = 0.0_JPRB
-zdj_oxn (:) = 0.0_JPRB
-zdj_b   (:) = 0.0_JPRB
-pdj     (:) = 0.0_JPRB
-zdj_x   (:) = 0.0_JPRB
+ZX      (:) = 0.0_JPRB
+ZDX     (:) = 0.0_JPRB
+ZY      (:) = 0.0_JPRB
+ZDJ_O   (:) = 0.0_JPRB
+ZDJ_O   (:) = 0.0_JPRB
+ZDJ_OX  (:) = 0.0_JPRB
+ZDJ_OXN (:) = 0.0_JPRB
+ZDJ_B   (:) = 0.0_JPRB
+PDJ     (:) = 0.0_JPRB
+ZDJ_X   (:) = 0.0_JPRB
     
-zdj_n (k_iter) = 0.0_JPRB
-pxj_o (k_iter) = 0.0_JPRB
-pxj_b (k_iter) = 0.0_JPRB
+ZDJ_N (K_ITER) = 0.0_JPRB
+PXJ_O (K_ITER) = 0.0_JPRB
+PXJ_B (K_ITER) = 0.0_JPRB
     
-cld_conf = 'G'
-inumb    = knumb
+CLD_CONF = 'G'
+INUMB    = KNUMB
 
 !* xn -> x 
-do ix = 1, k1d_x
-   do jx = 1, k1d_x
-      zdx (ix) = zdx (ix) + p1d_b_evec (ix,jx) * pxn (jx) * sqrt (p1d_b_eval(jx))
-   enddo
-enddo
+DO IX = 1, K1D_X
+   DO JX = 1, K1D_X
+      ZDX (IX) = ZDX (IX) + P1D_B_EVEC (IX,JX) * PXN (JX) * SQRT (P1D_B_EVAL(JX))
+   ENDDO
+ENDDO
 
-zx (:) = p1d_x_fg (:) + zdx (:) 
+ZX (:) = P1D_X_FG (:) + ZDX (:) 
 
 ! Check increments etc.
-do ix = 1, k1d_x
+DO IX = 1, K1D_X
 
-   if (abs (zdx (ix)) > p1d_x_sigb (ix) * 10.0_JPRB) then
+   IF (ABS (ZDX (IX)) > P1D_X_SIGB (IX) * 10.0_JPRB) THEN
       ! Too large increments (larger than 10*sigma_b): failure
-      kfail = ibset(kfail, ifail_minim_inc)
-   endif
+      KFAIL = IBSET(KFAIL, IFAIL_MINIM_INC)
+   ENDIF
 
-   if (ix > nflevg*2 .and. ix <= (nflevg*2+2) .and. (abs (zdx (ix)) > p1d_x_sigb (ix) * 3.0_JPRB)) then
+   IF (IX > NFLEVG*2 .AND. IX <= (NFLEVG*2+2) .AND. (ABS (ZDX (IX)) > P1D_X_SIGB (IX) * 3.0_JPRB)) THEN
       ! Excessive 10m wind increments (3*sigma_b threshold): failure
-      kfail = ibset(kfail, ifail_minim_wind)
-   endif 
+      KFAIL = IBSET(KFAIL, IFAIL_MINIM_WIND)
+   ENDIF 
      
-   if (ix <= nflevg .and. (zx (ix) < rt_min .or. zx (ix) > rt_max)) then
+   IF (IX <= NFLEVG .AND. (ZX (IX) < RT_MIN .OR. ZX (IX) > RT_MAX)) THEN
       ! Unrealistic temperatures: failure
-      kfail = ibset(kfail, ifail_minim_t)
-   endif
+      KFAIL = IBSET(KFAIL, IFAIL_MINIM_T)
+   ENDIF
 
    ! Examine q part of vector   
-   if (ix >  nflevg .and. ix <= nflevg*2 ) then
+   IF (IX >  NFLEVG .AND. IX <= NFLEVG*2 ) THEN
    
-      if  (zx (ix) > rq_max) then
+      IF  (ZX (IX) > RQ_MAX) THEN
          ! Unrealistically high humidities: failure
-         kfail = ibset(kfail, ifail_minim_q)
-      endif    
+         KFAIL = IBSET(KFAIL, IFAIL_MINIM_Q)
+      ENDIF    
               
-      if  (zx (ix) < rq_min) then
+      IF  (ZX (IX) < RQ_MIN) THEN
          ! Excessively small or negative humidities: reset to small positive number
-         zx (ix) = rq_min
-      endif
+         ZX (IX) = RQ_MIN
+      ENDIF
       
-   endif
-enddo
+   ENDIF
+ENDDO
 
-if (kfail /= 0) then
-   if (lhook) call dr_hook ('ONEDVAR_SIMUL',1,zhook_handle)
-   return
-endif  
+IF (KFAIL /= 0) THEN
+   IF (LHOOK) CALL DR_HOOK ('ONEDVAR_SIMUL',1,ZHOOK_HANDLE)
+   RETURN
+ENDIF  
 
 !* new y(x), trajectory
-z1d_x_xt (inumb,:) = p1d_x_xt (:)
-z1d_x    (inumb,:) = zx (:)
+Z1D_X_XT (INUMB,:) = P1D_X_XT (:)
+Z1D_X    (INUMB,:) = ZX (:)
 
-call onedvar_obsop (ksat, knumb, k1d_x, k1d_y, k1d_z, z1d_x, z1d_x_xt, z1d_y)
+CALL ONEDVAR_OBSOP(YDVAB,YDDIMV,KSAT, KNUMB, K1D_X, K1D_Y, K1D_Z, Z1D_X, Z1D_X_XT, Z1D_Y)
 
-zy (:) = z1d_y (inumb,:)
+ZY (:) = Z1D_Y (INUMB,:)
 
 !* J_o
-zdj_o (:) = matmul (p1d_r_inv (:,:), zy (:) - p1d_y (:)) 
+ZDJ_O (:) = MATMUL (P1D_R_INV (:,:), ZY (:) - P1D_Y (:)) 
 
     
-pxj_o (k_iter) = 0.5_JPRB * dot_product (zdj_o (:), zy (:) - p1d_y (:)) 
+PXJ_O (K_ITER) = 0.5_JPRB * DOT_PRODUCT (ZDJ_O (:), ZY (:) - P1D_Y (:)) 
     
 !* J_b
-zdj_b (:) = pxn (:)
-pxj_b (k_iter) = 0.5_JPRB * dot_product (pxn (:), pxn (:)) 
+ZDJ_B (:) = PXN (:)
+PXJ_B (K_ITER) = 0.5_JPRB * DOT_PRODUCT (PXN (:), PXN (:)) 
 
 !* dJ_o in x-space
-z1d_x_xt (inumb,:) = p1d_x_xt (:)
-z1d_x    (inumb,:) = zx       (:)
-z1d_dj_o (inumb,:) = zdj_o    (:)
+Z1D_X_XT (INUMB,:) = P1D_X_XT (:)
+Z1D_X    (INUMB,:) = ZX       (:)
+Z1D_DJ_O (INUMB,:) = ZDJ_O    (:)
 
-call onedvar_obsop_gr (ksat, knumb, k1d_x, k1d_y, k1d_z, &
-                      &  z1d_x, z1d_x_xt, z1d_y, z1d_dj_o, z1d_dj_ox)
+CALL ONEDVAR_OBSOP_GR(YDVAB,YDDIMV,KSAT, KNUMB, K1D_X, K1D_Y, K1D_Z,&
+                      &  Z1D_X, Z1D_X_XT, Z1D_Y, Z1D_DJ_O, Z1D_DJ_OX)
 
-zy     (:) = z1d_y     (inumb,:)
-zdj_ox (:) = z1d_dj_ox (inumb,:)                    
+ZY     (:) = Z1D_Y     (INUMB,:)
+ZDJ_OX (:) = Z1D_DJ_OX (INUMB,:)                    
     
 !* zdj_o, dJ in xn-space    
-zdj_oxn (:) = sqrt (p1d_b_eval (:)) * matmul (transpose (p1d_b_evec (:,:)), zdj_ox (:))
+ZDJ_OXN (:) = SQRT (P1D_B_EVAL (:)) * MATMUL (TRANSPOSE (P1D_B_EVEC (:,:)), ZDJ_OX (:))
      
-pdj (:) = zdj_b (:) + zdj_oxn (:)
+PDJ (:) = ZDJ_B (:) + ZDJ_OXN (:)
 
         
 !* norm of dJ in x-space
-do ix = 1, k1d_x
-   do jx = 1, k1d_x
-      zdj_x (ix) = zdj_x (ix) + p1d_b_evec (ix,jx) * pdj (jx) / sqrt (p1d_b_eval (jx))
-   enddo
-enddo
+DO IX = 1, K1D_X
+   DO JX = 1, K1D_X
+      ZDJ_X (IX) = ZDJ_X (IX) + P1D_B_EVEC (IX,JX) * PDJ (JX) / SQRT (P1D_B_EVAL (JX))
+   ENDDO
+ENDDO
 
-zdj_n (k_iter) = dot_product (zdj_x (:), zdj_x (:)) 
+ZDJ_N (K_ITER) = DOT_PRODUCT (ZDJ_X (:), ZDJ_X (:)) 
    
-if (lhook) call dr_hook('ONEDVAR_SIMUL',1,zhook_handle)
+END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('ONEDVAR_SIMUL',1,ZHOOK_HANDLE)
 
-end subroutine onedvar_simul
+END SUBROUTINE ONEDVAR_SIMUL

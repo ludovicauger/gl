@@ -70,7 +70,7 @@ CONTAINS
 #include "lficom2.ixnims.h"
 #include "lficom2.llmoer.h"
 
-END SUBROUTINE
+END SUBROUTINE LFIERF_FORT
 
 
 
@@ -92,7 +92,7 @@ IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 CALL LFIERF_MT64                       &
 &           (LFI, KREP, KNUMER, LDERFA)
 
-END SUBROUTINE
+END SUBROUTINE LFIERF64
 
 SUBROUTINE LFIERF                &
 &           (KREP, KNUMER, LDERFA)
@@ -111,7 +111,7 @@ IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 CALL LFIERF_MT                        &
 &           (LFI, KREP, KNUMER, LDERFA)
 
-END SUBROUTINE
+END SUBROUTINE LFIERF
 
 SUBROUTINE LFIERF_MT                  &
 &           (LFI, KREP, KNUMER, LDERFA)
@@ -135,7 +135,7 @@ CALL LFIERF_MT64                       &
 
 KREP       = INT (      IREP, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE LFIERF_MT
 
 !INTF KREP            OUT 
 !INTF KNUMER        IN    

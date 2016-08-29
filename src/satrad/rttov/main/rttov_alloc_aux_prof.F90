@@ -6,7 +6,8 @@ SUBROUTINE rttov_alloc_aux_prof( &
             & aux_prof,  &
             & opts,      &
             & asw,       &
-            & init)
+            & init, &
+            alloc_layer_vars)
 ! Description:
 !   Allocates/deallocates the auxiliary profile structure
 !
@@ -42,7 +43,6 @@ SUBROUTINE rttov_alloc_aux_prof( &
   USE parkind1, ONLY : jpim, jplm
 !INTF_OFF
   USE rttov_const, ONLY : sensor_id_mw, sensor_id_po
-  USE parkind1, ONLY : jprb
 !INTF_ON
   INTEGER(KIND=jpim) , INTENT(OUT)               :: err
   INTEGER(KIND=jpim) , INTENT(IN)                :: nprofiles
@@ -51,15 +51,25 @@ SUBROUTINE rttov_alloc_aux_prof( &
   TYPE(profile_aux  ), INTENT(INOUT)             :: aux_prof
   TYPE(rttov_options), INTENT(IN)                :: opts
   INTEGER(KIND=jpim) , INTENT(IN)                :: asw
-  LOGICAL(KIND=jplm) , OPTIONAL     , INTENT(IN) :: init
+  LOGICAL(KIND=jpim) , OPTIONAL     , INTENT(IN) :: init
+  LOGICAL(KIND=jplm) , OPTIONAL     , INTENT(IN) :: alloc_layer_vars
 !INTF_END
 
+#include "rttov_errorreport.intfb.h"
 #include "rttov_init_aux_prof.intfb.h"
 
   LOGICAL(KIND=jplm) :: init1
+  LOGICAL(KIND=jplm) :: alloc_layer_vars1
+  INTEGER(KIND=jpim) :: nlayers
+
   TRY
+  nlayers = nlevels - 1
   init1 = .FALSE.
-  IF (Present(init)) init1 = init
+  alloc_layer_vars1 = .FALSE.
+
+  IF (PRESENT(alloc_layer_vars)) alloc_layer_vars1 = alloc_layer_vars
+  IF (PRESENT(init)) init1 = init
+
   IF (asw .EQ. 1) THEN
     NULLIFY (aux_prof%s)
     NULLIFY (aux_prof%debye_prof)
@@ -71,13 +81,15 @@ SUBROUTINE rttov_alloc_aux_prof( &
     NULLIFY (aux_prof%iaertyp)
     NULLIFY (aux_prof%relhum)
     NULLIFY (aux_prof%relhumref)
+    NULLIFY (aux_prof%relhumref)
+
     ALLOCATE (aux_prof%s(nprofiles), STAT = ERR)
     THROWM( ERR .NE. 0 , "allocation of aux_prof%s")
     IF (id_sensor == sensor_id_mw .OR. id_sensor == sensor_id_po) THEN
       ALLOCATE (aux_prof%debye_prof(5, nlevels, nprofiles), STAT = ERR)
       THROWM( ERR .NE. 0 , "allocation of aux_prof%debye_prof")
     ENDIF
-    IF (opts%addclouds) THEN
+    IF (opts%rt_ir%addclouds) THEN
       ALLOCATE (aux_prof%dg(nlevels, nprofiles), STAT = ERR)
       THROWM( ERR .NE. 0 , "allocation of aux_prof%dg")
       ALLOCATE (aux_prof%fac1_dg(nlevels, nprofiles), STAT = ERR)
@@ -87,7 +99,7 @@ SUBROUTINE rttov_alloc_aux_prof( &
       ALLOCATE (aux_prof%fac3_dg(nlevels, nprofiles), STAT = ERR)
       THROWM( ERR .NE. 0 , "allocation of aux_prof%fac3_dg")
     ENDIF
-    IF (opts%addaerosl) THEN
+    IF (opts%rt_ir%addaerosl) THEN
       ALLOCATE (aux_prof%iaernum(nlevels, nprofiles), STAT = ERR)
       THROWM( ERR .NE. 0 , "allocation of aux_prof%iaernum")
       ALLOCATE (aux_prof%iaertyp(11, nlevels, nprofiles), STAT = ERR)
@@ -97,6 +109,22 @@ SUBROUTINE rttov_alloc_aux_prof( &
       ALLOCATE (aux_prof%relhumref(nlevels, nprofiles), STAT = ERR)
       THROWM( ERR .NE. 0 , "allocation of aux_prof%relhumref")
     ENDIF
+
+    IF (alloc_layer_vars1) THEN
+      ALLOCATE(&
+        aux_prof%t_layer(nlayers, nprofiles), aux_prof%w_layer(nlayers, nprofiles), &
+        aux_prof%o3_layer(nlayers, nprofiles), aux_prof%dt(nlayers, nprofiles), &
+        aux_prof%dto(nlayers, nprofiles), aux_prof%tr(nlayers, nprofiles), aux_prof%tr_r(nlayers, nprofiles), &
+        aux_prof%tw_sqrt(nlayers, nprofiles), aux_prof%wr_sqrt(nlayers, nprofiles), &
+        aux_prof%wr_rsqrt(nlayers, nprofiles), &
+        aux_prof%tw_4rt(nlayers, nprofiles), aux_prof%ww_r(nlayers, nprofiles), &
+        aux_prof%ow_rsqrt(nlayers, nprofiles), aux_prof%ow_r(nlayers, nprofiles),& 
+        aux_prof%or_sqrt(nlayers, nprofiles), aux_prof%ow_sqrt(nlayers, nprofiles), &
+        aux_prof%wr(nlayers, nprofiles), aux_prof%or(nlayers, nprofiles), &
+        aux_prof%tw(nlayers, nprofiles), aux_prof%ww(nlayers, nprofiles), &
+        aux_prof%ow(nlayers, nprofiles), aux_prof%sum(nlayers, 2))
+    ENDIF
+
     IF (init1) THEN
       CALL rttov_init_aux_prof(aux_prof)
     ENDIF
@@ -108,7 +136,7 @@ SUBROUTINE rttov_alloc_aux_prof( &
       DEALLOCATE (aux_prof%debye_prof, STAT = ERR)
       THROWM( ERR .NE. 0 , "allocation of aux_prof%debye_prof")
     ENDIF
-    IF (opts%addclouds) THEN
+    IF (opts%rt_ir%addclouds) THEN
       DEALLOCATE (aux_prof%dg, STAT = ERR)
       THROWM( ERR .NE. 0 , "allocation of aux_prof%dg")
       DEALLOCATE (aux_prof%fac1_dg, STAT = ERR)
@@ -118,7 +146,7 @@ SUBROUTINE rttov_alloc_aux_prof( &
       DEALLOCATE (aux_prof%fac3_dg, STAT = ERR)
       THROWM( ERR .NE. 0 , "allocation of aux_prof%fac3_dg")
     ENDIF
-    IF (opts%addaerosl) THEN
+    IF (opts%rt_ir%addaerosl) THEN
       DEALLOCATE (aux_prof%iaernum, STAT = ERR)
       THROWM( ERR .NE. 0 , "allocation of aux_prof%iaernum")
       DEALLOCATE (aux_prof%iaertyp, STAT = ERR)
@@ -128,6 +156,23 @@ SUBROUTINE rttov_alloc_aux_prof( &
       DEALLOCATE (aux_prof%relhumref, STAT = ERR)
       THROWM( ERR .NE. 0 , "allocation of aux_prof%relhumref")
     ENDIF
+
+    IF (alloc_layer_vars1) THEN
+      DEALLOCATE(&
+        aux_prof%t_layer, aux_prof%w_layer, aux_prof%o3_layer, aux_prof%dt, &
+        aux_prof%dto, aux_prof%tr, aux_prof%tr_r, aux_prof%tw_sqrt, &
+        aux_prof%wr_sqrt, aux_prof%wr_rsqrt, aux_prof%tw_4rt, aux_prof%ww_r, aux_prof%ow_rsqrt,&
+        aux_prof%ow_r, aux_prof%or_sqrt, aux_prof%ow_sqrt, aux_prof%wr, aux_prof%or, aux_prof%tw, &
+        aux_prof%ww, aux_prof%ow, aux_prof%sum)
+
+      NULLIFY(&
+        aux_prof%t_layer, aux_prof%w_layer, aux_prof%o3_layer, aux_prof%dt, &
+        aux_prof%dto, aux_prof%tr, aux_prof%tr_r, aux_prof%tw_sqrt, &
+        aux_prof%wr_sqrt, aux_prof%wr_rsqrt, aux_prof%tw_4rt, aux_prof%ww_r, aux_prof%ow_rsqrt,&
+        aux_prof%ow_r, aux_prof%or_sqrt, aux_prof%ow_sqrt, aux_prof%wr, aux_prof%or, aux_prof%tw, &
+        aux_prof%ww, aux_prof%ow, aux_prof%sum)
+    ENDIF
+
     NULLIFY (aux_prof%s)
     NULLIFY (aux_prof%debye_prof)
     NULLIFY (aux_prof%dg)

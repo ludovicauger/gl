@@ -600,6 +600,7 @@ extern const char *ODB_NickName(int colnum);
 
 extern void   ODB_put_define(const char *s, double default_value);
 extern double ODB_get_define(const char *s);
+extern Boolean ODB_has_define(const char *s);
 
 extern int ODB_copyfile(FILE *fpout, const char *file,
 			const char *start_mark, const char *end_mark,

@@ -30,10 +30,11 @@ SUBROUTINE PPFLUSH
 !       Original : 97-10-15 
 !       Modified : 00-12-08 G.Mozdzynski: MPE to MPL conversion
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     F. Vana  05-Mar-2015  Support for single precision
 
 !     ------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM, JPRB
+USE PARKIND1 , ONLY : JPRD, JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMMP0   , ONLY : MYPROC
 USE YOMIO    , ONLY : NPPFILES, NPPBUF, NPPBUFL, NPPBUFH, NPPBUFS, NPPBUF2, &
@@ -49,7 +50,7 @@ INTEGER(KIND=JPIM) :: IDUM(1)
 
 INTEGER(KIND=JPIM) :: I2, IBUF, IERR, ILEN, IOP, IREQ, IU, J
 
-REAL(KIND=JPRB) :: Z0, Z1, Z2, Z3
+REAL(KIND=JPRD) :: Z0, Z1, Z2, Z3
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "user_clock.h"
@@ -71,10 +72,10 @@ DO J=1,NPPFILES
 
 !     THERE IS DATA TO WRITE OUT, SO DO IT AND UPDATE STATS
 
-    Z0=0.0_JPRB
-    Z1=0.0_JPRB
-    Z2=0.0_JPRB
-    Z3=0.0_JPRB
+    Z0=0.0_JPRD
+    Z1=0.0_JPRD
+    Z2=0.0_JPRD
+    Z3=0.0_JPRD
     IF( NPPOUTTYPE(IBUF) == 1 )THEN
       IF( NPPBUFL(IBUF) > 0 )THEN
         CALL USER_CLOCK(PELAPSED_TIME=Z0)

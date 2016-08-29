@@ -64,6 +64,9 @@ ELSE
     IF (FA%FICHIER(KRANG)%MADATE(9).EQ.1) FA%FICHIER(KRANG)%NSEC1(3) = 211
   ENDIF
 ENDIF
+
+FA%FICHIER(KRANG)%NIDCEN = FA%FICHIER(KRANG)%NSEC1(2)
+
 !  4: grid definition
 !     =255 for a non-catalogued grid (description follows in KSEC2)
 FA%FICHIER(KRANG)%NSEC1(4) = 255
@@ -82,6 +85,7 @@ FA%FICHIER(KRANG)%NSEC1(21) = 1 + (FA%FICHIER(KRANG)%MADATE(1) - 1) / 100
 DO I=1,10
   FA%FICHIER(KRANG)%NSEC1(10+I) = FA%FICHIER(KRANG)%MADATE(1+I)
 ENDDO
+
 ! FA%NSEC1(18,KRANG)=10 signifie un codage sur 2 octets de l'echeance
 ! Ce n'est pas le cas, donc on revient a 0 pour GRIBEX
 IF (FA%FICHIER(KRANG)%NSEC1(18)==10) FA%FICHIER(KRANG)%NSEC1(18)=0
@@ -118,7 +122,7 @@ CONTAINS
 
 #include "facom2.llmoer.h"
 
-END SUBROUTINE
+END SUBROUTINE FAISC1_MT64
 
 
 
@@ -139,7 +143,7 @@ IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 CALL FAISC1_MT64            &
 &           (FA, KREP, KRANG)
 
-END SUBROUTINE
+END SUBROUTINE FAISC164
 
 SUBROUTINE FAISC1             &
 &           (KREP, KRANG)
@@ -157,7 +161,7 @@ IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 CALL FAISC1_MT              &
 &           (FA, KREP, KRANG)
 
-END SUBROUTINE
+END SUBROUTINE FAISC1
 
 SUBROUTINE FAISC1_MT             &
 &           (FA, KREP, KRANG)
@@ -180,7 +184,7 @@ CALL FAISC1_MT64            &
 
 KREP       = INT (      IREP, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE FAISC1_MT
 
 !INTF KREP            OUT 
 !INTF KRANG         IN    

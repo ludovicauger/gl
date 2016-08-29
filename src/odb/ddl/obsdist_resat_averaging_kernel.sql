@@ -14,7 +14,7 @@ SET $hdr_min = -1; // contains window offset
 
 CREATE VIEW obsdist_resat_averaging_kernel AS
   SELECT distribid, seqno, window_offset, "*@resat_averaging_kernel"
-    FROM hdr, sat, resat, resat_averaging_kernel, body
+    FROM hdr, sat, resat, resat_averaging_kernel
    WHERE obstype = $satem
      AND (codetype = $resat)
      AND (obstype = $obstype OR $obstype = -1 )

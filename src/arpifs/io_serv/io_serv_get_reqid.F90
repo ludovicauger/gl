@@ -7,6 +7,10 @@ SUBROUTINE IO_SERV_GET_REQID (YDIOS, YDHG, KREQID, CDREQID)
 !      Philippe Marguinaud *METEO-FRANCE*
 !      Original : 10-10-2013
 
+!     Modifications.
+!     --------------
+!      P. Marguinaud : 10-Oct-2014 : Use (or not) V-set number in output file
+
 
 
 USE PARKIND1, ONLY : JPRB, JPIM
@@ -21,7 +25,6 @@ USE YOMTAG, ONLY : &
   &  MTAG_MFIO_WRGRIDALL,  &
   &  MTAG_MFIO_WRGRIDUA,   &
   &  MTAG_MFIO_WRSFX,      &
-  &  MTAG_MFIO_WRSFXF,     &
   &  MTAG_MFIO_WRSPECA_GP, &
   &  MTAG_MFIO_WRXFU,      &
   &  MTAG_MFIO_WRSPECA,    &
@@ -41,7 +44,7 @@ TYPE STAG
   CHARACTER (LEN=10)  :: CTAG
 END TYPE STAG
 
-TYPE (STAG) :: YLTAG (11)
+TYPE (STAG) :: YLTAG (10)
 
 INTEGER (KIND=JPIM) :: IREQID (NREQIDSIZE)
 INTEGER (KIND=JPIM) :: IID
@@ -59,7 +62,6 @@ YLTAG = &
         &    STAG (MTAG_MFIO_WRGRIDALL,  MTAG_MFIO_WRGRIDALL,  'gridall   '),    &
         &    STAG (MTAG_MFIO_WRGRIDUA,   MTAG_MFIO_WRGRIDUA,   'gridua    '),    &   
         &    STAG (MTAG_MFIO_WRSFX,      MTAG_MFIO_WRSFX,      'sfx       '),    &
-        &    STAG (MTAG_MFIO_WRSFXF,     MTAG_MFIO_WRSFXF,     'sfxf      '),    &
         &    STAG (MTAG_MFIO_WRSPECA_GP, MTAG_MFIO_WRSPECA_GP, 'speca_gp  '),    &   
         &    STAG (MTAG_MFIO_WRXFU,      MTAG_MFIO_WRXFU,      'xfu       '),    &
         &    STAG (MTAG_MFIO_WRSPECA,    MTAG_MFIO_WRSPECA,    'speca     '),    &   
@@ -93,7 +95,7 @@ DO IID = 3, NREQIDSIZE
       WRITE (CLX, '(".",I8.8)') IREQID (IID)
     ENDIF
   ELSEIF (IID == 4) THEN
-    IF (IREQID (IID) /= 0) THEN
+    IF ((IREQID (IID) /= 0) .AND. YDIOS%LIO_SERV_UVSIF) THEN
       WRITE (CLX, '(".",I4.4)') IREQID (IID)
     ENDIF
   ELSE

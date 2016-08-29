@@ -92,11 +92,10 @@
 !  ------------------------------------------------------------------
 !
 USE PARKIND1, ONLY : JPIM, JPRB
-USE YOMRIP,   ONLY : NINDAT, NSSSSS
+USE YOMRIP0,   ONLY : NINDAT, NSSSSS
 USE YOMLUN,   ONLY : NULOUT, NULERR
 USE YOMHOOK,  ONLY : LHOOK, DR_HOOK
 USE RANDOM_NUMBERS_MIX
-USE YOMCST   , ONLY : RDAY 
 !
 !  ------------------------------------------------------------------
 !
@@ -115,11 +114,14 @@ LOGICAL,PARAMETER                               :: LSPEC=.TRUE. ! TRUE, spectral
 LOGICAL,PARAMETER                               :: LFATAL=.TRUE. ! TRUE any error aborts the programme (FAITOU)
 LOGICAL,PARAMETER                               :: LDNOMM=.TRUE. !TRUE, association des unite logiques a des noms de fichier(FAITOU)
 LOGICAL                                         :: LDIMST=.FALSE. ! TRUE, impression de Statistiques de fichiers
+LOGICAL                                         :: LINFLTOT=.FALSE.
+LOGICAL			                              	    :: LMIRROR=.TRUE. ! false: simplex perturbations
 INTEGER(KIND=JPIM)                              :: NBLEV(NBVAR)    ! Array containing (for each param) the bottom level
 INTEGER(KIND=JPIM)                              :: NBLEVL(NBVAR)   ! Array containing (for each param) the bottom level - not used
 INTEGER(KIND=JPIM)                              :: NLEVMAX(NBVAR)  ! Array containing (for each param) the top level 
 !INTEGER(KIND=JPIM)                              :: NVARU ! number of variables without surfpressure
-INTEGER(KIND=JPIM)                              :: NVAR,NBVECT,NBPERT,NECH,NBZONE ! from namelists
+INTEGER(KIND=JPIM),PARAMETER                    :: NVAR=5_JPIM ! number of variables
+INTEGER(KIND=JPIM)                              :: NBVECT,NBPERT,NECH,NBZONE ! from namelists
 INTEGER(KIND=JPIM)                              :: IDATEF(11_JPIM) ! date of files
 INTEGER(KIND=JPIM)                              :: JPER,JLEV,JVAR,JVEC,JZON ! loops
 INTEGER(KIND=JPIM)                              :: IREP ! Return code for LFI routines
@@ -132,7 +134,7 @@ INTEGER(KIND=JPIM)                              :: ISEFRE ! number of spectral c
 INTEGER(KIND=JPIM)                              :: GRAINE ! gaussian sampling
 INTEGER(KIND=JPIM)                              :: NVSZONE(JPNZON),KZONSTART(JPNZON),KZONEND(JPNZON) ! zones
 INTEGER(KIND=JPIM)                              :: NULNAM,NULBAS,NUMFIC ! file numbers
-INTEGER(KIND=JPIM)                              :: NBPACK=10_JPIM,IPACKSIZE ! number of level packets and size of one for OpenMP
+INTEGER(KIND=JPIM)                              :: NSIZEPACK ! number of level packets and size of one for OpenMP
 ! ----------------------------
 REAL(KIND=JPRB)                                 :: RCOEFVS,RCOEFTMP
 REAL(KIND=JPRB)                                 :: RMULF(JPVECT,JPPERT)
@@ -140,6 +142,7 @@ REAL(KIND=JPRB)                                 :: RC(JPNZON),RL(JPNZON)
 REAL(KIND=JPRB),ALLOCATABLE                     :: ZMUL(:,:),RCO(:),RMULT(:),HAZ(:),ZOUT(:,:,:,:),POUT(:,:)
 REAL(KIND=JPRB),ALLOCATABLE                     :: ZPER(:,:,:,:),PPER(:,:)
 REAL(KIND=JPRB)                                 :: ZHOOK_HANDLE ! doctor Hook
+REAL(KIND=JPRB)                                 :: RGRADINFL=0._JPRB
 ! ----------------------------
 CHARACTER (LEN=12_JPIM)                         :: CNOMZONE(JPNZON)
 CHARACTER (LEN=*),DIMENSION(NBVAR),PARAMETER    :: CVAR=(/'PRESSION    '&
@@ -169,7 +172,7 @@ LOGICAL                                         :: LLLGARD,LDFICP
 #include "setran.intfb.h"
 ! ----------------------------
 NAMELIST/NAMDIM/KSMAX,LSETDIM
-NAMELIST/NAMENS/NBPERT,NBLEV,NBLEVL,NVAR,NLEVMAX,NBVECT,LVERB,NBPACK
+NAMELIST/NAMENS/NBPERT,NBLEV,NBLEVL,NLEVMAX,NBVECT,LVERB,NSIZEPACK,LMIRROR,RGRADINFL,LINFLTOT
 NAMELIST/NAMOPTI/NECH,NBZONE,CNOMZONE,NVSZONE,RC,RL,LGSPERT,RMULF
 NAMELIST/NAMCOEFVS/RCOEFVS
 !
@@ -183,7 +186,6 @@ NVSZONE(:)=0_JPIM
 NULBAS = 11_JPIM
 NULNAM = 4_JPIM
 LGSPERT = .TRUE.
-NVAR = 5_JPIM
 !
 ! ---------------------------- Read namelists (depending on the conf number)
 WRITE(NULOUT,'('' [COMBI_OPTI] NCOF  = '',I3)') NCOF
@@ -221,7 +223,7 @@ ELSE IF(NBVECT/=SUM(NVSZONE)) THEN ! ---------------------------- Test sur le nb
   WRITE(NULERR,'('' [COMBI_OPTI] NBVECT '',I3,'' | NVSZONE '',I2,'' | LA SOMME '',I3)') &
 &                NBVECT,NVSZONE,SUM(NVSZONE)
   CALL ABOR1(' [COMBI_OPTI] NUMBERS OF VS ZONES ARE DIFFERENT. ABORT.')
-ELSE IF(NBZONE<=0_JPIM) THEN
+ELSE IF(NBZONE<7_JPIM) THEN
   CALL ABOR1(' [COMBI_OPTI] INADEQUATE NUMBER OF ZONES. ABORT.')
 ELSE IF(NBVAR<NVAR) THEN
   CALL ABOR1(' [COMBI_OPTI] INADEQUATE NUMBER OF VARIABLES. ABORT.')
@@ -381,7 +383,7 @@ IF (LGSPERT) THEN
   WRITE(NULOUT,'('' [COMBI_OPTI] Set Gaussian perturbation coefficients.'')')
   NSSSSS=IDATEF(7_JPIM)*ISHOUR+IDATEF(4_JPIM)*ISHOUR+IDATEF(5_JPIM)*60_JPIM
   NINDAT=IDATEF(1_JPIM)*10000_JPIM+IDATEF(2_JPIM)*100_JPIM+IDATEF(3_JPIM)
-  RDAY=86400._JPRB
+
   GRAINE=0_JPIM
   CALL SETRAN(GRAINE,ESP)
   ALLOCATE(HAZ(NBVECT*NBPERT))
@@ -404,7 +406,6 @@ IF (LGSPERT) THEN
       END DO
     END DO
   ENDIF
-
   DEALLOCATE(HAZ)
   WRITE(NULOUT,'('' [COMBI_OPTI] ZMUL = '',4F6.2)')&
   & ZMUL(1_JPIM,1_JPIM),ZMUL(1_JPIM,NBVECT),ZMUL(NBPERT,1_JPIM),ZMUL(NBPERT,NBVECT)
@@ -550,8 +551,8 @@ CONTAINS
           CALL LFINFO_MT(YLFA%LFI,IERR,ITHREAD,CFI,IPER,IPOS)
           WRITE(NULOUT,'('' [COMBI_OPTI] Pert article size = '',I8)') IPER
           DO JPER=1_JPIM,NBPERT
-            WRITE(NULOUT,'('' [COMBI_OPTI] pert '',I3,'' modified with '',&
-              &   E21.14,'' * vector '',I3,''.'')') JPER,(RMULT(KVEC)*ZMUL(JPER,KVEC)),KVEC
+            WRITE(NULOUT,'('' [COMBI_OPTI] pert '',I3,&
+              &   '' * vector '',I3,''.'')') JPER,KVEC
           ENDDO
         ENDIF
         CALL FACILE_MT(YLFA,IERR,ITHREAD,CPREF(JLEV),JLEV,CVAR(JVAR),ZPER(:,JVAR,JLEV,KVEC),LSPEC)

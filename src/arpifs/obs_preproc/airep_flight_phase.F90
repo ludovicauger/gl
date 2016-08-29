@@ -37,11 +37,11 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDB
 USE YOMLUN   , ONLY : NULOUT   
 USE YOMANCS  , ONLY : NMDI      ,RMDI, NHOUPDAY ,NMINPHOU, NSECPMIN, &
-                     &Cruse_dpdt, Ascend_dpdt, Descend_dpdt
-USE YOMVNMB  , ONLY : NVNUMB
-USE YOMOBS   , ONLY : L_SMOOTH_DpDt, &
-                     &No_Passes, Land_Take_off_time_limit, &
-                     &Ascending_code, Descending_code
+                     &CRUSE_DPDT, ASCEND_DPDT, DESCEND_DPDT
+USE VARNO_MODULE, ONLY : VARNO
+USE YOMOBS   , ONLY : L_SMOOTH_DPDT, &
+                     &NO_PASSES, LAND_TAKE_OFF_TIME_LIMIT, &
+                     &ASCENDING_CODE, DESCENDING_CODE
 
 IMPLICIT NONE
 
@@ -57,26 +57,26 @@ INTEGER(KIND=JPIM), EXTERNAL :: IYMD2CD
 REAL(KIND=JPRB) :: ZINFO(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTEGER(KIND=JPIM) :: I_Current_position_Pointer, I_Previous_position_Pointer
-INTEGER(KIND=JPIM) :: I_Current_position_date, I_Previous_position_date
-INTEGER(KIND=JPIM) :: I_Current_position_time, I_Previous_position_time
-INTEGER(KIND=JPIM) :: I_Current_position_YYYYMMDD, I_Previous_position_YYYYMMDD
-INTEGER(KIND=JPIM) :: I_Current_position_HHMMSS, I_Previous_position_HHMMSS
-INTEGER(KIND=JPIM) :: I_Current_position_HHMM, I_Previous_position_HHMM
-INTEGER(KIND=JPIM) :: I_Current_position_HH, I_Previous_position_HH
-INTEGER(KIND=JPIM) :: I_Current_position_MM, I_Previous_position_MM
-INTEGER(KIND=JPIM) :: I_Current_position_SS, I_Previous_position_SS
-INTEGER(KIND=JPIM) :: I_Current_position_CENTURY_day, I_Previous_position_CENTURY_day
-INTEGER(KIND=JPIM) :: I_no_of_flight_positions
-INTEGER(KIND=JPIM) :: initial_same_time_count, I_previous_same_time_count
-INTEGER(KIND=JPIM) :: jpass, jsmooth, jredo, I_Day_difference, I_Time_difference, I_Dt
+INTEGER(KIND=JPIM) :: I_CURRENT_POSITION_POINTER, I_PREVIOUS_POSITION_POINTER
+INTEGER(KIND=JPIM) :: I_CURRENT_POSITION_DATE, I_PREVIOUS_POSITION_DATE
+INTEGER(KIND=JPIM) :: I_CURRENT_POSITION_TIME, I_PREVIOUS_POSITION_TIME
+INTEGER(KIND=JPIM) :: I_CURRENT_POSITION_YYYYMMDD, I_PREVIOUS_POSITION_YYYYMMDD
+INTEGER(KIND=JPIM) :: I_CURRENT_POSITION_HHMMSS, I_PREVIOUS_POSITION_HHMMSS
+INTEGER(KIND=JPIM) :: I_CURRENT_POSITION_HHMM, I_PREVIOUS_POSITION_HHMM
+INTEGER(KIND=JPIM) :: I_CURRENT_POSITION_HH, I_PREVIOUS_POSITION_HH
+INTEGER(KIND=JPIM) :: I_CURRENT_POSITION_MM, I_PREVIOUS_POSITION_MM
+INTEGER(KIND=JPIM) :: I_CURRENT_POSITION_SS, I_PREVIOUS_POSITION_SS
+INTEGER(KIND=JPIM) :: I_CURRENT_POSITION_CENTURY_DAY, I_PREVIOUS_POSITION_CENTURY_DAY
+INTEGER(KIND=JPIM) :: I_NO_OF_FLIGHT_POSITIONS
+INTEGER(KIND=JPIM) :: INITIAL_SAME_TIME_COUNT, I_PREVIOUS_SAME_TIME_COUNT
+INTEGER(KIND=JPIM) :: JPASS, JSMOOTH, JREDO, I_DAY_DIFFERENCE, I_TIME_DIFFERENCE, I_DT
 
-REAL(KIND=JPRB)    :: Z_Current_position_pressure, Z_Previous_position_pressure
-REAL(KIND=JPRB)    :: Z_Dp, Z_DpODt, Z_AbsDpDt
+REAL(KIND=JPRB)    :: Z_CURRENT_POSITION_PRESSURE, Z_PREVIOUS_POSITION_PRESSURE
+REAL(KIND=JPRB)    :: Z_DP, Z_DPODT, Z_ABSDPDT
 
-CHARACTER (LEN = 8) :: CL_Previous_FLIGHT_ID, CL_Current_FLIGHT_ID
+CHARACTER (LEN = 8) :: CL_PREVIOUS_FLIGHT_ID, CL_CURRENT_FLIGHT_ID
 
-LOGICAL :: LL_new_flight, Ll_do_previous_time, Ll_do_initial_time
+LOGICAL :: LL_NEW_FLIGHT, LL_DO_PREVIOUS_TIME, LL_DO_INITIAL_TIME
 
 !     ------------------------------------------------------------------
 #include "getdb.h"
@@ -121,275 +121,275 @@ CALL FLUSH(NULOUT)
 
 !*          1.2   LOOP OVER AIREPs
 
-CL_Previous_FLIGHT_ID        = '        '
-CL_Current_FLIGHT_ID         = '        '
-LL_new_flight                = .FALSE.
-I_Current_position_date      = NMDI
-I_Current_position_time      = NMDI
-I_Previous_position_date     = NMDI
-I_Previous_position_time     = NMDI
-Z_Current_position_pressure  = RMDI
-Z_Previous_position_pressure = RMDI
+CL_PREVIOUS_FLIGHT_ID        = '        '
+CL_CURRENT_FLIGHT_ID         = '        '
+LL_NEW_FLIGHT                = .FALSE.
+I_CURRENT_POSITION_DATE      = NMDI
+I_CURRENT_POSITION_TIME      = NMDI
+I_PREVIOUS_POSITION_DATE     = NMDI
+I_PREVIOUS_POSITION_TIME     = NMDI
+Z_CURRENT_POSITION_PRESSURE  = RMDI
+Z_PREVIOUS_POSITION_PRESSURE = RMDI
 
 !*
-LL_do_previous_time          = .false.
-I_Previous_same_time_count   = 0
-Initial_same_time_count      = 0
+LL_DO_PREVIOUS_TIME          = .FALSE.
+I_PREVIOUS_SAME_TIME_COUNT   = 0
+INITIAL_SAME_TIME_COUNT      = 0
 !*
-Airep_LOOP: DO JOBS = 1, ILEN
+AIREP_LOOP: DO JOBS = 1, ILEN
   IOBS = JOBS
 
 !*          1.2.0 Preset
 
-  I_Current_position_Pointer      = IOBS
-  CL_Current_FLIGHT_ID            = TRANSFER(ROBHDR(I_Current_position_Pointer,MDBSID),CL_Current_FLIGHT_ID)
-  Z_Current_position_pressure     = RMDI
-  I_Current_position_date         = ROBHDR(I_Current_position_Pointer,MDBDAT)
-  I_Current_position_time         = ROBHDR(I_Current_position_Pointer,MDBETM)
-  I_Current_position_YYYYMMDD     = I_Current_position_date
-  I_Current_position_HHMMSS       = I_Current_position_time
-  I_Current_position_HHMM         = I_Current_position_HHMMSS / 100
-  I_Current_position_HH           = I_Current_position_HHMM   / 100
-  I_Current_position_MM           = (I_Current_position_HHMM - I_Current_position_HH*100)
-  I_Current_position_SS           = (I_Current_position_HHMMSS - I_Current_position_HHMM*100)
+  I_CURRENT_POSITION_POINTER      = IOBS
+  CL_CURRENT_FLIGHT_ID            = TRANSFER(ROBHDR(I_CURRENT_POSITION_POINTER,MDBSID),CL_CURRENT_FLIGHT_ID)
+  Z_CURRENT_POSITION_PRESSURE     = RMDI
+  I_CURRENT_POSITION_DATE         = ROBHDR(I_CURRENT_POSITION_POINTER,MDBDAT)
+  I_CURRENT_POSITION_TIME         = ROBHDR(I_CURRENT_POSITION_POINTER,MDBETM)
+  I_CURRENT_POSITION_YYYYMMDD     = I_CURRENT_POSITION_DATE
+  I_CURRENT_POSITION_HHMMSS       = I_CURRENT_POSITION_TIME
+  I_CURRENT_POSITION_HHMM         = I_CURRENT_POSITION_HHMMSS / 100
+  I_CURRENT_POSITION_HH           = I_CURRENT_POSITION_HHMM   / 100
+  I_CURRENT_POSITION_MM           = (I_CURRENT_POSITION_HHMM - I_CURRENT_POSITION_HH*100)
+  I_CURRENT_POSITION_SS           = (I_CURRENT_POSITION_HHMMSS - I_CURRENT_POSITION_HHMM*100)
 !*
   IERR                          = 0
-  I_Current_position_CENTURY_day  = IYMD2CD(I_Current_position_YYYYMMDD,IERR)
+  I_CURRENT_POSITION_CENTURY_DAY  = IYMD2CD(I_CURRENT_POSITION_YYYYMMDD,IERR)
   IF(IERR /= 0)     THEN
     WRITE(NULOUT,'(''0AIREP_FLIGHT_PHASE; ERROR: '',I10,'' IN IYMD2CD'')') IERR
     CALL ABOR1('AIREP_FLIGHT_PHASE')
   ENDIF
 !*
-  IVNM = ROBHDR(I_Current_position_Pointer,MDBVNM)
-  if(IVNM == NVNUMB( 8)) THEN
-    Z_Current_position_pressure = ROBHDR(I_Current_position_Pointer,MDBPPP)
-  endif
+  IVNM = ROBHDR(I_CURRENT_POSITION_POINTER,MDBVNM)
+  IF(IVNM == VARNO%T) THEN
+    Z_CURRENT_POSITION_PRESSURE = ROBHDR(I_CURRENT_POSITION_POINTER,MDBPPP)
+  ENDIF
 
 !*          1.2.1 Calculate time and p difference
 
-  I_Day_difference            = (I_Current_position_CENTURY_day-I_Previous_position_CENTURY_day)*NHOUPDAY*NMINPHOU*NSECPMIN
-  I_Time_difference           = (I_Current_position_HH*NMINPHOU *NSECPMIN+I_Current_position_MM *NSECPMIN+I_Current_position_SS )-&
-                               &(I_Previous_position_HH*NMINPHOU*NSECPMIN+I_Previous_position_MM*NSECPMIN+I_Previous_position_SS)
-  I_Dt                        = I_Day_difference+I_Time_difference
+  I_DAY_DIFFERENCE            = (I_CURRENT_POSITION_CENTURY_DAY-I_PREVIOUS_POSITION_CENTURY_DAY)*NHOUPDAY*NMINPHOU*NSECPMIN
+  I_TIME_DIFFERENCE           = (I_CURRENT_POSITION_HH*NMINPHOU *NSECPMIN+I_CURRENT_POSITION_MM *NSECPMIN+I_CURRENT_POSITION_SS )-&
+                               &(I_PREVIOUS_POSITION_HH*NMINPHOU*NSECPMIN+I_PREVIOUS_POSITION_MM*NSECPMIN+I_PREVIOUS_POSITION_SS)
+  I_DT                        = I_DAY_DIFFERENCE+I_TIME_DIFFERENCE
 
 !*          1.2.2 Check if the time is the same and copy teh dp/dt
 
-  IF(CL_Current_FLIGHT_ID == CL_Previous_FLIGHT_ID) then
-    if(I_Dt == 0) then
-      LL_do_previous_time = .true.
-    endif
-  endif
+  IF(CL_CURRENT_FLIGHT_ID == CL_PREVIOUS_FLIGHT_ID) THEN
+    IF(I_DT == 0) THEN
+      LL_DO_PREVIOUS_TIME = .TRUE.
+    ENDIF
+  ENDIF
    
 !*          1.2.3 Check if new flight or take off
 
-  IF(CL_Current_FLIGHT_ID == CL_Previous_FLIGHT_ID .or.&
-    &I_Dt < Land_Take_off_time_limit*NSECPMIN           ) then
+  IF(CL_CURRENT_FLIGHT_ID == CL_PREVIOUS_FLIGHT_ID .OR.&
+    &I_DT < LAND_TAKE_OFF_TIME_LIMIT*NSECPMIN           ) THEN
    
 !*          1.2.4 Calculate time and p difference
 
     
-    if(Z_Current_position_pressure  == RMDI .OR.&
-   &   Z_Previous_position_pressure == RMDI      ) THEN
+    IF(Z_CURRENT_POSITION_PRESSURE  == RMDI .OR.&
+   &   Z_PREVIOUS_POSITION_PRESSURE == RMDI      ) THEN
 !     WRITE(NULOUT,'(''     Pressure Missing; Dp set to 0 '')')
 !     CALL FLUSH(NULOUT)
-      Z_Dp = 0.0_JPRB
-    else
-      Z_Dp = Z_Current_position_pressure - Z_Previous_position_pressure
-    endif
+      Z_DP = 0.0_JPRB
+    ELSE
+      Z_DP = Z_CURRENT_POSITION_PRESSURE - Z_PREVIOUS_POSITION_PRESSURE
+    ENDIF
 
 !*          1.2.5 Calculate change of P over time
 
-    if(I_Dt < 0) then
+    IF(I_DT < 0) THEN
       WRITE(NULOUT,'(''     Time difference is < 0 and should not have been the case'')')
       CALL FLUSH(NULOUT)
       CALL ABOR1('AIREP_FLIGHT_PHASE')
-    elseif(I_Dt == 0) then
-      Z_DpODt = ROBHDR(I_Previous_position_Pointer,MDB_FLIGHT_DP_O_DT_AT_CONV)
-      if(Ll_do_previous_time) then
-        I_Previous_same_time_count = I_Previous_same_time_count + 1
-      endif
-      if(Ll_do_initial_time) then
-        Initial_same_time_count = Initial_same_time_count + 1
-      endif
-    else
-      if(Ll_do_previous_time .and. I_Previous_same_time_count > 1) then
-        if(Z_Current_position_pressure  == RMDI .OR.&
-   &       ROBHDR(I_Current_position_Pointer-I_Previous_same_time_count,MDBPPP) == RMDI      ) THEN
-          Z_Dp = 0.0_JPRB
-        else
-          Z_Dp = Z_Current_position_pressure - ROBHDR(I_Current_position_Pointer-I_Previous_same_time_count,MDBPPP)
-        endif
-      endif
-      Ll_do_previous_time        = .false.
-      I_Previous_same_time_count = 1
-      Ll_do_initial_time         = .false.
-      Z_DpODt                    = Z_Dp/I_Dt
-    endif
+    ELSEIF(I_DT == 0) THEN
+      Z_DPODT = ROBHDR(I_PREVIOUS_POSITION_POINTER,MDB_FLIGHT_DP_O_DT_AT_CONV)
+      IF(LL_DO_PREVIOUS_TIME) THEN
+        I_PREVIOUS_SAME_TIME_COUNT = I_PREVIOUS_SAME_TIME_COUNT + 1
+      ENDIF
+      IF(LL_DO_INITIAL_TIME) THEN
+        INITIAL_SAME_TIME_COUNT = INITIAL_SAME_TIME_COUNT + 1
+      ENDIF
+    ELSE
+      IF(LL_DO_PREVIOUS_TIME .AND. I_PREVIOUS_SAME_TIME_COUNT > 1) THEN
+        IF(Z_CURRENT_POSITION_PRESSURE  == RMDI .OR.&
+   &       ROBHDR(I_CURRENT_POSITION_POINTER-I_PREVIOUS_SAME_TIME_COUNT,MDBPPP) == RMDI      ) THEN
+          Z_DP = 0.0_JPRB
+        ELSE
+          Z_DP = Z_CURRENT_POSITION_PRESSURE - ROBHDR(I_CURRENT_POSITION_POINTER-I_PREVIOUS_SAME_TIME_COUNT,MDBPPP)
+        ENDIF
+      ENDIF
+      LL_DO_PREVIOUS_TIME        = .FALSE.
+      I_PREVIOUS_SAME_TIME_COUNT = 1
+      LL_DO_INITIAL_TIME         = .FALSE.
+      Z_DPODT                    = Z_DP/I_DT
+    ENDIF
 
 !*          1.2.6 Store it for the current POSITION
 
-    ROBHDR(I_Current_position_Pointer,MDB_FLIGHT_DP_O_DT_AT_CONV) = Z_DpODt
-    if(.not.Ll_do_initial_time .and. Initial_same_time_count > 1) then
-      do jredo =  I_Current_position_Pointer-Initial_same_time_count, I_Current_position_Pointer-1
-        ROBHDR(jredo,MDB_FLIGHT_DP_O_DT_AT_CONV) = Z_DpODt
-      enddo
-      Initial_same_time_count  = 0
-      Ll_do_initial_time       = .false.
-    endif
+    ROBHDR(I_CURRENT_POSITION_POINTER,MDB_FLIGHT_DP_O_DT_AT_CONV) = Z_DPODT
+    IF(.NOT.LL_DO_INITIAL_TIME .AND. INITIAL_SAME_TIME_COUNT > 1) THEN
+      DO JREDO =  I_CURRENT_POSITION_POINTER-INITIAL_SAME_TIME_COUNT, I_CURRENT_POSITION_POINTER-1
+        ROBHDR(JREDO,MDB_FLIGHT_DP_O_DT_AT_CONV) = Z_DPODT
+      ENDDO
+      INITIAL_SAME_TIME_COUNT  = 0
+      LL_DO_INITIAL_TIME       = .FALSE.
+    ENDIF
 
 !*          1.2.7 Store it for the previous position if it was the a new flight first POSITION
 
-    if(LL_new_flight) THEN
-      ROBHDR(I_Previous_position_Pointer,MDB_FLIGHT_DP_O_DT_AT_CONV) = Z_DpODt
-      LL_new_flight = .FALSE.
-    endif
+    IF(LL_NEW_FLIGHT) THEN
+      ROBHDR(I_PREVIOUS_POSITION_POINTER,MDB_FLIGHT_DP_O_DT_AT_CONV) = Z_DPODT
+      LL_NEW_FLIGHT = .FALSE.
+    ENDIF
 
 !*          1.2.8 New flight
 
-  else
-    LL_new_flight              = .TRUE.  
-    CL_Previous_FLIGHT_ID      = CL_Current_FLIGHT_ID
-    I_Previous_same_time_count = 1
-    LL_do_previous_time        = .true.
-    Initial_same_time_count    = 1
-    LL_do_initial_time         = .true.
-    ROBHDR(I_Current_position_Pointer,MDB_FLIGHT_DP_O_DT_AT_CONV)   =   Cruse_DpDt
-    if(    ROBHDR(I_Current_position_Pointer,MDB_FLIGHT_PHASE_AT_CONV) == Ascending_code) then
-      ROBHDR(I_Current_position_Pointer,MDB_FLIGHT_DP_O_DT_AT_CONV) = Ascend_dpdt
-    elseif(ROBHDR(I_Current_position_Pointer,MDB_FLIGHT_PHASE_AT_CONV) == Descending_code) then
-      ROBHDR(I_Current_position_Pointer,MDB_FLIGHT_DP_O_DT_AT_CONV) =  Descend_dpdt
-    endif
-  endif
+  ELSE
+    LL_NEW_FLIGHT              = .TRUE.  
+    CL_PREVIOUS_FLIGHT_ID      = CL_CURRENT_FLIGHT_ID
+    I_PREVIOUS_SAME_TIME_COUNT = 1
+    LL_DO_PREVIOUS_TIME        = .TRUE.
+    INITIAL_SAME_TIME_COUNT    = 1
+    LL_DO_INITIAL_TIME         = .TRUE.
+    ROBHDR(I_CURRENT_POSITION_POINTER,MDB_FLIGHT_DP_O_DT_AT_CONV)   =   CRUSE_DPDT
+    IF(    ROBHDR(I_CURRENT_POSITION_POINTER,MDB_FLIGHT_PHASE_AT_CONV) == ASCENDING_CODE) THEN
+      ROBHDR(I_CURRENT_POSITION_POINTER,MDB_FLIGHT_DP_O_DT_AT_CONV) = ASCEND_DPDT
+    ELSEIF(ROBHDR(I_CURRENT_POSITION_POINTER,MDB_FLIGHT_PHASE_AT_CONV) == DESCENDING_CODE) THEN
+      ROBHDR(I_CURRENT_POSITION_POINTER,MDB_FLIGHT_DP_O_DT_AT_CONV) =  DESCEND_DPDT
+    ENDIF
+  ENDIF
     
 !*          1.2.91Swap current as previous position parameterts
 
-  I_Previous_position_Pointer     = I_Current_position_Pointer
-  Z_Previous_position_pressure    = Z_Current_position_pressure
-  I_Previous_position_date        = I_Current_position_date
-  I_Previous_position_time        = I_Current_position_time
-  I_Previous_position_YYYYMMDD    = I_Current_position_YYYYMMDD
-  I_Previous_position_HHMMSS      = I_Current_position_HHMMSS
-  I_Previous_position_HHMM        = I_Current_position_HHMM
-  I_Previous_position_HH          = I_Current_position_HH
-  I_Previous_position_MM          = I_Current_position_MM
-  I_Previous_position_SS          = I_Current_position_SS
-  I_Previous_position_CENTURY_day = I_Current_position_CENTURY_day
+  I_PREVIOUS_POSITION_POINTER     = I_CURRENT_POSITION_POINTER
+  Z_PREVIOUS_POSITION_PRESSURE    = Z_CURRENT_POSITION_PRESSURE
+  I_PREVIOUS_POSITION_DATE        = I_CURRENT_POSITION_DATE
+  I_PREVIOUS_POSITION_TIME        = I_CURRENT_POSITION_TIME
+  I_PREVIOUS_POSITION_YYYYMMDD    = I_CURRENT_POSITION_YYYYMMDD
+  I_PREVIOUS_POSITION_HHMMSS      = I_CURRENT_POSITION_HHMMSS
+  I_PREVIOUS_POSITION_HHMM        = I_CURRENT_POSITION_HHMM
+  I_PREVIOUS_POSITION_HH          = I_CURRENT_POSITION_HH
+  I_PREVIOUS_POSITION_MM          = I_CURRENT_POSITION_MM
+  I_PREVIOUS_POSITION_SS          = I_CURRENT_POSITION_SS
+  I_PREVIOUS_POSITION_CENTURY_DAY = I_CURRENT_POSITION_CENTURY_DAY
 !*
-ENDDO Airep_LOOP
+ENDDO AIREP_LOOP
 
 !*       2.       SMOOTH OVER DpDt
 !                 ----------------
 
-if(L_SMOOTH_DpDt) then
+IF(L_SMOOTH_DPDT) THEN
   WRITE(NULOUT,'(''           AIREP_FLIGHT_PHASE; SMOOTH DpDt '')')
   CALL FLUSH(NULOUT)
 
 !*          2.1   LOOP OVER AIREPs
 
-  CL_Previous_FLIGHT_ID        = '        '
-  CL_Current_FLIGHT_ID         = '        '
-  I_Current_position_date      = NMDI
-  I_Current_position_time      = NMDI
-  I_no_of_flight_positions     = 0
+  CL_PREVIOUS_FLIGHT_ID        = '        '
+  CL_CURRENT_FLIGHT_ID         = '        '
+  I_CURRENT_POSITION_DATE      = NMDI
+  I_CURRENT_POSITION_TIME      = NMDI
+  I_NO_OF_FLIGHT_POSITIONS     = 0
 !*
-  Smooth_Airep_LOOP: DO JOBS = 1, ILEN
+  SMOOTH_AIREP_LOOP: DO JOBS = 1, ILEN
     IOBS = JOBS
 
 !*          2.1.0 Preset
 
-    I_Current_position_Pointer      = IOBS
-    CL_Current_FLIGHT_ID            = TRANSFER(ROBHDR(I_Current_position_Pointer,MDBSID),CL_Current_FLIGHT_ID)
-    I_Current_position_date         = ROBHDR(I_Current_position_Pointer,MDBDAT)
-    I_Current_position_time         = ROBHDR(I_Current_position_Pointer,MDBETM)
-    I_Current_position_YYYYMMDD     = I_Current_position_date
-    I_Current_position_HHMMSS       = I_Current_position_time
-    I_Current_position_HHMM         = I_Current_position_HHMMSS / 100
-    I_Current_position_HH           = I_Current_position_HHMM   / 100
-    I_Current_position_MM           = (I_Current_position_HHMM - I_Current_position_HH*100)
-    I_Current_position_SS           = (I_Current_position_HHMMSS - I_Current_position_HHMM*100)
+    I_CURRENT_POSITION_POINTER      = IOBS
+    CL_CURRENT_FLIGHT_ID            = TRANSFER(ROBHDR(I_CURRENT_POSITION_POINTER,MDBSID),CL_CURRENT_FLIGHT_ID)
+    I_CURRENT_POSITION_DATE         = ROBHDR(I_CURRENT_POSITION_POINTER,MDBDAT)
+    I_CURRENT_POSITION_TIME         = ROBHDR(I_CURRENT_POSITION_POINTER,MDBETM)
+    I_CURRENT_POSITION_YYYYMMDD     = I_CURRENT_POSITION_DATE
+    I_CURRENT_POSITION_HHMMSS       = I_CURRENT_POSITION_TIME
+    I_CURRENT_POSITION_HHMM         = I_CURRENT_POSITION_HHMMSS / 100
+    I_CURRENT_POSITION_HH           = I_CURRENT_POSITION_HHMM   / 100
+    I_CURRENT_POSITION_MM           = (I_CURRENT_POSITION_HHMM - I_CURRENT_POSITION_HH*100)
+    I_CURRENT_POSITION_SS           = (I_CURRENT_POSITION_HHMMSS - I_CURRENT_POSITION_HHMM*100)
 !*
     IERR                          = 0
-    I_Current_position_CENTURY_day  = IYMD2CD(I_Current_position_YYYYMMDD,IERR)
+    I_CURRENT_POSITION_CENTURY_DAY  = IYMD2CD(I_CURRENT_POSITION_YYYYMMDD,IERR)
     IF(IERR /= 0)     THEN
       WRITE(NULOUT,'(''0AIREP_FLIGHT_PHASE; ERROR: '',I10,'' IN IYMD2CD'')') IERR
       CALL ABOR1('AIREP_FLIGHT_PHASE')
     ENDIF
  
-    I_Day_difference  = (I_Current_position_CENTURY_day-I_Previous_position_CENTURY_day) &
+    I_DAY_DIFFERENCE  = (I_CURRENT_POSITION_CENTURY_DAY-I_PREVIOUS_POSITION_CENTURY_DAY) &
                         &     *NHOUPDAY*NMINPHOU*NSECPMIN
-    I_Time_difference = (I_Current_position_HH*NMINPHOU *NSECPMIN+I_Current_position_MM &
-                        &     *NSECPMIN+I_Current_position_SS ) -  &
-                        &(I_Previous_position_HH*NMINPHOU*NSECPMIN+I_Previous_position_MM*&
-                        &     NSECPMIN+I_Previous_position_SS)
-    I_Dt              = I_Day_difference+I_Time_difference
+    I_TIME_DIFFERENCE = (I_CURRENT_POSITION_HH*NMINPHOU *NSECPMIN+I_CURRENT_POSITION_MM &
+                        &     *NSECPMIN+I_CURRENT_POSITION_SS ) -  &
+                        &(I_PREVIOUS_POSITION_HH*NMINPHOU*NSECPMIN+I_PREVIOUS_POSITION_MM*&
+                        &     NSECPMIN+I_PREVIOUS_POSITION_SS)
+    I_DT              = I_DAY_DIFFERENCE+I_TIME_DIFFERENCE
  
 !*          2.1.1 Same flight; increase the counter
 
-    IF(CL_Current_FLIGHT_ID == CL_Previous_FLIGHT_ID .or.&
-      &I_Dt < Land_Take_off_time_limit*NSECPMIN           ) then
-        I_no_of_flight_positions = I_no_of_flight_positions + 1
+    IF(CL_CURRENT_FLIGHT_ID == CL_PREVIOUS_FLIGHT_ID .OR.&
+      &I_DT < LAND_TAKE_OFF_TIME_LIMIT*NSECPMIN           ) THEN
+        I_NO_OF_FLIGHT_POSITIONS = I_NO_OF_FLIGHT_POSITIONS + 1
 
 !*          2.1.2 New flight; finish off the previous one
 
-    else
-      if(I_no_of_flight_positions > 1) then
-        Pass_Loop: do jpass = 1 , no_passes
-          Smooth_Loop: do jsmooth = &
-              & I_Current_position_Pointer-I_no_of_flight_positions,(I_Current_position_Pointer-1)-1
-            ROBHDR(jsmooth,MDB_FLIGHT_DP_O_DT_AT_CONV) = &
-              & (ROBHDR(jsmooth,MDB_FLIGHT_DP_O_DT_AT_CONV)+&
-              & ROBHDR(jsmooth+1,MDB_FLIGHT_DP_O_DT_AT_CONV))/2.0_JPRB
-          enddo Smooth_Loop
-          ROBHDR(I_Current_position_Pointer-1,MDB_FLIGHT_DP_O_DT_AT_CONV) = &
-              & ROBHDR(I_Current_position_Pointer-1-1,MDB_FLIGHT_DP_O_DT_AT_CONV)
-        ENDDO Pass_Loop
+    ELSE
+      IF(I_NO_OF_FLIGHT_POSITIONS > 1) THEN
+        PASS_LOOP: DO JPASS = 1 , NO_PASSES
+          SMOOTH_LOOP: DO JSMOOTH = &
+              & I_CURRENT_POSITION_POINTER-I_NO_OF_FLIGHT_POSITIONS,(I_CURRENT_POSITION_POINTER-1)-1
+            ROBHDR(JSMOOTH,MDB_FLIGHT_DP_O_DT_AT_CONV) = &
+              & (ROBHDR(JSMOOTH,MDB_FLIGHT_DP_O_DT_AT_CONV)+&
+              & ROBHDR(JSMOOTH+1,MDB_FLIGHT_DP_O_DT_AT_CONV))/2.0_JPRB
+          ENDDO SMOOTH_LOOP
+          ROBHDR(I_CURRENT_POSITION_POINTER-1,MDB_FLIGHT_DP_O_DT_AT_CONV) = &
+              & ROBHDR(I_CURRENT_POSITION_POINTER-1-1,MDB_FLIGHT_DP_O_DT_AT_CONV)
+        ENDDO PASS_LOOP
       ENDIF
 !*
-      CL_Previous_FLIGHT_ID    = CL_Current_FLIGHT_ID
-      I_no_of_flight_positions = 1
-    endif
+      CL_PREVIOUS_FLIGHT_ID    = CL_CURRENT_FLIGHT_ID
+      I_NO_OF_FLIGHT_POSITIONS = 1
+    ENDIF
 
 !*          2.1.3 New obs
 
-    I_Previous_position_YYYYMMDD    = I_Current_position_YYYYMMDD
-    I_Previous_position_HHMMSS      = I_Current_position_HHMMSS
-    I_Previous_position_HHMM        = I_Current_position_HHMM
-    I_Previous_position_HH          = I_Current_position_HH
-    I_Previous_position_MM          = I_Current_position_MM
-    I_Previous_position_SS          = I_Current_position_SS
-    I_Previous_position_CENTURY_day = I_Current_position_CENTURY_day
+    I_PREVIOUS_POSITION_YYYYMMDD    = I_CURRENT_POSITION_YYYYMMDD
+    I_PREVIOUS_POSITION_HHMMSS      = I_CURRENT_POSITION_HHMMSS
+    I_PREVIOUS_POSITION_HHMM        = I_CURRENT_POSITION_HHMM
+    I_PREVIOUS_POSITION_HH          = I_CURRENT_POSITION_HH
+    I_PREVIOUS_POSITION_MM          = I_CURRENT_POSITION_MM
+    I_PREVIOUS_POSITION_SS          = I_CURRENT_POSITION_SS
+    I_PREVIOUS_POSITION_CENTURY_DAY = I_CURRENT_POSITION_CENTURY_DAY
 !*
-  ENDDO Smooth_Airep_LOOP
-endif
+  ENDDO SMOOTH_AIREP_LOOP
+ENDIF
 
 !*       3.       FINAL pass over Dp/Dt
 !                 ---------------------
 
-Final_Pass_over_DpDt_LOOP: DO JOBS = 1, ILEN
-  I_Current_position_Pointer = JOBS
+FINAL_PASS_OVER_DPDT_LOOP: DO JOBS = 1, ILEN
+  I_CURRENT_POSITION_POINTER = JOBS
 
 !*          3.1.0 Preset
 
-  IF(ROBHDR(I_Current_position_Pointer,MDB_FLIGHT_DP_O_DT_AT_CONV) == RMDI ) THEN 
+  IF(ROBHDR(I_CURRENT_POSITION_POINTER,MDB_FLIGHT_DP_O_DT_AT_CONV) == RMDI ) THEN 
     WRITE(NULOUT,'(''0AIREP_FLIGHT_PHASE; Dp/DT missing'')')
-    CL_Current_FLIGHT_ID            = TRANSFER(ROBHDR(I_Current_position_Pointer,MDBSID),CL_Current_FLIGHT_ID)
-    I_Current_position_date         = ROBHDR(I_Current_position_Pointer,MDBDAT)
-    I_Current_position_time         = ROBHDR(I_Current_position_Pointer,MDBETM)
+    CL_CURRENT_FLIGHT_ID            = TRANSFER(ROBHDR(I_CURRENT_POSITION_POINTER,MDBSID),CL_CURRENT_FLIGHT_ID)
+    I_CURRENT_POSITION_DATE         = ROBHDR(I_CURRENT_POSITION_POINTER,MDBDAT)
+    I_CURRENT_POSITION_TIME         = ROBHDR(I_CURRENT_POSITION_POINTER,MDBETM)
     WRITE(NULOUT,'('' Flight ID: '',A)')   CL_Current_FLIGHT_ID
     WRITE(NULOUT,'('' Date     : '',I10)') I_Current_position_date
     WRITE(NULOUT,'('' Time     : '',I10)') I_Current_position_time
     CALL ABOR1('AIREP_FLIGHT_PHASE')
-  endif
+  ENDIF
 
 !*          3.1.1 Remove small values
 
-  Z_AbsDpDt = ABS(ROBHDR(I_Current_position_Pointer,MDB_FLIGHT_DP_O_DT_AT_CONV))
+  Z_ABSDPDT = ABS(ROBHDR(I_CURRENT_POSITION_POINTER,MDB_FLIGHT_DP_O_DT_AT_CONV))
 
-  if(Z_AbsDpDt < 1.0_JPRB) THEN
-    ROBHDR(I_Current_position_Pointer,MDB_FLIGHT_DP_O_DT_AT_CONV) = 0.0_JPRB 
+  IF(Z_ABSDPDT < 1.0_JPRB) THEN
+    ROBHDR(I_CURRENT_POSITION_POINTER,MDB_FLIGHT_DP_O_DT_AT_CONV) = 0.0_JPRB 
   ENDIF
 !*
-ENDDO Final_Pass_over_DpDt_LOOP
+ENDDO FINAL_PASS_OVER_DPDT_LOOP
 
 !*       4.       Put DB away
 !                 -----------

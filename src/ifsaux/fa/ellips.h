@@ -1,4 +1,3 @@
-#include "lfisuffix.h"
 ! Jan-2011 P. Marguinaud Interface to thread-safe FA
 SUBROUTINE _ELLIPS_ (KSMAX,KMSMAX,KNTMP,KMTMP)
 USE PARKIND1, ONLY : JPRB

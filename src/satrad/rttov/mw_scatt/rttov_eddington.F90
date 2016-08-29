@@ -108,6 +108,8 @@ Subroutine rttov_eddington ( &
   Real (Kind=jprb), Dimension (nchannels,nlevels) :: j_part  ! Part of the linear in tau
 
   Integer (Kind=jpim)  :: ilayer, jlayer, iprof, ichan
+
+  Integer (Kind=jpim)  :: nmaxdim
   
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -175,8 +177,11 @@ Subroutine rttov_eddington ( &
     endif
   End do
 
+  nmaxdim = 2 * (nlevels - minval(scatt_aux % mclayer (:)) + 1)
+
 !* Get D+, D- from boundary conditions
      Call rttov_boundaryconditions (&
+&     nmaxdim,       &! in
 &     nlevels,       &! in
 &     nchannels,     &! in
 &     nprofiles,     &! in
@@ -186,6 +191,7 @@ Subroutine rttov_eddington ( &
 &     ftop,          &! in
 &     dp,            &! out
 &     dm)             ! out 
+
 
 !* Integrate radiance source terms
      Call rttov_integratesource (&

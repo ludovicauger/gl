@@ -1,5 +1,5 @@
 !----------------------------------------------------------------------
-SUBROUTINE CPWTS ( KPROMA, KSTART, KPROF, KCSS, PDT,&
+SUBROUTINE CPWTS (YDSURF, KPROMA, KSTART, KPROF, KCSS, PDT,&
  !----------------------------------------------------------------------
  ! - INPUT 1D
  & PTDTS, PTDTP, PTDWS, PTDWSI,&
@@ -70,20 +70,20 @@ SUBROUTINE CPWTS ( KPROMA, KSTART, KPROF, KCSS, PDT,&
 !      R. El Khatib : 09-Mar-2012 Cleaning for the sake of bounds checking controls
 !     ------------------------------------------------------------------
 
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RTT
-USE SURFACE_FIELDS_MIX  , ONLY : YSD_VP
-USE YOMPHY   , ONLY : LNEIGE   ,LSNV     ,LSOLV    ,LFGEL    ,LVGSN   
-USE YOMPHY1  , ONLY : ALBMAX   ,ALBMIN   ,OMTPRO   ,OMWPRO   ,&
- & RHOMAX   ,RHOMIN   ,NTVGLA  
-USE YOMMCC   , ONLY : LMCC02
+USE YOMPHY   , ONLY : YRPHY
+USE YOMPHY1  , ONLY : YRPHY1
+USE YOMMCC   , ONLY : YRMCC
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TSURF), INTENT(INOUT) :: YDSURF
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCSS 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
@@ -113,9 +113,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PWL1(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSNS1(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PALBNS1(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRHONS1(KPROMA) 
-
 !     ------------------------------------------------------------------
-
 INTEGER(KIND=JPIM) :: ITVGLAM, JCSS, JROF
 
 REAL(KIND=JPRB) :: ZEPSN
@@ -124,6 +122,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CPWTS',0,ZHOOK_HANDLE)
+ASSOCIATE(NTVGLA=>YRPHY1%NTVGLA, OMTPRO=>YRPHY1%OMTPRO, OMWPRO=>YRPHY1%OMWPRO, &
+ & ALBMIN=>YRPHY1%ALBMIN, RHOMIN=>YRPHY1%RHOMIN, RHOMAX=>YRPHY1%RHOMAX, &
+ & ALBMAX=>YRPHY1%ALBMAX, &
+ & YSD_VP=>YDSURF%YSD_VP, &
+ & LSOLV=>YRPHY%LSOLV, LVGSN=>YRPHY%LVGSN, LNEIGE=>YRPHY%LNEIGE, &
+ & LSNV=>YRPHY%LSNV, LFGEL=>YRPHY%LFGEL, &
+ & LMCC02=>YRMCC%LMCC02)
 
 !*    ------------------------------------------------------------------
 
@@ -250,5 +255,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('CPWTS',1,ZHOOK_HANDLE)
 END SUBROUTINE CPWTS

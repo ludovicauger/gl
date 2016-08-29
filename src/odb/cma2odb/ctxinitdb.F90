@@ -17,7 +17,7 @@ USE yomct0, only     : LSCREEN, NCONF, LECMWF
 USE yomvar, only     : NUPTRA, LTOVSCV, LENDA
 USE yomcma, only     : NRESUPD
 USE yomgrib, only    : NENSFNB
-USE ENKF_MIX, only   : LENKF
+USE ENKF_MIX, only   : LENKF,NSIZE_ENSEMBLE
 USE YOMVAR   , ONLY  : LMONITOR_OBSTATFC
 USE OML_MOD , ONLY   : OML_MAX_THREADS
 
@@ -40,7 +40,7 @@ INTEGER(KIND=JPIM), parameter :: imult = 100
 
 INTEGER(KIND=JPIM) :: idctx, j, jj, jjssa, inumt_actual
 
-TYPE(nameid_t) :: tables(35 + knmxupd)
+TYPE(nameid_t) :: tables(34 + knmxupd)
 TYPE(nameid_t) :: enda_tables(knmxenda), fcdiag_tables(knmxfcdiag)
 logical :: LLretr
 logical :: LLdbifs, LLtranslator, LLssa, LLdbifs_METEO
@@ -158,22 +158,20 @@ tables(26) = nameid_t('SATHDR', JPCASE_SATHDR, NSMOS*IMULT + NSATEM, 'smos', .TR
 
 tables(27) = nameid_t('RADIANCE_BODY', JPCASE_SATBODY, 0, 'radiance_body', .TRUE., ' ')
 
-tables(28) = nameid_t('SATHDR', JPCASE_SATHDR, NSMOS*IMULT + NSATEM, 'smos', .TRUE., ' ')
-
-tables(29) = nameid_t('COLLOCATED_IMAGER_INFORMATION', JPCASE_SATHDR, NGTHRB*IMULT + NSATEM , &
+tables(28) = nameid_t('COLLOCATED_IMAGER_INFORMATION', JPCASE_SATHDR, NGTHRB*IMULT + NSATEM , &
               &    'collocated_imager_information', .TRUE., ' ')
 
-tables(30) = nameid_t('SATHDR', JPCASE_SATHDR,  NGPSRO*IMULT + NLIMB, 'gnssro', .TRUE., 'hdr2gnssro_body')
+tables(29) = nameid_t('SATHDR', JPCASE_SATHDR,  NGPSRO*IMULT + NLIMB, 'gnssro', .TRUE., 'hdr2gnssro_body')
 
-tables(31) = nameid_t('SATBODY', JPCASE_SATBODY, NGPSRO*IMULT + NLIMB, 'gnssro_body', .TRUE., ' ')
+tables(30) = nameid_t('SATBODY', JPCASE_SATBODY, NGPSRO*IMULT + NLIMB, 'gnssro_body', .TRUE., ' ')
 
-tables(32) = nameid_t('CONV', JPCASE_SATHDR,  0, 'conv', .TRUE., 'hdr2conv_body')
+tables(31) = nameid_t('CONV', JPCASE_SATHDR,  0, 'conv', .TRUE., 'hdr2conv_body')
 
-tables(33) = nameid_t('CONV_BODY', JPCASE_SATBODY, 0, 'conv_body', .TRUE., ' ')
+tables(32) = nameid_t('CONV_BODY', JPCASE_SATBODY, 0, 'conv_body', .TRUE., ' ')
 
-tables(34) = nameid_t('RAINGG', JPCASE_SATHDR,  NRADRR*IMULT + NRAINGG, 'raingg', .TRUE., 'hdr2raingg_body')
+tables(33) = nameid_t('RAINGG', JPCASE_SATHDR,  NRADRR*IMULT + NRAINGG, 'raingg', .TRUE., 'hdr2raingg_body')
 
-tables(35) = nameid_t('RAINGG_BODY', JPCASE_SATBODY, NRADRR*IMULT + NRAINGG, 'raingg_body', .TRUE., ' ')
+tables(34) = nameid_t('RAINGG_BODY', JPCASE_SATBODY, NRADRR*IMULT + NRAINGG, 'raingg_body', .TRUE., ' ')
 
 jj = 0
 do j=size(tables)-knmxupd+1, size(tables)
@@ -683,6 +681,14 @@ if (LLdbifs) then
     ctx(idctx,it)%view(1)%putdb = .FALSE.
   enddo
 
+  CALL next_context('GETRSONDEID')
+  do it=1,inumt_actual
+    ctx(idctx,it)%replicate_PE = -1
+    ctx(idctx,it)%view(1)%name = 'getrsondeid'
+    ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
+    ctx(idctx,it)%view(1)%putdb = .FALSE.
+  enddo
+
   CALL next_context('GETSFCOBSID')
   do it=1,inumt_actual
     ctx(idctx,it)%replicate_PE = -1
@@ -759,6 +765,7 @@ if ((LLdbifs .or. LLssa).or.(.not.LECMWF).or.(LLtranslator)) then
   do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = 'stat_obs_3'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
+    ctx(idctx,it)%view(1)%putdb = .FALSE.
     ctx(idctx,it)%replicate_PE  = -1            ! gather global statistics
   enddo
 endif
@@ -901,6 +908,15 @@ if (LLCCMA) then
     ctx(idctx,it)%view(1)%putdb = .FALSE.
   enddo
 
+  CALL next_context('MATCHUP_HPRIOR')
+  do it=1,inumt_actual
+    ctx(idctx,it)%PEvar = '$pe'
+    CALL append_num(ctx(idctx,it)%view(1)%name, 'matchup_hprior_', NSIZE_ENSEMBLE);
+!    ctx(idctx,it)%view(1)%name = 'matchup_hprior'
+    ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
+    ctx(idctx,it)%view(1)%putdb = .FALSE.
+  enddo
+
   CALL next_context('MATCHUP_SAT', version=NGTHRB*imult + NSATEM)
   do it=1,inumt_actual
     ctx(idctx,it)%PEvar = '$pe'
@@ -966,6 +982,14 @@ else if (LLECMA) then
   CALL next_context('MATCHUP_BODY')
   do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = trim(matchup_prefix_)//'matchup_body'
+    ctx(idctx,it)%view(1)%ncase = JPCASE_ROBODY
+  enddo
+
+  CALL next_context('MATCHUP_HPRIOR')
+  write(0,*) 'NSIZE_ENSEMBLE ',NSIZE_ENSEMBLE
+  do it=1,inumt_actual
+    CALL append_num(ctx(idctx,it)%view(1)%name, 'matchup_hprior_', NSIZE_ENSEMBLE);
+!    ctx(idctx,it)%view(1)%name = 'matchup_hprior'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBODY
   enddo
 
@@ -1949,12 +1973,25 @@ else if (cdretr == 'REDUN') then
     enddo
   endif
 
+else if (cdretr == 'BTEMDUP') then
+
+!== Retrievals for "BTEMDUP" (only ECMA related [screening])
+
+  if (LSCREEN .and. LLECMA) then
+    CALL next_context('BTEMDUP', version=0, nviews=1)
+    do it=1,inumt_actual
+      ctx(idctx,it)%replicate_PE = -1
+      ctx(idctx,it)%view(1)%name='btemdup_robhdr_1'
+      ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
+    enddo ! do it=1,inumt_actual
+   endif
+
 else if (cdretr == 'SUFGER') then
 
 !== Retrievals for "SUFGER" (only ECMA related [screening])
 
   if (LSCREEN .and. LLECMA) then
-    CALL next_context('SUFGER', version=1, nviews=4)
+    CALL next_context('SUFGER', version=1, nviews=5)
     do it=1,inumt_actual
       ctx(idctx,it)%view(1)%name='sufger_robhdr_1'
       ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
@@ -1968,6 +2005,9 @@ else if (cdretr == 'SUFGER') then
 
       ctx(idctx,it)%view(4)%name='sufger_sat'
       ctx(idctx,it)%view(4)%ncase = JPCASE_SATHDR
+
+      ctx(idctx,it)%view(5)%name='sufger_allsky_body'
+      ctx(idctx,it)%view(5)%ncase = JPCASE_SATBODY
 
     enddo ! do it=1,inumt_actual
   endif
@@ -2338,6 +2378,19 @@ else if (cdretr == 'VARBC_GBRAD') then
     ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
   enddo ! do it=1,inumt_actual
 
+else if (cdretr == 'VARBC_RSONDE') then
+
+!== Retrievals for "VARBC_RSONDE"
+
+  CALL next_context('VARBC_RSONDE', nviews=2)
+  do it=1,inumt_actual
+    ctx(idctx,it)%view(1)%name = 'varbc_rsonde_robhdr'
+    ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
+    ctx(idctx,it)%view(1)%mlnkh2b = -2
+    ctx(idctx,it)%view(2)%name = 'varbc_rsonde_robody'
+    ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
+  enddo ! do it=1,inumt_actual
+
 else if (cdretr == 'VARBC_SFCOBS') then
 
 !== Retrievals for "VARBC_SFCOBS"
@@ -2644,6 +2697,17 @@ else if (cdretr == 'SET_ACTIVE') then
       ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
     enddo ! do it=1,inumt_actual
 
+    CALL next_context(cdretr, version=1, nviews=1)
+    do it=1,inumt_actual
+      ctx(idctx,it)%view(1)%name = 'set_active_smos'
+      ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
+    enddo ! do it=1,inumt_actual
+else if (cdretr == 'AVERAGING_SMOS') then
+    CALL next_context(cdretr, version=0, nviews=1)
+    do it=1,inumt_actual
+      ctx(idctx,it)%view(1)%name = 'averaging_smos'
+      ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
+    enddo ! do it=1,inumt_actual
 !--else if (cdretr == 'xxx') then
 
 endif  

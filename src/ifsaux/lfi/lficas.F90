@@ -3,7 +3,7 @@
 
 SUBROUTINE LFICAS_FORT                                    &
 &                     (LFI, KREP, KNUMER, CDNOMA, KLONG,  &
-&                      KPOSEX, LDAVAN )
+&                      KPOSEX, LDAVAN)
 USE LFIMOD, ONLY : LFICOM
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
@@ -203,7 +203,7 @@ ELSE
 ENDIF
 !
 CLNSPR='LFICAS'
-WRITE (UNIT=CLMESS,FMT='(''KREP='',I4,'', KNUMER='',I3,       &
+WRITE (UNIT=CLMESS,FMT='(''KREP='',I4,'', KNUMER='',I3,        &
 &    '', CDNOMA='''''',A,'''''', KLONG='',I7,'', KPOSEX='',I8, &
 &    '', LDAVAN= '',L1)')                                      &
 &  KREP,KNUMER,CLNOMA(:ILCLNO),KLONG,KPOSEX,LDAVAN
@@ -220,7 +220,7 @@ CONTAINS
 #include "lficom2.ixnims.h"
 #include "lficom2.llmoer.h"
 
-END SUBROUTINE
+END SUBROUTINE LFICAS_FORT
 
 
 
@@ -228,8 +228,8 @@ END SUBROUTINE
 SUBROUTINE LFICAS64                                     &
 &           (KREP, KNUMER, CDNOMA, KLONG, KPOSEX, LDAVAN)
 USE LFIMOD, ONLY : LFI => LFICOM_DEFAULT, &
-&                   LFICOM_DEFAULT_INIT,   &
-&                   NEW_LFI_DEFAULT
+&                  LFICOM_DEFAULT_INIT,   &
+&                  NEW_LFI_DEFAULT
 USE LFI_PRECISION
 IMPLICIT NONE
 ! Arguments
@@ -245,13 +245,13 @@ IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 CALL LFICAS_MT64                                              &
 &           (LFI, KREP, KNUMER, CDNOMA, KLONG, KPOSEX, LDAVAN)
 
-END SUBROUTINE
+END SUBROUTINE LFICAS64
 
 SUBROUTINE LFICAS                                       &
 &           (KREP, KNUMER, CDNOMA, KLONG, KPOSEX, LDAVAN)
 USE LFIMOD, ONLY : LFI => LFICOM_DEFAULT, &
-&                   LFICOM_DEFAULT_INIT,   &
-&                   NEW_LFI_DEFAULT
+&                  LFICOM_DEFAULT_INIT,   &
+&                  NEW_LFI_DEFAULT
 USE LFI_PRECISION
 IMPLICIT NONE
 ! Arguments
@@ -267,7 +267,7 @@ IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 CALL LFICAS_MT                                               &
 &           (LFI, KREP, KNUMER, CDNOMA, KLONG, KPOSEX, LDAVAN)
 
-END SUBROUTINE
+END SUBROUTINE LFICAS
 
 SUBROUTINE LFICAS_MT                                         &
 &           (LFI, KREP, KNUMER, CDNOMA, KLONG, KPOSEX, LDAVAN)
@@ -298,7 +298,7 @@ KREP       = INT (      IREP, JPLIKM)
 KLONG      = INT (     ILONG, JPLIKM)
 KPOSEX     = INT (    IPOSEX, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE LFICAS_MT
 
 !INTF KREP            OUT 
 !INTF KNUMER        IN    

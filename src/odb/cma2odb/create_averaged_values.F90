@@ -1,4 +1,4 @@
-SUBROUTINE create_averaged_values(kobs_averaged)
+SUBROUTINE create_averaged_values(myproc, kobs_averaged)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK,   ONLY : LHOOK, DR_HOOK
 USE odb_module
@@ -9,6 +9,7 @@ implicit none
 
 #include "getactivedb.h"
 
+INTEGER(KIND=JPIM), intent(in)  :: myproc
 INTEGER(KIND=JPIM), intent(in)  :: kobs_averaged
 !*AF hard-coded; we should use ODB_getvarindex...
 INTEGER(kind=jpim), parameter   :: ii_nobs_averaged=7, ii_date=11, ii_time = 4, ii_scanpos = 5, ii_obsvalue = 10, ii_channel = 9
@@ -41,7 +42,7 @@ INTEGER(KIND=JPIM)              :: nb_channels, nb_scanpos, nb_satid, nrows, nb_
 INTEGER(KIND=JPIM)              :: errflg
 character(len=256)              :: mask_filename, tmp
 character(len=10)               :: mask_size
-INTEGER(KIND=JPIM)              :: rc, myproc, nproc, pid
+INTEGER(KIND=JPIM)              :: rc, nproc, pid
 INTEGER(KIND=JPIM)              :: npools
 INTEGER(KIND=JPIM)              :: j, jpool, isatid, ichannel, nmypools, ipoolno, jr, jf
 INTEGER(KIND=JPIM)              :: ncols, nra
@@ -129,7 +130,9 @@ do jpool=1,nmypools
   if (nb_channels == 0) cycle  ! this pool does not have data
   if (.not. mask_file_closed) then
 ! Not thread-safe...
-    write(0,*) 'nb_scanpos = ', nb_scanpos, ' nb_channels = ', nb_channels
+    if (myproc == 1) then
+      write(0,*) 'nb_scanpos = ', nb_scanpos, ' nb_channels = ', nb_channels
+    endif
     ! We can read the averaging method per channel
     if (allocated(averaging_method)) deallocate(averaging_method)
     allocate(averaging_method(nb_channels))
@@ -146,21 +149,21 @@ do jpool=1,nmypools
   endif
      
   rc = ODB_select(h,'satellite_identifier_list',nb_satid,ncols,nra=nra,poolno=ipoolno)
-  write(0,*) 'nb_satid = ', nb_satid
+  if (myproc == 1) write(0,*) 'nb_satid = ', nb_satid
   if (nb_satid > 0) then
     ALLOCATE(satid(nra,0:ncols))
     rc = ODB_get(h,'satellite_identifier_list',satid,nb_satid,ncols,poolno=ipoolno)
     rc = ODB_cancel(h,'satellite_identifier_list',poolno=ipoolno)
     do isatid = 1, nb_satid
       current_satid = satid(isatid,1) ! careful index 1 is hard-coded...
-      write(0,*) 'current_satid = ', current_satid
+      if (myproc == 1) write(0,*) 'current_satid = ', current_satid
       oldvalue = ODB_setval(h,'$satellite_identifier',current_satid, viewname='count_scanpos')
       rc = ODB_select(h,'count_scanpos',nb_time,ncols,nra=nra,poolno=ipoolno)
       rc = ODB_getsize(h, 'count_scanpos', nb_time, ncols,poolno=ipoolno)
       rc = ODB_cancel(h,'count_scanpos',poolno=ipoolno)
 
       nb_time = nb_time*(mask%size_mask+1)  ! Caters for worst case: one time per scan, gap after each scan-line
-      write(0,*) 'nb_time = ', nb_time
+      ! AF: write(0,*) 'nb_time = ', nb_time
       allocate(reshaped_values(nb_time, nb_scanpos))
       allocate(index_row(nb_time, nb_scanpos))
 
@@ -181,7 +184,7 @@ do jpool=1,nmypools
 
         rc = ODB_select(h,'radiance_averaging',nrows,ncols,nra=nra,poolno=ipoolno)
 
-        write(0,*) 'nrows = ', nrows, nra
+        ! AF: write(0,*) 'nrows = ', nrows, nra
         if (nrows > 0) then
           ALLOCATE(x(nra,0:ncols))
           rc = ODB_get(h,'radiance_averaging',x,nrows,ncols,poolno=ipoolno)
@@ -190,8 +193,6 @@ do jpool=1,nmypools
           pred_time = x(1, ii_time)
           pred_scanpos=x(1, ii_scanpos)
 
-!*AF         write(0,*) 'pred_time = ', pred_time
- 
           j_time = 1
           do jr=1, nrows
             tdiff = abs(ODB_tdiff(int(x(jr,ii_date)),int(x(jr, ii_time)),int(pred_date), int(pred_time)))
@@ -215,8 +216,9 @@ do jpool=1,nmypools
                   incr_diff2 = mask%size_mask * ( j_time / mask%size_mask + 1) + 1 - j_time
                 endif
                 j_time = j_time + incr_diff2
-                write(0,'(A,I12,A,I2,A,I12,A,F12.1,F6.1)') 'incr_diff ', incr_diff, ' reshaped to ', incr_diff2, &
-                  & ' now j_time=', j_time, ' (seqno, satid)=', x(jr, 1), current_satid
+                ! AF:
+                !write(0,'(A,I12,A,I2,A,I12,A,F12.1,F6.1)') 'incr_diff ', incr_diff, ' reshaped to ', incr_diff2, &
+                !  & ' now j_time=', j_time, ' (seqno, satid)=', x(jr, 1), current_satid
               else
                 j_time = j_time + 1
               endif
@@ -232,10 +234,10 @@ do jpool=1,nmypools
             reshaped_values(j_time,int( x(jr, ii_scanpos)))%channel_qc = int(x(jr, ii_channel_qc))
             if (reshaped_values(j_time, int(x(jr, ii_scanpos)))%done) then
             jf=index_row(j_time, int(x(jr, ii_scanpos)))
-            write(0,*) 'Error done already! ',  x(jr, 1), x(jf, 1), jr, x(jr, ii_scanpos), current_satid, &
-              & x(jr,ii_date), x(jr, ii_time), x(jr,11), &
-            jf, x(jf, ii_scanpos), x(jf,ii_date), x(jf, ii_time), x(jf, 11), & 
-            tdiff, ref_tdiff, pred_date, pred_time
+            ! AF: write(0,*) 'Error done already! ',  x(jr, 1), x(jf, 1), jr, x(jr, ii_scanpos), current_satid, &
+            !  & x(jr,ii_date), x(jr, ii_time), x(jr,11), &
+            !jf, x(jf, ii_scanpos), x(jf,ii_date), x(jf, ii_time), x(jf, 11), & 
+            !tdiff, ref_tdiff, pred_date, pred_time
           endif
           reshaped_values(j_time, int(x(jr, ii_scanpos)))%done = .true.
           index_row(j_time, int(x(jr, ii_scanpos))) = jr
@@ -288,71 +290,111 @@ contains
     REAL(kind=JPRB)                               :: newazimuth, newzenith, newscanpos
     REAL(kind=JPRB)                               :: variance
 
-    write(0,*) 'KTIME= ', ktime, m%size_mask, ' KSCANPOS = ', kscanpos
-       do js=1, ktime, m%size_mask
-                do jp=1, kscanpos, m%size_mask
-                      nb_elem = 0
-                      newvalue = 0.0_JPRB
-                      newvalue2 = 0.0_JPRB
-                      newlat = 0.0_JPRB
-                      newlon = 0.0_JPRB
-                      newlats = 0.0_JPRB
-                      newlons = 0.0_JPRB
-                      newazimuth = 0.0_JPRB
-                      newzenith = 0.0_JPRB
-                      newscanpos = 0
-                      newchannel_qc = 0
-                      do jss=0, m%size_mask-1
-                         do jpp=0, m%size_mask-1
-                            if ((js + jss) <=  ktime .and. &
-                                (jp + jpp) <=  kscanpos ) then
-                              if (y(js + jss, jp + jpp)%obsvalue /= RMDI .and. m%mask_values(jss+1,jpp+1) .eq. 1) then
-                               if (kavg_method == 1) then ! we compute the average for obsvalue 
-                                 newvalue = newvalue + y(js + jss, jp + jpp)%obsvalue
-                                 newvalue2 = newvalue2 + y(js + jss, jp + jpp)%obsvalue**2
-                                 newchannel_qc = IOR(newchannel_qc, y(js + jss, jp + jpp)%channel_qc)
-                               else ! only two methods for now
-                                 ! always take the center value
-                                 if(js + m%center_y-1 < ktime .and. jp + m%center_x-1 < kscanpos)then
+    ! AF: write(0,*) 'KTIME= ', ktime, m%size_mask, ' KSCANPOS = ', kscanpos
+    do js=1, ktime, m%size_mask
+      do jp=1, kscanpos, m%size_mask
+        nb_elem = 0
+        newvalue = 0.0_JPRB
+        newvalue2 = 0.0_JPRB
+        newlat = 0.0_JPRB
+        newlon = 0.0_JPRB
+        newlats = 0.0_JPRB
+        newlons = 0.0_JPRB
+        newazimuth = 0.0_JPRB
+        newzenith = 0.0_JPRB
+        newscanpos = 0
+        newchannel_qc = 0
+        do jss=0, m%size_mask-1
+          do jpp=0, m%size_mask-1
+            if ((js + jss) <=  ktime .and. &
+                (jp + jpp) <=  kscanpos ) then
+              ! Need to check for valid values on a header-entry here (check for incomplete
+              ! samples)
+              if (      y(js + jss, jp + jpp)%lat /= RMDI &
+               &  .and. y(js + jss, jp + jpp)%lon /= RMDI &
+               &  .and. m%mask_values(jss+1,jpp+1) .eq. 1) then
+                if (kavg_method == 1) then ! we compute the average for obsvalue 
+                  if (newvalue /= RMDI .and. y(js + jss, jp + jpp)%obsvalue /= RMDI) then
+                    newvalue = newvalue + y(js + jss, jp + jpp)%obsvalue
+                    newvalue2 = newvalue2 + y(js + jss, jp + jpp)%obsvalue**2
+                  else
+                    newvalue = RMDI
+                    newvalue2 = RMDI
+                  endif
+                  newchannel_qc = IOR(newchannel_qc, y(js + jss, jp + jpp)%channel_qc)
+                else ! only two methods for now
+                     ! always take the center value
+                  if(js + m%center_y-1 < ktime .and. jp + m%center_x-1 < kscanpos)then
+                    if (newvalue /= RMDI .and. y(js + m%center_y-1 , jp + m%center_x-1)%obsvalue /= RMDI) then
+                      newvalue = newvalue + y(js + m%center_y-1 , jp + m%center_x-1)%obsvalue
+                      newvalue2 = newvalue2 + y(js + m%center_y-1, jp + m%center_x-1)%obsvalue**2
+                    else
+                      newvalue = RMDI
+                      newvalue2 = RMDI
+                    endif
+                    newchannel_qc = IOR(newchannel_qc, y(js + m%center_y-1, jp + m%center_x-1)%channel_qc)
+                  endif
+                endif
+                newlats(nb_elem + 1) = y(js + jss, jp + jpp)%lat
+                newlons(nb_elem + 1) = y(js + jss, jp + jpp)%lon
+                if ( newazimuth /= RMDI .and. y(js + jss, jp + jpp)%azimuth /= RMDI ) then
+                   newazimuth = newazimuth + y(js + jss, jp + jpp)%azimuth
+                else
+                   newazimuth = RMDI
+                endif
+                if ( newzenith /= RMDI .and. y(js + jss, jp + jpp)%zenith /= RMDI ) then
+                   newzenith = newzenith + y(js + jss, jp + jpp)%zenith
+                else
+                   newzenith = RMDI
+                endif
+                newscanpos = newscanpos + y(js + jss, jp + jpp)%scanpos
+                nb_elem = nb_elem + 1
+              endif
+            endif
+          enddo
+        enddo
+        
+        ! Finalise averaging for valid samples
+        if (nb_elem  == sum(m%mask_values) )  then
+          if ( newvalue /= RMDI ) then
+            x(index_row(js+m%center_y-1, jp+m%center_x-1), ii_obsvalue) = newvalue / nb_elem
+            if (nb_elem > 1) then
+              variance = nb_elem/(nb_elem-1)*(newvalue2/nb_elem - & 
+               &          x(index_row(js+m%center_y-1, jp+m%center_x-1), ii_obsvalue)**2)
+              x(index_row(js+m%center_y-1, jp+m%center_x-1), ii_stdev_averaged) &
+               &                 = sqrt(max(0.0_JPRB,variance))
+            else
+              x(index_row(js+m%center_y-1, jp+m%center_x-1), ii_stdev_averaged) = 0.0_JPRB
+            endif
+          else
+            x(index_row(js+m%center_y-1, jp+m%center_x-1), ii_obsvalue) = RMDI
+            x(index_row(js+m%center_y-1, jp+m%center_x-1), ii_stdev_averaged) = RMDI
+          endif
+          x(index_row(js+m%center_y-1, jp+m%center_x-1 ), ii_channel_qc) = newchannel_qc
+          call average_latlon(newlats,newlons, nb_elem, newlat, newlon)
+          x(index_row(js+m%center_y-1, jp+m%center_x-1 ), ii_lat) = newlat
+          x(index_row(js+m%center_y-1, jp+m%center_x-1 ), ii_lon) = newlon 
 
-                                   newvalue = newvalue + y(js + m%center_y-1 , jp + m%center_x-1)%obsvalue
-                                   newvalue2 = newvalue2 + y(js + m%center_y-1, jp + m%center_x-1)%obsvalue**2
-                                   newchannel_qc = IOR(newchannel_qc, y(js + m%center_y-1, jp + m%center_x-1)%channel_qc)
-                                 endif
-                               endif
-                               newlats(nb_elem + 1) = y(js + jss, jp + jpp)%lat
-                               newlons(nb_elem + 1) = y(js + jss, jp + jpp)%lon
-                               newazimuth = newazimuth + y(js + jss, jp + jpp)%azimuth
-                               newzenith = newzenith + y(js + jss, jp + jpp)%zenith
-                               newscanpos = newscanpos + y(js + jss, jp + jpp)%scanpos
-                               nb_elem = nb_elem + 1
-                              endif
-                            endif
-                         enddo
-                      enddo
-                      if (nb_elem  == sum(m%mask_values) )  then
-                         x(index_row(js+m%center_y-1, jp+m%center_x-1), ii_obsvalue) = newvalue / nb_elem
-                         if (nb_elem > 1) then
-                           variance = nb_elem/(nb_elem-1)*(newvalue2/nb_elem - & 
-                             &          x(index_row(js+m%center_y-1, jp+m%center_x-1), ii_obsvalue)**2)
-                           x(index_row(js+m%center_y-1, jp+m%center_x-1), ii_stdev_averaged) &
-                             &                 = sqrt(max(0.0_JPRB,variance))
-                         endif
-                         x(index_row(js+m%center_y-1, jp+m%center_x-1 ), ii_channel_qc) = newchannel_qc
-                         call average_latlon(newlats,newlons, nb_elem, newlat, newlon)
-                         x(index_row(js+m%center_y-1, jp+m%center_x-1 ), ii_lat) = newlat
-                         x(index_row(js+m%center_y-1, jp+m%center_x-1 ), ii_lon) = newlon 
-                         x(index_row(js+m%center_y-1, jp+m%center_x-1 ), ii_azimuth) = newazimuth / nb_elem
-                         x(index_row(js+m%center_y-1, jp+m%center_x-1 ), ii_zenith) = newzenith / nb_elem
-                         x(index_row(js+m%center_y-1, jp+m%center_x-1 ), ii_scanpos) = int(newscanpos / nb_elem)
-                         if (kavg_method == 1) then ! we compute the average for obsvalue
-                           x(index_row(js+m%center_y-1, jp+m%center_x-1 ), ii_nobs_averaged) = nb_elem
-                         else
-                           x(index_row(js+m%center_y-1, jp+m%center_x-1 ), ii_nobs_averaged) = 1
-                         end if
-                      end if
-                enddo
-             enddo
+          if ( newazimuth /= RMDI ) then
+            x(index_row(js+m%center_y-1, jp+m%center_x-1 ), ii_azimuth) = newazimuth / nb_elem
+          else
+            x(index_row(js+m%center_y-1, jp+m%center_x-1 ), ii_azimuth) = RMDI
+          endif
+
+          if (newzenith /= RMDI ) then
+            x(index_row(js+m%center_y-1, jp+m%center_x-1 ), ii_zenith) = newzenith / nb_elem
+          else
+            x(index_row(js+m%center_y-1, jp+m%center_x-1 ), ii_zenith) = RMDI
+          endif
+          x(index_row(js+m%center_y-1, jp+m%center_x-1 ), ii_scanpos) = int(newscanpos / nb_elem)
+          if (kavg_method == 1) then ! we compute the average for obsvalue
+            x(index_row(js+m%center_y-1, jp+m%center_x-1 ), ii_nobs_averaged) = nb_elem
+          else
+            x(index_row(js+m%center_y-1, jp+m%center_x-1 ), ii_nobs_averaged) = 1
+          end if
+        end if
+      enddo
+    enddo
 
 
   end subroutine add_averaged_values

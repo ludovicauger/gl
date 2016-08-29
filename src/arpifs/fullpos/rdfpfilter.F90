@@ -38,6 +38,7 @@ SUBROUTINE RDFPFILTER(KRESOL,KFPCMAX,KCMAX)
 
 !     MODIFICATIONS.
 !     --------------
+!      R. El Khatib 25-Feb-2016 getfplun
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -48,7 +49,7 @@ USE YOMFPC   , ONLY : NFPDOM   ,LALLOFP
 USE YOMFPF   , ONLY : NFMAX    ,RFPMAT   ,LFPFIL   ,NFPGLFI  ,LFPBED   ,RFPBED   , &
  & RFPLTF ,NFPREADALL, CFPMATRD
 USE YOMLFI   , ONLY : NIMES
-USE YOMCT0   , ONLY : NPRTRV
+USE YOMMP0   , ONLY : NPRTRV
 USE MPL_MODULE, ONLY : MPL_SEND, MPL_RECV, MPL_WAIT, JP_NON_BLOCKING_STANDARD
 
 !     ------------------------------------------------------------------
@@ -83,7 +84,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "etrans_inq.h"
 
 #include "updtrans.intfb.h"
-#include "ini3wrfp.intfb.h"
+#include "getfplun.intfb.h"
 #include "abor1.intfb.h"
 #include "set2pe.intfb.h"
 
@@ -118,7 +119,7 @@ ENDDO
 INARI=0
 INAR=IKSMAX+1
 IREP=0
-CALL INI3WRFP(KUNIT=IULFP)
+CALL GETFPLUN(KUNIT=IULFP)
 IDIMH=5
 WRITE (CLHEAD,'(A)') 'HEADER'
 IERR(:)=0

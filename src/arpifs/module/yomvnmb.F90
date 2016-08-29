@@ -14,11 +14,10 @@ SAVE
 !     NAME        TYPE                   MEANING
 !     ----        ----                   -------
 !     NOVARIB       I     NO. OF VARIABLES
-!     NVNUMAX       I     MAXIMUM VARIABLE NUMBER
 !     NVNUMB()      I     Variable numbers as described in odb/ddl/varno.h and ifs/setup/suvnmb.F90       
 
 
-INTEGER(KIND=JPIM) :: NOVARIB  ,NVNUMAX
+INTEGER(KIND=JPIM) :: NOVARIB
 INTEGER(KIND=JPIM) :: NVNUMB(JPMXVAR)
 
 !-----------------------------------------------------------------------

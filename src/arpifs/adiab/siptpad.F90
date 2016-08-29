@@ -1,4 +1,4 @@
-SUBROUTINE SIPTPAD(KLEV,KLON,PDH,PDV,PRNH,PT,PSP,KNLON)
+SUBROUTINE SIPTPAD(YDVETA,YDDIMV,KLEV,KLON,PDH,PDV,PRNH,PT,PSP,KNLON)
 
 !**** *SIPTPAD* - Counterpart of SITNUAD in nonhydrostatic adjoint
 
@@ -54,23 +54,26 @@ SUBROUTINE SIPTPAD(KLEV,KLON,PDH,PDV,PRNH,PT,PSP,KNLON)
 !        K. Yessad (Sep 2008): update comments + cleanings.
 !     ------------------------------------------------------------------
 
+USE YOMVERT  , ONLY : TVAB, TVETA, TVFE
+USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIMV  , ONLY : NFLEVG
 USE YOMCST   , ONLY : RD, RCPD, RCVD
-USE YOMDYN   , ONLY : SITR
+USE YOMDYN   , ONLY : YRDYN
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TVETA), INTENT(INOUT) :: YDVETA
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNLON 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDH(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDV(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRNH(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PT(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDH(1+(YDDIMV%NFLEVG-1)*KLEV+(KNLON-1)*KLON) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDV(1+(YDDIMV%NFLEVG-1)*KLEV+(KNLON-1)*KLON) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRNH(1+(YDDIMV%NFLEVG-1)*KLEV+(KNLON-1)*KLON) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PT(1+(YDDIMV%NFLEVG-1)*KLEV+(KNLON-1)*KLON) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSP(KNLON) 
 
 !     ------------------------------------------------------------------
@@ -87,7 +90,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SIPTPAD',0,ZHOOK_HANDLE)
-
+ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG, &
+ & SITR=>YRDYN%SITR)
 !     ------------------------------------------------------------------
 
 ! ky: caution: this piece of code may not be properly updated
@@ -113,8 +117,9 @@ DO JLEV = NFLEVG,1,-1
   ENDDO
 ENDDO
 
-CALL SITNUAD(ILEV,ILON,PDH,PRNH,PSP,INLON)
+CALL SITNUAD(YDVETA,YDDIMV,ILEV,ILON,PDH,PRNH,PSP,INLON)
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SIPTPAD',1,ZHOOK_HANDLE)
 END SUBROUTINE SIPTPAD

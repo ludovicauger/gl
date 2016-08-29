@@ -1,10 +1,11 @@
 ! Oct-2012 P. Marguinaud 64b LFI
 ! Jan-2011 P. Marguinaud Thread-safe FA
-SUBROUTINE FAINIG_MT64                                            &
-&                     (FA,  KREP,   KRANG,  CDPREF, KNIVAU, CDSUFF, &
-&                    LDCOSP, KLCHAM, KSEC1, KSEC2, PSEC2, KSEC3,    &
-&                    PSEC3, KSEC4 )
-USE FA_MOD, ONLY : FA_COM, JPNIIL
+! Jun-2015 R. El Khatib Allow an unlimited number of vertical levels
+SUBROUTINE FAINIG_MT64                                                &
+&                     (FA,  KREP,   KRANG,  CDPREF, KNIVAU, CDSUFF,   &
+&                      LDCOSP, KLCHAM, KSEC1, KSEC2, PSEC2, KSEC3,    &
+&                      PSEC3, KSEC4, YDGR1TAB)
+USE FA_MOD, ONLY : FA_COM, JPNIIL, FAGR1TAB, JD_SET, JD_CE1, JD_DEX, JD_FMT
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 USE LFI_PRECISION
@@ -55,9 +56,11 @@ CHARACTER CDPREF*(*), CDSUFF*(*)
 !
 LOGICAL LDCOSP
 !
+TYPE (FAGR1TAB) :: YDGR1TAB
+!
 INTEGER (KIND=JPLIKB) IRANGC, INIMES, INUMER
 INTEGER (KIND=JPLIKB) INLAT, INIVAU, INBITS
-INTEGER (KIND=JPLIKB) INIPAR(6), ICPACK
+INTEGER (KIND=JPLIKB) INIPAR(8), ICPACK
 !
 LOGICAL LLMLAM
 !
@@ -66,6 +69,7 @@ INTRINSIC LEN_TRIM
 CHARACTER(LEN=FA%JPLMES) CLMESS 
 CHARACTER(LEN=FA%JPLSPX) CLNSPR
 LOGICAL                  LLFATA
+!
 
 !**
 !     0.  -  CONTROLES ET INITIALISATIONS PREALABLES
@@ -75,16 +79,22 @@ LOGICAL                  LLFATA
 !
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
 IF (LHOOK) CALL DR_HOOK('FAINIG_MT',0,ZHOOK_HANDLE)
+
 IF (FA%FICHIER(KRANG)%LCREAF) THEN
   KREP=-85
   GOTO 1001
 ENDIF
+
+INUMER=FA%FICHIER(KRANG)%NULOGI
+
 ICPACK=FA%FICHIER(KRANG)%NSTROF
 IRANGC=FA%FICHIER(KRANG)%NUCADR
 INLAT=FA%CADRE(IRANGC)%NLATIT
 INIVAU=FA%CADRE(IRANGC)%NNIVER
 LLMLAM=FA%CADRE(IRANGC)%LIMLAM
+
 IF (LDCOSP) THEN
   INBITS=FA%FICHIER(KRANG)%NBFCSP
 ELSE
@@ -109,8 +119,9 @@ KSEC1(2:21)=FA%FICHIER(KRANG)%NSEC1(2:21)
 !
 !  Initialisation de INIPAR (5 elts de KSEC1 (1 et 6:9) et un indicateur
 !  de type de champ: 0->RAS; 2->min/max; 4->cumul)
-CALL FAIPAG_MT64                                                  &
-&               (FA,  KREP, KRANG, CDPREF, KNIVAU, CDSUFF, INIPAR )
+CALL FAIPAG_MT64                                                   &
+&               (FA,  KREP, INUMER, CDPREF, KNIVAU, CDSUFF, INIPAR,&
+&                YDGR1TAB)
 IF (KREP.NE.0) GOTO 1001
 !  Element 1: version number of code table 2
 KSEC1(1) = INIPAR(1)
@@ -133,21 +144,65 @@ KSEC1(7) = INIPAR(3)
 KSEC1(8) = INIPAR(4)
 !  Element 9: height, pressure, etc of level or bottom of level
 KSEC1(9) = INIPAR(5)
+
+IF (FA%FICHIER(KRANG)%MADATX(JD_FMT-11) == 0) THEN
+
 ! Cas de la periode de reference
-IF (INIPAR(6)==2) THEN
+  IF (INIPAR(6)==2) THEN
 ! Convention dans FA (depuis fin 2000): l'echeance precedente
 ! est stockee dans FA%MADATE(10,KRANG).
-  KSEC1(17)=KSEC1(16)
-  KSEC1(16)=FA%FICHIER(KRANG)%MADATE(10)
-  KSEC1(18)=2
+    KSEC1(17)=KSEC1(16)
+    KSEC1(16)=FA%FICHIER(KRANG)%MADATE(10)
+    KSEC1(18)=2
 ! Cas du cumul
-ELSEIF (INIPAR(6)==4) THEN
-  KSEC1(17)=KSEC1(16)
-  KSEC1(16)=FA%FICHIER(KRANG)%MADATE(10)
-  KSEC1(18)=4
+  ELSEIF (INIPAR(6)==4) THEN
+    KSEC1(17)=KSEC1(16)
+    KSEC1(16)=FA%FICHIER(KRANG)%MADATE(10)
+    KSEC1(18)=4
 ! Nb de produits inclus dans le cumul: valeur bidon de 1
-  KSEC1(19)=1
+    KSEC1(19)=1
+  ELSEIF (INIPAR(6)==8) THEN
+! Cumul depuis le depart
+    KSEC1(17)=KSEC1(16)
+    KSEC1(18)=4
+    KSEC1(16)=0
+    KSEC1(19)=0
+  ENDIF
+
+ELSEIF ((FA%FICHIER(KRANG)%MADATX(JD_FMT-11) == 1) .AND. &
+      & (FA%FICHIER(KRANG)%MADATX(JD_DEX-11) == 1)) THEN
+!
+! Cas d'une datation en minutes; on descend au quart d'heure
+!
+  KSEC1(15)=13
+  KSEC1(16)=FA%FICHIER(KRANG)%MADATX(JD_SET-11)/(15 * 60)
+
+! Cas de la periode de reference
+  IF (INIPAR(6)==2) THEN
+! Convention dans FA (depuis fin 2000): l'echeance precedente
+! est stockee dans FA%MADATE(10,KRANG).
+    KSEC1(17)=KSEC1(16)
+    KSEC1(16)=FA%FICHIER(KRANG)%MADATX(JD_CE1-11)/(15 * 60) 
+    KSEC1(18)=2
+! Cas du cumul
+  ELSEIF (INIPAR(6)==4) THEN
+    KSEC1(17)=KSEC1(16)
+    KSEC1(16)=FA%FICHIER(KRANG)%MADATX(JD_CE1-11)/(15 * 60)
+    KSEC1(18)=4
+! Nb de produits inclus dans le cumul: valeur bidon de 1
+    KSEC1(19)=1
+  ELSEIF (INIPAR(6)==8) THEN
+! Cumul depuis le depart
+    KSEC1(17)=KSEC1(16)
+    KSEC1(18)=4
+    KSEC1(16)=0
+    KSEC1(19)=0
+  ENDIF
+
 ENDIF
+
+! Facteur decimal d'echelle
+KSEC1(23)=INIPAR(7)
 !**
 !     2.  -  SECTION 2: the grid definition section
 !-----------------------------------------------------------------------
@@ -172,6 +227,7 @@ IF (LLMLAM.AND.FA%FICHIER(KRANG)%LISC2F) THEN
   IF (KREP.NE.0) GOTO 1001
   FA%FICHIER(KRANG)%LISC2F=.FALSE.
 ENDIF
+
 KSEC2(1:FA%JPSEC2)=0
 IF (LLMLAM) THEN
   IF (LDCOSP) THEN
@@ -182,26 +238,26 @@ IF (LLMLAM) THEN
     KSEC2(23:21+FA%CADRE(IRANGC)%NOMPAR(2))=          &
 &     FA%FICHIER(KRANG)%NSC2ALF(1:FA%CADRE(IRANGC)%NOMPAR(2)-1)
   ELSE
-  IF (FA%CADRE(IRANGC)%SINLAT(1) .GE. 0) THEN
+    IF (FA%CADRE(IRANGC)%SINLAT(1) .GE. 0) THEN
 ! Old EGGX
-    IF (FA%CADRE(IRANGC)%SINLAT(10).LT.0) THEN
+      IF (FA%CADRE(IRANGC)%SINLAT(10).LT.0) THEN
 !  Parametre de projection negatif, donc pas de projection
 !  La grille de ce cadre est une grille lat-lon reguliere
 !  du type Full-Pos (pour champ ARPEGE ou Aladin)
-      KSEC2(1:22)=FA%CADRE(IRANGC)%NSEC2LL(1:22)
-    ELSE
+        KSEC2(1:22)=FA%CADRE(IRANGC)%NSEC2LL(1:22)
+      ELSE
 !  La grille de ce cadre est donc du type Lambert conforme
 !  (cas general de la grille Aladin)
-      KSEC2(1:22)=FA%CADRE(IRANGC)%NSEC2LA(1:22)
-    ENDIF
-ELSE
-! New EGGX
-    IF (FA%CADRE(IRANGC)%SINLAT(2).LT.0) THEN
-      KSEC2(1:22)=FA%CADRE(IRANGC)%NSEC2LL(1:22)
+        KSEC2(1:22)=FA%CADRE(IRANGC)%NSEC2LA(1:22)
+      ENDIF
     ELSE
-      KSEC2(1:22)=FA%CADRE(IRANGC)%NSEC2LA(1:22)
+! New EGGX
+      IF (FA%CADRE(IRANGC)%SINLAT(2).LT.0) THEN
+        KSEC2(1:22)=FA%CADRE(IRANGC)%NSEC2LL(1:22)
+      ELSE
+        KSEC2(1:22)=FA%CADRE(IRANGC)%NSEC2LA(1:22)
+      ENDIF
     ENDIF
-  ENDIF
   ENDIF
 ELSE
   IF (LDCOSP) THEN
@@ -215,13 +271,20 @@ ENDIF
 ! presence ou non d'une coordonnee hybride sur la verticale,
 ! seul cas qui impose une description dans la section 2 reelle.
 !
+! Pour encoder un nombre illimite de niveaux, on ne decrit que le niveau courant
+! et pas l'integralite de la coordonnee. De toute facon l'en-tete grib n'est pas
+! utilisee en relecture. REK
 IF (CDPREF=='S') THEN
-  KSEC2(12)=2*(INIVAU+1)
+!REK  KSEC2(12)=2*(INIVAU+1)
+  KSEC2(12)=2
+  PSEC2(1:10)=FA%CADRE(IRANGC)%XSEC2(1:10)
+  PSEC2(11)=FA%CADRE(IRANGC)%XSEC2(10+KNIVAU)
+  PSEC2(12)=FA%CADRE(IRANGC)%XSEC2(10+INIVAU+2+KNIVAU)
 ELSE
   KSEC2(12)=0
+  PSEC2(1:10+KSEC2(12))=FA%CADRE(IRANGC)%XSEC2(1:10+KSEC2(12))
 ENDIF
-!
-PSEC2(1:10+KSEC2(12))=FA%CADRE(IRANGC)%XSEC2(1:10+KSEC2(12))
+
 !**
 !     3.  -  SECTION 3: the bitmap section
 !            As KSEC1(5)=128, the Section 3 is omitted => dummy values
@@ -320,14 +383,13 @@ LLFATA=LLMOER (KREP,KRANG)
 IF (FA%LFAMOP.OR.LLFATA) THEN
   INIMES=2
   CLNSPR='FAINIG'
-  INUMER=JPNIIL
 !
-  WRITE (UNIT=CLMESS,FMT='(''KREP='',I4,'', KRANG='',I4, &
+  WRITE (UNIT=CLMESS,FMT='(''KREP='',I4,'', KRANG='',I4,  &
 &       '', CDPREF='''''',A,'''''', KNIVAU='',I6,         &
 &       '', CDSUFF='''''',A,'''''', LDCOSP= '',L1)')      &
 &         KREP,KRANG,CDPREF(1:LEN_TRIM(CDPREF)),KNIVAU,   &
 &         CDSUFF(1:LEN_TRIM(CDSUFF)),LDCOSP
-  CALL FAIPAR_MT64                                      &
+  CALL FAIPAR_MT64                                        &
 &                 (FA, INUMER,INIMES,KREP,.FALSE.,CLMESS, &
 &                  CLNSPR,                                &
 &                  CLNSPR,.FALSE.)
@@ -339,17 +401,19 @@ CONTAINS
 
 #include "facom2.llmoer.h"
 
-END SUBROUTINE
+END SUBROUTINE FAINIG_MT64
 
 
 
 ! Oct-2012 P. Marguinaud 64b LFI
-SUBROUTINE FAINIG64                                         &
+SUBROUTINE FAINIG64                                           &
 &           (KREP, KRANG, CDPREF, KNIVAU, CDSUFF, LDCOSP,     &
-&           KLCHAM, KSEC1, KSEC2, PSEC2, KSEC3, PSEC3, KSEC4)
+&            KLCHAM, KSEC1, KSEC2, PSEC2, KSEC3, PSEC3, KSEC4,&
+&            YDGR1TAB)
 USE FA_MOD, ONLY : FA => FA_COM_DEFAULT, &
-&                   FA_COM_DEFAULT_INIT,  &
-&                   NEW_FA_DEFAULT
+&                  FA_COM_DEFAULT_INIT,  &
+&                  NEW_FA_DEFAULT,       &
+&                  FAGR1TAB
 USE LFI_PRECISION
 IMPLICIT NONE
 ! Arguments
@@ -366,21 +430,25 @@ REAL (KIND=JPDBLR)     PSEC2      (*)                         !   OUT
 INTEGER (KIND=JPLIKB)  KSEC3      (2)                         !   OUT
 REAL (KIND=JPDBLR)     PSEC3      (*)                         !   OUT
 INTEGER (KIND=JPLIKB)  KSEC4      (FA%JPSEC4)                 !   OUT
+TYPE (FAGR1TAB)        YDGR1TAB                               !   OUT
 
 IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 
-CALL FAINIG_MT64                                            &
+CALL FAINIG_MT64                                              &
 &           (FA, KREP, KRANG, CDPREF, KNIVAU, CDSUFF, LDCOSP, &
-&           KLCHAM, KSEC1, KSEC2, PSEC2, KSEC3, PSEC3, KSEC4)
+&            KLCHAM, KSEC1, KSEC2, PSEC2, KSEC3, PSEC3, KSEC4,&
+&            YDGR1TAB)
 
-END SUBROUTINE
+END SUBROUTINE FAINIG64
 
-SUBROUTINE FAINIG                                           &
+SUBROUTINE FAINIG                                             &
 &           (KREP, KRANG, CDPREF, KNIVAU, CDSUFF, LDCOSP,     &
-&           KLCHAM, KSEC1, KSEC2, PSEC2, KSEC3, PSEC3, KSEC4)
+&            KLCHAM, KSEC1, KSEC2, PSEC2, KSEC3, PSEC3, KSEC4,&
+&            YDGR1TAB)
 USE FA_MOD, ONLY : FA => FA_COM_DEFAULT, &
-&                   FA_COM_DEFAULT_INIT,  &
-&                   NEW_FA_DEFAULT
+&                  FA_COM_DEFAULT_INIT,  &
+&                  NEW_FA_DEFAULT,       &
+&                  FAGR1TAB
 USE LFI_PRECISION
 IMPLICIT NONE
 ! Arguments
@@ -397,19 +465,22 @@ REAL (KIND=JPDBLR)     PSEC2      (*)                         !   OUT
 INTEGER (KIND=JPLIKM)  KSEC3      (2)                         !   OUT
 REAL (KIND=JPDBLR)     PSEC3      (*)                         !   OUT
 INTEGER (KIND=JPLIKM)  KSEC4      (FA%JPSEC4)                 !   OUT
+TYPE (FAGR1TAB)        YDGR1TAB                               !   OUT
 
 IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 
-CALL FAINIG_MT                                              &
+CALL FAINIG_MT                                                &
 &           (FA, KREP, KRANG, CDPREF, KNIVAU, CDSUFF, LDCOSP, &
-&           KLCHAM, KSEC1, KSEC2, PSEC2, KSEC3, PSEC3, KSEC4)
+&            KLCHAM, KSEC1, KSEC2, PSEC2, KSEC3, PSEC3, KSEC4,&
+&            YDGR1TAB)
 
-END SUBROUTINE
+END SUBROUTINE FAINIG
 
-SUBROUTINE FAINIG_MT                                        &
+SUBROUTINE FAINIG_MT                                          &
 &           (FA, KREP, KRANG, CDPREF, KNIVAU, CDSUFF, LDCOSP, &
-&           KLCHAM, KSEC1, KSEC2, PSEC2, KSEC3, PSEC3, KSEC4)
-USE FA_MOD, ONLY : FA_COM
+&            KLCHAM, KSEC1, KSEC2, PSEC2, KSEC3, PSEC3, KSEC4,&
+&            YDGR1TAB)
+USE FA_MOD, ONLY : FA_COM, FAGR1TAB
 USE LFI_PRECISION
 IMPLICIT NONE
 ! Arguments
@@ -427,6 +498,7 @@ REAL (KIND=JPDBLR)     PSEC2      (*)                         !   OUT
 INTEGER (KIND=JPLIKM)  KSEC3      (2)                         !   OUT
 REAL (KIND=JPDBLR)     PSEC3      (*)                         !   OUT
 INTEGER (KIND=JPLIKM)  KSEC4      (FA%JPSEC4)                 !   OUT
+TYPE (FAGR1TAB)        YDGR1TAB                               !   OUT
 ! Local integers
 INTEGER (KIND=JPLIKB)  IREP                                   !   OUT
 INTEGER (KIND=JPLIKB)  IRANG                                  ! IN   
@@ -442,9 +514,10 @@ IRANG      = INT (     KRANG, JPLIKB)
 INIVAU     = INT (    KNIVAU, JPLIKB)
 ILCHAM     = INT (    KLCHAM, JPLIKB)
 
-CALL FAINIG_MT64                                            &
+CALL FAINIG_MT64                                              &
 &           (FA, IREP, IRANG, CDPREF, INIVAU, CDSUFF, LDCOSP, &
-&           ILCHAM, ISEC1, ISEC2, PSEC2, ISEC3, PSEC3, ISEC4)
+&            ILCHAM, ISEC1, ISEC2, PSEC2, ISEC3, PSEC3, ISEC4,&
+&            YDGR1TAB)
 
 KREP       = INT (      IREP, JPLIKM)
 KSEC1      = INT (     ISEC1, JPLIKM)
@@ -452,7 +525,7 @@ KSEC2      = INT (     ISEC2, JPLIKM)
 KSEC3      = INT (     ISEC3, JPLIKM)
 KSEC4      = INT (     ISEC4, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE FAINIG_MT
 
 !INTF KREP            OUT                               
 !INTF KRANG         IN                                  
@@ -467,3 +540,4 @@ END SUBROUTINE
 !INTF KSEC3           OUT DIMS=2                        
 !INTF PSEC3           OUT DIMS=*                        
 !INTF KSEC4           OUT DIMS=FA%JPSEC4                
+!INTF YDGR1TAB        OUT

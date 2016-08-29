@@ -1347,23 +1347,23 @@ if (nrows_in > 0) then
   enddo
   inumcols = jj
   inumt = get_max_threads()
-  LLomp_okay = ( &
-       & nrows_in > 10000 .and. &
-       & inumcols >= inumt .and. &
-       & .not. OML_IN_PARALLEL()) ! Prevents nested OpenMP & too short loops/too few columns
-!$OMP PARALLEL PRIVATE(j,jj,zbuf,ZHOOK_HANDLE_OMP) IF (LLomp_okay)
-  IF (LHOOK) CALL DR_HOOK(GEN_CTRLW_SORTNAME_OMP,0,ZHOOK_HANDLE_OMP)
+!  LLomp_okay = ( &
+!       & nrows_in > 10000 .and. &
+!       & inumcols >= inumt .and. &
+!       & .not. OML_IN_PARALLEL()) ! Prevents nested OpenMP & too short loops/too few columns
+!!$OMP PARALLEL PRIVATE(j,jj,zbuf,ZHOOK_HANDLE_OMP) IF (LLomp_okay)
+!  IF (LHOOK) CALL DR_HOOK(GEN_CTRLW_SORTNAME_OMP,0,ZHOOK_HANDLE_OMP)
   allocate(zbuf(nrows_in))
-!$OMP DO SCHEDULE(DYNAMIC,1)
+!!$OMP DO SCHEDULE(DYNAMIC,1)
   do jj=1,inumcols
     j = icols(jj)
     zbuf(1:nrows_in) = d(ctrlw_index(1:nrows_in),j)
     d(1:nrows_in,j) = zbuf(1:nrows_in)
   enddo
-!$OMP END DO
+!!$OMP END DO
   deallocate(zbuf)
-  IF (LHOOK) CALL DR_HOOK(GEN_CTRLW_SORTNAME_OMP,1,ZHOOK_HANDLE_OMP)
-!$OMP END PARALLEL
+!  IF (LHOOK) CALL DR_HOOK(GEN_CTRLW_SORTNAME_OMP,1,ZHOOK_HANDLE_OMP)
+!!$OMP END PARALLEL
   deallocate(ctrlw_index, icols)
 endif
 99999 continue

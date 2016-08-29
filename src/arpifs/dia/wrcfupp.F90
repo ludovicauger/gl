@@ -1,3 +1,0 @@
-SUBROUTINE WRCFUPP
-! Obsolete; to ne removed
-END SUBROUTINE WRCFUPP

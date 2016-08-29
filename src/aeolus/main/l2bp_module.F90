@@ -203,6 +203,28 @@ module L2BP_module
   !                         results to the L2B product structure
   ! 19-Apr-2012 J. de Kloe  extract surface detection information from L1B
   ! 05-May-2012 J. de Kloe  implement importing MieCore settings from L1B file
+  ! 05-Mar-2013 M. Rennie   bugfix: ensure L1B MieCore settings are
+  !                         set correctly
+  ! 25-Sep-2013 J. de Kloe  bugfix: make sure L1B%MieCorePars_ADS pointer
+  !                         to VDAS system is defined before using it.
+  ! 11-Feb-2014 J. de Kloe  make method types consistent
+  ! 14-Feb-2014 M. Rennie   bugfix: classify etc. was called for every group
+  ! 27-Feb-2014 J. de Kloe  adapt to changes in DirectBinary module
+  ! 02-Apr-2014 J. de Kloe  fix missing handling for matching_AMD_profile
+  ! 15-Apr-2014 J. de Kloe  phase out standalone_version variable
+  ! 16-Apr-2014 J. de Kloe  add handling/filling of SatRange fields
+  ! 10-Apr-2014 M. Rennie   Include Ray int ref SNR values in workingdata
+  ! 29-Apr-2014 J. de Kloe  rename IncAngle to IncAngle_bottom/vcog/top
+  ! 13-May-2014 J. de Kloe  use Ref_Doc_L2BC, software_version from 
+  !                         support/aeolusconstants.F90
+  ! 04-Nov-2014 J. de Kloe  adapt to new baseline field in mph
+  ! 13-Nov-2014 M. Rennie   Some updates for AMD screening
+  ! 06-Feb-2015 M. Rennie   Use L1B laser wavelength since now reliable
+  ! 13-May-2015 M. Rennie   Add radiometric gains to Working_Data
+  ! 03-Jun-2015 J. de Kloe  removed the last few *_is_available switches
+  ! 24-Jun-2015 J. de Kloe  less verbose: don't print out joborder and
+  !                         l2b_auxpar unless loglevel is DEBUG
+  ! 25-Jun-2015 J. de Kloe  bugfix in handling of CAL and MieCorePars DSRs
   !
   !  #]
   !  #[ modules used
@@ -235,12 +257,7 @@ module L2BP_module
                                CloseOpticalProperties
 
   ! routines to classify the atmosphere into cloud/no_cloud etc.
-  USE Classification, only: InitClassification, CloseClassification, &
-                            Classify
-  USE Select_And_Weigh_Measurements, only: Select_And_Weigh_Rayleigh_Meas,&
-                                           Select_And_Weigh_Mie_Meas,&
-                                           LogWrite_RayleighSelectionMap,&
-                                           LogWrite_MieSelectionMap
+  USE Classification, only: InitClassification, CloseClassification
   USE Construct_Obs, only:  Construct_Rayleigh_Obs, Construct_Mie_Obs
   USE HLOS_retrieval, only: determine_vcog, &
                             Process_Mie_Observations, &
@@ -277,7 +294,7 @@ module L2BP_module
        Print_L2B_Rayleigh_hlos_profile, Print_L2B_Mie_hlos_profile
   USE L2B_Rayleigh_MDS, only: L2B_RayleighWindResult_type
   USE L2B_Mie_MDS, only: L2B_MieWindResult_type
-  USE L2B_AMD_PCD_ADS, only: L2B_AMD_OK
+  USE L2B_AMD_PCD_ADS, only: L2B_AMD_OK, L2B_AMD_Unlikely_Profile
   USE L2B_Geoloc_ADS, only: WindResult_Geolocation_type
   USE L2B_Mie_Wind_PCD_ADS, only: Mie_Wind_QC_Type
   USE L2B_Rayleigh_Wind_PCD_ADS, only: Rayleigh_Wind_QC_type, &
@@ -308,7 +325,7 @@ module L2BP_module
        missing_indicator_IntAl, missing_indicator_FAdoxy, &
        FAdoxy_to_IntAus, FAdoxy_to_IntAl, FAdoxy_to_IntAs, FAdoxy_to_IntAul, &
        DateTimeMissing, DateTime_1_after_or_eq_2, InitDateTime, &
-       IncrementDateTime
+       IncrementDateTime, missing_indicator_IntAus
   USE Match_AMD_Module, only: Find_Matching_AMD_Profile
   USE virtual_das, only: DAS_L1B_Headers, DAS_L1B_BRCs, &
                          DAS_AMD_Headers, DAS_AMD_BRCs, &
@@ -326,7 +343,6 @@ module L2BP_module
   USE Screening_RBC_Data, only: Screen_RBC_Data
 
   ! Set up datastructures etc
-  USE DirectBinaryIO, only: Close_DirectBinaryIO_module
   USE JobOrder_DataStructure, only: JobOrderData_type, Print_JobOrderData, &
                                     Init_JobOrderData, Delete_JobOrderData
   USE ReadJobOrderData, only: ReadJobOrderFile
@@ -354,8 +370,8 @@ module L2BP_module
   USE Logging, only: Init_Logging, logmsg, Close_Logging, &
                      log_debug,log_info,log_progress,log_warn,log_error, &
                      stop_buffering_logmsgs
-  USE AeolusConstants, only: N_range_gates, &
-                             software_TaskName_L2BP
+  USE AeolusConstants, only: N_range_gates, software_TaskName_L2BP, &
+                             Ref_Doc_L2BC, software_version
 
   !  #]
   !  #[ Variables
@@ -367,11 +383,10 @@ contains
   !---------------------------------------------------------
   ! helper routines called by aeolus_l2bp_setup/unsetup
   !---------------------------------------------------------
-  subroutine Init_Modules(L2BP_Settings,standalone_version,error_flag)
+  subroutine Init_Modules(L2BP_Settings,error_flag)
     !  #[ initialise the modules used by the program
 
     TYPE(L2BP_Settings_type), intent(in)  :: L2BP_Settings
-    logical,                  intent(in)  :: standalone_version
     integer,                  intent(out) :: error_flag
 
     error_flag = no_error
@@ -387,10 +402,10 @@ contains
        if (error_flag .ne. no_error) return
     END IF
 
-    call InitAuxiliaryModule(standalone_version,error_flag)
+    call InitAuxiliaryModule(error_flag=error_flag)
     IF (error_flag .ne. no_error) return
     
-    call InitReadAMDfileModule(standalone_version,error_flag)
+    call InitReadAMDfileModule(error_flag)
     IF (error_flag .ne. no_error) return
 
     call InitClassification(&
@@ -399,17 +414,16 @@ contains
     IF (error_flag .ne. no_error) return
 
     ! Initialize reading of L1B file (EE-format)
-    call InitReadL1BfileModule(standalone_version,error_flag)
+    call InitReadL1BfileModule(error_flag)
     IF (error_flag .ne. no_error) return
 
-    call InitWriteL2BCfileModule(standalone_version,error_flag)
+    call InitWriteL2BCfileModule(error_flag)
     IF (error_flag .ne. no_error) return
     
   end subroutine Init_Modules
     !  #]
-  subroutine Close_Modules(standalone_version,error_flag)
+  subroutine Close_Modules(error_flag)
     !  #[ close the modules used by the program
-    logical,                  intent(in)  :: standalone_version
     integer,                  intent(out) :: error_flag
 
     error_flag = no_error
@@ -418,9 +432,6 @@ contains
     call CloseClassification()
 
     call CloseOpticalProperties()
-
-    call Close_DirectBinaryIO_module(standalone_version,error_flag)
-    if (error_flag .ne. no_error) return
 
   end subroutine Close_Modules
     !  #]
@@ -484,11 +495,13 @@ contains
     call logmsg(log_progress,"Joborder file: "//&
          trim(filename_JobOrder)//" loaded")
 
-    ! do a test print of these settings
-    call Print_JobOrderData(JobOrderData,TaskNumber,&
-         "JobOrderData",error_flag)
-    IF (error_flag .ne. no_error) return
-
+    if (JobOrderData%Global_Configuration%Stdout_Log_Level .eq. 'DEBUG') then
+       ! do a test print of these settings
+       call Print_JobOrderData(JobOrderData,TaskNumber,&
+            "JobOrderData",error_flag)
+       IF (error_flag .ne. no_error) return
+    end if
+    
     ! copy items from the JobOrderData to the variables in the
     ! L2B_Proc_Settings module, so the processor will use them
     call Copy_JobOrderData_Items(JobOrderData,L2BP_Settings,&
@@ -529,16 +542,11 @@ contains
 
     !  #]
 
-    ! print the settings defined in Set_L2B_Proc_Settings
-    ! and any changed added to them by the command line options
-    call Print_L2B_Proc_Settings(L2BP_Settings,"L2BP_Settings",error_flag)
-    IF (error_flag .ne. no_error) return
-
     ! init all modules used by primary or preprocessing
     ! remind that this initialisation uses Stdout_Log_Level, Stderr_Log_Level
     ! and PartExt_Method as input so it must be called after determining 
     ! all settings.
-    call Init_Modules(L2BP_Settings,is_standalone_version,error_flag)
+    call Init_Modules(L2BP_Settings,error_flag)
     IF (error_flag .ne. no_error) return
   
     ! REMARK: only after the above call to Init_Modules the settings 
@@ -553,6 +561,13 @@ contains
     ! We need at least one debug message for the FAT testing
     call logmsg(log_debug,"JobOrder loaded and initialisation was successfull")
 
+    if (L2BP_Settings%Stdout_Log_Level .eq. 'DEBUG') then
+       ! print the settings defined in Set_L2B_Proc_Settings
+       ! and any changed added to them by the command line options
+       call Print_L2B_Proc_Settings(L2BP_Settings,"L2BP_Settings",error_flag)
+       IF (error_flag .ne. no_error) return
+    end if
+    
     ! load RBC, CLM, CAL data files
     
     ! this routine loads the auxiliary data needed for primary processing
@@ -562,7 +577,7 @@ contains
     
     ! Load RBC tables in memory (EE-format)
     call Load_Rayl_Brill_Tables(RBC,L2BP_Settings%RBCfile%name,&
-                                is_standalone_version,error_flag)
+                                error_flag)
     IF (error_flag .ne. no_error) return
     
     call logmsg(log_progress,"RBC file: "//&
@@ -576,8 +591,8 @@ contains
     
     ! GJM
     call InitOpticalProperties(&
-             int(L2BP_Settings%L2B_AuxPar%Data%WVM_Params%&
-                      Optical_Properties_Params%PartExt_Method), &
+             L2BP_Settings%L2B_AuxPar%Data%WVM_Params%&
+                      Optical_Properties_Params%PartExt_Method, &
              error_flag, RBC=RBC)
     IF (error_flag .ne. no_error) return
 
@@ -609,7 +624,7 @@ contains
     ! init
     error_flag = no_error
 
-    call Close_Modules(standalone_version,error_flag)
+    call Close_Modules(error_flag)
     if (error_flag .ne. no_error) return    
 
     ! the next code unloads the auxiliary data needed for primary processing
@@ -741,12 +756,12 @@ contains
     integer,                    intent(out)   :: error_flag
     TYPE(L1B_HDR_DataType), optional, intent(inout) :: L1B_Headers
     integer,                optional, intent(in)    :: iBRC
-    character(len=*), optional, intent(in)    :: L1B_filename ! without extension
-    logical,          optional, intent(in)    :: flag_init_only ! optional
+    character(len=*), optional, intent(in)  :: L1B_filename ! without extension
+    logical,          optional, intent(in)  :: flag_init_only ! optional
 
     ! local variables
 
-    logical :: do_init_only
+    logical :: do_init_only, UseCal, UseMieCorePars
 
     error_flag = no_error
 
@@ -769,6 +784,13 @@ contains
           return
        END IF
 
+       UseCal         = .true.
+       UseMieCorePars = .true.
+       if (iBRC .gt. 1) then
+          UseMieCorePars = .false.
+          UseCal = .false.
+       end if
+          
        IF (present(L1B_filename)) THEN
           ! read the L1B file
 
@@ -783,7 +805,7 @@ contains
                  L1B = L1B, Which_DSR =  iBRC, &
                  ReadHeaders=.false., ReadGeoloc=.true., ReadPCD=.true., & 
                  ReadGWD=.true., ReadMeas=.true., ReadUS=.true., &
-                 ReadWV=.true., ReadCal=.true.)
+                 ReadWV=.true., ReadCal=UseCal, ReadMieCorePars=UseMieCorePars)
           ! TODO:
           !     ReadAll=.true., ReadHeaders=.false.) 
           ! this does not yet work because ReadAll overwrites the ReadHeaders
@@ -824,13 +846,16 @@ contains
                 !L1B = DAS_L1B_BRCs(iBRC)
                 ! make explicit what happens here:
                 ! (see remark in aeolus_l2bp_import_L1B_Headers for details)
-                L1B%Geoloc_ADS => DAS_L1B_BRCs(iBRC)%Geoloc_ADS
-                L1B%PCD_ADS    => DAS_L1B_BRCs(iBRC)%PCD_ADS
-                L1B%GWD_ADS    => DAS_L1B_BRCs(iBRC)%GWD_ADS
-                L1B%Meas_ADS   => DAS_L1B_BRCs(iBRC)%Meas_ADS
-                L1B%Cal_ADS    => DAS_L1B_BRCs(iBRC)%Cal_ADS
-                L1B%US_MDS     => DAS_L1B_BRCs(iBRC)%US_MDS
-                L1B%WV_MDS     => DAS_L1B_BRCs(iBRC)%WV_MDS
+                L1B%Geoloc_ADS      => DAS_L1B_BRCs(iBRC)%Geoloc_ADS
+                L1B%PCD_ADS         => DAS_L1B_BRCs(iBRC)%PCD_ADS
+                L1B%GWD_ADS         => DAS_L1B_BRCs(iBRC)%GWD_ADS
+                L1B%Meas_ADS        => DAS_L1B_BRCs(iBRC)%Meas_ADS
+                if (UseMieCorePars) &
+                     L1B%MieCorePars_ADS => DAS_L1B_BRCs(iBRC)%MieCorePars_ADS
+                if (UseCal) &
+                     L1B%Cal_ADS         => DAS_L1B_BRCs(iBRC)%Cal_ADS
+                L1B%US_MDS          => DAS_L1B_BRCs(iBRC)%US_MDS
+                L1B%WV_MDS          => DAS_L1B_BRCs(iBRC)%WV_MDS
              ENDIF
           ENDIF
        ENDIF
@@ -857,6 +882,7 @@ contains
        nullify(L1B%PCD_ADS)
        nullify(L1B%GWD_ADS)
        nullify(L1B%Meas_ADS)
+       nullify(L1B%MieCorePars_ADS)
        nullify(L1B%Cal_ADS)
        nullify(L1B%US_MDS)
        nullify(L1B%WV_MDS)
@@ -873,13 +899,14 @@ contains
   ! routines for (un)loading AMD Header and BRC data from file or vdas
   !---------------------------------------------------------
   subroutine aeolus_l2bp_import_AMD_Headers &
-    (AMD_Headers, Num_AMD_BRC, error_flag, AMD_filename, iAMD_file)
+    (AMD_Headers, Num_AMD_BRC, error_flag, AMD_filename, iAMD_file, DSR_info)
     !  #[
     TYPE(AMD_HDR_DataType),     intent(out) :: AMD_Headers
     integer,                    intent(out) :: Num_AMD_BRC
     integer,                    intent(out) :: error_flag
     character(len=*), optional, intent(in)  :: AMD_filename ! without extension
     integer,          optional, intent(in)  :: iAMD_file
+    integer,          optional, intent(out) :: DSR_info(3)
 
     ! local variables
     integer(IntAl) :: Temp_Num_AMD_BRC_DS1, Temp_Num_AMD_BRC_DS2
@@ -940,9 +967,6 @@ contains
              !AMD_Headers = DAS_AMD_Headers(iAMD_file)
              ! make explicit what happens here:
              ! (see remark in aeolus_l2bp_import_L1B_Headers for details)
-             AMD_Headers%FH_is_available  = DAS_AMD_Headers(iAMD_file)%FH_is_available
-             AMD_Headers%MPH_is_available = DAS_AMD_Headers(iAMD_file)%MPH_is_available
-             AMD_Headers%SPH_is_available = DAS_AMD_Headers(iAMD_file)%SPH_is_available
              AMD_Headers%FH  => DAS_AMD_Headers(iAMD_file)%FH
              AMD_Headers%MPH => DAS_AMD_Headers(iAMD_file)%MPH
              AMD_Headers%SPH => DAS_AMD_Headers(iAMD_file)%SPH
@@ -975,6 +999,13 @@ contains
      ! For allocation purposes, use the larger value
     Num_AMD_BRC = max( int(Temp_Num_AMD_BRC_DS1), &
                        int(Temp_Num_AMD_BRC_DS2)  )
+
+    if (present(DSR_info)) then 
+      !information useful for AMD screening
+      DSR_info(1)=Num_AMD_BRC
+      DSR_info(2)=Temp_Num_AMD_BRC_DS1
+      DSR_info(3)=Temp_Num_AMD_BRC_DS2
+    end if
 
   end subroutine aeolus_l2bp_import_AMD_Headers
     !  #]
@@ -1417,9 +1448,10 @@ contains
     integer :: Num_Valid_Cloud_Winds_L2B_Mie, Num_Valid_Cloud_Winds_L2B_Ray
     integer :: Num_Invalid_Clear_Winds_L2B_Mie, Num_Invalid_Clear_Winds_L2B_Ray
     integer :: Num_Invalid_Cloud_Winds_L2B_Mie, Num_Invalid_Cloud_Winds_L2B_Ray
-
+    character(len=4) :: baseline
+    
     error_flag = no_error
-
+    
     ! initialise the L2B_Headers datastructure (FH,MPH,SPH)
     call Init_L2BC_HDR_DataStructure (L2B_Headers, error_flag)
     IF (error_flag .ne. no_error) THEN
@@ -1465,6 +1497,10 @@ contains
        return
     END IF
 
+    ! this one is copied from the JobOrder file and stored in
+    ! the settings script.
+    baseline = L2BP_Settings%Baseline(1:4)
+    
     ! this routine fills the MPH items that have not yet been copied
     ! from the L1B MPH (by subroutine Fill_L2B_MPH_From_L1B_MPH)
     ! Note the L2BC_Headers%FH is an input for Fill_Remaining_L2BC_MPH_Items
@@ -1475,8 +1511,10 @@ contains
     call Fill_Remaining_L2BC_MPH_Items(L2B_Headers%MPH,L2B_Headers%FH,&
          !L2BP_Settings%L2B_AuxPar%Data%FH_Default_Fields%System, &
          L2BP_Settings%System,&
-         L2BP_Settings%L2B_AuxPar%Data%MPH_Default_Fields%Ref_Doc, &
-         L2BP_Settings%L2B_AuxPar%Data%MPH_Default_Fields%Software_Ver, &
+         Ref_Doc_L2BC,&
+         !L2BP_Settings%L2B_AuxPar%Data%MPH_Default_Fields%Ref_Doc, &
+         software_version, baseline, &
+         !L2BP_Settings%L2B_AuxPar%Data%MPH_Default_Fields%Software_Ver, &
          DateTimeStart, DateTimeStop, &
          error_flag)
     IF (error_flag .ne. no_error) THEN
@@ -1598,6 +1636,9 @@ contains
     TYPE(Rangebin_Obs_Geoloc_type),  pointer :: MieObsGeolocation
     TYPE(Rangebin_Obs_Geoloc_type),  pointer :: RayleighObsGeolocation
 
+    TYPE(Rangebin_Obs_Geoloc_type),  pointer :: MieObsGeolocation_next
+    TYPE(Rangebin_Obs_Geoloc_type),  pointer :: RayleighObsGeolocation_next
+
     TYPE(Meas_Alt_Bin_PCD_type),     pointer :: MeasPCD
     TYPE(Obs_Alt_Bin_PCD_type),      pointer :: ObsPCD
 
@@ -1715,6 +1756,22 @@ contains
     Meas_Level_Data%RayleighMeas%ref_pulses_B_spectr_count = &
          L1B%Meas_ADS%Rayleigh_reference_pulses_B(imeas_l1b)%spectrometer_count
 
+    Meas_Level_Data%RayleighMeas%ref_pulses_A_SNR = &
+         L1B%PCD_ADS%Measurement_PCD(imeas_l1b)%Rayl_Ref_Pulse_SNR_Channel_A
+
+    if (Meas_Level_Data%RayleighMeas%ref_pulses_A_SNR .lt. -0.99) then
+      Meas_Level_Data%RayleighMeas%ref_pulses_A_SNR = &
+          missing_indicator_FAdoxy
+    end if
+
+    Meas_Level_Data%RayleighMeas%ref_pulses_B_SNR = &
+         L1B%PCD_ADS%Measurement_PCD(imeas_l1b)%Rayl_Ref_Pulse_SNR_Channel_B
+
+    if (Meas_Level_Data%RayleighMeas%ref_pulses_B_SNR .lt. -0.99) then
+      Meas_Level_Data%RayleighMeas%ref_pulses_B_SNR = &
+          missing_indicator_FAdoxy
+    end if
+
     !=============================================================
     ! copy the needed Meas ADS data (Mie)
     !=============================================================
@@ -1742,15 +1799,21 @@ contains
        MieGeolocation => &
             L1B%Geoloc_ADS%Meas_Geoloc(imeas_l1b)%Mie_Rangebin_Geoloc(r+1)
 
+       MieObsGeolocation => &
+            L1B%Geoloc_ADS%Obs_Geoloc%Mie_Rangebin_Geoloc(r+1)
+       RayleighObsGeolocation =>  &
+            L1B%Geoloc_ADS%Obs_Geoloc%Rayleigh_Rangebin_Geoloc(r+1)
+
        r_next = r
        RayleighGeolocation_next => &
             L1B%Geoloc_ADS%Meas_Geoloc(imeas_l1b)%&
             Rayleigh_Rangebin_Geoloc(r_next)
        MieGeolocation_next => &
             L1B%Geoloc_ADS%Meas_Geoloc(imeas_l1b)%Mie_Rangebin_Geoloc(r_next)
-       MieObsGeolocation => &
+
+       MieObsGeolocation_next => &
             L1B%Geoloc_ADS%Obs_Geoloc%Mie_Rangebin_Geoloc(r)
-       RayleighObsGeolocation =>  &
+       RayleighObsGeolocation_next =>  &
             L1B%Geoloc_ADS%Obs_Geoloc%Rayleigh_Rangebin_Geoloc(r)
 
        MeasPCD => L1B%PCD_ADS%Measurement_PCD(imeas_l1b)%Meas_Alt_Bin_PCD(r)
@@ -1779,14 +1842,31 @@ contains
        WD_RayleighRangeGate%lon = &       ! [deg]
             RayleighGeolocation%lon_of_height_bin * 1.e-6_FAdoxy
 
-       WD_RayleighRangeGate%SatRange = &  ! [m]
+       ! Distance along the LOS between the instrument and
+       ! the lower edge of the height bin.
+       WD_RayleighRangeGate%SatRange_bottom = &  ! [m]
             RayleighObsGeolocation%satellite_range_of_height_bin
+
+       ! Distance along the LOS between the instrument and
+       ! the upper edge of the height bin.
+       WD_RayleighRangeGate%SatRange_top = &  ! [m]
+            RayleighObsGeolocation_next%satellite_range_of_height_bin
+
        if (missing_real(RayleighObsGeolocation%topoc_elev_of_height_bin)) then
-          WD_RayleighRangeGate%IncAngle = missing_indicator_FAdoxy
+          WD_RayleighRangeGate%IncAngle_bottom = missing_indicator_FAdoxy
        else
-          WD_RayleighRangeGate%IncAngle = &  ! [deg]
+          WD_RayleighRangeGate%IncAngle_bottom = &  ! [deg]
                90._FAdoxy - RayleighObsGeolocation%topoc_elev_of_height_bin
        end if
+
+       if (missing_real(RayleighObsGeolocation_next%&
+                                     topoc_elev_of_height_bin)) then
+          WD_RayleighRangeGate%IncAngle_top = missing_indicator_FAdoxy
+       else
+          WD_RayleighRangeGate%IncAngle_top = &  ! [deg]
+               90._FAdoxy - RayleighObsGeolocation_next%topoc_elev_of_height_bin
+       end if
+
        WD_RayleighRangeGate%AziAngle = &  ! [deg]
             RayleighObsGeolocation%topoc_azim_of_height_bin
        
@@ -1840,14 +1920,29 @@ contains
        WD_MieRangeGate%lon      = & ! [deg]
             MieGeolocation%lon_of_height_bin * 1.e-6_FAdoxy
        
-       WD_MieRangeGate%SatRange = & ! [m]
+       ! Distance along the LOS between the instrument and
+       ! the lower edge of the height bin.
+       WD_MieRangeGate%SatRange_bottom = & ! [m]
             MieObsGeolocation%satellite_range_of_height_bin
+
+       ! Distance along the LOS between the instrument and
+       ! the upper edge of the height bin.
+       WD_MieRangeGate%SatRange_top = & ! [m]
+            MieObsGeolocation_next%satellite_range_of_height_bin
+
        if (missing_real(MieObsGeolocation%topoc_elev_of_height_bin)) then
-          WD_MieRangeGate%IncAngle = missing_indicator_FAdoxy
+          WD_MieRangeGate%IncAngle_bottom = missing_indicator_FAdoxy
        else
-          WD_MieRangeGate%IncAngle = & ! [deg]
+          WD_MieRangeGate%IncAngle_bottom = & ! [deg]
                90._FAdoxy - MieObsGeolocation%topoc_elev_of_height_bin
        end if
+       if (missing_real(MieObsGeolocation_next%topoc_elev_of_height_bin)) then
+          WD_MieRangeGate%IncAngle_top = missing_indicator_FAdoxy
+       else
+          WD_MieRangeGate%IncAngle_top = & ! [deg]
+               90._FAdoxy - MieObsGeolocation_next%topoc_elev_of_height_bin
+       end if
+
        WD_MieRangeGate%AziAngle = & ! [deg]
             MieObsGeolocation%topoc_azim_of_height_bin
 
@@ -1958,7 +2053,10 @@ contains
   subroutine Copy_L1B_Calib_to_WorkingData(L1B,&
                       L2B_AuxPar,WorkingData,error_flag)
     !  #[
-
+    ! make sure only DSR number 1 is used to retrieve this data
+    ! since there will be just a single DSR for this dataset
+    ! in any L1B file
+    
     TYPE(L1B_BRC_DataType), intent(in)    :: L1B         ! input
     TYPE(L2B_AuxPar_Type),  intent(in)    :: L2B_AuxPar  ! input
     TYPE(WorkingDataType),  target, &
@@ -1971,13 +2069,17 @@ contains
     type(Mie_Core_Pars_Type), pointer :: mcpars
     type(Mie_Core_Algorithm_Params_type), pointer :: l2bauxpar_mcpars
 
-    WorkingData%L1B_File_Level_Data%Frequency_to_Wind_Factor = &
-         (-0.5_FAdoxy) * 355e-9_FAdoxy
-    ! lambda from aeolusconstants, placeholder
+    error_flag = no_error
 
-! TODO: replace when the following value is meaningful
-!       1.e-9_FAdoxy*L1B%Cal_ADS%L1B_Char_Data%Sat_Char_Data%Laser_Wavelength
-!       Note conversion from [nm] to [m]
+    if (missing_real(L1B%Cal_ADS%L1B_Char_Data%Sat_Char_Data%Laser_Wavelength)) then
+      WorkingData%L1B_File_Level_Data%Frequency_to_Wind_Factor = &
+           missing_indicator_FAdoxy
+    else
+      ! Note conversion of wavelength from nm to m
+      WorkingData%L1B_File_Level_Data%Frequency_to_Wind_Factor = &
+           (-0.5_FAdoxy) * &
+           L1B%Cal_ADS%L1B_Char_Data%Sat_Char_Data%Laser_Wavelength*1.e-9_FAdoxy
+    end if
 
     allocate(WorkingData%L1B_File_Level_Data%mie_meas_nonlin_correct_data,&
              WorkingData%L1B_File_Level_Data%mie_intref_nonlin_correct_data,&
@@ -2064,10 +2166,19 @@ contains
          Mie_Meas_Resp_Calib%Meas_Mean_Sensitivity * &
          1.e-9_FAdoxy
 
+    ! copy the radiometric gains
+    WorkingData%L1B_File_Level_Data%Mie_Radiometric_Gain = &
+         L1B%Cal_ADS%L1B_Char_Data%Sat_Char_Data%&
+         Radiometric_Gain_Mie
+
+    WorkingData%L1B_File_Level_Data%Ray_Radiometric_Gain = &
+         L1B%Cal_ADS%L1B_Char_Data%Sat_Char_Data%&
+         Radiometric_Gain_Rayleigh
+
     ! use a pointer for sake of shorter notation
     mcpars => WorkingData%L1B_File_Level_Data%Mie_Core_Pars_To_Use
 
-    if ( L2B_AuxPar%Data%WVM_Params%Mie_Algorithm_Params%&
+    if ( .not. L2B_AuxPar%Data%WVM_Params%Mie_Algorithm_Params%&
              Copy_L1B_Mie_Core_Algo_Params ) then
        ! use a pointer for sake of shorter notation
        l2bauxpar_mcpars => L2B_AuxPar%Data%WVM_Params%&
@@ -2099,6 +2210,7 @@ contains
        mcpars%num_spectral_sub_samples    = &
             l2bauxpar_mcpars%Num_Spectral_Sub_Samples
     else
+
        ! copy settings as defined in the L1B product file
        if ( .not. L1B%MieCorePars_ADS%downhill_simplex_on) then
           call logmsg(log_warn,"Beware: currently you are importing L1B "//&
@@ -2106,6 +2218,7 @@ contains
                "Product file, BUT the L1B processor is not set to use them "//&
                "(downhill_simplex is switched off!)")
        end if
+
        mcpars%SNR_threshold               = &
             L1B%MieCorePars_ADS%SNR_threshold
        mcpars%start_FWHM                  = &
@@ -2222,11 +2335,18 @@ contains
 
           L2B_Mie_Geoloc%Altitude_Bottom  = & ! [m] above geoid
                FAdoxy_to_IntAl(WD_MieWindResult%alt_bottom_from_geoid)
-          L2B_Mie_Geoloc%Altitude_COG     = & ! [m] above geoid
+          L2B_Mie_Geoloc%Altitude_VCOG    = & ! [m] above geoid
                FAdoxy_to_IntAl(WD_MieWindResult%alt_vcog_from_geoid)
           L2B_Mie_Geoloc%Altitude_Top     = & ! [m] above geoid
                FAdoxy_to_IntAl(WD_MieWindResult%alt_top_from_geoid)
           
+          L2B_Mie_Geoloc%SatRange_Bottom  = & ! [m] satellite-to-rangebin
+               FAdoxy_to_IntAul(WD_MieWindResult%satrange_bottom)
+          L2B_Mie_Geoloc%SatRange_VCOG    = & ! [m] satellite-to-rangebin
+               FAdoxy_to_IntAul(WD_MieWindResult%satrange_vcog)
+          L2B_Mie_Geoloc%SatRange_Top     = & ! [m] satellite-to-rangebin
+               FAdoxy_to_IntAul(WD_MieWindResult%satrange_top)
+
           L2B_Mie_Geoloc%Latitude_Start   = & ! [10^-6 degrees]
                FAdoxy_to_IntAl(WD_MieWindResult%lat_start, &
                scale=1.e6_r8_)
@@ -2252,12 +2372,26 @@ contains
           L2B_Mie_Geoloc%DateTime_Stop  = WD_MieWindResult%datetime_stop
 
           L2B_Mie_Geoloc%LOS_Azimuth      = WD_MieWindResult%AziAngle
-          if (missing_real(WD_MieWindResult%IncAngle)) then
-             L2B_Mie_Geoloc%LOS_Elevation = missing_indicator_FAdoxy
+
+          if (missing_real(WD_MieWindResult%IncAngle_Bottom)) then
+             L2B_Mie_Geoloc%LOS_Elevation_Bottom = missing_indicator_FAdoxy
           else
-             L2B_Mie_Geoloc%LOS_Elevation    = &
-                  90._FAdoxy - WD_MieWindResult%IncAngle
+             L2B_Mie_Geoloc%LOS_Elevation_Bottom    = &
+                  90._FAdoxy - WD_MieWindResult%IncAngle_Bottom
           end if
+          if (missing_real(WD_MieWindResult%IncAngle_VCOG)) then
+             L2B_Mie_Geoloc%LOS_Elevation_VCOG = missing_indicator_FAdoxy
+          else
+             L2B_Mie_Geoloc%LOS_Elevation_VCOG    = &
+                  90._FAdoxy - WD_MieWindResult%IncAngle_VCOG
+          end if
+          if (missing_real(WD_MieWindResult%IncAngle_Top)) then
+             L2B_Mie_Geoloc%LOS_Elevation_Top = missing_indicator_FAdoxy
+          else
+             L2B_Mie_Geoloc%LOS_Elevation_Top    = &
+                  90._FAdoxy - WD_MieWindResult%IncAngle_Top
+          end if
+
           L2B_Mie_Geoloc%LOS_Sat_Velocity = WD_MieWindResult%LOS_Sat_Velocity
 
           ! convert from [degN] to [10-6degN]
@@ -2571,11 +2705,18 @@ contains
 
           L2B_Rayleigh_Geoloc%Altitude_Bottom  = & ! [m] above geoid
                FAdoxy_to_IntAl(WD_RayleighWindResult%alt_bottom_from_geoid)
-          L2B_Rayleigh_Geoloc%Altitude_COG     = & ! [m] above geoid
+          L2B_Rayleigh_Geoloc%Altitude_VCOG    = & ! [m] above geoid
                FAdoxy_to_IntAl(WD_RayleighWindResult%alt_vcog_from_geoid)
           L2B_Rayleigh_Geoloc%Altitude_Top     = & ! [m] above geoid
                FAdoxy_to_IntAl(WD_RayleighWindResult%alt_top_from_geoid)
           
+          L2B_Rayleigh_Geoloc%SatRange_Bottom = &
+               FAdoxy_to_IntAul(WD_RayleighWindResult%satrange_bottom)
+          L2B_Rayleigh_Geoloc%SatRange_VCOG   = &
+               FAdoxy_to_IntAul(WD_RayleighWindResult%satrange_vcog)
+          L2B_Rayleigh_Geoloc%SatRange_Top    = &
+               FAdoxy_to_IntAul(WD_RayleighWindResult%satrange_top)
+
           L2B_Rayleigh_Geoloc%Latitude_Start   = & ! [10^-6 degrees]
                FAdoxy_to_IntAl(WD_RayleighWindResult%lat_start, &
                scale=1.e6_r8_)
@@ -2604,12 +2745,26 @@ contains
                WD_RayleighWindResult%datetime_stop
 
           L2B_Rayleigh_Geoloc%LOS_Azimuth = WD_RayleighWindResult%AziAngle
-          if (missing_real(WD_RayleighWindResult%IncAngle)) then
-             L2B_Rayleigh_Geoloc%LOS_Elevation = missing_indicator_FAdoxy
+
+          if (missing_real(WD_RayleighWindResult%IncAngle_Bottom)) then
+             L2B_Rayleigh_Geoloc%LOS_Elevation_Bottom = missing_indicator_FAdoxy
           else
-             L2B_Rayleigh_Geoloc%LOS_Elevation = &
-                  90._FAdoxy - WD_RayleighWindResult%IncAngle
+             L2B_Rayleigh_Geoloc%LOS_Elevation_Bottom = &
+                  90._FAdoxy - WD_RayleighWindResult%IncAngle_Bottom
           end if
+          if (missing_real(WD_RayleighWindResult%IncAngle_VCOG)) then
+             L2B_Rayleigh_Geoloc%LOS_Elevation_VCOG = missing_indicator_FAdoxy
+          else
+             L2B_Rayleigh_Geoloc%LOS_Elevation_VCOG = &
+                  90._FAdoxy - WD_RayleighWindResult%IncAngle_VCOG
+          end if
+          if (missing_real(WD_RayleighWindResult%IncAngle_Top)) then
+             L2B_Rayleigh_Geoloc%LOS_Elevation_Top = missing_indicator_FAdoxy
+          else
+             L2B_Rayleigh_Geoloc%LOS_Elevation_Top = &
+                  90._FAdoxy - WD_RayleighWindResult%IncAngle_Top
+          end if
+
           L2B_Rayleigh_Geoloc%LOS_Sat_Velocity = &
                WD_RayleighWindResult%LOS_Sat_Velocity
 
@@ -2909,7 +3064,7 @@ contains
                L2B_AMD_Screening%L2B_AMD_Screening_QC_Flags = 0
        else
           L2B%AMD_PCD_ADS(amd_file_nr)%&
-               L2B_AMD_Screening%L2B_AMD_Screening_QC = L2B_AMD_OK
+               L2B_AMD_Screening%L2B_AMD_Screening_QC = L2B_AMD_Unlikely_Profile
           ! TODO: fill with proper values
           L2B%AMD_PCD_ADS(amd_file_nr)%&
                L2B_AMD_Screening%L2B_AMD_Screening_QC_Flags = &
@@ -2930,9 +3085,18 @@ contains
             int(WorkingData%Meas_Level_Data(m)%&
                             Which_L1B_Meas_within_this_BRC,IntAus)
 
-       L2B%Meas_PCD_ADS(m)%L2B_AMD_Collocation%matching_AMD_profile = &
-            int(WorkingData%Meas_Level_Data(m)%AMD_Matchup_Result%&
-                matching_AMD_profile, IntAus)
+       ! beware: WorkingData uses -1 to indicate a missing amd profile
+       ! but this cannot be coded in an IntAus type, so convert this
+       ! to the missing_indicator_IntAus for output
+       if (WorkingData%Meas_Level_Data(m)%AMD_Matchup_Result%&
+            matching_AMD_profile .ge. 0) then
+          L2B%Meas_PCD_ADS(m)%L2B_AMD_Collocation%matching_AMD_profile = &
+               int(WorkingData%Meas_Level_Data(m)%AMD_Matchup_Result%&
+               matching_AMD_profile, IntAus)
+       else
+          L2B%Meas_PCD_ADS(m)%L2B_AMD_Collocation%matching_AMD_profile = &
+               missing_indicator_IntAus
+       end if
        L2B%Meas_PCD_ADS(m)%L2B_AMD_Collocation%matchup_QC = &
             int(WorkingData%Meas_Level_Data(m)%AMD_Matchup_Result%&
                 matchup_QC, IntAuc)
@@ -3133,18 +3297,16 @@ contains
   end subroutine aeolus_l2bp_prepare_primary
     !  #]
   subroutine L2BP_primary(WorkingData,&
-       RBC,L2B_Auxpar,channel,group_nr,standalone_version,error_flag)
+                          RBC,L2B_Auxpar,channel,group_nr,error_flag)
     !  #[
     TYPE(WorkingDataType),   intent(inout)  :: WorkingData
     TYPE(RBC_DataType),      intent(inout)  :: RBC
     TYPE(L2B_AuxPar_Type),   intent(in)     :: L2B_AuxPar ! input
     integer,                 intent(in)     :: channel
     integer,                 intent(in)     :: group_nr 
-    logical,                 intent(in)     :: standalone_version
     integer,                 intent(out)    :: error_flag
 
     ! local variables
-    integer :: m
     !integer :: WD_fileunit
     !character(len=256) :: WorkingData_dumpfile
     !character(len=10)  :: channel_text
@@ -3153,9 +3315,9 @@ contains
     ! init
     select case (channel)
     case(Mie_channel)
-       call logmsg(log_progress,"start of L2BP_primary for Mie channel...")
+       call logmsg(log_debug,"start of L2BP_primary for Mie channel...")
     case(Rayleigh_channel)
-       call logmsg(log_progress,"start of L2BP_primary for Rayleigh channel...")
+       call logmsg(log_debug,"start of L2BP_primary for Rayleigh channel...")
     case default
        call logmsg(log_progress,"ERROR at start of L2BP_primary: "//&
             "invalid channel number!")
@@ -3164,31 +3326,6 @@ contains
     end select
 
     error_flag = no_error
-
-    meas_loop4: DO m=1,size(WorkingData%Meas_Level_Data)
-       call Classify(WorkingData, m, &
-                     L2B_AuxPar%Data%WVM_Params%Classification_Params, &
-                     error_flag)
-       IF (error_flag .ne. no_error) return
-    END DO meas_loop4
-
-    call logmsg(log_debug,"calling: Select_And_Weigh_Rayleigh_Meas")
-    meas_loop5: DO m=1,size(WorkingData%Meas_Level_Data)
-       call Select_And_Weigh_Rayleigh_Meas(WorkingData, m, error_flag)
-       IF (error_flag .ne. no_error) return
-    END DO meas_loop5
-    call LogWrite_RayleighSelectionMap(WorkingData, L2B_AuxPar, &
-                                       "Rayleigh selection result",error_flag)
-    IF (error_flag .ne. no_error) return
-
-    call logmsg(log_debug,"calling: Select_And_Weigh_Mie_Meas")
-    meas_loop6: DO m=1,size(WorkingData%Meas_Level_Data)
-       call Select_And_Weigh_Mie_Meas(WorkingData, m, error_flag)
-       IF (error_flag .ne. no_error) return
-    END DO meas_loop6
-    call LogWrite_MieSelectionMap(WorkingData, L2B_AuxPar, &
-                                  "Mie selection result",error_flag)
-    IF (error_flag .ne. no_error) return
 
     select case (channel)
     case(Rayleigh_channel)
@@ -3209,8 +3346,7 @@ contains
     select case (channel)
     case(Rayleigh_channel)
        call Process_Rayleigh_Observations(WorkingData, L2B_AuxPar, &
-                             RBC, standalone_version, &
-                             group_nr, error_flag)
+                                          RBC, group_nr, error_flag)
        IF (error_flag .ne. no_error) return
     case(Mie_channel)
        call Process_Mie_Observations(WorkingData, L2B_AuxPar, &
@@ -3245,7 +3381,7 @@ contains
     !close(unit=WD_fileunit)
     !CALL free_lun(WD_fileunit)
 
-    call logmsg(log_progress,"end of L2BP_primary ...")
+    call logmsg(log_debug,"end of L2BP_primary ...")
 
     return
 

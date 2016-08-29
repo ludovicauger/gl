@@ -19,8 +19,12 @@ MODULE GET_LWPCOEFF_MIX
 ! 14-Octo-2010  Alan Geer      TMI and SSMIS retrievals re-derived  
 ! 20-Apri-2011  Alan Geer      Revised AMSU-A formula
 ! 21-Nove-2013  LF Meunier     Add ATMS + Emissivity Correction moved to YCOEFF
+! 29- May-2014  Peter Lean     Add GMI
+! 19-Nove-2014  C. Lupu        Updates to sensors and platform lists from rttov_consts
 
 USE PARKIND1, ONLY: JPIM, JPRB
+USE RTTOV_CONST, ONLY : INST_ID_SSMI, INST_ID_SSMIS, INST_ID_AMSRE, INST_ID_AMSR2, INST_ID_TMI, &
+  &  INST_ID_MWRI, INST_ID_WINDSAT, INST_ID_AMSUA, INST_ID_ATMS, INST_ID_GMI
 
 IMPLICIT NONE
 SAVE
@@ -37,9 +41,14 @@ TYPE YCOEFF
   REAL    (KIND=JPRB) :: ZAEMIS, ZBEMIS
 END TYPE YCOEFF
 
-INTEGER(KIND=JPIM), PARAMETER :: NINST = 8
+INTEGER(KIND=JPIM), PARAMETER :: NINST = 10
 
-TYPE(YCOEFF) :: YMCOEFF(NINST*2)
+INTEGER(KIND=JPIM) :: ID_SENS(NINST) = &
+  & (/INST_ID_SSMI, INST_ID_SSMIS, INST_ID_TMI, INST_ID_AMSRE, INST_ID_MWRI, &
+  &   INST_ID_WINDSAT, INST_ID_AMSUA, INST_ID_ATMS, INST_ID_AMSR2, INST_ID_GMI/)
+
+TYPE(YCOEFF) :: YMCOEFF(NINST)
+TYPE(YCOEFF) :: YACOEFF(NINST)
 
 !  -- Used for switching between rainy 1D+4D-Var or direct 4D-Var clear sky
 !  -- (Windsat values are copies of AMSR-E parameters initially)
@@ -58,6 +67,8 @@ DATA &
 & 2.622_JPRB, -1.846_JPRB)/, & ! AMSU-A  
 & YMCOEFF(8) /YCOEFF( 1,  2,  2, 8.24_JPRB  , 0.754_JPRB ,   2.265_JPRB ,   0.07,   0.0, 0.0, 285.0_JPRB, &
 & 2.622_JPRB, -1.846_JPRB)/, & ! ATMS
+& YMCOEFF(9) /YCOEFF( 9, 11, 12, 4.2405, 0.6027,   1.6150,   0.015,  0.2, 2.8, 280.0, 0.0, 0.0 )/, & ! AMSR2
+&YMCOEFF(10) /YCOEFF( 5,  6,  7, 4.2405, 0.6027,   1.6150,   0.015,  0.2, 2.8, 280.0, 0.0, 0.0 )/, & ! GMI
 
 !  -- Used for diagnostics with all-sky 4D-Var 
 
@@ -68,14 +79,16 @@ DATA &
 !  Windsat parameters are a copy of the AMSR-E coefficients for initial implementation.
 !
 !  Index of channel 22v 37v 37h   CONST         A         B    LWP   A-BIAS-B  T_ATMOS AEMIS       BEMIS
-& YMCOEFF(9) /YCOEFF( 3,  4,  5, 4.0170, 0.3458,   1.2796,   0.05,   0.0, 0.0, 280.0,  0.0,         0.0       )/, & ! SSMI
-& YMCOEFF(10)/YCOEFF(14, 16, 15, 3.5894, 0.3665,   1.2068,   0.045,  0.0, 0.0, 280.0,  0.0,         0.0       )/, & ! SSMIS
-& YMCOEFF(11)/YCOEFF( 5,  6,  7, 3.2968, 0.4679,   1.2368,   0.055,  0.0, 0.0, 280.0,  0.0,         0.0       )/, & ! TMI
-& YMCOEFF(12)/YCOEFF( 7,  9, 10, 3.9250, 0.5354,   1.4569,   0.05,   0.0, 0.0, 280.0,  0.0,         0.0       )/, & ! AMSRE
-& YMCOEFF(13)/YCOEFF( 5,  7,  8, 3.9250, 0.5354,   1.4569,   0.05,   0.0, 0.0, 280.0,  0.0,         0.0       )/, & ! MWRI
-& YMCOEFF(14)/YCOEFF(11, 13, 14, 3.9250, 0.5354,   1.4569,   0.05,   0.0, 0.0, 280.0,  0.0,         0.0       )/, & ! Windsat
-& YMCOEFF(15)/YCOEFF( 1,  2,  2, 8.24  , 0.754 ,   2.265 ,   0.07,   0.0, 0.0, 285.0,  2.539_JPRB, -1.744_JPRB)/, & ! AMSU-A  
-& YMCOEFF(16)/YCOEFF( 1,  2,  2, 8.24  , 0.754 ,   2.265 ,   0.07,   0.0, 0.0, 285.0,  2.539_JPRB, -1.744_JPRB)/    ! ATMS 
+& YACOEFF(1)/YCOEFF( 3,  4,  5, 4.0170, 0.3458,   1.2796,   0.05,   0.0, 0.0, 280.0,  0.0,         0.0       )/, & ! SSMI
+& YACOEFF(2)/YCOEFF(14, 16, 15, 3.5894, 0.3665,   1.2068,   0.045,  0.0, 0.0, 280.0,  0.0,         0.0       )/, & ! SSMIS
+& YACOEFF(3)/YCOEFF( 5,  6,  7, 3.2968, 0.4679,   1.2368,   0.055,  0.0, 0.0, 280.0,  0.0,         0.0       )/, & ! TMI
+& YACOEFF(4)/YCOEFF( 7,  9, 10, 3.9250, 0.5354,   1.4569,   0.05,   0.0, 0.0, 280.0,  0.0,         0.0       )/, & ! AMSRE
+& YACOEFF(5)/YCOEFF( 5,  7,  8, 3.9250, 0.5354,   1.4569,   0.05,   0.0, 0.0, 280.0,  0.0,         0.0       )/, & ! MWRI
+& YACOEFF(6)/YCOEFF(11, 13, 14, 3.9250, 0.5354,   1.4569,   0.05,   0.0, 0.0, 280.0,  0.0,         0.0       )/, & ! Windsat
+& YACOEFF(7)/YCOEFF( 1,  2,  2, 8.24  , 0.754 ,   2.265 ,   0.07,   0.0, 0.0, 285.0,  2.539_JPRB, -1.744_JPRB)/, & ! AMSU-A  
+& YACOEFF(8)/YCOEFF( 1,  2,  2, 8.24  , 0.754 ,   2.265 ,   0.07,   0.0, 0.0, 285.0,  2.539_JPRB, -1.744_JPRB)/, & ! ATMS
+& YACOEFF(9)/YCOEFF( 9, 11, 12, 3.9250, 0.5354,   1.4569,   0.05,   0.0, 0.0, 280.0,  0.0,         0.0       )/, & ! AMSR2
+& YACOEFF(10)/YCOEFF( 5,  6,  7, 3.9250, 0.5354,   1.4569,   0.05,   0.0, 0.0, 280.0,  0.0,         0.0       )/    ! GMI
 CONTAINS
 
 
@@ -87,8 +100,6 @@ CONTAINS
 FUNCTION GET_LWPCOEFF( KSENS_ID, YDCOEFF, LD_MWAVE)
 
   USE YOMHOOK, ONLY : LHOOK, DR_HOOK 
-  USE YOMSATS, ONLY : MSENSOR_SSMI, MSENSOR_SSMIS, MSENSOR_AMSRE, MSENSOR_TMI, &
-    &  MSENSOR_MWRI, MSENSOR_WINDSAT, MSENSOR_AMSUA, MSENSOR_ATMS
 
   INTEGER(KIND=JPIM), INTENT(IN) :: KSENS_ID     ! I: Sensor ID
   TYPE(YCOEFF), INTENT(OUT)      :: YDCOEFF      ! O: Coefficients
@@ -100,34 +111,20 @@ FUNCTION GET_LWPCOEFF( KSENS_ID, YDCOEFF, LD_MWAVE)
 
   IF (LHOOK) CALL DR_HOOK('GET_LWPCOEFF_MIX:GET_LWPCOEFF',0,ZHOOK_HANDLE) 
 
-  GET_LWPCOEFF = .TRUE. 
-
-  SELECT CASE(KSENS_ID)
-
-    CASE(MSENSOR_SSMI)  
-      I=1
-    CASE(MSENSOR_SSMIS) 
-      I=2
-    CASE(MSENSOR_TMI)   
-      I=3
-    CASE(MSENSOR_AMSRE) 
-      I=4
-    CASE(MSENSOR_MWRI) 
-      I=5
-    CASE(MSENSOR_WINDSAT) 
-      I=6
-    CASE(MSENSOR_AMSUA) 
-      I=7
-    CASE(MSENSOR_ATMS) 
-      I=8
-    CASE DEFAULT
-      GET_LWPCOEFF = .FALSE.
-
-  END SELECT
+  GET_LWPCOEFF=.FALSE.
+  DO I=1,NINST
+    IF(ID_SENS(I) == KSENS_ID) THEN
+      GET_LWPCOEFF=.TRUE. 
+      EXIT
+    ENDIF
+  ENDDO
 
   IF (GET_LWPCOEFF) THEN
-    IF(LD_MWAVE) I = I + NINST
-    YDCOEFF = YMCOEFF(I)
+    IF(LD_MWAVE) THEN
+      YDCOEFF = YACOEFF(I)
+    ELSE
+      YDCOEFF = YMCOEFF(I)
+    ENDIF
   ENDIF
 
   IF (LHOOK) CALL DR_HOOK('GET_LWPCOEFF_MIX:GET_LWPCOEFF',1,ZHOOK_HANDLE)

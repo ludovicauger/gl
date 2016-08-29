@@ -27,21 +27,23 @@ SUBROUTINE UPDRGAS
 !       JJMorcrette 050119 revised time variations of uniformly mixed gases
 !       T Stockdale 2010-04-27  CMIP5 solar forcing data
 !       H Hersbach  2011-04-01  CMIP5-recommended RCP greenhouse gases
-
+!       K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RDAY,  RI0
-USE YOMCT0   , ONLY :     LTWOTL ,LNF 
+USE YOMCT0   , ONLY : LTWOTL ,LNF 
 USE YOMCT2   , ONLY : NSTAR2
-USE YOMDYN   , ONLY : TSTEP
 USE YOMLUN   , ONLY : NULOUT 
-USE YOMRIP   , ONLY : NINDAT, NSTADD
-USE YOERAD   , ONLY : LHGHG , NHINCSOL, NSCEN
-USE YOERDI   , ONLY : RCARDI, RCH4  , RN2O  , RNO2  , RCFC11, RCFC12, RSOLINC
-USE YOECMIP5 , ONLY : LGHGCMIP5,NRCP
+USE YOMRIP0  , ONLY : NINDAT
+USE YOMRIP   , ONLY : YRRIP
+USE YOERAD   , ONLY : YRERAD
+USE YOERDI   , ONLY : YRERDI
+USE YOECMIP5 , ONLY : LGHGCMIP5, NRCP
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -62,14 +64,22 @@ REAL(KIND=JPRB) :: ZHVAR(151,5), ZFVAR( 101,4,5), ZINCSOL(154), ZINSOLM(1848)
 REAL(KIND=JPRB) :: ZCMIP5SOL(1851:2008)
 REAL(KIND=JPRB) :: ZFIXNO2, ZCONC(6), ZGRADC, ZSOLINM, ZSOLINY
 
-
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "updcal.intfb.h"
 #include "read_cmip5ghg.intfb.h"
 #include "fcttim.func.h"
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('UPDRGAS',0,ZHOOK_HANDLE)
+ASSOCIATE(LHGHG=>YRERAD%LHGHG, NHINCSOL=>YRERAD%NHINCSOL, NSCEN=>YRERAD%NSCEN, &
+ & RCARDI=>YRERDI%RCARDI, RCFC11=>YRERDI%RCFC11, RCFC12=>YRERDI%RCFC12, &
+ & RCH4=>YRERDI%RCH4, RN2O=>YRERDI%RN2O, RNO2=>YRERDI%RNO2, &
+ & RSOLINC=>YRERDI%RSOLINC, &
+ & NSTADD=>YRRIP%NSTADD, TSTEP=>YRRIP%TSTEP)
+!     ------------------------------------------------------------------
 
 !-- concentrations for CO2, CH4, N2O, CFC11, CFC12 for 1850-2000
 
@@ -1221,5 +1231,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('UPDRGAS',1,ZHOOK_HANDLE)
 END SUBROUTINE UPDRGAS

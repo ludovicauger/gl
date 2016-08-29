@@ -230,11 +230,19 @@ MaxLen_Values = 20000
                     ISENS = VALUES (IOFF+ 2)
                     IHOUR = VALUES (IOFF+ 6)
                     IFOV  = VALUES (IOFF+13)            ! scan position
-                    ISCAN = VALUES (IOFF+12)            ! scan line
+
+! Fix for too large values of VALUES
+                      IF(VALUES (IOFF+12) > 1.0E9_JPRB)THEN
+                        write(0,*)'Scanline number missing in bufr file:',VALUES (IOFF+12), I_MESSAGE, IK
+                        ISCAN=-99999_JPRB
+                      ELSE
+                        ISCAN = VALUES (IOFF+12)            ! scan line
+                      ENDIF
+
                     ISCAN_TYPE = VALUES (IOFF+16)       ! forward(1)/backward(0)
       
-                    ZLAT  = VALUES (IOFF+9)
-                    ZLON  = VALUES (IOFF+10)
+                    ZLAT  = BUFR_ROUND(VALUES (IOFF+9))
+                    ZLON  = BUFR_ROUND(VALUES (IOFF+10))
 
 
 !===============================================================================
@@ -270,6 +278,7 @@ Check_TBS:       IF( ANY( VALUES(IOFF+44:IOFF+62:2) > 350.0 .OR.  &
                   
 Check_validity:  IF (ZLAT  <=  90.0  .AND. ZLAT  >=  -90.0 .AND. &
                 &   ZLON  <= 180.0  .AND. ZLON  >= -180.0 .AND. &
+                &   ISCAN /= -99999_JPRB .AND. &
                 &   MOD (ISCAN,I_LINE_THIN) == 0          .AND. &
                 &   MOD (IFOV ,I_FOV_THIN ) == 0          .AND. &
                 &   ISCAN_TYPE == 1                       .AND. &

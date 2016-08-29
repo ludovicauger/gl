@@ -7,6 +7,7 @@ NAMELIST /NAMSPSDT/ LSPSDT, SDEV_SDT,TAU_SDT,&
                    &CSPEC_SHAPE_SDT, XLCOR_SDT, &
                    &XCLIP_RATIO_SDT,&
                    &NWAV_TESTSPEC_SDT, NWN_TESTSPEC_SDT,&
+                   &NCLIP_KIND_SDT, XCLIPM_SDT, &
                    &LCLIP_SPEC_SDT, LCLIP_GRID_SDT,&
                    &LWRITE_ARP, &
                    &LQPERTLIMIT2, NQSAT_SDT, XMEANRED_THICKNESS_SDT,&

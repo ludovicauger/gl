@@ -51,17 +51,18 @@ SUBROUTINE RDCLIMO(PFIELD,KGP,KFIELDS,KCOD,KLI)
 !      P.Marguinaud : Refactor using FPSELEZO
 !      R. El Khatib 01-Aug-2013 remove LDMASK
 !      P.Marguinaud : Change INI3WRFP arguments
+!      R. El Khatib 25-Feb-2016 getfplun + local computation of filename
+!      R. El Khatib 22-mar-2016 flexible climatology filename with SUFPCLIFNAME
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
-USE PARFPOS  , ONLY : JPOSLEN
-USE YOMFPC   , ONLY : CFPDOM   ,NFPDOM   ,LFPMOIS  
+USE FA_MOD   , ONLY : JD_SIZ   ,JD_MON
+USE YOMFPC   , ONLY : CFPDOM   ,NFPDOM
 USE YOMCT1   , ONLY : LRFILAF
 USE YOMAFN   , ONLY : GFP_PHYDS
-USE YOMFP4L  , ONLY : NDYNFPL  ,NFPSPBG
 
 IMPLICIT NONE
 
@@ -75,14 +76,13 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLI
 ! ZREAL    : field read on a file ARPEGE(/ALADIN), 
 !            including poles(/possible extension zone)
 ! CLLEC    : name of the frame of an output climate file
-! IDTIME   : time indicator for SUPPDATE
 
-INTEGER(KIND=JPIM) :: IDATE(22), IULFP(NFPDOM)
+INTEGER(KIND=JPIM) :: IDATE(NFPDOM) ,IDATEFA(JD_SIZ), IULFP(NFPDOM)
 
 REAL(KIND=JPRB), ALLOCATABLE :: ZREAL(:)
 
-CHARACTER (LEN = (15+JPOSLEN)) :: CLFPFN(NFPDOM)
-CHARACTER (LEN = 16) ::  CLLEC(NFPDOM)
+CHARACTER (LEN = 128) :: CLFPFN(NFPDOM)
+CHARACTER (LEN = 16) :: CLLEC(NFPDOM)
 CHARACTER (LEN = 16) :: CLNAME
 CHARACTER (LEN = 1) :: CLCONF
 
@@ -91,19 +91,21 @@ INTEGER(KIND=JPIM) :: IPTR(NFPDOM)
 
 LOGICAL :: LLDYN
 INTEGER(KIND=JPIM) :: IREC(NFPDOM), ISIZEG(NFPDOM), ISIZPK(NFPDOM)
-INTEGER(KIND=JPIM) :: IFIELDST, IBARP
+INTEGER(KIND=JPIM) :: IFIELDST
 
-INTEGER(KIND=JPIM) :: ILENZ, IREP, JD, JFLD, IDTIME, IFPCT0  
+INTEGER(KIND=JPIM) :: ILENZ, IREP, JD, JFLD
 INTEGER(KIND=JPIM) :: IFXLAT, IFXLON ! number of latitudes & longitudes in file
 
 LOGICAL :: LLFICP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "ini1wrfp.intfb.h"
-#include "ini3wrfp.intfb.h"
+#include "getfplun.intfb.h"
+#include "sufpclifname.intfb.h"
 #include "openfpfa.intfb.h"
-#include "suppdate.intfb.h"
 #include "fpselezo.intfb.h"
+
+#include "fcttim.func.h"
 
 !     ------------------------------------------------------------------
 
@@ -111,32 +113,26 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !           ------------
 
 IF (LHOOK) CALL DR_HOOK('RDCLIMO',0,ZHOOK_HANDLE)
+
 LLCOSP=.FALSE.
 CLCONF='0'
 CALL INI1WRFP(CLCONF,LLCOSP,IFIELDST,IPTR,IREC,LLDYN,ISIZEG,ISIZPK)
 
-IFPCT0=-9
-NDYNFPL=0
-NFPSPBG=0
-CALL INI3WRFP(KFPCT0=IFPCT0,CDFPFN=CLFPFN,CDLEC=CLLEC,KUNIT=IULFP,KBARP=IBARP)
-
-IF (LFPMOIS) THEN
-! Date of the starting file
-  IDTIME=1
-ELSE
-! Date of the model
-  IDTIME=0
-ENDIF
-CALL SUPPDATE(KDTIME=IDTIME,KDIME=1,KPPDATE=IDATE)
 
 !*       2. LOOP ON SUBDOMAINS
 !           ------------------
+
+CALL GETFPLUN(IULFP)
+CALL SUFPCLIFNAME(CLFPFN,KDATE=IDATE)
+IDATEFA(:)=HUGE(1_JPIM)
 
 DO JD=1,NFPDOM
 
 !*       2.1 OPEN AND CHECK FILE
 
-  CALL OPENFPFA(JD,IULFP(JD),CLFPFN(JD),KLI,IDATE,LRFILAF,IFXLAT,IFXLON,LLFICP)
+  CLLEC (JD)='CLIM.'//TRIM(CFPDOM(JD))
+  IDATEFA(JD_MON) = NMM(IDATE(JD))
+  CALL OPENFPFA(JD,IULFP(JD),TRIM(CLFPFN(JD)),KLI,IDATEFA,LRFILAF,IFXLAT,IFXLON,LLFICP)
 
 !*       2.4 READ FIELDS
 
@@ -146,12 +142,12 @@ DO JD=1,NFPDOM
 
     CLNAME=GFP_PHYDS(KCOD(JFLD))%CLNAME
 
-    WRITE(NULOUT,FMT='('' OUTPUT '',A16, &
-     & '' READ FROM ARPEGE/ALADIN CLIMATE FILE '',A7)') CLNAME, CFPDOM(JD)  
+    WRITE(NULOUT,FMT='('' OUTPUT '',A16,&
+     & '' READ FROM ARPEGE/ALADIN CLIMATE FILE '',A)') CLNAME, TRIM(CLFPFN(JD))
 
     CALL FACILE(IREP,IULFP(JD),CLNAME(1:4),1,CLNAME(5:16),ZREAL,.FALSE.)
 
-    CALL FPSELEZO (JD, KGP, IFXLAT, IFXLON, LLFICP, IPTR (JD), &
+    CALL FPSELEZO (JD, KGP, IFXLAT, IFXLON, LLFICP, IPTR (JD),&
                  & ZREAL, PFIELD (:,JFLD))
 
   ENDDO

@@ -39,15 +39,15 @@ SUBROUTINE SUIOS
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K.Yessad : 04-07-06 Old SUEIOS now in SUIOS.
 !      K. Yessad (Jan 2010): remove useless variables.
+!      R. El Khatib 07-Mar-2016 Pruning of ISP
 !     ------------------------------------------------------------------
 
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : CNMEXP, LECMWF
-USE YOMIOS   , ONLY : CIOSPRF, CIOISPRF, CFRCF, &
- & NPCKFGP, NPCKFCF, NPCKFXF, NPCKFGX , NPCKFGN
-USE YOMLUN   , ONLY : NULOUT, NULNAM
+USE YOMIOS   , ONLY : CIOSPRF, CFRCF
+USE YOMLUN   , ONLY : NULNAM
 
 IMPLICIT NONE
 
@@ -73,13 +73,6 @@ IF (LHOOK) CALL DR_HOOK('SUIOS',0,ZHOOK_HANDLE)
 
 CFRCF    = 'rcf'
 CIOSPRF  = 'srf'
-CIOISPRF = 'isprf'
-
-NPCKFGP  = 1
-NPCKFCF  = 1
-NPCKFXF  = 1
-NPCKFGX  = 1
-NPCKFGN  = 1
 
 !        1.1.2 Modify default values according to LECMWF
 
@@ -87,21 +80,12 @@ IF (LECMWF) THEN
 ELSE
   CFRCF   = 'RFILE'//CNMEXP(1:4)
   CIOSPRF = 'RSPEC'//CNMEXP(1:4)
-  CIOISPRF= 'RFISP'//CNMEXP(1:4)
 ENDIF
 
 !*       1.2   READ NAMELIST.
 
 CALL POSNAM(NULNAM,'NAMIOS')
 READ(NULNAM,NAMIOS)
-
-WRITE(NULOUT,'('' SUIOS PRINTS '')')
-WRITE(NULOUT,'('' NPCKFGP = '',I2)') NPCKFGP
-WRITE(NULOUT,'('' NPCKFCF = '',I2,&
- & '' NPCKFXF = '',I2,&
- & '' NPCKFGX = '',I2 )')&
- & NPCKFCF,NPCKFXF,NPCKFGX  
-WRITE(NULOUT,'('' NPCKFGN = '',I2 )') NPCKFGN
 
 ! -------------------------------------------------------------------
 

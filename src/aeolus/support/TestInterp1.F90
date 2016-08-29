@@ -11,6 +11,8 @@ program TestInterp1
   !                               in a print statement, to prevent the sgi f90
   !                               compiler to add commas between the numbers 
   !                               (which breaks our testsuite!)
+  !     28-Apr-2014  J. de Kloe   make extrapolate settings explicit
+  !
 
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   Use Interp1, only: finterp1, HUNT_NEAREST
@@ -79,9 +81,8 @@ program TestInterp1
   print *,'ENDREALACC'
 
   print *,'TestInterp1: calling y2_calc=finterp1(x1,y1,x2) ========='
-  y2_calc=finterp1(x1,y1,x2)
+  y2_calc=finterp1(x1,y1,x2,flag_extrapolate=.true.)
   print *,'TestInterp1: finterp1 finished.'
-
   print *,'TestInterp1: y2_calc((/1,2,3,n2-2,n2-1,n2/)) ============'
   print *,'REALACC(12)'
   print *,y2_calc(1)," ",y2_calc(2)," ",y2_calc(3)," ",&
@@ -103,8 +104,8 @@ program TestInterp1
   
   print *,'TESTING EXTRAPOLATION OFF'
   print *,'REALACC(12)'
-  print*, 'expect in output exactly a missing indicator=',missing_indicator_real_r8
-  print *,'found:',finterp1(x1,y1,x2_outside_range)
+  print*, 'expect in output exactly a missing indicator= ', missing_indicator_real_r8
+  print *,'found:',finterp1(x1,y1,x2_outside_range,flag_extrapolate=.false.)
   print *,'ENDREALACC'
   print *,'TESTING EXTRAPOLATION ON'
   print *,'testing outside the input boundaries by:'

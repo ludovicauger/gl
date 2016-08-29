@@ -4,7 +4,8 @@ program Test_Screening_RBC_Data
   !     written by: J. de Kloe (KNMI)
   !
   !     Modifications:
-  !        26-Sep-2008  J. de Kloe  initial version
+  !     26-Sep-2008  J. de Kloe  initial version
+  !     27-Feb-2014  J. de Kloe  adapt to changes in DirectBinary module
   !
   !  #]
   !  #[ Modules used
@@ -44,7 +45,7 @@ program Test_Screening_RBC_Data
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"Init_RBC_DataStructure")  
 
-  call InitReadRBCfileModule(standalone_version=.true.,error_flag=error_flag)
+  call InitReadRBCfileModule(error_flag=error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitReadRBCfileModule")
 

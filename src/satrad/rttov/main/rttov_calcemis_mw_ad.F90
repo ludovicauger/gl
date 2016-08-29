@@ -1,5 +1,6 @@
 !
 SUBROUTINE rttov_calcemis_mw_ad( &
+            & opts,                &
             & profiles,            &
             & profiles_ad,         &
             & geometry,            &
@@ -47,6 +48,7 @@ SUBROUTINE rttov_calcemis_mw_ad( &
 !  1.6       09/02/2007  Removed polarisation (R Saunders)
 !  1.7       14/03/2007  Added abs to windratio (R Saunders)
 !  1.8       08/10/2008  Fixed adjoint/k bug for v < 0.0001; tidied (A Geer)
+!  1.9       08/09/2014  Fix Fastem-3 adjoint for zenith angles > 60 (LF Meunier)
 !
 ! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
 !
@@ -62,6 +64,7 @@ SUBROUTINE rttov_calcemis_mw_ad( &
 ! Imported Parameters:
 ! Imported Type Definitions:
   USE rttov_types, ONLY :  &
+       & rttov_options,         &
        & rttov_chanprof,        &
        & rttov_coef,            &
        & profile_Type,          &
@@ -74,14 +77,16 @@ SUBROUTINE rttov_calcemis_mw_ad( &
        & surftype_sea,    &
        & pol_v,           &
        & pol_h,           &
-       & pol_s3
+       & pol_s3,          &
+       & max_fastem_version
   USE yomhook, ONLY : LHOOK, DR_HOOK
-  USE YOMANCS   ,ONLY : RMDI
+  USE YOMANCS, ONLY : RMDI
   USE parkind1, ONLY : jpim
   USE mod_rttov_fastem3_coef, ONLY : fastem3_coef
 !INTF_ON
   IMPLICIT NONE
 !subroutine arguments:
+  TYPE(rttov_options        ), INTENT(IN)            :: opts
   TYPE(rttov_chanprof       ), INTENT(IN)            :: chanprof(:)
   TYPE(profile_Type         ), INTENT(IN)   , TARGET :: profiles(:)
   TYPE(geometry_Type        ), INTENT(IN)   , TARGET :: geometry(size(profiles))
@@ -94,7 +99,6 @@ SUBROUTINE rttov_calcemis_mw_ad( &
   REAL(KIND=jprb)            , INTENT(INOUT)         :: reflectivity_ad(size(chanprof))
 !INTF_END
 
-#include "rttov_fastem4_ad.intfb.h"
 #include "rttov_fastem5_ad.intfb.h"
 
 !local constants:
@@ -136,9 +140,12 @@ SUBROUTINE rttov_calcemis_mw_ad( &
   REAL(KIND=jprb) :: emissstokes_ad  (size(chanprof), 4)
   REAL(KIND=jprb) :: reflectstokes_ad(size(chanprof), 4)
   REAL(KIND=jprb) :: u19, phi, dfreq
-  REAL(KIND=jprb) :: tbfixed      (4, 4, 3)                     ! Surface brightness temperature azimuthal variation terms for 37, 19, 10, 7 GHz
-  REAL(KIND=jprb) :: efixed       (4, 4, 3)                     ! Emissivity azimuthal variation terms for 7, 10, 19, 37 GHz
-  REAL(KIND=jprb) :: einterpolated(4, 3   )                     ! Emissivity azimuthal variation terms for interpolated to required frequency
+  REAL(KIND=jprb) :: tbfixed      (4, 4, 3)                     ! Surface brightness temperature azimuthal
+                                                                !   variation terms for 37, 19, 10, 7 GHz
+  REAL(KIND=jprb) :: efixed       (4, 4, 3)                     ! Emissivity azimuthal variation terms for
+                                                                !   7, 10, 19, 37 GHz
+  REAL(KIND=jprb) :: einterpolated(4, 3   )                     ! Emissivity azimuthal variation terms for
+                                                                !   interpolated to required frequency
   REAL(KIND=jprb) :: a1e, a2e, a3e                              ! coefficients used in azimuthal emissivity model
   REAL(KIND=jprb) :: zrough_v     , zrough_h
   REAL(KIND=jprb) :: zreflmod_v   , zreflmod_h
@@ -152,7 +159,8 @@ SUBROUTINE rttov_calcemis_mw_ad( &
   COMPLEX(KIND=jprb) :: rhth        , rvth
   COMPLEX(KIND=jprb) :: permittivity
   INTEGER(KIND=jpim) :: i, j, chan, istokes, ifreq, m
-  INTEGER(KIND=jpim) :: iquadrant                            ! Determines which quadrant (NE, SE, SW, NW) the wind is blowing to
+  INTEGER(KIND=jpim) :: iquadrant                            ! Determines which quadrant (NE, SE, SW, NW) the
+                                                             !   wind is blowing to
   INTEGER(KIND=jpim) :: pol_id                               ! polarisation indice
   INTEGER(KIND=jpim) :: i_freq      , j_stokes, ich          ! indices used in azimuthal emissivity model
   INTEGER(KIND=jpim) :: jcof        , jcofm1
@@ -181,12 +189,15 @@ SUBROUTINE rttov_calcemis_mw_ad( &
   REAL   (KIND=jprb) :: variance_ad        , varm_ad
   REAL   (KIND=jprb) :: wind10_ad
   REAL   (KIND=jprb) :: wind10_sq_ad       , windsec_ad
-  REAL   (KIND=jprb) :: wind10_direction_ad, windangle_ad     , windratio_ad                        ! Note wind azimuth is in radians
-  REAL   (KIND=jprb) :: azimuthal_emiss_ad , azimuthal_emiss  , u19_ad       , phi_ad
-  REAL   (KIND=jprb) :: tbfixed_ad      (4, 4, 3)                                                   ! Surface brightness temperature azimuthal variation terms for 37, 19, 10, 7 GHz
-  REAL   (KIND=jprb) :: efixed_ad       (4, 4, 3)                                                   ! Emissivity azimuthal variation terms for 7, 10, 19, 37 GHz
-  REAL   (KIND=jprb) :: einterpolated_ad(4, 3   )                                                   ! Emissivity azimuthal variation terms for interpolated to required frequency
-  REAL   (KIND=jprb) :: a1e_ad          , a2e_ad           , a3e_ad                                 ! coefficients used in azimuthal emissivity model
+  REAL   (KIND=jprb) :: wind10_direction_ad, windangle_ad, windratio_ad      ! Note wind azimuth is in radians
+  REAL   (KIND=jprb) :: azimuthal_emiss_ad , azimuthal_emiss, u19_ad, phi_ad
+  REAL   (KIND=jprb) :: tbfixed_ad      (4, 4, 3)              ! Surface brightness temperature azimuthal
+                                                               !   variation terms for 37, 19, 10, 7 GHz
+  REAL   (KIND=jprb) :: efixed_ad       (4, 4, 3)              ! Emissivity azimuthal variation terms for
+                                                               !   7, 10, 19, 37 GHz
+  REAL   (KIND=jprb) :: einterpolated_ad(4, 3   )              ! Emissivity azimuthal variation terms for
+                                                               !   interpolated to required frequency
+  REAL   (KIND=jprb) :: a1e_ad          , a2e_ad,       a3e_ad ! coefficients used in azimuthal emissivity model
   REAL   (KIND=jprb) :: opdpsfc_ad      , freqr_ad
   REAL   (KIND=jprb) :: zrough_v_ad     , zrough_h_ad
   REAL   (KIND=jprb) :: zreflmod_v_ad   , zreflmod_h_ad
@@ -197,7 +208,7 @@ SUBROUTINE rttov_calcemis_mw_ad( &
   COMPLEX(KIND=jprb) :: perm1_ad         , perm2_ad
   COMPLEX(KIND=jprb) :: rhth_ad          , rvth_ad
   COMPLEX(KIND=jprb) :: permittivity_ad
-  INTEGER(KIND=jpim) :: wanted_fastem_ver                                                           ! user fastem version request
+  INTEGER(KIND=jpim) :: wanted_fastem_ver                      ! user fastem version request
   REAL   (KIND=jprb) :: test_variance
 ! rttov_fastem4
   REAL   (KIND=jprb) :: Zenith_Angle     , Salinity         , Transmittance, Rel_Azimuth, Wind_Speed
@@ -212,7 +223,11 @@ SUBROUTINE rttov_calcemis_mw_ad( &
 ! the version choosen is given by coef % fastem_ver value
   IF (LHOOK) CALL DR_HOOK('RTTOV_CALCEMIS_MW_AD', 0_jpim, ZHOOK_HANDLE)
   nchannels         = size(chanprof)
-  wanted_fastem_ver = coef%fastem_ver
+  IF (opts%rt_mw%fastem_version >= 1 .AND. opts%rt_mw%fastem_version <= max_fastem_version) THEN
+    wanted_fastem_ver = opts%rt_mw%fastem_version
+  ELSE
+    wanted_fastem_ver = coef%fastem_ver
+  ENDIF
 !If a TL value of emissivity is passed to the routine
 !Loop over channels
   phi_ad            = 0.0_JPRB
@@ -354,7 +369,11 @@ SUBROUTINE rttov_calcemis_mw_ad( &
         large_rough_cor(4) = 0.0_JPRB
 ! Introduce emiss_v_save and emiss_h_save arrays to be able
 ! to simplify further AD code
-        emiss_save(:)      = 1.0 - fresnel(:) * small_rough_cor + large_rough_cor(:)
+        IF (wanted_fastem_ver <= 2.0_JPRB .OR. (wanted_fastem_ver == 3 .AND. geom%seczen <= 2.0_JPRB)) THEN
+          emiss_save(:)      = 1.0 - fresnel(:) * small_rough_cor + large_rough_cor(:)
+        ELSE
+          emiss_save(:)      = 1.0 - fresnel(:)
+        ENDIF
 !Apply foam correction
         foam_cor(1)        = c(22) * (wind10 ** c(23))
         foam_cor(2)        = c(22) * (wind10 ** c(23))
@@ -374,7 +393,7 @@ SUBROUTINE rttov_calcemis_mw_ad( &
             a1e = c(141 + ich * 12) + u19 * (c(142 + ich * 12) + u19 * (c(143 + ich * 12) + u19 * c(144 + ich * 12)))
             a2e = c(145 + ich * 12) + u19 * (c(146 + ich * 12) + u19 * (c(147 + ich * 12) + u19 * c(148 + ich * 12)))
             a3e = c(149 + ich * 12) + u19 * (c(150 + ich * 12) + u19 * (c(151 + ich * 12) + u19 * c(152 + ich * 12)))
-            i_freq = int(ich / 4_jpim) + 1                                                                           ! 37, 19, 10, 7 GHz
+            i_freq = int(ich / 4_jpim) + 1                        ! 37, 19, 10, 7 GHz
             j_stokes                     = mod(ich, 4_jpim) + 1
             tbfixed(j_stokes, i_freq, 1) = a1e
             tbfixed(j_stokes, i_freq, 2) = a2e
@@ -414,8 +433,9 @@ SUBROUTINE rttov_calcemis_mw_ad( &
             emissstokes(i, istokes) = emissstokes(i, istokes) + azimuthal_emiss
           ENDDO
         ENDIF
-        IF ((wanted_fastem_ver == 2 .OR. (wanted_fastem_ver == 3 .AND. geom%seczen <= 2.0_JPRB)) .AND.      &
-          & transmission_aux%tau_surf(0, i) < 0.9999_JPRB .AND. transmission_aux%tau_surf(0, i) > 0.00001_JPRB) THEN
+        IF ((wanted_fastem_ver == 2 .OR. (wanted_fastem_ver == 3 .AND. geom%seczen <= 2.0_JPRB)) .AND. &
+          & transmission_aux%thermal_path1%tau_surf(0, i) < 0.9999_JPRB .AND. &
+          & transmission_aux%thermal_path1%tau_surf(0, i) > 0.00001_JPRB) THEN
 !Convert windspeed to slope variance using the Cox and Munk model
           variance      = 0.00512_JPRB * wind10 + 0.0030_JPRB
           varm          = variance * c(138)
@@ -428,7 +448,7 @@ SUBROUTINE rttov_calcemis_mw_ad( &
             variance = 0.0_JPRB
           ENDIF
 !Compute surface to space optical depth
-          opdpsfc  =  - log(transmission_aux%tau_surf(0, i)) / geom%seczen
+          opdpsfc  =  - log(transmission_aux%thermal_path1%tau_surf(0, i)) / geom%seczen
 !Define nine predictors for the effective angle calculation
           zx(1)    = 1.0_JPRB
           zx(2)    = variance
@@ -450,17 +470,20 @@ SUBROUTINE rttov_calcemis_mw_ad( &
               & zrough_v + zx(jcof) * (c(117 + jcofm1 * 3) + zx(8) * c(118 + jcofm1 * 3) + zx(9) * c(119 + jcofm1 * 3))
           ENDDO
           zreflmod_v =      &
-            & (1.0_JPRB - transmission_aux%tau_surf(0, i) ** zrough_v) / (1.0_JPRB - transmission_aux%tau_surf(0, i))
+            & (1.0_JPRB - transmission_aux%thermal_path1%tau_surf(0, i) ** zrough_v) / &
+            & (1.0_JPRB - transmission_aux%thermal_path1%tau_surf(0, i))
           zreflmod_h =      &
-            & (1.0_JPRB - transmission_aux%tau_surf(0, i) ** zrough_h) / (1.0_JPRB - transmission_aux%tau_surf(0, i))
+            & (1.0_JPRB - transmission_aux%thermal_path1%tau_surf(0, i) ** zrough_h) / &
+            & (1.0_JPRB - transmission_aux%thermal_path1%tau_surf(0, i))
         ENDIF
 !.......end of forward part....................................
 !
 ! * Now run adjoint code of fastem
 !
 ! Only apply non-specular correction for Fastem-3 if theta < 60 degrees
-        IF ((wanted_fastem_ver == 2 .OR. (wanted_fastem_ver == 3 .AND. geom%seczen <= 2.0_JPRB)) .AND.      &
-          & transmission_aux%tau_surf(0, i) < 0.9999_JPRB .AND. transmission_aux%tau_surf(0, i) > 0.00001_JPRB) THEN
+        IF ((wanted_fastem_ver == 2 .OR. (wanted_fastem_ver == 3 .AND. geom%seczen <= 2.0_JPRB)) .AND. &
+          & transmission_aux%thermal_path1%tau_surf(0, i) < 0.9999_JPRB .AND. &
+          & transmission_aux%thermal_path1%tau_surf(0, i) > 0.00001_JPRB) THEN
           zreflmod_v_ad                      = reflectstokes_ad(i, 1) * (1.0_JPRB - emissstokes(i, 1))
           zreflmod_h_ad                      = reflectstokes_ad(i, 2) * (1.0_JPRB - emissstokes(i, 2))
           zreflmod_v_ad                      = zreflmod_v_ad - 0.5_JPRB * reflectstokes_ad(i, 3) * emissstokes(i, 3) -      &
@@ -473,20 +496,26 @@ SUBROUTINE rttov_calcemis_mw_ad( &
             & emissstokes_ad(i, 3) - 0.5_JPRB * (zreflmod_v + zreflmod_h) * reflectstokes_ad(i, 3)
           emissstokes_ad(i, 2)               = emissstokes_ad(i, 2) - reflectstokes_ad(i, 2) * zreflmod_h
           emissstokes_ad(i, 1)               = emissstokes_ad(i, 1) - reflectstokes_ad(i, 1) * zreflmod_v
-          zrough_v_ad                        =  -                                                                     &
-            & zreflmod_v_ad * (transmission_aux%tau_surf(0, i) ** zrough_v * Log(transmission_aux%tau_surf(0, i))) /  &
-            & (1.0_JPRB - transmission_aux%tau_surf(0, i))
-          transmission_aux_ad%tau_surf(0, i) = transmission_aux_ad%tau_surf(0, i) + zreflmod_v_ad * ( -                   &
-            & zrough_v * transmission_aux%tau_surf(0, i) ** (zrough_v - 1.0_JPRB) *                                       &
-            & (1.0_JPRB - transmission_aux%tau_surf(0, i)) + (1.0_JPRB - transmission_aux%tau_surf(0, i) ** zrough_v)) /  &
-            & (1.0_JPRB - transmission_aux%tau_surf(0, i)) ** 2
-          zrough_h_ad                        =  -                                                                     &
-            & zreflmod_h_ad * (transmission_aux%tau_surf(0, i) ** zrough_h * Log(transmission_aux%tau_surf(0, i))) /  &
-            & (1.0_JPRB - transmission_aux%tau_surf(0, i))
-          transmission_aux_ad%tau_surf(0, i) = transmission_aux_ad%tau_surf(0, i) + zreflmod_h_ad * ( -                   &
-            & zrough_h * transmission_aux%tau_surf(0, i) ** (zrough_h - 1.0_JPRB) *                                       &
-            & (1.0_JPRB - transmission_aux%tau_surf(0, i)) + (1.0_JPRB - transmission_aux%tau_surf(0, i) ** zrough_h)) /  &
-            & (1.0_JPRB - transmission_aux%tau_surf(0, i)) ** 2
+          zrough_v_ad                        =                                                    &
+            & - zreflmod_v_ad * (transmission_aux%thermal_path1%tau_surf(0, i) ** zrough_v *      &
+            & Log(transmission_aux%thermal_path1%tau_surf(0, i))) /                               &
+            & (1.0_JPRB - transmission_aux%thermal_path1%tau_surf(0, i))
+          transmission_aux_ad%thermal_path1%tau_surf(0, i) =                                      &
+            & transmission_aux_ad%thermal_path1%tau_surf(0, i) + zreflmod_v_ad * ( -              &
+            & zrough_v * transmission_aux%thermal_path1%tau_surf(0, i) ** (zrough_v - 1.0_JPRB) * &
+            & (1.0_JPRB - transmission_aux%thermal_path1%tau_surf(0, i)) +                        &
+            & (1.0_JPRB - transmission_aux%thermal_path1%tau_surf(0, i) ** zrough_v)) /           &
+            & (1.0_JPRB - transmission_aux%thermal_path1%tau_surf(0, i)) ** 2
+          zrough_h_ad                        =                                                    &
+            & - zreflmod_h_ad * (transmission_aux%thermal_path1%tau_surf(0, i) ** zrough_h *      &
+            & Log(transmission_aux%thermal_path1%tau_surf(0, i))) /                               &
+            & (1.0_JPRB - transmission_aux%thermal_path1%tau_surf(0, i))
+          transmission_aux_ad%thermal_path1%tau_surf(0, i) =                                      &
+            & transmission_aux_ad%thermal_path1%tau_surf(0, i) + zreflmod_h_ad * ( -              &
+            & zrough_h * transmission_aux%thermal_path1%tau_surf(0, i) ** (zrough_h - 1.0_JPRB) * &
+            & (1.0_JPRB - transmission_aux%thermal_path1%tau_surf(0, i)) +                        &
+            & (1.0_JPRB - transmission_aux%thermal_path1%tau_surf(0, i) ** zrough_h)) /           &
+            & (1.0_JPRB - transmission_aux%thermal_path1%tau_surf(0, i)) ** 2
           zx_ad(:) = 0._JPRB
           DO jcof = 1, 7
             jcofm1      = jcof - 1
@@ -513,8 +542,9 @@ SUBROUTINE rttov_calcemis_mw_ad( &
           variance_ad                        = zx_ad(2)
           zx_ad(1) = 0._JPRB
 !Compute surface to space optical depth
-          transmission_aux_ad%tau_surf(0, i) =      &
-            & transmission_aux_ad%tau_surf(0, i) - opdpsfc_ad / (transmission_aux%tau_surf(0, i) * geom%seczen)
+          transmission_aux_ad%thermal_path1%tau_surf(0, i) =     &
+            & transmission_aux_ad%thermal_path1%tau_surf(0, i) - &
+            & opdpsfc_ad / (transmission_aux%thermal_path1%tau_surf(0, i) * geom%seczen)
           IF (test_variance < varm) THEN
             varm_ad = variance_ad * (c(139) * freq_ghz + c(140))
           ELSE
@@ -525,7 +555,7 @@ SUBROUTINE rttov_calcemis_mw_ad( &
         ELSE
           emissstokes_ad(i, :) = emissstokes_ad(i, :) - reflectstokes_ad(i, :)
         ENDIF
-        IF (wanted_fastem_ver == 3 .and. prof % azangle /= rmdi) THEN
+        IF (wanted_fastem_ver == 3) THEN
           azimuthal_emiss_ad = 0.0_JPRB
           phi_ad             = 0.0_JPRB
           DO istokes = 1, 4
@@ -595,12 +625,20 @@ SUBROUTINE rttov_calcemis_mw_ad( &
         wind10_ad             = wind10_ad + foam_cor_ad * c(22) * c(23) * (wind10 ** (c(23) - 1.0_JPRB))
 !1.3.3) Large scale geometric correction
 !------
-        fresnel_v_ad          =  - emissstokes_ad(i, 1) * small_rough_cor
-        small_rough_cor_ad    =  - emissstokes_ad(i, 1) * fresnel(1)
-        large_rough_cor_ad(1) = emissstokes_ad(i, 1)
-        fresnel_h_ad          =  - emissstokes_ad(i, 2) * small_rough_cor
-        small_rough_cor_ad    = small_rough_cor_ad - emissstokes_ad(i, 2) * fresnel(2)
-        large_rough_cor_ad(2) = emissstokes_ad(i, 2)
+        IF (wanted_fastem_ver <= 2.0_JPRB .OR. (wanted_fastem_ver == 3 .AND. geom%seczen <= 2.0_JPRB)) THEN
+          fresnel_v_ad          =  - emissstokes_ad(i, 1) * small_rough_cor
+          small_rough_cor_ad    =  - emissstokes_ad(i, 1) * fresnel(1)
+          large_rough_cor_ad(1) = emissstokes_ad(i, 1)
+          fresnel_h_ad          =  - emissstokes_ad(i, 2) * small_rough_cor
+          small_rough_cor_ad    = small_rough_cor_ad - emissstokes_ad(i, 2) * fresnel(2)
+          large_rough_cor_ad(2) = emissstokes_ad(i, 2)
+        ELSE
+          fresnel_v_ad          =  - emissstokes_ad(i, 1)
+          small_rough_cor_ad    = 0._JPRB
+          large_rough_cor_ad(1) = 0._JPRB
+          fresnel_h_ad          =  - emissstokes_ad(i, 2)
+          large_rough_cor_ad(2) = 0._JPRB
+        ENDIF
         windsec_ad            = large_rough_cor_ad(2) * zc(12) / 100._JPRB
         wind10_sq_ad          = large_rough_cor_ad(2) * zc(11) / 100._JPRB
         wind10_ad             = wind10_ad + large_rough_cor_ad(2) * zc(10) / 100._JPRB
@@ -669,28 +707,27 @@ SUBROUTINE rttov_calcemis_mw_ad( &
 !Set values for temperature polynomials (convert from kelvin to celsius)
         tcelsius_ad       = tcelsius_ad + tcelsius_cu_ad * 3 * tcelsius_sq
         tcelsius_ad       = tcelsius_ad + tcelsius_sq_ad * 2 * tcelsius
-      CASE (4:5)
-! using rttov_fastem4
+      CASE (4:max_fastem_version)
         jreflectivity_ad(:) = reflectstokes_ad(i, :)
         jemissivity_ad(:)   = emissstokes_ad(i, :)
         Zenith_Angle        = 1.0_JPRB / geom%seczen
         Zenith_Angle        = acos(Zenith_Angle) * 180.0_JPRB / pi
         Salinity            = prof%skin%salinity
-        Transmittance       = transmission_aux%tau_surf(0, i)
+        Transmittance       = transmission_aux%thermal_path1%tau_surf(0, i)
         Wind_Speed          = wind10
 ! relative azimuth angle in degree
-        If(prof % azangle /= rmdi)Then
-          Rel_Azimuth    = (wind10_direction * 180.0_JPRB / pi - prof%azangle)
+        If(prof %azangle /=rmdi)Then
+        Rel_Azimuth         = (wind10_direction * 180.0_JPRB / pi - prof%azangle)
         Else
-          Rel_Azimuth     = 400.0_JPRB  ! azimuth will be ignored in fastem-4
+        Rel_Azimuth         = 400.0_JPRB ! azimuth will be ignored in fastem-4
         EndIf
         Rel_Azimuth_ad      = 0.0_JPRB
         Transmittance_ad    = 0.0_JPRB
         Temperature_ad      = 0.0_JPRB
         Wind_Speed_ad       = 0.0_JPRB
         Salinity_ad         = 0.0_JPRB
-        If (wanted_fastem_ver == 4)Then
-          Call rttov_fastem4_AD( &
+        CALL rttov_fastem5_AD( &
+              & wanted_fastem_ver,&
               & freq_ghz,         &
               & Zenith_Angle,     &
               & prof%skin%t,      &
@@ -705,35 +742,15 @@ SUBROUTINE rttov_calcemis_mw_ad( &
               & jreflectivity,    &
               & Transmittance,    &
               & Rel_Azimuth,      &
+              & opts%rt_mw%revised_azimuth, &
               & Transmittance_ad, &
               & Rel_Azimuth_ad)! Output
-        Else
-          Call rttov_fastem5_AD( &
-              & freq_ghz,         &
-              & Zenith_Angle,     &
-              & prof%skin%t,      &
-              & Salinity,         &
-              & Wind_Speed,       &
-              & jemissivity_ad,   &
-              & jreflectivity_ad, &
-              & Temperature_ad,   &
-              & Salinity_ad,      &
-              & Wind_Speed_ad,    &
-              & jemissivity,      &
-              & jreflectivity,    &
-              & Transmittance,    &
-              & Rel_Azimuth,      &
-              & Transmittance_ad, &
-              & Rel_Azimuth_ad)! Output
-        Endif
         prof_ad%skin%salinity              = prof_ad%skin%salinity + Salinity_ad
         tcelsius_ad                        = tcelsius_ad + Temperature_ad
         wind10_ad                          = wind10_ad + Wind_Speed_ad
         wind10_sq_ad                       = 0.0_JPRB
-        If(prof % azangle /= rmdi)Then
-           wind10_direction_ad             = wind10_direction_ad + Rel_Azimuth_ad * 180.0_JPRB / pi
-        End If
-        transmission_aux_ad%tau_surf(0, i) = transmission_aux_ad%tau_surf(0, i) + Transmittance_ad
+        wind10_direction_ad                = wind10_direction_ad + Rel_Azimuth_ad * 180.0_JPRB / pi
+        transmission_aux_ad%thermal_path1%tau_surf(0, i) = transmission_aux_ad%thermal_path1%tau_surf(0, i) + Transmittance_ad
       END SELECT
       prof_ad%skin%t = prof_ad%skin%t + tcelsius_ad
       windangle_ad   = wind10_direction_ad * quadcof(iquadrant, 2)
@@ -753,8 +770,8 @@ SUBROUTINE rttov_calcemis_mw_ad( &
       ELSE
         wind10_sq_ad = 0.0_JPRB
       ENDIF
-      prof_ad%s2m%u          = prof_ad%s2m%u + 2.0_JPRB * wind10_sq_ad * prof%s2m%u
-      prof_ad%s2m%v          = prof_ad%s2m%v + 2.0_JPRB * wind10_sq_ad * prof%s2m%v
+      prof_ad%s2m%u          = prof_ad%s2m%u + 2 * wind10_sq_ad * prof%s2m%u
+      prof_ad%s2m%v          = prof_ad%s2m%v + 2 * wind10_sq_ad * prof%s2m%v
       prof_ad%skin%fastem(:) = 0._JPRB
     ELSE
 !--------------------

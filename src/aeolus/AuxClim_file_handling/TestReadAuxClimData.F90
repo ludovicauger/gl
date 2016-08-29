@@ -6,6 +6,8 @@ program TestReadAuxClimData
   !     Modifications:
   !     12-Jun-2008 J. de Kloe initial version
   !     02-Nov-2012 J. de Kloe remove unused use imports
+  !     27-Feb-2014 J. de Kloe adapt to changes in DirectBinary module
+  !     04-Mar-2014 J. de Kloe move to buffering file IO for binary files
   !
   !  #]
   !  #[ Modules used
@@ -40,7 +42,6 @@ program TestReadAuxClimData
   character(len=4)       :: extension
   logical                :: do_Write_AuxClim_Text_Product
   logical                :: PrintAll
-  logical                :: UseBuffering
   integer                :: fileunit
   TYPE(AuxClim_DataType) :: AuxClim
   !  #]
@@ -49,7 +50,6 @@ program TestReadAuxClimData
   !  #[ initialisations
   error_flag = no_error
   PrintAll     = .true.  ! print complete arrays
-  UseBuffering = .false. ! use the buffering module for IO or not
   !  #]
   !  #[ commandline handling
 
@@ -142,31 +142,6 @@ program TestReadAuxClimData
                       trim(executable_name))
            END SELECT
            !  #]
-        CASE ("-buffering")
-           !  #[
-           print *,"handling -buffering option"
-           current_argument_nr = current_argument_nr+1
-           IF (current_argument_nr .gt. nr_of_arguments) THEN
-              print *,"boolean switch is missing after -buffering option !!!"
-              call Prnt_Usage_Reader_Cmdl_Options
-              call program_abort(error_cmdline_options,trim(executable_name))
-           END IF
-           call getarg_aeolus(current_argument_nr,bool_text)
-           SELECT CASE (trim(bool_text))
-              CASE("true")
-                 print *,"switching to UseBuffering=.true."
-                 UseBuffering = .true.
-              CASE("false")
-                 print *,"switching to UseBuffering=.false. "
-                 UseBuffering = .false.
-              CASE DEFAULT
-                 call Prnt_Usage_Reader_Cmdl_Options
-                 print *,"unrecognised switch after the -buffering option: ",&
-                      trim(bool_text)
-                 call program_abort(error_cmdline_options,&
-                      trim(executable_name))
-           END SELECT
-           !  #]
         CASE ("-help")
            !  #[
            print *,"handling -help option"
@@ -197,17 +172,11 @@ program TestReadAuxClimData
   ! initialise the module and the datastructure
   call Init_AuxClim_DataStructure(AuxClim)
 
-  call InitReadAuxClimFileModule(standalone_version=.true.,&
-                                 error_flag=error_flag)
+  call InitReadAuxClimFileModule(error_flag=error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitReadAuxClimFileModule")
 
-  IF (UseBuffering) THEN
-     call ReadAuxClimFile(AuxClim, filename, error_flag, &
-                          UseBuffering, BufferSize=8192)
-  ELSE
-     call ReadAuxClimFile(AuxClim, filename, error_flag)
-  END IF
+  call ReadAuxClimFile(AuxClim, filename, error_flag)
   IF (error_flag .ne. no_error) THEN
      call Prnt_Usage_Reader_Cmdl_Options
      call program_abort(error_flag,"ReadAuxClimFile")
@@ -258,7 +227,6 @@ contains ! a helper subroutine
     print *,"Usage: "
     print *,trim(executable_name)//" <filename[without extension]>"
     print *,"       [-printall <true|false>]"
-    print *,"       [-buffering <true|false>]"
     print *,"       [-help]"
     print *,""
     print *,"============================================"
@@ -305,23 +273,6 @@ contains ! a helper subroutine
     print *,"arrays in the datastructure are printed."
     print *,"It has no influence on validating files."
     print *,"By default printall is set to true."
-    print *,""
-    print *,"  [-buffering <true|false>] "
-    print *,""
-    print *,"the -buffering option may be used to switch between using"
-    print *,"direct binary IO, or using the buffer module for IO."
-    print *,"DirectBinary IO will read the file byte-by-byte and normally"
-    print *,"you would trust the operating system to do some buffering"
-    print *,"to make this a bit more efficient. However when using the"
-    print *,"Fortran90 access=direct option, this seems not allways the case."
-    print *,"Therefore a buffer module is provided with the L2BP software"
-    print *,"which first loads a large chunck of the file into a memory buffer"
-    print *,"and then passes the needed bytes on to the software when needed."
-    print *,"Note that byte-level file reading is required because this is"
-    print *,"the only way to be able to read the c-style binary variables"
-    print *,"that are used in the Earth-Explorer file format (for which"
-    print *,"sometimes no Fortran90 equivalents are available)."
-    print *,"Performace gain in runtime on linux typically is a factor of 3."
     print *,""
     print *,"  [-help] "
     print *,""

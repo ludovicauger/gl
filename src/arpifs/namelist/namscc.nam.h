@@ -16,6 +16,10 @@
 !        HANS HERSBACH       ECMWF     15/11/2007
 !                 NSCAWSOLMAX: max number of scat ambiguities
 !                 LQSCATAZI  : T perform QC on azmith diversity for QuikSCAT
+!                 LOSCATAZI  : T perform QC on azmith diversity for Oceansat-2
+!        G De Chiara                     01/02/2015
+!                 LHSCATAZI  : T perform QC on azmith diversity for HY-2A scat
+!                 LRSCATAZI  : T perform QC on azmith diversity for RapidSCAT
 !        PAUL POLI           MF        06/03/2007
 !            introduction of thinning parameters for GPSRO
 !        CHRISTOPHE PAYAN    MF        ??/04/2007
@@ -28,6 +32,19 @@
 !            36t2 NICE_SEAMASK no longer used
 !        C. PAYAN MF                     /10/2012
 !            LOSCAT_OUTERSWATH_REJ added
+!        P Chambon LF Meunier MF       24/04/2014 
+!            BC_QCSAPHIR: add fixed bias correction coefficient for SAPHIR quality control    
+!        C. PAYAN MF                   11/12/2014
+!            LHSCATAZI  : T perform QC on azimuth diversity for HY-2A scat
+!            LRSCATAZI  : T perform QC on azimuth diversity for RapidSCAT
+!            LHSCAT_OUTERSWATH_REJ, LRSCAT_OUTERSWATH_REJ added
+!        G De Chiara                     01/02/2015
+!            LHSCAT_OUTERSWATH_REJ added
+!            LRSCAT_OUTERSWATH_REJ added
+!        P Chambon LF Meunier MF       24/04/2014 
+!            BC_QCSAPHIR: add fixed bias correction coefficient for SAPHIR quality control    
+!        BRUCE INGLEBY       ECMWF     25/04/2014
+!            BTEM/SURF thinning variables added
 
 
 NAMELIST/NAMSCC/&
@@ -38,15 +55,15 @@ NAMELIST/NAMSCC/&
 &RMIND_RAD1C, RFIND_RAD1C, FL_MAXSPEED ,&
 &RMIND_GPSRO, RFIND_GPSRO, &
 &RMIND_RADAR, RFIND_RADAR, &
+&RDUPD_SURF,  RDUPD_BTEM,  RDUPT_BTEM, NBTEMDUP, RFACV_BTEM, &
 &RMIND_SCATT_ERS, RFIND_SCATT_ERS, NTHINSCA, NSCAT5_RQC, NSCAWSOLMAX,&
-&LQSCATAZI, LOSCATAZI, LOSCAT_OUTERSWATH_REJ,&
-&LPERTURB, NAENSEMBLE, NAEMEMBER, LPERT_SATOB_CORR,&
+&LQSCATAZI, LOSCATAZI, LHSCATAZI, LRSCATAZI, LOSCAT_OUTERSWATH_REJ, LHSCAT_OUTERSWATH_REJ,&
+&LRSCAT_OUTERSWATH_REJ,LPERTURB, NAENSEMBLE, NAEMEMBER, LPERT_SATOB_CORR,&
 &RAIREPTHIN, RAIREPPCENTTHIN,&
 &RAIREPTOPPRES,NSATAM_THINPRODLST,NSATAM_CHOSENQIBYPROD,&
-&RGPSROTHIN
+&RGPSROTHIN,BC_QCSAPHIR
 
 !     ------------------------------------------------------------------
-
 
 
 

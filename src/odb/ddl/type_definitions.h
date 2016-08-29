@@ -96,9 +96,13 @@ CREATE TYPE report_event1_t AS (
   stalt_missing bit1,                   // missing station altitude
   QC_failed bit1,                       // failed quality control
   overcast_ir bit1,                     // report overcast IR
+  thinned bit1,                         // wvc thinned out
+  latlon_corrected bit1,                // position corrected using station database value
+  stalt_corrected bit1,                 // station altitude corrected using station database value
 );
 
-CREATE TYPE report_event2_t = pk1int;
+CREATE TYPE report_event2_t AS (        // bits are obstype dependent
+);
 
 CREATE TYPE report_blacklist_t AS (
   obstype bit1,  
@@ -162,9 +166,11 @@ CREATE TYPE datum_event1_t AS (
   contam_rain_flag bit1,             // rain contamination
   contam_aerosol_flag bit1,          // aerosol contamination
   bad_emissivity bit1,               // missing or not sensible emissivity values
+  model_cld_flag bit1,               // model cloud		       
 );
 
-CREATE TYPE datum_event2_t = pk1int;
+CREATE TYPE datum_event2_t AS (      // bits are obstype dependent
+);
 
 CREATE TYPE datum_sfc_event_t AS (
   statid bit1,                       // bad statid (blacklisted, etc.)

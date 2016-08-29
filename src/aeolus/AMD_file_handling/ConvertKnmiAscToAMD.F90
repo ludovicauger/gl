@@ -18,6 +18,9 @@ program ConvertKnmiAscToAMD
   !                           the T-profile to a given value
   !  03-Aug-2009  J. de Kloe  implemented profilelist/pl option
   !  23-Feb-2012  J. de Kloe  adapt to interface changes
+  !  27-Feb-2014  J. de Kloe  adapt to changes in DirectBinary module
+  !  04-Nov-2014  J. de Kloe  adapt to new baseline field in mph
+  !  03-Jun-2015  J. de Kloe  adapt no changes in init routines
   !
   !  #]
   !  #[ Modules used
@@ -28,7 +31,9 @@ program ConvertKnmiAscToAMD
        RawProfile_to_AMD_DataStructure, &
        DeallocAuxiliaryData
 
-  USE EE_CFI_Datatypes, only: IntAus, IntAl, FAdoxy
+  USE EE_CFI_Datatypes, only: IntAus, IntAl, FAdoxy, &
+       DateTimeType, InitDateTime, missing_indicator_IntAl, &
+       FAdoxy_to_IntAl, SetDateTime
 
   ! define a module to hold the AMD_DataStructure
   USE AMD_DataStructure, only: AMD_HDR_DataType, AMD_BRC_DataType, &
@@ -42,13 +47,15 @@ program ConvertKnmiAscToAMD
   USE AMD_Geoloc_ADS,   only: Init_AMD_Geoloc_ADS
   USE AMD_Met_MDS,      only: Init_AMD_Met_MDS
   USE WriteAMDdata,     only: InitWriteAMDfileModule, WriteAMDfile
+  USE MainProductHeader, only: maxlen_Baseline
 
   ! support modules
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
   USE ErrorHandler, only: no_error, error_cmdline_options, &
-                          request_program_to_stop, error_allocate
+       request_program_to_stop, error_allocate, error_reading_file
   USE Logging, only: program_abort
+  USE LunManager, only: get_lun, free_lun, get_filename
   !  #]
   !  #[ local variables and parameters
 
@@ -66,6 +73,7 @@ program ConvertKnmiAscToAMD
   character(len=256) :: txt_temperature
   character(len=256) :: txt_profile_index
   character(len=256) :: knmi_file ! filename to read aux data from
+  character(len=256) :: geoloc_file ! filename to read geoloc from
   TYPE(profile_type), dimension(:), pointer :: profiles
   TYPE(AMD_HDR_DataType)                            :: AMD_Headers
   TYPE(AMD_BRC_DataType), dimension(:), allocatable :: AMD
@@ -74,7 +82,12 @@ program ConvertKnmiAscToAMD
   logical            :: ForceTemperature
   logical            :: UseProfileList
   real(FAdoxy)       :: Temperature
-  !  #]
+  character(len=maxlen_Baseline) :: Baseline
+  integer            :: gfd
+  type(DateTimeType) :: DateTime ! UTC
+  integer(IntAl)     :: lat      ! [10^-6 degN]
+  integer(IntAl)     :: lon      ! [10^-6 degE]
+ !  #]
   !  #[ program code
 
   print *,"starting ConvertKnmiAscToAMD"
@@ -88,14 +101,13 @@ program ConvertKnmiAscToAMD
   ForceTemperature = .false.
   Temperature      = 0._FAdoxy ! [K]
   UseProfileList   = .false.
-
-  call InitWriteAMDfileModule(standalone_version=.true.,&
-                              error_flag=error_flag)
+  Baseline         = '0001'
+  
+  call InitWriteAMDfileModule(error_flag=error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitWriteAMDfileModule()")
 
-  call InitAuxiliaryModule(standalone_version=.true.,&
-                           error_flag=error_flag)
+  call InitAuxiliaryModule(error_flag=error_flag)
   if (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitAuxiliaryModule")
 
@@ -103,6 +115,7 @@ program ConvertKnmiAscToAMD
   knmi_file    = "knmi_file.asc"
   num_profiles = 1
   num_profiles_to_skip = 0
+  geoloc_file(:)   = ' '
 
   ! handle commandline arguments
   nr_of_arguments = iargc_aeolus()
@@ -225,6 +238,19 @@ program ConvertKnmiAscToAMD
         print *,'setting profile list to: ',profile_index
 
          !  #]
+     CASE("-ig","--insertgeolocation")
+        !  #[
+        current_argument_nr = current_argument_nr+1
+        IF (current_argument_nr .gt. nr_of_arguments) THEN
+           print *,"============================================"
+           print *,"a geoloc. filename is missing after "//&
+                trim(current_argument)//" option !!!"
+           print *,"============================================"
+           goto 999
+        END IF
+        call getarg_aeolus(current_argument_nr,geoloc_file)
+        print *,'Using geoloc_file = ',geoloc_file
+         !  #]
      CASE("-h","--help")
         !  #[
         CALL Print_Usage
@@ -310,6 +336,8 @@ program ConvertKnmiAscToAMD
   allocate(AMD(num_profiles_to_convert),stat=AllocStatus)
   IF (AllocStatus .ne. 0) &
        call program_abort(error_allocate,"ConvertKnmiAscToAmd")
+
+  if (trim(geoloc_file) .ne. '') call open_geoloc_file(geoloc_file, gfd)
   
   do i=1,num_profiles_to_convert
 
@@ -328,13 +356,8 @@ program ConvertKnmiAscToAMD
      ! note that the amd_geoloc_ads has to be initialised for both
      ! nadir and off-nadir, even if you just use one of them.
      ! The not used one will just contain missing values.
-     call Init_AMD_Geoloc_ADS(AMD(i)%Geoloc_ADS_off_nadir, error_flag)
-     if (error_flag .ne. no_error) &
-        call Program_Abort(error_flag,"Init_AMD_Geoloc_ADS")
-
-     call Init_AMD_Geoloc_ADS(AMD(i)%Geoloc_ADS_nadir,  error_flag)
-     if (error_flag .ne. no_error) &
-        call Program_Abort(error_flag,"Init_AMD_Geoloc_ADS")
+     call Init_AMD_Geoloc_ADS(AMD(i)%Geoloc_ADS_off_nadir)
+     call Init_AMD_Geoloc_ADS(AMD(i)%Geoloc_ADS_nadir)
 
      ! note that the amd_met_ads has to be initialised for both
      ! nadir and off-nadir, even if you just use one of them.
@@ -370,11 +393,29 @@ program ConvertKnmiAscToAMD
         fill_off_nadir_flag=.true.
         call RawProfile_to_AMD_DataStructure(fill_off_nadir_flag,profiles(p),&
                                              AMD(i),error_flag)
+
+        ! optional: insert geolocation from external file
+        if (trim(geoloc_file) .ne. '') then
+           call get_next_geolocation(gfd,DateTime, lat, lon)
+           AMD(i)%Geoloc_ADS_off_nadir%DateTime  = DateTime
+           AMD(i)%Geoloc_ADS_off_nadir%Latitude  = lat
+           AMD(i)%Geoloc_ADS_off_nadir%Longitude = lon
+        end if
+     
      end if
      if (FillNadir) then
         fill_off_nadir_flag=.false.
         call RawProfile_to_AMD_DataStructure(fill_off_nadir_flag,profiles(p),&
                                              AMD(i),error_flag)
+
+        ! optional: insert geolocation from external file
+        if (trim(geoloc_file) .ne. '') then
+           call get_next_geolocation(gfd,DateTime, lat, lon)
+           AMD(i)%Geoloc_ADS_nadir%DateTime  = DateTime
+           AMD(i)%Geoloc_ADS_nadir%Latitude  = lat
+           AMD(i)%Geoloc_ADS_nadir%Longitude = lon
+        end if
+
      end if
 
      ! Additional prints for debugging
@@ -389,6 +430,8 @@ program ConvertKnmiAscToAMD
 
   end do
 
+  if (trim(geoloc_file) .ne. '') call close_geoloc_file(gfd)
+  
   ! Handle Headers
   print *,'ConvertKnmiAscToAmd: initializing AMD_Headers'
   call Init_AMD_HDR_DataStructure(AMD_Headers, error_flag)
@@ -408,6 +451,7 @@ program ConvertKnmiAscToAMD
   call Handle_AMDHeaders(AMD_Headers, &
 !       AMD(1), &
        error_flag, &
+       Baseline, &
        int(profiles(1)%nlevels,IntAus),    & ! Num_of_Model_Layers
        int(num_profiles_offnadir,IntAl),   & ! Num_Records_in_DS1 (offnadir)
        int(num_profiles_nadir,IntAl),      & ! Num_Records_in_DS2 (nadir)
@@ -437,7 +481,9 @@ program ConvertKnmiAscToAMD
 
   !  #]
   !  #[ Error handlers
+
   goto 111
+
 997 print *,"ERROR: could not convert profile_index: "//trim(txt_profile_index)
   print *,"given as commandline argument for option "//trim(current_argument)
   print *,"to an integer ..."
@@ -455,8 +501,119 @@ program ConvertKnmiAscToAMD
 111 continue
   print *,"done"
   ! the end
+
   !  #]
 contains
+  !---------------
+  subroutine open_geoloc_file(geoloc_file, gfd)
+    !  #[ open the geoloc file
+    character(len=*), intent(in) :: geoloc_file
+    integer, intent(out) :: gfd
+
+    gfd = get_lun()
+    open(unit=gfd,file=geoloc_file,status='old',action='read',&
+         form='FORMATTED',err=996)
+    return
+    
+996 print *,"ERROR: could not open the geolocation data file: "//&
+         trim(geoloc_file)
+    call program_abort(error_reading_file,"open_geoloc_file")
+     
+  end subroutine open_geoloc_file
+    !  #]
+  subroutine close_geoloc_file(gfd)
+    !  #[ close the geoloc file
+    integer, intent(in) :: gfd
+    
+    close(unit=gfd)
+    call free_lun(gfd)
+    
+  end subroutine close_geoloc_file
+    !  #]
+  subroutine get_next_geolocation(gfd, DateTime, lat, lon)
+    !  #[ read 1 line of data from the geoloc file
+    integer, intent(in) :: gfd
+    type(DateTimeType), intent(out) :: DateTime ! UTC
+    integer(IntAl),     intent(out) :: lat      ! [10^-6 degN]
+    integer(IntAl),     intent(out) :: lon      ! [10^-6 degE]
+
+    ! local variables
+    integer :: n, ios
+    character(len=256) :: line ! line of geoloc data
+    character(len=4)   :: year_txt
+    character(len=2)   :: month_txt, day_txt, hour_txt, minute_txt
+    character(len=9)   :: second_txt
+    real(FAdoxy)       :: latr8, lonr8, second
+    integer :: year, month, day, hour, minute
+    
+    call InitDateTime(DateTime)
+    lat = missing_indicator_IntAl
+    lon = missing_indicator_IntAl
+    
+    line(:) = ' '
+    line = '#'
+    do while(line(1:1) .eq. '#')
+       read(gfd,'(a)',iostat=ios) line
+       if (ios .ne. 0) goto 995
+    end do
+    print *,'GEOLOC LINE: ['//trim(line)//']'
+       
+    ! line format is for the geoloc_file is:
+    ! # DateTime                  Latitude [deg]  Longitude [deg]
+    ! 2016-08-23T17:23:49.000000  20.0            354.2
+    year_txt   = line(1:4)
+    month_txt  = line(6:7)
+    day_txt    = line(9:10)
+    hour_txt   = line(12:13)
+    minute_txt = line(15:16)
+    second_txt = line(18:26)
+    n = len_trim(line)
+    print *,'n=',n
+    read(line(27:n),*) latr8, lonr8
+    print *,'year_txt  =['//trim(year_txt)//']'
+    print *,'month_txt =['//trim(month_txt)//']'
+    print *,'day_txt   =['//trim(day_txt)//']'
+    print *,'hour_txt  =['//trim(hour_txt)//']'
+    print *,'minute_txt=['//trim(minute_txt)//']'
+    print *,'second_txt=['//trim(second_txt)//']'
+    print *,'latr8 = ', latr8
+    print *,'lonr8 = ', lonr8
+
+    read(year_txt,  *,iostat=ios) year
+    if (ios .ne. 0) goto 996
+    read(month_txt, *,iostat=ios) month
+    if (ios .ne. 0) goto 996
+    read(day_txt,   *,iostat=ios) day
+    if (ios .ne. 0) goto 996
+    read(hour_txt,  *,iostat=ios) hour
+    if (ios .ne. 0) goto 996
+    read(minute_txt,*,iostat=ios) minute
+    if (ios .ne. 0) goto 996
+    read(second_txt,*,iostat=ios) second
+    if (ios .ne. 0) goto 996
+
+    print *,'year, month, day = ', year, month, day
+    print *,'hour, minute, second = ', hour, minute, second
+
+    call SetDateTime(DateTime,year,month,day,hour,minute,second)
+    
+    lat = FAdoxy_to_IntAl(latr8,1.e6_FAdoxy)
+    lon = FAdoxy_to_IntAl(lonr8,1.e6_FAdoxy)
+    print *,'lat = ', lat,' lon = ', lon
+    
+    return
+    
+995 geoloc_file = get_filename(gfd)
+    print *,"ERROR: could not read enough geolocation data from file: "//&
+         trim(geoloc_file)
+    print *,"maybe it is too short?"
+    call program_abort(error_reading_file,"get_next_geolocation")
+
+996 print *,"ERROR: could not parse line: ["//trim(line)//"]"
+  call program_abort(error_cmdline_options,"get_next_geolocation")
+  
+  end subroutine get_next_geolocation
+    !  #]
   subroutine Print_Usage
     !  #[
     print *,""
@@ -472,7 +629,9 @@ contains
     print *,"   [-fb/--fillboth    ]"
     print *,"   [-t/--temperature <T [K]>]"
     print *,"   [-pl/--profilelist <count> prof1 prof2 ... profx]"
+    print *,"   [-ig/--insertgeolocation <geoloc_ascii.txt>]"
     print *,"   [-h/--help         ]"
   end subroutine Print_Usage
     !  #]
+  !---------------
 end program ConvertKnmiAscToAMD

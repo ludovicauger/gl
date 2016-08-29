@@ -1,4 +1,4 @@
-SUBROUTINE SUVPOS(CDCONF,PPLEV,KPPLEV,KI2FLD,KN2FLD,KI3FLD,KN3FLD,KINDLEV,&
+SUBROUTINE SUVPOS(YDDIMV,CDCONF,PPLEV,KPPLEV,KI2FLD,KN2FLD,KI3FLD,KN3FLD,KINDLEV,&
  & KLEVS,PLEV,KFPLEV,KSDO3,KSDO2,KSDP3,KSDP2,LDSURF)
 
 !**** *SUVPOS*  - INITIALIZE COMMON YOMVPOS
@@ -69,25 +69,31 @@ SUBROUTINE SUVPOS(CDCONF,PPLEV,KPPLEV,KI2FLD,KN2FLD,KI3FLD,KN3FLD,KINDLEV,&
 !      R. El Khatib: 19-Jul-2012 LFIT* => NFIT* + NFITS, NFITH, NSPFIL*
 !      R. El Khatib: 22-Aug-2012 Replace tests on cfpfmt
 !      R. El Khatib 17-Jul-2013 FABEC post-processing
+!      P. Marquet   23-May-2014 Allow filtering of (u,v) on PV level
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      R. El Khatib : 07-Jul-2014 remove exception on filtering U,V,Psi,Khi for PV surfaces
+!      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
+!      R. El Khatib 26-Nov-2014 Bugfix for isothermic levels when Vor or Div are in the request list
 !     ------------------------------------------------------------------
+USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARFPOS  , ONLY : JPOSDYN
 USE YOMLUN   , ONLY : NULOUT
-USE YOMAFN   , ONLY : TFP_DYNDS ,TFP_U    ,TFP_V    ,TFP_PSI  ,TFP_KHI  ,&
+USE YOMAFN   , ONLY : TFP_DYNDS ,TFP_PSI  ,TFP_KHI  ,&
  & TFP_ABS  ,TFP_VOR  ,TFP_DIV  ,TFP_TN   ,TFP_TX   ,TFP_HUN  ,TFP_HUX  ,&
  & TFP_SMC  ,TFP_ASMC
 USE YOMFPC   , ONLY : NFPDOM   ,NFPXLEV  ,LTRACEFP
 USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN ,NFPTRDYN ,MYSFSET
-USE YOMCT0   , ONLY : NFPOS    ,LFPART2  ,NPRTRV
-USE YOMDIMV  , ONLY : NFLEVG
-USE YOMMP0   , ONLY : MYSETV
-USE YOMFPF   , ONLY : LFPBED   ,LFPFIL
+USE YOMCT0   , ONLY : NFPOS
+USE YOMMP0   , ONLY : MYSETV   ,NPRTRV
+USE YOMFPF   , ONLY : LFPFIL
 USE YOMFPG   , ONLY : LHPOS
 
 IMPLICIT NONE
 
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPPLEV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KN2FLD
 INTEGER(KIND=JPIM),INTENT(IN)    :: KN3FLD
@@ -125,9 +131,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !              --------------
 
 IF (LHOOK) CALL DR_HOOK('SUVPOS',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG)
 
 CALL SUFPFIT(CDCONF,IFIT,ISFPPLEV)
-LLSPECTRAL = (NFPOS==2 .OR. LFPART2)
+LLSPECTRAL = (NFPOS==2)
 LLOWPASS=ANY(LFPFIL(:))
 
 QFPTYPE%LL(:)=.FALSE.
@@ -275,16 +282,6 @@ ENDIF
 
 !*       3.    CONTROL REQUESTS
 !              ----------------
-
-!        3.0  For continuity with the previous libraries
-
-! U,V,Psi,Khi are not filtered if "THX" filter is selected for PV surfaces only
-IF (LFPBED .AND. CDCONF=='V') THEN
-  QFPTYPE%ISF(TFP_U%ICOD)=MIN(1,QFPTYPE%ISF(TFP_U%ICOD))
-  QFPTYPE%ISF(TFP_V%ICOD)=MIN(1,QFPTYPE%ISF(TFP_V%ICOD))
-  QFPTYPE%ISF(TFP_PSI%ICOD)=MIN(1,QFPTYPE%ISF(TFP_PSI%ICOD))
-  QFPTYPE%ISF(TFP_KHI%ICOD)=MIN(1,QFPTYPE%ISF(TFP_KHI%ICOD))
-ENDIF
 
 !        3.1 Tensor aspects
 
@@ -503,5 +500,6 @@ MYSFSET=MYSETV
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUVPOS',1,ZHOOK_HANDLE)
 END SUBROUTINE SUVPOS

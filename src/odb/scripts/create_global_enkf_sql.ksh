@@ -1,18 +1,18 @@
 #!/bin/ksh
-# A script to create update_hprior sql requests for each member
+# A script to create global_enkf_.. sql requests for different number of members
 # 
-# usage: create_hprior_sql.ksh -n nmxenkf
+# usage: "create_global_enkf_sql.ksh -n nmxenkf -s stride
 #
 
 set -eu
-usage="create_global_enkf_sql.ksh -n nmxenkf"
+usage="create_global_enkf_sql.ksh -n nmxenkf -s stride"
 
 FLAGS=n:s:
 
 nmxenkf=0
 numstr=0
 abort=yes
-stride=1
+stride=5
 while getopts ${FLAGS} i
 do
   case $i in
@@ -28,47 +28,74 @@ if [[ "$abort" = "yes" ]] ; then
 fi
 
 inc=1
-for ((numstr=1;numstr<$nmxenkf+1;numstr=$numstr+$inc))
+for ((numstr=$stride;numstr<$nmxenkf+1;numstr=$numstr+$inc))
 do
-  if [[ $numstr > 4 ]] ;then
-    inc=$stride
-  fi
-  file=global_enkf_$numstr.sql
+  inc=$stride
+  file=global_enkf_hdr_$numstr.sql
+
+  cat > $file <<EOF
+//
+//-- ODB/SQL file 'global_enkf_hdr_$numstr.sql'
+//
+//   Last updated:  
+//   By          :  Anne Fouilloux
+
+READONLY;
+
+CREATE VIEW global_enkf_hdr_$numstr AS
+  SELECT
+    seqno,  //hdr
+    body.offset, //hdr
+    body.len, //hdr
+    lat,  //hdr
+    lon,  //hdr
+    date,  //hdr
+    time,  //hdr
+    obstype, //hdr
+    codetype, //hdr
+    reportype, //hdr
+    stalt,  //hdr
+    orography, //modsurf
+    satellite_identifier, //sat
+    sensor,  //hdr
+   FROM hdr,sat,modsurf
+;
+
+
+EOF
+  file=global_enkf_body_$numstr.sql
 
   cat > $file <<EOF
 //
 //-- ODB/SQL file 'global_enkf_$numstr.sql'
 //
-//   Last updated:  26/03/10
+//   Last updated:  
 //   By          :  Anne Fouilloux
 
 READONLY;
 
-CREATE VIEW global_enkf_$numstr AS
+CREATE VIEW global_enkf_body_$numstr AS
   SELECT
-    lat,
-    lon,
-    obstype,
-    codetype,
-    reportype,
-    varno,
-    vertco_reference_1,
-    stalt,
-    orography,
-    fg_depar,
-    an_depar  UPDATED,
-    biascorr_fg,
-    biascorr,
-    obs_error,
-    qc_a,
-    qc_l,
-    qc_pge  UPDATED,
-    obsvalue,
-    jacobian_peak,
-    jacobian_hpeak,
-    hprior@enkf[1:min(\$NMXENKF,$numstr)],
-   FROM hdr,body,errstat,modsurf,ensemble, enkf[1:min(\$NMXENKF,$numstr)]
-   WHERE datum_status.passive = 0
+    varno,    //body
+    vertco_reference_1,  //body
+    vertco_reference_2,  //body
+    fg_depar,  //body
+    an_depar  UPDATED,  //body
+    biascorr_fg,  //body
+    biascorr,  //body
+    obs_error,  //errstat
+    final_obs_error, //errstat
+    qc_a,  //body
+    qc_l,  //body
+    qc_pge  UPDATED,  //body
+    datum_anflag   UPDATED, //body
+    datum_status   UPDATED, //body
+    datum_event1   UPDATED, //body
+    obsvalue, //body
+    jacobian_peak,  //body
+    jacobian_hpeak, //body
+    hprior@enkf[1:min(\$NMXENKF,$numstr)], //enkf
+   FROM body,errstat, ensemble,enkf[1:min(\$NMXENKF,$numstr)]
 ;
 
 EOF

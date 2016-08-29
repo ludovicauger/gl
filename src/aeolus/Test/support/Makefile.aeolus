@@ -21,6 +21,7 @@
 #                           Makefile.TestOneExecutable script         #
 #    24-May-2011 J. de Kloe added new testcase for the new            #
 #                           TestBufferedLogging test program          #
+#    14-Apr-2014 J. de Kloe added new testcase test_f90_c_support     #
 #                                                                     #
 #---------------------------------------------------------------------#
 
@@ -45,7 +46,8 @@ EXECUTABLE2 = TestErrorHandler
 EXECUTABLE3 = TestLunManager
 EXECUTABLE4 = TestNumerics
 EXECUTABLE5 = TestVerbosityControl
-EXECUTABLE6 = test_c_support
+EXECUTABLE6A = test_c_support
+EXECUTABLE6B = test_f90_c_support
 EXECUTABLE7 = TestAeolusConstants
 EXECUTABLE8 = TestArraytools
 EXECUTABLE9 = TestInterp1
@@ -83,8 +85,9 @@ TESTNAME14 = $(EXECUTABLE14)
 # (the c-support module uses its own source code files as test inputfiles,
 #  and the TestLunManager uses the same trick,
 #  so we need a symlink of these files here as well)
-DATAFILE6a   = f90_c_support.c
-DATAFILE6b   = c_support.F90
+DATAFILE6a1  = f90_c_support.c
+DATAFILE6a2  = c_support.F90
+DATAFILE6b1  = datetimemod.F90
 DATAFILE3a   = TestLunManager.F90
 
 TESTOUTPUT1         = testoutput.$(EXECUTABLE1)
@@ -92,7 +95,8 @@ TESTOUTPUT2         = testoutput.$(EXECUTABLE2)
 TESTOUTPUT3         = testoutput.$(EXECUTABLE3)
 TESTOUTPUT4         = testoutput.$(EXECUTABLE4)
 TESTOUTPUT5         = testoutput.$(EXECUTABLE5)
-TESTOUTPUT6         = testoutput.$(EXECUTABLE6)
+TESTOUTPUT6A        = testoutput.$(EXECUTABLE6A)
+TESTOUTPUT6B        = testoutput.$(EXECUTABLE6B)
 TESTOUTPUT7         = testoutput.$(EXECUTABLE7)
 TESTOUTPUT8         = testoutput.$(EXECUTABLE8)
 TESTOUTPUT9         = testoutput.$(EXECUTABLE9)
@@ -109,8 +113,8 @@ TESTOUTPUT11        = testoutput.$(EXECUTABLE11)
 TESTINPUT10         = testinput.$(EXECUTABLE10)
 #TESTINPUT15         = testinput.$(EXECUTABLE15)
 
-OUTPUTFILE6         = testoutput.system_cmd
-EXPECTEDOUTPUTFILE6 = $(OUTPUTFILE6).expected
+OUTPUTFILE6A        = testoutput.system_cmd
+EXPECTEDOUTPUTFILE6A = $(OUTPUTFILE6A).expected
 
 EXPECTEDTESTOUTPUT1 = $(TESTOUTPUT1).expected
 EXPECTEDTESTOUTPUT2 = $(TESTOUTPUT2).expected
@@ -120,7 +124,8 @@ EXPECTEDTESTOUTPUT3 = $(TESTOUTPUT3).expected
 # so defining the name is required.
 EXPECTEDTESTOUTPUT4 = $(TESTOUTPUT4).expected
 EXPECTEDTESTOUTPUT5 = $(TESTOUTPUT5).expected
-EXPECTEDTESTOUTPUT6 = $(TESTOUTPUT6).expected
+EXPECTEDTESTOUTPUT6A = $(TESTOUTPUT6A).expected
+EXPECTEDTESTOUTPUT6B = $(TESTOUTPUT6B).expected
 EXPECTEDTESTOUTPUT7 = $(TESTOUTPUT7).expected
 EXPECTEDTESTOUTPUT8 = $(TESTOUTPUT8).expected
 EXPECTEDTESTOUTPUT9 = $(TESTOUTPUT9).expected
@@ -137,7 +142,8 @@ TEST2 = test2.done
 TEST3 = test3.done
 TEST4 = test4.done
 TEST5 = test5.done
-TEST6a = test6a.done
+TEST6a1 = test6a1.done
+TEST6a2 = test6a2.done
 TEST6b = test6b.done
 TEST7 = test7.done
 TEST8 = test8.done
@@ -150,7 +156,8 @@ TEST13= test13.done
 TEST14= test14.done
 #TEST15= test15.done
 
-all: $(TEST1)  $(TEST2)  $(TEST3) $(TEST4)  $(TEST5)  $(TEST6a) $(TEST6b) \
+all: $(TEST1)  $(TEST2)  $(TEST3) $(TEST4)  $(TEST5)  \
+     $(TEST6a1) $(TEST6a2) $(TEST6b) \
      $(TEST7)  $(TEST8)  $(TEST9) $(TEST10) $(TEST11) $(TEST12A) \
      $(TEST12B) $(TEST13) $(TEST14)
 
@@ -177,18 +184,21 @@ $(TEST3): $(TESTOUTPUT3)
 $(TEST5): $(TESTOUTPUT5)
 	@-../compare_result_reals $(TESTOUTPUT5) $(EXPECTEDTESTOUTPUT5) 5; \
               touch $(TEST5)
-$(TEST6a): $(TESTOUTPUT6)
-	@cat $(TESTOUTPUT6)         | \
-             grep -v pid | grep -v hostname > $(TESTOUTPUT6).tmp
-	@../check_datafile_exists $(EXPECTEDTESTOUTPUT6)
-	@cat $(EXPECTEDTESTOUTPUT6) | \
-             grep -v pid | grep -v hostname > $(EXPECTEDTESTOUTPUT6).tmp
-
-	@-../compare_result $(TESTOUTPUT6).tmp $(EXPECTEDTESTOUTPUT6).tmp 6a; \
-              touch $(TEST6a)
-$(TEST6b): $(OUTPUTFILE6)
-	@../check_datafile_exists $(OUTPUTFILE6)
-	@-../compare_result_reals $(OUTPUTFILE6) $(EXPECTEDOUTPUTFILE6) 6b; \
+$(TEST6a1): $(TESTOUTPUT6A)
+	@cat $(TESTOUTPUT6A)         | \
+             grep -v pid | grep -v hostname > $(TESTOUTPUT6A).tmp
+	@../check_datafile_exists $(EXPECTEDTESTOUTPUT6A)
+	@cat $(EXPECTEDTESTOUTPUT6A) | \
+             grep -v pid | grep -v hostname > $(EXPECTEDTESTOUTPUT6A).tmp
+	@-../compare_result $(TESTOUTPUT6A).tmp \
+                            $(EXPECTEDTESTOUTPUT6A).tmp 6a1; \
+              touch $(TEST6a1)
+$(TEST6a2): $(OUTPUTFILE6A)
+	@../check_datafile_exists $(OUTPUTFILE6A)
+	@-../compare_result_reals $(OUTPUTFILE6A) $(EXPECTEDOUTPUTFILE6A) 6a2; \
+              touch $(TEST6a2)
+$(TEST6b): $(TESTOUTPUT6B)
+	@-../compare_result_reals $(TESTOUTPUT6B) $(EXPECTEDTESTOUTPUT6B) 6b; \
               touch $(TEST6b)
 $(TEST7): $(TESTOUTPUT7)
 	@-../compare_result_reals $(TESTOUTPUT7) $(EXPECTEDTESTOUTPUT7) 7; \
@@ -270,8 +280,10 @@ $(TESTOUTPUT3): $(EXECUTABLE3)
 	@-./$(EXECUTABLE3) > $(TESTOUTPUT3)
 $(TESTOUTPUT5): $(EXECUTABLE5)
 	@-./$(EXECUTABLE5) > $(TESTOUTPUT5)
-$(TESTOUTPUT6) $(OUTPUTFILE6): $(EXECUTABLE6)
-	@-./$(EXECUTABLE6) > $(TESTOUTPUT6)
+$(TESTOUTPUT6A) $(OUTPUTFILE6A): $(EXECUTABLE6A)
+	@-./$(EXECUTABLE6A) > $(TESTOUTPUT6A)
+$(TESTOUTPUT6B): $(EXECUTABLE6B)
+	@-./$(EXECUTABLE6B) > $(TESTOUTPUT6B)
 $(TESTOUTPUT7): $(EXECUTABLE7)
 	@-./$(EXECUTABLE7) > $(TESTOUTPUT7)
 $(TESTOUTPUT8): $(EXECUTABLE8)
@@ -305,9 +317,12 @@ $(EXECUTABLE4):
 $(EXECUTABLE5):
 	@-../check_executable_exists $(TESTINGDIR)$(EXECUTABLE5)
 	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(EXECUTABLE5) $(EXECUTABLE5)
-$(EXECUTABLE6): $(DATAFILE6a) $(DATAFILE6b)
-	@-../check_executable_exists $(TESTINGDIR)$(EXECUTABLE6)
-	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(EXECUTABLE6) $(EXECUTABLE6)
+$(EXECUTABLE6A): $(DATAFILE6a1) $(DATAFILE6a2)
+	@-../check_executable_exists $(TESTINGDIR)$(EXECUTABLE6A)
+	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(EXECUTABLE6A) $(EXECUTABLE6A)
+$(EXECUTABLE6B): $(DATAFILE6b1)
+	@-../check_executable_exists $(TESTINGDIR)$(EXECUTABLE6B)
+	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(EXECUTABLE6B) $(EXECUTABLE6B)
 $(EXECUTABLE7):
 	@-../check_executable_exists $(TESTINGDIR)$(EXECUTABLE7)
 	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(EXECUTABLE7) $(EXECUTABLE7)
@@ -333,12 +348,15 @@ $(EXECUTABLE11):
 $(DATAFILE3a):
 	@-../check_datafile_exists $(TESTINGDIR)$(DATAFILE3a)
 	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(DATAFILE3a) $(DATAFILE3a)
-$(DATAFILE6a):
-	@-../check_datafile_exists $(TESTINGDIR)$(DATAFILE6a)
-	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(DATAFILE6a) $(DATAFILE6a)
-$(DATAFILE6b):
-	@-../check_datafile_exists $(TESTINGDIR)$(DATAFILE6b)
-	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(DATAFILE6b) $(DATAFILE6b)
+$(DATAFILE6a1):
+	@-../check_datafile_exists $(TESTINGDIR)$(DATAFILE6a1)
+	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(DATAFILE6a1) $(DATAFILE6a1)
+$(DATAFILE6a2):
+	@-../check_datafile_exists $(TESTINGDIR)$(DATAFILE6a2)
+	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(DATAFILE6a2) $(DATAFILE6a2)
+$(DATAFILE6b1):
+	@-../check_datafile_exists $(TESTINGDIR)$(DATAFILE6b1)
+	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(DATAFILE6b1) $(DATAFILE6b1)
 
 #--------------------------------------------------------------------
 # create the expected output for test 4 by modifying the template
@@ -359,25 +377,27 @@ clean:
 	@$(RM) $(RMFLAGS) $(TESTOUTPUT2)  $(TESTOUTPUT3)
 	@$(RM) $(RMFLAGS) $(TESTOUTPUT3).tmp
 	@$(RM) $(RMFLAGS) $(TESTOUTPUT4)  $(TESTOUTPUT5)
-	@$(RM) $(RMFLAGS) $(TESTOUTPUT6)  $(TESTOUTPUT7)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT6A) $(TESTOUTPUT6B)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT7)
 	@$(RM) $(RMFLAGS) $(TESTOUTPUT8)  $(TESTOUTPUT9)
 	@$(RM) $(RMFLAGS) $(TESTOUTPUT10) $(TESTOUTPUT11)
-	@$(RM) $(RMFLAGS) $(TESTOUTPUT6).tmp $(EXPECTEDTESTOUTPUT6).tmp
-	@$(RM) $(RMFLAGS) $(TEST1)  $(TEST2)  $(TEST3)
-	@$(RM) $(RMFLAGS) $(TEST4)  $(TEST5)  $(TEST6a) $(TEST6b)
-	@$(RM) $(RMFLAGS) $(TEST7)  $(TEST8)  $(TEST9)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT6A).tmp $(EXPECTEDTESTOUTPUT6A).tmp
+	@$(RM) $(RMFLAGS) $(TEST1)  $(TEST2)   $(TEST3)   $(TEST4)
+	@$(RM) $(RMFLAGS) $(TEST5)  $(TEST6a1) $(TEST6a2) $(TEST6b)
+	@$(RM) $(RMFLAGS) $(TEST7)  $(TEST8)   $(TEST9)
 	@$(RM) $(RMFLAGS) $(TEST10) $(TEST11)
 	@$(RM) $(RMFLAGS) $(EXECUTABLE1)  $(EXECUTABLE2)
 	@$(RM) $(RMFLAGS) $(EXECUTABLE3)  $(EXECUTABLE4)
-	@$(RM) $(RMFLAGS) $(EXECUTABLE5)  $(EXECUTABLE6)
+	@$(RM) $(RMFLAGS) $(EXECUTABLE5)  $(EXECUTABLE6A) $(EXECUTABLE6B)
 	@$(RM) $(RMFLAGS) $(EXECUTABLE7)  $(EXECUTABLE8)
 	@$(RM) $(RMFLAGS) $(EXECUTABLE9)  $(EXECUTABLE10)
 	@$(RM) $(RMFLAGS) $(EXECUTABLE11)
-	@$(RM) $(RMFLAGS) $(DATAFILE6a)
-	@$(RM) $(RMFLAGS) $(DATAFILE6b)
+	@$(RM) $(RMFLAGS) $(DATAFILE6a1)
+	@$(RM) $(RMFLAGS) $(DATAFILE6a2)
+	@$(RM) $(RMFLAGS) $(DATAFILE6b1)
 	@$(RM) $(RMFLAGS) $(DATAFILE3a)
 	@$(RM) $(RMFLAGS) $(EXPECTEDTESTOUTPUT4)
-	@$(RM) $(RMFLAGS) $(OUTPUTFILE6)
+	@$(RM) $(RMFLAGS) $(OUTPUTFILE6A)
 	@$(RM) $(RMFLAGS) *.tmp 
 	@$(RM) $(RMFLAGS) testprofile.dat testprofile2.dat
 	@$(RM) $(RMFLAGS) TestLogFile.txt dummy.txt dummyfile.txt

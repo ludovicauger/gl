@@ -1,4 +1,4 @@
-subroutine cin_cape(klev,pt,pqv,pp,pcin,pcape,klc,klfc,klnb,kcloud,pthetae_top,pprec)
+SUBROUTINE CIN_CAPE(KLEV,PT,PQV,PP,PCIN,PCAPE,KLC,KLFC,KLNB,KCLOUD,PTHETAE_TOP,PPREC)
 ! --------------------------------------------------------------
 ! **** *cin_cape* Compute CIN, CAPE, and vertical location of clouds.
 ! --------------------------------------------------------------
@@ -40,44 +40,44 @@ subroutine cin_cape(klev,pt,pqv,pp,pcin,pcape,klc,klfc,klnb,kcloud,pthetae_top,p
 ! --------------------------------------------------------------
 !
 USE PARKIND1  ,ONLY : JPIM ,JPRB
-use const_ther, only: rg,rtt
-implicit none
+USE CONST_THER, ONLY: RG,RTT
+IMPLICIT NONE
 INTEGER(KIND=JPIM) :: IPOS
 INTEGER(KIND=JPIM) :: JLEV
 INTEGER(KIND=JPIM) :: JLEV1
 LOGICAL :: LLDEBUG
-LOGICAL :: LLbuoy
+LOGICAL :: LLBUOY
 LOGICAL :: LLSAT
 REAL(KIND=JPRB) :: ZDLOG
-REAL(KIND=JPRB) :: Zbuoy
-REAL(KIND=JPRB) :: Zbuoy_PREC
+REAL(KIND=JPRB) :: ZBUOY
+REAL(KIND=JPRB) :: ZBUOY_PREC
 REAL(KIND=JPRB) :: ZPREC
 REAL(KIND=JPRB) :: ZPRESS
 REAL(KIND=JPRB) :: ZQS
 REAL(KIND=JPRB) :: ZQV
 REAL(KIND=JPRB) :: ZQV1,ZQV2
 REAL(KIND=JPRB) :: ZRT
-REAL(KIND=JPRB) :: ZT,zretained,zadd
-REAL(KIND=JPRB) :: ZT1,ZT2,zql,zqi,zqc,tv,thetav,thetavl,thetal_KE,trho
+REAL(KIND=JPRB) :: ZT,ZRETAINED,ZADD
+REAL(KIND=JPRB) :: ZT1,ZT2,ZQL,ZQI,ZQC,TV,THETAV,THETAVL,THETAL_KE,TRHO
 INTEGER(KIND=JPIM) :: KLEV
 REAL(KIND=JPRB) :: PPREC
-REAL(KIND=JPRB) pt(klev)
-REAL(KIND=JPRB) pqv(klev)
-REAL(KIND=JPRB) pp(klev)
-REAL(KIND=JPRB) pcin(klev)
-REAL(KIND=JPRB) pcape(klev)
-INTEGER(KIND=JPIM) klc(klev)
-INTEGER(KIND=JPIM) klfc(klev)
-INTEGER(KIND=JPIM) klnb(klev)
-INTEGER(KIND=JPIM) kcloud(klev)
-REAL(KIND=JPRB) pthetae_top(klev)
-REAL(KIND=JPRB) qs,r_hum,t_evol_ad_hum,theta,t_evol_ad_seche
+REAL(KIND=JPRB) PT(KLEV)
+REAL(KIND=JPRB) PQV(KLEV)
+REAL(KIND=JPRB) PP(KLEV)
+REAL(KIND=JPRB) PCIN(KLEV)
+REAL(KIND=JPRB) PCAPE(KLEV)
+INTEGER(KIND=JPIM) KLC(KLEV)
+INTEGER(KIND=JPIM) KLFC(KLEV)
+INTEGER(KIND=JPIM) KLNB(KLEV)
+INTEGER(KIND=JPIM) KCLOUD(KLEV)
+REAL(KIND=JPRB) PTHETAE_TOP(KLEV)
+REAL(KIND=JPRB) QS,R_HUM,T_EVOL_AD_HUM,THETA,T_EVOL_AD_SECHE
 !
 !-------------------------------------------------
 ! Default initializations.
 !-------------------------------------------------
 !
-lldebug=.false.
+LLDEBUG=.FALSE.
 !
 !-------------------------------------------------
 ! zretained: fraction of the condensates which is retained, i.e. which does not precipitate.
@@ -90,27 +90,27 @@ lldebug=.false.
 !       zretained can be used with values between 0. and 1..
 !-------------------------------------------------
 !
-zretained=0._JPRB
+ZRETAINED=0._JPRB
 !
 !-------------------------------------------------
 ! Initialize to zero.
 !-------------------------------------------------
 !
-pcin=0._JPRB
-pcape=0._JPRB
-klc=0
-klfc=0
-klnb=0
-kcloud=0
-pthetae_top=0._JPRB
-pprec=0._JPRB
+PCIN=0._JPRB
+PCAPE=0._JPRB
+KLC=0
+KLFC=0
+KLNB=0
+KCLOUD=0
+PTHETAE_TOP=0._JPRB
+PPREC=0._JPRB
 !
 !-------------------------------------------------
 ! Loop over origin of ascents.
 ! This loop can be done indifferently upwards or downwards.
 !-------------------------------------------------
 !
-do jlev1=klev,1,-1
+DO JLEV1=KLEV,1,-1
     !
     !-------------------------------------------------
     ! ipos:
@@ -120,39 +120,39 @@ do jlev1=klev,1,-1
     !   3 if parcel between LNB and top of profile.
     !-------------------------------------------------
     !
-    ipos=0
+    IPOS=0
     !
     !-------------------------------------------------
     ! For each LO, one will raise the parcel up to the top.
     !-------------------------------------------------
     !
-    zt=pt(jlev1)
-    zqv=pqv(jlev1)
-    if(zqv/qs(zt,pp(jlev1)) > 0.9) then
+    ZT=PT(JLEV1)
+    ZQV=PQV(JLEV1)
+    IF(ZQV/QS(ZT,PP(JLEV1)) > 0.9) THEN
         !
         !-------------------------------------------------
         ! "Near saturation" cloud.
         !-------------------------------------------------
         !
-        if(kcloud(jlev1) == 0) kcloud(jlev1)=2
-    endif
-    zprec=0._JPRB
-    zql=0._JPRB
-    zqi=0._JPRB
-    do jlev=jlev1,2,-1
+        IF(KCLOUD(JLEV1) == 0) KCLOUD(JLEV1)=2
+    ENDIF
+    ZPREC=0._JPRB
+    ZQL=0._JPRB
+    ZQI=0._JPRB
+    DO JLEV=JLEV1,2,-1
         !
         !-------------------------------------------------
         ! Saturation specific humidity.
         !-------------------------------------------------
         !
-        zqs=qs(zt,pp(jlev))
+        ZQS=QS(ZT,PP(JLEV))
         !
         !-------------------------------------------------
         ! Pressure and saturation.
         !-------------------------------------------------
         !
-        zpress=pp(jlev)
-        llsat=zqv > 0.99*zqs ! true if saturated parcel.
+        ZPRESS=PP(JLEV)
+        LLSAT=ZQV > 0.99*ZQS ! true if saturated parcel.
         !
         !-------------------------------------------------
         ! The parcel buoyancy is computed from the ratio
@@ -162,168 +162,168 @@ do jlev1=klev,1,-1
         ! i.e. if liquid and ice sustents are supposed to precipitate instantaneously.
         !-------------------------------------------------
         !
-        zqc=zql+zqi
-        zbuoy=(trho(zt,zqv,zqc)/tv(pt(jlev),pqv(jlev))-1._JPRB)*r_hum(pqv(jlev))*pt(jlev)
-        llbuoy=zbuoy >= 0._JPRB ! true if buoyant parcel.
+        ZQC=ZQL+ZQI
+        ZBUOY=(TRHO(ZT,ZQV,ZQC)/TV(PT(JLEV),PQV(JLEV))-1._JPRB)*R_HUM(PQV(JLEV))*PT(JLEV)
+        LLBUOY=ZBUOY >= 0._JPRB ! true if buoyant parcel.
         !
         !-------------------------------------------------
         ! CIN and CAPE integrals.
         !-------------------------------------------------
         !
-        if(jlev < jlev1) then
-            zdlog=log(pp(jlev+1)/pp(jlev))
-            zrt=0.5_JPRB*(zbuoy+zbuoy_prec)*zdlog
+        IF(JLEV < JLEV1) THEN
+            ZDLOG=LOG(PP(JLEV+1)/PP(JLEV))
+            ZRT=0.5_JPRB*(ZBUOY+ZBUOY_PREC)*ZDLOG
             !zrt=0.5_JPRB*(zbuoy+zbuoy_prec)*(pp(jlev+1)-pp(jlev))/(0.5_JPRB*(pp(jlev)+pp(jlev+1)))
-            if(zrt > 0._JPRB) then
+            IF(ZRT > 0._JPRB) THEN
                 !
                 !-------------------------------------------------
                 ! Cumulate CAPE if positive contribution.
                 !-------------------------------------------------
                 !
-                pcape(jlev1)=pcape(jlev1)+zrt
-            else
+                PCAPE(JLEV1)=PCAPE(JLEV1)+ZRT
+            ELSE
                 !
                 !-------------------------------------------------
                 ! Cumulate CIN if negative contribution and below LFC.
                 !-------------------------------------------------
                 !
-                if(ipos <= 1) pcin(jlev1)=pcin(jlev1)+zrt
-            endif
-        endif
-        zbuoy_prec=zbuoy
-        if(lldebug .and. jlev1 == klev) then
+                IF(IPOS <= 1) PCIN(JLEV1)=PCIN(JLEV1)+ZRT
+            ENDIF
+        ENDIF
+        ZBUOY_PREC=ZBUOY
+        IF(LLDEBUG .AND. JLEV1 == KLEV) THEN
             !
             !-------------------------------------------------
             ! Saturation and CAPE profiles.
             !-------------------------------------------------
             !
-            write(77,fmt='(3i3,5(a,g9.3),a,i3,2(a,l3),2(a,g9.3))') &
-            & jlev1,jlev,klev-jlev+1,' zqv=',zqv,' zqs=',zqs,' zt=',zt-rtt &
-            & ,' pt=',pt(jlev)-rtt,' pp=',pp(jlev)/100.,' ipos=',ipos,' sat=',llsat,' buoy=',llbuoy &
-            &,' pcin=',pcin(jlev1),' pcape=',pcape(jlev1)
+            WRITE(77,FMT='(3i3,5(a,g9.3),a,i3,2(a,l3),2(a,g9.3))') &
+            & JLEV1,JLEV,KLEV-JLEV+1,' zqv=',ZQV,' zqs=',ZQS,' zt=',ZT-RTT &
+            & ,' pt=',PT(JLEV)-RTT,' pp=',PP(JLEV)/100.,' ipos=',IPOS,' sat=',LLSAT,' buoy=',LLBUOY &
+            &,' pcin=',PCIN(JLEV1),' pcape=',PCAPE(JLEV1)
             !
             !-------------------------------------------------
             ! Theta, thetaV and thetaVL profiles.
             !-------------------------------------------------
             !
-            write(78,fmt='(1(a,i2.2),5(a,g10.4),2(a,l3),9(a,g10.4))') &
-            & 'niv=',jlev,' theta = ',theta(pp(jlev),zt),' thetaV = ',thetav(pp(jlev),zt,zqv) &
-            & ,' thetaVL = ',thetavl(pp(jlev),zt,zqv,zqc)
+            WRITE(78,FMT='(1(a,i2.2),5(a,g10.4),2(a,l3),9(a,g10.4))') &
+            & 'niv=',JLEV,' theta = ',THETA(PP(JLEV),ZT),' thetaV = ',THETAV(PP(JLEV),ZT,ZQV) &
+            & ,' thetaVL = ',THETAVL(PP(JLEV),ZT,ZQV,ZQC)
             !
             !-------------------------------------------------
             ! Theta, thetaV and thetaVL profiles.
             !-------------------------------------------------
             !
-            write(79,fmt='(9g16.7)') theta(pp(jlev),zt),-real(jlev)
-            write(80,fmt='(9g16.7)') thetav(pp(jlev),zt,zqv),-real(jlev)
-            write(81,fmt='(9g16.7)') thetal_KE(pp(jlev),zt,zqv,zqc),-real(jlev)
-            write(82,fmt='(9g16.7)') thetavl(pp(jlev),zt,zqv,zqc),-real(jlev)
+            WRITE(79,FMT='(9g16.7)') THETA(PP(JLEV),ZT),-REAL(JLEV)
+            WRITE(80,FMT='(9g16.7)') THETAV(PP(JLEV),ZT,ZQV),-REAL(JLEV)
+            WRITE(81,FMT='(9g16.7)') THETAL_KE(PP(JLEV),ZT,ZQV,ZQC),-REAL(JLEV)
+            WRITE(82,FMT='(9g16.7)') THETAVL(PP(JLEV),ZT,ZQV,ZQC),-REAL(JLEV)
             !
             !-------------------------------------------------
             ! qv and qc=ql+qi profiles.
             !-------------------------------------------------
             !
-            write(83,fmt='(9g16.7)') zqv,-real(jlev)
-            write(84,fmt='(9g16.7)') zqc,-real(jlev)
-        endif
+            WRITE(83,FMT='(9g16.7)') ZQV,-REAL(JLEV)
+            WRITE(84,FMT='(9g16.7)') ZQC,-REAL(JLEV)
+        ENDIF
         !
         !-------------------------------------------------
         ! Check-up transitions between LC, LFC and LNB.
         !-------------------------------------------------
         !
-        if(llsat) then
+        IF(LLSAT) THEN
             !
             !-------------------------------------------------
             ! Saturated parcel.
             !-------------------------------------------------
             !
-            if(llbuoy) then
+            IF(LLBUOY) THEN
                 !
                 !-------------------------------------------------
                 ! Buoyant parcel.
                 !-------------------------------------------------
                 !
-                if(ipos == 0) then
+                IF(IPOS == 0) THEN
                     !
                     !-------------------------------------------------
                     ! While raising to LC, one has found both LC and LFC!...
                     !-------------------------------------------------
                     !
-                    ipos=2
-                    klc(jlev1)=jlev
-                    klfc(jlev1)=jlev
-                elseif(ipos == 1) then
+                    IPOS=2
+                    KLC(JLEV1)=JLEV
+                    KLFC(JLEV1)=JLEV
+                ELSEIF(IPOS == 1) THEN
                     !
                     !-------------------------------------------------
                     ! While raising to LFC, one has found LFC.
                     !-------------------------------------------------
                     !
-                    ipos=2
-                    klfc(jlev1)=jlev
-                elseif(ipos == 2) then
+                    IPOS=2
+                    KLFC(JLEV1)=JLEV
+                ELSEIF(IPOS == 2) THEN
                     !
                     !-------------------------------------------------
                     ! While raising to LNB, one has to go on raising.
                     !-------------------------------------------------
                     !
-                else
-                    print*,'cin_cape/ERROR: unexpected ipos!...'
-                    stop 'call abort'
-                endif
-            else
+                ELSE
+                    PRINT*,'cin_cape/ERROR: unexpected ipos!...'
+                    STOP 'call abort'
+                ENDIF
+            ELSE
                 !
                 !-------------------------------------------------
                 ! Unbuoyant parcel.
                 !-------------------------------------------------
                 !
-                if(ipos == 0) then
+                IF(IPOS == 0) THEN
                     !
                     !-------------------------------------------------
                     ! While raising to LC, one has found LC.
                     !-------------------------------------------------
                     !
-                    ipos=1
-                    klc(jlev1)=jlev
-                elseif(ipos == 1) then
+                    IPOS=1
+                    KLC(JLEV1)=JLEV
+                ELSEIF(IPOS == 1) THEN
                     !
                     !-------------------------------------------------
                     ! While raising to LFC, one has to go on raising.
                     !-------------------------------------------------
                     !
-                elseif(ipos == 2) then
+                ELSEIF(IPOS == 2) THEN
                     !
                     !-------------------------------------------------
                     ! While raising to LNB, one has found LNB.
                     ! Raising from jlev1 can be stopped here.
                     !-------------------------------------------------
                     !
-                    ipos=3
-                    klnb(jlev1)=jlev
-                    exit
-                else
-                    print*,'cin_cape/ERROR: unexpected ipos!...'
-                    stop 'call abort'
-                endif
-            endif
-        else
+                    IPOS=3
+                    KLNB(JLEV1)=JLEV
+                    EXIT
+                ELSE
+                    PRINT*,'cin_cape/ERROR: unexpected ipos!...'
+                    STOP 'call abort'
+                ENDIF
+            ENDIF
+        ELSE
             !
             !-------------------------------------------------
             ! Unsaturated parcel.
             !-------------------------------------------------
             !
-            if(llbuoy) then
+            IF(LLBUOY) THEN
                 !
                 !-------------------------------------------------
                 ! Buoyant parcel.
                 !-------------------------------------------------
                 !
-                if(ipos == 0) then
+                IF(IPOS == 0) THEN
                     !
                     !-------------------------------------------------
                     ! While raising to LC, one has to go on raising.
                     !-------------------------------------------------
                     !
-                elseif(ipos == 1) then
+                ELSEIF(IPOS == 1) THEN
                     !
                     !-------------------------------------------------
                     ! The parcel is unsaturated and buoyant, above LC.
@@ -331,109 +331,109 @@ do jlev1=klev,1,-1
                     ! One restarts the search for LC.
                     !-------------------------------------------------
                     !
-                    ipos=0
-                elseif(ipos == 2) then
+                    IPOS=0
+                ELSEIF(IPOS == 2) THEN
                     !
                     !-------------------------------------------------
                     ! Go on raising to LNB (ipos=2).
                     !-------------------------------------------------
                     !
-                else
-                    print*,'cin_cape/ERROR: unexpected ipos!...'
-                    stop 'call abort'
-                endif
-            else
+                ELSE
+                    PRINT*,'cin_cape/ERROR: unexpected ipos!...'
+                    STOP 'call abort'
+                ENDIF
+            ELSE
                 !
                 !-------------------------------------------------
                 ! Unbuoyant parcel.
                 !-------------------------------------------------
                 !
-                if(ipos == 0) then
+                IF(IPOS == 0) THEN
                     !
                     !-------------------------------------------------
                     ! Go on raising to LC (ipos=0).
                     !-------------------------------------------------
                     !
-                elseif(ipos == 1) then
+                ELSEIF(IPOS == 1) THEN
                     !
                     !-------------------------------------------------
                     ! Go on raising to LFC (ipos=1).
                     !-------------------------------------------------
                     !
-                elseif(ipos == 2) then
+                ELSEIF(IPOS == 2) THEN
                     !
                     !-------------------------------------------------
                     ! While raising to LNB, one has found LNB.
                     ! Raising from jlev1 can be stopped here.
                     !-------------------------------------------------
                     !
-                    ipos=3
-                    klnb(jlev1)=jlev
-                    exit
-                else
-                    print*,'cin_cape/ERROR: unexpected ipos!...'
-                    stop 'call abort'
-                endif
-            endif
-        endif
-        if(llsat) then
+                    IPOS=3
+                    KLNB(JLEV1)=JLEV
+                    EXIT
+                ELSE
+                    PRINT*,'cin_cape/ERROR: unexpected ipos!...'
+                    STOP 'call abort'
+                ENDIF
+            ENDIF
+        ENDIF
+        IF(LLSAT) THEN
             !
             !-------------------------------------------------
             ! If the parcel is supersaturated, supersaturation is removed.
             ! This is done trough an isobaric transformation from (zt,zqv) to (zt1,zqv1).
             !-------------------------------------------------
             !
-            call evol_ad_hum_isobare(zt,zqv,pp(jlev),zt1,zqv1)
-            zadd=zretained*(zqv-zqv1)
-            if(zt1 >= rtt) then
-                zql=zql+zadd
-            else
-                zqi=zqi+zadd
-            endif
+            CALL EVOL_AD_HUM_ISOBARE(ZT,ZQV,PP(JLEV),ZT1,ZQV1)
+            ZADD=ZRETAINED*(ZQV-ZQV1)
+            IF(ZT1 >= RTT) THEN
+                ZQL=ZQL+ZADD
+            ELSE
+                ZQI=ZQI+ZADD
+            ENDIF
             !
             !-------------------------------------------------
             ! Moist adiabatic ascent.
             ! Transformation from (zt1,zqv1) to (zt2,zqv2).
             !-------------------------------------------------
             !
-            zt2=t_evol_ad_hum(zt1,pp(jlev),pp(jlev-1))
-            zqv2=qs(zt2,pp(jlev-1))
-            if(zqv1 > zqv2) then
-                zadd=zretained*(zqv1-zqv2)
-                if(zt2 >= rtt) then
-                    zql=zql+zadd
-                else
-                    zqi=zqi+zadd
-                endif
-            endif
+            ZT2=T_EVOL_AD_HUM(ZT1,PP(JLEV),PP(JLEV-1))
+            ZQV2=QS(ZT2,PP(JLEV-1))
+            IF(ZQV1 > ZQV2) THEN
+                ZADD=ZRETAINED*(ZQV1-ZQV2)
+                IF(ZT2 >= RTT) THEN
+                    ZQL=ZQL+ZADD
+                ELSE
+                    ZQI=ZQI+ZADD
+                ENDIF
+            ENDIF
             !
             !-------------------------------------------------
             ! Cumulate precipitations from ascent started at jlev1.
             !-------------------------------------------------
             !
-            zprec=zprec+(zqv-zqv2)*(pp(jlev)-pp(jlev-1))/rg
-            if(zqv < zqv2) then
-                print*,'cin_cape/ERROR: negative precipitations!... ' &
-                & ,zprec,zqv,zqv2,pp(jlev),pp(jlev-1)
-                stop 'call abort'
-            endif
+            ZPREC=ZPREC+(ZQV-ZQV2)*(PP(JLEV)-PP(JLEV-1))/RG
+            IF(ZQV < ZQV2) THEN
+                PRINT*,'cin_cape/ERROR: negative precipitations!... ' &
+                & ,ZPREC,ZQV,ZQV2,PP(JLEV),PP(JLEV-1)
+                STOP 'call abort'
+            ENDIF
             !
             !-------------------------------------------------
             ! Update parcel state.
             !-------------------------------------------------
             !
-            zt=zt2
-            zqv=zqv2
-        else
+            ZT=ZT2
+            ZQV=ZQV2
+        ELSE
             !
             !-------------------------------------------------
             ! Dry adiabatic ascent.
             !-------------------------------------------------
             !
-            zt=t_evol_ad_seche(zt,zqv,pp(jlev),pp(jlev-1))
-        endif
-    enddo
-    if(lldebug .and. jlev1 == klev) print*,'Final ql=',zql,', final qi=',zqi
+            ZT=T_EVOL_AD_SECHE(ZT,ZQV,PP(JLEV),PP(JLEV-1))
+        ENDIF
+    ENDDO
+    IF(LLDEBUG .AND. JLEV1 == KLEV) PRINT*,'Final ql=',ZQL,', final qi=',ZQI
     !
     !-------------------------------------------------
     ! If CAPE is 0, CIN is put also to 0, in order
@@ -447,40 +447,40 @@ do jlev1=klev,1,-1
     ! If some CAPE exists, al levels from LC to LNB are cloudy ones.
     !-------------------------------------------------
     !
-    if(pcape(jlev1) /= 0._JPRB) then
-        if(klc(jlev1) == 0 .or. klnb(jlev1) == 0) then
+    IF(PCAPE(JLEV1) /= 0._JPRB) THEN
+        IF(KLC(JLEV1) == 0 .OR. KLNB(JLEV1) == 0) THEN
             !
             !-------------------------------------------------
             ! Buoyancy in dry air. No cloud.
             !-------------------------------------------------
             !
-        else
+        ELSE
             !
             !-------------------------------------------------
             ! Usual case, for which buoyancy appeared
             ! at LFC, i.e. AFTER saturation.
             !-------------------------------------------------
             !
-            if(lldebug) print*,'Parcel raised from level ',jlev1,': LNB at ',klnb(jlev1),', LC at ',klc(jlev1)
-            do jlev=klnb(jlev1),klc(jlev1)
-                kcloud(jlev)=1
-            enddo
-            pprec=pprec+zprec
-        endif
-    endif
+            IF(LLDEBUG) PRINT*,'Parcel raised from level ',JLEV1,': LNB at ',KLNB(JLEV1),', LC at ',KLC(JLEV1)
+            DO JLEV=KLNB(JLEV1),KLC(JLEV1)
+                KCLOUD(JLEV)=1
+            ENDDO
+            PPREC=PPREC+ZPREC
+        ENDIF
+    ENDIF
     !
     !-------------------------------------------------
     ! Compute potential temperature at LNB.
     !-------------------------------------------------
     !
-    if(ipos == 3) then
-        pthetae_top(jlev1)=theta(zpress,zt)
-    else
-        pthetae_top(jlev1)=theta(pp(jlev1),pt(jlev1))
-    endif
-enddo
-end
-function hcla(klev,ptheta,pz,cdmethode)
+    IF(IPOS == 3) THEN
+        PTHETAE_TOP(JLEV1)=THETA(ZPRESS,ZT)
+    ELSE
+        PTHETAE_TOP(JLEV1)=THETA(PP(JLEV1),PT(JLEV1))
+    ENDIF
+ENDDO
+END SUBROUTINE CIN_CAPE
+FUNCTION HCLA(KLEV,PTHETA,PZ,CDMETHODE)
 ! --------------------------------------------------------------
 ! **** *hcla* Hauteur de la couche limite atmosphérique.
 ! --------------------------------------------------------------
@@ -515,47 +515,47 @@ function hcla(klev,ptheta,pz,cdmethode)
 !-------------------------------------------------
 !
 USE PARKIND1  ,ONLY : JPIM ,JPRB
-implicit none
-character*(*) cdmethode
-INTEGER(KIND=JPIM) klev,jlev
-REAL(KIND=JPRB) ptheta(klev), pz(klev)
-REAL(KIND=JPRB) ztheta(klev+1), zz(klev+1)
-REAL(KIND=JPRB) hcla,zkhi0,zkhi1,zint,zmoy,zx,zpsi
-INTEGER(KIND=JPIM) ilev
+IMPLICIT NONE
+CHARACTER*(*) CDMETHODE
+INTEGER(KIND=JPIM) KLEV,JLEV
+REAL(KIND=JPRB) PTHETA(KLEV), PZ(KLEV)
+REAL(KIND=JPRB) ZTHETA(KLEV+1), ZZ(KLEV+1)
+REAL(KIND=JPRB) HCLA,ZKHI0,ZKHI1,ZINT,ZMOY,ZX,ZPSI
+INTEGER(KIND=JPIM) ILEV
 !
 !-------------------------------------------------
 ! Si les tableaux d'entrée ne contiennent pas la surface, on l'y ajoute.
 !-------------------------------------------------
 !
-if(pz(klev) /= 0._JPRB) then
+IF(PZ(KLEV) /= 0._JPRB) THEN
     !
     !-------------------------------------------------
     ! Il faut ajouter la surface.
     !-------------------------------------------------
     !
-    ilev=klev+1
-    do jlev=1,klev
-        zz(jlev)=pz(jlev)
-        ztheta(jlev)=ptheta(jlev)
-    enddo
-    zz(klev+1)=0._JPRB
-    ztheta(klev+1)=ptheta(klev)
-else
+    ILEV=KLEV+1
+    DO JLEV=1,KLEV
+        ZZ(JLEV)=PZ(JLEV)
+        ZTHETA(JLEV)=PTHETA(JLEV)
+    ENDDO
+    ZZ(KLEV+1)=0._JPRB
+    ZTHETA(KLEV+1)=PTHETA(KLEV)
+ELSE
     !
     !-------------------------------------------------
     ! La surface est déjà présente. Rien à ajouter.
     !-------------------------------------------------
     !
-    ilev=klev
-    zz=pz
-    ztheta=ptheta
-endif
+    ILEV=KLEV
+    ZZ=PZ
+    ZTHETA=PTHETA
+ENDIF
 !
 !-------------------------------------------------
 ! Test sur les méthodes.
 !-------------------------------------------------
 !
-if(cdmethode(1:len_trim(cdmethode)) == 'DINT') then
+IF(CDMETHODE(1:LEN_TRIM(CDMETHODE)) == 'DINT') THEN
     !
     !-------------------------------------------------
     ! Méthode par double intégrale.
@@ -565,45 +565,45 @@ if(cdmethode(1:len_trim(cdmethode)) == 'DINT') then
     ! Défauts:
     !-------------------------------------------------
     !
-    zkhi0=0.25
-    zkhi1=0.12
+    ZKHI0=0.25
+    ZKHI1=0.12
     !
     !-------------------------------------------------
     ! Intégrale ascendante.
     !-------------------------------------------------
     !
-    hcla=0._JPRB
-    zint=0._JPRB
-    do jlev=ilev-1,1,-1
+    HCLA=0._JPRB
+    ZINT=0._JPRB
+    DO JLEV=ILEV-1,1,-1
         !
         !-------------------------------------------------
         ! Intégrale de theta.
         !-------------------------------------------------
         !
-        zint=zint+(zz(jlev)-zz(jlev+1))*0.5_JPRB*(ztheta(jlev)+ztheta(jlev+1))
+        ZINT=ZINT+(ZZ(JLEV)-ZZ(JLEV+1))*0.5_JPRB*(ZTHETA(JLEV)+ZTHETA(JLEV+1))
         !
         !-------------------------------------------------
         ! Ecart entre theta du niveau courant
         ! et la moyenne de theta entre la surface et le niveau courant.
         !-------------------------------------------------
         !
-        zmoy=1._JPRB/zz(jlev)*zint
-        zx=ztheta(jlev)-zmoy
+        ZMOY=1._JPRB/ZZ(JLEV)*ZINT
+        ZX=ZTHETA(JLEV)-ZMOY
         !
         !-------------------------------------------------
         ! Fonction poids psi.
         !-------------------------------------------------
         !
         !zpsi=1._JPRB/(1._JPRB+exp(max(-10.,min(10.,(zx-zkhi0)/(zkhi1/6.)))))
-        zpsi=max(0._JPRB,min(1._JPRB,(zkhi0-zx)/zkhi1+0.5_JPRB))
+        ZPSI=MAX(0._JPRB,MIN(1._JPRB,(ZKHI0-ZX)/ZKHI1+0.5_JPRB))
         !
         !-------------------------------------------------
         ! Intégrale de dz, avec pour poids psi.
         !-------------------------------------------------
         !
-        hcla=hcla+(zz(jlev)-zz(jlev+1))*zpsi
-    enddo
-elseif(cdmethode(1:len_trim(cdmethode)) == 'AY1996') then
+        HCLA=HCLA+(ZZ(JLEV)-ZZ(JLEV+1))*ZPSI
+    ENDDO
+ELSEIF(CDMETHODE(1:LEN_TRIM(CDMETHODE)) == 'AY1996') THEN
     !
     !-------------------------------------------------
     ! Méthode par simple intégrale, ref Ayotte and al., 1996, in BLM.
@@ -626,39 +626,39 @@ elseif(cdmethode(1:len_trim(cdmethode)) == 'AY1996') then
     ! Intégrale ascendante.
     !-------------------------------------------------
     !
-    zint=0._JPRB
-    do jlev=ilev-1,1,-1
+    ZINT=0._JPRB
+    DO JLEV=ILEV-1,1,-1
         !
         !-------------------------------------------------
         ! Intégrale de theta.
         !-------------------------------------------------
         !
-        zint=zint+(zz(jlev)-zz(jlev+1))*0.5_JPRB*(ztheta(jlev)+ztheta(jlev+1))
+        ZINT=ZINT+(ZZ(JLEV)-ZZ(JLEV+1))*0.5_JPRB*(ZTHETA(JLEV)+ZTHETA(JLEV+1))
         !
         !-------------------------------------------------
         ! Ecart entre theta du niveau courant
         ! et la moyenne de theta entre la surface et le niveau courant.
         !-------------------------------------------------
         !
-        zmoy=1._JPRB/zz(jlev)*zint
-        zx=ztheta(jlev)-zmoy
+        ZMOY=1._JPRB/ZZ(JLEV)*ZINT
+        ZX=ZTHETA(JLEV)-ZMOY
         !
         !-------------------------------------------------
         ! .
         !-------------------------------------------------
         !
-        if(zx > 0.25) then
-            hcla=zz(jlev+1)
-            return
-        endif
-    enddo
-else
-    write(*,fmt=*) 'hcla/ERREUR: méthode de calcul de la CLA non attendue!...'
-    write(*,fmt=*) cdmethode(1:len_trim(cdmethode))
-    stop 'call abort'
-endif
-end
-function cp(pqv,pql,pqi)
+        IF(ZX > 0.25) THEN
+            HCLA=ZZ(JLEV+1)
+            RETURN
+        ENDIF
+    ENDDO
+ELSE
+    WRITE(*,FMT=*) 'hcla/ERREUR: méthode de calcul de la CLA non attendue!...'
+    WRITE(*,FMT=*) CDMETHODE(1:LEN_TRIM(CDMETHODE))
+    STOP 'call abort'
+ENDIF
+END FUNCTION HCLA
+FUNCTION CP(PQV,PQL,PQI)
 ! --------------------------------------------------------------
 ! **** *cp* Chaleur massique de l'air humide.
 ! --------------------------------------------------------------
@@ -677,18 +677,18 @@ function cp(pqv,pql,pqi)
 ! En sortie: chaleur massique de l'air humide (J/kg/K).
 ! --------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM ,JPRB
-USE const_ther, ONLY : RCPD
-USE const_ther, ONLY : RCPV
-USE const_ther, ONLY : RCW
-USE const_ther, ONLY : RCS
-implicit none
+USE CONST_THER, ONLY : RCPD
+USE CONST_THER, ONLY : RCPV
+USE CONST_THER, ONLY : RCW
+USE CONST_THER, ONLY : RCS
+IMPLICIT NONE
 REAL(KIND=JPRB) :: PQV
 REAL(KIND=JPRB) :: PQL
-REAL(KIND=JPRB) :: pqi
-REAL(KIND=JPRB) cp
-cp=rcpd*(1._JPRB-pqv-pql-pqi)+rcpv*pqv+rcw*pql+rcs*pqi
-end
-function e(pq,pp)
+REAL(KIND=JPRB) :: PQI
+REAL(KIND=JPRB) CP
+CP=RCPD*(1._JPRB-PQV-PQL-PQI)+RCPV*PQV+RCW*PQL+RCS*PQI
+END FUNCTION CP
+FUNCTION E(PQ,PP)
 ! --------------------------------------------------------------
 ! **** *e* Tension de vapeur en fonction de l'humidité spécifique et de la pression.
 ! --------------------------------------------------------------
@@ -705,16 +705,16 @@ function e(pq,pp)
 ! En sortie: e en Pa.
 ! --------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM ,JPRB
-USE const_ther, ONLY : RD
-USE const_ther, ONLY : RV
+USE CONST_THER, ONLY : RD
+USE CONST_THER, ONLY : RV
 
-implicit none
+IMPLICIT NONE
 REAL(KIND=JPRB) :: PP
 REAL(KIND=JPRB) :: PQ
-REAL(KIND=JPRB) e
-e=pp*pq/((1._JPRB-pq)*rd/rv+pq)
-end
-function es(pt)
+REAL(KIND=JPRB) E
+E=PP*PQ/((1._JPRB-PQ)*RD/RV+PQ)
+END FUNCTION E
+FUNCTION ES(PT)
 ! --------------------------------------------------------------
 ! **** *es* Fonction es(T) par rapport à l'eau ou la glace.
 ! --------------------------------------------------------------
@@ -730,22 +730,22 @@ function es(pt)
 ! En sortie: es en Pa.
 ! --------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM ,JPRB
-USE const_ther, ONLY : RALPD
-USE const_ther, ONLY : RALPW
-USE const_ther, ONLY : RBETD
-USE const_ther, ONLY : RBETW
-USE const_ther, ONLY : RGAMD
-USE const_ther, ONLY : RGAMW
-USE const_ther, ONLY : RTT
-implicit none
+USE CONST_THER, ONLY : RALPD
+USE CONST_THER, ONLY : RALPW
+USE CONST_THER, ONLY : RBETD
+USE CONST_THER, ONLY : RBETW
+USE CONST_THER, ONLY : RGAMD
+USE CONST_THER, ONLY : RGAMW
+USE CONST_THER, ONLY : RTT
+IMPLICIT NONE
 REAL(KIND=JPRB) :: PT
-REAL(KIND=JPRB) es
-es=exp( &
-& (ralpw+ralpd*max(0._JPRB,sign(1._JPRB,rtt-pt))) &
-& -(rbetw+rbetd*max(0._JPRB,sign(1._JPRB,rtt-pt)))/pt &
-& -(rgamw+rgamd*max(0._JPRB,sign(1._JPRB,rtt-pt)))*log(pt))
-end
-function ess(pt)
+REAL(KIND=JPRB) ES
+ES=EXP( &
+& (RALPW+RALPD*MAX(0._JPRB,SIGN(1._JPRB,RTT-PT))) &
+& -(RBETW+RBETD*MAX(0._JPRB,SIGN(1._JPRB,RTT-PT)))/PT &
+& -(RGAMW+RGAMD*MAX(0._JPRB,SIGN(1._JPRB,RTT-PT)))*LOG(PT))
+END FUNCTION ES
+FUNCTION ESS(PT)
 ! --------------------------------------------------------------
 ! **** *ess* Fonction es(T) par rapport à la glace.
 ! --------------------------------------------------------------
@@ -761,15 +761,15 @@ function ess(pt)
 ! En sortie: es en Pa.
 ! --------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM ,JPRB
-USE const_ther, ONLY : RALPS
-USE const_ther, ONLY : RBETS
-USE const_ther, ONLY : RGAMS
-implicit none
+USE CONST_THER, ONLY : RALPS
+USE CONST_THER, ONLY : RBETS
+USE CONST_THER, ONLY : RGAMS
+IMPLICIT NONE
 REAL(KIND=JPRB) :: PT
-REAL(KIND=JPRB) ess
-ess=exp(ralps-rbets/pt-rgams*log(pt))
-end
-function esw(pt)
+REAL(KIND=JPRB) ESS
+ESS=EXP(RALPS-RBETS/PT-RGAMS*LOG(PT))
+END FUNCTION ESS
+FUNCTION ESW(PT)
 ! --------------------------------------------------------------
 ! **** *esw* Fonction es(T) par rapport à l'eau.
 ! --------------------------------------------------------------
@@ -785,14 +785,14 @@ function esw(pt)
 ! En sortie: es en Pa.
 ! --------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM ,JPRB
-USE const_ther, ONLY : RALPW
-USE const_ther, ONLY : RBETW
-USE const_ther, ONLY : RGAMW
-implicit none
-REAL(KIND=JPRB) :: PT,esw
-esw=exp(ralpw-rbetw/pt-rgamw*log(pt))
-end
-subroutine evol_ad_hum_isobare(pt0,pqv0,pp0,pt,pqv)
+USE CONST_THER, ONLY : RALPW
+USE CONST_THER, ONLY : RBETW
+USE CONST_THER, ONLY : RGAMW
+IMPLICIT NONE
+REAL(KIND=JPRB) :: PT,ESW
+ESW=EXP(RALPW-RBETW/PT-RGAMW*LOG(PT))
+END FUNCTION ESW
+SUBROUTINE EVOL_AD_HUM_ISOBARE(PT0,PQV0,PP0,PT,PQV)
 ! --------------------------------------------------------------
 ! **** *evol_ad_hum_isobare* Calcul de l'état final d'une condensation isobare.
 ! --------------------------------------------------------------
@@ -821,10 +821,10 @@ subroutine evol_ad_hum_isobare(pt0,pqv0,pp0,pt,pqv)
 !       Elle est égale à qs(pt,pp0).
 ! --------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM ,JPRB
-USE const_ther, ONLY : RCPD
-USE const_ther, ONLY : RCPV
-USE const_ther, ONLY : RTT
-implicit none
+USE CONST_THER, ONLY : RCPD
+USE CONST_THER, ONLY : RCPV
+USE CONST_THER, ONLY : RTT
+IMPLICIT NONE
 INTEGER(KIND=JPIM) :: JIT
 REAL(KIND=JPRB) :: PP0
 REAL(KIND=JPRB) :: PQV
@@ -836,46 +836,46 @@ REAL(KIND=JPRB) :: ZDELARG
 REAL(KIND=JPRB) :: ZL
 REAL(KIND=JPRB) :: ZQI
 REAL(KIND=JPRB) :: ZQL
-REAL(KIND=JPRB) :: ZT_DEPART,qs,folh,cp,fderqs,fderfolh
+REAL(KIND=JPRB) :: ZT_DEPART,QS,FOLH,CP,FDERQS,FDERFOLH
 
-pt=pt0
-pqv=qs(pt,pp0)
-zql=0._JPRB
-zqi=0._JPRB
-do jit=1,10
-    zt_depart=pt
+PT=PT0
+PQV=QS(PT,PP0)
+ZQL=0._JPRB
+ZQI=0._JPRB
+DO JIT=1,10
+    ZT_DEPART=PT
     !
     !-------------------------------------------------
     ! Chaleur latente.
     !-------------------------------------------------
     !
-    zdelarg=max(0._JPRB,sign(1._JPRB,rtt-pt))
-    zl=folh(pt,zdelarg)
+    ZDELARG=MAX(0._JPRB,SIGN(1._JPRB,RTT-PT))
+    ZL=FOLH(PT,ZDELARG)
     !
     !-------------------------------------------------
     ! Itération de Newton.
     !-------------------------------------------------
     !
-    zcp=cp(pqv,zql,zqi)
-    pt=pt-(zcp*(pt-pt0)+zl*(pqv-pqv0)) &
-    & /(zcp+(rcpv-rcpd+zl)*fderqs(pt,pp0)+pqv*fderfolh(zdelarg))
+    ZCP=CP(PQV,ZQL,ZQI)
+    PT=PT-(ZCP*(PT-PT0)+ZL*(PQV-PQV0)) &
+    & /(ZCP+(RCPV-RCPD+ZL)*FDERQS(PT,PP0)+PQV*FDERFOLH(ZDELARG))
     !
     !-------------------------------------------------
     ! Vapeur saturante.
     !-------------------------------------------------
     !
-    pqv=qs(pt,pp0)
+    PQV=QS(PT,PP0)
     !
     !-------------------------------------------------
     ! On sort de la boucle de Newton
     ! si on a la solution à epsilon près.
     !-------------------------------------------------
     !
-    if(abs(pt-zt_depart) < 0.01) exit
-    zt_depart=pt
-enddo
-end
-function fderqs(pt,pp)
+    IF(ABS(PT-ZT_DEPART) < 0.01) EXIT
+    ZT_DEPART=PT
+ENDDO
+END SUBROUTINE EVOL_AD_HUM_ISOBARE
+FUNCTION FDERQS(PT,PP)
 ! --------------------------------------------------------------
 ! **** *fderqs* Fonction dérivée partielle par rapport à la température de l'humidité spécifique saturante.
 ! --------------------------------------------------------------
@@ -892,20 +892,20 @@ function fderqs(pt,pp)
 ! En sortie: humidité spécifique saturante (sans dimension).
 ! --------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM ,JPRB
-USE const_ther, ONLY : RD
-USE const_ther, ONLY : RETV
-USE const_ther, ONLY : RV
-implicit none
+USE CONST_THER, ONLY : RD
+USE CONST_THER, ONLY : RETV
+USE CONST_THER, ONLY : RV
+IMPLICIT NONE
 REAL(KIND=JPRB) :: PP
 REAL(KIND=JPRB) :: PT
 REAL(KIND=JPRB) :: ZES
-REAL(KIND=JPRB) :: ZRAPP,fderqs,es,fodles
+REAL(KIND=JPRB) :: ZRAPP,FDERQS,ES,FODLES
 
-zes=es(pt)
-zrapp=rv/rd*pp/zes
-fderqs=zrapp/(zrapp-retv)**2*fodles(pt)
-end
-function fodles(pt)
+ZES=ES(PT)
+ZRAPP=RV/RD*PP/ZES
+FDERQS=ZRAPP/(ZRAPP-RETV)**2*FODLES(PT)
+END FUNCTION FDERQS
+FUNCTION FODLES(PT)
 ! --------------------------------------------------------------
 ! **** *fodles* Fonction d(ln(es(T)))/dT.
 ! --------------------------------------------------------------
@@ -921,27 +921,27 @@ function fodles(pt)
 ! En sortie: es en Pa.
 ! --------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM ,JPRB
-USE const_ther, ONLY : RBETD
-USE const_ther, ONLY : RBETW
-USE const_ther, ONLY : RGAMD
-USE const_ther, ONLY : RGAMW
-USE const_ther, ONLY : RTT
-implicit none
+USE CONST_THER, ONLY : RBETD
+USE CONST_THER, ONLY : RBETW
+USE CONST_THER, ONLY : RGAMD
+USE CONST_THER, ONLY : RGAMW
+USE CONST_THER, ONLY : RTT
+IMPLICIT NONE
 REAL(KIND=JPRB) :: PT
-REAL(KIND=JPRB) :: ZDELARG,fodles
+REAL(KIND=JPRB) :: ZDELARG,FODLES
 
 !
 ! FONCTION DERIVEE DU LOGARITHME NEPERIEN DE LA PRECEDENTE (FOEW) .
 ! INPUT : pt = TEMPERATURE
 ! PDELARG = 0 SI EAU (QUELQUE SOIT pt)
 ! 1 SI GLACE (QUELQUE SOIT pt).
-zdelarg=max(0._JPRB,sign(1._JPRB,rtt-pt))
-fodles = ( &
-& ( rbetw+zdelarg*rbetd ) &
-& - ( rgamw+zdelarg*rgamd ) * pt ) &
-& / ( pt*pt )
-end
-function folh(pt,pdelarg)
+ZDELARG=MAX(0._JPRB,SIGN(1._JPRB,RTT-PT))
+FODLES = ( &
+& ( RBETW+ZDELARG*RBETD ) &
+& - ( RGAMW+ZDELARG*RGAMD ) * PT ) &
+& / ( PT*PT )
+END FUNCTION FODLES
+FUNCTION FOLH(PT,PDELARG)
 ! --------------------------------------------------------------
 ! **** *folh* Fonction chaleur latente vapeur/eau ou vapeur/glace.
 ! --------------------------------------------------------------
@@ -959,23 +959,23 @@ function folh(pt,pdelarg)
 ! 1 SI GLACE (QUELQUE SOIT pt).
 ! --------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM ,JPRB
-USE const_ther, ONLY : RBETD
-USE const_ther, ONLY : RBETW
-USE const_ther, ONLY : RGAMD
-USE const_ther, ONLY : RGAMW
-USE const_ther, ONLY : RV
-USE const_ther, ONLY : RTT
-implicit none
+USE CONST_THER, ONLY : RBETD
+USE CONST_THER, ONLY : RBETW
+USE CONST_THER, ONLY : RGAMD
+USE CONST_THER, ONLY : RGAMW
+USE CONST_THER, ONLY : RV
+USE CONST_THER, ONLY : RTT
+IMPLICIT NONE
 REAL(KIND=JPRB) :: PDELARG
 REAL(KIND=JPRB) :: PT
-REAL(KIND=JPRB) folh
+REAL(KIND=JPRB) FOLH
 
-folh=rv*((rbetw+pdelarg*rbetd)-(rgamw+pdelarg*rgamd)*pt) ! L complet (eau liquide/glace).
+FOLH=RV*((RBETW+PDELARG*RBETD)-(RGAMW+PDELARG*RGAMD)*PT) ! L complet (eau liquide/glace).
 !folh=(2.501-0.00237*(pt-rtt))*1.e6 ! L Bolton (i.e. L vapeur/eau liquide).
 !folh=2.5e6 ! L constant.
 
-end
-function fderfolh(pdelarg)
+END FUNCTION FOLH
+FUNCTION FDERFOLH(PDELARG)
 ! --------------------------------------------------------------
 ! **** *fderfolh* Fonction dérivée partielle par rapport à la température de la fonction chaleur latente vapeur/eau ou vapeur/glace.
 ! --------------------------------------------------------------
@@ -993,19 +993,19 @@ function fderfolh(pdelarg)
 ! 1 SI GLACE (QUELQUE SOIT pt).
 ! --------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM ,JPRB
-USE const_ther, ONLY : RGAMD
-USE const_ther, ONLY : RGAMW
-USE const_ther, ONLY : RV
-implicit none
+USE CONST_THER, ONLY : RGAMD
+USE CONST_THER, ONLY : RGAMW
+USE CONST_THER, ONLY : RV
+IMPLICIT NONE
 REAL(KIND=JPRB) :: PDELARG
-REAL(KIND=JPRB) fderfolh
+REAL(KIND=JPRB) FDERFOLH
 
-fderfolh=-rv*(rgamw+pdelarg*rgamd) ! L complet (eau liquide/glace).
+FDERFOLH=-RV*(RGAMW+PDELARG*RGAMD) ! L complet (eau liquide/glace).
 !fderfolh=-0.00237e6 ! L Bolton (i.e. L vapeur/eau liquide).
 !fderfolh=0._JPRB ! L constant.
 
-end
-function hr(pp,pt,pqv)
+END FUNCTION FDERFOLH
+FUNCTION HR(PP,PT,PQV)
 ! --------------------------------------------------------------
 ! **** *hr* Fonction humidité relative.
 ! --------------------------------------------------------------
@@ -1025,14 +1025,14 @@ function hr(pp,pt,pqv)
 !   hr (sans dimension).
 ! --------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM ,JPRB
-implicit none
+IMPLICIT NONE
 REAL(KIND=JPRB) :: PP
 REAL(KIND=JPRB) :: PQV
-REAL(KIND=JPRB) :: PT,hr,e,es
+REAL(KIND=JPRB) :: PT,HR,E,ES
 
-hr=e(max(0._JPRB,pqv),pp)/es(pt)
-end
-subroutine point_condens(pt0,pqv0,pp0,ptcond,ppcond)
+HR=E(MAX(0._JPRB,PQV),PP)/ES(PT)
+END FUNCTION HR
+SUBROUTINE POINT_CONDENS(PT0,PQV0,PP0,PTCOND,PPCOND)
 ! --------------------------------------------------------------
 ! **** *point_condens* Calcul du point de condensation d'une particule donnée par (T0, qv0, p0).
 ! --------------------------------------------------------------
@@ -1058,7 +1058,7 @@ subroutine point_condens(pt0,pqv0,pp0,ptcond,ppcond)
 !   ppcond pression du point de condensation (Pa).
 ! --------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM ,JPRB
-implicit none
+IMPLICIT NONE
 INTEGER(KIND=JPIM) :: JIT
 REAL(KIND=JPRB) :: PP0
 REAL(KIND=JPRB) :: PPCOND
@@ -1070,23 +1070,23 @@ REAL(KIND=JPRB) :: ZDP
 REAL(KIND=JPRB) :: ZFONC
 REAL(KIND=JPRB) :: ZPPREC
 REAL(KIND=JPRB) :: ZQV
-REAL(KIND=JPRB) :: ZTPLUS,qs,t_evol_ad_seche
+REAL(KIND=JPRB) :: ZTPLUS,QS,T_EVOL_AD_SECHE
 
-ptcond=pt0
-ppcond=pp0
-zdp=5.
-zqv=0._JPRB
-do jit=1,10
-    zpprec=ppcond
-    zfonc=qs(ptcond,ppcond) ! valeur en p.
-    ztplus=t_evol_ad_seche(ptcond,zqv,ppcond,ppcond+zdp) ! T(p+dp).
-    zderi=(qs(ztplus,ppcond+zdp)-zfonc)/zdp ! dérivée [qs(T(p+dp),p+dp)-qs(T,p)]/dp.
-    ppcond=ppcond-(zfonc-pqv0)/zderi
-    ptcond=t_evol_ad_seche(ptcond,zqv,zpprec,ppcond)
-    if(abs(ppcond-zpprec) < 50.) exit
-enddo
-end
-function qs(pt,pp)
+PTCOND=PT0
+PPCOND=PP0
+ZDP=5.
+ZQV=0._JPRB
+DO JIT=1,10
+    ZPPREC=PPCOND
+    ZFONC=QS(PTCOND,PPCOND) ! valeur en p.
+    ZTPLUS=T_EVOL_AD_SECHE(PTCOND,ZQV,PPCOND,PPCOND+ZDP) ! T(p+dp).
+    ZDERI=(QS(ZTPLUS,PPCOND+ZDP)-ZFONC)/ZDP ! dérivée [qs(T(p+dp),p+dp)-qs(T,p)]/dp.
+    PPCOND=PPCOND-(ZFONC-PQV0)/ZDERI
+    PTCOND=T_EVOL_AD_SECHE(PTCOND,ZQV,ZPPREC,PPCOND)
+    IF(ABS(PPCOND-ZPPREC) < 50.) EXIT
+ENDDO
+END SUBROUTINE POINT_CONDENS
+FUNCTION QS(PT,PP)
 ! --------------------------------------------------------------
 ! **** *qs* humidité spécifique saturante en fonction de T et p.
 ! --------------------------------------------------------------
@@ -1103,15 +1103,15 @@ function qs(pt,pp)
 ! En sortie: humidité spécifique saturante (sans dimension).
 ! --------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM ,JPRB
-implicit none
+IMPLICIT NONE
 REAL(KIND=JPRB) :: PP
 REAL(KIND=JPRB) :: PT
-REAL(KIND=JPRB) :: ZES,qs,es,qv
+REAL(KIND=JPRB) :: ZES,QS,ES,QV
 
-zes=es(pt)
-qs=qv(zes,pp)
-end
-function qv(pe,pp)
+ZES=ES(PT)
+QS=QV(ZES,PP)
+END FUNCTION QS
+FUNCTION QV(PE,PP)
 ! --------------------------------------------------------------
 ! **** *qv* qv en fonction de la tension de vapeur et de la pression.
 ! --------------------------------------------------------------
@@ -1128,15 +1128,15 @@ function qv(pe,pp)
 ! En sortie: q (sans dimension).
 ! --------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM ,JPRB
-USE const_ther, ONLY : RD
-USE const_ther, ONLY : RV
-implicit none
+USE CONST_THER, ONLY : RD
+USE CONST_THER, ONLY : RV
+IMPLICIT NONE
 REAL(KIND=JPRB) :: PE
-REAL(KIND=JPRB) :: PP,qv
+REAL(KIND=JPRB) :: PP,QV
 
-qv=pe/(rv/rd*(pp-pe)+pe)
-end
-function r_hum(pqv)
+QV=PE/(RV/RD*(PP-PE)+PE)
+END FUNCTION QV
+FUNCTION R_HUM(PQV)
 ! --------------------------------------------------------------
 ! **** *r_hum* Constante spécifique de l'air humide.
 ! --------------------------------------------------------------
@@ -1153,14 +1153,14 @@ function r_hum(pqv)
 ! En sortie: constante spécifique de l'air humide (J/kg/K).
 ! --------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM ,JPRB
-USE const_ther, ONLY : RD
-USE const_ther, ONLY : RV
-implicit none
-REAL(KIND=JPRB) :: PQV,r_hum
+USE CONST_THER, ONLY : RD
+USE CONST_THER, ONLY : RV
+IMPLICIT NONE
+REAL(KIND=JPRB) :: PQV,R_HUM
 
-r_hum=rd+(rv-rd)*pqv
-end
-function t_evol_ad_hum(pt0,pp0,pp)
+R_HUM=RD+(RV-RD)*PQV
+END FUNCTION R_HUM
+FUNCTION T_EVOL_AD_HUM(PT0,PP0,PP)
 ! --------------------------------------------------------------
 ! **** *t_evol_ad_hum* Calcul de l'état final d'une évolution pseudo-adiabatique humide.
 ! --------------------------------------------------------------
@@ -1187,12 +1187,12 @@ function t_evol_ad_hum(pt0,pp0,pp)
 !   température d'arrivée (K).
 ! --------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM ,JPRB
-USE const_ther, ONLY : RCPD
-USE const_ther, ONLY : RCPV
-USE const_ther, ONLY : RD
-USE const_ther, ONLY : RTT
-USE const_ther, ONLY : RV
-implicit none
+USE CONST_THER, ONLY : RCPD
+USE CONST_THER, ONLY : RCPV
+USE CONST_THER, ONLY : RD
+USE CONST_THER, ONLY : RTT
+USE CONST_THER, ONLY : RV
+IMPLICIT NONE
 INTEGER(KIND=JPIM) :: IETAPES
 INTEGER(KIND=JPIM) :: JETAPES
 INTEGER(KIND=JPIM) :: JIT
@@ -1213,8 +1213,8 @@ REAL(KIND=JPRB) :: ZQV
 REAL(KIND=JPRB) :: ZQV_DEPART
 REAL(KIND=JPRB) :: ZRDLOG
 REAL(KIND=JPRB) :: ZT
-REAL(KIND=JPRB) :: ZT_DEPART,t_evol_ad_hum,qs,folh,fderfolh,r_hum,cp,fderqs
-REAL(KIND=JPRB) :: zt_prec
+REAL(KIND=JPRB) :: ZT_DEPART,T_EVOL_AD_HUM,QS,FOLH,FDERFOLH,R_HUM,CP,FDERQS
+REAL(KIND=JPRB) :: ZT_PREC
 
 !
 !-------------------------------------------------
@@ -1223,36 +1223,36 @@ REAL(KIND=JPRB) :: zt_prec
 ! discret soit suffisamment précis.
 !-------------------------------------------------
 !
-zetape=5000. ! pas de pression conseillé (Pa).
-ietapes=nint(abs(pp-pp0)/zetape)+1
-zt=pt0
-do jetapes=1,ietapes
-    zp_depart=pp0+(pp-pp0)*real(jetapes-1)/real(ietapes)
-    zp_arrivee=pp0+(pp-pp0)*real(jetapes)/real(ietapes)
-    zt_depart=zt
-    zqv_depart=qs(zt_depart,zp_depart)
-    zql=0._JPRB
-    zqi=0._JPRB
-    zlog=log(zp_arrivee/zp_depart)
-    do jit=1,10
+ZETAPE=5000. ! pas de pression conseillé (Pa).
+IETAPES=NINT(ABS(PP-PP0)/ZETAPE)+1
+ZT=PT0
+DO JETAPES=1,IETAPES
+    ZP_DEPART=PP0+(PP-PP0)*REAL(JETAPES-1)/REAL(IETAPES)
+    ZP_ARRIVEE=PP0+(PP-PP0)*REAL(JETAPES)/REAL(IETAPES)
+    ZT_DEPART=ZT
+    ZQV_DEPART=QS(ZT_DEPART,ZP_DEPART)
+    ZQL=0._JPRB
+    ZQI=0._JPRB
+    ZLOG=LOG(ZP_ARRIVEE/ZP_DEPART)
+    DO JIT=1,10
         !
         !-------------------------------------------------
         ! Vapeur saturante.
         !-------------------------------------------------
         !
-        zqv=qs(zt,zp_arrivee)
+        ZQV=QS(ZT,ZP_ARRIVEE)
         !
         !-------------------------------------------------
         ! Chaleur latente.
         !-------------------------------------------------
         !
-        zdelarg=max(0._JPRB,sign(1._JPRB,rtt-zt_depart))
+        ZDELARG=MAX(0._JPRB,SIGN(1._JPRB,RTT-ZT_DEPART))
         !
         ! Calcul où l'on considère que toute la chaleur latente libérée
         ! est récupérée par la vapeur d'eau pour se réchauffer.
         !
-        zl=folh(zt,zdelarg) ; zderl=fderfolh(zdelarg)
-        !
+        ZL=FOLH(ZT,ZDELARG) ; ZDERL=FDERFOLH(ZDELARG)
+;        !
         ! Calcul où l'on considère qu'une part seulement de la chaleur latente libérée
         ! est récupérée par la vapeur d'eau pour se réchauffer:
         ! le reste reste dans l'eau liquide ou glace.
@@ -1267,23 +1267,23 @@ do jetapes=1,ietapes
         ! Itération de Newton.
         !-------------------------------------------------
         !
-        zrdlog=r_hum(zqv)*zlog
-        zcp=cp(zqv,zql,zqi)
-        zt_prec=zt
-        zt=zt-(zcp*(zt-zt_depart)+zl*(zqv-zqv_depart)-zt*zrdlog) &
-        & /(zcp+(rcpv-rcpd+zl-zlog*zt*(rv-rd))*fderqs(zt,zp_arrivee)+zqv*zderl-zrdlog)
+        ZRDLOG=R_HUM(ZQV)*ZLOG
+        ZCP=CP(ZQV,ZQL,ZQI)
+        ZT_PREC=ZT
+        ZT=ZT-(ZCP*(ZT-ZT_DEPART)+ZL*(ZQV-ZQV_DEPART)-ZT*ZRDLOG) &
+        & /(ZCP+(RCPV-RCPD+ZL-ZLOG*ZT*(RV-RD))*FDERQS(ZT,ZP_ARRIVEE)+ZQV*ZDERL-ZRDLOG)
         !
         !-------------------------------------------------
         ! On sort de la boucle de Newton
         ! si on a la solution à epsilon près.
         !-------------------------------------------------
         !
-        if(abs(zt-zt_prec) < 0.01) exit
-    enddo
-enddo
-t_evol_ad_hum=zt
-end
-function t_evol_ad_seche(pt0,pqv0,pp0,pp)
+        IF(ABS(ZT-ZT_PREC) < 0.01) EXIT
+    ENDDO
+ENDDO
+T_EVOL_AD_HUM=ZT
+END FUNCTION T_EVOL_AD_HUM
+FUNCTION T_EVOL_AD_SECHE(PT0,PQV0,PP0,PP)
 ! --------------------------------------------------------------
 ! **** *t_evol_ad_seche* Calcul de l'état final d'une évolution adiabatique sèche.
 ! --------------------------------------------------------------
@@ -1305,19 +1305,19 @@ function t_evol_ad_seche(pt0,pqv0,pp0,pp)
 !   t_evol_ad_seche: température d'arrivée (K).
 ! --------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM ,JPRB
-implicit none
+IMPLICIT NONE
 REAL(KIND=JPRB) :: PP
 REAL(KIND=JPRB) :: PP0
 REAL(KIND=JPRB) :: PQV0
 REAL(KIND=JPRB) :: PT0
 REAL(KIND=JPRB) :: ZQI
-REAL(KIND=JPRB) :: ZQL,t_evol_ad_seche,r_hum,cp
+REAL(KIND=JPRB) :: ZQL,T_EVOL_AD_SECHE,R_HUM,CP
 
-zql=0._JPRB
-zqi=0._JPRB
-t_evol_ad_seche=pt0*(pp/pp0)**(r_hum(pqv0)/cp(pqv0,zql,zqi))
-end
-function td(pe)
+ZQL=0._JPRB
+ZQI=0._JPRB
+T_EVOL_AD_SECHE=PT0*(PP/PP0)**(R_HUM(PQV0)/CP(PQV0,ZQL,ZQI))
+END FUNCTION T_EVOL_AD_SECHE
+FUNCTION TD(PE)
 ! --------------------------------------------------------------
 ! **** *td* Calcul de Td en fonction de la tension de vapeur.
 ! --------------------------------------------------------------
@@ -1333,31 +1333,31 @@ function td(pe)
 ! En sortie: Td en K.
 ! --------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM ,JPRB
-implicit none
+IMPLICIT NONE
 INTEGER(KIND=JPIM) :: JIT
 REAL(KIND=JPRB) :: PE
 REAL(KIND=JPRB) :: ZDERI
 REAL(KIND=JPRB) :: ZDT
 REAL(KIND=JPRB) :: ZES
 REAL(KIND=JPRB) :: ZT
-REAL(KIND=JPRB) :: ZTPREC,es,td
+REAL(KIND=JPRB) :: ZTPREC,ES,TD
 
-zt=280.
+ZT=280.
 !
 ! On itère une boucle de Newton
 ! pour annuler la fonction es(t)-e.
 !
-zdt=0.1
-do jit=1,10
-    zes=es(zt)
-    zderi=(es(zt+zdt)-zes)/zdt
-    ztprec=zt
-    zt=zt-(zes-pe)/zderi
-    if(abs(zt-ztprec) < 0.01) exit
-enddo
-td=zt
-end
-function theta(pp,pt)
+ZDT=0.1
+DO JIT=1,10
+    ZES=ES(ZT)
+    ZDERI=(ES(ZT+ZDT)-ZES)/ZDT
+    ZTPREC=ZT
+    ZT=ZT-(ZES-PE)/ZDERI
+    IF(ABS(ZT-ZTPREC) < 0.01) EXIT
+ENDDO
+TD=ZT
+END FUNCTION TD
+FUNCTION THETA(PP,PT)
 ! --------------------------------------------------------------
 ! **** *theta* Fonction température potentielle.
 ! --------------------------------------------------------------
@@ -1376,17 +1376,17 @@ function theta(pp,pt)
 !   theta en K.
 ! --------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM ,JPRB
-USE const_ther, ONLY : RATM
-USE const_ther, ONLY : RCPD
-USE const_ther, ONLY : RD
-implicit none
+USE CONST_THER, ONLY : RATM
+USE CONST_THER, ONLY : RCPD
+USE CONST_THER, ONLY : RD
+IMPLICIT NONE
 REAL(KIND=JPRB) :: PP
 REAL(KIND=JPRB) :: PT
-REAL(KIND=JPRB) theta
+REAL(KIND=JPRB) THETA
 
-theta=pt*(ratm/pp)**(rd/rcpd)
-end
-function t(pp,ptheta)
+THETA=PT*(RATM/PP)**(RD/RCPD)
+END FUNCTION THETA
+FUNCTION T(PP,PTHETA)
 ! --------------------------------------------------------------
 ! **** *t* Compute temperature from pressure and potential temperature.
 ! --------------------------------------------------------------
@@ -1405,17 +1405,17 @@ function t(pp,ptheta)
 !   t in K.
 ! --------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM ,JPRB
-USE const_ther, ONLY : RATM
-USE const_ther, ONLY : RCPD
-USE const_ther, ONLY : RD
-implicit none
+USE CONST_THER, ONLY : RATM
+USE CONST_THER, ONLY : RCPD
+USE CONST_THER, ONLY : RD
+IMPLICIT NONE
 REAL(KIND=JPRB) :: PP
 REAL(KIND=JPRB) :: PTHETA
-REAL(KIND=JPRB) t
+REAL(KIND=JPRB) T
 
-t=ptheta*(pp/ratm)**(rd/rcpd)
-end
-function thetad(pp,pqv)
+T=PTHETA*(PP/RATM)**(RD/RCPD)
+END FUNCTION T
+FUNCTION THETAD(PP,PQV)
 ! --------------------------------------------------------------
 ! **** *thetad* Fonction température de rosée potentielle.
 ! --------------------------------------------------------------
@@ -1434,16 +1434,16 @@ function thetad(pp,pqv)
 !   thetad en K.
 ! --------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM ,JPRB
-USE const_ther, ONLY : RATM
-USE const_ther, ONLY : RCPD
-USE const_ther, ONLY : RD
-implicit none
+USE CONST_THER, ONLY : RATM
+USE CONST_THER, ONLY : RCPD
+USE CONST_THER, ONLY : RD
+IMPLICIT NONE
 REAL(KIND=JPRB) :: PP
-REAL(KIND=JPRB) :: PQV,thetad,e,td
+REAL(KIND=JPRB) :: PQV,THETAD,E,TD
 
-thetad=td(e(pqv,pp))*(ratm/pp)**(rd/rcpd)
-end
-function thetae(pp,pt,pqv)
+THETAD=TD(E(PQV,PP))*(RATM/PP)**(RD/RCPD)
+END FUNCTION THETAD
+FUNCTION THETAE(PP,PT,PQV)
 ! --------------------------------------------------------------
 ! **** *thetae* Fonction température potentielle équivalente (calcul discret précis).
 ! --------------------------------------------------------------
@@ -1468,7 +1468,7 @@ function thetae(pp,pt,pqv)
 !   thetae en K.
 ! --------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM ,JPRB
-implicit none
+IMPLICIT NONE
 INTEGER(KIND=JPIM) :: IETAPES
 INTEGER(KIND=JPIM) :: JETAPES
 REAL(KIND=JPRB) :: PP
@@ -1483,90 +1483,90 @@ REAL(KIND=JPRB) :: ZQV1
 REAL(KIND=JPRB) :: ZQVPREC
 REAL(KIND=JPRB) :: ZT
 REAL(KIND=JPRB) :: ZT1
-REAL(KIND=JPRB) :: ZTPREC,thetae,qs,t_evol_ad_hum,t_evol_ad_seche,theta
+REAL(KIND=JPRB) :: ZTPREC,THETAE,QS,T_EVOL_AD_HUM,T_EVOL_AD_SECHE,THETA
 
-logical llsat
+LOGICAL LLSAT
 !
 !-------------------------------------------------
 ! Ascendance jusqu'à épuisement de l'humidité spécifique,
 ! ce qu'on suppose arriver au niveau p=zplim
 !-------------------------------------------------
 !
-llsat=pqv >= qs(pt,pp)
-if(llsat) then
+LLSAT=PQV >= QS(PT,PP)
+IF(LLSAT) THEN
     !
     !-------------------------------------------------
     ! La particule est sursaturée dès le départ.
     ! On élimine cette sursaturation.
     !-------------------------------------------------
     !
-    call evol_ad_hum_isobare(pt,pqv,pp,zt,zqv)
-else
-    zt=pt
-    zqv=pqv
-endif
-zplim=10000. ! pression d'arrêt d'ascendance (Pa).
-zdeltap=500. ! pas de pression pour la discrétisation (Pa).
-ietapes=nint(abs(pp-zplim)/zdeltap)+1
-zpprec=pp
-ztprec=zt
-zqvprec=zqv
-do jetapes=1,ietapes
-    zp=pp+(zplim-pp)*real(jetapes)/real(ietapes)
-    if(llsat) then
+    CALL EVOL_AD_HUM_ISOBARE(PT,PQV,PP,ZT,ZQV)
+ELSE
+    ZT=PT
+    ZQV=PQV
+ENDIF
+ZPLIM=10000. ! pression d'arrêt d'ascendance (Pa).
+ZDELTAP=500. ! pas de pression pour la discrétisation (Pa).
+IETAPES=NINT(ABS(PP-ZPLIM)/ZDELTAP)+1
+ZPPREC=PP
+ZTPREC=ZT
+ZQVPREC=ZQV
+DO JETAPES=1,IETAPES
+    ZP=PP+(ZPLIM-PP)*REAL(JETAPES)/REAL(IETAPES)
+    IF(LLSAT) THEN
         !
         !-------------------------------------------------
         ! Particule saturée. Ascendance adiabatique humide.
         !-------------------------------------------------
         !
-        zt=t_evol_ad_hum(ztprec,zpprec,zp)
-        zqv=qs(zt,zp)
-    else
+        ZT=T_EVOL_AD_HUM(ZTPREC,ZPPREC,ZP)
+        ZQV=QS(ZT,ZP)
+    ELSE
         !
         !-------------------------------------------------
         ! Particule insaturée. Ascendance adiabatique sèche.
         !-------------------------------------------------
         !
-        zt=t_evol_ad_seche(ztprec,zqvprec,zpprec,zp)
-        if(zqvprec > qs(zt,zp)) then
+        ZT=T_EVOL_AD_SECHE(ZTPREC,ZQVPREC,ZPPREC,ZP)
+        IF(ZQVPREC > QS(ZT,ZP)) THEN
             !
             !-------------------------------------------------
             ! On atteint le point de condensation.
             ! On élimine cette sursaturation.
             !-------------------------------------------------
             !
-            call evol_ad_hum_isobare(zt,zqvprec,zp,zt1,zqv1)
-            llsat=.true.
-            zt=zt1
-            zqv=zqv1
-        else
+            CALL EVOL_AD_HUM_ISOBARE(ZT,ZQVPREC,ZP,ZT1,ZQV1)
+            LLSAT=.TRUE.
+            ZT=ZT1
+            ZQV=ZQV1
+        ELSE
             !
             !-------------------------------------------------
             ! On n'atteint pas le point de condensation.
             ! qv est reconduit égal à lui-même.
             !-------------------------------------------------
             !
-            zqv=zqvprec
-        endif
-    endif
+            ZQV=ZQVPREC
+        ENDIF
+    ENDIF
     !
     !-------------------------------------------------
     ! Le niveau courant devient le précédent.
     !-------------------------------------------------
     !
-    ztprec=zt
-    zqvprec=zqv
-    zpprec=zp
-enddo
+    ZTPREC=ZT
+    ZQVPREC=ZQV
+    ZPPREC=ZP
+ENDDO
 !
 !-------------------------------------------------
 ! thetae n'est autre que le theta de la particule
 ! parvenue au sommet.
 !-------------------------------------------------
 !
-thetae=theta(zpprec,zt)
-end
-function thetae_bolton(pp,pt,pqv)
+THETAE=THETA(ZPPREC,ZT)
+END FUNCTION THETAE
+FUNCTION THETAE_BOLTON(PP,PT,PQV)
 ! --------------------------------------------------------------
 ! **** *thetae_bolton* Fonction température potentielle équivalente (calcul direct approché).
 ! --------------------------------------------------------------
@@ -1594,27 +1594,27 @@ function thetae_bolton(pp,pt,pqv)
 !   thetae_bolton en K.
 ! --------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM ,JPRB
-USE const_ther, ONLY : RATM
-implicit none
+USE CONST_THER, ONLY : RATM
+IMPLICIT NONE
 REAL(KIND=JPRB) :: PP
 REAL(KIND=JPRB) :: PQV
 REAL(KIND=JPRB) :: PT
 REAL(KIND=JPRB) :: ZE
 REAL(KIND=JPRB) :: ZR
-REAL(KIND=JPRB) :: ZTCOND,thetae_bolton,e
+REAL(KIND=JPRB) :: ZTCOND,THETAE_BOLTON,E
 
-ze=e(max(0._JPRB,pqv),pp)
-zr=pqv/(1._JPRB-pqv)*1000. ! r en g/kg.
-if(ze /= 0._JPRB) then
-    ztcond=2840./(3.5*log(pt)-log(ze/100.)-4.805)+55. ! equ. (21) de Bolton 1980.
+ZE=E(MAX(0._JPRB,PQV),PP)
+ZR=PQV/(1._JPRB-PQV)*1000. ! r en g/kg.
+IF(ZE /= 0._JPRB) THEN
+    ZTCOND=2840./(3.5*LOG(PT)-LOG(ZE/100.)-4.805)+55. ! equ. (21) de Bolton 1980.
     !zhr=ze/es(pt) ; ztcond=1._JPRB/(1._JPRB/(pt-55.)-log(zhr)/2840.)+55. ! equ. (22) de Bolton 1980.
-else
-    ztcond=pt
-endif
-thetae_bolton=pt*(ratm/pp)**(0.2854*(1._JPRB-0.28E-3*zr)) &
-&*exp((3.376/ztcond-0.00254)*zr*(1+0.81E-3*zr)) ! equ. (43) de Bolton 1980.
-end
-function thetaes(pp,pt)
+ELSE
+    ZTCOND=PT
+ENDIF
+THETAE_BOLTON=PT*(RATM/PP)**(0.2854*(1._JPRB-0.28E-3*ZR)) &
+&*EXP((3.376/ZTCOND-0.00254)*ZR*(1+0.81E-3*ZR)) ! equ. (43) de Bolton 1980.
+END FUNCTION THETAE_BOLTON
+FUNCTION THETAES(PP,PT)
 ! --------------------------------------------------------------
 ! **** *thetae* Fonction température potentielle équivalente de saturation (calcul discret précis).
 ! --------------------------------------------------------------
@@ -1639,14 +1639,14 @@ function thetaes(pp,pt)
 !   thetaes en K.
 ! --------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM ,JPRB
-implicit none
+IMPLICIT NONE
 REAL(KIND=JPRB) :: PP
 REAL(KIND=JPRB) :: PT
-REAL(KIND=JPRB) :: thetaes,thetae,qs
+REAL(KIND=JPRB) :: THETAES,THETAE,QS
 
-thetaes=thetae(pp,pt,qs(pt,pp))
-end
-function thetaes_bolton(pp,pt)
+THETAES=THETAE(PP,PT,QS(PT,PP))
+END FUNCTION THETAES
+FUNCTION THETAES_BOLTON(PP,PT)
 ! --------------------------------------------------------------
 ! **** *thetaes_bolton* Fonction température potentielle équivalente de saturation (calcul direct approché).
 ! --------------------------------------------------------------
@@ -1665,12 +1665,12 @@ function thetaes_bolton(pp,pt)
 !   thetaes_bolton en K.
 ! --------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM ,JPRB
-implicit none
+IMPLICIT NONE
 REAL(KIND=JPRB) :: PP
-REAL(KIND=JPRB) :: PT,thetae_bolton,qs,thetaes_bolton
-thetaes_bolton=thetae_bolton(pp,pt,qs(pt,pp))
-end
-function thetapw(pp,pt,pqv,pql,pqi)
+REAL(KIND=JPRB) :: PT,THETAE_BOLTON,QS,THETAES_BOLTON
+THETAES_BOLTON=THETAE_BOLTON(PP,PT,QS(PT,PP))
+END FUNCTION THETAES_BOLTON
+FUNCTION THETAPW(PP,PT,PQV,PQL,PQI)
 ! --------------------------------------------------------------
 ! **** *thetapw* Fonction theta'w.
 ! --------------------------------------------------------------
@@ -1745,17 +1745,17 @@ function thetapw(pp,pt,pqv,pql,pqi)
 ! En sortie:
 ! --------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM ,JPRB
-USE const_ther, ONLY : RATM
-USE const_ther, ONLY : RCPD
-USE const_ther, ONLY : RCPV
-USE const_ther, ONLY : RCS
-USE const_ther, ONLY : RCW
-USE const_ther, ONLY : RD
-USE const_ther, ONLY : RESTT
-USE const_ther, ONLY : RKAPPA
-USE const_ther, ONLY : RTT
-USE const_ther, ONLY : RV, NBITER
-implicit none
+USE CONST_THER, ONLY : RATM
+USE CONST_THER, ONLY : RCPD
+USE CONST_THER, ONLY : RCPV
+USE CONST_THER, ONLY : RCS
+USE CONST_THER, ONLY : RCW
+USE CONST_THER, ONLY : RD
+USE CONST_THER, ONLY : RESTT
+USE CONST_THER, ONLY : RKAPPA
+USE CONST_THER, ONLY : RTT
+USE CONST_THER, ONLY : RV, NBITER
+IMPLICIT NONE
 INTEGER(KIND=JPIM) :: JIT
 REAL(KIND=JPRB) :: ZCPLNTT
 REAL(KIND=JPRB) :: ZCWS
@@ -1793,10 +1793,10 @@ REAL(KIND=JPRB) :: ZRS
 REAL(KIND=JPRB) :: ZRV
 REAL(KIND=JPRB) :: ZTIN
 REAL(KIND=JPRB) :: ZTMAX
-REAL(KIND=JPRB) :: ZTMIN,folh,qs,es,fodles,thetapw
+REAL(KIND=JPRB) :: ZTMIN,FOLH,QS,ES,FODLES,THETAPW
 
-REAL(KIND=JPRB) pp,pt,pqv,pql,pqi
-REAL(KIND=JPRB) zrt,zcpt,zrrt,zs1,zcons,ztiter,zdel,zs2,zfunct,zpiter
+REAL(KIND=JPRB) PP,PT,PQV,PQL,PQI
+REAL(KIND=JPRB) ZRT,ZCPT,ZRRT,ZS1,ZCONS,ZTITER,ZDEL,ZS2,ZFUNCT,ZPITER
 !
 ! *
 ! ------------------------------------------------------------------
@@ -1806,21 +1806,21 @@ REAL(KIND=JPRB) zrt,zcpt,zrrt,zs1,zcons,ztiter,zdel,zs2,zfunct,zpiter
 ! COMPUTATION OF CONSTANTS DERIVED FROM THOSE CONTAINED IN
 ! YOMCST AND SECURITY CONSTANTS.
 !
-zrdsv=rd/rv
-zlsttw= folh (rtt,0._JPRB)/rtt+rcw*rv/( folh (rtt,0._JPRB)/rtt)
-zlstti= folh (rtt,1._JPRB)/rtt+rcs*rv/( folh (rtt,1._JPRB)/rtt)
-zlhzw= folh (0._JPRB,0._JPRB)
-zlhzi= folh (0._JPRB,1._JPRB)
-zknw=restt* folh (rtt,0._JPRB)/(rv*rtt)
-zkni=restt* folh (rtt,1._JPRB)/(rv*rtt)
-zkdw=rkappa*restt*( folh (rtt,0._JPRB)/(rv*rtt))**2
-zkdi=rkappa*restt*( folh (rtt,1._JPRB)/(rv*rtt))**2
-zcplntt=rcpd*log(rtt)
+ZRDSV=RD/RV
+ZLSTTW= FOLH (RTT,0._JPRB)/RTT+RCW*RV/( FOLH (RTT,0._JPRB)/RTT)
+ZLSTTI= FOLH (RTT,1._JPRB)/RTT+RCS*RV/( FOLH (RTT,1._JPRB)/RTT)
+ZLHZW= FOLH (0._JPRB,0._JPRB)
+ZLHZI= FOLH (0._JPRB,1._JPRB)
+ZKNW=RESTT* FOLH (RTT,0._JPRB)/(RV*RTT)
+ZKNI=RESTT* FOLH (RTT,1._JPRB)/(RV*RTT)
+ZKDW=RKAPPA*RESTT*( FOLH (RTT,0._JPRB)/(RV*RTT))**2
+ZKDI=RKAPPA*RESTT*( FOLH (RTT,1._JPRB)/(RV*RTT))**2
+ZCPLNTT=RCPD*LOG(RTT)
 !
-zepsp=10.
-zepsrh=0.001
-ztmin=155.
-ztmax=355.
+ZEPSP=10.
+ZEPSRH=0.001
+ZTMIN=155.
+ZTMAX=355.
 !
 !
 ! *
@@ -1861,43 +1861,43 @@ ztmax=355.
 !
 ! QVSAT CALCULATION DEPENING ON THE SNOW OPTION.
 !
-zdelta=max(0._JPRB,sign(1._JPRB,rtt-pt))
+ZDELTA=MAX(0._JPRB,SIGN(1._JPRB,RTT-PT))
 !
-zql=max(0._JPRB,pql)
-zqi=max(0._JPRB,pqi)
-ztin=max(ztmin,min(ztmax,pt))
-zprs=max(zepsp,pp)
-zqvsat=qs(ztin,zprs)
-zqv=max(zepsrh*zqvsat,pqv)
+ZQL=MAX(0._JPRB,PQL)
+ZQI=MAX(0._JPRB,PQI)
+ZTIN=MAX(ZTMIN,MIN(ZTMAX,PT))
+ZPRS=MAX(ZEPSP,PP)
+ZQVSAT=QS(ZTIN,ZPRS)
+ZQV=MAX(ZEPSRH*ZQVSAT,PQV)
 !
-zrv=zqv/(1._JPRB-zqv-zql-zqi)
-zrl=zql/(1._JPRB-zqv-zql-zqi)
-zri=zqi/(1._JPRB-zqv-zql-zqi)
-zrt=zrv+zrl+zri
-zcpt=rcpd+rcpv*zrt
-zrrt=rd+rv*zrt
-ze=(zrv*zprs)/(zrv+zrdsv)
-zs1=zcpt*log(ztin)-rd*log(zprs-ze)-rv*zrt &
-& *log(ze)-( folh (ztin,0._JPRB)*zrl+ folh (ztin,1._JPRB)*zri)/ztin
-zcons=zs1+rd*log(zrdsv/zrt)
-ztiter=ztin
+ZRV=ZQV/(1._JPRB-ZQV-ZQL-ZQI)
+ZRL=ZQL/(1._JPRB-ZQV-ZQL-ZQI)
+ZRI=ZQI/(1._JPRB-ZQV-ZQL-ZQI)
+ZRT=ZRV+ZRL+ZRI
+ZCPT=RCPD+RCPV*ZRT
+ZRRT=RD+RV*ZRT
+ZE=(ZRV*ZPRS)/(ZRV+ZRDSV)
+ZS1=ZCPT*LOG(ZTIN)-RD*LOG(ZPRS-ZE)-RV*ZRT &
+& *LOG(ZE)-( FOLH (ZTIN,0._JPRB)*ZRL+ FOLH (ZTIN,1._JPRB)*ZRI)/ZTIN
+ZCONS=ZS1+RD*LOG(ZRDSV/ZRT)
+ZTITER=ZTIN
 !
 ! BOUCLE DE NEWTON.
 ! NEWTON LOOP.
 !
-do jit=1,nbiter
+DO JIT=1,NBITER
     !
     ! CALCULS DEPENDANT DE L'OPTION NEIGE.
     ! SNOW OPTION DEPENDENT CALCULATIONS.
     !
-    zdelta=max(0._JPRB,sign(1._JPRB,rtt-ztiter))
+    ZDELTA=MAX(0._JPRB,SIGN(1._JPRB,RTT-ZTITER))
     !
-    zew= es (ztiter)
-    zdlew= fodles (ztiter)
-    zf=zcons+zrrt*log(zew)-zcpt*log(ztiter)
-    zdf=zrrt*zdlew-zcpt/ztiter
-    ztiter=ztiter-zf/zdf
-enddo
+    ZEW= ES (ZTITER)
+    ZDLEW= FODLES (ZTITER)
+    ZF=ZCONS+ZRRT*LOG(ZEW)-ZCPT*LOG(ZTITER)
+    ZDF=ZRRT*ZDLEW-ZCPT/ZTITER
+    ZTITER=ZTITER-ZF/ZDF
+ENDDO
 !
 ! *
 ! ------------------------------------------------------------------
@@ -1930,38 +1930,38 @@ enddo
 ! CALCULS DEPENDANT DE L'OPTION NEIGE.
 ! SNOW OPTION DEPENDENT CALCULATIONS.
 !
-zdelta=max(0._JPRB,sign(1._JPRB,rtt-ztiter))
+ZDELTA=MAX(0._JPRB,SIGN(1._JPRB,RTT-ZTITER))
 !
-zdel=zdelta
-zew= es (ztiter)
-zlstt=zlsttw+zdelta*(zlstti-zlsttw)
-zcws=rcw+zdelta*(rcs-rcw)
-zlstc= folh (ztiter,zdelta)/ztiter+zcws*rv &
-& /( folh (ztiter,zdelta)/ztiter)
-zfunct=zrdsv*restt*zlstt
-zs2=zs1+zrt*(zlstc+rv*log(zew)-rcpv &
-& *log(ztiter))
-zcons=zs2-zcplntt
-zkappa=rkappa*(1._JPRB+zrt* folh (ztiter,zdelta)/(rd &
-& *ztiter))/(1._JPRB+rkappa*zrt &
-& * folh (ztiter,zdelta)**2/(rd*rv*ztiter**2))
-zpiter=(zrdsv*zew/zrt)*(rtt/ztiter)**(1._JPRB/zkappa) &
-& -restt
-zpiter=max(zpiter,zepsp)
+ZDEL=ZDELTA
+ZEW= ES (ZTITER)
+ZLSTT=ZLSTTW+ZDELTA*(ZLSTTI-ZLSTTW)
+ZCWS=RCW+ZDELTA*(RCS-RCW)
+ZLSTC= FOLH (ZTITER,ZDELTA)/ZTITER+ZCWS*RV &
+& /( FOLH (ZTITER,ZDELTA)/ZTITER)
+ZFUNCT=ZRDSV*RESTT*ZLSTT
+ZS2=ZS1+ZRT*(ZLSTC+RV*LOG(ZEW)-RCPV &
+& *LOG(ZTITER))
+ZCONS=ZS2-ZCPLNTT
+ZKAPPA=RKAPPA*(1._JPRB+ZRT* FOLH (ZTITER,ZDELTA)/(RD &
+& *ZTITER))/(1._JPRB+RKAPPA*ZRT &
+& * FOLH (ZTITER,ZDELTA)**2/(RD*RV*ZTITER**2))
+ZPITER=(ZRDSV*ZEW/ZRT)*(RTT/ZTITER)**(1._JPRB/ZKAPPA) &
+& -RESTT
+ZPITER=MAX(ZPITER,ZEPSP)
 !
 ! BOUCLE DE NEWTON (UNE ITERATION DE PLUS POUR P QUE POUR T).
 ! NEWTON LOOP (ONE MORE ITERATION FOR P THAN FOR T).
 !
-do jit=1,nbiter+1
-    zf=zcons+rd*log(zpiter)-zfunct/zpiter
-    zdf=(rd*zpiter+zfunct)/zpiter**2
-    zpiter=zpiter-zf/zdf
-enddo
+DO JIT=1,NBITER+1
+    ZF=ZCONS+RD*LOG(ZPITER)-ZFUNCT/ZPITER
+    ZDF=(RD*ZPITER+ZFUNCT)/ZPITER**2
+    ZPITER=ZPITER-ZF/ZDF
+ENDDO
 !
 ! RETOUR A LA PRESSION REELLE.
 ! RETURN TO THE REAL PRESSURE.
 !
-zpiter=zpiter+restt
+ZPITER=ZPITER+RESTT
 !
 ! *
 ! ------------------------------------------------------------------
@@ -1982,38 +1982,38 @@ zpiter=zpiter+restt
 ! CALCULS DEPENDANT DE L'OPTION NEIGE.
 ! SNOW OPTION DEPENDENT CALCULATIONS.
 !
-zdelta=max(0._JPRB,sign(1._JPRB,zpiter-ratm))
+ZDELTA=MAX(0._JPRB,SIGN(1._JPRB,ZPITER-RATM))
 !
-zdlstt=(zdelta-zdel)*(zlstti-zlsttw)
-zdel=zdelta
-zs2=zs2+zdlstt*zrdsv*restt/(zpiter-restt)
-zkappa=rkappa*(1._JPRB+(zknw+zdelta*(zkni-zknw))/zpiter)/(1._JPRB &
-& +(zkdw+zdelta*(zkdi-zkdw))/zpiter)
-ztiter=rtt*(ratm/zpiter)**zkappa
+ZDLSTT=(ZDELTA-ZDEL)*(ZLSTTI-ZLSTTW)
+ZDEL=ZDELTA
+ZS2=ZS2+ZDLSTT*ZRDSV*RESTT/(ZPITER-RESTT)
+ZKAPPA=RKAPPA*(1._JPRB+(ZKNW+ZDELTA*(ZKNI-ZKNW))/ZPITER)/(1._JPRB &
+& +(ZKDW+ZDELTA*(ZKDI-ZKDW))/ZPITER)
+ZTITER=RTT*(RATM/ZPITER)**ZKAPPA
 !
 ! BOUCLE DE NEWTON.
 ! NEWTON LOOP.
 !
-do jit=1,nbiter
-    zew= es(ztiter)
-    zcws=rcw+zdel*(rcs-rcw)
-    zlhz=zlhzw+zdel*(zlhzi-zlhzw)
-    zlh= folh (ztiter,zdel)
-    zlstc=zlh/ztiter+zcws*rv/(zlh/ztiter)
-    zrs=zrdsv*zew/(ratm-zew)
-    zf=zs2-rcpd*log(ztiter)+rd*log(ratm-zew)-zrs*zlstc
-    zdf=-rcpd/ztiter-zrs*((ratm/(ratm-zew))*zlstc*zlh/(rv &
-&     *ztiter**2)+zcws*rv*zlhz/zlh**2+(rcpv-zcws) &
-&     /ztiter)
-    ztiter=ztiter-zf/zdf
-enddo
+DO JIT=1,NBITER
+    ZEW= ES(ZTITER)
+    ZCWS=RCW+ZDEL*(RCS-RCW)
+    ZLHZ=ZLHZW+ZDEL*(ZLHZI-ZLHZW)
+    ZLH= FOLH (ZTITER,ZDEL)
+    ZLSTC=ZLH/ZTITER+ZCWS*RV/(ZLH/ZTITER)
+    ZRS=ZRDSV*ZEW/(RATM-ZEW)
+    ZF=ZS2-RCPD*LOG(ZTITER)+RD*LOG(RATM-ZEW)-ZRS*ZLSTC
+    ZDF=-RCPD/ZTITER-ZRS*((RATM/(RATM-ZEW))*ZLSTC*ZLH/(RV &
+&     *ZTITER**2)+ZCWS*RV*ZLHZ/ZLH**2+(RCPV-ZCWS) &
+&     /ZTITER)
+    ZTITER=ZTITER-ZF/ZDF
+ENDDO
 !
 ! STOCKAGE DU RESULTAT.
 ! RESULT'S STORAGE.
 !
-thetapw=ztiter
-end
-function thetav(pp,pt,pqv)
+THETAPW=ZTITER
+END FUNCTION THETAPW
+FUNCTION THETAV(PP,PT,PQV)
 ! --------------------------------------------------------------
 ! **** *thetav* Fonction température virtuelle potentielle.
 ! --------------------------------------------------------------
@@ -2033,18 +2033,18 @@ function thetav(pp,pt,pqv)
 !   thetav en K.
 ! --------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM ,JPRB
-USE const_ther, ONLY : RATM
-USE const_ther, ONLY : RCPD
-USE const_ther, ONLY : RD
-implicit none
+USE CONST_THER, ONLY : RATM
+USE CONST_THER, ONLY : RCPD
+USE CONST_THER, ONLY : RD
+IMPLICIT NONE
 REAL(KIND=JPRB) :: PP
 REAL(KIND=JPRB) :: PQV
 REAL(KIND=JPRB) :: PT
-REAL(KIND=JPRB) :: thetav,tv
+REAL(KIND=JPRB) :: THETAV,TV
 
-thetav=tv(pt,pqv)*(ratm/pp)**(rd/rcpd)
-end
-function thetal_KE(pp,pt,pqv,pqc)
+THETAV=TV(PT,PQV)*(RATM/PP)**(RD/RCPD)
+END FUNCTION THETAV
+FUNCTION THETAL_KE(PP,PT,PQV,PQC)
 ! --------------------------------------------------------------
 ! **** *thetal* Fonction température potentielle avec prise en compte de la flottabilité des condensats.
 ! --------------------------------------------------------------
@@ -2068,66 +2068,66 @@ function thetal_KE(pp,pt,pqv,pqc)
 !   thetal en K.
 ! --------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM ,JPRB
-USE const_ther, ONLY : RATM
-USE const_ther, ONLY : RCPD
-USE const_ther, ONLY : RD
-USE const_ther, ONLY : RCPV
-USE const_ther, ONLY : RV
-USE const_ther, ONLY : RTT
-implicit none
+USE CONST_THER, ONLY : RATM
+USE CONST_THER, ONLY : RCPD
+USE CONST_THER, ONLY : RD
+USE CONST_THER, ONLY : RCPV
+USE CONST_THER, ONLY : RV
+USE CONST_THER, ONLY : RTT
+IMPLICIT NONE
 REAL(KIND=JPRB) :: PP
 REAL(KIND=JPRB) :: PT
 REAL(KIND=JPRB) :: PQV
-REAL(KIND=JPRB) :: pqc
-REAL(KIND=JPRB) :: thetal_KE,FOLH
-REAL(KIND=JPRB) :: zrt,zrl,ZKAPPA,ZGAMMA,ZDELARG,ZLV,zmult1,zmult2,zmult3
+REAL(KIND=JPRB) :: PQC
+REAL(KIND=JPRB) :: THETAL_KE,FOLH
+REAL(KIND=JPRB) :: ZRT,ZRL,ZKAPPA,ZGAMMA,ZDELARG,ZLV,ZMULT1,ZMULT2,ZMULT3
 !
 !-------------------------------------------------
 ! zrt: rapport de mélange total: vapeur + liq + glace + pluie + ...
 !-------------------------------------------------
 !
-zrt=(pqv+pqc)/(1._JPRB-pqv-pqc)
+ZRT=(PQV+PQC)/(1._JPRB-PQV-PQC)
 !
 !-------------------------------------------------
 ! zrl: rapport de mélange des condensats.
 !-------------------------------------------------
 !
-zrl=pqc/(1._JPRB-pqv-pqc)
+ZRL=PQC/(1._JPRB-PQV-PQC)
 !
 !-------------------------------------------------
 ! Kappa equ. (4.5.16) p122 Kerry A. Emanuel, "Atmospheric Convection", 1994 Oxford University Press.
 !-------------------------------------------------
 !
-zkappa=(rd+zrt*rv)/(rcpd+zrt*rcpv)
+ZKAPPA=(RD+ZRT*RV)/(RCPD+ZRT*RCPV)
 !
 !-------------------------------------------------
 ! Gamma equ. (4.5.16) p122 Kerry A. Emanuel, "Atmospheric Convection", 1994 Oxford University Press.
 !-------------------------------------------------
 !
-zgamma=zrt*rv/(rcpd+zrt*rcpv)
+ZGAMMA=ZRT*RV/(RCPD+ZRT*RCPV)
 !
 !-------------------------------------------------
 ! zlv: chaleur latente.
 !-------------------------------------------------
 !
-zdelarg=max(0._JPRB,sign(1._JPRB,rtt-pt))
-zlv=folh(pt,zdelarg)
+ZDELARG=MAX(0._JPRB,SIGN(1._JPRB,RTT-PT))
+ZLV=FOLH(PT,ZDELARG)
 !
 !-------------------------------------------------
 ! thetal equ. (4.5.15) p121 Kerry A. Emanuel, "Atmospheric Convection", 1994 Oxford University Press.
 !-------------------------------------------------
 !
-zmult1=(1._JPRB-zrl/(rd/rv+zrt))**zkappa
-if(zrl < zrt) then
-    zmult2=(1._JPRB-zrl/zrt)**(-zgamma)
-else
-    zmult2=1._JPRB
-endif
-zmult3=exp(-zlv*zrl/((rcpd+zrt*rcpv)*pt))
-thetal_KE=pt*(ratm/pp)**zkappa &
-& *zmult1*zmult2*zmult3
-end
-function thetavl(pp,pt,pqv,pqc)
+ZMULT1=(1._JPRB-ZRL/(RD/RV+ZRT))**ZKAPPA
+IF(ZRL < ZRT) THEN
+    ZMULT2=(1._JPRB-ZRL/ZRT)**(-ZGAMMA)
+ELSE
+    ZMULT2=1._JPRB
+ENDIF
+ZMULT3=EXP(-ZLV*ZRL/((RCPD+ZRT*RCPV)*PT))
+THETAL_KE=PT*(RATM/PP)**ZKAPPA &
+& *ZMULT1*ZMULT2*ZMULT3
+END FUNCTION THETAL_KE
+FUNCTION THETAVL(PP,PT,PQV,PQC)
 ! --------------------------------------------------------------
 ! **** *thetavl* Fonction température virtuelle potentielle avec prise en compte de la flottabilité des condensats.
 ! --------------------------------------------------------------
@@ -2151,67 +2151,67 @@ function thetavl(pp,pt,pqv,pqc)
 !   thetavl en K.
 ! --------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM ,JPRB
-USE const_ther, ONLY : RATM
-USE const_ther, ONLY : RCPD
-USE const_ther, ONLY : RD
-USE const_ther, ONLY : RCPV
-USE const_ther, ONLY : RV
-USE const_ther, ONLY : RTT
-implicit none
+USE CONST_THER, ONLY : RATM
+USE CONST_THER, ONLY : RCPD
+USE CONST_THER, ONLY : RD
+USE CONST_THER, ONLY : RCPV
+USE CONST_THER, ONLY : RV
+USE CONST_THER, ONLY : RTT
+IMPLICIT NONE
 REAL(KIND=JPRB) :: PP
 REAL(KIND=JPRB) :: PT
 REAL(KIND=JPRB) :: PQV
-REAL(KIND=JPRB) :: pqc
-REAL(KIND=JPRB) :: thetavl,tv,FOLH
-REAL(KIND=JPRB) :: zrt,zrl,ZKAPPA,ZGAMMA,ZDELARG,ZLV,zmult1,zmult2,zmult3,zmult4
+REAL(KIND=JPRB) :: PQC
+REAL(KIND=JPRB) :: THETAVL,TV,FOLH
+REAL(KIND=JPRB) :: ZRT,ZRL,ZKAPPA,ZGAMMA,ZDELARG,ZLV,ZMULT1,ZMULT2,ZMULT3,ZMULT4
 !
 !-------------------------------------------------
 ! zrt: rapport de mélange total: vapeur + liq + glace + pluie + ...
 !-------------------------------------------------
 !
-zrt=(pqv+pqc)/(1._JPRB-pqv-pqc)
+ZRT=(PQV+PQC)/(1._JPRB-PQV-PQC)
 !
 !-------------------------------------------------
 ! zrl: rapport de mélange des condensats.
 !-------------------------------------------------
 !
-zrl=pqc/(1._JPRB-pqv-pqc)
+ZRL=PQC/(1._JPRB-PQV-PQC)
 !
 !-------------------------------------------------
 ! Kappa equ. (4.5.16) p122 Kerry A. Emanuel, "Atmospheric Convection", 1994 Oxford University Press.
 !-------------------------------------------------
 !
-zkappa=(rd+zrt*rv)/(rcpd+zrt*rcpv)
+ZKAPPA=(RD+ZRT*RV)/(RCPD+ZRT*RCPV)
 !
 !-------------------------------------------------
 ! Gamma equ. (4.5.16) p122 Kerry A. Emanuel, "Atmospheric Convection", 1994 Oxford University Press.
 !-------------------------------------------------
 !
-zgamma=zrt*rv/(rcpd+zrt*rcpv)
+ZGAMMA=ZRT*RV/(RCPD+ZRT*RCPV)
 !
 !-------------------------------------------------
 ! zlv: chaleur latente.
 !-------------------------------------------------
 !
-zdelarg=max(0._JPRB,sign(1._JPRB,rtt-pt))
-zlv=folh(pt,zdelarg)
+ZDELARG=MAX(0._JPRB,SIGN(1._JPRB,RTT-PT))
+ZLV=FOLH(PT,ZDELARG)
 !
 !-------------------------------------------------
 ! Thetavl equ. (4.5.18) p122 Kerry A. Emanuel, "Atmospheric Convection", 1994 Oxford University Press.
 !-------------------------------------------------
 !
-zmult1=(1._JPRB-zrl/(1._JPRB+zrt))
-zmult2=(1._JPRB-zrl/(rd/rv+zrt))**(zkappa-1._JPRB)
-if(zrl < zrt) then
-    zmult3=(1._JPRB-zrl/zrt)**(-zgamma)
-else
-    zmult3=1._JPRB
-endif
-zmult4=exp(-zlv*zrl/((rcpd+zrt*rcpv)*pt))
-thetavl=tv(pt,pqv)*(ratm/pp)**zkappa &
-& *zmult1*zmult2*zmult3*zmult4
-end
-function tv(pt,pqv)
+ZMULT1=(1._JPRB-ZRL/(1._JPRB+ZRT))
+ZMULT2=(1._JPRB-ZRL/(RD/RV+ZRT))**(ZKAPPA-1._JPRB)
+IF(ZRL < ZRT) THEN
+    ZMULT3=(1._JPRB-ZRL/ZRT)**(-ZGAMMA)
+ELSE
+    ZMULT3=1._JPRB
+ENDIF
+ZMULT4=EXP(-ZLV*ZRL/((RCPD+ZRT*RCPV)*PT))
+THETAVL=TV(PT,PQV)*(RATM/PP)**ZKAPPA &
+& *ZMULT1*ZMULT2*ZMULT3*ZMULT4
+END FUNCTION THETAVL
+FUNCTION TV(PT,PQV)
 ! --------------------------------------------------------------
 ! **** *tv* Fonction température virtuelle, aussi appelée température de densité.
 ! --------------------------------------------------------------
@@ -2230,26 +2230,26 @@ function tv(pt,pqv)
 !   tv en K.
 ! --------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM ,JPRB
-USE const_ther, ONLY : RD
-USE const_ther, ONLY : RV
-implicit none
+USE CONST_THER, ONLY : RD
+USE CONST_THER, ONLY : RV
+IMPLICIT NONE
 REAL(KIND=JPRB) :: PQV
-REAL(KIND=JPRB) :: zrv
-REAL(KIND=JPRB) :: PT,tv
+REAL(KIND=JPRB) :: ZRV
+REAL(KIND=JPRB) :: PT,TV
 !
 !-------------------------------------------------
 ! Calcul des rapports de mélange.
 !-------------------------------------------------
 !
-zrv=pqv/(1._JPRB-pqv)
+ZRV=PQV/(1._JPRB-PQV)
 !
 !-------------------------------------------------
 ! Expression de Tv.
 !-------------------------------------------------
 !
-tv=pt*(1._JPRB+zrv*rv/rd)/(1._JPRB+zrv)
-end
-function wetpoint(pp,pt,pqv)
+TV=PT*(1._JPRB+ZRV*RV/RD)/(1._JPRB+ZRV)
+END FUNCTION TV
+FUNCTION WETPOINT(PP,PT,PQV)
 ! --------------------------------------------------------------
 ! **** *wetpoint* TEMPERATURE PSEUDO-ADIABATIQUE DU THERMOMETRE MOUILLE (point "bleu").
 ! --------------------------------------------------------------
@@ -2269,28 +2269,28 @@ function wetpoint(pp,pt,pqv)
 !   wetpoint (K).
 ! --------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM ,JPRB
-implicit none
+IMPLICIT NONE
 REAL(KIND=JPRB) :: PP
 REAL(KIND=JPRB) :: PQV
 REAL(KIND=JPRB) :: PT
 REAL(KIND=JPRB) :: ZPCOND
-REAL(KIND=JPRB) :: ZTCOND,wetpoint,t_evol_ad_hum
+REAL(KIND=JPRB) :: ZTCOND,WETPOINT,T_EVOL_AD_HUM
 
 !
 !-------------------------------------------------
 ! On cherche le point de condensation.
 !-------------------------------------------------
 !
-call point_condens(pt,pqv,pp,ztcond,zpcond)
+CALL POINT_CONDENS(PT,PQV,PP,ZTCOND,ZPCOND)
 !
 !-------------------------------------------------
 ! On revient au niveau courant
 ! selon une adiabatique humide.
 !-------------------------------------------------
 !
-wetpoint=t_evol_ad_hum(ztcond,zpcond,pp)
-end
-function wetpoint_arp(pp,pt,pqv,pql,pqi)
+WETPOINT=T_EVOL_AD_HUM(ZTCOND,ZPCOND,PP)
+END FUNCTION WETPOINT
+FUNCTION WETPOINT_ARP(PP,PT,PQV,PQL,PQI)
 ! --------------------------------------------------------------
 ! **** *wetpoint_arp* TEMPERATURE PSEUDO-ADIABATIQUE DU THERMOMETRE MOUILLE (point "bleu").
 ! --------------------------------------------------------------
@@ -2364,16 +2364,16 @@ function wetpoint_arp(pp,pt,pqv,pql,pqi)
 ! En sortie:
 ! --------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM ,JPRB
-USE const_ther, ONLY : RCPD
-USE const_ther, ONLY : RCPV
-USE const_ther, ONLY : RCS
-USE const_ther, ONLY : RCW
-USE const_ther, ONLY : RD
-USE const_ther, ONLY : RESTT
-USE const_ther, ONLY : RKAPPA
-USE const_ther, ONLY : RTT
-USE const_ther, ONLY : RV,NBITER
-implicit none
+USE CONST_THER, ONLY : RCPD
+USE CONST_THER, ONLY : RCPV
+USE CONST_THER, ONLY : RCS
+USE CONST_THER, ONLY : RCW
+USE CONST_THER, ONLY : RD
+USE CONST_THER, ONLY : RESTT
+USE CONST_THER, ONLY : RKAPPA
+USE CONST_THER, ONLY : RTT
+USE CONST_THER, ONLY : RV,NBITER
+IMPLICIT NONE
 INTEGER(KIND=JPIM) :: JIT
 REAL(KIND=JPRB) :: ZCPLNTT
 REAL(KIND=JPRB) :: ZCWS
@@ -2411,10 +2411,10 @@ REAL(KIND=JPRB) :: ZRS
 REAL(KIND=JPRB) :: ZRV
 REAL(KIND=JPRB) :: ZTIN
 REAL(KIND=JPRB) :: ZTMAX
-REAL(KIND=JPRB) :: ZTMIN,wetpoint_arp
+REAL(KIND=JPRB) :: ZTMIN,WETPOINT_ARP
 
-REAL(KIND=JPRB) pp,pt,pqv,pql,pqi,folh,qs,es,fodles
-REAL(KIND=JPRB) zrt,zcpt,zrrt,zs1,zcons,ztiter,zdel,zs2,zfunct,zpiter
+REAL(KIND=JPRB) PP,PT,PQV,PQL,PQI,FOLH,QS,ES,FODLES
+REAL(KIND=JPRB) ZRT,ZCPT,ZRRT,ZS1,ZCONS,ZTITER,ZDEL,ZS2,ZFUNCT,ZPITER
 !
 ! *
 ! ------------------------------------------------------------------
@@ -2424,21 +2424,21 @@ REAL(KIND=JPRB) zrt,zcpt,zrrt,zs1,zcons,ztiter,zdel,zs2,zfunct,zpiter
 ! COMPUTATION OF CONSTANTS DERIVED FROM THOSE CONTAINED IN
 ! YOMCST AND SECURITY CONSTANTS.
 !
-zrdsv=rd/rv
-zlsttw= folh (rtt,0._JPRB)/rtt+rcw*rv/( folh (rtt,0._JPRB)/rtt)
-zlstti= folh (rtt,1._JPRB)/rtt+rcs*rv/( folh (rtt,1._JPRB)/rtt)
-zlhzw= folh (0._JPRB,0._JPRB)
-zlhzi= folh (0._JPRB,1._JPRB)
-zknw=restt* folh (rtt,0._JPRB)/(rv*rtt)
-zkni=restt* folh (rtt,1._JPRB)/(rv*rtt)
-zkdw=rkappa*restt*( folh (rtt,0._JPRB)/(rv*rtt))**2
-zkdi=rkappa*restt*( folh (rtt,1._JPRB)/(rv*rtt))**2
-zcplntt=rcpd*log(rtt)
+ZRDSV=RD/RV
+ZLSTTW= FOLH (RTT,0._JPRB)/RTT+RCW*RV/( FOLH (RTT,0._JPRB)/RTT)
+ZLSTTI= FOLH (RTT,1._JPRB)/RTT+RCS*RV/( FOLH (RTT,1._JPRB)/RTT)
+ZLHZW= FOLH (0._JPRB,0._JPRB)
+ZLHZI= FOLH (0._JPRB,1._JPRB)
+ZKNW=RESTT* FOLH (RTT,0._JPRB)/(RV*RTT)
+ZKNI=RESTT* FOLH (RTT,1._JPRB)/(RV*RTT)
+ZKDW=RKAPPA*RESTT*( FOLH (RTT,0._JPRB)/(RV*RTT))**2
+ZKDI=RKAPPA*RESTT*( FOLH (RTT,1._JPRB)/(RV*RTT))**2
+ZCPLNTT=RCPD*LOG(RTT)
 !
-zepsp=10.
-zepsrh=0.001
-ztmin=155.
-ztmax=355.
+ZEPSP=10.
+ZEPSRH=0.001
+ZTMIN=155.
+ZTMAX=355.
 !
 !
 ! *
@@ -2479,43 +2479,43 @@ ztmax=355.
 !
 ! QVSAT CALCULATION DEPENING ON THE SNOW OPTION.
 !
-zdelta=max(0._JPRB,sign(1._JPRB,rtt-pt))
+ZDELTA=MAX(0._JPRB,SIGN(1._JPRB,RTT-PT))
 !
-zql=max(0._JPRB,pql)
-zqi=max(0._JPRB,pqi)
-ztin=max(ztmin,min(ztmax,pt))
-zprs=max(zepsp,pp)
-zqvsat=qs(ztin,zprs)
-zqv=max(zepsrh*zqvsat,pqv)
+ZQL=MAX(0._JPRB,PQL)
+ZQI=MAX(0._JPRB,PQI)
+ZTIN=MAX(ZTMIN,MIN(ZTMAX,PT))
+ZPRS=MAX(ZEPSP,PP)
+ZQVSAT=QS(ZTIN,ZPRS)
+ZQV=MAX(ZEPSRH*ZQVSAT,PQV)
 !
-zrv=zqv/(1._JPRB-zqv-zql-zqi)
-zrl=zql/(1._JPRB-zqv-zql-zqi)
-zri=zqi/(1._JPRB-zqv-zql-zqi)
-zrt=zrv+zrl+zri
-zcpt=rcpd+rcpv*zrt
-zrrt=rd+rv*zrt
-ze=(zrv*zprs)/(zrv+zrdsv)
-zs1=zcpt*log(ztin)-rd*log(zprs-ze)-rv*zrt &
-& *log(ze)-( folh (ztin,0._JPRB)*zrl+ folh (ztin,1._JPRB)*zri)/ztin
-zcons=zs1+rd*log(zrdsv/zrt)
-ztiter=ztin
+ZRV=ZQV/(1._JPRB-ZQV-ZQL-ZQI)
+ZRL=ZQL/(1._JPRB-ZQV-ZQL-ZQI)
+ZRI=ZQI/(1._JPRB-ZQV-ZQL-ZQI)
+ZRT=ZRV+ZRL+ZRI
+ZCPT=RCPD+RCPV*ZRT
+ZRRT=RD+RV*ZRT
+ZE=(ZRV*ZPRS)/(ZRV+ZRDSV)
+ZS1=ZCPT*LOG(ZTIN)-RD*LOG(ZPRS-ZE)-RV*ZRT &
+& *LOG(ZE)-( FOLH (ZTIN,0._JPRB)*ZRL+ FOLH (ZTIN,1._JPRB)*ZRI)/ZTIN
+ZCONS=ZS1+RD*LOG(ZRDSV/ZRT)
+ZTITER=ZTIN
 !
 ! BOUCLE DE NEWTON.
 ! NEWTON LOOP.
 !
-do jit=1,nbiter
+DO JIT=1,NBITER
     !
     ! CALCULS DEPENDANT DE L'OPTION NEIGE.
     ! SNOW OPTION DEPENDENT CALCULATIONS.
     !
-    zdelta=max(0._JPRB,sign(1._JPRB,rtt-ztiter))
+    ZDELTA=MAX(0._JPRB,SIGN(1._JPRB,RTT-ZTITER))
     !
-    zew= es (ztiter)
-    zdlew= fodles (ztiter)
-    zf=zcons+zrrt*log(zew)-zcpt*log(ztiter)
-    zdf=zrrt*zdlew-zcpt/ztiter
-    ztiter=ztiter-zf/zdf
-enddo
+    ZEW= ES (ZTITER)
+    ZDLEW= FODLES (ZTITER)
+    ZF=ZCONS+ZRRT*LOG(ZEW)-ZCPT*LOG(ZTITER)
+    ZDF=ZRRT*ZDLEW-ZCPT/ZTITER
+    ZTITER=ZTITER-ZF/ZDF
+ENDDO
 !
 ! *
 ! ------------------------------------------------------------------
@@ -2547,38 +2547,38 @@ enddo
 ! CALCULS DEPENDANT DE L'OPTION NEIGE.
 ! SNOW OPTION DEPENDENT CALCULATIONS.
 !
-zdelta=max(0._JPRB,sign(1._JPRB,rtt-ztiter))
+ZDELTA=MAX(0._JPRB,SIGN(1._JPRB,RTT-ZTITER))
 !
-zdel=zdelta
-zew= es (ztiter)
-zlstt=zlsttw+zdelta*(zlstti-zlsttw)
-zcws=rcw+zdelta*(rcs-rcw)
-zlstc= folh (ztiter,zdelta)/ztiter+zcws*rv &
-& /( folh (ztiter,zdelta)/ztiter)
-zfunct=zrdsv*restt*zlstt
-zs2=zs1+zrt*(zlstc+rv*log(zew)-rcpv &
-& *log(ztiter))
-zcons=zs2-zcplntt
-zkappa=rkappa*(1._JPRB+zrt* folh (ztiter,zdelta)/(rd &
-& *ztiter))/(1._JPRB+rkappa*zrt &
-& * folh (ztiter,zdelta)**2/(rd*rv*ztiter**2))
-zpiter=(zrdsv*zew/zrt)*(rtt/ztiter)**(1._JPRB/zkappa) &
-& -restt
-zpiter=max(zpiter,zepsp)
+ZDEL=ZDELTA
+ZEW= ES (ZTITER)
+ZLSTT=ZLSTTW+ZDELTA*(ZLSTTI-ZLSTTW)
+ZCWS=RCW+ZDELTA*(RCS-RCW)
+ZLSTC= FOLH (ZTITER,ZDELTA)/ZTITER+ZCWS*RV &
+& /( FOLH (ZTITER,ZDELTA)/ZTITER)
+ZFUNCT=ZRDSV*RESTT*ZLSTT
+ZS2=ZS1+ZRT*(ZLSTC+RV*LOG(ZEW)-RCPV &
+& *LOG(ZTITER))
+ZCONS=ZS2-ZCPLNTT
+ZKAPPA=RKAPPA*(1._JPRB+ZRT* FOLH (ZTITER,ZDELTA)/(RD &
+& *ZTITER))/(1._JPRB+RKAPPA*ZRT &
+& * FOLH (ZTITER,ZDELTA)**2/(RD*RV*ZTITER**2))
+ZPITER=(ZRDSV*ZEW/ZRT)*(RTT/ZTITER)**(1._JPRB/ZKAPPA) &
+& -RESTT
+ZPITER=MAX(ZPITER,ZEPSP)
 !
 ! BOUCLE DE NEWTON (UNE ITERATION DE PLUS POUR P QUE POUR T).
 ! NEWTON LOOP (ONE MORE ITERATION FOR P THAN FOR T).
 !
-do jit=1,nbiter+1
-    zf=zcons+rd*log(zpiter)-zfunct/zpiter
-    zdf=(rd*zpiter+zfunct)/zpiter**2
-    zpiter=zpiter-zf/zdf
-enddo
+DO JIT=1,NBITER+1
+    ZF=ZCONS+RD*LOG(ZPITER)-ZFUNCT/ZPITER
+    ZDF=(RD*ZPITER+ZFUNCT)/ZPITER**2
+    ZPITER=ZPITER-ZF/ZDF
+ENDDO
 !
 ! RETOUR A LA PRESSION REELLE.
 ! RETURN TO THE REAL PRESSURE.
 !
-zpiter=zpiter+restt
+ZPITER=ZPITER+RESTT
 !
 ! *
 ! ------------------------------------------------------------------
@@ -2599,38 +2599,38 @@ zpiter=zpiter+restt
 ! CALCULS DEPENDANT DE L'OPTION NEIGE.
 ! SNOW OPTION DEPENDENT CALCULATIONS.
 !
-zdelta=max(0._JPRB,sign(1._JPRB,zpiter-pp))
+ZDELTA=MAX(0._JPRB,SIGN(1._JPRB,ZPITER-PP))
 !
-zdlstt=(zdelta-zdel)*(zlstti-zlsttw)
-zdel=zdelta
-zs2=zs2+zdlstt*zrdsv*restt/(zpiter-restt)
-zkappa=rkappa*(1._JPRB+(zknw+zdelta*(zkni-zknw))/zpiter)/(1._JPRB &
-& +(zkdw+zdelta*(zkdi-zkdw))/zpiter)
-ztiter=rtt*(pp/zpiter)**zkappa
+ZDLSTT=(ZDELTA-ZDEL)*(ZLSTTI-ZLSTTW)
+ZDEL=ZDELTA
+ZS2=ZS2+ZDLSTT*ZRDSV*RESTT/(ZPITER-RESTT)
+ZKAPPA=RKAPPA*(1._JPRB+(ZKNW+ZDELTA*(ZKNI-ZKNW))/ZPITER)/(1._JPRB &
+& +(ZKDW+ZDELTA*(ZKDI-ZKDW))/ZPITER)
+ZTITER=RTT*(PP/ZPITER)**ZKAPPA
 !
 ! BOUCLE DE NEWTON.
 ! NEWTON LOOP.
 !
-do jit=1,nbiter
-    zew= es(ztiter)
-    zcws=rcw+zdel*(rcs-rcw)
-    zlhz=zlhzw+zdel*(zlhzi-zlhzw)
-    zlh= folh (ztiter,zdel)
-    zlstc=zlh/ztiter+zcws*rv/(zlh/ztiter)
-    zrs=zrdsv*zew/(pp-zew)
-    zf=zs2-rcpd*log(ztiter)+rd*log(pp-zew)-zrs*zlstc
-    zdf=-rcpd/ztiter-zrs*((pp/(pp-zew))*zlstc*zlh/(rv &
-&     *ztiter**2)+zcws*rv*zlhz/zlh**2+(rcpv-zcws) &
-&     /ztiter)
-    ztiter=ztiter-zf/zdf
-enddo
+DO JIT=1,NBITER
+    ZEW= ES(ZTITER)
+    ZCWS=RCW+ZDEL*(RCS-RCW)
+    ZLHZ=ZLHZW+ZDEL*(ZLHZI-ZLHZW)
+    ZLH= FOLH (ZTITER,ZDEL)
+    ZLSTC=ZLH/ZTITER+ZCWS*RV/(ZLH/ZTITER)
+    ZRS=ZRDSV*ZEW/(PP-ZEW)
+    ZF=ZS2-RCPD*LOG(ZTITER)+RD*LOG(PP-ZEW)-ZRS*ZLSTC
+    ZDF=-RCPD/ZTITER-ZRS*((PP/(PP-ZEW))*ZLSTC*ZLH/(RV &
+&     *ZTITER**2)+ZCWS*RV*ZLHZ/ZLH**2+(RCPV-ZCWS) &
+&     /ZTITER)
+    ZTITER=ZTITER-ZF/ZDF
+ENDDO
 !
 ! STOCKAGE DU RESULTAT.
 ! RESULT'S STORAGE.
 !
-wetpoint_arp=ztiter
-end
-function trho(pt,pqv,pqc)
+WETPOINT_ARP=ZTITER
+END FUNCTION WETPOINT_ARP
+FUNCTION TRHO(PT,PQV,PQC)
 ! --------------------------------------------------------------
 ! **** *trho* Fonction température de densité: température virtuelle plus effets de flottabilité des condensats.
 ! --------------------------------------------------------------
@@ -2650,23 +2650,23 @@ function trho(pt,pqv,pqc)
 !   trho en K.
 ! --------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM ,JPRB
-USE const_ther, ONLY : RD
-USE const_ther, ONLY : RV
-implicit none
-REAL(KIND=JPRB) :: PQV,pqc
-REAL(KIND=JPRB) :: zrv,zrc
-REAL(KIND=JPRB) :: PT,trho
+USE CONST_THER, ONLY : RD
+USE CONST_THER, ONLY : RV
+IMPLICIT NONE
+REAL(KIND=JPRB) :: PQV,PQC
+REAL(KIND=JPRB) :: ZRV,ZRC
+REAL(KIND=JPRB) :: PT,TRHO
 !
 !-------------------------------------------------
 ! Calcul des rapports de mélange.
 !-------------------------------------------------
 !
-zrv=pqv/(1._JPRB-pqv-pqc)
-zrc=pqc/(1._JPRB-pqv-pqc)
+ZRV=PQV/(1._JPRB-PQV-PQC)
+ZRC=PQC/(1._JPRB-PQV-PQC)
 !
 !-------------------------------------------------
 ! Expression de trho.
 !-------------------------------------------------
 !
-trho=pt*(1._JPRB+zrv*rv/rd)/(1._JPRB+zrv+zrc)
-end
+TRHO=PT*(1._JPRB+ZRV*RV/RD)/(1._JPRB+ZRV+ZRC)
+END FUNCTION TRHO

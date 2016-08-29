@@ -259,7 +259,7 @@ CONTAINS
 #include "lficom2.ixnims.h"
 #include "lficom2.llmoer.h"
 
-END SUBROUTINE
+END SUBROUTINE LFILAS_FORT
 
 
 
@@ -283,7 +283,7 @@ IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 CALL LFILAS_MT64                                    &
 &           (LFI, KREP, KNUMER, CDNOMA, KTAB, KLONG)
 
-END SUBROUTINE
+END SUBROUTINE LFILAS64
 
 SUBROUTINE LFILAS                             &
 &           (KREP, KNUMER, CDNOMA, KTAB, KLONG)
@@ -304,7 +304,7 @@ IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 CALL LFILAS_MT                                     &
 &           (LFI, KREP, KNUMER, CDNOMA, KTAB, KLONG)
 
-END SUBROUTINE
+END SUBROUTINE LFILAS
 
 SUBROUTINE LFILAS_MT                               &
 &           (LFI, KREP, KNUMER, CDNOMA, KTAB, KLONG)
@@ -332,7 +332,7 @@ CALL LFILAS_MT64                                    &
 
 KREP       = INT (      IREP, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE LFILAS_MT
 
 !INTF KREP            OUT                                                              
 !INTF KNUMER        IN                                                                 

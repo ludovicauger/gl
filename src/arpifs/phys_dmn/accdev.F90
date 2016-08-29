@@ -8,7 +8,7 @@ SUBROUTINE ACCDEV ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
  & PTW,PNEBCOND,PHCRICS,PRMF,PQSATS,PNCV,PRHDFDA,PRKTTEND,&
  & PRKQVTEND, PRKQCTEND,PQC_CVPP,PNEB_CVPP,&
  ! - INPUT  1D .
- & PLSM,PNEIJ,PGM,PTS,&
+ & PLSM,PNEIJ,PGM,PTS,PDECRD,&
  ! - OUTPUT 2D .
  & PFASL,PFASN,PFCSQL,PFCSQN,PFESL,PFESN,PFPLSL,PFPLSN,PSEDIQL,PSEDIQI,&
  ! - OUTPUT 1D .
@@ -87,6 +87,7 @@ SUBROUTINE ACCDEV ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! PNEIJ      : PROPORTION DE SOL ENNEIGE.
 ! PGM        : FACTEUR D'ECHELLE.
 ! PTS        : TEMPERATURE DE SURFACE.
+! PDECRD     : DECORRELATION DEPTH FOR CLOUD OVERLAPS [Pa].
 
 ! ADDITIONAL PROGNOSTIC VARIABLES
 
@@ -150,6 +151,8 @@ SUBROUTINE ACCDEV ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !                   call to HLEVAPPREC and HLSNOWMELT
 !     R. Brozkova (Feb 2012): introduction of adjustment after Smith 1990 paper;
 !                     sedimentation of cloud water, treatment of SC condensates.
+!     J. Masek (Apr 2016): Exponential-random cloud overlap with variable
+!                          decorrelation depth.
 !-------------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -160,10 +163,9 @@ USE YOMCST   , ONLY : RG        ,RDT      ,RD       ,&
  & RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
  & RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
  & RALPD    ,RBETD    ,RMD      ,RMV      ,RCPD
-USE YOMPHY   , ONLY : LSTRAPRO, LNEIGE, LSMNIMBT, LSMGCDEV, LXRCDEV,&
- & LRKCDEV   , LSMITH_CDEV
-USE YOMPHY0  , ONLY : RSMDTX, RDTFAC, ADJTAU
-USE YOMPHY2  , ONLY : TSPHY
+USE YOMPHY   , ONLY : YRPHY
+USE YOMPHY0  , ONLY : YRPHY0
+USE YOMPHY2  , ONLY : YRPHY2
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -200,6 +202,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSM(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PNEIJ(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS(KLON)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDECRD(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRKTTEND(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRKQVTEND(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRKQCTEND(KLON,KLEV)
@@ -255,6 +258,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACCDEV',0,ZHOOK_HANDLE)
+ASSOCIATE(RDTFAC=>YRPHY0%RDTFAC, RSMDTX=>YRPHY0%RSMDTX, ADJTAU=>YRPHY0%ADJTAU, &
+ & TSPHY=>YRPHY2%TSPHY, &
+ & LSMGCDEV=>YRPHY%LSMGCDEV, LSMNIMBT=>YRPHY%LSMNIMBT, LXRCDEV=>YRPHY%LXRCDEV, &
+ & LRKCDEV=>YRPHY%LRKCDEV, LSMITH_CDEV=>YRPHY%LSMITH_CDEV, LNEIGE=>YRPHY%LNEIGE, &
+ & LSTRAPRO=>YRPHY%LSTRAPRO)
 !-----------------------------------------------------------------------
 
 !*
@@ -797,7 +805,7 @@ IF (LSTRAPRO) THEN
   CALL APLMPHYS (KIDIA,KFDIA,KLON,KTDIA,KLEV,&
               & PAPRS,PAPRSF,PCP,ZQTMP,ZQITMP,ZQLTMP,PQN,PQR,PR,PT,&
               & ZIPOI,ZDQ,ZDQM,ZLHS,ZLHV,PNEBCOND,ZPOID,ZRCVOTT,&
-              & ZTCORR,PLSM, PNEIJ, PTS,&
+              & ZTCORR,PLSM,PNEIJ,PTS,PDECRD,&
               & ZFCSQL,ZFCSQN,&
               & ZFALLR,ZFALLS,&
               & PFASL,PFASN,PFESL,PFESN,PFPLSL,PFPLSN,&
@@ -819,5 +827,6 @@ DO JLEV=KTDIA-1,KLEV
 ENDDO
 
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACCDEV',1,ZHOOK_HANDLE)
 END SUBROUTINE ACCDEV

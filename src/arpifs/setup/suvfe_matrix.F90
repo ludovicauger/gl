@@ -59,11 +59,12 @@ SUBROUTINE SUVFE_MATRIX( &
 
 !     Modifications.
 !     --------------
+!      K. Yessad (July 2014): Move some variables.
 ! --------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMCT0    ,ONLY : LOUTPUT, NPRINTLEV
+USE YOMMP0    ,ONLY : LOUTPUT, NPRINTLEV
 USE YOMLUN    ,ONLY : NULOUT
 
 ! --------------------------------------------------------------------------
@@ -112,8 +113,6 @@ INTEGER(KIND=JPIM)              :: IDIM1, IDIM2, IDIM3, IVFE, IJVFE
 ! integral operator only
 REAL(KIND=JPRB), ALLOCATABLE    :: ZCIF (:,:)
 REAL(KIND=JPRB), ALLOCATABLE    :: ZCCC (:)
-
-REAL(KIND=JPRB)                 :: EVPOL
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -233,8 +232,8 @@ IF( KSET == -1 )THEN
         CALL GLOBAL2LOCAL(KORDER_IN,PTM_IN,ZTMIN,ZTMAX,PBAF_IN(JI,ISEG,:),ZPT_IN)
  
         CALL IPOL(KORDER_IN,ZPT_IN,0.0_JPRB,IDIM1,ZPOLY) 
-        ZX1     = EVPOL(IDIM1,ZPOLY,0.0_JPRB )
-        ZX2     = EVPOL(IDIM1,ZPOLY,1.0_JPRB )
+        ZX1     = ZPOLY(1)
+        ZX2     = SUM(ZPOLY(1:IDIM1))
         ZCCC(JI)= ZSZ * ( ZX2  - ZX1 )
       ENDDO
     ENDIF
@@ -285,8 +284,8 @@ DO JK=1,IUN-1
       IF( KSET == -1 )THEN
         ! int_{x,0,eta} w(i) deta
         CALL IPOL(KORDER_W,ZPT_W,0.0_JPRB,KORDER_W+1,ZIPW) 
-        ZX1     = EVPOL(KORDER_W+1,ZIPW,0.0_JPRB )
-        ZX2     = EVPOL(KORDER_W+1,ZIPW,1.0_JPRB )
+        ZX1     = ZIPW(1)
+        ZX2     = SUM(ZIPW(1:KORDER_W+1))
         ZCIW    = ZSZ*(ZX2 - ZX1 )
       ENDIF
 
@@ -339,8 +338,8 @@ DO JK=1,IUN-1
 
         CALL MULPOL(IDIM1,ZPOLY,IDIM2,ZPT_W,IDIM3,ZPA)
         CALL IPOL  (IDIM3,ZPA,0.0_JPRB,IDIM3+1,ZIPA) 
-        ZX1 = EVPOL(IDIM3+1,ZIPA,0.0_JPRB )
-        ZX2 = EVPOL(IDIM3+1,ZIPA,1.0_JPRB )
+        ZX1 = ZIPA(1)
+        ZX2 = SUM(ZIPA(1:IDIM3+1))
 
         IF( KSET == -1 )THEN
           PVFE(IJVFE,IVFE) = PVFE(IJVFE,IVFE) + ZWGH * ( ZX2 - ZX1 ) + ZCIW * ZCIF(JI,JK)

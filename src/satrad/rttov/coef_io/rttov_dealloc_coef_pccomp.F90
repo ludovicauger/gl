@@ -47,7 +47,7 @@ SUBROUTINE rttov_dealloc_coef_pccomp (ERR, coef_pccomp)
 ! Modules used:
 ! Imported Parameters:
 ! Imported Type Definitions:
-#include"throw.h"
+#include "throw.h"
   USE rttov_types, ONLY :  &
        & rttov_coef_pccomp
   USE parkind1, ONLY : jpim
@@ -59,9 +59,10 @@ SUBROUTINE rttov_dealloc_coef_pccomp (ERR, coef_pccomp)
   INTEGER(KIND=jpim)       , INTENT(OUT)   :: ERR          ! return code
   TYPE(rttov_coef_pccomp  ), INTENT(INOUT) :: coef_pccomp  ! coefficients
 !INTF_END
+#include "rttov_errorreport.intfb.h"
 #include "rttov_nullify_coef_pccomp.intfb.h"
 ! Local Arrays and Scalars:
-  INTEGER(KIND=jpim) :: n
+  INTEGER(KIND=jpim) :: m, n
 !- End of header --------------------------------------------------------
   TRY
 
@@ -140,11 +141,19 @@ SUBROUTINE rttov_dealloc_coef_pccomp (ERR, coef_pccomp)
 
     THROW( ERR .NE. 0 )
 
+    IF (Associated(coef_pccomp%ff_ori_chn_in)) DEALLOCATE (coef_pccomp%ff_ori_chn_in, STAT = ERR)
+
+    THROW( ERR .NE. 0 )
+
     IF (Associated(coef_pccomp%noise_in)) DEALLOCATE (coef_pccomp%noise_in, STAT = ERR)
 
     THROW( ERR .NE. 0 )
 
     IF (Associated(coef_pccomp%noise)) DEALLOCATE (coef_pccomp%noise, STAT = ERR)
+
+    THROW( ERR .NE. 0 )
+
+    IF (Associated(coef_pccomp%noise_r)) DEALLOCATE (coef_pccomp%noise_r, STAT = ERR)
 
     THROW( ERR .NE. 0 )
 
@@ -201,24 +210,39 @@ SUBROUTINE rttov_dealloc_coef_pccomp (ERR, coef_pccomp)
 
     THROW( ERR .NE. 0 )
 
-    IF (Associated(coef_pccomp%eigenvectors)) &
-      DEALLOCATE (coef_pccomp%eigenvectors, STAT = ERR)
+    IF (Associated(coef_pccomp%eigen)) THEN
+      DO m = 1, coef_pccomp%fmv_pc_bands
+        IF (Associated(coef_pccomp%eigen(m)%eigenvectors)) &
+          DEALLOCATE (coef_pccomp%eigen(m)%eigenvectors, STAT = ERR)
+        IF (ASSOCIATED(coef_pccomp%eigen(m)%eigenvectors_t)) &
+          DEALLOCATE (coef_pccomp%eigen(m)%eigenvectors_t, STAT = ERR)
 
-    THROW( ERR .NE. 0 )
+        THROW( ERR .NE. 0 )
+      ENDDO
+
+      DEALLOCATE(coef_pccomp%eigen)
+
+      THROW( ERR .NE. 0 )
+
+    ENDIF
 
     IF (Associated(coef_pccomp%pcreg)) THEN
 
-      DO n = 1, size(coef_pccomp%pcreg)
-        IF (Associated(coef_pccomp%pcreg(n)%coefficients)) &
-          DEALLOCATE (coef_pccomp%pcreg(n)%coefficients, STAT = ERR)
+      DO m = 1, coef_pccomp%fmv_pc_bands
+        DO n = 1, coef_pccomp%fmv_pc_sets(m)
+          IF (Associated(coef_pccomp%pcreg(m,n)%coefficients)) &
+            DEALLOCATE (coef_pccomp%pcreg(m,n)%coefficients, STAT = ERR)
+          IF (ASSOCIATED(coef_pccomp%pcreg(m,n)%coefficients_t)) &
+            DEALLOCATE (coef_pccomp%pcreg(m,n)%coefficients_t, STAT = ERR)
 
-        THROW( ERR .NE. 0 )
+          THROW( ERR .NE. 0 )
 
-        IF (Associated(coef_pccomp%pcreg(n)%predictindex)) &
-        DEALLOCATE (coef_pccomp%pcreg(n)%predictindex, STAT = ERR)
+          IF (Associated(coef_pccomp%pcreg(m,n)%predictindex)) &
+            DEALLOCATE (coef_pccomp%pcreg(m,n)%predictindex, STAT = ERR)
 
-        THROW( ERR .NE. 0 )
+          THROW( ERR .NE. 0 )
 
+        ENDDO
       ENDDO
 
       DEALLOCATE (coef_pccomp%pcreg, STAT = ERR)
@@ -227,9 +251,11 @@ SUBROUTINE rttov_dealloc_coef_pccomp (ERR, coef_pccomp)
 
     ENDIF
 
+    IF (Associated(coef_pccomp%fmv_pc_sets)) &
+      DEALLOCATE(coef_pccomp%fmv_pc_sets)
 
 
-  Call rttov_nullify_coef_pccomp (coef_pccomp)
+  CALL rttov_nullify_coef_pccomp (coef_pccomp)
 
   CATCH
 END SUBROUTINE

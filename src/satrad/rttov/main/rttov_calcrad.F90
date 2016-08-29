@@ -4,10 +4,7 @@ SUBROUTINE rttov_calcrad( &
             & chanprof,    &
             & profiles,    &
             & coeffs,      &
-            & rad_cosmic,  &
-            & rad_skin,    &
-            & rad_surfair, &
-            & rad_air)
+            & auxrad)
 ! Description:
 ! To convert an array of atmospheric temperatures
 !   to planck radiances in many channels
@@ -53,62 +50,68 @@ SUBROUTINE rttov_calcrad( &
 ! Modules used:
 ! Imported Parameters:
 ! Imported Type Definitions:
-  USE rttov_types, ONLY : rttov_chanprof, rttov_coef, profile_Type
-  USE parkind1, ONLY : jprb, jplm
+  USE rttov_types, ONLY : rttov_chanprof, rttov_coef, profile_Type, radiance_aux
+  USE parkind1, ONLY : jplm
+  
 !INTF_OFF
+  USE parkind1, ONLY : jprb, jpim
   USE rttov_const, ONLY : tcosmic
-  USE parkind1, ONLY : jpim
+  USE rttov_math_mod, ONLY : PLANCK
 !INTF_ON
   IMPLICIT NONE
 !subroutine arguments:
-  TYPE(profile_Type  ), INTENT(IN)  :: profiles(:)                                     ! profiles
-  TYPE(rttov_coef    ), INTENT(IN)  :: coeffs                                          ! coefficients (Planck)
-  TYPE(rttov_chanprof), INTENT(IN)  :: chanprof(:)                                     ! Array of channel indices.
-  LOGICAL(KIND=jplm)  , INTENT(IN)  :: addcosmic                                       ! switch for adding cosmic background
-  REAL(KIND=jprb)     , INTENT(OUT) :: rad_cosmic (size(chanprof)                     )! cosmic background radiance
-  REAL(KIND=jprb)     , INTENT(OUT) :: rad_skin   (size(chanprof)                     )! surface skin radiance
-  REAL(KIND=jprb)     , INTENT(OUT) :: rad_surfair(size(chanprof)                     )! 2m air radiance
-  REAL(KIND=jprb)     , INTENT(OUT) :: rad_air    (profiles(1)%nlevels, size(chanprof))! level radiances
+  TYPE(profile_Type  ), INTENT(IN)    :: profiles(:) ! profiles
+  TYPE(rttov_coef    ), INTENT(IN)    :: coeffs      ! coefficients (Planck)
+  TYPE(rttov_chanprof), INTENT(IN)    :: chanprof(:) ! Array of channel indices.
+  LOGICAL(KIND=jplm)  , INTENT(IN)    :: addcosmic   ! switch for adding CMB
+  TYPE(radiance_aux ),  INTENT(INOUT) :: auxrad      ! auxilary profile info
+
 !INTF_END
 ! radiances are expressed in mw/cm-1/ster/sq.m
 ! and temperatures in Kelvin
 !local variables:
-  REAL   (KIND=jprb) :: t_effective                                       ! effective temperature
-  REAL   (KIND=jprb) :: t_effective_1(size(chanprof)                     )! effective temperature
-  REAL   (KIND=jprb) :: t_effective_2(size(chanprof)                     )! effective temperature
-  REAL   (KIND=jprb) :: t_effective_3(profiles(1)%nlevels, size(chanprof))! effective temperature
-  INTEGER(KIND=jpim) :: chan     , i, lev                                 ! loop indices
-  INTEGER(KIND=jpim) :: nchannels                                         ! Number of radiances computed (channels used * profiles)
+  INTEGER(KIND=jpim) :: chan, prof, ichan ! loop indices
+  INTEGER(KIND=jpim) :: nchannels ! Number of radiances computed
 !- End of header ------------------------------------------------------
-  nchannels = size(chanprof)
-  IF (addcosmic) THEN
-    DO i = 1, nchannels
-      chan          = chanprof(i)%chan
-      t_effective   = coeffs%ff_bco(chan) + coeffs%ff_bcs(chan) * tcosmic
-      rad_cosmic(i) = coeffs%planck1(chan) / (Exp(coeffs%planck2(chan) / t_effective) - 1.0_JPRB)
-    ENDDO
-  ELSE
-    rad_cosmic(:) = 0.0_JPRB
-  ENDIF
-  DO i = 1, nchannels
-    chan = chanprof(i)%chan
-! point to corresponding profile (temp. for pressure levels, 2m, skin)
-! NB on levels
-    DO lev = 1, profiles(1)%nlevels
-      t_effective_3(lev, i) = coeffs%ff_bco(chan) + coeffs%ff_bcs(chan) * profiles(chanprof(i)%prof)%t(lev)
-    ENDDO
-  ENDDO
-  DO i = 1, nchannels
-    chan             = chanprof(i)%chan
-    t_effective_1(i) = coeffs%ff_bco(chan) + coeffs%ff_bcs(chan) * profiles(chanprof(i)%prof)%skin%t
-    t_effective_2(i) = coeffs%ff_bco(chan) + coeffs%ff_bcs(chan) * profiles(chanprof(i)%prof)%s2m%t
-    rad_skin(i)      = coeffs%planck1(chan) / (Exp(coeffs%planck2(chan) / t_effective_1(i)) - 1.0_JPRB)
-    rad_surfair(i)   = coeffs%planck1(chan) / (Exp(coeffs%planck2(chan) / t_effective_2(i)) - 1.0_JPRB)
-  ENDDO
-  DO i = 1, nchannels
-    chan = chanprof(i)%chan
-    DO lev = 1, profiles(1)%nlevels
-      rad_air(lev, i) = coeffs%planck1(chan) / (Exp(coeffs%planck2(chan) / t_effective_3(lev, i)) - 1.0_JPRB)
-    ENDDO
-  ENDDO
+
+  nchannels = SIZE(chanprof)
+  
+  DO ichan = 1, nchannels
+     chan = chanprof(ichan)%chan
+     prof = chanprof(ichan)%prof
+
+! Calculate effective temperatures, store in auxrad
+     IF(coeffs%ff_val_bc) THEN
+       auxrad%skin_t_eff(ichan)  = coeffs%ff_bco(chan) + coeffs%ff_bcs(chan) * &
+                                   profiles(prof)%skin%t
+       auxrad%surf_t_eff(ichan)  = coeffs%ff_bco(chan) + coeffs%ff_bcs(chan) * &
+                                   profiles(prof)%s2m%t
+       auxrad%air_t_eff(:,ichan) = coeffs%ff_bco(chan) + coeffs%ff_bcs(chan) * &
+                                   profiles(prof)%t(:)
+     ELSE
+       auxrad%skin_t_eff(ichan)  = profiles(prof)%skin%t
+       auxrad%surf_t_eff(ichan)  = profiles(prof)%s2m%t
+       auxrad%air_t_eff(:,ichan) = profiles(prof)%t(:)
+     ENDIF
+     
+     IF (addcosmic) THEN
+       auxrad%cosmic_t_eff(ichan) = tcosmic
+       IF(coeffs%ff_val_bc) auxrad%cosmic_t_eff(ichan) = coeffs%ff_bco(chan) + &
+         coeffs%ff_bcs(chan) * tcosmic
+
+       CALL PLANCK(coeffs%planck1(chan), coeffs%planck2(chan), &
+                   auxrad%cosmic_t_eff(ichan), auxrad%cosmic(ichan))
+     ELSE
+        auxrad%cosmic(ichan) = 0.0_JPRB
+     ENDIF
+        
+     CALL PLANCK(coeffs%planck1(chan), coeffs%planck2(chan), &
+                 auxrad%skin_t_eff(ichan), auxrad%skin(ichan))
+
+     CALL PLANCK(coeffs%planck1(chan), coeffs%planck2(chan), &
+                 auxrad%surf_t_eff(ichan), auxrad%surfair(ichan))
+
+     CALL PLANCK(coeffs%planck1(chan), coeffs%planck2(chan), &
+                 auxrad%air_t_eff(:,ichan), auxrad%air(:,ichan))
+   ENDDO
 END SUBROUTINE rttov_calcrad

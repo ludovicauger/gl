@@ -11,6 +11,8 @@ program TestL2B_Mie_MDS
   !   09-Feb-2012 J. de Kloe adapt to rewrite of l2b_mie_mds
   !   21-Feb-2012 J. de Kloe remove pointer handling
   !   02-Nov-2012 J. de Kloe remove unused use imports
+  !   27-Feb-2014 J. de Kloe adapt to changes in DirectBinary module
+  !   03-Mar-2014 J. de Kloe move to buffering file IO for binary files
   !
   !  #]   
   !  #[ modules used
@@ -25,8 +27,8 @@ program TestL2B_Mie_MDS
   USE L2B_parameters, only: Obs_Type_cloudy_returns, &
                             Obs_Type_clear_returns
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module, &
-       Close_DirectBinaryIO_module, &
-       OpenDirectBinaryFile, CloseDirectBinaryFile, BigEndian
+       OpenDirectBinaryFile, CloseDirectBinaryFile, BigEndian, &
+       DirectBinaryIO_fileunit_type
   USE EE_CFI_Datatypes, only: IntAs, IntAul, IntAuc ! IntAus
   USE Logging, only: catch_error
   USE ErrorHandler, only: no_error !, error_deleting_file
@@ -37,7 +39,8 @@ program TestL2B_Mie_MDS
   implicit none
   TYPE(L2B_Mie_MDS_type) :: test_L2B_Mie_MDS
   TYPE(L2B_MieWindResult_type) :: test_L2B_MieWindResult
-  integer :: fileunit, s_actual, s, error_flag
+  integer :: s_actual, s, error_flag
+  TYPE(DirectBinaryIO_fileunit_type) :: fileunit
   character(len=*), parameter :: filename_test = "testfile_L2B_Mie_MDS.bin"
   !  #]
   print *,"Testing L2B_Mie_MDS module"
@@ -46,8 +49,7 @@ program TestL2B_Mie_MDS
   error_flag = no_error
 
   ! this automatically selects the proper byteswapping to be used if needed
-  call Init_DirectBinaryIO_module(standalone_version=.true.,&
-                                  FileByteOrder=BigEndian,&
+  call Init_DirectBinaryIO_module(FileByteOrder=BigEndian,&
                                   error_flag=error_flag)
   call catch_error(error_flag,"Init_DirectBinaryIO_module")
   !  #]
@@ -70,7 +72,8 @@ program TestL2B_Mie_MDS
   call Write_L2B_MieWindResult(fileunit,test_L2B_MieWindResult,error_flag)
   call catch_error(error_flag, "Write_L2B_MieWindResult")
 
-  call CloseDirectBinaryFile(fileunit)
+  call CloseDirectBinaryFile(fileunit, error_flag)
+  call catch_error(error_flag, "CloseDirectBinaryFile")
 
   ! init again
   print *,"=== test init again"
@@ -84,7 +87,8 @@ program TestL2B_Mie_MDS
   call Read_L2B_MieWindResult(fileunit,test_L2B_MieWindResult,error_flag)
   call catch_error(error_flag, "Read_L2B_MieWindResult")
 
-  call CloseDirectBinaryFile(fileunit)
+  call CloseDirectBinaryFile(fileunit, error_flag)
+  call catch_error(error_flag, "CloseDirectBinaryFile")
 
   ! print test
   print *,"=== test AsciiWrite:"
@@ -136,7 +140,8 @@ program TestL2B_Mie_MDS
   call Write_L2B_Mie_MDS(fileunit,test_L2B_Mie_MDS,error_flag)
   call catch_error(error_flag, "Write_L2B_Mie_MDS")
 
-  call CloseDirectBinaryFile(fileunit)
+  call CloseDirectBinaryFile(fileunit, error_flag)
+  call catch_error(error_flag, "CloseDirectBinaryFile")
 
   ! init again
   print *,"=== test init again"
@@ -150,7 +155,8 @@ program TestL2B_Mie_MDS
   call Read_L2B_Mie_MDS(fileunit,test_L2B_Mie_MDS,error_flag)
   call catch_error(error_flag, "Read_L2B_Mie_MDS")
 
-  call CloseDirectBinaryFile(fileunit)
+  call CloseDirectBinaryFile(fileunit, error_flag)
+  call catch_error(error_flag, "CloseDirectBinaryFile")
 
   ! print test
   print *,"=== test AsciiWrite:"
@@ -181,11 +187,6 @@ program TestL2B_Mie_MDS
   call catch_error(error_flag, "remove_file")
 
   print *,"Done testing type: L2B_Mie_MDS_type"
-  !  #]
-  !  #[ close down
-  call Close_DirectBinaryIO_module(standalone_version=.true.,&
-                                   error_flag=error_flag)
-  call catch_error(error_flag,"Close_DirectBinaryIO_module")
   !  #]
   print *,"test ended succesfull"
 end program TestL2B_Mie_MDS

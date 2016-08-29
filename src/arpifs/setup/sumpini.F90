@@ -1,14 +1,16 @@
-subroutine sumpini
+SUBROUTINE SUMPINI
 
-!**** *sumpini*   - Determine if distributed or shared memory version is used
+!**** *SUMPINI*   - Preliminary calculations for distributed memory environment.
 
 !     Purpose.
 !     --------
-!           Read in NAMPAR namelist
+!        Preliminary calculations for distributed memory environment.
+!        Reads namelist NAMPAR0.
+!        Set-up of a subset of YOMMP0 variables.
 
 !**   Interface.
 !     ----------
-!        *call* *sumpini
+!        *CALL* *SUMPINI
 
 !        explicit arguments : 
 !        --------------------
@@ -34,14 +36,6 @@ subroutine sumpini
 
 ! Modifications
 ! -------------
-!   Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!   Modified 02-09-06 by C. Moussy    :LTENC    ,LALLTC   ,RTENC 
-!   Modified 02-05-21 by Y.Tremolet: Added MPI groups
-!   Modified 03-01-23 by R. El Khatib : Fix for LMPOFF
-!   Modified 03-01-03 by J.Hague: Added MASS VF Option (N_VMASS)
-!   01-Oct-2003 M. Hamrud  CY28 Cleaning
-!   M.Hamrud      01-Dec-2003 CY28R1 Cleaning
-!   Dec-2003 K. Yessad  remove NOPGMR
 !   09-Jun-2004 J. Masek   NH cleaning (LPC_NOTR, LFULLIMP, LVSLWBC)
 !   15-Mar-2005 R. El Khatib setup N_VMASS moved to SUJFH
 !   Modified 04-11-25 by Y. Seity Add LAROME
@@ -63,55 +57,26 @@ subroutine sumpini
 !   R. El Khatib 22-Mar-2012 Fix uninitialized variables
 !   P. Marguinaud: 11-Sep-2012 : More namelist parameters
 !   P. Marguinaud: 15-May-2013 : Remove LARPEGEF_WRGP_HIST
-!   P. Marguinaud: 10-Oct-2013 : Add NHISTSMIN, NSFXHISTSMIN, NPOSTSMIN namelist
-!   parameters
+!   P. Marguinaud: 10-Oct-2013 : Add NHISTSMIN, NSFXHISTSMIN, NPOSTSMIN namelist parameters
+!   K. Yessad (July 2013): minor modifications in printings (printing and setup in the same routine).
+!   K. Yessad (Oct 2013): cleanings; LOUTPUT set-up there.
+!   T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!   K. Yessad (July 2014): module+setup refactoring, in order to remove reading NAMCT0 in SUMPINI.
 ! End Modifications
 !------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMLUN   , ONLY : NULNAM
-USE YOMCT0   , ONLY : NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   ,NSDITS   , &
- &                    NDHFGTS  ,NDHFZTS  ,NDHFDTS  ,NDHPTS   ,NMASSCONS, &
- &                    CNMEXP   ,CFCLASS  ,CTYPE    ,CNPPATH  ,CFDIRLST , &
- &                    CFPNCF , &
- &                    NCONF    ,NSTOP    ,N2DINI   ,NSPPR    ,NFRPOS   , &
- &                    NFRSFXHIS, &
- &                    NFRISP   ,NFRHIS   ,N3DINI   ,NFRGDI   ,NFRSDI   , &
- &                    NCNTVAR  ,NFRDHFG  ,NFRDHFZ  ,NFRDHFD  ,NFRDHP   , &
- &                    NFRCO    ,NPROC    ,NOUTPUT  ,NPRINTLEV,           &
- &                    NFRMASSCON         ,NPRGPNS  ,NPRGPEW  ,NPRTRW   , &
- &                    NSPECRESMIN        , &
- &                    NPRTRNS  ,NPRTRV   ,NPRTRN   ,LGRBOP   , &
- &                    LARPEGEF ,LSMSSIG  ,LSLAG    ,LTWOTL   , &
- &                    LARPEGEF_TRAJHR    ,LARPEGEF_TRAJBG,LVFE_REGETA  , &
- &                    LFDBOP   ,NFPOS    ,LREGETA  ,LSPRT    ,LNHDYN   , &
- &                    LOLDPP   ,LGUESS   ,LOBS     ,LOBSC1   ,LSIMOB   , &
- &                    LELAM    ,LRPLANE  ,LFBDAP   ,LMPOFF   ,LBACKG   , &
- &                    LSCREEN  ,LREFOUT  ,LRUBC    ,LRFRIC   ,LMPDIAG  , &
- &                    L_SCREEN_CALL, L_SPLIT_SCREEN,LINFLAT  ,LINFLP9  , &
- &                    LMONITORING                                      , &
- &                    LINFLF1  ,LALLOPR  ,LNOBGON  ,LREFGEN  ,LRETCFOU , &
- &                    LWRTCFOU ,LRFOUTCNORM        ,LRGPTCNORM         , &
- &                    LVERCOR  ,LPC_NESC ,LPC_FULL ,LPC_CHEAP, &
- &                    LPC_NESCT,NINTERPTRAJ,NINTERPINCR, LSCREEN_OPENMP, &
- &                    LAROME   ,NFRCORM, LSFORC, LSFORCS, LSCMEC, LCOUPLO4, LSPBSBAL, &
- &                    NSFXHISTS,LARPEGEF_RDGP_INIT,LARPEGEF_RDGP_TRAJHR, &
- &                    LARPEGEF_RDGP_TRAJBG,LCALLSFX,LSFXLSM  ,LECMWF, CMETER, CEVENT, &
- &                    LIOLEVG, &
- &                    LWRSPECA_GP,LSUSPECA_GP,LWRSPECA_GP_UV,LSUSPECA_GP_UV, &
- &                    NHISTSMIN, NSFXHISTSMIN, NPOSTSMIN
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-USE YOMIOPNH , ONLY : LTRAJNH
-USE YOMMP0   , ONLY : MYPROC   ,NPRCIDS  ,MP_TYPE  ,MBX_SIZE ,LEQ_REGIONS, &
- & MYSETA   ,MYSETB   ,MYSETV   ,MYSETW   ,MYSETM   ,MYSETN
+USE YOMMP0   , ONLY : NPROC, NPRGPNS, NPRGPEW, LMPOFF, NSPECRESMIN, NPRTRW, &
+ & NPRTRNS, NPRTRV, NPRTRN, NOUTPUT, LOUTPUT, LMPDIAG, &
+ & MYPROC   ,NPRCIDS  ,MP_TYPE  ,MBX_SIZE , &
+ & MYSETA   ,MYSETB   ,MYSETV   ,MYSETW   ,MYSETM   ,MYSETN, &
+ & LSCMEC, NPRINTLEV, LOPT_SCALAR, LOPT_RS6K
 USE YOMMPI   , ONLY : MINTET   ,MREALT
-USE YOMSLPHY , ONLY : LSLPHY
-USE YOMSLREP , ONLY : LSLADREP ,LVECADIN
-USE YOMOPH   , ONLY : CFPATH      !cvj otherwise ca chie dans namct0
-USE YOMPLDSW , ONLY : LOPT_SCALAR  ,LOPT_RS6K
 USE YOMTAG   , ONLY : MT_DISTRIBUTED_VECTOR
 USE MPL_MODULE, ONLY : MPL_BUFFER_METHOD ,MPL_INIT ,MPL_MYRANK ,&
- &  MPL_GROUPS_CREATE ,JP_BLOCKING_STANDARD
+ &  MPL_GROUPS_CREATE ,JP_BLOCKING_STANDARD, MPL_CART_COORDS
 USE DISTRIBUTED_VECTORS_MIX, ONLY : SETUP_DISTVEC
 USE OML_MOD, ONLY : OML_MAX_THREADS
 
@@ -119,12 +84,12 @@ USE OML_MOD, ONLY : OML_MAX_THREADS
 
 IMPLICIT NONE
 
-!     ------------------------------------------------------------------
-
-INTEGER(KIND=JPIM) :: IDV_CHUNK_SIZE, isqr, ja, ib, iprtrv, jj
+INTEGER(KIND=JPIM) :: IDV_CHUNK_SIZE, ISQR, JA, IB, JPRTRV, JJ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+
+INTEGER(KIND=JPIM) :: IPRTRW,IPRTRV
 
 ! - the following ones are normally in different modules.
 !   (why not "use" the corresponding module???)
@@ -134,18 +99,15 @@ INTEGER(KIND=JPIM) :: NPRNT_STATS
 LOGICAL :: LSTATS_MEM,LSTATS_ALLOC
 LOGICAL :: LSTATS,LSTATSCPU,LSYNCSTATS,LDETAILED_STATS,LXML_STATS,LLTRACE_STATS
 LOGICAL :: LLSTATS_OMP, LLSTATS_COMMS,LBARRIER_STATS,LBARRIER_STATS2
-logical :: llinfo
-
+LOGICAL :: LLINFO
 
 !     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "gstats_label_ifs.intfb.h"
 #include "posnam.intfb.h"
-#include "pe2set.intfb.h"
 
 #include "nampar0.nam.h"
-#include "namct0.nam.h"
 #include "nam_distributed_vectors.nam.h"
 
 !     ------------------------------------------------------------------
@@ -156,213 +118,279 @@ IF (LHOOK) CALL DR_HOOK('SUMPINI',0,ZHOOK_HANDLE)
 
 !     Open NULNAM before going parallel for the benifit of the VPP
 OPEN(NULNAM,ACTION="READ")
-!     read NAMPAR namelist
-!     --------------------
+
+!     ------------------------------------------------------------------
+
+!     1. Default values.
+!     ------------------
+
+!     1.1: YOMMP0 variables:
 
 #ifdef RS6K
 LOPT_SCALAR=.TRUE.
 LOPT_RS6K=.TRUE.
+#elif _CRAYFTN
+LOPT_SCALAR=.TRUE.
+LOPT_RS6K=.FALSE.
+#elif __INTEL_COMPILER
+LOPT_SCALAR=.TRUE.
+LOPT_RS6K=.FALSE.
+#elif __GFORTRAN__
+LOPT_SCALAR=.TRUE.
+LOPT_RS6K=.FALSE.
+#elif __PGI
+LOPT_SCALAR=.TRUE.
+LOPT_RS6K=.FALSE.
 #else
 LOPT_SCALAR=.FALSE.
 LOPT_RS6K=.FALSE.
 #endif
 
-nproc=0
-nprgpns=0
-nprgpew=0
-nprtrw =0
-nprtrv =0
-nspecresmin=0
-noutput=1
-lmpoff=.false.
-lmpdiag=.false.
-idv_chunk_size = 1023
-! set leq_regions=f to prevent access to n_regions in pe2set
-! until nampar1 is read and setup_trans0 called
-leq_regions=.false.
-
-lstats = .false.
-lstatscpu = .false.
-lsyncstats = .false.
-ldetailed_stats = .false.
-lxml_stats = .false.
-lbarrier_stats = .false.
-lbarrier_stats2 = .true.
-nstats_mem = 0
-lstats_mem = .false.
-lstats_alloc = .false.
-ntrace_stats = 0
-nprnt_stats=2
-mp_type=JP_BLOCKING_STANDARD
-mbx_size=0
-nconf=1
-LCOUPLO4  =.false.
 LSCMEC=.FALSE.
-nprintlev=0
-call posnam(nulnam,'NAMPAR0')
-read(nulnam,nampar0)
-call posnam(nulnam,'NAMCT0')
-read(nulnam,namct0)
-call posnam(nulnam,'NAM_DISTRIBUTED_VECTORS')
-read(nulnam,nam_distributed_vectors)
+NPRINTLEV=0
 
-IF (.not.lstats) ldetailed_stats=.false.
-IF (.not.lstats) lxml_stats=.false.
-IF (.not.lstats) lbarrier_stats=.false.
-IF (.not.lbarrier_stats) lbarrier_stats2=.false.
+NPROC=0
+NPRGPNS=0
+NPRGPEW=0
+NPRTRW=0
+NPRTRV=0
+NSPECRESMIN=0
+NOUTPUT=1
+LMPOFF=.FALSE.
+LMPDIAG=.FALSE.
+MP_TYPE=JP_BLOCKING_STANDARD
+MBX_SIZE=0
+IDV_CHUNK_SIZE=1023
 
-IF (ldetailed_stats) THEN
-  llstats_omp = .true.
-  llstats_comms = .true.
-  lltrace_stats = .true.
+!     1.2: "STATS" variables:
+
+LSTATS=.FALSE.
+LSTATSCPU=.FALSE.
+LSYNCSTATS=.FALSE.
+LDETAILED_STATS=.FALSE.
+LXML_STATS=.FALSE.
+LBARRIER_STATS=.FALSE.
+LBARRIER_STATS2=.TRUE.
+NSTATS_MEM=0
+LSTATS_MEM=.FALSE.
+LSTATS_ALLOC=.FALSE.
+NTRACE_STATS=0
+NPRNT_STATS=2
+
+!     ------------------------------------------------------------------
+
+!     2. Read namelists.
+!     ------------------
+
+CALL POSNAM(NULNAM,'NAM_DISTRIBUTED_VECTORS')
+READ(NULNAM,NAM_DISTRIBUTED_VECTORS)
+CALL POSNAM(NULNAM,'NAMPAR0')
+READ(NULNAM,NAMPAR0)
+
+!     ------------------------------------------------------------------
+
+!     3. Checkings and resettings ("STATS" variables).
+!     ------------------------------------------------
+
+IF (.NOT.LSTATS) LDETAILED_STATS=.FALSE.
+IF (.NOT.LSTATS) LXML_STATS=.FALSE.
+IF (.NOT.LSTATS) LBARRIER_STATS=.FALSE.
+IF (.NOT.LBARRIER_STATS) LBARRIER_STATS2=.FALSE.
+
+IF (LDETAILED_STATS) THEN
+  LLSTATS_OMP=.TRUE.
+  LLSTATS_COMMS=.TRUE.
+  LLTRACE_STATS=.TRUE.
 ELSE
-  llstats_omp = .false.
-  llstats_comms = .false.
-  lltrace_stats = .false.
+  LLSTATS_OMP=.FALSE.
+  LLSTATS_COMMS=.FALSE.
+  LLTRACE_STATS=.FALSE.
 ENDIF
+
+!     ------------------------------------------------------------------
+
+!     4. Additional actions.
+!     ----------------------
   
-!     Determine processor values if only nproc is supplied
-!     ----------------------------------------------------
+!     4.1: finalise NPROC, NPRGPNS, NPRGPEW.
 
-if (nprgpns > 0.and.nprgpew > 0) then
+IF (NPRGPNS > 0 .AND. NPRGPEW > 0) THEN
   
-  if (nproc > 0.and.nprgpns*nprgpew /= nproc) call abor1(&
-   & 'sumpini: inconsistency between nprgpns, nprgpew, and &
-   & nproc')  
-  nproc=nprgpns*nprgpew
-else
+  ! NPRGPNS and NPRGPEW are known, compute NPROC.
+  IF (NPROC > 0 .AND. NPRGPNS*NPRGPEW /= NPROC) &
+   & CALL ABOR1('SUMPINI: inconsistency between NPRGPNS, NPRGPEW, and NPROC')  
+  NPROC=NPRGPNS*NPRGPEW
 
-! calculate nprgpns and nprgpew from supplied nproc
-! this version selects most square-like distribution
+ELSE
 
-  if (nproc == 0) nproc = 1
-  isqr=int(sqrt(real(nproc,JPRB)))
-  do ja=isqr,nproc
-    ib=nproc/ja
-    if (ja*ib == nproc) then
-      nprgpns=max(ja,ib)
-      nprgpew=min(ja,ib)
-      exit
-    endif
-  enddo
-endif
+  ! NPROC is known, compute NPRGPNS and NPRGPEW;
+  ! this version selects most square-like distribution.
+  IF (NPROC == 0) NPROC = 1
+  ISQR=INT(SQRT(REAL(NPROC,JPRB)))
+  DO JA=ISQR,NPROC
+    IB=NPROC/JA
+    IF (JA*IB == NPROC) THEN
+      NPRGPNS=MAX(JA,IB)
+      NPRGPEW=MIN(JA,IB)
+      EXIT
+    ENDIF
+  ENDDO
 
-if ( nproc > 1 ) lmpoff=.false.
+ENDIF
 
-!    init mpl lib according to mp switch
-! I don't know why we have to close and re-open NULNAM but it fails
-! otherwise on the vpp5000 /MH
-CLOSE(NULNAM)
+!     4.2: finalise LMPOFF.
+
+IF ( NPROC > 1 ) LMPOFF=.FALSE.
+
+!     4.3: close and reopen NULNAM (is it still required?).
+
+! I don't know why we have to close and re-open NULNAM but it fails otherwise on the vpp5000 /MH
+!CLOSE(NULNAM)          
 IF (.NOT.LMPOFF) THEN
   CALL MPL_INIT(KOUTPUT=NPRINTLEV)
 ENDIF
-CALL c_drhook_init_signals(1) ! Get Dr.Hooks signals in case DR_HOOK was OFF
-OPEN(NULNAM,ACTION="READ")
+CALL C_DRHOOK_INIT_SIGNALS(1) ! Get Dr.Hooks signals in case DR_HOOK was OFF
+!OPEN(NULNAM,ACTION="READ")
+
+!     4.4: finalise NSPECRESMIN, NPRTRW, NPRTRV, NPRTRNS, NPRTRN.
 
 ! Set defaults for NPRTRW and NPRTRV if necessary (where NPROC=NPRTRW*NPRTRV)
 ! Note NPRTRW will not be allowed to be greater than NSPECRESMIN
 
-IF( nspecresmin == 0 )THEN
-! nspecresmin was not specified in nampar0 so give it a large default value
-  nspecresmin = nproc
+IF( NSPECRESMIN == 0 )THEN
+  ! NSPECRESMIN was not specified in NAMPAR0 so give it a large default value
+  NSPECRESMIN = NPROC
 ENDIF
 
-if(nprtrw > 0) then
-! nprtrw must have been set via the namelist read, check it is consistent
-! i.e. nproc equals nprtrw * nprtrv
-  if (nproc > 0.and.nprtrw*nprtrv /= nproc) call abor1(&
-   & 'sumpini: inconsistency between nprtrw, nprtrv, and nproc')  
-  if (nprtrw > nspecresmin ) call abor1(&
-   & 'sumpini: nprtrw > nspecresmin')
-else
-  if(LOPT_SCALAR) then
-!   set default values of nprtrw and nprtrv for scalar systems
-    do iprtrv=4,nproc
-      nprtrv=iprtrv
-      nprtrw=nproc/nprtrv
-      if( nprtrv*nprtrw /= nproc ) cycle
-      if( nprtrv > nprtrw ) exit
-      if( nprtrw > nspecresmin ) cycle
-      if( nprtrw <= nspecresmin/(2*OML_MAX_THREADS()) ) exit
-    enddo
-!   go for approx square partitioning as backup
-    if( nprtrv*nprtrw /= nproc .or. nprtrw > nspecresmin .or. nprtrv > nprtrw )then
-      isqr=int(sqrt(real(nproc,JPRB)))
-      do ja=isqr,nproc
-        ib=nproc/ja
-        if (ja*ib == nproc) then
-          nprtrw=max(ja,ib)
-          nprtrv=min(ja,ib)
-          if (nprtrw > nspecresmin ) call abor1(&
-           & 'sumpini: nprtrw (approx square value) > nspecresmin')
-          exit
-        endif
-      enddo
-    endif
-  else
-!   set default values of nprtrw and nprtrv for vector systems
-    nprtrw=nproc
-    nprtrv=1
-    do iprtrv=1,nproc
-      nprtrv=iprtrv
-      nprtrw=nproc/nprtrv
-      if( nprtrv*nprtrw /= nproc .or. nprtrw > nspecresmin )then
-        cycle
-      else
-        exit
-      endif
-    enddo
-  endif
-endif
+IF(NPRTRW > 0) THEN
 
-nprtrns=nprtrw
-nprtrn =nprtrv
+  ! NPRTRW must have been set via the namelist read, check it is consistent
+  ! i.e. NPROC equals NPRTRW * NPRTRV
+  IF (NPROC > 0 .AND. NPRTRW*NPRTRV /= NPROC) &
+   & CALL ABOR1(' SUMPINI: inconsistency between NPRTRW, NPRTRV, and NPROC')  
+  IF (NPRTRW > NSPECRESMIN ) CALL ABOR1(' SUMPINI: NPRTRW > NSPECRESMIN')
+
+ELSE
+
+  IF(LOPT_SCALAR) THEN
+    ! set default values of NPRTRW and NPRTRV for scalar systems
+    DO JPRTRV=4,NPROC
+      NPRTRV=JPRTRV
+      NPRTRW=NPROC/NPRTRV
+      IF( NPRTRV*NPRTRW /= NPROC ) CYCLE
+      IF( NPRTRV > NPRTRW ) EXIT
+      IF( NPRTRW > NSPECRESMIN ) CYCLE
+      IF( NPRTRW <= NSPECRESMIN/(2*OML_MAX_THREADS()) ) EXIT
+    ENDDO
+    ! go for approx square partitioning as backup
+    IF( NPRTRV*NPRTRW /= NPROC .OR. NPRTRW > NSPECRESMIN .OR. NPRTRV > NPRTRW ) THEN
+      ISQR=INT(SQRT(REAL(NPROC,JPRB)))
+      DO JA=ISQR,NPROC
+        IB=NPROC/JA
+        IF (JA*IB == NPROC) THEN
+          NPRTRW=MAX(JA,IB)
+          NPRTRV=MIN(JA,IB)
+          IF (NPRTRW > NSPECRESMIN ) CALL ABOR1(' SUMPINI: NPRTRW (approx square value) > NSPECRESMIN')
+          EXIT
+        ENDIF
+      ENDDO
+    ENDIF
+  ELSE
+    ! set default values of NPRTRW and NPRTRV for vector systems
+    NPRTRW=NPROC
+    NPRTRV=1
+    DO JPRTRV=1,NPROC
+      NPRTRV=JPRTRV
+      NPRTRW=NPROC/NPRTRV
+      IF( NPRTRV*NPRTRW /= NPROC .OR. NPRTRW > NSPECRESMIN ) THEN
+        CYCLE
+      ELSE
+        EXIT
+      ENDIF
+    ENDDO
+  ENDIF
+
+ENDIF
+
+NPRTRNS=NPRTRW
+NPRTRN=NPRTRV
 
 ! Create communicators for MPI groups
 IF (.NOT.LMPOFF) THEN
-  CALL MPL_GROUPS_CREATE(nprtrw, nprtrv)
+  CALL MPL_GROUPS_CREATE(NPRTRW,NPRTRV)
 ENDIF
 
-!    Allocate arrays used in initial phase of distributed memory control
+!     4.5: Define processor topology and environment:
+!          NPRCIDS, MYPROC, MYSETA, MYSETB, MYSETW, MYSETV, MYSETM, MYSETN.
 
+! compute MYPROC and NPRCIDS:
 ALLOCATE(NPRCIDS(NPROC))
+IF ( .NOT.LMPOFF ) THEN
+  MYPROC=MPL_MYRANK()
+  IF (MYPROC > NPROC) CALL ABOR1(' SUMPINI: inconsistency between MYPROC and NPROC')
+ELSE
+  MYPROC=1
+ENDIF
+DO JJ=1,NPROC
+  NPRCIDS(JJ)=JJ
+ENDDO
 
-!    Sets up distributed memory environment if required
+! compute MYSETA and MYSETB (must be consistent with the content of PE2SET case LEQ_REGIONS=F):
+MYSETB=MOD(MYPROC-1,NPRGPEW)+1
+MYSETA=(MYPROC-1)/NPRGPEW+1
 
-! Define processor topology and environment (formerly in SU0DMINIT):
-! compute NPRCIDS, and MYSETA, MYSETB, MYSETW, MYSETV, MYSETM, MYSETN.
-if ( .not.lmpoff ) then
-  myproc=mpl_myrank()
-  if (myproc > nproc) then
-    call abor1(' SUMPINI: inconsistency between MYPROC and NPROC')
-  endif
-else
-  myproc=1
-endif
-do jj=1,nproc
-  nprcids(jj)=jj
-enddo
-call pe2set(myproc,myseta,mysetb,mysetw,mysetv)
-mysetm=mysetw
-mysetn=mysetv
+! compute MYSETW and MYSETV (must be consistent with the content of PE2SET):
+IF (LMPOFF) THEN
+  MYSETW=(MYPROC-1)/NPRTRV+1
+  MYSETV=MOD(MYPROC-1,NPRTRV)+1
+ELSE
+  CALL MPL_CART_COORDS(MYPROC,MYSETW,MYSETV)
+  ! Just checking for now...
+  IPRTRV=MOD(MYPROC-1,NPRTRV)+1
+  IPRTRW=(MYPROC-1)/NPRTRV+1
+  IF (IPRTRV/=MYSETV .OR. IPRTRW/=MYSETW) THEN
+    CALL ABOR1('SUMPINI: case LMPOFF=F: inconsistency when computing MYSETW and MYSETV')
+  ENDIF
+ENDIF
 
-if (.not.lmpoff) then
-  llinfo=.FALSE.
-  if (myproc == 1) llinfo = .TRUE.
-  call MPL_BUFFER_METHOD(kmp_type=mp_type,kmbx_size=mbx_size,KPROCIDS=NPRCIDS,LDINFO=llinfo)
-endif
+! compute MYSETM and MYSETN:
+MYSETM=MYSETW
+MYSETN=MYSETV
 
-call gstats_setup(nproc,myproc,nprcids,&
- & lstats,lstatscpu,lsyncstats,ldetailed_stats,lbarrier_stats,lbarrier_stats2,&
- & llstats_omp,llstats_comms,lstats_mem,nstats_mem,lstats_alloc,&
- & lltrace_stats,ntrace_stats,nprnt_stats,lxml_stats)  
-call gstats_psut
-call gstats_label_ifs
+!     4.6: Compute LOUTPUT:
 
-call setup_distvec(nproc,myproc,mintet,mrealt,&
- & mt_distributed_vector,idv_chunk_size,nprcids)  
+IF (NOUTPUT <= 0) THEN
+  LOUTPUT=.FALSE.
+ELSEIF (NOUTPUT == 1) THEN
+  IF (MYSETA == 1.AND.MYSETB == 1) THEN
+    LOUTPUT=.TRUE.
+  ELSE
+    LOUTPUT=.FALSE.
+  ENDIF
+ELSE
+  LOUTPUT=.TRUE.
+ENDIF
+
+!     4.7: Additional actions:
+
+IF (.NOT.LMPOFF) THEN
+  LLINFO=.FALSE.
+  IF (MYPROC == 1) LLINFO=.TRUE.
+  CALL MPL_BUFFER_METHOD(KMP_TYPE=MP_TYPE,KMBX_SIZE=MBX_SIZE,KPROCIDS=NPRCIDS,LDINFO=LLINFO)
+ENDIF
+
+! finalise "STATS" variables.
+CALL GSTATS_SETUP(NPROC,MYPROC,NPRCIDS,&
+ & LSTATS,LSTATSCPU,LSYNCSTATS,LDETAILED_STATS,LBARRIER_STATS,LBARRIER_STATS2,&
+ & LLSTATS_OMP,LLSTATS_COMMS,LSTATS_MEM,NSTATS_MEM,LSTATS_ALLOC,&
+ & LLTRACE_STATS,NTRACE_STATS,NPRNT_STATS,LXML_STATS)  
+CALL GSTATS_PSUT
+CALL GSTATS_LABEL_IFS
+
+CALL SETUP_DISTVEC(NPROC,MYPROC,MINTET,MREALT,&
+ & MT_DISTRIBUTED_VECTOR,IDV_CHUNK_SIZE,NPRCIDS)  
 
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUMPINI',1,ZHOOK_HANDLE)
-end subroutine sumpini
+END SUBROUTINE SUMPINI

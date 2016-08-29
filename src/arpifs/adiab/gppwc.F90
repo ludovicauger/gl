@@ -44,11 +44,12 @@ SUBROUTINE GPPWC(KPROMA,KSTART,KPROF,KFLEV,PWCH,PQ,PRXP)
 !     --------------
 !        Original : 92-06-08
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        A.Geer        09-Oct-2015 remove dependency on YRDIMF%NPPM to call from OOPS obsop
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIMF  , ONLY : NPPM
+USE YOMDIMF  , ONLY : YRDIMF
 USE YOMCST   , ONLY : RG
 
 !     ------------------------------------------------------------------
@@ -61,17 +62,18 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWCH(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRXP(KPROMA,0:KFLEV,NPPM) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRXP(KPROMA,0:KFLEV) 
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: JL, JLEV
+INTEGER(KIND=JPIM) :: JL, JLEV, IPPM
 
 REAL(KIND=JPRB) :: ZDELP, ZRGI
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('GPPWC',0,ZHOOK_HANDLE)
+
 !     ------------------------------------------------------------------
 
 !*       1.    COMPUTES HALF LEVEL PWC
@@ -83,7 +85,7 @@ DO JL=KSTART,KPROF
 ENDDO
 DO JLEV=1,KFLEV
   DO JL=KSTART,KPROF
-    ZDELP=PRXP(JL,JLEV,1)-PRXP(JL,JLEV-1,1)
+    ZDELP=PRXP(JL,JLEV)-PRXP(JL,JLEV-1)
     PWCH(JL,JLEV)=PWCH(JL,JLEV-1)+PQ(JL,JLEV)*ZDELP*ZRGI
   ENDDO
 ENDDO

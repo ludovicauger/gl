@@ -1,4 +1,4 @@
-SUBROUTINE fcserf_ad(PX,PX_HAT,PERF_HAT)
+SUBROUTINE FCSERF_AD(PX,PX_HAT,PERF_HAT)
 
 !**** *fcserf_ad* - Operator routine for gps radio occultation observations.
 
@@ -94,4 +94,4 @@ IF (LHOOK) CALL DR_HOOK('FCSERF_AD',1,ZHOOK_HANDLE)
 
       
       
-END SUBROUTINE fcserf_ad
+END SUBROUTINE FCSERF_AD

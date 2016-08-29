@@ -1,4 +1,4 @@
-SUBROUTINE SUVAZX (struct)
+SUBROUTINE SUVAZX(YDGEOMETRY,YDFIELDS,YDMTRAJ,YD_CVA_STRUCT,YDVARBC,YD_JB_STRUCT)
 
 !**** *SUVAZX*  - Initialize the control variable
 
@@ -8,22 +8,22 @@ SUBROUTINE SUVAZX (struct)
 
 !**   Interface.
 !     ----------
-!        *CALL* *SUVAZX (struct)
+!        *CALL* *SUVAZX (YD_CVA_struct)
 
 !**   Arguments
 !     ---------
-!         struct  -- pointer to a struct of type CVA_STRUCT_TYPE
+!         YD_CVA_struct  -- pointer to a struct of type CVA_STRUCT_TYPE
 
 !     Method.
 !     -------
 !        We need to set up :
 !       * all the model fields to define the trajectory, 
-!       * and struct%YVAZX as initial control variable for the minimizer.
+!       * and YD_CVA_struct%YVAZX as initial control variable for the minimizer.
 
-!        We can reconstruct the model fields from a struct%YVAZX file, or the
+!        We can reconstruct the model fields from a YD_CVA_struct%YVAZX file, or the
 !        other way around, or read both.
 
-!        There is no longer a simple correspondence between struct%YVAZX (which may 
+!        There is no longer a simple correspondence between YD_CVA_struct%YVAZX (which may 
 !        contain more than model fields) and the model fields (which may
 !        require surface fields, clouds, etc, that are not in the control
 !        variable).
@@ -42,28 +42,43 @@ SUBROUTINE SUVAZX (struct)
 !      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !      Y.Tremolet    18-Mar-2004 Model error
-!      G. Radnoti    08-Dec-2006 Model error, 4d-state-vector==> struct%YVAZX%MODERR=0
+!      G. Radnoti    08-Dec-2006 Model error, 4d-state-vector==> YD_CVA_struct%YVAZX%MODERR=0
 !      M. Fisher     15-Feb-2-013 put global arrays in a structure
+!      LF. Meunier   01-Sep-2014 Switch for an incremental VarBC solution (lincr)
+!      A. Geer       27 Jul 2015 More OOPS cleaning: VARBC by argument
+
 !     ------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIMF  , ONLY : NFD2D
-USE YOMSP    , ONLY : SPA3, SPA2, SPA1
-USE YOMCT0   , ONLY : NCONF, LSIMOB, LELAM, LECMWF
-USE YOMVAR   , ONLY : NUPTRA, LTOVSCV, LMODERR, LTSCV
-USE YOMCVA   , ONLY : CVA_DATA, CVA_STRUCT_TYPE
-USE YOMJG    , ONLY : JB_STRUCT
-USE YOMLUN   , ONLY : NULOUT
-USE YOMMP    , ONLY : NPSP
-USE YOMIOMI  , ONLY : LREADSP
-USE YOMSATS  , ONLY : TOVSCVX
-USE YOMTS    , ONLY : TSCVX
+USE GEOMETRY_MOD , ONLY : GEOMETRY
+USE FIELDS_MOD , ONLY : FIELDS
+USE MTRAJ_MOD  , ONLY : MTRAJ
+USE VARBC_CLASS,ONLY: CLASS_VARBC
+USE PARKIND1    , ONLY : JPIM, JPRB
+USE YOMHOOK     , ONLY : LHOOK, DR_HOOK
+USE YOMDIMF     , ONLY : YRDIMF
+USE YOMSP       , ONLY : SPA3
+USE YOMCT0      , ONLY : NCONF, LSIMOB, LELAM, LECMWF
+USE YOMVAR      , ONLY : NUPTRA, LTOVSCV, LMODERR, LTSCV
+USE YOMCVA      , ONLY : CVA_DATA, CVA_STRUCT_TYPE
+USE YOMJG       , ONLY : TYPE_JB_STRUCT
+USE YOMLUN      , ONLY : NULOUT
+USE YOMIOMI     , ONLY : LREADSP
+USE YOMSATS     , ONLY : TOVSCVX
+USE YOMTS       , ONLY : TSCVX
+USE YOMSPJB     , ONLY : BACKGROUND
+USE YOMTRAJ     , ONLY : TRAJEC
+
 USE CONTROL_VECTORS
+USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 
 IMPLICIT NONE
 
-TYPE(CVA_STRUCT_TYPE), POINTER :: struct
+TYPE(GEOMETRY),                 INTENT(INOUT) :: YDGEOMETRY
+TYPE(FIELDS),                   INTENT(INOUT) :: YDFIELDS
+TYPE(MTRAJ),                    INTENT(INOUT) :: YDMTRAJ
+TYPE(CVA_STRUCT_TYPE), POINTER, INTENT(INOUT) :: YD_CVA_STRUCT
+TYPE(CLASS_VARBC),              INTENT(INOUT) :: YDVARBC
+TYPE(TYPE_JB_STRUCT),           INTENT(INOUT) :: YD_JB_STRUCT
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -79,47 +94,53 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !              -------------------
 
 IF (LHOOK) CALL DR_HOOK('SUVAZX',0,ZHOOK_HANDLE)
+ASSOCIATE(YDGFL5=>YDMTRAJ%YRGFL5,YDGMV5=>YDMTRAJ%YRGMV5, YDGFL=>YDFIELDS%YRGFL,YDGMV=>YDFIELDS%YRGMV, &
+ & YDSURF=>YDFIELDS%YRSURF, YDDIM=>YDGEOMETRY%YRDIM, &
+ & YDDIMV=>YDGEOMETRY%YRDIMV, YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+
+ASSOCIATE(NFD2D=>YRDIMF%NFD2D, &
+ & NPSP=>YDMP%NPSP)
 
 ! Spectral arrays are preset to zero.
 IF(NPSP == 1) THEN       ! I have surface pressure on my processor
-  SPA2(:,1:NFD2D)=0.0_JPRB
+  SPA3%SP2D(:,1:NFD2D)=0.0_JPRB
 ELSE
-  SPA2(:,:)=-99999._JPRB
+  SPA3%SP2D(:,:)=-99999._JPRB
 ENDIF
-SPA3(:,:,:)=0.0_JPRB
-IF (LELAM) SPA1(:,:)=0.0_JPRB
+SPA3%SP3D(:,:,:)=0.0_JPRB
+IF (LELAM) SPA3%SP1D(:,:)=0.0_JPRB
 IF (LTOVSCV) TOVSCVX(:,:)=0.0_JPRB
 IF (LTSCV) TSCVX(:)=0.0_JPRB
 
 !*             Allocate global control vectors
 !              -------------------------------
 
-  CALL ALLOCATE_CTLVEC(struct%YVAZX)
-  WRITE(NULOUT,'(1X,''ARRAY '',A10,'' ALLOCATED '',8I8)') 'YVAZX      ',struct%YVAZX%nsizel
+  CALL ALLOCATE_CTLVEC(YD_CVA_STRUCT%YVAZX)
+  WRITE(NULOUT,'(1X,''ARRAY '',A10,'' ALLOCATED '',8I8)') 'YVAZX      ',YD_CVA_STRUCT%YVAZX%NSIZEL
 
-  CALL ALLOCATE_CTLVEC(struct%YVAZG)
-  WRITE(NULOUT,'(1X,''ARRAY '',A10,'' ALLOCATED '',8I8)') 'YVAZG      ',struct%YVAZG%nsizel
+  CALL ALLOCATE_CTLVEC(YD_CVA_STRUCT%YVAZG)
+  WRITE(NULOUT,'(1X,''ARRAY '',A10,'' ALLOCATED '',8I8)') 'YVAZG      ',YD_CVA_STRUCT%YVAZG%NSIZEL
 
-  CALL ALLOCATE_CTLVEC(struct%YVAZ0)
-  WRITE(NULOUT,'(1X,''ARRAY '',A10,'' ALLOCATED '',8I8)') 'YVAZ0      ',struct%YVAZ0%nsizel
+  CALL ALLOCATE_CTLVEC(YD_CVA_STRUCT%YVAZ0)
+  WRITE(NULOUT,'(1X,''ARRAY '',A10,'' ALLOCATED '',8I8)') 'YVAZ0      ',YD_CVA_STRUCT%YVAZ0%NSIZEL
 
-! The control variable is preset to zero. (constant VARBC keeps struct%YVAZX%PARAMS)
-struct%YVAZX=0.0_JPRB
+! The control variable is preset to zero. (constant VARBC keeps YD_CVA_struct%YVAZX%PARAMS)
+YD_CVA_STRUCT%YVAZX=0.0_JPRB
 
 !      ----------------------------------------------------------------
 IF (.NOT.LECMWF .OR. (NCONF /= 131) ) THEN
 ! The non-analysed fields are read as in suinif, from ICMGGVAxxIMIN/IMIUA files.
 ! They usually contain the background, but they could be an analysis.
   WRITE(NULOUT,*) 'MODEL FIELDS ARE INITIALIZED BY SUVAZX'
-  CALL SUINIF(1)
+  CALL SUINIF(YDGEOMETRY,YDGFL,YDGFL5,YDSURF,1,SPA3)
 ENDIF
 
 !*       2.    Setup of non-minimization jobs.
 
 IF (NCONF /= 131) THEN
 
-  WRITE(NULOUT,*) 'SUVAZX: call CHAVAR to fill struct%YVAZX using spa3'
-  CALL CHAVAR (struct%YVAZX)
+  WRITE(NULOUT,*) 'SUVAZX: call CHAVAR to fill YD_CVA_struct%YVAZX using spa3'
+  CALL CHAVAR(YDGEOMETRY,YDGFL,YDGMV,YDGMV5,YD_CVA_STRUCT%YVAZX,BACKGROUND,TRAJEC(0),YDVARBC,YD_JB_STRUCT)
 
 !      ----------------------------------------------------------------
 
@@ -129,27 +150,34 @@ ELSE
 !*       4.    Setup of warm minimization jobs.
 
   IF (NUPTRA>0) THEN
-    WRITE(NULOUT,*) 'SUVAZX: set up struct%YVAZX from binary files'
-    CALL GETMINI(struct%YVAZX)
+    WRITE(NULOUT,*) 'SUVAZX: set up YD_CVA_struct%YVAZX from binary files'
+    CALL GETMINI(YDGEOMETRY,YD_CVA_STRUCT%YVAZX,YD_JB_STRUCT)
     IF (.NOT.LREADSP) THEN
-      WRITE(NULOUT,*)'SUVAZX: set up spa3 from struct%YVAZX using CHAVARIN'
-      CALL CHAVARIN(struct%YVAZX)
+      WRITE(NULOUT,*)'SUVAZX: set up spa3 from YD_CVA_struct%YVAZX using CHAVARIN'
+      CALL CHAVARIN(YDGEOMETRY,YDMTRAJ,YDGFL,YDGMV,YD_CVA_STRUCT%YVAZX,BACKGROUND,TRAJEC(0),YDVARBC,YD_JB_STRUCT)
     ENDIF
   ENDIF
 
-! Parameter increments initially set to zero unless constant VARBC is used
-
   IF (CVA_DATA%NVAPARAM>0) THEN
     CALL GSTATS(1936,0)
-    struct%YVAZX%PARAMS(:) = 0.0_JPRB
-    WRITE(NULOUT,*) 'SUVAZX: Parameter section of cv set to zero'
+    YD_CVA_STRUCT%YVAZX%PARAMS(:) = 0.0_JPRB
+    ! If lincr=.T., parameter increments are initialized using the output of the 
+    ! previous trajectory:
+    ! (In theory, it should be enough to use the value provided by getmini but
+    !  there are differences compared to (aparam5 - aparam0) because
+    !  parameters in the VarBC file are stored with 4 sig. digits)
+    IF (NUPTRA>0) THEN
+      CALL YDVARBC%PARAM_INIT(YD_CVA_STRUCT%YVAZX%PARAMS)
+    ENDIF
     CALL GSTATS(1936,1)
   ENDIF
 
-  struct%YVAZ0=struct%YVAZX
-  IF (JB_STRUCT%CONFIG%LCTLFG) struct%YVAZX=0.0_JPRB 
-  IF (LMODERR) struct%YVAZX%MODERR(:)=0.0_JPRB 
+  YD_CVA_STRUCT%YVAZ0=YD_CVA_STRUCT%YVAZX
+  IF (YD_JB_STRUCT%CONFIG%LCTLFG) YD_CVA_STRUCT%YVAZX=0.0_JPRB 
+  IF (LMODERR) YD_CVA_STRUCT%YVAZX%MODERR(:)=0.0_JPRB 
 ENDIF
 
+END ASSOCIATE
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUVAZX',1,ZHOOK_HANDLE)
 END SUBROUTINE SUVAZX

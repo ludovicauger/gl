@@ -64,12 +64,11 @@ SAVE
 !             TRUE if tendency coupling of surf. pres. at every step
 !             FALSE if tend. coupl., except at every NEFRCL time steps
 !             when just t1 coupling
-! RTENC   : multiplier of EALFA in the tendency coupling scheme
-!           for stability reasons (RTENC<=1. close to 1)
 
 LOGICAL :: LTENC
 LOGICAL :: LALLTC
-REAL(KIND=JPRB) :: RTENC
+LOGICAL :: LRFIRST   ! Force reading of first coupling file (usually, it is the
+                     ! same as the initial conditions file)
 
 !      2.2   Lateral forcing
 
@@ -113,6 +112,7 @@ REAL(KIND=JPRB) :: RTENC
 !             * if NLSGTS(0)<0 action for JSTEP=(NLSGTS(.)/DELTAT)*NFRLSG
 !   LRDLSG  : switch for using boundary data perturbation in conf 1
 !             for sensitivity forecast run.
+!   JPALFNM : Dimension for reading alpha function parameters
 
 INTEGER(KIND=JPIM) :: NBICOU
 INTEGER(KIND=JPIM) :: NBICOT
@@ -132,32 +132,20 @@ INTEGER(KIND=JPIM) :: N1LSG
 INTEGER(KIND=JPIM) :: NFRLSG
 INTEGER(KIND=JPIM) :: NLSGTS(0:JPLSGT)
 LOGICAL :: LRDLSG
+INTEGER(KIND=JPIM), PARAMETER :: JPALFNM=10
 
 !      2.3   Spectral nudging
 
 !   LESPCPL  : control of spectral nudging
-!   NEFRSPCPL: frequency of spectral nudging
-!   NEK0,NEK1: lower and upper limits for total wavenumber for spectral nudging
-!   NEN1,NEN2: lower and upper model levels for spectral nudging
-!   SPNUDVOR : spectral nudging coeficient for vorticity
-!   SPNUDDIV : spectral nudging coeficient for divergence
-!   SPNUDT   : spectral nudging coeficient for temperature
-!   SPNUDQ   : spectral nudging coeficient for specific humidity
-!   SPNUDSP  : spectral nudging coeficient for surface pressure
 
 LOGICAL :: LESPCPL
 LOGICAL :: LSPTENC
-INTEGER(KIND=JPIM) :: NEFRSPCPL
-INTEGER(KIND=JPIM) :: NEK0
-INTEGER(KIND=JPIM) :: NEK1
-INTEGER(KIND=JPIM) :: NEN1
-INTEGER(KIND=JPIM) :: NEN2
-REAL(KIND=JPRB) :: SPNUDVOR
-REAL(KIND=JPRB) :: SPNUDDIV
-REAL(KIND=JPRB) :: SPNUDT
-REAL(KIND=JPRB) :: SPNUDQ
-REAL(KIND=JPRB) :: SPNUDSP
-REAL(KIND=JPRB) :: RNUTENC
+
+!      2.4   Upper nesting boundary conditions
+
+!   LUNBC    : controls upper nesting boundary conditions
+
+LOGICAL :: LUNBC
 
 !=============================================================================
 
@@ -194,7 +182,7 @@ IF (LHOOK) CALL DR_HOOK('ELBC0A_MOD:SUELBC0A',0,ZHOOK_HANDLE)
 ! * Tendency coupling
 LTENC=.FALSE.
 LALLTC=.FALSE.
-RTENC=1.0_JPRB
+LRFIRST=.TRUE.
 
 ! * Lateral forcing
 IF (LELAM) THEN
@@ -251,18 +239,10 @@ ENDIF
 
 ! * Spectral nudging
 LESPCPL=.FALSE.
-NEFRSPCPL=1
-NEK0=0
-NEK1=0
-NEN1=0
-NEN2=0
-SPNUDVOR=0._JPRB
-SPNUDDIV=0._JPRB
-SPNUDT=0._JPRB
-SPNUDQ=0._JPRB
-SPNUDSP=0._JPRB
 LSPTENC=.FALSE.
-RNUTENC=0.0_JPRB
+
+! * Upper nesting boundary conditions
+LUNBC=.FALSE.
 
 
 !--------------------------------------------------------------------------
@@ -304,8 +284,8 @@ ENDIF
 
 IF (LELAM) THEN
   WRITE(NULOUT,*) ' --- PRINTINGS IN SUELBC0A --- '
-  WRITE(NULOUT,*) ' LTENC = ',LTENC,' LALLTC = ',LALLTC,' RTENC = ',RTENC
-  WRITE(NULOUT,*) ' LSPTENC = ',LSPTENC,' RNUTENC = ',RNUTENC
+  WRITE(NULOUT,*) ' LTENC = ',LTENC,' LALLTC = ',LALLTC
+  WRITE(NULOUT,*) ' LSPTENC = ',LSPTENC
   WRITE(NULOUT,*) ' NBICOU = ',NBICOU,' NBICOT = ',NBICOT,' NBICOP = ',NBICOP
   WRITE(NULOUT,*) ' NBICPD = ',NBICPD,' NBICVD = ',NBICVD,&
    & ' NBICNHX = ',NBICNHX,' LQCPL = ',LQCPL,' LCCPL = ',LCCPL
@@ -315,12 +295,7 @@ IF (LELAM) THEN
   WRITE(NULOUT,*) ' NLSGTS =  ',NLSGTS(0),(NLSGTS(J),J=1,ABS(NLSGTS(0)))
   WRITE(NULOUT,FMT='('' LRDLSG = '',L2)') LRDLSG
   WRITE(NULOUT,*) 'LESPCPL = ',LESPCPL
-  WRITE(NULOUT,*) ' NEK0 = ',NEK0,' NEK1 = ',NEK1,&
-   &' NEFRSPCPL = ',NEFRSPCPL,' NEN1 = ',NEN1,' NEN2 = ',NEN2
-  WRITE(NULOUT, FMT='(&
-   &'' SPNUDVOR = '',E11.4,'' SPNUDDIV = '',E11.4,'' SPNUDT = '',E11.4,&
-   &'' SPNUDQ = '',E11.4,'' SPNUDSP = '',E11.4&
-   &)') SPNUDVOR,SPNUDDIV,SPNUDT,SPNUDQ,SPNUDSP
+  WRITE(NULOUT,*) 'LUNBC = ',LUNBC
   WRITE(NULOUT,*) ' '
 ENDIF
 

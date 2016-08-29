@@ -26,12 +26,18 @@ SUBROUTINE GETBCCOEF(pbcf,knpred,kseries,ksatid,ksubtype,kchan,kchoff)
 !     AUTHOR.
 !     -------
 !     Dick Dee 2003-11-27
+
+!     Modifications:
+!     --------------
+!      K. Yessad (July 2014): Move some variables.
 !--------------------------------------------------------------
 
 USE PARKIND1, ONLY : jpim, jprb 
 USE YOMLUN  , ONLY : nulerr
-USE YOMCT0  , ONLY : NPRINTLEV
+USE YOMMP0  , ONLY : NPRINTLEV
 USE COMBCOR , ONLY : nx, bccoef, jpsetupb
+
+!--------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -40,6 +46,8 @@ INTEGER(KIND=JPIM), INTENT(IN)  :: knpred
 REAL(KIND=JPRB),    INTENT(OUT) :: pbcf(0:knpred)
 
 INTEGER(KIND=JPIM) :: ip, jp, jmx
+
+!--------------------------------------------------------------
 
 jmx = NX(kseries,ksatid,ksubtype)
 

@@ -4,11 +4,11 @@
 !!!!/* Since T3D is an IEEE-machine */
 #endif
 #endif
-      SUBROUTINE oldCMA_WRITE(kunit, pbuf, kbufsize, kwhat, kret)
+      SUBROUTINE OLDCMA_WRITE(KUNIT, PBUF, KBUFSIZE, KWHAT, KRET)
       USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
-      implicit none
+      IMPLICIT NONE
 
 !
 !***  SUBROUTINE oldCMA_WRITE(kunit, pbuf, kbufsize, kwhat, kret)
@@ -35,29 +35,29 @@
 !     Coded in Fortran-90
 !
 !*** Input variables
-      INTEGER(KIND=JPIM), intent(in) :: kunit ! PBIO file pointer
-      INTEGER(KIND=JPIM), intent(in) :: kwhat ! Type of write:
+      INTEGER(KIND=JPIM), INTENT(IN) :: KUNIT ! PBIO file pointer
+      INTEGER(KIND=JPIM), INTENT(IN) :: KWHAT ! Type of write:
                                    ! 0 = Write/update DDRs at the beginning
                                    !-1 = Write all the reports in pbuf
-      INTEGER(KIND=JPIM), intent(in) :: kbufsize ! Length of the output pbuf-array
-      REAL(KIND=JPRB), intent(in) :: pbuf(kbufsize)  ! Output array
+      INTEGER(KIND=JPIM), INTENT(IN) :: KBUFSIZE ! Length of the output pbuf-array
+      REAL(KIND=JPRB), INTENT(IN) :: PBUF(KBUFSIZE)  ! Output array
 !***  Output variables
-      INTEGER(KIND=JPIM), intent(out):: kret  ! Return code:
+      INTEGER(KIND=JPIM), INTENT(OUT):: KRET  ! Return code:
                                    !   >= 0 , # of dp-words written
                                    ! -1 = Error in writing data
                                    ! -3 = Real size not equal to 8 (bytes)
 !-----------------------------------------------------------------------
 ! === END OF INTERFACE BLOCK ===
 
-      INTEGER(KIND=JPIM) :: ibufsize, ibufwritten, iret_pbio
-      INTEGER(KIND=JPIM) :: nobytes
-      REAL(KIND=JPRB) :: zitem
+      INTEGER(KIND=JPIM) :: IBUFSIZE, IBUFWRITTEN, IRET_PBIO
+      INTEGER(KIND=JPIM) :: NOBYTES
+      REAL(KIND=JPRB) :: ZITEM
 #ifdef CRAY
 #ifndef CMA_STACK_SIZE
 #define CMA_STACK_SIZE 32 * 512
 #endif
-      INTEGER(KIND=JPIM), PARAMETER :: jp_bufsize = CMA_STACK_SIZE
-      REAL(KIND=8) :: ztmp(jp_bufsize)
+      INTEGER(KIND=JPIM), PARAMETER :: JP_BUFSIZE = CMA_STACK_SIZE
+      REAL(KIND=8) :: ZTMP(JP_BUFSIZE)
 #endif
 
 !-----------------------------------------------------------------------
@@ -68,7 +68,7 @@
 
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('OLDCMA_WRITE',0,ZHOOK_HANDLE)
-      if (kwhat ==  0) call oldCMA_REWIND(kunit, iret_pbio)
+      IF (KWHAT ==  0) CALL OLDCMA_REWIND(KUNIT, IRET_PBIO)
 
 !-----------------------------------------------------------------------
 !
@@ -76,54 +76,54 @@
 !        ------------------------
 !
 
-      inquire(iolength=nobytes) zitem
-      if (nobytes /= 8) then
-         kret = -3
+      INQUIRE(IOLENGTH=NOBYTES) ZITEM
+      IF (NOBYTES /= 8) THEN
+         KRET = -3
          IF (LHOOK) CALL DR_HOOK('OLDCMA_WRITE',1,ZHOOK_HANDLE)
-         return
-      endif
+         RETURN
+      ENDIF
 
-      ibufwritten = 0
+      IBUFWRITTEN = 0
 
-      do while (ibufwritten < kbufsize)
+      DO WHILE (IBUFWRITTEN < KBUFSIZE)
 #ifdef CRAY
 !
 !     2.1 Exclusive for Cray PVP versions only:
 !         Data is written in max chunks of CMA_STACK_SIZE -words
 !         (a /lib/cpp definable parameter)
 !
-#define zbuf ztmp
-         ibufsize = min(jp_bufsize, kbufsize - ibufwritten)
+#define ZBUF ZTMP
+         IBUFSIZE = MIN(JP_BUFSIZE, KBUFSIZE - IBUFWRITTEN)
 #ifndef NO_IEEE
-         call CLEARFI()
-         call CRAY2IEG(8, ibufsize, ztmp, 0, pbuf(ibufwritten+1), 1)
-         call SETFI()
+         CALL CLEARFI()
+         CALL CRAY2IEG(8, IBUFSIZE, ZTMP, 0, PBUF(IBUFWRITTEN+1), 1)
+         CALL SETFI()
 #else
-         ztmp(1:ibufsize) = pbuf(ibufwritten+1:ibufwritten+ibufsize)
+         ZTMP(1:IBUFSIZE) = PBUF(IBUFWRITTEN+1:IBUFWRITTEN+IBUFSIZE)
 #endif
 #else
 !
 !     2.2 All other machines write data in a "one-shot"
 !
-#define zbuf pbuf
-         ibufsize = kbufsize
+#define ZBUF PBUF
+         IBUFSIZE = KBUFSIZE
 #endif
-         call PBWRITE(kunit, zbuf, nobytes * ibufsize, iret_pbio)
+         CALL PBWRITE(KUNIT, ZBUF, NOBYTES * IBUFSIZE, IRET_PBIO)
 
-         if ( iret_pbio <  0 .or.                                       &
-     &        iret_pbio /= nobytes * ibufsize ) then
-            kret = -1
+         IF ( IRET_PBIO <  0 .OR.                                       &
+     &        IRET_PBIO /= NOBYTES * IBUFSIZE ) THEN
+            KRET = -1
             IF (LHOOK) CALL DR_HOOK('OLDCMA_WRITE',1,ZHOOK_HANDLE)
-            return
-         endif
+            RETURN
+         ENDIF
 
-         ibufwritten = ibufwritten + ibufsize
-      enddo
+         IBUFWRITTEN = IBUFWRITTEN + IBUFSIZE
+      ENDDO
 
-      kret = ibufwritten
+      KRET = IBUFWRITTEN
 
       IF (LHOOK) CALL DR_HOOK('OLDCMA_WRITE',1,ZHOOK_HANDLE)
 
-#undef zbuf
+#undef ZBUF
 
-      END SUBROUTINE oldCMA_WRITE
+      END SUBROUTINE OLDCMA_WRITE

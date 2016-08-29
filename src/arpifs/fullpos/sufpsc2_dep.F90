@@ -1,4 +1,4 @@
-SUBROUTINE SUFPSC2_DEP
+SUBROUTINE SUFPSC2_DEP(YDDIM)
 
 !**** *SUFPSC2_DEP*  - FULL-POS HORIZONTAL SCANNING
 
@@ -53,18 +53,19 @@ SUBROUTINE SUFPSC2_DEP
 !      R. El Khatib : 17-Sep-2007 Proper default value for NFPROMA_DEP if the default is negative
 !      R. El Khatib 27-Sep-2013 Boyd periodization in Fullpos-2 (differentiation
 !      of interpolation grid and output grid)
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      K. Yessad (July 2014): Move some variables.
 !-----------------------------------------------------------------------------
 
+USE YOMDIM   , ONLY : TDIM
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMCT0   , ONLY : NPROC    ,NPRINTLEV
-USE YOMDIM   , ONLY : NPROMA
 USE YOMFPG   , ONLY : NFPRGPL_DEP,NFPRGPG_DEP  ,LFPOSBUF
-USE YOMFPSC2 , ONLY : NFPBLOCS_DEP,NFPROMA_DEP,NFPSTART_DEP,NFPEND_DEP, &
+USE YOMFPSC2 , ONLY : NFPBLOCS_DEP,NFPROMA_DEP,NFPSTART_DEP,NFPEND_DEP,&
  & NFPSORT_DEP,NFPBLOFF_DEP
-USE YOMMP0   , ONLY : MYPROC
+USE YOMMP0   , ONLY : NPRINTLEV, MYPROC   ,NPROC
 USE YOMTAG   , ONLY : MTAGPART
 USE YOMFPC   , ONLY : LTRACEFP
 USE MPL_MODULE, ONLY : MPL_BROADCAST
@@ -74,6 +75,7 @@ USE MPL_MODULE, ONLY : MPL_BROADCAST
 IMPLICIT NONE
 
 ! Rows lengths for each processor
+TYPE(TDIM) , INTENT(INOUT) :: YDDIM
 INTEGER(KIND=JPIM) :: ILENROWS(NPROC)
 ! Number of active/idle proc. for pp. work
 INTEGER(KIND=JPIM) :: IACTIVG(1), IIDLEG(1)
@@ -109,6 +111,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUFPSC2_DEP',0,ZHOOK_HANDLE)
+ASSOCIATE(NPROMA=>YDDIM%NPROMA)
 
 !     ------------------------------------------------------------------
 
@@ -284,5 +287,6 @@ ENDIF
 
 ! -------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUFPSC2_DEP',1,ZHOOK_HANDLE)
 END SUBROUTINE SUFPSC2_DEP

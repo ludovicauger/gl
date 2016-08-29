@@ -1,4 +1,4 @@
-SUBROUTINE SISEVEAD(KLEV,KLON,PV1,PV2,KNLON)
+SUBROUTINE SISEVEAD(YDDIMV,KLEV,KLON,PV1,PV2,KNLON)
 
 !**** *SISEVEAD* - SEcond VErtical derivative operator in Semi - Implicit
 
@@ -50,25 +50,26 @@ SUBROUTINE SISEVEAD(KLEV,KLON,PV1,PV2,KNLON)
 !        K. Yessad (Sep 2008): update comments + cleanings.
 !     ------------------------------------------------------------------
 
+USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIMV  , ONLY : NFLEVG
-USE YOMDYN   , ONLY : SILNPR, SIDELP
+USE YOMDYN   , ONLY : YRDYN
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNLON 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PV1(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PV2(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PV1(1+(YDDIMV%NFLEVG-1)*KLEV+(KNLON-1)*KLON) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PV2(1+(YDDIMV%NFLEVG-1)*KLEV+(KNLON-1)*KLON) 
 
 !     ------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZA (NFLEVG), ZC(NFLEVG)
-REAL(KIND=JPRB) :: ZPRF(NFLEVG)
+REAL(KIND=JPRB) :: ZA (YDDIMV%NFLEVG), ZC(YDDIMV%NFLEVG)
+REAL(KIND=JPRB) :: ZPRF(YDDIMV%NFLEVG)
 
 INTEGER(KIND=JPIM) :: IBOT1, IBOT2, ILEV1, ILEV2, ILEV3, ITOP1, ITOP2, JLEV, JLON
 
@@ -78,6 +79,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SISEVEAD',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG, &
+ & SIDELP=>YRDYN%SIDELP, SILNPR=>YRDYN%SILNPR)
 
 !     ------------------------------------------------------------------
 
@@ -130,5 +133,6 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SISEVEAD',1,ZHOOK_HANDLE)
 END SUBROUTINE SISEVEAD

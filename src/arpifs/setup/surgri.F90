@@ -1,4 +1,4 @@
-SUBROUTINE SURGRI(KULNAM,KULOUT,KDGL,KDGSA,KDGEN,KLOEN)
+SUBROUTINE SURGRI(YDGEOMETRY,KULNAM,KULOUT,KDGL,KDGSA,KDGEN,KLOEN)
 
 !**** *SURGRI*  - Routine to read or compute KLOEN from Namelist
 
@@ -50,17 +50,18 @@ SUBROUTINE SURGRI(KULNAM,KULOUT,KDGL,KDGSA,KDGEN,KLOEN)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARDIM   , ONLY : JPMXGL
-USE YOMDIM   , ONLY : NDGNH
 USE YOMRGRI  , ONLY : NRGRI
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT)    :: YDGEOMETRY
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGSA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGEN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULNAM 
@@ -82,6 +83,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SURGRI',0,ZHOOK_HANDLE)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(NDGNH=>YDDIM%NDGNH)
 !     ------------------------------------------------------------------
 
 !*         1. READ NAMELIST
@@ -122,5 +125,7 @@ ENDDO
 WRITE(KULOUT,FMT='('' NUMBER OF POINTS ON REDUCED GRID = '',I8)') ILOTOT
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SURGRI',1,ZHOOK_HANDLE)
 END SUBROUTINE SURGRI

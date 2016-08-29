@@ -342,7 +342,8 @@ PROGRAM BUFR_SCREEN
       Subset2=Subset1
 
       DO WHILE (((Subset2+1)<=Number_of_Subsets_Nominal) .AND. &
-&        FOVTAB(Subset2+1)/4==FOVTAB(Subset1)/4)
+ &        FOVTAB(Subset2+1)/4==FOVTAB(Subset1)/4 .AND. &
+ &        FOVTAB(Subset2+1)>FOVTAB(Subset2))
          Subset2=Subset2+1
       ENDDO
 
@@ -658,9 +659,11 @@ PROGRAM BUFR_SCREEN
                   I__Copied=0
                   DO I=Subsets_to_Process+1,Subsets_to_Process+Subsets_in_Queue
                      IF (I>Number_of_Subsets_Nominal) EXIT
+
                      Values((I-1)*KEL+1:I*KEL) = &
-&                       Values2((First_in_Queue+I-Subsets_to_Process-2)*KEL+1: &
+&                    Values2((First_in_Queue+I-Subsets_to_Process-2)*KEL+1: &
 &                               (First_in_Queue+I-Subsets_to_Process-1)*KEL)
+
                      I__Copied=I__Copied+1
                   ENDDO
                   First_in_Queue=First_in_Queue+I__Copied

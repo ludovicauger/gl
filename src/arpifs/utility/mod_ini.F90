@@ -92,7 +92,7 @@ ISHOUR=3600
 
 !*        2. Update the current date and time with forecast time
 
-IF(KUCONF == 2.OR. (KUCONF/100) == 1) THEN
+IF(KUCONF == 302 .OR. KUCONF == 2.OR. (KUCONF/100) == 1) THEN
   IYYYY=NCCAA(KUDATE)
   IMM=NMM(KUDATE)
   IDD=NDD(KUDATE)

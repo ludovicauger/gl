@@ -19,6 +19,8 @@ SAVE
 !       03-04-08  Philippe Piedelievre CNRM/GMGEC/EAC
 !-----------------------------------------------------------------------
 
+TYPE :: TCOM
+
 ! NVCOM     : number of parameters for the COM scheme.
 
 INTEGER(KIND=JPIM) :: NVCOM
@@ -40,6 +42,12 @@ LOGICAL :: LOMLDTH
 
 ! TRAFLX         : correction flux for transports.
 REAL(KIND=JPRB),ALLOCATABLE:: TRAFLX(:)
+
+END TYPE TCOM
+
+TYPE(TCOM), POINTER :: YRCOM => NULL()
+
+
 
 !     -----------------------------------------------------------------
 END MODULE YOMCOM

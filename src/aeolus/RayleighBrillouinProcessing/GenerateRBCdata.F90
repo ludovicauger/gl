@@ -24,6 +24,9 @@ program GenerateRBCdata
   ! 04-Sep-2009  D. Tan       added r8_ precision to some constants
   ! 07-Jul-2011  J. de Kloe   remove workarounds to read old L1B file versions
   ! 31-Jan-2013  M. Rennie    New look-up table dimensions
+  ! 16-Apr-2013  M. Rennie    New look-up table dimensions again
+  ! 24-Sep-2013  J. de Kloe   correct mistake in table dimensions
+  ! 27-Feb-2014  J. de Kloe   adapt to changes in DirectBinary module
   !
   !  #]
   !  #[ Modules used
@@ -70,13 +73,15 @@ program GenerateRBCdata
   character(len=maxlen_proc_stage)  :: proc_stage
   character(len=maxlen_proc_center) :: proc_center
   logical                           :: product_err
+
   ! used to fill the SPH
-  integer(IntAs)   :: Num_P  ! =  23
-  integer(IntAs)   :: Num_T  ! = 161
-  integer(IntAs)   :: Num_F  ! = 937
-  integer(IntAs)   :: Num_FP ! = 877
-  integer(IntAs)   :: Num_fd ! =  61
-  Integer(IntAs)   :: Num_RR ! = 101
+  ! specify the dimensions of the look-up table
+  integer(IntAs), parameter :: Num_P  =  23
+  integer(IntAs), parameter :: Num_T  = 161
+  integer(IntAs), parameter :: Num_F  = 937
+  integer(IntAs), parameter :: Num_FP = 877 ! used to be: 875
+  integer(IntAs), parameter :: Num_fd =  61 ! used to be:  63
+  Integer(IntAs), parameter :: Num_RR = 101 ! used to be: 121
   real(r8_)        :: P_min  ! in [Pa]
   real(r8_)        :: P_max  ! in [Pa]
   real(r8_)        :: T_min  ! in [K]
@@ -97,7 +102,6 @@ program GenerateRBCdata
   integer            :: error_flag, AllocStatus
   TYPE(RBC_DataType) :: RBC
   character(len=maxlen_DateTime_KVT) :: DateTimeString
-  logical            :: standalone_version
   ! needed for loading RBC tables in old format
   integer :: nfreq,nP,nT,nfr,nRR,nfd,iP,iT,ifr,iRR,ifd,ifreq,iunit
   real(r8_), dimension(:), allocatable:: freq,TA,TB, RR0,fd,Fint_R
@@ -130,10 +134,9 @@ program GenerateRBCdata
 
   !*** initialisations ***
   error_flag = no_error
-  standalone_version=.true.
 
 !  call InitWriteRBCfileModule(error_flag)
-  call InitWriteRBCfileModule(standalone_version,error_flag)
+  call InitWriteRBCfileModule(error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitWriteRBCfileModule()")
 
@@ -145,13 +148,6 @@ program GenerateRBCdata
   IF (AllocStatus .ne. 0) &
        call program_abort(error_allocate,"GenerateRBCdata")
 
-  ! specify the dimensions of the look-up table
-  Num_P  =  23
-  Num_T  = 161
-  Num_F  = 940
-  Num_FP = 876
-  Num_fd =  65
-  Num_RR = 121
   ! allocate and initialise the whole structure
   call Init_RBC_DS(RBC%RBC_DS, Num_P, Num_T, Num_F, Num_FP, Num_fd, Num_RR, &
                    error_flag)
@@ -202,7 +198,7 @@ program GenerateRBCdata
           filename_spec='GAUSS_SPECTRUM.dat'
        endif
        ! first read the size of this data
-       call read_TentiSpectrum(standalone_version,nP,nT,nfr,.true.,&
+       call read_TentiSpectrum(nP,nT,nfr,.true.,&
                                error_flag,filename=filename_spec)
        if (error_flag .ne. no_error) &
             call program_abort(error_flag,"read_TentiSpectrum")
@@ -230,7 +226,7 @@ program GenerateRBCdata
           call program_abort(error_flag,"GenerateRBC")
        END IF
        ! read the data into the allocated memory
-       call read_TentiSpectrum(standalone_version,nP,nT,nfr,.false., &
+       call read_TentiSpectrum(nP,nT,nfr,.false., &
             error_flag,&
             Pgrid=Pgrid,Tgrid=Tgrid,freqtmp=freqtmp,spec=spec, &
             filename=filename_spec)
@@ -272,9 +268,8 @@ program GenerateRBCdata
           ! could you please try again? Possibly the move of this program
           ! from RBC_FileHandling to RayleighBrillouinProcessing
           ! solved your problem?
-          call read_grid(standalone_version,&
-               nP,nT,nRR,nfd,nfreq,.true.,error_flag,&
-               filename=filename_grid)
+          call read_grid(nP,nT,nRR,nfd,nfreq,.true.,error_flag,&
+                         filename=filename_grid)
           if (error_flag .ne. no_error) &
                call program_abort(error_flag,"read_grid")
        END IF
@@ -325,7 +320,7 @@ program GenerateRBCdata
        IF (use_read_grid) THEN
           ! Poli : could not get this call to work properly 
           !        -- messes up memory.
-          call read_grid(standalone_version,&
+          call read_grid( &
                nP,nT,nRR,nfd,nfreq,.false., error_flag,&
                Pgrid=Pgrid,Tgrid=Tgrid,RR0=RR0,fd=fd,freq=freq,Fcalib=Fcalib, &
                Na_F=Na_F, Nb_F=Nb_F, Fint_R=Fint_R,filename=filename_grid)

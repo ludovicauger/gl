@@ -1,4 +1,4 @@
-subroutine onedvar_get_bias (ksat, kfov, knchannels, pred_bias, ptb_bias) 
+SUBROUTINE ONEDVAR_GET_BIAS (KSAT, KFOV, KNCHANNELS, PRED_BIAS, PTB_BIAS) 
       
 ! TB bias-correction for
 ! 1D-Var in clouds/precipitation for SSM/I radiances 
@@ -13,47 +13,47 @@ subroutine onedvar_get_bias (ksat, kfov, knchannels, pred_bias, ptb_bias)
 !   More predictors/separate satellite ID's; P. Bauer, April 2006
 !   Slight changes to accomodate generalization to multiple sensors; C. O'Dell, 17 Oct 2006
 
-use parkind1     , only: jpim, jprb     
-use yomhook      , only: lhook,   dr_hook
-use yomlun       , only: nulerr
+USE PARKIND1     , ONLY: JPIM, JPRB     
+USE YOMHOOK      , ONLY: LHOOK,   DR_HOOK
+USE YOMLUN       , ONLY: NULERR
 
-use paronedvar, only: npred_bias
-use yomonedvar, only: onedvar_id, n_satsens
+USE PARONEDVAR, ONLY: NPRED_BIAS
+USE YOMONEDVAR, ONLY: ONEDVAR_ID, N_SATSENS
 
-implicit none 
+IMPLICIT NONE 
 
-integer (kind=jpim), intent(in) :: ksat  ! satellite index number (1,2, etc)
-integer (kind=jpim), intent(in) :: kfov  ! sat field of view (not currently used) 
-integer (kind=jpim), intent(in) :: knchannels ! number of channels for this satellite
+INTEGER (KIND=JPIM), INTENT(IN) :: KSAT  ! satellite index number (1,2, etc)
+INTEGER (KIND=JPIM), INTENT(IN) :: KFOV  ! sat field of view (not currently used) 
+INTEGER (KIND=JPIM), INTENT(IN) :: KNCHANNELS ! number of channels for this satellite
 
 ! predictor values like IWV, wind speed, etc:
-real (kind=jprb), intent(in), dimension(npred_bias) :: pred_bias  
+REAL (KIND=JPRB), INTENT(IN), DIMENSION(NPRED_BIAS) :: PRED_BIAS  
 
 ! bias for each channel:
-real (kind=jprb), intent (out), dimension (knchannels) :: ptb_bias   
+REAL (KIND=JPRB), INTENT (OUT), DIMENSION (KNCHANNELS) :: PTB_BIAS   
 
-integer (kind=jpim) :: i_chan, ipred_bias
-real    (kind=jprb) :: zhook_handle
+INTEGER (KIND=JPIM) :: I_CHAN, IPRED_BIAS
+REAL    (KIND=JPRB) :: ZHOOK_HANDLE
 
-if (lhook) call dr_hook ('ONEDVAR_GET_BIAS',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK ('ONEDVAR_GET_BIAS',0,ZHOOK_HANDLE)
 
-if (ksat < 1 .or. ksat > n_satsens) then 
-  write (nulerr,*) '1D-Var Satellite ID incorrect: ', ksat
-  ptb_bias (1:knchannels) = 0.0_jprb
-  if (lhook) call dr_hook ('ONEDVAR_GET_BIAS',1,zhook_handle)
-  return
-endif
+IF (KSAT < 1 .OR. KSAT > N_SATSENS) THEN 
+  WRITE (NULERR,*) '1D-Var Satellite ID incorrect: ', KSAT
+  PTB_BIAS (1:KNCHANNELS) = 0.0_JPRB
+  IF (LHOOK) CALL DR_HOOK ('ONEDVAR_GET_BIAS',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 
 ! predictor dependent term      
-do i_chan = 1, knchannels
+DO I_CHAN = 1, KNCHANNELS
 
-  ptb_bias (i_chan) = onedvar_id(ksat) % robs_bias (i_chan,0)
+  PTB_BIAS (I_CHAN) = ONEDVAR_ID(KSAT) % ROBS_BIAS (I_CHAN,0)
 
-  do ipred_bias = 1, npred_bias
-    ptb_bias (i_chan) = ptb_bias (i_chan) + &
-     & onedvar_id(ksat) % robs_bias(i_chan,ipred_bias) * pred_bias (ipred_bias)
-  enddo
-enddo
+  DO IPRED_BIAS = 1, NPRED_BIAS
+    PTB_BIAS (I_CHAN) = PTB_BIAS (I_CHAN) + &
+     & ONEDVAR_ID(KSAT) % ROBS_BIAS(I_CHAN,IPRED_BIAS) * PRED_BIAS (IPRED_BIAS)
+  ENDDO
+ENDDO
 
-if (lhook) call dr_hook ('ONEDVAR_GET_BIAS',1,zhook_handle)
-end subroutine onedvar_get_bias
+IF (LHOOK) CALL DR_HOOK ('ONEDVAR_GET_BIAS',1,ZHOOK_HANDLE)
+END SUBROUTINE ONEDVAR_GET_BIAS

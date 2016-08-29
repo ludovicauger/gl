@@ -26,6 +26,9 @@ MODULE LunManager
   !                          inspect_luns_at_program_end subroutine
   ! 26-Nov-2010 J. de Kloe   modify get_filename() to also report 
   !                          STDOUT/STDIN/STDERR when needed
+  ! 27-Jun-2014 J. de Kloe   add an exception for ifort on 
+  !                          the ECMWF Cray machine
+  !
   !---------------------------------------------------
 
   !  #]
@@ -123,7 +126,11 @@ CONTAINS ! routines to handle the data in this module
                       name_to_print = "[name is as expected]"
                    end if
                 case(stdout)
-                   if (trim(nam) .eq. "stdout") then
+                   ! if this one has a name it usually is "stdout"
+                   ! However, ifort on the ECMWF CRAY machine uses
+                   ! the name "/proc/17449/fd/1"
+                   if ( (trim(nam) .eq. "stdout") .or. &
+                        (nam(1:6) .eq. "/proc/") ) then
                       name_to_print = "[name is as expected]"
                    end if
                 case default

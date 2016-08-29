@@ -4,13 +4,14 @@
      &                  ZER,SC,ICC,ICR)
 
 !AUTOPROMOTE
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPRD, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
-      REAL SA(*),SB(*),SC(*)
-      REAL A(NRP*m),B(m*NCP),C(NRP*NCP)
+      REAL(KIND=JPRB) :: SA(*),SB(*),SC(*)
+      REAL(KIND=JPRB) :: A(NRP*M),B(M*NCP),C(NRP*NCP)
       INTEGER(KIND=8):: PA,PB,PC
       CHARACTER*1 CA1,CA2,CB1,CB2,CC1,CC2
+      LOGICAL :: LLDOUBLE
 
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('SGEMMX',0,ZHOOK_HANDLE)
@@ -20,10 +21,12 @@
       IF (ONE.NE.1.0D0.OR.ZER.NE.0.0D0)                                 &
      &     CALL ABOR1(' UNVALID ARGUMENTS IN SGEMMX CALL')
 
-      if(ncp.eq.0) then
+      IF(NCP.EQ.0) THEN
         IF (LHOOK) CALL DR_HOOK('SGEMMX',1,ZHOOK_HANDLE)
-        return
-      endif
+        RETURN
+      ENDIF
+
+      LLDOUBLE = (JPRB == JPRD)
 
       PA=LOC(A)
       PB=LOC(B)
@@ -63,110 +66,150 @@
 !    &  "SGEMMX: NRP*NCP*M,NRP,NCP,M,IAC,IAR,IBC,IBR,ICC,ICR=",
 !    &           NRP*NCP*M,NRP,NCP,M,IAC,IAR,IBC,IBR,ICC,ICR
 
-      if(pa.eq.loc(a)) then
+      IF(PA.EQ.LOC(A)) THEN
 !       write(0,*) "copying a"
-        if(iar.gt.iac) then
-          do j=1,m
-            do i=1,nrp
-              a(i+(j-1)*nrp)=SA(1+(I-1)*IAC+(J-1)*IAR)
-            enddo
-          enddo
-          ial=nrp
+        IF(IAR.GT.IAC) THEN
+          DO J=1,M
+            DO I=1,NRP
+              A(I+(J-1)*NRP)=SA(1+(I-1)*IAC+(J-1)*IAR)
+            ENDDO
+          ENDDO
+          IAL=NRP
           CA1="N"
           CA2="T"
-        else
-          do i=1,nrp
-            do j=1,m
-              a(j+(i-1)*m)=SA(1+(I-1)*IAC+(J-1)*IAR)
-            enddo
-          enddo
-          ial=m
+        ELSE
+          DO I=1,NRP
+            DO J=1,M
+              A(J+(I-1)*M)=SA(1+(I-1)*IAC+(J-1)*IAR)
+            ENDDO
+          ENDDO
+          IAL=M
           CA1="N"
           CA2="T"
-        endif
-      endif
+        ENDIF
+      ENDIF
 !
-      if(pb.eq.loc(b)) then
+      IF(PB.EQ.LOC(B)) THEN
 !       write(0,*) "copying b"
-        if(ibr.gt.ibc) then
-          do k=1,ncp
-            do j=1,m
-              b(j+(k-1)*m)=SB(1+(J-1)*IBC+(K-1)*IBR)
-            enddo
-          enddo
-          ibl=m
+        IF(IBR.GT.IBC) THEN
+          DO K=1,NCP
+            DO J=1,M
+              B(J+(K-1)*M)=SB(1+(J-1)*IBC+(K-1)*IBR)
+            ENDDO
+          ENDDO
+          IBL=M
           CB1="N"
           CB2="T"
-        else
-          do j=1,m
-            do k=1,ncp
-              b(k+(j-1)*ncp)=SB(1+(J-1)*IBC+(K-1)*IBR)
-            enddo
-          enddo
-          ibl=ncp
+        ELSE
+          DO J=1,M
+            DO K=1,NCP
+              B(K+(J-1)*NCP)=SB(1+(J-1)*IBC+(K-1)*IBR)
+            ENDDO
+          ENDDO
+          IBL=NCP
           CB1="N"
           CB2="T"
-        endif
-      endif
+        ENDIF
+      ENDIF
 
 !     CALL DGEMM('N','N',NRP,NCP,M,ONE,A,NRP,B,M,ZER,C,NRP)
 
-      call sgemmxz(a,b)
+      CALL SGEMMXZ(A,B)
 
-      if(icr.gt.icc) then
-        if(ibr.gt.ibc) then
-          if(iar.gt.iac) then
-            CALL DGEMUL(%VAL(PA),IAL,CA1,                               &
+      IF(ICR.GT.ICC) THEN
+        IF(IBR.GT.IBC) THEN
+          IF(IAR.GT.IAC) THEN
+            IF (LLDOUBLE) THEN
+              CALL DGEMUL(%VAL(PA),IAL,CA1,                             &
      &                  %VAL(PB),IBL,CB1,%VAL(PC),NRP,NRP,M,NCP)
-          else
-            CALL DGEMUL(%VAL(PA),IAL,CA2,                               &
+            ELSE
+              CALL SGEMUL(%VAL(PA),IAL,CA1,                             &
      &                  %VAL(PB),IBL,CB1,%VAL(PC),NRP,NRP,M,NCP)
-          endif
-        else
-          if(iar.gt.iac) then
-            CALL DGEMUL(%VAL(PA),IAL,CA1,                               &
+            ENDIF
+          ELSE
+            IF (LLDOUBLE) THEN
+              CALL DGEMUL(%VAL(PA),IAL,CA2,                             &
+     &                  %VAL(PB),IBL,CB1,%VAL(PC),NRP,NRP,M,NCP)
+            ELSE
+              CALL SGEMUL(%VAL(PA),IAL,CA2,                             &
+     &                  %VAL(PB),IBL,CB1,%VAL(PC),NRP,NRP,M,NCP)
+            ENDIF
+          ENDIF
+        ELSE
+          IF(IAR.GT.IAC) THEN
+            IF (LLDOUBLE) THEN
+              CALL DGEMUL(%VAL(PA),IAL,CA1,                             &
      &                  %VAL(PB),IBL,CB2,%VAL(PC),NRP,NRP,M,NCP)
-          else
-            CALL DGEMUL(%VAL(PA),IAL,CA2,                               &
+            ELSE
+              CALL SGEMUL(%VAL(PA),IAL,CA1,                             &
      &                  %VAL(PB),IBL,CB2,%VAL(PC),NRP,NRP,M,NCP)
-          endif
-        endif
-      else
-        if(ibr.gt.ibc) then
-          if(iar.gt.iac) then
-            CALL DGEMUL(%VAL(PB),IBL,CB2,                               &
+            ENDIF
+          ELSE
+            IF (LLDOUBLE) THEN
+              CALL DGEMUL(%VAL(PA),IAL,CA2,                             &
+     &                  %VAL(PB),IBL,CB2,%VAL(PC),NRP,NRP,M,NCP)
+            ELSE
+              CALL SGEMUL(%VAL(PA),IAL,CA2,                             &
+     &                  %VAL(PB),IBL,CB2,%VAL(PC),NRP,NRP,M,NCP)
+            ENDIF
+          ENDIF
+        ENDIF
+      ELSE
+        IF(IBR.GT.IBC) THEN
+          IF(IAR.GT.IAC) THEN
+            IF (LLDOUBLE) THEN
+              CALL DGEMUL(%VAL(PB),IBL,CB2,                             &
      &                  %VAL(PA),IAL,CA2,%VAL(PC),NCP,NCP,M,NRP)
-          else
-            CALL DGEMUL(%VAL(PB),IBL,CB2,                               &
-     &                  %VAL(PA),IAL,CA1,%VAL(PC),NCP,NCP,M,NRP)
-          endif
-        else
-          if(iar.gt.iac) then
-            CALL DGEMUL(%VAL(PB),IBL,CB1,                               &
+            ELSE
+              CALL SGEMUL(%VAL(PB),IBL,CB2,                             &
      &                  %VAL(PA),IAL,CA2,%VAL(PC),NCP,NCP,M,NRP)
-          else
-            CALL DGEMUL(%VAL(PB),IBL,CB1,                               &
+            ENDIF
+          ELSE
+            IF (LLDOUBLE) THEN
+              CALL DGEMUL(%VAL(PB),IBL,CB2,                             &
      &                  %VAL(PA),IAL,CA1,%VAL(PC),NCP,NCP,M,NRP)
-          endif
-        endif
-      endif
+            ELSE
+              CALL SGEMUL(%VAL(PB),IBL,CB2,                             &
+     &                  %VAL(PA),IAL,CA1,%VAL(PC),NCP,NCP,M,NRP)
+            ENDIF
+          ENDIF
+        ELSE
+          IF(IAR.GT.IAC) THEN
+            IF (LLDOUBLE) THEN
+              CALL DGEMUL(%VAL(PB),IBL,CB1,                             &
+     &                  %VAL(PA),IAL,CA2,%VAL(PC),NCP,NCP,M,NRP)
+            ELSE
+              CALL SGEMUL(%VAL(PB),IBL,CB1,                             &
+     &                  %VAL(PA),IAL,CA2,%VAL(PC),NCP,NCP,M,NRP)
+            ENDIF
+          ELSE
+            IF (LLDOUBLE) THEN
+              CALL DGEMUL(%VAL(PB),IBL,CB1,                             &
+     &                  %VAL(PA),IAL,CA1,%VAL(PC),NCP,NCP,M,NRP)
+            ELSE
+              CALL SGEMUL(%VAL(PB),IBL,CB1,                             &
+     &                  %VAL(PA),IAL,CA1,%VAL(PC),NCP,NCP,M,NRP)
+            ENDIF
+          ENDIF
+        ENDIF
+      ENDIF
 
-      if(pc.eq.loc(c)) then
+      IF(PC.EQ.LOC(C)) THEN
 !       write(0,*) "copying c"
-        if(icr.gt.icc) then
-          do k=1,ncp
-            do i=1,nrp
-              SC(1+(I-1)*ICC+(K-1)*ICR)=c(i+nrp*(k-1))
-            enddo
-          enddo
-        else
-          do i=1,nrp
-            do k=1,ncp
-              SC(1+(I-1)*ICC+(K-1)*ICR)=c(k+ncp*(i-1))
-            enddo
-          enddo
-        endif
-      endif
+        IF(ICR.GT.ICC) THEN
+          DO K=1,NCP
+            DO I=1,NRP
+              SC(1+(I-1)*ICC+(K-1)*ICR)=C(I+NRP*(K-1))
+            ENDDO
+          ENDDO
+        ELSE
+          DO I=1,NRP
+            DO K=1,NCP
+              SC(1+(I-1)*ICC+(K-1)*ICR)=C(K+NCP*(I-1))
+            ENDDO
+          ENDDO
+        ENDIF
+      ENDIF
 
 !     do i=1,nrp
 !       do k=1,ncp
@@ -177,25 +220,25 @@
       IF (LHOOK) CALL DR_HOOK('SGEMMX',1,ZHOOK_HANDLE)
 
       RETURN
-      END
+      END SUBROUTINE SGEMMX
 
-      subroutine sgemmxz(a,b)
-      end
+      SUBROUTINE SGEMMXZ(A,B)
+      END SUBROUTINE SGEMMXZ
 #elif defined(NECSX) && defined(BLAS) && !defined(USE_MATMUL)
       SUBROUTINE SGEMMX(NRP,NCP,M,                                      &
      &                  ONE,SA,IAC,IAR,SB,IBC,IBR,                      &
      &                  ZER,SC,ICC,ICR)
 
 !AUTOPROMOTE
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPRD, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 !   C=A*B  , with arbitrary increments IAC,IAR, IBC,IBR, ICC,ICR
 !
 !  It will only work if ONE=1.0 and ZER=0.0
 !
-      REAL SA(*),SB(*),SC(*)
-      REAL A(NRP,m),B(m,NCP),C(NRP,NCP)
+      REAL(KIND=JPRB) :: SA(*),SB(*),SC(*)
+      REAL(KIND=JPRB) :: A(NRP,M),B(M,NCP),C(NRP,NCP)
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('SGEMMX',0,ZHOOK_HANDLE)
 !
@@ -204,33 +247,37 @@
       IF (ONE.NE.1.0D0.OR.ZER.NE.0.0D0)                                 &
      &     CALL ABOR1(' UNVALID ARGUMENTS IN SGEMMX CALL')
 !
-      if(ncp.eq.0) then
+      IF(NCP.EQ.0) THEN
         IF (LHOOK) CALL DR_HOOK('SGEMMX',1,ZHOOK_HANDLE)
-        return
-      endif
+        RETURN
+      ENDIF
 !
-      do 1000 j=1,m
+      DO 1000 J=1,M
 !cdir nodep
-      do 1000 i=1,nrp
-        a(i,j)=SA(1+(I-1)*IAC+(J-1)*IAR)
-1000  continue
+      DO 1000 I=1,NRP
+        A(I,J)=SA(1+(I-1)*IAC+(J-1)*IAR)
+1000  CONTINUE
 !
-      do 1100 k=1,ncp
+      DO 1100 K=1,NCP
 !cdir nodep
-      do 1100 j=1,m
-        b(j,k)=SB(1+(J-1)*IBC+(K-1)*IBR)
-1100  continue
+      DO 1100 J=1,M
+        B(J,K)=SB(1+(J-1)*IBC+(K-1)*IBR)
+1100  CONTINUE
 !
-      CALL DGEMM('N','N',NRP,NCP,M,ONE,A,NRP,B,M,ZER,C,NRP)
+      IF (JPRB == JPRD) THEN
+        CALL DGEMM('N','N',NRP,NCP,M,ONE,A,NRP,B,M,ZER,C,NRP)
+      ELSE
+        CALL SGEMM('N','N',NRP,NCP,M,ONE,A,NRP,B,M,ZER,C,NRP)
+      ENDIF
 !
-      do 1200 k=1,ncp
+      DO 1200 K=1,NCP
 !cdir nodep
-      do 1200 i=1,nrp
-        SC(1+(I-1)*ICC+(K-1)*ICR)=c(i,k)
-1200  continue
+      DO 1200 I=1,NRP
+        SC(1+(I-1)*ICC+(K-1)*ICR)=C(I,K)
+1200  CONTINUE
       IF (LHOOK) CALL DR_HOOK('SGEMMX',1,ZHOOK_HANDLE)
       RETURN
-      END
+      END SUBROUTINE SGEMMX
 #elif defined(BLAS) && !defined(USE_MATMUL)
 !OCL  NOUNROLL,NOPREEX,NOEVAL
       SUBROUTINE SGEMMX(NRP,NCP,M,                                      &
@@ -238,7 +285,7 @@
      &                  ZER,SC,ICC,ICR)
 
 !AUTOPROMOTE
-      USE PARKIND1, ONLY : JPIM, JPIB, JPRB
+      USE PARKIND1, ONLY : JPRD, JPIM, JPIB, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
       IMPLICIT NONE
@@ -259,11 +306,12 @@
       REAL(KIND=JPRB) :: SC(*)
       REAL(KIND=JPRB) :: ONE
       REAL(KIND=JPRB) :: ZER
-      REAL(KIND=JPRB) :: A(NRP*m),B(m*NCP),C(NRP*NCP)
+      REAL(KIND=JPRB) :: A(NRP*M),B(M*NCP),C(NRP*NCP)
       INTEGER(KIND=JPIB) :: PA
       INTEGER(KIND=JPIB) :: PB
       INTEGER(KIND=JPIB) :: PC
       CHARACTER(LEN=1) :: CA1,CA2,CB1,CB2,CC1,CC2
+      LOGICAL :: LLDOUBLE
 
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('SGEMMX',0,ZHOOK_HANDLE)
@@ -273,10 +321,11 @@
       IF (ONE.NE.1.0_JPRB.OR.ZER.NE.0.0_JPRB)                           &
      &     CALL ABOR1(' UNVALID ARGUMENTS IN SGEMMX CALL')
 
-      if(ncp.eq.0) then
+      IF(NCP.EQ.0) THEN
         IF (LHOOK) CALL DR_HOOK('SGEMMX',1,ZHOOK_HANDLE)
-        return
-      endif
+        RETURN
+      ENDIF
+      LLDOUBLE = (JPRB == JPRD)
 
       PA=LOC(A)
       PB=LOC(B)
@@ -307,149 +356,189 @@
       ENDIF
       IF(ICC.EQ.1 .AND. ICR.EQ.NRP) PC=LOC(SC)
 
-      if(pa.eq.loc(a)) then
+      IF(PA.EQ.LOC(A)) THEN
 !       write(0,*) "copying a"
-        if(iar.gt.iac) then
+        IF(IAR.GT.IAC) THEN
 !$OMP PARALLEL DO PRIVATE(i,j)
-          do j=1,m
+          DO J=1,M
 !OCL  NOVREC
-            do i=1,nrp
-              a(i+(j-1)*nrp)=SA(1+(I-1)*IAC+(J-1)*IAR)
-            enddo
-          enddo
+            DO I=1,NRP
+              A(I+(J-1)*NRP)=SA(1+(I-1)*IAC+(J-1)*IAR)
+            ENDDO
+          ENDDO
 !$OMP END PARALLEL DO
-          ial=nrp
+          IAL=NRP
           CA1="N"
           CA2="T"
-        else
+        ELSE
 !$OMP PARALLEL DO PRIVATE(i,j)
-          do i=1,nrp
+          DO I=1,NRP
 !OCL  NOVREC
-            do j=1,m
-              a(j+(i-1)*m)=SA(1+(I-1)*IAC+(J-1)*IAR)
-            enddo
-          enddo
+            DO J=1,M
+              A(J+(I-1)*M)=SA(1+(I-1)*IAC+(J-1)*IAR)
+            ENDDO
+          ENDDO
 !$OMP END PARALLEL DO
-          ial=m
+          IAL=M
           CA1="N"
           CA2="T"
-        endif
-      endif
+        ENDIF
+      ENDIF
 !
-      if(pb.eq.loc(b)) then
+      IF(PB.EQ.LOC(B)) THEN
 !       write(0,*) "copying b"
-        if(ibr.gt.ibc) then
+        IF(IBR.GT.IBC) THEN
 !$OMP PARALLEL DO PRIVATE(k,j)
-          do k=1,ncp
+          DO K=1,NCP
 !OCL  NOVREC
-            do j=1,m
-              b(j+(k-1)*m)=SB(1+(J-1)*IBC+(K-1)*IBR)
-            enddo
-          enddo
+            DO J=1,M
+              B(J+(K-1)*M)=SB(1+(J-1)*IBC+(K-1)*IBR)
+            ENDDO
+          ENDDO
 !$OMP END PARALLEL DO
-          ibl=m
+          IBL=M
           CB1="N"
           CB2="T"
-        else
+        ELSE
 !$OMP PARALLEL DO PRIVATE(k,j)
-          do j=1,m
+          DO J=1,M
 !OCL  NOVREC
-            do k=1,ncp
-              b(k+(j-1)*ncp)=SB(1+(J-1)*IBC+(K-1)*IBR)
-            enddo
-          enddo
+            DO K=1,NCP
+              B(K+(J-1)*NCP)=SB(1+(J-1)*IBC+(K-1)*IBR)
+            ENDDO
+          ENDDO
 !$OMP END PARALLEL DO
-          ibl=ncp
+          IBL=NCP
           CB1="N"
           CB2="T"
-        endif
-      endif
+        ENDIF
+      ENDIF
 
 !     CALL DGEMM('N','N',NRP,NCP,M,ONE,A,NRP,B,M,ZER,C,NRP)
 
-      call sgemmxz(a,b)
+      CALL SGEMMXZ(A,B)
 
-      if(icr.gt.icc) then
-        if(ibr.gt.ibc) then
-          if(iar.gt.iac) then
+      IF(ICR.GT.ICC) THEN
+        IF(IBR.GT.IBC) THEN
+          IF(IAR.GT.IAC) THEN
+            IF (LLDOUBLE) THEN
             CALL DGEMM(CA1,CB1,NRP,NCP,M,ONE,                           &
      &             %VAL(PA),IAL,%VAL(PB),IBL,ZER,%VAL(PC),NRP)
-          else
+            ELSE
+            CALL SGEMM(CA1,CB1,NRP,NCP,M,ONE,                           &
+     &             %VAL(PA),IAL,%VAL(PB),IBL,ZER,%VAL(PC),NRP)
+            ENDIF
+          ELSE
+            IF (LLDOUBLE) THEN
             CALL DGEMM(CA2,CB1,NRP,NCP,M,ONE,                           &
      &             %VAL(PA),IAL,%VAL(PB),IBL,ZER,%VAL(PC),NRP)
-          endif
-        else
-          if(iar.gt.iac) then
+            ELSE
+            CALL SGEMM(CA2,CB1,NRP,NCP,M,ONE,                           &
+     &             %VAL(PA),IAL,%VAL(PB),IBL,ZER,%VAL(PC),NRP)
+            ENDIF
+          ENDIF
+        ELSE
+          IF(IAR.GT.IAC) THEN
+            IF (LLDOUBLE) THEN
             CALL DGEMM(CA1,CB2,NRP,NCP,M,ONE,                           &
      &             %VAL(PA),IAL,%VAL(PB),IBL,ZER,%VAL(PC),NRP)
-          else
+            ELSE
+            CALL SGEMM(CA1,CB2,NRP,NCP,M,ONE,                           &
+     &             %VAL(PA),IAL,%VAL(PB),IBL,ZER,%VAL(PC),NRP)
+            ENDIF
+          ELSE
+            IF (LLDOUBLE) THEN
             CALL DGEMM(CA2,CB2,NRP,NCP,M,ONE,                           &
      &             %VAL(PA),IAL,%VAL(PB),IBL,ZER,%VAL(PC),NRP)
-          endif
-        endif
-      else
-        if(ibr.gt.ibc) then
-          if(iar.gt.iac) then
+            ELSE
+            CALL SGEMM(CA2,CB2,NRP,NCP,M,ONE,                           &
+     &             %VAL(PA),IAL,%VAL(PB),IBL,ZER,%VAL(PC),NRP)
+            ENDIF
+          ENDIF
+        ENDIF
+      ELSE
+        IF(IBR.GT.IBC) THEN
+          IF(IAR.GT.IAC) THEN
+            IF (LLDOUBLE) THEN
             CALL DGEMM(CB2,CA2,NCP,NRP,M,ONE,                           &
      &             %VAL(PB),IBL,%VAL(PA),IAL,ZER,%VAL(PC),NCP)
-          else
+            ELSE
+            CALL SGEMM(CB2,CA2,NCP,NRP,M,ONE,                           &
+     &             %VAL(PB),IBL,%VAL(PA),IAL,ZER,%VAL(PC),NCP)
+            ENDIF
+          ELSE
+            IF (LLDOUBLE) THEN
             CALL DGEMM(CB2,CA1,NCP,NRP,M,ONE,                           &
      &             %VAL(PB),IBL,%VAL(PA),IAL,ZER,%VAL(PC),NCP)
-          endif
-        else
-          if(iar.gt.iac) then
+            ELSE
+            CALL SGEMM(CB2,CA1,NCP,NRP,M,ONE,                           &
+     &             %VAL(PB),IBL,%VAL(PA),IAL,ZER,%VAL(PC),NCP)
+            ENDIF
+          ENDIF
+        ELSE
+          IF(IAR.GT.IAC) THEN
+            IF (LLDOUBLE) THEN
             CALL DGEMM(CB1,CA2,NCP,NRP,M,ONE,                           &
      &             %VAL(PB),IBL,%VAL(PA),IAL,ZER,%VAL(PC),NCP)
-          else
+            ELSE
+            CALL SGEMM(CB1,CA2,NCP,NRP,M,ONE,                           &
+     &             %VAL(PB),IBL,%VAL(PA),IAL,ZER,%VAL(PC),NCP)
+            ENDIF
+          ELSE
+            IF (LLDOUBLE) THEN
             CALL DGEMM(CB1,CA1,NCP,NRP,M,ONE,                           &
      &             %VAL(PB),IBL,%VAL(PA),IAL,ZER,%VAL(PC),NCP)
-          endif
-        endif
-      endif
+            ELSE
+            CALL SGEMM(CB1,CA1,NCP,NRP,M,ONE,                           &
+     &             %VAL(PB),IBL,%VAL(PA),IAL,ZER,%VAL(PC),NCP)
+            ENDIF
+          ENDIF
+        ENDIF
+      ENDIF
 
-      if(pc.eq.loc(c)) then
+      IF(PC.EQ.LOC(C)) THEN
 !       write(0,*) "copying c"
-        if(icr.gt.icc) then
+        IF(ICR.GT.ICC) THEN
 !$OMP PARALLEL DO PRIVATE(k,i)
-          do k=1,ncp
+          DO K=1,NCP
 !OCL  NOVREC
-            do i=1,nrp
-              SC(1+(I-1)*ICC+(K-1)*ICR)=c(i+nrp*(k-1))
-            enddo
-          enddo
+            DO I=1,NRP
+              SC(1+(I-1)*ICC+(K-1)*ICR)=C(I+NRP*(K-1))
+            ENDDO
+          ENDDO
 !$OMP END PARALLEL DO
-        else
+        ELSE
 !$OMP PARALLEL DO PRIVATE(k,i)
-          do i=1,nrp
+          DO I=1,NRP
 !OCL  NOVREC
-            do k=1,ncp
-              SC(1+(I-1)*ICC+(K-1)*ICR)=c(k+ncp*(i-1))
-            enddo
-          enddo
+            DO K=1,NCP
+              SC(1+(I-1)*ICC+(K-1)*ICR)=C(K+NCP*(I-1))
+            ENDDO
+          ENDDO
 !$OMP END PARALLEL DO
-        endif
-      endif
+        ENDIF
+      ENDIF
 
       IF (LHOOK) CALL DR_HOOK('SGEMMX',1,ZHOOK_HANDLE)
 
       RETURN
       ENDSUBROUTINE SGEMMX
 
-      subroutine sgemmxz(a,b)
-      USE PARKIND1, ONLY : JPRB
+      SUBROUTINE SGEMMXZ(A,B)
+      USE PARKIND1, ONLY : JPRD, JPRB
       IMPLICIT NONE
 !
       REAL(KIND=JPRB) :: A(*)
       REAL(KIND=JPRB) :: B(*)
 !RJ: missing code here?
-      end
+      END SUBROUTINE SGEMMXZ
 #elif defined(USE_MATMUL)
       SUBROUTINE SGEMMX(NRP,NCP,M,                                      &
      &                  ONE,SA,IAC,IAR,SB,IBC,IBR,                      &
      &                  ZER,SC,ICC,ICR)
 
 !AUTOPROMOTE
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPRD, JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !  Fortran subroutine equivalent to SGEMMX using MATMUL function
@@ -476,7 +565,7 @@
       REAL(KIND=JPRB) :: SA(*)
       REAL(KIND=JPRB) :: SB(*)
       REAL(KIND=JPRB) :: SC(*)
-      REAL(KIND=JPRB) :: A(NRP,m),B(m,NCP),C(NRP,NCP)
+      REAL(KIND=JPRB) :: A(NRP,M),B(M,NCP),C(NRP,NCP)
       REAL(KIND=JPRB) :: ONE
       REAL(KIND=JPRB) :: ZER
       INTEGER(KIND=JPIM) :: I,J,K
@@ -489,10 +578,10 @@
       IF(ONE.NE.1.0_JPRB.OR.ZER.NE.0.0_JPRB)                            &
      &     CALL ABOR1(' UNVALID ARGUMENTS IN SGEMMX CALL')
 !
-      if(ncp.eq.0) then
+      IF(NCP.EQ.0) THEN
         IF (LHOOK) CALL DR_HOOK('SGEMMX',1,ZHOOK_HANDLE)
-        return
-      endif
+        RETURN
+      ENDIF
 
 !
 !  Preparation for matrix multiplication
@@ -500,20 +589,20 @@
 !$OMP PARALLEL PRIVATE(i,j,k)
 !OMP DO
 !cdir OUTERUNROLL=4
-      do 1000 j=1,m
+      DO 1000 J=1,M
 !cdir NODEP
-      do 1000 i=1,nrp
-        a(i,j)=SA(1+(I-1)*IAC+(J-1)*IAR)
-1000  continue
+      DO 1000 I=1,NRP
+        A(I,J)=SA(1+(I-1)*IAC+(J-1)*IAR)
+1000  CONTINUE
 !OMP END DO
 !
 !OMP DO
 !cdir OUTERUNROLL=4
-      do 1100 k=1,ncp
+      DO 1100 K=1,NCP
 !cdir NODEP
-      do 1100 j=1,m
-        b(j,k)=SB(1+(J-1)*IBC+(K-1)*IBR)
-1100  continue
+      DO 1100 J=1,M
+        B(J,K)=SB(1+(J-1)*IBC+(K-1)*IBR)
+1100  CONTINUE
 !OMP END DO
 !$OMP END PARALLEL
 !
@@ -525,24 +614,24 @@
 !
 !$OMP PARALLEL DO PRIVATE(i,k)
 !cdir OUTERUNROLL=4
-      do 1200 k=1,ncp
+      DO 1200 K=1,NCP
 !cdir NODEP
-      do 1200 i=1,nrp
-        SC(1+(I-1)*ICC+(K-1)*ICR)=c(i,k)
-1200  continue
+      DO 1200 I=1,NRP
+        SC(1+(I-1)*ICC+(K-1)*ICR)=C(I,K)
+1200  CONTINUE
 !$OMP END PARALLEL DO
 
       IF (LHOOK) CALL DR_HOOK('SGEMMX',1,ZHOOK_HANDLE)
 
       RETURN
-      END
+      END SUBROUTINE SGEMMX
 #elif defined(VPP)
       SUBROUTINE SGEMMX(NRP,NCP,M,                                      &
      & ONE,SA,IAC,IAR,SB,IBC,IBR,                                       &
      & ZER,SC,ICC,ICR)
 
 !AUTOPROMOTE
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPRD, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !  Fortran subroutine equivalent to SGEMMX using SSLII dvmggm routine
@@ -551,143 +640,143 @@
 !
 !  It will only work if ONE=1.0 and ZER=0.0
 !
-      REAL SA(*),SB(*),SC(*)
-!     REAL A(NRP,m),B(m,NCP),C(NRP,NCP)
+      REAL(KIND=JPRB) :: SA(*),SB(*),SC(*)
+!     REAL(KIND=JPRB) :: A(NRP,m),B(m,NCP),C(NRP,NCP)
 !
 !   For maximum performance in dvmggm columns of matrices must
 !   always start on a 64 byte boundary.
 !
-      real,allocatable :: a(:)
+      REAL(KIND=JPRB),ALLOCATABLE :: A(:)
 
-      integer apadlen,bpadlen,cpadlen
-      integer aoffset,boffset,coffset
-      integer offset
+      INTEGER APADLEN,BPADLEN,CPADLEN
+      INTEGER AOFFSET,BOFFSET,COFFSET
+      INTEGER OFFSET
 
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('SGEMMX',0,ZHOOK_HANDLE)
 !
 !   Check if ONE and ZERO have valid values, else ABORT
 !
-      IF (ONE.NE.1.0D0.OR.ZER.NE.0.0D0) then
-           write(0,*) ' INVALID ARGUMENTS IN SGEMMX CALL'
-           stop
+      IF (ONE.NE.1.0D0.OR.ZER.NE.0.0D0) THEN
+           WRITE(0,*) ' INVALID ARGUMENTS IN SGEMMX CALL'
+           STOP
       ENDIF
 !
 
-      if(ncp.eq.0) then
+      IF(NCP.EQ.0) THEN
         IF (LHOOK) CALL DR_HOOK('SGEMMX',1,ZHOOK_HANDLE)
-        return
-      endif
+        RETURN
+      ENDIF
 
-      nsize = 8 + (nrp+8)*m + (m+8)*ncp + (nrp+8)*ncp
+      NSIZE = 8 + (NRP+8)*M + (M+8)*NCP + (NRP+8)*NCP
 
-      allocate(a(nsize))
+      ALLOCATE(A(NSIZE))
 
-      aoffset = mod(loc(a),64)/8
-      apadlen = ((nrp+8)/8)*8
+      AOFFSET = MOD(LOC(A),64)/8
+      APADLEN = ((NRP+8)/8)*8
 
 
-      boffset= aoffset + apadlen*m
-      bpadlen = ((m+8)/8)*8
+      BOFFSET= AOFFSET + APADLEN*M
+      BPADLEN = ((M+8)/8)*8
 
-      coffset = boffset + bpadlen*ncp
-      cpadlen = apadlen
+      COFFSET = BOFFSET + BPADLEN*NCP
+      CPADLEN = APADLEN
 
 
 !
-      if(icc.eq.1)then
+      IF(ICC.EQ.1)THEN
 
-      do j=1,m
-        offset = aoffset + (j-1)*apadlen
+      DO J=1,M
+        OFFSET = AOFFSET + (J-1)*APADLEN
 !OCL  NOVREC
-        do i=1,nrp
-          a(offset + i)=SA(1+(I-1)*IAC+(J-1)*IAR)
-        enddo
-      enddo
+        DO I=1,NRP
+          A(OFFSET + I)=SA(1+(I-1)*IAC+(J-1)*IAR)
+        ENDDO
+      ENDDO
 !
-      do k=1,ncp
-        offset = boffset + (k-1)*bpadlen
+      DO K=1,NCP
+        OFFSET = BOFFSET + (K-1)*BPADLEN
 !OCL  NOVREC
-        do j=1,m
-          a(offset + j)=SB(1+(J-1)*IBC+(K-1)*IBR)
-        enddo
-      enddo
+        DO J=1,M
+          A(OFFSET + J)=SB(1+(J-1)*IBC+(K-1)*IBR)
+        ENDDO
+      ENDDO
 
-      call dvmggm(a(aoffset+1),apadlen,a(boffset+1),bpadlen,            &
-     &            sc,icr,nrp,m,ncp,icon)
-      if(icon.ne.0) stop 'icon error at dvmggm SGEMMX.f'
+      CALL DVMGGM(A(AOFFSET+1),APADLEN,A(BOFFSET+1),BPADLEN,            &
+     &            SC,ICR,NRP,M,NCP,ICON)
+      IF(ICON.NE.0) STOP 'icon error at dvmggm SGEMMX.f'
 
 
-      else if(iac.eq.1)then
+      ELSE IF(IAC.EQ.1)THEN
 
 !
-      do k=1,ncp
-        offset = boffset + (k-1)*bpadlen
+      DO K=1,NCP
+        OFFSET = BOFFSET + (K-1)*BPADLEN
 !OCL  NOVREC
-        do j=1,m
-          a(offset + j)=SB(1+(J-1)*IBC+(K-1)*IBR)
-        enddo
-      enddo
+        DO J=1,M
+          A(OFFSET + J)=SB(1+(J-1)*IBC+(K-1)*IBR)
+        ENDDO
+      ENDDO
 
-      call dvmggm(sa,iar,a(boffset+1),bpadlen,                          &
-     &            a(coffset+1),cpadlen,nrp,m,ncp,icon)
-      if(icon.ne.0) stop 'icon error at dvmggm SGEMMX.f'
+      CALL DVMGGM(SA,IAR,A(BOFFSET+1),BPADLEN,                          &
+     &            A(COFFSET+1),CPADLEN,NRP,M,NCP,ICON)
+      IF(ICON.NE.0) STOP 'icon error at dvmggm SGEMMX.f'
 
 
-      do k=1,ncp
-        offset = coffset + (k-1)*cpadlen
+      DO K=1,NCP
+        OFFSET = COFFSET + (K-1)*CPADLEN
 !OCL  NOVREC
-        do i=1,nrp
-          SC(1+(I-1)*ICC+(K-1)*ICR)=a(offset +i)
-        enddo
-      enddo
+        DO I=1,NRP
+          SC(1+(I-1)*ICC+(K-1)*ICR)=A(OFFSET +I)
+        ENDDO
+      ENDDO
 
-      else
+      ELSE
 
-      do j=1,m
-        offset = aoffset + (j-1)*apadlen
+      DO J=1,M
+        OFFSET = AOFFSET + (J-1)*APADLEN
 !OCL  NOVREC
-        do i=1,nrp
-          a(offset + i)=SA(1+(I-1)*IAC+(J-1)*IAR)
-        enddo
-      enddo
+        DO I=1,NRP
+          A(OFFSET + I)=SA(1+(I-1)*IAC+(J-1)*IAR)
+        ENDDO
+      ENDDO
 !
-      do k=1,ncp
-        offset = boffset + (k-1)*bpadlen
+      DO K=1,NCP
+        OFFSET = BOFFSET + (K-1)*BPADLEN
 !OCL  NOVREC
-        do j=1,m
-          a(offset + j)=SB(1+(J-1)*IBC+(K-1)*IBR)
-        enddo
-      enddo
+        DO J=1,M
+          A(OFFSET + J)=SB(1+(J-1)*IBC+(K-1)*IBR)
+        ENDDO
+      ENDDO
 
-      call dvmggm(a(aoffset+1),apadlen,a(boffset+1),bpadlen,            &
-     &            a(coffset+1),cpadlen,nrp,m,ncp,icon)
-      if(icon.ne.0) stop 'icon error at dvmggm SGEMMX.f'
+      CALL DVMGGM(A(AOFFSET+1),APADLEN,A(BOFFSET+1),BPADLEN,            &
+     &            A(COFFSET+1),CPADLEN,NRP,M,NCP,ICON)
+      IF(ICON.NE.0) STOP 'icon error at dvmggm SGEMMX.f'
 
 
-      do k=1,ncp
-        offset = coffset + (k-1)*cpadlen
+      DO K=1,NCP
+        OFFSET = COFFSET + (K-1)*CPADLEN
 !OCL  NOVREC
-        do i=1,nrp
-          SC(1+(I-1)*ICC+(K-1)*ICR)=a(offset +i)
-        enddo
-      enddo
+        DO I=1,NRP
+          SC(1+(I-1)*ICC+(K-1)*ICR)=A(OFFSET +I)
+        ENDDO
+      ENDDO
 
-      endif
+      ENDIF
 
-      deallocate(a)
+      DEALLOCATE(A)
 
       IF (LHOOK) CALL DR_HOOK('SGEMMX',1,ZHOOK_HANDLE)
 
       RETURN
-      END
+      END SUBROUTINE SGEMMX
 #else
       SUBROUTINE SGEMMX(NRP,NCP,M,                                      &
      &                  ONE,SA,IAC,IAR,SB,IBC,IBR,                      &
      &                  ZER,SC,ICC,ICR)
 
 !AUTOPROMOTE
-       USE PARKIND1, ONLY : JPRB
+       USE PARKIND1, ONLY : JPRD, JPIM, JPRB
        USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !
 !  Fortran subroutine equivalent to SGEMMX, made from CRAY MXMA(3SCI)
@@ -746,5 +835,5 @@
       IF (LHOOK) CALL DR_HOOK('SGEMMX',1,ZHOOK_HANDLE)
 
       RETURN
-      END
+      END SUBROUTINE SGEMMX
 #endif

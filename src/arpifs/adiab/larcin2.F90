@@ -1,10 +1,10 @@
-SUBROUTINE LARCIN2(YDSL,KPROMA,KSTART,KPROF,KFLDN,KFLDX,&
+SUBROUTINE LARCIN2(YDGEOMETRY,YDSL,KPROMA,KSTART,KPROF,KFLDN,KFLDX,&
  & KSTABUF,&
  & KWISA,KXLAG,KROT,LDPLANE,&
  & LDQMHW,LDQMHP,&
  & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2,&
  & PLOCEN,PMUCEN,PLSDEPI,PLATI,&
- & YDGSGEOM,YDCSGEOM,&
+ & KIBL,&
  & PCOSCO,PSINCO,PSINLA,PCOPHI,&
  & PURL0,PVRL0,&
  & PUSL,PVSL,PCSL,PUSL2,PVSL2,PCSL2,&
@@ -74,8 +74,7 @@ SUBROUTINE LARCIN2(YDSL,KPROMA,KSTART,KPROF,KFLDN,KFLDX,&
 !          PMUCEN  - sine of the geographical latitude of the stretching pole.
 !          PLSDEPI - (Number of points by latitude) / (2 * PI) .
 !          PLATI   - latitude on the computational sphere.
-!          YDGSGEOM- grid point geometry.
-!          YDCSGEOM- computational sphere geometry.
+!          KIBL    - index into YRGSGEOM/YRCSGEOM instances in YDGEOMETRY
 !          PCOSCO  - cos(Longitude-Longitude(grid-point))*cos(Latitude)
 !                    of the interpolation point (geographical longitude
 !                    and latitude).
@@ -135,34 +134,36 @@ SUBROUTINE LARCIN2(YDSL,KPROMA,KSTART,KPROF,KFLDN,KFLDX,&
 !     Modifications.
 !     --------------
 !   Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!   Modified 03-05-01 by A. Bogatchev: add arg in call elascaw
+!   Modified 03-05-01 by A. Bogatchev: add arg in call lascaw
 !   01-Oct-2003 M. Hamrud   CY28 Cleaning
-!   ??-Nov-2004 F. Vana     update of arguments for (E)LASCAW
-!   Modified 09-Jan-2007 by F. Vana: update of arguments for ELASCAW
-!   Modified 28-Aug-2007 by F. Vana: update of arguments for (E)LASCAW
+!   ??-Nov-2004 F. Vana     update of arguments for LASCAW
+!   Modified 09-Jan-2007 by F. Vana: update of arguments for LASCAW
+!   Modified 28-Aug-2007 by F. Vana: update of arguments for LASCAW
 !   30-Jun-2008 J. Masek    Dataflow for new SLHD interpolators.
 !   K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !   K. Yessad Nov 2008: interpolation routines: merge QM with not-QM version.
 !   K. Yessad (Aug 2009): use RIPI, RSLD
 !   K. Yessad (Jan 2011): LARCHE2 instead of LARCHE; remove LRPLANE features.
-!   F. Vana  21-Feb-2011:  update of arguments for (E)LASCAW
+!   F. Vana  21-Feb-2011:  update of arguments for LASCAW
 !   G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !   G.Mozdzynski (Feb 2011): OOPS cleaning, use of derived types TGSGEOM and TCSGEOM
 !   G. Mozdzynski (May 2012): further cleaning
+!   F. Vana  13-Feb-2014  update of arguments for LASCAW
+!   T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !   S. Malardel (Nov 2013): COMAD weights for SL interpolations
 ! End Modifications
 !-------------------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-USE EINT_MOD , ONLY : SL_STRUCT,RIPI
-USE YOMGC    , ONLY : TGSGEOM
-USE YOMGEM   , ONLY : TCSGEOM
+USE GEOMETRY_MOD , ONLY : GEOMETRY
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE EINT_MOD , ONLY : SL_STRUCT
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT)    :: YDGEOMETRY
 TYPE(SL_STRUCT),   INTENT(INOUT) :: YDSL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDN 
@@ -188,8 +189,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PLOCEN
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMUCEN
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSDEPI(YDSL%NDGSAH:YDSL%NDGENH) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLATI(YDSL%NDGSAH:YDSL%NDGENH) 
-TYPE(TGSGEOM)     ,INTENT(IN)    :: YDGSGEOM
-TYPE(TCSGEOM)     ,INTENT(IN)    :: YDCSGEOM
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIBL
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOSCO(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSINCO(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSINLA(KPROMA) 
@@ -244,7 +244,7 @@ REAL(KIND=JPRB) :: ZUN_VETAH(1)
 REAL(KIND=JPRB) :: ZUN_VCUICO(1)
 REAL(KIND=JPRB) :: ZUN_VSLD(1)
 REAL(KIND=JPRB) :: ZUN_VSLDW(1)
-REAL(KIND=JPRB) :: ZUN_KAPPA(1),ZUN_KAPPAM(1),ZUN_KAPPAH(1)
+REAL(KIND=JPRB) :: ZUN_KAPPA(1),ZUN_KAPPAT(1),ZUN_KAPPAM(1),ZUN_KAPPAH(1)
 REAL(KIND=JPRB) :: ZUN_MADU(1),ZUN_MADV(1),ZUN_MADW(1)
 ! b) output - array dimensions kept for safety
 INTEGER(KIND=JPIM) :: IUN_LEV(KPROMA,1)
@@ -254,11 +254,14 @@ REAL(KIND=JPRB) :: ZUN_CLAMAD(KPROMA,1,3)
 REAL(KIND=JPRB) :: ZUN_DLOMAD (KPROMA,1,0:3)
 REAL(KIND=JPRB) :: ZUN_CLOSLD(KPROMA,1,3,2)
 REAL(KIND=JPRB) :: ZUN_CLOMAD(KPROMA,1,3,2)
+REAL(KIND=JPRB) :: ZUN_CLASLT(KPROMA,1,3)
+REAL(KIND=JPRB) :: ZUN_CLOSLT(KPROMA,1,3,2)
 REAL(KIND=JPRB) :: ZUN_DVER(KPROMA,1)
 REAL(KIND=JPRB) :: ZUN_DVERMAD(KPROMA,1)
 REAL(KIND=JPRB) :: ZUN_VINTW(KPROMA,1,3)
 REAL(KIND=JPRB) :: ZUN_VINTWSLD(KPROMA,1,3)
 REAL(KIND=JPRB) :: ZUN_VINTWMAD(KPROMA,1,3)
+REAL(KIND=JPRB) :: ZUN_VINTWSLT(KPROMA,1,3)
 REAL(KIND=JPRB) :: ZUN_VINTWS(KPROMA,1,1:4)
 REAL(KIND=JPRB) :: ZUN_VDERW(KPROMA,1,0,0)  ! case KHVI=0
 REAL(KIND=JPRB) :: ZUN_HVW(KPROMA,1,0)      ! case KHVI=0
@@ -331,28 +334,28 @@ ELSE
 
   CALL LARCHE2(KPROMA,KSTART,KPROF,&
    & KSTTYP,PDSTRET,PC2M1,PC2P1,PI,PDEPI,&
-   & PLOCEN,PMUCEN,YDGSGEOM,YDCSGEOM,&
+   & PLOCEN,PMUCEN,YDGEOMETRY%YRGSGEOM(KIBL),YDGEOMETRY%YRCSGEOM(KIBL),&
    & PCOSCO,PSINCO,PSINLA,PCOPHI,&
    & KROT,PLON,PLAT,PO,PQ)  
 
-  CALL LASCAW( &
+  CALL LASCAW(&
    ! --- INPUT ----------------------------------------------------------------
-   & YDSL,KPROMA,IDIMK,KSTART,KPROF,1,1,&
+   & YDGEOMETRY%YRVSPLIP,YDSL,KPROMA,IDIMK,KSTART,KPROF,1,1,&
    & KFLDN,KSTABUF,IWIS,IHOR,0,&
    & LLSLHD,LLSLHDQUAD,LLSLHD_OLD,LL3DTURB,&
    & LLCOMAD,LLCOMADH,LLCOMADV,ISPLTHOI,&
    & P4JP,PIS2,PLSDEPI,PLATI,&
-   & RIPI(YDSL%NDGSAH:YDSL%NDGENH,1:3),ZUN_SLD,ZUN_SLDW,ZUN_3DTW,&
+   & YDGEOMETRY%YRHSLMER%RIPI(YDSL%NDGSAH:YDSL%NDGENH,1:3),ZUN_SLD,ZUN_SLDW,ZUN_3DTW,&
    & PLON,PLAT,ZUN_LEV,&
    & ZUN_VETAF,ZUN_VETAH,IUN_VAUTF,&
    & ZUN_VCUICO,ZUN_VSLD,ZUN_VSLDW,1,1.0_JPRB,&
-   & ZUN_KAPPA,ZUN_KAPPAM,ZUN_KAPPAH,&
+   & ZUN_KAPPA,ZUN_KAPPAT,ZUN_KAPPAM,ZUN_KAPPAH,&
    & ZUN_MADU,ZUN_MADV,ZUN_MADW,&
    ! --- OUTPUT ---------------------------------------------------------------
-   & ZDLAT,ZUN_DLAMAD,ZCLA,ZUN_CLASLD,ZUN_CLAMAD,&
-   & ZDLO,ZUN_DLOMAD,ZCLO,ZUN_CLOSLD,ZUN_CLOMAD,&
+   & ZDLAT,ZUN_DLAMAD,ZCLA,ZUN_CLASLD,ZUN_CLASLT,ZUN_CLAMAD,&
+   & ZDLO,ZUN_DLOMAD,ZCLO,ZUN_CLOSLD,ZUN_CLOSLT,ZUN_CLOMAD,&
    & IL0,ILH0,IUN_LEV,&
-   & ZUN_DVER,ZUN_DVERMAD,ZUN_VINTW,ZUN_VINTWSLD,ZUN_VINTWMAD,ZUN_VINTWS,&
+   & ZUN_DVER,ZUN_DVERMAD,ZUN_VINTW,ZUN_VINTWSLD,ZUN_VINTWSLT,ZUN_VINTWMAD,ZUN_VINTWS,&
    & ZUN_VDERW,ZUN_HVW)
 
 ENDIF

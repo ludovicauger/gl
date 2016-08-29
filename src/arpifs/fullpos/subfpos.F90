@@ -1,4 +1,4 @@
-SUBROUTINE SUBFPOS(KMDLRESOL)
+SUBROUTINE SUBFPOS(YDGEOMETRY,KMDLRESOL)
 
 !**** *SUBFPOS*  - INITIALIZE FULL-POS (2nd part)
 
@@ -58,6 +58,7 @@ SUBROUTINE SUBFPOS(KMDLRESOL)
 !      R. El Khatib  31-Jul-2012 Setup spectral transforms
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1  ,ONLY : JPIM    ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK   ,DR_HOOK
 
@@ -68,6 +69,7 @@ USE YOMRFPDS , ONLY : NRFPOS
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT)  :: YDGEOMETRY
 INTEGER(KIND=JPIM), INTENT(IN) :: KMDLRESOL
 
 CHARACTER (LEN = 35) ::  CLINE=' '
@@ -122,7 +124,7 @@ CALL GSTATS(2001,0)
 !           -----------------------------------
 
   WRITE(NULOUT,*) ' == Full-Pos : setup horizontal distribution == ',CLINE
-  CALL SUFPDISTRIB
+  CALL SUFPDISTRIB(YDGEOMETRY)
 
 
 !*       5. SETUP HORIZONTAL WEIGHTS (STD)
@@ -135,19 +137,19 @@ CALL GSTATS(2001,0)
 !           ----------------------
 
   WRITE(NULOUT,*) ' == Full-Pos : setup halo for horizontal interpolations == ',CLINE
-  CALL SUFPWIDE
+  CALL SUFPWIDE(YDGEOMETRY)
 
 !*       7. INITIALIZE SPECTRAL FILTERS
 !           ---------------------------
 
   WRITE(NULOUT,*) ' == Full-Pos : setup spectral filters == ',CLINE
-  CALL SUFPF(KMDLRESOL)
+  CALL SUFPF(YDGEOMETRY%YRGEM,KMDLRESOL)
 
 !*       8. INITIALIZE OUTPUT FILES HANDLING
 !           --------------------------------
 
   WRITE(NULOUT,*) ' == Full-Pos : setup output files handling == ',CLINE
-  CALL SUFPOPH
+  CALL SUFPOPH(YDGEOMETRY%YRGEM)
 
 !*       9. INITIALIZE MODULES YOMRFPDS, YOMWFDS, YOMFPTR2
 !           ----------------------------------------------
@@ -172,10 +174,12 @@ CALL GSTATS(2001,0)
 
   WRITE(NULOUT,*) ' == Full-Pos : fill auxilary data arrays == ',CLINE
   IF (NRFPOS > 0) THEN
-    CALL SUFPRFPBUF_CLIM
+!   _geom contains the allocation of the buffer. Should better make 2 buffer,
+!   one for each
     CALL SUFPRFPBUF_GEOM
+    CALL SUFPRFPBUF_CLIM
   ENDIF
-  CALL SUFPWFPBUF
+  CALL SUFPWFPBUF(YDGEOMETRY)
 
 !     ------------------------------------------------------------------
 

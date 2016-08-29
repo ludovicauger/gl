@@ -1,4 +1,4 @@
-MODULE YOMRIP
+MODULE YOMRIP 
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
@@ -6,13 +6,25 @@ IMPLICIT NONE
 
 SAVE
 
+!     --------------------------------------------------------------------------------
+!     Date and timestep related variables.
+!     Values may be different for the different models run under the OOPS layer.
+!     In particuliar, we find there all date and timestep variables updated in UPDTIM.
+!     --------------------------------------------------------------------------------
+
+TYPE :: TRIP
+
+!*    Numbering of timesteps
+
+!     NSTART : first timestep of model
+!     NSTOP  : last timestep of model
+
+!     NFOST  : NUMBER OF FIRST-ORDER TIME STEPS AT THE START OF THE RUN 
+!              IN ORDER TO AVOID TRAJECTORIES GOING OUT OF THE ATMOSPHERE.
+
 !     ------------------------------------------------------------------
 
 !*    Real time related variables (updated in UPDTIM)
-
-!     NINDAT : run initial date in the form AAAAMMDD
-!     NSSSSS : initial time in seconds (e.g. for 12h, 43200)
-!     RTIMST : ABSOLUTE TIME OF THE MODEL AT START
 
 !     NSTADD : NUMBER OF DAYS SINCE START OF THE MODEL
 !     NSTASS : NUMBER OF SECONDS since start of model modulo(86400)
@@ -72,6 +84,10 @@ SAVE
 
 !*    Time step related variables
 
+!     TSTEP  : length of the timestep in seconds
+!     TDT    : For leap-frog scheme: 2*TSTEP except at the first time step where it is TSTEP
+!              For a two-time level scheme (semi-Lagrangian), TDT is always TSTEP.
+
 !     RDTSA  : TDT  /RA
 !     RDTSA2 : RDTSA**2
 !     RDTS62 : RDTSA**2/6
@@ -79,11 +95,11 @@ SAVE
 
 !     RTDT   : TDT
 
-INTEGER(KIND=JPIM) :: NINDAT
-INTEGER(KIND=JPIM) :: NSSSSS
+INTEGER(KIND=JPIM) :: NSTART
+INTEGER(KIND=JPIM) :: NSTOP
 INTEGER(KIND=JPIM) :: NSTADD
 INTEGER(KIND=JPIM) :: NSTASS
-REAL(KIND=JPRB) :: RTIMST
+INTEGER(KIND=JPIM) :: NFOST
 REAL(KIND=JPRB) :: RSTATI
 REAL(KIND=JPRB) :: RTIMTR
 REAL(KIND=JPRB) :: RHGMT
@@ -105,6 +121,8 @@ REAL(KIND=JPRB) :: RCODECF
 REAL(KIND=JPRB) :: RSIDECF
 REAL(KIND=JPRB) :: RCOVSRF
 REAL(KIND=JPRB) :: RSIVSRF
+REAL(KIND=JPRB) :: TSTEP
+REAL(KIND=JPRB) :: TDT
 REAL(KIND=JPRB) :: RDTSA
 REAL(KIND=JPRB) :: RDTSA2
 REAL(KIND=JPRB) :: RDTS62
@@ -117,8 +135,13 @@ REAL(KIND=JPRB) :: RCODECLU
 REAL(KIND=JPRB) :: RSIDECLU
 REAL(KIND=JPRB) :: RCOVSRLU
 REAL(KIND=JPRB) :: RSIVSRLU
-!     ------------------------------------------------------------------
-! LASTRF    : Keep insolation as for years around 2000, used to prevent any drift
-!             due to the formulation of RET which is not correct unless over the period 1980-2020
-LOGICAL         :: LASTRF
+
+END TYPE TRIP
+
+!     --------------------------------------------------------------------------------
+
+TYPE(TRIP), POINTER :: YRRIP => NULL()
+
+!     --------------------------------------------------------------------------------
+
 END MODULE YOMRIP

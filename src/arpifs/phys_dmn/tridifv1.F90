@@ -67,11 +67,13 @@ SUBROUTINE TRIDIFV1 ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 
 !     Modifications.
 !     --------------
-
+!        JF. Gueremy 2015-11 : GCVIMPT implication factor for convective
+!                              transport in combined (cv-turb) computation
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMPHY   , ONLY : LEDKFI
+USE YOMPHY   , ONLY : YRPHY
+USE YOMPHY0  , ONLY : YRPHY0
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 
@@ -98,7 +100,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCFB(KLON,KLEV)
 !-----------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZMUL(KLON),ZY(KLON,KLEV)
-REAL(KIND=JPRB) :: ZIMPL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTEGER(KIND=JPIM) :: JLEV, JLON
@@ -106,19 +107,19 @@ INTEGER(KIND=JPIM) :: JLEV, JLON
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('TRIDIFV1',0,ZHOOK_HANDLE)
+ASSOCIATE(LEDKFI=>YRPHY%LEDKFI, GCVIMPT=>YRPHY0%GCVIMPT)
 !-----------------------------------------------------------------------
 
 ! Construction of the right member of the linear system
 
 
 IF (LEDKFI) THEN   ! <== Mass flux AND Eddy difusivity
-   ZIMPL=1.0_JPRB
    DO JLON=KIDIA,KFDIA
       ZY(JLON,KTDIA) =  PY(JLON,KTDIA)          &
           &                           + PF(JLON,KTDIA-1)*PIPOI(JLON,KTDIA)                         &
           &                           - PF(JLON,KTDIA  )*PIPOI(JLON,KTDIA)                         &
-          &            -  PDFDT(JLON,KTDIA)*0.5_JPRB*ZIMPL*PY(JLON,KTDIA  )*PIPOI(JLON,KTDIA)      &
-          &            -  PDFDT(JLON,KTDIA)*0.5_JPRB*ZIMPL*PY(JLON,KTDIA+1)*PIPOI(JLON,KTDIA)
+          &            -  PDFDT(JLON,KTDIA)*0.5_JPRB*GCVIMPT*PY(JLON,KTDIA  )*PIPOI(JLON,KTDIA)      &
+          &            -  PDFDT(JLON,KTDIA)*0.5_JPRB*GCVIMPT*PY(JLON,KTDIA+1)*PIPOI(JLON,KTDIA)
    ENDDO                    
 
    DO JLEV=KTDIA+1,KLEV-1
@@ -126,18 +127,18 @@ IF (LEDKFI) THEN   ! <== Mass flux AND Eddy difusivity
        ZY(JLON,JLEV) =  PY(JLON,JLEV)             &
           &                          + PF(JLON,JLEV-1)*PIPOI(JLON,JLEV)                           &
           &                          - PF(JLON,JLEV  )*PIPOI(JLON,JLEV)                           &
-          &           +  PDFDT(JLON,JLEV-1)*0.5_JPRB*ZIMPL*PY(JLON,JLEV-1)*PIPOI(JLON,JLEV)       &
-          &           +  PDFDT(JLON,JLEV-1)*0.5_JPRB*ZIMPL*PY(JLON,JLEV  )*PIPOI(JLON,JLEV)       &
-          &           -  PDFDT(JLON,JLEV  )*0.5_JPRB*ZIMPL*PY(JLON,JLEV  )*PIPOI(JLON,JLEV)       &
-          &           -  PDFDT(JLON,JLEV  )*0.5_JPRB*ZIMPL*PY(JLON,JLEV+1)*PIPOI(JLON,JLEV)
+          &           +  PDFDT(JLON,JLEV-1)*0.5_JPRB*GCVIMPT*PY(JLON,JLEV-1)*PIPOI(JLON,JLEV)       &
+          &           +  PDFDT(JLON,JLEV-1)*0.5_JPRB*GCVIMPT*PY(JLON,JLEV  )*PIPOI(JLON,JLEV)       &
+          &           -  PDFDT(JLON,JLEV  )*0.5_JPRB*GCVIMPT*PY(JLON,JLEV  )*PIPOI(JLON,JLEV)       &
+          &           -  PDFDT(JLON,JLEV  )*0.5_JPRB*GCVIMPT*PY(JLON,JLEV+1)*PIPOI(JLON,JLEV)
      ENDDO                 
    ENDDO
 
    DO JLON=KIDIA,KFDIA
       ZY(JLON,KLEV) =  PY(JLON,KLEV)          &
           &                         + PF(JLON,KLEV-1)*PIPOI(JLON,KLEV)                        &
-          &           +  PDFDT(JLON,KLEV-1)*0.5_JPRB*ZIMPL*PY(JLON,KLEV-1)*PIPOI(JLON,KLEV)   &
-          &           +  PDFDT(JLON,KLEV-1)*0.5_JPRB*ZIMPL*PY(JLON,KLEV  )*PIPOI(JLON,KLEV)   
+          &           +  PDFDT(JLON,KLEV-1)*0.5_JPRB*GCVIMPT*PY(JLON,KLEV-1)*PIPOI(JLON,KLEV)   &
+          &           +  PDFDT(JLON,KLEV-1)*0.5_JPRB*GCVIMPT*PY(JLON,KLEV  )*PIPOI(JLON,KLEV)   
    ENDDO                   
 
 ELSE            ! <== Eddy difusivity only 
@@ -178,5 +179,6 @@ ENDDO
 
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('TRIDIFV1',1,ZHOOK_HANDLE)
 END SUBROUTINE TRIDIFV1

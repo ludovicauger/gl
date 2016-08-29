@@ -8,15 +8,16 @@ SUBROUTINE TRMTOS_SPEC(YDSPEC,YDCOLS)
 !     Author
 !     ------
 !       Y. Tremolet
+!       Original   : 04-Feb-04
 
 !     Modifications
 !     -------------
-!        Original   : 04-Feb-04
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 ! ------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
 USE YOMHOOK , ONLY: LHOOK, DR_HOOK
-USE YOMCT0  , ONLY: NPRTRV
+USE YOMMP0  , ONLY: NPRTRV
 USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_FIELD
 USE SPECTRAL_COLUMNS_MIX
 USE MPL_MODULE
@@ -26,8 +27,8 @@ IMPLICIT NONE
 TYPE(SPECTRAL_FIELD), INTENT(IN)    :: YDSPEC
 TYPE(SPECTRAL_COLS),  INTENT(INOUT) :: YDCOLS
 
-INTEGER(KIND=JPIM) :: ilens(NPRTRV),ilenr(NPRTRV),ioffs(NPRTRV),ioffr(NPRTRV)
-INTEGER(KIND=JPIM) :: ii,jp,jf,js,jl
+INTEGER(KIND=JPIM) :: ILENS(NPRTRV),ILENR(NPRTRV),IOFFS(NPRTRV),IOFFR(NPRTRV)
+INTEGER(KIND=JPIM) :: II,JP,JF,JS,JL
 REAL(KIND=JPRB), ALLOCATABLE :: ZBUFS(:), ZBUFR(:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -39,69 +40,69 @@ IF (LHOOK) CALL DR_HOOK('TRMTOS_SPEC',0,ZHOOK_HANDLE)
 
 IF (NPRTRV==1) THEN
   YDCOLS%SP3V(:,:,:)=YDSPEC%SP3D(:,:,:)
-  IF (YDSPEC%ns2d>0) THEN
+  IF (YDSPEC%NS2D>0) THEN
     YDCOLS%SP2V(:,:)=YDSPEC%SP2D(:,:)
   ENDIF
 ELSE
 ! Allocate work space
-  ALLOCATE(ZBUFS(YDSPEC%nspsizel))
-  ALLOCATE(ZBUFR(YDCOLS%nsizel))
+  ALLOCATE(ZBUFS(YDSPEC%NSPSIZEL))
+  ALLOCATE(ZBUFR(YDCOLS%NSIZEL))
 
 ! Pack data
-  ii=0
-  DO jp=1,NPRTRV
-    ioffs(jp)=ii
-    DO jf=1,YDSPEC%ns3d
-      DO js=YDCOLS%NPTRSV(jp),YDCOLS%NPTRSV(jp+1)-1
-        DO jl=1,YDSPEC%NFLEVL
-          ii=ii+1
-          ZBUFS(ii)=YDSPEC%SP3D(jl,js,jf)
+  II=0
+  DO JP=1,NPRTRV
+    IOFFS(JP)=II
+    DO JF=1,YDSPEC%NS3D
+      DO JS=YDCOLS%NPTRSV(JP),YDCOLS%NPTRSV(JP+1)-1
+        DO JL=1,YDSPEC%NFLEVL
+          II=II+1
+          ZBUFS(II)=YDSPEC%SP3D(JL,JS,JF)
         ENDDO
       ENDDO
     ENDDO
-    DO jf=1,YDSPEC%ns2d
-      DO js=YDCOLS%NPTRSV(jp),YDCOLS%NPTRSV(jp+1)-1
-        ii=ii+1
-        ZBUFS(ii)=YDSPEC%SP2D(js,jf)
+    DO JF=1,YDSPEC%NS2D
+      DO JS=YDCOLS%NPTRSV(JP),YDCOLS%NPTRSV(JP+1)-1
+        II=II+1
+        ZBUFS(II)=YDSPEC%SP2D(JS,JF)
       ENDDO
     ENDDO
-    ilens(jp)=ii-ioffs(jp)
+    ILENS(JP)=II-IOFFS(JP)
   ENDDO
 
-  ilenr(:)=YDSPEC%numll(:)*YDSPEC%ns3d+YDSPEC%ns2l(:)
-  ilenr(:)=YDCOLS%nspec2v*ilenr(:)
-  ioffr(1)=0
-  DO jp=2,NPRTRV
-    ioffr(jp)=ioffr(jp-1)+ilenr(jp-1)
+  ILENR(:)=YDSPEC%NUMLL(:)*YDSPEC%NS3D+YDSPEC%NS2L(:)
+  ILENR(:)=YDCOLS%NSPEC2V*ILENR(:)
+  IOFFR(1)=0
+  DO JP=2,NPRTRV
+    IOFFR(JP)=IOFFR(JP-1)+ILENR(JP-1)
   ENDDO
 
-  IF (ii/=YDSPEC%nspsizel) CALL ABOR1('TRMTOS_SPEC: Error packing')
+  IF (II/=YDSPEC%NSPSIZEL) CALL ABOR1('TRMTOS_SPEC: Error packing')
 
 ! Communicate data
-  CALL MPL_ALLTOALLV(zbufs,ilens,zbufr,ilenr,&
-   & KSENDDISPL=ioffs,KRECVDISPL=ioffr,KCOMM=MPL_ALL_LEVS_COMM,&
+  CALL MPL_ALLTOALLV(ZBUFS,ILENS,ZBUFR,ILENR,&
+   & KSENDDISPL=IOFFS,KRECVDISPL=IOFFR,KCOMM=MPL_ALL_LEVS_COMM,&
    & CDSTRING='TRMTOS_SPEC:')
 
 ! Unpack data
-  ii=0
-  DO jp=1,NPRTRV
-    DO jf=1,YDSPEC%ns3d
-      DO js=1,YDCOLS%NSPEC2V
-        DO jl=YDCOLS%NPTRLL(jp),YDCOLS%NPTRLL(jp+1)-1
-          ii=ii+1
-          YDCOLS%SP3V(jl,js,jf)=ZBUFR(ii)
+  II=0
+  DO JP=1,NPRTRV
+    DO JF=1,YDSPEC%NS3D
+      DO JS=1,YDCOLS%NSPEC2V
+        DO JL=YDCOLS%NPTRLL(JP),YDCOLS%NPTRLL(JP+1)-1
+          II=II+1
+          YDCOLS%SP3V(JL,JS,JF)=ZBUFR(II)
         ENDDO
       ENDDO
     ENDDO
-    DO jf=1,YDSPEC%ns2l(jp)
-      DO js=1,YDCOLS%NSPEC2V
-        ii=ii+1
-        YDCOLS%SP2V(js,jf)=ZBUFR(ii)
+    DO JF=1,YDSPEC%NS2L(JP)
+      DO JS=1,YDCOLS%NSPEC2V
+        II=II+1
+        YDCOLS%SP2V(JS,JF)=ZBUFR(II)
       ENDDO
     ENDDO
   ENDDO
 
-  IF (ii/=YDCOLS%nsizel) CALL ABOR1('TRMTOS_SPEC: Error unpacking')
+  IF (II/=YDCOLS%NSIZEL) CALL ABOR1('TRMTOS_SPEC: Error unpacking')
 
 ! Clean-up
   DEALLOCATE(ZBUFS)

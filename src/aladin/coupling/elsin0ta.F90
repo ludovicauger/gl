@@ -46,21 +46,22 @@ SUBROUTINE ELSIN0TA
 !      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !      B. Bochenek (Oct 2013): computations of EWB1 and EWB2 removed
 !                              LLSWAP -> LLREADCOU
+!      B. Bochenek (Apr 2015): Phasing: move some variables.
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : NCONF   ,NSTOP
+USE YOMCT0   , ONLY : NCONF
 USE YOMCT2   , ONLY : NSTAR2
 USE YOMCT3   , ONLY : NSTEP
 USE YOMINI   , ONLY : LDFI    ,LBIAS
 USE YOMDFI   , ONLY : NEDFI
 USE YOMLUN   , ONLY : NULOUT
 USE ELBC0A_MOD,ONLY : LQCPL   ,NECOAD  ,NECOTL  ,LE0COTA  ,LTENC
-USE ELBC0B_MOD,ONLY : NEFRCL  ,GMVCPL  ,GMVSCPL ,GFLCPL   ,GMVSTENC
-USE ELBC3_MOD, ONLY : NETLS1  ,NETLS2
-
+USE ELBC0B_MOD,ONLY : YRELBC0B
+USE ELBC0C_MOD,ONLY : YRELBC0C
+USE YOMRIP   , ONLY : YRRIP
 !----------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -74,12 +75,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ELSIN0TA',0,ZHOOK_HANDLE)
+ASSOCIATE( &
+ & NSTOP=>YRRIP%NSTOP)
 !----------------------------------------------------------------------
 
 !*   1. Test logical switches to prevent unforeseen use
 !       -----------------------------------------------
 
-IF (LE0COTA.AND.(.NOT.ALLOCATED(GMVCPL))) THEN
+IF (LE0COTA.AND.(.NOT.ALLOCATED(YRELBC0C%GMVCPL))) THEN
   WRITE(NULOUT,*) 'THE ATTEMPT WAS MADE TO NULLIFY ARRAY GMVCPL and the ',&
    & 'other 2 cpl buffers but GMVCPL IS NOT YET ALLOCATED'  
   CALL ABOR1('ELSIN0TA: GMVCPL NOT ALLOCATED')
@@ -120,15 +123,13 @@ ENDIF
 
 !       First time step
 IF (NSTEP == NSTAR2) THEN
-  NETLS1=NSTEP
-  NETLS2=NETLS1+NEFRCL
+  YRELBC0B%NETLS1=NSTEP
 ENDIF
 
 !       Swapping time step
-LLREADCOU=((NSTEP == NETLS2).AND.(NSTEP /= NSTOP))
+LLREADCOU=((NSTEP == (YRELBC0B%NETLS1+YRELBC0B%NEFRCL)).AND.(NSTEP /= NSTOP))
 IF (LLREADCOU) THEN
-  NETLS1=NETLS2
-  NETLS2=NETLS1+NEFRCL
+  YRELBC0B%NETLS1=YRELBC0B%NETLS1+YRELBC0B%NEFRCL
 ENDIF
 
 
@@ -136,13 +137,14 @@ ENDIF
 !       ------------------
 
 IF (LE0COTA) THEN
-  GMVCPL(:,:,:,:) = 0.0_JPRB
-  GMVSCPL(:,:,:) = 0.0_JPRB
-  GFLCPL(:,:,:,:) = 0.0_JPRB
-  IF (LTENC) GMVSTENC(:,:,:) = 0.0_JPRB
+  YRELBC0C%GMVCPL(:,:,:,:) = 0.0_JPRB
+  YRELBC0C%GMVSCPL(:,:,:) = 0.0_JPRB
+  YRELBC0C%GFLCPL(:,:,:,:) = 0.0_JPRB
+  IF (LTENC) YRELBC0C%GMVSTENC(:,:,:) = 0.0_JPRB
   WRITE(NULOUT,*) ' NSTEP = ',NSTEP,' --- GMVCPL and its brothers  SET TO ZERO'
 ENDIF
 
 !----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ELSIN0TA',1,ZHOOK_HANDLE)
 END SUBROUTINE ELSIN0TA

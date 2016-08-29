@@ -2,11 +2,12 @@
 @PROCESS HOT(NOVECTOR) 
 #endif
 SUBROUTINE VDFINCR(KIDIA  , KFDIA  , KLON   , KLEV  , KTOP  ,PTMST  , &
- & PUM1   , PVM1   , PSLGM1 , PTM1   , PQTM1  , PAPHM1 , PGEOM1 , &
- & PCFM   , PTODC  , PSOTEU , PSOTEV , PSOC   ,&
- & PUDIF  , PVDIF  ,PUCURR ,PVCURR ,PSLGDIF, PQTDIF , &
- & PVOM   , PVOL   , PSLGE  , PQTE   , PSLGEWODIS, &
- & PVDIS  , PVDISG, PSTRTU , PSTRTV , PSTRSOU , PSTRSOV , PTOFDU , PTOFDV, &
+ & PUM1   , PVM1   , PSLGM1 , PTM1   , PQTM1  , PAPHM1 , &
+ & PDTUTOFD,PDTVTOFD, PDTUSO, PDTVSO , PDTUVDF , PDTVVDF ,&
+ & PVOM   , PVOL   , PSLGE  , PQTE   ,& 
+ & PSLGEVDF,PQTEVDF,PSLGEWODIS, &
+ & PVDIS  , PVDISG, PSTRTU , PSTRTV , PSTRSOU , PSTRSOV ,& 
+ & PSTRTOFDU,PSTRTOFDV,PTOFDU , PTOFDV, &
  & PDISGW3D)  
 
 !**   *VDFINCR* - INCREMENTS U,V,T AND Q-TENDENCIES; COMPUTE MULTILEVEL
@@ -40,36 +41,30 @@ SUBROUTINE VDFINCR(KIDIA  , KFDIA  , KLON   , KLEV  , KTOP  ,PTMST  , &
 !     *PTM1*         TEMPERATURE AT T-1
 !     *PQTM1*        TOTAL WATER AT T-1
 !     *PAPHM1*       PRESSURE AT T-1
-!     *PGEOM1*       GEOPOTENTIAL AT T-1
-!     *PCFM*         PROP. TO EXCH. COEFF. FOR MOMENTUM (C-STAR IN DOC.)
-!     *PTODC*        TURBULENT OROGRAPHIC DRAG COEFFICIENT
-!     *PSOTEU*       Explicit part of U-tendency from subgrid orography scheme    
-!     *PSOTEV*       Explicit part of V-tendency from subgrid orography scheme     
-!     *PSOC*         Implicit part of subgrid orography (df/dt=PSOTE-PSOC*f/alpha)
-!     *PUDIF*        U-DOUBLE TILDE DEVIDED BY ALFA
-!     *PVDIF*        V-DOUBLE TILDE DEVIDED BY ALFA
-!     *PUCURR*       U-OCEAN CURRENT
-!     *PVCURR*       V-OCEAN CURRENT
+!     *PDTUTOFD*     U-Diag.Tend. due to TOFD (turb. orogr. form drag)
+!     *PDTVTOFD*     V-Diag.Tend. due to TOFD
+!     *PDTUSO*       U-Diag.Tend. due to SO (subgrid orography)
+!     *PDTVSO*       V-Diag.Tend. due to SO
+!     *PDTUVDF*      U-Diag.Tend. due to VDF (vertical diffusion) + TOFD
+!     *PDTVVDF*      V-Diag.Tend. due to VDF + TOFD
 
 !     UPDATED PARAMETERS (REAL):
 
-!     *PSLGDIF*      SLG-DOUBLE TILDE DEVIDED BY ALFA (ON ENTRY)
-!                    SLG-SINGLE TILDE                 (ON EXIT)
-!     *PQTDIF*       QT-DOUBLE TILDE DEVIDED BY ALFA  (ON ENTRY)
-!                    QT-SINGLE TILDE                  (ON EXIT)
 !     *PVOM*         U-TENDENCY
 !     *PVOL*         V-TENDENCY
-!     *PSLGE*        SLG-TENDENCY
-!     *PQTE*         QT-TENDENCY
+!     *PSLGE*        SLG-TENDENCY before VDF
+!     *PQTE*         QT-TENDENCY before VDF
+!     *PSLGEVDF*     SLG-TENDENCY VDF only
+!     *PQTEVDF*      QT-TENDENCY VDF only
 
 !     OUTPUT PARAMETERS (REAL):
 
 !     *PVDIS*        TURBULENT DISSIPATION
 !     *PVDISG*       SUBGRID OROGRAPHY DISSIPATION
-!     *PSTRTU*       TURBULENT FLUX OF U-MOMEMTUM         KG*(M/S)/(M2*S)
-!     *PSTRTV*       TURBULENT FLUX OF V-MOMEMTUM         KG*(M/S)/(M2*S)
-!     *PSTRSOU*      SUBGRID OROGRAPHY FLUX OF U-MOMEMTUM KG*(M/S)/(M2*S)
-!     *PSTRSOV*      SUBGRID OROGRAPHY FLUX OF V-MOMEMTUM KG*(M/S)/(M2*S)
+!     *PSTRTU*       FLUX OF U-MOMEMTUM Turbulent + TOFD           KG*/(M*S2)
+!     *PSTRTV*       FLUX OF V-MOMEMTUM Turbulent + TOFD           KG*/(M*S2)
+!     *PSTRSOU*      FLUX OF U-MOMEMTUM SO                         KG*/(M*S2)
+!     *PSTRSOV*      FLUX OF V-MOMEMTUM SO                         KG*/(M*S2)
 !     *PSLGEWODIS*   SLG-TENDENCY MINUS (TOTAL) DISSIPATION
 !     *PTOFDU*       TOFD COMP. OF TURBULENT FLUX OF U-MOMEMTUM    KG*(M/S)/(M2*S)
 !     *PTOFDV*       TOFD COMP. OF TURBULENT FLUX OF V-MOMEMTUM    KG*(M/S)/(M2*S)
@@ -93,14 +88,13 @@ SUBROUTINE VDFINCR(KIDIA  , KFDIA  , KLON   , KLEV  , KTOP  ,PTMST  , &
 !      P. Lopez     02/06/2005 Removed option for linearized physics (now called separately)
 !      P.de Rosnay/G.Balsamo   07/03/2009 Offline Jacobians EKF      
 !      P.de Rosnay/G.Balsamo   October 2009 commented EKF (offline in callpar)      
+!      A. Beljaars    Jan 2014 Clean-up to prepare for flexible numerics
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 
 USE YOMCST   , ONLY : RG
-USE YOEVDF   , ONLY : RVDIFTS
-!USE YOMSEKF  , ONLY : N_SEKF_PT, LUSEKF_REF, LUSE_JATM
 
 IMPLICIT NONE
 
@@ -116,22 +110,18 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLGM1(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTM1(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQTM1(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHM1(KLON,0:KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEOM1(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCFM(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTODC(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSOTEU(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSOTEV(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSOC(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PUDIF(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVDIF(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PUCURR(KLON) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCURR(KLON) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSLGDIF(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQTDIF(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDTUTOFD(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDTVTOFD(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDTUSO(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDTVSO(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDTUVDF(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDTVVDF(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVOM(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVOL(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSLGE(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQTE(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSLGE(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQTE(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLGEVDF(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQTEVDF(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSLGEWODIS(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVDIS(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVDISG(KLON) 
@@ -140,6 +130,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSTRTU(KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSTRTV(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSTRSOU(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSTRSOV(KLON,0:KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSTRTOFDU(KLON,0:KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSTRTOFDV(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTOFDU(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTOFDV(KLON) 
 
@@ -147,12 +139,10 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTOFDV(KLON)
 INTEGER(KIND=JPIM) :: JK, JL, ILEV
 
 REAL(KIND=JPRB) ::    ZCONS1, ZCONS2, &
-                    & ZDUDT, ZDVDT, ZVDFDIS, ZSODIS, ZTPFAC2, ZTPFAC3, ZTPFAC4,&
-                    & ZDP, ZRG, ZGDPH, ZTETOFDU,ZTETOFDV,&
-                    & ZTESOU,ZTESOV,ZHU2,ZHU3,ZU1,ZU2,ZU3,ZV1,ZV2,ZV3
+                    & ZVDFDIS, ZSODIS, &
+                    & ZDP, ZRG, ZGDPH, &
+                    & ZU1,ZU2,ZU3,ZV1,ZV2,ZV3
 REAL(KIND=JPRB) ::    ZHOOK_HANDLE
-
-LOGICAL         ::    LLOCONS
 
 
 !     ------------------------------------------------------------------
@@ -161,23 +151,12 @@ LOGICAL         ::    LLOCONS
 !                 --------------------
 
 IF (LHOOK) CALL DR_HOOK('VDFINCR',0,ZHOOK_HANDLE)
-ZTPFAC2 = 1.0_JPRB/RVDIFTS
-ZTPFAC3 = 1.0_JPRB-ZTPFAC2
-ZTPFAC4 = 1.0_JPRB+ZTPFAC3
 
 ZCONS1  = 1.0_JPRB/PTMST
 ZCONS2  = 1.0_JPRB/(RG*PTMST)
-
 ZRG     = 1.0_JPRB/RG
-LLOCONS  = .TRUE.
 
-!IF (.NOT.LUSEKF_REF.OR.LUSE_JATM.OR.N_SEKF_PT==0) THEN
-! Coupled surface
   ILEV=1 
-!ELSEIF (N_SEKF_PT>0) THEN
-!! Offline EKF surface analysis perturbed runs for the Jacobians
-!  ILEV=KLEV !loop calculation only on lowest model level 
-!ENDIF
 !     ------------------------------------------------------------------
 
 !*         2.    COMPUTE TENDENCIES AND BUDGETS
@@ -190,6 +169,8 @@ DO JL=KIDIA,KFDIA
   PSTRTV(JL,0) =0.0_JPRB
   PSTRSOU(JL,0)=0.0_JPRB
   PSTRSOV(JL,0)=0.0_JPRB
+  PSTRTOFDU(JL,0)=0.0_JPRB
+  PSTRTOFDV(JL,0)=0.0_JPRB
   PTOFDU(JL)   =0.0_JPRB
   PTOFDV(JL)   =0.0_JPRB
 ENDDO
@@ -199,71 +180,51 @@ ENDDO
 DO JK=ILEV,KLEV
   DO JL=KIDIA,KFDIA
 
-!   Compute total tendencies (dynamics + vertical diffusion + SO) 
-    ZDUDT          = ( PUDIF(JL,JK) - ZTPFAC2 * PUM1(JL,JK) ) * ZCONS1
-    ZDVDT          = ( PVDIF(JL,JK) - ZTPFAC2 * PVM1(JL,JK) ) * ZCONS1
-     
     ZDP            = PAPHM1(JL,JK)-PAPHM1(JL,JK-1)
     ZGDPH          = -ZDP*ZRG
 
-!   TOFD-tendencies 
-    ZHU2=-PTODC(JL,JK)*ZCONS1
-    ZTETOFDU=PUDIF(JL,JK)*ZHU2
-    ZTETOFDV=PVDIF(JL,JK)*ZHU2
-    PTOFDU(JL)=PTOFDU(JL)+ZGDPH*ZTETOFDU
-    PTOFDV(JL)=PTOFDV(JL)+ZGDPH*ZTETOFDV
-
-!   Implicit part of SO-tendencies 
-    ZHU3=-PSOC(JL,JK)*ZCONS1
-    ZTESOU=PUDIF(JL,JK)*ZHU3
-    ZTESOV=PVDIF(JL,JK)*ZHU3
-    
-!   Velocity before VDF 
+!   Velocity after dynamics, before VDF 
     ZU1=PUM1(JL,JK)+PVOM(JL,JK)*PTMST
     ZV1=PVM1(JL,JK)+PVOL(JL,JK)*PTMST
 !   Velocity after VDF 
-    ZU2=PUM1(JL,JK)+(ZDUDT-PSOTEU(JL,JK)-ZTESOU)*PTMST
-    ZV2=PVM1(JL,JK)+(ZDVDT-PSOTEV(JL,JK)-ZTESOV)*PTMST
+    ZU2=ZU1+PDTUVDF(JL,JK)*PTMST
+    ZV2=ZV1+PDTVVDF(JL,JK)*PTMST
 !   Velocity after SO 
-    ZU3=PUM1(JL,JK)+ZDUDT*PTMST   
-    ZV3=PVM1(JL,JK)+ZDVDT*PTMST   
+    ZU3=ZU2+PDTUSO(JL,JK)*PTMST   
+    ZV3=ZV2+PDTVSO(JL,JK)*PTMST   
     ZVDFDIS=0.5_JPRB*(ZU1-ZU2)*(ZU1+ZU2) + 0.5_JPRB*(ZV1-ZV2)*(ZV1+ZV2)
     ZSODIS =0.5_JPRB*(ZU2-ZU3)*(ZU2+ZU3) + 0.5_JPRB*(ZV2-ZV3)*(ZV2+ZV3)
     PDISGW3D(JL,JK) = ZSODIS
 
 !   Integrate VDF-tendencies (including TOFD) to find VDF-stress profile
-    PSTRTU(JL,JK)  = (ZDUDT-PVOM(JL,JK)-PSOTEU(JL,JK)-ZTESOU)*ZGDPH+PSTRTU(JL,JK-1)
-    PSTRTV(JL,JK)  = (ZDVDT-PVOL(JL,JK)-PSOTEV(JL,JK)-ZTESOV)*ZGDPH+PSTRTV(JL,JK-1)
+    PSTRTU(JL,JK)  = PDTUVDF(JL,JK)*ZGDPH+PSTRTU(JL,JK-1)
+    PSTRTV(JL,JK)  = PDTVVDF(JL,JK)*ZGDPH+PSTRTV(JL,JK-1)
 
 !   Integrate SO-tendencies to find SO-stress profile
-    PSTRSOU(JL,JK)  = (PSOTEU(JL,JK)+ZTESOU)*ZGDPH+PSTRSOU(JL,JK-1)
-    PSTRSOV(JL,JK)  = (PSOTEV(JL,JK)+ZTESOV)*ZGDPH+PSTRSOV(JL,JK-1)
+    PSTRSOU(JL,JK)  = PDTUSO(JL,JK)*ZGDPH+PSTRSOU(JL,JK-1)
+    PSTRSOV(JL,JK)  = PDTVSO(JL,JK)*ZGDPH+PSTRSOV(JL,JK-1)
+
+!   Integrate TOFD-tendencies to find TOFD-stress profile
+    PSTRTOFDU(JL,JK)=PDTUTOFD(JL,JK)*ZGDPH+PSTRTOFDU(JL,JK-1)
+    PSTRTOFDV(JL,JK)=PDTVTOFD(JL,JK)*ZGDPH+PSTRTOFDV(JL,JK-1)
 
     
-    PVOM(JL,JK)    = ZDUDT
-    PVOL(JL,JK)    = ZDVDT
+    PVOM(JL,JK)    = PVOM(JL,JK)+PDTUVDF(JL,JK)+PDTUSO(JL,JK)
+    PVOL(JL,JK)    = PVOL(JL,JK)+PDTVVDF(JL,JK)+PDTVSO(JL,JK)
     PVDIS(JL)      = PVDIS(JL) +ZVDFDIS*ZDP
     PVDISG(JL)     = PVDISG(JL)+ZSODIS*ZDP
    
-    PQTDIF(JL,JK)  =   PQTDIF(JL,JK) + ZTPFAC3 * PQTM1(JL,JK)
-    PQTE(JL,JK)    = ( PQTDIF(JL,JK) - PQTM1(JL,JK) ) * ZCONS1
+    PQTE(JL,JK)    = PQTE(JL,JK)+PQTEVDF(JL,JK)
 
-!----------------------------------------------------
-!  MPBL - Liquid water static energy
-!    Input:  PSLGDIF liquid static energy first guess
-!            PQTDIF  total water first guess
-!    Output: PSLGE   liquid static energy tendency
-!----------------------------------------------------
-
-      PSLGDIF(JL,JK)   =   PSLGDIF(JL,JK) + ZTPFAC3 * PSLGM1(JL,JK)
-      PSLGE(JL,JK)     = ( PSLGDIF(JL,JK) + ZVDFDIS+ZSODIS-PSLGM1(JL,JK) ) * ZCONS1
-      PSLGEWODIS(JL,JK)= ( PSLGDIF(JL,JK)          - PSLGM1(JL,JK) ) * ZCONS1
-
+    PSLGE(JL,JK)     = PSLGE(JL,JK)+PSLGEVDF(JL,JK)+(ZVDFDIS+ZSODIS)*ZCONS1
+    PSLGEWODIS(JL,JK)= PSLGE(JL,JK)+PSLGEVDF(JL,JK)
   ENDDO
 ENDDO
 
 
 DO JL=KIDIA,KFDIA
+  PTOFDU(JL)=PSTRTOFDU(JL,KLEV)
+  PTOFDV(JL)=PSTRTOFDV(JL,KLEV)
   PVDIS(JL) =PVDIS(JL) *ZCONS2
   PVDISG(JL)=PVDISG(JL)*ZCONS2
 ENDDO

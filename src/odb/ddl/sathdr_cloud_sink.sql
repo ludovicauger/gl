@@ -22,4 +22,5 @@ CREATE VIEW sathdr_cloud_sink AS
      AND kset = $kset
      AND obstype = $satem 
      AND codetype = $atovs
+ ORDERBY seqno
 ;

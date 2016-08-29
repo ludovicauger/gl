@@ -1,10 +1,11 @@
 !     ###############################################################################
-SUBROUTINE ASSIM_NATURE_n(HPROGRAM,KI,                                    &
+SUBROUTINE ASSIM_NATURE_n (DGMI, IG, I, U, &
+                           HPROGRAM,KI,                                    &
                           PCON_RAIN, PSTRAT_RAIN, PCON_SNOW, PSTRAT_SNOW, &
                           PCLOUDS,   PLSM,        PEVAPTR,   PEVAP,       & 
-                          PSWEC,     PTSC,                                &
+                          PSWEC,     PTSC,   PUCLS, PVCLS,                &
                           PTS,       PT2M,        PHU2M,     PSWE,        &
-                          HTEST )
+                          HTEST, OD_MASKEXT, PLON, PLAT)
 
 !     ###############################################################################
 !
@@ -29,7 +30,13 @@ SUBROUTINE ASSIM_NATURE_n(HPROGRAM,KI,                                    &
 !!      Original    04/2012
 !!--------------------------------------------------------------------
 !
-USE MODD_SURF_ATM_n, ONLY : CNATURE
+!
+!
+USE MODD_DIAG_MISC_ISBA_n, ONLY : DIAG_MISC_ISBA_t
+USE MODD_ISBA_GRID_n, ONLY : ISBA_GRID_t
+USE MODD_ISBA_n, ONLY : ISBA_t
+USE MODD_SURF_ATM_n, ONLY : SURF_ATM_t
+!
 USE YOMHOOK,         ONLY : LHOOK,   DR_HOOK
 USE PARKIND1,        ONLY : JPRB
 !
@@ -39,6 +46,12 @@ USE MODI_ASSIM_ISBA_n
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
+!
+!
+TYPE(DIAG_MISC_ISBA_t), INTENT(INOUT) :: DGMI
+TYPE(ISBA_GRID_t), INTENT(INOUT) :: IG
+TYPE(ISBA_t), INTENT(INOUT) :: I
+TYPE(SURF_ATM_t), INTENT(INOUT) :: U
 !
 CHARACTER(LEN=6),    INTENT(IN) :: HPROGRAM  ! program calling surf. schemes
 INTEGER,             INTENT(IN) :: KI
@@ -52,36 +65,42 @@ REAL, DIMENSION(KI), INTENT(IN) :: PEVAPTR
 REAL, DIMENSION(KI), INTENT(IN) :: PEVAP
 REAL, DIMENSION(KI), INTENT(IN) :: PSWEC
 REAL, DIMENSION(KI), INTENT(IN) :: PTSC
+REAL, DIMENSION(KI), INTENT(IN) :: PUCLS
+REAL, DIMENSION(KI), INTENT(IN) :: PVCLS
 REAL, DIMENSION(KI), INTENT(IN) :: PTS
 REAL, DIMENSION(KI), INTENT(IN) :: PT2M
 REAL, DIMENSION(KI), INTENT(IN) :: PHU2M
 REAL, DIMENSION(KI), INTENT(IN) :: PSWE
 CHARACTER(LEN=2),    INTENT(IN) :: HTEST ! must be equal to 'OK'
+LOGICAL,  DIMENSION (KI), INTENT(IN) ::  OD_MASKEXT
+REAL(KIND=JPRB), DIMENSION (:), INTENT(IN) ::  PLON
+REAL(KIND=JPRB), DIMENSION (:), INTENT(IN) ::  PLAT
 !
 !*      0.2    declarations of local variables
 !
+!
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------------
 !
-REAL(KIND=JPRB)                :: ZHOOK_HANDLE
-
 IF (LHOOK) CALL DR_HOOK('ASSIM_NATURE_N',0,ZHOOK_HANDLE)
-
+!
 IF (HTEST/='OK') THEN
   CALL ABOR1_SFX('ASSIM_NATURE_n: FATAL ERROR DURING ARGUMENT TRANSFER')
 END IF
-
-IF (CNATURE=='ISBA  ') THEN
-
-  CALL ASSIM_ISBA_n(HPROGRAM,KI,                                    &
+!
+IF (U%CNATURE=='ISBA  ') THEN
+  !
+  CALL ASSIM_ISBA_n(DGMI, IG, I, U, &
+                    HPROGRAM,KI,                                    &
                     PCON_RAIN, PSTRAT_RAIN, PCON_SNOW, PSTRAT_SNOW, &
                     PCLOUDS,   PLSM,        PEVAPTR,   PEVAP,       &
-                    PSWEC,     PTSC,                                &
+                    PSWEC,     PTSC,     PUCLS, PVCLS,              &
                     PTS,       PT2M,        PHU2M,     PSWE,        &
-                    HTEST )
+                    HTEST, OD_MASKEXT, PLON, PLAT )
 ELSE
-  WRITE(*,*) 'No assimilation done for scheme: ',TRIM(CNATURE)
+  WRITE(*,*) 'No assimilation done for scheme: ',TRIM(U%CNATURE)
 END IF
-
+!
 IF (LHOOK) CALL DR_HOOK('ASSIM_NATURE_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------

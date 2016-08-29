@@ -205,17 +205,16 @@ SUBROUTINE ARP_GROUND_PARAM ( KIDIA,KFDIA,KLON,KTDIA,KLEV,KCSS,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMPHY   , ONLY : LNEIGE   ,LSOLV    ,LFGEL    ,LDIFCONS ,&
- & LPHSPSH  ,LCOEFKTKE
+USE YOMPHY   , ONLY : YRPHY
 USE YOMCST   , ONLY : RPI      ,RDAY     ,RG       ,RSIGMA   ,&
  & RV       ,RCPD     ,RCPV     ,RETV     ,RCW      ,&
  & RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
  & RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
  & RALPD    ,RBETD    ,RGAMD    ,RDT  
-USE YOMMCC   , ONLY : LMCC02
-USE YOMPHY0  , ONLY : VCHRNK   ,VZ0CM     ,VZIUSTAR0,RDTFAC
-USE YOMPHY1  , ONLY : SODELX   ,TMERGL   ,NTVGLA   ,NCHSP  
-USE YOMPHY2  , ONLY : TSPHY    
+USE YOMMCC   , ONLY : YRMCC
+USE YOMPHY0  , ONLY : YRPHY0
+USE YOMPHY1  , ONLY : YRPHY1
+USE YOMPHY2  , ONLY : YRPHY2
 
 !-----------------------------------------------------------------------
 
@@ -341,6 +340,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ARP_GROUND_PARAM',0,ZHOOK_HANDLE)
+ASSOCIATE(RDTFAC=>YRPHY0%RDTFAC, VCHRNK=>YRPHY0%VCHRNK, VZ0CM=>YRPHY0%VZ0CM, &
+ & VZIUSTAR0=>YRPHY0%VZIUSTAR0, &
+ & SODELX=>YRPHY1%SODELX, NTVGLA=>YRPHY1%NTVGLA, NCHSP=>YRPHY1%NCHSP, &
+ & TMERGL=>YRPHY1%TMERGL, &
+ & TSPHY=>YRPHY2%TSPHY, &
+ & LPHSPSH=>YRPHY%LPHSPSH, LSOLV=>YRPHY%LSOLV, LNEIGE=>YRPHY%LNEIGE, &
+ & LCOEFKTKE=>YRPHY%LCOEFKTKE, LFGEL=>YRPHY%LFGEL, &
+ & LDIFCONS=>YRPHY%LDIFCONS, LMCC02=>YRMCC%LMCC02)
 !-----------------------------------------------------------------------
 
 !     ------------------------------------------------------------------
@@ -873,5 +880,6 @@ IF(LCOEFKTKE) THEN
 ENDIF
 
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ARP_GROUND_PARAM',1,ZHOOK_HANDLE)
 END SUBROUTINE ARP_GROUND_PARAM

@@ -31,16 +31,20 @@ PROGRAM gensatim
 !                         Cloud ice and snow are added together as input ice to RTTOV,
 !                         while CAPE is used for cumulus vs. stratus discrimination.
 ! N. Bormann   20/07/2011  Update IFS/RTTOV interface 
-
+! A. Geer      27/06/2013  Update IFS/RTTOV interface 
+! C. Lupu      20/11/2014  Updates to RTTOV error checking 
 
 USE grib_api
 
 USE PARKIND1  ,ONLY : JPIT     ,JPIM     ,JPRB     ,JPRM
 
+use rttov_ec_mod, only: rttov_ec_opts, ipav
+
 USE MOD_CPARAM , ONLY : &
   ! imported parameters:
   jpnsat      ! total max sats to be used
 USE YOMHOOK , ONLY : LHOOK
+USE RTTOV_CONST, ONLY : ERRORSTATUS_FATAL, ERRORSTATUS_SUCCESS 
 
 IMPLICIT NONE
 
@@ -124,7 +128,6 @@ REAL(KIND=JPRB)                                    :: zws, zea, zlnsp, z2q
 REAL(KIND=JPRB), ALLOCATABLE, DIMENSION(:)         :: aam, bbm
 REAL(KIND=JPRB)                                    :: vaprs, t
 REAL(KIND=JPRB), ALLOCATABLE , DIMENSION(:,:)      :: zap, zaph
-REAL(KIND=JPRB)                                    :: pifs_top
 
 !RTTOV variables
 REAL(KIND=JPRB), ALLOCATABLE     :: zangl(:),zangs(:),zangsa(:),zanga(:)
@@ -193,8 +196,11 @@ LOGICAL :: LRetr_emis_tskin = .FALSE.   ! vertical interpolation in RTTOV
 LOGICAL, DIMENSION(4) :: LTracer        !needed for calling rttov_ec only
 LOGICAL, DIMENSION(1) :: laerosol
 LOGICAL, DIMENSION(1) :: lcloud 
+LOGICAL :: ltelsem
 CHARACTER(LEN=5) :: Image_Type='cloud'
 CHARACTER(LEN=132) :: Channel_File
+
+TYPE(RTTOV_EC_OPTS) :: EC_OPTS
 
 #include "rttov_ec.h"
 #include "rttov_ec_alloc.h"
@@ -535,13 +541,13 @@ END DO
 !
 inproc=1
 imyproc=1
-pifs_top = 0.5*(aam(1)+aam(2))
 laerosol = .false.
+ltelsem = .false.
 CALL rttvi(inproc,imyproc,ierr,                         &
-  nrttovid,linterp,nlev,SimChan,                        &
+  nrttovid,nlev,SimChan,                        &
   satcoef,platform,satellite,instrument,numchans,       &
-  ivch, pifs_top,jtoplevels,                             &
-  zxpres, laerosol, lcloud)
+  ivch,jtoplevels,                             &
+  zxpres, laerosol, lcloud, ltelsem)
 
 
 IF (ierr(1) /= 0 ) THEN
@@ -552,8 +558,11 @@ ENDIF
 ! Allocate RTTOV temporary arrays
 !
 ksat=1
+ec_opts%lcloud=Lcloud(1)
+ec_opts%linterp=Linterp
+ec_opts%ltracer=Ltracer
 CALL rttov_ec_alloc(ifail,ksat,knchpf,knpf,NModel_Levs+1+jtoplevels(1), &
-  Lcloud(1),Linterp,Ltracer,                                 &
+  ec_opts,                                 &
   1_jpim)
 
 !Pa -> hPa
@@ -733,16 +742,16 @@ IF (status == 0) THEN
 !     eventhough less profiles may be needed (at the end of the loop only)
       ksat = 1
       CALL rttov_ec                                                   &
-        (ifail,ksat,knchpf,knpf,NModel_Levs+1,jtoplevels(1),kchan,kprof, &
+        (ifail,ksat,knchpf,knpf,NModel_Levs+1,jtoplevels(1),mjpnav,kchan,kprof, &
          zap,zav,zt2m,zq2m,zpsurf,zu10m,zv10m,&
          zctp,zcfrac,ztskin,ksurf,zemis,&
          zangl,zanga,zangs,zangsa,        &
          zzlat,zzlon,zorog,                                    &
-         Lcloud(1),Linterp,Ltracer,ztb,zrad,ztbcld,zradcld,              &
+         ec_opts,ztb,zrad,ztbcld,zradcld,              &
          zradcld_zcvm,zradcldlev,ztau,ztausfc,LRetr_emis_tskin,       &
          zobs,zvarout,pcape=zcape)
 
-      IF (ifail == 2) THEN
+      IF (ifail == ERRORSTATUS_FATAL) THEN
         num_fail = num_fail+1
         IF (num_fail > 100) STOP 'more than 100 fatal errors in rttov_ec CALL'  
       ENDIF
@@ -771,12 +780,12 @@ ENDDO irec_loop
 
 IF (iatm /= 0) THEN
   CALL rttov_ec                                                   &
-    (ifail,ksat,knchpf,knpf,NModel_Levs+1,jtoplevels(1),kchan,kprof, &
+    (ifail,ksat,knchpf,knpf,NModel_Levs+1,jtoplevels(1),mjpnav,kchan,kprof, &
      zap,zav,zt2m,zq2m,zpsurf,zu10m,zv10m,                           &
      zctp,zcfrac,ztskin,ksurf,zemis,                                 &
      zangl,zanga,zangs,zangsa,                                       &
      zzlat,zzlon,zorog,                                              &
-     Lcloud(1),Linterp,Ltracer,ztb,zrad,ztbcld,zradcld,              &
+     ec_opts,ztb,zrad,ztbcld,zradcld,              &
      zradcld_zcvm,zradcldlev,ztau,ztausfc,LRetr_emis_tskin,       &
      zobs,zvarout,pcape=zcape)
 
@@ -838,7 +847,8 @@ CALL grib_get(igrib_in,'endStep',stepRange)
 CALL grib_set(igrib_out,'endStep',stepRange)
 
 ! level information
-CALL grib_set(igrib_out,'indicatorOfTypeOfLevel',SatID) ! Satellite identifier
+CALL grib_set(igrib_out,'indicatorOfTypeOfLevel',255) ! Satellite identifier
+
 CALL grib_set(igrib_out,'level',1) ! label later on by channel
 
 ! Start with the multiple local definitions
@@ -987,7 +997,7 @@ DEALLOCATE(ztmp)
 ! Deallocate RTTOV temporary arrays
 !
 CALL rttov_ec_alloc(ifail,ksat,knchpf,knpf,NModel_Levs+1+jtoplevels(1), &
-  Lcloud(1),Linterp,Ltracer,                                 &
+  ec_opts,                                 &
   0_jpim)
 
 

@@ -220,9 +220,10 @@ if [[ $recompile -eq 1 ]] || \
    [[ ! -f $exe ]] || \
    [[ lib$dbname.a -nt $exe ]] || \
    [[ $ODB_LIBPATH/libodbmain.a -nt $exe ]] ; then
-  ar x $ODB_LIBPATH/libodbmain.a Odbless.o
-  odbf90 Odbless.o -l$dbname -o $exe
-  rm -f Odbless.o
+  obj=$($ODB_AR t $ODB_LIBPATH/libodbmain.a | grep Odbless)
+  $ODB_AR x $ODB_LIBPATH/libodbmain.a $obj
+  odbf90 $obj -l$dbname -o $exe
+  rm -f $obj
 fi
 
 export ODB_LAT=${ODB_LAT:="lat@hdr"}

@@ -14,7 +14,7 @@ SET $hdr_min = -1; // contains window offset
 
 CREATE VIEW obsdist_update_10 AS
   SELECT distribid, seqno, window_offset, "/.*@update.*/"
-    FROM hdr, update[min(10,$nmxupd)], body
+    FROM hdr, update[min(10,$nmxupd)]
        WHERE 1 <= distribid
        AND  distribtype = 1
        AND (obstype = $obstype OR $obstype = -1)

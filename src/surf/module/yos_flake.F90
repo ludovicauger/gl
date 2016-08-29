@@ -45,6 +45,22 @@ SAVE
 
 !==============================================================================
 !
+
+INTEGER (KIND = JPIM), PARAMETER :: NBAND_OPTIC_MAX = 6_JPIM
+
+! Define TYPE "ropticpar_medium"
+TYPE ROPTICPAR_MEDIUM
+  ! Number of wave-length bands
+  INTEGER (KIND = JPIM):: NBAND_OPTIC  
+  ! Fractions of total shortwave radiation flux 
+  REAL (KIND = JPRB), DIMENSION (NBAND_OPTIC_MAX):: RFRAC_OPTIC
+  ! Extinction coefficients 
+  REAL (KIND = JPRB), DIMENSION (NBAND_OPTIC_MAX):: REXTINCOEF_OPTIC 
+END TYPE ROPTICPAR_MEDIUM
+
+
+TYPE :: TFLAKE
+
 ! Declarations
 
 !  Dimensionless constants 
@@ -111,21 +127,6 @@ REAL (KIND = JPRB):: RTPL_KAPPA_W  ! Molecular heat conductivity of water [J m^{
 REAL (KIND = JPRB):: RTPL_KAPPA_I  ! Molecular heat conductivity of ice [J m^{-1} s^{-1} K^{-1}]
 REAL (KIND = JPRB):: RTPSF_L_EVAP  ! Specific heat of evaporation [J kg^{-1}]
 
-INTEGER (KIND = JPIM), PARAMETER :: NBAND_OPTIC_MAX = 6_JPIM
-
-! Define TYPE "ropticpar_medium"
-TYPE ROPTICPAR_MEDIUM
-  ! Number of wave-length bands
-  INTEGER (KIND = JPIM):: NBAND_OPTIC  
-  ! Fractions of total shortwave radiation flux 
-  REAL (KIND = JPRB), DIMENSION (NBAND_OPTIC_MAX):: RFRAC_OPTIC
-  ! Extinction coefficients 
-  REAL (KIND = JPRB), DIMENSION (NBAND_OPTIC_MAX):: REXTINCOEF_OPTIC 
-END TYPE ROPTICPAR_MEDIUM
-
-INTEGER (KIND = JPIM), PRIVATE :: & ! Help variable(s)
-  I                                 ! DO loop index
-
 ! Optical characteristics for water and ice. 
 ! The simplest one-band approximation is used as a reference.
 TYPE (ROPTICPAR_MEDIUM):: ROPTICPAR_WATER_REF      ! Water (reference)
@@ -134,9 +135,9 @@ TYPE (ROPTICPAR_MEDIUM):: ROPTICPAR_WHITEICE_REF   ! White ice
 TYPE (ROPTICPAR_MEDIUM):: ROPTICPAR_BLUEICE_REF    ! Blue ice
 TYPE (ROPTICPAR_MEDIUM):: ROPTICPAR_ICE_OPAQUE     ! Opaque ice
 
-LOGICAL :: LEFLAKE  
+LOGICAL :: LEFLAKE
     
-    
+END TYPE TFLAKE
 
 !==============================================================================
 

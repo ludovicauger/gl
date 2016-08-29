@@ -6,7 +6,7 @@ SUBROUTINE rttov_pcscores_k( &
             & pccomp,      &
             & pccomp_k,    &
             & coef_pccomp, &
-            & clear_k_pc)
+            & total_k_pc)
 !     Description:
 !     To compute principal component scores
 !
@@ -33,6 +33,7 @@ SUBROUTINE rttov_pcscores_k( &
 !     1           02/12/2009   Oroginal version: Marco Matricardi. ECMWF.
 !
 ! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
+! 2011/11 Introduced PC multiple band and cloudy computations, Marco Matricardi, ECMWF
 !
 !     Code description:
 !       Language:              Fortran 90.
@@ -58,31 +59,46 @@ SUBROUTINE rttov_pcscores_k( &
   TYPE(rttov_pccomp     ), INTENT(INOUT) :: pccomp_k
   TYPE(rttov_pccomp     ), INTENT(INOUT) :: pccomp
   TYPE(rttov_coef_pccomp), INTENT(IN)    :: coef_pccomp
-  REAL(KIND=jprb)        , INTENT(INOUT) :: clear_k_pc(:, :, :)
+  REAL(KIND=jprb)        , INTENT(INOUT) :: total_k_pc(:, :, :)
 !INTF_END
-  INTEGER(KIND=jpim) :: j, k, chan, chan_pc, prof
+  INTEGER(KIND=jpim) :: j, chan, chan_pc, prof
   INTEGER(KIND=jpim) :: nprofiles                ! Number of profiles
   INTEGER(KIND=jpim) :: nchannels                ! Number of radiances computed (channels used * profiles)
-  INTEGER(KIND=jpim) :: npcscores_p
+  INTEGER(KIND=jpim) :: npcscores_p, nchannels_p, i
+
+  REAL   (KIND=JPRB) :: noise_r(SIZE(coef_pccomp%noise_r))
   REAL   (KIND=JPRB) :: ZHOOK_HANDLE
 !-----End of header-------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !         1.   CALCULATE PRINCIPAL COMPONENT SCORES
 !-------------------------------------------------------------------------------
   IF (LHOOK) CALL DR_HOOK('RTTOV_PCSCORES_K', 0_jpim, ZHOOK_HANDLE)
-  npcscores_p = size(clear_k_pc, 1)
-  nprofiles   = size(clear_k_pc, 3)
+
+  npcscores_p = size(total_k_pc, 2)
+  nprofiles   = size(total_k_pc, 3)
   nchannels   = size(chanprof)
+
+  nchannels_p = nchannels / nprofiles 
+  
+  DO i = 1, nchannels_p
+    chan = chanprof(i)%chan
+    noise_r(i) = coef_pccomp%noise_r(chan)
+  ENDDO
+
+! DAR: Update for RTTOV 11.2
+! DAR: RTTOV 11.2 - Improve pcscores performance by using transposed total_k_pc
+! array facilitating improved use of vectorisation
   DO prof = 1, nprofiles
-    DO j = npcscores_p, 1,  - 1
+    DO j = 1, npcscores_p
       chan_pc = chanprof_pc(j)%chan
-      DO k = nchannels / nprofiles, 1,  - 1
-        chan = chanprof(k)%chan
-        clear_k_pc(j, k, prof) = clear_k_pc(j, k, prof) +                                                                   &
-          & pccomp_k%pcscores(j + (prof - 1) * npcscores_p) * coef_pccomp%pcreg(opts%ipcreg)%coefficients(k, chan_pc) /  &
-          & coef_pccomp%noise(chan)
-      ENDDO
+
+      total_k_pc(1:nchannels_p, j, prof) = &
+        pccomp_k%pcscores((prof - 1) * npcscores_p + j) * &
+        coef_pccomp%pcreg(opts%rt_ir%pc%ipcbnd, opts%rt_ir%pc%ipcreg)% &
+        coefficients(1:nchannels_p, chan_pc) * &
+        noise_r(1:nchannels_p)
     ENDDO
   ENDDO
+
   IF (LHOOK) CALL DR_HOOK('RTTOV_PCSCORES_K', 1_jpim, ZHOOK_HANDLE)
 END SUBROUTINE rttov_pcscores_k

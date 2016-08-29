@@ -5,11 +5,13 @@
 
     Modifications:
       J. de Kloe  22-Sep-2008 initial version (copy of AUX_RBC_HDR.xsd)
+      J. de Kloe  06-Mar-2015 add schema versioning
 
 ==========================================================================-->
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" 
-           xmlns:clmhdr="http://www.esa.int/schemas/ae/AUX_CLM_L2_01.50"
-           targetNamespace="http://www.esa.int/schemas/ae/AUX_CLM_L2_01.50"
+           xmlns:clmhdr="http://www.esa.int/schemas/ae/AUX_CLM_L2"
+           targetNamespace="http://www.esa.int/schemas/ae/AUX_CLM_L2"
+	   version="02.20"
            elementFormDefault="qualified" attributeFormDefault="unqualified">
 
 <!-- include the schema definition for the standard Earth Explorer types -->
@@ -40,6 +42,13 @@
         </xs:complexType>
       </xs:element> <!-- "Variable_Header" -->
     </xs:sequence>
+    <xs:attribute name="schemaversion" use="required">
+      <xs:simpleType>
+	<xs:restriction base="xs:string">
+	  <xs:pattern value="[0-9]{2}.[0-9]{2}"/>
+	</xs:restriction>
+      </xs:simpleType>
+    </xs:attribute>
   </xs:complexType>
 </xs:element> <!-- "Earth_Explorer_Header" -->
 

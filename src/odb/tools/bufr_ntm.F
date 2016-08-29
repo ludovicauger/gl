@@ -53,7 +53,7 @@
       USE PARKIND1  ,ONLY : JPIM     ,JPRB
       USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !      IMPLICIT LOGICAL(O,G), CHARACTER*8(C,H,Y)
-!Disable because iargc() issue       IMPLICIT NONE
+      IMPLICIT NONE
 !
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
@@ -153,7 +153,7 @@
 !
 !     GET INPUT AND OUTPUT FILE NAME.
 !
-      NARG=IARGC()
+      NARG=COMMAND_ARGUMENT_COUNT()
 !
       IF(NARG.LT.4) THEN
           PRINT*,'USAGE -- bufr_ntm -i infile -o outfile'

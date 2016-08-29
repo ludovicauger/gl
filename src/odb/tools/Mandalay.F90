@@ -38,9 +38,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! lecture des informations exterieures 
 !-----------------------------------------
 IF (LHOOK) CALL DR_HOOK('MANDALAY',0,ZHOOK_HANDLE)
-call getenv('VERSION',l_version)  ! numero version contexte mandalay
-call getenv('DEGRE',l_degre)  ! conversion des lat/lon si 1
-call getenv('ODB_CMA',dbname)  
+call get_environment_variable('VERSION',l_version)  ! numero version contexte mandalay
+call get_environment_variable('DEGRE',l_degre)  ! conversion des lat/lon si 1
+call get_environment_variable('ODB_CMA',dbname)  
 
 read(l_version,'(i1)') iversion
 read(l_degre,'(i1)') idegre
@@ -96,7 +96,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('MANDALAY_LECTURE',0,ZHOOK_HANDLE)
 raddeg = 180./(2.*asin(1.))
-call getenv('DIRECT',l_direct)  ! ecriture directe 
+call get_environment_variable('DIRECT',l_direct)  ! ecriture directe 
 read(l_direct,'(i1)') idirect
 
 irc=ODB_init(myproc=imyproc,nproc=inproc)
@@ -177,7 +177,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('MANDALAY_BIGLECT',0,ZHOOK_HANDLE)
 raddeg = 180./(2.*asin(1.))
-call getenv('DIRECT',l_direct)  ! ecriture directe
+call get_environment_variable('DIRECT',l_direct)  ! ecriture directe
 read(l_direct,'(i1)') idirect
 
 
@@ -344,6 +344,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDB
 USE YOMCMDDR, ONLY : NCD1OT,  NCD1OD, NCD1TSL_NUMSLOTS
+USE VARNO_MODULE, ONLY : VARNO
 USE YOMCOCTP, ONLY : NSATOB, NSATEM, NGTHR1, NGTHR2, NGTHRB, NRADAR
 
 implicit none
@@ -416,7 +417,7 @@ ch_sat(281)='quiksat'
 ! definition des parametres
 ch_var(1)='geopotentiel'                                     ! (3)
 ch_var(2)='temperature'                                      ! (8)
-ch_var(3)='vent zonal' ; ch_var(4)='vent meridien'           ! nvnumb(1) et (2)
+ch_var(3)='vent zonal' ; ch_var(4)='vent meridien'           ! varno%u et (2)
 ch_var(7)='hum specifique'                                   ! (63)
 ch_var(11)='tempe. surf.'                                    ! (12)
 ch_var(29)='humidite rel.'                                   ! (5)

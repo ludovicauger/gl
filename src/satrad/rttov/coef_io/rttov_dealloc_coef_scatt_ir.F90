@@ -47,7 +47,7 @@ SUBROUTINE rttov_dealloc_coef_scatt_ir (ERR, coef_scatt_ir)
 ! Modules used:
 ! Imported Parameters:
 ! Imported Type Definitions:
-#include"throw.h"
+#include "throw.h"
   USE rttov_types, ONLY :  &
        & rttov_coef_scatt_ir
   USE parkind1, ONLY : jpim
@@ -59,10 +59,23 @@ SUBROUTINE rttov_dealloc_coef_scatt_ir (ERR, coef_scatt_ir)
   INTEGER(KIND=jpim)       , INTENT(OUT)   :: ERR          ! return code
   TYPE(rttov_coef_scatt_ir), INTENT(INOUT) :: coef_scatt_ir
 !INTF_END
-#include"rttov_nullify_coef_scatt_ir.intfb.h"
+#include "rttov_errorreport.intfb.h"
+#include "rttov_nullify_coef_scatt_ir.intfb.h"
 
 !- End of header --------------------------------------------------------
   TRY
+
+    IF (Associated(coef_scatt_ir%fmv_aer_comp_name)) DEALLOCATE (coef_scatt_ir%fmv_aer_comp_name, STAT = ERR)
+
+    THROW( ERR .NE. 0 )
+
+    IF (Associated(coef_scatt_ir%fmv_wcl_comp_name)) DEALLOCATE (coef_scatt_ir%fmv_wcl_comp_name, STAT = ERR)
+
+    THROW( ERR .NE. 0 )
+
+    IF (Associated(coef_scatt_ir%fmv_icl_comp_name)) DEALLOCATE (coef_scatt_ir%fmv_icl_comp_name, STAT = ERR)
+
+    THROW( ERR .NE. 0 )
 
     IF (Associated(coef_scatt_ir%fmv_aer_rh)) DEALLOCATE (coef_scatt_ir%fmv_aer_rh, STAT = ERR)
 
@@ -120,7 +133,27 @@ SUBROUTINE rttov_dealloc_coef_scatt_ir (ERR, coef_scatt_ir)
 
     THROW( ERR .NE. 0 )
 
-    IF (Associated(coef_scatt_ir%channels_solar)) DEALLOCATE (coef_scatt_ir%channels_solar, STAT = ERR)
+    IF (Associated(coef_scatt_ir%aer_pha_chanlist)) DEALLOCATE (coef_scatt_ir%aer_pha_chanlist, STAT = ERR)
+
+    THROW( ERR .NE. 0 )
+
+    IF (Associated(coef_scatt_ir%wcl_pha_chanlist)) DEALLOCATE (coef_scatt_ir%wcl_pha_chanlist, STAT = ERR)
+
+    THROW( ERR .NE. 0 )
+
+    IF (Associated(coef_scatt_ir%icl_pha_chanlist)) DEALLOCATE (coef_scatt_ir%icl_pha_chanlist, STAT = ERR)
+
+    THROW( ERR .NE. 0 )
+
+    IF (Associated(coef_scatt_ir%aer_pha_index)) DEALLOCATE (coef_scatt_ir%aer_pha_index, STAT = ERR)
+
+    THROW( ERR .NE. 0 )
+
+    IF (Associated(coef_scatt_ir%wcl_pha_index)) DEALLOCATE (coef_scatt_ir%wcl_pha_index, STAT = ERR)
+
+    THROW( ERR .NE. 0 )
+
+    IF (Associated(coef_scatt_ir%icl_pha_index)) DEALLOCATE (coef_scatt_ir%icl_pha_index, STAT = ERR)
 
     THROW( ERR .NE. 0 )
 

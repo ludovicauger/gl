@@ -8,16 +8,16 @@ MODULE YOM_OAS
 
 IMPLICIT NONE
 SAVE
-CHARACTER(len=8), PARAMETER ::  cphan='SIPC' ! as $CHANNEL in namcouple
+CHARACTER(LEN=8), PARAMETER ::  CPHAN='SIPC' ! as $CHANNEL in namcouple
 !     CHARACTER(len=3), PARAMETER ::  cpjobnam= 'IPC'
 
 !     CHARACTER(len=8), PARAMETER ::  cphan='MPI2' ! as $CHANNEL in namcouple
-CHARACTER(len=6), DIMENSION(2) :: clbid
+CHARACTER(LEN=6), DIMENSION(2) :: CLBID
 
-CHARACTER(len=6), PARAMETER ::  cpmodnam= 'arpege'
+CHARACTER(LEN=6), PARAMETER ::  CPMODNAM= 'arpege'
 ! as $NBMODEL in namcouple
-CHARACTER(len=3), PARAMETER ::  cpjobnam= 'CLI'
+CHARACTER(LEN=3), PARAMETER ::  CPJOBNAM= 'CLI'
 ! as $JOBNAM in namcouple
-CHARACTER(len=3), PARAMETER ::  cpmodinf= 'NOT'
+CHARACTER(LEN=3), PARAMETER ::  CPMODINF= 'NOT'
 
 END MODULE YOM_OAS

@@ -1,4 +1,4 @@
-SUBROUTINE PRT_CTLVEC_MAX(YDCV,CDGREP)
+SUBROUTINE PRT_CTLVEC_MAX(YDGEOMETRY,YDCV,CDGREP)
 
 !     Purpose.
 !     --------
@@ -16,32 +16,32 @@ SUBROUTINE PRT_CTLVEC_MAX(YDCV,CDGREP)
 !        M.Fisher : 15-Feb-2013 CVA_DATA
 ! ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCVA   , ONLY : CVA_DATA
-USE YOMDIM   , ONLY : NPROMA
-USE YOMDIMV  , ONLY : NFLEVG
 USE YOMLUN   , ONLY : NULOUT, NULERR
 USE YOMJG    , ONLY : JB_STRUCT
 USE YOMMODERR, ONLY : NGRBMERRCTL, NVE3D
 USE MPL_MODULE,ONLY : MPL_ALLREDUCE
 USE CONTROL_VECTORS
-USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_FIELD, &
+USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_FIELD,&
  & DEALLOCATE_SPEC, ALLOCATE_SPEC, SPECTRAL_MAX_LEVS
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT)       :: YDGEOMETRY
 TYPE(CONTROL_VECTOR), INTENT(IN) :: YDCV 
 CHARACTER(LEN=*), OPTIONAL, INTENT(IN) :: CDGREP
 
 TYPE(SPECTRAL_FIELD) :: YLSP
-INTEGER(KIND=JPIM) :: jj,ii,il,iloc1(1),iloc2(2),iloc3(3),ilev,ifld,icmp, &
-                    & jlev,jfld,iend,igptot, &
+INTEGER(KIND=JPIM) :: JJ,II,IL,ILOC1(1),ILOC2(2),ILOC3(3),ILEV,IFLD,ICMP,&
+                    & JLEV,JFLD,IEND,IGPTOT,&
                     & JKGLO, ICEND, IBL, ISTART, IBUF, JSCALE, INFIELDS
-REAL(KIND=JPRB) :: zpar,ztov,zmax(6),zzz
-REAL(KIND=JPRB), ALLOCATABLE :: zini2(:),zini3(:,:),zerr2(:,:),zerr3(:,:,:),zbuf(:)
-CHARACTER(LEN=24) :: clmax
-INTEGER(KIND=JPIM) :: inumax=5
+REAL(KIND=JPRB) :: ZPAR,ZTOV,ZMAX(6),ZZZ
+REAL(KIND=JPRB), ALLOCATABLE :: ZINI2(:),ZINI3(:,:),ZERR2(:,:),ZERR3(:,:,:),ZBUF(:)
+CHARACTER(LEN=24) :: CLMAX
+INTEGER(KIND=JPIM) :: INUMAX=5
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
@@ -49,11 +49,18 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('PRT_CTLVEC_MAX',0,ZHOOK_HANDLE)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM, &
+  & YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP, YDLAP=>YDGEOMETRY%YRLAP)
+ASSOCIATE(NPROMA=>YDDIM%NPROMA, NUMP=>YDDIM%NUMP, &
+ & NFLEVG=>YDDIMV%NFLEVG, NFLEVL=>YDDIMV%NFLEVL, &
+ & MYMS=>YDLAP%MYMS, &
+ & NALLMS=>YDMP%NALLMS, NPSURF=>YDMP%NPSURF, NPTRLL=>YDMP%NPTRLL, &
+ & NPTRMS=>YDMP%NPTRMS, NPROCM=>YDMP%NPROCM, NUMLL=>YDMP%NUMLL)
 
 ! Initial condition
 ! -----------------
-IF (YDCV%linitcv) THEN
-  IF (YDCV%lwaveletjb) THEN
+IF (YDCV%LINITCV) THEN
+  IF (YDCV%LWAVELETJB) THEN
     INFIELDS=CVA_DATA%NVA3D*NFLEVG+CVA_DATA%NVA2D
 
     ALLOCATE(ZBUF(INFIELDS))
@@ -66,19 +73,19 @@ IF (YDCV%linitcv) THEN
           ICEND=MIN(NPROMA,IGPTOT-JKGLO+1)
           IBL=(JKGLO-1)/NPROMA+1
       
-          ISTART = YDCV%initcv%ibgn_scale(JSCALE) + (JFLD-1)*NPROMA + (IBL-1)*NPROMA*INFIELDS
+          ISTART = YDCV%INITCV%IBGN_SCALE(JSCALE) + (JFLD-1)*NPROMA + (IBL-1)*NPROMA*INFIELDS
           IEND  =ISTART-1+ICEND
       
-          zzz = MAXVAL(ABS(YDCV%initcv%data(ISTART:IEND)))
-          ZBUF(JFLD)=MAX(ZBUF(JFLD),zzz)
+          ZZZ = MAXVAL(ABS(YDCV%INITCV%DATA(ISTART:IEND)))
+          ZBUF(JFLD)=MAX(ZBUF(JFLD),ZZZ)
         ENDDO
       ENDDO
     ENDDO
 
     CALL MPL_ALLREDUCE (PSENDBUF=ZBUF,CDOPER='MAX',CDSTRING='PRT_CTLVEC_MAX')
 
-    ALLOCATE(zini2(CVA_DATA%NVA2D))
-    ALLOCATE(zini3(NFLEVG,CVA_DATA%NVA3D))
+    ALLOCATE(ZINI2(CVA_DATA%NVA2D))
+    ALLOCATE(ZINI3(NFLEVG,CVA_DATA%NVA3D))
 
     IBUF=1
     DO JFLD=1,CVA_DATA%NVA3D
@@ -94,126 +101,129 @@ IF (YDCV%linitcv) THEN
 
     DEALLOCATE (ZBUF)
   ELSE
-    CALL ALLOCATE_SPEC(YLSP,YDCV%nsmax,YDCV%nmsmax, &
-                     & YDCV%ns3d,YDCV%ns2d,YDCV%ns1d,CVA_DATA%NGRBVAR)
-    YLSP=YDCV%initcv%data
-    ALLOCATE(zini2(ylsp%ns2g))
-    ALLOCATE(zini3(ylsp%nflevg,ylsp%ns3d))
-    CALL SPECTRAL_MAX_LEVS(YLSP,zini3(:,:),zini2(:))
+    CALL ALLOCATE_SPEC(YLSP,NFLEVL,NFLEVG,NUMP,MYMS,YDCV%NSMAX,YDCV%NMSMAX, &
+     & NALLMS,NPTRMS,NUMLL,NPTRLL,NPSURF,YDCV%NS3D,YDCV%NS2D,CVA_DATA%NGRBVAR)
+    YLSP=YDCV%INITCV%DATA
+    ALLOCATE(ZINI2(YLSP%NS2G))
+    ALLOCATE(ZINI3(YLSP%NFLEVG,YLSP%NS3D))
+    CALL SPECTRAL_MAX_LEVS(YLSP,ZINI3(:,:),ZINI2(:))
     CALL DEALLOCATE_SPEC(YLSP)
   ENDIF
 ELSE
-  ALLOCATE(zini2(1))
-  ALLOCATE(zini3(1,1))
-  zini2(1)=0.0_JPRB
-  zini3(1,1)=0.0_JPRB
+  ALLOCATE(ZINI2(1))
+  ALLOCATE(ZINI3(1,1))
+  ZINI2(1)=0.0_JPRB
+  ZINI3(1,1)=0.0_JPRB
 ENDIF
 
 ! Model error
 ! -----------
-IF (YDCV%nmoderr>0) THEN
-  CALL ALLOCATE_SPEC(YLSP,YDCV%nserr,0,YDCV%nve3d,YDCV%nve2d,0,NGRBMERRCTL)
-  ALLOCATE(zerr2(ylsp%ns2g,YDCV%nmoderr))
-  ALLOCATE(zerr3(ylsp%nflevg,ylsp%ns3d,YDCV%nmoderr))
-  ii=0
-  il=YLSP%nspsizel
-  DO jj=1,YDCV%nmoderr
-    YLSP=YDCV%MODERR(ii+1:ii+il)
-    ii=ii+il
-    CALL SPECTRAL_MAX_LEVS(YLSP,zerr3(:,:,jj),zerr2(:,jj))
+IF (YDCV%NMODERR>0) THEN
+  CALL ALLOCATE_SPEC(YLSP,NFLEVL,NFLEVG,NUMP,MYMS,YDCV%NSERR,0, &
+   & NALLMS,NPTRMS,NUMLL,NPTRLL,NPSURF,YDCV%NVE3D,YDCV%NVE2D,NGRBMERRCTL)
+  ALLOCATE(ZERR2(YLSP%NS2G,YDCV%NMODERR))
+  ALLOCATE(ZERR3(YLSP%NFLEVG,YLSP%NS3D,YDCV%NMODERR))
+  II=0
+  IL=YLSP%NSPSIZEL
+  DO JJ=1,YDCV%NMODERR
+    YLSP=YDCV%MODERR(II+1:II+IL)
+    II=II+IL
+    CALL SPECTRAL_MAX_LEVS(YLSP,ZERR3(:,:,JJ),ZERR2(:,JJ))
   ENDDO
   CALL DEALLOCATE_SPEC(YLSP)
 ELSE
-  ALLOCATE(zerr2(1,1))
-  ALLOCATE(zerr3(1,1,1))
-  zerr2(1,1)=0.0_JPRB
-  zerr3(1,1,1)=0.0_JPRB
+  ALLOCATE(ZERR2(1,1))
+  ALLOCATE(ZERR3(1,1,1))
+  ZERR2(1,1)=0.0_JPRB
+  ZERR3(1,1,1)=0.0_JPRB
 ENDIF
 
 ! Parameter estimation
 ! --------------------
-zpar=0.0_JPRB
+ZPAR=0.0_JPRB
 IF (YDCV%NPARA>0) THEN
-  zpar=MAXVAL(ABS(YDCV%PARAMS(:)))
+  ZPAR=MAXVAL(ABS(YDCV%PARAMS(:)))
 ENDIF
 
 ! TOVS
 ! ----
-ztov=0.0_JPRB
-IF (YDCV%ltovscv) THEN
-  ztov=MAXVAL(ABS(YDCV%TOVSCV(:)))
-  CALL MPL_ALLREDUCE(PSENDBUF=ztov,CDOPER='MAX',CDSTRING='PRT_CTLVEC_MAX')
+ZTOV=0.0_JPRB
+IF (YDCV%LTOVSCV) THEN
+  ZTOV=MAXVAL(ABS(YDCV%TOVSCV(:)))
+  CALL MPL_ALLREDUCE(PSENDBUF=ZTOV,CDOPER='MAX',CDSTRING='PRT_CTLVEC_MAX')
 ENDIF
 
 ! Look for max and print diagnostics
 ! ----------------------------------
 IF (PRESENT(CDGREP)) WRITE(NULOUT,*)'PRT_CTLVEC_MAX: Max ',CDGREP
 
-DO jj=1,inumax
-  zmax(:)=0.0_JPRB
-  IF (YDCV%linitcv) THEN
-    zmax(1)=MAXVAL(zini2(:))
-    zmax(2)=MAXVAL(zini3(:,:))
+DO JJ=1,INUMAX
+  ZMAX(:)=0.0_JPRB
+  IF (YDCV%LINITCV) THEN
+    ZMAX(1)=MAXVAL(ZINI2(:))
+    ZMAX(2)=MAXVAL(ZINI3(:,:))
   ENDIF
-  IF (YDCV%nmoderr>0) THEN
-    zmax(3)=MAXVAL(zerr2(:,:))
-    zmax(4)=MAXVAL(zerr3(:,:,:))
+  IF (YDCV%NMODERR>0) THEN
+    ZMAX(3)=MAXVAL(ZERR2(:,:))
+    ZMAX(4)=MAXVAL(ZERR3(:,:,:))
   ENDIF
-  zmax(5)=zpar
-  zmax(6)=ztov
+  ZMAX(5)=ZPAR
+  ZMAX(6)=ZTOV
 
-  iloc1=MAXLOC(zmax)
-  ii=iloc1(1)
-  IF (ii>6 .OR. ii<1) THEN
-    WRITE(NULERR,*)'PRT_CTLVEC_MAX: Max not found',ii,zmax
+  ILOC1=MAXLOC(ZMAX)
+  II=ILOC1(1)
+  IF (II>6 .OR. II<1) THEN
+    WRITE(NULERR,*)'PRT_CTLVEC_MAX: Max not found',II,ZMAX
     CALL ABOR1('PRT_CTLVEC_MAX: Max not found')
   ENDIF
 
-  WRITE(clmax,'(A8,I3,A2,ES10.4,X)')'Maximum ',jj,'= ',zmax(ii)
-  SELECT CASE (ii)
+  WRITE(CLMAX,'(A8,I3,A2,ES10.4,X)')'Maximum ',JJ,'= ',ZMAX(II)
+  SELECT CASE (II)
   CASE(1)
-    iloc1=MAXLOC(zini2(:))
-    ifld=CVA_DATA%NGRBVAR(CVA_DATA%NVA3D+iloc1(1))
-    WRITE(NULOUT,*)clmax,'in initial condition ',&
-                 & 'surface field',ifld
-    zini2(iloc1(1))=0.0_JPRB
+    ILOC1=MAXLOC(ZINI2(:))
+    IFLD=CVA_DATA%NGRBVAR(CVA_DATA%NVA3D+ILOC1(1))
+    WRITE(NULOUT,*)CLMAX,'in initial condition ',&
+                 & 'surface field',IFLD
+    ZINI2(ILOC1(1))=0.0_JPRB
   CASE(2)
-    iloc2=MAXLOC(zini3(:,:))
-    ilev=iloc2(1)
-    ifld=CVA_DATA%NGRBVAR(iloc2(2))
-    WRITE(NULOUT,*)clmax,'in initial condition ',&
-                 & '3D field',ifld,'level=',ilev
-    zini3(iloc2(1),iloc2(2))=0.0_JPRB
+    ILOC2=MAXLOC(ZINI3(:,:))
+    ILEV=ILOC2(1)
+    IFLD=CVA_DATA%NGRBVAR(ILOC2(2))
+    WRITE(NULOUT,*)CLMAX,'in initial condition ',&
+                 & '3D field',IFLD,'level=',ILEV
+    ZINI3(ILOC2(1),ILOC2(2))=0.0_JPRB
   CASE(3)
-    iloc2=MAXLOC(zerr2(:,:))
-    ifld=NGRBMERRCTL(NVE3D+iloc2(1))
-    icmp=iloc2(2)
-    WRITE(NULOUT,*)clmax,'in model error ',&
-                 & 'surface field',ifld,' component=',icmp
-    zerr2(iloc2(1),iloc2(2))=0.0_JPRB
+    ILOC2=MAXLOC(ZERR2(:,:))
+    IFLD=NGRBMERRCTL(NVE3D+ILOC2(1))
+    ICMP=ILOC2(2)
+    WRITE(NULOUT,*)CLMAX,'in model error ',&
+                 & 'surface field',IFLD,' component=',ICMP
+    ZERR2(ILOC2(1),ILOC2(2))=0.0_JPRB
   CASE(4)
-    iloc3=MAXLOC(zerr3(:,:,:))
-    ilev=iloc3(1)
-    ifld=NGRBMERRCTL(iloc3(2))
-    icmp=iloc3(3)
-    WRITE(NULOUT,*)clmax,'in model error ',&
-                 & '3D field',ifld,' level=',ilev,' component=',icmp
-    zerr3(iloc3(1),iloc3(2),iloc3(3))=0.0_JPRB
+    ILOC3=MAXLOC(ZERR3(:,:,:))
+    ILEV=ILOC3(1)
+    IFLD=NGRBMERRCTL(ILOC3(2))
+    ICMP=ILOC3(3)
+    WRITE(NULOUT,*)CLMAX,'in model error ',&
+                 & '3D field',IFLD,' level=',ILEV,' component=',ICMP
+    ZERR3(ILOC3(1),ILOC3(2),ILOC3(3))=0.0_JPRB
   CASE(5)
-    WRITE(NULOUT,*)clmax,'in parameter section.'
-    zpar=0.0_JPRB
+    WRITE(NULOUT,*)CLMAX,'in parameter section.'
+    ZPAR=0.0_JPRB
   CASE(6)
-    WRITE(NULOUT,*)clmax,'in TOVS control variable.'
-    ztov=0.0_JPRB
+    WRITE(NULOUT,*)CLMAX,'in TOVS control variable.'
+    ZTOV=0.0_JPRB
   END SELECT
 ENDDO
 
 ! Finish
 ! ------
-IF (ALLOCATED(zini2)) DEALLOCATE(zini2)
-IF (ALLOCATED(zini3)) DEALLOCATE(zini3)
-IF (ALLOCATED(zerr2)) DEALLOCATE(zerr2)
-IF (ALLOCATED(zerr3)) DEALLOCATE(zerr3)
+IF (ALLOCATED(ZINI2)) DEALLOCATE(ZINI2)
+IF (ALLOCATED(ZINI3)) DEALLOCATE(ZINI3)
+IF (ALLOCATED(ZERR2)) DEALLOCATE(ZERR2)
+IF (ALLOCATED(ZERR3)) DEALLOCATE(ZERR3)
 
+END ASSOCIATE
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('PRT_CTLVEC_MAX',1,ZHOOK_HANDLE)
 END SUBROUTINE PRT_CTLVEC_MAX

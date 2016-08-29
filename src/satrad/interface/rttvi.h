@@ -1,11 +1,11 @@
 Interface
   Subroutine RTTVI(                                                           &
      & knproc,kmyproc, kerr,                                                  &
-     & nrttovid, linterp, nlev, nmxchan,                                      &
+     & nrttovid, nlev, nmxchan,                                      &
      & satcoef, platform, satellite, instrument,                              &
      & numchans, ivch,                                                        &
-     & pifs_top, ntoplevels,                                                  &
-     & preslev, laerosol,lcloud) 
+     & ntoplevels,                                                  &
+     & preslev, laerosol, lcloud, ltelsem)
 
   Use parkind1, Only : jpim     ,jprb
 
@@ -14,7 +14,6 @@ Interface
   ! Subroutine arguments
   ! scalar arguments with intent(in):
   Integer(Kind=jpim), Intent(in) :: nrttovid ! number of RTTOV ids  requested
-  Logical, Intent(in) :: linterp  ! T - RTTOV-internal interpolation used
   Integer(Kind=jpim), Intent(in) :: nlev   ! number of RTTOV levels catered for
   Integer(Kind=jpim), Intent(in) :: nmxchan  ! Maximum number of channels requested
   ! RTTOV id is defined by 3 numbers:
@@ -33,7 +32,7 @@ Interface
   Integer(Kind=jpim), Intent(in) :: instrument(nrttovid)   ! number of instrument. ids
   Logical, Intent(in) :: laerosol(nrttovid)  ! Switch for aerosol 
   Logical, Intent(in) :: lcloud(nrttovid)    ! Switch for cloud
-  Real(Kind=jprb), Intent(in)    :: pifs_top ! Top pressure of IFS [Pa]
+  Logical, Intent(in) :: ltelsem             ! Switch for TELSEM emissivity atlas
 
   ! Array  arguments with intent(inout):
   ! ............. for each RTTOVid

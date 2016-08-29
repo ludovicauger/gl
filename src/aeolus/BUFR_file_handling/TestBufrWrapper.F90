@@ -14,6 +14,8 @@ program TestBufrWrapper
   ! 10-Aug-2009 J. de Kloe added tests for textstring encoding and delayed 
   !                        replication
   ! 02-Nov-2012 J. de Kloe remove unused use imports
+  ! 01-Apr-2014 J. de Kloe add call to preload subroutine
+  ! 11-Jun-2015 J. de Kloe adapt to some renamed descriptors
   !
   !  #]
   !  #[ modules used
@@ -21,7 +23,7 @@ program TestBufrWrapper
                                   ADM_height_bin_altitude, &
                                   ADM_D_wind_result, &
                                   ADM_bin_quality_flag, &
-                                  ADM_los_velocity, &
+                                  ADM_hlos_velocity, &
                                   ADM_product_name, &
                                   Delayed_Descr_Repl_Factor, &
                                   get_replication_code
@@ -232,6 +234,10 @@ program TestBufrWrapper
   if (error_flag .ne. no_error) &
        call program_abort(error_flag,"FillBufrMsgSections")
 
+  call preload_BUFR_tables(BufrMsg, error_flag)
+  if (error_flag .ne. no_error) &
+       call program_abort(error_flag,"preload_BUFR_tables")
+
   ! declare template (a very simple one with just a few items)
   call AddBufrDescriptor(BufrMsg,DD_seconds_within_a_minute,error_flag) ! 004007
   if (error_flag .ne. no_error) &
@@ -243,7 +249,7 @@ program TestBufrWrapper
        call program_abort(error_flag,"AddBufrDescriptor")
   ! ADM_D_wind_result will be expanded into 2 items:
   !    =>ADM_bin_quality_flag
-  !    =>ADM_los_velocity
+  !    =>ADM_hlos_velocity
 
   ! add a delayed replication code for the next 1 descriptor
   call AddBufrDescriptor(BufrMsg,int(get_replication_code(1,0)),error_flag) ! 101000
@@ -315,9 +321,9 @@ program TestBufrWrapper
      print *,"quality flag  =",val
      print *,"ENDREALACC"
   
-     val   = 1._r8_*isubset   ! los velocity
+     val   = 1._r8_*isubset   ! hlos velocity
      call fill_one_element(BufrMsg, val, &
-                           ADM_los_velocity, "los velocity", error_flag)
+                           ADM_hlos_velocity, "hlos velocity", error_flag)
      if (error_flag .ne. no_error) &
           call program_abort(error_flag,"fill_one_element")
 
@@ -326,11 +332,12 @@ program TestBufrWrapper
      print *,"ENDREALACC"
 
      ! this replication factor determines the actual number
-     ! of values to be stored for this perticular subset
+     ! of values to be stored for this particular subset
      ! even if it is less then the number given in BufrMsg%kdata(1) above !
      val   = real(delayed_repl_list(isubset),r8_) ! delayed replication factor
      call fill_one_element(BufrMsg, val, &
-                           Delayed_Descr_Repl_Factor, "delayed repl. factor", error_flag)
+                           Delayed_Descr_Repl_Factor, &
+                           "delayed repl. factor", error_flag)
      if (error_flag .ne. no_error) &
           call program_abort(error_flag,"fill_one_element")
 
@@ -413,9 +420,9 @@ program TestBufrWrapper
   if (error_flag .ne. no_error) &
        call program_abort(error_flag,"EraseDecodedData")
 
-  call PrintSections012BufrMsg(BufrMsg, error_flag)
+  call PrintSections0123BufrMsg(BufrMsg, error_flag)
   if (error_flag .ne. no_error) &
-       call program_abort(error_flag,"PrintSections012BufrMsg")
+       call program_abort(error_flag,"PrintSections0123BufrMsg")
 
   call DecodeBufrMsg(BufrMsg, error_flag)
   if (error_flag .ne. no_error) &

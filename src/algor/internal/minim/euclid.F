@@ -1,18 +1,18 @@
-      subroutine euclid (n,x,y,ps)
+      SUBROUTINE EUCLID (N,X,Y,PS)
 !AUTOPROMOTE
       USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
-      use control_vectors
+      USE CONTROL_VECTORS
 !
       IMPLICIT NONE
 !
-      INTEGER(KIND=JPIM) :: n
-      REAL(KIND=JPRB) :: ps
-      type (control_vector) :: x
-      type (control_vector) :: y
+      INTEGER(KIND=JPIM) :: N
+      REAL(KIND=JPRB) :: PS
+      TYPE (CONTROL_VECTOR) :: X
+      TYPE (CONTROL_VECTOR) :: Y
 !
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('EUCLID',0,ZHOOK_HANDLE)
-      ps = dot_product(x,y)
+      PS = DOT_PRODUCT(X,Y)
       IF (LHOOK) CALL DR_HOOK('EUCLID',1,ZHOOK_HANDLE)
-      endsubroutine euclid
+      ENDSUBROUTINE EUCLID

@@ -23,19 +23,23 @@ module l2b_wind_profiles_mds
   !  22-Mar-2012 J. de Kloe  add (END)REALABSACC commands in AsciiWrite
   !  18-Apr-2012 J. de Kloe  rename num_valid_winds_in_profile variable
   !                          to num_winds_in_profile
+  !  03-Mar-2014 J. de Kloe  move to buffering file IO for binary files
+  !  26-Feb-2014 J. de Kloe  change wind/profile id's to IntAul type to
+  !                          ensure they can have values larger than 65535
   !
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
+  USE DirectBinaryIO, only: DirectBinaryIO_fileunit_type
   USE EE_CFI_Datatypes, only: &
-       IntAuc, IntAus, IntAl, missing_indicator_IntAl, &
-       maxlen_IntAuc, maxlen_IntAus, maxlen_IntAl, &
-       SetIntAuc, SetIntAus, SetIntAl_or_missing, &
-       c_bytelen_IntAuc, c_bytelen_IntAus, c_bytelen_IntAl, &
+       IntAuc, IntAul, IntAl, missing_indicator_IntAl, &
+       maxlen_IntAuc, maxlen_IntAul, maxlen_IntAl, &
+       SetIntAuc, SetIntAul, SetIntAl_or_missing, &
+       c_bytelen_IntAuc, c_bytelen_IntAul, c_bytelen_IntAl, &
        write_IntAl_to_bin_file,  read_IntAl_from_bin_file,  &
-       read_IntAuc_from_bin_file, read_IntAus_from_bin_file, &
+       read_IntAuc_from_bin_file, read_IntAul_from_bin_file, &
        read_SpareBytes_from_bin_file, &
-       write_IntAuc_to_bin_file, write_IntAus_to_bin_file, &
+       write_IntAuc_to_bin_file, write_IntAul_to_bin_file, &
        write_SpareBytes_to_bin_file, &
        DateTimeType,Construct_KVT_DateTime, DateTimeMissing, &
        InitDateTime, maxlen_DateTime_KVT, c_bytelen_DateTime, &
@@ -70,13 +74,13 @@ module l2b_wind_profiles_mds
      integer(IntAuc) :: num_winds_in_profile
 
      ! profile id number (to allow individual winds to refer to their profile)
-     integer(IntAus) :: profile_id_number
+     integer(IntAul) :: profile_id_number
 
      ! this id number uniquely identifies individual wind results
      ! for each channel. We use the mie_obs_rangebin_count
      ! and rayl_obs_rangebin_count variables on our working_datastructure
      ! to define these id numbers. An id of 0 means no result.
-     integer(IntAus), dimension(N_range_gates) :: wind_result_id_number
+     integer(IntAul), dimension(N_range_gates) :: wind_result_id_number
 
      ! 1 spare byte
 
@@ -224,7 +228,7 @@ contains
     
     ! local variables                                                           
     character(len=maxlen_IntAuc) :: str_IntAuc
-    character(len=maxlen_IntAus) :: str_IntAus
+    character(len=maxlen_IntAul) :: str_IntAul
     character(len=256)           :: ObsTypeText
     integer            :: r, step
     character(len=2)   :: str_cntr
@@ -248,11 +252,11 @@ contains
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%num_winds_in_profile = "//trim(str_IntAuc)
 
-    call SetIntAus(L2B_Wind_Profile%profile_id_number, &
-                   str_IntAus,error_flag)
+    call SetIntAul(L2B_Wind_Profile%profile_id_number, &
+                   str_IntAul,error_flag)
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%profile_id_number          = "//trim(str_IntAus)
+         trim(prefix)//"%profile_id_number          = "//trim(str_IntAul)
 
     IF (PrintAll) THEN
        step = 1
@@ -261,12 +265,12 @@ contains
     END IF
     do r=1,N_range_gates,step
        write(str_cntr,"(i2.2)",err=998) r
-       call SetIntAus(L2B_Wind_Profile%wind_result_id_number(r), &
-                      str_IntAus,error_flag)
+       call SetIntAul(L2B_Wind_Profile%wind_result_id_number(r), &
+                      str_IntAul,error_flag)
        if (error_flag .ne. no_error) return
        write(fileunit,"(a)",err=999) &
             trim(prefix)//"%wind_result_id_number("//&
-            trim(str_cntr)//") = "//trim(str_IntAus)
+            trim(str_cntr)//") = "//trim(str_IntAul)
     end do
 
     return
@@ -285,7 +289,8 @@ contains
     !  #]
   subroutine Read_L2B_Wind_Profile(fileunit, L2B_Wind_Profile, error_flag)
     !  #[
-    integer,                     intent(in)  :: fileunit         ! input
+    !integer,                     intent(in)  :: fileunit         ! input
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L2B_Wind_Profile_type), intent(out) :: L2B_Wind_Profile ! output
     integer,                     intent(out) :: error_flag       ! output
 
@@ -296,7 +301,7 @@ contains
     error_flag = no_error
 
     call read_IntAuc_from_bin_file(fileunit, &
-         L2B_Wind_Profile%Channel, error_flag)    
+         L2B_Wind_Profile%Channel, error_flag)
     IF (error_flag .ne. no_error) goto 999
 
     call read_IntAuc_from_bin_file(fileunit, &
@@ -307,12 +312,12 @@ contains
          L2B_Wind_Profile%num_winds_in_profile, error_flag)    
     IF (error_flag .ne. no_error) goto 999
 
-    call read_IntAus_from_bin_file(fileunit, &
+    call read_IntAul_from_bin_file(fileunit, &
          L2B_Wind_Profile%profile_id_number, error_flag)    
     IF (error_flag .ne. no_error) goto 999
 
     do r=1,N_range_gates
-       call read_IntAus_from_bin_file(fileunit, &
+       call read_IntAul_from_bin_file(fileunit, &
             L2B_Wind_Profile%wind_result_id_number(r), error_flag)    
        IF (error_flag .ne. no_error) goto 999
     end do
@@ -334,7 +339,8 @@ contains
     !  #]
   subroutine Write_L2B_Wind_Profile(fileunit, L2B_Wind_Profile, error_flag)
     !  #[
-    integer,                     intent(in)  :: fileunit         ! input
+    !integer,                     intent(in)  :: fileunit         ! input
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L2B_Wind_Profile_type), intent(in)  :: L2B_Wind_Profile ! input
     integer,                     intent(out) :: error_flag       ! output
 
@@ -356,12 +362,12 @@ contains
          L2B_Wind_Profile%num_winds_in_profile, error_flag)    
     IF (error_flag .ne. no_error) goto 999
 
-    call write_IntAus_to_bin_file(fileunit, &
+    call write_IntAul_to_bin_file(fileunit, &
          L2B_Wind_Profile%profile_id_number, error_flag)    
     IF (error_flag .ne. no_error) goto 999
 
     do r=1,N_range_gates
-       call write_IntAus_to_bin_file(fileunit, &
+       call write_IntAul_to_bin_file(fileunit, &
             L2B_Wind_Profile%wind_result_id_number(r), error_flag)    
        IF (error_flag .ne. no_error) goto 999
     end do
@@ -386,13 +392,13 @@ contains
     integer :: c_bytesize ! result
 
     c_bytesize = c_bytelen_IntAuc * 3 + &
-                 c_bytelen_IntAus * 1 + &
-                 c_bytelen_IntAus * N_range_gates + &
+                 c_bytelen_IntAul * 1 + &
+                 c_bytelen_IntAul * N_range_gates + &
                  1  ! 27 items in total and 1 spare byte
 
     ! typical sizes
-    ! memory size = 2*3+4*1+4*24   = 106 bytes
-    ! file   size = 1*3+2*1+2*24+1 =  54 bytes
+    ! memory size = 2*3+8*1+8*24   = 206 bytes
+    ! file   size = 1*3+4*1+4*24+1 = 104 bytes
 
   end function Get_ByteSize_L2B_Wind_Profile
     !  #]
@@ -543,7 +549,8 @@ contains
   subroutine Write_L2B_Wind_Profile_MDS(fileunit, L2B_Wind_Profile_MDS, &
                                         error_flag)
     !  #[
-    integer, intent(in)  :: fileunit ! input
+    !integer, intent(in)  :: fileunit ! input
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L2B_Wind_Profile_MDS_type), &
              intent(in)  :: L2B_Wind_Profile_MDS ! input
     integer, intent(out) :: error_flag ! output
@@ -608,7 +615,8 @@ contains
   subroutine Read_L2B_Wind_Profile_MDS(fileunit, L2B_Wind_Profile_MDS, &
                                        error_flag)
     !  #[
-    integer, intent(in)  :: fileunit ! input
+    !integer, intent(in)  :: fileunit ! input
+    TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit   ! input
     TYPE(L2B_Wind_Profile_MDS_type), &
              intent(out) :: L2B_Wind_Profile_MDS ! output
     integer, intent(out) :: error_flag ! output
@@ -680,8 +688,8 @@ contains
                  Get_ByteSize_L2B_Wind_Profile()
   
     ! typical sizes
-    ! memory size = 20 +6*4 +20*3 +104 = 208 bytes
-    ! file   size = 12 +6*4 +12*3 + 54 = 126 bytes
+    ! memory size = 20 +6*4 +20*3 +206 = 310 bytes
+    ! file   size = 12 +6*4 +12*3 +104 = 176 bytes
   
   end function GetByteSize_L2B_WindProfile_MDS
     !  #]

@@ -1,7 +1,7 @@
-SUBROUTINE SURFSEB   (KIDIA,KFDIA,KLON,KTILES,&
- & PSSKM1M,PTSKM1M,PQSKM1M,PDQSDT,PRHOCHU,PRHOCQU,&
+SUBROUTINE SURFSEB   (YDSURF,KIDIA,KFDIA,KLON,KTILES,KTVL,KTVH,&
+ & PTMST,PSSKM1M,PTSKM1M,PQSKM1M,PDQSDT,PRHOCHU,PRHOCQU,&
  & PALPHAL,PALPHAS,PSSRFL,PFRTI,PTSRF,&
- & PHLICE, & 
+ & PSNS,PRSN,PHLICE, & 
  & PSLRFL,PTSKRAD,PEMIS,PASL,PBSL,PAQL,PBQL,&
  & PTHKICE,PSNTICE,&
  !out
@@ -9,11 +9,13 @@ SUBROUTINE SURFSEB   (KIDIA,KFDIA,KLON,KTILES,&
  & PSL,PQL,&
  & LNEMOLIMTHK)  
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1, ONLY : JPIM, JPRB
+USE ISO_C_BINDING
 
 !ifndef INTERFACE
 
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMHOOK,  ONLY : LHOOK, DR_HOOK
+USE YOS_SURF, ONLY : TSURF, GET_SURF
 
 USE ABORT_SURF_MOD
 USE SURFSEB_CTL_MOD
@@ -46,6 +48,8 @@ USE SURFSEB_CTL_MOD
 !    J.F. Estrade *ECMWF* 03-10-01 move in surf vob
 !    E. Dutra/G. Balsamo  01-05-08 lake tile
 !    Linus Magnusson   10-09-28 Sea-ice 
+!    G. Balsamo/A. Beljaars 09-08-2013 snow scheme stability fix
+!      I. Sandu    24-02-2014  Lambda skin values by vegetation type instead of tile
 
 !  INTERFACE: 
 
@@ -54,8 +58,11 @@ USE SURFSEB_CTL_MOD
 !      KFDIA   :    End point in arrays
 !      KLON    :    Length of arrays
 !      KTILES  :    Number of tiles
+!      KTVL    :    Low vegetation type 
+!      KTVH    :    High vegetation type
 
 !    Reals with tile index (In): 
+!      PTMST   :    Time Step
 !      PSSKM1M :    Dry static energy of skin at T-1           (J/kg)
 !      PTSKM1M :    Skin temperature at T-1                    (K)
 !      PQSKM1M :    Saturation specific humidity at PTSKM1M    (kg/kg)
@@ -67,6 +74,8 @@ USE SURFSEB_CTL_MOD
 !      PSSRFL  :    Net short wave radiation at the surface    (W/m2)
 !      PFRTI   :    Fraction of surface area of each tile      (-)
 !      PTSRF   :    Surface temp. below skin (e.g. Soil or SST)(K) 
+!      PSNS    :    Snow mass per unit area                    (kg/m2)
+!      PSNS    :    Snow density                               (kg/m3)
 !      PHLICE  :    Lake ice thickness                         (m) 
 
 !    Reals independent of tiles (In):
@@ -109,10 +118,15 @@ IMPLICIT NONE
 
 ! Declaration of arguments
 
+TYPE(C_PTR)       ,INTENT(IN)    :: YDSURF
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTILES 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTVL(KLON)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTVH(KLON)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTMST
+
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSSKM1M(:,:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSKM1M(:,:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQSKM1M(:,:) 
@@ -131,6 +145,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PASL(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBSL(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAQL(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBQL(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSNS(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRSN(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PHLICE(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTHKICE(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSNTICE(:)
@@ -148,9 +164,13 @@ LOGICAL           ,INTENT(IN)    :: LNEMOLIMTHK
 
 !ifndef INTERFACE
 
+TYPE(TSURF), POINTER :: YSURF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('SURFSEB',0,ZHOOK_HANDLE)
+
+YSURF => GET_SURF(YDSURF)
+
 IF(UBOUND(PSLRFL,1) < KLON) THEN
   CALL ABORT_SURF('SURFSEB: PSLRFL TOO SHORT!')
 ENDIF
@@ -351,12 +371,21 @@ IF(UBOUND(PHLICE,1) < KLON) THEN
   CALL ABORT_SURF('SURFSEB:: FIRST DIMENSION OF PHLICE TOO SHORT!')
 ENDIF
 
-CALL SURFSEB_CTL      (KIDIA,KFDIA,KLON,KTILES,&
- & PSSKM1M,PTSKM1M,PQSKM1M,PDQSDT,PRHOCHU,PRHOCQU,&
+IF(UBOUND(PSNS,1) < KLON) THEN
+  CALL ABORT_SURF('SURFSEB:: FIRST DIMENSION OF PSNS TOO SHORT!')
+ENDIF
+
+IF(UBOUND(PRSN,1) < KLON) THEN
+  CALL ABORT_SURF('SURFSEB:: FIRST DIMENSION OF PRSN TOO SHORT!')
+ENDIF
+
+CALL SURFSEB_CTL      (KIDIA,KFDIA,KLON,KTILES,KTVL,KTVH,&
+ & PTMST,PSSKM1M,PTSKM1M,PQSKM1M,PDQSDT,PRHOCHU,PRHOCQU,&
  & PALPHAL,PALPHAS,PSSRFL,PFRTI,PTSRF,&
- & PHLICE, & 
+ & PSNS,PRSN,PHLICE, & 
  & PSLRFL,PTSKRAD,PEMIS,PASL,PBSL,PAQL,PBQL,&
  & PTHKICE,PSNTICE,&
+ & YSURF%YCST,YSURF%YEXC,YSURF%YVEG,YSURF%YFLAKE,YSURF%YSOIL,&
  & PJS,PJQ,PSSK,PTSK,PSSH,PSLH,PSTR,PG0,&
  & PSL,PQL,&
  & LNEMOLIMTHK)  

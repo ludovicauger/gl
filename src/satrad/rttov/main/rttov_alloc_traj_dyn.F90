@@ -33,12 +33,10 @@ USE rttov_types, ONLY : &
 
 USE parkind1, ONLY : &
     & jpim
-
-!INTF_OFF 
-USE parkind1, ONLY : & 
-    & jplm 
-!INTF_ON 
-    
+!INTF_OFF
+USE parkind1, ONLY : &
+    & jplm
+!INTF_ON
 #include "throw.h"
 IMPLICIT NONE
 
@@ -61,6 +59,7 @@ TRY
 
   CALL rttov_alloc_transmission_aux( &
         & ERR,                           &
+        & opts,                          &
         & traj_dyn%transmission_aux,     &
         & nlayers,                       &
         & nchannels,                     &
@@ -80,9 +79,10 @@ TRY
 
   THROWM( ERR .NE. 0 , "allocation of auxrad_stream")
 
-  IF (opts%addaerosl .OR. opts%addclouds) THEN
+  IF (opts%rt_ir%addaerosl .OR. opts%rt_ir%addclouds) THEN
     CALL rttov_alloc_trans_scatt_ir( &
           & ERR,                                    &
+          & opts,                                   &
           & traj_dyn%transmission_scatt_ir_stream,  &
           & nchannels,                              &
           & ncldtyp,                                &

@@ -17,7 +17,7 @@
 !!
 !!    AUTHOR
 !!    ------
-!!	S. Faroux   *Meteo France*
+!!      S. Faroux   *Meteo France*
 !!
 !!    MODIFICATIONS
 !!    -------------
@@ -34,11 +34,14 @@ IMPLICIT NONE
  CHARACTER(LEN=28),SAVE :: CFILEIN_NC 
  CHARACTER(LEN=28),SAVE :: CFILEIN_NC_SAVE            ! Name of the input
  CHARACTER(LEN=28),SAVE :: CFILEOUT_NC                ! Name of the output
+ CHARACTER(LEN=28),SAVE :: CFILEOUT_NC_SAVE = ''      ! Name of the output
  CHARACTER(LEN=28),SAVE :: CFILEPGD_NC                ! Name of the pgd file
  CHARACTER(LEN=28),SAVE :: CLUOUT_NC
 !
 INTEGER :: NID_NC
+INTEGER :: NLUOUT         ! logical unit of output file
 LOGICAL, SAVE :: LCREATED = .FALSE.
+LOGICAL :: LDEF = .FALSE.
 !
 INTEGER, DIMENSION(:),POINTER :: NMASK
 !$OMP THREADPRIVATE(NMASK)
@@ -46,6 +49,7 @@ INTEGER, DIMENSION(:),POINTER :: NMASK
 !$OMP THREADPRIVATE(CMASK)
 INTEGER :: NFULL
 !$OMP THREADPRIVATE(NFULL)
+INTEGER :: NFULL_AUX ! total number fo points of surface (Auxilarry file for prep)
 !
 LOGICAL, SAVE                     :: LMASK = .FALSE.
 !

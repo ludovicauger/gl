@@ -913,7 +913,7 @@
       maq = -999999999
 
 
-      do lunin=151,200
+      do lunin=251,300
          NSMP_local = 0
 
          WRITE(CFIN(6:8),'(I3.3)')lunin
@@ -1066,7 +1066,7 @@
       CHARACTER(LEN=*) :: CQC   ! quality control information
       CHARACTER(LEN=*), DIMENSION (NXDG,NXCG) :: CNTRY ! names of categories
       CHARACTER(LEN=*), DIMENSION (NXCG) :: CDG
-
+      CHARACTER(LEN=8)  :: FILENAM
       INTEGER*4 , DIMENSION (NXAL,NXLV) :: NUM     ! sample number for each angl. and level.
 
       INTEGER*4 , DIMENSION (NXCG) :: NSMP
@@ -1077,8 +1077,8 @@
       INTEGER*4  IERR
 
 !---------------------------------------------------------------------------------------
-
-      OPEN(LUNIN,STATUS='OLD',IOSTAT=IERR)
+      WRITE(FILENAM,'(a5,I3.3)') 'fort.',LUNIN
+      OPEN(LUNIN,FILE=FILENAM,STATUS='OLD',IOSTAT=IERR)
 
       IF(IERR.NE.0) THEN
          WRITE(6,*)'ERROR IN READ_OUTSTAT',IERR

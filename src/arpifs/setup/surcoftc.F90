@@ -1,4 +1,4 @@
-SUBROUTINE SURCOFTC
+SUBROUTINE SURCOFTC(YDGEOMETRY)
 
 !**** *SURCOFTC - Computation of a basis of sinus-cosinus for independant
 !                 Fourier transforms for truncation NTCMAX.
@@ -36,24 +36,26 @@ SUBROUTINE SURCOFTC
 !     Author.
 !     -------
 !        K. YESSAD (CNRM/GMAP).
+!        Original : FEB 1999
 
 !     Modifications.
 !     --------------
-!        Original : FEB 1999
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : NPRINTLEV,LALLOPR
-USE YOMDIM   , ONLY : NTCMAX
-USE YOMGEM   , ONLY : NGPTOT
+USE YOMMP0   , ONLY : NPRINTLEV
+USE YOMCT0   , ONLY : LALLOPR
 USE YOMLUN   , ONLY : NULOUT
 USE YOMFFTTC , ONLY : RBASCOTC ,RBASSITC
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
 INTEGER(KIND=JPIM) :: IU
 
 LOGICAL :: LLP
@@ -63,11 +65,15 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "surcof.intfb.h"
 
 ! ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SURCOFTC',0,ZHOOK_HANDLE)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(NTCMAX=>YDDIM%NTCMAX, &
+ & NGPTOT=>YDGEM%NGPTOT)
+! ------------------------------------------------------------------
 
 !*  1. ALLOCATIONS.
 !   ---------------
 
-IF (LHOOK) CALL DR_HOOK('SURCOFTC',0,ZHOOK_HANDLE)
 LLP = NPRINTLEV >= 1 .OR. LALLOPR
 IU = NULOUT
 
@@ -95,9 +101,11 @@ ENDIF
 !*  2. COMPUTATION.
 !   ---------------
 
-CALL SURCOF(NTCMAX,RBASCOTC,RBASSITC)
+CALL SURCOF(YDGEOMETRY,NTCMAX,RBASCOTC,RBASSITC)
 
 ! ------------------------------------------------------------------
 
+END ASSOCIATE
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SURCOFTC',1,ZHOOK_HANDLE)
 END SUBROUTINE SURCOFTC

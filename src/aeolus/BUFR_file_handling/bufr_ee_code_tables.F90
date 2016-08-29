@@ -4,20 +4,29 @@ module bufr_ee_code_tables
   ! a module to define code and flag tables used by the ADM
   ! Aeolus BUFR templates (L1B, L2B and L2C)
   !
+  ! NOTE: these will be defined in table C, but since this generating,
+  ! and reading of this table is not yet implemented, we use these
+  ! hardcoded constants for now.
+  !
   ! Written by: J. de Kloe, KNMI
   !
   ! Modifications:
   ! 06-Aug-2009 J. de Kloe  Initial version
   ! 11-Aug-2009 J. de Kloe  Added some L2B specific flag tables
+  ! 11-Jun-2015 J. de Kloe  update to changed template
   !
   !  #]
   !  #[ Parameter definitions (code tables)
   implicit none
 
-  integer, parameter :: BCODE_SATID      =  600 ! ADM
+  ! from CODE TABLE 001007 (satellite id)
+  integer, parameter :: BCODE_SATID      =  600 ! or 48 ADM?
+  ! from CODE TABLE 002019 (instrument id sat. instruments)
   integer, parameter :: BCODE_INSTRUMENT =  130 ! ALADIN
+  ! from CODE TABLE 001033 (originating center; see also below)
   integer, parameter :: BCODE_CENTRE     =   98 ! ECMWF
-  integer, parameter :: BCODE_SUBCENTRE  =    0 ! L2B processing facility = ? 
+  ! from CODE TABLE 001034 (originating subcenter)
+  integer, parameter :: BCODE_SUBCENTRE  =    0 ! L2B processing facility
 
   ! significance data section
   ! this code table defines what data section the following descroptors
@@ -53,16 +62,31 @@ module bufr_ee_code_tables
 
   integer, parameter :: BCODE_TIME_DIFFERENCE   =   2 ! UTC-SAT_CLOCK
 
-  ! receiver channel
+  ! receiver channel [CODE TABLE 005237]
   integer, parameter :: BCODE_CHANNEL_MIE       =   0 ! mie
   integer, parameter :: BCODE_CHANNEL_RAY       =   1 ! rayleigh
+  ! the tables for the current L2B template only reserve 2 bits for
+  ! this descriptor, so the next 2 cannot be used
+  ! (but we probably will not need them anyway, unless we decide
+  !  to activate L1B encoding again)
   integer, parameter :: BCODE_CHANNEL_RAY_A     =   2 ! rayleigh A
   integer, parameter :: BCODE_CHANNEL_RAY_B     =   3 ! rayleigh B
 
   ! significance statistics
   integer, parameter :: BCODE_STATISTIC_STDEV   =  10 ! stdev
 
-  ! ADM L2B bin classification flag
+  ! id of originating/generating center: CODE TABLE 001033
+  ! items used from this table (only 3 out of 234 possibilities):
+  integer, parameter :: ORIG_CENTRE_KNMI  = 33
+  integer, parameter :: ORIG_CENTRE_ESA   = 97
+  integer, parameter :: ORIG_CENTRE_ECMWF = 98
+
+  ! id of originating/generating subcenter: CODE TABLE 001034
+  ! items used from this table (only 1 out of 178 possibilities):
+  integer, parameter :: ORIG_SUBCENTRE_KNMI  = 33
+  
+  ! ADM L2B bin classification flag [CODE TABLE 040214]
+  ! (we may decide to only use clear/cloud from this one)
   integer, parameter :: L2B_CLASS_CLEAR             =   0 ! no bits set
   integer, parameter :: L2B_CLASS_CLOUD_ABOVE       =   1 ! bit 0 set
   integer, parameter :: L2B_CLASS_CLOUD             =   2 ! bit 1 set
@@ -73,13 +97,25 @@ module bufr_ee_code_tables
   integer, parameter :: L2B_CLASS_UNKNOWN_SCATTERER =  64 ! bit 6 set
   integer, parameter :: L2B_CLASS_BROKEN_CLOUDS     = 128 ! bit 7 set
 
-  ! ADM L2B wind validity code
+  ! ADM L2B wind validity code [CODE TABLE 017124]
   integer, parameter :: L2B_WIND_VALID      = 0
   integer, parameter :: L2B_WIND_INVALID    = 1
 
-  ! ADM L2B background flag
-  integer, parameter :: L2B_NO_BACKGROUND   = 0 ! no bits set
-  integer, parameter :: L2B_HIGH_BACKGROUND = 1 ! bit 0 set
+  ! ADM L2B background flag [no longer used]
+  !integer, parameter :: L2B_NO_BACKGROUND   = 0 ! no bits set
+  !integer, parameter :: L2B_HIGH_BACKGROUND = 1 ! bit 0 set
 
+  ! ADM L2B Coordinate significance [CODE TABLE 008201]
+  integer, parameter :: L2B_COORD_SAT_COORD     = 0 !  Satellite coordinates
+  integer, parameter :: L2B_COORD_OBS_COORD     = 1 !  Observations coordinates
+  integer, parameter :: L2B_COORD_START_OF_OBS  = 2 !  Start of observation
+  integer, parameter :: L2B_COORD_END_OF_OBS    = 3 !  End of observation
+  integer, parameter :: L2B_COORD_HCOG_OF_OBS   = 4 !  Centre of gravity of obs.
+  integer, parameter :: L2B_COORD_TOP_OF_OBS    = 5 !  Top of the observation
+  integer, parameter :: L2B_COORD_BOTTOM_OF_OBS = 6 !  Bottom of the observation
+  integer, parameter :: L2B_COORD_VCOG_OF_OBS   = 7 !  Vertical CoG of obs.
+  ! 8-14    Reserved
+  integer, parameter :: L2B_COORD_Missing       = 15 ! Missing value
+  
   !  #]
 end module bufr_ee_code_tables

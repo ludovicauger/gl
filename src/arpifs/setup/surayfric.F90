@@ -1,5 +1,5 @@
 !OCL NOEVAL
-SUBROUTINE SURAYFRIC
+SUBROUTINE SURAYFRIC(YDVAB,YDDIMV)
 
 !     ------------------------------------------------------------------
 !**** *SURAYFRIC*   - Initialize Rayleigh friction
@@ -40,29 +40,34 @@ SUBROUTINE SURAYFRIC
 !     Modifications.
 !     --------------
 !      K. Yessad (Nov 2011): use RRFTAU.
+!      K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
+USE YOMVERT  , ONLY : TVAB, VP00
+USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIMV  , ONLY : NFLEVG
-USE YOMVERT  , ONLY : YRVAB
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LRFRIC
-USE YOMDYN   , ONLY : RKRF     ,NMAXLEVRF,RRFPLM   ,RRFZ1    ,RRFTAU
+USE YOMDYNA  , ONLY : LRFRIC
+USE YOMDYN   , ONLY : YRDYN
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TVAB) , INTENT(INOUT) :: YDVAB
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 INTEGER(KIND=JPIM) :: JLEV
-REAL(KIND=JPRB) :: ZPRESH(0:NFLEVG)
+REAL(KIND=JPRB) :: ZPRESH(0:YDDIMV%NFLEVG)
 REAL(KIND=JPRB) :: ZPRS, ZRFH, ZRFHH, ZRFP0, ZRFPLM, ZRFTAU, ZRFZ1
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SURAYFRIC',0,ZHOOK_HANDLE)
-
+ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG, &
+ & NMAXLEVRF=>YRDYN%NMAXLEVRF, RKRF=>YRDYN%RKRF, RRFPLM=>YRDYN%RRFPLM, &
+ & RRFTAU=>YRDYN%RRFTAU, RRFZ1=>YRDYN%RRFZ1)
 !     ------------------------------------------------------------------
 
 !*       1.    RAYLEIGH FRICTION
@@ -87,10 +92,10 @@ IF(LRFRIC) THEN
   ZRFPLM=RRFPLM
 
   RKRF(:)=0.0_JPRB
-  IF(0.5_JPRB*YRVAB%VAH(1) < ZRFPLM) THEN
-    ZPRESH(0)=YRVAB%VAH(0)+YRVAB%VBH(0)*YRVAB%VP00
+  IF(0.5_JPRB*YDVAB%VAH(1) < ZRFPLM) THEN
+    ZPRESH(0)=YDVAB%VAH(0)+YDVAB%VBH(0)*VP00
     DO JLEV=1,NFLEVG
-      ZPRESH(JLEV)=YRVAB%VAH(JLEV)+YRVAB%VBH(JLEV)*YRVAB%VP00
+      ZPRESH(JLEV)=YDVAB%VAH(JLEV)+YDVAB%VBH(JLEV)*VP00
       ZPRS=0.5_JPRB*(ZPRESH(JLEV)+ZPRESH(JLEV-1))
       IF(ZPRS < ZRFPLM) THEN
         NMAXLEVRF=JLEV
@@ -116,5 +121,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SURAYFRIC',1,ZHOOK_HANDLE)
 END SUBROUTINE SURAYFRIC

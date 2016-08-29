@@ -57,13 +57,14 @@ USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,&
  & RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
  & RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
  & RALPD    ,RBETD    ,RGAMD  
-USE YOMPHY   , ONLY : LNEIGE
+USE YOMPHY   , ONLY : YRPHY
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & R4IES    ,R5LES    ,R5IES    ,R5ALVCP ,R5ALSCP  ,&
  & RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE   ,RTICECU,&
  & RTWAT_RTICE_R      ,RTWAT_RTICECU_R  
 USE YOMCT0   , ONLY : LECMWF
-USE YOMDYNCORE,ONLY : LDYNCORE, LAQUA
+USE YOMDYNCORE,ONLY : LAQUA, LDYNCORE
+
 
 !     ------------------------------------------------------------------
 
@@ -96,6 +97,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('GPRH',0,ZHOOK_HANDLE)
+ASSOCIATE(LNEIGE=>YRPHY%LNEIGE)
 !     ------------------------------------------------------------------
 
 !*       1.    COMPUTES ES AND RH.
@@ -141,5 +143,6 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('GPRH',1,ZHOOK_HANDLE)
 END SUBROUTINE GPRH

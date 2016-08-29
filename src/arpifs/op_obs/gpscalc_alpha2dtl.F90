@@ -1,4 +1,4 @@
-SUBROUTINE gpscalc_alpha2dtl(kobs,   & ! no.of observations
+SUBROUTINE GPSCALC_ALPHA2DTL(KOBS,   & ! no.of observations
                            & klev,   & ! no. of vertical levels
                            & khoriz, & ! no. of horizontal layers  ODD
                            & pdsep,   & ! the angular spacing 
@@ -56,60 +56,60 @@ IMPLICIT NONE
 
 ! subroutine args. 
 
-INTEGER(KIND=JPIM), INTENT(IN)  :: kobs           ! size of ob. vector
-INTEGER(KIND=JPIM), INTENT(IN)  :: klev           ! no. of refractivity levels
-INTEGER(KIND=JPIM), INTENT(IN)  :: khoriz         ! no. of horizontal locations
-REAL(KIND=JPRB),    INTENT(IN)  :: pdsep           ! angular spacing of grid
-REAL(KIND=JPRB),    INTENT(IN)  :: pa(kobs)        ! impact parameter - NOW assumed to be on pressure levels
-REAL(KIND=JPRB),    INTENT(IN)  :: prefrac(klev,khoriz)   ! refractivity values on levels
-REAL(KIND=JPRB),    INTENT(IN)  :: prefrac_prime(klev,khoriz)   ! refractivity values on levels
-REAL(KIND=JPRB),    INTENT(IN)  :: pradius(klev,khoriz)   ! radius values
-REAL(KIND=JPRB),    INTENT(IN)  :: pradius_prime(klev,khoriz)   ! radius values
-REAL(KIND=JPRB),    INTENT(IN)  :: pnr(klev,khoriz)       ! index * radius product
-REAL(KIND=JPRB),    INTENT(IN)  :: pnr_prime(klev,khoriz)       ! index * radius product
-REAL(KIND=JPRB),    INTENT(OUT) :: pa_path_prime(kobs,2)        
-REAL(KIND=JPRB),    INTENT(OUT) :: palpha_prime(kobs) ! 2d bending angles 
+INTEGER(KIND=JPIM), INTENT(IN)  :: KOBS           ! size of ob. vector
+INTEGER(KIND=JPIM), INTENT(IN)  :: KLEV           ! no. of refractivity levels
+INTEGER(KIND=JPIM), INTENT(IN)  :: KHORIZ         ! no. of horizontal locations
+REAL(KIND=JPRB),    INTENT(IN)  :: PDSEP           ! angular spacing of grid
+REAL(KIND=JPRB),    INTENT(IN)  :: PA(KOBS)        ! impact parameter - NOW assumed to be on pressure levels
+REAL(KIND=JPRB),    INTENT(IN)  :: PREFRAC(KLEV,KHORIZ)   ! refractivity values on levels
+REAL(KIND=JPRB),    INTENT(IN)  :: PREFRAC_PRIME(KLEV,KHORIZ)   ! refractivity values on levels
+REAL(KIND=JPRB),    INTENT(IN)  :: PRADIUS(KLEV,KHORIZ)   ! radius values
+REAL(KIND=JPRB),    INTENT(IN)  :: PRADIUS_PRIME(KLEV,KHORIZ)   ! radius values
+REAL(KIND=JPRB),    INTENT(IN)  :: PNR(KLEV,KHORIZ)       ! index * radius product
+REAL(KIND=JPRB),    INTENT(IN)  :: PNR_PRIME(KLEV,KHORIZ)       ! index * radius product
+REAL(KIND=JPRB),    INTENT(OUT) :: PA_PATH_PRIME(KOBS,2)        
+REAL(KIND=JPRB),    INTENT(OUT) :: PALPHA_PRIME(KOBS) ! 2d bending angles 
 
        
 
 ! local variables
 
 
-INTEGER(KIND=JPIM) :: i,in,ibot,jbot,ikbot,iside,ik,ikp1
-INTEGER(KIND=JPIM) :: icen
-REAL(KIND=JPRB) :: zkval
-REAL(KIND=JPRB) :: zkval_prime
-REAL(KIND=JPRB) :: zroot_halfpi
-REAL(KIND=JPRB) :: ztup,ztlow
-REAL(KIND=JPRB) :: ztup_prime,ztlow_prime
-REAL(KIND=JPRB) :: fcserf,zdiff_erf
-REAL(KIND=JPRB) :: zdiff_erf_prime
-REAL(KIND=JPRB) :: zdalpha
-REAL(KIND=JPRB) :: zdalpha_prime
-REAL(KIND=JPRB) :: zdthi,zthi_up,zthi_low
-REAL(KIND=JPRB) :: zdthi_prime,zthi_up_prime,zthi_low_prime
-REAL(KIND=JPRB) :: zrad
-REAL(KIND=JPRB) :: zrad_prime
-REAL(KIND=JPRB) :: zsinthi,zrad_over_sinthi
-REAL(KIND=JPRB) :: zsinthi_prime,zrad_over_sinthi_prime
-REAL(KIND=JPRB) :: zavar
-REAL(KIND=JPRB) :: zavar_prime
-REAL(KIND=JPRB) :: zhwt1,zhwt2
-REAL(KIND=JPRB) :: zhwt1_prime,zhwt2_prime
-REAL(KIND=JPRB) :: zdn_dtheta
-REAL(KIND=JPRB) :: zdn_dtheta_prime
-REAL(KIND=JPRB) :: zalpha_half(2)
-REAL(KIND=JPRB) :: zalpha_half_prime(2)
-REAL(KIND=JPRB) :: ztheta,zdtheta,ztheta_tan,ztheta_min,ztheta_max
-REAL(KIND=JPRB) :: ztheta_prime,zdtheta_prime
-REAL(KIND=JPRB) :: zref_low,zref_up
-REAL(KIND=JPRB) :: zref_low_prime,zref_up_prime
-REAL(KIND=JPRB) :: znr_low,znr_up 
-REAL(KIND=JPRB) :: znr_low_prime,znr_up_prime
-REAL(KIND=JPRB) :: za_path(kobs,2)        
-REAL(KIND=JPRB) :: zalpha(kobs) ! 2d bending angles 
-REAL(KIND=JPRB) :: zds,zds_prime
-REAL(KIND=JPRB) :: zerf_up_prime,zerf_low_prime
+INTEGER(KIND=JPIM) :: I,IN,IBOT,JBOT,IKBOT,ISIDE,IK,IKP1
+INTEGER(KIND=JPIM) :: ICEN
+REAL(KIND=JPRB) :: ZKVAL
+REAL(KIND=JPRB) :: ZKVAL_PRIME
+REAL(KIND=JPRB) :: ZROOT_HALFPI
+REAL(KIND=JPRB) :: ZTUP,ZTLOW
+REAL(KIND=JPRB) :: ZTUP_PRIME,ZTLOW_PRIME
+REAL(KIND=JPRB) :: FCSERF,ZDIFF_ERF
+REAL(KIND=JPRB) :: ZDIFF_ERF_PRIME
+REAL(KIND=JPRB) :: ZDALPHA
+REAL(KIND=JPRB) :: ZDALPHA_PRIME
+REAL(KIND=JPRB) :: ZDTHI,ZTHI_UP,ZTHI_LOW
+REAL(KIND=JPRB) :: ZDTHI_PRIME,ZTHI_UP_PRIME,ZTHI_LOW_PRIME
+REAL(KIND=JPRB) :: ZRAD
+REAL(KIND=JPRB) :: ZRAD_PRIME
+REAL(KIND=JPRB) :: ZSINTHI,ZRAD_OVER_SINTHI
+REAL(KIND=JPRB) :: ZSINTHI_PRIME,ZRAD_OVER_SINTHI_PRIME
+REAL(KIND=JPRB) :: ZAVAR
+REAL(KIND=JPRB) :: ZAVAR_PRIME
+REAL(KIND=JPRB) :: ZHWT1,ZHWT2
+REAL(KIND=JPRB) :: ZHWT1_PRIME,ZHWT2_PRIME
+REAL(KIND=JPRB) :: ZDN_DTHETA
+REAL(KIND=JPRB) :: ZDN_DTHETA_PRIME
+REAL(KIND=JPRB) :: ZALPHA_HALF(2)
+REAL(KIND=JPRB) :: ZALPHA_HALF_PRIME(2)
+REAL(KIND=JPRB) :: ZTHETA,ZDTHETA,ZTHETA_TAN,ZTHETA_MIN,ZTHETA_MAX
+REAL(KIND=JPRB) :: ZTHETA_PRIME,ZDTHETA_PRIME
+REAL(KIND=JPRB) :: ZREF_LOW,ZREF_UP
+REAL(KIND=JPRB) :: ZREF_LOW_PRIME,ZREF_UP_PRIME
+REAL(KIND=JPRB) :: ZNR_LOW,ZNR_UP 
+REAL(KIND=JPRB) :: ZNR_LOW_PRIME,ZNR_UP_PRIME
+REAL(KIND=JPRB) :: ZA_PATH(KOBS,2)        
+REAL(KIND=JPRB) :: ZALPHA(KOBS) ! 2d bending angles 
+REAL(KIND=JPRB) :: ZDS,ZDS_PRIME
+REAL(KIND=JPRB) :: ZERF_UP_PRIME,ZERF_LOW_PRIME
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "fcserf_tl.intfb.h"
@@ -121,44 +121,44 @@ IF (LHOOK) CALL DR_HOOK('GPSCALC_ALPHA2DTL',0,ZHOOK_HANDLE)
 ! the central profile kcen
 
 
-icen = khoriz/2 + 1
-ztheta_tan = REAL(icen-1)*pdsep 
-ztheta_min = -ztheta_tan
-ztheta_max =  ztheta_tan
+ICEN = KHORIZ/2 + 1
+ZTHETA_TAN = REAL(ICEN-1)*PDSEP 
+ZTHETA_MIN = -ZTHETA_TAN
+ZTHETA_MAX =  ZTHETA_TAN
 
 
 ! cannot integrate through super refracting layer
 
 
 
-jbot = 1
+JBOT = 1
 
-DO in = 1,khoriz
+DO IN = 1,KHORIZ
 
   DO
 
-    IF ((prefrac(jbot,in) > 0.0_JPRB .AND. pnr(jbot,in) > 0.0_JPRB) .OR. &
-    &jbot == klev) EXIT
+    IF ((PREFRAC(JBOT,IN) > 0.0_JPRB .AND. PNR(JBOT,IN) > 0.0_JPRB) .OR. &
+    &JBOT == KLEV) EXIT
   
-    jbot = jbot + 1
+    JBOT = JBOT + 1
 
   ENDDO
 
 ENDDO
 
-DO in = 1,khoriz
+DO IN = 1,KHORIZ
 
-   ikbot = klev
+   IKBOT = KLEV
 
-   DO i=klev,jbot+1,-1
+   DO I=KLEV,JBOT+1,-1
 
-      IF (pnr(ikbot,in) < pnr(ikbot-1,in)) EXIT 
+      IF (PNR(IKBOT,IN) < PNR(IKBOT-1,IN)) EXIT 
 
-      ikbot = ikbot - 1
+      IKBOT = IKBOT - 1
 
    ENDDO
  
-   jbot = MAX(jbot,ikbot)
+   JBOT = MAX(JBOT,IKBOT)
 
 ENDDO
 
@@ -166,115 +166,115 @@ ENDDO
 ! set the outputs to missing
 
 
-zalpha(:)=RMDI
-palpha_prime(:) = 0.0_JPRB
-za_path(:,:)= RMDI
-pa_path_prime(:,:)=0.0_JPRB
+ZALPHA(:)=RMDI
+PALPHA_PRIME(:) = 0.0_JPRB
+ZA_PATH(:,:)= RMDI
+PA_PATH_PRIME(:,:)=0.0_JPRB
 
 
 ! now calculate the bending angles
 
 
-zRoot_halfPI = SQRT(0.5_JPRB*RPI)
+ZROOT_HALFPI = SQRT(0.5_JPRB*RPI)
 
-DO in=1,kobs
+DO IN=1,KOBS
 
-   IF (pa(in) < pnr(jbot,icen) .OR. pa(in) > pnr(klev,icen)) CYCLE  
+   IF (PA(IN) < PNR(JBOT,ICEN) .OR. PA(IN) > PNR(KLEV,ICEN)) CYCLE  
 
-   ibot = jbot
+   IBOT = JBOT
 
    DO 
 
-      IF (pa(in) < pnr(ibot+1,icen)) EXIT   !
+      IF (PA(IN) < PNR(IBOT+1,ICEN)) EXIT   !
 
-      ibot=ibot+1
+      IBOT=IBOT+1
 
    ENDDO
   
 
 !  initialise bending angle value   
 
-   zalpha_half(:) = 0.0_JPRB
-   zalpha_half_prime(:) = 0.0_JPRB
+   ZALPHA_HALF(:) = 0.0_JPRB
+   ZALPHA_HALF_PRIME(:) = 0.0_JPRB
 
-   DO iside = 1,2 
+   DO ISIDE = 1,2 
     
-      zavar = pa(in) 
-      zavar_prime = 0.0_JPRB
+      ZAVAR = PA(IN) 
+      ZAVAR_PRIME = 0.0_JPRB
       
-      ztheta = 0.0_JPRB
-      ztheta_prime = 0.0_JPRB
+      ZTHETA = 0.0_JPRB
+      ZTHETA_PRIME = 0.0_JPRB
       
-      zthi_low = 0.5_JPRB*RPI
-      zthi_low_prime = 0.0_JPRB
+      ZTHI_LOW = 0.5_JPRB*RPI
+      ZTHI_LOW_PRIME = 0.0_JPRB
       
       
-      DO i = ibot, klev-1
+      DO I = IBOT, KLEV-1
       
-         IF (i == ibot) THEN
+         IF (I == IBOT) THEN
 
-            ik=icen 
+            IK=ICEN 
 
-            znr_low = zavar
-            znr_low_prime = zavar_prime
+            ZNR_LOW = ZAVAR
+            ZNR_LOW_PRIME = ZAVAR_PRIME
      
-            znr_up  = pnr(i+1,ik)
-            znr_up_prime = pnr_prime(i+1,ik)
+            ZNR_UP  = PNR(I+1,IK)
+            ZNR_UP_PRIME = PNR_PRIME(I+1,IK)
 
 ! refractivity at tangent point   
 
-            zkval=LOG(prefrac(i,ik)/prefrac(i+1,ik))/ &
-             &  MAX(1.0_JPRB,(pnr(i+1,ik)-pnr(i,ik)))
-            zkval = MAX(1.0E-6_JPRB,zkval)
-            zkval_prime = 0.0_JPRB
-            IF (zkval > 1.0E-6_JPRB) &
-             &  zkval_prime = ((zkval*(pnr_prime(i,ik)-pnr_prime(i+1,ik))) + &
-             &  (prefrac_prime(i,ik)/prefrac(i,ik)-              &
-             &  prefrac_prime(i+1,ik)/prefrac(i+1,ik)))/        &
-             &  MAX(1.0_JPRB,(pnr(i+1,ik)-pnr(i,ik)))
+            ZKVAL=LOG(PREFRAC(I,IK)/PREFRAC(I+1,IK))/ &
+             &  MAX(1.0_JPRB,(PNR(I+1,IK)-PNR(I,IK)))
+            ZKVAL = MAX(1.0E-6_JPRB,ZKVAL)
+            ZKVAL_PRIME = 0.0_JPRB
+            IF (ZKVAL > 1.0E-6_JPRB) &
+             &  ZKVAL_PRIME = ((ZKVAL*(PNR_PRIME(I,IK)-PNR_PRIME(I+1,IK))) + &
+             &  (PREFRAC_PRIME(I,IK)/PREFRAC(I,IK)-              &
+             &  PREFRAC_PRIME(I+1,IK)/PREFRAC(I+1,IK)))/        &
+             &  MAX(1.0_JPRB,(PNR(I+1,IK)-PNR(I,IK)))
 
 
-            zref_low = prefrac(i,ik)*EXP(-zkval*(zavar-pnr(i,ik)))
+            ZREF_LOW = PREFRAC(I,IK)*EXP(-ZKVAL*(ZAVAR-PNR(I,IK)))
     
-            zref_low_prime = zref_low*               &
-             &  (prefrac_prime(i,ik)/prefrac(i,ik) -  &
-             &  zkval_prime*(zavar-pnr(i,ik)) + &
-             &  zkval*(pnr_prime(i,ik)-zavar_prime))     ! new bit
+            ZREF_LOW_PRIME = ZREF_LOW*               &
+             &  (PREFRAC_PRIME(I,IK)/PREFRAC(I,IK) -  &
+             &  ZKVAL_PRIME*(ZAVAR-PNR(I,IK)) + &
+             &  ZKVAL*(PNR_PRIME(I,IK)-ZAVAR_PRIME))     ! new bit
 
     
  
-            zref_up  = prefrac(i+1,ik)
-            zref_up_prime = prefrac_prime(i+1,ik)
+            ZREF_UP  = PREFRAC(I+1,IK)
+            ZREF_UP_PRIME = PREFRAC_PRIME(I+1,IK)
 
-            ztlow = 0.0_JPRB
-            ztlow_prime = 0.0_JPRB
+            ZTLOW = 0.0_JPRB
+            ZTLOW_PRIME = 0.0_JPRB
 
-            ztup = SQRT(zkval*(znr_up-zavar))
-            ztup_prime = 0.5_JPRB*(zkval_prime*(znr_up -zavar) + &
-             &  zkval*(znr_up_prime-zavar_prime))/ztup   ! new bit
+            ZTUP = SQRT(ZKVAL*(ZNR_UP-ZAVAR))
+            ZTUP_PRIME = 0.5_JPRB*(ZKVAL_PRIME*(ZNR_UP -ZAVAR) + &
+             &  ZKVAL*(ZNR_UP_PRIME-ZAVAR_PRIME))/ZTUP   ! new bit
 
 
 ! calculate the horizontal gradient - for the impact parameter change
 
    
-            IF (iside == 1) THEN  ! LEO side 
+            IF (ISIDE == 1) THEN  ! LEO side 
     
-              zdn_dtheta = 0.5E-6_JPRB*(prefrac(i,ik+1) + prefrac(i+1,ik+1) - &
-               &  prefrac(i,ik)   - prefrac(i+1,ik))/pdsep
+              ZDN_DTHETA = 0.5E-6_JPRB*(PREFRAC(I,IK+1) + PREFRAC(I+1,IK+1) - &
+               &  PREFRAC(I,IK)   - PREFRAC(I+1,IK))/PDSEP
    
-              zdn_dtheta_prime = &
-               &  0.5E-6_JPRB*(prefrac_prime(i,ik+1) + prefrac_prime(i+1,ik+1) - &
-               &  prefrac_prime(i,ik)   - prefrac_prime(i+1,ik))/pdsep
+              ZDN_DTHETA_PRIME = &
+               &  0.5E-6_JPRB*(PREFRAC_PRIME(I,IK+1) + PREFRAC_PRIME(I+1,IK+1) - &
+               &  PREFRAC_PRIME(I,IK)   - PREFRAC_PRIME(I+1,IK))/PDSEP
  
  
             ELSE 
    
-              zdn_dtheta = 0.5E-6_JPRB*(prefrac(i,ik)   + prefrac(i+1,ik) - &
-               &  prefrac(i,ik-1) - prefrac(i+1,ik-1))/pdsep
+              ZDN_DTHETA = 0.5E-6_JPRB*(PREFRAC(I,IK)   + PREFRAC(I+1,IK) - &
+               &  PREFRAC(I,IK-1) - PREFRAC(I+1,IK-1))/PDSEP
  
-              zdn_dtheta_prime = &
-               &  0.5E-6_JPRB*(prefrac_prime(i,ik)   + prefrac_prime(i+1,ik) - &
-               &  prefrac_prime(i,ik-1) - prefrac_prime(i+1,ik-1))/pdsep
+              ZDN_DTHETA_PRIME = &
+               &  0.5E-6_JPRB*(PREFRAC_PRIME(I,IK)   + PREFRAC_PRIME(I+1,IK) - &
+               &  PREFRAC_PRIME(I,IK-1) - PREFRAC_PRIME(I+1,IK-1))/PDSEP
  
 
             ENDIF 
@@ -287,105 +287,105 @@ DO in=1,kobs
 
  
  
-            ik=INT((ztheta + ztheta_tan)/pdsep)+1
-            ik = MIN(MAX(1,ik),khoriz-1)
-            ikp1 = ik+1
+            IK=INT((ZTHETA + ZTHETA_TAN)/PDSEP)+1
+            IK = MIN(MAX(1,IK),KHORIZ-1)
+            IKP1 = IK+1
        
 ! horizontal weighting factor      
        
-            zhwt1 = (REAL(ik)*pdsep - (ztheta+ztheta_tan))/pdsep
-            zhwt1 = MAX(MIN(1.0_JPRB,zhwt1),0.0_JPRB)
+            ZHWT1 = (REAL(IK)*PDSEP - (ZTHETA+ZTHETA_TAN))/PDSEP
+            ZHWT1 = MAX(MIN(1.0_JPRB,ZHWT1),0.0_JPRB)
    
-            IF (zhwt1 > 0.0_JPRB .AND. zhwt1 < 1.0_JPRB) THEN
+            IF (ZHWT1 > 0.0_JPRB .AND. ZHWT1 < 1.0_JPRB) THEN
   
-               zhwt1_prime = - ztheta_prime/pdsep
+               ZHWT1_PRIME = - ZTHETA_PRIME/PDSEP
 
             ELSE
     
-               zhwt1_prime = 0.0_JPRB
+               ZHWT1_PRIME = 0.0_JPRB
        
             ENDIF        
        
         
-            zhwt2 = 1.0_JPRB - zhwt1
-            zhwt2_prime = - zhwt1_prime
+            ZHWT2 = 1.0_JPRB - ZHWT1
+            ZHWT2_PRIME = - ZHWT1_PRIME
    
    
 !  interpolated nr value
                
-            znr_low = zhwt1*pnr(i,ik) + zhwt2*pnr(i,ikp1)
-            znr_low_prime = zhwt1_prime*pnr(i,ik) + &
-             &  zhwt1*pnr_prime(i,ik) + &
-             &  zhwt2_prime*pnr(i,ikp1) + &
-             &  zhwt2*pnr_prime(i,ikp1) 
+            ZNR_LOW = ZHWT1*PNR(I,IK) + ZHWT2*PNR(I,IKP1)
+            ZNR_LOW_PRIME = ZHWT1_PRIME*PNR(I,IK) + &
+             &  ZHWT1*PNR_PRIME(I,IK) + &
+             &  ZHWT2_PRIME*PNR(I,IKP1) + &
+             &  ZHWT2*PNR_PRIME(I,IKP1) 
     
     
-            znr_up  = zhwt1*pnr(i+1,ik) + zhwt2*pnr(i+1,ikp1)
-            znr_up_prime = zhwt1_prime*pnr(i+1,ik) + &
-             &  zhwt1*pnr_prime(i+1,ik) + &
-             &  zhwt2_prime*pnr(i+1,ikp1) + &
-             &  zhwt2*pnr_prime(i+1,ikp1)
+            ZNR_UP  = ZHWT1*PNR(I+1,IK) + ZHWT2*PNR(I+1,IKP1)
+            ZNR_UP_PRIME = ZHWT1_PRIME*PNR(I+1,IK) + &
+             &  ZHWT1*PNR_PRIME(I+1,IK) + &
+             &  ZHWT2_PRIME*PNR(I+1,IKP1) + &
+             &  ZHWT2*PNR_PRIME(I+1,IKP1)
  
 
 ! intepolated refractivity value
        
-            zref_low = zhwt1*prefrac(i,ik) + zhwt2*prefrac(i,ikp1)
-            zref_low_prime = zhwt1_prime*prefrac(i,ik) + &
-             &  zhwt1*prefrac_prime(i,ik) + &
-             &  zhwt2_prime*prefrac(i,ikp1) + &
-             &  zhwt2*prefrac_prime(i,ikp1)
+            ZREF_LOW = ZHWT1*PREFRAC(I,IK) + ZHWT2*PREFRAC(I,IKP1)
+            ZREF_LOW_PRIME = ZHWT1_PRIME*PREFRAC(I,IK) + &
+             &  ZHWT1*PREFRAC_PRIME(I,IK) + &
+             &  ZHWT2_PRIME*PREFRAC(I,IKP1) + &
+             &  ZHWT2*PREFRAC_PRIME(I,IKP1)
     
     
     
-            zref_up  = zhwt1*prefrac(i+1,ik) + zhwt2*prefrac(i+1,ikp1)
-            zref_up_prime = zhwt1_prime*prefrac(i+1,ik) + &
-             &  zhwt1*prefrac_prime(i+1,ik) + &
-             &  zhwt2_prime*prefrac(i+1,ikp1) + &
-             &  zhwt2*prefrac_prime(i+1,ikp1)
+            ZREF_UP  = ZHWT1*PREFRAC(I+1,IK) + ZHWT2*PREFRAC(I+1,IKP1)
+            ZREF_UP_PRIME = ZHWT1_PRIME*PREFRAC(I+1,IK) + &
+             &  ZHWT1*PREFRAC_PRIME(I+1,IK) + &
+             &  ZHWT2_PRIME*PREFRAC(I+1,IKP1) + &
+             &  ZHWT2*PREFRAC_PRIME(I+1,IKP1)
 
 
-            zkval = LOG(zref_low/zref_up)/MAX(1.0_JPRB,(znr_up-znr_low))
-            zkval = MAX(1.0E-6_JPRB,zkval)
+            ZKVAL = LOG(ZREF_LOW/ZREF_UP)/MAX(1.0_JPRB,(ZNR_UP-ZNR_LOW))
+            ZKVAL = MAX(1.0E-6_JPRB,ZKVAL)
     
     
-            zkval_prime = 0.0_JPRB
-            IF (zkval > 1.0E-6_JPRB) &
-             & zkval_prime = ((zkval*(znr_low_prime-znr_up_prime)) + &
-             &  (zref_low_prime/zref_low-              &
-             &   zref_up_prime/zref_up))/        &
-             &   MAX(1.0_JPRB,(znr_up-znr_low))
+            ZKVAL_PRIME = 0.0_JPRB
+            IF (ZKVAL > 1.0E-6_JPRB) &
+             & ZKVAL_PRIME = ((ZKVAL*(ZNR_LOW_PRIME-ZNR_UP_PRIME)) + &
+             &  (ZREF_LOW_PRIME/ZREF_LOW-              &
+             &   ZREF_UP_PRIME/ZREF_UP))/        &
+             &   MAX(1.0_JPRB,(ZNR_UP-ZNR_LOW))
    
-            ztlow = 0.0_JPRB
-            ztlow_prime = 0.0_JPRB
+            ZTLOW = 0.0_JPRB
+            ZTLOW_PRIME = 0.0_JPRB
      
-            IF (znr_low > zavar) ztlow = SQRT(zkval*(znr_low-zavar))
-            IF (znr_low > zavar ) &
-             &  ztlow_prime = 0.5_JPRB*(zkval_prime*(znr_low-zavar) + &
-             &  zkval*(znr_low_prime-zavar_prime))/ztlow     
+            IF (ZNR_LOW > ZAVAR) ZTLOW = SQRT(ZKVAL*(ZNR_LOW-ZAVAR))
+            IF (ZNR_LOW > ZAVAR ) &
+             &  ZTLOW_PRIME = 0.5_JPRB*(ZKVAL_PRIME*(ZNR_LOW-ZAVAR) + &
+             &  ZKVAL*(ZNR_LOW_PRIME-ZAVAR_PRIME))/ZTLOW     
     
-            ztup = 0.0_JPRB
-            ztup_prime = 0.0_JPRB
+            ZTUP = 0.0_JPRB
+            ZTUP_PRIME = 0.0_JPRB
  
-            IF (znr_up > zavar) ztup = SQRT(zkval*(znr_up-zavar))
-            IF (znr_up > zavar) &
-             &  ztup_prime = 0.5_JPRB*(zkval_prime*(znr_up -zavar) + &
-             &  zkval*(znr_up_prime-zavar_prime))/ztup   ! new bit
+            IF (ZNR_UP > ZAVAR) ZTUP = SQRT(ZKVAL*(ZNR_UP-ZAVAR))
+            IF (ZNR_UP > ZAVAR) &
+             &  ZTUP_PRIME = 0.5_JPRB*(ZKVAL_PRIME*(ZNR_UP -ZAVAR) + &
+             &  ZKVAL*(ZNR_UP_PRIME-ZAVAR_PRIME))/ZTUP   ! new bit
 
 
 ! calculate the horizontal gradient - for the impact parameter change
 
     
-            zdn_dtheta = 0.0_JPRB
-            zdn_dtheta_prime = 0.0_JPRB
+            ZDN_DTHETA = 0.0_JPRB
+            ZDN_DTHETA_PRIME = 0.0_JPRB
     
-            IF (ztheta > ztheta_min .AND. ztheta < ztheta_max) THEN
+            IF (ZTHETA > ZTHETA_MIN .AND. ZTHETA < ZTHETA_MAX) THEN
     
-               zdn_dtheta = 0.5E-6_JPRB*(prefrac(i,ikp1)  + prefrac(i+1,ikp1) - &
-                &  prefrac(i,ik)    - prefrac(i+1,ik))/pdsep
+               ZDN_DTHETA = 0.5E-6_JPRB*(PREFRAC(I,IKP1)  + PREFRAC(I+1,IKP1) - &
+                &  PREFRAC(I,IK)    - PREFRAC(I+1,IK))/PDSEP
 
-               zdn_dtheta_prime = 0.5E-6_JPRB*&
-                &  (prefrac_prime(i,ikp1)  + prefrac_prime(i+1,ikp1) - &
-                &  prefrac_prime(i,ik)    - prefrac_prime(i+1,ik))/pdsep
+               ZDN_DTHETA_PRIME = 0.5E-6_JPRB*&
+                &  (PREFRAC_PRIME(I,IKP1)  + PREFRAC_PRIME(I+1,IKP1) - &
+                &  PREFRAC_PRIME(I,IK)    - PREFRAC_PRIME(I+1,IK))/PDSEP
  
 
             ENDIF  
@@ -398,167 +398,167 @@ DO in=1,kobs
 ! the bending over the element of path 
 
 
-         IF (i == klev-1) THEN 
+         IF (I == KLEV-1) THEN 
 
 ! this will handle the extrapolation above the model top
 
-           zdiff_erf = 1.0_JPRB - fcserf(ztlow)  
+           ZDIFF_ERF = 1.0_JPRB - FCSERF(ZTLOW)  
 
-           CALL fcserf_tl(ztlow,ztlow_prime,zerf_low_prime)
+           CALL FCSERF_TL(ZTLOW,ZTLOW_PRIME,ZERF_LOW_PRIME)
 
-           zdiff_erf_prime = - zerf_low_prime 
+           ZDIFF_ERF_PRIME = - ZERF_LOW_PRIME 
 
          ELSE    
 
-           zdiff_erf = fcserf(ztup) - fcserf(ztlow)
+           ZDIFF_ERF = FCSERF(ZTUP) - FCSERF(ZTLOW)
      
-           CALL fcserf_tl(ztup,ztup_prime,zerf_up_prime) 
-           CALL fcserf_tl(ztlow,ztlow_prime,zerf_low_prime)
-           zdiff_erf_prime = zerf_up_prime - zerf_low_prime
+           CALL FCSERF_TL(ZTUP,ZTUP_PRIME,ZERF_UP_PRIME) 
+           CALL FCSERF_TL(ZTLOW,ZTLOW_PRIME,ZERF_LOW_PRIME)
+           ZDIFF_ERF_PRIME = ZERF_UP_PRIME - ZERF_LOW_PRIME
     
          ENDIF 
  
  
-         zdalpha = 1.0E-6_JPRB*zRoot_halfPI*SQRT(zavar*zkval)* &
-          &  zref_low*EXP(zkval*(znr_low-zavar))*zdiff_erf
+         ZDALPHA = 1.0E-6_JPRB*ZROOT_HALFPI*SQRT(ZAVAR*ZKVAL)* &
+          &  ZREF_LOW*EXP(ZKVAL*(ZNR_LOW-ZAVAR))*ZDIFF_ERF
   
-         zdalpha_prime = zdalpha*(  &
-          &  zref_low_prime/MAX(1.0E-10_JPRB,zref_low)  + &
-          &  zdiff_erf_prime/MAX(1.0E-10_JPRB,zdiff_erf) + &
-          &  (0.5_JPRB/zavar - zkval)*zavar_prime + &
-          &  (znr_low -zavar + 0.5_JPRB/zkval)*zkval_prime + &
-          &  zkval*znr_low_prime ) 
+         ZDALPHA_PRIME = ZDALPHA*(  &
+          &  ZREF_LOW_PRIME/MAX(1.0E-10_JPRB,ZREF_LOW)  + &
+          &  ZDIFF_ERF_PRIME/MAX(1.0E-10_JPRB,ZDIFF_ERF) + &
+          &  (0.5_JPRB/ZAVAR - ZKVAL)*ZAVAR_PRIME + &
+          &  (ZNR_LOW -ZAVAR + 0.5_JPRB/ZKVAL)*ZKVAL_PRIME + &
+          &  ZKVAL*ZNR_LOW_PRIME ) 
 
 
 
 ! total bending angle on current side
 
 
-         zalpha_half(iside) = zalpha_half(iside) + zdalpha
+         ZALPHA_HALF(ISIDE) = ZALPHA_HALF(ISIDE) + ZDALPHA
 
-         zalpha_half_prime(iside) = &
-          &  zalpha_half_prime(iside) + zdalpha_prime
+         ZALPHA_HALF_PRIME(ISIDE) = &
+          &  ZALPHA_HALF_PRIME(ISIDE) + ZDALPHA_PRIME
 
 
 ! change in angle made with local radius vector
 
 
    
-         zthi_up  = ASIN(MIN(1.0_JPRB,zavar/znr_up))
-         zthi_up_prime = 0.0_JPRB
+         ZTHI_UP  = ASIN(MIN(1.0_JPRB,ZAVAR/ZNR_UP))
+         ZTHI_UP_PRIME = 0.0_JPRB
  
-         IF (zavar < znr_up) zthi_up_prime = &
-          &  zavar_prime/SQRT(znr_up**2 - zavar**2) -  &                ! new line
+         IF (ZAVAR < ZNR_UP) ZTHI_UP_PRIME = &
+          &  ZAVAR_PRIME/SQRT(ZNR_UP**2 - ZAVAR**2) -  &                ! new line
           &  zavar/(znr_up*SQRT(znr_up**2 - zavar**2))*znr_up_prime
 
     
-         zdthi = zthi_up - zthi_low
+         ZDTHI = ZTHI_UP - ZTHI_LOW
  
-         zdthi_prime = zthi_up_prime - zthi_low_prime
+         ZDTHI_PRIME = ZTHI_UP_PRIME - ZTHI_LOW_PRIME
 
 ! For next calculation 
  
-         zthi_low = zthi_up
-         zthi_low_prime = zthi_up_prime
+         ZTHI_LOW = ZTHI_UP
+         ZTHI_LOW_PRIME = ZTHI_UP_PRIME
  
 
 ! change in angular position in plane
 
         
-         zdtheta = zdalpha - zdthi ! (dthi is always -ve, )
-         zdtheta_prime = zdalpha_prime - zdthi_prime
+         ZDTHETA = ZDALPHA - ZDTHI ! (dthi is always -ve, )
+         ZDTHETA_PRIME = ZDALPHA_PRIME - ZDTHI_PRIME
  
 ! radius and sinthi value used for path-length calculation, ds = rad_over_sinthi*dtheta.
 
                            
-         zrad    = 0.5_JPRB*(pradius(i,ik)+pradius(i+1,ik))
-         zrad_prime = 0.5_JPRB*(pradius_prime(i,ik)+pradius_prime(i+1,ik))
+         ZRAD    = 0.5_JPRB*(PRADIUS(I,IK)+PRADIUS(I+1,IK))
+         ZRAD_PRIME = 0.5_JPRB*(PRADIUS_PRIME(I,IK)+PRADIUS_PRIME(I+1,IK))
 
-         zsinthi = 0.5_JPRB*zavar*(1.0_JPRB/pnr(i,ik) + 1.0_JPRB/pnr(i+1,ik)) 
-         zsinthi_prime = zsinthi/zavar*zavar_prime - &
-          &  0.5_JPRB*zavar*(1.0_JPRB/pnr(i,ik)**2*pnr_prime(i,ik) + &
-          &  1.0_JPRB/pnr(i+1,ik)**2*pnr_prime(i+1,ik))
+         ZSINTHI = 0.5_JPRB*ZAVAR*(1.0_JPRB/PNR(I,IK) + 1.0_JPRB/PNR(I+1,IK)) 
+         ZSINTHI_PRIME = ZSINTHI/ZAVAR*ZAVAR_PRIME - &
+          &  0.5_JPRB*ZAVAR*(1.0_JPRB/PNR(I,IK)**2*PNR_PRIME(I,IK) + &
+          &  1.0_JPRB/PNR(I+1,IK)**2*PNR_PRIME(I+1,IK))
  
-         zrad_over_sinthi = zrad/zsinthi
+         ZRAD_OVER_SINTHI = ZRAD/ZSINTHI
  
-         zrad_over_sinthi_prime = zrad_prime/zsinthi - &
-          &  zrad_over_sinthi/zsinthi * zsinthi_prime
+         ZRAD_OVER_SINTHI_PRIME = ZRAD_PRIME/ZSINTHI - &
+          &  ZRAD_OVER_SINTHI/ZSINTHI * ZSINTHI_PRIME
 
 ! element of path 
  
-         zds = zrad_over_sinthi*zdtheta
+         ZDS = ZRAD_OVER_SINTHI*ZDTHETA
           
 
-         zds_prime = zrad_over_sinthi*zdtheta_prime + &
-          &  zdtheta*zrad_over_sinthi_prime
+         ZDS_PRIME = ZRAD_OVER_SINTHI*ZDTHETA_PRIME + &
+          &  ZDTHETA*ZRAD_OVER_SINTHI_PRIME
         
 
 
-         IF (iside == 1) THEN
+         IF (ISIDE == 1) THEN
     
-           ztheta = ztheta + zdtheta    ! LEO satellite side
+           ZTHETA = ZTHETA + ZDTHETA    ! LEO satellite side
 
-           ztheta = MIN(ztheta,ztheta_max)
+           ZTHETA = MIN(ZTHETA,ZTHETA_MAX)
 
-           IF (ztheta < ztheta_max) THEN
+           IF (ZTHETA < ZTHETA_MAX) THEN
      
-             ztheta_prime = ztheta_prime + zdtheta_prime
+             ZTHETA_PRIME = ZTHETA_PRIME + ZDTHETA_PRIME
 
            ELSE
      
-             ztheta_prime = 0.0_JPRB
+             ZTHETA_PRIME = 0.0_JPRB
  
            ENDIF 
      
      
-           zavar = zavar + zdn_dtheta*zds
+           ZAVAR = ZAVAR + ZDN_DTHETA*ZDS
 
-           zavar_prime = zavar_prime + &
-            &  zdn_dtheta_prime*zds + &
-            &  zdn_dtheta*zds_prime
+           ZAVAR_PRIME = ZAVAR_PRIME + &
+            &  ZDN_DTHETA_PRIME*ZDS + &
+            &  ZDN_DTHETA*ZDS_PRIME
   
          ELSE
     
-           ztheta = ztheta - zdtheta ! back towards the GPS transmitter
+           ZTHETA = ZTHETA - ZDTHETA ! back towards the GPS transmitter
 
-           ztheta = MAX(ztheta,ztheta_min)
+           ZTHETA = MAX(ZTHETA,ZTHETA_MIN)
      
-           IF (ztheta > ztheta_min) THEN
+           IF (ZTHETA > ZTHETA_MIN) THEN
      
-             ztheta_prime = ztheta_prime - zdtheta_prime
+             ZTHETA_PRIME = ZTHETA_PRIME - ZDTHETA_PRIME
 
            ELSE
      
-             ztheta_prime = 0.0_JPRB
+             ZTHETA_PRIME = 0.0_JPRB
  
            ENDIF 
          
 
-           zavar = zavar - zdn_dtheta*zds
+           ZAVAR = ZAVAR - ZDN_DTHETA*ZDS
      
-           zavar_prime = zavar_prime - &
-            &  zdn_dtheta_prime*zds - &
-            &  zdn_dtheta*zds_prime
+           ZAVAR_PRIME = ZAVAR_PRIME - &
+            &  ZDN_DTHETA_PRIME*ZDS - &
+            &  ZDN_DTHETA*ZDS_PRIME
   
      
          ENDIF 
 
       ENDDO  ! i the layers
  
-      za_path(in,iside) = zavar
+      ZA_PATH(IN,ISIDE) = ZAVAR
 
-      pa_path_prime(in,iside) = zavar_prime
+      PA_PATH_PRIME(IN,ISIDE) = ZAVAR_PRIME
          
 
    ENDDO ! iside
 
 ! total bending angle
 
-   zalpha(in) = zalpha_half(1) + zalpha_half(2)   
+   ZALPHA(IN) = ZALPHA_HALF(1) + ZALPHA_HALF(2)   
    
 ! perturbed b.a.    
    
-   palpha_prime(in) = zalpha_half_prime(1) + zalpha_half_prime(2)
+   PALPHA_PRIME(IN) = ZALPHA_HALF_PRIME(1) + ZALPHA_HALF_PRIME(2)
     
 
 ENDDO ! all the observations
@@ -567,4 +567,4 @@ ENDDO ! all the observations
 IF (LHOOK) CALL DR_HOOK('GPSCALC_ALPHA2DTL',1,ZHOOK_HANDLE)
 
 
-END SUBROUTINE gpscalc_alpha2dtl
+END SUBROUTINE GPSCALC_ALPHA2DTL

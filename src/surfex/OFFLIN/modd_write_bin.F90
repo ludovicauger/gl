@@ -17,7 +17,7 @@
 !!
 !!    AUTHOR
 !!    ------
-!!	A. LEMONSU      *Meteo France*
+!!      A. LEMONSU      *Meteo France*
 !!
 !!    MODIFICATIONS
 !!    -------------
@@ -27,7 +27,7 @@
 !
 IMPLICIT NONE
 !      
-INTEGER, PARAMETER                  :: JPVAR = 400             ! maximum number of fields to write      
+INTEGER, PARAMETER                  :: JPVAR = 700             ! maximum number of fields to write      
  CHARACTER(LEN=12), DIMENSION(JPVAR) :: CVAR='                ' ! names of fields to write
 INTEGER, DIMENSION(JPVAR)           :: NVAR                    ! unit number associated to CVAR elements
 INTEGER                             :: NIND                    ! current unit number

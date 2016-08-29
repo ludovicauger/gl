@@ -9,6 +9,8 @@ SUBROUTINE IO_SERV_LOG (YDIOS, CDMESS, KTYPE, LDCLOSE)
 
 !     Modifications :
 !     P. Marguinaud : 10-10-2013 : Cleaning
+!     M.Hamrud      : 01-03-2015 : Return directly (without opening file)  if NMSG_LEVEL == 0
+!     R. El Khatib  : 09-03-2015 : flexible directory for output xml files
 
 
 USE PARKIND1,   ONLY : JPRB, JPIM
@@ -38,6 +40,10 @@ REAL (KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK ('IO_SERV_LOG',0,ZHOOK_HANDLE)
 
+IF(YDIOS%NMSG_LEVEL == 0) THEN
+  IF (LHOOK) CALL DR_HOOK ('IO_SERV_LOG',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 
 ITYPE1 = 3_JPIM
 IF (PRESENT (KTYPE)) ITYPE1 = KTYPE
@@ -52,14 +58,10 @@ IF (PRESENT (CDMESS)) THEN
     YDIOS%ZBTIME = ZTIME
     WRITE (CLBTIME, '(E20.15)') ZTIME
 
-!-- No XML-files by export MFIO_SERV_LOG=/dev/null 
-    CALL EC_GETENV("MFIO_SERV_LOG", CLIO_SERV_LOG)
-    IF (CLIO_SERV_LOG == ' ') THEN
-       WRITE (CLIO_SERV_LOG, '("io_serv.",I6.6,".xml")') YDIOS%MYPROC_WRIO
-    ENDIF
-    OPEN (NUIO_SERV_LOG, FILE=CLIO_SERV_LOG, FORM='FORMATTED')
+    WRITE (CLIO_SERV_LOG, '("io_serv.",I6.6,".xml")') YDIOS%MYPROC_WRIO
+    OPEN (NUIO_SERV_LOG, FILE=TRIM(YDIOS%COXMLDIR)//'/'//CLIO_SERV_LOG, FORM='FORMATTED')
 
-    IF (YDIOS%LIO_SERV) THEN
+    IF (YDIOS%LIO_SERVER) THEN
       WRITE (NUIO_SERV_LOG, '("<io_serv type=""io"" rank=""",I6.6,"""'//                            &
                            & ' level=""'//TRIM(CIO_SERV_PROCESS_LABL(YDIOS%NPROCESS_LEVEL))//'""'// &
                            & ' basetime=""'//TRIM(CLBTIME)//'""'//                                  &
@@ -116,6 +118,5 @@ ENDIF
 IF (LHOOK) CALL DR_HOOK ('IO_SERV_LOG',1,ZHOOK_HANDLE)
 
 END SUBROUTINE IO_SERV_LOG
-
 
 

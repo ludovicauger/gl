@@ -3,7 +3,7 @@
 #                                                                     # 
 #    Written by:  Jos de Kloe                                         #
 #    created:     02-Nov-2011                                         #
-#    last change: 11-Nov-2011                                         #
+#    last change: 17-Jan-2014                                         #
 #---------------------------------------------------------------------#
 
 # implemented tests
@@ -34,8 +34,8 @@ DATAFILE1_DBL = $(DATAFILE1).DBL
 DATAFILE1_HDR =$(DATAFILE1).HDR
 
 DATADIR = ../main
-ORIGNAME_DATAFILE1_DBL = AE_TEST_ALD_U_N_2B_20101002T000000_20101002T000048_0001.DBL.test105
-ORIGNAME_DATAFILE1_HDR = AE_TEST_ALD_U_N_2B_20101002T000000_20101002T000048_0001.HDR.test105
+ORIGNAME_DATAFILE1_DBL = AE_TEST_ALD_U_N_2B_20101002T000000_20101002T000224_0001.DBL.test105
+ORIGNAME_DATAFILE1_HDR = AE_TEST_ALD_U_N_2B_20101002T000000_20101002T000224_0001.HDR.test105
 
 all: $(TEST1)
 

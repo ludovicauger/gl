@@ -20,12 +20,13 @@ subroutine perm_melt (fv_melt, fm_melt, density_snow, &
 
 
 use parkind1, only: jprb
+!INTF_OFF
 use mod_mie, only : density_wat, density_air, density_ice, density_lmt, perm_air
-     
+!INTF_ON
 !* Coated melting particle (Fabry and Szyrmer, JAS 1999)
-     
+
 implicit none
-      
+
 !* common variables
 real    (kind=jprb), intent ( in) :: fv_melt, fm_melt, density_snow
 real    (kind=jprb), intent (out) :: alpha_melt

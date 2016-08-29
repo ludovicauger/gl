@@ -1,4 +1,4 @@
-SUBROUTINE SUECRAD (KULOUT, KLEV, PETAH )
+SUBROUTINE SUECRAD(YDGEOMETRY,KULOUT, KLEV, PETAH )
 
 !**** *SUECRAD*   - INITIALIZE COMMONS YOERxx CONTROLLING RADIATION
 
@@ -76,89 +76,85 @@ SUBROUTINE SUECRAD (KULOUT, KLEV, PETAH )
 !        G. Mozdzynski (Aug 2011): support higher order interpolatio
 !        31 Oct 2011  M Ahlgrimm Surface downward clear-sky LW and SW fluxes
 !        JJMorcrette 20111007 Possiblity of different frequency of full rad. for EPS
-!      R. El Khatib 22-Mar-2012 Fix uninitialized variables
-!        P Bechtold 14/05/2012 replcae 86400 by RDAY
+!        R. El Khatib 22-Mar-2012 Fix uninitialized variables
+!        P Bechtold 14/05/2012 replace 86400 by RDAY
 !        G. Mozdzynski (May 2012): further cleaning
 !        N.Semane+P.Bechtold   04-10-2012 replace 3600s by RHOUR and add RPLRADI for small planet
+!        T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !        2013-11, J. Masek: Ensure NTSW=NSW=NSWB_MNH=1 for LRAY=.T.
-!        (compatibility of ACRANEB/ACRANEB2 with SURFEX).
+!         (compatibility of ACRANEB/ACRANEB2 with SURFEX).
+!        K. Yessad (July 2014): Move some variables.
+!        JJMorcrette/ABozzo 20130805/201410 MACC-derived aerosol climatology
+!        R J Hogan (June 2014) Added approx LW and SW updates
+!        R J Hogan (Nov  2014) Added centred-time solar zenith angle
+!        A. Bozzo (Oct 2014) new switch for the revised version of the UV processor
+!        R J Hogan (15 Apr 2015) Added LMannersSwUpdate
+!        R J Hogan (24 Apr 2015) Added LAverageSZA
+!        R. El Khatib 27-Apr-2015 dummy init. if NWS==1
 !        2015-5, E.Gleeson, L. Rontu and K.P. Nielsen: Default settings + cleaning
-!        2016-3, L.Rontu: Further streamlining and cleaning  
+!        2016-4, L.Rontu: Further streamlining and cleaning
 ! End Modifications
 !-------------------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE PARDIM   , ONLY : JPMXGL
 USE YOESRTM  , ONLY : JPGPT
-USE YOMCT0   , ONLY : LECMWF, LOUTPUT, NPRINTLEV, LALLOPR, NPROC
-USE YOMDIM   , ONLY : NDLON, NSMAX, NDGENL, NDGSAL, NDGLG, NDGSAG, NDGENG, &
- & NDSUR1, NDLSUR, NDGSUR, NGPBLKS, NPROMA, NSTENCILWIDE, NDGSAH, NDGENH
-USE YOMDIMV  , ONLY : NFLEVG
-USE YOMPLDSW , ONLY : LOPT_SCALAR
-USE YOMDYN   , ONLY : TSTEP
+USE YOMCT0   , ONLY : LECMWF, LALLOPR
+USE YOMRIP   , ONLY : YRRIP
 USE YOMLUN   , ONLY : NULNAM, NULRAD, NULOUT
 USE YOMCST   , ONLY : RPI, RI0, RNAVO , RDAY, RHOUR
-USE YOMPHY   , ONLY : LMPHYS, LRAY, LRAYFM, LRAYFM15, LHLRADUPD
-USE YOMPARAR , ONLY : NSWB_MNH
-USE YOEPHY   , ONLY : LEPHYS, LERADI, LE4ALB
-USE YOERDI   , ONLY : RCCO2, RCCH4, RCN2O, RCNO2, RCCFC11, RCCFC12,&
- & RCCFC22, RCCCL4, RSOLINC
-USE YOERAD   , ONLY : NAER, NOZOCL, NRADFR, NRADPFR, NRADPLA, &
- & NRADNFR, NRADSFR, NRADE1H, NRADE3H, NRADELG, NOVLP, NRPROMA, &
- & NSW, NTSW, NCSRADF, NMODE, NLNGR1H, NSWNL, NSWTL, NUV, NREDGLW, NREDGSW, &
- & LERAD1H, LEPO3RA, LONEWSW, LCCNL, LCCNO, NVOLCVERT, NDECOLAT, NMINICE, &
- & LECSRAD, LHVOLCA, LNEWAER, LRRTM, LSRTM, LDIFFC, NRADINT, NRADRES, &
- & LVOLCSPEC, LVOLCDAMP, RVOLCSPEC, CRTABLEDIR, CRTABLEFIL, &
- & NSWLIQOPT,NLWLIQOPT,NSWICEOPT,NLWICEOPT,&
- & NRADIP, NRADLP, NINHOM, NLAYINH,LRAYL, LOPTRPROMA, &
- & RCCNLND, RCCNSEA, RLWINHF, RSWINHF, RRe2De, RMINICE, &
- & RPERTOZ, NPERTOZ, NMCICA, NGHGRAD, RNs, RSIGAIR, &
- & LNOTROAER, NPERTAER, LECO2VAR, LHGHG, NHINCSOL, NSCEN, &
- & LEDBUG, LEMODAL, LPERPET, LESO4HIS, LETRACGMS, LAERCLIM, LAERVISI, LDIAGFORCING
-USE YOESW    , ONLY : RSUN, RSUN2 
-USE YOERDU   , ONLY : NUAER, NTRAER, R10E, &
+USE YOMPHY   , ONLY : YRPHY
+USE YOMPARAR , ONLY : YRPARAR
+USE YOEPHY   , ONLY : YREPHY
+USE YOERDI   , ONLY : YRERDI
+USE YOERAD   , ONLY : YRERAD
+USE YOESW    , ONLY : RSUN,RSUN2
+USE YOERDU   , ONLY : NUAER, NTRAER, R10E,&
  & REPLOG, REPSC, REPSCA, REPSCO, REPSCQ, REPSCT, REPSCW, DIFF  
-USE YOEAERD  , ONLY : CVDAES, CVDAEL, CVDAEU, CVDAED, RCAEOPS, RCAEOPL, RCAEOPU, &
- & RCAEOPD, RCTRBGA, RCVOBGA, RCSTBGA, RCTRPT, RCAEADM, RCAEROS, RCAEADK
-USE YOE_UVRAD, ONLY : JUVLAM, LUVPROC, LUVTDEP, LUVDBG, LUVAERP, &
- & NRADUV, NUVTIM, RUVLAM, RMUZUV
-USE YOECMIP5 , ONLY : LEO3VAR, CO3DATADIR, CO3DATAFIL, &
- & LGHGCMIP5, GHGDATADIR, NRCP
-USE YOEAERATM, ONLY : LAERUVP
-USE YOMMP0   , ONLY : MYPROC, NPRCIDS, LSPLIT
-USE YOMMP    , ONLY : NSTA, NONL, &
- & NPTRFLOFF, NFRSTLOFF, MYFRSTACTLAT, MYLSTACTLAT, NPTRFRSTLAT, NFRSTLAT, NLSTLAT, &
- & MY_REGION_NS, MY_REGION_EW, NGLOBALINDEX, N_REGIONS_NS, N_REGIONS_EW
-USE OML_MOD, ONLY : OML_MAX_THREADS
-USE YOMGC    , ONLY : YRGSGEOM_NB
-USE YOMLEG   , ONLY : YRCSGLEG
-USE YOMGEM   , ONLY : NGPTOT, NGPTOTG, NGPTOTMX, NLOENG
+USE YOEAERD  , ONLY : YREAERD
+USE YOE_UVRAD, ONLY : YREUVRAD
+USE YOECMIP5 , ONLY : LEO3VAR, LGHGCMIP5, NRCP, CO3DATADIR, CO3DATAFIL, GHGDATADIR
+USE YOEAERATM, ONLY : YREAERATM
+USE YOMMP0   , ONLY : NPROC, MYPROC, NPRCIDS, LSPLIT, MY_REGION_NS, MY_REGION_EW,&
+ & N_REGIONS_NS, N_REGIONS_EW, LOUTPUT, LOPT_SCALAR, NPRINTLEV
+USE YOEAERCLI, ONLY : NAERADJDU, RDUMULF, RWGHTDU1, RWGHTDU2, RWGHTDU3
+USE OML_MOD  , ONLY : OML_MAX_THREADS
 USE YOMTAG   , ONLY : MTAGRAD
 USE YOMPRAD  , ONLY : RADGRID
-USE YOMRADF  , ONLY : EMTD, TRSW, EMTC, TRSC, SRLWDC, SRSWD, SRSWDC, SRLWD, SRSWDCS, &
- & SRLWDCS, SRSWDV, SRSWDUV, EDRO, SRSWPAR, SRSWUVB, SRSWPARC, SRSWTINC, &
- & EMTU, RMOON, TAUAER, SRFDIR, SRCDIR 
-USE YOPHNC   , ONLY : LERADN2, LERADLW2
-USE YOELWRAD , ONLY : NLOOPLW, NLOOPLWO, NPROMALW, NLASTLW, LOPTLWPR 
+USE YOMRADF  , ONLY : YRRADF
+USE YOPHNC   , ONLY : YRPHNC
+USE YOELWRAD , ONLY : YRELWRAD
 USE MPL_MODULE,ONLY : MPL_BROADCAST, MPL_SEND, MPL_RECV
-USE YOM_YGFL , ONLY : YO3
+USE YOM_YGFL , ONLY : YGFL
 USE YOMDYNCORE,ONLY : LAQUA, RPLRADI
 USE YOELWCONST,ONLY : RCH4A, RCH4B, RCN2OA, RCN2OB
-USE YOEAERC  , ONLY : LVOLCDATA, CVOLCDATA, CLISTSO4
+USE YOEAERC  , ONLY : LVOLCDATA, CLISTSO4, CVOLCDATA
 USE EINT_MOD , ONLY : YRRI, YRRO
+USE YOMTRANS , ONLY : LFFT992, LFFTW
+
+!-------------------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT)    :: YDGEOMETRY
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PETAH(KLEV+1) 
+
+!-------------------------------------------------------------------------------
+
 !     LOCAL ARRAYS FOR THE PURPOSE OF READING NAMRGRI (RADIATION GRID)
 INTEGER(KIND=JPIM) :: NRGRI(JPMXGL)
 
-INTEGER(KIND=JPIM) :: IDGL,INBLW,IRADFR,IST1HR,ISTNHR,IDIR,IFIL
+!     LOCAL ARRAYS FOR THE PURPOSE OF READING NAERAD
+CHARACTER (LEN=256) :: CRTABLEDIR
+CHARACTER (LEN=32)  :: CRTABLEFIL
+
+INTEGER(KIND=JPIM) :: IDGL,IDGLG2,INBLW,IRADFR,IST1HR,ISTNHR,IDIR,IFIL
 INTEGER(KIND=JPIM) :: JLON,JGLAT,JGL,JGLSUR,IDLSUR,IOFF,ILAT,ISTLON,IENDLON
-INTEGER(KIND=JPIM) :: ILBRLATI,IUBRLATI,IGLGLO,IDUM,IU
+INTEGER(KIND=JPIM) :: ILBRLATI,IUBRLATI,IGLGLO,IDUM,IU,IGG
 INTEGER(KIND=JPIM) :: I,J,JJ,JROC,IGPTOT
 INTEGER(KIND=JPIM) :: IROWIDEMAXN,IROWIDEMAXS,IROWIDEMAXW,IROWIDEMAXE
 INTEGER(KIND=JPIM) :: IRIWIDEMAXN,IRIWIDEMAXS,IRIWIDEMAXW,IRIWIDEMAXE
@@ -189,9 +185,11 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: IGLOBALINDEX(:)
 
 REAL(KIND=JPRB),ALLOCATABLE :: ZLATX(:)
 REAL(KIND=JPRB),ALLOCATABLE :: ZLONX(:)
-LOGICAL        :: LACRHL
-
+CHARACTER(LEN = 80) :: CLZZZ
+LOGICAL         :: LACR1, LACR6
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!-------------------------------------------------------------------------------
 
 #include "setup_trans.h"
 #include "trans_inq.h"
@@ -205,6 +203,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suaerl.intfb.h"
 #include "suaersn.intfb.h"
 #include "suaerv.intfb.h"
+#include "su_aerv.intfb.h"
 #include "suclopn.intfb.h"
 #include "sulwn.intfb.h"
 #include "sulwneur.intfb.h"
@@ -220,20 +219,192 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "susrtaer.intfb.h"
 #include "srtm_init.intfb.h"
 #include "susrtcop.intfb.h"
-!! #include "su_aerw.intfb.h"
+#include "su_aerw.intfb.h"
 #include "su_uvradi.intfb.h"
 #include "su_mcica.intfb.h"
 #include "su_clop550.intfb.h"
 
-!      ----------------------------------------------------------------
+!-------------------------------------------------------------------------------
+
+LOGICAL, POINTER :: LERAD1H, LEPO3RA, LONEWSW, LCCNL, LCCNO, LRAYL, LRRTM,&
+ & LSRTM, LHVOLCA, LNEWAER, LDIFFC, LEMODAL, LNOTROAER, LETRACGMS, LAERCLIM,&
+ & LAERVISI, LAERADJDU, LAERADCLI, LPERPET, LVOLCSPEC, LVOLCDAMP, LECO2VAR,&
+ & LHGHG, LUVPROC, LUVTDEP, LUVDBG, LEDBUG, LESO4HIS,&
+ & LDIAGFORCING, LUVAERP, LAPPROXLWUPDATE, LAPPROXSWUPDATE,&
+ & LCENTREDTIMESZA, LMANNERSSWUPDATE, LAVERAGESZA, LECSRAD, LECOMPGRID
+
+INTEGER(KIND=JPIM), POINTER :: NICEOPT, NLIQOPT, NSWICEOPT, NLWICEOPT, NSWLIQOPT,&
+ & NLWLIQOPT,  NMCICA, NRADIP, NRADLP,&
+ & NREDGLW, NREDGSW, NAER, NMODE, NOZOCL, NINHOM, NLAYINH, NOVLP, NSW,&
+ & NRADFR, NLNGR1H, NRADELG, NRADPFR, NRADPLA, NRPROMA, NRADINT, NRADRES,&
+ & NGHGRAD, NDECOLAT, NMINICE, NVOLCVERT, NPERTAER, NPERTOZ, NHINCSOL, NSCEN,&
+ & NAERMACC, NMCLAT, NMCLON, NUV, NUVTIM, NRADUV, KMODTS
+
+REAL(KIND=JPRB), POINTER :: RVOLCSPEC(:), RCCNSEA, RCCNLND, RPERTOZ, RLWINHF,&
+ & RSWINHF, RRE2DE, RMINICE, RUVLAM(:), RMUZUV, RCCO2, RCCH4, RCN2O, RCCFC11, RCCFC12,&
+ & RAESHSS, RAESHDU, RAESHOM, RAESHBC, RAESHSU, LTRBKG
 
 #include "naerad.nam.h"
+#include "naercli.nam.h"
 #include "namrgri.nam.h"
+
+!-------------------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SUECRAD',0,ZHOOK_HANDLE)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP,  &
+ & YDGSGEOM_NB=>YDGEOMETRY%YRGSGEOM_NB, YDCSGLEG=>YDGEOMETRY%YRCSGLEG,  &
+ & YDSTA=>YDGEOMETRY%YRSTA, YDVAB=>YDGEOMETRY%YRVAB, YDVETA=>YDGEOMETRY%YRVETA, YDVFE=>YDGEOMETRY%YRVFE,  &
+ & YDSTADLR=>YDGEOMETRY%YRSTADLR, YDLAP=>YDGEOMETRY%YRLAP, YDVSPLIP=>YDGEOMETRY%YRVSPLIP,  &
+ & YDVSLETA=>YDGEOMETRY%YRVSLETA, &
+  & YDHSLMER=>YDGEOMETRY%YRHSLMER, YDCSGEOM=>YDGEOMETRY%YRCSGEOM, YDCSGEOM_NB=>YDGEOMETRY%YRCSGEOM_NB,  &
+  & YDSPGEOM=>YDGEOMETRY%YSPGEOM)
+ASSOCIATE(YO3=>YGFL%YO3, &
+ & NDGENG=>YDDIM%NDGENG, NDGENH=>YDDIM%NDGENH, NDGENL=>YDDIM%NDGENL, &
+ & NDGLG=>YDDIM%NDGLG, NDGSAG=>YDDIM%NDGSAG, NDGSAH=>YDDIM%NDGSAH, &
+ & NDGSAL=>YDDIM%NDGSAL, NDGSUR=>YDDIM%NDGSUR, NDLON=>YDDIM%NDLON, &
+ & NDLSUR=>YDDIM%NDLSUR, NDSUR1=>YDDIM%NDSUR1, NGPBLKS=>YDDIM%NGPBLKS, &
+ & NPROMA=>YDDIM%NPROMA, NSMAX=>YDDIM%NSMAX, NSTENCILWIDE=>YDDIM%NSTENCILWIDE, &
+ & NFLEVG=>YDDIMV%NFLEVG, &
+ & LAERUVP=>YREAERATM%LAERUVP, &
+ & CVDAED=>YREAERD%CVDAED, CVDAEL=>YREAERD%CVDAEL, CVDAES=>YREAERD%CVDAES, &
+ & CVDAEU=>YREAERD%CVDAEU, RCAEADK=>YREAERD%RCAEADK, RCAEADM=>YREAERD%RCAEADM, &
+ & RCAEOPD=>YREAERD%RCAEOPD, RCAEOPL=>YREAERD%RCAEOPL, RCAEOPS=>YREAERD%RCAEOPS, &
+ & RCAEOPU=>YREAERD%RCAEOPU, RCAEROS=>YREAERD%RCAEROS, RCSTBGA=>YREAERD%RCSTBGA, &
+ & RCTRBGA=>YREAERD%RCTRBGA, RCTRPT=>YREAERD%RCTRPT, RCVOBGA=>YREAERD%RCVOBGA, &
+ & LOPTLWPR=>YRELWRAD%LOPTLWPR, NLASTLW=>YRELWRAD%NLASTLW, &
+ & NLOOPLW=>YRELWRAD%NLOOPLW, NLOOPLWO=>YRELWRAD%NLOOPLWO, &
+ & NPROMALW=>YRELWRAD%NPROMALW, &
+ & LE4ALB=>YREPHY%LE4ALB, LEPHYS=>YREPHY%LEPHYS, LERADI=>YREPHY%LERADI, &
+ & CVDAEBC=>YRERAD%CVDAEBC, CVDAEDU=>YRERAD%CVDAEDU, CVDAEOM=>YRERAD%CVDAEOM, &
+ & CVDAESS=>YRERAD%CVDAESS, CVDAESU=>YRERAD%CVDAESU, &
+ & LOPTRPROMA=>YRERAD%LOPTRPROMA, NMCLEV=>YRERAD%NMCLEV, NMCVAR=>YRERAD%NMCVAR, &
+ & NRADE1H=>YRERAD%NRADE1H, NRADE3H=>YRERAD%NRADE3H, NRADNFR=>YRERAD%NRADNFR, &
+ & NRADSFR=>YRERAD%NRADSFR, NSPMAPL=>YRERAD%NSPMAPL, NSPMAPS=>YRERAD%NSPMAPS, &
+ & NSWNL=>YRERAD%NSWNL, NSWTL=>YRERAD%NSWTL, NTSW=>YRERAD%NTSW, &
+ & RNS=>YRERAD%RNS, RSIGAIR=>YRERAD%RSIGAIR, &
+ & RCCCL4=>YRERDI%RCCCL4, RCCFC22=>YRERDI%RCCFC22, RCNO2=>YRERDI%RCNO2, &
+ & RSOLINC=>YRERDI%RSOLINC, &
+ & JUVLAM=>YREUVRAD%JUVLAM, &
+ & NGPTOT=>YDGEM%NGPTOT, NGPTOTG=>YDGEM%NGPTOTG, NGPTOTMX=>YDGEM%NGPTOTMX, &
+ & NLOENG=>YDGEM%NLOENG, &
+ & MYFRSTACTLAT=>YDMP%MYFRSTACTLAT, MYLSTACTLAT=>YDMP%MYLSTACTLAT, &
+ & NFRSTLAT=>YDMP%NFRSTLAT, NFRSTLOFF=>YDMP%NFRSTLOFF, &
+ & NGLOBALINDEX=>YDMP%NGLOBALINDEX, NLSTLAT=>YDMP%NLSTLAT, NONL=>YDMP%NONL, &
+ & NPTRFLOFF=>YDMP%NPTRFLOFF, NPTRFRSTLAT=>YDMP%NPTRFRSTLAT, NSTA=>YDMP%NSTA, &
+ & LERADLW2=>YRPHNC%LERADLW2, LERADN2=>YRPHNC%LERADN2, &
+ & TSTEP=>YRRIP%TSTEP, NSWB_MNH=>YRPARAR%NSWB_MNH, LMPHYS=>YRPHY%LMPHYS, &
+ & LRAY=>YRPHY%LRAY, LRAYFM=>YRPHY%LRAYFM,LRAYFM15=>YRPHY%LRAYFM15,LHLRADUPD=>YRPHY%LHLRADUPD, RADGR=>YRPARAR%RADGR, RADSN=>YRPARAR%RADSN)
+ 
+! Associate pointers for variables in namelist NAERAD
+LERAD1H         => YRERAD%LERAD1H
+LEPO3RA         => YRERAD%LEPO3RA
+LONEWSW         => YRERAD%LONEWSW
+LCCNL           => YRERAD%LCCNL
+LCCNO           => YRERAD%LCCNO
+LRAYL           => YRERAD%LRAYL
+LRRTM           => YRERAD%LRRTM
+LSRTM           => YRERAD%LSRTM
+LHVOLCA         => YRERAD%LHVOLCA
+LNEWAER         => YRERAD%LNEWAER
+LDIFFC          => YRERAD%LDIFFC
+LEMODAL         => YRERAD%LEMODAL
+LNOTROAER       => YRERAD%LNOTROAER
+LETRACGMS       => YRERAD%LETRACGMS
+LAERCLIM        => YRERAD%LAERCLIM
+LAERVISI        => YRERAD%LAERVISI
+LAERADJDU       => YRERAD%LAERADJDU
+LAERADCLI       => YRERAD%LAERADCLI
+LPERPET         => YRERAD%LPERPET
+NICEOPT         => YRERAD%NICEOPT
+NLIQOPT         => YRERAD%NLIQOPT
+NSWICEOPT       => YRERAD%NSWICEOPT
+NLWICEOPT       => YRERAD%NLWICEOPT
+NSWLIQOPT       => YRERAD%NSWLIQOPT
+NLWLIQOPT       => YRERAD%NLWLIQOPT
+NMCICA          => YRERAD%NMCICA
+NRADIP          => YRERAD%NRADIP
+NRADLP          => YRERAD%NRADLP
+NREDGLW         => YRERAD%NREDGLW
+NREDGSW         => YRERAD%NREDGSW
+NAERMACC        => YRERAD%NAERMACC
+NMCLAT          => YRERAD%NMCLAT
+NMCLON          => YRERAD%NMCLON
+NAER            => YRERAD%NAER
+NMODE           => YRERAD%NMODE
+NOZOCL          => YRERAD%NOZOCL
+NINHOM          => YRERAD%NINHOM
+NLAYINH         => YRERAD%NLAYINH
+NOVLP           => YRERAD%NOVLP
+NSW             => YRERAD%NSW
+NRADFR          => YRERAD%NRADFR
+NLNGR1H         => YRERAD%NLNGR1H
+NRADELG         => YRERAD%NRADELG
+NRADPFR         => YRERAD%NRADPFR
+NRADPLA         => YRERAD%NRADPLA
+NRPROMA         => YRERAD%NRPROMA
+NRADINT         => YRERAD%NRADINT
+NRADRES         => YRERAD%NRADRES
+NGHGRAD         => YRERAD%NGHGRAD
+NDECOLAT        => YRERAD%NDECOLAT
+NMINICE         => YRERAD%NMINICE
+NVOLCVERT       => YRERAD%NVOLCVERT
+LVOLCSPEC       => YRERAD%LVOLCSPEC
+LVOLCDAMP       => YRERAD%LVOLCDAMP
+RVOLCSPEC       => YRERAD%RVOLCSPEC
+RCCNSEA         => YRERAD%RCCNSEA
+RCCNLND         => YRERAD%RCCNLND
+NPERTAER        => YRERAD%NPERTAER
+NPERTOZ         => YRERAD%NPERTOZ
+RPERTOZ         => YRERAD%RPERTOZ
+RLWINHF         => YRERAD%RLWINHF
+RSWINHF         => YRERAD%RSWINHF
+RRE2DE          => YRERAD%RRE2DE
+RMINICE         => YRERAD%RMINICE
+RCCO2           => YRERDI%RCCO2
+RCCH4           => YRERDI%RCCH4
+RCN2O           => YRERDI%RCN2O
+RCCFC11         => YRERDI%RCCFC11
+RCCFC12         => YRERDI%RCCFC12
+RAESHSS         => YRERAD%RAESHSS
+RAESHDU         => YRERAD%RAESHDU
+RAESHOM         => YRERAD%RAESHOM
+RAESHBC         => YRERAD%RAESHBC
+RAESHSU         => YRERAD% RAESHSU 
+NHINCSOL        => YRERAD%NHINCSOL
+LECO2VAR        => YRERAD%LECO2VAR
+LHGHG           => YRERAD%LHGHG
+NSCEN           => YRERAD%NSCEN
+LUVPROC         => YREUVRAD%LUVPROC
+LUVTDEP         => YREUVRAD%LUVTDEP
+LUVDBG          => YREUVRAD%LUVDBG
+NUV             => YRERAD%NUV
+LEDBUG          => YRERAD%LEDBUG
+LESO4HIS        => YRERAD%LESO4HIS
+NUVTIM          => YREUVRAD%NUVTIM
+NRADUV          => YREUVRAD%NRADUV
+RUVLAM          => YREUVRAD%RUVLAM
+RMUZUV          => YREUVRAD%RMUZUV
+LDIAGFORCING    => YRERAD%LDIAGFORCING
+KMODTS          => YRERAD%KMODTS
+LUVAERP         => YREUVRAD%LUVAERP
+LECOMPGRID      => YRERAD%LECOMPGRID
+LECSRAD         => YRERAD%LECSRAD
+LAPPROXLWUPDATE => YRERAD%LAPPROXLWUPDATE
+LAPPROXSWUPDATE => YRERAD%LAPPROXSWUPDATE
+LCENTREDTIMESZA => YRERAD%LCENTREDTIMESZA
+LMANNERSSWUPDATE=> YRERAD%LMANNERSSWUPDATE
+LAVERAGESZA     => YRERAD%LAVERAGESZA
+
+LTRBKG          => YRERAD%LTRBKG
+NSWICEOPT       => YRERAD%NSWICEOPT
+NSWLIQOPT       => YRERAD%NSWLIQOPT
+NLWICEOPT       => YRERAD%NLWICEOPT
+NLWLIQOPT       => YRERAD%NLWLIQOPT
+
+!-------------------------------------------------------------------------------
 
 !*         0.       PREINITIALIZE DIMENSIONINGS USED LATER IN SL
 !                   --------------------------------------------
-
-IF (LHOOK) CALL DR_HOOK('SUECRAD',0,ZHOOK_HANDLE)
 
 YRRI%NSLWIDEN=0
 YRRI%NSLWIDES=0
@@ -264,7 +435,51 @@ LERAD1H=.FALSE.
 NLNGR1H=12
 
 LONEWSW=.TRUE.
-LECSRAD=.FALSE.
+
+! If TRUE, compute the partial derivative of upwelling longwave flux
+! with respect to surface upwelling longwave flux, and then use this
+! to update the net longwave flux each timestep/gridpoint using the
+! local value of skin temperature.  This corrects for errors in
+! surface temperature at coastal points when the surface net longwave
+! flux from the most recent call to the radiation scheme at a coarser
+! resolution at a sea point was used at an adjacent land point. By
+! adjusting also the net longwave flux profile and consequently the
+! heating rate profile, energy is conserved.
+LAPPROXLWUPDATE = .TRUE.
+
+! If TRUE, at each gridpoint/timestep correct the shortwave net flux
+! profile according to the local value of surface albedo, which at
+! coasts can be different from the value used in the radiation scheme
+! at coarser resolution. 
+LAPPROXSWUPDATE = .TRUE.
+
+! Implement the Manners et al. (2009) correction for the change in
+! direct-beam path length through the atmosphere due to change in
+! solar position with time between radiation calls.
+LMANNERSSWUPDATE = .TRUE.
+
+! The solar zenith angle "PMU0" used to compute incoming solar
+! radiation is computed at timestep n+1/2, to most accurately evolve
+! temperatures between timesteps n and n+1.  By default, the solar
+! zenith angle "PMU0M" used in the radiation scheme to compute the
+! path length of the direct beam through the atmosphere is computed a
+! further NRADFR/2 timesteps ahead (where NRADFR is the frequency of
+! calls to the radiation scheme). The problem with this is that for
+! radiation every timestep, NRADFR=1, PMU0M is actually computed at
+! the next timestep and is not equal to PMU0. Setting the following to
+! TRUE corrects this behaviour.
+LCENTREDTIMESZA = .TRUE.
+
+! The solar zenith angle is computed as an average over the time
+! interval in which it is used.  Thus PMU0 is computed as an average
+! over model timestep n to n+1, which minimizes the variations in
+! incoming solar radiation that can occur if a discrete time
+! (typically n+1/2) is used. Similarly, PMU0M is computed as an
+! average over the radiation timestep, which minimizes the variations
+! of atmospheric solar absorption and fluxes that can occur if a
+! discrete time is used.  Note that if this flag is TRUE then
+! LCentredTimeSZA must also be TRUE.
+LAVERAGESZA = .TRUE.
 
 !- Use variable ozone instead of climatology (for CMIP5 runs)
 LEO3VAR=.FALSE.
@@ -274,15 +489,20 @@ CO3DATADIR='./'
 CO3DATAFIL='not set'
 GHGDATADIR='./'
 
+!-- LDIAGFORCING: to enable extra variables to store in grib files the
+!-- input climatologies to radiation (GHGs and aerosols)
+!-- When LDIAGFORCING=True, remember also to add the following variable to the
+!-- right namelists and check that there are no conflicts with the number
+!-- of extra variables associated to radiation
+!-- NAMDPHY: NVEXTRRAD=15
+!-- NAMPHYDS: NVEXRADGB=82,83,84,85,86,87,88,89,90,91,92,93,94,95,96
+!-- NAMFPC: NFP3DFS=15, MFP3Dfs=82,83,84,85,86,87,88,89,90,91,92,93,94,95,96
 LDIAGFORCING=.FALSE.
 
 LEMODAL=LE4ALB
 !This is read from SU0PHY in NAEPHY and put in YOEPHY
 
-!  Cloud liquid and ice optical properties (N{SW,LW}{LIQ,ICE}OPT
-!  Default values set in ../phys_radi/suecrad.F90,
-!  modified in namelist &NAERAD
-
+!- default setting of cloud optical properties
 !  liquid water cloud 0: Fouquart    (SW), Smith-Shi   (LW)
 !                     1: Slingo      (SW), Savijarvi   (LW)
 !                     2: Slingo      (SW), Lindner-Li  (LW)
@@ -291,10 +511,12 @@ LEMODAL=LE4ALB
 !                     1: Ebert-Curry (SW), Ebert-Curry (LW)
 !                     2: Fu-Liou'93  (SW), Fu-Liou'93  (LW)
 !                     3: Fu'96       (SW), Fu et al'98 (LW)
-NLWLIQOPT=2    ! NLIQOPT before 32R1 ECMWF 2 | MF operational 0
-NSWLIQOPT=2    ! NLIQOPT before 32R1 ECMWF 2 | MF operational 0 
-NLWICEOPT=3    ! NICEOPT before 32R1 ECMWF 3 | MF operational 1
-NSWICEOPT=3    ! NICEOPT before 32R1 ECMWF 3 | MF operational 1
+NLIQOPT=2           ! before 32R1 default=0    2
+NICEOPT=3           ! before 32R1 default=1    3
+NSWLIQOPT=NLIQOPT   ! LW and SW options possible to separate
+NLWLIQOPT=NLIQOPT
+NSWICEOPT=NICEOPT
+NLWICEOPT=NICEOPT
 IF (LHLRADUPD) THEN
    NLWLIQOPT=3
    NSWLIQOPT=3
@@ -309,10 +531,9 @@ ENDIF
 !                     2: f(T) 30 to 60
 !                     3: f(T,IWC) Sun'01: 22.5 to 175 microns
 !  conversion factor between effective radius and particle size for ice
-NRADIP=3            ! before 32R1 default=3 EC  2 MF
-NRADLP=2            ! before 32R1 default=2 EC  2 MF
-RRe2De=0.64952_JPRB ! hexagonal crystals for definition of equivalent radius/diameter
-		    ! before 32R1 default=0.5_JPRB spherical  
+NRADIP=3            ! before 32R1 default=2     3
+NRADLP=2            ! before 32R1 default=2     2
+RRE2DE=0.64952_JPRB ! before 32R1 default=0.5_JPRB
 
 !-- changed by PBe with CY35R3
 !-- RMINICE=48._JPRB
@@ -333,24 +554,25 @@ NREDGSW=1
 
 ! -- McICA treatment of cloud-radiation interactions 
 ! - 1 is maximum-random, 2 is generalized cloud overlap (before 31R1 default=0 no McICA)
-NMcICA = 2          !  2 for generalized overlap
+NMCICA = 2          !  2 for generalized overlap
 
 LLREDURAD=.FALSE.
-IF (LSRTM .AND. NMcICA /= 0) THEN
-  LLREDURAD=.TRUE.
+IF (LSRTM .AND. NMCICA /= 0) THEN
+   LLREDURAD=.TRUE.
+ENDIF
+
+IF ((LSRTM.OR.LRAY).AND.(RADGR > 0 .OR. RADSN > 0)) THEN
+   WRITE(UNIT=KULOUT,&
+        & FMT='('' WITH LRAY OR LSRTM, AVOID RADGR, RADSN > 0'',&
+        & '' CALL ABORT'')')
+   CALL ABOR1(' ABOR1 CALLED SUECRAD')
 ENDIF
 
 !- Inhomogeneity factors in LW and SW (0=F, 1=0.7 in both, 2=Barker's, 3=Cairns)
-NLAYINH = 0
-NINHOM  = 0          
+NINHOM = 0          ! before 32R1 default=1
+NLAYINH= 0
 RLWINHF = 1.0_JPRB  ! before 32R1 default=0.7
 RSWINHF = 1.0_JPRB  ! before 32R1 default=0.7  
-
-IF (LHLRADUPD) THEN
-   NINHOM = 0          ! before 32R1 default=1 
-   RLWINHF = 1.0_JPRB  ! before 32R1 default=0.7
-   RSWINHF = 1.0_JPRB  ! before 32R1 default=0.7  
-ENDIF
 
 !- Diffusivity correction a la Savijarvi
 LDIFFC = .FALSE.    ! before 32R1 default=.FALSE. no change
@@ -371,7 +593,37 @@ NPERTAER=0
 LESO4HIS=.FALSE.
 CLISTSO4=""
 !- monthly climatologies of CO2, CH4 and O3 derived from GEMS-analyses
+!- ABozzo: as from 2014 CY40R3 this switch enables the climatologies of
+!- CO2,CH4,O3 derived from 2003-2011 MACC reanalyses. See in su_ghgclim.F90.
+!- to use the old GEMS climatologies, uncomment the relevant bits in
+!- su_ghgclim.F90
 LETRACGMS=.TRUE.
+!- monthly climatology of aerosols (SS, DU, OM, BC, SO4) from MACC reanalyses
+NAERMACC=0    ! =0 inactive
+NMCLAT=1
+NMCLON=1
+NMCLEV=1
+NMCVAR=1
+LAERADCLI=.FALSE.
+LAERADJDU=.FALSE.
+NAERADJDU=0
+RDUMULF =1.0_JPRB
+RWGHTDU1=1.0_JPRB
+RWGHTDU2=1.0_JPRB
+RWGHTDU3=1.0_JPRB
+
+!-- factors for scale height definition of MACC-derived aerosol climatology
+RAESHSS=1000._JPRB
+RAESHDU=1000._JPRB
+RAESHOM=1000._JPRB
+RAESHBC=1000._JPRB
+RAESHSU=1000._JPRB
+!-- factor to define the tropospheric background. Default (as in the Tegen clim 0.03)
+LTRBKG=0.03_JPRB
+
+!-- spectral map for aerosol properties
+NSPMAPL = (/ 1, 1, 2, 2, 2, 3, 4, 3, 3, 5, 5, 5, 5, 5, 5, 5 /)
+NSPMAPS = (/ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 /)
 
 !- New Rayleigh formulation
 LRAYL=.TRUE.
@@ -425,15 +677,24 @@ NRADFR =-3
 NRADELG= 0
 IF ( REAL(NSMAX,JPRB)/RPLRADI >= 511._JPRB ) NRADFR =-1
 
-! -- UV diagnostic of surface fluxes over the 280-400 nm interval 
+! AB dec 2014 -- UV diagnostic of surface fluxes over the 280-400 nm interval 
 !    with up-to 24 values (5 nm wide spectral intervals)
 LUVPROC=.FALSE.
 LUVTDEP=.TRUE.
 LUVDBG =.FALSE.
-LUVAERP= LAERUVP    ! prognostic aerosols in UV processor
+KMODTS = 0 !AB default =0 the original Morcrette&Arola processor
+!          = 1 eddington (joseph et al., 1976)
+!          = 2 pifm (zdunkowski et al., 1980)
+!          = 3 discrete ordinates (liou, 1973)  
+LUVAERP= LAERUVP    !AB prognostic aerosols in UV processor
+!like that LUVAERP is not affected by LAERUVP because this is set
+!after. I added LUVAERP to the naerad namelist (read later on here) 
+!to control its value externally
 NRADUV =-1
 NUVTIM = 0
-NUV    = 72
+NUV    = 72 !default value. It causes the crash of the whole IFS 
+            !if the processor is invoked by accident. NUV can be only
+            !24,120,600
 RMUZUV = 1.E-03_JPRB
 DO JUV=1,NUV
   RUVLAM(JUV)=280._JPRB+(JUV-1)*5._JPRB
@@ -445,16 +706,16 @@ LEDBUG=.FALSE.
 NRADINT=3
 NRADRES=0
 
+!LECOMPGRID=.TRUE.
+LECOMPGRID=.FALSE.
 CRTABLEDIR='./'
 CRTABLEFIL='not set'
 YRRI%LSLONDEM=.TRUE.
 YRRO%LSLONDEM=.TRUE.
 !GM Temporary as per trans/external/setup_trans.F90
-LLINEAR_GRID=NSMAX > (NDLON+3)/3
 IF( LLDEBUG )THEN
   WRITE(NULOUT,'("SUECRAD: NSMAX=",I6)')NSMAX
   WRITE(NULOUT,'("SUECRAD: NDLON=",I6)')NDLON
-  WRITE(NULOUT,'("SUECRAD: LLINEAR_GRID=",L5)')LLINEAR_GRID
 ENDIF
 
 NUAER  = 24
@@ -473,7 +734,6 @@ IF ( LHLRADUPD ) THEN
 ENDIF
 NSWNL  = 6
 NSWTL  = 2
-NCSRADF= 1
 
 IF(LOPT_SCALAR) THEN
   NRPROMA=-8
@@ -518,7 +778,7 @@ RCCCL4  =   0.E-12_JPRB
 !*          2.5     PREPARATORY WORK FOR VISIBILITY CALCULATIONS
 !                   --------------------------------------------
 
-zcCO2  =RCCO2 * 100._JPRB
+ZCCO2  =RCCO2 * 100._JPRB
 ZLAMBDA=0.55_JPRB
 Z1LMBD2=1._JPRB/(ZLAMBDA*ZLAMBDA)
 Z1LMBD4=Z1LMBD2*Z1LMBD2
@@ -528,23 +788,23 @@ ZLMBDCM4 =ZLAMBDACM**4
 !-- depolarization factors due to various gases
 ZFN2   =1.034_JPRB + 3.17E-04_JPRB * Z1LMBD2
 ZFO2   =1.096_JPRB + 1.385E-03_JPRB * Z1LMBD2 + 1.448E-04_JPRB * Z1LMBD4
-ZNFair =78.084_JPRB * zFN2 + 20.946_JPRB * zFO2 + 0.934_JPRB + zcCO2 * 1.15_JPRB
-ZDFair =78.084_JPRB        + 20.496_JPRB        + 0.934_JPRB + zcCO2
-zFair  =zNFair/zDFair
+ZNFAIR =78.084_JPRB * ZFN2 + 20.946_JPRB * ZFO2 + 0.934_JPRB + ZCCO2 * 1.15_JPRB
+ZDFAIR =78.084_JPRB        + 20.496_JPRB        + 0.934_JPRB + ZCCO2
+ZFAIR  =ZNFAIR/ZDFAIR
 !-- molecular density (molecules cm-3) at T=273.15
-RNs    =RNAVO / (22.414_JPRB * 1000._JPRB)
+RNS    =RNAVO / (22.414_JPRB * 1000._JPRB)
 !-- refractive index of air for 300 ppm of CO2
-zRIm1_300 = 1E-08_JPRB*(8060.51_JPRB + 2480990._JPRB/(132.274_JPRB - Z1LMBD2) &
+ZRIM1_300 = 1E-08_JPRB*(8060.51_JPRB + 2480990._JPRB/(132.274_JPRB - Z1LMBD2)&
  &            + 17455.7_JPRB/(39.32957_JPRB - Z1LMBD2))
 !-- applying conversion factor for refractive index of air at zcCO2 /= 300 ppm
-zRIairM1 = zRIm1_300 * (1._JPRB + 0.54_JPRB * (RCCO2 - 0.0003_JPRB))
+ZRIAIRM1 = ZRIM1_300 * (1._JPRB + 0.54_JPRB * (RCCO2 - 0.0003_JPRB))
 !-- refractive index of air
-zRIair   = 1._JPRB + zRIairM1
-zRIair2  = zRIair*zRIair
+ZRIAIR   = 1._JPRB + ZRIAIRM1
+ZRIAIR2  = ZRIAIR*ZRIAIR
 !-- invariable bits of the scattering cross section at given zlambda 
 !  (final one to be in cm-2 molec-1)  
-RSIGAIR = 24._JPRB*RPI**3 * (zRIair2 -1._JPRB)**2 * zFair &
-  &     / (ZLMBDCM4 * (zRIair2 +2._JPRB)**2)
+RSIGAIR = 24._JPRB*RPI**3 * (ZRIAIR2 -1._JPRB)**2 * ZFAIR&
+  &     / (ZLMBDCM4 * (ZRIAIR2 +2._JPRB)**2)
 
 !     ------------------------------------------------------------------
 
@@ -553,39 +813,50 @@ RSIGAIR = 24._JPRB*RPI**3 * (zRIair2 -1._JPRB)**2 * zFair &
 
 CALL POSNAM(NULNAM,'NAERAD')
 READ (NULNAM,NAERAD)
+
 IF (NRPROMA==0) NRPROMA=IRPROMA  ! restore default nrproma
 
-! To return pre-cy32 MF defaults for LRAYFM
-! reset some parameters if SW6 is used
+!- reset some defaults if SW6 is used - AROME default
+!(revert to pre-CY3?R1 operational configuration)
 IF (.NOT.LSRTM) THEN
-     NMcICA = 0
-     LCCNL  = .FALSE. 
+     NMCICA = 0
+     LCCNL  = .FALSE.
      LCCNO  = .FALSE.
      LDIFFC = .FALSE.
      IF (.NOT.LHLRADUPD) THEN   ! MF operational defaults
-        NLWICEOPT= 1
-        NSWICEOPT= 1
-        NLWLIQOPT= 0
-        NSWLIQOPT= 0
+        NICEOPT= 1
+        NLIQOPT= 0
+        NSWLIQOPT=NLIQOPT
+        NLWLIQOPT=NLIQOPT
+        NSWICEOPT=NICEOPT
+        NLWICEOPT=NICEOPT
         NRADIP = 2
         NRADLP = 2
-        RRe2De = 0.5_JPRB
+        RRE2DE = 0.5_JPRB
         NINHOM = 1
         RLWINHF= 0.7_JPRB
         RSWINHF= 0.7_JPRB
      ENDIF
 ENDIF
 
-! New read of namelist to modify the default values when LSRTM=.FALSE. 
+!- if MACC-derived aerosol climatology is used, potential adjustments
+IF (LAERADJDU) THEN
+  CALL POSNAM(NULNAM,'NAERCLI')
+  READ(NULNAM,NAERCLI)
+ENDIF
 
+! New read of namelist to modify default values when LSRTM=.FALSE. 
+! (Meteo-France operational model)
 CALL POSNAM(NULNAM,'NAERAD')
 READ (NULNAM,NAERAD)
-IF (NRPROMA==0) NRPROMA=IRPROMA     ! restore default nrproma
+
+IF (NRPROMA==0) NRPROMA=IRPROMA  ! restore default nrproma
 
 IF (LHLRADUPD) THEN
    IF (NRADIP /= 3) RRe2De = 0.5_JPRB
    ! spherical crystals for non-default NRADIP
    IF (NINHOM == 1 .AND. RSWINHF == 1.0_JPRB .AND. RLWINHF == 1.0_JPRB) THEN
+   ! old default LW/SW inhomogenity values if only NINHOM=1 requested
       RLWINHF=0.7_JPRB
       RSWINHF=0.7_JPRB
    ENDIF
@@ -597,14 +868,12 @@ ENDIF
 
 !- for McICA computations, make sure these parameters are as follows ...
 IF (NMCICA /= 0) THEN
-  NINHOM = 0
-  RLWINHF= 1.0_JPRB
-  RSWINHF= 1.0_JPRB
+   NINHOM = 0
+   RLWINHF= 1.0_JPRB
+   RSWINHF= 1.0_JPRB
 !-- read the XCW values for Raisanen-Cole-Barker cloud generator
-  CALL SU_McICA
+   CALL SU_MCICA
 ENDIF
-
-
 
 IF( LLDEBUG )THEN
   WRITE(NULOUT,'("SUECRAD: NRADINT=",I2)')NRADINT
@@ -675,71 +944,32 @@ IF( LERADI )THEN   ! START OF LERADI BLOCK
     YRRO%NASLB1=0
 
 ! set the default radiation grid resolution for the current model resolution
-! if not already specified
-    IF (LLREDURAD) THEN
-      IF( NRADRES == 0 )THEN
-        IF( LLINEAR_GRID )THEN                ! RATIO OF GRID-POINTS (MODEL/RAD)
-          IF( NSMAX == 63 )THEN               
-            NRADRES=21                        ! 3.62
-            LLINEAR_GRID=.FALSE.
-          ENDIF
-          IF( NSMAX ==   95 ) NRADRES=   95   ! 1.00
-          IF( NSMAX ==  159 ) NRADRES=   63   ! 5.84
-          IF( NSMAX ==  255 ) NRADRES=   95   ! 6.69
-          IF( NSMAX ==  319 ) NRADRES=  159   ! 3.87
-          IF( NSMAX ==  399 ) NRADRES=  159   !
-          IF( NSMAX ==  511 ) NRADRES=  159   !
-          IF( NSMAX ==  639 ) NRADRES=  255   !
-          IF( NSMAX ==  799 ) NRADRES=  319   !
-          IF( NSMAX == 1023 ) NRADRES=  399   !
-          IF( NSMAX == 1279 ) NRADRES=  511   ! 
-          IF( NSMAX == 2047 ) NRADRES=  799   ! 
-        ELSE ! NOT LINEAR GRID                
-          IF( NSMAX ==   21 ) NRADRES=   21   ! 1.00
-          IF( NSMAX ==   42 ) NRADRES=   21   ! 3.62
-          IF( NSMAX ==   63 ) NRADRES=   42   ! 2.17
-          IF( NSMAX ==  106 ) NRADRES=   63   ! 2.69
-          IF( NSMAX ==  170 ) NRADRES=   63   ! 6.69
-          IF( NSMAX ==  213 ) NRADRES=  106   ! 3.87
-          IF( NSMAX ==  266 ) NRADRES=  106   ! 5.99
-          IF( NSMAX ==  341 ) NRADRES=  106   !
-          IF( NSMAX ==  426 ) NRADRES=  170   !
-          IF( NSMAX ==  533 ) NRADRES=  213   !
-          IF( NSMAX ==  682 ) NRADRES=  266   !
-        ENDIF
-      ENDIF
-    ELSE
-      IF( NRADRES == 0 )THEN
-        IF( LLINEAR_GRID )THEN                ! RATIO OF GRID-POINTS (MODEL/RAD)
-          IF( NSMAX == 63 )THEN               
-            NRADRES=21                        ! 3.62
-            LLINEAR_GRID=.FALSE.
-          ENDIF
-          IF( NSMAX ==   95 ) NRADRES=   95   ! 1.00
-          IF( NSMAX ==  159 ) NRADRES=   63   ! 5.84
-          IF( NSMAX ==  255 ) NRADRES=   95   ! 6.69
-          IF( NSMAX ==  319 ) NRADRES=  159   ! 3.87
-          IF( NSMAX ==  399 ) NRADRES=  159   ! 5.99
-          IF( NSMAX ==  511 ) NRADRES=  255   ! 3.92
-          IF( NSMAX ==  639 ) NRADRES=  319   ! 3.92
-          IF( NSMAX ==  799 ) NRADRES=  399   ! 3.94
-          IF( NSMAX == 1023 ) NRADRES=  511   ! 3.94
-          IF( NSMAX == 1279 ) NRADRES=  639       ! 
-          IF( NSMAX == 2047 ) NRADRES= 1023       ! 
-        ELSE ! NOT LINEAR GRID                
-          IF( NSMAX ==   21 ) NRADRES=   21   ! 1.00
-          IF( NSMAX ==   42 ) NRADRES=   21   ! 3.62
-          IF( NSMAX ==   63 ) NRADRES=   42   ! 2.17
-          IF( NSMAX ==  106 ) NRADRES=   63   ! 2.69
-          IF( NSMAX ==  170 ) NRADRES=   63   ! 6.69
-          IF( NSMAX ==  213 ) NRADRES=  106   ! 3.87
-          IF( NSMAX ==  266 ) NRADRES=  106   ! 5.99
-          IF( NSMAX ==  341 ) NRADRES=  170   ! 3.92
-          IF( NSMAX ==  426 ) NRADRES=  213   ! 3.92
-          IF( NSMAX ==  533 ) NRADRES=  266   ! 3.94
-          IF( NSMAX ==  682 ) NRADRES=  341   ! 3.94
-        ENDIF
-      ENDIF
+! if not already specified, always based on linear grid
+    LLINEAR_GRID = .TRUE.
+    IF( NRADRES == 0 ) THEN
+    IGG=NDGLG/2
+    IF( IGG == 16 .OR.  IGG == 32 )  THEN
+      NRADRES = 21
+      LLINEAR_GRID = .FALSE.
+    ENDIF
+    IF( IGG == 48 )  NRADRES =  63   ! 
+    IF( IGG == 64 )  NRADRES =  63   ! 
+    IF( IGG == 80 )  NRADRES=   63   ! 5.84
+    IF( IGG == 96 )  NRADRES =  63   ! 
+    IF( IGG == 128 ) NRADRES = 95   ! 6.69
+    IF( IGG == 160 ) NRADRES=  159   ! 3.87
+    IF( IGG == 200 ) NRADRES=  159   !
+    IF( IGG ==  256 ) NRADRES=  159   !
+    IF( IGG ==  320 ) NRADRES=  255   !
+    IF( IGG ==  400 ) NRADRES=  319   !
+    IF( IGG == 512 ) NRADRES=  399   !
+    IF( IGG == 640 ) NRADRES=  511   ! 
+    IF( IGG == 800) NRADRES=  799   ! 
+    IF( IGG == 1024) NRADRES=  799   ! 
+    IF( IGG == 1280) NRADRES=  799   ! 
+    IF( IGG == 1600) NRADRES=  1023   ! 
+    IF( IGG == 2000) NRADRES=  1023   ! 
+    IF( IGG == 4000) NRADRES=  2047  ! 
     ENDIF
 
 ! test if radiation grid resolution has been set
@@ -748,12 +978,25 @@ IF( LERADI )THEN   ! START OF LERADI BLOCK
       CALL ABOR1('SUECRAD: NRADRES NOT SET OR DEFAULT FOUND')
     ENDIF
 
+
 ! test if no interpolation is required
     IF( NRADINT > 0 .AND. NRADRES == NSMAX )THEN
       WRITE(NULOUT,'("SUECRAD: NRADINT > 0 .AND. NRADRES = NSMAX, NRADINT RESET TO 0")')
       NRADINT=0
       GOTO 100
     ENDIF
+
+    IF( LECOMPGRID ) THEN
+! compute rad grid
+      WRITE(NULOUT,'("COMPUTING OCTAHEDRAL RADIATION GRID")')
+      RADGRID%NDGLG=NRADRES+1
+      IDGLG2=(RADGRID%NDGLG+1)/2
+      ALLOCATE(RADGRID%NRGRI(RADGRID%NDGLG))
+      DO IDGL=1,IDGLG2
+        RADGRID%NRGRI(IDGL)=20+(IDGL-1)*4
+        RADGRID%NRGRI(RADGRID%NDGLG-IDGL+1)=20+(IDGL-1)*4
+      ENDDO
+    ELSE
 
     CALL GSTATS(1818,0)
     IF( CRTABLEFIL == 'not set' )THEN
@@ -779,6 +1022,11 @@ IF( LERADI )THEN   ! START OF LERADI BLOCK
       IDIR=LEN_TRIM(CRTABLEDIR)
       IFIL=LEN_TRIM(CRTABLEFIL)
       CLFN=CRTABLEDIR(1:IDIR)//CRTABLEFIL(1:IFIL)
+      CALL GETENV("DATA",CLZZZ)
+      IF(CLZZZ /= " ".AND.CRTABLEDIR=='./') THEN
+        WRITE(0,*)'Reading ',CLFN
+        CLFN=TRIM(CLZZZ)//"/ifs/"//CRTABLEDIR(1:IDIR)//CRTABLEFIL(1:IFIL)
+      ENDIF
       OPEN(NULRAD,FILE=CLFN,ACTION="READ",STATUS="OLD",ERR=999)
       GOTO 1000
       999 CONTINUE
@@ -814,6 +1062,8 @@ IF( LERADI )THEN   ! START OF LERADI BLOCK
       CALL MPL_BROADCAST (RADGRID%NRGRI(1:RADGRID%NDGLG),MTAGRAD,JPIOMASTER,CDSTRING='SUECRAD:')
     ENDIF
     CALL GSTATS(667,1)
+
+    ENDIF
 
     CALL GSTATS(1818,0)
     IF    ( NRADINT == 1 )THEN
@@ -858,12 +1108,12 @@ IF( LERADI )THEN   ! START OF LERADI BLOCK
     CALL GSTATS(1818,1)
 
 ! Setup the transform package for the radiation grid
-    CALL SETUP_TRANS (KSMAX=RADGRID%NSMAX, &
-     & KDGL=RADGRID%NDGLG, &
-     & KLOEN=RADGRID%NLOENG(1:RADGRID%NDGLG), &
-     & LDLINEAR_GRID=LLINEAR_GRID, &
-     & LDSPLIT=LSPLIT, &
-     & KRESOL=RADGRID%NRESOL_ID, &
+    CALL SETUP_TRANS (KSMAX=RADGRID%NSMAX,&
+     & KDGL=RADGRID%NDGLG,&
+     & KLOEN=RADGRID%NLOENG(1:RADGRID%NDGLG),&
+     & LDLINEAR_GRID=LLINEAR_GRID,&
+     & LDSPLIT=LSPLIT,LDUSEFFT992=LFFT992,LDUSEFFTW=LFFTW,&
+     & KRESOL=RADGRID%NRESOL_ID,&
      & LDGRIDONLY=LLGRIDONLY)
 
     ALLOCATE(RADGRID%NSTA(RADGRID%NDGSAG:RADGRID%NDGENG+N_REGIONS_NS-1,N_REGIONS_EW))
@@ -877,19 +1127,19 @@ IF( LERADI )THEN   ! START OF LERADI BLOCK
 
 ! Interrogate the transform package for the radiation grid
     CALL GSTATS(1818,0)
-    CALL TRANS_INQ (KRESOL     =RADGRID%NRESOL_ID, &
-     & KSPEC2     =RADGRID%NSPEC2, &
-     & KNUMP      =RADGRID%NUMP, &
-     & KGPTOT     =RADGRID%NGPTOT, &
-     & KGPTOTG    =RADGRID%NGPTOTG, &
-     & KGPTOTMX   =RADGRID%NGPTOTMX, &
-     & KPTRFRSTLAT=RADGRID%NPTRFRSTLAT, &
-     & KFRSTLAT   =RADGRID%NFRSTLAT, &
-     & KLSTLAT    =RADGRID%NLSTLAT, &
-     & KFRSTLOFF  =RADGRID%NFRSTLOFF, &
-     & KSTA       =RADGRID%NSTA(1:RADGRID%NDGLG+N_REGIONS_NS-1,:), &
-     & KONL       =RADGRID%NONL(1:RADGRID%NDGLG+N_REGIONS_NS-1,:), &
-     & KPTRFLOFF  =RADGRID%NPTRFLOFF, &
+    CALL TRANS_INQ (KRESOL     =RADGRID%NRESOL_ID,&
+     & KSPEC2     =RADGRID%NSPEC2,&
+     & KNUMP      =RADGRID%NUMP,&
+     & KGPTOT     =RADGRID%NGPTOT,&
+     & KGPTOTG    =RADGRID%NGPTOTG,&
+     & KGPTOTMX   =RADGRID%NGPTOTMX,&
+     & KPTRFRSTLAT=RADGRID%NPTRFRSTLAT,&
+     & KFRSTLAT   =RADGRID%NFRSTLAT,&
+     & KLSTLAT    =RADGRID%NLSTLAT,&
+     & KFRSTLOFF  =RADGRID%NFRSTLOFF,&
+     & KSTA       =RADGRID%NSTA(1:RADGRID%NDGLG+N_REGIONS_NS-1,:),&
+     & KONL       =RADGRID%NONL(1:RADGRID%NDGLG+N_REGIONS_NS-1,:),&
+     & KPTRFLOFF  =RADGRID%NPTRFLOFF,&
      & PMU        =RADGRID%RMU(1:) )  
 
     IF( NRADINT == 2 .OR. NRADINT == 3 )THEN
@@ -939,8 +1189,8 @@ IF( LERADI )THEN   ! START OF LERADI BLOCK
     IF( NRADINT == 1 )THEN
       ALLOCATE(RADGRID%NASM0(0:RADGRID%NSMAX))
       ALLOCATE(RADGRID%MYMS(RADGRID%NUMP))
-      CALL TRANS_INQ (KRESOL     =RADGRID%NRESOL_ID, &
-       & KASM0      =RADGRID%NASM0, &
+      CALL TRANS_INQ (KRESOL     =RADGRID%NRESOL_ID,&
+       & KASM0      =RADGRID%NASM0,&
        & KMYMS      =RADGRID%MYMS )  
     ENDIF
 
@@ -952,7 +1202,7 @@ IF( LERADI )THEN   ! START OF LERADI BLOCK
 
     IOFF=0
     ILAT=RADGRID%NPTRFLOFF
-    DO JGLAT=RADGRID%NFRSTLAT(MY_REGION_NS), &
+    DO JGLAT=RADGRID%NFRSTLAT(MY_REGION_NS),&
        & RADGRID%NLSTLAT(MY_REGION_NS)  
       ZGEMU=RADGRID%RMU(JGLAT)
       ILAT=ILAT+1
@@ -960,7 +1210,7 @@ IF( LERADI )THEN   ! START OF LERADI BLOCK
       IENDLON = ISTLON-1 + RADGRID%NONL(ILAT,MY_REGION_EW)
 
       DO JLON=ISTLON,IENDLON
-        ZLON=  REAL(JLON-1,JPRB)*2.0_JPRB*RPI &
+        ZLON=  REAL(JLON-1,JPRB)*2.0_JPRB*RPI&
          & /REAL(RADGRID%NLOENG(JGLAT),JPRB)  
         IOFF=IOFF+1
         RADGRID%GELAM(IOFF) = ZLON
@@ -1017,8 +1267,8 @@ IF( LERADI )THEN   ! START OF LERADI BLOCK
       ALLOCATE(ZLATX(NGPTOTMX))
       ALLOCATE(ZLONX(NGPTOTMX))
       DO J=1,NGPTOT
-        ZLATX(J)=YRGSGEOM_NB%GELAT(J)/RPI*2.0_JPRB*90.0_JPRB
-        ZLONX(J)=(YRGSGEOM_NB%GELAM(J)-RPI)/RPI*180.0_JPRB+180.0_JPRB
+        ZLATX(J)=YDGSGEOM_NB%GELAT(J)/RPI*2.0_JPRB*90.0_JPRB
+        ZLONX(J)=(YDGSGEOM_NB%GELAM(J)-RPI)/RPI*180.0_JPRB+180.0_JPRB
       ENDDO
       ZMINMDLLAT=MINVAL(ZLATX(1:NGPTOT))
       ZMAXMDLLAT=MAXVAL(ZLATX(1:NGPTOT))
@@ -1164,17 +1414,17 @@ IF( LERADI )THEN   ! START OF LERADI BLOCK
       YRRI%CVER='RI'
       IDGSAH = MAX(NDGSAG,NDGSAL+NFRSTLOFF-YRRI%NSLWIDEN)-NFRSTLOFF
       IDGENH = MIN(NDGENG,NDGENL+NFRSTLOFF+YRRI%NSLWIDES)-NFRSTLOFF
-      CALL SLCSET(YRRI,MY_REGION_NS,MY_REGION_EW,&
+      CALL SLCSET(YDGEOMETRY,YRRI,MY_REGION_NS,MY_REGION_EW,&
        & NDGLG,NDLON,NDGSAG,NDGENG,NDGSAL,NDGENL,IDGSAH,IDGENH,&
        & IDUM,IDUM,IDUM,IDUM,IDUM,&
        & NDSUR1,NDLSUR,NDGSUR,NGPTOT,&
        & NPTRFLOFF,NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,&
        & NSTA,NONL,NLOENG,NPTRFRSTLAT,NFRSTLAT,NLSTLAT,&
-       & YRCSGLEG%RMU,YRCSGLEG%RSQM2)
+       & YDCSGLEG%RMU,YDCSGLEG%RSQM2)
       WRITE(NULOUT,'("SUECRAD: YRRI%NASLB1=",I12)')YRRI%NASLB1
 
       YRRO%CVER='RO'
-      CALL SLCSET(YRRO,MY_REGION_NS,MY_REGION_EW,&
+      CALL SLCSET(YDGEOMETRY,YRRO,MY_REGION_NS,MY_REGION_EW,&
        & RADGRID%NDGLG,RADGRID%NDLON,RADGRID%NDGSAG,&
        & RADGRID%NDGENG,RADGRID%NDGSAL,RADGRID%NDGENL,RADGRID%NDGSAH,RADGRID%NDGENH,&
        & IDUM,IDUM,IDUM,IDUM,IDUM,&
@@ -1365,6 +1615,11 @@ R10E   = 0.4342945_JPRB
 CALL GSTATS(1818,0)
 CALL SURDI
 
+IF (NINHOM == 0) THEN
+  RLWINHF=1._JPRB
+  RSWINHF=1._JPRB
+ENDIF
+
 !      ----------------------------------------------------------------
 
 !*       5.    INITIALIZE RADIATION ABSORPTION COEFFICIENTS
@@ -1398,16 +1653,14 @@ ELSE
 
 ENDIF
 
-LACRHL=LRAY.AND.LHLRADUPD
 CALL SULWN
-IF(LACRHL.OR..NOT.LRAY) THEN
-   CALL SUSWN(NTSW, NSW)
-ENDIF
-   ! with LHLRADUPD, also for LRAY and LRAYHL to initialize RSUN weights
+
+LACR1=LRAY.AND.(NSW == 1.AND.NSWB_MNH == 1)
+LACR6=LRAY.AND.(NSW == 6.AND.NSWB_MNH == 6).AND.LHLRADUPD
 
 IF(.NOT.LRAY) THEN
-   CALL SUCLOPN(NTSW, NSW, KLEV)
-   CALL SUAERSN (NTSW,NSW)
+  CALL SUSWN(NTSW, NSW)
+  CALL SUCLOPN (NTSW, NSW, KLEV)
 ENDIF
 
 !-- routines specific to SRTM
@@ -1419,14 +1672,23 @@ IF (LSRTM) THEN
   CALL SUSRTAER
   CALL SUSRTCOP
   WRITE(UNIT=KULOUT,FMT='(''SRTM Configuration'',L8,3I4)')LSRTM,NTSW,ISW,JPGPT
-ELSEIF (.NOT.LRAY) THEN  ! LRAYFM with NSW .le. 6
+
+!-- other IFS radiation
+ELSEIF (.NOT.LRAY) THEN
   IF (.NOT.LONEWSW .OR. ((NSW /= 2).AND.(NSW /= 4).AND.(NSW /= 6)) ) THEN
-     WRITE(UNIT=KULOUT,FMT='(''Wrong SW Configuration for IFSRAD'',L8,I3)')LONEWSW,NSW
+    WRITE(UNIT=KULOUT,FMT='(''Wrong SW Configuration'',L8,I3)')LONEWSW,NSW
   ENDIF
-ELSEIF (LRAY.AND.(NSW /= 1.OR.NSWB_MNH /= 1)) THEN
-  WRITE(UNIT=KULOUT,FMT='(A,I3,A,I3,A)') &
-   & 'SUECRAD: LRAY=.T. with NSW=',NSW,' and NSWB_MNH=',NSWB_MNH,' != 1!'
-   IF (.NOT.LACRHL) CALL ABOR1('SUECRAD: ABORT')
+  CALL SUSWN   (NTSW,NSW)
+  CALL SUAERSN (NTSW,NSW)
+
+!-- acraneb
+ELSEIF (.NOT.(LACR1.OR.LACR6)) THEN
+  WRITE(UNIT=KULOUT,FMT='(A)')&
+   & 'For LRAY=.T. number of solar intervals NSW and NSWB_MNH must be 1 or 6!'
+  CALL ABOR1('SUECRAD: ABORT')
+ELSE
+  CALL SUSWN(NTSW, NSW)
+
 ENDIF
 WRITE(UNIT=KULOUT,FMT='('' INBLW,NTSW,NSW SET EQUAL TO:'',3I3)') INBLW,NTSW,NSW
 
@@ -1442,6 +1704,9 @@ ENDIF
 !*       6.    INITIALIZE AEROSOL OPTICAL PARAMETERS AND DISTRIBUTION
 !              ------------------------------------------------------
 
+! -      6.1.  PARAMETERS FOR THE STANDARD TEGEN AEROSOL CLIMATOLOGY
+  !              -----------------------------------------------------
+
 !- LW optical properties
 CALL SUAERL
 !- SW optical properties moved above
@@ -1454,11 +1719,34 @@ CALL SUAERH
 CALL SUAERV ( KLEV  , PETAH,&
  & CVDAES , CVDAEL , CVDAEU , CVDAED,&
  & RCTRBGA, RCVOBGA, RCSTBGA, RCAEOPS, RCAEOPL, RCAEOPU,&
- & RCAEOPD, RCTRPT , RCAEADK, RCAEADM, RCAEROS &
- & )  
+ & RCAEOPD, RCTRPT , RCAEADK, RCAEADM, RCAEROS&
+ & ) 
+ 
+! -      6.2.  PARAMETERS FOR THE MACC-DERIVED AEROSOL CLIMATOLOGY
+!              ---------------------------------------------------
+
+IF (NAERMACC == 1) THEN
+  LAERADCLI=.TRUE.
+
+  CALL SU_AERV ( KLEV, PETAH,&
+ & CVDAESS, CVDAEDU, CVDAEOM, CVDAEBC, CVDAESU&
+ & )
+
+! - define numbers of latitudes, longitudes, levels and variables in 
+!   the version 1 of the MACC aerosol climatology
+  NMCLAT=61
+  NMCLON=120
+  NMCLEV=1
+  NMCVAR=12
+
+  CALL SU_AERW(YDGSGEOM_NB,YDGEM)
+ENDIF  
+
+! -      6.3.  OTHER PARAMETERS
+!              ----------------
 
 !-- Overlap function (only used if NOVLP=4)
-CALL SUOVLP ( KLEV )
+CALL SUOVLP(YDSTA, KLEV )
 
 !-- parameters for prognostic aerosols: now called from phys_ec/suphec.F90
 !IF (NACTAERO > 0) THEN
@@ -1531,63 +1819,71 @@ IU = NULOUT
 LLP = NPRINTLEV >= 1.OR. LALLOPR
 
 IF (LEPHYS) THEN
-  ALLOCATE(EMTD(NPROMA,NFLEVG+1,NGPBLKS))
-  IF(LLP)WRITE(IU,9) 'EMTD     ',SIZE(EMTD     ),SHAPE(EMTD     )
-  ALLOCATE(TRSW(NPROMA,NFLEVG+1,NGPBLKS))
-  IF(LLP)WRITE(IU,9) 'TRSW     ',SIZE(TRSW     ),SHAPE(TRSW     )
-  ALLOCATE(EMTC(NPROMA,NFLEVG+1,NGPBLKS))
-  IF(LLP)WRITE(IU,9) 'EMTC     ',SIZE(EMTC     ),SHAPE(EMTC     )
-  ALLOCATE(TRSC(NPROMA,NFLEVG+1,NGPBLKS))
-  IF(LLP)WRITE(IU,9) 'TRSC     ',SIZE(TRSC     ),SHAPE(TRSC     )
-
+  ALLOCATE(YRRADF%EMTD(NPROMA,NFLEVG+1,NGPBLKS))
+  IF(LLP)WRITE(IU,9) 'EMTD     ',SIZE(YRRADF%EMTD     ),SHAPE(YRRADF%EMTD     )
+  ALLOCATE(YRRADF%TRSW(NPROMA,NFLEVG+1,NGPBLKS))
+  IF(LLP)WRITE(IU,9) 'TRSW     ',SIZE(YRRADF%TRSW     ),SHAPE(YRRADF%TRSW     )
+  ALLOCATE(YRRADF%EMTC(NPROMA,NFLEVG+1,NGPBLKS))
+  IF(LLP)WRITE(IU,9) 'EMTC     ',SIZE(YRRADF%EMTC     ),SHAPE(YRRADF%EMTC     )
+  ALLOCATE(YRRADF%TRSC(NPROMA,NFLEVG+1,NGPBLKS))
+  IF(LLP)WRITE(IU,9) 'TRSC     ',SIZE(YRRADF%TRSC     ),SHAPE(YRRADF%TRSC     )
 
 !  IF (LEPAERO) THEN
-    ALLOCATE(TAUAER(NPROMA,NFLEVG,6,NGPBLKS))
-    IF(LLP)WRITE(IU,9) 'TAUAER   ',SIZE(TAUAER   ),SHAPE(TAUAER   )
-    TAUAER = 0._JPRB
+    ALLOCATE(YRRADF%TAUAER(NPROMA,NFLEVG,6,NGPBLKS))
+    IF(LLP)WRITE(IU,9) 'TAUAER   ',SIZE(YRRADF%TAUAER   ),SHAPE(YRRADF%TAUAER   )
+    YRRADF%TAUAER = 0._JPRB
 !  ENDIF
 
-  ALLOCATE(SRSWD(NPROMA,NGPBLKS))
-  IF(LLP)WRITE(IU,9) 'SRSWD    ',SIZE(SRSWD    ),SHAPE(SRSWD    )
-  ALLOCATE(SRSWDC(NPROMA,NGPBLKS))                               
-  IF(LLP)WRITE(IU,9) 'SRSWDC   ',SIZE(SRSWDC   ),SHAPE(SRSWDC   )
-  ALLOCATE(SRLWD(NPROMA,NGPBLKS))
-  IF(LLP)WRITE(IU,9) 'SRLWD    ',SIZE(SRLWD    ),SHAPE(SRLWD    )
-  ALLOCATE(SRLWDC(NPROMA,NGPBLKS))                               
-  IF(LLP)WRITE(IU,9) 'SRLWDC   ',SIZE(SRLWDC   ),SHAPE(SRLWDC   )
-  ALLOCATE(SRSWDCS(NPROMA,NGPBLKS))
-  IF(LLP)WRITE(IU,9) 'SRSWDCS  ',SIZE(SRSWDCS  ),SHAPE(SRSWDCS  )
-  ALLOCATE(SRLWDCS(NPROMA,NGPBLKS))
-  IF(LLP)WRITE(IU,9) 'SRLWDCS  ',SIZE(SRLWDCS  ),SHAPE(SRLWDCS  )
-  ALLOCATE(SRSWDV(NPROMA,NGPBLKS))
-  IF(LLP)WRITE(IU,9) 'SRSWDV   ',SIZE(SRSWDV   ),SHAPE(SRSWDV   )
-  ALLOCATE(SRSWDUV(NPROMA,NGPBLKS))
-  IF(LLP)WRITE(IU,9) 'SRSWDUV  ',SIZE(SRSWDUV  ),SHAPE(SRSWDUV  )
-  ALLOCATE(EDRO(NPROMA,NGPBLKS))
-  IF(LLP)WRITE(IU,9) 'EDRO     ',SIZE(EDRO     ),SHAPE(EDRO     )
-  ALLOCATE(SRSWPAR(NPROMA,NGPBLKS))
-  IF(LLP)WRITE(IU,9) 'SRSWPAR  ',SIZE(SRSWPAR  ),SHAPE(SRSWPAR  )
-  ALLOCATE(SRSWUVB(NPROMA,NGPBLKS))
-  IF(LLP)WRITE(IU,9) 'SRSWUVB  ',SIZE(SRSWUVB  ),SHAPE(SRSWUVB  )
+  ALLOCATE(YRRADF%SRSWD(NPROMA,NGPBLKS))
+  IF(LLP)WRITE(IU,9) 'SRSWD    ',SIZE(YRRADF%SRSWD    ),SHAPE(YRRADF%SRSWD    )
+  ALLOCATE(YRRADF%SRSWDC(NPROMA,NGPBLKS))                               
+  IF(LLP)WRITE(IU,9) 'SRSWDC   ',SIZE(YRRADF%SRSWDC   ),SHAPE(YRRADF%SRSWDC   )
+  ALLOCATE(YRRADF%SRLWD(NPROMA,NGPBLKS))
+  IF(LLP)WRITE(IU,9) 'SRLWD    ',SIZE(YRRADF%SRLWD    ),SHAPE(YRRADF%SRLWD    )
+  ALLOCATE(YRRADF%SRLWDC(NPROMA,NGPBLKS))                               
+  IF(LLP)WRITE(IU,9) 'SRLWDC   ',SIZE(YRRADF%SRLWDC   ),SHAPE(YRRADF%SRLWDC   )
+  ALLOCATE(YRRADF%SRSWDCS(NPROMA,NGPBLKS))
+  IF(LLP)WRITE(IU,9) 'SRSWDCS  ',SIZE(YRRADF%SRSWDCS  ),SHAPE(YRRADF%SRSWDCS  )
+  ALLOCATE(YRRADF%SRLWDCS(NPROMA,NGPBLKS))
+  IF(LLP)WRITE(IU,9) 'SRLWDCS  ',SIZE(YRRADF%SRLWDCS  ),SHAPE(YRRADF%SRLWDCS  )
+  ALLOCATE(YRRADF%SRSWDV(NPROMA,NGPBLKS))
+  IF(LLP)WRITE(IU,9) 'SRSWDV   ',SIZE(YRRADF%SRSWDV   ),SHAPE(YRRADF%SRSWDV   )
+  ALLOCATE(YRRADF%SRSWDUV(NPROMA,NGPBLKS))
+  IF(LLP)WRITE(IU,9) 'SRSWDUV  ',SIZE(YRRADF%SRSWDUV  ),SHAPE(YRRADF%SRSWDUV  )
+  ALLOCATE(YRRADF%EDRO(NPROMA,NGPBLKS))
+  IF(LLP)WRITE(IU,9) 'EDRO     ',SIZE(YRRADF%EDRO     ),SHAPE(YRRADF%EDRO     )
+  ALLOCATE(YRRADF%SRSWPAR(NPROMA,NGPBLKS))
+  IF(LLP)WRITE(IU,9) 'SRSWPAR  ',SIZE(YRRADF%SRSWPAR  ),SHAPE(YRRADF%SRSWPAR  )
+  ALLOCATE(YRRADF%SRSWUVB(NPROMA,NGPBLKS))
+  IF(LLP)WRITE(IU,9) 'SRSWUVB  ',SIZE(YRRADF%SRSWUVB  ),SHAPE(YRRADF%SRSWUVB  )
 
 ELSEIF(LMPHYS .AND. (LRAYFM.OR.LRAYFM15)) THEN
-  ALLOCATE(EMTD(NPROMA,NFLEVG+1,NGPBLKS))
-  IF(LLP)WRITE(IU,9) 'EMTD     ',SIZE(EMTD     ),SHAPE(EMTD     )
-  ALLOCATE(TRSW(NPROMA,NFLEVG+1,NGPBLKS))
-  IF(LLP)WRITE(IU,9) 'TRSW     ',SIZE(TRSW     ),SHAPE(TRSW     )
-  ALLOCATE(EMTU(NPROMA,NFLEVG+1,NGPBLKS))
-  IF(LLP)WRITE(IU,9) 'EMTC     ',SIZE(EMTU     ),SHAPE(EMTU     )
-  ALLOCATE(RMOON(NPROMA,NGPBLKS))
-  IF(LLP)WRITE(IU,9) 'RMOON    ',SIZE(RMOON    ),SHAPE(RMOON    )
+  ALLOCATE(YRRADF%EMTD(NPROMA,NFLEVG+1,NGPBLKS))
+  IF(LLP)WRITE(IU,9) 'EMTD     ',SIZE(YRRADF%EMTD     ),SHAPE(YRRADF%EMTD     )
+  ALLOCATE(YRRADF%TRSW(NPROMA,NFLEVG+1,NGPBLKS))
+  IF(LLP)WRITE(IU,9) 'TRSW     ',SIZE(YRRADF%TRSW     ),SHAPE(YRRADF%TRSW     )
+  ALLOCATE(YRRADF%EMTU(NPROMA,NFLEVG+1,NGPBLKS))
+  IF(LLP)WRITE(IU,9) 'EMTC     ',SIZE(YRRADF%EMTU     ),SHAPE(YRRADF%EMTU     )
+  ALLOCATE(YRRADF%RMOON(NPROMA,NGPBLKS))
+  IF(LLP)WRITE(IU,9) 'RMOON    ',SIZE(YRRADF%RMOON    ),SHAPE(YRRADF%RMOON    )
 ENDIF
-ALLOCATE(SRSWPARC(NPROMA,NGPBLKS))
-IF(LLP)WRITE(IU,9) 'SRSWPARC ',SIZE(SRSWPARC ),SHAPE(SRSWPARC )
-ALLOCATE(SRSWTINC(NPROMA,NGPBLKS))
-IF(LLP)WRITE(IU,9) 'SRSWTINC ',SIZE(SRSWTINC ),SHAPE(SRSWTINC )
-ALLOCATE(SRFDIR(NPROMA,NGPBLKS))
-IF(LLP)WRITE(IU,9) 'SRFDIR   ',SIZE(SRFDIR   ),SHAPE(SRFDIR   )
-ALLOCATE(SRCDIR(NPROMA,NGPBLKS))
-IF(LLP)WRITE(IU,9) 'SRCDIR   ',SIZE(SRCDIR   ),SHAPE(SRCDIR   )
+ALLOCATE(YRRADF%SRSWPARC(NPROMA,NGPBLKS))
+IF(LLP)WRITE(IU,9) 'SRSWPARC ',SIZE(YRRADF%SRSWPARC ),SHAPE(YRRADF%SRSWPARC )
+ALLOCATE(YRRADF%SRSWTINC(NPROMA,NGPBLKS))
+IF(LLP)WRITE(IU,9) 'SRSWTINC ',SIZE(YRRADF%SRSWTINC ),SHAPE(YRRADF%SRSWTINC )
+ALLOCATE(YRRADF%SRFDIR(NPROMA,NGPBLKS))
+IF(LLP)WRITE(IU,9) 'SRFDIR   ',SIZE(YRRADF%SRFDIR   ),SHAPE(YRRADF%SRFDIR   )
+ALLOCATE(YRRADF%SRCDIR(NPROMA,NGPBLKS))
+IF(LLP)WRITE(IU,9) 'SRCDIR   ',SIZE(YRRADF%SRCDIR   ),SHAPE(YRRADF%SRCDIR   )
+
+IF (LAPPROXLWUPDATE) THEN
+  ALLOCATE(YRRADF%DERIVATIVELW(NPROMA,NFLEVG+1,NGPBLKS))
+  IF(LLP)WRITE(IU,9) 'DerivativeLw ',SIZE(YRRADF%DERIVATIVELW),SHAPE(YRRADF%DERIVATIVELW)
+ELSE
+  ! Allocation of a minimal sized array to avoid problems when it is
+  ! passed to subroutines, even if it is not used
+  ALLOCATE(YRRADF%DERIVATIVELW(1,1,1))
+ENDIF
 
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
@@ -1598,48 +1894,73 @@ IF(LLP)WRITE(IU,9) 'SRCDIR   ',SIZE(SRCDIR   ),SHAPE(SRCDIR   )
 
 IF (LOUTPUT) THEN
   WRITE(UNIT=KULOUT,FMT='('' COMMON YOERAD '')')
-  WRITE(UNIT=KULOUT,FMT='('' LERADI  = '',L5 &
-   & ,'' LERAD1H = '',L5,'' LECO2VAR= '',L5,'' LHGHG = '',L5 &
+  WRITE(UNIT=KULOUT,FMT='('' LERADI  = '',L5&
+   & ,'' LERAD1H = '',L5,'' LECO2VAR= '',L5,'' LHGHG = '',L5&
    & ,'' NLNGR1H = '',I2,'' NRADSFR = '',I2)')&
    & LERADI,LERAD1H,LECO2VAR,LHGHG,NLNGR1H,NRADSFR  
   WRITE(UNIT=KULOUT,FMT='('' LEPO3RA  = '',L5,'' YO3%LGP = '',L5 )') LEPO3RA,YO3%LGP
-  WRITE(UNIT=KULOUT,FMT='('' NRADFR  = '',I2 &
-   & ,'' NRADPFR = '',I3 &
-   & ,'' NRADE1H = '',I3 &
-   & ,'' NRADE3H = '',I3 &
-   & ,'' NRADELG = '',I3 &
-   & ,'' NRADPLA = '',I2 &
-   & ,'' NRPROMA = '',I5 &
+  WRITE(UNIT=KULOUT,FMT='('' NRADFR  = '',I2&
+   & ,'' NRADPFR = '',I3&
+   & ,'' NRADE1H = '',I3&
+   & ,'' NRADE3H = '',I3&
+   & ,'' NRADELG = '',I3&
+   & ,'' NRADPLA = '',I2&
+   & ,'' NRPROMA = '',I5&
    & )')&
    & NRADFR,NRADPFR,NRADE1H,NRADE3H,NRADELG,NRADPLA,NRPROMA
-  WRITE(UNIT=KULOUT,FMT='('' NLOOPLWO= '',I5 &
-   & ,'' NPROMALW= '',I5 &
-   & ,'' NLASTLW = '',I5 &
+  WRITE(UNIT=KULOUT,FMT='('' NLOOPLWO= '',I5&
+   & ,'' NPROMALW= '',I5&
+   & ,'' NLASTLW = '',I5&
    & )')&
    & NLOOPLWO,NPROMALW,NLASTLW
-  WRITE(UNIT=KULOUT,FMT='('' LRRTM = '',L5 &
-   & ,'' LSRTM = '',L5 &
-   & ,'' NMODE = '',I1 &
-   & ,'' NOZOCL= '',I1 &
-   & ,'' NAER  = '',I1 &
-   & ,'' NHINCSOL='',I2 &
+  WRITE(UNIT=KULOUT,FMT='('' LRRTM = '',L5&
+   & ,'' LSRTM = '',L5&
+   & ,'' NMODE = '',I1&
+   & ,'' NOZOCL= '',I1&
+   & ,'' NAER  = '',I1&
+   & ,'' NAERMACC='',I1&
+   & ,'' NHINCSOL='',I2&
    & )')&
-   & LRRTM,LSRTM,NMODE,NOZOCL,NAER,NHINCSOL
-  IF (.NOT.LHGHG .AND. .NOT.LECO2VAR) WRITE(UNIT=KULOUT,FMT='('' RCCO2= '',E10.3 &
-    &,'' RCCH4= '',E10.3,'' RCN2O= '',E10.3,'' RCCFC11= '',E10.3,'' RCFC12= '',E10.3 &
+   & LRRTM,LSRTM,NMODE,NOZOCL,NAER,NAERMACC,NHINCSOL
+  IF (.NOT.LHGHG .AND. .NOT.LECO2VAR) WRITE(UNIT=KULOUT,FMT='('' RCCO2= '',E10.3&
+    &,'' RCCH4= '',E10.3,'' RCN2O= '',E10.3,'' RCCFC11= '',E10.3,'' RCFC12= '',E10.3&
     &,'' RCCFC22= '',E10.3,'' RCCCL4= '',E10.3)')&
     & RCCO2,RCCH4,RCN2O,RCCFC11,RCCFC12,RCCFC22,RCCCL4
-  WRITE(UNIT=KULOUT,FMT='('' NINHOM = '',I1 &
-   & ,'' NLAYINH='',I1   &
-   & ,'' RLWINHF='',F4.2 &
-   & ,'' RSWINHF='',F4.2 &
+  IF (NAERMACC /= 0) THEN
+  WRITE(UNIT=KULOUT,FMT='('' NMCLAT = '',I4&
+   & ,'' NMCLON = '',I4&
+   & ,'' NMCLEV = '',I4&
+   & ,'' NMCVAR = '',I4&
+   & ,'' LAERADCLI= '',L1&
+   & )')&
+   & NMCLAT, NMCLON, NMCLEV, NMCVAR, LAERADCLI
+  WRITE(UNIT=KULOUT,FMT='('' LAERADJDU = '',L1&
+   & ,'' NAERADJDU = '',I1&
+   & ,'' RDUMULF  = '',F5.1&
+   & ,'' RWGHTDU1 = '',F5.1&
+   & ,'' RWGHTDU2 = '',F5.1&
+   & ,'' RWGHTDU3 = '',F5.1&
+   & )')&
+   & LAERADJDU, NAERADJDU, RDUMULF, RWGHTDU1, RWGHTDU2, RWGHTDU3
+  WRITE(UNIT=KULOUT,FMT='('' RAESHSS = '',F7.1&
+   & ,'' RAESHDU = '',F7.1&
+   & ,'' RAESHOM = '',F7.1&
+   & ,'' RAESHBC = '',F7.1&
+   & ,'' RAESHSU = '',F7.1&
+   & )')&
+   & RAESHSS, RAESHDU, RAESHOM, RAESHBC, RAESHSU
+  ENDIF
+  WRITE(UNIT=KULOUT,FMT='('' NINHOM = '',I1&
+   & ,'' NLAYINH='',I1&
+   & ,'' RLWINHF='',F4.2&
+   & ,'' RSWINHF='',F4.2&
    & )')&
    & NINHOM,NLAYINH,RLWINHF,RSWINHF  
   IF (NPERTAER /= 0 .OR. NPERTOZ /= 0) THEN
-    WRITE(UNIT=KULOUT,FMT='('' NPERTAER= '',I2 &
-   & ,'' LNOTROAER='',L5 &
-   & ,'' NPERTOZ = '',I1 &
-   & ,'' RPERTOZ = '',F5.0 &
+    WRITE(UNIT=KULOUT,FMT='('' NPERTAER= '',I2&
+   & ,'' LNOTROAER='',L5&
+   & ,'' NPERTOZ = '',I1&
+   & ,'' RPERTOZ = '',F5.0&
    & )')&
    & NPERTAER,LNOTROAER,NPERTOZ,RPERTOZ
   ENDIF
@@ -1661,17 +1982,17 @@ IF (LOUTPUT) THEN
   IF( LGHGCMIP5  )THEN
     WRITE(UNIT=KULOUT,FMT='('' GHGDATADIR = '',A)') TRIM(GHGDATADIR)
   ENDIF
-  WRITE(UNIT=KULOUT,FMT='('' LCCNL = '',L5 &
-   & ,'' LCCNO = '',L5 &
-   & ,'' RCCNLND= '',F5.0 &
-   & ,'' RCCNSEA= '',F5.0 &
-   & ,'' LEMODAL= '',L2 &
-   & ,'' LAERCLIM='',L2 &
-   & ,'' LAERVISI='',L2 &
-   &)')&
+  WRITE(UNIT=KULOUT,FMT='('' LCCNL = '',L5&
+   & ,'' LCCNO = '',L5&
+   & ,'' RCCNLND= '',F5.0&
+   & ,'' RCCNSEA= '',F5.0&
+   & ,'' LEMODAL= '',L2&
+   & ,'' LAERCLIM='',L2&
+   & ,'' LAERVISI='',L2&
+   & )')&
    & LCCNL,LCCNO,RCCNLND,RCCNSEA,LEMODAL,LAERCLIM,LAERVISI
   IF (NGHGRAD /= 0) THEN
-    WRITE(UNIT=KULOUT,FMT='('' NGHGRAD= '',I3,'' LETRACGMS= '',L2 &
+    WRITE(UNIT=KULOUT,FMT='('' NGHGRAD= '',I3,'' LETRACGMS= '',L2&
      &)')&
      & NGHGRAD,LETRACGMS
   ENDIF  
@@ -1696,53 +2017,58 @@ IF (LOUTPUT) THEN
       WRITE(UNIT=KULOUT,FMT='('' READ GISS DATA FROM CVOLCDATA: '',A)') TRIM(CVOLCDATA)
     ENDIF
   ENDIF
-  WRITE(UNIT=KULOUT,FMT='('' LDIAGFORCING = '',L5)')LDIAGFORCING
-  WRITE(UNIT=KULOUT,FMT='('' LONEWSW= '',L5 &
-   & ,'' NRADIP = '',I1 &
-   & ,'' NRADLP = '',I1 &
-   & ,'' RRe2De = '',E9.3 &
-   & ,'' LDIFFC = '',L5 &
+  WRITE(UNIT=KULOUT,FMT='('' LDIAGFORCING =    '',L5)') LDIAGFORCING
+  WRITE(UNIT=KULOUT,FMT='('' LApproxLwUpdate = '',L5)') LAPPROXLWUPDATE
+  WRITE(UNIT=KULOUT,FMT='('' LApproxSwUpdate = '',L5)') LAPPROXSWUPDATE
+  WRITE(UNIT=KULOUT,FMT='('' LMannersSwUpdate= '',L5)') LMANNERSSWUPDATE
+  WRITE(UNIT=KULOUT,FMT='('' LCentredTimeSZA = '',L5)') LCENTREDTIMESZA
+  WRITE(UNIT=KULOUT,FMT='('' LAverageSZA     = '',L5)') LAVERAGESZA
+
+  WRITE(UNIT=KULOUT,FMT='('' LONEWSW= '',L5&
+   & ,'' NRADIP = '',I1&
+   & ,'' NRADLP = '',I1&
+   & ,'' NICEOPT= '',I1&
+   & ,'' NLIQOPT= '',I1&
+   & ,'' LDIFFC = '',L5&
    & )')&
-   & LONEWSW,NRADIP,NRADLP,RRe2De,LDIFFC
+   & LONEWSW,NRADIP,NRADLP,NICEOPT,NLIQOPT,LDIFFC
 
   WRITE(UNIT=KULOUT,FMT='(&
-   &  '' NLWICEOPT= '',I1 &
-   & ,'' NLWLIQOPT= '',I1 &
-   & ,'' NSWICEOPT= '',I1 &
-   & ,'' NSWLIQOPT= '',I1 &
-   & ,'' NSW      = '',I1 &
-   & ,'' NSWB_MNH = '',I1 &
-   & )')&
+   &   '' NLWICEOPT= '',I1&
+   &  ,'' NLWLIQOPT= '',I1&
+   &  ,'' NSWICEOPT= '',I1&
+   &  ,'' NSWLIQOPT= '',I1&
+   &  ,'' NSW      = '',I1 &
+   &  ,'' NSWB_MNH = '',I1 &
+   &  )')&
    & NLWICEOPT,NLWLIQOPT,NSWICEOPT,NSWLIQOPT,NSW,NSWB_MNH
-  WRITE(UNIT=KULOUT,FMT='('' NMINICE= '',I1 &
-   & ,'' NDECOLAT='',I3 &
+  WRITE(UNIT=KULOUT,FMT='('' NMINICE= '',I1&
+   & ,'' NDECOLAT='',I3&
    & )')&
    & NMINICE,NDECOLAT
-  WRITE(UNIT=KULOUT,FMT='('' WARNING! CLOUD OVERLAP ASSUMPT. IS''&
-   & ,'' NOVLP   = '',I2 &
-   & )')&
-   & NOVLP  
+  WRITE(UNIT=KULOUT,FMT='('' WARNING&
+   &   &
+   &   &
+   & ! CLOUD OVERLAP ASSUMPT. IS'','' NOVLP   = '',I2)')NOVLP  
   IF (LUVPROC) THEN
     IDAYUV=NUVTIM/INT(RDAY)
-    WRITE(UNIT=KULOUT,FMT='('' LUVPROC = '',L5 &
-   & ,'' LUVTDEP= '',L5 &
-   & ,'' NRADUV = '',I2 &
-   & ,'' NUV = '',I2 &
-   & ,'' NDAYUV = '',I5 &
-   & ,'' RMUZUV = '',E9.3 &
+    WRITE(UNIT=KULOUT,FMT='('' LUVPROC = '',L5&
+   & ,'' LUVTDEP= '',L5&
+   & ,'' NRADUV = '',I2&
+   & ,'' NUV = '',I2&
+   & ,'' NDAYUV = '',I5&
+   & ,'' RMUZUV = '',E9.3&
+   & ,'' LUVAERP = '',L5&
    & )')&
-   & LUVPROC,LUVTDEP,NRADUV,NUV,IDAYUV,RMUZUV
+   & LUVPROC,LUVTDEP,NRADUV,NUV,IDAYUV,RMUZUV,LUVAERP
     WRITE(UNIT=KULOUT,FMT='('' RUVLAM = '',24F6.1)') (RUVLAM(JUV),JUV=1,NUV) 
     WRITE(UNIT=KULOUT,FMT='('' JUVLAM = '',24(3X,I1,2X))') (JUVLAM(JUV),JUV=1,NUV) 
   ENDIF
-  WRITE(UNIT=KULOUT,FMT='('' NMCICA= '',I2 &
-   & ,'' NREDGLW= '',I2 &
-   & ,'' NREDGSW= '',I2 &
+  WRITE(UNIT=KULOUT,FMT='('' NMCICA= '',I2&
+   & ,'' NREDGLW= '',I2&
+   & ,'' NREDGSW= '',I2&
    & )')&
    & NMCICA,NREDGLW,NREDGSW
-  WRITE(UNIT=KULOUT,FMT='('' LECSRAD= '',L5,'' NCSRADF= '',I1 &
-   & )')&
-   & LECSRAD,NCSRADF
 
   IF (ALLOCATED(RSUN)) &
    &  WRITE(UNIT=KULOUT,FMT='('' RSUN  FROM YOESW = '',6F10.5)')(RSUN(I),I=1,NSW)
@@ -1753,5 +2079,7 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUECRAD',1,ZHOOK_HANDLE)
 END SUBROUTINE SUECRAD

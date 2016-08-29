@@ -2,7 +2,7 @@ MODULE YOMXFU
 
 USE PARKIND1  ,ONLY : JPIM, JPRB
 
-USE TYPE_FLUXES, ONLY : fluxes_descriptor
+USE TYPE_FLUXES, ONLY : FLUXES_DESCRIPTOR
 
 IMPLICIT NONE
 
@@ -15,7 +15,8 @@ SAVE
 INTEGER(KIND=JPIM), PARAMETER :: JPFUXT=240  ! maximum number of timesteps where XFU can be activated
 INTEGER(KIND=JPIM), PARAMETER :: JPMXXFU=199 ! maximum number of XFU fields
 
-TYPE(fluxes_descriptor) :: TYPE_XFU(JPMXXFU) ! contains the fluxes descriptor for the XFU
+TYPE :: TXFU
+TYPE(FLUXES_DESCRIPTOR) :: TYPE_XFU(JPMXXFU) ! contains the fluxes descriptor for the XFU
 
 REAL(KIND=JPRB),ALLOCATABLE:: RMWINDCALC(:)  ! needed for mean wind calculation
 INTEGER(KIND=JPIM) :: MEANPERIOD             ! period (in seconds) for the mean calculation
@@ -63,11 +64,15 @@ LOGICAL :: LTXQLI                            ! total liquid water content at all
 LOGICAL :: LXICV                             ! activates indices of convection
                                              ! (CAPE and moisture convergence) XFU at all levels if .T.
 LOGICAL :: LXCLP                             ! activates height (in meters) of PBL XFU at all levels if .T.
+LOGICAL :: LXVEIN                            ! activates ventilation index
 LOGICAL :: LXTGST                            ! activates gusts as U and V components XFU at all levels if .T.
 LOGICAL :: LXXGST                            ! activates extreme gusts as U and V components XFU at all levels if .T.
 LOGICAL :: LXQCLS                            ! activates specific moisture at 2 meters
 LOGICAL :: LXTHW                             ! activates "theta'_w" surface flux
 LOGICAL :: LXXDIAGH                          ! activates extreme value of hail diagnostic
+END TYPE TXFU
+
+TYPE(TXFU), POINTER :: YRXFU => NULL()
 
 !     ------------------------------------------------------------
 END MODULE YOMXFU

@@ -1,4 +1,4 @@
-MODULE varbc_tcwv
+MODULE VARBC_TCWV
 !-----------------------------------------------------------------------
 !   VARBC_TCWV - Module for variational bias correction (total column water vapour)
 
@@ -17,99 +17,94 @@ MODULE varbc_tcwv
 !   Paul Poli      03/03/2011 Specify quality control parameters, TCWV-only coldstart
 !------------------------------------------------------------------------
 
-USE parkind1  , ONLY : JPIM, JPRB
-USE yomhook   , ONLY : LHOOK, DR_HOOK
-USE yomlun    , ONLY : NULOUT, NULNAM
-USE yomcoctp  , ONLY : NSATEM, NTCWC
-USE yomcosjo  , ONLY : JOT
-USE yomsats   , ONLY : SATGRP_TABLE, NSATGRP 
-USE varbc_pred, ONLY : NPREDCS_RAD, NQCPARMS
-USE varbc_table,ONLY : CSTART_ZERO
-USE yomdb
+USE PARKIND1  , ONLY : JPIM, JPRB
+USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
+USE YOMLUN    , ONLY : NULOUT, NULNAM
+USE YOMCOCTP  , ONLY : NSATEM, NTCWC
+USE YOMCOSJO  , ONLY : JOT
+USE YOMSATS   , ONLY : SATGRP_TABLE, NSATGRP 
+USE VARBC_PRED, ONLY : JPMXNPARAM
+USE VARBC_TABLE,ONLY : CSTART_ZERO, JPMXNQCPARMS
+USE YOMDB
 
 IMPLICIT NONE
 
 SAVE
 
 PRIVATE
-PUBLIC lbc_tcwv, lcoldstart_tcwv
-PUBLIC varbc_tcwv_config, varbc_tcwv_groups
-PUBLIC varbc_tcwv_varbcix, varbc_tcwv_pred
-PUBLIC varbc_tcwv_min, varbc_tcwv_groupdescr
+PUBLIC LBC_TCWV, LCOLDSTART_TCWV
+PUBLIC VARBC_TCWV_CONFIG, VARBC_TCWV_GROUPS
+PUBLIC VARBC_TCWV_VARBCIX, VARBC_TCWV_PRED
+PUBLIC VARBC_TCWV_MIN, VARBC_TCWV_GROUPDESCR
 
-INTERFACE varbc_tcwv_config
-  MODULE PROCEDURE config
-END INTERFACE varbc_tcwv_config
+INTERFACE VARBC_TCWV_CONFIG
+  MODULE PROCEDURE CONFIG
+END INTERFACE VARBC_TCWV_CONFIG
 
-INTERFACE varbc_tcwv_groups
-  MODULE PROCEDURE find_groups
-END INTERFACE varbc_tcwv_groups
+INTERFACE VARBC_TCWV_GROUPS
+  MODULE PROCEDURE FIND_GROUPS
+END INTERFACE VARBC_TCWV_GROUPS
 
-INTERFACE varbc_tcwv_groupdescr
-  MODULE PROCEDURE groupdescr
-END INTERFACE varbc_tcwv_groupdescr
+INTERFACE VARBC_TCWV_GROUPDESCR
+  MODULE PROCEDURE GROUPDESCR
+END INTERFACE VARBC_TCWV_GROUPDESCR
 
-INTERFACE varbc_tcwv_pred
-  MODULE PROCEDURE get_predictors
-END INTERFACE varbc_tcwv_pred
+INTERFACE VARBC_TCWV_PRED
+  MODULE PROCEDURE GET_PREDICTORS
+END INTERFACE VARBC_TCWV_PRED
 
-INTERFACE varbc_tcwv_varbcix
-  MODULE PROCEDURE set_varbcix
-END INTERFACE varbc_tcwv_varbcix
+INTERFACE VARBC_TCWV_VARBCIX
+  MODULE PROCEDURE SET_VARBCIX
+END INTERFACE VARBC_TCWV_VARBCIX
 
-INTERFACE varbc_tcwv_min
-  MODULE PROCEDURE get_min
-END INTERFACE varbc_tcwv_min
+INTERFACE VARBC_TCWV_MIN
+  MODULE PROCEDURE GET_MIN
+END INTERFACE VARBC_TCWV_MIN
 
-CHARACTER(LEN=*), PARAMETER :: modname = 'VarBC_TCWV'
+CHARACTER(LEN=*), PARAMETER :: MODNAME = 'VarBC_TCWV'
 
 ! Table for available satellite/sensor combinations 
 ! -------------------------------------------------
-TYPE type_sensors
-  INTEGER(KIND=JPIM) :: nbufrid 
-  INTEGER(KIND=JPIM) :: nsensor 
-END TYPE type_sensors
+TYPE TYPE_SENSORS
+  INTEGER(KIND=JPIM) :: NBUFRID 
+  INTEGER(KIND=JPIM) :: NSENSOR 
+END TYPE TYPE_SENSORS
 
-INTEGER(KIND=JPIM), PARAMETER :: jpmxns = 100   ! max number of sat/sensor combinations
-TYPE(type_sensors) :: YSENSORS(1:jpmxns)
-
-INTEGER(KIND=JPIM), PARAMETER :: jpmxnp = SIZE(NPREDCS_RAD) ! max number of parameters per group
-INTEGER(KIND=JPIM), PARAMETER :: jpmxnqc = NQCPARMS ! max number of quality control parameters
+INTEGER(KIND=JPIM), PARAMETER :: JPMXNS = 100   ! max number of sat/sensor combinations
+TYPE(TYPE_SENSORS) :: YSENSORS(1:JPMXNS)
 
 ! Table for settings by instrument
 ! --------------------------------
-TYPE type_config
-  CHARACTER(LEN=20)  :: name              ! instrument name
-  INTEGER(KIND=JPIM) :: nsensor           ! sensor id
-  INTEGER(KIND=JPIM) :: nparam            ! number of parameters
-  INTEGER(KIND=JPIM) :: npredcs(jpmxnp)   ! list of predictors
-  LOGICAL            :: llconst(jpmxnp)   ! flags for constant parameters
-  REAL(KIND=JPRB)    :: zparams(jpmxnp)   ! a priori parameter values
-  REAL(KIND=JPRB)    :: dfgdep            ! histogram range, for estimating the mode
-  REAL(KIND=JPRB)    :: qcparms(jpmxnqc)  ! quality control parameters
-  INTEGER(KIND=JPIM) :: ncstart           ! cold start option
-  INTEGER(KIND=JPIM) :: nbgstdv           ! eqv #obs for background constraint
-  LOGICAL            :: lreset            ! flag to reset parameters
-  LOGICAL            :: llmode            ! flag for mode correction
-END TYPE type_config
+TYPE TYPE_CONFIG
+  CHARACTER(LEN=20)  :: NAME              ! instrument name
+  INTEGER(KIND=JPIM) :: NSENSOR           ! sensor id
+  INTEGER(KIND=JPIM) :: NPARAM            ! number of parameters
+  INTEGER(KIND=JPIM) :: NPREDCS(JPMXNPARAM)   ! list of predictors
+  LOGICAL            :: LLCONST(JPMXNPARAM)   ! flags for constant parameters
+  REAL(KIND=JPRB)    :: ZPARAMS(JPMXNPARAM)   ! a priori parameter values
+  REAL(KIND=JPRB)    :: DFGDEP            ! histogram range, for estimating the mode
+  REAL(KIND=JPRB)    :: QCPARMS(JPMXNQCPARMS)  ! quality control parameters
+  INTEGER(KIND=JPIM) :: NCSTART           ! cold start option
+  INTEGER(KIND=JPIM) :: NBGSTDV           ! eqv #obs for background constraint
+  LOGICAL            :: LRESET            ! flag to reset parameters
+END TYPE TYPE_CONFIG
 
 !-----------------------------------------------------------------------
 ! Namelist parameters
 !-----------------------------------------------------------------------
-TYPE(type_config)  :: yconfig(1)
-LOGICAL            :: lbc_tcwv, lcoldstart_tcwv
-LOGICAL            :: lbc_meris
-INTEGER(KIND=JPIM) :: nbg_meris
-LOGICAL            :: lconst             ! Keep all VarBC parameters fixed
-LOGICAL            :: lmode              ! Correct pdf mode rather than mean
-INTEGER(KIND=JPIM) :: ncstart_tcwv       ! Global cold start configuration
+TYPE(TYPE_CONFIG)  :: YCONFIG(1)
+LOGICAL            :: LBC_TCWV, LCOLDSTART_TCWV
+LOGICAL            :: LBC_MERIS
+INTEGER(KIND=JPIM) :: NBG_MERIS
+LOGICAL            :: LCONST             ! Keep all VarBC parameters fixed
+INTEGER(KIND=JPIM) :: NCSTART_TCWV       ! Global cold start configuration
 
-NAMELIST /NAMVARBC_TCWV/ yconfig, &
-                      & lbc_tcwv, &
-                      & lcoldstart_tcwv, &
-                      & lbc_meris, &
-                      & nbg_meris, &
-                      & lconst, lmode, ncstart_tcwv
+NAMELIST /NAMVARBC_TCWV/ YCONFIG, &
+                      & LBC_TCWV, &
+                      & LCOLDSTART_TCWV, &
+                      & LBC_MERIS, &
+                      & NBG_MERIS, &
+                      & LCONST, NCSTART_TCWV
 !-----------------------------------------------------------------------
 
 #include "getdb.h"
@@ -122,7 +117,7 @@ NAMELIST /NAMVARBC_TCWV/ yconfig, &
 CONTAINS
 ! ========
 
-SUBROUTINE config
+SUBROUTINE CONFIG
 
 !-----------------------------------------------------------------------
 !   config - Configure VarBC for TCWV data
@@ -140,131 +135,125 @@ SUBROUTINE config
 !   Original    2008/03/01
 !-----------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: is
-REAL(KIND=JPRB)    :: zhook_handle
+INTEGER(KIND=JPIM) :: IS
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
-CHARACTER(LEN=*), PARAMETER :: myname = modname//' (config)'
+CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (config)'
 
-IF (LHOOK) CALL dr_hook('VARBC_TCWV:CONFIG',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_TCWV:CONFIG',0,ZHOOK_HANDLE)
 
 WRITE(NULOUT,'(/,a)') myname//': Configuring TCWV VarBC'
 
-DO is = 1, SIZE(yconfig,1)
-  yconfig(is)%nparam       = 1  
-  yconfig(is)%npredcs(:)   = 0            ! p0
-  yconfig(is)%zparams(:)   = 0.0_JPRB     ! a priori parameter estimates
-  yconfig(is)%llconst(:)   = .false.      ! keep this parameter fixed
-  yconfig(is)%qcparms      = (/999.0_JPRB,30.0_JPRB/) ! quality control parameters
-  yconfig(is)%nbgstdv      = 0            ! background constraint
-  yconfig(is)%llmode       = .false.      ! correct mode of pdf, rather than mean
+DO IS = 1, SIZE(YCONFIG,1)
+  YCONFIG(IS)%NPARAM       = 1  
+  YCONFIG(IS)%NPREDCS(:)   = 0            ! p0
+  YCONFIG(IS)%ZPARAMS(:)   = 0.0_JPRB     ! a priori parameter estimates
+  YCONFIG(IS)%LLCONST(:)   = .FALSE.      ! keep this parameter fixed
+  YCONFIG(IS)%QCPARMS      = (/999.0_JPRB,30.0_JPRB/) ! quality control parameters
+  YCONFIG(IS)%NBGSTDV      = 0            ! background constraint
 ENDDO
 
-yconfig(1)%name    = 'MERIS'
-yconfig(1)%nsensor = 174
-yconfig(1)%dfgdep  = 20.0_JPRB
-yconfig(1)%nparam  = 2
-yconfig(1)%npredcs(1:2) = (/0,4/)
+YCONFIG(1)%NAME    = 'MERIS'
+YCONFIG(1)%NSENSOR = 174
+YCONFIG(1)%DFGDEP  = 20.0_JPRB
+YCONFIG(1)%NPARAM  = 2
+YCONFIG(1)%NPREDCS(1:2) = (/0,4/)
 
 ! Switches by sensor:
 ! ------------------
-lbc_meris = .true. 
+LBC_MERIS = .TRUE. 
 
 ! Background error parameters by sensor:
 ! -------------------------------------
-nbg_meris = 5000 
+NBG_MERIS = 5000 
 
 ! Panic button:
 ! ------------
-lbc_tcwv = .true. ! If this is false then no TCWV bias correction
+LBC_TCWV = .TRUE. ! If this is false then no TCWV bias correction
 
 ! Force coldstart: (should only be activated occasionally, via namelist)
 !----------------
-lcoldstart_tcwv = .false. ! If this is true, then force cold-start
+LCOLDSTART_TCWV = .FALSE. ! If this is true, then force cold-start
 
 ! All parameters constant:
 ! -----------------------
-lconst = .false.
-
-! Correct mode rather than mean:
-! -----------------------------
-lmode = .false.
+LCONST = .FALSE.
 
 ! Cold start option:
 ! ------------------
-ncstart_tcwv = CSTART_ZERO
+NCSTART_TCWV = CSTART_ZERO
 
 WRITE(NULOUT,'(a)') myname//': Reading namelist NAMVARBC_TCWV, first iteration'
-CALL posnam(NULNAM,'NAMVARBC_TCWV')
+CALL POSNAM(NULNAM,'NAMVARBC_TCWV')
 READ(NULNAM,NAMVARBC_TCWV)
       
-IF (.NOT. (lbc_tcwv .AND. lbc_meris)) yconfig( 1)%nparam = 0    
+IF (.NOT. (LBC_TCWV .AND. LBC_MERIS)) YCONFIG( 1)%NPARAM = 0    
 
-yconfig(1)%nbgstdv = nbg_meris    
+YCONFIG(1)%NBGSTDV = NBG_MERIS    
 
-DO is = 1, SIZE(yconfig,1)
-  yconfig(is)%llconst(:) = lconst
-  yconfig(is)%llmode     = lmode
-  yconfig(is)%ncstart    = ncstart_tcwv
+DO IS = 1, SIZE(YCONFIG,1)
+  YCONFIG(IS)%LLCONST(:) = LCONST
+  YCONFIG(IS)%NCSTART    = NCSTART_TCWV
 ENDDO
 
 ! Override settings for individual layers/predictors:
 ! ---------------------------------------------------
 WRITE(NULOUT,'(a)') myname//': Reading namelist NAMVARBC_TCWV, second iteration'
-CALL posnam(NULNAM,'NAMVARBC_TCWV')
+CALL POSNAM(NULNAM,'NAMVARBC_TCWV')
 READ(NULNAM,NAMVARBC_TCWV)
 
-IF (LHOOK) CALL dr_hook('VARBC_TCWV:CONFIG',1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_TCWV:CONFIG',1,ZHOOK_HANDLE)
 
-END SUBROUTINE config
+END SUBROUTINE CONFIG
 !-----------------------------------------------------------------------------
 
-SUBROUTINE encode_groupkey (cdkey, kbufrid, ksensor)
+SUBROUTINE ENCODE_GROUPKEY (CDKEY, KBUFRID, KSENSOR)
 
 !-----------------------------------------------------------------------
 ! Encodes group description
 
 ! cdkey:  encoded string defining a group of TCWV data
 !-----------------------------------------------------------------------
-CHARACTER(LEN=*)  , INTENT(OUT) :: cdkey
-INTEGER(KIND=JPIM), INTENT(IN)  :: kbufrid, ksensor
+CHARACTER(LEN=*)  , INTENT(OUT) :: CDKEY
+INTEGER(KIND=JPIM), INTENT(IN)  :: KBUFRID, KSENSOR
 
-REAL(KIND=JPRB) :: zhook_handle
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-CHARACTER(LEN=*), PARAMETER :: myname = modname//' (encode_groupkey)'
+CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (encode_groupkey)'
 
-IF (LHOOK) CALL dr_hook('VARBC_TCWV:ENCODE_GROUPKEY',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_TCWV:ENCODE_GROUPKEY',0,ZHOOK_HANDLE)
 
-WRITE(cdkey,'(2(i0,x))') kbufrid, ksensor
+WRITE(CDKEY,'(2(i0,x))') KBUFRID, KSENSOR
 
-IF (LHOOK) CALL dr_hook('VARBC_TCWV:ENCODE_GROUPKEY',1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_TCWV:ENCODE_GROUPKEY',1,ZHOOK_HANDLE)
 
-END SUBROUTINE encode_groupkey
+END SUBROUTINE ENCODE_GROUPKEY
 !-----------------------------------------------------------------------
 
-SUBROUTINE decode_groupkey (cdkey, kbufrid, ksensor)
+SUBROUTINE DECODE_GROUPKEY (CDKEY, KBUFRID, KSENSOR)
 
 !-----------------------------------------------------------------------
 ! Decodes group description
 
 ! cdkey:  encoded string defining a group of TCWV data
 !-----------------------------------------------------------------------
-CHARACTER(LEN=*)  , INTENT(IN)  :: cdkey
-INTEGER(KIND=JPIM), INTENT(OUT) :: kbufrid, ksensor
+CHARACTER(LEN=*)  , INTENT(IN)  :: CDKEY
+INTEGER(KIND=JPIM), INTENT(OUT) :: KBUFRID, KSENSOR
 
-REAL(KIND=JPRB) :: zhook_handle
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-CHARACTER(LEN=*), PARAMETER :: myname = modname//' (decode_groupkey)'
+CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (decode_groupkey)'
 
-IF (LHOOK) CALL dr_hook('VARBC_TCWV:DECODE_GROUPKEY',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_TCWV:DECODE_GROUPKEY',0,ZHOOK_HANDLE)
 
-READ(cdkey,*) kbufrid, ksensor
+READ(CDKEY,*) KBUFRID, KSENSOR
 
-IF (LHOOK) CALL dr_hook('VARBC_TCWV:DECODE_GROUPKEY',1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_TCWV:DECODE_GROUPKEY',1,ZHOOK_HANDLE)
 
-END SUBROUTINE decode_groupkey
+END SUBROUTINE DECODE_GROUPKEY
 !-----------------------------------------------------------------------
 
-SUBROUTINE groupdescr (cdkey, cdescr)
+SUBROUTINE GROUPDESCR (CDKEY, CDESCR)
 
 !-----------------------------------------------------------------------
 ! Returns group description
@@ -273,46 +262,46 @@ SUBROUTINE groupdescr (cdkey, cdescr)
 ! cdescr:     string suitable for printing
 
 !-----------------------------------------------------------------------
-CHARACTER(LEN=*), INTENT(IN)  :: cdkey
-CHARACTER(LEN=*), INTENT(OUT) :: cdescr
+CHARACTER(LEN=*), INTENT(IN)  :: CDKEY
+CHARACTER(LEN=*), INTENT(OUT) :: CDESCR
 
-CHARACTER(LEN=80)  :: cldesc
-INTEGER(KIND=JPIM) :: ibufrid, isensor, j, ilen
-REAL(KIND=JPRB)    :: zhook_handle
+CHARACTER(LEN=80)  :: CLDESC
+INTEGER(KIND=JPIM) :: IBUFRID, ISENSOR, J, ILEN
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
-CHARACTER(LEN=*), PARAMETER :: myname = modname//' (groupdescr)'
+CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (groupdescr)'
 
-IF (LHOOK) CALL dr_hook('VARBC_TCWV:GROUPDESCR',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_TCWV:GROUPDESCR',0,ZHOOK_HANDLE)
 
-CALL decode_groupkey (cdkey, ibufrid, isensor)
+CALL DECODE_GROUPKEY (CDKEY, IBUFRID, ISENSOR)
 
 ! Fallback string
 
-cldesc(:) = ' '
-WRITE(cldesc,'(a,4x,2(a,i0),a,f0.2)') 'TCWV', &
-          & ' satid=', ibufrid, ' sensor=', isensor
+CLDESC(:) = ' '
+WRITE(CLDESC,'(a,4x,2(a,i0),a,f0.2)') 'TCWV', &
+          & ' satid=', IBUFRID, ' sensor=', ISENSOR
 
 ! Try to get string from SATGRP_TABLE
 
-DO j = 1, NSATGRP
-  IF (SATGRP_TABLE(j)%codetype/=ntcwc  ) CYCLE  
-  IF (SATGRP_TABLE(j)%bufrid  /=ibufrid) CYCLE  
-  IF (SATGRP_TABLE(j)%sensor  /=isensor) CYCLE 
-  WRITE(cldesc,'(a,4x,a,4x,a,f0.2)') 'TCWV', &
-          & TRIM(JOT(NSATEM)%jost(j)%sname)
+DO J = 1, NSATGRP
+  IF (SATGRP_TABLE(J)%CODETYPE/=NTCWC  ) CYCLE  
+  IF (SATGRP_TABLE(J)%BUFRID  /=IBUFRID) CYCLE  
+  IF (SATGRP_TABLE(J)%SENSOR  /=ISENSOR) CYCLE 
+  WRITE(CLDESC,'(a,4x,a,4x,a,f0.2)') 'TCWV', &
+          & TRIM(JOT(NSATEM)%JOST(J)%SNAME)
 ENDDO
 
-ilen = LEN(cldesc)
-IF (LEN(cdescr)<ilen) CALL ABOR1(myname//': Increase string length')
+ILEN = LEN(CLDESC)
+IF (LEN(CDESCR)<ILEN) CALL ABOR1(MYNAME//': Increase string length')
 
-cdescr(1:ilen) = cldesc
+CDESCR(1:ILEN) = CLDESC
 
-IF (LHOOK) CALL dr_hook('VARBC_TCWV:GROUPDESCR',1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_TCWV:GROUPDESCR',1,ZHOOK_HANDLE)
 
-END SUBROUTINE groupdescr
+END SUBROUTINE GROUPDESCR
 !-----------------------------------------------------------------------
 
-SUBROUTINE find_groups (cdkeys, kng)
+SUBROUTINE FIND_GROUPS (CDKEYS, KNG)
 
 !-----------------------------------------------------------------------
 !   find_groups - Find data groups present in ODB requiring VarBC
@@ -332,38 +321,38 @@ SUBROUTINE find_groups (cdkeys, kng)
 !   Original    2008/03/01
 !-----------------------------------------------------------------------
 
-CHARACTER(LEN=*)  , INTENT(OUT) :: cdkeys(:)
-INTEGER(KIND=JPIM), INTENT(OUT) :: kng
+CHARACTER(LEN=*)  , INTENT(OUT) :: CDKEYS(:)
+INTEGER(KIND=JPIM), INTENT(OUT) :: KNG
 
-INTEGER(KIND=JPIM) :: ibufrid, isensor
-INTEGER(KIND=JPIM) :: is, js, ins
-REAL(KIND=JPRB)    :: zhook_handle
+INTEGER(KIND=JPIM) :: IBUFRID, ISENSOR
+INTEGER(KIND=JPIM) :: IS, JS, INS
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
-CHARACTER(LEN=*), PARAMETER :: myname = modname//' (find_groups)'
+CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (find_groups)'
 
-IF (LHOOK) CALL dr_hook('VARBC_TCWV:FIND_GROUPS',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_TCWV:FIND_GROUPS',0,ZHOOK_HANDLE)
 
 WRITE(NULOUT,'(a)') myname//': Looking for TCWV data groups..'
 
 ! Find all satellite/sensor combinations for this codetype 
 ! --------------------------------------------------------
-CALL find_sensors (ins)
+CALL FIND_SENSORS (INS)
 
 ! Return group descriptions for VarBC
 ! -----------------------------------
-kng = 0
-IF (lbc_tcwv .AND. ins>0) THEN
+KNG = 0
+IF (LBC_TCWV .AND. INS>0) THEN
 
-  DO is = 1, ins  ! Look at each sensor
+  DO IS = 1, INS  ! Look at each sensor
 
-    ibufrid = YSENSORS(is)%nbufrid
-    isensor = YSENSORS(is)%nsensor
+    IBUFRID = YSENSORS(IS)%NBUFRID
+    ISENSOR = YSENSORS(IS)%NSENSOR
 
-    DO js = 1, size(yconfig)
-      IF (yconfig(js)%nsensor==isensor .AND. yconfig(js)%nparam>0) THEN 
-        kng = kng + 1
-        IF (kng>size(cdkeys)) CALL ABOR1(myname//': Insufficient allocation.')
-        CALL encode_groupkey (cdkeys(kng), ibufrid, isensor)
+    DO JS = 1, SIZE(YCONFIG)
+      IF (YCONFIG(JS)%NSENSOR==ISENSOR .AND. YCONFIG(JS)%NPARAM>0) THEN 
+        KNG = KNG + 1
+        IF (KNG>SIZE(CDKEYS)) CALL ABOR1(MYNAME//': Insufficient allocation.')
+        CALL ENCODE_GROUPKEY (CDKEYS(KNG), IBUFRID, ISENSOR)
       ENDIF
     ENDDO
 
@@ -373,111 +362,111 @@ IF (lbc_tcwv .AND. ins>0) THEN
 
 ENDIF
 
-IF (LHOOK) CALL dr_hook('VARBC_TCWV:FIND_GROUPS',1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_TCWV:FIND_GROUPS',1,ZHOOK_HANDLE)
 
-END SUBROUTINE find_groups
+END SUBROUTINE FIND_GROUPS
 !-----------------------------------------------------------------------------
 
-SUBROUTINE find_sensors (kns)
+SUBROUTINE FIND_SENSORS (KNS)
 
-INTEGER(KIND=JPIM), INTENT(OUT) :: kns
+INTEGER(KIND=JPIM), INTENT(OUT) :: KNS
 
-INTEGER(KIND=JPIM) :: ibufrid, is, isensor
-INTEGER(KIND=JPIM) :: iret, info(1), ic, j
-REAL(KIND=JPRB)    :: zinfo(0)
-REAL(KIND=JPRB)    :: zhook_handle
+INTEGER(KIND=JPIM) :: IBUFRID, IS, ISENSOR
+INTEGER(KIND=JPIM) :: IRET, INFO(1), IC, J
+REAL(KIND=JPRB)    :: ZINFO(0)
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
-CHARACTER(LEN=*), PARAMETER :: myname = modname//' (find_sensors)'
+CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (find_sensors)'
 
 
 #include "openmp_obs.h"
 
-IF (LHOOK) CALL dr_hook('VARBC_TCWV:FIND_SENSORS',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_TCWV:FIND_SENSORS',0,ZHOOK_HANDLE)
 
 WRITE(NULOUT,'(a)') &
  &   myname//': Checking ODB for available bufrid/sensor combinations'
 
-CALL getdb('GETSATID', 0, iret, info, 0, zinfo, 0, &
+CALL GETDB('GETSATID', 0, IRET, INFO, 0, ZINFO, 0, &
           & -1, -1, -1, -1, -1, -1)  
 
 ! ROBSU(:,MDB_SATID_AT_SAT   ) contains bufrid
 ! ROBSU(:,MDBSSIA            ) contains sensor
 ! ROBSU(:,MDB_CODETYPE_AT_HDR) contains codetype
 
-ic = 0
-DO is = 1, size(yconfig) ! For each sensor, ..
-  isensor = yconfig(is)%nsensor
-  ibufrid = -1
-  DO j = 1, NROWS_ROBSU ! .. find all distinct bufrid's
-    IF (ROBSU(j,MDBSSIA            )/=isensor) CYCLE
-    IF (ROBSU(j,MDB_CODETYPE_AT_HDR)/=NTCWC  ) CYCLE
-    IF (ROBSU(j,MDB_SATID_AT_SAT)   ==ibufrid) CYCLE ! duplicate
-    ibufrid = ROBSU(j,MDB_SATID_AT_SAT)
-    ic = ic + 1
-    IF (ic>jpmxns) &
-      & CALL ABOR1(myname//': Insufficient allocation - increase jpmxnsAT')
-    YSENSORS(ic)%NBUFRID = ibufrid
-    YSENSORS(ic)%NSENSOR = isensor
+IC = 0
+DO IS = 1, SIZE(YCONFIG) ! For each sensor, ..
+  ISENSOR = YCONFIG(IS)%NSENSOR
+  IBUFRID = -1
+  DO J = 1, NROWS_ROBSU ! .. find all distinct bufrid's
+    IF (ROBSU(J,MDBSSIA            )/=ISENSOR) CYCLE
+    IF (ROBSU(J,MDB_CODETYPE_AT_HDR)/=NTCWC  ) CYCLE
+    IF (ROBSU(J,MDB_SATID_AT_SAT)   ==IBUFRID) CYCLE ! duplicate
+    IBUFRID = ROBSU(J,MDB_SATID_AT_SAT)
+    IC = IC + 1
+    IF (IC>JPMXNS) &
+      & CALL ABOR1(MYNAME//': Insufficient allocation - increase jpmxnsAT')
+    YSENSORS(IC)%NBUFRID = IBUFRID
+    YSENSORS(IC)%NSENSOR = ISENSOR
     WRITE(NULOUT,'(2(a,i0))') myname//': bufrid=', ibufrid, ' sensor=', isensor
   ENDDO
 ENDDO
-kns = ic
+KNS = IC
 
-CALL putdb('GETSATID', 0, iret, info, 0, zinfo, 0)
+CALL PUTDB('GETSATID', 0, IRET, INFO, 0, ZINFO, 0)
 
-IF (LHOOK) CALL dr_hook('VARBC_TCWV:FIND_SENSORS',1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_TCWV:FIND_SENSORS',1,ZHOOK_HANDLE)
 
 #include "openmp_obs_undef.h"
 
-END SUBROUTINE find_sensors
+END SUBROUTINE FIND_SENSORS
 !-----------------------------------------------------------------------------
 
-SUBROUTINE get_predictors (cdkey, knparam, &
-                         & kpredcs, pparams, ldreset, kcstart, pdfgdep, pqcparms)
+SUBROUTINE GET_PREDICTORS (CDKEY, KNPARAM, &
+                         & KPREDCS, PPARAMS, LDRESET, KCSTART, PDFGDEP, PQCPARMS)
 
 ! Return list of predictors, a-priori parameter values, ..
  
-CHARACTER(LEN=*)  , INTENT(IN)  :: cdkey
-INTEGER(KIND=JPIM), INTENT(OUT) :: knparam, kcstart
-LOGICAL           , INTENT(OUT) :: ldreset
-INTEGER(KIND=JPIM), INTENT(OUT) :: kpredcs(jpmxnp)
-REAL(KIND=JPRB)   , INTENT(OUT) :: pparams(jpmxnp)
-REAL(KIND=JPRB)   , INTENT(OUT) :: pdfgdep
-REAL(KIND=JPRB)   , INTENT(OUT) :: pqcparms(jpmxnqc)
+CHARACTER(LEN=*)  , INTENT(IN)  :: CDKEY
+INTEGER(KIND=JPIM), INTENT(OUT) :: KNPARAM, KCSTART
+LOGICAL           , INTENT(OUT) :: LDRESET
+INTEGER(KIND=JPIM), INTENT(OUT) :: KPREDCS(JPMXNPARAM)
+REAL(KIND=JPRB)   , INTENT(OUT) :: PPARAMS(JPMXNPARAM)
+REAL(KIND=JPRB)   , INTENT(OUT) :: PDFGDEP
+REAL(KIND=JPRB)   , INTENT(OUT) :: PQCPARMS(JPMXNQCPARMS)
 
-CHARACTER(LEN=*), PARAMETER :: myname = modname//' (get_predictors)'
+CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (get_predictors)'
 
-LOGICAL            :: llmatch
-INTEGER(KIND=JPIM) :: ibufrid, isensor, js
-REAL(KIND=JPRB)    :: zhook_handle
+LOGICAL            :: LLMATCH
+INTEGER(KIND=JPIM) :: IBUFRID, ISENSOR, JS
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
-IF (LHOOK) CALL dr_hook('VARBC_TCWV:GET_PREDICTORS',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_TCWV:GET_PREDICTORS',0,ZHOOK_HANDLE)
 
-CALL decode_groupkey (cdkey, ibufrid, isensor)
+CALL DECODE_GROUPKEY (CDKEY, IBUFRID, ISENSOR)
 
-llmatch = .false.
-DO js = 1, size(yconfig)
-  IF (yconfig(js)%nsensor==isensor) THEN
-    knparam            = yconfig(js)%nparam
-    kpredcs(1:knparam) = yconfig(js)%npredcs(1:knparam)
-    pparams(1:knparam) = yconfig(js)%zparams(1:knparam) 
-    kcstart            = yconfig(js)%ncstart
-    ldreset            = yconfig(js)%lreset
-    pdfgdep            = yconfig(js)%dfgdep
-    pqcparms(1:jpmxnqc)= yconfig(js)%qcparms(1:jpmxnqc)
-    llmatch = .true.
+LLMATCH = .FALSE.
+DO JS = 1, SIZE(YCONFIG)
+  IF (YCONFIG(JS)%NSENSOR==ISENSOR) THEN
+    KNPARAM            = YCONFIG(JS)%NPARAM
+    KPREDCS(1:KNPARAM) = YCONFIG(JS)%NPREDCS(1:KNPARAM)
+    PPARAMS(1:KNPARAM) = YCONFIG(JS)%ZPARAMS(1:KNPARAM) 
+    KCSTART            = YCONFIG(JS)%NCSTART
+    LDRESET            = YCONFIG(JS)%LRESET
+    PDFGDEP            = YCONFIG(JS)%DFGDEP
+    PQCPARMS(1:JPMXNQCPARMS)= YCONFIG(JS)%QCPARMS(1:JPMXNQCPARMS)
+    LLMATCH = .TRUE.
     EXIT   
   ENDIF
 ENDDO
 
-IF (.NOT. llmatch) CALL ABOR1(myname//': No match.')
+IF (.NOT. LLMATCH) CALL ABOR1(MYNAME//': No match.')
 
-IF (LHOOK) CALL dr_hook('VARBC_TCWV:GET_PREDICTORS',1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_TCWV:GET_PREDICTORS',1,ZHOOK_HANDLE)
 
-END SUBROUTINE get_predictors
+END SUBROUTINE GET_PREDICTORS
 !-----------------------------------------------------------------------------
 
-SUBROUTINE get_min ( cdkey, knparam, kbgstdv, pdfgdep )
+SUBROUTINE GET_MIN ( CDKEY, KNPARAM, KBGSTDV, PDFGDEP )
 
 !-----------------------------------------------------------------------
 !   get_min - Return parameters used in the minimisation for a particular 
@@ -492,39 +481,39 @@ SUBROUTINE get_min ( cdkey, knparam, kbgstdv, pdfgdep )
 !   Original    2008/03/01
 !-----------------------------------------------------------------------
 
-CHARACTER(LEN=*)  , INTENT(IN)  :: cdkey
-INTEGER(KIND=JPIM), INTENT(IN)  :: knparam
-INTEGER(KIND=JPIM), INTENT(OUT) :: kbgstdv
-REAL(KIND=JPRB)   , INTENT(OUT) :: pdfgdep
+CHARACTER(LEN=*)  , INTENT(IN)  :: CDKEY
+INTEGER(KIND=JPIM), INTENT(IN)  :: KNPARAM
+INTEGER(KIND=JPIM), INTENT(OUT) :: KBGSTDV
+REAL(KIND=JPRB)   , INTENT(OUT) :: PDFGDEP
 
-INTEGER(KIND=JPIM) :: js, ibufrid, isensor
-REAL(KIND=JPRB)    :: zhook_handle
-LOGICAL            :: llmatch
+INTEGER(KIND=JPIM) :: JS, IBUFRID, ISENSOR
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+LOGICAL            :: LLMATCH
 
-CHARACTER(LEN=*), PARAMETER :: myname = modname//' (get_min)'
+CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (get_min)'
 
-IF (LHOOK) CALL dr_hook('VARBC_TCWV:GET_MIN',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_TCWV:GET_MIN',0,ZHOOK_HANDLE)
 
-CALL decode_groupkey (cdkey, ibufrid, isensor)
+CALL DECODE_GROUPKEY (CDKEY, IBUFRID, ISENSOR)
 
-llmatch = .false.    
-DO js = 1, size(yconfig)
-  IF (yconfig(js)%nsensor==isensor) THEN
-    kbgstdv = yconfig(js)%nbgstdv
-    pdfgdep = yconfig(js)%dfgdep
-    llmatch = .true.
+LLMATCH = .FALSE.    
+DO JS = 1, SIZE(YCONFIG)
+  IF (YCONFIG(JS)%NSENSOR==ISENSOR) THEN
+    KBGSTDV = YCONFIG(JS)%NBGSTDV
+    PDFGDEP = YCONFIG(JS)%DFGDEP
+    LLMATCH = .TRUE.
     EXIT
   ENDIF
 ENDDO
 
-IF (.NOT. llmatch) CALL ABOR1(myname//': No match.')
+IF (.NOT. LLMATCH) CALL ABOR1(MYNAME//': No match.')
 
-IF (LHOOK) CALL dr_hook('VARBC_TCWV:GET_MIN',1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_TCWV:GET_MIN',1,ZHOOK_HANDLE)
 
-END SUBROUTINE get_min
+END SUBROUTINE GET_MIN
 !-----------------------------------------------------------------------------
 
-SUBROUTINE set_varbcix (cdkeys, kix, kng)
+SUBROUTINE SET_VARBCIX (CDKEYS, KIX, KNG)
 
 !-----------------------------------------------------------------------
 !   set_varbcix - Set VarBC group indices in ODB
@@ -538,36 +527,36 @@ SUBROUTINE set_varbcix (cdkeys, kix, kng)
 !   Original    2008/03/01
 !-----------------------------------------------------------------------
 
-INTEGER(KIND=JPIM), INTENT(IN) :: kng
-INTEGER(KIND=JPIM), INTENT(IN) :: kix(kng)
-CHARACTER(LEN=*)  , INTENT(IN) :: cdkeys(kng)
+INTEGER(KIND=JPIM), INTENT(IN) :: KNG
+INTEGER(KIND=JPIM), INTENT(IN) :: KIX(KNG)
+CHARACTER(LEN=*)  , INTENT(IN) :: CDKEYS(KNG)
 
-INTEGER(KIND=JPIM) :: iret, ilen, jg, info(1), jobs, ibody
-INTEGER(KIND=JPIM) :: ibufrid, isensor
-REAL(KIND=JPRB)    :: zinfo(0), zhook_handle
+INTEGER(KIND=JPIM) :: IRET, ILEN, JG, INFO(1), JOBS, IBODY
+INTEGER(KIND=JPIM) :: IBUFRID, ISENSOR
+REAL(KIND=JPRB)    :: ZINFO(0), ZHOOK_HANDLE
 
-CHARACTER(LEN=*), PARAMETER :: myname = modname//' (set_varbcix)'
+CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (set_varbcix)'
 
 #include "openmp_obs.h"
 
-IF (LHOOK) CALL dr_hook('VARBC_TCWV:SET_VARBCIX',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_TCWV:SET_VARBCIX',0,ZHOOK_HANDLE)
 
 WRITE (NULOUT,'(/,a)') myname//': Setting VarBC group indices (varbc_ix@body) in ODB'
 
 CALL GETDB('VARBC_TCWV',0,iret,info,0,zinfo,0, -1, -1, -1, -1, -1, -1)  
 
-ilen = iret
-DO jg = 1, kng
+ILEN = IRET
+DO JG = 1, KNG
 
-  CALL decode_groupkey (cdkeys(jg), ibufrid, isensor)
+  CALL DECODE_GROUPKEY (CDKEYS(JG), IBUFRID, ISENSOR)
 
-  DO jobs = 1, ilen
+  DO JOBS = 1, ILEN
 
-    IF (ROBHDR(jobs,MDB_SATID_AT_SAT) == ibufrid .AND. &
-      & ROBHDR(jobs,MDBSSIA         ) == isensor       ) THEN 
+    IF (ROBHDR(JOBS,MDB_SATID_AT_SAT) == IBUFRID .AND. &
+      & ROBHDR(JOBS,MDBSSIA         ) == ISENSOR       ) THEN 
 
-      ibody = MLNKH2B(jobs+1) - 1
-      ROBODY(ibody,MDB_VARBC_IX_AT_BODY) = kix(jg)
+      IBODY = MLNKH2B(JOBS+1) - 1
+      ROBODY(IBODY,MDB_VARBC_IX_AT_BODY) = KIX(JG)
 
     ENDIF
 
@@ -577,11 +566,11 @@ ENDDO
 
 CALL PUTDB('VARBC_TCWV',0,iret,info,0,zinfo,0)
 
-IF (LHOOK) CALL dr_hook('VARBC_TCWV:SET_VARBCIX',1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('VARBC_TCWV:SET_VARBCIX',1,ZHOOK_HANDLE)
 
 #include "openmp_obs_undef.h"
 
-END SUBROUTINE set_varbcix
+END SUBROUTINE SET_VARBCIX
 !-----------------------------------------------------------------------------
 
 END MODULE VARBC_TCWV

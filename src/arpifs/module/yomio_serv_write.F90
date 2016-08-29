@@ -1,3 +1,0 @@
-MODULE YOMIO_SERV_WRITE 
-! Obsolete; to be removed
-END MODULE YOMIO_SERV_WRITE 

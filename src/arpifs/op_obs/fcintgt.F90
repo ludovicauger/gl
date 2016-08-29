@@ -1,4 +1,4 @@
-FUNCTION fcintgtrap(PABSX,PORDY,KNUM)
+FUNCTION FCINTGTRAP(PABSX,PORDY,KNUM)
 
 !    PURPOSE
 !    -------
@@ -47,21 +47,21 @@ REAL(KIND=JPRB), INTENT(IN)          :: PABSX(KNUM), PORDY(KNUM)
 ! ----------------------------------------------------------------------------
 
 INTEGER(KIND=JPIM)        :: JJ ! Loop index
-REAL(KIND=JPRB)           :: fcintgtrap
+REAL(KIND=JPRB)           :: FCINTGTRAP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! ----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('FCINTGTRAP',0,ZHOOK_HANDLE)
 ! ----------------------------------------------------------------------------
 
-fcintgtrap = 0.0_JPRB
+FCINTGTRAP = 0.0_JPRB
 DO JJ = 1 , KNUM-1
-   fcintgtrap = fcintgtrap + (PABSX(JJ+1)-PABSX(JJ))*(PORDY(JJ+1)+PORDY(JJ))
+   FCINTGTRAP = FCINTGTRAP + (PABSX(JJ+1)-PABSX(JJ))*(PORDY(JJ+1)+PORDY(JJ))
 ENDDO
 
-fcintgtrap = 0.5_JPRB * fcintgtrap
+FCINTGTRAP = 0.5_JPRB * FCINTGTRAP
 
 ! ----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('FCINTGTRAP',1,ZHOOK_HANDLE)
-END FUNCTION  fcintgtrap
+END FUNCTION  FCINTGTRAP
 

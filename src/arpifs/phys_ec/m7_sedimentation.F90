@@ -1,10 +1,10 @@
-SUBROUTINE m7_sedimentation &
+SUBROUTINE M7_SEDIMENTATION &
   &( KIDIA   , KFDIA , KLON, KLEV, & ! ECMWF indices
-  &  pxtm1   , pxtte ,             & !   "   tracers
-  &  ptp1    ,                     & !   "   temperature
-  &  pqp1    ,                     & !   "   humidity
-  &  papp1   , paphp1,             & !   "   pressure (full/half levels)
-  &  prhoa   , pdensaer, prwet,    & !
+  &  PXTM1   , PXTTE ,             & !   "   tracers
+  &  PTP1    ,                     & !   "   temperature
+  &  PQP1    ,                     & !   "   humidity
+  &  PAPP1   , PAPHP1,             & !   "   pressure (full/half levels)
+  &  PRHOA   , PDENSAER, PRWET,    & !
   &  PTSPHY  , PAERODDF            &
   &)
                             
@@ -53,8 +53,8 @@ SUBROUTINE m7_sedimentation &
 
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM  , JPRB
-USE YOMHOOK   ,ONLY : LHOOK , DR_HOOK
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 
 !  USE mo_kind,         ONLY: dp
 !  USE mo_time_control, ONLY: time_step_len,        delta_time
@@ -65,29 +65,28 @@ USE YOMHOOK   ,ONLY : LHOOK , DR_HOOK
 !  USE mo_aero_mem,     ONLY: sed, vsediment, rwet, densaer
 
 !USE YOMCST    ,ONLY : RD, RG, RTT 
-USE YOMCST    ,ONLY : RG, RTT 
+USE YOMCST   , ONLY : RG, RTT 
 !USE YOETHF    ,ONLY : RVTMP2
-USE YO_AERO_M7,ONLY : ntrac, nmod, nmode, &
-  &                   sigma, sigmaln,     &
-  &                   cmedr2mmedr, cphas, &
-  &                   lsedi
-
-USE YOM_YGFL  ,ONLY : NACTAERO 
+USE YO_AERO_M7,ONLY : NTRAC, NMOD, NMODE, &
+  &                   SIGMA, SIGMALN,     &
+  &                   CMEDR2MMEDR, CPHAS, &
+  &                   LSEDI
+USE YOM_YGFL , ONLY : YGFL
  
   IMPLICIT NONE
 
 !--- Arguments:
   
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA, KFDIA, KLON, KLEV
-REAL(KIND=JPRB),INTENT(IN) :: ptp1(klon ,klev)        , pqp1(klon ,klev)      ,&
-  &                           papp1(klon ,klev)       , paphp1(klon ,klev+1)  ,&
-  &                           pdensaer(klon,klev,nmod), prhoa(klon ,klev)     ,&
-  &                           prwet(klon,klev,nmod)
+REAL(KIND=JPRB),INTENT(IN) :: PTP1(KLON ,KLEV)        , PQP1(KLON ,KLEV)      ,&
+  &                           PAPP1(KLON ,KLEV)       , PAPHP1(KLON ,KLEV+1)  ,&
+  &                           PDENSAER(KLON,KLEV,NMOD), PRHOA(KLON ,KLEV)     ,&
+  &                           PRWET(KLON,KLEV,NMOD)
 REAL(KIND=JPRB),INTENT(IN) :: PTSPHY
 
-REAL(KIND=JPRB),INTENT(IN) :: pxtm1(klon ,klev,ntrac)
+REAL(KIND=JPRB),INTENT(IN) :: PXTM1(KLON ,KLEV,NTRAC)
   
-REAL(KIND=JPRB),INTENT(INOUT) :: pxtte(klon ,klev,ntrac), PAERODDF(klon,NACTAERO,8)
+REAL(KIND=JPRB),INTENT(INOUT) :: PXTTE(KLON ,KLEV,NTRAC), PAERODDF(KLON,YGFL%NACTAERO,8)
 
 !--- Diagnostic stream:
 
@@ -98,89 +97,90 @@ REAL(KIND=JPRB),INTENT(INOUT) :: pxtte(klon ,klev,ntrac), PAERODDF(klon,NACTAERO
 
 !--- Local variables:
 
-INTEGER(KIND=JPIM) :: jk, jt, imod
-REAL(KIND=JPRB) :: zslinnfac
+INTEGER(KIND=JPIM) :: JK, JT, IMOD
+REAL(KIND=JPRB) :: ZSLINNFAC
 
-REAL(KIND=JPRB) :: zmd(klon ,klev),      zvt(klon ,klev),     &
-  &                ztp1(klon ,klev),     ztempc(klon ,klev),  &
-  &                zvis(klon ,klev),     zlair(klon ,klev),   &
-  &                zdensair(klon ,klev), zqp1(klon ,klev),    &
-  &                zdpg(klon ,klev),     zdz(klon ,klev),     &
-  &                zsedtend(klon ,klev), zsedflux(klon ,klev)
+REAL(KIND=JPRB) :: ZMD(KLON ,KLEV),      ZVT(KLON ,KLEV),     &
+  &                ZTP1(KLON ,KLEV),     ZTEMPC(KLON ,KLEV),  &
+  &                ZVIS(KLON ,KLEV),     ZLAIR(KLON ,KLEV),   &
+  &                ZDENSAIR(KLON ,KLEV), ZQP1(KLON ,KLEV),    &
+  &                ZDPG(KLON ,KLEV),     ZDZ(KLON ,KLEV),     &
+  &                ZSEDTEND(KLON ,KLEV), ZSEDFLUX(KLON ,KLEV)
              
 
-REAL(KIND=JPRB) :: zxtp1(klon ,klev,ntrac)
+REAL(KIND=JPRB) :: ZXTP1(KLON ,KLEV,NTRAC)
 
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('M7_SEDIMENTATION',0,ZHOOK_HANDLE)
+ASSOCIATE(NACTAERO=>YGFL%NACTAERO)
 
   !--- 0) Initialisations:
 
   !--- Calculate tracer mixing ratios at t=t+1:
 
-  zxtp1(kidia:kfdia,:,:)=pxtm1(kidia:kfdia,:,:)+pxtte(kidia:kfdia,:,:)*PTSPHY
+  ZXTP1(KIDIA:KFDIA,:,:)=PXTM1(KIDIA:KFDIA,:,:)+PXTTE(KIDIA:KFDIA,:,:)*PTSPHY
 
 
   !--- 1) Calculate meteorological/thermodynamical parameters:
   
   !--- Temperature in °C at t=t+1:
 
-  ztp1(kidia:kfdia,:)= ptp1(kidia:kfdia,:)
-  ztempc(kidia:kfdia,:) = ztp1(kidia:kfdia,:) - RTT
+  ZTP1(KIDIA:KFDIA,:)= PTP1(KIDIA:KFDIA,:)
+  ZTEMPC(KIDIA:KFDIA,:) = ZTP1(KIDIA:KFDIA,:) - RTT
 
   !---  Dynamic viscosity of air after Prup.Klett: zvis [Pa s]
 
-  WHERE(ztempc(kidia:kfdia,:) >= 0._JPRB)
-     zvis(kidia:kfdia,:)=(1.718_JPRB + 0.0049_JPRB*ztempc(kidia:kfdia,:))*1.E-5_JPRB
+  WHERE(ZTEMPC(KIDIA:KFDIA,:) >= 0._JPRB)
+     ZVIS(KIDIA:KFDIA,:)=(1.718_JPRB + 0.0049_JPRB*ZTEMPC(KIDIA:KFDIA,:))*1.E-5_JPRB
   ELSEWHERE
-     zvis(kidia:kfdia,:)=(1.718_JPRB + 0.0049_JPRB*ztempc(kidia:kfdia,:) - 1.2E-05_JPRB*(ztempc(kidia:kfdia,:)**2))*1.E-5_JPRB
+     ZVIS(KIDIA:KFDIA,:)=(1.718_JPRB + 0.0049_JPRB*ZTEMPC(KIDIA:KFDIA,:) - 1.2E-05_JPRB*(ZTEMPC(KIDIA:KFDIA,:)**2))*1.E-5_JPRB
   ENDWHERE
 
   !--- Mean free path of air after Prupp. Klett: zlair [10^-6 m]
 
-  zlair(kidia:kfdia,:) = 0.066_JPRB *(1.01325E+5_JPRB/papp1(kidia:kfdia,:))*(ztp1(kidia:kfdia,:)/293.15_JPRB)*1.E-06_JPRB
+  ZLAIR(KIDIA:KFDIA,:) = 0.066_JPRB *(1.01325E+5_JPRB/PAPP1(KIDIA:KFDIA,:))*(ZTP1(KIDIA:KFDIA,:)/293.15_JPRB)*1.E-06_JPRB
 
   !--- Density of air:
 
-  zqp1(kidia:kfdia,:)=pqp1(kidia:kfdia,:)
+  ZQP1(KIDIA:KFDIA,:)=PQP1(KIDIA:KFDIA,:)
 
-  zdensair(kidia:kfdia,:)=prhoa(kidia:kfdia,:)
+  ZDENSAIR(KIDIA:KFDIA,:)=PRHOA(KIDIA:KFDIA,:)
 
   !--- Air mass auxiliary variable:
 
   !    Uppermost level:
 
-  zdpg(kidia:kfdia,1)=2._JPRB*(paphp1(kidia:kfdia,2)-papp1(kidia:kfdia,1))/RG
+  ZDPG(KIDIA:KFDIA,1)=2._JPRB*(PAPHP1(KIDIA:KFDIA,2)-PAPP1(KIDIA:KFDIA,1))/RG
 
   !    Other levels:
 
-  DO jk=2, klev
+  DO JK=2, KLEV
      
-     zdpg(kidia:kfdia,jk)=(paphp1(kidia:kfdia,jk+1)-paphp1(kidia:kfdia,jk))/RG
+     ZDPG(KIDIA:KFDIA,JK)=(PAPHP1(KIDIA:KFDIA,JK+1)-PAPHP1(KIDIA:KFDIA,JK))/RG
 
   ENDDO
 
   !--- Layer thickness:
 
-  zdz(kidia:kfdia,:)=zdpg(kidia:kfdia,:)/zdensair(kidia:kfdia,:)
+  ZDZ(KIDIA:KFDIA,:)=ZDPG(KIDIA:KFDIA,:)/ZDENSAIR(KIDIA:KFDIA,:)
 
 
   !--- 2) Calculate sedimentation:
 
-  DO jt = 1, ntrac
+  DO JT = 1, NTRAC
 
-     zsedflux(kidia:kfdia,1:klev)=0._JPRB
+     ZSEDFLUX(KIDIA:KFDIA,1:KLEV)=0._JPRB
 
 
      !--- Lookup mode of the tracer:
         
 !     imod=trlist%ti(jt)%mode
-     imod = nmode(jt)
+     IMOD = NMODE(JT)
 
 !     IF (trlist%ti(jt)%nsedi/=0) THEN 
-     IF (lsedi(jt)) THEN
+     IF (LSEDI(JT)) THEN
 
 !        rwet_p      => rwet(imod)%ptr
 !        densaer_p   => densaer(imod)%ptr
@@ -195,36 +195,36 @@ IF (LHOOK) CALL DR_HOOK('M7_SEDIMENTATION',0,ZHOOK_HANDLE)
         !       aerosol mass   mixing ratio: use mass   median radius
 
 !        IF (trlist%ti(jt)%nphase==AEROSOLNUMBER) THEN 
-        IF (cphas(jt) == 'ANU') THEN
+        IF (CPHAS(JT) == 'ANU') THEN
 
-           zmd(kidia:kfdia,:)=MIN( prwet(kidia:kfdia,:,imod)*2._JPRB ,  50.E-6_JPRB)
+           ZMD(KIDIA:KFDIA,:)=MIN( PRWET(KIDIA:KFDIA,:,IMOD)*2._JPRB ,  50.E-6_JPRB)
 
 !        ELSE IF (trlist%ti(jt)%nphase==AEROSOLMASS) THEN
-        ELSEIF (cphas(jt) == 'AMS') THEN
+        ELSEIF (CPHAS(JT) == 'AMS') THEN
 
-           zmd(kidia:kfdia,:)=MIN( prwet(kidia:kfdia,:,imod)*cmedr2mmedr(imod)*2._JPRB , 50.E-6_JPRB)
+           ZMD(KIDIA:KFDIA,:)=MIN( PRWET(KIDIA:KFDIA,:,IMOD)*CMEDR2MMEDR(IMOD)*2._JPRB , 50.E-6_JPRB)
 
         ENDIF
 
         !--- Slinn correction for sedimentation velocity of a 
         !    size distribution with a given sigma:
 
-        zslinnfac=sigma(imod)**(2._JPRB*sigmaln(imod))
+        ZSLINNFAC=SIGMA(IMOD)**(2._JPRB*SIGMALN(IMOD))
 
 
-        WHERE (zmd(kidia:kfdia,:) > 0._JPRB) 
+        WHERE (ZMD(KIDIA:KFDIA,:) > 0._JPRB) 
 
            !--- Stokes-velocity (S&P, Equation 8.42):
 
-           zvt(kidia:kfdia,:)=2._JPRB/9._JPRB*(pdensaer(kidia:kfdia,:,imod)-zdensair(kidia:kfdia,:)) * &
-             &                RG/zvis(kidia:kfdia,:)*(zmd(kidia:kfdia,:)/2._JPRB)**2._JPRB
+           ZVT(KIDIA:KFDIA,:)=2._JPRB/9._JPRB*(PDENSAER(KIDIA:KFDIA,:,IMOD)-ZDENSAIR(KIDIA:KFDIA,:)) * &
+             &                RG/ZVIS(KIDIA:KFDIA,:)*(ZMD(KIDIA:KFDIA,:)/2._JPRB)**2._JPRB
 
            !--- With cunnigham slip- flow correction (S&P, Equation 8.34):
 
-           zvt(kidia:kfdia,:) = zvt(kidia:kfdia,:) * zslinnfac       *                        &
-             &                  (1._JPRB+ 1.257_JPRB*zlair(kidia:kfdia,:)/zmd(kidia:kfdia,:)*2._JPRB +  &
-             &                  0.4_JPRB*zlair(kidia:kfdia,:)/zmd(kidia:kfdia,:)*2._JPRB *        &
-             &                  EXP(-1.1_JPRB/(zlair(kidia:kfdia,:)/zmd(kidia:kfdia,:)*2._JPRB)) )
+           ZVT(KIDIA:KFDIA,:) = ZVT(KIDIA:KFDIA,:) * ZSLINNFAC       *                        &
+             &                  (1._JPRB+ 1.257_JPRB*ZLAIR(KIDIA:KFDIA,:)/ZMD(KIDIA:KFDIA,:)*2._JPRB +  &
+             &                  0.4_JPRB*ZLAIR(KIDIA:KFDIA,:)/ZMD(KIDIA:KFDIA,:)*2._JPRB *        &
+             &                  EXP(-1.1_JPRB/(ZLAIR(KIDIA:KFDIA,:)/ZMD(KIDIA:KFDIA,:)*2._JPRB)) )
 
            !--- Calculate sedimentation in terms of mixing ratio tendencies:
 
@@ -236,26 +236,26 @@ IF (LHOOK) CALL DR_HOOK('M7_SEDIMENTATION',0,ZHOOK_HANDLE)
 
            !--- Limit zvt to the grid velocity dz(grid)/dt (no multilayer crossing):
 
-           zvt(kidia:kfdia,:)=MIN( zvt(kidia:kfdia,:) , zdz(kidia:kfdia,:)/PTSPHY )
+           ZVT(KIDIA:KFDIA,:)=MIN( ZVT(KIDIA:KFDIA,:) , ZDZ(KIDIA:KFDIA,:)/PTSPHY )
 
            !--- Loss in terms of mixing ratio tendency:
            
-           zsedtend(kidia:kfdia,:)=MAX(0._JPRB,MIN(zxtp1(kidia:kfdia,:,jt)/PTSPHY, zxtp1(kidia:kfdia,:,jt) * &
-             &                                   zvt(kidia:kfdia,:)/zdz(kidia:kfdia,:) ))
+           ZSEDTEND(KIDIA:KFDIA,:)=MAX(0._JPRB,MIN(ZXTP1(KIDIA:KFDIA,:,JT)/PTSPHY, ZXTP1(KIDIA:KFDIA,:,JT) * &
+             &                                   ZVT(KIDIA:KFDIA,:)/ZDZ(KIDIA:KFDIA,:) ))
 
            !--- Apply loss throughout the column of mixing ratio tendencies:
 
-           pxtte(kidia:kfdia,:,jt)= pxtte(kidia:kfdia,:,jt)-zsedtend(kidia:kfdia,:)
+           PXTTE(KIDIA:KFDIA,:,JT)= PXTTE(KIDIA:KFDIA,:,JT)-ZSEDTEND(KIDIA:KFDIA,:)
 
            !--- Transfer loss from mixing ratio tendency [kg/kg] 
            !    to sedimentation flux [kg m-2 s-1]:
 
-           zsedflux(kidia:kfdia,:) = zsedtend(kidia:kfdia,:) *zdpg(kidia:kfdia,:)
+           ZSEDFLUX(KIDIA:KFDIA,:) = ZSEDTEND(KIDIA:KFDIA,:) *ZDPG(KIDIA:KFDIA,:)
 
         ELSEWHERE
 
-           zsedflux(kidia:kfdia,:) = 0._JPRB 
-           zvt(kidia:kfdia,:) =0._JPRB
+           ZSEDFLUX(KIDIA:KFDIA,:) = 0._JPRB 
+           ZVT(KIDIA:KFDIA,:) =0._JPRB
 
         ENDWHERE
 
@@ -263,8 +263,8 @@ IF (LHOOK) CALL DR_HOOK('M7_SEDIMENTATION',0,ZHOOK_HANDLE)
         !--- Re-convert sedimentation flux and add it to the mixing ratio tendency
         !    of the box below (conversion with zdpg of the box below): 
         
-        pxtte(kidia:kfdia,2:klev,jt) = pxtte(kidia:kfdia,2:klev,jt) &
-          & + (zsedflux(kidia:kfdia,1:(klev-1))/zdpg(kidia:kfdia,2:klev))
+        PXTTE(KIDIA:KFDIA,2:KLEV,JT) = PXTTE(KIDIA:KFDIA,2:KLEV,JT) &
+          & + (ZSEDFLUX(KIDIA:KFDIA,1:(KLEV-1))/ZDPG(KIDIA:KFDIA,2:KLEV))
 
         !--- Store sedimentation in [kg/m2] for diagnostics:
         !    Note: diagnostics has to be integrated over
@@ -278,10 +278,11 @@ IF (LHOOK) CALL DR_HOOK('M7_SEDIMENTATION',0,ZHOOK_HANDLE)
 
      ENDIF ! nsedi /=0
 
-     PAERODDF(KIDIA:KFDIA,JT,3) = zsedflux(kidia:kfdia,klev)
+     PAERODDF(KIDIA:KFDIA,JT,3) = ZSEDFLUX(KIDIA:KFDIA,KLEV)
 
   ENDDO !jt=1, ntrac
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('M7_SEDIMENTATION',1,ZHOOK_HANDLE)
-END SUBROUTINE m7_sedimentation
+END SUBROUTINE M7_SEDIMENTATION

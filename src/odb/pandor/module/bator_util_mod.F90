@@ -11,8 +11,6 @@ MODULE BATOR_UTIL_MOD
 ! FSIGDZ
 ! DDFF
 ! UVCOM
-! batpor_verifdate
-! bator_formdate
 ! bator_lamflag
 ! BATOR_FILTER_RADAR
 ! BATOR_RADAR_WIND_CLEANER
@@ -21,22 +19,22 @@ MODULE BATOR_UTIL_MOD
 ! History :
 !           08/07/2009 F. Guillaume : ajout de : print_satsel, print_satsid, print_satsens,
 !                                     print_satsurf, SelSclAndFov et SelChannels.
-!           16/09/2009 F. Guillaume : déplacement des routines precedentes dans bator_decodbufr_mod
+!           16/09/2009 F. Guillaume : dÃ©placement des routines precedentes dans bator_decodbufr_mod
 !           07/10/2009 F. Guillaume : supression de la routine bator_ctrltab
 !           18/06/2010 F. Guillaume : call to ABOR1() instead using STOP
 !           26/09/2012 C. Payan     : map_mfids added (mf map_reportype obverse)
 !**************************************************************************************************
 
-USE PARKIND1, ONLY     : JPIM, JPRB, JPIB
-USE YOMHOOK, ONLY      : LHOOK, DR_HOOK
-USE BATOR_MODULE, ONLY :  &
-                       & batout, nmxsur, radians, idatdeb, idatfin, inbobs, zent, ncizon, nciotp, &
-                       & ncilat, ncilon, ncilet, nabso, rabso, ncinlv, ncitla, ncitlo, abor1
+USE PARKIND1, ONLY           : JPIM, JPRB, JPIB
+USE YOMHOOK, ONLY            : LHOOK, DR_HOOK
+USE BATOR_MODULE, ONLY       :  &
+                             & batout, nmxsur, radians, idatdeb, idatfin, inbobs, zent, ncizon, nciotp, &
+                             & ncilat, ncilon, ncilet, nabso, rabso, ncinlv, ncitla, ncitlo, abor1
+USE BATOR_DATETIME_MOD, ONLY : NewDate,ReturnDateArray,TDate,DiffDate
 USE YOMDB
 USE EGGANGLES, ONLY    : ANGLE_DOMAIN
 USE EGGPACK, ONLY      : LOLA, PARAM_PROJ, XY, LATLON_TO_XY, REF_DATAS, &
                        & XY_STD_TO_NEW_ORIGIN, INFO_PP_PRINT
-USE BATOR_DATETIME_MOD, ONLY : New_DateFromArray,Return_DateArray
 
 IMPLICIT NONE
 
@@ -90,50 +88,6 @@ SUBROUTINE UVCOM(zdd,zff,zuu,zvv)
 
   IF (LHOOK) CALL DR_HOOK('UVCOM',1,ZHOOK_HANDLE)
 END SUBROUTINE UVCOM
-
-!=====================================================================
-
-FUNCTION VerifDate(kdate)
-
-  LOGICAL                        :: VerifDate
-  INTEGER(KIND=JPIM), INTENT(IN) :: kdate(6)
-  INTEGER(KIND=JPIB) :: idate
-  INTEGER(KIND=JPIM) :: JulianDate(6)
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('VERIFDATE',0,ZHOOK_HANDLE)
-
-  VerifDate = .TRUE.
-
-! tests validite
-  JulianDate(:) = Return_DateArray(New_DateFromArray(kdate(:)))
-  IF (JulianDate(1) == 9999) THEN
-    VerifDate = .FALSE.
-  ELSE
-    idate = kdate(1)*100000000+kdate(2)*1000000+kdate(3)*10000+kdate(4)*100 + kdate(5)
-    IF ((idate < IDATDEB).OR.(idate > IDATFIN) .OR. ((idate == IDATFIN).AND.(kdate(6) > 0))) VerifDate = .FALSE.
-  ENDIF
-
-  IF (LHOOK) CALL DR_HOOK('VERIFDATE',1,ZHOOK_HANDLE)
-END FUNCTION VerifDate
-
-!=====================================================================
-
-SUBROUTINE bator_formdate(kdate,Kheure,ktdate)
- 
-  INTEGER(KIND=JPIM), INTENT(IN) :: kdate, kheure
-  INTEGER(KIND=JPIM), INTENT(OUT) :: ktdate(6)
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  IF (LHOOK) CALL DR_HOOK('BATOR_FORMDATE',0,ZHOOK_HANDLE)
-
-  ktdate(1) = INT(kdate/10000)         ! annee
-  ktdate(2) = MOD(INT(kdate/100),100)  ! mois
-  ktdate(3) = MOD(kdate,100)           ! jour
-  ktdate(4) = kheure/10000             ! heure
-  ktdate(5) = MOD(INT(kheure/100),100) ! minutes 
-  ktdate(6) = MOD(kheure,100)          ! secondes
-
-  IF (LHOOK) CALL DR_HOOK('BATOR_FORMDATE',1,ZHOOK_HANDLE)
-END SUBROUTINE bator_formdate
 
 !=====================================================================
 
@@ -206,6 +160,7 @@ SUBROUTINE bator_lamflag
 !     JD. Gril 24-Nov-2004   Modifs for Mercator Rotated Tilted
 !     C. Fischer 2005-04-29  Add new obstypes to cope with Arome
 !     D. Puech               bator adaptation
+!     F. Taillefer  12-2015  Force redzone to 0 in canari
 !**************************************************************************************************
 
 !  Declaration of variables
@@ -307,6 +262,8 @@ SUBROUTINE bator_lamflag
  
   ZEXTX = 1000.0_JPRB*Z_CANZONE/EFDELX
   ZEXTY = 1000.0_JPRB*Z_CANZONE/EFDELY 
+
+  IF (.NOT.LVAR) REDZONE = 0.0_JPRB
  
 ! Either actual values were read from namelist, or we reset defaults to redzone
 !--------------------------------------------
@@ -439,8 +396,8 @@ SUBROUTINE bator_lamflag
       YL_OBS0_COORD%LAT = ZENT(JOBS,NCILAT) * ZD2R
       YL_OBS0_COORD%LON = ZENT(JOBS,NCILON) * ZD2R
       YL_OBS_COORD      = ANGLE_DOMAIN(YL_OBS0_COORD,ZTPI,"-+","R")
-!     write(BATOUT,*)  'OBSOLAT:',ZENT(JOBS,NCILAT)*ZD2R,'->',YL_OBS_COORD%LAT
-!     write(BATOUT,*)  'OBSOLON:',ZENT(JOBS,NCILON)*ZD2R,'->',YL_OBS_COORD%LON
+     !write(BATOUT,*)  'OBSOLAT:',ZENT(JOBS,NCILAT)*ZD2R,'->',YL_OBS_COORD%LAT
+     !write(BATOUT,*)  'OBSOLON:',ZENT(JOBS,NCILON)*ZD2R,'->',YL_OBS_COORD%LON
       IF (IOTP >= 1 .AND. IOTP <= JPOBST) THEN
         LLOBSOK         = LLOBSCHK(IOTP)
         IOBSTOTAL(IOTP) = IOBSTOTAL(IOTP) + 1    
@@ -567,7 +524,7 @@ SUBROUTINE BATOR_FILTER_RADAR(cvar,ztent,ztwag,kbw,klw,i_elev,nb_elev,NLIN,NCOL)
   REAL(KIND=JPRB), INTENT(INOUT) :: ztwag(kbw,klw)
   CHARACTER(len=4), INTENT(IN)   :: cvar
 
-  REAL(KIND=JPRB), PARAMETER     :: ZVRMAX     = 60.    ! abs(60 m/s) is the maximum speed for French radars
+  REAL(KIND=JPRB), PARAMETER     :: ZVRMAX     = 60.
   INTEGER(KIND=JPIM), PARAMETER  :: DX         = 2
   INTEGER(KIND=JPIM), PARAMETER  :: DY         = 2
   INTEGER(KIND=JPIM), PARAMETER  :: COEFMEDIAN = 50
@@ -584,10 +541,7 @@ SUBROUTINE BATOR_FILTER_RADAR(cvar,ztent,ztwag,kbw,klw,i_elev,nb_elev,NLIN,NCOL)
 ! nombre d elements du sous-tableau:
   NELT = (2*DX+1)*(2*DY+1)
 
-  IF (ALLOCATED(NBWAG)) DEALLOCATE(NBWAG)
-  IF (ALLOCATED(PTAB_FILTRE)) DEALLOCATE(PTAB_FILTRE)
-
-  ALLOCATE(PTAB_FILTRE(NLIN,NCOL),NBWAG(NLIN,NCOL),STAT=iretalloc)
+  ALLOCATE(PTAB_FILTRE(NCOL,NLIN),NBWAG(NCOL,NLIN),STAT=iretalloc)
   IF (iretalloc /= 0) CALL Abor1('** ERROR : BATOR_FILTER_RADAR() cannot allocate memory for PTAB_FILTRE(:,:),NBWAG(:,:)')
   NBWAG(:,:) = 0
 
@@ -600,51 +554,48 @@ SUBROUTINE BATOR_FILTER_RADAR(cvar,ztent,ztwag,kbw,klw,i_elev,nb_elev,NLIN,NCOL)
     iret = 1
   END SELECT
 
-  DO JJ=1,NCOL
-    DO II=1,NLIN
-      iobs = II + (JJ-1)*NLIN
+  DO JJ=1,NLIN
+    DO II=1,NCOL
+      iobs = II + (JJ-1)*NCOL
       iw = 3 * ((i_elev-1) + nb_elev * (iobs-1)) + 1
       IF (ztwag(iw+ioff,4) /= RABSO) NBWAG(II,JJ) = 1
       PTAB_FILTRE(II,JJ) = ztwag(iw+ioff,4)
     ENDDO
   ENDDO
-  
-  WRITE(BATOUT,*)'NBWAG_filter0: ',COUNT(NBWAG==0)
-  WRITE(BATOUT,*)'NBWAG_filter1: ',COUNT(NBWAG==1)
- 
-  DO JJ=1,NCOL
+
+  DO JJ=1,NLIN
     JMIN = JJ-DY
     JMAX = JJ+DY
     IF (JMIN < 1) JMIN = 1
-    IF (JMAX > NCOL) JMAX = NCOL
-    DO II=1,NLIN
+    IF (JMAX > NLIN) JMAX = NLIN
+    DO II=1,NCOL
       IMIN = II-DX
       IMAX = II+DX
       IF (IMIN < 1) IMIN = 1
-      IF (IMAX > NLIN) IMAX = NLIN
+      IF (IMAX > NCOL) IMAX = NCOL
 
       ICOUNT = 0
-      DO KJ=JMIN,JMAX
-         DO KI=IMIN,IMAX
-          iobs = KI + (KJ-1)*NLIN
+      DO KI=IMIN,IMAX
+        DO KJ=JMIN,JMAX
+          iobs = KI + (KJ-1)*NCOL
           iw = 3 * ((i_elev-1) + nb_elev * (iobs-1)) + 1
           IF (ABS(ztwag(iw+ioff,4)) < ZVRMAX) ICOUNT = ICOUNT+1
         ENDDO
       ENDDO
       IF (FLOAT(ICOUNT)*100. > (NELT*COEFMEDIAN)) THEN
-         ALLOCATE(PTAB_LOC(ICOUNT),PSORT_TAB_LOC(ICOUNT),STAT=iretalloc)
-         IF (iretalloc /= 0) CALL Abor1('** ERROR : BATOR_FILTER_RADAR() cannot allocate memory for PTAB_LOC(:), PSORT_TAB_LOC(:)')
-         KK = 0
-         DO KJ=JMIN,JMAX
-            DO KI=IMIN,IMAX
-               iobs = KI + (KJ-1)*NLIN
-               iw = 3 * ((i_elev-1) + nb_elev * (iobs-1)) + 1
-               IF (ABS(ztwag(iw+ioff,4)) < ZVRMAX) THEN
-                  KK = KK+1
-                  PTAB_LOC(KK) = ztwag(iw+ioff,4)
-               ENDIF
-            ENDDO
-         ENDDO
+        ALLOCATE(PTAB_LOC(ICOUNT),PSORT_TAB_LOC(ICOUNT),STAT=iretalloc)
+        IF (iretalloc /= 0) CALL Abor1('** ERROR : BATOR_FILTER_RADAR() cannot allocate memory for PTAB_LOC(:), PSORT_TAB_LOC(:)')
+        KK = 0
+        DO KI=IMIN,IMAX
+          DO KJ=JMIN,JMAX
+          iobs = KI + (KJ-1)*NCOL
+            iw = 3 * ((i_elev-1) + nb_elev * (iobs-1)) + 1
+            IF (ABS(ztwag(iw+ioff,4)) < ZVRMAX) THEN
+              KK = KK+1
+              PTAB_LOC(KK) = ztwag(iw+ioff,4)
+            ENDIF
+          ENDDO
+        ENDDO
 
         !* Classement des valeurs du tableau
         PSORT_TAB_LOC = PTAB_LOC
@@ -669,9 +620,9 @@ SUBROUTINE BATOR_FILTER_RADAR(cvar,ztent,ztwag,kbw,klw,i_elev,nb_elev,NLIN,NCOL)
     ENDDO
   ENDDO
 
-  DO JJ=1,NCOL
-    DO II=1,NLIN
-      iobs = II + (JJ-1)*NLIN
+  DO JJ=1,NLIN
+    DO II=1,NCOL
+      iobs = II + (JJ-1)*NCOL
       iw = 3 * ((i_elev-1) + nb_elev * (iobs-1)) + 1
       IF (PTAB_FILTRE(II,JJ) == RABSO) THEN
         IF (NBWAG(II,JJ) == 1) ztent(iobs,NCINLV) = ztent(iobs,NCINLV) - 1
@@ -715,25 +666,24 @@ SUBROUTINE BATOR_RADAR_WIND_CLEANER(cvar,ztent,ztwag,kbw,klw,i_elev,nb_elev,NLIN
 ! Declarations
 !--------------
   TYPE error
-    REAL(KIND=JPRB)              :: ERR
-    INTEGER(KIND=JPIM)           :: IX, JY
+    REAL(KIND=JPRB)    :: ERR
+    INTEGER(KIND=JPIM) :: IX, JY
   END TYPE error
 
-  TYPE(error), ALLOCATABLE       :: LINE(:)
-  TYPE(error)                    :: TEMP
+  TYPE(error), ALLOCATABLE    :: LINE(:)
+  TYPE(error)                 :: TEMP
 
   INTEGER(KIND=JPIM), INTENT(IN) :: klw,i_elev,nb_elev
   INTEGER(KIND=JPIB), INTENT(IN) :: kbw
   INTEGER(KIND=JPIM), INTENT(IN) :: NLIN,NCOL
   REAL(KIND=JPRB), INTENT(INOUT) :: ztent(NLIN*NCOL,NCILET)
   REAL(KIND=JPRB), INTENT(INOUT) :: ztwag(kbw,klw)
-  INTEGER(KIND=JPIM)             :: DX, DY
+  INTEGER(KIND=JPIM)   :: DX, DY
   CHARACTER(len=4), INTENT(IN)   :: cvar
-  LOGICAL                        :: filter            ! .TRUE. analyse des elevations  --> MEAN_VAL=5
-                                                      ! .FALSE. elimination des pixels --> MEAN_VAL=10
-  LOGICAL                        :: EMPTY             ! .FALSE. = doppler radar ---> wind available
+  LOGICAL :: filter        ! .TRUE. analyse des elevations  --> MEAN_VAL=5
+                           ! .FALSE. elimination des pixels --> MEAN_VAL=10
+  LOGICAL   :: EMPTY       ! .FALSE. = doppler radar ---> wind available
 
-  REAL(KIND=JPRB), PARAMETER     :: ZVRMAX     = 60.  ! abs(60 m/s) is the maximum speed for French radars
   INTEGER(KIND=JPIM), PARAMETER :: COEFMEDIAN=5
   REAL(KIND=JPRB)   ,ALLOCATABLE  :: PTAB(:,:)
   REAL(KIND=JPRB) ::  MEAN_ERR , MEAN_VAL, THRESHOLD
@@ -758,142 +708,136 @@ SUBROUTINE BATOR_RADAR_WIND_CLEANER(cvar,ztent,ztwag,kbw,klw,i_elev,nb_elev,NLIN
   ALLOCATE (LINE((2*DX+1)*(2*DY+1)),PTAB(NCOL,NLIN),NBWAG(NCOL,NLIN),STAT=iretalloc)
   IF (iretalloc /= 0) CALL Abor1('** ERROR : BATOR_RADAR_WIND_CLEANER() cannot allocate memory for LINE(:),PTAB(:,:),NBWAG(:,:)')
   NBWAG(:,:) = 0
- 
+
   EMPTY = .FALSE.
 
   IF (cvar /= 'DOPW') CALL Abor1('BATOR_RADAR_WIND_CLEANER: BAD ARGUMENT !!')
 
-  DO JJ=1,NCOL
-     DO II=1,NLIN
-        iobs = II + (JJ-1)*NLIN
-        iw = 3 * ((i_elev-1) + nb_elev * (iobs-1)) + 1
-        IF(ztwag(iw+2,4) /= RABSO) NBWAG(II,JJ)=1
-        PTAB(II,JJ) = ztwag(iw+2,4)
-     ENDDO
+  DO JJ=1,NLIN
+    DO II=1,NCOL
+      iobs = II + (JJ-1)*NCOL
+      iw = 3 * ((i_elev-1) + nb_elev * (iobs-1)) + 1
+      IF(ztwag(iw+2,4) /= RABSO) NBWAG(II,JJ)=1
+      PTAB(II,JJ) = ztwag(iw+2,4)
+    ENDDO
   ENDDO
-  
-  WRITE(BATOUT,*)'NBWAG_cleaner0: ',COUNT(NBWAG==0)
-  WRITE(BATOUT,*)'NBWAG_cleaner1: ',COUNT(NBWAG==1)
-  
+
   IF (COUNT(NBWAG==1) == 0) THEN    ! no radar wind available
-     EMPTY = .TRUE.
-     WRITE(BATOUT,*)' NO RADAR WIND'
-     IF (ALLOCATED(LINE)) DEALLOCATE(LINE)
-     IF (ALLOCATED(PTAB)) DEALLOCATE(PTAB)
-     IF (ALLOCATED(NBWAG)) DEALLOCATE(NBWAG)
-     IF (LHOOK) CALL DR_HOOK('BATOR_RADAR_WIND_CLEANER',1,ZHOOK_HANDLE)
-     RETURN  
+    EMPTY = .TRUE.
+    WRITE(BATOUT,*)' NO RADAR WIND'
+    IF (ALLOCATED(LINE)) DEALLOCATE(LINE)
+    IF (ALLOCATED(PTAB)) DEALLOCATE(PTAB)
+    IF (ALLOCATED(NBWAG)) DEALLOCATE(NBWAG)
+    IF (LHOOK) CALL DR_HOOK('BATOR_RADAR_WIND_CLEANER',1,ZHOOK_HANDLE)
+    RETURN  
   ENDIF
 
 
-  ptab_obs_init= COUNT (ABS(PTAB) <= ZVRMAX)
+  ptab_obs_init= COUNT (ABS(PTAB) <= 60._JPRB)
   WRITE(BATOUT,*)'   Begin of Cleaner. N of obs :', ptab_obs_init
 
-  DO JJ=1,NCOL
-     DO II=1,NLIN
+  DO JJ=1,NLIN
+    DO II=1,NCOL
 
-        KK = 0
+    KK = 0
 
-        if_value_exists :    IF (ABS(PTAB(II,JJ)) < ZVRMAX) THEN
+! abs(60 m/s) is the maximum speed for French radars  
+!---------------------------------------------- 
 
-           DO KJ=-DY,DY
-              DO KI=-DX,DX
-                 IF (KI == 0 .AND. KJ == 0.) CYCLE
-                 
-                 IF (((II+KI) > 0 .AND. (II+KI) <= NLIN) .AND. &
-                      & ((JJ+KJ) > 0 .AND. (JJ+KJ) <= NCOL))  THEN
-                    IF (ABS(PTAB(II+KI,JJ+KJ)) < ZVRMAX) THEN
-                       KK=KK+1
-                       LINE(KK)%ERR = PTAB(II,JJ) - PTAB(II+KI,JJ+KJ)
-                       LINE(KK)%IX  = II+KI
-                       LINE(KK)%JY  = JJ+KJ
-                    ENDIF
-                 ENDIF
-              ENDDO
-           ENDDO
+ if_value_exists :    IF (ABS(PTAB(II,JJ)) < 60.) THEN
 
-           if_of_kk :  IF ( KK > 0 ) THEN
+        DO KI=-DX,DX
+          DO KJ=-DY,DY
+            IF (KI == 0 .AND. KJ == 0.) CYCLE
+
+            IF (((II+KI) > 0 .AND. (II+KI) <= NCOL) .AND. &
+               & ((JJ+KJ) > 0 .AND. (JJ+KJ) <= NLIN))  THEN
+              IF (ABS(PTAB(II+KI,JJ+KJ)) < 60.) THEN
+                KK=KK+1
+                LINE(KK)%ERR = PTAB(II,JJ) - PTAB(II+KI,JJ+KJ)
+                LINE(KK)%IX  = II+KI
+                LINE(KK)%JY  = JJ+KJ
+              ENDIF
+            ENDIF
+          ENDDO
+        ENDDO
+
+        if_of_kk :  IF ( KK > 0 ) THEN
 
  ! order the errors from the smallest to the biggest 
  ! -------------------------------------------------
-              DO KI= 1,KK-1
-                 DO KJ = KI+1, KK
-                    IF (LINE(KI)%ERR > LINE(KJ)%ERR) THEN
-                       TEMP = LINE(KI)
-                       LINE(KI)=LINE(KJ)
-                       LINE(KJ)= TEMP 
-                    ENDIF
-                 ENDDO
-              ENDDO
-       
+          DO KI= 1,KK-1
+            DO KJ = KI+1, KK
+              IF (LINE(KI)%ERR > LINE(KJ)%ERR) THEN
+                TEMP = LINE(KI)
+                LINE(KI)=LINE(KJ)
+                LINE(KJ)= TEMP 
+              ENDIF
+            ENDDO
+          ENDDO
+
  !   DO KI= 1,KK
  ! write(BATOUT, *)'ordered errors: ', LINE(KI), PTAB(LINE(KI)%IX,LINE(KI)%JY)
  !   ENDDO
 
-              MEAN_ERR  = 0.
-              MEAN_VAL = 0.
-              IF (MOD(KK, 2) == 0  .AND. KK >= (COEFMEDIAN - 1)) THEN
-                 
-                 MEAN_ERR =( LINE(KK/2)%ERR + LINE(KK/2 +1)%ERR )/2.
-                 MEAN_VAL= (PTAB(LINE(KK/2)%IX,LINE(KK/2)%JY) + &
-                      &  PTAB(LINE(KK/2 +1)%IX,LINE(KK/2 +1)%JY) )/2.
-                 
-              ELSEIF ( (MOD(KK, 2) /= 0) .AND. KK >= COEFMEDIAN ) THEN
-                 
-                 DO KI = NINT(FLOAT(KK)/2.) -1, NINT(FLOAT(KK)/2.) +1
-                    MEAN_ERR = MEAN_ERR + LINE(KI)%ERR
-                    MEAN_VAL= MEAN_VAL + PTAB(LINE(KI)%IX,LINE(KI)%JY)
-                 ENDDO
-                 
-                 MEAN_ERR = MEAN_ERR /3.
-                 MEAN_VAL= MEAN_VAL /3.
-              ELSE  ! not enough obs
-!        write(BATOUT, *)' '
-!        write(BATOUT, '(a,x,I3,a)')' Not enough observations for the analysis (',KK,'). Observation rejected'
-!        write(BATOUT, *)' '
-                 PTAB(II,JJ)  = RABSO  
-                 CYCLE
-              ENDIF
+          MEAN_ERR  = 0.
+          MEAN_VAL = 0.
+          IF (MOD(KK, 2) == 0  .AND. KK >= (COEFMEDIAN - 1)) THEN
 
-              IF (filter) THEN  
-                 THRESHOLD = 5.   ! elevation check 
-              ELSE               
-                 THRESHOLD = 10.  ! pixel check
-              ENDIF
-              IF (ABS(PTAB(II,JJ) - MEAN_VAL) > THRESHOLD)  THEN
-                 IF (filter) THEN
-                    PTAB(II,JJ)  = RABSO   ! remove the obs if elevation check
-                 ELSE
-                    PTAB(II,JJ)  = MEAN_VAL ! change the obs if pixel check
-                 ENDIF
-              ELSE
+            MEAN_ERR =( LINE(KK/2)%ERR + LINE(KK/2 +1)%ERR )/2.
+            MEAN_VAL= (PTAB(LINE(KK/2)%IX,LINE(KK/2)%JY) + &
+                    &  PTAB(LINE(KK/2 +1)%IX,LINE(KK/2 +1)%JY) )/2.
 
-                 DO KI= 1,KK
-                    IF (ABS(MEAN_ERR - LINE(KI)%ERR) > 10.) THEN    ! error > 10 m/s --->
-                       PTAB(LINE(KI)%IX,LINE(KI)%JY)=RABSO   ! valore eliminato
-                    ENDIF
-                 ENDDO
-              ENDIF
+          ELSEIF ( (MOD(KK, 2) /= 0) .AND. KK >= COEFMEDIAN ) THEN
 
-           ELSE    ! if_of_kk
+            DO KI = NINT(FLOAT(KK)/2.) -1, NINT(FLOAT(KK)/2.) +1
+              MEAN_ERR = MEAN_ERR + LINE(KI)%ERR
+              MEAN_VAL= MEAN_VAL + PTAB(LINE(KI)%IX,LINE(KI)%JY)
+            ENDDO
+
+            MEAN_ERR = MEAN_ERR /3.
+            MEAN_VAL= MEAN_VAL /3.
+          ELSE  ! not enough obs
+            PTAB(II,JJ)  = RABSO  
+            CYCLE
+          ENDIF
+
+
+          IF (filter) THEN  
+            THRESHOLD = 5.   ! elevation check 
+          ELSE               
+            THRESHOLD = 10.  ! pixel check
+          ENDIF
+          IF (ABS(PTAB(II,JJ) - MEAN_VAL) > THRESHOLD)  THEN
+            IF (filter) THEN
+              PTAB(II,JJ)  = RABSO   ! remove the obs if elevation check
+            ELSE
+              PTAB(II,JJ)  = MEAN_VAL ! change the obs if pixel check
+            ENDIF
+          ELSE
+
+            DO KI= 1,KK
+              IF (ABS(MEAN_ERR - LINE(KI)%ERR) > 10.) THEN    ! error > 10 m/s --->
+                PTAB(LINE(KI)%IX,LINE(KI)%JY)=RABSO   ! valore eliminato
+              ENDIF
+            ENDDO
+          ENDIF
+
+        ELSE    ! if_of_kk
        
  !  KK=0 ---> no other observations around! this is noise
 
-              PTAB(II,JJ)  = RABSO
+          PTAB(II,JJ)  = RABSO
       
-           ENDIF   if_of_kk
+        ENDIF   if_of_kk
    
-        ENDIF if_value_exists
-     ENDDO
+      ENDIF if_value_exists
+    ENDDO
   ENDDO
 
   DEALLOCATE (LINE)
 
-  ptab_obs_final =  COUNT (ABS(PTAB) <= ZVRMAX)
-  ptab_obs_ratio = 0.
-  IF (ptab_obs_init > 0) THEN
-    ptab_obs_ratio = FLOAT(ptab_obs_final) / FLOAT(ptab_obs_init)
-  ENDIF
+  ptab_obs_final =  COUNT (ABS(PTAB) <= 60.)
   ptab_obs_ratio = 0.
   IF (ptab_obs_init > 0) THEN
     ptab_obs_ratio = FLOAT(ptab_obs_final) / FLOAT(ptab_obs_init)
@@ -908,53 +852,37 @@ SUBROUTINE BATOR_RADAR_WIND_CLEANER(cvar,ztent,ztwag,kbw,klw,i_elev,nb_elev,NLIN
 
     IF (ptab_obs_ratio <= 0.15 ) THEN  !only 15% of obs saved. discard all
 
-        WRITE(BATOUT,*)' '
-        WRITE(BATOUT,*) ' !!!!!!  ELEVATION WRONG !!!!!!!   ----> all data rejected'
-        WRITE(BATOUT,*)' '
-        EMPTY= .TRUE.      ! don't use this observation
-        
-        icount =0
-        DO JJ=1,NCOL
-           DO II=1,NLIN
-              iobs = II + (JJ-1)*NLIN
-              iw = 3 * ((i_elev-1) + nb_elev * (iobs-1)) + 1
-              ztwag((iw+2),4) = RABSO 
-              IF (NBWAG(II,JJ) == 1) THEN
-                 ztent(iobs,NCINLV) = ztent(iobs,NCINLV) - 1
-                 icount = icount + 1
-              ENDIF
-           ENDDO
+      WRITE(BATOUT,*)' '
+      WRITE(BATOUT,*) ' !!!!!!  ELEVATION WRONG !!!!!!!   ----> all data rejected'
+      WRITE(BATOUT,*)' '
+      EMPTY= .TRUE.      ! don't use this observation
+
+      icount =0
+      DO JJ=1,NLIN
+        DO II=1,NCOL
+          iobs = II + (JJ-1)*NCOL
+          iw = 3 * ((i_elev-1) + nb_elev * (iobs-1)) + 1
+          ztwag((iw+2),4) = RABSO 
+          IF (NBWAG(II,JJ) == 1) THEN
+            ztent(iobs,NCINLV) = ztent(iobs,NCINLV) - 1
+            icount = icount + 1
+          ENDIF
         ENDDO
-        WRITE(BATOUT,*)' obs eliminate ', icount
-     ELSE
-        DO JJ=1,NCOL
-           DO II=1,NLIN
-              iobs = II + (JJ-1)*NLIN
-              iw = 3 * ((i_elev-1) + nb_elev * (iobs-1)) + 1
-              IF (PTAB(II,JJ) == RABSO  .AND. NBWAG(II,JJ) == 1) then  ! value changed to RABSO by cleaner
-                 ztent(iobs,NCINLV) = ztent(iobs,NCINLV) - 1
-              ENDIF
-              ztwag((iw+2),4) = PTAB(II,JJ)
-!            IF (PTAB(II,JJ) == RABSO .AND. NBWAG(II,JJ) == 1) &  ! value changed to RABSO by cleaner
-!                 &  ztent(iobs,NCINLV) = ztent(iobs,NCINLV) - 1
-           ENDDO
-        ENDDO
-     ENDIF
+      ENDDO
+      WRITE(BATOUT,*)' obs eliminate ', icount
+    ENDIF
   ELSE            ! pixel check
    
-     DO JJ=1,NCOL
-        DO II=1,NLIN
-           iobs = II + (JJ-1)*NLIN
-           iw = 3 * ((i_elev-1) + nb_elev * (iobs-1)) + 1
-           ztwag((iw+2),4) = PTAB(II,JJ)
-           IF (PTAB(II,JJ) == RABSO .AND. NBWAG(II,JJ) == 1) then  ! value changed to RABSO by cleaner
-              ztent(iobs,NCINLV) = ztent(iobs,NCINLV) - 1
-           ENDIF
-!           IF (PTAB(II,JJ) == RABSO .AND. NBWAG(II,JJ) == 1) &  ! value changed to RABSO by cleaner
-!                &  ztent(iobs,NCINLV) = ztent(iobs,NCINLV) - 1
-        ENDDO
-     ENDDO
-     
+    DO JJ=1,NLIN
+      DO II=1,NCOL
+        iobs = II + (JJ-1)*NCOL
+        iw = 3 * ((i_elev-1) + nb_elev * (iobs-1)) + 1
+        ztwag((iw+2),4) = PTAB(II,JJ)
+        IF (PTAB(II,JJ) == RABSO .AND. NBWAG(II,JJ) == 1) &  ! value changed to RABSO by cleaner
+          &  ztent(iobs,NCINLV) = ztent(iobs,NCINLV) - 1
+      ENDDO
+    ENDDO
+
   ENDIF
 
   IF (ALLOCATED(LINE)) DEALLOCATE(LINE)
@@ -1006,27 +934,37 @@ satinst   = NABSO
 if ((sensor == 150) .and. (satid ==   2) .and. (obstype ==  9) .and. (codetype == 122)) then
   groupid   =   10
   reportype = 9003
-  satinst   =  150
+  satinst   =  sensor
 endif
 if ((sensor == 313) .and. (satid == 281) .and. (obstype ==  9) .and. (codetype == 301)) then
   groupid   =   10
   reportype = 9004
-  satinst   =  313
+  satinst   =  sensor
 endif
 if ((sensor == 190) .and. (satid ==   4) .and. (obstype ==  9) .and. (codetype == 139)) then
   groupid   =   10
   reportype = 9005
-  satinst   =  190
+  satinst   =  sensor
 endif
 if ((sensor == 288) .and. (satid == 421) .and. (obstype ==  9) .and. (codetype == 302)) then
   groupid   =   10
   reportype = 9006
-  satinst   =  288
+  satinst   =  sensor
 endif
 if ((sensor == 190) .and. (satid ==   3) .and. (obstype ==  9) .and. (codetype == 139)) then
   groupid   =   10
   reportype = 9007
-  satinst   =  190
+  satinst   =  sensor
+endif
+if ((sensor == 314) .and. (satid == 801) .and. (obstype ==  9) .and. (codetype == 302)) then
+  groupid   =   10
+  reportype = 9008
+  satinst   =  sensor
+endif
+if ((sensor == 686) .and. (satid == 502) .and. (obstype ==  9) .and. (codetype == 302)) then
+  groupid   =   10
+  reportype = 9009
+  satinst   =  sensor
 endif
 
 ! AMSUB & MHS
@@ -1243,7 +1181,7 @@ if ((satid == 784) .and. (obstype ==  3) .and. (codetype ==  90)) then
   reportype = 8021
 end if
 
-! SSMIS
+! SSMIS/GMI
 if ((sensor == 10) .and. (satid == 249) .and. (obstype ==  7) .and. (codetype == 210)) then 
   groupid   =    25
   reportype = 24001
@@ -1257,6 +1195,11 @@ end if
 if ((sensor == 10) .and. (satid == 286) .and. (obstype ==  7) .and. (codetype == 210)) then     !MF -> ECMWF=16/215
   groupid   =    14  ! ECMWF - MF=25
   reportype = 13003  ! ECMWF - MF=24003
+  satinst   =   908
+end if
+if ((sensor == 10) .and. (satid == 288) .and. (obstype ==  7) .and. (codetype == 210)) then     !MF -> ECMWF=16/215
+  groupid   =    51  ! 
+  reportype = 50001  ! 
   satinst   =   908
 end if
 

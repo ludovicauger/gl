@@ -13,8 +13,8 @@ INTERFACE
                       PRHODJ,PWM,                                   &
                       PSFSVM,PSFSVP,                                &
                       PSVM,                                         &
-                      PTKEM,PLM,PPSI_SV,                            &
-                      PRSVS,PWSV,MFMOIST                            )
+                      PTKEM,PLM,MFMOIST,PPSI_SV,                    &
+                      PRSVS,PWSV                                    )
 !
 INTEGER,                INTENT(IN)   :: KKA           !near ground array index  
 INTEGER,                INTENT(IN)   :: KKU           !uppest atmosphere array index

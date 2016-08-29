@@ -52,20 +52,23 @@ USE GRIB_API
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)              :: NRPERT
-LOGICAL,PARAMETER                          :: LMODERN=.FALSE. ! true : new breeding, computing with the analysis
 INTEGER(KIND=JPIM),PARAMETER               :: NVAR=5_JPIM ! number of variables
 INTEGER(KIND=JPIM),PARAMETER               :: NVARV=NVAR-1_JPIM ! ...minus humidity, non used
 INTEGER(KIND=JPIM)                         :: NBVECT,NBPERT,NBCL,NBCL2,NPOINT ! resp. number of SV, members, perturbations, 
                                                                               ! perturbations+1, grid values
 INTEGER(KIND=JPIM)                         :: JVAR,JRUN,IPERT1,IPERT2,IPER1,IPER2
 INTEGER(KIND=JPIM)                         :: NBLEVL(NVAR),NBLEV(NVAR),NLEVMAX(NVAR) ! for levels
-INTEGER(KIND=JPIM)                         :: NBPACK=10_JPIM,IPACKSIZE ! number of level packets and size of one for OpenMP
+INTEGER(KIND=JPIM)                         :: NSIZEPACK ! number of level packets and size of one for OpenMP
+REAL(KIND=JPRB)                            :: RGRADINFL=0._JPRB
 REAL(KIND=JPRB)                            :: RCOEFFMAX,PCOEFF,COEFF_PTUV(NVARV) ! inflation coefficients
 REAL(KIND=JPRB)                            :: RC(NVARV) ! weight of SV zones, order P T U V
 REAL(KIND=JPRB)                            :: RCP,RCT,RCU,RCV
 REAL(KIND=JPRB)                            :: ZHOOK_HANDLE ! doctor hook
 CHARACTER(LEN=3_JPIM)                      :: CPER*3,PRENAME*5,MFORM*15 ! for file's names and format
-LOGICAL					   :: LVERB=.FALSE. ! verbose boolean
+LOGICAL			                        		   :: LVERB=.FALSE. ! verbose boolean
+LOGICAL			                         	     :: LMIRROR=.TRUE. ! false: simplex perturbations
+LOGICAL                                    :: LMODERN=.FALSE. ! true : new breeding, computing with the analysis
+LOGICAL                                    :: LINFLTOT=.FALSE.
 ! ------------------------------------------------------------------   
 REAL(KIND=JPRB), ALLOCATABLE               :: PTUV(:,:,:,:) ! contains fields pressure, temperature, composants of wind
 REAL(KIND=JPRB), ALLOCATABLE               :: PERT_PTUV(:,:,:,:) ! idem for perturbations
@@ -74,7 +77,7 @@ CHARACTER (LEN=20_JPIM), ALLOCATABLE       :: CNAME(:) ! for file's names
 ! --------------------------------------------------------------------
 #include "abor1.intfb.h"
 ! --------------------------------------------------------------------
-NAMELIST/NAMENS/NBPERT,NBLEV,NBLEVL,NLEVMAX,NBVECT,LVERB,NBPACK
+NAMELIST/NAMENS/NBPERT,NBLEV,NBLEVL,NLEVMAX,NBVECT,LVERB,NSIZEPACK,LMIRROR,RGRADINFL,LINFLTOT
 NAMELIST/NAMSTAT/RCT,RCU,RCV,RCP,RCOEFFMAX
 !
 IF (LHOOK) CALL DR_HOOK('COMBI_STAT',0_JPIM,ZHOOK_HANDLE)
@@ -99,8 +102,17 @@ SELECT CASE (NRPERT)
     IPER2=0_JPIM
   CASE (2_JPIM)
     PRENAME='BMLR_'
-    NBCL2=NBPERT+NBCL
-    IPER1=1_JPIM
+    IF(LMIRROR)THEN
+      NBCL2=NBPERT+NBCL
+      IPER1=1_JPIM
+    ELSE
+      NBCL2=NBCL
+      IPER1=0_JPIM
+      IF (.NOT. LMODERN) THEN
+        WRITE(NULOUT,'('' [COMBI_STAT] WARNING : breeding computed through analysis'')')
+        LMODERN=.TRUE.
+      ENDIF
+    ENDIF
     IF(LMODERN)THEN
       IPER2=0_JPIM
     ELSE

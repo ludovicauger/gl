@@ -1,4 +1,4 @@
-SUBROUTINE ADD_MODERR_TL(YDSPERR,YDGPERR,KSTEP)
+SUBROUTINE ADD_MODERR_TL(YDGEOMETRY,YDGFL,YDGMV,YDSPERR,YDGPERR,KSTEP)
 
 !     Purpose.
 !     --------
@@ -13,29 +13,30 @@ SUBROUTINE ADD_MODERR_TL(YDSPERR,YDGPERR,KSTEP)
 !        Original : 05-Jul-2006
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
+USE YOMGFL   , ONLY : TGFL
+USE YOMGMV   , ONLY : TGMV
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMSP    , ONLY : SPA3, SPA2
-USE YOMGMV   , ONLY : GMV, GMVS
-USE YOMGFL   , ONLY : GFL
-USE YOMDIM   , ONLY : NSPEC2, NPROMA, NGPBLKS
-USE YOMDIMV  , ONLY : NFLEVL, NFLEVG
-USE YOMGEM   , ONLY : NGPTOT
+USE YOMSP    , ONLY : SPA3
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NCONF
-USE YOMMODERR, ONLY : NPRTMODERR, NTYPE_MODERR, MSTEPERR, MERRSP3, MERRSP2, &
+USE YOMMODERR, ONLY : NPRTMODERR, NTYPE_MODERR, MSTEPERR, MERRSP3, MERRSP2,&
  & MERRGFL, MERRGMV, MERRGMVS, NORDER_MODERR, NSTEP_MODERR, FSTEPERR
 USE GRIDPOINT_FIELDS_MIX, ONLY : ASSIGNMENT(=), GRIDPOINT_FIELD
 USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_FIELD, SPECTRAL_NORM
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
+TYPE(TGFL) , INTENT(INOUT) :: YDGFL
+TYPE(TGMV) , INTENT(INOUT) :: YDGMV
 TYPE(SPECTRAL_FIELD),  INTENT(IN) :: YDSPERR(:)
 TYPE(GRIDPOINT_FIELD), INTENT(IN) :: YDGPERR(:)
 INTEGER(KIND=JPIM), INTENT(IN) :: KSTEP
-INTEGER(KIND=JPIM) :: jj,jf,jl,jb,jg,ilen,ii,jorder
-REAL(KIND=JPRB) :: zz
-LOGICAL :: llprt, llevs
+INTEGER(KIND=JPIM) :: JJ,JF,JL,JB,JG,ILEN,II,JORDER
+REAL(KIND=JPRB) :: ZZ
+LOGICAL :: LLPRT, LLEVS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
@@ -46,58 +47,64 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('ADD_MODERR_TL',0,ZHOOK_HANDLE)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(NGPBLKS=>YDDIM%NGPBLKS, NPROMA=>YDDIM%NPROMA, NSPEC2=>YDDIM%NSPEC2, &
+ & NFLEVG=>YDDIMV%NFLEVG, NFLEVL=>YDDIMV%NFLEVL, &
+ & NGPTOT=>YDGEM%NGPTOT, &
+ & GFL=>YDGFL%GFL, &
+ & GMV=>YDGMV%GMV, GMVS=>YDGMV%GMVS)
 
 IF (NTYPE_MODERR/=2) CALL ABOR1('ADD_MODERR_TL: Error NTYPE_MODERR')
 
-ii=MSTEPERR(KSTEP)
+II=MSTEPERR(KSTEP)
 
-IF (ii>0) THEN
+IF (II>0) THEN
 ! Prints equivalents to the ones in RDFPINC
-  llprt=(NCONF==1).AND.(NPRTMODERR>=1)
+  LLPRT=(NCONF==1).AND.(NPRTMODERR>=1)
 
-  IF (llprt) THEN
-    llevs=(NPRTMODERR>=2)
+  IF (LLPRT) THEN
+    LLEVS=(NPRTMODERR>=2)
     WRITE(NULOUT,*)'ADD_MODERR_TL: Norms of high res FG'
-    CALL SPNORM(0)
-    CALL GPNORM_GFL
+    CALL SPNORM(YDGEOMETRY,SPA3)
+    CALL GPNORM_GFL(YDGEOMETRY,YDGFL)
     WRITE(NULOUT,*)'ADD_MODERR_TL: Norms of low res INCR'
-    CALL  SPECTRAL_NORM(YDSPERR(ii),'MODERR')
-    CALL GRIDPOINT_NORM(YDGPERR(ii),'MODERR',llevs)
+    CALL  SPECTRAL_NORM(YDSPERR(II),'MODERR')
+    CALL GRIDPOINT_NORM(YDGEOMETRY,YDGPERR(II),'MODERR',LLEVS)
   ENDIF
 
 ! Spectral fields
-  DO jf=1,YDSPERR(ii)%NS3D
-    jg=MERRSP3(jf)
-    DO jj=1,NSPEC2
-      DO jl=1,NFLEVL
-        SPA3(jl,jj,jg) = SPA3(jl,jj,jg) + YDSPERR(ii)%SP3D(jl,jj,jf)
+  DO JF=1,YDSPERR(II)%NS3D
+    JG=MERRSP3(JF)
+    DO JJ=1,NSPEC2
+      DO JL=1,NFLEVL
+        SPA3%SP3D(JL,JJ,JG) = SPA3%SP3D(JL,JJ,JG) + YDSPERR(II)%SP3D(JL,JJ,JF)
       ENDDO
     ENDDO
   ENDDO
-  DO jf=1,YDSPERR(ii)%NS2D
-    jg=MERRSP2(jf)
-    DO jj=1,NSPEC2
-      SPA2(jj,jg) = SPA2(jj,jg) + YDSPERR(ii)%SP2D(jj,jf)
+  DO JF=1,YDSPERR(II)%NS2D
+    JG=MERRSP2(JF)
+    DO JJ=1,NSPEC2
+      SPA3%SP2D(JJ,JG) = SPA3%SP2D(JJ,JG) + YDSPERR(II)%SP2D(JJ,JF)
     ENDDO
   ENDDO
 
 ! Gridpoint fields
-  DO jb=1,NGPBLKS
-    ilen=MIN(NPROMA, NGPTOT-(jb-1)*NPROMA)
+  DO JB=1,NGPBLKS
+    ILEN=MIN(NPROMA, NGPTOT-(JB-1)*NPROMA)
 
-    DO jf=1,YDGPERR(ii)%NG3D
-      IF (MERRGMV(jf)>0) THEN
-        jg=MERRGMV(jf)
-        DO jl=1,NFLEVG
-          DO jj=1,ilen
-            GMV(jj,jl,jg,jb) = GMV(jj,jl,jg,jb) + YDGPERR(ii)%GP3D(jj,jl,jf,jb)
+    DO JF=1,YDGPERR(II)%NG3D
+      IF (MERRGMV(JF)>0) THEN
+        JG=MERRGMV(JF)
+        DO JL=1,NFLEVG
+          DO JJ=1,ILEN
+            GMV(JJ,JL,JG,JB) = GMV(JJ,JL,JG,JB) + YDGPERR(II)%GP3D(JJ,JL,JF,JB)
           ENDDO
         ENDDO
-      ELSEIF (MERRGFL(jf)>0) THEN
-        jg=MERRGFL(jf)
-        DO jl=1,NFLEVG
-          DO jj=1,ilen
-            GFL(jj,jl,jg,jb) = GFL(jj,jl,jg,jb) + YDGPERR(ii)%GP3D(jj,jl,jf,jb)
+      ELSEIF (MERRGFL(JF)>0) THEN
+        JG=MERRGFL(JF)
+        DO JL=1,NFLEVG
+          DO JJ=1,ILEN
+            GFL(JJ,JL,JG,JB) = GFL(JJ,JL,JG,JB) + YDGPERR(II)%GP3D(JJ,JL,JF,JB)
           ENDDO
         ENDDO
       ELSE
@@ -105,11 +112,11 @@ IF (ii>0) THEN
       ENDIF
     ENDDO
 
-    DO jf=1,YDGPERR(ii)%NG2D
-      IF (MERRGMVS(jf)>0) THEN
-        jg=MERRGMVS(jf)
-        DO jj=1,ilen
-          GMVS(jj,jg,jb) = GMVS(jj,jg,jb) + YDGPERR(ii)%GP2D(jj,jf,jb)
+    DO JF=1,YDGPERR(II)%NG2D
+      IF (MERRGMVS(JF)>0) THEN
+        JG=MERRGMVS(JF)
+        DO JJ=1,ILEN
+          GMVS(JJ,JG,JB) = GMVS(JJ,JG,JB) + YDGPERR(II)%GP2D(JJ,JF,JB)
         ENDDO
       ELSE
         CALL ABOR1('ADD_MODERR_TL: Field not found in GMVS')
@@ -119,42 +126,42 @@ IF (ii>0) THEN
 
 ! Periodic forcing
   IF (NORDER_MODERR>0) THEN
-    DO jorder=1,2*NORDER_MODERR
-      ii=ii+NSTEP_MODERR
-      zz=FSTEPERR(kstep,jorder)
+    DO JORDER=1,2*NORDER_MODERR
+      II=II+NSTEP_MODERR
+      ZZ=FSTEPERR(KSTEP,JORDER)
 
-      DO jf=1,YDSPERR(ii)%NS3D
-        jg=MERRSP3(jf)
-        DO jj=1,NSPEC2
-          DO jl=1,NFLEVL
-            SPA3(jl,jj,jg) = SPA3(jl,jj,jg) + zz * YDSPERR(ii)%SP3D(jl,jj,jf)
+      DO JF=1,YDSPERR(II)%NS3D
+        JG=MERRSP3(JF)
+        DO JJ=1,NSPEC2
+          DO JL=1,NFLEVL
+            SPA3%SP3D(JL,JJ,JG) = SPA3%SP3D(JL,JJ,JG) + ZZ * YDSPERR(II)%SP3D(JL,JJ,JF)
           ENDDO
         ENDDO
       ENDDO
 
-      DO jf=1,YDSPERR(ii)%NS2D
-        jg=MERRSP2(jf)
-        DO jj=1,NSPEC2
-          SPA2(jj,jg) = SPA2(jj,jg) + zz * YDSPERR(ii)%SP2D(jj,jf)
+      DO JF=1,YDSPERR(II)%NS2D
+        JG=MERRSP2(JF)
+        DO JJ=1,NSPEC2
+          SPA3%SP2D(JJ,JG) = SPA3%SP2D(JJ,JG) + ZZ * YDSPERR(II)%SP2D(JJ,JF)
         ENDDO
       ENDDO
 
-      DO jb=1,NGPBLKS
-        ilen=MIN(NPROMA, NGPTOT-(jb-1)*NPROMA)
+      DO JB=1,NGPBLKS
+        ILEN=MIN(NPROMA, NGPTOT-(JB-1)*NPROMA)
 
-        DO jf=1,YDGPERR(ii)%NG3D
-          IF (MERRGMV(jf)>0) THEN
-            jg=MERRGMV(jf)
-            DO jl=1,NFLEVG
-              DO jj=1,ilen
-                GMV(jj,jl,jg,jb) = GMV(jj,jl,jg,jb) + zz * YDGPERR(ii)%GP3D(jj,jl,jf,jb)
+        DO JF=1,YDGPERR(II)%NG3D
+          IF (MERRGMV(JF)>0) THEN
+            JG=MERRGMV(JF)
+            DO JL=1,NFLEVG
+              DO JJ=1,ILEN
+                GMV(JJ,JL,JG,JB) = GMV(JJ,JL,JG,JB) + ZZ * YDGPERR(II)%GP3D(JJ,JL,JF,JB)
               ENDDO
             ENDDO
-          ELSEIF (MERRGFL(jf)>0) THEN
-            jg=MERRGFL(jf)
-            DO jl=1,NFLEVG
-              DO jj=1,ilen
-                GFL(jj,jl,jg,jb) = GFL(jj,jl,jg,jb) + zz * YDGPERR(ii)%GP3D(jj,jl,jf,jb)
+          ELSEIF (MERRGFL(JF)>0) THEN
+            JG=MERRGFL(JF)
+            DO JL=1,NFLEVG
+              DO JJ=1,ILEN
+                GFL(JJ,JL,JG,JB) = GFL(JJ,JL,JG,JB) + ZZ * YDGPERR(II)%GP3D(JJ,JL,JF,JB)
               ENDDO
             ENDDO
           ELSE
@@ -162,11 +169,11 @@ IF (ii>0) THEN
           ENDIF
         ENDDO
 
-        DO jf=1,YDGPERR(ii)%NG2D
-          IF (MERRGMVS(jf)>0) THEN
-            jg=MERRGMVS(jf)
-            DO jj=1,ilen
-              GMVS(jj,jg,jb) = GMVS(jj,jg,jb) + zz * YDGPERR(ii)%GP2D(jj,jf,jb)
+        DO JF=1,YDGPERR(II)%NG2D
+          IF (MERRGMVS(JF)>0) THEN
+            JG=MERRGMVS(JF)
+            DO JJ=1,ILEN
+              GMVS(JJ,JG,JB) = GMVS(JJ,JG,JB) + ZZ * YDGPERR(II)%GP2D(JJ,JF,JB)
             ENDDO
           ELSE
             CALL ABOR1('ADD_MODERR_TL: Field not found in GMVS')
@@ -177,12 +184,14 @@ IF (ii>0) THEN
   ENDIF
 
 ! Final prints
-  IF (llprt) THEN
+  IF (LLPRT) THEN
     WRITE(NULOUT,*)'ADD_MODERR_TL: Norms of high res AN'
-    CALL SPNORM(0)
-    CALL GPNORM_GFL
+    CALL SPNORM(YDGEOMETRY,SPA3)
+    CALL GPNORM_GFL(YDGEOMETRY,YDGFL)
   ENDIF
 ENDIF
 
+END ASSOCIATE
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ADD_MODERR_TL',1,ZHOOK_HANDLE)
 END SUBROUTINE ADD_MODERR_TL

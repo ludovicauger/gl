@@ -1,4 +1,4 @@
-SUBROUTINE SUGWD(KULOUT,KLEV,PVAH,PVBH)
+SUBROUTINE SUGWD(YDSTA,KULOUT,KLEV,PVAH,PVBH)
 
 !**** *SUGWD* INITIALIZE COMMON YOEGWD CONTROLLING GRAVITY WAVE DRAG
 
@@ -46,26 +46,22 @@ SUBROUTINE SUGWD(KULOUT,KLEV,PVAH,PVBH)
 !        P.Bechtold    04-Oct-2010 simplify precomp of NGWDLIM
 !        N.Semane+P.Bechtold    04-10-2010 replace 3600s by RHOUR for small planet
 !        I. Sandu      15-03-2013  adjustment of GKWAKE parameter
-!        R. El Khatib  10-Aug-2011 More proper abort check when EC physics is
-!                                  inactive
+!        R. El Khatib  10-Aug-2011 More proper abort check when EC physics is inactive
+!        T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOEPHY   , ONLY : LEPHYS
-USE YOEGWD   , ONLY : NKTOPG   ,GFRCRIT  ,GRCRIT   ,&
- & GKDRAG   ,GKWAKE   ,&
- & GSSEC    ,GTSEC    ,GVSEC    ,NGWDLIM  ,GTENLIM ,&
- & NGWDTOP  ,GRFPLM   ,&
- & LRDIFF_STRATO
-USE YOMSTA  , ONLY   : STPRE
-USE YOMDYNCORE, ONLY : LDYNCORE
-USE YOMLUN, ONLY: NULNAM
-USE YOMCST, ONLY: RHOUR
+USE YOMSTA   , ONLY : TSTA
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOEPHY   , ONLY : YREPHY
+USE YOEGWD   , ONLY : YREGWD
+USE YOMDYNCORE,ONLY : LDYNCORE
+USE YOMLUN   , ONLY : NULNAM
+USE YOMCST   , ONLY : RHOUR
 
 IMPLICIT NONE
 
+TYPE(TSTA) , INTENT(INOUT) :: YDSTA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVAH(KLEV+1) 
@@ -77,14 +73,32 @@ INTEGER(KIND=JPIM) :: JK
 REAL(KIND=JPRB) :: ZPM1R(KLEV), ZPR, ZSIGT, ZPLIM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "abor1.intfb.h"
-#include "posnam.intfb.h"
+
+REAL(KIND=JPRB), POINTER :: GTENLIM
+LOGICAL, POINTER :: LRDIFF_STRATO, LDIAG_STRATO
+INTEGER, POINTER :: NDIFF_STRATO
+
 #include "namgwd.nam.h"
+
+!#include "abor1.intfb.h"
+#include "posnam.intfb.h"
+
 
 !*       1.    SET THE VALUES OF THE PARAMETERS
 !              --------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUGWD',0,ZHOOK_HANDLE)
+ASSOCIATE(GFRCRIT=>YREGWD%GFRCRIT, GKDRAG=>YREGWD%GKDRAG, GKWAKE=>YREGWD%GKWAKE, &
+ & GRCRIT=>YREGWD%GRCRIT, GRFPLM=>YREGWD%GRFPLM, GSSEC=>YREGWD%GSSEC, &
+ & GTSEC=>YREGWD%GTSEC, GVSEC=>YREGWD%GVSEC, NGWDLIM=>YREGWD%NGWDLIM, &
+ & NGWDTOP=>YREGWD%NGWDTOP, NKTOPG=>YREGWD%NKTOPG, &
+ & LEPHYS=>YREPHY%LEPHYS, &
+ & STPRE=>YDSTA%STPRE)
+! Associate pointers for variables in namelist
+GTENLIM       => YREGWD%GTENLIM
+LRDIFF_STRATO => YREGWD%LRDIFF_STRATO
+LDIAG_STRATO  => YREGWD%LDIAG_STRATO
+NDIFF_STRATO  => YREGWD%NDIFF_STRATO
 
 ZSIGT=0.94_JPRB
 ZPR  =80000._JPRB
@@ -164,22 +178,28 @@ WRITE(KULOUT,*) ' SUGWD: NGWDLIM=',NGWDLIM
 IF(PVBH(NGWDLIM+1) > 1.E-12_JPRB ) THEN
 ! the test above on PVBH(NGWDLIM+1) should not cause abort when ECMWF physics is not called.
   IF( (.NOT.LDYNCORE).AND.LEPHYS ) THEN
-    CALL ABOR1(' SUGWD: level NGWDLIM not a pure pressure level. &
-     & Decrease ZPLIM in SUGWD!')
+ !  CALL ABOR1(' SUGWD: level NGWDLIM not a pure pressure level. &
+ !   & Decrease ZPLIM in SUGWD!')
   ENDIF  
 ENDIF
 
 ! WIND TENDENCIES LIMITED TO LESS OR EQUAL TO 20.m/s per hour
 !  Recommend a value of at least 80.m/s per hour
 GTENLIM=20.0_JPRB/RHOUR
+GTENLIM=80.0_JPRB/RHOUR
 
 ! Reduced vertical diffusion in stratosphere
 LRDIFF_STRATO=.FALSE.
+NDIFF_STRATO=5
+! Diagnostics: stratosphere wave fluxes
+LDIAG_STRATO=.FALSE.
 
 CALL POSNAM(NULNAM,'NAMGWD')
 READ (NULNAM,NAMGWD)
 
 WRITE(KULOUT,*) ' SUGWD: GTENLIM=',GTENLIM, ' SUGWD: LRDIFF_STRATO=',LRDIFF_STRATO
+WRITE(KULOUT,*) ' SUGWD: NDIFF_STRATO=',NDIFF_STRATO
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUGWD',1,ZHOOK_HANDLE)
 END SUBROUTINE SUGWD

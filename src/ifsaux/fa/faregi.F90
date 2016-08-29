@@ -1,7 +1,7 @@
 ! Oct-2012 P. Marguinaud 64b LFI
 ! Jan-2011 P. Marguinaud Thread-safe FA
 SUBROUTINE FAREGI_MT64                         &
-&                     (FA,  CDCLEF, KVAL, KOPT )
+&                     (FA,  CDCLEF, KVAL, KOPT)
 USE FA_MOD, ONLY : FA_COM, JPNIIL
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
@@ -19,35 +19,37 @@ IMPLICIT NONE
 !*
 !     Signification des divers elements du tableau FA%NCODGRI
 !
-!     FA%NCODGRI(1) = type de codage (0->option HOPER='C'; 1->option HOPER='K')
-!     FA%NCODGRI(2) = KSEC4(6), indicateur de la presence de flags
-!                               additionnels (0->non; 16->oui)
-!     FA%NCODGRI(3) = KSEC4(7)
-!     FA%NCODGRI(4) = KSEC4(9), indicateur de la presence de bitmaps
-!                             secondaires (0->non; 32->oui)
-!     FA%NCODGRI(5) = KSEC4(10), indicateur pour le nb de bits des
-!                        groupes de pts de grille (0->const.; 16->different)
-!     FA%NCODGRI(6) = KSEC4(11), nb de bits pour les groupes de pts de
-!                      grille, quand il est constant.
-!                        Si negatif, le logiciel calcule un nb optimal a partir
-!                        de -KSEC4(11).
-!     FA%NCODGRI(7) = KSEC4(12), indicateur pour les extensions generales de la
-!                        compression (0->non; 8->oui)
-!     FA%NCODGRI(8) = KSEC4(13), indicateur pour le rearrangement boustrophedo
-!                        nique (0->non; 4->oui)
-!     FA%NCODGRI(9) = KSEC4(14) (valeurs possibles: -1, 0 et 2)
-!     FA%NCODGRI(10) = KSEC4(15) (valeurs possibles: -1, 0 et 1), sert avec
-!                         KSEC4(14) a definir la technique de la difference
-!                         spatiale.Si l'un des 2 est negatif, l'ordre de
-!                         differentiation est estime dynamiquement, sinon
-!                         l'ordre vaut KSEC4(14)+KSEC4(15)
+!     NCODGRI(1) = type de codage (0->option HOPER='C'; 1->option HOPER='K')
+!     NCODGRI(2) = KSEC4(6), indicateur de la presence de flags
+!                            additionnels (0->non; 16->oui)
+!     NCODGRI(3) = KSEC4(7)
+!     NCODGRI(4) = KSEC4(9), indicateur de la presence de bitmaps
+!                          secondaires (0->non; 32->oui)
+!     NCODGRI(5) = KSEC4(10), indicateur pour le nb de bits des
+!                     groupes de pts de grille (0->const.; 16->different)
+!     NCODGRI(6) = KSEC4(11), nb de bits pour les groupes de pts de
+!                   grille, quand il est constant.
+!                     Si negatif, le logiciel calcule un nb optimal a partir
+!                     de -KSEC4(11).
+!     NCODGRI(7) = KSEC4(12), indicateur pour les extensions generales de la
+!                     compression (0->non; 8->oui)
+!     NCODGRI(8) = KSEC4(13), indicateur pour le rearrangement boustrophedo
+!                     nique (0->non; 4->oui)
+!     NCODGRI(9) = KSEC4(14) (valeurs possibles: -1, 0 et 2)
+!     NCODGRI(10) = KSEC4(15) (valeurs possibles: -1, 0 et 1), sert avec
+!                      KSEC4(14) a definir la technique de la difference
+!                      spatiale.Si l'un des 2 est negatif, l'ordre de
+!                      differentiation est estime dynamiquement, sinon
+!                      l'ordre vaut KSEC4(14)+KSEC4(15)
+!     NCODGRI(11) = 1->Calcul automatique de KSEC1 (23), 0->On laisse faire
+!     NCODGRI(12) = Ecriture des champs GRIB1 dans un fichier externe
 !
 !
 !
 TYPE(FA_COM) :: FA
 INTEGER (KIND=JPLIKB) KVAL, KOPT
 !
-CHARACTER(LEN=5) CDCLEF
+CHARACTER(LEN=*) CDCLEF
 !
 INTEGER (KIND=JPLIKB) INUMER, INIMES, IREP, INBITSMAX
 CHARACTER(LEN=FA%JPLMES) CLMESS 
@@ -90,6 +92,8 @@ IF (KOPT==1) THEN
     FA%NCODGRI(4)=0
     FA%NCODGRI(5)=0
     FA%NCODGRI(6)=0
+  ELSEIF (CDCLEF=='IDCEN'.OR.CDCLEF=='idcen') THEN
+    FA%NIDCEN = KVAL
 !
 !   Comme le "BASIC" avec une compression
 !   ligne a ligne pour les points de grille
@@ -195,7 +199,7 @@ IF (KOPT==1) THEN
 !
   ELSEIF (CDCLEF=='GEXTE'.OR.CDCLEF=='gexte') THEN
     IF (KVAL.EQ.1) THEN
-      CALL GRSX2O(1)
+      FA%IOPTGRSX2O=1
       FA%NCODGRI(7)=8
     ELSE
       FA%NCODGRI(7)=0
@@ -206,7 +210,7 @@ IF (KOPT==1) THEN
 !
   ELSEIF (CDCLEF=='BOUST'.OR.CDCLEF=='boust') THEN
     IF (KVAL.EQ.1) THEN
-      CALL GRSX2O(1)
+      FA%IOPTGRSX2O=1
       FA%NCODGRI(8)=4
     ELSE
       FA%NCODGRI(8)=0
@@ -218,33 +222,43 @@ IF (KOPT==1) THEN
 !
   ELSEIF (CDCLEF=='DIFFE'.OR.CDCLEF=='diffe') THEN
     IF (KVAL.EQ.-1) THEN
-      CALL GRSX2O(1)
-      CALL GRSN2O(1)
+      FA%IOPTGRSX2O=1
+      FA%IOPTGRSN2O=1
       FA%NCODGRI( 9)=0
       FA%NCODGRI(10)=-1
     ELSEIF (KVAL.EQ.1) THEN
-      CALL GRSX2O(1)
-      CALL GRSN2O(1)
+      FA%IOPTGRSX2O=1
+      FA%IOPTGRSN2O=1
       FA%NCODGRI( 9)=0
       FA%NCODGRI(10)=1
     ELSEIF (KVAL.EQ.2) THEN
-      CALL GRSX2O(1)
-      CALL GRSN2O(1)
+      FA%IOPTGRSX2O=1
+      FA%IOPTGRSN2O=1
       FA%NCODGRI( 9)=2
       FA%NCODGRI(10)=0
     ELSEIF (KVAL.EQ.3) THEN
-      CALL GRSX2O(1)
-      CALL GRSN2O(1)
+      FA%IOPTGRSX2O=1
+      FA%IOPTGRSN2O=1
       FA%NCODGRI( 9)=2
       FA%NCODGRI(10)=1
     ELSEIF (KVAL.EQ.0) THEN
-      CALL GRSN2O(0)
+      FA%IOPTGRSX2O=0
       FA%NCODGRI( 9)=0
       FA%NCODGRI(10)=0
     ELSE
       IREP=-125
       GOTO 1001
     ENDIF
+!
+!   Facteur decimal; calcul automatique
+!
+  ELSEIF (CDCLEF=='FACDEC'.OR.CDCLEF=='facdec') THEN
+    FA%NCODGRI(11)=KVAL
+!
+!  Ecriture dans un fichier externe
+!
+  ELSEIF (CDCLEF=='EXTERN'.OR.CDCLEF=='extern') THEN
+    FA%NCODGRI(12)=KVAL
   ENDIF
 !**
 !     2.  -  DEMANDE D'INFORMATION
@@ -257,59 +271,38 @@ ELSEIF (KOPT==0) THEN
   IF (CDCLEF=='CLEFS'.OR.CDCLEF=='clefs') THEN
     KVAL=0
     WRITE (UNIT=FA%NULOUT,FMT=*)
-    WRITE (UNIT=FA%NULOUT,FMT=*)         &
-&    'Mots clef disponibles pour FAREGI:'
+    WRITE (UNIT=FA%NULOUT,FMT=*) 'Mots clef disponibles pour FAREGI:'
     WRITE (UNIT=FA%NULOUT,FMT=*)
-    WRITE (UNIT=FA%NULOUT,FMT=*)'BASIC: pas de compression'
-    WRITE (UNIT=FA%NULOUT,FMT=*)        &
-&    'PACK1: BASIC avec une compression'
-    WRITE (UNIT=FA%NULOUT,FMT=*)                  &
-&    '       ligne a ligne pour les pts de grille'
-    WRITE (UNIT=FA%NULOUT,FMT=*)        &
-&    'PACK2: BASIC avec une compression'
-    WRITE (UNIT=FA%NULOUT,FMT=*)                       &
-&    '       ou le nb de bits est cst pour les groupes'
-    WRITE (UNIT=FA%NULOUT,FMT=*)        &
-&    'PACK3: BASIC avec une compression'
-    WRITE (UNIT=FA%NULOUT,FMT=*)                   &
-&    '       OMM general pour les points de grille'
-    WRITE (UNIT=FA%NULOUT,FMT=*)   &
-&    'APAC1: compression agressive'
-    WRITE (UNIT=FA%NULOUT,FMT=*)        &
-&    '       BASIC et PACK1 sont testes'
-    WRITE (UNIT=FA%NULOUT,FMT=*)   &
-&    'APAC2: compression agressive'
-    WRITE (UNIT=FA%NULOUT,FMT=*)               &
-&    '       BASIC, PACK1 et PACK2 sont testes'
-    WRITE (UNIT=FA%NULOUT,FMT=*)   &
-&    'APAC3: compression agressive'
-    WRITE (UNIT=FA%NULOUT,FMT=*)               &
-&    '       BASIC, PACK1 et PACK3 sont testes'
-    WRITE (UNIT=FA%NULOUT,FMT=*)   &
-&    'APAC4: compression agressive'
-    WRITE (UNIT=FA%NULOUT,FMT=*)                 &
-&    '       BASIC, PACK1, PACK2 et PACK3 testes'
-    WRITE (UNIT=FA%NULOUT,FMT=*)            &
-&    'WIDPA: lecture/ecriture du nb de bits'
-    WRITE (UNIT=FA%NULOUT,FMT=*)                   &
-&    '       a utiliser pour les groupes de points'
-    WRITE (UNIT=FA%NULOUT,FMT=*)         &
-&    '       de grille dans le cas PACK2'
-    WRITE (UNIT=FA%NULOUT,FMT=*)                        &
-&    'GEXTE: les extensions generales de la compression'
-    WRITE (UNIT=FA%NULOUT,FMT=*)                          &
-&    '       sont activees (KVAL=1) ou desactiv. (KVAL=0)'
-    WRITE (UNIT=FA%NULOUT,FMT=*)                    &
-&    'BOUST: le rearrangement boustrophedonique est'
-    WRITE (UNIT=FA%NULOUT,FMT=*)                   &
-&    '       active (KVAL=1) ou desactive (KVAL=0)'
-    WRITE (UNIT=FA%NULOUT,FMT=*)             &
-&    'DIFFE: la differenciation spatiale est'
-    WRITE (UNIT=FA%NULOUT,FMT=*)                    &
-&    '       activee (KVAL=ordre de differ. (1 a 3)'
-    WRITE (UNIT=FA%NULOUT,FMT=*)                   &
-&    '       ou -1 (calcul dyn)) ou desactivee (0)'
+    WRITE (UNIT=FA%NULOUT,FMT=*) 'BASIC: pas de compression'
+    WRITE (UNIT=FA%NULOUT,FMT=*) 'PACK1: BASIC avec une compression'
+    WRITE (UNIT=FA%NULOUT,FMT=*) '       ligne a ligne pour les pts de grille'
+    WRITE (UNIT=FA%NULOUT,FMT=*) 'PACK2: BASIC avec une compression'
+    WRITE (UNIT=FA%NULOUT,FMT=*) '       ou le nb de bits est cst pour les groupes'
+    WRITE (UNIT=FA%NULOUT,FMT=*) 'PACK3: BASIC avec une compression'
+    WRITE (UNIT=FA%NULOUT,FMT=*) '       OMM general pour les points de grille'
+    WRITE (UNIT=FA%NULOUT,FMT=*) 'APAC1: compression agressive'
+    WRITE (UNIT=FA%NULOUT,FMT=*) '       BASIC et PACK1 sont testes'
+    WRITE (UNIT=FA%NULOUT,FMT=*) 'APAC2: compression agressive'
+    WRITE (UNIT=FA%NULOUT,FMT=*) '       BASIC, PACK1 et PACK2 sont testes'
+    WRITE (UNIT=FA%NULOUT,FMT=*) 'APAC3: compression agressive'
+    WRITE (UNIT=FA%NULOUT,FMT=*) '       BASIC, PACK1 et PACK3 sont testes'
+    WRITE (UNIT=FA%NULOUT,FMT=*) 'APAC4: compression agressive'
+    WRITE (UNIT=FA%NULOUT,FMT=*) '       BASIC, PACK1, PACK2 et PACK3 testes'
+    WRITE (UNIT=FA%NULOUT,FMT=*) 'WIDPA: lecture/ecriture du nb de bits'
+    WRITE (UNIT=FA%NULOUT,FMT=*) '       a utiliser pour les groupes de points'
+    WRITE (UNIT=FA%NULOUT,FMT=*) '       de grille dans le cas PACK2'
+    WRITE (UNIT=FA%NULOUT,FMT=*) 'GEXTE: les extensions generales de la compression'
+    WRITE (UNIT=FA%NULOUT,FMT=*) '       sont activees (KVAL=1) ou desactiv. (KVAL=0)'
+    WRITE (UNIT=FA%NULOUT,FMT=*) 'BOUST: le rearrangement boustrophedonique est'
+    WRITE (UNIT=FA%NULOUT,FMT=*) '       active (KVAL=1) ou desactive (KVAL=0)'
+    WRITE (UNIT=FA%NULOUT,FMT=*) 'DIFFE: la differenciation spatiale est'
+    WRITE (UNIT=FA%NULOUT,FMT=*) '       activee (KVAL=ordre de differ. (1 a 3)'
+    WRITE (UNIT=FA%NULOUT,FMT=*) '       ou -1 (calcul dyn)) ou desactivee (0)'
+    WRITE (UNIT=FA%NULOUT,FMT=*) 'FACDEC: calcul automatique du facteur decimal'
+    WRITE (UNIT=FA%NULOUT,FMT=*) 'EXTERN: ecriture dans un fichier externe'
     WRITE (UNIT=FA%NULOUT,FMT=*)
+  ELSEIF (CDCLEF=='IDCEN'.OR.CDCLEF=='idcen') THEN
+    KVAL = FA%NIDCEN 
 !
 !   Lecture du nb de bits a utiliser dans le cadre
 !   de la compression avec nb de bits constant
@@ -334,6 +327,16 @@ ELSEIF (KOPT==0) THEN
 !
   ELSEIF (CDCLEF=='DIFFE'.OR.CDCLEF=='diffe') THEN
     KVAL=FA%NCODGRI( 9)+FA%NCODGRI(10)
+!
+!   Facteur decimal; calcul automatique
+!
+  ELSEIF (CDCLEF=='FACDEC'.OR.CDCLEF=='facdec') THEN
+    KVAL=FA%NCODGRI(11)
+!
+!   Ecriture dans un fichier externe
+!
+  ELSEIF (CDCLEF=='EXTERN'.OR.CDCLEF=='extern') THEN
+    KVAL=FA%NCODGRI(12)
   ELSE
     IREP=-125
     GOTO 1001
@@ -368,12 +371,12 @@ ENDIF
 CLNSPR='FAREGI'
 INUMER=JPNIIL
 !
-WRITE (UNIT=CLMESS,FMT='(''IREP='',I2,           &
+WRITE (UNIT=CLMESS,FMT='(''IREP='',I2,            &
 &        '', CDCLEF='''''',A,'''''', KVAL='',I12, &
 &        '', KOPT='',I4)')                        &
 &        IREP,CDCLEF,KVAL,KOPT
 INUMER=JPNIIL
-CALL FAIPAR_MT64                                     &
+CALL FAIPAR_MT64                                       &
 &               (FA, INUMER,INIMES,IREP,LLFATA,CLMESS, &
 &                CLNSPR,CLNSPR,.FALSE.)
 !
@@ -383,7 +386,7 @@ CONTAINS
 
 #include "facom2.llmoer.h"
 
-END SUBROUTINE
+END SUBROUTINE FAREGI_MT64
 
 
 
@@ -391,8 +394,8 @@ END SUBROUTINE
 SUBROUTINE FAREGI64            &
 &           (CDCLEF, KVAL, KOPT)
 USE FA_MOD, ONLY : FA => FA_COM_DEFAULT, &
-&                   FA_COM_DEFAULT_INIT,  &
-&                   NEW_FA_DEFAULT
+&                  FA_COM_DEFAULT_INIT,  &
+&                  NEW_FA_DEFAULT
 USE LFI_PRECISION
 IMPLICIT NONE
 ! Arguments
@@ -405,13 +408,13 @@ IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 CALL FAREGI_MT64                   &
 &           (FA, CDCLEF, KVAL, KOPT)
 
-END SUBROUTINE
+END SUBROUTINE FAREGI64
 
 SUBROUTINE FAREGI              &
 &           (CDCLEF, KVAL, KOPT)
 USE FA_MOD, ONLY : FA => FA_COM_DEFAULT, &
-&                   FA_COM_DEFAULT_INIT,  &
-&                   NEW_FA_DEFAULT
+&                  FA_COM_DEFAULT_INIT,  &
+&                  NEW_FA_DEFAULT
 USE LFI_PRECISION
 IMPLICIT NONE
 ! Arguments
@@ -424,7 +427,7 @@ IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 CALL FAREGI_MT                     &
 &           (FA, CDCLEF, KVAL, KOPT)
 
-END SUBROUTINE
+END SUBROUTINE FAREGI
 
 SUBROUTINE FAREGI_MT               &
 &           (FA, CDCLEF, KVAL, KOPT)
@@ -453,7 +456,7 @@ IF (KOPT==0) THEN
   KVAL       = INT (      IVAL, JPLIKM)
 ENDIF
 
-END SUBROUTINE
+END SUBROUTINE FAREGI_MT
 
 !INTF CDCLEF        IN                                                                 
 !INTF KVAL          INOUT IN_IF=KOPT==1                  OUT_IF=KOPT==0                

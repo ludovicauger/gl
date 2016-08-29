@@ -525,7 +525,7 @@ CONTAINS
 
 #include "lficom2.ixm.h"
 
-END SUBROUTINE
+END SUBROUTINE LFIEFR_FORT
 
 
 
@@ -553,7 +553,7 @@ CALL LFIEFR_FORT                                               &
 &           (LFI, KNUMER, KNIMES, KCODE, LDFATA, CDMESS, CDNSPR, &
 &           CDACTI)
 
-END SUBROUTINE
+END SUBROUTINE LFIEFR64
 
 SUBROUTINE LFIEFR                                         &
 &           (KNUMER, KNIMES, KCODE, LDFATA, CDMESS, CDNSPR, &
@@ -578,7 +578,7 @@ CALL LFIEFR_MT                                                 &
 &           (LFI, KNUMER, KNIMES, KCODE, LDFATA, CDMESS, CDNSPR, &
 &           CDACTI)
 
-END SUBROUTINE
+END SUBROUTINE LFIEFR
 
 SUBROUTINE LFIEFR_MT                                           &
 &           (LFI, KNUMER, KNIMES, KCODE, LDFATA, CDMESS, CDNSPR, &
@@ -610,7 +610,7 @@ CALL LFIEFR_FORT                                               &
 &           CDACTI)
 
 
-END SUBROUTINE
+END SUBROUTINE LFIEFR_MT
 
 !INTF KNUMER        IN    
 !INTF KNIMES        IN    

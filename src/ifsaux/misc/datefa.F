@@ -11,7 +11,7 @@ C
 C
       CHARACTER *16 CNMCA, CLNOMF, CDI*20
 C
-C        1.    Initialisations.
+C        1.    INITIALISATIONS.
 C              ---------------
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('DATEFA',0,ZHOOK_HANDLE)
@@ -24,7 +24,7 @@ C
       INIMES=1
       INBARP=1
 C
-C        2.    Ouverture, lecture date du fichier.
+C        2.    OUVERTURE, LECTURE DATE DU FICHIER.
 C              ----------------------------------
  200  CONTINUE
 C
@@ -39,7 +39,7 @@ C
       WRITE(JPULOUT,*) ' Article date lu :   ',IDATEF
       WRITE(JPULOUT,*) '   '
 C
-C        3.    Modification de la date du fichier.
+C        3.    MODIFICATION DE LA DATE DU FICHIER.
 C              ----------------------------------
  300  CONTINUE
 C
@@ -60,11 +60,11 @@ C
       WRITE(JPULOUT,*) '   '
       GOTO 420
 C
-C        4.    Fermeture fichier et fin.
+C        4.    FERMETURE FICHIER ET FIN.
 C              ------------------------
  400  CONTINUE
 C
  410  WRITE(JPULOUT,*)'   PB LECTURE fichier date --> RELANCER !!!'
  420  CALL FAIRME(IREP,JPULEB,'KEEP')
       IF (LHOOK) CALL DR_HOOK('DATEFA',1,ZHOOK_HANDLE)
-      END
+      END SUBROUTINE DATEFA

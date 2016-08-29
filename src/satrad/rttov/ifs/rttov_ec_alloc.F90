@@ -2,7 +2,7 @@
 !
 SUBROUTINE RTTOV_EC_ALLOC( &
      & errorstatus, ksat, nchannels, nprofiles, nlevels,  &
-     & lcloud, linterp, ltracer, &
+     & ec_opts, &
      & asw)
 !
 !    This software was developed within the context of 
@@ -27,6 +27,7 @@ SUBROUTINE RTTOV_EC_ALLOC( &
 ! -------   ----        -------
 !        13/10/2009     Intial version (T. Wilhelmsson)
 !        08/03/2011     Initial updates for RTTOV-10 (N. Bormann)
+!        27/06/2013     Interface improvements: options and PAV array (A. Geer)
 !
 ! Code Description:
 !   Language:          Fortran 90.
@@ -54,12 +55,12 @@ use rttov_options_default_mod
 
   Use rttov_ec_traj, only : &
     & traj 
-! traj is thread private, so we need to add an OpenMP directive prefix,
-! in order for xlf_wrap to enable -qsmp=omp
-!$
+
+  use rttov_ec_mod, only: rttov_ec_opts
 
   !
   Use parkind1, Only : jpim     ,jprb
+  Use oml_mod,  Only : oml_my_thread
 
   IMPLICIT NONE
 
@@ -76,9 +77,7 @@ use rttov_options_default_mod
   Integer(Kind=jpim), INTENT(in) :: nlevels     ! Number of input levels
   Integer(Kind=jpim), INTENT(in) :: asw         ! Allocate/Deallocate flag
 
-  LOGICAL, INTENT(in) :: lcloud      ! switch for cloud computations
-  LOGICAL, INTENT(in) :: linterp     ! switch for internal RTTOV interpolation
-  LOGICAL, DIMENSION(4), INTENT(in) :: ltracer   ! switch for tracers
+  Type(rttov_ec_opts), INTENT(in) :: ec_opts ! Options
 
   ! Array  arguments with intent(out):
   Integer(Kind=jpim) , INTENT(out):: errorstatus  !  return flag 
@@ -91,6 +90,8 @@ use rttov_options_default_mod
 
   Character (len=80) :: errMessage  
   Character (len=14) :: NameOfRoutine = 'rttov_ec_alloc'
+
+  Integer(Kind=jpim) :: itid
 
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -107,7 +108,7 @@ use rttov_options_default_mod
 
   coef_pt          => coef(ksat)
 
-  If ( .Not. linterp .And. coef_pt % coef % nlevels /= nlevels ) Then
+  If ( .Not. ec_opts%linterp .And. coef_pt % coef % nlevels /= nlevels ) Then
     errorstatus = errorstatus_fatal
     Write( errMessage, &
      & '( "Number of input levels differs from coef file for ",i4,i4,i4)' ) &
@@ -117,7 +118,9 @@ use rttov_options_default_mod
     Return
   End If
 
-  Call rttov_ec_setopts(coef_pt, lcloud, linterp, ltracer, opts)
+  Call rttov_ec_setopts(coef_pt, ec_opts, opts)
+
+  itid = oml_my_thread()
 
   call rttov_alloc_traj( &
       & errorstatus,     &! out
@@ -127,7 +130,7 @@ use rttov_options_default_mod
       & nlevels,         &! in
       & coef_pt,         &! in
       & asw,             &! in
-      & traj=traj )       ! inout
+      & traj=traj(itid) ) ! inout
 
   If( errorstatus .ne. errorstatus_success ) Then
     Write( errMessage, '( "rttov_ec_alloc fatal error ")' )

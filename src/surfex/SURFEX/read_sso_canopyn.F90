@@ -1,5 +1,6 @@
 !     #########################################
-      SUBROUTINE READ_SSO_CANOPY_n(HPROGRAM,HINIT)
+      SUBROUTINE READ_SSO_CANOPY_n (DTCO, SSCP, U, &
+                                    HPROGRAM,HINIT)
 !     #########################################
 !
 !!****  *READ_SSO_CANOPY_n* - reads SSO fields
@@ -24,7 +25,7 @@
 !!
 !!    AUTHOR
 !!    ------
-!!	V. Masson   *Meteo France*	
+!!      V. Masson   *Meteo France*
 !!
 !!    MODIFICATIONS
 !!    -------------
@@ -36,8 +37,14 @@
 !*       0.    DECLARATIONS
 !              ------------
 !
+!
+!
+!
+USE MODD_DATA_COVER_n, ONLY : DATA_COVER_t
+USE MODD_SSO_CANOPY_n, ONLY : SSO_CANOPY_t
+USE MODD_SURF_ATM_n, ONLY : SURF_ATM_t
+!
 USE MODD_SURF_PAR,        ONLY : XUNDEF
-USE MODD_SSO_CANOPY_n,   ONLY : NLVL, XZ, XU, XTKE, XDZ, XZF, XDZF
 !
 USE MODI_READ_SURF
 USE MODI_SET_SSO_LEVELS
@@ -51,6 +58,11 @@ IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
 !              -------------------------
+!
+!
+TYPE(DATA_COVER_t), INTENT(INOUT) :: DTCO
+TYPE(SSO_CANOPY_t), INTENT(INOUT) :: SSCP
+TYPE(SURF_ATM_t), INTENT(INOUT) :: U
 !
  CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! calling program
  CHARACTER(LEN=3),  INTENT(IN)  :: HINIT    ! choice of fields to initialize
@@ -71,29 +83,26 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !* 1D physical dimension
 !
 IF (LHOOK) CALL DR_HOOK('READ_SSO_CANOPY_N',0,ZHOOK_HANDLE)
- CALL GET_TYPE_DIM_n('FULL  ',ILU)
+ CALL GET_TYPE_DIM_n(DTCO, U, &
+                     'FULL  ',ILU)
 !
 !* flag to use or not canopy levels
 !
 YRECFM='VERSION'
- CALL READ_SURF(HPROGRAM,YRECFM,IVERSION,IRESP)
+ CALL READ_SURF(&
+                HPROGRAM,YRECFM,IVERSION,IRESP)
 !
 YRECFM='BUG'
- CALL READ_SURF(HPROGRAM,YRECFM,IBUGFIX,IRESP)
+ CALL READ_SURF(&
+                HPROGRAM,YRECFM,IBUGFIX,IRESP)
 !
-IF (IVERSION>7 .OR. IVERSION==7 .AND.IBUGFIX>=2) THEN
-  YRECFM='STORAGETYPE'
-  CALL READ_SURF(HPROGRAM,YRECFM,YREAD,IRESP)
-ELSE
-  YREAD = 'ALL'
-ENDIF
-
-IF (IVERSION<6.OR.HINIT=='PGD'.OR. HINIT=='PRE' .OR. YREAD=='PRE') THEN
+IF (IVERSION<6.OR.HINIT=='PGD'.OR. HINIT=='PRE') THEN
   GCANOPY = .FALSE.
 ELSE
   IF (IVERSION>7 .OR. IVERSION==7 .AND.IBUGFIX>=2) THEN
     YRECFM='STORAGETYPE'
-    CALL READ_SURF(HPROGRAM,YRECFM,YREAD,IRESP)
+    CALL READ_SURF(&
+                HPROGRAM,YRECFM,YREAD,IRESP)
   ELSE
     YREAD = 'ALL'
   ENDIF
@@ -101,7 +110,8 @@ ELSE
     GCANOPY = .FALSE.
   ELSE
     YRECFM='SSO_CANOPY'
-    CALL READ_SURF(HPROGRAM,YRECFM,GCANOPY,IRESP)
+    CALL READ_SURF(&
+                HPROGRAM,YRECFM,GCANOPY,IRESP)
   ENDIF
 END IF
 !
@@ -111,36 +121,41 @@ END IF
 !* number of vertical levels
 !
 IF (.NOT. GCANOPY) THEN
-  CALL SET_SSO_LEVELS(ILU)
+  CALL SET_SSO_LEVELS(SSCP, &
+                      ILU)
 ELSE
   !
   YRECFM='SSO_CAN_LVL'
-  CALL READ_SURF(HPROGRAM,YRECFM,NLVL,IRESP)
+  CALL READ_SURF(&
+                HPROGRAM,YRECFM,SSCP%NLVL,IRESP)
   !
   !
   !*       3.     Reading of Prognostic fields:
   !               -----------------------------
   !
-  ALLOCATE(XZ(ILU,NLVL))  
-  ALLOCATE(XU(ILU,NLVL))
-  ALLOCATE(XTKE(ILU,NLVL))
+  ALLOCATE(SSCP%XZ(ILU,SSCP%NLVL))  
+  ALLOCATE(SSCP%XU(ILU,SSCP%NLVL))
+  ALLOCATE(SSCP%XTKE(ILU,SSCP%NLVL))
   !
   !* altitudes
-  DO JLAYER=1,NLVL
+  DO JLAYER=1,SSCP%NLVL
     WRITE(YRECFM,'(A9,I2.2,A1)') 'SSO_CAN_Z',JLAYER,' '
-    CALL READ_SURF(HPROGRAM,YRECFM,XZ(:,JLAYER),IRESP)
+    CALL READ_SURF(&
+                HPROGRAM,YRECFM,SSCP%XZ(:,JLAYER),IRESP)
   END DO
   !    
   !* wind in canopy
-  DO JLAYER=1,NLVL
+  DO JLAYER=1,SSCP%NLVL
     WRITE(YRECFM,'(A9,I2.2,A1)') 'SSO_CAN_U',JLAYER,' '
-    CALL READ_SURF(HPROGRAM,YRECFM,XU(:,JLAYER),IRESP)
+    CALL READ_SURF(&
+                HPROGRAM,YRECFM,SSCP%XU(:,JLAYER),IRESP)
   END DO
   !
   !* Tke in canopy
-  DO JLAYER=1,NLVL
+  DO JLAYER=1,SSCP%NLVL
     WRITE(YRECFM,'(A9,I2.2,A1)') 'SSO_CAN_E',JLAYER,' '
-    CALL READ_SURF(HPROGRAM,YRECFM,XTKE(:,JLAYER),IRESP)
+    CALL READ_SURF(&
+                HPROGRAM,YRECFM,SSCP%XTKE(:,JLAYER),IRESP)
   END DO
   !
 ENDIF
@@ -162,10 +177,10 @@ ENDIF
 !  --------------------------------- XZ(k-1)                     XDZ(k-1)   V
 !  - - - - - - - - - - - - - - - - - XZf(k-1)
 !
-ALLOCATE(XDZ (ILU,NLVL))
-ALLOCATE(XZF (ILU,NLVL))
-ALLOCATE(XDZF(ILU,NLVL))
- CALL CANOPY_GRID(ILU,NLVL,XZ,XZF,XDZ,XDZF)
+ALLOCATE(SSCP%XDZ (ILU,SSCP%NLVL))
+ALLOCATE(SSCP%XZF (ILU,SSCP%NLVL))
+ALLOCATE(SSCP%XDZF(ILU,SSCP%NLVL))
+ CALL CANOPY_GRID(ILU,SSCP%NLVL,SSCP%XZ,SSCP%XZF,SSCP%XDZ,SSCP%XDZF)
 IF (LHOOK) CALL DR_HOOK('READ_SSO_CANOPY_N',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------

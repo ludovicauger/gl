@@ -150,10 +150,9 @@ USE YOMCST   , ONLY :  RD       ,RV       ,RG       ,&
  & RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
  & RALPD    ,RBETD    ,RGAMD     
 
-USE YOMPHY   , ONLY : LCOEFK_TOMS
-USE YOMPHY0  , ONLY : EDB      ,EDC      ,EDD      ,USURIC   ,VKARMN,&
- & USURICL, GCISMIN, EDK
-USE YOMPHY1  , ONLY : GCZ0H 
+USE YOMPHY   , ONLY : YRPHY
+USE YOMPHY0  , ONLY : YRPHY0
+USE YOMPHY1  , ONLY : YRPHY1
 
 !-----------------------------------------------------------------------
 
@@ -201,6 +200,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('ACHMTLS',0,ZHOOK_HANDLE)
+ASSOCIATE(EDB=>YRPHY0%EDB, EDC=>YRPHY0%EDC, VKARMN=>YRPHY0%VKARMN, &
+ & EDD=>YRPHY0%EDD, GCISMIN=>YRPHY0%GCISMIN, EDK=>YRPHY0%EDK, &
+ & USURIC=>YRPHY0%USURIC, USURICL=>YRPHY0%USURICL, &
+ & GCZ0H=>YRPHY1%GCZ0H, &
+ & LCOEFK_TOMS=>YRPHY%LCOEFK_TOMS)
 
 !----------------------------------------------------------------------- 
 
@@ -304,5 +308,6 @@ IF (LDCLS) THEN
 ENDIF
 
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACHMTLS',1,ZHOOK_HANDLE)
 END SUBROUTINE ACHMTLS

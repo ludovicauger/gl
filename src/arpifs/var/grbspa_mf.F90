@@ -93,9 +93,9 @@ WRITE(UNIT=NULOUT,FMT='('' START GRBSPA_MF'')')
         ISEC1(5)=128
         ISEC1(7)=109
         ISEC1(9)=0
-        ISEC1(10)=mod(KDATE/10000,100)
-        ISEC1(11)=mod(KDATE/100,100)
-        ISEC1(12)=mod(KDATE,100)
+        ISEC1(10)=MOD(KDATE/10000,100)
+        ISEC1(11)=MOD(KDATE/100,100)
+        ISEC1(12)=MOD(KDATE,100)
         ISEC1(13)=KSSSSS
         DO  JJ=14,25
           ISEC1(JJ)=0

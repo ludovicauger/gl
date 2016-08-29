@@ -34,20 +34,21 @@ SUBROUTINE SUDFI
 !     P. Termonia  " 15 Dec 2008 modifs for SSDFI
 !     K. Yessad (Aug 2009): remove filters other than DOLFIL
 !     K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
+!     K. Yessad (July 2014): Move some variables.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT, NULNAM
-USE YOMCT0   , ONLY : NSTOP, NCONF, LELAM, LECMWF
+USE YOMCT0   , ONLY : NCONF, LELAM, LECMWF
+USE YOMRIP   , ONLY : YRRIP
 USE YOMINI   , ONLY : LDFI, LBIAS, LINCR
 USE YOMDFI   , ONLY : NTPDFI, NEDFI, NSTDFI, NSTDFIA, TAUS, TAUC, &
  & RTDFI, RTDFIA, LADIFH, NOFFSETDFI, RDFIS
 USE YOMJCDFI , ONLY : NSUBDFI, QNORM_ADJUST_VOR, QNORM_ADJUST_DIV, &
                     & QNORM_ADJUST_T, QNORM_ADJUST_Q, QNORM_ADJUST_LNSP
-USE YOMARG   , ONLY : UTSTEP=>TSTEP
-USE YOMPHY   , ONLY : LMPHYS 
-USE YOEPHY   , ONLY : LEPHYS
+USE YOMPHY   , ONLY : YRPHY
+USE YOEPHY   , ONLY : YREPHY
 USE YOMVAR   , ONLY : LJCDFI
 USE YOMMODERR, ONLY : N_COUPLED_WINDOWS
 USE ELBC0A_MOD,ONLY : LTENC
@@ -74,6 +75,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUDFI',0,ZHOOK_HANDLE)
+ASSOCIATE(LEPHYS=>YREPHY%LEPHYS, &
+ & NSTOP=>YRRIP%NSTOP, TSTEP=>YRRIP%TSTEP, &
+ & LMPHYS=>YRPHY%LMPHYS)
 
 !     ------------------------------------------------------------------
 !       1. SET UP DEFAULT VALUES FOR NAMDFI
@@ -107,8 +111,8 @@ QNORM_ADJUST_LNSP = 1.0_JPRB
 
 LADIFH = .TRUE.
 NTPDFI = 4
-RTDFI  = UTSTEP
-RTDFIA = UTSTEP
+RTDFI  = TSTEP
+RTDFIA = TSTEP
 IF (NCONF/100 == 0 .OR. NCONF/100 == 2 .OR. NCONF == 302) THEN
   NEDFI = 7
   IF (LELAM) THEN
@@ -201,7 +205,7 @@ ENDIF
 ! bc. add LJCDFI so that the condition only refers to the variational part of 
 ! conf 131 (in FGAT a forecast is run before)
 IF (LJCDFI) THEN 
-  IF (RTDFI /= UTSTEP) CALL ABOR1(' SUDFI: JC-DFI : TIMESTEPS DIFFER')
+  IF (RTDFI /= TSTEP) CALL ABOR1(' SUDFI: JC-DFI : TIMESTEPS DIFFER')
   IF (N_COUPLED_WINDOWS>1) THEN
     IF (2*N_COUPLED_WINDOWS*NSTDFI/=NSTOP) CALL ABOR1(' SUDFI: JC-DFI : SPANS DIFFER')
   ELSE
@@ -317,5 +321,6 @@ WRITE(NULOUT,'(''QNORM_ADJUST_Q   ='',E14.6)') QNORM_ADJUST_Q
 WRITE(NULOUT,'(''QNORM_ADJUST_LNSP='',E14.6)') QNORM_ADJUST_LNSP
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUDFI',1,ZHOOK_HANDLE)
 END SUBROUTINE SUDFI

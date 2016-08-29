@@ -55,6 +55,8 @@ module DataSetDescriptor
   !    01-Jun-2011  J. de Kloe rename 'value' variable to kvt_value
   !    03-Nov-2011  J. de Kloe remove workarounds
   !    23-Feb-2012  J. de Kloe added subroutine do_ds_distance_check
+  !    03-Feb-2014  J. de Kloe make seek_dataset more generic
+  !    19-Nov-2014  J. de Kloe introduce WarnOnly switch (for debugging)
   !
   !  #]
   !  #[ Modules used
@@ -149,6 +151,11 @@ module DataSetDescriptor
      module procedure Read_DSD_from_KVT_unbuff, & ! old direct type
                       Read_DSD_from_KVT_buff,   & ! old buffered type
                       Read_DSD_from_KVT_gen       ! new generic type
+  END INTERFACE
+  INTERFACE seek_dataset
+     module procedure seek_dataset_unbuff, & ! old direct type
+                      seek_dataset_buff,   & ! old buffered type
+                      seek_dataset_gen       ! new generic type
   END INTERFACE
   !  #]
   !  #[ Module interface
@@ -1185,7 +1192,7 @@ contains
   end subroutine Write_DSD_to_KVT_buff
     !  #]
   subroutine Read_DSD_from_KVT_gen(DSD, fileunit, exp_ds_name, exp_ds_type, &
-                                   error_flag, Compare)
+                                   error_flag, Compare, WarnOnly)
     !  #[
     ! Reads a DataSetDescriptor (KVT values).
     ! and compares with the already loaded values from the xml header
@@ -1196,6 +1203,7 @@ contains
     character(len=*),  intent(in)  :: exp_ds_type
     integer,           intent(out) :: error_flag
     logical, optional, intent(in)  :: Compare
+    logical, optional, intent(in)  :: WarnOnly
 
     ! local variables
     character(len=max_str_len) :: exp_name
@@ -1245,7 +1253,8 @@ contains
 
     IF (do_Compare) THEN
        call Compare_XML_to_KVT_item_Repl(DSD%DS_Name, kvt_value, &
-                                         "DSD%DS_Name",error_flag)
+                                         "DSD%DS_Name",error_flag, &
+                                         WarnOnly=WarnOnly)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        DSD%DS_Name = kvt_value(1:maxlen_DS_Name)
@@ -1269,7 +1278,8 @@ contains
 
     IF (do_Compare) THEN
        call Compare_XML_to_KVT_item_Repl(DSD%DS_Type, kvt_value, &
-                                         "DSD%DS_Type",error_flag)
+                                         "DSD%DS_Type",error_flag, &
+                                         WarnOnly=WarnOnly)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        DSD%DS_Type = kvt_value(1:maxlen_DS_Type)
@@ -1303,7 +1313,8 @@ contains
 
     IF (do_Compare) THEN
        call Compare_XML_to_KVT_item_Repl(DSD%Filename, kvt_value, &
-                                         "DSD%Filename",error_flag)
+                                         "DSD%Filename",error_flag, &
+                                         WarnOnly=WarnOnly)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        DSD%Filename = kvt_value(1:maxlen_Filename)
@@ -1356,7 +1367,8 @@ contains
 
     IF (do_Compare) THEN
        call Compare_XML_to_KVT_item_Repl(DSD%DS_Offset, kvt_value, &
-            "DSD%DS_Offset",error_flag,CompareAsInteger=.true.)
+            "DSD%DS_Offset",error_flag,CompareAsInteger=.true., &
+            WarnOnly=WarnOnly)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        DSD%DS_Offset = kvt_value(1:maxlen_IntAd)
@@ -1373,7 +1385,8 @@ contains
 
     IF (do_Compare) THEN
        call Compare_XML_to_KVT_item_Repl(DSD%DS_Size, kvt_value, &
-            "DSD%DS_Size",error_flag,CompareAsInteger=.true.)
+            "DSD%DS_Size",error_flag,CompareAsInteger=.true., &
+            WarnOnly=WarnOnly)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        DSD%DS_Size = kvt_value(1:maxlen_IntAl)
@@ -1388,7 +1401,8 @@ contains
 
     IF (do_Compare) THEN
        call Compare_XML_to_KVT_item_Repl(DSD%NUM_DSR, kvt_value, &
-            "DSD%NUM_DSR",error_flag,CompareAsInteger=.true.)
+            "DSD%NUM_DSR",error_flag,CompareAsInteger=.true., &
+            WarnOnly=WarnOnly)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        DSD%NUM_DSR = kvt_value(1:maxlen_IntAl)
@@ -1405,7 +1419,8 @@ contains
 
     IF (do_Compare) THEN
        call Compare_XML_to_KVT_item_Repl(DSD%DSR_Size, kvt_value, &
-            "DSD%DSR_Size",error_flag,CompareAsInteger=.true.)
+            "DSD%DSR_Size",error_flag,CompareAsInteger=.true.,&
+            WarnOnly=WarnOnly)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        DSD%DSR_Size = kvt_value(1:maxlen_IntAl)
@@ -1421,7 +1436,7 @@ contains
 
     IF (do_Compare) THEN
        call Compare_XML_to_KVT_item_Repl(DSD%BYTE_ORDER, kvt_value, &
-            "DSD%BYTE_ORDER",error_flag)
+            "DSD%BYTE_ORDER",error_flag,WarnOnly=WarnOnly)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        DSD%BYTE_ORDER = kvt_value(1:maxlen_Byte_Order)
@@ -1563,8 +1578,8 @@ contains
   end subroutine Read_DSD_from_KVT_buff
     !  #]
   !-------------------------
-  subroutine seek_dataset(DSD, DataSetRecord_to_read, fileunit, &
-                          file_type, dataset_name, error_flag)
+  subroutine seek_dataset_gen(DSD, DataSetRecord_to_read, fileunit, &
+                              file_type, dataset_name, error_flag)
     !  #[
     ! a small subroutine to aid in setting the file pointer to the
     ! start of the choosen dataset
@@ -1572,7 +1587,7 @@ contains
     ! interface
     TYPE(DSD_type),   pointer     :: DSD                   ! input
     integer,          intent(in)  :: DataSetRecord_to_read ! input
-    integer,          intent(in)  :: fileunit              ! input
+    TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit ! input
     character(len=*), intent(in)  :: file_type             ! input
     character(len=*), intent(in)  :: dataset_name          ! input
     integer,          intent(out) :: error_flag            ! output
@@ -1627,7 +1642,57 @@ contains
     error_flag = error_programming
     return
 
-  end subroutine seek_dataset
+  end subroutine seek_dataset_gen
+    !  #]
+  subroutine seek_dataset_unbuff(DSD, DataSetRecord_to_read, fileunit, &
+                                 file_type, dataset_name, error_flag)
+    !  #[
+     ! interface
+    TYPE(DSD_type),   pointer     :: DSD                   ! input
+    integer,          intent(in)  :: DataSetRecord_to_read ! input
+    integer,          intent(in)  :: fileunit              ! input
+    character(len=*), intent(in)  :: file_type             ! input
+    character(len=*), intent(in)  :: dataset_name          ! input
+    integer,          intent(out) :: error_flag            ! output
+    
+    ! local variable
+    TYPE(DirectBinaryIO_fileunit_type) :: local_fileunit
+
+    error_flag = no_error
+
+    call Init_DirectBinaryIO_fileunit(local_fileunit)
+    local_fileunit%use_buffering = .false.
+    local_fileunit%fileunit      = fileunit
+
+    call seek_dataset_gen(DSD, DataSetRecord_to_read, local_fileunit, &
+                          file_type, dataset_name, error_flag)
+
+  end subroutine seek_dataset_unbuff
+    !  #]
+  subroutine seek_dataset_buff(DSD, DataSetRecord_to_read, fileunit, &
+                                 file_type, dataset_name, error_flag)
+    !  #[
+     ! interface
+    TYPE(DSD_type),   pointer     :: DSD                   ! input
+    integer,          intent(in)  :: DataSetRecord_to_read ! input
+     TYPE(BufferedFile_type), pointer  :: fileunit         ! input
+    character(len=*), intent(in)  :: file_type             ! input
+    character(len=*), intent(in)  :: dataset_name          ! input
+    integer,          intent(out) :: error_flag            ! output
+    
+    ! local variable
+    TYPE(DirectBinaryIO_fileunit_type) :: local_fileunit
+
+    error_flag = no_error
+
+    call Init_DirectBinaryIO_fileunit(local_fileunit)
+    local_fileunit%use_buffering     =  .true.
+    local_fileunit%buffered_fileunit => fileunit
+
+    call seek_dataset_gen(DSD, DataSetRecord_to_read, local_fileunit, &
+                          file_type, dataset_name, error_flag)
+
+  end subroutine seek_dataset_buff
     !  #]
   subroutine verify_dataset_nbytes(DSD, pos_start, pos_end, nbytes_expected, &
                                    file_type, dataset_name, error_flag)
@@ -1639,8 +1704,8 @@ contains
     
     ! interface
     TYPE(DSD_type),   pointer     :: DSD             ! input
-    integer,          intent(in)  :: pos_start       ! input
-    integer,          intent(in)  :: pos_end         ! input
+    integer(i8_),     intent(in)  :: pos_start       ! input
+    integer(i8_),     intent(in)  :: pos_end         ! input
     integer,          intent(in)  :: nbytes_expected ! input
     character(len=*), intent(in)  :: file_type       ! input
     character(len=*), intent(in)  :: dataset_name    ! input
@@ -1659,7 +1724,7 @@ contains
 
     error_flag = no_error
 
-    nbytes_read         = pos_end - pos_start
+    nbytes_read         = int(pos_end - pos_start)
     nbytes_given_in_dsd = DSD%derived_values%size_of_one_dsr
     
     IF (nbytes_read .ne. nbytes_expected) THEN

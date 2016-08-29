@@ -58,7 +58,7 @@ SUBROUTINE UVFLX &
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOE_UVRAD ,ONLY : RK250 
+USE YOE_UVRAD ,ONLY : YREUVRAD
 
 IMPLICIT NONE
 
@@ -113,6 +113,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "uvr.intfb.h"
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('UVFLX',0,ZHOOK_HANDLE)
+ASSOCIATE(RK250=>YREUVRAD%RK250)
 
 
 !*         1.     VALID FOR SPECTRAL INTERVAL WITHIN 280-400 NM
@@ -185,7 +186,7 @@ DO JK = 1 , KLEV
 
 !    print 9001,JK,PUD(JL,1,JK+1),ZRMU0(JL,JK),ZRMUE(JL,JK),ZEFACT,(ZO(JL,JA),ZT(JL,JA),JA=1,2),&
 !      &ZRJ0(JL,JAJ,JK+1),ZRJ(JL,JAJ,JK+1),ZDIRF(JL),ZDIFF(JL) 
-9001 format(1x,'FLX',I3,E10.3,2F8.4,9E10.3)
+9001 FORMAT(1X,'FLX',I3,E10.3,2F8.4,9E10.3)
 
 !-- downward fluxes, total and clear-sky
     ZFD(JL,JK+1)   = ZDIFF(JL)
@@ -196,10 +197,11 @@ DO JK = 1 , KLEV
 ENDDO
 !JL=KIDIA
 !print 9002,PCLEAR(JL),PCD(JL,KLEV+1),PFD(JL,KLEV+1),ZFD(JL,KLEV+1)
-9002 format(1x,'UVFLX ',F10.7,3E12.5)
+9002 FORMAT(1X,'UVFLX ',F10.7,3E12.5)
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('UVFLX',1,ZHOOK_HANDLE)
 END SUBROUTINE UVFLX
 

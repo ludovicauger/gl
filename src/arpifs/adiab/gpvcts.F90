@@ -91,7 +91,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RD       ,RCPD
-USE YOMDYN   , ONLY : VCAK     ,VCTR     ,VCPR
+USE YOMDYN   , ONLY : YRDYN
 
 !     ------------------------------------------------------------------
 
@@ -116,6 +116,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('GPVCTS',0,ZHOOK_HANDLE)
+ASSOCIATE(VCAK=>YRDYN%VCAK, VCPR=>YRDYN%VCPR, VCTR=>YRDYN%VCTR)
 !     ------------------------------------------------------------------
 
 ! * Preliminary initialisations:
@@ -140,5 +141,6 @@ ENDDO
 
 ! ------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('GPVCTS',1,ZHOOK_HANDLE)
 END SUBROUTINE GPVCTS

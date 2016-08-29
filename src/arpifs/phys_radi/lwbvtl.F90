@@ -82,7 +82,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOELW    , ONLY : NSIL     ,NIPD     ,NUA
 USE YOERDU   , ONLY : NUAER    ,NTRAER
-USE YOPHNC   , ONLY : LH2OCO2
+USE YOPHNC   , ONLY : YRPHNC
 
 IMPLICIT NONE
 
@@ -142,6 +142,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('LWBVTL',0,ZHOOK_HANDLE)
+ASSOCIATE(LH2OCO2=>YRPHNC%LH2OCO2)
 
 !*         1.    INITIALIZATION
 !                --------------
@@ -213,5 +214,6 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('LWBVTL',1,ZHOOK_HANDLE)
 END SUBROUTINE LWBVTL

@@ -1,4 +1,4 @@
-SUBROUTINE SUEDYN
+SUBROUTINE SUEDYN(YDEGEO,YDGEM)
 
 !**** *SUEDYN*   - Initialize specific constants and control for the dynamics
 !                          for ALADIN
@@ -52,21 +52,25 @@ SUBROUTINE SUEDYN
 !       semi-implicit initialization
 !      A. Bogatchev 11-04-2013 phasing cy40, coherence with modified modules 
 !                              and renamed namelists and functions
+!                              O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE YOMGEM   , ONLY : TGEM
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : NCONF
-USE YEMDYN   , ONLY : TCDIS    ,RTHRESIDG,LESIDG
+USE YEMDYN   , ONLY : YREDYN
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMGEM   , ONLY : RSTRET
-USE YEMGEO   , ONLY : LMRT
+USE YEMGEO   , ONLY : TEGEO
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TEGEO), INTENT(INOUT) :: YDEGEO
+TYPE(TGEM) , INTENT(INOUT) :: YDGEM
+REAL(KIND=JPRB), POINTER :: TCDIS,RTHRESIDG
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -79,9 +83,18 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+
 IF (LHOOK) CALL DR_HOOK('SUEDYN',0,ZHOOK_HANDLE)
 
-!     ------------------------------------------------------------------
+ASSOCIATE( &
+ & LESIDG=>YREDYN%LESIDG, &
+ & RSTRET=>YDGEM%RSTRET, &
+ & LMRT=>YDEGEO%LMRT)
+
+! Associate variables read in namelist
+
+TCDIS=>YREDYN%TCDIS
+RTHRESIDG=>YREDYN%RTHRESIDG
 
 !*       1.    Set default values
 !        ------------------------
@@ -124,5 +137,7 @@ WRITE(NULOUT,FMT='('' LESIDG = '',L2)') LESIDG
 WRITE(NULOUT,FMT='('' RTHRESIDG = '',E14.8)') RTHRESIDG
 
 !     ------------------------------------------------------------------
+
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUEDYN',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEDYN

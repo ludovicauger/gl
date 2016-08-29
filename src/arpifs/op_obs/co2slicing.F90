@@ -1,4 +1,4 @@
-SUBROUTINE CO2SLICING(KSENSOR,KEND,PPRES,PANGL,PANGLA,&
+SUBROUTINE CO2SLICING(KSENSOR,KEND,KPTNAV,PPRES,PANGL,PANGLA,&
  & PANGS,PANGSA,KSURF,KSAT,KCHPF,KCHID,KNCHU,PROF,&
  & PT2SAT,PH2SAT,PPSSAT,PUSSAT,PVSSAT,PTSKIN,PCTOP,PCAMT,&
  & PEMIS,PTAU,POBS,PRADM,PTBM,PRADOV,&
@@ -25,19 +25,25 @@ SUBROUTINE CO2SLICING(KSENSOR,KEND,PPRES,PANGL,PANGLA,&
 !       R. El Khatib 27-Jul-2009 Interface to rttov_ec
 !       N. Bormann   08-Mar-2011 RTTOV-10
 !       V.Guidard    Summer-2012 Merge co2cldairs and co2cldiasi into a generic routine
+!       C. Lupu      19-Nov-2014  Updates to sensors and platform lists from rttov_consts
+!       C. Lupu      20-Nov-2014  Update RTTOV error checking
+!       A. Geer      07-Aug-2015  Pre-OOPS cleaning. Apparently this routine unused?
 !----------------------------------------------------------------------------------------
 USE YOMLUN    , ONLY : NULERR
 USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
 USE PARKIND1  , ONLY : JPIM, JPRB
-USE YOMDIMO   , ONLY : NMXTCHU, NPTNAV
-USE YOMSATS   , ONLY : NJPPF,&
- & AIRSCHAN, M__NumAIRSChans, MSENSOR_AIRS,&
- & IASICHAN, M__NumIASIChans, MSENSOR_IASI
+USE YOMDIMO   , ONLY : NMXTCHU
+USE YOMSATS   , ONLY : NJPPF, AIRSCHAN, M__NUMAIRSCHANS,&
+ & IASICHAN, M__NUMIASICHANS 
+USE RTTOV_CONST, ONLY : INST_ID_AIRS, INST_ID_IASI
 USE SATS_MIX  , ONLY : NLSAT
+USE RTTOV_EC_MOD, ONLY : RTTOV_EC_OPTS
+USE RTTOV_CONST, ONLY : ERRORSTATUS_FATAL
 
 IMPLICIT NONE
 
 REAL(KIND=JPRB), INTENT(IN), DIMENSION(NLSAT) :: PPRES   ! Pression aux niveaux RTTOV
+INTEGER(KIND=JPIM), INTENT(IN)   :: KPTNAV   ! Nombre de constituees dans les profils
 INTEGER(KIND=JPIM), INTENT(IN)   :: KEND     ! Nombre de profils
 INTEGER(KIND=JPIM), INTENT(IN)   :: KSENSOR  ! Sensor Id
 INTEGER(KIND=JPIM), INTENT(IN)   :: KSAT     ! Nombre des satellites
@@ -47,7 +53,7 @@ REAL(KIND=JPRB), INTENT(IN), DIMENSION(KEND) :: PANGLA,PANGSA
 INTEGER(KIND=JPIM), INTENT(IN), DIMENSION(NJPPF*NMXTCHU) :: KCHID
 INTEGER(KIND=JPIM), INTENT(IN), DIMENSION(KEND)         :: KSURF
 INTEGER(KIND=JPIM), INTENT(IN), DIMENSION(KEND)          :: KNCHU    ! tableau du nb de radiances par profil
-REAL(KIND=JPRB), INTENT(IN), DIMENSION(NLSAT,NPTNAV,KEND) :: PROF    ! Profils d'entree de RTTOV
+REAL(KIND=JPRB), INTENT(IN), DIMENSION(NLSAT,KPTNAV,KEND) :: PROF    ! Profils d'entree de RTTOV
 REAL(KIND=JPRB), INTENT(IN), DIMENSION(KEND)   :: PT2SAT !2m-temperature
 REAL(KIND=JPRB), INTENT(IN), DIMENSION(KEND)   :: PH2SAT !2m-humidity
 REAL(KIND=JPRB), INTENT(IN), DIMENSION(KEND)   :: PPSSAT !Surface pressure
@@ -112,8 +118,6 @@ REAL(KIND=JPRB), ALLOCATABLE                 :: ZCOEF_FF_BCO(:)
 REAL(KIND=JPRB), ALLOCATABLE                 :: ZCOEF_FF_BCS(:)
 REAL(KIND=JPRB), ALLOCATABLE                 :: ZCOEF_PLANCK1(:)
 REAL(KIND=JPRB), ALLOCATABLE                 :: ZCOEF_PLANCK2(:)
-LOGICAL                                      :: LL_LCLOUD
-LOGICAL, DIMENSION(4)                        :: LLTRACER
 INTEGER(KIND=JPIM)                           :: INCHPF! Nb de tr ds le co2slicing
 INTEGER(KIND=JPIM)                           :: I,IC, J, JLEV,J_MAX(KEND)
 INTEGER(KIND=JPIM)                           :: ICHAN,ICPT
@@ -128,6 +132,7 @@ REAL(KIND=JPRB), ALLOCATABLE           :: ZWAVEN(:)
 REAL(KIND=JPRB), ALLOCATABLE           :: ZWK(:)            ! Poids
 REAL(KIND=JPRB)                        :: ZWKMAX           ! Poid maximal
 REAL(KIND=JPRB)                        :: ZPOIDS
+TYPE(RTTOV_EC_OPTS) :: EC_OPTS
 
 REAL(KIND=JPRB)                        :: ZHOOK_HANDLE
 
@@ -138,11 +143,13 @@ REAL(KIND=JPRB)                        :: ZHOOK_HANDLE
 
   IF (LHOOK) CALL DR_HOOK('CO2SLICING',0,ZHOOK_HANDLE)
 
+  EC_OPTS%LINTERP        = .FALSE.
+
   ! Initialisations
   ! ---------------
 
   SELECT CASE (KSENSOR)
-     CASE(MSENSOR_AIRS)
+     CASE(INST_ID_AIRS)
         INBCAN=120
         ALLOCATE(ISETCAN(INBCAN))
         ISETCAN = (/   &
@@ -157,7 +164,7 @@ REAL(KIND=JPRB)                        :: ZHOOK_HANDLE
              & 321,333,338,355,362,375,475,484,497,528,787/)         ! chan 110 -> 120
         ZNMSEUIL=0.3
         ZSEUILDIFFRAD=0.
-     CASE(MSENSOR_IASI)
+     CASE(INST_ID_IASI)
         INBCAN=36
         ALLOCATE(ISETCAN(INBCAN))
         ISETCAN = (/   &
@@ -182,8 +189,6 @@ REAL(KIND=JPRB)                        :: ZHOOK_HANDLE
   CALL GETCOEF_FIELD(KMSAT=KSENSOR, KFMV_CHN=IFMV_CHN, PFF_CWN=ZCOEF_FF_CWN, PFF_BCO=ZCOEF_FF_BCO,&
    & PFF_BCS=ZCOEF_FF_BCS, PPLANCK1=ZCOEF_PLANCK1, PPLANCK2=ZCOEF_PLANCK2)
 
-  LL_LCLOUD=.TRUE.
-  LLTRACER(1:4)=.FALSE.
   INCHPF=INBCAN*KEND
   ALLOCATE (ICHID(INCHPF))
   ALLOCATE (IPFID(INCHPF))
@@ -218,15 +223,15 @@ PACKET_LOOP0: DO I=1,KEND
   INCH(I)=INBCAN
   DO J=1,INBCAN
     SELECT CASE (KSENSOR)
-    CASE(MSENSOR_AIRS)
-      DO IC=1, M__NumAIRSChans
+    CASE(INST_ID_AIRS)
+      DO IC=1, M__NUMAIRSCHANS
         IF (AIRSCHAN(IC) == ISETCAN(J)) THEN
           ICHAN=IC
           EXIT
         ENDIF
      ENDDO
-    CASE(MSENSOR_IASI)
-      DO IC=1, M__NumIASIChans
+    CASE(INST_ID_IASI)
+      DO IC=1, M__NUMIASICHANS
         IF (IASICHAN(IC) == ISETCAN(J)) THEN
           ICHAN=IC
           EXIT
@@ -317,9 +322,9 @@ PACKET_LOOP1: DO I=1,KEND
      IF ( ZALT(J) > -9000. ) THEN
         ! Les deux lignes suivantes seulement pour IASI, pourquoi ?
         SELECT CASE (KSENSOR)
-        CASE(MSENSOR_AIRS)
+        CASE(INST_ID_AIRS)
           ZCLDEMS = 1.0
-        CASE(MSENSOR_IASI)
+        CASE(INST_ID_IASI)
           ZCLDEMS=(ZPRADCLR(J+(I-1)*INBCAN)-ZRADOBS(J+(I-1)*INBCAN))/(ZFC(J+(I-1)*INBCAN,JL_PN(J)))
         END SELECT
         IF ((ZCLDEMS>-0.1).AND.(ZCLDEMS<1.1)) THEN
@@ -390,16 +395,16 @@ DO J = 1, KEND
 ENDDO
 ! Appel de RTTOV pour le calcul de l'emissivite
 JTOPLEVELS=0
-CALL RTTOV_EC(IFAIL, KSAT, INCHPF, KEND, NLSAT, JTOPLEVELS,   &
+CALL RTTOV_EC(IFAIL, KSAT, INCHPF, KEND, NLSAT, JTOPLEVELS, KPTNAV,  &
    &    ICHID, IPFID,                                         &
    &    ZPRES, PROF, PT2SAT,PH2SAT,PPSSAT,PUSSAT,PVSSAT,      &
    &    ZCTOP, ZCAMT, PTSKIN, KSURF, ZEMIS,                   &
    &    PANGL, PANGLA, PANGS, PANGSA, PLAT, PLON,POROG,       &
-   &    .FALSE., .FALSE., LLTRACER,                           &
+   &    EC_OPTS,                           &
    &    ZTBCLR, ZRADCLR, ZTBTOT, ZRADTOT, ZRADCLD, ZRADCLDLEV,&
    &    ZTAU, ZTAUSFC, .FALSE., ZTBOBS, ZVAROUT) 
 
-      IF ( IFAIL >= 20 ) THEN
+      IF ( IFAIL >= ERRORSTATUS_FATAL) THEN
          WRITE(*,*) 'ERREUR DANS RTTOV ', IFAIL
          CALL EXIT(1)
       ENDIF

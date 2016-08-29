@@ -58,12 +58,12 @@ SUBROUTINE EXPBESU(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,&
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      M.Fisher     28-02-2011 NFLEVG --> KFLEV
+!      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCST   , ONLY : RG       ,RD
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCST   , ONLY : RG, RD
 USE YOMSTA   , ONLY : RDTDZ1
 
 IMPLICIT NONE

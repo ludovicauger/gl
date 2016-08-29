@@ -36,6 +36,9 @@ module L1B_US_MDS
   !  18-Nov-2011 J. de Kloe move bit handling to the helper routines
   !                         ee_bit_set, ee_bit_clear, ee_bit_test
   !  16-Feb-2012 J. de kloe simplify Get_ByteSize* functions
+  !  15-Jan-2014 J. de Kloe adapted to L1B v6.02
+  !  06-Mar-2014 J. de Kloe move to buffering file IO for binary files
+  !
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -53,7 +56,7 @@ module L1B_US_MDS
        write_IntAuc_to_bin_file, write_FAdoxy_to_bin_file, &
        IntAl, c_bytelen_IntAuc, c_bytelen_FAdoxy, c_bytelen_DateTime
   USE DirectBinaryIO, only: SetFilePointer, AdvanceFilePointer, &
-       read_logical1_from_bin_file
+       DirectBinaryIO_fileunit_type
   USE ErrorHandler, only: no_error, error_programming, error_allocate, &
        error_reading_file, error_writing_file
   USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
@@ -63,25 +66,25 @@ module L1B_US_MDS
 
   implicit none
 
-  TYPE Rangebin_US_Mie_type ! see sec. 6.3.7, table 6-199, of L1B_iodd 3.11
+  TYPE Rangebin_US_Mie_type ! see sec. 6.3.7, table 6-50, of L1B_iodd 4.02
      integer(IntAuc) :: Data_Quality_Flag ! 8 bits flag 
      real(FAdoxy)    :: Useful_Signal     ! PixelLevel
   END TYPE Rangebin_US_Mie_type
 
-  ! see sec. 6.3.7, table 6-201, of L1B_iodd 3.11
+  ! see sec. 6.3.7, table 6-51, of L1B_iodd 4.02
   TYPE Rangebin_US_Rayleigh_type
      integer(IntAuc) :: Data_Quality_Flag       ! 8 bits flag 
      real(FAdoxy)    :: Useful_Signal_Channel_A ! PixelLevel
      real(FAdoxy)    :: Useful_Signal_Channel_B ! PixelLevel
   END TYPE Rangebin_US_Rayleigh_type
 
-  ! see sec. 6.3.7, tables 6-195 and 6-197, of L1B_iodd 3.11
+  ! see sec. 6.3.7, tables 6-195 and 6-48+6-49, of L1B_iodd 4.02
   TYPE US_type
      TYPE(Rangebin_US_Mie_type),      dimension(:), pointer :: Mie
      TYPE(Rangebin_US_Rayleigh_type), dimension(:), pointer :: Rayleigh
   END TYPE US_type
 
-  TYPE L1B_US_MDS_type ! see sec. 6.3.7, table 6-193, of L1B_iodd 3.11
+  TYPE L1B_US_MDS_type ! see sec. 6.3.7, table 6-47, of L1B_iodd 4.02
      type(DateTimeType)   :: start_of_obs_datetime ! UTC
      TYPE(US_type)                        :: Obs_US
      TYPE(US_type), dimension(:), pointer :: Meas_US
@@ -98,12 +101,13 @@ contains
     integer,          intent(out) :: error_flag ! output
 
     ! bit 1: overall validity. Data invalid 1, otherwise 0
-    ! bit 2: 0 [Bin-level validity spare. Default 0]
+    ! bit 2: set to 1 if SNR below SNR threshold, otherwise 0
     ! bit 3: Data saturation found 1, otherwise 0
     ! bit 4: Data spike found 1, otherwise 0
     ! bit 5: 0 [Measurement-level validity spare. Default 0]
     ! bit 6: Source packet invalid 1, otherwise 0
-    ! bit 7: Laser Frequency not locked 1, otherwise 0
+    ! bit 7: 1 if num. of corresponding valid pulses is below
+    !        meas_cavity_lock_status_threshold, otherwise 0
     ! bit 8: Spacecraft attitude not on target 1, otherwise 0
 
     IF (ee_bit_test(Flags, 1)) THEN
@@ -112,7 +116,7 @@ contains
     END IF
     IF (ee_bit_test(Flags, 2)) THEN
        write(fileunit,"(a)",err=999) trim(prefix)//&
-            "==>flag 2 raised: spare [this flag should never be set]"
+            "==>flag 2 raised: SNR below SNR threshold"
     END IF
     IF (ee_bit_test(Flags, 3)) THEN
        write(fileunit,"(a)",err=999) trim(prefix)//&
@@ -132,7 +136,8 @@ contains
     END IF
     IF (ee_bit_test(Flags, 7)) THEN
        write(fileunit,"(a)",err=999) trim(prefix)//&
-            "==>flag 7 raised: Laser Frequency not locked"
+            "==>flag 7 raised: num. of corresponding valid pulses is below "//&
+            "meas_cavity_lock_status_threshold"
     END IF
     IF (ee_bit_test(Flags, 8)) THEN
        write(fileunit,"(a)",err=999) trim(prefix)//&
@@ -218,7 +223,8 @@ contains
   subroutine Read_Rangebin_US_Mie(Rangebin_US_Mie,fileunit,error_flag)
     !  #[
     TYPE(Rangebin_US_Mie_type), intent(out) :: Rangebin_US_Mie ! result
-    integer,                    intent(in)  :: fileunit    ! input
+    !integer,                    intent(in)  :: fileunit    ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     integer,                    intent(out) :: error_flag  ! result
 
     ! local variables
@@ -260,7 +266,8 @@ contains
   subroutine Write_Rangebin_US_Mie(Rangebin_US_Mie,fileunit,error_flag)
     !  #[
     TYPE(Rangebin_US_Mie_type), intent(in)  :: Rangebin_US_Mie ! input
-    integer,                    intent(in)  :: fileunit    ! input
+    !integer,                    intent(in)  :: fileunit    ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     integer,                    intent(out) :: error_flag  ! output
 
     error_flag = no_error
@@ -368,7 +375,8 @@ contains
   subroutine Read_Rangebin_US_Rayleigh(Rangebin_US_Rayleigh,fileunit,error_flag)
     !  #[
     TYPE(Rangebin_US_Rayleigh_type), intent(out) :: Rangebin_US_Rayleigh ! result
-    integer,                intent(in)  :: fileunit    ! input
+    !integer,                intent(in)  :: fileunit    ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     integer,                intent(out) :: error_flag  ! result
 
     ! local variables
@@ -416,7 +424,8 @@ contains
                                         error_flag)
     !  #[
     TYPE(Rangebin_US_Rayleigh_type), intent(in) :: Rangebin_US_Rayleigh ! input
-    integer, intent(in)  :: fileunit    ! input
+    !integer, intent(in)  :: fileunit    ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     integer, intent(out) :: error_flag  ! output
 
     error_flag = no_error
@@ -581,7 +590,8 @@ contains
   subroutine Read_US(US, fileunit, N_range_gates, error_flag)
     !  #[
     TYPE(US_type), intent(inout) :: US          ! result
-    integer,       intent(in)  :: fileunit      ! input
+    !integer,       intent(in)  :: fileunit      ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     integer,       intent(in)  :: N_range_gates ! input
     integer,       intent(out) :: error_flag    ! result
 
@@ -665,7 +675,8 @@ contains
   subroutine Write_US(US, fileunit, error_flag)
     !  #[
     TYPE(US_type), intent(in)  :: US            ! input
-    integer,       intent(in)  :: fileunit      ! input
+    !integer,       intent(in)  :: fileunit      ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     integer,       intent(out) :: error_flag    ! result
 
     ! local variables
@@ -872,7 +883,8 @@ contains
     !  #[
 
     TYPE(DSD_type),         pointer     :: US_DSD       ! input
-    integer,                intent(in)  :: fileunit     ! input
+    !integer,                intent(in)  :: fileunit     ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     integer,                intent(in)  :: N_Meas_Max   ! input 
     !                       (used for checking validity of the dataset !)
     integer,                intent(in)  :: N_range_gates ! input
@@ -956,7 +968,8 @@ contains
   subroutine Write_L1B_US_MDS(US_MDS,fileunit,error_flag)
     !  #[
     TYPE(L1B_US_MDS_type),  pointer     :: US_MDS       ! input
-    integer,                intent(in)  :: fileunit     ! input
+    !integer,                intent(in)  :: fileunit     ! input
+    TYPE(DirectBinaryIO_fileunit_type) :: fileunit ! input
     integer,                intent(out) :: error_flag   ! output
 
     ! local variables
@@ -1015,8 +1028,8 @@ contains
     end if
 
     ! typical sizes
-    ! memory size = 20 + 700 + 67*700 = 47620 bytes
-    ! file   size = 12 + 650 + 67*650 = 44212 bytes
+    ! memory size = 20 + 700 + 30*700 = 21720 bytes
+    ! file   size = 12 + 650 + 30*650 = 20162 bytes
 
   end function GetByteSize_L1B_US_MDS
     !  #]

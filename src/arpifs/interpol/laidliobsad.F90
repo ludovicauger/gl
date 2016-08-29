@@ -22,14 +22,12 @@ SUBROUTINE LAIDLIOBSAD(KPROMA,KFIELDS,PDLAT,PDLO,KL0,PRE,POST)
 !        K.Yessad (Sept 2008): correct false comments + cleanings.
 !        A. Geer    09-Jan-2012 Make dimensions of PXF consistent dith direct/TL
 !                               and move OMP loop up to slintad, like in slintl
-! J. Hague / A. Geer  30-May-2012  GOM rewrite
+!        J. Hague / A. Geer  30-May-2012  GOM rewrite
+!        K. Yessad (July 2014): Move some variables, cleaning.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-! arp/ifs dependencies to be solved later.
-USE YOMPLDSW , ONLY : LOPT_SCALAR
 
 !     ------------------------------------------------------------------
 
@@ -51,7 +49,6 @@ REAL(KIND=JPRB) :: ZVALL01(KFIELDS)
 REAL(KIND=JPRB) :: ZVALL02(KFIELDS) 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!#include "abor1.intfb.h"
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('LAIDLIOBSAD',0,ZHOOK_HANDLE)
@@ -61,31 +58,26 @@ IF (LHOOK) CALL DR_HOOK('LAIDLIOBSAD',0,ZHOOK_HANDLE)
 !*       1.    INTERPOLATIONS.
 !              ---------------
 
-!IF(LOPT_SCALAR)THEN
-  ! Computation of coordinates and distances.
-  ZDLAT = PDLAT
+! Computation of coordinates and distances.
+ZDLAT = PDLAT
 
-  ZDLO1 = PDLO(1)
-  ZDLO2 = PDLO(2)
+ZDLO1 = PDLO(1)
+ZDLO2 = PDLO(2)
 
-  ! Interpolation.
-  ZVALL01(:)  = (1.0_JPRB-ZDLAT)*POST(:)
-  ZVALL02(:)  = ZDLAT*POST(:)
+! Interpolation.
+ZVALL01(:)  = (1.0_JPRB-ZDLAT)*POST(:)
+ZVALL02(:)  = ZDLAT*POST(:)
 
-  IP11 = KL0(1,1)
-  IP12 = KL0(1,2)
-  IP21 = KL0(2,1)
-  IP22 = KL0(2,2)
+IP11 = KL0(1,1)
+IP12 = KL0(1,2)
+IP21 = KL0(2,1)
+IP22 = KL0(2,2)
 
-  PRE(IP11,:) = PRE(IP11,:)+(1.0_JPRB-ZDLO1)*ZVALL01(:)
-  PRE(IP12,:) = PRE(IP12,:)+ZDLO1     *ZVALL01(:)
-  PRE(IP21,:) = PRE(IP21,:)+(1.0_JPRB-ZDLO2)*ZVALL02(:)
-  PRE(IP22,:) = PRE(IP22,:)+ZDLO2     *ZVALL02(:)
+PRE(IP11,:) = PRE(IP11,:)+(1.0_JPRB-ZDLO1)*ZVALL01(:)
+PRE(IP12,:) = PRE(IP12,:)+ZDLO1     *ZVALL01(:)
+PRE(IP21,:) = PRE(IP21,:)+(1.0_JPRB-ZDLO2)*ZVALL02(:)
+PRE(IP22,:) = PRE(IP22,:)+ZDLO2     *ZVALL02(:)
 
-!ELSE
-!  CALL ABOR1("Rewrite by J.Hague/A.Geer. Is the new code above OK for vector processors too?")
-!ENDIF
-!test and ABORT removed : this part of code is also OK on meteo-france SX9
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('LAIDLIOBSAD',1,ZHOOK_HANDLE)
 END SUBROUTINE LAIDLIOBSAD

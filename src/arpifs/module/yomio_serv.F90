@@ -12,10 +12,14 @@ MODULE YOMIO_SERV
 !      P.Marguinaud : 10-10-2013 : Remove fifo stuff, add support for
 !                                  distribution over a fraction of the IO server
 !                                  tasks
+!      P.Marguinaud : 10-10-2014 : Cleaning
+!      R. El Khatib : 09-03-2015 : flexible directory for output xml files
 
 USE PARKIND1, ONLY : JPIM, JPRB, JPIB
 
 USE YOMIO_SERV_REQ, ONLY : IO_SERV_REQ_PTR
+USE YOMFP_SERV_DINF, ONLY : FP_SERV_DINF
+USE MPL_MPIF, ONLY : MPI_COMM_NULL
 
 USE PARFPOS, ONLY : JPOSLEN
 
@@ -82,41 +86,106 @@ TYPE IO_SERV_FAFRAME
   CHARACTER(LEN=32)            :: CNC = ""   ! frame name
 END TYPE
 
-TYPE IO_SERV_FPPARAM
-  INTEGER (KIND=JPIM) :: ISIZEG 
-  INTEGER (KIND=JPIM) :: ISIZPK
-  CHARACTER (LEN=JPOSLEN) :: CFPDOM ! YOMFPC
+TYPE IO_SERV_ECGRIB
+! All parameters necessary for EC GRIB IO
+  INTEGER (KIND=JPIM)          :: NGRIB_HANDLE_SH = -99_JPIM
+  INTEGER (KIND=JPIM)          :: NGRIB_HANDLE_SH_ML = -99_JPIM
+  INTEGER (KIND=JPIM)          :: NGRIB_HANDLE_GG = -99_JPIM
+  INTEGER (KIND=JPIM)          :: NGRIB_HANDLE_GG2 = -99_JPIM
+  INTEGER (KIND=JPIM)          :: NGRIB_HANDLE_GG_ML = -99_JPIM
+  INTEGER (KIND=JPIM)          :: NGRIB_HANDLE_BUDG = -99_JPIM
+  INTEGER (KIND=JPIM)          :: NFDBREF
+  
+!
+
+! From YOMGRIB
+  INTEGER (KIND=JPIM), POINTER :: NSFLEVS(:,:)
+  INTEGER (KIND=JPIM)          :: NLOCGRB
+  INTEGER (KIND=JPIM)          :: NSTREAM
+  INTEGER (KIND=JPIM)          :: NLEG
+  INTEGER (KIND=JPIM)          :: NREFERENCE
+  INTEGER (KIND=JPIM)          :: NWINOFF_4V
+! From YOMVAREPS
+  INTEGER (KIND=JPIM)          :: NFCHO_TRUNC_INI
+  INTEGER (KIND=JPIM)          :: NFCLENGTH_INI
+  LOGICAL                      :: LVAREPS
+! From YOMCT0
+  INTEGER (KIND=JPIM)          :: NSTEPINI
+  LOGICAL                      :: LFDBOP
+  LOGICAL                      :: LSMSSIG
+  CHARACTER (LEN = 25)         :: CMETER
+! From YOMRIP
+  REAL(KIND=JPRB)              :: TSTEP
+! From YOMDYNCORE
+  LOGICAL                      :: LPPSTEPS
+  
+
+
+END TYPE IO_SERV_ECGRIB
+
+TYPE IO_SERV_DMPARAM
+  INTEGER (KIND=JPIM) :: ISZGPG = 0_JPIM  ! Size of a grid-point field
+  INTEGER (KIND=JPIM) :: ISZSPG = 0_JPIM  ! Size of a spectral field  
+  INTEGER (KIND=JPIM) :: IADDPK = 0_JPIM  ! Extra 8-bit word for packing field
+                                          ! (the maximum size of a packed field
+                                          ! is ISZSPG+IADDPK, or ISZGPG+IADDPK)
+  CHARACTER (LEN=JPOSLEN) :: CFPDOM  = '' ! YOMFPC
 END TYPE
 
 ! Model parameters passed to io_serv (FA frames + a few module variables)
 TYPE IO_SERV_MODELPAR
-  INTEGER(KIND=JPIM)          :: NTIMEFMT              ! YOMOPH
-  INTEGER(KIND=JPIM)          :: NSMAX                 ! YOMDIM
-  INTEGER(KIND=JPIM)          :: NMSMAX                ! YOMDIM
-  INTEGER(KIND=JPIM)          :: NSEFRE                ! YOMDIM
-  INTEGER(KIND=JPIM)          :: NSPEC2G               ! YOMDIM
-  INTEGER(KIND=JPIM)          :: NSPEC2MX              ! YOMDIM
-  INTEGER(KIND=JPIM)          :: NGPTOTG               ! YOMGEM
-  INTEGER(KIND=JPIM)          :: NGPTOTMX              ! YOMGEM
-  INTEGER(KIND=JPIM), POINTER :: NISMAX (:) => NULL () ! YEMDIM
-  INTEGER(KIND=JPIM), POINTER :: NCPL4M (:) => NULL () ! YEMLAP
-  LOGICAL                     :: LELAM                 ! YOMCT0
-  CHARACTER(LEN=16)           :: CNMEXP                ! YOMCT0
-  INTEGER(KIND=JPIM)          :: NPRTRW                ! YOMCT0
-  LOGICAL                     :: LINC                  ! YOMOP
-  INTEGER(KIND=JPIM)          :: NFPDOM                ! YOMFPC
-  INTEGER(KIND=JPIM)          :: NFPRGPLX              ! YOMFPG
+  INTEGER(KIND=JPIM)          :: NTIMEFMT       = 0       ! YOMOPH
+  INTEGER(KIND=JPIM)          :: NSPEC2G        = 0       ! YOMDIM
+  INTEGER(KIND=JPIM)          :: NSPEC2MX       = 0       ! YOMDIM
+  INTEGER(KIND=JPIM)          :: NGPTOTG        = 0       ! YOMGEM
+  INTEGER(KIND=JPIM)          :: NGPTOTMX       = 0       ! YOMGEM
+  LOGICAL                     :: LECMWF         = .FALSE. ! YOMCT0
+  LOGICAL                     :: LARPEGEF       = .TRUE.  ! YOMCT0
+  LOGICAL                     :: LELAM          = .FALSE. ! YOMCT0
+  CHARACTER(LEN=16)           :: CNMEXP         = ''      ! YOMCT0
+  INTEGER(KIND=JPIM)          :: NPRTRW         = 0       ! YOMCT0
+  INTEGER(KIND=JPIM)          :: NPRTRV         = 0       ! YOMCT0
+  LOGICAL                     :: LWRSPECA_GP    = .FALSE. ! YOMCT0
+  LOGICAL                     :: LSUSPECA_GP    = .FALSE. ! YOMCT0
+  LOGICAL                     :: LINC           = .FALSE. ! YOMOP
+  INTEGER(KIND=JPIM)          :: NFPDOM         = 0       ! YOMFPC
+  INTEGER(KIND=JPIM)          :: NFPRGPLX       = 0       ! YOMFPG
+  INTEGER(KIND=JPIM)          :: MBX_SIZE       = 0       ! YOMMP0
+! PROGRID parameters
+  CHARACTER(LEN=64)  :: CMODEL   = ''
+  INTEGER(KIND=JPIM) :: NIDCEN   = 0
+  LOGICAL            :: LEXTERN  = .FALSE.
 ! FA compression defaults
   TYPE (IO_SERV_FAGIOT_ARGS) :: YFAGIOT_ARGS
 ! FA parameters; model
   TYPE (IO_SERV_FAFRAME) :: YFRAME
+  TYPE (IO_SERV_DMPARAM) :: YPARAM
 ! FA parameters; fullpos
   TYPE (IO_SERV_FAFRAME), POINTER :: YFRAMEFP (:) => NULL ()
-  TYPE (IO_SERV_FPPARAM), POINTER :: YPARAMFP (:) => NULL ()
+  TYPE (IO_SERV_DMPARAM), POINTER :: YPARAMFP (:) => NULL ()
+! FA limits
+  INTEGER (KIND=JPIM) :: JPXTRO = 0
+  INTEGER (KIND=JPIM) :: JPXLAT = 0
+  INTEGER (KIND=JPIM) :: JPXNIV = 0
+  INTEGER (KIND=JPIM) :: JPNXFA = 0
+  INTEGER (KIND=JPIM) :: JPNXCA = 0
+! EC_GRIBIO
+  TYPE (IO_SERV_ECGRIB) :: YECGRIB
 ! Model distribution
-  INTEGER(KIND=JPIM), POINTER :: ISPSORTL2G (:,:) => NULL ()
-  INTEGER(KIND=JPIM), POINTER :: IGPSORTL2G (:,:) => NULL ()
-  INTEGER(KIND=JPIM), POINTER :: IFPSORTL2G (:,:) => NULL ()
+  INTEGER(KIND=JPIM), POINTER :: ISPSORTL2G (:,:) => NULL () ! Spectral
+  INTEGER(KIND=JPIM), POINTER :: ISPRANKSET (:,:) => NULL () ! NPRTRW x NPRTRV -> MYPROC
+  INTEGER(KIND=JPIM), POINTER :: ISPSORTCNT (:)   => NULL () ! NPRTRW 
+  INTEGER(KIND=JPIM), POINTER :: ISPSORTOFF (:)   => NULL () ! NPRTRW 
+
+  INTEGER(KIND=JPIM), POINTER :: IGPSORTL2G (:,:) => NULL () ! Grid-point
+  INTEGER(KIND=JPIM), POINTER :: IGPRANKSET (:,:) => NULL () !  NPROC x      1 -> MYPROC
+  INTEGER(KIND=JPIM), POINTER :: IGPSORTCNT (:)   => NULL () !  NPROC
+  INTEGER(KIND=JPIM), POINTER :: IGPSORTOFF (:)   => NULL () !  NPROC
+
+  INTEGER(KIND=JPIM), POINTER :: IFPSORTL2G (:,:) => NULL () ! Fullpos
+  INTEGER(KIND=JPIM), POINTER :: IFPRANKSET (:,:) => NULL () !  NPROC x      1 -> MYPROC
+  INTEGER(KIND=JPIM), POINTER :: IFPSORTCNT (:)   => NULL () !  NPROC 
+  INTEGER(KIND=JPIM), POINTER :: IFPSORTOFF (:)   => NULL () !  NPROC 
 END TYPE
 
 TYPE IO_SERV
@@ -146,16 +215,16 @@ TYPE IO_SERV
   LOGICAL            :: LMSG_FLUSH_CLIENT = .FALSE.
 
 ! processing level (see enumeration above NIO_SERV_PROCESS_NONE ...)
-  INTEGER(KIND=JPIM) :: NPROCESS_LEVEL = 0
+  INTEGER(KIND=JPIM) :: NPROCESS_LEVEL = NIO_SERV_PROCESS_LAST
 
 ! Model MPI #1 + IO tasks communicator
-  INTEGER(KIND=JPIM) :: NCOMM_W1IO  = -1
+  INTEGER(KIND=JPIM) :: NCOMM_W1IO  = MPI_COMM_NULL
 ! Model communicator
-  INTEGER(KIND=JPIM) :: NCOMM_WR    = -1
+  INTEGER(KIND=JPIM) :: NCOMM_WR    = MPI_COMM_NULL
 ! IO server communicator
-  INTEGER(KIND=JPIM) :: NCOMM_IO    = -1
+  INTEGER(KIND=JPIM) :: NCOMM_IO    = MPI_COMM_NULL
 ! MPI_COMM_WORLD communicator
-  INTEGER(KIND=JPIM) :: NCOMM_WRIO  = -1
+  INTEGER(KIND=JPIM) :: NCOMM_WRIO  = MPI_COMM_NULL
 ! Rank of current task in MPI_COMM_WORLD
   INTEGER(KIND=JPIM) :: MYPROC_WRIO = -1
 ! Rank of current task in the IO group
@@ -165,7 +234,11 @@ TYPE IO_SERV
 ! Number of tasks in COMM WORLD
   INTEGER(KIND=JPIM) :: NPROC_WRIO  = -1
 ! TRUE if the current task is running an IO server
-  LOGICAL            :: LIO_SERV    = .FALSE.
+  LOGICAL            :: LIO_SERVER  = .FALSE.
+! TRUE is the current task is running an IO client
+  LOGICAL            :: LIO_CLIENT  = .FALSE.
+! True if gathered arrays are (NGPTOTG|NSPEC2G,NFLDS)
+  LOGICAL            :: LARRAY2D    = .FALSE.
   
   INTEGER(KIND=JPIM) :: NPROC_IO = 0
 ! Ranks of all tasks running an IO server in MPI_COMM_WORLD
@@ -181,7 +254,7 @@ TYPE IO_SERV
   INTEGER(KIND=JPIM) :: NIO_SERV_TAG         = NIO_SERV_TAG_ZERO
 ! NIO_SERV_METHOD : Blocking standard     = 1
 !                   Non-blocking standard = 2
-  INTEGER(KIND=JPIM) :: NIO_SERV_METHOD      = 1
+  INTEGER(KIND=JPIM) :: NIO_SERV_METHOD      = 2
 
 ! Max number of blocks that can be simultaneously allocated
   INTEGER(KIND=JPIM) :: NIO_SERV_BUF_MAXSIZE = 10 ! blocks
@@ -198,6 +271,11 @@ TYPE IO_SERV
   INTEGER(KIND=JPIB) :: ISENDSIZE = 0
 
 ! Recv specific
+
+! Number of created IO_SERV_REQ since the beginning
+  INTEGER(KIND=JPIM) :: IREQ_CREAT = 0
+! Number of completed IO_SERV_REQ since the beginning
+  INTEGER(KIND=JPIM) :: IREQ_COMPL = 0
 
 ! Number of received messages
   INTEGER(KIND=JPIM) :: IRECV = 0
@@ -221,9 +299,38 @@ TYPE IO_SERV
   REAL (KIND=JPRB) :: PIOPROC1_FLP = -1._JPRB
   REAL (KIND=JPRB) :: PIOPROC2_FLP = -1._JPRB
 
-! Filename+date being processed
+! Date being processed
 
   INTEGER(KIND=JPIM) :: IDATEF (22)
+
+! Input files directory
+
+  CHARACTER (LEN=256) :: CIFDIR = ''
+
+! Output files directory
+
+  CHARACTER (LEN=256) :: COFDIR = '.'
+
+
+! Output xml files directory
+
+  CHARACTER (LEN=256) :: COXMLDIR = '.'
+
+! IO server will write
+
+  LOGICAL :: LIO_SERV_WR = .FALSE.
+
+! IO server will read
+
+  LOGICAL :: LIO_SERV_RD = .FALSE.
+
+! Use V-set in output file names
+
+  LOGICAL :: LIO_SERV_UVSIF = .TRUE.
+
+! For FP_SERV
+
+  TYPE (FP_SERV_DINF) :: YGPFSDINF
 
 END TYPE IO_SERV
 
@@ -234,3 +341,4 @@ TYPE(IO_SERV) :: IO_SERV_C001
 SAVE
 
 END MODULE YOMIO_SERV
+

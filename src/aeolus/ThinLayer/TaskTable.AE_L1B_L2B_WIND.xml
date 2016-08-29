@@ -26,36 +26,36 @@ J. de Kloe   03-Jan-2011   Reformat processor version to 01.50
 J. de Kloe   22-Jun-2011   add new pool for SuperBRC Creation task
 J. de Kloe   31-Aug-2011   remove the pool for SuperBRC Creation again
 J. de Kloe   31-Aug-2011   Use L2B Processor Version 02.00
+J. de Kloe   04-Apr-2014   Add the new L2B_ee2bufr task
+J. de Kloe   16-Apr-2014   Use L2B Processor Version 02.10
+M. Rennie    19-Feb-2015   Use L2B Processor Version 02.20
+J. de Kloe   27-Feb-2015   Remove use of AuxCfg file
 
 ==========================================================================-->
 <Task_Table xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="TaskTable.xsd">
   <Processor_Name>AE_L1B_L2B_WIND</Processor_Name>
-  <Version>02.00</Version>
+  <Version>02.20</Version>
   <Test>No</Test>
   <Min_Disk_Space units="MB">1024</Min_Disk_Space>
   <Max_Time units="sec">0</Max_Time> <!-- No time limit for execution -->
   <Private_Config>
-    <List_of_Cfg_Files count="1">
-      <Cfg_File> <!-- Processor Configuration Parameters -->
-	<Version>01.10</Version>
-	<File_Name>/TlStandAloneWorkArea/L2BP/InputDataSet/AE_TEST_AUX_CFG_2B_20050331T000000_20111231T000000_0000.EEF</File_Name>
-      </Cfg_File>
+    <List_of_Cfg_Files count="0">
     </List_of_Cfg_Files>
     <Default>0</Default>
   </Private_Config>
   <List_of_Config_Spaces count="0"></List_of_Config_Spaces>
   <Scheduling_Hints>unused</Scheduling_Hints>
-  <List_of_Pools count="2">
+  <List_of_Pools count="3">
     <Pool> <!-- Level 2B Processor Task -->
       <Detached>false</Detached>
       <Killing_Signal>15</Killing_Signal> <!-- SIGTERM -->
       <List_of_Tasks count="1">
 	<Task>
 	  <Name>IPF2B_L1B_L2B</Name>
-	  <Version>02.00</Version>
+	  <Version>02.20</Version>
 	  <Critical>true</Critical>
 	  <Criticality_Level>2</Criticality_Level>
-	  <File_Name>/usr/acs/processors/Test_L2BP_V02.00/bin/run_L2BP.sc</File_Name>
+	  <File_Name>/usr/acs/processors/Test_L2BP_V02.20/bin/run_L2BP.sc</File_Name>
 	  <List_of_Inputs count="6">
 	    <Input> <!-- Level 1B Product -->
 	      <Mode>ALWAYS</Mode>
@@ -150,7 +150,7 @@ J. de Kloe   31-Aug-2011   Use L2B Processor Version 02.00
 	  </List_of_Inputs>
 	  <List_of_Outputs count="1">
 	    <Output> <!-- Level 2B Product -->
-	      <Destination>DB</Destination>
+	      <Destination>DBPROC</Destination>
 	      <Mandatory>Yes</Mandatory>
 	      <File_Type>ALD_U_N_2B</File_Type>
 	      <File_Name_Type>Directory</File_Name_Type>
@@ -160,44 +160,83 @@ J. de Kloe   31-Aug-2011   Use L2B Processor Version 02.00
 	</Task>
       </List_of_Tasks>
     </Pool>
+    <Pool> <!-- L2B EE-to-BUFR converter task -->
+      <Detached>false</Detached>
+      <Killing_Signal>15</Killing_Signal> <!-- SIGTERM -->
+      <List_of_Tasks count="1">
+	<Task>
+	  <Name>IPF2B_L2B2BUFR</Name>
+	  <Version>02.20</Version>
+	  <Critical>true</Critical>
+	  <Criticality_Level>2</Criticality_Level>
+	  <File_Name>/usr/acs/processors/Test_L2BP_V02.20/bin/run_L2B_ee2bufr.sc</File_Name>
+	  <List_of_Inputs count="1">
+	    <Input>
+	      <Mode>ALWAYS</Mode>
+	      <Mandatory>Yes</Mandatory>
+	      <List_of_Alternatives count="1">
+		<Alternative>
+		  <Order>0</Order>
+		  <Origin>PROC</Origin>
+		  <Retrieval_Mode>ValCover</Retrieval_Mode>
+		  <T0 units="sec">0</T0>
+		  <T1 units="sec">0</T1>
+		  <File_Type>ALD_U_N_2B</File_Type>
+		  <File_Name_Type>Regexp</File_Name_Type>
+		</Alternative>
+	      </List_of_Alternatives>
+	    </Input>
+	  </List_of_Inputs>
+	  <List_of_Outputs count="1">
+	    <Output>
+	      <Destination>DB</Destination>
+	      <Mandatory>Yes</Mandatory>
+	      <File_Type>ALD_B_N_2B</File_Type>
+	      <File_Name_Type>Directory</File_Name_Type>
+	    </Output>
+	  </List_of_Outputs>
+	  <List_of_Breakpoints count="0"/>
+	</Task>
+      </List_of_Tasks>
+    </Pool>
     <Pool> <!-- Report Generation Task -->
-   <Detached>false</Detached>
-   <Killing_Signal>15</Killing_Signal> <!-- SIGTERM -->
-   <List_of_Tasks count="1">
-    <Task>
-     <Name>IPF2_REP_GEN</Name>
-     <Version>00.35</Version>
-     <Critical>true</Critical>
-     <Criticality_Level>2</Criticality_Level>
-     <File_Name>/usr/acs/processors/Test_L2BP_V02.00/bin/L2B_ReportGenerator.py</File_Name>
-     <List_of_Inputs count="1">
-      <Input>
-       <Mode>ALWAYS</Mode>
-       <Mandatory>Yes</Mandatory>
-       <List_of_Alternatives count="1">
-        <Alternative>
-         <Order>0</Order>
-         <Origin>LOG</Origin>
-         <Retrieval_Mode>ValCover</Retrieval_Mode>
-         <T0 units="sec">0</T0>
-         <T1 units="sec">0</T1>
-         <File_Type>LOG</File_Type>
-         <File_Name_Type>Physical</File_Name_Type>
-        </Alternative>
-       </List_of_Alternatives>
-      </Input>
-     </List_of_Inputs>
-     <List_of_Outputs count="1">
-      <Output>
-       <Destination>DB</Destination>
-       <Mandatory>Yes</Mandatory>
-       <File_Type>ALD_REP_2B</File_Type>
-       <File_Name_Type>Directory</File_Name_Type>
-      </Output>
-     </List_of_Outputs>
-     <List_of_Breakpoints count="0"/>
-    </Task>
-   </List_of_Tasks>
-  </Pool>
- </List_of_Pools>
+      <Detached>false</Detached>
+      <Killing_Signal>15</Killing_Signal> <!-- SIGTERM -->
+      <List_of_Tasks count="1">
+	<Task>
+	  <Name>IPF2_REP_GEN</Name>
+	  <Version>00.36</Version>
+	  <Critical>true</Critical>
+	  <Criticality_Level>2</Criticality_Level>
+	  <File_Name>/usr/acs/processors/Test_L2BP_V02.20/bin/L2B_ReportGenerator.py</File_Name>
+	  <List_of_Inputs count="1">
+	    <Input>
+	      <Mode>ALWAYS</Mode>
+	      <Mandatory>Yes</Mandatory>
+	      <List_of_Alternatives count="1">
+		<Alternative>
+		  <Order>0</Order>
+		  <Origin>LOG</Origin>
+		  <Retrieval_Mode>ValCover</Retrieval_Mode>
+		  <T0 units="sec">0</T0>
+		  <T1 units="sec">0</T1>
+		  <File_Type>LOG</File_Type>
+		  <File_Name_Type>Physical</File_Name_Type>
+		</Alternative>
+	      </List_of_Alternatives>
+	    </Input>
+	  </List_of_Inputs>
+	  <List_of_Outputs count="1">
+	    <Output>
+	      <Destination>DB</Destination>
+	      <Mandatory>Yes</Mandatory>
+	      <File_Type>ALD_REP_2B</File_Type>
+	      <File_Name_Type>Directory</File_Name_Type>
+	    </Output>
+	  </List_of_Outputs>
+	  <List_of_Breakpoints count="0"/>
+	</Task>
+      </List_of_Tasks>
+    </Pool>
+  </List_of_Pools>
 </Task_Table>

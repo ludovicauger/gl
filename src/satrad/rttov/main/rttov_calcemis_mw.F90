@@ -1,5 +1,6 @@
 !
 SUBROUTINE rttov_calcemis_mw( &
+            & opts,             &
             & profiles,         &
             & geometry,         &
             & coef,             &
@@ -46,6 +47,7 @@ SUBROUTINE rttov_calcemis_mw( &
 !  1.7       08/10/2008  Fixed adjoint/k bug for v < 0.0001; tidied (A Geer)
 !
 ! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
+! 29/01/2013 RTTOV-11 (	C Lupu) 
 !
 !
 ! Code Description:
@@ -62,6 +64,7 @@ SUBROUTINE rttov_calcemis_mw( &
 !INTF_ON
 ! Imported Type Definitions:
   USE rttov_types, ONLY :  &
+       & rttov_options,         &
        & rttov_chanprof,        &
        & rttov_coef,            &
        & profile_Type,          &
@@ -74,13 +77,15 @@ SUBROUTINE rttov_calcemis_mw( &
        & surftype_sea,    &
        & pol_v,           &
        & pol_h,           &
-       & pol_s3
+       & pol_s3,          &
+       & max_fastem_version
   USE yomhook, ONLY : LHOOK, DR_HOOK
-  USE YOMANCS   ,ONLY : RMDI
+  USE YOMANCS, ONLY : RMDI
   USE mod_rttov_fastem3_coef, ONLY : fastem3_coef
 !INTF_ON
   IMPLICIT NONE
 !subroutine arguments:
+  TYPE(rttov_options        ), INTENT(IN)            :: opts
   TYPE(rttov_chanprof       ), INTENT(IN)            :: chanprof(:)
   TYPE(profile_Type         ), INTENT(IN)   , TARGET :: profiles(:)
   TYPE(geometry_Type        ), INTENT(IN)   , TARGET :: geometry(size(profiles))
@@ -88,10 +93,10 @@ SUBROUTINE rttov_calcemis_mw( &
   TYPE(transmission_Type_aux), INTENT(IN)            :: transmission_aux
   LOGICAL(KIND=jplm)         , INTENT(IN)            :: calcemis    (size(chanprof))
   REAL   (KIND=jprb)         , INTENT(INOUT)         :: emissivity  (size(chanprof))
-  REAL   (KIND=jprb)         , INTENT(OUT)           :: reflectivity(size(chanprof))
+  REAL   (KIND=jprb)         , INTENT(INOUT)         :: reflectivity(size(chanprof))
   INTEGER(KIND=jpim)         , INTENT(OUT)           :: err
 !INTF_END
-#include "rttov_fastem4.intfb.h"
+#include "rttov_errorreport.intfb.h"
 #include "rttov_fastem5.intfb.h"
 !local constants:
   REAL(KIND=jprb), PARAMETER :: windscale = 999999.0_JPRB
@@ -175,7 +180,11 @@ SUBROUTINE rttov_calcemis_mw( &
 ! the version choosen is given by coef % fastem_ver value
   IF (LHOOK) CALL DR_HOOK('RTTOV_CALCEMIS_MW', 0_jpim, ZHOOK_HANDLE)
   nchannels         = size(chanprof)
-  wanted_fastem_ver = coef%fastem_ver
+  IF (opts%rt_mw%fastem_version >= 1 .AND. opts%rt_mw%fastem_version <= max_fastem_version) THEN
+    wanted_fastem_ver = opts%rt_mw%fastem_version
+  ELSE
+    wanted_fastem_ver = coef%fastem_ver
+  ENDIF
 !Loop over channels
   DO i = 1, nchannels
     IF (.NOT. calcemis(i)) CYCLE
@@ -301,7 +310,7 @@ SUBROUTINE rttov_calcemis_mw( &
         foam_cor          = c(22) * (wind10 ** c(23))
         emissstokes(i, 1) = emissstokes(i, 1) - foam_cor * emissstokes(i, 1) + foam_cor
         emissstokes(i, 2) = emissstokes(i, 2) - foam_cor * emissstokes(i, 2) + foam_cor
-        IF (wanted_fastem_ver == 3 .and. prof % azangle /= rmdi) THEN
+        IF (wanted_fastem_ver == 3 .and. prof %azangle /=rmdi) THEN
 ! Add azimuthal component from Fuzhong Weng (NOAA/NESDIS) based on work by Dr. Gene Poe (NRL)
 ! Angle between wind direction and satellite azimuthal view angle
           phi = pi - (wind10_direction - prof%azangle * pi / 180.0_JPRB)
@@ -359,8 +368,9 @@ SUBROUTINE rttov_calcemis_mw( &
           ENDDO
         ENDIF
 ! Only apply non-specular correction for Fastem-3 if theta < 60 degrees
-        IF ((wanted_fastem_ver == 2 .OR. (wanted_fastem_ver == 3 .AND. geom%seczen <= 2.0_JPRB)) .AND.      &
-          & transmission_aux%tau_surf(0, i) < 0.9999_JPRB .AND. transmission_aux%tau_surf(0, i) > 0.00001_JPRB) THEN
+        IF ((wanted_fastem_ver == 2 .OR. (wanted_fastem_ver == 3 .AND. geom%seczen <= 2.0_JPRB)) .AND. &
+          & transmission_aux%thermal_path1%tau_surf(0, i) < 0.9999_JPRB .AND. &
+          & transmission_aux%thermal_path1%tau_surf(0, i) > 0.00001_JPRB) THEN
 !Convert windspeed to slope variance using the Cox and Munk model
           variance = 0.00512_JPRB * wind10 + 0.0030_JPRB
           varm     = variance * c(138)
@@ -368,7 +378,7 @@ SUBROUTINE rttov_calcemis_mw( &
           IF (variance > varm    ) variance = varm
           IF (variance < 0.0_JPRB) variance = 0.0_JPRB
 !Compute surface to space optical depth
-          opdpsfc  =  - log(transmission_aux%tau_surf(0, i)) / geom%seczen
+          opdpsfc  =  - log(transmission_aux%thermal_path1%tau_surf(0, i)) / geom%seczen
 !Define nine predictors for the effective angle calculation
           zx(1)    = 1.0_JPRB
           zx(2)    = variance
@@ -390,9 +400,11 @@ SUBROUTINE rttov_calcemis_mw( &
               & zrough_v + zx(jcof) * (c(117 + jcofm1 * 3) + zx(8) * c(118 + jcofm1 * 3) + zx(9) * c(119 + jcofm1 * 3))
           ENDDO
           zreflmod_v          =      &
-            & (1.0_JPRB - transmission_aux%tau_surf(0, i) ** zrough_v) / (1.0_JPRB - transmission_aux%tau_surf(0, i))
+            & (1.0_JPRB - transmission_aux%thermal_path1%tau_surf(0, i) ** zrough_v) / &
+            & (1.0_JPRB - transmission_aux%thermal_path1%tau_surf(0, i))
           zreflmod_h          =      &
-            & (1.0_JPRB - transmission_aux%tau_surf(0, i) ** zrough_h) / (1.0_JPRB - transmission_aux%tau_surf(0, i))
+            & (1.0_JPRB - transmission_aux%thermal_path1%tau_surf(0, i) ** zrough_h) / &
+            & (1.0_JPRB - transmission_aux%thermal_path1%tau_surf(0, i))
           reflectstokes(i, 1) = zreflmod_v * (1.0_JPRB - emissstokes(i, 1))
           reflectstokes(i, 2) = zreflmod_h * (1.0_JPRB - emissstokes(i, 2))
           reflectstokes(i, 3) =  - 0.5_JPRB * (zreflmod_v + zreflmod_h) * emissstokes(i, 3)
@@ -403,21 +415,20 @@ SUBROUTINE rttov_calcemis_mw( &
           reflectstokes(i, 3) = 0.0_JPRB
           reflectstokes(i, 4) = 0.0_JPRB
         ENDIF
-      CASE (4:5)
-! using rttov_fastem4
+      CASE (4:max_fastem_version)
         Zenith_Angle  = 1.d0 / geom%seczen
         Zenith_Angle  = acos(Zenith_Angle) * 180.0_JPRB / pi
         Salinity      = prof%skin%salinity
-        Transmittance = transmission_aux%tau_surf(0, i)
+        Transmittance = transmission_aux%thermal_path1%tau_surf(0, i)
 ! relative azimuth angle in degree
-        If(prof % azangle /= rmdi)Then
-          Rel_Azimuth   = (wind10_direction * 180.0_JPRB / pi - prof%azangle)
+        If(prof %azangle /=rmdi)Then
+        Rel_Azimuth   = (wind10_direction * 180.0_JPRB / pi - prof%azangle)
         Else
-          Rel_Azimuth   = 400.0_JPRB  ! azimuth will be ignored in fastem-4
+        Rel_Azimuth   = 400.0_JPRB  ! azimuth will be ignored in fastem-4
         EndIf
         Wind_Speed    = wind10
-        If (wanted_fastem_ver == 4) Then
-          Call rttov_fastem4( &
+        CALL rttov_fastem5( &
+              & wanted_fastem_ver, &
               & freq_ghz,      &
               & Zenith_Angle,  &
               & prof%skin%t,   &
@@ -426,19 +437,8 @@ SUBROUTINE rttov_calcemis_mw( &
               & jemissivity,   &
               & jreflectivity, &
               & Transmittance, &
-              & Rel_Azimuth)! Input, may not be used
-        Else
-          Call rttov_fastem5( &
-              & freq_ghz,      &
-              & Zenith_Angle,  &
-              & prof%skin%t,   &
-              & Salinity,      &
-              & Wind_Speed,    &
-              & jemissivity,   &
-              & jreflectivity, &
-              & Transmittance, &
-              & Rel_Azimuth)! Input, may not be used
-        Endif
+              & Rel_Azimuth,   &  ! Input, may not be used
+              & opts%rt_mw%revised_azimuth)
         emissstokes(i, 1:4)   = jemissivity(1:4)
         reflectstokes(i, 1:4) = jreflectivity(1:4)
       END SELECT

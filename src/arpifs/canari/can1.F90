@@ -1,4 +1,4 @@
-SUBROUTINE CAN1
+SUBROUTINE CAN1(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
 !--------------------------------------------------------------------
 ! CAN1 : Controle au niveau 1 de l'analyse par interpolation optimale
 !--------------------------------------------------------------------
@@ -6,7 +6,7 @@ SUBROUTINE CAN1
 !  ---
 !  Sequence d'appel     : CALL CAN1
 !  ----------------
-!  Sous-programme amont : CNT0
+!  Sous-programme amont : CNT0 
 !  --------------------
 !  Sous-programmes aval :
 !  --------------------
@@ -30,25 +30,36 @@ SUBROUTINE CAN1
 !                - chargement de l'ebauche
 !                - initialisations specifiques a CANARI
 !                - execution de l'analyse
+
 !  Modifications :
 !   P. Marguinaud : 11/12 Call CANAMI only when LOBS
+!   T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !--------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
+USE FIELDS_MOD , ONLY : FIELDS
+USE MTRAJ_MOD  , ONLY : MTRAJ
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-USE YOMCT0   , ONLY : NCONF    ,LELAM    ,NPROC    ,LOBS
+USE YOMCT0   , ONLY : NCONF    ,LELAM    ,LOBS
 USE YOMCT3   , ONLY : NSTEP
 USE YOMLUN   , ONLY : NULOUT
-USE YOMMP0   , ONLY : NSTRIN   ,MYPROC   ,NPRCIDS
+USE YOMMP0   , ONLY : NSTRIN   ,MYPROC   ,NPRCIDS  ,NPROC
 USE YOMTAG   , ONLY : MTAGGLOBSI
 USE YOMDAG
 USE YOMCMA   , ONLY : LECFIO
 USE MPL_MODULE
 USE QACTEX   , ONLY : RCLIMCA  ,RCLISST
 USE QACLIM
+USE YOMSP    , ONLY : SPA3
+USE VARBC_CLASS, ONLY : CLASS_VARBC
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY),    INTENT(INOUT) :: YDGEOMETRY
+TYPE(FIELDS),      INTENT(INOUT) :: YDFIELDS
+TYPE(MTRAJ),       INTENT(INOUT) :: YDMTRAJ
+TYPE(CLASS_VARBC), INTENT(INOUT) :: YDVARBC
 INTEGER(KIND=JPIM) :: IBUFR(4), IBUFS(4)
 
 INTEGER(KIND=JPIM) :: IKFILE, ITAG, JP
@@ -66,6 +77,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "su3yom.intfb.h"
 #include "suinif.intfb.h"
 #include "suobs.intfb.h"
+#include "suobsb.intfb.h"
 
 !-----------------------------------------------------------------------
 !  - 1 -  CONTROLE DE LA CONFIGURATION
@@ -84,7 +96,7 @@ ENDIF
 
 !  - 2.1 -  initialisation des COMMON et var. de niveaux 1, 2 et 3
 
-CALL SU1YOM
+CALL SU1YOM(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
 CALL SU2YOM
 CALL SU3YOM
 
@@ -94,31 +106,41 @@ NSTEP = 0
 !  - 3 -  CHARGEMENT DES OBSERVATIONS
 !         ---------------------------
 
-IF (LOBS) CALL SUOBS
+IF (LOBS) THEN
+  CALL SUOBS(YDGEOMETRY)
+  CALL SUOBSB(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
+ENDIF
 
 !-----------------------------------------------------------------------
 !  - 4 -  LECTURE ET IMPRESSIONS DES NAMELISTS NECESSAIRES A CANARI
 !         ---------------------------------------------------------
 
 IF (LOBS) CALL CANAMI
-CALL CANALI
+CALL CANALI(YDGEOMETRY%YRDIMV,YDFIELDS%YRSURF,YDGEOMETRY%YREGEO)
 
 !-----------------------------------------------------------------------
 !  - 5 -  CHARGEMENT DE L'EBAUCHE
 !         -----------------------
 
 IF ( LELAM ) THEN
-  CALL ELSAC
+  CALL ELSAC(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
 ELSE
   IKFILE = 0
-  CALL SUINIF(IKFILE)
+  CALL SUINIF(YDGEOMETRY,YDFIELDS%YRGFL,YDMTRAJ%YRGFL5,YDFIELDS%YRSURF,IKFILE,SPA3)
 ENDIF
-CALL SPNORM(0)
+CALL SPNORM(YDGEOMETRY,SPA3)
 
 ! plantage si rappel clim demande et fichier absent !
 IF ((RCLIMCA /= 0.0_JPRB .OR. RCLISST /= 0.0_JPRB).AND..NOT.LCLIM) THEN
   WRITE(NULOUT,'(/,'' INCOHERENCE POUR LA SURFACE: RAPPEL CLIM DEMANDE'',&
    & '' ET FICHIER ABSENT !'')')  
+!'')')  
+!'')')  
+!'')')  
+!'')')  
+!'')')  
+!'')')  
+!'')')  
   CALL ABOR1('CANARI : PB CLIM')
 ENDIF
 
@@ -148,10 +170,10 @@ ENDIF
 !  - 6 -  LANCEMENT DE L'ANALYSE
 !         ----------------------
 
-IF (LECFIO .OR. .NOT.LOBS) CALL CANARI
+IF (LECFIO .OR. .NOT.LOBS) CALL CANARI(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
 
-CALL CAPRSURF
-CALL SPNORM(0)
+CALL CAPRSURF(YDGEOMETRY,YDFIELDS%YRSURF)
+CALL SPNORM(YDGEOMETRY,SPA3)
 
 WRITE (NULOUT,702) NCONF
 

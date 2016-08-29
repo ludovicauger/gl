@@ -1,5 +1,5 @@
 !OCL NOEVAL
-SUBROUTINE TRANSDIR_NHCONVPRHS(PSPD,PSP)
+SUBROUTINE TRANSDIR_NHCONVPRHS(YDGEOMETRY,PSPD,PSP)
 
 !* TRANSDIR_NHCONVPRHS
 !  - Conversion of NH variables (model to file and vice-versa)
@@ -39,18 +39,19 @@ SUBROUTINE TRANSDIR_NHCONVPRHS(PSPD,PSP)
 ! End Modifications
 !------------------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIMV  , ONLY : NFLSUR, NFLEVG
-USE YOMGEM   , ONLY : NGPTOT
-USE YOMSP    , ONLY : SPSPD, SPSP
+USE YOMSP    , ONLY : SPA3
+USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 
 !------------------------------------------------------------------------------
 
 IMPLICIT NONE
 
-REAL(KIND=JPRB),INTENT(IN) :: PSPD(NGPTOT,NFLEVG)
-REAL(KIND=JPRB),INTENT(IN) :: PSP(NGPTOT)
+TYPE(GEOMETRY), INTENT(IN) :: YDGEOMETRY
+REAL(KIND=JPRB),INTENT(IN) :: PSPD(YDGEOMETRY%YRGEM%NGPTOT,YDGEOMETRY%YRDIMV%NFLEVG)
+REAL(KIND=JPRB),INTENT(IN) :: PSP(YDGEOMETRY%YRGEM%NGPTOT)
 
 !------------------------------------------------------------------------------
 
@@ -63,6 +64,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !------------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('TRANSDIR_NHCONVPRHS',0,ZHOOK_HANDLE)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG, NFLSUR=>YDDIMV%NFLSUR, &
+ & NGPTOT=>YDGEM%NGPTOT)
 
 !------------------------------------------------------------------------------
 
@@ -70,13 +74,15 @@ IF (LHOOK) CALL DR_HOOK('TRANSDIR_NHCONVPRHS',0,ZHOOK_HANDLE)
 !     ------------------------------------------
 
 ! * pressure departure variable
-CALL REESPE(NFLSUR,NFLEVG,SPSPD,PSPD)
+CALL REESPE(YDGEOMETRY,NFLSUR,NFLEVG,SPA3%SPD,PSPD)
 
 ! * surface pressure 
-CALL REESPE(1,1,SPSP,PSP)
+CALL REESPE(YDGEOMETRY,1,1,SPA3%SP,PSP)
 
 !------------------------------------------------------------------------------
 
+END ASSOCIATE
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('TRANSDIR_NHCONVPRHS',1,ZHOOK_HANDLE)
 
 END SUBROUTINE TRANSDIR_NHCONVPRHS

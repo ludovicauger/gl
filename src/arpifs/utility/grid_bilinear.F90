@@ -55,11 +55,11 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KOUT
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFLD_IN(KIN) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFLD_OUT(KOUT)
 
-INTEGER(KIND=JPIM) :: jlat, jlon, ilats, ilatn, isw, inw, ise, ine, ii, ijlat
-REAL(KIND=JPRB) :: zlat, zlon, zdlon, zdlonn, zdlons, zwgtlat, zwgtnw, zwgtsw, &
- & zlonnw, zlonsw  
-INTEGER(KIND=JPIM) :: ind_in(KLAT_IN)
-INTEGER(KIND=JPIM) :: ind_out(KLAT_OUT)
+INTEGER(KIND=JPIM) :: JLAT, JLON, ILATS, ILATN, ISW, INW, ISE, INE, II, IJLAT
+REAL(KIND=JPRB) :: ZLAT, ZLON, ZDLON, ZDLONN, ZDLONS, ZWGTLAT, ZWGTNW, ZWGTSW, &
+ & ZLONNW, ZLONSW  
+INTEGER(KIND=JPIM) :: IND_IN(KLAT_IN)
+INTEGER(KIND=JPIM) :: IND_OUT(KLAT_OUT)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -67,15 +67,15 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('GRID_BILINEAR',0,ZHOOK_HANDLE)
 
 CALL GSTATS(1945,0)
-ii=0
-DO ijlat=1,klat_in
-  ind_in(ijlat)=ii
-  ii=ii+klon_in(ijlat)
+II=0
+DO IJLAT=1,KLAT_IN
+  IND_IN(IJLAT)=II
+  II=II+KLON_IN(IJLAT)
 ENDDO
-ii=0
-DO ijlat=1,klat_out
-  ind_out(ijlat)=ii
-  ii=ii+klon_out(ijlat)
+II=0
+DO IJLAT=1,KLAT_OUT
+  IND_OUT(IJLAT)=II
+  II=II+KLON_OUT(IJLAT)
 ENDDO
 CALL GSTATS(1945,1)
 
@@ -86,47 +86,47 @@ CALL GSTATS(1472,0)
 !$OMP& isw,inw,ise,ine,zlonsw,zlonnw,zwgtsw,zwgtnw)
 
 !$OMP DO SCHEDULE(DYNAMIC,1)
-DO jlat=1,klat_out
-  zlat = plat_out(jlat)
-  IF (zlat <= PLAT_IN(klat_in)) THEN
-    ilats = klat_in
-    ilatn = klat_in
+DO JLAT=1,KLAT_OUT
+  ZLAT = PLAT_OUT(JLAT)
+  IF (ZLAT <= PLAT_IN(KLAT_IN)) THEN
+    ILATS = KLAT_IN
+    ILATN = KLAT_IN
   ELSE
-    ilats = 1
-    DO WHILE (zlat < PLAT_IN(ilats))
-      ilats = ilats+1
+    ILATS = 1
+    DO WHILE (ZLAT < PLAT_IN(ILATS))
+      ILATS = ILATS+1
     ENDDO
-    ilatn = MAX(1,ilats-1)
+    ILATN = MAX(1,ILATS-1)
   ENDIF
 
-  IF (ilatn == ilats) THEN
-    zwgtlat = 0.
+  IF (ILATN == ILATS) THEN
+    ZWGTLAT = 0.
   ELSE
-    zwgtlat = (zlat-PLAT_IN(ilatn))/(PLAT_IN(ilats)-PLAT_IN(ilatn))
+    ZWGTLAT = (ZLAT-PLAT_IN(ILATN))/(PLAT_IN(ILATS)-PLAT_IN(ILATN))
   ENDIF
 
-  zdlon  = 2.0*RPI/klon_out(jlat)
-  zdlons = 2.0*RPI/klon_in(ilats)
-  zdlonn = 2.0*RPI/klon_in(ilatn)
+  ZDLON  = 2.0*RPI/KLON_OUT(JLAT)
+  ZDLONS = 2.0*RPI/KLON_IN(ILATS)
+  ZDLONN = 2.0*RPI/KLON_IN(ILATN)
 
-  DO jlon=1,klon_out(jlat)
-    zlon=(jlon-1)*zdlon
+  DO JLON=1,KLON_OUT(JLAT)
+    ZLON=(JLON-1)*ZDLON
 
-    isw = 1+MOD(INT(zlon/zdlons), klon_in(ilats))
-    inw = 1+MOD(INT(zlon/zdlonn), klon_in(ilatn))
-    ise = 1+MOD(isw, klon_in(ilats) )
-    ine = 1+MOD(inw, klon_in(ilatn) )
+    ISW = 1+MOD(INT(ZLON/ZDLONS), KLON_IN(ILATS))
+    INW = 1+MOD(INT(ZLON/ZDLONN), KLON_IN(ILATN))
+    ISE = 1+MOD(ISW, KLON_IN(ILATS) )
+    INE = 1+MOD(INW, KLON_IN(ILATN) )
 
-    zlonsw = zdlons*(isw-1)
-    zlonnw = zdlonn*(inw-1)
-    zwgtsw = (zlon-zlonsw)/zdlons
-    zwgtnw = (zlon-zlonnw)/zdlonn
+    ZLONSW = ZDLONS*(ISW-1)
+    ZLONNW = ZDLONN*(INW-1)
+    ZWGTSW = (ZLON-ZLONSW)/ZDLONS
+    ZWGTNW = (ZLON-ZLONNW)/ZDLONN
 
-    PFLD_OUT(jlon+ind_out(jlat)) = &
-     & zwgtlat *(      zwgtsw *PFLD_IN(ind_in(ilats)+ise)   &
-     & +(1.0-zwgtsw)*PFLD_IN(ind_in(ilats)+isw) ) &
-     & + (1.0-zwgtlat)*(      zwgtnw *PFLD_IN(ind_in(ilatn)+ine)   &
-     & +(1.0-zwgtnw)*PFLD_IN(ind_in(ilatn)+inw) )  
+    PFLD_OUT(JLON+IND_OUT(JLAT)) = &
+     & ZWGTLAT *(      ZWGTSW *PFLD_IN(IND_IN(ILATS)+ISE)   &
+     & +(1.0-ZWGTSW)*PFLD_IN(IND_IN(ILATS)+ISW) ) &
+     & + (1.0-ZWGTLAT)*(      ZWGTNW *PFLD_IN(IND_IN(ILATN)+INE)   &
+     & +(1.0-ZWGTNW)*PFLD_IN(IND_IN(ILATN)+INW) )  
   ENDDO
 ENDDO
 !$OMP END DO

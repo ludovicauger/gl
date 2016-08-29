@@ -1,4 +1,4 @@
-SUBROUTINE OBSGEN
+SUBROUTINE OBSGEN(YDGEOMETRY)
 
 !**** *OBSGEN*  - match 'observations' (analysed screen level parameters) and 
 !                 the corresponding model fields
@@ -37,26 +37,27 @@ SUBROUTINE OBSGEN
 
 !     Modifications.
 !     --------------
+!      K. Yessad (July 2014): Move some variables.
+!     ------------------------------------------------------------------
+
+USE GEOMETRY_MOD , ONLY : GEOMETRY
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMRIP    ,ONLY : YRRIP
+USE YOMRIP0   ,ONLY : NSSSSS, NINDAT
+USE YOMLUN    ,ONLY : NULOUT
+USE IOSTREAM_MIX  ,ONLY : SETUP_IOSTREAM, SETUP_IOREQUEST, IO_GET, CLOSE_IOSTREAM,&
+    &                 TYPE_IOSTREAM, TYPE_IOREQUEST, CLOSE_IOREQUEST
+USE YOMSEKF   ,ONLY : NOBS_SCREEN,&
+    &                 T2M_OBS, TD2M_OBS,&
+    &                 NSCREENTIME, NSCREENDATE, NOBS_TSTEP,&
+    &                 NANATIME, NANADATE, NANA_TSTEP, NANAL
 
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM    ,ONLY : NPROMA, NGPBLKS
-USE YOMCT0    ,ONLY : NSTOP
-USE YOMGEM    ,ONLY : NGPTOT
-USE YOMRIP    ,ONLY : NSSSSS, NINDAT
-USE YOMDYN    ,ONLY : TSTEP
-USE YOMLUN    ,ONLY : NULOUT
-USE IOSTREAM_MIX  ,ONLY : SETUP_IOSTREAM, SETUP_IOREQUEST, IO_GET, CLOSE_IOSTREAM, &
-    &                 TYPE_IOSTREAM, TYPE_IOREQUEST, CLOSE_IOREQUEST
-USE YOMSEKF   ,ONLY : NOBS_SCREEN, &
-    &                 T2M_OBS, TD2M_OBS, &
-    &                 NSCREENTIME, NSCREENDATE, NOBS_TSTEP, &
-    &                 NANATIME, NANADATE, NANA_TSTEP, NANAL
-
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT)   :: YDGEOMETRY
 REAL(KIND=JPRB)    ::  ZHOOK_HANDLE
 REAL(KIND=JPRB), ALLOCATABLE :: ZANA(:,:,:)
 REAL(KIND=JPRB)    :: ZMODTIME, ZOBSTIME, ZOBSTIME_H, ZOBSTIME_M, ZMIN, ZDIFF
@@ -77,8 +78,12 @@ CHARACTER(LEN = 22) :: CLF
 CHARACTER(LEN = 2)  :: CLOBS
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('OBSGEN',0,ZHOOK_HANDLE)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(NGPBLKS=>YDDIM%NGPBLKS, NPROMA=>YDDIM%NPROMA, &
+ & NGPTOT=>YDGEM%NGPTOT, &
+ & NSTOP=>YRRIP%NSTOP, TSTEP=>YRRIP%TSTEP)
+!     ------------------------------------------------------------------
 
 !     1.0 Initialize fields      ---------------------------------------
 
@@ -126,7 +131,7 @@ DO JOBSTIM = 1, NOBS_SCREEN
   IMODTIME = NSSSSS
   ZDIFF = ZOBSTIME - NSSSSS
   JTST=ZDIFF/TSTEP
-!  JTST=ZDIFF/TSTEP+1
+!  JTST=ZDIFF/YRRIP%TSTEP+1
   WRITE(NULOUT,*) 'Test Klaus, JTST: ', ZDD_OFF, NSCREENDATE(JOBSTIM), NINDAT, NSCREENTIME(JOBSTIM), ZDIFF, JTST
 ENDDO
 
@@ -270,5 +275,7 @@ DEALLOCATE(IGRIB2D)
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('OBSGEN',1,ZHOOK_HANDLE)
 END SUBROUTINE OBSGEN

@@ -75,15 +75,13 @@ SUBROUTINE rttov_read_ascii_scaercoef( &
   USE rttov_types, ONLY :  &
        & rttov_coef,          &
        & rttov_optpar_ir,     &
-       & rttov_coef_scatt_ir, &
-       & rttov_coef_pccomp
+       & rttov_coef_scatt_ir
   USE parkind1, ONLY : jpim
 !INTF_OFF
   USE rttov_const, ONLY :  &
-       & version_compatible_min, &
-       & version_compatible_max, &
-       & deg2rad,                &
-       & lensection
+       & deg2rad,          &
+       & lensection,       &
+       & errorstatus_fatal
   USE parkind1, ONLY : jprb, jplm
 !INTF_ON
   IMPLICIT NONE
@@ -98,25 +96,26 @@ SUBROUTINE rttov_read_ascii_scaercoef( &
 ! scalar arguments with intent(out):
   INTEGER(KIND=jpim)       , INTENT(OUT)               :: err           ! return code
 !INTF_END
+#include "rttov_errorreport.intfb.h"
 #include "rttov_skipcommentline.intfb.h"
 #include "rttov_findnextsection.intfb.h"
 #include "rttov_nullify_coef_scatt_ir.intfb.h"
 ! Local Scalars:
   INTEGER(KIND=jpim) :: file_channels
-  INTEGER(KIND=jpim) :: pha_channels
-  INTEGER(KIND=jpim) :: pha_1           , pha_2
+  INTEGER(KIND=jpim) :: n_phase_channels
   LOGICAL(KIND=jplm) :: all_channels
-  INTEGER(KIND=jpim) :: nbchannels_solar
   INTEGER(KIND=jpim) :: io_status
-  INTEGER(KIND=jpim) :: i, j, k, n, nrh, is, icount
+  INTEGER(KIND=jpim) :: i, j, k, n, nrh, icount
   INTEGER(KIND=jpim), ALLOCATABLE :: list_of_channels(:)
+  INTEGER(KIND=jpim), ALLOCATABLE :: phase_channels(:)     ! Solar channel numbers in original file
+  INTEGER(KIND=jpim), ALLOCATABLE :: phase_channels_ext(:) ! Solar channel numbers to extract
+  INTEGER(KIND=jpim), ALLOCATABLE :: phase_ext_index(:)    ! Indexes of phase data to extract
 ! pointers for generic inputs
   REAL   (KIND=jprb), POINTER :: abs_aer_array(:, :   )
   REAL   (KIND=jprb), POINTER :: sca_aer_array(:, :   )
   REAL   (KIND=jprb), POINTER :: bpr_aer_array(:, :   )
   REAL   (KIND=jprb), POINTER :: pha_aer_array(:, :, :)
-  CHARACTER(LEN = 36)         :: input_string
-  CHARACTER(LEN = 32)         :: aer_comp
+  CHARACTER(LEN = 32)         :: aer_comp_name
   CHARACTER(LEN = lensection) :: section
 !- End of header --------------------------------------------------------
   TRY
@@ -130,7 +129,6 @@ SUBROUTINE rttov_read_ascii_scaercoef( &
     all_channels = .TRUE.
   ENDIF
 
-
 !read the file
 
   readfile : DO
@@ -142,14 +140,6 @@ SUBROUTINE rttov_read_ascii_scaercoef( &
 !-------------------------------------------------------------------------------
     CASE ('AEROSOLS_COMPONENTS')
 
-      IF (.NOT. all_channels) THEN
-        ALLOCATE (list_of_channels(size(channels)))
-        list_of_channels = channels
-      ELSE
-        ALLOCATE (list_of_channels(coef%fmv_chn))
-        list_of_channels = (/(i, i = 1, coef%fmv_chn)/)
-      ENDIF
-
       CALL rttov_skipcommentline(file_lu, ERR)
 
       THROWM(err.ne.0,"io status while reading section "//section)
@@ -158,6 +148,19 @@ SUBROUTINE rttov_read_ascii_scaercoef( &
       READ (file_lu,  * , iostat=ERR)coef_scatt_ir%fmv_aer_chn
 
       THROWM(err.ne.0,"io status while reading section "//section)
+
+      IF (coef%fmv_ori_nchn /= coef_scatt_ir%fmv_aer_chn) THEN
+        err = errorstatus_fatal
+        THROWM(err.ne.0,"Incompatible channels between rtcoef and scaercoef files")
+      ENDIF
+
+      IF (.NOT. all_channels) THEN
+        ALLOCATE (list_of_channels(size(channels)))
+        list_of_channels = channels
+      ELSE
+        ALLOCATE (list_of_channels(coef%fmv_chn))
+        list_of_channels = (/(i, i = 1, coef%fmv_chn)/)
+      ENDIF
 
 ! Take care of the user list of channels
 ! file_channels store the number of channels in the file
@@ -169,14 +172,80 @@ SUBROUTINE rttov_read_ascii_scaercoef( &
       ENDIF
 
 ! Number of channels for which phase function values are stored
-      READ (file_lu,  * , iostat=ERR)coef_scatt_ir%fmv_aer_pha_chn
+      READ (file_lu,  * , iostat=ERR)n_phase_channels
 
       THROWM(err.ne.0,"io status while reading section "//section)
 
 ! index of first channel for which phase function values are available
-      READ (file_lu,  * , iostat=ERR)coef_scatt_ir%fmv_aer_sun_chn
+      READ (file_lu,  * , iostat=ERR)coef_scatt_ir%fmv_aer_pha_ioff
 
       THROWM(err.ne.0,"io status while reading section "//section)
+
+! Sort out the solar channels/phase functions
+      ! If coef_scatt_ir%fmv_aer_pha_ioff > 0 then the phase functions are stored for a
+      ! contiguous set of channels in the coef file.
+      ! If coef_scatt_ir%fmv_aer_pha_ioff == 0 then the channel numbers for which phase
+      ! functions are stored are explicitly listed in the coef file.
+      IF (n_phase_channels > 0) THEN
+        ALLOCATE(phase_channels(n_phase_channels))
+
+        ! Determine the solar channel numbers
+        IF (coef_scatt_ir%fmv_aer_pha_ioff > 0) THEN
+          ! This maintains backward compatibility
+          phase_channels(:) = (/ (i, i = coef_scatt_ir%fmv_aer_pha_ioff, &
+                                         coef_scatt_ir%fmv_aer_pha_ioff + n_phase_channels - 1) /)
+          coef_scatt_ir%fmv_aer_pha_ioff = 0   ! Don't use this any more
+        ELSE
+          ! The solar channel indexes are written in the file
+          CALL rttov_skipcommentline(file_lu, ERR)
+          THROWM(err.ne.0,"io status while reading section "//section)
+          READ (file_lu,  *, iostat=ERR)phase_channels(:)
+          THROWM(err.ne.0,"io status while reading section "//section)
+        ENDIF
+
+        ! Determine solar channels/phase functions to be extracted
+        ALLOCATE (phase_channels_ext(n_phase_channels))
+        ALLOCATE (phase_ext_index(n_phase_channels))
+        coef_scatt_ir%fmv_aer_pha_chn = 0 ! count up number of solar chans to extract as we go
+        DO i = 1, SIZE(list_of_channels)
+          j = 1  ! here j is the index into the phase_channels array (list of solar channels in file)
+          DO WHILE (j <= n_phase_channels)
+            IF (list_of_channels(i) == phase_channels(j)) THEN
+              coef_scatt_ir%fmv_aer_pha_chn = coef_scatt_ir%fmv_aer_pha_chn + 1
+              phase_channels_ext(coef_scatt_ir%fmv_aer_pha_chn) = i
+              phase_ext_index(coef_scatt_ir%fmv_aer_pha_chn) = j
+              EXIT
+            ENDIF
+            j = j + 1
+          ENDDO
+        ENDDO
+
+        ! Copy solar channels to extract into correctly-sized array
+        IF (coef_scatt_ir%fmv_aer_pha_chn > 0) THEN
+          ALLOCATE (coef_scatt_ir%aer_pha_chanlist(coef_scatt_ir%fmv_aer_pha_chn))
+          coef_scatt_ir%aer_pha_chanlist(:) = phase_channels_ext(1:coef_scatt_ir%fmv_aer_pha_chn)
+
+          ! Create map from extracted channel list into pha array
+          ALLOCATE (coef_scatt_ir%aer_pha_index(SIZE(list_of_channels)))
+          coef_scatt_ir%aer_pha_index(:) = 0
+          coef_scatt_ir%aer_pha_index(coef_scatt_ir%aer_pha_chanlist(1:coef_scatt_ir%fmv_aer_pha_chn)) = &
+                (/ (i, i = 1, coef_scatt_ir%fmv_aer_pha_chn) /)
+        ENDIF
+        DEALLOCATE(phase_channels_ext)
+
+        ! At this point:
+        !   n_phase_channels                  = total number of solar channels in file
+        !   phase_channels(:)                 = list of solar channel numbers
+        !   coef_scatt_ir%fmv_aer_pha_chn     = number of solar chans being extracted
+        !   coef_scatt_ir%aer_pha_chanlist(:) = list of solar channels to extract from file (indexes into extracted
+        !                                         chan list, NOT original channel numbers)
+        !   phase_ext_index(:)                = list of indexes into the phase fns which are to be extracted to pha
+        !   coef_scatt_ir%aer_pha_index(:)    = indexes for each extracted channel into the pha array
+
+        IF (ALLOCATED(phase_channels)) DEALLOCATE(phase_channels)
+      ELSE
+        coef_scatt_ir%fmv_aer_pha_chn = 0
+      ENDIF
 
 ! number of aerosols components
       READ (file_lu,  * , iostat=ERR)coef_scatt_ir%fmv_aer_comp
@@ -207,8 +276,8 @@ SUBROUTINE rttov_read_ascii_scaercoef( &
 
       DO i = 1, coef_scatt_ir%fmv_aer_ph - 1
 
-        IF (coef_scatt_ir%fmv_aer_ph_val_min > coef_scatt_ir%fmv_aer_ph_val(i + 1) - coef_scatt_ir%fmv_aer_ph_val(i)     &
-          & ) THEN
+        IF (coef_scatt_ir%fmv_aer_ph_val_min > coef_scatt_ir%fmv_aer_ph_val(i + 1) - &
+                                               coef_scatt_ir%fmv_aer_ph_val(i)) THEN
           coef_scatt_ir%fmv_aer_ph_val_min = coef_scatt_ir%fmv_aer_ph_val(i + 1) - coef_scatt_ir%fmv_aer_ph_val(i)
         ENDIF
 
@@ -233,80 +302,25 @@ SUBROUTINE rttov_read_ascii_scaercoef( &
 
       ENDDO
 
-
-      THROWM(err.ne.0,"io status while reading section "//section)
-
-      is = 0
-
-      DO i = 1, size(list_of_channels)
-
-        IF ((list_of_channels(i) >= coef_scatt_ir%fmv_aer_sun_chn) .AND.      &
-          & (list_of_channels(i) <= coef_scatt_ir%fmv_aer_sun_chn + coef_scatt_ir%fmv_aer_pha_chn - 1)) THEN
-          is = is + 1
-        ENDIF
-
-      ENDDO
-
-!--------------a dirty fix for imagers with chans ordered in wavelength-----
-      IF (coef_scatt_ir%fmv_aer_sun_chn == 1) is = 1
-!---------------------------------------------------------------------------
-      pha_channels = coef_scatt_ir%fmv_aer_pha_chn
-
-      IF (is /= coef_scatt_ir%fmv_aer_pha_chn) THEN
-        coef_scatt_ir%fmv_aer_pha_chn = is
-      ENDIF
-
 ! allocate arrays of FAST_MODEL_VARIABLES section
+
+      ALLOCATE (coef_scatt_ir%fmv_aer_comp_name(coef_scatt_ir%fmv_aer_comp), STAT = ERR)
+
+      THROWM( ERR .NE. 0, "allocation of fmv_aer_comp_name")
+
       ALLOCATE (coef_scatt_ir%fmv_aer_rh(coef_scatt_ir%fmv_aer_comp), STAT = ERR)
 
       THROWM( ERR .NE. 0, "allocation of fmv_aer_rh")
-
-      IF (is .lt. 1) is = 1
-      ALLOCATE (coef_scatt_ir%channels_solar(is), STAT = ERR)
-
-      THROWM( ERR .NE. 0, "allocation of channels_solar")
 
       ALLOCATE (optp%optpaer(coef_scatt_ir%fmv_aer_comp), STAT = ERR)
 
       THROWM( ERR .NE. 0, "allocation of fmv_aer_comp")
 
-      is = 0
-      coef_scatt_ir%fmv_aer_pha_ioff = 0
-
-      DO i = 1, size(list_of_channels)
-
-        IF (list_of_channels(i) >= coef_scatt_ir%fmv_aer_sun_chn) THEN
-          coef_scatt_ir%fmv_aer_pha_ioff = i
-          EXIT
-        ENDIF
-
-      ENDDO
-
-      is = 0
-
-      IF (coef_scatt_ir%fmv_aer_sun_chn > 1) THEN
-
-        DO i = 1, size(list_of_channels)
-
-          IF ((list_of_channels(i) >= coef_scatt_ir%fmv_aer_sun_chn) .AND.      &
-            & (list_of_channels(i) <= coef_scatt_ir%fmv_aer_sun_chn + pha_channels - 1)) THEN
-            is = is + 1
-            coef_scatt_ir%channels_solar(is) = list_of_channels(i)
-          ENDIF
-
-        ENDDO
-        IF (is < 1) coef_scatt_ir%channels_solar(1) = 1
-
-      ELSE
-        coef_scatt_ir%channels_solar(1) = 1
-      ENDIF
-      nbchannels_solar = is
-
-
       DO n = 1, coef_scatt_ir%fmv_aer_comp
         CALL rttov_nullify_coef_scatt_ir (optp%optpaer(n))
-! aerosol id. number i aerosol_id list (fmv_gas)
-        READ (file_lu, '(a)', iostat=ERR)aer_comp
+
+        READ (file_lu, '(a5)', iostat=ERR)aer_comp_name
+        coef_scatt_ir%fmv_aer_comp_name(n) = TRIM(ADJUSTL(aer_comp_name))
 
         THROWM(err.ne.0,"io status while reading section "//section)
 
@@ -332,30 +346,27 @@ SUBROUTINE rttov_read_ascii_scaercoef( &
 
       THROWM(err.ne.0,"io status while reading section "//section)
 
-      pha_1 = coef_scatt_ir%fmv_aer_sun_chn
-      pha_2 = coef_scatt_ir%fmv_aer_sun_chn + pha_channels - 1
-!        print*,pha_1,pha_2
 ! loop on aerosol components
 
       DO n = 1, coef_scatt_ir%fmv_aer_comp
         ALLOCATE (optp%optpaer(n)%abs(coef_scatt_ir%fmv_aer_chn, coef_scatt_ir%fmv_aer_rh(n)), STAT = ERR)
 
-        THROWM( ERR .NE. 0, "allocation of fmv_aer_rh(n)")
+        THROWM( ERR .NE. 0, "allocation of optp%optpaer(n)%abs)")
 
         ALLOCATE (optp%optpaer(n)%sca(coef_scatt_ir%fmv_aer_chn, coef_scatt_ir%fmv_aer_rh(n)), STAT = ERR)
 
-        THROWM( ERR .NE. 0, "allocation of fmv_aer_rh(n)")
+        THROWM( ERR .NE. 0, "allocation of optp%optpaer(n)%sca")
 
         ALLOCATE (optp%optpaer(n)%bpr(coef_scatt_ir%fmv_aer_chn, coef_scatt_ir%fmv_aer_rh(n)), STAT = ERR)
 
-        THROWM( ERR .NE. 0, "allocation of fmv_aer_rh(n)")
+        THROWM( ERR .NE. 0, "allocation of optp%optpaer(n)%bpr")
 
-        ALLOCATE (                                                                                                    &
-          & optp%optpaer(n)%pha(coef_scatt_ir%fmv_aer_pha_chn, coef_scatt_ir%fmv_aer_rh(n), coef_scatt_ir%fmv_aer_ph) &
-          & , STAT = ERR)
+        IF (coef_scatt_ir%fmv_aer_pha_chn > 0) THEN
+          ALLOCATE (optp%optpaer(n)%pha(coef_scatt_ir%fmv_aer_pha_chn, coef_scatt_ir%fmv_aer_rh(n),  &
+                                        coef_scatt_ir%fmv_aer_ph), STAT = ERR)
 
-        THROWM( ERR .NE. 0, "allocation of fmv_aer_rh(n)")
-
+          THROWM( ERR .NE. 0, "allocation of optp%optpaer(n)%pha")
+        ENDIF
 
         IF (all_channels) THEN
           abs_aer_array => optp%optpaer(n)%abs
@@ -375,10 +386,12 @@ SUBROUTINE rttov_read_ascii_scaercoef( &
 
           THROWM( ERR .NE. 0, "allocation of bpr_aer_array")
 
-          ALLOCATE (pha_aer_array(pha_1:pha_2, coef_scatt_ir%fmv_aer_rh(n), coef_scatt_ir%fmv_aer_ph), STAT = ERR)
+          IF (n_phase_channels > 0) THEN
+            ALLOCATE (pha_aer_array(n_phase_channels, coef_scatt_ir%fmv_aer_rh(n), coef_scatt_ir%fmv_aer_ph), &
+                      STAT = ERR)
 
-          THROWM( ERR .NE. 0, "allocation of pha_aer_array")
-
+            THROWM( ERR .NE. 0, "allocation of pha_aer_array")
+          ENDIF
         ENDIF
 
 
@@ -388,11 +401,10 @@ SUBROUTINE rttov_read_ascii_scaercoef( &
           THROWM(err.ne.0,"io status while reading section "//section)
 
 ! read dummy string of gas name or filename of the sub_coefficient file
-          READ (file_lu,  * , iostat=ERR)input_string
+          READ (file_lu,  * , iostat=ERR)aer_comp_name
 
           THROWM(err.ne.0,"io status while reading section "//section)
 
-!write(*,*)'Optical parameters available for: ',input_string
           READ (file_lu,  * , iostat=ERR)(abs_aer_array(i, nrh), i = 1, file_channels)
 
           THROWM(err.ne.0,"io status while reading section "//section)
@@ -406,24 +418,13 @@ SUBROUTINE rttov_read_ascii_scaercoef( &
           THROWM(err.ne.0,"io status while reading section "//section)
 
 
-          IF (pha_channels > 0) THEN
+          IF (n_phase_channels > 0) THEN
+            READ (file_lu,  * , iostat=ERR)     &
+              & ((pha_aer_array(i, nrh, j), j = 1, coef_scatt_ir%fmv_aer_ph), i = 1, n_phase_channels)
 
-            IF (all_channels) THEN
-              READ (file_lu,  * , iostat=ERR)     &
-                & ((pha_aer_array(i, nrh, j), j = 1, coef_scatt_ir%fmv_aer_ph), i = 1, coef_scatt_ir%fmv_aer_pha_chn)
-            ELSE
-              READ (file_lu,  * , iostat=ERR)     &
-                & ((pha_aer_array(i, nrh, j), j = 1, coef_scatt_ir%fmv_aer_ph), i = pha_1, pha_2)
-            ENDIF
-
+            THROWM(err.ne.0,"io status while reading pha_aer_array section "//section)
           ENDIF
 
-
-          THROWM(err.ne.0,"io status while reading pha_aer_array section "//section)
-
-!abs_aer_array=0.
-!sca_aer_array=0.
-!bpr_aer_array=0.
         ENDDO
 
 
@@ -431,8 +432,8 @@ SUBROUTINE rttov_read_ascii_scaercoef( &
           optp%optpaer(n)%abs(:,:)   = abs_aer_array(channels(:), :)
           optp%optpaer(n)%sca(:,:)   = sca_aer_array(channels(:), :)
           optp%optpaer(n)%bpr(:,:)   = bpr_aer_array(channels(:), :)
-          IF ( nbchannels_solar  > 0 ) THEN
-            optp%optpaer(n)%pha(:,:,:) = pha_aer_array(coef_scatt_ir%channels_solar(:), :, :)
+          IF ( coef_scatt_ir%fmv_aer_pha_chn > 0 ) THEN
+            optp%optpaer(n)%pha(:,:,:) = pha_aer_array(phase_ext_index(1:coef_scatt_ir%fmv_aer_pha_chn), :, :)
           ENDIF
           DEALLOCATE (abs_aer_array, STAT = ERR)
 
@@ -446,7 +447,7 @@ SUBROUTINE rttov_read_ascii_scaercoef( &
 
           THROWM( ERR .NE. 0, "deallocation of bpr_aer_array")
 
-          DEALLOCATE (pha_aer_array, STAT = ERR)
+          IF (coef_scatt_ir%fmv_aer_pha_chn > 0) DEALLOCATE (pha_aer_array, STAT = ERR)
 
           THROWM( ERR .NE. 0, "deallocation of pha_aer_array")
 
@@ -454,6 +455,7 @@ SUBROUTINE rttov_read_ascii_scaercoef( &
 
       ENDDO
 
+      IF (ALLOCATED(phase_ext_index)) DEALLOCATE(phase_ext_index)
 
     CASE ('END')
       RETURN

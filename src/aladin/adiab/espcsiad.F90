@@ -1,6 +1,6 @@
 SUBROUTINE ESPCSIAD(&
  ! --- INPUT -----------------------------------------------------------------
- & YDLAP,YDLEP,KM,KSTA,KEND,LDONEM,&
+ & YDGEOMETRY,YDLAP,YDLEP,KM,KSTA,KEND,LDONEM,&
  ! --- INOUT -----------------------------------------------------------------
  & PSPVORG,PSPDIVG,PSPTG,PSPSPG)
 
@@ -65,42 +65,44 @@ SUBROUTINE ESPCSIAD(&
 !        K. Yessad (Feb 2012): tests on CDCONF and LL3D in the caller, simplifications.
 !        A.Bogatchev 11-04-2013 phsing of cy40, coherence with mdified 
 !        modules and renamed nameluists and functions
+!        B. Bochenek (Apr 2015): Phasing: move some variables.
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMMP0   , ONLY : MYSETV
-USE YOMMP    , ONLY : NPTRSV   ,NPTRSVF
-USE YOMDIMV  , ONLY : NFLEVG
-USE YOMDYN   , ONLY : SIMO     ,SIMI     ,SIVP     ,TDT      ,RBTS2    ,LIMPF
-USE YOMLAP   , ONLY : TYPE_LAP
-USE YEMLAP   , ONLY : TYPE_LEP
-USE YOMGEM   , ONLY : RSTRET
+USE YOMDYN   , ONLY : YRDYN
+USE YOMLAP   , ONLY : TLAP
+USE YEMLAP   , ONLY : TLEP
+USE YOMRIP   , ONLY : YRRIP
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT)       :: YDGEOMETRY
 INTEGER(KIND=JPIM),INTENT(IN)    :: KM
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND
 LOGICAL           ,INTENT(IN)    :: LDONEM
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPVORG(NFLEVG,KSTA:KEND)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPDIVG(NFLEVG,KSTA:KEND)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPTG(NFLEVG,KSTA:KEND)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPVORG(YDGEOMETRY%YRDIMV%NFLEVG,KSTA:KEND)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPDIVG(YDGEOMETRY%YRDIMV%NFLEVG,KSTA:KEND)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPTG(YDGEOMETRY%YRDIMV%NFLEVG,KSTA:KEND)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSPG(KSTA:KEND)
-TYPE(TYPE_LAP)    ,INTENT(IN)    :: YDLAP
-TYPE(TYPE_LEP)    ,INTENT(IN)    :: YDLEP
+TYPE(TLAP)    ,INTENT(IN)    :: YDLAP
+TYPE(TLEP)    ,INTENT(IN)    :: YDLEP
 
 !     ------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZSDIV(NFLEVG,KSTA:KEND)
-REAL(KIND=JPRB) :: ZHELP(NFLEVG,KSTA:KEND)
-REAL(KIND=JPRB) :: ZST(NFLEVG,KSTA:KEND)
+REAL(KIND=JPRB) :: ZSDIV(YDGEOMETRY%YRDIMV%NFLEVG,KSTA:KEND)
+REAL(KIND=JPRB) :: ZHELP(YDGEOMETRY%YRDIMV%NFLEVG,KSTA:KEND)
+REAL(KIND=JPRB) :: ZST(YDGEOMETRY%YRDIMV%NFLEVG,KSTA:KEND)
 REAL(KIND=JPRB) :: ZSP(KSTA:KEND)
-REAL(KIND=JPRB) :: ZSDIVP(NFLEVG,KSTA:KEND)
-REAL(KIND=JPRB) :: ZSPDIVP(NFLEVG,KSTA:KEND)
+REAL(KIND=JPRB) :: ZSDIVP(YDGEOMETRY%YRDIMV%NFLEVG,KSTA:KEND)
+REAL(KIND=JPRB) :: ZSPDIVP(YDGEOMETRY%YRDIMV%NFLEVG,KSTA:KEND)
                                                                                 
 INTEGER(KIND=JPIM) :: IM, IN, IOFF, ISP, ISPCOL, JLEV, JSP
                                                                                 
@@ -121,6 +123,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('ESPCSIAD',0,ZHOOK_HANDLE)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP, &
+ & YDVETA=>YDGEOMETRY%YRVETA)
+ASSOCIATE( &
+ & NFLEVG=>YDDIMV%NFLEVG, &
+ & NPTRSV=>YDMP%NPTRSV, NPTRSVF=>YDMP%NPTRSVF, &
+ & RSTRET=>YDGEM%RSTRET, &
+ & SIMO=>YRDYN%SIMO, SIMI=>YRDYN%SIMI, SIVP=>YRDYN%SIVP, TDT=>YRRIP%TDT, &
+ & RBTS2=>YRDYN%RBTS2, LIMPF=>YRDYN%LIMPF)
 
 !     ------------------------------------------------------------------
 
@@ -189,7 +199,7 @@ ENDDO
 !                                    and [  nu * (GMBAR**2 * DIVprim(t+dt)) ]
 !         where GMBAR=max(M)
                                                                                 
-CALL SITNUAD(1,NFLEVG,ZHELP,ZST,ZSP,ISPCOL)
+CALL SITNUAD(YDVETA,YDGEOMETRY%YRDIMV,1,NFLEVG,ZHELP,ZST,ZSP,ISPCOL)
 
 IF (LLESIDG) THEN
   ! LESIDG not yet coded.
@@ -275,7 +285,7 @@ ELSE
 
 ENDIF
 
-CALL SIGAMAD(1,NFLEVG,ZSDIV,PSPTG(:,KSTA:KEND),PSPSPG(KSTA:KEND),ISPCOL,NFLEVG)
+CALL SIGAMAD(YDVETA,1,NFLEVG,ZSDIV,PSPTG(:,KSTA:KEND),PSPSPG(KSTA:KEND),ISPCOL,NFLEVG)
 
 !*        2.2  Set up helper arrays for implicit Coriolis case.
                                                                                 
@@ -283,5 +293,7 @@ CALL SIGAMAD(1,NFLEVG,ZSDIV,PSPTG(:,KSTA:KEND),PSPSPG(KSTA:KEND),ISPCOL,NFLEVG)
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ESPCSIAD',1,ZHOOK_HANDLE)
 END SUBROUTINE ESPCSIAD

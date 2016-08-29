@@ -8,6 +8,9 @@ program Extract_Geolocation
   ! 07-Jun-2011 J. de Kloe 
   ! 07-Jul-2011 J. de Kloe remove workarounds to read old L1B file versions
   ! 14-Nov-2012 J. de Kloe remove unused use imports
+  ! 27-Feb-2014 J. de Kloe adapt to changes in DirectBinary module
+  ! 10-Jun-2015 J. de Kloe small adaptation of cmdline arg handling           
+  ! 07-Jul-2015 J. de Kloe small bugfix in reading of L1B file
   !
   !  #]
   !  #[ modules used
@@ -18,7 +21,7 @@ program Extract_Geolocation
        Delete_L1B_HDR_DataStructure, Delete_L1B_BRC_DataStructure
   USE DataSetDescriptor, only: get_nr_of_dataset_records
   USE EE_CFI_DataTypes, only: DateTime_1_after_or_eq_2, &
-        FAdoxy, GetIntAus, GetIntAuc, CheckWithinTimeRange, &
+        FAdoxy, GetIntAus, GetIntAuc, &
        DateTimeType, DateTime2String, missing_indicator_IntAl, &
        missing_indicator_FAdoxy
   ! IntAl,IntAuc, IntAus, 
@@ -33,7 +36,7 @@ program Extract_Geolocation
        !error_no_data_selected, error_allocate, error_reading_file, 
        error_writing_file, &
        error_opening_file, error_programming, error_cmdline_options, &
-       stop_iteration
+       stop_iteration, request_program_to_stop
   USE Numerics, only: r8_
   USE LunManager, only: get_lun, free_lun
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus, bs
@@ -57,8 +60,7 @@ program Extract_Geolocation
   L1B_filename(:) = ' '
   NWPmetadataFilename(:) = ' '
 
-  call InitReadL1BfileModule(standalone_version=.true.,&
-                             error_flag=error_flag)
+  call InitReadL1BfileModule(error_flag=error_flag)
   IF (error_flag .ne. no_error) THEN
      call program_abort(error_cmdline_options,'InitReadL1BfileModule')
   END IF
@@ -67,13 +69,24 @@ program Extract_Geolocation
 
   ! read the L1B filename without extension as 1st commandline parameter:
   nr_of_arguments = iargc_aeolus()
-  IF (nr_of_arguments .lt. 2) THEN
+
+  IF (nr_of_arguments .lt. 1) THEN
      call print_usage
      call program_abort(error_cmdline_options,'Extract_Geolocation')
   END IF
 
   ! get the input L1B filename
   call getarg_aeolus(1,L1B_filename)
+
+  if (trim(L1B_filename) .eq. '-h') then
+     call print_usage
+     call program_abort(request_program_to_stop,'Extract_Geolocation')
+  end if
+
+  IF (nr_of_arguments .lt. 2) THEN
+     call print_usage
+     call program_abort(error_cmdline_options,'Extract_Geolocation')
+  END IF
 
   ! get the output NWP metadata filename
   call getarg_aeolus(2,NWPmetadataFilename)
@@ -107,13 +120,14 @@ contains
     character(len=256) :: NWPmetadataFilename_body
     character(len=6)   :: iBRC_txt
     real(FAdoxy)       :: lat,lon
-
+    logical :: ReadCal, ReadMieCorePars
+    
     ! a struct to hold the necessary input data for the processor
     TYPE(L1B_BRC_DataType), dimension(:), pointer :: L1B
     TYPE(L1B_HDR_DataType) :: L1B_Headers
     TYPE(L1B_IteratorType) :: L1B_Iterator
     type(L1B_ResultType)   :: L1B_Result
-
+    
     ! init
     call logmsg(log_progress,"start of Geolocation extraction ...")
     error_flag = no_error
@@ -133,6 +147,9 @@ contains
     allocate(L1B(Num_BRC), stat=status)
     if (status .ne. 0) return
 
+    ReadMieCorePars = .true.
+    ReadCal = .true.
+    
     DO i = 1,Num_BRC
        write(iBRC_txt,"(i6)",err=995) i
        call logmsg(log_info,"Reading data from BRC: "//&
@@ -140,12 +157,18 @@ contains
 
        call Init_L1B_BRC_DataStructure(L1B(i))
 
+       if (i .gt. 1) then
+          ReadMieCorePars = .false.
+          ReadCal = .false.
+       end if
+       
        ! read only the binary Geolocation data for this BRC
        call ReadL1Bfile(L1B_Headers, L1Bfilename, error_flag, &
                         L1B=L1B(i), Which_DSR=i, &
                         ReadGeoloc=.true., ReadPCD=.true.,&
                         ReadGWD =.true., ReadMeas=.true.,&
-                        ReadMieCorePars=.true., ReadCal=.true.,&
+                        ReadMieCorePars=ReadMieCorePars, &
+                        ReadCal=ReadCal,&
                         ReadUS=.true., ReadWV=.true.)
        IF (error_flag .ne. no_error) return
     END DO

@@ -1,6 +1,6 @@
 ! Oct-2012 P. Marguinaud 64b LFI
 ! Jan-2011 P. Marguinaud Thread-safe FA
-SUBROUTINE FANFAR_MT64                                          &
+SUBROUTINE FANFAR_MT64                                            &
 &                     (FA,  KREP, KRANG, CDPREF, KNIVAU, CDSUFF,  &
 &                      CDNOMA, KB1PAR, KLPRFU, KLSUFU, KLNOMU )
 USE FA_MOD, ONLY : FA_COM, JPNIIL
@@ -137,7 +137,7 @@ IF (INCHIF.EQ.0) THEN
   INIVAU=0
 !
 ELSEIF (KNIVAU.LT.FA%NIVDSC(1,ITYNIV).OR.   &
-&        KNIVAU.GT.FA%NIVDSC(2,ITYNIV)) THEN
+&       KNIVAU.GT.FA%NIVDSC(2,ITYNIV)) THEN
 !
   KREP=-64
   GOTO 1001
@@ -223,13 +223,13 @@ IF (FA%LFAMOP.OR.LLFATA) THEN
     CLAUXI(1:ILAUXI)=FA%CHAINC(:ILAUXI)
   ENDIF
 !
-  WRITE (UNIT=CLMESS,                                          &
+  WRITE (UNIT=CLMESS,                                           &
 &         FMT='(''ARGUMENTS='',2(I4,'', ''),'''''''',A,         &
 &         '''''','',I6,'', '''''',A,'''''',  '''''',A,'''''''', &
 &         2('','',I4),'','',I6,3('','',I3))')                   &
 &     KREP,KRANG,CLACTI(1:ILACTI),KNIVAU,CLNOMA(1:ILNOMA),      &
 &     CLAUXI(1:ILAUXI),KB1PAR,KLPRFU,KLSUFU,KLNOMU
-  CALL FAIPAR_MT64                                      &
+  CALL FAIPAR_MT64                                        &
 &                 (FA, INUMER,INIMES,KREP,.FALSE.,CLMESS, &
 &                  CLNSPR, CLACTI(1:ILACTI),.FALSE.)
 ENDIF
@@ -240,7 +240,7 @@ CONTAINS
 
 #include "facom2.llmoer.h"
 
-END SUBROUTINE
+END SUBROUTINE FANFAR_MT64
 
 
 
@@ -250,12 +250,12 @@ END SUBROUTINE
 
 
 ! Oct-2012 P. Marguinaud 64b LFI
-SUBROUTINE FANFAR64                                     &
+SUBROUTINE FANFAR64                                       &
 &           (KREP, KRANG, CDPREF, KNIVAU, CDSUFF, CDNOMA, &
 &           KB1PAR, KLPRFU, KLSUFU, KLNOMU)
 USE FA_MOD, ONLY : FA => FA_COM_DEFAULT, &
-&                   FA_COM_DEFAULT_INIT,  &
-&                   NEW_FA_DEFAULT
+&                  FA_COM_DEFAULT_INIT,  &
+&                  NEW_FA_DEFAULT
 USE LFI_PRECISION
 IMPLICIT NONE
 ! Arguments
@@ -272,18 +272,18 @@ INTEGER (KIND=JPLIKB)  KLNOMU                                 !   OUT
 
 IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 
-CALL FANFAR_MT64                                            &
+CALL FANFAR_MT64                                              &
 &           (FA, KREP, KRANG, CDPREF, KNIVAU, CDSUFF, CDNOMA, &
 &           KB1PAR, KLPRFU, KLSUFU, KLNOMU)
 
-END SUBROUTINE
+END SUBROUTINE FANFAR64
 
-SUBROUTINE FANFAR                                       &
+SUBROUTINE FANFAR                                         &
 &           (KREP, KRANG, CDPREF, KNIVAU, CDSUFF, CDNOMA, &
 &           KB1PAR, KLPRFU, KLSUFU, KLNOMU)
 USE FA_MOD, ONLY : FA => FA_COM_DEFAULT, &
-&                   FA_COM_DEFAULT_INIT,  &
-&                   NEW_FA_DEFAULT
+&                  FA_COM_DEFAULT_INIT,  &
+&                  NEW_FA_DEFAULT
 USE LFI_PRECISION
 IMPLICIT NONE
 ! Arguments
@@ -300,15 +300,15 @@ INTEGER (KIND=JPLIKM)  KLNOMU                                 !   OUT
 
 IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 
-CALL FANFAR_MT                                              &
+CALL FANFAR_MT                                                &
 &           (FA, KREP, KRANG, CDPREF, KNIVAU, CDSUFF, CDNOMA, &
-&           KB1PAR, KLPRFU, KLSUFU, KLNOMU)
+&            KB1PAR, KLPRFU, KLSUFU, KLNOMU)
 
-END SUBROUTINE
+END SUBROUTINE FANFAR
 
-SUBROUTINE FANFAR_MT                                        &
+SUBROUTINE FANFAR_MT                                          &
 &           (FA, KREP, KRANG, CDPREF, KNIVAU, CDSUFF, CDNOMA, &
-&           KB1PAR, KLPRFU, KLSUFU, KLNOMU)
+&            KB1PAR, KLPRFU, KLSUFU, KLNOMU)
 USE FA_MOD, ONLY : FA_COM
 USE LFI_PRECISION
 IMPLICIT NONE
@@ -337,9 +337,9 @@ INTEGER (KIND=JPLIKB)  ILNOMU                                 !   OUT
 IRANG      = INT (     KRANG, JPLIKB)
 INIVAU     = INT (    KNIVAU, JPLIKB)
 
-CALL FANFAR_MT64                                            &
+CALL FANFAR_MT64                                              &
 &           (FA, IREP, IRANG, CDPREF, INIVAU, CDSUFF, CDNOMA, &
-&           IB1PAR, ILPRFU, ILSUFU, ILNOMU)
+&            IB1PAR, ILPRFU, ILSUFU, ILNOMU)
 
 KREP       = INT (      IREP, JPLIKM)
 KB1PAR     = INT (    IB1PAR, JPLIKM)
@@ -347,7 +347,7 @@ KLPRFU     = INT (    ILPRFU, JPLIKM)
 KLSUFU     = INT (    ILSUFU, JPLIKM)
 KLNOMU     = INT (    ILNOMU, JPLIKM)
 
-END SUBROUTINE
+END SUBROUTINE FANFAR_MT
 
 !INTF KREP            OUT                               
 !INTF KRANG         IN                                  

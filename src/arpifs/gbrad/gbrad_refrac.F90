@@ -1,5 +1,5 @@
-subroutine gbrad_refrac ( kstart, kend, kproma, klev, &
-                        & yd_gbrad_phys, prefrac, pdndz_min )   
+SUBROUTINE GBRAD_REFRAC ( KSTART, KEND, KPROMA, KLEV, &
+                        & YD_GBRAD_PHYS, PREFRAC, PDNDZ_MIN )   
      
 !**** Computes refractivity profile from T, q and Ps information
 !     and minimum refractivity gradient in the lower troposphere.
@@ -15,82 +15,82 @@ subroutine gbrad_refrac ( kstart, kend, kproma, klev, &
 !**** MODULES
 
 !* KIND     
-use parkind1     , only: jpim, jprb
-use yomhook      , only: lhook, dr_hook
+USE PARKIND1     , ONLY: JPIM, JPRB
+USE YOMHOOK      , ONLY: LHOOK, DR_HOOK
 
 !* IFS
-use yomcst       , only: rd, rg, retv
-use yomgbrad, only: gbrad_phys_type
+USE YOMCST       , ONLY: RD, RG, RETV
+USE YOMGBRAD, ONLY: GBRAD_PHYS_TYPE
              
-implicit none                         
+IMPLICIT NONE                         
 
 !**** VARIABLES
 
 !* IN/OUTPUT
-integer (kind=jpim)   , intent (in)  :: kstart, kend, kproma, klev
-type (gbrad_phys_type), intent (in)  :: yd_gbrad_phys (kproma)
-real (kind=jprb)      , intent (out) :: prefrac (kproma,klev)
-real (kind=jprb)      , intent (out) :: pdndz_min (kproma)
+INTEGER (KIND=JPIM)   , INTENT (IN)  :: KSTART, KEND, KPROMA, KLEV
+TYPE (GBRAD_PHYS_TYPE), INTENT (IN)  :: YD_GBRAD_PHYS (KPROMA)
+REAL (KIND=JPRB)      , INTENT (OUT) :: PREFRAC (KPROMA,KLEV)
+REAL (KIND=JPRB)      , INTENT (OUT) :: PDNDZ_MIN (KPROMA)
 
 !* LOCAL
-real (kind=jprb), dimension (kproma,klev) :: zt, zq, zp, zlnp
-real (kind=jprb) :: zz, ztv, ze, zn, zn_old, ztv_old
-real (kind=jprb) :: zz_old, zcons1, zlnp_sfc, zdndz_min
+REAL (KIND=JPRB), DIMENSION (KPROMA,KLEV) :: ZT, ZQ, ZP, ZLNP
+REAL (KIND=JPRB) :: ZZ, ZTV, ZE, ZN, ZN_OLD, ZTV_OLD
+REAL (KIND=JPRB) :: ZZ_OLD, ZCONS1, ZLNP_SFC, ZDNDZ_MIN
 
-integer (kind=jpim) :: i, jk
+INTEGER (KIND=JPIM) :: I, JK
 
-real (kind=jprb) :: zhook_handle
+REAL (KIND=JPRB) :: ZHOOK_HANDLE
 
 !------------------------------------------------------------------------
 
-if (lhook) call dr_hook ('GBRAD_REFRAC',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK ('GBRAD_REFRAC',0,ZHOOK_HANDLE)
 
 ! Constants
-zcons1=rd/rg
+ZCONS1=RD/RG
 
-do i = kstart, kend
+DO I = KSTART, KEND
 
 ! Transfer arrays
-  zlnp_sfc  = log(yd_gbrad_phys (i) % ph (klev+1))
-  do jk = 1, klev
-    zt(i,jk) = yd_gbrad_phys (i) % t (jk)
-    zq(i,jk) = yd_gbrad_phys (i) % q (jk)
-  enddo
+  ZLNP_SFC  = LOG(YD_GBRAD_PHYS (I) % PH (KLEV+1))
+  DO JK = 1, KLEV
+    ZT(I,JK) = YD_GBRAD_PHYS (I) % T (JK)
+    ZQ(I,JK) = YD_GBRAD_PHYS (I) % Q (JK)
+  ENDDO
 
 ! Compute ln(P) on model's full levels
-  do jk = 1, klev
-    zp(i,jk) = yd_gbrad_phys (i) % p (jk)
-    zlnp(i,jk) = log(zp(i,jk))
-  enddo
+  DO JK = 1, KLEV
+    ZP(I,JK) = YD_GBRAD_PHYS (I) % P (JK)
+    ZLNP(I,JK) = LOG(ZP(I,JK))
+  ENDDO
 
 ! Compute minimum value of refractivity gradient on model full levels
-  zdndz_min = 1.e+12_jprb
+  ZDNDZ_MIN = 1.E+12_JPRB
 
-  do jk = klev, 1, -1
-    ztv = zt(i,jk) * (1.0_jprb + retv * zq(i,jk))
-    if (jk == klev) then
-      zz = zcons1 * ztv * (zlnp_sfc - zlnp(i,jk))
-    else
-      zz = zz_old + zcons1 * 0.5_jprb * (ztv + ztv_old) * (zlnp (i,jk+1) - zlnp(i,jk))
-    endif
-    ze = zq(i,jk) * zp(i,jk) *(retv + 1.0_jprb) / (1.0_jprb + retv * zq(i,jk))
+  DO JK = KLEV, 1, -1
+    ZTV = ZT(I,JK) * (1.0_JPRB + RETV * ZQ(I,JK))
+    IF (JK == KLEV) THEN
+      ZZ = ZCONS1 * ZTV * (ZLNP_SFC - ZLNP(I,JK))
+    ELSE
+      ZZ = ZZ_OLD + ZCONS1 * 0.5_JPRB * (ZTV + ZTV_OLD) * (ZLNP (I,JK+1) - ZLNP(I,JK))
+    ENDIF
+    ZE = ZQ(I,JK) * ZP(I,JK) *(RETV + 1.0_JPRB) / (1.0_JPRB + RETV * ZQ(I,JK))
 ! Refractivity (see e.g. Steiner and Smith, 2002)
-    zn = 0.776_jprb * zp(i,jk) / zt(i,jk) + 3730._jprb * ze / zt(i,jk)**2
+    ZN = 0.776_JPRB * ZP(I,JK) / ZT(I,JK) + 3730._JPRB * ZE / ZT(I,JK)**2
 ! Store refractivity profile
-    prefrac (i,jk) = zn
+    PREFRAC (I,JK) = ZN
 ! Minimum refractivity gradient (within 2500 m above ground level)
-    if (jk < klev .and. zz <= 2500._jprb) &
-        &  zdndz_min = min(zdndz_min,(zn - zn_old)/(zz - zz_old))
+    IF (JK < KLEV .AND. ZZ <= 2500._JPRB) &
+        &  ZDNDZ_MIN = MIN(ZDNDZ_MIN,(ZN - ZN_OLD)/(ZZ - ZZ_OLD))
 ! Store current values for use at level above
-    zn_old = zn
-    ztv_old = ztv
-    zz_old = zz
-  enddo
+    ZN_OLD = ZN
+    ZTV_OLD = ZTV
+    ZZ_OLD = ZZ
+  ENDDO
 
 ! Store minimum gradient below 2500 m
-  pdndz_min(i) = zdndz_min
+  PDNDZ_MIN(I) = ZDNDZ_MIN
 
-enddo 
+ENDDO 
 
-if (lhook) call dr_hook ('GBRAD_REFRAC',1,zhook_handle)
-end subroutine gbrad_refrac
+IF (LHOOK) CALL DR_HOOK ('GBRAD_REFRAC',1,ZHOOK_HANDLE)
+END SUBROUTINE GBRAD_REFRAC

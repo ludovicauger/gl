@@ -103,6 +103,9 @@ INTEGER(KIND=JPIM), INTENT(IN)     :: kproma
     tb_ad = 0._JPRB
     tair = ftair (JJ)
 
+    ! Get information of the JJ profile used within CIATM
+    cmem_var % JJ = JJ
+
     SELECT CASE (CIATM)
 
       CASE ( 'Pellarin' )

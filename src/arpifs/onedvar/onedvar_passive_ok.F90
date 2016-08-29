@@ -1,4 +1,4 @@
-logical function onedvar_passive_ok( kfail)
+LOGICAL FUNCTION ONEDVAR_PASSIVE_OK( KFAIL)
 
 !**** 1D-Var in clouds/precipitation for SSM/I radiances
 
@@ -9,24 +9,24 @@ logical function onedvar_passive_ok( kfail)
 
 ! 19-Mar-2007  A Geer  First implementation
 
-use parkind1, only: jpim, jprb
-use yomhook, only: lhook, dr_hook
-use yomonedvar, only: ifail_passive, ifail_clear
+USE PARKIND1, ONLY: JPIM, JPRB
+USE YOMHOOK, ONLY: LHOOK, DR_HOOK
+USE YOMONEDVAR, ONLY: IFAIL_PASSIVE, IFAIL_CLEAR
 
-implicit none                         
+IMPLICIT NONE                         
 
-integer (kind=jpim), intent (in) :: kfail   
+INTEGER (KIND=JPIM), INTENT (IN) :: KFAIL   
 
-real (kind=jprb) :: zhook_handle
+REAL (KIND=JPRB) :: ZHOOK_HANDLE
 
-if (lhook) call dr_hook ('onedvar_passive_ok',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK ('onedvar_passive_ok',0,ZHOOK_HANDLE)
       
-onedvar_passive_ok = &
- & (kfail == 0) .or. &  ! Cloudy, OK
+ONEDVAR_PASSIVE_OK = &
+ & (KFAIL == 0) .OR. &  ! Cloudy, OK
  & (kfail == ibset(0,ifail_clear)) .or. & ! Clear, OK otherwise
  & (kfail == ibset(0,ifail_passive)) .or. & ! Passive, cloudy, OK otherwise
  & (kfail == ibset(ibset(0,ifail_passive),ifail_clear)) ! Passive, clear, OK otherwise 
  
-if (lhook) call dr_hook('onedvar_passive_ok',1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('onedvar_passive_ok',1,ZHOOK_HANDLE)
 
-end function onedvar_passive_ok
+END FUNCTION ONEDVAR_PASSIVE_OK

@@ -1,5 +1,5 @@
 INTERFACE
-SUBROUTINE SURFDEALLO
+SUBROUTINE SURFDEALLO(YDSURF)
 
 !**** *SURFDEALLO * - Routine to deallocate space for global variables
 !                     from surface subroutine
@@ -39,13 +39,14 @@ SUBROUTINE SURFDEALLO
 !        Original : 03-10-01
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-
+USE PARKIND1, ONLY : JPIM, JPRB
+USE, INTRINSIC :: ISO_C_BINDING
 
 IMPLICIT NONE
 
 ! Declaration of arguments
 
+TYPE(C_PTR), INTENT(INOUT) :: YDSURF
 
 !     ------------------------------------------------------------------
 

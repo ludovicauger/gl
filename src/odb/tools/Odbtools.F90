@@ -1,6 +1,7 @@
 !OPTION! -O nodarg
-PROGRAM odbtools
+PROGRAM ODBTOOLS
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 
@@ -18,18 +19,19 @@ USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 ! E. Sevault 18-May-2009 : SX9 compiler de-optimisation for safety reasons.
 ! P. Marguinaud 07-Nov-2012 : Add final Call to MPL_END
 !
-USE odb_module
-USE mpl_module
+USE ODB_MODULE
+USE MPL_MODULE
 #ifdef RS6K
 USE YOMERRTRAP ! from ifsaux
 #endif
 
-implicit none
-character(len=512) clstr
-character(len=256) :: env
-INTEGER(KIND=JPIM) :: ipos, iloc
-INTEGER(KIND=JPIM) :: rc, myproc, nproc, pid
-logical :: LL_to_odb, LL_to_ecma, LL_shuffle, LL_finish
+IMPLICIT NONE
+TYPE(GEOMETRY)    :: YRGEOMETRY
+CHARACTER(LEN=512) CLSTR
+CHARACTER(LEN=256) :: ENV
+INTEGER(KIND=JPIM) :: IPOS, ILOC
+INTEGER(KIND=JPIM) :: RC, MYPROC, NPROC, PID
+LOGICAL :: LL_TO_ODB, LL_TO_ECMA, LL_SHUFFLE, LL_FINISH
 
 #include "abortdb.h"
 
@@ -38,68 +40,68 @@ IF (LHOOK) CALL DR_HOOK('ODBTOOLS',0,ZHOOK_HANDLE)
 
 !-- The very first thing: initialize parallel- and ODB processing
 
-call mpl_init()
+CALL MPL_INIT()
 #ifdef RS6K
 CALL SET_ERR_TRAP
 #endif
-CALL codb_putenv("ODB_MPE_INIT=1")
-CALL codb_putenv("ODB_MPE_END=1")
+CALL CODB_PUTENV("ODB_MPE_INIT=1")
+CALL CODB_PUTENV("ODB_MPE_END=1")
 
-rc = ODB_init(myproc, nproc, pid)
-call c_drhook_init_signals(1)
+RC = ODB_INIT(MYPROC, NPROC, PID)
+CALL C_DRHOOK_INIT_SIGNALS(1)
 
 !-- Set NUPTRA & LECMWF
 
-CALL init_odbtools()
+CALL INIT_ODBTOOLS()
 
 !
 !-- Sense from executable name the tool to be run
 !
 
-call MPL_getarg(0, clstr)
+CALL MPL_GETARG(0, CLSTR)
 
-ipos = SCAN(clstr,'/',back=.TRUE.) ! Get the last '/' (if any)
-if (ipos == 0) ipos = 1
+IPOS = SCAN(CLSTR,'/',BACK=.TRUE.) ! Get the last '/' (if any)
+IF (IPOS == 0) IPOS = 1
 
 !-- Spot the actual tool to be branched off
 
-LL_to_odb  = .FALSE.
-LL_to_ecma = .FALSE.
-LL_shuffle = .FALSE.
-LL_finish  = .FALSE.
+LL_TO_ODB  = .FALSE.
+LL_TO_ECMA = .FALSE.
+LL_SHUFFLE = .FALSE.
+LL_FINISH  = .FALSE.
 
-iloc = INDEX(clstr(ipos:),'to_odb')
-LL_to_odb = (iloc > 0)
+ILOC = INDEX(CLSTR(IPOS:),'to_odb')
+LL_TO_ODB = (ILOC > 0)
 
-iloc = INDEX(clstr(ipos:),'to_ecma')
-LL_to_ecma = (iloc > 0)
+ILOC = INDEX(CLSTR(IPOS:),'to_ecma')
+LL_TO_ECMA = (ILOC > 0)
 
-iloc = INDEX(clstr(ipos:),'shuffle')
-LL_shuffle = (iloc > 0)
+ILOC = INDEX(CLSTR(IPOS:),'shuffle')
+LL_SHUFFLE = (ILOC > 0)
 
-if (LL_to_odb ) then
+IF (LL_TO_ODB ) THEN
 !  CALL to_odb(myproc, nproc, pid)
 !  LL_finish  = .TRUE.
-  write(0,*)'***Error: to_odb is now obsolete'
-else if (LL_to_ecma) then
+  WRITE(0,*)'***Error: to_odb is now obsolete'
+ELSE IF (LL_TO_ECMA) THEN
 !  CALL to_ecma(myproc, nproc, pid, -1, -1)
 !  LL_finish  = .TRUE.
-  write(0,*)'***Error: to_ecma is now obsolete'
-else if (LL_shuffle) then
-  CALL shuffle(myproc, nproc, pid)
-  LL_finish  = .TRUE.
-else
-  LL_finish  = .FALSE.
-endif
+  WRITE(0,*)'***Error: to_ecma is now obsolete'
+ELSE IF (LL_SHUFFLE) THEN
+  CALL SHUFFLE(YRGEOMETRY,MYPROC, NPROC, PID)
+  LL_FINISH  = .TRUE.
+ELSE
+  LL_FINISH  = .FALSE.
+ENDIF
 
-if (LL_finish) then
+IF (LL_FINISH) THEN
 !-- The very last thing: finalize parallel- and ODB processing
-  rc = ODB_end()
-else 
+  RC = ODB_END()
+ELSE 
 !-- If you ever end up here, something must have gone wrong ...
-  CALL abortdb('ODBTOOLS','Unrecognized tool "'//trim(clstr(ipos:))//'"',ipos)
-endif
-call mpl_end()
+  CALL ABORTDB('ODBTOOLS','Unrecognized tool "'//TRIM(CLSTR(IPOS:))//'"',IPOS)
+ENDIF
+CALL MPL_END()
 IF (LHOOK) CALL DR_HOOK('ODBTOOLS',1,ZHOOK_HANDLE)
 
-END PROGRAM odbtools
+END PROGRAM ODBTOOLS

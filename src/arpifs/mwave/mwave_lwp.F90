@@ -29,12 +29,12 @@ FUNCTION MWAVE_LWP( K1D_Y, PTB_OBS, PZEN, KSENS_ID, LD_MWAVE, LD_SLANT)
 ! 06-July-2010  Alan Geer      Add AMSU-A capability and rename
 ! 20-Apr -2011  Alan Geer      Revised AMSU-A LWP formula 
 ! 21-Nove-2011  LF Meunier     Move AMSU-A/ATMS emissivity corr. in the YLCOEF structure
+! 19-Nove-2014  C. Lupu        Updates to sensors and platform lists from rttov_consts
 
 USE PARKIND1    , ONLY: JPIM, JPRB
 USE YOMHOOK     , ONLY: LHOOK, DR_HOOK
 USE YOMANCS     , ONLY: RMDI, RADIANS 
 USE GET_LWPCOEFF_MIX , ONLY: YCOEFF, GET_LWPCOEFF 
-USE YOMSATS     , ONLY : MSENSOR_AMSUA
  
 IMPLICIT NONE
 

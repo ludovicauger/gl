@@ -40,9 +40,9 @@ SUBROUTINE SP7TO3
 
 USE PARKIND1 , ONLY : JPRB
 USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
-USE YOMDIMF  , ONLY : NFD2D
-USE YOMSP    , ONLY : SPA3,    SPA2,    SPA1
-USE YOMSPJB  , ONLY : SP7A3,   SP7A2,   SP7A1
+USE YOMDIMF  , ONLY : YRDIMF
+USE YOMSP    , ONLY : SPA3
+!USE YOMSPJB  , ONLY : SPA7
 USE YOMCT0   , ONLY : LELAM
 
 !     ------------------------------------------------------------------
@@ -51,24 +51,36 @@ IMPLICIT NONE
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "abor1.intfb.h"
+
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SP7TO3',0,ZHOOK_HANDLE)
+ASSOCIATE( &
+ & NFD2D=>YRDIMF%NFD2D)
 !     ------------------------------------------------------------------
+
+CALL ABOR1('THIS OPTION IS BROKEN BECAUSE SPA7 HAS BEEN REMOVED.')
 
 !*    1.    COPY SPECTRAL ARRAYS
 !           --------------------
 
 !     3-D FIELDS
-SPA3(:,:,:) = SP7A3(:,:,:)
+!SPA3%SP3D(:,:,:) = SPA7%SP3D(:,:,:)
 
 !     2-D FIELDS
-SPA2(:,1:NFD2D) = SP7A2(:,1:NFD2D)
+
+!IF (SPA7%NS2D /= 0) THEN
+! 2D fields on this V-set)
+!  SPA3%SP2D(:,1:NFD2D) = SPA7%SP2D(:,1:NFD2D)
+!  SPA3%SP2D(:,NFD2D+1:SPA3%NS2D)=0._JPRB
+!ENDIF
 
 !     1-D FIELDS
-IF (LELAM) THEN
-  SPA1(:,:) = SP7A1(:,:)
-ENDIF
+!IF (LELAM) THEN
+!  SPA3%SP1D(:,:) = SPA7%SP1D(:,:)
+!ENDIF
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SP7TO3',1,ZHOOK_HANDLE)
 END SUBROUTINE SP7TO3

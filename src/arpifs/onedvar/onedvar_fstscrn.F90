@@ -1,5 +1,5 @@
-subroutine onedvar_fstscrn(ksens_id, k1d_y, ptb_obs, pslat_obs, psea_ice, &
-  &  pland_sea, pt_sfc, kid_dv)
+SUBROUTINE ONEDVAR_FSTSCRN(KSENS_ID, K1D_Y, PTB_OBS, PSLAT_OBS, PSEA_ICE, &
+  &  PLAND_SEA, PT_SFC, KID_DV)
 
 ! *ONEDVAR_FSTSCRN* - ONEDVAR FAST SCREENING CHECK
 
@@ -18,76 +18,76 @@ subroutine onedvar_fstscrn(ksens_id, k1d_y, ptb_obs, pslat_obs, psea_ice, &
 ! 09-Jan -2009    Alan Geer     Minor change to MW imager LWP regression function 
 !                               interface      
 
-use parkind1  , only: jpim, jprb
-use yomhook   , only: lhook, dr_hook
-use yomonedvar, only: rlimit_lat_1dv, ifail_latitude, ifail_tsfc_ice, ifail_clear, &
- & ifail_land, ifail_obs_tb_bounds
+USE PARKIND1  , ONLY: JPIM, JPRB
+USE YOMHOOK   , ONLY: LHOOK, DR_HOOK
+USE YOMONEDVAR, ONLY: RLIMIT_LAT_1DV, IFAIL_LATITUDE, IFAIL_TSFC_ICE, IFAIL_CLEAR, &
+ & IFAIL_LAND, IFAIL_OBS_TB_BOUNDS
 
-implicit none
+IMPLICIT NONE
 
 ! Input/Output Parameters
-integer(kind=jpim), intent(in) :: ksens_id  ! The sensor ID number.  Eg, SSM/I=6, TMI=17.
-integer(kind=jpim), intent(in) :: k1d_y     ! Number of Channels for this sensor   
-real(kind=jprb), intent(in) :: ptb_obs(k1d_y) ! Observed TBs for one profile.   
-real(kind=jprb), intent(in) :: pslat_obs    ! Sine of Latitude
-real(kind=jprb), intent(in) :: psea_ice     ! Sea-ice fraction (0=No Sea Ice)
-real(kind=jprb), intent(in) :: pland_sea    ! Land-sea fraction (1=Land)
-real(kind=jprb), intent(in) :: pt_sfc       ! Surface Temperature (Kelvin)
-integer(kind=jpim), intent(inout) :: kid_dv ! Failure code
+INTEGER(KIND=JPIM), INTENT(IN) :: KSENS_ID  ! The sensor ID number.  Eg, SSM/I=6, TMI=17.
+INTEGER(KIND=JPIM), INTENT(IN) :: K1D_Y     ! Number of Channels for this sensor   
+REAL(KIND=JPRB), INTENT(IN) :: PTB_OBS(K1D_Y) ! Observed TBs for one profile.   
+REAL(KIND=JPRB), INTENT(IN) :: PSLAT_OBS    ! Sine of Latitude
+REAL(KIND=JPRB), INTENT(IN) :: PSEA_ICE     ! Sea-ice fraction (0=No Sea Ice)
+REAL(KIND=JPRB), INTENT(IN) :: PLAND_SEA    ! Land-sea fraction (1=Land)
+REAL(KIND=JPRB), INTENT(IN) :: PT_SFC       ! Surface Temperature (Kelvin)
+INTEGER(KIND=JPIM), INTENT(INOUT) :: KID_DV ! Failure code
 
 ! Local Variables
-real(kind=jprb)    :: zhook_handle
-integer(kind=jpim) :: i_chan
-real(kind=jprb)    :: zlwp
-logical            :: ll_d37, ll_lwp
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+INTEGER(KIND=JPIM) :: I_CHAN
+REAL(KIND=JPRB)    :: ZLWP
+LOGICAL            :: LL_D37, LL_LWP
 
 !* External functions
-logical, external :: mwave_cloud
+LOGICAL, EXTERNAL :: MWAVE_CLOUD
 
-if (lhook) call dr_hook('onedvar_fstscrn',0,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('onedvar_fstscrn',0,ZHOOK_HANDLE)
 
 ! Latitude Test
-if (abs (pslat_obs) > rlimit_lat_1dv) then
-  kid_dv = ibset(kid_dv, ifail_latitude)     
-  if (lhook) call dr_hook('onedvar_fstscrn',1,zhook_handle)
-  return
-endif
+IF (ABS (PSLAT_OBS) > RLIMIT_LAT_1DV) THEN
+  KID_DV = IBSET(KID_DV, IFAIL_LATITUDE)     
+  IF (LHOOK) CALL DR_HOOK('onedvar_fstscrn',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 
-if (pland_sea == 0.0_jprb) then  
+IF (PLAND_SEA == 0.0_JPRB) THEN  
 
   ! Ocean points
   
   ! Sea-ice test
-  if (psea_ice /=  0.0_jprb) then 
-    kid_dv = ibset(kid_dv, ifail_tsfc_ice)
-  endif
+  IF (PSEA_ICE /=  0.0_JPRB) THEN 
+    KID_DV = IBSET(KID_DV, IFAIL_TSFC_ICE)
+  ENDIF
 
   ! Surface temperature test
-  if (pt_sfc < 275.0_JPRB) then 
-    kid_dv = ibset(kid_dv, ifail_tsfc_ice)
-  endif
+  IF (PT_SFC < 275.0_JPRB) THEN 
+    KID_DV = IBSET(KID_DV, IFAIL_TSFC_ICE)
+  ENDIF
 
   ! LWP over-ocean test
-  if (.not. mwave_cloud(k1d_y, ptb_obs, 0.0_JPRB, ksens_id, zlwp, ll_d37, ll_lwp, .FALSE.) ) then
-    kid_dv = ibset(kid_dv, ifail_clear)
-  endif
+  IF (.NOT. MWAVE_CLOUD(K1D_Y, PTB_OBS, 0.0_JPRB, KSENS_ID, ZLWP, LL_D37, LL_LWP, .FALSE.) ) THEN
+    KID_DV = IBSET(KID_DV, IFAIL_CLEAR)
+  ENDIF
 
-else
+ELSE
   
   ! Land point
-  kid_dv = ibset (kid_dv, ifail_land)
+  KID_DV = IBSET (KID_DV, IFAIL_LAND)
 
-endif
+ENDIF
 
 ! Test observation TBs for out-of-bounds
-do i_chan = 1, k1d_y
-  if (ptb_obs(i_chan) < 50.0_JPRB .or. ptb_obs(i_chan) > 350.0_JPRB) then
-    kid_dv  = ibset (kid_dv, ifail_obs_tb_bounds)
-    exit
-  endif
-enddo
+DO I_CHAN = 1, K1D_Y
+  IF (PTB_OBS(I_CHAN) < 50.0_JPRB .OR. PTB_OBS(I_CHAN) > 350.0_JPRB) THEN
+    KID_DV  = IBSET (KID_DV, IFAIL_OBS_TB_BOUNDS)
+    EXIT
+  ENDIF
+ENDDO
 
-if (lhook) call dr_hook('onedvar_fstscrn',1,zhook_handle)
+IF (LHOOK) CALL DR_HOOK('onedvar_fstscrn',1,ZHOOK_HANDLE)
 
-end subroutine onedvar_fstscrn
+END SUBROUTINE ONEDVAR_FSTSCRN
 

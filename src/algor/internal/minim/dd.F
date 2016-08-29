@@ -1,5 +1,5 @@
-      subroutine dd (prosca,ctonb,ctcab,n,sscale,nm,depl,aux,jmin,jmax, &
-     &               precos,diag,alpha,ybar,sbar)
+      SUBROUTINE DD (CTONB,CTCAB,N,SSCALE,NM,DEPL,AUX,JMIN,JMAX,        &
+     &               PRECOS,DIAG,ALPHA,YBAR,SBAR)
 !AUTOPROMOTE
       USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
@@ -24,70 +24,93 @@
 !
 !     izs(1),rzs(1),dzs(1) sont des zones de travail pour prosca
 !
+!     Modfications:
+!     LF. Meunier       05-03-2015: Add some OpenMP
 !----
-      use control_vectors
-      implicit none
+      USE CONTROL_VECTORS
+      IMPLICIT NONE
 !
 !         arguments
 !
-      LOGICAL :: sscale
-      INTEGER(KIND=JPIM) :: n
-      INTEGER(KIND=JPIM) :: nm
-      INTEGER(KIND=JPIM) :: jmin
-      INTEGER(KIND=JPIM) :: jmax
-      REAL(KIND=JPRB) :: precos
-      REAL(KIND=JPRB) :: alpha(nm)
-      type (control_vector) :: depl
-      type (control_vector) :: diag
-      type (control_vector) :: aux
-      type (control_vector),dimension(nm) :: ybar
-      type (control_vector),dimension(nm) :: sbar
-      EXTERNAL :: prosca,ctonb,ctcab
+      LOGICAL :: SSCALE
+      INTEGER(KIND=JPIM) :: N
+      INTEGER(KIND=JPIM) :: NM
+      INTEGER(KIND=JPIM) :: JMIN
+      INTEGER(KIND=JPIM) :: JMAX
+      REAL(KIND=JPRB) :: PRECOS
+      REAL(KIND=JPRB) :: ALPHA(NM)
+      TYPE (CONTROL_VECTOR) :: DEPL
+      TYPE (CONTROL_VECTOR) :: DIAG
+      TYPE (CONTROL_VECTOR) :: AUX
+      TYPE (CONTROL_VECTOR),DIMENSION(NM) :: YBAR
+      TYPE (CONTROL_VECTOR),DIMENSION(NM) :: SBAR
+      EXTERNAL :: CTONB,CTCAB
 !
 !         variables locales
 !
-      INTEGER(KIND=JPIM) :: jfin,i,j,jp
-      REAL(KIND=JPRB) :: r,ps
+      INTEGER(KIND=JPIM) :: JFIN,I,J,JP
+      REAL(KIND=JPRB) :: R,PS
 
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
       IF (LHOOK) CALL DR_HOOK('DD',0,ZHOOK_HANDLE)
-      call ctonb (n,depl,aux)
+      CALL CTONB (N,DEPL,AUX)
 
-      jfin=jmax
-      if (jfin.lt.jmin) jfin=jmax+nm
+      JFIN=JMAX
+      IF (JFIN.LT.JMIN) JFIN=JMAX+NM
 !
 !         phase de descente
 !
-      do j=jfin,jmin,-1
-          jp=j
-          if (jp.gt.nm) jp=jp-nm
-          ps = DOT_PRODUCT (aux,sbar(jp))
-          r=ps
-          alpha(jp)=r
-          aux%data = aux%data -r * ybar(jp)%data
-      enddo
+      DO J=JFIN,JMIN,-1
+          JP=J
+          IF (JP.GT.NM) JP=JP-NM
+          PS = DOT_PRODUCT (AUX,SBAR(JP))
+          R=PS
+          ALPHA(JP)=R
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(I)
+          DO I=1, AUX%NSIZEL
+            AUX%DATA(I) = AUX%DATA(I) -R * YBAR(JP)%DATA(I)
+          ENDDO
+!$OMP END PARALLEL DO
+      ENDDO
 !
 !         preconditionnement
 !
-      if (sscale) then
-          aux%data = aux%data * precos
-      else
-          aux%data = aux%data * diag%data
-      endif
+
+
+      IF (SSCALE) THEN
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(I)
+        DO I=1, AUX%NSIZEl
+          AUX%DATA(I) = AUX%DATA(I) * PRECOS
+        ENDDO
+!$OMP END PARALLEL DO
+      ELSE
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(I)
+        DO I=1, AUX%NSIZEL
+          AUX%DATA(I) = AUX%DATA(I) * DIAG%DATA(I)
+        ENDDO
+!$OMP END PARALLEL DO
+      ENDIF
+
+
+
 !
 !         remontee
 !
-      do j=jmin,jfin
-          jp=j
-          if (jp.gt.nm) jp=jp-nm
-          ps = DOT_PRODUCT (aux,ybar(jp))
-          r=alpha(jp)-ps
-          aux%data = aux%data + r * sbar(jp)%data
-      enddo
+      DO J=JMIN,JFIN
+          JP=J
+          IF (JP.GT.NM) JP=JP-NM
+          PS = DOT_PRODUCT (AUX,YBAR(JP))
+          R=ALPHA(JP)-PS
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(I)
+          DO I=1, AUX%NSIZEL 
+            AUX%DATA(I) = AUX%DATA(I) + R * SBAR(JP)%DATA(I)
+          ENDDO
+!$OMP END PARALLEL DO
+      ENDDO
 
-      call ctcab (n,aux,depl)
+      CALL CTCAB (N,AUX,DEPL)
       IF (LHOOK) CALL DR_HOOK('DD',1,ZHOOK_HANDLE)
-      endsubroutine dd
+      END SUBROUTINE DD
 !
 !-----------------------------------------------------------------------
 !

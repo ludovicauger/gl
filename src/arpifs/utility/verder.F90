@@ -47,9 +47,10 @@ SUBROUTINE VERDER(KPROMA,KSTART,KPROF,KFLEV_IN,KFLEV_OUT,PDERI,PIN,POUT)
 !     Modifications.
 !     --------------
 !         P. Smolikova and J. Vivoda (Oct 2013): more flexible version
+!      F. Vana  05-Mar-2015  Support for single precision
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRD, JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCVER  , ONLY : LVERTFE
@@ -101,8 +102,13 @@ IF(.NOT.LVERTFE) CALL ABOR1(' ! LVERTFE=.F. IN VERDER !!!')
 !ENDDO
 
 IDB=SIZE(PDERI,DIM=1)
+IF (JPRB == JPRD) THEN
 CALL DGEMM('N','T',KPROF-KSTART+1,KFLEV_OUT,KFLEV_IN, &
  & 1.0_JPRB,PIN,KPROMA,PDERI,IDB,0.0_JPRB,POUT,KPROMA)  
+ELSE
+CALL SGEMM('N','T',KPROF-KSTART+1,KFLEV_OUT,KFLEV_IN, &
+ & 1.0_JPRB,PIN,KPROMA,PDERI,IDB,0.0_JPRB,POUT,KPROMA)  
+ENDIF
 
 !     ------------------------------------------------------------------
 

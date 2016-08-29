@@ -1,5 +1,5 @@
-SUBROUTINE gpscalc_nr2d(KLEV,KHORIZ,&
-&                       P_ROC,P_LAT,P_ZG,P_REFRAC,P_RAD,P_NR)  
+SUBROUTINE GPSCALC_NR2D(KLEV,KHORIZ,&
+&                       P_ROC,P_LAT,P_ZG,P_REFRAC,P_RAD,PZ_COMP,P_NR,P_REFRAC_INT)  
  
 !**** *gpscalc_nr* - part of the GPSRO observation operator.
 
@@ -59,16 +59,21 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: P_LAT
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P_ZG(KLEV,KHORIZ) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P_REFRAC(KLEV,KHORIZ)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_RAD(KLEV,KHORIZ) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PZ_COMP(KLEV,KHORIZ)
+
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_NR(KLEV,KHORIZ) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_REFRAC_INT(KLEV,KHORIZ) 
 
 ! local variables
 
-INTEGER(KIND=JPIM) :: i,j,ibot
-REAL(KIND=JPRB) :: zed(KLEV)          ! geometric height
+INTEGER(KIND=JPIM) :: I,J,IBOT,IKCEN,JJ,JK
+REAL(KIND=JPRB) :: ZED(KLEV)          ! geometric height
+REAL(KIND=JPRB) :: ZG(KLEV)           ! geopotential height
 REAL(KIND=JPRB) :: Z_GRAT               ! ratio of g(lat)/g0
 REAL(KIND=JPRB) :: Z_RADIUS             ! effective radius used by List
-REAL(KIND=JPRB) :: fcseradi              ! function to calculate effective radius
-REAL(KIND=JPRB) :: fcsglat              ! g varying with latitude
+REAL(KIND=JPRB) :: FCSERADI              ! function to calculate effective radius
+REAL(KIND=JPRB) :: FCSGLAT              ! g varying with latitude
+REAL(KIND=JPRB) :: Z_KVAL,Z_RAD_BOT,Z_RAD(KLEV,KHORIZ)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE   
 
 IF (LHOOK) CALL DR_HOOK('GPSCALC_NR2D',0,ZHOOK_HANDLE)
@@ -76,57 +81,130 @@ IF (LHOOK) CALL DR_HOOK('GPSCALC_NR2D',0,ZHOOK_HANDLE)
 ! calculate the radius and g values used in the geopotential/geometric height
 ! conversion.
 
-Z_GRAT   = fcsglat(P_LAT)/RG     ! RG is gravity value 9.80...   
-Z_RADIUS = fcseradi(P_LAT)
+Z_GRAT   = FCSGLAT(P_LAT)/RG     ! RG is gravity value 9.80...   
+Z_RADIUS = FCSERADI(P_LAT)
 
 ! calculate the geometric heights
 
 P_RAD(:,:) = RMDI
 P_NR(:,:)  = RMDI
-zed(:) = 0.0_JPRB
+P_REFRAC_INT(:,:) = RMDI
+
+ZED(:) = 0.0_JPRB
  
+! position of central profile
+
+IKCEN = KHORIZ/2+1
 
 ! calculate the geometric height of the model levels and interpolate
 
 
-
-DO j = 1,KHORIZ 
+DO J = 1,KHORIZ 
  
-  ibot = 1
+  IBOT = 1
    
-  DO i=1,KLEV
+  DO I=1,KLEV
 
 ! only calculate if positive
 
-    IF (P_REFRAC(i,j) > 0.0_JPRB ) THEN
+    IF (P_REFRAC(I,J) > 0.0_JPRB ) THEN
 
-      zed(i)=P_ZG(i,j)/(Z_GRAT - P_ZG(i,j)/Z_RADIUS) ! geometric heights
+    IF (I == 1) THEN
+    
+       ZG(I) = PZ_COMP(I,J)*P_ZG(I,J)
+       
+    ELSE 
+    
+       IF (ZG(I-1) == RMDI) THEN 
+       
+          ZG(I) = PZ_COMP(I,J)*P_ZG(I,J)
 
-    ELSE
-      
-      zed(i) = RMDI
-      
-      ibot = i+1 
- 
+       ELSE   
+    
+          ZG(I) = ZG(I-1) + PZ_COMP(I,J)*(P_ZG(I,J)-P_ZG(I-1,J))   
+
+       ENDIF
+
+    ENDIF 
+     
+    ZED(I)=ZG(I)/(Z_GRAT - ZG(I)/Z_RADIUS)
+
+    Z_RAD(I,J) = P_ROC + ZED(I)
+    
+    IF (J == IKCEN) THEN
+    
+       P_RAD(I,J) = Z_RAD(I,J)
+       P_REFRAC_INT(I,J) = P_REFRAC(I,J)
+       P_NR(I,J) = P_RAD(I,J) * (1.0_JPRB+1.0E-6_JPRB*P_REFRAC(I,J))
+     
+
+    ENDIF 
+  
     ENDIF
   
-  ENDDO
-
-
-  DO i = ibot, KLEV
-             
-     P_RAD(i,j) = P_ROC + zed(i)
-   
-     P_NR(i,j) = P_RAD(i,j)* &
-    & (1.0_JPRB + 1.0E-6_JPRB*P_REFRAC(i,j))
-  
        
+  ENDDO ! i
+
+
+ENDDO ! j
+
+! now interpolate refractivity to the heights of the central values
+
+DO J = 1,KHORIZ 
+
+  Z_RAD_BOT = Z_RAD(1,J) - 10.0_JPRB ! allow extrapolation 10 m below surface
+ 
+  IF (J == IKCEN) CYCLE
+   
+  DO I=1,KLEV
+      
+     JJ = 1
+      
+     DO JK = 1, KLEV-2
+
+! identify the correct layers
+     
+        IF (P_RAD(I,IKCEN) < Z_RAD(JJ+1,J)) EXIT
+
+        JJ = JJ + 1
+          
+     ENDDO   
+
+! calculate the exponential decay factor
+            
+     Z_KVAL = LOG(P_REFRAC(JJ,J)/P_REFRAC(JJ+1,J))/ &
+&    MAX(1.0_JPRB,(Z_RAD(JJ+1,J)-Z_RAD(JJ,J)))
+     
+
+! don't extrapolate below surface
+
+    
+     IF (P_RAD(I,IKCEN) > Z_RAD_BOT) THEN  ! it has to be above the surface
+          
+         P_REFRAC_INT(I,J) = P_REFRAC(JJ,J)*EXP(-Z_KVAL*(P_RAD(I,IKCEN)-Z_RAD(JJ,J)))
+
+         P_RAD(I,J) = P_RAD(I,IKCEN)
+ 
+         P_NR(I,J) = P_RAD(I,J) * (1.0_JPRB+1.0E-6_JPRB*P_REFRAC_INT(I,J))  
+       
+     ELSE
+
+! below the surfacac missing
+         
+         P_REFRAC_INT(I,J) = RMDI
+ 
+         P_RAD(I,J) = RMDI
+ 
+         P_NR(I,J) = RMDI
+ 
+     ENDIF
+        
+ 
   ENDDO
-
-
+  
 ENDDO
 
 
 IF (LHOOK) CALL DR_HOOK('GPSCALC_NR2D',1,ZHOOK_HANDLE)
 
-END SUBROUTINE gpscalc_nr2d
+END SUBROUTINE GPSCALC_NR2D

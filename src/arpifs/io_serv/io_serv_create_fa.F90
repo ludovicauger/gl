@@ -61,12 +61,12 @@ IPXLAT = YDMODELPAR%YFRAME%NNLATI
 IPXNIV = YDMODELPAR%YFRAME%NNIVER
 
 ! Create FA
-CALL NEW_FA (YDFL%YFA, KERR,                  &
-!          & KPXTRO=IPXTRO,                   &
-!          & KPXLAT=IPXLAT,                   &
-!          & KPXNIV=IPXNIV,                   &
-           & KPNXFA=IPNXFA,                   &
-           & KPNXCA=IPNXCA)
+CALL NEW_FA (YDFL%YFA, KERR,              &
+           & KPXTRO=YDMODELPAR%JPXTRO,    &
+           & KPXLAT=YDMODELPAR%JPXLAT,    &
+           & KPXNIV=YDMODELPAR%JPXNIV,    &
+           & KPNXFA=YDMODELPAR%JPNXFA,    &
+           & KPNXCA=YDMODELPAR%JPNXCA)
 
 ! Disable OpenMP in FA
 YDFL%YFA%LOPENMP = .FALSE.
@@ -107,7 +107,7 @@ LOGICAL,                INTENT (IN)    :: LDOUV
 INTEGER (KIND=JPIM),    INTENT (OUT)   :: KERR
 
 CHARACTER(LEN=32)   :: CLF
-INTEGER (KIND=JPIM) :: INBARI
+INTEGER (KIND=JPIM) :: INBARI, ILONGD
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -127,16 +127,28 @@ CALL FACADE_MT (YDFA, CLF,        YDFRAME%NTYPTR, &
               & YDFRAME%RAHYBR,   YDFRAME%RBHYBR, &
               & .TRUE.)
 
+
 IF (LDOUV) THEN
 
   INBARI=0
   CALL FANOUV_MT (YDFA, KERR, NUNIT+KFNUM, .FALSE., CLF, 'NEW', .TRUE., &
                 & .FALSE., 1_JPIM, 1_JPIM, INBARI, CLF)
 
+  CALL FAREGU_MT (YDFA, NUNIT+KFNUM, 'CMODEL='//TRIM (YDMODELPAR%CMODEL), 1_JPIM, 1_JPIM)
+  CALL FAREGU_MT (YDFA, NUNIT+KFNUM, 'IDCEN', YDMODELPAR%NIDCEN, 1_JPIM)
+
 ENDIF
+
+! This call to FASGRA is here to force loading 
+! of grib_api templates and configuration files.
+! Otherwise, grib_api crashes due to thread-safety problems.
+
+CALL FAREGI_MT (YDFA, 'IDCEN', YDMODELPAR%NIDCEN, 1_JPIM)
+CALL FASGRA_MT (YDFA, KERR, CLF, ILONGD)
 
 IF (LHOOK) CALL DR_HOOK ('IO_SERV_CREATE_FA:CREATE_FRAME',1,ZHOOK_HANDLE)
 
 END SUBROUTINE CREATE_FRAME
 
 END SUBROUTINE IO_SERV_CREATE_FA
+

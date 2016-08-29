@@ -7,11 +7,11 @@ PROGRAM CHECK_LIMITS
 ! for some surface variables
 !      -----------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMLUN   , ONLY : NULOUT,  NULNAM
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
 
-USE YOMRIP   , ONLY : RTIMST
+USE YOMRIP0  , ONLY : RTIMST 
 USE YOMCST   , ONLY : RDAY
 
 !      -----------------------------------------------------------------
@@ -22,31 +22,31 @@ CHARACTER (LEN = 14) ::  CL_FNAME1,CL_FNAME3
 INTEGER(KIND=JPIM), PARAMETER      ::   JPMXLEV=200
     
 INTEGER(KIND=JPIM) :: I_SSABN
-INTEGER(KIND=JPIM) :: inxlon,i
+INTEGER(KIND=JPIM) :: INXLON,I
 INTEGER(KIND=JPIM) :: IDATEF1(11),IDATEF3(11),ILMO(12)
-INTEGER(KIND=JPIM) :: inlopa(322)
+INTEGER(KIND=JPIM) :: INLOPA(322)
 INTEGER(KIND=JPIM) :: ITYPTR, ITRONC
 INTEGER(KIND=JPIM) :: INLATI, INIVER
 INTEGER(KIND=JPIM) :: ISSSS, IUSSSS, ISHOUR, ISDAY, INC, IUDATE
-INTEGER(KIND=JPIM) :: IA, IM, ID, inrgrpoi, I_NDGL, I_NDLON, I_NTVMER,I_NTVGLA
+INTEGER(KIND=JPIM) :: IA, IM, ID, INRGRPOI, I_NDGL, I_NDLON, I_NTVMER,I_NTVGLA
 INTEGER(KIND=JPIM) :: IREP,INMAX
          
-REAL(KIND=JPRB)    :: Z_RINC, ZVT1,ZVT3,zref
-REAL(KIND=JPRB)    :: zsinla(322),zvalh(0:100),zvbh(0:100)     
-REAL(KIND=JPRB)    :: zsur1(:),zsur3(:),Z_WSAT(:),ZD2(:),Z_SAB(:),Z_VEG(:)
+REAL(KIND=JPRB)    :: Z_RINC, ZVT1,ZVT3,ZREF
+REAL(KIND=JPRB)    :: ZSINLA(322),ZVALH(0:100),ZVBH(0:100)     
+REAL(KIND=JPRB)    :: ZSUR1(:),ZSUR3(:),Z_WSAT(:),ZD2(:),Z_SAB(:),Z_VEG(:)
 REAL(KIND=JPRB)    :: Z_LAI(:),ZLSM(:),ZIVEG(:),Z_WPMX(:),Z_WSMX(:),Z_WP(:),Z_WS(:) 
 REAL(KIND=JPRB)    :: Z_GCONV,Z_GWPIMX,Z_RD1,Z_WPI
 REAL(KIND=JPRB)    :: Z_WSI
-REAL(KIND=JPRB)    :: Z_PWFC,Z_G1WSAT,Z_G2WSAT,zsab
+REAL(KIND=JPRB)    :: Z_PWFC,Z_G1WSAT,Z_G2WSAT,ZSAB
 REAL(KIND=JPRB)    :: Z_SZZ0N,Z_SDEPN,ZEPS,ZPEPS
          
-ALLOCATABLE :: zsur1,zsur3,Z_WSAT,ZLSM,ZIVEG,ZD2,Z_SAB,Z_VEG,Z_LAI,Z_WPMX,Z_WSMX,Z_WP,Z_WS
+ALLOCATABLE :: ZSUR1,ZSUR3,Z_WSAT,ZLSM,ZIVEG,ZD2,Z_SAB,Z_VEG,Z_LAI,Z_WPMX,Z_WSMX,Z_WP,Z_WS
           
 LOGICAL :: LLERR,LLMAP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
          
 !      -----------------------------------------------------------------
-namelist/namcheck_limits/ CL_FNAME1,CL_FNAME3 
+NAMELIST/NAMCHECK_LIMITS/ CL_FNAME1,CL_FNAME3 
 !      -----------------------------------------------------------------
 
 #include "echien.h"
@@ -88,46 +88,46 @@ Z_RD1=1.E-2_JPRB
 
 !  reading namelist (file names and zsign to have adding or subtracting) 
 
-read (4,namcheck_limits)
+READ (4,NAMCHECK_LIMITS)
 
 !  opening fa files
 
-inmax=1
+INMAX=1
        
-call faitou(irep,11,.true.,CL_FNAME1,'OLD',.true.,.false.,0,inmax,&
- & inmax,'CADRE LECTURE   ')  
+CALL FAITOU(IREP,11,.TRUE.,CL_FNAME1,'OLD',.TRUE.,.FALSE.,0,INMAX,&
+ & INMAX,'CADRE LECTURE   ')  
        
-if (irep/=0) then
+IF (IREP/=0) THEN
        
-  write(*,*) 'pb with opening ',CL_FNAME1,' error code:',irep
-  stop
+  WRITE(*,*) 'pb with opening ',CL_FNAME1,' error code:',IREP
+  STOP
        
-endif 
+ENDIF 
        
-inmax=1 
+INMAX=1 
        
-call faitou(irep,13,.true.,CL_FNAME3,'OLD',.true.,.false.,0,inmax,&
- & inmax,'CADRE LECTURE1  ')  
+CALL FAITOU(IREP,13,.TRUE.,CL_FNAME3,'OLD',.TRUE.,.FALSE.,0,INMAX,&
+ & INMAX,'CADRE LECTURE1  ')  
  
-if (irep/=0) then
+IF (IREP/=0) THEN
  
-  write(*,*) 'pb with opening ',CL_FNAME3,' error code:',irep
-  stop
+  WRITE(*,*) 'pb with opening ',CL_FNAME3,' error code:',IREP
+  STOP
  
-endif
+ENDIF
  
-write(*,*) 'Pass faitou'
+WRITE(*,*) 'Pass faitou'
           
 !      checking validity time of files
 
 CALL FADIES(IREP,11,IDATEF1)
  
-if (irep/=0) then
+IF (IREP/=0) THEN
  
-  write(*,*) 'pb with fadies ',CL_FNAME1,' error code:',irep
-  stop
+  WRITE(*,*) 'pb with fadies ',CL_FNAME1,' error code:',IREP
+  STOP
  
-endif
+ENDIF
  
 ISSSS=IDATEF1(7)*ISHOUR+IDATEF1(4)*ISHOUR+IDATEF1(5)*60
 IUSSSS=MOD(ISSSS,ISDAY)
@@ -158,14 +158,14 @@ CLOSE(NULNAM)
 
 CALL SUCST_IFSAUX
 ZVT1 = RTIMST
-call fadies(irep,13,idatef3)
+CALL FADIES(IREP,13,IDATEF3)
  
-if (irep/=0) then
+IF (IREP/=0) THEN
  
-  write(*,*) 'pb with fadies ',CL_FNAME3,' error code:',irep
-  stop
+  WRITE(*,*) 'pb with fadies ',CL_FNAME3,' error code:',IREP
+  STOP
  
-endif
+ENDIF
  
 ISSSS=IDATEF3(7)*ISHOUR+IDATEF3(4)*ISHOUR+IDATEF3(5)*60
 IUSSSS=MOD(ISSSS,ISDAY)
@@ -186,373 +186,373 @@ IA=NCCAA(IUDATE)
  
 ZVT3 = RTIME(IA,IM,ID,IUSSSS,RDAY)
  
-write(*,*) 'validity times:'
-write(*,*) ZVT1
-write(*,*) ZVT3
+WRITE(*,*) 'validity times:'
+WRITE(*,*) ZVT1
+WRITE(*,*) ZVT3
  
-if (ZVT1/=ZVT3) then
+IF (ZVT1/=ZVT3) THEN
  
-  write(*,*) 'validity times are not the same'
-  stop
+  WRITE(*,*) 'validity times are not the same'
+  STOP
  
-endif
+ENDIF
 
 !      checking cadre
-iniver=JPMXLEV
+INIVER=JPMXLEV
        
-call echien('CADRE LECTURE   ',ityptr,llmap,itronc,inlati,&
- & inxlon,inlopa,zsinla,iniver,zref,zvalh,zvbh,1,ZPEPS,6)  
+CALL ECHIEN('CADRE LECTURE   ',ITYPTR,LLMAP,ITRONC,INLATI,&
+ & INXLON,INLOPA,ZSINLA,INIVER,ZREF,ZVALH,ZVBH,1,ZPEPS,6)  
       
-I_NDGL=inlati
-I_NDLON=inxlon
+I_NDGL=INLATI
+I_NDLON=INXLON
            
-write(*,*) 'Pass echien CADRE LECTURE '
+WRITE(*,*) 'Pass echien CADRE LECTURE '
        
-call echien('CADRE LECTURE1  ',ityptr,llmap,itronc,inlati,&
- & inxlon,inlopa,zsinla,iniver,zref,zvalh,zvbh,0,ZPEPS,6)  
+CALL ECHIEN('CADRE LECTURE1  ',ITYPTR,LLMAP,ITRONC,INLATI,&
+ & INXLON,INLOPA,ZSINLA,INIVER,ZREF,ZVALH,ZVBH,0,ZPEPS,6)  
 
-write(*,*) 'Pass echien CADRE LECTURE1 '
+WRITE(*,*) 'Pass echien CADRE LECTURE1 '
 
 !      Number of grid points
 
-inrgrpoi=I_NDGL*I_NDLON
+INRGRPOI=I_NDGL*I_NDLON
          
-ALLOCATE(zsur1(inrgrpoi),zsur3(inrgrpoi),Z_WP(inrgrpoi),Z_WS(inrgrpoi),Z_WPMX(inrgrpoi),ZLSM(inrgrpoi))
-ALLOCATE(Z_WSMX(inrgrpoi),Z_SAB(inrgrpoi),Z_VEG(inrgrpoi),Z_WSAT(inrgrpoi),ZD2(inrgrpoi),ZIVEG(inrgrpoi))
-ALLOCATE(Z_LAI(inrgrpoi))
+ALLOCATE(ZSUR1(INRGRPOI),ZSUR3(INRGRPOI),Z_WP(INRGRPOI),Z_WS(INRGRPOI),Z_WPMX(INRGRPOI),ZLSM(INRGRPOI))
+ALLOCATE(Z_WSMX(INRGRPOI),Z_SAB(INRGRPOI),Z_VEG(INRGRPOI),Z_WSAT(INRGRPOI),ZD2(INRGRPOI),ZIVEG(INRGRPOI))
+ALLOCATE(Z_LAI(INRGRPOI))
 
 !      0.1 reading ZLSM land-sea mask from 'SURFIND.TERREMER'
 
 ZLSM=0._JPRB
 
-call facile(IREP,11,'SURF',1,'IND.TERREMER',ZLSM,.FALSE.)
+CALL FACILE(IREP,11,'SURF',1,'IND.TERREMER',ZLSM,.FALSE.)
 
-if (irep/=0) then
+IF (IREP/=0) THEN
 
-  write(*,*) 'pb in reading surf IND.TERREMER in file1',irep
-  stop
+  WRITE(*,*) 'pb in reading surf IND.TERREMER in file1',IREP
+  STOP
  
-endif
+ENDIF
 
 !      0.2 reading VEG vegetation fraction from 'SURFPROP.VEGETAT'
 
 Z_VEG=0._JPRB
 
-call facile(IREP,11,'SURF',1,'PROP.VEGETAT',Z_VEG,.FALSE.)
+CALL FACILE(IREP,11,'SURF',1,'PROP.VEGETAT',Z_VEG,.FALSE.)
 
-if (irep/=0) then
+IF (IREP/=0) THEN
 
-  write(*,*) 'pb in reading surf PROP.VEGETAT in file1',irep
-  stop
+  WRITE(*,*) 'pb in reading surf PROP.VEGETAT in file1',IREP
+  STOP
 
-endif
+ENDIF
 
 !      0.2.1 reading ZIVEG real va from 'SURFIND.VEG.DOMI'
 
 ZIVEG=0._JPRB
 
-call facile(IREP,11,'SURF',1,'IND.VEG.DOMI',ZIVEG,.FALSE.)
+CALL FACILE(IREP,11,'SURF',1,'IND.VEG.DOMI',ZIVEG,.FALSE.)
 
-if (irep/=0) then
+IF (IREP/=0) THEN
 
-  write(*,*) 'pb in reading SURF IND.VEG.DOMI in file1',irep
-  stop
+  WRITE(*,*) 'pb in reading SURF IND.VEG.DOMI in file1',IREP
+  STOP
 
-endif
+ENDIF
 
 !      0.2.4 reading SAB percentage of sand  SURFPROP.SABLE
 
 Z_SAB=I_SSABN
 
-call facile(IREP,11,'SURF',1,'PROP.SABLE  ',Z_SAB,.FALSE.)
+CALL FACILE(IREP,11,'SURF',1,'PROP.SABLE  ',Z_SAB,.FALSE.)
 
-if (irep/=0) then
+IF (IREP/=0) THEN
 
-  write(*,*) 'pb in reading SURF PROP.SABLE   in file1',irep
-  stop
+  WRITE(*,*) 'pb in reading SURF PROP.SABLE   in file1',IREP
+  STOP
 
-endif
+ENDIF
 
 !      0.2.5 reading ZD2 useful soil depth SURFEPAIS.SOL      
 
 ZD2=Z_SDEPN
 
-call facile(IREP,11,'SURF',1,'EPAIS.SOL   ',ZD2,.FALSE.)
+CALL FACILE(IREP,11,'SURF',1,'EPAIS.SOL   ',ZD2,.FALSE.)
 
-if (irep/=0) then
+IF (IREP/=0) THEN
 
-  write(*,*) 'pb in reading SURF EPAIS.SOL    in file1',irep
-  stop
+  WRITE(*,*) 'pb in reading SURF EPAIS.SOL    in file1',IREP
+  STOP
 
-endif
+ENDIF
 
 !      0.2.6 reading LAI leaf-area index SURFIND.FOLIAIRE 
 
 Z_LAI=0._JPRB
 
-call facile(IREP,11,'SURF',1,'IND.FOLIAIRE',Z_LAI,.FALSE.)
+CALL FACILE(IREP,11,'SURF',1,'IND.FOLIAIRE',Z_LAI,.FALSE.)
 
-if (irep/=0) then
+IF (IREP/=0) THEN
 
-  write(*,*) 'pb in reading SURF IND.FOLIAIRE in file1',irep
-  stop
+  WRITE(*,*) 'pb in reading SURF IND.FOLIAIRE in file1',IREP
+  STOP
 
-endif
+ENDIF
 
 !       calculate  wsat(SAB,ZLSM,ZIVEG) in this program wsat(i)       
 
-do i=1,inrgrpoi
+DO I=1,INRGRPOI
 
-  if ((ZLSM(i)<0.5_JPRB).or.(ZIVEG(i)==REAL(I_NTVGLA,JPRB))) then
+  IF ((ZLSM(I)<0.5_JPRB).OR.(ZIVEG(I)==REAL(I_NTVGLA,JPRB))) THEN
 
-    Z_WSAT(i)=Z_PWFC
+    Z_WSAT(I)=Z_PWFC
 
-  else
+  ELSE
 
-    zsab=max(ZEPS,Z_SAB(i))
-    Z_WSAT(i)=Z_G1WSAT*zsab+Z_G2WSAT 
+    ZSAB=MAX(ZEPS,Z_SAB(I))
+    Z_WSAT(I)=Z_G1WSAT*ZSAB+Z_G2WSAT 
 
-  endif
+  ENDIF
 
-enddo
+ENDDO
       
-zsur1=0._JPRB
-zsur3=0._JPRB
+ZSUR1=0._JPRB
+ZSUR3=0._JPRB
        
-call facile(IREP,11,'PROF',1,'RESERV.EAU  ',zsur1,.FALSE.)
+CALL FACILE(IREP,11,'PROF',1,'RESERV.EAU  ',ZSUR1,.FALSE.)
 
-if (irep/=0) then
+IF (IREP/=0) THEN
 
-  write(*,*) 'pb in reading prof RESERV.EAU in file1',irep
-  stop
+  WRITE(*,*) 'pb in reading prof RESERV.EAU in file1',IREP
+  STOP
 
-endif
+ENDIF
 
-do i=1,inrgrpoi
+DO I=1,INRGRPOI
 
-  Z_WP(i)=zsur1(i)
+  Z_WP(I)=ZSUR1(I)
              
-  Z_WPMX(i)=Z_GCONV*ZD2(i)*Z_WSAT(i)
+  Z_WPMX(I)=Z_GCONV*ZD2(I)*Z_WSAT(I)
 
-  Z_WP(i)=max(0._JPRB,min(Z_WP(i),Z_WPMX(i)))
+  Z_WP(I)=MAX(0._JPRB,MIN(Z_WP(I),Z_WPMX(I)))
                  
-  if (NINT(ZIVEG(i))==I_NTVMER) then
+  IF (NINT(ZIVEG(I))==I_NTVMER) THEN
                      
-    Z_WP(i)=Z_WPMX(i)
+    Z_WP(I)=Z_WPMX(I)
                     
-  ELSEIF (NINT(ZIVEG(i))==I_NTVGLA) then
+  ELSEIF (NINT(ZIVEG(I))==I_NTVGLA) THEN
                  
-    Z_WP(i)=0._JPRB
+    Z_WP(I)=0._JPRB
                     
-  endif
+  ENDIF
 
-  zsur3(i)=Z_WP(i)  
+  ZSUR3(I)=Z_WP(I)  
 
-enddo 
+ENDDO 
 
-call faienc(IREP,13,'PROF',1,'RESERV.EAU  ',zsur3,.FALSE.)
+CALL FAIENC(IREP,13,'PROF',1,'RESERV.EAU  ',ZSUR3,.FALSE.)
 
-if (irep/=0) then
+IF (IREP/=0) THEN
 
-  write(*,*) 'pb in writing prof RESERV.EAU in file3',irep
-  stop
+  WRITE(*,*) 'pb in writing prof RESERV.EAU in file3',IREP
+  STOP
 
-endif
+ENDIF
 
 !      end of reading and writing of second prof field
 
 !      3    reading and writing of third prof field
 
-zsur1=0._JPRB
-zsur3=0._JPRB
+ZSUR1=0._JPRB
+ZSUR3=0._JPRB
 
-call facile(IREP,11,'PROF',1,'RESERV.GLACE',zsur1,.FALSE.)
+CALL FACILE(IREP,11,'PROF',1,'RESERV.GLACE',ZSUR1,.FALSE.)
 
-if (irep/=0) then
+IF (IREP/=0) THEN
 
-  write(*,*) 'pb in reading prof RESERV.GLACE in file1',irep
-  stop
+  WRITE(*,*) 'pb in reading prof RESERV.GLACE in file1',IREP
+  STOP
 
-endif
+ENDIF
 
-do i=1,inrgrpoi
+DO I=1,INRGRPOI
 
-  Z_WPI=zsur1(i)
+  Z_WPI=ZSUR1(I)
 
-  Z_WPI=max(0._JPRB,min(Z_WPI,Z_GWPIMX,Z_WPMX(i))-Z_WP(i))
+  Z_WPI=MAX(0._JPRB,MIN(Z_WPI,Z_GWPIMX,Z_WPMX(I))-Z_WP(I))
                 
-  if (NINT(ZIVEG(i))==I_NTVMER) then
+  IF (NINT(ZIVEG(I))==I_NTVMER) THEN
                      
     Z_WPI=0._JPRB
                     
-  ELSEIF (NINT(ZIVEG(i))==I_NTVGLA) then
+  ELSEIF (NINT(ZIVEG(I))==I_NTVGLA) THEN
                  
-    Z_WPI=min(Z_GWPIMX,Z_WPMX(i))
+    Z_WPI=MIN(Z_GWPIMX,Z_WPMX(I))
                     
-  endif
+  ENDIF
 
-  zsur3(i)=Z_WPI 
+  ZSUR3(I)=Z_WPI 
 
-enddo
+ENDDO
 
-call faienc(IREP,13,'PROF',1,'RESERV.GLACE',zsur3,.FALSE.)
+CALL FAIENC(IREP,13,'PROF',1,'RESERV.GLACE',ZSUR3,.FALSE.)
 
-if (irep/=0) then
+IF (IREP/=0) THEN
 
-  write(*,*) 'pb in writing prof RESERV.GLACE in file3',irep
-  stop
+  WRITE(*,*) 'pb in writing prof RESERV.GLACE in file3',IREP
+  STOP
 
-endif
+ENDIF
 
 !      end of reading and writing of third prof field
 !      4 1   reading and writing of first surface field
 
-zsur1=0._JPRB
-zsur3=0._JPRB
+ZSUR1=0._JPRB
+ZSUR3=0._JPRB
 
-call facile(IREP,11,'SURF',1,'RESERV.NEIGE',zsur1,.FALSE.)
+CALL FACILE(IREP,11,'SURF',1,'RESERV.NEIGE',ZSUR1,.FALSE.)
 
-if (irep/=0) then
+IF (IREP/=0) THEN
 
-  write(*,*) 'pb in reading surf RESERV.NEIGE in file1',irep
-  stop
+  WRITE(*,*) 'pb in reading surf RESERV.NEIGE in file1',IREP
+  STOP
 
-endif
+ENDIF
 
-do i=1,inrgrpoi
+DO I=1,INRGRPOI
 
-  zsur3(i)=max(0._JPRB,zsur1(i)) 
+  ZSUR3(I)=MAX(0._JPRB,ZSUR1(I)) 
 
-enddo
+ENDDO
 
-call faienc(IREP,13,'SURF',1,'RESERV.NEIGE',zsur3,.FALSE.)
+CALL FAIENC(IREP,13,'SURF',1,'RESERV.NEIGE',ZSUR3,.FALSE.)
 
-if (irep/=0) then
+IF (IREP/=0) THEN
 
-  write(*,*) 'pb in reading surf RESERV.NEIGE in file3',irep
-  stop
+  WRITE(*,*) 'pb in reading surf RESERV.NEIGE in file3',IREP
+  STOP
 
-endif
+ENDIF
 
-zsur1=0._JPRB
-zsur3=0._JPRB
+ZSUR1=0._JPRB
+ZSUR3=0._JPRB
 
-call facile(IREP,11,'SURF',1,'RESERV.EAU  ',zsur1,.FALSE.)
+CALL FACILE(IREP,11,'SURF',1,'RESERV.EAU  ',ZSUR1,.FALSE.)
 
-if (irep/=0) then
+IF (IREP/=0) THEN
 
-  write(*,*) 'pb in reading surf RESERV.EAU in file1',irep
-  stop
+  WRITE(*,*) 'pb in reading surf RESERV.EAU in file1',IREP
+  STOP
 
-endif
+ENDIF
 
-do i=1,inrgrpoi
+DO I=1,INRGRPOI
 
-  Z_WS(i)=zsur1(i)
-  Z_WSMX(i)=Z_GCONV*Z_RD1*Z_WSAT(i)
+  Z_WS(I)=ZSUR1(I)
+  Z_WSMX(I)=Z_GCONV*Z_RD1*Z_WSAT(I)
 
-  if (NINT(ZIVEG(i))==I_NTVMER) then
+  IF (NINT(ZIVEG(I))==I_NTVMER) THEN
                      
-    Z_WS(i)=Z_WSMX(i)
+    Z_WS(I)=Z_WSMX(I)
                     
-  ELSEIF (NINT(ZIVEG(i))==I_NTVGLA) then
+  ELSEIF (NINT(ZIVEG(I))==I_NTVGLA) THEN
                  
-    Z_WS(i)=0._JPRB
+    Z_WS(I)=0._JPRB
                     
-  endif
+  ENDIF
 
-  zsur3(i)=Z_WS(i)
+  ZSUR3(I)=Z_WS(I)
 
-enddo
+ENDDO
 
-call faienc(IREP,13,'SURF',1,'RESERV.EAU  ',zsur3,.FALSE.)
+CALL FAIENC(IREP,13,'SURF',1,'RESERV.EAU  ',ZSUR3,.FALSE.)
 
-if (irep/=0) then
+IF (IREP/=0) THEN
 
-  write(*,*) 'pb in writing surf RESERV.EAU in file3',irep
-  stop
+  WRITE(*,*) 'pb in writing surf RESERV.EAU in file3',IREP
+  STOP
 
-endif
+ENDIF
 
 !      end of reading and writing of third surface field
 !      7 4   reading and writing of fourth surface field
 
-zsur1=0._JPRB
-zsur3=0._JPRB
+ZSUR1=0._JPRB
+ZSUR3=0._JPRB
 
-call facile(IREP,11,'SURF',1,'RESERV.INTER',zsur1,.FALSE.)
+CALL FACILE(IREP,11,'SURF',1,'RESERV.INTER',ZSUR1,.FALSE.)
 
-if (irep/=0) then
+IF (IREP/=0) THEN
 
-  write(*,*) 'pb in reading surf RESERV.INTER in file1',irep
-  stop
+  WRITE(*,*) 'pb in reading surf RESERV.INTER in file1',IREP
+  STOP
 
-endif
+ENDIF
 
 !       Wl=0 up to now set in 927            
 
-call faienc(IREP,13,'SURF',1,'RESERV.INTER',zsur3,.FALSE.)
+CALL FAIENC(IREP,13,'SURF',1,'RESERV.INTER',ZSUR3,.FALSE.)
 
-if (irep/=0) then
+IF (IREP/=0) THEN
 
-  write(*,*) 'pb in reading surf RESERV.INTER in file3',irep
-  stop
+  WRITE(*,*) 'pb in reading surf RESERV.INTER in file3',IREP
+  STOP
 
-endif
+ENDIF
 
 !      end of reading and writing of fourth surface field
 !      8 5   reading and writing of fifth surface field
 
-zsur1=0._JPRB
-zsur3=0._JPRB
+ZSUR1=0._JPRB
+ZSUR3=0._JPRB
 
-call facile(IREP,11,'SURF',1,'RESERV.GLACE',zsur1,.FALSE.)
+CALL FACILE(IREP,11,'SURF',1,'RESERV.GLACE',ZSUR1,.FALSE.)
 
-if (irep/=0) then
+IF (IREP/=0) THEN
 
-  write(*,*) 'pb in reading surf RESERV.GLACE in file1',irep
-  stop
+  WRITE(*,*) 'pb in reading surf RESERV.GLACE in file1',IREP
+  STOP
 
-endif
+ENDIF
 
-do i=1,inrgrpoi
+DO I=1,INRGRPOI
 
-  Z_WSI=zsur1(i)
+  Z_WSI=ZSUR1(I)
 
-  Z_WSI=max(0._JPRB,min(Z_WSI,Z_WSMX(i))-Z_WS(i))
+  Z_WSI=MAX(0._JPRB,MIN(Z_WSI,Z_WSMX(I))-Z_WS(I))
                 
-  if (NINT(ZIVEG(i))==I_NTVMER) then
+  IF (NINT(ZIVEG(I))==I_NTVMER) THEN
                      
     Z_WSI=0._JPRB
                     
-  ELSEIF (NINT(ZIVEG(i))==I_NTVGLA) then
+  ELSEIF (NINT(ZIVEG(I))==I_NTVGLA) THEN
                  
-    Z_WSI=Z_WPMX(i)
+    Z_WSI=Z_WPMX(I)
                     
-  endif
+  ENDIF
 
-  zsur3(i)=Z_WSI
+  ZSUR3(I)=Z_WSI
 
-enddo
+ENDDO
 
-call faienc(IREP,13,'SURF',1,'RESERV.GLACE',zsur3,.FALSE.)
+CALL FAIENC(IREP,13,'SURF',1,'RESERV.GLACE',ZSUR3,.FALSE.)
 
-if (irep/=0) then
+IF (IREP/=0) THEN
 
-  write(*,*) 'pb in writing surf RESERV.GLACE in file3',irep
-  stop
-endif
+  WRITE(*,*) 'pb in writing surf RESERV.GLACE in file3',IREP
+  STOP
+ENDIF
 
 !      end of reading and writing of fifth surface field
 
 !      close file
 
-call fairme(irep,11,'KEEP')
-call fairme(irep,13,'KEEP')
+CALL FAIRME(IREP,11,'KEEP')
+CALL FAIRME(IREP,13,'KEEP')
 
-write(*,*) 'all files are checked'
-stop
+WRITE(*,*) 'all files are checked'
+STOP
 
 !      -----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CHECK_LIMITS',1,ZHOOK_HANDLE)
-end
+END PROGRAM CHECK_LIMITS

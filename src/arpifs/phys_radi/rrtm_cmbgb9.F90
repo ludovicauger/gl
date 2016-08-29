@@ -3,28 +3,32 @@ SUBROUTINE RRTM_CMBGB9
 !***************************************************************************
 
 !     BAND 9:  1180-1390 cm-1 (low - H2O,CH4; high - CH4)
+!     ABozzo 201306 updated to rrtmg v4.85
+!     band 9:  1180-1390 cm-1 (low key - h2o,ch4; low minor - n2o)
+!                             (high key - ch4; high minor - n2o)!
 !***************************************************************************
 
 ! Parameters
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOERRTO9 , ONLY : KAO     ,KBO     ,SELFREFO   ,FRACREFAO  ,&
- & FRACREFBO, ABSN2OO  
-USE YOERRTA9 , ONLY : KA      ,KB      ,SELFREF    ,FRACREFA  ,&
- & FRACREFB , ABSN2O  
-USE YOERRTRWT, ONLY : FREFA    ,FREFB    ,FREFADF  ,RWGT
+USE YOERRTO9 , ONLY : KAO     ,KBO     ,SELFREFO, FORREFO   ,FRACREFAO  ,&
+ & FRACREFBO, KAO_MN2O, KBO_MN2O  
+USE YOERRTA9 , ONLY : KA      ,KB      ,SELFREF, FORREF    ,FRACREFA  ,&
+ & FRACREFB , KA_MN2O,  KB_MN2O 
+USE YOERRTRWT, ONLY : RWGT
 USE YOERRTFTR, ONLY : NGC      ,NGS      ,NGN      
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM) :: IGC, IPR, IPRSM, JN, JND, JNDC, JP, JT
+INTEGER(KIND=JPIM) :: IGC, IPR, IPRSM, JN, JP, JT
+
 
 REAL(KIND=JPRB) :: Z_SUMF, Z_SUMK
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('RRTM_CMBGB9',0,ZHOOK_HANDLE)
-DO JN = 1,11
+DO JN = 1,9
   DO JT = 1,5
     DO JP = 1,13
       IPRSM = 0
@@ -58,6 +62,34 @@ DO JT = 1,5
   ENDDO
 ENDDO
 
+   DO JN = 1,9
+         DO JT = 1,19
+            IPRSM = 0
+            DO IGC = 1,NGC(9)
+              Z_SUMK = 0.0_JPRB
+               DO IPR = 1, NGN(NGS(8)+IGC)
+                  IPRSM = IPRSM + 1
+                  Z_SUMK = Z_SUMK + KAO_MN2O(JN,JT,IPRSM)*RWGT(IPRSM+128)
+               ENDDO
+               KA_MN2O(JN,JT,IGC) = Z_SUMK
+            ENDDO
+         ENDDO
+      ENDDO
+
+      DO JT = 1,19
+         IPRSM = 0
+         DO IGC = 1,NGC(9)
+            Z_SUMK = 0.0_JPRB
+            DO IPR = 1, NGN(NGS(8)+IGC)
+               IPRSM = IPRSM + 1
+               Z_SUMK = Z_SUMK + KBO_MN2O(JT,IPRSM)*RWGT(IPRSM+128)
+            ENDDO
+            KB_MN2O(JT,IGC) = Z_SUMK
+         ENDDO
+      ENDDO
+
+
+
 DO JT = 1,10
   IPRSM = 0
   DO IGC = 1,NGC(9)
@@ -72,21 +104,18 @@ DO JT = 1,10
   ENDDO
 ENDDO
 
-DO JN = 1,3
-  IPRSM = 0
-  DO IGC = 1,NGC(9)
-    Z_SUMK = 0.0_JPRB
-    DO IPR = 1, NGN(NGS(8)+IGC)
-      IPRSM = IPRSM + 1
-      JND = (JN-1)*16
+   DO JT = 1,4
+         IPRSM = 0
+         DO IGC = 1,NGC(9)
+            Z_SUMK = 0.0_JPRB
+            DO IPR = 1, NGN(NGS(8)+IGC)
+               IPRSM = IPRSM + 1
+               Z_SUMK = Z_SUMK + FORREFO(JT,IPRSM)*RWGT(IPRSM+128)
+            ENDDO
+            FORREF(JT,IGC) = Z_SUMK
+         ENDDO
+      ENDDO
 
-      Z_SUMK = Z_SUMK + ABSN2OO(JND+IPRSM)*RWGT(IPRSM+128)
-    ENDDO
-    JNDC = (JN-1)*NGC(9)
-
-    ABSN2O(JNDC+IGC) = Z_SUMK
-  ENDDO
-ENDDO
 
 DO JP = 1,9
   IPRSM = 0
@@ -114,22 +143,6 @@ DO IGC = 1,NGC(9)
   FRACREFB(IGC) = Z_SUMF
 ENDDO
 
-DO JP = 1,9
-  DO IGC = 1,NGC(9)
-
-    FREFA(NGS(8)+IGC,JP) = FRACREFA(IGC,JP)
-  ENDDO
-ENDDO
-DO JP = 1,8
-  DO IGC = 1,NGC(9)
-
-    FREFADF(NGS(8)+IGC,JP) = FRACREFA(IGC,JP+1) -FRACREFA(IGC,JP)
-  ENDDO
-ENDDO
-DO IGC = 1,NGC(9)
-
-  FREFB(NGS(8)+IGC,1) = FRACREFB(IGC)
-ENDDO
 
 IF (LHOOK) CALL DR_HOOK('RRTM_CMBGB9',1,ZHOOK_HANDLE)
 END SUBROUTINE RRTM_CMBGB9

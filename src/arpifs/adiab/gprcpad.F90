@@ -69,12 +69,11 @@ SUBROUTINE GPRCPAD(KPROMA,KSTART,KPROF,KFLEV,PQ,PQI,PQL,PQR,PQS,PQG,&
 !      K. Yessad (Jan 2011): more compact rewriting.
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCST    ,ONLY : RD   ,RV   ,RCPD, RCPV, RCW, RCS
-USE YOM_YGFL  ,ONLY : YGFL, YGFLC, YQ, YL, YI, YR, YS, YG
-USE YOMDYN    ,ONLY : LDRY_ECMWF
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCST   , ONLY : RD, RV, RCPD, RCPV, RCW, RCS
+USE YOM_YGFL , ONLY : YGFL
+USE YOMDYN   , ONLY : YRDYN
 
 !     ------------------------------------------------------------------
 
@@ -115,6 +114,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GPRCPAD',0,ZHOOK_HANDLE)
+ASSOCIATE(NDIM=>YGFL%NDIM, NUMFLDS=>YGFL%NUMFLDS, YCOMP=>YGFL%YCOMP, &
+ & YG=>YGFL%YG, YI=>YGFL%YI, YL=>YGFL%YL, YQ=>YGFL%YQ, YR=>YGFL%YR, YS=>YGFL%YS, &
+ & LDRY_ECMWF=>YRDYN%LDRY_ECMWF)
 
 !     ------------------------------------------------------------------
 
@@ -138,20 +140,20 @@ IF(LLGFL) THEN
   IGFLTYP = 0
   IF(PRESENT(KGFLTYP)) IGFLTYP=KGFLTYP
   INUMACT = 0
-  DO JGFL=1,YGFL%NUMFLDS
-    IF(YGFLC(JGFL)%LTHERMACT) THEN
+  DO JGFL=1,NUMFLDS
+    IF(YCOMP(JGFL)%LTHERMACT) THEN
       INUMACT = INUMACT+1
       IACT(INUMACT) = JGFL
       IF(IGFLTYP == 0) THEN
-        IPT(INUMACT) = YGFLC(JGFL)%MP
+        IPT(INUMACT) = YCOMP(JGFL)%MP
       ELSEIF(IGFLTYP == 1) THEN
-        IPT(INUMACT) = YGFLC(JGFL)%MP1
+        IPT(INUMACT) = YCOMP(JGFL)%MP1
       ELSEIF(IGFLTYP == 5) THEN
-        IPT(INUMACT) = YGFLC(JGFL)%MP5
+        IPT(INUMACT) = YCOMP(JGFL)%MP5
       ELSEIF(IGFLTYP == 9) THEN
-        IPT(INUMACT) = YGFLC(JGFL)%MP9
+        IPT(INUMACT) = YCOMP(JGFL)%MP9
       ELSEIF(IGFLTYP == 101) THEN
-        IPT(INUMACT) = YGFLC(JGFL)%MP_SL1
+        IPT(INUMACT) = YCOMP(JGFL)%MP_SL1
       ELSE
         CALL ABOR1('GPRCPAD:UNKNOWN GFL TYPE')
       ENDIF
@@ -201,13 +203,13 @@ IF(LLGFL) THEN
       IF(JGFL == 1) THEN
         DO JLON=KSTART,KPROF
           PGFL(JLON,JLEV,IPT(JGFL)) = PGFL(JLON,JLEV,IPT(JGFL))+&
-           & (YGFLC(IGFL)%RCP-RCPD)*ZCP(JLON,JLEV)
+           & (YCOMP(IGFL)%RCP-RCPD)*ZCP(JLON,JLEV)
           ZCP(JLON,JLEV)=0.0_JPRB
         ENDDO
       ELSE
         DO JLON=KSTART,KPROF
           PGFL(JLON,JLEV,IPT(JGFL)) = PGFL(JLON,JLEV,IPT(JGFL))+&
-           & (YGFLC(IGFL)%RCP-RCPD)*ZCP(JLON,JLEV)
+           & (YCOMP(IGFL)%RCP-RCPD)*ZCP(JLON,JLEV)
           ZCP(JLON,JLEV)=0.0_JPRB
         ENDDO
       ENDIF
@@ -273,5 +275,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('GPRCPAD',1,ZHOOK_HANDLE)
 END SUBROUTINE GPRCPAD

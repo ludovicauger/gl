@@ -1,4 +1,4 @@
-SUBROUTINE CALVER(KDLEN,KDBDY,KSET,KMXCOUNT,KPNLV,PRES,KCOUNT,PRESF5,KCMXXX,YDGOM)
+SUBROUTINE CALVER(YDDIMV,KDLEN,KDBDY,KSET,KMXCOUNT,KPNLV,PRES,KCOUNT,PRESF5,KCMXXX,YDGOM)
 !-----------------------------------------------------------------------
 ! Vertical interpolation of the model errors to observation points.
 !-----------------------------------------------------------------------
@@ -14,27 +14,28 @@ SUBROUTINE CALVER(KDLEN,KDBDY,KSET,KMXCOUNT,KPNLV,PRES,KCOUNT,PRESF5,KCMXXX,YDGO
 !           J. Hague      21-03-2011  YDGOM Derived type added
 !           F. Taillefer  05-01-2012  use new QACOST type structure
 !     A. Geer         26-Mar-2012 : GOM modernisation
+!     A. Geer         12-Oct-2015   Temporarily broken during OOPS obsop refactoring
 !-----------------------------------------------------------------------
 
+USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIMV  , ONLY : NFLEVG
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCST   , ONLY : ROMEGA   ,RD
-USE YOMOBSET , ONLY : MLNSET
-USE YOMVNMB  , ONLY : NVNUMB
 USE YOMANCS  , ONLY : RMDI
 USE YOMDB
 USE QALBAR   , ONLY : LRESCPL
 USE QALORI   , ONLY : QCAOBS   ,QCAOBSET
 USE QACOST   , ONLY : TYPE_QACOST
+USE VARNO_MODULE, ONLY : VARNO
 USE GOM_MOD  , ONLY : TYPE_GOM, GOM_GET, GID
 
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KMXCOUNT 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDBDY
@@ -42,15 +43,15 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSET
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPNLV(KDLEN,KDBDY) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRES(KDLEN,KMXCOUNT) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCOUNT(KDLEN) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESF5(KDLEN,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESF5(KDLEN,YDDIMV%NFLEVG) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCMXXX 
 TYPE(TYPE_GOM)    ,INTENT(IN)    :: YDGOM
 
 !-----------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZPHI(0:NFLEVG,1) , ZHUM(0:NFLEVG,1) , ZSTRET(2)
+REAL(KIND=JPRB) :: ZPHI(0:YDDIMV%NFLEVG,1) , ZHUM(0:YDDIMV%NFLEVG,1) , ZSTRET(2)
 
-INTEGER(KIND=JPIM) :: IPOSM, IBODY, ICMXXX, IGPTSK, IPOS, &
+INTEGER(KIND=JPIM) :: IPOSM, IBODY, ICMXXX, IGPTSK, IPOS,&
  & INUMB, IPB, JJPB, JOBS, JWAG
 
 TYPE(TYPE_QACOST)  :: YLCOST
@@ -71,6 +72,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CALVER',0,ZHOOK_HANDLE)
+ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG)
 !-----------------------------------------------------------------------
 
 IGPTSK = 1
@@ -86,7 +88,10 @@ IF ( .NOT. LRESCPL ) RETURN
 
 !  - 1.1 -  boucle sur les obs.
 
-DO JOBS = 1 , MLNSET(KSET)
+! AJGDB: Previously accessed via a use statement from the now-vanished YOMOBSET , ONLY : MLNSET
+! When refactored for OOPS, this should probably just be YDGP5%NDLEN (see hop):
+DO JOBS = 1 , 0
+! AJGDB DO JOBS = 1 , MLNSET(KSET)
   IPOSM     = ROBHDR(JOBS,MDB_MAPOMM_AT_INDEX)
   LLGOT     = GOM_GET(YDGOM, IPOSM, GID%CORI, ZRCORI)
   ZRCORI(1) = MAX( ZRCORI(1), ROMEGA )
@@ -135,12 +140,12 @@ DO JOBS = 1 , MLNSET(KSET)
 
 !   on ne veut pas de Q et de pwc pour le moment
 
-    IF ( INUMB == NVNUMB( 6)   .AND. LHOOK) CALL DR_HOOK('CALVER',1,ZHOOK_HANDLE)
-    IF ( INUMB == NVNUMB( 6)  ) RETURN
-    IF ( INUMB == NVNUMB( 63)  .AND. LHOOK) CALL DR_HOOK('CALVER',1,ZHOOK_HANDLE)
-    IF ( INUMB == NVNUMB( 63) ) RETURN
+    IF ( INUMB == VARNO%PWC   .AND. LHOOK) CALL DR_HOOK('CALVER',1,ZHOOK_HANDLE)
+    IF ( INUMB == VARNO%PWC  ) RETURN
+    IF ( INUMB == VARNO%Q  .AND. LHOOK) CALL DR_HOOK('CALVER',1,ZHOOK_HANDLE)
+    IF ( INUMB == VARNO%Q ) RETURN
 
-    IF ( INUMB == NVNUMB( 5) ) THEN
+    IF ( INUMB == VARNO%RH ) THEN
 
 !  interpolation du champ d'humidite
 !  ----------------------------------
@@ -159,9 +164,9 @@ DO JOBS = 1 , MLNSET(KSET)
         ZQVAL = ZA*LOG(PRES(JOBS,JWAG)) + ZB
       ENDIF
 
-    ELSEIF ( INUMB == NVNUMB(1) .OR. INUMB == NVNUMB(2) .OR.&
-       & INUMB == NVNUMB(3) .OR. INUMB == NVNUMB(4) .OR.&
-       & INUMB == NVNUMB(8)                         ) THEN
+    ELSEIF ( INUMB == VARNO%U .OR. INUMB == VARNO%V .OR.&
+       & INUMB == VARNO%Z .OR. INUMB == VARNO%DZ .OR.&
+       & INUMB == VARNO%T                         ) THEN
 
 !  interpolation du champ de geopotentiel
 !  ---------------------------------------
@@ -184,28 +189,28 @@ DO JOBS = 1 , MLNSET(KSET)
 
 !  calcul et saisie de la valeur finale dans ROBODY
 !  ------------------------------------------------
-    IF ( INUMB == NVNUMB( 5) ) THEN
+    IF ( INUMB == VARNO%RH ) THEN
       ROBODY(IBODY,ICMXXX) = ZQVAL
-    ELSEIF ( INUMB == NVNUMB( 1)) THEN
+    ELSEIF ( INUMB == VARNO%U) THEN
       ROBODY(IBODY,ICMXXX) = FSIGU(ZQVAL/ZRCORI(1),ZA2,ZNU2)
       ROBODY(IBODY+1,ICMXXX) = ROBODY(IBODY,ICMXXX)
-    ELSEIF ( INUMB == NVNUMB(3) .OR. INUMB == NVNUMB(4)  ) THEN
+    ELSEIF ( INUMB == VARNO%Z .OR. INUMB == VARNO%DZ  ) THEN
       ROBODY(IBODY,ICMXXX) = ZQVAL
-    ELSEIF ( INUMB == NVNUMB( 8)) THEN
+    ELSEIF ( INUMB == VARNO%T) THEN
       ROBODY(IBODY,ICMXXX) = FSIGT(ZQVAL/RD,ZKZ)
-    ELSEIF ( INUMB == NVNUMB(12)) THEN
+    ELSEIF ( INUMB == VARNO%TS) THEN
       ROBODY(IBODY,ICMXXX) = ZSST(1)
-    ELSEIF ( INUMB == NVNUMB(25) .OR. INUMB == NVNUMB(34) .OR.&
-       & INUMB == NVNUMB(46)                          ) THEN
+    ELSEIF ( INUMB == VARNO%SDEPTH .OR. INUMB == VARNO%RR .OR.&
+       & INUMB == VARNO%SFALL                          ) THEN
       ROBODY(IBODY,ICMXXX) = ZSN(1)
-    ELSEIF ( INUMB == NVNUMB( 7)) THEN
+    ELSEIF ( INUMB == VARNO%RH2M) THEN
       ROBODY(IBODY,ICMXXX) = ZH2(1)
-    ELSEIF ( INUMB == NVNUMB(10)) THEN
+    ELSEIF ( INUMB == VARNO%T2M) THEN
       ROBODY(IBODY,ICMXXX) = ZT2(1)
-    ELSEIF ( INUMB == NVNUMB(56)) THEN
+    ELSEIF ( INUMB == VARNO%U10M) THEN
       ROBODY(IBODY,ICMXXX) = ZV1(1)
       ROBODY(IBODY+1,ICMXXX) = ROBODY(IBODY,ICMXXX)
-    ELSEIF ( INUMB == NVNUMB(62)) THEN
+    ELSEIF ( INUMB == VARNO%SCATU) THEN
       ROBODY(IBODY,ICMXXX) = ZV1(1)
       ROBODY(IBODY+1,ICMXXX) = ROBODY(IBODY,ICMXXX)
     ELSE
@@ -222,6 +227,7 @@ DO JOBS = 1 , MLNSET(KSET)
 ENDDO
 
 !-----------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('CALVER',1,ZHOOK_HANDLE)
 
 #include "openmp_obs_undef.h"

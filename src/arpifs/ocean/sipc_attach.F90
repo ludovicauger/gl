@@ -48,7 +48,7 @@ INTEGER(KIND=JPIM) ,INTENT(OUT)  :: KPOOLHANDLE
 
 ! --------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: imrc
+INTEGER(KIND=JPIM) :: IMRC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
@@ -70,16 +70,16 @@ WRITE (NULOUT,*) ' '
 
 !* Zeroes error codes
 
-imrc = 0
+IMRC = 0
 
 !*    2. Attach to pool 
 !        --------------
 
-CALL SVIPC_open(kpoolhandle, cdpoolnam, 0, imrc)
+CALL SVIPC_OPEN(KPOOLHANDLE, CDPOOLNAM, 0, IMRC)
 
 !* Find error if any
 
-IF (imrc < 0) THEN
+IF (IMRC < 0) THEN
   WRITE(NULOUT,*) 'Problem in opening the pool', cdpoolnam
   CALL ABOR1('STOP in SIPC_Attach')
 ELSE

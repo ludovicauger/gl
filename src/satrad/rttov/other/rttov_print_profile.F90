@@ -33,18 +33,16 @@ Subroutine rttov_print_profile (profile, lu, text)
   ! Imported Parameters:
 
   ! Imported Type Definitions:
-  Use rttov_types, Only :       &
+  Use rttov_types, Only :  &
         & profile_Type
-
-  Use rttov_const, Only :       &
-        & aer_name
-  
 
   Use parkind1, Only : jpim
 
 !INTF_OFF
-Use rttov_global, Only : &
-    error_unit
+  Use rttov_global, Only : &
+        & error_unit
+  Use rttov_const, Only :  &
+        & aer_name
 !INTF_ON
 
   Implicit None
@@ -138,9 +136,9 @@ Use rttov_global, Only : &
     write(iu,'(/,a)') "Aerosols"
     write(iu,'(a5,1x,a21,2x,a)') "layer","Pressure  top  bottom",&
                        &"Aerosols mean number density in units of cm-3"
-    write(iu,'(29x,11a14)') aer_name
+    write(iu,'(29x,20a14)') aer_name
     do l = 1, profile%nlayers
-      write(iu,'(1x,i4,1x,f10.4,1x,f10.4,2x,11e14.6)') &
+      write(iu,'(1x,i4,1x,f10.4,1x,f10.4,2x,20e14.6)') &
            & l, profile%p(l), profile%p(l+1), profile%aerosols(:,l)
     end do
   end if
@@ -152,7 +150,8 @@ Use rttov_global, Only : &
     write(iu,'(a5,1x,a21,a)') "layer", "Pressure  top  bottom", "  Cloud (g/m3)"
     do l = 1, profile%nlayers
       write(iu,'(1x,i4,1x,f10.4,1x,f10.4,2x,10e14.6)') l, profile%p(l), profile%p(l+1), profile%cloud(:,l)
-      write(iu,'(22x,"cfrac",2x,10f14.6)')  profile%cfrac(:,l)
+      write(iu,'(22x,"cfrac",2x,f14.6)')  profile%cfrac(l)
+      write(iu,'(22x,"icede",2x,f14.6)')  profile%icede(l)
     end do
   end if
 End Subroutine rttov_print_profile

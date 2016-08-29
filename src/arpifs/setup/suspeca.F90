@@ -1,5 +1,5 @@
-SUBROUTINE SUSPECA (KFILE, LDATA, PSPVOR, PSPDIV, PSPT, PSPGFL, PSPSP, &
-                  & PSPOR, PSPSPD, PSPSVD, PSPUB, PSPVB, LDINOR)  
+SUBROUTINE SUSPECA (YDGEOMETRY, YDGFL, YDGFL5, KFILE, LDATA, PSPVOR, PSPDIV, PSPT, PSPGFL, PSPSP, &
+                  & PSPOR, PSPSPD, PSPSVD, PSPUB, PSPVB, LDINOR)
 
 !**** *SUSPECA*  - Initialize the spectral fields from FA (Arpege or Aladin)
 
@@ -43,12 +43,6 @@ SUBROUTINE SUSPECA (KFILE, LDATA, PSPVOR, PSPDIV, PSPT, PSPGFL, PSPSP, &
 
 !     Modifications.
 !     --------------
-!      J. Masek     : 01-06-25 rescaling of new NH variables
-!      R. El Khatib : 01-05-10 Harmonization with wrspeca; rm blending (dead)
-!      R. El Khatib : 01-08-07 Pruning options
-!      C. Fischer   : 02-03-08 Removed test on n3dini when calling gnhpdvdconv
-!      P. Smolikova : 02-09-30 rescaling of d4 if NH
-!      K. YESSAD    : 02-11-14 some cleanings
 !      R. El Khatib : 03-08-05 gfl
 !      R. El Khatib : 03-04-17 Cleanups
 !      R. El Khatib : 03-05-14 New interfaces euvgeovd
@@ -71,125 +65,100 @@ SUBROUTINE SUSPECA (KFILE, LDATA, PSPVOR, PSPDIV, PSPT, PSPGFL, PSPSP, &
 !                                 initialization
 !      P.Marguinaud : 11-Sep-2012 Refactor using IOFLDDESC_MOD, add call to SUSPECA_GP
 !      P.Marguinaud : 10-Oct-2013 Use DIST_SPEC & EDIST_SPEC
+!      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!      K. Yessad (July 2014): Move some variables.
+!      P.Marguinaud : 10-Oct-2014 Read spectral fields using the IO server and use RDFA2SP
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     -------------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
+USE YOMGFL   , ONLY : TGFL
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NSPEC2G, NSPEC2, NSEFRE
-USE YOMCT0   , ONLY : N3DINI, NPRTRV, NPRTRW, NPRINTLEV, LSUSPECA_GP, LELAM
-USE YOMMP0   , ONLY : MYSETV, NSTRIN, MYSETW
+USE YOMCT0   , ONLY : N3DINI, LSUSPECA_GP
+USE YOMMP0   , ONLY : NPRTRV, MYSETV
 USE IOSPECA_MOD, ONLY : IOSPECA_COUNT,   &
+                      & IOSPECA_CTX,     &
                       & NSPECACT_READ,   &
                       & IOSPECA_START,   &
                       & IOSPECA_FINISH,  &
                       & IOSPECA_SELECTD, &
                       & IOSPECA_VSETOFF, &
                       & IOSPECA_SELECTF
+USE ERLBC_MOD, ONLY : YSUSPCTX
 
 USE IOFLDDESC_MOD, ONLY : IOFLDDESC
-USE FA_MOD, ONLY : FA_COM, FA_COM_DEFAULT
-USE FADUP_MOD, ONLY : FADUPN1, FADUPN2, FADUPN3, FADUPN4, &
-                    & FADUP_PARAMS
-USE MFIOOPTS_MOD, ONLY : MFIOOPTS_GETOPTS, MFIOOPTS
 
 !     -------------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFILE 
-LOGICAL           ,INTENT(OUT)   :: LDATA 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPVOR(:,:) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPDIV(:,:) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPT(:,:) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPGFL(:,:,:) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSP(:) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPOR(:) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPSPD(:,:) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPSVD(:,:) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPUB(:) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPVB(:) 
-LOGICAL           ,INTENT(IN)    :: LDINOR 
-
+TYPE(GEOMETRY),    INTENT (IN)          :: YDGEOMETRY
+TYPE(TGFL),        INTENT (INOUT)       :: YDGFL
+TYPE(TGFL),        INTENT (INOUT)       :: YDGFL5
+INTEGER(KIND=JPIM),INTENT(IN)           :: KFILE 
+LOGICAL           ,INTENT(OUT)          :: LDATA 
+REAL(KIND=JPRB)   ,INTENT(OUT)          :: PSPVOR(:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)          :: PSPDIV(:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)          :: PSPT(:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)          :: PSPGFL(:,:,:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT)        :: PSPSP(:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)          :: PSPOR(:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)          :: PSPSPD(:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)          :: PSPSVD(:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)          :: PSPUB(:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)          :: PSPVB(:) 
+LOGICAL           ,INTENT(IN)           :: LDINOR 
 !     -------------------------------------------------------------------------
-
-!     ISTRIN : maximum number of I/O procs on a V-set
 !     IFLDSPG: total number of fields to read
-!     IFLDSPL: total number of fields to read on this processor
-!     IFLDSCH: number of fields in each V-set
 !     IVSETOFF: V-set offset for re-ordered fields
-!     INFD   : number of fields in the current chunk for each I/O processor
-!              (local variable with respect to the V-set)
-!     IFLDOFF: fields offset after distribution among ISTRIN procs.
-!              (local variable with respect to the V-set)
-!     IFLDG  : field index in global arrays
-!     ZDATA  : a spectral field read from file
-!     ZSPBUFG: a chunk of of spectral buffer fields (global)
 !     ZSPBUFL: a chunk of of spectral buffer fields (local)
-
-LOGICAL, PARAMETER :: LLFILE_TO_MODEL = .TRUE.
-INTEGER (KIND=JPIM) :: JSETW, JSETV
-INTEGER (KIND=JPIM) :: JFLD
-INTEGER (KIND=JPIM) :: JFLDG1, JFLDG2
-INTEGER (KIND=JPIM) :: IFLDSPG, IFLDSPL
-INTEGER (KIND=JPIM) :: I3DINI, IPROC
-INTEGER (KIND=JPIM) :: IFLDG, ISTRIN, IOLEV
-INTEGER (KIND=JPIM) :: IREP, IUNIT
-INTEGER (KIND=JPIM) :: INGRIB, INBITS, ISTRON, IPUILA
-INTEGER (KIND=JPIM) :: ILNOMA
+INTEGER (KIND=JPIM) :: IFLDSPG, IFLDSPS
+INTEGER (KIND=JPIM) :: I3DINI
 LOGICAL   :: LLINOR
 
-INTEGER(KIND=JPIM), POINTER  :: INFD (:), IFLDOFF (:)
-INTEGER(KIND=JPIM), TARGET   :: INFD_ALLVSETS (NPRTRW,NPRTRV), IFLDOFF_ALLVSETS (NPRTRW,NPRTRV)
-INTEGER(KIND=JPIM) :: IFLDSCH(NPRTRV), IVSETOFF (NPRTRV)
-LOGICAL            :: LLEXIST, LLCOSP
-LOGICAL            :: LLOPENMP
-CHARACTER (LEN=16) :: CLNOMA
-INTEGER (KIND=JPIM), ALLOCATABLE :: IFROM (:)
-LOGICAL,             ALLOCATABLE :: LLREORD(:)
+INTEGER(KIND=JPIM) :: IVSETOFF (NPRTRV)
+INTEGER(KIND=JPIM) :: IREP
 TYPE (IOFLDDESC),    ALLOCATABLE :: YLFLDSC (:)
-REAL(KIND=JPRB),     ALLOCATABLE :: ZSPBUFG (:,:), ZSPBUFL (:,:), ZDATA(:,:)
-TYPE (FA_COM),       POINTER :: YLFA
-TYPE (FADUP_PARAMS), POINTER :: YLDFP (:)
-TYPE (MFIOOPTS) :: YLOPTS
+REAL(KIND=JPRB),     ALLOCATABLE :: ZSPBUFL (:,:)
+TYPE (IOSPECA_CTX) :: YLIOSP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     -------------------------------------------------------------------------
 
 #include "abor1.intfb.h"
-#include "openfa.intfb.h"
-#include "spreord.intfb.h"
-#include "sumpioh.intfb.h"
-#include "set2pe.intfb.h"
 #include "suspeca_gp.intfb.h"
-#include "dist_spec.h"
-#include "edist_spec.h"
+#include "suspeca_fixup.intfb.h"
+#include "rdfa2sp.intfb.h"
+#include "suspeca_map_part2.intfb.h"
 
 !     -------------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('SUSPECA',0,ZHOOK_HANDLE)
+!     -------------------------------------------------------------------------
+
 IF (LSUSPECA_GP) THEN
   
-  CALL SUSPECA_GP (KFILE, LDATA, PSPVOR, PSPDIV, PSPT, PSPGFL, PSPSP, &
-                 & PSPOR, PSPSPD, PSPSVD, PSPUB, PSPVB, LDINOR)  
-
-  CALL SUSPECA_FIXUP
+  CALL SUSPECA_GP (YDGEOMETRY, YDGFL, YDGFL5, KFILE, LDATA, PSPVOR, PSPDIV, PSPT, PSPGFL, PSPSP, &
+                 & PSPOR, PSPSPD, PSPSVD, PSPUB, PSPVB, LDINOR)
 
   IF (LHOOK) CALL DR_HOOK('SUSPECA',1,ZHOOK_HANDLE)
   RETURN
 
 ENDIF
 
-CALL MFIOOPTS_GETOPTS (YLOPTS)
+CALL SUSPECA_MAP_PART2 (IREP, YDGEOMETRY, YSUSPCTX, PSPVOR, PSPDIV, PSPT, PSPGFL, &
+                      & PSPSP, PSPOR, PSPSPD, PSPSVD, PSPUB, PSPVB)
 
-!     -------------------------------------------------------------------------
 
-! Preliminar initialisations
-ISTRIN=MIN(NSTRIN,NPRTRW)
+IF (IREP == 0) THEN
+  IF (LHOOK) CALL DR_HOOK('SUSPECA',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
+
 I3DINI=N3DINI
 LLINOR=LDINOR
 
-
-! Open file
 IF (KFILE == 4) THEN
   CALL ABOR1('SUSPECA : BLENDING REMOVED')
 ELSE
@@ -197,234 +166,46 @@ ELSE
 ENDIF
 
 ! Count fields
-CALL IOSPECA_COUNT (NSPECACT_READ, IFLDSPG, LDINOR=LLINOR, K3DINI=I3DINI)
+CALL IOSPECA_COUNT (YDGEOMETRY, NSPECACT_READ, IFLDSPG, LDINOR=LLINOR, K3DINI=I3DINI)
 
 IF (IFLDSPG > 0) THEN
 
-  CALL IOSPECA_START (NSPECACT_READ)
+  CALL IOSPECA_START(YDGEOMETRY, YDGFL, YDGFL5, NSPECACT_READ, YLIOSP)
 
   ! Setup various local variables related to file
   ALLOCATE (YLFLDSC (IFLDSPG))
-  CALL IOSPECA_SELECTD (NSPECACT_READ, YLFLDSC, LDINOR=LLINOR, K3DINI=I3DINI)
+  CALL IOSPECA_SELECTD (YDGEOMETRY, NSPECACT_READ, YLFLDSC, LDINOR=LLINOR, K3DINI=I3DINI)
 
   ! Setup chunks of fields
-  CALL IOSPECA_VSETOFF (YLFLDSC%IVSET, IFLDSCH, IVSETOFF)
+  CALL IOSPECA_VSETOFF (YLFLDSC%IVSET, KVSETOFF=IVSETOFF)
 
-  ! Setup distribution among I/O processors
-
-  DO JSETV = 1, NPRTRV
-  
-    INFD    => INFD_ALLVSETS (:,JSETV)
-    IFLDOFF => IFLDOFF_ALLVSETS (:,JSETV)
-  
-    CALL SUMPIOH (NPRTRW, ISTRIN, IFLDSCH (JSETV), INFD, IFLDOFF)
-  
-  ENDDO
-  
-  INFD    => INFD_ALLVSETS (:,MYSETV)
-  IFLDOFF => IFLDOFF_ALLVSETS (:,MYSETV)
-
-  ! Read and distribute data
-
-  ! I/O processors read and send fields to their own V-set processors
-  IFLDSPL = INFD(MYSETW)
-
-  ALLOCATE (ZSPBUFG (NSPEC2G, IFLDSPL))
-
-  IF (IFLDSPL > 0) THEN
-
-    ALLOCATE (ZDATA (NSEFRE,IFLDSPL))
-    ALLOCATE (LLREORD (IFLDSPL))
-
-    CALL OPENFA (KFILE, IUNIT)
-
-    LLOPENMP = (IFLDSPL > 2) .AND. YLOPTS%LFADPT_OPENMP
-
-    IF (LLOPENMP) THEN
-      CALL FADUPN1 (YLDFP, IUNIT)
-      IUNIT = - IUNIT
-    ENDIF
+  IFLDSPS = COUNT (YLFLDSC%IVSET == MYSETV)
 
 
-!$OMP PARALLEL PRIVATE (YLFA, JFLD, IFLDG, IOLEV, IREP, CLNOMA, ILNOMA,  &
-!$OMP&                  LLEXIST, LLCOSP, INGRIB, INBITS, ISTRON, IPUILA) &
-!$OMP& IF (LLOPENMP)
+  ALLOCATE (ZSPBUFL (YDGEOMETRY%YRDIM%NSPEC2, IFLDSPS))
+  CALL RDFA2SP (YDGEOMETRY, IFLDSPG, IFLDSPS, ZSPBUFL, YLFLDSC, KFILE=KFILE)
 
-    IF (LLOPENMP) THEN
-      CALL FADUPN2 (YLFA, YLDFP, IUNIT)
-    ELSE
-      YLFA => FA_COM_DEFAULT
-    ENDIF
-
-!$OMP DO SCHEDULE (DYNAMIC, 1)
-    DO JFLD = 1, IFLDSPL 
-
-      IFLDG = IVSETOFF(MYSETV) + IFLDOFF(MYSETW) + JFLD
-      IOLEV = YLFLDSC(IFLDG)%IOLEV
-
-      IF (NPRINTLEV > 0) THEN
-        CALL FANFAN_MT (YLFA, IREP, IUNIT, YLFLDSC(IFLDG)%CPREF, IOLEV, &
-                      & YLFLDSC(IFLDG)%CSUFF, CLNOMA, ILNOMA)
-        WRITE (NULOUT, '("SUSPECA:  ",I4," ",A," READ FROM UNIT = ",I3)') JFLD, CLNOMA, IUNIT
-      ENDIF
-
-      CALL FANION_MT (YLFA, IREP, IUNIT, YLFLDSC(IFLDG)%CPREF, IOLEV, YLFLDSC(IFLDG)%CSUFF, &
-                    & LLEXIST, LLCOSP, INGRIB, INBITS, ISTRON, IPUILA)
-
-      IF (.NOT. LLCOSP) THEN
-        CALL ABOR1 ('SUSPECA: FIELD IS NOT SPECTRAL : '//TRIM (YLFLDSC(IFLDG)%CSUFF))
-      ENDIF
-
-      LLREORD(JFLD) = (.NOT.(INGRIB==-1 .OR. INGRIB==3))         
-
-      IF (LLREORD(JFLD)) THEN
-        CALL FACILE_MT (YLFA, IREP, IUNIT, YLFLDSC(IFLDG)%CPREF, IOLEV, &
-                      & YLFLDSC(IFLDG)%CSUFF, ZDATA(1,JFLD), LLCOSP)
-      ELSE
-        CALL FACILE_MT (YLFA, IREP, IUNIT, YLFLDSC(IFLDG)%CPREF, IOLEV, &
-                      & YLFLDSC(IFLDG)%CSUFF, ZSPBUFG(1,JFLD), LLCOSP) 
-      ENDIF
-
-    ENDDO
-!$OMP ENDDO
-
-    IF (LLOPENMP) THEN
-      CALL FADUPN3 (YLFA, YLDFP, IUNIT)
-    ENDIF
-
-!$OMP END PARALLEL
-
-    IF (LLOPENMP) THEN
-      CALL FADUPN4 (YLDFP)
-      IUNIT = - IUNIT
-    ENDIF
-
-    CALL FAIRME (IREP, IUNIT, 'KEEP')
-
-    IF (ALL (LLREORD)) THEN
-      CALL SPREORD(IFLDSPL,ZDATA,ZSPBUFG,LLFILE_TO_MODEL)
-    ELSE
-      DO JFLD = 1, IFLDSPL 
-        IF (LLREORD(JFLD)) THEN
-          CALL SPREORD(1,ZDATA(1,JFLD),ZSPBUFG(1,JFLD),LLFILE_TO_MODEL)
-        ENDIF
-      ENDDO
-    ENDIF
-
-    DEALLOCATE (ZDATA)
-    DEALLOCATE (LLREORD)
-
-  ENDIF
-
-  ALLOCATE (IFROM (IFLDSPG))
-  DO JSETV = 1, NPRTRV
-    DO JSETW = 1, NPRTRW
-      JFLDG1 = IVSETOFF (JSETV) + IFLDOFF_ALLVSETS (JSETW, JSETV) + 1 
-      JFLDG2 = IVSETOFF (JSETV) + IFLDOFF_ALLVSETS (JSETW, JSETV) + INFD_ALLVSETS (JSETW, JSETV)
-      CALL SET2PE (IPROC, 0, 0, JSETW, JSETV)
-      IFROM (JFLDG1:JFLDG2) = IPROC
-    ENDDO
-  ENDDO
-
-  ALLOCATE (ZSPBUFL (NSPEC2, SUM (INFD)))
-
-  IF (LELAM) THEN
-    CALL EDIST_SPEC (PSPECG=ZSPBUFG, KFDISTG=IFLDSPG, KFROM=IFROM, &
-                   & KVSET=YLFLDSC%IVSET, PSPEC=ZSPBUFL, LDIM1_IS_FLD=.FALSE.)
-  ELSE
-    CALL DIST_SPEC (PSPECG=ZSPBUFG, KFDISTG=IFLDSPG, KFROM=IFROM, &
-                 & KVSET=YLFLDSC%IVSET, PSPEC=ZSPBUFL, LDIM1_IS_FLD=.FALSE.)
-  ENDIF
-  
-  DEALLOCATE(ZSPBUFG)
-  DEALLOCATE (IFROM)
-
-  CALL IOSPECA_SELECTF (NSPECACT_READ, SUM (INFD), IVSETOFF(MYSETV), 0, YLFLDSC, ZSPBUFL, &
-                      & PSPVOR=PSPVOR, PSPDIV=PSPDIV, PSPT=PSPT,     PSPGFL=PSPGFL,       &
+  CALL IOSPECA_SELECTF (YDGEOMETRY, NSPECACT_READ, YLIOSP, IFLDSPS, IVSETOFF(MYSETV), 0, YLFLDSC, ZSPBUFL, &
+                      & PSPVOR=PSPVOR, PSPDIV=PSPDIV, PSPT=PSPT,     PSPGFL=PSPGFL,            &
                       & PSPSP=PSPSP,   PSPOR=PSPOR,   PSPSPD=PSPSPD, PSPSVD=PSPSVD)
 
   DEALLOCATE (ZSPBUFL)
 
 ! Compute Vorticity, Divergence & mean wind from geographical wind
 
-  CALL IOSPECA_FINISH (NSPECACT_READ, &
-                     & PSPVOR=PSPVOR, PSPDIV=PSPDIV, &
+  CALL IOSPECA_FINISH (YDGEOMETRY, NSPECACT_READ, YLIOSP,   &
+                     & PSPVOR=PSPVOR, PSPDIV=PSPDIV,        &
                      & PSPUB=PSPUB, PSPVB=PSPVB)
 
 ! Release descriptors
 
   DEALLOCATE (YLFLDSC)
 
-  CALL SUSPECA_FIXUP
+  CALL SUSPECA_FIXUP (YDGEOMETRY, KFILE, PSPGFL, PSPSP)
 
 ENDIF ! (IFLDSPG > 0)
 
 IF (LHOOK) CALL DR_HOOK('SUSPECA',1,ZHOOK_HANDLE)
 
-CONTAINS
-
-SUBROUTINE SUSPECA_FIXUP
-
-USE YOM_YGFL, ONLY : YGFL, YGFLC
-USE YOMDIMV, ONLY : NFLEVL
-
-#include "suspsp.intfb.h"
-
-INTEGER (KIND=JPIM) :: JGFL, JLEV, JSP
-REAL(KIND=JPRB), ALLOCATABLE :: ZSP(:)
-
-REAL (KIND=JPRB) :: ZHOOK_HANDLE
-
-IF (LHOOK) CALL DR_HOOK('SUSPECA:SUSPECA_FIXUP',0,ZHOOK_HANDLE)
-
-  ! special treatment of Spectral GFL not read in initial file
-DO JGFL=1, YGFL%NUMFLDS
-  IF (YGFLC(JGFL)%LSP) THEN
-    IF ( YGFLC(JGFL)%NREQIN== -1) THEN
-      DO JLEV=1,NFLEVL
-        DO JSP=2,NSPEC2
-          PSPGFL(JLEV,JSP,YGFLC(JGFL)%MPSP) = 0._JPRB
-        ENDDO  
-        IF (MYSETW == 1) THEN
-          PSPGFL(JLEV,1,YGFLC(JGFL)%MPSP)=YGFLC(JGFL)%REFVALI
-        ELSE
-          PSPGFL(JLEV,1,YGFLC(JGFL)%MPSP)=0._JPRB
-        ENDIF
-      ENDDO  
-    ENDIF  
-  ENDIF
-ENDDO
-
-DO JGFL=1, YGFL%NUMFLDS
-  IF (YGFLC(JGFL)%LSP) THEN
-    IF ( YGFLC(JGFL)%NREQIN== 0) THEN
-      DO JLEV=1,NFLEVL
-        DO JSP=1,NSPEC2
-          PSPGFL(JLEV,JSP,YGFLC(JGFL)%MPSP) = 0._JPRB
-        ENDDO 
-      ENDDO  
-    ENDIF  
-  ENDIF
-ENDDO
-
-  ! Ensure the pronostic variable is Ln(Ps)
-
-! unless KFILE=3 (file contains increments)
-IF (KFILE /= 3) THEN
-  IF (I3DINI == 0) THEN
-    ! Copy argument to ZSP to avoid an explicit interface 
-    ALLOCATE(ZSP(NSPEC2))
-    ZSP(:)=PSPSP(:)
-    CALL SUSPSP(ZSP)
-    PSPSP(:)=ZSP(:)
-    DEALLOCATE(ZSP)
-  ENDIF
-ENDIF
-
-IF (LHOOK) CALL DR_HOOK('SUSPECA:SUSPECA_FIXUP',1,ZHOOK_HANDLE)
-
-END SUBROUTINE SUSPECA_FIXUP
-
 END SUBROUTINE SUSPECA
-
 

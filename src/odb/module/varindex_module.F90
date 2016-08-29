@@ -1,29 +1,29 @@
 MODULE varindex_module
 USE PARKIND1  ,ONLY : JPIM
-USE init_module
 
   implicit none
 
 !   hdr table
 !   ---------
-    INTEGER(KIND=JPIM), parameter :: hdrlen=24
+    INTEGER(KIND=JPIM), parameter :: hdrlen=22
 
     character(len=64) , dimension(hdrlen)  :: hdrname
     INTEGER(KIND=JPIM)           , dimension(hdrlen)      :: hdridx
     INTEGER(KIND=JPIM)                                    :: i_subtype, i_bufrtype
     INTEGER(KIND=JPIM)                                    :: i_date, i_time, i_statid
     INTEGER(KIND=JPIM)                                    :: i_rdbflag, i_lat, i_lon, i_numlev
-    INTEGER(KIND=JPIM)                                    :: i_sat, i_body, i_conv, i_errstat
     INTEGER(KIND=JPIM)                                    :: i_seqno, i_subsetno
     INTEGER(KIND=JPIM)                                    :: i_retrtype, i_source
     INTEGER(KIND=JPIM)                                    :: i_distribtype
     INTEGER(KIND=JPIM)                                    :: i_groupid, i_reportype, i_obstype, i_codetype, i_sensor
     INTEGER(KIND=JPIM)                                    :: i_stalt
+    INTEGER(KIND=JPIM)                                    :: i_instrument_type
+    INTEGER(KIND=JPIM)                                    :: i_report_event1
 
 !   body table
 !   ----------
 
-    INTEGER(KIND=JPIM), parameter :: bodylen=11
+    INTEGER(KIND=JPIM), parameter :: bodylen=13
 
     character(len=64) , dimension(bodylen) :: bodyname
     INTEGER(KIND=JPIM)           , dimension(bodylen) :: bodyidx
@@ -32,6 +32,7 @@ USE init_module
     INTEGER(KIND=JPIM)                                :: j_press,j_press_rl, j_obsvalue
     INTEGER(KIND=JPIM)                                :: j_nlayer, j_biascorr, j_tbcorr
     INTEGER(KIND=JPIM)                                :: j_wdeff_bcorr
+    INTEGER(KIND=JPIM)                                :: j_an_depar, j_fg_depar
 
 !   errstat table
 !   -------------
@@ -47,22 +48,20 @@ USE init_module
 !   Sat table
 !   ---------
 
-    INTEGER(KIND=JPIM), parameter                     :: satlen=16
+    INTEGER(KIND=JPIM), parameter                     :: satlen=9
 
     character(len=64) , dimension(satlen)             :: satname
     INTEGER(KIND=JPIM), dimension(satlen)             :: satidx
     INTEGER(KIND=JPIM)                                :: k_satid
-    INTEGER(KIND=JPIM)                                :: k_rad, k_resat, k_satob, k_scatt, k_ssmi 
     INTEGER(KIND=JPIM)                                :: k_zenith, k_azimuth, k_solar_zenith, k_solar_azimuth
     INTEGER(KIND=JPIM)                                :: k_gen_centre, k_gen_subcentre, k_datastream
-    INTEGER(KIND=JPIM)                                :: k_smos, k_gnssro
     INTEGER(KIND=JPIM)                                :: k_satinst
 
 
 !   conv table
 !   -----------
 
-    INTEGER(KIND=JPIM), parameter                     :: convlen=7
+    INTEGER(KIND=JPIM), parameter                     :: convlen=6
 
     character(len=64) , dimension(convlen)            :: convname
     INTEGER(KIND=JPIM), dimension(convlen)            :: convidx
@@ -71,7 +70,6 @@ USE init_module
     INTEGER(KIND=JPIM)                                :: n_flight_phase
     INTEGER(KIND=JPIM)                                :: n_anemoht, n_station_type
     INTEGER(KIND=JPIM)                                :: n_sonde_type, n_baroht
-    INTEGER(KIND=JPIM)                                :: n_conv_body
     INTEGER(KIND=JPIM)                                :: n_flight_dp_o_dt
     end type conv_t
 
@@ -97,7 +95,7 @@ USE init_module
 !   Radiance table
 !   -----------
 
-    INTEGER(KIND=JPIM), parameter                     :: radlen=13
+    INTEGER(KIND=JPIM), parameter                     :: radlen=11
 
     character(len=64) , dimension(radlen)             :: radname
     INTEGER(KIND=JPIM), dimension(radlen)             :: radidx
@@ -105,8 +103,6 @@ USE init_module
     type rad_t
     INTEGER(KIND=JPIM)                                :: r_scanline, r_scanpos, r_typesurf, r_orbit, r_corr_version
     INTEGER(KIND=JPIM)                                :: r_cldcover
-    INTEGER(KIND=JPIM)                                :: r_rad_body
-    INTEGER(KIND=JPIM)                                :: r_collocated_imager_info
     INTEGER(KIND=JPIM)                                :: r_asr_pclear, r_asr_pcloudy, r_asr_pcloudy_low
     INTEGER(KIND=JPIM)                                :: r_asr_pcloudy_middle, r_asr_pcloudy_high
     end type rad_t
@@ -188,13 +184,13 @@ USE init_module
 
 !   SCATT table
 
-    INTEGER(KIND=JPIM), parameter                       :: scattlen=5
+    INTEGER(KIND=JPIM), parameter                       :: scattlen=4
 
     character(len=64) , dimension(scattlen)  :: scattname
     INTEGER(KIND=JPIM)           , dimension(scattlen)  :: scattidx
 
     type scatt_t
-    INTEGER(KIND=JPIM)                                  :: l_cellno, l_nretr_amb, l_prodflag, l_wvc_qf, l_scatt_body
+    INTEGER(KIND=JPIM)                                  :: l_cellno, l_nretr_amb, l_prodflag, l_wvc_qf
     end type scatt_t
 
     type (scatt_t) :: idx_scatt
@@ -234,7 +230,7 @@ USE init_module
 
 !   resat table
 
-    INTEGER(KIND=JPIM), parameter                       :: resatlen=22
+    INTEGER(KIND=JPIM), parameter                       :: resatlen=21
 
     character(len=64) , dimension(resatlen)              :: resatname
     INTEGER(KIND=JPIM), dimension(resatlen)              :: resatidx
@@ -248,7 +244,6 @@ USE init_module
     INTEGER(KIND=JPIM)                                  :: l_solar_elevation, l_fov
     INTEGER(KIND=JPIM)                                  :: l_cloud_cover    , l_cloud_top_press
     INTEGER(KIND=JPIM)                                  :: l_quality_retrieval, l_number_layers
-    INTEGER(KIND=JPIM)                                  :: l_resat_ak
     INTEGER(KIND=JPIM)                                  :: l_snow_ice_indicator, l_surface_type_indicator
     INTEGER(KIND=JPIM)                                  :: l_methane_correction, l_surface_height
     INTEGER(KIND=JPIM)                                  :: l_retrsource

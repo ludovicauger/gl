@@ -55,8 +55,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHYDER ,ONLY : DIMENSION_TYPE, STATE_TYPE, AUX_TYPE, &
   &  PERTURB_IN_TYPE
-USE YOMPHY2  , ONLY : TSPHY
-USE STOPH_MIX , ONLY : LSTOPH
+USE YOMPHY2  , ONLY : YRPHY2
+USE STOPH_MIX , ONLY : YRSTOPH
 USE YOMSPSDT ,  ONLY : LSPSDT
 
 !-----------------------------------------------------------------------
@@ -65,10 +65,10 @@ IMPLICIT NONE
 
 TYPE (DIMENSION_TYPE)          , INTENT (IN)   :: KDIM
 TYPE (AUX_TYPE)                , INTENT (IN)   :: PAUX
-TYPE (STATE_TYPE)              , INTENT (IN)   :: state
-TYPE (STATE_TYPE)              , INTENT (IN)   :: tendency_dyn
+TYPE (STATE_TYPE)              , INTENT (IN)   :: STATE
+TYPE (STATE_TYPE)              , INTENT (IN)   :: TENDENCY_DYN
 TYPE (PERTURB_IN_TYPE)         , INTENT (IN)   :: PPERT
-TYPE (STATE_TYPE)              , INTENT(INOUT) :: tendency
+TYPE (STATE_TYPE)              , INTENT(INOUT) :: TENDENCY
 
 !-----------------------------------------------------------------------
 
@@ -86,6 +86,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('STOCHPERT_LAYER',0,ZHOOK_HANDLE)
+ASSOCIATE(TSPHY=>YRPHY2%TSPHY, LSTOPH=>YRSTOPH%LSTOPH)
 
 !     ------------------------------------------------------------------
 
@@ -93,10 +94,10 @@ IF (LHOOK) CALL DR_HOOK('STOCHPERT_LAYER',0,ZHOOK_HANDLE)
 
 IF (LSTOPH) THEN
   CALL STOCHADIATEN (KDIM%KIDIA,KDIM%KFDIA,KDIM%KLON,KDIM%KLEV,  TSPHY,&
-    & state%T, state%q, state%a, PAUX%PRSF1,&
-    & tendency_dyn%u,tendency_dyn%v,tendency_dyn%T,tendency_dyn%q,&
+    & STATE%T, STATE%Q, STATE%A, PAUX%PRSF1,&
+    & TENDENCY_DYN%U,TENDENCY_DYN%V,TENDENCY_DYN%T,TENDENCY_DYN%Q,&
     & PPERT%PSTOPHU,PPERT%PSTOPHV,PPERT%PSTOPHT,PPERT%PSTOPHQ,&
-    & tendency%U,  tendency%V,  tendency%T,  tendency%q )  
+    & TENDENCY%U,  TENDENCY%V,  TENDENCY%T,  TENDENCY%Q )  
 ELSEIF (LSPSDT) THEN
   DO JK=1,KDIM%KLEV
     DO JL=KDIM%KIDIA,KDIM%KFDIA
@@ -104,14 +105,15 @@ ELSEIF (LSPSDT) THEN
     ENDDO
   ENDDO
   CALL SPPTEN (KDIM%KIDIA,KDIM%KFDIA,KDIM%KLON,KDIM%KLEV,  TSPHY,&
-    & state%T, state%q, state%a, PAUX%PRSF1, PAUX%PRS1,&
-    & tendency_dyn%u,tendency_dyn%v,tendency_dyn%T,tendency_dyn%q,&
+    & STATE%T, STATE%Q, STATE%A, PAUX%PRSF1, PAUX%PRS1,&
+    & TENDENCY_DYN%U,TENDENCY_DYN%V,TENDENCY_DYN%T,TENDENCY_DYN%Q,&
     & ZMULNOISE, &
-    & tendency%u,  tendency%v,  tendency%T,  tendency%q)  
+    & TENDENCY%U,  TENDENCY%V,  TENDENCY%T,  TENDENCY%Q)  
 ELSE
   CALL ABOR1('Should only get here if LSTOPH or LSPSDT!')
 ENDIF
 
 !     ------------------------------------------------------------------
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('STOCHPERT_LAYER',1,ZHOOK_HANDLE)
 END SUBROUTINE STOCHPERT_LAYER

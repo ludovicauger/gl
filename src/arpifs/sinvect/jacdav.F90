@@ -1,5 +1,5 @@
-SUBROUTINE JACDAV( PRITZ, YD_PV, KEIG, KSTART, KEQ, KINNER,&
- & KITER, PEPS, YD_PAV, YD_PBV)  
+SUBROUTINE JACDAV(YDGEOMETRY,YDFIELDS,YDMTRAJ, PRITZ, YD_PV, KEIG, KSTART, KEQ, KINNER,&
+ & KITER, PEPS, YD_PAV, YD_PBV, YDVARBC)  
 
 !**********************************************************************
 
@@ -64,8 +64,11 @@ SUBROUTINE JACDAV( PRITZ, YD_PV, KEIG, KSTART, KEQ, KINNER,&
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !      M.Fisher      15-Feb-2013 SCALP_STRUCT
-!**********************************************************************
+!      A. Geer      27-Jul-2015   VarBC is now an object passed by argument, for OOPS
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
+USE FIELDS_MOD , ONLY : FIELDS
+USE MTRAJ_MOD  , ONLY : MTRAJ
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMMSC   , ONLY : N_DEFAULT_REAL_KIND, N_DOUBLE_KIND
@@ -73,10 +76,14 @@ USE YOMLCZ   , ONLY : MEMBFGS  ,GREDBFGS
 USE YOMCVA   , ONLY : SCALP_STRUCT
 USE YOMLUN   , ONLY : NULOUT   ,NULUSR4  ,NULERR
 USE CONTROL_VECTORS
+USE VARBC_CLASS, ONLY : CLASS_VARBC
 
 !**********************************************************************
 
 IMPLICIT NONE
+TYPE(GEOMETRY)      ,INTENT(INOUT) :: YDGEOMETRY
+TYPE(FIELDS)        ,INTENT(INOUT) :: YDFIELDS
+TYPE(MTRAJ)         ,INTENT(INOUT) :: YDMTRAJ
 INTEGER(KIND=JPIM)  ,INTENT(INOUT) :: KITER
 REAL(KIND=JPRB)     ,INTENT(OUT)   :: PRITZ(KITER) 
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_PV(KITER) 
@@ -87,15 +94,15 @@ INTEGER(KIND=JPIM)  ,INTENT(IN)    :: KINNER
 REAL(KIND=JPRB)     ,INTENT(IN)    :: PEPS 
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_PAV(KITER) 
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_PBV(KITER) 
-
+TYPE(CLASS_VARBC)   ,INTENT(INOUT) :: YDVARBC
 !**********************************************************************
-
+EXTERNAL OPK,OPM
 REAL(KIND=JPRB) ::             ZEI,&
- & ZWORK(KEQ,3), ZHES1(KITER,KITER), &
+ & ZWORK(KEQ,3), ZHES1(KITER,KITER),&
  & ZHESS1(KITER,KITER), ZRV(KITER,KITER),&
  & ZRITZVL(KITER)  
 
-TYPE(control_vector)                   :: YL_ZR,YL_ZEIVEC,YL_ZBEIVEC
+TYPE(CONTROL_VECTOR)                   :: YL_ZR,YL_ZEIVEC,YL_ZBEIVEC
 
 !...     blas:
 REAL(KIND=JPRB) ::             ZR0, ZRN
@@ -103,38 +110,38 @@ INTEGER(KIND=JPIM) ::          INFO, ITS, IEIG, IL
 
 LOGICAL ::          LLDOIN
 
-EXTERNAL OPK,OPM
-TYPE(control_vector), DIMENSION(MEMBFGS,2) :: YL_ZSY
+TYPE(CONTROL_VECTOR), DIMENSION(MEMBFGS,2) :: YL_ZSY
 
-INTEGER(KIND=JPIM) :: i, inp, ip, J, J1, J2, JA
+INTEGER(KIND=JPIM) :: I, INP, IP, J, J1, J2, JA
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !**********************************************************************
 
 #include "abor1.intfb.h"
 #include "pcgbfgs.intfb.h"
-
-#include "mortho.h"
+!#include "mortho.intfb.h"
 
 !**********************************************************************
 IF (LHOOK) CALL DR_HOOK('JACDAV',0,ZHOOK_HANDLE)
 !**********************************************************************
 
-DO i=1,MEMBFGS
-  call ALLOCATE_CTLVEC(YL_ZSY(i,1))
-  call ALLOCATE_CTLVEC(YL_ZSY(i,2))
+DO I=1,MEMBFGS
+  CALL ALLOCATE_CTLVEC(YL_ZSY(I,1))
+  CALL ALLOCATE_CTLVEC(YL_ZSY(I,2))
 ENDDO
 
-call ALLOCATE_CTLVEC(YL_ZR)
-call ALLOCATE_CTLVEC(YL_ZEIVEC)
-call ALLOCATE_CTLVEC(YL_ZBEIVEC)
+CALL ALLOCATE_CTLVEC(YL_ZR)
+CALL ALLOCATE_CTLVEC(YL_ZEIVEC)
+CALL ALLOCATE_CTLVEC(YL_ZBEIVEC)
 
 !...     Compute M-orthogonal basis pv for the initial KSTART vectors,
 !...     Also compute pav and pbv
 
-DO J = 1, KSTART
-  CALL MORTHO(OPK,OPM,KITER,J,NULERR,YD_PV,YD_PAV,YD_PBV,ZHES1)
-ENDDO
+CALL ABOR1 ('LANCZOS HAS BEEN REMOVED')
+
+!DO J = 1, KSTART
+!  CALL MORTHO(YDFIELDS,YDMTRAJ,OPK,OPM,KITER,J,NULERR,YD_PV,YD_PAV,YD_PBV,ZHES1)
+!ENDDO
 
 ITS = KSTART-1
 
@@ -143,8 +150,8 @@ IEIG = 0
 ZRN = 1.0_JPRB
 ZR0 = 1.0_JPRB
 LLDOIN = .TRUE.
-ip=0
-inp=0
+IP=0
+INP=0
 
 !...     Begin of outer iteration loop
 
@@ -171,7 +178,7 @@ OUT_IT:DO
   ENDIF
   
   IF ( INFO  /=  0 ) THEN
-    WRITE(NULOUT,*) ' SSYEV/DSYEV failed with info=',info
+    WRITE(NULOUT,*) ' SSYEV/DSYEV failed with info=',INFO
     CALL ABOR1 ('JACDAV: SSYEV/DSYEV failed to solve eigensystem')
   ENDIF
   
@@ -192,18 +199,18 @@ OUT_IT:DO
   YL_ZEIVEC  = 0.0_JPRB
   YL_ZBEIVEC = 0.0_JPRB
   DO J1 = 1, ITS
-    YL_ZEIVEC%data  = YL_ZEIVEC%data + YD_PV(J1)%data  * ZRV(J1,IL)
-    YL_ZBEIVEC%data = YL_ZBEIVEC%data+ YD_PBV(J1)%data * ZRV(J1,IL)
+    YL_ZEIVEC%DATA  = YL_ZEIVEC%DATA + YD_PV(J1)%DATA  * ZRV(J1,IL)
+    YL_ZBEIVEC%DATA = YL_ZBEIVEC%DATA+ YD_PBV(J1)%DATA * ZRV(J1,IL)
   ENDDO
 
 !...        compute the residual:
 
-  YL_ZR%data = -ZEI * YL_ZBEIVEC%data
-  WHERE (SCALP_STRUCT%YSCALP%data==0.0_JPRB) YL_ZR%data=0.0_JPRB
+  YL_ZR%DATA = -ZEI * YL_ZBEIVEC%DATA
+  WHERE (SCALP_STRUCT%YSCALP%DATA==0.0_JPRB) YL_ZR%DATA=0.0_JPRB
 
   DO J1 = 1, ITS
-    YL_ZR%data = YL_ZR%data + YD_PAV(J1)%data * ZRV(J1,IL)
-    WHERE (SCALP_STRUCT%YSCALP%data==0.0_JPRB) YL_ZR%data=0.0_JPRB
+    YL_ZR%DATA = YL_ZR%DATA + YD_PAV(J1)%DATA * ZRV(J1,IL)
+    WHERE (SCALP_STRUCT%YSCALP%DATA==0.0_JPRB) YL_ZR%DATA=0.0_JPRB
   ENDDO
 
   ZRN = SQRT(DOT_PRODUCT(YL_ZR,YL_ZR))
@@ -232,8 +239,8 @@ OUT_IT:DO
       YL_ZEIVEC  = 0.0_JPRB
       YL_ZBEIVEC = 0.0_JPRB
       DO J1 = 1, ITS
-        YL_ZEIVEC%data  = YL_ZEIVEC%data  + YD_PV(J1)%data  * ZRV(J1,IL)
-        YL_ZBEIVEC%data = YL_ZBEIVEC%data + YD_PBV(J1)%data * ZRV(J1,IL)
+        YL_ZEIVEC%DATA  = YL_ZEIVEC%DATA  + YD_PV(J1)%DATA  * ZRV(J1,IL)
+        YL_ZBEIVEC%DATA = YL_ZBEIVEC%DATA + YD_PBV(J1)%DATA * ZRV(J1,IL)
       ENDDO
 
     ELSE
@@ -263,7 +270,7 @@ OUT_IT:DO
 !mf     PV(ITS+1) = ZWORK(:,2)
 
     YD_PV(ITS+1) = 0.0_JPRB
-    call pcgbfgs (YD_PV(ITS+1),YL_ZR,KINNER,GREDBFGS,YL_ZSY,MEMBFGS,inp,ip)
+    CALL PCGBFGS(YDGEOMETRY,YDFIELDS,YDMTRAJ,YD_PV(ITS+1),YL_ZR,KINNER,GREDBFGS,YL_ZSY,MEMBFGS,INP,IP,YDVARBC)
 
 !C      NWOOD=3
 !C      ZWORK(:,1) = ZR
@@ -275,7 +282,8 @@ OUT_IT:DO
   WRITE(NULOUT,*) 'ITS JACDAV= ',ITS
 
 !...        M-Orthogonalize the new basis vector:
-  CALL MORTHO(OPK,OPM,KITER,ITS+1,NULERR,YD_PV,YD_PAV,YD_PBV,ZHES1)
+  CALL ABOR1 ('LANCZOS HAS BEEN REMOVED')
+! CALL MORTHO(YDFIELDS,YDMTRAJ,OPK,OPM,KITER,ITS+1,NULERR,YD_PV,YD_PAV,YD_PBV,ZHES1)
 
 ENDDO OUT_IT
 
@@ -303,20 +311,20 @@ DO J1 = 1, ITS
   PRITZ(J1) = ZRITZVL(IL)
   YD_PAV(J1) = 0.0_JPRB
   DO JA = 1, ITS
-    YD_PAV(J1)%data = YD_PAV(J1)%data + YD_PV(JA)%data * ZRV(JA,IL)
+    YD_PAV(J1)%DATA = YD_PAV(J1)%DATA + YD_PV(JA)%DATA * ZRV(JA,IL)
   ENDDO
 
 !...        The eigenvectors can be B-reorthogonalized here
 
 ENDDO
 
-call DEALLOCATE_CTLVEC (YL_ZR)
-call DEALLOCATE_CTLVEC (YL_ZEIVEC)
-call DEALLOCATE_CTLVEC (YL_ZBEIVEC)
+CALL DEALLOCATE_CTLVEC (YL_ZR)
+CALL DEALLOCATE_CTLVEC (YL_ZEIVEC)
+CALL DEALLOCATE_CTLVEC (YL_ZBEIVEC)
 
-DO i=1,MEMBFGS
-  call DEALLOCATE_CTLVEC (YL_ZSY(i,1))
-  call DEALLOCATE_CTLVEC (YL_ZSY(i,2))
+DO I=1,MEMBFGS
+  CALL DEALLOCATE_CTLVEC (YL_ZSY(I,1))
+  CALL DEALLOCATE_CTLVEC (YL_ZSY(I,2))
 ENDDO
 
 !**********************************************************************

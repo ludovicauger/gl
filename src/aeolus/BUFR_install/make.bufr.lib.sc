@@ -24,21 +24,27 @@
 # 19-Apr-2010 Krzeminski  use "ibm_power4" architecture on hpc                #
 # 07-Aug-2012 J. de Kloe  synchronised partly with version in KNMI            #
 #                         scatterometry software (genscat)                    #
+# 26-Feb-2014 J. de Kloe  introduce log files for BUFR library build stage    #
+# 14-Mar-2014 J. de Kloe  patch check_tables.sh (needed at Meteo France)      #
+#                         and patch  synop2bufr.f to fix octal constants      #
+# 16-Apr-2014 J. de Kloe  assure files are writable before overwriting them   #
+# 22-Apr-2014 J. de Kloe  add check to ensure path contains no spaces         #
+# 03-Nov-2014 J. de Kloe  add 2 echo statements                               #
+#                                                                             #
 #-----------------------------------------------------------------------------#
 
 . ../Systemsettings
 
-bufrpackagename="bufr_${BUFR_VERSION}"
-if [ "${BUFR_VERSION}" = "000351" ] ; then
-  # this is a funny exception !
-  # ECMWF seems to have been mistaken here, by packing a directory
-  # named 000350 into a tarfile named bufr_000351.tar.gz !! 
-  bufrlibdir="bufr_000350"
-else
-  bufrlibdir="bufr_${BUFR_VERSION}"
-fi
+bufrpackagename="bufrdc_${BUFR_VERSION}"
+bufrlibdir="bufrdc_${BUFR_VERSION}"
 archivefile=${bufrpackagename}".tar"
 tarzippedfile=${archivefile}".gz"
+LOGSTDOUT=BUFR_BUILD_LOG.txt
+LOGSTDERR=BUFR_BUILD_ERRORLOG.txt
+
+# remove old log files
+\rm -f ${LOGSTDOUT}
+\rm -f ${LOGSTDERR}
 
 echo "Script $0 for installing BUFR library started."
 echo "---"
@@ -47,6 +53,8 @@ echo "bufrpackagename = ${bufrpackagename}"
 echo "bufrlibdir      = ${bufrlibdir}"
 echo "archivefile     = ${archivefile}"
 echo "tarzippedfile   = ${tarzippedfile}"
+echo "LOGSTDOUT       = ${LOGSTDOUT}"
+echo "LOGSTDERR       = ${LOGSTDERR}"
 echo "---"
 echo "Checking for file: ${archivefile}"
 if test -s ${archivefile} ; then
@@ -84,14 +92,57 @@ fi
 # Untar the archive.                                                          #
 #-----------------------------------------------------------------------------#
 echo "Untarring the archive"
-${TAR_EXE} xvf ${archivefile}
+(${TAR_EXE} xvf ${archivefile} >> $LOGSTDOUT) >> $LOGSTDERR 2>&1
 \rm -f ${archivefile}
 
-#-----------------------------------------------------------------------------#
-# Remove directory containing unused conversion software.                     #
-#-----------------------------------------------------------------------------#
+# ensure we have write permission in all subdirs
 find ${bufrlibdir} -type d -exec chmod a+x {} \;
-\rm -rf ${bufrlibdir}/synop2bufr
+
+#-----------------------------------------------------------------------------#
+# Remove directories containing unused conversion software.                   #
+#-----------------------------------------------------------------------------#
+# disabled since I wish to be able to run the provided test script,
+# which in turn needs all parts of the software to be compiled.
+
+#\rm -rf ${bufrlibdir}/synop2bufr
+##\rm -rf ${bufrlibdir}/bufrtables* 
+#\rm -rf ${bufrlibdir}/fortranC 
+#\rm -rf ${bufrlibdir}/tables_tools
+
+#-----------------------------------------------------------------------------#
+# Patch a check script that points to /usr/bin/sh in stead of /bin/sh         #
+#-----------------------------------------------------------------------------#
+
+scr_file=bufrdc_000400/tables_tools/check_tables.sh
+echo "Patching file: ${scr_file}"
+if test -s ${scr_file}.orig ; then
+  chmod 755 ${scr_file}.orig
+fi
+mv ${scr_file} ${scr_file}.orig
+echo "#!/bin/sh" > ${scr_file}
+cat ${scr_file}.orig >> ${scr_file}
+chmod 755 ${scr_file}
+
+# NOTE: \ls bufrdc_000400/*/*.sh | xargs head -1
+# shows that there are also 2 ksh scripts that point to 
+# #!/usr/bin/ksh in stead of #!/bin/ksh
+# if these are also problematic we could patch them in the same way.
+
+#-----------------------------------------------------------------------------#
+# Patch fortran synop2bufr code to remove an octal bug that triggers g95      #
+#-----------------------------------------------------------------------------#
+
+# the sed expression searches for:   '[digits]'O
+# and replaces this with:            O'[digits]'
+
+f_file=bufrdc_000400/synop2bufr/synop2bufr.f
+echo "Patching file: ${f_file}"
+if test -s ${f_file}.orig ; then
+  chmod 755 ${f_file}.orig
+fi
+mv ${f_file} ${f_file}.orig
+cat ${f_file}.orig | \
+  sed -e "s/\('[0-7]*'\)\(O\)/\2\1/g" > ${f_file}
 
 #-----------------------------------------------------------------------------#
 # Find operating system. The tr command converts to uppercase (translate).    #
@@ -112,7 +163,39 @@ esac
 
 this_PWD=`pwd`
 
+# note: this absolute path may contain spaces (ESA used this in
+#       their v2.00 installation test!). However, the ECMWF BUFR software
+#       cannot handle this (a space signals end of string in the
+#       BUFR library software during the search for BUFR tables!)
+#       so check for this and throw an error in case a space is found
+#       in the pwd result.
+
+# it seems that 'cut' returns the full string in case it cannot                 
+# split its input, and does not return any error, so the only way to            
+# detect a succesfull split is to check if the 1st and 2nd part differ ...      
+first_part=`pwd | cut -d' ' -f1`
+second_part=`pwd | cut -d' ' -f2`
+if [ "x${first_part}" != "x${second_part}" ]; then
+    if [ "x${second_part}" != "x" ]; then
+	echo
+	echo "================================================"
+	echo "ERROR: no spaces are allowed in the pathname"
+	echo "ERROR: of the path used for the L2BP source code"
+	echo "ERROR: or its install directory."
+	echo "================================================"
+	echo 
+	exit 1
+    fi
+fi
+
+
+LIBFILE=libbufr.a
+LIB=bufr
+
 cd ${bufrlibdir}
+LOGSTDOUT=$this_PWD/$LOGSTDOUT
+LOGSTDERR=$this_PWD/$LOGSTDERR
+
 #-----------------------------------------------------------------------------#
 # Possible commands to the make command for the BUFR library, in case you     #
 # wish to use the config files from the ECMWF software package are:           #
@@ -201,10 +284,38 @@ AIX)
   ;;
 esac
 
-#-----------------------------------------------------------------------------#
-# Now run the make command, using the choosen settings                        #
-#-----------------------------------------------------------------------------#
-make ARCH=${ARCH} CNAME=${CNAME} R64=${R64} A64=${A64}
+#------------------------------------------------------------------------------#
+# Create Makefiles if necessary (for newer versions of the BUFR library).      #
+#------------------------------------------------------------------------------#
+
+# seems not needed at the moment
+
+# the Makefiles may be constructed using the Makefile.in template files.
+# If this case the following template variables need to be replaced:
+# '%reals%',      set to: R64
+# '%install_dir%' set to: install_dir [seems never used!]
+# '%arch%',       set to: ARCH
+# '%comp%',       set to: CNAME
+# '%plat%',       set to: A64
+# '%depl%',       set to: 'bufr' [hardcoded]
+
+#------------------------------------------------------------------------------#
+# Compile the BUFR library source code.                                        #
+#------------------------------------------------------------------------------#
+if test ! -z "${ARCH}" ; then
+  # Now run the make command using the choosen settings
+  # and dump stdout and stderr in logfiles to prevent the many
+  # warnings and errors in this makesystem to pollute our own
+  # build logfile
+  
+  echo "Starting compilaton of ECMWF BUFR library"
+
+  (make ARCH=$ARCH CNAME=$CNAME LIB=$LIB A64=$A64 R64=$R64 \
+         >> $LOGSTDOUT) >> $LOGSTDERR 2>&1
+
+  echo "Compilaton of ECMWF BUFR library finished"
+
+fi
 
 #-----------------------------------------------------------------------------#
 # Return to the BUFR_install directory                                        #
@@ -238,19 +349,17 @@ echo A64=${A64}     >> ${savefile}
 #       but since we never use the R64 setting,
 #       libbufr.a works fine for us at the moment
 
-testfile=libbufr.a
+echo "Checking for file: ${bufrlibdir}/${LIBFILE}"
 
-echo "Checking for file: ${bufrlibdir}/${testfile}"
-
-if test -s ${bufrlibdir}/${testfile} ; then
+if test -s ${bufrlibdir}/${LIBFILE} ; then
   echo "Copying the library"
 
-  rm -f ./${testfile}
-  cp ${bufrlibdir}/${testfile} ./
+  rm -f ./${LIBFILE}
+  cp ${bufrlibdir}/${LIBFILE} ./
   
   echo ""
   echo "The new BUFR library is now available in:"
-  echo ${this_PWD}/${testfile}
+  echo ${this_PWD}/${LIBFILE}
 else
   echo "Not found"
   exit 1

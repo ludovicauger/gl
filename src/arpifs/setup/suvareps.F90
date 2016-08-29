@@ -32,11 +32,13 @@ SUBROUTINE SUVAREPS
 !     Authors.
 !     -------
 !        Roberto Buizza  *ECMWF*
+!        Original : 2004-01-29
 
 !     Modifications.
 !     --------------
-!        Original : 2004-01-29
 !        MODIFIED : 2008-03-11 F. Vitart (add STRD, SSR and STR to the list of possible accumulated parameters)
+!        K. Yessad (July 2014): Move some variables.
+!        2015-01-10 R. Forbes Added freezing rain FZRA
 !     -----------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -47,14 +49,17 @@ USE YOMVAREPS, ONLY : NFCHO_TRUNC_INI, NFCLENGTH_INI, NST_FCLENGTH_INI,&
                     & NAFVAREPSMAX,NAFVAREPS,NAFVAREPSGC,&
                     & LVAREPS
 USE YOMGRIB  , ONLY : NGRBES   ,NGRBSMLT ,NGRBLSPF ,NGRBLSP  ,NGRBCP   ,&
-                    & NGRBSF   ,NGRBBLD  ,NGRBSSHF ,NGRBSLHF ,&
+                    & NGRBSF   ,NGRBFZRA ,NGRBBLD  ,NGRBSSHF ,NGRBSLHF ,&
                     & NGRBSSRD ,NGRBSTRD  ,NGRBSSR  ,NGRBSTR  , NGRBTSR ,&
                     & NGRBTTR  ,NGRBEWSS ,NGRBNSSS ,&
                     & NGRBE    ,NGRBSUND ,NGRBLGWS ,NGRBMGWS ,NGRBGWD  ,&
-                    & NGRBSRC  ,NGRBRO   ,NGRBTSRC ,NGRBTTRC ,NGRBSSRC ,&
+                    & NGRBPEV  ,NGRBRO   ,NGRBTSRC ,NGRBTTRC ,NGRBSSRC ,&
                     & NGRBSTRC ,NGRBTP   ,NGRBCSF  ,NGRBLSF  ,&
-                    & NGRBSRO  ,NGRBSSRO ,NGRBFDIR ,NGRBCDIR
-USE YOMDYN   , ONLY : TSTEP
+                    & NGRBSRO  ,NGRBSSRO ,NGRBFDIR ,NGRBCDIR ,&
+                    & NGRBPARCS,NGRBUVB  ,NGRBPAR  ,NGRBTISR ,&
+                    & NGRBVIMD ,NGRBSSRDC,NGRBSTRDC,&
+                    & NGRBNEE  ,NGRBGPP  ,NGRBREC
+USE YOMRIP   , ONLY : YRRIP
 USE YOMFPC   , ONLY : MFPPHY, NFPPHY
 USE CONTROL_VECTORS
 
@@ -70,12 +75,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
-
 #include "namvareps.nam.h"
+
 !     -----------------------------------------------------------------
 
-
 IF (LHOOK) CALL DR_HOOK('SUVAREPS',0,ZHOOK_HANDLE)
+ASSOCIATE(TSTEP=>YRRIP%TSTEP)
 
 !     -----------------------------------------------------------------
 
@@ -139,7 +144,7 @@ IF(LVAREPS) THEN
   IAFGC(20)=NGRBLGWS
   IAFGC(21)=NGRBMGWS
   IAFGC(22)=NGRBGWD
-  IAFGC(23)=NGRBSRC
+  IAFGC(23)=NGRBPEV
   IAFGC(24)=NGRBRO
   IAFGC(25)=NGRBTSRC
   IAFGC(26)=NGRBTTRC
@@ -152,6 +157,18 @@ IF(LVAREPS) THEN
   IAFGC(33)=NGRBSSRO
   IAFGC(34)=NGRBFDIR
   IAFGC(35)=NGRBCDIR
+  IAFGC(36)=NGRBPARCS
+  IAFGC(37)=NGRBVIMD
+  IAFGC(38)=NGRBUVB
+  IAFGC(39)=NGRBPAR
+  IAFGC(40)=NGRBTISR
+  IAFGC(41)=NGRBSSRDC
+  IAFGC(42)=NGRBSTRDC
+  IAFGC(43)=NGRBNEE
+  IAFGC(44)=NGRBGPP
+  IAFGC(45)=NGRBREC
+  IAFGC(46)=NGRBFZRA
+
 
 ! Check whether any of the post-processed surface fields is an accumulated one,
 ! and add it to the list NAFVAREPSGC
@@ -197,5 +214,6 @@ ENDIF
 
 !     -----------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUVAREPS',1,ZHOOK_HANDLE)
 END SUBROUTINE SUVAREPS

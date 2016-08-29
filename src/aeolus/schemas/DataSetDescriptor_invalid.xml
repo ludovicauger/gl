@@ -6,13 +6,14 @@
     by provoking several errors
 
     Modifications:
-    J. de Kloe  26-Apr-2007 initial version
-    J. de Kloe  15-Dec-2010 added unit attributes
+      J. de Kloe  26-Apr-2007 initial version
+      J. de Kloe  23-Jan-2008 added xmlns attribute in root tag
+      J. de Kloe  15-Dec-2010 added unit attributes
 
 ==========================================================================-->
 
-<Dsd xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance' 
-     xsi:noNamespaceSchemaLocation='DataSetDescriptor.xsd'>
+<Dsd xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
+     xsi:noNamespaceSchemaLocation="DataSetDescriptor.xsd">
   <Ds_Name>Product_Confidence_Data_ADS</Ds_Name>
   <Ds_Type>A</Ds_Type>
   <Filename></Filename>

@@ -22,25 +22,7 @@ SUBROUTINE CONVENTIONAL_OB(KTSLOT, KPOOLNO)
 !        GETDB    - GET DB
 !        PUTDB    - STORE DB
 !        CMOCTMAP - GET OBS./CODE TYPE SEQUENCE NO.s
-!        SYNOPIN  - PROCESS INPUT SYNOPs
-!        AIREPIN  - PROCESS INPUT AIREPs
-!        SATOBIN  - PROCESS INPUT SATOBs
-!        SATAMIN  - PROCESS INPUT SATOBs
-!        DRIBUIN  - PROCESS INPUT DRIBUs
-!        TEMPIN   - PROCESS INPUT TEMPs
-!        PILOTIN  - PROCESS INPUT PILOTs
-!        EWPRFIN  - PROCESS INPUT EUROPEAN WIND PROFILERs
-!        AWPRFIN  - PROCESS INPUT AMERICAN WIND PROFILERs
-!        SSMIIN   - PROCESS INPUT SSMIs
-!        TRMMIN   - PROCESS INPUT TRMMs
-!        RAD1CIN  - PROCESS INPUT LEVEL 1Cs
-!        GEOSRIN  - PROCESS INPUT GEOS. radiaces
-!        HIRTOIN  - PROCESS INPUT TOVS
-!        PAOBIN   - PROCESS INPUT PAOBs
-!        ERSIN    - PROCESS INPUT ERSs
-!        NSCATIN  - PROCESS INPUT NSCATs
-!        QSCATIN  - PROCESS INPUT QSCATs
-!        ABOR1    - ABNORMAL TERMINATION
+!        TEMPINMF - PROCESS INPUT TEMPs
 
 !        CONVENTIONAL_OB IS CALLED BY SUBROUTINE MKCMARPL
 
@@ -59,11 +41,9 @@ USE YOMDB
 USE YOMCOCTP , ONLY : NSYNOP  ,NAIREP ,NDRIBU    &
  & ,NTEMP      ,NPILOT    ,NPAOB     &
  & ,NLDPCD     ,NSHPCD    ,NWPPCD     ,NEWPPCD   &
- & ,NDWLPCD    ,NJWPPCD                          &     
+ & ,NDWLPCD    ,NJWPPCD   ,NBLDPCD    ,NBSHPCD   &     
  & ,NSYNOPSQ   ,NAIREPSQ  ,NDRIBUSQ              &
- & ,NTEMPSQ    ,NPILOTSQ  ,NPAOBSQ   &
- & ,NLDPCDSQ   ,NSHPCDSQ  ,NWPPCDSQ   ,NEWPPCDSQ &
- & ,NDWLPCDSQ
+ & ,NTEMPSQ    ,NPILOTSQ  ,NPAOBSQ
 USE YOMLUN   , ONLY : NULOUT   
 USE YOMOBS   , ONLY : LMKCMARPL ,LMFSCRE
 
@@ -86,17 +66,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "getdb.h"
 #include "putdb.h"
 
-#include "abor1.intfb.h"
-#include "airepin.intfb.h"
-#include "awprfin.intfb.h"
 #include "cmoctmap.intfb.h"
-#include "dribuin.intfb.h"
-#include "dwlin.intfb.h"
-#include "ewprfin.intfb.h"
-#include "paobin.intfb.h"
-#include "pilotin.intfb.h"
-#include "synopin.intfb.h"
-#include "tempin.intfb.h"
 #include "tempinmf.intfb.h"
 
 #include "openmp_obs.h"
@@ -112,7 +82,7 @@ CALL GETDB('CONVENTIONAL',1,IRET,INFO,0,ZINFO,0,&
  & -1, KTSLOT, KPOOLNO, -1, -1, -1, &
 !-- Replacing in SQLs' WHERE obstype IN ($synop, $airep, $dribu, $temp, $pilot, $paob) :
 !   See SQLs : odb/ddl/conventional_rob(hdr|ody)_1.sql
- &  KOBSTYPE_V = (/NSYNOP, NAIREP, NDRIBU, NTEMP, NPILOT, NPAOB/))
+ &  KOBSTYPE_V = (/NTEMP/))
 
 IF(IRET == 0) THEN
   WRITE(NULOUT,'(''     NO REPORTS (CONVENTIONAL) AVAILABLE '')')
@@ -132,89 +102,16 @@ OBS_LOOP_CONV: DO JOBS = 1, ILEN
   LLTAKEN = .FALSE.
   CALL CMOCTMAP('CODETOSQ',NULOUT,IOBTYP,ICDTYPE,IOBSQNO,ICDSQNO)
 
-!*          1.2.1 SYNOP
-
-  IF(IOBTYP == NSYNOP)        THEN
-    IF(ANY(LMKCMARPL(:,NSYNOPSQ))) CALL SYNOPIN(IOBS,&
-       & IOBTYP,ICDTYPE,IOBSQNO,ICDSQNO,&
-       & LLMESAGE,LLTAKEN)  
-
-!*          1.2.2 AIREP
-
-  ELSEIF(IOBTYP == NAIREP)    THEN
-    IF(ANY(LMKCMARPL(:,NAIREPSQ))) CALL AIREPIN(IOBS,&
-       & IOBTYP,ICDTYPE,IOBSQNO,ICDSQNO,&
-       & LLMESAGE,LLTAKEN)  
-
-!*          1.2.4 DRIBU
-
-  ELSEIF(IOBTYP == NDRIBU)    THEN
-    IF(ANY(LMKCMARPL(:,NDRIBUSQ))) CALL DRIBUIN(IOBS,&
-       & IOBTYP,ICDTYPE,IOBSQNO,ICDSQNO,&
-       & LLMESAGE,LLTAKEN)  
-
-!*          1.2.5 TEMP
-
-  ELSEIF(IOBTYP == NTEMP)     THEN
-    IF(ANY(LMKCMARPL(:,NTEMPSQ))) THEN
+  IF(IOBTYP == NTEMP)     THEN
+    IF(LMKCMARPL(ICDSQNO,NTEMPSQ)) THEN
       IF(LMFSCRE(NTEMP))              THEN
         CALL TEMPINMF (IOBS,&
                      & IOBTYP,ICDTYPE,IOBSQNO,ICDSQNO,&
                      & LLMESAGE,LLTAKEN)
-      ELSE
-        CALL TEMPIN (IOBS,&
-                     & IOBTYP,ICDTYPE,IOBSQNO,ICDSQNO,&
-                     & LLMESAGE,LLTAKEN)
       ENDIF
     ENDIF
-
-!*          1.2.6 PILOT
-
-  ELSEIF(IOBTYP == NPILOT)     THEN
-    IF    (ICDTYPE == NLDPCD)             THEN  
-      IF(LMKCMARPL(NLDPCDSQ,NPILOTSQ))  CALL PILOTIN(IOBS,&
-         & IOBTYP,ICDTYPE,IOBSQNO,ICDSQNO,&
-         & LLMESAGE,LLTAKEN)  
-    ELSEIF(ICDTYPE == NSHPCD)             THEN
-      IF(LMKCMARPL(NSHPCDSQ,NPILOTSQ))  CALL PILOTIN(IOBS,&
-         & IOBTYP,ICDTYPE,IOBSQNO,ICDSQNO,&
-         & LLMESAGE,LLTAKEN)  
-    ELSEIF(ICDTYPE == NEWPPCD)            THEN
-      IF(LMKCMARPL(NEWPPCDSQ,NPILOTSQ)) CALL EWPRFIN(IOBS,&
-         & IOBTYP,ICDTYPE,IOBSQNO,ICDSQNO,&
-         & LLMESAGE,LLTAKEN)  
-    ELSEIF(ICDTYPE == NWPPCD)             THEN
-      IF(LMKCMARPL(NWPPCDSQ,NPILOTSQ))  CALL AWPRFIN(IOBS,&
-         & IOBTYP,ICDTYPE,IOBSQNO,ICDSQNO,&
-         & LLMESAGE,LLTAKEN)  
-    ELSEIF(ICDTYPE == NDWLPCD)            THEN
-      IF(LMKCMARPL(NDWLPCDSQ,NPILOTSQ))   CALL DWLIN(IOBS,&
-         & IOBTYP,ICDTYPE,IOBSQNO,ICDSQNO,&
-         & LLMESAGE,LLTAKEN)
-    ELSEIF(ICDTYPE == NJWPPCD) THEN
-      ! This hook is necessary to avoid aborts when doing preprocessing
-      ! using the COPE framework. The reason is that wind profiler
-      ! codetypes used to be assigned in EWPRFIN subroutine.
-    ELSE
-      WRITE(NULOUT,'(''0ERROR IN SUBROUTINE CONVENTIONAL_OB'')')
-      WRITE(NULOUT,'('' UNKNOWN PILOT CODE TYPE'',I10)') ICDTYPE
-      CALL ABOR1(' CONVENTIONAL_OB; WRONG PILOT CODE TYPE ')
-    ENDIF
-
-!*          1.2.8 PAOB
-
-  ELSEIF(IOBTYP == NPAOB)     THEN
-    IF(ANY(LMKCMARPL(:,NPAOBSQ))) CALL PAOBIN(IOBS,&
-       & IOBTYP,ICDTYPE,IOBSQNO,ICDSQNO,&
-       & LLMESAGE,LLTAKEN)  
-
-!*          1.2.11UNKNOWN CONVENTIONAL OBS TYPE
-
-  ELSE
-    WRITE(NULOUT,'(''0ERROR IN SUBROUTINE CONVENTIONAL_OB'')')
-    WRITE(NULOUT,'('' UNKNOWN CONVENTIONAL OBS TYPE'',I10)') IOBTYP
-    CALL ABOR1('SUBROUTINE CONVENTIONAL_OB')
   ENDIF
+
 ENDDO OBS_LOOP_CONV
 
 !           1.3   PUT THE DB AWAY

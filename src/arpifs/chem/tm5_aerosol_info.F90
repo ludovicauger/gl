@@ -97,15 +97,15 @@ REAL(KIND=JPRB), INTENT(OUT)   :: PMAER(KLON,KLEV,NBANDS_TROP,NGRID)
 
 ! * LOCAL 
 
-LOGICAL                      :: LLaerosol,LLshettle_and_fenn
+LOGICAL                      :: LLAEROSOL,LLSHETTLE_AND_FENN
 
 INTEGER(KIND=JPIM)           :: IAERO_CLIM(KLON)
-INTEGER(KIND=JPIM)           :: I_TYPE, I_REF
+INTEGER(KIND=JPIM)           :: I_TYPE, I_REF, I_REF2
 REAL(KIND=JPRB)              :: ZPART(KLON,KLEV)
 REAL(KIND=JPRB)              :: ZRHUM(KLON,KLEV)
 REAL(KIND=JPRB)              :: ZLAY1,ZLAY2,ZSCALE_AERO, ZDZ
-REAL(KIND=JPRB)              :: Za_sc,Zb_sc,Za_ab,Zb_ab,Za_g,Zb_g
-REAL(KIND=JPRB)              :: Zbsa,Zbaa,Zga
+REAL(KIND=JPRB)              :: ZA_SC,ZB_SC,ZA_AB,ZB_AB,ZA_G,ZB_G
+REAL(KIND=JPRB)              :: ZBSA,ZBAA,ZGA
 
 REAL(KIND=JPRB)              :: ZRGI, ZTR, ZWV, ZDENS
 
@@ -128,8 +128,8 @@ INTEGER(KIND=JPIM) :: JL, JLEV, JK, JN, JB, JWAV
 
 IF (LHOOK) CALL DR_HOOK('TM5_AEROSOL_INFO',0,ZHOOK_HANDLE )
 
-LLaerosol = .false.
-LLshettle_and_fenn = .true.
+LLAEROSOL = .FALSE.
+LLSHETTLE_AND_FENN = .TRUE.
 
 ! initialize values
 
@@ -142,12 +142,12 @@ ZRHUM = 0.
 ZRGI=1.0_JPRB/RG
 
          
-IF (LLshettle_and_fenn) THEN
+IF (LLSHETTLE_AND_FENN) THEN
   
   ! * Definition of aerosol clim... 
   ! * Should idealy be taken from elsewhere
   DO JL=KIDIA,KFDIA
-    IF(PGELAT(JL)/RPI * 180.<=-70._JPRB .or. PGELAT(JL)/RPI * 180.>=70._JPRB) THEN
+    IF(PGELAT(JL)/RPI * 180.<=-70._JPRB .OR. PGELAT(JL)/RPI * 180.>=70._JPRB) THEN
        ! Over NP and SP assume free tropospheric aerosol
        IAERO_CLIM(JL)=4
     ELSE    
@@ -160,13 +160,13 @@ IF (LLshettle_and_fenn) THEN
  
   DO JLEV=1,KLEV 
     DO JL=KIDIA,KFDIA 
-      ZDENS = 7.2427e16 * PRSF1(JL,JLEV)/PTP(JL,JLEV)
+      ZDENS = 7.2427E16 * PRSF1(JL,JLEV)/PTP(JL,JLEV)
       ZTR=1.-373.15/PTP(JL,JLEV)
-      ZWV=exp((((-.1299*ZTR-.6445)*ZTR-1.976)*ZTR+13.3185)*ZTR)  
-      IF(PCC(JL,JLEV)<0.95_JPRB) ZRHUM(JL,JLEV)= PQP(JL,JLEV) *ZDENS*RMD/xmh2o*PTP(JL,JLEV)/(1013.25*ZWV*7.24e16)
+      ZWV=EXP((((-.1299*ZTR-.6445)*ZTR-1.976)*ZTR+13.3185)*ZTR)  
+      IF(PCC(JL,JLEV)<0.95_JPRB) ZRHUM(JL,JLEV)= PQP(JL,JLEV) *ZDENS*RMD/XMH2O*PTP(JL,JLEV)/(1013.25*ZWV*7.24E16)
       ! * assume saturation when cloud fraction is very high.
       IF(PCC(JL,JLEV)>=0.95_JPRB)  ZRHUM(JL,JLEV)=98.0
-      ZRHUM(JL,JLEV)=min(98._JPRB,ZRHUM(JL,JLEV))
+      ZRHUM(JL,JLEV)=MIN(98._JPRB,ZRHUM(JL,JLEV))
     ENDDO
   ENDDO
         
@@ -179,54 +179,56 @@ IF (LLshettle_and_fenn) THEN
       ZDZ = (PGEOH(JL,JLEV-1) - PGEOH(JL,JLEV)) * ZRGI 
       IF(JLEV>KLEV*5/6) THEN
         ! ~ Near-surface...
-        i_type=IAERO_CLIM(JL)
+        I_TYPE=IAERO_CLIM(JL)
       ELSE
         ! Free troposphere aerosol
-        i_type=4
+        I_TYPE=4
       ENDIF 
 
-      IF(i_type<4) THEN
-        ZPART(JL,JLEV) = ZSCALE_AERO*pn_ref(i_type)*ZDZ*100.
+      IF(I_TYPE<4) THEN
+        ZPART(JL,JLEV) = ZSCALE_AERO*PN_REF(I_TYPE)*ZDZ*100.
       ELSE
         ZLAY1 = (PRS1(JL,JLEV)/PRS1(JL,KLEV))**3
         ZLAY2 = (PRS1(JL,JLEV-1)/PRS1(JL,KLEV))**3
-        ZPART(JL,JLEV) = ZSCALE_AERO*PN_REF(i_type)*0.5*(ZLAY1+ZLAY2)*ZDZ*100.
+        ZPART(JL,JLEV) = ZSCALE_AERO*PN_REF(I_TYPE)*0.5*(ZLAY1+ZLAY2)*ZDZ*100.
       ENDIF
       
-      i_ref = 8
+      I_REF = 8
      
       DO JK = 1,8
-        IF(ZRH_REF(JK) < ZRHUM(JL,JLEV)) i_ref = JK
+        IF(ZRH_REF(JK) < ZRHUM(JL,JLEV)) I_REF = JK
       ENDDO
       
-      DO JN=1,ngrid
-        DO JB=1,nbands_trop
+      DO JN=1,NGRID
+        DO JB=1,NBANDS_TROP
         
-          IF (JN==1) JWAV=lmid(JB)
-          IF (JN==2) JWAV=lmid_gridA(JB) 
+          IF (JN==1) JWAV=LMID(JB)
+          IF (JN==2) JWAV=LMID_GRIDA(JB) 
+ 
+          I_REF2=MIN(I_REF+1,8_JPIM)
   
-          Za_sc = (sca(JWAV,i_ref,i_type)-sca(JWAV,i_ref+1,i_type))/(ZRH_REF(i_ref)-ZRH_REF(i_ref+1))
+          ZA_SC = (SCA(JWAV,I_REF,I_TYPE)-SCA(JWAV,I_REF2,I_TYPE))/(ZRH_REF(I_REF)-ZRH_REF(I_REF2)+0.001)
     
-          Zb_sc = sca(JWAV,i_ref,i_type)- Za_sc*ZRH_REF(i_ref)
+          ZB_SC = SCA(JWAV,I_REF,I_TYPE)- ZA_SC*ZRH_REF(I_REF)
      
-          Za_ab = (abs_eff(JWAV,i_ref,i_type)-abs_eff(JWAV,i_ref+1,i_type))/(ZRH_REF(i_ref)-ZRH_REF(i_ref+1))
+          ZA_AB = (ABS_EFF(JWAV,I_REF,I_TYPE)-ABS_EFF(JWAV,I_REF2,I_TYPE))/(ZRH_REF(I_REF)-ZRH_REF(I_REF2)+0.001)
     
-          Zb_ab = abs_eff(JWAV,i_ref,i_type)- Za_ab*ZRH_REF(i_ref)
+          ZB_AB = ABS_EFF(JWAV,I_REF,I_TYPE)- ZA_AB*ZRH_REF(I_REF)
      
-          Za_g =(GFAC(JWAV,i_ref,i_type)-GFAC(JWAV,i_ref+1,i_type))/(ZRH_REF(i_ref)-ZRH_REF(i_ref+1))
+          ZA_G =(GFAC(JWAV,I_REF,I_TYPE)-GFAC(JWAV,I_REF2,I_TYPE))/(ZRH_REF(I_REF)-ZRH_REF(I_REF2)+0.001)
     
-          Zb_g =GFAC(JWAV,i_ref,i_type) - Za_g*ZRH_REF(i_ref)    
+          ZB_G =GFAC(JWAV,I_REF,I_TYPE) - ZA_G*ZRH_REF(I_REF)    
      
-          Zbsa = Za_sc*ZRHUM(JL,JLEV) + Zb_sc
-          Zbaa = Za_ab*ZRHUM(JL,JLEV) + Zb_ab
-          Zga = Za_g*ZRHUM(JL,JLEV) + Zb_g
+          ZBSA = ZA_SC*ZRHUM(JL,JLEV) + ZB_SC
+          ZBAA = ZA_AB*ZRHUM(JL,JLEV) + ZB_AB
+          ZGA = ZA_G*ZRHUM(JL,JLEV) + ZB_G
        
-          PTAUS_AER(JL,JLEV,JB,JN) = Zbsa*ZPART(JL,JLEV)
-          PTAUA_AER(JL,JLEV,JB,JN) = Zbaa*ZPART(JL,JLEV)
+          PTAUS_AER(JL,JLEV,JB,JN) = ZBSA*ZPART(JL,JLEV)
+          PTAUA_AER(JL,JLEV,JB,JN) = ZBAA*ZPART(JL,JLEV)
         
           IF(PTAUS_AER(JL,JLEV,JN,1)>0.) THEN
             ! DO k = 1,nmom
-            PMAER(JL,JLEV,JB,JN)=Zga
+            PMAER(JL,JLEV,JB,JN)=ZGA
             ! ENDDO
           ELSE
              PMAER(JL,JLEV,JB,JN) = 0._JPRB
@@ -241,15 +243,15 @@ IF (LLshettle_and_fenn) THEN
    
 ! ENDIF ! shettle and fenn switch
 ! JEW switch for the aerosol absorption and scattering properties  
-ELSEIF (LLaerosol) THEN
+ELSEIF (LLAEROSOL) THEN
 
   DO JLEV=1,KLEV 
     DO JL=KIDIA,KFDIA 
-      ZDENS = 7.2427e16_JPRB * PRSF1(JL,JLEV)/PTP(JL,JLEV)
+      ZDENS = 7.2427E16_JPRB * PRSF1(JL,JLEV)/PTP(JL,JLEV)
       ZTR=1._JPRB-373.15/PTP(JL,JLEV)
-      ZWV=exp((((-.1299*ZTR-.6445)*ZTR-1.976)*ZTR+13.3185)*ZTR)  
-      ZRHUM(JL,JLEV)=PQP(JL,JLEV)*ZDENS*RMD/xmh2o*PTP(JL,JLEV)/(1013.25*ZWV*7.24e16)
-      IF(ZRHUM(JL,JLEV)>40. .and. ZRHUM(JL,JLEV)<80.) PMAER(JL,JLEV,:,:) = 0.65
+      ZWV=EXP((((-.1299*ZTR-.6445)*ZTR-1.976)*ZTR+13.3185)*ZTR)  
+      ZRHUM(JL,JLEV)=PQP(JL,JLEV)*ZDENS*RMD/XMH2O*PTP(JL,JLEV)/(1013.25*ZWV*7.24E16)
+      IF(ZRHUM(JL,JLEV)>40. .AND. ZRHUM(JL,JLEV)<80.) PMAER(JL,JLEV,:,:) = 0.65
       IF(ZRHUM(JL,JLEV)>=80.)  PMAER(JL,JLEV,:,:) = 0.85
     ENDDO
   ENDDO    

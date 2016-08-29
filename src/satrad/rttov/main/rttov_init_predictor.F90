@@ -1,4 +1,4 @@
-SUBROUTINE rttov_init_predictor(predictors)
+SUBROUTINE rttov_init_predictor(addsolar, predictors)
 ! Description:
 !   Initialise predictors structure
 !
@@ -28,27 +28,33 @@ SUBROUTINE rttov_init_predictor(predictors)
 !   Software Standards: "European Standards for Writing and
 !     Documenting Exchangeable Fortran 90 Code".
   USE rttov_types, ONLY : predictors_type
+  USE parkind1,    ONLY : jplm
 !INTF_OFF
   USE parkind1, ONLY : jprb
 !INTF_ON
   IMPLICIT NONE
+  LOGICAL(KIND=jplm),    INTENT(IN)    :: addsolar
   TYPE(predictors_type), INTENT(INOUT) :: predictors
 !INTF_END
-  IF (Associated(predictors%mixedgas)       ) predictors%mixedgas        = 0._jprb
-  IF (Associated(predictors%watervapour)    ) predictors%watervapour     = 0._jprb
-  IF (Associated(predictors%ozone)          ) predictors%ozone           = 0._jprb
-  IF (Associated(predictors%wvcont)         ) predictors%wvcont          = 0._jprb
-  IF (Associated(predictors%co2)            ) predictors%co2             = 0._jprb
-  IF (Associated(predictors%n2o)            ) predictors%n2o             = 0._jprb
-  IF (Associated(predictors%co)             ) predictors%co              = 0._jprb
-  IF (Associated(predictors%ch4)            ) predictors%ch4             = 0._jprb
-  IF (Associated(predictors%clw)            ) predictors%clw             = 0._jprb
-  IF (Associated(predictors%mixedgas_sun)   ) predictors%mixedgas_sun    = 0._jprb
-  IF (Associated(predictors%watervapour_sun)) predictors%watervapour_sun = 0._jprb
-  IF (Associated(predictors%ozone_sun)      ) predictors%ozone_sun       = 0._jprb
-  IF (Associated(predictors%wvcont_sun)     ) predictors%wvcont_sun      = 0._jprb
-  IF (Associated(predictors%co2_sun)        ) predictors%co2_sun         = 0._jprb
-  IF (Associated(predictors%n2o_sun)        ) predictors%n2o_sun         = 0._jprb
-  IF (Associated(predictors%co_sun)         ) predictors%co_sun          = 0._jprb
-  IF (Associated(predictors%ch4_sun)        ) predictors%ch4_sun         = 0._jprb
+  IF (Associated(predictors%path1%mixedgas)   ) predictors%path1%mixedgas    = 0._jprb
+  IF (Associated(predictors%path1%watervapour)) predictors%path1%watervapour = 0._jprb
+  IF (Associated(predictors%path1%ozone)      ) predictors%path1%ozone       = 0._jprb
+  IF (Associated(predictors%path1%wvcont)     ) predictors%path1%wvcont      = 0._jprb
+  IF (Associated(predictors%path1%co2)        ) predictors%path1%co2         = 0._jprb
+  IF (Associated(predictors%path1%n2o)        ) predictors%path1%n2o         = 0._jprb
+  IF (Associated(predictors%path1%co)         ) predictors%path1%co          = 0._jprb
+  IF (Associated(predictors%path1%ch4)        ) predictors%path1%ch4         = 0._jprb
+  IF (Associated(predictors%path1%clw)        ) predictors%path1%clw         = 0._jprb
+  IF (Associated(predictors%path1%pmc)        ) predictors%path1%pmc         = 0._jprb
+  
+  IF (addsolar) THEN
+    IF (Associated(predictors%path2%mixedgas)   ) predictors%path2%mixedgas    = 0._jprb
+    IF (Associated(predictors%path2%watervapour)) predictors%path2%watervapour = 0._jprb
+    IF (Associated(predictors%path2%ozone)      ) predictors%path2%ozone       = 0._jprb
+    IF (Associated(predictors%path2%wvcont)     ) predictors%path2%wvcont      = 0._jprb
+    IF (Associated(predictors%path2%co2)        ) predictors%path2%co2         = 0._jprb
+    IF (Associated(predictors%path2%n2o)        ) predictors%path2%n2o         = 0._jprb
+    IF (Associated(predictors%path2%co)         ) predictors%path2%co          = 0._jprb
+    IF (Associated(predictors%path2%ch4)        ) predictors%path2%ch4         = 0._jprb
+  ENDIF                                                                        
 END SUBROUTINE 

@@ -91,10 +91,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('FITSPECTRUM',0,ZHOOK_HANDLE)
-inm=1
+INM=1
 DO JM=0,KSMAX
-  IASM0G(JM)=inm
-  inm=inm+(KSMAX+1-JM)*2
+  IASM0G(JM)=INM
+  INM=INM+(KSMAX+1-JM)*2
 ENDDO
 
 !*       1.    BEST FIT.

@@ -14,7 +14,7 @@ SET $hdr_min = -1;
 
 CREATE VIEW obsdist_hdr2body AS
   SELECT distribid, seqno, window_offset
-    FROM hdr, body
+    FROM hdr
        WHERE 1 <= distribid
        AND distribtype = 1
        AND (obstype = $obstype OR $obstype = -1)

@@ -1,4 +1,4 @@
-subroutine vec2gpfe (knumb,kstglo,pgp3jb,pgp2jb)
+SUBROUTINE VEC2GPFE(YDGEOMETRY,KNUMB,KSTGLO,PGP3JB,PGP2JB)
 
 !*** *VEC2GPFE*
 
@@ -41,10 +41,9 @@ subroutine vec2gpfe (knumb,kstglo,pgp3jb,pgp2jb)
 
 !-----------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NPROMA
-USE YOMDIMV  , ONLY : NFLEVG
 USE YOMJG    , ONLY : JB_STRUCT
 USE YOMCVA   , ONLY : CVA_DATA
 
@@ -52,32 +51,35 @@ IMPLICIT NONE
 
 !--- arguments
 
+TYPE(GEOMETRY), INTENT(INOUT)    :: YDGEOMETRY
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMB 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGP3JB(NPROMA,NFLEVG,CVA_DATA%NVA3D) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGP2JB(NPROMA,CVA_DATA%NVA2D) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGP3JB(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG,CVA_DATA%NVA3D) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGP2JB(YDGEOMETRY%YRDIM%NPROMA,CVA_DATA%NVA2D) 
 !--- locals
 
-REAL(KIND=JPRB) :: zfce   (NPROMA,JB_STRUCT%JB_DATA%NOFCEF)
+REAL(KIND=JPRB) :: ZFCE   (YDGEOMETRY%YRDIM%NPROMA,JB_STRUCT%JB_DATA%NOFCEF)
 
-INTEGER(KIND=JPIM) :: ist, iend, istc, iendc, jlev, jrof, &
+INTEGER(KIND=JPIM) :: IST, IEND, ISTC, IENDC, JLEV, JROF,&
                     & IPTJB, JFIELD, IOFF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "sc2rdg.intfb.h"
-#include "sc2wrg.intfb.h"
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('VEC2GPFE',0,ZHOOK_HANDLE)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(NPROMA=>YDDIM%NPROMA, &
+ & NFLEVG=>YDDIMV%NFLEVG)
 
 !--- read buffer
 
-ist   = 1
-iend  = knumb
-istc  = 1
-iendc = knumb
+IST   = 1
+IEND  = KNUMB
+ISTC  = 1
+IENDC = KNUMB
 
-call SC2RDG (JB_STRUCT%JB_DATA%FCEBUF,kstglo,istc,iendc,zfce)
+ZFCE = JB_STRUCT%JB_DATA%FCEBUF (:, :, 1+(KSTGLO-1)/YDGEOMETRY%YRDIM%NPROMA)
+
 
 !--- accumulate
 
@@ -87,24 +89,28 @@ DO JFIELD=1,JB_STRUCT%CONFIG%N_SPJB_VARS
 
   IF (JB_STRUCT%SPJB_VARS_INFO(JFIELD)%L_IN_SPA2) THEN
 !OCL NOVREC
-    do jrof=ist,iend
-      zfce(jrof,1+IOFF) = zfce(jrof,1+IOFF) + PGP2JB(jrof,IPTJB)**2
-    enddo
+    DO JROF=IST,IEND
+      ZFCE(JROF,1+IOFF) = ZFCE(JROF,1+IOFF) + PGP2JB(JROF,IPTJB)**2
+    ENDDO
   ELSE
-    do jlev=1,NFLEVG
+    DO JLEV=1,NFLEVG
 !OCL NOVREC
-      do jrof=ist,iend
-        zfce(jrof,jlev+IOFF) = &
-             & zfce(jrof,jlev+IOFF) + PGP3JB(jrof,jlev,IPTJB)**2
-      enddo
-    enddo
+      DO JROF=IST,IEND
+        ZFCE(JROF,JLEV+IOFF) =&
+             & ZFCE(JROF,JLEV+IOFF) + PGP3JB(JROF,JLEV,IPTJB)**2
+      ENDDO
+    ENDDO
   ENDIF
 ENDDO
 
 
 !--- write buffer
 
-call SC2WRG (JB_STRUCT%JB_DATA%FCEBUF,kstglo,istc,iendc,zfce)
+JB_STRUCT%JB_DATA%FCEBUF (:, :, 1+(KSTGLO-1)/YDGEOMETRY%YRDIM%NPROMA) = ZFCE
+JB_STRUCT%JB_DATA%LFILLED_FCEBUF = .TRUE.
 
+
+END ASSOCIATE
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('VEC2GPFE',1,ZHOOK_HANDLE)
-end subroutine vec2gpfe
+END SUBROUTINE VEC2GPFE

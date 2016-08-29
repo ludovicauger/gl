@@ -302,7 +302,7 @@ ELSE
 #endif
      ELSE
         DO J=KDIMNC+1,ILCHADO
-        ZERR(J)=ZCRITR(J,                                     &
+        ZERR(J)=ZCRITR(J,                                      &
 &             FA%XLAP2D(J,FA%JPUILA,INDICE)**(IRAPOR-1)        &
 &            *FA%XLAP2D(J,IPUISX-FA%JPUILA*(IRAPOR-1),INDICE))
         ENDDO
@@ -341,12 +341,12 @@ ENDIF
 !
 IF (FA%LFAMOP) THEN
   IF (LDARPE.AND..NOT.LDMLAM) THEN
-    WRITE (UNIT=FA%NULOUT,FMT=*)                                   &
+    WRITE (UNIT=FA%NULOUT,FMT=*)                                    &
 &           'FAXION: KPUISS=', KPUISS,', KDIMNC=',KDIMNC,           &
 &           ', KLCHAM=', KLCHAM, ', ITRDOL=', ITRDOL, ', ILCHADO=', &
 &           ILCHADO, ', PMIN=', PMIN, ', PMAX=', PMAX
   ELSE
-    WRITE (UNIT=FA%NULOUT,FMT=*)                         &
+    WRITE (UNIT=FA%NULOUT,FMT=*)                          &
 &           'FAXION: KPUISS=', KPUISS,', KDIMNC=',KDIMNC, &
 &           ', KLCHAM=', KLCHAM,                          &
 &           ', PMIN=', PMIN, ', PMAX=', PMAX
@@ -386,129 +386,6 @@ REAL (KIND=JPDBLR) FUNCTION ZCRIT0 (IZZZZZ)
 INTEGER (KIND=JPLIKB) :: IZZZZZ
 ZCRIT0 = (ZYP0(IZZZZZ) - PCHAME(IZZZZZ))**2
 END FUNCTION
-
-END SUBROUTINE
-
-
-
-
-! Oct-2012 P. Marguinaud 64b LFI
-SUBROUTINE FAXION64                                            &
-&           (PCHAME, KPUISS, KDIMNC, KLCHAM, PMIN, PMAX, KNBITS, &
-&           LDARPE, PECART, LDMLAM, KNOZPA, KSTROF, KTRONC,      &
-&           KXLOPA)
-USE FA_MOD, ONLY : FA => FA_COM_DEFAULT, &
-&                   FA_COM_DEFAULT_INIT,  &
-&                   NEW_FA_DEFAULT
-USE LFI_PRECISION
-IMPLICIT NONE
-! Arguments
-INTEGER (KIND=JPLIKB)  KLCHAM                                 ! IN   
-REAL (KIND=JPDBLR)     PCHAME     (KLCHAM)                    ! IN   
-INTEGER (KIND=JPLIKB)  KPUISS                                 ! IN   
-INTEGER (KIND=JPLIKB)  KDIMNC                                 ! IN   
-REAL (KIND=JPDBLR)     PMIN                                   ! IN   
-REAL (KIND=JPDBLR)     PMAX                                   ! IN   
-INTEGER (KIND=JPLIKB)  KNBITS                                 ! IN   
-LOGICAL                LDARPE                                 ! IN   
-REAL (KIND=JPDBLR)     PECART                                 !   OUT
-LOGICAL                LDMLAM                                 ! IN   
-INTEGER (KIND=JPLIKB)  KNOZPA     (FA%JPXIND)                 ! IN   
-INTEGER (KIND=JPLIKB)  KSTROF                                 ! IN   
-INTEGER (KIND=JPLIKB)  KTRONC                                 ! IN   
-INTEGER (KIND=JPLIKB)  KXLOPA                                 ! IN   
-
-IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
-
-CALL FAXION_MT64                                           &
-&           (FA, PCHAME, KPUISS, KDIMNC, KLCHAM, PMIN, PMAX, &
-&           KNBITS, LDARPE, PECART, LDMLAM, KNOZPA, KSTROF,  &
-&           KTRONC, KXLOPA)
-
-END SUBROUTINE
-
-SUBROUTINE FAXION                                              &
-&           (PCHAME, KPUISS, KDIMNC, KLCHAM, PMIN, PMAX, KNBITS, &
-&           LDARPE, PECART, LDMLAM, KNOZPA, KSTROF, KTRONC,      &
-&           KXLOPA)
-USE FA_MOD, ONLY : FA => FA_COM_DEFAULT, &
-&                   FA_COM_DEFAULT_INIT,  &
-&                   NEW_FA_DEFAULT
-USE LFI_PRECISION
-IMPLICIT NONE
-! Arguments
-INTEGER (KIND=JPLIKM)  KLCHAM                                 ! IN   
-REAL (KIND=JPDBLR)     PCHAME     (KLCHAM)                    ! IN   
-INTEGER (KIND=JPLIKM)  KPUISS                                 ! IN   
-INTEGER (KIND=JPLIKM)  KDIMNC                                 ! IN   
-REAL (KIND=JPDBLR)     PMIN                                   ! IN   
-REAL (KIND=JPDBLR)     PMAX                                   ! IN   
-INTEGER (KIND=JPLIKM)  KNBITS                                 ! IN   
-LOGICAL                LDARPE                                 ! IN   
-REAL (KIND=JPDBLR)     PECART                                 !   OUT
-LOGICAL                LDMLAM                                 ! IN   
-INTEGER (KIND=JPLIKM)  KNOZPA     (FA%JPXIND)                 ! IN   
-INTEGER (KIND=JPLIKM)  KSTROF                                 ! IN   
-INTEGER (KIND=JPLIKM)  KTRONC                                 ! IN   
-INTEGER (KIND=JPLIKM)  KXLOPA                                 ! IN   
-
-IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
-
-CALL FAXION_MT                                             &
-&           (FA, PCHAME, KPUISS, KDIMNC, KLCHAM, PMIN, PMAX, &
-&           KNBITS, LDARPE, PECART, LDMLAM, KNOZPA, KSTROF,  &
-&           KTRONC, KXLOPA)
-
-END SUBROUTINE
-
-SUBROUTINE FAXION_MT                                       &
-&           (FA, PCHAME, KPUISS, KDIMNC, KLCHAM, PMIN, PMAX, &
-&           KNBITS, LDARPE, PECART, LDMLAM, KNOZPA, KSTROF,  &
-&           KTRONC, KXLOPA)
-USE FA_MOD, ONLY : FA_COM
-USE LFI_PRECISION
-IMPLICIT NONE
-! Arguments
-TYPE (FA_COM)          FA                                     ! INOUT
-INTEGER (KIND=JPLIKM)  KLCHAM                                 ! IN   
-REAL (KIND=JPDBLR)     PCHAME     (KLCHAM)                    ! IN   
-INTEGER (KIND=JPLIKM)  KPUISS                                 ! IN   
-INTEGER (KIND=JPLIKM)  KDIMNC                                 ! IN   
-REAL (KIND=JPDBLR)     PMIN                                   ! IN   
-REAL (KIND=JPDBLR)     PMAX                                   ! IN   
-INTEGER (KIND=JPLIKM)  KNBITS                                 ! IN   
-LOGICAL                LDARPE                                 ! IN   
-REAL (KIND=JPDBLR)     PECART                                 !   OUT
-LOGICAL                LDMLAM                                 ! IN   
-INTEGER (KIND=JPLIKM)  KNOZPA     (FA%JPXIND)                 ! IN   
-INTEGER (KIND=JPLIKM)  KSTROF                                 ! IN   
-INTEGER (KIND=JPLIKM)  KTRONC                                 ! IN   
-INTEGER (KIND=JPLIKM)  KXLOPA                                 ! IN   
-! Local integers
-INTEGER (KIND=JPLIKB)  IPUISS                                 ! IN   
-INTEGER (KIND=JPLIKB)  IDIMNC                                 ! IN   
-INTEGER (KIND=JPLIKB)  ILCHAM                                 ! IN   
-INTEGER (KIND=JPLIKB)  INBITS                                 ! IN   
-INTEGER (KIND=JPLIKB)  INOZPA     (FA%JPXIND)                 ! IN   
-INTEGER (KIND=JPLIKB)  ISTROF                                 ! IN   
-INTEGER (KIND=JPLIKB)  ITRONC                                 ! IN   
-INTEGER (KIND=JPLIKB)  IXLOPA                                 ! IN   
-! Convert arguments
-
-IPUISS     = INT (    KPUISS, JPLIKB)
-IDIMNC     = INT (    KDIMNC, JPLIKB)
-ILCHAM     = INT (    KLCHAM, JPLIKB)
-INBITS     = INT (    KNBITS, JPLIKB)
-INOZPA     = INT (    KNOZPA, JPLIKB)
-ISTROF     = INT (    KSTROF, JPLIKB)
-ITRONC     = INT (    KTRONC, JPLIKB)
-IXLOPA     = INT (    KXLOPA, JPLIKB)
-
-CALL FAXION_MT64                                           &
-&           (FA, PCHAME, IPUISS, IDIMNC, ILCHAM, PMIN, PMAX, &
-&           INBITS, LDARPE, PECART, LDMLAM, INOZPA, ISTROF,  &
-&           ITRONC, IXLOPA)
-
 
 END SUBROUTINE
 

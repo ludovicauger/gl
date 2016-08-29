@@ -7,6 +7,8 @@ module odb2_module
   ! Modifications:
   !   25 May 2012  M. Rennie   Initial version
   !   28-Nov-2012  J. de Kloe  add some dummy kind definitions
+  !   12-Feb-2014  J. de Kloe  add missing nstring member of ODB2_type
+  !                            and remove invalid ncolumns initialisation
   !
   !  #]
   !  #[ modules used
@@ -34,8 +36,9 @@ module odb2_module
     integer :: nreal        !no. of real columns 
     integer :: ninteger     !no. of integer columns
     integer :: nbitfield    !no. of bitfield columns
+    integer :: nstring      !no. of string columns
     integer(kind=4) :: ncolumns   ! total no. of odb columns to write
-    integer(kind=ODB_C_INT) :: c_ncolumns=2
+    integer(kind=ODB_C_INT) :: c_ncolumns ! =2 init here is not allowed in F90
     character(len=128), dimension(50) :: column_names
     character(len=128), dimension(50) :: bitfield_names
     character(len=128), dimension(50) :: bitfield_vals

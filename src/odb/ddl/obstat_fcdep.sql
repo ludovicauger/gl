@@ -32,7 +32,7 @@ SELECT
   datum_anflag, datum_event1@body
 //   30        31    
 // --------- Auxiliary part of sql request (only used in odbread.F90)
-FROM hdr, modsurf, body, update[1:min(2,$nmxupd)], errstat, fcdiagnostic, fcdiagnostic_body[1:2]
+FROM hdr, body, update[min(2,$nmxupd)], errstat, fcdiagnostic, fcdiagnostic_body[1:2]
 WHERE (($body_max == -1) OR
        (#body BETWEEN $body_min AND $body_max))   // delta-rows is $OBSTAT_BODY_CHUNK
       AND

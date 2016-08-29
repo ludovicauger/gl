@@ -1,11 +1,14 @@
 SUBROUTINE DR_HOOK_UTIL(LDHOOK,CDNAME,KCASE,PKEY,CDFILENAME,KSIZEINFO)
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRB    ,JPRD
 USE OML_MOD,ONLY : OML_MAX_THREADS,OML_MY_THREAD,OML_INIT
 USE MPL_INIT_MOD, ONLY : MPL_INIT
 USE MPL_ARG_MOD, ONLY : MPL_GETARG
 USE YOMGSTATS, ONLY : LAST_KNUM,LAST_KSWITCH,LDETAILED_STATS,MYPROC_STATS, &
                       NHOOK_MESSAGES,TIME_LAST_CALL
 USE YOMHOOKSTACK, ONLY : LL_THREAD_FIRST,ISAVE,IMAXSTACK,CSTACK   ! For monitoring thread stack usage
+#ifdef NAG
+USE F90_UNIX_ENV, ONLY: GETARG
+#endif
 
 IMPLICIT NONE
 LOGICAL,INTENT(INOUT)       :: LDHOOK
@@ -24,9 +27,10 @@ INTEGER(KIND=JPIM) INUMTIDS, IMYTID
 LOGICAL :: LLMPI
 INTEGER*8 :: MAXMEM=0
 INTEGER*8 :: GETMAXMEM
-INTEGER*8 getmaxloc
+INTEGER*8 GETMAXLOC
 LOGICAL :: LLFINDSUMB=.FALSE.
-REAL(KIND=JPRB) :: ZCLOCK,ZDIFF
+REAL(KIND=JPRD) :: ZCLOCK
+REAL(KIND=JPRB) :: ZDIFF
 CHARACTER(LEN=7) CLSTR
 
 INTEGER*8 ILOC         ! For monitoring thread stack usage
@@ -49,7 +53,7 @@ IF (LL_FIRST_TIME) THEN
   IRET = SETVBUF3F(0, 1, 0) ! Set unit#0 into line-buffering mode to avoid messy output
 #endif
   CALL OML_INIT()
-  CALL EC_GETENV('DR_HOOK_NOT_MPI',CLENV)
+  CALL GET_ENVIRONMENT_VARIABLE('DR_HOOK_NOT_MPI',CLENV)
   IF (CLENV == ' ' .OR. CLENV == '0' .OR. &
     & CLENV == 'false' .OR. CLENV == 'FALSE') THEN
     LLMPI=.TRUE.
@@ -57,7 +61,7 @@ IF (LL_FIRST_TIME) THEN
   ELSE
     LLMPI=.FALSE.
   ENDIF
-  CALL EC_GETENV('DR_HOOK',CLENV)
+  CALL GET_ENVIRONMENT_VARIABLE('DR_HOOK',CLENV)
   IF (CLENV == ' ' .OR. CLENV == '0' .OR. &
     & CLENV == 'false' .OR. CLENV == 'FALSE') THEN
     LDHOOK = .FALSE.
@@ -68,13 +72,13 @@ IF (LL_FIRST_TIME) THEN
   ELSE
     CALL GETARG(0, CLENV)
   ENDIF
-  IF (.not.LDHOOK) RETURN
+  IF (.NOT.LDHOOK) RETURN
   
   CALL C_DRHOOK_INIT(CLENV, INUMTIDS)
 
 !JFH---Initialisation to monitor stack usage by threads-------------
-  CALL EC_GETENV('DR_HOOK_STACKCHECK',CSTACK)
-  if (CSTACK == 'yes' .or. CSTACK == 'YES' ) THEN
+  CALL GET_ENVIRONMENT_VARIABLE('DR_HOOK_STACKCHECK',CSTACK)
+  IF (CSTACK == 'yes' .OR. CSTACK == 'YES' ) THEN
     IF(IMYTID == 1 ) THEN
       ALLOCATE(LL_THREAD_FIRST(INUMTIDS))
       ALLOCATE(ISAVE(INUMTIDS))
@@ -82,14 +86,14 @@ IF (LL_FIRST_TIME) THEN
       LL_THREAD_FIRST=.TRUE.
       ISAVE=0
       IMAXSTACK=0
-    ENDIf
+    ENDIF
   ENDIF
 !JFH------------ End ---------------------------------------------
 !JFH---Initialisation to monitor heap usage-----------------------
   JHEAP=0
-  CALL EC_GETENV('DR_HOOK_HEAPCHECK',CHEAP)
-  if (CHEAP == 'yes' .or. CHEAP == 'YES' ) JHEAP=1
-  if (CHEAP == 'trb' .or. CHEAP == 'TRB' ) JHEAP=2
+  CALL GET_ENVIRONMENT_VARIABLE('DR_HOOK_HEAPCHECK',CHEAP)
+  IF (CHEAP == 'yes' .OR. CHEAP == 'YES' ) JHEAP=1
+  IF (CHEAP == 'trb' .OR. CHEAP == 'TRB' ) JHEAP=2
   IF(IMYTID == 1) THEN
     IF(JHEAP>0) THEN
 !     write(0,*) "HEAPCHECK=",CHEAP,JHEAP
@@ -101,6 +105,7 @@ IF (LL_FIRST_TIME) THEN
 ENDIF
 
 !JFH---Code to monitor stack usage by threads---------------------
+#ifndef NAG
 IF (CSTACK == 'yes' .or. CSTACK == 'YES' ) THEN
   IF(IMYTID > 1) THEN
     IF(LL_THREAD_FIRST(IMYTID))THEN 
@@ -114,34 +119,35 @@ IF (CSTACK == 'yes' .or. CSTACK == 'YES' ) THEN
     ENDIF
   ENDIF
 ENDIF
+#endif
 !JFH------------ End ---------------------------------------------
 
 IF (KCASE == 0) THEN
   CALL C_DRHOOK_START(CDNAME, IMYTID, PKEY, CDFILENAME, KSIZEINFO)
 !JFH---Code to monitor heap usage -------------------------
-  if(IMYTID == 1 .and. MYPROC_STATS == 1 .and. JHEAP>0) THEN
-    GETMAXMEM=getmaxloc()
-    if(GETMAXMEM .gt. MAXMEM) then
+  IF(IMYTID == 1 .AND. MYPROC_STATS == 1 .AND. JHEAP>0) THEN
+    GETMAXMEM=GETMAXLOC()
+    IF(GETMAXMEM .GT. MAXMEM) THEN
       MAXMEM = GETMAXMEM
-      write(0,*) "HEAPCHECK Max heap at beg of routine =",MAXMEM," ",CDNAME
+      WRITE(0,*) "HEAPCHECK Max heap at beg of routine =",MAXMEM," ",CDNAME
 #ifdef RS6K
-      IF(JHEAP == 2) call xl__trbk()
+      IF(JHEAP == 2) CALL XL__TRBK()
 #endif
-    endif
-  endif
+    ENDIF
+  ENDIF
 !JFH------------ End ---------------------------------------------
 ELSE IF (KCASE == 1) THEN
 !JFH---Code to monitor heap usage -------------------------
-  if(IMYTID == 1 .and. MYPROC_STATS == 1 .and. JHEAP>0) THEN
-    GETMAXMEM=getmaxloc()
-    if(GETMAXMEM .gt. MAXMEM) then
+  IF(IMYTID == 1 .AND. MYPROC_STATS == 1 .AND. JHEAP>0) THEN
+    GETMAXMEM=GETMAXLOC()
+    IF(GETMAXMEM .GT. MAXMEM) THEN
       MAXMEM = GETMAXMEM
-      write(0,*) "HEAPCHECK Max heap at end of routine =",MAXMEM," ",CDNAME
+      WRITE(0,*) "HEAPCHECK Max heap at end of routine =",MAXMEM," ",CDNAME
 #ifdef RS6K
-      IF(JHEAP == 2) call xl__trbk()
+      IF(JHEAP == 2) CALL XL__TRBK()
 #endif
-    endif
-  endif
+    ENDIF
+  ENDIF
 !JFH------------ End ---------------------------------------------
   CALL C_DRHOOK_END  (CDNAME, IMYTID, PKEY, CDFILENAME, KSIZEINFO)
 ENDIF

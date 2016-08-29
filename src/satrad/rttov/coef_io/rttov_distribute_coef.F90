@@ -21,17 +21,22 @@ SUBROUTINE rttov_distribute_coef(ioproc, coef)
 ! Version   Date     Comment
 ! -------   ----     -------
 ! 2011/01 Initial version Tomas Wilhelmsson
+! 2013/01 RTTOV-11 updates
 !
 !
 ! Code Description:
 !   Language:           Fortran 90.
 !   Software Standards: "European Standards for Writing and
 !     Documenting Exchangeable Fortran 90 Code".
+
+#include "throw.h"
+
   USE parkind1, ONLY : jpim, jprb
   USE rttov_types, ONLY : rttov_coef
 !INTF_OFF
   USE rttov_distribute_mod, ONLY: rttov_distribute, rttov_allocate_and_distribute
   USE yomhook, ONLY : LHOOK, DR_HOOK
+  USE MPL_MODULE, ONLY : MPL_MYRANK
 !INTF_ON
   IMPLICIT NONE
   INTEGER(KIND=JPIM), INTENT(IN)    :: ioproc
@@ -39,6 +44,9 @@ SUBROUTINE rttov_distribute_coef(ioproc, coef)
 !INTF_END
 
   REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+  INTEGER(KIND=JPRB) :: ERR
+
+  TRY
 
   IF (LHOOK) CALL DR_HOOK('RTTOV_DISTRIBUTE_COEF', 0_jpim, ZHOOK_HANDLE)
 
@@ -110,7 +118,7 @@ SUBROUTINE rttov_distribute_coef(ioproc, coef)
   CALL rttov_allocate_and_distribute(ioproc, coef%tt_cwn)
   CALL rttov_allocate_and_distribute(ioproc, coef%tt_a0)
   CALL rttov_allocate_and_distribute(ioproc, coef%tt_a1)
-  CALL rttov_allocate_and_distribute(ioproc, coef%ss_chn)
+  CALL rttov_allocate_and_distribute(ioproc, coef%ss_chn) 
   CALL rttov_allocate_and_distribute(ioproc, coef%ss_val_chn)
   CALL rttov_allocate_and_distribute(ioproc, coef%ss_cwn)
   CALL rttov_allocate_and_distribute(ioproc, coef%ss_solar_spectrum)
@@ -135,14 +143,6 @@ SUBROUTINE rttov_distribute_coef(ioproc, coef)
   CALL rttov_allocate_and_distribute(ioproc, coef%lim_prfl_tmin)
   CALL rttov_allocate_and_distribute(ioproc, coef%lim_prfl_gmax)
   CALL rttov_allocate_and_distribute(ioproc, coef%lim_prfl_gmin)
-  CALL rttov_allocate_and_distribute(ioproc, coef%mixedgas)
-  CALL rttov_allocate_and_distribute(ioproc, coef%watervapour)
-  CALL rttov_allocate_and_distribute(ioproc, coef%ozone)
-  CALL rttov_allocate_and_distribute(ioproc, coef%wvcont)
-  CALL rttov_allocate_and_distribute(ioproc, coef%co2)
-  CALL rttov_allocate_and_distribute(ioproc, coef%n2o)
-  CALL rttov_allocate_and_distribute(ioproc, coef%co)
-  CALL rttov_allocate_and_distribute(ioproc, coef%ch4)
   CALL rttov_allocate_and_distribute(ioproc, coef%mixedgasint)
   CALL rttov_allocate_and_distribute(ioproc, coef%watervapourint)
   CALL rttov_allocate_and_distribute(ioproc, coef%ozoneint)
@@ -164,6 +164,34 @@ SUBROUTINE rttov_distribute_coef(ioproc, coef)
   CALL rttov_allocate_and_distribute(ioproc, coef%n2ostar)
   CALL rttov_allocate_and_distribute(ioproc, coef%costar)
   CALL rttov_allocate_and_distribute(ioproc, coef%ch4star)
+
+
+  IF (MPL_MYRANK() /= ioproc) THEN
+    ALLOCATE (coef%thermal, STAT = ERR)
+    THROWM( ERR .NE. 0, "allocation of coef %thermal arrays")
+    NULLIFY (coef%thermal%mixedgas)
+    NULLIFY (coef%thermal%watervapour)
+    NULLIFY (coef%thermal%ozone)
+    NULLIFY (coef%thermal%wvcont)
+    NULLIFY (coef%thermal%co2)
+    NULLIFY (coef%thermal%n2o)
+    NULLIFY (coef%thermal%co)
+    NULLIFY (coef%thermal%ch4)
+  ENDIF
+
+
+  IF (coef%ncmixed > 0) CALL rttov_allocate_and_distribute(ioproc, coef%thermal%mixedgas)
+  IF (coef%ncwater > 0) CALL rttov_allocate_and_distribute(ioproc, coef%thermal%watervapour)
+  IF (coef%ncozone > 0) CALL rttov_allocate_and_distribute(ioproc, coef%thermal%ozone)
+  IF (coef%ncwvcont > 0) CALL rttov_allocate_and_distribute(ioproc, coef%thermal%wvcont)
+  IF (coef%ncco2 > 0) CALL rttov_allocate_and_distribute(ioproc, coef%thermal%co2)
+  IF (coef%ncn2o > 0) CALL rttov_allocate_and_distribute(ioproc, coef%thermal%n2o)
+  IF (coef%ncco > 0) CALL rttov_allocate_and_distribute(ioproc, coef%thermal%co)
+  IF (coef%ncch4 > 0) CALL rttov_allocate_and_distribute(ioproc, coef%thermal%ch4)
+
+  IF (LHOOK) CALL DR_HOOK('RTTOV_DISTRIBUTE_COEF', 1_jpim, ZHOOK_HANDLE)
+   
+  CATCH
 
   IF (LHOOK) CALL DR_HOOK('RTTOV_DISTRIBUTE_COEF', 1_jpim, ZHOOK_HANDLE)
 END SUBROUTINE 

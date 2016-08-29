@@ -9,14 +9,15 @@ CREATE VIEW varbc_sfcobs_robody AS
   SELECT seqno,
          entryno,
          varno,
-         int(ppcode is not NULL)*ppcode as intppcode,
+         ppcode@conv_body,
+         obsvalue,
          varbc_ix@body UPDATED,
-  FROM   index, hdr, body, conv_body
-  WHERE  obstype in ($synop,$dribu,$paob) AND varno in ($ps,$apdss) and obsvalue is not NULL
+  FROM   timeslot_index, index, hdr, body, conv, conv_body
+  WHERE  obstype in ($synop,$dribu,$paob) AND varno in ($ps,$apdss)
 ;
 
 // Notes:
-// 1. if the elements in the SELE.CT are changed, remember to update varbc_sfcobs.F90
-// 2. if the list of varno in the WHE.RE are changed, remember to update
+// 1. if the elements in the SELECT are changed, remember to update varbc_sfcobs.F90
+// 2. if the list of varno in the WHERE are changed, remember to update
 //        hdepart.F90, hretr.F90, hop.F90, hoptl.F90, and hopad.F90
 

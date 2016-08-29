@@ -28,15 +28,6 @@ SAVE
 !    NLATWR                       : number of latitude to be written
 !    NLATRD                       : number of latitude to be read
 
-!*   Packing factors and mio package files
-
-!    NPCKFSR                      : packing factor for 3D fields
-!    NPCKFTHR                     : packing factor for matrices
-!    NEXPBSR                      : number of bits used for exponent when
-!                                   packing
-!    NEXPBTHR                     : number of bits used for exponent when
-!                                   packing
-
 !*   Buffer for radiation coefficients
 
 !    NLENGSRB                       : length of buffer for 3D solar radiation
@@ -55,6 +46,7 @@ SAVE
 !    TRMATSUM(NFLEVG+1,NFLEVG+1) : buffer for sum of thermal radiation
 !                                  matrices for the whole domain
 
+TYPE :: TRCOEF
 LOGICAL :: LRCOEF
 LOGICAL :: LTLADDIA
 LOGICAL :: LGLOBRAD
@@ -64,11 +56,6 @@ INTEGER(KIND=JPIM) :: NGMTR
 INTEGER(KIND=JPIM) :: NLATWR
 INTEGER(KIND=JPIM) :: NLATRD
 
-INTEGER(KIND=JPIM) :: NPCKFSR
-INTEGER(KIND=JPIM) :: NPCKFTHR
-INTEGER(KIND=JPIM) :: NEXPBSR
-INTEGER(KIND=JPIM) :: NEXPBTHR
-
 INTEGER(KIND=JPIM) :: NLENGSRB
 INTEGER(KIND=JPIM) :: NLENGTRB
 
@@ -77,6 +64,10 @@ REAL(KIND=JPRB),ALLOCATABLE:: THERRAD(:,:)
 
 REAL(KIND=JPRB),ALLOCATABLE:: TRWEIGHT(:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: TRMATSUM(:,:)
+END TYPE TRCOEF
+
+TYPE(TRCOEF), POINTER :: YRRCOEF => NULL()
+
 
 !   ----------------------------------------------------------------
 END MODULE YOMRCOEF

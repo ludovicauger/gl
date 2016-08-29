@@ -1,12 +1,13 @@
+!OPTIONS XOPT(HSFUN)
 SUBROUTINE VDFDPBLS(KIDIA,KFDIA,KLON,KLEV,&
- & PTM1,PQM1,PGEOM1,PKMFL,PKHFL,PKQFL,PDHPBL)  
+ & PUM1,PVM1,PTM1,PQM1,PGEOM1,&
+ & PKHFL,PKQFL,PDHPBL)  
 !     ------------------------------------------------------------------
 
-!**   *VDFDPBL* - VDFDPBL (Diagnostic PBL height) determines  
-!                 simple PBL height for simplified physics
+!**   *VDFDPBLS* - VDFDPBLS (Diagnostic PBL height) determines  
+!                 PBL height for diagnostic purposes only
 
-!     Original  M. Ko"hler       E.C.M.W.F.    09/2007.
-!     (based on vdfexcu.F90 cy28r1)
+!     A.C.M. BELJAARS       E.C.M.W.F.    17/02/1998.
 
 !     PURPOSE
 !     -------
@@ -16,7 +17,7 @@ SUBROUTINE VDFDPBLS(KIDIA,KFDIA,KLON,KLEV,&
 !     INTERFACE
 !     ---------
 
-!     *VDFDPBLS* IS CALLED BY *VDFMAINS*
+!     *VDFDPBLS* IS CALLED BY *VDFMAIN*
 
 !     INPUT PARAMETERS (INTEGER):
 
@@ -27,12 +28,13 @@ SUBROUTINE VDFDPBLS(KIDIA,KFDIA,KLON,KLEV,&
 
 !     INPUT PARAMETERS (REAL):
 
+!     *PUM1*         X-VELOCITY COMPONENT AT T-1
+!     *PVM1*         Y-VELOCITY COMPONENT AT T-1
 !     *PTM1*         TEMPERATURE AT T-1
 !     *PQM1*         SPECIFIC HUMUDITY AT T-1
 !     *PGEOM1*       GEOPOTENTIAL AT T-1
-!     *PKMFL*        KINEMATIC MOMENTUM FLUX 
-!     *PKHFL*        KINEMATIC HEAT FLUX     
-!     *PKQFL*        KINEMATIC MOISTURE FLUX  
+!     *PKHFL*        KINEMATIC HEAT FLUX                    
+!     *PKQFL*        KINEMATIC MOISTURE FLUX           
 
 !     OUTPUT PARAMETERS (REAL):
 
@@ -41,15 +43,20 @@ SUBROUTINE VDFDPBLS(KIDIA,KFDIA,KLON,KLEV,&
 !     METHOD
 !     ------
 
-!     SEE DOCUMENTATION
-
+!     Troen and Mahrt method using bulk Richardson criterion
+!     (see documentation)
+!
+!     MODIFICATIONS.
+!     --------------
+!     I.Sandu 15/03/2013 new algorithm based on Seidel et al. 2012
+!     P. Lopez 16 July 2013: new version for simplified physics.
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM, JPRB
-USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
-
-USE YOMCST   , ONLY : RG, RCPD,RETV
-USE YOEVDF   , ONLY : RPAR1
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMCST   , ONLY : RG, RCPD, RETV
+USE YOEVDF   , ONLY : REPDU2
+USE YOEPHY   , ONLY : YREPHY
 
 IMPLICIT NONE
 
@@ -57,80 +64,108 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUM1(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVM1(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTM1(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQM1(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEOM1(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PKMFL(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKHFL(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKQFL(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHPBL(KLON) 
-
 !*            LOCAL STORAGE
 !             ----- -------
 
-LOGICAL            :: LLDONE(KLON)
-INTEGER(KIND=JPIM) :: JK, JL
-REAL(KIND=JPRB)    :: ZUST(KLON), ZWS(KLON), &
- & ZSVBOT(KLON), ZSVINC(KLON), ZKHVFL(KLON), &
- & ZCONS13, ZCONS14, ZCONS15, ZIPBL, ZSV(KLON,KLEV),&
- & ZREPUST, ZSVREF
+LOGICAL :: LLDONE(KLON)
+REAL(KIND=JPRB) ::    ZRI(KLON),ZDU2(KLON),&
+ & ZSVBOT(KLON),ZSVBOTP(KLON),ZKHVFL(KLON)
 
-REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+INTEGER(KIND=JPIM) :: ILEVM1, ITOT, JK, JL
+
+REAL(KIND=JPRB) :: ZBUST, ZCONS13, ZCONS14, ZCONS15, ZDRORO,&
+ & ZEPS, ZPAR, ZPAR1, ZPARZI, ZRICRI, ZRILEV, &
+ & ZSV,ZREPUST
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "surf_inq.h"
 
 !     ------------------------------------------------------------------
 
 !*       1.     INITIALIZE CONSTANTS
-!               --------------------
+!               ---------- ----------
 
 IF (LHOOK) CALL DR_HOOK('VDFDPBLS',0,ZHOOK_HANDLE)
+ZPAR   = 8.5_JPRB
+ZPAR1  = 0.6_JPRB
+ZCONS14= RCPD*ZPAR
+ZCONS15= ZPAR1*RG
+ZEPS   = 1.E-10_JPRB
+ZBUST  = 100._JPRB
+ZRICRI = 0.25_JPRB
+ZPARZI = 1000._JPRB
 
-ZIPBL  = 1000._JPRB         ! RPARZI
-ZCONS13= 1.0_JPRB/3._JPRB
-ZCONS14= RCPD*9.0_JPRB
-ZCONS15= RPAR1*RG
+CALL SURF_INQ(YREPHY%YSURF,PREPUST=ZREPUST)
 
-CALL SURF_INQ(PREPUST=ZREPUST)
+ZCONS13=1.0_JPRB/3._JPRB
 
-!        2.     PREPARE FOR MIXED LAYER DEPTH
-!               -----------------------------
+ILEVM1 = KLEV-1
+
+!        1.    PREPARE SURFACE PARAMETERS
+!              ------- ------- ----------
 
 DO JL=KIDIA,KFDIA
-  ZUST(JL)=MAX(SQRT(PKMFL(JL)),ZREPUST)
   ZKHVFL(JL)=PKHFL(JL)+RETV*PTM1(JL,KLEV)*PKQFL(JL)
-  PDHPBL(JL)=0.0_JPRB
-  IF (ZKHVFL(JL)  <  0.0_JPRB) THEN
-    ZWS(JL)=(ZUST(JL)**3-ZCONS15*ZKHVFL(JL)*ZIPBL/PTM1(JL,KLEV))**ZCONS13
-    ZSVBOT(JL)=RCPD*PTM1(JL,KLEV)*(1.0_JPRB+RETV*PQM1(JL,KLEV))+PGEOM1(JL,KLEV)
-    ZSVINC(JL)=-ZCONS14*ZKHVFL(JL)/ZWS(JL)
-    LLDONE(JL)=.FALSE.
-    ZSV(JL,KLEV)=ZSVBOT(JL)
-  ELSE
-    LLDONE(JL)=.TRUE.
-  ENDIF
+  ZSVBOT(JL)=RCPD*PTM1(JL,KLEV)*(1.0_JPRB+RETV*PQM1(JL,KLEV))+PGEOM1(JL,KLEV)
+  PDHPBL(JL)=ZPARZI
 ENDDO
 
-!        3.     VERTICAL SCAN TO DETERMINE MIXED LAYER DEPTH
-!               --------------------------------------------
+!        2.    COMPUTATION OF PBL HEIGHT
+!              -------------------------
 
-DO JK=KLEV-1,1,-1
+!        2.1   UPDATE VELOCITY SCALE AND EXCESS TEMPERATURE
+!              ------ -------- ----- --- ------ -----------
+
   DO JL=KIDIA,KFDIA
-    IF (.NOT. LLDONE(JL)) THEN
-      ZSV(JL,JK)=RCPD*PTM1(JL,JK)*(1.0_JPRB+RETV*PQM1(JL,JK))+PGEOM1(JL,JK)
-      ZSVREF=ZSVBOT(JL)+ZSVINC(JL)
-      IF ( ZSV(JL,JK) > ZSVREF ) THEN
-        PDHPBL(JL)=( ( ZSV(JL,JK) - ZSVREF )   * PGEOM1(JL,JK+1)  &
-                & +  ( ZSVREF - ZSV(JL,JK+1) ) * PGEOM1(JL,JK)  ) &
-                & /  ( ZSV(JL,JK) - ZSV(JL,JK+1) ) / RG  
-        LLDONE(JL)=.TRUE.
-      ELSE
-        IF ( ZSV(JL,JK) <= ZSVBOT(JL) )  ZSVBOT(JL)=ZSV(JL,JK)
-      ENDIF
-    ENDIF
+    LLDONE(JL)=.FALSE.
+    ZRI(JL)=0.0_JPRB
+    ZSVBOTP(JL)=ZSVBOT(JL)+ZEPS
   ENDDO
-ENDDO
 
+!        2.2    VERTICAL SCAN TO DETERMINE MIXED LAYER DEPTH
+!               -------- ---- -- --------- ----- ----- -----
+
+!***
+  DO JK=ILEVM1,1,-1
+!***
+
+    ITOT=KFDIA-KIDIA+1
+    DO JL=KIDIA,KFDIA
+      IF (.NOT. LLDONE(JL)) THEN
+        ZSV=RCPD*PTM1(JL,JK)*(1.0_JPRB+RETV*PQM1(JL,JK))+PGEOM1(JL,JK)
+        ZDU2(JL)=MAX(REPDU2, PUM1(JL,JK)**2+PVM1(JL,JK)**2) 
+        ZDRORO=(ZSV-ZSVBOTP(JL)) &
+         & /(ZSV-PGEOM1(JL,JK)) 
+!
+        ZRILEV=(PGEOM1(JL,JK)-PGEOM1(JL,KLEV))*ZDRORO/ZDU2(JL)
+        IF (ZRILEV  >  ZRICRI) THEN
+          PDHPBL(JL)=( (ZRILEV-ZRICRI)*PGEOM1(JL,JK+1)&
+           & +(ZRICRI-ZRI(JL))*PGEOM1(JL,JK) )/&
+           & ((ZRILEV-ZRI(JL))*RG)  
+          LLDONE(JL)=.TRUE.
+          ITOT=ITOT-1
+        ELSE
+          ZRI(JL)=ZRILEV
+        ENDIF
+      ELSE
+        ITOT=ITOT-1
+      ENDIF
+    ENDDO
+    IF (ITOT  <=  0) EXIT
+!***
+  ENDDO
+!***
+
+!*************************************
+!*************************************
 
 IF (LHOOK) CALL DR_HOOK('VDFDPBLS',1,ZHOOK_HANDLE)
 END SUBROUTINE VDFDPBLS

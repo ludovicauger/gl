@@ -39,39 +39,39 @@ SUBROUTINE SU_GHGCLIM ( KINDAT, KMINUT, KSTEP, KUPGHG )
 !     --------------
 !        Same history as suecaesu
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     R. Elkhatib 12-10-2005 Split for faster and more robust compilation.
+!        R. Elkhatib 12-10-2005 Split for faster and more robust compilation.
 !        H.Hersbach    01-Apr-2011 Provide proper normalization for RCP ghg's
+!        K. Yessad (July 2014): Move some variables.
+!        ABozzo aug 2013 applied H.Hersbach's fix for the GEMS climatology
+!        ABozzo aug 2013 changed ZSLAT into SIN(ZSLAT), for this is the
+!                        correct value for the interpolation of
+!                        the zonal-mean climatology in updrgas.F90
+!        ABozzo oct 2013 updated the CO2,CH4,O3 climatologies
+!                        based on MACC 2 reanalysis 2003-2011
 
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOERAD    ,ONLY : NGHGRAD, LETRACGMS
+USE PARKIND1  ,ONLY : JPIM, JPRB
+USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
+USE YOERAD    ,ONLY : YRERAD
 USE YOERADGHG ,ONLY : RSINCL, RCLCO2, RCLCH4, RCLN2O, RCLNO2, &
  & RCLC11, RCLC12, RCLC22, RCLCCL4, RCLOZO, RCLPR
-USE YOERDI    ,ONLY : RCARDI, RCH4, RN2O, RNO2, RCFC11, RCFC12
-
-USE YOMCT0    ,ONLY : NPRINTLEV
+USE YOERDI    ,ONLY : YRERDI
+USE YOMMP0    ,ONLY : NPRINTLEV
 USE YOMLUN    ,ONLY : NULOUT
 USE YOMCLIM   ,ONLY : RGHG1, RGHG2, RGHG3, RGHG4, RGHG5, RGHG6, RGHG7, RGHG8, RGHG9
-USE YOECMIP5 , ONLY : LGHGCMIP5 ! should be temporary
-
-IMPLICIT NONE
+USE YOECMIP5  ,ONLY : LGHGCMIP5
 
 !     -----------------------------------------------------------------
 
-!*       0.1   ARGUMENTS.
-!              ----------
+IMPLICIT NONE
+
 INTEGER(KIND=JPIM),INTENT(IN)    :: KINDAT 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KMINUT 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KUPGHG
 
 !     ----------------------------------------------------------------- 
-
-!*       0.2   LOCAL ARRAYS.
-!              -------------
 
 INTEGER(KIND=JPIM) :: IDY, IFIX, ILAT, ILEV, IM, IM1, IM2, IMN, IPLEV
 INTEGER(KIND=JPIM) :: ICNT, ISTEP
@@ -93,7 +93,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE1
 REAL(KIND=JPRB) :: ZHOOK_HANDLE2
 !INTEGER(KIND=JPIM) :: JJ
 
-LOGICAL :: LHOOK_SAVE=.false.
+LOGICAL :: LLHOOK_SAVE=.FALSE.
+
+!     -----------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "fcttim.func.h"
@@ -107,11 +109,19 @@ LOGICAL :: LHOOK_SAVE=.false.
 #include "su_ccl4clim.intfb.h"   
 #include "su_ozoclim.intfb.h"
 
-#include "su_gco2clim.intfb.h"
-#include "su_gch4clim.intfb.h"
-#include "su_gozoclim.intfb.h"
+!#include "su_gco2clim.intfb.h"
+!#include "su_gch4clim.intfb.h"
+!#include "su_gozoclim.intfb.h"
+
+#include "su_mco2clim.intfb.h"
+#include "su_mozoclim.intfb.h"
+#include "su_mch4clim.intfb.h"
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SU_GHGCLIM',0,ZHOOK_HANDLE)
+ASSOCIATE(LETRACGMS=>YRERAD%LETRACGMS, NGHGRAD=>YRERAD%NGHGRAD, &
+ & RCARDI=>YRERDI%RCARDI, RCFC11=>YRERDI%RCFC11, RCFC12=>YRERDI%RCFC12, &
+ & RCH4=>YRERDI%RCH4, RN2O=>YRERDI%RN2O, RNO2=>YRERDI%RNO2)
+!     ------------------------------------------------------------------
 
 CALL PART1
 
@@ -209,7 +219,7 @@ ENDIF
 ZLATINT=180._JPRB/ILAT
 DO JL=1,ILAT
 !  RSINCL(JL)=SIN( (-90._JPRB + ZLATINT*0.5_JPRB + (JL-1)*ZLATINT) *RPI/180._JPRB)
-  RSINCL(JL)=ZSLAT(JL)
+  RSINCL(JL)=SIN(ZSLAT(JL))
 ENDDO
 IF (ISTEP == KSTEP.AND. NPRINTLEV > 0) THEN
   WRITE(NULOUT,9002) (RSINCL(JL),JL=1,ILAT)
@@ -270,8 +280,8 @@ RCLOZO(:,0)=0.0_JPRB
 
 IF (LHOOK) CALL DR_HOOK('SU_GHGCLIM1',0,ZHOOK_HANDLE1)
 
-LHOOK_SAVE=LHOOK
-LHOOK=.false.
+LLHOOK_SAVE=LHOOK
+LHOOK=.FALSE.
 
 !J!$OMP PARALLEL DO PRIVATE(ZGAS0,ZGAS,IPLEV)
 !Jdo jj=1,10
@@ -280,7 +290,10 @@ LHOOK=.false.
 IF (NGHGRAD == 1 .OR. NGHGRAD >= 10) THEN
   
   IF (LETRACGMS) THEN
-    CALL SU_GCO2CLIM
+    !CALL SU_GCO2CLIM !old GEMS climatology
+    !ZR_CO2 = 0.388E-03_JPRB !area-averaged global surface value
+    CALL SU_MCO2CLIM
+    ZR_CO2 = 0.3853E-03_JPRB
   ELSE
     CALL SU_CO2CLIM
   ENDIF
@@ -291,7 +304,10 @@ ENDIF
 
 IF (NGHGRAD == 2 .OR. NGHGRAD >= 11) THEN
   IF (LETRACGMS) THEN
-    CALL SU_GCH4CLIM
+    !CALL SU_GCH4CLIM !old GEMS climatology
+    !ZR_CH4 = 0.174E-05_JPRB !area-averaged global surface value
+    CALL SU_MCH4CLIM
+    ZR_CH4 = 0.1807E-05_JPRB
   ELSE
     CALL SU_CH4CLIM
   ENDIF
@@ -330,7 +346,8 @@ ENDIF
 
 IF (NGHGRAD == 7 .OR. NGHGRAD == 17 .OR. NGHGRAD >= 21) THEN
   IF (LETRACGMS) THEN
-    CALL SU_GOZOCLIM
+    !CALL SU_GOZOCLIM !old GEMS climatology
+    CALL SU_MOZOCLIM
   ELSE
     CALL SU_OZOCLIM
   ENDIF
@@ -355,7 +372,7 @@ ENDIF
 !J!$OMP END PARALLEL DO
 
 !JLHOOK=.true.
-  LHOOK=LHOOK_SAVE
+  LHOOK=LLHOOK_SAVE
 
 IF (LHOOK) CALL DR_HOOK('SU_GHGCLIM1',1,ZHOOK_HANDLE1)
 IF (LHOOK) CALL DR_HOOK('SU_GHGCLIM2',0,ZHOOK_HANDLE2)
@@ -368,6 +385,7 @@ IF (NGHGRAD == 1 .OR. NGHGRAD >= 10) THEN
 
 !-- to get the variable concentrations together with Daniel's 2/3D fields
 ! RCARDI is mmr, ZFCTCO2 is massCO2/massAir, ZR_CO2 is vmr in DC climatology
+! RCARDI is the time-varying concentration defined in climate/updrgas.F90
       ZGAS=ZGAS0*RCARDI/(ZFCTCO2*ZR_CO2)
       RCLCO2(JL,JK) = ZGAS * (ZPRESH(JK)-ZPRESH(JK-1))
       IF (ISTEP == KSTEP.AND.NPRINTLEV>0) THEN
@@ -474,11 +492,12 @@ ENDIF
 
 WRITE(NULOUT,*)"SU_GHGCLIM, RCARDI,RCH4,RN2O,RCFC11,RCFC12,RNO2: ",RCARDI,RCH4,RN2O,RCFC11,RCFC12,RNO2
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SU_GHGCLIM2',1,ZHOOK_HANDLE2)
 
 KUPGHG=KUPGHG+1
 IF (ISTEP == KSTEP.AND.NPRINTLEV>0) THEN
-  WRITE(NULOUT,FMT='(1X,''NGHGRAD='',I3,'' ILAT='',I3,'' ILEV='',I3)') NGHGRAD, ILAT, ILEV
+  WRITE(NULOUT,FMT='(1X,''NGHGRAD='',I3,'' ILAT='',I3,'' ILEV='',I3)') YRERAD%NGHGRAD, ILAT, ILEV
   DO JK=1,ILEV,10
     WRITE(NULOUT,9012) JK,(RCLCO2(JL,JK)/(ZPRESH(JK)-ZPRESH(JK-1)),JL=1,ILAT)
 9012 FORMAT(1X,'SU_GHGCLIM CO2 ',I3,(10E12.5))

@@ -1,4 +1,4 @@
-SUBROUTINE EWRTSV (YD_PVEIG,KEIG)
+SUBROUTINE EWRTSV(YDGEOMETRY,YDFIELDS,YDMTRAJ,YD_PVEIG,KEIG,YDVARBC)
 
 !**** *EWRTSV*
 
@@ -37,26 +37,35 @@ SUBROUTINE EWRTSV (YD_PVEIG,KEIG)
 !        Modified 02-03-13 by C. Fischer: merge ecain* into cain*
 !        Modified 03-04-07 by C. Fischer: adapt to control_vector
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+!        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
+USE FIELDS_MOD , ONLY : FIELDS
+USE MTRAJ_MOD  , ONLY : MTRAJ
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMVAR   , ONLY : NSIM4D, LTWLCZ, LTWGRA
 USE CONTROL_VECTORS
+USE YOMSP    , ONLY : SPA3
+USE VARBC_CLASS,ONLY: CLASS_VARBC
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(GEOMETRY), INTENT(INOUT)      :: YDGEOMETRY
+TYPE(FIELDS), INTENT(INOUT)        :: YDFIELDS
+TYPE(MTRAJ), INTENT(INOUT)         :: YDMTRAJ
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_PVEIG
-INTEGER(KIND=JPIM),INTENT(IN)      :: KEIG
-
+TYPE(CLASS_VARBC), INTENT(INOUT)   :: YDVARBC
+INTEGER(KIND=JPIM),INTENT(IN)      :: KEIG 
 !     ------------------------------------------------------------------
-
 REAL(KIND=JPRB) :: ZNORM
-INTEGER(KIND=JPIM) :: idum
+INTEGER(KIND=JPIM) :: IDUM
 
 LOGICAL :: LLTWGRA
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -71,17 +80,17 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('EWRTSV',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
-idum=-999
+IDUM=-999
 WRITE(NULOUT,'('' >> Sub EWRTSV <<'')')
 WRITE(NULOUT,*) "EWRTSV : ecriture en fic ALADIN"
-call SCAAS(idum,YD_PVEIG,YD_PVEIG,ZNORM)
-write(nulout,*) "EWRTSV : norme initiale = ",znorm
-call CAIN(YD_PVEIG)
+CALL SCAAS(IDUM,YD_PVEIG,YD_PVEIG,ZNORM)
+WRITE(NULOUT,*) "EWRTSV : norme initiale = ",ZNORM
+CALL CAIN(YDGEOMETRY,YDFIELDS%YRGFL,YD_PVEIG,YDVARBC)
 LTWLCZ=.TRUE.
 LLTWGRA=LTWGRA
 LTWGRA=.FALSE.
 NSIM4D=KEIG
-call STEPO("A00000000")
+CALL STEPO(YDGEOMETRY,YDFIELDS,YDMTRAJ,"A00000000",SPA3,YDVARBC)
 LTWLCZ=.FALSE.
 
 !     -----------------------------------------------------------------
