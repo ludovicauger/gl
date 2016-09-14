@@ -47,7 +47,7 @@ HDR_NORTH=$(echo $GMTED2010_INPUT_LATS | sed 's/N//g' | awk '{print $1+20}')
 # Find the longitudes
 GMTED2010_INPUT_LONS=""
 HDR_WEST=999
-for LON in $(seq -60 30 90); do 
+for LON in $(seq -180 30 150); do 
   if [ $WEST -lt $LON ]; then
     GMTEDLON=$(echo $LON | awk '{lon=$1-30; if ($1 <= 0) {printf "%03dW\n",-1*lon} else {printf "%03dE\n",lon}}')     
     GMTED2010_INPUT_LONS="${GMTED2010_INPUT_LONS}${GMTEDLON} " 
