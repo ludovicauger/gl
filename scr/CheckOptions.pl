@@ -34,6 +34,7 @@ foreach $var ( qw/ HM_LIB
                    ENSMSEL ENSINIPERT
                    TESTBED_LIST
                    HWRITUPTIMES SWRITUPTIMES
+                   SURFEX_SEA_ICE
                    SURFEX_OUTPUT_FORMAT SURFEX_LSELECT
                    SURFEX_DUMP_STATE_STEPS
                    HH_LIST LL_LIST
@@ -177,6 +178,10 @@ if ( $SURFACE eq "surfex" && $SURFEX_LSELECT eq "yes"  && $SURFEX_OUTPUT_FORMAT 
   $error .= " SURFEX_LSELECT=yes has not been tested with SURFEX_OUTPUT_FORMAT=lfi!\n";
 };
 
+# SURFEX_SEA_ICE=sice has only been tested with HOST_MODEL=ifs
+if ( $SURFEX_SEA_ICE eq "sice" && $HOST_MODEL ne "ifs" ) {
+  $error .= " SURFEX_SEA_ICE=sice has only been tested with HOST_MODEL=ifs!\n";
+};
 
 #
 # Check DFI
@@ -260,7 +265,7 @@ if ( $SIMULATION_TYPE eq 'nwp' ) {
  # Check assimilation combinations options together with EPS options
  #
 
-if ( $ANAATMO eq 'none' and $ANASURF ne 'none' and $ENSINIPERT ne 'randb' ) {
+ if ( $ANAATMO eq 'none' and $ANASURF ne 'none' and $ENSINIPERT ne 'randb' ) {
   if ( $ENSMSEL eq '' ) {
     $error .= " ANAATMO=$ANAATMO and ANASURF=$ANASURF is not a healthy combination\n";
   } elsif ( $ENSINIPERT  !~ /bnd/ ) {

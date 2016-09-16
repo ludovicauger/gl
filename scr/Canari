@@ -369,14 +369,14 @@ if [ "$ANASURF" != "CANARI" ]; then
     done
   fi
 
-  # CFILE_SIC=$( grep "000|" $WRK/bdstrategy | awk '{print substr($3,1)}' )
-  # ln -sf $CFILE_SIC CFILE_SIC
-  $BINDIR/gl -p $WRK/ECMWF_CANARI_SST_SIC -o $WRK/ECMWF_CANARI_SST_SIC.grb
-  ln -sf $WRK/ECMWF_CANARI_SST_SIC.grb CFILE_SIC
+  if [ $SURFEX_SEA_ICE == "sice" ] ; then
 
-  if grep "CSEA_ICE" EXSEG1.nam | awk -F'=' '{print $2}' | grep -qv 'NONE'; then
-  # Forecasts of SIC and TICE_01 to be used in extrapolation 
-    cat > namelist_makegrib_sfx << EOF
+    $BINDIR/gl -p $WRK/ECMWF_CANARI_SST_SIC -o $WRK/ECMWF_CANARI_SST_SIC.grb
+    ln -sf $WRK/ECMWF_CANARI_SST_SIC.grb CFILE_SIC
+
+    if grep "CSEA_ICE" EXSEG1.nam | awk -F'=' '{print $2}' | grep -qv 'NONE'; then
+      # Forecasts of SIC and TICE_01 to be used in extrapolation 
+      cat > namelist_makegrib_sfx << EOF
 &naminterp
  outkey%yy=$( mandtg -year  $DTG ),
  outkey%mm=$( mandtg -month $DTG ),
@@ -391,12 +391,14 @@ if [ "$ANASURF" != "CANARI" ]; then
  readkey(1:2)%tri =  0,0,
 /
 EOF
-    #  $BINDIR/gl -p $WRK/very_first_guess_sfx -o sst_sic_grib -c -n namelist_makegrib_sfx || exit
-    RUN="T" && grep "LMISSING_ICE_VARIABLES" EXSEG1.nam | awk -F'=' '{print $2}' | grep -q 'T' && RUN="F"
-    if [ $RUN == "T" ]; then
-      $BINDIR/gl -p $WRK/very_first_guess_sfx -o sst_sic_grib -c -n namelist_makegrib_sfx || exit
-    fi  
+      RUN="T" && grep "LMISSING_ICE_VARIABLES" EXSEG1.nam | awk -F'=' '{print $2}' | grep -q 'T' && RUN="F"
+      if [ $RUN == "T" ]; then
+        $BINDIR/gl -p $WRK/very_first_guess_sfx -o sst_sic_grib -c -n namelist_makegrib_sfx || exit
+      fi  
+    fi
+
   fi
+
   # Show namelist
   Cat_logs EXSEG1.nam
 fi
