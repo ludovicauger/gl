@@ -27,26 +27,29 @@ SUBROUTINE ec2ald_sst(infile,outfile)
 
  CHARACTER(LEN=*), INTENT(IN   ) :: infile
  CHARACTER(LEN=*), INTENT(INOUT) :: outfile
- LOGICAL :: lsmask = .TRUE.
 
  ! Local
 
- INTEGER(KIND=jpim) :: i,j,iret,     &
+ INTEGER(KIND=jpim) :: i,j,jj,iret,  &
             faunit,                  &
             nreadkey,                &
             knrec,                   &
-            ksst,kice,kts,           &
-            mr,gid,hnrec
+            ksst,kice,kts,klsm,      &
+            mr,gid,hnrec,igrib,      &
+            fillpoint(2),marstype
 
- REAL(KIND=jprb)   :: wx,wy
- REAL(KIND=jprb)   :: FMIN, FMAX, FMEAN
+ INTEGER(KIND=jpim) :: ibari,ibari2
+ INTEGER(KIND=jpim) :: kngrib,knbits,kstron,puila
+
+ REAL(KIND=jprb)   :: wx,wy,fmin,fmax,fmean,fstd
 
  REAL(KIND=jprb),    ALLOCATABLE ::  allfld(:,:,:),                         &
-                         fullfld(:,:,:),rdum(:,:)
+                         fullfld(:,:,:),rdum(:,:),rlsm(:,:)
 
- LOGICAL, ALLOCATABLE :: ltmp(:,:), mask1(:,:)
+ LOGICAL, ALLOCATABLE :: ltmp(:,:), mask1(:,:),mask2(:,:), outlsm(:,:)
 
  LOGICAL :: lwrap = .FALSE.
+ LOGICAL :: lexist,lspectral,sst_is_lsm
 
  TYPE (grib_api_key)  :: climkey
  TYPE (geometry) :: ingeo,climgeo,filegeo,intpgeo
@@ -62,6 +65,7 @@ SUBROUTINE ec2ald_sst(infile,outfile)
     WRITE(6,*)'Climate geometry:'
     CALL print_geo(climgeo)
  ENDIF
+
 
  !
  ! Open infile in order to get geometry and fill file index
@@ -142,13 +146,41 @@ SUBROUTINE ec2ald_sst(infile,outfile)
  ENDIF
 
  !
+ ! Do not interpolate the extention zone
+ !
+ intpgeo = outgeo
+ intpgeo%nlon = outgeo%nlon - outgeo%nlon_e
+ intpgeo%nlat = outgeo%nlat - outgeo%nlat_e
+
+
+ !
  ! Allocate and initialize fields
  !
- ALLOCATE(allfld(outgeo%nlon,outgeo%nlat,nreadkey), &
-          fullfld(ingeo%nlon, ingeo%nlat,nreadkey))
+ ALLOCATE(fullfld(ingeo%nlon, ingeo%nlat,nreadkey),  &
+           allfld(outgeo%nlon,outgeo%nlat,nreadkey), &
+             rlsm(outgeo%nlon,outgeo%nlat),          &
+            mask1(intpgeo%nlon,intpgeo%nlat),        &
+            mask2(intpgeo%nlon,intpgeo%nlat),        &
+           outlsm(intpgeo%nlon,intpgeo%nlat))
 
   allfld = 0._jprb
  fullfld = 0._jprb
+
+
+
+ CALL faitou(iret,faunit,.true.,climate_file,'OLD', &
+             .true.,.true.,0,ibari,ibari2,'CLIMATE')
+ CALL lfinim(iret,faunit,0)         ! lower print level
+ CALL lfimst(iret,faunit,0)         ! do not print stats
+
+ CALL fanion(iret,faunit,'SURF',0,'IND.TERREMER',&
+             lexist,lspectral,       &
+             kngrib,knbits,kstron,puila)
+
+ CALL facile(iret,faunit,'SURF',0,'IND.TERREMER',&
+             rlsm,.FALSE.)
+ ! Translate lsm to logical mask
+ outlsm = ( rlsm(1:intpgeo%nlon,1:intpgeo%nlat) > 0.5_jprb )
 
 
  !
@@ -159,10 +191,11 @@ SUBROUTINE ec2ald_sst(infile,outfile)
 
  DO j=1,nreadkey
 
-
     ! Store position of fields
-    SELECT CASE(readkey(j)%faname)
+    SELECT CASE(TRIM(readkey(j)%faname))
 
+    CASE('SURFIND.TERREMER')
+      klsm = j
     CASE('SURFSEA.TEMPERA')
       ksst = j
     CASE('SURFSEA.ICECONC')
@@ -190,12 +223,25 @@ SUBROUTINE ec2ald_sst(infile,outfile)
 
       IF ( readkey(j)%pos == -1 .OR. readkey(j)%pos == -99 ) THEN
         CALL print_grib_api_key('Could not find:',readkey(j))
-        CALL abort
+        IF ( readkey(j)%loptional .AND. klsm == j ) THEN
+          klsm = -1
+        ELSEIF ( .NOT. readkey(j)%loptional ) THEN
+          CALL abort
+        ENDIF
       ENDIF
 
     ENDIF
 
     IF ( lwrap ) CALL wrap_field(filegeo,ingeo,nreadkey,j,fullfld)
+
+    IF ( ksst == j ) THEN
+    CALL select_grib_field(gid,readkey(j)%pos)
+    CALL grib_new_from_index(glist(gid)%idx,igrib,iret)
+    CALL grib_get(igrib,'marsType',marstype)
+    sst_is_lsm = ( marstype == 2 )
+
+    ENDIF
+
 
  ENDDO
 
@@ -211,23 +257,21 @@ SUBROUTINE ec2ald_sst(infile,outfile)
     WRITE(6,*)
  ENDIF
 
- !
- ! Do not interpolate the extention zone
- !
- intpgeo = outgeo
- intpgeo%nlon = outgeo%nlon - outgeo%nlon_e
- intpgeo%nlat = outgeo%nlat - outgeo%nlat_e
-
  ! Setup the interpolation weights
  ALLOCATE(ltmp(ingeo%nlon,ingeo%nlat))
  CALL setup_interpol(ingeo,intpgeo)
 
+ 
+ DO j=2,nreadkey
 
- DO j=1,nreadkey
-
-    IF (lsmask .AND. j /= kts) THEN
-       WRITE(6,*) 'Define interpolation mask ltmp from sst>271. '
-       ltmp = ( ABS(fullfld(1:ingeo%nlon,1:ingeo%nlat,ksst)-rmisval) > eps )
+    IF (j /= kts) THEN
+       IF ( klsm /= -1 .AND. .NOT. sst_is_lsm) THEN
+         WRITE(6,*) 'Define interpolation mask from lsm'
+         ltmp = (     fullfld(1:ingeo%nlon,1:ingeo%nlat,klsm) <= 0.5_jprb )
+       ELSE
+         WRITE(6,*) 'Define interpolation mask from SST missing values over land'
+         ltmp = ( ABS(fullfld(1:ingeo%nlon,1:ingeo%nlat,ksst)-rmisval) > eps )
+       ENDIF
     ELSE
        ltmp = .TRUE.
     ENDIF
@@ -269,56 +313,52 @@ SUBROUTINE ec2ald_sst(infile,outfile)
     allfld(1:intpgeo%nlon,1:intpgeo%nlat,ksst) = allfld(1:intpgeo%nlon,1:intpgeo%nlat,kts) 
  END WHERE
 
- FMIN = MINVAL(allfld(1:intpgeo%nlon,1:intpgeo%nlat,ksst))
- FMAX = MAXVAL(allfld(1:intpgeo%nlon,1:intpgeo%nlat,ksst))
- FMEAN = SUM(allfld(1:intpgeo%nlon,1:intpgeo%nlat,ksst))/  &
-                    FLOAT(intpgeo%nlon*intpgeo%nlat)
+ CALL calc_fld_stat(intpgeo%nlon,intpgeo%nlat, &
+                    allfld(intpgeo%nlon,intpgeo%nlat,ksst),&
+                    missing_data,fmin,fmean,fmax,fstd,.TRUE.)
+
  WRITE(6,*)'After repl. with Ts over ice, ksst =', ksst
  WRITE(6,*)' FMIN =', FMIN, ' FMEAN =', FMEAN, ' FMAX =', FMAX
 
  ! Fill SST field along coast
- WRITE(6,*) 'Call fill_missing to fill data gaps, mr<0 ==> fill all gaps'
- mr = -5
- WRITE(6,*) 'Max radius to search for valid data points: mr =', mr        
- ! Mask 1 tells you where you have your missing data
- ! Mask 2 tells which data you can use when searching
- ALLOCATE(mask1(intpgeo%nlon,intpgeo%nlat))
- mask1 = ( ABS(allfld(1:intpgeo%nlon,1:intpgeo%nlat,ksst)-missing_data)>1. )
+
+ fillpoint = (/ksst,kice/)
  ALLOCATE(rdum(intpgeo%nlon,intpgeo%nlat))
 
- CALL fill_missing(intpgeo%nlon,intpgeo%nlat,mr,                             &
-                   mask1,mask1,allfld(1:intpgeo%nlon,1:intpgeo%nlat,ksst),   &
+ DO j=1,2
+
+   jj = fillpoint(j)
+   WRITE(6,*) 'Call fill_missing to fill data gaps, mr<0 ==> fill all gaps'
+   mr = -5
+   WRITE(6,*) 'Max radius to search for valid data points: mr =', mr        
+   ! Mask 1 tells you where you have your missing data
+   ! Mask 2 tells which data you can use when searching
+
+   mask1 = .FALSE.
+   mask2 = .FALSE.
+   WHERE( ABS(allfld(1:intpgeo%nlon,1:intpgeo%nlat,jj)-missing_data) < 1._jprb .AND. .NOT. outlsm )
+     mask1 = .TRUE.
+   ENDWHERE
+   WHERE( ABS(allfld(1:intpgeo%nlon,1:intpgeo%nlat,jj)-missing_data) > 1._jprb .AND. outlsm )
+     mask2 = .TRUE.
+   ENDWHERE
+
+   CALL fill_missing(intpgeo%nlon,intpgeo%nlat,mr,                             &
+                   mask1,mask2,allfld(1:intpgeo%nlon,1:intpgeo%nlat,jj),   &
                    rdum,.FALSE.,1.0_jprb,.FALSE.,0)
 
- FMIN = MINVAL(allfld(1:intpgeo%nlon,1:intpgeo%nlat,ksst))
- FMAX = MAXVAL(allfld(1:intpgeo%nlon,1:intpgeo%nlat,ksst))
- FMEAN = SUM(allfld(1:intpgeo%nlon,1:intpgeo%nlat,ksst))/  &
-                    FLOAT(intpgeo%nlon*intpgeo%nlat)
- WRITE(6,*)'After fill_missing, ksst =', ksst
- WRITE(6,*)' FMIN =', FMIN, ' FMEAN =', FMEAN, ' FMAX =', FMAX
+   CALL calc_fld_stat(intpgeo%nlon,intpgeo%nlat, &
+                      allfld(intpgeo%nlon,intpgeo%nlat,jj),&
+                      missing_data,fmin,fmean,fmax,fstd,.TRUE.)
+   WRITE(6,*)'After filling missing data'
+   WRITE(6,*)' FMIN =', FMIN, ' FMEAN =', FMEAN, ' FMAX =', FMAX
 
-! Fill SIC field along coast
- WRITE(6,*) 'Call fill_missing to fill data gaps, mr<0 ==> fill all gaps'
- mr = -5
- WRITE(6,*) 'Max radius to search for valid data points: mr =', mr
- ! Mask 1 tells you where you have your missing data
- ! Mask 2 tells which data you can use when searching
- mask1 = ( ABS(allfld(1:intpgeo%nlon,1:intpgeo%nlat,kice)-missing_data)>1. )
 
- CALL fill_missing(intpgeo%nlon,intpgeo%nlat,mr,                             &
-                   mask1,mask1,allfld(1:intpgeo%nlon,1:intpgeo%nlat,kice),   &
-                   rdum,.FALSE.,1.0_jprb,.FALSE.,0)
+ ENDDO
 
- DEALLOCATE(mask1)
+ DEALLOCATE(mask1,mask2)
  DEALLOCATE(rdum)
 
-
- FMIN = MINVAL(allfld(1:intpgeo%nlon,1:intpgeo%nlat,kice))
- FMAX = MAXVAL(allfld(1:intpgeo%nlon,1:intpgeo%nlat,kice))
- FMEAN = SUM(allfld(1:intpgeo%nlon,1:intpgeo%nlat,kice))/  &
-                    FLOAT(intpgeo%nlon*intpgeo%nlat)
- WRITE(6,*)'After fill_missing, kice =', kice
- WRITE(6,*)' FMIN =', FMIN, ' FMEAN =', FMEAN, ' FMAX =', FMAX
 
  ! 
  ! Biperiodize the interpolated gridpoint data (because it is not done in output_2_fa ) ?
