@@ -1,6 +1,6 @@
 # File: config.centos6.gfortran.openmpi
 #
-# CentOS 6.x Linux PC with GNU compilers with openmpi
+# Redhat 7 Linux with GNU compilers with openmpi
 #
 #
 
@@ -11,20 +11,20 @@ BYTESWAPIO=-fconvert=big-endian
 MOD=mod
 
 #FOPT=-O0 -fbacktrace -fno-second-underscore -Wall -pedantic-errors -pedantic -finit-integer=-666 -finit-real=nan -finit-logical=false
-FOPT=-O2 -fbacktrace -fno-second-underscore -finit-integer=-666 -finit-real=nan -finit-logical=false
+FOPT=-O2 -fbacktrace -fno-second-underscore -finit-integer=-666 -finit-real=nan -finit-logical=false -fno-range-check
 
 COPT=-O2 -rdynamic
 
 CDEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DNO_CURSES
-FDEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DNO_CURSES -DLFI=lfi -DFA=fa -DARO=aro -DOL=ol -DASC=asc -DTXT=txt -DUSE_HDF5 -DODB_MONITOR -DGRIB_API_1
+FDEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DNO_CURSES -Din_surfex -DLFI=lfi -DFA=fa -DARO=aro -DOL=ol -DASC=asc -DTXT=txt -DUSE_HDF5 -DODB_MONITOR -DGRIB_API_1
 
-CC=mpicc -g 
+CC=mpicc -g -fpic
 CCFLAGS=$(COPT) $(CDEFS)
 
-FC=mpif90 -g
+FC=mpif90 -g -fpic
 FCFLAGS=$(FOPT) $(FDEFS) $(BYTESWAPIO)
 
-FCFREE=-ffree-form
+FCFREE=-ffree-line-length-none
 FCFIXED=-ffixed-form
 AUTODBL=-fdefault-real-8 -fdefault-double-8 -DREAL_8
 AUTODBLSFX=$(AUTODBL)
@@ -46,7 +46,7 @@ SQLITE_INC := -I$(ROOT)/../util/sqlite3/flibs/
 INCLDIRS=-I/usr/lib64/gfortran/modules/ $(SQLITE_INC)
 
 # External modules ( grib_api,netcdf), here we use the internal grib_api
-EXTMODS=netcdf,hdf5,sqlite
+EXTMODS=netcdf,hdf5,iso_c_binding,odb_c_binding,sqlite,globvar1
 
 SYSLIBS=-llapack -lblas -lnetcdf -lnetcdff -lhdf5_fortran -lhdf5 $(SQLITE_LIB)
 
