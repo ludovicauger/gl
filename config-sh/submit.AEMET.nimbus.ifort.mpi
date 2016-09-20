@@ -87,7 +87,7 @@ $memory_high4 = int(60000/$tasks_high4)-50 ;
    'SUBMIT'          => $submit,
    'SMSHOST'         => $ENV{HOST0},
    'HOST'            => '0',
-   'QUEUE'           => $submit_type.' -p hns',
+   'QUEUE'           => $submit_type.' -p desa',
    'SHARE'           => $submit_type.' --share',
    'NODES'           => $submit_type.' -N 1',
    'TASKS_PER_NODE'  => $submit_type.' --ntasks-per-node=1',
@@ -119,7 +119,7 @@ $memory_high4 = int(60000/$tasks_high4)-50 ;
 $par_job{'NODES'}           = $submit_type.' -N '.$nodes_low;
 $par_job{'SHARE'}           = $submit_type.' --exclusive';
 $par_job{'MEMORY'}          = $submit_type.' --mem=60000';
-$par_job{'QUEUE'}           = $submit_type.' -p hnp';
+$par_job{'QUEUE'}           = $submit_type.' -p desa';
 $par_job{'TASKS_PER_NODE'}  = $submit_type.' --ntasks-per-node='.$tasks_low ;
 $par_job{'WALLTIME'}        = $submit_type.' -t 00:50:00';
 $par_job{'ZNPROC'}          = 'export NPROC='.$nproc ;

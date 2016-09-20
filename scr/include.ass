@@ -42,6 +42,15 @@
 #                : stabfiltn_dem_IBERIA_8Km_2009120100_111.cv.gz
 # IBERIA_2.5     : stabfiltn_dem_IBERIA_arome2.5Km_2009060100_175.bal.gz
 #                : stabfiltn_dem_IBERIA_arome2.5Km_2009060100_175.cv.gz
+# IBERIAxxm_2.5  : stab_structure_1_2012013118_248.bal.gz
+#                : stab_structure_1_2012013118_248.cv.gz
+# IBERIAxl_2.5   : stab_IBERIAxl_2.5_2012010606_248.bal.gz
+#                : stab_IBERIAxl_2.5_2012010606_248.cv.gz
+#                : stab_IBERIAxl_2.5_2012090106_240.bal.gz
+#                : stab_IBERIAxl_2.5_2012090106_240.cv.gz
+# CANARIAS_2.5   : stab_CANARIAS_2.5_2012011006_256.bal.gz
+#                : stab_CANARIAS_2.5_2012011006_256.cv.gz
+#                : stabfiltn_dem_IBERIA_arome2.5Km_2009060100_175.cv.gz
 # FINLAND_2.5    : stabfiltn_FINLAND65_20060920_168.bal.gz
 #                : stabfiltn_FINLAND65_20060920_168.cv.gz
 # IRELAND_2.5    : stabfiltn_ireland25_20060920_168.bal.gz
@@ -205,6 +214,18 @@ elif [ "$DOMAIN" = IBERIA_2.5 ]; then
      f_JBCV=WGSACVUNB_2.5_65L_1.5kstar_N235
      f_JBBAL=WGSABalances_2.5_65L_1.5kstar_N235
    fi
+elif [ "$DOMAIN" = IBERIAxxm_2.5 ]; then
+   JBDIR=${JBDIR-"ec:/mdy/jb_data"}
+   f_JBCV=stab_structure_1_2012013118_248.cv
+   f_JBBAL=stab_structure_1_2012013118_248.bal
+elif [ "$DOMAIN" = IBERIAxl_2.5 ]; then
+   JBDIR=${JBDIR-"ec:/mdy/jb_data"}
+   f_JBCV=stab_IBERIAxl_2.5_2012090106_240.cv
+   f_JBBAL=stab_IBERIAxl_2.5_2012090106_240.bal
+elif [ "$DOMAIN" = CANARIAS_2.5 ]; then
+   JBDIR=${JBDIR-"ec:/mdk/jb_data"}
+   f_JBCV=stab_CANARIAS_2.5_2012011006_256.cv
+   f_JBBAL=stab_CANARIAS_2.5_2012011006_256.bal
 elif [ "$DOMAIN" = FINLAND ]; then
    f_JBCV=stabfiltn_FINLAND65_20060920_168.cv
    f_JBBAL=stabfiltn_FINLAND65_20060920_168.bal
@@ -400,6 +421,12 @@ elif [ "$DOMAIN" = IGA ]; then
    REDZONE=150.
 elif [ "$DOMAIN" = IRELAND25 ]; then
    REDNMC=0.6
+elif [ "$DOMAIN" = IBERIAxl_2.5 ]; then
+   REDNMC=0.6
+   REDZONE=150.
+elif [ "$DOMAIN" = IBERIAxxm_2.5 ]; then
+   REDNMC=0.6
+   REDZONE=150.
 elif [ "$DOMAIN" = FINLAND ]; then
    REDNMC=0.6
 elif [ "$DOMAIN" = IRELAND25 ]; then
