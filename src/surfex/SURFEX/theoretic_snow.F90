@@ -242,7 +242,8 @@ MODULE THEORETIC_SNOW
             ZSNOWCOND,   &
             ZSNOWHCAP,   &
             Z_DQ_DZ,     &
-            Z_Q_Z
+            Z_Q_Z,       &
+            Z_FLUX_COR
             
         
         INTEGER :: I, M
@@ -372,6 +373,7 @@ MODULE THEORETIC_SNOW
         DO I = 1, M
             Z_Q_Z  (I,:) = ( 1. - SNOW%ALBEDO(I) )*FORC%SW(I)*EXP(-ZEXT(I)*SNOW%Z(I,:))
             Z_DQ_DZ(I,:) = Z_Q_Z  (I,:)*ZEXT(I)
+            Z_FLUX_COR(I,:) = Z_DQ_DZ(I,:)*SNOW%DZ(I,:)
         END DO
 
         !coefficients for implicit coupling
@@ -415,7 +417,7 @@ MODULE THEORETIC_SNOW
         Z_TMP = 0.
         ! Determine the soil temperatures:        
         CALL SOIL_HEATDIF(FORC%TSTEP,SNOW%DZ(:M,:),SNOW%Z_DIFF(:M,:),ZSNOWCOND,      &
-                             ZSNOWHCAP,ZCT,ZTERM1,ZTERM2,Z_TMP,ZTTSI,SNOW%T(:M,:), Z_TMP2, PF=Z_DQ_DZ )
+                          ZSNOWHCAP,ZCT,ZTERM1,ZTERM2,Z_TMP,ZTTSI,SNOW%T(:M,:), Z_TMP2, PFLUX_COR=Z_FLUX_COR )
 
         WHERE( SNOW%T(:M,:) > 273.15 )
             SNOW%T(:M,:) = 273.15

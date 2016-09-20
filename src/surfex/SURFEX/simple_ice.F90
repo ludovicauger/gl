@@ -737,7 +737,8 @@ MODULE SIMPLE_ICE
             ZICECOND,   &
             ZICEHCAP,   &
             Z_DQ_DZ,     &
-            Z_Q_Z
+            Z_Q_Z, &
+            Z_FLUX_COR
         REAL, DIMENSION( ICE%NUM_LAYERS ) :: &
             Z_EXT, Z_I0
         
@@ -895,7 +896,7 @@ MODULE SIMPLE_ICE
         
         Z_PEQ_A_SFC = - FORC%PPEQ_A_COEF*FORC%RHOA*Z_CH*Z_VMOD*Z_DQSAT/Z_TMP
         Z_PEQ_B_SFC = (FORC%PPEQ_B_COEF - FORC%PPEQ_A_COEF*FORC%RHOA*Z_CH*Z_VMOD*( Z_QSAT - Z_DQSAT*ICE%T(:M,1) ) )/Z_TMP
-            
+           
         WHERE( HAS_SNOW_POINTS(:M) )           
 
             ZTERM2 = ICE%Z_DIFF( :M, 2 )/( ZCT*ZICECOND(:,1)*FORC%TSTEP )
@@ -926,18 +927,19 @@ MODULE SIMPLE_ICE
             
             ZTERM1 = (Z_BETA + Z_GAMMA_T*Z_PET_B_SFC + Z_GAMMA_Q*Z_PEQ_B_SFC)/Z_TMP
             ZTERM2 = ZICECOND(:,1)/ICE%Z_DIFF(:M,1)/Z_TMP
-                
         END WHERE
+
+        !correction flux
+        Z_FLUX_COR = 0. 
+        DO I = 1, M
+            IF(.NOT. HAS_SNOW_POINTS(I)) Z_FLUX_COR(I,:) = Z_DQ_DZ(I,:)*ICE%DZ(I,:)
+        END DO
         
         Z_TMP = 0.
         Z_TMP2 = 0.
-        IF( HAS_SNOW ) THEN
-            CALL SOIL_HEATDIF(FORC%TSTEP,ICE%DZ(:M,:),ICE%Z_DIFF(:M,:),ZICECOND,      &
-                                 ZICEHCAP,ZCT,ZTERM1,ZTERM2,Z_TMP,ZTTSI,ICE%T(:M,:), Z_TMP2 )
-        ELSE
-            CALL SOIL_HEATDIF(FORC%TSTEP,ICE%DZ(:M,:),ICE%Z_DIFF(:M,:),ZICECOND,      &
-                                 ZICEHCAP,ZCT,ZTERM1,ZTERM2,Z_TMP,ZTTSI,ICE%T(:M,:), Z_TMP2, PF = Z_DQ_DZ )
-        END IF
+
+        CALL SOIL_HEATDIF(FORC%TSTEP,ICE%DZ(:M,:),ICE%Z_DIFF(:M,:),ZICECOND,      &
+                             ZICEHCAP,ZCT,ZTERM1,ZTERM2,Z_TMP,ZTTSI,ICE%T(:M,:), Z_TMP2, PFLUX_COR = Z_FLUX_COR )
 
         WHERE(ICE%T(:M,:) > XTTSI)
             ICE%T(:M,:) = XTTSI
