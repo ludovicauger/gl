@@ -73,10 +73,6 @@ VLEV=65                                 # Vertical level definition.
                                         # BOUNDARIES = same number of levs as on boundary file.
                                         # See the other choices from scr/Vertical_levels.pl
 
-# **** Cycles to run, and their forecast length ****
-HH_LIST="00-21:3"                        # Which cycles to run, replaces FCINT
-LL_LIST="12,3"                            # Forecast lengths for the cycles [h], replaces LL, LLMAIN
-                                        # The LL_LIST list is wrapped around if necessary, to fit HH_LIST
 
 # **** High level forecast options ****
 NAMELIST_BASE="harmonie"                # Input for namelist generation (harmonie|alaro1)
@@ -246,6 +242,8 @@ TFLAG="h"                               # Time flag for model output. (h|min)
                                            # GRIB_TIME_UNIT=14 30 min time unit
                                            # see scr/Makegrib
 
+# **** Cycles to run, and their forecast length ****
+
 # The content of HWRITUPTIMES, VERITIMES, SWRITUPTIMES, PWRITUPTIMES should be: 
 #   - hours   if TFLAG="h"
 #   - minutes if TFLAG="min"
@@ -255,6 +253,10 @@ TFLAG="h"                               # Time flag for model output. (h|min)
 # t1,t2,t3-t4,t5-t6:step    tb-te == tb-te:1 == tb,tb+1,tb+2,...,te
 
 if [ -z "$ENSMSEL" ] ; then
+  # Standard deterministic run
+  HH_LIST="00-21:3"                       # Which cycles to run, replaces FCINT
+  LL_LIST="12,3"                          # Forecast lengths for the cycles [h], replaces LL, LLMAIN
+                                          # The LL_LIST list is wrapped around if necessary, to fit HH_LIST
   HWRITUPTIMES="00-21:3,24-60:6"          # History file output times
   VERITIMES="00-60:1"                     # Verification output times, may change PWRITUPTIMES
   SWRITUPTIMES="00-06:3"                  # Surfex ouput times
