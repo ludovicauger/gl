@@ -217,7 +217,7 @@ ln -sf ICMSHMIN1INIT ELSCFMIN1ALBC
 Cat_logs fort.4
 
 #--- running the master
-$MPPEXEC $BINDIR/$MODEL -c002 -maladin -vmeteo -eMIN1 -t001 -ft0 -asli -procs ${NPROC} || exit
+$MPPEXEC $BINDIR/$MODEL || exit
 
 Cat_logs NODE.001_01
 

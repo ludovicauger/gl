@@ -474,6 +474,7 @@ if (OBSTYP = satem) then
         if (STATID = "     207") and (PRESS in (3,4,5))  then fail(CONSTANT); endif;
         if (STATID = "     208") and (PRESS in (3,4,5))  then fail(CONSTANT); endif;
         if (STATID = "     223") and (PRESS in (3,4,5))  then fail(CONSTANT); endif;
+        if (STATID = "     003") and (PRESS in (3,4,5))  then fail(EXPERIMENTAL); endif;
 
         if FOV in (1,2,3,4,5,6,7,8,9,82,83,84,85,86,87,88,89,90)
           then fail(CONSTANT); endif;
@@ -711,6 +712,7 @@ if (OBSTYP = satem) then
         if (STATID = "     223") and (PRESS in (8))               then fail(CONSTANT); endif;
         if (STATID = "     004") and (PRESS in (7,8))             then fail(CONSTANT); endif;
         if (STATID = "     223") and (PRESS in (7,8))             then fail(CONSTANT); endif;
+        if (STATID = "     003") and (PRESS in (6,7,8,9))         then fail(EXPERIMENTAL); endif;
 
 
         if FOV in (1,2,3,28,29,30) then fail(CONSTANT); endif;
@@ -729,7 +731,11 @@ if (OBSTYP = satem) then
         else ! ocean and coasts
             if (RLSMASK >= 0.01) and PRESS in (5,6) then fail(CONSTANT); endif;
         endif;
- 
+
+!OV begin passive
+!!        fail(EXPERIMENTAL);
+!OV end passive
+
     endif;   ! SENSOR = AMSUA
 
 !      ATMS selection -----------------------------------------------------------
@@ -978,49 +984,44 @@ endif;  ! GPSRO
 
     if (SENSOR = iasi) then
 
-       ! AROME
-       if (MODTOP > arometop_thld) then
-
-          ! channels assimilated whatever the surface type
-          if (PRESS notin (2701,2910,2991,2993,3002,3008,3014,3027)) then
-             if (RLSMASK >= 0.1) then ! land
+       if (PRESS >= 0) then
+          if (RLSMASK >= 0.1) then ! land
+             if PRESS notin (38,   51,   63,   85,  104,  109,  167,  173,  180,  185,
+                            193,  199,  205,  207,  212,  224,  230,  236,  239,  242,
+                            243,  249,  296,  345,  386,  389,  432, 2701, 2819, 2910,
+                           2919, 2991, 2993, 3002, 3098, 3281, 3309, 3442, 3484, 3491,
+                           3499, 3506, 3575, 3582, 3658, 4032) then ! not assimilated
                 fail(CONSTANT);
-             else ! sea
-                if (MODTS < 271.45) then ! seaice
+             endif;
+!             else
+!                fail(EXPERIMENTAL);
+!             endif;
+          else ! sea
+             if (MODTS < 271.45) then ! seaice
+                if PRESS notin (51,  63,   85,   104,  109,  167,  173, 180,  185,  193,
+                               199,  205,  207,  212,  224,  239, 2701,2819, 2910, 2991,
+                              2993, 3002, 3008,3014) then ! not assimilated
                    fail(CONSTANT);
-                else ! open sea
-                   if PRESS notin (327,345,350,356,375,398,401,404,407,410,428,434,439,445,457,515,1191,1194,1271,2951,2958,3049,3058,3105,5368,5383,5397,5401,5403,5405,5483) then ! not assimilated
-                    fail(CONSTANT);
-                   endif;
                 endif;
+!                else
+!                   fail(EXPERIMENTAL);
+!                endif;
+             else ! open sea
+                if PRESS notin (38,   51,   63,   85,  104,  109,  167,  173, 180,  185,
+                               193,  199,  205,  207,  212,  224,  230,  236, 239,  242,
+                               243,  249,  296,  333,  337,  345,  352,  386, 389,  432,
+                              2701, 2819, 2910, 2919, 2991, 2993, 3002, 3008,3014, 3098,
+                              3207, 3228, 3281, 3309, 3322, 3438, 3442, 3484,3491, 3499,
+                              3506, 3575, 3582, 3658, 4032) then ! not assimilated
+                   fail(CONSTANT);
+                endif;
+!                else
+!                   fail(EXPERIMENTAL);
+!                endif;
              endif;
           endif;
 
-       ! ARPEGE / ALADIN
-       else
-
-          ! channels assimilated whatever the surface type
-          if (PRESS notin (51,57,63,83,87,104,109,111,113,116,122,128,131,133,135,138,141,144,146,148,151,154,157,159,161,163,167,170,173,176,179,180,185,187,193,199,205,207,212,214,219,226,260,265,269,275,294,306,2701,2910,2991,2993,3002,3008,3014,3027)) then
-             if (RLSMASK >= 0.1) then ! land
-                if PRESS notin (210, 217, 222, 224, 230, 232, 236, 239, 242, 243, 246, 249, 252, 254, 262, 267, 280, 282, 296, 299)  then ! not assimilated
-                   fail(CONSTANT);
-                endif;
-             else ! sea
-                if (MODTS < 271.45) then ! seaice
-                   if PRESS notin (239, 246) then ! not assimilated
-                      fail(CONSTANT);
-                   endif;
-                else ! open sea
-                   if PRESS notin (210, 217, 222, 224, 230, 232, 242, 254, 267, 280, 282, 296, 299, 323, 327,329, 345,347, 350,354, 356,360, 366, 373, 375,383,386, 398,401,404,407,410,414, 426, 428,432,434,439,445,457,515, 1191, 1194,1271,2951,2958,3049,3058,3105,3577,5368,5383,5397,5401,5403,5405,5483) then ! not assimilated
-                     if (SPECIFIC > 0.) then ! we monitor channels
-                       fail(EXPERIMENTAL);
-                     else ! we reject channels
-                       fail(CONSTANT);
-                     endif;
-                   endif;
-                endif;
-             endif;
-          endif;
+!          fail(EXPERIMENTAL);
 
        endif;
 
@@ -1181,7 +1182,9 @@ if (OBSTYP = radar)  then
       if (statid ='   01438') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
       if (statid ='   01498') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
 
-      endif;
+      ! All winds are in passive mode!
+      fail(EXPERIMENTAL);
+    endif;
 
 !  if ( NANDAT = 20071207 and NANTIM = 210000  )  then
 !   if ( VARIAB = rad_wind ) then
@@ -1192,6 +1195,9 @@ if (OBSTYP = radar)  then
 !          endif;
 !   endif;
 !  endif;
+
+!To run radar in passive mode
+!   fail(EXPERIMENTAL);
 
 endif;  ! RADAR
 

@@ -56,6 +56,7 @@ NPOOLS_CANARI=${NPOOLS_CANARI:-$NPOOLS}
 #-- get blacklist files
 cp "${HM_LIB}"/nam/LISTE_NOIRE_DIAP . || \
                 { echo "No BLACKLIST to run OULAN!" ; exit 1 ; }
+cp "${HM_LIB}"/nam/LISTE_LOC_${DOMAIN}_${HH} ./LISTE_LOC || \
 cp "${HM_LIB}"/nam/LISTE_LOC ./LISTE_LOC || \
                 { echo "No LOCAL_BLACKLIST to run OULAN!" ; exit 1 ; }
 
