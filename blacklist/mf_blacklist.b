@@ -559,7 +559,7 @@ if (OBSTYP = satem) then
           endif;
         endif;
 
-        fail(EXPERIMENTAL);
+        if (PRESS in (2,3,4,5,6,7,8,9,13,14)) then fail(EXPERIMENTAL); endif;
 
     endif;     ! SENSOR mwhs2
 
@@ -655,7 +655,7 @@ if (OBSTYP = satem) then
       ! For now, just monitor SSMIS...
       ! if PRESS in (1,2,3,4,5,6,7,8,9,10,11) then fail(EXPERIMENTAL); endif;
 
-      ! F19
+      ! F19 (down already but may be come back..?)
       if (STATID = "     287") then fail(EXPERIMENTAL); endif;
 
     endif;   ! sensor = SSMIS
@@ -880,8 +880,6 @@ if (OBSTYP = satem) then
 
     if (SENSOR = gmi) then
 
-        fail(EXPERIMENTAL);
-
         ! Bias correction for QC channels
         if ((PRESS in (7,11) ) and (MODORO > 1500)) then fail(CONSTANT); endif;
 
@@ -891,7 +889,7 @@ if (OBSTYP = satem) then
         endif;
 
         ! Remove unused window channels
-        if PRESS in (1,2,3,4,6,8,9,10) then fail(EXPERIMENTAL); endif;
+        if PRESS in (1,2,3,4,5,6,7,8,9,10,11) then fail(EXPERIMENTAL); endif;
 
     endif;     ! SENSOR gmi
 
