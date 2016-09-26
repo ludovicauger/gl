@@ -14,7 +14,7 @@ SUBROUTINE IO_SERV_MAP_SEND_PART1 (YDIOS, YDFLDSC, KTAG, YDIOSMPP, KDOM_TYPE, PI
 USE PARKIND1, ONLY : JPIM, JPRB
 USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 
-USE YOMIO_SERV_MAP_PLAN, ONLY : IO_SERV_MAP_PLAN
+USE YOMIO_SERV_MAP_PLAN, ONLY : IO_SERV_SEND_PLAN
 
 USE IOFLDDESC_MOD, ONLY : IOFLDDESC,          & 
                         & NIOFLDDESC_SIZE,    &
@@ -26,7 +26,7 @@ USE IOMULTIBUF_MOD, ONLY : IOMULTIBUF
 
 USE YOMIO_SERV_HDR, ONLY : NIO_SERV_HDRG_SIZE,    &
                          & NIO_SERV_HDR_IDOM_MDL, & 
-                         & NIO_SERV_HDR_TYPE_FLD, &
+                         & NIO_SERV_HDR_TYPE_WFL, &
                          & IO_SERV_FREEZE_HDRG,   &
                          & IO_SERV_HDRG
 
@@ -36,16 +36,17 @@ USE YOMCT0, ONLY : NPRINTLEV
 
 IMPLICIT NONE
 
-TYPE (IO_SERV),          INTENT (INOUT)           :: YDIOS           ! IO server
-TYPE (IOFLDDESC),        INTENT (IN)              :: YDFLDSC (:)     ! Field descriptors
-INTEGER (KIND=JPIM),     INTENT (IN)              :: KTAG            ! Tag
-TYPE (IO_SERV_MAP_PLAN), INTENT (INOUT)           :: YDIOSMPP        ! Distribution plan
-INTEGER (KIND=JPIM),     INTENT (IN),    OPTIONAL :: KDOM_TYPE       ! Domain type (model/fullpos)
-REAL (KIND=JPRB),        INTENT (IN),    OPTIONAL :: PIOPROC1        
-REAL (KIND=JPRB),        INTENT (IN),    OPTIONAL :: PIOPROC2        
+TYPE (IO_SERV),               INTENT (INOUT)           :: YDIOS           ! IO server
+TYPE (IOFLDDESC),             INTENT (IN)              :: YDFLDSC (:)     ! Field descriptors
+INTEGER (KIND=JPIM),          INTENT (IN)              :: KTAG            ! Tag
+TYPE (IO_SERV_SEND_PLAN),     INTENT (INOUT)           :: YDIOSMPP        ! Distribution plan
+INTEGER (KIND=JPIM),          INTENT (IN),    OPTIONAL :: KDOM_TYPE       ! Domain type (model/fullpos)
+REAL (KIND=JPRB),             INTENT (IN),    OPTIONAL :: PIOPROC1        
+REAL (KIND=JPRB),             INTENT (IN),    OPTIONAL :: PIOPROC2        
 
 #include "io_serv_alloc_buf.intfb.h"
 #include "io_serv_make_chunks.intfb.h"
+#include "io_serv_dist_flddesc.intfb.h"
 #include "io_serv_hdr1_init.intfb.h"
 #include "io_serv_hdr2_init.intfb.h"
 #include "abor1.intfb.h"
@@ -68,12 +69,8 @@ TYPE (IOMULTIBUF),   ALLOCATABLE :: YLBUFH (:)     ! Global header only
 INTEGER (KIND=JPIM), POINTER     :: IFLDN  (:)     ! Number of fields per IO server rank
 TYPE (IO_SERV_HDRG)              :: YLHDR 
 
-INTEGER (KIND=JPIM), POINTER     :: IPE_FLDSC  (:) ! Processing element index
-INTEGER (KIND=JPIM), POINTER     :: IIO_FLDSC  (:) ! Number of IO server ranks
-INTEGER (KIND=JPIM), POINTER     :: IIO_FLDSB  (:) 
 INTEGER (KIND=JPIM)              :: IIO_FLDSC_MIN  ! Min IO rank to send field descriptors
 INTEGER (KIND=JPIM)              :: IIO_FLDSC_MAX  ! Max IO rank to send field descriptors
-INTEGER (KIND=JPIM)              :: IIPE        
 INTEGER (KIND=JPIM)              :: JS
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -98,8 +95,8 @@ ELSE
   IDOM_TYPE = NIO_SERV_HDR_IDOM_MDL
 ENDIF
 
-YLHDR%YH1%IDOM   = IDOM_TYPE
-YLHDR%YH1%NTYPE  = NIO_SERV_HDR_TYPE_FLD
+YLHDR%YH1%NTYPE = NIO_SERV_HDR_TYPE_WFL
+YLHDR%YH1%IDOM  = IDOM_TYPE
 
 ! Init header 2
 
@@ -126,44 +123,7 @@ IF (NPRINTLEV > 0) THEN
 ENDIF
 
 IF (YDIOS%LFLDDESC_UNIQ) THEN
-
-! Plan distribution of field descriptors by model procs on IO server tasks :
-! a single model task should send the field descriptors on IO #1,
-! another single model task should send the field descriptors on IO #2,
-! etc ...
-
-
-  CALL IO_SERV_MAKE_CHUNKS (KNVG_B=YLHDR%YH2%NPETOT, KNVG_A=YDIOS%NPROC_IO, &
-                          & KVAL_B=IPE_FLDSC, KNVL_B=IIO_FLDSC)
-
-  ALLOCATE (IIO_FLDSB (SIZE (IPE_FLDSC)))
-
-  IIO_FLDSB (1) = 1
-  DO IIPE = 2, SIZE (IPE_FLDSC)
-    IIO_FLDSB (IIPE) = IIO_FLDSC (IIPE-1) + IIO_FLDSB (IIPE-1)
-  ENDDO
-  DO IIPE = 2, SIZE (IPE_FLDSC)
-    IIO_FLDSC (IIPE) = IIO_FLDSC (IIPE-1) + IIO_FLDSC (IIPE)
-  ENDDO
-
-! IIO_FLDSB contains now the lower bound
-! IIO_FLDSC contains now the upper bound
-
-  IIO_FLDSC_MIN = INIO+1
-  IIO_FLDSC_MAX = 0
-
-! Search min & max IO ranks to send headers to for current PE
-
-  DO IIPE = 1, SIZE (IPE_FLDSC)
-    IF (YLHDR%YH2%NPELOC == IPE_FLDSC (IIPE)) THEN
-      IIO_FLDSC_MIN = MIN (IIO_FLDSC_MIN, IIO_FLDSB (IIPE))
-      IIO_FLDSC_MAX = MAX (IIO_FLDSC_MAX, IIO_FLDSC (IIPE))
-    ENDIF
-  ENDDO
-
-  DEALLOCATE (IPE_FLDSC, IIO_FLDSC, IIO_FLDSB)
-  NULLIFY (IPE_FLDSC, IIO_FLDSC, IIO_FLDSB)
-
+  CALL IO_SERV_DIST_FLDDESC (YDIOS, YLHDR, INIO, IIO_FLDSC_MIN, IIO_FLDSC_MAX)
 ENDIF
 
 ! Compute header & data dimensions
@@ -176,11 +136,11 @@ IFDCS (1) = NIOFLDDESC_SIZE
 DO JS = 0, 1
 
   IMDLP (JS) = YLHDR%YH2%NSIZEL
-  
   IHDRS (JS) = NIO_SERV_HDRG_SIZE
+
   IFDCP (JS) = MODULO (IFDCS(JS)+IMDLP(JS)-IHDRS(JS), IFDCS(JS)+IMDLP(JS))
   IHDRE (JS) = (IHDRS(JS)+IFDCP(JS))/(IFDCS(JS)+IMDLP(JS))
-  
+
   IF ((IHDRS(JS)+IFDCP(JS)) /= (IFDCS(JS)+IMDLP(JS)) * IHDRE(JS)) &
    & CALL ABOR1 ('IO_SERV_MAP_SEND_PART1: (IHDRS+IFDCP) /= (IFDCS+IMDLP) x IHDRE')
 
@@ -199,7 +159,7 @@ DO IJIO = 1, INIO
   IF (.NOT. YDIOS%LFLDDESC_UNIQ) THEN
     JS = 1
   ELSEIF ((IIO_FLDSC_MIN <= IJIO) .AND. &
-    & (IJIO <= IIO_FLDSC_MAX)) THEN
+        & (IJIO <= IIO_FLDSC_MAX)) THEN
     JS = 1
   ELSE
     JS = 0
@@ -266,3 +226,4 @@ DEALLOCATE (IFLDN)
 IF (LHOOK) CALL DR_HOOK('IO_SERV_MAP_SEND_PART1',1,ZHOOK_HANDLE)
 
 END SUBROUTINE IO_SERV_MAP_SEND_PART1
+

@@ -1,4 +1,4 @@
-SUBROUTINE ELSRW(LDIFI)
+SUBROUTINE ELSRW(LDIFI, LDSWAP)
 
 !**** *ELSRW* - Control of time events for large scale fields
 
@@ -54,6 +54,7 @@ USE ELBC3_MOD, ONLY : NETLS1   ,NETLS2
 IMPLICIT NONE
 
 LOGICAL           ,INTENT(IN)    :: LDIFI
+LOGICAL, OPTIONAL ,INTENT(OUT)   :: LDSWAP
 
 !----------------------------------------------------------------------
 
@@ -97,6 +98,9 @@ IF (LLREADCOU) THEN
   ENDIF
   CALL ERLBC(IFILE)
 ENDIF
+
+IF (PRESENT (LDSWAP)) LDSWAP = LLREADCOU
+
 !-----------------------------------------------------------------
 !*    3. Compute the weight EWB1 and EWB2
 !        --------------------------------

@@ -21,10 +21,20 @@ trap "Cat_logs NODE.* OUTPUT_LISTING; echo aborted > $WRK/fc_aborted ; Trapbody 
 
 # Consistency check
 NPROC_IO=${NPROC_IO:-0}
-if [ "$IO_SERVER" = yes -a "$NPROC_IO" -eq 0 ] ; then
- echo "IO server requestes, but without any IO procs. Set NPROC_IO in Env_submit"
- exit 1
-fi
+
+if [ "$IO_SERVER" = yes ] ; then
+ if [ "$NPROC_IO" -eq 0 ] ; then
+    echo "IO server requestes, but without any IO procs. Set NPROC_IO in Env_submit"
+    exit 1
+ fi
+
+ if [ "$IO_SERVER_BD" = yes ] ; then
+  COUPDIR=$WRK/coupling
+  $MKDIR $COUPDIR
+  export CIFDIR=\"$COUPDIR\"
+ fi
+
+fi   
 
 ########################
 CFPATH="ICMSH"
@@ -319,6 +329,12 @@ while [ $FF -le $BDLL ] ; do
   III=$( perl -e "printf('%3.3i', '$II')" )
   FILE=$( grep "${FFF}|" "$WRK"/bdstrategy | awk '{print substr($2,1)}' ) 
   ln -sf "$FILE" ELSCF"${CNMEXP}"ALBC"$III"
+  
+  if [ "$IO_SERVER_BD" = yes ] ; then
+    IIII=$( perl -e "printf('%4.4i', '$II')" )
+    ln -sf "$FILE" "${COUPDIR}"/ICMSH"${CNMEXP}"+"$IIII" 
+  fi
+  
   if [ "$LSPBDC" = yes ]; then
     ln -sf "${FILE}"_2 ELSCF"${CNMEXP}"ALBC"${III}"_2
   fi

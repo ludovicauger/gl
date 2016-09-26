@@ -52,16 +52,13 @@ SUBROUTINE SUGRIDUA(KFILE)
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIM   , ONLY : NPROMA
-USE YOMDIMV  , ONLY : NFLEVG
 USE YOMGEM, ONLY : NGPTOT
-USE YOM_YGFL, ONLY : YGFL, YGFLC
-USE YOMGFL, ONLY : GFL 
 USE IOGRIDUA_MOD, ONLY : IOGRIDUA_COUNT,    &
-                       & IOGRIDUA_SELECTFD, &
+                       & IOGRIDUA_SELECTD,  &
                        & IOGRIDUA_SELECTF,  &
                        & NIOGRIDUACT_READ
 USE IOFLDDESC_MOD, ONLY : IOFLDDESC
+USE ERLBC_MOD, ONLY : YSUGACTX
 
 !------------------------------------------------------------------------------
 
@@ -71,25 +68,26 @@ INTEGER(KIND=JPIM), INTENT(IN) :: KFILE
 
 !------------------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: JGFL, JLEV, JKGLO, IBL, IST, IEND, JROF
-
 TYPE (IOFLDDESC), ALLOCATABLE :: YLFLDSC (:) 
 REAL (KIND=JPRB), ALLOCATABLE :: ZGPBUFL (:,:) ! data fields to be read from file
 
 INTEGER (KIND=JPIM) :: IFNUM
-LOGICAL             :: LLREAD
+INTEGER (KIND=JPIM) :: IREP
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!------------------------------------------------------------------------------
-
 #include "rdfa2gp.intfb.h"
+#include "sugridua_fixup.intfb.h"
+#include "sugridua_map_part2.intfb.h"
 
-!------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUGRIDUA',0,ZHOOK_HANDLE)
-!------------------------------------------------------------------------------
 
-! setup descriptors arrays
+CALL SUGRIDUA_MAP_PART2 (IREP, YSUGACTX)
+
+IF (IREP == 0) THEN
+  IF (LHOOK) CALL DR_HOOK('SUGRIDUA',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 
 IFNUM = 0
 CALL IOGRIDUA_COUNT (NIOGRIDUACT_READ, IFNUM, KFILE=KFILE)
@@ -98,7 +96,7 @@ IF (IFNUM > 0) THEN
 
   ALLOCATE (YLFLDSC (IFNUM), ZGPBUFL (NGPTOT, IFNUM))
 
-  CALL IOGRIDUA_SELECTFD (NIOGRIDUACT_READ, YLFLDSC, KFILE=KFILE)
+  CALL IOGRIDUA_SELECTD (NIOGRIDUACT_READ, YLFLDSC, KFILE=KFILE)
   
   CALL RDFA2GP (IFNUM, ZGPBUFL, YLFLDSC, KFILE=KFILE)
 
@@ -108,56 +106,10 @@ IF (IFNUM > 0) THEN
 
 ENDIF
 
-! Setup of missing fields
+CALL SUGRIDUA_FIXUP (KFILE)
 
-DO JKGLO = 1, NGPTOT, NPROMA
-
-  IBL=(JKGLO-1)/NPROMA+1
-  IST=1
-  IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
-
-  DO JGFL=1,YGFL%NUMFLDS
-
-    LLREAD = (YGFLC(JGFL)%NREQIN==1).AND.((YGFLC(JGFL)%NCOUPLING==1).OR.(KFILE/=9))
-
-    IF (YGFLC(JGFL)%LGP) THEN
-
-      SELECT CASE (YGFLC(JGFL)%NREQIN)
-
-        CASE (1)
-
-          IF (.NOT. LLREAD) THEN
-            DO JLEV = 1, NFLEVG
-              DO JROF = IST, IEND
-                GFL(JROF,JLEV,YGFLC(JGFL)%MP,IBL)=0.0_JPRB
-              ENDDO
-            ENDDO
-          ENDIF
-
-        CASE (-1)
-
-          DO JLEV = 1, NFLEVG
-            DO JROF = IST, IEND
-              GFL(JROF,JLEV,YGFLC(JGFL)%MP,IBL) = YGFLC(JGFL)%REFVALI
-            ENDDO
-          ENDDO
-
-        CASE DEFAULT
-
-          DO JLEV = 1, NFLEVG
-            DO JROF = IST, IEND
-              GFL(JROF,JLEV,YGFLC(JGFL)%MP,IBL) = 0.0_JPRB
-            ENDDO
-          ENDDO
-
-      END SELECT
-
-    ENDIF
-
-  ENDDO
-
-ENDDO
-
-!------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUGRIDUA',1,ZHOOK_HANDLE)
+
 END SUBROUTINE SUGRIDUA
+
+

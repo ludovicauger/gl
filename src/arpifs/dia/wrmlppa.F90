@@ -136,7 +136,7 @@ IF (LHOOK) CALL DR_HOOK('WRMLPPA',0,ZHOOK_HANDLE)
 !*       1.   PREPARATIONS.
 !             -------------
 
-IF(LOUTPUT) WRITE(NULOUT,*) 'WRMLPPA NSTEP=',NSTEP
+IF(LOUTPUT) WRITE(NULOUT,*) 'WRMLPPA NSTEP=',NSTEP,' CDCONF=',CDCONF
 
 ! currently used letters (in CY40): A,D,F,Q,x,y
 IF (.NOT. ANY(SPREAD(CDCONF,1,6)==(/'A','D','F','Q','x','y'/))) &

@@ -173,6 +173,7 @@
   'LMSG_FLUSH_SERVER'    => '.FALSE.',
   'LMSG_FLUSH_CLIENT'    => '.FALSE.',
   'NPROCESS_LEVEL'       => '5',
+  'CIFDIR'               => "$ENV{CIFDIR}",   
  },
 );
 

@@ -284,6 +284,7 @@ ARCHIVE_ECMWF=yes                       # Archive to $ECFSLOC at ECMWF (yes|no)
 # **** Postprocessing/output ****
 IO_SERVER=no                            # Use IO server (yes|no). Set the number of cores to be used
                                         # in your Env_submit
+IO_SERVER_BD=no                         # Use IO server for reading of boundary data
 POSTP="inline"                          # Postprocessing by Fullpos (inline|offline|none).
                                         # See Setup_postp.pl for selection of fields.
                                         # inline: this is run inside of the forecast
@@ -365,7 +366,7 @@ export TL_TEST AD_TEST
 export ECOCLIMAP_VERSION SOIL_TEXTURE_VERSION
 export SIMULATION_TYPE
 export ARSTRATEGY FREQ_RESET
-export IO_SERVER
+export IO_SERVER IO_SERVER_BD
 export MAIL_ON_ABORT
 export USE_MSG MSG_PATH
 export VERT_DISC ALARO_VERSION NAMELIST_BASE

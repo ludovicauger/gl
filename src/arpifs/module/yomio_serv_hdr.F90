@@ -18,9 +18,10 @@ USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM), PARAMETER :: NIO_SERV_HDR_TYPE_NON = 0, &
-                               & NIO_SERV_HDR_TYPE_FLD = 1, &
-                               & NIO_SERV_HDR_TYPE_STO = 2, &
-                               & NIO_SERV_HDR_TYPE_CLO = 3
+                               & NIO_SERV_HDR_TYPE_WFL = 1, &
+                               & NIO_SERV_HDR_TYPE_RFL = 2, &
+                               & NIO_SERV_HDR_TYPE_STO = 3, &
+                               & NIO_SERV_HDR_TYPE_CLO = 4
 
 INTEGER(KIND=JPIM), PARAMETER :: NIO_SERV_HDR_IDOM_FPA = 99, & ! All Fullpos domains (full)
                                & NIO_SERV_HDR_IDOM_MDL = 0     ! Model domain (full)
@@ -33,7 +34,8 @@ TYPE IO_SERV_HDR1
   CHARACTER(LEN=8)   :: CMAGIC = CIO_SERV_HDR_MAGIC !  Magic string
 ! Field specific
 ! General
-  INTEGER(KIND=JPIM) :: NTYPE = -1_JPIM             !  NIO_SERV_HDR_TYPE_FLD (field) 
+  INTEGER(KIND=JPIM) :: NTYPE = -1_JPIM             !  NIO_SERV_HDR_TYPE_WFL (write field) 
+                                                    !  NIO_SERV_HDR_TYPE_RFL (read field)
                                                     !  NIO_SERV_HDR_TYPE_STO (stop)
                                                     !  NIO_SERV_HDR_TYPE_CLO (close)
   INTEGER(KIND=JPIM) :: ISTEP                       !  Model step
@@ -61,7 +63,7 @@ TYPE IO_SERV_HDR2
   INTEGER(KIND=JPIM) :: NPETOT    =  0_JPIM            !  Number of processing elements involved
                                                        !  to create this field
   INTEGER(KIND=JPIM) :: NPELOC    =  0_JPIM            !  Rank of processing element
-  INTEGER(KIND=JPIM) :: ISPARE    =  0_JPIM
+  INTEGER(KIND=JPIM) :: NPESET    =  0_JPIM            !  Set of processing element
 END TYPE IO_SERV_HDR2
 
 ! Derived type size must be a multiple of 8 bytes, so that

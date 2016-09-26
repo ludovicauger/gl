@@ -29,7 +29,7 @@ $TARGETNODE  = $SMSHOST;
 $ompthreads=1;
 ##Forecast
 $ompth_fc = 2;
-# use hyper-threading iff omp_threads > 1
+# use hyper-threading if omp_threads > 1
 $tpn_fc = ( $ompth_fc == 1 ? 16 : int(32/$ompth_fc) );
 
 ##Screening and minimization

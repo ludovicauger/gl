@@ -103,7 +103,7 @@ USE YOMCT0   , ONLY : LNHDYN   ,CFPNCF   ,LFPART2  ,NCONF    ,NSTOP    ,&
 USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
 USE YOMCT3   , ONLY : NSTEP
 USE YOMVAR   , ONLY : NSIMU    ,NSIM4D   ,NFRREF   ,NFRANA   ,&
- & NFRGRA   ,NSIM4DL  ,LTWANA  ,LMODERR  ,LJCDFI   ,LODB_UPD_END_TRAJ
+ & NFRGRA   ,NSIM4DL  ,LTWANA  ,LMODERR  ,LJCDFI
 USE YOMDYN   , ONLY : TSTEP    ,TDT      ,NSITER   ,LSTRHD   ,LSIDG    ,&
  & NCURRENT_ITER,LRHDI_LASTITERPC
 USE YEMDYN   , ONLY : LESIDG
@@ -187,7 +187,7 @@ LOGICAL :: LLCFU, LLCOLA,&
  & LLSPNRM, LLGPNRM, LLSTOP, LLSTRC, LLWRRC, LLWRRE, &
  & LLWRRW, LLWRTRA, LLWVTIME, LLXFU, LLOBSC1, &
  & LLTLEVOL,LLASTRAJ,llevs,LLAGHIS, LLMASCOR,&
- & LLMEAN, LLXGSTTS
+ & LLMEAN, LLXGSTTS, LLIFI, LLSWAP, LLELSRW
 
 REAL(KIND=JPRB) :: ZCT, ZSEC, ZT1, ZT2, ZVT, ZWT
 
@@ -303,7 +303,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "updnemoocean.intfb.h"
 #include "sugco0.intfb.h"
 #include "io_serv_sync.intfb.h"
-
+#include "erlbc_post_req.intfb.h"
 !      ----------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CNT4',0,ZHOOK_HANDLE)
@@ -607,14 +607,14 @@ DO JSTEP=NSTAR2,ISTOP
 
   !*     3.7   Control of time events for lateral boundary fields
 
-  IF (LELAM) THEN
-    IF(LECOBI.AND.(NSTOP /= 0.OR.LDFI)) THEN
-      IF (NCONF/100 == 0.OR.NCONF/100 == 2.OR.NCONF == 801.OR.&
-       & NCONF == 302.OR.NCONF == 501.OR.NCONF == 401.OR.&
-       & ((NCONF/100 == 1).AND.(NSTOP>0)).OR.NCONF == 601) THEN  
-        CALL ELSRW(.FALSE.)
-      ENDIF
-    ENDIF
+  LLELSRW = LELAM .AND. (LECOBI.AND.(NSTOP /= 0.OR.LDFI)) .AND. &
+         & (NCONF/100 == 0.OR.NCONF/100 == 2.OR.NCONF == 801.OR.&
+         & NCONF == 302.OR.NCONF == 501.OR.NCONF == 401.OR.     &
+         & ((NCONF/100 == 1).AND.(NSTOP>0)).OR.NCONF == 601) 
+
+  IF (LLELSRW) THEN
+    LLIFI = .FALSE.
+    CALL ELSRW (LLIFI, LLSWAP)
   ENDIF
 
   !*     3.8   Reset time dependent variables
@@ -1251,6 +1251,14 @@ DO JSTEP=NSTAR2,ISTOP
     IO_SERV_C001%LSENTFLD = .FALSE.
   ENDIF
 
+  !* 
+
+  IF (LLELSRW .AND. IO_SERV_C001%LIO_SERV_RD) THEN
+    IF (LLSWAP .OR. (NSTEP == 0)) THEN
+      CALL ERLBC_POST_REQ
+    ENDIF
+  ENDIF
+
 ENDDO        ! End of main loop over time steps (JSTEP)
 
 !      ----------------------------------------------------------------
@@ -1265,8 +1273,7 @@ ENDIF
 
 IF ( ((LLOBSC1.AND.LOBS) .OR. &
    & ( ((NCONF == 131).AND.LOBSREF) .AND. &
-   & .NOT.(LOBSREF.AND.L131TL.AND.LOBSTL) ) ) &
-   & .AND. LODB_UPD_END_TRAJ ) THEN  
+   & .NOT.(LOBSREF.AND.L131TL.AND.LOBSTL) ) )     ) THEN  
   CALL USER_CLOCK(PELAPSED_TIME=ZWT,PVECTOR_CP=ZVT,PTOTAL_CP=ZCT)
   ZCT=ZCT-RSTART
   ZVT=ZVT-RVSTART
@@ -1303,3 +1310,4 @@ IF (LMCC04.AND.LNEMOCOUP) CALL NEMOGCMCOUP_FINAL
 
 IF (LHOOK) CALL DR_HOOK('CNT4',1,ZHOOK_HANDLE)
 END SUBROUTINE CNT4
+

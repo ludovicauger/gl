@@ -103,9 +103,11 @@ TYPE IO_SERV_MODELPAR
   LOGICAL                     :: LELAM                 ! YOMCT0
   CHARACTER(LEN=16)           :: CNMEXP                ! YOMCT0
   INTEGER(KIND=JPIM)          :: NPRTRW                ! YOMCT0
+  INTEGER(KIND=JPIM)          :: NPRTRV                ! YOMCT0
   LOGICAL                     :: LINC                  ! YOMOP
   INTEGER(KIND=JPIM)          :: NFPDOM                ! YOMFPC
   INTEGER(KIND=JPIM)          :: NFPRGPLX              ! YOMFPG
+  INTEGER(KIND=JPIM)          :: MBX_SIZE              ! YOMMP0
 ! FA compression defaults
   TYPE (IO_SERV_FAGIOT_ARGS) :: YFAGIOT_ARGS
 ! FA parameters; model
@@ -114,9 +116,20 @@ TYPE IO_SERV_MODELPAR
   TYPE (IO_SERV_FAFRAME), POINTER :: YFRAMEFP (:) => NULL ()
   TYPE (IO_SERV_FPPARAM), POINTER :: YPARAMFP (:) => NULL ()
 ! Model distribution
-  INTEGER(KIND=JPIM), POINTER :: ISPSORTL2G (:,:) => NULL ()
-  INTEGER(KIND=JPIM), POINTER :: IGPSORTL2G (:,:) => NULL ()
-  INTEGER(KIND=JPIM), POINTER :: IFPSORTL2G (:,:) => NULL ()
+  INTEGER(KIND=JPIM), POINTER :: ISPSORTL2G (:,:) => NULL () ! Spectral
+  INTEGER(KIND=JPIM), POINTER :: ISPRANKSET (:,:) => NULL () ! NPRTRW x NPRTRV -> MYPROC
+  INTEGER(KIND=JPIM), POINTER :: ISPSORTCNT (:)   => NULL () ! NPRTRW 
+  INTEGER(KIND=JPIM), POINTER :: ISPSORTOFF (:)   => NULL () ! NPRTRW 
+
+  INTEGER(KIND=JPIM), POINTER :: IGPSORTL2G (:,:) => NULL () ! Grid-point
+  INTEGER(KIND=JPIM), POINTER :: IGPRANKSET (:,:) => NULL () !  NPROC x      1 -> MYPROC
+  INTEGER(KIND=JPIM), POINTER :: IGPSORTCNT (:)   => NULL () !  NPROC
+  INTEGER(KIND=JPIM), POINTER :: IGPSORTOFF (:)   => NULL () !  NPROC
+
+  INTEGER(KIND=JPIM), POINTER :: IFPSORTL2G (:,:) => NULL () ! Fullpos
+  INTEGER(KIND=JPIM), POINTER :: IFPRANKSET (:,:) => NULL () !  NPROC x      1 -> MYPROC
+  INTEGER(KIND=JPIM), POINTER :: IFPSORTCNT (:)   => NULL () !  NPROC 
+  INTEGER(KIND=JPIM), POINTER :: IFPSORTOFF (:)   => NULL () !  NPROC 
 END TYPE
 
 TYPE IO_SERV
@@ -221,9 +234,21 @@ TYPE IO_SERV
   REAL (KIND=JPRB) :: PIOPROC1_FLP = -1._JPRB
   REAL (KIND=JPRB) :: PIOPROC2_FLP = -1._JPRB
 
-! Filename+date being processed
+! Date being processed
 
   INTEGER(KIND=JPIM) :: IDATEF (22)
+
+! Input files directory
+
+  CHARACTER (LEN=256) :: CIFDIR = ''
+
+! IO server will write
+
+  LOGICAL :: LIO_SERV_WR = .FALSE.
+
+! IO server will read
+
+  LOGICAL :: LIO_SERV_RD = .FALSE.
 
 END TYPE IO_SERV
 
@@ -234,3 +259,4 @@ TYPE(IO_SERV) :: IO_SERV_C001
 SAVE
 
 END MODULE YOMIO_SERV
+
