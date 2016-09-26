@@ -141,6 +141,7 @@ boucle_data : do jdata=1,6
 
 ! varno=88 - ip=11   ip /= 20  -> ilela(12) ==0 dans tous les cas
       if ((ivnm == VARNO%RR).and.(ilela(14) == 0)) then  ! if (ivnm == VARNO%RR) 
+        r_obsvalue(ip) = r_obsvalue(ip)*nint(ROBODY(jw,MDBPRL))
         icq(13)   = nint(ROBODY(jw,MDBPRL)) / 3600
         ilela(13) = 0
 ! duree de pluie supéreure à 24 rejetee

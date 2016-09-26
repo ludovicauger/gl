@@ -354,7 +354,7 @@ SUBROUTINE ExpandBufrFile(filename,kobs,kw,kfic,TabSlots,err)
             END SELECT
           ELSE
             kerrtype = kerrtype + 1
-            WRITE(batout,'("* WARNING - BATOR : template inconnu pour fichier N. ",I6)') FicNumber
+            WRITE(batout,'("* WARNING - BATOR : template inconnu pour fichier N. ",I6)'),FicNumber
             print *, ktdlst(1:ktdlen)
           ENDIF
         ELSE
@@ -6033,6 +6033,7 @@ END SUBROUTINE Synop_7
 !           30/01/2014 cas des plateformes sur liste (heritage oulan) + codetype radome
 !           08/04/2015 traitement particulier des radomes francais
 !           18/02/2016 traitement des \0 eventuels dans les statid
+!           08/07/2016 changement dans l'ordre des RR + supression du seuil 500m pour Pmer
 !**************************************************************************************************
 SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_rr,l_ship,l_radome,TabSlots)
   TYPE(TDate),DIMENSION(:),INTENT(IN) :: TabSlots
@@ -6287,7 +6288,7 @@ SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_
     END SELECT
 
 ! --- recuperation de la Pmer (-> fcqodb)
-    IF (Pmer /= rabso .AND. valt /= rabso .AND. valt <=500.) THEN
+    IF (Pmer /= rabso .AND. valt /= rabso) THEN
       kw = kw + 1
       zwagon(kw,1) = 108
       zwagon(kw,2) = Pres
@@ -6414,7 +6415,7 @@ SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_
 !FGFG
     ENDIF
 
-! --- recuperation et controle des precipitations (6 3 12 24 hh)
+! --- recuperation et controle des precipitations (6 12 3 24 hh)
     t_rr(:,:) = rabsi
     IF (tconfig%iindice(013023) /= -1) THEN
       IF (values(j*kel+tconfig%iindice(013023)) /= rabsi) THEN
@@ -6431,11 +6432,11 @@ SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_
         CASE (-6)
           t_rr(1,2) = 21600.
           t_rr(1,1) = values(j*kel+tconfig%iindice(013011)+jump5+i*2)
-        CASE (-3)
-          t_rr(2,2) = 10800.
-          t_rr(2,1) = values(j*kel+tconfig%iindice(013011)+jump5+i*2)
         CASE (-12)
-          t_rr(3,2) = 43200.
+          t_rr(2,2) = 43200.
+          t_rr(2,1) = values(j*kel+tconfig%iindice(013011)+jump5+i*2)
+        CASE (-3)
+          t_rr(3,2) = 10800.
           t_rr(3,1) = values(j*kel+tconfig%iindice(013011)+jump5+i*2)
         CASE (-24)
           t_rr(4,2) = 86400.
@@ -8670,7 +8671,6 @@ SUBROUTINE Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,
 
 ! --- recuperation WMO number ou de l'identifiant
     Message%Head%identifiant = ""
-
     IF (Message%Head%STypeMessage == 135) THEN
       s_nom_brut = ADJUSTL(CVALS(NINT(values(j*kel+tconfig%iindice(001006)))/1000))
       Pos_null = INDEX(s_nom_brut,ACHAR(0))
