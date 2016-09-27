@@ -96,16 +96,16 @@ SUBROUTINE SUAFN3
 !      R. Forbes :   10-Jan-2015 Add freezing rain FZRA
 !      S.Remy : 28-Jan-2015 Add injection height for bb emissions  
 !      R. El Khatib 08-Dec-2015 Interoperability GRIB2 vs FA
+!      R. El Khatib 17-Aug-2016 Better interoperability GRIB2 vs FA
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOM_YGFL , ONLY : YGFL
 USE PARFPOS  , ONLY : JPOSSCVA, JPOSVX2, JPOSFSU, &
  & JPOSAERO, JPOSGHG, JPOSTRAC, JPOSCHEM
 USE YOMLUN   , ONLY : NULOUT
 USE YOMMP0   , ONLY : NPRINTLEV
-USE YOMCT0   , ONLY : NFPOS, LECMWF
+USE YOMCT0   , ONLY : LECMWF, LARPEGEF
 USE YOMAFN
 USE FULLPOS_MIX,ONLY: FULLPOS_TYPE
 USE TYPE_FPDSPHYS, ONLY : FPDSPHY
@@ -120,7 +120,6 @@ CHARACTER(LEN=25) :: CLTEXT
 CHARACTER(LEN=34) :: CLTEXU
 CHARACTER(LEN=12) :: CLVARN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-LOGICAL :: LL_LRCH4
 
 !     ------------------------------------------------------------------
 
@@ -133,8 +132,6 @@ IF (LHOOK) CALL DR_HOOK('SUAFN3',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 !*       1. Print out descriptors
 !           ---------------------
-
-LL_LRCH4=YGFL%YLRCH4%LACTIVE
 
 IF (NPRINTLEV >=1) THEN
 
@@ -245,9 +242,7 @@ IF (NPRINTLEV >=1) THEN
       EXIT
     ENDIF
   ENDDO
-  IF(LL_LRCH4) THEN
-    CALL PRINT_TFP('CH4 loss rate....','TFP_LRCH4 ',TFP_LRCH4)
-  ENDIF
+  CALL PRINT_TFP('CH4 loss rate.............','TFP_LRCH4',TFP_LRCH4)
   DO JVAR=1,JPOSCHEM
     WRITE(CLTEXT,FMT='(A18,I2.2,A5)') 'CHEM var nr ',JVAR,'.....'
     WRITE(CLVARN,FMT='(A9,I2.2,A1)') 'TFP_CHEM(',JVAR,')'
@@ -804,7 +799,7 @@ ENDIF
 !           ----------------------------------
 
 IERR=0
-IF (.NOT.LECMWF) THEN
+IF (LARPEGEF) THEN
 ! We should control that all the FA names are differents
   ISIZE=SIZE(TFP_DYNDS)
   DO J=1,ISIZE
@@ -881,7 +876,7 @@ ELSE
     ENDDO
   ENDDO
 ENDIF
-IF (IERR /= 0 .AND. NFPOS /= 0) THEN
+IF (IERR /= 0) THEN
   CALL ABOR1('SUAFN3 : ABOR1 CALLED')
 ENDIF
 
@@ -903,7 +898,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('SUAFN3:PRINT_TFP',0,ZHOOK_HANDLE)
 
-IF (.NOT.LECMWF) THEN
+IF (LARPEGEF) THEN
   IF (PRESENT(CDTEXT).AND.PRESENT(CDNAME).AND.PRESENT(YD)) THEN
     WRITE(NULOUT,FMT='(1X,A25,'' : '',A12,1X,A16,3X,I2,5X,I2,4X,I4,4X,A8,  &
      & L1,4X,I2,2X,F4.1,2X,A10)')                                          &

@@ -1,4 +1,4 @@
-SUBROUTINE FPEZO2H(YDSTA,LDBOYD,LDRAW,CDCONF,PDATA,PDATA_DEP)
+SUBROUTINE FPEZO2H(YDSTA,LDBOYD,CDCONF,PDATA,PDATA_DEP)
 
 !**** *FPEZO2H: Post-processing of extension zone
 
@@ -19,12 +19,6 @@ SUBROUTINE FPEZO2H(YDSTA,LDBOYD,LDRAW,CDCONF,PDATA,PDATA_DEP)
 !     Explicit arguments :
 !     --------------------
 !        LDBOYD : .TRUE. if Boyd biperiodicization algorithm should be used
-!        LDRAW  : .TRUE. if the biperiodicization should be straightforward 
-!              on the input (raw) data ; otherwise the biperiodicization should
-!              be preceeded by a modification of the input fields (possibly with
-!              respect to a reference like climatology), and followed by a correction 
-!              on the biperiodicized fields to recover the original field and
-!              possibly remove non-physical overshoots.
 !        CDCONF - Configuration of work :
 !                 'A' : gp dynamic fields
 !                 'F' : spectrally fitted dynamic fields
@@ -63,6 +57,7 @@ SUBROUTINE FPEZO2H(YDSTA,LDBOYD,LDRAW,CDCONF,PDATA,PDATA_DEP)
 !      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
 !      R. El Khatib 06-Sept-2013 Modularization
 !      R. El Khatib 27-Sep-2013 Flexible location of biperiodicization
+!      R. El Khatib 09-Aug-2016 Cleaning of biperiodicization management
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -81,10 +76,9 @@ IMPLICIT NONE
 
 TYPE(TSTA)        ,INTENT(INOUT) :: YDSTA
 LOGICAL           ,INTENT(IN)    :: LDBOYD
-LOGICAL           ,INTENT(IN)    :: LDRAW
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDATA(:,:,:)
-REAL(KIND=JPRB)   ,OPTIONAL, INTENT(IN) :: PDATA_DEP(:,:,:)
+REAL(KIND=JPRB)   ,OPTIONAL, INTENT(INOUT) :: PDATA_DEP(:,:,:)
 
 !     ------------------------------------------------------------------
 
@@ -96,7 +90,6 @@ INTEGER(KIND=JPIM) :: IFIELDS ! Number of fields in input array
 INTEGER(KIND=JPIM) :: IFPBLOCS ! Number of gridpoint blocks in array
 INTEGER(KIND=JPIM) :: IFPROMA ! maximum size of a gridpoint blocks
 LOGICAL, ALLOCATABLE :: LLBIP(:)              ! .T. if biperiodicisation must be performed
-LOGICAL :: LLDEP2A
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -116,7 +109,7 @@ IFIELDS=SIZE(PDATA,2)
 IF (IFIELDS > 0) THEN
   WRITE(NULOUT,'('' FPEZO2H('',A1,'')'')') CDCONF
   ALLOCATE(LLBIP(IFIELDS))
-  IF (LDRAW) THEN
+  IF (LDBOYD) THEN
     LLBIP(:)=.TRUE. ! a great simplification ; or we should fetch info from fposhor
     IF (PRESENT(PDATA_DEP)) THEN
       IF (SIZE(PDATA_DEP,2) /= IFIELDS) THEN
@@ -124,15 +117,13 @@ IF (IFIELDS > 0) THEN
          & IFIELDS,SIZE(PDATA_DEP,2)
         CALL ABOR1('FPEZO2H : INTERNAL ERROR PDATA/PDATA_DEP')
       ENDIF
-      LLDEP2A=.TRUE.
-      CALL FPEZONE(LLDEP2A,LLBIP,PDATA_DEP,IFIELDS,LDBOYD,PDATA)
+      CALL FPEZONE(LLBIP,PDATA_DEP,IFIELDS,LDBOYD,PDATA)
     ELSE
-      LLDEP2A=.FALSE.
-      CALL FPEZONE(LLDEP2A,LLBIP,PDATA,IFIELDS,LDBOYD,PDATA)
+      CALL ABOR1('FPEZO2H : INTERNAL ERROR PDATA_DEP ABSENT WITH LDBOYD=T')
     ENDIF
   ELSE
     IF (PRESENT(PDATA_DEP)) THEN
-      CALL ABOR1('FPEZO2H : INTERNAL ERROR PDATA_DEP PRESENT WITH LDRAW=F')
+      CALL ABOR1('FPEZO2H : INTERNAL ERROR PDATA_DEP PRESENT WITH LDBOYD=F')
     ENDIF
     SELECT CASE (CDCONF)
     CASE ('F')
@@ -163,8 +154,7 @@ IF (IFIELDS > 0) THEN
         CALL PREFPBIPOS(JBLOC,IST,IEND,IFIELDS,CDCONF,PDATA(:,:,JBLOC),ZBUF(:,:,JBLOC))
       ENDDO
       ALLOCATE(ZBUF2(IFPROMA,IFIELDS,IFPBLOCS))
-      LLDEP2A=.FALSE.
-      CALL FPEZONE(LLDEP2A,LLBIP,ZBUF,IFIELDS,LDBOYD,ZBUF2)
+      CALL FPEZONE(LLBIP,ZBUF,IFIELDS,LDBOYD,ZBUF2)
       DEALLOCATE(ZBUF)
       DO JBLOC=1,IFPBLOCS
         IST=NFPSTART(JBLOC)

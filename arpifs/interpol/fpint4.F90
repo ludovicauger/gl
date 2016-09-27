@@ -85,6 +85,7 @@ SUBROUTINE FPINT4(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDBUF,KDER, &
 !      G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !      P.Marguinaud (Oct 2014): Accept undefined values in fields to be
 !      interpolated, allow a wider halo
+!      R. El Khatib  27-Jul-2016 Cleaning
 !     -----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -121,7 +122,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)  ,OPTIONAL :: PUNDEF
 INTEGER(KIND=JPIM) :: IADD(KFPROMA), INRST(KFPROMA)
 INTEGER(KIND=JPIM) :: IADDFLD, IMAX0(KFPROMA,1)
 
-INTEGER(KIND=JPIM) :: JDER, JF, JI, IPW, IFLDBUF
+INTEGER(KIND=JPIM) :: JDER, JF, JI, IFLDBUF
 LOGICAL :: LLIZNA
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -135,24 +136,13 @@ IF (LHOOK) CALL DR_HOOK('FPINT4',0,ZHOOK_HANDLE)
 
 LLIZNA = PRESENT (PUNDEF)
 
-!*    1. CHECK DIMENSIONS
-!        ----------------
-
-IF (YRFP%NSLWIDE >= 3) THEN
-  IPW=4
-ELSE
-  CALL ABOR1('FPINT4 : ERROR YRFP%NSLWIDE')
-ENDIF
-
-!     -----------------------------------------------------------------------
-
 !*    2. FIND NEAREST POINT AND A LAND-SEA COMPATIBLE POINT TO START
 !        -----------------------------------------------------------
 
 IF (ANY(LDNRST)) THEN
   ! Search the nearest land-sea compatible point
   DO JI=KGPST,KGPEND
-    IMAX0(JI,1:1)=MAXLOC(PWXX(JI,1:IPW))
+    IMAX0(JI,1:1)=MAXLOC(PWXX(JI,1:4))
   ENDDO
   DO JI=KGPST,KGPEND
     SELECT CASE (IMAX0(JI,1))

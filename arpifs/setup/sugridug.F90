@@ -17,6 +17,7 @@ SUBROUTINE SUGRIDUG(YDGEOMETRY,YDGFL,KFILE)
 !               KFILE = 1 the CFNGGG-UA file is read
 !               KFILE = 6 the CFNFGIG-UA file is read
 !               KFILE = 7 the CFNANIG-UA file is read
+!               KFILE = 9 the CFNIUA file is read
 !               KFILE =12 the CFNBGHRGG-UA file is read
 !             else        the CFNIGG-UA  file is read
 
@@ -53,6 +54,7 @@ SUBROUTINE SUGRIDUG(YDGEOMETRY,YDGFL,KFILE)
 !      J. Flemming   11-Nov-2011 Call sucpicgfl to copy initial condition 
 !                                of chemistry gfl fields  
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
+!      R. El Khatib 13-Sep-2016 CFNIUA name of Upper air gp GRIB data for conf 903
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -61,7 +63,7 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT 
 USE YOMCT0   , ONLY : NINTERPINCR
-USE YOMOPH0  , ONLY : CFNANIG, CFNBGHRGG, CFNFGIG, CFNGGG, CFNIGG, CFNPL
+USE YOMOPH0  , ONLY : CFNANIG, CFNBGHRGG, CFNFGIG, CFNGGG, CFNIGG, CFNPL, CFNIUA
 USE YOMVAR   , ONLY : LSPINT
 USE YOM_YGFL , ONLY : YGFL
 USE IOSTREAM_MIX , ONLY : SETUP_IOSTREAM, SETUP_IOREQUEST, IO_GET,&
@@ -136,6 +138,10 @@ IF (ICL>0) THEN
     WRITE(UNIT=NULOUT,FMT='(A)') 'YIPPIE'  
     WRITE(UNIT=NULOUT,FMT='(A,A)')&
      & ' LOW RES GP UA AN TO BE READ FROM FILE ',CLFN  
+  ELSEIF (KFILE == 9) THEN
+    CLFN=CFNIUA
+    WRITE(UNIT=NULOUT,FMT='(A,A)')&
+     & ' READ UPPER AIR GRIDPOINT FIELDS FROM GRIB ',CLFN  
   ELSEIF (KFILE == 12) THEN
     CLFN=CFNBGHRGG(1:13)//'UA'
     WRITE(UNIT=NULOUT,FMT='(A,A)')&
@@ -159,7 +165,7 @@ ENDIF
 !        --------------------
 
 CALL GSTATS(1411,0)
-!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JSTGLO,ICEND,ISTC,JLEV,J,&
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JSTGLO,ICEND,ISTC,JLEV,&
 !$OMP& JGFL,IBL,ICL2)
 DO JSTGLO=1,NGPTOT,NPROMA
   ICEND = MIN(NPROMA,NGPTOT-JSTGLO+1)
@@ -172,9 +178,7 @@ DO JSTGLO=1,NGPTOT,NPROMA
         IF (YCOMP(JGFL)%LGPINGP .AND. .NOT. LLSPINT) THEN
           ICL2 = ICL2+1
           DO JLEV=1,NFLEVG
-            DO J=ISTC,ICEND
-              GFL(J,JLEV,YCOMP(JGFL)%MP,IBL) = ZZGFL(JSTGLO+J-1,JLEV,ICL2,1)
-            ENDDO
+            GFL(ISTC:ICEND,JLEV,YCOMP(JGFL)%MP,IBL) = ZZGFL(JSTGLO+ISTC-1:JSTGLO+ICEND-1,JLEV,ICL2,1)
           ENDDO
         ELSEIF (YCOMP(JGFL)%LTRAJIO .AND. .NOT. LLSPINT) THEN
           GFL(:,:,YCOMP(JGFL)%MP,IBL) = 0.0_JPRB

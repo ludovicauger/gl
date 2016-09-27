@@ -24,7 +24,6 @@ CONTAINS
 ! ------------------------------------------------------------------------------
 
 SUBROUTINE READ_FILE(YDFIELDS,YDMTRAJ,KFILE,CDMEXP)
-USE FIELDS_MOD,   ONLY : FIELDS
 USE MTRAJ_MOD,    ONLY : MTRAJ
 USE PARKIND1,     ONLY : JPIM, JPRB
 USE YOMHOOK,      ONLY : LHOOK, DR_HOOK
@@ -56,7 +55,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suarg.intfb.h"
 #include "sucst.intfb.h"
 #include "surip0.intfb.h"
-#include "suoph.intfb.h"
+
+#include "abor1.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('FIELDS_IO_MOD:READ_FILE',0,ZHOOK_HANDLE)
 
@@ -79,7 +79,10 @@ CALL FIELDS_ZEROS(YDFIELDS)
 
 ! MODIF EA: VALHIO at least is needed in FA reads
 IF (.NOT.ALLOCATED(VALHIO) ) THEN
-  CALL SUOPH(YDFIELDS%GEOM,YDFIELDS%YRSURF)
+  ! REK  CALL SUOPH(YDFIELDS%GEOM)
+  ! REK I thing that call to suoph is now useless : VALHIO must have been allocated before
+  ! REK sorry if I am wrong ...
+  CALL ABOR1('FIELDS_IO_MOD:READ_FILE : VALHIO NOT YET ALLOCATED')
 ENDIF
 
 CALL SUINIF(YDFIELDS%GEOM,YDFIELDS%YRGFL,YDMTRAJ%YRGFL5,YDFIELDS%YRSURF,KFILE,YDFIELDS%YRSPEC)
@@ -111,7 +114,6 @@ END SUBROUTINE READ_FILE
 ! ------------------------------------------------------------------------------
 
 SUBROUTINE WRITE_FILE(YDFIELDS,YDMTRAJ)
-USE FIELDS_MOD,   ONLY : FIELDS
 USE MTRAJ_MOD,    ONLY : MTRAJ
 USE YOMHOOK,      ONLY : LHOOK, DR_HOOK
 USE PARKIND1,     ONLY : JPIM, JPRB

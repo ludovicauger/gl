@@ -108,6 +108,7 @@ SUBROUTINE SUFPDYN(KTFPP,KTFPH,KTFPTH,KTFPPV,KTFPS,KTFPI,KTFPF,K2FPB,&
 !        S.Martinez  : 11-Aug-2010 do not produce anything if block NAMFP* is empty
 !                                  in "select" namelist
 !      R. El Khatib 17-Jul-2013 FABEC post-processing
+!      R. El Khatib 17-Aug-2016 Better interoperability GRIB2 vs FA
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
@@ -122,7 +123,7 @@ USE YOMFPC   , ONLY : CFPDOM   ,CFP2DF   ,C1FP3DF  ,&
  & NFP3DFS  ,NFP3DFP  ,NFP3DFH  ,NFP3DFT  ,NFP3DFV  ,NFP3DFI  ,NFP3DFF  ,&
  & NFP2DF   ,NFP3P    ,NFP3H    ,NFP3TH   ,NFP3PV   ,NFP3F    ,&
  & NFP3S    ,NFP3I
-USE YOMCT0   , ONLY : LECMWF
+USE YOMCT0   , ONLY : LARPEGEF
 
 IMPLICIT NONE
 
@@ -220,12 +221,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('SUFPDYN',0,ZHOOK_HANDLE)
 IXD=JPOSDOM
-
-IF (LECMWF) THEN
-! Prepare internal codes list from grib numbers :
-
-
-ENDIF
 
 !*       1. READ REQUESTS IF CONTROL FILE EXISTS
 !           ------------------------------------
@@ -332,7 +327,7 @@ ENDIF
 !        Post-processing on P levels :
 KTFPP=NFP3DFP
 DO JFLD=1,KTFPP
-  IF (LECMWF) THEN
+  IF (.NOT.LARPEGEF) THEN
     KCPFP(JFLD)=ISRCHEQ(JPOSDYN,TFP_DYNDS%IGRIB,1,MFP3DFP(JFLD))
   ELSE
     DO J=1,JPOSDYN
@@ -363,7 +358,7 @@ ENDDO
 !        Post-processing on H levels :
 KTFPH=NFP3DFH
 DO JFLD=1,KTFPH
-  IF (LECMWF) THEN
+  IF (.NOT.LARPEGEF) THEN
     KCHFP(JFLD)=ISRCHEQ(JPOSDYN,TFP_DYNDS%IGRIB,1,MFP3DFH(JFLD))
   ELSE
     DO J=1,JPOSDYN
@@ -394,7 +389,7 @@ ENDDO
 !        Post-processing on TH levels :
 KTFPTH=NFP3DFT
 DO JFLD=1,KTFPTH
-  IF (LECMWF) THEN
+  IF (.NOT.LARPEGEF) THEN
     KCTFP(JFLD)=ISRCHEQ(JPOSDYN,TFP_DYNDS%IGRIB,1,MFP3DFT(JFLD))
   ELSE
     DO J=1,JPOSDYN
@@ -425,7 +420,7 @@ ENDDO
 !        Post-processing on PV levels :
 KTFPPV=NFP3DFV
 DO JFLD=1,KTFPPV
-  IF (LECMWF) THEN
+  IF (.NOT.LARPEGEF) THEN
     KCVFP(JFLD)=ISRCHEQ(JPOSDYN,TFP_DYNDS%IGRIB,1,MFP3DFV(JFLD))
   ELSE
     DO J=1,JPOSDYN
@@ -456,7 +451,7 @@ ENDDO
 !        Post-processing on eta levels :
 KTFPS=NFP3DFS
 DO JFLD=1,KTFPS
-  IF (LECMWF) THEN
+  IF (.NOT.LARPEGEF) THEN
     KCSFP(JFLD)=ISRCHEQ(JPOSDYN,TFP_DYNDS%IGRIB,1,MFP3DFS(JFLD))
   ELSE
     DO J=1,JPOSDYN
@@ -487,7 +482,7 @@ ENDDO
 !        Post-processing on T levels :
 KTFPI=NFP3DFI
 DO JFLD=1,KTFPI
-  IF (LECMWF) THEN
+  IF (.NOT.LARPEGEF) THEN
     KCIFP(JFLD)=ISRCHEQ(JPOSDYN,TFP_DYNDS%IGRIB,1,MFP3DFI(JFLD))
   ELSE
     DO J=1,JPOSDYN
@@ -518,7 +513,7 @@ ENDDO
 !        Post-processing on Flight levels :
 KTFPF=NFP3DFF
 DO JFLD=1,KTFPF
-  IF (LECMWF) THEN
+  IF (.NOT.LARPEGEF) THEN
     KCFFP(JFLD)=ISRCHEQ(JPOSDYN,TFP_DYNDS%IGRIB,1,MFP3DFF(JFLD))
   ELSE
     DO J=1,JPOSDYN
@@ -550,7 +545,7 @@ ENDDO
 !        Post-processing on 2D fields :
 K2FPB=NFP2DF
 DO JFLD=1,K2FPB
-  IF (LECMWF) THEN
+  IF (.NOT.LARPEGEF) THEN
     DO J=JPOSDYN,1,-1
       IF(TFP_DYNDS(J)%IGRIB == MFP2DF(JFLD)) EXIT
     ENDDO

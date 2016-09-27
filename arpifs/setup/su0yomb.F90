@@ -105,6 +105,7 @@ SUBROUTINE SU0YOMB(YDGEOMETRY,YDVARIABLES,YDFIELDS,YDMTRAJ,YDVARBC)
 !      P. Marguinaud 10-Oct-2014 Add LGRIB_API
 !      R. El Khatib : 03-Dec-2014 skeleton of the configuration 903
 !      A. Geer      27-Jul-2015   VarBC is now an object, for OOPS
+!      R. El Khatib 17-Aug-2016 move suoph up to su0yoma
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -245,7 +246,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sumddh.intfb.h"
 #include "sumoderr.intfb.h"
 #include "sunddh.intfb.h"
-#include "suoph.intfb.h"
 #include "suphy.intfb.h"
 #include "supp.intfb.h"
 #include "suppvi.intfb.h"
@@ -610,10 +610,6 @@ ENDIF
 !*    Initialize GRIB coding parameters
 WRITE(NULOUT,*) '---- Set up files : GRIB parameters -',CLINE
 CALL SUGRIB(YDDIM)
-
-!*    Initialize file handling
-WRITE(NULOUT,*) '---- Set up files handling, FA --',CLINE
-CALL SUOPH(YDGEOMETRY,YDFIELDS%YRSURF)
 
 !*    Full Post-processing (2nd part)
 IF (NFPOS /= 0) THEN

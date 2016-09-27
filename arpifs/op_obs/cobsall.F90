@@ -47,6 +47,7 @@ SUBROUTINE COBSALL(YDGEOMETRY,YDGMV,YDSURF,KDIMGMV,YDGOM,YDECVAR,PGFL,PGMV,PGMVS
 !        G. Mozdzynski (May 2012): further cleaning
 !        A.Geer  Nov-2012: GOM increased privacy (access methods)
 !        T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
+!        R. El Khatib 27-Jul-2016 interface to eslextpol
 !    -------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -183,7 +184,7 @@ IF (LDAFTER_GP_MODEL) THEN
       CALL SLEXTPOL(YDGEOMETRY%YRDIM,YROB,YLPRE%ILEN_STORAGE,IDUMARR,1,&
        & YLPRE%RPAROB1,YLPRE%STORAGE)
     ELSE
-      CALL ESLEXTPOL(YDGEOMETRY%YRDIM,YROB,YLPRE%ILEN_STORAGE,IDUMARR,1,YLPRE%STORAGE)
+      CALL ESLEXTPOL(YDGEOMETRY,YROB,YLPRE%ILEN_STORAGE,IDUMARR,1,YLPRE%STORAGE)
     ENDIF
 
   ! Interpolation by timeslot

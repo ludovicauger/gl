@@ -100,13 +100,13 @@ SUBROUTINE SUAFN2
 !      R. El Khatib 27-Nov-2014 Discriminate PHY/CFU/XFU by start/end index
 !        R. Forbes  10-Jan-2015 Add freezing rain FZRA
 !        S.Remy 28-Jan-2015 Add injection height for bb emissions
+!      R. El Khatib 17-Aug-2016 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE PARFPOS  , ONLY : JPOSSCVA, JPOSVX2, JPOSFSU, JPOSGHG, JPOSAERO, JPOSCHEM, &
  & JPOSTRAC, JPOSERA40, JPOSNOGW, JPOSAEROUT, JPOSUVP
-USE YOM_YGFL , ONLY : YGFL
 USE YOMAFN
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LNHDYN, NFPOS, LECMWF
@@ -121,7 +121,7 @@ INTEGER(KIND=JPIM) :: I, JJ, IMAX
 CHARACTER(LEN=2) :: CLW
 CHARACTER(LEN=5) :: CLWS
 CHARACTER(LEN=3) :: CLFIS
-LOGICAL :: LLSF, LL_LRCH4
+LOGICAL :: LLSF
 REAL(KIND=JPRB) :: Z0
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -132,7 +132,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUAFN2',0,ZHOOK_HANDLE)
-ASSOCIATE(NGHG=>YGFL%NGHG, YLRCH4=>YGFL%YLRCH4)
 !     ------------------------------------------------------------------
 
 !        1. Dynamics :
@@ -180,8 +179,6 @@ ELSE
 ENDIF
 
 LLSF=.TRUE.
-
-LL_LRCH4 = YLRCH4%LACTIVE
 
 IMAX=SIZE(TFP_DYNDS)
 I=0
@@ -261,9 +258,7 @@ ENDDO
 DO JJ=1,JPOSAERO
   CALL CTRL_TFP(TFP_AERO(JJ),I,' ',LLSF,TFP_DYNDS,IMAX)
 ENDDO
-IF(NGHG > 0 .AND. LL_LRCH4) THEN
-  CALL CTRL_TFP(TFP_LRCH4,I,' ',LLSF,TFP_DYNDS,IMAX)
-ENDIF
+CALL CTRL_TFP(TFP_LRCH4,I,' ',LLSF,TFP_DYNDS,IMAX)
 DO JJ=1,JPOSERA40
   CALL CTRL_TFP(TFP_ERA40(JJ),I,' ',LLSF,TFP_DYNDS,IMAX)
 ENDDO
@@ -822,7 +817,6 @@ ELSE
 ENDIF
 
 !     ------------------------------------------------------------------
-END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUAFN2',1,ZHOOK_HANDLE)
 END SUBROUTINE SUAFN2
 

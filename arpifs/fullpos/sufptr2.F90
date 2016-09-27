@@ -62,6 +62,8 @@ SUBROUTINE SUFPTR2
 !      R. El Khatib 07-Apr-2015 Bugfix to allow the computation of CAPE under
 !      certain specific condtions (no climatology, no interpolation).
 !      R. El Khatib 08-Dec-2015 Interoperability GRIB2 vs FA
+!      R. El Khatib 17-Aug-2016 Better interoperability GRIB2 vs FA
+!      R. El Khatib 09-Sep-2016 Allow NFPCLI=2 again for interoperability
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -69,7 +71,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARFPOS  , ONLY : JPOSPHY
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LALLOPR, LECMWF
+USE YOMCT0   , ONLY : LALLOPR, LARPEGEF
 USE YOMAFN   , ONLY : GFP_ACOT ,GFP_DPAT ,GFP_SFIS ,GFP_LSM  ,GFP_SDOG , &
  & GFP_RDST ,GFP_ST   ,GFP_SD   ,GFP_SSW  ,GFP_HV   ,GFP_FSSW , &
  & GFP_PADOU,GFP_PADOV,GFP_X2T  ,GFP_XX2T ,GFP_XN2T ,GFP_PSRHU, &
@@ -316,7 +318,7 @@ IF (LMPHYS.OR.YREPHY%LEPHYS) THEN
 ! Interpolated orography may be needed for surface temperature :
   IF (.NOT.LLDYPP) THEN
     LLORO=.FALSE.
-    IF (LMPHYS .AND. (NFPCLI == 1 .OR. NFPLAKE == -1) .AND. &
+    IF ((LMPHYS.OR.YREPHY%LEPHYS) .AND. (NFPCLI == 1 .OR. NFPCLI == 2 .OR. NFPLAKE == -1) .AND. &
        & (LFPOSHOR.OR.LFPEZO)) THEN  
       DO JFLD=1,NFPPHY
         IF (CFPPHY(JFLD)==GFP_ST%CLNAME) THEN
@@ -470,7 +472,7 @@ IF (LTRACEFP) THEN
   WRITE(UNIT=NULOUT,FMT='('' NFPVT0 = '',I2,'' NFP2SX1 = '',I2)') NFPVT0, &
    & NFP2SX1
   IF (NFPVT0 > 0) THEN
-    IF (.NOT.LECMWF) THEN
+    IF (LARPEGEF) THEN
       WRITE(NULOUT,FMT='(''(MAFPTR GFP_PHYDS%CLNAME)'')')
       WRITE(UNIT=NULOUT,FMT='(6('' ('',I2,1X,A16,'')''))') &
        & (MAFPTR(MFPVT0(JFLD)),GFP_PHYDS(MFPVT0(JFLD))%CLNAME, JFLD=1,NFPVT0)  

@@ -41,13 +41,16 @@ SUBROUTINE SUFPIOS
 !      R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      R. El Khatib : 09-Dec-2015 NFPWRITE
+!      R. El Khatib : 09-Dec-2015 NFPADDING
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMFPIOS , ONLY : NFPXFLD, NFPWRITE
+USE YOMFPC   , ONLY : LWIDER_DOM
+USE YOMFPG   , ONLY : LFPEZO
+USE YOMFPIOS , ONLY : NFPXFLD, NFPWRITE, NFPADDING
 
 IMPLICIT NONE
 
@@ -69,6 +72,12 @@ IF (LHOOK) CALL DR_HOOK('SUFPIOS',0,ZHOOK_HANDLE)
 
 NFPXFLD=-999
 NFPWRITE=1
+IF (LWIDER_DOM.AND..NOT.LFPEZO) THEN
+  ! padding possible (and probably recommended) if no extension zone
+  NFPADDING=1
+ELSE
+  NFPADDING=0
+ENDIF
 
 !*       1.2   READ NAMELIST.
 
@@ -79,7 +88,7 @@ READ(NULNAM,NAMFPIOS)
 
 WRITE(UNIT=NULOUT,FMT='(A)') ' '
 WRITE(NULOUT,'('' SUFPIOS PRINTS OUT'')')
-WRITE(NULOUT,'('' NFPXFLD = '',I6,'' NFPWRITE = '',I2)') NFPXFLD,NFPWRITE
+WRITE(NULOUT,'('' NFPXFLD = '',I6,'' NFPWRITE = '',I2,'' NFPADDING = '',I2)') NFPXFLD,NFPWRITE,NFPADDING
 
 IF (LHOOK) CALL DR_HOOK('SUFPIOS',1,ZHOOK_HANDLE)
 

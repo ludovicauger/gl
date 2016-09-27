@@ -1,4 +1,4 @@
-SUBROUTINE SIGPOST(KTIME,LDECFPOSEVENT,KSTEP)
+SUBROUTINE SIGPOST(KTIME)
 
 !**** *SIGPOST*  - Post events to signal completion of I/Os
 
@@ -13,8 +13,6 @@ SUBROUTINE SIGPOST(KTIME,LDECFPOSEVENT,KSTEP)
 !        Explicit arguments :
 !        --------------------
 !        KTIME : time of the model (in s.)
-!        LDECFPOSEVENT : signal Fullpos event (currently MF style)
-!        KSTEP : time step
 
 !        Implicit arguments :
 !        --------------------
@@ -39,6 +37,7 @@ SUBROUTINE SIGPOST(KTIME,LDECFPOSEVENT,KSTEP)
 ! Modifications
 ! -------------
 !      R. El Khatib 10-Dec-2015 KSTEP in argument (OOPS)
+!      R. El Khatib : 23-Aug-2016 fullpos-arpege stamp file moved away 
 ! End Modifications
 !      ----------------------------------------------------------------
 
@@ -53,8 +52,6 @@ USE YOMMP0   , ONLY : MYPROC
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM), INTENT(IN) :: KTIME
-LOGICAL, INTENT(IN) :: LDECFPOSEVENT
-INTEGER(KIND=JPIM), INTENT(IN), OPTIONAL :: KSTEP
 
 CHARACTER (LEN = 40) ::  CLSETEV
 CHARACTER (LEN = 256) ::  CLSMSNAME,CLECFNAME
@@ -65,10 +62,6 @@ CHARACTER (LEN = 8), PARAMETER :: CL_CPENV_ECF='ECF_NAME'
 INTEGER(KIND=JPIM) :: ICPLEN,ICPLEN_ECF, IPPTR, ISTAT
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-!      ----------------------------------------------------------------
-
-#include "fpwrncf.intfb.h"
 
 !      ----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SIGPOST',0,ZHOOK_HANDLE)
@@ -105,14 +98,6 @@ IF(LSMSSIG) THEN
     ENDIF
   ENDIF
   CALL GSTATS(1940,1)
-ENDIF
-
-IF (.NOT.LDECFPOSEVENT) THEN
-  IF (PRESENT(KSTEP)) THEN
-    CALL FPWRNCF(KSTEP)
-  ELSE
-    CALL FPWRNCF
-  ENDIF
 ENDIF
 
 !      ----------------------------------------------------------------

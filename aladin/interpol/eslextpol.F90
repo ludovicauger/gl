@@ -1,7 +1,7 @@
 #ifdef RS6K
 @PROCESS STRICT
 #endif
-SUBROUTINE ESLEXTPOL(YDDIM,YDSL,KFLDSLB,KFIXFLD,KTYP,PB1A,KMASK2)
+SUBROUTINE ESLEXTPOL(YDGEOMETRY,YDSL,KFLDSLB,KFIXFLD,KTYP,PB1A,KMASK2)
 
 !****-------------------------------------------------------------------
 !**** *ESLEXTPOL* - Communication for horizontal interpolations: 
@@ -34,7 +34,6 @@ SUBROUTINE ESLEXTPOL(YDDIM,YDSL,KFLDSLB,KFIXFLD,KTYP,PB1A,KMASK2)
 
 !        OPTIONAL OUTPUT:
 !        - KMASK2     : Mask2 for on demand-comms (should be present if KTYP=3).
-
 !        Implicit arguments :
 !        --------------------
 
@@ -72,33 +71,39 @@ SUBROUTINE ESLEXTPOL(YDDIM,YDSL,KFLDSLB,KFIXFLD,KTYP,PB1A,KMASK2)
 !                      extra SL-row on the left side starts at 0, not 1.
 !        A. Bogatchev 15-04-2013 LSLDEBUG => YOMMP0
 !        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+!        R. El Khatib 27-Jul-2016 periodic extension along Y in the case of Fullpos
 !     ------------------------------------------------------------------
 
-USE YOMDIM   , ONLY : TDIM
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 !! arp/ifs dependencies to be solved later (a copy of NSTENCILWIDE and LSLDEBUG could go in structure SL_STRUCT)
-USE YOMMP0   , ONLY : LSLDEBUG
+USE YOMMP0   , ONLY : LSLDEBUG, N_REGIONS_NS, NPRCIDS, NGPSET2PE, MY_REGION_EW
 
 USE EINT_MOD , ONLY : SL_STRUCT
+USE MPL_MODULE, ONLY : MPL_RECV, MPL_SEND, MPL_WAIT, JP_NON_BLOCKING_STANDARD
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(TDIM) , INTENT(INOUT) :: YDDIM
+TYPE(GEOMETRY) ,   INTENT(IN)   :: YDGEOMETRY
 TYPE(SL_STRUCT),   INTENT(INOUT) :: YDSL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDSLB 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFIXFLD(2) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTYP
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1A(YDSL%NASLB1,KFLDSLB,1) 
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(OUT)   :: KMASK2(YDSL%NASLB1+YDDIM%NSTENCILWIDE*2) 
+INTEGER(KIND=JPIM),OPTIONAL,INTENT(OUT)   :: KMASK2(YDSL%NASLB1+YDGEOMETRY%YRDIM%NSTENCILWIDE*2) 
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: IEND, ILFB, ILSB, IST, JFLD, JGLLOC, IENDE, JEXT
-
+INTEGER(KIND=JPIM) :: IEND, ILFB, ILSB, IST, JFLD, JGLLOC, IENDE, JEXT, IRCV, ISND
+INTEGER(KIND=JPIM) :: IREQRCV((YDSL%NSLWIDES+YDSL%NSLWIDEN)*KFLDSLB)
+INTEGER(KIND=JPIM) :: IREQSND((YDSL%NSLWIDES+YDSL%NSLWIDEN)*KFLDSLB)
+INTEGER(KIND=JPIM) :: IGLGLO, IGLSGLO, IGLSLOC, ICOUNT, JA, JGLCOMM, JGLSEND, IPE
+LOGICAL :: LL_NEEDS_NORTH, LL_NEEDS_SOUTH, LL_HAS_NORTH, LL_HAS_SOUTH
+REAL(KIND=JPRB) :: ZDUM(2)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -110,7 +115,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('ESLEXTPOL',0,ZHOOK_HANDLE)
 
-ASSOCIATE(NSTENCILWIDE=>YDDIM%NSTENCILWIDE )
+ASSOCIATE(NSTENCILWIDE=>YDGEOMETRY%YRDIM%NSTENCILWIDE )
 !     ------------------------------------------------------------------
 
 IF (NSTENCILWIDE==3) THEN
@@ -121,7 +126,149 @@ IF (LSLDEBUG) THEN
   CALL ABOR1(' ESLEXTPOL: call to CHECK_SL_STRUCT not ready for plane geometry')
 ENDIF
 
-IF (KTYP == 1) THEN
+IF (YDSL%CVER=='FP') THEN
+
+  CALL GSTATS(1133,0)
+
+  !     ** Search through all latitudes within halo region.
+
+  ILSB=YDSL%MYFRSTACTLAT-YDSL%NSLWIDEN-YDSL%NFRSTLOFF
+  ILFB=YDSL%MYLSTACTLAT +YDSL%NSLWIDES-YDSL%NFRSTLOFF
+
+  IRCV=0
+  ISND=0
+  DO JGLLOC=ILSB,ILFB
+
+    IGLGLO=JGLLOC+YDSL%NFRSTLOFF
+    LL_NEEDS_NORTH=(IGLGLO <= 0)
+    LL_NEEDS_SOUTH=(IGLGLO >= YDSL%NDGLG+1)
+
+    LL_HAS_NORTH=(IGLGLO >= YDSL%NDGLG-YDSL%NSLWIDES)
+    LL_HAS_SOUTH=(IGLGLO <= YDSL%NSLWIDEN)
+
+    IF (LL_NEEDS_NORTH.OR.LL_NEEDS_SOUTH) THEN
+
+      ! Cyclic
+      IF (LL_NEEDS_NORTH) IGLSGLO=IGLGLO+YDSL%NDGLG
+      IF (LL_NEEDS_SOUTH) IGLSGLO=IGLGLO-YDSL%NDGLG
+
+      ! * Local view also required.
+
+      IGLSLOC=IGLSGLO-YDSL%NFRSTLOFF
+
+    !     ** If complete longitude present we correct for additional points
+    !        required at start/finish for interpolation star.
+
+      IF (YDSL%MYLSTACTLAT-YDSL%MYFRSTACTLAT+1 == YDSL%NDGLG) THEN
+        IF (YDSL%NSLONL(JGLLOC) /= YDSL%NSLONL(IGLSLOC)) THEN
+          CALL ABOR1('ESLEXTPOL : ERROR, GRID IS EXPECTED TO BE SYMMETRIC AT THIS POINT')
+        ENDIF
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JFLD)
+        DO JFLD=1,KFLDSLB
+          PB1A(YDSL%NSLOFF(JGLLOC)+1:YDSL%NSLOFF(JGLLOC)+YDSL%NSLONL(JGLLOC),JFLD,1)= &
+           & PB1A(YDSL%NSLOFF(IGLSLOC)+1:YDSL%NSLOFF(IGLSLOC)+YDSL%NSLONL(IGLSLOC),JFLD,1)
+        ENDDO
+!$OMP END PARALLEL DO
+      ELSE
+        ! Communicate cyclic latitude rows along each B-set 
+        ! determine which NS-task belongs each extra latitude row
+        DO JA = 1, N_REGIONS_NS
+          IF (YDGEOMETRY%YRMP%NFRSTLAT(JA) <= IGLSGLO .AND. IGLSGLO <= YDGEOMETRY%YRMP%NLSTLAT(JA)) THEN
+            IPE=NGPSET2PE(JA,MY_REGION_EW)
+            ! receive each extra longitude
+            !write(0,*) 'eslextpol ', MYPROC, ' needs lat ',IGLSGLO, ' from ',IPE
+            DO JFLD=1,KFLDSLB
+              IRCV=IRCV+1
+              CALL MPL_RECV(PB1A(YDSL%NSLOFF(JGLLOC)+1:YDSL%NSLOFF(JGLLOC)+YDSL%NSLONL(JGLLOC),JFLD,1), &
+               & KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=IREQRCV(IRCV), &
+               & KOUNT=ICOUNT,KSOURCE=NPRCIDS(IPE),KTAG=JFLD,CDSTRING='ESLEXTPOL')
+            ENDDO
+          ENDIF
+        ENDDO
+      ENDIF
+
+    ELSEIF (LL_HAS_NORTH.OR.LL_HAS_SOUTH) THEN
+
+      IF (YDSL%MYLSTACTLAT-YDSL%MYFRSTACTLAT+1 /= YDSL%NDGLG) THEN
+        ! Communicate cyclic latitude rows along each B-set 
+        IF (LL_HAS_NORTH) THEN
+          DO JGLCOMM=0,-YDSL%NSLWIDEN+1,-1
+            IF (IGLGLO == JGLCOMM+YDSL%NDGLG) THEN
+              JGLSEND=IGLGLO-YDSL%NFRSTLOFF
+              ! determine which NS-task needs that each extra latitude row
+              DO JA = 1, N_REGIONS_NS
+                ! There can't be less that 1 latitude row per task in this distribution.
+                IF (YDGEOMETRY%YRMP%NFRSTLAT(JA) == 1) THEN
+                  IPE=NGPSET2PE(JA,MY_REGION_EW)
+                  ! send each extra latitude
+                  !write(0,*) 'eslextpol: ', MYPROC, ' provides north lat ',IGLGLO, ' to ',IPE, 'dbg ',JGLCOMM,JGLSEND
+                  DO JFLD=1,KFLDSLB
+                    ISND=ISND+1
+                    CALL MPL_SEND(PB1A(YDSL%NSLOFF(JGLSEND)+1:YDSL%NSLOFF(JGLSEND)+YDSL%NSLONL(JGLSEND),JFLD,1), &
+                     & KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=IREQSND(ISND), &
+                     & KDEST=NPRCIDS(IPE),KTAG=JFLD,CDSTRING='ESLEXTPOL')
+                  ENDDO
+                  EXIT
+                ENDIF
+              ENDDO
+            ENDIF
+          ENDDO
+        ENDIF
+        IF (LL_HAS_SOUTH) THEN
+          DO JGLCOMM=YDSL%NDGLG+1,YDSL%NDGLG+YDSL%NSLWIDES
+            IF (IGLGLO == JGLCOMM-YDSL%NDGLG) THEN
+              JGLSEND=IGLGLO-YDSL%NFRSTLOFF
+              ! determine which NS-task needs that each extra latitude row
+              DO JA = 1, N_REGIONS_NS
+                ! There can't be less that 1 latitude row per task in this distribution.
+                IF (YDGEOMETRY%YRMP%NLSTLAT(JA) == YDSL%NDGLG) THEN
+                  IPE=NGPSET2PE(JA,MY_REGION_EW)
+                  ! send each extra latitude
+                  !write(0,*) 'eslextpol: ', MYPROC, ' provides south lat ',IGLGLO, ' to ',IPE, 'dbg ',JGLCOMM,JGLSEND
+                  DO JFLD=1,KFLDSLB
+                    ISND=ISND+1
+                    CALL MPL_SEND(PB1A(YDSL%NSLOFF(JGLSEND)+1:YDSL%NSLOFF(JGLSEND)+YDSL%NSLONL(JGLSEND),JFLD,1), &
+                     & KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=IREQSND(ISND), &
+                     & KDEST=NPRCIDS(IPE),KTAG=JFLD,CDSTRING='ESLEXTPOL')
+                  ENDDO
+                  EXIT
+                ENDIF
+              ENDDO
+            ENDIF
+          ENDDO
+        ENDIF
+      ENDIF
+
+    ENDIF
+
+  ENDDO
+
+  IF (IRCV > 0) CALL MPL_WAIT(ZDUM,KREQUEST=IREQRCV(1:IRCV),CDSTRING='ESLEXTPOL: WAIT FOR RECVS')
+
+  !     ** If complete latitude present we correct for additional points
+  !        required at start/finish for interpolation star.
+
+!$OMP PARALLEL PRIVATE(JGLLOC,JFLD,IST,IEND)
+!$OMP DO SCHEDULE(STATIC)
+  DO JGLLOC=ILSB,ILFB
+    IF (YDSL%NDLON == YDSL%NSLONL(JGLLOC)) THEN
+      IST =YDSL%NSLOFF(JGLLOC)-(NSTENCILWIDE-1)
+      IEND=YDSL%NSLOFF(JGLLOC)+YDSL%NDLON
+      DO JFLD=1,KFLDSLB
+        PB1A(IST +1,JFLD,1)=PB1A(IEND ,JFLD,1)
+        PB1A(IEND+1,JFLD,1)=PB1A(IST+2,JFLD,1)
+        PB1A(IEND+2,JFLD,1)=PB1A(IST+3,JFLD,1)
+      ENDDO
+    ENDIF
+  ENDDO
+!$OMP END DO
+!$OMP END PARALLEL
+
+IF (ISND > 0) CALL MPL_WAIT(ZDUM,KREQUEST=IREQSND(1:ISND),CDSTRING='ESLEXTPOL: WAIT FOR SENDS')
+
+  CALL GSTATS(1133,1)
+
+ELSEIF (KTYP == 1) THEN
 
   ! KTYP=1: equivalent of the old ESLEXTPOL (no mask required).
 

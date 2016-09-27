@@ -88,6 +88,7 @@ SUBROUTINE FPINT12(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDBUF,KDER, &
 !     P.Marguinaud (Oct 2014): Accept undefined values in fields to be
 !     interpolated, allow a wider halo
 !      R. El Khatib : 18-Mar-2016 Vectorize again
+!      R. El Khatib 27-Jul-2016 Cleaning
 !     -----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -125,7 +126,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)  ,OPTIONAL :: PUNDEF
 INTEGER(KIND=JPIM) :: IADD(KFPROMA), INRST(KFPROMA,2)
 INTEGER(KIND=JPIM) :: IADDFLD, IMAX0(KFPROMA,2)
 
-INTEGER(KIND=JPIM) :: JDER, JF, JI, JW, IPW, IFLDBUF
+INTEGER(KIND=JPIM) :: JDER, JF, JI, JW, IFLDBUF
 
 REAL(KIND=JPRB) :: ZE, ZMX(KFPROMA), ZMN(KFPROMA)
 LOGICAL :: LLIZNA
@@ -141,17 +142,6 @@ IF (LHOOK) CALL DR_HOOK('FPINT12',0,ZHOOK_HANDLE)
 
 LLIZNA = PRESENT (PUNDEF)
 
-!*    1. CHECK DIMENSIONS
-!        ----------------
-
-IF (YRFP%NSLWIDE >= 3) THEN
-  IPW=12
-ELSE
-  CALL ABOR1('FPINT12 : ERROR YRFP%NSLWIDE')
-ENDIF
-
-!     -----------------------------------------------------------------------
-
 !*    2. FIND NEAREST POINT AND A LAND-SEA COMPATIBLE POINT TO START
 !        -----------------------------------------------------------
 
@@ -160,12 +150,12 @@ ZE=EPSILON(1.0_JPRB)*10._JPRB
 IF (ANY(LDNRST).OR.ANY(LDMONO)) THEN
   ! Search the nearest land-sea compatible point
   DO JI=KGPST,KGPEND
-    IMAX0(JI,1:1)=MAXLOC(PWXX(JI,1:IPW))
+    IMAX0(JI,1:1)=MAXLOC(PWXX(JI,1:12))
   ENDDO
   ! Search a land-sea compatible point among the 4 nearest ones first,
   ! then among all
   IMAX0(:,2)=0
-  DO JW=1,IPW
+  DO JW=1,12
     DO JI=KGPST,KGPEND
       IF (PWXX(JI,JW) >= ZE .AND. IMAX0(JI,2) == 0) IMAX0(JI,2)=JW
     ENDDO

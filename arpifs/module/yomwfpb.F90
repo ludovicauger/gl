@@ -22,7 +22,6 @@ MODULE YOMWFPB
 
 !                     15      11      12
 
-! MWIC_DEP : indicator for isolated lake or island created
 !         =0 : at least ine surrounding point of the same nature
 !         =1 : isolated lake point
 !         =2 : isolated island point
@@ -72,8 +71,7 @@ END TYPE TMWFPB
  
 TYPE(TMWFPB) :: YRMWFPB
 
-INTEGER(KIND=JPIM), ALLOCATABLE :: MWIC_DEP(:)
-INTEGER(KIND=JPIM), ALLOCATABLE :: MWIC(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: MWIC(:,:)
 
 REAL(KIND=JPRB), ALLOCATABLE :: WSTD04(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: WSTD12(:,:)

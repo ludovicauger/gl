@@ -32,6 +32,7 @@ MODULE SATS_MIX
 !  K. Yessad (July 2014): Move some variables.
 !  19-Nove-2014  C. Lupu        Updates to sensors and platform lists from rttov_consts
 !  M.Hamrud (Feb 2015) : LRTCALC_HRETR to true for MWHS (need Jacobian peak calc.)
+!  R. El Khatib 12-Aug-2016 NJPPF in namelist
 !-----------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -39,6 +40,7 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT, NULNAM
 USE YOMMP0   , ONLY : NPRINTLEV
 USE RTTOV_CONST  , ONLY : NINST
+USE YOMSATS  , ONLY : NJPPF
 
 IMPLICIT NONE
 SAVE
@@ -186,6 +188,15 @@ YLSUBT_TABLE(:)%IRTSERIES  = IMISS
 YLSUBT_TABLE(:)%ICODETYPE  = IMISS
 YLSUBT_TABLE(:)%IRTSUBTYPE = IMISS
 
+#ifdef NECSX
+  NJPPF = 256
+#elif _CRAYFTN
+! (potential) benefit from tcmalloc
+  NJPPF = 8
+#else
+! Limit allocation/deallocation cycles
+  NJPPF = 50
+#endif
 CALL POSNAM(NULNAM,'NAMSATS')
 READ(NULNAM,NAMSATS)
 
@@ -212,6 +223,7 @@ ENDIF
 WRITE(NULOUT, '('' CTOP_SFC_OFFSET [hPa] = '',F7.2)') CTOP_SFC_OFFSET
 WRITE(NULOUT, '('' LCLDSTR_SIMPLE = '',L2)') LCLDSTR_SIMPLE
 WRITE(NULOUT, '('' LPARTIAL_COEF_FILES = '',L2)') LPARTIAL_COEF_FILES
+WRITE(NULOUT, '('' NJPPF = '',I4)') NJPPF
 
 IF (LHOOK) CALL DR_HOOK('SATS_MIX:SUSATS',1,ZHOOK_HANDLE)
 

@@ -22,6 +22,7 @@ SUBROUTINE PHRTSETUP(KULOUT)
 !     N Bormann   20/07/2011    Update IFS/RTTOV interface 
 !     P Marguinaud10/10/2013    Fix model top
 !     V Guidard   12-Sep-2014   Modify rtid for GOES and MTSAT
+!     R. El Khatib 12-Aug-2016 cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -35,7 +36,7 @@ USE YOMVERT  , ONLY : YRVAB
 USE YOMLUN   , ONLY : NULERR, NULOUT, NULNAM
 USE YOMCST   , ONLY : RMO3, RMD
 USE YOMSATS  , ONLY : NVALCHAN, RADPRE, NVALCHAN_MTS, SATGRP_TABLE
-USE CPARAM   , ONLY : JPPF, JPCH, JPCHUS, JPCHPF, JPNSAT, JPCH, JPCHUS,JPNAV, &
+USE CPARAM   , ONLY : JPCH, JPCHUS, JPNSAT, JPCH, JPCHUS,JPNAV, &
  & NJPCH, NJPCHUS
 USE YOMMP0   , ONLY : MYPROC, NPROC, NPRINTLEV
 USE YOMFPC   , ONLY : CFP2DF, NFP2DF

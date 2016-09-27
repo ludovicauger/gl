@@ -50,9 +50,12 @@ SAVE
 !             : = 2 : advanced transposition for compatibility with spectral transforms
 ! NFPTRANS    : Number of spectral transforms in output resolutions
 ! NFPGRID     : Number of grids without spectral transforms in output resolutions
-! RFPMASK     : Mask for output domain (DM-ARR)
+! LFPMASKG    : Mask for output domain (global)
+! LFPMASKL    : Mask for output domain (DM-ARR)
 ! NUMPROCFP    : gives process which is responsible for horizontal interpolation point. (DM-ARR).
 ! NUMPROCFP_DEP: gives process which is responsible for horizontal interpolation point. (DM-DEP)
+! NFPFFTW     : = 0 if FFT992 should be used for the corresponding subdomain
+!               = 1 if FFTW   should be used for the corresponding subdomain
 
 !========== FOR GAUSSIAN GRID AS OUTPUT ONLY =============
 
@@ -81,6 +84,7 @@ SAVE
 ! FPRPK  : K projection parameter and definition
 
 INTEGER(KIND=JPIM) :: NFPMAX(JPOSDOM)
+INTEGER(KIND=JPIM) :: NFPFFTW(JPOSDOM)
 INTEGER(KIND=JPIM) :: NFPRGRI(JPOSGL)
 REAL(KIND=JPRB) :: FPVALH(0:JPOSLE)
 REAL(KIND=JPRB) :: FPVBH(0:JPOSLE)
@@ -93,7 +97,8 @@ REAL(KIND=JPRB),ALLOCATABLE:: RFPGMS_DEP(:)
 REAL(KIND=JPRB),ALLOCATABLE:: RFPGM(:)
 REAL(KIND=JPRB),ALLOCATABLE:: RFPNORX(:)
 REAL(KIND=JPRB),ALLOCATABLE:: RFPNORY(:)
-REAL(KIND=JPRB),ALLOCATABLE:: RFPMASK(:)
+LOGICAL, ALLOCATABLE:: LFPMASKL(:)
+LOGICAL, ALLOCATABLE:: LFPMASKG(:)
 INTEGER(KIND=JPIM) :: NFPLEV
 INTEGER(KIND=JPIM), TARGET :: NFPRGPG
 INTEGER(KIND=JPIM), TARGET :: NFPRGPG_DEP

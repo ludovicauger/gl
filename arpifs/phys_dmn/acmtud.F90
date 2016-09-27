@@ -17,6 +17,7 @@ SUBROUTINE ACMTUD (YDDIM,YDEGEO, KIDIA,KFDIA,KLON,KTDIA,KLEV,KTRA,&
 & KNND,PCAPE,PALF,PALF_CAPE,PALF_CVGQ,&
 ! - INPUT/OUTPUT 2D .
 & PUDAL,PUDOM,PDDAL,PDDOM,YDDDH)
+!DEC$ OPTIMIZE:3
 
 !**** *ACMTUD * - MASS FLUX PROGNOSTIC UPDRAFT OF THE PCMT CONVECTION SCHEME.
 
@@ -168,7 +169,7 @@ SUBROUTINE ACMTUD (YDDIM,YDEGEO, KIDIA,KFDIA,KLON,KTDIA,KLEV,KTRA,&
 ! 2015-12 - J.M. Piriou: GCVUV factor for momentum transport.
 ! 2016-06 - J.F. Gueremy et J.M. Piriou: debug sign when using ZFORD for ZAUX.
 ! 2016-06 - J.M. Piriou: reintroduce Ryad El Khatib optimizing computations.
-
+! R. El Khatib 12-Aug-2016 optimization by directive
 !-----------------------------------------------------------------------
 
 

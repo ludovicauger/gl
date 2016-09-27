@@ -40,12 +40,14 @@ SUBROUTINE SUAFN(YDDIMV)
 !     --------------
 !      R. El Khatib : 03-04-17 Fullpos improvemnts
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      R. El Khatib 17-Aug-2016 No printouts if no Fullpos
 !     ------------------------------------------------------------------
 
 USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+USE YOMCT0   , ONLY : NFPOS
 USE YOMLUN   , ONLY : NULNAM
 USE YOMAFN
 
@@ -82,7 +84,7 @@ CALL SUAFN2
 !*       4. PRINT OUT FINAL VALUES
 !           ----------------------
 
-CALL SUAFN3
+IF (NFPOS /= 0) CALL SUAFN3
 
 IF (LHOOK) CALL DR_HOOK('SUAFN',1,ZHOOK_HANDLE)
 END SUBROUTINE SUAFN

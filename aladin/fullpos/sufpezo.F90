@@ -156,7 +156,7 @@ IF (IGP /= SIZE(PGNORY,1)) CALL ABOR1('SUFPEZO : INTERNAL ERROR IGP/SIZE(PGNORY)
 IF (IGP /= SIZE(PGELAM,1)) CALL ABOR1('SUFPEZO : INTERNAL ERROR IGP/SIZE(PGELAM)')
 IF (IGP /= SIZE(PGELAT,1)) CALL ABOR1('SUFPEZO : INTERNAL ERROR IGP/SIZE(PGELAT)')
 
-IF (NFPBOYD /= 1) THEN
+IF (NFPBOYD == 0) THEN
 ! Fill the extension zone with appropriate values
 ! if the "Boyd window" is empty (<= ifp == nfprgpg)
 ! Set the coordinates to be as far as possible from the target C+I domain

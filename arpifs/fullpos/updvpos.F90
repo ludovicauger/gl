@@ -114,7 +114,7 @@ USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
-USE YOMCT0   , ONLY : LECMWF   ,NFPOS
+USE YOMCT0   , ONLY : LARPEGEF   ,NFPOS
 USE YOMFPC   , ONLY : NFPXLEV  ,RFP3P    ,RFP3H    ,RFP3TH   ,&
  & RFP3PV   ,NRFP3S   ,NFPDOM   ,NFP2DF   ,RFP3F   ,&
  & NFP3DFS  ,NFP3DFP  ,NFP3DFT  ,NFP3DFH  ,NFP3DFV  ,NFP3DFF ,&
@@ -309,11 +309,11 @@ ELSE
 ENDIF
 
 LLSURF = (CDCONF == CL2VH .OR. CDCONF == CL2CP)
+
 ! The following statements are there because of obscure historical reasons
 ! At ECMWF we can't store spectral fields as level type surface so some
 ! spectral fields (151 and 152) are arbitrarely stored at pressure level 1000mb
-
-IF(LECMWF) THEN
+IF (.NOT.LARPEGEF) THEN
   IF (CFPFMT == 'MODEL' .AND. CDCONF == 'B') LLSURF=.TRUE.
 ENDIF
 

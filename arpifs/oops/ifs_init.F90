@@ -38,7 +38,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sucst_ifsaux.h"
 #include "sujfh.intfb.h"
 #include "sudyna.intfb.h"
-#include "sufa.intfb.h"
 #include "sulun.intfb.h"
 #include "sump0.intfb.h"
 #include "sumpini.intfb.h"
@@ -105,10 +104,6 @@ CALL SUMP0(NULOUT,NULNAM)
 !*    Initialize control of variational assimilation
 WRITE(NULOUT,*) '---- Set up variational assimilation ',CLINE
 CALL SUVAR(NULOUT)
-
-!*    Initialize GRIB packing options
-WRITE(NULOUT,*) '--- Set up GRIB packing options ---',CLINE
-CALL SUFA
 
 !*    Initialize rwrk path names
 WRITE(NULOUT,*) '------ Set up rwrk path names -------',CLINE

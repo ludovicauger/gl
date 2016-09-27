@@ -35,6 +35,7 @@ SUBROUTINE SUPPVI
 !     MODIFICATIONS.
 !     --------------
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
+!      R. El Khatib 13-Sep-2016 Interoperability EC GRIB2 vs FA
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -43,7 +44,7 @@ USE YOMLUN   , ONLY : NULOUT,NULNAM
 USE YOMPPVI  , ONLY : LESCALE  ,LESCALE_T, LESCALE_Q, LESCALE_U, LESCALE_PD, &
   & LESCALE_GFL, LRPPUV_CSTEXT, LRPPUV_CALLITPQ, LPPVIVX, RPPVIVX, RPPVIVP,  &
   & LNOTS_T
-USE YOMCT0   , ONLY : LOLDPP, LECMWF
+USE YOMCT0   , ONLY : LOLDPP, LECMWF, LARPEGEF
 
 !     ------------------------------------------------------------------
 
@@ -62,7 +63,7 @@ IF (LHOOK) CALL DR_HOOK('SUPPVI',0,ZHOOK_HANDLE)
 !*       1. SET DEFAULT VALUES
 !           ------------------
 
-LESCALE=.NOT.LECMWF
+LESCALE=.NOT.LECMWF.OR.LARPEGEF
 LESCALE_T=LESCALE
 LESCALE_Q=LESCALE
 LESCALE_U=LESCALE
