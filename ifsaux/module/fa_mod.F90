@@ -233,7 +233,7 @@ TYPE FAFICH
   INTEGER (KIND=JPLIKB)          :: IOPTGRSX2O   = NUNDEF
   INTEGER (KIND=JPLIKB)          :: IOPTGRSN2O   = NUNDEF
   CHARACTER (LEN=64)             :: CMODEL       = ''
-  INTEGER (KIND=JPLIKB)          :: NIDCEN       = NUNDEF
+  INTEGER (KIND=JPLIKB)          :: NIDCEN       = 85_JPLIKB
 END TYPE FAFICH
 
 TYPE FAGR1TAB
@@ -422,7 +422,7 @@ TYPE FA_COM
                                           & NUNDEF, NUNDEF, NUNDEF, NUNDEF, NUNDEF, NUNDEF /)
   INTEGER (KIND=JPLIKB) JPXPAR
   INTEGER (KIND=JPLIKB) NBPARC
-  INTEGER (KIND=JPLIKB) :: NIDCEN = NUNDEF
+  INTEGER (KIND=JPLIKB) :: NIDCEN = 85_JPLIKB
   
   
   TYPE (FAGR1TAB), POINTER :: YGR1TAB (:) => NULL ()
@@ -744,7 +744,7 @@ FA%XLAP2DA => NULL ()
 ALLOCATE (                                                       &
 & FA%CTNPRF (FA%JPTNIV),        FA%NIVDSC (0:4,0:FA%JPTNIV),     &
 & FA%CADRE  (FA%JPNXCA),        FA%FICHIER (0:FA%JPNXFA),        &
-& FA%NULIND (FA%JPNXFA),        FA%NCAIND (FA%JPNXFA),           &
+& FA%NULIND (FA%JPNXFA),        FA%NCAIND (FA%JPNXCA),           &
 & STAT = KERR )
 IF (KERR /= 0) GOTO 999
 

@@ -485,7 +485,7 @@ CONTAINS
     ALLOCATE (YLFA)
     ALLOCATE (YLFA%LFI)
     CALL NEW_LFI (YLFA%LFI, IERR)
-    CALL NEW_FA (YLFA, IERR, KPNXFA=1, KPNXCA=1)
+    CALL NEW_FA (YLFA, IERR, KPNXFA=1, KPNXCA=2)
     YLFA%LOPENMP = .FALSE.
     !
     ! ----- Set the "vector" logical units and file names and open them
