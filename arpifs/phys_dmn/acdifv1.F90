@@ -239,7 +239,7 @@ IF (LHOOK) CALL DR_HOOK('ACDIFV1',0,ZHOOK_HANDLE)
 ASSOCIATE(TSPHY=>YRPHY2%TSPHY, LMULAF=>YRPHY2%LMULAF, &
  & LMDUST=>YRARPHY%LMDUST, &
  & NGFL_EXT=>YGFL%NGFL_EXT, &
- & LEDKFI=>YRPHY%LEDKFI, LDIFCONS=>YRPHY%LDIFCONS, GCVIMPT=>YRPHY0%GCVIMPT)
+ & LEDMFI=>YRPHY%LEDMFI, LDIFCONS=>YRPHY%LDIFCONS, GCVIMPT=>YRPHY0%GCVIMPT)
 !-----------------------------------------------------------------------
 
 !  Some initialisation
@@ -357,7 +357,7 @@ ENDDO
 !  Construction of the triband matrix  (1) Mass Flux part
 
 
-IF (LEDKFI) THEN
+IF (LEDMFI) THEN
   DO JLON=KIDIA,KFDIA
     ZAE(JLON,KTDIA) =  0._JPRB
     ZBE(JLON,KTDIA) =  - PMF_UP(JLON,KTDIA) * 0.5_JPRB*GCVIMPT*ZIPOI(JLON,KTDIA)
@@ -418,8 +418,8 @@ ZCU(:,:) = 0._JPRB
 
 DO JLON=KIDIA,KFDIA
     ZAU(JLON,KTDIA)           = -PXURO(JLON,KTDIA)*ZIPOI(JLON,KTDIA)                    ! useless but this initialyse the arrey !
-    ZBU(JLON,KTDIA)           = 1._JPRB + ZBE(JLON,KTDIA) + PXURO(JLON,KTDIA)*ZIPOI(JLON,KTDIA)           ! Diagonal (ligne 1)
-    ZCU(JLON,KTDIA)           = ZCE(JLON,KTDIA) - PXURO(JLON,KTDIA)*ZIPOI(JLON,KTDIA)                    ! Subdiagonal right  (ligne 1)
+    ZBU(JLON,KTDIA)           = 1._JPRB + ZBE(JLON,KTDIA) + PXURO(JLON,KTDIA)*ZIPOI(JLON,KTDIA)    ! Diagonal (ligne 1)
+    ZCU(JLON,KTDIA)           = ZCE(JLON,KTDIA) - PXURO(JLON,KTDIA)*ZIPOI(JLON,KTDIA)              ! Subdiagonal right  (ligne 1)
 ENDDO    
 
 DO JLEV=KTDIA+1,KLEV-1

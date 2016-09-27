@@ -107,13 +107,13 @@ INTEGER(KIND=JPIM) :: JLEV, JLON
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('TRIDIFV1',0,ZHOOK_HANDLE)
-ASSOCIATE(LEDKFI=>YRPHY%LEDKFI, GCVIMPT=>YRPHY0%GCVIMPT)
+ASSOCIATE(LEDMFI=>YRPHY%LEDMFI, GCVIMPT=>YRPHY0%GCVIMPT)
 !-----------------------------------------------------------------------
 
 ! Construction of the right member of the linear system
 
 
-IF (LEDKFI) THEN   ! <== Mass flux AND Eddy difusivity
+IF (LEDMFI) THEN   ! <== Mass flux AND Eddy difusivity
    DO JLON=KIDIA,KFDIA
       ZY(JLON,KTDIA) =  PY(JLON,KTDIA)          &
           &                           + PF(JLON,KTDIA-1)*PIPOI(JLON,KTDIA)                         &
