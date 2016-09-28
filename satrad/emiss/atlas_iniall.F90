@@ -36,7 +36,7 @@ SUBROUTINE ATLAS_INIALL()
 !   25-Mar-2012 LF Meunier: Add SEVIRI Atlas
 !   21-Nov-2013 LF Meunier, P Chambon:  Add SAPHIR
 !   19-Nov-2014 C.Lupu Updates to sensors and platform lists from rttov_consts
-!   17-Sep-2015 P Chambon: Add GMI
+!   17-Sep-2015 P Chambon: Add GMI / MWHS2
 
 ! End Modifications
 ! ----------------------------------------------------------------------------
@@ -97,11 +97,13 @@ LLNEEDED_AMSU = LATLAS_EMIS(INST_ID_AMSUA)  .OR. LDYN_TSKIN(INST_ID_AMSUA)  &
          & .OR. LATLAS_EMIS(INST_ID_MHS)    .OR. LDYN_TSKIN(INST_ID_MHS)    &
          & .OR. LATLAS_EMIS(INST_ID_ATMS)   .OR. LDYN_TSKIN(INST_ID_ATMS)   &
          & .OR. LATLAS_EMIS(INST_ID_SAPHIR) .OR. LDYN_TSKIN(INST_ID_SAPHIR) &
+         & .OR. LATLAS_EMIS(INST_ID_GMI)    .OR. LDYN_TSKIN(INST_ID_GMI)    &     
          & .OR. LATLAS_EMIS(INST_ID_MWHS2)  .OR. LDYN_TSKIN(INST_ID_MWHS2)         
 
 LLOPT_AMSU    = LDYN_EMIS(INST_ID_AMSUA)   .OR. LDYN_EMIS(INST_ID_AMSUB)   &
          & .OR. LDYN_EMIS(INST_ID_MHS)     .OR. LDYN_EMIS(INST_ID_ATMS)   &
-         & .OR. LDYN_EMIS(INST_ID_SAPHIR)  .OR. LDYN_EMIS(INST_ID_MWHS2)
+         & .OR. LDYN_EMIS(INST_ID_SAPHIR)  .OR. LDYN_EMIS(INST_ID_GMI)    &
+         & .OR. LDYN_EMIS(INST_ID_MWHS2)
 
 LLNEEDED_SSMI = LATLAS_EMIS(INST_ID_SSMI)  .OR. LDYN_TSKIN(INST_ID_SSMI)
 LLOPT_SSMI    = LDYN_EMIS(INST_ID_SSMI)
@@ -216,3 +218,5 @@ ENDIF
 IF (LHOOK) CALL DR_HOOK('ATLAS_INIALL',1,ZHOOK_HANDLE)
 
 END SUBROUTINE ATLAS_INIALL
+
+

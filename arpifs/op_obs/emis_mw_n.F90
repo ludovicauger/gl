@@ -47,6 +47,7 @@ SUBROUTINE EMIS_MW_N(K_ISENSOR,PANGL,PLS,PTS,PSN,PWS,PIC, &
 !        LF Meunier, P Chambon    21 Nov 2013 :  Add SAPHIR
 !        C. Lupu       19 Nov 2014 Updates to sensors and platform lists from rttov_consts
 !        P. Chambon    17 Sept 2015 Add GMI
+!        F. Suzat      26 Sept 2016 Add MWHS2
 !-----------------------------------------------------------------------------
 
 USE PARKIND1  , ONLY : JPIM, JPRB
