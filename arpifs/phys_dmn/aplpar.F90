@@ -1520,7 +1520,7 @@ INTEGER(KIND=JPIM) :: IJN, IMODE, IMLTYPE,&
 INTEGER(KIND=JPIM) :: ILONMNH, IKRR, ISPLITR ! useful size of klon arrays for mesonh physics
 LOGICAL :: LLCLS, LLHMT, LLZERO, LLMAF, LLREDPR
 
-REAL(KIND=JPRB) :: ZAEN, ZAEO, ZALBV, ZCARDI, ZEPS, ZEPS0, ZEPSO3
+REAL(KIND=JPRB) :: ZAEN, ZAEO, ZALBV, ZCARDI, ZEPS, ZEPS0, ZEPSNEB, ZEPSO3
 REAL(KIND=JPRB) :: ZVNEIJ, ZCOEF, ZCFN, ZCK, ZEPSA
 REAL(KIND=JPRB) :: ZALBPMER
 
@@ -2176,6 +2176,7 @@ ENDIF  !LMPHYS
 !     2.- MISES A ZERO DE SECURITE EN CAS DE NON-APPEL DES PARAMETRIS.
 !     ------------------------------------------------------------------
 ZEPS0=1.E-12_JPRB
+ZEPSNEB=1.E-10_JPRB
 
 ! To profitize from the vectorization collapsing the (:,:) form is preferable.
 ! (Even better would be to completely avoid any useless initialization.)
@@ -5163,4 +5164,6 @@ END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('APLPAR',1,ZHOOK_HANDLE)
 END SUBROUTINE APLPAR
+
+
 
