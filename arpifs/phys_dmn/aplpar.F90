@@ -819,6 +819,7 @@ SUBROUTINE APLPAR(YDGEOMETRY,YDSURF, KIDIA , KFDIA  , KLON      ,&
 !     2016-03, L. Gerard: LNSDO AND LCVCSD
 !     2016-04, J. Masek: Exponential-random cloud overlap with variable
 !                        decorrelation depth.
+!     2016-09, J. Masek: Proper diagnostics of sunshine duration in ACRANEB2.
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -1650,12 +1651,12 @@ CHARACTER (LEN = 20) , POINTER ::   CGMIXLEN
 
 ! ACRANEB/ACRANEB2 local variables
 ! --------------------------------
-REAL(KIND=JPRB) :: ZLAMB              ! proportion of Lambertian scattering
-REAL(KIND=JPRB) :: ZALBDIR     (KLON) ! direct (parallel) surface albedo
-REAL(KIND=JPRB) :: ZFRSOPS_TRUE(KLON) ! delta-unscaled direct solar flux
-REAL(KIND=JPRB) :: ZDECRD      (KLON) ! decorrelation depth for cloud overlaps
-REAL(KIND=JPRB) :: ZDECRD_MF   (KLON) ! decorrelation depth for cloud overlaps
-                                      ! in microphysics
+REAL(KIND=JPRB) :: ZLAMB           ! proportion of Lambertian scattering
+REAL(KIND=JPRB) :: ZALBDIR  (KLON) ! direct (parallel) surface albedo
+REAL(KIND=JPRB) :: ZCLCT_RAD(KLON) ! total cloud cover for radiation
+REAL(KIND=JPRB) :: ZDECRD   (KLON) ! decorrelation depth for cloud overlaps
+REAL(KIND=JPRB) :: ZDECRD_MF(KLON) ! decorrelation depth for cloud overlaps
+                                   ! in microphysics
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -3351,15 +3352,17 @@ IF(LMPHYS) THEN
            & ZFRSODS,PFRSOPS,PFRSOLU,PFRTHDS,ZAER,&
            & ZMAK,ZMAN)
         CASE(2)
+          ZCLCT_RAD(:)=ZEPS0
+          ZSDUR    (:)=0._JPRB
           CALL ACRANEB2(KIDIA,KFDIA,KLON,NTRADI,KLEV,IJN,KSTEP,&
            & PAPRS,PAPRSF,PCP,PR,PDELP,PNEB,&
            & ZQV,ZQCO2,PQICE,PQLI,ZQO3,PT,&
-           & PALB,ZALBDIR,PEMIS,PGELAM,PGEMU,PMU0,PMU0LU,PTS,ZDECRD,&
+           & PALB,ZALBDIR,PEMIS,PGELAM,PGEMU,PMU0,PMU0LU,PTS,ZDECRD,ZCLCT_RAD,&
            & PGDEOSI,PGUEOSI,PGMU0,PGMU0_MIN,PGMU0_MAX,&
            & PGDEOTI,PGDEOTI2,PGUEOTI,PGUEOTI2,PGEOLT,PGEOXT,&
-           & PGRPROX,PGMIXP,PGFLUXC,PGRSURF,&
+           & PGRPROX,PGMIXP,PGFLUXC,PGRSURF,ZSDUR,&
            & PFRSO,PFRTH,&
-           & ZFRSODS,PFRSOPS,ZFRSOPS_TRUE,PFRSOLU,PFRTHDS,ZAER)
+           & ZFRSODS,PFRSOPS,PFRSOLU,PFRTHDS,ZAER)
       ENDSELECT
       DO JLON=KIDIA, KFDIA
         PFRSOC(JLON,0)=PFRSO(JLON,NTRADI-1,1)
@@ -3513,7 +3516,7 @@ IF(LMPHYS) THEN
 !         Diagnostique de nebulosite partielle.
   CALL ACNPART(KIDIA,KFDIA,KLON,NTNEBU,KLEV,&
    & PAPHI,PAPRSF,ZDECRD,PNEB,&
-   & PCLCH,PCLCM,PCLCL,PCLCT,&
+   & PCLCH,PCLCM,PCLCL,PCLCT,ZCLCT_RAD,&
    ! optional arguments (convective cloud cover)
    & PCLCC,ZNEBC0)
 
@@ -3563,19 +3566,12 @@ IF(LMPHYS) THEN
         CALL ACRANEB2(KIDIA,KFDIA,KLON,NTRADI,KLEV,IJN,KSTEP,&
          & PAPRS,PAPRSF,PCP,PR,PDELP,PNEB,&
          & ZQV,ZQCO2,PQICE,PQLI,ZQO3,PT,&
-         & PALB,ZALBDIR,PEMIS,PGELAM,PGEMU,PMU0,PMU0LU,PTS,ZDECRD,&
+         & PALB,ZALBDIR,PEMIS,PGELAM,PGEMU,PMU0,PMU0LU,PTS,ZDECRD,ZCLCT_RAD,&
          & PGDEOSI,PGUEOSI,PGMU0,PGMU0_MIN,PGMU0_MAX,&
          & PGDEOTI,PGDEOTI2,PGUEOTI,PGUEOTI2,PGEOLT,PGEOXT,&
-         & PGRPROX,PGMIXP,PGFLUXC,PGRSURF,&
+         & PGRPROX,PGMIXP,PGFLUXC,PGRSURF,PSDUR,&
          & PFRSO,PFRTH,&
-         & ZFRSODS,PFRSOPS,ZFRSOPS_TRUE,PFRSOLU,PFRTHDS,ZAER)
-
-        ! update sunshine duration [s]
-        DO JLON=KIDIA,KFDIA
-          IF ( ZFRSOPS_TRUE(JLON) > RSUNDUR*PMU0(JLON) ) THEN
-            PSDUR(JLON)=PSDUR(JLON)+TSTEP
-          ENDIF
-        ENDDO
+         & ZFRSODS,PFRSOPS,PFRSOLU,PFRTHDS,ZAER)
     ENDSELECT
 
     ! sum downward diffuse and direct solar radiation at surface
@@ -3725,11 +3721,11 @@ IF(LMPHYS) THEN
 
     ! Direct normal irradiance with securities
     DO JLON = KIDIA, KFDIA
-       PFRSDNI(JLON)=PFRSOPS(JLON)
-       IF (PMU0(JLON).GT.3.0E-02_JPRB) THEN
-          PFRSDNI(JLON)=PFRSOPS(JLON)/PMU0(JLON)
-       ENDIF
-       PFRSDNI(JLON)=MAX(0.0_JPRB,PFRSDNI(JLON))
+      PFRSDNI(JLON)=PFRSOPS(JLON)
+      IF (PMU0(JLON) > 3.0E-02_JPRB) THEN
+        PFRSDNI(JLON)=PFRSOPS(JLON)/PMU0(JLON)
+      ENDIF
+      PFRSDNI(JLON)=MAX(0.0_JPRB,PFRSDNI(JLON))
     ENDDO
 
   ENDIF

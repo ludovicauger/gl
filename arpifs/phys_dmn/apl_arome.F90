@@ -314,6 +314,7 @@ SUBROUTINE APL_AROME(YDGEOMETRY,YDSURF, KBL, KGPCOMP, KIDIA , KFDIA , KLON ,&
 !     2016-04, J. Masek: LRNUEXP cloud overlap option (COMPUTE_NEB replaced
 !                        by ACNPART), passing of sushine duration, fix of
 !                        E. Gleeson for ACRANEB2 with SURFEX.
+!     2016-09, J. Masek: Proper calculation of sunshine duration in ACRANEB2.
 ! End modifications
 !-------------------------------------------------------------------------------
 
@@ -329,7 +330,7 @@ USE YOMARPHY  ,ONLY : YRARPHY
 USE YOMMSE    ,ONLY : YRMSE
 
 ! OTHERS
-USE YOESW, ONLY : RSUN     ,RSUN2
+USE YOESW, ONLY : RSUN2
 USE YOMCST   , ONLY : RG       ,RCPD     ,RD       ,RATM     ,RTT      ,&
           & RCW      ,RCPV     ,RLVTT    ,RCS      ,RLSTT    ,RGAMW    ,&
           & RBETW    ,RALPW    ,RGAMS    ,RBETS    ,RALPS    ,RGAMD    ,&
@@ -535,7 +536,7 @@ INTEGER(KIND=JPIM) :: IMODE,JCHA,&
  & JSG, JAE ,JK, JR, JSW
 INTEGER(KIND=JPIM) :: ILONMNH   ! useful size of klon arrays for mesonh physics
 ! Check TKE for LHARATU similar to CBR but in apl_arome
-LOGICAL,DIMENSION(SIZE(PTKEM,1),SIZE(PTKEM,2)) :: GTKENEG
+LOGICAL,DIMENSION(SIZE(PTKEM,1),SIZE(PTKEM,2)) :: LLTKENEG
                    ! 3D mask .T. if TKE < ZTKEMIN
 
 !       Real
@@ -552,7 +553,7 @@ REAL(KIND=JPRB) :: ZVETAH(0:KLEV)
 REAL(KIND=JPRB) :: ZLH(KLON,KLEV), ZLSCPE(KLON,KLEV)
 REAL(KIND=JPRB) :: ZQW(KLON,KLEV), ZTW(KLON,KLEV)
 REAL(KIND=JPRB) :: ZFRSOLU(KLON)
-REAL(KIND=JPRB) :: ZFRSODS(KLON), ZFRSOPS(KLON), ZFRSOPS_TRUE(KLON)
+REAL(KIND=JPRB) :: ZFRSODS(KLON), ZFRSOPS(KLON)
 REAL(KIND=JPRB) :: ZFRSOFS(KLON)
 REAL(KIND=JPRB) :: ZFSDNN(KLON), ZFSDNV(KLON)
 REAL(KIND=JPRB) :: ZQICE(KLON,KLEV), ZQLIQ(KLON,KLEV)
@@ -677,8 +678,9 @@ LOGICAL         :: LLAROME
 
 ! ACRANEB2 local variables
 REAL(KIND=JPRB) :: ZEPSNEB
-REAL(KIND=JPRB) :: ZNEB0 (KLON,KLEV)  ! protected cloud fractions
-REAL(KIND=JPRB) :: ZDECRD(KLON)       ! decorrelation depth
+REAL(KIND=JPRB) :: ZNEB0    (KLON,KLEV)  ! protected cloud fractions
+REAL(KIND=JPRB) :: ZCLCT_RAD(KLON)       ! total cloud cover for radiation
+REAL(KIND=JPRB) :: ZDECRD   (KLON)       ! decorrelation depth
 
 ! daand: radflex
 REAL(KIND=JPRB), POINTER :: ZFRSO(:,:), ZFRTH(:,:)
@@ -793,7 +795,6 @@ ASSOCIATE(MINPRR=>YRPARAR%MINPRR, MINPRS=>YRPARAR%MINPRS, MVQS=>YRPARAR%MVQS, &
  & NRADFR=>YRERAD%NRADFR, &
  & NSW=>YRERAD%NSW, &
  & RCARDI=>YRERDI%RCARDI, &
- & RSUNDUR=>YRERDI%RSUNDUR, &
  & LFLEXDIA=>YRLDDH%LFLEXDIA, LDDH_OMP=>YRLDDH%LDDH_OMP, &
  & RDECLI=>YRRIP%RDECLI, &
  & RCODEC=>YRRIP%RCODEC, &
@@ -1006,7 +1007,7 @@ IF (LHARATU) THEN
  DO JLON = KIDIA, KFDIA
   do jlev=1, klev
    PTKEEDMF(JLON,JLEV)=PTKEM(JLON,JLEV)
-   if (PTKEM(JLON,JLEV) .gt. 3300._JPRB) then
+   if (PTKEM(JLON,JLEV) > 3300._JPRB) then
      WRITE (NULOUT,*) 'TKE > 3300 ! '
    endif
   enddo
@@ -1747,7 +1748,7 @@ ENDIF
           ZEMIS(JLON)=1.0_JPRB
           ZTSURF(JLON)=288.0_JPRB
         ENDIF
-     ENDDO	
+     ENDDO
   ELSEIF (LSFORCS) THEN
      DO JLON=KIDIA,KFDIA
         ZEMIS(JLON)=REMIS_FORC
@@ -1907,7 +1908,7 @@ ENDIF
             PGPAR(JLON,MSWDIF+JSW-1)=ZTRSODIF(JLON,JSW)
           ENDDO
         ENDDO
-      ELSE IF (NSW==1) THEN
+      ELSEIF (NSW==1) THEN
         DO JLON=KIDIA,KFDIA
           PGPAR(JLON,MSWDIR)=ZFSDNN(JLON)+ZFSDNV(JLON)
           PGPAR(JLON,MSWDIF)=0.0_JPRB
@@ -1969,7 +1970,7 @@ ENDIF
   ! Estimate of the direct normal irradiance, with securities
   DO JLON = KIDIA, KFDIA
      PFRSDNI(JLON)=PFRSOPS(JLON)
-     IF (PMU0(JLON).GT.3.0E-02_JPRB) THEN
+     IF (PMU0(JLON) > 3.0E-02_JPRB) THEN
         PFRSDNI(JLON)=PFRSOPS(JLON)/PMU0(JLON)
      ENDIF
      PFRSDNI(JLON)=MAX(0.0_JPRB,PFRSDNI(JLON)) 
@@ -2001,12 +2002,21 @@ ENDIF
 
 ENDIF  ! LRAYFM
 
+!     ------------------------------------------------------------------
+!     NEBULOSITE (CONVECTIVE+STRATIFORME) A TROIS NIVEAUX.
+!     DIAGNOSTIC OF THREE LEVELS (CONVECTIVE+STRATIFORM) CLOUDINESS.
+
 ! protect cloudiness from being 0 or 1 (needed for ACRANEB2 and ACNPART)
 DO JLEV=KTDIA,KLEV
   DO JLON=KIDIA,KFDIA
     ZNEB0(JLON,JLEV)=MAX(ZEPSNEB,MIN(1._JPRB-ZEPSNEB,PCLFS(JLON,JLEV)))
   ENDDO
 ENDDO
+
+! calculate high, medium, low and total cloud cover
+CALL ACNPART(KIDIA,KFDIA,KLON,NTNEBU,KLEV,&
+ & PAPHIM,PAPRSFM,ZDECRD,ZNEB0,&
+ & PCLCH,PCLCM,PCLCL,PCLCT,ZCLCT_RAD)
 
 IF (LRAY.AND.NRAY == 2.AND.LRADFLEX) THEN
 
@@ -2176,20 +2186,13 @@ IF (LRAY.AND.NRAY == 2.AND.LRADFLEX) THEN
   IJN=KLON
   CALL ACRANEB2(KIDIA,KFDIA,KLON,NTRADI,KLEV,IJN,KSTEP,&
    & PAPRSM,PAPRSFM,PCPM,PRM,PDELPM,ZNEB0,&
-   & ZQV,ZQCO2,ZQICE,ZQLIQ,ZQO3,PTM,ZDECRD,&
+   & ZQV,ZQCO2,ZQICE,ZQLIQ,ZQO3,PTM,ZDECRD,ZCLCT_RAD,&
    & ZALBD1,ZALBP1,ZEMIS,PGELAM,PGEMU,PMU0,PMU0LU,ZTSURF,&
    & PGDEOSI,PGUEOSI,PGMU0,PGMU0_MIN,PGMU0_MAX,&
    & PGDEOTI,PGDEOTI2,PGUEOTI,PGUEOTI2,PGEOLT,PGEOXT,&
-   & PGRPROX,PGMIXP,PGFLUXC,PGRSURF,&
+   & PGRPROX,PGMIXP,PGFLUXC,PGRSURF,PSDUR,&
    & ZFRSO,ZFRTH,&
-   & ZFRSODS,ZFRSOPS,ZFRSOPS_TRUE,ZFRSOLU,PFRTHDS,ZAER)
-
-  ! update sunshine duration [s]
-  DO JLON=KIDIA,KFDIA
-    IF ( ZFRSOPS_TRUE(JLON) > RSUNDUR*PMU0(JLON) ) THEN
-      PSDUR(JLON)=PSDUR(JLON)+TSTEP
-    ENDIF
-  ENDDO
+   & ZFRSODS,ZFRSOPS,ZFRSOLU,PFRTHDS,ZAER)
 
   ! daand: radflex
   ! store for further calculations and diagnostics
@@ -2222,7 +2225,7 @@ IF (LRAY.AND.NRAY == 2.AND.LRADFLEX) THEN
   ! Estimate of the direct normal irradiance, with securities
   DO JLON = KIDIA, KFDIA
      PFRSDNI(JLON)=PFRSOPS(JLON)
-     IF (PMU0(JLON).GT.3.0E-02_JPRB) THEN
+     IF (PMU0(JLON) > 3.0E-02_JPRB) THEN
         PFRSDNI(JLON)=PFRSOPS(JLON)/PMU0(JLON)
      ENDIF
      PFRSDNI(JLON)=MAX(0.0_JPRB,PFRSDNI(JLON))
@@ -2542,10 +2545,10 @@ IF (LMFSHAL) THEN
 
 ! TKE must be greater than its minimum value
 !
-GTKENEG =  PTKEEDMF <= ZTKEMIN 
-WHERE ( GTKENEG ) 
+LLTKENEG =  PTKEEDMF <= ZTKEMIN 
+WHERE ( LLTKENEG ) 
   PTKEEDMF = ZTKEMIN
-END WHERE
+ENDWHERE
 
     !  tendtup, tendqvup  tendencies for non-conserved AROME
     !  variables due to updraft precipitation/snow (and its evaporation)
@@ -3190,14 +3193,6 @@ IF(LLMSE.OR.LSFORCS) THEN
     ENDDO
   ENDDO
 ENDIF
-
-!     ------------------------------------------------------------------
-!     NEBULOSITE (CONVECTIVE+STRATIFORME) A TROIS NIVEAUX.
-!     DIAGNOSTIC OF THREE LEVELS (CONVECTIVE+STRATIFORM) CLOUDINESS.
-
-CALL ACNPART(KIDIA,KFDIA,KLON,NTNEBU,KLEV,&
- & PAPHIM,PAPRSFM,ZDECRD,ZNEB0,&
- & PCLCH,PCLCM,PCLCL,PCLCT)
 
 IF (LMUSCLFA) CALL ECR1D(NMUSCLFA,'PCLCT_apl',PCLCT,1,KLON)
 ! initialisations for CFU for Rainfalls

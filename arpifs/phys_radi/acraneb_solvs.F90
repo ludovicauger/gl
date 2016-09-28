@@ -1,12 +1,12 @@
 !OPTIONS XOPT(NOEVAL)
 SUBROUTINE ACRANEB_SOLVS(KLON,KTDIA,KLEV,KJN,KIIDIA,KIFDIA,KAUCR,&
 ! - INPUT 1D
- & PALB,PALBDIR,&
+ & PALB,PALBDIR,PCLCT,PFRSOPS_C,PFRSOPS_CUN,&
 ! - INPUT 2D
  & PNEB,PB1,PB2,PB3,PB4,&
 ! - INPUT/OUTPUT 2D
- & PA1C,PA1CDIR,PA2C,PA3C,PA4C,PA5C,PA1N,PA1NDIR,PA2N,PA3N,PA4N,PA5N,&
- & PFDC,PFMC,PFPC,PFPCDIR,PFDN,PFMN,PFPN,PFPNDIR)
+ & PA1C,PA1CUN,PA2C,PA3C,PA4C,PA5C,PA1N,PA1NUN,PA2N,PA3N,PA4N,PA5N,&
+ & PFDC,PFMC,PFPC,PFPCUN,PFDN,PFMN,PFPN,PFPNUN)
 
 ! Purpose:
 ! --------
@@ -15,41 +15,44 @@ SUBROUTINE ACRANEB_SOLVS(KLON,KTDIA,KLEV,KJN,KIIDIA,KIFDIA,KAUCR,&
 ! Interface:
 ! ----------
 ! INPUT:
-!   KLON    - horizontal dimension of arrays
-!   KTDIA   - initial index for vertical loops (usually 1)
-!   KLEV    - vertical dimension of full level arrays
-!   KJN     - dimension of arrays containing "daylight" intervals
-!   KIIDIA  - array of indices marking start of "daylight" intervals
-!   KIFDIA  - array of indices marking end of "daylight" intervals
-!   KAUCR   - number of "daylight" intervals
-!   PALB    - diffuse surface albedo
-!   PALBDIR - direct (parallel) surface albedo
-!   PNEB    - cloud fraction
-!   PB1     - 1st intermediate storage for cloud geometry
-!   PB2     - 2nd intermediate storage for cloud geometry
-!   PB3     - 3rd intermediate storage for cloud geometry
-!   PB4     - 4th intermediate storage for cloud geometry
+!   KLON        - horizontal dimension of arrays
+!   KTDIA       - initial index for vertical loops (usually 1)
+!   KLEV        - vertical dimension of full level arrays
+!   KJN         - dimension of arrays containing "daylight" intervals
+!   KIIDIA      - array of indices marking start of "daylight" intervals
+!   KIFDIA      - array of indices marking end of "daylight" intervals
+!   KAUCR       - number of "daylight" intervals
+!   PALB        - diffuse surface albedo
+!   PALBDIR     - direct (parallel) surface albedo
+!   PCLCT       - total cloud cover
+!   PFRSOPS_C   - direct solar flux at surface, delta-scaled
+!   PFRSOPS_CUN - direct solar flux at surface, delta-unscaled
+!   PNEB        - cloud fraction
+!   PB1         - 1st intermediate storage for cloud geometry
+!   PB2         - 2nd intermediate storage for cloud geometry
+!   PB3         - 3rd intermediate storage for cloud geometry
+!   PB4         - 4th intermediate storage for cloud geometry
 ! INPUT/OUTPUT:
-!   PA1C    - clearsky parallel transmissivity
-!   PA1CDIR - clearsky parallel transmissivity, not delta-scaled
-!   PA2C    - clearsky parallel/diffuse transmissivity
-!   PA3C    - clearsky parallel/diffuse reflectivity
-!   PA4C    - clearsky diffuse transmissivity
-!   PA5C    - clearsky diffuse reflectivity
-!   PA1N    - cloudy parallel transmissivity
-!   PA1NDIR - cloudy parallel transmissivity, not delta-scaled
-!   PA2N    - cloudy parallel/diffuse transmissivity
-!   PA3N    - cloudy parallel/diffuse reflectivity
-!   PA4N    - cloudy diffuse transmissivity
-!   PA5N    - cloudy diffuse reflectivity
-!   PFPC    - right hand side term for delta-scaled clearsky parallel flux
-!   PFPCDIR - right hand side term for true clearsky parallel flux
-!   PFPN    - right hand side term for delta-scaled cloudy parallel flux
-!   PFPNDIR - right hand side term for true cloudy parallel flux
-!   PFDC    - right hand side term for clearsky downwards diffusive flux
-!   PFDN    - right hand side term for cloudy downwards difffusive flux
-!   PFMC    - right hand side term for clearsky upwards difffusive flux
-!   PFMN    - right hand side term for cloudy upwards difffusive flux
+!   PA1C        - clearsky parallel transmissivity
+!   PA1CUN      - clearsky parallel transmissivity, not delta-scaled
+!   PA2C        - clearsky parallel/diffuse transmissivity
+!   PA3C        - clearsky parallel/diffuse reflectivity
+!   PA4C        - clearsky diffuse transmissivity
+!   PA5C        - clearsky diffuse reflectivity
+!   PA1N        - cloudy parallel transmissivity
+!   PA1NUN      - cloudy parallel transmissivity, not delta-scaled
+!   PA2N        - cloudy parallel/diffuse transmissivity
+!   PA3N        - cloudy parallel/diffuse reflectivity
+!   PA4N        - cloudy diffuse transmissivity
+!   PA5N        - cloudy diffuse reflectivity
+!   PFPC        - right hand side term for delta-scaled clearsky parallel flux
+!   PFPCUN      - right hand side term for true clearsky parallel flux
+!   PFPN        - right hand side term for delta-scaled cloudy parallel flux
+!   PFPNUN      - right hand side term for true cloudy parallel flux
+!   PFDC        - right hand side term for clearsky downwards diffusive flux
+!   PFDN        - right hand side term for cloudy downwards difffusive flux
+!   PFMC        - right hand side term for clearsky upwards difffusive flux
+!   PFMN        - right hand side term for cloudy upwards difffusive flux
 
 ! Externals:
 ! ----------
@@ -74,6 +77,10 @@ SUBROUTINE ACRANEB_SOLVS(KLON,KTDIA,KLEV,KJN,KIIDIA,KIFDIA,KAUCR,&
 
 !   2016-04, J. Masek
 !   Computation of true direct solar flux.
+
+!   2016-09, J. Masek
+!   Proper naming of variables containing delta-unscaled values,
+!   changes needed for sunshine duration.
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -93,19 +100,22 @@ INTEGER(KIND=JPIM),INTENT(IN)  :: KAUCR
 
 REAL(KIND=JPRB),INTENT(IN)     :: PALB(KLON)
 REAL(KIND=JPRB),INTENT(IN)     :: PALBDIR(KLON)
+REAL(KIND=JPRB),INTENT(IN)     :: PCLCT(KLON)
+REAL(KIND=JPRB),INTENT(IN)     :: PFRSOPS_C(KLON)
+REAL(KIND=JPRB),INTENT(IN)     :: PFRSOPS_CUN(KLON)
 REAL(KIND=JPRB),INTENT(IN)     :: PNEB(KLON,KLEV)
 REAL(KIND=JPRB),INTENT(IN)     :: PB1(KLON,KLEV)
 REAL(KIND=JPRB),INTENT(IN)     :: PB2(KLON,KLEV)
 REAL(KIND=JPRB),INTENT(IN)     :: PB3(KLON,KLEV)
 REAL(KIND=JPRB),INTENT(IN)     :: PB4(KLON,KLEV)
 REAL(KIND=JPRB),INTENT(INOUT)  :: PA1C(KLON,KLEV)
-REAL(KIND=JPRB),INTENT(INOUT)  :: PA1CDIR(KLON,KLEV)
+REAL(KIND=JPRB),INTENT(INOUT)  :: PA1CUN(KLON,KLEV)
 REAL(KIND=JPRB),INTENT(INOUT)  :: PA2C(KLON,KLEV)
 REAL(KIND=JPRB),INTENT(INOUT)  :: PA3C(KLON,KLEV)
 REAL(KIND=JPRB),INTENT(INOUT)  :: PA4C(KLON,KLEV)
 REAL(KIND=JPRB),INTENT(INOUT)  :: PA5C(KLON,KLEV)
 REAL(KIND=JPRB),INTENT(INOUT)  :: PA1N(KLON,KLEV)
-REAL(KIND=JPRB),INTENT(INOUT)  :: PA1NDIR(KLON,KLEV)
+REAL(KIND=JPRB),INTENT(INOUT)  :: PA1NUN(KLON,KLEV)
 REAL(KIND=JPRB),INTENT(INOUT)  :: PA2N(KLON,KLEV)
 REAL(KIND=JPRB),INTENT(INOUT)  :: PA3N(KLON,KLEV)
 REAL(KIND=JPRB),INTENT(INOUT)  :: PA4N(KLON,KLEV)
@@ -113,15 +123,15 @@ REAL(KIND=JPRB),INTENT(INOUT)  :: PA5N(KLON,KLEV)
 REAL(KIND=JPRB),INTENT(INOUT)  :: PFDC(KLON,0:KLEV)
 REAL(KIND=JPRB),INTENT(INOUT)  :: PFMC(KLON,0:KLEV)
 REAL(KIND=JPRB),INTENT(INOUT)  :: PFPC(KLON,0:KLEV)
-REAL(KIND=JPRB),INTENT(INOUT)  :: PFPCDIR(KLON,0:KLEV)
+REAL(KIND=JPRB),INTENT(INOUT)  :: PFPCUN(KLON,0:KLEV)
 REAL(KIND=JPRB),INTENT(INOUT)  :: PFDN(KLON,0:KLEV)
 REAL(KIND=JPRB),INTENT(INOUT)  :: PFMN(KLON,0:KLEV)
 REAL(KIND=JPRB),INTENT(INOUT)  :: PFPN(KLON,0:KLEV)
-REAL(KIND=JPRB),INTENT(INOUT)  :: PFPNDIR(KLON,0:KLEV)
+REAL(KIND=JPRB),INTENT(INOUT)  :: PFPNUN(KLON,0:KLEV)
 
 !     LOCAL REAL SCALARS
 REAL(KIND=JPRB) :: ZAL,ZALP,ZTD1,ZTD2,ZTD3,ZTD4,ZTD5,ZTD6,ZTD7,&
-                 & ZTDS1,ZTDS2,ZTDS3,ZTUS1,ZHOOK_HANDLE
+                 & ZTDS1,ZTDS2,ZTDS3,ZTUS1,ZFPC_TRUE,ZHOOK_HANDLE
 
 !     LOCAL REAL 1D ARRAYS
 REAL(KIND=JPRB) :: ZAL1(KLON),ZAL2(KLON),ZBE1(KLON),ZBE2(KLON),&
@@ -178,8 +188,8 @@ DO JN=1,KAUCR
     ELSE
       PA1C(JLON,KTDIA)=PA1C(JLON,KTDIA)*PB1(JLON,KTDIA)&
        & +PA1N(JLON,KTDIA)*PNEB(JLON,KTDIA)
-      PA1CDIR(JLON,KTDIA)=PA1CDIR(JLON,KTDIA)*PB1(JLON,KTDIA)&
-       & +PA1NDIR(JLON,KTDIA)*PNEB(JLON,KTDIA)
+      PA1CUN(JLON,KTDIA)=PA1CUN(JLON,KTDIA)*PB1(JLON,KTDIA)&
+       & +PA1NUN(JLON,KTDIA)*PNEB(JLON,KTDIA)
       PA2C(JLON,KTDIA)=PA2C(JLON,KTDIA)*PB1(JLON,KTDIA)&
        & +PA2N(JLON,KTDIA)*PNEB(JLON,KTDIA)
       PA3C(JLON,KTDIA)=PA3C(JLON,KTDIA)*PB1(JLON,KTDIA)&
@@ -193,11 +203,11 @@ DO JN=1,KAUCR
     IF (LRNUMX) THEN
       PFMC(JLON,KTDIA-1)=PA3C(JLON,KTDIA)*ZAL2(JLON)*PFPC(JLON,KTDIA-1)
       PFPC(JLON,KTDIA)=PA1C(JLON,KTDIA)*ZAL2(JLON)*PFPC(JLON,KTDIA-1)
-      PFPCDIR(JLON,KTDIA)=PA1CDIR(JLON,KTDIA)*ZAL2(JLON)*PFPCDIR(JLON,KTDIA-1)
+      PFPCUN(JLON,KTDIA)=PA1CUN(JLON,KTDIA)*ZAL2(JLON)*PFPCUN(JLON,KTDIA-1)
       PFDC(JLON,KTDIA)=PA2C(JLON,KTDIA)*ZAL2(JLON)*PFPC(JLON,KTDIA-1)
       PFMN(JLON,KTDIA-1)=PA3N(JLON,KTDIA)*ZBE2(JLON)*PFPC(JLON,KTDIA-1)
       PFPN(JLON,KTDIA)=PA1N(JLON,KTDIA)*ZBE2(JLON)*PFPC(JLON,KTDIA-1)
-      PFPNDIR(JLON,KTDIA)=PA1NDIR(JLON,KTDIA)*ZBE2(JLON)*PFPCDIR(JLON,KTDIA-1)
+      PFPNUN(JLON,KTDIA)=PA1NUN(JLON,KTDIA)*ZBE2(JLON)*PFPCUN(JLON,KTDIA-1)
       PFDN(JLON,KTDIA)=PA2N(JLON,KTDIA)*ZBE2(JLON)*PFPC(JLON,KTDIA-1)
       ZTU1(JLON,KTDIA)=0._JPRB
       ZTU2(JLON,KTDIA)=ZAL1(JLON)*PA4C(JLON,KTDIA)
@@ -211,7 +221,7 @@ DO JN=1,KAUCR
     ELSE
       PFMC(JLON,KTDIA-1)=PA3C(JLON,KTDIA)*PFPC(JLON,KTDIA-1)
       PFPC(JLON,KTDIA)=PA1C(JLON,KTDIA)*PFPC(JLON,KTDIA-1)
-      PFPCDIR(JLON,KTDIA)=PA1CDIR(JLON,KTDIA)*PFPCDIR(JLON,KTDIA-1)
+      PFPCUN(JLON,KTDIA)=PA1CUN(JLON,KTDIA)*PFPCUN(JLON,KTDIA-1)
       PFDC(JLON,KTDIA)=PA2C(JLON,KTDIA)*PFPC(JLON,KTDIA-1)
       ZTU2(JLON,KTDIA)=PA4C(JLON,KTDIA)
       ZTU6(JLON,KTDIA)=PA5C(JLON,KTDIA)
@@ -240,8 +250,8 @@ DO JLEV=KTDIA+1,KLEV
       ELSE
         PA1C(JLON,JLEV)=PA1C(JLON,JLEV)*PB1(JLON,JLEV)&
          & +PA1N(JLON,JLEV)*PNEB(JLON,JLEV)
-        PA1CDIR(JLON,JLEV)=PA1CDIR(JLON,JLEV)*PB1(JLON,JLEV)&
-         & +PA1NDIR(JLON,JLEV)*PNEB(JLON,JLEV)
+        PA1CUN(JLON,JLEV)=PA1CUN(JLON,JLEV)*PB1(JLON,JLEV)&
+         & +PA1NUN(JLON,JLEV)*PNEB(JLON,JLEV)
         PA2C(JLON,JLEV)=PA2C(JLON,JLEV)*PB1(JLON,JLEV)&
          & +PA2N(JLON,JLEV)*PNEB(JLON,JLEV)
         PA3C(JLON,JLEV)=PA3C(JLON,JLEV)*PB1(JLON,JLEV)&
@@ -284,12 +294,12 @@ DO JLEV=KTDIA+1,KLEV
          & *ZDE1(JLON)+ZTD2*ZTU3(JLON,JLEV))
         PFPC(JLON,JLEV)=PA1C(JLON,JLEV)*(ZAL2(JLON)&
          & *PFPC(JLON,JLEV-1)+ZGA2(JLON)*PFPN(JLON,JLEV-1))
-        PFPCDIR(JLON,JLEV)=PA1CDIR(JLON,JLEV)*(ZAL2(JLON)&
-         & *PFPCDIR(JLON,JLEV-1)+ZGA2(JLON)*PFPNDIR(JLON,JLEV-1))
+        PFPCUN(JLON,JLEV)=PA1CUN(JLON,JLEV)*(ZAL2(JLON)&
+         & *PFPCUN(JLON,JLEV-1)+ZGA2(JLON)*PFPNUN(JLON,JLEV-1))
         PFPN(JLON,JLEV)=PA1N(JLON,JLEV)*(ZBE2(JLON)&
          & *PFPC(JLON,JLEV-1)+ZDE2(JLON)*PFPN(JLON,JLEV-1))
-        PFPNDIR(JLON,JLEV)=PA1NDIR(JLON,JLEV)*(ZBE2(JLON)&
-         & *PFPCDIR(JLON,JLEV-1)+ZDE2(JLON)*PFPNDIR(JLON,JLEV-1))
+        PFPNUN(JLON,JLEV)=PA1NUN(JLON,JLEV)*(ZBE2(JLON)&
+         & *PFPCUN(JLON,JLEV-1)+ZDE2(JLON)*PFPNUN(JLON,JLEV-1))
         ZTD4=PA4C(JLON,JLEV)*(ZAL2(JLON)*ZTU6(JLON,JLEV-1)&
          & +ZGA2(JLON)*ZTU8(JLON,JLEV-1))
         ZTD5=PA4C(JLON,JLEV)*(ZAL2(JLON)*ZTU7(JLON,JLEV-1)&
@@ -320,7 +330,7 @@ DO JLEV=KTDIA+1,KLEV
          & +PA3C(JLON,JLEV)*PFPC(JLON,JLEV-1))
         ZTU2(JLON,JLEV)=ZTD1*PA4C(JLON,JLEV)
         PFPC(JLON,JLEV)=PA1C(JLON,JLEV)*PFPC(JLON,JLEV-1)
-        PFPCDIR(JLON,JLEV)=PA1CDIR(JLON,JLEV)*PFPCDIR(JLON,JLEV-1)
+        PFPCUN(JLON,JLEV)=PA1CUN(JLON,JLEV)*PFPCUN(JLON,JLEV-1)
         ZTD4=PA4C(JLON,JLEV)*ZTU6(JLON,JLEV-1)
         PFDC(JLON,JLEV)=PA4C(JLON,JLEV)*PFDC(JLON,JLEV-1)+ZTD4& 
          & *PFMC(JLON,JLEV-1)+PA2C(JLON,JLEV)*PFPC(JLON,JLEV-1)
@@ -342,17 +352,19 @@ IF ( LRTRUEBBC ) THEN
 
   DO JN=1,KAUCR
     DO JLON=KIIDIA(JN),KIFDIA(JN)
-      ZAL =PALB   (JLON)
-      ZALP=PALBDIR(JLON)
-      ZTDS1=1._JPRB/(1._JPRB-ZAL*ZTU6(JLON,KLEV))
+      ZAL      =PALB   (JLON)
+      ZALP     =PALBDIR(JLON)
+      ZTDS1    =1._JPRB/(1._JPRB-ZAL*ZTU6(JLON,KLEV))
+      ZFPC_TRUE=PFPCUN(JLON,KLEV)+(1._JPRB-PCLCT(JLON))* &
+       & (PFRSOPS_C(JLON)-PFRSOPS_CUN(JLON))
       PFMC(JLON,KLEV)=ZTDS1*(ZAL*(PFDC(JLON,KLEV)+PFPC(JLON,KLEV)- &
-       & PFPCDIR(JLON,KLEV))+ZALP*PFPCDIR(JLON,KLEV))
+       & ZFPC_TRUE)+ZALP*ZFPC_TRUE)
       IF (LRNUMX) THEN
         ZTUS1=ZTDS1*ZAL*ZTU7(JLON,KLEV)
         ZTDS2=ZAL*ZTU8(JLON,KLEV)
         ZTDS3=1._JPRB/(1._JPRB-ZAL*ZTU9(JLON,KLEV)-ZTDS2*ZTUS1)
         PFMN(JLON,KLEV)=ZTDS3*(ZAL*(PFDN(JLON,KLEV)+PFPN(JLON,KLEV)- &
-         & PFPNDIR(JLON,KLEV))+ZTDS2*PFMC(JLON,KLEV)+ZALP*PFPNDIR(JLON,KLEV))
+         & PFPNUN(JLON,KLEV))+ZTDS2*PFMC(JLON,KLEV)+ZALP*PFPNUN(JLON,KLEV))
         PFMC(JLON,KLEV)=PFMC(JLON,KLEV)+ZTUS1*PFMN(JLON,KLEV)
       ENDIF
     ENDDO
