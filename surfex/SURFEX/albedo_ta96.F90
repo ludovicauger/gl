@@ -37,6 +37,7 @@
 !               ------------
 !
 USE MODD_WATER_PAR,  ONLY : XALBCOEF_TA96
+USE MODD_CSTS     ,  ONLY : XPI
 !
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
