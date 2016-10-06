@@ -18,7 +18,7 @@ function usage(){
       exit 1
     ;;
   esac
-  echo "Usage: $0 exp startDTG endDTG $args [-o OPTIONS nam] [-t forc_tstep] [-a] [-b BINDIR ] [-p prepfile] [-g] [-f default-file-format] [-F first-timstep] [-L last-time-step] [-S step-intervall] [-P file-pattern] [-I forecast-intervall] [-H level] [-d] [-s] [-r value] [-G] [-O] [-A] [-u] [-R] [-M] $opts"
+  echo "Usage: $0 exp startDTG endDTG $args [-o OPTIONS nam] [-t forc_tstep] [-a] [-b BINDIR ] [-p prepfile] [-g] [-f default-file-format] [-F first-timstep] [-L last-time-step] [-S step-intervall] [-P file-pattern] [-I forecast-intervall] [-H level] [-d] [-s] [-r value] [-G] [-O] [-A] [-u] [-R] [-M] [-U] $opts"
   echo
   
   echo "-a: ASCII forcing (default netCDF)"
@@ -34,6 +34,7 @@ function usage(){
   echo "-O: Single variable where default is multiple"
   echo "-A: Turn off default accumulated values"
   echo "-u: Not read units (make sure content is what you expect)"
+  echo "-U: Not read units for radiation"
   echo "-R: Rainfall has units mm (default kg/m^2)"
   echo "-M: Snowfall has units mm (default kg/m^2)"
   echo ""
@@ -67,7 +68,7 @@ fi
 
 prepare=1
 copy=0
-set -- $(getopt ap:t:b:o:f:c:r:sgCrdkGOAuRMF:L:S:P:I:H: "$@")
+set -- $(getopt ap:t:b:o:f:c:r:sgCrdkGOAuURMF:L:S:P:I:H: "$@")
 while [ $# -gt 0 ]; do
   case "$1" in
     (-b) bindir=$2; shift;;
@@ -93,6 +94,7 @@ while [ $# -gt 0 ]; do
     (-O) opts="$opts $1";;
     (-A) opts="$opts $1";;
     (-u) opts="$opts $1";;
+    (-U) opts="$opts $1";;
     (-R) opts="$opts $1";;
     (-M) opts="$opts $1";;
     (--) shift; break;;

@@ -260,7 +260,7 @@ Below are some examples listed on possible usage.
 
 </div>
 
-<h3 id="default_arome-metcoop_fromstarc">Default ( Arome-MetCoOp from /starc )</h3>
+<h3 id="default_arome-metcoop_fromstarc">Default ( Arome-MetCoOp from /lustre/storeB/immutable/short-term-archive )</h3>
 <div class="level3">
 <pre class="code">dtg1=2014090400
 dtg2=2014090406
@@ -270,11 +270,11 @@ createForcingPoints.sh test_points $dtg1 $dtg2 $ETC/stationlist.cfg -G</pre>
 
 </div>
 
-<h3 id="arome-metcoop_yr_data_fromstarc">Arome-MetCoOp + YR data (from /starc)</h3>
+<h3 id="arome-metcoop_yr_data_fromstarc">Arome-MetCoOp + YR data (from /lustre/storeB/immutable/short-term-archive)</h3>
 <div class="level3">
 
 <p>
-Sceen level temperature and post-processed winds are taken from the data set entering the <abbr title="Application Programming Interface">API</abbr> but located on /starc.
+Sceen level temperature and post-processed winds are taken from the data set entering the <abbr title="Application Programming Interface">API</abbr> but located on /lustre/storeB/immutable/short-term-archive.
 </p>
 <pre class="code">dtg1=2014090400
 dtg2=2014090406
@@ -351,8 +351,8 @@ MetCoOp,  specific humidity and not relative for model levels.
 dtg1=`date --date "1 day ago" "+%Y%m%d00"`
 dtg2=`date --date "1 day ago" "+%Y%m%d06"`
 
-createForcingDomain.sh test_domain_AN $dtg1 $dtg2 $ETC/domain_rotlambert_small.cfg -P /starc/DNMI_AROME_NORWAY25/@YYYY@/@MM@/@DD@/AROME_Norway25_@HH@.nc_@YYYY@@MM@@DD@ -G -r spes
-createForcingPoints.sh test_points_AN $dtg1 $dtg2 $ETC/stationlist.cfg -P /starc/DNMI_AROME_NORWAY25/@YYYY@/@MM@/@DD@/AROME_Norway25_@HH@.nc_@YYYY@@MM@@DD@ -G -r spes</pre>
+createForcingDomain.sh test_domain_AN $dtg1 $dtg2 $ETC/domain_rotlambert_small.cfg -P /lustre/storeB/immutable/short-term-archive/DNMI_AROME_NORWAY25/@YYYY@/@MM@/@DD@/AROME_Norway25_@HH@.nc_@YYYY@@MM@@DD@ -G -r spes
+createForcingPoints.sh test_points_AN $dtg1 $dtg2 $ETC/stationlist.cfg -P /lustre/storeB/immutable/short-term-archive/DNMI_AROME_NORWAY25/@YYYY@/@MM@/@DD@/AROME_Norway25_@HH@.nc_@YYYY@@MM@@DD@ -G -r spes</pre>
 
 </div>
 
@@ -366,7 +366,7 @@ createForcingPoints.sh test_points_all_obs $dtg1 $dtg2 $ETC/stationlist_all_para
 
 </div>
 
-<h3 id="arome-metcoop_yr_data_fromstarc_spatial_observations_t2mprecipitation">Arome-MetCoOp + YR data (from /starc) + Spatial observations (T2M/precipitation)</h3>
+<h3 id="arome-metcoop_yr_data_fromstarc_spatial_observations_t2mprecipitation">Arome-MetCoOp + YR data (from /lustre/storeB/immutable/short-term-archive) + Spatial observations (T2M/precipitation)</h3>
 <div class="level3">
 
 <p>

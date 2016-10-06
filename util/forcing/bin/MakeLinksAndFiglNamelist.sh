@@ -14,6 +14,7 @@ function usage(){
   echo "-O: Single variable where default is multiple"
   echo "-A: Turn off default accumulated values"
   echo "-u: Not read units (make sure content is what you expect)"
+  echo "-U: No unit check for radiation"
   echo "-R: Rainfall has units mm (default kg/m^2)"
   echo "-M: Snowfall has units mm (default kg/m^2)"
   echo ""
@@ -378,7 +379,7 @@ EOF
   FSTEP=$fstep,
   LSTEP=$lstep,
   STEPINT=$stepint,
-  $default_units,
+  $default_rad_units,
   $used_acc,
   $nam_cvarname
 /                 
@@ -492,7 +493,7 @@ EOF
   FSTEP=$fstep,
   LSTEP=$lstep,
   STEPINT=$stepint,
-  $default_units,
+  $default_rad_units,
   $used_acc,
   $nam_cvarname
 /                 
@@ -525,7 +526,7 @@ EOF
 
         if [ "$inp_format" == "KDVH" ]; then
           #set -x
-          /vol/fou/atmos2/SURFEX/FORCING/KDVH/genForcing.sh $startDTG $endDTG $stnr $var "$stations" || exit 1
+          $KDVH_DIR/genForcing.sh $startDTG $endDTG $stnr $var "$stations" || exit 1
           mv figl_input_ascii_${var} $SRC_SURFEX/MY_RUN/DATA/figl/figl_input_ascii_${var}
           #set +x
         else
@@ -593,13 +594,14 @@ default_acc="LACC=.TRUE."
 default_rainmm="LRAINMM=.FALSE."
 default_snowmm="LSNOWMM=.FALSE."
 default_units="LUNIT=.TRUE."
+default_rad_units="LUNIT=.TRUE."
 if [ "$#" -eq "0" ]; then
   usage
 fi
 
 screenlevel=0
 prepare=1
-set -- $(getopt adgoGOAuRMr:st:f:c:F:L:S:P:I:H: "$@")
+set -- $(getopt adgoGOAuURMr:st:f:c:F:L:S:P:I:H: "$@")
 while [ $# -gt 0 ]; do
   case "$1" in
     (-a) forc_format="ASCII";;
@@ -621,6 +623,7 @@ while [ $# -gt 0 ]; do
     (-O) default_single="LSINGLE=.TRUE.";;
     (-A) default_acc="LACC=.FALSE.";;
     (-u) default_units="LUNIT=.FALSE.";;
+    (-U) default_rad_units="LUNIT=.FALSE.";;
     (-R) default_rainmm="LRAINMM=.TRUE.";;
     (-M) default_snowmm="LSNOWMM=.TRUE.";;
     (--) shift; break;;
@@ -683,7 +686,7 @@ else
           # Fimex starts from zero...
           [ $default_fstep0 -ne 0 ] && default_fstep0=$(( $default_fstep0 + 1))
           [ "$default_level"   == "" ] && default_level="ML65"
-          [ "$default_filepattern" == "" ] && default_filepattern="/starc/DNMI_AROME_METCOOP/@YYYY@/@MM@/@DD@/AROME_MetCoOp_@HH@_fp.nc_@YYYY@@MM@@DD@"
+          [ "$default_filepattern" == "" ] && default_filepattern="/lustre/storeB/immutable/short-term-archive/DNMI_AROME_METCOOP/@YYYY@/@MM@/@DD@/AROME_MetCoOp_@HH@_fp.nc_@YYYY@@MM@@DD@"
           [ "$default_zrel" == "" ] && default_zrel="LRELATIVE=.TRUE."
           [ "$default_config"  != "" ] && default_config="" && echo "Config file is neglected as it is not needed for netcdf"
         ;;
@@ -1096,7 +1099,7 @@ EOF
               ;;
               *)
                 #set -x
-                /vol/fou/atmos2/SURFEX/FORCING/KDVH/genForcing.sh $startDTG $endDTG $stnr $var "$stations" || exit 1
+                /lustre/storeB/project/nwp/surfex/FORCING/KDVH/genForcing.sh $startDTG $endDTG $stnr $var "$stations" || exit 1
                 mv figl_input_ascii_${var} $SRC_SURFEX/MY_RUN/DATA/figl/figl_input_ascii_${var}
                 #set +x
               ;;
