@@ -27,6 +27,7 @@ MODULE VARBC_SETUP
 !   T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !   LF Meunier  2014/09/01  Add llincr (incremental solution for VarBC params)
 !   Alan Geer     27-Jul-2015 OOPSify
+!   V. Guidard    06-Oct-2016 Adapt for program merge_varbc
 !--------------------------------------------------------------------------------------
 USE PARKIND1, ONLY : JPIM, JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
@@ -94,9 +95,13 @@ SAVE
 PRIVATE
 PUBLIC VARBC_SETUP_TRAJ, VARBC_SETUP_MIN
 PUBLIC VARBC_SAVE, VARBC_PRINT, VARBC_STATS
-PUBLIC VARBC_COPY_TABLE
+PUBLIC VARBC_COPY_TABLE, VARBC_COMPRESS_TABLE
 
-PUBLIC IMASKRS, NHSTBINS, L_NOCYCLINGRUN
+PUBLIC IMASKRS, NHSTBINS, JPMXNGROUP
+
+PUBLIC NAMVARBC, LCOLDSTART, LBGCONSTR, NBGSTDV, &
+     & LCONSTANT, LMASKRS, LMODE, LINCR, LCLEANTABLE, &
+     & NDREMOVE, L_NOCYCLINGRUN, LMRG_REPLACE_SFCOBS
 
 INTERFACE VARBC_SETUP_TRAJ
   MODULE PROCEDURE SETUP_TRAJ
@@ -117,6 +122,10 @@ END INTERFACE VARBC_PRINT
 INTERFACE VARBC_STATS
   MODULE PROCEDURE COMPILE_STATISTICS
 END INTERFACE VARBC_STATS
+
+INTERFACE VARBC_COMPRESS_TABLE
+  MODULE PROCEDURE COMPRESS_TABLE
+END INTERFACE VARBC_COMPRESS_TABLE
 
 CHARACTER(LEN=*),   PARAMETER :: MODNAME    = 'VarBC_setup'
 
@@ -149,10 +158,12 @@ LOGICAL            :: LINCR        ! Incremental solution for VarBC parameters
 LOGICAL            :: LCLEANTABLE  ! Remove groups during screening if zero data 
 INTEGER(KIND=JPIM) :: NDREMOVE     ! Number of days after which a non-active group is removed (only when >0)
 LOGICAL            :: L_NOCYCLINGRUN ! .T. rejects data instead of monitoring them
+LOGICAL            :: LMRG_REPLACE_SFCOBS
 
 NAMELIST /NAMVARBC/ LCOLDSTART, &
                   & LBGCONSTR, NBGSTDV, &
-                  & LCONSTANT, LMASKRS, LMODE, LINCR, LCLEANTABLE, NDREMOVE, L_NOCYCLINGRUN
+                  & LCONSTANT, LMASKRS, LMODE, LINCR, LCLEANTABLE, NDREMOVE, L_NOCYCLINGRUN, &
+                  & LMRG_REPLACE_SFCOBS
 !-----------------------------------------------------------------------
 
 #include "getdb.h"
@@ -389,6 +400,7 @@ LCOLDSTART = .FALSE. ! Do not force a coldstart
 LCLEANTABLE = .FALSE. ! Do not remove items from table when no data 
 NDREMOVE    = 0       ! Do not remove items from table when no data was found for a number of days
 L_NOCYCLINGRUN = .FALSE. ! Monitor EXPERIMENTAL data
+LMRG_REPLACE_SFCOBS = .FALSE. ! In case of merge_varbc, remove sfcobs from global
 
 ! Read namelist parameters for settings applying to all groups:
 ! ------------------------------------------------------------
