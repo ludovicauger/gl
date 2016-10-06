@@ -1,5 +1,5 @@
 #
-# Mitraillette configuration file for beaufix
+# Mitraillette configuration file for prolix
 #
 
 # Where to find prototype jobs and namelists
@@ -74,8 +74,8 @@ export DR_HOOK_IGNORE_SIGNALS=-1
 export DR_HOOK_SILENT=1
 export DR_HOOK_OPT=prof
 export MPL_MBX_SIZE=2048000000
-export GRIB_SAMPLES_PATH=${REKHOME}/opt/i-13.1.4.183/grib_api/share/grib_api/ifs_samples/grib1
-export GRIB_DEFINITION_PATH=${REKHOME}/opt/i-13.1.4.183/grib_api/share/grib_api/definitions
+## export GRIB_SAMPLES_PATH=${REKHOME}/opt/i-13.1.4.183/grib_api/share/grib_api/ifs_samples/grib1
+## export GRIB_DEFINITION_PATH=${REKHOME}/opt/i-13.1.4.183/grib_api/share/grib_api/definitions
 
 export ZOPT="" # optimisation options when running.
 

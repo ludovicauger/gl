@@ -1,8 +1,8 @@
 
  ============================================================
- | HISTORY OF NAMELIST MODIFICATIONS FROM CY36 TO CY43T1    |
+ | HISTORY OF NAMELIST MODIFICATIONS FROM CY36 TO CY43T2    |
  |----------------------------------------------------------|
- | Last update of this file: 23 June 2016                   |
+ | Last update of this file: 29 September 2016              |
  ============================================================
 
  This content gives information in order to adapt namelists to a new cycle.
@@ -1158,6 +1158,45 @@
   NEMELBC0A           : addvar: LRFIRST, LUNBC
 
   NEMVAR              : addvar: LPERTRELAX
+
+ *** Elements ajoutes/added elements:
+
+  none
+
+ *** Elements supprimes/removed elements:
+
+  none
+
+ *** Elements renommes/renamed elements:
+
+  none
+
+ =======================================================================================================================
+
+ NAMELIST MODIFICATIONS CY43T1 -> CY43T2
+
+
+ *** Elements modifies/modified elements:
+
+  NAMFPC              : delvar: LRAW_BIPER
+                        delvar: NFPSLWIDE (moved to NAMFPSC2)
+                        addvar: TSRESERV1,TSRESERV2,TDELTA1,TDELTA2,NFPSWI
+
+  NAMFPG              : addvar: NFPFFTW
+
+  NAMFPIOS            : addvar: NFPADDING
+
+  NAMFPSC2            : addvar: NFPSLWIDE (coming from NAMFPC)
+
+  NAMMARS             : addvar: LLMODGRIN
+
+  NAMPHY0             : addvar: RDECRDRED
+
+  NAMPHY              : renvar: LEDKFI -> LEDMFI
+                        addvar: NLEND,LEDMFS
+
+  NAMSATS             : addvar: NJPPF
+
 
  *** Elements ajoutes/added elements:
 

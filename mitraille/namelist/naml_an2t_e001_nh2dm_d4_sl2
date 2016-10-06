@@ -161,6 +161,7 @@
    LSETTLST=cl_lsettlst_,
    LSETTLSV=cl_lsettlst_,
    LPC_FULL=.TRUE.,
+   LPC_CHEAP=.FALSE.,
  /
  &NAMDYNCORE
  /
