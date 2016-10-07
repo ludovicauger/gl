@@ -4,21 +4,20 @@
 !!
 INTERFACE
 !
-SUBROUTINE SEDIM_DUST( KKL, &
+SUBROUTINE SEDIM_DUST(  &
      PTHT               & !I [K] theta
      ,PDTMONITOR        & !I Time step
      ,PRHODREF          & !I [kg/m3] air density
      ,PPABST            & !I [Pa] pressure
-     ,PDZZ              & !I [m] layers thikness
+     ,PZZ               & !I [m] height of layers
      ,PSVT              & !IO [scalar variable, ppp] sea salt concentration
      )
 
 IMPLICIT NONE
 
-INTEGER,  INTENT(IN) :: KKL
 REAL,  INTENT(IN) :: PDTMONITOR
 REAL,  DIMENSION(:,:,:,:),  INTENT(INOUT) :: PSVT   !scalar variable 
-REAL,  DIMENSION(:,:,:),    INTENT(IN)    :: PTHT,PRHODREF, PDZZ
+REAL,  DIMENSION(:,:,:),    INTENT(IN)    :: PTHT,PRHODREF, PZZ
 REAL,  DIMENSION(:,:,:),    INTENT(IN)    :: PPABST
 
 

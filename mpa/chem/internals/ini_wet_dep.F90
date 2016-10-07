@@ -1,5 +1,7 @@
 !     ######spl
       SUBROUTINE INI_WET_DEP
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###########################################################
 !
 !!****  *INI_RAIN_ICE * - initialize the constants necessary for the warm and
@@ -131,6 +133,8 @@ REAL     :: ZTHVREFZ
 !*       1.1    Set the hailstones maximum fall velocity
 !
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('INI_WET_DEP',0,ZHOOK_HANDLE)
 IF (ALLOCATED(XRTMIN)) THEN       ! In case of nesting microphysics constants of
                                   ! MODD_RAIN_ICE_PARAM are computed only once,
                                   ! but if INI_RAIN_ICE has been called already
@@ -426,8 +430,7 @@ XEX0EVAR = -2.0
 XEX1EVAR = -1.0-0.5*(XDR+3.0)
 !
 !
-!
-!
+IF (LHOOK) CALL DR_HOOK('INI_WET_DEP',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------------
 CONTAINS
 

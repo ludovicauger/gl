@@ -527,7 +527,7 @@ REAL(KIND=JPRB), DIMENSION (KLON,1) :: ZINPRG_NOTINCR,ZINPRH_NOTINCR,ZINPRH
 REAL(KIND=JPRB), DIMENSION (KLON,1) :: ZLAT, ZLON, ZZENITH, ZZS, ZALB_UV
 REAL(KIND=JPRB) :: ZEMIS (KLON)
 !    Integers
-INTEGER(KIND=JPIM) :: JLEV, JLON, JRR, JGFL
+INTEGER(KIND=JPIM) :: JLEV, JLON, JRR, JGFL, ISPLITR
 INTEGER(KIND=JPIM) :: IJN  ! max. number of day/night slices within NRPOMA
 INTEGER(KIND=JPIM) :: IKL  !ordering of vert levels 1:MNH -1:AROME
 INTEGER (KIND=JPIM) :: IOFF_MFSHAL, IEZDIAG_CHEM
@@ -3046,6 +3046,7 @@ IF (LMICRO) THEN
   ENDIF
   
   IF (LRDEPOS) THEN
+    ISPLITR=NSPLITR
     ZZI_SVSAVE=ZZI_SVM
     CALL ARO_RAINAERO(ILONMNH,KLEV,NGFL_EXT,NRR, PDT,&
         &          ZZI_SVM(KIDIA:KFDIA,:,:,1:NGFL_EXT),&
@@ -3056,7 +3057,7 @@ IF (LMICRO) THEN
         &          KSTEP+1,&
         &          ZZI_RM(KIDIA:KFDIA,:,:,:),&
         &          ZEVAP(KIDIA:KFDIA,:,:),&
-        &          NSPLITR               )
+        &          ISPLITR               )
 ! return to tendency
      DO JLEV = 1,KLEV
        DO JLON = KIDIA,KFDIA
