@@ -28,6 +28,7 @@
 !! C. Lupu        Updates to sensors and platform lists from rttov_consts, Nov 2014
 !! P. Chambon, add GMI, Sept 2015
 !! F. Suzat, add MWHS2, Fev 2016
+!! V.Guidard,add LUSE_DYN_TSKIN and atlas for IASI
 
  LOGICAL :: LATLAS_AMSU
  LOGICAL :: LATLAS_PARAM_AMSU
@@ -87,6 +88,7 @@
  LOGICAL :: LICE_GMI
  LOGICAL :: LDYN_EMIS(0:NINST-1)
  LOGICAL :: LDYN_TSKIN(0:NINST-1)
+ LOGICAL :: LUSE_DYN_TSKIN(0:NINST-1)
  LOGICAL :: LATLAS_EMIS(0:NINST-1)
  LOGICAL :: LDYN_ICE(0:NINST-1)
  LOGICAL :: LCHECK_DYNEMIS
@@ -148,6 +150,8 @@ END TYPE ATLAS_GRIDDEF
  TYPE(ATLAS_GRIDDEF)            :: GRID_ATLAS_SSMI
 
  TYPE(ATLAS_GRIDDEF)            :: GRID_ATLAS_SEVIRI
+
+ TYPE(ATLAS_GRIDDEF)            :: GRID_ATLAS_IASI
 
 ! Table of coefficients for the parameterisation 
 

@@ -37,6 +37,7 @@ SUBROUTINE ATLAS_INIALL()
 !   21-Nov-2013 LF Meunier, P Chambon:  Add SAPHIR
 !   19-Nov-2014 C.Lupu Updates to sensors and platform lists from rttov_consts
 !   17-Sep-2015 P Chambon: Add GMI / MWHS2
+!   10-Oct-2016 V Guidard: Add IASI
 
 ! End Modifications
 ! ----------------------------------------------------------------------------
@@ -48,11 +49,11 @@ USE YOMLUN   , ONLY : NULOUT, NULUSR3
 USE YOMEMIS  , ONLY : LATLAS_EMIS, LDYN_EMIS, LDYN_TSKIN, MEMIS_CHAN, &
                     & GRID_EMIS_AN1, GRID_EMIS_AN2, GRID_DATA_MODEL, &
                     & GRID_ATLAS_SSMI, GRID_ATLAS_SSMIS, GRID_ATLAS_SEVIRI, &
-                    & LATLAS_PARAM_AMSU
+                    & GRID_ATLAS_IASI, LATLAS_PARAM_AMSU
 USE YOMSATS  , ONLY : MSENSOR_MSG_HR
 USE RTTOV_CONST  , ONLY : INST_ID_AMSUA,INST_ID_AMSUB,INST_ID_SSMI,INST_ID_SSMIS,&
                     & INST_ID_MHS, INST_ID_ATMS, INST_ID_SAPHIR, INST_ID_GMI, &
-                    & INST_ID_MWHS2
+                    & INST_ID_MWHS2, INST_ID_IASI
 USE YOMMP0   , ONLY : NPROC
 
 ! ----------------------------------------------------------------------------
@@ -67,10 +68,11 @@ REAL(KIND=JPRB)     :: ZHOOK_HANDLE
 LOGICAL             :: LLNEEDED_AMSU, LLOPT_AMSU
 LOGICAL             :: LLNEEDED_SSMI, LLOPT_SSMI, LLNEEDED_SSMIS, LLOPT_SSMIS
 LOGICAL             :: LLNEEDED_SEV, LLOPT_SEV
+LOGICAL             :: LLNEEDED_IASI, LLOPT_IASI
 INTEGER(KIND=JPIM)  :: JPROC
 INTEGER(KIND=JPIM)  :: IPROC_AN1, IPROC_AN2, IPROC_MODEL
 INTEGER(KIND=JPIM)  :: IPROC_SSMI, IPROC_SSMIS
-INTEGER(KIND=JPIM)  :: IPROC_SEV
+INTEGER(KIND=JPIM)  :: IPROC_SEV, IPROC_IASI
 
 ! Maximum number of atlas to be read in (to distribute IOs)
 INTEGER(KIND=JPIM)  :: NMAX_ATLASES
@@ -115,6 +117,9 @@ LLOPT_SSMIS   = LDYN_EMIS(INST_ID_SSMIS) .OR. LDYN_EMIS(INST_ID_MWHS2)
 LLNEEDED_SEV  = LATLAS_EMIS(MSENSOR_MSG_HR).OR. LDYN_TSKIN(MSENSOR_MSG_HR)
 LLOPT_SEV     = LDYN_EMIS(MSENSOR_MSG_HR)
 
+LLNEEDED_IASI = LATLAS_EMIS(INST_ID_IASI).OR. LDYN_TSKIN(INST_ID_IASI)
+LLOPT_IASI    = LDYN_EMIS(INST_ID_IASI)
+
 NMAX_ATLASES = 0_JPIM
 
 IF (LLNEEDED_AMSU .OR. LLOPT_AMSU) THEN
@@ -127,6 +132,8 @@ IF (LLNEEDED_SSMI .OR. LLOPT_SSMI) NMAX_ATLASES = NMAX_ATLASES + 1
 IF (LLNEEDED_SSMIS .OR. LLOPT_SSMIS) NMAX_ATLASES = NMAX_ATLASES + 1
 
 IF (LLNEEDED_SEV .OR. LLOPT_SEV) NMAX_ATLASES = NMAX_ATLASES + 1
+
+IF (LLNEEDED_IASI .OR. LLOPT_IASI) NMAX_ATLASES = NMAX_ATLASES + 1
 
 !* 1.  For AMSU and ATMS
 
@@ -196,6 +203,20 @@ ENDIF
 
 ! ----------------------------------------------------------------------------
 
+!* 5.  For IASI
+
+IPROC_IASI = 0_jpim
+
+IF( LLOPT_IASI .OR. LLNEEDED_IASI ) THEN
+
+  JPROC = JPROC + 1
+  IPROC_IASI = FINDPROC(JPROC)
+  CALL ATLAS_READ(NULUSR3,'ATLAS_IASI',IPROC_IASI,GRID_ATLAS_IASI,LLNEEDED_IASI)
+
+ENDIF
+
+! ----------------------------------------------------------------------------
+
 !* Final step : Broadcast the atlases to all the tasks
 
 IF( NPROC > 1 ) THEN
@@ -211,6 +232,8 @@ IF( NPROC > 1 ) THEN
                                 & GRID_ATLAS_SSMIS)
   IF ( IPROC_SEV   > 0 ) CALL ATLAS_BCAST('DATA_SEVIRI'  ,IPROC_SEV, &
                                 & GRID_ATLAS_SEVIRI)
+  IF ( IPROC_IASI  > 0 ) CALL ATLAS_BCAST('DATA_IASI'   ,IPROC_IASI, &
+                                & GRID_ATLAS_IASI)
 ENDIF
 
 ! ----------------------------------------------------------------------------

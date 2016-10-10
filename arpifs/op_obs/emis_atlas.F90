@@ -32,6 +32,7 @@ SUBROUTINE EMIS_ATLAS(K_ISENSOR,PLAT,PLON,PZANGL,KFOV,PEM,PBATS_VEG)
 !     C. Lupu Updates to sensors and platform lists from rttov_consts, 2014
 !     P Chambon, add GMI 2015
 !     F Suzat, add MWHS2 2016
+!     V Guidard, add IASI 2016
 
 !     MODIFICATIONS
 !     -------------
@@ -40,10 +41,10 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMANCS  , ONLY : RMDI
 USE YOMDIMO  , ONLY : NMXTCH
-USE YOMSATS  , ONLY : MSENSOR_CHANOFFL, MSENSOR_MSG_HR
+USE YOMSATS  , ONLY : MSENSOR_CHANOFFL, MSENSOR_MSG_HR, M__NumIASIChans
 USE RTTOV_CONST, ONLY : INST_ID_AMSUA, INST_ID_AMSUB, &
  & INST_ID_SSMI, INST_ID_SSMIS, INST_ID_MHS, INST_ID_ATMS, INST_ID_SAPHIR, &
- & INST_ID_GMI, INST_ID_MWHS2, INST_NAME
+ & INST_ID_GMI, INST_ID_MWHS2, INST_ID_IASI, INST_NAME
 USE YOMEMIS  , ONLY : LATLAS_EMIS, LDYN_TSKIN
 
 IMPLICIT NONE
@@ -58,6 +59,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEM(NMXTCH)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBATS_VEG
 
 REAL(KIND=JPRB) :: ZE_RET3(4), ZSSMIS_ERET(8), ZSSMI_ERET(7), ZSEV_RET(5)
+REAL(KIND=JPRB), ALLOCATABLE :: ZIASI_RET(:)
 INTEGER(KIND=JPIM) ::IOFF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 REAL(KIND=JPRB) :: ZE_RET1
@@ -65,6 +67,7 @@ REAL(KIND=JPRB) :: ZE_RET1
 #include "abor1.intfb.h"
 #include "atlas_land_amsua.intfb.h"
 #include "atlas_land_amsub.intfb.h"
+#include "land_iasi.intfb.h"
 #include "land_ssmis.intfb.h"
 #include "land_ssmi.intfb.h"
 #include "land_seviri.intfb.h"
@@ -156,6 +159,15 @@ SELECT CASE (K_ISENSOR)
     PEM(IOFF+8)=ZSEV_RET(2)
     ! No vegetation type info for Seviri
     PBATS_VEG=-9.09_JPRB
+  CASE(INST_ID_IASI)
+    ALLOCATE(ZIASI_RET(M__NumIASIChans))
+    CALL LAND_IASI(PLAT,PLON,ZIASI_RET)
+    DO ICHAN=1, M__NumIASIChans
+      PEM(IOFF+ICHAN)=ZIASI_RET(ICHAN)
+    ENDDO
+    ! No vegetation type info for Iasi
+    PBATS_VEG=-9.09_JPRB
+    DEALLOCATE(ZIASI_RET)
   CASE DEFAULT
     IF( LATLAS_EMIS(K_ISENSOR) .OR. LDYN_TSKIN(K_ISENSOR) ) THEN
       CALL ABOR1('No emissivity atlas implemented for '//INST_NAME(K_ISENSOR))  

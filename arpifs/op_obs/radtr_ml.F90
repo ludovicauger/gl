@@ -4,7 +4,7 @@ SUBROUTINE RADTR_ML(KSAT,KSENSOR,KDPROF,KMXCH,KNCH,KTOPLEVELS, &
  & YDGP5, PQF5,PO3F5, &
  & PPSSAT,PTSSAT,PT2SAT,PH2SAT,PCTOP,PCAMT,&
  & PEMIS,PTBCLR,PTBTOT,PTAU,PRADCLDLEV,&
- & PCLDLEV,POBS,PVAROUT,PTAUSFC)  
+ & PCLDLEV,POBS,PVAROUT,PTAUSFC,LLCO2SLICING)  
 
 !**** *RADTR_ML* - INTERFACE TO TOVS RAD. TRANSFER CODE
 
@@ -33,6 +33,7 @@ SUBROUTINE RADTR_ML(KSAT,KSENSOR,KDPROF,KMXCH,KNCH,KTOPLEVELS, &
 !           POBS   : Observed brightness temperatures (optional input)
 !           PVAROUT: Various optional output for emis/skin temp retrieval
 !           PTAUSFC  : Transmittance to surface    (output)
+!           LLCO2SLICING : Activate CO2-slicing computation (input)
 
 !**   EXTERNALS
 !     ---------
@@ -58,6 +59,7 @@ SUBROUTINE RADTR_ML(KSAT,KSENSOR,KDPROF,KMXCH,KNCH,KTOPLEVELS, &
 !     C. Lupu      19-Nov-2014 Updates to sensors and platform lists from rttov_consts &error checking
 !     Stefano Migliorini 2-Nov-2013: channel-based all-sky RT
 !     Alan Geer    14-Jul-2015 Pre-OOPS cleaning - use GOM_PLUS
+!     V. Guidard   10-Oct-2016 Add optional argument to activate CO2slicing
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -113,6 +115,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT), OPTIONAL :: PCLDLEV(KDPROF,KMXCH)
 REAL(KIND=JPRB)   ,INTENT(IN),  OPTIONAL   :: POBS(KDPROF,KMXCH)
 REAL(KIND=JPRB)   ,INTENT(INOUT), OPTIONAL :: PVAROUT(KDPROF,KMXCH,4)
 REAL(KIND=JPRB)   ,INTENT(INOUT), OPTIONAL :: PTAUSFC(KDPROF,KMXCH) 
+LOGICAL           ,INTENT(IN),  OPTIONAL   :: LLCO2SLICING
 
 
 INTEGER(KIND=JPIM), DIMENSION(NJPPF*NMXTCHU) :: ICHID,IPOSID,IPFID
@@ -366,7 +369,8 @@ PACKET_LOOP: DO JJPACK=1,IPACK
 
   LL_RETR_EMIS_TSKIN_TMP = LL_RETR_EMIS_TSKIN
   IF (((KSENSOR == INST_ID_AIRS) .AND. LCO2_DIAG_AIRS).OR.&
-   &  ((KSENSOR == INST_ID_IASI) .AND. LCO2_DIAG_IASI)) &
+   &  ((KSENSOR == INST_ID_IASI) .AND. LCO2_DIAG_IASI).AND.&
+   &  (PRESENT(LLCO2SLICING).AND.LLCO2SLICING)) &
    & LL_RETR_EMIS_TSKIN_TMP=.FALSE.
 
   IF (EC_OPTS%LCLOUD .AND. COUNT(LLCHID(1:ICHPF)) < ICHPF) THEN
@@ -546,7 +550,7 @@ PACKET_LOOP: DO JJPACK=1,IPACK
 
 !*    2.8  CO2-slicing for hyperspectral IR sensors
 
-  IF ( LL_RETR_EMIS_TSKIN .AND. &
+  IF ( LL_RETR_EMIS_TSKIN .AND. PRESENT(LLCO2SLICING) .AND.&
      &(((KSENSOR == INST_ID_IASI) .AND. LCO2_DIAG_IASI).OR.&
      & ((KSENSOR == INST_ID_AIRS) .AND. LCO2_DIAG_AIRS)) ) THEN
     PCTOP(IDONE+1:IDONE+IEND)=RMDI
