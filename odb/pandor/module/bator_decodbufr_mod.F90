@@ -354,7 +354,7 @@ SUBROUTINE ExpandBufrFile(filename,kobs,kw,kfic,TabSlots,err)
             END SELECT
           ELSE
             kerrtype = kerrtype + 1
-            WRITE(batout,'("* WARNING - BATOR : template inconnu pour fichier N. ",I6)'),FicNumber
+            WRITE(batout,'("* WARNING - BATOR : template inconnu pour fichier N. ",I6)') FicNumber
             print *, ktdlst(1:ktdlen)
           ENDIF
         ELSE
