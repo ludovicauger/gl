@@ -207,9 +207,10 @@ SUBROUTINE ACHMT ( KIDIA,KFDIA,KLON,KLEV,LDZ0H,&
 !      2009-09, Correction of z0neige & acntcls under LZ0HSREL - J.F. Gueremy
 !      2014-10, Fixing bug in moist gustiness - R. Brozkova
 !      2015-05, Bug correction for z0h with z0Cr (glacier) E. Bazile
+!      2016-10, Port to single precision, P. Marguinaud 
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHY   , ONLY : YRPHY
@@ -650,7 +651,7 @@ DO JLON=KIDIA,KFDIA
 
   ZLOS=ZCIS**2/(ZU(JLON)*ZCIS+Z3B*ABS(ZSTAH)*ZHS)
   ZLOI=ZU(JLON)-Z3B*ZSTA*ZDIH
-  PCH(JLON)=(ZLOI+PSTAB(JLON)*(ZLOS-ZLOI))*ZCDNH(JLON)/ZU(JLON)
+  PCH(JLON)=((1._JPRB-PSTAB(JLON))*ZLOI+PSTAB(JLON)*ZLOS)*ZCDNH(JLON)/ZU(JLON)
 
   PXDROV(JLON)=1.0_JPRB
   PXHROV(JLON)=1.0_JPRB

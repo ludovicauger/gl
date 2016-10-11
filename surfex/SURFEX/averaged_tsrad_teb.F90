@@ -39,6 +39,7 @@
 !!    MODIFICATION
 !!    ------------
 !!    09/2012     C. de Munck, A. Lemonsu : add green roofs
+!!    10/2016     P. Marguinaud : Port to single precision
 !!
 !!    Original    01/2004
 !----------------------------------------------------------------------------
@@ -161,9 +162,14 @@ ZLW_RAD(:)= XSTEFAN * (PTS_ROAD(:) ** 4)
 ZABS_LW_ROOF(:) = PEMIS_ROOF(:) * (ZLW_RAD(:) - XSTEFAN * PTS_ROOF(:)**4)
 !
 !* LW absorbed by snow on roof
-ZABS_LW_SNOW_ROOF(:) = TSNOW_ROOF%EMIS(:,1) * (ZLW_RAD(:) - XSTEFAN * TSNOW_ROOF%TS(:,1)**4)
+WHERE (TSNOW_ROOF%TS(:,1) /= XUNDEF .AND. TSNOW_ROOF%EMIS(:,1) /= XUNDEF) 
+  ZABS_LW_SNOW_ROOF(:) = TSNOW_ROOF%EMIS(:,1) * (ZLW_RAD(:) - XSTEFAN * TSNOW_ROOF%TS(:,1)**4)
+ELSEWHERE
+  ZABS_LW_SNOW_ROOF(:) = 0.
+ENDWHERE
 !
 !* town averaged emissivity
+
 PEMIS(:) = PBLD(:) * (1.-PFRAC_GR(:)) * (ZDF_ROOF(:)*PEMIS_ROOF     (:)    &
                                        + ZDN_ROOF(:)*TSNOW_ROOF%EMIS(:,1)) &
          + PBLD(:) *     PFRAC_GR(:)  *              PEMIS_GREENROOF(:)
@@ -229,13 +235,21 @@ PEMIS(:) = PBLD(:) * (1.-PFRAC_GR(:)) * (ZDF_ROOF(:)*PEMIS_ROOF     (:)    &
                          + ZLW_WIN_TO_NR(:) * (PT_WIN1(:)    - TSNOW_ROAD%TS(:,1))
    !
    !* LW absorbed by gardens
-   ZABS_LW_GARDEN(:) =  ZLW_S_TO_G  (:)*(ZT_SKY    (:)-PTS_GARDEN(:)) &
-                      + ZLW_WA_TO_G (:)*(PTS_WALL_A(:)-PTS_GARDEN(:)) &
-                      + ZLW_WB_TO_G (:)*(PTS_WALL_B(:)-PTS_GARDEN(:)) &
-                      + ZLW_WIN_TO_G(:)*(PT_WIN1   (:)-PTS_GARDEN(:))
+   WHERE (PTS_GARDEN (:) /= XUNDEF)
+     ZABS_LW_GARDEN(:) =  ZLW_S_TO_G  (:)*(ZT_SKY    (:)-PTS_GARDEN(:)) &
+                        + ZLW_WA_TO_G (:)*(PTS_WALL_A(:)-PTS_GARDEN(:)) &
+                        + ZLW_WB_TO_G (:)*(PTS_WALL_B(:)-PTS_GARDEN(:)) &
+                        + ZLW_WIN_TO_G(:)*(PT_WIN1   (:)-PTS_GARDEN(:))
+   ELSEWHERE
+     ZABS_LW_GARDEN(:) =  0.
+   ENDWHERE
    !
    !* LW absorbed by green roofs
-ZABS_LW_GREENROOF(:) = PEMIS_GREENROOF(:) * (ZLW_RAD(:) - XSTEFAN * PTS_GREENROOF(:)** 4)
+   WHERE (PTS_GREENROOF (:) /= XUNDEF) 
+     ZABS_LW_GREENROOF(:) = PEMIS_GREENROOF(:) * (ZLW_RAD(:) - XSTEFAN * PTS_GREENROOF(:)** 4)
+   ELSEWHERE
+     ZABS_LW_GREENROOF(:) = 0.
+   ENDWHERE
    
 !
 !* outgoing longwave radiation

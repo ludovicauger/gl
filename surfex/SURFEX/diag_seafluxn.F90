@@ -32,6 +32,7 @@ SUBROUTINE DIAG_SEAFLUX_n (DGS, &
 !!      Modified    01/2006 : sea flux parameterization.
 !!      Modified    08/2009 : new diag
 !       B. decharme 04/2013 : Add EVAP and SUBL diag
+!       P. Marguinaud 10/2016 : Port to single precision
 !!------------------------------------------------------------------
 !
 
@@ -125,6 +126,22 @@ IF (DGS%LSURF_BUDGET) THEN
   PSWBU    = DGS%XSWBU
   PFMU     = DGS%XFMU
   PFMV     = DGS%XFMV
+ELSE
+  PRN      = XUNDEF
+  PH       = XUNDEF
+  PLE      = XUNDEF
+  PLEI     = XUNDEF
+  PGFLUX   = XUNDEF
+  PEVAP    = XUNDEF
+  PSUBL    = XUNDEF
+  PSWD     = XUNDEF
+  PSWU     = XUNDEF
+  PLWD     = XUNDEF
+  PLWU     = XUNDEF
+  PSWBD    = XUNDEF
+  PSWBU    = XUNDEF
+  PFMU     = XUNDEF
+  PFMV     = XUNDEF
 END IF
 !
 IF (DGS%LSURF_BUDGETC) THEN
@@ -141,9 +158,27 @@ IF (DGS%LSURF_BUDGETC) THEN
   PLWUC     = DGS%XLWUC
   PFMUC     = DGS%XFMUC
   PFMVC     = DGS%XFMVC
+ELSE
+  PRNC      = XUNDEF
+  PHC       = XUNDEF
+  PLEC      = XUNDEF
+  PLEIC     = XUNDEF
+  PGFLUXC   = XUNDEF
+  PEVAPC    = XUNDEF
+  PSUBLC    = XUNDEF
+  PSWDC     = XUNDEF
+  PSWUC     = XUNDEF
+  PLWDC     = XUNDEF
+  PLWUC     = XUNDEF
+  PFMUC     = XUNDEF
+  PFMVC     = XUNDEF
 END IF
 !
-IF (DGS%N2M>=1 .OR. DGS%LSURF_BUDGET .OR. DGS%LSURF_BUDGETC) PTS = DGS%XTS
+IF (DGS%N2M>=1 .OR. DGS%LSURF_BUDGET .OR. DGS%LSURF_BUDGETC) THEN
+  PTS = DGS%XTS
+ELSE
+  PTS = XUNDEF
+ENDIF
 !
 IF (DGS%N2M>=1) THEN
   PRI      = DGS%XRI
@@ -158,6 +193,19 @@ IF (DGS%N2M>=1) THEN
   PMER10M  = DGS%XMER10M
   PWIND10M = DGS%XWIND10M
   PWIND10M_MAX = DGS%XWIND10M_MAX
+ELSE
+  PRI      = XUNDEF
+  PT2M     = XUNDEF
+  PT2M_MIN = XUNDEF
+  PT2M_MAX = XUNDEF
+  PQ2M     = XUNDEF
+  PHU2M    = XUNDEF
+  PHU2M_MIN= XUNDEF
+  PHU2M_MAX= XUNDEF
+  PZON10M  = XUNDEF
+  PMER10M  = XUNDEF
+  PWIND10M = XUNDEF
+  PWIND10M_MAX = XUNDEF
 END IF 
 !
 IF (DGS%LCOEF) THEN
@@ -166,10 +214,18 @@ IF (DGS%LCOEF) THEN
   PCE      = DGS%XCE
   PZ0      = DGS%XZ0
   PZ0H     = DGS%XZ0H
+ELSE
+  PCD      = XUNDEF
+  PCH      = XUNDEF
+  PCE      = XUNDEF
+  PZ0      = XUNDEF
+  PZ0H     = XUNDEF
 END IF
 !
 IF (DGS%LSURF_VARS) THEN
   PQS = DGS%XQS
+ELSE
+  PQS = XUNDEF
 ENDIF
 !
 IF (LHOOK) CALL DR_HOOK('DIAG_SEAFLUX_N',1,ZHOOK_HANDLE)
