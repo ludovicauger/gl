@@ -35,6 +35,7 @@ SUBROUTINE UNPACK_DIAG_PATCH_n (DGI, GB, I, PKDI, PKI, &
 !!      Modified    06/2013 by B. Decharme : add lateral drainage flux diag for DIF
 !!                                           add tiotale sublimation flux
 !!      Modified    10/2014 by P. Samuelsson: MEB
+!       Modified    10/2016 by P. Marguinaud: Port to single precision
 !!
 !!------------------------------------------------------------------
 !
@@ -48,6 +49,7 @@ USE MODD_GR_BIOG_n, ONLY : GR_BIOG_t
 USE MODD_ISBA_n, ONLY : ISBA_t
 USE MODD_PACK_DIAG_ISBA, ONLY : PACK_DIAG_ISBA_t
 USE MODD_PACK_ISBA, ONLY : PACK_ISBA_t
+USE MODD_SURF_PAR, ONLY : XUNDEF
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -90,7 +92,11 @@ IF (KNPATCH==1) THEN
     DGI%XMER10M (:, KPATCH)    = PKDI%XP_MER10M (:)
     DGI%XRI     (:, KPATCH)    = PKDI%XP_RI     (:)
 !    
-    DGI%XWIND10M(:, KPATCH)  = SQRT(PKDI%XP_ZON10M(:)**2+PKDI%XP_MER10M(:)**2)
+    WHERE (PKDI%XP_ZON10M /= XUNDEF) 
+      DGI%XWIND10M(:, KPATCH)  = SQRT(PKDI%XP_ZON10M(:)**2+PKDI%XP_MER10M(:)**2)
+    ELSEWHERE
+      DGI%XWIND10M(:, KPATCH)  = XUNDEF
+    ENDWHERE
 !    
   END IF
   !

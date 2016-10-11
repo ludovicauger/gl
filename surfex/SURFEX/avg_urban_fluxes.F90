@@ -87,6 +87,7 @@
 !!                     10/11 (G. Pigeon) simplification for road, garden, roof,
 !!                           wall fractions
 !!                     08/13 (V. Masson) adds solar panels
+!!                     10/16 (P. Marguinaud) Port to single precision
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
@@ -416,8 +417,8 @@ DO JJ=1,SIZE(PROAD)
 !
   IF (.NOT. OCANOPY) THEN
     PT_CANYON(JJ) =                                                                      &
-           (  PTS_ROAD    (JJ) * PAC_ROAD (JJ) * PDF_ROAD (JJ) * ZROAD (JJ)              &
-            + PTS_GARDEN  (JJ) * PAC_GARDEN(JJ)                * ZGARDEN(JJ)             &
+           (  ZROAD (JJ)  * PTS_ROAD    (JJ) * PAC_ROAD   (JJ) * PDF_ROAD (JJ)           &
+            + ZGARDEN(JJ) * PTS_GARDEN  (JJ) * PAC_GARDEN (JJ)                           &
             + PTS_WALL_A  (JJ) * PAC_WALL (JJ) * (1.-PGR(JJ))   * PWALL_O_GRND(JJ) * 0.5 &
             + PTS_WALL_B  (JJ) * PAC_WALL (JJ) * (1.-PGR(JJ))   * PWALL_O_GRND(JJ) * 0.5 &
             + PT_WIN1     (JJ) * PAC_WALL (JJ) *     PGR(JJ)    * PWALL_O_GRND(JJ)       &
@@ -425,8 +426,8 @@ DO JJ=1,SIZE(PROAD)
             + PH_TRAFFIC  (JJ) / (1.-PBLD (JJ)) / PRHOA(JJ) / XCPD                       &
             + PHSNOW_ROAD (JJ) * PDN_ROAD (JJ)  / PRHOA(JJ) / XCPD                       &
             + PH_WASTE(JJ) * PF_WASTE_CAN(JJ)/(1-PBLD(JJ))/ PRHOA(JJ) / XCPD )           &
-         / (                    PAC_ROAD (JJ) * PDF_ROAD (JJ) * ZROAD (JJ)               &
-            +                   PAC_GARDEN(JJ)                * ZGARDEN(JJ)              &
+         / (                    ZROAD   (JJ) * PAC_ROAD  (JJ) * PDF_ROAD (JJ)            &
+            +                   ZGARDEN (JJ) * PAC_GARDEN(JJ)                            &
             +                   PAC_WALL (JJ) * PWALL_O_GRND(JJ)                         &
             +                   PAC_TOP  (JJ)                     )  
 !
@@ -436,14 +437,14 @@ DO JJ=1,SIZE(PROAD)
 !              ----------------------------
 !
   PQ_CANYON(JJ) = &
-      (  PQSAT_ROAD   (JJ) * PAC_ROAD_WAT (JJ) * PDF_ROAD(JJ) * ZROAD (JJ) * PDELT_ROAD(JJ) &
-       + PQSAT_GARDEN  (JJ) * PAC_AGG_GARDEN(JJ) * PHU_AGG_GARDEN(JJ) * ZGARDEN(JJ)         &
-       + PQA          (JJ) * PAC_TOP(JJ)                                                    &
-       + PLE_TRAFFIC  (JJ) / (1.-PBLD(JJ)) / PRHOA(JJ) / XLVTT                              &
-       + PLESNOW_ROAD (JJ) * PDN_ROAD(JJ)  / PRHOA(JJ) / XLVTT     * ZROAD (JJ)             &
-       + PLE_WASTE(JJ) * PF_WASTE_CAN(JJ) / (1-PBLD(JJ)) / PRHOA(JJ) / XLVTT       )        &
-    / (  PAC_ROAD_WAT (JJ) * PDF_ROAD(JJ) * PDELT_ROAD(JJ)         * ZROAD (JJ)             &
-       + PAC_AGG_GARDEN(JJ) * PHU_AGG_GARDEN(JJ)                    * ZGARDEN(JJ)           &
+      (  ZROAD   (JJ) * PQSAT_ROAD    (JJ) * PAC_ROAD_WAT (JJ) * PDF_ROAD(JJ) * PDELT_ROAD(JJ) &
+       + ZGARDEN (JJ) * PQSAT_GARDEN  (JJ) * PAC_AGG_GARDEN(JJ) * PHU_AGG_GARDEN(JJ)           &
+       + PQA          (JJ) * PAC_TOP(JJ)                                                       &
+       + PLE_TRAFFIC  (JJ) / (1.-PBLD(JJ)) / PRHOA(JJ) / XLVTT                                 &
+       + PLESNOW_ROAD (JJ) * PDN_ROAD(JJ)  / PRHOA(JJ) / XLVTT     * ZROAD (JJ)                &
+       + PLE_WASTE(JJ) * PF_WASTE_CAN(JJ) / (1-PBLD(JJ)) / PRHOA(JJ) / XLVTT       )           &
+    / (  ZROAD   (JJ) * PAC_ROAD_WAT (JJ) * PDF_ROAD(JJ) * PDELT_ROAD(JJ)                      &
+       + ZGARDEN (JJ) * PAC_AGG_GARDEN(JJ) * PHU_AGG_GARDEN(JJ)                                &
        + PAC_TOP(JJ)                                                               )
   ENDIF
 !

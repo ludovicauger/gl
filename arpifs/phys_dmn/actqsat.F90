@@ -81,6 +81,7 @@ SUBROUTINE ACTQSAT ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K. Yessad (Jul 2009): remove CDLOCK + some cleanings
+!      P. Marguinaud (Oct 2016) : Port to single precision
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -227,7 +228,9 @@ DO JLEV=KTDIA,KLEV
       ZEW= FOEW (PTW(JLON,JLEV),ZDELTA)
       ZESP=ZEW/PAPRSF(JLON,JLEV)
       ZQW= FOQS (ZESP)
-      ZDQW= FODQS (ZQW,ZESP, FODLEW (PTW(JLON,JLEV),ZDELTA))
+
+      ZDQW= FDQW (ZESP, FODLEW (PTW(JLON,JLEV),ZDELTA))
+
       ZQWI(JLON)=ZQW
 
 !     INCREMENTATIONS.

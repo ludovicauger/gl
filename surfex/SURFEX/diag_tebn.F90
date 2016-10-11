@@ -28,6 +28,7 @@ SUBROUTINE DIAG_TEB_n (DGT, &
 !!    -------------
 !!      Original    01/2004
 !       B. decharme 04/2013 : Add Ts diag
+!       P. Marguinaud 10/2016 : Port to single precision
 !!------------------------------------------------------------------
 !
 !
@@ -101,9 +102,26 @@ IF (DGT%LSURF_BUDGET) THEN
   PSWBU    = DGT%XSWBU
   PFMU     = DGT%XFMU
   PFMV     = DGT%XFMV
+ELSE
+  PRN      = XUNDEF
+  PH       = XUNDEF
+  PLE      = XUNDEF
+  PGFLUX   = XUNDEF
+  PSWD     = XUNDEF
+  PSWU     = XUNDEF
+  PLWD     = XUNDEF
+  PLWU     = XUNDEF
+  PSWBD    = XUNDEF
+  PSWBU    = XUNDEF
+  PFMU     = XUNDEF
+  PFMV     = XUNDEF
 END IF
 !
-IF (DGT%N2M>=1 .OR. DGT%LSURF_BUDGET) PTS = DGT%XDIAG_TS
+IF (DGT%N2M>=1 .OR. DGT%LSURF_BUDGET) THEN
+  PTS = DGT%XDIAG_TS
+ELSE
+  PTS = XUNDEF
+ENDIF
 !
 IF (DGT%N2M>=1) THEN
   PRI      = DGT%XRI
@@ -118,6 +136,19 @@ IF (DGT%N2M>=1) THEN
   PMER10M  = DGT%XMER10M
   PWIND10M = DGT%XWIND10M
   PWIND10M_MAX = DGT%XWIND10M_MAX
+ELSE
+  PRI      = XUNDEF
+  PT2M     = XUNDEF
+  PT2M_MIN = XUNDEF
+  PT2M_MAX = XUNDEF
+  PQ2M     = XUNDEF
+  PHU2M    = XUNDEF
+  PHU2M_MIN= XUNDEF
+  PHU2M_MAX= XUNDEF
+  PZON10M  = XUNDEF
+  PMER10M  = XUNDEF
+  PWIND10M = XUNDEF
+  PWIND10M_MAX = XUNDEF
 END IF
 !
 IF (DGT%LCOEF) THEN
@@ -126,10 +157,18 @@ IF (DGT%LCOEF) THEN
   PCE      = DGT%XCE
   PZ0      = DGT%XZ0
   PZ0H     = DGT%XZ0H
+ELSE
+  PCD      = XUNDEF
+  PCH      = XUNDEF
+  PCE      = XUNDEF
+  PZ0      = XUNDEF
+  PZ0H     = XUNDEF
 END IF
 !
 IF (DGT%LSURF_VARS) THEN
   PQS = DGT%XQS
+ELSE
+  PQS = XUNDEF
 ENDIF
 !
 IF (LHOOK) CALL DR_HOOK('DIAG_TEB_N',1,ZHOOK_HANDLE)
