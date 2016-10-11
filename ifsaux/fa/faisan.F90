@@ -1,7 +1,7 @@
 ! Oct-2012 P. Marguinaud 64b LFI
 ! Jan-2011 P. Marguinaud Thread-safe FA
 SUBROUTINE FAISAN_MT64                                           &
-&                     (FA,  KREP, KNUMER, CDNOMA, PDONNE, KLONGD)
+&                     (FA,  KREP, KNUMER, CDNOMA, KDONNE, KLONGD)
 USE FA_MOD, ONLY : FA_COM
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
@@ -15,7 +15,7 @@ IMPLICIT NONE
 !    Arguments : KREP   (Sortie) ==> Code-reponse du sous-programme;
 !                KNUMER (Entree) ==> Numero de l'unite logique;
 !                CDNOMA (Entree) ==> Nom de l'article;
-!    ( Tableau ) PDONNE (Entree) ==> Donnees a ecrire;
+!    ( Tableau ) KDONNE (Entree) ==> Donnees a ecrire;
 !                KLONGD (Entree) ==> Nombre de mots a ecrire.
 !
 !
@@ -26,7 +26,7 @@ INTEGER (KIND=JPLIKB) KREP, KNUMER, KLONGD
 INTEGER (KIND=JPLIKB) ILCDNO, IRANG, IREP
 INTEGER (KIND=JPLIKB) ILNOMA, INIMES, ILACTI
 !
-REAL (KIND=JPDBLR) PDONNE (KLONGD)
+INTEGER (KIND=JPLIKB) KDONNE (KLONGD)
 !
 LOGICAL LLVERF, LLRLFI
 !
@@ -95,7 +95,7 @@ ENDIF
 IF (.NOT. LLECRI) THEN
   CALL LFIECR_MT64                                       &
   &               (FA%LFI, IREP,KNUMER,CLNOMA(1:ILNOMA), &
-  &                PDONNE,KLONGD)
+  &                KDONNE,KLONGD)
 ENDIF
 LLRLFI=IREP.NE.0
 !**
@@ -154,7 +154,7 @@ LOGICAL :: LDECRI
 
 INTEGER (KIND=JPLIKB), PARAMETER :: ILONGD = 5_JPLIKB
 
-REAL (KIND=JPDBLE)     ZDONNE (ILONGD)
+INTEGER (KIND=JPLIKB)  IDONNE (ILONGD)
 CHARACTER(LEN=16)      CLGRIB, CL7777
 INTEGER (KIND=JPLIKB)  J, IL7777, INGRIB, IREP8, ILGRIBA, ILGRIBB, IGRIBED
 LOGICAL                LLNOMM, LLERFA, LLIMST
@@ -167,8 +167,8 @@ LDECRI = .FALSE.
 
 IF (KLONGD < 10) RETURN ! Trop petit pour etre un GRIB1
 
-INGRIB = TRANSFER (PDONNE (1), INGRIB)     ! Methode de codage
-CLGRIB = TRANSFER (PDONNE (4:5), CLGRIB)   ! Debut de l'entete GRIB1
+INGRIB = KDONNE (1)                        ! Methode de codage
+CLGRIB = TRANSFER (KDONNE (4:5), CLGRIB)   ! Debut de l'entete GRIB1
 
 IF ((INGRIB /= 3) .AND. (.NOT. FALGRA (INGRIB))) RETURN
 
@@ -194,7 +194,7 @@ ENDIF
 
 ! On cherche maintenant la fin du message GRIB1
 
-CL7777 = TRANSFER (PDONNE (KLONGD-1:KLONGD), CL7777)
+CL7777 = TRANSFER (KDONNE (KLONGD-1:KLONGD), CL7777)
 IL7777 = LEN (CL7777)
 
 DO J = 0, IL7777-4
@@ -230,7 +230,7 @@ ENDIF
 
 ! Ecriture de l'article GRIB
 
-CALL FI_FWRITE (IREP8, PDONNE (4), ILGRIBA, 1_JPLIKB, &
+CALL FI_FWRITE (IREP8, KDONNE (4), ILGRIBA, 1_JPLIKB, &
               & FA%FICHIER(IRANG)%NFILEP)
 IF (IREP8 /= 1) THEN
   CALL FI_ERRNO (IREP4)
@@ -243,13 +243,13 @@ FA%FICHIER(IRANG)%NOFFST = FA%FICHIER(IRANG)%NOFFST + ILGRIBA
 
 ! Ecriture d'un article referencant le champ GRIB
 
-ZDONNE (1:3) = PDONNE (1:3)
-ZDONNE (4) = TRANSFER (FA%FICHIER(IRANG)%NOFFST, ZDONNE (4))
-ZDONNE (5) = TRANSFER (ILONGD, ZDONNE (5))
+IDONNE (1:3) = KDONNE (1:3)
+IDONNE (4) = FA%FICHIER(IRANG)%NOFFST
+IDONNE (5) = ILONGD
 
 CALL LFIECR_MT64                                         &
 &               (FA%LFI, IREP, KNUMER, CLNOMA(1:ILNOMA), &
-&                ZDONNE, ILONGD)
+&                IDONNE, ILONGD)
 
 IF (IREP /= 0) RETURN
 
@@ -281,7 +281,7 @@ END SUBROUTINE FAISAN_MT64
 
 ! Oct-2012 P. Marguinaud 64b LFI
 SUBROUTINE FAISAN64                              &
-&           (KREP, KNUMER, CDNOMA, PDONNE, KLONGD)
+&           (KREP, KNUMER, CDNOMA, KDONNE, KLONGD)
 USE FA_MOD, ONLY : FA => FA_COM_DEFAULT, &
 &                   FA_COM_DEFAULT_INIT,  &
 &                   NEW_FA_DEFAULT
@@ -292,17 +292,17 @@ INTEGER (KIND=JPLIKB)  KREP                                   !   OUT
 INTEGER (KIND=JPLIKB)  KNUMER                                 ! IN   
 CHARACTER (LEN=*)      CDNOMA                                 ! IN   
 INTEGER (KIND=JPLIKB)  KLONGD                                 ! IN   
-REAL (KIND=JPDBLR)     PDONNE (KLONGD)                        ! IN   
+INTEGER (KIND=JPLIKB)  KDONNE (KLONGD)                        ! IN   
 
 IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 
 CALL FAISAN_MT64                                     &
-&           (FA, KREP, KNUMER, CDNOMA, PDONNE, KLONGD)
+&           (FA, KREP, KNUMER, CDNOMA, KDONNE, KLONGD)
 
 END SUBROUTINE FAISAN64
 
 SUBROUTINE FAISAN                                &
-&           (KREP, KNUMER, CDNOMA, PDONNE, KLONGD)
+&           (KREP, KNUMER, CDNOMA, KDONNE, KLONGD)
 USE FA_MOD, ONLY : FA => FA_COM_DEFAULT, &
 &                   FA_COM_DEFAULT_INIT,  &
 &                   NEW_FA_DEFAULT
@@ -313,17 +313,17 @@ INTEGER (KIND=JPLIKM)  KREP                                   !   OUT
 INTEGER (KIND=JPLIKM)  KNUMER                                 ! IN   
 CHARACTER (LEN=*)      CDNOMA                                 ! IN   
 INTEGER (KIND=JPLIKM)  KLONGD                                 ! IN   
-REAL (KIND=JPDBLR)     PDONNE (KLONGD)                        ! IN   
+INTEGER (KIND=JPLIKB)  KDONNE (KLONGD)                        ! IN   
 
 IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 
 CALL FAISAN_MT                                       &
-&           (FA, KREP, KNUMER, CDNOMA, PDONNE, KLONGD)
+&           (FA, KREP, KNUMER, CDNOMA, KDONNE, KLONGD)
 
 END SUBROUTINE FAISAN
 
 SUBROUTINE FAISAN_MT                                 &
-&           (FA, KREP, KNUMER, CDNOMA, PDONNE, KLONGD)
+&           (FA, KREP, KNUMER, CDNOMA, KDONNE, KLONGD)
 USE FA_MOD, ONLY : FA_COM
 USE LFI_PRECISION
 IMPLICIT NONE
@@ -333,7 +333,7 @@ INTEGER (KIND=JPLIKM)  KREP                                   !   OUT
 INTEGER (KIND=JPLIKM)  KNUMER                                 ! IN   
 CHARACTER (LEN=*)      CDNOMA                                 ! IN   
 INTEGER (KIND=JPLIKM)  KLONGD                                 ! IN   
-REAL (KIND=JPDBLR)     PDONNE (KLONGD)                        ! IN   
+INTEGER (KIND=JPLIKB)  KDONNE (KLONGD)                        ! IN   
 ! Local integers
 INTEGER (KIND=JPLIKB)  IREP                                   !   OUT
 INTEGER (KIND=JPLIKB)  INUMER                                 ! IN   
@@ -344,7 +344,7 @@ INUMER     = INT (    KNUMER, JPLIKB)
 ILONGD     = INT (    KLONGD, JPLIKB)
 
 CALL FAISAN_MT64                                     &
-&           (FA, IREP, INUMER, CDNOMA, PDONNE, ILONGD)
+&           (FA, IREP, INUMER, CDNOMA, KDONNE, ILONGD)
 
 KREP       = INT (      IREP, JPLIKM)
 
@@ -353,6 +353,6 @@ END SUBROUTINE FAISAN_MT
 !INTF KREP            OUT                               
 !INTF KNUMER        IN                                  
 !INTF CDNOMA        IN                                  
-!INTF PDONNE        IN    KDIMS=KLONGD                  
+!INTF KDONNE        IN    KDIMS=KLONGD                  
 !INTF KLONGD        IN                                  
 

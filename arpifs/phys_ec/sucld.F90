@@ -41,10 +41,11 @@ SUBROUTINE SUCLD ( KLEV , PETA )
 !        ORIGINAL : 89-12-15
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        R.Forbes      15-Oct-2007 Added RDECORR_CF,_CW
+!        P. Marguinaud 04-Oct-2016 Port to single precision
 
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOECLD   , ONLY : YRECLD
@@ -104,7 +105,12 @@ RGAMMAS= 0.05_JPRB
 RCLWMR = 1.E-04_JPRB
 LOMEGA =.TRUE.
 
-REPSEC = 1.0E-12_JPRB
+IF (JPRD == JPRB) THEN
+  REPSEC = 1.0E-12_JPRB
+ELSE
+  REPSEC = 1.0E-6_JPRB
+ENDIF
+
 REPSCR = 1.0E-12_JPRB
 
 DO JK=1,KLEV

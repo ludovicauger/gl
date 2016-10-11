@@ -35,9 +35,10 @@ MODULE ELBC0B_MOD
 ! K. Yessad (July 2014): Move some variables.
 ! F. Taillefer (Aug 2015)  Add control of no coupling at all in canari by namelist
 ! M. Hortal (Dec 2014): Upper boundary relaxation
+! P. Marguinaud (Oct 2016) : Port to single precision
 !-----------------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM, JPRB
+USE PARKIND1 , ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDFI   , ONLY : NSTDFI, NSTDFIA, RTDFI, RTDFIA
 USE YOMDIM   , ONLY : TDIM
@@ -195,7 +196,7 @@ INTEGER(KIND=JPIM) :: IA, IGLG, IIA, IJA, IROF, ISUP, IDLST, ICPL
 INTEGER(KIND=JPIM) :: JFLD, JK, JA, JIA, JJA, JLON, JGL
 INTEGER(KIND=JPIM) :: INSTEP, ICANCPL, JLEV
 
-REAL(KIND=JPRB) :: ZA, ZE, ZO, ZRZONG, ZRZONL, ZT, ZXA, ZYA, ZDIV, ZREM
+REAL(KIND=JPRB) :: ZA, ZE, ZO, ZRZONG, ZRZONL, ZT, ZXA, ZYA, ZDIV, ZREM, ZYAOXA
 REAL(KIND=JPRB) :: ZEPS=1.E-4_JPRB
 REAL(KIND=JPRB) :: ZEPS2=1.E-10_JPRB
 INTEGER(KIND=JPIM) :: INEFRCLDFI, INEFRCLDFIA
@@ -656,11 +657,16 @@ IF (YRELBC0B%LECOBI) THEN
               DO JJA=2,NBZONG
                 IF (JJA<=NBZONG-NBIPINCIY) THEN
                   ZYA=REAL(JJA-1,JPRB)*ZRZONG
+                  ZYAOXA=ZYA/ZXA
                   ZA=MAX(ZXA,ZYA)
                   ZO=ZA
                   DO JK=1,ISUP
                     ZE=FEZE(ZA,ZEALP(JFLD),INNAL(JFLD),INMAL(JFLD))
-                    ZA=(ZXA**ZE+ZYA**ZE)**(1.0_JPRB/ZE)
+                    IF (JPRB == JPRD) THEN
+                      ZA=(ZXA**ZE+ZYA**ZE)**(1.0_JPRB/ZE)
+                    ELSE
+                      ZA=ZXA*(1._JPRB+ZYAOXA**ZE)**(1.0_JPRB/ZE)
+                    ENDIF
                     ZT=ABS(ZA-ZO)/ZO
                     IF (ZT <= ZEPS) EXIT
                     IF (JK == ISUP) THEN

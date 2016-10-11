@@ -41,6 +41,7 @@ SUBROUTINE NEMOADDFLDS_LAYER(YDSURF, &
 
 !     MODIFICATIONS.
 !     --------------
+!     P. Marguinaud : 04-10-2016 : Port to single precision
 
 !-----------------------------------------------------------------------
 
@@ -74,8 +75,10 @@ IF (LHOOK) CALL DR_HOOK('NEMOADDFLDS_LAYER',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*         1.  CALL NEMOADDFLDS
+#ifndef PARKIND1_SINGLE
 CALL NEMOADDFLDS(KDIM%KSTGLO,KDIM%KIDIA,KDIM%KFDIA, &
   & PSURF%PSD_VF(KDIM%KIDIA:KDIM%KFDIA,YSD_VF%YSST%MP),PSURF%PTSKTI(KDIM%KIDIA:KDIM%KFDIA,1))
+#endif
 
 
 !     ------------------------------------------------------------------

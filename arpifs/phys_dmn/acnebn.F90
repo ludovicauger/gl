@@ -120,9 +120,10 @@ SUBROUTINE ACNEBN ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !      2011-11, Diagnostic convective clouds with LNCVPGY - J.F. Gueremy
 !      2012-01, Cloudiness from PCMT convection scheme - J.M. Piriou.
 !      2012-02, Fully prognostic cloudiness ("stratiform class" + moist deep) - R. Brozkova
+!      2016-10, Port to single precision - P. Marguinaud 
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRB      , JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHY   , ONLY : YRPHY
@@ -213,7 +214,11 @@ ASSOCIATE(QSNEBC=>YRPHY0%QSNEBC, QXRTGH=>YRPHY0%QXRTGH, QSNEBS=>YRPHY0%QSNEBS, &
 !     ------------------------------------------------------------------
 !     INITIALISATION.
 
-ZEPSNEB=1.E-10_JPRB
+IF (JPRB == JPRD) THEN
+  ZEPSNEB=1.E-10_JPRB
+ELSE
+  ZEPSNEB=1.E-06_JPRB
+ENDIF
 ZEPSQC=1.E-10_JPRB
 ZEPSDS=1._JPRB
 ZTAUX=3600._JPRB

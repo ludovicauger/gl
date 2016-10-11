@@ -453,6 +453,7 @@ ELSE
    DO J=1,JNEXPL
       FA%CADRE(KRANGC)%NLOPAR(J)=KNLOPA(J)
    ENDDO
+   FA%CADRE(KRANGC)%SINLAT = 0._JPDBLR
    DO J=1,JNGEOM
       FA%CADRE(KRANGC)%SINLAT(J)=PSINLA(J)
    ENDDO
@@ -491,33 +492,35 @@ GOTO 1001
 !
 500 CONTINUE
 !
-IF (FA%CADRE(KRANGC)%MTRONC.NE.KTRONC.OR.FA%CADRE(KRANGC)%NNIVER.NE.KNIVER.OR. &
-&    FA%CADRE(KRANGC)%NLATIT.NE.KNLATI.OR.FA%CADRE(KRANGC)%NXLOPA.NE.KNXLON.OR. &
-&    (ABS(FA%CADRE(KRANGC)%SSLAPO-PSLAPO)>ZEPS) .OR.                      &
-&    (ABS(FA%CADRE(KRANGC)%SCLOPO-PCLOPO)>ZEPS) .OR.                      &
-&    (ABS(FA%CADRE(KRANGC)%SSLOPO-PSLOPO)>ZEPS) .OR.                      &
-&    (ABS(FA%CADRE(KRANGC)%SCODIL-PCODIL)>ZEPS) .OR.                      &
-&    FA%CADRE(KRANGC)%NTYPTR.NE.KTYPTR.OR.                                &
-&    (ABS(FA%CADRE(KRANGC)%SPREFE-PREFER)>ZEPS)) GOTO 505
+IF (FA%CADRE(KRANGC)%MTRONC.NE.KTRONC)        GOTO 505
+IF (FA%CADRE(KRANGC)%NNIVER.NE.KNIVER)        GOTO 505
+IF (FA%CADRE(KRANGC)%NLATIT.NE.KNLATI)        GOTO 505
+IF (FA%CADRE(KRANGC)%NXLOPA.NE.KNXLON)        GOTO 505
+IF (FA%CADRE(KRANGC)%NTYPTR.NE.KTYPTR)        GOTO 505
+IF (ABS(REAL (FA%CADRE(KRANGC)%SSLAPO, JPDBLR)-REAL (PSLAPO, JPDBLR))>ZEPS) GOTO 505
+IF (ABS(REAL (FA%CADRE(KRANGC)%SCLOPO, JPDBLR)-REAL (PCLOPO, JPDBLR))>ZEPS) GOTO 505
+IF (ABS(REAL (FA%CADRE(KRANGC)%SSLOPO, JPDBLR)-REAL (PSLOPO, JPDBLR))>ZEPS) GOTO 505
+IF (ABS(REAL (FA%CADRE(KRANGC)%SCODIL, JPDBLR)-REAL (PCODIL, JPDBLR))>ZEPS) GOTO 505
+IF (ABS(REAL (FA%CADRE(KRANGC)%SPREFE, JPDBLR)-REAL (PREFER, JPDBLR))>ZEPS) GOTO 505
 !
 IF (.NOT.LLMLAM) THEN
    DO J=1,INPAHE
-   IF (FA%CADRE(KRANGC)%NLOPAR(J).NE.KNLOPA(J).OR.                &
-&       FA%CADRE(KRANGC)%NOZPAR(J).NE.KNOZPA(J).OR.                &
-&       (ABS(FA%CADRE(KRANGC)%SINLAT(J)-PSINLA(J))>ZEPS)) GOTO 505
+     IF (FA%CADRE(KRANGC)%NLOPAR(J).NE.KNLOPA(J))        GOTO 505
+     IF (FA%CADRE(KRANGC)%NOZPAR(J).NE.KNOZPA(J))        GOTO 505
+     IF (ABS(REAL (FA%CADRE(KRANGC)%SINLAT(J), JPDBLR) - REAL (PSINLA(J), JPDBLR))>ZEPS) GOTO 505
    ENDDO
 ELSE
    DO J=1,JNEXPL
    IF (FA%CADRE(KRANGC)%NLOPAR(J).NE.KNLOPA(J)) GOTO 505
    ENDDO
    DO J=1,JNGEOM
-   IF (ABS(FA%CADRE(KRANGC)%SINLAT(J)-PSINLA(J))>ZEPS) GOTO 505
+   IF (ABS(REAL (FA%CADRE(KRANGC)%SINLAT(J), JPDBLR)-REAL (PSINLA(J), JPDBLR))>ZEPS) GOTO 505
    ENDDO
 ENDIF
 !
 DO J=0,KNIVER
-IF ((ABS(FA%CADRE(KRANGC)%SFOHYB(1,J)-PAHYBR(J))>ZEPS).OR.       &
-&    (ABS(FA%CADRE(KRANGC)%SFOHYB(2,J)-PBHYBR(J))>ZEPS)) GOTO 505
+IF (ABS(REAL (FA%CADRE(KRANGC)%SFOHYB(1,J), JPDBLR)-REAL (PAHYBR(J), JPDBLR))>ZEPS) GOTO 505
+IF (ABS(REAL (FA%CADRE(KRANGC)%SFOHYB(2,J), JPDBLR)-REAL (PBHYBR(J), JPDBLR))>ZEPS) GOTO 505
 ENDDO
 !
 !        Si on arrive ici, il y a redefinition a l'identique,
@@ -593,195 +596,3 @@ IF (LHOOK) CALL DR_HOOK('FACADI_MT',1,ZHOOK_HANDLE)
 END SUBROUTINE FACADI_MT64
 
 
-
-! Oct-2012 P. Marguinaud 64b LFI
-SUBROUTINE FACADI64                                       &
-&           (KREP, CDNOMC, KTYPTR, PSLAPO, PCLOPO, PSLOPO,  &
-&           PCODIL, KTRONC, KNLATI, KNXLON, KNLOPA, KNOZPA, &
-&           PSINLA, KNIVER, PREFER, PAHYBR, PBHYBR, LDMODC, &
-&           LDREDF, KPHASE, KRANGC, KLNOMC, KGARDE)
-USE FA_MOD, ONLY : FA => FA_COM_DEFAULT, &
-&                   FA_COM_DEFAULT_INIT,  &
-&                   NEW_FA_DEFAULT
-USE LFI_PRECISION
-IMPLICIT NONE
-! Arguments
-INTEGER (KIND=JPLIKB)  KREP                                   ! IN   
-CHARACTER (LEN=*)      CDNOMC                                 ! IN   
-INTEGER (KIND=JPLIKB)  KTYPTR                                 ! IN   
-REAL (KIND=JPDBLR)     PSLAPO                                 ! IN   
-REAL (KIND=JPDBLR)     PCLOPO                                 ! IN   
-REAL (KIND=JPDBLR)     PSLOPO                                 ! IN   
-REAL (KIND=JPDBLR)     PCODIL                                 ! IN   
-INTEGER (KIND=JPLIKB)  KTRONC                                 ! IN   
-INTEGER (KIND=JPLIKB)  KNLATI                                 ! IN   
-INTEGER (KIND=JPLIKB)  KNXLON                                 ! IN   
-INTEGER (KIND=JPLIKB)  KNLOPA     (FA%JPXPAH)                 ! IN   
-INTEGER (KIND=JPLIKB)  KNOZPA     (FA%JPXIND)                 ! IN   
-REAL (KIND=JPDBLR)     PSINLA     (FA%JPXGEO)                 ! IN   
-INTEGER (KIND=JPLIKB)  KNIVER                                 ! IN   
-REAL (KIND=JPDBLR)     PREFER                                 ! IN   
-REAL (KIND=JPDBLR)     PAHYBR     (0:KNIVER)                  ! IN   
-REAL (KIND=JPDBLR)     PBHYBR     (0:KNIVER)                  ! IN   
-LOGICAL                LDMODC                                 ! IN   
-LOGICAL                LDREDF                                 ! IN   
-INTEGER (KIND=JPLIKB)  KPHASE                                 ! IN   
-INTEGER (KIND=JPLIKB)  KRANGC                                 !   OUT
-INTEGER (KIND=JPLIKB)  KLNOMC                                 ! INOUT
-INTEGER (KIND=JPLIKB)  KGARDE                                 ! IN   
-
-IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
-
-CALL FACADI_MT64                                             &
-&           (FA, KREP, CDNOMC, KTYPTR, PSLAPO, PCLOPO, PSLOPO, &
-&           PCODIL, KTRONC, KNLATI, KNXLON, KNLOPA, KNOZPA,    &
-&           PSINLA, KNIVER, PREFER, PAHYBR, PBHYBR, LDMODC,    &
-&           LDREDF, KPHASE, KRANGC, KLNOMC, KGARDE)
-
-END SUBROUTINE FACADI64
-
-SUBROUTINE FACADI                                         &
-&           (KREP, CDNOMC, KTYPTR, PSLAPO, PCLOPO, PSLOPO,  &
-&           PCODIL, KTRONC, KNLATI, KNXLON, KNLOPA, KNOZPA, &
-&           PSINLA, KNIVER, PREFER, PAHYBR, PBHYBR, LDMODC, &
-&           LDREDF, KPHASE, KRANGC, KLNOMC, KGARDE)
-USE FA_MOD, ONLY : FA => FA_COM_DEFAULT, &
-&                   FA_COM_DEFAULT_INIT,  &
-&                   NEW_FA_DEFAULT
-USE LFI_PRECISION
-IMPLICIT NONE
-! Arguments
-INTEGER (KIND=JPLIKM)  KREP                                   ! IN   
-CHARACTER (LEN=*)      CDNOMC                                 ! IN   
-INTEGER (KIND=JPLIKM)  KTYPTR                                 ! IN   
-REAL (KIND=JPDBLR)     PSLAPO                                 ! IN   
-REAL (KIND=JPDBLR)     PCLOPO                                 ! IN   
-REAL (KIND=JPDBLR)     PSLOPO                                 ! IN   
-REAL (KIND=JPDBLR)     PCODIL                                 ! IN   
-INTEGER (KIND=JPLIKM)  KTRONC                                 ! IN   
-INTEGER (KIND=JPLIKM)  KNLATI                                 ! IN   
-INTEGER (KIND=JPLIKM)  KNXLON                                 ! IN   
-INTEGER (KIND=JPLIKM)  KNLOPA     (FA%JPXPAH)                 ! IN   
-INTEGER (KIND=JPLIKM)  KNOZPA     (FA%JPXIND)                 ! IN   
-REAL (KIND=JPDBLR)     PSINLA     (FA%JPXGEO)                 ! IN   
-INTEGER (KIND=JPLIKM)  KNIVER                                 ! IN   
-REAL (KIND=JPDBLR)     PREFER                                 ! IN   
-REAL (KIND=JPDBLR)     PAHYBR     (0:KNIVER)                  ! IN   
-REAL (KIND=JPDBLR)     PBHYBR     (0:KNIVER)                  ! IN   
-LOGICAL                LDMODC                                 ! IN   
-LOGICAL                LDREDF                                 ! IN   
-INTEGER (KIND=JPLIKM)  KPHASE                                 ! IN   
-INTEGER (KIND=JPLIKM)  KRANGC                                 !   OUT
-INTEGER (KIND=JPLIKM)  KLNOMC                                 ! INOUT
-INTEGER (KIND=JPLIKM)  KGARDE                                 ! IN   
-
-IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
-
-CALL FACADI_MT                                               &
-&           (FA, KREP, CDNOMC, KTYPTR, PSLAPO, PCLOPO, PSLOPO, &
-&           PCODIL, KTRONC, KNLATI, KNXLON, KNLOPA, KNOZPA,    &
-&           PSINLA, KNIVER, PREFER, PAHYBR, PBHYBR, LDMODC,    &
-&           LDREDF, KPHASE, KRANGC, KLNOMC, KGARDE)
-
-END SUBROUTINE FACADI
-
-SUBROUTINE FACADI_MT                                         &
-&           (FA, KREP, CDNOMC, KTYPTR, PSLAPO, PCLOPO, PSLOPO, &
-&           PCODIL, KTRONC, KNLATI, KNXLON, KNLOPA, KNOZPA,    &
-&           PSINLA, KNIVER, PREFER, PAHYBR, PBHYBR, LDMODC,    &
-&           LDREDF, KPHASE, KRANGC, KLNOMC, KGARDE)
-USE FA_MOD, ONLY : FA_COM
-USE LFI_PRECISION
-IMPLICIT NONE
-! Arguments
-TYPE (FA_COM)          FA                                     ! INOUT
-INTEGER (KIND=JPLIKM)  KREP                                   ! IN   
-CHARACTER (LEN=*)      CDNOMC                                 ! IN   
-INTEGER (KIND=JPLIKM)  KTYPTR                                 ! IN   
-REAL (KIND=JPDBLR)     PSLAPO                                 ! IN   
-REAL (KIND=JPDBLR)     PCLOPO                                 ! IN   
-REAL (KIND=JPDBLR)     PSLOPO                                 ! IN   
-REAL (KIND=JPDBLR)     PCODIL                                 ! IN   
-INTEGER (KIND=JPLIKM)  KTRONC                                 ! IN   
-INTEGER (KIND=JPLIKM)  KNLATI                                 ! IN   
-INTEGER (KIND=JPLIKM)  KNXLON                                 ! IN   
-INTEGER (KIND=JPLIKM)  KNLOPA     (FA%JPXPAH)                 ! IN   
-INTEGER (KIND=JPLIKM)  KNOZPA     (FA%JPXIND)                 ! IN   
-REAL (KIND=JPDBLR)     PSINLA     (FA%JPXGEO)                 ! IN   
-INTEGER (KIND=JPLIKM)  KNIVER                                 ! IN   
-REAL (KIND=JPDBLR)     PREFER                                 ! IN   
-REAL (KIND=JPDBLR)     PAHYBR     (0:KNIVER)                  ! IN   
-REAL (KIND=JPDBLR)     PBHYBR     (0:KNIVER)                  ! IN   
-LOGICAL                LDMODC                                 ! IN   
-LOGICAL                LDREDF                                 ! IN   
-INTEGER (KIND=JPLIKM)  KPHASE                                 ! IN   
-INTEGER (KIND=JPLIKM)  KRANGC                                 !   OUT
-INTEGER (KIND=JPLIKM)  KLNOMC                                 ! INOUT
-INTEGER (KIND=JPLIKM)  KGARDE                                 ! IN   
-! Local integers
-INTEGER (KIND=JPLIKB)  IREP                                   ! IN   
-INTEGER (KIND=JPLIKB)  ITYPTR                                 ! IN   
-INTEGER (KIND=JPLIKB)  ITRONC                                 ! IN   
-INTEGER (KIND=JPLIKB)  INLATI                                 ! IN   
-INTEGER (KIND=JPLIKB)  INXLON                                 ! IN   
-INTEGER (KIND=JPLIKB)  INLOPA     (FA%JPXPAH)                 ! IN   
-INTEGER (KIND=JPLIKB)  INOZPA     (FA%JPXIND)                 ! IN   
-INTEGER (KIND=JPLIKB)  INIVER                                 ! IN   
-INTEGER (KIND=JPLIKB)  IPHASE                                 ! IN   
-INTEGER (KIND=JPLIKB)  IRANGC                                 !   OUT
-INTEGER (KIND=JPLIKB)  ILNOMC                                 ! INOUT
-INTEGER (KIND=JPLIKB)  IGARDE                                 ! IN   
-! Convert arguments
-
-IREP       = INT (      KREP, JPLIKB)
-ITYPTR     = INT (    KTYPTR, JPLIKB)
-ITRONC     = INT (    KTRONC, JPLIKB)
-INLATI     = INT (    KNLATI, JPLIKB)
-INXLON     = INT (    KNXLON, JPLIKB)
-INLOPA     = INT (    KNLOPA, JPLIKB)
-INOZPA     = INT (    KNOZPA, JPLIKB)
-INIVER     = INT (    KNIVER, JPLIKB)
-IPHASE     = INT (    KPHASE, JPLIKB)
-IF (KPHASE==1) THEN
-  ILNOMC     = INT (    KLNOMC, JPLIKB)
-ENDIF
-IGARDE     = INT (    KGARDE, JPLIKB)
-
-CALL FACADI_MT64                                             &
-&           (FA, IREP, CDNOMC, ITYPTR, PSLAPO, PCLOPO, PSLOPO, &
-&           PCODIL, ITRONC, INLATI, INXLON, INLOPA, INOZPA,    &
-&           PSINLA, INIVER, PREFER, PAHYBR, PBHYBR, LDMODC,    &
-&           LDREDF, IPHASE, IRANGC, ILNOMC, IGARDE)
-
-KRANGC     = INT (    IRANGC, JPLIKM)
-IF (KPHASE/=1) THEN
-  KLNOMC     = INT (    ILNOMC, JPLIKM)
-ENDIF
-
-END SUBROUTINE FACADI_MT
-
-
-
-!INTF KREP          IN                                                                                                
-!INTF CDNOMC        IN                                                                                                
-!INTF KTYPTR        IN                                                                                                
-!INTF PSLAPO        IN                                                                                                
-!INTF PCLOPO        IN                                                                                                
-!INTF PSLOPO        IN                                                                                                
-!INTF PCODIL        IN                                                                                                
-!INTF KTRONC        IN                                                                                                
-!INTF KNLATI        IN                                                                                                
-!INTF KNXLON        IN                                                                                                
-!INTF KNLOPA        IN    DIMS=FA%JPXPAH                                                                              
-!INTF KNOZPA        IN    DIMS=FA%JPXIND                                                                              
-!INTF PSINLA        IN    DIMS=FA%JPXGEO                                                                              
-!INTF KNIVER        IN                                                                                                
-!INTF PREFER        IN                                                                                                
-!INTF PAHYBR        IN    DIMS=0:KNIVER                                                                               
-!INTF PBHYBR        IN    DIMS=0:KNIVER                                                                               
-!INTF LDMODC        IN                                                                                                
-!INTF LDREDF        IN                                                                                                
-!INTF KPHASE        IN                                                                                                
-!INTF KRANGC          OUT                                                                                             
-!INTF KLNOMC        INOUT                                IN_IF=KPHASE==1                OUT_IF=KPHASE/=1              
-!INTF KGARDE        IN                                                                                                

@@ -2,7 +2,7 @@
 ! Jan-2011 P. Marguinaud Thread-safe FA
 SUBROUTINE FACON1_MT64                                              &
 &                     (FA,  KREP,   KNUMER, CDPREF, KNIVAU, CDSUFF, &
-&                      PCHAMP, LDCOSP, CDNOMA, KLNOMA, PVALCO,      &
+&                      PCHAMP, LDCOSP, CDNOMA, KLNOMA, KVALCO,      &
 &                      KLONGD, LDUNDF, PUNDF, YDGR1TAB)
 USE FA_MOD, ONLY : FA_COM, FAGR1TAB
 USE PARKIND1, ONLY : JPRB
@@ -25,7 +25,7 @@ IMPLICIT NONE
 !                CDNOMA (Sortie) ==> Nom de l'article-champ a ecrire;
 !                KLNOMA (Sortie) ==> Nombre de caracteres utiles dans
 !                                    CDNOMA;
-!    ( Tableau ) PVALCO (Sortie) ==> Donnees destinees a l'ecriture;
+!    ( Tableau ) KVALCO (Sortie) ==> Donnees destinees a l'ecriture;
 !                KLONGD (Sortie) ==> Nombre de valeurs (mots de 64 bits
 !                                    en principe) a ecrire.
 !                LDUNDF (Entree) ==> Vrai si ce champ a des valeurs 
@@ -35,7 +35,7 @@ IMPLICIT NONE
 !
 !    Remarques:
 !
-!    - PVALCO est type reel par commodite, et doit avoir une longueur
+!    - KVALCO doit avoir une longueur
 !      suffisante pour stocker les donnees codees. Le dimensionnement
 !      "tous terrains" est (2+ILCHAM), qui permet le cas echeant de
 !      stocker un champ a pleine resolution sans codage effectif.
@@ -48,7 +48,8 @@ TYPE(FA_COM)   :: FA
 TYPE(FAGR1TAB) :: YDGR1TAB
 INTEGER (KIND=JPLIKB) KREP, KNUMER, KNIVAU, KLNOMA, KLONGD
 !
-REAL (KIND=JPDBLR) PCHAMP (*), PVALCO (*), PUNDF
+REAL (KIND=JPDBLR) PCHAMP (*), PUNDF
+INTEGER (KIND=JPLIKB) KVALCO (*)
 !
 CHARACTER CDPREF*(*), CDSUFF*(*), CDNOMA*(*)
 !
@@ -165,7 +166,7 @@ IF (FA%FICHIER(IRANG)%NFGRIB.EQ.3) THEN
 ! Cas d'un champ qu'il faut "griber" avec GRIBEX
   CALL FACODX_MT64                                            &
 &                 (FA,  IREP, IRANG, CDPREF, KNIVAU, CDSUFF,  &
-&                  PCHAMP, LDCOSP, PVALCO, KLONGD,            &
+&                  PCHAMP, LDCOSP, KVALCO, KLONGD,            &
 &                  LDUNDF, PUNDF, YDGR1TAB)
 !
 ! Cas particulier de l'erreur GRIBEX num 710: OUTPUT ARRAY TOO SMALL
@@ -189,22 +190,22 @@ ELSEIF (FALGRA (FA%FICHIER(IRANG)%NFGRIB)) THEN
     FA%FICHIER(IRANG)%NFGRIB = 2_JPLIKB
     CALL FACINE_MT64                                             &
 &                   (FA,  IREP, IRANG, CDNOMA(1:ILNOMU), PCHAMP, &
-&                    LDCOSP, PVALCO, KLONGD, IB1PAR,             &
+&                    LDCOSP, KVALCO, KLONGD, IB1PAR,             &
 &                    LDUNDF, PUNDF)
     FA%FICHIER(IRANG)%NFGRIB = INGRIB
   ELSE
     CALL FACGRA_MT64 (FA,  IREP, IRANG, CDPREF, KNIVAU, CDSUFF,  &
-                    & PCHAMP(1), LDCOSP, PVALCO, KLONGD,         &
+                    & PCHAMP(1), LDCOSP, KVALCO, KLONGD,         &
                     & LDUNDF, PUNDF)
   ENDIF
 ELSEIF (FA%FICHIER(IRANG)%NFGRIB.EQ.4) THEN
   CALL FACCPL_MT64                                            &
 &                 (FA,  IREP, IRANG, CDPREF, KNIVAU, CDSUFF,  &
-&                  PCHAMP, LDCOSP, PVALCO, KLONGD, IB1PAR)
+&                  PCHAMP, LDCOSP, KVALCO, KLONGD, IB1PAR)
 ELSE
   CALL FACINE_MT64                                             &
 &                 (FA,  IREP, IRANG, CDNOMA(1:ILNOMU), PCHAMP, &
-&                  LDCOSP, PVALCO, KLONGD, IB1PAR,             &
+&                  LDCOSP, KVALCO, KLONGD, IB1PAR,             &
 &                  LDUNDF, PUNDF)
   IF (LLNOPA) FA%FICHIER(IRANG)%NFGRIB = 3
 !  Le codage num 3 avait ete demande mais se revelait etre

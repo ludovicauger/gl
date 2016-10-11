@@ -45,9 +45,9 @@ TYPE(FA_COM)   :: FA
 TYPE(FAGR1TAB) :: YDGR1TAB
 INTEGER (KIND=JPLIKB) KREP, KRANG, KLONGA, KNIVAU
 !
-INTEGER (KIND=JPDBLE), TARGET :: KVALCO(KLONGA)
+INTEGER (KIND=JPLIKB), TARGET :: KVALCO(KLONGA)
 REAL (KIND=JPDBLR) PCHAMP(*)
-INTEGER (KIND=JPDBLE), POINTER :: IVALCO (:)
+INTEGER (KIND=JPLIKB), POINTER :: IVALCO (:)
 !
 REAL (KIND=JPDBLR) PUNDF
 !
@@ -291,7 +291,7 @@ ENDIF
 ! Controle de l'adequation entre le nb de mots lus par LFI et le detail:
 ! ( enrobage FA + message GRIBEX + eventuelles valeurs non-compactees ).
 !
-IWORD=1+(ISEC0(1)-1)/JPDBLE
+IWORD=1+(ISEC0(1)-1)/JPLIKB
 IF (FA%LFAMOP) THEN
   WRITE (UNIT=FA%NULOUT,FMT=*) ' FADECX: IWORD = ',IWORD
 ENDIF
@@ -475,7 +475,7 @@ END SUBROUTINE FADECX_MT64
 !INTF KREP            OUT                                                              
 !INTF KRANG         IN                                                                 
 !INTF CDNOMA        IN                                                                 
-!INTF KVALCO        IN    DIMS=*                         KIND=JPDBLE                   
+!INTF KVALCO        IN    DIMS=*                         KIND=JPLIKB                   
 !INTF KLONGA        IN                                                                 
 !INTF PCHAMP          OUT DIMS=*                                                       
 !INTF LDCOSP        IN                                                                 

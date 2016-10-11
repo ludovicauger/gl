@@ -12,7 +12,7 @@ SUBROUTINE CPTEND_NEW ( KPROMA, KSTART, KPROF, KFLEV,PGNORDL,PGNORDM,&
  & PSTRTU , PSTRTV , PSTRMU , PSTRMV ,&
  & PDIFCQLC,PDIFCQIC,PFIMCC, &
  & PFEDQLC, PFEDQIC, PFEDQRC, PFEDQSC, PFCNEGQLC,PFCNEGQIC,PFCNEGQRC,PFCNEGQSC, &
- & PFTKE  , PFEFB1,  PFEFB2,  PFEFB3, &
+ & PFTKE  , PFTKEI,  PFEFB1,  PFEFB2,  PFEFB3, &
  & PDELP  , PRDELP , PAPHIF , PCP    ,&
  & PU     , PV     , PT     ,&
  & PQ     , PQI    , PQL    ,&
@@ -188,9 +188,10 @@ SUBROUTINE CPTEND_NEW ( KPROMA, KSTART, KPROF, KFLEV,PGNORDL,PGNORDM,&
 !        2013-11, D. Degrauwe: Bugfix (use halflevel cp in case of NDPSFI=1).
 !        2014-02-20 J.M. Piriou: fix 2 bugs in ZFHIMCC computation.
 !        2014-04-30 J.M. Piriou: change sign in ZFHIMCC computation.
+!        2016-10-04 P. Marguinaud : Port to single precision
 !-----------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM, JPRB
+USE PARKIND1 , ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCST   , ONLY : RG, RV, RCPV, RETV, RCW, RCS, RLVTT, RLSTT, RTT, RALPW, &
  & RBETW, RGAMW, RALPS, RBETS, RGAMS, RALPD, RBETD,  RGAMD, RCPD, RLVZER, RLSZER
@@ -254,6 +255,7 @@ REAL(KIND=JPRB)   ,INTENT(IN) :: PFCNEGQRC(KPROMA,0:KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN) :: PFCNEGQSC(KPROMA,0:KFLEV)
 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFTKE   (KPROMA,0:KFLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFTKEI  (KPROMA,0:KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFEFB1  (KPROMA,0:KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFEFB2  (KPROMA,0:KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFEFB3  (KPROMA,0:KFLEV)
@@ -1327,12 +1329,23 @@ ENDIF
 !  ------------------------------------------------------------
 
 IF (LECT) THEN
-  DO JLEV = 1, KFLEV
-    DO JROF = KSTART, KPROF
-      PTENDTKE(JROF,JLEV) = ZGSDP(JROF,JLEV)*(&
-       & PFTKE (JROF,JLEV-1) - PFTKE (JROF,JLEV))
+  IF (JPRD == JPRB) THEN
+    DO JLEV = 1, KFLEV
+      DO JROF = KSTART, KPROF
+        PTENDTKE(JROF,JLEV) = ZGSDP(JROF,JLEV)*(&
+         & PFTKE (JROF,JLEV-1) - PFTKE (JROF,JLEV))
+      ENDDO
     ENDDO
-  ENDDO
+  ELSE
+! This appears to be a more precise calculation of the TKE tendency
+! but is not compatible with the interface of cptend_new and needs
+! to be reviewed
+    DO JLEV = 1, KFLEV
+      DO JROF = KSTART, KPROF
+        PTENDTKE(JROF,JLEV) = PFTKEI (JROF, JLEV)
+      ENDDO
+    ENDDO
+  ENDIF
 ENDIF
 
 !  ------------------------------------------------------------
@@ -1498,3 +1511,4 @@ ENDIF
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('CPTEND_NEW',1,ZHOOK_HANDLE)
 END SUBROUTINE CPTEND_NEW
+

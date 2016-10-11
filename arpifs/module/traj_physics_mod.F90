@@ -1,5 +1,7 @@
 MODULE TRAJ_PHYSICS_MOD
 
+!DIR$ NOOPTIMIZE 
+
 !     Purpose.
 !     --------
 !       Manage physics trajectory
@@ -19,6 +21,7 @@ MODULE TRAJ_PHYSICS_MOD
 !        F. Vana  28-Nov-2013 : Redesigned trajectory handling
 !        K. Yessad (July 2014): Move some variables.
 !           M. Janiskova  03-May-2012: fields for surface scheme
+!        P. Marguinaud 04-Oct-2016 Port to single precision
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB

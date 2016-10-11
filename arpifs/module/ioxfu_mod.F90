@@ -13,6 +13,7 @@ MODULE IOXFU_MOD
 !  T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !  P.Marguinaud : 10-10-2013 : Cleaning
 !  P.Marguinaud : 10-10-2014 : Add read capability
+!  P.marguinaud : 04-10-2016 : Port to single precision
 ! End Modifications
 ! ---------------------------------------------------------------------
 
@@ -108,6 +109,7 @@ USE YOMCT0   , ONLY : LRPLANE
 USE YOMXFUB  , ONLY : XFUBUF
 USE YOMOPH0  , ONLY : CNMCA
 USE YOMFA    , ONLY : NVGRIB, NBITPG
+USE FA_MOD   , ONLY : JPPRCM
 
 !**** * IOXFU  * - ROUTINE TO EXTRAXCT AND WRITE INSTANTANEOUS FLUXES
 !       History :
@@ -154,7 +156,7 @@ DO JF = 1, YRXFU%NTYPXFU
     IF (ASSOCIATED (YLFLDSC)) THEN
 
       YLFLDSC(IFCUR)%NFLSZ  = YDGEOMETRY%YRGEM%NGPTOTG
-      YLFLDSC(IFCUR)%NSIZPK = YDGEOMETRY%YRGEM%NGPTOTG+IPFAOVSZ
+      YLFLDSC(IFCUR)%NSIZPK = YDGEOMETRY%YRGEM%NGPTOTG + JPPRCM * IPFAOVSZ
       YLFLDSC(IFCUR)%CPREF  = YRXFU%TYPE_XFU(JF)%CLPREF(JL)
       YLFLDSC(IFCUR)%ILEVG  = YRXFU%TYPE_XFU(JF)%INUMLEV(JL)
       YLFLDSC(IFCUR)%CSUFF  = YRXFU%TYPE_XFU(JF)%CLSUFF

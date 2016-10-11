@@ -171,9 +171,10 @@ SUBROUTINE APLMPHYS ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !        R. Brozkova (Jun 2012): graupel sedimentation
 !        J. Masek (Apr 2016): Exponential-random cloud overlap with variable
 !                             decorrelation depth.
+!        P. Marguinaud (Oct 2016) : Port to single precision
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRB      ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RTT
@@ -316,7 +317,11 @@ ASSOCIATE(TFVL=>YRPHY0%TFVL, TFVI=>YRPHY0%TFVI, FSPRAIN=>YRPHY0%FSPRAIN, &
 !           : GRAUPEL PROPORTION OF THE ICE PRECIPITATION FLUX.
 
 ZEPS1=1.E-10_JPRB
-ZEPS2=1.E-14_JPRB
+IF (JPRD == JPRB) THEN
+  ZEPS2=1.E-14_JPRB
+ELSE
+  ZEPS2=1.E-10_JPRB
+ENDIF
 ZCFLIM=0.04_JPRB
 ZPREF=9000._JPRB
 
