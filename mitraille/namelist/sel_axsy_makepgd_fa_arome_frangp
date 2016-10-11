@@ -19,7 +19,7 @@
  &NAM_IO_OFFLINE
    CPGDFILE='PGDFILE.2.5km_FRANGP',
    CSURF_FILETYPE='FA    ',
-   NHALO=4,
+   NHALO=8,
  /
  &NAM_ISBA
    YCLAY='clay',

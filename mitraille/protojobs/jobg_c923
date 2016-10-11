@@ -317,6 +317,9 @@ echo ""
 set -x
 
 $CP ${FILE_PATH_DBASE3}/N108_GL  N108_GL
+for MM in 01 02 03 04 05 06 07 08 09 10 11 12 ; do
+  $CP  Const.Clim  Const.Clim.${MM}
+done
 
 set +x
 echo ""

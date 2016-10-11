@@ -137,6 +137,7 @@
    REPSM2=0.05,
    REPSP1=0.05,
    SITR=239.,
+   SITRA=100.,
    SIPR=101325.,
    VESL=0.1,
    VETAON=1.,
