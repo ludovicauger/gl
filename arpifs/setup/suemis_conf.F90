@@ -44,6 +44,7 @@ SUBROUTINE SUEMIS_CONF
 !     K. Yessad (July 2014): Move some variables.
 !     C. Lupu   (Nov 2014) Updates to sensors and platform lists from rttov_consts
 !     F Suzat   12-Fev-2016 Add MWHS2
+!     V Guidard 10-Oct-2016 Add IASI
 !-----------------------------------------------------------------------------
    
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -69,7 +70,8 @@ USE YOMEMIS  , ONLY : LATLAS_AMSU, LATLAS_PARAM_AMSU, LDYN_AMSU, LICE_AMSU, LSKI
         &  MEMIS_CHAN, MEMIS_CHAN_ICE, MTSKIN_CHAN, LDYN_EMIS, LDYN_TSKIN, &
         &  LATLAS_EMIS, LDYN_ICE, LCHECK_DYNEMIS, LUSE_TELSEM, &
         &  GRID_EMIS_AN1, GRID_EMIS_AN2, GRID_ATLAS_SSMI, GRID_ATLAS_SSMIS, &
-        &  GRID_DATA_MODEL, GRID_ATLAS_SEVIRI, LATLAS_SEV,LSKIN_SEV,LDYN_SEV
+        &  GRID_DATA_MODEL, GRID_ATLAS_SEVIRI, GRID_ATLAS_IASI, &
+        &  LATLAS_SEV, LSKIN_SEV, LDYN_SEV, LUSE_DYN_TSKIN
 USE YOMSATS  , ONLY : MSENSOR_CHANCOUNT,MSENSOR_MSG_HR
 USE RTTOV_CONST, ONLY : INST_ID_AMSUA, INST_ID_AMSUB, INST_ID_MHS, &
  & INST_ID_MWTS, INST_ID_MWHS, INST_ID_MWRI, &
@@ -111,6 +113,8 @@ IU = NULOUT
   NULLIFY(GRID_DATA_MODEL%ATLAS)
   NULLIFY(GRID_ATLAS_SEVIRI%INDEX)
   NULLIFY(GRID_ATLAS_SEVIRI%ATLAS)
+  NULLIFY(GRID_ATLAS_IASI%INDEX)
+  NULLIFY(GRID_ATLAS_IASI%ATLAS)
 
   ! Default values for switches
 
@@ -194,6 +198,7 @@ IU = NULOUT
   LDYN_EMIS(:)   = .FALSE.
   LDYN_TSKIN(:)  = .FALSE.
   LDYN_ICE(:)    = .FALSE.
+  LUSE_DYN_TSKIN(:)=.FALSE.
 
   ! Set channels used for emissivity retrieval
 
@@ -375,15 +380,14 @@ IU = NULOUT
   ! Check that only one switch is used
 
   DO ISENSOR = 0,NINST-1
-    IF(COUNT((/LATLAS_EMIS(ISENSOR),LDYN_EMIS(ISENSOR),&
-     &         LDYN_TSKIN(ISENSOR)/))>1)THEN
+    IF(COUNT((/LATLAS_EMIS(ISENSOR),LDYN_EMIS(ISENSOR)/))>1)THEN
       CALL ABOR1('Conflicting emissivity/skin temperature switches for '//INST_NAME(ISENSOR))
     ENDIF
   ENDDO
 
   ! Some output
 
-  IF( ANY(LDYN_EMIS) .OR. ANY(LDYN_TSKIN) .OR. ANY(LATLAS_EMIS) .OR. ANY(LDYN_ICE)) THEN
+  IF( ANY(LDYN_EMIS).OR.ANY(LDYN_TSKIN).OR.ANY(LATLAS_EMIS).OR.ANY(LDYN_ICE).OR.ANY(LUSE_DYN_TSKIN)) THEN
     WRITE(NULOUT,*) '=============================================================================='
     WRITE(NULOUT,*) 'SUEMIS_CONF: Special configurations for emissivity/skin temperature treatment:'
     WRITE(NULOUT,*) '=============================================================================='
@@ -397,9 +401,12 @@ IU = NULOUT
          &   MEMIS_CHAN(ISENSOR,1:MSENSOR_CHANCOUNT(ISENSOR))
       ENDIF
       IF( LDYN_TSKIN(ISENSOR) ) THEN
-        WRITE(NULOUT,*) INST_NAME(ISENSOR)//': Dynamic skin temperature and atlas emissivities used.'
+        WRITE(NULOUT,*) INST_NAME(ISENSOR)//': Dynamic skin temperature retrieved and atlas emissivities used.'
         WRITE(NULOUT,*) ' Skin temperature channel:',&
          &   MTSKIN_CHAN(ISENSOR)
+      ENDIF
+      IF( LUSE_DYN_TSKIN(ISENSOR) ) THEN
+        WRITE(NULOUT,*) INST_NAME(ISENSOR)//': Dynamic skin temperature used.'
       ENDIF
       IF( LDYN_ICE(ISENSOR) ) THEN
         WRITE(NULOUT,*) INST_NAME(ISENSOR)//': Dynamic emissivities used for sea ice'
