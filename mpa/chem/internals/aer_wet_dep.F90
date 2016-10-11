@@ -5,6 +5,8 @@
                             PPABST, PRGAER, PEVAP3D, KMODE,       &
                             PDENSITY_AER, PMASSMIN, PSEA, PTOWN,  &
                             PCCT, PCRT )
+      USE PARKIND1, ONLY : JPRB
+      USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ###############################################################
 !
 !!****  * -  compute the explicit microphysical processes involved in the
@@ -186,6 +188,9 @@ INTEGER :: IKE, IJE, IIE, IKB
 !             ---------------------
 !
 ! Compute Effective cloud radius 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('AER_WET_DEP',0,ZHOOK_HANDLE)
+
 ZRAY(:,:,:)   = 0.
 ZLBC(:,:,:)   = XLBC(1)
 ZFSEDC(:,:,:) = XFSEDC(1)
@@ -246,6 +251,7 @@ CALL AER_WET_EVAP_DEP
 
 !-------------------------------------------------------------------------------
 !
+IF (LHOOK) CALL DR_HOOK('AER_WET_DEP',1,ZHOOK_HANDLE)
 !
 CONTAINS
 !
@@ -269,6 +275,8 @@ INTEGER                           :: JKAQ     ! counter for chemistry
 !  
 !
 !  1 Mass transfer Aerosol to cloud (Tost et al., 2006)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('AER_WET_DEP:AER_WET_MASS_TRANSFER_DEP',0,ZHOOK_HANDLE)
 !
 GCLOUD(:,:,:) = .FALSE.
 GCLOUD(:,:,:) =  PRCS(:,:,:)>XRTMIN(2)
@@ -473,6 +481,7 @@ ENDDO
  DEALLOCATE(ZGAMMA)
  DEALLOCATE(ZMASSMIN)
  END IF 
+IF (LHOOK) CALL DR_HOOK('AER_WET_DEP:AER_WET_MASS_TRANSFER_DEP',1,ZHOOK_HANDLE)
 END SUBROUTINE AER_WET_MASS_TRANSFER_DEP
 !
 SUBROUTINE AER_WET_SEDIMENT_DEP
@@ -495,6 +504,8 @@ INTEGER                           :: JKAQ     ! counter for acquous aerosols
 !
 !*         Time splitting initialization
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('AER_WET_DEP:AER_WET_SEDIMENT_DEP',0,ZHOOK_HANDLE)
 ZTSPLITR = PTSTEP / FLOAT(KSPLITR)
 !
 ZWSEDW1(:,:,:)=0.
@@ -562,11 +573,8 @@ DO JKAQ = 1,KMODE
     PSVT(:,:,JK,KMODE*2+JKAQ)= MAX(PSVT(:,:,JK,KMODE*2+JKAQ), 0.)
    END DO
 END DO
-
-DO JKAQ = 1, KMODE
-
-ENDDO
-
+  
+  IF (LHOOK) CALL DR_HOOK('AER_WET_DEP:AER_WET_SEDIMENT_DEP',1,ZHOOK_HANDLE)
 !  
   END SUBROUTINE AER_WET_SEDIMENT_DEP
 !
@@ -581,6 +589,8 @@ IMPLICIT NONE
 !
 !*       1.    compute the autoconversion of r_c for r_r production: RCAUTR
 !    
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('AER_WET_DEP:AER_WET_WARM_DEP',0,ZHOOK_HANDLE)
 ZZW4(:,:,:)=0.0
 ! to be sure no division by zero in case of ZZRCT = 0.
 ZZRCT(:,:,:) = PRCT(:,:,:)
@@ -628,7 +638,7 @@ DO JKAQ = 1,KMODE
 ! For Cloud Decrease the aerosol conc in cloud
    PSVT(:,:,:,KMODE+JKAQ)   = PSVT(:,:,:,KMODE+JKAQ) - ZZW2(:,:,:)
 ENDDO
-                
+ IF (LHOOK) CALL DR_HOOK('AER_WET_DEP:AER_WET_WARM_DEP',1,ZHOOK_HANDLE)                
  END SUBROUTINE AER_WET_WARM_DEP
 !---------------------------------------------------------------------------------------
   SUBROUTINE AER_WET_EVAP_DEP
@@ -648,7 +658,8 @@ IMPLICIT NONE
 INTEGER    :: JKAQ     ! counter for aerosols
 
 !*       1.    compute the evaporation of r_r: RREVAV 
-         
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('AER_WET_DEP:AER_WET_EVAP_DEP',0,ZHOOK_HANDLE)         
 !When partial reevaporation of precip takes place, the fraction of 
 !tracer precipitating form above is reevaporated is equal to
 !half of the evaporation rate of water
@@ -693,6 +704,7 @@ DO JKAQ = 1,KMODE
    PSVT(:,:,:,KMODE*2+JKAQ) = PSVT(:,:,:,KMODE*2+JKAQ) - ZZW2(:,:,:)
 END DO      
 !   
+  IF (LHOOK) CALL DR_HOOK('AER_WET_DEP:AER_WET_EVAP_DEP',1,ZHOOK_HANDLE)
   END SUBROUTINE AER_WET_EVAP_DEP
 !---------------------------------------------------------------------------------------
   SUBROUTINE AER_WET_EFFIC_DEP
@@ -713,6 +725,9 @@ IMPLICIT NONE
 !*       1.1   compute gravitational velocities
 !   
 !initialize
+ REAL(KIND=JPRB) :: ZHOOK_HANDLE
+ IF (LHOOK) CALL DR_HOOK('AER_WET_DEP:AER_WET_EFFIC_DEP',0,ZHOOK_HANDLE)
+
  ZTEMP(:)=ZTHT(:)*(ZPABST(:)/XP00)**(XRD/XCPD)
  ZTEMP(:)=MAX(ZTEMP(:),1.e-12)
 
@@ -756,6 +771,7 @@ IMPLICIT NONE
                 ZTEMP(:),ZCOR(:,:),        & ! Temperature, Cunnimgham coeff
                 PDENSITY_AER  )              ! aerosol density
 !
+IF (LHOOK) CALL DR_HOOK('AER_WET_DEP:AER_WET_EFFIC_DEP',1,ZHOOK_HANDLE)
 END SUBROUTINE AER_WET_EFFIC_DEP
 
 !
@@ -778,6 +794,8 @@ INTEGER :: JI,JJ,JK,IC
 !  
 !-------------------------------------------------------------------------------
 !
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('AER_WET_DEP:COUNTJV',0,ZHOOK_HANDLE)
 I1(:)=0 
 I2(:)=0 
 I3(:)=0                
@@ -796,6 +814,7 @@ DO JK = 1,SIZE(LTAB,3)
   END DO
 END DO
 !
+IF (LHOOK) CALL DR_HOOK('AER_WET_DEP:COUNTJV',1,ZHOOK_HANDLE)
 END FUNCTION COUNTJV
 !
 !-------------------------------------------------------------------------------

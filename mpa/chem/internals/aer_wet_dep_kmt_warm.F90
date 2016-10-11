@@ -65,6 +65,8 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    09/05/07
+!!    M. Mokhtari & A. Ambar 09/2016: correction of the bug in
+!!                                    AER_WET_DEP_KMT_WARM_SEDIMENT 
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -112,7 +114,7 @@ REAL, DIMENSION(:,:,:),OPTIONAL, INTENT(IN) :: PCRT   ! Rain water concentration
 !
 INTEGER :: JK            ! Vertical loop index for the rain sedimentation 
 INTEGER :: JN            ! Temporal loop index for the rain sedimentation
-INTEGER :: JJ            ! Loop index for the interpolation
+INTEGER :: JJ, JI        ! Loop index for the interpolation
 !
 REAL    :: ZTSPLITR      ! Small time step for rain sedimentation
 !
@@ -132,6 +134,8 @@ REAL,    DIMENSION(SIZE(PSVT,1),SIZE(PSVT,2),SIZE(PSVT,3))   &
                                   :: ZWEVAP ! sedimentation fluxes
 REAL,    DIMENSION(SIZE(PSVT,1),SIZE(PSVT,2),SIZE(PSVT,3)+1)   &
                                   :: ZWSED ! sedimentation fluxes
+REAL,    DIMENSION(SIZE(PSVT,1),SIZE(PSVT,2),SIZE(PSVT,3))   &
+                                  :: ZWSEDW1,  ZWSEDW2 !
 REAL,    DIMENSION(SIZE(PSVT,1),SIZE(PSVT,2),SIZE(PSVT,3)) :: ZLBDAR
 ! Slope parameter of the raindrop  distribution                                  
 REAL,    DIMENSION(SIZE(PSVT,1),SIZE(PSVT,2),SIZE(PSVT,3))   &
@@ -176,8 +180,7 @@ INTEGER                           :: JL  ! and PACK intrinsics
 INTEGER                           :: JKAQ, JSV
 !
 REAL  :: A0, A1, A2, A3             ! Constants for computing viscocity
-INTEGER :: IKE
-
+INTEGER :: IKE, IJE, IIE, IKB
 !  
 !-------------------------------------------------------------------------------
 !
@@ -214,7 +217,8 @@ END IF
 ZNRT(:,:,:)  = 0.
 IF (PRESENT(PCRT)) THEN ! case KHKO, C2R2, C3R5
 ! Transfert Number of rain droplets
-  ZNRT(:,:,:)  = PCRT(:,:,:)      
+  ZNRT(:,:,:)  = PCRT(:,:,:)  
+!  ZNRT(:,:,:)  = PRRT(:,:,:)    
 END IF
 !-------------------------------------------------------------------------------
 !
@@ -482,6 +486,7 @@ IMPLICIT NONE
 !*        declaration of local variables
 !
 !
+REAL                              :: P1,P2,ZQP,ZH
 INTEGER                           :: JL       ! and PACK intrinsics
 INTEGER                           :: JKAQ     ! counter for acquous aerosols
 !  
@@ -492,9 +497,15 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('AER_WET_DEP_KMT_WARM:AER_WET_DEP_KMT_WARM_SEDIMENT',0,ZHOOK_HANDLE)
 ZTSPLITR = PTSTEP / FLOAT(KSPLITR)
 !
+ZWSEDW1(:,:,:)=0.
+ZWSEDW2(:,:,:)=0.
+ZWSED(:,:,:) = 0.
 ZW(:,:,:)=0.
-ZRRS(:,:,:) = MAX(PRRS(:,:,:), 0.)
-IKE = SIZE(PRCS,3)
+ZRRS(:,:,:) = MAX(PTSTEP*PRRS(:,:,:), 1E-80)
+IKE = SIZE(PRRS,3)-1
+IJE = SIZE(PRRS,2)
+IIE = SIZE(PRRS,1)
+IKB = 2
 
 DO JK = 1 , SIZE(PZZ,3)-1
   ZW(:,:,JK) =ZTSPLITR/(( PZZ(:,:,JK+1)-PZZ(:,:,JK) ))
@@ -508,20 +519,48 @@ ZWSED(:,:,IKE+1) = 0.
 ! Flux mass aerosol in rain droplets = 
 ! Flux mass rain water * Mass aerosol in rain / Mass rain water
 DO JKAQ = 1,KMODE
-
-  DO JN = 1 , KSPLITR
-          ZWSED(:,:,1:IKE)  = XFSEDR                        & 
-                      * (ZRRS(:,:,:))**(XEXSEDR-1.) &
-                      * PRHODREF(:,:,:)**(XEXSEDR-XCEXVT)   &
-                      * PSVT(:,:,:,KMODE*2+JKAQ)
-   DO JK = 1, IKE
+   DO JK = IKE,IKB, -1
+     DO JJ = 1, IJE
+       DO JI = 1, IIE
+         !estimation of q' taking into account incomming ZWSED
+           ZQP=ZWSED(JI,JJ,JK+1)*ZW(JI,JJ,JK)
+         !calculation of w
+         IF ( PRRS(JI,JJ,JK) > ZRTMIN(3) ) THEN
+           ZWSEDW1 (JI,JJ,JK)= XFSEDR *PRRS(JI,JJ,JK)**(XEXSEDR-1)* &
+           PRHODREF(JI,JJ,JK)**(XEXSEDR-XCEXVT-1)
+         ENDIF
+         IF ( ZQP > ZRTMIN(3) ) THEN
+           ZWSEDW2 (JI,JJ,JK)= XFSEDR *(ZQP)**(XEXSEDR-1)* &
+           PRHODREF(JI,JJ,JK)**(XEXSEDR-XCEXVT-1)
+         ENDIF
+       ENDDO
+       DO JI = 1, IIE
+         ZH=PZZ(JI,JJ,JK+1) - PZZ(JI,JJ,JK)
+         P1 = MIN(1., ZWSEDW1(JI,JJ,JK) * PTSTEP / ZH )
+         IF (ZWSEDW2(JI,JJ,JK) /= 0.) THEN
+           P2 = MAX(0.,1 -  ZH &
+         & / (PTSTEP*ZWSEDW2(JI,JJ,JK)) )
+         ELSE
+           P2 = 0.
+         ENDIF
+         ZWSED (JI,JJ,JK)=P1*PRHODREF(JI,JJ,JK)*&
+         &ZH*PRRS(JI,JJ,JK)&
+         &/PTSTEP+ P2 * ZWSED (JI,JJ,JK+1)
+!
+         ZWSED (JI,JJ,JK)=ZWSED (JI,JJ,JK)*PSVT(JI,JJ,JK,KMODE*2+JKAQ)
+!
+       ENDDO
+     ENDDO
+   ENDDO
+ENDDO
+!
+DO JKAQ = 1,KMODE
+   DO JK = IKB, IKE
     PSVT(:,:,JK,KMODE*2+JKAQ)=  PSVT(:,:,JK,KMODE*2+JKAQ) + &
                                 ZW(:,:,JK)*(ZWSED(:,:,JK+1)-ZWSED(:,:,JK))
    ! Aerosol mass in rain droplets need to be positive
     PSVT(:,:,JK,KMODE*2+JKAQ)= MAX(PSVT(:,:,JK,KMODE*2+JKAQ), 0.)
    END DO
-  END DO
-
 END DO
 !  
   IF (LHOOK) CALL DR_HOOK('AER_WET_DEP_KMT_WARM:AER_WET_DEP_KMT_WARM_SEDIMENT',1,ZHOOK_HANDLE)
