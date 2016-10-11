@@ -60,7 +60,7 @@ USE YOMCT0   , ONLY : LRPLANE
 USE YOMCST   , ONLY : RPI      ,RA
 USE EGGPACK  , ONLY : LOLA,PARAM_PROJ,XY,XY_STD_TO_NEW_ORIGIN,LATLON_TO_XY,&
                     & XY_TO_LATLON,ANGLE_DOMAIN,REF_DATAS,XY_NEW_TO_STD_ORIGIN
-USE YOMFPC   , ONLY : LWIDER_DOM, NFPBOYD
+USE YOMFPC   , ONLY : LWIDER_DOM, NFPBOYD, CFPFMT
 USE YOMFPD   , ONLY : NFPLUX, NFPGUX, NLON, NLAT
 !     ------------------------------------------------------------------
 
@@ -88,6 +88,7 @@ INTEGER(KIND=JPIM) :: IERR, IERRMAX, INUM, J, JI, ILON, ILAT
 INTEGER(KIND=JPIM), PARAMETER :: JPROW=2
 
 REAL(KIND=JPRB) :: ZDIF1, ZDIF2, ZEGG, ZXMAX, ZXMIN, ZYMAX, ZYMIN, Z180SPI, ZEPS
+REAL(KIND=JPRB) :: ZXMAX2, ZXMIN2, ZYMAX2, ZYMIN2
 REAL(KIND=JPRB) :: ZLOMAX, ZLOMIN, ZLAMAX, ZLAMIN
 
 TYPE (LOLA)                :: YL_TLKRES, YL_TLREFC, YL_NWORIG
@@ -117,34 +118,59 @@ ZXMAX=REAL(NDLUXG,JPRB)*EDELX
 ZYMAX=REAL(NDGUXG,JPRB)*EDELY
 
 ! The former code was such :
-!ZXMIN=REAL(JPROW-1,JPRB)*EDELX
-!ZYMIN=REAL(JPROW-1,JPRB)*EDELY
-!ZXMAX=REAL(NDLUXG-JPROW,JPRB)*EDELX
-!ZYMAX=REAL(NDGUXG-JPROW,JPRB)*EDELY
+ZXMIN2=REAL(JPROW-1,JPRB)*EDELX
+ZYMIN2=REAL(JPROW-1,JPRB)*EDELY
+ZXMAX2=REAL(NDLUXG-JPROW,JPRB)*EDELX
+ZYMAX2=REAL(NDGUXG-JPROW,JPRB)*EDELY
 
 !     1. SELECT POINTS
 !        -------------
 
-! Output point in should remain inside the input model domain :
+! Output point should remain inside the input model domain :
+ICOUNT=0
+IF (CFPFMT=='LALON') THEN
+  ! Because of ngptot_cap, use JPROW for security to ensure no point of
+  ! the model E-zone in Y direction will be used
+  DO JI=1, KGP
+    IF (PLA(JI)<ZYMIN2 .OR. PLA(JI)>ZYMAX2 .OR. PLO(JI)<ZXMIN .OR. PLO(JI)>ZXMAX) THEN  
+      LDMASK(JI)=.FALSE.
+    ELSE
+      LDMASK(JI)=.TRUE.
+      ICOUNT=ICOUNT+1
+    ENDIF
+  ENDDO
+ELSE
 ! test C+I for Boyd
 ! test C+I+E for Spline because E should have been virtually located inside the input model domain
-ICOUNT=0
-DO JI=1, KGP
-  ILAT=(JI-1)/NLON(1)+1
-  ILON=JI-(ILAT-1)*NLON(1)
-  IF ( (NFPBOYD ==0 .OR.(ILAT <= NFPLUX .AND. ILON <= NFPGUX)) .AND. &
-    & (PLA(JI)<ZYMIN .OR. PLA(JI)>ZYMAX .OR. PLO(JI)<ZXMIN .OR. PLO(JI)>ZXMAX)) THEN  
-    LDMASK(JI)=.FALSE.
-  ELSE
-    LDMASK(JI)=.TRUE.
-    ICOUNT=ICOUNT+1
-  ENDIF
-ENDDO
+  DO JI=1, KGP
+    ILAT=(JI-1)/NLON(1)+1
+    ILON=JI-(ILAT-1)*NLON(1)
+    IF ( (NFPBOYD ==0 .OR.(ILAT <= NFPLUX .AND. ILON <= NFPGUX)) .AND. &
+      & (PLA(JI)<ZYMIN .OR. PLA(JI)>ZYMAX .OR. PLO(JI)<ZXMIN .OR. PLO(JI)>ZXMAX)) THEN  
+      LDMASK(JI)=.FALSE.
+    ELSE
+      LDMASK(JI)=.TRUE.
+      ICOUNT=ICOUNT+1
+    ENDIF
+  ENDDO
+ENDIF
 IF (ICOUNT /= KGP) THEN
   IF (LWIDER_DOM) THEN
     ! Recompute the location of points outside the domain to put them inside,
     ! except for Boyd + actual extension zone which needs a larger area anyway
-    IF (NFPBOYD ==0 .OR. (NFPLUX == NLON(1) .AND. NFPGUX == NLAT(1))) THEN
+    IF (CFPFMT=='LALON') THEN
+      ! Because of ngptot_cap, use JPROW for security to ensure no point of
+      ! the model E-zone in Y direction will be used
+      DO JI=1, KGP
+        IF (.NOT.LDMASK(JI)) THEN
+          PLA(JI)=MAX(MIN(PLA(JI),ZYMAX2),ZYMIN2)
+          PLA_DEP(JI)=PLA(JI)
+          PLO(JI)=MAX(MIN(PLO(JI),ZXMAX),ZXMIN)
+          PLO_DEP(JI)=PLO(JI)
+        ENDIF
+      ENDDO
+      WRITE(NULOUT,*) 'SUEFPG3 NOTICE : THE OUTPUT POINTS OUTSIDE THE INPUT MODEL DOMAIN HAVE BEEN MOVED TO THE BORDERS'
+    ELSEIF (NFPBOYD ==0 .OR. (NFPLUX == NLON(1) .AND. NFPGUX == NLAT(1)) ) THEN
       DO JI=1, KGP
         IF (.NOT.LDMASK(JI)) THEN
           PLA(JI)=MAX(MIN(PLA(JI),ZYMAX),ZYMIN)

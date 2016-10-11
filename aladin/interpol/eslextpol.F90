@@ -79,7 +79,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 !! arp/ifs dependencies to be solved later (a copy of NSTENCILWIDE and LSLDEBUG could go in structure SL_STRUCT)
-USE YOMMP0   , ONLY : LSLDEBUG, N_REGIONS_NS, NPRCIDS, NGPSET2PE, MY_REGION_EW
+USE YOMMP0   , ONLY : LSLDEBUG, N_REGIONS_NS, NPRCIDS, NGPSET2PE, N_REGIONS_EW, MYPROC, NPROC, MY_REGION_NS, MY_REGION_EW
 
 USE EINT_MOD , ONLY : SL_STRUCT
 USE MPL_MODULE, ONLY : MPL_RECV, MPL_SEND, MPL_WAIT, JP_NON_BLOCKING_STANDARD
@@ -98,13 +98,13 @@ INTEGER(KIND=JPIM),OPTIONAL,INTENT(OUT)   :: KMASK2(YDSL%NASLB1+YDGEOMETRY%YRDIM
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: IEND, ILFB, ILSB, IST, JFLD, JGLLOC, IENDE, JEXT, IRCV, ISND
-INTEGER(KIND=JPIM) :: IREQRCV((YDSL%NSLWIDES+YDSL%NSLWIDEN)*KFLDSLB)
-INTEGER(KIND=JPIM) :: IREQSND((YDSL%NSLWIDES+YDSL%NSLWIDEN)*KFLDSLB)
-INTEGER(KIND=JPIM) :: IGLGLO, IGLSGLO, IGLSLOC, ICOUNT, JA, JGLCOMM, JGLSEND, IPE
+INTEGER(KIND=JPIM) :: IEND, ILFB, ILSB, IST, JFLD, JGLLOC, IENDE, JEXT, IRCV, ISND, ITAG
+INTEGER(KIND=JPIM), ALLOCATABLE :: IREQRCV(:), IREQSND(:), ISLONL(:,:), ISLSTA(:,:)
+INTEGER(KIND=JPIM) :: IGLGLO, ICOUNT, JA, IGLCOMM, IPE, JB, IOFFB, ILENB
 LOGICAL :: LL_NEEDS_NORTH, LL_NEEDS_SOUTH, LL_HAS_NORTH, LL_HAS_SOUTH
 REAL(KIND=JPRB) :: ZDUM(2)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+INTEGER(KIND=JPIM) :: IGPLOC1, IGPLOC2, IGPCOM1, IGPCOM2
 
 !     ------------------------------------------------------------------
 
@@ -135,115 +135,291 @@ IF (YDSL%CVER=='FP') THEN
   ILSB=YDSL%MYFRSTACTLAT-YDSL%NSLWIDEN-YDSL%NFRSTLOFF
   ILFB=YDSL%MYLSTACTLAT +YDSL%NSLWIDES-YDSL%NFRSTLOFF
 
+  ! First part : find how many gridpoints on each B-set
+
+  ALLOCATE(ISLONL(-YDSL%NSLWIDEN:YDSL%NDGLG+YDSL%NSLWIDES,N_REGIONS_EW))
+  ISLONL(:,:)=0
+
+  ALLOCATE(IREQRCV(NPROC*(YDSL%NDGLG+YDSL%NSLWIDES+YDSL%NSLWIDEN)))
+  ALLOCATE(IREQSND(NPROC*(YDSL%NDGLG+YDSL%NSLWIDES+YDSL%NSLWIDEN)))
+
+  ! Exchange info on actual latitudes (to get)
   IRCV=0
   ISND=0
   DO JGLLOC=ILSB,ILFB
 
     IGLGLO=JGLLOC+YDSL%NFRSTLOFF
+
     LL_NEEDS_NORTH=(IGLGLO <= 0)
     LL_NEEDS_SOUTH=(IGLGLO >= YDSL%NDGLG+1)
+    LL_HAS_NORTH=(IGLGLO >= YDSL%NDGLG+1-YDSL%NSLWIDES)
+    LL_HAS_SOUTH=(IGLGLO <= YDSL%NSLWIDEN)
 
-    LL_HAS_NORTH=(IGLGLO >= YDSL%NDGLG-YDSL%NSLWIDES)
+    IF (LL_NEEDS_NORTH.OR.LL_NEEDS_SOUTH) THEN
+      ! Cyclic : IGLCOMM is the global latitude to get
+      IF (LL_NEEDS_NORTH) THEN
+        IGLCOMM=IGLGLO+YDSL%NDGLG
+      ELSEIF (LL_NEEDS_SOUTH) THEN
+        IGLCOMM=IGLGLO-YDSL%NDGLG
+      ENDIF
+      ITAG=IGLCOMM
+      DO JA = 1, N_REGIONS_NS
+        IF (YDGEOMETRY%YRMP%NFRSTLAT(JA) <= IGLCOMM .AND. IGLCOMM <= YDGEOMETRY%YRMP%NLSTLAT(JA)) THEN
+          DO JB=1,N_REGIONS_EW
+            IPE=NGPSET2PE(JA,JB)
+            IRCV=IRCV+1
+            !write(0,*) 'xxx ', MYPROC, ' recvs lat ',IGLCOMM, 'for lat ', IGLGLO,'  from ', IPE, 'tag ',IGLCOMM
+            CALL MPL_RECV(ISLONL(IGLCOMM,JB), &
+             & KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=IREQRCV(IRCV), &
+             & KOUNT=ICOUNT,KSOURCE=NPRCIDS(IPE),KTAG=ITAG,CDSTRING='ESLEXTPOL')
+          ENDDO
+          EXIT
+        ENDIF
+      ENDDO
+    ELSEIF (LL_HAS_NORTH) THEN
+      ! Cyclic : IGLCOMM is the global latitude to target
+      ! Cyclic : IGLGLO is the global latitude to send
+      IGLCOMM=IGLGLO-YDSL%NDGLG
+      JA=1
+      ITAG=IGLGLO
+      DO JB=1,N_REGIONS_EW
+        IPE=NGPSET2PE(JA,JB)
+        ISND=ISND+1
+        !write(0,*) 'xxx ', MYPROC, ' sends lat ',IGLGLO, 'for lat ',IGLCOMM,' to ',IPE, 'tag ',IGLGLO
+        CALL MPL_SEND(YDSL%NSLONL(JGLLOC), &
+         & KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=IREQSND(ISND), &
+         & KDEST=NPRCIDS(IPE),KTAG=ITAG,CDSTRING='ESLEXTPOL')
+      ENDDO
+    ELSEIF (LL_HAS_SOUTH) THEN
+      ! Cyclic : IGLCOMM is the global latitude to target
+      ! Cyclic : IGLGLO is the global latitude to send
+      IGLCOMM=IGLGLO+YDSL%NDGLG
+      JA=N_REGIONS_NS
+      DO JB=1,N_REGIONS_EW
+        IPE=NGPSET2PE(JA,JB)
+        ISND=ISND+1
+        !write(0,*) 'xxx ', MYPROC, ' sends lat ',IGLGLO, 'for lat ',IGLCOMM,' to ',IPE, 'tag ',IGLGLO
+        CALL MPL_SEND(YDSL%NSLONL(JGLLOC), &
+         & KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=IREQSND(ISND), &
+         & KDEST=NPRCIDS(IPE),KTAG=IGLGLO,CDSTRING='ESLEXTPOL')
+      ENDDO
+    ENDIF
+  ENDDO
+  IF (IRCV > 0) CALL MPL_WAIT(ZDUM,KREQUEST=IREQRCV(1:IRCV),CDSTRING='ESLEXTPOL: WAIT FOR RECVS')
+  IF (ISND > 0) CALL MPL_WAIT(ZDUM,KREQUEST=IREQSND(1:ISND),CDSTRING='ESLEXTPOL: WAIT FOR SENDS')
+
+  ! Exchange info on extra latitudes (to feed)
+  IRCV=0
+  ISND=0
+  DO JGLLOC=ILSB,ILFB
+    IGLGLO=JGLLOC+YDSL%NFRSTLOFF
+    LL_NEEDS_NORTH=(IGLGLO <= 0)
+    LL_NEEDS_SOUTH=(IGLGLO >= YDSL%NDGLG+1)
+    LL_HAS_NORTH=(IGLGLO >= YDSL%NDGLG+1-YDSL%NSLWIDES)
+    LL_HAS_SOUTH=(IGLGLO <= YDSL%NSLWIDEN)
+    IF (LL_NEEDS_NORTH.OR.LL_NEEDS_SOUTH) THEN
+      ! Cyclic : IGLCOMM is the global latitude to get
+      IF (LL_NEEDS_NORTH) THEN
+        IGLCOMM=IGLGLO+YDSL%NDGLG
+      ELSEIF (LL_NEEDS_SOUTH) THEN
+        IGLCOMM=IGLGLO-YDSL%NDGLG
+      ENDIF
+      ITAG=IGLGLO+YDSL%NDGLG
+      DO JA = 1, N_REGIONS_NS
+        IF (YDGEOMETRY%YRMP%NFRSTLAT(JA) <= IGLCOMM .AND. IGLCOMM <= YDGEOMETRY%YRMP%NLSTLAT(JA)) THEN
+          DO JB=1,N_REGIONS_EW
+            IPE=NGPSET2PE(JA,JB)
+            ISND=ISND+1
+            !write(0,*) 'zzz ', MYPROC, ' sends lat ',IGLGLO, 'for lat ',IGLCOMM,' to ',IPE, 'tag ',ITAG
+            CALL MPL_SEND(YDSL%NSLONL(JGLLOC), &
+             & KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=IREQSND(ISND), &
+             & KDEST=NPRCIDS(IPE),KTAG=ITAG,CDSTRING='ESLEXTPOL')
+          ENDDO
+          EXIT
+        ENDIF
+      ENDDO
+    ELSEIF (LL_HAS_NORTH) THEN
+      ! Cyclic : IGLCOMM is the global latitude to target
+      ! Cyclic : IGLGLO is the global latitude to send
+      IGLCOMM=IGLGLO-YDSL%NDGLG
+      JA=1
+      ITAG=IGLCOMM+YDSL%NDGLG
+      DO JB=1,N_REGIONS_EW
+        IPE=NGPSET2PE(JA,JB)
+        IRCV=IRCV+1
+        !write(0,*) 'zzz ', MYPROC, ' recvs lat ',IGLCOMM, 'for lat ', IGLGLO,'  from ', IPE, 'tag ',ITAG
+        CALL MPL_RECV(ISLONL(IGLCOMM,JB), &
+         & KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=IREQRCV(IRCV), &
+         & KOUNT=ICOUNT,KSOURCE=NPRCIDS(IPE),KTAG=ITAG,CDSTRING='ESLEXTPOL')
+      ENDDO
+    ELSEIF (LL_HAS_SOUTH) THEN
+      ! Cyclic : IGLCOMM is the global latitude to target
+      ! Cyclic : IGLGLO is the global latitude to send
+      IGLCOMM=IGLGLO+YDSL%NDGLG
+      JA=N_REGIONS_NS
+      ITAG=IGLCOMM+YDSL%NDGLG
+      DO JB=1,N_REGIONS_EW
+        IPE=NGPSET2PE(JA,JB)
+        IRCV=IRCV+1
+        !write(0,*) 'zzz ', MYPROC, ' recvs lat ',IGLCOMM, 'for lat ', IGLGLO,'  from ', IPE, 'tag ',ITAG
+        CALL MPL_RECV(ISLONL(IGLCOMM,JB), &
+         & KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=IREQRCV(IRCV), &
+         & KOUNT=ICOUNT,KSOURCE=NPRCIDS(IPE),KTAG=ITAG,CDSTRING='ESLEXTPOL')
+      ENDDO
+    ENDIF
+  ENDDO
+  IF (IRCV > 0) CALL MPL_WAIT(ZDUM,KREQUEST=IREQRCV(1:IRCV),CDSTRING='ESLEXTPOL: WAIT FOR RECVS')
+  IF (ISND > 0) CALL MPL_WAIT(ZDUM,KREQUEST=IREQSND(1:ISND),CDSTRING='ESLEXTPOL: WAIT FOR SENDS')
+
+  ! propagate local latitudes among Bsets
+  IRCV=0
+  ISND=0
+  DO IGLGLO=YDGEOMETRY%YRMP%NFRSTLAT(MY_REGION_NS)-YDSL%NSLWIDEN, &
+   &        YDGEOMETRY%YRMP%NLSTLAT(MY_REGION_NS)+YDSL%NSLWIDES
+    JGLLOC=IGLGLO-YDSL%NFRSTLOFF
+    DO JB=1,N_REGIONS_EW
+      IPE=NGPSET2PE(MY_REGION_NS,JB)
+      IRCV=IRCV+1
+      CALL MPL_RECV(ISLONL(IGLGLO,JB), &
+     & KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=IREQRCV(IRCV), &
+     & KOUNT=ICOUNT,KSOURCE=NPRCIDS(IPE),KTAG=1,CDSTRING='ESLEXTPOL')
+      ISND=ISND+1
+      CALL MPL_SEND(YDSL%NSLONL(JGLLOC), &
+       & KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=IREQSND(ISND), &
+       & KDEST=NPRCIDS(IPE),KTAG=1,CDSTRING='ESLEXTPOL')
+    ENDDO
+  ENDDO
+  IF (IRCV > 0) CALL MPL_WAIT(ZDUM,KREQUEST=IREQRCV(1:IRCV),CDSTRING='ESLEXTPOL: WAIT FOR RECVS')
+  IF (ISND > 0) CALL MPL_WAIT(ZDUM,KREQUEST=IREQSND(1:ISND),CDSTRING='ESLEXTPOL: WAIT FOR SENDS')
+
+  ALLOCATE(ISLSTA(-YDSL%NSLWIDEN:YDSL%NDGLG+YDSL%NSLWIDES,N_REGIONS_EW))
+  ISLSTA(:,1)=1
+  DO JB=2,N_REGIONS_EW
+    DO IGLCOMM=-YDSL%NSLWIDEN,YDSL%NDGLG+YDSL%NSLWIDES
+      ISLSTA(IGLCOMM,JB)=ISLSTA(IGLCOMM,JB-1)+ISLONL(IGLCOMM,JB-1)
+    ENDDO
+  ENDDO
+
+  DEALLOCATE(IREQRCV)
+  DEALLOCATE(IREQSND)
+  ! Second part : communicate latitude rows
+
+  ALLOCATE(IREQRCV((YDSL%NSLWIDES+YDSL%NSLWIDEN)*KFLDSLB*2*N_REGIONS_EW))
+  ALLOCATE(IREQSND((YDSL%NSLWIDES+YDSL%NSLWIDEN)*KFLDSLB*2*N_REGIONS_EW))
+
+  IRCV=0
+  ISND=0
+  DO JGLLOC=ILSB,ILFB
+
+    IGLGLO=JGLLOC+YDSL%NFRSTLOFF
+
+    LL_NEEDS_NORTH=(IGLGLO <= 0)
+    LL_NEEDS_SOUTH=(IGLGLO >= YDSL%NDGLG+1)
+    LL_HAS_NORTH=(IGLGLO >= YDSL%NDGLG+1-YDSL%NSLWIDES)
     LL_HAS_SOUTH=(IGLGLO <= YDSL%NSLWIDEN)
 
     IF (LL_NEEDS_NORTH.OR.LL_NEEDS_SOUTH) THEN
 
-      ! Cyclic
-      IF (LL_NEEDS_NORTH) IGLSGLO=IGLGLO+YDSL%NDGLG
-      IF (LL_NEEDS_SOUTH) IGLSGLO=IGLGLO-YDSL%NDGLG
+      ! Cyclic : IGLCOMM is the global latitude to get
+      IF (LL_NEEDS_NORTH) THEN
+        IGLCOMM=IGLGLO+YDSL%NDGLG
+      ELSEIF (LL_NEEDS_SOUTH) THEN
+        IGLCOMM=IGLGLO-YDSL%NDGLG
+      ENDIF
 
-      ! * Local view also required.
-
-      IGLSLOC=IGLSGLO-YDSL%NFRSTLOFF
-
-    !     ** If complete longitude present we correct for additional points
-    !        required at start/finish for interpolation star.
-
-      IF (YDSL%MYLSTACTLAT-YDSL%MYFRSTACTLAT+1 == YDSL%NDGLG) THEN
-        IF (YDSL%NSLONL(JGLLOC) /= YDSL%NSLONL(IGLSLOC)) THEN
-          CALL ABOR1('ESLEXTPOL : ERROR, GRID IS EXPECTED TO BE SYMMETRIC AT THIS POINT')
-        ENDIF
-!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JFLD)
-        DO JFLD=1,KFLDSLB
-          PB1A(YDSL%NSLOFF(JGLLOC)+1:YDSL%NSLOFF(JGLLOC)+YDSL%NSLONL(JGLLOC),JFLD,1)= &
-           & PB1A(YDSL%NSLOFF(IGLSLOC)+1:YDSL%NSLOFF(IGLSLOC)+YDSL%NSLONL(IGLSLOC),JFLD,1)
-        ENDDO
-!$OMP END PARALLEL DO
-      ELSE
-        ! Communicate cyclic latitude rows along each B-set 
-        ! determine which NS-task belongs each extra latitude row
-        DO JA = 1, N_REGIONS_NS
-          IF (YDGEOMETRY%YRMP%NFRSTLAT(JA) <= IGLSGLO .AND. IGLSGLO <= YDGEOMETRY%YRMP%NLSTLAT(JA)) THEN
-            IPE=NGPSET2PE(JA,MY_REGION_EW)
+      ! determine which NS-task belongs each extra latitude row
+      DO JA = 1, N_REGIONS_NS
+        IF (YDGEOMETRY%YRMP%NFRSTLAT(JA) <= IGLCOMM .AND. IGLCOMM <= YDGEOMETRY%YRMP%NLSTLAT(JA)) THEN
+          DO JB=1,N_REGIONS_EW
+            IPE=NGPSET2PE(JA,JB)
             ! receive each extra longitude
-            !write(0,*) 'eslextpol ', MYPROC, ' needs lat ',IGLSGLO, ' from ',IPE
-            DO JFLD=1,KFLDSLB
-              IRCV=IRCV+1
-              CALL MPL_RECV(PB1A(YDSL%NSLOFF(JGLLOC)+1:YDSL%NSLOFF(JGLLOC)+YDSL%NSLONL(JGLLOC),JFLD,1), &
-               & KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=IREQRCV(IRCV), &
-               & KOUNT=ICOUNT,KSOURCE=NPRCIDS(IPE),KTAG=JFLD,CDSTRING='ESLEXTPOL')
-            ENDDO
-          ENDIF
-        ENDDO
-      ENDIF
-
-    ELSEIF (LL_HAS_NORTH.OR.LL_HAS_SOUTH) THEN
-
-      IF (YDSL%MYLSTACTLAT-YDSL%MYFRSTACTLAT+1 /= YDSL%NDGLG) THEN
-        ! Communicate cyclic latitude rows along each B-set 
-        IF (LL_HAS_NORTH) THEN
-          DO JGLCOMM=0,-YDSL%NSLWIDEN+1,-1
-            IF (IGLGLO == JGLCOMM+YDSL%NDGLG) THEN
-              JGLSEND=IGLGLO-YDSL%NFRSTLOFF
-              ! determine which NS-task needs that each extra latitude row
-              DO JA = 1, N_REGIONS_NS
-                ! There can't be less that 1 latitude row per task in this distribution.
-                IF (YDGEOMETRY%YRMP%NFRSTLAT(JA) == 1) THEN
-                  IPE=NGPSET2PE(JA,MY_REGION_EW)
-                  ! send each extra latitude
-                  !write(0,*) 'eslextpol: ', MYPROC, ' provides north lat ',IGLGLO, ' to ',IPE, 'dbg ',JGLCOMM,JGLSEND
-                  DO JFLD=1,KFLDSLB
-                    ISND=ISND+1
-                    CALL MPL_SEND(PB1A(YDSL%NSLOFF(JGLSEND)+1:YDSL%NSLOFF(JGLSEND)+YDSL%NSLONL(JGLSEND),JFLD,1), &
-                     & KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=IREQSND(ISND), &
-                     & KDEST=NPRCIDS(IPE),KTAG=JFLD,CDSTRING='ESLEXTPOL')
-                  ENDDO
-                  EXIT
-                ENDIF
+            IGPLOC1=ISLSTA(IGLGLO,MY_REGION_EW)
+            IGPLOC2=ISLSTA(IGLGLO,MY_REGION_EW)-1+ISLONL(IGLGLO,MY_REGION_EW)
+            IGPCOM1=ISLSTA(IGLCOMM,JB)
+            IGPCOM2=ISLSTA(IGLCOMM,JB)-1+ISLONL(IGLCOMM,JB)
+            ! if my last point is further than the first recv point
+            ! if my first point is before the last recv point and
+            IF (IGPLOC2 >= IGPCOM1 .AND. IGPCOM2 >= IGPLOC1) THEN 
+              IOFFB=MAX(0,IGPCOM1-IGPLOC1)
+              ILENB=MIN(IGPLOC2,IGPCOM2)-MAX(IGPLOC1,IGPCOM1)+1
+              !write(0,*) 'rek ', MYPROC, ' needs lat ',IGLCOMM, ' for row ', IGLGLO, 'from (',JA,',',JB,') offset=',IOFFB, ' nb=',ILENB, ' total(',myproc,')',YDSL%NSLONL(JGLLOC)
+              DO JFLD=1,KFLDSLB
+                ITAG=KFLDSLB*IGLCOMM+JFLD
+                IRCV=IRCV+1
+                CALL MPL_RECV(PB1A(YDSL%NSLOFF(JGLLOC)+IOFFB+1:YDSL%NSLOFF(JGLLOC)+IOFFB+ILENB,JFLD,1), &
+                 & KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=IREQRCV(IRCV), &
+                 & KOUNT=ICOUNT,KSOURCE=NPRCIDS(IPE),KTAG=ITAG,CDSTRING='ESLEXTPOL')
               ENDDO
             ENDIF
           ENDDO
         ENDIF
-        IF (LL_HAS_SOUTH) THEN
-          DO JGLCOMM=YDSL%NDGLG+1,YDSL%NDGLG+YDSL%NSLWIDES
-            IF (IGLGLO == JGLCOMM-YDSL%NDGLG) THEN
-              JGLSEND=IGLGLO-YDSL%NFRSTLOFF
-              ! determine which NS-task needs that each extra latitude row
-              DO JA = 1, N_REGIONS_NS
-                ! There can't be less that 1 latitude row per task in this distribution.
-                IF (YDGEOMETRY%YRMP%NLSTLAT(JA) == YDSL%NDGLG) THEN
-                  IPE=NGPSET2PE(JA,MY_REGION_EW)
-                  ! send each extra latitude
-                  !write(0,*) 'eslextpol: ', MYPROC, ' provides south lat ',IGLGLO, ' to ',IPE, 'dbg ',JGLCOMM,JGLSEND
-                  DO JFLD=1,KFLDSLB
-                    ISND=ISND+1
-                    CALL MPL_SEND(PB1A(YDSL%NSLOFF(JGLSEND)+1:YDSL%NSLOFF(JGLSEND)+YDSL%NSLONL(JGLSEND),JFLD,1), &
-                     & KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=IREQSND(ISND), &
-                     & KDEST=NPRCIDS(IPE),KTAG=JFLD,CDSTRING='ESLEXTPOL')
-                  ENDDO
-                  EXIT
-                ENDIF
-              ENDDO
-            ENDIF
+      ENDDO
+
+    ELSEIF (LL_HAS_NORTH) THEN
+
+      ! Cyclic : IGLCOMM is the global latitude to target
+      ! Cyclic : IGLGLO is the global latitude to send
+      IGLCOMM=IGLGLO-YDSL%NDGLG
+      JA=1
+      DO JB=1,N_REGIONS_EW
+        IPE=NGPSET2PE(JA,JB)
+        ! receive each extra longitude
+        IGPLOC1=ISLSTA(IGLGLO,MY_REGION_EW)
+        IGPLOC2=ISLSTA(IGLGLO,MY_REGION_EW)-1+ISLONL(IGLGLO,MY_REGION_EW)
+        IGPCOM1=ISLSTA(IGLCOMM,JB)
+        IGPCOM2=ISLSTA(IGLCOMM,JB)-1+ISLONL(IGLCOMM,JB)
+        ! if my last point is further than the first recv point
+        ! if my first point is before the last recv point and
+        IF (IGPLOC2 >= IGPCOM1 .AND. IGPCOM2 >= IGPLOC1) THEN
+          IOFFB=MAX(0,IGPCOM1-IGPLOC1)
+          ILENB=MIN(IGPLOC2,IGPCOM2)-MAX(IGPLOC1,IGPCOM1)+1
+          !write(0,*) 'rek ', MYPROC, ' sends lat ',IGLGLO, ' for row ', IGLCOMM, ' to (',JA,',',JB,') offset=',IOFFB, ' nb=',ILENB, ' over(',myproc,')',  YDSL%NSLONL(JGLLOC)
+          DO JFLD=1,KFLDSLB
+            ITAG=KFLDSLB*IGLGLO+JFLD
+            ISND=ISND+1
+            CALL MPL_SEND(PB1A(YDSL%NSLOFF(JGLLOC)+IOFFB+1:YDSL%NSLOFF(JGLLOC)+IOFFB+ILENB,JFLD,1), &
+             & KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=IREQSND(ISND), &
+             & KDEST=NPRCIDS(IPE),KTAG=ITAG,CDSTRING='ESLEXTPOL')
           ENDDO
         ENDIF
-      ENDIF
+      ENDDO
+
+    ELSEIF (LL_HAS_SOUTH) THEN
+
+      ! Cyclic : IGLCOMM is the global latitude to target
+      ! Cyclic : IGLGLO is the global latitude to send
+      IGLCOMM=IGLGLO+YDSL%NDGLG
+      JA=N_REGIONS_NS
+      DO JB=1,N_REGIONS_EW
+        IPE=NGPSET2PE(JA,JB)
+        ! receive each extra longitude
+        IGPLOC1=ISLSTA(IGLGLO,MY_REGION_EW)
+        IGPLOC2=ISLSTA(IGLGLO,MY_REGION_EW)-1+ISLONL(IGLGLO,MY_REGION_EW)
+        IGPCOM1=ISLSTA(IGLCOMM,JB)
+        IGPCOM2=ISLSTA(IGLCOMM,JB)-1+ISLONL(IGLCOMM,JB)
+        ! if my last point is further than the first recv point
+        ! if my first point is before the last recv point and
+        IF (IGPLOC2 >= IGPCOM1 .AND. IGPCOM2 >= IGPLOC1) THEN
+          IOFFB=MAX(0,IGPCOM1-IGPLOC1)
+          ILENB=MIN(IGPLOC2,IGPCOM2)-MAX(IGPLOC1,IGPCOM1)+1
+          !write(0,*) 'rek ', MYPROC, ' sends lat ',IGLGLO, ' for row ', IGLCOMM, ' to (',JA,',',JB,') offset=',IOFFB, ' nb=',ILENB, ' over(',myproc,')', YDSL%NSLONL(JGLLOC)
+          DO JFLD=1,KFLDSLB
+            ITAG=KFLDSLB*IGLGLO+JFLD
+            ISND=ISND+1
+            CALL MPL_SEND(PB1A(YDSL%NSLOFF(JGLLOC)+IOFFB+1:YDSL%NSLOFF(JGLLOC)+IOFFB+ILENB,JFLD,1), &
+             & KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=IREQSND(ISND), &
+             & KDEST=NPRCIDS(IPE),KTAG=ITAG,CDSTRING='ESLEXTPOL')
+          ENDDO
+        ENDIF
+      ENDDO
 
     ENDIF
 
   ENDDO
 
   IF (IRCV > 0) CALL MPL_WAIT(ZDUM,KREQUEST=IREQRCV(1:IRCV),CDSTRING='ESLEXTPOL: WAIT FOR RECVS')
+  IF (ISND > 0) CALL MPL_WAIT(ZDUM,KREQUEST=IREQSND(1:ISND),CDSTRING='ESLEXTPOL: WAIT FOR SENDS')
+
 
   !     ** If complete latitude present we correct for additional points
   !        required at start/finish for interpolation star.
@@ -264,7 +440,6 @@ IF (YDSL%CVER=='FP') THEN
 !$OMP END DO
 !$OMP END PARALLEL
 
-IF (ISND > 0) CALL MPL_WAIT(ZDUM,KREQUEST=IREQSND(1:ISND),CDSTRING='ESLEXTPOL: WAIT FOR SENDS')
 
   CALL GSTATS(1133,1)
 
