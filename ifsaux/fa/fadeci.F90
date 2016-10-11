@@ -1,9 +1,9 @@
 ! Oct-2012 P. Marguinaud 64b LFI
 ! Jan-2011 P. Marguinaud Thread-safe FA
 ! Sep-2012 P. Marguinaud Fix unitialized variables
-SUBROUTINE FADECI_MT64                                            &
+SUBROUTINE FADECI_MT64                                              &
 &                     (FA,  KREP,   KRANG,  CDNOMA, KVALCO, KLONGA, &
-&                    KCHAMP, LDCOSP )
+&                      PCHAMP, LDCOSP)
 USE FA_MOD, ONLY : FA_COM, JPNIIL
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
@@ -20,7 +20,7 @@ IMPLICIT NONE
 !                CDNOMA (Entree) ==> Nom d'article (prefabrique);
 !    ( Tableau ) KVALCO (Entree) ==> Donnees issues de la lecture;
 !                KLONGA (Entree) ==> Nombre de mots lus;
-!    ( Tableau ) KCHAMP (Sortie) ==> Valeurs REELLES du champ lu;
+!    ( Tableau ) PCHAMP (Sortie) ==> Valeurs REELLES du champ lu;
 !                LDCOSP (Entree) ==> Vrai si le champ est represente
 !                                    par des coefficients spectraux;
 !*
@@ -32,14 +32,15 @@ IMPLICIT NONE
 !
 !  Avril 2004, D. Paradis, DSI/DEV:
 !
-!    -Declaration ICHAUX en ALLOCATABLE, KCHAMP en profil implicite (gain mem.)
+!    -Declaration ICHAUX en ALLOCATABLE, PCHAMP en profil implicite (gain mem.)
 !
 !
 !
 TYPE(FA_COM) :: FA
 INTEGER (KIND=JPLIKB) KREP, KRANG, KLONGA
 !
-INTEGER (KIND=JPDBLE) KVALCO(*), KCHAMP(*)
+INTEGER (KIND=JPLIKB) KVALCO(*)
+REAL (KIND=JPDBLR)    PCHAMP(*)
 !
 LOGICAL LDCOSP
 !
@@ -57,7 +58,10 @@ INTEGER (KIND=JPLIKB) IVALC3, IVALC4, IVALC5, IJLENV
 INTEGER (KIND=JPLIKB) IJLENF, IDIZAI, IUNITE
 INTEGER (KIND=JPLIKB) INUMER
 !
-INTEGER (KIND=JPDBLE), ALLOCATABLE :: ICHAUX(:)
+REAL (KIND=JPDBLD)    ZCHAMP
+REAL (KIND=JPDBLM)    ZTEMP (2)
+!
+REAL (KIND=JPDBLR), ALLOCATABLE :: ZCHAUX(:)
 INTEGER (KIND=JPLIKB) IB1PAR (FA%JPLB1P), IB2PAR (FA%JPLB2P)
 !
 LOGICAL LLARPE, LLMLAM, LLCOSP
@@ -89,15 +93,15 @@ IVALC5=0
 !     2.  -  CONTROLE DES DONNEES DE L'ARTICLE
 !-----------------------------------------------------------------------
 !
-IF (KVALCO(1).LT.-1.OR.KVALCO(1).GT.2.OR.                        &
-&    KVALCO(2).LT.0.OR.KVALCO(2).GT.1.OR.                         &
-&    (KVALCO(1).GT.0.AND.KVALCO(2).EQ.1.AND.KVALCO(4).LT.0)) THEN
+IF (KVALCO(1).LT.-2.OR.KVALCO(1).GT.2.OR.                        &
+&   KVALCO(2).LT. 0.OR.KVALCO(2).GT.1.OR.                        &
+&  (KVALCO(1).GT. 0.AND.KVALCO(2).EQ.1.AND.KVALCO(4).LT.0)) THEN
   KREP=-91
   GOTO 1001
-ELSE
-  LLARPE=KVALCO(1).EQ.2
-  LLCOSP=KVALCO(2).EQ.1
 ENDIF
+!
+LLARPE=KVALCO(1).EQ.2
+LLCOSP=KVALCO(2).EQ.1
 !
 IF ((LLCOSP.AND..NOT.LDCOSP).OR.(.NOT.LLCOSP.AND.LDCOSP)) THEN
   KREP=-92
@@ -125,9 +129,32 @@ ENDIF
 !     3.  -  DECODAGE DES DONNEES DE L'ARTICLE
 !-----------------------------------------------------------------------
 !
-IF (KVALCO(1).EQ.-1 .OR. KVALCO(1).EQ.0) THEN
+IF (KVALCO(1) == -2) THEN
 !
-!          Cas ou il n'y a aucun codage... controle longueur d'article
+!          Cas ou les donnees sont codees en IEEE 32 bits; controle longueur d'article
+!
+  IF (KLONGA.LT.((ILCHAM+1)/2+2)) THEN
+    KREP=-93
+    GOTO 1001
+  ELSEIF (KLONGA.GT.((ILCHAM+1)/2+2)) THEN
+    KREP=-94
+    IF (LLMOER(KREP,KRANG)) GOTO 1001
+  ENDIF
+!
+!           Transfert du tableau d'entree a la suite des 2 valeurs
+!     documentaires stockees en debut d'article.
+!
+  DO J = 1, ILCHAM, 2
+    ZTEMP (1:2)  = TRANSFER (KVALCO (2+1+(J-1)/2), ZTEMP (1:2))
+    PCHAMP (J+0) = ZTEMP (1)
+    IF (J+1 <= ILCHAM) THEN
+      PCHAMP (J+1) = REAL (ZTEMP (2), JPDBLR)
+    ENDIF
+  ENDDO
+!
+ELSEIF (KVALCO(1) == -1 .OR. KVALCO(1) == 0) THEN
+!
+!          Cas ou les donnes sont codees en IEEE 64 bits; controle longueur d'article
 !
   IF (KLONGA.LT.(ILCHAM+2)) THEN
     KREP=-93
@@ -140,8 +167,9 @@ IF (KVALCO(1).EQ.-1 .OR. KVALCO(1).EQ.0) THEN
 !           Transfert du tableau d'entree a la suite des 2 valeurs
 !     documentaires stockees en debut d'article.
 !
-  DO J=1,ILCHAM
-  KCHAMP(J)=KVALCO(2+J)
+  DO J = 1, ILCHAM
+    ZCHAMP    = TRANSFER (KVALCO(2+J), ZCHAMP)
+    PCHAMP(J) = REAL (ZCHAMP, JPDBLR)
   ENDDO
 !
 ELSE
@@ -156,7 +184,7 @@ ELSE
   IVALC5=KVALCO(5)
   IF (LDCOSP.AND.LLMLAM) THEN
 !
-    ALLOCATE (ICHAUX (ILCHAM))
+    ALLOCATE (ZCHAUX (ILCHAM))
 !
     ITRONC=FA%CADRE(IRANGC)%MTRONC
     ISTRIA=FA%CADRE(IRANGC)%NOZPAR(4)-FA%CADRE(IRANGC)%NOZPAR(3)+1
@@ -166,11 +194,12 @@ ELSE
       ISTRIA=ISTRIA+IADD
     ENDDO
     IILCHAM=ILCHAM-ISTRIA
-    CALL FADECOGA(ICHAUX,IILCHAM,INBITS,FA%NBIMAC,IB1PAR,IB2PAR, &
+    CALL FADECOGA(ZCHAUX,IILCHAM,INBITS,FA%NBIMAC,IB1PAR,IB2PAR, &
 &                 ZFOHYB(1),2_JPLIKB ,KVALCO(IDECAL+1),           &
 &                 KLONGA-IDECAL,INDECO,IJLENV,IJLENF,ICPACK,      &
 &                 IPUILA,IERR,KVALCO(IDECAL-1),KVALCO(IDECAL),    &
 &                 LLARPE)
+
 !
 !  Controle de l'adequation entre nb de valeurs attendues/lues
 !
@@ -193,19 +222,19 @@ ELSE
     ENDIF
     IIND=0
     DO JTRON=1,ITRONC      
-    ILOW=2+2*JTRON+1
-    IADD=4*(IVALC4+1-JTRON)
-    IF (IADD.LE.0) IADD=4  
-    DO J=FA%CADRE(IRANGC)%NOZPAR(ILOW)+IADD,FA%CADRE(IRANGC)%NOZPAR(ILOW+1)
-    IIND=IIND+1        
-    KCHAMP(J)=ICHAUX(IIND)
-    ENDDO
+      ILOW=2+2*JTRON+1
+      IADD=4*(IVALC4+1-JTRON)
+      IF (IADD.LE.0) IADD=4  
+      DO J=FA%CADRE(IRANGC)%NOZPAR(ILOW)+IADD,FA%CADRE(IRANGC)%NOZPAR(ILOW+1)
+        IIND=IIND+1        
+        PCHAMP(J)=ZCHAUX (IIND)
+      ENDDO
     ENDDO
 !
-    IF (ALLOCATED( ICHAUX )) DEALLOCATE ( ICHAUX )
+    IF (ALLOCATED( ZCHAUX )) DEALLOCATE ( ZCHAUX )
 !
   ELSE                         
-    CALL FADECOGA (KCHAMP,ILCHAM,INBITS,FA%NBIMAC,IB1PAR,IB2PAR, &
+    CALL FADECOGA (PCHAMP,ILCHAM,INBITS,FA%NBIMAC,IB1PAR,IB2PAR, &
 &                  ZFOHYB(1),2_JPLIKB ,KVALCO(IDECAL+1),          &
 &                  KLONGA-IDECAL,INDECO,IJLENV,IJLENF,ICPACK,     &
 &                  IPUILA,IERR,KVALCO(IDECAL-1),KVALCO(IDECAL),   &
@@ -288,23 +317,25 @@ ELSE
 !
       IF (LLMLAM) THEN
         IIND=0
-         DO JTRON=0,ITRONC
-         IL=2+2*JTRON+1
-         ILOW=FA%CADRE(IRANGC)%NOZPAR(IL)
-         IF (JTRON.EQ.0) THEN
-            IHIGH=FA%CADRE(IRANGC)%NOZPAR(IL+1)
-         ELSE
-            IHIGH=ILOW+4*(ICPACK+1-JTRON)-1
-            IF (IHIGH.LE.ILOW) IHIGH=ILOW+3
-         ENDIF     
-         DO J=ILOW,IHIGH
-         IIND=IIND+1
-         KCHAMP(J)=KVALCO(IDECAL+INDECO+IIND)
-         ENDDO
-         ENDDO
+        DO JTRON=0,ITRONC
+          IL=2+2*JTRON+1
+          ILOW=FA%CADRE(IRANGC)%NOZPAR(IL)
+          IF (JTRON.EQ.0) THEN
+             IHIGH=FA%CADRE(IRANGC)%NOZPAR(IL+1)
+          ELSE
+             IHIGH=ILOW+4*(ICPACK+1-JTRON)-1
+             IF (IHIGH.LE.ILOW) IHIGH=ILOW+3
+          ENDIF     
+          DO J=ILOW,IHIGH
+            IIND=IIND+1
+            ZCHAMP=TRANSFER (KVALCO(IDECAL+INDECO+IIND), ZCHAMP)
+            PCHAMP(J)=ZCHAMP
+          ENDDO
+        ENDDO
       ELSE
         DO J=1,IDIMNC
-        KCHAMP(J)=KVALCO(IDECAL+INDECO+J)
+          ZCHAMP=TRANSFER (KVALCO(IDECAL+INDECO+J), ZCHAMP)
+          PCHAMP(J)=ZCHAMP
         ENDDO
       ENDIF
 !
@@ -315,7 +346,7 @@ ELSE
 !
     IF (IPUILA.NE.0) THEN
       CALL FARCIS_MT64                                    &
-&                     (FA, KREP,KRANG,KCHAMP,ICPACK,IPUILA)
+&                     (FA, KREP,KRANG,PCHAMP,ICPACK,IPUILA)
       IF (KREP.NE.0) GOTO 1001
     ENDIF
 !
@@ -352,96 +383,3 @@ CONTAINS
 
 END SUBROUTINE FADECI_MT64
 
-
-
-
-! Oct-2012 P. Marguinaud 64b LFI
-SUBROUTINE FADECI64                                     &
-&           (KREP, KRANG, CDNOMA, KVALCO, KLONGA, KCHAMP, &
-&           LDCOSP)
-USE FA_MOD, ONLY : FA => FA_COM_DEFAULT, &
-&                   FA_COM_DEFAULT_INIT,  &
-&                   NEW_FA_DEFAULT
-USE LFI_PRECISION
-IMPLICIT NONE
-! Arguments
-INTEGER (KIND=JPLIKB)  KREP                                   !   OUT
-INTEGER (KIND=JPLIKB)  KRANG                                  ! IN   
-CHARACTER (LEN=*)      CDNOMA                                 ! IN   
-INTEGER (KIND=JPDBLE)  KVALCO     (*)                         ! IN   
-INTEGER (KIND=JPLIKB)  KLONGA                                 ! IN   
-INTEGER (KIND=JPDBLE)  KCHAMP     (*)                         !   OUT
-LOGICAL                LDCOSP                                 ! IN   
-
-IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
-
-CALL FADECI_MT64                                            &
-&           (FA, KREP, KRANG, CDNOMA, KVALCO, KLONGA, KCHAMP, &
-&           LDCOSP)
-
-END SUBROUTINE FADECI64
-
-SUBROUTINE FADECI                                       &
-&           (KREP, KRANG, CDNOMA, KVALCO, KLONGA, KCHAMP, &
-&           LDCOSP)
-USE FA_MOD, ONLY : FA => FA_COM_DEFAULT, &
-&                   FA_COM_DEFAULT_INIT,  &
-&                   NEW_FA_DEFAULT
-USE LFI_PRECISION
-IMPLICIT NONE
-! Arguments
-INTEGER (KIND=JPLIKM)  KREP                                   !   OUT
-INTEGER (KIND=JPLIKM)  KRANG                                  ! IN   
-CHARACTER (LEN=*)      CDNOMA                                 ! IN   
-INTEGER (KIND=JPDBLE)  KVALCO     (*)                         ! IN   
-INTEGER (KIND=JPLIKM)  KLONGA                                 ! IN   
-INTEGER (KIND=JPDBLE)  KCHAMP     (*)                         !   OUT
-LOGICAL                LDCOSP                                 ! IN   
-
-IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
-
-CALL FADECI_MT                                              &
-&           (FA, KREP, KRANG, CDNOMA, KVALCO, KLONGA, KCHAMP, &
-&           LDCOSP)
-
-END SUBROUTINE FADECI
-
-SUBROUTINE FADECI_MT                                        &
-&           (FA, KREP, KRANG, CDNOMA, KVALCO, KLONGA, KCHAMP, &
-&           LDCOSP)
-USE FA_MOD, ONLY : FA_COM
-USE LFI_PRECISION
-IMPLICIT NONE
-! Arguments
-TYPE (FA_COM)          FA                                     ! INOUT
-INTEGER (KIND=JPLIKM)  KREP                                   !   OUT
-INTEGER (KIND=JPLIKM)  KRANG                                  ! IN   
-CHARACTER (LEN=*)      CDNOMA                                 ! IN   
-INTEGER (KIND=JPDBLE)  KVALCO     (*)                         ! IN   
-INTEGER (KIND=JPLIKM)  KLONGA                                 ! IN   
-INTEGER (KIND=JPDBLE)  KCHAMP     (*)                         !   OUT
-LOGICAL                LDCOSP                                 ! IN   
-! Local integers
-INTEGER (KIND=JPLIKB)  IREP                                   !   OUT
-INTEGER (KIND=JPLIKB)  IRANG                                  ! IN   
-INTEGER (KIND=JPLIKB)  ILONGA                                 ! IN   
-! Convert arguments
-
-IRANG      = INT (     KRANG, JPLIKB)
-ILONGA     = INT (    KLONGA, JPLIKB)
-
-CALL FADECI_MT64                                            &
-&           (FA, IREP, IRANG, CDNOMA, KVALCO, ILONGA, KCHAMP, &
-&           LDCOSP)
-
-KREP       = INT (      IREP, JPLIKM)
-
-END SUBROUTINE FADECI_MT
-
-!INTF KREP            OUT                                                              
-!INTF KRANG         IN                                                                 
-!INTF CDNOMA        IN                                                                 
-!INTF KVALCO        IN    DIMS=*                         KIND=JPDBLE                   
-!INTF KLONGA        IN                                                                 
-!INTF KCHAMP          OUT DIMS=*                         KIND=JPDBLE                   
-!INTF LDCOSP        IN                                                                 

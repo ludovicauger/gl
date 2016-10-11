@@ -2,7 +2,7 @@
 ! Jan-2011 P. Marguinaud Thread-safe FA
 SUBROUTINE FACIL1_MT64                                             &
 &                     (FA,  KREP, KNUMER, CDPREF, KNIVAU, CDSUFF,  &
-&                      KCHAMP, LDCOSP, LDUNDF, PUNDF, YDGR1TAB)
+&                      PCHAMP, LDCOSP, LDUNDF, PUNDF, YDGR1TAB)
 USE FA_MOD, ONLY : FA_COM, FAGR1TAB
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
@@ -18,7 +18,7 @@ IMPLICIT NONE
 !                CDPREF (Entree) ==> Prefixe eventuel du nom d'article;
 !                KNIVAU (Entree) ==> Niveau vertical eventuel;
 !                CDSUFF (Entree) ==> Suffixe eventuel du nom d'article;
-!    ( Tableau ) KCHAMP (Sortie) ==> Valeurs REELLES du champ lu;
+!    ( Tableau ) PCHAMP (Sortie) ==> Valeurs REELLES du champ lu;
 !                LDCOSP (Entree) ==> Vrai si le champ est represente
 !                                    par des coefficients spectraux.
 !                LDUNDF (Sortie) ==> Vrai si ce champ a des valeurs 
@@ -42,9 +42,9 @@ INTEGER (KIND=JPLIKB) IREP, ILPRFU, ILSUFU, ILNOMU
 INTEGER (KIND=JPLIKB) ILONGA, IRANG, INIMES
 INTEGER (KIND=JPLIKB) ILPREF, ILSUFF, IPOSEX, IRANGC
 !
-INTEGER (KIND=JPDBLE) KCHAMP (*)
+REAL (KIND=JPDBLR) PCHAMP (*)
 REAL (KIND=JPRB) PUNDF
-INTEGER (KIND=JPDBLE), ALLOCATABLE :: IVALCO(:)
+INTEGER (KIND=JPLIKB), ALLOCATABLE :: IVALCO(:)
 INTEGER (KIND=JPLIKB) IB1PAR (FA%JPLB1P)
 !
 LOGICAL LLVERF, LLRLFI, LDCOSP, LLNOMU, LDUNDF
@@ -173,25 +173,25 @@ IF (FALGRA (IVALCO(1))) THEN
 ! Cas d'un champ gribe avec GRIB_API
   CALL FADGRA_MT64                             &
 &                 (FA, IREP,IRANG,CLNOMA,      &
-&                  IVALCO,ILONGA,KCHAMP,LDCOSP,&
+&                  IVALCO,ILONGA,PCHAMP,LDCOSP,&
 &                  CDPREF, KNIVAU, CDSUFF,     &
 &                  LDUNDF, PUNDF)
 ELSEIF (IVALCO(1).EQ.3) THEN
 ! Cas d'un champ gribe avec GRIBEX
   CALL FADECX_MT64                             &
 &                 (FA, IREP,IRANG,CLNOMA,      &
-&                  IVALCO,ILONGA,KCHAMP,LDCOSP,&
+&                  IVALCO,ILONGA,PCHAMP,LDCOSP,&
 &                  CDPREF, KNIVAU, CDSUFF,     &
 &                  LDUNDF, PUNDF, YDGR1TAB)
 ELSEIF (IVALCO(1).EQ.4) THEN
   CALL FADCPL_MT64                             &
 &                 (FA, IREP,IRANG,CLNOMA,      &
-&                  IVALCO,ILONGA,KCHAMP,LDCOSP,&
+&                  IVALCO,ILONGA,PCHAMP,LDCOSP,&
 &                  LDUNDF, PUNDF)
 ELSE
   CALL FADECI_MT64                             &
 &                 (FA, IREP,IRANG,CLNOMA,      &
-&                  IVALCO,ILONGA,KCHAMP,LDCOSP)
+&                  IVALCO,ILONGA,PCHAMP,LDCOSP)
 ENDIF
 !
 !**

@@ -44,6 +44,7 @@
 !!      C. Mari     31/10/00  add NDAYSEC
 !!      V. Masson   01/03/03  add XCONDI
 !!      R. El Khatib 04/08/14 add pre-computed quantities
+!!      P. Marguinaud 04/10/16 Port to single precision
 !!
 !-------------------------------------------------------------------------------
 !
@@ -100,7 +101,8 @@ XTH00 = 300.
 !*	 5.     RADIATION CONSTANTS
 !	        -------------------
 !
-XSTEFAN = 2.* XPI**5 * XBOLTZ**4 / (15.* XLIGHTSPEED**2 * XPLANCK**3)
+XSTEFAN = REAL (2._8* REAL (XPI, 8)**5 * REAL (XBOLTZ, 8)**4 / &
+        & (15._8* REAL (XLIGHTSPEED, 8)**2 * REAL (XPLANCK, 8)**3))
 XI0     = 1370.
 !
 !-------------------------------------------------------------------------------

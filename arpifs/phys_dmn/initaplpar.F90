@@ -22,7 +22,7 @@ SUBROUTINE INITAPLPAR &
  & PFONTE , &
  & PFGEL  , PFGELS , PFRSODS, PFRSOPS, PFRSOPT, PFRSOLU, PFRTHDS,&
  & PFPFPSL, PFPFPSN, PFPFPCL, PFPFPCN, PFPEVPSL,PFPEVPSN,PFPEVPCL,&
- & PFPEVPCN,PFTKE  , PFEFB1 , PFEFB2 , PFEFB3  ,PGZ0   , PGZ0H  , &
+ & PFPEVPCN,PFTKE  , PFTKEI , PFEFB1 , PFEFB2 , PFEFB3  ,PGZ0   , PGZ0H  , &
  & PNEIJ  , PVEG   , PQS    , &
  & PQSATS , PRUISL , PRUISP , PRUISS , PUCLS  , PVCLS  , PTCLS  ,&
  & PQCLS  , PRHCLS , PCLCT  , PCLCH  , PCLCM  , PCLCL  , PCLCC  ,&
@@ -341,6 +341,7 @@ USE YOM_YGFL  ,ONLY : YGFL
 !        2011-09-07 J.M. Piriou: PCMT convection scheme.
 !        2011-06: M. Jerczynski - some cleaning to meet norms
 !        R. El Khatib 03-Sep-2014 Use full array syntax for an optimal use of fast memset
+!        P. Marguinaud 04-Oct-2016 Port to single precision
 !     ----------------------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -403,6 +404,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFPEVPSN(KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFPEVPCL(KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFPEVPCN(KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFTKE(KLON,0:KLEV)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFTKEI(KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFEFB1(KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFEFB2(KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFEFB3(KLON,0:KLEV)
@@ -542,6 +544,7 @@ PFPEVPSN(:,:) = 0.0_JPRB
 PFPEVPCL(:,:) = 0.0_JPRB
 PFPEVPCN(:,:) = 0.0_JPRB
 PFTKE   (:,:) = 0.0_JPRB
+PFTKEI  (:,:) = 0.0_JPRB
 PFEFB1  (:,:) = 0.0_JPRB
 PFEFB2  (:,:) = 0.0_JPRB
 PFEFB3  (:,:) = 0.0_JPRB

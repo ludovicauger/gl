@@ -27,7 +27,7 @@ IMPLICIT NONE
 !
 !
 TYPE(LFICOM) :: LFI
-INTEGER (KIND=JPDBLE) KZONE (LFI%JPLARX)
+INTEGER (KIND=JPLIKB) KZONE (LFI%JPLARX)
 INTEGER (KIND=JPLIKB) KREP, KRANG, KREC, KRETIN
 INTEGER (KIND=JPLIKB) INADJA (2), IPOSAD (LFI%JPNPDF) 
 INTEGER (KIND=JPLIKB) IMDESC, INUMER, INPPIM, JREC
@@ -427,7 +427,7 @@ IMPLICIT NONE
 INTEGER (KIND=JPLIKB)  KREP                                   !   OUT
 INTEGER (KIND=JPLIKB)  KRANG                                  ! IN   
 INTEGER (KIND=JPLIKB)  KREC                                   ! IN   
-INTEGER (KIND=JPDBLE)  KZONE      (LFI%JPLARX)                ! IN   
+INTEGER (KIND=JPLIKB)  KZONE      (LFI%JPLARX)                ! IN   
 LOGICAL                LDADON                                 ! IN   
 INTEGER (KIND=JPLIKB)  KRETIN                                 !   OUT
 
@@ -449,7 +449,7 @@ IMPLICIT NONE
 INTEGER (KIND=JPLIKM)  KREP                                   !   OUT
 INTEGER (KIND=JPLIKM)  KRANG                                  ! IN   
 INTEGER (KIND=JPLIKM)  KREC                                   ! IN   
-INTEGER (KIND=JPDBLE)  KZONE      (LFI%JPLARX)                ! IN   
+INTEGER (KIND=JPLIKB)  KZONE      (LFI%JPLARX)                ! IN   
 LOGICAL                LDADON                                 ! IN   
 INTEGER (KIND=JPLIKM)  KRETIN                                 !   OUT
 
@@ -470,7 +470,7 @@ TYPE (LFICOM)          LFI                                    ! INOUT
 INTEGER (KIND=JPLIKM)  KREP                                   !   OUT
 INTEGER (KIND=JPLIKM)  KRANG                                  ! IN   
 INTEGER (KIND=JPLIKM)  KREC                                   ! IN   
-INTEGER (KIND=JPDBLE)  KZONE      (LFI%JPLARX)                ! IN   
+INTEGER (KIND=JPLIKB)  KZONE      (LFI%JPLARX)                ! IN   
 LOGICAL                LDADON                                 ! IN   
 INTEGER (KIND=JPLIKM)  KRETIN                                 !   OUT
 ! Local integers
@@ -494,6 +494,6 @@ END SUBROUTINE LFIECX_MT
 !INTF KREP            OUT                                                              
 !INTF KRANG         IN                                                                 
 !INTF KREC          IN                                                                 
-!INTF KZONE         IN    DIMS=LFI%JPLARX                KIND=JPDBLE                   
+!INTF KZONE         IN    DIMS=LFI%JPLARX                KIND=JPLIKB                   
 !INTF LDADON        IN                                                                 
 !INTF KRETIN          OUT                                                              

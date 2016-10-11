@@ -56,6 +56,7 @@ SUBROUTINE PKSPECA(YDGEOMETRY,PSPEC,KFIELDG)
 !      P.Marguinaud 11-Sep-2012 Use DIWRSPEC_MOD instead of DIWRSPE0
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      R. El khatib 16-May-2014 Optimization of in-line/off-line post-processing reproducibility
+!      P.Marguinaud 04-Oct-2016 Port to single precision
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -65,6 +66,7 @@ USE YOMLUN   , ONLY : NSCRTCH
 USE YOMOPH0  , ONLY : CNMCA
 USE YOMMP0   , ONLY : NPRTRW, MYPROC, MYSETV
 USE YOMCT0   , ONLY : LELAM
+USE FA_MOD   , ONLY : JPPRCM
 
 IMPLICIT NONE
 
@@ -136,7 +138,7 @@ ENDIF
 
 IF (IFIELDS > 0) THEN
   CALL FASGRA (IREP, CNMCA, IPFAOVSZ)
-  ALLOCATE(ZVALCO(ISPEC2G+IPFAOVSZ))
+  ALLOCATE(ZVALCO(ISPEC2G+JPPRCM*IPFAOVSZ))
   INBARI=0
   CALL FANOUV(IREP,NSCRTCH,.FALSE.,CLSCRTCH,'NEW',.TRUE.,.TRUE.,1,1,INBARI,CNMCA)  
   DO JF=1,IFIELDS

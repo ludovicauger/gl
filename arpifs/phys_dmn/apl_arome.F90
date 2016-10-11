@@ -315,12 +315,13 @@ SUBROUTINE APL_AROME(YDGEOMETRY,YDSURF, KBL, KGPCOMP, KIDIA , KFDIA , KLON ,&
 !                        by ACNPART), passing of sushine duration, fix of
 !                        E. Gleeson for ACRANEB2 with SURFEX.
 !     2016-09, J. Masek: Proper calculation of sunshine duration in ACRANEB2.
+!     2016-10, P. Marguinaud : Port to single precision
 ! End modifications
 !-------------------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE SURFACE_FIELDS_MIX , ONLY : TSURF
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 
 ! AROME SPECIFIC
@@ -813,7 +814,11 @@ ASSOCIATE(MINPRR=>YRPARAR%MINPRR, MINPRS=>YRPARAR%MINPRS, MVQS=>YRPARAR%MVQS, &
 
 !        1.0 numerical safety
 
-ZEPSNEB=1.E-12
+IF (JPRD == JPRB) THEN
+  ZEPSNEB=1.E-12
+ELSE
+  ZEPSNEB=1.E-06
+ENDIF
 
 NSV=0
 

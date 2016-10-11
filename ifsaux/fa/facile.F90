@@ -37,7 +37,7 @@ CHARACTER CDPREF*(*), CDSUFF*(*)
 !
 INTEGER (KIND=JPLIKB) IUNDF
 !
-INTEGER (KIND=JPDBLE) KCHAMP (*)
+INTEGER (KIND=JPLIKB) KCHAMP (*)
 !
 TYPE (FAGR1TAB) YLGR1TAB
 !
@@ -73,7 +73,7 @@ INTEGER (KIND=JPLIKB)  KNUMER                                 ! IN
 CHARACTER (LEN=*)      CDPREF                                 ! IN   
 INTEGER (KIND=JPLIKB)  KNIVAU                                 ! IN   
 CHARACTER (LEN=*)      CDSUFF                                 ! IN   
-INTEGER (KIND=JPDBLE)  KCHAMP     (*)                         !   OUT
+INTEGER (KIND=JPLIKB)  KCHAMP     (*)                         !   OUT
 LOGICAL                LDCOSP                                 ! IN   
 
 IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
@@ -98,7 +98,7 @@ INTEGER (KIND=JPLIKM)  KNUMER                                 ! IN
 CHARACTER (LEN=*)      CDPREF                                 ! IN   
 INTEGER (KIND=JPLIKM)  KNIVAU                                 ! IN   
 CHARACTER (LEN=*)      CDSUFF                                 ! IN   
-INTEGER (KIND=JPDBLE)  KCHAMP     (*)                         !   OUT
+INTEGER (KIND=JPLIKB)  KCHAMP     (*)                         !   OUT
 LOGICAL                LDCOSP                                 ! IN   
 
 IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
@@ -122,7 +122,7 @@ INTEGER (KIND=JPLIKM)  KNUMER                                 ! IN
 CHARACTER (LEN=*)      CDPREF                                 ! IN   
 INTEGER (KIND=JPLIKM)  KNIVAU                                 ! IN   
 CHARACTER (LEN=*)      CDSUFF                                 ! IN   
-INTEGER (KIND=JPDBLE)  KCHAMP     (*)                         !   OUT
+INTEGER (KIND=JPLIKB)  KCHAMP     (*)                         !   OUT
 LOGICAL                LDCOSP                                 ! IN   
 ! Local integers
 INTEGER (KIND=JPLIKB)  IREP                                   !   OUT
@@ -146,6 +146,6 @@ END SUBROUTINE FACILE_MT
 !INTF CDPREF        IN                                                                 
 !INTF KNIVAU        IN                                                                 
 !INTF CDSUFF        IN                                                                 
-!INTF KCHAMP          OUT DIMS=*                         KIND=JPDBLE                   
+!INTF KCHAMP          OUT DIMS=*                         KIND=JPLIKB                   
 !INTF LDCOSP        IN                                                                 
 

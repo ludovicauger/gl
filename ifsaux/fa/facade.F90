@@ -1,10 +1,10 @@
 ! Oct-2012 P. Marguinaud 64b LFI
 ! Jan-2011 P. Marguinaud Thread-safe FA
-SUBROUTINE FACADE_MT64                                            &
-&                     (FA,  CDNOMC, KTYPTR, PSLAPO, PCLOPO, PSLOPO, &
-&                    PCODIL, KTRONC, KNLATI, KNXLON, KNLOPA,        &
-&                    KNOZPA, PSINLA, KNIVER, PREFER, PAHYBR,        &
-&                    PBHYBR, LDGARD )
+SUBROUTINE FACADE_MT64                                                &
+&                     (FA,  CDNOMC, KTYPTR, PSLAPO, PCLOPO, PSLOPO,   &
+&                      PCODIL, KTRONC, KNLATI, KNXLON, KNLOPA,        &
+&                      KNOZPA, PSINLA, KNIVER, PREFER, PAHYBR,        &
+&                      PBHYBR, LDGARD )
 USE FA_MOD, ONLY : FA_COM, JPNIIL
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
@@ -61,8 +61,7 @@ INTEGER (KIND=JPLIKB) KNLOPA (FA%JPXPAH), KNOZPA (FA%JPXIND)
 !
 REAL (KIND=JPDBLR) PSLAPO, PCLOPO, PSLOPO, PCODIL, PREFER
 !
-REAL (KIND=JPDBLR) PSINLA ((1+KNLATI)/2), PAHYBR (0:KNIVER)
-REAL (KIND=JPDBLR) PBHYBR (0:KNIVER)
+REAL (KIND=JPDBLR) PSINLA ((1+KNLATI)/2), PAHYBR (0:KNIVER), PBHYBR (0:KNIVER)
 !
 CHARACTER CDNOMC*(*)
 !
@@ -108,8 +107,9 @@ ENDIF
 !
 IF (FA%LFAMUL) CALL LFIVER_MT64                        &
 &                              (FA%LFI, FA%VRGLAS,'ON')
-CALL FACADI_MT64                                              &
-&               (FA, IREP,CDNOMC,KTYPTR,PSLAPO,PCLOPO,          &
+!
+CALL FACADI_MT64                                                &
+&            (FA, IREP,CDNOMC,KTYPTR,PSLAPO,PCLOPO,             &
 &             PSLOPO,PCODIL,                                    &
 &             KTRONC,KNLATI,KNXLON,KNLOPA,KNOZPA,PSINLA,KNIVER, &
 &             PREFER,PAHYBR,PBHYBR,LLMODC,LLREDF,IPHASE,IRANGC, &
@@ -357,3 +357,4 @@ END SUBROUTINE FACADE_MT
 !INTF PAHYBR        IN    DIMS=0:KNIVER                 
 !INTF PBHYBR        IN    DIMS=0:KNIVER                 
 !INTF LDGARD        IN                                  
+

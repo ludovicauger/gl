@@ -60,9 +60,10 @@ SUBROUTINE SUVFE_MATRIX( &
 !     Modifications.
 !     --------------
 !      K. Yessad (July 2014): Move some variables.
+!      P. Marguinaud (Oct-2016): Port to single precision
 ! --------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRB      ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMMP0    ,ONLY : LOUTPUT, NPRINTLEV
 USE YOMLUN    ,ONLY : NULOUT
@@ -136,7 +137,11 @@ IOFF = KKNOT_IN
 ZKNT(IOFF+1:IOFF+KKNOT_W) = PKNOT_W
 ZINT(IOFF+1:IOFF+KKNOT_W) = 2.0_JPRB
 
-CALL DSORT(ZKNT,ZINT,IUN,2)
+IF (JPRB == JPRD) THEN
+  CALL DSORT(ZKNT,ZINT,IUN,2)
+ELSE
+  CALL SSORT(ZKNT,ZINT,IUN,2)
+ENDIF
 
 IWF(0) = 0
 IW(0) = 0

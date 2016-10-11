@@ -133,9 +133,10 @@ SUBROUTINE ACNEBCOND ( KIDIA,KFDIA,KLON,KTDIA,KLEV,LDREDPR,&
 !                                 condensation; simplified PQCS calculation 
 !                                 (remove unnecessary phase separation).
 !                             SMG: Fix uninitialized ZLV, ZLS.
+!        P. Marguinaud (Oct 2016) : Port to single precision
 !-------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRB      ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHY   , ONLY : YRPHY
@@ -239,11 +240,16 @@ ASSOCIATE(REFLRHC=>YRPHY0%REFLRHC, RDPHIC=>YRPHY0%RDPHIC, &
 
 !         COMPUTATION OF DERIVED PARAMETERS AND SECURITY CONSTANTS.
 
-ZEPS1=1.E-14_JPRB
+IF (JPRB == JPRD) THEN
+  ZEPS1=1.E-14_JPRB
+  ZEPS5=1.E-12_JPRB
+ELSE
+  ZEPS1=1.E-06_JPRB
+  ZEPS5=1.E-06_JPRB
+ENDIF
 ZEPS2=1.E-02_JPRB
 ZEPS3=1.E-20_JPRB
 ZEPS4=1.E-10_JPRB
-ZEPS5=1.E-12_JPRB
 ZSQRT6 = SQRT(6._JPRB)
 ZRDSRV = RD/RV
 

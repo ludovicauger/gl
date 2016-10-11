@@ -1,8 +1,8 @@
 ! Oct-2012 P. Marguinaud 64b LFI
-SUBROUTINE FADECOGA                                           &
-&           (PFDATA, KLENF, KBITS, KNBIT, KB1PAR, KB2PAR,      &
-&           PVERT, KLENV, KGRIB, KLENG, KWORD, KJLENV, KJLENF, &
-&           KCPACK, KSCALP, KERR, PMIN, PMAX, LDARPE)
+SUBROUTINE FADECOGA                                             &
+&           (PFDATA, KLENF, KBITS, KNBIT, KB1PAR, KB2PAR,       &
+&            PVERT, KLENV, KGRIB, KLENG, KWORD, KJLENV, KJLENF, &
+&            KCPACK, KSCALP, KERR, PMIN, PMAX, LDARPE)
 USE LFI_PRECISION
 IMPLICIT NONE
 ! Arguments
@@ -13,17 +13,17 @@ INTEGER (KIND=JPLIKB)  KNBIT                                  ! IN
 INTEGER (KIND=JPLIKB)  KB1PAR     (19)                        !   OUT
 INTEGER (KIND=JPLIKB)  KB2PAR     (17)                        !   OUT
 INTEGER (KIND=JPLIKB)  KLENV                                  ! IN   
-REAL (KIND=JPDBLR)     PVERT      (KLENV)                     ! IN   
+REAL (KIND=JPDBLR)     PVERT      (KLENV)                     !   OUT
 INTEGER (KIND=JPLIKB)  KLENG                                  ! IN   
-INTEGER (KIND=JPDBLE)  KGRIB      (KLENG)                     ! IN   
+INTEGER (KIND=JPLIKB)  KGRIB      (KLENG)                     ! IN   
 INTEGER (KIND=JPLIKB)  KWORD                                  !   OUT
 INTEGER (KIND=JPLIKB)  KJLENV                                 !   OUT
 INTEGER (KIND=JPLIKB)  KJLENF                                 !   OUT
 INTEGER (KIND=JPLIKB)  KCPACK                                 !   OUT
 INTEGER (KIND=JPLIKB)  KSCALP                                 !   OUT
 INTEGER (KIND=JPLIKB)  KERR                                   !   OUT
-REAL (KIND=JPDBLR)     PMIN                                   !   OUT
-REAL (KIND=JPDBLR)     PMAX                                   !   OUT
+REAL (KIND=JPDBLD)     PMIN                                   ! IN   
+REAL (KIND=JPDBLD)     PMAX                                   ! IN   
 LOGICAL                LDARPE                                 ! IN   
 ! Local integers
 INTEGER (KIND=JPLIKM)  ILENF                                  ! IN   
@@ -39,6 +39,9 @@ INTEGER (KIND=JPLIKM)  IJLENF                                 !   OUT
 INTEGER (KIND=JPLIKM)  ICPACK                                 !   OUT
 INTEGER (KIND=JPLIKM)  ISCALP                                 !   OUT
 INTEGER (KIND=JPLIKM)  IERR                                   !   OUT
+! Local reals
+REAL (KIND=JPDBLD)     ZFDATA     (KLENF)                     !   OUT
+REAL (KIND=JPDBLD)     ZVERT      (KLENV)                     !   OUT
 ! Convert arguments
 
 ILENF      = INT (     KLENF, JPLIKM)
@@ -46,10 +49,26 @@ INBIT      = INT (     KNBIT, JPLIKM)
 ILENV      = INT (     KLENV, JPLIKM)
 ILENG      = INT (     KLENG, JPLIKM)
 
-CALL DECOGA                                                   &
-&           (PFDATA, ILENF, IBITS, INBIT, IB1PAR, IB2PAR,      &
-&           PVERT, ILENV, KGRIB, ILENG, IWORD, IJLENV, IJLENF, &
-&           ICPACK, ISCALP, IERR, PMIN, PMAX, LDARPE)
+IF (JPDBLR == JPDBLD) THEN
+
+  CALL DECOGA                                                     &
+  &           (PFDATA, ILENF, IBITS, INBIT, IB1PAR, IB2PAR,       &
+  &            PVERT, ILENV, KGRIB, ILENG, IWORD, IJLENV, IJLENF, &
+  &            ICPACK, ISCALP, IERR, PMIN, PMAX, LDARPE)
+
+
+ELSE
+
+  CALL DECOGA                                                     &
+  &           (ZFDATA, ILENF, IBITS, INBIT, IB1PAR, IB2PAR,       &
+  &            ZVERT, ILENV, KGRIB, ILENG, IWORD, IJLENV, IJLENF, &
+  &            ICPACK, ISCALP, IERR, PMIN, PMAX, LDARPE)
+
+  PFDATA = REAL (ZFDATA, JPDBLR)
+  PVERT  = REAL ( ZVERT, JPDBLR)
+
+ENDIF
+
 
 KBITS      = INT (     IBITS, JPLIKB)
 KB1PAR     = INT (    IB1PAR, JPLIKB)

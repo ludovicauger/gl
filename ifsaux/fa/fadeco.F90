@@ -45,7 +45,7 @@ INTEGER (KIND=JPLIKB) KREP, KNUMER, KNIVAU, KLNOMA, KLONGD
 !
 !
 REAL (KIND=JPDBLR) PCHAMP (*), ZUNDF
-INTEGER (KIND=JPDBLE) KVALCO(*)
+INTEGER (KIND=JPLIKB) KVALCO(*)
 !
 LOGICAL LDCOSP, LLUNDF
 !
@@ -86,7 +86,7 @@ CHARACTER (LEN=*)      CDSUFF                                 ! IN
 LOGICAL                LDCOSP                                 ! IN   
 CHARACTER (LEN=*)      CDNOMA                                 !   OUT
 INTEGER (KIND=JPLIKB)  KLNOMA                                 !   OUT
-INTEGER (KIND=JPDBLE)  KVALCO     (*)                         ! IN   
+INTEGER (KIND=JPLIKB)  KVALCO     (*)                         ! IN   
 INTEGER (KIND=JPLIKB)  KLONGD                                 ! IN   
 REAL (KIND=JPDBLR)     PCHAMP     (*)                         !   OUT
 
@@ -115,7 +115,7 @@ CHARACTER (LEN=*)      CDSUFF                                 ! IN
 LOGICAL                LDCOSP                                 ! IN   
 CHARACTER (LEN=*)      CDNOMA                                 !   OUT
 INTEGER (KIND=JPLIKM)  KLNOMA                                 !   OUT
-INTEGER (KIND=JPDBLE)  KVALCO     (*)                         ! IN   
+INTEGER (KIND=JPLIKB)  KVALCO     (*)                         ! IN   
 INTEGER (KIND=JPLIKM)  KLONGD                                 ! IN   
 REAL (KIND=JPDBLR)     PCHAMP     (*)                         !   OUT
 
@@ -143,7 +143,7 @@ CHARACTER (LEN=*)      CDSUFF                                 ! IN
 LOGICAL                LDCOSP                                 ! IN   
 CHARACTER (LEN=*)      CDNOMA                                 !   OUT
 INTEGER (KIND=JPLIKM)  KLNOMA                                 !   OUT
-INTEGER (KIND=JPDBLE)  KVALCO     (*)                         ! IN   
+INTEGER (KIND=JPLIKB)  KVALCO     (*)                         ! IN   
 INTEGER (KIND=JPLIKM)  KLONGD                                 ! IN   
 REAL (KIND=JPDBLR)     PCHAMP     (*)                         !   OUT
 ! Local integers
@@ -175,6 +175,6 @@ END SUBROUTINE FADECO_MT
 !INTF LDCOSP        IN                                                                 
 !INTF CDNOMA          OUT                                                              
 !INTF KLNOMA          OUT                                                              
-!INTF KVALCO        IN    DIMS=*                         KIND=JPDBLE                   
+!INTF KVALCO        IN    DIMS=*                         KIND=JPLIKB                   
 !INTF KLONGD        IN                                                                 
 !INTF PCHAMP          OUT DIMS=*                                                       

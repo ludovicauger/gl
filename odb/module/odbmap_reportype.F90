@@ -1,6 +1,7 @@
 module odbmap_reportype
 
 use yomhook, only : lhook, dr_hook
+use parkind1, only : jprb
 
 integer(kind=4), parameter :: nvind = 2147483647
 
@@ -66,7 +67,7 @@ subroutine find_obstype_codetype(bufrtype, subtype, obstype, codetype, lallsky)
     integer(kind=4)              :: n_matches
     integer(kind=4)              :: n_mappings
     logical, intent(in)  :: lallsky
-    real(kind=8) :: hook_handle
+    real(kind=jprb) :: hook_handle
     character(len=128), parameter :: hook_label = &
         & "odbmap_reportype:find_obstype_codetype"
 
@@ -144,7 +145,7 @@ subroutine find_obskind(subtype, satemKind, satobKind, conventionalKind, accumul
     logical, intent(inout) :: satobKind
     logical, intent(inout) :: conventionalKind
     logical, intent(inout) :: accumulationKind
-    real(kind=8) :: hook_handle
+    real(kind=jprb) :: hook_handle
     character(len=128), parameter :: hook_label = &
         & "odbmap_reportype:find_obskind"
 
@@ -233,7 +234,7 @@ subroutine find_reportype(groupid, satid, bufrtype,subtype,obstype,&
     logical :: satobKind = .False.
     logical :: conventionalKind = .False.
     logical :: accumulationKind = .False.
-    real(kind=8) :: hook_handle
+    real(kind=jprb) :: hook_handle
     character(len=128) :: reason
     character(len=128), parameter :: hook_label = &
         & "odbmap_reportype:find_reportype"
@@ -409,7 +410,7 @@ subroutine load_report_type_mappings_from_config(config_filename)
     integer(kind=4) :: satinst
     integer(kind=4) :: RetCode
     integer(kind=4) :: default_value
-    real(kind=8) :: hook_handle
+    real(kind=jprb) :: hook_handle
     character(len=128), parameter :: hook_label = &
         & "odbmap_reportype:load_repor_type_mappings_from_config"
 

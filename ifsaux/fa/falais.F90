@@ -1,7 +1,7 @@
 ! Oct-2012 P. Marguinaud 64b LFI
 ! Jan-2011 P. Marguinaud Thread-safe FA
 SUBROUTINE FALAIS_MT64                                           &
-&                     (FA,  KREP, KNUMER, CDNOMA, PDONNE, KLONGD )
+&                     (FA,  KREP, KNUMER, CDNOMA, KDONNE, KLONGD )
 USE FA_MOD, ONLY : FA_COM
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
@@ -15,7 +15,7 @@ IMPLICIT NONE
 !    Arguments : KREP   (Sortie) ==> Code-reponse du sous-programme;
 !                KNUMER (Entree) ==> Numero de l'unite logique;
 !                CDNOMA (Entree) ==> Nom de l'article;
-!    ( Tableau ) PDONNE (Sortie) ==> Donnees a ecrire;
+!    ( Tableau ) KDONNE (Sortie) ==> Donnees a ecrire;
 !                KLONGD (Entree) ==> Nombre de mots a ecrire.
 !
 !
@@ -26,7 +26,7 @@ INTEGER (KIND=JPLIKB) KREP, KNUMER, KLONGD
 INTEGER (KIND=JPLIKB) ILCDNO, IREP, IRANG
 INTEGER (KIND=JPLIKB) ILNOMA, INIMES, ILACTI
 !
-REAL (KIND=JPDBLR) PDONNE (KLONGD)
+INTEGER (KIND=JPLIKB) KDONNE (KLONGD)
 !
 LOGICAL LLVERF, LLRLFI
 !
@@ -86,7 +86,7 @@ CLNOMA(1:ILNOMA)=CDNOMA(1:ILNOMA)
 !
 CALL LFILEC_MT64                                      &
 &               (FA%LFI, IREP,KNUMER,CLNOMA(1:ILNOMA), &
-&             PDONNE,KLONGD)
+&                KDONNE,KLONGD)
 LLRLFI=IREP.NE.0
 !**
 !    10.  -  PHASE TERMINALE : MESSAGERIE, AVEC "ABORT" EVENTUEL,
@@ -143,7 +143,7 @@ END SUBROUTINE FALAIS_MT64
 
 ! Oct-2012 P. Marguinaud 64b LFI
 SUBROUTINE FALAIS64                              &
-&           (KREP, KNUMER, CDNOMA, PDONNE, KLONGD)
+&           (KREP, KNUMER, CDNOMA, KDONNE, KLONGD)
 USE FA_MOD, ONLY : FA => FA_COM_DEFAULT, &
 &                   FA_COM_DEFAULT_INIT,  &
 &                   NEW_FA_DEFAULT
@@ -154,17 +154,17 @@ INTEGER (KIND=JPLIKB)  KREP                                   !   OUT
 INTEGER (KIND=JPLIKB)  KNUMER                                 ! IN   
 CHARACTER (LEN=*)      CDNOMA                                 ! IN   
 INTEGER (KIND=JPLIKB)  KLONGD                                 ! IN   
-REAL (KIND=JPDBLR)     PDONNE     (KLONGD)                    ! IN   
+INTEGER (KIND=JPLIKB)  KDONNE     (KLONGD)                    ! IN   
 
 IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 
 CALL FALAIS_MT64                                     &
-&           (FA, KREP, KNUMER, CDNOMA, PDONNE, KLONGD)
+&           (FA, KREP, KNUMER, CDNOMA, KDONNE, KLONGD)
 
 END SUBROUTINE FALAIS64
 
 SUBROUTINE FALAIS                                &
-&           (KREP, KNUMER, CDNOMA, PDONNE, KLONGD)
+&           (KREP, KNUMER, CDNOMA, KDONNE, KLONGD)
 USE FA_MOD, ONLY : FA => FA_COM_DEFAULT, &
 &                   FA_COM_DEFAULT_INIT,  &
 &                   NEW_FA_DEFAULT
@@ -175,17 +175,17 @@ INTEGER (KIND=JPLIKM)  KREP                                   !   OUT
 INTEGER (KIND=JPLIKM)  KNUMER                                 ! IN   
 CHARACTER (LEN=*)      CDNOMA                                 ! IN   
 INTEGER (KIND=JPLIKM)  KLONGD                                 ! IN   
-REAL (KIND=JPDBLR)     PDONNE     (KLONGD)                    ! IN   
+REAL (KIND=JPLIKB)     KDONNE     (KLONGD)                    ! IN   
 
 IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 
 CALL FALAIS_MT                                       &
-&           (FA, KREP, KNUMER, CDNOMA, PDONNE, KLONGD)
+&           (FA, KREP, KNUMER, CDNOMA, KDONNE, KLONGD)
 
 END SUBROUTINE FALAIS
 
 SUBROUTINE FALAIS_MT                                 &
-&           (FA, KREP, KNUMER, CDNOMA, PDONNE, KLONGD)
+&           (FA, KREP, KNUMER, CDNOMA, KDONNE, KLONGD)
 USE FA_MOD, ONLY : FA_COM
 USE LFI_PRECISION
 IMPLICIT NONE
@@ -195,7 +195,7 @@ INTEGER (KIND=JPLIKM)  KREP                                   !   OUT
 INTEGER (KIND=JPLIKM)  KNUMER                                 ! IN   
 CHARACTER (LEN=*)      CDNOMA                                 ! IN   
 INTEGER (KIND=JPLIKM)  KLONGD                                 ! IN   
-REAL (KIND=JPDBLR)     PDONNE     (KLONGD)                    ! IN   
+INTEGER (KIND=JPLIKB)  KDONNE     (KLONGD)                    ! IN   
 ! Local integers
 INTEGER (KIND=JPLIKB)  IREP                                   !   OUT
 INTEGER (KIND=JPLIKB)  INUMER                                 ! IN   
@@ -206,7 +206,7 @@ INUMER     = INT (    KNUMER, JPLIKB)
 ILONGD     = INT (    KLONGD, JPLIKB)
 
 CALL FALAIS_MT64                                     &
-&           (FA, IREP, INUMER, CDNOMA, PDONNE, ILONGD)
+&           (FA, IREP, INUMER, CDNOMA, KDONNE, ILONGD)
 
 KREP       = INT (      IREP, JPLIKM)
 
@@ -215,5 +215,5 @@ END SUBROUTINE FALAIS_MT
 !INTF KREP            OUT                               
 !INTF KNUMER        IN                                  
 !INTF CDNOMA        IN                                  
-!INTF PDONNE        IN    DIMS=KLONGD                   
+!INTF KDONNE        IN    DIMS=KLONGD                   
 !INTF KLONGD        IN                                  

@@ -64,9 +64,10 @@ SUBROUTINE SWDE &
 !      Modified: 03-12-13 John Hague - MASS Vector Fns
 !      Y.Seity 06-09-09 : add modset from O.Thouron (MesoNH) under NOVLP tests
 !      M.Janiskova 08-03-26  modifications for optimized TL/AD code
+!      P. Marguinaud 04-10-2016 Port to single precision
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRB      ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOERDU   , ONLY : REPLOG
@@ -143,7 +144,7 @@ DO JL   =   KIDIA,KFDIA
   ZWM = 1.0_JPRB-ZWCP
   ZRM2 =  PRMUZ(JL) * PRMUZ(JL)
   ZRK = SQRT(MAXJ(REPLOG,3._JPRB*ZWM*ZX1))
-  ZX2 = (1.0_JPRB-ZRK*ZRK*ZRM2)*ZDT2
+  ZX2 = (1.0_JPRD-REAL (ZRK, JPRD)*REAL (ZRK, JPRD)*REAL (ZRM2, JPRD))*ZDT2
   ZRR = 1.0_JPRB/ZX2
   ZRP=ZRK/ZX1
   ZALPHA = ZWCP*ZRM2*(1.0_JPRB+ZGP*ZWM)*ZRR 

@@ -1,8 +1,8 @@
       SUBROUTINE UNPAGB ( KPDATA, PFDATA, PMIN, PMAX, KBITS, PSCALE,    &
      &                    KLENG, LDARPE )
-      USE PARKIND1, ONLY : JPIM, JPRB
+      USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
-      USE LFI_PRECISION, ONLY : JPDBLR, JP_SIMPLE_ENTIER
+      USE LFI_PRECISION
 !
 !
 !********************************************************************
@@ -43,30 +43,31 @@
       IMPLICIT NONE
 !
 !     JP_STRIDE= pas permettant la correspondance entre les elements
-!                d'un tableau de reels (KIND=JPDBLR): PFDATA(J) et
+!                d'un tableau de reels (KIND=JPDBLD): PFDATA(J) et
 !                les elements d'un tableau d'entiers KPDATA(JP_STRIDE*J)
 !                defini comme un tableau d'entiers representes sur
 !                autant de bits que les reels.
 !
-      INTEGER(KIND=JPIM),PARAMETER :: JP_STRIDE=JPDBLR/JP_SIMPLE_ENTIER
+      INTEGER (KIND=JPLIKM), PARAMETER :: 
+     &              JP_STRIDE=JPDBLD/JP_SIMPLE_ENTIER
 !
 ! If integers are on 32 bits, don't be afraid by the number of bits of the
 ! real argument which is real and on 64 bits ... it's a trick : we unpack
 ! KPDATA to PFDATA in the same area, but we are kind enought to have a
 ! stride of 2 to access KPDATA ... ! (see also packgb.F)
 !
-      INTEGER(KIND=JPIM) :: KLENG
-      INTEGER(KIND=JPIM) :: KBITS
+      INTEGER (KIND=JPLIKM) :: KLENG
+      INTEGER (KIND=JPLIKM) :: KBITS
 !
-      INTEGER(KIND=JPIM) :: KPDATA (JP_STRIDE*KLENG)
+      INTEGER (KIND=JPLIKM) :: KPDATA (JP_STRIDE*KLENG)
 !
-      REAL (KIND=JPDBLR) :: PMIN
-      REAL (KIND=JPDBLR) :: PMAX
-      REAL (KIND=JPDBLR) :: PSCALE
+      REAL (KIND=JPDBLD) :: PMIN
+      REAL (KIND=JPDBLD) :: PMAX
+      REAL (KIND=JPDBLD) :: PSCALE
 !
-      REAL (KIND=JPDBLR) :: PFDATA (KLENG)
+      REAL (KIND=JPDBLD) :: PFDATA (KLENG)
 !
-      INTEGER(KIND=JPIM) :: J, II, IAUXI1, IAUXI2
+      INTEGER (KIND=JPLIKM) :: J, II, IAUXI1, IAUXI2
 !
       LOGICAL :: LDARPE
 !
@@ -92,9 +93,9 @@
           II=JP_STRIDE*J
 #endif
           IF (KPDATA(II).LT.IAUXI1) THEN
-            PFDATA(J)=PMIN+PSCALE*REAL (KPDATA(II),JPDBLR)
+            PFDATA(J)=PMIN+PSCALE*REAL (KPDATA(II),JPDBLD)
           ELSE
-            PFDATA(J)=PMAX-PSCALE*REAL (IAUXI2-KPDATA(II),JPDBLR)
+            PFDATA(J)=PMAX-PSCALE*REAL (IAUXI2-KPDATA(II),JPDBLD)
           ENDIF
 !
 101     CONTINUE
@@ -115,7 +116,7 @@
 #else
           II=JP_STRIDE*J
 #endif
-          PFDATA(J)=PMIN+PSCALE*REAL (KPDATA(II),JPDBLR)
+          PFDATA(J)=PMIN+PSCALE*REAL (KPDATA(II),JPDBLD)
 201     CONTINUE
 !$OMP END PARALLEL DO
 !

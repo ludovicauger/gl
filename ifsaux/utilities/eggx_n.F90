@@ -117,9 +117,10 @@ SUBROUTINE EGGX_N(PI,PRA,KROTEQ,PLONR,PLATR,PBETA,PLON1,PLAT1,PLON2,PLAT2,&
 !        JD Gril       15-Sep-2006 correct both previous case
 !        JD Gril       16-Oct-2006 cleaning
 !      F. Vana  05-Mar-2015  Support for single precision
+!        P. Marguinaud 04-10-2016 Port to single precision
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPRD, JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE EGGPACK   ,ONLY : LOLA,XY,NBPTS,PGN,DELTA,ERROR,DOMI,PARAM_PROJ,MAKDO,&
  & REF_DATAS,LATLON_TO_XY,XY_TO_LATLON
@@ -173,9 +174,9 @@ TYPE (DELTA)             :: YL_TLDEL
 TYPE (ERROR)             :: YL_TLERR
 TYPE (DOMI)              :: YL_TLGRID_INFO
 TYPE (PARAM_PROJ)        :: YL_TLMODDOM
-REAL(KIND=JPRD)          :: ZGRID_MF(KDLUX-KDLUN+1,KDGUX-KDGUN+1) 
+REAL(KIND=JPRB)          :: ZGRID_MF(KDLUX-KDLUN+1,KDGUX-KDGUN+1) 
 REAL(KIND=JPRB)          :: ZRTD
-REAL(KIND=JPRD)          :: ZPI, ZRA
+REAL(KIND=JPRB)          :: ZPI, ZRA
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 REAL(KIND=JPRB)          :: ZEPS
 LOGICAL                  :: LLMRT
@@ -193,11 +194,11 @@ IF (LHOOK) CALL DR_HOOK('EGGX_N',0,ZHOOK_HANDLE)
 ! The routine can be sometimes called before constants are initialized
 ! Check if it is the case and then set defaults
 IF (INT(PI*100._JPRB) == 314) THEN
-  ZPI=REAL(PI,JPRD)
-  ZRA=REAL(PRA,JPRD)
+  ZPI=REAL(PI,JPRB)
+  ZRA=REAL(PRA,JPRB)
 ELSE
-  ZPI=ASIN(1.0_JPRD)*2.0_JPRD
-  ZRA=6371229._JPRD
+  ZPI=ASIN(1.0_JPRB)*2.0_JPRB
+  ZRA=6371229._JPRB
 ENDIF
 ZEPS=EPSILON(1.0_JPRB)*100.0_JPRB
 ZRTD   = 180.0_JPRB/ZPI
