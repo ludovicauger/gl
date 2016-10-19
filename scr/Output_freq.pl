@@ -59,7 +59,7 @@ die("Error in number of arguments \n") if (( @ARGV == 0 ) || ( @ARGV > 2 ) );
 $type="";
 $time="";
 $ll="";
-@valid_arguments = ("TEST", "NHISTS", "NSHISTS", "NPOSTS",
+@valid_arguments = ("TEST", "NHISTS", "NSHISTS", "NPOSTS","NRAZTS",
                     "VERILIST", "POSTLIST", "OUTLIST","SFXLIST",
                     "PP", "VL", "MG", "PP_TS", "VL_TS", "MG_TS",
                     "TDF_VERILIST","MIN_VERI_DIFF");
@@ -561,7 +561,7 @@ sub arrange_list(){
     }
    }
    $vv+=0;
-   $fflist{$vv} = 1 if ( $vv <= $fcll2 ) ;
+   $fflist{$vv} = 1 if ( $vv <= $fcll ) ;
   };
 
   @list=();
