@@ -284,7 +284,7 @@ if ( $SIMULATION_TYPE eq 'nwp' ) {
   # Check HWRITUPTIMES
   my $found = 0;
   my $fac = $FCINT ;
-  if ( $TFLAG eq "min" ) { $fac = $FCINT * 3600 / $TSTEP ; }
+  if ( $TFLAG eq "min" ) { $fac = $FCINT * 60 ; }
   for my $ll ( split(':',&gen_list($HWRITUPTIMES)) ) {
     if ( $ll == $fac ) { $found = 1; last; }
   }
