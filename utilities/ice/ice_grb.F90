@@ -4,7 +4,7 @@ use grib_api
 
 IMPLICIT NONE
 
-INTEGER, PARAMETER :: JP1=1506900,JP2=1000000
+INTEGER, PARAMETER :: JP1=1506900
 INTEGER :: IUNIT,IRET,IDAT,INOP,IGRIB,ICOUNT,IW,IDEB,IDEB2,ID1,ID2,JI
 REAL(KIND=8),DIMENSION(:),ALLOCATABLE :: ZVAL,Z1,Z2
 REAL(KIND=8),DIMENSION(JP1) :: ZLON,ZLAT
@@ -123,14 +123,15 @@ WRITE(*,*)'       min = ',Z1(1),'   max = ',Z1(2)
 WRITE(*,*)'     Number of Missing Values SH : ',ICOUNT
 WRITE(*,*)'     Number of SH Usefull Data   : ',IW
 WRITE(*,*)'         '
-WRITE(*,*)'     Total number of Usefull Data : ',ID1
+WRITE(*,*)'         '
+WRITE(*,*)'   TOTAL NUMBER OF USEFULL DATA : ',ID1
+WRITE(*,*)'   ----------------------------'
 WRITE(*,*)'         '
 
 DEALLOCATE(Z1)
-
-IF (ID1>JP2) CALL ABOR1 (' PB taille JP2 des tableaux a ecrire !!!')
 
 WRITE(*,*)' Data file ready '
 WRITE(*,*)'         '
  
 END PROGRAM ICE_GRB
+
