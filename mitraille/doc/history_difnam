@@ -2,7 +2,7 @@
  ============================================================
  | HISTORY OF NAMELIST MODIFICATIONS FROM CY36 TO CY43T2    |
  |----------------------------------------------------------|
- | Last update of this file: 29 September 2016              |
+ | Last update of this file: 13 October 2016                |
  ============================================================
 
  This content gives information in order to adapt namelists to a new cycle.
@@ -1177,6 +1177,10 @@
 
 
  *** Elements modifies/modified elements:
+
+  NAMARPHY            : addvar: LMDUST
+
+  NAMEMIS_CONF        : addvar: LUSE_DYN_TSKIN
 
   NAMFPC              : delvar: LRAW_BIPER
                         delvar: NFPSLWIDE (moved to NAMFPSC2)
