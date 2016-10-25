@@ -333,6 +333,12 @@ TYPE IO_SERV
 
   TYPE (FP_SERV_DINF) :: YGPFSDINF
 
+! Time offset for output files 
+! For instance, ZTDEC=3600 implies that the file written at t=+1h
+! will be named ICMSHFCST+0000
+
+  REAL (KIND=JPRB) :: ZTDEC = 0._JPRB
+
 END TYPE IO_SERV
 
 

@@ -52,6 +52,7 @@ CHARACTER(LEN=256) :: CIFDIR
 CHARACTER(LEN=256) :: COFDIR
 CHARACTER(LEN=256) :: COXMLDIR
 LOGICAL            :: LIO_SERV_UVSIF
+REAL (KIND=JPRB)   :: PTDEC
 NAMELIST / NAMIO_SERV / NPROC_IO,             &
                       & NIO_SERV_METHOD,      &
                       & NIO_SERV_BUF_MAXSIZE, &
@@ -66,7 +67,8 @@ NAMELIST / NAMIO_SERV / NPROC_IO,             &
                       & CIFDIR,               & 
                       & COFDIR,               &
                       & COXMLDIR,             &                      
-                      & LIO_SERV_UVSIF
+                      & LIO_SERV_UVSIF,       &
+                      & PTDEC
 
 REAL (KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -122,6 +124,7 @@ CIFDIR               = YDIOS%CIFDIR
 COFDIR               = YDIOS%COFDIR
 COXMLDIR             = YDIOS%COXMLDIR
 LIO_SERV_UVSIF       = YDIOS%LIO_SERV_UVSIF
+PTDEC                = YDIOS%ZTDEC
 
 READ (JPNULNAM, NML = NAMIO_SERV, IOSTAT = IER)
 
@@ -148,6 +151,7 @@ YDIOS%CIFDIR               = CIFDIR
 YDIOS%COFDIR               = COFDIR
 YDIOS%COXMLDIR             = COXMLDIR
 YDIOS%LIO_SERV_UVSIF       = LIO_SERV_UVSIF
+YDIOS%ZTDEC                = PTDEC  
 
 
 CALL MPI_COMM_RANK (KCOMM_WORLD, IRANKW, IER)
