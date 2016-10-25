@@ -843,6 +843,8 @@ REAL(KIND=JPRB) :: AGREF
 ! FNEBC   : FACTEUR DE LA NEBULOSITE CONVECTIVE
 ! FEVAPC  : FACTEUR D'EVAPAPORATION DES PRECIPITATIONS
 REAL(KIND=JPRB)    :: ALFX
+REAL(KIND=JPRB)    :: ALFX_LR ! FRACTION D'ASCENDANCE CONVECTIVE MAXIMUM (basse resolution).
+REAL(KIND=JPRB)    :: ALFX_HR ! FRACTION D'ASCENDANCE CONVECTIVE MAXIMUM (haute resolution).
 REAL(KIND=JPRB)    :: TCTC
 REAL(KIND=JPRB)    :: TVFC
 REAL(KIND=JPRB)    :: GAMAP1
@@ -897,8 +899,14 @@ INTEGER (KIND=JPIM) :: NSMTPB
 ! Pour la CVPP d'AROME (LCVPPKF)
 REAL(KIND=JPRB)    :: RKFBTAU
 REAL(KIND=JPRB)    :: RKFBNBX
-! Limitation de la coonvection
+! Limitation de la convection
 REAL(KIND=JPRB)    :: GCVHMIN
+
+! Minimal resolution for ZALF computation (in ACMTUD).
+REAL(KIND=JPRB)    :: GCVRESN
+! Maximal resolution for ZALF computation (in ACMTUD).
+REAL(KIND=JPRB)    :: GCVRESX
+
 
 ! ------------------------------------------------------------------
 !     For the "Lenderink & Holtslag" mixing Length : (ACNEBR)
