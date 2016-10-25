@@ -134,13 +134,6 @@ CALL SPNORM(YDGEOMETRY,SPA3)
 IF ((RCLIMCA /= 0.0_JPRB .OR. RCLISST /= 0.0_JPRB).AND..NOT.LCLIM) THEN
   WRITE(NULOUT,'(/,'' INCOHERENCE POUR LA SURFACE: RAPPEL CLIM DEMANDE'',&
    & '' ET FICHIER ABSENT !'')')  
-!'')')  
-!'')')  
-!'')')  
-!'')')  
-!'')')  
-!'')')  
-!'')')  
   CALL ABOR1('CANARI : PB CLIM')
 ENDIF
 
@@ -197,3 +190,5 @@ WRITE (NULOUT,702) NCONF
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CAN1',1,ZHOOK_HANDLE)
 END SUBROUTINE CAN1
+
+

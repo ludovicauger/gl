@@ -39,6 +39,7 @@
 !    30/08/2015  V. Guidard: Add AHI
 !    17/09/2015  P. Chambon: Add GMI
 !    12/02/2016  F. Suzat: Add MWHS2, SSMIS F19
+!    12/07/2016  C.Payan: SATZA used for satob (instead of lat/lon masks), GOES-16(R) added
 
 ! FAILCODE :
 const monthly = 1;
@@ -212,6 +213,10 @@ const scat_cha = 4;
 const tovsland = 0.01;
 const satobland = 0.0;
 const scattland = 0.0;
+
+!SATZAMASK
+const satobsatza = 62.;
+const satobsatza_54 = 56.;
 
 !ICEMASK
 const scattsst = 272.15;
@@ -621,7 +626,7 @@ if (OBSTYP = satem) then
         ! Remove coasts
         if (PRESS in (3,4,9)) and (RLSMASK < 0.5) then fail(CONSTANT); endif;
 
-        ! On F-18, Ch8 is broken so we don't have a proper QC for humidity channels
+        ! On F-18, Ch8 is broken so we do not have a proper QC for humidity channels
         if (STATID = "     286") and (PRESS in (9,10,11))
             then fail(CONSTANT); endif;
 
@@ -639,7 +644,7 @@ if (OBSTYP = satem) then
         if (MODTS > 271.45 and MODTS < 278.) and (PRESS in (9))
            then fail(CONSTANT); endif;
 
-        ! On F-18, Ch8 is broken so we can't retrieve emissivity over sea-ice
+        ! On F-18, Ch8 is broken so we cannot retrieve emissivity over sea-ice
         if (MODTS < 271.45) and (STATID = "     286") and (PRESS in (9,10,11))
             then fail(CONSTANT); endif;
 
@@ -938,23 +943,23 @@ if (OBSTYP = satem) then
 
         if PRESS in (5) then fail(EXPERIMENTAL); endif;
 
-   endif;
+    endif;
 
-  if (SENSOR = ahi) then
+    if (SENSOR = ahi) then
 
-       if PRESS in (1,11,12) then fail(CONSTANT); endif;
+        if PRESS in (1,11,12) then fail(CONSTANT); endif;
 
-       if (RLSMASK >= 0.1) then  ! terre
+        if (RLSMASK >= 0.1) then  ! terre
           if PRESS in (5,6,7,8,9,10) then fail(CONSTANT); endif;
-       else
+        else
           if (MODTS < 271.45) and PRESS in (5,6,7,8,9,10) then fail(CONSTANT); endif;
         endif;
 
         if PRESS in (5,6,7,8,9,10) then fail(EXPERIMENTAL); endif;
 
-   endif;
+    endif;
 
-   if (SENSOR = goesimg) then
+    if (SENSOR = goesimg) then
  
         if PRESS in (1) then fail(CONSTANT); endif;
  
@@ -966,7 +971,7 @@ if (OBSTYP = satem) then
  
         if PRESS in (3,4) then fail(EXPERIMENTAL); endif;
 
-   endif;
+    endif;
 
 endif;
 
@@ -980,7 +985,7 @@ if (OBSTYP = satob) then
 !  055 - MET 8,      056 - MET 9,      057 - MET 10,    070 - MET 11
 !  171 - MTSAT 1R    172 - MTSAT 2,    173 - Himawari 8 174 - Himawari 9
 !  253 - GOES 9,     254 - GOES 10,    255 - GOES 11,   256 - GOES 12,  257 - GOES 13
-!  258 - GOES 14,    259 - GOES 15
+!  258 - GOES 14,    259 - GOES 15,    270 - GOES 16(R)
 !  206 - NOAA 15,    207 - NOAA 16,    208 - NOAA 17,   209 - NOAA 18,  223 - NOAA 19,  224 - NPP
 !  783 - MODIS (TERRA, NOAA/NESDIS),   784 - MODIS (AQUA, NOAA/NESDIS),
 !  773 - MODIS (TERRA, CIMSS),         774 - MODIS (AQUA, CIMSS)
@@ -990,86 +995,86 @@ if (OBSTYP = satob) then
 !     RETR_TYP (comp_method@satob) are fixed by satellites in satobfreq_bynam called in bator prg
 
 !  Blacklist by satellites
-    if (STATID) notin ("     004","     003","     852"
-                      ,"     053","     054","     055","     056","     057","     070"
-                      ,"     171","     172","     173","     174"
-                      ,"     206","     207","     208","     209","     223","     224"
-                      ,"     255","     256","     257","     258","     259"
-                      ,"     783","     784")
+    if (SATELLITE_IDENTIFIER) notin (4,3,852,53,54,55,56,57,70
+                      ,171,172,173,174
+                      ,206,207,208,209,223,224
+                      ,255,256,257,258,259,270
+                      ,783,784
+                      )
     then                fail(CONSTANT); endif;
 
 !  Blacklist channels by satellites
-    if (STATID = "     004") and RETR_TYP notin (ir) then fail(CONSTANT); endif;
-    if (STATID = "     003") and RETR_TYP notin (ir) then fail(CONSTANT); endif;
-    if (STATID = "     852") and RETR_TYP notin (ir) then fail(CONSTANT); endif;
-    if (STATID = "     053") and RETR_TYP notin (wvcl,ir,vis) then fail(CONSTANT); endif;
-    if (STATID = "     054") and RETR_TYP notin (wvcl,ir,vis) then fail(CONSTANT); endif;
-    if (STATID = "     055") and RETR_TYP notin (wvcl1,wvcl2,ir3,vis2,vis3) then fail(CONSTANT); endif;
-    if (STATID = "     056") and RETR_TYP notin (wvcl1,wvcl2,ir3,vis2,vis3) then fail(CONSTANT); endif;
-    if (STATID = "     057") and RETR_TYP notin (wvcl1,wvcl2,ir3,vis2,vis3) then fail(CONSTANT); endif;
-    if (STATID = "     070") and RETR_TYP notin (wvcl1,wvcl2,ir3,vis2,vis3) then fail(CONSTANT); endif;
-    if (STATID = "     171") and RETR_TYP notin (wvcl,ir,vis) then fail(CONSTANT); endif;
-    if (STATID = "     172") and RETR_TYP notin (wvcl,ir,vis) then fail(CONSTANT); endif;
-    if (STATID = "     173") and RETR_TYP notin (wvcl1,wvcl2,wvcl3,ir1,vis1,vis3) then fail(CONSTANT); endif;
-    if (STATID = "     174") and RETR_TYP notin (wvcl1,wvcl2,wvcl3,ir1,vis1,vis3) then fail(CONSTANT); endif;
-    if (STATID = "     255") and RETR_TYP notin (wvcl3,ir1,vis1) then fail(CONSTANT); endif;
-    if (STATID = "     256") and RETR_TYP notin (wvcl3,ir1,vis1) then fail(CONSTANT); endif;
-    if (STATID = "     257") and RETR_TYP notin (wvcl3,ir1,vis1) then fail(CONSTANT); endif;
-    if (STATID = "     258") and RETR_TYP notin (wvcl3,ir1,vis1) then fail(CONSTANT); endif;
-    if (STATID = "     259") and RETR_TYP notin (wvcl3,ir1,vis1) then fail(CONSTANT); endif;
-    if (STATID = "     783") and RETR_TYP notin (wvcl,ir,wvmw) then fail(CONSTANT); endif;
-    if (STATID = "     784") and RETR_TYP notin (wvcl,ir,wvmw) then fail(CONSTANT); endif;
-    if (STATID = "     206") and RETR_TYP notin (ir) then fail(CONSTANT); endif;
-    if (STATID = "     207") and RETR_TYP notin (ir) then fail(CONSTANT); endif;
-    if (STATID = "     208") and RETR_TYP notin (ir) then fail(CONSTANT); endif;
-    if (STATID = "     209") and RETR_TYP notin (ir) then fail(CONSTANT); endif;
-    if (STATID = "     223") and RETR_TYP notin (ir) then fail(CONSTANT); endif;
-    if (STATID = "     224") and RETR_TYP notin (ir) then fail(CONSTANT); endif;
-
-! Geographical blacklist by satellites
-    if (STATID) in ("     053") and (abs(LAT)>50. or LON<17.5 or LON>117.5) then fail(CONSTANT); endif;
-    if (STATID) in ("     054") and (abs(LAT)>50. or LON<7.5 or LON>107.5) then fail(CONSTANT); endif;
-    if (STATID) in ("     055") and (abs(LAT)>50. or LON<-46.6 or LON>53.4) then fail(CONSTANT); endif;
-    if (STATID) in ("     056") and (abs(LAT)>50. or LON<-50. or LON>50.) then fail(CONSTANT); endif;
-    if (STATID) in ("     057") and (abs(LAT)>50. or LON<-50. or LON>50.) then fail(CONSTANT); endif;
-    if (STATID) in ("     070") and (abs(LAT)>50. or LON<-50. or LON>50.) then fail(CONSTANT); endif;
-    if (STATID) in ("     171") and (abs(LAT)>50. or (LON>-170. and LON<90.)) then fail(CONSTANT); endif;
-    if (STATID) in ("     172") and (abs(LAT)>50. or (LON>-165. and LON<95.)) then fail(CONSTANT); endif;
-    if (STATID) in ("     173") and (abs(LAT)>50. or (LON>-170. and LON<90.)) then fail(CONSTANT); endif;
-    if (STATID) in ("     174") and (abs(LAT)>50. or (LON>-170. and LON<90.)) then fail(CONSTANT); endif;
-    if (STATID) in ("     255") and (abs(LAT)>50. or (LON>-85. and LON<175.)) then fail(CONSTANT); endif;
-    if (STATID) in ("     256") and (abs(LAT)>50. or LON<-125. or LON>-25.) then fail(CONSTANT); endif;
-    if (STATID) in ("     257") and (abs(LAT)>50. or LON<-125. or LON>-25.) then fail(CONSTANT); endif;
-    if (STATID) in ("     258") and (abs(LAT)>50. or LON<-155. or LON>-55.) then fail(CONSTANT); endif;
-    if (STATID) in ("     259") and (abs(LAT)>50. or (LON>-85. and LON<175.)) then fail(CONSTANT); endif;
+    if (SATELLITE_IDENTIFIER =   4) and RETR_TYP notin (ir) then fail(CONSTANT); endif;
+    if (SATELLITE_IDENTIFIER =   3) and RETR_TYP notin (ir) then fail(CONSTANT); endif;
+    if (SATELLITE_IDENTIFIER = 852) and RETR_TYP notin (ir) then fail(CONSTANT); endif;
+    if (SATELLITE_IDENTIFIER =  53) and RETR_TYP notin (wvcl,ir,vis) then fail(CONSTANT); endif;
+    if (SATELLITE_IDENTIFIER =  54) and RETR_TYP notin (wvcl,ir,vis) then fail(CONSTANT); endif;
+    if (SATELLITE_IDENTIFIER =  55) and RETR_TYP notin (wvcl1,wvcl2,ir3,vis2,vis3) then fail(CONSTANT); endif;
+    if (SATELLITE_IDENTIFIER =  56) and RETR_TYP notin (wvcl1,wvcl2,ir3,vis2,vis3) then fail(CONSTANT); endif;
+    if (SATELLITE_IDENTIFIER =  57) and RETR_TYP notin (wvcl1,wvcl2,ir3,vis2,vis3) then fail(CONSTANT); endif;
+    if (SATELLITE_IDENTIFIER =  70) and RETR_TYP notin (wvcl1,wvcl2,ir3,vis2,vis3) then fail(CONSTANT); endif;
+    if (SATELLITE_IDENTIFIER = 171) and RETR_TYP notin (wvcl,ir,vis) then fail(CONSTANT); endif;
+    if (SATELLITE_IDENTIFIER = 172) and RETR_TYP notin (wvcl,ir,vis) then fail(CONSTANT); endif;
+    if (SATELLITE_IDENTIFIER = 173) and RETR_TYP notin (wvcl1,wvcl2,wvcl3,ir1,vis1,vis3) then fail(CONSTANT); endif;
+    if (SATELLITE_IDENTIFIER = 174) and RETR_TYP notin (wvcl1,wvcl2,wvcl3,ir1,vis1,vis3) then fail(CONSTANT); endif;
+    if (SATELLITE_IDENTIFIER = 255) and RETR_TYP notin (wvcl3,ir1,vis1) then fail(CONSTANT); endif;
+    if (SATELLITE_IDENTIFIER = 256) and RETR_TYP notin (wvcl3,ir1,vis1) then fail(CONSTANT); endif;
+    if (SATELLITE_IDENTIFIER = 257) and RETR_TYP notin (wvcl3,ir1,vis1) then fail(CONSTANT); endif;
+    if (SATELLITE_IDENTIFIER = 258) and RETR_TYP notin (wvcl3,ir1,vis1) then fail(CONSTANT); endif;
+    if (SATELLITE_IDENTIFIER = 259) and RETR_TYP notin (wvcl3,ir1,vis1) then fail(CONSTANT); endif;
+    if (SATELLITE_IDENTIFIER = 270) and RETR_TYP notin (wvcl3,ir1,vis1) then fail(CONSTANT); endif;
+    if (SATELLITE_IDENTIFIER = 783) and RETR_TYP notin (wvcl,ir,wvmw) then fail(CONSTANT); endif;
+    if (SATELLITE_IDENTIFIER = 784) and RETR_TYP notin (wvcl,ir,wvmw) then fail(CONSTANT); endif;
+    if (SATELLITE_IDENTIFIER = 206) and RETR_TYP notin (ir) then fail(CONSTANT); endif;
+    if (SATELLITE_IDENTIFIER = 207) and RETR_TYP notin (ir) then fail(CONSTANT); endif;
+    if (SATELLITE_IDENTIFIER = 208) and RETR_TYP notin (ir) then fail(CONSTANT); endif;
+    if (SATELLITE_IDENTIFIER = 209) and RETR_TYP notin (ir) then fail(CONSTANT); endif;
+    if (SATELLITE_IDENTIFIER = 223) and RETR_TYP notin (ir) then fail(CONSTANT); endif;
+    if (SATELLITE_IDENTIFIER = 224) and RETR_TYP notin (ir) then fail(CONSTANT); endif;
 
 ! Others
-    if STATID  in ("     004","     003"
-                  ,"     206","     207","     208","     209","     223","     224"
-                  ,"     783","     784")
-    then  !  polar winds
-        if (RLSMASK > 0.1) then
-            if (PRESS > 700.) then fail(CONSTANT); endif;
-        else
-            if (RETR_TYP = wvmw) and (PRESS > 700.) then fail(CONSTANT); endif;
-            if (RETR_TYP = ir) and (PRESS > 850.) then fail(CONSTANT); endif;
-        endif;
-    else  !  geostationnary winds
-        if (CODTYP = 90) then                      !  winds in BUFR: QI-blacklist
-            if (QI_FC<85 or QI_FC>100) then fail(MONTHLY); endif;
-            if RETR_TYP IN (vis,vis1,vis2,vis3) and (PRESS <= 700.) then fail(MONTHLY); endif;
-            if RETR_TYP IN (wvcl,wvcl1,wvcl2,wvcl3)  then
-                if (PRESS >  400.) then fail(MONTHLY); endif;
-                if (PRESS <= 400.) and (abs(LAT) < 20.) and (QI_FC < 90) then
+    if (SATELLITE_IDENTIFIER < 850) then  ! polar or geostationnary winds, single platforms
+
+        if mod(int(SATELLITE_IDENTIFIER*.1),2) = 0 then  ! polar winds
+
+            if (RLSMASK > 0.1) then
+                if (PRESS > 700.) then fail(CONSTANT); endif;
+            else
+                if (RETR_TYP = wvmw) and (PRESS > 700.) then fail(CONSTANT); endif;
+                if (RETR_TYP = ir) and (PRESS > 850.) then fail(CONSTANT); endif;
+            endif;
+
+        else  !  geostationnary winds
+
+            if (CODTYP = 90) then ! winds in BUFR: QI-blacklist
+
+                if (QI_FC<85 or QI_FC>100) then fail(MONTHLY); endif;
+
+                if RETR_TYP IN (vis,vis1,vis2,vis3) and (PRESS <= 700.) then fail(MONTHLY); endif;
+
+                if RETR_TYP IN (wvcl,wvcl1,wvcl2,wvcl3)  then
+                    if (PRESS >  400.) then fail(MONTHLY); endif;
+                    if (PRESS <= 400.) and (abs(LAT) < 20.) and (QI_FC < 90) then
+                        fail(MONTHLY); endif;
+                endif;
+
+                if (RLSMASK > satobland) and (PRESS > 700.) then fail(MONTHLY); endif;
+                if (abs(LAT) >= 20.) and (PRESS < 800.) and (PRESS >= 350.) then
                     fail(MONTHLY); endif;
             endif;
-            if (RLSMASK > satobland) and (PRESS > 700.) then fail(MONTHLY); endif;
-            if (abs(LAT) >= 20.) and (PRESS < 800.) and (PRESS >= 350.) then
-                fail(MONTHLY); endif;
+
+            ! all formats (BUFR,SATOB(ascii))
+
+            ! Geographical blacklist based on SATZA (geostationnary)
+            if (SATZA > satobsatza) then fail(CONSTANT); endif;
+            if (SATZA > satobsatza_54) and (SATELLITE_IDENTIFIER =  54) then fail(CONSTANT); endif;
+
+            if (RLSMASK > satobland) and (LAT > 30.) then fail(CONSTANT); endif;
+
+            if (LAT > 30.) and (LON >- 100.) and (LON < -55.) then fail(CONSTANT); endif;
+
         endif;
-                                                    ! all formats (BUFR,SATOB(ascii))
-        if (RLSMASK > satobland) and (LAT > 30.) then fail(CONSTANT); endif;
-        if (LAT > 30.) and (LON >- 100.) and (LON < -55.) then fail(CONSTANT); endif;
+
     endif;
 
 endif;  ! SATOB
@@ -1097,81 +1102,81 @@ endif;  ! GPSRO
 
 !------------------ IASI  selection ------------------------------------------
 
-    if (SENSOR = iasi) then
+if (SENSOR = iasi) then
 
-       ! AROME
-       if (MODTOP > arometop_thld) then
+   ! AROME
+   if (MODTOP > arometop_thld) then
 
-          ! channels assimilated whatever the surface type
-          if (PRESS notin (2701,2910,2991,2993,3002,3008,3014,3027)) then
-             if (RLSMASK >= 0.1) then ! land
+      ! channels assimilated whatever the surface type
+      if (PRESS notin (2701,2910,2991,2993,3002,3008,3014,3027)) then
+         if (RLSMASK >= 0.1) then ! land
+            fail(CONSTANT);
+         else ! sea
+            if (MODTS < 271.45) then ! seaice
+               fail(CONSTANT);
+            else ! open sea
+               if PRESS notin (327,345,350,356,375,383,386,398,401,404,407,410,414,426,428,432,434,439,445,457,515,1191,1194,1271,2951,2958,3049,3058,3105,5368,5383,5397,5401,5403,5405,5483) then ! not assimilated
                 fail(CONSTANT);
-             else ! sea
-                if (MODTS < 271.45) then ! seaice
-                   fail(CONSTANT);
-                else ! open sea
-                   if PRESS notin (327,345,350,356,375,383,386,398,401,404,407,410,414,426,428,432,434,439,445,457,515,1191,1194,1271,2951,2958,3049,3058,3105,5368,5383,5397,5401,5403,5405,5483) then ! not assimilated
+               endif;
+            endif;
+         endif;
+      endif;
+
+   ! ARPEGE / ALADIN
+   else
+
+      ! channels assimilated whatever the surface type
+       if (PRESS notin (49,51,55,57,59,61,63,66,79,81,83,85,87,104,109,111,113,116,122,125,128,131,133,135,138,141,144,146,148,151,154,157,159,161,163,167,170,173,176,179,180,185,187,193,199,205,207,210,212,214,217,219,222,224,226,230,232,239,242,246,254,260,265,267,269,275,280,282,294,296,299,306,2701,2910,2991,2993,3002,3008,3014,3027)) then
+          if (RLSMASK >= 0.1) then ! land
+             fail(CONSTANT);
+          else ! sea
+             if (MODTS < 271.45) then ! seaice
+                fail(CONSTANT);
+             else ! open sea
+                if PRESS notin (323, 327,329, 345,347, 350,354, 356,360, 366, 373, 375,383,386, 398,401,404,407,410,414, 426, 428,432,434,439,445,457,515, 1191, 1194,1271,2951,2958,3049,3058,3105,3577,5368,5383,5397,5401,5403,5405,5483,1479,1587,1626,1643,1652) then ! not assimilated
+                  if (SPECIFIC > 0.) then ! we monitor channels
+                    fail(EXPERIMENTAL);
+                  else ! we reject channels
                     fail(CONSTANT);
-                   endif;
+                  endif;
                 endif;
              endif;
           endif;
-
-       ! ARPEGE / ALADIN
-       else
-
-          ! channels assimilated whatever the surface type
-          if (PRESS notin (49,51,55,57,59,61,63,66,79,81,83,85,87,104,109,111,113,116,122,125,128,131,133,135,138,141,144,146,148,151,154,157,159,161,163,167,170,173,176,179,180,185,187,193,199,205,207,210,212,214,217,219,222,224,226,230,232,239,242,246,254,260,265,267,269,275,280,282,294,296,299,306,2701,2910,2991,2993,3002,3008,3014,3027)) then
-             if (RLSMASK >= 0.1) then ! land
-                fail(CONSTANT);
-             else ! sea
-                if (MODTS < 271.45) then ! seaice
-                   fail(CONSTANT);
-                else ! open sea
-                   if PRESS notin (323, 327,329, 345,347, 350,354, 356,360, 366, 373, 375,383,386, 398,401,404,407,410,414, 426, 428,432,434,439,445,457,515, 1191, 1194,1271,2951,2958,3049,3058,3105,3577,5368,5383,5397,5401,5403,5405,5483) then ! not assimilated
-                     if (SPECIFIC > 0.) then ! we monitor channels
-                       fail(EXPERIMENTAL);
-                     else ! we reject channels
-                       fail(CONSTANT);
-                     endif;
-                   endif;
-                endif;
-             endif;
-          endif;
-
        endif;
 
-    endif;       ! SENSOR = IASI
+    endif;
+
+endif;       ! SENSOR = IASI
 
 !------------------ CrIS  selection ------------------------------------------
 
-    if (SENSOR = cris) then
+if (SENSOR = cris) then
 
-      if (MODTOP > arometop_thld) then
-        if (PRESS > 0) then fail(CONSTANT); endif;
-      endif;
+  if (MODTOP > arometop_thld) then
+    if (PRESS > 0) then fail(CONSTANT); endif;
+  endif;
 
-      ! channels assimilated whatever the surface type
-      if (PRESS notin (1,3,5,7,9,11,13,15,17,19,23,25,27,33,35,37,39,41,43,45,47,49,51,53,55,57,59,61,63,65,67,69,71,73,75,77,79,81,85,89,93,113)) then
-        if (RLSMASK >= 0.1) then ! land
-          fail(CONSTANT);
-        else ! sea
-          if (MODTS < 271.45) then ! seaice
+  ! channels assimilated whatever the surface type
+  if (PRESS notin (1,3,5,7,9,11,13,15,17,19,23,25,27,33,35,37,39,41,43,45,47,49,51,53,55,57,59,61,63,65,67,69,71,73,75,77,79,81,85,89,93,113)) then
+    if (RLSMASK >= 0.1) then ! land
+      fail(CONSTANT);
+    else ! sea
+      if (MODTS < 271.45) then ! seaice
+        fail(CONSTANT);
+      else ! open sea
+        ! channels assimilated only over sea
+        if (PRESS notin (95,99,111,127,133,145,147,149,153,157,161,165,181,205,225,229,317,321,325,345,357,837,853,865,913,977)) then
+          if (SPECIFIC > 0.) then ! we monitor channels
+            fail(EXPERIMENTAL);
+          else ! we reject channels
             fail(CONSTANT);
-          else ! open sea
-            ! channels assimilated only over sea
-            if (PRESS notin (95,99,111,127,133,145,147,149,153,157,161,165,181,205,225,229,317,321,325,345,357,837,853,865,913,977)) then
-              if (SPECIFIC > 0.) then ! we monitor channels
-                fail(EXPERIMENTAL);
-              else ! we reject channels
-                fail(CONSTANT);
-              endif;
-            endif;
           endif;
         endif;
       endif;
+    endif;
+  endif;
 
-    endif;       ! SENSOR = CrIS
+endif;       ! SENSOR = CrIS
 
  
 !-------------------- RADAR DATA SELECTION ------------------------
@@ -1240,3 +1245,5 @@ if (OBSTYP = radar)  then
 endif;  ! RADAR
 
 !===========================================================================
+
+

@@ -84,9 +84,8 @@ SUBROUTINE EINCLI3(YDGEOMETRY,YDSURF)
 !     D. Giard 05-04-07 : no packing for roughness lengths, new EBICLI
 !     A.Bogatchev 05-10-13 : replace YOMDPHY,NCSS, with SURFACE_FIELDS_MIX, YSP_SBD 
 !     A.Bogatchev 13-04-11 : phasing cy40, coherence with modified modules 
-!                          and renamed namelists and functions
-!                          O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!                          O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+!                            and renamed namelists and functions
+!     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !------------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -569,14 +568,7 @@ DEALLOCATE ( ZALB )
 !     5. WRITING.
 !        --------
 
-!     5.1 Duplication of the ALADIN clim file.
-
-DO JM=1,12
-  WRITE(UNIT=CLSHELL,FMT='(''cp Const.Clim Const.Clim.'',I2.2)')JM
-  CALL SYSTEM (CLSHELL)
-ENDDO
-
-!     5.2 Name of records
+!     5.1 Name of records
 
 CLPREF(0    )='SURF    '
 CLSUFF(0    )='IND.TERREMER'
@@ -617,7 +609,7 @@ ENDDO
 
 LLPAC(IPNF)=.FALSE.
 
-!     5.3 Final biperiodization and writing on CLIM files as results.
+!     5.2 Final biperiodization and writing on CLIM files as results.
 
 !  Effective number of fields
 IF (LLTYP) THEN
@@ -661,3 +653,4 @@ DEALLOCATE ( ZRES )
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('EINCLI3',1,ZHOOK_HANDLE)
 END SUBROUTINE EINCLI3
+
