@@ -182,11 +182,13 @@ starttime=$(date +%s)
 echo "Starting SMSMETER at $(date) based on signals from $signalfiles_hi"
 listenhour=$LL
 hourtext="hour"
+LLSET=$LL
 # If TFLAG=min we need to listen for the time step, and not the hour
 if [ "$TFLAG" == "min" ]; then
   if [ "$TSTEP" -gt "0" ]; then
     listenhour=$(( listenhour * 3600 / TSTEP ))
     hourtext="time step"
+    LLSET=$(( LL * 3600 / TSTEP ))
   else
     echo "TSTEP is not gt 0: $TSTEP"
     exit 1
@@ -208,9 +210,9 @@ hourfound_fp=-1
 hourfound_sfx=-1
 hourfound_hi=-1
 
-FC_STEP_HI=$LL
-FC_STEP_SFX=$LL
-FC_STEP_FP=$LL
+FC_STEP_HI=$LLSET
+FC_STEP_SFX=$LLSET
+FC_STEP_FP=$LLSET
 
 FOUND_HI=1
 FOUND_FP=1
@@ -276,10 +278,10 @@ while [ $listenhour -gt 0 ] ; do
 
         FC_STEP4=$(perl -e "printf('%4.4i', '$FC_STEP_LOOP')")
         echo "Process $TYPE for step $FC_STEP4"
-        if [ "$SURFEX_LSELECT" = yes ] ; then 
-          FCDUMP=-1
-          for F in $SURFEX_DUMP_STATE_STEPS $LLDUMP ; do
-            [[ 10#$F -eq 10#$FC_STEP4 ]] && FCDUMP=$FC_STEP4
+        FCDUMP=-1
+        if [ $SURFEX_LSELECT = "yes" ] ; then 
+          for F in $SURFEX_DUMP_STEP $LLDUMP ; do
+            [[ $F -eq $FC_STEP4 ]] && FCDUMP=$FC_STEP4
           done
         fi
 
@@ -528,9 +530,9 @@ while [ $listenhour -gt 0 ] ; do
     break
   elif [ -s $WRK/fc_complete ] ; then
     # Forecast has ended, make a last search for files
-    FC_STEP_HI=$LL
-    FC_STEP_SFX=$LL
-    FC_STEP_FP=$LL
+    FC_STEP_HI=$LLSET
+    FC_STEP_SFX=$LLSET
+    FC_STEP_FP=$LLSET
     FOUND_HI=1
     FOUND_FP=1
   fi
