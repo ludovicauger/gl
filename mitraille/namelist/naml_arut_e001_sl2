@@ -208,6 +208,7 @@
  &NAMENKF
  /
  &NAMFA
+   NSTRON=0,
  /
  &NAMFAINIT
  /
