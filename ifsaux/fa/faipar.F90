@@ -349,11 +349,11 @@ IF (KNIMES.EQ.0.OR.LDFATA) THEN
 !
     IF (KNUMER.EQ.JPNIIL) THEN
       WRITE (UNIT=CLMESS,FMT='(''TRONCATURE HORS PLAGE [1-'', &
-&                               I3,''], CADRE "'',A,''"'')')   &
+&                               I4,''], CADRE "'',A,''"'')')   &
 &      FA%NXTRON,CDACTI(1:ILACT2)
     ELSE
       WRITE (UNIT=CLMESS,FMT='(''TRONCATURE HORS PLAGE [1-'', &
-&                      I3,''], UNITE'',I3)') FA%NXTRON,KNUMER
+&                      I4,''], UNITE'',I4)') FA%NXTRON,KNUMER
     ENDIF
 !
   ELSEIF (KCODE.EQ.-71) THEN
