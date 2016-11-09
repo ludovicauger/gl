@@ -228,13 +228,14 @@
          END SELECT
 
          CALL fill_grib_info(gid,key)
-         CALL aread(fid,geo%nlon,geo%nlat,key,fldwrk)
+         CALL soft_check_key(key,glist(fid)%key,glist(fid)%nkey)
          IF ( key%pos == -1 ) THEN
           WRITE(6,*)'No model level data found in getfa'
           found_any_mlev = .FALSE.
           EXIT LEV_LOOP
          ENDIF
 
+         CALL aread(fid,geo%nlon,geo%nlat,key,fldwrk)
          fpoint = fldwrk(1:nx,1:ny)
          CALL print_grib_api_key('Found:',key)
          found_any_mlev = .TRUE.
@@ -262,9 +263,10 @@
       key%faname    = 'SNNNTEMPERATURE'
       WRITE(key%faname(2:4),'(I3.3)')nlev
       CALL fill_grib_info(gid,key)
-      CALL aread(fid,geo%nlon,geo%nlat,key,fldwrk)
+      CALL soft_check_key(key,glist(fid)%key,glist(fid)%nkey)
 
       IF ( key%pos /= -1 ) THEN
+        CALL aread(fid,geo%nlon,geo%nlat,key,fldwrk)
         t(:,:,nlev) = fldwrk(1:nx,1:ny)
         CALL print_grib_api_key('Found:',key)
       ELSE
