@@ -9,7 +9,7 @@ SUBROUTINE RADLSWR&
  &PTH  , PT    , PTS  ,&
  &PEMIT, PFCT  , PFLT , PFCS , PFLS  , PFRSOD, PFRTED, PFRSODC, PFRTEDC ,&
  &PSUDU, PUVDF , PPARF, PPARCF, PTINCF,&
- &  PFDIR, PCDIR , PLWDERIVATIVE, PSWDIFFUSEBAND, PSWDIRECTBAND)
+ &PFDIR, PFDIF , PCDIR, PLWDERIVATIVE, PSWDIFFUSEBAND, PSWDIRECTBAND)
 
 !**** *RADLSWR* - INTERFACE TO ECMWF McICA LW AND SW RADIATION SCHEMES 
 
@@ -67,6 +67,7 @@ SUBROUTINE RADLSWR&
 ! PFRTEDC: (KLON)            ; CLEAR-SKY SURFACE LW DOWNWARD FLUX 
 ! PSUDU  : (KLON)            ; SOLAR RADIANCE IN SUN'S DIRECTION
 ! PFDIR  : (KLON)            ; TOTAL SKY DIRECT SW DOWNWARD FLUX
+! PFDIF  : (KLON)            ; TOTAL SKY DIFUSE SW DOWNWARD FLUX
 ! PCDIR  : (KLON)            ; CLEAR-SKY DIRECT SW DOWNWARD FLUX
 ! PLwDerivative:(KLON,KLEV+1); see below for full definition
 ! PSwDiffuseBand: (KLON,NSW) ; see below for full definition
@@ -119,6 +120,7 @@ SUBROUTINE RADLSWR&
 !      JJMorcrette+ABozzo 20130805/201411 MACC-derived aerosol climatology
 !      RJHogan  20 May 2014 Added partial derivatives and total-sky surface LW down outputs
 !      RJHogan  29 June 2014 Pass through PSw*Band
+!      Y. Bouteloup 21 October 2016 : Add new output flux PFDIF as PFDIR : Solar Downward diffuse
 !-----------------------------------------------------------------------
 
 USE YOMDIMV  , ONLY : TDIMV
@@ -211,7 +213,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSUDU(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUVDF(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PPARF(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PPARCF(KLON), PTINCF(KLON) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFDIR(KLON) , PCDIR(KLON)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFDIR(KLON) , PFDIF(KLON), PCDIR(KLON)
 
 ! Partial derivative of total-sky longwave upward flux at each level
 ! with respect to upward flux at surface, used to correct heating
@@ -1704,7 +1706,8 @@ IF (NMCICA == 0) THEN
     & PTS   , PTH   , PT    ,&
     & PQ    , PCO2  , PCH4  , PN2O  , PNO2, ZOZN , ZMU0  ,&
     & ZCLDSW, ZSTAUC, ZSASYC, ZSOMGC,&
-    &   ZFSUX , ZFSUC , ZFUVF ,ZSUDU )  
+    &   ZFSUX , ZFSUC , ZFUVF ,ZSUDU,&
+    &   ZFDIR , ZCDIR , ZFDIF ,ZCDIF )
 
 ELSE
 
@@ -1787,6 +1790,7 @@ DO JL = KIDIA,KFDIA
   PPARCF(JL) = ZPARCF(JL)
   PTINCF(JL) = PRII0 * ZMU0(JL)
   PFDIR (JL) = ZFDIR(JL,KLEV+1)
+  PFDIF (JL) = ZFDIF(JL,KLEV+1)
   PCDIR (JL) = ZCDIR(JL,KLEV+1)
 ENDDO
 !IF (LLPRINT .AND. NSTEP <= 5) THEN
