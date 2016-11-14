@@ -85,6 +85,7 @@ SUBROUTINE RADINA&
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        2011-02    A.Alias    Change of call to RADLSW
 !      June 2014  R Hogan      Pass surface downwelling LW flux through
+!      Y. Bouteloup october 2016 : Add ZFDIF (new output flux from radlswr)
 !-----------------------------------------------------------------------
 
 USE YOMDIMV  , ONLY : TDIMV
@@ -173,7 +174,7 @@ REAL(KIND=JPRB) :: ZQAERO(KLON,KLEV, YGFL%NAERO)
 REAL(KIND=JPRB) :: ZDUMMY3(KLON,KLEV+1), ZDUMMY4(KLON,YRERAD%NSW)
 
 !-- outputs
-REAL(KIND=JPRB) :: ZCDIR(KLON), ZFDIR(KLON)
+REAL(KIND=JPRB) :: ZCDIR(KLON), ZFDIR(KLON), ZFDIF(KLON)
 
 INTEGER(KIND=JPIM) :: JAER, JK, JL
 
@@ -374,7 +375,7 @@ ELSE
    &PEMIT , ZFRTHC, ZFRTH , ZFRSOC , ZFRSO, ZFRSOD, PFRTED,&
    &ZFRSODC, ZFRTEDC,&
    &ZSUDU , ZUVDF , ZPARF , ZPARCF , ZTINCF,&
-   &ZFDIR , ZCDIR , ZDUMMY3, ZDUMMY4, ZDUMMY4&
+   &ZFDIR , ZFDIF , ZCDIR , ZDUMMY3, ZDUMMY4, ZDUMMY4&
    & )
 
 ENDIF
