@@ -57,7 +57,8 @@ IF(IRETURNCODE/=0)THEN
   IF(IRETURNCODE==-60)THEN
     ! Certainly a LFI file opened as a FA file
     ! We must close it to be able to open it again as a LFI file
-    CALL FAIRME64(IRETURNCODE, INUMER, 'KEEP')
+    CALL LFIFER64(IRETURNCODE, INUMER, 'KEEP')
+    IRETURNCODE=-60
   ENDIF
 ENDIF
 KRETURNCODE=INT(IRETURNCODE,8)
