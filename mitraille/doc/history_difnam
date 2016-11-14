@@ -2,7 +2,7 @@
  ============================================================
  | HISTORY OF NAMELIST MODIFICATIONS FROM CY36 TO CY43T2    |
  |----------------------------------------------------------|
- | Last update of this file: 13 October 2016                |
+ | Last update of this file: 25 October 2016                |
  ============================================================
 
  This content gives information in order to adapt namelists to a new cycle.
@@ -1195,6 +1195,7 @@
   NAMMARS             : addvar: LLMODGRIN
 
   NAMPHY0             : addvar: RDECRDRED
+                        addvar: GCVRESN,GCVRESX,ALFX_LR,ALFX_HR
 
   NAMPHY              : renvar: LEDKFI -> LEDMFI
                         addvar: NLEND,LEDMFS
