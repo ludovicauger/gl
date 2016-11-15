@@ -83,6 +83,7 @@ tif2bin.py $CLIMDIR/gmted_mea075.tif $CLIMDIR/gmted2010.dir
 
 # Create the header file
 cat > ${CLIMDIR}/gmted2010.hdr << EOF
+PROCESSED GMTED2010, orography model, resolution 250m
 nodata: -9999
 north: ${HDR_NORTH}.
 south: ${HDR_SOUTH}.
