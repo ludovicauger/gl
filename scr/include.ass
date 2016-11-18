@@ -467,6 +467,7 @@ export AMV_SOURCE=mars         # ears:EUMETCast|mars:MARS|local:NWCSAF (N/A)
 export SEVIRI_OBS=0            # Seviri radiances
 export AMSUA_OBS=0             # AMSU-A
 export AMSUB_OBS=0             # AMSU-B, MHS
+export ATMS_OBS=0              # ATMS
 export ATOVS_SOURCE=mars       # local: EUMETCast; 
                                # mars: data from MARS
                                # hirlam: hirlam radiance template 
@@ -499,6 +500,10 @@ if [[  $AMSUB_OBS -eq 1  ]]; then
     # adding ATOVS amsub/mhs
     types_BASE="$types_BASE amsub"
 fi
+if [[  $ATMS_OBS -eq 1  ]]; then
+    # adding ATMS
+        types_BASE="$types_BASE atms"
+fi
 if [[ ( $SCATT_OBS -eq 1 ) ]]; then
     # adding ascat/qscat
     types_BASE="$types_BASE ascat"
@@ -506,6 +511,10 @@ fi
 if  [[  $RADAR_OBS -eq 1  ]]; then
     # adding radar
     types_BASE="$types_BASE radarv"
+fi
+if  [[  $LIMB_OBS -eq 1  ]]; then
+    # adding GPSro
+    types_BASE="$types_BASE gpsro"
 fi
 
 #---------------------------------------------------
@@ -524,7 +533,7 @@ export LVARBC_GNSS=T            # Switch for GNSS varbc
 # BIAS CORRECTION SETTINGS
 #---------------------------------------------------
 export LVARBC="F"        # T|F
-[ $AMSUA_OBS -eq 1 -o $AMSUB_OBS -eq 1 \
+[ $AMSUA_OBS -eq 1 -o $AMSUB_OBS -eq 1 -o $ATMS_OBS -eq 1  \
   -o $IASI_OBS -eq 1 -o $SEVIRI_OBS -eq 1 \
   -o \( $GNSS_OBS -eq 1 -a $LVARBC_GNSS = T \) ] && LVARBC="T"
 
